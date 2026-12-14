@@ -1,53 +1,5 @@
 import OMAReductions.R_KaplanskyUInvariant_u_invariant_values_variants_karpenko_R1
-import Mathlib.Algebra.Algebra.Basic
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Algebra.Colimit.DirectLimit
-import Mathlib.Algebra.Field.Basic
-import Mathlib.Algebra.Group.Commute.Units
-import Mathlib.Algebra.Group.Subgroup.Basic
-import Mathlib.Algebra.Polynomial.Basic
-import Mathlib.Algebra.Polynomial.Coeff
-import Mathlib.Algebra.Polynomial.Degree.Domain
-import Mathlib.Algebra.Polynomial.Degree.Lemmas
-import Mathlib.Algebra.Polynomial.Degree.Support
-import Mathlib.Algebra.Polynomial.Div
-import Mathlib.Algebra.QuadraticAlgebra.Basic
-import Mathlib.Algebra.Quaternion
-import Mathlib.Data.Fin.Tuple.Basic
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Finsupp.Encodable
-import Mathlib.Data.Fintype.Powerset
-import Mathlib.Data.List.OfFn
-import Mathlib.Data.List.Pairwise
-import Mathlib.Data.Rat.Encodable
-import Mathlib.Data.ZMod.Basic
-import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
-import Mathlib.FieldTheory.RatFunc.AsPolynomial
-import Mathlib.LinearAlgebra.Dimension.Constructions
-import Mathlib.LinearAlgebra.Dimension.Finrank
-import Mathlib.LinearAlgebra.FiniteDimensional.Basic
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.LinearIndependent.Defs
-import Mathlib.LinearAlgebra.TensorProduct.Associator
-import Mathlib.LinearAlgebra.TensorProduct.Basis
-import Mathlib.RingTheory.Flat.Basic
-import Mathlib.RingTheory.PolynomialAlgebra
-import Mathlib.RingTheory.TensorProduct.Basic
-import Mathlib.RingTheory.TensorProduct.Finite
-import Mathlib.RingTheory.TensorProduct.Maps
-import Mathlib.Tactic.Abel
-import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.NoncommRing
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.SplitIfs
-import Mathlib.Data.Countable.Basic
-import Mathlib.Logic.Encodable.Basic
-import Mathlib.Algebra.Field.Equiv
-import Mathlib.Data.Nat.Pairing
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Order.DirectedInverseSystem
-import Mathlib.Data.Nat.Basic
+import Mathlib
 
 /-!
 # Fields with arbitrary positive even u-invariant
@@ -77,9 +29,7 @@ and Elman, Karpenko and Merkurjev, The Algebraic and Geometric Theory of
 Quadratic Forms, sections 30 and 38.
 -/
 
-section
 
-section
 
 namespace KaplanskyTrans
 open Polynomial
@@ -116,13 +66,6 @@ theorem polynomialImage_map (p : K[X]) : polynomialImage K A (p.map (algebraMap 
 theorem polynomialImage_X : polynomialImage K A X = RatFunc.X ⊗ₜ[K] (1:A) := by
   simpa using polynomialImage_map K A X
 
-theorem polynomialImage_quadratic (a b : A) :
-    polynomialImage K A (C a*X^2+C b) =
-      ((1:RatFunc K) ⊗ₜ[K] a) * (RatFunc.X ⊗ₜ[K] (1:A))^2 + (1:RatFunc K) ⊗ₜ[K] b := by
-  rw [map_add,map_mul,map_pow, polynomialImage_C, polynomialImage_C, polynomialImage_X]
-
-/-- A finite list of rational scalar extensions admits one nonzero scalar polynomial
-whose product with every member belongs to the polynomial algebra. -/
 theorem polynomialImage_clear (xs : List (RatFunc K ⊗[K] A)) :
     ∃ p : K[X], p ≠ 0 ∧ ∀ x ∈ xs, ∃ q : A[X], polynomialImage K A q =
       algebraMap (RatFunc K) _ (algebraMap K[X] (RatFunc K) p) * x := by
@@ -186,9 +129,7 @@ theorem polynomialImage_clear_central [Nontrivial A] (xs : List (RatFunc K ⊗[K
 
 end KaplanskyTrans
 
-end
 
-section
 
 open scoped TensorProduct
 namespace KaplanskySeed
@@ -204,13 +145,10 @@ noncomputable def tensor_basechange (K L A B : Type*) [CommRing K] [CommRing L]
 
 end KaplanskySeed
 
-end
 
-section
 
 namespace KaplanskyTrans
 open Polynomial
-open scoped TensorProduct
 
 /-- Purely transcendental extension preserves the absence of zero divisors,
 including for noncommutative coefficient algebras. -/
@@ -262,7 +200,6 @@ theorem ratFunc_noZeroDivisors (K A : Type*) [Field K] [Ring A] [Algebra K A]
 
 end KaplanskyTrans
 
-end
 
 section
 
@@ -398,7 +335,6 @@ theorem stable_words {R E : Type*} [CommRing R] [Ring E] [Algebra R E]
 end KaplanskyStraight
 
 namespace KaplanskyStraight
-open Polynomial
 
 /-- The right polynomial span of the finite Clifford monomials is a
 nonzero stable lattice with a common denominator. -/
@@ -456,7 +392,6 @@ theorem stable_lattice {D E R : Type*} [DivisionRing D] [DivisionRing E] [CommRi
 end KaplanskyStraight
 
 namespace KaplanskyStraight
-open Polynomial
 
 theorem constant_of_square {D : Type*} [DivisionRing D] (q : D[X]) (a : D)
     (h : q*q = C a) : q = C (q.coeff 0) := by
@@ -494,7 +429,6 @@ theorem components_of_square {D : Type*} [DivisionRing D] (p : D[X]) (u v : D)
 end KaplanskyStraight
 
 namespace KaplanskyStraight
-open Polynomial
 
 theorem step {D E R : Type*} [DivisionRing D] [DivisionRing E] [CommRing R] [Algebra R E]
     (j : D[X] →+* E) (inj : Function.Injective j)
@@ -558,8 +492,6 @@ theorem step {D E R : Type*} [DivisionRing D] [DivisionRing E] [CommRing R] [Alg
 
 end KaplanskyStraight
 
-open scoped TensorProduct
-open Polynomial
 namespace KaplanskyStraight
 
 /-- Over a rational-function extension of a finite division algebra, an anticommuting
@@ -616,7 +548,6 @@ end
 
 section
 
-open scoped TensorProduct
 open Polynomial
 
 namespace KaplanskyTrans
@@ -696,7 +627,6 @@ end KaplanskyTrans
 
 end
 
-section
 
 namespace KaplanskyTrans
 
@@ -732,12 +662,9 @@ theorem frame_of_parts {K A : Type u} [Field K] [Ring A] [Algebra K A] {n : ℕ}
 
 end KaplanskyTrans
 
-end
 
-section
 
 namespace KaplanskyTrans
-open scoped TensorProduct
 universe u
 
 theorem frame_step (K A : Type u) [Field K] [Ring A] [Nontrivial A] [Algebra K A]
@@ -758,9 +685,7 @@ theorem frame_step (K A : Type u) [Field K] [Ring A] [Nontrivial A] [Algebra K A
 
 end KaplanskyTrans
 
-end
 
-section
 
 namespace KaplanskyQuadric
 
@@ -803,12 +728,9 @@ theorem quadratic_pair_criterion {D : Type*} [DivisionRing D] (δ : D) :
 
 end KaplanskyQuadric
 
-end
 
-section
 
 namespace KaplanskyQuadric
-open scoped TensorProduct
 
 /-- Scalar extension to a quadratic algebra preserves division precisely
 when the radicand has no square root in the original division algebra. -/
@@ -869,12 +791,9 @@ theorem nosquare_iff_quadratic_tensor {K D : Type*} [Field K] [DivisionRing D] [
 
 end KaplanskyQuadric
 
-end
 
-section
 
 namespace KaplanskyQuadric
-open scoped TensorProduct
 universe u v
 
 /-- An affine chart of a diagonal quadric. A nonsquare radicand in the division algebra
@@ -912,12 +831,9 @@ theorem split_diagonal_of_no_square {K : Type u} {D : Type v} [Field K] [Divisio
 
 end KaplanskyQuadric
 
-end
 
-section
 
 namespace KaplanskyQuadric
-open scoped TensorProduct
 universe u v
 
 /-- A square-root obstruction over an intermediate extension gives a point on
@@ -950,9 +866,7 @@ theorem split_over_composite {K : Type u} {A : Type v} [Field K] [Ring A] [Algeb
 
 end KaplanskyQuadric
 
-end
 
-section
 
 namespace KaplanskyIndex
 open Finset
@@ -988,9 +902,7 @@ theorem independent_of_profiles {K A I J : Type*} [Field K] [AddCommGroup A] [Mo
 
 end KaplanskyIndex
 
-end
 
-section
 
 namespace KaplanskyIndex
 
@@ -1024,9 +936,7 @@ theorem even_erasure_parity_injective {I : Type*} [Fintype I] [DecidableEq I]
 
 end KaplanskyIndex
 
-end
 
-section
 
 namespace KaplanskyIndex
 
@@ -1109,9 +1019,7 @@ theorem pow_card_le_finrank_of_anticommuting {K A I : Type*} [Field K] [NeZero (
 
 end KaplanskyIndex
 
-end
 
-section
 
 namespace KaplanskyIndex
 
@@ -1133,11 +1041,8 @@ theorem no_frame_below_pow {K A I : Type*} [Field K] [NeZero (2 : K)] [Ring A]
 
 end KaplanskyIndex
 
-end
 
-section
 
-open scoped TensorProduct
 namespace KaplanskyTrans
 universe u
 
@@ -1207,11 +1112,8 @@ theorem preserve_small_algebra (r : ℕ) (K A : Type u) [Field K] [NeZero (2 : K
 
 end KaplanskyTrans
 
-end
 
-section
 
-open scoped TensorProduct
 namespace KaplanskyTrans
 universe u
 
@@ -1253,9 +1155,7 @@ theorem quaternion_dimension_bound (r : ℕ) : 4^r < 2^(2*r+2) := by
 
 end KaplanskyTrans
 
-end
 
-section
 
 /-!
 Generic quaternion division-algebra seed for even u-invariants (Elman, Karpenko and
@@ -1266,7 +1166,6 @@ The new quaternion pair and the old frame multiplied by its volume element give
 the required anticommuting family at the next stage.
 -/
 
-section
 
 namespace KaplanskyGeneric
 
@@ -1288,11 +1187,9 @@ theorem quadSign_involutive {K : Type*} [Field K] (a : K) :
 
 end KaplanskyGeneric
 
-end
 
 section
 
-open scoped TensorProduct
 open Polynomial
 
 namespace KaplanskyGeneric
@@ -1354,9 +1251,7 @@ end KaplanskyGeneric
 
 end
 
-section
 
-open scoped TensorProduct
 
 namespace KaplanskyGeneric
 
@@ -1377,11 +1272,8 @@ theorem first_stage {K D : Type*} [Field K] [Ring D] [Nontrivial D] [Algebra K D
   exact square_ne_X x
 end KaplanskyGeneric
 
-end
 
-section
 
-open scoped TensorProduct
 namespace KaplanskyGeneric
 
 /-- Transfer the generic twisted norm obstruction through scalar extension of the
@@ -1414,11 +1306,8 @@ theorem second_stage {S A : Type*} [Field S] [Ring A] [Nontrivial A] [Algebra S 
 
 end KaplanskyGeneric
 
-end
 
-section
 
-open scoped TensorProduct
 
 namespace KaplanskyGeneric
 
@@ -1531,11 +1420,8 @@ theorem quaternion_nzd_of_twisted_norm {F A : Type*} [Field F] [Ring A] [Algebra
 
 end KaplanskyGeneric
 
-end
 
-section
 
-open scoped TensorProduct
 namespace KaplanskyGeneric
 
 /-- Scalar extension of a quadratic algebra acts on each coordinate separately. -/
@@ -1610,11 +1496,8 @@ theorem quadratic_transport {S A : Type*} [Field S] [Ring A] [Algebra S A] (a : 
 
 end KaplanskyGeneric
 
-end
 
-section
 
-open scoped TensorProduct
 namespace KaplanskyGeneric
 
 /-- Adjoining two independent rational parameters and tensoring with their
@@ -1635,11 +1518,8 @@ theorem quaternion_step {K D : Type*} [Field K] [Ring D] [Nontrivial D] [Algebra
 
 end KaplanskyGeneric
 
-end
 
-section
 
-open scoped TensorProduct
 namespace KaplanskyEven
 universe u
 
@@ -1703,11 +1583,8 @@ theorem quaternion_step_nonzero {K : Type u} [Field K] {m : ℕ}
 
 end KaplanskyEven
 
-end
 
-section
 
-open scoped TensorProduct
 namespace KaplanskyEven
 
 /-- Countability of rational functions follows from the unique reduced numerator and denominator. -/
@@ -1778,9 +1655,7 @@ theorem recursive_seed
 
 end KaplanskyEven
 
-end
 
-section
 
 /-- A countable generic quaternion tensor power with an anticommuting frame. -/
 theorem KaplanskyEven.all_seeds (r : ℕ) :
@@ -1790,13 +1665,9 @@ theorem KaplanskyEven.all_seeds (r : ℕ) :
       ∃ c : Fin (2*r+1) → K, (∀ i,c i ≠ 0) ∧ KaplanskyTrans.Frame (A := D) c :=
   KaplanskyEven.recursive_seed (@KaplanskyGeneric.quaternion_step) r
 
-end
 
-end
 
-section
 
-section
 
 namespace KaplanskyEven
 
@@ -1907,9 +1778,7 @@ theorem frame_anisotropic {K A : Type*} [Field K] [Ring A] [Nontrivial A] [NoZer
 
 end KaplanskyEven
 
-end
 
-section
 
 namespace KaplanskyEven
 open QuadraticMap QuadraticForm
@@ -1917,35 +1786,6 @@ universe u
 
 /-- A nondegenerate Clifford frame in a domain persists as an explicit anisotropic
 diagonal form over its scalar field. -/
-theorem frame_dimension {K A : Type u} [Field K] [Ring A] [Nontrivial A] [NoZeroDivisors A]
-    [Algebra K A] [NeZero (2:K)] {m : ℕ} (two : 2 ≤ m) (c : Fin m → K)
-    (nonzero : ∀ i, c i ≠ 0) (frame : KaplanskyTrans.Frame (A := A) c) :
-    m+1 ∈ anisotropicDims K := by
-  obtain ⟨g,sq,anti⟩ := frame
-  let weights : Fin (m+1) → K := Fin.cons 1 (fun i => -(c i))
-  refine mem_anisotropicDims_iff.mpr ⟨weightedSumSquares K weights,?_⟩
-  intro v h
-  simp only [weightedSumSquares_apply,Fin.sum_univ_succ,smul_eq_mul,weights,Fin.cons_zero,
-    Fin.cons_succ,one_mul,neg_mul,Finset.sum_neg_distrib] at h
-  have eq : v 0 ^ 2 = ∑ i, c i*(v i.succ)^2 := by
-    apply sub_eq_zero.mp
-    simpa only [pow_two,sub_eq_add_neg] using h
-  obtain ⟨v0,vs⟩ := frame_anisotropic two c nonzero g (by simpa [pow_two] using sq) anti _ _ eq
-  funext i
-  exact Fin.cases v0 (fun j => congrFun vs j) i
-
-end KaplanskyEven
-
-end
-
-section
-
-namespace KaplanskyEven
-open scoped TensorProduct
-universe u
-
-/-- An explicit lower-bound diagonal; the same tuple works throughout a tower preserving
-the scalar extension of its algebra as a domain. -/
 theorem frame_diagonal {K A : Type u} [Field K] [Ring A] [Nontrivial A] [NoZeroDivisors A]
     [Algebra K A] [NeZero (2:K)] {m : ℕ} (two : 2 ≤ m) (c : Fin m → K)
     (nonzero : ∀ i, c i ≠ 0) (frame : KaplanskyTrans.Frame (A := A) c)
@@ -1969,11 +1809,8 @@ theorem frame_diagonal_over {K A L : Type u} [Field K] [Ring A] [Algebra K A] [F
 
 end KaplanskyEven
 
-end
 
-end
 
-section
 
 /-! The direct-limit and diagonalization arguments generalize the accepted six-dimensional
 Kaplansky reduction (Open Math Agents PR 9836). -/
@@ -2076,11 +1913,8 @@ theorem isUInvariant_of_tower (n : ℕ) (G : ℕ → Type) [∀ i, Field (G i)]
 
 end KaplanskyEven
 
-end
 
-section
 
-open scoped TensorProduct
 namespace KaplanskyEven
 
 /-- A division algebra equipped with an anticommuting frame supplies exactly the
@@ -2186,11 +2020,8 @@ theorem isUInvariant_two : IsUInvariant 2 :=
 
 end KaplanskyEven
 
-end
 
-end
 
-section
 
 namespace KaplanskyConstruction
 
@@ -2223,9 +2054,7 @@ theorem enumerate_surjective (F : Type) [Field F] [Countable F] (n : ℕ) :
 
 end KaplanskyConstruction
 
-end
 
-section
 
 namespace KaplanskyConstruction
 variable (F : ℕ → Type) [∀ i, Field (F i)] (g : ∀ i, F i →+* F (i+1))
@@ -2255,9 +2084,7 @@ theorem transition_directed :
 
 end KaplanskyConstruction
 
-end
 
-section
 
 namespace KaplanskyConstruction
 variable {K : Type} [Field K] {n : ℕ} {Good : ∀ (F : Type) [Field F], (K →+* F) → Prop}
@@ -2346,9 +2173,7 @@ theorem scheduled_tower [Countable K] (initial : Good K (RingHom.id K))
 
 end KaplanskyConstruction
 
-end
 
-section
 
 namespace KaplanskyEven
 
@@ -2378,7 +2203,6 @@ theorem all_positive_even (n : ℕ) (hn : Even n) (hn₀ : n ≠ 0) : IsUInvaria
 
 end KaplanskyEven
 
-end
 
 -- The construction follows the merged proof of the even variant by sturdy4days. -/
 theorem OMA.solution : OMA.R_KaplanskyUInvariant_u_invariant_values_variants_karpenko_R1.H1 :=

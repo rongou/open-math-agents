@@ -1,145 +1,117 @@
 import OMAStatements.S_arxiv_2610_04634
-import Mathlib
 
-/-! The map `x ↦ x, h ↦ h ^ k` (k ≠ 0) of the free group on `x, h` is injective by the ping-pong
-lemma for the left action of the free group on itself (sets of reduced words by first letter).
-Both end maps are this map composed with an automorphism. The boundary word is the image of the
-nontrivial commutator `h x⁻¹ h⁻¹ x`, and free groups are torsion free. -/
+namespace OMA.S_arxiv_2610_04634
+
+open Monoid.CoprodI
+
+def coprodMap {ι : Type*} {M : ι → Type*} [∀ i, Monoid (M i)]
+    (f : ∀ i, M i →* M i) : Monoid.CoprodI M →* Monoid.CoprodI M :=
+  Monoid.CoprodI.lift fun i => (of : M i →* Monoid.CoprodI M).comp (f i)
+
+theorem coprodMap_injective {ι : Type*} {M : ι → Type*} [∀ i, Group (M i)]
+    (f : ∀ i, M i →* M i) (hf : ∀ i, Function.Injective (f i)) :
+    Function.Injective (coprodMap f) := by
+  classical
+  -- Applying the factor maps to a reduced word preserves its sequence of indices.
+  have hWord (w : Word M) :
+      ∃ v : Word M, v.fstIdx = w.fstIdx ∧ v.prod = coprodMap f w.prod := by
+    induction w using Word.consRecOn with
+    | empty => exact ⟨Word.empty, rfl, by simp⟩
+    | cons i m w hidx hm ih =>
+      obtain ⟨v, he, hp⟩ := ih
+      have hv : f i m ≠ 1 := fun h => hm (hf i (h.trans (map_one (f i)).symm))
+      exact ⟨Word.cons (f i m) v (he ▸ hidx) hv, by simp, by simp [coprodMap, hp]⟩
+  have hEmpty (w : Word M) : w.fstIdx = none → w.prod = 1 := by
+    induction w using Word.consRecOn <;> simp
+  apply (injective_iff_map_eq_one (coprodMap f)).2
+  intro a ha
+  obtain ⟨w, rfl⟩ := (Word.equiv (M := M)).symm.surjective a
+  change coprodMap f w.prod = 1 at ha
+  change w.prod = 1
+  obtain ⟨v, he, hp⟩ := hWord w
+  have hv : v = Word.empty := (Word.equiv (M := M)).symm.injective (hp.trans ha)
+  exact hEmpty w (by simpa [hv, Word.fstIdx, Word.empty] using he.symm)
+
+def factorPower (N : ℤ) (i : Bool) : FreeGroup Unit →* FreeGroup Unit :=
+  FreeGroup.lift fun _ => FreeGroup.of () ^ (if i then -N else 1 : ℤ)
+
+theorem factorPower_apply (N : ℤ) (i : Bool) (a : FreeGroup Unit) :
+    factorPower N i a = a ^ (if i then -N else 1 : ℤ) := by
+  obtain ⟨m, rfl⟩ := FreeGroup.freeGroupUnitEquivInt.symm.surjective a
+  change factorPower N i (FreeGroup.of () ^ m) =
+    ((FreeGroup.of () : FreeGroup Unit) ^ m) ^ (if i then -N else 1 : ℤ)
+  simp only [map_zpow, factorPower, FreeGroup.lift_apply_of, ← zpow_mul]
+  rw [mul_comm]
+
+def powerEnd (N : ℤ) : FreeGroup Bool →* FreeGroup Bool :=
+  FreeGroup.lift fun i => if i then h ^ (-N) else x
+
+theorem powerEnd_injective (N : ℤ) (hN : N ≠ 0) :
+    Function.Injective (powerEnd N) := by
+  have hcomp :
+      freeGroupEquivCoprodI.toMonoidHom.comp (powerEnd N) =
+        (coprodMap (factorPower N)).comp freeGroupEquivCoprodI.toMonoidHom := by
+    apply FreeGroup.ext_hom
+    intro i
+    cases i <;> simp [powerEnd, coprodMap, factorPower]
+  have hfac (i : Bool) : Function.Injective (factorPower N i) := by
+    intro a b hab
+    simp only [factorPower_apply] at hab
+    exact zpow_left_injective (by cases i <;> simp [hN]) hab
+  intro a b hab
+  apply freeGroupEquivCoprodI.injective
+  apply coprodMap_injective (factorPower N) hfac
+  exact DFunLike.congr_fun hcomp a |>.symm.trans
+    ((congrArg freeGroupEquivCoprodI hab).trans (DFunLike.congr_fun hcomp b))
+
+def twistH (p : ℤ) : FreeGroup Bool →* FreeGroup Bool :=
+  FreeGroup.lift fun i => if i then h * x ^ p else x
+
+def twistX (p : ℤ) : FreeGroup Bool →* FreeGroup Bool :=
+  FreeGroup.lift fun i => if i then h else h ^ p * x
+
+theorem twistH_injective (p : ℤ) : Function.Injective (twistH p) := by
+  have hcomp : (twistH (-p)).comp (twistH p) = MonoidHom.id _ := by
+    apply FreeGroup.ext_hom
+    intro i
+    cases i <;> simp [twistH, mul_assoc]
+  exact Function.LeftInverse.injective (DFunLike.congr_fun hcomp)
+
+theorem twistX_injective (p : ℤ) : Function.Injective (twistX p) := by
+  have hcomp : (twistX (-p)).comp (twistX p) = MonoidHom.id _ := by
+    apply FreeGroup.ext_hom
+    intro i
+    cases i <;> simp [twistX, ← mul_assoc]
+  exact Function.LeftInverse.injective (DFunLike.congr_fun hcomp)
+
+end OMA.S_arxiv_2610_04634
 
 open OMA.S_arxiv_2610_04634
 
-namespace OMA.P2610
-
-open FreeGroup
-open scoped Pointwise
-
-/-- `x ↦ x, h ↦ h ^ k`. -/
-def tau (k : ℤ) : FreeGroup Bool →* FreeGroup Bool :=
-  FreeGroup.lift fun i => if i then h ^ k else x
-
-lemma mk_true : (FreeGroup.of true : FreeGroup Bool) = mk [(true, true)] := rfl
-lemma mk_false : (FreeGroup.of false : FreeGroup Bool) = mk [(false, true)] := rfl
-lemma mk_true_inv : (FreeGroup.of true : FreeGroup Bool)⁻¹ = mk [(true, false)] := by
-  rw [mk_true, inv_mk]; rfl
-lemma mk_false_inv : (FreeGroup.of false : FreeGroup Bool)⁻¹ = mk [(false, false)] := by
-  rw [mk_false, inv_mk]; rfl
-
-lemma pow_step (w : Bool × Bool) (m : ℕ) (y : FreeGroup Bool)
-    (hy : y ∉ startsWith (w.1, !w.2)) : (mk [w]) ^ (m + 1) * y ∈ startsWith w := by
-  induction m with
-  | zero => simpa using startsWith_mk_mul y hy
-  | succ m ih =>
-    rw [pow_succ', mul_assoc]
-    apply startsWith_mk_mul
-    intro hin
-    have hd : Disjoint (startsWith w) (startsWith (w.1, !w.2)) := by
-      rw [startsWith.disjoint_iff_ne]
-      intro he
-      have := congrArg Prod.snd he
-      cases hw : w.2 <;> simp [hw] at this
-    exact Set.disjoint_left.mp hd ih hin
-
-lemma tau_pos_inj (m : ℕ) : Function.Injective (tau ((m + 1 : ℕ) : ℤ)) := by
-  have heq : tau ((m + 1 : ℕ) : ℤ) =
-      FreeGroup.lift (fun i : Bool => if i then (FreeGroup.of true) ^ (m + 1) else FreeGroup.of false) := by
-    unfold tau
-    congr 1
-  rw [heq]
-  let Xs : Bool → Set (FreeGroup Bool) := fun i => startsWith (i, true)
-  let Ys : Bool → Set (FreeGroup Bool) := fun i => startsWith (i, false)
-  apply FreeGroup.injective_lift_of_ping_pong (α := FreeGroup Bool) _ Xs Ys
-  · intro i
-    exact ⟨mk [(i, true)], by simp [Xs, startsWith, toWord_mk]⟩
-  · intro i j hij
-    simp only [Function.onFun, Xs, startsWith.disjoint_iff_ne, ne_eq, Prod.mk.injEq, and_true]
-    exact hij
-  · intro i j hij
-    simp only [Function.onFun, Ys, startsWith.disjoint_iff_ne, ne_eq, Prod.mk.injEq, and_true]
-    exact hij
-  · intro i j
-    simp [Xs, Ys, startsWith.disjoint_iff_ne]
-  · intro i
-    rintro _ ⟨y, hy, rfl⟩
-    cases i
-    · simp only [Bool.false_eq_true, ↓reduceIte, smul_eq_mul, Xs]
-      rw [mk_false]
-      exact startsWith_mk_mul y hy
-    · simp only [↓reduceIte, smul_eq_mul, Xs]
-      rw [mk_true]
-      exact pow_step (true, true) m y hy
-  · intro i
-    rintro _ ⟨y, hy, rfl⟩
-    cases i
-    · simp only [Pi.inv_apply, Bool.false_eq_true, ↓reduceIte, smul_eq_mul, Ys]
-      rw [mk_false_inv]
-      exact startsWith_mk_mul y hy
-    · simp only [Pi.inv_apply, ↓reduceIte, smul_eq_mul, Ys]
-      rw [← inv_pow, mk_true_inv]
-      exact pow_step (true, false) m y hy
-
-lemma inj_of_left_inv (f g : FreeGroup Bool →* FreeGroup Bool) (hgf : g.comp f = MonoidHom.id _) :
-    Function.Injective f := by
-  refine Function.LeftInverse.injective (g := g) (fun a => ?_)
-  rw [← MonoidHom.comp_apply, hgf, MonoidHom.id_apply]
-
-/-- `x ↦ x, h ↦ h⁻¹`, an involution. -/
-def iota : FreeGroup Bool →* FreeGroup Bool := FreeGroup.lift fun i => if i then h⁻¹ else x
-
-lemma iota_inj : Function.Injective iota := by
-  apply inj_of_left_inv iota iota
-  ext i; cases i <;> simp [iota]
-
-lemma tau_inj (k : ℤ) (hk : k ≠ 0) : Function.Injective (tau k) := by
-  rcases lt_or_gt_of_ne hk with hneg | hpos
-  · obtain ⟨m, hm⟩ : ∃ m : ℕ, -k = ((m + 1 : ℕ) : ℤ) := ⟨(-k - 1).toNat, by omega⟩
-    have heq : tau k = (tau ((m + 1 : ℕ) : ℤ)).comp iota := by
-      ext i; cases i <;> simp [tau, iota, ← hm, zpow_neg]
-    rw [heq]
-    exact (tau_pos_inj m).comp iota_inj
-  · obtain ⟨m, hm⟩ : ∃ m : ℕ, k = ((m + 1 : ℕ) : ℤ) := ⟨(k - 1).toNat, by omega⟩
-    rw [hm]
-    exact tau_pos_inj m
-
-lemma comm_ne_one : (h * x⁻¹ * h⁻¹ * x : FreeGroup Bool) ≠ 1 := by
-  intro hc
-  let φ : FreeGroup Bool →* Equiv.Perm (Fin 3) :=
-    FreeGroup.lift fun i => if i then Equiv.swap 0 1 else Equiv.swap 1 2
-  have := congrArg φ hc
-  simp only [map_mul, map_inv, map_one, φ, FreeGroup.lift_apply_of] at this
-  revert this
-  decide
-
-end OMA.P2610
-
-open OMA.P2610 FreeGroup in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2610_04634.main := by
   intro p N hN
-  have hup : upperEnd N =
-      (FreeGroup.lift fun i : Bool => if i then h else h * x).comp (tau (-N)) := by
-    ext i; cases i <;> simp [upperEnd, tau]
-  have hσ : Function.Injective (FreeGroup.lift fun i : Bool => if i then h else h * x) := by
-    apply inj_of_left_inv _ (FreeGroup.lift fun i : Bool => if i then h else h⁻¹ * x)
-    ext i; cases i <;> simp
-  have hupinj : Function.Injective (upperEnd N) := by
-    rw [hup]; exact hσ.comp (tau_inj _ (neg_ne_zero.mpr hN))
-  have hlow : lowerEnd p N =
-      (tau (-N)).comp (FreeGroup.lift fun i : Bool => if i then h * x ^ (-p) else x) := by
-    ext i; cases i <;> simp [lowerEnd, tau]
-  have hρ : Function.Injective (FreeGroup.lift fun i : Bool => if i then h * x ^ (-p) else x) := by
-    apply inj_of_left_inv _ (FreeGroup.lift fun i : Bool => if i then h * x ^ p else x)
-    ext i; cases i <;> simp
-  have hlowinj : Function.Injective (lowerEnd p N) := by
-    rw [hlow]; exact (tau_inj _ (neg_ne_zero.mpr hN)).comp hρ
-  have hval1 : lowerEnd p N (h * x⁻¹ * h⁻¹ * x) = h ^ (-N) * x⁻¹ * h ^ N * x := by
-    simp [lowerEnd]
+  have hl : lowerEnd p N = (powerEnd N).comp (twistH (-p)) := by
+    apply FreeGroup.ext_hom
+    intro i
+    cases i <;> simp [lowerEnd, powerEnd, twistH]
+  have hu : upperEnd N = (twistX 1).comp (powerEnd N) := by
+    apply FreeGroup.ext_hom
+    intro i
+    cases i <;> simp [upperEnd, powerEnd, twistX]
+  have hword : powerEnd N (h * x⁻¹ * h⁻¹ * x) = h ^ (-N) * x⁻¹ * h ^ N * x := by
+    simp [powerEnd, ← zpow_neg]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rw [hl]
+    exact (powerEnd_injective N hN).comp (twistH_injective (-p))
+  · rw [hu]
+    exact (twistX_injective 1).comp (powerEnd_injective N hN)
+  · simp [lowerEnd, mul_inv_rev]
     group
-  have hval2 : upperEnd N (h * x⁻¹ * h⁻¹ * x) = h ^ (-N) * x⁻¹ * h ^ N * x := by
-    simp [upperEnd]
+  · simp [upperEnd, mul_inv_rev]
     group
-  refine ⟨hlowinj, hupinj, hval1, hval2, ?_⟩
-  intro n hn
-  have hne : (h ^ (-N) * x⁻¹ * h ^ N * x : FreeGroup Bool) ≠ 1 := by
-    rw [← hval2]
-    intro h1
-    exact comm_ne_one ((map_eq_one_iff _ hupinj).mp h1)
-  exact (IsMulTorsionFree.zpow_eq_one_iff_right hne).mp hn
+  · intro n hn
+    have hne : h * x⁻¹ * h⁻¹ * x ≠ 1 := by decide +kernel
+    have himage : h ^ (-N) * x⁻¹ * h ^ N * x ≠ 1 := by
+      rw [← hword, ← map_one (powerEnd N)]
+      exact fun he => hne (powerEnd_injective N hN he)
+    exact (IsMulTorsionFree.zpow_eq_one_iff_right himage).mp hn

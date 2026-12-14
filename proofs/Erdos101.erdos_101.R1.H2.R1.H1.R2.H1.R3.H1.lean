@@ -1,5 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H2_R1_H1_R2_H1_R3
-import Mathlib
+open Finset
 
 open scoped Classical
 
@@ -12,9 +12,9 @@ open scoped Classical
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R2_H1_R3.H1 := by
   intro M S v v' hgt
-  refine ⟨lt_of_lt_of_le hgt (Finset.card_le_card fun u hu => ?_),
-          lt_of_lt_of_le hgt (Finset.card_le_card fun u hu => ?_)⟩
-  · obtain ⟨huP, h1, -⟩ := Finset.mem_filter.mp hu
-    exact Finset.mem_filter.mpr ⟨huP, h1⟩
-  · obtain ⟨huP, -, h2⟩ := Finset.mem_filter.mp hu
-    exact Finset.mem_filter.mpr ⟨huP, h2⟩
+  refine ⟨lt_of_lt_of_le hgt (card_le_card fun u hu => ?_),
+          lt_of_lt_of_le hgt (card_le_card fun u hu => ?_)⟩
+  · obtain ⟨huP, h1, -⟩ := mem_filter.mp hu
+    exact mem_filter.mpr ⟨huP, h1⟩
+  · obtain ⟨huP, -, h2⟩ := mem_filter.mp hu
+    exact mem_filter.mpr ⟨huP, h2⟩

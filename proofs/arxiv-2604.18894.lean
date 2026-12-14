@@ -1,101 +1,87 @@
 import OMAStatements.S_arxiv_2604_18894
-import Mathlib
 
-namespace OMA.Aux260418894
+open OMA.S_arxiv_2604_18894
+open Matrix
 
-open Matrix OMA.S_arxiv_2604_18894
-
-lemma inv_A (x : ℝ) : (A x)⁻¹ = !![1, -x; 0, 1] := by
-  apply Matrix.inv_eq_right_inv
-  unfold A
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two]
-
-lemma c1 (x : ℝ) : (A x)⁻¹ * As1 * A x = !![0, -2 * x - 1; 0, 2] := by
-  rw [inv_A]
-  unfold As1 A
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-
-lemma c2 (x : ℝ) : (A x)⁻¹ * As2 * A x = !![1 - x, 1 - x ^ 2; 1, 1 + x] := by
-  rw [inv_A]
-  unfold As2 A
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [Matrix.mul_apply, Fin.sum_univ_two] <;> ring
-
-lemma feas (x : ℝ) : Feasible x ↔ -1 ≤ x ∧ x ≤ -1 / 2 := by
-  unfold Feasible
-  rw [c1, c2]
-  constructor
-  · rintro ⟨h1, h2⟩
-    have a := h1 0 1
-    have b := h2 1 1
-    simp at a b
-    constructor <;> linarith
-  · rintro ⟨h1, h2⟩
-    have h3 : 0 ≤ (1 - x) * (1 + x) := mul_nonneg (by linarith) (by linarith)
-    constructor
-    · intro i j
-      fin_cases i <;> fin_cases j <;> simp <;> linarith
-    · intro i j
-      fin_cases i <;> fin_cases j <;> simp <;>
-        first | linarith | (rw [abs_le]; constructor <;> linarith) | nlinarith
-
-lemma fval (x : ℝ) : f x = 4 + 2 * x + 2 * x ^ 2 := by
-  unfold f A G
-  simp [Matrix.trace_fin_two, Matrix.mul_apply, Fin.sum_univ_two, Matrix.transpose_apply] <;> ring
-
-lemma off01 (x : ℝ) : ((A x)ᵀ * G * A x) 0 1 = 2 * x + 1 := by
-  unfold A G
-  simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.transpose_apply] <;> ring
-
-lemma off10 (x : ℝ) : ((A x)ᵀ * G * A x) 1 0 = 2 * x + 1 := by
-  unfold A G
-  simp [Matrix.mul_apply, Fin.sum_univ_two, Matrix.transpose_apply] <;> ring
-
-end OMA.Aux260418894
-
-open Matrix OMA.S_arxiv_2604_18894 OMA.Aux260418894 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2604_18894.main := by
-  refine ⟨fun x => ⟨c1 x, c2 x⟩, ?_, fval, ?_, ?_, ?_, ?_⟩
-  · intro x
-    rw [feas, Set.mem_Icc]
-  · refine ⟨(feas _).mpr ⟨by norm_num, by norm_num⟩, ?_⟩
-    intro x hx
-    obtain ⟨h1, h2⟩ := (feas x).mp hx
-    rw [fval, fval]
-    have h3 : 0 ≤ (1 + x) * (-x) := mul_nonneg (by linarith) (by linarith)
+  have hAinv : ∀ x : ℝ, (A x)⁻¹ = !![1, -x; 0, 1] := by
+    intro x
+    apply Matrix.inv_eq_right_inv
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [A, Matrix.mul_apply, Fin.sum_univ_two]
+  have hconj : ∀ x : ℝ,
+      (A x)⁻¹ * As1 * A x = !![0, -2 * x - 1; 0, 2] ∧
+      (A x)⁻¹ * As2 * A x = !![1 - x, 1 - x ^ 2; 1, 1 + x] := by
+    intro x
+    rw [hAinv x]
+    constructor
+    · ext i j
+      fin_cases i <;> fin_cases j <;>
+        simp [A, As1, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+    · ext i j
+      fin_cases i <;> fin_cases j <;>
+        simp [A, As2, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+  have hfeas : ∀ x : ℝ, Feasible x ↔ x ∈ Set.Icc (-1 : ℝ) (-1 / 2) := by
+    intro x
+    unfold Feasible
+    rw [(hconj x).1, (hconj x).2]
+    constructor
+    · rintro ⟨h1, h2⟩
+      have h101 := h1 0 1
+      have h211 := h2 1 1
+      simp at h101 h211
+      exact ⟨by linarith, by linarith⟩
+    · rintro ⟨hge, hle⟩
+      constructor
+      · intro i j
+        fin_cases i <;> fin_cases j <;> simp <;> linarith
+      · intro i j
+        fin_cases i <;> fin_cases j <;> (dsimp; nlinarith)
+  have hf_eq : ∀ x : ℝ, f x = 4 + 2 * x + 2 * x ^ 2 := by
+    intro x
+    unfold f
+    simp [A, G, Matrix.trace, Matrix.diag, Matrix.mul_apply, Fin.sum_univ_two]
+    ring
+  have hgram : ∀ x : ℝ, (A x)ᵀ * G * A x = !![2, 2 * x + 1; 2 * x + 1, 2 * x ^ 2 + 2 * x + 2] := by
+    intro x
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [A, G, Matrix.mul_apply, Fin.sum_univ_two] <;> ring
+  refine ⟨hconj, hfeas, hf_eq, ?_, ?_, ?_, ?_⟩
+  · refine ⟨(hfeas (-1)).mpr ⟨le_rfl, by norm_num⟩, fun x hx => ?_⟩
+    rcases (hfeas x).mp hx with ⟨hge, hle⟩
+    rw [hf_eq x, hf_eq (-1)]
     constructor
     · nlinarith
-    · intro h
-      have h4 : x * (x + 1) = 0 := by nlinarith
-      rcases mul_eq_zero.mp h4 with h5 | h5
+    · intro heq
+      have hfact : 2 * (x + 1) * (x + 0) = 0 := by linarith
+      have h1 : x = -1 ∨ x = 0 := by
+        rcases mul_eq_zero.mp hfact with h | h
+        · left
+          have := (mul_eq_zero.mp h).resolve_left (by norm_num : (2 : ℝ) ≠ 0)
+          linarith
+        · right; linarith
+      rcases h1 with rfl | rfl
+      · rfl
       · linarith
-      · linarith
-  · refine ⟨(feas _).mpr ⟨by norm_num, by norm_num⟩, ?_⟩
-    intro x hx
-    rw [fval, fval]
+  · refine ⟨(hfeas (-1 / 2)).mpr ⟨by norm_num, le_rfl⟩, fun x hx => ?_⟩
+    rw [hf_eq x, hf_eq (-1 / 2)]
     constructor
     · nlinarith [sq_nonneg (x + 1 / 2)]
-    · intro h
-      have h3 : (x + 1 / 2) ^ 2 = 0 := by nlinarith
-      have h4 := (pow_eq_zero_iff (by norm_num : (2 : ℕ) ≠ 0)).mp h3
+    · intro heq
+      have hsq : (x + 1 / 2) ^ 2 = 0 := by linarith
+      have := sq_eq_zero_iff.mp hsq
       linarith
-  · rw [c1, c2]
-    constructor <;> norm_num
+  · constructor
+    · rw [(hconj (-1)).1]; ext i j; fin_cases i <;> fin_cases j <;> norm_num
+    · rw [(hconj (-1)).2]; ext i j; fin_cases i <;> fin_cases j <;> norm_num
   · intro x
+    rw [hgram x]
     constructor
-    · intro h
-      have h1 : ((A x)ᵀ * G * A x) 0 1 = 0 := h (by decide)
-      rw [off01] at h1
+    · intro hdiag
+      have h01 := hdiag (show (0 : Fin 2) ≠ 1 by decide)
+      simp at h01
       linarith
-    · intro hx i j hij
-      fin_cases i <;> fin_cases j
-      · exact absurd rfl hij
-      · show ((A x)ᵀ * G * A x) 0 1 = 0
-        rw [off01]
-        linarith
-      · show ((A x)ᵀ * G * A x) 1 0 = 0
-        rw [off10]
-        linarith
-      · exact absurd rfl hij
+    · rintro rfl
+      intro i j hij
+      fin_cases i <;> fin_cases j <;> first | contradiction | norm_num

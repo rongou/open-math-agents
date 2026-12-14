@@ -10,11 +10,9 @@ to bound `prod_R * prod_S` below by `4 / 3`.
 Credit: @DPS0340
 -/
 
-namespace ProofR1H2R2H1R2H4R2H1
-
 open OMA.R_Erdos1052_erdos_1052_R1
 
-theorem h1 : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H1_R2_H4_R2.H1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H1_R2_H4_R2.H1 := by
   intro n hn
   dsimp only
   set S := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)
@@ -61,8 +59,3 @@ theorem h1 : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H1_R2_H4_R2.H1 := by
       ((∏ q ∈ R, (1 + ((q : ℚ) ^ n.factorization q)⁻¹)) * (∏ p ∈ S, (1 + (p : ℚ)⁻¹))) = 2 := by
     simpa [mul_assoc] using hratio
   exact ⟨ha1, hratio, by nlinarith only [hratio', h2le, hrest_nn]⟩
-
-end ProofR1H2R2H1R2H4R2H1
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H1_R2_H4_R2.H1 :=
-  ProofR1H2R2H1R2H4R2H1.h1

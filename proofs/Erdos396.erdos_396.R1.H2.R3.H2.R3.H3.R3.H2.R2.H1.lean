@@ -1,82 +1,64 @@
 import OMAReductions.R_Erdos396_erdos_396_R1_H2_R3_H2_R3_H3_R3_H2_R2
 import Mathlib
 
--- Step Erdos396.erdos_396.R1.H2.R3.H2.R3.H3.R3.H2.R2.H1: the low Kummer terms of C(2n, n) at a prime
--- dividing n - i. Write v = v_p(n - i), so 1 <= v and p ^ v <= n - i <= 2n, hence v <= log_p (2n).
--- For 1 <= j <= v put n = i + p ^ j m: then floor(2n / p ^ j) = floor(2i / p ^ j) + 2m and
--- floor(n / p ^ j) = m because i < p <= p ^ j, so the j-th term is floor(2i / p ^ j), which is
--- floor(2i / p) for j = 1 and 0 for j >= 2 since 2i < 2p <= p ^ 2. Splitting the range at v gives
--- the identity.
+/-!
+Proof of `H1` of the reduction `Erdos396.erdos_396.R1.H2.R3.H2.R3.H3.R3.H1.R2`
+(reduction by mattdorman, PR 76277).
 
-namespace OMAStepE396KummerSplit
+Put `v = padicValNat p (n - i)` and `L = Nat.log p (2 * n)`. Since `p ∣ n - i > 0`, `1 ≤ v`, and
+`p ^ v ≤ n - i < 2 * n` gives `v ≤ L`, so the sum over `Icc 1 L` splits at `v`. For `1 ≤ j ≤ v`,
+`p ^ j ∣ n - i` and `i < p ≤ p ^ j`, so with `n = p ^ j * m + i` the carry term is `(2 * i) / p ^ j`.
+That is `(2 * i) / p` at `j = 1` and `0` for `j ≥ 2`, because `2 * i < 2 * p ≤ p ^ 2 ≤ p ^ j`.
+-/
 
 open Finset
-
-/-- For `1 ≤ j` with `p ^ j ∣ n - i` and `i < p`, the `j`-th carry term equals `2 i / p ^ j`. -/
-theorem term_low (p n i j : ℕ) (hp : 1 < p) (hip : i < p) (hin : i ≤ n) (hj : 1 ≤ j)
-    (hdvd : p ^ j ∣ n - i) : (2 * n) / p ^ j - 2 * (n / p ^ j) = (2 * i) / p ^ j := by
-  obtain ⟨m, hm⟩ := hdvd
-  have hpj : 0 < p ^ j := pow_pos (by omega) j
-  have hn : n = i + p ^ j * m := by omega
-  have hi : i / p ^ j = 0 :=
-    Nat.div_eq_of_lt (lt_of_lt_of_le hip (Nat.le_self_pow (by omega) p))
+/-- When `p ^ j` divides `n - i` and `i < p ^ j`, the Legendre carry term at `j` is `(2 * i) / p ^ j`. -/
+theorem desk2_carry_term (p j n i : ℕ) (hpos : 0 < p ^ j) (hi : i < p ^ j) (hin : i ≤ n)
+    (hd : p ^ j ∣ n - i) : (2 * n) / p ^ j - 2 * (n / p ^ j) = (2 * i) / p ^ j := by
+  obtain ⟨m, hm⟩ := hd
+  have hn : n = p ^ j * m + i := by omega
   have h1 : n / p ^ j = m := by
-    rw [hn, Nat.add_mul_div_left _ _ hpj, hi, zero_add]
-  have h2 : (2 * n) / p ^ j = (2 * i) / p ^ j + 2 * m := by
-    rw [hn, show 2 * (i + p ^ j * m) = 2 * i + p ^ j * (2 * m) by ring,
-      Nat.add_mul_div_left _ _ hpj]
-  rw [h1, h2]
-  exact Nat.add_sub_cancel _ _
-
-theorem two_i_div (p i j : ℕ) (hp : 2 ≤ p) (hip : i < p) (hj : 2 ≤ j) : (2 * i) / p ^ j = 0 := by
-  apply Nat.div_eq_of_lt
-  calc 2 * i < 2 * p := by omega
-    _ ≤ p * p := Nat.mul_le_mul_right p hp
-    _ = p ^ 2 := (sq p).symm
-    _ ≤ p ^ j := Nat.pow_le_pow_right (by omega) hj
-
-theorem main (p k n i : ℕ) (hp : p.Prime) (hkp : k < p) (hik : i ≤ k) (hkn : k < n)
-    (hdvd : p ∣ n - i) :
-    ∑ j ∈ Icc 1 (Nat.log p (2 * n)), ((2 * n) / p ^ j - 2 * (n / p ^ j)) =
-      (2 * i) / p +
-        ∑ j ∈ Icc (padicValNat p (n - i) + 1) (Nat.log p (2 * n)),
-          ((2 * n) / p ^ j - 2 * (n / p ^ j)) := by
-  have := Fact.mk hp
-  have hp1 : 1 < p := hp.one_lt
-  have hni : 0 < n - i := by omega
-  have hv1 : 1 ≤ padicValNat p (n - i) := one_le_padicValNat_of_dvd hni.ne' hdvd
-  have hvL : padicValNat p (n - i) ≤ Nat.log p (2 * n) := by
-    apply Nat.le_log_of_pow_le hp1
-    calc p ^ padicValNat p (n - i) ≤ n - i := Nat.le_of_dvd hni pow_padicValNat_dvd
-      _ ≤ 2 * n := by omega
-  have hcongr : ∀ j ∈ Icc 1 (padicValNat p (n - i)),
-      (2 * n) / p ^ j - 2 * (n / p ^ j) = if j = 1 then (2 * i) / p else 0 := by
-    intro j hj
-    obtain ⟨hj1, hjv⟩ := mem_Icc.mp hj
-    have hdj : p ^ j ∣ n - i := (pow_dvd_pow p hjv).trans pow_padicValNat_dvd
-    rw [term_low p n i j hp1 (by omega) (by omega) hj1 hdj]
-    split_ifs with h
-    · subst h
-      rw [pow_one]
-    · exact two_i_div p i j hp.two_le (by omega) (by omega)
-  have hlow : ∑ j ∈ Icc 1 (padicValNat p (n - i)), ((2 * n) / p ^ j - 2 * (n / p ^ j)) =
-      (2 * i) / p := by
-    rw [sum_congr rfl hcongr, sum_ite_eq', if_pos (mem_Icc.mpr ⟨le_rfl, hv1⟩)]
-  have hU : Icc 1 (Nat.log p (2 * n)) =
-      Icc 1 (padicValNat p (n - i)) ∪ Icc (padicValNat p (n - i) + 1) (Nat.log p (2 * n)) := by
-    ext j
-    simp only [mem_union, mem_Icc]
-    omega
-  have hD : Disjoint (Icc 1 (padicValNat p (n - i)))
-      (Icc (padicValNat p (n - i) + 1) (Nat.log p (2 * n))) := by
-    rw [disjoint_left]
-    intro j hj1 hj2
-    simp only [mem_Icc] at hj1 hj2
-    omega
-  rw [hU, sum_union hD, hlow]
-
-end OMAStepE396KummerSplit
+    rw [hn, Nat.mul_add_div hpos, Nat.div_eq_of_lt hi, add_zero]
+  have h2 : (2 * n) / p ^ j = 2 * m + (2 * i) / p ^ j := by
+    rw [show 2 * n = p ^ j * (2 * m) + 2 * i by rw [hn]; ring, Nat.mul_add_div hpos]
+  rw [h1, h2, Nat.add_sub_cancel_left]
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R3_H2_R3_H3_R3_H2_R2.H1 := by
   intro p k n i hp hkp hik hkn hdvd
-  exact OMAStepE396KummerSplit.main p k n i hp hkp hik hkn hdvd
+  have := Fact.mk hp
+  have hp2 : 2 ≤ p := hp.two_le
+  have hni : 0 < n - i := by omega
+  have hv1 : 1 ≤ padicValNat p (n - i) := one_le_padicValNat_of_dvd hni.ne' hdvd
+  have hpv : p ^ padicValNat p (n - i) ∣ n - i := pow_padicValNat_dvd
+  have hvL : padicValNat p (n - i) ≤ Nat.log p (2 * n) := by
+    apply Nat.le_log_of_pow_le hp.one_lt
+    calc p ^ padicValNat p (n - i) ≤ n - i := Nat.le_of_dvd hni hpv
+      _ ≤ 2 * n := by omega
+  set v := padicValNat p (n - i) with hv
+  set L := Nat.log p (2 * n) with hL
+  set f : ℕ → ℕ := fun j => (2 * n) / p ^ j - 2 * (n / p ^ j) with hf
+  have hsplit : ∑ j ∈ Icc 1 L, f j = ∑ j ∈ Icc 1 v, f j + ∑ j ∈ Icc (v + 1) L, f j := by
+    rw [← Finset.Ico_add_one_right_eq_Icc, ← Finset.Ico_add_one_right_eq_Icc,
+      ← Finset.Ico_add_one_right_eq_Icc, Finset.sum_Ico_consecutive _ (by omega) (by omega)]
+  have hlow : ∑ j ∈ Icc 1 v, f j = (2 * i) / p := by
+    rw [Finset.sum_eq_single_of_mem 1 (by simp; omega)]
+    · have := desk2_carry_term p 1 n i (by positivity) (by rw [pow_one]; omega) (by omega)
+        (by rw [pow_one]; exact hdvd)
+      simpa [hf] using this
+    · intro j hj hj1
+      rw [Finset.mem_Icc] at hj
+      have hpj : 0 < p ^ j := by positivity
+      have hpp : p ≤ p ^ j := by
+        calc p = p ^ 1 := (pow_one p).symm
+          _ ≤ p ^ j := Nat.pow_le_pow_right (by omega) hj.1
+      have hdj : p ^ j ∣ n - i := (pow_dvd_pow p hj.2).trans hpv
+      have hc := desk2_carry_term p j n i hpj (by omega) (by omega) hdj
+      simp only [hf]
+      rw [hc]
+      apply Nat.div_eq_of_lt
+      have hp2j : p ^ 2 ≤ p ^ j := Nat.pow_le_pow_right (by omega) (by omega)
+      have : 2 * p ≤ p ^ 2 := by rw [pow_two]; exact Nat.mul_le_mul_right p hp2
+      omega
+  show ∑ j ∈ Icc 1 L, f j = (2 * i) / p + ∑ j ∈ Icc (v + 1) L, f j
+  rw [hsplit, hlow]
+

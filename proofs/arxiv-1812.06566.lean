@@ -8,7 +8,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1812_06566.main := by
   rintro _ ⟨hpos, heq⟩ ⟨j, rfl⟩
   let S := (6 * j).primeFactors
   have mem (p : ℕ) (hp : p.Prime) (hd : p ∣ 6) : p ∈ S :=
-    Nat.mem_primeFactors.mpr ⟨hp, hd.mul_right j, by omega⟩
+    hp.mem_primeFactors (hd.mul_right j) (by omega)
   have h₂ := mem 2 Nat.prime_two (by decide)
   have h₃ : 3 ∈ S.erase 2 := mem_erase.mpr ⟨by decide, mem 3 Nat.prime_three (by decide)⟩
   let T := (S.erase 2).erase 3
@@ -29,9 +29,9 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1812_06566.main := by
   have hs : (j : ℚ) * (∑ p ∈ T, 1 / (p : ℚ)) = ↑(∑ p ∈ T, j / p) := by
     rw [mul_sum, Nat.cast_sum]
     exact sum_congr rfl term
-  change 1 / ((6 * j : ℕ) : ℚ) + (1 / 2 + (1 / 3 + ∑ p ∈ T, 1 / (p : ℚ))) = 1 at heq
   push_cast at heq
   field_simp at heq
   have hn : j = 1 + 6 * (∑ p ∈ T, j / p) := by exact_mod_cast (show (j : ℚ) = 1 + 6 * ↑(∑ p ∈ T, j / p) by nlinarith [hs])
   change 6 * j % 36 = 6 % 36
   omega
+

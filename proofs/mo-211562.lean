@@ -1,9 +1,8 @@
 import OMAStatements.S_mo_211562
 import Mathlib
 
-open FirstOrder FirstOrder.Language
-open OMA.S_mo_211562
-private def groupAutomorphismAsEquiv {G : Type} [Group G] (a : G ≃* G) :
+open FirstOrder FirstOrder.Language OMA.S_mo_211562
+def gae {G : Type} [Group G] (a : G ≃* G) :
     let _ := pureGroupStructure G
     G ≃[pureGroupLanguage] G := by
   let _ := pureGroupStructure G
@@ -19,5 +18,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_211562.main := fun G _ H ⟨φ, hφ⟩
     ext x
     change a x ∈ H ↔ x ∈ H
     rw [hφ (a x), hφ x]
-    exact StrongHomClass.realize_formula (groupAutomorphismAsEquiv a) φ (v := fun _ => x)⟩
+    exact StrongHomClass.realize_formula (gae a) φ (v := fun _ => x)⟩
   exact ⟨hChar, inferInstance⟩
+

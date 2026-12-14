@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_265886
-import Mathlib
 
 /-!
 # MathOverflow 265886: disproof
@@ -11,50 +10,11 @@ vacuous while `T ^ 2` stays positive. Take `m = 2`, `T = -1`, `c = d = (1, 1)`,
 the first pair and half the sum of the second pair, yet no `|v i|` exceeds `T ^ 2 = 1`.
 -/
 
-namespace OMA.MO265886
+open OMA.S_mo_265886 Submodule
 
-open OMA.S_mo_265886
-
-lemma indep (c d : Fin 2 → ℤ) (hc : c 0 ≠ 0) (hd : d 1 ≠ 0) :
-    LinearIndependent ℝ (bidiagonalRows c d) := by
-  rw [Fintype.linearIndependent_iff]
-  intro g hg
-  have h0 := congrFun hg 0
-  have h2 := congrFun hg 2
-  simp [bidiagonalRows, Fin.sum_univ_two] at h0 h2
-  intro i
-  fin_cases i
-  · exact h0.resolve_right hc
-  · exact h2.resolve_right hd
-
-end OMA.MO265886
-
-open OMA.S_mo_265886 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_265886.main) := by
-  intro h
-  have key := h 2 (-1) ![1, 1] ![1, 1] ![2, 3] ![3, 2]
-    (OMA.MO265886.indep _ _ (by decide) (by decide))
-    (OMA.MO265886.indep _ _ (by decide) (by decide))
-    (by intro i; fin_cases i <;> norm_num)
-    (by intro i; fin_cases i <;> decide)
-    (by decide)
-    ![1, 0, -1]
-    (by intro hv; have := congrFun hv 0; simp at this)
-    (by
-      have e : (fun i => ((![1, 0, -1] : Fin 3 → ℤ) i : ℝ))
-          = bidiagonalRows ![1, 1] ![1, 1] 0 + bidiagonalRows ![1, 1] ![1, 1] 1 := by
-        funext i
-        fin_cases i <;> simp [bidiagonalRows]
-      rw [e]
-      exact add_mem (Submodule.subset_span ⟨0, rfl⟩) (Submodule.subset_span ⟨1, rfl⟩))
-    (by
-      have e : (fun i => ((![1, 0, -1] : Fin 3 → ℤ) i : ℝ))
-          = (1 / 2 : ℝ) • bidiagonalRows ![2, 3] ![3, 2] 0
-            + (1 / 2 : ℝ) • bidiagonalRows ![2, 3] ![3, 2] 1 := by
-        funext i
-        fin_cases i <;> simp [bidiagonalRows]
-      rw [e]
-      exact add_mem (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, rfl⟩))
-        (Submodule.smul_mem _ _ (Submodule.subset_span ⟨1, rfl⟩)))
-  obtain ⟨i, hi⟩ := key
-  fin_cases i <;> norm_num at hi
+-- Same counterexample, written as e i = 2 + i, f i = 3 - i, v i = 1 - i; every side condition
+-- is closed by one norm_num call (linearIndependent_fin2, explicit span coefficients 1 and 1/2).
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_265886.main) := fun h => by
+  refine (h 2 (-1) 1 1 (2 + ·) (3 - ·) ?_ ?_ ?_ ?_ ?_ (1 - ·) ?_
+    ((mem_span_range_iff_exists_fun _).2 ⟨1, ?_⟩) ((mem_span_range_iff_exists_fun _).2 ⟨2⁻¹, ?_⟩)).elim ?_ <;>
+  norm_num [linearIndependent_fin2, funext_iff, Fin.forall_fin_succ, bidiagonalRows]

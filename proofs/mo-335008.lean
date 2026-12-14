@@ -1,46 +1,38 @@
 import OMAStatements.S_mo_335008
-
-open OMA.S_mo_335008
-
-namespace OMA.P_mo_335008
-
-lemma fin_key : ∀ a b : Fin 2, a = 1 → a < b → b = 1 := by decide
-
-def D : Diagram where
-  stage := fun i => {b | b = false ∨ (ofLex i).1 = 1}
-  pointed := fun _ => Or.inl rfl
-  inclusion := by
-    intro i j hij b hb
-    have hb' : b = false ∨ (ofLex i).1 = 1 := hb
-    show b = false ∨ (ofLex j).1 = 1
-    rcases hb' with hb | hb
-    · exact Or.inl hb
-    · refine Or.inr ?_
-      rcases Prod.Lex.le_iff.1 hij with h | ⟨h, _⟩
-      · exact fin_key _ _ hb h
-      · exact h.symm.trans hb
-  factorsAtSuccessor := by
-    intro i b hb
-    exact hb
-
-lemma mem_true : true ∈ D.stage (toLex ((1 : Fin 2), (0 : ℕ))) := by
-  show true = false ∨ (ofLex (toLex ((1 : Fin 2), (0 : ℕ)))).1 = 1
-  exact Or.inr rfl
-
-def val (v : Vertex D) : Bool := v.2.val
-
-lemma val_resp (a b : Vertex D) (h : Transition D a b) : val a = val b := h.2
-
-end OMA.P_mo_335008
-
+import Mathlib
+open OMA.S_mo_335008 in
 theorem OMA.solution : type_of% @OMA.S_mo_335008.main := by
-  refine ⟨OMA.P_mo_335008.D, fun hs => ?_⟩
-  obtain ⟨x, hx⟩ := hs (Quot.mk _ ⟨toLex ((1 : Fin 2), (0 : ℕ)), ⟨true, OMA.P_mo_335008.mem_true⟩⟩)
-  have h := congrArg (Quot.lift OMA.P_mo_335008.val OMA.P_mo_335008.val_resp) hx
-  have h1 : x.val = true := h
-  have h2 : x.val = false ∨ (ofLex first).1 = 1 := x.2
-  rcases h2 with h2 | h2
-  · rw [h2] at h1
-    exact Bool.noConfusion h1
-  · have h3 : (0 : Fin 2) = 1 := h2
-    exact absurd h3 (by decide)
+  let st : Index → Set Bool := fun i => if (ofLex i).1 = 0 then {false} else Set.univ
+  have hmono : Monotone st := by
+    intro i j hij
+    by_cases hi : (ofLex i).1 = 0
+    · intro b hb
+      simp only [st, hi, if_true, Set.mem_singleton_iff] at hb
+      subst hb
+      simp only [st]
+      split_ifs <;> simp
+    · have hj : (ofLex j).1 ≠ 0 := by
+        intro hj
+        apply hi
+        have h1 : (ofLex i).1 ≤ (ofLex j).1 := (Prod.Lex.le_iff.mp hij).elim
+          (fun h => h.le) (fun h => h.1.le)
+        rw [hj] at h1
+        exact Fin.le_zero_iff.mp h1
+      simp only [st, hi, hj, if_false]
+      exact le_rfl
+  let D : Diagram :=
+    { stage := st
+      pointed := fun i => by simp only [st]; split_ifs <;> simp
+      inclusion := hmono
+      factorsAtSuccessor := fun i => by
+        show st (next i) ⊆ st i
+        simp only [st, next, ofLex_toLex]
+        exact le_rfl }
+  refine ⟨D, fun hs => ?_⟩
+  obtain ⟨x, hx⟩ := hs (Quot.mk _ ⟨toLex ((1 : Fin 2), 0), ⟨true, by simp [D, st]⟩⟩)
+  have key := congrArg (Quot.lift (fun v : Vertex D => v.2.val) (fun a b h => h.2)) hx
+  have hx0 : x.val = false := by
+    have := x.2
+    simpa [D, st, first] using this
+  simp only [componentAtFirst] at key
+  simp [hx0] at key

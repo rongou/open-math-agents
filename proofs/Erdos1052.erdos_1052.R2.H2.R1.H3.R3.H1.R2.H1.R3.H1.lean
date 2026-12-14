@@ -1,38 +1,25 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H1_R2_H1_R3
 import Mathlib
 
-/-!
-# Step `H1` of the reduction `Erdos1052.erdos_1052.R2.H2.R1.H3.R3.H1.R2.H1.R3.H1`
-
-For an odd prime `p` and `Even e ∨ p % 4 = 1`, `p ^ e % 4 = 1` (in the even case
-`p ^ e = (p ^ 2) ^ k` and `p ^ 2 % 4 = 1`), so `1 + p ^ e % 4 = 2`: divisible by `2`
-but not by `4`, hence `(1 + p ^ e).factorization 2 = 1` by
-`Nat.Prime.pow_dvd_iff_le_factorization`.
--/
-
--- Credit: @TnzGit
+-- Step Erdos1052.erdos_1052.R1.H2.R1.H2.R3.H1.R1.H3.R3.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H2.R3.H1.R1.H3.R3
+-- Credit: @AaronAugust2
+-- H1 := ∀ p e : ℕ, p.Prime → p ≠ 2 → (Even e ∨ p % 4 = 1) → (1 + p ^ e).factorization 2 = 1
+-- Proof: port of merged same-tree twin step Erdos1052.erdos_1052.R3.H2.R3.H2 (shorter proof; original credit: @harrisonsmoove).
+-- Math: p is odd, so p^e ≡ 1 mod 4 (either p ≡ 1 mod 4, or e = 2r and p^2 ≡ 1 mod 4); hence
+-- 2 ∣ 1 + p^e but ¬ 4 ∣ 1 + p^e, so the 2-adic exponent of 1 + p^e is exactly 1
+-- (Nat.Prime.pow_dvd_iff_le_factorization).
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H3_R3_H1_R2_H1_R3.H1 := by
-  intro p e hp hp2 he
-  have hodd : p % 2 = 1 := Nat.odd_iff.mp (hp.odd_of_ne_two hp2)
-  have hpe : p ^ e % 4 = 1 := by
-    rcases he with ⟨k, rfl⟩ | h4
-    · have hsq : p ^ 2 % 4 = 1 := by
-        rcases (by omega : p % 4 = 1 ∨ p % 4 = 3) with h | h <;> rw [Nat.pow_mod, h] <;> norm_num
-      have hk : (p ^ 2) ^ k % 4 = 1 := by
-        rw [Nat.pow_mod, hsq]
-        norm_num
-      rw [show k + k = 2 * k by ring, pow_mul]
-      exact hk
-    · rw [Nat.pow_mod, h4]
-      norm_num
-  have hn : 1 + p ^ e ≠ 0 := by positivity
-  have h1 : 2 ^ 1 ∣ 1 + p ^ e := by
-    rw [pow_one]
-    omega
-  have h2 : ¬ 2 ^ 2 ∣ 1 + p ^ e := by
-    rw [show (2:ℕ) ^ 2 = 4 by norm_num]
-    omega
-  have a := (Nat.prime_two.pow_dvd_iff_le_factorization hn).mp h1
-  have b := mt (Nat.prime_two.pow_dvd_iff_le_factorization hn).mpr h2
+  intro p e hp h2 h
+  have h4 : p ^ e % 4 = 1 := by
+    have := Nat.odd_iff.1 (hp.odd_of_ne_two h2)
+    rcases h with ⟨r, rfl⟩ | h1
+    · rw [← two_mul, pow_mul, Nat.pow_mod, Nat.pow_mod p]
+      rcases (by omega : p % 4 = 1 ∨ p % 4 = 3) with h | h <;> simp [h]
+    · rw [Nat.pow_mod, h1]; simp
+  have z : 1 + p ^ e ≠ 0 := by omega
+  have e1 := Nat.prime_two.pow_dvd_iff_le_factorization (k := 1) z
+  have e2 := Nat.prime_two.pow_dvd_iff_le_factorization (k := 2) z
+  simp only [pow_one] at e1
+  norm_num at e2
   omega

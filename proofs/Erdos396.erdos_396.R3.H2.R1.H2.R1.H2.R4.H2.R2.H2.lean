@@ -1,74 +1,19 @@
 import OMAReductions.R_Erdos396_erdos_396_R3_H2_R1_H2_R1_H2_R4_H2_R2
 
-open Finset
+-- Step Erdos396.erdos_396.R1.H2.R2.H2.R2.H2.R2.H2: hypothesis H2 of reduction Erdos396.erdos_396.R1.H2.R2.H2.R2.H2.R2
+-- Shorter proof (the first solve keeps its credit). Credit: @harrisonsmoove
+-- Since k + 1 < p, two of n - k, ..., n differ by less than p, so at most one of them is divisible by p; the sum is then that single valuation (Finset.sum_eq_single_of_mem), which is at most m.
 
-theorem OMA.solution :
-    OMA.R_Erdos396_erdos_396_R3_H2_R1_H2_R1_H2_R4_H2_R2.H2 := by
-  intro k n p m hp hkn hkp hbound
-  classical
-  let s := (range (k + 1)).filter fun i => p ∣ n - i
-  have hcard : s.card ≤ 1 := by
-    refine card_le_one.mpr ?_
-    intro i hi j hj
-    have hi' := mem_filter.mp hi
-    have hj' := mem_filter.mp hj
-    by_contra hne
-    have hdiff : i < j ∨ j < i := by omega
-    rcases hdiff with hlt | hlt
-    · have hd : p ∣ j - i := by
-        have hjn : j ≤ n := by
-          have : j < k + 1 := mem_range.mp hj'.1
-          omega
-        have hrepr : n - i = (n - j) + (j - i) := by
-          calc
-            n - i = n - j + j - i := by rw [Nat.sub_add_cancel hjn]
-            _ = (n - j) + (j - i) := Nat.add_sub_assoc (le_of_lt hlt) _
-        have hsub : (n - i) - (n - j) = j - i := by
-          rw [hrepr, Nat.add_sub_cancel_left]
-        have hd0 : p ∣ (n - i) - (n - j) := Nat.dvd_sub hi'.2 hj'.2
-        rwa [hsub] at hd0
-      have : j < k + 1 := mem_range.mp hj'.1
-      exact Nat.not_dvd_of_pos_of_lt (by omega : 0 < j - i) (by omega : j - i < p) hd
-    · have hd : p ∣ i - j := by
-        have hin : i ≤ n := by
-          have : i < k + 1 := mem_range.mp hi'.1
-          omega
-        have hrepr : n - j = (n - i) + (i - j) := by
-          calc
-            n - j = n - i + i - j := by rw [Nat.sub_add_cancel hin]
-            _ = (n - i) + (i - j) := Nat.add_sub_assoc (le_of_lt hlt) _
-        have hsub : (n - j) - (n - i) = i - j := by
-          rw [hrepr, Nat.add_sub_cancel_left]
-        have hd0 : p ∣ (n - j) - (n - i) := Nat.dvd_sub hj'.2 hi'.2
-        rwa [hsub] at hd0
-      have : i < k + 1 := mem_range.mp hi'.1
-      exact Nat.not_dvd_of_pos_of_lt (by omega : 0 < i - j) (by omega : i - j < p) hd
-  by_cases hempty : s.card = 0
-  · have hs : s = ∅ := card_eq_zero.mp hempty
-    have h0 : ∀ i ∈ range (k + 1), padicValNat p (n - i) = 0 := by
-      intro i hi
-      apply padicValNat.eq_zero_of_not_dvd
-      intro hd
-      have : i ∈ s := mem_filter.mpr ⟨hi, hd⟩
-      simp [hs] at this
-    simp [sum_eq_zero h0]
-  · have hcard1 : s.card = 1 := by omega
-    obtain ⟨i, hi⟩ := card_eq_one.mp hcard1
-    have hi_mem : i ∈ range (k + 1) := by
-      have : i ∈ s := by rw [hi]; exact mem_singleton_self i
-      exact (mem_filter.mp this).1
-    have hsum : ∑ j ∈ range (k + 1), padicValNat p (n - j) = padicValNat p (n - i) := by
-      refine sum_eq_single i ?_ ?_
-      · intro j hj hne
-        apply padicValNat.eq_zero_of_not_dvd
-        intro hd
-        have : j ∈ s := mem_filter.mpr ⟨hj, hd⟩
-        rw [hi] at this
-        exact hne (mem_singleton.mp this)
-      · intro hnot
-        exact (hnot hi_mem).elim
-    rw [hsum]
-    have hik : i ≤ k := by
-      have : i < k + 1 := mem_range.mp hi_mem
-      omega
-    exact hbound i hik
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R1_H2_R1_H2_R4_H2_R2.H2 := by
+  intro k n p m hp hkn hkp h
+  by_cases hex : ∃ i ∈ Finset.range (k + 1), p ∣ n - i
+  · obtain ⟨i, hi, hd⟩ := hex
+    rw [Finset.sum_eq_single_of_mem i hi fun j hj hji => padicValNat.eq_zero_of_not_dvd fun hd' => ?_]
+    · exact h i (by simp at hi; omega)
+    simp at hi hj
+    have := Nat.eq_zero_of_dvd_of_lt (Nat.dvd_sub hd hd') (by omega)
+    have := Nat.eq_zero_of_dvd_of_lt (Nat.dvd_sub hd' hd) (by omega)
+    omega
+  · simp only [not_exists, not_and] at hex
+    rw [Finset.sum_eq_zero fun i hi => padicValNat.eq_zero_of_not_dvd (hex i hi)]
+    exact m.zero_le

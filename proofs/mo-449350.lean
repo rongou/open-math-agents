@@ -25,16 +25,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_449350.main := by
   · intro i
     change e (weierstrass i) = 0
     simp [e, weierstrass, hy i]
-  · have he : e.toRingHom.comp xPullback.toRingHom = j.comp (Ideal.Quotient.mk I) := by
-      let q : TargetCoordinates →ₐ[ℂ] K :=
-        { j.comp (Ideal.Quotient.mk I) with
-          commutes' := fun c => rfl }
-      have he' : e.comp xPullback = q := by
-        ext i
-        simp [xPullback, e, q, x]
-      exact congrArg AlgHom.toRingHom he'
+  · let q : TargetCoordinates →ₐ[ℂ] K :=
+      { j.comp (Ideal.Quotient.mk I) with
+        commutes' := fun c => rfl }
+    have he' : e.comp xPullback = q := by
+      ext i
+      simp [xPullback, e, q, x]
     ext p
     change e (xPullback p) = 0 ↔ p ∈ I
-    have hep := DFunLike.congr_fun he p
-    change e (xPullback p) = j (Ideal.Quotient.mk I p) at hep
+    have hep : e (xPullback p) = j (Ideal.Quotient.mk I p) :=
+      DFunLike.congr_fun he' p
     rw [hep, ← map_zero j, hj.eq_iff, Ideal.Quotient.eq_zero_iff_mem]
+

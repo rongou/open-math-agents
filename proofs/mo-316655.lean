@@ -1,12 +1,8 @@
 import OMAStatements.S_mo_316655
-open OMA.S_mo_316655
-open AlgebraicGeometry CategoryTheory
+import Mathlib
 
+open AlgebraicGeometry CategoryTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_316655.main := by
   intro X Y f hf
-  rw [← IsImmersion.isImmersion_iff_exists]
-  constructor
-  · intro h
-    exact Scheme.Hom.isLocallyClosed_range f
-  · intro h
-    exact { toIsPreimmersion := hf, isLocallyClosed_range := h }
+  rw [← AlgebraicGeometry.IsImmersion.isImmersion_iff_exists]
+  exact ⟨fun h => h.isLocallyClosed_range, fun h => { __ := hf, isLocallyClosed_range := h }⟩

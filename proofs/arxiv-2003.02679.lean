@@ -12,14 +12,16 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2003_02679.main := by
     exact Nat.card_of_isEmpty
   let free := (∑ i, c i) - n
   have hfree (i : Fin (k + 1)) : free ≤ c i := by
-    dsimp [free]
-    rw [Fin.sum_univ_castSucc]
+    simp [free, Fin.sum_univ_castSucc]
     have := hc (Fin.le_last i)
     omega
   have hsum (a : Fin (k + 1) → ℕ) (ha : ∀ i, a i ≤ c i) :
       (∑ i, (c i - a i)) + (∑ i, a i) = ∑ i, c i := by
     rw [← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl (fun i _ => Nat.sub_add_cancel (ha i))
+  have hle (a : {a : Fin (k + 1) → ℕ // ∑ i, a i = free}) (i : Fin (k + 1)) : a.val i ≤ c i :=
+    ((Finset.single_le_sum (fun j _ => Nat.zero_le (a.val j))
+      (Finset.mem_univ i)).trans_eq a.prop).trans (hfree i)
   let e : {a : Fin (k + 1) → ℕ // (∀ i, a i ≤ c i) ∧ ∑ i, a i = n} ≃
       {a : Fin (k + 1) → ℕ // ∑ i, a i = free} :=
     { toFun := fun a => ⟨fun i => c i - a.val i, by
@@ -28,12 +30,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2003_02679.main := by
         dsimp [free]
         omega⟩
       invFun := fun a => by
-        have ha (i : Fin (k + 1)) : a.val i ≤ c i := by
-          apply le_trans _ (hfree i)
-          exact (Finset.single_le_sum (fun j _ => Nat.zero_le (a.val j))
-            (Finset.mem_univ i)).trans_eq a.prop
         refine ⟨fun i => c i - a.val i, ⟨fun i => Nat.sub_le _ _, ?_⟩⟩
-        have he := hsum a.val ha
+        have he := hsum a.val (hle a)
         rw [a.prop] at he
         dsimp [free] at he
         change (∑ i, (c i - a.val i)) = n
@@ -46,9 +44,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2003_02679.main := by
         apply Subtype.ext
         funext i
         apply Nat.sub_sub_self
-        apply le_trans _ (hfree i)
-        exact (Finset.single_le_sum (fun j _ => Nat.zero_le (a.val j))
-          (Finset.mem_univ i)).trans_eq a.prop }
+        exact hle a i }
   let e' : {a : Fin (k + 1) → ℕ // ∑ i, a i = free} ≃
       (Finset.univ : Finset (Fin (k + 1))).finsuppAntidiag free :=
     Equiv.subtypeEquiv Finsupp.equivFunOnFinite.symm (by simp)
@@ -56,3 +52,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2003_02679.main := by
     Finset.card_finsuppAntidiag_nat_eq_choose, Finset.card_univ, Fintype.card_fin]
   rw [show k + 1 + free - 1 = k + free by omega]
   exact Nat.choose_symm_add.symm
+

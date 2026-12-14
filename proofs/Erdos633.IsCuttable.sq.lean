@@ -1,5 +1,12 @@
 import FormalConjectures.ErdosProblems.«633»
 
+/-!
+Based on the accepted upstream proof and @ashikul's shared barycentric-membership
+lemma in https://github.com/lefttosolve2/open-math-agents/pull/174646.
+This version additionally combines the containment inequalities and clears the
+positive common denominator before polynomial arithmetic.
+-/
+
 open Affine
 open scoped Congruent EuclideanGeometry
 
@@ -92,24 +99,15 @@ theorem OMA.solution : type_of% @Erdos633.IsCuttable.sq := by
       rcases hk with ⟨q, hq, rfl⟩
       obtain ⟨s, t, hs, ht, hst, rfl⟩ := (mems T q).1.1 hq
       rw [hfb, (mems T _).1]
-      refine ⟨_, _, ?_, ?_, ?_, rfl⟩ <;>
-        (have ha' : (a : ℝ) + 1 ≤ n := by exact_mod_cast ha
-         have hc' : (c : ℝ) + 1 ≤ n := by exact_mod_cast hc
-         dsimp [r, α, β]; split_ifs with h)
-      · exact add_nonneg (by positivity) (by positivity)
-      · have : (n : ℝ) ≤ a + c := by exact_mod_cast not_lt.1 h
-        rw [neg_mul, one_div, ← div_eq_inv_mul, ← neg_div, ← add_div]
-        exact div_nonneg (by linarith) hN.le
-      · exact add_nonneg (by positivity) (by positivity)
-      · have : (n : ℝ) ≤ a + c := by exact_mod_cast not_lt.1 h
-        rw [neg_mul, one_div, ← div_eq_inv_mul, ← neg_div, ← add_div]
-        exact div_nonneg (by linarith) hN.le
+      have ha' : (a : ℝ) + 1 ≤ n := by exact_mod_cast ha
+      have hc' : (c : ℝ) + 1 ≤ n := by exact_mod_cast hc
+      by_cases h : a + c < n
       · have : (a : ℝ) + c + 1 ≤ n := by exact_mod_cast h
-        rw [show 1 / (n : ℝ) * s + a / n + (1 / n * t + c / n) = (s + t + a + c) / n by ring, div_le_one hN]
-        linarith
+        refine ⟨_, _, ?_, ?_, ?_, rfl⟩ <;>
+          simp only [r, α, β, if_pos h] <;> field_simp <;> nlinarith
       · have : (n : ℝ) ≤ a + c := by exact_mod_cast not_lt.1 h
-        rw [show -(1 / (n : ℝ)) * s + (n - a) / n + (-(1 / n) * t + (n - c) / n) = (2 * n - a - c - s - t) / n by ring, div_le_one hN]
-        linarith
+        refine ⟨_, _, ?_, ?_, ?_, rfl⟩ <;>
+          simp only [r, α, β, if_neg h] <;> field_simp <;> nlinarith
     · intro hp
       obtain ⟨x, y, hx, hy, hxy, rfl⟩ := (mems T p).1.1 hp
       let X := (n : ℝ) * x; let Y := (n : ℝ) * y

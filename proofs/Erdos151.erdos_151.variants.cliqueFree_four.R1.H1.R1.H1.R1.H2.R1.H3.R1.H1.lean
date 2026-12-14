@@ -1,7944 +1,2447 @@
 import OMAReductions.R_Erdos151_erdos_151_variants_cliqueFree_four_R1_H1_R1_H1_R1_H2_R1_H3_R1
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import Mathlib.Data.Nat.Dist
-import Mathlib.Tactic.FinCases
-
-/-!
-# Minimum edge bound e(3,7; 21) >= 51
-
-Proves that every triangle-free graph on 21 vertices with degree sum < 102 (< 51 edges)
-contains an independent set of size 7.
-
-Reuses verified Lean sections from the merged R(3,7) <= 23 proof
-(proofs/Erdos151.erdos_151.variants.cliqueFree_four.R1.H1.R1.H1.R1.H2.R1.H1.lean,
-originally due to @Deldor14, @ysanatomic, @TheWaler, @Hiphex, @Iraeeee, @connoranderson):
-- R(3,6) <= 18 (Cariolaro 2007),
-- Classification of 16-vertex (3,6) graphs with <= 33 edges and minimum degree <= 3,
-- e(3,6; 17) >= 40 (Graver-Yackel 1968).
-
-New components:
-- Elementary Graver-Yackel minimum-edge framework for e(3,3), e(3,4), e(3,5),
-  e(3,6; 14) >= 20, and e(3,6; 15) >= 25.
-- Classification of 4-regular 16-vertex (3,6) graphs via relabeling to 6 canonical
-  (3,5; 11, 16) bases and exact degree-deficit covers.
-- Budgeted independent-5-set dual LP certificates eliminating all 4-neighbor extensions
-  of 32-edge (3,6; 16) graphs with neighbor degree sum <= 18.
-- Degree-distribution averaging and K_{2,3}-free degree-4 core elimination on 21 vertices.
--/
-
-namespace Erd151Ramsey
-
-/-- Every graph on n vertices contains a k-clique or an independent l-set. -/
-def IsGraphRamsey (n k l : ℕ) : Prop :=
-  ∀ G : SimpleGraph (Fin n), ¬ (G.CliqueFree k ∧ Gᶜ.CliqueFree l)
-
-end Erd151Ramsey
-
-section RamseyBounds
-open Erd151Ramsey SimpleGraph
-
-namespace OMA.R_RamseyNumbers_ramsey_number_three_seven_R1
-
--- With no triangle and no independent k-set, each vertex has fewer than k neighbours.
-lemma degree_lt {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (hG : G.CliqueFree 3) (hc : Gᶜ.CliqueFree k) (v : Fin n) : G.degree v < k := by
-  by_contra! h
-  apply hc.mono h (G.neighborFinset v)
-  refine ⟨?_, rfl⟩
-  rw [G.coe_neighborFinset, G.isClique_compl]
-  exact G.isIndepSet_neighborSet_of_triangleFree hG v
-
--- An independent k-set among non-neighbours extends to an independent (k+1)-set.
-lemma nonneighbors_lt {n k m : ℕ} (hr : IsGraphRamsey m 3 k)
-    (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (hG : G.CliqueFree 3)
-    (hc : Gᶜ.CliqueFree (k + 1)) (v : Fin n) : Gᶜ.degree v < m := by
-  classical
-  by_contra! h
-  obtain ⟨f, hf⟩ := Function.Embedding.exists_of_card_le_finset
-    (α := Fin m) (s := Gᶜ.neighborFinset v) (by simpa using h)
-  have hv (i : Fin m) : Gᶜ.Adj v (f i) :=
-    (Gᶜ.mem_neighborFinset v (f i)).mp (hf ⟨i, rfl⟩)
-  let H := G.comap f
-  let e : H ↪g G := SimpleGraph.Embedding.comap f G
-  let ec : Hᶜ ↪g Gᶜ := SimpleGraph.Embedding.complEquiv e
-  apply hr H
-  refine ⟨CliqueFree.comap e.isContained hG, ?_⟩
-  intro t ht
-  have hs : Gᶜ.IsNClique k (t.map f) := by
-    refine ⟨?_, (Finset.card_map _).trans ht.card_eq⟩
-    intro x hx y hy hxy
-    obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hx
-    obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hy
-    exact ec.map_adj_iff.mpr (ht.isClique hi hj (fun he => hxy (congrArg f he)))
-  apply hc _ (hs.insert (a := v) ?_)
-  intro w hw
-  obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hw
-  exact hv i
-
--- The smaller Ramsey upper bound controls the number of non-neighbours.
-def H1 : Prop := IsGraphRamsey 18 3 6
-
--- Only triangle-free graphs of degrees five and six with a degree-six vertex remain.
-def H2 : Prop :=
-  ∀ (G : SimpleGraph (Fin 23)) [DecidableRel G.Adj], G.CliqueFree 3 →
-    (∀ v, G.degree v = 5 ∨ G.degree v = 6) → (∃ v, G.degree v = 6) → ¬ Gᶜ.CliqueFree 7
-
-theorem upper_bound : H1 → H2 → IsGraphRamsey 23 3 7 := by
-  classical
-  intro smaller restricted
-  rintro G ⟨ht, hc⟩
-  have degrees (v : Fin 23) : G.degree v = 5 ∨ G.degree v = 6 := by
-    have hd := degree_lt G ht hc v
-    have hdc := nonneighbors_lt smaller G ht hc v
-    rw [G.degree_compl, Fintype.card_fin] at hdc
-    omega
-  apply restricted G ht degrees _ hc
-  by_contra! h
-  have regular (v : Fin 23) : G.degree v = 5 := (degrees v).resolve_right (h v)
-  have hsum := G.sum_degrees_eq_twice_card_edges
-  simp [regular] at hsum
-  omega
-
-end OMA.R_RamseyNumbers_ramsey_number_three_seven_R1
-end RamseyBounds
-
-section EighteenVertices
-/-!
-This discharges the 18-vertex hypothesis in TheWaler's reduction of R(3,7)
-(open-math-agents PR 937). The upper-bound proof below is by Yordan
-(@ysanatomic), from https://github.com/GuillaumeBAUD-coder/open-math-agents/pull/1699.
-It follows David Cariolaro, *On the Ramsey number R(3,6)* (2007).
-The 17-vertex lower-bound construction is unnecessary for this step.
--/
+import Mathlib
 
 open Finset SimpleGraph
 
-private theorem ramsey36_not_triangle {V : Type} [DecidableEq V] {G : SimpleGraph V}
-    (ht : G.CliqueFree 3) {a b c : V}
-    (hab : G.Adj a b) (hac : G.Adj a c) : ¬ G.Adj b c :=
-  fun hbc ↦ ht _ (SimpleGraph.is3Clique_triple_iff.mpr ⟨hab, hac, hbc⟩)
-
-private theorem ramsey36_no_three_common {V : Type} [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj]
-    (hupper : ∀ x y, x ≠ y → ¬ G.Adj x y →
-        (G.neighborFinset x ∩ G.neighborFinset y).card ≤ 2)
-    {a b c d e : V} (hab : a ≠ b) (hn : ¬ G.Adj a b)
-    (hcd : c ≠ d) (hce : c ≠ e) (hde : d ≠ e)
-    (hac : G.Adj a c) (had : G.Adj a d) (hae : G.Adj a e)
-    (hbc : G.Adj b c) (hbd : G.Adj b d) (hbe : G.Adj b e) : False := by
-  have hsub : ({c, d, e} : Finset V) ⊆ G.neighborFinset a ∩ G.neighborFinset b := by
-    intro x hx
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl <;> simp [*]
-  have ht := (Finset.card_le_card hsub).trans (hupper a b hab hn)
-  simp [card_insert_of_notMem, hcd, hce, hde] at ht
-
-/-- A triangle-free graph on four vertices of degree two has two common
-neighbors in that set for each nonadjacent pair. -/
-private theorem ramsey36_no_external_common {V : Type} [Fintype V] [DecidableEq V]
-    {G : SimpleGraph V} [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3)
-    (hupper : ∀ x y, x ≠ y → ¬ G.Adj x y →
-        (G.neighborFinset x ∩ G.neighborFinset y).card ≤ 2)
-    (P : Finset V) (hP : P.card = 4)
-    (hd : ∀ p ∈ P, (G.neighborFinset p ∩ P).card = 2)
-    {p q x : V} (hp : p ∈ P) (hq : q ∈ P) (hx : x ∉ P)
-    (hpx : G.Adj p x) (hqx : G.Adj q x) : p = q := by
-  by_contra hpq
-  have hn := ramsey36_not_triangle ht hpx.symm hqx.symm
-  let R := (P.erase p).erase q
-  have hqp : q ≠ p := fun he ↦ hpq he.symm
-  have hpq' : q ∈ P.erase p := by simp [hqp, hq]
-  have hR : R.card = 2 := by
-    rw [Finset.card_erase_of_mem hpq', Finset.card_erase_of_mem hp, hP]
-  have hnp : G.neighborFinset p ∩ P = R := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro y hy
-      have ⟨ha, hmem⟩ := Finset.mem_inter.mp hy
-      have ha' := (G.mem_neighborFinset _ _).mp ha
-      simp only [R, Finset.mem_erase]
-      exact ⟨fun h ↦ hn (h ▸ ha'), ha'.ne.symm, hmem⟩
-    · rw [hR, hd p hp]
-  have hnq : G.neighborFinset q ∩ P = R := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro y hy
-      have ⟨ha, hmem⟩ := Finset.mem_inter.mp hy
-      have ha' := (G.mem_neighborFinset _ _).mp ha
-      simp only [R, Finset.mem_erase]
-      exact ⟨ha'.ne.symm, fun h ↦ hn (h ▸ ha'.symm), hmem⟩
-    · rw [hR, hd q hq]
-  have hsub : insert x R ⊆ G.neighborFinset p ∩ G.neighborFinset q := by
-    intro y hy
-    rcases Finset.mem_insert.mp hy with rfl | hy
-    · simp [hpx, hqx]
-    · exact Finset.mem_inter.mpr
-        ⟨(Finset.mem_inter.mp (hnp ▸ hy)).1, (Finset.mem_inter.mp (hnq ▸ hy)).1⟩
-  have hnX : x ∉ R := fun hm ↦ hx (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hm))
-  have hbound := (Finset.card_le_card hsub).trans (hupper p q hpq hn)
-  rw [Finset.card_insert_of_notMem hnX, hR] at hbound
-  omega
-
-private theorem ramsey36_matching {V : Type} {G : SimpleGraph V}
-    {P Q : Finset V} (hcard : P.card = Q.card)
-    (hex : ∀ p ∈ P, ∃ q ∈ Q, G.Adj p q)
-    (huniq : ∀ {p p' q}, p ∈ P → p' ∈ P → q ∈ Q → G.Adj p q → G.Adj p' q → p = p') :
-    ∃ e : ↥P ≃ ↥Q, ∀ p : ↥P, ∀ q : ↥Q, G.Adj p.1 q.1 ↔ e p = q := by
-  choose f hf hfAdj using fun p : ↥P ↦ hex p.1 p.2
-  let g (p : ↥P) : ↥Q := ⟨f p, hf p⟩
-  have hi : Function.Injective g := by
-    intro x y hxy
-    apply Subtype.ext
-    have hval : f x = f y := congrArg Subtype.val hxy
-    refine huniq x.2 y.2 (hf x) (hfAdj x) ?_
-    rw [hval]
-    exact hfAdj y
-  let e₀ : ↥P ≃ ↥Q := Fintype.equivOfCardEq (by simpa using hcard)
-  have hsurj : Function.Surjective g := by
-    intro q
-    obtain ⟨a, ha⟩ := (Finite.injective_iff_surjective.mp (e₀.symm.injective.comp hi)) (e₀.symm q)
-    exact ⟨a, e₀.symm.injective ha⟩
-  let e := Equiv.ofBijective g ⟨hi, hsurj⟩
-  refine ⟨e, fun p q ↦ ⟨?_, ?_⟩⟩
-  · intro h
-    obtain ⟨r, hr⟩ := hsurj q
-    have hp : p = r := Subtype.ext <| huniq p.2 r.2 q.2 h
-      (congrArg Subtype.val hr ▸ hfAdj r)
-    change g p = q
-    rwa [hp]
-  · rintro rfl
-    exact hfAdj p
-
-private theorem ramsey36_last_contradiction {V ι : Type}
-    [Fintype V] [Fintype ι] [DecidableEq V] [DecidableEq ι]
-    {G : SimpleGraph V} [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3)
-    (hupper : ∀ x y, x ≠ y → ¬ G.Adj x y →
-        (G.neighborFinset x ∩ G.neighborFinset y).card ≤ 2)
-    (p s t w : ι → V) (hc : Fintype.card ι = 4)
-    (hps : ∀ i j, G.Adj (p i) (s j) ↔ i = j)
-    (hpt : ∀ i j, G.Adj (p i) (t j) ↔ i = j)
-    (hpw : ∀ i j, G.Adj (p i) (w j) ↔ i = j)
-    (hps' : ∀ i j, p i ≠ s j) (hpt' : ∀ i j, p i ≠ t j)
-    (hpw' : ∀ i j, p i ≠ w j) (hst' : ∀ i j, s i ≠ t j) (htw' : ∀ i j, t i ≠ w j)
-    (hpd : ∀ i, (Finset.univ.filter fun j ↦ G.Adj (p i) (p j)).card = 2)
-    (hws : ∀ i, (Finset.univ.filter fun j ↦ G.Adj (w i) (s j)).card = 2)
-    (hwt : ∀ i, (Finset.univ.filter fun j ↦ G.Adj (w i) (t j)).card = 2)
-    (hst : ∀ i, ∃ j, G.Adj (s i) (t j)) : False := by
-  have := Fintype.card_pos_iff.mp (by omega : 0 < Fintype.card ι)
-  let i : ι := Classical.choice inferInstance
-  let S := Finset.univ.filter fun j ↦ G.Adj (w i) (s j)
-  let T := Finset.univ.filter fun j ↦ G.Adj (w i) (t j)
-  have hcS : S.card = 2 := hws i
-  have hcT : T.card = 2 := hwt i
-  have hiS : i ∉ S := by
-    intro h
-    exact ramsey36_not_triangle ht ((hpw i i).mpr rfl) ((hps i i).mpr rfl)
-      (Finset.mem_filter.mp h).2
-  have hiT : i ∉ T := by
-    intro h
-    exact ramsey36_not_triangle ht ((hpw i i).mpr rfl) ((hpt i i).mpr rfl)
-      (Finset.mem_filter.mp h).2
-  have hST : (S ∩ T).Nonempty := by
-    by_contra h
-    have hempty : S ∩ T = ∅ := Finset.not_nonempty_iff_eq_empty.mp h
-    have hcard := Finset.card_union_add_card_inter S T
-    rw [hempty, card_empty, add_zero, hcS, hcT] at hcard
-    have hfin : S ∪ T ⊆ (Finset.univ : Finset ι).erase i := by
-      intro x hx
-      have hne : x ≠ i := fun hx' ↦ by
-        subst x
-        exact (Finset.mem_union.mp hx).elim hiS hiT
-      simp [hne]
-    have hle := Finset.card_le_card hfin
-    rw [hcard, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ, hc] at hle
-    omega
-  obtain ⟨j, hj⟩ := hST
-  have hjS := (Finset.mem_inter.mp hj).1
-  have hjT := (Finset.mem_inter.mp hj).2
-  have hji : j ≠ i := fun h ↦ hiS (h ▸ hjS)
-  have hnot (k : ι) (hne : k ≠ i) (hS : k ∈ S) (hT : k ∈ T) :
-      ¬ G.Adj (p i) (p k) := by
-    intro h
-    exact ramsey36_no_three_common hupper (hpw' k i).symm (fun h' ↦ hne ((hpw k i).mp h'.symm))
-      (hps' i k) (hpt' i k) (hst' k k) ((hpw i i).mpr rfl).symm
-      (Finset.mem_filter.mp hS).2 (Finset.mem_filter.mp hT).2 h.symm
-      ((hps k k).mpr rfl) ((hpt k k).mpr rfl)
-  obtain ⟨k, hk⟩ : (S.erase j).Nonempty := by
-    apply Finset.card_pos.mp
-    rw [Finset.card_erase_of_mem hjS, hcS]
-    decide
-  obtain ⟨hkj, hkS⟩ := Finset.mem_erase.mp hk
-  have hki : k ≠ i := fun e ↦ hiS (e ▸ hkS)
-  let I := ((Finset.univ : Finset ι).erase i).erase j
-  have hI : I.card = 2 := by
-    have hj' : j ∈ (Finset.univ : Finset ι).erase i := by simp [hji]
-    rw [Finset.card_erase_of_mem hj', Finset.card_erase_of_mem (Finset.mem_univ _),
-      Finset.card_univ, hc]
-  have hP : (Finset.univ.filter fun a ↦ G.Adj (p i) (p a)) = I := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro a ha
-      have h := (Finset.mem_filter.mp ha).2
-      simp only [I, Finset.mem_erase, Finset.mem_univ, and_true]
-      exact ⟨fun e ↦ hnot j hji hjS hjT (e ▸ h), fun e ↦ G.loopless.irrefl (p i) (e ▸ h)⟩
-    · rw [hI, hpd]
-  have hik : G.Adj (p i) (p k) := by
-    have hmem : k ∈ I := by simp [I, hki, hkj]
-    rw [← hP] at hmem
-    exact (Finset.mem_filter.mp hmem).2
-  have hkT : k ∉ T := fun h ↦ hnot k hki hkS h hik
-  let J := ((Finset.univ : Finset ι).erase i).erase k
-  have hJ : J.card = 2 := by
-    have hk' : k ∈ (Finset.univ : Finset ι).erase i := by simp [hki]
-    rw [Finset.card_erase_of_mem hk', Finset.card_erase_of_mem (Finset.mem_univ _),
-      Finset.card_univ, hc]
-  have hT : T = J := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro a ha
-      have h₁ : a ≠ i := fun e ↦ hiT (e ▸ ha)
-      have h₂ : a ≠ k := fun e ↦ hkT (e ▸ ha)
-      simp [J, h₁, h₂]
-    · rw [hJ, hcT]
-  obtain ⟨a, ha⟩ := hst k
-  have hak : a ≠ k := fun e ↦ ramsey36_not_triangle ht ((hps k k).mpr rfl)
-    ((hpt k k).mpr rfl) (e ▸ ha)
-  have haT : a ∉ T := fun h ↦
-    ramsey36_not_triangle ht (Finset.mem_filter.mp hkS).2 (Finset.mem_filter.mp h).2 ha
-  have hai : a = i := by
-    by_contra hn
-    exact haT (hT.symm ▸ (show a ∈ J by simp [J, hn, hak]))
-  exact ramsey36_no_three_common hupper (hps' i k) (fun h ↦ hki.symm ((hps i k).mp h))
-    (hpw' k i) (hpt' k i) (htw' i i).symm hik ((hpw i i).mpr rfl) ((hpt i i).mpr rfl)
-    ((hps k k).mpr rfl).symm (Finset.mem_filter.mp hkS).2.symm (hai ▸ ha)
-
-namespace OMA
-
-open Finset SimpleGraph
-
-private lemma ramsey36_nclique_pair {V : Type*} [DecidableEq V] {G : SimpleGraph V}
-    {a b : V} (hab : G.Adj a b) : G.IsNClique 2 {a,b} := by
-  refine ⟨?_, Finset.card_pair hab.ne⟩
-  simpa only [Finset.coe_insert, Finset.coe_singleton] using
-    G.isClique_pair.mpr (fun _ ↦ hab)
-
-private lemma ramsey36_map_clique {U V : Type*} {H : SimpleGraph U} {G : SimpleGraph V}
-    (e : H ↪g G) {S : Finset U} {k : ℕ} (hS : H.IsNClique k S) :
-    G.IsNClique k (S.map e.toEmbedding) := by
-  refine ⟨?_, by rw [Finset.card_map, hS.card_eq]⟩
-  intro a ha b hb hab
-  obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp ha
-  obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hb
-  exact e.toHom.map_adj (hS.isClique hi hj (fun h ↦ hab (congrArg e h)))
-
-private lemma ramsey36_on_subset {V : Type*} [DecidableEq V] (G : SimpleGraph V) {n k : ℕ}
-    (hR : Erd151Ramsey.IsGraphRamsey n 3 k) (ht : G.CliqueFree 3)
-    {S : Finset V} (hcard : n ≤ S.card) :
-    ∃ I : Finset V, I ⊆ S ∧ Gᶜ.IsNClique k I := by
-  obtain ⟨T, hTS, hT⟩ := Finset.exists_subset_card_eq hcard
-  let e : Fin n ↪ V :=
-    (Finset.equivFinOfCardEq hT).symm.toEmbedding.trans (Function.Embedding.subtype _)
-  let H : SimpleGraph (Fin n) := G.comap e
-  let f : H ↪g G := SimpleGraph.Embedding.comap e G
-  let fc : Hᶜ ↪g Gᶜ := SimpleGraph.Embedding.complEquiv f
-  have htc : H.CliqueFree 3 := ht.comap f.isContained
-  have hrc : ¬ Hᶜ.CliqueFree k := fun h ↦ hR H ⟨htc, h⟩
-  unfold SimpleGraph.CliqueFree at hrc
-  push Not at hrc
-  obtain ⟨I, hI⟩ := hrc
-  refine ⟨I.map fc.toEmbedding, ?_, ramsey36_map_clique fc hI⟩
-  intro v hv
-  obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hv
-  exact hTS ((Finset.equivFinOfCardEq hT).symm i).property
-
-private lemma ramsey36_neighbors_clique {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (ht : G.CliqueFree 3) (v : V) :
-    Gᶜ.IsClique (G.neighborFinset v : Set V) := by
-  intro a ha b hb hab
-  rw [SimpleGraph.compl_adj]
-  refine ⟨hab, fun hadj ↦ ?_⟩
-  apply ht (insert v {a,b})
-  exact (ramsey36_nclique_pair hadj).insert (by
-    intro w hw
-    rcases (by simpa using hw : w = a ∨ w = b) with hwa | hwb
-    · rw [hwa]
-      exact (G.mem_neighborFinset v a).mp ha
-    · rw [hwb]
-      exact (G.mem_neighborFinset v b).mp hb)
-
-private lemma ramsey36_degree_lt {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] {k : ℕ}
-    (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree k) (v : V) :
-    G.degree v < k := by
-  by_contra! h
-  exact (hi.mono h) _ ⟨ramsey36_neighbors_clique G ht v, rfl⟩
-
-private lemma ramsey36_compl_degree_lt {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] {n k : ℕ}
-    (hR : Erd151Ramsey.IsGraphRamsey n 3 k) (ht : G.CliqueFree 3)
-    (hi : Gᶜ.CliqueFree (k + 1)) (v : V) :
-    Gᶜ.degree v < n := by
-  by_contra! h
-  obtain ⟨I, hI, hIc⟩ := ramsey36_on_subset G hR ht (S := Gᶜ.neighborFinset v) h
-  exact hi _ (hIc.insert fun a ha ↦ (Gᶜ.mem_neighborFinset v a).mp (hI ha))
-
-private lemma ramsey36_R32 : Erd151Ramsey.IsGraphRamsey 3 3 2 := by
-  classical
-  intro G ⟨ht, hi⟩
-  apply ht Finset.univ
-  refine ⟨?_, by simp⟩
-  intro a _ b _ hab
-  by_contra hn
-  exact hi _ (ramsey36_nclique_pair ((SimpleGraph.compl_adj G a b).mpr ⟨hab, hn⟩))
-
-private lemma ramsey36_R33 : Erd151Ramsey.IsGraphRamsey 6 3 3 := by
-  classical
-  intro G ⟨ht, hi⟩
-  have hd := ramsey36_degree_lt G ht hi 0
-  have hc := ramsey36_compl_degree_lt G ramsey36_R32 ht hi 0
-  rw [G.degree_compl] at hc
-  simp at hc
-  omega
-
-private lemma ramsey36_R34 : Erd151Ramsey.IsGraphRamsey 9 3 4 := by
-  classical
-  intro G ⟨ht, hi⟩
-  have hd (v : Fin 9) := ramsey36_degree_lt G ht hi v
-  have hc (v : Fin 9) := ramsey36_compl_degree_lt G ramsey36_R33 ht hi v
-  have heq (v : Fin 9) : G.degree v = 3 := by
-    have h := hc v
-    rw [G.degree_compl] at h
-    simp at h
-    have := hd v
-    omega
-  have hsum := G.sum_degrees_eq_twice_card_edges
-  simp only [heq, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
-  omega
-
-private lemma ramsey36_R35 : Erd151Ramsey.IsGraphRamsey 14 3 5 := by
-  classical
-  intro G ⟨ht, hi⟩
-  have hd := ramsey36_degree_lt G ht hi 0
-  have hc := ramsey36_compl_degree_lt G ramsey36_R34 ht hi 0
-  rw [G.degree_compl] at hc
-  simp at hc
-  omega
-
-private lemma ramsey36_degree_four {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (hV : Fintype.card V = 13)
-    (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree 5) (v : V) :
-    G.degree v = 4 := by
-  have hd := ramsey36_degree_lt G ht hi v
-  have hc := ramsey36_compl_degree_lt G ramsey36_R34 ht hi v
-  rw [G.degree_compl, hV] at hc
-  omega
-
-private lemma ramsey36_degree_at_least_four
-    (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree 6) (v : Fin 18) : 4 ≤ G.degree v := by
-  have hc := ramsey36_compl_degree_lt G ramsey36_R35 ht hi v
-  rw [G.degree_compl] at hc
-  simp at hc
-  omega
-
-/-- An eighteen-vertex triangle-free graph without an independent set of size six is 5-regular. -/
-lemma ramsey36_degree_eq_five (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree 6) (v : Fin 18) :
-    G.degree v = 5 := by
-  classical
-  have hd (w : Fin 18) := ramsey36_degree_lt G ht hi w
-  have hl (w : Fin 18) := ramsey36_degree_at_least_four G ht hi w
-  by_contra hneq
-  have h4 : G.degree v = 4 := by have := hd v; have := hl v; omega
-  let S := Gᶜ.neighborFinset v
-  let H := G.induce (S : Set (Fin 18))
-  let e : H ↪g G := SimpleGraph.Embedding.induce (G := G) (S : Set (Fin 18))
-  let ec : Hᶜ ↪g Gᶜ := SimpleGraph.Embedding.complEquiv e
-  have h13 : S.card = 13 := by
-    rw [show S = Gᶜ.neighborFinset v from rfl, card_neighborFinset_eq_degree,
-      G.degree_compl, h4]
-    decide
-  have hHV : Fintype.card ↥(S : Set (Fin 18)) = 13 := (Fintype.card_coe S).trans h13
-  have hHt : H.CliqueFree 3 := ht.comap e.isContained
-  have hHi : Hᶜ.CliqueFree 5 := by
-    intro I hI
-    apply hi _
-    apply (ramsey36_map_clique ec hI).insert
-    intro w hw
-    obtain ⟨z, _, rfl⟩ := Finset.mem_map.mp hw
-    exact (Gᶜ.mem_neighborFinset v z.val).mp z.property
-  have h4S (u : Fin 18) (hu : u ∈ S) : (G.neighborFinset u ∩ S).card = 4 := by
-    let w : (S : Set (Fin 18)) := ⟨u, hu⟩
-    have hw := ramsey36_degree_four H hHV hHt hHi w
-    have hmap := G.map_neighborFinset_induce (s := (S : Set (Fin 18))) w
-    rw [Finset.toFinset_coe] at hmap
-    rw [← hmap, Finset.card_map, card_neighborFinset_eq_degree]
-    exact (congrArg (fun J : Fintype (H.neighborSet w) ↦ @SimpleGraph.degree _ H w J)
-      (Subsingleton.elim _ _)).trans hw
-  have hpos : (G.neighborFinset v).Nonempty := Finset.card_pos.mp (by
-    simpa only [card_neighborFinset_eq_degree, h4] using (by decide : 0 < 4))
-  obtain ⟨t, htA⟩ := hpos
-  have hvt := (G.mem_neighborFinset v t).mp htA
-  let A := (G.neighborFinset v).erase t
-  let B := (G.neighborFinset t).erase v
-  have hAcard : A.card = 3 := by
-    simp [A, Finset.card_erase_of_mem htA, h4]
-  have hBcard : 3 ≤ B.card := by
-    have hvt' := (G.mem_neighborFinset t v).mpr hvt.symm
-    have hlt := hl t
-    simp only [B, Finset.card_erase_of_mem hvt', card_neighborFinset_eq_degree]
-    omega
-  obtain ⟨J, hJB, hJcard⟩ := Finset.exists_subset_card_eq hBcard
-  have hJS : J ⊆ S := by
-    intro u hu
-    obtain ⟨huv, huA⟩ := Finset.mem_erase.mp (hJB hu)
-    apply (Gᶜ.mem_neighborFinset v u).mpr
-    rw [SimpleGraph.compl_adj]
-    exact ⟨huv.symm, fun hadj ↦
-      (ramsey36_neighbors_clique G ht v htA ((G.mem_neighborFinset v u).mpr hadj)
-        ((G.mem_neighborFinset t u).mp huA).ne).2 ((G.mem_neighborFinset t u).mp huA)⟩
-  have hSnot {u : Fin 18} (hu : u ∈ G.neighborFinset v) : u ∉ S := by
-    intro h
-    exact ((Gᶜ.mem_neighborFinset v u).mp h).2 ((G.mem_neighborFinset v u).mp hu)
-  have hdis : Disjoint A J := Finset.disjoint_left.mpr fun _ ha hj ↦
-    hSnot (Finset.mem_of_mem_erase ha) (hJS hj)
-  have hcross (a : Fin 18) (ha : a ∈ A) (b : Fin 18) (hb : b ∈ J) :
-      ¬ G.Adj a b := by
-    intro hab
-    let W := G.neighborFinset b ∩ S
-    have hWcard : W.card = 4 := h4S b (hJS hb)
-    have haW : a ∉ W := fun h ↦ hSnot (Finset.mem_of_mem_erase ha) (Finset.mem_inter.mp h).2
-    have htW : t ∉ W := fun h ↦ hSnot htA (Finset.mem_inter.mp h).2
-    have hat := (Finset.mem_erase.mp ha).1
-    have hmem : insert t (insert a W) ⊆ G.neighborFinset b := by
-      intro z hz
-      simp only [Finset.mem_insert] at hz
-      rcases hz with hzt | hza | hz
-      · rw [hzt]
-        exact (G.mem_neighborFinset b t).mpr
-          ((G.mem_neighborFinset t b).mp (Finset.mem_of_mem_erase (hJB hb))).symm
-      · rw [hza]
-        exact (G.mem_neighborFinset b a).mpr hab.symm
-      · exact (Finset.mem_inter.mp hz).1
-    have hcard := Finset.card_le_card hmem
-    rw [Finset.card_insert_of_notMem (by simp [hat.symm, htW]),
-      Finset.card_insert_of_notMem haW, hWcard, card_neighborFinset_eq_degree] at hcard
-    have := hd b
-    omega
-  apply hi (A ∪ J)
-  refine ⟨?_, by rw [Finset.card_union_of_disjoint hdis, hAcard, hJcard]⟩
-  rw [Finset.coe_union]
-  change ((↑A : Set (Fin 18)) ∪ ↑J).Pairwise Gᶜ.Adj
-  rw [Set.pairwise_union]
-  refine ⟨(ramsey36_neighbors_clique G ht v).subset ?_,
-    (ramsey36_neighbors_clique G ht t).subset ?_, ?_⟩
-  · exact fun _ ha ↦ Finset.mem_of_mem_erase ha
-  · exact fun _ hb ↦ Finset.mem_of_mem_erase (hJB hb)
-  · intro a ha b hb hab
-    have h := (SimpleGraph.compl_adj G a b).mpr ⟨hab, hcross a ha b hb⟩
-    exact ⟨h, h.symm⟩
-
-/-- Distinct nonadjacent vertices have either one or two common neighbors. -/
-lemma ramsey36_common_bounds (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (hi : Gᶜ.CliqueFree 6)
-    {x y : Fin 18} (hne : x ≠ y) (hnadj : ¬ G.Adj x y) :
-    1 ≤ (G.neighborFinset x ∩ G.neighborFinset y).card ∧
-      (G.neighborFinset x ∩ G.neighborFinset y).card ≤ 2 := by
-  classical
-  have hx := ramsey36_degree_eq_five G ht hi x
-  have hy := ramsey36_degree_eq_five G ht hi y
-  have hcx : Gᶜ.IsNClique 5 (G.neighborFinset x) :=
-    ⟨ramsey36_neighbors_clique G ht x, hx⟩
-  constructor
-  · by_contra! hz
-    have hz' : G.neighborFinset x ∩ G.neighborFinset y = ∅ :=
-      Finset.card_eq_zero.mp (by omega)
-    apply hi _
-    apply hcx.insert (a := y)
-    intro z hz
-    rw [SimpleGraph.compl_adj]
-    constructor
-    · intro h
-      apply hnadj
-      rw [h]
-      exact (G.mem_neighborFinset x z).mp hz
-    · intro haz
-      have him : z ∈ G.neighborFinset x ∩ G.neighborFinset y :=
-        Finset.mem_inter.mpr ⟨hz, (G.mem_neighborFinset y z).mpr haz⟩
-      simp [hz'] at him
-  · by_contra! hlarge
-    let U := G.neighborFinset x ∪ G.neighborFinset y
-    let W := Finset.univ \ insert x (insert y U)
-    have hUc : U.card + (G.neighborFinset x ∩ G.neighborFinset y).card = 10 := by
-      simpa only [U, card_neighborFinset_eq_degree, hx, hy] using
-        Finset.card_union_add_card_inter (G.neighborFinset x) (G.neighborFinset y)
-    have hUc' := Finset.card_insert_le x (insert y U)
-    have hUc'' := Finset.card_insert_le y U
-    have hWc : W.card + (insert x (insert y U)).card = 18 := by
-      simpa [W] using Finset.card_sdiff_add_card_eq_card
-        (Finset.subset_univ (insert x (insert y U)))
-    have hW9 : 9 ≤ W.card := by omega
-    obtain ⟨I, hIW, hIc⟩ := ramsey36_on_subset G ramsey36_R34 ht hW9
-    have hIx (z : Fin 18) (hz : z ∈ I) : Gᶜ.Adj x z := by
-      have h := hIW hz
-      simp only [W, U, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_insert,
-        Finset.mem_union, G.mem_neighborFinset, not_or] at h
-      exact (SimpleGraph.compl_adj G x z).mpr ⟨fun hxz ↦ h.1 hxz.symm, h.2.2.1⟩
-    have hIy (z : Fin 18) (hz : z ∈ I) : Gᶜ.Adj y z := by
-      have h := hIW hz
-      simp only [W, U, Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_insert,
-        Finset.mem_union, G.mem_neighborFinset, not_or] at h
-      exact (SimpleGraph.compl_adj G y z).mpr ⟨fun hyz ↦ h.2.1 hyz.symm, h.2.2.2⟩
-    apply hi _
-    apply (hIc.insert hIx).insert
-    intro z hz
-    rcases Finset.mem_insert.mp hz with hzx | hz
-    · rw [hzx]
-      exact (SimpleGraph.compl_adj G y x).mpr ⟨hne.symm, fun h ↦ hnadj h.symm⟩
-    · exact hIy z hz
-
-end OMA
-
-namespace OMA.RamseyThreeSix
-
-open Finset SimpleGraph
-
-lemma has_neighbor_in_fourth_part {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] {p v t : V} {S P T W : Finset V}
-    (cover : ∀ x, x = v ∨ x = t ∨ x ∈ S ∨ x ∈ P ∨ x ∈ T ∨ x ∈ W)
-    (hpv : ¬ G.Adj p v) (hpt : ¬ G.Adj p t) (hdegree : G.degree p = 5)
-    (hs : (G.neighborFinset p ∩ S).card = 1) (hp : (G.neighborFinset p ∩ P).card = 2)
-    (ht : (G.neighborFinset p ∩ T).card = 1) : ∃ w ∈ W, G.Adj p w := by
-  by_contra hnone
-  let N := G.neighborFinset p
-  have hcover : N ⊆ (N ∩ S) ∪ (N ∩ P) ∪ (N ∩ T) := by
-    intro x hx
-    have hAdj : G.Adj p x := by simpa [N] using hx
-    rcases cover x with rfl | rfl | hS | hP | hT | hW
-    · exact (hpv hAdj).elim
-    · exact (hpt hAdj).elim
-    · exact mem_union_left _ (mem_union_left _ (mem_inter.mpr ⟨hx, hS⟩))
-    · exact mem_union_left _ (mem_union_right _ (mem_inter.mpr ⟨hx, hP⟩))
-    · exact mem_union_right _ (mem_inter.mpr ⟨hx, hT⟩)
-    · exact (hnone ⟨x, hW, hAdj⟩).elim
-  have hcount : N.card ≤ 4 := calc
-    N.card ≤ ((N ∩ S) ∪ (N ∩ P) ∪ (N ∩ T)).card := card_le_card hcover
-    _ ≤ ((N ∩ S) ∪ (N ∩ P)).card + (N ∩ T).card := card_union_le _ _
-    _ ≤ (N ∩ S).card + (N ∩ P).card + (N ∩ T).card :=
-      Nat.add_le_add_right (card_union_le _ _) _
-    _ = 4 := by simp [N, hs, hp, ht]
-  have hcard : N.card = 5 := hdegree
-  omega
-
-lemma card_neighborFinset_inter_equiv {V ι : Type*} [Fintype V] [DecidableEq V] [Fintype ι]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) {S : Finset V} (f : ι ≃ ↥S) :
-    (G.neighborFinset v ∩ S).card =
-      ((Finset.univ : Finset ι).filter (fun i => G.Adj v (f i).val)).card := by
-  symm
-  refine Finset.card_bij (fun i _ => (f i).val) ?_ ?_ ?_
-  · intro i hi
-    exact Finset.mem_inter.mpr ⟨by simpa using (Finset.mem_filter.mp hi).2, (f i).property⟩
-  · intro i _ j _ hij
-    exact f.injective (Subtype.ext hij)
-  · intro x hx
-    let y : ↥S := ⟨x, (Finset.mem_inter.mp hx).2⟩
-    have hadj : G.Adj v x := by simpa using (Finset.mem_inter.mp hx).1
-    refine ⟨f.symm y, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, ?_⟩
-    · simpa [y] using hadj
-    · simp [y]
-
-end OMA.RamseyThreeSix
-
-namespace OMA.ER36
-
-open Finset SimpleGraph
-
-abbrev V := Fin 18
-
-structure LocalConfiguration (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) where
-  t : V
-  P : Finset V
-  S : Finset V
-  T : Finset V
-  W : Finset V
-  t_adj : G.Adj v t
-  P_eq : P = (univ.erase v \ G.neighborFinset v).filter
-    (fun p ↦ ((G.neighborFinset v) ∩ (G.neighborFinset p)).card = 1)
-  S_eq : S = (G.neighborFinset v).erase t
-  T_eq : T = (G.neighborFinset t).erase v
-  P_card : P.card = 4
-  S_card : S.card = 4
-  T_card : T.card = 4
-  W_card : W.card = 4
-  P_outside : P ⊆ univ.erase v \ G.neighborFinset v
-  T_outside : T ⊆ univ.erase v \ G.neighborFinset v
-  W_outside : W ⊆ univ.erase v \ G.neighborFinset v
-  P_disj_T : Disjoint P T
-  P_disj_W : Disjoint P W
-  T_disj_W : Disjoint T W
-  cover : ∀ x : V, x = v ∨ x = t ∨ x ∈ S ∨ x ∈ P ∨ x ∈ T ∨ x ∈ W
-  P_one_S : ∀ p ∈ P, (G.neighborFinset p ∩ S).card = 1
-  S_one_P : ∀ s ∈ S, (G.neighborFinset s ∩ P).card = 1
-  T_one_S : ∀ u ∈ T, (G.neighborFinset u ∩ S).card = 1
-  S_one_T : ∀ s ∈ S, (G.neighborFinset s ∩ T).card = 1
-  W_two_S : ∀ w ∈ W, (G.neighborFinset w ∩ S).card = 2
-  P_reg : ∀ p ∈ P, (G.neighborFinset p ∩ P).card = 2
-  P_has_T : ∀ p ∈ P, (G.neighborFinset p ∩ T).Nonempty
-
-variable (G : SimpleGraph V) [DecidableRel G.Adj]
-
-private theorem neighborhood_independent (htriangle : G.CliqueFree 3) (v : V)
-    {x y : V} (hx : x ∈ G.neighborFinset v) (hy : y ∈ G.neighborFinset v) : ¬ G.Adj x y := by
-  intro hxy
-  exact htriangle {v, x, y}
-    (SimpleGraph.is3Clique_triple_iff.mpr ⟨(G.mem_neighborFinset _ _).mp hx, (G.mem_neighborFinset _ _).mp hy, hxy⟩)
-
-omit [DecidableRel G.Adj] in
-private theorem independent_card_le (hindep : Gᶜ.CliqueFree 6) {A : Finset V}
-    (hA : ∀ x ∈ A, ∀ y ∈ A, ¬ G.Adj x y) : A.card ≤ 5 := by
-  by_contra! hn
-  obtain ⟨B, hBA, hBcard⟩ := Finset.exists_subset_card_eq (s := A) (n := 6) (by omega)
-  refine hindep B ⟨?_, hBcard⟩
-  intro x hx y hy hxy
-  exact ⟨hxy, hA x (hBA hx) y (hBA hy)⟩
-
-omit [DecidableRel G.Adj] in
-private theorem independent_insert {A : Finset V} {a : V}
-    (hA : ∀ x ∈ A, ∀ y ∈ A, ¬ G.Adj x y) (ha : ∀ x ∈ A, ¬ G.Adj a x) :
-    ∀ x ∈ insert a A, ∀ y ∈ insert a A, ¬ G.Adj x y := by
-  intro x hx y hy
-  rcases mem_insert.mp hx with hxa | hxA
-  · subst x
-    rcases mem_insert.mp hy with hya | hyA
-    · subst y
-      exact fun hadj ↦ (G.ne_of_adj hadj) rfl
-    · exact ha y hyA
-  · rcases mem_insert.mp hy with hya | hyA
-    · subst y
-      exact fun hadj ↦ ha x hxA hadj.symm
-    · exact hA x hxA y hyA
-
-private theorem incidence_count (A B : Finset V) :
-    (∑ a ∈ A, (G.neighborFinset a ∩ B).card) = ∑ b ∈ B, (G.neighborFinset b ∩ A).card := by
-  have hd (a : V) (S : Finset V) :
-      (G.neighborFinset a ∩ S).card = ∑ x ∈ S, if G.Adj a x then 1 else 0 := by
-    rw [Finset.sum_boole]
-    congr 1
-    ext x
-    simp [and_comm]
-  simp_rw [hd]
-  rw [Finset.sum_comm]
-  exact Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ by
-    simp only [G.adj_comm a b]
-
-private theorem reverse_matching {A B : Finset V}
-    (hcard : A.card = B.card)
-    (hA : ∀ a ∈ A, (G.neighborFinset a ∩ B).card = 1)
-    (hB : ∀ b ∈ B, (G.neighborFinset b ∩ A).card ≤ 1) :
-    ∀ b ∈ B, (G.neighborFinset b ∩ A).card = 1 := by
-  have hsum : ∑ b ∈ B, (G.neighborFinset b ∩ A).card = B.card := by
-    rw [incidence_count G B A]
-    calc
-      _ = ∑ _a ∈ A, 1 := Finset.sum_congr rfl hA
-      _ = _ := by simpa using hcard
-  intro b hb
-  have hrest : ∑ z ∈ B.erase b, (G.neighborFinset z ∩ A).card ≤ (B.erase b).card := by
-    calc
-      _ ≤ ∑ _z ∈ B.erase b, 1 := Finset.sum_le_sum fun z hz ↦ hB z (Finset.mem_of_mem_erase hz)
-      _ = _ := by simp
-  rw [Finset.card_erase_of_mem hb] at hrest
-  rw [← Finset.sum_erase_add B (fun z ↦ (G.neighborFinset z ∩ A).card) hb] at hsum
-  have hb' := hB b hb
-  have hBpos := Finset.card_pos.mpr ⟨b, hb⟩
-  omega
-
-private theorem inter_card_union {B C : Finset V} (A : Finset V) (h : Disjoint B C) :
-    (A ∩ (B ∪ C)).card = (A ∩ B).card + (A ∩ C).card := by
-  rw [inter_union_distrib_left, Finset.card_union_of_disjoint]
-  exact h.mono Finset.inter_subset_right Finset.inter_subset_right
-
-private theorem common_neighbor_unique_pair
-    (hcommon : ∀ x y, x ≠ y → ¬ G.Adj x y → ((G.neighborFinset x) ∩ (G.neighborFinset y)).card ≤ 2)
-    {v s t a b : V} (hst : s ≠ t) (hsnt : ¬ G.Adj s t)
-    (hvs : G.Adj s v) (hvt : G.Adj t v)
-    (hav : a ≠ v) (hbv : b ≠ v)
-    (hsa : G.Adj s a) (hta : G.Adj t a)
-    (hsb : G.Adj s b) (htb : G.Adj t b) : a = b := by
-  by_contra hab
-  have hsub : ({a, b, v} : Finset V) ⊆ G.neighborFinset s ∩ G.neighborFinset t := by
-    simp [Finset.insert_subset_iff, Finset.singleton_subset_iff, hvs, hvt, hsa, hta, hsb, htb]
-  have hcard := Finset.card_le_card hsub
-  simp [hab, hav, hbv] at hcard
-  have hbound := hcommon s t hst hsnt
-  omega
-
-theorem local_configuration (htriangle : G.CliqueFree 3) (hindep : Gᶜ.CliqueFree 6)
-    (hdeg : ∀ x, (G.neighborFinset x).card = 5)
-    (hcommon : ∀ x y, x ≠ y → ¬ G.Adj x y →
-      1 ≤ (G.neighborFinset x ∩ G.neighborFinset y).card ∧ (G.neighborFinset x ∩ G.neighborFinset y).card ≤ 2)
-    (v : V) : Nonempty (LocalConfiguration G v) := by
-  let U := G.neighborFinset v
-  let H := (univ.erase v) \ U
-  have hU : U.card = 5 := hdeg v
-  have hHmem {x : V} : x ∈ H ↔ x ≠ v ∧ ¬ G.Adj v x := by simp [H, U]
-  have hUind {x y : V} (hx : x ∈ U) (hy : y ∈ U) : ¬ G.Adj x y :=
-    neighborhood_independent G htriangle v hx hy
-  have hHcard : H.card = 12 := by
-    have hsub : U ⊆ (univ : Finset V).erase v := by
-      intro x hx
-      exact mem_erase.mpr ⟨(G.ne_of_adj ((G.mem_neighborFinset _ _).mp hx)).symm, mem_univ _⟩
-    dsimp only [H]
-    rw [card_sdiff_of_subset hsub, card_erase_of_mem (mem_univ _), hU]
-    decide
-  have hNoutside {x : V} (hx : x ∈ U) : G.neighborFinset x ∩ H = (G.neighborFinset x).erase v := by
-    ext z
-    simp only [mem_inter, hHmem, mem_erase, mem_neighborFinset]
-    constructor
-    · exact fun h ↦ ⟨h.2.1, h.1⟩
-    · rintro ⟨hne, hadj⟩
-      exact ⟨hadj, hne, fun hz ↦ hUind hx ((G.mem_neighborFinset _ _).mpr hz) hadj⟩
-  have hNoutside_card {x : V} (hx : x ∈ U) : (G.neighborFinset x ∩ H).card = 4 := by
-    rw [hNoutside hx, card_erase_of_mem, hdeg]
-    exact (G.mem_neighborFinset _ _).mpr ((G.mem_neighborFinset _ _).mp hx).symm
-  let P := H.filter fun x ↦ (U ∩ G.neighborFinset x).card = 1
-  let Q := H.filter fun x ↦ (U ∩ G.neighborFinset x).card = 2
-  have hPsub : P ⊆ H := filter_subset _ _
-  have hQsub : Q ⊆ H := filter_subset _ _
-  have hPdeg {x : V} (hx : x ∈ P) : (G.neighborFinset x ∩ U).card = 1 := by
-    rw [inter_comm]
-    exact (mem_filter.mp hx).2
-  have hQdeg {x : V} (hx : x ∈ Q) : (G.neighborFinset x ∩ U).card = 2 := by
-    rw [inter_comm]
-    exact (mem_filter.mp hx).2
-  have hPQ : P ∪ Q = H := by
-    ext x
-    constructor
-    · exact fun hx ↦ (mem_union.mp hx).elim (fun hp ↦ hPsub hp) (fun hq ↦ hQsub hq)
-    · intro hx
-      obtain ⟨hne, hnadj⟩ := hHmem.mp hx
-      have h := hcommon v x hne.symm hnadj
-      have hc : (U ∩ G.neighborFinset x).card = 1 ∨ (U ∩ G.neighborFinset x).card = 2 := by
-        change 1 ≤ (U ∩ G.neighborFinset x).card ∧ (U ∩ G.neighborFinset x).card ≤ 2 at h
-        omega
-      exact mem_union.mpr (hc.imp (fun hc ↦ mem_filter.mpr ⟨hx, hc⟩)
-        (fun hc ↦ mem_filter.mpr ⟨hx, hc⟩))
-  have hPQ_disj : Disjoint P Q := by
-    refine Finset.disjoint_left.mpr fun x hp hq ↦ ?_
-    exact (by decide : 1 ≠ 2) ((hPdeg hp).symm.trans (hQdeg hq))
-  have hPcard : P.card = 4 := by
-    have htot : (∑ x ∈ U, (G.neighborFinset x ∩ H).card) = 20 := by
-      calc
-        _ = ∑ _x ∈ U, 4 := sum_congr rfl fun _ hx ↦ hNoutside_card hx
-        _ = _ := by simp [hU]
-    rw [incidence_count G U H, ← hPQ, sum_union hPQ_disj,
-      sum_congr rfl (fun _ hx ↦ hPdeg hx),
-      sum_congr rfl (fun _ hx ↦ hQdeg hx)] at htot
-    simp at htot
-    have hcards := card_union_of_disjoint hPQ_disj
-    rw [hPQ, hHcard] at hcards
-    omega
-  have hQcard : Q.card = 8 := by
-    have h := card_union_of_disjoint hPQ_disj
-    rw [hPQ, hHcard, hPcard] at h
-    omega
-  have hPunique {p x y : V} (hp : p ∈ P) (hx : x ∈ U) (hy : y ∈ U)
-      (hpx : G.Adj p x) (hpy : G.Adj p y) : x = y :=
-    Finset.card_le_one_iff.mp (hPdeg hp).le
-      (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hpx, hx⟩)
-      (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hpy, hy⟩)
-  have hUPle {x : V} (hx : x ∈ U) : (G.neighborFinset x ∩ P).card ≤ 1 := by
-    apply Finset.card_le_one_iff.mpr
-    intro p q hp hq
-    obtain ⟨hxp', hpP⟩ := mem_inter.mp hp
-    obtain ⟨hxq', hqP⟩ := mem_inter.mp hq
-    have hxp := (G.mem_neighborFinset _ _).mp hxp'
-    have hxq := (G.mem_neighborFinset _ _).mp hxq'
-    by_contra hpq
-    have hp_out : p ∉ U := (mem_sdiff.mp (hPsub hpP)).2
-    have hq_out : q ∉ U := (mem_sdiff.mp (hPsub hqP)).2
-    have hn : ¬ G.Adj p q := neighborhood_independent G htriangle x hxp' hxq'
-    have hpU (z : V) (hz : z ∈ U.erase x) : ¬ G.Adj p z := fun h ↦
-      (mem_erase.mp hz).1 (hPunique hpP (mem_of_mem_erase hz) hx h hxp.symm)
-    have hqU (z : V) (hz : z ∈ U.erase x) : ¬ G.Adj q z := fun h ↦
-      (mem_erase.mp hz).1 (hPunique hqP (mem_of_mem_erase hz) hx h hxq.symm)
-    have hi : ∀ a ∈ insert p (insert q (U.erase x)), ∀ b ∈ insert p (insert q (U.erase x)),
-        ¬ G.Adj a b := by
-      intro a ha b hb
-      simp only [mem_insert] at ha hb
-      rcases ha with rfl | rfl | ha <;> rcases hb with rfl | rfl | hb
-      · exact fun hadj ↦ (G.ne_of_adj hadj) rfl
-      · exact hn
-      · exact hpU _ hb
-      · exact fun h ↦ hn h.symm
-      · exact fun hadj ↦ (G.ne_of_adj hadj) rfl
-      · exact hqU _ hb
-      · exact fun h ↦ hpU _ ha h.symm
-      · exact fun h ↦ hqU _ ha h.symm
-      · exact hUind (mem_of_mem_erase ha) (mem_of_mem_erase hb)
-    have hpc : p ∉ insert q (U.erase x) := by
-      simp only [mem_insert]
-      exact fun h ↦ h.elim hpq (fun hp ↦ hp_out (mem_of_mem_erase hp))
-    have hqc : q ∉ U.erase x := fun hq ↦ hq_out (mem_of_mem_erase hq)
-    have hbound := independent_card_le G hindep hi
-    rw [card_insert_of_notMem hpc, card_insert_of_notMem hqc, card_erase_of_mem hx, hU] at hbound
-    omega
-  let S := U.filter fun x ↦ (G.neighborFinset x ∩ P).Nonempty
-  have hSsub : S ⊆ U := filter_subset _ _
-  have hSPdeg {s : V} (hs : s ∈ S) : (G.neighborFinset s ∩ P).card = 1 := by
-    have hp := Finset.card_pos.mpr (mem_filter.mp hs).2
-    have hle := hUPle (hSsub hs)
-    omega
-  have hPSdeg {p : V} (hp : p ∈ P) : (G.neighborFinset p ∩ S).card = 1 := by
-    have heq : G.neighborFinset p ∩ S = G.neighborFinset p ∩ U := by
-      ext s
-      constructor
-      · exact fun h ↦ mem_inter.mpr ⟨(mem_inter.mp h).1, hSsub (mem_inter.mp h).2⟩
-      · rintro h
-        obtain ⟨hps, hs⟩ := mem_inter.mp h
-        exact mem_inter.mpr ⟨hps, mem_filter.mpr ⟨hs, ⟨p, mem_inter.mpr
-          ⟨(G.mem_neighborFinset _ _).mpr ((G.mem_neighborFinset _ _).mp hps).symm, hp⟩⟩⟩⟩
-    rw [heq, hPdeg hp]
-  have hScard : S.card = 4 := by
-    have hs : (∑ s ∈ S, (G.neighborFinset s ∩ P).card) = S.card := by
-      calc
-        _ = ∑ _s ∈ S, 1 := Finset.sum_congr rfl fun _ hs ↦ hSPdeg hs
-        _ = _ := by simp
-    rw [incidence_count G S P, sum_congr rfl (fun _ hp ↦ hPSdeg hp)] at hs
-    simpa [hPcard] using hs.symm
-  obtain ⟨t, ht⟩ := card_eq_one.mp
-    (show (U \ S).card = 1 by rw [card_sdiff_of_subset hSsub, hU, hScard])
-  have htu : t ∈ U := (mem_sdiff.mp (show t ∈ U \ S by simp [ht])).1
-  have htS : t ∉ S := (mem_sdiff.mp (show t ∈ U \ S by simp [ht])).2
-  have htAdj : G.Adj v t := (G.mem_neighborFinset _ _).mp htu
-  have hS_eq : S = U.erase t := by
-    ext x
-    have heq : (x ∈ U ∧ x ∉ S) ↔ x = t := by
-      simpa only [mem_sdiff, mem_singleton] using Finset.ext_iff.mp ht x
-    simp only [mem_erase]
-    constructor
-    · exact fun hx ↦ ⟨fun h ↦ htS (h ▸ hx), hSsub hx⟩
-    · exact fun h ↦ by_contra fun hn ↦ h.1 (heq.mp ⟨h.2, hn⟩)
-  let T := (G.neighborFinset t).erase v
-  have hTH : T ⊆ H := by
-    rw [show T = G.neighborFinset t ∩ H from (hNoutside htu).symm]
-    exact inter_subset_right
-  have hTcard : T.card = 4 := by
-    simpa only [T, ← hNoutside htu] using hNoutside_card htu
-  have hTP_disj : Disjoint T P := by
-    refine Finset.disjoint_left.mpr fun x hxt hxp ↦ htS ?_
-    have htx := (G.mem_neighborFinset _ _).mp (mem_of_mem_erase hxt)
-    exact mem_filter.mpr ⟨htu, ⟨x, mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr htx, hxp⟩⟩⟩
-  have hTQ : T ⊆ Q := by
-    intro x hx
-    have hh : x ∈ P ∪ Q := hPQ ▸ hTH hx
-    exact (mem_union.mp hh).resolve_left fun hp ↦ Finset.disjoint_left.mp hTP_disj hx hp
-  let W := Q \ T
-  have hWQ : W ⊆ Q := sdiff_subset
-  have hWcard : W.card = 4 := by
-    dsimp only [W]
-    rw [card_sdiff_of_subset hTQ, hQcard, hTcard]
-  have hWnotT {x : V} (hx : x ∈ W) : x ∉ T := (mem_sdiff.mp hx).2
-  have hSTdeg {u : V} (hu : u ∈ T) : (G.neighborFinset u ∩ S).card = 1 := by
-    have htu' := (G.mem_neighborFinset _ _).mp (mem_of_mem_erase hu)
-    have hmem : t ∈ G.neighborFinset u ∩ U := mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr htu'.symm, htu⟩
-    rw [hS_eq, inter_erase, card_erase_of_mem hmem, hQdeg (hTQ hu)]
-  have hTSle {s : V} (hs : s ∈ S) : (G.neighborFinset s ∩ T).card ≤ 1 := by
-    refine Finset.card_le_one_iff.mpr fun hx hy ↦ ?_
-    obtain ⟨hxs, hxT⟩ := mem_inter.mp hx
-    obtain ⟨hys, hyT⟩ := mem_inter.mp hy
-    have hsv := (G.mem_neighborFinset _ _).mp (hSsub hs)
-    have hst : s ≠ t := (mem_erase.mp (hS_eq ▸ hs)).1
-    exact common_neighbor_unique_pair G (fun x y hne hadj ↦ (hcommon x y hne hadj).2)
-      hst (hUind (hSsub hs) htu) hsv.symm htAdj.symm
-      (mem_erase.mp hxT).1 (mem_erase.mp hyT).1
-      ((G.mem_neighborFinset _ _).mp hxs) ((G.mem_neighborFinset _ _).mp (mem_of_mem_erase hxT))
-      ((G.mem_neighborFinset _ _).mp hys) ((G.mem_neighborFinset _ _).mp (mem_of_mem_erase hyT))
-  have hTSdeg {s : V} (hs : s ∈ S) : (G.neighborFinset s ∩ T).card = 1 :=
-    reverse_matching G (hTcard.trans hScard.symm) (fun _ ↦ hSTdeg) (fun _ ↦ hTSle) s hs
-  have hWSdeg {w : V} (hw : w ∈ W) : (G.neighborFinset w ∩ S).card = 2 := by
-    have hne := (hHmem.mp (hQsub (hWQ hw))).1
-    have hnot : t ∉ G.neighborFinset w ∩ U := by
-      intro ht
-      have hadj := (G.mem_neighborFinset _ _).mp (mem_inter.mp ht).1
-      exact hWnotT hw (mem_erase.mpr ⟨hne, (G.mem_neighborFinset _ _).mpr hadj.symm⟩)
-    rw [hS_eq, inter_erase, erase_eq_of_notMem hnot, hQdeg (hWQ hw)]
-  have hPW_disj : Disjoint P W := hPQ_disj.mono_right hWQ
-  have hTW_disj : Disjoint T W := Finset.disjoint_left.mpr fun _ hx hy ↦ hWnotT hy hx
-  have hQTW : T ∪ W = Q := by
-    rw [union_comm]
-    exact Finset.sdiff_union_of_subset hTQ
-  have hcover (x : V) : x = v ∨ x = t ∨ x ∈ S ∨ x ∈ P ∨ x ∈ T ∨ x ∈ W := by
-    by_cases hxv : x = v
-    · exact Or.inl hxv
-    by_cases hxu : x ∈ U
-    · by_cases hxt : x = t
-      · exact Or.inr (Or.inl hxt)
-      · exact Or.inr (Or.inr (Or.inl (hS_eq.symm ▸ mem_erase.mpr ⟨hxt, hxu⟩)))
-    · have hxH : x ∈ H := mem_sdiff.mpr ⟨mem_erase.mpr ⟨hxv, mem_univ _⟩, hxu⟩
-      rcases mem_union.mp (hPQ.symm ▸ hxH) with hp | hq
-      · exact Or.inr (Or.inr (Or.inr (Or.inl hp)))
-      · rcases mem_union.mp (hQTW.symm ▸ hq) with ht | hw
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ht))))
-        · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr hw))))
-  have hPTnonempty {p : V} (hp : p ∈ P) : (G.neighborFinset p ∩ T).Nonempty := by
-    obtain ⟨hpv, hvp⟩ := hHmem.mp (hPsub hp)
-    have hpt : ¬ G.Adj p t := by
-      intro hadj
-      exact htS (mem_filter.mpr ⟨htu, ⟨p,
-        mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hadj.symm, hp⟩⟩⟩)
-    have hpne : p ≠ t := fun h ↦ (mem_sdiff.mp (hPsub hp)).2 (h.symm ▸ htu)
-    obtain ⟨u, hu⟩ := Finset.card_pos.mp (hcommon p t hpne hpt).1
-    obtain ⟨hpu, htu⟩ := mem_inter.mp hu
-    have hne : u ≠ v := fun h ↦ hvp (h ▸ ((G.mem_neighborFinset _ _).mp hpu).symm)
-    exact ⟨u, mem_inter.mpr ⟨hpu, mem_erase.mpr ⟨hne, htu⟩⟩⟩
-  have hSWdeg {s : V} (hs : s ∈ S) : (G.neighborFinset s ∩ W).card = 2 := by
-    have h := hNoutside_card (hSsub hs)
-    rw [← hPQ, inter_card_union _ hPQ_disj, hSPdeg hs, ← hQTW,
-      inter_card_union _ hTW_disj, hTSdeg hs] at h
-    omega
-  have hforce {p q w s r : V} (hp : p ∈ P) (hq : q ∈ P) (hw : w ∈ W)
-      (hpq : p ≠ q) (hs : s ∈ S) (hr : r ∈ S) (hsr : s ≠ r)
-      (hps : G.Adj p s) (hqr : G.Adj q r) (hws : G.Adj w s) (hwr : G.Adj w r) :
-      G.Adj p q := by
-    by_contra hnadj
-    let R := (U.erase s).erase r
-    have hRU {x : V} (hx : x ∈ R) : x ∈ U :=
-      mem_of_mem_erase (mem_of_mem_erase hx)
-    have hmR {x : V} (hx : x ∈ R) : x ≠ s ∧ x ≠ r :=
-      ⟨(mem_erase.mp (mem_of_mem_erase hx)).1, (mem_erase.mp hx).1⟩
-    have hRcard : R.card = 3 := by
-      dsimp only [R]
-      rw [card_erase_of_mem (mem_erase.mpr ⟨hsr.symm, hSsub hr⟩),
-        card_erase_of_mem (hSsub hs), hU]
-    have hi_R : ∀ x ∈ R, ∀ y ∈ R, ¬ G.Adj x y :=
-      fun _ hx _ hy ↦ hUind (hRU hx) (hRU hy)
-    have hpR {x : V} (hx : x ∈ R) : ¬ G.Adj p x := fun hadj ↦
-      (hmR hx).1 (hPunique hp (hRU hx) (hSsub hs) hadj hps)
-    have hqR {x : V} (hx : x ∈ R) : ¬ G.Adj q x := fun hadj ↦
-      (hmR hx).2 (hPunique hq (hRU hx) (hSsub hr) hadj hqr)
-    have hwsr : ({s, r} : Finset V) = G.neighborFinset w ∩ U := by
-      apply Finset.eq_of_subset_of_card_le
-      · exact insert_subset (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hws, hSsub hs⟩)
-          (singleton_subset_iff.mpr (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hwr, hSsub hr⟩))
-      · rw [card_pair hsr, hQdeg (hWQ hw)]
-    have hwR {x : V} (hx : x ∈ R) : ¬ G.Adj w x := by
-      intro hadj
-      have hmem : x ∈ G.neighborFinset w ∩ U := mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hadj, hRU hx⟩
-      rw [← hwsr] at hmem
-      exact (mem_insert.mp hmem).elim (hmR hx).1 (fun h ↦ (hmR hx).2 (mem_singleton.mp h))
-    have hpw : ¬ G.Adj p w := neighborhood_independent G htriangle s
-      ((G.mem_neighborFinset _ _).mpr hps.symm) ((G.mem_neighborFinset _ _).mpr hws.symm)
-    have hqw : ¬ G.Adj q w := neighborhood_independent G htriangle r
-      ((G.mem_neighborFinset _ _).mpr hqr.symm) ((G.mem_neighborFinset _ _).mpr hwr.symm)
-    have hiw := independent_insert G hi_R (fun _ ↦ hwR)
-    have hiq := independent_insert G hiw (by
-      intro x hx
-      rcases mem_insert.mp hx with rfl | hx
-      · exact hqw
-      · exact hqR hx)
-    have hip := independent_insert G hiq (by
-      intro x hx
-      rcases mem_insert.mp hx with rfl | hx
-      · exact hnadj
-      · rcases mem_insert.mp hx with rfl | hx
-        · exact hpw
-        · exact hpR hx)
-    have hpU : p ∉ U := (mem_sdiff.mp (hPsub hp)).2
-    have hqU : q ∉ U := (mem_sdiff.mp (hPsub hq)).2
-    have hwU : w ∉ U := (mem_sdiff.mp (hQsub (hWQ hw))).2
-    have hpw_ne : p ≠ w := fun h ↦ Finset.disjoint_left.mp hPW_disj hp (h.symm ▸ hw)
-    have hqw_ne : q ≠ w := fun h ↦ Finset.disjoint_left.mp hPW_disj hq (h.symm ▸ hw)
-    have hw_not : w ∉ R := fun h ↦ hwU (hRU h)
-    have hq_not : q ∉ insert w R := by
-      rw [mem_insert, not_or]
-      exact ⟨hqw_ne, fun h ↦ hqU (hRU h)⟩
-    have hp_not : p ∉ insert q (insert w R) := by
-      simp only [mem_insert, not_or]
-      exact ⟨hpq, hpw_ne, fun h ↦ hpU (hRU h)⟩
-    have hsmall := independent_card_le G hindep hip
-    rw [card_insert_of_notMem hp_not, card_insert_of_notMem hq_not,
-      card_insert_of_notMem hw_not, hRcard] at hsmall
-    omega
-  have hWother {w s : V} (hw : w ∈ W) (hs : s ∈ S) (hws : G.Adj w s) :
-      ∃ r ∈ S, r ≠ s ∧ G.Adj w r := by
-    have hmem : s ∈ G.neighborFinset w ∩ S := mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hws, hs⟩
-    have hcard : ((G.neighborFinset w ∩ S).erase s).card = 1 := by
-      rw [card_erase_of_mem hmem, hWSdeg hw]
-    obtain ⟨r, hr⟩ := Finset.card_pos.mp (by rw [hcard]; decide)
-    obtain ⟨hrs, hm⟩ := mem_erase.mp hr
-    exact ⟨r, (mem_inter.mp hm).2, hrs, (G.mem_neighborFinset _ _).mp (mem_inter.mp hm).1⟩
-  have hSchoose {s : V} (hs : s ∈ S) : ∃ p ∈ P, G.Adj p s := by
-    obtain ⟨p, hp⟩ := Finset.card_pos.mp (show 0 < (G.neighborFinset s ∩ P).card by rw [hSPdeg hs]; decide)
-    exact ⟨p, (mem_inter.mp hp).2, ((G.mem_neighborFinset _ _).mp (mem_inter.mp hp).1).symm⟩
-  have hPdeg_lower {p : V} (hp : p ∈ P) : 2 ≤ (G.neighborFinset p ∩ P).card := by
-    obtain ⟨s, hps⟩ := Finset.card_pos.mp (show 0 < (G.neighborFinset p ∩ S).card by rw [hPSdeg hp]; decide)
-    obtain ⟨hps, hs⟩ := mem_inter.mp hps
-    have hpsA := (G.mem_neighborFinset _ _).mp hps
-    obtain ⟨w₁, w₂, hne, heq⟩ := Finset.card_eq_two.mp (hSWdeg hs)
-    obtain ⟨hsw₁, hw₁⟩ := mem_inter.mp (show w₁ ∈ G.neighborFinset s ∩ W by simp [heq])
-    obtain ⟨hsw₂, hw₂⟩ := mem_inter.mp (show w₂ ∈ G.neighborFinset s ∩ W by simp [heq])
-    have hw₁s := ((G.mem_neighborFinset _ _).mp hsw₁).symm
-    have hw₂s := ((G.mem_neighborFinset _ _).mp hsw₂).symm
-    obtain ⟨r₁, hr₁, hr₁s, hw₁r⟩ := hWother hw₁ hs hw₁s
-    obtain ⟨r₂, hr₂, hr₂s, hw₂r⟩ := hWother hw₂ hs hw₂s
-    have hrne : r₁ ≠ r₂ := by
-      intro heq
-      subst r₂
-      exact hne (common_neighbor_unique_pair G (fun x y hne hadj ↦ (hcommon x y hne hadj).2)
-        hr₁s.symm (hUind (hSsub hs) (hSsub hr₁)) (G.adj_symm ((G.mem_neighborFinset _ _).mp (hSsub hs)))
-        (G.adj_symm ((G.mem_neighborFinset _ _).mp (hSsub hr₁)))
-        (hHmem.mp (hQsub (hWQ hw₁))).1 (hHmem.mp (hQsub (hWQ hw₂))).1
-        hw₁s.symm hw₁r.symm hw₂s.symm hw₂r.symm)
-    obtain ⟨p₁, hp₁, hp₁r⟩ := hSchoose hr₁
-    obtain ⟨p₂, hp₂, hp₂r⟩ := hSchoose hr₂
-    have hp₁_ne : p ≠ p₁ := by
-      intro heq
-      subst p₁
-      exact hr₁s (hPunique hp (hSsub hr₁) (hSsub hs) hp₁r hpsA)
-    have hp₂_ne : p ≠ p₂ := by
-      intro heq
-      subst p₂
-      exact hr₂s (hPunique hp (hSsub hr₂) (hSsub hs) hp₂r hpsA)
-    have hpp_ne : p₁ ≠ p₂ := by
-      intro heq
-      subst p₂
-      exact hrne (hPunique hp₁ (hSsub hr₁) (hSsub hr₂) hp₁r hp₂r)
-    have h₁ := hforce hp hp₁ hw₁ hp₁_ne hs hr₁ hr₁s.symm hpsA hp₁r hw₁s hw₁r
-    have h₂ := hforce hp hp₂ hw₂ hp₂_ne hs hr₂ hr₂s.symm hpsA hp₂r hw₂s hw₂r
-    have hsub : ({p₁, p₂} : Finset V) ⊆ G.neighborFinset p ∩ P :=
-      insert_subset (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr h₁, hp₁⟩)
-        (singleton_subset_iff.mpr (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr h₂, hp₂⟩))
-    simpa only [card_pair hpp_ne] using Finset.card_le_card hsub
-  have hPreg {p : V} (hp : p ∈ P) : (G.neighborFinset p ∩ P).card = 2 := by
-    have hlo := hPdeg_lower hp
-    by_contra! hne
-    have hbig : 3 ≤ (G.neighborFinset p ∩ P).card := by omega
-    have hsub : G.neighborFinset p ∩ P ⊆ P.erase p := by
-      intro q hq
-      obtain ⟨hpq, hqP⟩ := mem_inter.mp hq
-      exact mem_erase.mpr ⟨(G.ne_of_adj ((G.mem_neighborFinset _ _).mp hpq)).symm, hqP⟩
-    have hfull : G.neighborFinset p ∩ P = P.erase p :=
-      Finset.eq_of_subset_of_card_le hsub (by simpa [card_erase_of_mem hp, hPcard] using hbig)
-    obtain ⟨q, hq⟩ := Finset.card_pos.mp (by omega : 0 < (G.neighborFinset p ∩ P).card)
-    have hqP := (mem_inter.mp hq).2
-    have hlow := hPdeg_lower hqP
-    have hqsub : G.neighborFinset q ∩ P ⊆ {p} := by
-      intro r hr
-      apply mem_singleton.mpr
-      by_contra hrp
-      have hrp' : r ∈ G.neighborFinset p ∩ P := by
-        rw [hfull]
-        exact mem_erase.mpr ⟨hrp, (mem_inter.mp hr).2⟩
-      exact neighborhood_independent G htriangle p (mem_inter.mp hq).1 (mem_inter.mp hrp').1
-        ((G.mem_neighborFinset _ _).mp (mem_inter.mp hr).1)
-    have hsmall := Finset.card_le_card hqsub
-    rw [card_singleton] at hsmall
-    omega
-  exact ⟨{ t := t, P := P, S := S, T := T, W := W, t_adj := htAdj, P_eq := rfl, S_eq := hS_eq
-           T_eq := rfl, P_card := hPcard, S_card := hScard, T_card := hTcard, W_card := hWcard
-           P_outside := hPsub, T_outside := hTH, W_outside := hWQ.trans hQsub
-           P_disj_T := hTP_disj.symm, P_disj_W := hPW_disj, T_disj_W := hTW_disj, cover := hcover
-           P_one_S := fun _ ↦ hPSdeg, S_one_P := fun _ ↦ hSPdeg
-           T_one_S := fun _ ↦ hSTdeg, S_one_T := fun _ ↦ hTSdeg
-           W_two_S := fun _ ↦ hWSdeg, P_reg := fun _ ↦ hPreg, P_has_T := fun _ ↦ hPTnonempty }⟩
-
-end OMA.ER36
-
-private theorem ramsey36_use_configuration (G : SimpleGraph (Fin 18)) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (hdeg : ∀ x, G.degree x = 5)
-    (hcommon : ∀ x y, x ≠ y → ¬ G.Adj x y →
-      1 ≤ (G.neighborFinset x ∩ G.neighborFinset y).card ∧
-      (G.neighborFinset x ∩ G.neighborFinset y).card ≤ 2)
-    (v : Fin 18) (F : OMA.ER36.LocalConfiguration G v)
-    (F' : OMA.ER36.LocalConfiguration G F.t) : False := by
-  have hupper (x y) (hne : x ≠ y) (hn : ¬ G.Adj x y) := (hcommon x y hne hn).2
-  have hexternal {p q x} (hp : p ∈ F.P) (hq : q ∈ F.P) (hx : x ∉ F.P)
-      (hpx : G.Adj p x) (hqx : G.Adj q x) : p = q :=
-    ramsey36_no_external_common ht hupper F.P F.P_card F.P_reg hp hq hx hpx hqx
-  have outside {x} (hx : x ∈ Finset.univ.erase v \ G.neighborFinset v) :
-      x ≠ v ∧ ¬ G.Adj v x := by
-    obtain ⟨hm, hn⟩ := mem_sdiff.mp hx
-    exact ⟨(mem_erase.mp hm).1, fun h ↦ hn ((G.mem_neighborFinset _ _).mpr h)⟩
-  have not_t {x} (hv : ¬ G.Adj v x) : x ≠ F.t := fun h ↦ hv (h ▸ F.t_adj)
-  have nt_adj {x} (hv : x ≠ v) (hx : x ∉ F.T) : ¬ G.Adj F.t x := by
-    intro h
-    apply hx
-    rw [F.T_eq]
-    exact mem_erase.mpr ⟨hv, (G.mem_neighborFinset _ _).mpr h⟩
-  have s_not_outside {x} (hs : x ∈ F.S) :
-      x ∉ Finset.univ.erase v \ G.neighborFinset v := by
-    rw [F.S_eq] at hs
-    exact fun h ↦ (mem_sdiff.mp h).2 (mem_of_mem_erase hs)
-  have s_disj_p : Disjoint F.S F.P :=
-    disjoint_left.mpr fun _ hS hP ↦ s_not_outside hS (F.P_outside hP)
-  have s_disj_t : Disjoint F.S F.T :=
-    disjoint_left.mpr fun _ hS hT ↦ s_not_outside hS (F.T_outside hT)
-  obtain ⟨eS, heS⟩ := ramsey36_matching (G := G) (F.P_card.trans F.S_card.symm)
-    (fun p hp ↦ by
-      obtain ⟨x,hx⟩ := (Finset.card_pos.mp (by rw [F.P_one_S p hp]; decide))
-      exact ⟨x, (mem_inter.mp hx).2, (G.mem_neighborFinset _ _).mp (mem_inter.mp hx).1⟩)
-    (fun hp hq hx hpx hqx ↦ (Finset.card_le_one_iff.mp (by rw [F.S_one_P _ hx]))
-      (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hpx.symm, hp⟩)
-      (mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr hqx.symm, hq⟩))
-  obtain ⟨eT, heT⟩ := ramsey36_matching (G := G) (F.P_card.trans F.T_card.symm)
-    (fun p hp ↦ by
-      obtain ⟨x,hx⟩ := F.P_has_T p hp
-      exact ⟨x, (mem_inter.mp hx).2, (G.mem_neighborFinset _ _).mp (mem_inter.mp hx).1⟩)
-    (fun hp hq hx hpx hqx ↦ hexternal hp hq
-      (fun h ↦ Finset.disjoint_left.mp F.P_disj_T h hx) hpx hqx)
-  have hPT (p : ↥F.P) : (G.neighborFinset p.val ∩ F.T).card = 1 := by
-    have heq : G.neighborFinset p.val ∩ F.T = {(eT p).val} := by
-      ext x
-      constructor
-      · intro hx
-        obtain ⟨ha, hm⟩ := mem_inter.mp hx
-        exact mem_singleton.mpr (congrArg Subtype.val ((heT p ⟨x, hm⟩).mp
-          ((G.mem_neighborFinset _ _).mp ha))).symm
-      · intro hx
-        obtain rfl := mem_singleton.mp hx
-        exact mem_inter.mpr ⟨(G.mem_neighborFinset _ _).mpr ((heT p (eT p)).mpr rfl), (eT p).property⟩
-    rw [heq, card_singleton]
-  have hpW (p : Fin 18) (hp : p ∈ F.P) : ∃ w ∈ F.W, G.Adj p w := by
-    exact OMA.RamseyThreeSix.has_neighbor_in_fourth_part G F.cover
-      (fun h ↦ (outside (F.P_outside hp)).2 h.symm)
-      (fun h ↦ nt_adj (outside (F.P_outside hp)).1
-        (Finset.disjoint_left.mp F.P_disj_T hp) h.symm)
-      (hdeg p) (F.P_one_S _ hp) (F.P_reg _ hp) (hPT ⟨p, hp⟩)
-  obtain ⟨eW, heW⟩ := ramsey36_matching (G := G) (F.P_card.trans F.W_card.symm) hpW
-    (fun hp hq hx hpx hqx ↦ hexternal hp hq
-      (fun h ↦ Finset.disjoint_left.mp F.P_disj_W h hx) hpx hqx)
-  have hT_eq {x} (hx : ¬ G.Adj v x) :
-      G.neighborFinset F.t ∩ G.neighborFinset x = G.neighborFinset x ∩ F.T := by
-    ext y
-    rw [F.T_eq]
-    simp only [mem_inter, mem_erase, G.mem_neighborFinset]
-    constructor
-    · rintro ⟨ht, hx'⟩
-      exact ⟨hx', fun he ↦ hx (he ▸ hx'.symm), ht⟩
-    · rintro ⟨hx', _, ht⟩
-      exact ⟨ht, hx'⟩
-  have hP'_eq : F.P = F'.P := by
-    apply Finset.eq_of_subset_of_card_le
-    · intro x hx
-      have ⟨hnv, hnvAdj⟩ := outside (F.P_outside hx)
-      have hntAdj : ¬ G.Adj F.t x := nt_adj hnv (Finset.disjoint_left.mp F.P_disj_T hx)
-      rw [F'.P_eq]
-      exact mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_erase.mpr ⟨not_t hnvAdj, mem_univ _⟩,
-          fun h ↦ hntAdj ((G.mem_neighborFinset _ _).mp h)⟩,
-        by rw [hT_eq hnvAdj]; exact hPT ⟨x, hx⟩⟩
-    · rw [F.P_card, F'.P_card]
-  have hWT (w : Fin 18) (hw : w ∈ F.W) : (G.neighborFinset w ∩ F.T).card = 2 := by
-    have ⟨hnv, hnvAdj⟩ := outside (F.W_outside hw)
-    have hntAdj : ¬ G.Adj F.t w := nt_adj hnv
-      (fun h ↦ Finset.disjoint_left.mp F.T_disj_W h hw)
-    have hne : w ≠ F.t := not_t hnvAdj
-    have hb := hcommon F.t w hne.symm hntAdj
-    rw [hT_eq hnvAdj] at hb
-    have hone : (G.neighborFinset w ∩ F.T).card ≠ 1 := by
-      intro h1
-      have hP' : w ∈ F'.P := by
-        rw [F'.P_eq]
-        exact mem_filter.mpr ⟨mem_sdiff.mpr ⟨mem_erase.mpr ⟨hne, mem_univ _⟩,
-          fun h ↦ hntAdj ((G.mem_neighborFinset _ _).mp h)⟩, by rw [hT_eq hnvAdj, h1]⟩
-      exact Finset.disjoint_left.mp F.P_disj_W (hP'_eq.symm ▸ hP') hw
-    omega
-  have hmatched {Q : Finset (Fin 18)} (e : ↥F.P ≃ ↥Q)
-      (he : ∀ p : ↥F.P, ∀ q : ↥Q, G.Adj p.1 q.1 ↔ e p = q) (i j : ↥F.P) :
-      G.Adj i.1 (e j).1 ↔ i = j := (he i (e j)).trans e.injective.eq_iff
-  refine ramsey36_last_contradiction ht hupper Subtype.val
-    (fun i ↦ (eS i).val) (fun i ↦ (eT i).val) (fun i ↦ (eW i).val)
-    (by simpa using F.P_card) (hmatched eS heS) (hmatched eT heT) (hmatched eW heW)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
-  · intro i j he
-    exact Finset.disjoint_left.mp s_disj_p (he ▸ (eS j).property) i.property
-  · intro i j he
-    exact Finset.disjoint_left.mp F.P_disj_T i.property (he ▸ (eT j).property)
-  · intro i j he
-    exact Finset.disjoint_left.mp F.P_disj_W i.property (he ▸ (eW j).property)
-  · intro i j he
-    exact Finset.disjoint_left.mp s_disj_t (eS i).property (he ▸ (eT j).property)
-  · intro i j he
-    exact Finset.disjoint_left.mp F.T_disj_W (eT i).property (he ▸ (eW j).property)
-  · intro i
-    exact (OMA.RamseyThreeSix.card_neighborFinset_inter_equiv G i.val
-      (Equiv.refl ↥F.P)).symm.trans (F.P_reg _ i.property)
-  · intro i
-    rw [← OMA.RamseyThreeSix.card_neighborFinset_inter_equiv G (eW i).val eS]
-    exact F.W_two_S _ (eW i).property
-  · intro i
-    rw [← OMA.RamseyThreeSix.card_neighborFinset_inter_equiv G (eW i).val eT]
-    exact hWT _ (eW i).property
-  · intro i
-    obtain ⟨x, hx⟩ := Finset.card_pos.mp (by rw [F.S_one_T _ (eS i).property]; decide)
-    obtain ⟨ha, hm⟩ := mem_inter.mp hx
-    refine ⟨eT.symm ⟨x, hm⟩, ?_⟩
-    rw [eT.apply_symm_apply]
-    exact (G.mem_neighborFinset _ _).mp ha
-
-theorem Deldor14.Ramsey.complete_eighteen : OMA.R_RamseyNumbers_ramsey_number_three_seven_R1.H1 := by
-  intro G hbad
-  classical
-  obtain ⟨ht, hi⟩ := hbad
-  have hdeg := OMA.ramsey36_degree_eq_five G ht hi
-  have hcommon (x y : Fin 18) (hne : x ≠ y) (hn : ¬ G.Adj x y) :=
-    OMA.ramsey36_common_bounds G ht hi hne hn
-  let v : Fin 18 := 0
-  obtain ⟨F⟩ := OMA.ER36.local_configuration G ht hi hdeg hcommon v
-  obtain ⟨F'⟩ := OMA.ER36.local_configuration G ht hi hdeg hcommon F.t
-  exact ramsey36_use_configuration G ht hdeg hcommon v F F'
-end EighteenVertices
-
-
-section SixteenVertices
-/-! Building on the R(3,7) reduction and on the extremal method of Graver and
-Yackel (1968), we classify rooted graphs by their independent neighbourhoods.
-In a six-regular counterexample the sixteen non-neighbours of a root have
-at most 33 edges. Counting quadrilaterals yields a root whose non-neighbour graph has minimum
-degree at most three. Bit masks classify the extensions on thirteen bases.
-For each candidate, assign integer weights to its independent five-sets.
-Each five-set misses the contacts of at most one neighbour of the root,
-yet every contact set misses more than a sixth of the total weight.
-Graph relabellings and all finite inequalities are checked by the kernel.
-The incidence-sum argument follows @TheWaler's R(3,9) reduction. -/
-open SimpleGraph
-namespace OMA.RamseyFinite
-
-private def bits : List Bool → Nat
-  | [] => 0
-  | b::bs => 2 * bits bs + b.toNat
-
-private theorem bits_lt (b : List Bool) : bits b < 2 ^ b.length := by
-  induction b with
-  | nil => decide
-  | cons a l ih => cases a <;> simp [bits, pow_succ] <;> omega
-
-private theorem bits_append (a b : List Bool) : bits (a ++ b) = bits a + 2 ^ a.length * bits b := by
-  induction a with
-  | nil => simp [bits]
-  | cons c a ih => simp [bits, ih, pow_succ]; ring
-
-private theorem bits_replicate_false (n : Nat) : bits (List.replicate n false) = 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [List.replicate_succ, bits, ih]
-
-private theorem bits_replicate_true (n : Nat) : bits (List.replicate n true) + 1 = 2 ^ n := by
-  induction n with
-  | zero => rfl
-  | succ n ih => simp [List.replicate_succ, bits, pow_succ]; omega
-
-private def encode {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] : List V → List Nat
-  | [] => []
-  | v::vs => bits (vs.map fun x => decide (G.Adj v x)) :: encode G vs
-
-private def shifted : List Nat → List Nat
-  | [] => []
-  | s::ss => 2 ^ ss.length * s :: shifted ss
-
-private def attach (blocks base : List Nat) : List Nat :=
-  (2 ^ blocks.length - 1) :: (shifted blocks ++ base)
-
-private theorem contacts {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
-    (front base : List V) (hi : ∀ x ∈ front, ∀ y ∈ front, ¬ G.Adj x y) :
-    encode G (front ++ base) =
-      shifted (front.map fun x => bits (base.map fun y => decide (G.Adj x y))) ++ encode G base := by
-  induction front with
-  | nil => rfl
-  | cons a as ih =>
-    have nh (x) (hx : x∈as) := hi a (by simp) x (by simp [hx])
-    have nils : as.map (fun x => decide (G.Adj a x)) = List.replicate as.length false := by
-      apply List.eq_replicate_iff.mpr
-      exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hx; simp [nh b hb]⟩
-    simp [encode, shifted, bits_append, nils, bits_replicate_false,
-      ih (fun x hx y hy => hi x (by simp [hx]) y (by simp [hy]))]
-
-private theorem root_encoding {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
-    (r : V) (front base : List V) (hfront : ∀ x∈front, G.Adj r x)
-    (hbase : ∀ x∈base, ¬ G.Adj r x) (ht : G.CliqueFree 3) :
-    encode G (r::front++base) = attach
-      (front.map fun x => bits (base.map fun y => decide (G.Adj x y))) (encode G base) := by
-  have hf : front.map (fun x => decide (G.Adj r x)) = List.replicate front.length true := by
-    apply List.eq_replicate_iff.mpr
-    exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hx; simp [hfront b hb]⟩
-  have hb : base.map (fun x => decide (G.Adj r x)) = List.replicate base.length false := by
-    apply List.eq_replicate_iff.mpr
-    exact ⟨by simp, fun x hx => by obtain ⟨b,hb,rfl⟩ := List.mem_map.mp hx; simp [hbase b hb]⟩
-  have hi (x) (hx : x ∈ front) (y) (hy : y ∈ front) (h : G.Adj x y) : False :=
-    G.isIndepSet_neighborSet_of_triangleFree ht r (hfront x hx) (hfront y hy) h.ne h
-  simp [encode, attach, bits_append, hf, hb, bits_replicate_false, contacts G front base hi]
-  have := bits_replicate_true front.length
-  omega
-
-private def mark {V : Type*} [DecidableEq V] (vs : List V) (s : Finset V) : Nat :=
-  bits (vs.map fun x => decide (x ∈ s))
-
-private theorem bit_form (b : Bool) (n : Nat) : Nat.bit b n = 2 * n + b.toNat := by
-  cases b <;> simp [Nat.bit, Nat.two_mul]
-
-private theorem and_mask {V : Type*} (vs : List V) (f g : V → Bool) :
-    bits (vs.map f) &&& bits (vs.map g) = 0 ↔ ∀ x ∈ vs, f x = true → g x = false := by
-  induction vs with
-  | nil => simp [bits]
-  | cons a l ih =>
-    simp only [List.map_cons, bits, ← bit_form, Nat.land_bit, List.forall_mem_cons]
-    rw [bit_form]
-    cases f a <;> cases g a <;> simp [ih]
-
-private def ind0 (p : Nat × Nat) : Nat × Nat := (2*p.1,p.2)
-private def ind1 (p : Nat × Nat) : Nat × Nat := (2*p.1+1,p.2+1)
-
-private def inds : List Nat → List (Nat × Nat)
-  | [] => [(0,0)]
-  | m::rows =>
-    let t := inds rows
-    t.map ind0 ++ (t.filter fun p => m &&& p.1 == 0).map ind1
-
-private theorem mark_congr {V : Type*} [DecidableEq V] (vs : List V) (s t : Finset V)
-    (h : ∀ x∈vs, x∈s ↔ x∈t) : mark vs s = mark vs t := by
-  unfold mark
-  congr 1
-  exact List.map_congr_left (fun x hx => by simp only [h x hx])
-
-private theorem inds_sound {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (vs : List V) (hn : vs.Nodup) {p : Nat × Nat} (hp : p ∈ inds (encode G vs)) :
-    ∃ S : Finset V, S ⊆ vs.toFinset ∧ Gᶜ.IsClique (S : Set V) ∧ p = (mark vs S,S.card) := by
-  induction vs generalizing p with
-  | nil =>
-    simp [encode,inds] at hp
-    exact ⟨∅,by simp,by simp,by simp [hp,mark,bits]⟩
-  | cons a l ih =>
-    have hn' := List.nodup_cons.mp hn
-    simp only [encode,inds,List.mem_append,List.mem_map,List.mem_filter] at hp
-    rcases hp with ⟨q,hq,rfl⟩ | ⟨q,⟨hq,hd⟩,rfl⟩
-    · obtain ⟨S,hS,hI,rfl⟩ := ih hn'.2 hq
-      have ha : a ∉ S := fun h => hn'.1 (List.mem_toFinset.mp (hS h))
-      exact ⟨S,by simpa using hS.trans (Finset.subset_insert a _),hI,by simp [ind0,mark,bits,ha]⟩
-    · obtain ⟨S,hS,hI,rfl⟩ := ih hn'.2 hq
-      have ha : a ∉ S := fun h => hn'.1 (List.mem_toFinset.mp (hS h))
-      have hz := (and_mask l (fun x => decide (G.Adj a x)) (fun x => decide (x∈S))).mp (beq_iff_eq.mp hd)
-      have hi : Gᶜ.IsClique (insert a S : Finset V) := by
-        rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem ha]
-        refine ⟨hI,fun x hx => ⟨?_,?_⟩⟩
-        · exact fun e => ha (e ▸ hx)
-        · intro adj
-          have := hz x (List.mem_toFinset.mp (hS hx)) (by simpa using adj)
-          exact (of_decide_eq_false this) hx
-      have hm := mark_congr l (insert a S) S (by intro x hx; simp [show x ≠ a from fun e => hn'.1 (e ▸ hx)])
-      refine ⟨insert a S, by simpa using Finset.insert_subset_insert a hS, hi, ?_⟩
-      simp [ind1,mark,bits,Finset.card_insert_of_notMem ha] at hm ⊢
-      omega
-
-private theorem inds_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (vs : List V) (hn : vs.Nodup) (S : Finset V) (hS : S ⊆ vs.toFinset) (hI : Gᶜ.IsClique (S : Set V)) :
-    (mark vs S,S.card) ∈ inds (encode G vs) := by
-  induction vs generalizing S with
-  | nil =>
-    have e : S=∅ := Finset.subset_empty.mp (by simpa using hS)
-    simp [e,encode,inds,mark,bits]
-  | cons a l ih =>
-    have hn' := List.nodup_cons.mp hn
-    simp only [encode,inds,List.mem_append,List.mem_map,List.mem_filter]
-    by_cases ha : a ∈ S
-    · let T := S.erase a
-      have hT : T ⊆ l.toFinset := by
-        intro x hx
-        have m := Finset.mem_erase.mp hx
-        have h := List.mem_cons.mp (List.mem_toFinset.mp (hS m.2))
-        exact List.mem_toFinset.mpr (h.resolve_left m.1)
-      have hI' := hI.subset (show (T : Set V) ⊆ (S : Set V) from Finset.erase_subset ..)
-      have hmark := mark_congr l S T (by intro x hx; simp [T,show x≠a from fun e => hn'.1 (e ▸ hx)])
-      have hcard : T.card + 1 = S.card := Finset.card_erase_add_one ha
-      right
-      refine ⟨(mark l T,T.card),⟨ih hn'.2 T hT hI', ?_⟩,?_⟩
-      · apply beq_iff_eq.mpr
-        apply (and_mask l (fun x => decide (G.Adj a x)) (fun x => decide (x∈T))).mpr
-        intro x _ hx
-        apply decide_eq_false
-        intro hm
-        have hmem := Finset.mem_erase.mp hm
-        exact (hI ha hmem.2 hmem.1.symm).2 (of_decide_eq_true hx)
-      · simp [ind1,mark,bits,ha,hcard] at hmark ⊢
-        omega
-    · have hT : S ⊆ l.toFinset := by
-        intro x hx
-        have h := List.mem_cons.mp (List.mem_toFinset.mp (hS hx))
-        exact List.mem_toFinset.mpr (h.resolve_left (fun e => ha (e ▸ hx)))
-      exact Or.inl ⟨_,ih hn'.2 S hT hI,by simp [ind0,mark,bits,ha]⟩
-
-
-private def countBits : Nat → Nat → Nat
-  | 0,_ => 0
-  | n+1,x => (x%2) + countBits n (x/2)
-
-private def bump (m : Nat) : List Nat → List Nat
-  | [] => []
-  | x::xs => (x+m%2)::bump (m/2) xs
-
-private def degrees : List Nat → List Nat
-  | [] => []
-  | m::ms => countBits ms.length m :: bump m (degrees ms)
-
-private def sizeAt {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] (vs : List V) (x : V) :=
-  (vs.filter fun y => decide (G.Adj x y)).length
-
-private theorem half_step (x : Nat) : (2*x+1)/2=x := by omega
-
-private theorem count_map {V : Type*} (vs : List V) (f : V → Bool) :
-    countBits vs.length (bits (vs.map f)) = (vs.filter f).length := by
-  induction vs with
-  | nil => rfl
-  | cons a l ih =>
-    cases ha : f a <;> simp [countBits,bits,ha,ih,half_step]
-    omega
-
-private theorem bump_map {V : Type*} (vs : List V) (f : V → Bool) (d : V → Nat) :
-    bump (bits (vs.map f)) (vs.map d) = vs.map (fun x => d x + (f x).toNat) := by
-  induction vs with
-  | nil => rfl
-  | cons a l ih => cases ha : f a <;> simp [bump,bits,ha,ih,half_step]
-
-private theorem encode_length {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] (vs : List V) :
-    (encode G vs).length=vs.length := by induction vs with | nil => rfl | cons a as ih => simp [encode,ih]
-
-private theorem degrees_encode {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] (vs : List V) :
-    degrees (encode G vs) = vs.map (sizeAt G vs) := by
-  induction vs with
-  | nil => rfl
-  | cons a l ih =>
-    simp only [encode,degrees,encode_length,count_map,ih,bump_map,List.map_cons,List.cons.injEq]
-    refine ⟨by simp [sizeAt], List.map_congr_left ?_⟩
-    intro x _
-    by_cases h : G.Adj a x <;> simp [sizeAt,h,G.adj_comm x a]
-
-private theorem sizeAt_finset {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    {vs : List V} (hn : vs.Nodup) (x : V) :
-    sizeAt G vs x = (vs.toFinset.filter (G.Adj x)).card := by
-  have h := List.toFinset_filter vs (fun y => decide (G.Adj x y))
-  simp only [decide_eq_true_eq] at h
-  rw [← h, List.toFinset_card_of_nodup (hn.filter _)]
-  rfl
-
-
-private def Small {V : Type*} (G : SimpleGraph V) (A : Finset V) (k : Nat) :=
-  ∀ I ⊆ A, Gᶜ.IsClique (I : Set V) → I.card < k
-
-private theorem row_mark {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (base : List V) (x : V) :
-    bits (base.map fun y => decide (G.Adj x y)) = mark base (base.toFinset.filter (G.Adj x)) := by
-  unfold mark
-  congr 1
-  exact List.map_congr_left (fun y hy => by simp [hy])
-
-private theorem neighbors_small {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (A : Finset V) (x : V) :
-    Gᶜ.IsClique ((A.filter (G.Adj x) : Finset V) : Set V) := by
-  rw [G.isClique_compl]
-  intro y hy z hz hn
-  exact G.isIndepSet_neighborSet_of_triangleFree ht x (Finset.mem_filter.mp hy).2 (Finset.mem_filter.mp hz).2 hn
-
-private theorem degrees_bound {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (A : Finset V) (k : Nat) (hs : Small G A k)
-    (l : List V) (hn : l.Nodup) (hsub : l.toFinset ⊆ A) :
-    (degrees (encode G l)).all (· < k) = true := by
-  rw [degrees_encode, List.all_eq_true]
-  intro y hy
-  obtain ⟨x,_,rfl⟩ := List.mem_map.mp hy
-  simp only [decide_eq_true_eq, sizeAt_finset G hn]
-  exact hs _ ((Finset.filter_subset _ _).trans hsub) (neighbors_small G ht _ x)
-
-private def okContacts (k : Nat) (isets : List (Nat × Nat)) (cs : List Nat) : Bool :=
-  isets.all fun p => p.2 + (cs.filter fun v => v &&& p.1 == 0).length < k
-
-private theorem ok_contacts {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (A : Finset V) (k : Nat) (hs : Small G A k) (front base : List V)
-    (hn : (front++base).Nodup) (hsub : (front++base).toFinset ⊆ A)
-    (hi : Gᶜ.IsClique (front.toFinset : Set V)) :
-    okContacts k (inds (encode G base)) (front.map fun x => bits (base.map fun y => decide (G.Adj x y))) := by
-  rw [okContacts,List.all_eq_true]
-  intro q hq
-  obtain ⟨hh,hb,hd⟩ := List.nodup_append.mp hn
-  obtain ⟨S,hS,hI,rfl⟩ := inds_sound G base hb hq
-  let pred (v : V) : Bool := bits (base.map fun y => decide (G.Adj v y)) &&& mark base S == 0
-  let F := front.filter pred
-  have hF (x) (hx : x∈F) : x∈front := (List.mem_filter.mp hx).1
-  have sep (x) (hx : x∈F) (y) (hy : y∈S) : Gᶜ.Adj x y := by
-    have hx' := List.mem_filter.mp hx
-    have hy' := List.mem_toFinset.mp (hS hy)
-    have neq : x ≠ y := hd x hx'.1 y hy'
-    exact ⟨neq,fun ha => by
-      have e := (and_mask base (fun z => decide (G.Adj x z)) (fun z => decide (z ∈ S))).mp
-        (beq_iff_eq.mp hx'.2) y hy' (by simpa using ha)
-      exact of_decide_eq_false e hy⟩
-  have sub : F.toFinset ∪ S ⊆ A := by
-    apply Finset.union_subset
-    · exact fun x hx => hsub (by simp [hF x (List.mem_toFinset.mp hx)])
-    · exact fun x hx => hsub (by simp [List.mem_toFinset.mp (hS hx)])
-  have together : Gᶜ.IsClique ((F.toFinset ∪ S : Finset V) : Set V) := by
-    rw [Finset.coe_union, SimpleGraph.IsClique, Set.pairwise_union]
-    refine ⟨hi.subset ?_,hI,?_⟩
-    · exact fun x hx => List.mem_toFinset.mpr (hF x (List.mem_toFinset.mp hx))
-    · intro x hx y hy _
-      exact ⟨sep x (List.mem_toFinset.mp hx) y hy,(sep x (List.mem_toFinset.mp hx) y hy).symm⟩
-  have dis : Disjoint F.toFinset S := Finset.disjoint_left.mpr fun x hx hy =>
-    (sep x (List.mem_toFinset.mp hx) x hy).ne rfl
-  have w := hs _ sub together
-  rw [Finset.card_union_of_disjoint dis,List.toFinset_card_of_nodup (hh.filter _)] at w
-  simp only [decide_eq_true_eq,List.filter_map,List.length_map]
-  change S.card + F.length < k
-  simpa only [F, Nat.add_comm S.card] using w
-
-
-private theorem bit_and {α : Type*} (l : List α) (f g : α → Bool) :
-    bits (l.map f) &&& bits (l.map g) = bits (l.map fun x => f x && g x) := by
-  induction l with
-  | nil => simp [bits]
-  | cons a l ih => simp only [List.map_cons,bits,← bit_form,Nat.land_bit,ih]
-
-private theorem bit_or {α : Type*} (l : List α) (f g : α → Bool) :
-    bits (l.map f) ||| bits (l.map g) = bits (l.map fun x => f x || g x) := by
-  induction l with
-  | nil => simp [bits]
-  | cons a l ih => simp only [List.map_cons,bits,← bit_form,Nat.lor_bit,ih]
-
-private def compat (I : List (Nat × Nat)) (a : Nat) := bits (I.map fun p => a &&& p.1 == 0)
-private def universal (I : List (Nat × Nat)) := bits (I.map fun _=>true)
-private def threshold (k : Nat) (I : List (Nat × Nat)) (acc : List Nat) (j : Nat) :=
-  bits (I.map fun p => decide (k≤p.2 + (acc.filter fun a => a &&& p.1 == 0).length+j))
-
-private theorem saturated (k : Nat) (I : List (Nat × Nat)) (acc : List Nat) (j : Nat) (h : k≤j) :
-    threshold k I acc j=universal I := by
-  unfold threshold universal
-  congr 1
-  apply List.map_congr_left
-  intro p _
-  simp only [decide_eq_true_eq]; omega
-
-private theorem threshold_cons (k : Nat) (I : List (Nat × Nat)) (a : Nat) (acc : List Nat) (j : Nat) :
-    threshold k I (a::acc) j = threshold k I acc j ||| (compat I a &&& threshold k I acc (j+1)) := by
-  unfold threshold compat
-  rw [bit_and,bit_or]
-  congr 1
-  apply List.map_congr_left
-  intro p _
-  apply Bool.eq_iff_iff.mpr
-  by_cases e : a &&& p.1=0 <;> simp [e] <;> omega
-
-private def cells (k : Nat) (I : List (Nat × Nat)) (acc : List Nat) : Nat → Nat → List Nat
-  | 0,_ => []
-  | n+1,j => threshold k I acc j :: cells k I acc n (j+1)
-
-private def tick (u m : Nat) : List Nat → List Nat
-  | [] => []
-  | a::as => (a ||| (m &&& as.headD u)) :: tick u m as
-
-private theorem tick_cells (k : Nat) (I : List (Nat × Nat)) (acc : List Nat) (a n j : Nat) (h : k ≤ j+n) :
-    tick (universal I) (compat I a) (cells k I acc n j) = cells k I (a::acc) n j := by
-  induction n generalizing j with
-  | zero => rfl
-  | succ n ih =>
-    simp only [cells,tick,List.cons.injEq]
-    refine ⟨?_,ih (j+1) (by omega)⟩
-    rw [threshold_cons]
-    cases n with
-    | zero => simp [cells,saturated k I acc (j+1) (by omega)]
-    | succ n => rfl
-
-private theorem can_add (k : Nat) (I : List (Nat × Nat)) (acc : List Nat) (a : Nat)
-    (h : okContacts k I (a::acc)) : compat I a &&& threshold k I acc 1=0 := by
-  apply (and_mask I _ _).mpr
-  intro p hp e
-  have b := List.all_eq_true.mp h p hp
-  simp only [List.filter_cons,e,if_true,List.length_cons,decide_eq_true_eq] at b
-  apply decide_eq_false
-  omega
-
-private def traverse (opts : List (Nat × Nat)) (u : Nat) (ending : List (Nat × Nat) → Bool) :
-    Nat → Nat → List (Nat × Nat) → List Nat → List (List (Nat × Nat))
-  | 0,_,acc,_ => if ending acc then [acc] else []
-  | fuel+1,lo,acc,st => opts.flatMap fun a =>
-    if lo ≤ a.1 && a.2 &&& st.headD u == 0 then
-      traverse opts u ending fuel a.1 (a::acc) (tick u a.2 st) else []
-
-private theorem traverse_complete (opts : List (Nat × Nat)) (I : List (Nat × Nat)) (k : Nat) (hk : 0<k)
-    (ending : List (Nat × Nat) → Bool) (next acc : List (Nat × Nat)) (lo : Nat)
-    (hc : ∀ a∈next,a∈opts) (vals : ∀ a∈next,a.2=compat I a.1)
-    (hl : ∀ a∈next,lo≤a.1) (hs : next.Pairwise (fun a b => a.1 ≤ b.1))
-    (hg : ∀ u w,next=u++w → okContacts k I ((u.reverse++acc).map Prod.fst)) (hf : ending (next.reverse++acc)) :
-    next.reverse++acc ∈ traverse opts (universal I) ending next.length lo acc (cells k I (acc.map Prod.fst) k 1) := by
-  induction next generalizing acc lo with
-  | nil => simpa [traverse,hf] using hf
-  | cons a rest ih =>
-    simp only [List.length_cons,traverse,List.mem_flatMap]
-    refine ⟨a,hc a (by simp),?_⟩
-    have hd : (cells k I (acc.map Prod.fst) k 1).headD (universal I)=threshold k I (acc.map Prod.fst) 1 := by
-      cases k with | zero => omega | succ k => rfl
-    have an := vals a (by simp)
-    have allow := can_add k I (acc.map Prod.fst) a.1 (by simpa using hg [a] rest rfl)
-    simp only [hl a (by simp),decide_true,Bool.true_and,an,hd,allow,beq_self_eq_true,if_true,tick_cells k I (acc.map Prod.fst) a.1 k 1 (by omega)]
-    simpa [List.append_assoc] using ih (a::acc) a.1 (fun x hx => hc x (by simp [hx]))
-      (fun x hx => vals x (by simp [hx])) (List.pairwise_cons.mp hs).1 (List.pairwise_cons.mp hs).2
-      (by intro u w h; simpa [List.append_assoc] using hg (a::u) w (by simp [h]))
-      (by simpa [List.append_assoc] using hf)
-
-
-private def contactsOf {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] (base front : List V) :=
-  front.map fun x => bits (base.map fun y => decide (G.Adj x y))
-
-private def usable (k d : Nat) (base : List Nat) : List Nat :=
-  ((inds base).filter fun p => d ≤ p.2+1 && p.2+1 < k).map Prod.fst
-
-private def guardRows (k : Nat) (base : List Nat) (isets : List (Nat × Nat)) (cs : List Nat) :=
-  okContacts k isets cs && (degrees (shifted cs ++ base)).all (·<k)
-
-private def tagged (k d : Nat) (base : List Nat) :=
-  (usable k d base).map fun x => (x,compat (inds base) x)
-
-private def assemble (_k d : Nat) (base : List Nat) (opts : List (Nat × Nat)) (bits0 : Nat) (lims : List Nat) :=
-  let ending := fun cs : List (Nat × Nat) => (degrees (attach (cs.reverse.map Prod.fst) base)).all (d≤·)
-  (traverse opts bits0 ending d 0 [] lims).map (fun cs => attach (cs.reverse.map Prod.fst) base)
-
-private def grow (k d : Nat) (base : List Nat) : List (List Nat) :=
-  assemble k d base (tagged k d base) (universal (inds base)) (cells k (inds base) [] k 1)
-
-private theorem grow_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (A : Finset V) (k d : Nat) (ht : G.CliqueFree 3) (hs : Small G A k)
-    (r : V) (front base : List V) (hn : (r::front++base).Nodup)
-    (hall : (r::front++base).toFinset=A) (hd : front.length=d)
-    (ha : ∀ x∈front,G.Adj r x) (hb : ∀ x∈base,¬G.Adj r x)
-    (hcount : ∀ x∈front,d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k)
-    (hmin : ∀ x∈A,d≤(A.filter (G.Adj x)).card)
-    (horder : (contactsOf G base front).Pairwise (·≤·)) :
-    encode G (r::front++base) ∈ grow k d (encode G base) := by
-  let cs := contactsOf G base front
-  have split := root_encoding G r front base ha hb ht
-  change encode G (r::front++base) = attach cs (encode G base) at split
-  have hbnd := (List.nodup_append.mp (List.nodup_cons.mp hn).2).2.1
-  have hc (s) (mem : s ∈ cs) : s ∈ usable k d (encode G base) := by
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp mem
-    let S := base.toFinset.filter (G.Adj x)
-    have row := inds_complete G base hbnd S (Finset.filter_subset ..) (neighbors_small G ht _ x)
-    have m := hcount x hx
-    rw [sizeAt_finset G hbnd] at m
-    change bits (base.map fun y => decide (G.Adj x y)) ∈ _
-    rw [row_mark]
-    exact List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨row,by simpa [S] using m⟩,rfl⟩
-  have guard_ (u w : List Nat) (h : cs=u++w) : guardRows k (encode G base) (inds (encode G base)) u := by
-    let sl := front.take u.length
-    have hu : contactsOf G base sl = u := by
-      change (front.take u.length).map _=u
-      rw [List.map_take, show front.map _=u++w from h, List.take_left]
-    have ssub := (List.take_sublist u.length front).append (List.Sublist.refl base)
-    have nodup : (sl++base).Nodup := (List.nodup_cons.mp hn).2.sublist ssub
-    have sub : (sl++base).toFinset ⊆ A := by
-      intro x hx
-      rw [← hall]
-      exact List.mem_toFinset.mpr (List.mem_cons_of_mem _ (ssub.subset (List.mem_toFinset.mp hx)))
-    have ha' (x) (hx : x∈sl) := ha x ((List.take_sublist u.length front).subset hx)
-    have indep : Gᶜ.IsClique (sl.toFinset : Set V) := by
-      rw [G.isClique_compl]
-      intro x hx y hy hxy
-      exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x (List.mem_toFinset.mp hx)) (ha' y (List.mem_toFinset.mp hy)) hxy
-    have em := contacts G sl base (by intro x hx y hy adj; exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x hx) (ha' y hy) adj.ne adj)
-    change encode G (sl++base)=shifted (contactsOf G base sl)++encode G base at em
-    rw [← hu]
-    apply Bool.and_eq_true_iff.mpr
-    refine ⟨ok_contacts G A k hs sl base nodup sub indep,?_⟩
-    rw [← em]
-    exact degrees_bound G ht A k hs _ nodup sub
-  have final_ : (degrees (attach cs (encode G base))).all (d≤·) = true := by
-    rw [← split,degrees_encode,List.all_eq_true]
-    intro n hh
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp hh
-    simpa only [decide_eq_true_eq,sizeAt_finset G hn,hall] using hmin x (hall ▸ List.mem_toFinset.mpr hx)
-  have csl : cs.length=d := by simp [cs,contactsOf,hd]
-  let base' := encode G base
-  let tag (x : Nat) := (x,compat (inds base') x)
-  let ts := cs.map tag
-  have ret (ss : List Nat) : (ss.map tag).map Prod.fst = ss := by simp [tag,Function.comp_def]
-  have tg (a) (ma : a∈ts) : a ∈ tagged k d base' := by
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp ma
-    exact List.mem_map.mpr ⟨x,hc x hx,rfl⟩
-  have gg (u w : List (Nat × Nat)) (h : ts=u++w) : okContacts k (inds base') (u.reverse.map Prod.fst) := by
-    let sl := cs.take u.length
-    have split_ : cs=sl++cs.drop u.length := (List.take_append_drop u.length cs).symm
-    have hu : sl.map tag=u := by
-      change (cs.take u.length).map tag=u
-      rw [List.map_take,show cs.map tag=u++w from h,List.take_left]
-    have gh := Bool.and_eq_true_iff.mp (guard_ sl (cs.drop u.length) split_)
-    rw [← hu,List.map_reverse,ret]
-    simpa [okContacts] using gh.1
-  have tslen : ts.length=d := by simp [ts,csl]
-  have tsord : ts.Pairwise (fun a b => a.1 ≤ b.1) := List.pairwise_map.mpr horder
-  rw [split]
-  apply List.mem_map.mpr
-  refine ⟨ts.reverse,?_,by simp [ts,ret]⟩
-  have hk : 0<k := hs ∅ (by simp) (by simp)
-  simpa only [List.append_nil,tslen,List.map_nil] using traverse_complete (tagged k d base') (inds base') k hk
-    (fun u => (degrees (attach (u.reverse.map Prod.fst) base')).all (d≤·)) ts [] 0 tg
-    (by intro a ha; obtain ⟨x,_,rfl⟩ := List.mem_map.mp ha; rfl) (by simp) tsord
-    (by simpa using gg) (by simpa only [List.append_nil,List.reverse_reverse,ts,ret,base'] using final_)
-
-private def levels (norm : List Nat → List Nat) : Nat → Nat → Nat → List (List Nat)
-  | 0,_,_ => []
-  | k+1,n,cap => if n=0 then [[]] else
-    ((List.range (min cap (min k (n-1)) + 1)).flatMap fun d =>
-      (levels norm k (n-1-d) (k-1)).flatMap fun base => (grow (k+1) d base).map norm).eraseDups
-
-private theorem sorted_neigh {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (N : Finset V) (base : List V) :
-    ∃ l : List V, l.Nodup ∧ l.toFinset=N ∧ (contactsOf G base l).Pairwise (·≤·) := by
-  let key (x : V) := bits (base.map fun y => decide (G.Adj x y))
-  let ord (a b : V) := decide (key a ≤ key b)
-  let l := N.toList.mergeSort ord
-  have h := List.mergeSort_perm N.toList ord
-  refine ⟨l,h.nodup_iff.mpr N.nodup_toList,?_,?_⟩
-  · ext x
-    simp [l]
-  · have htr (a b c) : ord a b → ord b c → ord a c := by simp only [ord,decide_eq_true_eq]; omega
-    have htot (a b) : ord a b || ord b a := by simp [ord,le_total]
-    have sort_ := List.pairwise_mergeSort htr htot N.toList
-    apply List.pairwise_map.mpr
-    simpa only [ord,decide_eq_true_eq] using sort_
-
-private theorem levels_complete {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (norm : List Nat → List Nat)
-    (hnorm : ∀ l : List V, ∃ l' : List V, l'.Perm l ∧ encode G l'=norm (encode G l))
-    (k : Nat) (A : Finset V) (cap : Nat) (hs : Small G A k)
-    (hu : A.Nonempty → ∃ x∈A,(A.filter (G.Adj x)).card ≤ cap) :
-    ∃ vs : List V, vs.Nodup ∧ vs.toFinset=A ∧ encode G vs ∈ levels norm k A.card cap := by
-  induction k generalizing A cap with
-  | zero => have h := hs ∅ (by simp) (by simp); simp at h
-  | succ k ih =>
-    by_cases empty : A=∅
-    · subst A; exact ⟨[],by simp,by simp,by simp [encode,levels]⟩
-    have non := Finset.nonempty_iff_ne_empty.mpr empty
-    obtain ⟨r,hr,hmin⟩ := A.exists_min_image (fun x => (A.filter (G.Adj x)).card) non
-    let N := A.filter (G.Adj r)
-    let B := A \ insert r N
-    let d := N.card
-    have hNr : r∉N := by simp [N]
-    have hNA : N⊆A := Finset.filter_subset ..
-    have hBA : B⊆A := Finset.sdiff_subset
-    have hu' : d≤cap := by obtain ⟨x,hx,hh⟩ := hu non; exact (hmin x hx).trans hh
-    have hdk : d≤k := Nat.le_of_lt_succ (hs N hNA (neighbors_small G ht A r))
-    have hBcard : B.card + d + 1 = A.card := by
-      have hh := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hr hNA)
-      rw [Finset.card_insert_of_notMem hNr] at hh
-      omega
-    have rB : r∉B := by simp [B]
-    have hbase (x) (hx : x∈B) : ¬G.Adj r x := by
-      have h := Finset.mem_sdiff.mp hx
-      exact fun ha => h.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨h.1,ha⟩))
-    have noK : Small G B k := by
-      intro S hS hI
-      have rn : r∉S := fun h => rB (hS h)
-      have indep : Gᶜ.IsClique (insert r S : Finset V) := by
-        rw [Finset.coe_insert,SimpleGraph.isClique_insert_of_notMem rn]
-        exact ⟨hI,fun x hx => ⟨fun e => rn (e ▸ hx),hbase x (hS hx)⟩⟩
-      have hh := hs (insert r S) (Finset.insert_subset hr (hS.trans hBA)) indep
-      rw [Finset.card_insert_of_notMem rn] at hh
-      omega
-    obtain ⟨base,hbn,hb,cls⟩ := ih B (k-1) noK (by
-      rintro ⟨x,hx⟩
-      have mm := noK (B.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht B x)
-      exact ⟨x,hx,by omega⟩)
-    obtain ⟨front,hfn,hf,sorted_⟩ := sorted_neigh G N base
-    have ha (x) (hx : x∈front) : G.Adj r x := (Finset.mem_filter.mp (hf ▸ List.mem_toFinset.mpr hx)).2
-    have hnot (x) (hx : x∈base) := hbase x (hb ▸ List.mem_toFinset.mpr hx)
-    have dl : front.length=d := by rw [← List.toFinset_card_of_nodup hfn,hf]
-    have nodup : (r::front++base).Nodup := by
-      apply List.nodup_cons.mpr
-      constructor
-      · change r ∉ front++base
-        rw [List.mem_append,not_or]
-        exact ⟨fun h => hNr (hf ▸ List.mem_toFinset.mpr h), fun h => rB (hb ▸ List.mem_toFinset.mpr h)⟩
-      · exact List.nodup_append.mpr ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
-    have cover : (r::front++base).toFinset=A := by
-      ext x
-      simp only [List.toFinset_cons,List.toFinset_append,hf,hb,B,Finset.mem_insert,Finset.mem_union,Finset.mem_sdiff]
-      have h1 : x=r → x∈A := fun h => h ▸ hr
-      have h2 : x∈N → x∈A := fun h => hNA h
-      grind
-    have hcount (x) (hx : x∈front) : d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k+1 := by
-      have xN : x∈N := hf ▸ List.mem_toFinset.mpr hx
-      have adj := ha x hx
-      have eq : A.filter (G.Adj x)=insert r (B.filter (G.Adj x)) := by
-        ext y
-        simp only [Finset.mem_filter,Finset.mem_insert,Finset.mem_sdiff,B]
-        constructor
-        · rintro ⟨yA,xy⟩
-          by_cases yr : y=r
-          · exact Or.inl yr
-          · exact Or.inr ⟨⟨yA,not_or.mpr ⟨yr,fun yN => G.isIndepSet_neighborSet_of_triangleFree ht r adj (Finset.mem_filter.mp yN).2 xy.ne xy⟩⟩,xy⟩
-        · rintro (rfl|⟨⟨yA,_⟩,xy⟩)
-          · exact ⟨hr,adj.symm⟩
-          · exact ⟨yA,xy⟩
-      have mm := hmin x (hNA xN)
-      have mx := hs (A.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht A x)
-      have rn : r∉B.filter (G.Adj x) := fun h => rB (Finset.mem_filter.mp h).1
-      rw [eq,Finset.card_insert_of_notMem rn] at mm mx
-      rw [sizeAt_finset G hbn,hb]
-      exact ⟨mm,mx⟩
-    have grown := grow_complete G A (k+1) d ht hs r front base nodup cover dl ha hnot hcount hmin sorted_
-    obtain ⟨l,hperm,heq⟩ := hnorm (r::front++base)
-    refine ⟨l,hperm.nodup_iff.mpr nodup,?_,?_⟩
-    · rw [← cover]
-      ext x
-      exact List.mem_toFinset.trans (hperm.mem_iff.trans List.mem_toFinset.symm)
-    · rw [heq,levels,if_neg (Finset.card_ne_zero.mpr non)]
-      apply List.mem_eraseDups.mpr
-      apply List.mem_flatMap.mpr
-      refine ⟨d,List.mem_range.mpr (by omega),List.mem_flatMap.mpr ⟨encode G base,?_,List.mem_map.mpr ⟨_,grown,rfl⟩⟩⟩
-      simpa only [show A.card-1-d=B.card by omega] using cls
-
-
-private def swapAt {α : Type*} : Nat → List α → List α
-  | 0,x::y::xs => y::x::xs
-  | i+1,x::xs => x::swapAt i xs
-  | _,l => l
-
-private theorem swap_perm {α : Type*} (i : Nat) (l : List α) : (swapAt i l).Perm l := by
-  induction i generalizing l with
-  | zero => cases l with | nil => rfl | cons a l => cases l with | nil => rfl | cons b l => exact List.Perm.swap a b l
-  | succ i ih => cases l with | nil => rfl | cons a l => exact List.Perm.cons a (ih l)
-
-private def exchange : Nat → Nat → Nat
-  | 0,x => 4*(x/4)+2*(x%2)+((x/2)%2)
-  | i+1,x => 2*exchange i (x/2)+x%2
-
-private theorem bits_swap (i : Nat) (l : List Bool) (h : i+2≤l.length) :
-    bits (swapAt i l)=exchange i (bits l) := by
-  induction i generalizing l with
-  | zero =>
-    obtain ⟨a,b,l,rfl⟩ : ∃ a b t,l=a::b::t := by cases l with | nil => simp at h | cons a l => cases l with | nil => simp at h | cons b t => exact ⟨_,_,_,rfl⟩
-    cases a <;> cases b <;> simp [swapAt,bits,exchange] <;> omega
-  | succ i ih =>
-    cases l with
-    | nil => simp at h
-    | cons a t =>
-      have e := ih t (by simp at h; omega)
-      cases a <;> simp [swapAt,bits,exchange,half_step,e]
-
-private theorem swap_map {α β : Type*} (f : α→β) (i : Nat) (l : List α) :
-    (swapAt i l).map f=swapAt i (l.map f) := by
-  induction i generalizing l with
-  | zero => cases l with | nil => rfl | cons a l => cases l <;> rfl
-  | succ i ih => cases l with | nil => rfl | cons a l => simp [swapAt,ih]
-
-private def swapCode : Nat → List Nat → List Nat
-  | 0,p::q::rs => (p%2+2*q)::(p/2)::rs
-  | i+1,p::rs => exchange i p :: swapCode i rs
-  | _,l => l
-
-private theorem swap_encode {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
-    (i : Nat) (l : List V) (h : i+2≤l.length) : encode G (swapAt i l) = swapCode i (encode G l) := by
-  induction i generalizing l with
-  | zero =>
-    obtain ⟨a,b,t,rfl⟩ : ∃ a b t,l=a::b::t := by cases l with | nil => simp at h | cons a l => cases l with | nil => simp at h | cons b t => exact ⟨_,_,_,rfl⟩
-    by_cases adj : G.Adj a b <;> simp [swapAt,swapCode,encode,bits,adj,G.adj_comm b a,Nat.add_comm]
-    omega
-  | succ i ih =>
-    cases l with
-    | nil => simp at h
-    | cons a t =>
-      have hi : i+2≤t.length := by simp at h; omega
-      simp only [swapAt,encode,swap_map,swapCode,List.cons.injEq]
-      exact ⟨bits_swap i _ (by simpa using hi),ih t hi⟩
-
-private def relabel (swaps rows : List Nat) :=
-  swaps.foldl (fun l i => if i+2≤l.length then swapCode i l else l) rows
-
-private theorem relabel_real {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj]
-    (swaps : List Nat) (l : List V) : ∃ l', l'.Perm l ∧ encode G l'=relabel swaps (encode G l) := by
-  induction swaps generalizing l with
-  | nil => exact ⟨l,.refl _,rfl⟩
-  | cons i is ih =>
-    by_cases hi : i+2≤l.length
-    · obtain ⟨t,ht,he⟩ := ih (swapAt i l)
-      exact ⟨t,ht.trans (swap_perm ..),by simpa [relabel,encode_length,hi,swap_encode G i l hi] using he⟩
-    · simpa [relabel,encode_length,hi] using ih l
-
-
-private theorem degrees_length (g : List Nat) : (degrees g).length=g.length := by
-  have step (xs : List Nat) (m : Nat) : (bump m xs).length=xs.length := by
-    induction xs generalizing m with | nil => rfl | cons a xs ih => simp [bump,ih]
-  induction g with | nil => rfl | cons a g ih => simp [degrees,step,ih]
-
-private theorem bump_sum (xs : List Nat) (m : Nat) : (bump m xs).sum=xs.sum+countBits xs.length m := by
-  induction xs generalizing m with | nil => rfl | cons a xs ih => simp [bump,countBits,ih]; omega
-
-private def edges_ : List Nat → Nat
-  | [] => 0
-  | m::t => countBits t.length m + edges_ t
-
-private theorem energy (rows : List Nat) : (degrees rows).sum=2*edges_ rows := by
-  induction rows with
-  | nil => rfl
-  | cons m t ih => simp [degrees,edges_,bump_sum,degrees_length,ih]; omega
-
-private theorem count_shift (n a j : Nat) : countBits (j+n) (2^j*a)=countBits n a := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    have e : 2^(j+1)*a=2*(2^j*a) := by rw [pow_succ]; ring
-    rw [Nat.succ_add,countBits,e]
-    simp [ih]
-
-private theorem count_full (d n : Nat) : countBits (d+n) (2^d-1)=d := by
-  induction d with
-  | zero =>
-    have h (t : Nat) : countBits t 0=0 := by induction t with | zero => rfl | succ k ih => simp [countBits,ih]
-    simp [h]
-  | succ d ih =>
-    have hp : 0 < 2^d := Nat.two_pow_pos _
-    have split : 2^(d+1)-1=2*(2^d-1)+1 := by rw [pow_succ]; omega
-    rw [Nat.succ_add,countBits,split,half_step,ih]
-    omega
-
-private theorem shifted_length (xs : List Nat) : (shifted xs).length=xs.length := by
-  induction xs with | nil => rfl | cons a xs ih => simp [shifted,ih]
-
-private theorem edges_attached (xs b : List Nat) : edges_ (attach xs b) =
-    xs.length + (xs.map (countBits b.length)).sum + edges_ b := by
-  have h (ls : List Nat) : edges_ (shifted ls++b)=(ls.map (countBits b.length)).sum+edges_ b := by
-    induction ls with
-    | nil => simp [shifted]
-    | cons a ls ih => simp [shifted,edges_,shifted_length,count_shift,ih,Nat.add_assoc]
-  simp [attach,edges_,shifted_length,count_full,h,Nat.add_assoc]
-
-
-private def weighted (cost : Nat × Nat → Nat) (xs : List (Nat × Nat)) := (xs.map cost).sum
-
-private theorem trace_size (opts : List (Nat × Nat)) (u : Nat) (ending : List (Nat × Nat) → Bool)
-    (cost : Nat × Nat → Nat) (floor : Nat) (positive : ∀ a∈opts,floor≤cost a)
-    (n lo : Nat) (acc : List (Nat × Nat)) (st : List Nat) {xs : List (Nat × Nat)}
-    (hx : xs∈traverse opts u ending n lo acc st) :
-    xs.length = acc.length+n ∧ weighted cost acc+n*floor≤weighted cost xs := by
-  induction n generalizing lo acc st with
-  | zero =>
-    simp only [traverse] at hx
-    split at hx
-    · obtain rfl := List.mem_singleton.mp hx
-      simp
-    · contradiction
-  | succ n ih =>
-    obtain ⟨a,ha,mem⟩ := List.mem_flatMap.mp hx
-    split at mem
-    · obtain ⟨lh,wh⟩ := ih _ _ _ mem
-      have h := positive a ha
-      simp only [List.length_cons,weighted,List.map_cons,List.sum_cons] at lh wh ⊢
-      rw [Nat.succ_mul]
-      omega
-    · contradiction
-
-private def trimmed (opts : List (Nat × Nat)) (u : Nat) (ending : List (Nat × Nat) → Bool)
-    (cost : Nat × Nat → Nat) (floor : Nat) : Nat → Nat → Nat → List (Nat × Nat) → List Nat → List (List (Nat × Nat))
-  | 0,_,_,acc,_ => if ending acc then [acc] else []
-  | n+1,lo,budget,acc,st => if (n+1)*floor≤budget then opts.flatMap fun a =>
-    if lo≤a.1 && a.2 &&& st.headD u == 0 && cost a ≤ budget then
-      trimmed opts u ending cost floor n a.1 (budget-cost a) (a::acc) (tick u a.2 st) else []
-    else []
-
-private theorem trace_trim (opts : List (Nat × Nat)) (u : Nat) (ending : List (Nat × Nat) → Bool)
-    (cost : Nat × Nat → Nat) (floor : Nat) (positive : ∀ a∈opts,floor≤cost a)
-    (n lo budget : Nat) (acc : List (Nat × Nat)) (st : List Nat) {xs : List (Nat × Nat)}
-    (hx : xs∈traverse opts u ending n lo acc st) (hw : weighted cost xs≤budget+weighted cost acc) :
-    xs∈trimmed opts u ending cost floor n lo budget acc st := by
-  induction n generalizing lo budget acc st with
-  | zero => exact hx
-  | succ n ih =>
-    have needed := (trace_size opts u ending cost floor positive _ _ _ _ hx).2
-    have enough : (n+1)*floor ≤ budget := by omega
-    simp only [trimmed,if_pos enough,List.mem_flatMap]
-    obtain ⟨a,ha,mem⟩ := List.mem_flatMap.mp hx
-    split at mem
-    next hok =>
-      have lower := (trace_size opts u ending cost floor positive _ _ _ _ mem).2
-      have e : weighted cost (a::acc)=cost a+weighted cost acc := rfl
-      rw [e] at lower
-      have haff : cost a≤budget := by omega
-      refine ⟨a,ha,?_⟩
-      simp only [hok,Bool.true_and,haff,decide_true,if_true]
-      exact ih _ (budget-cost a) _ _ mem (by rw [e]; omega)
-    next => contradiction
-
-private def costAt (b : List Nat) (a : Nat × Nat) := countBits b.length a.1
-private def cutGrow (d edgeBound : Nat) (base : List Nat) (opts : List (Nat × Nat)) (u : Nat) (lims : List Nat) :=
-  let ending := fun cs : List (Nat × Nat) => (degrees (attach (cs.reverse.map Prod.fst) base)).all (d≤·)
-  (trimmed opts u ending (costAt base) (d-1) d 0 (edgeBound-edges_ base-d) [] lims).map
-    (fun cs => attach (cs.reverse.map Prod.fst) base)
-
-private theorem cut_contains {k d edgeBound : Nat} {base : List Nat} {opts : List (Nat × Nat)} {u : Nat} {lims g : List Nat}
-    (minimum : ∀ a∈opts,d-1≤costAt base a)
-    (hg : g∈assemble k d base opts u lims) (he : edges_ g ≤ edgeBound) :
-    g∈cutGrow d edgeBound base opts u lims := by
-  obtain ⟨xs,hx,rfl⟩ := List.mem_map.mp hg
-  have sz := (trace_size opts u _ (costAt base) (d-1) minimum _ _ _ _ hx).1
-  have ln : xs.length=d := by simpa using sz
-  rw [edges_attached] at he
-  have sum' : ((xs.reverse.map Prod.fst).map (countBits base.length)).sum = weighted (costAt base) xs := by
-    simp [weighted,List.map_reverse,List.sum_reverse,Function.comp_def]
-    rfl
-  rw [sum'] at he
-  simp only [List.length_map,List.length_reverse,ln] at he
-  apply List.mem_map.mpr
-  refine ⟨xs,trace_trim _ _ _ _ _ minimum _ _ _ _ _ hx ?_,rfl⟩
-  change weighted (costAt base) xs ≤ edgeBound-edges_ base-d+0
-  omega
-
-
-private theorem point_weight (b : List Nat) {a : Nat × Nat} (ha : a∈inds b) :
-    countBits b.length a.1=a.2 := by
-  induction b generalizing a with
-  | nil => obtain rfl := List.mem_singleton.mp ha; rfl
-  | cons m b ih =>
-    simp only [inds,List.mem_append,List.mem_map,List.mem_filter] at ha
-    rcases ha with ⟨t,ht,rfl⟩|⟨t,⟨ht,_⟩,rfl⟩
-    · simp [ind0,countBits,ih ht]
-    · simp [ind1,countBits,half_step,ih ht]; omega
-private theorem tag_floor (k d : Nat) (b : List Nat) (a : Nat × Nat) (ha : a∈tagged k d b) :
-    d-1 ≤ costAt b a := by
-  obtain ⟨x,hx,rfl⟩ := List.mem_map.mp ha
-  obtain ⟨t,hh,rfl⟩ := List.mem_map.mp hx
-  obtain ⟨ht,sz⟩ := List.mem_filter.mp hh
-  have ds := of_decide_eq_true (Bool.and_eq_true_iff.mp sz).1
-  change d-1≤countBits b.length t.1
-  rw [point_weight b ht]
-  omega
-private theorem parent_low {k d : Nat} {b g : List Nat} (hg : g∈grow k d b) (he : edges_ g≤33) :
-    edges_ b+d*(d-1)+d≤33 := by
-  obtain ⟨xs,hx,rfl⟩ := List.mem_map.mp hg
-  have ⟨len,wt⟩ := trace_size _ _ _ (costAt b) (d-1) (tag_floor k d b) _ _ _ _ hx
-  have e : xs.length=d := by simpa using len
-  rw [edges_attached] at he
-  have sum' : ((xs.reverse.map Prod.fst).map (countBits b.length)).sum=weighted (costAt b) xs := by
-    simp [weighted,List.map_reverse,List.sum_reverse,Function.comp_def]
-    rfl
-  simp only [List.length_map,List.length_reverse,e,sum'] at he
-  change 0+d*(d-1)≤weighted (costAt b) xs at wt
-  omega
-
-private def fives (b : List Nat) := ((inds b).filter (fun p=>p.2==5)).map Prod.fst
-private def score (W : List (Nat × Nat)) (x : Nat) := ((W.filter (fun w => x &&& w.1 == 0)).map Prod.snd).sum
-private def weightCheck (b : List Nat) (W : List (Nat × Nat)) (lo : Nat) :=
-  W.all (fun w=>decide (w.1∈fives b)) && (fives b).all (fun x=>decide (lo≤ score W x)) &&
-    decide ((W.map Prod.snd).sum<6*lo)
-
-private theorem score_row (w : Nat × Nat) (W : List (Nat × Nat)) (cs : List Nat) :
-    (cs.map (score (w::W))).sum =
-    (cs.filter (fun x => x &&& w.1 == 0)).length*w.2 + (cs.map (score W)).sum := by
-  induction cs with
-  | nil => simp
-  | cons x cs ih =>
-    by_cases e : x &&& w.1 = 0
-    · simp [score,e,Nat.succ_mul] at ih ⊢
-      omega
-    · simp [score,e] at ih ⊢
-      omega
-
-private theorem pack_bound (b cs : List Nat) (W : List (Nat × Nat))
-    (valid : ∀ w∈W,w.1∈fives b) (good : okContacts 7 (inds b) cs=true) :
-    (cs.map (score W)).sum ≤ (W.map Prod.snd).sum := by
-  induction W with
-  | nil =>
-    have e : score [] = fun _ => 0 := rfl
-    simp [e]
-  | cons w W ih =>
-    have sub := ih (fun q hq => valid q (.tail _ hq))
-    obtain ⟨t,ht,eq⟩ := List.mem_map.mp (valid w (.head _))
-    obtain ⟨ht,sz⟩ := List.mem_filter.mp ht
-    have sz' : t.2=5 := beq_iff_eq.mp sz
-    have n := of_decide_eq_true (List.all_eq_true.mp good t ht)
-    rw [eq,sz'] at n
-    have le1 : (cs.filter (fun x => x &&& w.1 == 0)).length≤1 := by omega
-    have lh := Nat.mul_le_mul_right w.2 le1
-    rw [score_row]
-    simp only [Nat.one_mul,List.map_cons,List.sum_cons] at lh ⊢
-    omega
-
-private theorem pack_lower (cs : List Nat) (W : List (Nat × Nat)) (lo : Nat)
-    (h : ∀ x∈cs,lo≤ score W x) : cs.length*lo≤(cs.map (score W)).sum := by
-  induction cs with
-  | nil => simp
-  | cons x cs ih =>
-    have hh := ih (fun y hy => h y (.tail _ hy))
-    have hx := h x (.head _)
-    simp only [List.length_cons,Nat.succ_mul,List.map_cons,List.sum_cons]
-    omega
-
-private theorem no_packing (b cs : List Nat) (W : List (Nat × Nat)) (lo : Nat)
-    (cert : weightCheck b W lo=true) (len : cs.length=6) (mem : ∀ x∈cs,x∈fives b)
-    (good : okContacts 7 (inds b) cs=true) : False := by
-  obtain ⟨both,total⟩ := Bool.and_eq_true_iff.mp cert
-  obtain ⟨valid,each⟩ := Bool.and_eq_true_iff.mp both
-  have up := pack_bound b cs W (fun w hw => of_decide_eq_true (List.all_eq_true.mp valid w hw)) good
-  have low := pack_lower cs W lo (fun x hx => of_decide_eq_true (List.all_eq_true.mp each x (mem x hx)))
-  rw [len] at low
-  exact (Nat.not_lt_of_ge (low.trans up)) (of_decide_eq_true total)
-
-def Extension (k d : Nat) (b cs : List Nat) : Prop :=
-  cs.length = d ∧ (∀ x ∈ cs, x ∈ usable k d b) ∧ okContacts k (inds b) cs = true ∧ cs.Pairwise (·≤·) ∧ (degrees (attach cs b)).all (d≤·)=true
-theorem graphExtension {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (A : Finset V) (k d : Nat) (ht : G.CliqueFree 3) (hs : Small G A k)
-    (r : V) (front base : List V) (hn : (r::front++base).Nodup)
-    (hall : (r::front++base).toFinset=A) (hd : front.length=d)
-    (ha : ∀ x∈front,G.Adj r x) (hb : ∀ x∈base,¬G.Adj r x)
-    (hcount : ∀ x∈front,d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k)
-    (hmin : ∀ x∈A,d≤(A.filter (G.Adj x)).card)
-    (horder : (contactsOf G base front).Pairwise (·≤·)) :
-    ∃ cs, Extension k d (encode G base) cs ∧ encode G (r::front++base) = attach cs (encode G base) := by
-  let cs := contactsOf G base front
-  have split := root_encoding G r front base ha hb ht
-  change encode G (r::front++base) = attach cs (encode G base) at split
-  have hbnd := (List.nodup_append.mp (List.nodup_cons.mp hn).2).2.1
-  have hc (s) (mem : s ∈ cs) : s ∈ usable k d (encode G base) := by
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp mem
-    let S := base.toFinset.filter (G.Adj x)
-    have row := inds_complete G base hbnd S (Finset.filter_subset ..) (neighbors_small G ht _ x)
-    have m := hcount x hx
-    rw [sizeAt_finset G hbnd] at m
-    change bits (base.map fun y => decide (G.Adj x y)) ∈ _
-    rw [row_mark]
-    exact List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨row,by simpa [S] using m⟩,rfl⟩
-  have guard_ (u w : List Nat) (h : cs=u++w) : guardRows k (encode G base) (inds (encode G base)) u := by
-    let sl := front.take u.length
-    have hu : contactsOf G base sl = u := by
-      change (front.take u.length).map _=u
-      rw [List.map_take, show front.map _=u++w from h, List.take_left]
-    have ssub := (List.take_sublist u.length front).append (List.Sublist.refl base)
-    have nodup : (sl++base).Nodup := (List.nodup_cons.mp hn).2.sublist ssub
-    have sub : (sl++base).toFinset ⊆ A := by
-      intro x hx
-      rw [← hall]
-      exact List.mem_toFinset.mpr (List.mem_cons_of_mem _ (ssub.subset (List.mem_toFinset.mp hx)))
-    have ha' (x) (hx : x∈sl) := ha x ((List.take_sublist u.length front).subset hx)
-    have indep : Gᶜ.IsClique (sl.toFinset : Set V) := by
-      rw [G.isClique_compl]
-      intro x hx y hy hxy
-      exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x (List.mem_toFinset.mp hx)) (ha' y (List.mem_toFinset.mp hy)) hxy
-    have em := contacts G sl base (by intro x hx y hy adj; exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x hx) (ha' y hy) adj.ne adj)
-    change encode G (sl++base)=shifted (contactsOf G base sl)++encode G base at em
-    rw [← hu]
-    apply Bool.and_eq_true_iff.mpr
-    refine ⟨ok_contacts G A k hs sl base nodup sub indep,?_⟩
-    rw [← em]
-    exact degrees_bound G ht A k hs _ nodup sub
-  have final_ : (degrees (attach cs (encode G base))).all (d≤·)=true := by
-    rw [← split,degrees_encode,List.all_eq_true]
-    intro n hh
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp hh
-    simpa only [decide_eq_true_eq,sizeAt_finset G hn,hall] using hmin x (hall ▸ List.mem_toFinset.mpr hx)
-  exact ⟨cs, ⟨by simp [cs,contactsOf,hd], hc,
-    (Bool.and_eq_true_iff.mp (guard_ cs [] (by simp))).1, horder, final_⟩, split⟩
-
-theorem rootSplitting {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (norm : List Nat → List Nat)
-    (hnorm : ∀ l : List V, ∃ l' : List V, l'.Perm l ∧ encode G l'=norm (encode G l))
-    (k : Nat) (A : Finset V) (non : A.Nonempty) (cap : Nat) (hs : Small G A (k+1))
-    (hu : A.Nonempty → ∃ x∈A,(A.filter (G.Adj x)).card ≤ cap) :
-    ∃ (vs : List V) (d : Nat) (b cs : List Nat), vs.Nodup ∧ vs.toFinset=A ∧ d≤cap ∧
-      b∈levels norm k (A.card-1-d) (k-1) ∧ Extension (k+1) d b cs ∧ attach cs b∈grow (k+1) d b ∧ encode G vs=attach cs b := by
-    obtain ⟨r,hr,hmin⟩ := A.exists_min_image (fun x => (A.filter (G.Adj x)).card) non
-    let N := A.filter (G.Adj r)
-    let B := A \ insert r N
-    let d := N.card
-    have hNr : r∉N := by simp [N]
-    have hNA : N⊆A := Finset.filter_subset ..
-    have hBA : B⊆A := Finset.sdiff_subset
-    have hu' : d≤cap := by obtain ⟨x,hx,hh⟩ := hu non; exact (hmin x hx).trans hh
-    have hdk : d≤k := Nat.le_of_lt_succ (hs N hNA (neighbors_small G ht A r))
-    have hBcard : B.card + d + 1 = A.card := by
-      have hh := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hr hNA)
-      rw [Finset.card_insert_of_notMem hNr] at hh
-      omega
-    have rB : r∉B := by simp [B]
-    have hbase (x) (hx : x∈B) : ¬G.Adj r x := by
-      have h := Finset.mem_sdiff.mp hx
-      exact fun ha => h.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨h.1,ha⟩))
-    have noK : Small G B k := by
-      intro S hS hI
-      have rn : r∉S := fun h => rB (hS h)
-      have indep : Gᶜ.IsClique (insert r S : Finset V) := by
-        rw [Finset.coe_insert,SimpleGraph.isClique_insert_of_notMem rn]
-        exact ⟨hI,fun x hx => ⟨fun e => rn (e ▸ hx),hbase x (hS hx)⟩⟩
-      have hh := hs (insert r S) (Finset.insert_subset hr (hS.trans hBA)) indep
-      rw [Finset.card_insert_of_notMem rn] at hh
-      omega
-    obtain ⟨base,hbn,hb,cls⟩ := levels_complete G ht norm hnorm k B (k-1) noK (by
-      rintro ⟨x,hx⟩
-      have mm := noK (B.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht B x)
-      exact ⟨x,hx,by omega⟩)
-    obtain ⟨front,hfn,hf,sorted_⟩ := sorted_neigh G N base
-    have ha (x) (hx : x∈front) : G.Adj r x := (Finset.mem_filter.mp (hf ▸ List.mem_toFinset.mpr hx)).2
-    have hnot (x) (hx : x∈base) := hbase x (hb ▸ List.mem_toFinset.mpr hx)
-    have dl : front.length=d := by rw [← List.toFinset_card_of_nodup hfn,hf]
-    have nodup : (r::front++base).Nodup := by
-      apply List.nodup_cons.mpr
-      constructor
-      · change r ∉ front++base
-        rw [List.mem_append,not_or]
-        exact ⟨fun h => hNr (hf ▸ List.mem_toFinset.mpr h), fun h => rB (hb ▸ List.mem_toFinset.mpr h)⟩
-      · exact List.nodup_append.mpr ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
-    have cover : (r::front++base).toFinset=A := by
-      ext x
-      simp only [List.toFinset_cons,List.toFinset_append,hf,hb,B,Finset.mem_insert,Finset.mem_union,Finset.mem_sdiff]
-      have h1 : x=r → x∈A := fun h => h ▸ hr
-      have h2 : x∈N → x∈A := fun h => hNA h
-      grind
-    have hcount (x) (hx : x∈front) : d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k+1 := by
-      have xN : x∈N := hf ▸ List.mem_toFinset.mpr hx
-      have adj := ha x hx
-      have eq : A.filter (G.Adj x)=insert r (B.filter (G.Adj x)) := by
-        ext y
-        simp only [Finset.mem_filter,Finset.mem_insert,Finset.mem_sdiff,B]
-        constructor
-        · rintro ⟨yA,xy⟩
-          by_cases yr : y=r
-          · exact Or.inl yr
-          · exact Or.inr ⟨⟨yA,not_or.mpr ⟨yr,fun yN => G.isIndepSet_neighborSet_of_triangleFree ht r adj (Finset.mem_filter.mp yN).2 xy.ne xy⟩⟩,xy⟩
-        · rintro (rfl|⟨⟨yA,_⟩,xy⟩)
-          · exact ⟨hr,adj.symm⟩
-          · exact ⟨yA,xy⟩
-      have mm := hmin x (hNA xN)
-      have mx := hs (A.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht A x)
-      have rn : r∉B.filter (G.Adj x) := fun h => rB (Finset.mem_filter.mp h).1
-      rw [eq,Finset.card_insert_of_notMem rn] at mm mx
-      rw [sizeAt_finset G hbn,hb]
-      exact ⟨mm,mx⟩
-    obtain ⟨cs,hcs,enc⟩ := graphExtension G A (k+1) d ht hs r front base nodup cover dl ha hnot hcount hmin sorted_
-    have gg := grow_complete G A (k+1) d ht hs r front base nodup cover dl ha hnot hcount hmin sorted_
-    rw [enc] at gg
-    exact ⟨r::front++base, d, encode G base, cs, nodup, cover, hu', by simpa only [show A.card-1-d=B.card by omega] using cls, hcs, gg, enc⟩
-
-theorem classify_by_extension {V : Type*} [DecidableEq V] (norm : List Nat → List Nat) (atlas : List (List Nat))
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (hnorm : ∀ l : List V,
-      ∃ v,v.Perm l ∧ encode G v=norm (encode G l))
-    (classify : ∀ d≤3,∀ b∈levels norm 5 (15-d) 4,∀ cs,Extension 6 d b cs → attach cs b∈grow 6 d b →
-      edges_ (attach cs b)≤33 → norm (attach cs b)∈atlas)
-    (B : Finset V)
-    (bc : B.card=16) (internal : (∑ x∈B,(B.filter (G.Adj x)).card)≤66)
-    (ht : G.CliqueFree 3) (small : Small G B 6)
-    (low : B.Nonempty → ∃ x∈B,(B.filter (G.Adj x)).card≤3) :
-    ∃ base : List V, base.Nodup ∧ base.toFinset=B ∧ encode G base∈atlas := by
-  classical
-  obtain ⟨vs,d,b,cs,hv,cover,hd,hb,ex,gg,enc⟩ := rootSplitting G ht norm hnorm 5 B
-    (Finset.card_pos.mp (by omega)) 3 small low
-  have re : (degrees (encode G vs)).sum=∑ x∈B,(B.filter (G.Adj x)).card := by
-    have eq : degrees (encode G vs)=vs.map (fun x => (B.filter (G.Adj x)).card) := by
-      rw [degrees_encode]
-      apply List.map_congr_left
-      intro x _
-      rw [sizeAt_finset G hv,cover]
-    rw [eq,← List.sum_toFinset _ hv,cover]
-  have htri : edges_ (attach cs b)≤33 := by rw [enc,energy] at re; omega
-  obtain ⟨ordered,hperm,he⟩ := hnorm vs
-  refine ⟨ordered,hperm.nodup_iff.mpr hv,?_,?_⟩
-  · rw [← cover]
-    ext x
-    exact List.mem_toFinset.trans (hperm.mem_iff.trans List.mem_toFinset.symm)
-  · rw [he,enc]
-    apply classify d hd b _ cs ex gg htri
-    simpa only [bc] using hb
-
-private structure Move where
-  source : List Nat
-  target : List Nat
-  swaps : List Nat
-  verify : relabel swaps source = target
-private def decodeRows : Nat → Nat → List Nat
-  | 0,_ => []
-  | n+1,z => (z % 2^n) :: decodeRows n (z / 2^n)
-private def nibbles : Nat → Nat → List Nat
-  | 0,_ => []
-  | n+1,z => (z%16)::nibbles n (z/16)
-private def mkMove (n s t l p : Nat) (h : relabel (nibbles l p) (decodeRows n s)=decodeRows n t) : Move :=
-  ⟨decodeRows n s,decodeRows n t,nibbles l p,h⟩
-private def trivialMove : Move := ⟨[],[],[],rfl⟩
-private def keyRows (xs : List Nat) := xs.foldl (fun n x => (65599*n+x)%4294967291) 0
-
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit8_0 (k : Nat) : Move := (if k < 0x96e98a3a then (if k < 0x78b32d61 then (if k < 0x5a7cd088 then mkMove 8 0xc8e4803 0xc8cc103 6 0x564345 (by decide +kernel) else mkMove 8 0xc8e0c03 0xc8cc103 9 0x564534561 (by decide +kernel)) else (if k < 0x926f7a64 then mkMove 8 0xc8e2c03 0xc8d2603 8 0x56453456 (by decide +kernel) else mkMove 8 0xc8d2203 0xc8cc103 2 0x53 (by decide +kernel))) else (if k < 0xcd8ae691 then (if k < 0xb50c23a0 then mkMove 8 0xc8e4c03 0xc8d2603 10 0x6564563456 (by decide +kernel) else mkMove 8 0xc8e2403 0xc8cc103 4 0x5634 (by decide +kernel)) else (if k < 0xe5f5e60f then mkMove 8 0xc8e4903 0xc8d2603 4 0x6453 (by decide +kernel) else mkMove 8 0xc8e2603 0xc8d2603 2 0x64 (by decide +kernel))))
-
-private def orbit8 (k : Nat) : Move := orbit8_0 k
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit4_0 (k : Nat) : Move := mkMove 4 0x31 0x29 1 0x2 (by decide +kernel)
-
-private def orbit4 (k : Nat) : Move := orbit4_0 k
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit13_0 (k : Nat) : Move := mkMove 13 0x3233040e4618c424800f 0x3233040e4a24c223000f 2 0x75 (by decide +kernel)
-
-private def orbit13 (k : Nat) : Move := orbit13_0 k
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit12_0 (k : Nat) : Move := (if k < 0x1751cedf then (if k < 0x8e8d422 then (if k < 0x38448c0 then (if k < 0xc47db3 then mkMove 12 0x3233040e4618c0007 0x3233040e45240c007 27 0x9a89789a6789a56789a456789a2 (by decide +kernel) else mkMove 12 0x3233040e2618c0007 0x3233040e45840c007 27 0x9a89789a6789a56789a456789a2 (by decide +kernel)) else (if k < 0x89e3e88 then mkMove 12 0x3234980e5224c2007 0x3234980e261862007 29 0xa9a89a7896789a56789a456789a12 (by decide +kernel) else mkMove 12 0x3233040e25840c007 0x3233040e45240c007 3 0xa82 (by decide +kernel))) else (if k < 0x14f22115 then (if k < 0x13dbd503 then mkMove 12 0x3233040e05840c007 0x3233040e45040c007 3 0xa82 (by decide +kernel) else mkMove 12 0x3233040e492484007 0x3233040e45840c007 32 0x9a89789a678567845634523123450123 (by decide +kernel)) else (if k < 0x15874c49 then mkMove 12 0x3233040e45848c007 0x3233040e45248c007 36 0xa86453456789a23456789a1230123456789a (by decide +kernel) else mkMove 12 0x3233040e05848c007 0x3233040e45240c007 36 0xa86453456789a23456789a1230123456789a (by decide +kernel)))) else (if k < 0x25b39e4d then (if k < 0x1cdc718f then (if k < 0x1addeb62 then mkMove 12 0x3234980e5224c0007 0x3234980e24c40c007 28 0xa9a89a7896789a56789a456789a2 (by decide +kernel) else mkMove 12 0x3233040e4a24c4007 0x3233040e45248c007 34 0xa896745345678923456789a10123456789 (by decide +kernel)) else (if k < 0x1db06cf7 then mkMove 12 0x3234980e461892007 0x3234980e261862007 3 0x975 (by decide +kernel) else mkMove 12 0x2991074a89489800f 0x3233032631889400f 33 0xa9786756345623456789123456789a012 (by decide +kernel))) else (if k < 0x4197de9d then (if k < 0x2eab7181 then mkMove 12 0x3233040e411882007 0x3233040e45040c007 26 0x9a89789a678956789a45678912 (by decide +kernel) else mkMove 12 0x3233040e4a24c2007 0x3233040e25848c007 26 0x9a89789a6789a56789a456789a (by decide +kernel)) else (if k < 0x4278f7a0 then mkMove 12 0x3234980e4618c2007 0x3234980e2618c2007 3 0x975 (by decide +kernel) else mkMove 12 0x3233040e4a24c0007 0x3233040e45240c007 29 0xa9a89a789a6789a56789a456789a2 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit12_1 (k : Nat) : Move := (if k < 0x5d89bb2b then (if k < 0x54fb73c7 then (if k < 0x4cfc13b5 then (if k < 0x455896d0 then mkMove 12 0x3233040e41248c007 0x3233040e45840c007 27 0x9a89789a678956789a456789212 (by decide +kernel) else mkMove 12 0x3233040e4a248c007 0x3233040e25848c007 6 0xa86421 (by decide +kernel)) else (if k < 0x53e527b5 then mkMove 12 0x3234980e45240c007 0x3234980e24c40c007 3 0x975 (by decide +kernel) else mkMove 12 0x3233040e452484007 0x3233040e45240c007 21 0x9a8678943456234101234 (by decide +kernel))) else (if k < 0x55affa56 then (if k < 0x556564bc then mkMove 12 0x3233040e41848c007 0x3233040e45240c007 27 0x9a89789a678956789a456789212 (by decide +kernel) else mkMove 12 0x3234980e4618c0007 0x3233040e45248c007 42 0xa89a78675678456783456782345671234560123456 (by decide +kernel)) else (if k < 0x5d3f2591 then mkMove 12 0x3234980e2618c0007 0x3233040e45248c007 43 0xa89a786756784567834567892345671234501234567 (by decide +kernel) else mkMove 12 0x3234980e45840c007 0x3233040e45248c007 47 0xa89786756789a4567893456782345678123456780123456 (by decide +kernel)))) else (if k < 0x6379ba78 then (if k < 0x62e48f44 then (if k < 0x5dd450c5 then mkMove 12 0x3234980e25840c007 0x3233040e45248c007 48 0xa89786756789a45678934567234567812345678901234567 (by decide +kernel) else mkMove 12 0x3234980e05840c007 0x3233040e45840c007 19 0x9a89789a54534523450 (by decide +kernel)) else (if k < 0x63546fab then mkMove 12 0x3233040e498812007 0x3233040e45840c007 2 0x64 (by decide +kernel) else mkMove 12 0x3233040e198812007 0x3233040e45240c007 5 0xa8642 (by decide +kernel))) else (if k < 0x6b37707e then (if k < 0x665d25e4 then mkMove 12 0x3233040e098812007 0x3233040e45040c007 5 0xa8642 (by decide +kernel) else mkMove 12 0x3233040e461882007 0x3233040e45240c007 32 0xa8645345678923456789a10123456789 (by decide +kernel)) else (if k < 0x6f83076b then mkMove 12 0x3233040e1a04c4007 0x3233040e45240c007 23 0x9a896789a45345234120123 (by decide +kernel) else mkMove 12 0x3233040e498892007 0x3233040e45248c007 38 0xa8967453456789a23456789a1230123456789a (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit12_2 (k : Nat) : Move := (if k < 0x94ebc9ec then (if k < 0x8e22e79d then (if k < 0x7f04f69d then (if k < 0x7018329f then mkMove 12 0x3233040e198892007 0x3233040e25848c007 2 0x64 (by decide +kernel) else mkMove 12 0x3233040e098892007 0x3233040e45240c007 38 0xa8967453456789a23456789a1230123456789a (by decide +kernel)) else (if k < 0x811e43cd then mkMove 12 0x3233040e1a04c2007 0x3233040e45840c007 32 0x9a878967856745634523412345601234 (by decide +kernel) else mkMove 12 0x3233040e2608c4007 0x3233040e45840c007 30 0x9a8789678567456345234123450123 (by decide +kernel))) else (if k < 0x93ee7a67 then (if k < 0x92d27cbc then mkMove 12 0x3233032629889800f 0x3233032631889400f 6 0xa82312 (by decide +kernel) else mkMove 12 0x3233040e1a04c0007 0x3233040e45040c007 26 0x9a89789a6789a56789a456789a (by decide +kernel)) else (if k < 0x948eaf4c then mkMove 12 0x3233040e412484007 0x3233040e45040c007 28 0xa9a89a789a678956789a45678912 (by decide +kernel) else mkMove 12 0x3233040e4a2484007 0x3233040e45240c007 34 0xa896745345678923456789a10123456789 (by decide +kernel)))) else (if k < 0xa28b221d then (if k < 0x99a30c40 then (if k < 0x95dcdd63 then mkMove 12 0x3233040e2608c2007 0x3233040e45240c007 25 0x9a896789a4534562341201234 (by decide +kernel) else mkMove 12 0x3234980e2610c2007 0x3234980e261842007 28 0xa9a89a7896789a56789a456789a1 (by decide +kernel)) else (if k < 0x9ce5b86a then mkMove 12 0x3234980e4628c2007 0x3234980e261862007 27 0xa989a789a6789a56789456789a1 (by decide +kernel) else mkMove 12 0x3234980e45040c007 0x3233040e45240c007 16 0x9a87894534523450 (by decide +kernel))) else (if k < 0xa8b9500b then (if k < 0xa5a0f8e4 then mkMove 12 0x3233040e490812007 0x3233040e45040c007 2 0x64 (by decide +kernel) else mkMove 12 0x3233040e491882007 0x3233040e45240c007 19 0x9a86789434523410123 (by decide +kernel)) else (if k < 0xa9aa6382 then mkMove 12 0x3233040e2608c0007 0x3233040e45040c007 28 0xa9a89a789a6789a56789a456789a (by decide +kernel) else mkMove 12 0x3234980e2610c0007 0x3233040e45240c007 28 0xa8978456789a3456789234567890 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit12_3 (k : Nat) : Move := (if k < 0xdcd6e0dd then (if k < 0xc7f0f4e7 then (if k < 0xbb48a287 then (if k < 0xaf8c5a1d then mkMove 12 0x3234980e4628c0007 0x3234980e24c40c007 26 0xa989a789a6789a56789456789a (by decide +kernel) else mkMove 12 0x3233040e458892007 0x3233040e25848c007 26 0x9a89789a678956789a45678912 (by decide +kernel)) else (if k < 0xc4a5bc82 then mkMove 12 0x3234980e461882007 0x3234980e261842007 3 0x975 (by decide +kernel) else mkMove 12 0x3233040e49248c007 0x3233040e45248c007 3 0x641 (by decide +kernel))) else (if k < 0xd8dedbd6 then (if k < 0xd4e8ce5e then mkMove 12 0x3233040e461892007 0x3233040e25848c007 4 0xa821 (by decide +kernel) else mkMove 12 0x3233040e49848c007 0x3233040e25848c007 28 0xa9a89a789a678956789a45678912 (by decide +kernel)) else (if k < 0xd9297170 then mkMove 12 0x3233040e4618c4007 0x3233040e25848c007 28 0xa9a89a789a6789a56789a456789a (by decide +kernel) else mkMove 12 0x3233040e2618c4007 0x3233040e45248c007 7 0xa864212 (by decide +kernel)))) else (if k < 0xecac61f5 then (if k < 0xe7bdf95f then (if k < 0xe5aa4b96 then mkMove 12 0x3234980e24840c007 0x3233040e45240c007 13 0x9a78453452340 (by decide +kernel) else mkMove 12 0x3233040e451882007 0x3233040e45840c007 34 0x9a89789a67856784563452312345601234 (by decide +kernel)) else (if k < 0xe98cb0f5 then mkMove 12 0x3234980e1a04c0007 0x3233040e45840c007 23 0x8456789a345678923456780 (by decide +kernel) else mkMove 12 0x3234980e4608c2007 0x3234980e261842007 27 0xa989a789a6789a56789456789a1 (by decide +kernel))) else (if k < 0xef95accf then (if k < 0xecf6f78f then mkMove 12 0x3233040e4618c2007 0x3233040e45248c007 32 0xa8645345678923456789a10123456789 (by decide +kernel) else mkMove 12 0x3233040e2618c2007 0x3233040e45248c007 4 0xa821 (by decide +kernel)) else (if k < 0xfa964fc0 then mkMove 12 0x3233040e418892007 0x3233040e45240c007 29 0xa9a89a789a678956789a456789212 (by decide +kernel) else mkMove 12 0x3233040e491812007 0x3233040e45240c007 2 0x64 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit12_4 (k : Nat) : Move := mkMove 12 0x3234980e4608c0007 0x3233040e45240c007 27 0xa89a7456789a345678923456780 (by decide +kernel)
-
-private def orbit12 (k : Nat) : Move := (if k < 0x6ff2e7d2 then (if k < 0x44b861eb then orbit12_0 k else orbit12_1 k) else (if k < 0xad70925f then orbit12_2 k else (if k < 0xfd5a3714 then orbit12_3 k else orbit12_4 k)))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit7_0 (k : Nat) : Move := (if k < 0x51256a35 then (if k < 0x1518d17e then (if k < 0x8ab5aad then (if k < 0x6cbb84b then mkMove 7 0x191c41 0x191981 4 0x4523 (by decide +kernel) else mkMove 7 0x14cc03 0x14c883 5 0x23450 (by decide +kernel)) else (if k < 0x14c70dfc then mkMove 7 0x14c283 0x14c883 11 0x32341230123 (by decide +kernel) else mkMove 7 0x191a41 0x191981 2 0x42 (by decide +kernel))) else (if k < 0x29d45961 then (if k < 0x24b051a2 then mkMove 7 0x14ca03 0x10d283 12 0x234512012345 (by decide +kernel) else mkMove 7 0x191c81 0x191981 6 0x453234 (by decide +kernel)) else (if k < 0x414a8408 then mkMove 7 0x19c203 0x14c883 15 0x434523451230123 (by decide +kernel) else mkMove 7 0x191881 0x191841 2 0x42 (by decide +kernel)))) else (if k < 0x8c12a280 then (if k < 0x72ae89e4 then (if k < 0x6f6a2487 then mkMove 7 0x19a083 0x14c883 18 0x434523451234012345 (by decide +kernel) else mkMove 7 0x191b01 0x191981 8 0x45342345 (by decide +kernel)) else (if k < 0x7db73dba then mkMove 7 0x19ca03 0x14cc83 13 0x3423451230123 (by decide +kernel) else mkMove 7 0x191901 0x191841 4 0x4523 (by decide +kernel))) else (if k < 0x9a5fbbb3 then (if k < 0x8d74355c then mkMove 7 0x14d483 0x14ca83 7 0x5453451 (by decide +kernel) else mkMove 7 0x10cb03 0x10d283 2 0x51 (by decide +kernel)) else (if k < 0x9c3f5e15 then mkMove 7 0x14d283 0x14ca83 12 0x545342123012 (by decide +kernel) else mkMove 7 0x14c903 0x10d283 8 0x52312012 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit7_1 (k : Nat) : Move := (if k < 0xe2d9cb3b then (if k < 0xb0fae5f8 then (if k < 0xa8acd4e6 then mkMove 7 0x19c303 0x14cc83 10 0x3234123012 (by decide +kernel) else mkMove 7 0x14d083 0x14c883 16 0x3423451234501234 (by decide +kernel)) else (if k < 0xbf71092a then mkMove 7 0x19c103 0x14c883 16 0x4345234512301234 (by decide +kernel) else mkMove 7 0x199083 0x14c883 19 0x4345234512345012345 (by decide +kernel))) else (if k < 0xf690b11e then (if k < 0xe84397eb then mkMove 7 0x19b083 0x14cc83 16 0x3423451234012345 (by decide +kernel) else mkMove 7 0x191c01 0x191841 8 0x45342345 (by decide +kernel)) else (if k < 0xf9d5167b then mkMove 7 0x191a01 0x191841 6 0x453234 (by decide +kernel) else mkMove 7 0x19c903 0x14cc83 14 0x34234512301234 (by decide +kernel))))
-
-private def orbit7 (k : Nat) : Move := (if k < 0xa2adccc5 then orbit7_0 k else orbit7_1 k)
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_0 (k : Nat) : Move := (if k < 0x823fa85 then (if k < 0x63204f3 then (if k < 0x5a8fbb5 then (if k < 0x482c763 then mkMove 16 0xc8cc103916103001e20a084c100007 0xc8cc103916103001e4112088420007 5 0xec621 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003c1900220003 0xc8cc10392893088c003d0820060003 28 0xdecdbcde9789a678545678345678 (by decide +kernel)) else (if k < 0x5e5a0e2 then mkMove 16 0xc8cc103916103001e4111848040007 0xc8cc103914103001cc8430401c0007 85 0xedecdebcdeabc9abc89a786789a56789abc456789abc3456789abc23456789abc1234567890123456789a (by decide +kernel) else mkMove 16 0xc8cc103914103001e24a090c400007 0xc8cc103914103001d204c8410c0007 60 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde2 (by decide +kernel))) else (if k < 0x7b23fa9 then (if k < 0x7a99613 then mkMove 16 0xc8cc10392893088c003e200c080003 0xc8cc10392893088c003d0820060003 57 0xdebabc9abcde89abcd786789abc56789abc456789abcde3456789abc1 (by decide +kernel) else mkMove 16 0xc8cc103914103001e0198280c20007 0xc8cc103914103001e30488401c0007 16 0xdecbcd8978967842 (by decide +kernel)) else (if k < 0x7fc8e80 then mkMove 16 0xc8cc103914903001e3008384020007 0xc8cc103914103001cc842441180007 100 0xdecdbcdeabcd9abcde89abcde789abcde67856789abc456789abcd34567823456789abcd123456789abcde0123456789abcd (by decide +kernel) else mkMove 16 0xc8cc10392893088c003d1800220003 0xc8cc10392893088c003d0820060003 36 0xcbcde9abcd8789abc6789abc567843456789 (by decide +kernel)))) else (if k < 0x970068d then (if k < 0x900ea5e then (if k < 0x8e7d7fe then mkMove 16 0xc8cc10392893088c003e2400480003 0xc8cc10392893088c003d0820060003 42 0xcbcde9abcde89a789abc6789ab567894563456789a (by decide +kernel) else mkMove 16 0xc8cc103914103001cc902441180007 0xc8cc103914103001d244c841080007 75 0xecdbc89abcde789abc6789abcde4563456789abcd234567123456789abcde0123456789abcd (by decide +kernel)) else (if k < 0x90b6314 then mkMove 16 0xc8cc103914103001cc8024411c0007 0xc8cc103914103001cc8430401c0007 39 0xecabc989abc789abc6789abc56789456789a212 (by decide +kernel) else mkMove 16 0xc8cc103914103001e3008444180007 0xc8cc103914103001cc0430401c0007 68 0xdecdabcde8789a67854567893456789abcd23456789abcde1234560123456789abcd (by decide +kernel))) else (if k < 0xbf88518 then (if k < 0x9ad742a then mkMove 16 0xc8cc103914903001e0098288420007 0xc8cc103914903001e00588401c0007 67 0xedecdbcdabcde9abcd89abcde789abcde67856789abcd42345123456789abcde012 (by decide +kernel) else mkMove 16 0xc8cc103914103001e30188440c0007 0xc8cc103914103001e20588401c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel)) else (if k < 0xcbd2cc6 then mkMove 16 0xc8cc103914103001d204c8010c0007 0xc8cc103914103001e20488401c0007 37 0xecabc989abc789abc6789abc56789456789a1 (by decide +kernel) else mkMove 16 0xc8cc103914903001e2018284420007 0xc8cc103914903001e18580400c0007 54 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc12 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_1 (k : Nat) : Move := (if k < 0x104a80fa then (if k < 0xde786b9 then (if k < 0xd493b18 then (if k < 0xd22c0fc then mkMove 16 0xc8cc103914103001d044c181880007 0xc8cc103914103001e30484401c0007 58 0xecdab8789abc6789abc5456789a345678923456123456789a012345678 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003c8420840003 0xc8cc10392893088c003d0820060003 28 0xedcdeabcd8786789567894534567 (by decide +kernel)) else (if k < 0xdb444bb then mkMove 16 0xc8cc103916103001e4090280c20007 0xc8cc103914103001e30488401c0007 78 0xdecbcdabc9ab89a789a656789abc456789abc3456789abc23456789abc1234567890123456789a (by decide +kernel) else mkMove 16 0xc8cc103914103001e182048c500007 0xc8cc103914103001cc842441180007 35 0xdecdbcdeabc9abc89a789656789a4567821 (by decide +kernel))) else (if k < 0xfd525ef then (if k < 0xe708857 then mkMove 16 0xc8cc103914103001e186008c100007 0xc8cc103914103001cc0430401c0007 78 0xdecdbcdeabcde9abcde89abcde789abcde656789abc4567834562345678123456789abcd012345 (by decide +kernel) else mkMove 16 0xc8cc103914103001e31104440c0007 0xc8cc103914103001d204c8401c0007 34 0xdecdbcdeabcd9abcde87856789abcd4521 (by decide +kernel)) else (if k < 0xfff015e then mkMove 16 0xc8cc10392893088c003e4048800003 0xc8cc10392893088c003d0820060003 54 0xdbcab9abcde89abcd789a6789abc56789ab456789abcd3456789ab (by decide +kernel) else mkMove 16 0xc8cc103914103001e3008b04220007 0xc8cc103914103001e30484401c0007 44 0xecdeabc8789678545678934567892345678123401234 (by decide +kernel)))) else (if k < 0x1407d25a then (if k < 0x11f785dc then (if k < 0x10eaf40f then mkMove 16 0xc8cc103914103001e0818a01240007 0xc8cc103914103001cc8420401c0007 34 0xdecdbcdeabc9abc89a789656789a456782 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4111808240007 0xc8cc103914103001cc0430401c0007 35 0xdecabcd8789678545673456234512340123 (by decide +kernel)) else (if k < 0x135a1887 then mkMove 16 0xc8cc103916103001e204c801140007 0xc8cc103914103001d204c8410c0007 79 0xedcdebcdeabc9abc89a7678956789a4567893456789abcde23456789abc1234560123456789abcd (by decide +kernel) else mkMove 16 0xc8cc103914103001e24a090c100007 0xc8cc103914103001d204c8401c0007 60 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde2 (by decide +kernel))) else (if k < 0x1798c033 then (if k < 0x174b57ff then mkMove 16 0xc8cc103914103001e3018444080007 0xc8cc103914103001cc8420401c0007 54 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc12 (by decide +kernel) else mkMove 16 0xc8cc103916103001e0198080c20007 0xc8cc103914103001e30488401c0007 80 0xdecdbcdeabc9abc89a789a656789abc456789abc3456789abc23456789ab1234567890123456789a (by decide +kernel)) else (if k < 0x19104b22 then mkMove 16 0xc8cc103914103001e4818a01240007 0xc8cc103914103001cc8430401c0007 34 0xdecdbcdeabc9abc89a789656789a456782 (by decide +kernel) else mkMove 16 0xc8cc103914103001d244c801180007 0xc8cc103914103001e304c0401c0007 37 0xecabc989abc789abc6789abc56789456789a1 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_2 (k : Nat) : Move := (if k < 0x2710d847 then (if k < 0x219d5d7a then (if k < 0x2000ca42 then (if k < 0x1f58a4f4 then mkMove 16 0xc8cc103914903001e1818840240007 0xc8cc103914903001e0858840140007 43 0xedecdebcdabcde9ab89abc6789a5456783452345670 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003e3004080003 0xc8cc10392893088c003d0820060003 45 0xecdbab9abc89ab789abc6789a567456789abc3456789a (by decide +kernel)) else (if k < 0x202b0057 then mkMove 16 0xc8cc103914103001e300c444180007 0xc8cc103914103001cc4430401c0007 68 0xdecdabcde8789a67854567893456789abcd23456789abcde1234560123456789abcd (by decide +kernel) else mkMove 16 0xc8cc10392893088c003e008c200003 0xc8cc10392893088c003d0820060003 44 0xebc9ab89789abc6789abc56789abcde453456789abc1 (by decide +kernel))) else (if k < 0x268fb678 then (if k < 0x23b53f4b then mkMove 16 0xc8cc103914103001e4192088420007 0xc8cc103914103001d204c8410c0007 16 0xdecbcd8978967842 (by decide +kernel) else mkMove 16 0xc8cc103914103001d044c901880007 0xc8cc103914103001e304c0401c0007 34 0xdecdbcdeabcd9abcde87856789abcd4512 (by decide +kernel)) else (if k < 0x26ecf4ad then mkMove 16 0xc8cc10392893088c003c2440480003 0xc8cc10392893088c003d0820060003 24 0xdecbcd789675674567834567 (by decide +kernel) else mkMove 16 0xc8d2603893103001e10580400c0007 0xc8cc103914903001e2098280420007 36 0xecdbc89abcde789abcd6789abcd534523450 (by decide +kernel)))) else (if k < 0x30555bb5 then (if k < 0x2d4eedb6 then (if k < 0x2c3a8918 then mkMove 16 0xc8cc10392893088c003cc041800003 0xc8cc10392893088c003d0820060003 43 0xabc989abc789abcd678956789ab456789a3456789ab (by decide +kernel) else mkMove 16 0xc8cc10392893088c003e4008180003 0xc8cc10392893088c003d0820060003 45 0xedcbcabcd9a89abc6789a56789abc456789abcde34561 (by decide +kernel)) else (if k < 0x2f2d80cc then mkMove 16 0xc8cc103914103001cc8030411c0007 0xc8cc103914103001cc8424401c0007 39 0xecabc989abc789abc6789abc56789456789a212 (by decide +kernel) else mkMove 16 0xc8cc103914103001e3018446080007 0xc8cc103914103001cc8424401c0007 54 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc12 (by decide +kernel))) else (if k < 0x31221f0b then (if k < 0x30a86e47 then mkMove 16 0xc8cc103914103001e4190080c20007 0xc8cc103914103001cc8420401c0007 15 0xdecbcd897896784 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003d3202000003 0xc8cc10392893088c003c03c0010003 43 0xecbc9abc8789abc6789ab56789abcd45673456789ab (by decide +kernel)) else (if k < 0x316c740e then mkMove 16 0xc8cc103914103001d044c9010c0007 0xc8cc103914103001e30580401c0007 34 0xdecdbcdeabcd9abcde87856789abcd4512 (by decide +kernel) else mkMove 16 0xc8cc103914103001cc0430411c0007 0xc8cc103914103001cc842441180007 39 0x8978967843456789a2345612345678012345678 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_3 (k : Nat) : Move := (if k < 0x390cad76 then (if k < 0x36494806 then (if k < 0x3539a520 then (if k < 0x35240c26 then mkMove 16 0xc8cc103916103001e0098280c20007 0xc8cc103914103001cc8430401c0007 77 0xdecbcdabc9ab89a789a656789abc456789abc3456789abc23456789ab1234567890123456789a (by decide +kernel) else mkMove 16 0xc8cc103916103001cc802441180007 0xc8cc103914103001d244c901080007 75 0xecdbc89abcde789abc6789abcde4563456789abcd234567123456789abcde0123456789abcd (by decide +kernel)) else (if k < 0x35839e8b then mkMove 16 0xc8cc10392893088c003e40c8000003 0xc8cc10392893088c003c03c0010003 37 0xecdb9789abcd656456789abcde3456789abcd (by decide +kernel) else mkMove 16 0xc8cc103914103001e1918801240007 0xc8cc103914103001e24488401c0007 33 0xdecdbcdeabc9abc89a789656789a45678 (by decide +kernel))) else (if k < 0x38f18e3e then (if k < 0x36b9526a then mkMove 16 0xc8cc103914103001e244c801180007 0xc8cc103914103001e30484401c0007 67 0xdecabcd89789a67854567893456789abcd23456789abcde1234560123456789abcd (by decide +kernel) else mkMove 16 0xc8cc103916103001d30440401c0007 0xc8cc103914103001d244c841080007 48 0xdecdabcde9abcde8978956789abcde45673423456789ab01 (by decide +kernel)) else (if k < 0x38fe176e then mkMove 16 0xc8cc103914103001e4192488400007 0xc8cc103914103001d244c841080007 16 0xdecbcd8978967842 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4112488420007 0xc8cc103914103001e30488401c0007 35 0xeca89789abcd6789abcde56456789abcd12 (by decide +kernel)))) else (if k < 0x3e9cea30 then (if k < 0x3951a058 then (if k < 0x392c3da8 then mkMove 16 0xc8cc10392893088c003cc400840003 0xc8cc10392893088c003d0820060003 54 0xecdebca9abcde89abcde789abc6789abcde56456789a3456789abc (by decide +kernel) else mkMove 16 0xc8cc103914103001e20488411c0007 0xc8cc103914103001d204c8410c0007 37 0xecabc989abc789abc6789abc56789456789a1 (by decide +kernel)) else (if k < 0x3bd00f4c then mkMove 16 0xc8cc10392893088c003e1084200003 0xc8cc10392893088c003d0820060003 39 0xedcdebabcd9abcde8789abcd5678456789abc34 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4192080c20007 0xc8cc103914103001d204c8401c0007 16 0xdecbcd8978967842 (by decide +kernel))) else (if k < 0x40a0545d then (if k < 0x3fbc1f33 then mkMove 16 0xc8cc103914103001cc803301220007 0xc8cc103914103001cc4430401c0007 38 0xa8789678545678934567892345678123401234 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4112488500007 0xc8cc103914103001e30484401c0007 35 0xeca89789abcd6789abcde56456789abcd12 (by decide +kernel)) else (if k < 0x40bb9cb5 then mkMove 16 0xc8cc103914103001e20a084c100007 0xc8cc103914103001e20488401c0007 60 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde2 (by decide +kernel) else mkMove 16 0xc8cc103914103001e24a180c100007 0xc8cc103914103001cc8430401c0007 59 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_4 (k : Nat) : Move := (if k < 0x4c88ae1d then (if k < 0x48c47273 then (if k < 0x46593f05 then (if k < 0x454f8e8e then mkMove 16 0xc8cc10392893088c003e4820100003 0xc8cc10392893088c003c03c0010003 37 0xdecbc89abcde789a6789abc56789abcde3456 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4111848040007 0xc8cc103914103001cc8420401c0007 35 0xeca89789abcd6789abcde56456789abcd12 (by decide +kernel)) else (if k < 0x46cec743 then mkMove 16 0xc8cc10392893088c003c1820120003 0xc8cc10392893088c003d0820060003 35 0xdecbcdabcd9ab89ab7896789a5674345678 (by decide +kernel) else mkMove 16 0xc8cc103914103001e30180440c0007 0xc8cc103914103001e20488401c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel))) else (if k < 0x4b907ece then (if k < 0x4a04cdc5 then mkMove 16 0xc8cc10392893088c003c1180210003 0xc8cc10392893088c003d0820060003 32 0xdcdbcdab9ab789abcd6789abcd456734 (by decide +kernel) else mkMove 16 0xc8cc103914103001e40a184c100007 0xc8cc103914103001e30484401c0007 60 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde2 (by decide +kernel)) else (if k < 0x4c1a1f83 then mkMove 16 0xc8cc10392893088c003e000c180003 0xc8cc10392893088c003c03c0010003 42 0xec9789abcde6785678456789abcde3456789abcde1 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4091848140007 0xc8cc103914103001cc842441180007 43 0xdec89789a6789453456789abcd23451234567012345 (by decide +kernel)))) else (if k < 0x4f348e46 then (if k < 0x4dcc14e5 then (if k < 0x4cefcdf1 then mkMove 16 0xc8cc103914103001e4812488500007 0xc8cc103914103001d244c841080007 43 0xdec89a789ab674534567823456789abcd1234012345 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4090280c20007 0xc8cc103914103001cc0430401c0007 15 0xdecbcd897896784 (by decide +kernel)) else (if k < 0x4f00894a then mkMove 16 0xc8cc103914103001d304c8010c0007 0xc8cc103914103001e24488401c0007 37 0xecabc989abc789abc6789abc56789456789a1 (by decide +kernel) else mkMove 16 0xc8cc103914103001d244c801880007 0xc8cc103914103001e30484401c0007 37 0xecabc989abc789abc6789abc56789456789a1 (by decide +kernel))) else (if k < 0x5155ae4b then (if k < 0x514c3c86 then mkMove 16 0xc8cc103914103001e24a080c140007 0xc8cc103914103001cc902381020007 35 0xdecdbcdeabc9abc89a789656789a4567821 (by decide +kernel) else mkMove 16 0xc8cc103914103001e186008c500007 0xc8cc103914103001d244c841080007 34 0xdecdbcdeabc9abc89a789656789a456781 (by decide +kernel)) else (if k < 0x51afde26 then mkMove 16 0xc8cc10392893088c003d1820020003 0xc8cc10392893088c003c03c0010003 26 0xdcdebcd89a789abcd678956783 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003c4801300003 0xc8cc10392893088c003d0820060003 44 0xdba9abc89abc7896789abc56789ab4567893456789a1 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_5 (k : Nat) : Move := (if k < 0x586a8188 then (if k < 0x54d23096 then (if k < 0x52d0d964 then (if k < 0x52c7bf2b then mkMove 16 0xc8cc103914103001e1818a01240007 0xc8cc103914103001cc8424401c0007 34 0xdecdbcdeabc9abc89a789656789a456782 (by decide +kernel) else mkMove 16 0xc8cc103914103001e300c0441c0007 0xc8cc103914103001e30484401c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel)) else (if k < 0x548f9ad6 then mkMove 16 0xc8cc103914103001e4911801240007 0xc8cc103914103001e30484401c0007 33 0xdecdbcdeabc9abc89a789656789a45678 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003e00cc000003 0xc8cc10392893088c003d0820060003 38 0xedcbcabcd89ab678956789abcd456789abcd34 (by decide +kernel))) else (if k < 0x576c8827 then (if k < 0x56f1ead8 then mkMove 16 0xc8cc10392893088c003c0820160003 0xc8cc10392893088c003d0820060003 27 0xdcdebcd89a789abcd6789567831 (by decide +kernel) else mkMove 16 0xc8cc103914103001e0198080c20007 0xc8cc103914103001e20488401c0007 16 0xdecbcd8978967842 (by decide +kernel)) else (if k < 0x579be45e then mkMove 16 0xc8cc103914103001e3018444480007 0xc8cc103914103001d204c8401c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel) else mkMove 16 0xc8cc103914103001e3008384020007 0xc8cc103914103001cc0430401c0007 81 0xdecdbcdeabcde9abcde89abcde789abc67856789ab456789a3456723456789123456789a012345678 (by decide +kernel)))) else (if k < 0x5af9908c then (if k < 0x5a4f52df then (if k < 0x5932864f then mkMove 16 0xc8cc103914103001e4092280c20007 0xc8cc103914103001e30484401c0007 82 0xdeab89789abc6789abcde567456789abcd3456789abc23456789abc123456789abcde0123456789abc (by decide +kernel) else mkMove 16 0xc8cc10392893088c003c4901200003 0xc8cc10392893088c003d0820060003 39 0xedcdebcdabc9ab89a789656789456789a345678 (by decide +kernel)) else (if k < 0x5aa4a4a0 then mkMove 16 0xc8cc103914903001e4018848140007 0xc8cc103914903001e0858840140007 40 0x9678456789abcde3456789abcde23456789ab012 (by decide +kernel) else mkMove 16 0xc8cc103914903001e30480401c0007 0xc8cc103914103001cc842441180007 66 0xdecdbcdabcde9abc89a789656789abcd456783456789a234567812345012345678 (by decide +kernel))) else (if k < 0x5cd1b28a then (if k < 0x5c6d690a then mkMove 16 0xc8cc103914103001e4191808240007 0xc8cc103914103001cc842441180007 16 0xdecbcd8978967841 (by decide +kernel) else mkMove 16 0xc8cc103914103001d244c8010c0007 0xc8cc103914103001e30488401c0007 37 0xecabc989abc789abc6789abc56789456789a1 (by decide +kernel)) else (if k < 0x5e402a11 then mkMove 16 0xc8cc103914103001d204c8011c0007 0xc8cc103914103001e204c8401c0007 37 0xecabc989abc789abc6789abc56789456789a1 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4198080c20007 0xc8cc103914103001e204c8401c0007 16 0xdecbcd8978967842 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_6 (k : Nat) : Move := (if k < 0x629e7454 then (if k < 0x6046c886 then (if k < 0x5e85da48 then (if k < 0x5e6cc7e8 then mkMove 16 0xc8cc103914103001e4112088c20007 0xc8cc103914103001e204c8401c0007 35 0xeca89789abcd6789abcde56456789abcd12 (by decide +kernel) else mkMove 16 0xc8cc103914103001e192048c100007 0xc8cc103914103001e30484401c0007 39 0xdecdabcde897896785645673456234512340123 (by decide +kernel)) else (if k < 0x6043900b then mkMove 16 0xc8cc103914103001e182048c140007 0xc8cc103914103001d244c841080007 42 0xec89abcde789abcd6789abcd434562345123450123 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003d1002220003 0xc8cc10392893088c003d0820060003 31 0xedecabcd9a789a56789abcd45678931 (by decide +kernel))) else (if k < 0x61e4c353 then (if k < 0x60d69264 then mkMove 16 0xc8cc103914103001e0918809240007 0xc8cc103914103001d204c9010c0007 60 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde1 (by decide +kernel) else mkMove 16 0xc8cc103914103001d044c101880007 0xc8cc103914103001cc0430401c0007 35 0xdecdbcdeabcd9abcde87856789abcd45212 (by decide +kernel)) else (if k < 0x61f475b5 then mkMove 16 0xc8cc103914103001e20488441c0007 0xc8cc103914103001d204c9010c0007 37 0xecabc989abc789abc6789abc56789456789a1 (by decide +kernel) else mkMove 16 0xc8cc103914103001e30180460c0007 0xc8cc103914103001e24488401c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel)))) else (if k < 0x66958c81 then (if k < 0x657bfc15 then (if k < 0x64e0ffcc then mkMove 16 0xc8cc103914103001e2192046400007 0xc8cc103914103001e20588401c0007 37 0xecabc989abc789abc6789abc56789456789a2 (by decide +kernel) else mkMove 16 0xc8cc103914103001e3018444180007 0xc8cc103914103001cc8430401c0007 54 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc12 (by decide +kernel)) else (if k < 0x66435c54 then mkMove 16 0xc8cc10392893088c003c8400c40003 0xc8cc10392893088c003d0820060003 44 0xdebcab9abc89abc76789abc56789abc4567834567891 (by decide +kernel) else mkMove 16 0xc8cc103914103001e186018c100007 0xc8cc103914103001e30580401c0007 59 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde (by decide +kernel))) else (if k < 0x6ae7b67c then (if k < 0x6989c2a5 then mkMove 16 0xc8cc10392893088c003c1980200003 0xc8cc10392893088c003c03c0010003 24 0xdecbcd789675674567834567 (by decide +kernel) else mkMove 16 0xc8d2603893103001e106018c000007 0xc8cc103914903001e2098280420007 41 0xdbc8786756789abcde3456789abcd23456789abc0 (by decide +kernel)) else (if k < 0x6b149e32 then mkMove 16 0xc8cc103916103001e30480401c0007 0xc8cc103914103001d244c841080007 47 0xdecdabcde9abcde8978956789abcd4563423456789abc01 (by decide +kernel) else mkMove 16 0xc8cc103914903001e24a080c100007 0xc8cc103914103001cc8424401c0007 49 0xedcdebcdabc9ab89a78967895678945673456234512340123 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_7 (k : Nat) : Move := (if k < 0x75ac5d5b then (if k < 0x70b22d05 then (if k < 0x6f6b4ba0 then (if k < 0x6f56dd2a then mkMove 16 0xc8cc103914903001e182048c400007 0xc8cc103914903001e10580401c0007 39 0xdecdabcde897896785645673456234512340123 (by decide +kernel) else mkMove 16 0xc8cc103914103001e186048c100007 0xc8cc103914103001e304c0401c0007 59 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde (by decide +kernel)) else (if k < 0x6f7310d6 then mkMove 16 0xc8cc103914103001e4811a01240007 0xc8cc103914103001cc4430401c0007 34 0xdecdbcdeabc9abc89a789656789a456782 (by decide +kernel) else mkMove 16 0xc8cc103914103001d844c101880007 0xc8cc103914103001cc842441180007 68 0xdecdbcde989a789a674563456789abcde23456789abcde12345670123456789abcde (by decide +kernel))) else (if k < 0x738c5d14 then (if k < 0x715784e4 then mkMove 16 0xc8cc103914103001cc048381820007 0xc8cc103914103001d244c841080007 69 0xdecdbcde989789678945345678923456789abcde123456789abcde0123456789abcde (by decide +kernel) else mkMove 16 0xc8d2603893103001e4010848140007 0xc8cc103914903001e2098280420007 49 0xdcbabc8789ab656789abcde43456789abcde23456789ab012 (by decide +kernel)) else (if k < 0x74ca9eff then mkMove 16 0xc8cc103914103001e0098280c20007 0xc8cc103914103001cc0430401c0007 77 0xdecbcdabc9ab89a789a656789abc456789abc3456789abc23456789ab1234567890123456789a (by decide +kernel) else mkMove 16 0xc8cc103914103001cc802441180007 0xc8cc103914103001cc0430401c0007 39 0xa87896785645678934567892345678123401234 (by decide +kernel)))) else (if k < 0x79ff2e48 then (if k < 0x78471eac then (if k < 0x76732100 then mkMove 16 0xc8cc103914103001e4112488c00007 0xc8cc103914103001e304c0401c0007 35 0xeca89789abcd6789abcde56456789abcd12 (by decide +kernel) else mkMove 16 0xc8cc103914903001e4090848140007 0xc8cc103914903001e10580401c0007 81 0xdeab8789abc6789abcde567456789abcd3456789abc23456789abc123456789abcde0123456789abc (by decide +kernel)) else (if k < 0x787888e1 then mkMove 16 0xc8cc10392893088c003e0820120003 0xc8cc10392893088c003d0820060003 29 0xedecdebcdeabcd9abcde89abcd456 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4912088420007 0xc8cc103914103001d204c9010c0007 16 0xdecbcd8978967842 (by decide +kernel))) else (if k < 0x7a3a3cf8 then (if k < 0x7a0aaf6e then mkMove 16 0xc8cc103914103001e2112446400007 0xc8cc103914103001e30580401c0007 37 0xecabc989abc789abc6789abc56789456789a2 (by decide +kernel) else mkMove 16 0xc8cc103914103001e204c8011c0007 0xc8cc103914103001d204c8401c0007 37 0xecabc989abc789abc6789abc56789456789a1 (by decide +kernel)) else (if k < 0x7a46d2e5 then mkMove 16 0xc8cc103914103001e3110444080007 0xc8cc103914103001cc8420401c0007 33 0xdecdbcdeabcd9abcde87856789abcd451 (by decide +kernel) else mkMove 16 0xc8cc103914903001e101884c040007 0xc8cc103914903001e0858840140007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_8 (k : Nat) : Move := (if k < 0x80c8475c then (if k < 0x7bcb62f8 then (if k < 0x7aed577f then (if k < 0x7ada9c4d then mkMove 16 0xc8cc103914903001e182048c100007 0xc8cc103914103001e30580401c0007 39 0xdecdabcde897896785645673456234512340123 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4098280c20007 0xc8cc103914103001e304c0401c0007 16 0xdecbcd8978967842 (by decide +kernel)) else (if k < 0x7b57b00e then mkMove 16 0xc8cc10392893088c003cc440800003 0xc8cc10392893088c003c03c0010003 36 0xcbcde9abcd8789abc6789abc567843456789 (by decide +kernel) else mkMove 16 0xc8cc103916103001e24a080c100007 0xc8cc103914103001cc8430401c0007 49 0xedcdebcdabc9ab89a78967895678945673456234512340123 (by decide +kernel))) else (if k < 0x7d29dae1 then (if k < 0x7ce13ac2 then mkMove 16 0xc8cc103914103001e2110444480007 0xc8cc103914103001e20488401c0007 34 0xdecdbcdeabcd9abcde87856789abcd4521 (by decide +kernel) else mkMove 16 0xc8cc103914103001e0818a09240007 0xc8cc103914103001cc902381020007 62 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde212 (by decide +kernel)) else (if k < 0x7dcb2ad1 then mkMove 16 0xc8cc103914903001e4910801240007 0xc8cc103914103001cc4430401c0007 48 0xdecdbcdeabc9abc89a789656789456734562345612340123 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4910a01240007 0xc8cc103914103001e304c0401c0007 33 0xdecdbcdeabc9abc89a789656789a45678 (by decide +kernel)))) else (if k < 0x85b4f08f then (if k < 0x84050a2a then (if k < 0x83b48d70 then mkMove 16 0xc8cc103914103001e4118088c20007 0xc8cc103914103001d204c8401c0007 35 0xeca89789abcd6789abcde56456789abcd12 (by decide +kernel) else mkMove 16 0xc8cc103916103001cc802381020007 0xc8cc103914103001cc842381020007 102 0xdecdbcdeabcd9abcde89abcde789abcde67856789abcd456789abcde34567823456789abcd123456789abcde0123456789abcd (by decide +kernel)) else (if k < 0x84a6c5da then mkMove 16 0xc8cc103914103001e20a084c500007 0xc8cc103914103001d204c8410c0007 35 0xdecdbcdeabc9abc89a789656789a4567812 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003e2024080003 0xc8cc10392893088c003d0820060003 39 0xa897896789abcde56789abcd4563456789abcde (by decide +kernel))) else (if k < 0x8746168f then (if k < 0x865ac971 then mkMove 16 0xc8cc103914103001e3112444080007 0xc8cc103914103001cc902381020007 53 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc2 (by decide +kernel) else mkMove 16 0xc8cc103914903001e3008844140007 0xc8cc103914903001e10580401c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel)) else (if k < 0x87a51c43 then mkMove 16 0xc8cc103914103001e2112444480007 0xc8cc103914103001d204c9010c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel) else mkMove 16 0xc8cc103914903001e4112088420007 0xc8cc103914103001e24488401c0007 95 0xdecbcdeabc9abcd89abc789abcde67856789ab456789abcd3456789abc23456789ab123456789abcde0123456789abc (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_9 (k : Nat) : Move := (if k < 0x8eb54013 then (if k < 0x8aa8fc10 then (if k < 0x89f35905 then (if k < 0x88908ad2 then mkMove 16 0xc8cc103914103001e4112288420007 0xc8cc103914103001e24488401c0007 35 0xeca89789abcd6789abcde56456789abcd12 (by decide +kernel) else mkMove 16 0xc8cc103916103001d244c801080007 0xc8cc103914103001d244c841080007 56 0xecdabc9abcde89abcd789abc56789abcde456789abc3456789a23450 (by decide +kernel)) else (if k < 0x8a975df9 then mkMove 16 0xc8cc10392893088c003e208c000003 0xc8cc10392893088c003d0820060003 66 0xedcdebcdeabcde9abcde89abcde789678956789abcde456789abcd3456789abcde (by decide +kernel) else mkMove 16 0xc8cc10392893088c003e4008900003 0xc8cc10392893088c003d0820060003 59 0xedcdebcdabcde9abcd89abcde76756789abcde456789abc3456789abcd1 (by decide +kernel))) else (if k < 0x8c55d151 then (if k < 0x8ad2894f then mkMove 16 0xc8cc103916103001e182048c100007 0xc8cc103914103001e304c0401c0007 39 0xdecdabcde897896785645673456234512340123 (by decide +kernel) else mkMove 16 0xc8cc103914103001cc848381020007 0xc8cc103914103001cc902381020007 37 0xecabc989abc789abc6789abc56789456789a2 (by decide +kernel)) else (if k < 0x8d6cecbd then mkMove 16 0xc8cc10392893088c003c24200c0003 0xc8cc10392893088c003d0820060003 37 0xdecdbcdabcde9ab89abc78967895645634567 (by decide +kernel) else mkMove 16 0xc8cc103916103001e4910801240007 0xc8cc103914103001cc8430401c0007 48 0xdecdbcdeabc9abc89a789656789456734562345612340123 (by decide +kernel)))) else (if k < 0x915738b7 then (if k < 0x8fccb9a5 then (if k < 0x8f5e2b0b then mkMove 16 0xc8cc103914103001e4850a01240007 0xc8cc103914103001e30484401c0007 59 0xecdab89789abcd6789abcde56456783456782345123456789abcd012345 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4191848040007 0xc8cc103914103001cc842381020007 15 0xdecbcd897896784 (by decide +kernel)) else (if k < 0x9115384f then mkMove 16 0xc8cc103914103001e4912488400007 0xc8cc103914103001d244c901080007 16 0xdecbcd8978967842 (by decide +kernel) else mkMove 16 0xc8cc103914103001e24a084c100007 0xc8cc103914103001e204c8401c0007 60 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde2 (by decide +kernel))) else (if k < 0x92bfe753 then (if k < 0x91c4b226 then mkMove 16 0xc8cc103914903001e3018844040007 0xc8cc103914903001e00588401c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4190480c20007 0xc8cc103914103001cc8424401c0007 15 0xdecbcd897896784 (by decide +kernel)) else (if k < 0x955feb6a then mkMove 16 0xc8cc103914903001e4058840140007 0xc8cc103914903001e18580400c0007 37 0xedecdebcdeabcd9abcde89abcd54534562340 (by decide +kernel) else mkMove 16 0xc8cc103914103001e3110446080007 0xc8cc103914103001cc8430401c0007 33 0xdecdbcdeabcd9abcde87856789abcd451 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_10 (k : Nat) : Move := (if k < 0x9d289c0e then (if k < 0x99c44d1d then (if k < 0x97a7f4b5 then (if k < 0x96f1116a then mkMove 16 0xc8cc103914103001e4111848140007 0xc8cc103914103001cc8424401c0007 35 0xeca89789abcd6789abcde56456789abcd12 (by decide +kernel) else mkMove 16 0xc8cc103914103001e2110446480007 0xc8cc103914103001e30488401c0007 34 0xdecdbcdeabcd9abcde87856789abcd4521 (by decide +kernel)) else (if k < 0x981c7820 then mkMove 16 0xc8cc103914103001e30180441c0007 0xc8cc103914103001e30488401c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4118488c00007 0xc8cc103914103001e30484401c0007 69 0xdecabcd8789abc67895456789abc3456789abc23456789abc1234567890123456789a (by decide +kernel))) else (if k < 0x9b44f1ec then (if k < 0x9b08fdf1 then mkMove 16 0xc8cc103914903001e4810a01240007 0xc8cc103914103001e30484401c0007 47 0xdecdbcdeabc9abc89a78965678945673456234512340123 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003c4821100003 0xc8cc10392893088c003d0820060003 34 0xedecdeabcde897678956789a4567345678 (by decide +kernel)) else (if k < 0x9cebd3ac then mkMove 16 0xc8cc103914103001e482248c100007 0xc8cc103914103001cc8424401c0007 60 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde2 (by decide +kernel) else mkMove 16 0xc8cc103914103001d044c901080007 0xc8cc103914103001cc0430401c0007 65 0xdecdbcdeabcd9abcde89abcd78967856789456789345678923456789123401234 (by decide +kernel)))) else (if k < 0x9ef94d07 then (if k < 0x9d64b1e3 then (if k < 0x9d41ae6e then mkMove 16 0xc8cc103914103001e3108444180007 0xc8cc103914103001cc842441180007 33 0xdecdbcdeabcd9abcde87856789abcd451 (by decide +kernel) else mkMove 16 0xc8cc103914103001e30084441c0007 0xc8cc103914103001e304c0401c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel)) else (if k < 0x9dd91158 then mkMove 16 0xc8cc103914103001e4490280c20007 0xc8cc103914103001cc4430401c0007 15 0xdecbcd897896784 (by decide +kernel) else mkMove 16 0xc8cc103914903001e3018084420007 0xc8cc103914903001e08580401c0007 54 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc12 (by decide +kernel))) else (if k < 0xa21dd213 then (if k < 0xa1d31051 then mkMove 16 0xc8cc103914903001e4112488400007 0xc8cc103914103001cc4430401c0007 94 0xdecdbcdabcd9ab89abc789abcde67856789ab456789abcd3456789abc23456789ab123456789abcde0123456789abc (by decide +kernel) else mkMove 16 0xc8cc10392893088c003cc001900003 0xc8cc10392893088c003d0820060003 49 0xeabcde9ab89abcde789ab67856789abc456789ab3456789a1 (by decide +kernel)) else (if k < 0xa319f906 then mkMove 16 0xc8cc103914103001e186008c140007 0xc8cc103914103001d244c901080007 35 0xeca89789abcd6789abcde56456789abcd21 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003e3084000003 0xc8cc10392893088c003c03c0010003 43 0xebc9ab89789abc6789abc56789abcde453456789abc (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_11 (k : Nat) : Move := (if k < 0xa85e4ad5 then (if k < 0xa75ca61e then (if k < 0xa44ab39f then (if k < 0xa3c66a04 then mkMove 16 0xc8cc103914103001e4910841240007 0xc8cc103914103001e30580401c0007 33 0xdecdbcdeabc9abc89a789656789a45678 (by decide +kernel) else mkMove 16 0xc8cc103914903001e0918801240007 0xc8cc103914103001e24488401c0007 45 0xdecbcdabc9ab89a789656789456734562345612340123 (by decide +kernel)) else (if k < 0xa467b9f4 then mkMove 16 0xc8cc103914103001d304c0401c0007 0xc8cc103914103001e30484401c0007 82 0xea89789abcde6789abcde56456789abcde345678923456789abcde123456789abcd0123456789abcde (by decide +kernel) else mkMove 16 0xc8cc103914103001e0918a01240007 0xc8cc103914103001e204c8401c0007 33 0xdecdbcdeabc9abc89a789656789a45678 (by decide +kernel))) else (if k < 0xa8250b54 then (if k < 0xa7efbc3b then mkMove 16 0xc8cc10392893088c003c8440c00003 0xc8cc10392893088c003d0820060003 41 0xedecdebcdeabc9abc89a786785678945678934567 (by decide +kernel) else mkMove 16 0xc8cc103914103001e40a1848140007 0xc8cc103914103001d244c841080007 68 0xedecbcd989786789abc453456789abc23456789abcde123456789ab0123456789abc (by decide +kernel)) else (if k < 0xa83e1db4 then mkMove 16 0xc8cc103914103001e3118444080007 0xc8cc103914103001cc842381020007 32 0xdecdbcdeabcd9abcde87856789abcd45 (by decide +kernel) else mkMove 16 0xc8cc103914103001e30184440c0007 0xc8cc103914103001e204c8401c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel)))) else (if k < 0xa9b63154 then (if k < 0xa99cafd6 then (if k < 0xa955b87a then mkMove 16 0xc8cc103914103001e4822488500007 0xc8cc103914103001cc842441180007 68 0xdecdbcd989abc789ab678453456789abcde23456789ab123456789a0123456789abc (by decide +kernel) else mkMove 16 0xc8cc10392893088c003cc101800003 0xc8cc10392893088c003d0820060003 45 0xcabc9a89ab789abcde6756789ab456789ab3456789abc (by decide +kernel)) else (if k < 0xa9a07a3c then mkMove 16 0xc8cc10392893088c003d1022020003 0xc8cc10392893088c003d0820060003 35 0xdab8976789abcde56789abc43456789abcd (by decide +kernel) else mkMove 16 0xc8cc103914103001e186018c040007 0xc8cc103914103001d204c9010c0007 35 0xeca89789abcd6789abcde56456789abcd21 (by decide +kernel))) else (if k < 0xaa8e4955 then (if k < 0xaa075ef9 then mkMove 16 0xc8cc103914103001e2118444480007 0xc8cc103914103001d204c8410c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel) else mkMove 16 0xc8cc103916103001e4810a01240007 0xc8cc103914103001e30488401c0007 47 0xdecdbcdeabc9abc89a78965678945673456234512340123 (by decide +kernel)) else (if k < 0xaaaf49ff then mkMove 16 0xc8cc103914103001e30480401c0007 0xc8cc103914103001cc0430401c0007 75 0xdecdbcdabc9ab89a789656789a4567893456789abcde23456789abc1234560123456789abcd (by decide +kernel) else mkMove 16 0xc8cc10392893088c003e4020180003 0xc8cc10392893088c003d0820060003 58 0xdecbcdeabcd9abcde89abcd789abcde6789abcd56745673456789abcde (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_12 (k : Nat) : Move := (if k < 0xb1afbfd6 then (if k < 0xaf627401 then (if k < 0xaedacaf5 then (if k < 0xae12b150 then mkMove 16 0xc8cc103914103001d844c901080007 0xc8cc103914103001d244c841080007 53 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc2 (by decide +kernel) else mkMove 16 0xc8cc103914103001e3048444180007 0xc8cc103914103001d244c841080007 50 0xcbc989abcd789abcde6789a456345678923451234567801234 (by decide +kernel)) else (if k < 0xaf3c5ee3 then mkMove 16 0xc8cc10392893088c003c2640400003 0xc8cc10392893088c003c03c0010003 28 0xdecdbcde9789a678545678345678 (by decide +kernel) else mkMove 16 0xc8cc103916103001e4112488400007 0xc8cc103914103001cc8430401c0007 52 0xedecdebcdeabc9abc89a78678956789456734562345612340123 (by decide +kernel))) else (if k < 0xaffbdd2a then (if k < 0xafcabf67 then mkMove 16 0xc8cc103914903001e1018844240007 0xc8cc103914903001e18580400c0007 50 0xeabc989abc789abc456789abcd3456789a23456789abcde012 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003e2420080003 0xc8cc10392893088c003c03c0010003 30 0xdcdebc9a89a789abcde6789a567345 (by decide +kernel)) else (if k < 0xb0896a5a then mkMove 16 0xc8cc10392893088c003e4088100003 0xc8cc10392893088c003d0820060003 41 0xec9789abcde6785678456789abcde3456789abcde (by decide +kernel) else mkMove 16 0xc8cc103914903001e186008c400007 0xc8cc103914903001e00588401c0007 42 0xedecbca9a89a789a6789a5423456789abcde123401 (by decide +kernel)))) else (if k < 0xb7c46f7f then (if k < 0xb4097be0 then (if k < 0xb1d4bbf3 then mkMove 16 0xc8cc103914103001d044c101980007 0xc8cc103914103001cc4430401c0007 35 0xdecdbcdeabcd9abcde87856789abcd45212 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4911808240007 0xc8cc103914103001d244c841080007 75 0xedcdebcde989abcde789a6789abcde4563456789abc23456789a123456789abc0123456789a (by decide +kernel)) else (if k < 0xb551cf36 then mkMove 16 0xc8cc103916103001e0918801240007 0xc8cc103914103001e30488401c0007 45 0xdecbcdabc9ab89a789656789456734562345612340123 (by decide +kernel) else mkMove 16 0xc8cc103914103001e0858a01240007 0xc8cc103914103001d204c8401c0007 33 0xdecdbcdeabc9abc89a789656789a45678 (by decide +kernel))) else (if k < 0xb821208e then (if k < 0xb815a167 then mkMove 16 0xc8cc103916103001d20448401c0007 0xc8cc103914103001d204c8410c0007 104 0xedcdebcdeabcd9abcde89abcde786789abcde56789abcd456789abcde3456789abcde2345678123456789abcd0123456789abcde (by decide +kernel) else mkMove 16 0xc8cc10392893088c003d0022060003 0xc8cc10392893088c003d0820060003 38 0xdcdebcdabcde9abc89789a6789456789abcd31 (by decide +kernel)) else (if k < 0xb8614149 then mkMove 16 0xc8cc103914103001e30480411c0007 0xc8cc103914103001d244c841080007 37 0xecabc989abc789abc6789abc56789456789a1 (by decide +kernel) else mkMove 16 0xc8cc103914103001e0198480c20007 0xc8cc103914103001e24488401c0007 16 0xdecbcd8978967842 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_13 (k : Nat) : Move := (if k < 0xc1014f55 then (if k < 0xbd9ef2c5 then (if k < 0xbafe42e7 then (if k < 0xb921be5a then mkMove 16 0xc8cc103914103001e3058444080007 0xc8cc103914103001cc902381020007 32 0xdecdbcdeabcd9abcde87856789abcd45 (by decide +kernel) else mkMove 16 0xc8cc103914903001e3008444180007 0xc8cc103914103001d244c841080007 70 0xedecdebcdabcde9abc89a7678956789abcd45678345678923456789a12345012345678 (by decide +kernel)) else (if k < 0xbb2fbdfe then mkMove 16 0xc8cc103914103001e24a080c100007 0xc8cc103914103001cc8420401c0007 59 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde (by decide +kernel) else mkMove 16 0xc8d2603893103001e4090280420007 0xc8cc103914903001e2098280420007 42 0xedcdbabc89abcde789abc6789abcde543423456780 (by decide +kernel))) else (if k < 0xc060dc40 then (if k < 0xbdfde1ff then mkMove 16 0xc8cc103914103001e3110444480007 0xc8cc103914103001e204c8401c0007 34 0xdecdbcdeabcd9abcde87856789abcd4521 (by decide +kernel) else mkMove 16 0xc8cc103914903001e186008c100007 0xc8cc103914903001e0098280c20007 53 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc2 (by decide +kernel)) else (if k < 0xc081bd7d then mkMove 16 0xc8cc103914903001e0818a01240007 0xc8cc103914103001cc8424401c0007 44 0xdecbcdabc9ab89a78965678945673456234512340123 (by decide +kernel) else mkMove 16 0xc8cc103914903001e4110848140007 0xc8cc103914903001e1818801240007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel)))) else (if k < 0xc388a4a0 then (if k < 0xc1bd04fe then (if k < 0xc1a29f45 then mkMove 16 0xc8cc103914903001e4111808240007 0xc8cc103914103001e30484401c0007 94 0xdecbcdabcd9ab89abc789abcde67856789ab456789abcd3456789abc23456789abc123456789abcde0123456789abc (by decide +kernel) else mkMove 16 0xc8cc103914103001e4111a08240007 0xc8cc103914103001cc4430401c0007 35 0xdecabcd8789678545673456234512340123 (by decide +kernel)) else (if k < 0xc35b2049 then mkMove 16 0xc8cc103914903001e0058844140007 0xc8cc103914903001e1058844040007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel) else mkMove 16 0xc8cc103914103001cc802381020007 0xc8cc103914103001cc8420401c0007 38 0xecabc989abc789abc6789abc56789456789a12 (by decide +kernel))) else (if k < 0xc41e2da0 then (if k < 0xc4014106 then mkMove 16 0xc8cc103914103001e0198088c20007 0xc8cc103914103001d204c8410c0007 35 0xeca89789abcd6789abcde56456789abcd12 (by decide +kernel) else mkMove 16 0xc8cc103914103001e0498280c20007 0xc8cc103914103001e30484401c0007 16 0xdecbcd8978967842 (by decide +kernel)) else (if k < 0xc462bc4f then mkMove 16 0xc8cc103914903001e3018444080007 0xc8cc103914103001cc902381020007 58 0xecdabc9abcde89abcd789abc6789abc56789abcde4345623456789abc0 (by decide +kernel) else mkMove 16 0xc8cc103914103001e44a180c100007 0xc8cc103914103001cc4430401c0007 73 0xdecdabcde89789abc678956456789abc3456789abc23456789abc1234567890123456789a (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_14 (k : Nat) : Move := (if k < 0xca053fb5 then (if k < 0xc6ab3fd6 then (if k < 0xc5d9ff75 then (if k < 0xc5808a28 then mkMove 16 0xc8cc10392893088c003d00200e0003 0xc8cc10392893088c003d0820060003 38 0xdecbcda989abcde7896789abcd56789abcd341 (by decide +kernel) else mkMove 16 0xc8cc103914903001e186018c000007 0xc8cc103914903001e2098280420007 53 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc2 (by decide +kernel)) else (if k < 0xc65dae26 then mkMove 16 0xc8cc103914103001e2190444480007 0xc8cc103914103001e20588401c0007 34 0xdecdbcdeabcd9abcde87856789abcd4521 (by decide +kernel) else mkMove 16 0xc8cc103914103001e20a184c100007 0xc8cc103914103001e30488401c0007 60 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde2 (by decide +kernel))) else (if k < 0xc8371dab then (if k < 0xc6ac9f41 then mkMove 16 0xc8cc103914103001e4118809240007 0xc8cc103914103001e30580401c0007 36 0xeca89789abcd6789abcde56456789abcd212 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003e4808100003 0xc8cc10392893088c003d0820060003 43 0xecbc9abc8789abc6789ab56789abcd45673456789ab (by decide +kernel)) else (if k < 0xc9c70421 then mkMove 16 0xc8cc103914103001d244c801080007 0xc8cc103914103001cc0430401c0007 100 0xdecdbcdabcde9abc89abcde789abcde6756789abcd456789abcde3456789abcde2345678123456789abcd0123456789abcde (by decide +kernel) else mkMove 16 0xc8cc103914103001e0918841240007 0xc8cc103914103001e20588401c0007 33 0xdecdbcdeabc9abc89a789656789a45678 (by decide +kernel)))) else (if k < 0xcb136a6a then (if k < 0xca4f8ee9 then (if k < 0xca0be8b9 then mkMove 16 0xc8cc10392893088c003e0024180003 0xc8cc10392893088c003d0820060003 40 0xcdebcdabcde9abcd8789ab678456789abcde3451 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003d3002020003 0xc8cc10392893088c003d0820060003 43 0xecdebcabc9abc89ab789abc67895456789ab3456789 (by decide +kernel)) else (if k < 0xcadac151 then mkMove 16 0xc8cc103914103001e182048c100007 0xc8cc103914103001cc0430401c0007 74 0xdecdabcde89789abc6789567456789abc3456789abc23456789abc1234567890123456789a (by decide +kernel) else mkMove 16 0xc8cc10392893088c003d8020060003 0xc8cc10392893088c003d0820060003 50 0xdecbcdeabc9abcde89abc789abcde6789abc5453456789abcd (by decide +kernel))) else (if k < 0xcca4906a then (if k < 0xcc51f23a then mkMove 16 0xc8cc103914103001e3110444180007 0xc8cc103914103001cc8424401c0007 33 0xdecdbcdeabcd9abcde87856789abcd451 (by decide +kernel) else mkMove 16 0xc8cc103916103001d204c8010c0007 0xc8cc103914103001d204c8410c0007 82 0xedcdebcdeabc9abc89a7678956789a4567893456789abcde23456789abcd12345670123456789abcde (by decide +kernel)) else (if k < 0xcd137f96 then mkMove 16 0xc8cc103914103001e2110444580007 0xc8cc103914103001e24488401c0007 34 0xdecdbcdeabcd9abcde87856789abcd4521 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4910801240007 0xc8cc103914103001cc0430401c0007 48 0xdecdbcdeabc9abc89a789656789456734562345612340123 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_15 (k : Nat) : Move := (if k < 0xd4bd8d57 then (if k < 0xd1191411 then (if k < 0xcf51d2e0 then (if k < 0xce40f3db then mkMove 16 0xc8cc103916103001e244c801100007 0xc8cc103914103001d244c841080007 55 0xecdabc9abcde89abcd789abc56789abcd456789ab3456789a234560 (by decide +kernel) else mkMove 16 0xc8cc103916103001e186008c100007 0xc8cc103914103001cc8430401c0007 82 0xedcdebcdabc9ab89a7896789a56789abc456789abc3456789abc23456789ab1234567890123456789a (by decide +kernel)) else (if k < 0xd0a3ee1c then mkMove 16 0xc8cc10392893088c003e008c100003 0xc8cc10392893088c003d0820060003 38 0xecdb9789abcd656456789abcde3456789abcd1 (by decide +kernel) else mkMove 16 0xc8cc103916103001e0818a01240007 0xc8cc103914103001cc8430401c0007 44 0xdecbcdabc9ab89a78965678945673456234512340123 (by decide +kernel))) else (if k < 0xd1b44b2c then (if k < 0xd1446131 then mkMove 16 0xc8cc103916103001e2048841140007 0xc8cc103916103001d20448410c0007 3 0xec6 (by decide +kernel) else mkMove 16 0xc8cc103916103001e4111808240007 0xc8cc103914103001e304c0401c0007 36 0xdecabcd87896785456734562345612340123 (by decide +kernel)) else (if k < 0xd3eff81b then mkMove 16 0xc8cc10392893088c003c04201c0003 0xc8cc10392893088c003d0820060003 31 0xdcdebc9a89a789abcde6789a5673451 (by decide +kernel) else mkMove 16 0xc8cc103914903001cc0430401c0007 0xc8cc103914103001d244c841080007 100 0xedcdebcdeabcd9abcde89abcde786789abcde56789abc456789abcd3456789abcd234567123456789abcde0123456789abcd (by decide +kernel)))) else (if k < 0xdaec003d then (if k < 0xd78ec0f8 then (if k < 0xd4d69fb7 then mkMove 16 0xc8cc103914103001e21a084c100007 0xc8cc103914103001e20588401c0007 60 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde2 (by decide +kernel) else mkMove 16 0xc8cc103914103001e20a084c140007 0xc8cc103914103001d204c9010c0007 35 0xdecdbcdeabc9abc89a789656789a4567812 (by decide +kernel)) else (if k < 0xda990a72 then mkMove 16 0xc8cc103914103001e4112088420007 0xc8cc103914103001e20488401c0007 35 0xeca89789abcd6789abcde56456789abcd12 (by decide +kernel) else mkMove 16 0xc8cc103914103001e2198080c20007 0xc8cc103914103001e20588401c0007 16 0xdecbcd8978967842 (by decide +kernel))) else (if k < 0xdcb0ba72 then (if k < 0xdbafc1b5 then mkMove 16 0xc8cc103914103001e31180440c0007 0xc8cc103914103001d204c8410c0007 34 0xdecdbcdeabcd9abcde87856789abcd4521 (by decide +kernel) else mkMove 16 0xc8cc103914903001e20488401c0007 0xc8cc103914103001d204c9010c0007 101 0xedcdebcdeabcd9abcde89abcde786789abcde56789abcd456789abcde3456789abcde234567123456789abc0123456789abcd (by decide +kernel)) else (if k < 0xdd0000f3 then mkMove 16 0xc8cc10392893088c003d04200c0003 0xc8cc10392893088c003d0820060003 29 0xdecdbcdeabcde9abcde89abcde654 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003e2004480003 0xc8cc10392893088c003d0820060003 35 0xedecabc9a8978956789abcde456789a3451 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_16 (k : Nat) : Move := (if k < 0xe47db1fe then (if k < 0xe06bb6fb then (if k < 0xdedce9b7 then (if k < 0xdde85199 then mkMove 16 0xc8cc10392893088c003e00201a0003 0xc8cc10392893088c003d0820060003 38 0xdecbc89abcde789a6789abc56789abcde34561 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003cc801100003 0xc8cc10392893088c003d0820060003 56 0xecdbcabc9abcde89abcde789abc6789abcd5678456789ab3456789ab (by decide +kernel)) else (if k < 0xe02316dc then mkMove 16 0xc8cc103914103001e486208c100007 0xc8cc103914103001e24488401c0007 59 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde (by decide +kernel) else mkMove 16 0xc8cc103914103001e0098288c20007 0xc8cc103914103001d244c841080007 35 0xeca89789abcd6789abcde56456789abcd12 (by decide +kernel))) else (if k < 0xe22ef215 then (if k < 0xe10d06eb then mkMove 16 0xc8cc103914903001e4190080c20007 0xc8cc103914103001cc8424401c0007 99 0xedcdebcdeabc9abcd89abc7896789abcde56789ab456789abcd3456789abc23456789abc123456789abcde0123456789abc (by decide +kernel) else mkMove 16 0xc8cc103914103001e4190280c20007 0xc8cc103914103001cc8430401c0007 15 0xdecbcd897896784 (by decide +kernel)) else (if k < 0xe43309f7 then mkMove 16 0xc8cc10392893088c003d8420040003 0xc8cc10392893088c003c03c0010003 37 0xdecbcda989abcde7896789abcd56789abcd34 (by decide +kernel) else mkMove 16 0xc8cc103916103001cc0430401c0007 0xc8cc103914103001d244c901080007 65 0xdecdbcde9897896789434567823456789abcd123456789abcde0123456789abcd (by decide +kernel)))) else (if k < 0xe6395672 then (if k < 0xe5302e39 then (if k < 0xe4af0c6a then mkMove 16 0xc8cc103914103001d244c101880007 0xc8cc103914103001d244c841080007 47 0xdcb89789abcd67456345678923456789a12345012345678 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003c24004c0003 0xc8cc10392893088c003d0820060003 40 0xedebcdeabc989abcd6789abcde56789a45673451 (by decide +kernel)) else (if k < 0xe56af9c2 then mkMove 16 0xc8cc10392893088c003cc001840003 0xc8cc10392893088c003d0820060003 43 0xeabcde989abcd789a656789abc456789abc34567891 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003cc901000003 0xc8cc10392893088c003c03c0010003 42 0xcbcde9abcde89a789abc6789ab567894563456789a (by decide +kernel))) else (if k < 0xe98e87e0 then (if k < 0xe701e972 then mkMove 16 0xc8cc103914103001e4911848040007 0xc8cc103914103001cc902381020007 15 0xdecbcd897896784 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4111848240007 0xc8cc103914103001cc8430401c0007 35 0xeca89789abcd6789abcde56456789abcd12 (by decide +kernel)) else (if k < 0xe9adf1d2 then mkMove 16 0xc8cc103914903001e2048844140007 0xc8cc103914903001e10580440c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4810a01240007 0xc8cc103914103001cc0430401c0007 34 0xdecdbcdeabc9abc89a789656789a456782 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_17 (k : Nat) : Move := (if k < 0xef1c6636 then (if k < 0xebf2d391 then (if k < 0xebb91d58 then (if k < 0xeba2565d then mkMove 16 0xc8cc103914103001e41a1848040007 0xc8cc103914103001cc902381020007 34 0xeca89789abcd6789abcde56456789abcd2 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4922488400007 0xc8cc103914103001d244c841080007 59 0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde (by decide +kernel)) else (if k < 0xebd6157f then mkMove 16 0xc8cc103914103001e3108384020007 0xc8cc103914103001d244c841080007 33 0xdecdbcdeabcd9abcde87856789abcd452 (by decide +kernel) else mkMove 16 0xc8cc103914103001e30580440c0007 0xc8cc103914103001d204c9010c0007 34 0xdecdbcdeabcd9abcde87856789abcd4521 (by decide +kernel))) else (if k < 0xee4fca46 then (if k < 0xedc5011e then mkMove 16 0xc8cc103916103001e20488401c0007 0xc8cc103914103001d204c8410c0007 101 0xedcdebcdeabcd9abcde89abcde786789abcde56789abcd456789abcde3456789abcde234567123456789abc0123456789abcd (by decide +kernel) else mkMove 16 0xc8cc103914103001d044c901180007 0xc8cc103914103001e30484401c0007 34 0xdecdbcdeabcd9abcde87856789abcd4512 (by decide +kernel)) else (if k < 0xeee2f1bc then mkMove 16 0xc8cc10392893088c003d2202400003 0xc8cc10392893088c003d0820060003 39 0xedcdeabc9abcde789abcde56789456789ab3456 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4112488400007 0xc8cc103914103001cc0430401c0007 94 0xdecdbcdabcd9ab89abc789abcde67856789ab456789abcd3456789abc23456789ab123456789abcde0123456789abc (by decide +kernel)))) else (if k < 0xf3b00eb9 then (if k < 0xf0b6afa3 then (if k < 0xf0aec8d7 then mkMove 16 0xc8cc103914903001cc8420401c0007 0xc8cc103914103001cc902381020007 18 0xa987653456789a2301 (by decide +kernel) else mkMove 16 0xc8cc103916103001e4190080c20007 0xc8cc103914103001cc8430401c0007 81 0xdecdbcdeabc9abc89a789a656789abc456789abc3456789abc23456789abc1234567890123456789a (by decide +kernel)) else (if k < 0xf2790758 then mkMove 16 0xc8cc103914903001e20a084c100007 0xc8cc103914903001e0198080c20007 52 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc (by decide +kernel) else mkMove 16 0xc8cc10392893088c003c2240410003 0xc8cc10392893088c003d0820060003 38 0xdcdbcdab9abc89789abc6789abcde456783456 (by decide +kernel))) else (if k < 0xf565e9d4 then (if k < 0xf5293942 then mkMove 16 0xc8cc103914103001e0918801240007 0xc8cc103914103001e20488401c0007 33 0xdecdbcdeabc9abc89a789656789a45678 (by decide +kernel) else mkMove 16 0xc8cc10392893088c003e0420180003 0xc8cc10392893088c003d0820060003 8 0xeca85645 (by decide +kernel)) else (if k < 0xf6e52289 then mkMove 16 0xc8cc103914903001e4111848040007 0xc8cc103914103001cc8424401c0007 97 0xdecdbcdeabc9abcd89abc789abcde67856789ab456789abcd3456789abc23456789abc123456789abcde0123456789abc (by decide +kernel) else mkMove 16 0xc8cc103914903001e30180440c0007 0xc8cc103914103001d204c9010c0007 70 0xedecdebcdabcde9abc89abcd7867895678945673456723456789a12345678012345678 (by decide +kernel)))))
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private def orbit16_18 (k : Nat) : Move := (if k < 0xfd001f35 then (if k < 0xfb0fda55 then (if k < 0xfafe4df2 then mkMove 16 0xc8cc103914103001e2098280c20007 0xc8cc103914103001e30580401c0007 16 0xdecbcd8978967842 (by decide +kernel) else mkMove 16 0xc8cc103914103001e4918801240007 0xc8cc103914103001e30488401c0007 33 0xdecdbcdeabc9abc89a789656789a45678 (by decide +kernel)) else (if k < 0xfca3329a then mkMove 16 0xc8cc103914103001e4118849040007 0xc8cc103914103001e20588401c0007 36 0xeca89789abcd6789abcde56456789abcd212 (by decide +kernel) else mkMove 16 0xc8cc103914103001e3048384020007 0xc8cc103914103001d244c901080007 36 0xecabc989abc789abc6789abc56789456789a (by decide +kernel))) else (if k < 0xfe62f8b4 then (if k < 0xfd062937 then mkMove 16 0xc8cc10392893088c003c1800320003 0xc8cc10392893088c003d0820060003 38 0xedecbcdeabc9a89abc6789abcd567894567831 (by decide +kernel) else mkMove 16 0xc8cc103914903001e4090280c20007 0xc8cc103914103001e30580401c0007 82 0xdeab89789abc6789abcde567456789abcd3456789abc23456789abc123456789abcde0123456789abc (by decide +kernel)) else (if k < 0xfeb104df then mkMove 16 0xc8cc103914103001e24a080c500007 0xc8cc103914103001cc842381020007 35 0xdecdbcdeabc9abc89a789656789a4567821 (by decide +kernel) else (if k < 0xff5f7812 then mkMove 16 0xc8cc103914103001e30088441c0007 0xc8cc103914103001e30580401c0007 55 0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212 (by decide +kernel) else mkMove 16 0xc8cc103916103001cc8420401c0007 0xc8cc103914103001cc842381020007 79 0xdecdbcdeabc9abc89a789656789a4567893456789abcd234567123456789abcde0123456789abcd (by decide +kernel)))))
-
-private def orbit16 (k : Nat) : Move := (if k < 0x88466c33 then (if k < 0x4521602d then (if k < 0x1a00df06 then (if k < 0xd047d34 then orbit16_0 k else orbit16_1 k) else (if k < 0x33e5ca3b then orbit16_2 k else orbit16_3 k)) else (if k < 0x5e582c97 then (if k < 0x521e10c7 then orbit16_4 k else orbit16_5 k) else (if k < 0x6cf1728f then orbit16_6 k else (if k < 0x7a65ea34 then orbit16_7 k else orbit16_8 k)))) else (if k < 0xc55c89ae then (if k < 0xa32a74fe then (if k < 0x9628bc00 then orbit16_9 k else orbit16_10 k) else (if k < 0xab88521e then orbit16_11 k else (if k < 0xb90f2096 then orbit16_12 k else orbit16_13 k))) else (if k < 0xddd5087e then (if k < 0xce361e6f then orbit16_14 k else orbit16_15 k) else (if k < 0xeb33c7c3 then orbit16_16 k else (if k < 0xf7337cae then orbit16_17 k else orbit16_18 k)))))
-
-private def pickMove (g : List Nat) := match g.length with
-  | 4 => orbit4 (keyRows g)
-  | 7 => orbit7 (keyRows g)
-  | 8 => orbit8 (keyRows g)
-  | 12 => orbit12 (keyRows g)
-  | 13 => orbit13 (keyRows g)
-  | 16 => orbit16 (keyRows g)
-  | _ => trivialMove
-
-
-private def norm2 (g : List Nat) := if 33<edges_ g then g else
-  let move := pickMove g
-  if g=move.source then move.target else g
-private theorem norm2_real {V : Type*} (G : SimpleGraph V) [DecidableRel G.Adj] (l : List V) :
-    ∃ t, t.Perm l ∧ encode G t=norm2 (encode G l) := by
-  unfold norm2
-  split
-  · exact ⟨l,List.Perm.refl _,rfl⟩
-  dsimp only
-  split
-  next e =>
-    let m := pickMove (encode G l)
-    obtain ⟨t,perm,eq⟩ := relabel_real G m.swaps l
-    refine ⟨t,perm,eq.trans ?_⟩
-    change relabel m.swaps (encode G l) = m.target
-    have root : encode G l = m.source := e
-    exact (congrArg (relabel m.swaps) root).trans m.verify
-  next => exact ⟨l,List.Perm.refl _,rfl⟩
-
-
-
-
-private def atlas : List (List Nat) := [[3,2,30,15,560,388,274,146,3,2,6,3,2,2,1,0],
-  [3,12,2113,15,560,388,274,146,3,2,6,3,2,2,1,0],
-  [7,56,258,801,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,290,801,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,386,769,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,386,785,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,386,801,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,1058,2241,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,1090,2177,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,1090,2193,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,1090,2241,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,1538,2241,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,1602,1153,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,1602,2177,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,3074,2241,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,56,3138,2177,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,516,284,801,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,516,284,804,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,528,1602,1169,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,528,1608,1169,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,536,1602,1153,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,536,1608,1153,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,560,290,801,7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,24,3074,2145,7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,40,3138,2081,7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,56,3074,2081,7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,56,3074,2113,7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,56,3138,2049,7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,132,3092,2178,7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,388,3076,2054,7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,388,3092,2050,7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,584,3136,2144,7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,2056,3138,2113,7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,2072,3074,2113,7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,536,578,1153,7,24,194,145,3,2,6,3,2,2,1,0],
-  [7,4228,2308,2308,7,24,194,145,3,2,6,3,2,2,1,0],
-  [15,4144,3076,2194,1170,3,2,6,3,2,6,3,2,2,1,0],
-  [15,2192,2084,2180,1153,3,2,70,3,2,6,3,2,2,1,0],
-  [15,2192,2084,2180,1161,3,2,70,3,2,6,3,2,2,1,0],
-  [15,2192,2084,2180,1169,3,2,70,3,2,6,3,2,2,1,0],
-  [15,2192,2340,2180,1153,3,2,70,3,2,6,3,2,2,1,0],
-  [15,2192,3108,2180,1153,3,2,70,3,2,6,3,2,2,1,0],
-  [15,2192,2084,2082,1092,3,34,68,3,2,6,3,2,2,1,0],
-  [15,2192,2084,2082,1094,3,34,68,3,2,6,3,2,2,1,0]]
-
-structure TrioAtom where
-  mask : Nat
-  cost : Nat
-  miss4 : Nat
-  miss3 : Nat
-  later : Nat
-deriving Inhabited
-structure TriFeature where
-  subset : Nat
-  blocked : Nat
-deriving Inhabited
-
-def tableBits {α : Type*} (xs : List α) (pred : α → Bool) := bits (xs.map pred)
-def missWord (sets : List Nat) (x : Nat) := tableBits sets (fun s=>x &&& s == 0)
-def allowedPair (a b : TrioAtom) := decide (a.mask≤b.mask) && (a.miss4 &&& b.miss4 == 0)
-def fitMask (xs : List TrioAtom) (k : Nat) := tableBits xs (fun a=>decide (a.cost≤k))
-
-def removeHits (fs : Array TriFeature) : Nat → Nat → Nat → Nat
-  | 0,_,pool => pool
-  | t+1,sel,pool => if sel=0 || pool=0 then pool else
-    let i := sel.log2
-    let bad := (fs[i]?.getD default).blocked
-    removeHits fs t (sel % (2^i)) (pool ^^^ (pool &&& bad))
-
-def eachBit (fn : Nat → Bool) : Nat → Nat → Bool
-  | 0,_ => true
-  | s+1,pool => if pool=0 then true else
-    let i := pool.log2
-    fn i && eachBit fn s (pool % (2^i))
-
-def trioTest (as_ : List TrioAtom) (fs : Array TriFeature) (costs : Array Nat) (budget : Nat)
-    (done_ : Nat → Nat → Nat → Bool) :=
-  as_.all fun x => as_.all fun y =>
-    if allowedPair x y && (x.cost+y.cost≤budget) then
-      let pool := x.later &&& y.later &&& costs[budget-x.cost-y.cost]?.getD 0
-      let live := removeHits fs fs.size (x.miss3 &&& y.miss3) pool
-      eachBit (fun k=> done_ x.mask y.mask (as_[k]?.getD default).mask) as_.length live
-    else true
-
-theorem testbit_of_get {α : Type*} (xs : List α) (fn : α→Bool) (i : Nat) {a : α}
-    (h : xs[i]?=some a) : (tableBits xs fn).testBit i=fn a := by
-  induction xs generalizing i with
-  | nil => simp at h
-  | cons x xs ih =>
-    cases i with
-    | zero => simp at h; subst a; cases e : fn x <;> simp [tableBits,bits,e,Nat.testBit]
-    | succ i =>
-      have he := ih i (by simpa using h)
-      change (2*bits (xs.map fn)+(fn x).toNat).testBit (i+1)=fn a
-      rw [Nat.testBit_add_one]
-      cases hh : fn x <;> simpa [hh,half_step,tableBits] using he
-
-theorem visit_hits (fn : Nat → Bool) (n pool i : Nat) (hi : pool.testBit i=true)
-    (sz : pool<2^n) (h : eachBit fn n pool=true) : fn i=true := by
-  induction n generalizing pool with
-  | zero =>
-    have e : pool=0 := by simpa using sz
-    simp [e] at hi
-  | succ n ih =>
-    have nz : pool≠0 := by intro e; simp [e] at hi
-    simp only [eachBit,nz,if_false,Bool.and_eq_true_iff] at h
-    by_cases e : i=pool.log2
-    · simpa [e] using h.1
-    have upper : i≤pool.log2 := by
-      by_contra! hn
-      have lt : pool<2^i := (Nat.lt_log2_self (n:=pool)).trans_le (Nat.pow_le_pow_right (by decide) (by omega))
-      simp [Nat.testBit_lt_two_pow lt] at hi
-    have logle : pool.log2≤n := by
-      by_contra! hn
-      have lp := Nat.log2_self_le nz
-      have mono := Nat.pow_le_pow_right (n:=2) (by decide) (show n+1≤pool.log2 by omega)
-      omega
-    apply ih (pool % 2^pool.log2)
-    · simp [Nat.testBit_mod_two_pow,show i<pool.log2 by omega,hi]
-    · exact (Nat.mod_lt _ (Nat.two_pow_pos _)).trans_le (Nat.pow_le_pow_right (by decide) logle)
-    · exact h.2
-
-theorem remove_keeps (fs : Array TriFeature) (fuel sel pool j : Nat)
-    (bit : pool.testBit j=true)
-    (safe : ∀ i,sel.testBit i=true → ((fs[i]?.getD default).blocked).testBit j=false) :
-    (removeHits fs fuel sel pool).testBit j=true := by
-  induction fuel generalizing sel pool with
-  | zero => exact bit
-  | succ fuel ih =>
-    simp only [removeHits]
-    split
-    · exact bit
-    next h =>
-      have nz : sel≠0 := by intro e; simp [e] at h
-      have v := safe sel.log2 (Nat.testBit_log2 nz)
-      apply ih
-      · simp [Nat.testBit_xor,Nat.testBit_and,bit,v]
-      · intro i hi
-        apply safe i
-        simp only [Nat.testBit_mod_two_pow,Bool.and_eq_true_iff] at hi
-        exact hi.2
-
-def trioValidated (b : List Nat) (as_ : List TrioAtom) (quads : List Nat) (fs : Array TriFeature)
-    (costs : Array Nat) (budget : Nat) :=
-  (quads.all (fun s=>decide ((s,4)∈inds b))) &&
-  (fs.toList.all (fun f=> decide ((f.subset,3)∈inds b) && (f.blocked == tableBits as_ (fun z=>z.mask &&& f.subset == 0)))) &&
-  (as_.all (fun a=>a.cost == countBits b.length a.mask && a.miss4 == missWord quads a.mask &&
-    a.miss3 == missWord (fs.toList.map TriFeature.subset) a.mask && a.later == tableBits as_ (allowedPair a))) &&
-  ((List.range (budget+1)).all (fun k=>decide (costs[k]?=some (fitMask as_ k)))) &&
-  ((usable 6 3 b).all (fun x=>decide (x∈as_.map TrioAtom.mask)))
-
-theorem pair_lim (I : List (Nat × Nat)) (Q cs : List Nat)
-    (qok : ∀ s∈Q,(s,4)∈I) (ok : okContacts 6 I cs=true) :
-    cs.Pairwise (fun x y=>missWord Q x &&& missWord Q y = 0) := by
-  rw [List.pairwise_iff_forall_sublist]
-  intro x y sub
-  apply (and_mask Q _ _).mpr
-  intro m hm hx
-  by_contra! hy
-  have yhit : (y &&& m == 0)=true := by simpa using hy
-  have a := of_decide_eq_true (List.all_eq_true.mp ok (m,4) (qok m hm))
-  have b := (sub.filter (p:=fun z=> z &&& m == 0)).length_le
-  simp [hx,yhit] at b
-  change 4+(cs.filter (fun z=> z &&& m == 0)).length < 6 at a
-  omega
-
-theorem trioTest_sound (b : List Nat) (as_ : List TrioAtom) (Q : List Nat) (fs : Array TriFeature)
-    (costs : Array Nat) (budget : Nat) (done_ : Nat→Nat→Nat→Bool)
-    (verified : trioValidated b as_ Q fs costs budget=true)
-    (passed : trioTest as_ fs costs budget done_=true)
-    (x y z : Nat) (inc : ∀ t∈[x,y,z],t∈usable 6 3 b)
-    (ord : [x,y,z].Pairwise (·≤·)) (ok : okContacts 6 (inds b) [x,y,z]=true)
-    (small : countBits b.length x+countBits b.length y+countBits b.length z≤budget) : done_ x y z=true := by
-  obtain ⟨vleft,cover⟩ := Bool.and_eq_true_iff.mp verified
-  obtain ⟨vhead,costOK⟩ := Bool.and_eq_true_iff.mp vleft
-  obtain ⟨vf,atomsOK⟩ := Bool.and_eq_true_iff.mp vhead
-  obtain ⟨quadsOK,triOK⟩ := Bool.and_eq_true_iff.mp vf
-  have get_ (t) (ht : t∈[x,y,z]) : ∃ a∈as_,a.mask=t := List.mem_map.mp (of_decide_eq_true (List.all_eq_true.mp cover t (inc t ht)))
-  obtain ⟨a,ha,rfl⟩ := get_ x (by simp)
-  obtain ⟨c,hc,rfl⟩ := get_ y (by simp)
-  obtain ⟨e,he,rfl⟩ := get_ z (by simp)
-  obtain ⟨j,hj⟩ : ∃ j,as_[j]?=some e := List.mem_iff_getElem?.mp he
-  have rec_ (w) (hw : w∈as_) := List.all_eq_true.mp atomsOK w hw
-  have A := rec_ a ha
-  have C := rec_ c hc
-  have E := rec_ e he
-  simp only [Bool.and_eq_true_iff,beq_iff_eq] at A C E
-  have pairs := pair_lim (inds b) Q [a.mask,c.mask,e.mask] (fun s hs=>of_decide_eq_true (List.all_eq_true.mp quadsOK s hs)) ok
-  simp [List.pairwise_cons] at pairs ord
-  have ac : allowedPair a c=true := by simp [allowedPair,ord,pairs,A.1.1.2,C.1.1.2]
-  have ae : allowedPair a e=true := by simp [allowedPair,ord,pairs,A.1.1.2,E.1.1.2]
-  have ce : allowedPair c e=true := by simp [allowedPair,ord,pairs,C.1.1.2,E.1.1.2]
-  have enough : a.cost+c.cost+e.cost≤budget := by simpa [A.1.1.1,C.1.1.1,E.1.1.1] using small
-  have hk : budget-a.cost-c.cost ∈ List.range (budget+1) := List.mem_range.mpr (by omega)
-  have costeq := of_decide_eq_true (List.all_eq_true.mp costOK _ hk)
-  have inner := List.all_eq_true.mp (List.all_eq_true.mp passed a ha) c hc
-  simp only [ac,Bool.true_and,show a.cost+c.cost≤budget by omega,decide_true,if_true,costeq,Option.getD_some] at inner
-  have inpool : (a.later &&& c.later &&& fitMask as_ (budget-a.cost-c.cost)).testBit j=true := by
-    rw [A.2,C.2]
-    simp only [Nat.testBit_and,Bool.and_eq_true_iff]
-    exact ⟨⟨(testbit_of_get _ _ _ hj).trans ae,(testbit_of_get _ _ _ hj).trans ce⟩,
-      (testbit_of_get _ _ _ hj).trans (decide_eq_true (by omega))⟩
-  have alive := remove_keeps fs fs.size (a.miss3 &&& c.miss3) _ j inpool (by
-    intro i hi
-    cases hh : fs[i]? with
-    | none => change (0:Nat).testBit j=false; simp
-    | some f =>
-      have fl : fs.toList[i]?=some f := by simpa using hh
-      have hmem : f∈fs.toList := List.mem_iff_getElem?.mpr ⟨i,fl⟩
-      obtain ⟨fi,mask⟩ := Bool.and_eq_true_iff.mp (List.all_eq_true.mp triOK _ hmem)
-      simp only [A.1.2,C.1.2,Nat.testBit_and,Bool.and_eq_true_iff] at hi
-      have si : (fs.toList.map TriFeature.subset)[i]?=some f.subset := by simp [List.getElem?_map,fl]
-      have ax := (testbit_of_get _ _ _ si).symm.trans hi.1
-      have cx := (testbit_of_get _ _ _ si).symm.trans hi.2
-      simp only [Option.getD_some,beq_iff_eq.mp mask,testbit_of_get _ _ _ hj]
-      apply Bool.eq_false_iff.mpr
-      intro ex
-      have h := of_decide_eq_true (List.all_eq_true.mp ok (f.subset,3) (of_decide_eq_true fi))
-      simp [show (a.mask &&& f.subset == 0)=true from ax,show (c.mask &&& f.subset == 0)=true from cx,ex] at h)
-  have cnt : (removeHits fs fs.size (a.miss3 &&& c.miss3) (a.later &&& c.later &&& fitMask as_ (budget-a.cost-c.cost))) < 2^as_.length := by
-    have bound (fs : Array TriFeature) (n s p : Nat) : removeHits fs n s p≤p := by
-      induction n generalizing s p with
-      | zero => rfl
-      | succ n ih =>
-        simp only [removeHits]
-        split
-        · rfl
-        · apply le_trans (ih _ _)
-          apply Nat.le_of_testBit
-          intro i hi
-          by_contra! hh
-          simp [Nat.testBit_xor,Nat.testBit_and,hh] at hi
-    apply (bound ..).trans_lt
-    apply Nat.lt_of_le_of_lt Nat.and_le_right
-    simpa [fitMask,tableBits] using bits_lt (as_.map fun o=>decide (o.cost≤budget-a.cost-c.cost))
-  have answer := visit_hits _ _ _ _ alive cnt inner
-  simpa [hj] using answer
-
-theorem triExtension (norm : List Nat→List Nat) (atlas : List (List Nat))
-    (b : List Nat) (as_ : List TrioAtom) (Q : List Nat) (fs : Array TriFeature)
-    (costs : Array Nat) (budget : Nat) (known : List (List Nat))
-    (bound : 33-edges_ b-3 = budget)
-    (valid : trioValidated b as_ Q fs costs budget=true)
-    (run : trioTest as_ fs costs budget (fun x y z=> decide ([x,y,z]∈known))=true)
-    (close : known.all (fun cs=>decide (norm (attach cs b)∈atlas))=true)
-    {cs : List Nat} (ex : Extension 6 3 b cs) (he : edges_ (attach cs b)≤33) :
-    norm (attach cs b)∈atlas := by
-  obtain ⟨x,y,z,rfl⟩ : ∃ x y z,cs=[x,y,z] :=
-    ⟨_,_,_,List.eq_getElem_of_length_eq_three cs ex.1⟩
-  have en := edges_attached [x,y,z] b
-  simp only [List.length_cons,List.length_nil,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero] at en
-  have cost : countBits b.length x+countBits b.length y+countBits b.length z≤budget := by omega
-  have k := trioTest_sound b as_ Q fs costs budget _ valid run x y z ex.2.1 ex.2.2.2.1 ex.2.2.1 cost
-  exact of_decide_eq_true (List.all_eq_true.mp close [x,y,z] (of_decide_eq_true k))
-private abbrev B2_0 : List Nat := [15,560,388,274,146,3,2,6,3,2,2,1,0]
-private def B2_0opt : List (Nat × Nat) := [(4096,0x5bdb7b6dbdfabffedadbffeaaabfffffffffdbdb7b6dbd),(2048,0x3eb7d6dbebffffffffffffffffeababaaaaabeb7d6dbeb),(1024,0x767ecfff67ffeadbb7b7fffffff9e9e9e7f9f67ecfff67),(3072,0x3636c6db63ffeadbb7b7ffffffe8a8a8a2a8b636c6db63),(512,0x71fe3fff1fbe79ff8f8fdbf9fe7fe7e7fffff1fe3fff1f),(4608,0x51da3b6d1dba39fe8a8bdbe8aa3fe7e7ffffd1da3b6d1d),(1536,0x707e0fff07be68db8787dbf9fe79e1e1e7f9f07e0fff07),(256,0xffffe38ffe9ffb67e7ffebf99ffffff9e678ffffe38ff),(4352,0xbdb7a28bde8bfb65a5bfeaa88bfffff9e678bdb7a28bd),(2304,0xeb7d618ebe9ffb67e7ffebf99eababa8a228eb7d618eb),(128,0x7ff1fe07fffffffffffeb66787e79f9ffe1ffff1fe07ff),(4224,0x5bd17a05bdfabffedadab66282a79f9ffe1fdbd17a05bd),(2176,0x3eb1d603ebfffffffffeb66787e29a9aaa0abeb1d603eb),(384,0xff1fe00ffe9ffb67e7eb62781e79f9f9e078ff1fe00ff),(4480,0xbd17a00bde8bfb65a5ab62280a79f9f9e078bd17a00bd),(2432,0xeb1d600ebe9ffb67e7eb62781e29a9a8a028eb1d600eb),(64,0x7ff001ffffffffffffff8fe07fff807ffffffff001ffff),(4160,0x5bd0016dbdfabffedadb8fe02abf807fffffdbd0016dbd),(2112,0x3eb000dbebffffffffff8fe07fea803aaaaabeb000dbeb),(1088,0x767001ff67ffeadbb7b78fe07ff98069e7f9f67001ff67),(3136,0x363000db63ffeadbb7b78fe07fe88028a2a8b63000db63),(576,0x71f001ff1fbe79ff8f8f8be07e7f8067fffff1f001ff1f),(4672,0x51d0016d1dba39fe8a8b8be02a3f8067ffffd1d0016d1d),(1600,0x707001ff07be68db87878be07e798061e7f9f07001ff07),(192,0x7ff00007fffffffffffe866007e7801ffe1ffff00007ff),(4288,0x5bd00005bdfabffedada866002a7801ffe1fdbd00005bd),(2240,0x3eb00003ebfffffffffe866007e2801aaa0abeb00003eb),(32,0xfffffffffff8e01ffffffffffffff81ff800fffffff),(4128,0xb7b6dbdfabf8e00dbffeaaabfffff81ff800b7b6dbd),(2080,0x7d6dbebffff8e01ffffffffeababa80aa8007d6dbeb),(1056,0xecfff67ffea8a01b7fffffff9e9e981f9800ecfff67),(3104,0x6c6db63ffea8a01b7ffffffe8a8a880a88006c6db63),(544,0xe3fff1fbe798e018fdbf9fe7fe7e781ff800e3fff1f),(4640,0xa3b6d1dba398e008bdbe8aa3fe7e781ff800a3b6d1d),(1568,0xe0fff07be688a0187dbf9fe79e1e181f9800e0fff07),(288,0xffe38ffe9ff86007ffebf99ffffff8067800ffe38ff),(4384,0xb7a28bde8bf86005bfeaa88bfffff8067800b7a28bd),(2336,0x7d618ebe9ff86007ffebf99eababa80228007d618eb),(16,0x7fffffffff67e781fffe7e1fffe07fff80007fffffffff),(2064,0x3eb7d6dbeb67e781fffe7e1fffe03aba80003eb7d6dbeb),(1040,0x767ecfff6767e281b7b67e1fffe069e98000767ecfff67),(3088,0x3636c6db6367e281b7b67e1fffe028a880003636c6db63),(272,0xffffe38ff61e7807e7e7e1f99e07fff80000ffffe38ff),(2320,0xeb7d618eb61e7807e7e7e1f99e03aba80000eb7d618eb),(144,0x7ff1fe07ff67e781fffe360787e01f9f80007ff1fe07ff),(2192,0x3eb1d603eb67e781fffe360787e01a9a80003eb1d603eb),(400,0xff1fe00ff61e7807e7e360781e01f9f80000ff1fe00ff),(2448,0xeb1d600eb61e7807e7e360781e01a9a80000eb1d600eb),(48,0xfffffff67e78001fe7e1fffe07fff8000000fffffff),(2096,0x7d6dbeb67e78001fe7e1fffe03aba80000007d6dbeb),(1072,0xecfff6767e28001b67e1fffe069e98000000ecfff67),(3120,0x6c6db6367e28001b67e1fffe028a880000006c6db63),(304,0xffe38ff61e780007e7e1f99e07fff8000000ffe38ff),(2352,0x7d618eb61e780007e7e1f99e03aba80000007d618eb),(8,0x7fffffffff1fe07ffffe01ffffe000007fffffffffffff),(2056,0x3eb7d6dbeb1fe07ffffe01ffffe000002aaabeb7d6dbeb),(1032,0x767ecfff671fe05bb7b601ffffe0000067f9f67ecfff67),(3080,0x3636c6db631fe05bb7b601ffffe0000022a8b636c6db63),(520,0x71fe3fff1f1e607f8f8e01f9fe6000007ffff1fe3fff1f),(1544,0x707e0fff071e605b878601f9fe60000067f9f07e0fff07),(136,0x7ff1fe07ff1fe07ffffe006787e000007e1ffff1fe07ff),(2184,0x3eb1d603eb1fe07ffffe006787e000002a0abeb1d603eb),(72,0x7ff001ffff1fe07ffffe01e07fe000007ffffff001ffff),(2120,0x3eb000dbeb1fe07ffffe01e07fe000002aaabeb000dbeb),(1096,0x767001ff671fe05bb7b601e07fe0000067f9f67001ff67),(3144,0x363000db631fe05bb7b601e07fe0000022a8b63000db63),(584,0x71f001ff1f1e607f8f8e01e07e6000007ffff1f001ff1f),(1608,0x707001ff071e605b878601e07e60000067f9f07001ff07),(200,0x7ff00007ff1fe07ffffe006007e000007e1ffff00007ff),(2248,0x3eb00003eb1fe07ffffe006007e000002a0abeb00003eb),(24,0x7fffffffff07e001fffe001fffe0000000007fffffffff),(2072,0x3eb7d6dbeb07e001fffe001fffe0000000003eb7d6dbeb),(1048,0x767ecfff6707e001b7b6001fffe000000000767ecfff67),(3096,0x3636c6db6307e001b7b6001fffe0000000003636c6db63),(152,0x7ff1fe07ff07e001fffe000787e0000000007ff1fe07ff),(2200,0x3eb1d603eb07e001fffe000787e0000000003eb1d603eb),(4,0x7fffffffff001ffffffe0000001fffffffffffffffffff),(4100,0x5bdb7b6dbd001ffedada0000001fffffffffdbdb7b6dbd),(516,0x71fe3fff1f0019ff8f8e0000001fe7e7fffff1fe3fff1f),(4612,0x51da3b6d1d0019fe8a8a0000001fe7e7ffffd1da3b6d1d),(260,0xffffe38ff001fb67e7e0000001fffff9e678ffffe38ff),(4356,0xbdb7a28bd001fb65a5a0000001fffff9e678bdb7a28bd),(132,0x7ff1fe07ff001ffffffe000000079f9ffe1ffff1fe07ff),(4228,0x5bd17a05bd001ffedada000000079f9ffe1fdbd17a05bd),(388,0xff1fe00ff001fb67e7e000000079f9f9e078ff1fe00ff),(4484,0xbd17a00bd001fb65a5a000000079f9f9e078bd17a00bd),(68,0x7ff001ffff001ffffffe0000001f807ffffffff001ffff),(4164,0x5bd0016dbd001ffedada0000001f807fffffdbd0016dbd),(580,0x71f001ff1f0019ff8f8e0000001f8067fffff1f001ff1f),(4676,0x51d0016d1d0019fe8a8a0000001f8067ffffd1d0016d1d),(196,0x7ff00007ff001ffffffe00000007801ffe1ffff00007ff),(4292,0x5bd00005bd001ffedada00000007801ffe1fdbd00005bd),(20,0x7fffffffff000781fffe000000007fff80007fffffffff),(276,0xffffe38ff0007807e7e000000007fff80000ffffe38ff),(148,0x7ff1fe07ff000781fffe000000001f9f80007ff1fe07ff),(404,0xff1fe00ff0007807e7e000000001f9f80000ff1fe00ff),(12,0x7fffffffff00007ffffe0000000000007fffffffffffff),(524,0x71fe3fff1f00007f8f8e0000000000007ffff1fe3fff1f),(140,0x7ff1fe07ff00007ffffe0000000000007e1ffff1fe07ff),(76,0x7ff001ffff00007ffffe0000000000007ffffff001ffff),(588,0x71f001ff1f00007f8f8e0000000000007ffff1f001ff1f),(204,0x7ff00007ff00007ffffe0000000000007e1ffff00007ff),(28,0x7fffffffff000001fffe00000000000000007fffffffff),(156,0x7ff1fe07ff000001fffe00000000000000007ff1fe07ff),(2,0x7fffffffff0000000001ffffffffffffffffffffffffff),(4098,0x5bdb7b6dbd0000000001ffeaaabfffffffffdbdb7b6dbd),(1026,0x767ecfff670000000001fffffff9e9e9e7f9f67ecfff67),(514,0x71fe3fff1f0000000001dbf9fe7fe7e7fffff1fe3fff1f),(4610,0x51da3b6d1d0000000001dbe8aa3fe7e7ffffd1da3b6d1d),(1538,0x707e0fff070000000001dbf9fe79e1e1e7f9f07e0fff07),(258,0xffffe38ff0000000001febf99ffffff9e678ffffe38ff),(4354,0xbdb7a28bd0000000001feaa88bfffff9e678bdb7a28bd),(34,0xfffffff0000000001ffffffffffff81ff800fffffff),(4130,0xb7b6dbd0000000001ffeaaabfffff81ff800b7b6dbd),(1058,0xecfff670000000001fffffff9e9e981f9800ecfff67),(546,0xe3fff1f0000000001dbf9fe7fe7e781ff800e3fff1f),(4642,0xa3b6d1d0000000001dbe8aa3fe7e781ff800a3b6d1d),(1570,0xe0fff070000000001dbf9fe79e1e181f9800e0fff07),(290,0xffe38ff0000000001febf99ffffff8067800ffe38ff),(4386,0xb7a28bd0000000001feaa88bfffff8067800b7a28bd),(18,0x7fffffffff00000000007e1fffe07fff80007fffffffff),(1042,0x767ecfff6700000000007e1fffe069e98000767ecfff67),(274,0xffffe38ff00000000007e1f99e07fff80000ffffe38ff),(50,0xfffffff00000000007e1fffe07fff8000000fffffff),(1074,0xecfff6700000000007e1fffe069e98000000ecfff67),(306,0xffe38ff00000000007e1f99e07fff8000000ffe38ff),(10,0x7fffffffff000000000001ffffe000007fffffffffffff),(1034,0x767ecfff67000000000001ffffe0000067f9f67ecfff67),(522,0x71fe3fff1f000000000001f9fe6000007ffff1fe3fff1f),(1546,0x707e0fff07000000000001f9fe60000067f9f07e0fff07),(26,0x7fffffffff0000000000001fffe0000000007fffffffff),(1050,0x767ecfff670000000000001fffe000000000767ecfff67),(6,0x7fffffffff00000000000000001fffffffffffffffffff),(4102,0x5bdb7b6dbd00000000000000001fffffffffdbdb7b6dbd),(518,0x71fe3fff1f00000000000000001fe7e7fffff1fe3fff1f),(4614,0x51da3b6d1d00000000000000001fe7e7ffffd1da3b6d1d),(262,0xffffe38ff00000000000000001fffff9e678ffffe38ff),(4358,0xbdb7a28bd00000000000000001fffff9e678bdb7a28bd),(22,0x7fffffffff0000000000000000007fff80007fffffffff),(278,0xffffe38ff0000000000000000007fff80000ffffe38ff),(14,0x7fffffffff00000000000000000000007fffffffffffff),(526,0x71fe3fff1f00000000000000000000007ffff1fe3fff1f),(30,0x7fffffffff000000000000000000000000007fffffffff),(1,0xffffffffffffffffffffffffffffffffffff),(4097,0xfabffedadbffeaaabfffffffffdbdb7b6dbd),(2049,0xffffffffffffffffeababaaaaabeb7d6dbeb),(1025,0xffeadbb7b7fffffff9e9e9e7f9f67ecfff67),(3073,0xffeadbb7b7ffffffe8a8a8a2a8b636c6db63),(513,0xbe79ff8f8fdbf9fe7fe7e7fffff1fe3fff1f),(4609,0xba39fe8a8bdbe8aa3fe7e7ffffd1da3b6d1d),(1537,0xbe68db8787dbf9fe79e1e1e7f9f07e0fff07),(257,0xe9ffb67e7ffebf99ffffff9e678ffffe38ff),(4353,0xe8bfb65a5bfeaa88bfffff9e678bdb7a28bd),(2305,0xe9ffb67e7ffebf99eababa8a228eb7d618eb),(129,0xfffffffffeb66787e79f9ffe1ffff1fe07ff),(4225,0xfabffedadab66282a79f9ffe1fdbd17a05bd),(2177,0xfffffffffeb66787e29a9aaa0abeb1d603eb),(385,0xe9ffb67e7eb62781e79f9f9e078ff1fe00ff),(4481,0xe8bfb65a5ab62280a79f9f9e078bd17a00bd),(2433,0xe9ffb67e7eb62781e29a9a8a028eb1d600eb),(65,0xffffffffff8fe07fff807ffffffff001ffff),(4161,0xfabffedadb8fe02abf807fffffdbd0016dbd),(2113,0xffffffffff8fe07fea803aaaaabeb000dbeb),(1089,0xffeadbb7b78fe07ff98069e7f9f67001ff67),(3137,0xffeadbb7b78fe07fe88028a2a8b63000db63),(577,0xbe79ff8f8f8be07e7f8067fffff1f001ff1f),(4673,0xba39fe8a8b8be02a3f8067ffffd1d0016d1d),(1601,0xbe68db87878be07e798061e7f9f07001ff07),(193,0xfffffffffe866007e7801ffe1ffff00007ff),(4289,0xfabffedada866002a7801ffe1fdbd00005bd),(2241,0xfffffffffe866007e2801aaa0abeb00003eb),(33,0xffff8e01ffffffffffffff81ff800fffffff),(4129,0xfabf8e00dbffeaaabfffff81ff800b7b6dbd),(2081,0xffff8e01ffffffffeababa80aa8007d6dbeb),(1057,0xffea8a01b7fffffff9e9e981f9800ecfff67),(3105,0xffea8a01b7ffffffe8a8a880a88006c6db63),(545,0xbe798e018fdbf9fe7fe7e781ff800e3fff1f),(4641,0xba398e008bdbe8aa3fe7e781ff800a3b6d1d),(1569,0xbe688a0187dbf9fe79e1e181f9800e0fff07),(289,0xe9ff86007ffebf99ffffff8067800ffe38ff),(4385,0xe8bf86005bfeaa88bfffff8067800b7a28bd),(2337,0xe9ff86007ffebf99eababa80228007d618eb)]
-private def B2_0lim : List Nat := [0x0,0x6d0da18000d51461600161144014540051000000000000,0x7feffdf6d0ffdf7dfd61fddf751f7f547dd46d0da18000,0x7ffffffffefffffffffdffffffdfffff7fff7feffdf6d0,0x7ffffffffffffffffffffffffffffffffffffffffffffe,0x7fffffffffffffffffffffffffffffffffffffffffffff]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem B2_0ok {g : List Nat} (hg : g∈grow 6 2 B2_0) (he : edges_ g≤33) : norm2 g∈atlas := by
-  have opt : tagged 6 2 B2_0=B2_0opt := by decide +kernel
-  have uni : universal (inds B2_0)=0x7fffffffffffffffffffffffffffffffffffffffffffff := by decide +kernel
-  have lim : cells 6 (inds B2_0) [] 6 1=B2_0lim := by decide +kernel
-  have hx := cut_contains (tag_floor 6 2 B2_0) hg he
-  rw [opt,uni,lim] at hx
-  have chk : (cutGrow 2 33 B2_0 B2_0opt 0x7fffffffffffffffffffffffffffffffffffffffffffff B2_0lim).all (fun x=>decide (norm2 x∈atlas))=true := by decide +kernel
-  exact of_decide_eq_true (List.all_eq_true.mp chk _ hx)
-
-private def T0a : List TrioAtom := [⟨6,2,0x3ffc00007,0xffffc00000007ffff,0x10001212424921000000000000008000⟩,
-⟨10,2,0x3ffc00078,0xffffc00000ff80fff,0x4840010400000004000000000000000008000⟩,
-⟨12,2,0x3ffc07c00,0xffffc03ff00000fff,0x801000080200400020080040010010000010⟩,
-⟨14,3,0x3ffc00000,0xffffc000000000fff,0x4849092485212424921484240290890088450⟩,
-⟨17,2,0x3f83ff,0x3fc1ffffff07f,0x1018000406042200⟩,
-⟨18,2,0x1fc003ff,0x7ffc0000fffff07f,0x3800000000e00000000000000007c000⟩,
-⟨33,2,0x3ffc89,0x3ffff70f8ff83,0x2500000000940000000010000025500000⟩,
-⟨36,2,0x3e0c1fc01,0xf83fc1fff0000ff83,0x2000000200e00020000000000020000000⟩,
-⟨40,2,0x3e0ce7c08,0xf83fde3ff00f80f83,0x802000000000800000000000000020000000⟩,
-⟨44,3,0x3e0c07c00,0xf83fc03ff00000f83,0x803800080200e00020080040010038000000⟩,
-⟨65,2,0x3ffd32,0x3ffffb73b3f9c,0x128011000004000000⟩,
-⟨68,2,0x3e701fc02,0xfbc7c1fff00033f9c,0x200400020100000000000000000⟩,
-⟨72,2,0x3e70e7c30,0xfbc7de3ff07380f9c,0x800000000000000000100000000000000000⟩,
-⟨76,3,0x3e7007c00,0xfbc7c03ff00000f9c,0x8010000802004000201c0040010010000000⟩,
-⟨96,2,0x3e03ffc00,0xf807fffff30383f80,0x1002000100400800040100080020020000000⟩,
-⟨97,3,0x3ffc00,0x3ffff30383f80,0x12825001284a094004a128095425025500000⟩,
-⟨100,3,0x3e001fc00,0xf807c1fff00003f80,0x1002000100700e00070100080020020000000⟩,
-⟨104,3,0x3e00e7c00,0xf807de3ff00380f80,0x1c02000100400800040100080020020000000⟩,
-⟨108,4,0x3e0007c00,0xf807c03ff00000f80,0x1c038001c0700e000701c00e0038038000000⟩,
-⟨129,2,0x169f76,0x2ede7df5f53fc,0xe00010000004000000⟩,
-⟨130,2,0xff000376,0x7fd9c0000df5f53fc,0x4000010401000004100e00200080000000000⟩,
-⟨132,2,0xff009c06,0x7fd9c0de7000753fc,0x200400020e00000000000000000⟩,
-⟨134,3,0xff000006,0x7fd9c0000000753fc,0x4000010401212424921e00200080000000000⟩,
-⟨136,2,0xff061c70,0x7fd9ce1e70f5803fc,0x800000000000000000e00000000000000000⟩,
-⟨138,3,0xff000070,0x7fd9c00000f5803fc,0x4840010401000004100e00200080000000000⟩,
-⟨140,3,0xff001c00,0x7fd9c01e7000003fc,0x801000080200400020e84040010010000000⟩,
-⟨142,4,0xff000000,0x7fd9c0000000003fc,0x4849092485212424921e84240290890000000⟩,
-⟨144,2,0x1f168376,0x7d9eec07df5f507c,0xe01400000000000000⟩,
-⟨145,3,0x168376,0x2ec07df5f507c,0xe01418000400000000⟩,
-⟨146,3,0x1f000376,0x7d9c0000df5f507c,0xe000038e0380000e380e01f001c0000000000⟩,
-⟨192,2,0xe7169d32,0x7bc1eede7971b139c,0xffe000000000000000⟩,
-⟨193,3,0x169d32,0x2ede7971b139c,0xffe011000000000000⟩,
-⟨196,3,0xe7009c02,0x7bc1c0de70003139c,0x200400020ffe040000000000000⟩,
-⟨200,3,0xe7061c30,0x7bc1ce1e70718039c,0x800000000000000000ffe000010000000000⟩,
-⟨204,4,0xe7001c00,0x7bc1c01e70000039c,0x801000080200400020ffe040010000000000⟩,
-⟨257,2,0x39e7cf,0x37ef9fbe7fce7,0x4000000000010000000000000⟩,
-⟨258,2,0x339c003cf,0xbdfe40000fbe7fce7,0x10000004004000000000000000000000⟩,
-⟨260,2,0x339c1e407,0xbdfe41ef90007fce7,0x207420020000000000000000000⟩,
-⟨262,3,0x339c00007,0xbdfe400000007fce7,0x10001217424921000000000000000000⟩,
-⟨272,2,0x19f983cf,0x5fe77c19fbe7f067,0x4000000000000000000000000⟩,
-⟨273,3,0x3983cf,0x37c19fbe7f067,0x4000000001018000000000000⟩,
-⟨274,3,0x19c003cf,0x5fe40000fbe7f067,0x3800000400f000000000000000000000⟩,
-⟨288,2,0x320f9e489,0xb83e77ef970e0fc83,0x20000000049c0000000000000000000000⟩,
-⟨289,3,0x39e489,0x37ef970e0fc83,0x25000000049c0000000010000000000000⟩,
-⟨292,3,0x320c1e401,0xb83e41ef90000fc83,0x2000000207ff0020000000000000000000⟩,
-⟨513,2,0x2b6add,0x3b77aededed6b,0x1c000000000000000000010000000000000⟩,
-⟨514,2,0x35ac002dd,0xdefe80000ededed6b,0x1c012000000004000000000000000000000⟩,
-⟨516,2,0x35ac16805,0xdefe8177a0005ed6b,0x1c000000200400020000000000000000000⟩,
-⟨518,3,0x35ac00005,0xdefe800000005ed6b,0x1c012001212424921000000000000000000⟩,
-⟨520,2,0x35aca6858,0xdefe9a37a0de80d6b,0x81d080080000000000000000000000000000⟩,
-⟨522,3,0x35ac00058,0xdefe800000de80d6b,0x485d092484000004000000000000000000000⟩,
-⟨524,3,0x35ac06800,0xdefe8037a00000d6b,0x81d080080200400020080040000000000000⟩,
-⟨526,4,0x35ac00000,0xdefe8000000000d6b,0x485d092485212424921484240000000000000⟩,
-⟨528,2,0x1aeb02dd,0x6febb41aedede06b,0x1c000000000000000000000000000000000⟩,
-⟨529,3,0x2b02dd,0x3b41aedede06b,0x1c000000000000000001000000000000000⟩,
-⟨530,3,0x1ac002dd,0x6fe80000edede06b,0x1c03f00000000e000000000000000000000⟩,
-⟨544,2,0x340eb6889,0xd83ebb77a60e8ed03,0x1ffc0000000800000000000000000000000⟩,
-⟨545,3,0x2b6889,0x3b77a60e8ed03,0x1ffc0000000940000000000000000000000⟩,
-⟨548,3,0x340c16801,0xd83e8177a0000ed03,0x1ffc0000200e00020000000000000000000⟩,
-⟨552,3,0x340ca6808,0xd83e9a37a00e80d03,0x81ffc0080000800000000000000000000000⟩,
-⟨556,4,0x340c06800,0xd83e8037a00000d03,0x81ffc0080200e00020080000000000000000⟩,
-⟨768,2,0x318e962cd,0x9cfe33678e9e5ec63,0x1c000000007000000000000000000000000⟩,
-⟨769,3,0x2962cd,0x33678e9e5ec63,0x1c000000007000000000000000000000000⟩,
-⟨770,3,0x318c002cd,0x9cfe00000e9e5ec63,0x1c012000007004800000000000000000000⟩,
-⟨772,3,0x318c16005,0x9cfe016780005ec63,0x1c000000207420020000000000000000000⟩,
-⟨774,4,0x318c00005,0x9cfe000000005ec63,0x1c012001217424921000000000000000000⟩,
-⟨784,3,0x18e902cd,0x4fe33418e9e5e063,0x1c000000007000000000000000000000000⟩,
-⟨785,4,0x2902cd,0x33418e9e5e063,0x1c000000007000000000000000000000000⟩,
-⟨786,4,0x18c002cd,0x4fe00000e9e5e063,0x1c03f00000700fc00000000000000000000⟩,
-⟨800,3,0x300e96089,0x983e3367860e0ec03,0x1ffc0000007ff0000000000000000000000⟩,
-⟨801,4,0x296089,0x3367860e0ec03,0x1ffc0000007ff0000000000000000000000⟩,
-⟨804,4,0x300c16001,0x983e016780000ec03,0x1ffc0000207ff0020000000000000000000⟩,
-⟨1025,2,0x3e3bf8,0x3fbaefffe8739,0x8300400020000000000000000000000000000⟩,
-⟨1026,2,0x1ce4003f8,0xef6b80000fffe8739,0x8300010000000004000000000000000000000⟩,
-⟨1032,2,0x1ce4e3878,0xef6b9e3ae0ff80739,0xffe0000000000000000000000000000000000⟩,
-⟨1034,3,0x1ce400078,0xef6b800000ff80739,0xffe0010400000004000000000000000000000⟩,
-⟨1040,2,0xe7e03f8,0x76bbf80efffe8039,0x8300020800000000000000000000000000000⟩,
-⟨1041,3,0x3e03f8,0x3f80efffe8039,0x8310624830000000000000000000000000000⟩,
-⟨1042,3,0xe4003f8,0x76b80000fffe8039,0x830003880000000e000000000000000000000⟩,
-⟨1056,2,0x1c07e3888,0xe82bbfbae70f88701,0x8302000000000800000000000000000000000⟩,
-⟨1057,3,0x3e3888,0x3fbae70f88701,0x8302500020000940000000000000000000000⟩,
-⟨1064,3,0x1c04e3808,0xe82b9e3ae00f80701,0xffe2000100000800000000000000000000000⟩,
-⟨1088,2,0x1c63e3930,0xeb43bfbaeb73a0718,0x8300000000000000000000000000000000000⟩,
-⟨1089,3,0x3e3930,0x3fbaeb73a0718,0x8300400020000000000000000000000000000⟩,
-⟨1096,3,0x1c60e3830,0xeb439e3ae07380718,0xffe0000000000000000000000000000000000⟩,
-⟨1120,3,0x1c03e3800,0xe803bfbae30380700,0x9382000100400800000000000000000000000⟩,
-⟨1121,4,0x3e3800,0x3fbae30380700,0x93825001284a0940000000000000000000000⟩,
-⟨1128,4,0x1c00e3800,0xe8039e3ae00380700,0xffe2000100400800000000000000000000000⟩,
-⟨1152,2,0xce161b70,0x6f49ae9a6df5e0338,0x8300000000000000000000000000000000000⟩,
-⟨1153,3,0x161b70,0x2e9a6df5e0338,0x8300400020000000000000000000000000000⟩,
-⟨1154,3,0xce000370,0x6f4980000df5e0338,0xe300010401000000000000000000000000000⟩,
-⟨1160,3,0xce061870,0x6f498e1a60f580338,0xffe0000000000000000000000000000000000⟩,
-⟨1162,4,0xce000070,0x6f49800000f580338,0xffe0010401000000000000000000000000000⟩,
-⟨1168,3,0xe160370,0x749ae806df5e0038,0x8300020800000000000000000000000000000⟩,
-⟨1169,4,0x160370,0x2e806df5e0038,0x8310624830000000000000000000000000000⟩,
-⟨1170,4,0xe000370,0x74980000df5e0038,0xe300038e03800000000000000000000000000⟩,
-⟨1216,3,0xc6161930,0x6b41ae9a6971a0318,0x8300000000000000000000000000000000000⟩,
-⟨1217,4,0x161930,0x2e9a6971a0318,0x8300400020000000000000000000000000000⟩,
-⟨1224,4,0xc6061830,0x6b418e1a607180318,0xffe0000000000000000000000000000000000⟩,
-⟨1536,2,0x14a6a2ad8,0xce6abb32aedec8529,0x831c624830000000000000000000000000000⟩,
-⟨1537,3,0x2a2ad8,0x3b32aedec8529,0x831c624830000000000000000000000000000⟩,
-⟨1538,3,0x14a4002d8,0xce6a80000edec8529,0x831c63f830000000000000000000000000000⟩,
-⟨1544,3,0x14a4a2858,0xce6a9a32a0de80529,0xfffffffffc000000000000000000000000000⟩,
-⟨1546,4,0x14a400058,0xce6a800000de80529,0xfffffffffc000000000000000000000000000⟩,
-⟨1552,3,0xa6a02d8,0x66abb00aedec8029,0x831c624830000000000000000000000000000⟩,
-⟨1553,4,0x2a02d8,0x3b00aedec8029,0x831c624830000000000000000000000000000⟩,
-⟨1554,4,0xa4002d8,0x66a80000edec8029,0x831c63f830000000000000000000000000000⟩,
-⟨1568,3,0x1406a2888,0xc82abb32a60e88501,0x831ffe4830000000000000000000000000000⟩,
-⟨1569,4,0x2a2888,0x3b32a60e88501,0x831ffe4830000000000000000000000000000⟩,
-⟨1576,4,0x1404a2808,0xc82a9a32a00e80501,0xfffffffffc000000000000000000000000000⟩,
-⟨2049,2,0x35d7a7,0x3dfd5fe97fad6,0x0⟩,
-⟨2050,2,0x2b58003a7,0xf7b540000fe97fad6,0x10000000000000000000000000000000⟩,
-⟨2052,2,0x2b581d407,0xf7b541fd50007fad6,0x0⟩,
-⟨2054,3,0x2b5800007,0xf7b5400000007fad6,0x10000000000000000000000000000000⟩,
-⟨2064,2,0x15b583a7,0x7b57dc15fe97f056,0x0⟩,
-⟨2065,3,0x3583a7,0x3dc15fe97f056,0x0⟩,
-⟨2066,3,0x158003a7,0x7b540000fe97f056,0x38000000000000000000000000000000⟩,
-⟨2080,2,0x2a0b5d481,0xf0357dfd57090fa82,0x2000000000000000000000000000000000⟩,
-⟨2081,3,0x35d481,0x3dfd57090fa82,0x2500000000000000000000000000000000⟩,
-⟨2084,3,0x2a081d401,0xf03541fd50000fa82,0x2000000000000000000000000000000000⟩,
-⟨2112,2,0x2a535d522,0xf3857dfd5b6133a94,0x0⟩,
-⟨2113,3,0x35d522,0x3dfd5b6133a94,0x0⟩,
-⟨2116,3,0x2a501d402,0xf38541fd500033a94,0x0⟩,
-⟨2144,3,0x2a035d400,0xf0057dfd530103a80,0x1002000000000000000000000000000000000⟩,
-⟨2145,4,0x35d400,0x3dfd530103a80,0x1282500000000000000000000000000000000⟩,
-⟨2148,4,0x2a001d400,0xf00541fd500003a80,0x1002000000000000000000000000000000000⟩,
-⟨2176,2,0xb5149726,0x77916cdc5de1752d4,0x0⟩,
-⟨2177,3,0x149726,0x2cdc5de1752d4,0x0⟩,
-⟨2178,3,0xb5000326,0x779140000de1752d4,0x4000000000000000000000000000000000000⟩,
-⟨2180,3,0xb5009406,0x779140dc5000752d4,0x0⟩,
-⟨2182,4,0xb5000006,0x779140000000752d4,0x4000000000000000000000000000000000000⟩,
-⟨2192,3,0x15148326,0x7916cc05de175054,0x0⟩,
-⟨2193,4,0x148326,0x2cc05de175054,0x0⟩,
-⟨2194,4,0x15000326,0x79140000de175054,0xe000000000000000000000000000000000000⟩,
-⟨2240,3,0xa5149522,0x73816cdc596131294,0x0⟩,
-⟨2241,4,0x149522,0x2cdc596131294,0x0⟩,
-⟨2244,4,0xa5009402,0x738140dc500031294,0x0⟩,
-⟨2304,2,0x231b1c787,0xb5b475ed1fa87f8c6,0x0⟩,
-⟨2305,3,0x31c787,0x35ed1fa87f8c6,0x0⟩,
-⟨2306,3,0x231800387,0xb5b440000fa87f8c6,0x0⟩,
-⟨2308,3,0x23181c407,0xb5b441ed10007f8c6,0x0⟩,
-⟨2310,4,0x231800007,0xb5b4400000007f8c6,0x0⟩,
-⟨2320,3,0x11b18387,0x5b475c11fa87f046,0x0⟩,
-⟨2321,4,0x318387,0x35c11fa87f046,0x0⟩,
-⟨2322,4,0x11800387,0x5b440000fa87f046,0x0⟩,
-⟨2336,3,0x220b1c481,0xb03475ed17080f882,0x0⟩,
-⟨2337,4,0x31c481,0x35ed17080f882,0x0⟩,
-⟨2340,4,0x22081c401,0xb03441ed10000f882,0x0⟩]
-private def T0f : Array TriFeature := #[⟨2240,0x3ff80003fffffffffff8000003ff⟩,
-⟨1216,0xffe0000ffc000000000fffffffff8000003ff⟩,
-⟨1568,0x1ffffc71fc00000000000000003fffff83c3f⟩,
-⟨2336,0x7ffff1c7f0000ffe007fff83c3f⟩,
-⟨800,0x1ffc71fc007ff1c7f0000000007fff83c3f⟩,
-⟨2144,0x7f8ff007f1fe0ffe3f83ff8003f⟩,
-⟨1120,0x1fe3fc01fc0000000001fe0ffe3f83ff8003f⟩,
-⟨1552,0xe3fc7ffe3c0000000000000001c7fc7ffffcf⟩,
-⟨2320,0x38ff1fff8f001f1fe007c7ffffcf⟩,
-⟨784,0x1c7ffe3c0071fff8f0000000007c7ffffcf⟩,
-⟨2192,0x38f800ff8fe3ff1ffc780007ffcf⟩,
-⟨1168,0xe3e003fe3c000000000e3ff1ffc780007ffcf⟩,
-⟨1544,0xfffffffffc0000000000000001ff9f879ccf1⟩,
-⟨1160,0xffe003fffc000000000ffe7e1fff80001ccf1⟩,
-⟨1096,0xffe3fc0ffc000000000ffe7e1fff8387800f1⟩,
-⟨200,0xffe0000ffdf380001f3ffe7e1fff8000000f1⟩,
-⟨1064,0x1ffffc71fc0000000001fe0e1e3f9f8780c31⟩,
-⟨552,0x1ffffc71fc003e70c7300000003f9f8780c31⟩,
-⟨104,0x1fe3fc01fc738e700731fe0e1e3f838780031⟩,
-⟨2308,0x3fffffffff000be66002f99ad572⟩,
-⟨772,0xf9db7cc007ffffff0000000002f99ad572⟩,
-⟨2180,0x3ff800ffff7cebe66f980002d572⟩,
-⟨2116,0x3ff8ff03ff7cebe66f9839980172⟩,
-⟨196,0x7ce00007cfff80003ff7cebe66f9800000172⟩,
-⟨2084,0x7ffff1c7f1ce0e6639af9981432⟩,
-⟨548,0x1cef9c31cc007ff1c7f000000039af9981432⟩,
-⟨292,0xf9c31cc7ffff1c7f0000e66002f9981432⟩,
-⟨100,0x1ce39c01cc7f8ff007f1ce0e6639839980032⟩,
-⟨524,0x7cef9db7cc003e76df30000000f98f818c470⟩,
-⟨140,0x7ce001b7cdf38006df37ce3e06f980000c470⟩,
-⟨76,0x7ce39c07cdf38e701f37ce3e06f9838180070⟩,
-⟨44,0x1cef9c31cc73be70c731ce0e06398f8180430⟩,
-⟨1538,0xed7daffed40000000000000001dafdaafffd4⟩,
-⟨2306,0x3b5f6bffb5001f6aa007daafffd4⟩,
-⟨770,0x1daffed40076bffb50000000007daafffd4⟩,
-⟨2178,0x3b5800ffb5ed7f6abda80007ffd4⟩,
-⟨1154,0xed6003fed4000000000ed7f6abda80007ffd4⟩,
-⟨2066,0x385f0bff85e17f0abc2fc2afffc4⟩,
-⟨1042,0xe17c2ffe14000000000e17f0abc2fc2afffc4⟩,
-⟨530,0xe17c2ffe140070bff850000001c2fc2afffc4⟩,
-⟨274,0x1c2ffe1785f0bff85001f0aa007c2afffc4⟩,
-⟨146,0xe16003fe1785800ff85e17f0abc280007ffc4⟩,
-⟨1034,0xed7daffed4000000000ed6760bda9d829ccd0⟩,
-⟨522,0xed7daffed4003636db10000001da9d829ccd0⟩,
-⟨138,0xed6003fed5b18006db1ed6760bda80001ccd0⟩,
-⟨2054,0x3b5f6bffb56c6b622d8ad88ad550⟩,
-⟨518,0x6c6d8db6c40076bffb50000000d8ad88ad550⟩,
-⟨262,0xd8db6c7b5f6bffb5000b622002d88ad550⟩,
-⟨134,0x6c6001b6c7b5800ffb56c6b622d880002d550⟩,
-⟨14,0x6c6d8db6c5b1b636db16c63602d88d808c450⟩,
-⟨1537,0xb7b6f6db7800000000000000016f76ff77baf⟩,
-⟨2305,0x2dedbdb6de001dbfc0076ff77baf⟩,
-⟨769,0x16f6db78005bdb6de00000000076ff77baf⟩,
-⟨2177,0x2de800b6deb7bdbfd6f000077baf⟩,
-⟨1153,0xb7a002db78000000000b7bdbfd6f000077baf⟩,
-⟨2113,0x2de8bd02deb7bdbfd6f02ff003af⟩,
-⟨1089,0xb7a2f40b78000000000b7bdbfd6f02ff003af⟩,
-⟨193,0xb7a0000b7ade80002deb7bdbfd6f0000003af⟩,
-⟨2081,0x5edbd145e17a0bfc2f76ff0382f⟩,
-⟨1057,0x17b6f4517800000000017a0bfc2f76ff0382f⟩,
-⟨545,0x17b6f45178005bd145e00000002f76ff0382f⟩,
-⟨289,0x16f451785edbd145e0000bfc0076ff0382f⟩,
-⟨97,0x17a2f401785e8bd005e17a0bfc2f02ff0002f⟩,
-⟨2065,0x28ed1db68ea3bd1fd47747f77b8f⟩,
-⟨1041,0xa3b476da38000000000a3bd1fd47747f77b8f⟩,
-⟨529,0xa3b476da380051db68e000000147747f77b8f⟩,
-⟨273,0x1476da3a8ed1db68e001d1fc00747f77b8f⟩,
-⟨145,0xa3a002da3a8e800b68ea3bd1fd47000077b8f⟩]
-private def T0c : Array Nat := #[0x0,0x0,0x2004125c008010497002122e4b848b85df7,0x25e4bcfffc9792f3fff25efeffffbfbfbffff,0xfffffffffffffffffffffffffffffffffffff,0xfffffffffffffffffffffffffffffffffffff,0xfffffffffffffffffffffffffffffffffffff,0xfffffffffffffffffffffffffffffffffffff,0xfffffffffffffffffffffffffffffffffffff,0xfffffffffffffffffffffffffffffffffffff,0xfffffffffffffffffffffffffffffffffffff]
-private abbrev T0b : List Nat := [7,24,130,145,3,2,6,3,2,2,1,0]
-private def T0q : List Nat := [1224,1576,1128,2244,2340,804,2148,204,556,108,1554,2322,786,2194,1170,1546,1162,2310,774,2182,526,142,2241,1217,1569,2337,801,2145,1121,1553,2321,785,2193,1169]
-private def T0k : List (List Nat) := [[14,129,801],[14,145,801],[14,193,769],[14,193,785],[14,193,801],[14,513,2241],[14,529,2241],[14,545,2177],[14,545,2193],[14,545,2241],[14,769,1217],[14,769,2241],[14,801,1153],[14,801,2177],[14,1537,2241],[14,1569,2177],[97,1026,2310],[97,1034,2306],[97,1034,2310],[97,1034,2322],[97,1042,2310],[97,1154,2310],[97,1162,2306],[97,1538,2054],[97,1538,2182],[97,1538,2310],[97,1546,2050],[97,1546,2054],[97,1546,2066],[97,1546,2178],[97,1546,2306],[97,1554,2054],[129,142,800],[129,142,801],[129,142,804],[129,526,801],[132,800,1169],[132,801,1169],[132,804,1041],[132,804,1169],[132,804,1553],[134,800,1153],[134,800,1169],[134,800,1217],[134,801,1153],[134,804,1041],[134,804,1153],[140,145,800],[140,145,801],[140,145,804],[140,800,1169],[140,800,2193],[140,804,1041],[142,145,800],[142,193,769],[142,193,800],[142,513,2241],[142,545,2177],[142,800,1153],[142,800,2177],[145,204,800],[146,1056,2340],[146,1057,2340],[146,1064,2336],[146,1064,2337],[146,1064,2340],[146,1120,2340],[146,1128,2336],[146,1568,2084],[146,1568,2148],[146,1568,2340],[146,1569,2084],[146,1576,2080],[146,1576,2081],[146,1576,2084],[146,1576,2144],[146,1576,2336],[193,526,769],[196,772,1041],[196,772,1169],[196,772,1553],[196,774,1041],[196,800,1169],[196,804,1041],[204,772,1041],[513,526,2240],[513,526,2241],[513,526,2244],[516,1041,2244],[516,1169,2244],[516,1553,2240],[516,1553,2241],[516,1553,2244],[518,1041,2244],[518,1537,2240],[518,1537,2241],[518,1537,2244],[518,1553,2240],[518,1569,2240],[524,529,2240],[524,529,2241],[524,529,2244],[524,785,2240],[524,1041,2244],[524,1553,2240],[526,529,2240],[526,545,2177],[526,545,2240],[526,769,2240],[526,1537,2240],[529,556,2240],[548,1041,2180],[548,1041,2182],[548,1041,2244],[548,1169,2180],[548,1553,2180],[548,1553,2240],[556,1041,2180],[772,1041,2244],[772,1553,2240],[774,1537,2240],[800,1153,2182],[800,1169,2180],[804,1041,2180],[1026,1121,2308],[1026,1121,2310],[1026,1121,2340],[1026,2145,2310],[1034,1121,2306],[1034,1121,2308],[1034,2145,2306],[1042,1120,2308],[1042,1120,2310],[1042,1120,2340],[1042,1121,2308],[1042,1128,2308],[1056,1170,2308],[1056,1170,2310],[1056,1170,2340],[1056,2194,2340],[1057,1154,2308],[1057,1154,2310],[1057,1154,2340],[1057,1162,2308],[1057,1170,2308],[1064,1170,2308],[1064,1170,2336],[1064,2194,2336],[1120,1170,2308],[1120,1554,2308],[1121,1154,2308],[1121,1538,2054],[1121,1538,2308],[1121,1546,2050],[1154,1569,2308],[1170,1568,2084],[1170,1568,2308],[1170,1576,2080],[1538,2054,2145],[1544,2050,2145],[1544,2054,2145],[1544,2066,2144],[1544,2066,2145],[1544,2066,2148],[1544,2080,2194],[1544,2081,2178],[1544,2081,2182],[1544,2081,2194],[1544,2084,2194],[1544,2144,2194],[1544,2144,2322],[1544,2145,2178],[1544,2145,2306],[1544,2178,2337],[1544,2194,2336],[1546,2050,2145],[1546,2066,2144],[1546,2080,2194],[1546,2081,2178],[1568,2084,2194],[1576,2050,2145],[1576,2066,2144],[1576,2080,2194],[1576,2081,2178]]
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T0checked : trioTest T0a T0f T0c 10 (fun x y z=>decide ([x,y,z]∈T0k))=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T0valid : trioValidated T0b T0a T0q T0f T0c 10=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T0close : T0k.all (fun cs=>decide (norm2 (attach cs T0b)∈atlas))=true := by decide +kernel
-private theorem B3_0ok {cs : List Nat} (ex : Extension 6 3 T0b cs) (he : edges_ (attach cs T0b)≤33) : norm2 (attach cs T0b)∈atlas :=
-  triExtension norm2 atlas T0b T0a T0q T0f T0c 10 T0k (by decide +kernel) T0valid T0checked T0close ex he
-private def T1a : List TrioAtom := [⟨6,2,0x3ffc0007,0xffffc0000007ffff,0x400048490924840000000000008000⟩,
-⟨10,2,0x3ffc0038,0xffffc00003f80fff,0x24200410040000104010008002000008040⟩,
-⟨12,2,0x3ffc1f00,0xffffc07fe0000fff,0x4010002008010000802001000401000010⟩,
-⟨14,3,0x3ffc0000,0xffffc00000000fff,0x2429249214849092485210900a429088450⟩,
-⟨17,2,0x3e0ff,0x3f83fffff07f,0x40600000042200⟩,
-⟨18,2,0x1fc00ff,0x7ffc0001ffff07f,0xe0004000038400000000000007c000⟩,
-⟨33,2,0x3ff01,0x3fffec38ff83,0x24000012825001280000500002500000⟩,
-⟨36,2,0x3e0c7f01,0xf83fc3ffe000ff83,0x20000008038000800000000002000000⟩,
-⟨40,2,0x3e0d9f00,0xf83fdc7fe0380f83,0x4020000000020000002000000402000000⟩,
-⟨44,3,0x3e0c1f00,0xf83fc07fe0000f83,0x4038002008038000802001000403800000⟩,
-⟨65,2,0x3ff5a,0x3ffff5db3f9c,0x4a00440000000000⟩,
-⟨68,2,0x3e707f02,0xfbc7c3ffe0033f9c,0x8010000804000000000000000⟩,
-⟨72,2,0x3e719f18,0xfbc7dc7fe1d80f9c,0x4000000000000000007000000400000000⟩,
-⟨76,3,0x3e701f00,0xfbc7c07fe0000f9c,0x4010002008010000807001000401000000⟩,
-⟨96,2,0x3e03ff00,0xf807ffffe4183f80,0x8020004010020001004002000802000000⟩,
-⟨97,3,0x3ff00,0x3fffe4183f80,0x9424004a12825001284a02550942500000⟩,
-⟨100,3,0x3e007f00,0xf807c3ffe0003f80,0x802000401c038001c04002000802000000⟩,
-⟨104,3,0x3e019f00,0xf807dc7fe0180f80,0xe020004010020001007002000e02000000⟩,
-⟨108,4,0x3e001f00,0xf807c07fe0000f80,0xe03800701c038001c07003800e03800000⟩,
-⟨129,2,0x3a7fe,0x3dbcffff53fc,0x38000400000000000⟩,
-⟨130,2,0xff000fe,0x7fd9c0001fff53fc,0x20000410040000104038008002000000000⟩,
-⟨136,2,0xff18738,0x7fd9dc3ce3f803fc,0x4000000000000000038000000000000000⟩,
-⟨138,3,0xff00038,0x7fd9c00003f803fc,0x24200410040000104038008002000000000⟩,
-⟨144,2,0x1f3a0fe,0x7d9fd80ffff507c,0x38050000000000000⟩,
-⟨145,3,0x3a0fe,0x3d80ffff507c,0x38050600000000000⟩,
-⟨146,3,0x1f000fe,0x7d9c0001fff507c,0x70000e380e000038e03807c007000000000⟩,
-⟨192,2,0xe73a75a,0x7bc1fdbcf5db139c,0x3ff80000000000000⟩,
-⟨193,3,0x3a75a,0x3dbcf5db139c,0x3ff80440000000000⟩,
-⟨200,3,0xe718718,0x7bc1dc3ce1d8039c,0x400000000000000003ff80000400000000⟩,
-⟨257,2,0x279e7,0x2fdf3ee7fce7,0x100000000000400000000000⟩,
-⟨258,2,0x339c00e7,0xbdfe40001ee7fce7,0x400040100104000000000000000000⟩,
-⟨260,2,0x339c7907,0xbdfe43df2007fce7,0x81d0800800000000000000000⟩,
-⟨262,3,0x339c0007,0xbdfe40000007fce7,0x4000485d0924840000000000000000⟩,
-⟨272,2,0x19e60e7,0x5fe6f833ee7f067,0x40100240000000000000000000⟩,
-⟨273,3,0x260e7,0x2f833ee7f067,0xe0100248000060600000000000⟩,
-⟨274,3,0x19c00e7,0x5fe40001ee7f067,0xe000401003c4000000000000000000⟩,
-⟨288,2,0x320e7901,0xb83e6fdf2c20fc83,0x20000008127000000000000000000000⟩,
-⟨289,3,0x27901,0x2fdf2c20fc83,0x2400001e927001280000500000000000⟩,
-⟨292,3,0x320c7901,0xb83e43df2000fc83,0x200000081ffc00800000000000000000⟩,
-⟨513,2,0xdaad,0x36ef5b6ded6b,0xc0000000000000000000400000000000⟩,
-⟨514,2,0x35ac00ad,0xdefe80001b6ded6b,0xc0480040000104000000000000000000⟩,
-⟨516,2,0x35ac5a05,0xdefe82ef4005ed6b,0xc0000008010000800000000000000000⟩,
-⟨518,3,0x35ac0005,0xdefe80000005ed6b,0xc0480048490924840000000000000000⟩,
-⟨520,2,0x35ac9a28,0xdefe946f43680d6b,0x40d2002000000000000000000000000000⟩,
-⟨522,3,0x35ac0028,0xdefe800003680d6b,0x242d2492140000104010008000000000000⟩,
-⟨524,3,0x35ac1a00,0xdefe806f40000d6b,0x40d2002008010000802001000000000000⟩,
-⟨526,4,0x35ac0000,0xdefe800000000d6b,0x242d2492148490924852109000000000000⟩,
-⟨528,2,0x1acc0ad,0x6feb6835b6de06b,0xc0000000000000000000000000000000⟩,
-⟨529,3,0xc0ad,0x36835b6de06b,0xc0000000000000000040000000000000⟩,
-⟨530,3,0x1ac00ad,0x6fe80001b6de06b,0xc0fc0040000384000000000000000000⟩,
-⟨544,2,0x340cda01,0xd83eb6ef4828ed03,0xff000000020000000000000000000000⟩,
-⟨545,3,0xda01,0x36ef4828ed03,0xff000012825001280000000000000000⟩,
-⟨548,3,0x340c5a01,0xd83e82ef4000ed03,0xff000008038000800000000000000000⟩,
-⟨552,3,0x340c9a00,0xd83e946f40280d03,0x40ff002000020000002000000000000000⟩,
-⟨556,4,0x340c1a00,0xd83e806f40000d03,0x40ff002008038000802000000000000000⟩,
-⟨768,2,0x318c58a5,0x9cfe26cf1a65ec63,0xc00000001c0000000000000000000000⟩,
-⟨769,3,0x58a5,0x26cf1a65ec63,0xc00000001c0000000000000000000000⟩,
-⟨770,3,0x318c00a5,0x9cfe00001a65ec63,0xc04800401c0124000000000000000000⟩,
-⟨772,3,0x318c5805,0x9cfe02cf0005ec63,0xc00000081d0800800000000000000000⟩,
-⟨774,4,0x318c0005,0x9cfe00000005ec63,0xc04800485d0924840000000000000000⟩,
-⟨784,3,0x18c40a5,0x4fe26831a65e063,0xc00000401c03f4000000000000000000⟩,
-⟨785,4,0x40a5,0x26831a65e063,0xc00000e01c03fe000000000000000000⟩,
-⟨786,4,0x18c00a5,0x4fe00001a65e063,0xc0fc00401c03f4000000000000000000⟩,
-⟨800,3,0x300c5801,0x983e26cf0820ec03,0xff0000081ffc00800000000000000000⟩,
-⟨801,4,0x5801,0x26cf0820ec03,0xff00001e9ffc01e80000000000000000⟩,
-⟨804,4,0x300c5801,0x983e02cf0000ec03,0xff0000081ffc00800000000000000000⟩,
-⟨1025,2,0x38ef8,0x3f75dffe8739,0x41800000800000000000000000000000000⟩,
-⟨1026,2,0x1ce400f8,0xef6b80001ffe8739,0x71800410040000104000000000000000000⟩,
-⟨1032,2,0x1ce58e38,0xef6b9c75c3f80739,0x7ff00000000000000000000000000000000⟩,
-⟨1034,3,0x1ce40038,0xef6b800003f80739,0x7ff00410040000104000000000000000000⟩,
-⟨1040,2,0xe780f8,0x76bbf01dffe8039,0x41800820000000000000000000000000000⟩,
-⟨1041,3,0x380f8,0x3f01dffe8039,0x41800920c00000000000000000000000000⟩,
-⟨1042,3,0xe400f8,0x76b80001ffe8039,0x71800e38040000384000000000000000000⟩,
-⟨1056,2,0x1c078e00,0xe82bbf75cc388701,0x49c20004000020000000000000000000000⟩,
-⟨1057,3,0x38e00,0x3f75cc388701,0x49c24004a12825000000000000000000000⟩,
-⟨1064,3,0x1c058e00,0xe82b9c75c0380701,0x7ff20004000020000000000000000000000⟩,
-⟨1088,2,0x1c638e58,0xeb43bf75d5da0718,0x41800000000000000000000000000000000⟩,
-⟨1089,3,0x38e58,0x3f75d5da0718,0x41800000800000000000000000000000000⟩,
-⟨1096,3,0x1c618e18,0xeb439c75c1d80718,0x7ff00000000000000000000000000000000⟩,
-⟨1120,3,0x1c038e00,0xe803bf75c4180700,0x49c20004010020000000000000000000000⟩,
-⟨1121,4,0x38e00,0x3f75c4180700,0x49c24004a12825000000000000000000000⟩,
-⟨1128,4,0x1c018e00,0xe8039c75c0180700,0x7ff20004010020000000000000000000000⟩,
-⟨1152,2,0xce386f8,0x6f49bd34dffe0338,0x41800000000000000000000000000000000⟩,
-⟨1153,3,0x386f8,0x3d34dffe0338,0x41800000800000000000000000000000000⟩,
-⟨1154,3,0xce000f8,0x6f4980001ffe0338,0x71800410040000000000000000000000000⟩,
-⟨1160,3,0xce18638,0x6f499c34c3f80338,0x7ff00000000000000000000000000000000⟩,
-⟨1162,4,0xce00038,0x6f49800003f80338,0x7ff00410040000000000000000000000000⟩,
-⟨1168,3,0xe380f8,0x749bd00dffe0038,0x41800820000000000000000000000000000⟩,
-⟨1169,4,0x380f8,0x3d00dffe0038,0x41800920c00000000000000000000000000⟩,
-⟨1170,4,0xe000f8,0x74980001ffe0038,0x71800e380e0000000000000000000000000⟩,
-⟨1216,3,0xc638658,0x6b41bd34d5da0318,0x41800000000000000000000000000000000⟩,
-⟨1217,4,0x38658,0x3d34d5da0318,0x41800000800000000000000000000000000⟩,
-⟨1224,4,0xc618618,0x6b419c34c1d80318,0x7ff00000000000000000000000000000000⟩,
-⟨1536,2,0x14a48aa8,0xce6ab6655b6c8529,0x718c0ff8c00000000000000000000000000⟩,
-⟨1537,3,0x8aa8,0x36655b6c8529,0x718c0ff8c00000000000000000000000000⟩,
-⟨1538,3,0x14a400a8,0xce6a80001b6c8529,0x718c0ff8c40000000000000000000000000⟩,
-⟨1544,3,0x14a48a28,0xce6a946543680529,0x7ffffffff00000000000000000000000000⟩,
-⟨1546,4,0x14a40028,0xce6a800003680529,0x7ffffffff40000000000000000000000000⟩,
-⟨1552,3,0xa480a8,0x66ab6015b6c8029,0x718c0ff8c00000000000000000000000000⟩,
-⟨1553,4,0x80a8,0x36015b6c8029,0x718c0ff8c00000000000000000000000000⟩,
-⟨1554,4,0xa400a8,0x66a80001b6c8029,0x718c0ff8c40000000000000000000000000⟩,
-⟨1568,3,0x14048a00,0xc82ab66548288501,0x7ffffffff00000000000000000000000000⟩,
-⟨1569,4,0x8a00,0x366548288501,0x7ffffffff00000000000000000000000000⟩,
-⟨1576,4,0x14048a00,0xc82a946540280501,0x7ffffffff00000000000000000000000000⟩,
-⟨2049,2,0x375d7,0x3bfabf97fad6,0x0⟩,
-⟨2050,2,0x2b5800d7,0xf7b540001f97fad6,0x400000000000000000000000000000⟩,
-⟨2052,2,0x2b587507,0xf7b543faa007fad6,0x0⟩,
-⟨2054,3,0x2b580007,0xf7b540000007fad6,0x400000000000000000000000000000⟩,
-⟨2064,2,0x15b60d7,0x7b57b82bf97f056,0x0⟩,
-⟨2065,3,0x360d7,0x3b82bf97f056,0x0⟩,
-⟨2066,3,0x15800d7,0x7b540001f97f056,0xe00000000000000000000000000000⟩,
-⟨2080,2,0x2a0b7501,0xf0357bfaac10fa82,0x20000000000000000000000000000000⟩,
-⟨2081,3,0x37501,0x3bfaac10fa82,0x24000000000000000000000000000000⟩,
-⟨2084,3,0x2a087501,0xf03543faa000fa82,0x20000000000000000000000000000000⟩,
-⟨2112,2,0x2a537552,0xf3857bfab5933a94,0x0⟩,
-⟨2113,3,0x37552,0x3bfab5933a94,0x0⟩,
-⟨2116,3,0x2a507502,0xf38543faa0033a94,0x0⟩,
-⟨2144,3,0x2a037500,0xf0057bfaa4103a80,0x8020000000000000000000000000000000⟩,
-⟨2145,4,0x37500,0x3bfaa4103a80,0x9424000000000000000000000000000000⟩,
-⟨2148,4,0x2a007500,0xf00543faa0003a80,0x8020000000000000000000000000000000⟩,
-⟨2176,2,0xb5325d6,0x779179b8bf9752d4,0x0⟩,
-⟨2177,3,0x325d6,0x39b8bf9752d4,0x0⟩,
-⟨2178,3,0xb5000d6,0x779140001f9752d4,0x20000000000000000000000000000000000⟩,
-⟨2192,3,0x15320d6,0x7917980bf975054,0x0⟩,
-⟨2193,4,0x320d6,0x3980bf975054,0x0⟩,
-⟨2194,4,0x15000d6,0x79140001f975054,0x70000000000000000000000000000000000⟩,
-⟨2240,3,0xa532552,0x738179b8b5931294,0x0⟩,
-⟨2241,4,0x32552,0x39b8b5931294,0x0⟩,
-⟨2304,2,0x231a71c7,0xb5b46bda3e87f8c6,0x0⟩,
-⟨2305,3,0x271c7,0x2bda3e87f8c6,0x0⟩,
-⟨2306,3,0x231800c7,0xb5b440001e87f8c6,0x0⟩,
-⟨2308,3,0x23187107,0xb5b443da2007f8c6,0x0⟩,
-⟨2310,4,0x23180007,0xb5b440000007f8c6,0x0⟩,
-⟨2320,3,0x11a60c7,0x5b46b823e87f046,0x0⟩,
-⟨2321,4,0x260c7,0x2b823e87f046,0x0⟩,
-⟨2322,4,0x11800c7,0x5b440001e87f046,0x0⟩,
-⟨2336,3,0x220a7101,0xb0346bda2c00f882,0x0⟩,
-⟨2337,4,0x27101,0x2bda2c00f882,0x0⟩,
-⟨2340,4,0x22087101,0xb03443da2000f882,0x0⟩]
-private def T1f : Array TriFeature := #[⟨2240,0xffe0000fffffffffffe00003ff⟩,
-⟨1216,0x7ff0003ff0000000003ffffffffe00003ff⟩,
-⟨1568,0xffff1c7f00000000000000000ffff83c3f⟩,
-⟨2336,0x1ffffc71fc0003ff801ff83c3f⟩,
-⟨800,0xff1c7f001ffc71fc000000001ff83c3f⟩,
-⟨2144,0x1fe3fc01fc7f83ff8fe3f8003f⟩,
-⟨1120,0xff3f007f00000000007f83ff8fe3f8003f⟩,
-⟨1552,0x71fc7ff8f000000000000000071fc7fffcf⟩,
-⟨2320,0xe3fc7ffe3c007c7f801c7fffcf⟩,
-⟨784,0xc7ff8f001c7ffe3c000000001c7fffcf⟩,
-⟨2192,0xe3e003fe3f8ffc7ff1e007ffcf⟩,
-⟨1168,0x71f00ff8f00000000038ffc7ff1e007ffcf⟩,
-⟨1544,0x7ffffffff00000000000000007fef99ccf1⟩,
-⟨1160,0x7ff00ffff0000000003ff9f87ffe001ccf1⟩,
-⟨1096,0x7ff3f03ff0000000003ff9f87ffe39800f1⟩,
-⟨200,0x7ff0003ff7ce00007cfff9f87ffe00000f1⟩,
-⟨1064,0xffff1c7f00000000007f83878fef980c31⟩,
-⟨552,0xffff1c7f000f9c31cc0000000fef980c31⟩,
-⟨104,0xff3f007f1ce39c01cc7f83878fe3980031⟩,
-⟨2308,0xfffffffffc002f99801ffad572⟩,
-⟨772,0xff6df3001ffffffc000000001ffad572⟩,
-⟨2116,0xffe3fc0ffdf3af99be63f80172⟩,
-⟨2084,0x1ffffc71fc7383998e7ff81432⟩,
-⟨548,0xe7ff0c73001ffc71fc0000000e7ff81432⟩,
-⟨292,0xff0c731ffffc71fc000399801ff81432⟩,
-⟨100,0xe73f00731fe3fc01fc7383998e63f80032⟩,
-⟨524,0x3e7ff6df3000f9db7cc0000003e6f98c470⟩,
-⟨76,0x3e73f01f37ce39c07cdf38f81be63980070⟩,
-⟨44,0xe7ff0c731cef9c31cc7383818e6f980430⟩,
-⟨1538,0x76bdbffb5000000000000000076bdafffd4⟩,
-⟨2306,0xed7daffed4007daa801dafffd4⟩,
-⟨770,0xdbffb5001daffed4000000001dafffd4⟩,
-⟨2178,0xed6003fed7b5fdaaf6a007ffd4⟩,
-⟨1154,0x76b00ffb50000000003b5fdaaf6a007ffd4⟩,
-⟨2066,0xe17c2ffe1785fc2af0bc2fffc4⟩,
-⟨1042,0x70bc3ff85000000000385fc2af0bc2fffc4⟩,
-⟨530,0x70bc3ff85001c2ffe1400000070bc2fffc4⟩,
-⟨274,0xc3ff85e17c2ffe14007c2a801c2fffc4⟩,
-⟨146,0x70b00ff85e16003fe1785fc2af0a007ffc4⟩,
-⟨1034,0x76bdbffb50000000003b59d82f6ad89ccd0⟩,
-⟨522,0x76bdbffb5000d8db6c400000076ad89ccd0⟩,
-⟨138,0x76b00ffb56c6001b6c7b59d82f6a001ccd0⟩,
-⟨2054,0xed7daffed5b1ad88b63daad550⟩,
-⟨518,0x363db6db1001daffed4000000363daad550⟩,
-⟨262,0xdb6db1ed7daffed4002d88801daad550⟩,
-⟨14,0x363db6db16c6d8db6c5b18d80b62d88c450⟩,
-⟨1537,0x5bd6db6de00000000000000005bd6f77baf⟩,
-⟨2305,0xb7b6f6db780076ff0016f77baf⟩,
-⟨769,0x6db6de0016f6db780000000016f77baf⟩,
-⟨2177,0xb7a002db7adef6ff5bc0077baf⟩,
-⟨1153,0x5bd00b6de0000000002def6ff5bc0077baf⟩,
-⟨2113,0xb7a2f40b7adef6ff5bc2f003af⟩,
-⟨1089,0x5bd2d02de0000000002def6ff5bc2f003af⟩,
-⟨193,0x5bd0002deb7a0000b7adef6ff5bc00003af⟩,
-⟨2081,0x17b6f451785e82ff0bd6f0382f⟩,
-⟨1057,0xbd6d145e00000000005e82ff0bd6f0382f⟩,
-⟨545,0xbd6d145e0016f451780000000bd6f0382f⟩,
-⟨289,0x6d145e17b6f451780002ff0016f0382f⟩,
-⟨97,0xbd2d005e17a2f401785e82ff0bc2f0002f⟩,
-⟨2065,0xa3b476da3a8ef47f51d4777b8f⟩,
-⟨1041,0x51d45b68e00000000028ef47f51d4777b8f⟩,
-⟨529,0x51d45b68e001476da3800000051d4777b8f⟩,
-⟨273,0x45b68ea3b476da3800747f0014777b8f⟩,
-⟨145,0x51d00b68ea3a002da3a8ef47f51c0077b8f⟩]
-private def T1c : Array Nat := #[0x0,0x0,0x1010497002004125c00848b92e4b85df7,0x12f4f3fff25e4bcfffc97bfbffffffbffff,0x7ffffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffffff]
-private abbrev T1b : List Nat := [7,24,146,145,3,2,6,3,2,2,1,0]
-private def T1q : List Nat := [1224,1576,1128,2340,804,2148,556,108,1554,2322,786,2194,1170,1546,1162,2310,774,526,2241,1217,1569,2337,801,2145,1121,1553,2321,785,2193,1169]
-private def T1k : List (List Nat) := [[6,1537,2145],[10,1569,2081],[10,1569,2305],[14,129,801],[14,193,769],[14,513,2241],[14,545,2177],[14,1537,2081],[14,1537,2113],[14,1569,2049],[18,1569,2144],[33,1546,2178],[97,1026,2310],[97,1034,2306],[97,1538,2054],[97,1546,2050],[146,1056,2340],[146,1064,2336],[146,1568,2084],[146,1568,2144],[146,1576,2080],[513,526,2240],[514,1569,2113],[514,1569,2240],[516,1553,2240],[518,1537,2113],[518,1537,2240],[522,545,2177],[522,545,2240],[522,1569,2049],[524,529,2240],[530,1569,2112],[545,1538,2240],[545,1546,2176],[1026,1121,2308],[1034,1057,2306],[1034,1057,2308],[1034,1569,2304],[1042,1120,2308],[1056,1170,2308],[1057,1154,2308],[1057,1546,2050],[1536,2054,2145],[1538,1569,2112],[1544,2050,2145],[1544,2066,2144],[1544,2080,2194],[1544,2081,2178],[1568,2050,2145],[1568,2066,2144]]
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T1checked : trioTest T1a T1f T1c 9 (fun x y z=>decide ([x,y,z]∈T1k))=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T1valid : trioValidated T1b T1a T1q T1f T1c 9=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T1close : T1k.all (fun cs=>decide (norm2 (attach cs T1b)∈atlas))=true := by decide +kernel
-private theorem B3_1ok {cs : List Nat} (ex : Extension 6 3 T1b cs) (he : edges_ (attach cs T1b)≤33) : norm2 (attach cs T1b)∈atlas :=
-  triExtension norm2 atlas T1b T1a T1q T1f T1c 9 T1k (by decide +kernel) T1valid T1checked T1close ex he
-private def T2a : List TrioAtom := [⟨6,2,0x3ffc0007,0xffffc0000007ffff,0x80009092124908000000000008000⟩,
-⟨10,2,0x3ffc0038,0xffffc00003f80fff,0x24248492420000020000000000000008000⟩,
-⟨12,2,0x3ffc1f00,0xffffc07fe0000fff,0x4008000401002000100804010010000010⟩,
-⟨14,3,0x3ffc0000,0xffffc00000000fff,0x2424849242909212490c924290890088450⟩,
-⟨17,2,0x3e0ff,0x3f83fffff07f,0x406042200⟩,
-⟨18,2,0x1fc00ff,0x7ffc0001ffff07f,0x1c000000007000000000000007c000⟩,
-⟨33,2,0x3ff49,0x3fffec78ff83,0x12800000004a00000000000025500000⟩,
-⟨36,2,0x3e0c7f01,0xf83fc3ffe000ff83,0x10000001007000100000000020000000⟩,
-⟨40,2,0x3e0d9f08,0xf83fdc7fe0780f83,0x401c000400004000000000000020000000⟩,
-⟨44,3,0x3e0c1f00,0xf83fc07fe0000f83,0x401c000401007000100804010038000000⟩,
-⟨65,2,0x3ff12,0x3ffff59b3f9c,0x1200000004000000⟩,
-⟨68,2,0x3e707f02,0xfbc7c3ffe0033f9c,0x1002000101000000000000000⟩,
-⟨72,2,0x3e719f10,0xfbc7dc7fe1980f9c,0x4008000400000000001000000000000000⟩,
-⟨76,3,0x3e701f00,0xfbc7c07fe0000f9c,0x4008000401002000101c04010010000000⟩,
-⟨96,2,0x3e03ff00,0xf807ffffe4183f80,0x8010000802004000201008020020000000⟩,
-⟨97,3,0x3ff00,0x3fffe4183f80,0x9412800942504a00251209425025500000⟩,
-⟨100,3,0x3e007f00,0xf807c3ffe0003f80,0x8010000803807000381008020020000000⟩,
-⟨104,3,0x3e019f00,0xf807dc7fe0180f80,0xe01c000e02004000201008020020000000⟩,
-⟨108,4,0x3e001f00,0xf807c07fe0000f80,0xe01c000e03807000381c0e038038000000⟩,
-⟨129,2,0xa7b6,0x2dbcfbaf53fc,0x6000000004000000⟩,
-⟨130,2,0xff000b6,0x7fd9c0001baf53fc,0x20000082008000020806020080000000000⟩,
-⟨132,2,0xff02706,0x7fd9c1bce00753fc,0x1002000106000000000000000⟩,
-⟨134,3,0xff00006,0x7fd9c000000753fc,0x2000008200909212490e020080000000000⟩,
-⟨136,2,0xff08730,0x7fd9cc3ce3a803fc,0x4008000400000000006000000000000000⟩,
-⟨138,3,0xff00030,0x7fd9c00003a803fc,0x24248492428000020806020080000000000⟩,
-⟨140,3,0xff00700,0x7fd9c03ce00003fc,0x4008000401002000106904010010000000⟩,
-⟨142,4,0xff00000,0x7fd9c000000003fc,0x2424849242909212490e924290890000000⟩,
-⟨144,2,0x1f0a0b6,0x7d9ed80fbaf507c,0x6000000000000000⟩,
-⟨145,3,0xa0b6,0x2d80fbaf507c,0x6000000400000000⟩,
-⟨146,3,0x1f000b6,0x7d9c0001baf507c,0x700001c701c000071c060701c0000000000⟩,
-⟨192,2,0xe70a712,0x7bc1edbcf18b139c,0x7f80000000000000⟩,
-⟨193,3,0xa712,0x2dbcf18b139c,0x7f80000000000000⟩,
-⟨196,3,0xe702702,0x7bc1c1bce003139c,0x1002000107f84000000000000⟩,
-⟨200,3,0xe708710,0x7bc1cc3ce188039c,0x4008000400000000007f80010000000000⟩,
-⟨204,4,0xe700700,0x7bc1c03ce000039c,0x4008000401002000107f84010000000000⟩,
-⟨257,2,0x379ef,0x37df3ef7fce7,0x38000000000000000000000⟩,
-⟨258,2,0x339c00ef,0xbdfe40001ef7fce7,0x80000038024000000000000000000⟩,
-⟨260,2,0x339c7907,0xbdfe43df2007fce7,0x103a100100000000000000000⟩,
-⟨262,3,0x339c0007,0xbdfe40000007fce7,0x800090ba124908000000000000000⟩,
-⟨272,2,0x19f60ef,0x5fe77833ef7f067,0x38000000000000000000000⟩,
-⟨273,3,0x360ef,0x37833ef7f067,0x38000000000000000000000⟩,
-⟨274,3,0x19c00ef,0x5fe40001ef7f067,0x1c000003807e000000000000000000⟩,
-⟨288,2,0x320f7949,0xb83e77df2c70fc83,0x1000000003ff80000000000000000000⟩,
-⟨289,3,0x37949,0x37df2c70fc83,0x1280000003ff80000000000000000000⟩,
-⟨292,3,0x320c7901,0xb83e43df2000fc83,0x1000000103ff80100000000000000000⟩,
-⟨513,2,0x3dafd,0x3eef5ffded6b,0xe0000000000000000000000000000000⟩,
-⟨514,2,0x35ac00fd,0xdefe80001ffded6b,0xe0090000000020000000000000000000⟩,
-⟨520,2,0x35ad9a38,0xdefe9c6f43f80d6b,0x40e8400400000000000000000000000000⟩,
-⟨522,3,0x35ac0038,0xdefe800003f80d6b,0x242e8492420000020000000000000000000⟩,
-⟨528,2,0x1afc0fd,0x6febe835ffde06b,0xe0000000000000000000000000000000⟩,
-⟨529,3,0x3c0fd,0x3e835ffde06b,0xe0000000000000000000000000000000⟩,
-⟨530,3,0x1ac00fd,0x6fe80001ffde06b,0xe01f8000000070000000000000000000⟩,
-⟨544,2,0x340fda49,0xd83ebeef4c78ed03,0xffe00000004000000000000000000000⟩,
-⟨545,3,0x3da49,0x3eef4c78ed03,0xffe00000004a00000000000000000000⟩,
-⟨552,3,0x340d9a08,0xd83e9c6f40780d03,0x40ffe00400004000000000000000000000⟩,
-⟨768,2,0x318f58ed,0x9cfe36cf1ef5ec63,0xe0000000038000000000000000000000⟩,
-⟨769,3,0x358ed,0x36cf1ef5ec63,0xe0000000038000000000000000000000⟩,
-⟨770,3,0x318c00ed,0x9cfe00001ef5ec63,0xe0090000038024000000000000000000⟩,
-⟨784,3,0x18f40ed,0x4fe36831ef5e063,0xe0000000038000000000000000000000⟩,
-⟨785,4,0x340ed,0x36831ef5e063,0xe0000000038000000000000000000000⟩,
-⟨786,4,0x18c00ed,0x4fe00001ef5e063,0xe01f800003807e000000000000000000⟩,
-⟨800,3,0x300f5849,0x983e36cf0c70ec03,0xffe0000003ff80000000000000000000⟩,
-⟨801,4,0x35849,0x36cf0c70ec03,0xffe0000003ff80000000000000000000⟩,
-⟨1025,2,0x38ef8,0x3f75dffe8739,0x41802000100000000000000000000000000⟩,
-⟨1026,2,0x1ce400f8,0xef6b80001ffe8739,0x41840090000000020000000000000000000⟩,
-⟨1032,2,0x1ce58e38,0xef6b9c75c3f80739,0x7ff08000400000000000000000000000000⟩,
-⟨1034,3,0x1ce40038,0xef6b800003f80739,0x7ff48492420000020000000000000000000⟩,
-⟨1040,2,0xe780f8,0x76bbf01dffe8039,0x41840104000000000000000000000000000⟩,
-⟨1041,3,0x380f8,0x3f01dffe8039,0x418e3124180000000000000000000000000⟩,
-⟨1042,3,0xe400f8,0x76b80001ffe8039,0x418401d4000000070000000000000000000⟩,
-⟨1056,2,0x1c078e48,0xe82bbf75cc788701,0x4181c000000004000000000000000000000⟩,
-⟨1057,3,0x38e48,0x3f75cc788701,0x4181e800100004a00000000000000000000⟩,
-⟨1064,3,0x1c058e08,0xe82b9c75c0780701,0x7ff1c000e00004000000000000000000000⟩,
-⟨1088,2,0x1c638e10,0xeb43bf75d59a0718,0x49c08000000000000000000000000000000⟩,
-⟨1089,3,0x38e10,0x3f75d59a0718,0x49c1e800940000000000000000000000000⟩,
-⟨1096,3,0x1c618e10,0xeb439c75c1980718,0x7ff08000400000000000000000000000000⟩,
-⟨1120,3,0x1c038e00,0xe803bf75c4180700,0x49c1c000802004000000000000000000000⟩,
-⟨1121,4,0x38e00,0x3f75c4180700,0x49c1e800942504a00000000000000000000⟩,
-⟨1128,4,0x1c018e00,0xe8039c75c0180700,0x7ff1c000e02004000000000000000000000⟩,
-⟨1152,2,0xce086b0,0x6f49ad34dbae0338,0x71800000000000000000000000000000000⟩,
-⟨1153,3,0x86b0,0x2d34dbae0338,0x71802000100000000000000000000000000⟩,
-⟨1154,3,0xce000b0,0x6f4980001bae0338,0x71840092008000000000000000000000000⟩,
-⟨1160,3,0xce08630,0x6f498c34c3a80338,0x7ff08000400000000000000000000000000⟩,
-⟨1162,4,0xce00030,0x6f49800003a80338,0x7ff48492428000000000000000000000000⟩,
-⟨1168,3,0xe080b0,0x749ad00dbae0038,0x718401d7000000000000000000000000000⟩,
-⟨1169,4,0x80b0,0x2d00dbae0038,0x718e31ff180000000000000000000000000⟩,
-⟨1170,4,0xe000b0,0x74980001bae0038,0x718401d701c000000000000000000000000⟩,
-⟨1216,3,0xc608610,0x6b41ad34d18a0318,0x7ff08000400000000000000000000000000⟩,
-⟨1217,4,0x8610,0x2d34d18a0318,0x7ff1e800f40000000000000000000000000⟩,
-⟨1224,4,0xc608610,0x6b418c34c1880318,0x7ff08000400000000000000000000000000⟩,
-⟨1536,2,0x14a78af8,0xce6abe655ffc8529,0x418e3124180000000000000000000000000⟩,
-⟨1537,3,0x38af8,0x3e655ffc8529,0x418e3124180000000000000000000000000⟩,
-⟨1538,3,0x14a400f8,0xce6a80001ffc8529,0x418e31fc180000000000000000000000000⟩,
-⟨1544,3,0x14a58a38,0xce6a9c6543f80529,0x7ffffffffe0000000000000000000000000⟩,
-⟨1546,4,0x14a40038,0xce6a800003f80529,0x7ffffffffe0000000000000000000000000⟩,
-⟨1552,3,0xa780f8,0x66abe015ffc8029,0x418e3124180000000000000000000000000⟩,
-⟨1553,4,0x380f8,0x3e015ffc8029,0x418e3124180000000000000000000000000⟩,
-⟨1554,4,0xa400f8,0x66a80001ffc8029,0x418e31fc180000000000000000000000000⟩,
-⟨1568,3,0x14078a48,0xc82abe654c788501,0x418fff24180000000000000000000000000⟩,
-⟨1569,4,0x38a48,0x3e654c788501,0x418fff24180000000000000000000000000⟩,
-⟨1576,4,0x14058a08,0xc82a9c6540780501,0x7ffffffffe0000000000000000000000000⟩,
-⟨2049,2,0x275c7,0x3bfabf47fad6,0x0⟩,
-⟨2050,2,0x2b5800c7,0xf7b540001f47fad6,0x80000000000000000000000000000⟩,
-⟨2052,2,0x2b587507,0xf7b543faa007fad6,0x0⟩,
-⟨2054,3,0x2b580007,0xf7b540000007fad6,0x80000000000000000000000000000⟩,
-⟨2064,2,0x15a60c7,0x7b57b82bf47f056,0x0⟩,
-⟨2065,3,0x260c7,0x3b82bf47f056,0x0⟩,
-⟨2066,3,0x15800c7,0x7b540001f47f056,0x1c0000000000000000000000000000⟩,
-⟨2080,2,0x2a0a7541,0xf0357bfaac40fa82,0x10000000000000000000000000000000⟩,
-⟨2081,3,0x27541,0x3bfaac40fa82,0x12800000000000000000000000000000⟩,
-⟨2084,3,0x2a087501,0xf03543faa000fa82,0x10000000000000000000000000000000⟩,
-⟨2112,2,0x2a527502,0xf3857bfab5033a94,0x0⟩,
-⟨2113,3,0x27502,0x3bfab5033a94,0x0⟩,
-⟨2116,3,0x2a507502,0xf38543faa0033a94,0x0⟩,
-⟨2144,3,0x2a027500,0xf0057bfaa4003a80,0x8010000000000000000000000000000000⟩,
-⟨2145,4,0x27500,0x3bfaa4003a80,0x9412800000000000000000000000000000⟩,
-⟨2148,4,0x2a007500,0xf00543faa0003a80,0x8010000000000000000000000000000000⟩,
-⟨2176,2,0xb502586,0x779169b8bb0752d4,0x0⟩,
-⟨2177,3,0x2586,0x29b8bb0752d4,0x0⟩,
-⟨2178,3,0xb500086,0x779140001b0752d4,0x20000000000000000000000000000000000⟩,
-⟨2180,3,0xb502506,0x779141b8a00752d4,0x0⟩,
-⟨2182,4,0xb500006,0x77914000000752d4,0x20000000000000000000000000000000000⟩,
-⟨2192,3,0x1502086,0x7916980bb075054,0x0⟩,
-⟨2193,4,0x2086,0x2980bb075054,0x0⟩,
-⟨2194,4,0x1500086,0x79140001b075054,0x70000000000000000000000000000000000⟩,
-⟨2240,3,0xa502502,0x738169b8b1031294,0x0⟩,
-⟨2241,4,0x2502,0x29b8b1031294,0x0⟩,
-⟨2244,4,0xa502502,0x738141b8a0031294,0x0⟩,
-⟨2304,2,0x231a71c7,0xb5b473da3e47f8c6,0x0⟩,
-⟨2305,3,0x271c7,0x33da3e47f8c6,0x0⟩,
-⟨2306,3,0x231800c7,0xb5b440001e47f8c6,0x0⟩,
-⟨2308,3,0x23187107,0xb5b443da2007f8c6,0x0⟩,
-⟨2310,4,0x23180007,0xb5b440000007f8c6,0x0⟩,
-⟨2320,3,0x11a60c7,0x5b473823e47f046,0x0⟩,
-⟨2321,4,0x260c7,0x33823e47f046,0x0⟩,
-⟨2322,4,0x11800c7,0x5b440001e47f046,0x0⟩,
-⟨2336,3,0x220a7141,0xb03473da2c40f882,0x0⟩,
-⟨2337,4,0x27141,0x33da2c40f882,0x0⟩,
-⟨2340,4,0x22087101,0xb03443da2000f882,0x0⟩]
-private def T2f : Array TriFeature := #[⟨2240,0x1ffc0001fffffffff8000003ff⟩,
-⟨1216,0x7ff00007fe0000000007ffffff8000003ff⟩,
-⟨1568,0xffffe38fe000000000000003fffff83c3f⟩,
-⟨2336,0x3ffff8e3f800fe007fff83c3f⟩,
-⟨800,0xffe38fe003ff8e3f80000007fff83c3f⟩,
-⟨2144,0x3fc7f803f9f8fe3f83ff8003f⟩,
-⟨1120,0xff1fe00fe0000000001f8fe3f83ff8003f⟩,
-⟨1552,0x71fe3fff1e00000000000001c7fc7ffffcf⟩,
-⟨2320,0x1c7f8fffc78071e007c7ffffcf⟩,
-⟨784,0xe3fff1e0038fffc780000007c7ffffcf⟩,
-⟨2192,0x1c7c007fc7e3f1fc780007ffcf⟩,
-⟨1168,0x71f001ff1e00000000063f1fc780007ffcf⟩,
-⟨1544,0x7ffffffffe00000000000001ff9f879ccf1⟩,
-⟨1160,0x7ff001fffe0000000007fbe7ff80001ccf1⟩,
-⟨1096,0x7ff1fe07fe0000000007fbe7ff8387800f1⟩,
-⟨200,0x7ff00007fef9c0000f9ffbe7ff8000000f1⟩,
-⟨1064,0xffffe38fe0000000001f8e63f9f8780c31⟩,
-⟨552,0xffffe38fe001f38639800003f9f8780c31⟩,
-⟨104,0xff1fe00fe39c7380399f8e63f838780031⟩,
-⟨2308,0x1fffffffff807fe002f99ad572⟩,
-⟨2180,0x1ffc007fffffffef980002d572⟩,
-⟨2116,0x1ffc7f81ffffffef9839980172⟩,
-⟨196,0x3e700003e7ffc0001ffffffef9800000172⟩,
-⟨2084,0x3ffff8e3f9f8fe39af9981432⟩,
-⟨292,0x7ce18e63ffff8e3f800fe002f9981432⟩,
-⟨100,0xe71ce00e63fc7f803f9f8fe39839980032⟩,
-⟨140,0x3e7000dbe6f9c0036f9ffbe6f980000c470⟩,
-⟨76,0x3e71ce03e6f9c7380f9ffbe6f9838180070⟩,
-⟨44,0xe77ce18e639df386399f8e6398f8180430⟩,
-⟨1538,0x76bed7ff6a00000000000001dafdaafffd4⟩,
-⟨2306,0x1dafb5ffda8076a007daafffd4⟩,
-⟨770,0xed7ff6a003b5ffda80000007daafffd4⟩,
-⟨2178,0x1dac007fdaedf6bda80007ffd4⟩,
-⟨1154,0x76b001ff6a0000000006df6bda80007ffd4⟩,
-⟨2066,0x1c2f85ffc2e1f0bc2fc2afffc4⟩,
-⟨1042,0x70be17ff0a00000000061f0bc2fc2afffc4⟩,
-⟨530,0x70be17ff0a00385ffc280001c2fc2afffc4⟩,
-⟨274,0xe17ff0bc2f85ffc28070a007c2afffc4⟩,
-⟨146,0x70b001ff0bc2c007fc2e1f0bc280007ffc4⟩,
-⟨1034,0x76bed7ff6a0000000006db63da9d829ccd0⟩,
-⟨522,0x76bed7ff6a001b1b6d880001da9d829ccd0⟩,
-⟨138,0x76b001ff6ad8c0036d8edb63da80001ccd0⟩,
-⟨2054,0x1dafb5ffdaedf6ad8ad88ad550⟩,
-⟨262,0x6c6db63dafb5ffda8076a002d88ad550⟩,
-⟨134,0x363000db63dac007fdaedf6ad880002d550⟩,
-⟨14,0x3636c6db62d8db1b6d8edb62d88d808c450⟩,
-⟨1537,0x5bdb7b6dbc000000000000016f76ff77baf⟩,
-⟨2305,0x16f6dedb6f005bc0076ff77baf⟩,
-⟨769,0xb7b6dbc002dedb6f000000076ff77baf⟩,
-⟨2177,0x16f4005b6f36dbd6f000077baf⟩,
-⟨1153,0x5bd0016dbc00000000036dbd6f000077baf⟩,
-⟨2113,0x16f45e816f36dbd6f02ff003af⟩,
-⟨1089,0x5bd17a05bc00000000036dbd6f02ff003af⟩,
-⟨193,0x5bd00005bd6f400016f36dbd6f0000003af⟩,
-⟨2081,0x2f6de8a2f168bc2f76ff0382f⟩,
-⟨1057,0xbdb7a28bc000000000168bc2f76ff0382f⟩,
-⟨545,0xbdb7a28bc002de8a2f000002f76ff0382f⟩,
-⟨289,0xb7a28bc2f6de8a2f000bc0076ff0382f⟩,
-⟨97,0xbd17a00bc2f45e802f168bc2f02ff0002f⟩,
-⟨2065,0x14768edb4722d1d47747f77b8f⟩,
-⟨1041,0x51da3b6d1c00000000022d1d47747f77b8f⟩,
-⟨529,0x51da3b6d1c0028edb470000147747f77b8f⟩,
-⟨273,0xa3b6d1d4768edb470051c00747f77b8f⟩,
-⟨145,0x51d0016d1d474005b4722d1d47000077b8f⟩]
-private def T2c : Array Nat := #[0x0,0x0,0x1002092e00400824b8092e4b848b85df7,0x12f25e7ffe4bc979fffa7fffffbfbfbffff,0x7ffffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffffff]
-private abbrev T2b : List Nat := [7,24,194,145,3,2,6,3,2,2,1,0]
-private def T2q : List Nat := [1224,1576,1128,2244,2340,2148,204,108,1554,2322,786,2194,1170,1546,1162,2310,2182,142,2241,1217,1569,2337,801,2145,1121,1553,2321,785,2193,1169]
-private def T2k : List (List Nat) := [[14,129,801],[14,193,769],[14,257,1217],[14,289,1153],[14,513,2241],[14,545,2177],[97,1026,2310],[97,1034,2306],[97,1538,2054],[97,1546,2050],[129,142,800],[132,800,1169],[134,289,1153],[134,800,1153],[136,800,2193],[138,545,2177],[138,800,2177],[140,145,800],[146,1056,2340],[146,1064,2336],[146,1568,2084],[146,1576,2080],[1026,1121,2308],[1042,1120,2308],[1056,1170,2308],[1057,1154,2308],[1544,2050,2145],[1544,2066,2144],[1544,2080,2194],[1544,2081,2178]]
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T2checked : trioTest T2a T2f T2c 9 (fun x y z=>decide ([x,y,z]∈T2k))=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T2valid : trioValidated T2b T2a T2q T2f T2c 9=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T2close : T2k.all (fun cs=>decide (norm2 (attach cs T2b)∈atlas))=true := by decide +kernel
-private theorem B3_2ok {cs : List Nat} (ex : Extension 6 3 T2b cs) (he : edges_ (attach cs T2b)≤33) : norm2 (attach cs T2b)∈atlas :=
-  triExtension norm2 atlas T2b T2a T2q T2f T2c 9 T2k (by decide +kernel) T2valid T2checked T2close ex he
-private def T3a : List TrioAtom := [⟨6,2,0x3ffc007,0xffffc000007ffff,0x2000292924a40000000000008000⟩,
-⟨10,2,0x3ffc038,0xffffc0003f80fff,0x121002080200020810008002000008040⟩,
-⟨12,2,0x3ffc700,0xffffc0fe0000fff,0x121080010080800202001000401000010⟩,
-⟨14,3,0x3ffc000,0xffffc0000000fff,0x121492490a92924a5210900a429088450⟩,
-⟨17,2,0x38ff,0x3f0fffff07f,0x4000000000000040600000052200⟩,
-⟨18,2,0x1fc0ff,0x7ffc001ffff07f,0x700020007080000000000007c000⟩,
-⟨33,2,0x3f01,0x3ffec38ff83,0x120000000000000000500002500000⟩,
-⟨36,2,0x3e0c701,0xf83fc3fe000ff83,0x1c0000080c00200000000003800000⟩,
-⟨40,2,0x3e0df00,0xf83fdcfe0380f83,0x121100000000000002000000402000000⟩,
-⟨44,3,0x3e0c700,0xf83fc0fe0000f83,0x1211c0010080c00202001000403800000⟩,
-⟨65,2,0x3f5a,0x3fff5db3f9c,0x200000000000000007a00440000000000⟩,
-⟨68,2,0x3e70702,0xfbc7c3fe0033f9c,0x100000000080800207001000000000000⟩,
-⟨72,2,0x3e71f18,0xfbc7dcfe1d80f9c,0x121000000000000007000000400000000⟩,
-⟨76,3,0x3e70700,0xfbc7c0fe0000f9c,0x121080010080800207001000401000000⟩,
-⟨96,2,0x3e03f00,0xf807fffe4183f80,0x40100020000000007002000802000000⟩,
-⟨97,3,0x3f00,0x3ffe4183f80,0x24e120025000000007a02550942500000⟩,
-⟨100,3,0x3e00700,0xf807c3fe0003f80,0x1711c00380c0c00307003800e03800000⟩,
-⟨104,3,0x3e01f00,0xf807dcfe0180f80,0x171100020000000007002000e02000000⟩,
-⟨108,4,0x3e00700,0xf807c0fe0000f80,0x1711c00380c0c00307003800e03800000⟩,
-⟨129,2,0x3bfe,0x3d77fff53fc,0x200000000000000038000404000000000⟩,
-⟨130,2,0xff00fe,0x7fd9c001fff53fc,0x100002080200020838008002000000000⟩,
-⟨136,2,0xff1b38,0x7fd9dc763f803fc,0x121000000000000038000002000000000⟩,
-⟨138,3,0xff0038,0x7fd9c0003f803fc,0x121002080200020838008002000000000⟩,
-⟨144,2,0x1f38fe,0x7d9fd07fff507c,0x200004100000000038050004000000000⟩,
-⟨145,3,0x38fe,0x3d07fff507c,0x200004100000000038050604000000000⟩,
-⟨146,3,0x1f00fe,0x7d9c001fff507c,0x3800071c0700071c3807c007000000000⟩,
-⟨192,2,0xe73b5a,0x7bc1fd775db139c,0x3ff80000000000000⟩,
-⟨193,3,0x3b5a,0x3d775db139c,0x20000000000000003ff80444000000000⟩,
-⟨200,3,0xe71b18,0x7bc1dc761d8039c,0x12100000000000003ff80002420000000⟩,
-⟨257,2,0x24e7,0x2fb9ee7fce7,0x4000004000000000400000000000⟩,
-⟨258,2,0x339c0e7,0xbdfe4001ee7fce7,0x2000204020800000000000000000⟩,
-⟨260,2,0x339c407,0xbdfe43b8007fce7,0x2000087900200000000000000000⟩,
-⟨262,3,0x339c007,0xbdfe4000007fce7,0x2000297924a40000000000000000⟩,
-⟨272,2,0x19e0e7,0x5fe6f09ee7f067,0x4000204048000000000000000000⟩,
-⟨273,3,0x20e7,0x2f09ee7f067,0x4000704049000060600000000000⟩,
-⟨274,3,0x19c0e7,0x5fe4001ee7f067,0x7000204078800000000000000000⟩,
-⟨288,2,0x320e401,0xb83e6fb8c20fc83,0x100000084200000000000000000000⟩,
-⟨289,3,0x2401,0x2fb8c20fc83,0x1248000c4200000000500000000000⟩,
-⟨292,3,0x320c401,0xb83e43b8000fc83,0x5d2400087f80200000000000000000⟩,
-⟨513,2,0xdad,0x36dbb6ded6b,0x607e00000000000000400000000000⟩,
-⟨514,2,0x35ac0ad,0xdefe8001b6ded6b,0x602400200020800000000000000000⟩,
-⟨516,2,0x35ac505,0xdefe82da005ed6b,0x602400080800200000000000000000⟩,
-⟨518,3,0x35ac005,0xdefe8000005ed6b,0x602400292924a40000000000000000⟩,
-⟨520,2,0x35acd28,0xdefe94da3680d6b,0x121692490800000000000000000000000⟩,
-⟨522,3,0x35ac028,0xdefe80003680d6b,0x121692490a00020810008000000000000⟩,
-⟨524,3,0x35ac500,0xdefe80da0000d6b,0x121692490880800202001000000000000⟩,
-⟨526,4,0x35ac000,0xdefe80000000d6b,0x121692490a92924a52109000000000000⟩,
-⟨528,2,0x1ac8ad,0x6feb60bb6de06b,0x607e00000000000000000000000000⟩,
-⟨529,3,0x8ad,0x360bb6de06b,0x607e00000000000040000000000000⟩,
-⟨530,3,0x1ac0ad,0x6fe8001b6de06b,0x607e00200070800000000000000000⟩,
-⟨544,2,0x340cd01,0xd83eb6da828ed03,0x7fa400000000000000000000000000⟩,
-⟨545,3,0xd01,0x36da828ed03,0x7ffe00000000000000000000000000⟩,
-⟨548,3,0x340c501,0xd83e82da000ed03,0x7fa400080c00200000000000000000⟩,
-⟨552,3,0x340cd00,0xd83e94da0280d03,0x1217fa490800000002000000000000000⟩,
-⟨556,4,0x340c500,0xd83e80da0000d03,0x1217fa490880c00202000000000000000⟩,
-⟨768,2,0x318c4a5,0x9cfe2699a65ec63,0x602400007000000000000000000000⟩,
-⟨769,3,0x4a5,0x2699a65ec63,0x607e00007000000000000000000000⟩,
-⟨770,3,0x318c0a5,0x9cfe0001a65ec63,0x602400207024800000000000000000⟩,
-⟨772,3,0x318c405,0x9cfe0298005ec63,0x602400087900200000000000000000⟩,
-⟨774,4,0x318c005,0x9cfe0000005ec63,0x602400297924a40000000000000000⟩,
-⟨784,3,0x18c0a5,0x4fe2609a65e063,0x607e0020707e800000000000000000⟩,
-⟨785,4,0xa5,0x2609a65e063,0x607e0070707fc00000000000000000⟩,
-⟨786,4,0x18c0a5,0x4fe0001a65e063,0x607e0020707e800000000000000000⟩,
-⟨800,3,0x300c401,0x983e2698820ec03,0x7fa400087f80200000000000000000⟩,
-⟨801,4,0x401,0x2698820ec03,0x7ffe000c7f80300000000000000000⟩,
-⟨804,4,0x300c401,0x983e0298000ec03,0x7fa400087f80200000000000000000⟩,
-⟨1025,2,0x3ff8,0x3fffffe8739,0x20c000004000000000000000000000000⟩,
-⟨1032,2,0x1ce5f38,0xef6b9cfe3f80739,0x3ff800000000000000000000000000000⟩,
-⟨1040,2,0xe78f8,0x76bbf0fffe8039,0x20c004100000000000000000000000000⟩,
-⟨1041,3,0x38f8,0x3f0fffe8039,0x20c004906000000000000000000000000⟩,
-⟨1056,2,0x1c07f00,0xe82bbffec388701,0x24e100020000000000000000000000000⟩,
-⟨1057,3,0x3f00,0x3ffec388701,0x24e120025000000000000000000000000⟩,
-⟨1064,3,0x1c05f00,0xe82b9cfe0380701,0x3ff900020000000000000000000000000⟩,
-⟨1088,2,0x1c63f58,0xeb43bfff5da0718,0x20c000000000000000000000000000000⟩,
-⟨1089,3,0x3f58,0x3fff5da0718,0x20c000004000000000000000000000000⟩,
-⟨1096,3,0x1c61f18,0xeb439cfe1d80718,0x3ff800000000000000000000000000000⟩,
-⟨1120,3,0x1c03f00,0xe803bffe4180700,0x24e100020000000000000000000000000⟩,
-⟨1121,4,0x3f00,0x3ffe4180700,0x24e120025000000000000000000000000⟩,
-⟨1128,4,0x1c01f00,0xe8039cfe0180700,0x3ff900020000000000000000000000000⟩,
-⟨1152,2,0xce3bf8,0x6f49bd77ffe0338,0x20c000000000000000000000000000000⟩,
-⟨1153,3,0x3bf8,0x3d77ffe0338,0x20c000004000000000000000000000000⟩,
-⟨1160,3,0xce1b38,0x6f499c763f80338,0x3ff800000000000000000000000000000⟩,
-⟨1168,3,0xe38f8,0x749bd07ffe0038,0x20c004100000000000000000000000000⟩,
-⟨1169,4,0x38f8,0x3d07ffe0038,0x20c004906000000000000000000000000⟩,
-⟨1216,3,0xc63b58,0x6b41bd775da0318,0x20c000000000000000000000000000000⟩,
-⟨1217,4,0x3b58,0x3d775da0318,0x20c000004000000000000000000000000⟩,
-⟨1224,4,0xc61b18,0x6b419c761d80318,0x3ff800000000000000000000000000000⟩,
-⟨1536,2,0x14a4da8,0xce6ab6dbb6c8529,0x38c607fc6000000000000000000000000⟩,
-⟨1537,3,0xda8,0x36dbb6c8529,0x38c607fc6000000000000000000000000⟩,
-⟨1544,3,0x14a4d28,0xce6a94da3680529,0x3ffffffff800000000000000000000000⟩,
-⟨1552,3,0xa48a8,0x66ab60bb6c8029,0x38c607fc6000000000000000000000000⟩,
-⟨1553,4,0x8a8,0x360bb6c8029,0x38c607fc6000000000000000000000000⟩,
-⟨1568,3,0x1404d00,0xc82ab6da8288501,0x3ffffffff800000000000000000000000⟩,
-⟨1569,4,0xd00,0x36da8288501,0x3ffffffff800000000000000000000000⟩,
-⟨1576,4,0x1404d00,0xc82a94da0280501,0x3ffffffff800000000000000000000000⟩,
-⟨2049,2,0x32d7,0x3be5f97fad6,0x0⟩,
-⟨2050,2,0x2b580d7,0xf7b54001f97fad6,0x2000000000000000000000000000⟩,
-⟨2052,2,0x2b58207,0xf7b543e4007fad6,0x0⟩,
-⟨2054,3,0x2b58007,0xf7b54000007fad6,0x2000000000000000000000000000⟩,
-⟨2064,2,0x15b0d7,0x7b57b05f97f056,0x4000000000000000000000000000⟩,
-⟨2065,3,0x30d7,0x3b05f97f056,0x4000000000000000000000000000⟩,
-⟨2066,3,0x1580d7,0x7b54001f97f056,0x7000000000000000000000000000⟩,
-⟨2080,2,0x2a0b201,0xf0357be4c10fa82,0x100000000000000000000000000000⟩,
-⟨2081,3,0x3201,0x3be4c10fa82,0x120000000000000000000000000000⟩,
-⟨2084,3,0x2a08201,0xf03543e4000fa82,0x1c0000000000000000000000000000⟩,
-⟨2112,2,0x2a53252,0xf3857be55933a94,0x0⟩,
-⟨2113,3,0x3252,0x3be55933a94,0x200000000000000000000000000000000⟩,
-⟨2116,3,0x2a50202,0xf38543e40033a94,0x100000000000000000000000000000000⟩,
-⟨2144,3,0x2a03200,0xf0057be44103a80,0x40100000000000000000000000000000⟩,
-⟨2145,4,0x3200,0x3be44103a80,0x24e120000000000000000000000000000⟩,
-⟨2148,4,0x2a00200,0xf00543e40003a80,0x1711c0000000000000000000000000000⟩,
-⟨2176,2,0xb532d6,0x77917965f9752d4,0x0⟩,
-⟨2177,3,0x32d6,0x3965f9752d4,0x200000000000000000000000000000000⟩,
-⟨2178,3,0xb500d6,0x77914001f9752d4,0x100000000000000000000000000000000⟩,
-⟨2192,3,0x1530d6,0x7917905f975054,0x200000000000000000000000000000000⟩,
-⟨2193,4,0x30d6,0x3905f975054,0x200000000000000000000000000000000⟩,
-⟨2194,4,0x1500d6,0x7914001f975054,0x380000000000000000000000000000000⟩,
-⟨2240,3,0xa53252,0x738179655931294,0x0⟩,
-⟨2241,4,0x3252,0x39655931294,0x200000000000000000000000000000000⟩,
-⟨2304,2,0x231a0c7,0xb5b46ba1e87f8c6,0x0⟩,
-⟨2305,3,0x20c7,0x2ba1e87f8c6,0x0⟩,
-⟨2306,3,0x23180c7,0xb5b44001e87f8c6,0x0⟩,
-⟨2308,3,0x2318007,0xb5b443a0007f8c6,0x0⟩,
-⟨2310,4,0x2318007,0xb5b44000007f8c6,0x0⟩,
-⟨2320,3,0x11a0c7,0x5b46b01e87f046,0x0⟩,
-⟨2321,4,0x20c7,0x2b01e87f046,0x0⟩,
-⟨2322,4,0x1180c7,0x5b44001e87f046,0x0⟩,
-⟨2336,3,0x220a001,0xb0346ba0c00f882,0x0⟩,
-⟨2337,4,0x2001,0x2ba0c00f882,0x0⟩,
-⟨2340,4,0x2208001,0xb03443a0000f882,0x0⟩]
-private def T3f : Array TriFeature := #[⟨2240,0x7f8001ffffffffffe00003ff⟩,
-⟨1216,0x3ff8001ff80000003ffffffffe00003ff⟩,
-⟨1568,0x7fff8e3f800000000000000ffff83c3f⟩,
-⟨2336,0xfff8e3c0003ff801ff83c3f⟩,
-⟨800,0x7f8e3f807f8e3c000000001ff83c3f⟩,
-⟨2144,0xf8f803c7f83ff8fe3f8003f⟩,
-⟨1120,0x7f9f803f800000007f83ff8fe3f8003f⟩,
-⟨1552,0x38fe3ffc78000000000000071fc7fffcf⟩,
-⟨2320,0x73f3ffcc007c7f801c7fffcf⟩,
-⟨784,0x63ffc78073ffcc000000001c7fffcf⟩,
-⟨2192,0x73807fcf8ffc7ff1e007ffcf⟩,
-⟨1168,0x38f807fc7800000038ffc7ff1e007ffcf⟩,
-⟨1544,0x3ffffffff800000000000007fef99ccf1⟩,
-⟨1160,0x3ff807fff80000003ff9f87ffe001ccf1⟩,
-⟨1096,0x3ff9f81ff80000003ff9f87ffe39800f1⟩,
-⟨200,0x3ff8001ffbd8000f7ff9f87ffe00000f1⟩,
-⟨1064,0x7fff8e3f800000007f83878fef980c31⟩,
-⟨552,0x7fff8e3f803d86340000000fef980c31⟩,
-⟨104,0x7f9f803f8d8d80347f83878fe3980031⟩,
-⟨2308,0x7ffffffc002f99801ffad572⟩,
-⟨772,0x7fb6f9807ffffc000000001ffad572⟩,
-⟨2116,0x7f8f81fdf3af99be63f80172⟩,
-⟨2084,0xfff8e3c7383998e7ff81432⟩,
-⟨548,0x73ff8639807f8e3c0000000e7ff81432⟩,
-⟨292,0x7f86398fff8e3c000399801ff81432⟩,
-⟨100,0x739f80398f8f803c7383998e63f80032⟩,
-⟨524,0x1f3ffb6f9803db6f40000003e6f98c470⟩,
-⟨76,0x1f39f80f9bd8d80f5f38f81be63980070⟩,
-⟨44,0x73ff86398dbd86347383818e6f980430⟩,
-⟨2306,0x7ffffffc007daa801dafffd4⟩,
-⟨770,0x6dffda807ffffc000000001dafffd4⟩,
-⟨2178,0x7f807fffb5fdaaf6a007ffd4⟩,
-⟨2066,0x73f3ffcf85fc2af0bc2fffc4⟩,
-⟨530,0x385e1ffc28073ffcc00000070bc2fffc4⟩,
-⟨274,0x61ffc2f3f3ffcc007c2a801c2fffc4⟩,
-⟨146,0x385807fc2f3807fcf85fc2af0a007ffc4⟩,
-⟨522,0x3b5edffda803db6f400000076ad89ccd0⟩,
-⟨138,0x3b5807fdabd8036f7b59d82f6a001ccd0⟩,
-⟨2054,0x7ffffffdb1ad88b63daad550⟩,
-⟨518,0x1b1edb6d8807ffffc000000363daad550⟩,
-⟨262,0x6db6d8fffffffc002d88801daad550⟩,
-⟨14,0x1b1edb6d8bdbdb6f5b18d80b62d88c450⟩,
-⟨1537,0x2deb6db6f000000000000005bd6f77baf⟩,
-⟨2305,0x56d6db580076ff0016f77baf⟩,
-⟨769,0x36db6f0056db580000000016f77baf⟩,
-⟨2177,0x56805b5adef6ff5bc0077baf⟩,
-⟨1153,0x2de805b6f00000002def6ff5bc0077baf⟩,
-⟨2113,0x5686815adef6ff5bc2f003af⟩,
-⟨1089,0x2de96816f00000002def6ff5bc2f003af⟩,
-⟨193,0x2de80016f5680015adef6ff5bc00003af⟩,
-⟨2081,0x6d68a185e82ff0bd6f0382f⟩,
-⟨1057,0x5eb68a2f000000005e82ff0bd6f0382f⟩,
-⟨545,0x5eb68a2f00568a180000000bd6f0382f⟩,
-⟨289,0x368a2f06d68a180002ff0016f0382f⟩,
-⟨97,0x5e96802f068680185e82ff0bc2f0002f⟩,
-⟨2065,0x52d2db4a8ef47f51d4777b8f⟩,
-⟨1041,0x28ea2db47000000028ef47f51d4777b8f⟩,
-⟨529,0x28ea2db470052db4800000051d4777b8f⟩,
-⟨273,0x22db4752d2db4800747f0014777b8f⟩,
-⟨145,0x28e805b4752805b4a8ef47f51c0077b8f⟩]
-private def T3c : Array Nat := #[0x0,0x0,0x80824b8080825c00848b92e4b85df7,0x97a79fff97979ffc97bfbffffffbffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff]
-private abbrev T3b : List Nat := [7,280,146,145,3,2,6,3,2,2,1,0]
-private def T3q : List Nat := [1224,1576,1128,2340,804,2148,556,108,2322,786,2194,2310,774,526,2241,1217,1569,2337,801,2145,1121,1553,2321,785,2193,1169]
-private def T3k : List (List Nat) := []
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T3checked : trioTest T3a T3f T3c 8 (fun x y z=>decide ([x,y,z]∈T3k))=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T3valid : trioValidated T3b T3a T3q T3f T3c 8=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T3close : T3k.all (fun cs=>decide (norm2 (attach cs T3b)∈atlas))=true := by decide +kernel
-private theorem B3_3ok {cs : List Nat} (ex : Extension 6 3 T3b cs) (he : edges_ (attach cs T3b)≤33) : norm2 (attach cs T3b)∈atlas :=
-  triExtension norm2 atlas T3b T3a T3q T3f T3c 8 T3k (by decide +kernel) T3valid T3checked T3close ex he
-private def T4a : List TrioAtom := [⟨6,2,0x7ff8007,0xffffc000007ffff,0x2000008200a4020810020020000008040⟩,
-⟨10,2,0x7ff8038,0xffffc0003f80fff,0x242484924200020000000000000008000⟩,
-⟨12,2,0x7ff8700,0xffffc0fe0000fff,0x242080004020400202004004001000010⟩,
-⟨14,3,0x7ff8000,0xffffc0000000fff,0x2424849242a5524a52124224029088450⟩,
-⟨17,2,0x78ff,0x3f0fffff07f,0x700000000000000000000141800042200⟩,
-⟨18,2,0x3f80ff,0x7ffc001ffff07f,0x200001c2000007000000000000007c000⟩,
-⟨33,2,0x7f08,0x3ffec787f83,0x7ff128009400000000000001102500000⟩,
-⟨36,2,0x7c18f00,0xf83fc3fe0007f83,0x242100000020000002004004002000000⟩,
-⟨40,2,0x7c1b708,0xf83fdcfe0780f83,0x2421c0004000000000000000002000000⟩,
-⟨44,3,0x7c18700,0xf83fc0fe0000f83,0x2421c0004020600202004004003800000⟩,
-⟨65,2,0x7f53,0x3fff59bbf9c,0x700000000000000004a00001400000000⟩,
-⟨68,2,0x7ce0f03,0xfbc7c3fe003bf9c,0x200000000020000007004000000000000⟩,
-⟨72,2,0x7ce3710,0xfbc7dcfe1980f9c,0x242080004000000004000000000000000⟩,
-⟨76,3,0x7ce0700,0xfbc7c0fe0000f9c,0x242080004020400207004004001000000⟩,
-⟨96,2,0x7c07f00,0xf807fffe4183f80,0x2e2100008000000004008008002000000⟩,
-⟨97,3,0x7f00,0x3ffe4183f80,0x7ff128009400000004a09409542500000⟩,
-⟨100,3,0x7c00f00,0xf807c3fe0003f80,0x2e210000803000000700e00e002000000⟩,
-⟨104,3,0x7c03700,0xf807dcfe0180f80,0x2e21c000e000000004008008002000000⟩,
-⟨108,4,0x7c00700,0xf807c0fe0000f80,0x2e21c000e03060030700e00e003800000⟩,
-⟨129,2,0x5bf7,0x2f77faff3fc,0x7000000000000000380001f1800000000⟩,
-⟨130,2,0x1fe00f7,0x7fd9c001faff3fc,0x200000820080020838020020000000000⟩,
-⟨132,2,0x1fe0b07,0x7fd9c376007f3fc,0x200000000020000038000020000000000⟩,
-⟨134,3,0x1fe0007,0x7fd9c000007f3fc,0x2000008200a4020838020020000000000⟩,
-⟨144,2,0x3e58f7,0x7d9ef07faff07c,0x7000000000000000380001f0000000000⟩,
-⟨145,3,0x58f7,0x2f07faff07c,0x7000000000000000380001f1800000000⟩,
-⟨146,3,0x3e00f7,0x7d9c001faff07c,0x700001c701c0071c380701f0000000000⟩,
-⟨192,2,0x1ce5b53,0x7bc1ef7758bb39c,0x20000000000000003ff80020000000000⟩,
-⟨193,3,0x5b53,0x2f7758bb39c,0x70000000000000003ff801f1e00000000⟩,
-⟨196,3,0x1ce0b03,0x7bc1c376003b39c,0x20000000002000003ff84020000000000⟩,
-⟨257,2,0x24ad,0x35b9af5dce7,0x700001c70001800000000001000000000⟩,
-⟨258,2,0x67380ad,0xbdfe4001af5dce7,0x200000820001824000000000000000000⟩,
-⟨260,2,0x6738405,0xbdfe41b8005dce7,0x200000820021d00200000000000000000⟩,
-⟨262,3,0x6738005,0xbdfe4000005dce7,0x2000008200a5d24a50020020000000000⟩,
-⟨264,2,0x673a428,0xbdfe54b82f00ce7,0x242484924201800000000000000000000⟩,
-⟨266,3,0x6738028,0xbdfe40002f00ce7,0x242484924201824000000000000000000⟩,
-⟨268,3,0x6738400,0xbdfe40b80000ce7,0x242484924221d00202004004000000000⟩,
-⟨270,4,0x6738000,0xbdfe40000000ce7,0x2424849242a5d24a52124224000000000⟩,
-⟨272,2,0x33a0ad,0x5fe7509af5d067,0x200001c20001800000000000000000000⟩,
-⟨273,3,0x20ad,0x3509af5d067,0x700001c70001800000000140000000000⟩,
-⟨274,3,0x3380ad,0x5fe4001af5d067,0x200001c2000187e000000000000000000⟩,
-⟨288,2,0x641a408,0xb83e75b88705c83,0x2425c4924201f80000000000000000000⟩,
-⟨289,3,0x2408,0x35b88705c83,0x7ffffffffe01f80000000000000000000⟩,
-⟨292,3,0x6418400,0xb83e41b80005c83,0x2425c4924221f80202004000000000000⟩,
-⟨296,3,0x641a408,0xb83e54b80700c83,0x2425c4924201f80000000000000000000⟩,
-⟨300,4,0x6418400,0xb83e40b80000c83,0x2425c4924221f80202004000000000000⟩,
-⟨513,2,0x75fc,0x3edbffecd6b,0x700801240000000000000000000000000⟩,
-⟨514,2,0x6b580fc,0xdefe8001ffecd6b,0x200800820000020000000000000000000⟩,
-⟨520,2,0x6b5b538,0xdefe9cda3f80d6b,0x242e84924200000000000000000000000⟩,
-⟨522,3,0x6b58038,0xdefe80003f80d6b,0x242e84924200020000000000000000000⟩,
-⟨528,2,0x35f0fc,0x6febe0bffec06b,0x200801200000000000000000000000000⟩,
-⟨529,3,0x70fc,0x3e0bffec06b,0x700801240000000000000000000000000⟩,
-⟨530,3,0x3580fc,0x6fe8001ffec06b,0x200801e20000070000000000000000000⟩,
-⟨544,2,0x681f508,0xd83ebedac784d03,0x242938000000000000000000000000000⟩,
-⟨545,3,0x7508,0x3edac784d03,0x7ff939249c00000000000000000000000⟩,
-⟨552,3,0x681b508,0xd83e9cda0780d03,0x242ffe924200000000000000000000000⟩,
-⟨768,2,0x631a4ac,0x9cfe3499af4cc63,0x200e00920001800000000000000000000⟩,
-⟨769,3,0x24ac,0x3499af4cc63,0x700e01ff0001800000000000000000000⟩,
-⟨770,3,0x63180ac,0x9cfe0001af4cc63,0x200e00920001824000000000000000000⟩,
-⟨776,3,0x631a428,0x9cfe14982f00c63,0x242e84924201800000000000000000000⟩,
-⟨778,4,0x6318028,0x9cfe00002f00c63,0x242e84924201824000000000000000000⟩,
-⟨784,3,0x31a0ac,0x4fe3409af4c063,0x200e01fa0001800000000000000000000⟩,
-⟨785,4,0x20ac,0x3409af4c063,0x700e01ff0001800000000000000000000⟩,
-⟨786,4,0x3180ac,0x4fe0001af4c063,0x200e01fa000187e000000000000000000⟩,
-⟨800,3,0x601a408,0x983e34988704c03,0x242ffe924201f80000000000000000000⟩,
-⟨801,4,0x2408,0x34988704c03,0x7ffffffffe01f80000000000000000000⟩,
-⟨808,4,0x601a408,0x983e14980700c03,0x242ffe924201f80000000000000000000⟩,
-⟨1025,2,0x7ffa,0x3ffffff2739,0x718000000000000000000000000000000⟩,
-⟨1032,2,0x39cb738,0xef6b9cfe3f80739,0x7ff080004000000000000000000000000⟩,
-⟨1040,2,0x1cf8fa,0x76bbf0ffff2039,0x718000000000000000000000000000000⟩,
-⟨1041,3,0x78fa,0x3f0ffff2039,0x718000000000000000000000000000000⟩,
-⟨1056,2,0x380ff08,0xe82bbffec782701,0x7ff100008000000000000000000000000⟩,
-⟨1057,3,0x7f08,0x3ffec782701,0x7ff128009400000000000000000000000⟩,
-⟨1064,3,0x380b708,0xe82b9cfe0780701,0x7ff1c000e000000000000000000000000⟩,
-⟨1088,2,0x38c7f52,0xeb43bfff59b2718,0x7ff000000000000000000000000000000⟩,
-⟨1089,3,0x7f52,0x3fff59b2718,0x7ff000000000000000000000000000000⟩,
-⟨1096,3,0x38c3710,0xeb439cfe1980718,0x7ff080004000000000000000000000000⟩,
-⟨1120,3,0x3807f00,0xe803bffe4182700,0x7ff100008000000000000000000000000⟩,
-⟨1121,4,0x7f00,0x3ffe4182700,0x7ff128009400000000000000000000000⟩,
-⟨1128,4,0x3803700,0xe8039cfe0180700,0x7ff1c000e000000000000000000000000⟩,
-⟨1152,2,0x19c5bf2,0x6f49af77faf2338,0x718000000000000000000000000000000⟩,
-⟨1153,3,0x5bf2,0x2f77faf2338,0x718000000000000000000000000000000⟩,
-⟨1168,3,0x1c58f2,0x749af07faf2038,0x718000000000000000000000000000000⟩,
-⟨1169,4,0x58f2,0x2f07faf2038,0x718000000000000000000000000000000⟩,
-⟨1216,3,0x18c5b52,0x6b41af7758b2318,0x7ff000000000000000000000000000000⟩,
-⟨1217,4,0x5b52,0x2f7758b2318,0x7ff000000000000000000000000000000⟩,
-⟨1536,2,0x294f5f8,0xce6abedbffe0529,0x718831241800000000000000000000000⟩,
-⟨1537,3,0x75f8,0x3edbffe0529,0x718831241800000000000000000000000⟩,
-⟨1544,3,0x294b538,0xce6a9cda3f80529,0x7ffffffffe00000000000000000000000⟩,
-⟨1552,3,0x14f0f8,0x66abe0bffe0029,0x718831241800000000000000000000000⟩,
-⟨1553,4,0x70f8,0x3e0bffe0029,0x718831241800000000000000000000000⟩,
-⟨1568,3,0x280f508,0xc82abedac780501,0x7ff939249c00000000000000000000000⟩,
-⟨1569,4,0x7508,0x3edac780501,0x7ff939249c00000000000000000000000⟩,
-⟨1576,4,0x280b508,0xc82a9cda0780501,0x7ffffffffe00000000000000000000000⟩,
-⟨2049,2,0x4ac7,0x3be5f47fad6,0x700000000000000000000000000000000⟩,
-⟨2050,2,0x56b00c7,0xf7b54001f47fad6,0x200000820000000000000000000000000⟩,
-⟨2052,2,0x56b0a07,0xf7b543e4007fad6,0x200000000000000000000000000000000⟩,
-⟨2054,3,0x56b0007,0xf7b54000007fad6,0x200000820000000000000000000000000⟩,
-⟨2064,2,0x2b48c7,0x7b57b05f47f056,0x200000000000000000000000000000000⟩,
-⟨2065,3,0x48c7,0x3b05f47f056,0x700000000000000000000000000000000⟩,
-⟨2066,3,0x2b00c7,0x7b54001f47f056,0x200001c20000000000000000000000000⟩,
-⟨2080,2,0x5414a00,0xf0357be4c407a82,0x242100000000000000000000000000000⟩,
-⟨2081,3,0x4a00,0x3be4c407a82,0x7ff128000000000000000000000000000⟩,
-⟨2084,3,0x5410a00,0xf03543e40007a82,0x242100000000000000000000000000000⟩,
-⟨2112,2,0x54a4a43,0xf3857be5503ba94,0x200000000000000000000000000000000⟩,
-⟨2113,3,0x4a43,0x3be5503ba94,0x700000000000000000000000000000000⟩,
-⟨2116,3,0x54a0a03,0xf38543e4003ba94,0x200000000000000000000000000000000⟩,
-⟨2144,3,0x5404a00,0xf0057be44003a80,0x2e2100000000000000000000000000000⟩,
-⟨2145,4,0x4a00,0x3be44003a80,0x7ff128000000000000000000000000000⟩,
-⟨2148,4,0x5400a00,0xf00543e40003a80,0x2e2100000000000000000000000000000⟩,
-⟨2176,2,0x16a4ac7,0x77916b65f07f2d4,0x200000000000000000000000000000000⟩,
-⟨2177,3,0x4ac7,0x2b65f07f2d4,0x700000000000000000000000000000000⟩,
-⟨2178,3,0x16a00c7,0x77914001f07f2d4,0x200000000000000000000000000000000⟩,
-⟨2180,3,0x16a0a07,0x77914364007f2d4,0x200000000000000000000000000000000⟩,
-⟨2182,4,0x16a0007,0x77914000007f2d4,0x200000000000000000000000000000000⟩,
-⟨2192,3,0x2a48c7,0x7916b05f07f054,0x700000000000000000000000000000000⟩,
-⟨2193,4,0x48c7,0x2b05f07f054,0x700000000000000000000000000000000⟩,
-⟨2194,4,0x2a00c7,0x7914001f07f054,0x700000000000000000000000000000000⟩,
-⟨2240,3,0x14a4a43,0x73816b65503b294,0x200000000000000000000000000000000⟩,
-⟨2241,4,0x4a43,0x2b65503b294,0x700000000000000000000000000000000⟩,
-⟨2244,4,0x14a0a03,0x73814364003b294,0x200000000000000000000000000000000⟩,
-⟨2304,2,0x4630085,0xb5b471a1a45d8c6,0x200000000000000000000000000000000⟩,
-⟨2305,3,0x85,0x31a1a45d8c6,0x700000000000000000000000000000000⟩,
-⟨2306,3,0x4630085,0xb5b44001a45d8c6,0x200000000000000000000000000000000⟩,
-⟨2308,3,0x4630005,0xb5b441a0005d8c6,0x200000000000000000000000000000000⟩,
-⟨2310,4,0x4630005,0xb5b44000005d8c6,0x200000000000000000000000000000000⟩,
-⟨2320,3,0x230085,0x5b47101a45d046,0x200000000000000000000000000000000⟩,
-⟨2321,4,0x85,0x3101a45d046,0x700000000000000000000000000000000⟩,
-⟨2322,4,0x230085,0x5b44001a45d046,0x200000000000000000000000000000000⟩,
-⟨2336,3,0x4410000,0xb03471a08405882,0x200000000000000000000000000000000⟩,
-⟨2337,4,0x0,0x31a08405882,0x600000000000000000000000000000000⟩,
-⟨2340,4,0x4410000,0xb03441a00005882,0x0⟩]
-private def T4f : Array TriFeature := #[⟨2240,0x1fe001ffffffffffe00003ff⟩,
-⟨1216,0x7ff00007fe0000003ffffffffe00003ff⟩,
-⟨1568,0xffffe38fe0000000000000fffff83c3f⟩,
-⟨2336,0x3ff8e3c000fe0001ff83c3f⟩,
-⟨800,0xffe38fe01f8e3c000000001ff83c3f⟩,
-⟨2144,0x3e7803c7f8fe0ffe3f8003f⟩,
-⟨1120,0xff1fe00fe00000007f8fe0ffe3f8003f⟩,
-⟨1552,0x71fe3fff1e000000000001f1ffc7fffcf⟩,
-⟨2320,0x1cf9ffcc0071e0001c7fffcf⟩,
-⟨784,0xe3fff1e019ffcc000000001c7fffcf⟩,
-⟨2192,0x1ce07fcf8ff1ff1fe007ffcf⟩,
-⟨1168,0x71f001ff1e00000038ff1ff1fe007ffcf⟩,
-⟨1544,0x7ffffffffe0000000000007e1fff9ccf1⟩,
-⟨776,0xffffffe01fb6f4000000001ff9ccf1⟩,
-⟨1096,0x7ff1fe07fe0000001f3be67e1e3f800f1⟩,
-⟨1064,0xffffe38fe0000000738e60e1fff80c31⟩,
-⟨552,0xffffe38fe01f8634000000e1fff80c31⟩,
-⟨296,0xffe38fe37f8634000e60001ff80c31⟩,
-⟨104,0xff1fe00fe3678034738e60e1e3f80031⟩,
-⟨2308,0x1ffffffc007fe0000f9ad572⟩,
-⟨2180,0x1fe07fffffffebe66002d572⟩,
-⟨2116,0x1fe781ffffffebe663980172⟩,
-⟨196,0x3e700003e7fe001ffffffebe660000172⟩,
-⟨2084,0x3ff8e3c7f8fe0e66f981432⟩,
-⟨292,0x7ce18e63ff8e3c000fe0000f981432⟩,
-⟨100,0xe71ce00e63e7803c7f8fe0e663980032⟩,
-⟨268,0x7cedbe6f7fb6f4003e60000f98c470⟩,
-⟨76,0x3e71ce03e6f6780f5f3be63e063980070⟩,
-⟨44,0xe77ce18e637f8634738e60e06f980430⟩,
-⟨2306,0x1ffffffc0076a0001dafffd4⟩,
-⟨770,0xed7ff6a01ffffc000000001dafffd4⟩,
-⟨2178,0x1fe07fffb5f6bf6aa007ffd4⟩,
-⟨2066,0x1cf9ffcf85f0bf0abc2fffc4⟩,
-⟨530,0x70be17ff0a019ffcc00001f0abc2fffc4⟩,
-⟨274,0xe17ff0bcf9ffcc0070a0001c2fffc4⟩,
-⟨146,0x70b001ff0bce07fcf85f0bf0aa007ffc4⟩,
-⟨522,0x76bed7ff6a01fb6f400000760bda9ccd0⟩,
-⟨266,0xed7ff6af7fb6f4003620001da9ccd0⟩,
-⟨2054,0x1fffffffb5f6ab622d8ad550⟩,
-⟨262,0x6c6db63ffffffc0076a0000d8ad550⟩,
-⟨134,0x363000db63fe07fffb5f6ab622002d550⟩,
-⟨14,0x3636c6db62f7fb6f5b1b623602d88c450⟩,
-⟨1537,0x5bdb7b6dbc000000000001dbfd6f77baf⟩,
-⟨2305,0x15aadb58005bc00016f77baf⟩,
-⟨769,0xb7b6dbc00adb580000000016f77baf⟩,
-⟨2177,0x15a05b5adedbddbfc0077baf⟩,
-⟨1153,0x5bd0016dbc0000002dedbddbfc0077baf⟩,
-⟨2113,0x15a2815adedbddbfc2f003af⟩,
-⟨1089,0x5bd17a05bc0000002dedbddbfc2f003af⟩,
-⟨193,0x5bd00005bd5a0015adedbddbfc00003af⟩,
-⟨2081,0x1aa8a185e8bc0bfd6f0382f⟩,
-⟨1057,0xbdb7a28bc00000005e8bc0bfd6f0382f⟩,
-⟨545,0xbdb7a28bc00a8a18000000bfd6f0382f⟩,
-⟨289,0xb7a28bc1aa8a18000bc00016f0382f⟩,
-⟨97,0xbd17a00bc1a280185e8bc0bfc2f0002f⟩,
-⟨2065,0x14a8db4a8ed1dd1fd4777b8f⟩,
-⟨1041,0x51da3b6d1c00000028ed1dd1fd4777b8f⟩,
-⟨529,0x51da3b6d1c008db4800001d1fd4777b8f⟩,
-⟨273,0xa3b6d1d4a8db480051c00014777b8f⟩,
-⟨145,0x51d0016d1d4a05b4a8ed1dd1fc0077b8f⟩]
-private def T4c : Array Nat := #[0x0,0x0,0x1002092e020825c0092e122e4b85df7,0x12f25e7ffe5eb9ffc97ffefeffffbffff,0x7ffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffff,0x7ffffffffffffffffffffffffffffffff]
-private abbrev T4b : List Nat := [7,280,194,137,3,2,6,3,2,2,1,0]
-private def T4q : List Nat := [1576,808,1128,2244,2340,2148,300,108,2322,786,2194,778,2310,2182,270,2241,1217,1569,2337,801,2145,1121,1553,2321,785,2193,1169]
-private def T4k : List (List Nat) := []
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T4checked : trioTest T4a T4f T4c 8 (fun x y z=>decide ([x,y,z]∈T4k))=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T4valid : trioValidated T4b T4a T4q T4f T4c 8=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T4close : T4k.all (fun cs=>decide (norm2 (attach cs T4b)∈atlas))=true := by decide +kernel
-private theorem B3_4ok {cs : List Nat} (ex : Extension 6 3 T4b cs) (he : edges_ (attach cs T4b)≤33) : norm2 (attach cs T4b)∈atlas :=
-  triExtension norm2 atlas T4b T4a T4q T4f T4c 8 T4k (by decide +kernel) T4valid T4checked T4close ex he
-private def T5a : List TrioAtom := [⟨6,2,0x3ff0001,0xffff8000000ffff,0x24800240021000000048490a420008400⟩,
-⟨10,2,0x3ff000e,0xffff800007f03ff,0x1212080002001000000000008008040⟩,
-⟨12,2,0x3ff07c0,0xffff80ffc0003ff,0x40200010200400200080100401000010⟩,
-⟨14,3,0x3ff0000,0xffff800000003ff,0x249212490a1242120148490a429088450⟩,
-⟨17,2,0xf83f,0x7f07ffffc1f,0x80c0000000000042200⟩,
-⟨18,2,0x1f003f,0x7ff80003fffc1f,0x700000000000000000000007c000⟩,
-⟨33,2,0xffc1,0x7fffd873fe3,0x900000004a00000a0128250940000000⟩,
-⟨36,2,0x3e31fc1,0xf87f87ffc003fe3,0x800000002000000001c0100800000000⟩,
-⟨40,2,0x3e367c0,0xf87fb8ffc0703e3,0x80200000000400000100000801000000⟩,
-⟨44,3,0x3e307c0,0xf87f80ffc0003e3,0xe02000102004002001c0100e01000000⟩,
-⟨65,2,0xffd6,0x7fffebb4fec,0x80004000940088000000000400000⟩,
-⟨68,2,0x3ec1fc0,0xfb8f87ffc004fec,0x400000200800000080100002000000⟩,
-⟨72,2,0x3ec67c6,0xfb8fb8ffc3b03ec,0x700000000e00000000000003800000⟩,
-⟨76,3,0x3ec07c0,0xfb8f80ffc0003ec,0x40700010200e00200080100403800000⟩,
-⟨96,2,0x3e0ffc0,0xf80fffffc830fe0,0x80400020400800400100200802000000⟩,
-⟨97,3,0xffc0,0x7fffc830fe0,0x904a00254a09404aa128250942500000⟩,
-⟨100,3,0x3e01fc0,0xf80f87ffc000fe0,0x804000207008004001c0380802000000⟩,
-⟨104,3,0x3e067c0,0xf80fb8ffc0303e0,0x80700020400e00400100200803800000⟩,
-⟨108,4,0x3e007c0,0xf80f80ffc0003e0,0xe0700038700e007001c0380e03800000⟩,
-⟨129,2,0x99f9,0x5f79fdcfcf3,0x80800000000000000⟩,
-⟨130,2,0xf30039,0x7df380003dcfcf3,0x2000000000000800000000000000⟩,
-⟨132,2,0xf319c1,0x7df38779c00fcf3,0x80000000200000000e84100000000000⟩,
-⟨134,3,0xf30001,0x7df38000000fcf3,0x2e8002400210000000e8490a420000000⟩,
-⟨144,2,0x139839,0x5f3df01fdcfc13,0x801004000000000⟩,
-⟨145,3,0x9839,0x5f01fdcfc13,0xc0c0801004000000000⟩,
-⟨146,3,0x130039,0x5f380003dcfc13,0x7800000000000801004000000000⟩,
-⟨160,2,0xe399c1,0x7873df79d843ce3,0x80000000200000000938000800000000⟩,
-⟨161,3,0x99c1,0x5f79d843ce3,0x900000007a00000a0938250940000000⟩,
-⟨164,3,0xe319c1,0x78738779c003ce3,0x80000000200000000ffe100800000000⟩,
-⟨257,2,0xee7e,0x7bbe7ffd73c,0x80004007180088000000000000000⟩,
-⟨258,2,0x33c003e,0xbfbc80003ffd73c,0x1002080007001000000000000000000⟩,
-⟨264,2,0x33c664e,0xbfbcb8be47f033c,0x700000007000000000000000000000⟩,
-⟨266,3,0x33c000e,0xbfbc800007f033c,0x1712080007001000000000000000000⟩,
-⟨272,2,0x1ce83e,0x7bcfb067ffd41c,0x8000000700a000000000000000000⟩,
-⟨273,3,0xe83e,0x7b067ffd41c,0x8000400718a0cc000000000000000⟩,
-⟨274,3,0x1c003e,0x7bc80003ffd41c,0x38c71c000700f800000000000000000⟩,
-⟨320,2,0x32cee56,0xbb8cfbbe6bb472c,0x7ff0000000000000000000⟩,
-⟨321,3,0xee56,0x7bbe6bb472c,0x80004007ff0088000000000000000⟩,
-⟨328,3,0x32c6646,0xbb8cb8be43b032c,0x700000007ff0000000000000000000⟩,
-⟨513,2,0xe6be,0x7ddebffe35d,0x20c0004000100088000000000000000⟩,
-⟨514,2,0x35d003e,0xdfdd00003ffe35d,0x38c2080002001000000000000000000⟩,
-⟨520,2,0x35d668e,0xdfdd38de87f035d,0x3ff8000000000000000000000000000⟩,
-⟨522,3,0x35d000e,0xdfdd000007f035d,0x3ffa080002001000000000000000000⟩,
-⟨528,2,0x1de03e,0x7dd7d06bffe01d,0x20c4100002000000000000000000000⟩,
-⟨529,3,0xe03e,0x7d06bffe01d,0x20c490600718a0cc000000000000000⟩,
-⟨530,3,0x1d003e,0x7dd00003ffe01d,0x38c71c0002001000000000000000000⟩,
-⟨576,2,0x34ce696,0xdb8d7ddeabb434c,0x20c0000000e00000000000000000000⟩,
-⟨577,3,0xe696,0x7ddeabb434c,0x20c0004000f40088000000000000000⟩,
-⟨584,3,0x34c6686,0xdb8d38de83b034c,0x3ff8000000e00000000000000000000⟩,
-⟨768,2,0x31ce63e,0x9f9c799e3ffc31c,0x20c0000007000000000000000000000⟩,
-⟨769,3,0xe63e,0x799e3ffc31c,0x20c0004007180088000000000000000⟩,
-⟨770,3,0x31c003e,0x9f9c00003ffc31c,0x38c2080007001000000000000000000⟩,
-⟨776,3,0x31c660e,0x9f9c389e07f031c,0x3ff8000007000000000000000000000⟩,
-⟨778,4,0x31c000e,0x9f9c000007f031c,0x3ffa080007001000000000000000000⟩,
-⟨784,3,0x1ce03e,0x79c79063ffc01c,0x20c410000700a000000000000000000⟩,
-⟨785,4,0xe03e,0x79063ffc01c,0x20c490600718a0cc000000000000000⟩,
-⟨786,4,0x1c003e,0x79c00003ffc01c,0x38c71c000700f800000000000000000⟩,
-⟨832,3,0x30ce616,0x9b8c799e2bb430c,0x20c0000007ff0000000000000000000⟩,
-⟨833,4,0xe616,0x799e2bb430c,0x20c0004007ff0088000000000000000⟩,
-⟨840,4,0x30c6606,0x9b8c389e03b030c,0x3ff8000007ff0000000000000000000⟩,
-⟨1025,2,0x33ab,0x6eebb6db9d7,0x300000000000000080000000000000000⟩,
-⟨1026,2,0x1d7002b,0xeef7000036db9d7,0x300002400000000000000000000000000⟩,
-⟨1028,2,0x1d71381,0xeef706eb800b9d7,0x3fc000000200000000000000000000000⟩,
-⟨1030,3,0x1d70001,0xeef70000000b9d7,0x3fc002400210000000000000000000000⟩,
-⟨1032,2,0x1d7238a,0xeef728eb86d01d7,0x3fc200010000000000000000000000000⟩,
-⟨1034,3,0x1d7000a,0xeef7000006d01d7,0x3fd212490802001000000000000000000⟩,
-⟨1036,3,0x1d70380,0xeef700eb80001d7,0x3fc200010200400200000000000000000⟩,
-⟨1038,4,0x1d70000,0xeef7000000001d7,0x3fd212490a12421200000000000000000⟩,
-⟨1040,2,0x17302b,0x6f76e03b6db817,0x300000000000000000000000000000000⟩,
-⟨1041,3,0x302b,0x6e03b6db817,0x300000000000008000000000000000000⟩,
-⟨1042,3,0x17002b,0x6f7000036db817,0x300007e00000000000000000000000000⟩,
-⟨1056,2,0x1c33381,0xe8776eeb90539c3,0x3fc000000000000000000000000000000⟩,
-⟨1057,3,0x3381,0x6eeb90539c3,0x3fc0000004a0000000000000000000000⟩,
-⟨1060,3,0x1c31381,0xe87706eb80039c3,0x3fc000000200000000000000000000000⟩,
-⟨1064,3,0x1c32380,0xe87728eb80501c3,0x3fc200010000400000000000000000000⟩,
-⟨1068,4,0x1c30380,0xe87700eb80001c3,0x3fc200010200400000000000000000000⟩,
-⟨1152,2,0xd311a9,0x6cf34e69b4cb8d3,0x300000000000000000000000000000000⟩,
-⟨1153,3,0x11a9,0x4e69b4cb8d3,0x300000000000000000000000000000000⟩,
-⟨1154,3,0xd30029,0x6cf3000034cb8d3,0x300002400000000000000000000000000⟩,
-⟨1156,3,0xd31181,0x6cf30669800b8d3,0x3fc000000200000000000000000000000⟩,
-⟨1158,4,0xd30001,0x6cf30000000b8d3,0x3fc002400210000000000000000000000⟩,
-⟨1168,3,0x131029,0x4f34e01b4cb813,0x300000000000000000000000000000000⟩,
-⟨1169,4,0x1029,0x4e01b4cb813,0x300000000000000000000000000000000⟩,
-⟨1170,4,0x130029,0x4f3000034cb813,0x300007e00000000000000000000000000⟩,
-⟨1184,3,0xc31181,0x68734e6990438c3,0x3fc000000200000000000000000000000⟩,
-⟨1185,4,0x1181,0x4e6990438c3,0x3fc0000007a0000000000000000000000⟩,
-⟨1188,4,0xc31181,0x6873066980038c3,0x3fc000000200000000000000000000000⟩,
-⟨1536,2,0x15522aa,0xced56ccab6da155,0x3038c7fc6000000000000000000000000⟩,
-⟨1537,3,0x22aa,0x6ccab6da155,0x3038c7fc6000000000000000000000000⟩,
-⟨1538,3,0x155002a,0xced5000036da155,0x3038c7fc6000000000000000000000000⟩,
-⟨1544,3,0x155228a,0xced528ca86d0155,0x3ffffffff800000000000000000000000⟩,
-⟨1546,4,0x155000a,0xced5000006d0155,0x3ffffffff800000000000000000000000⟩,
-⟨1552,3,0x15202a,0x6d56c02b6da015,0x3038c7fc6000000000000000000000000⟩,
-⟨1553,4,0x202a,0x6c02b6da015,0x3038c7fc6000000000000000000000000⟩,
-⟨1554,4,0x15002a,0x6d5000036da015,0x3038c7fc6000000000000000000000000⟩,
-⟨2049,2,0xdd75,0x77f57f2feaa,0x0⟩,
-⟨2050,2,0x2aa0035,0xf76a80003f2feaa,0x2000000000000000000000000000⟩,
-⟨2052,2,0x2aa1d41,0xf76a87f5400feaa,0x0⟩,
-⟨2054,3,0x2aa0001,0xf76a8000000feaa,0x248002400000000000000000000000000⟩,
-⟨2064,2,0xad835,0x76af7057f2fc0a,0x0⟩,
-⟨2065,3,0xd835,0x77057f2fc0a,0x0⟩,
-⟨2066,3,0xa0035,0x76a80003f2fc0a,0x7000000000000000000000000000⟩,
-⟨2080,2,0x2a2dd41,0xf06af7f55823ea2,0x80000000000000000000000000000000⟩,
-⟨2081,3,0xdd41,0x77f55823ea2,0x90000000000000000000000000000000⟩,
-⟨2084,3,0x2a21d41,0xf06a87f54003ea2,0x80000000000000000000000000000000⟩,
-⟨2112,2,0x2a8dd54,0xf30af7f56b24ea8,0x0⟩,
-⟨2113,3,0xdd54,0x77f56b24ea8,0x80000000000000000000000000000⟩,
-⟨2116,3,0x2a81d40,0xf30a87f54004ea8,0x400000000000000000000000000000⟩,
-⟨2144,3,0x2a0dd40,0xf00af7f54820ea0,0x80400000000000000000000000000000⟩,
-⟨2145,4,0xdd40,0x77f54820ea0,0x904a0000000000000000000000000000⟩,
-⟨2148,4,0x2a01d40,0xf00a87f54000ea0,0x80400000000000000000000000000000⟩,
-⟨2176,2,0xa29971,0x7562d7717d0fca2,0x0⟩,
-⟨2177,3,0x9971,0x57717d0fca2,0x0⟩,
-⟨2178,3,0xa20031,0x756280003d0fca2,0x0⟩,
-⟨2180,3,0xa21941,0x75628771400fca2,0x80000000000000000000000000000000⟩,
-⟨2182,4,0xa20001,0x75628000000fca2,0x2e8000000000000000000000000000000⟩,
-⟨2192,3,0x29831,0x562d7017d0fc02,0x0⟩,
-⟨2193,4,0x9831,0x57017d0fc02,0x0⟩,
-⟨2194,4,0x20031,0x56280003d0fc02,0x0⟩,
-⟨2208,3,0xa29941,0x7062d7715803ca2,0x80000000000000000000000000000000⟩,
-⟨2209,4,0x9941,0x57715803ca2,0x90000000000000000000000000000000⟩,
-⟨2212,4,0xa21941,0x706287714003ca2,0x80000000000000000000000000000000⟩,
-⟨2304,2,0x228cc74,0xb728f3b47f2d628,0x0⟩,
-⟨2305,3,0xcc74,0x73b47f2d628,0x0⟩,
-⟨2306,3,0x2280034,0xb72880003f2d628,0x0⟩,
-⟨2320,3,0x8c834,0x728f3047f2d408,0x0⟩,
-⟨2321,4,0xc834,0x73047f2d408,0x0⟩,
-⟨2322,4,0x80034,0x72880003f2d408,0x0⟩,
-⟨2368,3,0x228cc54,0xb308f3b46b24628,0x0⟩,
-⟨2369,4,0xcc54,0x73b46b24628,0x0⟩]
-private def T5f : Array TriFeature := #[⟨2368,0x7ffffffff0003f801ff803ff⟩,
-⟨832,0x3ff81ff807ffffff00000001ff803ff⟩,
-⟨2208,0x7f80007fffffffffe0003c3f⟩,
-⟨1184,0x3fc000e3f800000000fffffffe0003c3f⟩,
-⟨2144,0x7f8ff07ff1fe3f8fe3f8003f⟩,
-⟨1552,0x31f8fffc78000000000000071fc7fffcf⟩,
-⟨2320,0xff1ff8ff001c7801c7fffcf⟩,
-⟨784,0x38fffc78071ff8ff00000001c7fffcf⟩,
-⟨2192,0xf800f8ffe3fc7f1e007ffcf⟩,
-⟨1168,0x31c007fc7800000000e3fc7f1e007ffcf⟩,
-⟨1544,0x3ffffffff800000000000003e7ff9ccf1⟩,
-⟨776,0x3ffffff807ff3f0f00000001ff9ccf1⟩,
-⟨584,0xffff81ff807ff3f0f000000e7ff800f1⟩,
-⟨328,0x3ff81fff3fff3f0f00039801ff800f1⟩,
-⟨1064,0x3fc7f8e3f8000000007cef9be63f80c31⟩,
-⟨104,0xfc7f803ff38ff070f1ce398e63f80031⟩,
-⟨2180,0x7f8005f33fffffffe002d572⟩,
-⟨1156,0x3fc0036f9800000000fffffffe002d572⟩,
-⟨2116,0x7fbe75f331fe3f8fef980172⟩,
-⟨2084,0x7f8e70733fffffffe3981432⟩,
-⟨1060,0x3fc738639800000000fffffffe3981432⟩,
-⟨164,0x3fc000639ff8000733fffffffe0001432⟩,
-⟨100,0xfc738039ff8e707331fe3f8fe3980032⟩,
-⟨1036,0x3fdf3b6f98000000007cef9be6f98c470⟩,
-⟨76,0xfdf380f9f3be71f031ce398e6f980070⟩,
-⟨44,0x3fc738639f38e707037cef9be63980430⟩,
-⟨1538,0x36fb5ffda8000000000000076bdafffd4⟩,
-⟨2306,0x35f6bfb55001da801dafffd4⟩,
-⟨770,0x3b5ffda8076bfb5500000001dafffd4⟩,
-⟨2178,0x35800fb55ed7daf6a007ffd4⟩,
-⟨1154,0x36c007fda800000000ed7daf6a007ffd4⟩,
-⟨2066,0x5f0bf855e17c2f0bc2fffc4⟩,
-⟨1042,0x30f85ffc2800000000e17c2f0bc2fffc4⟩,
-⟨530,0x30f85ffc28070bf8550000070bc2fffc4⟩,
-⟨274,0x385ffc285f0bf855001c2801c2fffc4⟩,
-⟨146,0x30c007fc285800f855e17c2f0a007ffc4⟩,
-⟨1034,0x36fb5ffda8000000006c6d8b63da9ccd0⟩,
-⟨522,0x36fb5ffda8076b3b0500000363da9ccd0⟩,
-⟨266,0x3b5ffdab1f6b3b05000d8801da9ccd0⟩,
-⟨2054,0x35b635b11ed7daf6ad8ad550⟩,
-⟨1030,0x36db1b6d8800000000ed7daf6ad8ad550⟩,
-⟨134,0x36c0036d8b58005b11ed7daf6a002d550⟩,
-⟨14,0x36db1b6d8b1b631b016c6d8b62d88c450⟩,
-⟨1537,0x1b6dedb6f000000000000005bd6f77baf⟩,
-⟨2305,0x5edbdedfe0016f0016f77baf⟩,
-⟨769,0x2dedb6f005bdedfe000000016f77baf⟩,
-⟨2177,0x5e800edfeb7b6f5bc0077baf⟩,
-⟨1153,0x1b4005b6f000000000b7b6f5bc0077baf⟩,
-⟨2113,0x5edbdedfe17a2f0bd6f003af⟩,
-⟨577,0xb6de816f005bdedfe000000bd6f003af⟩,
-⟨321,0x2de816f5edbdedfe0002f0016f003af⟩,
-⟨2081,0x5e8bd05feb7b6f5bc2f0382f⟩,
-⟨1057,0x1b45e8a2f000000000b7b6f5bc2f0382f⟩,
-⟨161,0x1b4000a2f5e80005feb7b6f5bc000382f⟩,
-⟨97,0xb45e802f5e8bd05fe17a2f0bc2f0002f⟩,
-⟨2065,0xed1de8fea3b4751d4777b8f⟩,
-⟨1041,0x1168edb47000000000a3b4751d4777b8f⟩,
-⟨529,0x1168edb470051de8fe0000051d4777b8f⟩,
-⟨273,0x28edb470ed1de8fe001470014777b8f⟩,
-⟨145,0x114005b470e800e8fea3b4751c0077b8f⟩]
-private def T5c : Array Nat := #[0x0,0x0,0x400824b8080109170024b92e4b85df7,0x13c979fff9792f7f7f25ffffffffbffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff]
-private abbrev T5b : List Nat := [7,24,98,137,3,12,9,3,2,2,1,0]
-private def T5q : List Nat := [840,2212,1188,2148,1068,108,1554,2322,786,2194,1170,1546,778,2182,1158,1038,2369,833,2209,1185,2145,1553,2321,785,2193,1169]
-private def T5k : List (List Nat) := [[6,1537,2113],[33,1034,2306],[1034,1057,2304],[1536,2054,2113]]
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T5checked : trioTest T5a T5f T5c 8 (fun x y z=>decide ([x,y,z]∈T5k))=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T5valid : trioValidated T5b T5a T5q T5f T5c 8=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T5close : T5k.all (fun cs=>decide (norm2 (attach cs T5b)∈atlas))=true := by decide +kernel
-private theorem B3_5ok {cs : List Nat} (ex : Extension 6 3 T5b cs) (he : edges_ (attach cs T5b)≤33) : norm2 (attach cs T5b)∈atlas :=
-  triExtension norm2 atlas T5b T5a T5q T5f T5c 8 T5k (by decide +kernel) T5valid T5checked T5close ex he
-private def T6a : List TrioAtom := [⟨6,2,0x3ff0001,0xffff8000000ffff,0x148012008400000012124224020008400⟩,
-⟨10,2,0x3ff000e,0xffff800007f03ff,0x40400108410008002004004001000010⟩,
-⟨12,2,0x3ff03c0,0xffff807fc0003ff,0x1490400000000000000000000008000⟩,
-⟨14,3,0x3ff0000,0xffff800000003ff,0x149492528490848052124224029088450⟩,
-⟨17,2,0xfff1,0x7ffff87fc1f,0x202800000101500042200⟩,
-⟨20,2,0x1f1fc1,0x7ff87ffc00fc1f,0x3800000000000000000000007c000⟩,
-⟨33,2,0xe47f,0x7b87fff3fe3,0x2004a00009980000000⟩,
-⟨34,2,0x3e3003f,0xf87f80003ff3fe3,0x8400000007004008000000000⟩,
-⟨40,2,0x3e3204e,0xf87fb807c7f03e3,0x400000000000004000008000000000⟩,
-⟨42,3,0x3e3000e,0xf87f800007f03e3,0x6040010841000800700400e001000000⟩,
-⟨65,2,0xe9be,0x7db9fff4fec,0x26002200000001100400000⟩,
-⟨66,2,0x3ec003e,0xfb8f80003ff4fec,0x8420000002004000002000000⟩,
-⟨72,2,0x3ec218e,0xfb8fb839c7f03ec,0x600000038000000000000003800000⟩,
-⟨74,3,0x3ec000e,0xfb8f800007f03ec,0x40600108438008002004004003800000⟩,
-⟨96,2,0x3e0e03e,0xf80ff981fff0fe0,0x10020010004008008002000000⟩,
-⟨97,3,0xe03e,0x7981fff0fe0,0x13826013304a09409982600000⟩,
-⟨98,3,0x3e0003e,0xf80f80003ff0fe0,0x1c42001000700e008002000000⟩,
-⟨104,3,0x3e0200e,0xf80fb801c7f03e0,0x60001c43801c004008008003800000⟩,
-⟨106,4,0x3e0000e,0xf80f800007f03e0,0x6060019c43801c00700e00e003800000⟩,
-⟨129,2,0xde77,0x5fde7bbfcf3,0x2020040001100000000⟩,
-⟨130,2,0xf30037,0x7df380003bbfcf3,0x840000003a124200000000000⟩,
-⟨132,2,0xf31e41,0x7df387de400fcf3,0x10000000000020000000000000000⟩,
-⟨134,3,0xf30001,0x7df38000000fcf3,0x16801200840000003a124224020000000⟩,
-⟨144,2,0x13de71,0x5f3dfde783fc13,0x20040180000000000⟩,
-⟨145,3,0xde71,0x5fde783fc13,0x202820040181500000000⟩,
-⟨148,3,0x131e41,0x5f387de400fc13,0x21003c0000000000200401c0000000000⟩,
-⟨160,2,0xe3c477,0x7873db867bb3ce3,0x24e00008000000000⟩,
-⟨161,3,0xc477,0x5b867bb3ce3,0x2024e40009980000000⟩,
-⟨162,3,0xe30037,0x787380003bb3ce3,0x840000003ffa4208000000000⟩,
-⟨257,2,0x7b9a,0x6efb9ddd73c,0x1c53e2a80000001100000000⟩,
-⟨258,2,0x33c001a,0xbfbc80001ddd73c,0x85d0848042004000000000000⟩,
-⟨260,2,0x33c1b80,0xbfbc86fb800d73c,0x10104001c0040000000000000000000⟩,
-⟨262,3,0x33c0000,0xbfbc8000000d73c,0x1496925285d0848052124224000000000⟩,
-⟨264,2,0x33c238a,0xbfbca87b85d033c,0x6000001c0040000000000000000000⟩,
-⟨266,3,0x33c000a,0xbfbc800005d033c,0x406001085d0848042004004000000000⟩,
-⟨268,3,0x33c0380,0xbfbc807b800033c,0x16904001c0040000000000000000000⟩,
-⟨270,4,0x33c0000,0xbfbc8000000033c,0x1496925285d0848052124224000000000⟩,
-⟨272,2,0x1c7b90,0x7bceefb985d41c,0x1c03e0000000000000000000⟩,
-⟨273,3,0x7b90,0x6efb985d41c,0x1c53e2a80000100000000000⟩,
-⟨276,3,0x1c1b80,0x7bc86fb800d41c,0x3938e001c03e0000000000000000000⟩,
-⟨320,2,0x32c699a,0xbb8cecb99dd472c,0x1ffc40000000000000000000⟩,
-⟨321,3,0x699a,0x6cb99dd472c,0x1fffe2a80000000000000000⟩,
-⟨322,3,0x32c001a,0xbb8c80001dd472c,0x85ffc48042004000000000000⟩,
-⟨328,3,0x32c218a,0xbb8ca83985d032c,0x6000001ffc40000000000000000000⟩,
-⟨330,4,0x32c000a,0xbb8c800005d032c,0x406001085ffc48042004000000000000⟩,
-⟨513,2,0xffc8,0x7fffeece35d,0x2100000105282a80000000000000000⟩,
-⟨516,2,0x35d1fc0,0xdfdd07ffc00e35d,0x2110000000000000000000000000000⟩,
-⟨520,2,0x35d23c8,0xdfdd387fc6c035d,0x3fc0000000000000000000000000000⟩,
-⟨524,3,0x35d03c0,0xdfdd007fc00035d,0x3fd0400000000000000000000000000⟩,
-⟨528,2,0x1dffc0,0x7dd7fffe84e01d,0x2120800000000000000000000000000⟩,
-⟨529,3,0xffc0,0x7fffe84e01d,0x212124840105282a80000000000000000⟩,
-⟨532,3,0x1d1fc0,0x7dd07ffc00e01d,0x2138800000000000000000000000000⟩,
-⟨576,2,0x34ce988,0xdb8d7db9eec434c,0x2100000020000000000000000000000⟩,
-⟨577,3,0xe988,0x7db9eec434c,0x2100000127382a80000000000000000⟩,
-⟨584,3,0x34c2188,0xdb8d3839c6c034c,0x3fc00000b8840000000000000000000⟩,
-⟨768,2,0x31c7b88,0x9f9c6efb8ccc31c,0x21000001c0040000000000000000000⟩,
-⟨769,3,0x7b88,0x6efb8ccc31c,0x21000001c53e2a80000000000000000⟩,
-⟨772,3,0x31c1b80,0x9f9c06fb800c31c,0x39104001c0040000000000000000000⟩,
-⟨776,3,0x31c2388,0x9f9c287b84c031c,0x3fc00001c0040000000000000000000⟩,
-⟨780,4,0x31c0380,0x9f9c007b800031c,0x3fd04001c0040000000000000000000⟩,
-⟨784,3,0x1c7b80,0x79c6efb884c01c,0x21208001c03e0000000000000000000⟩,
-⟨785,4,0x7b80,0x6efb884c01c,0x2121248401c53e2a80000000000000000⟩,
-⟨788,4,0x1c1b80,0x79c06fb800c01c,0x3938e001c03e0000000000000000000⟩,
-⟨832,3,0x30c6988,0x9b8c6cb98cc430c,0x21000001ffc40000000000000000000⟩,
-⟨833,4,0x6988,0x6cb98cc430c,0x21000001fffe2a80000000000000000⟩,
-⟨840,4,0x30c2188,0x9b8c283984c030c,0x3fc00001ffc40000000000000000000⟩,
-⟨1025,2,0x96e5,0x776ef72b9d7,0x390000000000002000000000000000000⟩,
-⟨1026,2,0x1d70025,0xeef70000372b9d7,0x3fc000008400000000000000000000000⟩,
-⟨1028,2,0x1d716c1,0xeef7076ec00b9d7,0x390012000000000000000000000000000⟩,
-⟨1030,3,0x1d70001,0xeef70000000b9d7,0x3fc012008400000000000000000000000⟩,
-⟨1032,2,0x1d702c4,0xeef7306ec7201d7,0x3fc400100000000000000000000000000⟩,
-⟨1034,3,0x1d70004,0xeef7000007201d7,0x3fc400108410008000000000000000000⟩,
-⟨1036,3,0x1d702c0,0xeef7006ec0001d7,0x3fd492520000000000000000000000000⟩,
-⟨1038,4,0x1d70000,0xeef7000000001d7,0x3fd492528490848000000000000000000⟩,
-⟨1040,2,0x1796e1,0x6f7776ef02b817,0x390000000000000000000000000000000⟩,
-⟨1041,3,0x96e1,0x776ef02b817,0x390000000000200000000000000000000⟩,
-⟨1044,3,0x1716c1,0x6f7076ec00b817,0x39003f000000000000000000000000000⟩,
-⟨1056,2,0x1c38465,0xe8777306f7239c3,0x3fc000000000000000000000000000000⟩,
-⟨1057,3,0x8465,0x7306f7239c3,0x3fc000000000000000000000000000000⟩,
-⟨1058,3,0x1c30025,0xe877000037239c3,0x3fc000008400000000000000000000000⟩,
-⟨1064,3,0x1c30044,0xe8773006c7201c3,0x3fc400100000000000000000000000000⟩,
-⟨1066,4,0x1c30004,0xe877000007201c3,0x3fc400108410000000000000000000000⟩,
-⟨1152,2,0xd39665,0x6cf3574e732b8d3,0x390000000000000000000000000000000⟩,
-⟨1153,3,0x9665,0x574e732b8d3,0x390000000000000000000000000000000⟩,
-⟨1154,3,0xd30025,0x6cf30000332b8d3,0x3fc000008400000000000000000000000⟩,
-⟨1156,3,0xd31641,0x6cf3074e400b8d3,0x390012000000000000000000000000000⟩,
-⟨1158,4,0xd30001,0x6cf30000000b8d3,0x3fc012008400000000000000000000000⟩,
-⟨1168,3,0x139661,0x4f3574e702b813,0x390000000000000000000000000000000⟩,
-⟨1169,4,0x9661,0x574e702b813,0x390000000000000000000000000000000⟩,
-⟨1172,4,0x131641,0x4f3074e400b813,0x39003f000000000000000000000000000⟩,
-⟨1184,3,0xc38465,0x6873530673238c3,0x3fc000000000000000000000000000000⟩,
-⟨1185,4,0x8465,0x530673238c3,0x3fc000000000000000000000000000000⟩,
-⟨1186,4,0xc30025,0x6873000033238c3,0x3fc000008400000000000000000000000⟩,
-⟨1536,2,0x15596c0,0xced5776ee60a155,0x392124840000000000000000000000000⟩,
-⟨1537,3,0x96c0,0x776ee60a155,0x392124840000000000000000000000000⟩,
-⟨1540,3,0x15516c0,0xced5076ec00a155,0x39213f840000000000000000000000000⟩,
-⟨1544,3,0x15502c0,0xced5306ec600155,0x3ffffffe0000000000000000000000000⟩,
-⟨1548,4,0x15502c0,0xced5006ec000155,0x3ffffffe0000000000000000000000000⟩,
-⟨1552,3,0x1596c0,0x6d5776ee00a015,0x392124840000000000000000000000000⟩,
-⟨1553,4,0x96c0,0x776ee00a015,0x392124840000000000000000000000000⟩,
-⟨1556,4,0x1516c0,0x6d5076ec00a015,0x39213f840000000000000000000000000⟩,
-⟨2049,2,0xfd3f,0x7ff53fffeaa,0x0⟩,
-⟨2050,2,0x2aa003f,0xf76a80003fffeaa,0x0⟩,
-⟨2064,2,0xafd31,0x76afff5387fc0a,0x0⟩,
-⟨2065,3,0xfd31,0x7ff5387fc0a,0x0⟩,
-⟨2080,2,0x2a2e43f,0xf06afb853ff3ea2,0x0⟩,
-⟨2081,3,0xe43f,0x7b853ff3ea2,0x0⟩,
-⟨2082,3,0x2a2003f,0xf06a80003ff3ea2,0x0⟩,
-⟨2112,2,0x2a8e93e,0xf30afdb13ff4ea8,0x0⟩,
-⟨2113,3,0xe93e,0x7db13ff4ea8,0x0⟩,
-⟨2114,3,0x2a8003e,0xf30a80003ff4ea8,0x0⟩,
-⟨2144,3,0x2a0e03e,0xf00af9813ff0ea0,0x0⟩,
-⟨2145,4,0xe03e,0x79813ff0ea0,0x0⟩,
-⟨2146,4,0x2a0003e,0xf00a80003ff0ea0,0x0⟩,
-⟨2176,2,0xa2dc37,0x7562dfd43bbfca2,0x0⟩,
-⟨2177,3,0xdc37,0x5fd43bbfca2,0x0⟩,
-⟨2178,3,0xa20037,0x756280003bbfca2,0x0⟩,
-⟨2192,3,0x2dc31,0x562dfd4383fc02,0x0⟩,
-⟨2193,4,0xdc31,0x5fd4383fc02,0x0⟩,
-⟨2208,3,0xa2c437,0x7062db843bb3ca2,0x0⟩,
-⟨2209,4,0xc437,0x5b843bb3ca2,0x0⟩,
-⟨2210,4,0xa20037,0x706280003bb3ca2,0x0⟩,
-⟨2304,2,0x228791a,0xb728eef11ddd628,0x0⟩,
-⟨2305,3,0x791a,0x6ef11ddd628,0x0⟩,
-⟨2306,3,0x228001a,0xb72880001ddd628,0x0⟩,
-⟨2320,3,0x87910,0x728eef1185d408,0x0⟩,
-⟨2321,4,0x7910,0x6ef1185d408,0x0⟩,
-⟨2368,3,0x228691a,0xb308ecb11dd4628,0x0⟩,
-⟨2369,4,0x691a,0x6cb11dd4628,0x0⟩,
-⟨2370,4,0x228001a,0xb30880001dd4628,0x0⟩]
-private def T6f : Array TriFeature := #[⟨2368,0x1ffffffffc000fe0001ff803ff⟩,
-⟨832,0x3fc0fe01ffffffc000000001ff803ff⟩,
-⟨2208,0x1fe0001fffffffffffe0003c3f⟩,
-⟨1184,0x3fc0071e000000003ffffffffe0003c3f⟩,
-⟨2144,0x1fe3fc1ffc7f8fe0ffe3f8003f⟩,
-⟨1552,0x39f9ffe600000000000001f1ffc7fffcf⟩,
-⟨2320,0x3fc7fe3fc0071e0001c7fffcf⟩,
-⟨784,0x39ffe601c7fe3fc000000001c7fffcf⟩,
-⟨2192,0x3e003e3ff8ff1ff1fe007ffcf⟩,
-⟨1168,0x39c03fe60000000038ff1ff1fe007ffcf⟩,
-⟨1544,0x3ffffffe000000000000007e1fff9ccf1⟩,
-⟨776,0x3ffffe01ffcfc3c000000001ff9ccf1⟩,
-⟨584,0x7ffc0fe01ffcfc3c000000e1fff800f1⟩,
-⟨328,0x3fc0ffcfffcfc3c000e60001ff800f1⟩,
-⟨1064,0x3fc7c71e000000001f3be67e1e3f80c31⟩,
-⟨104,0x7c7c01fce3fc1c3c738e60e1e3f80031⟩,
-⟨1540,0x3ffffffe00000000000001f667d9fffd2⟩,
-⟨772,0x3ffffe01d9feccc000000001d9fffd2⟩,
-⟨1156,0x3fc03ffe000000003b5f6bf666007ffd2⟩,
-⟨1044,0x39f9ffe600000000385f0bf067c1fffc2⟩,
-⟨532,0x39f9ffe601c1fe0cc00001f067c1fffc2⟩,
-⟨276,0x39ffe617c1fe0cc0070a0001c1fffc2⟩,
-⟨148,0x39c03fe616003e0cf85f0bf066007ffc2⟩,
-⟨1036,0x3ffffffe000000001b1b627607d99ccd0⟩,
-⟨524,0x3ffffffe01d9cec0c000007607d99ccd0⟩,
-⟨268,0x3ffffec7d9cec0c003620001d99ccd0⟩,
-⟨2306,0x1fefad7d54007fe0000faad574⟩,
-⟨2178,0x1fe0017d57ffffebeaa002d574⟩,
-⟨1154,0x1ec01b7a000000003ffffebeaa002d574⟩,
-⟨2114,0x1fefad7d547f8fe0eaafa80174⟩,
-⟨322,0x1ec07bfefad7d54000fe0000fa80174⟩,
-⟨2082,0x1fe3ac1d57ffffebeaa3a81434⟩,
-⟨1058,0x1ec6c31a000000003ffffebeaa3a81434⟩,
-⟨162,0x1ec0031bfe0001d57ffffebeaa0001434⟩,
-⟨98,0x6c6c01bfe3ac1d547f8fe0eaa3a80034⟩,
-⟨1034,0x1ededb7a000000001f3be63e0afa8c470⟩,
-⟨266,0x1edb7bcefac7c14003e60000fa8c470⟩,
-⟨74,0x6dec07bcefac7c14738e60e0afa80070⟩,
-⟨42,0x1ec6c31bce3ac1c15f3be63e0a3a80430⟩,
-⟨1030,0x1ededb7a000000003b5f6ab622d8ad550⟩,
-⟨262,0x1edb7ad6d8d6c440076a0000d8ad550⟩,
-⟨134,0x1ec01b7ad60016c47b5f6ab622002d550⟩,
-⟨14,0x1ededb7ac6d8c6c05b1b623602d88c450⟩,
-⟨1537,0x2b6b6dac00000000000001dbfd6f77baf⟩,
-⟨2305,0x17b6f7b7f8005bc00016f77baf⟩,
-⟨769,0x2b6dac016f7b7f80000000016f77baf⟩,
-⟨2177,0x17a003b7fadedbddbfc0077baf⟩,
-⟨1153,0x2b402dac000000002dedbddbfc0077baf⟩,
-⟨2113,0x17b6f7b7f85e8bc0bfd6f003af⟩,
-⟨577,0x36b40ac016f7b7f8000000bfd6f003af⟩,
-⟨321,0x2b40ad7b6f7b7f8000bc00016f003af⟩,
-⟨2081,0x17a2f417fadedbddbfc2f0382f⟩,
-⟨1057,0x2b43450c000000002dedbddbfc2f0382f⟩,
-⟨161,0x2b40050d7a00017fadedbddbfc000382f⟩,
-⟨97,0x343400d7a2f417f85e8bc0bfc2f0002f⟩,
-⟨2065,0x3b477a3fa8ed1dd1fd4777b8f⟩,
-⟨1041,0x29696da40000000028ed1dd1fd4777b8f⟩,
-⟨529,0x29696da401477a3f800001d1fd4777b8f⟩,
-⟨273,0x296da43b477a3f80051c00014777b8f⟩,
-⟨145,0x29402da43a003a3fa8ed1dd1fc0077b8f⟩]
-private def T6c : Array Nat := #[0x0,0x0,0x40412e02004245c0092e122e4b85df7,0xbcbcffe5e4bdfdfc97ffefeffffbffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff]
-private abbrev T6b : List Nat := [7,132,268,137,3,12,9,3,2,2,1,0]
-private def T6q : List Nat := [840,1556,788,1172,1548,780,2370,2210,1186,2146,330,1066,106,1158,1038,270,2369,833,2209,1185,2145,1553,2321,785,2193,1169]
-private def T6k : List (List Nat) := []
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T6checked : trioTest T6a T6f T6c 8 (fun x y z=>decide ([x,y,z]∈T6k))=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T6valid : trioValidated T6b T6a T6q T6f T6c 8=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T6close : T6k.all (fun cs=>decide (norm2 (attach cs T6b)∈atlas))=true := by decide +kernel
-private theorem B3_6ok {cs : List Nat} (ex : Extension 6 3 T6b cs) (he : edges_ (attach cs T6b)≤33) : norm2 (attach cs T6b)∈atlas :=
-  triExtension norm2 atlas T6b T6a T6q T6f T6c 8 T6k (by decide +kernel) T6valid T6checked T6close ex he
-private def T7a : List TrioAtom := [⟨6,2,0x7fe001,0xffff800000ffff,0x2a0048021000000048490a420008400⟩,
-⟨10,2,0x7fe00e,0xffff80007f03ff,0x810004210400200080100401000010⟩,
-⟨12,2,0x7fe1c0,0xffff81fc0003ff,0x52410002001000000000008008040⟩,
-⟨14,3,0x7fe000,0xffff80000003ff,0x2a52494a1242120148490a429088450⟩,
-⟨17,2,0x1ff1,0x7fff87fc1f,0xc0a0000000000042200⟩,
-⟨20,2,0x3e7c1,0x7ff8ffc00fc1f,0xe0000000000000000000007c000⟩,
-⟨33,2,0x183f,0x761fff3fe3,0x7f80000c0128250940000000⟩,
-⟨34,2,0x7c603f,0xf87f8003ff3fe3,0x2100000001c0100800000000⟩,
-⟨40,2,0x7c680e,0xf87fb01c7f03e3,0x10000210400200100000801000000⟩,
-⟨42,3,0x7c600e,0xf87f80007f03e3,0xc100042104002001c0100e01000000⟩,
-⟨65,2,0x1afe,0x7aefff4fec,0x980088000000000400000⟩,
-⟨66,2,0x7d803e,0xfb8f8003ff4fec,0x210800000080100002000000⟩,
-⟨72,2,0x7d88ce,0xfb8fb0ec7f03ec,0x18000000e00000000000003800000⟩,
-⟨74,3,0x7d800e,0xfb8f80007f03ec,0x818004210e00200080100403800000⟩,
-⟨96,2,0x7c183e,0xf80ff20fff0fe0,0x710800400100200802000000⟩,
-⟨97,3,0x183e,0x720fff0fe0,0x7f89804cc128250942600000⟩,
-⟨98,3,0x7c003e,0xf80f8003ff0fe0,0x7108004001c0380802000000⟩,
-⟨104,3,0x7c080e,0xf80fb00c7f03e0,0x18000710e00700100200803800000⟩,
-⟨106,4,0x7c000e,0xf80f80007f03e0,0xc18006710e007001c0380e03800000⟩,
-⟨129,2,0x1737,0x5f73bbfcf3,0x80801000000000000⟩,
-⟨130,2,0x1e6037,0x7df38003bbfcf3,0x210000000e84908000000000⟩,
-⟨132,2,0x1e6701,0x7df38f7000fcf3,0x400000000000800000000000000⟩,
-⟨134,3,0x1e6001,0x7df3800000fcf3,0x2e00480210000000e8490a420000000⟩,
-⟨144,2,0x27731,0x5f3df7383fc13,0x801004000000000⟩,
-⟨145,3,0x1731,0x5f7383fc13,0xc0a0801004000000000⟩,
-⟨148,3,0x26701,0x5f38f7000fc13,0xf00000000000801004000000000⟩,
-⟨160,2,0x1c7037,0x7873d613bb3ce3,0x210000000938000800000000⟩,
-⟨161,3,0x1037,0x5613bb3ce3,0x7f80000c0939270940000000⟩,
-⟨162,3,0x1c6037,0x78738003bb3ce3,0x210000000ffe908800000000⟩,
-⟨257,2,0x1fda,0x7ffdddd73c,0x714f8aa000000000000000⟩,
-⟨260,2,0x6787c0,0xbfbc8ffc00d73c,0x40410007001000000000000000000⟩,
-⟨264,2,0x6789ca,0xbfbcb1fc5d033c,0x18000007001000000000000000000⟩,
-⟨268,3,0x6781c0,0xbfbc81fc00033c,0x5a410007001000000000000000000⟩,
-⟨272,2,0x39fd0,0x7bcfffd85d41c,0x700f800000000000000000⟩,
-⟨273,3,0x1fd0,0x7ffd85d41c,0x714f8aa000000000000000⟩,
-⟨276,3,0x387c0,0x7bc8ffc00d41c,0xe4e3800700f800000000000000000⟩,
-⟨320,2,0x659ada,0xbb8cfaeddd472c,0x7ff1000000000000000000⟩,
-⟨321,3,0x1ada,0x7aeddd472c,0x7fff8aa000000000000000⟩,
-⟨328,3,0x6588ca,0xbb8cb0ec5d032c,0x18000007ff1000000000000000000⟩,
-⟨513,2,0x1fc8,0x7ffeece35d,0x8400000714f8aa000000000000000⟩,
-⟨516,2,0x6ba7c0,0xdfdd0ffc00e35d,0xe4410002001000000000000000000⟩,
-⟨520,2,0x6ba9c8,0xdfdd31fc6c035d,0xff000002001000000000000000000⟩,
-⟨524,3,0x6ba1c0,0xdfdd01fc00035d,0xff410002001000000000000000000⟩,
-⟨528,2,0x3bfc0,0x7dd7ffe84e01d,0x84820002001000000000000000000⟩,
-⟨529,3,0x1fc0,0x7ffe84e01d,0x8492100714f8aa000000000000000⟩,
-⟨532,3,0x3a7c0,0x7dd0ffc00e01d,0xe4e38002001000000000000000000⟩,
-⟨576,2,0x699ac8,0xdb8d7aeeec434c,0x84000002e21000000000000000000⟩,
-⟨577,3,0x1ac8,0x7aeeec434c,0x84000007fff8aa000000000000000⟩,
-⟨584,3,0x6988c8,0xdb8d30ec6c034c,0xff000002e21000000000000000000⟩,
-⟨768,2,0x639fc8,0x9f9c7ffcccc31c,0x84000007001000000000000000000⟩,
-⟨769,3,0x1fc8,0x7ffcccc31c,0x8400000714f8aa000000000000000⟩,
-⟨772,3,0x6387c0,0x9f9c0ffc00c31c,0xe4410007001000000000000000000⟩,
-⟨776,3,0x6389c8,0x9f9c31fc4c031c,0xff000007001000000000000000000⟩,
-⟨780,4,0x6381c0,0x9f9c01fc00031c,0xff410007001000000000000000000⟩,
-⟨784,3,0x39fc0,0x79c7ffc84c01c,0x8482000700f800000000000000000⟩,
-⟨785,4,0x1fc0,0x7ffc84c01c,0x8492100714f8aa000000000000000⟩,
-⟨788,4,0x387c0,0x79c0ffc00c01c,0xe4e3800700f800000000000000000⟩,
-⟨832,3,0x619ac8,0x9b8c7aeccc430c,0x84000007ff1000000000000000000⟩,
-⟨833,4,0x1ac8,0x7aeccc430c,0x84000007fff8aa000000000000000⟩,
-⟨840,4,0x6188c8,0x9b8c30ec4c030c,0xff000007ff1000000000000000000⟩,
-⟨1025,2,0x565,0x6db772b9d7,0x3000000000000080000000000000000⟩,
-⟨1026,2,0x3ae025,0xeef7000372b9d7,0x3f00000210000000000000000000000⟩,
-⟨1028,2,0x3ae541,0xeef70db400b9d7,0x3000480000000000000000000000000⟩,
-⟨1030,3,0x3ae001,0xeef7000000b9d7,0x3f00480210000000000000000000000⟩,
-⟨1032,2,0x3ae144,0xeef721b47201d7,0x3f10004000000000000000000000000⟩,
-⟨1034,3,0x3ae004,0xeef700007201d7,0x3f10004210400200000000000000000⟩,
-⟨1036,3,0x3ae140,0xeef701b40001d7,0x3f52494802001000000000000000000⟩,
-⟨1038,4,0x3ae000,0xeef700000001d7,0x3f52494a12421200000000000000000⟩,
-⟨1040,2,0x2e561,0x6f76db702b817,0x3000000000000000000000000000000⟩,
-⟨1041,3,0x561,0x6db702b817,0x300000000000c000000000000000000⟩,
-⟨1044,3,0x2e541,0x6f70db400b817,0x3000fc0000000000000000000000000⟩,
-⟨1056,2,0x386025,0xe87764177239c3,0x3f00000210000000000000000000000⟩,
-⟨1057,3,0x25,0x64177239c3,0x3f000007f8000000000000000000000⟩,
-⟨1058,3,0x386025,0xe87700037239c3,0x3f00000210000000000000000000000⟩,
-⟨1064,3,0x386004,0xe87720147201c3,0x3f10004210400000000000000000000⟩,
-⟨1066,4,0x386004,0xe87700007201c3,0x3f10004210400000000000000000000⟩,
-⟨1152,2,0x1a6525,0x6cf34d3332b8d3,0x3000000000000000000000000000000⟩,
-⟨1153,3,0x525,0x4d3332b8d3,0x3000000000000000000000000000000⟩,
-⟨1154,3,0x1a6025,0x6cf3000332b8d3,0x3f00000210000000000000000000000⟩,
-⟨1156,3,0x1a6501,0x6cf30d3000b8d3,0x3000480000000000000000000000000⟩,
-⟨1158,4,0x1a6001,0x6cf3000000b8d3,0x3f00480210000000000000000000000⟩,
-⟨1168,3,0x26521,0x4f34d3302b813,0x3000000000000000000000000000000⟩,
-⟨1169,4,0x521,0x4d3302b813,0x3000000000000000000000000000000⟩,
-⟨1172,4,0x26501,0x4f30d3000b813,0x3000fc0000000000000000000000000⟩,
-⟨1184,3,0x186025,0x687344133238c3,0x3f00000210000000000000000000000⟩,
-⟨1185,4,0x25,0x44133238c3,0x3f000007f8000000000000000000000⟩,
-⟨1186,4,0x186025,0x687300033238c3,0x3f00000210000000000000000000000⟩,
-⟨1536,2,0x2aa540,0xced56db660a155,0x30e4ff9000000000000000000000000⟩,
-⟨1537,3,0x540,0x6db660a155,0x30e4ff9000000000000000000000000⟩,
-⟨1540,3,0x2aa540,0xced50db400a155,0x30e4ff9000000000000000000000000⟩,
-⟨1544,3,0x2aa140,0xced521b4600155,0x3ffffff800000000000000000000000⟩,
-⟨1548,4,0x2aa140,0xced501b4000155,0x3ffffff800000000000000000000000⟩,
-⟨1552,3,0x2a540,0x6d56db600a015,0x30e4ff9000000000000000000000000⟩,
-⟨1553,4,0x540,0x6db600a015,0x30e4ff9000000000000000000000000⟩,
-⟨1556,4,0x2a540,0x6d50db400a015,0x30e4ff9000000000000000000000000⟩,
-⟨2049,2,0x1ebf,0x7fcbfffeaa,0x0⟩,
-⟨2050,2,0x55403f,0xf76a8003fffeaa,0x0⟩,
-⟨2064,2,0x15eb1,0x76affcb87fc0a,0x0⟩,
-⟨2065,3,0x1eb1,0x7fcb87fc0a,0x0⟩,
-⟨2080,2,0x54583f,0xf06af60bff3ea2,0x0⟩,
-⟨2081,3,0x183f,0x760bff3ea2,0x0⟩,
-⟨2082,3,0x54403f,0xf06a8003ff3ea2,0x0⟩,
-⟨2112,2,0x551abe,0xf30afacbff4ea8,0x0⟩,
-⟨2113,3,0x1abe,0x7acbff4ea8,0x0⟩,
-⟨2114,3,0x55003e,0xf30a8003ff4ea8,0x0⟩,
-⟨2144,3,0x54183e,0xf00af20bff0ea0,0x0⟩,
-⟨2145,4,0x183e,0x720bff0ea0,0x0⟩,
-⟨2146,4,0x54003e,0xf00a8003ff0ea0,0x0⟩,
-⟨2176,2,0x145637,0x7562df43bbfca2,0x0⟩,
-⟨2177,3,0x1637,0x5f43bbfca2,0x0⟩,
-⟨2178,3,0x144037,0x75628003bbfca2,0x0⟩,
-⟨2192,3,0x5631,0x562df4383fc02,0x0⟩,
-⟨2193,4,0x1631,0x5f4383fc02,0x0⟩,
-⟨2208,3,0x145037,0x7062d603bb3ca2,0x0⟩,
-⟨2209,4,0x1037,0x5603bb3ca2,0x0⟩,
-⟨2210,4,0x144037,0x70628003bb3ca2,0x0⟩,
-⟨2304,2,0x451e9a,0xb728ffc9ddd628,0x0⟩,
-⟨2305,3,0x1e9a,0x7fc9ddd628,0x0⟩,
-⟨2320,3,0x11e90,0x728ffc985d408,0x0⟩,
-⟨2321,4,0x1e90,0x7fc985d408,0x0⟩,
-⟨2368,3,0x451a9a,0xb308fac9dd4628,0x0⟩,
-⟨2369,4,0x1a9a,0x7ac9dd4628,0x0⟩]
-private def T7f : Array TriFeature := #[⟨2368,0x7ffffffff0003f801ff803ff⟩,
-⟨832,0xff03f807ffffff00000001ff803ff⟩,
-⟨2208,0x7f80007fffffffffe0003c3f⟩,
-⟨1184,0x3f001c7800000000fffffffe0003c3f⟩,
-⟨2144,0x7f8ff07ff1fe3f8fe3f8003f⟩,
-⟨1552,0x33e7ff98000000000000071fc7fffcf⟩,
-⟨2320,0xff1ff8ff001c7801c7fffcf⟩,
-⟨784,0xe7ff98071ff8ff00000001c7fffcf⟩,
-⟨2192,0xf800f8ffe3fc7f1e007ffcf⟩,
-⟨1168,0x3300ff9800000000e3fc7f1e007ffcf⟩,
-⟨1544,0x3ffffff800000000000003e7ff9ccf1⟩,
-⟨776,0xfffff807ff3f0f00000001ff9ccf1⟩,
-⟨584,0xfff03f807ff3f0f000000e7ff800f1⟩,
-⟨328,0xff03ff3fff3f0f00039801ff800f1⟩,
-⟨1064,0x3f1f1c78000000007cef9be63f80c31⟩,
-⟨104,0xf1f007f38ff070f1ce398e63f80031⟩,
-⟨1540,0x3ffffff8000000000000076bd9fffd2⟩,
-⟨772,0xfffff80767fb3300000001d9fffd2⟩,
-⟨1156,0x3f00fff800000000ed7daf6a007ffd2⟩,
-⟨1044,0x33e7ff9800000000e17c2f0bc1fffc2⟩,
-⟨532,0x33e7ff980707f8330000070bc1fffc2⟩,
-⟨276,0xe7ff985f07f833001c2801c1fffc2⟩,
-⟨148,0x3300ff985800f833e17c2f0a007ffc2⟩,
-⟨1036,0x3ffffff8000000006c6d8b63d99ccd0⟩,
-⟨524,0x3ffffff807673b0300000363d99ccd0⟩,
-⟨268,0xfffffb1f673b03000d8801d99ccd0⟩,
-⟨2178,0x7f8005f55fffffffe002d574⟩,
-⟨1154,0x3f006de800000000fffffffe002d574⟩,
-⟨2114,0x7fbeb5f551fe3f8fefa80174⟩,
-⟨2082,0x7f8eb0755fffffffe3a81434⟩,
-⟨1058,0x3f1b0c6800000000fffffffe3a81434⟩,
-⟨162,0x3f000c6ff8000755fffffffe0001434⟩,
-⟨98,0xf1b006ff8eb07551fe3f8fe3a80034⟩,
-⟨1034,0x3f7b6de8000000007cef9be6fa8c470⟩,
-⟨74,0xf7b01ef3beb1f051ce398e6fa80070⟩,
-⟨42,0x3f1b0c6f38eb07057cef9be63a80430⟩,
-⟨1030,0x3f7b6de800000000ed7daf6ad8ad550⟩,
-⟨134,0x3f006deb58005b11ed7daf6a002d550⟩,
-⟨14,0x3f7b6deb1b631b016c6d8b62d88c450⟩,
-⟨1537,0x15adb6b000000000000005bd6f77baf⟩,
-⟨2305,0x5edbdedfe0016f0016f77baf⟩,
-⟨769,0xadb6b005bdedfe000000016f77baf⟩,
-⟨2177,0x5e800edfeb7b6f5bc0077baf⟩,
-⟨1153,0x1500b6b000000000b7b6f5bc0077baf⟩,
-⟨2113,0x5edbdedfe17a2f0bd6f003af⟩,
-⟨577,0x5ad02b005bdedfe000000bd6f003af⟩,
-⟨321,0xad02b5edbdedfe0002f0016f003af⟩,
-⟨2081,0x5e8bd05feb7b6f5bc2f0382f⟩,
-⟨1057,0x150d143000000000b7b6f5bc2f0382f⟩,
-⟨161,0x15001435e80005feb7b6f5bc000382f⟩,
-⟨97,0x50d0035e8bd05fe17a2f0bc2f0002f⟩,
-⟨2065,0xed1de8fea3b4751d4777b8f⟩,
-⟨1041,0x11a5b69000000000a3b4751d4777b8f⟩,
-⟨529,0x11a5b690051de8fe0000051d4777b8f⟩,
-⟨273,0xa5b690ed1de8fe001470014777b8f⟩,
-⟨145,0x1100b690e800e8fea3b4751c0077b8f⟩]
-private def T7c : Array Nat := #[0x0,0x0,0x10104b8080109170024b92e4b85df7,0x172f3ff9792f7f7f25ffffffffbffff,0x3ffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffff]
-private abbrev T7b : List Nat := [7,196,268,137,3,12,9,3,2,2,1,0]
-private def T7q : List Nat := [840,1556,788,1172,1548,780,2210,1186,2146,1066,106,1158,1038,2369,833,2209,1185,2145,1553,2321,785,2193,1169]
-private def T7k : List (List Nat) := []
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T7checked : trioTest T7a T7f T7c 7 (fun x y z=>decide ([x,y,z]∈T7k))=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T7valid : trioValidated T7b T7a T7q T7f T7c 7=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T7close : T7k.all (fun cs=>decide (norm2 (attach cs T7b)∈atlas))=true := by decide +kernel
-private theorem B3_7ok {cs : List Nat} (ex : Extension 6 3 T7b cs) (he : edges_ (attach cs T7b)≤33) : norm2 (attach cs T7b)∈atlas :=
-  triExtension norm2 atlas T7b T7a T7q T7f T7c 7 T7k (by decide +kernel) T7valid T7checked T7close ex he
-private def T8a : List TrioAtom := [⟨6,2,0x3ff0007,0xffff8000001ffff,0x40400108410020080100100010000010⟩,
-⟨10,2,0x3ff0018,0xffff80001fe03ff,0x10008400000000000000000008000⟩,
-⟨12,2,0x3ff0700,0xffff80fe00003ff,0x149492520000000000000000000008000⟩,
-⟨14,3,0x3ff0000,0xffff800000003ff,0x149492528490921484908900890088450⟩,
-⟨17,2,0xfff8,0x7fffffe1c1f,0x4044404462200⟩,
-⟨24,2,0x1f3f18,0x7ffbcfe1fe001f,0x3800000000000000000000007c000⟩,
-⟨33,2,0xc9ef,0x5f1fe3fffe3,0x130000278004000000⟩,
-⟨34,2,0x3e300ef,0xf87f8001e3fffe3,0x8400000100000200000000000⟩,
-⟨36,2,0x3e30107,0xf87f831e001ffe3,0x604001000000001c0000380000000000⟩,
-⟨38,3,0x3e30007,0xf87f8000001ffe3,0x604001084100201c0100380010000000⟩,
-⟨65,2,0xd2f7,0x6f67ecfffec,0x26000000000040027800000⟩,
-⟨66,2,0x3ec00f7,0xfb8f8001ecfffec,0x8420000000000000020000000⟩,
-⟨68,2,0x3ec0207,0xfb8f8366001ffec,0x40600100038000000000000038000000⟩,
-⟨70,3,0x3ec0007,0xfb8f8000001ffec,0x40600108438020080100100038000000⟩,
-⟨96,2,0x3e0c0e7,0xf80fcf07e0fffe0,0x10020040100200200020000000⟩,
-⟨97,3,0xc0e7,0x4f07e0fffe0,0x1382604c130260278027800000⟩,
-⟨98,3,0x3e000e7,0xf80f8001e0fffe0,0x1c420040100200200020000000⟩,
-⟨100,3,0x3e00007,0xf80f8306001ffe0,0x6060019c4380701c0380380038000000⟩,
-⟨102,4,0x3e00007,0xf80f8000001ffe0,0x6060019c4380701c0380380038000000⟩,
-⟨129,2,0x6d6b,0x75baf76ecf3,0xe01000050004000000⟩,
-⟨130,2,0xf3006b,0x7df38000f76ecf3,0x8400000e84908000000000000⟩,
-⟨132,2,0xf30503,0x7df381ba000ecf3,0x60400100000000e00800000000000000⟩,
-⟨134,3,0xf30003,0x7df38000000ecf3,0x60400108410020e84908100010000000⟩,
-⟨136,2,0xf32d08,0x7df3b4ba17600f3,0x100012000000000e00800800000000000⟩,
-⟨138,3,0xf30008,0x7df3800017600f3,0x168012008400000e84908900800000000⟩,
-⟨140,3,0xf30500,0x7df380ba00000f3,0x169492520000000e00800800000000000⟩,
-⟨142,4,0xf30000,0x7df3800000000f3,0x169492528490921e84908900890000000⟩,
-⟨144,2,0x136d68,0x5f3f5baf760c13,0xe01006000000000000⟩,
-⟨145,3,0x6d68,0x75baf760c13,0xe01006054400000000⟩,
-⟨152,3,0x132d08,0x5f3b4ba1760013,0x39003f000000000e01c07c00000000000⟩,
-⟨160,2,0xe3496b,0x7873d51ae36ece3,0xffe000200000000000⟩,
-⟨161,3,0x496b,0x551ae36ece3,0xfff000278000000000⟩,
-⟨162,3,0xe3006b,0x78738000e36ece3,0x8400000ffe908200000000000⟩,
-⟨164,3,0xe30103,0x7873811a000ece3,0x60400100000000ffe800380000000000⟩,
-⟨166,4,0xe30003,0x78738000000ece3,0x60400108410020ffe908380000000000⟩,
-⟨257,2,0xb6b5,0x7aed7db773c,0x1c0200000000040000000000⟩,
-⟨258,2,0x33c00b5,0xbfbc80017db773c,0x85d0921000000000000000000⟩,
-⟨260,2,0x33c0605,0xbfbc82ec001773c,0x406001001c0100000000000000000000⟩,
-⟨262,3,0x33c0005,0xbfbc8000001773c,0x406001085d0921080100100000000000⟩,
-⟨264,2,0x33c3610,0xbfbcb8ec1da033c,0x10104001c0100000000000000000000⟩,
-⟨266,3,0x33c0010,0xbfbc80001da033c,0x16904085d0921000000000000000000⟩,
-⟨268,3,0x33c0600,0xbfbc80ec000033c,0x1496925201c0100000000000000000000⟩,
-⟨270,4,0x33c0000,0xbfbc8000000033c,0x1496925285d0921484908900000000000⟩,
-⟨272,2,0x1cb6b0,0x7bcfaed7da141c,0x1c0200000000000000000000⟩,
-⟨273,3,0xb6b0,0x7aed7da141c,0x1c0200000004000000000000⟩,
-⟨280,3,0x1c3610,0x7bcb8ec1da001c,0x3938e001c0380000000000000000000⟩,
-⟨320,2,0x32c92b5,0xbb8cea656cb772c,0x1ffc00000000000000000000⟩,
-⟨321,3,0x92b5,0x6a656cb772c,0x1ffe00000000000000000000⟩,
-⟨322,3,0x32c00b5,0xbb8c80016cb772c,0x85ffd21000000000000000000⟩,
-⟨324,3,0x32c0205,0xbb8c8264001772c,0x406001001ffd00000000000000000000⟩,
-⟨326,4,0x32c0005,0xbb8c8000001772c,0x406001085ffd21080100000000000000⟩,
-⟨513,2,0xff94,0x7fffbe9b35d,0x2100000000000000000000000000000⟩,
-⟨516,2,0x35d0704,0xdfdd03fe001b35d,0x43fc0100000000000000000000000000⟩,
-⟨520,2,0x35d3f10,0xdfdd3cfe1e8035d,0x2110000000000000000000000000000⟩,
-⟨524,3,0x35d0700,0xdfdd00fe000035d,0x14bfd2520000000000000000000000000⟩,
-⟨528,2,0x1dff90,0x7dd7fffbe8101d,0x2100000000000000000000000000000⟩,
-⟨529,3,0xff90,0x7fffbe8101d,0x2100000000000000000000000000000⟩,
-⟨536,3,0x1d3f10,0x7dd3cfe1e8001d,0x2138800000000000000000000000000⟩,
-⟨576,2,0x34cd294,0xdb8d6f67ac9b34c,0x2100000020000000000000000000000⟩,
-⟨577,3,0xd294,0x6f67ac9b34c,0x2100000127200000000000000000000⟩,
-⟨580,3,0x34c0204,0xdb8d0366001b34c,0x43fc01000b8900000000000000000000⟩,
-⟨768,2,0x31cb694,0x9f9c7aed3c9331c,0x39000001c0000000000000000000000⟩,
-⟨769,3,0xb694,0x7aed3c9331c,0x39000001c0200000000000000000000⟩,
-⟨772,3,0x31c0604,0x9f9c02ec001331c,0x43fc01001c0100000000000000000000⟩,
-⟨776,3,0x31c3610,0x9f9c38ec1c8031c,0x39104001c0100000000000000000000⟩,
-⟨780,4,0x31c0600,0x9f9c00ec000031c,0x14bfd25201c0100000000000000000000⟩,
-⟨784,3,0x1cb690,0x79c7aed3c8101c,0x39000001c0200000000000000000000⟩,
-⟨785,4,0xb690,0x7aed3c8101c,0x39000001c0200000000000000000000⟩,
-⟨792,4,0x1c3610,0x79c38ec1c8001c,0x3938e001c0380000000000000000000⟩,
-⟨832,3,0x30c9294,0x9b8c6a652c9330c,0x3fc00001ffc00000000000000000000⟩,
-⟨833,4,0x9294,0x6a652c9330c,0x3fc00001ffe00000000000000000000⟩,
-⟨836,4,0x30c0204,0x9b8c0264001330c,0x43fc01001ffd00000000000000000000⟩,
-⟨1025,2,0xff4a,0x7fffdb5c9d7,0x210000000000000000000000000000000⟩,
-⟨1028,2,0x1d70702,0xeef703fe001c9d7,0x3fc400100000000000000000000000000⟩,
-⟨1032,2,0x1d73f08,0xeef73cfe1b401d7,0x210010000000000000000000000000000⟩,
-⟨1036,3,0x1d70700,0xeef700fe00001d7,0x3fd492520000000000000000000000000⟩,
-⟨1040,2,0x17ff48,0x6f77fffdb40817,0x210000000000000000000000000000000⟩,
-⟨1041,3,0xff48,0x7fffdb40817,0x210000000000000000000000000000000⟩,
-⟨1048,3,0x173f08,0x6f73cfe1b40017,0x21003c000000000000000000000000000⟩,
-⟨1056,2,0x1c3c94a,0xe8775f1fc35c9c3,0x210000000000000000000000000000000⟩,
-⟨1057,3,0xc94a,0x5f1fc35c9c3,0x210000000000000000000000000000000⟩,
-⟨1060,3,0x1c30102,0xe877031e001c9c3,0x3fc400100000000000000000000000000⟩,
-⟨1152,2,0xd36d4a,0x6cf375bad34c8d3,0x390000000000000000000000000000000⟩,
-⟨1153,3,0x6d4a,0x75bad34c8d3,0x390000000000000000000000000000000⟩,
-⟨1156,3,0xd30502,0x6cf301ba000c8d3,0x3fc400100000000000000000000000000⟩,
-⟨1160,3,0xd32d08,0x6cf334ba13400d3,0x390012000000000000000000000000000⟩,
-⟨1164,4,0xd30500,0x6cf300ba00000d3,0x3fd492520000000000000000000000000⟩,
-⟨1168,3,0x136d48,0x4f375bad340813,0x390000000000000000000000000000000⟩,
-⟨1169,4,0x6d48,0x75bad340813,0x390000000000000000000000000000000⟩,
-⟨1176,4,0x132d08,0x4f334ba1340013,0x39003f000000000000000000000000000⟩,
-⟨1184,3,0xc3494a,0x6873551ac34c8c3,0x3fc000000000000000000000000000000⟩,
-⟨1185,4,0x494a,0x551ac34c8c3,0x3fc000000000000000000000000000000⟩,
-⟨1188,4,0xc30102,0x6873011a000c8c3,0x3fc400100000000000000000000000000⟩,
-⟨1536,2,0x155ff00,0xced57fff9a18155,0x212124840000000000000000000000000⟩,
-⟨1537,3,0xff00,0x7fff9a18155,0x212124840000000000000000000000000⟩,
-⟨1540,3,0x1550700,0xced503fe0018155,0x3ffffffe0000000000000000000000000⟩,
-⟨1544,3,0x1553f00,0xced53cfe1a00155,0x21213c840000000000000000000000000⟩,
-⟨1548,4,0x1550700,0xced500fe0000155,0x3ffffffe0000000000000000000000000⟩,
-⟨1552,3,0x15ff00,0x6d57fff9a00015,0x212124840000000000000000000000000⟩,
-⟨1553,4,0xff00,0x7fff9a00015,0x212124840000000000000000000000000⟩,
-⟨1560,4,0x153f00,0x6d53cfe1a00015,0x21213c840000000000000000000000000⟩,
-⟨2049,2,0xf8ff,0x7fd1ffffeaa,0x0⟩,
-⟨2050,2,0x2aa00ff,0xf76a8001ffffeaa,0x0⟩,
-⟨2064,2,0xaf8f8,0x76affd1ffe1c0a,0x0⟩,
-⟨2065,3,0xf8f8,0x7fd1ffe1c0a,0x0⟩,
-⟨2080,2,0x2a2c8ef,0xf06adf11e3ffea2,0x0⟩,
-⟨2081,3,0xc8ef,0x5f11e3ffea2,0x0⟩,
-⟨2082,3,0x2a200ef,0xf06a8001e3ffea2,0x0⟩,
-⟨2112,2,0x2a8d0f7,0xf30aef41ecffea8,0x0⟩,
-⟨2113,3,0xd0f7,0x6f41ecffea8,0x0⟩,
-⟨2114,3,0x2a800f7,0xf30a8001ecffea8,0x0⟩,
-⟨2144,3,0x2a0c0e7,0xf00acf01e0ffea0,0x0⟩,
-⟨2145,4,0xc0e7,0x4f01e0ffea0,0x0⟩,
-⟨2146,4,0x2a000e7,0xf00a8001e0ffea0,0x0⟩,
-⟨2176,2,0xa2686b,0x7562f590f76eca2,0x0⟩,
-⟨2177,3,0x686b,0x7590f76eca2,0x0⟩,
-⟨2178,3,0xa2006b,0x75628000f76eca2,0x0⟩,
-⟨2192,3,0x26868,0x562f590f760c02,0x0⟩,
-⟨2193,4,0x6868,0x7590f760c02,0x0⟩,
-⟨2208,3,0xa2486b,0x7062d510e36eca2,0x0⟩,
-⟨2209,4,0x486b,0x5510e36eca2,0x0⟩,
-⟨2210,4,0xa2006b,0x70628000e36eca2,0x0⟩,
-⟨2304,2,0x228b0b5,0xb728fac17db7628,0x0⟩,
-⟨2305,3,0xb0b5,0x7ac17db7628,0x0⟩,
-⟨2306,3,0x22800b5,0xb72880017db7628,0x0⟩,
-⟨2320,3,0x8b0b0,0x728fac17da1408,0x0⟩,
-⟨2321,4,0xb0b0,0x7ac17da1408,0x0⟩,
-⟨2368,3,0x22890b5,0xb308ea416cb7628,0x0⟩,
-⟨2369,4,0x90b5,0x6a416cb7628,0x0⟩,
-⟨2370,4,0x22800b5,0xb30880016cb7628,0x0⟩]
-private def T8f : Array TriFeature := #[⟨2368,0x1fffffff0003f80007fff803ff⟩,
-⟨832,0x3fc0fe01fffff0000000007fff803ff⟩,
-⟨2208,0x1fe0007ffffffffff800003c3f⟩,
-⟨1184,0x3fc0071e0000000fffffffff800003c3f⟩,
-⟨2144,0x1fe3fc7f1fe3f83ff83ff8003f⟩,
-⟨1552,0x39f9ffe60000000000007c7ffc7ffffcf⟩,
-⟨2320,0x3fc7f8f001c780007c7ffffcf⟩,
-⟨784,0x39ffe601c7f8f0000000007c7ffffcf⟩,
-⟨2192,0x3e0038fe3fc7fc7f80007ffcf⟩,
-⟨1168,0x39c03fe60000000e3fc7fc7f80007ffcf⟩,
-⟨1544,0x3ffffffe0000000000007d87fd87fffd1⟩,
-⟨776,0x3ffffe01d9fb30000000007d87fffd1⟩,
-⟨1160,0x3fc03ffe0000000ecfd9fd8780007ffd1⟩,
-⟨1048,0x39f9ffe60000000e0fc1fc07fc07fffc1⟩,
-⟨536,0x39f9ffe601c1f83000007c07fc07fffc1⟩,
-⟨280,0x39ffe60fc1f83001c180007c07fffc1⟩,
-⟨152,0x39c03fe60e00383e0fc1fc0780007ffc1⟩,
-⟨1540,0x3ffffffe0000000000001f999f999ccf2⟩,
-⟨772,0x3ffffe00fadf50000000001f999ccf2⟩,
-⟨1156,0x3fc03ffe00000007d6fa9f9980001ccf2⟩,
-⟨580,0x7ffc0fe00fadf50000003999f99800f2⟩,
-⟨324,0x3fc0ffd6fadf50003a80001f99800f2⟩,
-⟨1060,0x3fc7c71e00000007d6fa9f99839980c32⟩,
-⟨164,0x3fc0071fd6000757d6fa9f99800000c32⟩,
-⟨100,0x7c7c01fd63ac751d63a8399839980032⟩,
-⟨1036,0x3ffffffe00000006c6d89d819d819ccd0⟩,
-⟨524,0x3ffffffe00d8db1000001d819d819ccd0⟩,
-⟨268,0x3ffffec6d8db1000d880001d819ccd0⟩,
-⟨140,0x3fc03ffec6001b16c6d89d8180001ccd0⟩,
-⟨2306,0x1fffffff001ff80002faaad574⟩,
-⟨2178,0x1fe003fffffffafaa80002d574⟩,
-⟨2114,0x1fffffff1fe3f83aaafaa80174⟩,
-⟨322,0x1ec07bfffffff0003f80002faa80174⟩,
-⟨2082,0x1fe3fc7ffffffafaa83aa81434⟩,
-⟨162,0x1ec0031bfe0007ffffffafaa800001434⟩,
-⟨98,0x6c6c01bfe3fc7f1fe3f83aa83aa80034⟩,
-⟨266,0x1edb7acfd9fb3001d980002d82ad550⟩,
-⟨138,0x1ec01b7ace003b3ecfd9ad8280002d550⟩,
-⟨262,0x1edb7bd6fadf5000fa80000f888c470⟩,
-⟨134,0x1ec01b7bd6001f57d6fa8f8880000c470⟩,
-⟨70,0x6dec07bd6fadf51d63a83888f8880070⟩,
-⟨38,0x1ec6c31bd63ac757d6fa8f88838880430⟩,
-⟨14,0x1ededb7ac6d8db16c6d88d808d808c450⟩,
-⟨1537,0x2b6b6dac00000000000076ff76ff77baf⟩,
-⟨2305,0x17b6f6de0016f000076ff77baf⟩,
-⟨769,0x2b6dac016f6de00000000076ff77baf⟩,
-⟨2177,0x17a002deb7b6f76ff000077baf⟩,
-⟨1153,0x2b402dac0000000b7b6f76ff000077baf⟩,
-⟨2113,0x17b6f6de17a2f02ff76ff003af⟩,
-⟨577,0x36b40ac016f6de0000002ff76ff003af⟩,
-⟨321,0x2b40ad7b6f6de0002f000076ff003af⟩,
-⟨2081,0x17a2f45eb7b6f76ff02ff0382f⟩,
-⟨1057,0x2b43450c0000000b7b6f76ff02ff0382f⟩,
-⟨161,0x2b40050d7a0005eb7b6f76ff00000382f⟩,
-⟨97,0x343400d7a2f45e17a2f02ff02ff0002f⟩,
-⟨2065,0x3b4768ea3b47747f747f77b8f⟩,
-⟨1041,0x29696da40000000a3b47747f747f77b8f⟩,
-⟨529,0x29696da4014768e00000747f747f77b8f⟩,
-⟨273,0x296da43b4768e001470000747f77b8f⟩,
-⟨145,0x29402da43a0028ea3b47747f000077b8f⟩]
-private def T8c : Array Nat := #[0x0,0x0,0x40412e02004970024b848b848b85df7,0xbcbcffe5e4bfff25fffbfbfbfbfbffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffffffff]
-private abbrev T8b : List Nat := [7,388,258,134,3,12,9,3,2,2,1,0]
-private def T8q : List Nat := [1560,792,1176,836,1188,1548,780,1164,2370,2210,2146,326,166,102,270,142,2369,833,2209,1185,2145,1553,2321,785,2193,1169]
-private def T8k : List (List Nat) := []
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T8checked : trioTest T8a T8f T8c 8 (fun x y z=>decide ([x,y,z]∈T8k))=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T8valid : trioValidated T8b T8a T8q T8f T8c 8=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T8close : T8k.all (fun cs=>decide (norm2 (attach cs T8b)∈atlas))=true := by decide +kernel
-private theorem B3_8ok {cs : List Nat} (ex : Extension 6 3 T8b cs) (he : edges_ (attach cs T8b)≤33) : norm2 (attach cs T8b)∈atlas :=
-  triExtension norm2 atlas T8b T8a T8q T8f T8c 8 T8k (by decide +kernel) T8valid T8checked T8close ex he
-private def T9a : List TrioAtom := [⟨6,2,0x3ff001,0xffff800000ffff,0xa40090042000012124224020008400⟩,
-⟨10,2,0x3ff00e,0xffff80007f03ff,0x202000842100802004004001000010⟩,
-⟨12,2,0x3ff1c0,0xffff81fc0003ff,0xa4a492900000000000000000008000⟩,
-⟨14,3,0x3ff000,0xffff80000003ff,0xa4a492942924852124224029088450⟩,
-⟨17,2,0xff1,0x7fff87fc1f,0x101500062200⟩,
-⟨20,2,0x1f7c1,0x7ff8ffc00fc1f,0x8001d000000000000000000007c000⟩,
-⟨33,2,0xa7f,0x763fff3fe3,0x7a00009980000000⟩,
-⟨34,2,0x3e303f,0xf87f8003ff3fe3,0x42000007004008000000000⟩,
-⟨40,2,0x3e304e,0xf87fb03c7f03e3,0x30200080000000700000e000000000⟩,
-⟨42,3,0x3e300e,0xf87f80007f03e3,0x30200084210080700400e001000000⟩,
-⟨65,2,0x8be,0x7acfff4fec,0x240000000001102600000⟩,
-⟨66,2,0x3ec03e,0xfb8f8003ff4fec,0x42200002004000002000000⟩,
-⟨72,2,0x3ec08e,0xfb8fb0cc7f03ec,0x203000800380000000000003800000⟩,
-⟨74,3,0x3ec00e,0xfb8f80007f03ec,0x203000842380802004004003800000⟩,
-⟨96,2,0x3e083e,0xf80ff20fff0fe0,0x80201007008008002000000⟩,
-⟨97,3,0x83e,0x720fff0fe0,0x9c241287a09409982600000⟩,
-⟨98,3,0x3e003e,0xf80f8003ff0fe0,0xe220100700e008002000000⟩,
-⟨104,3,0x3e000e,0xf80fb00c7f03e0,0x303000ce2381c0700e00e003800000⟩,
-⟨106,4,0x3e000e,0xf80f80007f03e0,0x303000ce2381c0700e00e003800000⟩,
-⟨129,2,0xf77,0x5f77bbfcf3,0x38040001100000000⟩,
-⟨130,2,0xf3037,0x7df38003bbfcf3,0x4200003a124200000000000⟩,
-⟨132,2,0xf3741,0x7df38f7400fcf3,0x800090000000038020020000000000⟩,
-⟨134,3,0xf3001,0x7df3800000fcf3,0xb4009004200003a124224020000000⟩,
-⟨144,2,0x13f71,0x5f3df7783fc13,0x38040180000000000⟩,
-⟨145,3,0xf71,0x5f7783fc13,0x38040181500000000⟩,
-⟨148,3,0x13741,0x5f38f7400fc13,0x1c801f80000000380701f0000000000⟩,
-⟨160,2,0xe3a77,0x7873d637bb3ce3,0x3ff80008000000000⟩,
-⟨161,3,0xa77,0x5637bb3ce3,0x3ffc0009980000000⟩,
-⟨162,3,0xe3037,0x78738003bb3ce3,0x4200003ffa4208000000000⟩,
-⟨257,2,0x59a,0x6dd9ddd73c,0xc0e000000001100000000⟩,
-⟨258,2,0x33c01a,0xbfbc8001ddd73c,0x42d24842004000000000000⟩,
-⟨260,2,0x33c580,0xbfbc8dd800d73c,0x808092000c04000000000000000000⟩,
-⟨262,3,0x33c000,0xbfbc800000d73c,0xa4b492942d24852124224000000000⟩,
-⟨264,2,0x33c18a,0xbfbca1d85d033c,0x203000800c04000000000000000000⟩,
-⟨266,3,0x33c00a,0xbfbc80005d033c,0x203000842d24842004004000000000⟩,
-⟨268,3,0x33c180,0xbfbc81d800033c,0xa4b492900c04000000000000000000⟩,
-⟨270,4,0x33c000,0xbfbc800000033c,0xa4b492942d24852124224000000000⟩,
-⟨272,2,0x1c590,0x7bcedd985d41c,0xc0e000000000000000000⟩,
-⟨273,3,0x590,0x6dd985d41c,0xc0e000000100000000000⟩,
-⟨276,3,0x1c580,0x7bc8dd800d41c,0x81c9d7000c0e000000000000000000⟩,
-⟨320,2,0x32c09a,0xbb8ce8c9dd472c,0xff4000000000000000000⟩,
-⟨321,3,0x9a,0x68c9dd472c,0xffe000000000000000000⟩,
-⟨322,3,0x32c01a,0xbb8c8001dd472c,0x42ff4842004000000000000⟩,
-⟨328,3,0x32c08a,0xbb8ca0c85d032c,0x203000800ff4000000000000000000⟩,
-⟨330,4,0x32c00a,0xbb8c80005d032c,0x203000842ff4842004000000000000⟩,
-⟨513,2,0xfc8,0x7ffeece35d,0x10800000000000000000000000000⟩,
-⟨516,2,0x35d7c0,0xdfdd0ffc00e35d,0x810890000000000000000000000000⟩,
-⟨520,2,0x35d1c8,0xdfdd31fc6c035d,0x21fe00800000000000000000000000⟩,
-⟨524,3,0x35d1c0,0xdfdd01fc00035d,0xa5fe92900000000000000000000000⟩,
-⟨528,2,0x1dfc0,0x7dd7ffe84e01d,0x810904000000000000000000000000⟩,
-⟨529,3,0xfc0,0x7ffe84e01d,0x1c90924200000000000000000000000⟩,
-⟨532,3,0x1d7c0,0x7dd0ffc00e01d,0x8109d4000000000000000000000000⟩,
-⟨576,2,0x34c888,0xdb8d7aceec434c,0x210800000200000000000000000000⟩,
-⟨577,3,0x888,0x7aceec434c,0x310800000248000000000000000000⟩,
-⟨584,3,0x34c088,0xdb8d30cc6c034c,0x21fe00800ba4000000000000000000⟩,
-⟨768,2,0x31c588,0x9f9c6dd8ccc31c,0x1c800000c04000000000000000000⟩,
-⟨769,3,0x588,0x6dd8ccc31c,0x1c800000c0e000000000000000000⟩,
-⟨772,3,0x31c580,0x9f9c0dd800c31c,0x81c892000c04000000000000000000⟩,
-⟨776,3,0x31c188,0x9f9c21d84c031c,0x21fe00800c04000000000000000000⟩,
-⟨780,4,0x31c180,0x9f9c01d800031c,0xa5fe92900c04000000000000000000⟩,
-⟨784,3,0x1c580,0x79c6dd884c01c,0x81c9d7000c0e000000000000000000⟩,
-⟨785,4,0x580,0x6dd884c01c,0x1c9c9ff200c0e000000000000000000⟩,
-⟨788,4,0x1c580,0x79c0dd800c01c,0x81c9d7000c0e000000000000000000⟩,
-⟨832,3,0x30c088,0x9b8c68c8cc430c,0x21fe00800ff4000000000000000000⟩,
-⟨833,4,0x88,0x68c8cc430c,0x31fe00c00ffe000000000000000000⟩,
-⟨840,4,0x30c088,0x9b8c20c84c030c,0x21fe00800ff4000000000000000000⟩,
-⟨1025,2,0xfe5,0x7fff72b9d7,0x1c80000000000000000000000000000⟩,
-⟨1028,2,0x1d77c1,0xeef70ffc00b9d7,0x1c80090000000000000000000000000⟩,
-⟨1032,2,0x1d71c4,0xeef731fc7201d7,0x1fe2000800000000000000000000000⟩,
-⟨1036,3,0x1d71c0,0xeef701fc0001d7,0x1fea492900000000000000000000000⟩,
-⟨1040,2,0x17fe1,0x6f77fff02b817,0x1c80000000000000000000000000000⟩,
-⟨1041,3,0xfe1,0x7fff02b817,0x1c80000000000000000000000000000⟩,
-⟨1044,3,0x177c1,0x6f70ffc00b817,0x1c801f8000000000000000000000000⟩,
-⟨1056,2,0x1c3a65,0xe877763f7239c3,0x1fe0000000000000000000000000000⟩,
-⟨1057,3,0xa65,0x763f7239c3,0x1fe0000000000000000000000000000⟩,
-⟨1064,3,0x1c3044,0xe877303c7201c3,0x1fe2000800000000000000000000000⟩,
-⟨1152,2,0xd3f65,0x6cf35f7732b8d3,0x1c80000000000000000000000000000⟩,
-⟨1153,3,0xf65,0x5f7732b8d3,0x1c80000000000000000000000000000⟩,
-⟨1156,3,0xd3741,0x6cf30f7400b8d3,0x1c80090000000000000000000000000⟩,
-⟨1168,3,0x13f61,0x4f35f7702b813,0x1c80000000000000000000000000000⟩,
-⟨1169,4,0xf61,0x5f7702b813,0x1c80000000000000000000000000000⟩,
-⟨1172,4,0x13741,0x4f30f7400b813,0x1c801f8000000000000000000000000⟩,
-⟨1184,3,0xc3a65,0x687356373238c3,0x1fe0000000000000000000000000000⟩,
-⟨1185,4,0xa65,0x56373238c3,0x1fe0000000000000000000000000000⟩,
-⟨1536,2,0x155fc0,0xced57ffe60a155,0x1c90924200000000000000000000000⟩,
-⟨1537,3,0xfc0,0x7ffe60a155,0x1c90924200000000000000000000000⟩,
-⟨1540,3,0x1557c0,0xced50ffc00a155,0x1c909fc200000000000000000000000⟩,
-⟨1544,3,0x1551c0,0xced531fc600155,0x1fffffff00000000000000000000000⟩,
-⟨1548,4,0x1551c0,0xced501fc000155,0x1fffffff00000000000000000000000⟩,
-⟨1552,3,0x15fc0,0x6d57ffe00a015,0x1c90924200000000000000000000000⟩,
-⟨1553,4,0xfc0,0x7ffe00a015,0x1c90924200000000000000000000000⟩,
-⟨1556,4,0x157c0,0x6d50ffc00a015,0x1c909fc200000000000000000000000⟩,
-⟨2049,2,0xe3f,0x7fa3fffeaa,0x0⟩,
-⟨2050,2,0x2aa03f,0xf76a8003fffeaa,0x0⟩,
-⟨2064,2,0xae31,0x76affa387fc0a,0x0⟩,
-⟨2065,3,0xe31,0x7fa387fc0a,0x0⟩,
-⟨2080,2,0x2a2a3f,0xf06af623ff3ea2,0x0⟩,
-⟨2081,3,0xa3f,0x7623ff3ea2,0x0⟩,
-⟨2082,3,0x2a203f,0xf06a8003ff3ea2,0x0⟩,
-⟨2112,2,0x2a883e,0xf30afa83ff4ea8,0x0⟩,
-⟨2113,3,0x83e,0x7a83ff4ea8,0x0⟩,
-⟨2114,3,0x2a803e,0xf30a8003ff4ea8,0x0⟩,
-⟨2144,3,0x2a083e,0xf00af203ff0ea0,0x0⟩,
-⟨2145,4,0x83e,0x7203ff0ea0,0x0⟩,
-⟨2146,4,0x2a003e,0xf00a8003ff0ea0,0x0⟩,
-⟨2176,2,0xa2e37,0x7562df23bbfca2,0x0⟩,
-⟨2177,3,0xe37,0x5f23bbfca2,0x0⟩,
-⟨2178,3,0xa2037,0x75628003bbfca2,0x0⟩,
-⟨2192,3,0x2e31,0x562df2383fc02,0x0⟩,
-⟨2193,4,0xe31,0x5f2383fc02,0x0⟩,
-⟨2208,3,0xa2a37,0x7062d623bb3ca2,0x0⟩,
-⟨2209,4,0xa37,0x5623bb3ca2,0x0⟩,
-⟨2210,4,0xa2037,0x70628003bb3ca2,0x0⟩,
-⟨2304,2,0x22841a,0xb728ed81ddd628,0x0⟩,
-⟨2305,3,0x41a,0x6d81ddd628,0x0⟩,
-⟨2306,3,0x22801a,0xb7288001ddd628,0x0⟩,
-⟨2320,3,0x8410,0x728ed8185d408,0x0⟩,
-⟨2321,4,0x410,0x6d8185d408,0x0⟩,
-⟨2368,3,0x22801a,0xb308e881dd4628,0x0⟩,
-⟨2369,4,0x1a,0x6881dd4628,0x0⟩,
-⟨2370,4,0x22801a,0xb3088001dd4628,0x0⟩]
-private def T9f : Array TriFeature := #[⟨2368,0xffffffc000fe0001ff803ff⟩,
-⟨832,0x1fe07f00ffffc000000001ff803ff⟩,
-⟨2208,0xff001ffffffffffe0003c3f⟩,
-⟨1184,0x1fe0038f0000003ffffffffe0003c3f⟩,
-⟨2144,0xff3f1fc7f8fe0ffe3f8003f⟩,
-⟨1552,0x1cfcfff3000000000001f1ffc7fffcf⟩,
-⟨2320,0x1fc7e3c0071e0001c7fffcf⟩,
-⟨784,0x1cfff300c7e3c000000001c7fffcf⟩,
-⟨2192,0x1f00e3f8ff1ff1fe007ffcf⟩,
-⟨1168,0x1ce01ff300000038ff1ff1fe007ffcf⟩,
-⟨1544,0x1fffffff0000000000007e1fff9ccf1⟩,
-⟨776,0x1fffff00ff7cc000000001ff9ccf1⟩,
-⟨584,0x3ffe07f00ff7cc000000e1fff800f1⟩,
-⟨328,0x1fe07fe7ff7cc000e60001ff800f1⟩,
-⟨1064,0x1fe3e38f0000001f3be67e1e3f80c31⟩,
-⟨104,0x3e3e00fe73f1cc738e60e1e3f80031⟩,
-⟨1540,0x1fffffff000000000001f667d9fffd2⟩,
-⟨772,0x1fffff00dbed4000000001d9fffd2⟩,
-⟨1156,0x1fe01fff0000003b5f6bf666007ffd2⟩,
-⟨1044,0x1cfcfff3000000385f0bf067c1fffc2⟩,
-⟨532,0x1cfcfff300c3e1400001f067c1fffc2⟩,
-⟨276,0x1cfff30bc3e140070a0001c1fffc2⟩,
-⟨148,0x1ce01ff30b00e1785f0bf066007ffc2⟩,
-⟨1036,0x1fffffff0000001b1b627607d99ccd0⟩,
-⟨524,0x1fffffff00db6c4000007607d99ccd0⟩,
-⟨268,0x1fffff63db6c4003620001d99ccd0⟩,
-⟨2306,0xffffffc007fe0000faad574⟩,
-⟨2178,0xff00fffffffebeaa002d574⟩,
-⟨2114,0xffffffc7f8fe0eaafa80174⟩,
-⟨322,0xf603dffffffc000fe0000fa80174⟩,
-⟨2082,0xff3f1ffffffebeaa3a81434⟩,
-⟨162,0xf60018dff001ffffffebeaa0001434⟩,
-⟨98,0x363600dff3f1fc7f8fe0eaa3a80034⟩,
-⟨266,0xf6dbde7ff7cc003e60000fa8c470⟩,
-⟨74,0x36f603de7ff7cc738e60e0afa80070⟩,
-⟨42,0xf63618de73f1cdf3be63e0a3a80430⟩,
-⟨262,0xf6dbd6bdbed40076a0000d8ad550⟩,
-⟨134,0xf600dbd6b00ed7b5f6ab622002d550⟩,
-⟨14,0xf6f6dbd63db6c5b1b623602d88c450⟩,
-⟨1537,0x15b5b6d6000000000001dbfd6f77baf⟩,
-⟨2305,0xbd6db78005bc00016f77baf⟩,
-⟨769,0x15b6d6006db780000000016f77baf⟩,
-⟨2177,0xbd00b7adedbddbfc0077baf⟩,
-⟨1153,0x15a016d60000002dedbddbfc0077baf⟩,
-⟨2113,0xbd6db785e8bc0bfd6f003af⟩,
-⟨577,0x1b5a056006db78000000bfd6f003af⟩,
-⟨321,0x15a056bd6db78000bc00016f003af⟩,
-⟨2081,0xbd2d17adedbddbfc2f0382f⟩,
-⟨1057,0x15a1a2860000002dedbddbfc2f0382f⟩,
-⟨161,0x15a00286bd0017adedbddbfc000382f⟩,
-⟨97,0x1a1a006bd2d1785e8bc0bfc2f0002f⟩,
-⟨2065,0x1d45a3a8ed1dd1fd4777b8f⟩,
-⟨1041,0x14b4b6d200000028ed1dd1fd4777b8f⟩,
-⟨529,0x14b4b6d20045a3800001d1fd4777b8f⟩,
-⟨273,0x14b6d21d45a380051c00014777b8f⟩,
-⟨145,0x14a016d21d00a3a8ed1dd1fc0077b8f⟩]
-private def T9c : Array Nat := #[0x0,0x0,0x202097010125c0092e122e4b85df7,0x5e5e7ff2f4fffc97ffefeffffbffff,0x1ffffffffffffffffffffffffffffff,0x1ffffffffffffffffffffffffffffff,0x1ffffffffffffffffffffffffffffff,0x1ffffffffffffffffffffffffffffff]
-private abbrev T9b : List Nat := [7,388,268,137,3,12,9,3,2,2,1,0]
-private def T9q : List Nat := [840,1556,788,1172,1548,780,2370,2210,2146,330,106,270,2369,833,2209,1185,2145,1553,2321,785,2193,1169]
-private def T9k : List (List Nat) := []
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T9checked : trioTest T9a T9f T9c 7 (fun x y z=>decide ([x,y,z]∈T9k))=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T9valid : trioValidated T9b T9a T9q T9f T9c 7=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T9close : T9k.all (fun cs=>decide (norm2 (attach cs T9b)∈atlas))=true := by decide +kernel
-private theorem B3_9ok {cs : List Nat} (ex : Extension 6 3 T9b cs) (he : edges_ (attach cs T9b)≤33) : norm2 (attach cs T9b)∈atlas :=
-  triExtension norm2 atlas T9b T9a T9q T9f T9c 7 T9k (by decide +kernel) T9valid T9checked T9close ex he
-private def T10a : List TrioAtom := [⟨6,2,0xfe00f,0xfff800003ffff,0x4218080000000000000000⟩,
-⟨10,2,0xfe031,0xfff8000fc07ff,0x2d080005a400000000016202000⟩,
-⟨12,2,0xfe001,0xfff807c0007ff,0x2d080425a484000000016202000⟩,
-⟨14,3,0xfe001,0xfff80000007ff,0x2d080425a484000000016202000⟩,
-⟨18,2,0xfe016,0xfff80013cf87f,0x200c0200018000000000006000000⟩,
-⟨20,2,0xfe046,0xfff819c00f87f,0x200000042000010900a0000000000⟩,
-⟨22,3,0xfe006,0xfff800000f87f,0x200c02042180810900a0006000800⟩,
-⟨24,2,0xfe310,0xfff9c1c3c007f,0x212d0a10000000000000000000000⟩,
-⟨26,3,0xfe010,0xfff80003c007f,0x212d0a1005a400000000016202000⟩,
-⟨28,3,0xfe000,0xfff801c00007f,0x212d0a1425a4850900a0116202800⟩,
-⟨30,4,0xfe000,0xfff800000007f,0x212d0a1425a4850900a0116202800⟩,
-⟨33,2,0x1ff9,0x7fffff1f83,0x140000⟩,
-⟨40,2,0x6731,0x7fbc7cfc0783,0x727c000000000000000a15dc000⟩,
-⟨65,2,0x19ce,0x6faf4ff9fc,0x270554f000000000⟩,
-⟨66,2,0xf800e,0xf8f80034ff9fc,0xe2181c38b80c0000000000⟩,
-⟨68,2,0xf80ce,0xf8f83ac03f9fc,0xe2001038b80c0000000000⟩,
-⟨70,3,0xf800e,0xf8f800003f9fc,0xe2181c38b80c0000000000⟩,
-⟨80,2,0xf8946,0xf8fcd8d0cf87c,0x30000000000003880070000000000⟩,
-⟨82,3,0xf8006,0xf8f80010cf87c,0x300c030e2181c38b80f0006000000⟩,
-⟨84,3,0xf8046,0xf8f818c00f87c,0x3000000e2001038b80f0000000000⟩,
-⟨86,4,0xf8006,0xf8f800000f87c,0x300c030e2181c38b80f0006000000⟩,
-⟨129,2,0x1fce,0x7fff97fa9c,0x50550e000000000⟩,
-⟨132,2,0x380ce,0x7b383fc03fa9c,0xe200103ff80c0000000000⟩,
-⟨144,2,0x38b46,0x7b3dd9d14f81c,0x30000000000000500000000000000⟩,
-⟨148,3,0x38046,0x7b3819c00f81c,0x3000000e200103ff80f0000000000⟩,
-⟨160,2,0x1fc8,0x33ffff971a80,0x50550e000000000⟩,
-⟨161,3,0x1fc8,0x7fff971a80,0x50550e000000000⟩,
-⟨192,2,0x399ce,0x783efaf07f89c,0x2700040000000000⟩,
-⟨193,3,0x19ce,0x6faf07f89c,0x270554f000000000⟩,
-⟨196,3,0x380ce,0x78383ac03f89c,0xe200103ff80c0000000000⟩,
-⟨208,3,0x38946,0x783cd8d04f81c,0x30000000000003fc0070000000000⟩,
-⟨212,4,0x38046,0x783818c00f81c,0x3000000e200103ff80f0000000000⟩,
-⟨257,2,0x16bb,0x76f2fb6fe7,0x80800000000000000000⟩,
-⟨258,2,0xce03b,0xbfc8002fb6fe7,0xff400000000000000000⟩,
-⟨260,2,0xce08b,0xbfc82f0036fe7,0x4284000000000000000000⟩,
-⟨262,3,0xce00b,0xbfc8000036fe7,0x42ff484000000000000000⟩,
-⟨264,2,0xce631,0xbfcb470f807e7,0x2008000e0400000000000000000⟩,
-⟨266,3,0xce031,0xbfc8000f807e7,0x2d08000ff400000000000000000⟩,
-⟨268,3,0xce001,0xbfc80700007e7,0x2d08042ff484000000000000000⟩,
-⟨270,4,0xce001,0xbfc80000007e7,0x2d08042ff484000000000000000⟩,
-⟨288,2,0x76b9,0x7cf6f2fb0f83,0x80800000000000000000⟩,
-⟨289,3,0x16b9,0x76f2fb0f83,0x80800000000000000000⟩,
-⟨296,3,0x6631,0x7cb470f80783,0x727c000e0e00000000000000000⟩,
-⟨513,2,0x1f31,0x7f57fda76b,0x427000000000000000000000000⟩,
-⟨514,2,0xd6031,0xdfd0003fda76b,0x7f880005a400000000000000000⟩,
-⟨520,2,0xd6731,0xdfd3c54fc076b,0x720800000000000000000000000⟩,
-⟨522,3,0xd6031,0xdfd0000fc076b,0x7f880005a400000000000000000⟩,
-⟨528,2,0xd6b10,0xdfd5d153ca06b,0x21420000000000000000000000000⟩,
-⟨530,3,0xd6010,0xdfd00013ca06b,0x217f8a1005a400000000000000000⟩,
-⟨536,3,0xd6310,0xdfd1c143c006b,0x217f8a10000000000000000000000⟩,
-⟨538,4,0xd6010,0xdfd00003c006b,0x217f8a1005a400000000000000000⟩,
-⟨544,2,0x7f31,0x7d7f57fd0703,0x427000000000000000000000000⟩,
-⟨545,3,0x1f31,0x7f57fd0703,0x427000000000000000000000000⟩,
-⟨552,3,0x6731,0x7d3c54fc0703,0x727c00000000000000000000000⟩,
-⟨768,2,0xc7631,0x9fc7652f92763,0x420000080000000000000000000⟩,
-⟨769,3,0x1631,0x7652f92763,0x427000080800000000000000000⟩,
-⟨770,3,0xc6031,0x9fc0002f92763,0x7f88000ff400000000000000000⟩,
-⟨776,3,0xc6631,0x9fc3450f80763,0x7208000e0400000000000000000⟩,
-⟨778,4,0xc6031,0x9fc0000f80763,0x7f88000ff400000000000000000⟩,
-⟨800,3,0x7631,0x7c7652f90703,0x427000080800000000000000000⟩,
-⟨801,4,0x1631,0x7652f90703,0x427000080800000000000000000⟩,
-⟨808,4,0x6631,0x7c3450f80703,0x727c000e0e00000000000000000⟩,
-⟨1025,2,0x1ff4,0x7ffffed439,0x8000000000000000000000000000⟩,
-⟨1032,2,0x72730,0xed73c7cfc0439,0xc200800000000000000000000000⟩,
-⟨1040,2,0x72b54,0xed75d9d3cd039,0x3f800000000000000000000000000⟩,
-⟨1048,3,0x72310,0xed71c1c3c0039,0x3fad0b10000000000000000000000⟩,
-⟨1056,2,0x3ff0,0x577ffffe1401,0x8005080000000000000000000000⟩,
-⟨1057,3,0x1ff0,0x7ffffe1401,0x8005080000000000000000000000⟩,
-⟨1064,3,0x2730,0x573c7cfc0401,0xc727cc0000000000000000000000⟩,
-⟨1088,2,0x719c4,0xe876faf4ed038,0xa000000000000000000000000000⟩,
-⟨1089,3,0x19c4,0x6faf4ed038,0xa000000000000000000000000000⟩,
-⟨1104,3,0x70944,0xe874d8d0cd038,0x3f800000000000000000000000000⟩,
-⟨1152,2,0x31fc4,0x6937fff96d018,0xa000000000000000000000000000⟩,
-⟨1153,3,0x1fc4,0x7fff96d018,0xa000000000000000000000000000⟩,
-⟨1168,3,0x30b44,0x6935d9d14d018,0x3f800000000000000000000000000⟩,
-⟨1184,3,0x1fc0,0x137fff961000,0xa0050a0000000000000000000000⟩,
-⟨1185,4,0x1fc0,0x7fff961000,0xa0050a0000000000000000000000⟩,
-⟨1216,3,0x319c4,0x6836faf06d018,0xa000000000000000000000000000⟩,
-⟨1217,4,0x19c4,0x6faf06d018,0xa000000000000000000000000000⟩,
-⟨1232,4,0x30944,0x6834d8d04d018,0x3f800000000000000000000000000⟩,
-⟨1536,2,0x53f30,0xcd57f57fc8429,0xc4270c0000000000000000000000⟩,
-⟨1537,3,0x1f30,0x7f57fc8429,0xc4270c0000000000000000000000⟩,
-⟨1544,3,0x52730,0xcd53c54fc0429,0xc727cc0000000000000000000000⟩,
-⟨1552,3,0x52b10,0xcd55d153c8029,0x3fc270e0000000000000000000000⟩,
-⟨1560,4,0x52310,0xcd51c143c0029,0x3ffffff0000000000000000000000⟩,
-⟨1568,3,0x3f30,0x557f57fc0401,0xc4270c0000000000000000000000⟩,
-⟨1569,4,0x1f30,0x7f57fc0401,0xc4270c0000000000000000000000⟩,
-⟨1576,4,0x2730,0x553c54fc0401,0xc727cc0000000000000000000000⟩,
-⟨2049,2,0x1cef,0x7bebe3ffd6,0x0⟩,
-⟨2050,2,0xac02f,0xf6a8003e3ffd6,0x0⟩,
-⟨2052,2,0xac0cf,0xf6a83e803ffd6,0x0⟩,
-⟨2054,3,0xac00f,0xf6a800003ffd6,0x0⟩,
-⟨2080,2,0x5ce9,0x6afbebe31f82,0x0⟩,
-⟨2081,3,0x1ce9,0x7bebe31f82,0x0⟩,
-⟨2112,2,0xa98ce,0xf0aebab43f9d4,0x0⟩,
-⟨2113,3,0x18ce,0x6bab43f9d4,0x0⟩,
-⟨2114,3,0xa800e,0xf0a800343f9d4,0x0⟩,
-⟨2116,3,0xa80ce,0xf0a83a803f9d4,0x0⟩,
-⟨2118,4,0xa800e,0xf0a800003f9d4,0x0⟩,
-⟨2176,2,0x29cce,0x722fbeb83fa94,0x0⟩,
-⟨2177,3,0x1cce,0x7beb83fa94,0x0⟩,
-⟨2180,3,0x280ce,0x72283e803fa94,0x0⟩,
-⟨2208,3,0x1cc8,0x22fbeb831a80,0x0⟩,
-⟨2209,4,0x1cc8,0x7beb831a80,0x0⟩,
-⟨2240,3,0x298ce,0x702ebab03f894,0x0⟩,
-⟨2241,4,0x18ce,0x6bab03f894,0x0⟩,
-⟨2244,4,0x280ce,0x70283a803f894,0x0⟩,
-⟨2304,2,0x8d4ab,0xb68f2e2e36fc6,0x0⟩,
-⟨2305,3,0x14ab,0x72e2e36fc6,0x0⟩,
-⟨2306,3,0x8c02b,0xb688002e36fc6,0x0⟩,
-⟨2308,3,0x8c08b,0xb6882e0036fc6,0x0⟩,
-⟨2310,4,0x8c00b,0xb688000036fc6,0x0⟩,
-⟨2336,3,0x54a9,0x68f2e2e30f82,0x0⟩,
-⟨2337,4,0x14a9,0x72e2e30f82,0x0⟩]
-private def T10f : Array TriFeature := #[⟨2240,0xff001fffffffff00001fff⟩,
-⟨1216,0x3f8003f0000003fffffff00001fff⟩,
-⟨1568,0xff3fcf000000000000fff9ffe7ff⟩,
-⟨2336,0x1fe7e3c007f800f9ffe7ff⟩,
-⟨800,0x73fcf00e7e3c0000000f9ffe7ff⟩,
-⟨2208,0x1f00e3c7c7f8ff001fe7ff⟩,
-⟨1184,0xf807cf00000007c7f8ff001fe7ff⟩,
-⟨1552,0x3ffffff000000000007ff3e61f80f⟩,
-⟨1168,0x3f807ff0000003ff87fff0001f80f⟩,
-⟨1104,0x3f8f83f0000003ff87fff0660180f⟩,
-⟨208,0x3f8003fe7001cfff87fff0000180f⟩,
-⟨1544,0x3ffffff0000000000030fffffe871⟩,
-⟨776,0x7ffff00ffed40000000ffffe871⟩,
-⟨1064,0xff3fcf00000001c1980ff9ffe071⟩,
-⟨552,0xff3fcf00e7e14000000ff9ffe071⟩,
-⟨296,0x73fcf0be7e140019800f9ffe071⟩,
-⟨1048,0x3ffffff00000019d81b0f3e61e801⟩,
-⟨536,0x3ffffff007b6c4000030f3e61e801⟩,
-⟨2308,0xffffffc03ff8005ea67992⟩,
-⟨2180,0xff00ffffffff3300067992⟩,
-⟨2116,0xff1f1fffffff3306a01992⟩,
-⟨196,0x3380033ff001fffffff3300001992⟩,
-⟨148,0x33801f3e7007cfff87f3300007802⟩,
-⟨84,0x338d833e71b1cfff87f3306201802⟩,
-⟨268,0x3d9f36bffed401998005ea66810⟩,
-⟨28,0x33bd9f3637b6c59d81b031e206800⟩,
-⟨2306,0xffffffc03aa800ffeabaa4⟩,
-⟨770,0x7faf500ffffc0000000ffeabaa4⟩,
-⟨2114,0xff1f1ffafaaf5507e01aa4⟩,
-⟨530,0x35ffaf5007b7cc00007553e60b804⟩,
-⟨82,0x358f835e71b1cfaf82f5506601804⟩,
-⟨522,0x35ffaf500ffed40000305ffeaa820⟩,
-⟨266,0x7faf56bffed40188800ffeaa820⟩,
-⟨26,0x35ffaf5637b6c58d80b053e60a800⟩,
-⟨2054,0xfffffffafaaf115ea23880⟩,
-⟨262,0x3d8f1ffffffc03aa8005ea23880⟩,
-⟨70,0x318d831ff1f1ffafaaf1106a01880⟩,
-⟨22,0x31bd8f1e77b7cfaf82f111e203800⟩,
-⟨14,0x31bd8f16bffed58d88b015ea22800⟩,
-⟨1537,0x1ed6f5e000000000005feebdfd7ff⟩,
-⟨2305,0xbdadb7802ff000ebdfd7ff⟩,
-⟨769,0x56f5e00adb780000000ebdfd7ff⟩,
-⟨2177,0xbd00b7af6ff5fe001fd7ff⟩,
-⟨1153,0x1e8075e0000002f6ff5fe001fd7ff⟩,
-⟨2113,0xbd0d17af6ff5fe03c017ff⟩,
-⟨1089,0x1e8681e0000002f6ff5fe03c017ff⟩,
-⟨193,0x1e8001ebd0017af6ff5fe000017ff⟩,
-⟨2081,0x1da5a38747f0fee9dfc7ff⟩,
-⟨1057,0xed2f4e0000000747f0fee9dfc7ff⟩,
-⟨545,0xed2f4e00a5a3800000fee9dfc7ff⟩,
-⟨289,0x52f4e1da5a38007f000e9dfc7ff⟩,
-⟨161,0xe8074e1d00a38747f0fe001fc7ff⟩]
-private def T10c : Array Nat := #[0x0,0x0,0x80857010125c048b9170ae2f8b7,0x1797bff2f2fffcbfbff7f7feffbff,0x3ffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffff,0x3ffffffffffffffffffffffffffff]
-private abbrev T10b : List Nat := [15,296,196,140,73,1,6,3,2,2,1,0]
-private def T10q : List Nat := [1232,1576,808,1560,2244,212,778,538,2310,2118,86,270,30,2241,1217,1569,2337,801,2209,1185]
-private def T10k : List (List Nat) := []
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T10checked : trioTest T10a T10f T10c 6 (fun x y z=>decide ([x,y,z]∈T10k))=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T10valid : trioValidated T10b T10a T10q T10f T10c 6=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T10close : T10k.all (fun cs=>decide (norm2 (attach cs T10b)∈atlas))=true := by decide +kernel
-private theorem B3_10ok {cs : List Nat} (ex : Extension 6 3 T10b cs) (he : edges_ (attach cs T10b)≤33) : norm2 (attach cs T10b)∈atlas :=
-  triExtension norm2 atlas T10b T10a T10q T10f T10c 6 T10k (by decide +kernel) T10valid T10checked T10close ex he
-private def T11a : List TrioAtom := [⟨6,2,0x3f007,0xfff800001ffff,0x3492121000100000000000⟩,
-⟨10,2,0x3f00b,0xfff80007e07ff,0x68000092100000121000000000⟩,
-⟨12,2,0x3f0c3,0xfff80fc0007ff,0x68003400000000000000000000⟩,
-⟨14,3,0x3f003,0xfff80000007ff,0x68003492121000121000000000⟩,
-⟨18,2,0x3f010,0xfff80019e783f,0x4000400080100100100100808000⟩,
-⟨20,2,0x3f1c0,0xfff837c00783f,0x4900403400000121000000000000⟩,
-⟨22,3,0x3f000,0xfff800000783f,0x4968487492121121121100808800⟩,
-⟨24,2,0x3f2c0,0xfff987c1e003f,0x4968484000000100000000000000⟩,
-⟨26,3,0x3f000,0xfff80001e003f,0x4968487492121121121100808800⟩,
-⟨28,3,0x3f0c0,0xfff807c00003f,0x4968487400000121000000000000⟩,
-⟨30,4,0x3f000,0xfff800000003f,0x4968487492121121121100808800⟩,
-⟨33,2,0xf7d,0x7f1ffff9c3,0xe00000000⟩,
-⟨34,2,0x303d,0xff8003fff9c3,0x80100000100f80800000⟩,
-⟨48,2,0x3750,0xffdb1d9e7803,0x4000400000000100000f80008000⟩,
-⟨50,3,0x3010,0xff80019e7803,0x4010400880100100100f80808000⟩,
-⟨65,2,0x8af,0x6de6e79ffd,0x20040000040000000000⟩,
-⟨66,2,0x3d02f,0xf1f8002e79ffd,0xa0140000140000000000⟩,
-⟨68,2,0x3d087,0xf1f85e4019ffd,0x3438070000040000000000⟩,
-⟨70,3,0x3d007,0xf1f8000019ffd,0x34ba171000140000000000⟩,
-⟨72,2,0x3d08b,0xf1fa8e46607fd,0x68000038040000070000000000⟩,
-⟨74,3,0x3d00b,0xf1f80006607fd,0x680000ba140000171000000000⟩,
-⟨76,3,0x3d083,0xf1f80e40007fd,0x68003438070000070000000000⟩,
-⟨78,4,0x3d003,0xf1f80000007fd,0x680034ba171000171000000000⟩,
-⟨129,2,0xfc2,0x7fff2aae7e,0x1000100000000040000000000000⟩,
-⟨132,2,0x3e1c2,0xf6787fc00ae7e,0x1c00103400000070000000000000⟩,
-⟨136,2,0x3e2c2,0xf67b8fc2a067e,0x1c681c0000000040000000000000⟩,
-⟨140,3,0x3e0c2,0xf6780fc00067e,0x1c681c3400000070000000000000⟩,
-⟨144,2,0x3e7c0,0xf67db7d0a283e,0x5000500000000140000000000000⟩,
-⟨148,3,0x3e1c0,0xf67837c00283e,0x5d00503400000171000000000000⟩,
-⟨152,3,0x3e2c0,0xf67987c0a003e,0x5d685c4000000140000000000000⟩,
-⟨156,4,0x3e0c0,0xf67807c00003e,0x5d685c7400000171000000000000⟩,
-⟨192,2,0x3c882,0xf07ede6228e7c,0x1000100020040040040000000000⟩,
-⟨193,3,0x882,0x6de6228e7c,0x1010100820040040040000000000⟩,
-⟨196,3,0x3c082,0xf0785e4008e7c,0x1c681c3438070070070000000000⟩,
-⟨200,3,0x3c082,0xf07a8e422067c,0x1c681c3438070070070000000000⟩,
-⟨204,4,0x3c082,0xf0780e400067c,0x1c681c3438070070070000000000⟩,
-⟨257,2,0xff4,0x7fffd9fa8e,0xc08000000000000⟩,
-⟨260,2,0xe1c4,0x7e987fc01fa8e,0x3e00000c0c000000000000⟩,
-⟨272,2,0xe7d0,0x7e9db7d98780e,0xe000400000000f88000000000000⟩,
-⟨276,3,0xe1c0,0x7e9837c00780e,0xff80503e00000fff000000000000⟩,
-⟨288,2,0x2f74,0xe9ff1fd9f882,0xc08000000000000⟩,
-⟨289,3,0xf74,0x7f1fd9f882,0xc08000000000000⟩,
-⟨304,3,0x2750,0xe9db1d987802,0xe003e20000000f88000000000000⟩,
-⟨384,2,0xefc0,0x761ffff08aa0e,0x9200100000000e4a000000000000⟩,
-⟨385,3,0xfc0,0x7fff08aa0e,0x9203928000000e4a000000000000⟩,
-⟨388,3,0xe1c0,0x76187fc00aa0e,0xff80503e00000fff000000000000⟩,
-⟨400,3,0xe7c0,0x761db7d08280e,0xf200500000000fca000000000000⟩,
-⟨404,4,0xe1c0,0x761837c00280e,0xff80503e00000fff000000000000⟩,
-⟨513,2,0xe3f,0x7eabffd7f1,0x0⟩,
-⟨514,2,0x3103f,0xbbe0003ffd7f1,0x1c0100000000000000000⟩,
-⟨520,2,0x3120b,0xbbe38a87e07f1,0x7c000000000000000000000000⟩,
-⟨522,3,0x3100b,0xbbe00007e07f1,0x7c0001ff140000000000000000⟩,
-⟨544,2,0x1e3d,0xbe7e0bffd1c1,0x0⟩,
-⟨545,3,0xe3d,0x7e0bffd1c1,0x0⟩,
-⟨546,3,0x103d,0xbe0003ffd1c1,0x1c0f88000000000000000⟩,
-⟨576,2,0x3182f,0xb1e6ca2e797f1,0x124040000000000000000⟩,
-⟨577,3,0x82f,0x6ca2e797f1,0x124e4c000000000000000⟩,
-⟨578,3,0x3102f,0xb1e0002e797f1,0x1e4140000000000000000⟩,
-⟨584,3,0x3100b,0xb1e28a06607f1,0x7c0001ff140000000000000000⟩,
-⟨586,4,0x3100b,0xb1e00006607f1,0x7c0001ff140000000000000000⟩,
-⟨1025,2,0xff8,0x7fffff6516,0x3020000000000000000000000⟩,
-⟨1032,2,0x162c8,0xdf2b8fc7e0516,0x7f030000000000000000000000⟩,
-⟨1040,2,0x167d0,0xdf2db7d9e6016,0xe003e20000000000000000000000⟩,
-⟨1048,3,0x162c0,0xdf2987c1e0016,0xffffffc000000000000000000000⟩,
-⟨1056,2,0x2f78,0xf2ff1fff6102,0x3020000000000000000000000⟩,
-⟨1057,3,0xf78,0x7f1fff6102,0x3020000000000000000000000⟩,
-⟨1072,3,0x2750,0xf2db1d9e6002,0xe003e20000000000000000000000⟩,
-⟨1152,2,0x16fc0,0xd62ffff2a2416,0x9203928000000000000000000000⟩,
-⟨1153,3,0xfc0,0x7fff2a2416,0x9203928000000000000000000000⟩,
-⟨1160,3,0x162c0,0xd62b8fc2a0416,0xffffffc000000000000000000000⟩,
-⟨1168,3,0x167c0,0xd62db7d0a2016,0xf203f28000000000000000000000⟩,
-⟨1176,4,0x162c0,0xd62987c0a0016,0xffffffc000000000000000000000⟩,
-⟨1280,2,0x6ff0,0x5e0ffffd96006,0x3020000000000000000000000⟩,
-⟨1281,3,0xff0,0x7fffd96006,0x3020000000000000000000000⟩,
-⟨1296,3,0x67d0,0x5e0db7d986006,0xe003e20000000000000000000000⟩,
-⟨1312,3,0x2f70,0xe0ff1fd96002,0x3020000000000000000000000⟩,
-⟨1313,4,0xf70,0x7f1fd96002,0x3020000000000000000000000⟩,
-⟨1328,4,0x2750,0xe0db1d986002,0xe003e20000000000000000000000⟩,
-⟨1408,3,0x6fc0,0x560ffff082006,0x9203928000000000000000000000⟩,
-⟨1409,4,0xfc0,0x7fff082006,0x9203928000000000000000000000⟩,
-⟨1424,4,0x67c0,0x560db7d082006,0xf203f28000000000000000000000⟩,
-⟨1536,2,0x10e38,0x9b27eabff4510,0x13030000000000000000000000⟩,
-⟨1537,3,0xe38,0x7eabff4510,0x13030000000000000000000000⟩,
-⟨1544,3,0x10208,0x9b238a87e0510,0x7f030000000000000000000000⟩,
-⟨1568,3,0xe38,0xb27e0bff4100,0x13030000000000000000000000⟩,
-⟨1569,4,0xe38,0x7e0bff4100,0x13030000000000000000000000⟩,
-⟨2049,2,0xd3f,0x77d3f5ffe9,0x0⟩,
-⟨2050,2,0x2903f,0xedd0003f5ffe9,0x0⟩,
-⟨2052,2,0x29107,0xedd07d001ffe9,0x0⟩,
-⟨2054,3,0x29007,0xedd000001ffe9,0x0⟩,
-⟨2080,2,0x1d3d,0xdd7713f5f9c1,0x0⟩,
-⟨2081,3,0xd3d,0x7713f5f9c1,0x0⟩,
-⟨2082,3,0x103d,0xdd0003f5f9c1,0x0⟩,
-⟨2112,2,0x2982f,0xe1d65c2e59fe9,0x0⟩,
-⟨2113,3,0x82f,0x65c2e59fe9,0x0⟩,
-⟨2114,3,0x2902f,0xe1d0002e59fe9,0x0⟩,
-⟨2116,3,0x29007,0xe1d05c0019fe9,0x0⟩,
-⟨2118,4,0x29007,0xe1d0000019fe9,0x0⟩,
-⟨2304,2,0x8d34,0x6c977d3d1fa88,0x0⟩,
-⟨2305,3,0xd34,0x77d3d1fa88,0x0⟩,
-⟨2308,3,0x8104,0x6c907d001fa88,0x0⟩,
-⟨2336,3,0xd34,0xc97713d1f880,0x0⟩,
-⟨2337,4,0xd34,0x7713d1f880,0x0⟩,
-⟨2560,2,0x21c3f,0xa9c7683f5d7e1,0x0⟩,
-⟨2561,3,0xc3f,0x7683f5d7e1,0x0⟩,
-⟨2562,3,0x2103f,0xa9c0003f5d7e1,0x0⟩,
-⟨2592,3,0x1c3d,0x9c7603f5d1c1,0x0⟩,
-⟨2593,4,0xc3d,0x7603f5d1c1,0x0⟩,
-⟨2594,4,0x103d,0x9c0003f5d1c1,0x0⟩,
-⟨2624,3,0x2182f,0xa1c6482e597e1,0x0⟩,
-⟨2625,4,0x82f,0x6482e597e1,0x0⟩,
-⟨2626,4,0x2102f,0xa1c0002e597e1,0x0⟩]
-private def T11f : Array TriFeature := #[⟨1408,0xff83ffc000000fff0000007fffff⟩,
-⟨2624,0x1fffff000fff07f807fff⟩,
-⟨2592,0x1c7f8f000f8ffffff87ff⟩,
-⟨1568,0x1fe3c000000000f8ffffff87ff⟩,
-⟨2336,0xe00f8ff8f000fffff87ff⟩,
-⟨1312,0xe383e3c000000f8f000fffff87ff⟩,
-⟨1296,0xff83ffc000000fff000f87ff980f⟩,
-⟨1168,0xffffffc000000fff0330007f980f⟩,
-⟨400,0xff83fffe00033fff0000007f980f⟩,
-⟨1072,0xe39fe3c000000f8f383f87ff800f⟩,
-⟨304,0xe383e3ce00383f8f000f87ff800f⟩,
-⟨1544,0x7fffc000000000fff39987f871⟩,
-⟨1160,0xffffffc0000003f307f00007f871⟩,
-⟨584,0x7c1fc1ff5f5000fff019807871⟩,
-⟨200,0x1ffc1ff63f07507307f000007871⟩,
-⟨1048,0xffffffc0000003f33b3381879801⟩,
-⟨152,0xfffffff61b0313f3033000079801⟩,
-⟨2308,0x3e00ffffff0005aa99f992⟩,
-⟨388,0xff80fcfe0007ffff00000019f992⟩,
-⟨2116,0x3ffffff07f5f502a807992⟩,
-⟨196,0x1fec1cfe3f07f07f075000007992⟩,
-⟨276,0xff80fcfe003b3fff000582999802⟩,
-⟨148,0xffecfcfe1b033fff031000199802⟩,
-⟨140,0xffecfcf63f0753f307500001f810⟩,
-⟨76,0x1fec1cf7ff5f50735f5008807810⟩,
-⟨28,0xffecfcf6db1b13f31b1180819800⟩,
-⟨2562,0x1fffff000ffffffaaaaa4⟩,
-⟨2114,0x3ffffff035fff07f802aa4⟩,
-⟨578,0x7c0d41fffff000fff07f802aa4⟩,
-⟨2082,0xfc7f8f585f8ffffaa82a4⟩,
-⟨546,0x1d6141c7f8f000f8ffffaa82a4⟩,
-⟨50,0x619d614ec3383585383f87aa8004⟩,
-⟨522,0x7d6d41ff5f5000fff39982a820⟩,
-⟨74,0xdfc0d77ff5f5031fff019802820⟩,
-⟨26,0x6dfd6d76db1b11b13b3381828800⟩,
-⟨2054,0x3ffffff5b55f55aa88a880⟩,
-⟨70,0xdec0c7ffffff0355f502a802880⟩,
-⟨22,0x6dec6c7edb3b35b51b1582888800⟩,
-⟨14,0x6dec6c77ff5f51b15f518880a800⟩,
-⟨2561,0x16dede000edeeff7f77ff⟩,
-⟨1537,0x37b78000000000edeeff7f77ff⟩,
-⟨2305,0x1a00edeede000eff7f77ff⟩,
-⟨1281,0xb683b78000000ede000eff7f77ff⟩,
-⟨1153,0xb6b7b78000000ede05e0007f77ff⟩,
-⟨385,0xb683b79a0005eede0000007f77ff⟩,
-⟨2113,0x1b6dede05eede07f0077ff⟩,
-⟨577,0x3417816dede000ede07f0077ff⟩,
-⟨193,0x16b4179a2d05e05e05e0000077ff⟩,
-⟨2081,0xb45e8ee8ee8eeff7f07ff⟩,
-⟨1057,0xa297a38000000e8ee8eeff7f07ff⟩,
-⟨545,0x17a38145e8e000e8eeff7f07ff⟩,
-⟨289,0xa283a38a00e8ee8e000eff7f07ff⟩]
-private def T11c : Array Nat := #[0x0,0x0,0x8425c20109709709708b8bb8b7,0x27bdffde4f7ff7ff7ff7bfbffbff,0xffffffffffffffffffffffffffff,0xffffffffffffffffffffffffffff,0xffffffffffffffffffffffffffff]
-private abbrev T11b : List Nat := [15,352,196,146,82,3,10,10,1,0,1,0]
-private def T11q : List Nat := [1424,1328,1176,404,204,156,2626,2594,586,2118,78,30,1409,2625,2593,1569,2337,1313]
-private def T11k : List (List Nat) := []
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T11checked : trioTest T11a T11f T11c 6 (fun x y z=>decide ([x,y,z]∈T11k))=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T11valid : trioValidated T11b T11a T11q T11f T11c 6=true := by decide +kernel
-set_option maxRecDepth 50000 in
-set_option maxHeartbeats 50000000 in
-private theorem T11close : T11k.all (fun cs=>decide (norm2 (attach cs T11b)∈atlas))=true := by decide +kernel
-private theorem B3_11ok {cs : List Nat} (ex : Extension 6 3 T11b cs) (he : edges_ (attach cs T11b)≤33) : norm2 (attach cs T11b)∈atlas :=
-  triExtension norm2 atlas T11b T11a T11q T11f T11c 6 T11k (by decide +kernel) T11valid T11checked T11close ex he
-private def viable0 : List (List Nat) := []
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem allsmall0 : (levels norm2 5 15 4).all (fun b=> decide (33 < edges_ b+0*(0-1)+0 ∨ b∈viable0)) = true := by decide +kernel
-
-
-private theorem bybase0 {b g : List Nat} (hb : b∈levels norm2 5 15 4) (hg : g∈grow 6 0 b) (he : edges_ g≤33) : norm2 g∈atlas := by
-  have h := of_decide_eq_true (List.all_eq_true.mp allsmall0 b hb)
-  have allowed := h.resolve_left (Nat.not_lt.mpr (parent_low hg he))
-  simp [viable0] at allowed
-
-
-private def viable1 : List (List Nat) := []
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem allsmall1 : (levels norm2 5 14 4).all (fun b=> decide (33 < edges_ b+1*(1-1)+1 ∨ b∈viable1)) = true := by decide +kernel
-
-
-private theorem bybase1 {b g : List Nat} (hb : b∈levels norm2 5 14 4) (hg : g∈grow 6 1 b) (he : edges_ g≤33) : norm2 g∈atlas := by
-  have h := of_decide_eq_true (List.all_eq_true.mp allsmall1 b hb)
-  have allowed := h.resolve_left (Nat.not_lt.mpr (parent_low hg he))
-  simp [viable1] at allowed
-
-
-private def viable2 : List (List Nat) := [[15,560,388,274,146,3,2,6,3,2,2,1,0]]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem allsmall2 : (levels norm2 5 13 4).all (fun b=> decide (33 < edges_ b+2*(2-1)+2 ∨ b∈viable2)) = true := by decide +kernel
-
-
-private theorem bybase2 {b g : List Nat} (hb : b∈levels norm2 5 13 4) (hg : g∈grow 6 2 b) (he : edges_ g≤33) : norm2 g∈atlas := by
-  have h := of_decide_eq_true (List.all_eq_true.mp allsmall2 b hb)
-  have allowed := h.resolve_left (Nat.not_lt.mpr (parent_low hg he))
-  simp only [viable2,List.mem_cons,List.not_mem_nil,or_false] at allowed
-  rcases allowed with rfl
-  · exact B2_0ok hg he
-
-
-private def viable3 : List (List Nat) := [[7,24,130,145,3,2,6,3,2,2,1,0],[7,24,146,145,3,2,6,3,2,2,1,0],[7,24,194,145,3,2,6,3,2,2,1,0],[7,280,146,145,3,2,6,3,2,2,1,0],[7,280,194,137,3,2,6,3,2,2,1,0],[7,24,98,137,3,12,9,3,2,2,1,0],[7,132,268,137,3,12,9,3,2,2,1,0],[7,196,268,137,3,12,9,3,2,2,1,0],[7,388,258,134,3,12,9,3,2,2,1,0],[7,388,268,137,3,12,9,3,2,2,1,0],[15,296,196,140,73,1,6,3,2,2,1,0],[15,352,196,146,82,3,10,10,1,0,1,0]]
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem allsmall3 : (levels norm2 5 12 4).all (fun b=> decide (33 < edges_ b+3*(3-1)+3 ∨ b∈viable3)) = true := by decide +kernel
-
-
-private theorem bybase3 {b cs : List Nat} (hb : b∈levels norm2 5 12 4) (ex : Extension 6 3 b cs) (hg : attach cs b∈grow 6 3 b) (he : edges_ (attach cs b)≤33) : norm2 (attach cs b)∈atlas := by
-  have h := of_decide_eq_true (List.all_eq_true.mp allsmall3 b hb)
-  have allowed := h.resolve_left (Nat.not_lt.mpr (parent_low hg he))
-  simp only [viable3,List.mem_cons,List.not_mem_nil,or_false] at allowed
-  rcases allowed with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · exact B3_0ok ex he
-  · exact B3_1ok ex he
-  · exact B3_2ok ex he
-  · exact B3_3ok ex he
-  · exact B3_4ok ex he
-  · exact B3_5ok ex he
-  · exact B3_6ok ex he
-  · exact B3_7ok ex he
-  · exact B3_8ok ex he
-  · exact B3_9ok ex he
-  · exact B3_10ok ex he
-  · exact B3_11ok ex he
-
-
-private theorem classify16 (d : Nat) (hd : d≤3) (b : List Nat) (hb : b∈levels norm2 5 (15-d) 4)
-    (cs : List Nat) (ex : Extension 6 d b cs) (hg : attach cs b∈grow 6 d b) (he : edges_ (attach cs b)≤33) :
-    norm2 (attach cs b)∈atlas := by
-  interval_cases d
-  · exact bybase0 hb hg he
-  · exact bybase1 hb hg he
-  · exact bybase2 hb hg he
-  · exact bybase3 hb ex hg he
-
-
--- Budgeted dual LP packing checker for 4-neighbor extensions with neighbor degree sum <= 18 (budget <= 14)
-private def scoreBudget (W : List (Nat × Nat)) (c n : Nat) (x : Nat) : Nat :=
-  score W x + c * countBits n x
-
-private def weightCheckBudget (b : List Nat) (W : List (Nat × Nat)) (c numA budget lo : Nat) : Bool :=
-  W.all (fun w => decide (w.1 ∈ fives b)) &&
-  (inds b).all (fun p => decide (lo ≤ scoreBudget W c b.length p.1)) &&
-  decide ((W.map Prod.snd).sum + c * budget < numA * lo)
-
-private theorem pack_lower_budget (cs : List Nat) (W : List (Nat × Nat)) (c n lo : Nat)
-    (h : ∀ x ∈ cs, lo ≤ scoreBudget W c n x) :
-    cs.length * lo ≤ (cs.map (score W)).sum + c * (cs.map (countBits n)).sum := by
-  induction cs with
-  | nil => simp
-  | cons x cs ih =>
-    have hh := ih (fun y hy => h y (.tail _ hy))
-    have hx := h x (.head _)
-    simp only [scoreBudget, List.length_cons, Nat.succ_mul, List.map_cons, List.sum_cons, Nat.mul_add] at hx hh ⊢
-    omega
-
-private theorem no_packing_budget (b cs : List Nat) (W : List (Nat × Nat)) (c numA budget lo : Nat)
-    (cert : weightCheckBudget b W c numA budget lo = true)
-    (len : cs.length = numA)
-    (hbud : (cs.map (countBits b.length)).sum ≤ budget)
-    (mem : ∀ x ∈ cs, ∃ k, (x, k) ∈ inds b)
-    (good : okContacts 7 (inds b) cs = true) : False := by
-  obtain ⟨both, total⟩ := Bool.and_eq_true_iff.mp cert
-  obtain ⟨valid, each⟩ := Bool.and_eq_true_iff.mp both
-  have up := pack_bound b cs W (fun w hw => of_decide_eq_true (List.all_eq_true.mp valid w hw)) good
-  have low := pack_lower_budget cs W c b.length lo (fun x hx => by
-    obtain ⟨k, hk⟩ := mem x hx
-    exact of_decide_eq_true (List.all_eq_true.mp each (x, k) hk))
-  rw [len] at low
-  have hcb : c * (cs.map (countBits b.length)).sum ≤ c * budget := Nat.mul_le_mul_left c hbud
-  have hlt := of_decide_eq_true total
-  omega
-
-private theorem atlas_edges_ge_32 : atlas.all (fun b => decide (32 ≤ edges_ b)) = true := by
-  decide +kernel
-
-private abbrev A32_2 : List Nat := atlas.getD 2 []
-private abbrev A32_4 : List Nat := atlas.getD 4 []
-private abbrev A32_8 : List Nat := atlas.getD 8 []
-private abbrev A32_37 : List Nat := atlas.getD 37 []
-private abbrev A32_42 : List Nat := atlas.getD 42 []
-
-private theorem atlas_eq32_mem :
-    atlas.all (fun b => decide (edges_ b ≠ 32 ∨ b = A32_2 ∨ b = A32_4 ∨ b = A32_8 ∨ b = A32_37 ∨ b = A32_42)) = true := by
-  decide +kernel
-
-private def W32_2 : List (Nat × Nat) := [(19592,5),(35912,5),(3272,6),(35112,4),(18728,5),(18600,5),(34920,4),(2280,5),(25220,3),(18052,1),(37444,3),(12868,3),(34372,1),(8900,3),(1732,4),(24868,1),(37156,1),(12580,5),(24740,3),(36964,3),(12388,3),(8420,3),(17548,4),(33868,2),(1228,4),(33068,1),(16684,1),(16556,4),(32876,2),(236,4),(35858,3),(19474,3),(25106,4),(37394,4),(12818,5),(34322,4),(17938,4),(24850,5),(37138,5),(12562,6),(35090,2),(18706,3),(35850,2),(19466,3),(35082,3),(18698,4),(25094,1),(37382,3),(12806,5),(34310,1),(24838,1),(37126,2),(12550,4),(33806,4),(17422,2),(33038,2),(16654,3),(19585,3),(25217,3),(18049,1),(35905,2),(37441,2),(12865,3),(34369,1),(3265,4),(8897,3),(1729,4),(24865,1),(37153,1),(12577,5),(35105,1),(18721,1),(24737,3),(18593,3),(36961,3),(12385,4),(34913,2),(8417,3),(2273,5),(35857,3),(19473,3),(25105,2),(37393,4),(12817,5),(34321,1),(24849,3),(37137,4),(12561,5),(35089,2),(18705,2)]
-private def W32_4 : List (Nat × Nat) := [(19592,8),(18056,6),(35912,5),(34376,4),(3272,14),(1736,8),(35112,9),(18728,4),(18600,4),(34920,1),(2280,6),(25220,4),(37444,5),(12868,4),(8900,4),(24868,3),(37156,4),(12580,12),(24740,9),(36964,11),(12388,5),(8420,5),(17036,4),(33356,3),(716,5),(33068,2),(16684,3),(16556,6),(32876,4),(236,14),(35858,11),(19474,11),(25106,3),(37394,8),(12818,8),(34322,8),(17938,9),(24850,5),(37138,9),(12562,16),(35090,6),(18706,6),(35850,8),(19466,6),(34314,4),(17930,4),(35082,4),(18698,4),(25094,3),(37382,4),(12806,7),(24838,1),(37126,4),(12550,9),(33294,3),(16910,4),(33038,6),(16654,11),(19585,8),(25217,3),(18049,3),(35905,5),(37441,3),(12865,6),(34369,3),(3265,8),(8897,6),(1729,9),(24865,2),(37153,4),(12577,8),(35105,3),(18721,3),(24737,6),(18593,6),(36961,6),(12385,6),(34913,3),(8417,6),(2273,6),(35857,8),(19473,8),(25105,3),(37393,3),(12817,9),(34321,3),(17937,3),(24849,4),(37137,6),(12561,10),(35089,4),(18705,4)]
-private def W32_8 : List (Nat × Nat) := [(25224,14),(18056,5),(12872,19),(8904,19),(1736,20),(24872,14),(12584,14),(24744,14),(12392,14),(8424,14),(19588,5),(35908,14),(3268,15),(37156,8),(35108,6),(18724,9),(18596,14),(36964,23),(34916,10),(2276,10),(17548,10),(1228,28),(16684,8),(4396,10),(16556,9),(4204,14),(236,9),(35858,14),(19474,14),(25106,10),(37394,23),(12818,15),(34322,15),(17938,10),(24850,14),(37138,9),(12562,10),(35090,10),(18706,14),(25098,10),(12810,10),(17930,5),(24842,14),(12554,5),(35846,14),(19462,5),(37126,14),(35078,14),(18694,10),(17422,10),(16654,5),(4366,24),(19585,10),(25217,9),(18049,2),(35905,9),(37441,14),(12865,9),(34369,9),(3265,9),(8897,18),(1729,9),(24865,7),(37153,5),(12577,9),(35105,10),(18721,2),(24737,14),(18593,10),(36961,9),(12385,9),(34913,14),(8417,18),(2273,19),(35857,9),(19473,10),(25105,9),(37393,14),(12817,9),(34321,9),(17937,2),(24849,14),(37137,5),(12561,9),(35089,10),(18705,10)]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem cert32_2 : weightCheckBudget A32_2 W32_2 24 4 14 155 = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem cert32_4 : weightCheckBudget A32_4 W32_4 45 4 14 292 = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem cert32_8 : weightCheckBudget A32_8 W32_8 81 4 14 530 = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem cert32_37 : weightCheckBudget A32_37 ((fives A32_37).map (fun s => (s, 1))) 5 4 14 38 = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem cert32_42 : weightCheckBudget A32_42 ((fives A32_42).map (fun s => (s, 1))) 5 4 14 38 = true := by decide +kernel
-
-private theorem atlas32_has_cert (b : List Nat) (hb : b ∈ atlas) (he : edges_ b = 32) :
-    ∃ W c lo, weightCheckBudget b W c 4 14 lo = true := by
-  have h := of_decide_eq_true (List.all_eq_true.mp atlas_eq32_mem b hb)
-  rcases h with hne | rfl | rfl | rfl | rfl | rfl
-  · exact (hne he).elim
-  · exact ⟨W32_2, 24, 155, cert32_2⟩
-  · exact ⟨W32_4, 45, 292, cert32_4⟩
-  · exact ⟨W32_8, 81, 530, cert32_8⟩
-  · exact ⟨(fives A32_37).map (fun s => (s, 1)), 5, 38, cert32_37⟩
-  · exact ⟨(fives A32_42).map (fun s => (s, 1)), 5, 38, cert32_42⟩
-
--- 4-regular 16-vertex (3,6) classification via relabeling to 6 canonical (3,5; 11, 16) bases!
-private def subMask : Nat → List Nat → Option (List Nat)
-  | _, [] => some []
-  | m, d :: ds =>
-    if m % 2 == 1 then
-      if d == 0 then none
-      else (subMask (m / 2) ds).map ((d - 1) :: ·)
-    else (subMask (m / 2) ds).map (d :: ·)
-
-private theorem subMask_bump (m : Nat) (ds : List Nat) :
-    subMask m (bump m ds) = some ds := by
-  induction ds generalizing m with
-  | nil => rfl
-  | cons d ds ih =>
-    simp only [bump, subMask]
-    by_cases h : m % 2 = 1
-    · simp [h, ih]
-    · have h0 : m % 2 = 0 := by omega
-      simp [h0, ih]
-
-private def diffMask : List Nat → List Nat → Option Nat
-  | [], [] => some 0
-  | b :: bs, t :: ts =>
-    if t == b then (diffMask bs ts).map (2 * ·)
-    else if t == b + 1 then (diffMask bs ts).map (2 * · + 1)
-    else none
-  | _, _ => none
-
-private theorem diffMask_bump (m : Nat) (ds : List Nat) (hm : m < 2 ^ ds.length) :
-    diffMask ds (bump m ds) = some m := by
-  induction ds generalizing m with
-  | nil =>
-    simp only [List.length_nil, pow_zero] at hm
-    have hm0 : m = 0 := by omega
-    subst hm0; rfl
-  | cons d ds ih =>
-    simp only [List.length_cons, pow_succ'] at hm
-    have hlt : m / 2 < 2 ^ ds.length := by omega
-    simp only [bump, diffMask]
-    by_cases h : m % 2 = 1
-    · have hne : d + 1 ≠ d := by omega
-      simp only [h, beq_iff_eq, hne, ↓reduceIte, ih (m / 2) hlt, Option.map_some]
-      congr 1; omega
-    · have h0 : m % 2 = 0 := by omega
-      simp only [h0, Nat.add_zero, beq_self_eq_true, ↓reduceIte, ih (m / 2) hlt, Option.map_some]
-      congr 1; omega
-
-private def addAll : List Nat → List Nat → List Nat
-  | [], ds => ds
-  | c :: cs, ds => bump c (addAll cs ds)
-
-private theorem bump_shift_append (m : Nat) (xs ys : List Nat) :
-    bump (2 ^ xs.length * m) (xs ++ ys) = xs ++ bump m ys := by
-  induction xs generalizing m with
-  | nil => simp
-  | cons x xs ih =>
-    have hmul : 2 ^ (xs.length + 1) * m = 2 * (2 ^ xs.length * m) := by
-      rw [pow_succ']; ring
-    have hmod : (2 ^ (xs.length + 1) * m) % 2 = 0 := by rw [hmul]; omega
-    have hdiv : (2 ^ (xs.length + 1) * m) / 2 = 2 ^ xs.length * m := by rw [hmul]; omega
-    simp only [List.cons_append, List.length_cons, bump, hmod, Nat.add_zero, hdiv]
-    rw [ih]
-
-private theorem degrees_shifted_append (cs b : List Nat) :
-    (degrees (shifted cs ++ b)).drop cs.length = addAll cs (degrees b) := by
-  induction cs with
-  | nil => simp [shifted, addAll]
-  | cons c cs ih =>
-    let xs := (degrees (shifted cs ++ b)).take cs.length
-    let ys := (degrees (shifted cs ++ b)).drop cs.length
-    have hlen : (degrees (shifted cs ++ b)).length = cs.length + b.length := by
-      rw [degrees_length, List.length_append, shifted_length]
-    have hxs_len : xs.length = cs.length := by simp [xs, List.length_take, hlen]
-    have hsplit : degrees (shifted cs ++ b) = xs ++ ys := (List.take_append_drop cs.length _).symm
-    change (countBits (shifted cs ++ b).length (2 ^ cs.length * c) ::
-      bump (2 ^ cs.length * c) (degrees (shifted cs ++ b))).drop (cs.length + 1) = bump c (addAll cs (degrees b))
-    rw [List.drop_succ_cons, hsplit, ← hxs_len, bump_shift_append, List.drop_append_of_le_length (le_refl _)]
-    simp [ys, ih]
-
-private theorem degrees_attach_drop (cs b : List Nat) :
-    (degrees (attach cs b)).drop (cs.length + 1) = addAll cs (degrees b) := by
-  have hlen : (degrees (shifted cs ++ b)).length = cs.length + b.length := by
-    rw [degrees_length, List.length_append, shifted_length]
-  have htake_len : ((degrees (shifted cs ++ b)).take cs.length).length = cs.length := by
-    rw [List.length_take]; omega
-  have hdiv : ∀ (k : Nat) (l1 l2 : List Nat), l1.length = k →
-      (bump (2 ^ k - 1) (l1 ++ l2)).drop k = l2 := by
-    intro k
-    induction k with
-    | zero =>
-      intro l1 l2 hl1
-      cases l1 with
-      | nil =>
-        have h0 : ∀ l : List Nat, bump 0 l = l := by
-          intro l; induction l with
-          | nil => rfl
-          | cons _ _ ih => simp [bump, ih]
-        simp [h0]
-      | cons _ _ => simp at hl1
-    | succ k ih =>
-      intro l1 l2 hl1
-      cases l1 with
-      | nil => simp at hl1
-      | cons x l1 =>
-        have hpow : 1 ≤ 2 ^ k := Nat.one_le_two_pow
-        have hd : (2 ^ (k + 1) - 1) / 2 = 2 ^ k - 1 := by rw [pow_succ']; omega
-        simp only [List.cons_append, bump, List.drop_succ_cons, hd]
-        exact ih l1 l2 (by simpa using hl1)
-  simp only [attach, degrees, List.drop_succ_cons]
-  have hsplit : degrees (shifted cs ++ b) =
-      (degrees (shifted cs ++ b)).take cs.length ++ (degrees (shifted cs ++ b)).drop cs.length :=
-    (List.take_append_drop cs.length _).symm
-  rw [hsplit, hdiv cs.length _ _ htake_len, degrees_shifted_append]
-
-private def fitsRem (rem : Nat) : List Nat → List Nat → Bool
-  | [], [] => true
-  | b :: bs, t :: ts => (Nat.ble b t && Nat.ble t (b + rem)) && fitsRem rem bs ts
-  | _, _ => false
-
-private def mustHit (rem m : Nat) : List Nat → List Nat → Bool
-  | [], [] => true
-  | b :: bs, t :: ts =>
-    ((Nat.ble b t && Nat.ble t (b + rem)) && (!(t == b + rem) || m % 2 == 1)) && mustHit rem (m / 2) bs ts
-  | _, _ => false
-
-private theorem fitsRem_addAll (cs ds : List Nat) :
-    fitsRem cs.length ds (addAll cs ds) = true := by
-  induction cs generalizing ds with
-  | nil =>
-    induction ds with
-    | nil => rfl
-    | cons d ds ih =>
-      simp only [List.length_nil, addAll, fitsRem, Bool.and_eq_true, Nat.ble_eq] at ih ⊢
-      exact ⟨⟨le_refl d, by omega⟩, ih⟩
-  | cons c cs ih =>
-    have hstep : ∀ (rem m : Nat) (bs ts : List Nat),
-        fitsRem rem bs ts = true → fitsRem (rem + 1) bs (bump m ts) = true := by
-      intro rem m bs ts h
-      induction bs generalizing m ts with
-      | nil => cases ts <;> simp_all [fitsRem, bump]
-      | cons b bs ihb =>
-        cases ts with
-        | nil => simp [fitsRem] at h
-        | cons t ts =>
-          simp only [fitsRem, Bool.and_eq_true, Nat.ble_eq] at h
-          simp only [bump, fitsRem, Bool.and_eq_true, Nat.ble_eq]
-          exact ⟨⟨by omega, by omega⟩, ihb (m / 2) ts h.2⟩
-    simpa [addAll] using hstep cs.length c ds (addAll cs ds) (ih ds)
-
-private theorem mustHit_addAll (c : Nat) (cs ds : List Nat) :
-    mustHit (cs.length + 1) c ds (bump c (addAll cs ds)) = true := by
-  have hfit := fitsRem_addAll cs ds
-  have hstep : ∀ (rem m : Nat) (bs ts : List Nat),
-      fitsRem rem bs ts = true → mustHit (rem + 1) m bs (bump m ts) = true := by
-    intro rem m bs ts h
-    induction bs generalizing m ts with
-    | nil => cases ts <;> simp_all [fitsRem, mustHit, bump]
-    | cons b bs ihb =>
-      cases ts with
-      | nil => simp [fitsRem] at h
-      | cons t ts =>
-        simp only [fitsRem, Bool.and_eq_true, Nat.ble_eq] at h
-        simp only [bump, mustHit, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
-          beq_eq_false_iff_ne, beq_iff_eq, Nat.ble_eq]
-        refine ⟨⟨⟨by omega, by omega⟩, ?_⟩, ihb (m / 2) ts h.2⟩
-        by_cases hm : m % 2 = 1
-        · exact Or.inr hm
-        · exact Or.inl (by omega)
-  exact hstep cs.length c ds (addAll cs ds) hfit
-
-private def coversFromAux (rem : Nat) (next : List Nat → List Nat → List (List Nat))
-    (base_d tgt : List Nat) : List Nat → List (List Nat)
-  | [] => []
-  | c :: rest =>
-    let take := if mustHit (rem + 2) c base_d tgt then
-      match subMask c tgt with
-      | some tgt' => (next (c :: rest) tgt').map (c :: ·)
-      | none => []
-    else []
-    take ++ coversFromAux rem next base_d tgt rest
-
-private def coversFrom : Nat → List Nat → List Nat → List Nat → List (List Nat)
-  | 0, _, base_d, tgt => if tgt == base_d then [[]] else []
-  | 1, opts, base_d, tgt =>
-    match diffMask base_d tgt with
-    | some c => if opts.any (· == c) then [[c]] else []
-    | none => []
-  | rem + 2, opts, base_d, tgt =>
-    if !fitsRem (rem + 2) base_d tgt then []
-    else coversFromAux rem (fun o t => coversFrom (rem + 1) o base_d t) base_d tgt opts
-
-private theorem coversFrom_complete (rem : Nat) (opts : List Nat) (base_d : List Nat)
-    (cs : List Nat) (hlen : cs.length = rem)
-    (hmem : ∀ x ∈ cs, x ∈ opts)
-    (hsort_opts : opts.Pairwise (· ≤ ·))
-    (hsort_cs : cs.Pairwise (· ≤ ·))
-    (hbound : ∀ x ∈ cs, x < 2 ^ base_d.length) :
-    cs ∈ coversFrom rem opts base_d (addAll cs base_d) := by
-  induction rem generalizing opts cs with
-  | zero =>
-    cases cs with
-    | nil => simp [coversFrom, addAll]
-    | cons _ _ => simp at hlen
-  | succ rem ih =>
-    cases rem with
-    | zero =>
-      cases cs with
-      | nil => simp at hlen
-      | cons c cs' =>
-        cases cs' with
-        | nil =>
-          have hc_lt := hbound c (by simp)
-          have hc_mem := hmem c (by simp)
-          have hany : opts.any (· == c) = true := List.any_eq_true.mpr ⟨c, hc_mem, beq_self_eq_true c⟩
-          simp [coversFrom, addAll, diffMask_bump c base_d hc_lt, hany]
-        | cons _ _ => simp at hlen
-    | succ rem =>
-      cases cs with
-      | nil => simp at hlen
-      | cons c cs' =>
-        have hfit : fitsRem (rem + 2) base_d (addAll (c :: cs') base_d) = true := by
-          have := fitsRem_addAll (c :: cs') base_d
-          simpa [hlen] using this
-        simp only [coversFrom, hfit, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
-        induction opts with
-        | nil => exact (List.not_mem_nil (hmem c (by simp))).elim
-        | cons o rest iho =>
-          have ho_pair := List.pairwise_cons.mp hsort_opts
-          have hc_pair := List.pairwise_cons.mp hsort_cs
-          have hc_in := hmem c (by simp)
-          simp only [List.mem_cons] at hc_in
-          simp only [coversFromAux, List.mem_append]
-          rcases hc_in with rfl | hc_rest
-          · left
-            have hmh : mustHit (rem + 2) c base_d (bump c (addAll cs' base_d)) = true := by
-              have := mustHit_addAll c cs' base_d
-              have hl' : cs'.length + 1 = rem + 2 := by simpa using hlen
-              rwa [hl'] at this
-            simp only [addAll, hmh, ↓reduceIte, subMask_bump, List.mem_map]
-            refine ⟨cs', ih (c :: rest) cs' (by simpa using hlen)
-              (fun x hx => hmem x (List.mem_cons_of_mem _ hx)) hsort_opts hc_pair.2
-              (fun x hx => hbound x (List.mem_cons_of_mem _ hx)), rfl⟩
-          · right
-            have hmem' : ∀ x ∈ c :: cs', x ∈ rest := by
-              intro x hx
-              simp only [List.mem_cons] at hx
-              rcases hx with rfl | hx
-              · exact hc_rest
-              · have hx_in := hmem x (List.mem_cons_of_mem _ hx)
-                simp only [List.mem_cons] at hx_in
-                rcases hx_in with rfl | hxr
-                · have h1 := ho_pair.1 c hc_rest
-                  have h2 := hc_pair.1 x hx
-                  have heq : x = c := by omega
-                  subst heq
-                  exact hc_rest
-                · exact hxr
-            exact iho ho_pair.2 hmem'
-
-private def insNat (x : Nat) : List Nat → List Nat
-  | [] => [x]
-  | y :: ys => if Nat.ble x y then x :: y :: ys else y :: insNat x ys
-
-private def sortNat : List Nat → List Nat
-  | [] => []
-  | x :: xs => insNat x (sortNat xs)
-
-private theorem insNat_perm (x : Nat) (l : List Nat) : (insNat x l).Perm (x :: l) := by
-  induction l with
-  | nil => exact List.Perm.refl _
-  | cons y ys ih =>
-    simp only [insNat]
-    split
-    · exact List.Perm.refl _
-    · exact (List.Perm.cons y ih).trans (List.Perm.swap x y ys)
-
-private theorem sortNat_perm (l : List Nat) : (sortNat l).Perm l := by
-  induction l with
-  | nil => exact List.Perm.refl _
-  | cons x xs ih => exact (insNat_perm x (sortNat xs)).trans (List.Perm.cons x ih)
-
-private theorem insNat_pairwise (x : Nat) (l : List Nat) (hl : l.Pairwise (· ≤ ·)) :
-    (insNat x l).Pairwise (· ≤ ·) := by
-  induction l with
-  | nil => simp [insNat]
-  | cons y ys ih =>
-    simp only [insNat]
-    have hp := List.pairwise_cons.mp hl
-    by_cases h : Nat.ble x y = true
-    · simp only [h, ↓reduceIte]
-      rw [List.pairwise_cons]
-      refine ⟨?_, hl⟩
-      intro z hz
-      simp only [List.mem_cons] at hz
-      have hxy : x ≤ y := Nat.ble_eq.mp h
-      rcases hz with rfl | hzs
-      · exact hxy
-      · exact hxy.trans (hp.1 z hzs)
-    · have hf : Nat.ble x y = false := Bool.eq_false_iff.mpr h
-      simp only [hf, Bool.false_eq_true, ↓reduceIte]
-      rw [List.pairwise_cons]
-      refine ⟨?_, ih hp.2⟩
-      intro z hz
-      have hz' := (insNat_perm x ys).mem_iff.mp hz
-      simp only [List.mem_cons] at hz'
-      have hyx : y ≤ x := by
-        have hnot : ¬ (x ≤ y) := fun hle => h (Nat.ble_eq.mpr hle)
-        omega
-      rcases hz' with rfl | hzs
-      · exact hyx
-      · exact hp.1 z hzs
-
-private theorem sortNat_pairwise (l : List Nat) : (sortNat l).Pairwise (· ≤ ·) := by
-  induction l with
-  | nil => simp [sortNat]
-  | cons x xs ih => exact insNat_pairwise x (sortNat xs) ih
-
-private def sortedThrees (b : List Nat) : List Nat :=
-  sortNat (((inds b).filter (fun p => p.2 == 3)).map Prod.fst)
-
-private def R11_0 : List Nat := [3,128,146,3,2,6,3,2,2,1,0]
-private def R11_1 : List Nat := [3,64,140,3,2,6,3,2,2,1,0]
-private def R11_2 : List Nat := [3,192,144,3,2,6,3,2,2,1,0]
-private def R11_3 : List Nat := [3,192,130,3,2,6,3,2,2,1,0]
-private def R11_4 : List Nat := [3,132,129,3,2,6,3,2,2,1,0]
-private def R11_5 : List Nat := [3,68,136,3,2,6,3,2,2,1,0]
-private def reps11_16 : List (List Nat) := [R11_0,R11_1,R11_2,R11_3,R11_4,R11_5]
-private def moves11_16 : List (List Nat × List Nat) := [
-  ([3,128,146,3,2,6,3,2,2,1,0],[]),
-  ([3,128,145,3,2,6,3,2,2,1,0],[5,3]),
-  ([3,64,140,3,2,6,3,2,2,1,0],[]),
-  ([3,192,144,3,2,6,3,2,2,1,0],[]),
-  ([3,192,136,3,2,6,3,2,2,1,0],[5,1,7,6,2,1,0,8,7,3,2,1,9,8,7,6,4,3,2,0]),
-  ([3,192,132,3,2,6,3,2,2,1,0],[1,7,6,2,1,0,8,7,3,2,1,9,8,7,6,4,3,2]),
-  ([3,192,130,3,2,6,3,2,2,1,0],[]),
-  ([3,192,129,3,2,6,3,2,2,1,0],[5,3]),
-  ([3,32,76,3,2,6,3,2,2,1,0],[9,7]),
-  ([3,16,50,3,2,6,3,2,2,1,0],[4,3,5,4,6,5,4,3,7,6,5,4,8,7,6,5,4,3,9,8,7,6,5,4]),
-  ([3,144,144,3,2,6,3,2,2,1,0],[5,6,2,1,0,8,7,3,2,1,9,8,6,4,3,2,0]),
-  ([3,8,49,3,2,6,3,2,2,1,0],[3,4,3,5,4,3,6,5,4,3,7,6,5,4,8,7,6,5,4,3,9,8,7,6,5,4]),
-  ([3,136,144,3,2,6,3,2,2,1,0],[6,2,1,0,8,7,3,2,1,9,8,6,4,3,2]),
-  ([3,24,48,3,2,6,3,2,2,1,0],[1,0,2,1,3,2,0,4,3,1,5,4,2,6,5,4,3,7,6,5,4,8,7,6,5,4,3,9,8,7,6,5,4]),
-  ([3,4,137,3,2,6,3,2,2,1,0],[3,4,3,5,4,3,6,5,4,3,7,6,5,4,8,7,6,5,4,3,9,8,7,6,5,4]),
-  ([3,4,73,3,2,6,3,2,2,1,0],[3,4,3,5,4,3,6,5,4,3,7,6,5,4,3,8,7,6,5,4,3,9,8,7,6,5,4,3]),
-  ([3,132,144,3,2,6,3,2,2,1,0],[9,7,1]),
-  ([3,132,129,3,2,6,3,2,2,1,0],[]),
-  ([3,68,136,3,2,6,3,2,2,1,0],[]),
-  ([3,196,128,3,2,6,3,2,2,1,0],[9,7,1]),
-  ([3,36,72,3,2,6,3,2,2,1,0],[9,7]),
-  ([3,12,129,3,2,6,3,2,2,1,0],[3,4,3,5,4,3,6,5,4,3,7,6,5,4,8,7,6,5,4,3,9,8,7,6,5,4]),
-  ([3,12,65,3,2,6,3,2,2,1,0],[3,4,3,5,4,3,6,5,4,3,7,6,5,4,3,8,7,6,5,4,3,9,8,7,6,5,4,3]),
-  ([3,12,33,3,2,6,3,2,2,1,0],[6,4,1,7,6,5,4,3,2,1,0,8,7,6,5,4,3,2,1,0,9,8,7,6,5,4,3,2,1,0]),
-  ([3,12,17,3,2,6,3,2,2,1,0],[6,4,1,7,5,4,3,2,1,0,8,7,6,5,4,3,2,1,0,9,8,7,6,5,4,3,2,1]),
-  ([3,12,9,3,2,6,3,2,2,1,0],[3,4,3,5,4,3,6,5,4,3,7,6,5,4,8,7,6,5,4,3,9,8,7,6,5,4]),
-  ([3,2,134,3,2,6,3,2,2,1,0],[4,3,5,4,6,5,4,3,7,6,5,4,8,7,6,5,4,3,9,8,7,6,5,4]),
-  ([3,2,70,3,2,6,3,2,2,1,0],[4,3,5,4,6,5,4,3,7,6,5,4,3,8,7,6,5,4,3,9,8,7,6,5,4,3]),
-  ([3,130,144,3,2,6,3,2,2,1,0],[9,7,5,3,1]),
-  ([3,130,130,3,2,6,3,2,2,1,0],[5,3]),
-  ([3,66,132,3,2,6,3,2,2,1,0],[5,3]),
-  ([3,194,128,3,2,6,3,2,2,1,0],[9,7,5,3,1]),
-  ([3,34,68,3,2,6,3,2,2,1,0],[9,7,5,3]),
-  ([3,18,130,3,2,6,3,2,2,1,0],[4,3,5,4,6,5,4,3,7,6,5,4,8,7,6,5,4,3,9,8,7,6,5,4]),
-  ([3,18,66,3,2,6,3,2,2,1,0],[4,3,5,4,6,5,4,3,7,6,5,4,3,8,7,6,5,4,3,9,8,7,6,5,4,3]),
-  ([3,18,34,3,2,6,3,2,2,1,0],[5,3,6,4,1,7,6,5,4,3,2,1,0,8,7,6,5,4,3,2,1,0,9,8,7,6,5,4,3,2,1,0]),
-  ([3,18,18,3,2,6,3,2,2,1,0],[5,3,6,4,1,7,5,4,3,2,1,0,8,7,6,5,4,3,2,1,0,9,8,7,6,5,4,3,2,1]),
-  ([3,128,144,3,12,9,3,2,2,1,0],[2,3,4,5,6,7,3,8,7,6,5,4,3,2,0]),
-  ([3,64,136,3,12,9,3,2,2,1,0],[2,3,4,5,6,7,5,8,6,5,4,3,2,0]),
-  ([3,192,128,3,12,9,3,2,2,1,0],[6,1,7,6,2,1,0,8,7,6,3,2,1,9,8,7,6,4,3,2]),
-  ([3,8,9,3,12,9,3,2,2,1,0],[3,2,4,3,2,5,4,3,6,5,4,3,7,6,5,4,3,8,7,6,5,4,3,9,8,7,6,5,4,3,0]),
-  ([3,4,17,3,12,9,3,2,2,1,0],[3,2,4,3,5,4,3,6,5,4,7,6,5,4,3,8,7,6,5,4,9,8,7,6,5,4,3,0]),
-  ([3,2,6,3,12,9,3,2,2,1,0],[4,7,6,5,4,3,2,1,0,8,7,6,5,4,3,2,1,9,8,7,6,5,4,3,2,1,0])
-]
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem all_11_16_covered :
-    (levels norm2 5 11 4).all (fun b => decide (edges_ b ≠ 16) || moves11_16.any (fun p => p.1 == b)) = true := by
-  decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem moves11_16_valid :
-    moves11_16.all (fun p => decide (relabel p.2 p.1 ∈ reps11_16)) = true := by
-  decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem reg4_rep0_ok :
-    (coversFrom 4 (sortedThrees R11_0) (degrees R11_0) (List.replicate 11 4)).all
-      (fun cs => !okContacts 6 (inds R11_0) cs || decide (cs ∈ ([[73,266,529,1058]] : List (List Nat)))) = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem reg4_rep1_ok :
-    (coversFrom 4 (sortedThrees R11_1) (degrees R11_1) (List.replicate 11 4)).all
-      (fun cs => !okContacts 6 (inds R11_1) cs) = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem reg4_rep2_ok :
-    (coversFrom 4 (sortedThrees R11_2) (degrees R11_2) (List.replicate 11 4)).all
-      (fun cs => !okContacts 6 (inds R11_2) cs) = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem reg4_rep3_ok :
-    (coversFrom 4 (sortedThrees R11_3) (degrees R11_3) (List.replicate 11 4)).all
-      (fun cs => !okContacts 6 (inds R11_3) cs) = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem reg4_rep4_ok :
-    (coversFrom 4 (sortedThrees R11_4) (degrees R11_4) (List.replicate 11 4)).all
-      (fun cs => !okContacts 6 (inds R11_4) cs) = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem reg4_rep5_ok :
-    (coversFrom 4 (sortedThrees R11_5) (degrees R11_5) (List.replicate 11 4)).all
-      (fun cs => !okContacts 6 (inds R11_5) cs || decide (cs ∈ ([[14,521,560,1153],[49,518,521,1160],[138,521,548,1041]] : List (List Nat)))) = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem reg4_ext_0_0 :
-    let g := attach [73,266,529,1058] R11_0
-    weightCheckBudget g ((fives g).map (fun s => (s, 1))) 5 4 14 38 = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem reg4_ext_5_0 :
-    let g := attach [14,521,560,1153] R11_5
-    weightCheckBudget g ((fives g).map (fun s => (s, 1))) 5 4 14 38 = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem reg4_ext_5_1 :
-    let g := attach [49,518,521,1160] R11_5
-    weightCheckBudget g ((fives g).map (fun s => (s, 1))) 5 4 14 38 = true := by decide +kernel
-
-set_option maxRecDepth 30000 in
-set_option maxHeartbeats 50000000 in
-private theorem reg4_ext_5_2 :
-    let g := attach [138,521,548,1041] R11_5
-    weightCheckBudget g ((fives g).map (fun s => (s, 1))) 5 4 14 38 = true := by decide +kernel
-
-private theorem rep11_16_has_cert (b : List Nat) (hb : b ∈ reps11_16) (cs : List Nat)
-    (hcov : cs ∈ coversFrom 4 (sortedThrees b) (degrees b) (List.replicate 11 4))
-    (hok : okContacts 6 (inds b) cs = true) :
-    let g := attach cs b
-    weightCheckBudget g ((fives g).map (fun s => (s, 1))) 5 4 14 38 = true := by
-  simp only [reps11_16, List.mem_cons, List.not_mem_nil, or_false] at hb
-  rcases hb with rfl | rfl | rfl | rfl | rfl | rfl
-  · have h := List.all_eq_true.mp reg4_rep0_ok cs hcov
-    simp only [hok, Bool.not_true, Bool.false_or, decide_eq_true_eq, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl
-    · exact reg4_ext_0_0
-  · have h := List.all_eq_true.mp reg4_rep1_ok cs hcov
-    simp [hok] at h
-  · have h := List.all_eq_true.mp reg4_rep2_ok cs hcov
-    simp [hok] at h
-  · have h := List.all_eq_true.mp reg4_rep3_ok cs hcov
-    simp [hok] at h
-  · have h := List.all_eq_true.mp reg4_rep4_ok cs hcov
-    simp [hok] at h
-  · have h := List.all_eq_true.mp reg4_rep5_ok cs hcov
-    simp only [hok, Bool.not_true, Bool.false_or, decide_eq_true_eq, List.mem_cons, List.not_mem_nil, or_false] at h
-    rcases h with rfl | rfl | rfl
-    · exact reg4_ext_5_0
-    · exact reg4_ext_5_1
-    · exact reg4_ext_5_2
-
-private theorem four_reg_16_has_cert {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (B : Finset V) (bc : B.card = 16) (small : Small G B 6)
-    (hreg : ∀ x ∈ B, (B.filter (G.Adj x)).card = 4) :
-    ∃ base : List V, base.Nodup ∧ base.toFinset = B ∧
-      weightCheckBudget (encode G base) ((fives (encode G base)).map (fun s => (s, 1))) 5 4 14 38 = true := by
-  classical
-  obtain ⟨r, hr⟩ := Finset.card_pos.mp (show 0 < B.card by omega)
-  let N := B.filter (G.Adj r)
-  let rest := B \ insert r N
-  have hNr : r ∉ N := by simp [N]
-  have hNB : N ⊆ B := Finset.filter_subset ..
-  have hNc : N.card = 4 := hreg r hr
-  have hrest_sub : rest ⊆ B := Finset.sdiff_subset
-  have hrest_c : rest.card = 11 := by
-    have hh := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hr hNB)
-    rw [Finset.card_insert_of_notMem hNr] at hh
-    change rest.card + (N.card + 1) = B.card at hh
-    omega
-  have hr_not_rest : r ∉ rest := by simp [rest]
-  have hbase_nadj : ∀ x ∈ rest, ¬ G.Adj r x := by
-    intro x hx ha
-    exact (Finset.mem_sdiff.mp hx).2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hx).1, ha⟩))
-  have no5 : Small G rest 5 := by
-    intro S hS hI
-    have rn : r ∉ S := fun h => hr_not_rest (hS h)
-    have indep : Gᶜ.IsClique (insert r S : Finset V) := by
-      rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem rn]
-      exact ⟨hI, fun x hx => ⟨fun e => rn (e ▸ hx), hbase_nadj x (hS hx)⟩⟩
-    have hh := small (insert r S) (Finset.insert_subset hr (hS.trans hrest_sub)) indep
-    rw [Finset.card_insert_of_notMem rn] at hh
-    omega
-  obtain ⟨base0, hbn0, hb_set0, hblvl0⟩ := levels_complete G ht norm2 (norm2_real G) 5 rest 4 no5 (by
-    rintro ⟨x, hx⟩
-    have mm := no5 (rest.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht rest x)
-    exact ⟨x, hx, by omega⟩)
-  rw [hrest_c] at hblvl0
-  -- First compute edges_ (encode G base0) = 16!
-  obtain ⟨front0, hfn0, hf_set0, _⟩ := sorted_neigh G N base0
-  have ha0 : ∀ x ∈ front0, G.Adj r x := fun x hx => (Finset.mem_filter.mp (hf_set0 ▸ List.mem_toFinset.mpr hx)).2
-  have hnot0 : ∀ x ∈ base0, ¬ G.Adj r x := fun x hx => hbase_nadj x (hb_set0 ▸ List.mem_toFinset.mpr hx)
-  have hfl0 : front0.length = 4 := by rw [← List.toFinset_card_of_nodup hfn0, hf_set0, hNc]
-  have hbl0 : base0.length = 11 := by rw [← List.toFinset_card_of_nodup hbn0, hb_set0, hrest_c]
-  have hnodup0 : (r :: front0 ++ base0).Nodup := by
-    apply List.nodup_cons.mpr
-    refine ⟨?_, List.nodup_append.mpr ⟨hfn0, hbn0, fun x hx y hy e => hnot0 y hy (e ▸ ha0 x hx)⟩⟩
-    change r ∉ front0 ++ base0
-    rw [List.mem_append, not_or]
-    exact ⟨fun h => hNr (hf_set0 ▸ List.mem_toFinset.mpr h), fun h => hr_not_rest (hb_set0 ▸ List.mem_toFinset.mpr h)⟩
-  have hcover0 : (r :: front0 ++ base0).toFinset = B := by
-    ext x
-    simp only [List.toFinset_cons, List.toFinset_append, Finset.mem_insert, Finset.mem_union, hf_set0, hb_set0, rest, N, Finset.mem_sdiff, Finset.mem_filter]
-    by_cases hxr : x = r
-    · subst hxr; simp [hr]
-    · by_cases hxB : x ∈ B
-      · by_cases hrx : G.Adj r x <;> simp [hxr, hxB, hrx]
-      · simp [hxr, hxB]
-  have hcnt3_all : ∀ (base_l : List V), base_l.Nodup → base_l.toFinset = rest →
-      ∀ x ∈ N, sizeAt G base_l x = 3 := by
-    intro base_l hbnl hblset x hxN
-    have hxB : x ∈ B := hNB hxN
-    have hrx : G.Adj r x := (Finset.mem_filter.mp hxN).2
-    have hsplit : B.filter (G.Adj x) = insert r (rest.filter (G.Adj x)) := by
-      ext y
-      simp only [Finset.mem_filter, Finset.mem_insert, rest, N, Finset.mem_sdiff]
-      constructor
-      · intro ⟨hyB, hxy⟩
-        by_cases hyr : y = r
-        · exact Or.inl hyr
-        · refine Or.inr ⟨⟨hyB, ?_⟩, hxy⟩
-          intro hmem
-          rcases hmem with rfl | ⟨_, hry⟩
-          · exact hyr rfl
-          · exact ht _ (SimpleGraph.is3Clique_triple_iff.mpr ⟨hrx, hry, hxy⟩)
-      · rintro (rfl | ⟨⟨hyB, _⟩, hxy⟩)
-        · exact ⟨hr, hrx.symm⟩
-        · exact ⟨hyB, hxy⟩
-    have hr_not : r ∉ rest.filter (G.Adj x) := fun h => hr_not_rest (Finset.mem_filter.mp h).1
-    have h4 := hreg x hxB
-    rw [hsplit, Finset.card_insert_of_notMem hr_not] at h4
-    rw [sizeAt_finset G hbnl, hblset]
-    omega
-  have he_b0 : edges_ (encode G base0) = 16 := by
-    let cs0 := contactsOf G base0 front0
-    have henc0 : encode G (r :: front0 ++ base0) = attach cs0 (encode G base0) :=
-      root_encoding G r front0 base0 ha0 hnot0 ht
-    have hdeg0 : degrees (encode G (r :: front0 ++ base0)) = List.replicate 16 4 := by
-      rw [degrees_encode]
-      apply List.eq_replicate_iff.mpr
-      refine ⟨by simp [hfl0, hbl0], fun d hd => ?_⟩
-      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hd
-      rw [sizeAt_finset G hnodup0, hcover0]
-      exact hreg x (hcover0 ▸ List.mem_toFinset.mpr hx)
-    have he_vs0 : edges_ (attach cs0 (encode G base0)) = 32 := by
-      rw [← henc0]
-      have hen := energy (encode G (r :: front0 ++ base0))
-      rw [hdeg0] at hen
-      simp only [List.sum_replicate, smul_eq_mul] at hen
-      omega
-    have hea0 := edges_attached cs0 (encode G base0)
-    have hcs0_len : cs0.length = 4 := by simp [cs0, contactsOf, hfl0]
-    have hsum3 : (cs0.map (countBits (encode G base0).length)).sum = 12 := by
-      have hrep : cs0.map (countBits (encode G base0).length) = List.replicate 4 3 :=
-        List.eq_replicate_iff.mpr ⟨by simp [hcs0_len], fun k hk => by
-          obtain ⟨c, hc, rfl⟩ := List.mem_map.mp hk
-          obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hc
-          rw [encode_length, count_map]
-          exact hcnt3_all base0 hbn0 hb_set0 x (hf_set0 ▸ List.mem_toFinset.mpr hx)⟩
-      rw [hrep]; simp
-    rw [he_vs0, hcs0_len, hsum3] at hea0
-    omega
-  -- Relabel base0 into one of the 6 canonical reps in reps11_16!
-  have hcov_m := List.all_eq_true.mp all_11_16_covered (encode G base0) hblvl0
-  simp only [Bool.or_eq_true, decide_eq_true_eq, he_b0, ne_eq, not_true_eq_false, false_or] at hcov_m
-  obtain ⟨p, hp_mem, hp_eq⟩ := List.any_eq_true.mp hcov_m
-  have hp1 : p.1 = encode G base0 := beq_iff_eq.mp hp_eq
-  have hp_rep : relabel p.2 (encode G base0) ∈ reps11_16 := by
-    rw [← hp1]
-    exact of_decide_eq_true (List.all_eq_true.mp moves11_16_valid p hp_mem)
-  obtain ⟨base, hperm, hbase_enc⟩ := relabel_real G p.2 base0
-  have hbn : base.Nodup := hperm.nodup_iff.mpr hbn0
-  have hb_set : base.toFinset = rest := by
-    rw [← hb_set0]
-    ext x; exact List.mem_toFinset.trans (hperm.mem_iff.trans List.mem_toFinset.symm)
-  have hbl : base.length = 11 := by rw [hperm.length_eq, hbl0]
-  have hbrep : encode G base ∈ reps11_16 := by rwa [hbase_enc]
-  -- Now re-attach sorted front to the canonical base!
-  obtain ⟨front, hfn, hf_set, hsorted⟩ := sorted_neigh G N base
-  have ha : ∀ x ∈ front, G.Adj r x := fun x hx => (Finset.mem_filter.mp (hf_set ▸ List.mem_toFinset.mpr hx)).2
-  have hnot : ∀ x ∈ base, ¬ G.Adj r x := fun x hx => hbase_nadj x (hb_set ▸ List.mem_toFinset.mpr hx)
-  have hfl : front.length = 4 := by rw [← List.toFinset_card_of_nodup hfn, hf_set, hNc]
-  have hnodup : (r :: front ++ base).Nodup := by
-    apply List.nodup_cons.mpr
-    refine ⟨?_, List.nodup_append.mpr ⟨hfn, hbn, fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩⟩
-    change r ∉ front ++ base
-    rw [List.mem_append, not_or]
-    exact ⟨fun h => hNr (hf_set ▸ List.mem_toFinset.mpr h), fun h => hr_not_rest (hb_set ▸ List.mem_toFinset.mpr h)⟩
-  have hcover : (r :: front ++ base).toFinset = B := by
-    ext x
-    simp only [List.toFinset_cons, List.toFinset_append, Finset.mem_insert, Finset.mem_union, hf_set, hb_set, rest, N, Finset.mem_sdiff, Finset.mem_filter]
-    by_cases hxr : x = r
-    · subst hxr; simp [hr]
-    · by_cases hxB : x ∈ B
-      · by_cases hrx : G.Adj r x <;> simp [hxr, hxB, hrx]
-      · simp [hxr, hxB]
-  let vs := r :: front ++ base
-  let b := encode G base
-  let cs := contactsOf G base front
-  have henc : encode G vs = attach cs b := root_encoding G r front base ha hnot ht
-  have hcs_len : cs.length = 4 := by simp [cs, contactsOf, hfl]
-  have hdeg_vs : degrees (encode G vs) = List.replicate 16 4 := by
-    rw [degrees_encode]
-    apply List.eq_replicate_iff.mpr
-    refine ⟨by simp [vs, hfl, hbl], fun d hd => ?_⟩
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hd
-    rw [sizeAt_finset G hnodup, hcover]
-    exact hreg x (hcover ▸ List.mem_toFinset.mpr hx)
-  have hadd : addAll cs (degrees b) = List.replicate 11 4 := by
-    have hd := degrees_attach_drop cs b
-    rw [← henc, hdeg_vs, hcs_len] at hd
-    simpa using hd.symm
-  have hcs_in_opts : ∀ c ∈ cs, c ∈ sortedThrees b := by
-    intro c hc
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hc
-    let S := base.toFinset.filter (G.Adj x)
-    have hind := inds_complete G base hbn S (Finset.filter_subset ..) (neighbors_small G ht _ x)
-    have hSc : S.card = 3 := by
-      have := hcnt3_all base hbn hb_set x (hf_set ▸ List.mem_toFinset.mpr hx)
-      rwa [sizeAt_finset G hbn] at this
-    have hmark : bits (base.map fun y => decide (G.Adj x y)) = mark base S := row_mark G base x
-    rw [hmark]
-    apply (sortNat_perm _).mem_iff.mpr
-    apply List.mem_map.mpr
-    exact ⟨(mark base S, 3), List.mem_filter.mpr ⟨by simpa [hSc] using hind, by simp⟩, rfl⟩
-  have hsort_opts : (sortedThrees b).Pairwise (· ≤ ·) := sortNat_pairwise _
-  have hcs_bound : ∀ c ∈ cs, c < 2 ^ (degrees b).length := by
-    intro c hc
-    obtain ⟨x, _, rfl⟩ := List.mem_map.mp hc
-    rw [degrees_length, encode_length]
-    simpa [List.length_map] using bits_lt (base.map fun y => decide (G.Adj x y))
-  have hcs_cov : cs ∈ coversFrom 4 (sortedThrees b) (degrees b) (List.replicate 11 4) := by
-    rw [← hadd]
-    exact coversFrom_complete 4 (sortedThrees b) (degrees b) cs hcs_len hcs_in_opts hsort_opts hsorted hcs_bound
-  have hfront_ind : Gᶜ.IsClique (front.toFinset : Set V) := by
-    rw [G.isClique_compl]
-    intro x hx y hy hxy
-    exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha x (List.mem_toFinset.mp hx)) (ha y (List.mem_toFinset.mp hy)) hxy
-  have hok : okContacts 6 (inds b) cs = true :=
-    ok_contacts G B 6 small front base (List.nodup_cons.mp hnodup).2 (by
-      intro x hx
-      rw [← hcover]
-      simp only [List.cons_append, List.toFinset_cons, Finset.mem_insert]
-      exact Or.inr hx) hfront_ind
-  have hcert := rep11_16_has_cert b hbrep cs hcs_cov hok
-  exact ⟨vs, hnodup, hcover, by rwa [henc]⟩
-
-theorem sixteen_edges_ge_32 {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (B : Finset V) (bc : B.card = 16) (ht : G.CliqueFree 3) (small : Small G B 6) :
-    64 ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := by
-  by_contra! hlt
-  have hlow : B.Nonempty → ∃ x ∈ B, (B.filter (G.Adj x)).card ≤ 3 := by
-    intro _
-    by_contra hall
-    push Not at hall
-    have hge : 64 ≤ ∑ x ∈ B, (B.filter (G.Adj x)).card := by
-      calc 64 = ∑ _x ∈ B, 4 := by simp [bc]
-        _ ≤ _ := Finset.sum_le_sum (fun x hx => by have := hall x hx; omega)
-    omega
-  obtain ⟨base, hbn, hb, hmem⟩ := classify_by_extension norm2 atlas G (norm2_real G) classify16 B bc (by omega) ht small hlow
-  have hge32 := of_decide_eq_true (List.all_eq_true.mp atlas_edges_ge_32 _ hmem)
-  have hsum : (degrees (encode G base)).sum = ∑ x ∈ B, (B.filter (G.Adj x)).card := by
-    have eq : degrees (encode G base) = base.map (fun x => (B.filter (G.Adj x)).card) := by
-      rw [degrees_encode]
-      apply List.map_congr_left
-      intro x _
-      rw [sizeAt_finset G hbn, hb]
-    rw [eq, ← List.sum_toFinset _ hbn, hb]
-  have hen := energy (encode G base)
-  omega
-
-theorem sixteen_32_no_four_ext (G : SimpleGraph (Fin 21)) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 7) (v : Fin 21)
-    (hv4 : G.degree v = 4)
-    (hNsum : (∑ u ∈ G.neighborFinset v, G.degree u) ≤ 18)
-    (hB64 : (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) = 64) : False := by
-  classical
-  let A : Finset (Fin 21) := Finset.univ
-  let N := G.neighborFinset v
-  let B := Gᶜ.neighborFinset v
-  have hNc : N.card = 4 := by rw [G.card_neighborFinset_eq_degree, hv4]
-  have hBc : B.card = 16 := by
-    have h := G.degree_compl v
-    change B.card = 21 - 1 - G.degree v at h
-    omega
-  have hbound : Small G A 7 := by
-    intro I _ hI
-    by_contra! h
-    exact (hc.mono h) I ⟨hI, rfl⟩
-  have hsmallB : Small G B 6 := by
-    intro S hS hI
-    have hv_notS : v ∉ S := fun hvS => ((Gᶜ.mem_neighborFinset v v).mp (hS hvS)).1 rfl
-    have hind : Gᶜ.IsClique (insert v S : Finset (Fin 21)) := by
-      rw [Finset.coe_insert, SimpleGraph.isClique_insert_of_notMem hv_notS]
-      exact ⟨hI, fun x hx => (Gᶜ.mem_neighborFinset v x).mp (hS hx)⟩
-    have h7 := hbound (insert v S) (Finset.subset_univ _) hind
-    rw [Finset.card_insert_of_notMem hv_notS] at h7
-    omega
-  have hB64' : (∑ x ∈ B, (B.filter (G.Adj x)).card) = 64 := hB64
-  have hNsum' : (∑ u ∈ N, G.degree u) ≤ 18 := hNsum
-  have hcert : ∃ (base : List (Fin 21)) (W : List (Nat × Nat)) (c lo : Nat),
-      base.Nodup ∧ base.toFinset = B ∧ weightCheckBudget (encode G base) W c 4 14 lo = true := by
-    by_cases hlow : ∃ x ∈ B, (B.filter (G.Adj x)).card ≤ 3
-    · obtain ⟨base, hbn, hb, hmem⟩ := classify_by_extension norm2 atlas G (norm2_real G) classify16 B hBc (by omega) ht hsmallB (fun _ => hlow)
-      have hsum : (degrees (encode G base)).sum = 64 := by
-        have eq : degrees (encode G base) = base.map (fun x => (B.filter (G.Adj x)).card) := by
-          rw [degrees_encode]
-          apply List.map_congr_left
-          intro x _
-          rw [sizeAt_finset G hbn, hb]
-        rw [eq, ← List.sum_toFinset _ hbn, hb]
-        exact hB64'
-      have he32 : edges_ (encode G base) = 32 := by have := energy (encode G base); omega
-      obtain ⟨W, c, lo, hcert⟩ := atlas32_has_cert _ hmem he32
-      exact ⟨base, W, c, lo, hbn, hb, hcert⟩
-    · push Not at hlow
-      have hreg : ∀ x ∈ B, (B.filter (G.Adj x)).card = 4 := by
-        intro x hx
-        have hge4 : 4 ≤ (B.filter (G.Adj x)).card := by have := hlow x hx; omega
-        by_contra hne4
-        have hgt4 : 4 < (B.filter (G.Adj x)).card := by omega
-        have hgt64 : 64 < ∑ y ∈ B, (B.filter (G.Adj y)).card := by
-          calc 64 = ∑ _y ∈ B, 4 := by simp [hBc]
-            _ < _ := Finset.sum_lt_sum (fun y hy => by have := hlow y hy; omega) ⟨x, hx, hgt4⟩
-        omega
-      obtain ⟨base, hbn, hb, hcert⟩ := four_reg_16_has_cert G ht B hBc hsmallB hreg
-      exact ⟨base, (fives (encode G base)).map (fun s => (s, 1)), 5, 38, hbn, hb, hcert⟩
-  obtain ⟨base, W, c, lo, hbn, hb, cert⟩ := hcert
-  let front := N.toList
-  have hfn : front.Nodup := Finset.nodup_toList N
-  have hf : front.toFinset = N := by ext x; simp [front]
-  have hfl : front.length = 4 := by rw [← List.toFinset_card_of_nodup hfn, hf, hNc]
-  have ha : ∀ x ∈ front, G.Adj v x := fun x hx => (G.mem_neighborFinset v x).mp (show x ∈ N from hf ▸ List.mem_toFinset.mpr hx)
-  have hnot : ∀ x ∈ base, ¬ G.Adj v x := fun x hx => ((Gᶜ.mem_neighborFinset v x).mp (show x ∈ B from hb ▸ List.mem_toFinset.mpr hx)).2
-  have hfb_nodup : (front ++ base).Nodup :=
-    List.nodup_append.mpr ⟨hfn, hbn, fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
-  let cs := contactsOf G base front
-  have hlen : cs.length = 4 := by simp [cs, contactsOf, hfl]
-  have hmem : ∀ a ∈ cs, ∃ k, (a, k) ∈ inds (encode G base) := by
-    intro a ha'
-    obtain ⟨x, _, rfl⟩ := List.mem_map.mp ha'
-    let S := base.toFinset.filter (G.Adj x)
-    have hind := inds_complete G base hbn S (Finset.filter_subset ..) (neighbors_small G ht _ x)
-    exact ⟨S.card, by rwa [← row_mark G base x] at hind⟩
-  have hindep : Gᶜ.IsClique (front.toFinset : Set (Fin 21)) := by
-    rw [G.isClique_compl]
-    intro x hx y hy hxy
-    exact G.isIndepSet_neighborSet_of_triangleFree ht v (ha x (List.mem_toFinset.mp hx)) (ha y (List.mem_toFinset.mp hy)) hxy
-  have hok : okContacts 7 (inds (encode G base)) cs = true :=
-    ok_contacts G A 7 hbound front base hfb_nodup (Finset.subset_univ _) hindep
-  have hbud : (cs.map (countBits (encode G base).length)).sum ≤ 14 := by
-    have hmap : cs.map (countBits (encode G base).length) = front.map (fun x => (B.filter (G.Adj x)).card) := by
-      simp only [cs, contactsOf, List.map_map]
-      apply List.map_congr_left
-      intro x _
-      simp only [Function.comp_def, encode_length, count_map]
-      change sizeAt G base x = (B.filter (G.Adj x)).card
-      rw [sizeAt_finset G hbn, hb]
-    rw [hmap, ← List.sum_toFinset _ hfn, hf]
-    have hle1 : ∀ u ∈ N, (B.filter (G.Adj u)).card + 1 ≤ G.degree u := by
-      intro u hu
-      have hvu : G.Adj v u := (G.mem_neighborFinset v u).mp hu
-      have hv_notB : v ∉ B.filter (G.Adj u) := fun h => ((Gᶜ.mem_neighborFinset v v).mp (Finset.mem_filter.mp h).1).1 rfl
-      have hsub : insert v (B.filter (G.Adj u)) ⊆ G.neighborFinset u := by
-        intro y hy
-        rw [G.mem_neighborFinset]
-        simp only [Finset.mem_insert, Finset.mem_filter] at hy
-        rcases hy with rfl | ⟨_, huy⟩
-        · exact hvu.symm
-        · exact huy
-      have hc' := Finset.card_le_card hsub
-      rw [Finset.card_insert_of_notMem hv_notB, G.card_neighborFinset_eq_degree] at hc'
-      omega
-    have hsum_le := Finset.sum_le_sum hle1
-    rw [Finset.sum_add_distrib] at hsum_le
-    simp only [Finset.sum_const, smul_eq_mul, mul_one, hNc] at hsum_le
-    omega
-  exact no_packing_budget (encode G base) cs W c 4 14 lo cert hlen hbud hmem hok
-
-end OMA.RamseyFinite
-end SixteenVertices
-
-section SeventeenVertices
-/-! The low-degree neighbourhood counting argument adapts @TheWaler's
-proof for R(3,9), `RamseyNumbers.ramsey_number_three_nine.R1.H2.R1`, #2943.
-The final 17-vertex extension is excluded by exact rational packing bounds.
-For one 12-vertex base the argument separates two integer incidences at a fixed vertex.
-We verify the extremal bound of Graver and Yackel (1968): a triangle-free
-17-vertex graph without an independent set of six has at least 40 edges.
-Choose a minimum-degree vertex. Its neighbours are independent. Deleting
-it and its neighbours reduces the permitted independence number by one.
-To reverse the deletion, choose for each neighbour an independent set of
-contacts in the smaller graph. Sorting the contact masks only relabels the
-neighbours. The search discards exactly enumerated forbidden independent sets,
-vertices of excessive degree, and final graphs below the chosen minimum degree.
-An explicit table of adjacent swaps relabels isomorphic intermediate graphs.
-For the final search only the 12 graphs of order 12 and the single graph of
-order 13 survive. All search and relabelling checks reduce in the kernel.
--/
-
-
-open SimpleGraph
-namespace Deldor14.RamseyDensity
-open OMA.RamseyFinite
-
-private def renumber : List Nat → List Nat
-  | [1,2,1,0] => [2]
-  | [1,2,3,2,2,1,0] => [2,4]
-  | [1,4,3,2,2,1,0] => [3,2,5,4]
-  | [1,8,3,2,2,1,0] => [4,3,2,3,5,4]
-  | [1,9,3,2,2,1,0] => [2,4]
-  | [1,12,3,2,2,1,0] => [5,4,3,2,4,3,5,4]
-  | [1,16,3,2,2,1,0] => [5,4,3,2,4,3,5,4]
-  | [1,17,3,2,2,1,0] => [3,2,5,4]
-  | [1,18,3,2,2,1,0] => [4,3,2,3,5,4]
-  | [3,2,2,3,2,1,0] => [5,4,3,2,1,0,5,4,3,2,1,5,4,3,2,5,4,3,4]
-  | [3,2,4,3,2,1,0] => [5,4,3,2,1,0,4,3,2,1,5,4,3,2,5,4,3,4]
-  | [3,2,6,3,2,1,0] => [5,4,3,2,1,0,4,3,2,1,5,4,3,2,4,3]
-  | [3,2,10,1,1,1,0] => [4,3,2,1,0,5,4,3,2,1,5,4,3,2,4,3]
-  | [3,4,8,3,2,1,0] => [4,3,2,1,0,3,2,1,5,4,3,2,5,4,3,4]
-  | [3,4,9,1,1,1,0] => [2,1,0,2,1,3,2,5]
-  | [3,4,9,3,2,1,0] => [4,3,2,1,0,3,2,1,5,4,3,2,4,3]
-  | [3,4,9,3,2,2,1,0] => [3,5]
-  | [3,8,8,3,2,1,0] => [3,2,1,0,3,2,1,5,4,3,2,5,4,3,4]
-  | [3,8,9,1,1,1,0] => [5,4,3,2,1,0,2,1,5,4,3,2]
-  | [3,8,9,3,2,1,0] => [3,2,1,0,3,2,1,5,4,3,2,4,3]
-  | [3,8,17,3,2,2,1,0] => [4,3,6,5]
-  | [3,10,8,1,1,1,0] => [3,2,1,0,3,2,1,4,3,2,3]
-  | [3,10,10,1,1,1,0] => [2,1,0,3,2,1,2,4,3,5,4,5]
-  | [3,12,8,3,2,1,0] => [2,1,0,3,2,1,4,3,2,3]
-  | [3,12,9,1,0,1,0] => [1,5]
-  | [3,12,17,3,2,2,1,0] => [4,6]
-  | [3,16,9,1,1,1,0] => [0,5,4,3,2]
-  | [3,16,18,3,2,2,1,0] => [5,4,3,4,6,5]
-  | [3,18,10,1,1,1,0] => [1,5,4,3,5,4,5]
-  | [3,18,18,3,2,2,1,0] => [3,5,4,6]
-  | [3,24,16,3,2,2,1,0] => [1,6,5,4,3,5,4,6,5]
-  | [3,24,17,3,2,2,1,0] => [6,5,4,3,5,4,6,5]
-  | [3,24,18,3,2,2,1,0] => [6,5,4,3,6,5,4,6,5,6]
-  | [7,24,66,137,3,12,9,3,2,2,1,0] => [0,4,3,2,5,4,3,5,4,8,7,10,9]
-  | [7,24,130,145,3,12,9,3,2,2,1,0] => [0,5,4,3,2,5,4,3,5,4,9,8,7,8,10,9]
-  | [7,24,146,145,3,12,9,3,2,2,1,0] => [5,7,9]
-  | [7,24,194,129,3,2,6,3,2,2,1,0] => [2,8,10]
-  | [7,24,194,129,3,12,9,3,2,2,1,0] => [0,5,4,3,2,5,4,3,5,4,5,10,9,8,7,9,8,10,9]
-  | [7,24,194,137,3,2,6,3,2,2,1,0] => [2,8,10]
-  | [7,24,194,137,3,12,9,3,2,2,1,0] => [7,6,5,4,3,2,1,0,9,8,7,6,5,4,3,2,1,8,7,6,5,4,3,2,7,6,5,4,3,9,8,7,6,5,4,10,9,8,7,6,5,7,6,8,7,9,8,10]
-  | [7,24,194,145,3,12,9,3,2,2,1,0] => [6,5,4,3,2,1,0,8,7,6,5,4,3,2,1,8,7,6,5,4,3,2,8,7,6,5,4,3,9,8,7,6,5,4,10,9,8,7,6,5,7,6,8,7,9,8,10]
-  | [7,36,132,146,3,2,6,3,2,2,1,0] => [4,6]
-  | [7,36,140,146,3,2,6,3,2,2,1,0] => [4,6]
-  | [7,36,196,130,3,2,6,3,2,2,1,0] => [2,4,6,8,10]
-  | [7,36,196,134,3,2,6,3,2,2,1,0] => [2,4,6,8,10]
-  | [7,36,196,146,3,2,6,3,2,2,1,0] => [4,6]
-  | [7,260,140,144,3,2,6,3,2,2,1,0] => [2,1,9,8,7,6,5,4,10,9,8,7,6,5,9,8,7,6,10,9,8,7,9,8,10,9]
-  | [7,260,140,145,3,2,6,3,2,2,1,0] => [4,3,2,1,0,6,5,4,3,2,1,3,2,5,4,3,6,5,4,8,7,6,5,8,7,6,10,9,8,7,9,8,10,9]
-  | [7,260,140,146,3,2,6,3,2,2,1,0] => [3,2,1,0,1,4,3,2,5,4,3,4,9,8,7,6,8,10,9]
-  | [7,260,268,145,3,2,6,3,2,2,1,0] => [9,8,7,6,5,4,3,2,1,0,1,10,9,8,7,6,5,4,3,2,9,8,7,6,5,4,3,5,4,6,8,10]
-  | [7,260,268,145,3,12,9,3,2,2,1,0] => [5,7,9]
-  | [7,264,146,144,3,2,6,3,2,2,1,0] => [2,1,9,8,7,6,5,4,10,9,8,7,6,5,9,8,7,6,10,9,8,7,10,9,8,10,9,10]
-  | [7,264,146,145,3,2,6,3,2,2,1,0] => [4,3,2,1,0,1,4,3,2,6,5,4,3,4,9,8,7,6,8,10,9]
-  | [7,264,146,146,3,2,6,3,2,2,1,0] => [3,2,1,0,5,4,3,2,1,3,2,5,4,3,6,5,4,8,7,6,5,8,7,6,10,9,8,7,9,8,10,9]
-  | [7,264,274,146,3,2,6,3,2,2,1,0] => [9,8,7,6,5,4,3,2,1,0,1,10,9,8,7,6,5,4,3,2,9,8,7,6,5,4,3,5,4,7,6,9,8,10]
-  | [7,280,146,144,3,2,6,3,2,2,1,0] => [2,1,2,9,8,7,6,5,4,10,9,8,7,6,5,9,8,7,6,10,9,8,7,9,8,10,9]
-  | [7,280,146,146,3,2,6,3,2,2,1,0] => [1,4,6]
-  | [7,280,194,129,3,2,6,3,2,2,1,0] => [10,9,8,7,6,5,4,3,2,1,0,3,2,1,10,9,8,7,6,5,4,3,2,10,9,8,7,6,5,4,3,5,4,6,8,10]
-  | [7,280,194,144,3,2,6,3,2,2,1,0] => [2,1,2,9,8,7,6,5,4,10,9,8,7,6,5,9,8,7,6,10,9,8,7,9,8,10,9]
-  | [7,280,194,145,3,2,6,3,2,2,1,0] => [10,9,8,7,6,5,4,3,2,1,0,3,2,1,10,9,8,7,6,5,4,3,2,10,9,8,7,6,5,4,3,5,4,6,8,10]
-  | [7,280,194,146,3,2,6,3,2,2,1,0] => [2,1,9,8,7,6,5,4,10,9,8,7,6,5,9,8,7,6,10,9,8,7,10,9,8,10,9,10]
-  | [7,280,274,146,3,2,6,3,2,2,1,0] => [1,2,4,6,8,10]
-  | [7,292,196,130,3,2,6,3,2,2,1,0] => [10,9,8,7,6,5,4,3,2,1,0,3,2,1,10,9,8,7,6,5,4,3,2,10,9,8,7,6,5,4,3,5,4,7,6,9,8,10]
-  | [7,292,196,134,3,2,6,3,2,2,1,0] => [4,6]
-  | [7,292,196,144,3,2,6,3,2,2,1,0] => [2,1,2,9,8,7,6,5,4,10,9,8,7,6,5,9,8,7,6,10,9,8,7,10,9,8,10,9,10]
-  | [7,292,196,145,3,2,6,3,2,2,1,0] => [2,1,9,8,7,6,5,4,10,9,8,7,6,5,9,8,7,6,10,9,8,7,9,8,10,9]
-  | [7,292,196,146,3,2,6,3,2,2,1,0] => [10,9,8,7,6,5,4,3,2,1,0,3,2,1,10,9,8,7,6,5,4,3,2,10,9,8,7,6,5,4,3,5,4,7,6,9,8,10]
-  | [7,292,268,145,3,2,6,3,2,2,1,0] => [1,2,8,10]
-  | [7,292,268,145,3,12,9,3,2,2,1,0] => [5,7,9]
-  | [7,384,258,134,3,2,6,3,2,2,1,0] => [10,9,8,7,6,5,4,10,9,8,7,6,5,10,9,8,7,6,10,9,8,7,9,8,10,9]
-  | [7,384,258,134,3,12,9,3,2,2,1,0] => [0,8,7,6,5,4,3,2,9,8,7,6,5,4,3,10,9,8,7,6,5,4,8]
-  | [7,384,260,137,3,2,6,3,2,2,1,0] => [10,9,8,7,6,5,4,10,9,8,7,6,5,10,9,8,7,6,10,9,8,7,10,9,8,10,9,10]
-  | [7,384,260,145,3,12,9,3,2,2,1,0] => [0,8,7,6,5,4,3,2,9,8,7,6,5,4,3,10,9,8,7,6,5,4,7,10,9,8,10]
-  | [7,384,264,137,3,12,9,3,2,2,1,0] => [0,9,8,7,6,5,4,3,2,9,8,7,6,5,4,3,10,9,8,7,6,5,4,8,7,9,8,10]
-  | [7,384,268,137,3,2,6,3,2,2,1,0] => [2,10,9,8,7,6,5,4,10,9,8,7,6,5,10,9,8,7,6,10,9,8,7,9,8,10,9]
-  | [7,384,268,137,3,12,9,3,2,2,1,0] => [7,6,5,4,3,2,1,0,5,4,3,2,1,7,6,5,4,3,2,9,8,7,6,5,4,3,8,7,6,5,4,8,7,6,5,7,6,8,7,10,9,8,10]
-  | [7,384,268,145,3,2,6,3,2,2,1,0] => [2,10,9,8,7,6,5,4,10,9,8,7,6,5,10,9,8,7,6,10,9,8,7,9,8,10,9]
-  | [7,384,268,145,3,12,9,3,2,2,1,0] => [6,5,4,3,2,1,0,6,5,4,3,2,1,7,6,5,4,3,2,8,7,6,5,4,3,8,7,6,5,4,8,7,6,5,7,6,8,7,10,9,8,10]
-  | [7,384,274,146,3,2,6,3,2,2,1,0] => [2,10,9,8,7,6,5,4,10,9,8,7,6,5,10,9,8,7,6,10,9,8,7,10,9,8,10,9,10]
-  | [7,384,274,148,3,12,9,3,2,2,1,0] => [2,10,9,8,7,6,5,4,10,9,8,7,6,5,10,9,8,7,6,9,8,7,10,9,8,10,9,10]
-  | [7,384,276,145,3,12,9,3,2,2,1,0] => [10,9,8,7,6,5,4,9,8,7,6,5,10,9,8,7,6,10,9,8,7,10,9,8,9,10]
-  | [7,388,258,134,3,2,6,3,2,2,1,0] => [4,3,2,1,0,6,5,4,3,2,1,4,3,2,5,4,3,6,5,4,7,6,5,8,7,6,9,8,7,8,10,9]
-  | [7,388,260,137,3,2,6,3,2,2,1,0] => [4,3,2,1,0,2,1,4,3,2,6,5,4,3,5,4,10,9,8,7,6,9,8,10,9]
-  | [7,388,260,145,3,12,9,3,2,2,1,0] => [1,10,9,8,7,6,5,4,9,8,7,6,5,10,9,8,7,6,10,9,8,7,10,9,8,9,10]
-  | [7,388,264,137,3,12,9,3,2,2,1,0] => [1,10,9,8,7,6,5,4,10,9,8,7,6,5,10,9,8,7,6,9,8,7,10,9,8,10,9,10]
-  | [7,388,268,137,3,2,6,3,2,2,1,0] => [1,2,8,10]
-  | [7,388,268,145,3,2,6,3,2,2,1,0] => [9,8,7,6,5,4,3,2,1,0,1,10,9,8,7,6,5,4,3,2,9,8,7,6,5,4,3,5,4,6,8,10]
-  | [7,388,268,145,3,12,9,3,2,2,1,0] => [5,7,9]
-  | [7,388,274,146,3,2,6,3,2,2,1,0] => [10,9,8,7,6,5,4,10,9,8,7,6,5,10,9,8,7,6,10,9,8,7,9,8,10,9]
-  | [7,388,274,148,3,12,9,3,2,2,1,0] => [2,1,10,9,8,7,6,5,4,10,9,8,7,6,5,10,9,8,7,6,9,8,7,10,9,8,10,9,10]
-  | [7,388,276,145,3,12,9,3,2,2,1,0] => [1,10,9,8,7,6,5,4,9,8,7,6,5,10,9,8,7,6,10,9,8,7,10,9,8,9,10]
-  | [7,392,258,134,3,2,6,3,2,2,1,0] => [3,2,1,0,2,1,4,3,2,5,4,3,5,4,10,9,8,7,6,9,8,10,9]
-  | [7,392,260,137,3,2,6,3,2,2,1,0] => [3,2,1,0,5,4,3,2,1,4,3,2,5,4,3,6,5,4,7,6,5,8,7,6,9,8,7,8,10,9]
-  | [7,392,268,137,3,2,6,3,2,2,1,0] => [2,1,2,4,6,8,10]
-  | [7,392,268,145,3,2,6,3,2,2,1,0] => [10,9,8,7,6,5,4,10,9,8,7,6,5,10,9,8,7,6,10,9,8,7,10,9,8,10,9,10]
-  | [7,392,274,146,3,2,6,3,2,2,1,0] => [9,8,7,6,5,4,3,2,1,0,1,10,9,8,7,6,5,4,3,2,9,8,7,6,5,4,3,5,4,7,6,9,8,10]
-  | [15,304,164,162,82,3,2,9,1,1,1,0] => [2,1,0,10,9,8,7,6,5,4,3,2,1,9,8,7,6,5,4,3,2,6,5,4,3,6,5,7,6,8,7,9,10]
-  | [15,304,196,138,73,1,6,3,2,2,1,0] => [2,1,3,2,8,10]
-  | [15,584,392,268,145,3,2,6,3,2,2,1,0] => [5,7]
-  | _ => []
-
-private def normalized (g : List Nat) := relabel (renumber g) g
-
-private def roots0 : List (List Nat) := []
-private def roots1 : List (List Nat) := []
-private def roots2 : List (List Nat) := []
-private def roots3 : List (List Nat) := [[15,560,388,274,146,3,2,6,3,2,2,1,0]]
-private def roots4 : List (List Nat) := [[7,24,130,145,3,2,6,3,2,2,1,0],
-  [7,24,146,145,3,2,6,3,2,2,1,0],
-  [7,24,194,145,3,2,6,3,2,2,1,0],
-  [7,280,146,145,3,2,6,3,2,2,1,0],
-  [7,280,194,137,3,2,6,3,2,2,1,0],
-  [7,24,98,137,3,12,9,3,2,2,1,0],
-  [7,132,268,137,3,12,9,3,2,2,1,0],
-  [7,196,268,137,3,12,9,3,2,2,1,0],
-  [7,388,258,134,3,12,9,3,2,2,1,0],
-  [7,388,268,137,3,12,9,3,2,2,1,0],
-  [15,296,196,140,73,1,6,3,2,2,1,0],
-  [15,352,196,146,82,3,10,10,1,0,1,0]]
-
-private def densityStatement := ∀ (G : SimpleGraph (Fin 17)) [DecidableRel G.Adj],
-  G.CliqueFree 3 → Gᶜ.CliqueFree 6 → 40 ≤ G.edgeFinset.card
-
-private def denseRows (g : List Nat) := decide (80 ≤ (degrees g).sum)
-
-theorem degrees_length (g : List Nat) : (degrees g).length=g.length := by
-  have step (xs : List Nat) (m : Nat) : (bump m xs).length=xs.length := by
-    induction xs generalizing m with | nil => rfl | cons a xs ih => simp [bump,ih]
-  induction g with | nil => rfl | cons a g ih => simp [degrees,step,ih]
-
-theorem bump_sum (xs : List Nat) (m : Nat) : (bump m xs).sum=xs.sum+countBits xs.length m := by
-  induction xs generalizing m with | nil => rfl | cons a xs ih => simp [bump,countBits,ih]; omega
-
-def edges_ : List Nat → Nat
-  | [] => 0
-  | m::t => countBits t.length m + edges_ t
-
-theorem energy (rows : List Nat) : (degrees rows).sum=2*edges_ rows := by
-  induction rows with
-  | nil => rfl
-  | cons m t ih => simp [degrees,edges_,bump_sum,degrees_length,ih]; omega
-
-theorem count_shift (n a j : Nat) : countBits (j+n) (2^j*a)=countBits n a := by
-  induction j with
-  | zero => simp
-  | succ j ih =>
-    have e : 2^(j+1)*a=2*(2^j*a) := by rw [pow_succ]; ring
-    rw [Nat.succ_add,countBits,e]
-    simp [ih]
-
-theorem count_full (d n : Nat) : countBits (d+n) (2^d-1)=d := by
-  induction d with
-  | zero =>
-    have h (t : Nat) : countBits t 0=0 := by induction t with | zero => rfl | succ k ih => simp [countBits,ih]
-    simp [h]
-  | succ d ih =>
-    have hp : 0 < 2^d := Nat.two_pow_pos _
-    have split : 2^(d+1)-1=2*(2^d-1)+1 := by rw [pow_succ]; omega
-    rw [Nat.succ_add,countBits,split,half_step,ih]
-    omega
-
-theorem shifted_length (xs : List Nat) : (shifted xs).length=xs.length := by
-  induction xs with | nil => rfl | cons a xs ih => simp [shifted,ih]
-
-theorem edges_attached (xs b : List Nat) : edges_ (attach xs b) =
-    xs.length + (xs.map (countBits b.length)).sum + edges_ b := by
-  have h (ls : List Nat) : edges_ (shifted ls++b)=(ls.map (countBits b.length)).sum+edges_ b := by
-    induction ls with
-    | nil => simp [shifted]
-    | cons a ls ih => simp [shifted,edges_,shifted_length,count_shift,ih,Nat.add_assoc]
-  simp [attach,edges_,shifted_length,count_full,h,Nat.add_assoc]
-
-def Extension (k d : Nat) (b cs : List Nat) : Prop :=
-  cs.length = d ∧ (∀ x ∈ cs, x ∈ usable k d b) ∧ okContacts k (inds b) cs = true
-theorem graphExtension {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (A : Finset V) (k d : Nat) (ht : G.CliqueFree 3) (hs : Small G A k)
-    (r : V) (front base : List V) (hn : (r::front++base).Nodup)
-    (hall : (r::front++base).toFinset=A) (hd : front.length=d)
-    (ha : ∀ x∈front,G.Adj r x) (hb : ∀ x∈base,¬G.Adj r x)
-    (hcount : ∀ x∈front,d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k)
-    (hmin : ∀ x∈A,d≤(A.filter (G.Adj x)).card)
-    (horder : (contactsOf G base front).Pairwise (·≤·)) :
-    ∃ cs, Extension k d (encode G base) cs ∧ encode G (r::front++base) = attach cs (encode G base) := by
-  let cs := contactsOf G base front
-  have split := root_encoding G r front base ha hb ht
-  change encode G (r::front++base) = attach cs (encode G base) at split
-  have hbnd := (List.nodup_append.mp (List.nodup_cons.mp hn).2).2.1
-  have hc (s) (mem : s ∈ cs) : s ∈ usable k d (encode G base) := by
-    obtain ⟨x,hx,rfl⟩ := List.mem_map.mp mem
-    let S := base.toFinset.filter (G.Adj x)
-    have row := inds_complete G base hbnd S (Finset.filter_subset ..) (neighbors_small G ht _ x)
-    have m := hcount x hx
-    rw [sizeAt_finset G hbnd] at m
-    change bits (base.map fun y => decide (G.Adj x y)) ∈ _
-    rw [row_mark]
-    exact List.mem_map.mpr ⟨_,List.mem_filter.mpr ⟨row,by simpa [S] using m⟩,rfl⟩
-  have guard_ (u w : List Nat) (h : cs=u++w) : guardRows k (encode G base) (inds (encode G base)) u := by
-    let sl := front.take u.length
-    have hu : contactsOf G base sl = u := by
-      change (front.take u.length).map _=u
-      rw [List.map_take, show front.map _=u++w from h, List.take_left]
-    have ssub := (List.take_sublist u.length front).append (List.Sublist.refl base)
-    have nodup : (sl++base).Nodup := (List.nodup_cons.mp hn).2.sublist ssub
-    have sub : (sl++base).toFinset ⊆ A := by
-      intro x hx
-      rw [← hall]
-      exact List.mem_toFinset.mpr (List.mem_cons_of_mem _ (ssub.subset (List.mem_toFinset.mp hx)))
-    have ha' (x) (hx : x∈sl) := ha x ((List.take_sublist u.length front).subset hx)
-    have indep : Gᶜ.IsClique (sl.toFinset : Set V) := by
-      rw [G.isClique_compl]
-      intro x hx y hy hxy
-      exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x (List.mem_toFinset.mp hx)) (ha' y (List.mem_toFinset.mp hy)) hxy
-    have em := contacts G sl base (by intro x hx y hy adj; exact G.isIndepSet_neighborSet_of_triangleFree ht r (ha' x hx) (ha' y hy) adj.ne adj)
-    change encode G (sl++base)=shifted (contactsOf G base sl)++encode G base at em
-    rw [← hu]
-    apply Bool.and_eq_true_iff.mpr
-    refine ⟨ok_contacts G A k hs sl base nodup sub indep,?_⟩
-    rw [← em]
-    exact degrees_bound G ht A k hs _ nodup sub
-  exact ⟨cs, ⟨by simp [cs,contactsOf,hd], hc,
-    (Bool.and_eq_true_iff.mp (guard_ cs [] (by simp))).1⟩, split⟩
-
-theorem rootSplitting {V : Type*} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (norm : List Nat → List Nat)
-    (hnorm : ∀ l : List V, ∃ l' : List V, l'.Perm l ∧ encode G l'=norm (encode G l))
-    (k : Nat) (A : Finset V) (non : A.Nonempty) (cap : Nat) (hs : Small G A (k+1))
-    (hu : A.Nonempty → ∃ x∈A,(A.filter (G.Adj x)).card ≤ cap) :
-    ∃ (vs : List V) (d : Nat) (b cs : List Nat), vs.Nodup ∧ vs.toFinset=A ∧ d≤cap ∧
-      b∈levels norm k (A.card-1-d) (k-1) ∧ Extension (k+1) d b cs ∧ encode G vs=attach cs b := by
-    obtain ⟨r,hr,hmin⟩ := A.exists_min_image (fun x => (A.filter (G.Adj x)).card) non
-    let N := A.filter (G.Adj r)
-    let B := A \ insert r N
-    let d := N.card
-    have hNr : r∉N := by simp [N]
-    have hNA : N⊆A := Finset.filter_subset ..
-    have hBA : B⊆A := Finset.sdiff_subset
-    have hu' : d≤cap := by obtain ⟨x,hx,hh⟩ := hu non; exact (hmin x hx).trans hh
-    have hdk : d≤k := Nat.le_of_lt_succ (hs N hNA (neighbors_small G ht A r))
-    have hBcard : B.card + d + 1 = A.card := by
-      have hh := Finset.card_sdiff_add_card_eq_card (Finset.insert_subset hr hNA)
-      rw [Finset.card_insert_of_notMem hNr] at hh
-      omega
-    have rB : r∉B := by simp [B]
-    have hbase (x) (hx : x∈B) : ¬G.Adj r x := by
-      have h := Finset.mem_sdiff.mp hx
-      exact fun ha => h.2 (Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨h.1,ha⟩))
-    have noK : Small G B k := by
-      intro S hS hI
-      have rn : r∉S := fun h => rB (hS h)
-      have indep : Gᶜ.IsClique (insert r S : Finset V) := by
-        rw [Finset.coe_insert,SimpleGraph.isClique_insert_of_notMem rn]
-        exact ⟨hI,fun x hx => ⟨fun e => rn (e ▸ hx),hbase x (hS hx)⟩⟩
-      have hh := hs (insert r S) (Finset.insert_subset hr (hS.trans hBA)) indep
-      rw [Finset.card_insert_of_notMem rn] at hh
-      omega
-    obtain ⟨base,hbn,hb,cls⟩ := levels_complete G ht norm hnorm k B (k-1) noK (by
-      rintro ⟨x,hx⟩
-      have mm := noK (B.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht B x)
-      exact ⟨x,hx,by omega⟩)
-    obtain ⟨front,hfn,hf,sorted_⟩ := sorted_neigh G N base
-    have ha (x) (hx : x∈front) : G.Adj r x := (Finset.mem_filter.mp (hf ▸ List.mem_toFinset.mpr hx)).2
-    have hnot (x) (hx : x∈base) := hbase x (hb ▸ List.mem_toFinset.mpr hx)
-    have dl : front.length=d := by rw [← List.toFinset_card_of_nodup hfn,hf]
-    have nodup : (r::front++base).Nodup := by
-      apply List.nodup_cons.mpr
-      constructor
-      · change r ∉ front++base
-        rw [List.mem_append,not_or]
-        exact ⟨fun h => hNr (hf ▸ List.mem_toFinset.mpr h), fun h => rB (hb ▸ List.mem_toFinset.mpr h)⟩
-      · exact List.nodup_append.mpr ⟨hfn,hbn,fun x hx y hy e => hnot y hy (e ▸ ha x hx)⟩
-    have cover : (r::front++base).toFinset=A := by
-      ext x
-      simp only [List.toFinset_cons,List.toFinset_append,hf,hb,B,Finset.mem_insert,Finset.mem_union,Finset.mem_sdiff]
-      have h1 : x=r → x∈A := fun h => h ▸ hr
-      have h2 : x∈N → x∈A := fun h => hNA h
-      grind
-    have hcount (x) (hx : x∈front) : d≤ sizeAt G base x+1 ∧ sizeAt G base x+1 < k+1 := by
-      have xN : x∈N := hf ▸ List.mem_toFinset.mpr hx
-      have adj := ha x hx
-      have eq : A.filter (G.Adj x)=insert r (B.filter (G.Adj x)) := by
-        ext y
-        simp only [Finset.mem_filter,Finset.mem_insert,Finset.mem_sdiff,B]
-        constructor
-        · rintro ⟨yA,xy⟩
-          by_cases yr : y=r
-          · exact Or.inl yr
-          · exact Or.inr ⟨⟨yA,not_or.mpr ⟨yr,fun yN => G.isIndepSet_neighborSet_of_triangleFree ht r adj (Finset.mem_filter.mp yN).2 xy.ne xy⟩⟩,xy⟩
-        · rintro (rfl|⟨⟨yA,_⟩,xy⟩)
-          · exact ⟨hr,adj.symm⟩
-          · exact ⟨yA,xy⟩
-      have mm := hmin x (hNA xN)
-      have mx := hs (A.filter (G.Adj x)) (Finset.filter_subset ..) (neighbors_small G ht A x)
-      have rn : r∉B.filter (G.Adj x) := fun h => rB (Finset.mem_filter.mp h).1
-      rw [eq,Finset.card_insert_of_notMem rn] at mm mx
-      rw [sizeAt_finset G hbn,hb]
-      exact ⟨mm,mx⟩
-    obtain ⟨cs,hcs,enc⟩ := graphExtension G A (k+1) d ht hs r front base nodup cover dl ha hnot hcount hmin sorted_
-    exact ⟨r::front++base, d, encode G base, cs, nodup, cover, hu', by simpa only [show A.card-1-d=B.card by omega] using cls, hcs, enc⟩
-
-theorem density_of_packing (hnum : ∀ d ≤ 4, ∀ b ∈ levels normalized 5 (16-d) 4, ∀ cs, Extension 6 d b cs → 40 ≤ edges_ (attach cs b)) : densityStatement := by
-  classical
-  intro G inst ht hi
-  by_contra! hsmall
-  let U : Finset (Fin 17) := Finset.univ
-  have bounded : Small G U 6 := by
-    intro I _ hI
-    by_contra! hc
-    exact (hi.mono hc) I ⟨hI,rfl⟩
-  have low : U.Nonempty → ∃ x∈U,(U.filter (G.Adj x)).card≤4 := by
-    intro _
-    by_contra! hn
-    have h5 (x : Fin 17) : 5≤G.degree x := by
-      have hh := hn x (Finset.mem_univ _)
-      simp only [U,← SimpleGraph.neighborFinset_eq_filter,SimpleGraph.card_neighborFinset_eq_degree] at hh
-      omega
-    have w := Finset.sum_le_sum (s:=U) (f:=fun _=>5) (g:= fun x => G.degree x) (fun x _ => h5 x)
-    have tot := G.sum_degrees_eq_twice_card_edges
-    simp [U] at w
-    omega
-  have hn (l : List (Fin 17)) := relabel_real G (renumber (encode G l)) l
-  obtain ⟨vs,d,b,cs,hv,cover,hd,hb,hcs,enc⟩ := rootSplitting G ht normalized hn 5 U (by simp [U]) 4 bounded low
-  have r := hnum d hd b (by simpa [U] using hb) cs hcs
-  rw [← enc] at r
-  have dg : degrees (encode G vs)=vs.map (fun x => G.degree x) := by
-    rw [degrees_encode]
-    apply List.map_congr_left
-    intro x _
-    rw [sizeAt_finset G hv,cover]
-    simp only [U,← SimpleGraph.neighborFinset_eq_filter,SimpleGraph.card_neighborFinset_eq_degree]
-  have w := List.sum_toFinset (fun x => G.degree x) hv
-  rw [cover] at w
-  have tot := G.sum_degrees_eq_twice_card_edges
-  have hh : 80≤(degrees (encode G vs)).sum := by rw [energy]; omega
-  rw [dg,← w] at hh
-  exact (by change 80 ≤ ∑ i, G.degree i at hh; omega : False)
-
-
-
-private abbrev WeightedRow := (Nat × Nat) × Nat
-
-private def rowScore (W : List WeightedRow) (x : Nat) : Nat :=
-  ((W.filter (fun w => x &&& w.1.1 == 0)).map Prod.snd).sum
-
-private def rowCapacity (W : List WeightedRow) : Nat :=
-  (W.map fun w => (5-w.1.2)*w.2).sum
-
-private def penalty (f : Nat → Bool) (x : Nat) := (f x).toNat
-
-private def dualCheck (b : List Nat) (d : Nat) (f : Nat → Bool)
-    (cap edgeWeight extraWeight low : Nat) (W : List WeightedRow) : Bool :=
-  W.all (fun w => decide (w.1 ∈ inds b)) &&
-  (usable 6 d b).all (fun x => decide
-    (low ≤ countBits b.length x * edgeWeight + penalty f x * extraWeight + rowScore W x)) &&
-  decide ((39 - edges_ b - d) * edgeWeight + cap * extraWeight + rowCapacity W < d * low)
-
-private theorem rowScore_cons (w : WeightedRow) (W : List WeightedRow) (cs : List Nat) :
-    (cs.map (rowScore (w::W))).sum =
-    (cs.filter (fun x => x &&& w.1.1 == 0)).length*w.2 + (cs.map (rowScore W)).sum := by
-  induction cs with
-  | nil => simp
-  | cons x cs ih =>
-    by_cases e : x &&& w.1.1 = 0
-    · simp [rowScore,e,Nat.succ_mul] at ih ⊢
-      omega
-    · simp [rowScore,e] at ih ⊢
-      omega
-
-private theorem rowScore_le (b cs : List Nat) (W : List WeightedRow)
-    (valid : ∀ w∈W,w.1∈inds b) (good : okContacts 6 (inds b) cs=true) :
-    (cs.map (rowScore W)).sum ≤ rowCapacity W := by
-  induction W with
-  | nil =>
-    have h : rowScore [] = fun _ => 0 := rfl
-    simp [h,rowCapacity]
-  | cons w W ih =>
-    have sub := ih (fun t ht => valid t (.tail _ ht))
-    have hm := of_decide_eq_true (List.all_eq_true.mp good w.1 (valid w (.head _)))
-    have lecap : (cs.filter (fun x => x &&& w.1.1 == 0)).length ≤ 5-w.1.2 := by omega
-    have lh := Nat.mul_le_mul_right w.2 lecap
-    rw [rowScore_cons]
-    change _ ≤ (5-w.1.2)*w.2 + rowCapacity W
-    omega
-
-private theorem rowScore_ge (b : List Nat) (f : Nat → Bool) (edgeWeight extraWeight low : Nat) (W : List WeightedRow)
-    (cs : List Nat) (h : ∀ x∈cs, low ≤ countBits b.length x * edgeWeight + penalty f x * extraWeight + rowScore W x) :
-    cs.length*low ≤ (cs.map (countBits b.length)).sum * edgeWeight +
-      (cs.map (penalty f)).sum * extraWeight + (cs.map (rowScore W)).sum := by
-  induction cs with
-  | nil => simp
-  | cons c cs ih =>
-    have hh := ih (fun x hx => h x (.tail _ hx))
-    have hc := h c (.head _)
-    simp only [List.length_cons,Nat.succ_mul,List.map_cons,List.sum_cons,Nat.add_mul]
-    omega
-
-private theorem viaDual (b cs : List Nat) (d : Nat) (ext : Extension 6 d b cs)
-    (f : Nat → Bool) (cap edgeWeight extraWeight low : Nat) (W : List WeightedRow)
-    (check : dualCheck b d f cap edgeWeight extraWeight low W = true) (bound : (cs.map (penalty f)).sum ≤ cap) :
-    40 ≤ edges_ (attach cs b) := by
-  by_contra! small
-  obtain ⟨len,mem,good⟩ := ext
-  obtain ⟨both,last⟩ := Bool.and_eq_true_iff.mp check
-  obtain ⟨valid,opts⟩ := Bool.and_eq_true_iff.mp both
-  have upper := rowScore_le b cs W (fun w hw => of_decide_eq_true (List.all_eq_true.mp valid w hw)) good
-  have lower := rowScore_ge b f edgeWeight extraWeight low W cs
-    (fun x hx => of_decide_eq_true (List.all_eq_true.mp opts x (mem x hx)))
-  rw [edges_attached,len] at small
-  have e : (cs.map (countBits b.length)).sum ≤ 39 - edges_ b - d := by omega
-  have he := Nat.mul_le_mul_right edgeWeight e
-  have hf := Nat.mul_le_mul_right extraWeight bound
-  have hl := of_decide_eq_true last
-  rw [len] at lower
-  omega
-
-private theorem complementaryPenalty (f : Nat → Bool) (cs : List Nat) :
-    (cs.map (penalty f)).sum + (cs.map (penalty (fun x => !(f x)))).sum = cs.length := by
-  induction cs with
-  | nil => rfl
-  | cons c cs ih =>
-    cases eq : f c <;> simp [penalty,eq] at ih ⊢ <;> omega
-
-private theorem zeroPenalty (cs : List Nat) :
-    (cs.map (penalty (fun _ => false))).sum ≤ 0 := by
-  induction cs with
-  | nil => exact Nat.le_refl 0
-  | cons c cs ih =>
-    change 0 + (cs.map (penalty (fun _ => false))).sum ≤ 0
-    rwa [Nat.zero_add]
-
-private abbrev b3_0 : List Nat := [15,560,388,274,146,3,2,6,3,2,2,1,0]
-private def b3_0w : List WeightedRow := [((2448,4),3),((1608,4),3),((3096,4),3),((4484,4),3),((204,4),3),((1570,4),3),((306,4),3),((4614,4),3),((30,4),3),((4673,4),3),((2241,4),3),((3105,4),3),((4385,4),3)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b3_0cert : dualCheck b3_0 3 (fun _ => false) 0 3 0 24 b3_0w = true := by decide +kernel
-private theorem b3_0ok (cs : List Nat) (h : Extension 6 3 b3_0 cs) : 40 ≤ edges_ (attach cs b3_0) := by
-  exact viaDual b3_0 cs 3 h (fun _ => false) 0 3 0 24 b3_0w b3_0cert (zeroPenalty cs)
-
-private abbrev b4_0 : List Nat := [7,24,130,145,3,2,6,3,2,2,1,0]
-private def b4_0w0 : List WeightedRow := [((1224,4),2),((1576,4),6),((2244,4),2),((2340,4),2),((108,4),2),((786,4),2),((1170,4),4),((1546,4),6),((2310,4),2),((142,4),2),((801,4),2),((1121,4),4),((1553,4),2),((2321,4),2)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_0cert0 : dualCheck b4_0 4 (fun x => x &&& 2048 == 0) 2 2 8 22 b4_0w0 = true := by decide +kernel
-private def b4_0w1 : List WeightedRow := [((1224,4),62),((1576,4),59),((1128,4),2),((2244,4),42),((2340,4),49),((804,4),22),((2148,4),4),((204,4),2),((556,4),2),((108,4),61),((1554,4),2),((2322,4),6),((786,4),59),((2194,4),66),((1546,4),2),((1162,4),2),((2310,4),59),((526,4),59),((142,4),81),((2241,4),44),((2337,4),6),((801,4),64),((2145,4),49),((1121,4),17),((1553,4),59),((2321,4),59),((785,4),4),((2193,4),4),((1169,4),77)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_0cert1 : dualCheck b4_0 4 (fun x => !(x &&& 2048 == 0)) 1 62 51 503 b4_0w1 = true := by decide +kernel
-private theorem b4_0ok (cs : List Nat) (h : Extension 6 4 b4_0 cs) : 40 ≤ edges_ (attach cs b4_0) := by
-  by_cases yes : (cs.map (penalty (fun x => x &&& 2048 == 0))).sum ≤ 2
-  · exact viaDual b4_0 cs 4 h (fun x => x &&& 2048 == 0) 2 2 8 22 b4_0w0 b4_0cert0 yes
-  · apply viaDual b4_0 cs 4 h (fun x => !(x &&& 2048 == 0)) 1 62 51 503 b4_0w1 b4_0cert1
-    have cp := complementaryPenalty (fun x => x &&& 2048 == 0) cs
-    rw [h.1] at cp
-    omega
-
-private abbrev b4_1 : List Nat := [7,24,146,145,3,2,6,3,2,2,1,0]
-private def b4_1w : List WeightedRow := [((2240,3),7),((272,2),22),((144,2),18),((200,3),20),((1224,4),40),((1576,4),39),((1128,4),11),((260,2),18),((2340,4),16),((804,4),27),((2148,4),38),((76,3),20),((556,4),6),((108,4),40),((1554,4),15),((786,4),30),((2194,4),55),((1170,4),16),((1546,4),18),((1162,4),38),((2310,4),55),((14,3),7),((526,4),42),((2241,4),42),((1217,4),6),((2337,4),10),((801,4),27),((2145,4),23),((1121,4),39),((1553,4),27),((2321,4),30),((785,4),18),((1169,4),27)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_1cert : dualCheck b4_1 4 (fun _ => false) 0 71 0 505 b4_1w = true := by decide +kernel
-private theorem b4_1ok (cs : List Nat) (h : Extension 6 4 b4_1 cs) : 40 ≤ edges_ (attach cs b4_1) := by
-  exact viaDual b4_1 cs 4 h (fun _ => false) 0 71 0 505 b4_1w b4_1cert (zeroPenalty cs)
-
-private abbrev b4_2 : List Nat := [7,24,194,145,3,2,6,3,2,2,1,0]
-private def b4_2w : List WeightedRow := [((1224,4),10),((1576,4),17),((2244,4),10),((2340,4),17),((204,4),4),((108,4),13),((786,4),13),((2194,4),7),((1170,4),7),((1546,4),17),((2310,4),17),((14,3),4),((142,4),10),((801,4),13),((2145,4),7),((1121,4),7),((1553,4),10),((2321,4),10),((785,4),4),((2193,4),7),((1169,4),7)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_2cert : dualCheck b4_2 4 (fun _ => false) 0 13 0 102 b4_2w = true := by decide +kernel
-private theorem b4_2ok (cs : List Nat) (h : Extension 6 4 b4_2 cs) : 40 ≤ edges_ (attach cs b4_2) := by
-  exact viaDual b4_2 cs 4 h (fun _ => false) 0 13 0 102 b4_2w b4_2cert (zeroPenalty cs)
-
-private abbrev b4_3 : List Nat := [7,280,146,145,3,2,6,3,2,2,1,0]
-private def b4_3w : List WeightedRow := [((1168,3),4),((1224,4),11),((1576,4),7),((804,4),7),((2148,4),11),((76,3),4),((108,4),11),((786,4),14),((146,3),4),((2194,4),14),((138,3),7),((2310,4),14),((14,3),4),((526,4),14),((2241,4),7),((2337,4),4),((801,4),4),((1121,4),18),((1553,4),11),((2321,4),7),((1169,4),11)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_3cert : dualCheck b4_3 4 (fun _ => false) 0 14 0 102 b4_3w = true := by decide +kernel
-private theorem b4_3ok (cs : List Nat) (h : Extension 6 4 b4_3 cs) : 40 ≤ edges_ (attach cs b4_3) := by
-  exact viaDual b4_3 cs 4 h (fun _ => false) 0 14 0 102 b4_3w b4_3cert (zeroPenalty cs)
-
-private abbrev b4_4 : List Nat := [7,280,194,137,3,2,6,3,2,2,1,0]
-private def b4_4w : List WeightedRow := [((1216,3),3),((1544,3),3),((808,4),3),((2244,4),3),((108,4),3),((786,4),3),((146,3),3),((2310,4),3),((14,3),3),((2337,4),3),((1121,4),3),((1553,4),3),((2193,4),3)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_4cert : dualCheck b4_4 4 (fun _ => false) 0 3 0 24 b4_4w = true := by decide +kernel
-private theorem b4_4ok (cs : List Nat) (h : Extension 6 4 b4_4 cs) : 40 ≤ edges_ (attach cs b4_4) := by
-  exact viaDual b4_4 cs 4 h (fun _ => false) 0 3 0 24 b4_4w b4_4cert (zeroPenalty cs)
-
-private abbrev b4_5 : List Nat := [7,24,98,137,3,12,9,3,2,2,1,0]
-private def b4_5w : List WeightedRow := [((144,2),2),((840,4),4),((2212,4),4),((1188,4),2),((1068,4),2),((108,4),4),((2322,4),2),((786,4),2),((1546,4),4),((778,4),2),((2182,4),2),((2369,4),2),((1185,4),2),((2145,4),2),((1553,4),2),((785,4),4)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_5cert : dualCheck b4_5 4 (fun _ => false) 0 4 0 26 b4_5w = true := by decide +kernel
-private theorem b4_5ok (cs : List Nat) (h : Extension 6 4 b4_5 cs) : 40 ≤ edges_ (attach cs b4_5) := by
-  exact viaDual b4_5 cs 4 h (fun _ => false) 0 4 0 26 b4_5w b4_5cert (zeroPenalty cs)
-
-private abbrev b4_6 : List Nat := [7,132,268,137,3,12,9,3,2,2,1,0]
-private def b4_6w : List WeightedRow := [((2192,3),2),((584,3),2),((840,4),2),((104,3),2),((788,4),3),((148,3),2),((1172,4),2),((1548,4),3),((2370,4),3),((2210,4),3),((1066,4),2),((106,4),2),((1158,4),3),((270,4),3),((833,4),2),((1185,4),3),((2145,4),3),((1553,4),3),((2321,4),3),((2193,4),2)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_6cert : dualCheck b4_6 4 (fun _ => false) 0 4 0 28 b4_6w = true := by decide +kernel
-private theorem b4_6ok (cs : List Nat) (h : Extension 6 4 b4_6 cs) : 40 ≤ edges_ (attach cs b4_6) := by
-  exact viaDual b4_6 cs 4 h (fun _ => false) 0 4 0 28 b4_6w b4_6cert (zeroPenalty cs)
-
-private abbrev b4_7 : List Nat := [7,196,268,137,3,12,9,3,2,2,1,0]
-private def b4_7w : List WeightedRow := [((2368,3),5),((840,4),5),((788,4),5),((1172,4),5),((1548,4),5),((2210,4),5),((1186,4),5),((106,4),5),((14,3),5),((2145,4),5),((785,4),5),((2193,4),5)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_7cert : dualCheck b4_7 4 (fun _ => false) 0 0 0 20 b4_7w = true := by decide +kernel
-private theorem b4_7ok (cs : List Nat) (h : Extension 6 4 b4_7 cs) : 40 ≤ edges_ (attach cs b4_7) := by
-  exact viaDual b4_7 cs 4 h (fun _ => false) 0 0 0 20 b4_7w b4_7cert (zeroPenalty cs)
-
-private abbrev b4_8 : List Nat := [7,388,258,134,3,12,9,3,2,2,1,0]
-private def b4_8w : List WeightedRow := [((792,4),3),((1176,4),3),((836,4),3),((1188,4),3),((1548,4),3),((2370,4),3),((2210,4),3),((102,4),3),((270,4),3),((142,4),3),((833,4),3),((1185,4),3),((2145,4),3),((1553,4),3),((2321,4),3),((2193,4),3)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_8cert : dualCheck b4_8 4 (fun _ => false) 0 3 0 24 b4_8w = true := by decide +kernel
-private theorem b4_8ok (cs : List Nat) (h : Extension 6 4 b4_8 cs) : 40 ≤ edges_ (attach cs b4_8) := by
-  exact viaDual b4_8 cs 4 h (fun _ => false) 0 3 0 24 b4_8w b4_8cert (zeroPenalty cs)
-
-private abbrev b4_9 : List Nat := [7,388,268,137,3,12,9,3,2,2,1,0]
-private def b4_9w : List WeightedRow := [((840,4),3),((1064,3),3),((788,4),3),((1172,4),3),((1548,4),3),((2370,4),3),((2210,4),3),((106,4),3),((134,3),3),((270,4),3),((2369,4),3),((1185,4),3),((2145,4),3),((1553,4),3),((2193,4),3)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_9cert : dualCheck b4_9 4 (fun _ => false) 0 3 0 24 b4_9w = true := by decide +kernel
-private theorem b4_9ok (cs : List Nat) (h : Extension 6 4 b4_9 cs) : 40 ≤ edges_ (attach cs b4_9) := by
-  exact viaDual b4_9 cs 4 h (fun _ => false) 0 3 0 24 b4_9w b4_9cert (zeroPenalty cs)
-
-private abbrev b4_10 : List Nat := [15,296,196,140,73,1,6,3,2,2,1,0]
-private def b4_10w : List WeightedRow := [((1232,4),5),((808,4),5),((1560,4),5),((2244,4),5),((778,4),5),((2310,4),5),((86,4),5),((30,4),5),((2241,4),5),((1569,4),5),((2337,4),5),((1185,4),5)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_10cert : dualCheck b4_10 4 (fun _ => false) 0 0 0 20 b4_10w = true := by decide +kernel
-private theorem b4_10ok (cs : List Nat) (h : Extension 6 4 b4_10 cs) : 40 ≤ edges_ (attach cs b4_10) := by
-  exact viaDual b4_10 cs 4 h (fun _ => false) 0 0 0 20 b4_10w b4_10cert (zeroPenalty cs)
-
-private abbrev b4_11 : List Nat := [15,352,196,146,82,3,10,10,1,0,1,0]
-private def b4_11w : List WeightedRow := [((1328,4),2),((1544,3),2),((1176,4),2),((2308,3),2),((404,4),2),((204,4),2),((2594,4),2),((50,3),2),((586,4),2),((2118,4),2),((30,4),2),((1409,4),2),((2625,4),2),((193,3),2),((1569,4),2),((2337,4),2)]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 5000000 in
-private theorem b4_11cert : dualCheck b4_11 4 (fun _ => false) 0 4 0 24 b4_11w = true := by decide +kernel
-private theorem b4_11ok (cs : List Nat) (h : Extension 6 4 b4_11 cs) : 40 ≤ edges_ (attach cs b4_11) := by
-  exact viaDual b4_11 cs 4 h (fun _ => false) 0 4 0 24 b4_11w b4_11cert (zeroPenalty cs)
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 30000000 in
-private theorem smaller0 : (levels normalized 5 16 4).all (fun b => decide (b∈roots0)) = true := by decide +kernel
-
-private theorem root0 {b : List Nat} (hb : b∈levels normalized 5 16 4) (cs : List Nat) (h : Extension 6 0 b cs) : 40 ≤ edges_ (attach cs b) := by
-  have ok := of_decide_eq_true (List.all_eq_true.mp smaller0 b hb)
-  simp [roots0] at ok
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 30000000 in
-private theorem smaller1 : (levels normalized 5 15 4).all (fun b => decide (b∈roots1)) = true := by decide +kernel
-
-private theorem root1 {b : List Nat} (hb : b∈levels normalized 5 15 4) (cs : List Nat) (h : Extension 6 1 b cs) : 40 ≤ edges_ (attach cs b) := by
-  have ok := of_decide_eq_true (List.all_eq_true.mp smaller1 b hb)
-  simp [roots1] at ok
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 30000000 in
-private theorem smaller2 : (levels normalized 5 14 4).all (fun b => decide (b∈roots2)) = true := by decide +kernel
-
-private theorem root2 {b : List Nat} (hb : b∈levels normalized 5 14 4) (cs : List Nat) (h : Extension 6 2 b cs) : 40 ≤ edges_ (attach cs b) := by
-  have ok := of_decide_eq_true (List.all_eq_true.mp smaller2 b hb)
-  simp [roots2] at ok
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 30000000 in
-private theorem smaller3 : (levels normalized 5 13 4).all (fun b => decide (b∈roots3)) = true := by decide +kernel
-
-private theorem root3 {b : List Nat} (hb : b∈levels normalized 5 13 4) (cs : List Nat) (h : Extension 6 3 b cs) : 40 ≤ edges_ (attach cs b) := by
-  have ok := of_decide_eq_true (List.all_eq_true.mp smaller3 b hb)
-  simp only [roots3,List.mem_cons,List.not_mem_nil,or_false] at ok
-  rcases ok with rfl
-  · exact b3_0ok cs h
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 30000000 in
-private theorem smaller4 : (levels normalized 5 12 4).all (fun b => decide (b∈roots4)) = true := by decide +kernel
-
-private theorem root4 {b : List Nat} (hb : b∈levels normalized 5 12 4) (cs : List Nat) (h : Extension 6 4 b cs) : 40 ≤ edges_ (attach cs b) := by
-  have ok := of_decide_eq_true (List.all_eq_true.mp smaller4 b hb)
-  simp only [roots4,List.mem_cons,List.not_mem_nil,or_false] at ok
-  rcases ok with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact b4_0ok cs h
-  · exact b4_1ok cs h
-  · exact b4_2ok cs h
-  · exact b4_3ok cs h
-  · exact b4_4ok cs h
-  · exact b4_5ok cs h
-  · exact b4_6ok cs h
-  · exact b4_7ok cs h
-  · exact b4_8ok cs h
-  · exact b4_9ok cs h
-  · exact b4_10ok cs h
-  · exact b4_11ok cs h
-
-private theorem density_done : densityStatement := by
-  apply density_of_packing
-  intro d hd b hb cs h
-  interval_cases d
-  · exact root0 hb cs h
-  · exact root1 hb cs h
-  · exact root2 hb cs h
-  · exact root3 hb cs h
-  · exact root4 hb cs h
-def Density : Prop := ∀ (H : SimpleGraph (Fin 17)) [DecidableRel H.Adj],
-  H.CliqueFree 3 → Hᶜ.CliqueFree 6 → 40 ≤ H.edgeFinset.card
-
-
-end Deldor14.RamseyDensity
-end SeventeenVertices
-
-section ElementaryEdges
-open Finset SimpleGraph
-open scoped Classical
-
-namespace OMA.RamseyEdges
-
-private def NoIndep {n : ℕ} (G : SimpleGraph (Fin n)) (k : ℕ) : Prop :=
-  Gᶜ.CliqueFree k
-
-private lemma noIndep_iff_not_exists {n k : ℕ} (G : SimpleGraph (Fin n)) :
-    Gᶜ.CliqueFree k ↔ ¬ ∃ s : Finset (Fin n), G.IsNIndepSet k s := by
+namespace OMA_E151_H1
+
+abbrev Γ := SimpleGraph
+abbrev Ξ {α : Sort*} := @DecidableRel α α
+abbrev ô := DecidableEq
+abbrev Ü := Finset
+abbrev ε := List
+lemma Ă {p : Prop} [Decidable p] : decide p = true → p := of_decide_eq_true
+lemma ŭ {a b : Bool} : (a && b) = true ↔ a = true ∧ b = true := Bool.and_eq_true_iff
+lemma Ŝ {α} [BEq α] [LawfulBEq α] {a b : α} : (a == b) = true ↔ a = b := beq_iff_eq
+lemma ß {α} {l : List α} {p : α → Bool} : l.all p = true ↔ ∀ x ∈ l, p x = true := List.all_eq_true
+lemma ã {α β} {f : α → β} {l : List α} {b : β} : b ∈ l.map f ↔ ∃ a ∈ l, f a = b := List.mem_map
+lemma Ī {α} {p : α → Bool} {l : List α} {a : α} : a ∈ l.filter p ↔ a ∈ l ∧ p a = true := List.mem_filter
+lemma Î {α} [ô α] {l : List α} {a : α} : a ∈ l.toFinset ↔ a ∈ l := List.mem_toFinset
+lemma ł {α} {a b : α} {l : List α} : a ∈ b :: l ↔ a = b ∨ a ∈ l := List.mem_cons
+lemma İ {α} {R : α → α → Prop} {a : α} {l : List α} : (a :: l).Pairwise R ↔ (∀ x ∈ l, R a x) ∧ l.Pairwise R := List.pairwise_cons
+lemma ı {α} [ô α] {l : List α} (h : l.Nodup) : l.toFinset.card = l.length := List.toFinset_card_of_nodup h
+lemma Ĺ {α β} {l : List α} {f g : α → β} (h : ∀ a ∈ l, f a = g a) : l.map f = l.map g := List.map_congr_left h
+lemma ĺ {α} {a : α} {l : List α} : (a :: l).Nodup ↔ a ∉ l ∧ l.Nodup := List.nodup_cons
+lemma ŝ {α} {l₁ l₂ : List α} : (l₁ ++ l₂).Nodup ↔ l₁.Nodup ∧ l₂.Nodup ∧ ∀ a ∈ l₁, ∀ b ∈ l₂, a ≠ b := List.nodup_append
+lemma À {α} {s : Finset α} {p : α → Prop} [DecidablePred p] {a : α} : a ∈ s.filter p ↔ a ∈ s ∧ p a := Finset.mem_filter
+lemma Ń {α} [ô α] {a b : α} {s : Finset α} : a ∈ insert b s ↔ a = b ∨ a ∈ s := Finset.mem_insert
+lemma ŏ {α} [ô α] {s t : Finset α} {a : α} : a ∈ s \ t ↔ a ∈ s ∧ a ∉ t := Finset.mem_sdiff
+lemma γ17 {α} [ô α] {s t : Finset α} {a : α} : a ∈ s ∪ t ↔ a ∈ s ∨ a ∈ t := Finset.mem_union
+lemma Ž {α β} {f : α ↪ β} {s : Finset α} {b : β} : b ∈ s.map f ↔ ∃ a ∈ s, f a = b := Finset.mem_map
+lemma Ĳ {α} [ô α] {a : α} {s : Finset α} (h : a ∉ s) : (insert a s).card = s.card + 1 := card_insert_of_notMem h
+lemma γ4 {α} [ô α] {s t : Finset α} : Disjoint s t ↔ ∀ ⦃a⦄, a ∈ s → a ∉ t := Finset.disjoint_left
+lemma ĥ {α} {s : Finset α} : 0 < s.card ↔ s.Nonempty := Finset.card_pos
+lemma ž {α} {s t : Finset α} (h : s ⊆ t) : s.card ≤ t.card := Finset.card_le_card h
+lemma ë {α} {s : Finset α} {f g : α → ℕ} (h : ∀ i ∈ s, f i ≤ g i) : ∑ i ∈ s, f i ≤ ∑ i ∈ s, g i := Finset.sum_le_sum h
+lemma ă {α β} [AddCommMonoid β] {s₁ s₂ : Finset α} {f g : α → β} (h₁ : s₁ = s₂) (h₂ : ∀ x ∈ s₂, f x = g x) : ∑ x ∈ s₁, f x = ∑ x ∈ s₂, g x := Finset.sum_congr h₁ h₂
+lemma ö {α β} [AddCommMonoid β] {s : Finset α} {f g : α → β} : ∑ x ∈ s, (f x + g x) = ∑ x ∈ s, f x + ∑ x ∈ s, g x := Finset.sum_add_distrib
+lemma Ő {α} {s : Finset α} {a : ℕ} {f : α → ℕ} : a * ∑ i ∈ s, f i = ∑ i ∈ s, a * f i := Finset.mul_sum s f a
+lemma Ļ {V} {G : Γ V} (h : G.CliqueFree 3) (v : V) : G.IsIndepSet (G.neighborSet v) := G.isIndepSet_neighborSet_of_triangleFree h v
+lemma ĝ {p : Prop} [Decidable p] : (decide p = true) = p := decide_eq_true_eq
+lemma Ą {V} [Fintype V] {G : Γ V} [Ξ G.Adj] (v : V) : G.neighborFinset v = univ.filter (G.Adj v) := G.neighborFinset_eq_filter
+lemma ġ {V} {G : Γ V} {s : Set V} : Gᶜ.IsClique s ↔ G.IsIndepSet s := G.isClique_compl
+lemma γ12 {V} [ô V] {G : Γ V} {a b c : V} : G.IsNClique 3 {a, b, c} ↔ G.Adj a b ∧ G.Adj a c ∧ G.Adj b c := is3Clique_triple_iff
+
+
+
+lemma ą {n k : ℕ} (G : Γ (Fin n)) :
+    Gᶜ.CliqueFree k ↔ ¬ ∃ s : Ü (Fin n), G.IsNIndepSet k s := by
   constructor
   · rintro h ⟨s, hs⟩
-    exact h s ⟨by rw [G.isClique_compl]; exact hs.isIndepSet, hs.card_eq⟩
+    exact h s ⟨by rw [ġ]; exact hs.isIndepSet, hs.card_eq⟩
   · intro h s hs
-    apply h
-    refine ⟨s, ?_, hs.card_eq⟩
-    rw [← G.isClique_compl]
-    exact hs.isClique
+    exact h ⟨s, by rw [← ġ]; exact hs.isClique, hs.card_eq⟩
 
-private lemma deg_lt_of_noIndep {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+lemma ι {n k : ℕ} (G : Γ (Fin n)) [Ξ G.Adj]
     (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree k) (v : Fin n) : G.degree v < k := by
   by_contra! h
-  apply hc.mono h (G.neighborFinset v)
-  refine ⟨?_, rfl⟩
-  rw [G.coe_neighborFinset, G.isClique_compl]
-  exact G.isIndepSet_neighborSet_of_triangleFree ht v
+  exact hc.mono h (G.neighborFinset v)
+    ⟨by rw [G.coe_neighborFinset, ġ]; exact Ļ ht v, rfl⟩
 
-private lemma deg_sum_even {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
+lemma Ç {n : ℕ} (G : Γ (Fin n)) [Ξ G.Adj] :
     Even (∑ x : Fin n, G.degree x) := by
   rw [G.sum_degrees_eq_twice_card_edges]
   exact ⟨G.edgeFinset.card, by ring⟩
 
-private lemma nonnbr_card_eq {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (v : Fin n) :
+lemma η {n : ℕ} (G : Γ (Fin n)) [Ξ G.Adj] (v : Fin n) :
     (Gᶜ.neighborFinset v).card + G.degree v + 1 = n := by
   have h : (Gᶜ.neighborFinset v).card = Gᶜ.degree v := rfl
   rw [h, G.degree_compl, Fintype.card_fin]
-  have hle : G.degree v ≤ n - 1 := by
-    have := G.degree_lt_card_verts v
-    simp only [Fintype.card_fin] at this
-    omega
-  have hn : 0 < n := Fin.pos v
+  have := G.degree_lt_card_verts v
+  simp only [Fintype.card_fin] at this
+  have := Fin.pos v
   omega
 
-private lemma nonnbr_edge_sum_eq {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+lemma ω {n : ℕ} (G : Γ (Fin n)) [Ξ G.Adj]
     (ht : G.CliqueFree 3) (v : Fin n) :
     let N := G.neighborFinset v
     let B := Gᶜ.neighborFinset v
     (∑ x ∈ B, (B.filter (G.Adj x)).card) + 2 * (∑ u ∈ N, G.degree u) =
       ∑ x : Fin n, G.degree x := by
   intro N B
-  have hdisj_vN : Disjoint ({v} : Finset (Fin n)) N := by
-    rw [Finset.disjoint_singleton_left]
-    simp [N]
-  have hdisj_vNB : Disjoint ({v} ∪ N) B := by
-    rw [Finset.disjoint_left]
-    intro x hx1 hx2
+  have d : Disjoint ({v} : Ü (Fin n)) N := by simp [N]
+  have a : Disjoint ({v} ∪ N) B := by
+    rw [γ4]; intro x hx1 hx2
     have h2 := (Gᶜ.mem_neighborFinset v x).mp hx2
-    rcases Finset.mem_union.mp hx1 with hv | hn
+    rcases γ17.1 hx1 with hv | hn
     · exact h2.1 (Finset.mem_singleton.mp hv).symm
     · exact h2.2 ((G.mem_neighborFinset v x).mp hn)
-  have huniv : ({v} : Finset (Fin n)) ∪ N ∪ B = univ := by
-    ext x
-    simp only [N, B, Finset.mem_union, Finset.mem_singleton, G.mem_neighborFinset,
-      Gᶜ.mem_neighborFinset, SimpleGraph.compl_adj, Finset.mem_univ, iff_true]
+  have i : ({v} : Ü (Fin n)) ∪ N ∪ B = univ := by
+    ext x; simp only [N, B, mem_union, mem_singleton, G.mem_neighborFinset, Gᶜ.mem_neighborFinset, compl_adj, mem_univ, iff_true]
     by_cases hxv : x = v
     · exact Or.inl (Or.inl hxv)
     · by_cases hadj : G.Adj v x
       · exact Or.inl (Or.inr hadj)
       · exact Or.inr ⟨Ne.symm hxv, hadj⟩
-  have hsum_all :
-      (∑ x : Fin n, G.degree x) =
-        G.degree v + (∑ u ∈ N, G.degree u) + (∑ x ∈ B, G.degree x) := by
-    rw [← huniv, Finset.sum_union hdisj_vNB, Finset.sum_union hdisj_vN, Finset.sum_singleton]
-  have hB_split : ∀ x ∈ B,
-      G.degree x = (B.filter (G.Adj x)).card + (N.filter (G.Adj x)).card := by
+  have k : (∑ x : Fin n, G.degree x) = G.degree v + (∑ u ∈ N, G.degree u) + (∑ x ∈ B, G.degree x) := by
+    rw [← i, sum_union a, sum_union d, sum_singleton]
+  have c : ∀ x ∈ B, G.degree x = (B.filter (G.Adj x)).card + (N.filter (G.Adj x)).card := by
     intro x hx
-    have hxB := (Gᶜ.mem_neighborFinset v x).mp hx
-    have hdisj : Disjoint (B.filter (G.Adj x)) (N.filter (G.Adj x)) := by
-      rw [Finset.disjoint_left]
-      intro y hy1 hy2
-      exact ((Gᶜ.mem_neighborFinset v y).mp (Finset.mem_filter.mp hy1).1).2
-        ((G.mem_neighborFinset v y).mp (Finset.mem_filter.mp hy2).1)
-    have heq : G.neighborFinset x = B.filter (G.Adj x) ∪ N.filter (G.Adj x) := by
-      ext y
-      simp only [B, N, Finset.mem_union, Finset.mem_filter, G.mem_neighborFinset,
-        Gᶜ.mem_neighborFinset, SimpleGraph.compl_adj]
+    have q := (Gᶜ.mem_neighborFinset v x).mp hx
+    have g : Disjoint (B.filter (G.Adj x)) (N.filter (G.Adj x)) := by
+      rw [γ4]; intro y h1 h2
+      exact ((Gᶜ.mem_neighborFinset v y).mp (À.1 h1).1).2 ((G.mem_neighborFinset v y).mp (À.1 h2).1)
+    have f : G.neighborFinset x = B.filter (G.Adj x) ∪ N.filter (G.Adj x) := by
+      ext y; simp only [B, N, mem_union, mem_filter, G.mem_neighborFinset, Gᶜ.mem_neighborFinset, compl_adj]
       constructor
       · intro hxy
         by_cases hyv : y = v
-        · subst hyv
-          exact (hxB.2 hxy.symm).elim
+        · subst hyv; exact (q.2 hxy.symm).elim
         · by_cases hvy : G.Adj v y
           · exact Or.inr ⟨hvy, hxy⟩
           · exact Or.inl ⟨⟨Ne.symm hyv, hvy⟩, hxy⟩
       · rintro (⟨_, hxy⟩ | ⟨_, hxy⟩) <;> exact hxy
-    rw [← G.card_neighborFinset_eq_degree, heq, Finset.card_union_of_disjoint hdisj]
-  have hsum_B :
-      (∑ x ∈ B, G.degree x) =
-        (∑ x ∈ B, (B.filter (G.Adj x)).card) + (∑ x ∈ B, (N.filter (G.Adj x)).card) := by
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl hB_split
-  have hN_split : ∀ u ∈ N,
-      G.degree u = 1 + (B.filter (G.Adj u)).card := by
+    rw [← G.card_neighborFinset_eq_degree, f, card_union_of_disjoint g]
+  have l : (∑ x ∈ B, G.degree x) = (∑ x ∈ B, (B.filter (G.Adj x)).card) + (∑ x ∈ B, (N.filter (G.Adj x)).card) := by
+    rw [← ö]; exact ă rfl c
+  have b : ∀ u ∈ N, G.degree u = 1 + (B.filter (G.Adj u)).card := by
     intro u hu
-    have hvu : G.Adj v u := (G.mem_neighborFinset v u).mp hu
-    have hv_notB : v ∉ B.filter (G.Adj u) := by
-      intro h
-      exact ((Gᶜ.mem_neighborFinset v v).mp (Finset.mem_filter.mp h).1).1 rfl
-    have heq : G.neighborFinset u = insert v (B.filter (G.Adj u)) := by
-      ext y
-      simp only [B, Finset.mem_insert, Finset.mem_filter, G.mem_neighborFinset,
-        Gᶜ.mem_neighborFinset, SimpleGraph.compl_adj]
+    have j : G.Adj v u := (G.mem_neighborFinset v u).mp hu
+    have e : v ∉ B.filter (G.Adj u) := fun h => ((Gᶜ.mem_neighborFinset v v).mp (À.1 h).1).1 rfl
+    have f : G.neighborFinset u = insert v (B.filter (G.Adj u)) := by
+      ext y; simp only [B, mem_insert, mem_filter, G.mem_neighborFinset, Gᶜ.mem_neighborFinset, compl_adj]
       constructor
       · intro huy
         by_cases hyv : y = v
         · exact Or.inl hyv
-        · refine Or.inr ⟨⟨Ne.symm hyv, ?_⟩, huy⟩
-          intro hvy
-          exact ht _ (SimpleGraph.is3Clique_triple_iff.mpr ⟨hvu, hvy, huy⟩)
+        · exact Or.inr ⟨⟨Ne.symm hyv, fun hvy => ht _ (γ12.2 ⟨j, hvy, huy⟩)⟩, huy⟩
       · rintro (rfl | ⟨_, huy⟩)
-        · exact hvu.symm
+        · exact j.symm
         · exact huy
-    rw [← G.card_neighborFinset_eq_degree, heq, Finset.card_insert_of_notMem hv_notB]
-    omega
-  have hcross : (∑ x ∈ B, (N.filter (G.Adj x)).card) = ∑ u ∈ N, (B.filter (G.Adj u)).card := by
-    simp only [Finset.card_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun x _ => ?_
-    simp only [G.adj_comm]
-  have hsum_N :
-      (∑ u ∈ N, G.degree u) = N.card + ∑ u ∈ N, (B.filter (G.Adj u)).card := by
-    calc (∑ u ∈ N, G.degree u)
-        = ∑ u ∈ N, (1 + (B.filter (G.Adj u)).card) := Finset.sum_congr rfl hN_split
-      _ = (∑ _u ∈ N, 1) + ∑ u ∈ N, (B.filter (G.Adj u)).card := Finset.sum_add_distrib
-      _ = N.card + ∑ u ∈ N, (B.filter (G.Adj u)).card := by simp
-  have hNcard : N.card = G.degree v := G.card_neighborFinset_eq_degree v
+    rw [← G.card_neighborFinset_eq_degree, f, Ĳ e]; omega
+  have o : (∑ x ∈ B, (N.filter (G.Adj x)).card) = ∑ u ∈ N, (B.filter (G.Adj u)).card := by
+    simp only [card_filter]; rw [sum_comm]
+    exact ă rfl fun u _ => ă rfl fun x _ => by simp only [G.adj_comm]
+  have m : (∑ u ∈ N, G.degree u) = N.card + ∑ u ∈ N, (B.filter (G.Adj u)).card := by
+    rw [ă rfl b, ö]; simp
+  have p : N.card = G.degree v := G.card_neighborFinset_eq_degree v
   omega
 
-private lemma sum_nbr_deg_eq_sum_sq {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] :
-    (∑ v : Fin n, ∑ u ∈ G.neighborFinset v, G.degree u) = ∑ u : Fin n, G.degree u * G.degree u := by
-  calc (∑ v : Fin n, ∑ u ∈ G.neighborFinset v, G.degree u)
-      = ∑ v : Fin n, ∑ u : Fin n, if G.Adj v u then G.degree u else 0 := by
-          refine Finset.sum_congr rfl fun v _ => ?_
-          rw [G.neighborFinset_eq_filter, Finset.sum_filter]
-    _ = ∑ u : Fin n, ∑ v : Fin n, if G.Adj v u then G.degree u else 0 := Finset.sum_comm
-    _ = ∑ u : Fin n, ∑ v : Fin n, if G.Adj u v then G.degree u else 0 := by
-          refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
-          simp only [G.adj_comm]
-    _ = ∑ u : Fin n, (G.neighborFinset u).card * G.degree u := by
-          refine Finset.sum_congr rfl fun u _ => ?_
-          rw [G.neighborFinset_eq_filter, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
-    _ = ∑ u : Fin n, G.degree u * G.degree u := by
-          refine Finset.sum_congr rfl fun u _ => by rw [G.card_neighborFinset_eq_degree]
-
-private lemma sum_nonnbr_edge_sum_eq {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+lemma Â {n : ℕ} (G : Γ (Fin n)) [Ξ G.Adj]
     (ht : G.CliqueFree 3) :
     (∑ v : Fin n, ∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
       2 * (∑ v : Fin n, G.degree v * G.degree v) =
       n * (∑ x : Fin n, G.degree x) := by
-  rw [← sum_nbr_deg_eq_sum_sq G, Finset.mul_sum, ← Finset.sum_add_distrib]
-  calc (∑ v : Fin n, ((∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-          2 * ∑ u ∈ G.neighborFinset v, G.degree u))
-      = ∑ _v : Fin n, (∑ x : Fin n, G.degree x) :=
-          Finset.sum_congr rfl (fun v _ => nonnbr_edge_sum_eq G ht v)
+  have a : (∑ v : Fin n, ∑ u ∈ G.neighborFinset v, G.degree u) = ∑ u : Fin n, G.degree u * G.degree u := by
+    calc (∑ v : Fin n, ∑ u ∈ G.neighborFinset v, G.degree u)
+        = ∑ v : Fin n, ∑ u : Fin n, if G.Adj v u then G.degree u else 0 :=
+            ă rfl fun v _ => by rw [Ą, sum_filter]
+      _ = ∑ u : Fin n, ∑ v : Fin n, if G.Adj u v then G.degree u else 0 := by
+            rw [sum_comm]; exact ă rfl fun u _ => ă rfl fun v _ => by simp only [G.adj_comm]
+      _ = ∑ u : Fin n, G.degree u * G.degree u := ă rfl fun u _ => by
+            rw [← sum_filter, sum_const, smul_eq_mul, ← Ą, G.card_neighborFinset_eq_degree]
+  rw [← a, Ő, ← ö]
+  calc _ = ∑ _v : Fin n, (∑ x : Fin n, G.degree x) := ă rfl fun v _ => ω G ht v
     _ = n * (∑ x : Fin n, G.degree x) := by simp
 
-private lemma induced_subset_props {n m k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (ht : G.CliqueFree 3) (B : Finset (Fin n)) (hBc : B.card = m)
-    (hBno : ∀ s : Finset (Fin n), s ⊆ B → ¬ Gᶜ.IsNClique k s) :
-    ∃ (H : SimpleGraph (Fin m)), H.CliqueFree 3 ∧ Hᶜ.CliqueFree k ∧
+lemma Å {n m k : ℕ} (G : Γ (Fin n)) [Ξ G.Adj]
+    (ht : G.CliqueFree 3) (B : Ü (Fin n)) (g : B.card = m)
+    (c : ∀ s : Ü (Fin n), s ⊆ B → ¬ Gᶜ.IsNClique k s) :
+    ∃ (H : Γ (Fin m)) (_ : Ξ H.Adj), H.CliqueFree 3 ∧ Hᶜ.CliqueFree k ∧
       (∑ i : Fin m, H.degree i) = ∑ x ∈ B, (B.filter (G.Adj x)).card := by
-  have hBeq : Fintype.card B = m := by simpa [Fintype.card_coe] using hBc
-  let e : Fin m ≃ B := (Fintype.equivFinOfCardEq hBeq).symm
+  have a : Fintype.card B = m := by simpa [Fintype.card_coe] using g
+  let e : Fin m ≃ B := (Fintype.equivFinOfCardEq a).symm
   let f : Fin m ↪ Fin n := ⟨fun i => (e i).val, fun i j hij => e.injective (Subtype.ext hij)⟩
-  let H : SimpleGraph (Fin m) := G.comap f
-  have hHtf : H.CliqueFree 3 := CliqueFree.comap (SimpleGraph.Embedding.comap f G).isContained ht
-  have hHno : Hᶜ.CliqueFree k := by
-    intro s hs
-    apply hBno (s.map f)
-    · intro x hx
-      obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp hx
-      exact (e i).property
-    · refine ⟨?_, (Finset.card_map _).trans hs.card_eq⟩
+  let : Ξ (G.comap f).Adj := fun i j => inferInstanceAs (Decidable (G.Adj (f i) (f j)))
+  let H : Γ (Fin m) := G.comap f
+  have d : H.CliqueFree 3 := CliqueFree.comap (Embedding.comap f G).isContained ht
+  have b : Hᶜ.CliqueFree k := by
+    intro s hs; apply c (s.map f)
+    · intro x hx; obtain ⟨i, _, rfl⟩ := Ž.1 hx; exact (e i).property
+    · refine ⟨?_, (card_map _).trans hs.card_eq⟩
       intro x hx y hy hxy
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_map.mp hx
-      obtain ⟨j, hj, rfl⟩ := Finset.mem_map.mp hy
-      have hij : i ≠ j := fun h => hxy (congrArg f h)
-      have hadj := hs.isClique hi hj hij
-      exact ⟨hxy, hadj.2⟩
-  refine ⟨H, hHtf, hHno, ?_⟩
-  have h1 : ∀ i : Fin m, H.degree i = (B.filter (G.Adj (e i).val)).card := by
-    intro i
-    rw [← H.card_neighborFinset_eq_degree, H.neighborFinset_eq_filter]
-    refine Finset.card_bij (fun j _ => (e j).val) ?_ ?_ ?_
-    · intro j hj
-      exact Finset.mem_filter.mpr ⟨(e j).property, (Finset.mem_filter.mp hj).2⟩
-    · intro j₁ _ j₂ _ heq
-      exact e.injective (Subtype.ext heq)
-    · intro y hy
-      obtain ⟨hyB, hadj⟩ := Finset.mem_filter.mp hy
-      refine ⟨e.symm ⟨y, hyB⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, by simp⟩
-      change G.Adj (e i).val (e (e.symm ⟨y, hyB⟩)).val
-      simpa using hadj
-  convert (calc (∑ i : Fin m, H.degree i)
-      = ∑ i : Fin m, (B.filter (G.Adj (e i).val)).card := Finset.sum_congr rfl (fun i _ => h1 i)
-    _ = ∑ x : B, (B.filter (G.Adj x.val)).card :=
-          Equiv.sum_comp e (fun x : B => (B.filter (G.Adj x.val)).card)
-    _ = ∑ x ∈ B, (B.filter (G.Adj x)).card :=
-          Finset.sum_coe_sort B (fun x => (B.filter (G.Adj x)).card))
+      obtain ⟨i, hi, rfl⟩ := Ž.1 hx; obtain ⟨j, hj, rfl⟩ := Ž.1 hy
+      exact ⟨hxy, (hs.isClique hi hj (fun h => hxy (congrArg f h))).2⟩
+  refine ⟨H, inferInstance, d, b, ?_⟩
+  have h1 : ∀ i : Fin m, H.degree i = (B.filter (G.Adj (e i).val)).card := fun i => by
+    rw [← H.card_neighborFinset_eq_degree, Ą]
+    refine card_bij (fun j _ => (e j).val)
+      (fun j hj => À.2 ⟨(e j).property, (À.1 hj).2⟩)
+      (fun _ _ _ _ h => e.injective (Subtype.ext h))
+      (fun y hy => by
+        obtain ⟨hyB, hadj⟩ := À.1 hy
+        refine ⟨e.symm ⟨y, hyB⟩, À.2 ⟨mem_univ _, ?_⟩, by simp⟩
+        change G.Adj (e i).val (e (e.symm ⟨y, hyB⟩)).val
+        simpa using hadj)
+  calc (∑ i : Fin m, H.degree i)
+      = ∑ i : Fin m, (B.filter (G.Adj (e i).val)).card := ă rfl fun i _ => h1 i
+    _ = ∑ x : B, (B.filter (G.Adj x.val)).card := Equiv.sum_comp e (fun x : B => (B.filter (G.Adj x.val)).card)
+    _ = ∑ x ∈ B, (B.filter (G.Adj x)).card := Finset.sum_coe_sort B (fun x => (B.filter (G.Adj x)).card)
 
-private lemma nonnbr_no_clique {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+lemma ø {n k : ℕ} (G : Γ (Fin n)) [Ξ G.Adj]
     (hc : Gᶜ.CliqueFree (k + 1)) (v : Fin n) :
-    ∀ s : Finset (Fin n), s ⊆ Gᶜ.neighborFinset v → ¬ Gᶜ.IsNClique k s := by
-  intro s hs hcl
-  apply hc (insert v s)
-  exact hcl.insert (fun w hw => (Gᶜ.mem_neighborFinset v w).mp (hs hw))
+    ∀ s : Ü (Fin n), s ⊆ Gᶜ.neighborFinset v → ¬ Gᶜ.IsNClique k s :=
+  fun s hs hcl => hc (insert v s) (hcl.insert fun w hw => (Gᶜ.mem_neighborFinset v w).mp (hs hw))
 
-private lemma nonnbr_deg_sum_ge {n m k t : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+lemma γ {n m k t : ℕ} (G : Γ (Fin n)) [Ξ G.Adj]
     (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree (k + 1)) (v : Fin n)
-    (hcard : (Gᶜ.neighborFinset v).card = m)
-    (hbound : ∀ H : SimpleGraph (Fin m), H.CliqueFree 3 → Hᶜ.CliqueFree k →
+    (b : (Gᶜ.neighborFinset v).card = m)
+    (a : ∀ (H : Γ (Fin m)) [Ξ H.Adj], H.CliqueFree 3 → Hᶜ.CliqueFree k →
       t ≤ ∑ i : Fin m, H.degree i) :
     t ≤ ∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card := by
-  obtain ⟨H, hHtf, hHno, hHeq⟩ :=
-    induced_subset_props G ht (Gᶜ.neighborFinset v) hcard (nonnbr_no_clique G hc v)
-  rw [← hHeq]
-  exact hbound H hHtf hHno
+  obtain ⟨H, inst, hHtf, hHno, hHeq⟩ := Å G ht (Gᶜ.neighborFinset v) b (ø G hc v)
+  rw [← hHeq]; exact a H hHtf hHno
 
-private lemma nonnbr_card_lt {n m k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+lemma ρ {n m k : ℕ} (G : Γ (Fin n)) [Ξ G.Adj]
     (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree (k + 1)) (v : Fin n)
-    (hram : ∀ H : SimpleGraph (Fin m), ¬ (H.CliqueFree 3 ∧ Hᶜ.CliqueFree k)) :
+    (a : ∀ (H : Γ (Fin m)) [Ξ H.Adj], ¬ (H.CliqueFree 3 ∧ Hᶜ.CliqueFree k)) :
     (Gᶜ.neighborFinset v).card < m := by
   by_contra! hle
-  obtain ⟨B, hBsub, hBc⟩ := Finset.exists_subset_card_eq hle
-  obtain ⟨H, hHtf, hHno, _⟩ :=
-    induced_subset_props G ht B hBc (fun s hs => nonnbr_no_clique G hc v s (hs.trans hBsub))
-  exact hram H ⟨hHtf, hHno⟩
+  obtain ⟨B, hBsub, hBc⟩ := exists_subset_card_eq hle
+  obtain ⟨H, inst, hHtf, hHno, _⟩ := Å G ht B hBc (fun s hs => ø G hc v s (hs.trans hBsub))
+  exact a H ⟨hHtf, hHno⟩
 
-private lemma r32 : ∀ G : SimpleGraph (Fin 3), ¬ (G.CliqueFree 3 ∧ Gᶜ.CliqueFree 2) := by
-  rintro G ⟨ht, hc⟩
-  have hd := deg_lt_of_noIndep G ht hc 0
-  have hB := nonnbr_card_eq G 0
-  have hpos : 0 < (Gᶜ.neighborFinset 0).card := by omega
-  obtain ⟨w, hw⟩ := Finset.card_pos.mp hpos
-  have h0w : Gᶜ.Adj 0 w := (Gᶜ.mem_neighborFinset 0 w).mp hw
-  apply hc {0, w}
-  refine ⟨?_, by simp [h0w.ne]⟩
-  intro a ha b hb hab
-  simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at ha hb
+lemma γ5 : ∀ (G : Γ (Fin 3)) [Ξ G.Adj], ¬ (G.CliqueFree 3 ∧ Gᶜ.CliqueFree 2) := by
+  intro G _ ⟨ht, hc⟩
+  have hd := ι G ht hc 0
+  have hB := η G 0
+  obtain ⟨w, hw⟩ := ĥ.1 (show 0 < (Gᶜ.neighborFinset 0).card by omega)
+  have c : Gᶜ.Adj 0 w := (Gᶜ.mem_neighborFinset 0 w).mp hw
+  refine hc {0, w} ⟨?_, by simp [c.ne]⟩
+  intro a ha b hb hab; simp only [mem_coe, mem_insert, mem_singleton] at ha hb
   rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
   · exact (hab rfl).elim
-  · exact h0w
-  · exact h0w.symm
+  · exact c
+  · exact c.symm
   · exact (hab rfl).elim
 
-private lemma r33 : ∀ G : SimpleGraph (Fin 6), ¬ (G.CliqueFree 3 ∧ Gᶜ.CliqueFree 3) := by
-  rintro G ⟨ht, hc⟩
-  have hd := deg_lt_of_noIndep G ht hc 0
-  have hB := nonnbr_card_lt G ht hc 0 r32
-  have hsum := nonnbr_card_eq G 0
+lemma γ6 : ∀ (G : Γ (Fin 6)) [Ξ G.Adj], ¬ (G.CliqueFree 3 ∧ Gᶜ.CliqueFree 3) := by
+  intro G _ ⟨ht, hc⟩
+  have := ι G ht hc 0
+  have := ρ G ht hc 0 γ5
+  have := η G 0
   omega
 
-private lemma e33_3 (G : SimpleGraph (Fin 3)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 3) :
-    2 ≤ ∑ x : Fin 3, G.degree x := by
+lemma Ŋ {n : ℕ} (G : Γ (Fin n)) [Ξ G.Adj] (hc : Gᶜ.CliqueFree n) :
+    2 ≤ ∑ x : Fin n, G.degree x := by
   by_contra! hlt
-  have h0 : ∀ x : Fin 3, G.degree x = 0 := by
-    intro x
-    have := Finset.single_le_sum (f := fun y : Fin 3 => G.degree y) (fun _ _ => Nat.zero_le _) (Finset.mem_univ x)
-    have hev := deg_sum_even G
-    obtain ⟨k, hk⟩ := hev
-    omega
-  apply hc Finset.univ
-  refine ⟨?_, by simp⟩
-  intro a _ b _ hab
-  refine ⟨hab, fun hadj => ?_⟩
-  have hpos : 0 < G.degree a := by
-    rw [← G.card_neighborFinset_eq_degree]
-    exact Finset.card_pos.mpr ⟨b, (G.mem_neighborFinset a b).mpr hadj⟩
-  have := h0 a
-  omega
-
-private lemma e33_4 (G : SimpleGraph (Fin 4)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 3) :
-    4 ≤ ∑ x : Fin 4, G.degree x := by
-  have h1 : ∀ x : Fin 4, 1 ≤ G.degree x := by
-    intro x
-    have hB := nonnbr_card_lt G ht hc x r32
-    have hsum := nonnbr_card_eq G x
-    omega
-  calc 4 = ∑ _x : Fin 4, 1 := by simp
-    _ ≤ ∑ x : Fin 4, G.degree x := Finset.sum_le_sum (fun x _ => h1 x)
-
-private lemma e33_5 (G : SimpleGraph (Fin 5)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 3) :
-    10 ≤ ∑ x : Fin 5, G.degree x := by
-  have h2 : ∀ x : Fin 5, 2 ≤ G.degree x := by
-    intro x
-    have hB := nonnbr_card_lt G ht hc x r32
-    have hsum := nonnbr_card_eq G x
-    omega
-  calc 10 = ∑ _x : Fin 5, 2 := by simp
-    _ ≤ ∑ x : Fin 5, G.degree x := Finset.sum_le_sum (fun x _ => h2 x)
-
-private lemma r34 : ∀ G : SimpleGraph (Fin 9), ¬ (G.CliqueFree 3 ∧ Gᶜ.CliqueFree 4) := by
-  rintro G ⟨ht, hc⟩
-  have h3 : ∀ x : Fin 9, G.degree x = 3 := by
-    intro x
-    have hd := deg_lt_of_noIndep G ht hc x
-    have hB := nonnbr_card_lt G ht hc x r33
-    have hsum := nonnbr_card_eq G x
-    omega
-  obtain ⟨k, hk⟩ := deg_sum_even G
-  have hsum : ∑ x : Fin 9, G.degree x = 27 := by simp [h3]
-  omega
-
-private lemma e34_4 (G : SimpleGraph (Fin 4)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 4) :
-    2 ≤ ∑ x : Fin 4, G.degree x := by
-  by_contra! hlt
-  obtain ⟨k, hk⟩ := deg_sum_even G
-  have h0 : ∀ x : Fin 4, G.degree x = 0 := by
-    intro x
-    have := Finset.single_le_sum (f := fun y : Fin 4 => G.degree y) (fun _ _ => Nat.zero_le _) (Finset.mem_univ x)
-    omega
-  apply hc Finset.univ
-  refine ⟨?_, by simp⟩
-  intro a _ b _ hab
-  refine ⟨hab, fun hadj => ?_⟩
-  have hpos : 0 < G.degree a := by
-    rw [← G.card_neighborFinset_eq_degree]
-    exact Finset.card_pos.mpr ⟨b, (G.mem_neighborFinset a b).mpr hadj⟩
+  obtain ⟨k, hk⟩ := Ç G
+  have h0 : ∀ x : Fin n, G.degree x = 0 := fun x => by
+    have := single_le_sum (f := fun y : Fin n => G.degree y) (fun _ _ => Nat.zero_le _) (mem_univ x); omega
+  refine hc univ ⟨fun a _ b _ hab => ⟨hab, fun hadj => ?_⟩, by simp⟩
+  have : 0 < G.degree a := by rw [← G.card_neighborFinset_eq_degree]; exact ĥ.2 ⟨b, (G.mem_neighborFinset a b).mpr hadj⟩
   have := h0 a; omega
 
-private lemma e34_5 (G : SimpleGraph (Fin 5)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 4) :
+lemma ő (G : Γ (Fin 4)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 3) :
+    4 ≤ ∑ x : Fin 4, G.degree x :=
+  (show 4 = ∑ _ : Fin 4, 1 by simp).trans_le (ë fun x _ => by
+    have := ρ G ht hc x γ5; have := η G x; omega)
+
+lemma Œ (G : Γ (Fin 5)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 3) :
+    10 ≤ ∑ x : Fin 5, G.degree x :=
+  (show 10 = ∑ _ : Fin 5, 2 by simp).trans_le (ë fun x _ => by
+    have := ρ G ht hc x γ5; have := η G x; omega)
+
+lemma ŋ : ∀ (G : Γ (Fin 9)) [Ξ G.Adj], ¬ (G.CliqueFree 3 ∧ Gᶜ.CliqueFree 4) := by
+  intro G _ ⟨ht, hc⟩
+  have h3 : ∀ x : Fin 9, G.degree x = 3 := fun x => by
+    have := ι G ht hc x; have := ρ G ht hc x γ6; have := η G x; omega
+  obtain ⟨k, hk⟩ := Ç G
+  have : ∑ x : Fin 9, G.degree x = 27 := by simp [h3]
+  omega
+
+lemma ŵ (G : Γ (Fin 5)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 4) :
     4 ≤ ∑ x : Fin 5, G.degree x := by
   by_cases h0 : ∃ v : Fin 5, G.degree v = 0
   · obtain ⟨v, hv⟩ := h0
-    have hBc : (Gᶜ.neighborFinset v).card = 4 := by have := nonnbr_card_eq G v; omega
-    have hBge := nonnbr_deg_sum_ge G ht hc v hBc e33_4
-    have hid := nonnbr_edge_sum_eq G ht v
-    omega
+    have hB := γ G ht hc v (by have := η G v; omega) ő
+    have := ω G ht v; omega
   · push Not at h0
-    have h1 : ∀ x : Fin 5, 1 ≤ G.degree x := fun x => Nat.pos_of_ne_zero (h0 x)
-    have hsum : 5 ≤ ∑ x : Fin 5, G.degree x := by
-      calc 5 = ∑ _x : Fin 5, 1 := by simp
-        _ ≤ ∑ x : Fin 5, G.degree x := Finset.sum_le_sum (fun x _ => h1 x)
+    have : 5 ≤ ∑ x : Fin 5, G.degree x := (show 5 = ∑ _ : Fin 5, 1 by simp).trans_le (ë fun x _ => Nat.pos_of_ne_zero (h0 x))
     omega
 
-private lemma e34_6 (G : SimpleGraph (Fin 6)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 4) :
+lemma œ (G : Γ (Fin 6)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 4) :
     6 ≤ ∑ x : Fin 6, G.degree x := by
   by_cases h0 : ∃ v : Fin 6, G.degree v = 0
   · obtain ⟨v, hv⟩ := h0
-    have hBc : (Gᶜ.neighborFinset v).card = 5 := by have := nonnbr_card_eq G v; omega
-    have hBge := nonnbr_deg_sum_ge G ht hc v hBc e33_5
-    have hid := nonnbr_edge_sum_eq G ht v
-    omega
+    have hB := γ G ht hc v (by have := η G v; omega) Œ
+    have := ω G ht v; omega
   · push Not at h0
-    have h1 : ∀ x : Fin 6, 1 ≤ G.degree x := fun x => Nat.pos_of_ne_zero (h0 x)
-    calc 6 = ∑ _x : Fin 6, 1 := by simp
-      _ ≤ ∑ x : Fin 6, G.degree x := Finset.sum_le_sum (fun x _ => h1 x)
+    exact (show 6 = ∑ _ : Fin 6, 1 by simp).trans_le (ë fun x _ => Nat.pos_of_ne_zero (h0 x))
 
-private lemma e34_7 (G : SimpleGraph (Fin 7)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 4) :
+lemma ĉ {n : ℕ} (G : Γ (Fin n)) [Ξ G.Adj] (ht : G.CliqueFree 3) (a b : ℕ)
+    (c : ∀ v : Fin n, a * G.degree v + b ≤
+      (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) + 2 * (G.degree v * G.degree v)) :
+    a * (∑ v : Fin n, G.degree v) + n * b ≤ n * (∑ v : Fin n, G.degree v) := by
+  have d := Â G ht
+  have h1 : a * (∑ v : Fin n, G.degree v) + n * b ≤
+      (∑ v : Fin n, ∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
+      2 * (∑ v : Fin n, G.degree v * G.degree v) := by
+    rw [Ő, Ő, ← ö]
+    exact (show (∑ v : Fin n, a * G.degree v) + n * b = ∑ v : Fin n, (a * G.degree v + b) by simp [ö]).trans_le
+      (ë fun v _ => c v)
+  omega
+
+lemma Ħ (G : Γ (Fin 7)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 4) :
     12 ≤ ∑ x : Fin 7, G.degree x := by
-  have hid := sum_nonnbr_edge_sum_eq G ht
-  have hpt : ∀ v : Fin 7,
-      12 ≤ (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-        2 * (G.degree v * G.degree v) := by
-    intro v
-    have hd := deg_lt_of_noIndep G ht hc v
-    have hB := nonnbr_card_lt G ht hc v r33
-    have hsum := nonnbr_card_eq G v
-    have hd_ge : 1 ≤ G.degree v := by omega
-    have hcases : G.degree v = 1 ∨ G.degree v = 2 ∨ G.degree v = 3 := by omega
-    rcases hcases with h1 | h2 | h3
-    · have hBc : (Gᶜ.neighborFinset v).card = 5 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e33_5
-      rw [h1]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 4 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e33_4
-      rw [h2]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 3 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e33_3
-      rw [h3]; omega
-  have htot : 84 ≤ (∑ v : Fin 7, ∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-      2 * (∑ v : Fin 7, G.degree v * G.degree v) := by
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    calc 84 = ∑ _v : Fin 7, 12 := by simp
-      _ ≤ _ := Finset.sum_le_sum (fun v _ => hpt v)
+  have := ĉ G ht 0 12 fun v => by
+    have := ι G ht hc v; have := ρ G ht hc v γ6; have := η G v
+    have a : G.degree v = 1 ∨ G.degree v = 2 ∨ G.degree v = 3 := by omega
+    rcases a with h | h | h
+    · have := γ G ht hc v (by omega) Œ; rw [h]; omega
+    · have := γ G ht hc v (by omega) ő; rw [h]; omega
+    · have := γ G ht hc v (by omega) (fun H _ _ hhc => Ŋ H hhc); rw [h]; omega
   omega
 
-private lemma e34_8 (G : SimpleGraph (Fin 8)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 4) :
+lemma ĵ (G : Γ (Fin 8)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 4) :
     20 ≤ ∑ x : Fin 8, G.degree x := by
-  have hid := sum_nonnbr_edge_sum_eq G ht
-  -- Note: for d=2, 10 + 8 = 18 = 4*2 + 10; for d=3, 4 + 18 = 22 = 4*3 + 10!
-  have hpt : ∀ v : Fin 8,
-      4 * G.degree v + 10 ≤
-        (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-        2 * (G.degree v * G.degree v) := by
-    intro v
-    have hd := deg_lt_of_noIndep G ht hc v
-    have hB := nonnbr_card_lt G ht hc v r33
-    have hsum := nonnbr_card_eq G v
-    have hcases : G.degree v = 2 ∨ G.degree v = 3 := by omega
-    rcases hcases with h2 | h3
-    · have hBc : (Gᶜ.neighborFinset v).card = 5 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e33_5
-      rw [h2]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 4 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e33_4
-      rw [h3]; omega
-  have htot : 4 * (∑ v : Fin 8, G.degree v) + 80 ≤
-      (∑ v : Fin 8, ∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-      2 * (∑ v : Fin 8, G.degree v * G.degree v) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    calc (∑ v : Fin 8, 4 * G.degree v) + 80
-        = ∑ v : Fin 8, (4 * G.degree v + 10) := by simp [Finset.sum_add_distrib]
-      _ ≤ _ := Finset.sum_le_sum (fun v _ => hpt v)
+  have := ĉ G ht 4 10 fun v => by
+    have := ι G ht hc v; have := ρ G ht hc v γ6; have := η G v
+    have a : G.degree v = 2 ∨ G.degree v = 3 := by omega
+    rcases a with h | h
+    · have := γ G ht hc v (by omega) Œ; rw [h]; omega
+    · have := γ G ht hc v (by omega) ő; rw [h]; omega
   omega
 
-private lemma r35 : ∀ G : SimpleGraph (Fin 14), ¬ (G.CliqueFree 3 ∧ Gᶜ.CliqueFree 5) := by
-  rintro G ⟨ht, hc⟩
-  have hd := deg_lt_of_noIndep G ht hc 0
-  have hB := nonnbr_card_lt G ht hc 0 r34
-  have hsum := nonnbr_card_eq G 0
-  omega
+lemma γ7 : ∀ (G : Γ (Fin 14)) [Ξ G.Adj], ¬ (G.CliqueFree 3 ∧ Gᶜ.CliqueFree 5) := by
+  intro G _ ⟨ht, hc⟩
+  have := ι G ht hc 0; have := ρ G ht hc 0 ŋ; have := η G 0; omega
 
-private lemma e35_8 (G : SimpleGraph (Fin 8)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 5) :
+lemma γ13 (G : Γ (Fin 8)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 5) :
     8 ≤ ∑ x : Fin 8, G.degree x := by
-  by_contra! hlt
-  obtain ⟨k, hk⟩ := deg_sum_even G
-  -- <= 3 edges, so deleting one endpoint of each edge leaves >= 5 independent vertices!
-  have hcard : G.edgeFinset.card ≤ 3 := by
-    have := G.sum_degrees_eq_twice_card_edges
-    omega
-  -- Even simpler: if any vertex has deg 0, G-v has 7 vertices -> e34_7 gives >= 12!
   by_cases h0 : ∃ v : Fin 8, G.degree v = 0
   · obtain ⟨v, hv⟩ := h0
-    have hBc : (Gᶜ.neighborFinset v).card = 7 := by have := nonnbr_card_eq G v; omega
-    have hBge := nonnbr_deg_sum_ge G ht hc v hBc e34_7
-    have hid := nonnbr_edge_sum_eq G ht v
-    omega
+    have hB := γ G ht hc v (by have := η G v; omega) Ħ
+    have := ω G ht v; omega
   · push Not at h0
-    have h1 : ∀ x : Fin 8, 1 ≤ G.degree x := fun x => Nat.pos_of_ne_zero (h0 x)
-    have h8 : 8 ≤ ∑ x : Fin 8, G.degree x := by
-      calc 8 = ∑ _x : Fin 8, 1 := by simp
-        _ ≤ ∑ x : Fin 8, G.degree x := Finset.sum_le_sum (fun x _ => h1 x)
-    omega
+    exact (show 8 = ∑ _ : Fin 8, 1 by simp).trans_le (ë fun x _ => Nat.pos_of_ne_zero (h0 x))
 
-private lemma e35_9 (G : SimpleGraph (Fin 9)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 5) :
+lemma Ŷ (G : Γ (Fin 9)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 5) :
     14 ≤ ∑ x : Fin 9, G.degree x := by
-  have hid := sum_nonnbr_edge_sum_eq G ht
-  have hpt : ∀ v : Fin 9,
-      14 ≤ (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-        2 * (G.degree v * G.degree v) := by
-    intro v
-    have hd := deg_lt_of_noIndep G ht hc v
-    have hsum := nonnbr_card_eq G v
-    have hcases : G.degree v = 0 ∨ G.degree v = 1 ∨ G.degree v = 2 ∨ G.degree v = 3 ∨ G.degree v = 4 := by omega
-    rcases hcases with h0 | h1 | h2 | h3 | h4
-    · have hBc : (Gᶜ.neighborFinset v).card = 8 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_8
-      rw [h0]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 7 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_7
-      rw [h1]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 6 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_6
-      rw [h2]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 5 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_5
-      rw [h3]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 4 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_4
-      rw [h4]; omega
-  have htot : 126 ≤ (∑ v : Fin 9, ∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-      2 * (∑ v : Fin 9, G.degree v * G.degree v) := by
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    calc 126 = ∑ _v : Fin 9, 14 := by simp
-      _ ≤ _ := Finset.sum_le_sum (fun v _ => hpt v)
+  have := ĉ G ht 0 14 fun v => by
+    have := ι G ht hc v; have := η G v
+    have a : G.degree v = 0 ∨ G.degree v = 1 ∨ G.degree v = 2 ∨ G.degree v = 3 ∨ G.degree v = 4 := by omega
+    rcases a with h | h | h | h | h
+    · have := γ G ht hc v (by omega) ĵ; rw [h]; omega
+    · have := γ G ht hc v (by omega) Ħ; rw [h]; omega
+    · have := γ G ht hc v (by omega) œ; rw [h]; omega
+    · have := γ G ht hc v (by omega) ŵ; rw [h]; omega
+    · have := γ G ht hc v (by omega) (fun H _ _ hhc => Ŋ H hhc); rw [h]; omega
   omega
 
-private lemma e35_10 (G : SimpleGraph (Fin 10)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 5) :
+lemma Ş (G : Γ (Fin 10)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 5) :
     20 ≤ ∑ x : Fin 10, G.degree x := by
-  have hid := sum_nonnbr_edge_sum_eq G ht
-  have hpt : ∀ v : Fin 10,
-      20 ≤ (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-        2 * (G.degree v * G.degree v) := by
-    intro v
-    have hd := deg_lt_of_noIndep G ht hc v
-    have hB := nonnbr_card_lt G ht hc v r34
-    have hsum := nonnbr_card_eq G v
-    have hcases : G.degree v = 1 ∨ G.degree v = 2 ∨ G.degree v = 3 ∨ G.degree v = 4 := by omega
-    rcases hcases with h1 | h2 | h3 | h4
-    · have hBc : (Gᶜ.neighborFinset v).card = 8 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_8
-      rw [h1]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 7 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_7
-      rw [h2]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 6 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_6
-      rw [h3]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 5 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_5
-      rw [h4]; omega
-  have htot : 200 ≤ (∑ v : Fin 10, ∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-      2 * (∑ v : Fin 10, G.degree v * G.degree v) := by
-    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-    calc 200 = ∑ _v : Fin 10, 20 := by simp
-      _ ≤ _ := Finset.sum_le_sum (fun v _ => hpt v)
+  have := ĉ G ht 0 20 fun v => by
+    have := ι G ht hc v; have := ρ G ht hc v ŋ; have := η G v
+    have a : G.degree v = 1 ∨ G.degree v = 2 ∨ G.degree v = 3 ∨ G.degree v = 4 := by omega
+    rcases a with h | h | h | h
+    · have := γ G ht hc v (by omega) ĵ; rw [h]; omega
+    · have := γ G ht hc v (by omega) Ħ; rw [h]; omega
+    · have := γ G ht hc v (by omega) œ; rw [h]; omega
+    · have := γ G ht hc v (by omega) ŵ; rw [h]; omega
   omega
 
-private lemma e35_11 (G : SimpleGraph (Fin 11)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 5) :
+lemma ļ (G : Γ (Fin 11)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 5) :
     30 ≤ ∑ x : Fin 11, G.degree x := by
-  have hid := sum_nonnbr_edge_sum_eq G ht
-  -- Note: d=2 -> 28 = 2*2+24; d=3 -> 30 = 2*3+24; d=4 -> 38 >= 2*4+24 = 32!
-  have hpt : ∀ v : Fin 11,
-      2 * G.degree v + 24 ≤
-        (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-        2 * (G.degree v * G.degree v) := by
-    intro v
-    have hd := deg_lt_of_noIndep G ht hc v
-    have hB := nonnbr_card_lt G ht hc v r34
-    have hsum := nonnbr_card_eq G v
-    have hcases : G.degree v = 2 ∨ G.degree v = 3 ∨ G.degree v = 4 := by omega
-    rcases hcases with h2 | h3 | h4
-    · have hBc : (Gᶜ.neighborFinset v).card = 8 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_8
-      rw [h2]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 7 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_7
-      rw [h3]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 6 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_6
-      rw [h4]; omega
-  have htot : 2 * (∑ v : Fin 11, G.degree v) + 264 ≤
-      (∑ v : Fin 11, ∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-      2 * (∑ v : Fin 11, G.degree v * G.degree v) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    calc (∑ v : Fin 11, 2 * G.degree v) + 264
-        = ∑ v : Fin 11, (2 * G.degree v + 24) := by simp [Finset.sum_add_distrib]
-      _ ≤ _ := Finset.sum_le_sum (fun v _ => hpt v)
-  obtain ⟨k, hk⟩ := deg_sum_even G
-  omega
+  have := ĉ G ht 2 24 fun v => by
+    have := ι G ht hc v; have := ρ G ht hc v ŋ; have := η G v
+    have a : G.degree v = 2 ∨ G.degree v = 3 ∨ G.degree v = 4 := by omega
+    rcases a with h | h | h
+    · have := γ G ht hc v (by omega) ĵ; rw [h]; omega
+    · have := γ G ht hc v (by omega) Ħ; rw [h]; omega
+    · have := γ G ht hc v (by omega) œ; rw [h]; omega
+  obtain ⟨k, hk⟩ := Ç G; omega
 
-private lemma e35_12 (G : SimpleGraph (Fin 12)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 5) :
+lemma ş (G : Γ (Fin 12)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 5) :
     40 ≤ ∑ x : Fin 12, G.degree x := by
-  have hid := sum_nonnbr_edge_sum_eq G ht
-  -- Note: d=3 -> 38 = 6*3+20; d=4 -> 44 = 6*4+20!
-  have hpt : ∀ v : Fin 12,
-      6 * G.degree v + 20 ≤
-        (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-        2 * (G.degree v * G.degree v) := by
-    intro v
-    have hd := deg_lt_of_noIndep G ht hc v
-    have hB := nonnbr_card_lt G ht hc v r34
-    have hsum := nonnbr_card_eq G v
-    have hcases : G.degree v = 3 ∨ G.degree v = 4 := by omega
-    rcases hcases with h3 | h4
-    · have hBc : (Gᶜ.neighborFinset v).card = 8 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_8
-      rw [h3]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 7 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e34_7
-      rw [h4]; omega
-  have htot : 6 * (∑ v : Fin 12, G.degree v) + 240 ≤
-      (∑ v : Fin 12, ∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-      2 * (∑ v : Fin 12, G.degree v * G.degree v) := by
-    rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-    calc (∑ v : Fin 12, 6 * G.degree v) + 240
-        = ∑ v : Fin 12, (6 * G.degree v + 20) := by simp [Finset.sum_add_distrib]
-      _ ≤ _ := Finset.sum_le_sum (fun v _ => hpt v)
+  have := ĉ G ht 6 20 fun v => by
+    have := ι G ht hc v; have := ρ G ht hc v ŋ; have := η G v
+    have a : G.degree v = 3 ∨ G.degree v = 4 := by omega
+    rcases a with h | h
+    · have := γ G ht hc v (by omega) ĵ; rw [h]; omega
+    · have := γ G ht hc v (by omega) Ħ; rw [h]; omega
   omega
 
-private lemma e35_13 (G : SimpleGraph (Fin 13)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 5) :
-    52 ≤ ∑ x : Fin 13, G.degree x := by
-  have h4 : ∀ x : Fin 13, 4 ≤ G.degree x := by
-    intro x
-    have hB := nonnbr_card_lt G ht hc x r34
-    have hsum := nonnbr_card_eq G x
-    omega
-  calc 52 = ∑ _x : Fin 13, 4 := by simp
-    _ ≤ ∑ x : Fin 13, G.degree x := Finset.sum_le_sum (fun x _ => h4 x)
+lemma Š (G : Γ (Fin 13)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 5) :
+    52 ≤ ∑ x : Fin 13, G.degree x :=
+  (show 52 = ∑ _ : Fin 13, 4 by simp).trans_le (ë fun x _ => by
+    have := ρ G ht hc x ŋ; have := η G x; omega)
 
-private lemma e36_14 (G : SimpleGraph (Fin 14)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 6) :
+lemma γ8 (G : Γ (Fin 14)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 6) :
     40 ≤ ∑ x : Fin 14, G.degree x := by
   by_contra! hlt
-  obtain ⟨k, hk⟩ := deg_sum_even G
-  have hid := sum_nonnbr_edge_sum_eq G ht
-  -- Lower bound per vertex: d=0->52, d=1->42, d=2->38, d=3->38, d=4->46, d=5->58!
-  have hpt : ∀ v : Fin 14,
-      (if G.degree v = 2 ∨ G.degree v = 3 then 38 else 42) ≤
-        (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-        2 * (G.degree v * G.degree v) := by
-    intro v
-    have hd := deg_lt_of_noIndep G ht hc v
-    have hsum := nonnbr_card_eq G v
-    have hcases : G.degree v = 0 ∨ G.degree v = 1 ∨ G.degree v = 2 ∨
-        G.degree v = 3 ∨ G.degree v = 4 ∨ G.degree v = 5 := by omega
-    rcases hcases with h0 | h1 | h2 | h3 | h4 | h5
-    · have hBc : (Gᶜ.neighborFinset v).card = 13 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e35_13
-      simp [h0]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 12 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e35_12
-      simp [h1]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 11 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e35_11
-      simp [h2]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 10 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e35_10
-      simp [h3]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 9 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e35_9
-      simp [h4]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 8 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e35_8
-      rw [h5]; norm_num
-  have hpt38 : ∀ v : Fin 14,
-      38 ≤ (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-        2 * (G.degree v * G.degree v) := fun v => by
-    have := hpt v; split_ifs at this <;> omega
-  have htot : (∑ v : Fin 14, if G.degree v = 2 ∨ G.degree v = 3 then 38 else 42) ≤
-      14 * (∑ x : Fin 14, G.degree x) := by
-    rw [← hid, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum (fun v _ => hpt v)
-  have hge532 : 532 ≤ ∑ v : Fin 14, if G.degree v = 2 ∨ G.degree v = 3 then 38 else 42 := by
-    calc 532 = ∑ _v : Fin 14, 38 := by simp
-      _ ≤ _ := Finset.sum_le_sum (fun v _ => by split_ifs <;> omega)
-  have hsum38 : ∑ x : Fin 14, G.degree x = 38 := by omega
-  have hall23 : ∀ v : Fin 14, G.degree v = 2 ∨ G.degree v = 3 := by
-    intro v
-    by_contra hnot
-    have hlt_v : 38 < if G.degree v = 2 ∨ G.degree v = 3 then 38 else 42 := by simp [hnot]
-    have hgt : 532 < ∑ x : Fin 14, if G.degree x = 2 ∨ G.degree x = 3 then 38 else 42 := by
-      calc 532 = ∑ _x : Fin 14, 38 := by simp
-        _ < _ := Finset.sum_lt_sum (fun x _ => by split_ifs <;> omega) ⟨v, Finset.mem_univ v, hlt_v⟩
+  obtain ⟨k, hk⟩ := Ç G
+  have s := Â G ht
+  have r : ∀ v : Fin 14, (if G.degree v = 2 ∨ G.degree v = 3 then 38 else 42) ≤
+      (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) + 2 * (G.degree v * G.degree v) := fun v => by
+    have := ι G ht hc v; have := η G v
+    have l : G.degree v = 0 ∨ G.degree v = 1 ∨ G.degree v = 2 ∨ G.degree v = 3 ∨ G.degree v = 4 ∨ G.degree v = 5 := by omega
+    rcases l with h | h | h | h | h | h
+    · have := γ G ht hc v (by omega) Š; simp [h]; omega
+    · have := γ G ht hc v (by omega) ş; simp [h]; omega
+    · have := γ G ht hc v (by omega) ļ; simp [h]; omega
+    · have := γ G ht hc v (by omega) Ş; simp [h]; omega
+    · have := γ G ht hc v (by omega) Ŷ; simp [h]; omega
+    · have := γ G ht hc v (by omega) γ13; rw [h]; norm_num
+  have B : (∑ v : Fin 14, if G.degree v = 2 ∨ G.degree v = 3 then 38 else 42) ≤ 14 * (∑ x : Fin 14, G.degree x) := by
+    rw [← s, Ő, ← ö]; exact ë fun v _ => r v
+  have y : 532 ≤ ∑ v : Fin 14, if G.degree v = 2 ∨ G.degree v = 3 then 38 else 42 :=
+    (show 532 = ∑ _ : Fin 14, 38 by simp).trans_le (ë fun v _ => by split_ifs <;> omega)
+  have j : ∑ x : Fin 14, G.degree x = 38 := by omega
+  have a : ∀ v : Fin 14, G.degree v = 2 ∨ G.degree v = 3 := fun v => by
+    by_contra hn
+    have E : 532 < ∑ x : Fin 14, if G.degree x = 2 ∨ G.degree x = 3 then 38 else 42 :=
+      (show 532 = ∑ _ : Fin 14, 38 by simp).trans_lt (sum_lt_sum (fun x _ => by split_ifs <;> omega) ⟨v, mem_univ v, by simp [hn]⟩)
     omega
-  -- Must have a vertex v of degree 2 (since 3*14 = 42 > 38)
-  have hex2 : ∃ v : Fin 14, G.degree v = 2 := by
-    by_contra hno2
-    push Not at hno2
-    have h3 : ∀ x : Fin 14, G.degree x = 3 := fun x => (hall23 x).resolve_left (hno2 x)
+  have p : ∃ v : Fin 14, G.degree v = 2 := by
+    by_contra hno2; push Not at hno2
+    have h3 : ∀ x : Fin 14, G.degree x = 3 := fun x => (a x).resolve_left (hno2 x)
     have : ∑ x : Fin 14, G.degree x = 42 := by simp [h3]
     omega
-  -- Every neighbor of a deg-2 vertex has deg 2!
-  have hnbr2 : ∀ v u : Fin 14, G.degree v = 2 → G.Adj v u → G.degree u = 2 := by
-    intro v u hv hvu
-    have hBc : (Gᶜ.neighborFinset v).card = 11 := by have := nonnbr_card_eq G v; omega
-    have hBge := nonnbr_deg_sum_ge G ht hc v hBc e35_11
-    have hvid := nonnbr_edge_sum_eq G ht v
-    have hNsum : ∑ w ∈ G.neighborFinset v, G.degree w ≤ 4 := by omega
-    have hge2 : ∀ w ∈ G.neighborFinset v, 2 ≤ G.degree w := fun w _ => by
-      rcases hall23 w with h | h <;> omega
-    have hsum2 : ∑ _w ∈ G.neighborFinset v, 2 = 4 := by
-      simp [G.card_neighborFinset_eq_degree, hv]
+  have b : ∀ v u : Fin 14, G.degree v = 2 → G.Adj v u → G.degree u = 2 := fun v u hv hvu => by
+    have A := γ G ht hc v (by have := η G v; omega) ļ
+    have := ω G ht v
     by_contra hu2
-    have hu3 : 3 ≤ G.degree u := by rcases hall23 u with h | h <;> omega
-    have hgt4 : 4 < ∑ w ∈ G.neighborFinset v, G.degree w := by
-      rw [← hsum2]
-      exact Finset.sum_lt_sum hge2 ⟨u, (G.mem_neighborFinset v u).mpr hvu, by omega⟩
+    have z : 4 < ∑ w ∈ G.neighborFinset v, G.degree w :=
+      (show 4 = ∑ _ ∈ G.neighborFinset v, 2 by simp [G.card_neighborFinset_eq_degree, hv]).trans_lt
+        (sum_lt_sum (fun w _ => by rcases a w with h | h <;> omega)
+          ⟨u, (G.mem_neighborFinset v u).mpr hvu, by rcases a u with h | h <;> omega⟩)
     omega
-  obtain ⟨v0, hv0⟩ := hex2
-  have hN0c : (G.neighborFinset v0).card = 2 := by rw [G.card_neighborFinset_eq_degree, hv0]
-  obtain ⟨u1, u2, hu12, hN0eq⟩ := Finset.card_eq_two.mp hN0c
-  have hv0u1 : G.Adj v0 u1 := (G.mem_neighborFinset v0 u1).mp (by rw [hN0eq]; simp)
-  have hv0u2 : G.Adj v0 u2 := (G.mem_neighborFinset v0 u2).mp (by rw [hN0eq]; simp)
-  have hu1_deg : G.degree u1 = 2 := hnbr2 v0 u1 hv0 hv0u1
-  have hu2_deg : G.degree u2 = 2 := hnbr2 v0 u2 hv0 hv0u2
-  -- u1 and u2 are non-adjacent (triangle-free)
-  have hnu12 : ¬ G.Adj u1 u2 := fun h => ht _ (SimpleGraph.is3Clique_triple_iff.mpr ⟨hv0u1, hv0u2, h⟩)
-  -- Look at V2 = {x | G.degree x = 2}: since 2*n2 + 3*(14 - n2) = 38, n2 = 4!
+  obtain ⟨v0, hv0⟩ := p
+  obtain ⟨u1, u2, hu12, hN0eq⟩ := card_eq_two.mp (by rw [G.card_neighborFinset_eq_degree, hv0])
+  have c : G.Adj v0 u1 := (G.mem_neighborFinset v0 u1).mp (by rw [hN0eq]; simp)
+  have d : G.Adj v0 u2 := (G.mem_neighborFinset v0 u2).mp (by rw [hN0eq]; simp)
+  have i := b v0 u1 hv0 c
+  have g := b v0 u2 hv0 d
+  have m : ¬ G.Adj u1 u2 := fun h => ht _ (γ12.2 ⟨c, d, h⟩)
   let V2 := univ.filter (fun x : Fin 14 => G.degree x = 2)
   let V3 := univ.filter (fun x : Fin 14 => G.degree x = 3)
-  have hV2c : V2.card = 4 := by
-    have hdisj : Disjoint V2 V3 := by
-      rw [Finset.disjoint_left]; intro x h1 h2
-      have := (Finset.mem_filter.mp h1).2; have := (Finset.mem_filter.mp h2).2; omega
-    have hun : V2 ∪ V3 = univ := by
-      ext x; simp only [V2, V3, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-      exact hall23 x
-    have hc14 : V2.card + V3.card = 14 := by
-      have := congrArg Finset.card hun; rw [Finset.card_union_of_disjoint hdisj] at this; simpa using this
-    have hs38 : 2 * V2.card + 3 * V3.card = 38 := by
-      have h := hsum38
-      rw [← hun, Finset.sum_union hdisj] at h
-      have s2 : ∑ x ∈ V2, G.degree x = 2 * V2.card := by
-        calc ∑ x ∈ V2, G.degree x = ∑ _x ∈ V2, 2 := Finset.sum_congr rfl (fun x hx => (Finset.mem_filter.mp hx).2)
-          _ = 2 * V2.card := by simp [mul_comm]
-      have s3 : ∑ x ∈ V3, G.degree x = 3 * V3.card := by
-        calc ∑ x ∈ V3, G.degree x = ∑ _x ∈ V3, 3 := Finset.sum_congr rfl (fun x hx => (Finset.mem_filter.mp hx).2)
-          _ = 3 * V3.card := by simp [mul_comm]
-      omega
+  have e : Disjoint V2 V3 := γ4.2 fun x h1 h2 => by
+    have := (À.1 h1).2; have := (À.1 h2).2; omega
+  have n : V2 ∪ V3 = univ := by ext x; simp only [V2, V3, mem_union, mem_filter, mem_univ, true_and, iff_true]; exact a x
+  have C : V2.card + V3.card = 14 := by have := congrArg card n; rw [card_union_of_disjoint e] at this; simpa using this
+  have D : 2 * V2.card + 3 * V3.card = 38 := by
+    have h := j; rw [← n, sum_union e] at h
+    have s2 : ∑ x ∈ V2, G.degree x = 2 * V2.card := by calc _ = ∑ _ ∈ V2, 2 := ă rfl fun x hx => (À.1 hx).2
+      _ = _ := by simp [mul_comm]
+    have s3 : ∑ x ∈ V3, G.degree x = 3 * V3.card := by calc _ = ∑ _ ∈ V3, 3 := ă rfl fun x hx => (À.1 hx).2
+      _ = _ := by simp [mul_comm]
     omega
-  have hV3c : V3.card = 10 := by
-    have hdisj : Disjoint V2 V3 := by
-      rw [Finset.disjoint_left]; intro x h1 h2
-      have := (Finset.mem_filter.mp h1).2; have := (Finset.mem_filter.mp h2).2; omega
-    have hun : V2 ∪ V3 = univ := by
-      ext x; simp only [V2, V3, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and, iff_true]
-      exact hall23 x
-    have := congrArg Finset.card hun; rw [Finset.card_union_of_disjoint hdisj] at this; simp at this; omega
-  -- Take a 9-element subset of V3; by r34 it contains an independent 4-set I!
-  obtain ⟨W, hWV3, hWc⟩ := Finset.exists_subset_card_eq (show 9 ≤ V3.card by omega)
-  have hW_has4 : ∃ I : Finset (Fin 14), I ⊆ W ∧ Gᶜ.IsNClique 4 I := by
-    by_contra hno4
-    push Not at hno4
-    obtain ⟨H, hHtf, hHno, _⟩ := induced_subset_props G ht W hWc hno4
-    exact r34 H ⟨hHtf, hHno⟩
-  obtain ⟨I, hIW, hIcl⟩ := hW_has4
-  -- Combine {u1, u2} with I to get an independent 6-set!
-  have hdisj_u : ∀ u ∈ ({u1, u2} : Finset (Fin 14)), ∀ w ∈ I, ¬ G.Adj u w := by
-    intro u hu w hw hadj
-    have hu_deg : G.degree u = 2 := by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hu
-      rcases hu with rfl | rfl <;> assumption
-    have hw_deg : G.degree w = 3 := (Finset.mem_filter.mp (hWV3 (hIW hw))).2
-    have := hnbr2 u w hu_deg hadj
-    omega
-  have hu1_notI : u1 ∉ I := fun h => by
-    have := (Finset.mem_filter.mp (hWV3 (hIW h))).2; omega
-  have hu2_notI : u2 ∉ I := fun h => by
-    have := (Finset.mem_filter.mp (hWV3 (hIW h))).2; omega
-  have hcl5 : Gᶜ.IsNClique 5 (insert u1 I) := hIcl.insert fun w hw =>
-    ⟨fun h => hu1_notI (h ▸ hw), hdisj_u u1 (by simp) w hw⟩
-  have hcl6 : Gᶜ.IsNClique 6 (insert u2 (insert u1 I)) := hcl5.insert fun w hw => by
-    simp only [Finset.mem_insert] at hw
-    rcases hw with rfl | hw
-    · exact ⟨hu12.symm, fun h => hnu12 h.symm⟩
-    · exact ⟨fun h => hu2_notI (h ▸ hw), hdisj_u u2 (by simp) w hw⟩
-  exact hc _ hcl6
+  obtain ⟨W, hWV3, hWc⟩ := exists_subset_card_eq (show 9 ≤ V3.card by omega)
+  have f : ∃ I : Ü (Fin 14), I ⊆ W ∧ Gᶜ.IsNClique 4 I := by
+    by_contra hno4; push Not at hno4
+    obtain ⟨H, inst, hHtf, hHno, _⟩ := Å G ht W hWc hno4
+    exact ŋ H ⟨hHtf, hHno⟩
+  obtain ⟨I, hIW, hIcl⟩ := f
+  have o : Gᶜ.IsNClique 5 (insert u1 I) := hIcl.insert fun w hw => by
+    have t := (À.1 (hWV3 (hIW hw))).2
+    exact ⟨fun h => by subst h; omega, fun ha => by have := b u1 w i ha; omega⟩
+  have q : Gᶜ.IsNClique 6 (insert u2 (insert u1 I)) := o.insert fun w hw => by
+    rcases Ń.1 hw with rfl | hw
+    · exact ⟨hu12.symm, fun h => m h.symm⟩
+    · have t := (À.1 (hWV3 (hIW hw))).2
+      exact ⟨fun h => by subst h; omega, fun ha => by have := b u2 w g ha; omega⟩
+  exact hc _ q
 
-private lemma e36_15 (G : SimpleGraph (Fin 15)) (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 6) :
+lemma γ9 (G : Γ (Fin 15)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 6) :
     50 ≤ ∑ x : Fin 15, G.degree x := by
   by_contra! hlt
-  obtain ⟨k, hk⟩ := deg_sum_even G
-  have hid := sum_nonnbr_edge_sum_eq G ht
-  have hpt : ∀ v : Fin 15,
-      (if G.degree v = 2 ∨ G.degree v = 3 then 48 else 52) ≤
-        (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) +
-        2 * (G.degree v * G.degree v) := by
-    intro v
-    have hd := deg_lt_of_noIndep G ht hc v
-    have hB := nonnbr_card_lt G ht hc v r35
-    have hsum := nonnbr_card_eq G v
-    have hcases : G.degree v = 1 ∨ G.degree v = 2 ∨ G.degree v = 3 ∨ G.degree v = 4 ∨ G.degree v = 5 := by omega
-    rcases hcases with h1 | h2 | h3 | h4 | h5
-    · have hBc : (Gᶜ.neighborFinset v).card = 13 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e35_13
-      simp [h1]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 12 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e35_12
-      simp [h2]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 11 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e35_11
-      simp [h3]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 10 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e35_10
-      simp [h4]; omega
-    · have hBc : (Gᶜ.neighborFinset v).card = 9 := by omega
-      have hge := nonnbr_deg_sum_ge G ht hc v hBc e35_9
-      simp [h5]; omega
-  have htot : (∑ v : Fin 15, if G.degree v = 2 ∨ G.degree v = 3 then 48 else 52) ≤
-      15 * (∑ x : Fin 15, G.degree x) := by
-    rw [← hid, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum (fun v _ => hpt v)
-  have hge720 : 720 ≤ ∑ v : Fin 15, if G.degree v = 2 ∨ G.degree v = 3 then 48 else 52 := by
-    calc 720 = ∑ _v : Fin 15, 48 := by simp
-      _ ≤ _ := Finset.sum_le_sum (fun v _ => by split_ifs <;> omega)
-  have hsum48 : ∑ x : Fin 15, G.degree x = 48 := by omega
-  have hall23 : ∀ v : Fin 15, G.degree v = 2 ∨ G.degree v = 3 := by
-    intro v
-    by_contra hnot
-    have hlt_v : 48 < if G.degree v = 2 ∨ G.degree v = 3 then 48 else 52 := by simp [hnot]
-    have hgt : 720 < ∑ x : Fin 15, if G.degree x = 2 ∨ G.degree x = 3 then 48 else 52 := by
-      calc 720 = ∑ _x : Fin 15, 48 := by simp
-        _ < _ := Finset.sum_lt_sum (fun x _ => by split_ifs <;> omega) ⟨v, Finset.mem_univ v, hlt_v⟩
+  obtain ⟨k, hk⟩ := Ç G
+  have e := Â G ht
+  have c : ∀ v : Fin 15, (if G.degree v = 2 ∨ G.degree v = 3 then 48 else 52) ≤
+      (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) + 2 * (G.degree v * G.degree v) := fun v => by
+    have := ι G ht hc v; have := ρ G ht hc v γ7; have := η G v
+    have b : G.degree v = 1 ∨ G.degree v = 2 ∨ G.degree v = 3 ∨ G.degree v = 4 ∨ G.degree v = 5 := by omega
+    rcases b with h | h | h | h | h
+    · have := γ G ht hc v (by omega) Š; simp [h]; omega
+    · have := γ G ht hc v (by omega) ş; simp [h]; omega
+    · have := γ G ht hc v (by omega) ļ; simp [h]; omega
+    · have := γ G ht hc v (by omega) Ş; simp [h]; omega
+    · have := γ G ht hc v (by omega) Ŷ; simp [h]; omega
+  have i : (∑ v : Fin 15, if G.degree v = 2 ∨ G.degree v = 3 then 48 else 52) ≤ 15 * (∑ x : Fin 15, G.degree x) := by
+    rw [← e, Ő, ← ö]; exact ë fun v _ => c v
+  have f : 720 ≤ ∑ v : Fin 15, if G.degree v = 2 ∨ G.degree v = 3 then 48 else 52 :=
+    (show 720 = ∑ _ : Fin 15, 48 by simp).trans_le (ë fun v _ => by split_ifs <;> omega)
+  have d : ∑ x : Fin 15, G.degree x = 48 := by omega
+  have a : ∀ v : Fin 15, G.degree v = 2 ∨ G.degree v = 3 := fun v => by
+    by_contra hn
+    have j : 720 < ∑ x : Fin 15, if G.degree x = 2 ∨ G.degree x = 3 then 48 else 52 :=
+      (show 720 = ∑ _ : Fin 15, 48 by simp).trans_lt (sum_lt_sum (fun x _ => by split_ifs <;> omega) ⟨v, mem_univ v, by simp [hn]⟩)
     omega
-  have hle45 : ∑ x : Fin 15, G.degree x ≤ 45 := by
-    calc ∑ x : Fin 15, G.degree x ≤ ∑ _x : Fin 15, 3 :=
-          Finset.sum_le_sum (fun x _ => by rcases hall23 x with h | h <;> omega)
-      _ = 45 := by simp
+  have : ∑ x : Fin 15, G.degree x ≤ 45 :=
+    (sum_le_sum (g := fun _ : Fin 15 => 3) fun x _ => by rcases a x with h | h <;> omega).trans_eq (by simp)
   omega
 
-/-- Target 2 closure given R(3,6)<=18, e(3,6;16)>=32, e(3,6;17)>=40, and no 4-nbr ext of (3,6;16,32). -/
-theorem e37_21_of_hyp
-    (hr36 : ∀ H : SimpleGraph (Fin 18), ¬ (H.CliqueFree 3 ∧ Hᶜ.CliqueFree 6))
-    (he36_16 : ∀ H : SimpleGraph (Fin 16), H.CliqueFree 3 → Hᶜ.CliqueFree 6 → 64 ≤ ∑ x : Fin 16, H.degree x)
-    (he36_17 : ∀ H : SimpleGraph (Fin 17), H.CliqueFree 3 → Hᶜ.CliqueFree 6 → 80 ≤ ∑ x : Fin 17, H.degree x)
-    (hno32 : ∀ (G : SimpleGraph (Fin 21)), G.CliqueFree 3 → Gᶜ.CliqueFree 7 →
-      ∀ v : Fin 21, G.degree v = 4 → (∑ u ∈ G.neighborFinset v, G.degree u) ≤ 18 →
-      (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) = 64 → False) :
-    ∀ Q : SimpleGraph (Fin 21), Q.CliqueFree 3 →
-      (∑ x : Fin 21, (univ.filter (Q.Adj x)).card) < 102 →
-      ∃ s, Q.IsNIndepSet 7 s := by
-  intro Q hQ hsum_lt
-  by_contra hc
-  rw [← noIndep_iff_not_exists] at hc
-  have hdeg_eq : ∀ x : Fin 21, (univ.filter (Q.Adj x)).card = Q.degree x := fun x => by
-    rw [← Q.neighborFinset_eq_filter, Q.card_neighborFinset_eq_degree]
-  simp only [hdeg_eq] at hsum_lt
-  obtain ⟨k, hk⟩ := deg_sum_even Q
-  have hdeg_rng : ∀ v : Fin 21, 3 ≤ Q.degree v ∧ Q.degree v ≤ 6 := by
-    intro v
-    have hd := deg_lt_of_noIndep Q hQ hc v
-    have hB := nonnbr_card_lt Q hQ hc v hr36
-    have hsum := nonnbr_card_eq Q v
+
+
+def κ : ε Bool → ℕ
+  | [] => 0
+  | b::bs => 2 * κ bs + b.toNat
+
+lemma ſ (b : ε Bool) : κ b < 2 ^ b.length := by
+  induction b with | nil => decide | cons a l ih => cases a <;> (simp [κ, pow_succ]; omega)
+
+lemma Ğ (a b : ε Bool) : κ (a ++ b) = κ a + 2 ^ a.length * κ b := by
+  induction a with | nil => simp [κ] | cons c a ih => simp [κ, ih, pow_succ]; ring
+
+lemma à (n : ℕ) : κ (List.replicate n false) = 0 := by
+  induction n with | zero => rfl | succ n ih => simp [List.replicate_succ, κ, ih]
+
+lemma ē (n : ℕ) : κ (List.replicate n true) + 1 = 2 ^ n := by
+  induction n with | zero => rfl | succ n ih => simp [List.replicate_succ, κ, pow_succ]; omega
+
+def ζ {V : Type*} (G : Γ V) [Ξ G.Adj] : ε V → ε ℕ
+  | [] => []
+  | v::vs => κ (vs.map fun x => decide (G.Adj v x)) :: ζ G vs
+
+def Δ : ε ℕ → ε ℕ
+  | [] => []
+  | s::ss => 2 ^ ss.length * s :: Δ ss
+
+def υ (blocks base : ε ℕ) : ε ℕ :=
+  (2 ^ blocks.length - 1) :: (Δ blocks ++ base)
+
+lemma Ů {V : Type*} (G : Γ V) [Ξ G.Adj]
+    (c d : ε V) (hi : ∀ x ∈ c, ∀ y ∈ c, ¬ G.Adj x y) :
+    ζ G (c ++ d) =
+      Δ (c.map fun x => κ (d.map fun y => decide (G.Adj x y))) ++ ζ G d := by
+  induction c with
+  | nil => rfl
+  | cons a as ih =>
+    have e : as.map (fun x => decide (G.Adj a x)) = List.replicate as.length false :=
+      List.eq_replicate_iff.mpr ⟨by simp, fun x hx => by
+        obtain ⟨b, hb, rfl⟩ := ã.1 hx; simp [hi a (by simp) b (by simp [hb])]⟩
+    simp [ζ, Δ, Ğ, e, à,
+      ih (fun x hx y hy => hi x (by simp [hx]) y (by simp [hy]))]
+
+lemma Ē {V : Type*} (G : Γ V) [Ξ G.Adj]
+    (r : V) (a c : ε V) (d : ∀ x ∈ a, G.Adj r x)
+    (e : ∀ x ∈ c, ¬ G.Adj r x) (ht : G.CliqueFree 3) :
+    ζ G (r::a++c) = υ
+      (a.map fun x => κ (c.map fun y => decide (G.Adj x y))) (ζ G c) := by
+  have hf : a.map (fun x => decide (G.Adj r x)) = List.replicate a.length true :=
+    List.eq_replicate_iff.mpr ⟨by simp, fun x hx => by obtain ⟨b, hb, rfl⟩ := ã.1 hx; simp [d b hb]⟩
+  have hb : c.map (fun x => decide (G.Adj r x)) = List.replicate c.length false :=
+    List.eq_replicate_iff.mpr ⟨by simp, fun x hx => by obtain ⟨b, hb, rfl⟩ := ã.1 hx; simp [e b hb]⟩
+  have hi : ∀ x ∈ a, ∀ y ∈ a, ¬ G.Adj x y := fun x hx y hy h =>
+    Ļ ht r (d x hx) (d y hy) h.ne h
+  simp [ζ, υ, Ğ, hf, hb, à, Ů G a c hi]
+  have := ē a.length; omega
+
+def Û {V : Type*} [ô V] (vs : ε V) (s : Ü V) : ℕ :=
+  κ (vs.map fun x => decide (x ∈ s))
+
+lemma Č (b : Bool) (n : ℕ) : Nat.bit b n = 2 * n + b.toNat := by
+  cases b <;> simp [Nat.bit, Nat.two_mul]
+
+lemma Ý {V : Type*} (vs : ε V) (f g : V → Bool) :
+    κ (vs.map f) &&& κ (vs.map g) = 0 ↔ ∀ x ∈ vs, f x = true → g x = false := by
+  induction vs with
+  | nil => simp [κ]
+  | cons a l ih =>
+    simp only [List.map_cons, κ, ← Č, Nat.land_bit, List.forall_mem_cons]
+    rw [Č]; cases f a <;> cases g a <;> simp [ih]
+
+def Ŕ (p : ℕ × ℕ) : ℕ × ℕ := (2*p.1, p.2)
+def ŕ (p : ℕ × ℕ) : ℕ × ℕ := (2*p.1+1, p.2+1)
+
+def ξ : ε ℕ → ε (ℕ × ℕ)
+  | [] => [(0, 0)]
+  | m::rows =>
+    let t := ξ rows
+    t.map Ŕ ++ (t.filter fun p => m &&& p.1 == 0).map ŕ
+
+lemma ħ {V : Type*} [ô V] (vs : ε V) (s t : Ü V)
+    (h : ∀ x ∈ vs, x ∈ s ↔ x ∈ t) : Û vs s = Û vs t := by
+  unfold Û; congr 1; exact Ĺ fun x hx => by simp only [h x hx]
+
+lemma Ŗ {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (vs : ε V) (hn : vs.Nodup) {p : ℕ × ℕ} (hp : p ∈ ξ (ζ G vs)) :
+    ∃ S : Ü V, S ⊆ vs.toFinset ∧ Gᶜ.IsClique (S : Set V) ∧ p = (Û vs S, S.card) := by
+  induction vs generalizing p with
+  | nil => simp [ζ, ξ] at hp; exact ⟨∅, by simp, by simp, by simp [hp, Û, κ]⟩
+  | cons a l ih =>
+    have hn' := ĺ.1 hn
+    simp only [ζ, ξ, List.mem_append, List.mem_map, List.mem_filter] at hp
+    rcases hp with ⟨q, hq, rfl⟩ | ⟨q, ⟨hq, hd⟩, rfl⟩
+    · obtain ⟨S, hS, hI, rfl⟩ := ih hn'.2 hq
+      have ha : a ∉ S := fun h => hn'.1 (Î.1 (hS h))
+      exact ⟨S, by simpa using hS.trans (subset_insert a _), hI, by simp [Ŕ, Û, κ, ha]⟩
+    · obtain ⟨S, hS, hI, rfl⟩ := ih hn'.2 hq
+      have ha : a ∉ S := fun h => hn'.1 (Î.1 (hS h))
+      have hz := (Ý l (fun x => decide (G.Adj a x)) (fun x => decide (x ∈ S))).mp (Ŝ.1 hd)
+      have hi : Gᶜ.IsClique (insert a S : Ü V) := by
+        rw [coe_insert, isClique_insert_of_notMem ha]
+        exact ⟨hI, fun x hx => ⟨fun e => ha (e ▸ hx), fun adj => (of_decide_eq_false (hz x (Î.1 (hS hx)) (by simpa using adj))) hx⟩⟩
+      have hm := ħ l (insert a S) S (fun x hx => by simp [show x ≠ a from fun e => hn'.1 (e ▸ hx)])
+      refine ⟨insert a S, by simpa using insert_subset_insert a hS, hi, ?_⟩
+      simp [ŕ, Û, κ, Ĳ ha] at hm ⊢; omega
+
+lemma ð {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (vs : ε V) (hn : vs.Nodup) (S : Ü V) (hS : S ⊆ vs.toFinset) (hI : Gᶜ.IsClique (S : Set V)) :
+    (Û vs S, S.card) ∈ ξ (ζ G vs) := by
+  induction vs generalizing S with
+  | nil => have e : S = ∅ := subset_empty.mp (by simpa using hS); simp [e, ζ, ξ, Û, κ]
+  | cons a l ih =>
+    have hn' := ĺ.1 hn
+    simp only [ζ, ξ, List.mem_append, List.mem_map, List.mem_filter]
+    by_cases ha : a ∈ S
+    · let T := S.erase a
+      have hT : T ⊆ l.toFinset := fun x hx => by
+        have m := mem_erase.mp hx; exact Î.2 ((ł.1 (Î.1 (hS m.2))).resolve_left m.1)
+      have hI' := hI.subset (show (T : Set V) ⊆ (S : Set V) from erase_subset ..)
+      have c := ħ l S T (fun x hx => by simp [T, show x ≠ a from fun e => hn'.1 (e ▸ hx)])
+      have d : T.card + 1 = S.card := card_erase_add_one ha
+      right; refine ⟨(Û l T, T.card), ⟨ih hn'.2 T hT hI', Ŝ.2 ((Ý l _ _).mpr fun x _ hx => decide_eq_false fun hm => ?_)⟩, ?_⟩
+      · have b := mem_erase.mp hm; exact (hI ha b.2 b.1.symm).2 (Ă hx)
+      · simp [ŕ, Û, κ, ha, d] at c ⊢; omega
+    · have hT : S ⊆ l.toFinset := fun x hx =>
+        Î.2 ((ł.1 (Î.1 (hS hx))).resolve_left (fun e => ha (e ▸ hx)))
+      exact Or.inl ⟨_, ih hn'.2 S hT hI, by simp [Ŕ, Û, κ, ha]⟩
+
+def δ : ℕ → ℕ → ℕ
+  | 0, _ => 0
+  | n+1, x => (x % 2) + δ n (x / 2)
+
+def Φ (m : ℕ) : ε ℕ → ε ℕ
+  | [] => []
+  | x::xs => (x + m % 2) :: Φ (m / 2) xs
+
+def μ : ε ℕ → ε ℕ
+  | [] => []
+  | m::Ő => δ Ő.length m :: Φ m (μ Ő)
+
+def Ô {V : Type*} (G : Γ V) [Ξ G.Adj] (vs : ε V) (x : V) :=
+  (vs.filter fun y => decide (G.Adj x y)).length
+
+lemma ì (x : ℕ) : (2*x+1)/2 = x := by omega
+
+lemma ė {V : Type*} (vs : ε V) (f : V → Bool) :
+    δ vs.length (κ (vs.map f)) = (vs.filter f).length := by
+  induction vs with | nil => rfl | cons a l ih => cases ha : f a <;> simp [δ, κ, ha, ih, ì]; omega
+
+lemma ů {V : Type*} (vs : ε V) (f : V → Bool) (d : V → ℕ) :
+    Φ (κ (vs.map f)) (vs.map d) = vs.map (fun x => d x + (f x).toNat) := by
+  induction vs with | nil => rfl | cons a l ih => cases ha : f a <;> simp [Φ, κ, ha, ih, ì]
+
+lemma É {V : Type*} (G : Γ V) [Ξ G.Adj] (vs : ε V) :
+    (ζ G vs).length = vs.length := by induction vs with | nil => rfl | cons _ _ ih => simp [ζ, ih]
+
+lemma ä {V : Type*} (G : Γ V) [Ξ G.Adj] (vs : ε V) :
+    μ (ζ G vs) = vs.map (Ô G vs) := by
+  induction vs with
+  | nil => rfl
+  | cons a l ih =>
+    simp only [ζ, μ, É, ė, ih, ů, List.map_cons, List.cons.injEq]
+    exact ⟨by simp [Ô], Ĺ fun x _ => by by_cases h : G.Adj a x <;> simp [Ô, h, G.adj_comm x a]⟩
+
+lemma Ψ {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    {vs : ε V} (hn : vs.Nodup) (x : V) :
+    Ô G vs x = (vs.toFinset.filter (G.Adj x)).card := by
+  have h := List.toFinset_filter vs (fun y => decide (G.Adj x y))
+  simp only [ĝ] at h
+  rw [← h, ı (hn.filter _)]; rfl
+
+def Ø {V : Type*} (G : Γ V) (A : Ü V) (k : ℕ) :=
+  ∀ I ⊆ A, Gᶜ.IsClique (I : Set V) → I.card < k
+
+lemma Ģ {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (a : ε V) (x : V) :
+    κ (a.map fun y => decide (G.Adj x y)) = Û a (a.toFinset.filter (G.Adj x)) := by
+  unfold Û; congr 1; exact Ĺ fun y hy => by simp [hy]
+
+lemma Λ {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (ht : G.CliqueFree 3) (A : Ü V) (x : V) :
+    Gᶜ.IsClique ((A.filter (G.Adj x) : Ü V) : Set V) := by
+  rw [ġ]; intro y hy z hz hn
+  exact Ļ ht x (À.1 hy).2 (À.1 hz).2 hn
+
+def φ (k : ℕ) (isets : ε (ℕ × ℕ)) (cs : ε ℕ) : Bool :=
+  isets.all fun p => p.2 + (cs.filter fun v => v &&& p.1 == 0).length < k
+
+lemma Ć {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (A : Ü V) (k : ℕ) (hs : Ø G A k) (b a : ε V)
+    (hn : (b++a).Nodup) (d : (b++a).toFinset ⊆ A)
+    (hi : Gᶜ.IsClique (b.toFinset : Set V)) :
+    φ k (ξ (ζ G a)) (b.map fun x => κ (a.map fun y => decide (G.Adj x y))) := by
+  rw [φ, ß]; intro q hq
+  obtain ⟨hh, hb, hd⟩ := ŝ.1 hn
+  obtain ⟨S, hS, hI, rfl⟩ := Ŗ G a hb hq
+  let f (v : V) : Bool := κ (a.map fun y => decide (G.Adj v y)) &&& Û a S == 0
+  let F := b.filter f
+  have hF : ∀ x ∈ F, x ∈ b := fun x hx => (Ī.1 hx).1
+  have e : ∀ x ∈ F, ∀ y ∈ S, Gᶜ.Adj x y := fun x hx y hy => by
+    have hx' := Ī.1 hx; have hy' := Î.1 (hS hy)
+    exact ⟨hd x hx'.1 y hy', fun ha => of_decide_eq_false
+      ((Ý a _ _).mp (Ŝ.1 hx'.2) y hy' (by simpa using ha)) hy⟩
+  have h : F.toFinset ∪ S ⊆ A := union_subset
+    (fun x hx => d (by simp [hF x (Î.1 hx)]))
+    (fun x hx => d (by simp [Î.1 (hS hx)]))
+  have c : Gᶜ.IsClique ((F.toFinset ∪ S : Ü V) : Set V) := by
+    rw [coe_union, IsClique, Set.pairwise_union]
+    exact ⟨hi.subset fun x hx => Î.2 (hF x (Î.1 hx)), hI,
+      fun x hx y hy _ => ⟨e x (Î.1 hx) y hy, (e x (Î.1 hx) y hy).symm⟩⟩
+  have g : Disjoint F.toFinset S := γ4.2 fun x hx hy => (e x (Î.1 hx) x hy).ne rfl
+  have w := hs _ h c
+  rw [card_union_of_disjoint g, ı (hh.filter _)] at w
+  simp only [ĝ, List.filter_map, List.length_map]
+  change S.card + F.length < k; simpa only [F, Nat.add_comm S.card] using w
+
+lemma Ō {α : Type*} (l : ε α) (f g : α → Bool) :
+    κ (l.map f) &&& κ (l.map g) = κ (l.map fun x => f x && g x) := by
+  induction l with | nil => simp [κ] | cons a l ih => simp only [List.map_cons, κ, ← Č, Nat.land_bit, ih]
+
+lemma š {α : Type*} (l : ε α) (f g : α → Bool) :
+    κ (l.map f) ||| κ (l.map g) = κ (l.map fun x => f x || g x) := by
+  induction l with | nil => simp [κ] | cons a l ih => simp only [List.map_cons, κ, ← Č, Nat.lor_bit, ih]
+
+def τ (I : ε (ℕ × ℕ)) (a : ℕ) := κ (I.map fun p => a &&& p.1 == 0)
+def Þ (I : ε (ℕ × ℕ)) := κ (I.map fun _ => true)
+def Ë (k : ℕ) (I : ε (ℕ × ℕ)) (acc : ε ℕ) (j : ℕ) :=
+  κ (I.map fun p => decide (k ≤ p.2 + (acc.filter fun a => a &&& p.1 == 0).length + j))
+
+lemma Ţ (k : ℕ) (I : ε (ℕ × ℕ)) (a : ε ℕ) (j : ℕ) (h : k ≤ j) :
+    Ë k I a j = Þ I := by
+  unfold Ë Þ; congr 1
+  exact Ĺ fun p _ => by simp only [ĝ]; omega
+
+lemma ī (k : ℕ) (I : ε (ℕ × ℕ)) (a : ℕ) (b : ε ℕ) (j : ℕ) :
+    Ë k I (a::b) j = Ë k I b j ||| (τ I a &&& Ë k I b (j+1)) := by
+  unfold Ë τ; rw [Ō, š]; congr 1
+  exact Ĺ fun p _ => Bool.eq_iff_iff.mpr (by by_cases e : a &&& p.1 = 0 <;> (simp [e]; try omega))
+
+def ÿ (k : ℕ) (I : ε (ℕ × ℕ)) (acc : ε ℕ) : ℕ → ℕ → ε ℕ
+  | 0, _ => []
+  | n+1, j => Ë k I acc j :: ÿ k I acc n (j+1)
+
+def ŗ (u m : ℕ) : ε ℕ → ε ℕ
+  | [] => []
+  | a::as => (a ||| (m &&& as.headD u)) :: ŗ u m as
+
+lemma Ř (k : ℕ) (I : ε (ℕ × ℕ)) (b : ε ℕ) (a n j : ℕ) (h : k ≤ j+n) :
+    ŗ (Þ I) (τ I a) (ÿ k I b n j) = ÿ k I (a::b) n j := by
+  induction n generalizing j with
+  | zero => rfl
+  | succ n ih =>
+    simp only [ÿ, ŗ, List.cons.injEq]
+    refine ⟨?_, ih (j+1) (by omega)⟩
+    rw [ī]; cases n with | zero => simp [ÿ, Ţ k I b (j+1) (by omega)] | succ n => rfl
+
+lemma γ0 (k : ℕ) (I : ε (ℕ × ℕ)) (c : ε ℕ) (a : ℕ)
+    (h : φ k I (a::c)) : τ I a &&& Ë k I c 1 = 0 := by
+  apply (Ý I _ _).mpr; intro p hp e
+  have b := ß.1 h p hp
+  simp only [List.filter_cons, e, if_true, List.length_cons, ĝ] at b
+  exact decide_eq_false (by omega)
+
+def ù (opts : ε (ℕ × ℕ)) (u : ℕ) (ending : ε (ℕ × ℕ) → Bool) :
+    ℕ → ℕ → ε (ℕ × ℕ) → ε ℕ → ε (ε (ℕ × ℕ))
+  | 0, _, acc, _ => if ending acc then [acc] else []
+  | fuel+1, lo, acc, st => opts.flatMap fun a =>
+    if lo ≤ a.1 && a.2 &&& st.headD u == 0 then
+      ù opts u ending fuel a.1 (a::acc) (ŗ u a.2 st) else []
+
+lemma ě (g : ε (ℕ × ℕ)) (I : ε (ℕ × ℕ)) (k : ℕ) (hk : 0 < k)
+    (e : ε (ℕ × ℕ) → Bool) (c d : ε (ℕ × ℕ)) (lo : ℕ)
+    (hc : ∀ a ∈ c, a ∈ g) (f : ∀ a ∈ c, a.2 = τ I a.1)
+    (hl : ∀ a ∈ c, lo ≤ a.1) (hs : c.Pairwise (fun a b => a.1 ≤ b.1))
+    (hg : ∀ u w, c = u ++ w → φ k I ((u.reverse ++ d).map Prod.fst)) (hf : e (c.reverse ++ d)) :
+    c.reverse ++ d ∈ ù g (Þ I) e c.length lo d (ÿ k I (d.map Prod.fst) k 1) := by
+  induction c generalizing d lo with
+  | nil => simpa [ù, hf] using hf
+  | cons a rest ih =>
+    simp only [List.length_cons, ù, List.mem_flatMap]
+    refine ⟨a, hc a (by simp), ?_⟩
+    have hd : (ÿ k I (d.map Prod.fst) k 1).headD (Þ I) = Ë k I (d.map Prod.fst) 1 := by
+      cases k with | zero => omega | succ k => rfl
+    have an := f a (by simp)
+    have i := γ0 k I (d.map Prod.fst) a.1 (by simpa using hg [a] rest rfl)
+    simp only [hl a (by simp), decide_true, Bool.true_and, an, hd, i, beq_self_eq_true, if_true,
+      Ř k I (d.map Prod.fst) a.1 k 1 (by omega)]
+    simpa [List.append_assoc] using ih (a::d) a.1 (fun x hx => hc x (by simp [hx]))
+      (fun x hx => f x (by simp [hx])) (İ.1 hs).1 (İ.1 hs).2
+      (fun u w h => by simpa [List.append_assoc] using hg (a::u) w (by simp [h]))
+      (by simpa [List.append_assoc] using hf)
+
+def χ {V : Type*} (G : Γ V) [Ξ G.Adj] (base front : ε V) :=
+  front.map fun x => κ (base.map fun y => decide (G.Adj x y))
+
+def Ä (k d : ℕ) (base : ε ℕ) : ε ℕ :=
+  ((ξ base).filter fun p => d ≤ p.2 + 1 && p.2 + 1 < k).map Prod.fst
+
+def Ľ (k d : ℕ) (base : ε ℕ) :=
+  (Ä k d base).map fun x => (x, τ (ξ base) x)
+
+def Ű (k d : ℕ) (base : ε ℕ) : ε (ε ℕ) :=
+  let ending := fun cs : ε (ℕ × ℕ) => (μ (υ (cs.reverse.map Prod.fst) base)).all (d ≤ ·)
+  (ù (Ľ k d base) (Þ (ξ base)) ending d 0 [] (ÿ k (ξ base) [] k 1)).map
+    (fun cs => υ (cs.reverse.map Prod.fst) base)
+
+def Õ (k d : ℕ) (b cs : ε ℕ) : Prop :=
+  cs.length = d ∧ (∀ x ∈ cs, x ∈ Ä k d b) ∧ φ k (ξ b) cs = true ∧
+  cs.Pairwise (· ≤ ·) ∧ (μ (υ cs b)).all (d ≤ ·) = true
+
+lemma ľ {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (A : Ü V) (k d : ℕ) (ht : G.CliqueFree 3) (hs : Ø G A k)
+    (r : V) (c b : ε V) (hn : (r::c++b).Nodup)
+    (j : (r::c++b).toFinset = A) (hd : c.length = d)
+    (ha : ∀ x ∈ c, G.Adj r x) (hb : ∀ x ∈ b, ¬ G.Adj r x)
+    (l : ∀ x ∈ c, d ≤ Ô G b x + 1 ∧ Ô G b x + 1 < k)
+    (B : ∀ x ∈ A, d ≤ (A.filter (G.Adj x)).card)
+    (i : (χ G b c).Pairwise (· ≤ ·)) :
+    let cs := χ G b c
+    Õ k d (ζ G b) cs ∧ ζ G (r::c++b) = υ cs (ζ G b) ∧
+    ζ G (r::c++b) ∈ Ű k d (ζ G b) := by
+  intro cs
+  have split := Ē G r c b ha hb ht
+  change ζ G (r::c++b) = υ cs (ζ G b) at split
+  have p := (ŝ.1 (ĺ.1 hn).2).2.1
+  have hc : ∀ s ∈ cs, s ∈ Ä k d (ζ G b) := fun s mem => by
+    obtain ⟨x, hx, rfl⟩ := ã.1 mem
+    let S := b.toFinset.filter (G.Adj x)
+    have D := ð G b p S (filter_subset ..) (Λ G ht _ x)
+    have m := l x hx; rw [Ψ G p] at m
+    change κ (b.map fun y => decide (G.Adj x y)) ∈ _
+    rw [Ģ]
+    exact ã.2 ⟨_, Ī.2 ⟨D, by simpa [S] using m⟩, rfl⟩
+  have f : ∀ u w, cs = u ++ w → φ k (ξ (ζ G b)) u := fun u w h => by
+    let sl := c.take u.length
+    have hu : χ G b sl = u := by
+      change (c.take u.length).map _ = u
+      rw [List.map_take, show c.map _ = u ++ w from h, List.take_left]
+    have q := (List.take_sublist u.length c).append (List.Sublist.refl b)
+    have v : (sl ++ b).Nodup := (ĺ.1 hn).2.sublist q
+    have C : (sl ++ b).toFinset ⊆ A := fun x hx => by
+      rw [← j]; exact Î.2 (List.mem_cons_of_mem _ (q.subset (Î.1 hx)))
+    have ha' : ∀ x ∈ sl, G.Adj r x := fun x hx => ha x ((List.take_sublist u.length c).subset hx)
+    have t : Gᶜ.IsClique (sl.toFinset : Set V) := by
+      rw [ġ]; intro x hx y hy hxy
+      exact Ļ ht r (ha' x (Î.1 hx)) (ha' y (Î.1 hy)) hxy
+    rw [← hu]; exact Ć G A k hs sl b v C t
+  have g : (μ (υ cs (ζ G b))).all (d ≤ ·) = true := by
+    rw [← split, ä, ß]; intro n hh
+    obtain ⟨x, hx, rfl⟩ := ã.1 hh
+    simpa only [ĝ, Ψ G hn, j] using B x (j ▸ Î.2 hx)
+  have z : cs.length = d := by simp [cs, χ, hd]
+  refine ⟨⟨z, hc, f cs [] (by simp), i, g⟩, split, ?_⟩
+  let base' := ζ G b
+  let e (x : ℕ) := (x, τ (ξ base') x)
+  let ts := cs.map e
+  have o (ss : ε ℕ) : (ss.map e).map Prod.fst = ss := by simp [e, Function.comp_def]
+  have tg : ∀ a ∈ ts, a ∈ Ľ k d base' := fun a ma => by
+    obtain ⟨x, hx, rfl⟩ := ã.1 ma; exact ã.2 ⟨x, hc x hx, rfl⟩
+  have gg : ∀ u w, ts = u ++ w → φ k (ξ base') (u.reverse.map Prod.fst) := fun u w h => by
+    let sl := cs.take u.length
+    have hu : sl.map e = u := by
+      change (cs.take u.length).map e = u
+      rw [List.map_take, show cs.map e = u ++ w from h, List.take_left]
+    rw [← hu, List.map_reverse, o]
+    simpa [φ] using f sl (cs.drop u.length) (List.take_append_drop u.length cs).symm
+  rw [split]; apply ã.2; refine ⟨ts.reverse, ?_, by simp [ts, o]⟩
+  have hk : 0 < k := hs ∅ (by simp) (by simp)
+  simpa only [List.append_nil, show ts.length = d by simp [ts, z], List.map_nil] using
+    ě (Ľ k d base') (ξ base') k hk _ ts [] 0 tg
+      (fun a ha => by obtain ⟨x, _, rfl⟩ := ã.1 ha; rfl) (by simp) (List.pairwise_map.mpr i)
+      (by simpa using gg) (by simpa only [List.append_nil, List.reverse_reverse, ts, o, base'] using g)
+
+def í (norm : ε ℕ → ε ℕ) : ℕ → ℕ → ℕ → ε (ε ℕ)
+  | 0, _, _ => []
+  | k+1, n, cap => if n = 0 then [[]] else
+    ((List.range (min cap (min k (n-1)) + 1)).flatMap fun d =>
+      (í norm k (n-1-d) (k-1)).flatMap fun base => (Ű (k+1) d base).map norm).eraseDups
+
+lemma Ę {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (N : Ü V) (e : ε V) :
+    ∃ l : ε V, l.Nodup ∧ l.toFinset = N ∧ (χ G e l).Pairwise (· ≤ ·) := by
+  let f (x : V) := κ (e.map fun y => decide (G.Adj x y))
+  let d (a b : V) := decide (f a ≤ f b)
+  let l := N.toList.mergeSort d
+  have h := List.mergeSort_perm N.toList d
+  refine ⟨l, h.nodup_iff.mpr N.nodup_toList, by ext x; simp [l], ?_⟩
+  have i (a b c) : d a b → d b c → d a c := by simp only [d, ĝ]; omega
+  have g (a b) : d a b || d b a := by simp [d, le_total]
+  apply List.pairwise_map.mpr
+  simpa only [d, ĝ] using List.pairwise_mergeSort i g N.toList
+
+lemma ğ {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (ht : G.CliqueFree 3) (k : ℕ) (A : Ü V) (v : A.Nonempty) (l : ℕ) (hs : Ø G A (k+1))
+    (hu : ∃ x ∈ A, (A.filter (G.Adj x)).card ≤ l) :
+    ∃ (r : V) (N B : Ü V) (d : ℕ), r ∈ A ∧ N = A.filter (G.Adj r) ∧ B = A \ insert r N ∧ d = N.card ∧
+      d ≤ l ∧ d ≤ k ∧ B.card + d + 1 = A.card ∧ Ø G B k ∧
+      ∀ (a : ε V), a.Nodup → a.toFinset = B →
+        ∃ (vs : ε V) (cs : ε ℕ), vs.Nodup ∧ vs.toFinset = A ∧
+          Õ (k+1) d (ζ G a) cs ∧ ζ G vs = υ cs (ζ G a) ∧
+          ζ G vs ∈ Ű (k+1) d (ζ G a) := by
+  obtain ⟨r, hr, hmin⟩ := A.exists_min_image (fun x => (A.filter (G.Adj x)).card) v
+  let N := A.filter (G.Adj r); let B := A \ insert r N; let d := N.card
+  have p : r ∉ N := by simp [N]
+  have f : N ⊆ A := filter_subset ..; have t : B ⊆ A := sdiff_subset
+  have hu' : d ≤ l := by obtain ⟨x, hx, hh⟩ := hu; exact (hmin x hx).trans hh
+  have u : d ≤ k := Nat.le_of_lt_succ (hs N f (Λ G ht A r))
+  have m : B.card + d + 1 = A.card := by
+    have hh := card_sdiff_add_card_eq_card (insert_subset hr f); rw [Ĳ p] at hh; omega
+  have rB : r ∉ B := by simp [B]
+  have c : ∀ x ∈ B, ¬ G.Adj r x := fun x hx ha =>
+    (ŏ.1 hx).2 (mem_insert_of_mem (À.2 ⟨(ŏ.1 hx).1, ha⟩))
+  have q : Ø G B k := fun S hS hI => by
+    have rn : r ∉ S := fun h => rB (hS h)
+    have n : Gᶜ.IsClique (insert r S : Ü V) := by
+      rw [coe_insert, isClique_insert_of_notMem rn]
+      exact ⟨hI, fun x hx => ⟨fun e => rn (e ▸ hx), c x (hS hx)⟩⟩
+    have hh := hs (insert r S) (insert_subset hr (hS.trans t)) n
+    rw [Ĳ rn] at hh; omega
+  refine ⟨r, N, B, d, hr, rfl, rfl, rfl, hu', u, m, q, fun a hbn hb => ?_⟩
+  obtain ⟨front, hfn, hf, sorted_⟩ := Ę G N a
+  have ha : ∀ x ∈ front, G.Adj r x := fun x hx => (À.1 (hf ▸ Î.2 hx)).2
+  have i : ∀ x ∈ a, ¬ G.Adj r x := fun x hx => c x (hb ▸ Î.2 hx)
+  have s : front.length = d := by rw [← ı hfn, hf]
+  have b : (r::front++a).Nodup := ĺ.2
+    ⟨by change r ∉ front++a; rw [List.mem_append, not_or]
+        exact ⟨fun h => p (hf ▸ Î.2 h), fun h => rB (hb ▸ Î.2 h)⟩,
+     ŝ.2 ⟨hfn, hbn, fun x hx y hy e => i y hy (e ▸ ha x hx)⟩⟩
+  have g : (r::front++a).toFinset = A := by
+    ext x; simp only [List.toFinset_cons, List.toFinset_append, hf, hb, B, mem_insert, mem_union, mem_sdiff]
+    have h1 : x = r → x ∈ A := fun h => h ▸ hr
+    have h2 : x ∈ N → x ∈ A := fun h => f h
+    grind
+  have j : ∀ x ∈ front, d ≤ Ô G a x + 1 ∧ Ô G a x + 1 < k+1 := fun x hx => by
+    have xN : x ∈ N := hf ▸ Î.2 hx
+    have o := ha x hx
+    have eq : A.filter (G.Adj x) = insert r (B.filter (G.Adj x)) := by
+      ext y; simp only [mem_filter, mem_insert, mem_sdiff, B]
+      constructor
+      · rintro ⟨yA, xy⟩
+        by_cases yr : y = r
+        · exact Or.inl yr
+        · exact Or.inr ⟨⟨yA, not_or.mpr ⟨yr, fun yN => Ļ ht r o (À.1 yN).2 xy.ne xy⟩⟩, xy⟩
+      · rintro (rfl | ⟨⟨yA, _⟩, xy⟩)
+        · exact ⟨hr, o.symm⟩
+        · exact ⟨yA, xy⟩
+    have mm := hmin x (f xN); have mx := hs (A.filter (G.Adj x)) (filter_subset ..) (Λ G ht A x)
+    rw [eq, Ĳ (fun h => rB (À.1 h).1)] at mm mx
+    rw [Ψ G hbn, hb]; exact ⟨mm, mx⟩
+  obtain ⟨hcs, enc, gr⟩ := ľ G A (k+1) d ht hs r front a b g s ha i j hmin sorted_
+  exact ⟨r::front++a, χ G a front, b, g, hcs, enc, gr⟩
+
+lemma Ā {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (ht : G.CliqueFree 3) (c : ε ℕ → ε ℕ)
+    (e : ∀ l : ε V, ∃ l' : ε V, l'.Perm l ∧ ζ G l' = c (ζ G l))
+    (k : ℕ) (A : Ü V) (a : ℕ) (hs : Ø G A k)
+    (hu : A.Nonempty → ∃ x ∈ A, (A.filter (G.Adj x)).card ≤ a) :
+    ∃ vs : ε V, vs.Nodup ∧ vs.toFinset = A ∧ ζ G vs ∈ í c k A.card a := by
+  induction k generalizing A a with
+  | zero => have h := hs ∅ (by simp) (by simp); simp at h
+  | succ k ih =>
+    by_cases empty : A = ∅
+    · subst A; exact ⟨[], by simp, by simp, by simp [ζ, í]⟩
+    have b := nonempty_iff_ne_empty.mpr empty
+    obtain ⟨_, _, B, d, _, _, _, _, hu', hdk, hBcard, noK, hmk⟩ := ğ G ht k A b a hs (hu b)
+    obtain ⟨base, hbn, hb, cls⟩ := ih B (k-1) noK (fun ⟨x, hx⟩ => by
+      have := noK (B.filter (G.Adj x)) (filter_subset ..) (Λ G ht B x); exact ⟨x, hx, by omega⟩)
+    obtain ⟨vs, cs, nodup, cover, _, _, grown⟩ := hmk base hbn hb
+    obtain ⟨l, hperm, heq⟩ := e vs
+    refine ⟨l, hperm.nodup_iff.mpr nodup, by rw [← cover]; ext x; exact List.mem_toFinset.trans (hperm.mem_iff.trans List.mem_toFinset.symm), ?_⟩
+    rw [heq, í, if_neg (card_ne_zero.mpr b)]
+    exact List.mem_eraseDups.mpr (List.mem_flatMap.mpr ⟨d, List.mem_range.mpr (by omega),
+      List.mem_flatMap.mpr ⟨ζ G base, by simpa only [show A.card-1-d = B.card by omega] using cls,
+        ã.2 ⟨_, grown, rfl⟩⟩⟩)
+
+def Ò {α : Type*} : ℕ → ε α → ε α
+  | 0, x::y::xs => y::x::xs
+  | i+1, x::xs => x::Ò i xs
+  | _, l => l
+
+lemma ţ {α : Type*} (i : ℕ) (l : ε α) : (Ò i l).Perm l := by
+  induction i generalizing l with
+  | zero => cases l with | nil => rfl | cons a l => cases l with | nil => rfl | cons b l => exact List.Perm.swap a b l
+  | succ i ih => cases l with | nil => rfl | cons a l => exact List.Perm.cons a (ih l)
+
+def ú : ℕ → ℕ → ℕ
+  | 0, x => 4*(x/4)+2*(x%2)+((x/2)%2)
+  | i+1, x => 2*ú i (x/2)+x%2
+
+lemma Ť (i : ℕ) (l : ε Bool) (h : i+2 ≤ l.length) :
+    κ (Ò i l) = ú i (κ l) := by
+  induction i generalizing l with
+  | zero =>
+    obtain ⟨a, b, l, rfl⟩ : ∃ a b t, l = a::b::t := by
+      cases l with | nil => simp at h | cons a l => cases l with | nil => simp at h | cons b t => exact ⟨_,_,_,rfl⟩
+    cases a <;> cases b <;> simp [Ò, κ, ú] <;> omega
+  | succ i ih =>
+    cases l with
+    | nil => simp at h
+    | cons a t => have e := ih t (by simp at h; omega); cases a <;> simp [Ò, κ, ú, ì, e]
+
+lemma ű {α β : Type*} (f : α → β) (i : ℕ) (l : ε α) :
+    (Ò i l).map f = Ò i (l.map f) := by
+  induction i generalizing l with
+  | zero => cases l with | nil => rfl | cons a l => cases l <;> rfl
+  | succ i ih => cases l with | nil => rfl | cons a l => simp [Ò, ih]
+
+def û : ℕ → ε ℕ → ε ℕ
+  | 0, p::q::rs => (p%2+2*q)::(p/2)::rs
+  | i+1, p::rs => ú i p :: û i rs
+  | _, l => l
+
+lemma ń {V : Type*} (G : Γ V) [Ξ G.Adj]
+    (i : ℕ) (l : ε V) (h : i+2 ≤ l.length) : ζ G (Ò i l) = û i (ζ G l) := by
+  induction i generalizing l with
+  | zero =>
+    obtain ⟨a, b, t, rfl⟩ : ∃ a b t, l = a::b::t := by
+      cases l with | nil => simp at h | cons a l => cases l with | nil => simp at h | cons b t => exact ⟨_,_,_,rfl⟩
+    by_cases adj : G.Adj a b <;> simp [Ò, û, ζ, κ, adj, G.adj_comm b a, Nat.add_comm]; omega
+  | succ i ih =>
+    cases l with
+    | nil => simp at h
+    | cons a t =>
+      have hi : i+2 ≤ t.length := by simp at h; omega
+      simp only [Ò, ζ, ű, û, List.cons.injEq]
+      exact ⟨Ť i _ (by simpa using hi), ih t hi⟩
+
+def å (swaps rows : ε ℕ) :=
+  swaps.foldl (fun l i => if i+2 ≤ l.length then û i l else l) rows
+
+lemma á {V : Type*} (G : Γ V) [Ξ G.Adj]
+    (a : ε ℕ) (l : ε V) : ∃ l', l'.Perm l ∧ ζ G l' = å a (ζ G l) := by
+  induction a generalizing l with
+  | nil => exact ⟨l, .refl _, rfl⟩
+  | cons i is ih =>
+    by_cases hi : i+2 ≤ l.length
+    · obtain ⟨t, ht, he⟩ := ih (Ò i l)
+      exact ⟨t, ht.trans (ţ ..), by simpa [å, É, hi, ń G i l hi] using he⟩
+    · simpa [å, É, hi] using ih l
+
+lemma Ù (g : ε ℕ) : (μ g).length = g.length := by
+  have b (xs : ε ℕ) (m : ℕ) : (Φ m xs).length = xs.length := by
+    induction xs generalizing m with | nil => rfl | cons a xs ih => simp [Φ, ih]
+  induction g with | nil => rfl | cons a g ih => simp [μ, b, ih]
+
+lemma Ų (xs : ε ℕ) (m : ℕ) : (Φ m xs).sum = xs.sum + δ xs.length m := by
+  induction xs generalizing m with | nil => rfl | cons a xs ih => simp [Φ, δ, ih]; omega
+
+def ν : ε ℕ → ℕ
+  | [] => 0
+  | m::t => δ t.length m + ν t
+
+lemma ť (a : ε ℕ) : (μ a).sum = 2 * ν a := by
+  induction a with | nil => rfl | cons m t ih => simp [μ, ν, Ų, Ù, ih]; omega
+
+lemma Ņ (n a j : ℕ) : δ (j+n) (2^j*a) = δ n a := by
+  induction j with
+  | zero => simp
+  | succ j ih => rw [Nat.succ_add, δ, show 2^(j+1)*a = 2*(2^j*a) by rw [pow_succ]; ring]; simp [ih]
+
+lemma ř (d n : ℕ) : δ (d+n) (2^d-1) = d := by
+  induction d with
+  | zero =>
+    have h (t : ℕ) : δ t 0 = 0 := by induction t with | zero => rfl | succ k ih => simp [δ, ih]
+    simp [h]
+  | succ d ih =>
+    have hp : 0 < 2^d := Nat.two_pow_pos _
+    rw [Nat.succ_add, δ, show 2^(d+1)-1 = 2*(2^d-1)+1 by rw [pow_succ]; omega, ì, ih]; omega
+
+lemma Ú (xs : ε ℕ) : (Δ xs).length = xs.length := by
+  induction xs with | nil => rfl | cons a xs ih => simp [Δ, ih]
+
+lemma Æ (xs b : ε ℕ) : ν (υ xs b) =
+    xs.length + (xs.map (δ b.length)).sum + ν b := by
+  have h (ls : ε ℕ) : ν (Δ ls ++ b) = (ls.map (δ b.length)).sum + ν b := by
+    induction ls with
+    | nil => simp [Δ]
+    | cons a ls ih => simp [Δ, ν, Ú, Ņ, ih, Nat.add_assoc]
+  simp [υ, ν, Ú, ř, h, Nat.add_assoc]
+
+lemma ü (b : ε ℕ) {a : ℕ × ℕ} (ha : a ∈ ξ b) :
+    δ b.length a.1 = a.2 := by
+  induction b generalizing a with
+  | nil => obtain rfl := List.mem_singleton.mp ha; rfl
+  | cons m b ih =>
+    simp only [ξ, List.mem_append, List.mem_map, List.mem_filter] at ha
+    rcases ha with ⟨t, ht, rfl⟩ | ⟨t, ⟨ht, _⟩, rfl⟩
+    · simp [Ŕ, δ, ih ht]
+    · simp [ŕ, δ, ì, ih ht]; omega
+
+
+
+def θ : ℕ → ℕ → ε ℕ
+  | 0, _ => []
+  | n+1, z => (z % 16) :: θ n (z / 16)
+
+abbrev ñ := (ℕ × ℕ) × ℕ
+
+def æ (base : ℕ) : ε (ℕ × ℕ) → ℕ → ε ñ
+  | [], _ => []
+  | p :: ps, z =>
+    if base == 0 then (p, 1) :: æ base ps 0
+    else
+      let w := z % base
+      if w == 0 then æ base ps (z / base) else (p, w) :: æ base ps (z / base)
+
+lemma ņ (a : ℕ) (xs : ε (ℕ × ℕ)) (z : ℕ) :
+    ∀ w ∈ æ a xs z, w.1 ∈ xs := by
+  induction xs generalizing z with
+  | nil => simp [æ]
+  | cons p ps ih =>
+    intro w hw; simp only [æ] at hw
+    split at hw
+    · rcases ł.1 hw with rfl | h
+      · exact .head _
+      · exact .tail _ (ih 0 w h)
+    · split at hw
+      · exact .tail _ (ih (z / a) w hw)
+      · rcases ł.1 hw with rfl | h
+        · exact .head _
+        · exact .tail _ (ih (z / a) w h)
+
+def ó (b : ε ℕ) (base minSz z : ℕ) : ε ñ :=
+  æ base ((ξ b).filter (fun p => minSz ≤ p.2)) z
+
+lemma Ω (b : ε ℕ) (base minSz z : ℕ) :
+    ∀ w ∈ ó b base minSz z, w.1 ∈ ξ b := fun w hw =>
+  (Ī.1 (ņ base _ z w hw)).1
+
+def Ö (W : ε ñ) (x : ℕ) : ℕ :=
+  ((W.filter (fun w => x &&& w.1.1 == 0)).map Prod.snd).sum
+
+def é (k : ℕ) (W : ε ñ) : ℕ :=
+  (W.map fun w => (k - 1 - w.1.2) * w.2).sum
+
+def Í (f : ℕ → Bool) (x : ℕ) := (f x).toNat
+
+def ψ (k : ℕ) (b : ε ℕ) (U : ε ℕ) (d : ℕ) (f : ℕ → Bool)
+    (cap budget ew xw low : ℕ) (W : ε ñ) : Bool :=
+  U.all (fun x => decide (low ≤ δ b.length x * ew + Í f x * xw + Ö W x)) &&
+  decide (budget * ew + cap * xw + é k W < d * low)
+
+lemma ĳ (w : ñ) (W : ε ñ) (cs : ε ℕ) :
+    (cs.map (Ö (w::W))).sum =
+    (cs.filter (fun x => x &&& w.1.1 == 0)).length * w.2 + (cs.map (Ö W)).sum := by
+  induction cs with
+  | nil => simp
+  | cons x cs ih =>
+    by_cases e : x &&& w.1.1 = 0 <;> simp [Ö, e, Nat.succ_mul] at ih ⊢ <;> omega
+
+lemma Ň (k : ℕ) (b cs : ε ℕ) (W : ε ñ)
+    (a : ∀ w ∈ W, w.1 ∈ ξ b) (c : φ k (ξ b) cs = true) :
+    (cs.map (Ö W)).sum ≤ é k W := by
+  induction W with
+  | nil => have h : Ö [] = fun _ => 0 := rfl; simp [h, é]
+  | cons w W ih =>
+    have d := ih (fun t ht => a t (.tail _ ht))
+    have hm := Ă (ß.1 c w.1 (a w (.head _)))
+    have lh := Nat.mul_le_mul_right w.2 (show (cs.filter (fun x => x &&& w.1.1 == 0)).length ≤ k - 1 - w.1.2 by omega)
+    rw [ĳ]; change _ ≤ (k - 1 - w.1.2) * w.2 + é k W; omega
+
+lemma ň (b : ε ℕ) (f : ℕ → Bool) (ew xw low : ℕ) (W : ε ñ)
+    (cs : ε ℕ) (h : ∀ x ∈ cs, low ≤ δ b.length x * ew + Í f x * xw + Ö W x) :
+    cs.length * low ≤ (cs.map (δ b.length)).sum * ew +
+      (cs.map (Í f)).sum * xw + (cs.map (Ö W)).sum := by
+  induction cs with
+  | nil => simp
+  | cons c cs ih =>
+    have hh := ih (fun x hx => h x (.tail _ hx)); have hc := h c (.head _)
+    simp only [List.length_cons, Nat.succ_mul, List.map_cons, List.sum_cons, Nat.add_mul]; omega
+
+lemma Ě (k : ℕ) (b cs U : ε ℕ) (d : ℕ)
+    (i : cs.length = d) (h : ∀ x ∈ cs, x ∈ U) (g : φ k (ξ b) cs = true)
+    (f : ℕ → Bool) (cap budget ew xw low : ℕ) (W : ε ñ)
+    (a : ∀ w ∈ W, w.1 ∈ ξ b)
+    (c : ψ k b U d f cap budget ew xw low W = true)
+    (l : (cs.map (δ b.length)).sum * ew ≤ budget * ew)
+    (j : (cs.map (Í f)).sum ≤ cap) : False := by
+  obtain ⟨opts, last⟩ := ŭ.1 c
+  have m := Ň k b cs W a g
+  have e := ň b f ew xw low W cs (fun x hx => Ă (ß.1 opts x (h x hx)))
+  have he := l
+  have hf := Nat.mul_le_mul_right xw j
+  have hl := Ă last
+  rw [i] at e; omega
+
+lemma Ê (b cs : ε ℕ) (d maxE : ℕ) (a : Õ 6 d b cs)
+    (f : ℕ → Bool) (cap ew xw low : ℕ) (W : ε ñ) (c : ∀ w ∈ W, w.1 ∈ ξ b)
+    (e : ψ 6 b (Ä 6 d b) d f cap (maxE - ν b - d) ew xw low W = true)
+    (g : (cs.map (Í f)).sum ≤ cap) : maxE + 1 ≤ ν (υ cs b) := by
+  by_contra! hlt
+  have h : (cs.map (δ b.length)).sum ≤ maxE - ν b - d := by
+    have := Æ cs b; rw [a.1] at this; omega
+  exact Ě 6 b cs (Ä 6 d b) d a.1 a.2.1 a.2.2.1 f cap (maxE - ν b - d) ew xw low W c e (Nat.mul_le_mul_right ew h) g
+
+lemma č (f : ℕ → Bool) (cs : ε ℕ) :
+    (cs.map (Í f)).sum + (cs.map (Í (fun x => !(f x)))).sum = cs.length := by
+  induction cs with | nil => rfl | cons c cs ih => cases eq : f c <;> simp [Í, eq] at ih ⊢ <;> omega
+
+lemma Ì (cs : ε ℕ) : (cs.map (Í (fun _ => false))).sum ≤ 0 := by
+  induction cs with | nil => exact Nat.le_refl 0 | cons _ cs ih => simpa [Í] using ih
+
+
+
+def σ : ε ℕ := [3, 2, 6, 3, 2, 2, 1, 0]
+def Ó : ε ℕ := [3, 12, 9, 3, 2, 2, 1, 0]
+def Ĕ : ε ℕ := [3, 2, 2, 1, 0]
+def Ŧ : ε ℕ := [3, 2, 1, 0]
+def ŧ : ε ℕ := [1, 1, 1, 0]
+
+def ų : ε (ε ℕ × ε ℕ) := [
+  ([1,2,1,0],θ 1 0x2),
+  (1::2::Ĕ,θ 2 0x42),
+  (1::4::Ĕ,θ 4 0x4523),
+  (1::8::Ĕ,θ 6 0x453234),
+  (1::9::Ĕ,θ 2 0x42),
+  (1::12::Ĕ,θ 8 0x45342345),
+  (1::16::Ĕ,θ 8 0x45342345),
+  (1::17::Ĕ,θ 4 0x4523),
+  (1::18::Ĕ,θ 6 0x453234),
+  (3::2::2::Ŧ,θ 18 0x453452341234501234),
+  (3::2::4::Ŧ,θ 17 0x45345234123450123),
+  (3::2::6::Ŧ,θ 16 0x3423451234012345),
+  (3::2::10::ŧ,θ 16 0x3423451234501234),
+  (3::4::8::Ŧ,θ 15 0x453452341234012),
+  (3::4::9::ŧ,θ 8 0x52312012),
+  (3::4::9::Ŧ,θ 14 0x34234512301234),
+  (3::4::9::Ĕ,θ 2 0x53),
+  (3::8::8::Ŧ,θ 14 0x45345234123012),
+  (3::8::9::ŧ,θ 12 0x234512012345),
+  (3::8::9::Ŧ,θ 13 0x3423451230123),
+  (3::8::17::Ĕ,θ 4 0x5634),
+  (3::10::8::ŧ,θ 11 0x32341230123),
+  (3::10::10::ŧ,θ 12 0x545342123012),
+  (3::12::8::Ŧ,θ 10 0x3234123012),
+  ([3,12,9,1,0,1,0],θ 1 0x3),
+  (3::12::17::Ĕ,θ 2 0x64),
+  (3::16::9::ŧ,θ 5 0x23450),
+  (3::16::18::Ĕ,θ 6 0x564345),
+  (3::18::10::ŧ,θ 7 0x5453451),
+  (3::18::18::Ĕ,θ 4 0x6453),
+  (3::24::16::Ĕ,θ 9 0x564534561),
+  (3::24::17::Ĕ,θ 7 0x6456341),
+  (3::24::18::Ĕ,θ 9 0x654563451),
+  (7::24::66::137::Ó,θ 13 0x9a78453452340),
+  (7::24::130::145::Ó,θ 16 0x9a87894534523450),
+  (7::24::146::145::Ó,θ 3 0x975),
+  (7::24::194::129::σ,θ 3 0xa82),
+  (7::24::194::129::Ó,θ 19 0x9a89789a54534523450),
+  (7::24::194::137::σ,θ 3 0xa82),
+  (7::24::194::137::Ó,θ 48 0xa89786756789a45678934567234567812345678901234567),
+  (7::24::194::145::Ó,θ 47 0xa89786756789a4567893456782345678123456780123456),
+  (7::36::132::146::σ,θ 2 0x64),
+  (7::36::140::146::σ,θ 2 0x64),
+  (7::36::196::130::σ,θ 5 0xa8642),
+  (7::36::196::134::σ,θ 5 0xa8642),
+  (7::36::196::146::σ,θ 2 0x64),
+  (7::260::140::144::σ,θ 16 0x9876534567891230),
+  (7::260::140::145::σ,θ 34 0x9a89789a67856784563452312345601234),
+  (7::260::140::146::σ,θ 19 0x9a86789434523410123),
+  (7::260::268::145::σ,θ 32 0xa8645345678923456789a10123456789),
+  (7::260::268::145::Ó,θ 3 0x975),
+  (7::264::146::144::σ,θ 18 0x987675345678912340),
+  (7::264::146::145::σ,θ 21 0x9a8678943456234101234),
+  (7::264::146::146::σ,θ 32 0x9a89789a678567845634523123450123),
+  (7::264::274::146::σ,θ 32 0x9a89789a678567845634523123450123),
+  (7::280::146::144::σ,θ 27 0x9a89789a678956789a456789212),
+  (7::280::146::146::σ,θ 3 0x641),
+  (7::280::194::129::σ,θ 30 0x9a8789678567456345212345601234),
+  (7::280::194::144::σ,θ 27 0x9a89789a678956789a456789212),
+  (7::280::194::145::σ,θ 27 0x9a89789a678956789a456789212),
+  (7::280::194::146::σ,θ 23 0xa989a678943452345120123),
+  (7::280::274::146::σ,θ 6 0xa86421),
+  (7::292::196::130::σ,θ 28 0x9a87896785674563452123450123),
+  (7::292::196::134::σ,θ 2 0x64),
+  (7::292::196::144::σ,θ 29 0xa9a89a789a678956789a456789212),
+  (7::292::196::145::σ,θ 25 0xa989a67894345234561201234),
+  (7::292::196::146::σ,θ 29 0xa9a89a789a678956789a456789212),
+  (7::292::268::145::σ,θ 4 0xa821),
+  (7::292::268::145::Ó,θ 3 0x975),
+  (7::384::258::134::σ,θ 20 0x98976543456789a12301),
+  (7::384::258::134::Ó,θ 23 0x8456789a345678923456780),
+  (7::384::260::137::σ,θ 22 0x989767543456789a123401),
+  (7::384::260::145::Ó,θ 27 0xa89a7456789a345678923456780),
+  (7::384::264::137::Ó,θ 28 0xa8978456789a3456789234567890),
+  (7::384::268::137::σ,θ 27 0x9a89789a6789a56789a456789a2),
+  (7::384::268::137::Ó,θ 32 0xa989a789678567456345234512340123),
+  (7::384::268::145::σ,θ 27 0x9a89789a6789a56789a456789a2),
+  (7::384::268::145::Ó,θ 35 0xa989a789678956745673452345123450123),
+  (7::384::274::146::σ,θ 29 0xa9a89a789a6789a56789a456789a2),
+  (7::384::274::148::Ó,θ 28 0xa9a89a7896789a56789a456789a2),
+  (7::384::276::145::Ó,θ 26 0xa989a789a6789a56789456789a),
+  (7::388::258::134::σ,θ 32 0x9a878967856745634523412345601234),
+  (7::388::260::137::σ,θ 25 0x9a896789a4534562341201234),
+  (7::388::260::145::Ó,θ 23 0x8789a678543456789a23401),
+  (7::388::264::137::Ó,θ 22 0x878967543456789a234501),
+  (7::388::268::137::σ,θ 4 0xa821),
+  (7::388::268::145::σ,θ 27 0x9a89789a6789a56789a456789a2),
+  (7::388::268::145::Ó,θ 3 0x975),
+  (7::388::274::146::σ,θ 26 0x9a89789a6789a56789a456789a),
+  (7::388::274::148::Ó,θ 29 0xa9a89a7896789a56789a456789a12),
+  (7::388::276::145::Ó,θ 27 0xa989a789a6789a56789456789a1),
+  (7::392::258::134::σ,θ 23 0x9a896789a45345234120123),
+  (7::392::260::137::σ,θ 30 0x9a8789678567456345234123450123),
+  (7::392::268::137::σ,θ 7 0xa864212),
+  (7::392::268::145::σ,θ 27 0xa9a89a6789a4534523451230123),
+  (7::392::274::146::σ,θ 29 0xa9a89a789a6789a56789a456789a2),
+  (15::304::164::162::82::3::2::9::ŧ,θ 33 0xa9786756345623456789123456789a012),
+  (15::304::196::138::73::1::6::Ĕ,θ 6 0xa82312),
+  (15::584::392::268::145::σ,θ 2 0x75)
+]
+def Ŵ (g : ε ℕ) : ε ℕ := match ų.find? (fun p => p.1 == g) with | some p => p.2 | none => []
+
+def Ï (g : ε ℕ) := å (Ŵ g) g
+
+def Ð : ε ℕ := 15::560::388::274::146::σ
+def Θ : ε ℕ := 7::24::130::145::σ
+
+def Ĩ : ε (ε ℕ × ε ℕ) := [
+  (3::128::146::σ,[]),
+  (3::128::145::σ,θ 2 0x35),
+  (3::64::140::σ,[]),
+  (3::192::144::σ,[]),
+  (3::192::136::σ,θ 20 0x2346789123780126715),
+  (3::192::132::σ,θ 18 0x234678912378012671),
+  (3::192::130::σ,[]),
+  (3::192::129::σ,θ 2 0x35),
+  (3::32::76::σ,θ 2 0x79),
+  (3::16::50::σ,θ 24 0x456789345678456734564534),
+  (3::144::144::σ,θ 17 0x2346891237801265),
+  (3::8::49::σ,θ 26 0x45678934567845673456345343),
+  (3::136::144::σ,θ 15 0x234689123780126),
+  (3::24::48::σ,θ 33 0x456789345678456734562451340231201),
+  (3::4::137::σ,θ 26 0x45678934567845673456345343),
+  (3::4::73::σ,θ 28 0x3456789345678345673456345343),
+  (3::132::144::σ,θ 3 0x179),
+  (3::132::129::σ,[]),
+  (3::68::136::σ,[]),
+  (3::196::128::σ,θ 3 0x179),
+  (3::36::72::σ,θ 2 0x79),
+  (3::12::129::σ,θ 25 0x4234567891234567012345678),
+  (3::12::65::σ,θ 27 0x423456789123456780123456789),
+  (3::12::33::σ,θ 30 0x12345678901234567801234567146),
+  (3::12::17::σ,θ 28 0x1234567890123456780123457146),
+  (3::12::9::σ,θ 25 0x8978678956784567893456781),
+  (3::2::134::σ,θ 24 0x456789345678456734564534),
+  (3::2::70::σ,θ 26 0x34567893456783456734564534),
+  (3::130::144::σ,θ 5 0x13579),
+  (3::130::130::σ,θ 2 0x35),
+  (3::66::132::σ,θ 2 0x35),
+  (3::194::128::σ,θ 5 0x13579),
+  (3::34::68::σ,θ 4 0x3579),
+  (3::18::130::σ,θ 24 0x456789345678456734564534),
+  (3::18::66::σ,θ 26 0x34567893456783456734564534),
+  (3::18::34::σ,θ 32 0x1234567890123456780123456714635),
+  (3::18::18::σ,θ 30 0x123456789012345678012345714635),
+  (3::128::144::Ó,θ 15 0x23456783765432),
+  (3::64::136::Ó,θ 14 0x2345685765432),
+  (3::192::128::Ó,θ 19 0x8978678942341234012),
+  (3::8::9::Ó,θ 31 0x345678934567834567345634523423),
+  (3::4::17::Ó,θ 28 0x345678945678345674563453423),
+  (3::2::6::Ó,θ 27 0x12345678912345678012345674)
+]
+
+def γ14 : ε (ℕ × ℕ × ℕ × ℕ × ℕ) := [
+  (14,129,801,0,0x0),
+  (14,193,769,0,0x0),
+  (14,513,2241,75,0xdecdbcdabc9ab89a789656789a4567893456789abcde23456789abc1234560123456789abcd),
+  (14,545,2177,0,0x0),
+  (97,1026,2310,15,0xdecbcd897896784),
+  (97,1034,2306,15,0xdecbcd897896784),
+  (97,1538,2054,16,0xdecbcd8978967842),
+  (97,1546,2050,77,0xdecbcdabc9ab89a789a656789abc456789abc3456789abc23456789ab1234567890123456789a),
+  (129,142,800,18,0xa987653456789a1230),
+  (132,800,1169,68,0xedecdebcdeabcd9abcde89abcd789678956789456789345678923456789123401234),
+  (132,804,1041,65,0xdecdbcdeabcd9abcde89abcd78967856789456789345678923456789123401234),
+  (134,800,1153,37,0xecabc989abc789abc6789abc56789456789a1),
+  (140,145,800,39,0xecabc989abc789abc6789abc56789456789a212),
+  (146,1056,2340,48,0xdecdbcdeabc9abc89a789656789456734562345612340123),
+  (146,1064,2336,34,0xdecdbcdeabc9abc89a789656789a456782),
+  (146,1568,2084,33,0xdecdbcdeabc9abc89a789656789a45678),
+  (146,1576,2080,34,0xdecdbcdeabc9abc89a789656789a456782),
+  (196,772,1041,35,0xdecdbcdeabcd9abcde87856789abcd45212),
+  (513,526,2240,79,0xedecdebcdabc9ab89a78678956789a4567893456789abcde23456789abc1234560123456789abcd),
+  (516,1041,2244,33,0xdecdbcdeabcd9abcde87856789abcd451),
+  (516,1553,2240,46,0xdecdabcde9abcde89789656789abcd3456789abc123450),
+  (518,1537,2240,55,0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc212),
+  (524,529,2240,54,0xecdbcabc9abcde89abcd789abc6789abc56789abcde456789abc12),
+  (548,1041,2180,34,0xdecdbcdeabcd9abcde87856789abcd4521),
+  (1026,1121,2308,33,0xdeca989a789a678953456789abcd12340),
+  (1042,1120,2308,35,0xeca89789abcd6789abcde56456789abcd12),
+  (1056,1170,2308,52,0xedecdebcdeabc9abc89a78678956789456734562345612340123),
+  (1057,1154,2308,35,0xeca89789abcd6789abcde56456789abcd12),
+  (1544,2050,2145,78,0xdecdbcdeabcde9abcde89abcde789abcde656789abc4567834562345678123456789abcd012345),
+  (1544,2066,2144,60,0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde2),
+  (1544,2080,2194,49,0xedcdebcdabc9ab89a78967895678945673456234512340123),
+  (1544,2081,2178,60,0xedcdebcdeabcde9abcde89abcde7896789abcde56789abcd456789abcde2)
+]
+
+def γ15 : ε (ε ℕ × ℕ × ℕ × ℕ × ℕ × ℕ) := [
+  (7::24::146::145::σ,16,2,18,131,0x5406808000082088020000580000000000000085480000352000880850800000000000000850500305800005000200808000850000000002004000000000000000500000000),
+  (7::24::194::145::σ,2,4,1,7,0x2642a49b),
+  (7::280::146::145::σ,2,4,1,6,0x306e23),
+  (7::280::194::137::σ,2,3,3,23,0x6d1b4601f2fa1aa62a5882),
+  (7::24::98::137::Ó,2,4,1,8,0xebf1bf),
+  (7::132::268::137::Ó,2,4,1,8,0x3f8b5dd),
+  (7::196::268::137::Ó,2,4,2,8,0x240c45),
+  (7::388::258::134::Ó,0,4,1,10,0),
+  (7::388::268::137::Ó,2,4,3,12,0x158c9d),
+  (15::296::196::140::73::1::6::Ĕ,0,4,0,6,0),
+  ([15,352,196,146,82,3,10,10,1,0,1,0],0,4,7,24,0)
+]
+
+def γ16 : ε (ε ℕ × ℕ × ℕ × ℕ × ℕ × ℕ) := [
+  (7::24::146::145::σ,4,3,5,27,0x838008000030000c202006240000204c800008240000000),
+  (7::24::194::145::σ,4,4,3,17,0x555500489609249),
+  (7::280::146::145::σ,4,4,6,24,0x8185059a98916),
+  (7::280::194::137::σ,2,4,3,12,0x5416e9d),
+  (7::24::98::137::Ó,2,4,3,15,0x2bff3ff),
+  (7::132::268::137::Ó,2,4,3,14,0x13ff2ff),
+  (7::196::268::137::Ó,2,4,6,18,0x2d3d6d),
+  (7::388::258::134::Ó,0,4,3,16,0),
+  (7::388::268::137::Ó,2,4,5,15,0x12ad9d)
+]
+
+
+def î : ε (ε ℕ) := Θ :: γ15.map Prod.fst
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 30000000 in
+lemma Ď : (í Ï 5 13 4).all (fun b => decide (b = Ð)) = true := by decide +kernel
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 30000000 in
+lemma ď : (í Ï 5 12 4).all (fun b => decide (b ∈ î)) = true := by decide +kernel
+
+
+
+lemma Ĭ {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (ht : G.CliqueFree 3) (B : Ü V) (hs : Ø G B 5) (g : 14 ≤ B.card) : False := by
+  obtain ⟨W, hWB, hWc⟩ := exists_subset_card_eq g
+  have b : Fintype.card W = 14 := by simpa [Fintype.card_coe] using hWc
+  let e : Fin 14 ≃ W := (Fintype.equivFinOfCardEq b).symm
+  let f : Fin 14 ↪ V := ⟨fun i => (e i).val, fun i j hij => e.injective (Subtype.ext hij)⟩
+  let : Ξ (G.comap f).Adj := fun i j => inferInstanceAs (Decidable (G.Adj (f i) (f j)))
+  let H : Γ (Fin 14) := G.comap f
+  refine γ7 H ⟨CliqueFree.comap (Embedding.comap f G).isContained ht, fun s a => ?_⟩
+  have c : s.map f ⊆ B := fun x hx => by obtain ⟨i, _, rfl⟩ := Ž.1 hx; exact hWB (e i).property
+  have hcl' : Gᶜ.IsClique (s.map f : Set V) := fun x hx y hy hxy => by
+    obtain ⟨i, hi, rfl⟩ := Ž.1 hx; obtain ⟨j, hj, rfl⟩ := Ž.1 hy
+    exact ⟨hxy, (a.isClique hi hj (fun h => hxy (congrArg f h))).2⟩
+  have d := hs (s.map f) c hcl'
+  rw [card_map, a.card_eq] at d; omega
+
+lemma ê {n k : ℕ} (G : Γ (Fin n)) (hc : Gᶜ.CliqueFree k) : Ø G univ k :=
+  fun I _ hI => by by_contra! h; exact (hc.mono h) I ⟨hI, rfl⟩
+
+lemma ĭ {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (A : Ü V) (vs : ε V) (hv : vs.Nodup) (a : vs.toFinset = A) :
+    2 * ν (ζ G vs) = ∑ x ∈ A, (A.filter (G.Adj x)).card := by
+  rw [← ť]
+  have eq : μ (ζ G vs) = vs.map (fun x => (A.filter (G.Adj x)).card) := by
+    rw [ä]; exact Ĺ fun x _ => by rw [Ψ G hv, a]
+  rw [eq, ← List.sum_toFinset _ hv, a]
+
+lemma õ {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (ht : G.CliqueFree 3) (A : Ü V) (c : A.Nonempty) (a : ℕ) (hs : Ø G A 6)
+    (hu : ∃ x ∈ A, (A.filter (G.Adj x)).card ≤ a) :
+    ∃ (vs : ε V) (d : ℕ) (b cs : ε ℕ), vs.Nodup ∧ vs.toFinset = A ∧ d ≤ a ∧
+      A.card - 1 - d ≤ 13 ∧ b ∈ í Ï 5 (A.card - 1 - d) 4 ∧
+      Õ 6 d b cs ∧ ζ G vs = υ cs b ∧
+      2 * ν (υ cs b) = ∑ x ∈ A, (A.filter (G.Adj x)).card := by
+  obtain ⟨_, _, B, d, _, _, _, _, hu', _, hBcard, no5, hmk⟩ := ğ G ht 5 A c a hs hu
+  have e : B.card ≤ 13 := by by_contra! h; exact Ĭ G ht B no5 h
+  obtain ⟨base, hbn, hb, cls⟩ := Ā G ht Ï (fun l => á G _ l) 5 B 4 no5 (fun ⟨x, hx⟩ => by
+    have := no5 (B.filter (G.Adj x)) (filter_subset ..) (Λ G ht B x); exact ⟨x, hx, by omega⟩)
+  obtain ⟨vs, cs, nodup, cover, hcs, enc, _⟩ := hmk base hbn hb
+  refine ⟨vs, d, ζ G base, cs, nodup, cover, hu', by omega,
+    by simpa only [show A.card-1-d = B.card by omega] using cls, hcs, enc, ?_⟩
+  rw [← enc]; exact ĭ G A _ nodup cover
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 20000000 in
+lemma Ũ :
+    (ψ 6 Ð (Ä 6 4 Ð) 4 (fun _ => false) 0 0 0 0 11 (ó Ð 0 4 0) &&
+     ψ 6 Θ (Ä 6 5 Θ) 5 (fun _ => false) 0 0 0 0 7 (ó Θ 0 4 0) &&
+     î.all (fun b => decide (21 ≤ ν b ∨ b = Θ))) = true := by decide +kernel
+
+lemma È (k d : ℕ) (b : ε ℕ) (x : ℕ) (hx : x ∈ Ä k d b) :
+    d - 1 ≤ δ b.length x := by
+  obtain ⟨p, hp, rfl⟩ := ã.1 hx
+  obtain ⟨hi, hsz⟩ := Ī.1 hp
+  have := Ă (ŭ.1 hsz).1
+  rw [ü b hi]; omega
+
+lemma γ10 : ∀ (G : Γ (Fin 18)) [Ξ G.Adj], ¬ (G.CliqueFree 3 ∧ Gᶜ.CliqueFree 6) := by
+  intro G _ ⟨ht, hc⟩
+  have j := ê G hc
+  have c : ∀ x : Fin 18, (univ.filter (G.Adj x)).card ≤ 5 := fun x => by
+    have := ι G ht hc x
+    rw [← Ą, G.card_neighborFinset_eq_degree]; omega
+  obtain ⟨vs, d, b, cs, _, _, hd, hle13, hb, hcs, _, hsum⟩ :=
+    õ G ht univ (by simp) 5 j ⟨0, mem_univ _, c 0⟩
+  simp only [card_univ, Fintype.card_fin] at hle13 hb
+  obtain ⟨⟨c1, c2⟩, c3⟩ := by simpa only [Bool.and_eq_true] using Ũ
+  have f : d = 4 ∨ d = 5 := by omega
+  rcases f with rfl | rfl
+  · have e : b = Ð := Ă (ß.1 Ď b hb)
+    subst e
+    exact Ě 6 Ð cs (Ä 6 4 Ð) 4 hcs.1 hcs.2.1 hcs.2.2.1
+      (fun _ => false) 0 0 0 0 11 (ó Ð 0 4 0) (Ω _ _ _ _) c1 (by simp) (Ì cs)
+  · have m : b ∈ î := Ă (ß.1 ď b hb)
+    have n : ∑ x : Fin 18, (univ.filter (G.Adj x)).card ≤ 90 :=
+      (ë fun x _ => c x).trans_eq (by simp)
+    have i : 20 ≤ (cs.map (δ b.length)).sum := by
+      have g : ∀ x ∈ cs, 4 ≤ δ b.length x := fun x hx => È 6 5 b x (hcs.2.1 x hx)
+      have hl : ∀ l : ε ℕ, (∀ x ∈ l, 4 ≤ δ b.length x) → 4 * l.length ≤ (l.map (δ b.length)).sum := by
+        intro l; induction l with | nil => simp | cons a t ih => intro h; simp only [List.length_cons, List.map_cons, List.sum_cons]; have := h a (.head _); have := ih (fun x hx => h x (.tail _ hx)); omega
+      have := hl cs g; rw [hcs.1] at this; omega
+    have k := Æ cs b; rw [hcs.1] at k
+    have o : ν b ≤ 20 := by omega
+    have e : b = Θ := (Ă (ß.1 c3 b m)).resolve_left (by omega)
+    subst e
+    exact Ě 6 Θ cs (Ä 6 5 Θ) 5 hcs.1 hcs.2.1 hcs.2.2.1
+      (fun _ => false) 0 0 0 0 7 (ó Θ 0 4 0) (Ω _ _ _ _) c2 (by simp) (Ì cs)
+
+
+
+set_option maxRecDepth 24000 in
+set_option maxHeartbeats 30000000 in
+lemma Ś :
+    (ψ 6 Ð (Ä 6 3 Ð) 3 (fun _ => false) 0 (39 - ν Ð - 3) 1 0 8 (ó Ð 2 4 0x2644492151) &&
+     ψ 6 Θ (Ä 6 4 Θ) 4 (fun x => x &&& 2048 == 0) 2 (39 - ν Θ - 4) 1 4 11 (ó Θ 4 4 0x16100404e104014d) &&
+     ψ 6 Θ (Ä 6 4 Θ) 4 (fun x => !(x &&& 2048 == 0)) 1 (39 - ν Θ - 4) 21 13 172 (ó Θ 64 4 0x44e38734f34d34004844800e44600a44738d3c618630a4463cf) &&
+     γ15.all (fun c => ψ 6 c.1 (Ä 6 4 c.1) 4 (fun _ => false) 0 (39 - ν c.1 - 4) c.2.2.2.1 0 c.2.2.2.2.1 (ó c.1 c.2.1 c.2.2.1 c.2.2.2.2.2))) = true := by decide +kernel
+
+lemma ũ (G : Γ (Fin 17)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 6) :
+    80 ≤ ∑ x : Fin 17, G.degree x := by
+  by_contra! hlt
+  have g := ê G hc
+  have e : ∃ x ∈ (univ : Ü (Fin 17)), (univ.filter (G.Adj x)).card ≤ 4 := by
+    by_contra! h
+    have : 85 ≤ ∑ x : Fin 17, G.degree x :=
+      (show 85 = ∑ _ : Fin 17, 5 by simp).trans_le (ë fun x _ => by
+        have := h x (mem_univ x); rw [← Ą, G.card_neighborFinset_eq_degree] at this; omega)
     omega
-  -- Partition Fin 21 by degrees 3, 4, 5, 6
-  let S3 := univ.filter (fun v : Fin 21 => Q.degree v = 3)
-  let S4 := univ.filter (fun v : Fin 21 => Q.degree v = 4)
-  let S5 := univ.filter (fun v : Fin 21 => Q.degree v = 5)
-  let S6 := univ.filter (fun v : Fin 21 => Q.degree v = 6)
-  have hcard21 : S3.card + S4.card + S5.card + S6.card = 21 := by
-    have h1 : ∀ v : Fin 21,
-        (if Q.degree v = 3 then 1 else 0) + (if Q.degree v = 4 then 1 else 0) +
-        (if Q.degree v = 5 then 1 else 0) + (if Q.degree v = 6 then 1 else 0) = 1 := by
-      intro v; have := hdeg_rng v; split_ifs <;> omega
-    have h2 := Finset.sum_congr (s₁ := univ) (s₂ := univ) rfl (fun v _ => h1 v)
-    simp only [Finset.sum_add_distrib, ← Finset.card_filter, Finset.sum_const,
-      Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at h2
+  obtain ⟨vs, d, b, cs, _, _, hd, hle13, hb, hcs, _, hsum⟩ := õ G ht univ (by simp) 4 g e
+  simp only [card_univ, Fintype.card_fin] at hle13 hb
+  have f : ∑ x : Fin 17, (univ.filter (G.Adj x)).card = ∑ x : Fin 17, G.degree x :=
+    ă rfl fun x _ => by rw [← Ą, G.card_neighborFinset_eq_degree]
+  have k : 40 ≤ ν (υ cs b) := by
+    obtain ⟨⟨⟨c0, ca⟩, cb⟩, call⟩ := by simpa only [Bool.and_eq_true] using Ś
+    have a : d = 3 ∨ d = 4 := by omega
+    rcases a with rfl | rfl
+    · have j : b = Ð := Ă (ß.1 Ď b hb)
+      subst j
+      exact Ê Ð cs 3 39 hcs (fun _ => false) 0 1 0 8 _ (Ω _ _ _ _) c0 (Ì cs)
+    · have i : b ∈ î := Ă (ß.1 ď b hb)
+      rcases ł.1 i with rfl | hmem
+      · by_cases yes : (cs.map (Í (fun x => x &&& 2048 == 0))).sum ≤ 2
+        · exact Ê Θ cs 4 39 hcs _ 2 1 4 11 _ (Ω _ _ _ _) ca yes
+        · exact Ê Θ cs 4 39 hcs _ 1 21 13 172 _ (Ω _ _ _ _) cb (by
+            have cp := č (fun x => x &&& 2048 == 0) cs; rw [hcs.1] at cp; omega)
+      · obtain ⟨c, hc_mem, rfl⟩ := ã.1 hmem
+        exact Ê c.1 cs 4 39 hcs (fun _ => false) 0 c.2.2.2.1 0 c.2.2.2.2.1 _ (Ω _ _ _ _)
+          (ß.1 call c hc_mem) (Ì cs)
+  omega
+
+
+
+def ō (g : ε ℕ) : Bool :=
+  let I := ξ g
+  let us := (I.filter (fun p => 1 ≤ p.2 && p.2 ≤ 3)).map Prod.fst
+  us.all fun a => us.all fun b =>
+    if a ≤ b && δ g.length a + δ g.length b ≤ 4 then !φ 6 I [a, b] else true
+
+lemma Ŏ (g cs : ε ℕ) (c : Õ 6 2 g cs) (m : ν g = 26)
+    (f : ō g = true) : 33 ≤ ν (υ cs g) := by
+  by_contra! hlt
+  obtain ⟨a, b, rfl⟩ : ∃ a b, cs = [a, b] := by
+    have hl := c.1
+    cases cs with | nil => simp at hl | cons a t => cases t with | nil => simp at hl | cons b u => cases u with | nil => exact ⟨a, b, rfl⟩ | cons _ _ => simp at hl
+  have h := Æ [a, b] g
+  simp only [List.length_cons, List.length_nil, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero] at h
+  have j : 1 ≤ δ g.length a := È 6 2 g a (c.2.1 a (.head _))
+  have k : 1 ≤ δ g.length b := È 6 2 g b (c.2.1 b (.tail _ (.head _)))
+  have e : δ g.length a + δ g.length b ≤ 4 := by omega
+  have i : a ≤ b := (İ.1 c.2.2.2.1).1 b (.head _)
+  have d : ∀ x ∈ [a, b], δ g.length x ≤ 3 → x ∈ ((ξ g).filter (fun p => 1 ≤ p.2 && p.2 ≤ 3)).map Prod.fst := by
+    intro x hx hle3
+    obtain ⟨p, hp, rfl⟩ := ã.1 (c.2.1 x hx)
+    obtain ⟨hi, hsz⟩ := Ī.1 hp
+    have h1 := Ă (ŭ.1 hsz).1
+    have l := ü g hi
+    exact ã.2 ⟨p, Ī.2 ⟨hi, by simp [show 1 ≤ p.2 by omega, show p.2 ≤ 3 by omega]⟩, rfl⟩
+  have h1 := ß.1 (ß.1 f a (d a (.head _) (by omega))) b (d b (.tail _ (.head _)) (by omega))
+  simp only [i, e, decide_true, Bool.true_and, if_true, c.2.2.1] at h1
+  contradiction
+
+def γ11 (I : ε (ℕ × ℕ)) (sz : ℕ) :=
+  let I4 := I.filter (fun p => p.2 == 4)
+  let I3 := I.filter (fun p => p.2 == 3)
+  (I.filter (fun p => p.2 == sz)).map fun p => (p.1, τ I4 p.1, τ I3 p.1)
+
+def ę (I : ε (ℕ × ℕ)) (K : ε (ε ℕ)) (sa sb ă : ℕ) : Bool :=
+  (γ11 I sa).all fun a => (γ11 I sb).all fun b =>
+    if a.1 ≤ b.1 && a.2.1 &&& b.2.1 == 0 then
+      let m4 := a.2.1 ||| b.2.1; let m3 := a.2.2 &&& b.2.2
+      (γ11 I ă).all fun c =>
+        if b.1 ≤ c.1 && m4 &&& c.2.1 == 0 && m3 &&& c.2.2 == 0 then
+          decide ([a.1, b.1, c.1] ∈ K)
+        else true
+    else true
+
+def Į (g : ε ℕ) (K : ε (ε ℕ)) : Bool :=
+  let I := ξ g
+  ę I K 2 3 4 && ę I K 2 4 3 && ę I K 3 2 4 && ę I K 3 4 2 &&
+  ę I K 4 2 3 && ę I K 4 3 2 && ę I K 3 3 3
+
+lemma ś (I : ε (ℕ × ℕ)) (a b c : ℕ) (e : φ 6 I [a, b, c] = true) :
+    let I4 := I.filter (fun p => p.2 == 4)
+    let I3 := I.filter (fun p => p.2 == 3)
+    τ I4 a &&& τ I4 b = 0 ∧
+    (τ I4 a ||| τ I4 b) &&& τ I4 c = 0 ∧
+    (τ I3 a &&& τ I3 b) &&& τ I3 c = 0 := by
+  intro I4 I3
+  have d : ∀ p ∈ I, p.2 + (([a, b, c].filter fun v => v &&& p.1 == 0).length) < 6 :=
+    fun p hp => Ă (ß.1 e p hp)
+  refine ⟨?_, ?_, ?_⟩
+  · exact (Ý I4 _ _).mpr fun p hp ha => by
+      obtain ⟨hI, h4⟩ := Ī.1 hp; have h4' := Ŝ.1 h4
+      have hc := d p hI
+      by_contra hb; simp only [Bool.not_eq_false] at hb
+      simp only [List.filter_cons, ha, hb, if_true, List.length_cons] at hc; omega
+  · rw [τ, τ, τ, š]
+    exact (Ý I4 _ _).mpr fun p hp hab => by
+      obtain ⟨hI, h4⟩ := Ī.1 hp; have h4' := Ŝ.1 h4
+      have hc := d p hI
+      by_contra hcc; simp only [Bool.not_eq_false] at hcc
+      rcases Bool.or_eq_true_iff.mp hab with ha | hb
+      · cases hbb : (b &&& p.1 == 0) <;> simp [ha, hbb, hcc] at hc <;> omega
+      · cases haa : (a &&& p.1 == 0) <;> simp [haa, hb, hcc] at hc <;> omega
+  · rw [τ, τ, τ, Ō]
+    exact (Ý I3 _ _).mpr fun p hp hab => by
+      obtain ⟨hI, h3⟩ := Ī.1 hp; have h3' := Ŝ.1 h3
+      have hc := d p hI
+      by_contra hcc; simp only [Bool.not_eq_false] at hcc
+      obtain ⟨ha, hb⟩ := ŭ.1 hab
+      simp only [List.filter_cons, ha, hb, hcc, if_true, List.length_cons] at hc; omega
+
+lemma γ1 (g : ε ℕ) (K : ε (ε ℕ)) (s : ν g = 20) (f : Į g K = true)
+    (cs : ε ℕ) (h : Õ 6 3 g cs) (he : ν (υ cs g) = 32) : cs ∈ K := by
+  obtain ⟨a, b, c, rfl⟩ : ∃ a b c, cs = [a, b, c] := ⟨_, _, _, List.eq_getElem_of_length_eq_three cs h.1⟩
+  have m := Æ [a, b, c] g
+  simp only [List.length_cons, List.length_nil, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, Nat.add_zero] at m
+  have r : δ g.length a + δ g.length b + δ g.length c = 9 := by omega
+  have e : ∀ x ∈ [a, b, c], 2 ≤ δ g.length x ∧ δ g.length x ≤ 4 ∧
+      (x, τ ((ξ g).filter (fun p => p.2 == 4)) x, τ ((ξ g).filter (fun p => p.2 == 3)) x) ∈
+      ((ξ g).filter (fun p => p.2 == δ g.length x)).map (fun p =>
+        (p.1, τ ((ξ g).filter (fun p => p.2 == 4)) p.1, τ ((ξ g).filter (fun p => p.2 == 3)) p.1)) := by
+    intro x hx
+    obtain ⟨p, hp, rfl⟩ := ã.1 (h.2.1 x hx)
+    obtain ⟨hi, hsz⟩ := Ī.1 hp
+    obtain ⟨h1, h2⟩ := ŭ.1 hsz
+    have h1' := Ă h1; have h2' := Ă h2
+    have l : δ g.length p.1 = p.2 := ü g hi
+    exact ⟨by omega, by omega, ã.2 ⟨p, Ī.2 ⟨hi, Ŝ.2 l.symm⟩, rfl⟩⟩
+  have ha := e a (.head _)
+  have hb := e b (.tail _ (.head _))
+  have hc := e c (.tail _ (.tail _ (.head _)))
+  have i := İ.1 h.2.2.2.1
+  have o : a ≤ b := i.1 b (.head _)
+  have j : b ≤ c := (İ.1 i.2).1 c (.head _)
+  obtain ⟨hm4ab, hm4c, hm3c⟩ := ś (ξ g) a b c h.2.2.1
+  unfold Į at f
+  simp only [Bool.and_eq_true] at f
+  obtain ⟨⟨⟨⟨⟨⟨c234, c243⟩, c324⟩, c342⟩, c423⟩, c432⟩, c333⟩ := f
+  have d : ∀ {sa sb ă : ℕ},
+      δ g.length a = sa → δ g.length b = sb → δ g.length c = ă →
+      ę (ξ g) K sa sb ă = true → [a, b, c] ∈ K := by
+    intro sa sb ă hsa hsb hsc hh
+    have h1 := ß.1 (ß.1 hh _ (hsa ▸ ha.2.2)) _ (hsb ▸ hb.2.2)
+    simp only [o, decide_true, hm4ab, beq_self_eq_true, Bool.true_and, if_true] at h1
+    have h2 := ß.1 h1 _ (hsc ▸ hc.2.2)
+    simp only [j, decide_true, hm4c, hm3c, beq_self_eq_true, Bool.true_and, if_true, ĝ] at h2
     exact h2
-  have hdegsum : 3 * S3.card + 4 * S4.card + 5 * S5.card + 6 * S6.card = ∑ v : Fin 21, Q.degree v := by
-    have h1 : ∀ v : Fin 21,
-        (if Q.degree v = 3 then 3 else 0) + (if Q.degree v = 4 then 4 else 0) +
-        (if Q.degree v = 5 then 5 else 0) + (if Q.degree v = 6 then 6 else 0) = Q.degree v := by
-      intro v; have := hdeg_rng v; split_ifs <;> omega
-    have h2 := Finset.sum_congr (s₁ := univ) (s₂ := univ) rfl (fun v _ => h1 v)
-    simp only [Finset.sum_add_distrib, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul] at h2
-    have : S3.card * 3 + S4.card * 4 + S5.card * 5 + S6.card * 6 = ∑ v : Fin 21, Q.degree v := h2
+  have k : δ g.length a = 2 ∨ δ g.length a = 3 ∨ δ g.length a = 4 := by omega
+  have q : δ g.length b = 2 ∨ δ g.length b = 3 ∨ δ g.length b = 4 := by omega
+  have n : δ g.length c = 2 ∨ δ g.length c = 3 ∨ δ g.length c = 4 := by omega
+  rcases k with h1 | h1 | h1 <;> rcases q with h2 | h2 | h2 <;> rcases n with h3 | h3 | h3
+  all_goals first | omega | exact d h1 h2 h3 c234 | exact d h1 h2 h3 c243 | exact d h1 h2 h3 c324 | exact d h1 h2 h3 c342 | exact d h1 h2 h3 c423 | exact d h1 h2 h3 c432 | exact d h1 h2 h3 c333
+
+def Ķ : ε ℕ := 7::56::258::801::Θ
+def ķ : ε ℕ := 7::56::386::769::Θ
+def ĸ : ε ℕ := 7::56::1090::2177::Θ
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 50000000 in
+lemma Đ :
+    (ō Ð &&
+     ψ 6 Θ (Ä 6 3 Θ) 3 (fun _ => false) 0 (31 - ν Θ - 3) 7 0 38 (ó Θ 4 4 0x9aa686a196aaaa5aa) &&
+     γ16.all (fun c => ψ 6 c.1 (Ä 6 3 c.1) 3 (fun _ => false) 0 (32 - ν c.1 - 3) c.2.2.2.1 0 c.2.2.2.2.1 (ó c.1 c.2.1 c.2.2.1 c.2.2.2.2.2)) &&
+     î.all (fun b => decide (b = Θ ∨ 24 ≤ ν b ∨ b ∈ γ16.map Prod.fst))) = true := by decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 50000000 in
+lemma ŉ : Į Θ (γ14.map fun m => [m.1, m.2.1, m.2.2.1]) = true := by decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 50000000 in
+lemma Ū :
+    γ14.all (fun m => decide (å (θ m.2.2.2.1 m.2.2.2.2) (υ [m.1, m.2.1, m.2.2.1] Θ) ∈ [Ķ, ķ, ĸ])) = true := by decide +kernel
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 50000000 in
+lemma ū :
+    (ψ 7 Ķ ((ξ Ķ).map Prod.fst) 4 (fun _ => false) 0 14 6 0 38 (ó Ķ 2 5 0xf1ff24e6df9f7fff9ee68ff) &&
+     ψ 7 ķ ((ξ ķ).map Prod.fst) 4 (fun _ => false) 0 14 7 0 42 (ó ķ 2 5 0x63ef1de2f7deffef9ffe7f5) &&
+     ψ 7 ĸ ((ξ ĸ).map Prod.fst) 4 (fun _ => false) 0 14 7 0 40 (ó ĸ 2 5 0x3afe435d0bdb3fffef9f9f)) = true := by decide +kernel
+
+lemma ï (b cs : ε ℕ) (f : b ∈ î) (e : b ≠ Θ) (d : Õ 6 3 b cs) :
+    33 ≤ ν (υ cs b) := by
+  obtain ⟨⟨⟨_, _⟩, c16all⟩, rcov⟩ := by simpa only [Bool.and_eq_true] using Đ
+  have h := Ă (ß.1 rcov b f)
+  rcases h with rfl | h24 | hmem
+  · exact (e rfl).elim
+  · have g := Æ cs b; rw [d.1] at g
+    have a : ∀ x ∈ cs, 2 ≤ δ b.length x := fun x hx => È 6 3 b x (d.2.1 x hx)
+    have h6 : 6 ≤ (cs.map (δ b.length)).sum := by
+      obtain ⟨x, y, z, rfl⟩ : ∃ x y z, cs = [x, y, z] := ⟨_, _, _, List.eq_getElem_of_length_eq_three cs d.1⟩
+      have := a x (.head _); have := a y (.tail _ (.head _)); have := a z (.tail _ (.tail _ (.head _)))
+      simp; omega
     omega
-  have havg : 98 * S3.card + 96 * S4.card + 100 * S5.card + 112 * S6.card ≤
-      21 * (∑ v : Fin 21, Q.degree v) := by
-    have hid := sum_nonnbr_edge_sum_eq Q hQ
-    rw [← hid, Finset.mul_sum, ← Finset.sum_add_distrib]
-    have hpt : ∀ v : Fin 21,
+  · obtain ⟨c, hc_mem, rfl⟩ := ã.1 hmem
+    exact Ê c.1 cs 3 32 d (fun _ => false) 0 c.2.2.2.1 0 c.2.2.2.2.1 _ (Ω _ _ _ _)
+      (ß.1 c16all c hc_mem) (Ì cs)
+
+lemma Ŭ (G : Γ (Fin 16)) [Ξ G.Adj] (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 6) :
+    64 ≤ ∑ x : Fin 16, G.degree x := by
+  by_contra! hlt
+  have g := ê G hc
+  have e : ∃ x ∈ (univ : Ü (Fin 16)), (univ.filter (G.Adj x)).card ≤ 3 := by
+    by_contra! h
+    have : 64 ≤ ∑ x : Fin 16, G.degree x :=
+      (show 64 = ∑ _ : Fin 16, 4 by simp).trans_le (ë fun x _ => by
+        have := h x (mem_univ x); rw [← Ą, G.card_neighborFinset_eq_degree] at this; omega)
+    omega
+  obtain ⟨vs, d, b, cs, _, _, hd, hle13, hb, hcs, _, hsum⟩ := õ G ht univ (by simp) 3 g e
+  simp only [card_univ, Fintype.card_fin] at hle13 hb
+  have f : ∑ x : Fin 16, (univ.filter (G.Adj x)).card = ∑ x : Fin 16, G.degree x :=
+    ă rfl fun x _ => by rw [← Ą, G.card_neighborFinset_eq_degree]
+  obtain ⟨⟨⟨hb30, hb40⟩, _⟩, _⟩ := by simpa only [Bool.and_eq_true] using Đ
+  have j : 32 ≤ ν (υ cs b) := by
+    have c : d = 2 ∨ d = 3 := by omega
+    rcases c with rfl | rfl
+    · have a : b = Ð := Ă (ß.1 Ď b hb)
+      subst a; have := Ŏ Ð cs hcs (by decide) hb30; omega
+    · have i : b ∈ î := Ă (ß.1 ď b hb)
+      by_cases a : b = Θ
+      · subst a
+        exact Ê Θ cs 3 31 hcs (fun _ => false) 0 7 0 38 _ (Ω _ _ _ _) hb40 (Ì cs)
+      · have := ï b cs i a hcs; omega
+  omega
+
+
+
+def Ċ : ℕ → ε ℕ → Option (ε ℕ)
+  | _, [] => some []
+  | m, d :: ds =>
+    if m % 2 == 1 then
+      if d == 0 then none else (Ċ (m / 2) ds).map ((d - 1) :: ·)
+    else (Ċ (m / 2) ds).map (d :: ·)
+
+lemma Ŀ (m : ℕ) (ds : ε ℕ) : Ċ m (Φ m ds) = some ds := by
+  induction ds generalizing m with
+  | nil => rfl
+  | cons d ds ih =>
+    simp only [Φ, Ċ]
+    by_cases h : m % 2 = 1
+    · simp [h, ih]
+    · have h0 : m % 2 = 0 := by omega
+      simp [h0, ih]
+
+def ý : ε ℕ → ε ℕ → Option ℕ
+  | [], [] => some 0
+  | b :: bs, t :: ts =>
+    if t == b then (ý bs ts).map (2 * ·)
+    else if t == b + 1 then (ý bs ts).map (2 * · + 1)
+    else none
+  | _, _ => none
+
+lemma Ĵ (m : ℕ) (ds : ε ℕ) (hm : m < 2 ^ ds.length) :
+    ý ds (Φ m ds) = some m := by
+  induction ds generalizing m with
+  | nil =>
+    simp only [List.length_nil, pow_zero] at hm
+    have a : m = 0 := by omega
+    subst a; rfl
+  | cons d ds ih =>
+    simp only [List.length_cons, pow_succ'] at hm
+    simp only [Φ, ý]
+    by_cases h : m % 2 = 1
+    · simp only [h, beq_iff_eq, show d + 1 ≠ d by omega, ↓reduceIte, ih (m / 2) (by omega), Option.map_some]
+      congr 1; omega
+    · simp only [show m % 2 = 0 by omega, Nat.add_zero, beq_self_eq_true, ↓reduceIte, ih (m / 2) (by omega), Option.map_some]
+      congr 1; omega
+
+def Á : ε ℕ → ε ℕ → ε ℕ
+  | [], ds => ds
+  | c :: cs, ds => Φ c (Á cs ds)
+
+lemma Ĝ (m : ℕ) (xs ys : ε ℕ) :
+    Φ (2 ^ xs.length * m) (xs ++ ys) = xs ++ Φ m ys := by
+  induction xs generalizing m with
+  | nil => simp
+  | cons x xs ih =>
+    have a : 2 ^ (xs.length + 1) * m = 2 * (2 ^ xs.length * m) := by rw [pow_succ']; ring
+    simp only [List.cons_append, List.length_cons, Φ, show (2 ^ (xs.length + 1) * m) % 2 = 0 by rw [a]; omega,
+      Nat.add_zero, show (2 ^ (xs.length + 1) * m) / 2 = 2 ^ xs.length * m by rw [a]; omega, ih]
+
+lemma ć (cs b : ε ℕ) :
+    (μ (Δ cs ++ b)).drop cs.length = Á cs (μ b) := by
+  induction cs with
+  | nil => simp [Δ, Á]
+  | cons c cs ih =>
+    let xs := (μ (Δ cs ++ b)).take cs.length
+    let ys := (μ (Δ cs ++ b)).drop cs.length
+    have e : (μ (Δ cs ++ b)).length = cs.length + b.length := by
+      rw [Ù, List.length_append, Ú]
+    have a : xs.length = cs.length := by simp [xs, List.length_take, e]
+    have d : μ (Δ cs ++ b) = xs ++ ys := (List.take_append_drop cs.length _).symm
+    change (δ (Δ cs ++ b).length (2 ^ cs.length * c) ::
+      Φ (2 ^ cs.length * c) (μ (Δ cs ++ b))).drop (cs.length + 1) = Φ c (Á cs (μ b))
+    rw [List.drop_succ_cons, d, ← a, Ĝ, List.drop_append_of_le_length (le_refl _)]
+    simp [ys, ih]
+
+lemma ĕ (cs b : ε ℕ) :
+    (μ (υ cs b)).drop (cs.length + 1) = Á cs (μ b) := by
+  have c : (μ (Δ cs ++ b)).length = cs.length + b.length := by
+    rw [Ù, List.length_append, Ú]
+  have a : ∀ (k : ℕ) (l1 l2 : ε ℕ), l1.length = k → (Φ (2 ^ k - 1) (l1 ++ l2)).drop k = l2 := by
+    intro k; induction k with
+    | zero =>
+      intro l1 l2 hl1; cases l1 with
+      | nil =>
+        have h0 : ∀ l : ε ℕ, Φ 0 l = l := by intro l; induction l with | nil => rfl | cons _ _ ih => simp [Φ, ih]
+        simp [h0]
+      | cons _ _ => simp at hl1
+    | succ k ih =>
+      intro l1 l2 hl1; cases l1 with
+      | nil => simp at hl1
+      | cons x l1 =>
+        have d : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+        simp only [List.cons_append, Φ, List.drop_succ_cons, show (2 ^ (k + 1) - 1) / 2 = 2 ^ k - 1 by rw [pow_succ']; omega]
+        exact ih l1 l2 (by simpa using hl1)
+  simp only [υ, μ, List.drop_succ_cons]
+  rw [← List.take_append_drop cs.length (μ (Δ cs ++ b)),
+    a cs.length _ _ (by rw [List.length_take]; omega), ć]
+
+def Ã (rem : ℕ) : ε ℕ → ε ℕ → Bool
+  | [], [] => true
+  | b :: bs, t :: ts => (Nat.ble b t && Nat.ble t (b + rem)) && Ã rem bs ts
+  | _, _ => false
+
+def ç (rem m : ℕ) : ε ℕ → ε ℕ → Bool
+  | [], [] => true
+  | b :: bs, t :: ts =>
+    ((Nat.ble b t && Nat.ble t (b + rem)) && (!(t == b + rem) || m % 2 == 1)) && ç rem (m / 2) bs ts
+  | _, _ => false
+
+lemma ċ (cs ds : ε ℕ) : Ã cs.length ds (Á cs ds) = true := by
+  induction cs generalizing ds with
+  | nil => induction ds with | nil => rfl | cons d ds ih => simp only [List.length_nil, Á, Ã, Bool.and_eq_true, Nat.ble_eq] at ih ⊢; exact ⟨⟨le_refl d, by omega⟩, ih⟩
+  | cons c cs ih =>
+    have a : ∀ (rem m : ℕ) (bs ts : ε ℕ), Ã rem bs ts = true → Ã (rem + 1) bs (Φ m ts) = true := by
+      intro rem m bs ts h; induction bs generalizing m ts with
+      | nil => cases ts <;> simp_all [Ã, Φ]
+      | cons b bs ihb => cases ts with
+        | nil => simp [Ã] at h
+        | cons t ts => simp only [Φ, Ã, Bool.and_eq_true, Nat.ble_eq] at h ⊢; exact ⟨⟨by omega, by omega⟩, ihb (m / 2) ts h.2⟩
+    simpa [Á] using a cs.length c ds (Á cs ds) (ih ds)
+
+lemma į (c : ℕ) (cs ds : ε ℕ) :
+    ç (cs.length + 1) c ds (Φ c (Á cs ds)) = true := by
+  have a : ∀ (rem m : ℕ) (bs ts : ε ℕ), Ã rem bs ts = true → ç (rem + 1) m bs (Φ m ts) = true := by
+    intro rem m bs ts h; induction bs generalizing m ts with
+    | nil => cases ts <;> simp_all [Ã, ç, Φ]
+    | cons b bs ihb => cases ts with
+      | nil => simp [Ã] at h
+      | cons t ts =>
+        simp only [Φ, Ã, ç, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
+          beq_eq_false_iff_ne, beq_iff_eq, Nat.ble_eq] at h ⊢
+        refine ⟨⟨⟨by omega, by omega⟩, ?_⟩, ihb (m / 2) ts h.2⟩
+        by_cases hm : m % 2 = 1
+        · exact Or.inr hm
+        · exact Or.inl (by omega)
+  exact a cs.length c ds (Á cs ds) (ċ cs ds)
+
+def ò (rem : ℕ) (next : ε ℕ → ε ℕ → ε (ε ℕ))
+    (base_d tgt : ε ℕ) : ε ℕ → ε (ε ℕ)
+  | [] => []
+  | c :: rest =>
+    let take := if ç (rem + 2) c base_d tgt then
+      match Ċ c tgt with | some tgt' => (next (c :: rest) tgt').map (c :: ·) | none => []
+    else []
+    take ++ ò rem next base_d tgt rest
+
+def Ñ : ℕ → ε ℕ → ε ℕ → ε ℕ → ε (ε ℕ)
+  | 0, _, base_d, tgt => if tgt == base_d then [[]] else []
+  | 1, opts, base_d, tgt =>
+    match ý base_d tgt with
+    | some c => if opts.any (· == c) then [[c]] else []
+    | none => []
+  | rem + 2, opts, base_d, tgt =>
+    if !Ã (rem + 2) base_d tgt then []
+    else ò rem (fun o t => Ñ (rem + 1) o base_d t) base_d tgt opts
+
+lemma Ė (e : ℕ) (f : ε ℕ) (a : ε ℕ)
+    (cs : ε ℕ) (b : cs.length = e) (g : ∀ x ∈ cs, x ∈ f)
+    (d : f.Pairwise (· ≤ ·)) (k : cs.Pairwise (· ≤ ·))
+    (j : ∀ x ∈ cs, x < 2 ^ a.length) :
+    cs ∈ Ñ e f a (Á cs a) := by
+  induction e generalizing f cs with
+  | zero => cases cs with | nil => simp [Ñ, Á] | cons _ _ => simp at b
+  | succ e ih =>
+    cases e with
+    | zero =>
+      cases cs with | nil => simp at b | cons c cs' => cases cs' with
+        | nil =>
+          have l : f.any (· == c) = true := List.any_eq_true.mpr ⟨c, g c (by simp), beq_self_eq_true c⟩
+          simp [Ñ, Á, Ĵ c a (j c (by simp)), l]
+        | cons _ _ => simp at b
+    | succ e =>
+      cases cs with | nil => simp at b | cons c cs' =>
+        have m : Ã (e + 2) a (Á (c :: cs') a) = true := by
+          have := ċ (c :: cs') a; simpa [b] using this
+        simp only [Ñ, m, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+        induction f with
+        | nil => exact (List.not_mem_nil (g c (by simp))).elim
+        | cons o rest iho =>
+          have h := İ.1 d
+          have i := İ.1 k
+          simp only [ò, List.mem_append]
+          rcases ł.1 (g c (by simp)) with rfl | hc_rest
+          · left
+            have n : ç (e + 2) c a (Φ c (Á cs' a)) = true := by
+              have q := į c cs' a; have hl' : cs'.length + 1 = e + 2 := by simp at b; omega
+              rwa [hl'] at q
+            simp only [Á, n, ↓reduceIte, Ŀ, List.mem_map]
+            exact ⟨cs', ih (c :: rest) cs' (by simpa using b)
+              (fun x hx => g x (List.mem_cons_of_mem _ hx)) d i.2
+              (fun x hx => j x (List.mem_cons_of_mem _ hx)), rfl⟩
+          · right
+            refine iho h.2 fun x hx => ?_
+            rcases ł.1 hx with rfl | hx
+            · exact hc_rest
+            · rcases ł.1 (g x (List.mem_cons_of_mem _ hx)) with rfl | hxr
+              · have := h.1 c hc_rest; have := i.1 x hx
+                have p : x = c := by omega
+                subst p; exact hc_rest
+              · exact hxr
+
+def þ (x : ℕ) : ε ℕ → ε ℕ
+  | [] => [x]
+  | y :: ys => if Nat.ble x y then x :: y :: ys else y :: þ x ys
+
+def è : ε ℕ → ε ℕ
+  | [] => []
+  | x :: xs => þ x (è xs)
+
+lemma Ġ (x : ℕ) (l : ε ℕ) : (þ x l).Perm (x :: l) := by
+  induction l with
+  | nil => exact List.Perm.refl _
+  | cons y ys ih =>
+    simp only [þ]; split
+    · exact List.Perm.refl _
+    · exact (List.Perm.cons y ih).trans (List.Perm.swap x y ys)
+
+lemma ŀ (l : ε ℕ) : (è l).Perm l := by
+  induction l with | nil => exact List.Perm.refl _ | cons x xs ih => exact (Ġ x (è xs)).trans (List.Perm.cons x ih)
+
+lemma ĩ (x : ℕ) (l : ε ℕ) (hl : l.Pairwise (· ≤ ·)) : (þ x l).Pairwise (· ≤ ·) := by
+  induction l with
+  | nil => simp [þ]
+  | cons y ys ih =>
+    simp only [þ]; have hp := İ.1 hl
+    by_cases h : Nat.ble x y = true
+    · simp only [h, ↓reduceIte]; rw [List.pairwise_cons]
+      refine ⟨fun z hz => ?_, hl⟩
+      have a := Nat.ble_eq.mp h
+      rcases ł.1 hz with rfl | hzs
+      · exact a
+      · exact a.trans (hp.1 z hzs)
+    · simp only [Bool.eq_false_iff.mpr h, Bool.false_eq_true, ↓reduceIte, List.pairwise_cons]
+      refine ⟨fun z hz => ?_, ih hp.2⟩
+      have b : y ≤ x := by have : ¬ (x ≤ y) := fun hle => h (Nat.ble_eq.mpr hle); omega
+      rcases ł.1 ((Ġ x ys).mem_iff.mp hz) with rfl | hzs
+      · exact b
+      · exact hp.1 z hzs
+
+lemma ģ (l : ε ℕ) : (è l).Pairwise (· ≤ ·) := by
+  induction l with | nil => simp [è] | cons x xs ih => exact ĩ x (è xs) ih
+
+def â (b : ε ℕ) : ε ℕ :=
+  è (((ξ b).filter (fun p => p.2 == 3)).map Prod.fst)
+
+def ŷ : ε ℕ := 3::128::146::σ
+def Ÿ : ε ℕ := 3::64::140::σ
+def Ź : ε ℕ := 3::192::144::σ
+def ź : ε ℕ := 3::192::130::σ
+def Ż : ε ℕ := 3::132::129::σ
+def ż : ε ℕ := 3::68::136::σ
+def ā : ε (ε ℕ) := [ŷ, Ÿ, Ź, ź, Ż, ż]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 50000000 in
+lemma Ł :
+    ((í Ï 5 11 4).all (fun b => decide (ν b ≠ 16) || Ĩ.any (fun p => p.1 == b)) &&
+     Ĩ.all (fun p => decide (å p.2 p.1 ∈ ā))) = true := by decide +kernel
+
+def Ĥ : ε (ε ℕ × ε (ε ℕ)) := [
+  (ŷ, [[73,266,529,1058]]),
+  (Ÿ, []), (Ź, []), (ź, []), (Ż, []),
+  (ż, [[14,521,560,1153],[49,518,521,1160],[138,521,548,1041]])
+]
+
+set_option maxRecDepth 30000 in
+set_option maxHeartbeats 50000000 in
+lemma γ2 :
+    Ĥ.all (fun p =>
+      (Ñ 4 (â p.1) (μ p.1) (List.replicate 11 4)).all
+        (fun cs => !φ 6 (ξ p.1) cs || decide (cs ∈ p.2)) &&
+      p.2.all (fun cs =>
+        let g := υ cs p.1
+        ψ 7 g ((ξ g).map Prod.fst) 4 (fun _ => false) 0 14 5 0 38 (ó g 0 5 0))) = true := by decide +kernel
+
+lemma đ {V : Type*} [ô V] (G : Γ V) [Ξ G.Adj]
+    (ht : G.CliqueFree 3) (B : Ü V) (bc : B.card = 16) (C : Ø G B 6)
+    (z : ∀ x ∈ B, (B.filter (G.Adj x)).card = 4) :
+    ∃ base : ε V, base.Nodup ∧ base.toFinset = B ∧
+      ψ 7 (ζ G base) ((ξ (ζ G base)).map Prod.fst) 4 (fun _ => false) 0 14 5 0 38 (ó (ζ G base) 0 5 0) = true := by
+  obtain ⟨r, hr⟩ := ĥ.1 (show 0 < B.card by omega)
+  let N := B.filter (G.Adj r); let a := B \ insert r N
+  have v2 : r ∉ N := by simp [N]
+  have v0 : N ⊆ B := filter_subset ..; have M : N.card = 4 := z r hr
+  have v : a ⊆ B := sdiff_subset
+  have o : a.card = 11 := by
+    have hh := card_sdiff_add_card_eq_card (insert_subset hr v0)
+    rw [Ĳ v2] at hh; change a.card + (N.card + 1) = B.card at hh; omega
+  have f : r ∉ a := by simp [a]
+  have g : ∀ x ∈ a, ¬ G.Adj r x := fun x hx ha =>
+    (ŏ.1 hx).2 (mem_insert_of_mem (À.2 ⟨(ŏ.1 hx).1, ha⟩))
+  have Y : Ø G a 5 := fun S hS hI => by
+    have rn : r ∉ S := fun h => f (hS h)
+    have T : Gᶜ.IsClique (insert r S : Ü V) := by
+      rw [coe_insert, isClique_insert_of_notMem rn]
+      exact ⟨hI, fun x hx => ⟨fun e => rn (e ▸ hx), g x (hS hx)⟩⟩
+    have hh := C (insert r S) (insert_subset hr (hS.trans v)) T
+    rw [Ĳ rn] at hh; omega
+  have hn : ∀ l : ε V, ∃ l', l'.Perm l ∧ ζ G l' = Ï (ζ G l) := fun l => á G _ l
+  obtain ⟨base0, hbn0, hb_set0, hblvl0⟩ := Ā G ht Ï hn 5 a 4 Y (fun ⟨x, hx⟩ => by
+    have := Y (a.filter (G.Adj x)) (filter_subset ..) (Λ G ht a x); exact ⟨x, hx, by omega⟩)
+  rw [o] at hblvl0
+  have i : ∀ (bl : ε V), bl.Nodup → bl.toFinset = a →
+      ∃ fr : ε V, fr.Nodup ∧ fr.toFinset = N ∧ (χ G bl fr).Pairwise (· ≤ ·) ∧
+        (r :: fr ++ bl).Nodup ∧ (r :: fr ++ bl).toFinset = B ∧
+        ζ G (r :: fr ++ bl) = υ (χ G bl fr) (ζ G bl) ∧
+        μ (ζ G (r :: fr ++ bl)) = List.replicate 16 4 ∧
+        (∀ x ∈ N, Ô G bl x = 3) := by
+    intro bl hbnl hblset
+    obtain ⟨fr, hfn, hf, hso⟩ := Ę G N bl
+    have ha : ∀ x ∈ fr, G.Adj r x := fun x hx => (À.1 (hf ▸ Î.2 hx)).2
+    have K : ∀ x ∈ bl, ¬ G.Adj r x := fun x hx => g x (hblset ▸ Î.2 hx)
+    have Q : fr.length = 4 := by rw [← ı hfn, hf, M]
+    have w3 : bl.length = 11 := by rw [← ı hbnl, hblset, o]
+    have v1 : (r :: fr ++ bl).Nodup := ĺ.2
+      ⟨by change r ∉ fr ++ bl; rw [List.mem_append, not_or]
+          exact ⟨fun h => v2 (hf ▸ Î.2 h), fun h => f (hblset ▸ Î.2 h)⟩,
+       ŝ.2 ⟨hfn, hbnl, fun x hx y hy e => K y hy (e ▸ ha x hx)⟩⟩
+    have A : (r :: fr ++ bl).toFinset = B := by
+      ext x; simp only [List.toFinset_cons, List.toFinset_append, hf, hblset, a, N, mem_insert, mem_union, mem_sdiff, mem_filter]
+      by_cases hxr : x = r
+      · subst hxr; simp [hr]
+      · by_cases hxB : x ∈ B
+        · by_cases D : G.Adj r x <;> simp [hxr, hxB, D]
+        · simp [hxr, hxB]
+    have v4 : μ (ζ G (r :: fr ++ bl)) = List.replicate 16 4 := by
+      rw [ä]; apply List.eq_replicate_iff.mpr
+      refine ⟨by simp [Q, w3], fun d hd => ?_⟩
+      obtain ⟨x, hx, rfl⟩ := ã.1 hd
+      rw [Ψ G v1, A]; exact z x (A ▸ Î.2 hx)
+    have t : ∀ x ∈ N, Ô G bl x = 3 := fun x hxN => by
+      have D : G.Adj r x := (À.1 hxN).2
+      have P : B.filter (G.Adj x) = insert r (a.filter (G.Adj x)) := by
+        ext y; simp only [mem_filter, mem_insert, a, N, mem_sdiff]
+        constructor
+        · intro ⟨hyB, hxy⟩
+          by_cases hyr : y = r
+          · exact Or.inl hyr
+          · refine Or.inr ⟨⟨hyB, fun hm => ?_⟩, hxy⟩
+            rcases hm with rfl | ⟨_, hry⟩
+            · exact hyr rfl
+            · exact ht _ (γ12.2 ⟨D, hry, hxy⟩)
+        · rintro (rfl | ⟨⟨hyB, _⟩, hxy⟩)
+          · exact ⟨hr, D.symm⟩
+          · exact ⟨hyB, hxy⟩
+      have h4 := z x (v0 hxN)
+      rw [P, Ĳ (fun h => f (À.1 h).1)] at h4
+      rw [Ψ G hbnl, hblset]; omega
+    exact ⟨fr, hfn, hf, hso, v1, A, Ē G r fr bl ha K ht, v4, t⟩
+  obtain ⟨fr0, hfn0, hf0, _, _, _, henc0, hdeg0, hcnt3_0⟩ := i base0 hbn0 hb_set0
+  have W : ν (ζ G base0) = 16 := by
+    let n := χ G base0 fr0
+    have v6 : fr0.length = 4 := by rw [← ı hfn0, hf0, M]
+    have L : ν (υ n (ζ G base0)) = 32 := by
+      rw [← henc0]; have v3 := ť (ζ G (r :: fr0 ++ base0)); rw [hdeg0] at v3
+      simp only [List.sum_replicate, smul_eq_mul] at v3; omega
+    have v9 := Æ n (ζ G base0)
+    have j : n.length = 4 := by simp [n, χ, v6]
+    have U : (n.map (δ (ζ G base0).length)).sum = 12 := by
+      have v5 : n.map (δ (ζ G base0).length) = List.replicate 4 3 :=
+        List.eq_replicate_iff.mpr ⟨by simp [j], fun k hk => by
+          obtain ⟨c, hc, rfl⟩ := ã.1 hk; obtain ⟨x, hx, rfl⟩ := ã.1 hc
+          rw [É, ė]; exact hcnt3_0 x (hf0 ▸ Î.2 hx)⟩
+      rw [v5]; simp
+    rw [L, j, U] at v9; omega
+  obtain ⟨hcov11, hval11⟩ := ŭ.1 Ł
+  have Z := ß.1 hcov11 (ζ G base0) hblvl0
+  simp only [Bool.or_eq_true, ĝ, W, ne_eq, not_true_eq_false, false_or] at Z
+  obtain ⟨p, hp_mem, hp_eq⟩ := List.any_eq_true.mp Z
+  have w0 : p.1 = ζ G base0 := Ŝ.1 hp_eq
+  have w1 : å p.2 (ζ G base0) ∈ ā := by
+    rw [← w0]; exact Ă (ß.1 hval11 p hp_mem)
+  obtain ⟨base, hperm, hbase_enc⟩ := á G p.2 base0
+  have J : base.Nodup := hperm.nodup_iff.mpr hbn0
+  have R : base.toFinset = a := by rw [← hb_set0]; ext x; exact List.mem_toFinset.trans (hperm.mem_iff.trans List.mem_toFinset.symm)
+  have X : ζ G base ∈ ā := by rwa [hbase_enc]
+  obtain ⟨front, hfn, hf_set, hsorted, hnodup, hcover, henc, hdeg_vs, t⟩ := i base J R
+  let b := ζ G base; let cs := χ G base front
+  have Q : front.length = 4 := by rw [← ı hfn, hf_set, M]
+  have s : cs.length = 4 := by simp [cs, χ, Q]
+  have v7 : Á cs (μ b) = List.replicate 11 4 := by
+    have hd := ĕ cs b; rw [← henc, hdeg_vs, s] at hd; simpa using hd.symm
+  have m : ∀ c ∈ cs, c ∈ â b := fun c hc => by
+    obtain ⟨x, hx, rfl⟩ := ã.1 hc
+    let S := base.toFinset.filter (G.Adj x)
+    have v8 := ð G base J S (filter_subset ..) (Λ G ht _ x)
+    have w4 : S.card = 3 := by have := t x (hf_set ▸ Î.2 hx); rwa [Ψ G J] at this
+    rw [Ģ G base x]
+    exact (ŀ _).mem_iff.mpr (ã.2 ⟨(Û base S, 3), Ī.2 ⟨by simpa [w4] using v8, by simp⟩, rfl⟩)
+  have u : (â b).Pairwise (· ≤ ·) := ģ _
+  have w : ∀ c ∈ cs, c < 2 ^ (μ b).length := fun c hc => by
+    obtain ⟨x, _, rfl⟩ := ã.1 hc; rw [Ù, É]
+    simpa [List.length_map] using ſ (base.map fun y => decide (G.Adj x y))
+  have F : cs ∈ Ñ 4 (â b) (μ b) (List.replicate 11 4) := by
+    rw [← v7]; exact Ė 4 _ _ cs s m u hsorted w
+  have ha : ∀ x ∈ front, G.Adj r x := fun x hx => (À.1 (hf_set ▸ Î.2 hx)).2
+  have w2 : φ 6 (ξ b) cs = true :=
+    Ć G B 6 C front base (ĺ.1 hnodup).2
+      (fun x hx => by rw [← hcover]; simp only [List.cons_append, List.toFinset_cons, mem_insert]; exact Or.inr hx)
+      (by rw [ġ]; intro x hx y hy hxy
+          exact Ļ ht r (ha x (Î.1 hx)) (ha y (Î.1 hy)) hxy)
+  have E : ∃ q ∈ Ĥ, q.1 = b :=
+    ã.1 (by simpa only [Ĥ, ā, List.map_cons, List.map_nil] using X)
+  obtain ⟨q, hq_mem, hq1⟩ := E
+  obtain ⟨hcov_q, hcert_q⟩ := ŭ.1 (ß.1 γ2 q hq_mem)
+  rw [hq1] at hcov_q hcert_q
+  have H : cs ∈ q.2 := by
+    have h := ß.1 hcov_q cs F
+    simpa only [w2, Bool.not_true, Bool.false_or, ĝ] using h
+  exact ⟨r :: front ++ base, hnodup, hcover, by rw [henc]; exact ß.1 hcert_q cs H⟩
+
+lemma Ĉ (G : Γ (Fin 21)) [Ξ G.Adj]
+    (ht : G.CliqueFree 3) (hc : Gᶜ.CliqueFree 7) (v : Fin 21) (V : G.degree v = 4)
+    (q : (∑ u ∈ G.neighborFinset v, G.degree u) ≤ 18)
+    (s : (∑ x ∈ Gᶜ.neighborFinset v, ((Gᶜ.neighborFinset v).filter (G.Adj x)).card) = 64) : False := by
+  let N := G.neighborFinset v; let B := Gᶜ.neighborFinset v
+  have F : N.card = 4 := by rw [G.card_neighborFinset_eq_degree, V]
+  have C : B.card = 16 := by have := η G v; change B.card + G.degree v + 1 = 21 at this; omega
+  have o : Ø G univ 7 := ê G hc
+  have j : Ø G B 6 := fun S hS hI => by
+    have i : v ∉ S := fun hvS => ((Gᶜ.mem_neighborFinset v v).mp (hS hvS)).1 rfl
+    have p : Gᶜ.IsClique (insert v S : Ü (Fin 21)) := by
+      rw [coe_insert, isClique_insert_of_notMem i]
+      exact ⟨hI, fun x hx => (Gᶜ.mem_neighborFinset v x).mp (hS hx)⟩
+    have h7 := o (insert v S) (subset_univ _) p
+    rw [Ĳ i] at h7; omega
+  have hB64' : (∑ x ∈ B, (B.filter (G.Adj x)).card) = 64 := s
+  have hNsum' : (∑ u ∈ N, G.degree u) ≤ 18 := q
+  have E : ∃ (base : ε (Fin 21)) (W : ε ñ) (ew lo : ℕ),
+      base.Nodup ∧ base.toFinset = B ∧ (∀ w ∈ W, w.1 ∈ ξ (ζ G base)) ∧
+      ψ 7 (ζ G base) ((ξ (ζ G base)).map Prod.fst) 4 (fun _ => false) 0 14 ew 0 lo W = true := by
+    by_cases hlow : ∃ x ∈ B, (B.filter (G.Adj x)).card ≤ 3
+    · obtain ⟨vs, d, b, cs, hvn, hvc, hd, hle13, hb, hcs, henc, hsum⟩ :=
+        õ G ht B (ĥ.1 (by omega)) 3 j hlow
+      rw [C] at hle13 hb
+      obtain ⟨⟨⟨hb30, _⟩, _⟩, _⟩ := by simpa only [Bool.and_eq_true] using Đ
+      have Q : ν (υ cs b) = 32 := by omega
+      have v0 : d = 3 := by
+        have : d = 2 ∨ d = 3 := by omega
+        rcases this with rfl | rfl
+        · have D : b = Ð := Ă (ß.1 Ď b hb)
+          subst D; have := Ŏ Ð cs hcs (by decide) hb30; omega
+        · rfl
+      subst v0
+      have U : b ∈ î := Ă (ß.1 ď b hb)
+      have D : b = Θ := by
+        by_contra hne; have := ï b cs U hne hcs; omega
+      subst D
+      have z := γ1 Θ _ (by decide) ŉ cs hcs Q
+      obtain ⟨m, hm_mem, hm_eq⟩ := ã.1 z
+      have l := Ă (ß.1 Ū m hm_mem)
+      rw [hm_eq] at l
+      obtain ⟨base, hperm, hbase_enc⟩ := á G (θ m.2.2.2.1 m.2.2.2.2) vs
+      rw [henc] at hbase_enc
+      have f : base.Nodup := hperm.nodup_iff.mpr hvn
+      have g : base.toFinset = B := by rw [← hvc]; ext x; exact List.mem_toFinset.trans (hperm.mem_iff.trans List.mem_toFinset.symm)
+      rw [← hbase_enc] at l
+      obtain ⟨⟨ca2, ca4⟩, ca8⟩ := by simpa only [Bool.and_eq_true] using ū
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at l
+      rcases l with h | h | h
+      · exact ⟨base, _, 6, 38, f, g, Ω _ _ _ _, by rw [h]; exact ca2⟩
+      · exact ⟨base, _, 7, 42, f, g, Ω _ _ _ _, by rw [h]; exact ca4⟩
+      · exact ⟨base, _, 7, 40, f, g, Ω _ _ _ _, by rw [h]; exact ca8⟩
+    · push Not at hlow
+      have H : ∀ x ∈ B, (B.filter (G.Adj x)).card = 4 := fun x hx => by
+        by_contra hne
+        have v1 : 64 < ∑ y ∈ B, (B.filter (G.Adj y)).card :=
+          (show 64 = ∑ _ ∈ B, 4 by simp [C]).trans_lt (sum_lt_sum (fun y hy => by have := hlow y hy; omega) ⟨x, hx, by have := hlow x hx; omega⟩)
+        omega
+      obtain ⟨base, f, g, hchk⟩ := đ G ht B C j H
+      exact ⟨base, _, 5, 38, f, g, Ω _ _ _ _, hchk⟩
+  obtain ⟨base, W, ew, lo, f, hb, hvalid, cert⟩ := E
+  let c := N.toList
+  have t : c.Nodup := nodup_toList N
+  have hf : c.toFinset = N := by ext x; simp [c]
+  have X : c.length = 4 := by rw [← ı t, hf, F]
+  have ha : ∀ x ∈ c, G.Adj v x := fun x hx => (G.mem_neighborFinset v x).mp (show x ∈ N from hf ▸ Î.2 hx)
+  have L : ∀ x ∈ base, ¬ G.Adj v x := fun x hx => ((Gᶜ.mem_neighborFinset v x).mp (show x ∈ B from hb ▸ Î.2 hx)).2
+  have n : (c ++ base).Nodup := ŝ.2 ⟨t, f, fun x hx y hy e => L y hy (e ▸ ha x hx)⟩
+  let cs := χ G base c
+  have P : cs.length = 4 := by simp [cs, χ, X]
+  have R : ∀ a ∈ cs, a ∈ (ξ (ζ G base)).map Prod.fst := fun a ha' => by
+    obtain ⟨x, _, rfl⟩ := ã.1 ha'
+    let S := base.toFinset.filter (G.Adj x)
+    have p := ð G base f S (filter_subset ..) (Λ G ht _ x)
+    exact ã.2 ⟨_, by rwa [← Ģ G base x] at p, rfl⟩
+  have A : Gᶜ.IsClique (c.toFinset : Set (Fin 21)) := by
+    rw [ġ]; intro x hx y hy hxy
+    exact Ļ ht v (ha x (Î.1 hx)) (ha y (Î.1 hy)) hxy
+  have Y : φ 7 (ξ (ζ G base)) cs = true := Ć G univ 7 o c base n (subset_univ _) A
+  have J : (cs.map (δ (ζ G base).length)).sum ≤ 14 := by
+    have K : cs.map (δ (ζ G base).length) = c.map (fun x => (B.filter (G.Adj x)).card) := by
+      simp only [cs, χ, List.map_map]
+      exact Ĺ fun x _ => by
+        simp only [Function.comp_def, É, ė]
+        change Ô G base x = (B.filter (G.Adj x)).card; rw [Ψ G f, hb]
+    rw [K, ← List.sum_toFinset _ t, hf]
+    have T : ∀ u ∈ N, (B.filter (G.Adj u)).card + 1 ≤ G.degree u := fun u hu => by
+      have Z : G.Adj v u := (G.mem_neighborFinset v u).mp hu
+      have r : v ∉ B.filter (G.Adj u) := fun h => ((Gᶜ.mem_neighborFinset v v).mp (À.1 h).1).1 rfl
+      have M : insert v (B.filter (G.Adj u)) ⊆ G.neighborFinset u := fun y hy => by
+        rw [G.mem_neighborFinset]; rcases Ń.1 hy with rfl | h
+        · exact Z.symm
+        · exact (À.1 h).2
+      have hc' := ž M; rw [Ĳ r, G.card_neighborFinset_eq_degree] at hc'; omega
+    have k := ë T; rw [ö] at k; simp [F] at k; omega
+  exact Ě 7 (ζ G base) cs ((ξ (ζ G base)).map Prod.fst) 4 P R Y
+    (fun _ => false) 0 14 ew 0 lo W hvalid cert (Nat.mul_le_mul_right ew J) (Ì cs)
+
+
+
+lemma γ3 (Q : Γ (Fin 21)) [Ξ Q.Adj] (hQ : Q.CliqueFree 3)
+    (D : (∑ x : Fin 21, (univ.filter (Q.Adj x)).card) < 102) :
+    ∃ s, Q.IsNIndepSet 7 s := by
+  by_contra hc
+  rw [← ą] at hc
+  have G : ∀ x : Fin 21, (univ.filter (Q.Adj x)).card = Q.degree x := fun x => by
+    rw [← Ą, Q.card_neighborFinset_eq_degree]
+  simp only [G] at D
+  obtain ⟨k, hk⟩ := Ç Q
+  have a : ∀ v : Fin 21, 3 ≤ Q.degree v ∧ Q.degree v ≤ 6 := fun v => by
+    have := ι Q hQ hc v; have := ρ Q hQ hc v γ10; have := η Q v; omega
+  let T3 := univ.filter (fun v : Fin 21 => Q.degree v = 3)
+  let T4 := univ.filter (fun v : Fin 21 => Q.degree v = 4)
+  let T5 := univ.filter (fun v : Fin 21 => Q.degree v = 5)
+  let T6 := univ.filter (fun v : Fin 21 => Q.degree v = 6)
+  have v7 : T3.card + T4.card + T5.card + T6.card = 21 := by
+    have h2 := sum_congr (s₁ := univ) (s₂ := univ) rfl (fun v _ => show
+      (if Q.degree v = 3 then 1 else 0) + (if Q.degree v = 4 then 1 else 0) +
+      (if Q.degree v = 5 then 1 else 0) + (if Q.degree v = 6 then 1 else 0) = 1 by have := a v; split_ifs <;> omega)
+    simpa only [ö, ← card_filter, sum_const, card_univ, Fintype.card_fin, smul_eq_mul, mul_one] using h2
+  have v9 : 3 * T3.card + 4 * T4.card + 5 * T5.card + 6 * T6.card = ∑ v : Fin 21, Q.degree v := by
+    have h2 := sum_congr (s₁ := univ) (s₂ := univ) rfl (fun v _ => show
+      (if Q.degree v = 3 then 3 else 0) + (if Q.degree v = 4 then 4 else 0) +
+      (if Q.degree v = 5 then 5 else 0) + (if Q.degree v = 6 then 6 else 0) = Q.degree v by have := a v; split_ifs <;> omega)
+    simp only [ö, ← sum_filter, sum_const, smul_eq_mul] at h2
+    have : T3.card * 3 + T4.card * 4 + T5.card * 5 + T6.card * 6 = ∑ v : Fin 21, Q.degree v := h2
+    omega
+  have w9 : 98 * T3.card + 96 * T4.card + 100 * T5.card + 112 * T6.card ≤ 21 * (∑ v : Fin 21, Q.degree v) := by
+    have w4 := Â Q hQ
+    rw [← w4, Ő, ← ö]
+    have w2 : ∀ v : Fin 21,
         ((if Q.degree v = 3 then 98 else 0) + (if Q.degree v = 4 then 96 else 0) +
          (if Q.degree v = 5 then 100 else 0) + (if Q.degree v = 6 then 112 else 0)) ≤
-        (∑ x ∈ Qᶜ.neighborFinset v, ((Qᶜ.neighborFinset v).filter (Q.Adj x)).card) +
-        2 * (Q.degree v * Q.degree v) := by
-      intro v
-      have hr := hdeg_rng v
-      have hsum := nonnbr_card_eq Q v
-      have hcases : Q.degree v = 3 ∨ Q.degree v = 4 ∨ Q.degree v = 5 ∨ Q.degree v = 6 := by omega
-      rcases hcases with h3 | h4 | h5 | h6
-      · have hBc : (Qᶜ.neighborFinset v).card = 17 := by omega
-        have hge := nonnbr_deg_sum_ge Q hQ hc v hBc he36_17
-        simp [h3]; omega
-      · have hBc : (Qᶜ.neighborFinset v).card = 16 := by omega
-        have hge := nonnbr_deg_sum_ge Q hQ hc v hBc he36_16
-        simp [h4]; omega
-      · have hBc : (Qᶜ.neighborFinset v).card = 15 := by omega
-        have hge := nonnbr_deg_sum_ge Q hQ hc v hBc e36_15
-        simp [h5]; omega
-      · have hBc : (Qᶜ.neighborFinset v).card = 14 := by omega
-        have hge := nonnbr_deg_sum_ge Q hQ hc v hBc e36_14
-        simp [h6]; omega
-    have hle := Finset.sum_le_sum (fun v (_ : v ∈ univ) => hpt v)
-    simp only [Finset.sum_add_distrib, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul] at hle
-    change S3.card * 98 + S4.card * 96 + S5.card * 100 + S6.card * 112 ≤ _ at hle
-    rw [Finset.sum_add_distrib]
-    linarith
-  -- Show S3.card = 0: if S3.card >= 1, pick v in S3; its neighbors have deg sum <= 10, so >= 2 are in S3, giving S3.card >= 3!
-  have hS3_zero : S3.card = 0 := by
+        (∑ x ∈ Qᶜ.neighborFinset v, ((Qᶜ.neighborFinset v).filter (Q.Adj x)).card) + 2 * (Q.degree v * Q.degree v) := fun v => by
+      have := a v; have := η Q v
+      have w3 : Q.degree v = 3 ∨ Q.degree v = 4 ∨ Q.degree v = 5 ∨ Q.degree v = 6 := by omega
+      rcases w3 with h | h | h | h
+      · have := γ Q hQ hc v (by omega) ũ; simp [h]; omega
+      · have := γ Q hQ hc v (by omega) Ŭ; simp [h]; omega
+      · have := γ Q hQ hc v (by omega) γ9; simp [h]; omega
+      · have := γ Q hQ hc v (by omega) γ8; simp [h]; omega
+    have A := ë (fun v (_ : v ∈ univ) => w2 v)
+    simp only [ö, ← sum_filter, sum_const, smul_eq_mul] at A
+    change T3.card * 98 + T4.card * 96 + T5.card * 100 + T6.card * 112 ≤ _ at A
+    rw [ö]; linarith
+  have v4 : T3.card = 0 := by
     by_contra hne
-    have hpos : 0 < S3.card := Nat.pos_of_ne_zero hne
-    obtain ⟨v, hv⟩ := Finset.card_pos.mp hpos
-    have hv3 : Q.degree v = 3 := (Finset.mem_filter.mp hv).2
-    have hBc : (Qᶜ.neighborFinset v).card = 17 := by have := nonnbr_card_eq Q v; omega
-    have hBge := nonnbr_deg_sum_ge Q hQ hc v hBc he36_17
-    have hvid := nonnbr_edge_sum_eq Q hQ v
-    have hNsum : ∑ u ∈ Q.neighborFinset v, Q.degree u ≤ 10 := by omega
+    obtain ⟨v, hv⟩ := ĥ.1 (Nat.pos_of_ne_zero hne)
+    have L : Q.degree v = 3 := (À.1 hv).2
+    have v2 := γ Q hQ hc v (by have := η Q v; omega) ũ
+    have v3 := ω Q hQ v
     let N3 := (Q.neighborFinset v).filter (fun u => Q.degree u = 3)
-    have hNsum_ge : 4 * (Q.neighborFinset v).card - N3.card ≤ ∑ u ∈ Q.neighborFinset v, Q.degree u := by
-      have h1 : ∀ u ∈ Q.neighborFinset v, 4 ≤ Q.degree u + if Q.degree u = 3 then 1 else 0 := by
-        intro u _; have := hdeg_rng u; split_ifs <;> omega
-      have h2 := Finset.sum_le_sum h1
-      simp only [Finset.sum_add_distrib, ← Finset.card_filter, Finset.sum_const, smul_eq_mul] at h2
-      change (Q.neighborFinset v).card * 4 ≤ (∑ u ∈ Q.neighborFinset v, Q.degree u) + N3.card at h2
-      omega
-    have hNcard : (Q.neighborFinset v).card = 3 := by rw [Q.card_neighborFinset_eq_degree, hv3]
-    have hN3_ge : 2 ≤ N3.card := by omega
-    have hv_not_N3 : v ∉ N3 := fun h => Q.irrefl ((Q.mem_neighborFinset v v).mp (Finset.mem_filter.mp h).1)
-    have hsub : insert v N3 ⊆ S3 := by
-      intro x hx
-      simp only [Finset.mem_insert] at hx
-      rcases hx with rfl | hx
+    have h2 := sum_le_sum (s := Q.neighborFinset v) fun u _ => show 4 ≤ Q.degree u + if Q.degree u = 3 then 1 else 0 by have := a u; split_ifs <;> omega
+    simp only [ö, ← card_filter, sum_const, smul_eq_mul, Q.card_neighborFinset_eq_degree, L] at h2
+    change 3 * 4 ≤ (∑ u ∈ Q.neighborFinset v, Q.degree u) + N3.card at h2
+    have M : v ∉ N3 := fun h => Q.irrefl ((Q.mem_neighborFinset v v).mp (À.1 h).1)
+    have q : insert v N3 ⊆ T3 := fun x hx => by
+      rcases Ń.1 hx with rfl | hx
       · exact hv
-      · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hx).2⟩
-    have hS3_ge3 : 3 ≤ S3.card := by
-      have := Finset.card_le_card hsub
-      rw [Finset.card_insert_of_notMem hv_not_N3] at this
-      omega
-    omega
-  have hsum100 : ∑ v : Fin 21, Q.degree v = 100 := by omega
-  have hS4_rng : 5 ≤ S4.card ∧ S4.card ≤ 7 := by omega
-  have hdeg_ge4 : ∀ v : Fin 21, 4 ≤ Q.degree v := by
-    intro v
+      · exact À.2 ⟨mem_univ _, (À.1 hx).2⟩
+    have := ž q; rw [Ĳ M] at this; omega
+  have w0 : ∑ v : Fin 21, Q.degree v = 100 := by omega
+  have v6 : 5 ≤ T4.card ∧ T4.card ≤ 7 := by omega
+  have p : ∀ v : Fin 21, 4 ≤ Q.degree v := fun v => by
     by_contra hlt4
-    have hv3 : Q.degree v = 3 := by have := hdeg_rng v; omega
-    have hvS3 : v ∈ S3 := Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv3⟩
-    have := Finset.card_pos.mpr ⟨v, hvS3⟩
-    omega
-  -- Every v in S4 has deg sum of neighbors <= 17 (if = 18 then hno32 gives False!)
-  have hS4_deg3 : ∀ v ∈ S4, 3 ≤ (S4.filter (Q.Adj v)).card := by
-    intro v hv
-    have hv4 : Q.degree v = 4 := (Finset.mem_filter.mp hv).2
-    have hBc : (Qᶜ.neighborFinset v).card = 16 := by have := nonnbr_card_eq Q v; omega
-    have hBge := nonnbr_deg_sum_ge Q hQ hc v hBc he36_16
-    have hvid := nonnbr_edge_sum_eq Q hQ v
-    have hNsum_le18 : ∑ u ∈ Q.neighborFinset v, Q.degree u ≤ 18 := by omega
-    have hNsum_lt18 : ∑ u ∈ Q.neighborFinset v, Q.degree u ≤ 17 := by
+    have L : Q.degree v = 3 := by have := a v; omega
+    have v1 : v ∈ T3 := À.2 ⟨mem_univ _, L⟩
+    have := ĥ.2 ⟨v, v1⟩; omega
+  have b : ∀ v ∈ T4, 3 ≤ (T4.filter (Q.Adj v)).card := fun v hv => by
+    have v0 : Q.degree v = 4 := (À.1 hv).2
+    have v2 := γ Q hQ hc v (by have := η Q v; omega) Ŭ
+    have v3 := ω Q hQ v
+    have U : ∑ u ∈ Q.neighborFinset v, Q.degree u ≤ 17 := by
       by_contra hge18
-      have heq18 : ∑ u ∈ Q.neighborFinset v, Q.degree u = 18 := by omega
-      have hB64 : (∑ x ∈ Qᶜ.neighborFinset v, ((Qᶜ.neighborFinset v).filter (Q.Adj x)).card) = 64 := by omega
-      exact hno32 Q hQ hc v hv4 hNsum_le18 hB64
-    have hNcard : (Q.neighborFinset v).card = 4 := by rw [Q.card_neighborFinset_eq_degree, hv4]
-    have h1 : ∀ u ∈ Q.neighborFinset v, 5 ≤ Q.degree u + if Q.degree u = 4 then 1 else 0 := by
-      intro u _; have := hdeg_ge4 u; split_ifs <;> omega
-    have h2 := Finset.sum_le_sum h1
-    simp only [Finset.sum_add_distrib, ← Finset.card_filter, Finset.sum_const, smul_eq_mul] at h2
-    have heq_f : (Q.neighborFinset v).filter (fun u => Q.degree u = 4) = S4.filter (Q.Adj v) := by
-      ext u; simp only [S4, Finset.mem_filter, Q.mem_neighborFinset, Finset.mem_univ, true_and]
-      exact and_comm
-    rw [heq_f] at h2
-    omega
-  -- No two non-adjacent vertices x, y in S4 have >= 3 common neighbors in S4 (by R(3,5) <= 14)!
-  have hno_common3 : ∀ x ∈ S4, ∀ y ∈ S4, x ≠ y → ¬ Q.Adj x y → (S4.filter (fun u => Q.Adj x u ∧ Q.Adj y u)).card ≤ 2 := by
-    intro x hx y hy hxy hnxy
-    by_contra! hge3
-    have hx4 : Q.degree x = 4 := (Finset.mem_filter.mp hx).2
-    have hy4 : Q.degree y = 4 := (Finset.mem_filter.mp hy).2
+      exact Ĉ Q hQ hc v v0 (by omega) (by omega)
+    have h2 := sum_le_sum (s := Q.neighborFinset v) fun u _ => show 5 ≤ Q.degree u + if Q.degree u = 4 then 1 else 0 by have := p u; split_ifs <;> omega
+    simp only [ö, ← card_filter, sum_const, smul_eq_mul, Q.card_neighborFinset_eq_degree, v0] at h2
+    have V : (Q.neighborFinset v).filter (fun u => Q.degree u = 4) = T4.filter (Q.Adj v) := by
+      ext u; simp only [T4, mem_filter, Q.mem_neighborFinset, mem_univ, true_and]; exact and_comm
+    rw [V] at h2; omega
+  have c : ∀ x ∈ T4, ∀ y ∈ T4, x ≠ y → ¬ Q.Adj x y → (T4.filter (fun u => Q.Adj x u ∧ Q.Adj y u)).card ≤ 2 := by
+    intro x hx y hy K t; by_contra! hge3
+    have z1 : Q.degree x = 4 := (À.1 hx).2; have w1 : Q.degree y = 4 := (À.1 hy).2
     let Bx := Qᶜ.neighborFinset x
-    have hBxc : Bx.card = 16 := by
-      have := nonnbr_card_eq Q x; change Bx.card + Q.degree x + 1 = 21 at this; omega
-    have hyBx : y ∈ Bx := (Qᶜ.mem_neighborFinset x y).mpr ⟨hxy, hnxy⟩
-    -- Common neighbors of x and y are in N(x), hence disjoint from Bx!
-    let C := S4.filter (fun u => Q.Adj x u ∧ Q.Adj y u)
-    let Dy := Bx.filter (Q.Adj y)
-    have hdisj : Disjoint C Dy := by
-      rw [Finset.disjoint_left]
-      intro u huC huD
-      exact ((Qᶜ.mem_neighborFinset x u).mp (Finset.mem_filter.mp huD).1).2 (Finset.mem_filter.mp huC).2.1
-    have hsub : C ∪ Dy ⊆ Q.neighborFinset y := by
-      intro u hu
-      rw [Q.mem_neighborFinset]
-      rcases Finset.mem_union.mp hu with huC | huD
-      · exact (Finset.mem_filter.mp huC).2.2
-      · exact (Finset.mem_filter.mp huD).2
-    have hDy_le1 : Dy.card ≤ 1 := by
-      have hle := Finset.card_le_card hsub
-      rw [Finset.card_union_of_disjoint hdisj, Q.card_neighborFinset_eq_degree, hy4] at hle
-      change 3 ≤ C.card at hge3
-      omega
-    -- So Bx \ (insert y Dy) has >= 16 - 2 = 14 vertices!
+    have z0 : Bx.card = 16 := by have := η Q x; change Bx.card + Q.degree x + 1 = 21 at this; omega
+    let C := T4.filter (fun u => Q.Adj x u ∧ Q.Adj y u); let Dy := Bx.filter (Q.Adj y)
+    have Z : Disjoint C Dy := γ4.2 fun u huC huD =>
+      ((Qᶜ.mem_neighborFinset x u).mp (À.1 huD).1).2 (À.1 huC).2.1
+    have q : C ∪ Dy ⊆ Q.neighborFinset y := fun u hu => by
+      rw [Q.mem_neighborFinset]; rcases γ17.1 hu with h | h
+      · exact (À.1 h).2.2
+      · exact (À.1 h).2
+    have v5 : Dy.card ≤ 1 := by
+      have A := ž q; rw [card_union_of_disjoint Z, Q.card_neighborFinset_eq_degree, w1] at A
+      change 3 ≤ C.card at hge3; omega
     let R := Bx \ insert y Dy
-    have hRc : 14 ≤ R.card := by
-      have h1 := Finset.card_sdiff_add_card_inter Bx (insert y Dy)
+    have w6 : 14 ≤ R.card := by
+      have h1 := card_sdiff_add_card_inter Bx (insert y Dy)
       change R.card + (Bx ∩ insert y Dy).card = Bx.card at h1
-      have h2 : (Bx ∩ insert y Dy).card ≤ (insert y Dy).card := Finset.card_le_card Finset.inter_subset_right
-      have h3 : (insert y Dy).card ≤ Dy.card + 1 := Finset.card_insert_le y Dy
+      have h2 : (Bx ∩ insert y Dy).card ≤ (insert y Dy).card := ž inter_subset_right
+      have h3 := card_insert_le y Dy; omega
+    obtain ⟨W, hWR, hWc⟩ := exists_subset_card_eq w6
+    have B : ∃ I : Ü (Fin 21), I ⊆ W ∧ Qᶜ.IsNClique 5 I := by
+      by_contra hno5; push Not at hno5
+      obtain ⟨H, inst, hHtf, hHno, _⟩ := Å Q hQ W hWc hno5
+      exact γ7 H ⟨hHtf, hHno⟩
+    obtain ⟨I, hIW, hIcl⟩ := B
+    have X : ∀ w ∈ I, Qᶜ.Adj x w := fun w hw => (Qᶜ.mem_neighborFinset x w).mp (ŏ.1 (hWR (hIW hw))).1
+    have T : ∀ w ∈ I, Qᶜ.Adj y w := fun w hw => by
+      have N := ŏ.1 (hWR (hIW hw))
+      exact ⟨fun h => N.2 (Ń.2 (Or.inl h.symm)), fun h => N.2 (Ń.2 (Or.inr (À.2 ⟨N.1, h⟩)))⟩
+    refine hc (insert x (insert y I)) ((hIcl.insert T).insert fun w hw => ?_)
+    rcases Ń.1 hw with rfl | hw
+    · exact ⟨K, t⟩
+    · exact X w hw
+  have Y : ∃ x ∈ T4, T4.card ≤ (T4.filter (Q.Adj x)).card + 3 := by
+    by_cases hle6 : T4.card ≤ 6
+    · obtain ⟨x, hx⟩ := ĥ.1 (show 0 < T4.card by omega); exact ⟨x, hx, by have := b x hx; omega⟩
+    · have P : T4.card = 7 := by omega
+      have z : Even (∑ x ∈ T4, (T4.filter (Q.Adj x)).card) := by
+        let e : Fin 7 ≃ T4 := (Fintype.equivFinOfCardEq (by simpa [Fintype.card_coe] using P)).symm
+        let f : Fin 7 ↪ Fin 21 := ⟨fun i => (e i).val, fun _ _ h => e.injective (Subtype.ext h)⟩
+        let : Ξ (Q.comap f).Adj := fun i j => inferInstanceAs (Decidable (Q.Adj (f i) (f j)))
+        let H : Γ (Fin 7) := Q.comap f
+        have J : (∑ i : Fin 7, H.degree i) = ∑ x ∈ T4, (T4.filter (Q.Adj x)).card := by
+          have h1 : ∀ i : Fin 7, H.degree i = (T4.filter (Q.Adj (e i).val)).card := fun i => by
+            rw [← H.card_neighborFinset_eq_degree, Ą]
+            refine card_bij (fun j _ => (e j).val)
+              (fun j hj => À.2 ⟨(e j).property, (À.1 hj).2⟩)
+              (fun _ _ _ _ h => e.injective (Subtype.ext h))
+              (fun y hy => by
+                obtain ⟨hyS, ha⟩ := À.1 hy
+                refine ⟨e.symm ⟨y, hyS⟩, À.2 ⟨mem_univ _, ?_⟩, by simp⟩
+                change Q.Adj (e i).val (e (e.symm ⟨y, hyS⟩)).val
+                simpa using ha)
+          calc (∑ i : Fin 7, H.degree i) = ∑ i : Fin 7, (T4.filter (Q.Adj (e i).val)).card := ă rfl fun i _ => h1 i
+            _ = ∑ x : T4, (T4.filter (Q.Adj x.val)).card := Equiv.sum_comp e (fun x : T4 => (T4.filter (Q.Adj x.val)).card)
+            _ = ∑ x ∈ T4, (T4.filter (Q.Adj x)).card := Finset.sum_coe_sort T4 (fun x => (T4.filter (Q.Adj x)).card)
+        rw [← J]; exact Ç H
+      have w8 : 21 ≤ ∑ x ∈ T4, (T4.filter (Q.Adj x)).card := (show 21 = ∑ _ ∈ T4, 3 by simp [P]).trans_le (ë b)
+      obtain ⟨m, hm⟩ := z
+      by_contra! hall
+      have w7 : ∑ x ∈ T4, (T4.filter (Q.Adj x)).card ≤ 21 :=
+        (sum_le_sum (g := fun _ => 3) fun x hx => by have := hall x hx; omega).trans_eq (by simp [P])
       omega
-    obtain ⟨W, hWR, hWc⟩ := Finset.exists_subset_card_eq hRc
-    have hW_has5 : ∃ I : Finset (Fin 21), I ⊆ W ∧ Qᶜ.IsNClique 5 I := by
-      by_contra hno5
-      push Not at hno5
-      obtain ⟨H, hHtf, hHno, _⟩ := induced_subset_props Q hQ W hWc hno5
-      exact r35 H ⟨hHtf, hHno⟩
-    obtain ⟨I, hIW, hIcl⟩ := hW_has5
-    have hI_nonadj_x : ∀ w ∈ I, Qᶜ.Adj x w := fun w hw =>
-      (Qᶜ.mem_neighborFinset x w).mp (Finset.mem_sdiff.mp (hWR (hIW hw))).1
-    have hI_nonadj_y : ∀ w ∈ I, Qᶜ.Adj y w := fun w hw => by
-      have hwR := Finset.mem_sdiff.mp (hWR (hIW hw))
-      have hw_ne_y : y ≠ w := fun h => hwR.2 (Finset.mem_insert.mpr (Or.inl h.symm))
-      have hw_nadj : ¬ Q.Adj y w := fun h => hwR.2 (Finset.mem_insert.mpr (Or.inr (Finset.mem_filter.mpr ⟨hwR.1, h⟩)))
-      exact ⟨hw_ne_y, hw_nadj⟩
-    have hcl6 : Qᶜ.IsNClique 6 (insert y I) := hIcl.insert hI_nonadj_y
-    have hcl7 : Qᶜ.IsNClique 7 (insert x (insert y I)) := hcl6.insert fun w hw => by
-      simp only [Finset.mem_insert] at hw
-      rcases hw with rfl | hw
-      · exact ⟨hxy, hnxy⟩
-      · exact hI_nonadj_x w hw
-    exact hc _ hcl7
-  -- Finally, find x in S4 with S4.card - 1 - deg_{S4}(x) <= 2!
-  have hex_x : ∃ x ∈ S4, S4.card ≤ (S4.filter (Q.Adj x)).card + 3 := by
-    by_cases hle6 : S4.card ≤ 6
-    · obtain ⟨x, hx⟩ := Finset.card_pos.mp (show 0 < S4.card by omega)
-      exact ⟨x, hx, by have := hS4_deg3 x hx; omega⟩
-    · have hc7 : S4.card = 7 := by omega
-      -- Sum of degrees inside S4 is even and >= 21, hence >= 22, so some x has deg >= 4!
-      have hev_S4 : Even (∑ x ∈ S4, (S4.filter (Q.Adj x)).card) := by
-        let E := (S4 ×ˢ S4).filter (fun p => p.1 < p.2 ∧ Q.Adj p.1 p.2)
-        let D := (S4 ×ˢ S4).filter (fun p => Q.Adj p.1 p.2)
-        have hD1 : D.card = ∑ x ∈ S4, (S4.filter (Q.Adj x)).card := by
-          simp only [D, Finset.card_filter, Finset.sum_product]
-        have hD2 : D = E ∪ E.image Prod.swap := by
-          ext ⟨u, v⟩
-          simp only [D, E, Finset.mem_union, Finset.mem_filter, Finset.mem_product,
-            Finset.mem_image, Prod.exists, Prod.swap_prod_mk, Prod.mk.injEq]
-          constructor
-          · rintro ⟨⟨hu, hv⟩, huv⟩
-            rcases lt_trichotomy u v with h | rfl | h
-            · exact Or.inl ⟨⟨hu, hv⟩, h, huv⟩
-            · exact (Q.irrefl huv).elim
-            · exact Or.inr ⟨v, u, ⟨⟨hv, hu⟩, h, huv.symm⟩, rfl, rfl⟩
-          · rintro (⟨⟨hu, hv⟩, _, huv⟩ | ⟨a, b, ⟨⟨ha, hb⟩, _, hab⟩, rfl, rfl⟩)
-            · exact ⟨⟨hu, hv⟩, huv⟩
-            · exact ⟨⟨hb, ha⟩, hab.symm⟩
-        have hdisj : Disjoint E (E.image Prod.swap) := by
-          rw [Finset.disjoint_left]
-          intro ⟨u, v⟩ h1 h2
-          have hlt1 := (Finset.mem_filter.mp h1).2.1
-          rcases Finset.mem_image.mp h2 with ⟨⟨a, b⟩, hab, heq⟩
-          have hlt2 := (Finset.mem_filter.mp hab).2.1
-          simp only [Prod.swap_prod_mk, Prod.mk.injEq] at heq
-          rcases heq with ⟨rfl, rfl⟩
-          exact lt_asymm hlt1 hlt2
-        refine ⟨E.card, ?_⟩
-        rw [← hD1, hD2, Finset.card_union_of_disjoint hdisj,
-          Finset.card_image_of_injective E Prod.swap_injective]
-      have hge21 : 21 ≤ ∑ x ∈ S4, (S4.filter (Q.Adj x)).card := by
-        calc 21 = ∑ _x ∈ S4, 3 := by simp [hc7]
-          _ ≤ _ := Finset.sum_le_sum hS4_deg3
-      obtain ⟨m, hm⟩ := hev_S4
-      have hge22 : 22 ≤ ∑ x ∈ S4, (S4.filter (Q.Adj x)).card := by omega
-      by_contra hall_le3
-      push Not at hall_le3
-      have hle21 : ∑ x ∈ S4, (S4.filter (Q.Adj x)).card ≤ 21 := by
-        calc ∑ x ∈ S4, (S4.filter (Q.Adj x)).card ≤ ∑ _x ∈ S4, 3 :=
-              Finset.sum_le_sum (fun x hx => by have := hall_le3 x hx; omega)
-          _ = 21 := by simp [hc7]
-      omega
-  obtain ⟨x, hx, hxd⟩ := hex_x
-  let Nx := S4.filter (Q.Adj x)
-  let R := S4 \ insert x Nx
-  have hx_not_Nx : x ∉ Nx := fun h => Q.irrefl (Finset.mem_filter.mp h).2
-  have hsub_ins : insert x Nx ⊆ S4 := by
-    intro u hu
-    simp only [Finset.mem_insert] at hu
-    rcases hu with rfl | hu
+  obtain ⟨x, hx, hxd⟩ := Y
+  let Nx := T4.filter (Q.Adj x); let R := T4 \ insert x Nx
+  have r : insert x Nx ⊆ T4 := fun u hu => by
+    rcases Ń.1 hu with rfl | hu
     · exact hx
-    · exact (Finset.mem_filter.mp hu).1
-  have hRc_le2 : R.card ≤ 2 := by
-    have := Finset.card_sdiff_of_subset hsub_ins
-    rw [Finset.card_insert_of_notMem hx_not_Nx] at this
-    change R.card = S4.card - (Nx.card + 1) at this
-    change S4.card ≤ Nx.card + 3 at hxd
-    omega
-  have hNx_ge3 : 3 ≤ Nx.card := hS4_deg3 x hx
-  -- Every u in Nx has all its S4-neighbors other than x inside R!
-  have h_all_adj : ∀ u ∈ Nx, R ⊆ S4.filter (Q.Adj u) := by
-    intro u hu
-    have huS4 : u ∈ S4 := (Finset.mem_filter.mp hu).1
-    have hxu : Q.Adj x u := (Finset.mem_filter.mp hu).2
-    let Nu' := (S4.filter (Q.Adj u)).erase x
-    have hNu'_sub : Nu' ⊆ R := by
-      intro w hw
-      obtain ⟨hwx, hw'⟩ := Finset.mem_erase.mp hw
-      obtain ⟨hwS4, huw⟩ := Finset.mem_filter.mp hw'
-      refine Finset.mem_sdiff.mpr ⟨hwS4, fun hmem => ?_⟩
-      simp only [Finset.mem_insert] at hmem
-      rcases hmem with rfl | hwNx
-      · exact hwx rfl
-      · exact hQ _ (SimpleGraph.is3Clique_triple_iff.mpr ⟨hxu, (Finset.mem_filter.mp hwNx).2, huw⟩)
-    have hxNu : x ∈ S4.filter (Q.Adj u) := Finset.mem_filter.mpr ⟨hx, hxu.symm⟩
-    have hNu'_ge2 : 2 ≤ Nu'.card := by
-      have := hS4_deg3 u huS4
-      rw [Finset.card_erase_of_mem hxNu]
-      omega
-    have hNu'_eq : Nu' = R := Finset.eq_of_subset_of_card_le hNu'_sub (by omega)
-    rw [← hNu'_eq]
-    exact Finset.erase_subset x _
-  -- R is nonempty (since Nx is nonempty and Nu' subset R has card >= 2)
-  obtain ⟨u0, hu0⟩ := Finset.card_pos.mp (show 0 < Nx.card by omega)
-  have hR_pos : 0 < R.card := by
-    have hu0S4 := (Finset.mem_filter.mp hu0).1
-    have hxu0 := (Finset.mem_filter.mp hu0).2
-    let Nu' := (S4.filter (Q.Adj u0)).erase x
-    have hNu'_sub : Nu' ⊆ R := by
-      intro w hw
-      obtain ⟨hwx, hw'⟩ := Finset.mem_erase.mp hw
-      obtain ⟨hwS4, huw⟩ := Finset.mem_filter.mp hw'
-      refine Finset.mem_sdiff.mpr ⟨hwS4, fun hmem => ?_⟩
-      simp only [Finset.mem_insert] at hmem
-      rcases hmem with rfl | hwNx
-      · exact hwx rfl
-      · exact hQ _ (SimpleGraph.is3Clique_triple_iff.mpr ⟨hxu0, (Finset.mem_filter.mp hwNx).2, huw⟩)
-    have hxNu : x ∈ S4.filter (Q.Adj u0) := Finset.mem_filter.mpr ⟨hx, hxu0.symm⟩
-    have h2 : 2 ≤ Nu'.card := by have := hS4_deg3 u0 hu0S4; rw [Finset.card_erase_of_mem hxNu]; omega
-    exact lt_of_lt_of_le (by omega) (Finset.card_le_card hNu'_sub)
-  obtain ⟨y, hyR⟩ := Finset.card_pos.mp hR_pos
-  have hyS4 : y ∈ S4 := (Finset.mem_sdiff.mp hyR).1
-  have hy_not_ins : y ∉ insert x Nx := (Finset.mem_sdiff.mp hyR).2
-  have hxy : x ≠ y := fun h => hy_not_ins (Finset.mem_insert.mpr (Or.inl h.symm))
-  have hnxy : ¬ Q.Adj x y := fun h => hy_not_ins (Finset.mem_insert.mpr (Or.inr (Finset.mem_filter.mpr ⟨hyS4, h⟩)))
-  have hNx_sub : Nx ⊆ S4.filter (fun u => Q.Adj x u ∧ Q.Adj y u) := by
-    intro u hu
-    have huy : Q.Adj u y := (Finset.mem_filter.mp (h_all_adj u hu hyR)).2
-    exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hu).1, (Finset.mem_filter.mp hu).2, huy.symm⟩
-  have hge3 : 3 ≤ (S4.filter (fun u => Q.Adj x u ∧ Q.Adj y u)).card :=
-    le_trans hNx_ge3 (Finset.card_le_card hNx_sub)
-  have hle2 := hno_common3 x hx y hyS4 hxy hnxy
-  omega
+    · exact (À.1 hu).1
+  have v8 : R.card ≤ 2 := by
+    have := card_sdiff_of_subset r
+    rw [Ĳ (fun h => Q.irrefl (À.1 h).2)] at this
+    change R.card = T4.card - (Nx.card + 1) at this
+    change T4.card ≤ Nx.card + 3 at hxd; omega
+  have E : 3 ≤ Nx.card := b x hx
+  have d : ∀ u ∈ Nx, (T4.filter (Q.Adj u)).erase x ⊆ R := fun u hu w hw => by
+    obtain ⟨hwx, hw'⟩ := mem_erase.mp hw; obtain ⟨hwS4, huw⟩ := À.1 hw'
+    refine ŏ.2 ⟨hwS4, fun hm => ?_⟩
+    rcases Ń.1 hm with rfl | hwNx
+    · exact hwx rfl
+    · exact hQ _ (γ12.2 ⟨(À.1 hu).2, (À.1 hwNx).2, huw⟩)
+  have l : ∀ u ∈ Nx, 2 ≤ ((T4.filter (Q.Adj u)).erase x).card := fun u hu => by
+    have := b u (À.1 hu).1
+    rw [card_erase_of_mem (À.2 ⟨hx, (À.1 hu).2.symm⟩)]; omega
+  have o : ∀ u ∈ Nx, R ⊆ T4.filter (Q.Adj u) := fun u hu => by
+    have w5 : (T4.filter (Q.Adj u)).erase x = R := eq_of_subset_of_card_le (d u hu) (by have := l u hu; omega)
+    rw [← w5]; exact erase_subset x _
+  obtain ⟨u0, hu0⟩ := ĥ.1 (show 0 < Nx.card by omega)
+  obtain ⟨y, hyR⟩ := ĥ.1 (lt_of_lt_of_le (by have := l u0 hu0; omega) (ž (d u0 hu0)))
+  have S : y ∈ T4 := (ŏ.1 hyR).1; have n := (ŏ.1 hyR).2
+  have K : x ≠ y := fun h => n (Ń.2 (Or.inl h.symm))
+  have t : ¬ Q.Adj x y := fun h => n (Ń.2 (Or.inr (À.2 ⟨S, h⟩)))
+  have F : Nx ⊆ T4.filter (fun u => Q.Adj x u ∧ Q.Adj y u) := fun u hu =>
+    À.2 ⟨(À.1 hu).1, (À.1 hu).2, (À.1 (o u hu hyR)).2.symm⟩
+  have := le_trans E (ž F)
+  have := c x hx y S K t; omega
 
-end OMA.RamseyEdges
+section Final
+open scoped Classical
+theorem sol :
+    ∀ Q : SimpleGraph (Fin 21), Q.CliqueFree 3 →
+      (∑ x : Fin 21, (univ.filter (Q.Adj x)).card) < 102 →
+      ∃ s, Q.IsNIndepSet 7 s :=
+  fun Q hQ hlt => γ3 Q hQ hlt
+end Final
 
-end ElementaryEdges
+end OMA_E151_H1
 
-
-theorem OMA.solution : OMA.R_Erdos151_erdos_151_variants_cliqueFree_four_R1_H1_R1_H1_R1_H2_R1_H3_R1.H1 := by
-  classical
-  apply OMA.RamseyEdges.e37_21_of_hyp
-  · exact Deldor14.Ramsey.complete_eighteen
-  · intro H htf hcf
-    have h := OMA.RamseyFinite.sixteen_edges_ge_32 H Finset.univ (by simp) htf (by
-      intro S _ hI
-      by_contra! hle
-      exact (hcf.mono hle) S ⟨hI, rfl⟩)
-    convert h using 2 with x
-    rw [← H.neighborFinset_eq_filter, H.card_neighborFinset_eq_degree]
-  · intro H htf hcf
-    have h := Deldor14.RamseyDensity.density_done H htf hcf
-    have hsum := H.sum_degrees_eq_twice_card_edges
-    omega
-  · intro G htf hcf v hv4 hNsum hB64
-    exact OMA.RamseyFinite.sixteen_32_no_four_ext G htf hcf v hv4 hNsum hB64
+theorem OMA.solution : OMA.R_Erdos151_erdos_151_variants_cliqueFree_four_R1_H1_R1_H1_R1_H2_R1_H3_R1.H1 :=
+  OMA_E151_H1.sol

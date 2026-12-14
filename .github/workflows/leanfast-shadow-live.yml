@@ -46,7 +46,7 @@ jobs:
           url="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}"
           # a branch that is not there is a first run; any other failure stops the run (never start over by accident)
           for i in 1 2 3; do
-            rc=0; timeout -k 10 30 git ls-remote --exit-code "$url" refs/heads/leanfast-results >/dev/null || rc=$?
+            rc=0; timeout -k 10 30 git ls-remote --exit-code --heads "$url" refs/heads/leanfast-results >/dev/null || rc=$?
             [ "$rc" = 0 ] || [ "$rc" = 2 ] && break
             sleep $((i * 10))
           done
@@ -86,7 +86,7 @@ jobs:
           for i in 1 2 3 4; do
             d="$RUNNER_TEMP/res$i"; rm -rf "$d"; mkdir "$d"; cd "$d"; git init -q
             git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            rc=0; timeout -k 10 30 git ls-remote --exit-code "$url" refs/heads/leanfast-results >/dev/null || rc=$?
+            rc=0; timeout -k 10 30 git ls-remote --exit-code --heads "$url" refs/heads/leanfast-results >/dev/null || rc=$?
             if [ "$rc" = 0 ]; then
               timeout -k 10 90 git fetch -q --depth 20 "$url" leanfast-results || { sleep $((i * 5)); continue; }
               git checkout -q -B r FETCH_HEAD

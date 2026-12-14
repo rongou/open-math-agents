@@ -5,7 +5,7 @@ import FormalConjectures.ErdosProblems.«857»
 
 The vertices are the subsets of the ground set and the hyperedges are the
 sunflowers with the specified number of petals. Evaluating the independence
-polynomial at a base larger than its total coefficient sum recovers its degree.
+polynomial at a q2 larger than its total coefficient sum recovers its degree.
 -/
 
 -- Problem: Erdős Problem 857 (it asks for a value)
@@ -21,21 +21,21 @@ namespace SunflowerFormula857
 
 open Finset
 
-private def edges (n k : ℕ) : Finset (Finset (Finset (Fin n))) :=
+private def q0 (n k : ℕ) : Finset (Finset (Finset (Fin n))) :=
   ((univ : Finset (Finset (Fin n))).powersetCard k).filter fun E =>
     ∃ C ∈ (univ : Finset (Finset (Fin n))),
       ∀ A ∈ E, ∀ D ∈ E, A ≠ D → A ∩ D = C
 
-private def partition {α : Type*} [DecidableEq α] (U : Finset α)
+private def q1 {α : Type*} [DecidableEq α] (U : Finset α)
     (H : Finset (Finset α)) (b : ℕ) : ℤ :=
   ∑ J ∈ H.powerset,
     let d := (J.biUnion id).card
     (-1 : ℤ) ^ J.card * ((b : ℤ) ^ d * (1 + (b : ℤ)) ^ (U.card - d))
 
-private def base (n : ℕ) : ℕ := 2 ^ (2 ^ n) + 1
+private def q2 (n : ℕ) : ℕ := 2 ^ (2 ^ n) + 1
 
 /-- The weighted sum over all families that contain a fixed collection of vertices. -/
-private theorem sum_containing {α : Type*} [DecidableEq α]
+private theorem q3 {α : Type*} [DecidableEq α]
     (U W : Finset α) (b : ℤ) (hWU : W ⊆ U) :
     (∑ F ∈ U.powerset, if W ⊆ F then b ^ F.card else 0) =
       b ^ W.card * (1 + b) ^ (U.card - W.card) := by
@@ -86,16 +86,16 @@ private theorem sum_containing {α : Type*} [DecidableEq α]
       simpa [Finset.prod_const, add_comm] using
         (Finset.prod_add_one (f := fun _ : α => b) (s := U \ W)).symm
 
-private def Free {α : Type*} [DecidableEq α] (H : Finset (Finset α))
+private def q4 {α : Type*} [DecidableEq α] (H : Finset (Finset α))
     (F : Finset α) : Prop := ∀ E ∈ H, ¬ E ⊆ F
 
 private instance {α : Type*} [DecidableEq α] (H : Finset (Finset α)) (F : Finset α) :
-    Decidable (Free H F) := by unfold Free; infer_instance
+    Decidable (q4 H F) := by unfold q4; infer_instance
 
-private theorem alternating {α : Type*} [DecidableEq α]
+private theorem q5 {α : Type*} [DecidableEq α]
     (H : Finset (Finset α)) (F : Finset α) :
     (∑ J ∈ H.powerset, if J.biUnion id ⊆ F then (-1 : ℤ) ^ J.card else 0) =
-      if Free H F then 1 else 0 := by
+      if q4 H F then 1 else 0 := by
   classical
   rw [← Finset.sum_filter]
   have hfilter : H.powerset.filter (fun J => J.biUnion id ⊆ F) =
@@ -109,24 +109,24 @@ private theorem alternating {α : Type*} [DecidableEq α]
       exact ⟨fun E hE => (Finset.mem_filter.mp (h hE)).1,
         fun E hE => (Finset.mem_filter.mp (h hE)).2⟩
   rw [hfilter]
-  by_cases h : Free H F
+  by_cases h : q4 H F
   · have he : H.filter (fun E => E ⊆ F) = ∅ := by
       apply Finset.eq_empty_iff_forall_notMem.mpr
       intro E hE
       exact h E (Finset.mem_filter.mp hE).1 (Finset.mem_filter.mp hE).2
     simp [h, he]
   · have he : (H.filter (fun E => E ⊆ F)).Nonempty := by
-      unfold Free at h
+      unfold q4 at h
       push Not at h
       obtain ⟨E, hE, hEF⟩ := h
       exact ⟨E, Finset.mem_filter.mpr ⟨hE, hEF⟩⟩
     rw [Finset.sum_powerset_neg_one_pow_card_of_nonempty he, if_neg h]
 
-private theorem partition_eq {α : Type*} [DecidableEq α] (U : Finset α)
+private theorem q6 {α : Type*} [DecidableEq α] (U : Finset α)
     (H : Finset (Finset α)) (b : ℕ) (hH : ∀ E ∈ H, E ⊆ U) :
-    partition U H b = ((∑ F ∈ U.powerset.filter (Free H), b ^ F.card : ℕ) : ℤ) := by
+    q1 U H b = ((∑ F ∈ U.powerset.filter (q4 H), b ^ F.card : ℕ) : ℤ) := by
   classical
-  unfold partition
+  unfold q1
   calc
     _ = ∑ J ∈ H.powerset, ∑ F ∈ U.powerset,
         (if J.biUnion id ⊆ F then (-1 : ℤ) ^ J.card else 0) * (b : ℤ) ^ F.card := by
@@ -135,25 +135,25 @@ private theorem partition_eq {α : Type*} [DecidableEq α] (U : Finset α)
         apply Finset.biUnion_subset.mpr
         exact fun E hE => hH E (Finset.mem_powerset.mp hJ hE)
       dsimp only
-      rw [← sum_containing U (J.biUnion id) (b : ℤ) hJU, Finset.mul_sum]
+      rw [← q3 U (J.biUnion id) (b : ℤ) hJU, Finset.mul_sum]
       exact Finset.sum_congr rfl (fun F _ => by split_ifs <;> simp)
-    _ = ∑ F ∈ U.powerset, (if Free H F then 1 else 0 : ℤ) * (b : ℤ) ^ F.card := by
+    _ = ∑ F ∈ U.powerset, (if q4 H F then 1 else 0 : ℤ) * (b : ℤ) ^ F.card := by
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl (fun F _ => ?_)
-      rw [← Finset.sum_mul, alternating]
+      rw [← Finset.sum_mul, q5]
     _ = _ := by
       push_cast
       rw [Finset.sum_filter]
       exact Finset.sum_congr rfl (fun F _ => by split_ifs <;> simp)
 
-/-- The base exceeds the total number of families, so its logarithm recovers the degree. -/
-private theorem partition_log {α : Type*} [DecidableEq α] (U : Finset α)
+/-- The q2 exceeds the total number of families, so its logarithm recovers the degree. -/
+private theorem q7 {α : Type*} [DecidableEq α] (U : Finset α)
     (H : Finset (Finset α)) (b : ℕ) (hb : 2 ^ U.card < b) (hH : ∀ E ∈ H, E ⊆ U)
-    {F : Finset α} (hFU : F ⊆ U) (hF : Free H F)
-    (hmax : ∀ G ⊆ U, Free H G → G.card ≤ F.card) :
-    Nat.log b (partition U H b).toNat = F.card := by
-  rw [partition_eq U H b hH, Int.toNat_natCast]
-  let S := U.powerset.filter (Free H)
+    {F : Finset α} (hFU : F ⊆ U) (hF : q4 H F)
+    (hmax : ∀ G ⊆ U, q4 H G → G.card ≤ F.card) :
+    Nat.log b (q1 U H b).toNat = F.card := by
+  rw [q6 U H b hH, Int.toNat_natCast]
+  let S := U.powerset.filter (q4 H)
   change Nat.log b (∑ G ∈ S, b ^ G.card) = F.card
   apply Nat.log_eq_of_pow_le_of_lt_pow
   · have hFS : F ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hFU, hF⟩
@@ -168,7 +168,7 @@ private theorem partition_log {α : Type*} [DecidableEq α] (U : Finset α)
       _ < b ^ (F.card + 1) := by
         have hScard : S.card ≤ 2 ^ U.card := by
           simpa [Finset.card_powerset] using Finset.card_le_card
-            (Finset.filter_subset (Free H) U.powerset)
+            (Finset.filter_subset (q4 H) U.powerset)
         rw [pow_succ', Nat.mul_lt_mul_right (pow_pos hb0 _)]
         exact hScard.trans_lt hb
 
@@ -176,18 +176,18 @@ end SunflowerFormula857
 
 /-- An exact finite expression in terms of the unions of k-petal sunflowers. -/
 def OMA.answer : ℕ → ℕ → ℝ := fun k n =>
-  ((Nat.log (SunflowerFormula857.base n)
-    (SunflowerFormula857.partition Finset.univ (SunflowerFormula857.edges n k)
-      (SunflowerFormula857.base n)).toNat + 1 : ℕ) : ℝ)
+  ((Nat.log (SunflowerFormula857.q2 n)
+    (SunflowerFormula857.q1 Finset.univ (SunflowerFormula857.q0 n k)
+      (SunflowerFormula857.q2 n)).toNat + 1 : ℕ) : ℝ)
 
 namespace SunflowerFormula857
 
 open Finset
 
-private def asSet {n : ℕ} (F : Finset (Finset (Fin n))) : Set (Set (Fin n)) :=
+private def q8 {n : ℕ} (F : Finset (Finset (Fin n))) : Set (Set (Fin n)) :=
   (fun A : Finset (Fin n) => (A : Set (Fin n))) '' (F : Set (Finset (Fin n)))
 
-private theorem asSet_surjective (n : ℕ) : Function.Surjective (@asSet n) := by
+private theorem q9 (n : ℕ) : Function.Surjective (@q8 n) := by
   classical
   intro F
   let G := (univ : Finset (Finset (Fin n))).filter fun (A : Finset (Fin n)) =>
@@ -202,22 +202,22 @@ private theorem asSet_surjective (n : ℕ) : Function.Surjective (@asSet n) := b
     have hD : (D : Set (Fin n)) = A := Set.Finite.coe_toFinset _
     exact ⟨D, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hD.symm ▸ hA⟩, hD⟩
 
-private theorem asSet_card {n : ℕ} (F : Finset (Finset (Fin n))) :
-    (asSet F).ncard = F.card := by
-  rw [asSet, Set.ncard_image_of_injective _ Finset.coe_injective, Set.ncard_coe_finset]
+private theorem q10 {n : ℕ} (F : Finset (Finset (Fin n))) :
+    (q8 F).ncard = F.card := by
+  rw [q8, Set.ncard_image_of_injective _ Finset.coe_injective, Set.ncard_coe_finset]
 
-private theorem asSet_subset {n : ℕ} {F G : Finset (Finset (Fin n))} :
-    asSet F ⊆ asSet G ↔ F ⊆ G := by
+private theorem q11 {n : ℕ} {F G : Finset (Finset (Fin n))} :
+    q8 F ⊆ q8 G ↔ F ⊆ G := by
   constructor
   · intro h A hA
-    obtain ⟨D, hD, hDA⟩ := h (show (A : Set (Fin n)) ∈ asSet F from ⟨A, hA, rfl⟩)
+    obtain ⟨D, hD, hDA⟩ := h (show (A : Set (Fin n)) ∈ q8 F from ⟨A, hA, rfl⟩)
     exact (Finset.coe_injective hDA) ▸ hD
   · exact Set.image_mono
 
-private theorem mem_edges {n k : ℕ} (E : Finset (Finset (Fin n))) :
-    E ∈ edges n k ↔ E.card = k ∧ IsSunflower (asSet E) := by
+private theorem q12 {n k : ℕ} (E : Finset (Finset (Fin n))) :
+    E ∈ q0 n k ↔ E.card = k ∧ IsSunflower (q8 E) := by
   classical
-  simp only [edges, Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ,
+  simp only [q0, Finset.mem_filter, Finset.mem_powersetCard, Finset.subset_univ,
     true_and, Finset.mem_univ, IsSunflower, IsSunflowerWithKernel, Set.Pairwise]
   constructor
   · rintro ⟨hcard, C, hC⟩
@@ -234,19 +234,19 @@ private theorem mem_edges {n k : ℕ} (E : Finset (Finset (Fin n))) :
     rw [Finset.coe_inter, hK]
     exact hC ⟨A, hA, rfl⟩ ⟨D, hD, rfl⟩ (fun h => hne (Finset.coe_injective h))
 
-private theorem free_iff {n k : ℕ} (F : Finset (Finset (Fin n))) :
-    Free (edges n k) F ↔ ¬ ∃ S ⊆ asSet F, S.ncard = k ∧ IsSunflower S := by
+private theorem q13 {n k : ℕ} (F : Finset (Finset (Fin n))) :
+    q4 (q0 n k) F ↔ ¬ ∃ S ⊆ q8 F, S.ncard = k ∧ IsSunflower S := by
   constructor
   · rintro hF ⟨S, hS, hcard, hsun⟩
-    obtain ⟨E, rfl⟩ := asSet_surjective n S
-    exact hF E ((mem_edges E).mpr ⟨(asSet_card E).symm.trans hcard, hsun⟩)
-      (asSet_subset.mp hS)
+    obtain ⟨E, rfl⟩ := q9 n S
+    exact hF E ((q12 E).mpr ⟨(q10 E).symm.trans hcard, hsun⟩)
+      (q11.mp hS)
   · intro hF E hE hEF
-    obtain ⟨hc, hs⟩ := (mem_edges E).mp hE
-    exact hF ⟨asSet E, asSet_subset.mpr hEF, (asSet_card E).trans hc, hs⟩
+    obtain ⟨hc, hs⟩ := (q12 E).mp hE
+    exact hF ⟨q8 E, q11.mpr hEF, (q10 E).trans hc, hs⟩
 
-private theorem threshold_eq {n k : ℕ} {F : Finset (Finset (Fin n))}
-    (hF : Free (edges n k) F) (hmax : ∀ G, Free (edges n k) G → G.card ≤ F.card) :
+private theorem q14 {n k : ℕ} {F : Finset (Finset (Fin n))}
+    (hF : q4 (q0 n k) F) (hmax : ∀ G, q4 (q0 n k) G → G.card ≤ F.card) :
     Erdos857.m n k = F.card + 1 := by
   classical
   let P : Set ℕ := {t | ∀ (G : Set (Set (Fin n))), t ≤ G.ncard →
@@ -254,53 +254,53 @@ private theorem threshold_eq {n k : ℕ} {F : Finset (Finset (Fin n))}
   change sInf P = _
   have hP : F.card + 1 ∈ P := by
     intro G hG
-    obtain ⟨G', rfl⟩ := asSet_surjective n G
+    obtain ⟨G', rfl⟩ := q9 n G
     by_contra hno
-    have hle := hmax G' ((free_iff G').mpr hno)
-    rw [asSet_card] at hG
+    have hle := hmax G' ((q13 G').mpr hno)
+    rw [q10] at hG
     omega
   apply le_antisymm (Nat.sInf_le hP)
   have hinf := Nat.sInf_mem (show P.Nonempty from ⟨F.card + 1, hP⟩)
   by_contra! h
-  have hle : sInf P ≤ (asSet F).ncard := by rw [asSet_card]; omega
-  exact (free_iff F).mp hF (hinf (asSet F) hle)
+  have hle : sInf P ≤ (q8 F).ncard := by rw [q10]; omega
+  exact (q13 F).mp hF (hinf (q8 F) hle)
 
-theorem answer_eq (k n : ℕ) (hk : 3 ≤ k) : OMA.answer k n = (Erdos857.m n k : ℝ) := by
+theorem q15 (k n : ℕ) (hk : 3 ≤ k) : OMA.answer k n = (Erdos857.m n k : ℝ) := by
   let U : Finset (Finset (Fin n)) := univ
-  let H := edges n k
-  let S := U.powerset.filter (Free H)
+  let H := q0 n k
+  let S := U.powerset.filter (q4 H)
   have hS : S.Nonempty := by
     refine ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.empty_subset _), ?_⟩⟩
     intro E hE hsub
     have hc := Finset.card_le_card hsub
-    have he := ((mem_edges E).mp hE).1
+    have he := ((q12 E).mp hE).1
     simp only [Finset.card_empty] at hc
     omega
   obtain ⟨F, hFS, hmax⟩ := Finset.exists_max_image S Finset.card hS
-  have hF : Free H F := (Finset.mem_filter.mp hFS).2
-  have hm : ∀ G, Free H G → G.card ≤ F.card := by
+  have hF : q4 H F := (Finset.mem_filter.mp hFS).2
+  have hm : ∀ G, q4 H G → G.card ≤ F.card := by
     intro G hG
     exact hmax G (Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.subset_univ _), hG⟩)
-  have hb : 2 ^ U.card < base n := by
-    simp [U, base, Fintype.card_finset]
-  have hlog := partition_log U H (base n) hb (fun E _ => Finset.subset_univ E)
+  have hb : 2 ^ U.card < q2 n := by
+    simp [U, q2, Fintype.card_finset]
+  have hlog := q7 U H (q2 n) hb (fun E _ => Finset.subset_univ E)
     (Finset.subset_univ F) hF (fun G _ => hm G)
   unfold OMA.answer
-  rw [hlog, threshold_eq hF hm]
+  rw [hlog, q14 hF hm]
 
-theorem threshold_pos (k n : ℕ) (hk : 3 ≤ k) : 0 < Erdos857.m n k := by
-  have hb : 0 < Nat.log (base n) (partition univ (edges n k) (base n)).toNat + 1 := by omega
-  have h := answer_eq k n hk
+theorem q16 (k n : ℕ) (hk : 3 ≤ k) : 0 < Erdos857.m n k := by
+  have hb : 0 < Nat.log (q2 n) (q1 univ (q0 n k) (q2 n)).toNat + 1 := by omega
+  have h := q15 k n hk
   unfold OMA.answer at h
   exact_mod_cast (show (0 : ℝ) < (Erdos857.m n k : ℝ) from h ▸ (by exact_mod_cast hb))
 
 open Filter in
-theorem answer_limit (k : ℕ) (hk : 3 ≤ k) :
+theorem q17 (k : ℕ) (hk : 3 ≤ k) :
     Tendsto (fun n : ℕ => (Erdos857.m n k : ℝ) / OMA.answer k n) atTop (nhds 1) := by
   have heq : (fun n : ℕ => (Erdos857.m n k : ℝ) / OMA.answer k n) = fun _ => 1 := by
     funext n
-    rw [answer_eq k n hk, div_self]
-    exact_mod_cast (threshold_pos k n hk).ne'
+    rw [q15 k n hk, div_self]
+    exact_mod_cast (q16 k n hk).ne'
   rw [heq]
   exact tendsto_const_nhds
 
@@ -309,5 +309,5 @@ end SunflowerFormula857
 theorem OMA.solution : Erdos857.erdos_857.answer = OMA.answer → type_of% @Erdos857.erdos_857 := by
   intro h
   rw [h]
-  exact SunflowerFormula857.answer_limit
+  exact SunflowerFormula857.q17
 -- retrigger check-proof resync 20261208T102241Z

@@ -8,7 +8,7 @@ below 2*1548. Every prime below 3125 arises this way for p = 5, so the conjectur
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a088734.main) := by
   intro h
   have ht : IsTerm 29 := by
-    refine ⟨1548, 5, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ?_⟩
+    refine ⟨1548, 5, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> try norm_num
     intro q hq hprime hlt
     interval_cases q
     all_goals first | (norm_num at hlt) | (norm_num at hprime)

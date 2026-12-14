@@ -1,257 +1,264 @@
 import OMAStatements.S_oeis_a006351
 
-open Function Finset
-open scoped BigOperators
-
-/-- The binomial product rule for a derivation, by Pascal's identity. -/
-theorem OMA.iterated_derivation_mul {R A : Type*} [CommSemiring R] [CommSemiring A]
-    [Algebra R A] (D : Derivation R A A) {n : ℕ} (p q : A) :
-    (⇑D)^[n] (p * q) =
-      ∑ k ∈ range n.succ, n.choose k • ((⇑D)^[n - k] p * (⇑D)^[k] q) := by
-  have leibniz (a b : A) : D (a * b) = D a * b + a * D b := by
-    rw [D.leibniz, smul_eq_mul, smul_eq_mul, add_comm, mul_comm b]
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    calc
-      (⇑D)^[n + 1] (p * q) =
-          D (∑ k ∈ range n.succ, n.choose k • ((⇑D)^[n - k] p * (⇑D)^[k] q)) := by
-        rw [Function.iterate_succ_apply', ih]
-      _ = (∑ k ∈ range n.succ,
-            n.choose k • ((⇑D)^[n - k + 1] p * (⇑D)^[k] q)) +
-          ∑ k ∈ range n.succ,
-            n.choose k • ((⇑D)^[n - k] p * (⇑D)^[k + 1] q) := by
-        simp only [map_sum, map_nsmul, leibniz, Function.iterate_succ_apply', smul_add,
-          sum_add_distrib]
-      _ = (∑ k ∈ range n.succ,
-              n.choose k.succ • ((⇑D)^[n - k] p * (⇑D)^[k + 1] q)) +
-            1 • ((⇑D)^[n + 1] p * (⇑D)^[0] q) +
-          ∑ k ∈ range n.succ,
-            n.choose k • ((⇑D)^[n - k] p * (⇑D)^[k + 1] q) := by
-        congr 1
-        refine (sum_range_succ' _ _).trans (congr_arg₂ (· + ·) ?_ ?_)
-        · rw [sum_range_succ, Nat.choose_succ_self, zero_smul, add_zero]
-          refine sum_congr rfl fun k hk => ?_
-          rw [mem_range] at hk
-          congr
-          omega
-        · rw [Nat.choose_zero_right, tsub_zero]
-      _ = ((∑ k ∈ range n.succ, n.choose k • ((⇑D)^[n - k] p * (⇑D)^[k + 1] q)) +
-             ∑ k ∈ range n.succ, n.choose k.succ • ((⇑D)^[n - k] p * (⇑D)^[k + 1] q)) +
-            1 • ((⇑D)^[n + 1] p * (⇑D)^[0] q) := by
-        rw [add_comm, add_assoc]
-      _ = (∑ k ∈ range n.succ,
-            (n + 1).choose (k + 1) • ((⇑D)^[n + 1 - (k + 1)] p * (⇑D)^[k + 1] q)) +
-          1 • ((⇑D)^[n + 1] p * (⇑D)^[0] q) := by
-        simp_rw [Nat.choose_succ_succ, Nat.succ_sub_succ, add_smul, sum_add_distrib]
-      _ = ∑ k ∈ range n.succ.succ,
-            n.succ.choose k • ((⇑D)^[n.succ - k] p * (⇑D)^[k] q) := by
-        rw [sum_range_succ' _ n.succ, Nat.choose_zero_right, tsub_zero]
-
-namespace A006351Recurrence
-
-open PowerSeries
+namespace Kurkov
+open PowerSeries OMA.S_oeis_a006351
 abbrev PS := PowerSeries ℚ
 
-theorem constant_iterate (D : Derivation ℚ PS PS)
-    (heq : (1 - X) * D X = 1 + X) (n : ℕ) :
-    constantCoeff ((⇑D)^[n] X) = (OMA.S_oeis_a006351.a n : ℚ) := by
-  let c (n : ℕ) : ℚ := constantCoeff ((⇑D)^[n] X)
-  change c n = _
-  have c0 : c 0 = 0 := constantCoeff_X
-  have c1 : c 1 = 1 := by
-    have h := congrArg (constantCoeff (R := ℚ)) heq
-    simpa [c] using h
-  have hadd (p q : PS) (m : ℕ) :
-      (⇑D)^[m] (p + q) = (⇑D)^[m] p + (⇑D)^[m] q := by
-    induction m with
-    | zero => rfl
-    | succ m ih => simp only [Function.iterate_succ_apply', ih, map_add]
-  have hone (m : ℕ) : (⇑D)^[m+1] (1 : PS) = 0 := by
-    induction m with
-    | zero => simp
-    | succ m ih => simp only [Function.iterate_succ_apply' (f := ⇑D) (n := m + 1), ih, map_zero]
-  have recurrence (m : ℕ) :
-      c (m + 2) = c (m + 1) +
-        ∑ k ∈ range (m + 1), (m + 1).choose (k + 1) * c (m + 1 - k) * c (k + 1) := by
-    have hs : D X = 1 + X + D X * X := by
-      linear_combination heq
-    have h := congrArg (fun f : PS => constantCoeff ((⇑D)^[m+1] f)) hs
-    change constantCoeff ((⇑D)^[m+1] (D X)) =
-      constantCoeff ((⇑D)^[m+1] (1 + X + D X * X)) at h
-    rw [← Function.iterate_succ_apply, hadd, hadd, hone, zero_add,
-      OMA.iterated_derivation_mul D] at h
-    simp only [map_add, map_sum, map_nsmul, map_mul, Function.iterate_succ_apply,
-      Nat.succ_eq_add_one] at h
-    have h' : c (m + 2) = c (m + 1) +
-        ∑ k ∈ range (m + 2), (m + 1).choose k • (c ((m + 1 - k) + 1) * c k) := h
-    rw [sum_range_succ', c0, mul_zero, smul_zero, add_zero] at h'
-    rw [h']
-    congr 1
-    apply sum_congr rfl
-    intro k hk
-    rw [nsmul_eq_mul, show m + 1 - (k + 1) + 1 = m + 1 - k by
-      have := mem_range.mp hk
-      omega, mul_assoc]
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    rcases n with _ | _ | n
-    · simpa [OMA.S_oeis_a006351.a] using c0
-    · simpa [OMA.S_oeis_a006351.a] using c1
-    · rw [recurrence, OMA.S_oeis_a006351.a, Nat.cast_add, Nat.cast_sum, ih (n + 1) (by omega)]
-      congr 1
-      rw [← Fin.sum_univ_eq_sum_range]
-      push_cast
-      congr 1
-      funext k
-      rw [ih _ (by omega), ih _ (by have := k.isLt; omega)]
-      ring
 
-end A006351Recurrence
+noncomputable def transport (g : PS) : ℕ → PS
+  | 0 => 1
+  | n + 1 => (g * transport g n).derivativeFun
 
-
-open scoped BigOperators
-open OMA.S_oeis_a006351
-
-lemma b_sum (n k : ℕ) :
-    (A379460 (n+1) k : ℚ) = ∑ j ∈ Finset.range (k+1),
-      (j+1 : ℚ) * ((A379460 n j : ℚ) + A379460 n (j+1)) := by
-  induction k with
-  | zero => simp [A379460]
-  | succ k ih =>
-      rw [Finset.sum_range_succ, ← ih]
-      simp only [A379460, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
-      push_cast
-      ring
-
-lemma array_eq (n k : ℕ) :
-    A379459 n k = ((k+1).factorial : ℚ) *
-      ((A379460 n k : ℚ) + A379460 n (k+1)) := by
-  induction n generalizing k with
-  | zero => simp [A379459, A379460]; ring
+/-- The chain rule transports the iterated derivatives to one row operator. -/
+theorem jets_eq (A g : PS) (hA : A.constantCoeff = 0)
+    (hODE : A.derivativeFun = g.subst A) (n : ℕ) :
+    derivativeFun^[n + 1] A = (g * transport g n).subst A := by
+  have hsub := HasSubst.of_constantCoeff_zero' hA
+  induction n with
+  | zero => simpa [transport] using hODE
   | succ n ih =>
-      rw [A379459, ih]
-      simp_rw [ih]
-      have hsum : (∑ j ∈ Finset.range (k+1),
-          (((j+1).factorial : ℚ) *
-           ((A379460 n j : ℚ) + A379460 n (j+1))) / (j.factorial : ℚ)) =
-          (A379460 (n+1) k : ℚ) := by
-        rw [b_sum]
-        apply Finset.sum_congr rfl
-        intro j hj
-        rw [Nat.factorial_succ, Nat.cast_mul]
-        have hf : (j.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero j
-        field_simp
-        push_cast
-        ring
-      rw [hsum]
-      rw [Nat.factorial_succ, Nat.cast_mul]
-      simp only [A379460, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
-      push_cast
-      ring
+    calc
+      _ = ((derivativeFun^[n + 1]) A).derivativeFun :=
+        Function.iterate_succ_apply' derivativeFun (n + 1) A
+      _ = _ := by
+        rw [ih, transport]
+        change derivative ℚ ((g * transport g n).subst A) =
+          (g * derivative ℚ (g * transport g n)).subst A
+        rw [derivative_subst hsub, subst_mul hsub]
+        change (derivative ℚ (g * transport g n)).subst A * A.derivativeFun =
+          g.subst A * (derivative ℚ (g * transport g n)).subst A
+        rw [hODE, mul_comm]
 
 
-open scoped BigOperators
-open Function
-open OMA.S_oeis_a006351
 
-noncomputable def phi : PowerSeries ℚ :=
-  (1 + PowerSeries.X) * (1 - PowerSeries.X)⁻¹
 
-noncomputable def delta : Derivation ℚ (PowerSeries ℚ) (PowerSeries ℚ) :=
-  phi • PowerSeries.derivative ℚ
 
-lemma unit_one_sub_x : IsUnit (1 - (PowerSeries.X : PowerSeries ℚ)) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff]
-  simp
+noncomputable def rowsC (n : ℕ) : PS :=
+  PowerSeries.mk fun k => (A379460 n k : ℚ)
 
-lemma delta_X : delta PowerSeries.X = phi := by
-  simp [delta]
+noncomputable def differences (n : ℕ) : PS :=
+  (1 - X) * rowsC n
 
-lemma delta_equation : (1 - (PowerSeries.X : PowerSeries ℚ)) * delta PowerSeries.X =
-    1 + PowerSeries.X := by
-  rw [delta_X, phi]
-  have h : (1 - (PowerSeries.X : PowerSeries ℚ)) * (1 - PowerSeries.X)⁻¹ = 1 := by
-    apply PowerSeries.mul_inv_cancel
-    simp
+theorem differences_step (n : ℕ) :
+    differences (n + 1) = ((1 + X) * rowsC n).derivativeFun := by
+  ext k
+  change _ = coeff k (derivative ℚ ((1 + X) * rowsC n))
+  rw [coeff_derivative]
+  cases k with
+  | zero =>
+    simp [differences, rowsC, add_mul, sub_mul, coeff_succ_X_mul, A379460, add_comm]
+  | succ k =>
+    simp only [differences, rowsC, add_mul, sub_mul, map_sub, map_add, one_mul,
+      coeff_succ_X_mul, coeff_mk]
+    push_cast [A379460] <;> ring
+
+noncomputable def kernel : PS := (1 + X) * rowsC 0
+
+theorem differences_zero : differences 0 = 1 := by
+  ext k
+  cases k with
+  | zero => simp [differences, rowsC, sub_mul, A379460]
+  | succ k =>
+    simp [differences, rowsC, sub_mul, coeff_succ_X_mul, coeff_one, A379460]
+
+theorem kernel_mul_one_sub_X : kernel * (1 - X) = 1 + X := by
   calc
-    (1 - (PowerSeries.X : PowerSeries ℚ)) * ((1 + PowerSeries.X) * (1 - PowerSeries.X)⁻¹) =
-      (1 + PowerSeries.X) * ((1 - PowerSeries.X) * (1 - PowerSeries.X)⁻¹) := by ring
-    _ = 1 + PowerSeries.X := by rw [h, mul_one]
+    kernel * (1 - X) = (1 + X) * differences 0 := by
+      unfold kernel differences
+      ring
+    _ = 1 + X := by rw [differences_zero, mul_one]
 
-lemma constant_delta_x : PowerSeries.constantCoeff (delta PowerSeries.X) = 1 := by
-  simp [delta_X, phi, PowerSeries.constantCoeff_inv]
+theorem kernel_mul_differences (n : ℕ) :
+    kernel * differences n = (1 + X) * rowsC n := by
+  unfold differences
+  rw [← mul_assoc, kernel_mul_one_sub_X]
 
-noncomputable def G (n : ℕ) : PowerSeries ℚ :=
-  PowerSeries.mk fun k => A379460 n k
+noncomputable def rowsB (n : ℕ) : PS :=
+  PowerSeries.mk fun k => A379459 n k / (k.factorial : ℚ)
 
-lemma G_recurrence (n : ℕ) :
-    (1 - PowerSeries.X) * G (n+1) =
-      G n + (1 + PowerSeries.X) * PowerSeries.derivative ℚ (G n) := by
+theorem kernel_expanded : kernel = 1 + C 2 * X * rowsC 0 := by
   ext k
   cases k with
   | zero =>
-      simp only [sub_mul, add_mul, one_mul, map_sub, map_add,
-        PowerSeries.coeff_zero_X_mul, sub_zero, add_zero, PowerSeries.coeff_derivative,
-        G, PowerSeries.coeff_mk, A379460, Nat.cast_add]
-      simp
+    simp [kernel, add_mul, mul_assoc, rowsC, A379460]
   | succ k =>
-      simp only [sub_mul, add_mul, one_mul, map_sub, map_add,
-        PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_derivative,
-        G, PowerSeries.coeff_mk]
-      simp only [A379460, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
-      push_cast
-      ring
+    simp [kernel, add_mul, mul_assoc, rowsC, A379460, coeff_succ_X_mul,
+      coeff_C_mul, coeff_one, one_add_one_eq_two]
 
-lemma G_zero_mul : (1 - PowerSeries.X) * G 0 = 1 := by
+theorem kernel_rowsB_coeff (n k : ℕ) :
+    coeff (k + 1) (kernel * rowsB n) =
+      coeff (k + 1) (rowsB n) + 2 * ∑ j ∈ Finset.range (k + 1), coeff j (rowsB n) := by
+  have h :
+      kernel * rowsB n = rowsB n + C 2 * (X * (rowsB n * rowsC 0)) := by
+    rw [kernel_expanded]
+    ring
+  rw [h, map_add, coeff_C_mul, coeff_succ_X_mul, coeff_mul]
+  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j =>
+    coeff i (rowsB n) * coeff j (rowsC 0))]
+  simp [rowsC, A379460]
+
+theorem rowsB_step (n : ℕ) :
+    rowsB (n + 1) = (kernel * rowsB n).derivativeFun := by
   ext k
-  cases k with
-  | zero => simp [G, sub_mul, PowerSeries.coeff_zero_eq_constantCoeff_apply, A379460]
-  | succ k =>
-      simp [G, sub_mul, PowerSeries.coeff_succ_X_mul, A379460, PowerSeries.coeff_one]
+  change _ = coeff k (derivative ℚ (kernel * rowsB n))
+  rw [coeff_derivative, kernel_rowsB_coeff]
+  simp only [rowsB, coeff_mk, A379459]
+  rw [Nat.factorial_succ]
+  push_cast
+  field_simp
+  <;> ring
 
-lemma G_zero : G 0 = (1 - (PowerSeries.X : PowerSeries ℚ))⁻¹ := by
-  apply unit_one_sub_x.mul_left_cancel
-  rw [G_zero_mul, PowerSeries.mul_inv_cancel]
-  simp
 
-lemma delta_iter_G (n : ℕ) :
-    (⇑delta)^[n+1] PowerSeries.X = (1 + PowerSeries.X) * G n := by
+
+
+
+
+
+
+
+noncomputable def egf : PS :=
+  PowerSeries.mk fun k => (a k : ℚ) / (k.factorial : ℚ)
+
+theorem egf_zero : egf.constantCoeff = 0 := by
+  rw [← coeff_zero_eq_constantCoeff_apply]
+  simp [egf, a]
+
+theorem coeff_egf_derivative (n : ℕ) :
+    coeff n (derivative ℚ egf) =
+      (a (n + 1) : ℚ) / (n.factorial : ℚ) := by
+  rw [coeff_derivative]
+  simp only [egf, coeff_mk, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+  field_simp
+
+theorem choose_scaled (m k : ℕ) (hk : k ≤ m) :
+    (m.choose k : ℚ) / (m.factorial : ℚ) =
+      1 / ((k.factorial : ℚ) * ((m - k).factorial : ℚ)) := by
+  have h : (m.choose k : ℚ) * (k.factorial : ℚ) * ((m - k).factorial : ℚ) =
+      (m.factorial : ℚ) := by
+    exact_mod_cast (Nat.choose_mul_factorial_mul_factorial hk)
+  field_simp
+  simpa [mul_assoc] using h
+
+theorem egf_differential_equation :
+    derivative ℚ egf = 1 + egf + egf * derivative ℚ egf := by
+  ext n
+  cases n with
+  | zero =>
+    rw [coeff_egf_derivative]
+    simp [egf, a, coeff_mul]
+  | succ m =>
+    rw [map_add, map_add, coeff_one, if_neg (Nat.succ_ne_zero m), zero_add,
+      coeff_egf_derivative, coeff_mul]
+    rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j =>
+      coeff i egf * coeff j (derivative ℚ egf))]
+    rw [Finset.sum_range_succ']
+    simp only [egf, coeff_mk, a.eq_1, Nat.cast_zero, zero_div, zero_mul, add_zero]
+    change (a (m + 2) : ℚ) / ((m + 1).factorial : ℚ) =
+      (a (m + 1) : ℚ) / ((m + 1).factorial : ℚ) + _
+    rw [a.eq_3, Nat.cast_add, Nat.cast_sum, add_div, Finset.sum_div]
+    congr 1
+    rw [Fin.sum_univ_eq_sum_range (fun i : ℕ =>
+      (((m + 1).choose (i + 1) * a (i + 1) * a (m + 1 - i) : ℕ) : ℚ) /
+        ((m + 1).factorial : ℚ))]
+    apply Finset.sum_congr rfl
+    intro i hi
+    have hle : i + 1 ≤ m + 1 := by simpa using Finset.mem_range.mp hi
+    have hidx : m + 1 - (i + 1) + 1 = m + 1 - i := by omega
+    have hd := coeff_egf_derivative (m + 1 - (i + 1))
+    unfold egf at hd
+    rw [hd]
+    simp only [Nat.cast_mul, hidx]
+    calc
+      _ = (a (i + 1) : ℚ) * (a (m + 1 - i) : ℚ) *
+          ((m + 1).choose (i + 1) / ((m + 1).factorial : ℚ)) := by ring
+      _ = _ := by
+        rw [choose_scaled _ _ hle]
+        ring
+
+
+theorem egf_ode : egf.derivativeFun = kernel.subst egf := by
+  have hsub := HasSubst.of_constantCoeff_zero' egf_zero
+  have h : 1 - egf ≠ 0 := by
+    intro hz
+    have hc := congrArg (fun f : PS => f.constantCoeff) hz
+    simp [egf_zero] at hc
+  apply mul_right_cancel₀ h
+  have hs := congrArg (PowerSeries.subst egf) kernel_mul_one_sub_X
+  have hs' : (kernel.subst egf) * (1 - egf) = 1 + egf := by
+    simpa only [subst_mul hsub, subst_add hsub, subst_sub hsub, subst_X hsub,
+      ← coe_substAlgHom hsub, map_one] using hs
+  rw [hs']
+  change derivative ℚ egf * (1 - egf) = 1 + egf
+  linear_combination egf_differential_equation
+
+theorem subst_constant (f : PS) :
+    constantCoeff (f.subst egf) = f.constantCoeff := by
+  have hsub := HasSubst.of_constantCoeff_zero' egf_zero
+  have h := constantCoeff_subst_eq_zero egf_zero (f - C f.constantCoeff) (by simp)
+  change constantCoeff ((f - C f.constantCoeff).subst egf) = 0 at h
+  rw [subst_sub hsub, map_sub, subst_C] at h
+  change constantCoeff (f.subst egf) -
+    constantCoeff (C f.constantCoeff) = 0 at h
+  simpa using sub_eq_zero.mp h
+
+theorem differences_transport (n : ℕ) : differences n = transport kernel n := by
   induction n with
-  | zero => simp [delta_X, phi, G_zero]
-  | succ n ih =>
-      rw [Function.iterate_succ_apply', ih]
-      apply unit_one_sub_x.mul_left_cancel
-      have h := G_recurrence n
-      have hderiv : PowerSeries.derivative ℚ ((1 + PowerSeries.X) * G n) =
-          G n + (1 + PowerSeries.X) * PowerSeries.derivative ℚ (G n) := by
-        rw [Derivation.leibniz]
-        simp [smul_eq_mul, PowerSeries.derivative_one, add_comm]
-      simp only [delta, Derivation.smul_apply, smul_eq_mul, hderiv]
-      rw [phi]
-      have hi : (1 - (PowerSeries.X : PowerSeries ℚ)) * (1 - PowerSeries.X)⁻¹ = 1 := by
-        apply PowerSeries.mul_inv_cancel
-        simp
-      calc
-        (1 - PowerSeries.X) * (((1 + PowerSeries.X) * (1 - PowerSeries.X)⁻¹) *
-            ((G n) + (1 + PowerSeries.X) * PowerSeries.derivative ℚ (G n))) =
-            (1 + PowerSeries.X) * ((1 - PowerSeries.X) * (1 - PowerSeries.X)⁻¹) *
-            ((G n) + (1 + PowerSeries.X) * PowerSeries.derivative ℚ (G n)) := by ring
-        _ = (1 + PowerSeries.X) * (G n + (1 + PowerSeries.X) * PowerSeries.derivative ℚ (G n)) := by rw [hi, mul_one]
-        _ = (1 - PowerSeries.X) * ((1 + PowerSeries.X) * G (n+1)) := by rw [← h]; ring
+  | zero => exact differences_zero
+  | succ n ih => rw [differences_step, transport, ← ih, kernel_mul_differences]
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a006351.main := by
-  intro n hn
-  rcases n with _ | _ | m
-  · omega
-  · omega
-  · have hb : (A379460 (m + 1) 0 : ℚ) = (a (m + 2) : ℚ) := by
-      have hi := congrArg (PowerSeries.constantCoeff (R := ℚ)) (delta_iter_G (m+1))
-      have hr := A006351Recurrence.constant_iterate delta delta_equation (m+2)
-      simpa [G] using hi.symm.trans hr
-    constructor
-    · have h := array_eq m 0
-      have h' : A379459 m 0 = (A379460 (m+1) 0 : ℚ) := by
-        simpa [A379460, Nat.cast_add] using h
-      simpa using h'.trans hb
-    · exact_mod_cast hb
+theorem rowsB_zero : rowsB 0 = transport kernel 1 := by
+  ext k
+  change _ = coeff k (derivative ℚ (kernel * 1))
+  rw [mul_one]
+  rw [coeff_derivative, kernel_expanded]
+  simp only [map_add, coeff_one, Nat.succ_ne_zero, if_false, zero_add, coeff_succ_X_mul,
+    coeff_mul_X_pow, mul_assoc, coeff_C_mul, rowsC, coeff_mk, A379460, mul_one,
+    rowsB, A379459, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one]
+  field_simp
+
+theorem rowsB_transport (n : ℕ) : rowsB n = transport kernel (n + 1) := by
+  induction n with
+  | zero => exact rowsB_zero
+  | succ n ih =>
+    rw [rowsB_step, transport, ih]
+
+theorem row_value (n : ℕ) :
+    (transport kernel n).constantCoeff = (a (n + 1) : ℚ) := by
+  have h := congrArg (fun f : PS => f.constantCoeff)
+    (jets_eq egf kernel egf_zero egf_ode n)
+  have hc : kernel.constantCoeff = 1 := by
+    rw [← coeff_zero_eq_constantCoeff_apply]
+    simp [kernel, add_mul, rowsC, A379460]
+  rw [subst_constant, map_mul, hc, one_mul] at h
+  have hd := constantCoeff_iterate_derivative egf (n + 1)
+  change ((derivativeFun (R := ℚ))^[n + 1] egf).constantCoeff =
+    ((n + 1).factorial : ℚ) * coeff (n + 1) egf at hd
+  rw [hd] at h
+  rw [← h]
+  simp only [egf, coeff_mk]
+  field_simp
+
+theorem solution_body (n : ℕ) (hn : 1 < n) :
+    A379459 (n - 2) 0 = (a n : ℚ) ∧ A379460 (n - 1) 0 = a n := by
+  have hB := congrArg (fun f : PS => f.constantCoeff)
+    (rowsB_transport (n - 2))
+  have hC := congrArg (fun f : PS => f.constantCoeff)
+    (differences_transport (n - 1))
+  rw [row_value, show n - 2 + 1 + 1 = n by omega] at hB
+  rw [row_value, show n - 1 + 1 = n by omega] at hC
+  refine ⟨?_, ?_⟩
+  · rw [← coeff_zero_eq_constantCoeff_apply] at hB
+    simpa [rowsB] using hB
+  · have hh : (A379460 (n - 1) 0 : ℚ) = (a n : ℚ) := by
+      rw [← coeff_zero_eq_constantCoeff_apply] at hC
+      simpa [differences, rowsC, sub_mul] using hC
+    exact_mod_cast hh
+
+
+end Kurkov
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a006351.main := Kurkov.solution_body
+
+
+
+

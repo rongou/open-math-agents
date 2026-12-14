@@ -8,7 +8,7 @@ namespace OMA_mo_287511_proof
 
 open MvPolynomial OMA.S_mo_287511
 
-private lemma int_dvd_of_dvd_cast {m n : ℤ} (hm : m ≠ 0)
+private lemma q0 {m n : ℤ} (hm : m ≠ 0)
     (h : (m : O) ∣ (n : O)) : m ∣ n := by
   obtain ⟨t, ht⟩ := h
   let q : ℚ := n / (m : ℚ)
@@ -35,7 +35,7 @@ private lemma int_dvd_of_dvd_cast {m n : ℤ} (hm : m ≠ 0)
   have hnm := (eq_div_iff hmQ).mp hj
   exact_mod_cast (hnm.symm.trans (mul_comm _ _))
 
-private lemma int_multiple {x : O} (hx : x ≠ 0) :
+private lemma q1 {x : O} (hx : x ≠ 0) :
     ∃ z : ℤ, z ≠ 0 ∧ x ∣ (z : O) := by
   let P := minpoly ℤ x
   have hp : Irreducible P := minpoly.irreducible (integralClosure.isIntegral x)
@@ -55,11 +55,11 @@ private lemma int_multiple {x : O} (hx : x ≠ 0) :
   · change algebraMap ℤ O (P.coeff 0) = _
     rw [mul_neg, ← hQeval, neg_neg]
 
-private lemma eq_zero_of_pow_dvd (x : O) (h : ∀ k : ℕ, (2 : O) ^ k ∣ x) : x = 0 := by
+private lemma q2 (x : O) (h : ∀ k : ℕ, (2 : O) ^ k ∣ x) : x = 0 := by
   by_contra hx
-  obtain ⟨z, hz, hzx⟩ := int_multiple hx
+  obtain ⟨z, hz, hzx⟩ := q1 hx
   have hd : (2 : ℤ) ^ z.natAbs ∣ z := by
-    apply int_dvd_of_dvd_cast (by positivity)
+    apply q0 (by positivity)
     push_cast
     exact (h z.natAbs).trans hzx
   have hnd := Int.natAbs_dvd_natAbs.mpr hd
@@ -68,21 +68,21 @@ private lemma eq_zero_of_pow_dvd (x : O) (h : ∀ k : ℕ, (2 : O) ^ k ∣ x) : 
   have hle := Nat.le_of_dvd (Int.natAbs_pos.mpr hz) hnd
   exact (not_le_of_gt (Nat.lt_pow_self (n := z.natAbs) (by decide : 1 < 2))) hle
 
-private lemma not_dvd_one (m : ℤ) (hm : 1 < m) : ¬ (m : O) ∣ 1 := by
+private lemma q3 (m : ℤ) (hm : 1 < m) : ¬ (m : O) ∣ 1 := by
   intro h
-  have hn : m ∣ (1 : ℤ) := int_dvd_of_dvd_cast (by omega) (by simpa using h)
+  have hn : m ∣ (1 : ℤ) := q0 (by omega) (by simpa using h)
   exact (not_le_of_gt hm) (Int.le_of_dvd (by decide) hn)
 
-private noncomputable def linearPart (x : Fin 3 → O) : Fin 3 → O :=
+private noncomputable def q4 (x : Fin 3 → O) : Fin 3 → O :=
   ![x 2, x 1, -x 0]
 
-private lemma injective_of_even_correction (G P : Fin 3 → MvPolynomial (Fin 3) ℤ)
-    (hG : ∀ (x : Fin 3 → O) i, aeval x (G i) = linearPart x i + 2 * aeval x (P i))
+private lemma q5 (G P : Fin 3 → MvPolynomial (Fin 3) ℤ)
+    (hG : ∀ (x : Fin 3 → O) i, aeval x (G i) = q4 x i + 2 * aeval x (P i))
     (hsep : ∀ z : O, (∀ k : ℕ, (2 : O) ^ k ∣ z) → z = 0) :
     Function.Injective (fun x : Fin 3 → O => fun i => aeval x (G i)) := by
   intro x y hxy
   have hlin (i : Fin 3) :
-      linearPart x i - linearPart y i = 2 * (aeval y (P i) - aeval x (P i)) := by
+      q4 x i - q4 y i = 2 * (aeval y (P i) - aeval x (P i)) := by
     have hi : aeval x (G i) = aeval y (G i) := congrFun hxy i
     rw [hG, hG] at hi
     linear_combination hi
@@ -98,7 +98,7 @@ private lemma injective_of_even_correction (G P : Fin 3 → MvPolynomial (Fin 3)
         apply MvPolynomial.algHom_ext
         intro i
         simpa only [AlgHom.comp_apply, aeval_X] using hq i
-      have hstep (i : Fin 3) : (2 : O) ^ (k + 1) ∣ linearPart x i - linearPart y i := by
+      have hstep (i : Fin 3) : (2 : O) ^ (k + 1) ∣ q4 x i - q4 y i := by
         have hqi : q (aeval y (P i)) = q (aeval x (P i)) :=
           (AlgHom.congr_fun hcomp (P i)).symm
         have hd : (2 : O) ^ k ∣ aeval y (P i) - aeval x (P i) :=
@@ -117,7 +117,7 @@ private lemma injective_of_even_correction (G P : Fin 3 → MvPolynomial (Fin 3)
   funext i
   exact sub_eq_zero.mp (hsep (x i - y i) (fun k => hdiv k i))
 
-private noncomputable def F : Fin 3 → MvPolynomial (Fin 3) ℤ :=
+private noncomputable def q6 : Fin 3 → MvPolynomial (Fin 3) ℤ :=
   let a : MvPolynomial (Fin 3) ℤ := X 0
   let b : MvPolynomial (Fin 3) ℤ := X 1
   let c : MvPolynomial (Fin 3) ℤ := X 2
@@ -127,38 +127,38 @@ private noncomputable def F : Fin 3 → MvPolynomial (Fin 3) ℤ :=
     b + 6 * a * u ^ 2 * c + 48 * a * b ^ 2 * v,
     -a + 12 * a ^ 2 * b + 8 * a ^ 3 * c]
 
-private lemma det_F : (Matrix.of fun i j => pderiv j (F i)).det = 1 := by
-  simp only [F, ← map_ofNat (C : ℤ →+* MvPolynomial (Fin 3) ℤ), Matrix.det_fin_three,
+private lemma q7 : (Matrix.of fun i j => pderiv j (q6 i)).det = 1 := by
+  simp only [q6, ← map_ofNat (C : ℤ →+* MvPolynomial (Fin 3) ℤ), Matrix.det_fin_three,
     Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
     Matrix.head_cons, Matrix.tail_cons, map_add, map_neg, Derivation.map_one_eq_zero, pderiv_mul,
     pderiv_pow, pderiv_C, pderiv_X_self, pderiv_X_of_ne, ne_eq, Fin.reduceEq, not_false_eq_true]
   simp only [map_ofNat]
   ring
 
-private noncomputable def evalF (x : Fin 3 → O) (i : Fin 3) : O :=
-  aeval x (F i)
+private noncomputable def q8 (x : Fin 3 → O) (i : Fin 3) : O :=
+  aeval x (q6 i)
 
-private lemma evalF_zero (x : Fin 3 → O) :
-    evalF x 0 = (1 + 8 * x 0 * x 1) ^ 3 * x 2 +
+private lemma q9 (x : Fin 3 → O) :
+    q8 x 0 = (1 + 8 * x 0 * x 1) ^ 3 * x 2 +
       8 * (x 1) ^ 2 * (1 + 8 * x 0 * x 1) * (2 + 12 * x 0 * x 1) := by
-  simp [evalF, F]
+  simp [q8, q6]
 
-private lemma evalF_one (x : Fin 3 → O) :
-    evalF x 1 = x 1 + 6 * x 0 * (1 + 8 * x 0 * x 1) ^ 2 * x 2 +
+private lemma q10 (x : Fin 3 → O) :
+    q8 x 1 = x 1 + 6 * x 0 * (1 + 8 * x 0 * x 1) ^ 2 * x 2 +
       48 * x 0 * (x 1) ^ 2 * (2 + 12 * x 0 * x 1) := by
-  simp [evalF, F]
+  simp [q8, q6]
 
-private lemma evalF_two (x : Fin 3 → O) :
-    evalF x 2 = -x 0 + 12 * (x 0) ^ 2 * x 1 + 8 * (x 0) ^ 3 * x 2 := by
-  simp [evalF, F]
+private lemma q11 (x : Fin 3 → O) :
+    q8 x 2 = -x 0 + 12 * (x 0) ^ 2 * x 1 + 8 * (x 0) ^ 3 * x 2 := by
+  simp [q8, q6]
 
-private lemma not_surj (h8 : ¬ (8 : O) ∣ 1) (h17 : ¬ (17 : O) ∣ 1) :
-    ¬ Function.Surjective evalF := by
+private lemma q12 (h8 : ¬ (8 : O) ∣ 1) (h17 : ¬ (17 : O) ∣ 1) :
+    ¬ Function.Surjective q8 := by
   intro h
   obtain ⟨x, hx⟩ := h ![0, 1, 1]
-  have h0 : evalF x 0 = 0 := congrFun hx 0
-  have h1 : evalF x 1 = 1 := congrFun hx 1
-  have h2 : evalF x 2 = 1 := congrFun hx 2
+  have h0 : q8 x 0 = 0 := congrFun hx 0
+  have h1 : q8 x 1 = 1 := congrFun hx 1
+  have h2 : q8 x 2 = 1 := congrFun hx 2
   let a := x 0
   let b := x 1
   let c := x 2
@@ -170,9 +170,9 @@ private lemma not_surj (h8 : ¬ (8 : O) ∣ 1) (h17 : ¬ (17 : O) ∣ 1) :
     refine ⟨-(a * b), ?_⟩
     dsimp [u] at huz
     linear_combination huz
-  rw [evalF_zero] at h0
-  rw [evalF_one] at h1
-  rw [evalF_two] at h2
+  rw [q9] at h0
+  rw [q10] at h1
+  rw [q11] at h2
   change u ^ 3 * c + 8 * b ^ 2 * u * v = 0 at h0
   change b + 6 * a * u ^ 2 * c + 48 * a * b ^ 2 * v = 1 at h1
   change -a + 12 * a ^ 2 * b + 8 * a ^ 3 * c = 1 at h2
@@ -187,7 +187,7 @@ private lemma not_surj (h8 : ¬ (8 : O) ∣ 1) (h17 : ¬ (17 : O) ∣ 1) :
   rw [hb] at hc h2
   linear_combination (16 : O) * (1 + 8 * a) ^ 2 * h2 - 128 * a ^ 3 * hc
 
-private noncomputable def correction : Fin 3 → MvPolynomial (Fin 3) ℤ :=
+private noncomputable def q13 : Fin 3 → MvPolynomial (Fin 3) ℤ :=
   let a : MvPolynomial (Fin 3) ℤ := X 0
   let b : MvPolynomial (Fin 3) ℤ := X 1
   let c : MvPolynomial (Fin 3) ℤ := X 2
@@ -197,31 +197,31 @@ private noncomputable def correction : Fin 3 → MvPolynomial (Fin 3) ℤ :=
     3 * a * u ^ 2 * c + 24 * a * b ^ 2 * v,
     6 * a ^ 2 * b + 4 * a ^ 3 * c]
 
-private lemma evalF_eq_linear_add (x : Fin 3 → O) (i : Fin 3) :
-    aeval x (F i) = linearPart x i + 2 * aeval x (correction i) := by
-  change evalF x i = _
+private lemma q14 (x : Fin 3 → O) (i : Fin 3) :
+    aeval x (q6 i) = q4 x i + 2 * aeval x (q13 i) := by
+  change q8 x i = _
   fin_cases i
-  · change evalF x 0 = linearPart x 0 + 2 * aeval x (correction 0)
-    rw [evalF_zero]
-    simp [linearPart, correction]
+  · change q8 x 0 = q4 x 0 + 2 * aeval x (q13 0)
+    rw [q9]
+    simp [q4, q13]
     ring
-  · change evalF x 1 = linearPart x 1 + 2 * aeval x (correction 1)
-    rw [evalF_one]
-    simp [linearPart, correction]
+  · change q8 x 1 = q4 x 1 + 2 * aeval x (q13 1)
+    rw [q10]
+    simp [q4, q13]
     ring
-  · change evalF x 2 = linearPart x 2 + 2 * aeval x (correction 2)
-    rw [evalF_two]
-    simp [linearPart, correction]
+  · change q8 x 2 = q4 x 2 + 2 * aeval x (q13 2)
+    rw [q11]
+    simp [q4, q13]
     ring
 
-private lemma inj_F : Function.Injective evalF :=
-  injective_of_even_correction F correction evalF_eq_linear_add eq_zero_of_pow_dvd
+private lemma q15 : Function.Injective q8 :=
+  q5 q6 q13 q14 q2
 
 end OMA_mo_287511_proof
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_287511.main) := by
   intro h
-  exact OMA_mo_287511_proof.not_surj
-    (OMA_mo_287511_proof.not_dvd_one 8 (by decide))
-    (OMA_mo_287511_proof.not_dvd_one 17 (by decide))
-    (h 3 OMA_mo_287511_proof.F OMA_mo_287511_proof.det_F OMA_mo_287511_proof.inj_F).2
+  exact OMA_mo_287511_proof.q12
+    (OMA_mo_287511_proof.q3 8 (by decide))
+    (OMA_mo_287511_proof.q3 17 (by decide))
+    (h 3 OMA_mo_287511_proof.q6 OMA_mo_287511_proof.q7 OMA_mo_287511_proof.q15).2

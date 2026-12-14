@@ -1,143 +1,152 @@
 import OMAStatements.S_mo_186083
 import Mathlib
 
-namespace P186083
-open OMA.S_mo_186083 MeasureTheory
+namespace OMA.W236
 
-noncomputable def T (t : ℝ) : ℝ := max 0 (1 - |t|)
-noncomputable def h (x : ℝ) : ℝ := max 0 (min 1 (min (x - 9) (21 - x)))
+noncomputable def spk (ε x : ℝ) : ℝ := 2 * max 0 (1 - |x| / ε)
+noncomputable def plt (x : ℝ) : ℝ := max 0 (min 1 (min (x - 4) (16 - x)))
 
-theorem T_cont : Continuous T := continuous_const.max (continuous_const.sub continuous_abs)
-theorem h_cont : Continuous h :=
-  continuous_const.max (continuous_const.min ((continuous_id.sub continuous_const).min
-    (continuous_const.sub continuous_id)))
-theorem T_nonneg (t : ℝ) : 0 ≤ T t := le_max_left _ _
-theorem T_zero_of (t : ℝ) (ht : 1 ≤ |t|) : T t = 0 := max_eq_left (by linarith)
-theorem T_lt_one (t : ℝ) (ht : t ≠ 0) : T t < 1 :=
-  max_lt (by norm_num) (by linarith [abs_pos.2 ht])
-theorem T_zero : T 0 = 1 := by simp [T]
-theorem h_nonneg (x : ℝ) : 0 ≤ h x := le_max_left _ _
-theorem h_le_one (x : ℝ) : h x ≤ 1 := max_le zero_le_one (min_le_left _ _)
-theorem h_eq_one (x : ℝ) (hx : 10 ≤ x) (hx' : x ≤ 20) : h x = 1 := by
-  unfold h
-  rw [min_eq_left (le_min (by linarith) (by linarith)), max_eq_right zero_le_one]
-theorem h_zero (x : ℝ) (hx : x ≤ 9) : h x = 0 := by
-  unfold h
+lemma spk_cont (ε : ℝ) : Continuous (spk ε) := by unfold spk; fun_prop
+lemma plt_cont : Continuous plt := by unfold plt; fun_prop
+lemma spk_nonneg (ε x : ℝ) : 0 ≤ spk ε x := by unfold spk; positivity
+lemma plt_nonneg (x : ℝ) : 0 ≤ plt x := by unfold plt; positivity
+lemma spk_le {ε : ℝ} (hε : 0 < ε) (x : ℝ) : spk ε x ≤ 2 := by
+  unfold spk
+  have : 0 ≤ |x| / ε := by positivity
+  have : max 0 (1 - |x| / ε) ≤ 1 := max_le (by norm_num) (by linarith)
+  linarith
+lemma spk_lt {ε : ℝ} (hε : 0 < ε) {x : ℝ} (hx : x ≠ 0) : spk ε x < 2 := by
+  unfold spk
+  have : 0 < |x| / ε := by positivity
+  have : max 0 (1 - |x| / ε) < 1 := max_lt (by norm_num) (by linarith)
+  linarith
+lemma spk_zero {ε : ℝ} (hε : 0 < ε) {x : ℝ} (hx : ε ≤ |x|) : spk ε x = 0 := by
+  unfold spk
+  have : 1 ≤ |x| / ε := by rw [le_div_iff₀ hε]; linarith
+  have : max 0 (1 - |x| / ε) = 0 := max_eq_left (by linarith)
+  rw [this]; ring
+lemma spk_at_zero (ε : ℝ) : spk ε 0 = 2 := by unfold spk; simp
+lemma plt_le (x : ℝ) : plt x ≤ 1 := by
+  unfold plt; exact max_le (by norm_num) (min_le_left _ _)
+lemma plt_low {x : ℝ} (hx : x ≤ 4) : plt x = 0 := by
+  unfold plt
   apply max_eq_left
   exact (min_le_right _ _).trans ((min_le_left _ _).trans (by linarith))
+lemma plt_mid {x : ℝ} (h1 : 5 ≤ x) (h2 : x ≤ 15) : plt x = 1 := by
+  unfold plt
+  rw [min_eq_left (le_min (by linarith) (by linarith))]
+  norm_num
 
-theorem s_cs (δ : ℝ) (hδ : 0 < δ) : HasCompactSupport (fun t => 2 * T (t / δ)) := by
-  refine HasCompactSupport.intro (isCompact_Icc (a := -δ) (b := δ)) (fun t ht => ?_)
-  have : δ < |t| := by
-    by_contra hc
-    push Not at hc
-    exact ht (abs_le.1 hc)
-  rw [T_zero_of _ (by rw [abs_div, abs_of_pos hδ, le_div_iff₀ hδ]; linarith), mul_zero]
+end OMA.W236
 
-end P186083
-
-open OMA.S_mo_186083 MeasureTheory P186083 in
+open MeasureTheory Set OMA.W236 in
 theorem OMA.solution : type_of% @OMA.S_mo_186083.main := by
-  intro φ hφ hφnn hφsupp hφint
-  have hφc : Continuous φ := hφ.continuous
-  have hcs : HasCompactSupport φ := HasCompactSupport.intro isCompact_Icc hφsupp
-  obtain ⟨C, hC⟩ := hφc.bounded_above_of_compact_support hcs
-  have hM : ∀ y, φ y ≤ C := fun y => (le_abs_self _).trans (by simpa using hC y)
-  have hM0 : 0 ≤ C := (hφnn 0).trans (hM 0)
-  obtain ⟨I, hI⟩ : ∃ I, I = ∫ t, T t := ⟨_, rfl⟩
-  have hI0 : 0 ≤ I := by rw [hI]; exact integral_nonneg T_nonneg
-  obtain ⟨δ, hδ⟩ : ∃ δ : ℝ, δ = 1 / (2 * ((C + 1) * (I + 1))) := ⟨_, rfl⟩
-  have hQ : 0 < (C + 1) * (I + 1) := by positivity
-  have hδpos : 0 < δ := by rw [hδ]; positivity
-  have h2δ : 2 * δ * ((C + 1) * (I + 1)) = 1 := by
-    rw [hδ]; field_simp
-  have hδ1 : δ ≤ 1 / 2 := by nlinarith
-  let f : ℝ → ℝ := fun x => h x + 2 * T (x / δ)
-  have hfc : Continuous f :=
-    h_cont.add (continuous_const.mul (T_cont.comp (continuous_id.div_const δ)))
-  have hplat : ∀ x, 11 ≤ x → x ≤ 19 → mollify φ f x = 1 := by
-    intro x hx1 hx2
-    unfold mollify
-    refine Eq.trans ?_ hφint
-    apply intervalIntegral.integral_congr
+  intro φ hφ h0 hsupp hint
+  have hc : Continuous φ := hφ.continuous
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+    hc.continuousOn
+  set K : ℝ := max C 1 with hKdef
+  have hKpos : 0 < K := lt_of_lt_of_le one_pos (le_max_right _ _)
+  have hK : ∀ y, φ y ≤ K := by
+    intro y
+    by_cases hy : y ∈ Icc (-1 : ℝ) 1
+    · have := hC y hy
+      rw [Real.norm_eq_abs] at this
+      exact (le_abs_self _).trans (this.trans (le_max_left _ _))
+    · rw [hsupp y hy]; exact hKpos.le
+  set ε : ℝ := 1 / (8 * K) with hεdef
+  have hε : 0 < ε := by positivity
+  have hε1 : ε ≤ 1 / 8 := by
+    rw [hεdef]; apply div_le_div_of_nonneg_left (by norm_num) (by norm_num)
+    have : (1 : ℝ) ≤ K := le_max_right _ _
+    linarith
+  set f : ℝ → ℝ := fun x => spk ε x + plt x with hf
+  have fcont : Continuous f := (spk_cont ε).add plt_cont
+  have hval : ∀ u : ℝ, 6 ≤ u → u ≤ 7 → OMA.S_mo_186083.mollify φ f u = 1 := by
+    intro u h1 h2
+    unfold OMA.S_mo_186083.mollify
+    refine (intervalIntegral.integral_congr ?_).trans hint
     intro y hy
-    rw [Set.uIcc_of_le (by norm_num : (-1 : ℝ) ≤ 1)] at hy
-    show φ y * (h (x - y) + 2 * T ((x - y) / δ)) = φ y
-    have hT : T ((x - y) / δ) = 0 := by
-      apply T_zero_of
-      rw [abs_of_pos (div_pos (by linarith [hy.2]) hδpos), le_div_iff₀ hδpos]
-      linarith [hy.2]
-    rw [h_eq_one _ (by linarith [hy.2]) (by linarith [hy.1]), hT]
-    ring
-  have hint1 : ∀ x, IntervalIntegrable (fun y => φ y * f (x - y)) volume (-1) 1 := fun x =>
-    (hφc.mul (hfc.comp (continuous_const.sub continuous_id))).intervalIntegrable _ _
-  have hbound : ∀ x, mollify φ f x ≤ 1 := by
+    rw [uIcc_of_le (by norm_num)] at hy
+    obtain ⟨hy1, hy2⟩ := hy
+    simp only [hf]
+    rw [spk_zero hε, plt_mid (by linarith) (by linarith)]
+    · ring
+    · rw [abs_of_nonneg (by linarith)]; linarith
+  have hbound : ∀ x, OMA.S_mo_186083.mollify φ f x ≤ 1 := by
     intro x
-    unfold mollify
-    by_cases hx : 4 ≤ |x|
-    · calc ∫ y in (-1 : ℝ)..1, φ y * f (x - y) ≤ ∫ y in (-1 : ℝ)..1, φ y := by
-            apply intervalIntegral.integral_mono_on (by norm_num) (hint1 x)
-              (hφc.intervalIntegrable _ _)
-            intro y hy
-            have hy' : |y| ≤ 1 := abs_le.2 ⟨hy.1, hy.2⟩
-            have hxy : 3 ≤ |x - y| := by
-              have := abs_sub_abs_le_abs_sub x y
-              linarith
-            have hT : T ((x - y) / δ) = 0 :=
-              T_zero_of _ (by rw [abs_div, abs_of_pos hδpos, le_div_iff₀ hδpos]; linarith)
-            show φ y * (h (x - y) + 2 * T ((x - y) / δ)) ≤ φ y
-            rw [hT, mul_zero, add_zero]
-            exact mul_le_of_le_one_right (hφnn y) (h_le_one _)
-        _ = 1 := hφint
-    · push Not at hx
-      have hx' := abs_lt.1 hx
-      have hs : ∀ y ∈ Set.Icc (-1 : ℝ) 1, φ y * f (x - y) ≤ C * (2 * T ((x - y) / δ)) := by
+    unfold OMA.S_mo_186083.mollify
+    by_cases hx : |x| ≤ 2
+    · have hx' := abs_le.1 hx
+      have e1 : (∫ y in (-1 : ℝ)..1, φ y * f (x - y)) = ∫ y in (-1 : ℝ)..1, φ y * spk ε (x - y) := by
+        apply intervalIntegral.integral_congr
         intro y hy
-        have h0 : h (x - y) = 0 := h_zero _ (by linarith [hy.1])
-        show φ y * (h (x - y) + 2 * T ((x - y) / δ)) ≤ C * (2 * T ((x - y) / δ))
-        rw [h0, zero_add]
-        exact mul_le_mul_of_nonneg_right (hM y) (by linarith [T_nonneg ((x - y) / δ)])
-      have hscont : Continuous (fun t => 2 * T (t / δ)) :=
-        continuous_const.mul (T_cont.comp (continuous_id.div_const δ))
-      have hsint : Integrable (fun t => 2 * T (t / δ)) :=
-        hscont.integrable_of_hasCompactSupport (s_cs δ hδpos)
-      have hsub := intervalIntegral.integral_comp_sub_left (fun t => 2 * T (t / δ)) x
-        (a := -1) (b := 1)
-      simp only [sub_neg_eq_add] at hsub
-      calc ∫ y in (-1 : ℝ)..1, φ y * f (x - y)
-            ≤ ∫ y in (-1 : ℝ)..1, C * (2 * T ((x - y) / δ)) :=
-            intervalIntegral.integral_mono_on (by norm_num) (hint1 x)
-              ((continuous_const.mul (hscont.comp (continuous_const.sub continuous_id))).intervalIntegrable _ _) hs
-        _ = C * ∫ y in (-1 : ℝ)..1, 2 * T ((x - y) / δ) := intervalIntegral.integral_const_mul _ _
-        _ = C * ∫ t in (x - 1)..(x + 1), 2 * T (t / δ) := by rw [hsub]
-        _ ≤ C * ∫ t, 2 * T (t / δ) := by
-            apply mul_le_mul_of_nonneg_left _ hM0
-            rw [intervalIntegral.integral_of_le (by linarith)]
-            exact setIntegral_le_integral hsint
-              (Filter.Eventually.of_forall fun t => by show (0:ℝ) ≤ 2 * T (t / δ); linarith [T_nonneg (t / δ)])
-        _ = C * (2 * (δ * I)) := by
-            rw [integral_const_mul, MeasureTheory.Measure.integral_comp_div (fun t => T t) δ,
-              abs_of_pos hδpos, smul_eq_mul, hI]
-        _ ≤ 1 := by nlinarith [mul_nonneg hM0 hI0, mul_nonneg hδpos.le (by linarith : (0:ℝ) ≤ C + I + 1)]
-  refine ⟨f, hfc, fun x => add_nonneg (h_nonneg x) (by linarith [T_nonneg (x / δ)]), ?_,
-    15, 16, by norm_num, ?_, ?_⟩
+        rw [uIcc_of_le (by norm_num)] at hy
+        obtain ⟨hy1, hy2⟩ := hy
+        simp only [hf]
+        rw [plt_low (by linarith)]; ring
+      rw [e1, intervalIntegral.integral_of_le (by norm_num)]
+      have hcont2 : Continuous (fun y => φ y * spk ε (x - y)) :=
+        hc.mul ((spk_cont ε).comp (continuous_const.sub continuous_id))
+      have hint1 : IntegrableOn (fun y => φ y * spk ε (x - y)) (Ioc (-1 : ℝ) 1) :=
+        (hcont2.integrableOn_Icc).mono_set Ioc_subset_Icc_self
+      have hgi : Integrable ((Icc (x - ε) (x + ε)).indicator (fun _ => 2 * K)) :=
+        (continuous_const.integrableOn_Icc).integrable_indicator measurableSet_Icc
+      calc (∫ y in Ioc (-1 : ℝ) 1, φ y * spk ε (x - y))
+          ≤ ∫ y in Ioc (-1 : ℝ) 1, (Icc (x - ε) (x + ε)).indicator (fun _ => 2 * K) y := by
+            apply setIntegral_mono_on hint1 hgi.integrableOn measurableSet_Ioc
+            intro y _
+            by_cases hy : y ∈ Icc (x - ε) (x + ε)
+            · rw [indicator_of_mem hy]
+              have := hK y
+              have := spk_le hε (x - y)
+              have := spk_nonneg ε (x - y)
+              have := h0 y
+              nlinarith
+            · rw [indicator_of_notMem hy, spk_zero hε]
+              · simp
+              · simp only [mem_Icc, not_and_or, not_le] at hy
+                rcases hy with hy | hy
+                · rw [abs_of_nonneg (by linarith)]; linarith
+                · rw [abs_of_neg (by linarith)]; linarith
+        _ ≤ ∫ y, (Icc (x - ε) (x + ε)).indicator (fun _ => 2 * K) y := by
+            apply setIntegral_le_integral hgi
+            exact Filter.Eventually.of_forall (fun y => indicator_nonneg
+              (fun _ _ => by positivity) y)
+        _ = 1 / 2 := by
+            rw [integral_indicator_const _ measurableSet_Icc, Measure.real, Real.volume_Icc,
+              ENNReal.toReal_ofReal (by linarith), smul_eq_mul, hεdef]
+            field_simp
+            ring
+        _ ≤ 1 := by norm_num
+    · replace hx := not_le.1 hx
+      refine le_trans ?_ hint.le
+      apply intervalIntegral.integral_mono_on (by norm_num)
+      · exact (hc.mul (fcont.comp (continuous_const.sub continuous_id))).intervalIntegrable _ _
+      · exact hc.intervalIntegrable _ _
+      · intro y hy
+        obtain ⟨hy1, hy2⟩ := hy
+        simp only [hf]
+        have hxy : ε ≤ |x - y| := by
+          have : |x| - |y| ≤ |x - y| := abs_sub_abs_le_abs_sub x y
+          have : |y| ≤ 1 := abs_le.2 ⟨hy1, hy2⟩
+          linarith
+        rw [spk_zero hε hxy]
+        have := plt_le (x - y)
+        have := h0 y
+        nlinarith
+  refine ⟨f, fcont, fun x => add_nonneg (spk_nonneg _ _) (plt_nonneg _), ?_, 6, 7, by norm_num,
+    ?_, ?_⟩
   · intro x hx
-    have hf0 : f 0 = 2 := by
-      show h 0 + 2 * T (0 / δ) = 2
-      rw [h_zero 0 (by norm_num), zero_div, T_zero]
-      ring
-    rw [hf0]
-    show h x + 2 * T (x / δ) < 2
-    by_cases hx9 : |x| < 9
-    · rw [h_zero x (by linarith [(abs_lt.1 hx9).2])]
-      have := T_lt_one (x / δ) (div_ne_zero hx hδpos.ne')
+    simp only [hf]
+    rw [spk_at_zero, plt_low (x := 0) (by norm_num)]
+    by_cases hxe : |x| < ε
+    · rw [plt_low (by linarith [(abs_lt.1 hxe).2])]
+      have := spk_lt hε hx
       linarith
-    · push Not at hx9
-      rw [T_zero_of _ (by rw [abs_div, abs_of_pos hδpos, le_div_iff₀ hδpos]; linarith)]
-      linarith [h_le_one x]
-  · intro x
-    rw [hplat 15 (by norm_num) (by norm_num)]
-    exact hbound x
-  · intro x
-    rw [hplat 16 (by norm_num) (by norm_num)]
-    exact hbound x
+    · replace hxe := not_lt.1 hxe
+      rw [spk_zero hε hxe]
+      have := plt_le x
+      linarith
+  · intro x; rw [hval 6 (by norm_num) (by norm_num)]; exact hbound x
+  · intro x; rw [hval 7 (by norm_num) (by norm_num)]; exact hbound x

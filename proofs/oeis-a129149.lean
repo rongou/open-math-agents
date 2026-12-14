@@ -46,28 +46,21 @@ lemma OMA.a_eq (n : ℕ) :
         exact ⟨fun h => h.2, fun h => ⟨h ▸ hS.2, h⟩⟩
       rw [h, OMA.card_fixed_eq, hS.2]
   · intro σ hσ
-    have hσ' : (Finset.univ.filter fun i : Fin n => σ i = i).card = 7 := by simpa using hσ
-    simpa [Finset.mem_powersetCard] using hσ'
+    simpa [Finset.mem_powersetCard] using hσ
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a129149.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-  rw [OMA.a_eq, OMA.a_eq, OMA.a_eq]
-  have e1 : m + 9 - 1 = m + 8 := by omega
-  have e2 : m + 9 - 2 = m + 7 := by omega
-  have e3 : m + 9 - 7 = m + 2 := by omega
-  have e4 : m + 8 - 7 = m + 1 := by omega
-  have e5 : m + 7 - 7 = m := by omega
-  rw [e1, e2, e3, e4, e5, numDerangements_add_two]
+  rw [OMA.a_eq, OMA.a_eq, OMA.a_eq, show m + 9 - 1 = m + 8 by omega, show m + 9 - 2 = m + 7 by omega,
+    show m + 9 - 7 = m + 2 by omega, show m + 8 - 7 = m + 1 by omega, show m + 7 - 7 = m by omega,
+    numDerangements_add_two]
   have h1 : ((m + 8).choose 7 : ℤ) * ((m : ℤ) + 9) = ((m + 9).choose 7 : ℤ) * ((m : ℤ) + 2) := by
     have h := Nat.choose_mul_succ_eq (m + 8) 7
-    have e : m + 8 + 1 - 7 = m + 2 := by omega
-    rw [e] at h
+    rw [show m + 8 + 1 - 7 = m + 2 by omega] at h
     exact_mod_cast h
   have h2 : ((m + 7).choose 7 : ℤ) * ((m : ℤ) + 8) = ((m + 8).choose 7 : ℤ) * ((m : ℤ) + 1) := by
     have h := Nat.choose_mul_succ_eq (m + 7) 7
-    have e : m + 7 + 1 - 7 = m + 1 := by omega
-    rw [e] at h
+    rw [show m + 7 + 1 - 7 = m + 1 by omega] at h
     exact_mod_cast h
   push_cast
   linear_combination

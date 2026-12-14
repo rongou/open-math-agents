@@ -1,0 +1,24 @@
+{
+  "id": "ramsey-number-odd-linked-double-stars",
+  "title": "Ramsey numbers of odd-linked double stars",
+  "statement": "Let $n,m,p$ be integers with $n,m,p\\ge 2$. Form a tree $T$ from a path on $2p+1$ vertices by attaching $n$ new leaves to one endpoint and $m$ new leaves to the other. Define $r(T)$ to be the least integer $N$ such that every red-blue colouring of the edges of the complete graph on $N$ vertices contains a monochromatic subgraph isomorphic to $T$. Extra edges among the vertices of the copy are allowed.\n\nDoes the equality\n$$r(T)=\\max\\{2n+2m+2p-1,\\ n+m+3p+1\\}$$\nhold for every such triple? The formula is symmetric in $n$ and $m$.",
+  "why_open": "Chaitanya Karamchedu, Mithra Karamchedu, Maria Klawe and Andrés R. Vindas-Meléndez state this as Conjecture 2 in Section 4 of their November 2026 paper. Karamchedu and Klawe proved in 2022 that the displayed expression is a lower bound for all $n,m,p\\ge 2$. Writing $n\\ge m$, they proved equality when $n\\ge 2p+1$, and when $m=2$ and $n\\le p-2$. The remaining cases are open. The even-linked analogue is a separate conjecture in the same paper.",
+  "references": [
+    "https://arxiv.org/html/2611.19632v1#Thmconjecture2",
+    "https://arxiv.org/abs/2611.19632",
+    "https://doi.org/10.1016/j.disc.2022.113001",
+    "https://github.com/rpinho/solved-one/blob/main/problems/karamchedu-klawe-vindas-odd-double-star/PROBLEM.md"
+  ],
+  "fields": [
+    "Graph Theory",
+    "Combinatorics"
+  ],
+  "authors": [
+    "Chaitanya Karamchedu",
+    "Mithra Karamchedu",
+    "Maria Klawe",
+    "Andrés R. Vindas-Meléndez"
+  ],
+  "year": 2026,
+  "proposer": "rpinho"
+}

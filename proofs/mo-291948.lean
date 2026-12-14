@@ -7,120 +7,122 @@ open Matrix Filter Topology OMA.S_mo_291948
   and global/local Newton-Raphson convergence for exponential-quadratic maximization (MO 291948)
 -/
 
+abbrev Mxd (d : ℕ) := Matrix (Fin d) (Fin d) ℝ
+
 /-! ### Section 0: Quadratic Form & Positive-Definite Toolkit -/
 
-private lemma hasDerivAt_comp' {f g : ℝ → ℝ} {f' g' x : ℝ}
+private lemma q6 {f g : ℝ → ℝ} {f' g' x : ℝ}
     (hg : HasDerivAt g g' x) (hf : HasDerivAt f f' (g x)) :
     HasDerivAt (fun y => f (g y)) (f' * g') x :=
   hf.comp x hg
 
-private lemma hasDerivAt_congr_deriv {f : ℝ → ℝ} {a b x : ℝ}
+private lemma z1 {f : ℝ → ℝ} {a b x : ℝ}
     (h : HasDerivAt f a x) (heq : a = b) : HasDerivAt f b x :=
   heq ▸ h
 
-private lemma posDef_symm {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ} (hM : M.PosDef) :
+private lemma v12 {d : ℕ} {M : Mxd d} (hM : M.PosDef) :
     Mᵀ = M := by
   simpa [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] using hM.isHermitian
 
-private lemma posDef_isUnit_det {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ} (hM : M.PosDef) :
+private lemma v2 {d : ℕ} {M : Mxd d} (hM : M.PosDef) :
     IsUnit M.det :=
   (Matrix.isUnit_iff_isUnit_det M).mp hM.isUnit
 
-private lemma posDef_quadNormSq_nonneg {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
+private lemma q1 {d : ℕ} {M : Mxd d}
     (hM : M.PosDef) (v : Fin d → ℝ) : 0 ≤ quadNormSq M v := by
   simpa [quadNormSq] using hM.posSemidef.dotProduct_mulVec_nonneg v
 
-private lemma posDef_quadNormSq_pos {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
+private lemma v10 {d : ℕ} {M : Mxd d}
     (hM : M.PosDef) {v : Fin d → ℝ} (hv : v ≠ 0) : 0 < quadNormSq M v := by
   simpa [quadNormSq] using hM.dotProduct_mulVec_pos hv
 
-private lemma posDef_quadNormSq_eq_zero_iff {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
+private lemma v3 {d : ℕ} {M : Mxd d}
     (hM : M.PosDef) {v : Fin d → ℝ} : quadNormSq M v = 0 ↔ v = 0 := by
   constructor
   · intro h0
     by_contra hne
-    linarith [posDef_quadNormSq_pos hM hne]
+    linarith [v10 hM hne]
   · intro hv
     simp [quadNormSq, hv]
 
-private lemma posDef_dot_mulVec_symm {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
+private lemma z2 {d : ℕ} {M : Mxd d}
     (hM : M.PosDef) (u v : Fin d → ℝ) :
     dotProduct u (M *ᵥ v) = dotProduct v (M *ᵥ u) := by
   calc dotProduct u (M *ᵥ v)
       = dotProduct (u ᵥ* M) v := Matrix.dotProduct_mulVec u M v
     _ = dotProduct (Mᵀ *ᵥ u) v := by rw [Matrix.mulVec_transpose]
-    _ = dotProduct (M *ᵥ u) v := by rw [posDef_symm hM]
+    _ = dotProduct (M *ᵥ u) v := by rw [v12 hM]
     _ = dotProduct v (M *ᵥ u) := dotProduct_comm _ _
 
-private lemma posDef_quadNormSq_add {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
+private lemma v5 {d : ℕ} {M : Mxd d}
     (hM : M.PosDef) (u v : Fin d → ℝ) :
     quadNormSq M (u + v) = quadNormSq M u + 2 * dotProduct u (M *ᵥ v) + quadNormSq M v := by
   simp only [quadNormSq, Matrix.mulVec_add, add_dotProduct, dotProduct_add,
-    posDef_dot_mulVec_symm hM v u]
+    z2 hM v u]
   ring
 
-private lemma posDef_quadNormSq_sub {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
+private lemma q7 {d : ℕ} {M : Mxd d}
     (hM : M.PosDef) (u v : Fin d → ℝ) :
     quadNormSq M (u - v) = quadNormSq M u - 2 * dotProduct u (M *ᵥ v) + quadNormSq M v := by
   simp only [quadNormSq, Matrix.mulVec_sub, sub_dotProduct, dotProduct_sub,
-    posDef_dot_mulVec_symm hM v u]
+    z2 hM v u]
   ring
 
-private lemma posDef_quadNormSq_smul {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
+private lemma z3 {d : ℕ} {M : Mxd d}
     (c : ℝ) (v : Fin d → ℝ) :
     quadNormSq M (c • v) = c ^ 2 * quadNormSq M v := by
   simp only [quadNormSq, Matrix.mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul]
   ring
 
-private lemma posDef_cauchy_schwarz {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
+private lemma v7 {d : ℕ} {M : Mxd d}
     (hM : M.PosDef) (u v : Fin d → ℝ) :
     (dotProduct u (M *ᵥ v)) ^ 2 ≤ quadNormSq M u * quadNormSq M v := by
   by_cases hv : quadNormSq M v = 0
-  · have hv0 : v = 0 := (posDef_quadNormSq_eq_zero_iff hM).mp hv
+  · have hv0 : v = 0 := (v3 hM).mp hv
     simp [hv0, quadNormSq]
   · have hv_pos : 0 < quadNormSq M v :=
-      lt_of_le_of_ne (posDef_quadNormSq_nonneg hM v) (Ne.symm hv)
+      lt_of_le_of_ne (q1 hM v) (Ne.symm hv)
     set b := dotProduct u (M *ᵥ v)
     set a := quadNormSq M u
     set c := quadNormSq M v
-    have hnn : 0 ≤ quadNormSq M (u - (b / c) • v) := posDef_quadNormSq_nonneg hM _
-    rw [posDef_quadNormSq_sub hM, posDef_quadNormSq_smul, Matrix.mulVec_smul, dotProduct_smul,
+    have hnn : 0 ≤ quadNormSq M (u - (b / c) • v) := q1 hM _
+    rw [q7 hM, z3, Matrix.mulVec_smul, dotProduct_smul,
       smul_eq_mul] at hnn
     have h1 : (a - 2 * ((b / c) * b) + (b / c) ^ 2 * c) * c = a * c - b ^ 2 := by
       field_simp
       ring
     nlinarith
 
-private lemma posDef_dual_cauchy_schwarz {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
+private lemma v4 {d : ℕ} {M : Mxd d}
     (hM : M.PosDef) (u v : Fin d → ℝ) :
     |dotProduct u v| ≤ Real.sqrt (quadNormSq M⁻¹ u) * Real.sqrt (quadNormSq M v) := by
-  have hMu : IsUnit M.det := posDef_isUnit_det hM
+  have hMu : IsUnit M.det := v2 hM
   have hMMinv : M *ᵥ (M⁻¹ *ᵥ u) = u := by
     rw [Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hMu, Matrix.one_mulVec]
-  have hcs := posDef_cauchy_schwarz hM (M⁻¹ *ᵥ u) v
+  have hcs := v7 hM (M⁻¹ *ᵥ u) v
   have hL : dotProduct (M⁻¹ *ᵥ u) (M *ᵥ v) = dotProduct u v := by
-    rw [posDef_dot_mulVec_symm hM, hMMinv, dotProduct_comm]
+    rw [z2 hM, hMMinv, dotProduct_comm]
   have hQ : quadNormSq M (M⁻¹ *ᵥ u) = quadNormSq M⁻¹ u := by
     simp only [quadNormSq, hMMinv, dotProduct_comm]
   rw [hL, hQ] at hcs
   have hsq := Real.sqrt_le_sqrt hcs
-  rw [Real.sqrt_sq_eq_abs, Real.sqrt_mul (posDef_quadNormSq_nonneg (Matrix.posDef_inv_iff.mpr hM) u)]
+  rw [Real.sqrt_sq_eq_abs, Real.sqrt_mul (q1 (Matrix.posDef_inv_iff.mpr hM) u)]
     at hsq
   exact hsq
 
-private lemma posDef_triangle {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
+private lemma q12 {d : ℕ} {M : Mxd d}
     (hM : M.PosDef) (u v : Fin d → ℝ) :
     Real.sqrt (quadNormSq M (u + v)) ≤
       Real.sqrt (quadNormSq M u) + Real.sqrt (quadNormSq M v) := by
-  have hcs := posDef_cauchy_schwarz hM u v
+  have hcs := v7 hM u v
   have habs : dotProduct u (M *ᵥ v) ≤ Real.sqrt (quadNormSq M u) * Real.sqrt (quadNormSq M v) := by
     have h1 := Real.sqrt_le_sqrt hcs
-    rw [Real.sqrt_sq_eq_abs, Real.sqrt_mul (posDef_quadNormSq_nonneg hM u)] at h1
+    rw [Real.sqrt_sq_eq_abs, Real.sqrt_mul (q1 hM u)] at h1
     exact le_trans (le_abs_self _) h1
   have hsq : quadNormSq M (u + v) ≤
       (Real.sqrt (quadNormSq M u) + Real.sqrt (quadNormSq M v)) ^ 2 := by
-    rw [posDef_quadNormSq_add hM, add_sq, Real.sq_sqrt (posDef_quadNormSq_nonneg hM u),
-      Real.sq_sqrt (posDef_quadNormSq_nonneg hM v)]
+    rw [v5 hM, add_sq, Real.sq_sqrt (q1 hM u),
+      Real.sq_sqrt (q1 hM v)]
     linarith
   have hnn : 0 ≤ Real.sqrt (quadNormSq M u) + Real.sqrt (quadNormSq M v) := by positivity
   calc Real.sqrt (quadNormSq M (u + v))
@@ -128,19 +130,19 @@ private lemma posDef_triangle {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
         Real.sqrt_le_sqrt hsq
     _ = Real.sqrt (quadNormSq M u) + Real.sqrt (quadNormSq M v) := Real.sqrt_sq hnn
 
-private lemma posDef_triangle_sum {d : ℕ} {ι : Type*} [DecidableEq ι]
-    {M : Matrix (Fin d) (Fin d) ℝ} (hM : M.PosDef) (s : Finset ι) (f : ι → Fin d → ℝ) :
+private lemma z10 {d : ℕ} {ι : Type*} [DecidableEq ι]
+    {M : Mxd d} (hM : M.PosDef) (s : Finset ι) (f : ι → Fin d → ℝ) :
     Real.sqrt (quadNormSq M (∑ i ∈ s, f i)) ≤ ∑ i ∈ s, Real.sqrt (quadNormSq M (f i)) := by
   induction s using Finset.induction_on with
   | empty => simp [quadNormSq]
   | @insert a s ha ih =>
     rw [Finset.sum_insert ha, Finset.sum_insert ha]
-    exact le_trans (posDef_triangle hM (f a) (∑ i ∈ s, f i)) (add_le_add le_rfl ih)
+    exact le_trans (q12 hM (f a) (∑ i ∈ s, f i)) (add_le_add le_rfl ih)
 
-private lemma posDef_inv_le_of_le {d : ℕ} {G H : Matrix (Fin d) (Fin d) ℝ}
+private lemma q11 {d : ℕ} {G H : Mxd d}
     (hG : G.PosDef) (hH : H.PosDef) (hHG : (H - G).PosSemidef) (w : Fin d → ℝ) :
     quadNormSq H⁻¹ w ≤ quadNormSq G⁻¹ w := by
-  have hHu : IsUnit H.det := posDef_isUnit_det hH
+  have hHu : IsUnit H.det := v2 hH
   have hHinv : H⁻¹.PosDef := Matrix.posDef_inv_iff.mpr hH
   have hGinv : G⁻¹.PosDef := Matrix.posDef_inv_iff.mpr hG
   set x := H⁻¹ *ᵥ w
@@ -152,9 +154,9 @@ private lemma posDef_inv_le_of_le {d : ℕ} {G H : Matrix (Fin d) (Fin d) ℝ}
     exact h
   have hHx_eq : quadNormSq H x = quadNormSq H⁻¹ w := by
     simp only [quadNormSq, hHx, x, dotProduct_comm]
-  have hcs := posDef_dual_cauchy_schwarz hG w x
+  have hcs := v4 hG w x
   have hwx : dotProduct w x = quadNormSq H⁻¹ w := rfl
-  have hnn : 0 ≤ quadNormSq H⁻¹ w := posDef_quadNormSq_nonneg hHinv w
+  have hnn : 0 ≤ quadNormSq H⁻¹ w := q1 hHinv w
   rw [hwx, abs_of_nonneg hnn] at hcs
   have hsq : quadNormSq H⁻¹ w ≤ Real.sqrt (quadNormSq G⁻¹ w) * Real.sqrt (quadNormSq H⁻¹ w) := by
     calc quadNormSq H⁻¹ w
@@ -166,14 +168,14 @@ private lemma posDef_inv_le_of_le {d : ℕ} {G H : Matrix (Fin d) (Fin d) ℝ}
     have h1 : (quadNormSq H⁻¹ w) ^ 2 ≤
         (Real.sqrt (quadNormSq G⁻¹ w) * Real.sqrt (quadNormSq H⁻¹ w)) ^ 2 :=
       pow_le_pow_left₀ hnn hsq 2
-    rw [mul_pow, Real.sq_sqrt (posDef_quadNormSq_nonneg hGinv w), Real.sq_sqrt hnn] at h1
+    rw [mul_pow, Real.sq_sqrt (q1 hGinv w), Real.sq_sqrt hnn] at h1
     exact h1
   by_cases h0 : quadNormSq H⁻¹ w = 0
-  · rw [h0]; exact posDef_quadNormSq_nonneg hGinv w
+  · rw [h0]; exact q1 hGinv w
   · have hpos : 0 < quadNormSq H⁻¹ w := lt_of_le_of_ne hnn (Ne.symm h0)
     nlinarith
 
-private lemma posDef_quad_lower_bound {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ} (hM : M.PosDef) :
+private lemma v6 {d : ℕ} {M : Mxd d} (hM : M.PosDef) :
     ∃ c : ℝ, 0 < c ∧ ∀ v : Fin d → ℝ, c * dotProduct v v ≤ quadNormSq M v := by
   by_cases hd : d = 0
   · subst hd
@@ -182,22 +184,22 @@ private lemma posDef_quad_lower_bound {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
     set ev := hM.isHermitian.eigenvalues
     set c := Finset.univ.inf' Finset.univ_nonempty ev
     have hc : 0 < c := (Finset.lt_inf'_iff Finset.univ_nonempty).mpr fun i _ => hM.eigenvalues_pos i
-    set U : Matrix (Fin d) (Fin d) ℝ :=
-      (hM.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℝ)
+    set U : Mxd d :=
+      (hM.isHermitian.eigenvectorUnitary : Mxd d)
     have hUU : U * Uᴴ = 1 := Unitary.coe_mul_star_self hM.isHermitian.eigenvectorUnitary
     have hspec : M = U * Matrix.diagonal ev * Uᴴ := by
       have hs := hM.isHermitian.spectral_theorem
       simpa [U, ev, Unitary.conjStarAlgAut_apply, Function.comp_def, Matrix.mul_assoc,
         Matrix.star_eq_conjTranspose] using hs
-    have hlow : (M - c • (1 : Matrix (Fin d) (Fin d) ℝ)).PosSemidef := by
+    have hlow : (M - c • (1 : Mxd d)).PosSemidef := by
       have hdiag : (Matrix.diagonal fun i => ev i - c).PosSemidef := by
         rw [Matrix.posSemidef_diagonal_iff]
         intro i
         exact sub_nonneg.mpr (Finset.inf'_le ev (Finset.mem_univ i))
-      have heq : M - c • (1 : Matrix (Fin d) (Fin d) ℝ) =
+      have heq : M - c • (1 : Mxd d) =
           U * Matrix.diagonal (fun i => ev i - c) * Uᴴ := by
         have hd' : Matrix.diagonal (fun i => ev i - c) =
-            Matrix.diagonal ev - c • (1 : Matrix (Fin d) (Fin d) ℝ) := by
+            Matrix.diagonal ev - c • (1 : Mxd d) := by
           ext i j
           by_cases hij : i = j <;> simp [hij]
         rw [hd', mul_sub, sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one, hUU, ← hspec]
@@ -211,9 +213,9 @@ private lemma posDef_quad_lower_bound {d : ℕ} {M : Matrix (Fin d) (Fin d) ℝ}
 
 /-! ### Section 1: Gradient, Strong Concavity, Existence/Uniqueness, and Bounds -/
 
-private lemma expQuadObj_hasDerivAt {d n : ℕ}
+private lemma z7 {d n : ℕ}
     (lam : Fin n → ℝ) (theta : Fin n → Fin d → ℝ)
-    (alpha : Fin d → ℝ) (Gamma : Matrix (Fin d) (Fin d) ℝ)
+    (alpha : Fin d → ℝ) (Gamma : Mxd d)
     (hG : Gamma.PosDef) (t v : Fin d → ℝ) :
     HasDerivAt (fun s : ℝ => expQuadObj lam theta alpha Gamma (t + s • v))
       (dotProduct (expQuadGrad lam theta alpha Gamma t) v) 0 := by
@@ -233,7 +235,7 @@ private lemma expQuadObj_hasDerivAt {d n : ℕ}
         rw [hrew]
         simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (dotProduct (theta i) v)).const_add
           (dotProduct (theta i) t)
-      have hexp := hasDerivAt_comp' hlin (Real.hasDerivAt_exp (dotProduct (theta i) (t + (0 : ℝ) • v)))
+      have hexp := q6 hlin (Real.hasDerivAt_exp (dotProduct (theta i) (t + (0 : ℝ) • v)))
       have hmul := hexp.const_mul (lam i)
       simpa [mul_assoc] using hmul
     simpa using HasDerivAt.fun_sum hterm
@@ -253,8 +255,8 @@ private lemma expQuadObj_hasDerivAt {d n : ℕ}
           s ^ 2 * quadNormSq Gamma v) := by
       funext s
       change (1 / 2 : ℝ) * quadNormSq Gamma (t + s • v) = _
-      rw [posDef_quadNormSq_add hG, posDef_quadNormSq_smul, Matrix.mulVec_smul, dotProduct_smul,
-        smul_eq_mul, posDef_dot_mulVec_symm hG t v, dotProduct_comm v (Gamma *ᵥ t)]
+      rw [v5 hG, z3, Matrix.mulVec_smul, dotProduct_smul,
+        smul_eq_mul, z2 hG t v, dotProduct_comm v (Gamma *ᵥ t)]
     rw [hrew]
     have h1 : HasDerivAt (fun s : ℝ => s * dotProduct (Gamma *ᵥ t) v)
         (dotProduct (Gamma *ᵥ t) v) 0 := by
@@ -262,7 +264,7 @@ private lemma expQuadObj_hasDerivAt {d n : ℕ}
     have h2 : HasDerivAt (fun s : ℝ => s ^ 2 * quadNormSq Gamma v) 0 0 := by
       simpa using (hasDerivAt_pow 2 (0 : ℝ)).mul_const (quadNormSq Gamma v)
     have h3 := (((h1.const_mul 2).const_add (quadNormSq Gamma t)).fun_add h2).const_mul (1 / 2 : ℝ)
-    exact hasDerivAt_congr_deriv h3 (by ring)
+    exact z1 h3 (by ring)
   have hall := (hexp_sum.fun_neg.fun_add hlin_alpha).fun_sub hquad
   have hgrad_dot : dotProduct (expQuadGrad lam theta alpha Gamma t) v =
       -(∑ i : Fin n, lam i * Real.exp (dotProduct (theta i) t) * dotProduct (theta i) v) +
@@ -272,9 +274,9 @@ private lemma expQuadObj_hasDerivAt {d n : ℕ}
   rw [hgrad_dot]
   exact hall
 
-private lemma expQuadObj_strongly_concave {d n : ℕ}
+private lemma v1 {d n : ℕ}
     (lam : Fin n → ℝ) (theta : Fin n → Fin d → ℝ)
-    (alpha : Fin d → ℝ) (Gamma : Matrix (Fin d) (Fin d) ℝ)
+    (alpha : Fin d → ℝ) (Gamma : Mxd d)
     (hlam : ∀ i, 0 ≤ lam i) (hG : Gamma.PosDef) (t s : Fin d → ℝ) :
     expQuadObj lam theta alpha Gamma t ≤
       expQuadObj lam theta alpha Gamma s +
@@ -300,8 +302,8 @@ private lemma expQuadObj_strongly_concave {d n : ℕ}
           (1 / 2 : ℝ) * quadNormSq Gamma (t - s) := by
     have ht : t = s + (t - s) := by abel
     conv_lhs => rw [ht]
-    rw [dotProduct_add, posDef_quadNormSq_add hG, sub_dotProduct,
-      posDef_dot_mulVec_symm hG s (t - s), dotProduct_comm (t - s) (Gamma *ᵥ s)]
+    rw [dotProduct_add, v5 hG, sub_dotProduct,
+      z2 hG s (t - s), dotProduct_comm (t - s) (Gamma *ᵥ s)]
     ring
   have hgrad_split :
       dotProduct (expQuadGrad lam theta alpha Gamma s) (t - s) =
@@ -319,9 +321,9 @@ private lemma expQuadObj_strongly_concave {d n : ℕ}
   rw [hgrad_split]
   linarith
 
-private lemma expQuadNegHess_sub_Gamma_posSemidef {d n : ℕ}
+private lemma z4 {d n : ℕ}
     (lam : Fin n → ℝ) (theta : Fin n → Fin d → ℝ)
-    (Gamma : Matrix (Fin d) (Fin d) ℝ) (hlam : ∀ i, 0 ≤ lam i) (t : Fin d → ℝ) :
+    (Gamma : Mxd d) (hlam : ∀ i, 0 ≤ lam i) (t : Fin d → ℝ) :
     (expQuadNegHess lam theta Gamma t - Gamma).PosSemidef := by
   simp only [expQuadNegHess, add_sub_cancel_left]
   refine Matrix.posSemidef_sum Finset.univ fun i _ => ?_
@@ -331,37 +333,37 @@ private lemma expQuadNegHess_sub_Gamma_posSemidef {d n : ℕ}
     simpa [star_trivial] using Matrix.posSemidef_vecMulVec_self_star (theta i)
   exact hvec.smul hnn
 
-private lemma expQuadNegHess_posDef {d n : ℕ}
+private lemma z5 {d n : ℕ}
     (lam : Fin n → ℝ) (theta : Fin n → Fin d → ℝ)
-    (Gamma : Matrix (Fin d) (Fin d) ℝ)
+    (Gamma : Mxd d)
     (hlam : ∀ i, 0 ≤ lam i) (hG : Gamma.PosDef) (t : Fin d → ℝ) :
     (expQuadNegHess lam theta Gamma t).PosDef := by
-  have hsub := expQuadNegHess_sub_Gamma_posSemidef lam theta Gamma hlam t
+  have hsub := z4 lam theta Gamma hlam t
   have hadd : (Gamma + (expQuadNegHess lam theta Gamma t - Gamma)).PosDef := by
     refine Matrix.PosDef.of_dotProduct_mulVec_pos (hG.isHermitian.add hsub.isHermitian) fun x hx => ?_
     rw [Matrix.add_mulVec, dotProduct_add]
     exact add_pos_of_pos_of_nonneg (hG.dotProduct_mulVec_pos hx) (hsub.dotProduct_mulVec_nonneg x)
   simpa [add_sub_cancel] using hadd
 
-private lemma expQuadGrad_eq_zero_iff_max {d n : ℕ}
+private lemma q2 {d n : ℕ}
     (lam : Fin n → ℝ) (theta : Fin n → Fin d → ℝ)
-    (alpha : Fin d → ℝ) (Gamma : Matrix (Fin d) (Fin d) ℝ)
+    (alpha : Fin d → ℝ) (Gamma : Mxd d)
     (hlam : ∀ i, 0 ≤ lam i) (hG : Gamma.PosDef) (tStar : Fin d → ℝ) :
     expQuadGrad lam theta alpha Gamma tStar = 0 ↔
       ∀ t : Fin d → ℝ, expQuadObj lam theta alpha Gamma t ≤
         expQuadObj lam theta alpha Gamma tStar := by
   constructor
   · intro hgrad t
-    have hsc := expQuadObj_strongly_concave lam theta alpha Gamma hlam hG t tStar
+    have hsc := v1 lam theta alpha Gamma hlam hG t tStar
     rw [hgrad, zero_dotProduct, add_zero] at hsc
-    linarith [posDef_quadNormSq_nonneg hG (t - tStar)]
+    linarith [q1 hG (t - tStar)]
   · intro hmax
     set g := expQuadGrad lam theta alpha Gamma tStar
     have hloc : IsLocalMax (fun s : ℝ => expQuadObj lam theta alpha Gamma (tStar + s • g)) 0 := by
       refine Filter.Eventually.of_forall fun s => ?_
       simpa using hmax (tStar + s • g)
     have hdot0 : dotProduct g g = 0 :=
-      hloc.hasDerivAt_eq_zero (expQuadObj_hasDerivAt lam theta alpha Gamma hG tStar g)
+      hloc.hasDerivAt_eq_zero (z7 lam theta alpha Gamma hG tStar g)
     ext i
     have hsq : g i * g i = 0 := by
       have hle : g i * g i ≤ ∑ j : Fin d, g j * g j :=
@@ -371,24 +373,24 @@ private lemma expQuadGrad_eq_zero_iff_max {d n : ℕ}
       linarith [mul_self_nonneg (g i)]
     exact mul_self_eq_zero.mp hsq
 
-private lemma quad_complete_square {d : ℕ}
-    (alpha : Fin d → ℝ) (Gamma : Matrix (Fin d) (Fin d) ℝ) (hG : Gamma.PosDef) (t : Fin d → ℝ) :
+private lemma q3 {d : ℕ}
+    (alpha : Fin d → ℝ) (Gamma : Mxd d) (hG : Gamma.PosDef) (t : Fin d → ℝ) :
     dotProduct alpha t - (1 / 2 : ℝ) * quadNormSq Gamma t =
       (1 / 2 : ℝ) * quadNormSq Gamma⁻¹ alpha -
         (1 / 2 : ℝ) * quadNormSq Gamma (t - Gamma⁻¹ *ᵥ alpha) := by
   set t0 := Gamma⁻¹ *ᵥ alpha
-  have hGu : IsUnit Gamma.det := posDef_isUnit_det hG
+  have hGu : IsUnit Gamma.det := v2 hG
   have hGt0 : Gamma *ᵥ t0 = alpha := by
     simp only [t0, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hGu, Matrix.one_mulVec]
-  rw [posDef_quadNormSq_sub hG t t0, hGt0]
+  rw [q7 hG t t0, hGt0]
   have hq0 : quadNormSq Gamma t0 = quadNormSq Gamma⁻¹ alpha := by
     simp only [quadNormSq, hGt0, t0, dotProduct_comm]
   rw [hq0, dotProduct_comm t alpha]
   ring
 
-private lemma expQuadObj_exists_unique_max {d n : ℕ}
+private lemma z9 {d n : ℕ}
     (lam : Fin n → ℝ) (theta : Fin n → Fin d → ℝ)
-    (alpha : Fin d → ℝ) (Gamma : Matrix (Fin d) (Fin d) ℝ)
+    (alpha : Fin d → ℝ) (Gamma : Mxd d)
     (hlam : ∀ i, 0 ≤ lam i) (hG : Gamma.PosDef) :
     ∃! tStar : Fin d → ℝ,
       ∀ t : Fin d → ℝ, expQuadObj lam theta alpha Gamma t ≤
@@ -397,7 +399,7 @@ private lemma expQuadObj_exists_unique_max {d n : ℕ}
   set S0 : ℝ := ∑ i : Fin n, lam i * Real.exp (dotProduct (theta i) t0)
   have hS0_nn : 0 ≤ S0 := Finset.sum_nonneg fun i _ =>
     mul_nonneg (hlam i) (le_of_lt (Real.exp_pos _))
-  obtain ⟨c, hc, hlow⟩ := posDef_quad_lower_bound hG
+  obtain ⟨c, hc, hlow⟩ := v6 hG
   set M : ℝ := Real.sqrt (2 * S0 / c) + 1
   have hM_pos : 0 < M := by positivity
   let B : Set (Fin d → ℝ) := Set.pi Set.univ fun k => Set.Icc (t0 k - M) (t0 k + M)
@@ -456,29 +458,29 @@ private lemma expQuadObj_exists_unique_max {d n : ℕ}
           Finset.sum_nonneg fun i _ => mul_nonneg (hlam i) (le_of_lt (Real.exp_pos _))
         have ht_le : expQuadObj lam theta alpha Gamma t ≤
             (1 / 2 : ℝ) * quadNormSq Gamma⁻¹ alpha - (1 / 2 : ℝ) * quadNormSq Gamma (t - t0) := by
-          have hcs := quad_complete_square alpha Gamma hG t
+          have hcs := q3 alpha Gamma hG t
           simp only [expQuadObj, quadNormSq] at hcs ⊢
           linarith
         have ht0_eq : expQuadObj lam theta alpha Gamma t0 =
             (1 / 2 : ℝ) * quadNormSq Gamma⁻¹ alpha - S0 := by
-          have hcs := quad_complete_square alpha Gamma hG t0
+          have hcs := q3 alpha Gamma hG t0
           have hq0 : quadNormSq Gamma (t0 - Gamma⁻¹ *ᵥ alpha) = 0 := by simp [t0, quadNormSq]
           simp only [expQuadObj, S0, quadNormSq] at hcs hq0 ⊢
           linarith
         linarith
       exact le_trans (le_of_lt hlt) (htStar_max ht0_mem)
   refine ⟨tStar, hglobal, fun t' ht' => ?_⟩
-  have hgrad := (expQuadGrad_eq_zero_iff_max lam theta alpha Gamma hlam hG tStar).mpr hglobal
-  have hsc := expQuadObj_strongly_concave lam theta alpha Gamma hlam hG t' tStar
+  have hgrad := (q2 lam theta alpha Gamma hlam hG tStar).mpr hglobal
+  have hsc := v1 lam theta alpha Gamma hlam hG t' tStar
   rw [hgrad, zero_dotProduct, add_zero] at hsc
   have hge := ht' tStar
   have hq0 : quadNormSq Gamma (t' - tStar) = 0 :=
-    le_antisymm (by linarith) (posDef_quadNormSq_nonneg hG _)
-  exact sub_eq_zero.mp ((posDef_quadNormSq_eq_zero_iff hG).mp hq0)
+    le_antisymm (by linarith) (q1 hG _)
+  exact sub_eq_zero.mp ((v3 hG).mp hq0)
 
-private lemma a_posteriori_and_sublevel_bounds {d n : ℕ}
+private lemma v8 {d n : ℕ}
     (lam : Fin n → ℝ) (theta : Fin n → Fin d → ℝ)
-    (alpha : Fin d → ℝ) (Gamma : Matrix (Fin d) (Fin d) ℝ)
+    (alpha : Fin d → ℝ) (Gamma : Mxd d)
     (hlam : ∀ i, 0 ≤ lam i) (hG : Gamma.PosDef)
     {tStar : Fin d → ℝ} (hgrad : expQuadGrad lam theta alpha Gamma tStar = 0) :
     (∀ t : Fin d → ℝ,
@@ -489,40 +491,40 @@ private lemma a_posteriori_and_sublevel_bounds {d n : ℕ}
       2 * ∑ i : Fin n, lam i * Real.exp (dotProduct (theta i) t0) := by
   constructor
   · intro t
-    have h1 := expQuadObj_strongly_concave lam theta alpha Gamma hlam hG tStar t
-    have h2 := expQuadObj_strongly_concave lam theta alpha Gamma hlam hG t tStar
+    have h1 := v1 lam theta alpha Gamma hlam hG tStar t
+    have h2 := v1 lam theta alpha Gamma hlam hG t tStar
     rw [hgrad, zero_dotProduct, add_zero] at h2
     have hsym_q : quadNormSq Gamma (tStar - t) = quadNormSq Gamma (t - tStar) := by
       have : tStar - t = (-1 : ℝ) • (t - tStar) := by ext i; simp
-      rw [this, posDef_quadNormSq_smul]
+      rw [this, z3]
       ring
     rw [hsym_q] at h1
     have hle : quadNormSq Gamma (t - tStar) ≤
         dotProduct (expQuadGrad lam theta alpha Gamma t) (tStar - t) := by linarith
-    have hcs := posDef_dual_cauchy_schwarz hG (expQuadGrad lam theta alpha Gamma t) (tStar - t)
+    have hcs := v4 hG (expQuadGrad lam theta alpha Gamma t) (tStar - t)
     rw [hsym_q] at hcs
     have hle2 : quadNormSq Gamma (t - tStar) ≤
         Real.sqrt (quadNormSq Gamma⁻¹ (expQuadGrad lam theta alpha Gamma t)) *
           Real.sqrt (quadNormSq Gamma (t - tStar)) :=
       le_trans hle (le_trans (le_abs_self _) hcs)
-    have hnn := posDef_quadNormSq_nonneg hG (t - tStar)
+    have hnn := q1 hG (t - tStar)
     have hGinv := Matrix.posDef_inv_iff.mpr hG
     have hsq : (quadNormSq Gamma (t - tStar)) ^ 2 ≤
         (Real.sqrt (quadNormSq Gamma⁻¹ (expQuadGrad lam theta alpha Gamma t)) *
           Real.sqrt (quadNormSq Gamma (t - tStar))) ^ 2 :=
       pow_le_pow_left₀ hnn hle2 2
-    rw [mul_pow, Real.sq_sqrt (posDef_quadNormSq_nonneg hGinv _), Real.sq_sqrt hnn] at hsq
+    rw [mul_pow, Real.sq_sqrt (q1 hGinv _), Real.sq_sqrt hnn] at hsq
     by_cases h0 : quadNormSq Gamma (t - tStar) = 0
-    · rw [h0]; exact posDef_quadNormSq_nonneg hGinv _
+    · rw [h0]; exact q1 hGinv _
     · have hpos : 0 < quadNormSq Gamma (t - tStar) := lt_of_le_of_ne hnn (Ne.symm h0)
       nlinarith
   · dsimp only
     set t0 := Gamma⁻¹ *ᵥ alpha
-    have hmax := (expQuadGrad_eq_zero_iff_max lam theta alpha Gamma hlam hG tStar).mp hgrad t0
+    have hmax := (q2 lam theta alpha Gamma hlam hG tStar).mp hgrad t0
     have hsum_nn : 0 ≤ ∑ i : Fin n, lam i * Real.exp (dotProduct (theta i) tStar) :=
       Finset.sum_nonneg fun i _ => mul_nonneg (hlam i) (le_of_lt (Real.exp_pos _))
-    have hcs1 := quad_complete_square alpha Gamma hG tStar
-    have hcs0 := quad_complete_square alpha Gamma hG t0
+    have hcs1 := q3 alpha Gamma hG tStar
+    have hcs0 := q3 alpha Gamma hG t0
     have h1 : expQuadObj lam theta alpha Gamma tStar ≤
         (1 / 2 : ℝ) * quadNormSq Gamma⁻¹ alpha - (1 / 2 : ℝ) * quadNormSq Gamma (tStar - t0) := by
       simp only [expQuadObj, quadNormSq] at hcs1 ⊢
@@ -537,7 +539,7 @@ private lemma a_posteriori_and_sublevel_bounds {d n : ℕ}
 
 /-! ### Section 2: Principal Branch of Lambert W and Exact n = 1 Maximizer -/
 
-private lemma wew_strictMonoOn : StrictMonoOn (fun w : ℝ => w * Real.exp w) (Set.Ici 0) := by
+private lemma q9 : StrictMonoOn (fun w : ℝ => w * Real.exp w) (Set.Ici 0) := by
   intro a ha b hb hab
   have ha0 : 0 ≤ a := ha
   have hexp_lt : Real.exp a < Real.exp b := Real.exp_lt_exp.mpr hab
@@ -547,7 +549,7 @@ private lemma wew_strictMonoOn : StrictMonoOn (fun w : ℝ => w * Real.exp w) (S
     mul_lt_mul_of_pos_right hab (Real.exp_pos b)
   exact lt_of_le_of_lt h1 h2
 
-private lemma wew_surjOn : Set.SurjOn (fun w : ℝ => w * Real.exp w) (Set.Ici 0) (Set.Ici 0) := by
+private lemma q13 : Set.SurjOn (fun w : ℝ => w * Real.exp w) (Set.Ici 0) (Set.Ici 0) := by
   intro z hz
   have hz0 : 0 ≤ z := hz
   have hcont : ContinuousOn (fun w : ℝ => w * Real.exp w) (Set.Icc 0 z) :=
@@ -559,19 +561,19 @@ private lemma wew_surjOn : Set.SurjOn (fun w : ℝ => w * Real.exp w) (Set.Ici 0
   obtain ⟨w, hw, hweq⟩ := intermediate_value_Icc hz0 hcont hmem
   exact ⟨w, hw.1, hweq⟩
 
-private lemma lambertW_properties :
+private lemma q8 :
     (∀ z : ℝ, 0 ≤ z → 0 ≤ lambertW z ∧ lambertW z * Real.exp (lambertW z) = z) ∧
     (∀ z w : ℝ, 0 ≤ z → 0 ≤ w → w * Real.exp w = z → w = lambertW z) ∧
     StrictMonoOn lambertW (Set.Ici 0) := by
   have hspec : ∀ z : ℝ, 0 ≤ z → 0 ≤ lambertW z ∧ lambertW z * Real.exp (lambertW z) = z := by
     intro z hz
     simp only [lambertW, if_pos hz]
-    have hex : ∃ w ∈ Set.Ici (0 : ℝ), w * Real.exp w = z := wew_surjOn hz
+    have hex : ∃ w ∈ Set.Ici (0 : ℝ), w * Real.exp w = z := q13 hz
     exact ⟨Function.invFunOn_mem hex, Function.invFunOn_eq hex⟩
   have huniq : ∀ z w : ℝ, 0 ≤ z → 0 ≤ w → w * Real.exp w = z → w = lambertW z := by
     intro z w hz hw hweq
     have hs := hspec z hz
-    exact wew_strictMonoOn.injOn hw hs.1 (hweq.trans hs.2.symm)
+    exact q9.injOn hw hs.1 (hweq.trans hs.2.symm)
   have hmono : StrictMonoOn lambertW (Set.Ici 0) := by
     intro z₁ hz₁ z₂ hz₂ hlt
     have hs1 := hspec z₁ hz₁
@@ -579,12 +581,12 @@ private lemma lambertW_properties :
     by_contra hge
     push Not at hge
     have hle : lambertW z₂ * Real.exp (lambertW z₂) ≤ lambertW z₁ * Real.exp (lambertW z₁) :=
-      wew_strictMonoOn.monotoneOn hs2.1 hs1.1 hge
+      q9.monotoneOn hs2.1 hs1.1 hge
     linarith
   exact ⟨hspec, huniq, hmono⟩
 
-private lemma lambertWMaximizer_exact {d : ℕ}
-    (lam : ℝ) (theta alpha : Fin d → ℝ) (Gamma : Matrix (Fin d) (Fin d) ℝ)
+private lemma z6 {d : ℕ}
+    (lam : ℝ) (theta alpha : Fin d → ℝ) (Gamma : Mxd d)
     (hlam : 0 ≤ lam) (hG : Gamma.PosDef) :
     let tTilde := lambertWMaximizer lam theta alpha Gamma
     expQuadGrad (fun _ : Fin 1 => lam) (fun _ : Fin 1 => theta) alpha Gamma tTilde = 0 ∧
@@ -594,7 +596,7 @@ private lemma lambertWMaximizer_exact {d : ℕ}
   dsimp only
   set t0 := Gamma⁻¹ *ᵥ alpha
   set s := dotProduct theta (Gamma⁻¹ *ᵥ theta)
-  have hGu : IsUnit Gamma.det := posDef_isUnit_det hG
+  have hGu : IsUnit Gamma.det := v2 hG
   have hGinv : Gamma⁻¹.PosDef := Matrix.posDef_inv_iff.mpr hG
   have hGt0 : Gamma *ᵥ t0 = alpha := by
     simp only [t0, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hGu, Matrix.one_mulVec]
@@ -606,12 +608,12 @@ private lemma lambertWMaximizer_exact {d : ℕ}
       (if s = 0 then t0
        else t0 - (lambertW (lam * s * Real.exp (dotProduct theta t0)) / s) • (Gamma⁻¹ *ᵥ theta)) = 0
     split_ifs with hs0
-    · have htheta0 : theta = 0 := (posDef_quadNormSq_eq_zero_iff hGinv).mp hs0
+    · have htheta0 : theta = 0 := (v3 hGinv).mp hs0
       simp [expQuadGrad, hGt0, htheta0]
-    · have hs_pos : 0 < s := lt_of_le_of_ne (posDef_quadNormSq_nonneg hGinv theta) (Ne.symm hs0)
+    · have hs_pos : 0 < s := lt_of_le_of_ne (q1 hGinv theta) (Ne.symm hs0)
       set z := lam * s * Real.exp (dotProduct theta t0)
       have hz_nn : 0 ≤ z := mul_nonneg (mul_nonneg hlam (le_of_lt hs_pos)) (le_of_lt (Real.exp_pos _))
-      have hw := lambertW_properties.1 z hz_nn
+      have hw := q8.1 z hz_nn
       set w := lambertW z
       have hdot : dotProduct theta (t0 - (w / s) • (Gamma⁻¹ *ᵥ theta)) = dotProduct theta t0 - w := by
         rw [dotProduct_sub, dotProduct_smul, smul_eq_mul]
@@ -628,11 +630,11 @@ private lemma lambertWMaximizer_exact {d : ℕ}
       simp only [expQuadGrad, Fin.sum_univ_one, Matrix.mulVec_sub, Matrix.mulVec_smul,
         hGt0, hGtheta, hdot, hexp_eq]
       abel
-  exact ⟨hgrad0, (expQuadGrad_eq_zero_iff_max _ _ _ _ (fun _ => hlam) hG _).mp hgrad0⟩
+  exact ⟨hgrad0, (q2 _ _ _ _ (fun _ => hlam) hG _).mp hgrad0⟩
 
 /-! ### Section 3: Exact Fenchel/Gibbs Duality and Multi-Term Warm Starts -/
 
-private lemma gibbs_young {l u : ℝ} (hl : 0 ≤ l) (hu : 0 ≤ u) (h0 : l = 0 → u = 0) (r : ℝ) :
+private lemma z12 {l u : ℝ} (hl : 0 ≤ l) (hu : 0 ≤ u) (h0 : l = 0 → u = 0) (r : ℝ) :
     u * r - gibbsTerm l u ≤ l * Real.exp r := by
   by_cases hu0 : u = 0
   · simp only [hu0, gibbsTerm, if_true, zero_mul, sub_zero]
@@ -649,9 +651,9 @@ private lemma gibbs_young {l u : ℝ} (hl : 0 ≤ l) (hu : 0 ≤ u) (h0 : l = 0 
       field_simp
     linarith
 
-private lemma fenchel_duality_and_warm_starts {d n : ℕ}
+private lemma z8 {d n : ℕ}
     (lam : Fin n → ℝ) (theta : Fin n → Fin d → ℝ)
-    (alpha : Fin d → ℝ) (Gamma : Matrix (Fin d) (Fin d) ℝ) (tStar : Fin d → ℝ)
+    (alpha : Fin d → ℝ) (Gamma : Mxd d) (tStar : Fin d → ℝ)
     (hlam : ∀ i, 0 ≤ lam i) (hG : Gamma.PosDef)
     (hgrad : expQuadGrad lam theta alpha Gamma tStar = 0) :
     (∀ (t : Fin d → ℝ) (u : Fin n → ℝ),
@@ -678,12 +680,12 @@ private lemma fenchel_duality_and_warm_starts {d n : ℕ}
     have hsum_le :
         ∑ i : Fin n, (u i * dotProduct (theta i) t - gibbsTerm (lam i) (u i)) ≤
           ∑ i : Fin n, lam i * Real.exp (dotProduct (theta i) t) :=
-      Finset.sum_le_sum fun i _ => gibbs_young (hlam i) (hu i).1 (hu i).2 (dotProduct (theta i) t)
+      Finset.sum_le_sum fun i _ => z12 (hlam i) (hu i).1 (hu i).2 (dotProduct (theta i) t)
     have hquad_le :
         dotProduct (alpha - ∑ i : Fin n, u i • theta i) t - (1 / 2 : ℝ) * quadNormSq Gamma t ≤
           (1 / 2 : ℝ) * quadNormSq Gamma⁻¹ (alpha - ∑ i : Fin n, u i • theta i) := by
-      rw [quad_complete_square _ Gamma hG t]
-      linarith [posDef_quadNormSq_nonneg hG (t - Gamma⁻¹ *ᵥ (alpha - ∑ i : Fin n, u i • theta i))]
+      rw [q3 _ Gamma hG t]
+      linarith [q1 hG (t - Gamma⁻¹ *ᵥ (alpha - ∑ i : Fin n, u i • theta i))]
     have hdot_exp :
         dotProduct (alpha - ∑ i : Fin n, u i • theta i) t =
           dotProduct alpha t - ∑ i : Fin n, u i * dotProduct (theta i) t := by
@@ -695,7 +697,7 @@ private lemma fenchel_duality_and_warm_starts {d n : ℕ}
       dotProduct alpha t - (1 / 2 : ℝ) * quadNormSq Gamma t ≤ _
     linarith
   refine ⟨fun t u hu => ⟨hweak t u hu, ?_⟩, ?_, ?_⟩
-  · have hsc := expQuadObj_strongly_concave lam theta alpha Gamma hlam hG t tStar
+  · have hsc := v1 lam theta alpha Gamma hlam hG t tStar
     rw [hgrad, zero_dotProduct, add_zero] at hsc
     have hw := hweak tStar u hu
     linarith
@@ -709,7 +711,7 @@ private lemma fenchel_duality_and_warm_starts {d n : ℕ}
         convert h using 1
         abel
       exact sub_eq_zero.mp this
-    have hGu : IsUnit Gamma.det := posDef_isUnit_det hG
+    have hGu : IsUnit Gamma.det := v2 hG
     have hq : quadNormSq Gamma⁻¹ (alpha - ∑ i : Fin n, uStar i • theta i) =
         quadNormSq Gamma tStar := by
       rw [hvec]
@@ -744,8 +746,8 @@ private lemma fenchel_duality_and_warm_starts {d n : ℕ}
   · intro j
     dsimp only
     set tj := lambertWMaximizer (lam j) (theta j) alpha Gamma
-    have hmax := (expQuadGrad_eq_zero_iff_max lam theta alpha Gamma hlam hG tStar).mp hgrad tj
-    have hj_max := (lambertWMaximizer_exact (lam j) (theta j) alpha Gamma (hlam j) hG).2 tStar
+    have hmax := (q2 lam theta alpha Gamma hlam hG tStar).mp hgrad tj
+    have hj_max := (z6 (lam j) (theta j) alpha Gamma (hlam j) hG).2 tStar
     have hle_hj : ∀ t : Fin d → ℝ,
         expQuadObj lam theta alpha Gamma t ≤
           -(lam j * Real.exp (dotProduct (theta j) t)) + dotProduct alpha t -
@@ -762,7 +764,7 @@ private lemma fenchel_duality_and_warm_starts {d n : ℕ}
           (1 / 2 : ℝ) * dotProduct tj (Gamma *ᵥ tj) := by
       refine le_trans (hle_hj tStar) ?_
       simpa [expQuadObj, Fin.sum_univ_one] using hj_max
-    have hsc := expQuadObj_strongly_concave lam theta alpha Gamma hlam hG tj tStar
+    have hsc := v1 lam theta alpha Gamma hlam hG tj tStar
     rw [hgrad, zero_dotProduct, add_zero] at hsc
     have hdiff : (-(lam j * Real.exp (dotProduct (theta j) tj)) + dotProduct alpha tj -
           (1 / 2 : ℝ) * dotProduct tj (Gamma *ᵥ tj)) -
@@ -777,7 +779,7 @@ private lemma fenchel_duality_and_warm_starts {d n : ℕ}
 
 /-! ### Section 4a: Global Monotone 1D Newton-Raphson Convergence -/
 
-private lemma expQuadGrad1D_hasDerivAt {n : ℕ}
+private lemma q5 {n : ℕ}
     (lam theta : Fin n → ℝ) (alpha gamma t : ℝ) :
     HasDerivAt (expQuadGrad1D lam theta alpha gamma)
       (-(expQuadNegHess1D lam theta gamma t)) t := by
@@ -792,9 +794,9 @@ private lemma expQuadGrad1D_hasDerivAt {n : ℕ}
       intro i _
       have hlin : HasDerivAt (fun s : ℝ => theta i * s) (theta i) t := by
         simpa using (hasDerivAt_id t).const_mul (theta i)
-      have hexp := (hasDerivAt_comp' hlin (Real.hasDerivAt_exp (theta i * t))).const_mul
+      have hexp := (q6 hlin (Real.hasDerivAt_exp (theta i * t))).const_mul
         (lam i * theta i)
-      exact hasDerivAt_congr_deriv hexp (by ring)
+      exact z1 hexp (by ring)
     simpa using HasDerivAt.fun_sum hterm
   have h3 := h1.fun_sub h2
   simp only [expQuadNegHess1D]
@@ -802,7 +804,7 @@ private lemma expQuadGrad1D_hasDerivAt {n : ℕ}
       -gamma - ∑ i : Fin n, lam i * (theta i) ^ 2 * Real.exp (theta i * t) by ring]
   exact h3
 
-private lemma expQuadNegHess1D_hasDerivAt {n : ℕ}
+private lemma q4 {n : ℕ}
     (lam theta : Fin n → ℝ) (gamma t : ℝ) :
     HasDerivAt (expQuadNegHess1D lam theta gamma)
       (∑ i : Fin n, lam i * (theta i) ^ 3 * Real.exp (theta i * t)) t := by
@@ -812,15 +814,15 @@ private lemma expQuadNegHess1D_hasDerivAt {n : ℕ}
     intro i _
     have hlin : HasDerivAt (fun s : ℝ => theta i * s) (theta i) t := by
       simpa using (hasDerivAt_id t).const_mul (theta i)
-    have hexp := (hasDerivAt_comp' hlin (Real.hasDerivAt_exp (theta i * t))).const_mul
+    have hexp := (q6 hlin (Real.hasDerivAt_exp (theta i * t))).const_mul
       (lam i * (theta i) ^ 2)
-    exact hasDerivAt_congr_deriv hexp (by ring)
+    exact z1 hexp (by ring)
   have hsum : HasDerivAt (fun s : ℝ => ∑ i : Fin n, lam i * (theta i) ^ 2 * Real.exp (theta i * s))
       (∑ i : Fin n, lam i * (theta i) ^ 3 * Real.exp (theta i * t)) t := by
     simpa using HasDerivAt.fun_sum hterm
   exact hsum.const_add gamma
 
-private lemma newton1D_global_convergence {n : ℕ}
+private lemma q10 {n : ℕ}
     (lam theta : Fin n → ℝ) (alpha gamma tStar : ℝ)
     (hlam : ∀ i, 0 ≤ lam i) (htheta : ∀ i, 0 ≤ theta i) (hgamma : 0 < gamma)
     (hgrad0 : expQuadGrad1D lam theta alpha gamma tStar = 0) :
@@ -842,12 +844,12 @@ private lemma newton1D_global_convergence {n : ℕ}
   have hH_pos : ∀ t : ℝ, 0 < H t := fun t => lt_of_lt_of_le hgamma (hH_ge t)
   have hg_strictAnti : StrictAnti g := by
     refine strictAnti_of_deriv_neg fun t => ?_
-    rw [(expQuadGrad1D_hasDerivAt lam theta alpha gamma t).deriv]
+    rw [(q5 lam theta alpha gamma t).deriv]
     linarith [hH_pos t]
   have hH_mono : Monotone H := by
-    refine monotone_of_deriv_nonneg (fun t => (expQuadNegHess1D_hasDerivAt lam theta gamma t).differentiableAt)
+    refine monotone_of_deriv_nonneg (fun t => (q4 lam theta gamma t).differentiableAt)
       fun t => ?_
-    rw [(expQuadNegHess1D_hasDerivAt lam theta gamma t).deriv]
+    rw [(q4 lam theta gamma t).deriv]
     refine Finset.sum_nonneg fun i _ =>
       mul_nonneg (mul_nonneg (hlam i) (pow_nonneg (htheta i) 3)) (le_of_lt (Real.exp_pos _))
   have htStar_le : tStar ≤ alpha / gamma := by
@@ -883,9 +885,9 @@ private lemma newton1D_global_convergence {n : ℕ}
     have hconc : g tStar ≤ g t - H t * (tStar - t) := by
       let φ : ℝ → ℝ := fun s => g s - g t + H t * (s - t)
       have hφ_deriv : ∀ s : ℝ, HasDerivAt φ (-H s + H t) s := fun s => by
-        have hd := ((expQuadGrad1D_hasDerivAt lam theta alpha gamma s).sub_const (g t)).fun_add
+        have hd := ((q5 lam theta alpha gamma s).sub_const (g t)).fun_add
           (((hasDerivAt_id' s).sub_const t).const_mul (H t))
-        exact hasDerivAt_congr_deriv hd (by ring)
+        exact z1 hd (by ring)
       have hφ_mono : MonotoneOn φ (Set.Icc tStar t) := by
         refine monotoneOn_of_deriv_nonneg (convex_Icc tStar t)
           (fun s _ => (hφ_deriv s).continuousAt.continuousWithinAt)
@@ -911,9 +913,9 @@ private lemma newton1D_global_convergence {n : ℕ}
       let ψ : ℝ → ℝ := fun r => H r - M3 * r
       have hψ_deriv : ∀ r : ℝ, HasDerivAt ψ
           ((∑ i : Fin n, lam i * (theta i) ^ 3 * Real.exp (theta i * r)) - M3) r := fun r => by
-        have hd := (expQuadNegHess1D_hasDerivAt lam theta gamma r).fun_sub
+        have hd := (q4 lam theta gamma r).fun_sub
           ((hasDerivAt_id' r).const_mul M3)
-        exact hasDerivAt_congr_deriv hd (by ring)
+        exact z1 hd (by ring)
       have hψ_anti : AntitoneOn ψ (Set.Icc s t) := by
         refine antitoneOn_of_deriv_nonpos (convex_Icc s t)
           (fun r _ => (hψ_deriv r).continuousAt.continuousWithinAt)
@@ -934,11 +936,11 @@ private lemma newton1D_global_convergence {n : ℕ}
     have htaylor : g t + H t * (t - tStar) ≤ (M3 / 2) * (t - tStar) ^ 2 := by
       let χ : ℝ → ℝ := fun s => g s - g t + H t * (s - t) + (M3 / 2) * (s - t) ^ 2
       have hχ_deriv : ∀ s : ℝ, HasDerivAt χ (-H s + H t + M3 * (s - t)) s := fun s => by
-        have hd1 := ((expQuadGrad1D_hasDerivAt lam theta alpha gamma s).sub_const (g t)).fun_add
+        have hd1 := ((q5 lam theta alpha gamma s).sub_const (g t)).fun_add
           (((hasDerivAt_id' s).sub_const t).const_mul (H t))
-        have hd2 := (hasDerivAt_comp' ((hasDerivAt_id' s).sub_const t)
+        have hd2 := (q6 ((hasDerivAt_id' s).sub_const t)
           (hasDerivAt_pow 2 (s - t))).const_mul (M3 / 2)
-        exact hasDerivAt_congr_deriv (hd1.fun_add hd2) (by ring)
+        exact z1 (hd1.fun_add hd2) (by ring)
       have hχ_anti : AntitoneOn χ (Set.Icc tStar t) := by
         refine antitoneOn_of_deriv_nonpos (convex_Icc tStar t)
           (fun s _ => (hχ_deriv s).continuousAt.continuousWithinAt)
@@ -1013,7 +1015,7 @@ private lemma newton1D_global_convergence {n : ℕ}
 
 /-! ### Section 4b: Explicit Local Quadratic Newton-Raphson Convergence in ℝ^d -/
 
-private lemma scalar_newton_rem (u : ℝ) :
+private lemma z11 (u : ℝ) :
     0 ≤ 1 - Real.exp u + u * Real.exp u ∧
     1 - Real.exp u + u * Real.exp u ≤ (1 / 2 : ℝ) * u ^ 2 * Real.exp |u| := by
   have hnn : 0 ≤ 1 - Real.exp u + u * Real.exp u := by
@@ -1029,7 +1031,7 @@ private lemma scalar_newton_rem (u : ℝ) :
       have h1 := ((hasDerivAt_pow 2 s).const_mul (1 / 2 : ℝ)).fun_mul (Real.hasDerivAt_exp s)
       have h2 := ((hasDerivAt_const s (1 : ℝ)).fun_sub (Real.hasDerivAt_exp s)).fun_add
         ((hasDerivAt_id' s).fun_mul (Real.hasDerivAt_exp s))
-      exact hasDerivAt_congr_deriv (h1.fun_sub h2) (by ring)
+      exact z1 (h1.fun_sub h2) (by ring)
     have hf_mono : MonotoneOn f (Set.Ici 0) := by
       refine monotoneOn_of_deriv_nonneg (convex_Ici 0)
         (fun s _ => (hf_deriv s).continuousAt.continuousWithinAt)
@@ -1047,7 +1049,7 @@ private lemma scalar_newton_rem (u : ℝ) :
         have h1 := (hasDerivAt_pow 2 s).const_mul (1 / 2 : ℝ)
         have h2 := ((hasDerivAt_const s (1 : ℝ)).fun_sub (Real.hasDerivAt_exp s)).fun_add
           ((hasDerivAt_id' s).fun_mul (Real.hasDerivAt_exp s))
-        exact hasDerivAt_congr_deriv (h1.fun_sub h2) (by ring)
+        exact z1 (h1.fun_sub h2) (by ring)
       have hf_anti : AntitoneOn f (Set.Iic 0) := by
         refine antitoneOn_of_deriv_nonpos (convex_Iic 0)
           (fun s _ => (hf_deriv s).continuousAt.continuousWithinAt)
@@ -1068,9 +1070,9 @@ private lemma scalar_newton_rem (u : ℝ) :
       _ = (1 / 2 : ℝ) * u ^ 2 * 1 := (mul_one _).symm
       _ ≤ (1 / 2 : ℝ) * u ^ 2 * Real.exp |u| := mul_le_mul_of_nonneg_left hexp_ge hnn_sq
 
-private lemma newtonStep_residual {d n : ℕ}
+private lemma v11 {d n : ℕ}
     (lam : Fin n → ℝ) (theta : Fin n → Fin d → ℝ)
-    (alpha : Fin d → ℝ) (Gamma : Matrix (Fin d) (Fin d) ℝ)
+    (alpha : Fin d → ℝ) (Gamma : Mxd d)
     (hlam : ∀ i, 0 ≤ lam i) (hG : Gamma.PosDef)
     {tStar : Fin d → ℝ} (hgrad : expQuadGrad lam theta alpha Gamma tStar = 0) (t : Fin d → ℝ) :
     expQuadNegHess lam theta Gamma t *ᵥ (newtonStep lam theta alpha Gamma t - tStar) =
@@ -1079,8 +1081,8 @@ private lemma newtonStep_residual {d n : ℕ}
           dotProduct (theta i) (t - tStar) * Real.exp (dotProduct (theta i) (t - tStar)))) •
         theta i := by
   set H := expQuadNegHess lam theta Gamma t
-  have hH_pd : H.PosDef := expQuadNegHess_posDef lam theta Gamma hlam hG t
-  have hHu : IsUnit H.det := posDef_isUnit_det hH_pd
+  have hH_pd : H.PosDef := z5 lam theta Gamma hlam hG t
+  have hHu : IsUnit H.det := v2 hH_pd
   have hstep_sub : newtonStep lam theta alpha Gamma t - tStar =
       (t - tStar) + H⁻¹ *ᵥ expQuadGrad lam theta alpha Gamma t := by
     simp only [newtonStep, H]
@@ -1151,9 +1153,9 @@ private lemma newtonStep_residual {d n : ℕ}
   rw [hexp_split]
   ring
 
-private lemma newton_local_quad_convergence {d n : ℕ}
+private lemma v9 {d n : ℕ}
     (lam : Fin n → ℝ) (theta : Fin n → Fin d → ℝ)
-    (alpha : Fin d → ℝ) (Gamma : Matrix (Fin d) (Fin d) ℝ) (tStar : Fin d → ℝ) (R : ℝ)
+    (alpha : Fin d → ℝ) (Gamma : Mxd d) (tStar : Fin d → ℝ) (R : ℝ)
     (hlam : ∀ i, 0 ≤ lam i) (hG : Gamma.PosDef)
     (hgrad : expQuadGrad lam theta alpha Gamma tStar = 0) (_hR : 0 < R) :
     let K : ℝ := (1 / 2 : ℝ) * ∑ i : Fin n,
@@ -1188,9 +1190,9 @@ private lemma newton_local_quad_convergence {d n : ℕ}
     set H := expQuadNegHess lam theta Gamma t
     set e := newtonStep lam theta alpha Gamma t - tStar
     set Δ := t - tStar
-    have hH_pd : H.PosDef := expQuadNegHess_posDef lam theta Gamma hlam hG t
-    have hHG : (H - Gamma).PosSemidef := expQuadNegHess_sub_Gamma_posSemidef lam theta Gamma hlam t
-    have hHu : IsUnit H.det := posDef_isUnit_det hH_pd
+    have hH_pd : H.PosDef := z5 lam theta Gamma hlam hG t
+    have hHG : (H - Gamma).PosSemidef := z4 lam theta Gamma hlam t
+    have hHu : IsUnit H.det := v2 hH_pd
     have hq_le1 : quadNormSq Gamma e ≤ quadNormSq H e := by
       have h := hHG.dotProduct_mulVec_nonneg e
       simp only [star_trivial, Matrix.sub_mulVec, dotProduct_sub, sub_nonneg] at h
@@ -1199,11 +1201,11 @@ private lemma newton_local_quad_convergence {d n : ℕ}
       simp only [quadNormSq, Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hHu, Matrix.one_mulVec,
         dotProduct_comm]
     have hq_le2 : quadNormSq H⁻¹ (H *ᵥ e) ≤ quadNormSq Gamma⁻¹ (H *ᵥ e) :=
-      posDef_inv_le_of_le hG hH_pd hHG (H *ᵥ e)
+      q11 hG hH_pd hHG (H *ᵥ e)
     have hnorm_le : Real.sqrt (quadNormSq Gamma e) ≤ Real.sqrt (quadNormSq Gamma⁻¹ (H *ᵥ e)) :=
       Real.sqrt_le_sqrt (le_trans hq_le1 (hq_eq ▸ hq_le2))
-    rw [newtonStep_residual lam theta alpha Gamma hlam hG hgrad t] at hnorm_le
-    have htri := posDef_triangle_sum hGinv Finset.univ
+    rw [v11 lam theta alpha Gamma hlam hG hgrad t] at hnorm_le
+    have htri := z10 hGinv Finset.univ
       (fun i => (lam i * Real.exp (dotProduct (theta i) tStar) *
         (1 - Real.exp (dotProduct (theta i) Δ) +
           dotProduct (theta i) Δ * Real.exp (dotProduct (theta i) Δ))) • theta i)
@@ -1216,16 +1218,16 @@ private lemma newton_local_quad_convergence {d n : ℕ}
     refine Finset.sum_le_sum fun i _ => ?_
     set u := dotProduct (theta i) Δ
     set r := Real.sqrt (quadNormSq Gamma⁻¹ (theta i))
-    have hrem := scalar_newton_rem u
+    have hrem := z11 u
     set coeff := lam i * Real.exp (dotProduct (theta i) tStar) *
       (1 - Real.exp u + u * Real.exp u)
     have hcoeff_nn : 0 ≤ coeff :=
       mul_nonneg (mul_nonneg (hlam i) (le_of_lt (Real.exp_pos _))) hrem.1
     have hsmul : Real.sqrt (quadNormSq Gamma⁻¹ (coeff • theta i)) = coeff * r := by
-      rw [posDef_quadNormSq_smul, Real.sqrt_mul (sq_nonneg coeff), Real.sqrt_sq hcoeff_nn]
+      rw [z3, Real.sqrt_mul (sq_nonneg coeff), Real.sqrt_sq hcoeff_nn]
     rw [hsmul]
     have hcs : |u| ≤ r * Real.sqrt (quadNormSq Gamma Δ) :=
-      posDef_dual_cauchy_schwarz hG (theta i) Δ
+      v4 hG (theta i) Δ
     have hu_le_R : |u| ≤ R * r := by
       have h1 : r * Real.sqrt (quadNormSq Gamma Δ) ≤ r * R :=
         mul_le_mul_of_nonneg_left htR (Real.sqrt_nonneg _)
@@ -1233,7 +1235,7 @@ private lemma newton_local_quad_convergence {d n : ℕ}
     have hu_sq : u ^ 2 ≤ r ^ 2 * quadNormSq Gamma Δ := by
       have h1 : |u| ^ 2 ≤ (r * Real.sqrt (quadNormSq Gamma Δ)) ^ 2 :=
         pow_le_pow_left₀ (abs_nonneg u) hcs 2
-      rw [sq_abs, mul_pow, Real.sq_sqrt (posDef_quadNormSq_nonneg hG Δ)] at h1
+      rw [sq_abs, mul_pow, Real.sq_sqrt (q1 hG Δ)] at h1
       exact h1
     have hexp_le : Real.exp (dotProduct (theta i) tStar) * Real.exp |u| ≤
         Real.exp (dotProduct (theta i) tStar + R * r) := by
@@ -1293,7 +1295,7 @@ private lemma newton_local_quad_convergence {d n : ℕ}
         simpa [seq, Function.iterate_succ_apply'] using hstep_bd (seq k) hek_R
       have hsq : quadNormSq Gamma (seq k - tStar) ≤ (((1 / 2 : ℝ) ^ (2 ^ k - 1)) * e0) ^ 2 := by
         have h1 := mul_self_le_mul_self (Real.sqrt_nonneg _) ih
-        rw [Real.mul_self_sqrt (posDef_quadNormSq_nonneg hG _)] at h1
+        rw [Real.mul_self_sqrt (q1 hG _)] at h1
         simpa [sq] using h1
       have hexp_nat : 2 * (2 ^ k - 1) + 1 = 2 ^ (k + 1) - 1 := by
         have hpos : 1 ≤ 2 ^ k := Nat.one_le_pow k 2 (by norm_num)
@@ -1320,7 +1322,7 @@ private lemma newton_local_quad_convergence {d n : ℕ}
         _ ≤ R := he0_R
     simpa [seq, Function.iterate_succ_apply'] using hstep_bd (seq k) hek_R
   have htend : Tendsto seq atTop (nhds tStar) := by
-    obtain ⟨c, hc, hlow⟩ := posDef_quad_lower_bound hG
+    obtain ⟨c, hc, hlow⟩ := v6 hG
     have he_tend : Tendsto (fun k : ℕ => Real.sqrt (quadNormSq Gamma (seq k - tStar)))
         atTop (nhds 0) := by
       refine squeeze_zero (g := fun k : ℕ => ((1 / 2 : ℝ) ^ k) * e0)
@@ -1361,20 +1363,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_291948.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
   -- Part 1
   · intro d n lam theta alpha Gamma hlam hG
-    exact ⟨fun t v => expQuadObj_hasDerivAt lam theta alpha Gamma hG t v,
-      fun t s => expQuadObj_strongly_concave lam theta alpha Gamma hlam hG t s,
-      fun t => expQuadNegHess_posDef lam theta Gamma hlam hG t,
-      expQuadObj_exists_unique_max lam theta alpha Gamma hlam hG,
-      fun tStar => expQuadGrad_eq_zero_iff_max lam theta alpha Gamma hlam hG tStar,
-      fun tStar hgrad => a_posteriori_and_sublevel_bounds lam theta alpha Gamma hlam hG hgrad⟩
+    exact ⟨fun t v => z7 lam theta alpha Gamma hG t v,
+      fun t s => v1 lam theta alpha Gamma hlam hG t s,
+      fun t => z5 lam theta Gamma hlam hG t,
+      z9 lam theta alpha Gamma hlam hG,
+      fun tStar => q2 lam theta alpha Gamma hlam hG tStar,
+      fun tStar hgrad => v8 lam theta alpha Gamma hlam hG hgrad⟩
   -- Part 2
-  · exact ⟨lambertW_properties,
-      fun lam theta alpha Gamma hlam hG => lambertWMaximizer_exact lam theta alpha Gamma hlam hG⟩
+  · exact ⟨q8,
+      fun lam theta alpha Gamma hlam hG => z6 lam theta alpha Gamma hlam hG⟩
   -- Part 3
   · intro d n lam theta alpha Gamma tStar hlam hG hgrad
-    exact fenchel_duality_and_warm_starts lam theta alpha Gamma tStar hlam hG hgrad
+    exact z8 lam theta alpha Gamma tStar hlam hG hgrad
   -- Part 4a & 4b
   · exact ⟨fun lam theta alpha gamma tStar hlam htheta hgamma hgrad0 =>
-        newton1D_global_convergence lam theta alpha gamma tStar hlam htheta hgamma hgrad0,
+        q10 lam theta alpha gamma tStar hlam htheta hgamma hgrad0,
       fun lam theta alpha Gamma tStar R hlam hG hgrad hR =>
-        newton_local_quad_convergence lam theta alpha Gamma tStar R hlam hG hgrad hR⟩
+        v9 lam theta alpha Gamma tStar R hlam hG hgrad hR⟩

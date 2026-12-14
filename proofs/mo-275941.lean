@@ -17,10 +17,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_275941.main := by
     unfold combination
     exact Submodule.sum_mem W fun j _ => W.smul_mem _ (Submodule.subset_span ⟨j, rfl⟩)
   rintro ⟨S, T, -, -, ho, hz, hs⟩
-  have hsub : T ⊆ (W : Set (Fin n → ℝ)) := by
+  have hsub : T ⊆ W := by
     intro t ht
     obtain ⟨u, -, rfl⟩ := hs ht
     exact hmem u
-  have hn : (interior (W : Set (Fin n → ℝ))).Nonempty :=
-    ⟨combination x z, interior_mono hsub (by rwa [ho.interior_eq])⟩
-  exact hproper (W.eq_top_of_nonempty_interior' hn)
+  exact hproper (W.eq_top_of_nonempty_interior' ⟨combination x z, interior_mono hsub (by rwa [ho.interior_eq])⟩)

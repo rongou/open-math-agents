@@ -1,10 +1,8 @@
 import OMAReductions.R_Erdos963_erdos_963_parts_ii_R2
 import Mathlib
 
-open Filter Asymptotics
-
+-- Bridge: a set of n reals has at least 2^(log2 n) elements, so the hypothesis applies with k = log2 n.
 theorem OMA.solution : OMA.R_Erdos963_erdos_963_parts_ii_R2.H1 := by
-  unfold OMA.R_Erdos963_erdos_963_parts_ii_R2.H1
   intro h n hn
   apply Erdos963.le_f
   intro A hA

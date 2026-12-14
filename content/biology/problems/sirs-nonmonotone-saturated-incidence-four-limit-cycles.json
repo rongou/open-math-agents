@@ -1,0 +1,19 @@
+{
+  "id": "sirs-nonmonotone-saturated-incidence-four-limit-cycles",
+  "title": "Can the SIRS model with incidence kIS/(1+βI+αI²), β > −2√α, have a weak focus of order 4?",
+  "statement": "Consider the SIRS model of Lu, Huang, Ruan & Yu (2021): $S'=b-dS-\\frac{kIS}{1+\\beta I+\\alpha I^2}+\\delta R$, $I'=\\frac{kIS}{1+\\beta I+\\alpha I^2}-(d+\\mu)I$, $R'=\\mu I-(d+\\delta)R$ with $b,d,k,\\delta,\\mu,\\alpha>0$ and $\\beta>-2\\sqrt{\\alpha}$ ($\\beta$ may be negative, as in the record example of Theorem 4.9) (equivalently the planar reduced system used in the paper). Current record: an endemic equilibrium can be a weak focus of multiplicity 3, giving 3 small-amplitude limit cycles (Theorem 4.9). Problem: either exhibit parameters at which an endemic equilibrium is a weak focus of multiplicity $\\ge 4$ with the focus values $L_1=L_2=L_3=0\\ne L_4$ and the map $(\\text{params})\\mapsto(L_1,L_2,L_3)$ of full rank (so 4 small limit cycles bifurcate), or prove multiplicity $\\le 3$.\n\n**Why it matters.** The number of coexisting oscillations decides whether a nonmonotone-incidence epidemic model can show multiple recurrent-outbreak regimes and hysteresis between them. The maximum cyclicity is a basic structural fact about this widely reused incidence function; it does not by itself predict any real epidemic.",
+  "why_open": "M. Lu, J. Huang, S. Ruan & P. Yu, 'Global Dynamics of a Susceptible-Infectious-Recovered Epidemic Model with a Generalized Nonmonotone Incidence Rate', J. Dynam. Differential Equations 33(4) (2021) 1625-1661, doi:10.1007/s10884-020-09862-3 (not to be confused with the same authors' JDE 267 (2019) paper on the incidence $kI^2S/(1+\\beta I+\\alpha I^2)$, which reaches only codimension 2). Theorem 4.9 gives a weak focus of multiplicity 3; Remark 4.10 says the model 'may exhibit degenerate Hopf bifurcations of codimension larger than 3' for arbitrary parameters, but this was not settled. The Sept 2026 paper of Yu, Tang & Zeng (arXiv:2609.38874), which surveys cyclicity records for SIRS-type models, still quotes 3 for this model. There are about 5 free parameters after scaling and computing $L_4$ is a routine (if heavy) computer-algebra task, so a focused effort may settle it within days; the record is the certified answer.",
+  "references": [
+    "https://doi.org/10.1007/s10884-020-09862-3",
+    "https://arxiv.org/abs/2609.38874"
+  ],
+  "fields": [
+    "Diseases & Epidemiology",
+    "Dynamical Systems"
+  ],
+  "verify": "certified",
+  "verify_note": "Certificate: a parameter box and, inside it, a point where L1, L2, L3 vanish, enclosed by interval Newton/Krawczyk on the polynomial system (L1, L2, L3) = 0 in three free parameters (focus values computed symbolically once, then evaluated in interval arithmetic), together with an interval enclosure showing L4 != 0 and the 3x3 Jacobian of (L1,L2,L3) nonsingular on the box. Re-running = evaluating a few polynomial/rational expressions and one Krawczyk step in Arb/mpmath-iv: seconds.",
+  "quantity": "Maximum number of small-amplitude limit cycles around an endemic equilibrium; current record 3 (Lu-Huang-Ruan-Yu 2021, Thm 4.9). Improve to 4.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Decide whether a widely used epidemic model, in which the infection rate drops when many people are ill, can have four small repeating outbreak cycles around one steady state instead of the three known, or prove three is the maximum."
+}

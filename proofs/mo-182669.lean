@@ -1,16 +1,8 @@
 import OMAStatements.S_mo_182669
-import Mathlib
 
 open Polynomial
 
-namespace OMA.P_mo_182669
-
-private theorem main : ∀ p : Polynomial ℤ, Irreducible p →
-    (∃ z : ℂ, ‖z‖ = 1 ∧ p.eval₂ (Int.castRingHom ℂ) z = 0) →
-    ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧
-      ∀ ℓ : ℕ, ℓ.Prime → ∀ i ≤ p.natDegree,
-        (p.map (Int.castRingHom (ZMod ℓ))).coeff (p.natDegree - i) =
-          (ε : ZMod ℓ) * (p.map (Int.castRingHom (ZMod ℓ))).coeff i := by
+theorem OMA.solution : type_of% @OMA.S_mo_182669.main := by
   intro p hp
   rintro ⟨z, hz, hroot⟩
   have hz0 : z ≠ 0 := by rintro rfl; simp at hz
@@ -64,13 +56,7 @@ private theorem main : ∀ p : Polynomial ℤ, Irreducible p →
   have hk : k * k = 1 := by
     apply mul_right_cancel₀ (leadingCoeff_ne_zero.mpr hq.ne_zero)
     rw [mul_assoc, ← hn, ← h0, one_mul]
-  have hsign : k = 1 ∨ k = -1 := by
-    have hmul : (k - 1) * (k + 1) = 0 := by nlinarith
-    rcases mul_eq_zero.mp hmul with h | h
-    · left
-      linarith
-    · right
-      linarith
+  have hsign := sq_eq_one_iff.mp (by simpa only [pow_two] using hk : k ^ 2 = 1)
   obtain ⟨ε, he, hkε⟩ : ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧ k = (ε : ℚ) := by
     rcases hsign with h | h
     · exact ⟨1, Or.inl rfl, by simpa using h⟩
@@ -83,7 +69,3 @@ private theorem main : ∀ p : Polynomial ℤ, Irreducible p →
   have hZ : p.coeff (p.natDegree - i) = ε * p.coeff i := by exact_mod_cast hs
   simpa only [coeff_map, Int.coe_castRingHom, Int.cast_mul] using
     congrArg (fun a : ℤ ↦ (a : ZMod ℓ)) hZ
-
-end OMA.P_mo_182669
-
-theorem OMA.solution : type_of% @OMA.S_mo_182669.main := OMA.P_mo_182669.main

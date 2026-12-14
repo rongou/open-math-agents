@@ -1,0 +1,21 @@
+{
+  "id": "wilhelm-heinrich-oscillator-unique-limit-cycle",
+  "title": "Does the Wilhelm–Heinrich oscillator (smallest bimolecular Hopf network) have a unique limit cycle?",
+  "statement": "The Wilhelm–Heinrich mass-action system, a 3-species bimolecular network ($X\\to2X$, $X+Y\\to Y$, $Y\\to0$, $X\\to Z$, $Z\\to Y$ in the rate-constant labelling of Boros–Hofbauer), is $\\dot x=(\\kappa_1-\\kappa_4)x-\\kappa_2xy$, $\\dot y=\\kappa_5z-\\kappa_3y$, $\\dot z=\\kappa_4x-\\kappa_5z$, with all $\\kappa_i>0$. For $\\kappa_1>\\kappa_4$ it has a unique positive equilibrium, and the system is competitive and permanent. A supercritical Hopf bifurcation occurs at $\\kappa_1-\\kappa_4=\\kappa_3+\\kappa_5$, and the equilibrium is globally asymptotically stable for $0<\\kappa_1-\\kappa_4\\le\\kappa_3+\\kappa_5$. For $\\kappa_1-\\kappa_4>\\kappa_3+\\kappa_5$ the equilibrium is unstable, is surrounded by a stable limit cycle, and there are only finitely many periodic orbits (Wilhelm–Heinrich 1996; H. Smith 2012). As Boros and Hofbauer record, 'the main open problem about the dynamics' (H. Smith) is the number of limit cycles in this regime. Numerics suggest exactly one.\n\n**Question.** Is the periodic orbit unique for all $\\kappa$ with $\\kappa_1-\\kappa_4>\\kappa_3+\\kappa_5$? Certified disproof: rational $\\kappa$ with at least two distinct periodic orbits, each certified by a validated Poincaré-map fixed-point test. Proof: Lean, or a certified computer-assisted proof over the whole (rescaled) parameter region. Partial progress (certified): uniqueness on an explicit rational parameter box, e.g. via a validated contraction of the Poincaré map on a transversal that every periodic orbit must cross.",
+  "why_open": "Boros–Hofbauer, 'Some minimal bimolecular mass-action systems with limit cycles' (arXiv 2202.11034), state the limit-cycle count as the main open problem, citing Hal Smith. H. Smith's own paper (arXiv:1109.5204, J. Math. Chem. 2012) states the problem directly. Boros and Hofbauer also leave uniqueness open for their related systems (12) and (13). Banaji–Boros (arXiv 2207.04971) classify the smallest Hopf networks but do not address cycle counts. Two 2023–2026 searches found no uniqueness proof and no multi-cycle example. This is distinct from the existing planar (2-species) mass-action Hilbert-number problem and from the competitive LV3 problem.",
+  "references": [
+    "https://arxiv.org/pdf/2202.11034",
+    "https://arxiv.org/pdf/2207.04971",
+    "https://arxiv.org/abs/1109.5204"
+  ],
+  "fields": [
+    "Chemical Reaction Networks",
+    "Systems Biology",
+    "Dynamical Systems"
+  ],
+  "verify": "certified",
+  "verify_note": "Disproof: the submission gives rational κ and, for each orbit, a rational point on a rational affine transversal, a box radius and a period interval. The checker re-runs a validated ODE integrator (interval/Taylor-model arithmetic with outward rounding). A Krawczyk test proves a unique fixed point of the return map in each box, and the boxes must be disjoint in phase space; at least two orbits are required. Partial uniqueness on a parameter box needs an interval enclosure of the return map on a section through the trapping annulus, uniform over the box, and a certified bound |P'| ≤ 1-ε for an explicit ε > 0, or an equivalent argument. A Lean proof is needed for the full statement.",
+  "quantity": "Maximum number of periodic orbits for κ1−κ4>κ3+κ5 (conjectured 1). Disproof = certified rational instance with ≥2.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Prove that the Wilhelm–Heinrich network, the smallest chemical oscillator of its kind, has exactly one repeating cycle whenever it oscillates, or find parameters with two."
+}

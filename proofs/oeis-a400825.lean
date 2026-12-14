@@ -10,20 +10,19 @@ has order 2^(k+3), which divides q - 1. Hence q >= 8 * 2^k + 1. If N were compos
 q^2 <= N <= 16 * 4^k + 1, which is impossible.
 -/
 
-namespace OMA.P400825
+namespace O
 
-lemma main' (k : ℕ) (hk : 1 ≤ k)
+lemma s (k : ℕ) (hk : 1 ≤ k)
     (h : (2 : ZMod ((2 ^ k - 1) * 2 ^ (k + 4) + 1)) ^
       (((2 ^ k - 1) * 2 ^ (k + 4) + 1 - 1) / 4) = -1) :
     ((2 ^ k - 1) * 2 ^ (k + 4) + 1).Prime := by
   by_contra hnp
-  have ht : 2 ≤ 2 ^ k := le_self_pow (by decide) (by omega)
+  have ht : 2 ≤ 2 ^ k := Nat.le_self_pow (by omega) 2
   have hpos : 0 < (2 ^ k - 1) * 2 ^ (k + 4) := Nat.mul_pos (by omega) (by positivity)
-  have hq2 : (2 ^ k - 1) * 2 ^ (k + 4) + 1 = 2 * ((2 ^ k - 1) * 2 ^ (k + 3)) + 1 := by ring
+  have hq2 : (2 ^ k - 1) * 2 ^ (k + 4) = 2 * ((2 ^ k - 1) * 2 ^ (k + 3)) := by ring
   have he : ((2 ^ k - 1) * 2 ^ (k + 4) + 1 - 1) / 4 = (2 ^ k - 1) * 2 ^ (k + 2) := by
-    have : (2 ^ k - 1) * 2 ^ (k + 4) + 1 - 1 = (2 ^ k - 1) * 2 ^ (k + 2) * 4 := by
-      rw [Nat.add_sub_cancel]; ring
-    rw [this, Nat.mul_div_cancel _ (by norm_num)]
+    rw [Nat.add_sub_cancel, show (2 : ℕ) ^ (k + 4) = 2 ^ (k + 2) * 4 by ring,
+      ← mul_assoc, Nat.mul_div_cancel _ (by norm_num)]
   rw [he] at h
   generalize hN : (2 ^ k - 1) * 2 ^ (k + 4) + 1 = N at h hnp hq2
   have hqp : N.minFac.Prime := Nat.minFac_prime (by omega)
@@ -46,19 +45,19 @@ lemma main' (k : ℕ) (hk : 1 ≤ k)
     rw [pow_succ 2 (k + 2), pow_mul, ← pow_mul (2 : ZMod q), h']
     norm_num
   have ho := orderOf_eq_prime_pow hx1 hx2
-  have hx0 : (2 : ZMod q) ^ (2 ^ k - 1) ≠ 0 := by
-    intro hx0
-    simp [hx0] at hx2
-  have hd : 2 ^ (k + 2 + 1) ∣ q - 1 := ho ▸ ZMod.orderOf_dvd_card_sub_one hx0
+  have hd : 2 ^ (k + 2 + 1) ∣ q - 1 :=
+    ho ▸ ZMod.orderOf_dvd_card_sub_one (by intro hx0; simp [hx0] at hx2)
   have hle := Nat.le_of_dvd (by omega) hd
   have e3 : 2 ^ (k + 2 + 1) = 8 * 2 ^ k := by ring
   have e4 : 2 ^ (k + 4) = 16 * 2 ^ k := by ring
   have hNle : N ≤ 2 ^ k * (16 * 2 ^ k) + 1 := by
     rw [← hN, e4]
-    exact Nat.add_le_add_right (Nat.mul_le_mul_right _ (Nat.sub_le _ _)) 1
+    gcongr
+    exact Nat.sub_le _ _
   have hq8 : 8 * 2 ^ k + 1 ≤ q := by omega
   nlinarith [Nat.mul_le_mul hq8 hq8]
 
-end OMA.P400825
+end O
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a400825.main := OMA.P400825.main'
+theorem OMA.solution : type_of% @OMA.S_oeis_a400825.main := O.s
+

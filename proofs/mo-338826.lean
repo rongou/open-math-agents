@@ -1,784 +1,539 @@
 import OMAStatements.S_mo_338826
-import Mathlib
 
+open Filter Finset
+open scoped Topology BigOperators ENNReal
 
+namespace OMA.Mo338826
 
-namespace OMA.P_mo_338826
+noncomputable def c (n : ℕ) : ℝ := (n.centralBinom : ℝ) / 4^n
+noncomputable def w (n : ℕ) : ℝ := (n : ℝ) + 1/2
+noncomputable def K (m k : ℕ) : ℝ := c (m+k) / c m * ((m+k).choose k : ℝ)
 
-open Filter Topology OMA.S_mo_338826
+lemma cpos (n : ℕ) : 0 < c n := by
+  have h : (0 : ℝ) < (n.centralBinom : ℝ) := by exact_mod_cast Nat.centralBinom_pos n
+  exact div_pos h (by positivity)
 
-noncomputable def W (C r s : ℝ) : ℝ := (C + 4 * r * (1 - s)) / (C + 4 * r)
+lemma cstep (n : ℕ) : ((n:ℝ)+1) * c (n+1) = w n * c n := by
+  have h : ((n:ℝ)+1) * ((n+1).centralBinom : ℝ) = 2 * (2 * n + 1) * (n.centralBinom : ℝ) := by
+    exact_mod_cast Nat.succ_mul_centralBinom_succ n
+  simp only [c, w, pow_succ, ← mul_div_assoc]
+  rw [h]
+  ring
 
-noncomputable def sig (p : ℕ) (C r s : ℝ) : ℝ := (s * C / (C + 4 * r * (1 - s))) ^ p
+lemma Kstep (m k : ℕ) : ((k:ℝ)+1) * K m (k+1) = w (m+k) * K m k := by
+  have hc : ((m+k+1).choose (k+1) : ℝ) * ((k:ℝ)+1) =
+      ((m+k).choose k : ℝ) * (((m+k : ℕ):ℝ)+1) := by
+    exact_mod_cast (Nat.add_one_mul_choose_eq (m+k) k).symm.trans (Nat.mul_comm _ _)
+  have hs := cstep (m+k)
+  simp only [K, ← Nat.add_assoc]
+  rw [show ((k:ℝ)+1) * (c (m+k+1) / c m * ((m+k+1).choose (k+1) : ℝ)) =
+    c (m+k+1) / c m * (((m+k+1).choose (k+1) : ℝ) * ((k:ℝ)+1)) by ring, hc]
+  rw [show c (m+k+1) / c m * (((m+k).choose k : ℝ) * (↑(m+k : ℕ) + 1)) =
+    (↑(m+k : ℕ) + 1) * c (m+k+1) / c m * ((m+k).choose k : ℝ) by ring, hs]
+  ring
 
-noncomputable def E (A B C r s : ℝ) : ℝ :=
-  2 * A * r * (s / (C + 4 * r)) + (B - (2 * A - 4 * B) / C * r) * W C r s - B
+lemma Kzero (m : ℕ) : K m 0 = 1 := by simp [K, (cpos m).ne']
 
-/-- the LHS series with A = 0, B = 1, evaluated at a parameter x -/
-noncomputable def F (p : ℕ) (C x : ℝ) : ℝ := ∑' k, lhsTerm p 0 1 C k * x ^ k
+lemma Kweight (m k : ℕ) : w (m+k) * K m k = w m * K (m+1) k := by
+  induction k with
+  | zero => simp [Kzero]
+  | succ k ih =>
+    have hn : (k : ℝ) + 1 ≠ 0 := by positivity
+    have h₁ := Kstep m k
+    have h₂ := Kstep (m+1) k
+    rw [show K m (k+1) = w (m+k) * K m k / ((k:ℝ)+1) by exact (eq_div_iff hn).2 (by nlinarith),
+      show K (m+1) (k+1) = w (m+1+k) * K (m+1) k / ((k:ℝ)+1) by exact (eq_div_iff hn).2 (by nlinarith),
+      show m+(k+1) = m+1+k by omega]
+    linear_combination (w (m+1+k) / ((k:ℝ)+1)) * ih
 
-/-- x times the derivative of F: sum of k a k x^k / C^(pk) -/
-noncomputable def Gd (p : ℕ) (C x : ℝ) : ℝ := ∑' k : ℕ, (k : ℝ) * lhsTerm p 0 1 C k * x ^ k
+lemma Kmulti (m k : ℕ) : K m k = Ring.multichoose (w m) k := by
+  induction k with
+  | zero => simp [Kzero]
+  | succ k ih =>
+    have h₁ := Ring.factorial_nsmul_multichoose_eq_ascPochhammer (w m) (k+1)
+    rw [ascPochhammer_succ_right, Polynomial.smeval_mul, Polynomial.smeval_add,
+      Polynomial.smeval_X, Polynomial.smeval_natCast, ← Ring.factorial_nsmul_multichoose_eq_ascPochhammer] at h₁
+    simp only [nsmul_eq_mul, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ] at h₁
+    have hf : (k.factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero k
+    have h := Kstep m k
+    rw [ih, show w (m+k) = w m + (k:ℝ) by simp [w]; ring] at h
+    apply (mul_left_cancel₀ (show ((k:ℝ)+1) * (k.factorial:ℝ) ≠ 0 by positivity))
+    linear_combination (k.factorial:ℝ) * h - h₁
 
-/-- the RHS coefficient C(2k,k) sum_j r^(k-pj) C(k,pj) C(2j,j) C(pj,j) -/
-noncomputable def cc (p : ℕ) (r : ℝ) (k : ℕ) : ℝ :=
-  (Nat.choose (2 * k) k : ℝ) *
-    (∑ j ∈ Finset.range (k + 1),
-      r ^ (k - p * j) * ((Nat.choose k (p * j) * Nat.choose (2 * j) j * Nat.choose (p * j) j : ℕ) : ℝ))
+lemma Kbin (m k : ℕ) : K m k = Ring.choose (w m + k - 1) k := by
+  rw [Ring.choose, show w m + (k:ℝ) - 1 - k + 1 = w m by ring, Kmulti]
 
-lemma denom_ne (C r s : ℝ) (hC : 0 < C * (C + 4 * r)) (hs : s ∈ Set.Icc (0 : ℝ) 1) :
-    0 < C * (C + 4 * r * (1 - s)) := by
-  have e : C * (C + 4 * r * (1 - s)) = s * (C * C) + (1 - s) * (C * (C + 4 * r)) := by ring
-  rcases hs with ⟨h0, h1⟩
-  have hCC : 0 < C * C := by
-    rcases lt_trichotomy C 0 with h | h | h
-    · nlinarith
-    · subst h; simp at hC
-    · nlinarith
-  rcases eq_or_lt_of_le h0 with h | h
-  · subst h; simpa using hC
-  · rw [e]; nlinarith [mul_pos h hCC, mul_nonneg (sub_nonneg.2 h1) hC.le]
+lemma Ksum (m : ℕ) (x : ℝ) (hx : |x| < 1) :
+    HasSum (fun k => K m k * x^k) ((1-x)^(-w m)) := by
+  have h := Real.one_div_one_sub_rpow_hasFPowerSeriesOnBall_zero (w m)
+  have hh := h.hasSum (y := x) (by simpa [Metric.eball, edist_dist, Real.dist_eq, ENNReal.ofReal_lt_one] using hx)
+  simpa [FormalMultilinearSeries.ofScalars, ContinuousMultilinearMap.mkPiAlgebraFin_apply,
+    ← Kbin, Real.rpow_neg (by linarith [le_abs_self x] : 0 ≤ 1-x), one_div, mul_comm] using hh
 
-lemma base_facts (C r s : ℝ) (hC : 0 < C * (C + 4 * r)) (hs : s ∈ Set.Ioo (0 : ℝ) 1) :
-    0 < s * C / (C + 4 * r * (1 - s)) ∧ s * C / (C + 4 * r * (1 - s)) < 1 ∧
-      (1 - s) / (1 - s * C / (C + 4 * r * (1 - s))) = W C r s := by
-  have hd := denom_ne C r s hC ⟨hs.1.le, hs.2.le⟩
-  have hC4 : C + 4 * r ≠ 0 := by rintro h; rw [h] at hC; simp at hC
-  set d := C + 4 * r * (1 - s) with hd_def
-  have hdne : d ≠ 0 := by rintro h; rw [h] at hd; simp at hd
-  have hd2 : 0 < d ^ 2 := lt_of_le_of_ne (sq_nonneg d) (Ne.symm (pow_ne_zero 2 hdne))
-  have hb0 : 0 < s * C / d := by
-    have : s * C / d = s * (C * d) / d ^ 2 := by
-      field_simp
-    rw [this]; exact div_pos (mul_pos hs.1 hd) hd2
-  have hdC4 : 0 < (C + 4 * r) * d := by
-    have e : (C + 4 * r) * d = s * (C * (C + 4 * r)) + (1 - s) * (C + 4 * r) ^ 2 := by
-      rw [hd_def]; ring
-    rw [e]
-    have : 0 < s * (C * (C + 4 * r)) := mul_pos hs.1 hC
-    nlinarith [sq_nonneg (C + 4 * r), mul_nonneg (sub_nonneg.2 hs.2.le) (sq_nonneg (C + 4 * r))]
-  have e2 : 1 - s * C / d = (1 - s) * ((C + 4 * r) * d) / d ^ 2 := by
-    field_simp; rw [hd_def]; ring
-  have h1b : 0 < 1 - s * C / d := by
-    rw [e2]; exact div_pos (mul_pos (sub_pos.2 hs.2) hdC4) hd2
-  refine ⟨hb0, by linarith, ?_⟩
-  have hs1 : 1 - s ≠ 0 := (sub_pos.2 hs.2).ne'
-  rw [e2, W, ← hd_def]
-  field_simp
+lemma Kpascal (m k : ℕ) : K (m+1) (k+1) = K m (k+1) + K (m+1) k := by
+  simp only [Kbin]
+  have h := Ring.choose_succ_succ (w m + ((k+1 : ℕ):ℝ) - 1) k
+  have h₁ : w (m+1) + ((k+1 : ℕ):ℝ) - 1 = w m + ((k+1 : ℕ):ℝ) - 1 + 1 := by simp [w]; ring
+  have h₂ : w (m+1) + (k:ℝ) - 1 = w m + ((k+1 : ℕ):ℝ) - 1 + 1 - 1 := by simp [w]; ring
+  rw [h₁, h₂, add_sub_cancel_right]
+  exact h.trans (add_comm _ _)
 
-private lemma choose_half_step (m n : ℕ) :
-    (n + 1 : ℝ) * Ring.choose ((m : ℝ) + 1 / 2 + (n + 1) - 1) (n + 1) =
-      ((m : ℝ) + 1 / 2 + n) * Ring.choose ((m : ℝ) + 1 / 2 + n - 1) n := by
-  have h := Ring.choose_smul_choose ((m : ℝ) + 1 / 2 + (n + 1) - 1)
-    (n := n + 1) (k := 1) (by omega)
-  simp only [Nat.choose_one_right, Nat.cast_add, Nat.cast_one, nsmul_eq_mul,
-    Nat.add_sub_cancel] at h
-  rw [Ring.choose_one_right] at h
-  convert h using 1
-  congr 1
-  · ring
-  · congr 1; ring
+noncomputable def T (h : ℕ) (q : ℝ) (a : ℕ → ℝ) (n : ℕ) : ℝ :=
+  ∑ m ∈ range (n+1), K (m+h) (n-m) * (1-q)^m * q^(n-m) * a m
 
-private lemma central_choose_shift (m n : ℕ) :
-    (Nat.centralBinom (m + n) : ℝ) * (Nat.choose (m + n) m : ℝ) =
-      (Nat.centralBinom m : ℝ) * 4 ^ n *
-        Ring.choose ((m : ℝ) + 1 / 2 + n - 1) n := by
+noncomputable def S (a : ℕ → ℝ) (n : ℕ) : ℝ := ∑ m ∈ range n, a m
+
+lemma Tpascal (h : ℕ) (q : ℝ) (a : ℕ → ℝ) (n : ℕ) :
+    T (h+1) q a (n+1) = T h q a (n+1) + q * T (h+1) q a n := by
+  simp only [T, sum_range_succ _ (n+1), Nat.sub_self, pow_zero, Kzero, one_mul, mul_one, mul_sum]
+  rw [add_right_comm, add_left_inj, ← sum_add_distrib]
+  apply sum_congr rfl
+  intro m hm
+  have hn : n+1-m = (n-m)+1 := by have := mem_range.mp hm; omega
+  rw [hn, ← Nat.add_assoc m h 1, Kpascal, pow_succ]
+  ring
+
+lemma Tshift (h : ℕ) (q : ℝ) (a : ℕ → ℝ) (n : ℕ) :
+    T h q (fun m => S a (m+1)) (n+1) = T h q a (n+1) + (1-q) * T (h+1) q (fun m => S a (m+1)) n := by
+  have hs (m : ℕ) : S a (m+1) = S a m + a m := sum_range_succ a m
+  conv_lhs => simp only [hs, T, mul_add, sum_add_distrib]
+  rw [add_comm]
+  change T h q a (n+1) + _ = _
+  rw [add_right_inj]
+  simp only [T, mul_sum]
+  rw [sum_range_succ']
+  simp only [show S a 0 = 0 from rfl, mul_zero, add_zero]
+  apply sum_congr rfl
+  intro m hm
+  rw [show n+1-(m+1) = n-m by omega, show m+1+h = m+(h+1) by omega, pow_succ (1-q)]
+  ring
+
+lemma Tpartial (h : ℕ) (q : ℝ) (a : ℕ → ℝ) (n : ℕ) :
+    S (T h q a) (n+1) = T (h+1) q (fun m => S a (m+1)) n := by
   induction n with
-  | zero => simp
+  | zero => simp [S, T, Kzero]
   | succ n ih =>
-    have h₁ := Nat.succ_mul_centralBinom_succ (m + n)
-    have h₂ := Nat.choose_mul_succ_eq (m + n) m
-    rw [show m + n + 1 - m = n + 1 by omega] at h₂
-    have h₁' := congrArg (fun x : ℕ => (x : ℝ)) h₁
-    have h₂' := congrArg (fun x : ℕ => (x : ℝ)) h₂
-    push_cast at h₁' h₂'
-    have hpos : (0 : ℝ) < (m : ℝ) + n + 1 := by positivity
-    refine mul_left_cancel₀ (show (n + 1 : ℝ) ≠ 0 by positivity) ?_
-    push_cast
-    rw [show m + (n + 1) = m + n + 1 by omega]
-    calc
-      ((n : ℝ) + 1) * ((Nat.centralBinom (m + n + 1) : ℝ) *
-          (Nat.choose (m + n + 1) m : ℝ)) =
-        ((m : ℝ) + n + 1) * (Nat.centralBinom (m + n + 1) : ℝ) *
-          (Nat.choose (m + n) m : ℝ) := by
-        linear_combination -(Nat.centralBinom (m + n + 1) : ℝ) * h₂'
-      _ = (4 * ((m : ℝ) + 1 / 2 + n)) *
-          ((Nat.centralBinom (m + n) : ℝ) * (Nat.choose (m + n) m : ℝ)) := by
-        rw [h₁']
-        ring
-      _ = ((n : ℝ) + 1) * ((Nat.centralBinom m : ℝ) * 4 ^ (n + 1) *
-          Ring.choose ((m : ℝ) + 1 / 2 + ((n : ℝ) + 1) - 1) (n + 1)) := by
-        rw [ih, pow_succ]
-        linear_combination -(Nat.centralBinom m : ℝ) * 4 ^ n * 4 * choose_half_step m n
-
-private lemma hasSum_shifted_row (m : ℕ) (r t : ℝ) (h : |4 * r * t| < 1) :
-    HasSum (fun n : ℕ => (Nat.centralBinom (m + n) : ℝ) *
-      (Nat.choose (m + n) m : ℝ) * r ^ n * t ^ (m + n))
-      ((Nat.centralBinom m : ℝ) * t ^ m * (1 - 4 * r * t) ^ (-((m : ℝ) + 1 / 2))) := by
-  have hm : 4 * r * t ∈ Metric.eball (0 : ℝ) 1 := by
-    rw [Metric.mem_eball, edist_dist, Real.dist_eq, sub_zero]
-    simpa only [ENNReal.ofReal_lt_one] using h
-  have hs := (Real.one_div_one_sub_rpow_hasFPowerSeriesOnBall_zero ((m : ℝ) + 1 / 2)).hasSum hm
-  have hs' := hs.mul_left ((Nat.centralBinom m : ℝ) * t ^ m)
-  simp only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add] at hs'
-  simp only [one_div] at hs'
-  rw [← Real.rpow_neg (by linarith [(abs_lt.mp h).2] : 0 ≤ 1 - 4 * r * t)] at hs'
-  simp only [one_div] at ⊢
-  refine hs'.congr_fun (fun n => ?_)
-  rw [central_choose_shift, pow_add, mul_pow, mul_pow]
-  ring
-
-private lemma coeff_bound_of_affine (a : ℕ → ℝ) (u v l : ℝ) (hne : u ≠ 0 ∨ v ≠ 0)
-    (h : Tendsto (fun n => ∑ k ∈ Finset.range n, a k * (u * k + v)) atTop (𝓝 l)) :
-    ∃ M : ℝ, ∀ n, ‖a n‖ ≤ M := by
-  have ht : Tendsto (fun k : ℕ => a k * (u * k + v)) atTop (𝓝 0) := by
-    have hh := (h.comp (tendsto_add_atTop_nat 1)).sub h
-    simpa [Function.comp, Finset.sum_range_succ] using hh
-  obtain ⟨M, hM⟩ := (isBounded_iff_forall_norm_le).1 (Metric.isBounded_range_of_tendsto _ ht)
-  have hb (n : ℕ) : ‖a n‖ * ‖u * n + v‖ ≤ M := by
-    rw [← norm_mul]
-    exact hM _ ⟨n, rfl⟩
-  by_cases hu : u = 0
-  · have hv : v ≠ 0 := hne.resolve_left (fun h => h hu)
-    refine ⟨M / ‖v‖, fun n => (le_div_iff₀ (norm_pos_iff.mpr hv)).2 ?_⟩
-    simpa [hu] using hb n
-  have ha : ∀ᶠ n : ℕ in atTop, (1 + ‖v‖) / ‖u‖ ≤ (n : ℝ) :=
-    tendsto_natCast_atTop_atTop.eventually_ge_atTop _
-  obtain ⟨N, hN⟩ := eventually_atTop.1 ha
-  refine ⟨max M (∑ j ∈ Finset.range N, ‖a j‖), fun n => ?_⟩
-  by_cases hn : N ≤ n
-  · apply le_trans _ (le_max_left _ _)
-    have h₁ := (div_le_iff₀ (norm_pos_iff.mpr hu)).1 (hN n hn)
-    have h₂ := norm_sub_le (u * n + v) v
-    rw [add_sub_cancel_right, norm_mul, Real.norm_natCast] at h₂
-    have h₃ : 1 ≤ ‖u * n + v‖ := by linarith
-    exact (show ‖a n‖ ≤ ‖a n‖ * ‖u * n + v‖ by
-      simpa using mul_le_mul_of_nonneg_left h₃ (norm_nonneg (a n))).trans (hb n)
-  · exact (Finset.single_le_sum (f := fun n => ‖a n‖) (fun _ _ => norm_nonneg _)
-      (Finset.mem_range.2 (by omega))).trans (le_max_right _ _)
-
-private lemma radial_hasSeries (a : ℕ → ℝ) (ha : ∃ M : ℝ, ∀ n, ‖a n‖ ≤ M) :
-    HasFPowerSeriesOnBall (fun x : ℝ => ∑' n, a n * x ^ n)
-      (FormalMultilinearSeries.ofScalars ℝ a) 0 1 := by
-  obtain ⟨M, hM⟩ := ha
-  set f := FormalMultilinearSeries.ofScalars ℝ a
-  have hr : 1 ≤ f.radius := by
-    simpa using f.le_radius_of_bound M (r := 1) (fun n => by
-      simpa [f, FormalMultilinearSeries.ofScalars_norm] using hM n)
-  have h := (f.hasFPowerSeriesOnBall (zero_lt_one.trans_le hr)).mono zero_lt_one hr
-  change HasFPowerSeriesOnBall (FormalMultilinearSeries.ofScalarsSum a) f 0 1 at h
-  simpa only [FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul] using h
-
-private lemma in_radial_ball {x : ℝ} (hx : ‖x‖ < 1) : x ∈ Metric.eball (0 : ℝ) 1 := by
-  rw [Metric.mem_eball, edist_dist, dist_zero_right]
-  exact ENNReal.ofReal_lt_one.mpr hx
-
-private lemma radial_hasSum (a : ℕ → ℝ) (ha : ∃ M : ℝ, ∀ n, ‖a n‖ ≤ M)
-    {x : ℝ} (hx : ‖x‖ < 1) :
-    HasSum (fun n => a n * x ^ n) (∑' n, a n * x ^ n) := by
-  simpa only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, zero_add]
-    using (radial_hasSeries a ha).hasSum (in_radial_ball hx)
-
-private lemma radial_deriv (a : ℕ → ℝ) (ha : ∃ M : ℝ, ∀ n, ‖a n‖ ≤ M)
-    {x : ℝ} (hx : ‖x‖ < 1) :
-    HasDerivAt (fun y : ℝ => ∑' n, a n * y ^ n)
-      (∑' n : ℕ, a n * ((n : ℝ) * x ^ (n - 1))) x := by
-  obtain ⟨q, hqx, hq⟩ := exists_between hx
-  have hq₀ : 0 < q := (norm_nonneg x).trans_lt hqx
-  obtain ⟨M, hM⟩ := ha
-  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM 0)
-  have hgeom : Summable (fun n : ℕ => (n : ℝ) * q ^ n) := by
-    simpa using summable_pow_mul_geometric_of_norm_lt_one 1
-      (show ‖q‖ < 1 by simpa [Real.norm_eq_abs, abs_of_pos hq₀] using hq)
-  have hu : Summable (fun n : ℕ => M * ((n : ℝ) * q ^ (n - 1))) := by
-    apply (hgeom.mul_left (M / q)).congr
-    intro n
-    cases n with
-    | zero => simp
-    | succ n => simp only [Nat.succ_sub_one, pow_succ]; field_simp
-  have hx' : x ∈ Set.Ioo (-q) q := by
-    simpa [Real.norm_eq_abs, abs_lt] using hqx
-  have h₀ : (0 : ℝ) ∈ Set.Ioo (-q) q := by constructor <;> linarith
-  refine hasDerivAt_tsum_of_isPreconnected
-    (g := fun (n : ℕ) (y : ℝ) => a n * y ^ n)
-    (g' := fun (n : ℕ) (y : ℝ) => a n * ((n : ℝ) * y ^ (n - 1))) hu isOpen_Ioo
-    (convex_Ioo (-q) q).isPreconnected ?_ ?_ h₀ ?_ hx'
-  · intro n y _
-    exact (hasDerivAt_pow n y).const_mul (a n)
-  · intro n y hy
-    have h : ‖y‖ ≤ q := (abs_lt.2 hy : |y| < q).le
-    rw [norm_mul, norm_mul, norm_pow, Real.norm_natCast]
-    exact mul_le_mul (hM n) (mul_le_mul_of_nonneg_left
-      (pow_le_pow_left₀ (norm_nonneg _) h _) (Nat.cast_nonneg _)) (by positivity) hM₀
-  · exact (radial_hasSum a ⟨M, hM⟩ (by simp : ‖(0 : ℝ)‖ < 1)).summable
-
-private lemma radial_weighted (a : ℕ → ℝ) (ha : ∃ M : ℝ, ∀ n, ‖a n‖ ≤ M)
-    {x : ℝ} (hx : ‖x‖ < 1) :
-    Summable (fun n : ℕ => (n : ℝ) * a n * x ^ n) := by
-  obtain ⟨M, hM⟩ := ha
-  have h : Summable (fun n : ℕ => (n : ℝ) * ‖x‖ ^ n) := by
-    simpa using summable_pow_mul_geometric_of_norm_lt_one 1 (r := ‖x‖) (by simpa using hx)
-  refine Summable.of_norm_bounded (h.mul_left M) (fun n => ?_)
-  rw [norm_mul, norm_mul, norm_pow, Real.norm_natCast]
-  have hh := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hM n)
-    (Nat.cast_nonneg n)) (pow_nonneg (norm_nonneg x) n)
-  simpa only [mul_assoc, mul_left_comm, mul_comm] using hh
-
-private noncomputable def rowEntry (p : ℕ) (r t : ℝ) (j k : ℕ) : ℝ :=
-  (Nat.centralBinom k : ℝ) * (Nat.choose k (p * j) : ℝ) * r ^ (k - p * j) * t ^ k *
-    (Nat.centralBinom j : ℝ) * (Nat.choose (p * j) j : ℝ)
-
-private lemma row_zero (p : ℕ) (r t : ℝ) (j k : ℕ) (h : k < p * j) :
-    rowEntry p r t j k = 0 := by
-  simp [rowEntry, Nat.choose_eq_zero_of_lt h]
-
-private lemma row_abs (p : ℕ) (r t : ℝ) (j k : ℕ) :
-    ‖rowEntry p r t j k‖ = rowEntry p |r| |t| j k := by
-  simp [rowEntry, norm_mul, norm_pow, Real.norm_eq_abs]
-
-private lemma row_hasSum (p : ℕ) (r t : ℝ) (j : ℕ) (h : |4 * r * t| < 1) :
-    HasSum (rowEntry p r t j)
-      ((1 - 4 * r * t) ^ (-((1 : ℝ) / 2)) *
-        ((Nat.centralBinom j : ℝ) * (Nat.choose (p * j) j : ℝ) *
-          (Nat.centralBinom (p * j) : ℝ)) * (t / (1 - 4 * r * t)) ^ (p * j)) := by
-  have hw : 0 < 1 - 4 * r * t := by linarith [(abs_lt.mp h).2]
-  have hz : ∑ k ∈ Finset.range (p * j), rowEntry p r t j k = 0 :=
-    Finset.sum_eq_zero fun k hk => row_zero p r t j k (Finset.mem_range.1 hk)
-  have h₁ := ((hasSum_shifted_row (p * j) r t h).mul_right
-    ((Nat.centralBinom j : ℝ) * (Nat.choose (p * j) j : ℝ))).congr_fun
-      (g := fun n => rowEntry p r t j (n + p * j)) (fun n => by
-        simp [rowEntry, Nat.add_comm n (p * j)]
-        ring)
-  have h₂ := h₁.sum_range_add
-  rw [hz, zero_add] at h₂
-  have e : (1 - 4 * r * t) ^ (-((1 : ℝ) / 2)) *
-      (t / (1 - 4 * r * t)) ^ (p * j) =
-        t ^ (p * j) * (1 - 4 * r * t) ^ (-((p * j : ℕ) + (1 / 2 : ℝ))) := by
-    rw [div_pow]
-    simp only [div_eq_mul_inv]
-    rw [← Real.rpow_natCast (1 - 4 * r * t), ← Real.rpow_neg hw.le,
-      mul_left_comm, ← Real.rpow_add hw]
-    congr 1
-    push_cast
-    ring
-  let z : ℝ := (Nat.centralBinom j : ℝ) * (Nat.choose (p * j) j : ℝ) *
-    (Nat.centralBinom (p * j) : ℝ)
-  have hh : HasSum (rowEntry p r t j)
-      (z * (t ^ (p * j) * (1 - 4 * r * t) ^ (-((p * j : ℕ) + (1 / 2 : ℝ))))) := by
-    simpa only [z, mul_assoc, mul_left_comm, mul_comm] using h₂
-  rw [← e] at hh
-  simpa only [z, mul_assoc, mul_left_comm, mul_comm] using hh
-
-private lemma row_hasSum_scaled (p : ℕ) (r t C : ℝ) (hC : C ≠ 0) (j : ℕ)
-    (h : |4 * r * t| < 1) :
-    HasSum (rowEntry p r t j) ((1 - 4 * r * t) ^ (-((1 : ℝ) / 2)) *
-      (lhsTerm p 0 1 C j * ((C * (t / (1 - 4 * r * t))) ^ p) ^ j)) := by
-  convert row_hasSum p r t j h using 1
-  simp only [lhsTerm, Nat.cast_mul, Nat.centralBinom, mul_zero, zero_mul, zero_add,
-    mul_one, ← pow_mul, mul_pow]
-  rw [Nat.mul_assoc]
-  field_simp
-
-private lemma local_exchange (p : ℕ) (hp : 1 ≤ p) (r t C : ℝ) (hC : C ≠ 0)
-    (ha : ∃ M : ℝ, ∀ n, ‖lhsTerm p 0 1 C n‖ ≤ M)
-    (h : |4 * r * t| < 1) (hx : ‖(C * (|t| / (1 - 4 * |r| * |t|))) ^ p‖ < 1) :
-    (∑' k, cc p r k * t ^ k) = (1 - 4 * r * t) ^ (-((1 : ℝ) / 2)) *
-      F p C ((C * (t / (1 - 4 * r * t))) ^ p) := by
-  have h' : |(4 * |r| * |t|)| < 1 := by
-    simpa [abs_mul, abs_abs] using h
-  have habs : Summable (fun z : ℕ × ℕ => rowEntry p |r| |t| z.1 z.2) := by
-    apply (summable_prod_of_nonneg (fun z => by
-      rw [← row_abs]; exact norm_nonneg _)).2
-    refine ⟨fun j => (row_hasSum_scaled p |r| |t| C hC j h').summable, ?_⟩
-    refine ((radial_hasSum _ ha hx).summable.mul_left ((1 - 4 * |r| * |t|) ^ (-((1 : ℝ) / 2)))).congr (fun j => ?_)
-    exact (row_hasSum_scaled p |r| |t| C hC j h').tsum_eq.symm
-  have hsum : Summable (Function.uncurry (rowEntry p r t)) := by
-    refine Summable.of_norm_bounded habs (fun z => ?_)
-    exact (row_abs p r t z.1 z.2).le
-  have hk (k : ℕ) : (∑' j, rowEntry p r t j k) = cc p r k * t ^ k := by
-    rw [tsum_eq_sum (s := Finset.range (k + 1)) (fun j hj => ?_)]
-    · simp only [cc, Finset.mul_sum, Finset.sum_mul, rowEntry, Nat.centralBinom, Nat.cast_mul]
-      exact Finset.sum_congr rfl (fun j _ => by ring)
-    · apply row_zero
-      have hj' : k < j := by simpa using hj
-      exact hj'.trans_le (by simpa using Nat.mul_le_mul_right j hp)
-  simp_rw [← hk]
-  rw [hsum.tsum_comm]
-  simp_rw [(row_hasSum_scaled p r t C hC _ h).tsum_eq]
-  rw [tsum_mul_left]
-  rfl
-
-private lemma affine_W (C r s : ℝ) (h : C + 4 * r ≠ 0) :
-    W C r s = 1 - 4 * r * (s / (C + 4 * r)) := by
-  unfold W
-  field_simp
-  ring
-
-private lemma scaled_sig (p : ℕ) (C r s : ℝ) (h : C + 4 * r ≠ 0) :
-    sig p C r s = (C * ((s / (C + 4 * r)) / W C r s)) ^ p := by
-  unfold sig W
-  rw [div_div_div_cancel_right₀ h]
-  ring
-
-private lemma unweighted_identity (p : ℕ) (hp : 1 ≤ p) (C r : ℝ)
-    (hC : 0 < C * (C + 4 * r))
-    (ha : ∃ M : ℝ, ∀ n, ‖lhsTerm p 0 1 C n‖ ≤ M)
-    (hb : ∃ M : ℝ, ∀ n, ‖cc p r n / (C + 4 * r) ^ n‖ ≤ M) :
-    Set.EqOn
-      (fun s : ℝ => ∑' k, (cc p r k / (C + 4 * r) ^ k) * s ^ k)
-      (fun s : ℝ => W C r s ^ (-((1 : ℝ) / 2)) * F p C (sig p C r s))
-      (Set.Ico 0 1) := by
-  have hc : C ≠ 0 := left_ne_zero_of_mul hC.ne'
-  have hd : C + 4 * r ≠ 0 := right_ne_zero_of_mul hC.ne'
-  have hLa := radial_hasSeries (fun k => cc p r k / (C + 4 * r) ^ k) hb
-  have hFa := radial_hasSeries (lhsTerm p 0 1 C) ha
-  have hW : ∀ s ∈ Set.Ico (0 : ℝ) 1, 0 < W C r s := by
-    intro s hs
-    have h := denom_ne C r s hC ⟨hs.1, hs.2.le⟩
-    have e : W C r s = (C * (C + 4 * r * (1 - s))) / (C * (C + 4 * r)) := by
-      unfold W
-      field_simp
-    rw [e]
-    exact div_pos h hC
-  have hsig : ∀ s ∈ Set.Ico (0 : ℝ) 1, ‖sig p C r s‖ < 1 := by
-    intro s hs
-    rcases eq_or_lt_of_le hs.1 with h | h
-    · subst s
-      have hp0 : p ≠ 0 := by omega
-      simp [sig, hp0]
-    · have hbase := base_facts C r s hC ⟨h, hs.2⟩
-      rw [sig, norm_pow, Real.norm_eq_abs, abs_of_pos hbase.1]
-      exact pow_lt_one₀ hbase.1.le hbase.2.1 (by omega)
-  have hA : AnalyticOnNhd ℝ (fun s : ℝ => ∑' k, (cc p r k / (C + 4 * r) ^ k) * s ^ k)
-      (Set.Ico 0 1) := by
-    intro s hs
-    apply hLa.analyticAt_of_mem
-    apply in_radial_ball
-    simpa [Real.norm_eq_abs, abs_of_nonneg hs.1] using hs.2
-  have hB : AnalyticOnNhd ℝ (fun s : ℝ => W C r s ^ (-((1 : ℝ) / 2)) *
-      F p C (sig p C r s)) (Set.Ico 0 1) := by
-    intro s hs
-    have hw : AnalyticAt ℝ (W C r) s := by
-      unfold W
-      fun_prop
-    have hw₁ : AnalyticAt ℝ (fun z : ℝ => Real.exp (Real.log (W C r z) * (-((1 : ℝ) / 2)))) s :=
-      analyticAt_rexp.comp (((analyticAt_log (hW s hs)).comp hw).mul analyticAt_const)
-    have hw₂ : AnalyticAt ℝ (fun z : ℝ => W C r z ^ (-((1 : ℝ) / 2))) s := by
-      apply hw₁.congr
-      filter_upwards [hw.continuousAt.eventually (lt_mem_nhds (hW s hs))] with z hz
-      exact (Real.rpow_def_of_pos hz _).symm
-    have hs₁ : AnalyticAt ℝ (sig p C r) s := by
-      have hd' : C + 4 * r * (1 - s) ≠ 0 := right_ne_zero_of_mul
-        (denom_ne C r s hC ⟨hs.1, hs.2.le⟩).ne'
-      unfold sig
-      fun_prop (disch := assumption)
-    exact hw₂.mul ((hFa.analyticAt_of_mem (in_radial_ball (hsig s hs))).comp hs₁)
-  refine hA.eqOn_of_preconnected_of_eventuallyEq hB (convex_Ico _ _).isPreconnected
-    (by simp : (0 : ℝ) ∈ Set.Ico 0 1) ?_
-  have hc₁ : ContinuousAt (fun s : ℝ => |4 * r * (s / (C + 4 * r))|) 0 := by fun_prop
-  have hc₂ : ContinuousAt (fun s : ℝ =>
-      ‖(C * (|s / (C + 4 * r)| / (1 - 4 * |r| * |s / (C + 4 * r)|))) ^ p‖) 0 := by
-    fun_prop (disch := simp)
-  have h₁ : ∀ᶠ s : ℝ in 𝓝 0, |4 * r * (s / (C + 4 * r))| < 1 :=
-    hc₁.eventually (gt_mem_nhds (show |4 * r * ((0 : ℝ) / (C + 4 * r))| < 1 by simp))
-  have h₂ : ∀ᶠ s : ℝ in 𝓝 0,
-      ‖(C * (|s / (C + 4 * r)| / (1 - 4 * |r| * |s / (C + 4 * r)|))) ^ p‖ < 1 :=
-    hc₂.eventually (gt_mem_nhds (show ‖(C * (|(0 : ℝ) / (C + 4 * r)| /
-      (1 - 4 * |r| * |(0 : ℝ) / (C + 4 * r)|))) ^ p‖ < 1 by
-        simp [show p ≠ 0 by omega]))
-  filter_upwards [h₁, h₂] with s hs₁ hs₂
-  rw [scaled_sig p C r s hd, affine_W C r s hd]
-  convert local_exchange p hp r (s / (C + 4 * r)) C hc ha hs₁ hs₂ using 1
-  apply tsum_congr
-  intro k
-  rw [div_pow]
-  ring
-
-private lemma scaled_radial_deriv (a : ℕ → ℝ) (ha : ∃ M : ℝ, ∀ n, ‖a n‖ ≤ M)
-    {x : ℝ} (hx : ‖x‖ < 1) (hx₀ : x ≠ 0) :
-    HasDerivAt (fun y : ℝ => ∑' n, a n * y ^ n)
-      ((∑' n : ℕ, (n : ℝ) * a n * x ^ n) / x) x := by
-  convert radial_deriv a ha hx using 1
-  rw [← tsum_div_const]
-  apply tsum_congr
-  intro n
-  cases n with
-  | zero => simp
-  | succ n =>
-    simp only [Nat.succ_sub_one, pow_succ]
-    field_simp
-
-private lemma radial_change_deriv (p : ℕ) (C r s : ℝ)
-    (hd : C + 4 * r ≠ 0) (hw : 0 < W C r s) (hs : s ≠ 0) :
-    HasDerivAt (sig p C r) ((p : ℝ) * sig p C r s / (s * W C r s)) s ∧
-      HasDerivAt (fun z : ℝ => W C r z ^ (-((1 : ℝ) / 2)))
-        (W C r s ^ (-((3 : ℝ) / 2)) * (2 * r / (C + 4 * r))) s := by
-  have hW : HasDerivAt (W C r) (-(4 * r / (C + 4 * r))) s := by
-    rw [show W C r = (fun z : ℝ => 1 - 4 * r * (z / (C + 4 * r))) from
-      funext (fun z => affine_W C r z hd)]
-    have hh := (hasDerivAt_const s (1 : ℝ)).sub
-      (((hasDerivAt_id s).div_const (C + 4 * r)).const_mul (4 * r))
-    refine hh.congr_deriv ?_
-    ring
-  constructor
-  · have hb := ((hasDerivAt_id s).div_const (C + 4 * r)).div hW hw.ne'
-    have hv := (hb.const_mul C).pow p
-    have heq : sig p C r = (fun z : ℝ => (C * (z / (C + 4 * r) / W C r z)) ^ p) :=
-      funext (fun z => scaled_sig p C r z hd)
-    rw [heq]
-    refine hv.congr_deriv ?_
-    change (p : ℝ) * (C * (s / (C + 4 * r) / W C r s)) ^ (p - 1) *
-          (C * ((1 / (C + 4 * r) * W C r s - s / (C + 4 * r) *
-            -(4 * r / (C + 4 * r))) / W C r s ^ 2)) =
-        (p : ℝ) * (C * (s / (C + 4 * r) / W C r s)) ^ p / (s * W C r s)
-    cases p with
-    | zero => simp
-    | succ p =>
-        simp only [Nat.succ_sub_one, pow_succ]
-        have he : W C r s + s * (4 * r / (C + 4 * r)) = 1 := by
-          rw [affine_W C r s hd]
-          ring
-        have he' : 1 / (C + 4 * r) * W C r s -
-            s / (C + 4 * r) * -(4 * r / (C + 4 * r)) = 1 / (C + 4 * r) := by
-          linear_combination he / (C + 4 * r)
-        rw [he']
-        field_simp
-  · have he := hW.rpow_const (p := -((1 : ℝ) / 2)) (Or.inl hw.ne')
-    rw [show -((1 : ℝ) / 2) - 1 = -((3 : ℝ) / 2) by ring] at he
-    refine he.congr_deriv ?_
+    rw [S, sum_range_succ, ← S, ih, Tpascal, Tshift]
     ring
 
-lemma gen_G (p : ℕ) (hp : 1 ≤ p) (A B C r : ℝ) (hC : 0 < C * (C + 4 * r)) (L R : ℝ)
-    (hL : Tendsto (fun n => ∑ k ∈ Finset.range n, lhsTerm p A B C k) atTop (𝓝 L))
-    (hR : Tendsto (fun n => ∑ k ∈ Finset.range n, rhsTerm p A B C r k) atTop (𝓝 R))
-    (hAB : ¬ (A = 0 ∧ B = 0)) (s : ℝ) (hs : s ∈ Set.Ioo (0 : ℝ) 1) :
-    Summable (fun k => lhsTerm p 0 1 C k * sig p C r s ^ k) ∧
-    Summable (fun k : ℕ => (k : ℝ) * lhsTerm p 0 1 C k * sig p C r s ^ k) ∧
-    HasSum (fun k => cc p r k * (s / (C + 4 * r)) ^ k)
-      (W C r s ^ (-((1 : ℝ) / 2)) * F p C (sig p C r s)) ∧
-    HasSum (fun k : ℕ => (k : ℝ) * cc p r k * (s / (C + 4 * r)) ^ k)
-      (W C r s ^ (-((3 : ℝ) / 2)) * (2 * r * (s / (C + 4 * r)) * F p C (sig p C r s) +
-        p * Gd p C (sig p C r s))) := by
-  have hc : C ≠ 0 := left_ne_zero_of_mul hC.ne'
-  have hd : C + 4 * r ≠ 0 := right_ne_zero_of_mul hC.ne'
-  let a := lhsTerm p 0 1 C
-  let b : ℕ → ℝ := fun k => cc p r k / (C + 4 * r) ^ k
-  let B' : ℝ := B - (2 * A - 4 * B) / C * r
-  have ha : ∃ M : ℝ, ∀ k, ‖a k‖ ≤ M := by
-    refine coeff_bound_of_affine a (p * A) B L ?_ ?_
-    · by_cases hA : A = 0
-      · exact Or.inr fun hB => hAB ⟨hA, hB⟩
-      · exact Or.inl (mul_ne_zero (Nat.cast_ne_zero.mpr (by omega)) hA)
-    · refine hL.congr (fun n => ?_)
-      apply Finset.sum_congr rfl
-      intro k _
-      simp only [a, lhsTerm]
-      ring
-  have hb : ∃ M : ℝ, ∀ k, ‖b k‖ ≤ M := by
-    refine coeff_bound_of_affine b A B' R ?_ ?_
-    · by_cases hA : A = 0
-      · have hB : B ≠ 0 := fun hb => hAB ⟨hA, hb⟩
-        right
-        have e : B' = B * (C + 4 * r) / C := by
-          simp only [B', hA]
-          field_simp
-          ring
-        rw [e]
-        exact div_ne_zero (mul_ne_zero hB hd) hc
-      · exact Or.inl hA
-    · refine hR.congr (fun n => ?_)
-      apply Finset.sum_congr rfl
-      intro k _
-      simp only [b, B', cc, rhsTerm]
-      ring
-  have hi := unweighted_identity p hp C r hC ha hb
-  have hs₀ : s ≠ 0 := hs.1.ne'
-  have hsn : ‖s‖ < 1 := by simpa [Real.norm_eq_abs, abs_of_pos hs.1] using hs.2
-  have hbase := base_facts C r s hC hs
-  have hx₀ : 0 < sig p C r s := pow_pos hbase.1 _
-  have hx : ‖sig p C r s‖ < 1 := by
-    rw [Real.norm_eq_abs, abs_of_pos hx₀]
-    exact pow_lt_one₀ hbase.1.le hbase.2.1 (by omega)
-  have hw : 0 < W C r s := by
-    rw [← hbase.2.2]
-    exact div_pos (sub_pos.2 hs.2) (sub_pos.2 hbase.2.1)
-  have hef : (fun z : ℝ => ∑' k, b k * z ^ k) =ᶠ[𝓝 s]
-      (fun z : ℝ => W C r z ^ (-((1 : ℝ) / 2)) * F p C (sig p C r z)) := by
-    filter_upwards [Ioo_mem_nhds hs.1 hs.2] with z hz
-    exact hi ⟨hz.1.le, hz.2⟩
-  have hD := scaled_radial_deriv b hb hsn hs₀
-  have ⟨hsigD, hwD⟩ := radial_change_deriv p C r s hd hw hs₀
-  have hFD : HasDerivAt (F p C) (Gd p C (sig p C r s) / sig p C r s) (sig p C r s) :=
-    scaled_radial_deriv a ha hx hx₀.ne'
-  have hDS := hwD.mul (hFD.comp s hsigD)
-  have hEq := (hDS.congr_of_eventuallyEq hef).unique hD
-  refine ⟨(radial_hasSum a ha hx).summable, radial_weighted a ha hx, ?_, ?_⟩
-  · have h := radial_hasSum b hb hsn
-    have heq : (∑' k, b k * s ^ k) =
-        W C r s ^ (-((1 : ℝ) / 2)) * F p C (sig p C r s) := hi ⟨hs.1.le, hs.2⟩
-    rw [heq] at h
-    refine h.congr_fun (fun k => ?_)
-    rw [div_pow]
-    simp only [b]
-    ring
-  · have hE : (∑' k : ℕ, (k : ℝ) * b k * s ^ k) =
-        W C r s ^ (-((3 : ℝ) / 2)) * (2 * r * (s / (C + 4 * r)) *
-          F p C (sig p C r s) + p * Gd p C (sig p C r s)) := by
-      have he : W C r s ^ (-((1 : ℝ) / 2)) =
-          W C r s ^ (-((3 : ℝ) / 2)) * W C r s := by
-        rw [← Real.rpow_add_one hw.ne']
-        norm_num
-      simp only [Function.comp_apply, he] at hEq
+lemma regular {M : ℕ → ℕ → ℝ} {v : ℕ → ℝ} {L B : ℝ} (hB : 0 ≤ B)
+    (hn : ∀ n m, 0 ≤ M n m) (hb : ∀ n, ∑ m ∈ range (n+1), M n m ≤ B)
+    (hz : ∀ m, Tendsto (fun n => M n m) atTop (𝓝 0)) (hv : Tendsto v atTop (𝓝 L)) :
+    Tendsto (fun n => ∑ m ∈ range (n+1), M n m * (v m-L)) atTop (𝓝 0) := by
+  rw [Metric.tendsto_atTop]
+  intro ε hε
+  let δ := ε / (2*(B+1))
+  have hδ : 0 < δ := by dsimp [δ]; positivity
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp hv δ hδ
+  have hfin : Tendsto (fun n => ∑ m ∈ range N, M n m * |v m-L|) atTop (𝓝 0) := by
+    simpa using tendsto_finsetSum (range N) (fun m _ => (hz m).mul_const |v m-L|)
+  obtain ⟨N', hN'⟩ := eventually_atTop.1 (hfin.eventually_lt_const (half_pos hε))
+  refine ⟨max N N', fun n hn' => ?_⟩
+  have hNn : N ≤ n+1 := by omega
+  have hsplit := sum_range_add (fun m => M n m * |v m-L|) N (n+1-N)
+  rw [Nat.add_sub_of_le hNn] at hsplit
+  rw [Real.dist_eq, sub_zero]
+  calc
+    _ ≤ ∑ m ∈ range (n+1), M n m * |v m - L| := by
+      simpa only [abs_mul, abs_of_nonneg (hn n _)] using
+        (Finset.abs_sum_le_sum_abs (f := fun m => M n m * (v m - L)) (range (n+1)))
+    _ = _ := hsplit
+    _ ≤ (∑ m ∈ range N, M n m * |v m-L|) + δ * B := by
+      gcongr
       calc
-        _ = ((∑' k : ℕ, (k : ℝ) * b k * s ^ k) / s) * s := by field_simp
-        _ = _ := by
-          rw [← hEq]
-          field_simp
-    have h := (radial_weighted b hb hsn).hasSum
-    rw [hE] at h
-    refine h.congr_fun (fun k => ?_)
-    rw [div_pow]
-    simp only [b]
-    ring
+        _ ≤ ∑ m ∈ range (n+1-N), δ * M n (N+m) := by
+          apply sum_le_sum
+          intro m hm
+          rw [mul_comm δ]
+          exact mul_le_mul_of_nonneg_left (by simpa [Real.dist_eq] using (hN (N+m) (by omega)).le) (hn _ _)
+        _ ≤ _ := by
+          rw [← mul_sum]
+          apply mul_le_mul_of_nonneg_left _ hδ.le
+          have hsplit' := sum_range_add (M n) N (n+1-N)
+          rw [Nat.add_sub_of_le hNn] at hsplit'
+          have hnon : 0 ≤ ∑ m ∈ range N, M n m := sum_nonneg fun i _ => hn n i
+          linarith [hb n]
+    _ < ε := by
+      have hsmall : δ * B ≤ ε/2 := by
+        have he : δ * (B+1) = ε/2 := by dsimp [δ]; field_simp
+        nlinarith
+      linarith [hN' n (by omega)]
 
-lemma gen_identity (p : ℕ) (hp : 1 ≤ p) (A B C r : ℝ) (hC : 0 < C * (C + 4 * r)) (L R : ℝ)
-    (hL : Tendsto (fun n => ∑ k ∈ Finset.range n, lhsTerm p A B C k) atTop (𝓝 L))
-    (hR : Tendsto (fun n => ∑ k ∈ Finset.range n, rhsTerm p A B C r k) atTop (𝓝 R))
-    (s : ℝ) (hs : s ∈ Set.Ioo (0 : ℝ) 1) :
-    ∑' k, rhsTerm p A B C r k * s ^ k =
-      W C r s ^ (-((3 : ℝ) / 2)) *
-        (∑' k, lhsTerm p A B C k * sig p C r s ^ k + E A B C r s * F p C (sig p C r s)) := by
-  by_cases hAB : A = 0 ∧ B = 0
-  · obtain ⟨rfl, rfl⟩ := hAB
-    simp [rhsTerm, lhsTerm, E]
-  have hC4 : C + 4 * r ≠ 0 := by rintro h; rw [h] at hC; simp at hC
-  obtain ⟨hF, hG, h0, h1⟩ := gen_G p hp A B C r hC L R hL hR hAB s hs
-  set t := s / (C + 4 * r)
-  set B' := B - (2 * A - 4 * B) / C * r
-  have hr : ∀ k, rhsTerm p A B C r k * s ^ k =
-      A * ((k : ℝ) * cc p r k * t ^ k) + B' * (cc p r k * t ^ k) := by
-    intro k; simp only [rhsTerm, cc, t, B', div_pow]; field_simp; ring
-  have hl : ∀ k, lhsTerm p A B C k * sig p C r s ^ k =
-      p * A * ((k : ℝ) * lhsTerm p 0 1 C k * sig p C r s ^ k) +
-        B * (lhsTerm p 0 1 C k * sig p C r s ^ k) := by
-    intro k; simp only [lhsTerm]; ring
-  rw [funext hr, ((h1.mul_left A).add (h0.mul_left B')).tsum_eq, funext hl,
-    ((hG.hasSum.mul_left (p * A)).add (hF.hasSum.mul_left B)).tsum_eq]
-  have hWpos : 0 < W C r s := by
-    have h := denom_ne C r s hC ⟨hs.1.le, hs.2.le⟩
-    have : W C r s = C * (C + 4 * r * (1 - s)) / (C * (C + 4 * r)) := by
-      have hC0 : C ≠ 0 := by rintro h; rw [h] at hC; simp at hC
-      simp only [W]; field_simp
-    rw [this]; exact div_pos h hC
-  have hw : W C r s ^ (-((1 : ℝ) / 2)) = W C r s ^ (-((3 : ℝ) / 2)) * W C r s := by
-    rw [← Real.rpow_add_one hWpos.ne']; norm_num
-  rw [hw]
-  simp only [E, F, Gd]
+lemma Trows (h : ℕ) (q : ℝ) (n : ℕ) :
+    (∑ m ∈ range (n+1), K (m+(h+1)) (n-m) * (1-q)^m * q^(n-m)) =
+      ∑ k ∈ range (n+1), K h k * q^k := by
+  let a : ℕ → ℝ := fun m => if m=0 then 1 else 0
+  have hs (m : ℕ) : S a (m+1) = 1 := by simp [S, a]
+  have ht (k : ℕ) : T h q a k = K h k * q^k := by
+    rw [T, sum_eq_single 0]
+    · simp [a]
+    · intro m hm hm0
+      simp [a, hm0]
+    · simp
+  have hh := Tpartial h q a n
+  rw [show (fun m => S a (m+1)) = (fun _ => 1) from funext hs] at hh
+  simp only [S, ht] at hh
+  simpa only [T, mul_one] using hh.symm
+
+lemma Tlimit (h : ℕ) (q : ℝ) (hq : 0 ≤ q) (hq' : q < 1) (a : ℕ → ℝ) (L : ℝ)
+    (ha : Tendsto (S a) atTop (𝓝 L)) :
+    Tendsto (S (T h q a)) atTop (𝓝 ((1-q)^(-w h)*L)) := by
+  have hd : 0 < 1-q := by linarith
+  have hqabs : |q| < 1 := by simpa [abs_of_nonneg hq] using hq'
+  let M (n m : ℕ) := K (m+(h+1)) (n-m) * (1-q)^m * q^(n-m)
+  have hn n m : 0 ≤ M n m := by
+    have hK : 0 ≤ K (m+(h+1)) (n-m) := by
+      unfold K
+      exact mul_nonneg (div_nonneg (cpos _).le (cpos _).le) (Nat.cast_nonneg _)
+    exact mul_nonneg (mul_nonneg hK (pow_nonneg hd.le _)) (pow_nonneg hq _)
+  have hh := Ksum h q hqabs
+  have hb n : ∑ m ∈ range (n+1), M n m ≤ (1-q)^(-w h) := by
+    dsimp [M]
+    rw [Trows]
+    rw [← hh.tsum_eq]
+    apply hh.summable.sum_le_tsum
+    intro k hk
+    unfold K
+    have := (cpos h).le
+    have := (cpos (h+k)).le
+    positivity
+  have hz m : Tendsto (fun n => M n m) atTop (𝓝 0) := by
+    have hs := (Ksum (m+(h+1)) q hqabs).summable.tendsto_atTop_zero
+    apply (tendsto_add_atTop_iff_nat m).1
+    have ht := hs.mul_const ((1-q)^m)
+    simpa [M, Nat.add_sub_cancel, Function.comp_def, mul_right_comm] using ht
+  have hv := ha.comp (tendsto_add_atTop_nat 1)
+  have he := regular (B := (1-q)^(-w h)) (by positivity) hn hb hz hv
+  have hr : Tendsto (fun n => ∑ m ∈ range (n+1), M n m) atTop (𝓝 ((1-q)^(-w h))) := by
+    simpa only [M, Trows, Function.comp_def] using hh.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)
+  apply (tendsto_add_atTop_iff_nat 1).1
+  have hl := (hr.mul_const L).add he
+  rw [add_zero] at hl
+  refine hl.congr (fun n => ?_)
+  change (∑ m ∈ range (n+1), M n m) * L + (∑ m ∈ range (n+1), M n m * (S a (m+1)-L)) = S (T h q a) (n+1)
+  rw [Tpartial, sum_mul, ← sum_add_distrib]
+  apply sum_congr rfl
+  intro m hm
+  change M n m * L + M n m * (S a (m+1)-L) = M n m * S a (m+1)
   ring
 
-/-- PROVED (classical Abel-type little-o): if the LHS series converges at x = 1 and
-(A, B) is not (0, 0), then (1 - x) F x tends to 0 as x tends to 1 from below. Proof sketch: if A is
-nonzero, convergence makes lhsTerm k bounded, so |a k / C^(pk)| is at most M/(k+1) and |F x| is at
-most M log(1/(1-x))/x for 0 < x < 1 (absolutely convergent there); if A = 0 and B is nonzero, F
-itself converges at 1 (the LHS is B F termwise), so F is bounded near 1 by Abel's theorem. -/
-lemma abel_little_o (p : ℕ) (hp : 1 ≤ p) (A B C : ℝ) (_hC : C ≠ 0) (hAB : ¬ (A = 0 ∧ B = 0)) (L : ℝ)
-    (hL : Tendsto (fun n => ∑ k ∈ Finset.range n, lhsTerm p A B C k) atTop (𝓝 L)) :
-    Tendsto (fun x => (1 - x) * F p C x) (𝓝[<] 1) (𝓝 0) := by
-  have hc : ∀ k, lhsTerm p A B C k = lhsTerm p 0 1 C k * (p * A * k + B) := by
-    intro k; simp only [lhsTerm]; ring
-  have h1 : Tendsto (fun x : ℝ => 1 - x) (𝓝[<] 1) (𝓝 0) := by
-    have : Tendsto (fun x : ℝ => 1 - x) (𝓝 1) (𝓝 (1 - 1)) := tendsto_const_nhds.sub tendsto_id
-    simpa using this.mono_left nhdsWithin_le_nhds
-  by_cases hA : A = 0
-  · have hB : B ≠ 0 := fun h => hAB ⟨hA, h⟩
-    subst hA
-    have hL' : Tendsto (fun n => ∑ k ∈ Finset.range n, lhsTerm p 0 1 C k) atTop (𝓝 (L / B)) := by
-      refine (hL.div_const B).congr (fun n => ?_)
-      rw [Finset.sum_div]; refine Finset.sum_congr rfl (fun k _ => ?_)
-      rw [hc]; field_simp; ring
-    have hF := Real.tendsto_tsum_powerSeries_nhdsWithin_lt hL'
-    simpa [F] using h1.mul hF
-  have hterm : Tendsto (fun k => lhsTerm p A B C k) atTop (𝓝 0) := by
-    have := (hL.comp (tendsto_add_atTop_nat 1)).sub hL
-    simpa [Function.comp, Finset.sum_range_succ] using this
-  have hp0 : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hpA : (p : ℝ) * A ≠ 0 := mul_ne_zero hp0 hA
-  have hratio : Tendsto (fun k : ℕ => (k : ℝ) / (p * A * k + B)) atTop (𝓝 (1 / (p * A))) := by
-    have := (tendsto_natCast_div_add_atTop (B / (p * A))).const_mul (1 / (p * A))
-    rw [mul_one] at this
-    refine this.congr (fun k => ?_)
-    have e : (k : ℝ) + B / (p * A) = (p * A * k + B) / (p * A) := by field_simp
-    rw [e, div_div_eq_mul_div, ← mul_div_assoc]
-    congr 1
+lemma Sappend (a : ℕ → ℝ) (N n : ℕ) : S a (N+n) = S a N + S (fun j => a (N+j)) n :=
+  sum_range_add a N n
+
+lemma Stail (a : ℕ → ℝ) (N : ℕ) (L : ℝ) (h : Tendsto (S a) atTop (𝓝 L)) :
+    Tendsto (S (fun j => a (N+j))) atTop (𝓝 (L-S a N)) := by
+  have hh := (h.comp (tendsto_add_atTop_nat N)).sub tendsto_const_nhds (b := S a N)
+  refine hh.congr fun n => ?_
+  change S a (n+N) - S a N = _
+  rw [Nat.add_comm n N, Sappend]
+  ring
+
+lemma unweight (a : ℕ → ℝ) (A E L : ℝ) (hA : A ≠ 0)
+    (h : Tendsto (S (fun j => (A*w j+E)*a j)) atTop (𝓝 L)) :
+    ∃ M, Tendsto (S a) atTop (𝓝 M) := by
+  obtain ⟨N, hN⟩ := exists_nat_gt (-(1/2+E/A))
+  let b := w N + E/A
+  have hb : 0 < b := by dsimp [b, w]; linarith
+  let z (j : ℕ) := (A*w (N+j)+E)*a (N+j)
+  have hz : Tendsto (S z) atTop (𝓝 (L-S (fun j => (A*w j+E)*a j) N)) := Stail _ _ _ h
+  obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.mp (Metric.isBounded_range_of_tendsto (S z) hz)
+  let f (j : ℕ) := ((j:ℝ)+b)⁻¹
+  have hf : Antitone f := by
+    intro i j hij
+    have hij' : (i:ℝ) ≤ j := by exact_mod_cast hij
+    dsimp [f]
+    exact inv_anti₀ (by positivity) (by linarith)
+  have hf0 : Tendsto f atTop (𝓝 0) := by
+    apply tendsto_inv_atTop_zero.comp
+    refine tendsto_atTop.2 (fun x => ?_)
+    obtain ⟨n, hn⟩ := exists_nat_gt (x-b)
+    exact eventually_atTop.2 ⟨n, fun m hm => by
+      have : (n:ℝ) ≤ m := by exact_mod_cast hm
+      linarith⟩
+  have hc := hf.cauchySeq_series_mul_of_tendsto_zero_of_bounded hf0 (fun n => hB _ ⟨n,rfl⟩)
+  obtain ⟨M, hM⟩ := cauchySeq_tendsto_of_complete hc
+  have hh : Tendsto (S (fun j => a (N+j))) atTop (𝓝 (A⁻¹*M)) := by
+    refine (hM.const_mul A⁻¹).congr (fun n => ?_)
+    simp only [S, mul_sum, smul_eq_mul]
+    apply sum_congr rfl
+    intro j hj
+    have hne : (j:ℝ)+b ≠ 0 := by positivity
+    have he : A*w (N+j)+E = A*((j:ℝ)+b) := by dsimp [w,b]; push_cast; field_simp; ring
+    dsimp [f, z]
+    rw [he]
     field_simp
-  have hck : Tendsto (fun k : ℕ => lhsTerm p 0 1 C k * (k : ℝ)) atTop (𝓝 0) := by
-    have := hterm.mul hratio; rw [zero_mul] at this
-    refine this.congr' ?_
-    have hev : ∀ᶠ k : ℕ in atTop, (p : ℝ) * A * k + B ≠ 0 := by
-      by_cases hex : ∃ k0 : ℕ, (p : ℝ) * A * k0 + B = 0
-      · obtain ⟨k0, hk0⟩ := hex
-        filter_upwards [eventually_ne_atTop k0] with k hk
-        intro hk'
-        apply hk
-        have : (p : ℝ) * A * k = p * A * k0 := by linarith
-        exact_mod_cast mul_left_cancel₀ hpA this
-      · push Not at hex
-        exact Eventually.of_forall hex
-    filter_upwards [hev] with k hk
-    rw [hc]; field_simp
-  obtain ⟨M1, hM1⟩ := (isBounded_iff_forall_norm_le).1 (Metric.isBounded_range_of_tendsto _ hck)
-  set M := max |lhsTerm p 0 1 C 0| (2 * M1)
-  have hM : ∀ k : ℕ, |lhsTerm p 0 1 C k| * ((k : ℝ) + 1) ≤ M := by
-    intro k
-    rcases Nat.eq_zero_or_pos k with rfl | hk
-    · simp [M]
-    · have := hM1 _ ⟨k, rfl⟩
-      rw [Real.norm_eq_abs, abs_mul, Nat.abs_cast] at this
-      have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
-      have : |lhsTerm p 0 1 C k| * ((k : ℝ) + 1) ≤ 2 * (|lhsTerm p 0 1 C k| * k) := by
-        nlinarith [abs_nonneg (lhsTerm p 0 1 C k)]
-      exact le_trans (by linarith) (le_max_right _ _)
-  have hM0 : 0 ≤ M := le_trans (by positivity) (hM 0)
-  have hbound : ∀ x ∈ Set.Ioo (1 / 2 : ℝ) 1,
-      ‖(1 - x) * F p C x‖ ≤ 2 * M * (-((1 - x) * Real.log (1 - x))) := by
-    intro x hx
-    have hx0 : 0 < x := by linarith [hx.1]
-    have habs : |x| < 1 := by rw [abs_of_pos hx0]; exact hx.2
-    have hs := (Real.hasSum_pow_div_log_of_abs_lt_one habs).div_const x
-    have hs' : HasSum (fun n : ℕ => x ^ n / (n + 1)) (-Real.log (1 - x) / x) := by
-      refine hs.congr_fun (fun n => ?_)
-      field_simp; ring
-    have hbk : ∀ k : ℕ, ‖lhsTerm p 0 1 C k * x ^ k‖ ≤ M * (x ^ k / (k + 1)) := by
-      intro k
-      rw [Real.norm_eq_abs, abs_mul, abs_of_pos (pow_pos hx0 k)]
-      have := hM k
-      rw [mul_div_assoc', le_div_iff₀ (by positivity)]
-      have hxk := pow_pos hx0 k
-      nlinarith
-    have hsum : Summable (fun k => lhsTerm p 0 1 C k * x ^ k) :=
-      Summable.of_norm_bounded (hs'.summable.mul_left M) hbk
-    have hF : ‖F p C x‖ ≤ M * (-Real.log (1 - x) / x) := by
-      unfold F
-      calc ‖∑' k, lhsTerm p 0 1 C k * x ^ k‖ ≤ ∑' k, ‖lhsTerm p 0 1 C k * x ^ k‖ :=
-            norm_tsum_le_tsum_norm hsum.norm
-        _ ≤ ∑' k : ℕ, M * (x ^ k / ((k : ℝ) + 1)) :=
-            hsum.norm.tsum_le_tsum hbk (hs'.summable.mul_left M)
-        _ = M * (-Real.log (1 - x) / x) := by rw [tsum_mul_left, hs'.tsum_eq]
-    have hlog : 0 ≤ -Real.log (1 - x) := by
-      have := Real.log_nonpos (by linarith [hx.2]) (by linarith [hx.1] : 1 - x ≤ 1)
+  refine ⟨S a N + A⁻¹*M, (tendsto_add_atTop_iff_nat N).1 ?_⟩
+  refine (hh.const_add (S a N)).congr (fun n => ?_)
+  change _ = S a (n+N)
+  rw [Nat.add_comm n N, Sappend]
+
+noncomputable def U (d q : ℝ) (a : ℕ → ℝ) (n : ℕ) : ℝ :=
+  ∑ m ∈ range (n+1), (n.choose m : ℝ) * d^m * q^(n-m) * a m
+
+section
+open Polynomial
+
+noncomputable def lin (a : ℕ → ℝ) : Polynomial ℝ →ₗ[ℝ] ℝ :=
+  Finsupp.linearCombination ℝ a ∘ₗ (AddMonoidAlgebra.coeffLinearEquiv ℝ).toLinearMap ∘ₗ
+    (Polynomial.toFinsuppIsoLinear ℝ).toLinearMap
+
+lemma lin_monomial (a : ℕ → ℝ) (n : ℕ) (x : ℝ) : lin a (Polynomial.monomial n x) = x * a n := by
+  change Finsupp.linearCombination ℝ a (AddMonoidAlgebra.coeff (Polynomial.monomial n x).toFinsupp) = _
+  rw [Polynomial.toFinsupp_monomial, AddMonoidAlgebra.coeff_single]
+  simp [smul_eq_mul]
+
+lemma lin_C_mul_pow (a : ℕ → ℝ) (n : ℕ) (x : ℝ) : lin a (C x * X^n) = x * a n := by
+  rw [C_mul_X_pow_eq_monomial, lin_monomial]
+
+lemma Ulin (d q : ℝ) (a : ℕ → ℝ) (n : ℕ) : U d q a n = lin a ((C d * X + C q)^n) := by
+  rw [U, add_pow, map_sum]
+  apply sum_congr rfl
+  intro m hm
+  trans lin a (C ((n.choose m : ℝ) * d^m * q^(n-m)) * X^m)
+  · rw [lin_C_mul_pow]
+  congr 1
+  simp only [map_mul, map_pow, map_natCast, mul_pow]
+  ring
+
+lemma lin_comp (d q : ℝ) (a : ℕ → ℝ) (P : Polynomial ℝ) :
+    lin (U d q a) P = lin a (P.comp (C d * X + C q)) := by
+  induction P using Polynomial.induction_on' with
+  | add p s hp hs => simp [Polynomial.add_comp, map_add, hp, hs]
+  | monomial n x =>
+    rw [lin_monomial, Ulin, ← C_mul_X_pow_eq_monomial, mul_comp, pow_comp, C_comp, X_comp]
+    change _ = lin a ((algebraMap ℝ (Polynomial ℝ) x)*_)
+    rw [← Algebra.smul_def, map_smul, smul_eq_mul]
+
+lemma Ucomp (d q e t : ℝ) (a : ℕ → ℝ) : U e t (U d q a) = U (e*d) (e*q+t) a := by
+  funext n
+  rw [Ulin, lin_comp, Ulin, pow_comp, add_comp, mul_comp, C_comp, X_comp, C_comp]
+  congr 2
+  simp only [map_mul, map_add]
+  ring
+
+lemma Uid (a : ℕ → ℝ) : U 1 0 a = a := by
+  funext n
+  rw [Ulin]
+  simpa using (lin_C_mul_pow a n 1)
+end
+
+lemma TU (q : ℝ) (a : ℕ → ℝ) (n : ℕ) :
+    T 0 q a n = c n * U (1-q) q (fun m => a m / c m) n := by
+  simp only [T, U, mul_sum, Nat.add_zero]
+  apply sum_congr rfl
+  intro m hm
+  have hmn : m ≤ n := by have := mem_range.mp hm; omega
+  simp only [K, Nat.add_sub_of_le hmn, Nat.choose_symm hmn]
+  ring
+
+lemma Tinv (q : ℝ) (hq : q < 1) (a : ℕ → ℝ) : T 0 (-q/(1-q)) (T 0 q a) = a := by
+  have hd : 0 < 1-q := by linarith
+  have hd' : 1-(-q/(1-q)) = (1-q)⁻¹ := by field_simp; ring
+  funext n
+  rw [TU, hd']
+  simp_rw [TU q, mul_div_cancel_left₀ _ (cpos _).ne']
+  rw [Ucomp, inv_mul_cancel₀ hd.ne', show (1-q)⁻¹ * q + -q/(1-q) = 0 by ring, Uid]
+  exact mul_div_cancel₀ _ (cpos _).ne'
+
+noncomputable def W (A E : ℝ) (a : ℕ → ℝ) (n : ℕ) : ℝ := (A*w n+E)*a n
+
+lemma WS (a : ℕ → ℝ) (A E : ℝ) (n : ℕ) : S (W A E a) n = S (W A 0 a) n + E * S a n := by
+  simp [S,W,add_mul,sum_add_distrib,mul_sum]
+
+lemma WT (q : ℝ) (a : ℕ → ℝ) (A E : ℝ) (n : ℕ) :
+    W A (E/(1-q)) (T 0 q a) n = T 1 q (W A 0 a) n + (E/(1-q))*T 0 q a n := by
+  simp only [W, T, add_mul, add_zero, mul_sum, ← sum_add_distrib]
+  apply sum_congr rfl
+  intro m hm
+  have hmn : m ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hm)
+  have hw := Kweight m (n-m)
+  rw [Nat.add_sub_of_le hmn] at hw
+  linear_combination (A*(1-q)^m*q^(n-m)*a m)*hw
+
+lemma powerfactor (d : ℝ) (hd : 0 < d) : d⁻¹ * d^(-w 0) = d^(-(3/2:ℝ)) := by
+  rw [← Real.rpow_neg_one, ← Real.rpow_add hd]
+  norm_num [w]
+
+lemma Tforward (q : ℝ) (hq : 0 ≤ q) (hq' : q < 1) (a : ℕ → ℝ) (A E L : ℝ)
+    (ha : Tendsto (S (W A E a)) atTop (𝓝 L)) :
+    Tendsto (S (W A (E/(1-q)) (T 0 q a))) atTop (𝓝 ((1-q)^(-(3/2:ℝ))*L)) := by
+  have hd : 0 < 1-q := by linarith
+  have hpow := powerfactor (1-q) hd
+  by_cases hA : A = 0
+  · subst A
+    have hh := (Tlimit 0 q hq hq' (W 0 E a) L ha).const_mul ((1-q)⁻¹)
+    rw [← mul_assoc, hpow] at hh
+    refine hh.congr (fun n => ?_)
+    simp only [S, mul_sum]
+    apply sum_congr rfl
+    intro k hk
+    rw [WT]
+    simp only [W, zero_mul, add_zero, T, mul_sum, mul_zero, sum_const_zero, zero_add]
+    apply sum_congr rfl
+    intro j hj
+    ring
+  · obtain ⟨M, hM⟩ := unweight a A E L hA ha
+    have hw : Tendsto (S (W A 0 a)) atTop (𝓝 (L-E*M)) := by
+      refine (ha.sub (hM.const_mul E)).congr (fun n => ?_)
+      rw [WS]
+      ring
+    have hx := Tlimit 1 q hq hq' (W A 0 a) (L-E*M) hw
+    have hy := (Tlimit 0 q hq hq' a M hM).const_mul (E/(1-q))
+    have hh := hx.add hy
+    have he : (1-q)^(-w 1)*(L-E*M) + E/(1-q)*((1-q)^(-w 0)*M) = (1-q)^(-(3/2:ℝ))*L := by
+      rw [show -w 1 = -(3/2:ℝ) by norm_num [w], ← hpow]
+      ring
+    rw [he] at hh
+    refine hh.congr (fun n => ?_)
+    simp only [S, mul_sum, ← sum_add_distrib, WT]
+
+lemma Tgeneral (q : ℝ) (hq : q < 1) (a : ℕ → ℝ) (A E L R : ℝ)
+    (ha : Tendsto (S (W A E a)) atTop (𝓝 L))
+    (hb : Tendsto (S (W A (E/(1-q)) (T 0 q a))) atTop (𝓝 R)) :
+    (1-q)^(-(3/2:ℝ))*L = R := by
+  by_cases hq0 : 0 ≤ q
+  · exact tendsto_nhds_unique (Tforward q hq0 hq a A E L ha) hb
+  · let d := 1-q
+    let t := -q/d
+    have hd : 0 < d := by dsimp [d]; linarith
+    have ht : 0 ≤ t := div_nonneg (neg_nonneg.mpr (le_of_lt (lt_of_not_ge hq0))) hd.le
+    have hne : 1-q ≠ 0 := hd.ne'
+    have het : 1-t = d⁻¹ := by dsimp [t, d]; field_simp [hne]; ring
+    have ht' : t < 1 := by
+      have : 0 < 1-t := by rw [het]; positivity
       linarith
-    have h2 : -Real.log (1 - x) / x ≤ 2 * -Real.log (1 - x) := by
-      rw [div_le_iff₀ hx0]; nlinarith [hx.1]
-    rw [norm_mul, Real.norm_eq_abs, abs_of_pos (by linarith [hx.2] : (0 : ℝ) < 1 - x)]
-    calc (1 - x) * ‖F p C x‖ ≤ (1 - x) * (M * (2 * -Real.log (1 - x))) := by
-          apply mul_le_mul_of_nonneg_left _ (by linarith [hx.2])
-          exact hF.trans (mul_le_mul_of_nonneg_left h2 hM0)
-      _ = 2 * M * (-((1 - x) * Real.log (1 - x))) := by ring
-  have hlim : Tendsto (fun x : ℝ => 2 * M * (-((1 - x) * Real.log (1 - x)))) (𝓝[<] 1) (𝓝 0) := by
-    have hc : Continuous fun x : ℝ => 2 * M * (-((1 - x) * Real.log (1 - x))) :=
-      continuous_const.mul ((Real.continuous_mul_log.comp (continuous_const.sub continuous_id)).neg)
-    have := hc.tendsto 1
-    simp only [sub_self, zero_mul, neg_zero, mul_zero] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  refine squeeze_zero_norm' ?_ hlim
-  filter_upwards [Ioo_mem_nhdsLT (show (1 / 2 : ℝ) < 1 by norm_num)] with x hx
-  exact hbound x hx
+    have h := Tforward t ht ht' (T 0 q a) A (E/d) R hb
+    change Tendsto (S (W A (E/d/(1-t)) (T 0 t (T 0 q a)))) atTop (𝓝 ((1-t)^(-(3/2:ℝ))*R)) at h
+    rw [show T 0 t (T 0 q a) = a from Tinv q hq a, het, div_inv_eq_mul, div_mul_cancel₀ _ hd.ne', Real.inv_rpow hd.le] at h
+    rw [tendsto_nhds_unique ha h, Real.rpow_neg hd.le]
+    have hpow : d^(3/2:ℝ) ≠ 0 := by positivity
+    field_simp
 
-lemma W_tendsto (C r : ℝ) (hC : 0 < C * (C + 4 * r)) :
-    Tendsto (fun s => W C r s ^ (-((3 : ℝ) / 2))) (𝓝[<] 1) (𝓝 (((C + 4 * r) / C) ^ ((3 : ℝ) / 2))) := by
-  have hC4 : C + 4 * r ≠ 0 := by rintro h; rw [h] at hC; simp at hC
-  have hC0 : C ≠ 0 := by rintro h; rw [h] at hC; simp at hC
-  have hW1 : W C r 1 = C / (C + 4 * r) := by simp [W]
-  have hpos : 0 < C / (C + 4 * r) := by
-    have : C / (C + 4 * r) = C * (C + 4 * r) / (C + 4 * r) ^ 2 := by field_simp
-    rw [this]; positivity
-  have hcont : ContinuousAt (fun s => W C r s ^ (-((3 : ℝ) / 2))) 1 := by
-    apply ContinuousAt.rpow_const
-    · unfold W; fun_prop
-    · left; rw [hW1]; exact hpos.ne'
-  have := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Iio 1))
-  convert this using 2
-  rw [hW1, Real.rpow_neg hpos.le, ← Real.inv_rpow hpos.le, inv_div]
+noncomputable def sp (p : ℕ) (f : ℕ → ℝ) (m : ℕ) : ℝ := if p ∣ m then f (m/p) else 0
 
-lemma sig_tendsto (p : ℕ) (hp : 1 ≤ p) (C r : ℝ) (hC : 0 < C * (C + 4 * r)) :
-    Tendsto (sig p C r) (𝓝[<] 1) (𝓝[<] 1) := by
-  have hC0 : C ≠ 0 := by rintro h; rw [h] at hC; simp at hC
-  rw [tendsto_nhdsWithin_iff]
-  constructor
-  · have h1 : sig p C r 1 = 1 := by simp [sig, hC0]
-    have hcont : ContinuousAt (sig p C r) 1 := by
-      unfold sig
-      apply ContinuousAt.pow
-      apply ContinuousAt.div (by fun_prop) (by fun_prop)
-      simpa using hC0
-    have := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Iio 1))
-    rwa [h1] at this
-  · filter_upwards [Ioo_mem_nhdsLT (show (0 : ℝ) < 1 by norm_num)] with s hs
-    obtain ⟨hb0, hb1, -⟩ := base_facts C r s hC hs
-    show sig p C r s < 1
-    exact pow_lt_one₀ hb0.le hb1 (by omega)
+lemma sp_sum {p : ℕ} (hp : 0 < p) (f g : ℕ → ℝ) (n : ℕ) :
+    (∑ m ∈ range n, g m * sp p f m) =
+    ∑ j ∈ (range n).filter (fun j => p*j < n), g (p*j) * f j := by
+  rw [show (∑ m ∈ range n, g m * sp p f m) = ∑ m ∈ (range n).filter (fun m => p ∣ m), g m * f (m/p) by
+    rw [sum_filter]; simp only [sp, mul_ite, mul_zero]]
+  symm
+  refine sum_bij (fun j _ => p*j) ?_ ?_ ?_ ?_
+  · intro j hj
+    simp only [mem_filter, mem_range] at hj ⊢
+    exact ⟨hj.2, dvd_mul_right p j⟩
+  · intro i hi j hj e
+    exact Nat.eq_of_mul_eq_mul_left hp e
+  · intro m hm
+    simp only [mem_filter, mem_range] at hm ⊢
+    obtain ⟨j, rfl⟩ := hm.2
+    exact ⟨j, ⟨lt_of_le_of_lt (by simpa using Nat.mul_le_mul_right j hp) hm.1, hm.1⟩, rfl⟩
+  · intro j hj
+    rw [Nat.mul_div_cancel_left _ hp]
 
-lemma boundary_term (p : ℕ) (hp : 1 ≤ p) (A B C r : ℝ) (hC : 0 < C * (C + 4 * r)) (L : ℝ)
-    (hL : Tendsto (fun n => ∑ k ∈ Finset.range n, lhsTerm p A B C k) atTop (𝓝 L)) :
-    Tendsto (fun s => E A B C r s * F p C (sig p C r s)) (𝓝[<] 1) (𝓝 0) := by
-  have hC4 : C + 4 * r ≠ 0 := by rintro h; rw [h] at hC; simp at hC
-  have hC0 : C ≠ 0 := by rintro h; rw [h] at hC; simp at hC
-  set e0 := -(2 * A * r - 4 * B * r + 4 * ((2 * A - 4 * B) / C) * r ^ 2) / (C + 4 * r)
-  have hE : ∀ s, E A B C r s = (1 - s) * e0 := by
-    intro s
-    have hD : (2 * A - 4 * B) / C * C = 2 * A - 4 * B := div_mul_cancel₀ _ hC0
-    have hy : 1 / (C + 4 * r) * (C + 4 * r) = 1 := one_div_mul_cancel hC4
-    simp only [E, W, e0]
-    rw [div_eq_mul_one_div s, div_eq_mul_one_div (C + 4 * r * (1 - s)), div_eq_mul_one_div (-_)]
-    linear_combination B * hy - 1 / (C + 4 * r) * r * hD
-  have hw : 0 < C / (C + 4 * r) := by
-    have : C / (C + 4 * r) = C * (C + 4 * r) / (C + 4 * r) ^ 2 := by field_simp
-    rw [this]; positivity
-  by_cases hAB : A = 0 ∧ B = 0
-  · obtain ⟨rfl, rfl⟩ := hAB
-    simp [E]
-  have hlo := (abel_little_o p hp A B C hC0 hAB L hL).comp (sig_tendsto p hp C r hC)
-  have hbd : IsBoundedUnder (· ≤ ·) (𝓝[<] (1 : ℝ))
-      (norm ∘ fun s => e0 * ((1 - s) / (1 - sig p C r s))) := by
-    refine ⟨|e0| * (1 + C / (C + 4 * r)), ?_⟩
-    simp only [eventually_map]
-    filter_upwards [Ioo_mem_nhdsLT (show (0 : ℝ) < 1 by norm_num)] with s hs
-    obtain ⟨hb0, hb1, hW⟩ := base_facts C r s hC hs
-    set b := s * C / (C + 4 * r * (1 - s))
-    have hbp : b ^ p ≤ b := pow_le_of_le_one hb0.le hb1.le (by omega)
-    have h1 : 0 < 1 - b := by linarith
-    have hq0 : 0 ≤ (1 - s) / (1 - b ^ p) := div_nonneg (sub_pos.2 hs.2).le (by linarith)
-    have hq1 : (1 - s) / (1 - b ^ p) ≤ (1 - s) / (1 - b) :=
-      div_le_div_of_nonneg_left (sub_pos.2 hs.2).le h1 (by linarith)
-    have hWle : W C r s ≤ 1 + C / (C + 4 * r) := by
-      have : W C r s = s * (C / (C + 4 * r)) + (1 - s) := by
-        simp only [W]; field_simp; ring
-      rw [this]; nlinarith [hs.1, hs.2]
-    show ‖e0 * ((1 - s) / (1 - b ^ p))‖ ≤ |e0| * (1 + C / (C + 4 * r))
-    rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hq0]
-    exact mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg _)
-  have := hlo.zero_mul_isBoundedUnder_le hbd
-  refine this.congr' ?_
-  filter_upwards [Ioo_mem_nhdsLT (show (0 : ℝ) < 1 by norm_num)] with s hs
-  obtain ⟨hb0, hb1, -⟩ := base_facts C r s hC hs
-  have h1 : 1 - sig p C r s ≠ 0 :=
-    (sub_pos.2 (pow_lt_one₀ hb0.le hb1 (by omega))).ne'
-  simp only [Function.comp, hE]
-  field_simp
+lemma sp_limit {p : ℕ} (hp : 0 < p) (f g : ℕ → ℝ) (L : ℝ)
+    (h : Tendsto (S (fun j => g (p*j) * f j)) atTop (𝓝 L)) :
+    Tendsto (S (fun m => g m * sp p f m)) atTop (𝓝 L) := by
+  have hd : Tendsto (fun n : ℕ => (n+p-1)/p) atTop atTop := by
+    refine tendsto_atTop.2 fun b => eventually_atTop.2 ⟨b*p, ?_⟩
+    intro n hn
+    exact (Nat.le_div_iff_mul_le hp).2 (by omega)
+  refine (h.comp hd).congr fun n => ?_
+  dsimp [Function.comp_def, S]
+  rw [sp_sum hp]
+  congr 1
+  ext j
+  simp only [mem_range, mem_filter]
+  have he : j < (n+p-1)/p ↔ (j+1)*p ≤ n+p-1 := by
+    rw [← Nat.le_div_iff_mul_le hp]; omega
+  rw [he, Nat.add_mul, Nat.mul_comm j p]
+  have hh : j ≤ p*j := by simpa using Nat.mul_le_mul_right j hp
+  omega
 
-end OMA.P_mo_338826
+lemma cscale (C : ℝ) (m : ℕ) : c m * (4/C)^m = (m.centralBinom : ℝ)/C^m := by
+  rw [c, div_pow, div_mul_div_comm, mul_comm ((4:ℝ)^m) (C^m), mul_div_mul_right _ _ (by positivity)]
 
-open Filter Topology OMA.P_mo_338826 in
+lemma Tsp {p : ℕ} (hp : 0 < p) (C D r q : ℝ) (f : ℕ → ℝ)
+    (hd : (1-q)*(4/C) = 4/D) (hq : q = (4/D)*r) (n : ℕ) :
+    T 0 q (fun m => c m * (4/C)^m * sp p f m) n =
+      ((2*n).choose n : ℝ) / D^n * (∑ j ∈ range (n+1), (n.choose (p*j) : ℝ) * r^(n-p*j) * f j) := by
+  rw [TU]
+  have ha : (fun m => c m * (4/C)^m * sp p f m / c m) =
+      (fun m => (4/C)^m * sp p f m) := by
+    funext m
+    field_simp [(cpos m).ne']
+  rw [ha]
+  have he : U (1-q) q (fun m => (4/C)^m * sp p f m) n = (4/D)^n *
+      ∑ m ∈ range (n+1), (n.choose m : ℝ) * r^(n-m) * sp p f m := by
+    rw [U, mul_sum]
+    apply sum_congr rfl
+    intro m hm
+    have hmn : m ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hm)
+    calc
+      _ = (n.choose m : ℝ) * ((1-q)*(4/C))^m * q^(n-m) * sp p f m := by rw [mul_pow]; ring
+      _ = _ := by
+        rw [hd, hq, mul_pow]
+        have hpow : (4/D)^m * (4/D)^(n-m) = (4/D)^n := by rw [← pow_add, Nat.add_sub_of_le hmn]
+        linear_combination ((n.choose m:ℝ)*r^(n-m)*sp p f m)*hpow
+  rw [he, ← mul_assoc, cscale, sp_sum hp]
+  simp only [Nat.centralBinom]
+  congr 1
+  rw [sum_filter]
+  apply sum_congr rfl
+  intro j hj
+  by_cases hj' : p*j < n+1
+  · simp [hj']
+  · simp [hj', Nat.choose_eq_zero_of_lt (show n < p*j by omega)]
+end OMA.Mo338826
+
+open OMA.Mo338826
+set_option maxHeartbeats 400000 in
 theorem OMA.solution : type_of% @OMA.S_mo_338826.main := by
   intro p hp A B C r hC L R hL hR
-  have h1 := Real.tendsto_tsum_powerSeries_nhdsWithin_lt hR
-  have h2 := (Real.tendsto_tsum_powerSeries_nhdsWithin_lt hL).comp (sig_tendsto p hp C r hC)
-  have h3 := (W_tendsto C r hC).mul (h2.add (boundary_term p hp A B C r hC L hL))
-  have h4 : Tendsto (fun s => ∑' k, OMA.S_mo_338826.rhsTerm p A B C r k * s ^ k) (𝓝[<] 1)
-      (𝓝 (((C + 4 * r) / C) ^ ((3 : ℝ) / 2) * (L + 0))) := by
-    refine h3.congr' ?_
-    filter_upwards [Ioo_mem_nhdsLT (show (0 : ℝ) < 1 by norm_num)] with s hs
-    rw [gen_identity p hp A B C r hC L R hL hR s hs]
-    rfl
-  have := tendsto_nhds_unique h1 h4
-  rw [this]; ring
+  let D := C+4*r
+  let q := 4*r/D
+  let E := B-A/2
+  have hc : C ≠ 0 := by intro hz; simp [hz] at hC
+  have hD : D ≠ 0 := by intro hz; change 0 < C*D at hC; simp [hz] at hC
+  have hd : 1-q = C/D := by dsimp [q]; field_simp; dsimp [D]; ring
+  have hdpos : 0 < 1-q := by
+    rw [hd, div_pos_iff]
+    exact mul_pos_iff.mp hC
+  have hql : q < 1 := by linarith
+  let f (j : ℕ) : ℝ := ((2*j).choose j : ℝ)*((p*j).choose j : ℝ)
+  let a (m : ℕ) : ℝ := c m * (4/C)^m * sp p f m
+  let g (m : ℕ) : ℝ := (A*w m+E)*(c m*(4/C)^m)
+  have hl : Tendsto (S (W A E a)) atTop (𝓝 L) := by
+    have h : Tendsto (S (fun j => g (p*j)*f j)) atTop (𝓝 L) := by
+      refine hL.congr fun n => ?_
+      apply sum_congr rfl
+      intro j hj
+      dsimp [g, f]
+      rw [cscale]
+      simp only [OMA.S_mo_338826.lhsTerm, Nat.cast_mul, Nat.centralBinom, w, E]
+      ring
+    refine (sp_limit hp f g L h).congr fun n => ?_
+    apply sum_congr rfl
+    intro m hm
+    dsimp [W,a,g]
+    ring
+  have hds : (1-q)*(4/C) = 4/D := by rw [hd]; field_simp
+  have hqs : q = (4/D)*r := by dsimp [q]; ring
+  have hw (n : ℕ) : A*w n+E/(1-q) = A*n+B-(2*A-4*B)/C*r := by
+    rw [hd]; dsimp [D, E, w]; field_simp; ring
+  have hr : Tendsto (S (W A (E/(1-q)) (T 0 q a))) atTop (𝓝 R) := by
+    refine hR.congr fun n => ?_
+    apply sum_congr rfl
+    intro k hk
+    rw [W, hw, Tsp hp C D r q f hds hqs]
+    simp only [OMA.S_mo_338826.rhsTerm, Nat.cast_mul, f]
+    have he : (∑ j ∈ range (k+1), r^(k-p*j) * ((k.choose (p*j) : ℝ) * ((2*j).choose j : ℝ) * ((p*j).choose j : ℝ))) =
+        ∑ j ∈ range (k+1), (k.choose (p*j) : ℝ)*r^(k-p*j)*(((2*j).choose j : ℝ)*((p*j).choose j : ℝ)) := by
+      apply sum_congr rfl
+      intro j hj
+      ring
+    rw [he]
+    change _ / D^k = _
+    ring
+  have he := Tgeneral q hql a A E L R hl hr
+  rw [Real.rpow_neg hdpos.le, ← Real.inv_rpow hdpos.le, hd, inv_div, mul_comm] at he
+  exact he

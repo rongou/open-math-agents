@@ -29,13 +29,13 @@ theorem key (A : PowerSeries ℤ) (B : ℕ → PowerSeries ℤ) (hA0 : constantC
       have h2 : 2 ∣ ∑ n ∈ Icc 1 (m + 1), coeff (m + 1) ((1 + X) * (A + 1) * B n) :=
         dvd_sum fun n _ => by
           rw [mul_comm (1 + X), mul_assoc, coeff_mul]
-          exact dvd_sum fun p _ => dvd_mul_of_dvd_left (heven p.1) _
+          exact dvd_sum fun p _ => (heven p.1).mul_right _
       have := h1 m
       omega
-  have := hmod4 r
-  rwa [map_add, coeff_one, if_neg (by omega), add_zero] at this
+  simpa [hr.ne'] using hmod4 r
 
 end OMA.P_oeis_a381363
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a381363.main :=
   fun A h0 hE => OMA.P_oeis_a381363.key A _ h0 hE
+

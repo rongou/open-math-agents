@@ -7,7 +7,7 @@ import OMAStatements.S_oeis_a008407
 
 open OMA.S_oeis_a008407
 
-lemma OMA.width_bound_a008407 : a 5 ≤ 4 := by
+lemma OMA.b : a 5 ≤ 4 := by
   apply Nat.sInf_le
   refine ⟨Finset.range 5, ?_, ?_, ?_, ?_⟩
   · simp
@@ -20,13 +20,13 @@ lemma OMA.width_bound_a008407 : a 5 ≤ 4 := by
     intro s hs
     exact ne_of_lt (Nat.mod_lt s hp.pos)
 
-lemma OMA.harmonic_bound_a008407 : 1 < H 5 := by
+lemma OMA.c : 1 < H 5 := by
   norm_num [H, show Finset.Icc 1 5 = {1, 2, 3, 4, 5} by decide]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a008407.main) := by
   intro h
   have hpos := (h.2 5 (by norm_num)).1
-  have hb : (a 5 : ℝ) ≤ 4 := by exact_mod_cast OMA.width_bound_a008407
-  have hh := OMA.harmonic_bound_a008407
+  have hb : (a 5 : ℝ) ≤ 4 := by exact_mod_cast OMA.b
+  have hh := OMA.c
   norm_num at hpos
   linarith

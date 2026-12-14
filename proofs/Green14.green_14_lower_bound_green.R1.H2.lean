@@ -12,13 +12,9 @@ For `r ≥ 3` we have `log r ≥ 1`, so `(log r) ^ (4 / 3 - o r) ≤ (log r) ^ (
 exponentials compare with constant `1`.
 -/
 
-namespace Green14CompareStep
-
 open Filter Topology
 
-theorem compare : ∀ c : ℝ, 0 < c → ∀ o : ℕ → ℝ,
-  (fun (r : ℕ) => exp (c * (log r) ^ (4 / 3 - o r))) =O[atTop]
-    fun (r : ℕ) => exp (c * (log r) ^ (2 - o r)) := by
+theorem OMA.solution : OMA.R_Green14_green_14_lower_bound_green_R1.H2 := by
   intro c hc o
   refine Asymptotics.IsBigO.of_bound 1 ?_
   filter_upwards [eventually_ge_atTop 3] with r hr
@@ -32,8 +28,3 @@ theorem compare : ∀ c : ℝ, 0 < c → ∀ o : ℕ → ℝ,
   have hpow : log (r : ℝ) ^ (4 / 3 - o r) ≤ log (r : ℝ) ^ (2 - o r) :=
     rpow_le_rpow_of_exponent_le hlog (by linarith)
   exact mul_le_mul_of_nonneg_left hpow hc.le
-
-end Green14CompareStep
-
-theorem OMA.solution : OMA.R_Green14_green_14_lower_bound_green_R1.H2 :=
-  Green14CompareStep.compare

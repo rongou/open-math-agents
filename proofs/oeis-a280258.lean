@@ -1,6 +1,15 @@
 import OMAStatements.S_oeis_a280258
 import Mathlib
 
+/-!
+# A280258: parity by pairing divisors
+
+This shortens caa1982's merged proof, retaining its totative-parity and
+even-divisor reductions. The square/divisor-cardinality step is replaced by
+the involution `d ↦ n/d`, applied to a constant sum in `ZMod 2`.
+No new mathematical result is claimed.
+-/
+
 open OMA.S_oeis_a280258
 
 
@@ -77,73 +86,56 @@ theorem even_div_even (m : ℕ) (hm : 1 ≤ m) :
       exact ⟨⟨Nat.mul_dvd_mul_left 2 he, by omega⟩, by omega⟩
   rw [this, Finset.card_image_of_injective _ (fun x y h => by simpa using h)]
 
-theorem tau_odd (m : ℕ) (hm : 1 ≤ m) : (m.divisors).card % 2 = 1 ↔ ∃ k, m = k ^ 2 := by
-  set D := m.divisors
-  have hsplit : D.card = (D.filter (fun d => d * d < m)).card + (D.filter (fun d => m < d * d)).card +
-      (D.filter (fun d => d * d = m)).card := by
-    have h1 := Finset.card_filter_add_card_filter_not (s := D) (p := fun d => d * d < m)
-    have h2 := Finset.card_filter_add_card_filter_not (s := D.filter (fun d => ¬ d * d < m))
-      (p := fun d => m < d * d)
-    rw [Finset.filter_filter, Finset.filter_filter] at h2
-    have e1 : D.filter (fun d => ¬ d * d < m ∧ m < d * d) = D.filter (fun d => m < d * d) := by
-      apply Finset.filter_congr; intro d _; constructor
-      · rintro ⟨-, h⟩; exact h
-      · intro h; exact ⟨by omega, h⟩
-    have e2 : D.filter (fun d => ¬ d * d < m ∧ ¬ m < d * d) = D.filter (fun d => d * d = m) := by
-      apply Finset.filter_congr; intro d _; constructor
-      · rintro ⟨h1, h2⟩; omega
-      · intro h; exact ⟨by omega, by omega⟩
-    rw [e1, e2] at h2
-    omega
-  have hAB : (D.filter (fun d => d * d < m)).card = (D.filter (fun d => m < d * d)).card := by
-    apply Finset.card_bij (fun d _ => m / d)
+lemma paired_even {n : ℕ} (hn : n ≠ 0) (s : Finset ℕ)
+    (hd : ∀ d ∈ s, d ∣ n) (hi : ∀ d ∈ s, n/d ∈ s)
+    (hf : ∀ d ∈ s, n/d ≠ d) : Even s.card := by
+  rw [← ZMod.natCast_eq_zero_iff_even]
+  have h : ∑ _ ∈ s, (1 : ZMod 2) = 0 := by
+    apply Finset.sum_involution (fun d _ => n/d)
+    · intros; decide
+    · intro d h _; exact hf d h
+    · exact hi
+    · intro d h; exact Nat.div_div_self (hd d h) hn
+  simpa using h
+
+theorem tau_odd (n : ℕ) (hn : 1 ≤ n) : n.divisors.card % 2 = 1 ↔ ∃ k, n = k^2 := by
+  let S := n.divisors.filter (fun d => d*d ≠ n)
+  let T := n.divisors.filter (fun d => d*d = n)
+  have he : Even S.card := by
+    apply paired_even (n := n) (by omega)
+    · intro d hd; exact Nat.dvd_of_mem_divisors (Finset.mem_filter.mp hd).1
     · intro d hd
-      simp only [Finset.mem_filter, Nat.mem_divisors, D] at hd ⊢
-      obtain ⟨⟨hdm, -⟩, hlt⟩ := hd
-      obtain ⟨c, hc⟩ := hdm
-      have hd0 : 0 < d := by rcases Nat.eq_zero_or_pos d with h | h <;> [simp [h] at hc; exact h] <;> omega
-      rw [hc, Nat.mul_div_cancel_left _ hd0]
-      refine ⟨⟨⟨d, by ring⟩, by omega⟩, ?_⟩
-      have : d < c := by nlinarith
-      nlinarith
-    · intro d1 hd1 d2 hd2 h
-      simp only [Finset.mem_filter, Nat.mem_divisors, D] at hd1 hd2
-      rw [← Nat.div_div_self hd1.1.1 (by omega), h, Nat.div_div_self hd2.1.1 (by omega)]
-    · intro e he
-      simp only [Finset.mem_filter, Nat.mem_divisors, D] at he
-      obtain ⟨⟨hem, -⟩, hlt⟩ := he
-      obtain ⟨c, hc⟩ := hem
-      have he0 : 0 < e := by rcases Nat.eq_zero_or_pos e with h | h <;> [simp [h] at hc; exact h] <;> omega
-      refine ⟨c, ?_, ?_⟩
-      · simp only [Finset.mem_filter, Nat.mem_divisors, D]
-        refine ⟨⟨⟨e, by rw [hc]; ring⟩, by omega⟩, ?_⟩
-        have : c < e := by nlinarith
-        nlinarith
-      · rw [hc, Nat.mul_div_cancel _ (by
-          rcases Nat.eq_zero_or_pos c with h | h
-          · subst h; simp at hc; omega
-          · exact h)]
-  have hC : (D.filter (fun d => d * d = m)).card ≤ 1 := by
-    apply Finset.card_le_one.2
+      obtain ⟨hd,hne⟩ := Finset.mem_filter.mp hd
+      have hdn := Nat.dvd_of_mem_divisors hd
+      have hprod := Nat.mul_div_cancel' hdn
+      have hp : 0 < n/d := Nat.div_pos (Nat.le_of_dvd hn hdn) (Nat.pos_of_mem_divisors hd)
+      apply Finset.mem_filter.mpr
+      refine ⟨Nat.mem_divisors.mpr ⟨Nat.div_dvd_of_dvd hdn,by omega⟩,?_⟩
+      intro hsq
+      have : d=n/d := by nlinarith
+      exact hne (by nlinarith)
+    · intro d hd heq
+      obtain ⟨hd,hne⟩ := Finset.mem_filter.mp hd
+      have hprod := Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hd)
+      exact hne (by nlinarith)
+  have hsplit : T.card+S.card=n.divisors.card := by
+    simpa [S,T] using Finset.card_filter_add_card_filter_not (s := n.divisors)
+      (p := fun d => d*d=n)
+  have ht : T.card ≤ 1 := by
+    apply Finset.card_le_one.mpr
     intro x hx y hy
-    simp only [Finset.mem_filter] at hx hy
-    have : x * x = y * y := by rw [hx.2, hy.2]
-    nlinarith [Nat.mul_self_le_mul_self_iff (m := x) (n := y), Nat.mul_self_lt_mul_self_iff (m := x) (n := y)]
-  constructor
-  · intro hodd
-    have : (D.filter (fun d => d * d = m)).card = 1 := by omega
-    obtain ⟨k, hk⟩ := Finset.card_eq_one.1 this
-    have hkmem : k ∈ D.filter (fun d => d * d = m) := by rw [hk]; exact Finset.mem_singleton_self k
-    simp only [Finset.mem_filter] at hkmem
-    exact ⟨k, by rw [sq]; exact hkmem.2.symm⟩
-  · rintro ⟨k, hk⟩
-    have hmem : k ∈ D.filter (fun d => d * d = m) := by
-      simp only [Finset.mem_filter, Nat.mem_divisors, D]
-      exact ⟨⟨⟨k, by rw [hk]; ring⟩, by omega⟩, by rw [hk]; ring⟩
-    have : (D.filter (fun d => d * d = m)).card = 1 := by
-      have := Finset.card_pos.2 ⟨k, hmem⟩
-      omega
-    omega
+    have hx := (Finset.mem_filter.mp hx).2
+    have hy := (Finset.mem_filter.mp hy).2
+    nlinarith
+  have hnonempty : T.Nonempty ↔ ∃ k, n=k^2 := by
+    constructor
+    · rintro ⟨k,hk⟩
+      exact ⟨k,by simpa [sq] using (Finset.mem_filter.mp hk).2.symm⟩
+    · rintro ⟨k,rfl⟩
+      exact ⟨k,Finset.mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨by simp [sq],by omega⟩,by ring⟩⟩
+  rw [← hnonempty,← Finset.card_pos]
+  rw [Nat.even_iff] at he
+  omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a280258.main := by
   intro n hn

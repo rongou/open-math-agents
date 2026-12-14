@@ -4,195 +4,144 @@ import Mathlib
 open Matrix NormedSpace
 open scoped Matrix.Norms.L2Operator
 
-namespace OMA_mo_387043_proof
+namespace OMA.P387043
 
-private lemma exp_smul_hermitian {n : ℕ} {A : Matrix (Fin n) (Fin n) ℝ} (hA : A.IsHermitian)
-    (s : ℝ) :
-    exp (s • A) =
-      (hA.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ) *
-        diagonal (fun i => Real.exp (s * hA.eigenvalues i)) *
+theorem exp_herm {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (hA : A.IsHermitian) (s : ℝ) :
+    exp (s • A) = (hA.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ) *
+      diagonal (fun i => Real.exp (s * hA.eigenvalues i)) *
         star (hA.eigenvectorUnitary : Matrix (Fin n) (Fin n) ℝ) := by
-  let U : Matrix (Fin n) (Fin n) ℝ := hA.eigenvectorUnitary
-  let u : (Matrix (Fin n) (Fin n) ℝ)ˣ :=
-    Units.mk U (star U) (Unitary.coe_mul_star_self hA.eigenvectorUnitary)
-      (Unitary.coe_star_mul_self hA.eigenvectorUnitary)
-  have hspec : A = (u : Matrix (Fin n) (Fin n) ℝ) * diagonal hA.eigenvalues *
-      ((u⁻¹ : (Matrix (Fin n) (Fin n) ℝ)ˣ) : Matrix (Fin n) (Fin n) ℝ) := by
-    simpa [u, U, Unitary.conjStarAlgAut_apply, Function.comp_def] using hA.spectral_theorem
-  have hsA : s • A = (u : Matrix (Fin n) (Fin n) ℝ) *
-      diagonal (fun i => s * hA.eigenvalues i) *
-      ((u⁻¹ : (Matrix (Fin n) (Fin n) ℝ)ˣ) : Matrix (Fin n) (Fin n) ℝ) := by
-    conv_lhs => rw [hspec]
-    rw [← smul_mul_assoc, ← mul_smul_comm]
+  set U : Matrix (Fin n) (Fin n) ℝ := ↑hA.eigenvectorUnitary with hUdef
+  have hU : star U * U = 1 := Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.2
+  have hU' : U * star U = 1 := Unitary.mul_star_self_of_mem hA.eigenvectorUnitary.2
+  have hinv : U⁻¹ = star U := Matrix.inv_eq_left_inv hU
+  have hunit : IsUnit U := ⟨⟨U, star U, hU', hU⟩, rfl⟩
+  have hs : s • A = U * diagonal (fun i => s * hA.eigenvalues i) * U⁻¹ := by
+    conv_lhs => rw [hA.spectral_theorem]
+    rw [Unitary.conjStarAlgAut_apply, hinv, ← hUdef]
+    rw [← Matrix.smul_mul, ← Matrix.mul_smul]
     congr 2
     ext i j
-    by_cases h : i = j <;> simp [h]
-  conv_lhs => rw [hsA]
-  rw [Matrix.exp_units_conj, Matrix.exp_diagonal]
-  have hexp : exp (fun i => s * hA.eigenvalues i) =
-      fun i => Real.exp (s * hA.eigenvalues i) := by
-    rw [Pi.exp_def]
-    ext i
-    rw [Real.exp_eq_exp_ℝ]
-  rw [hexp]
-  rfl
+    by_cases hij : i = j
+    · subst hij; simp
+    · simp [diagonal_apply, hij]
+  rw [hs, exp_conj _ _ hunit, exp_diagonal, hinv]
+  congr 2
+  funext i
+  rw [Pi.exp_def, Real.exp_eq_exp_ℝ]
 
-private lemma entry_abs_le_l2_opNorm {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) (i j : Fin n) :
-    |M i j| ≤ ‖M‖ := by
-  let e : EuclideanSpace ℝ (Fin n) := WithLp.toLp 2 (Pi.single j (1 : ℝ))
-  have he : ‖e‖ = 1 := by
-    rw [EuclideanSpace.norm_eq]
-    have hsum : ∑ k : Fin n, ‖e.ofLp k‖ ^ 2 = 1 := by
-      simp [e, Pi.single_apply]
-    rw [hsum, Real.sqrt_one]
-  have h1 : |M i j| = ‖(Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M e).ofLp i‖ := by
-    simp [e, Matrix.mulVec_single, MulOpposite.op_one]
-  have h2 : ‖(Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M e).ofLp i‖ ≤
-      ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M e‖ :=
-    PiLp.norm_apply_le _ i
-  have h3 : ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M e‖ ≤
-      ‖Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M‖ * ‖e‖ :=
-    ContinuousLinearMap.le_opNorm _ e
-  rw [he, mul_one, Matrix.l2_opNorm_toEuclideanCLM] at h3
-  exact h1 ▸ h2.trans h3
+theorem entry_le {n : ℕ} (X : Matrix (Fin n) (Fin n) ℝ) (j : Fin n) : |X j j| ≤ ‖X‖ := by
+  have h := X.l2_opNorm_mulVec (EuclideanSpace.single j 1)
+  have h2 := PiLp.norm_apply_le ((EuclideanSpace.equiv (Fin n) ℝ).symm
+    (X *ᵥ (EuclideanSpace.single j (1 : ℝ)))) j
+  simp at h h2
+  exact h2.trans h
 
-private lemma l2_opNorm_le_sum_abs {n : ℕ} (M : Matrix (Fin n) (Fin n) ℝ) :
-    ‖M‖ ≤ ∑ i, ∑ j, |M i j| := by
-  set S : ℝ := ∑ i, ∑ j, |M i j|
-  have hS : 0 ≤ S := Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => abs_nonneg _
-  rw [← Matrix.l2_opNorm_toEuclideanCLM M]
-  refine ContinuousLinearMap.opNorm_le_bound _ hS fun x => ?_
-  refine (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hS (norm_nonneg x))).mp ?_
-  rw [EuclideanSpace.norm_sq_eq]
-  have hrow : ∀ i : Fin n,
-      ‖(Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M x).ofLp i‖ ≤ (∑ j, |M i j|) * ‖x‖ := by
-    intro i
-    rw [Matrix.ofLp_toEuclideanCLM, Real.norm_eq_abs, Matrix.mulVec, dotProduct]
-    calc |∑ j, M i j * x.ofLp j|
-        ≤ ∑ j, |M i j * x.ofLp j| := Finset.abs_sum_le_sum_abs _ _
-      _ = ∑ j, |M i j| * ‖x.ofLp j‖ := by
-            refine Finset.sum_congr rfl fun j _ => ?_
-            rw [abs_mul, Real.norm_eq_abs]
-      _ ≤ ∑ j, |M i j| * ‖x‖ := Finset.sum_le_sum fun j _ =>
-            mul_le_mul_of_nonneg_left (PiLp.norm_apply_le x j) (abs_nonneg _)
-      _ = (∑ j, |M i j|) * ‖x‖ := (Finset.sum_mul _ _ _).symm
-  have hsq_sum : ∑ i : Fin n, (∑ j, |M i j|) ^ 2 ≤ S ^ 2 := by
-    calc ∑ i : Fin n, (∑ j, |M i j|) ^ 2
-        = ∑ i : Fin n, (∑ j, |M i j|) * (∑ j, |M i j|) := by
-            refine Finset.sum_congr rfl fun i _ => sq _
-      _ ≤ ∑ i : Fin n, (∑ j, |M i j|) * S := by
-            refine Finset.sum_le_sum fun i _ => ?_
-            refine mul_le_mul_of_nonneg_left ?_ (Finset.sum_nonneg fun j _ => abs_nonneg _)
-            exact Finset.single_le_sum (f := fun k => ∑ j, |M k j|)
-              (fun k _ => Finset.sum_nonneg fun j _ => abs_nonneg _)
-              (Finset.mem_univ i)
-      _ = S * S := (Finset.sum_mul _ _ _).symm
-      _ = S ^ 2 := (sq S).symm
-  calc ∑ i : Fin n, ‖(Matrix.toEuclideanCLM (n := Fin n) (𝕜 := ℝ) M x).ofLp i‖ ^ 2
-      ≤ ∑ i : Fin n, ((∑ j, |M i j|) * ‖x‖) ^ 2 := by
-          refine Finset.sum_le_sum fun i _ => ?_
-          exact pow_le_pow_left₀ (norm_nonneg _) (hrow i) 2
-    _ = (∑ i : Fin n, (∑ j, |M i j|) ^ 2) * ‖x‖ ^ 2 := by
-          simp_rw [mul_pow, ← Finset.sum_mul]
-    _ ≤ S ^ 2 * ‖x‖ ^ 2 := mul_le_mul_of_nonneg_right hsq_sum (sq_nonneg _)
-    _ = (S * ‖x‖) ^ 2 := (mul_pow S ‖x‖ 2).symm
+theorem term_le (t : ℝ) (ht : 0 ≤ t) (a b c w1 w2 : ℝ) (h1 : w1 ≠ 0 → a + b ≤ 0)
+    (h2 : w2 ≠ 0 → a + c ≤ 0) :
+    |Real.exp (t / 2 * b) * w1 * Real.exp (t * a) * w2 * Real.exp (t / 2 * c)| ≤ |w1| * |w2| := by
+  by_cases hw1 : w1 = 0
+  · simp [hw1]
+  by_cases hw2 : w2 = 0
+  · simp [hw2]
+  have e : Real.exp (t / 2 * b) * w1 * Real.exp (t * a) * w2 * Real.exp (t / 2 * c) =
+      Real.exp (t / 2 * ((a + b) + (a + c))) * (w1 * w2) := by
+    rw [show t / 2 * ((a + b) + (a + c)) = t / 2 * b + t * a + t / 2 * c by ring,
+      Real.exp_add, Real.exp_add]
+    ring
+  rw [e, abs_mul, abs_mul, abs_of_pos (Real.exp_pos _)]
+  have hle : Real.exp (t / 2 * ((a + b) + (a + c))) ≤ 1 := by
+    rw [Real.exp_le_one_iff]
+    have := h1 hw1
+    have := h2 hw2
+    nlinarith
+  nlinarith [abs_nonneg w1, abs_nonneg w2, mul_nonneg (abs_nonneg w1) (abs_nonneg w2)]
 
-end OMA_mo_387043_proof
+theorem norm_le_entries {n : ℕ} (X : Matrix (Fin n) (Fin n) ℝ) :
+    ‖X‖ ≤ ∑ j, ∑ k, |X j k| * ‖(single j k (1 : ℝ) : Matrix (Fin n) (Fin n) ℝ)‖ := by
+  conv_lhs => rw [matrix_eq_sum_single X]
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun j _ => ?_)
+  refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun k _ => ?_)
+  have : (single j k (X j k) : Matrix (Fin n) (Fin n) ℝ) = X j k • single j k (1 : ℝ) := by
+    rw [smul_single, smul_eq_mul, mul_one]
+  rw [this, norm_smul, Real.norm_eq_abs]
 
+end OMA.P387043
+
+open OMA.P387043 in
 theorem OMA.solution : type_of% @OMA.S_mo_387043.main := by
   intro n A B hA hB
-  let UA : Matrix (Fin n) (Fin n) ℝ := hA.eigenvectorUnitary
-  let UB : Matrix (Fin n) (Fin n) ℝ := hB.eigenvectorUnitary
-  let W : Matrix (Fin n) (Fin n) ℝ := star UA * UB
-  let Y : ℝ → Matrix (Fin n) (Fin n) ℝ := fun t =>
-    diagonal (fun i => Real.exp ((t / 2) * hA.eigenvalues i)) * W *
-      diagonal (fun j => Real.exp ((t / 2) * hB.eigenvalues j))
-  have hnorm_eq : ∀ t : ℝ,
-      ‖exp ((t / 2) • B) * exp (t • A) * exp ((t / 2) • B)‖ = ‖Y t‖ ^ 2 := by
+  obtain ⟨U, hUdef⟩ : ∃ U : Matrix (Fin n) (Fin n) ℝ, U = ↑hA.eigenvectorUnitary := ⟨_, rfl⟩
+  obtain ⟨V, hVdef⟩ : ∃ V : Matrix (Fin n) (Fin n) ℝ, V = ↑hB.eigenvectorUnitary := ⟨_, rfl⟩
+  have hV : star V * V = 1 := by rw [hVdef]; exact Unitary.star_mul_self_of_mem hB.eigenvectorUnitary.2
+  have hV' : V * star V = 1 := by rw [hVdef]; exact Unitary.mul_star_self_of_mem hB.eigenvectorUnitary.2
+  rw [← hUdef, ← hVdef]
+  obtain ⟨W, hW⟩ : ∃ W, W = star U * V := ⟨_, rfl⟩
+  rw [← hW]
+  let Nt : ℝ → Matrix (Fin n) (Fin n) ℝ := fun t => Matrix.of fun j k =>
+    ∑ i, Real.exp (t / 2 * hB.eigenvalues j) * W i j * Real.exp (t * hA.eigenvalues i) * W i k * Real.exp (t / 2 * hB.eigenvalues k)
+  have hM : ∀ t : ℝ, exp ((t / 2) • B) * exp (t • A) * exp ((t / 2) • B) = V * Nt t * star V := by
     intro t
-    have hsplit : t • A = (t / 2) • A + (t / 2) • A := by
-      rw [← add_smul]
-      congr 1
-      ring
-    have hexpA : exp (t • A) = exp ((t / 2) • A) * exp ((t / 2) • A) := by
-      rw [hsplit, Matrix.exp_add_of_commute _ _ (Commute.refl _)]
-    have hEA : (exp ((t / 2) • A))ᴴ = exp ((t / 2) • A) := by
-      rw [← Matrix.exp_conjTranspose, conjTranspose_smul, star_trivial, hA.eq]
-    have hEB : (exp ((t / 2) • B))ᴴ = exp ((t / 2) • B) := by
-      rw [← Matrix.exp_conjTranspose, conjTranspose_smul, star_trivial, hB.eq]
-    let X : Matrix (Fin n) (Fin n) ℝ := exp ((t / 2) • A) * exp ((t / 2) • B)
-    have hM : exp ((t / 2) • B) * exp (t • A) * exp ((t / 2) • B) = Xᴴ * X := by
-      dsimp only [X]
-      rw [conjTranspose_mul, hEA, hEB, hexpA]
-      simp only [Matrix.mul_assoc]
-    have hX : X = UA * Y t * star UB := by
-      dsimp only [X, Y, W, UA, UB]
-      rw [OMA_mo_387043_proof.exp_smul_hermitian hA (t / 2),
-        OMA_mo_387043_proof.exp_smul_hermitian hB (t / 2)]
-      simp only [Matrix.mul_assoc]
-    have hXnorm : ‖X‖ = ‖Y t‖ := by
-      rw [hX]
-      have h1 : ‖UA * Y t * star UB‖ = ‖UA * Y t‖ := by
-        simpa [UB, Unitary.coe_star] using
-          CStarRing.norm_mul_coe_unitary (UA * Y t) (star hB.eigenvectorUnitary)
-      have h2 : ‖UA * Y t‖ = ‖Y t‖ :=
-        CStarRing.norm_coe_unitary_mul hA.eigenvectorUnitary (Y t)
-      exact h1.trans h2
-    rw [hM, Matrix.l2_opNorm_conjTranspose_mul_self, hXnorm, sq]
-  have hYentry : ∀ (t : ℝ) (i j : Fin n),
-      Y t i j = W i j * Real.exp ((t / 2) * (hA.eigenvalues i + hB.eigenvalues j)) := by
-    intro t i j
-    simp only [Y, Matrix.mul_diagonal, Matrix.diagonal_mul]
-    rw [mul_add, Real.exp_add]
-    ring
+    rw [exp_herm B hB, exp_herm A hA, ← hUdef, ← hVdef]
+    have hN : Nt t = diagonal (fun j => Real.exp (t / 2 * hB.eigenvalues j)) * star W *
+        diagonal (fun i => Real.exp (t * hA.eigenvalues i)) * W * diagonal (fun j => Real.exp (t / 2 * hB.eigenvalues j)) := by
+      ext j k
+      rw [mul_diagonal, mul_apply]
+      simp only [Nt, of_apply, mul_diagonal, diagonal_mul, star_apply, star_trivial,
+        Finset.sum_mul]
+    rw [hN, hW, star_mul, star_star]
+    simp only [Matrix.mul_assoc]
+  have hN : ∀ t : ℝ, Nt t = star V * (exp ((t / 2) • B) * exp (t • A) * exp ((t / 2) • B)) * V := by
+    intro t
+    rw [hM, ← Matrix.mul_assoc, ← Matrix.mul_assoc, hV, Matrix.one_mul, Matrix.mul_assoc, hV,
+      Matrix.mul_one]
   constructor
-  · rintro ⟨C, hC⟩ i j hWij
-    by_contra hnot
-    have hpos : 0 < hA.eigenvalues i + hB.eigenvalues j := lt_of_not_ge hnot
-    set α : ℝ := hA.eigenvalues i + hB.eigenvalues j
-    have hW2 : 0 < (W i j) ^ 2 := sq_pos_of_ne_zero hWij
-    set t : ℝ := max 0 ((max C 0 + 1) / ((W i j) ^ 2 * α))
-    have ht0 : 0 ≤ t := le_max_left _ _
-    have ht1 : (max C 0 + 1) / ((W i j) ^ 2 * α) ≤ t := le_max_right _ _
-    have hden_pos : 0 < (W i j) ^ 2 * α := mul_pos hW2 hpos
-    have hmul_ge : max C 0 + 1 ≤ (W i j) ^ 2 * (t * α) := by
-      have h1 := (div_le_iff₀ hden_pos).mp ht1
+  · rintro ⟨C, hC⟩ i j hij
+    by_contra hpos
+    push Not at hpos
+    set s := hA.eigenvalues i + hB.eigenvalues j
+    set w := W i j ^ 2
+    have hw : 0 < w := by positivity
+    set K := ‖star V‖ * C * ‖V‖
+    have hbound : ∀ t : ℝ, 0 ≤ t → Real.exp (t * s) * w ≤ K := by
+      intro t ht
+      have h1 : Nt t j j ≤ K := by
+        refine (le_abs_self _).trans ((entry_le _ j).trans ?_)
+        rw [hN t]
+        refine (l2_opNorm_mul _ _).trans ?_
+        refine (mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _)).trans ?_
+        exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (hC t ht) (norm_nonneg _))
+          (norm_nonneg _)
+      have h2 : Real.exp (t * s) * w ≤ Nt t j j := by
+        have e : ∀ i', Real.exp (t / 2 * hB.eigenvalues j) * W i' j * Real.exp (t * hA.eigenvalues i') * W i' j *
+            Real.exp (t / 2 * hB.eigenvalues j) = Real.exp (t * (hA.eigenvalues i' + hB.eigenvalues j)) * W i' j ^ 2 := by
+          intro i'
+          rw [show t * (hA.eigenvalues i' + hB.eigenvalues j) = t / 2 * hB.eigenvalues j + t * hA.eigenvalues i' + t / 2 * hB.eigenvalues j by ring,
+            Real.exp_add, Real.exp_add]
+          ring
+        simp only [Nt, of_apply, e]
+        exact Finset.single_le_sum (f := fun i' => Real.exp (t * (hA.eigenvalues i' + hB.eigenvalues j)) * W i' j ^ 2)
+          (fun i' _ => by positivity) (Finset.mem_univ i)
       linarith
-    have hexp_ge : 1 + t * α ≤ Real.exp (t * α) := by
-      linarith [Real.add_one_le_exp (t * α)]
-    have hYsq : (Y t i j) ^ 2 = (W i j) ^ 2 * Real.exp (t * α) := by
-      rw [hYentry t i j, mul_pow, ← Real.exp_nat_mul]
-      congr 2
-      push_cast
-      ring
-    have hle_norm : (Y t i j) ^ 2 ≤ ‖Y t‖ ^ 2 := by
-      have h1 := OMA_mo_387043_proof.entry_abs_le_l2_opNorm (Y t) i j
-      calc (Y t i j) ^ 2 = |Y t i j| ^ 2 := (sq_abs _).symm
-        _ ≤ ‖Y t‖ ^ 2 := pow_le_pow_left₀ (abs_nonneg _) h1 2
-    have hbound : ‖Y t‖ ^ 2 ≤ C := by
-      rw [← hnorm_eq t]
-      exact hC t ht0
-    have hbig : C < (W i j) ^ 2 * Real.exp (t * α) := by
-      have h1 : (W i j) ^ 2 * (1 + t * α) ≤ (W i j) ^ 2 * Real.exp (t * α) :=
-        mul_le_mul_of_nonneg_left hexp_ge hW2.le
-      have hCmax : C ≤ max C 0 := le_max_left _ _
-      nlinarith
-    linarith [hYsq ▸ hle_norm]
-  · intro hcond
-    refine ⟨(∑ i, ∑ j, |W i j|) ^ 2, fun t ht => ?_⟩
-    rw [hnorm_eq t]
-    have hYle : ‖Y t‖ ≤ ∑ i, ∑ j, |W i j| := by
-      refine (OMA_mo_387043_proof.l2_opNorm_le_sum_abs (Y t)).trans ?_
-      refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => ?_
-      rw [hYentry t i j, abs_mul, abs_of_pos (Real.exp_pos _)]
-      by_cases hWij : W i j = 0
-      · simp [hWij]
-      · have hle0 : hA.eigenvalues i + hB.eigenvalues j ≤ 0 := hcond i j hWij
-        have harg : (t / 2) * (hA.eigenvalues i + hB.eigenvalues j) ≤ 0 :=
-          mul_nonpos_of_nonneg_of_nonpos (by linarith) hle0
-        have hexp_le : Real.exp ((t / 2) * (hA.eigenvalues i + hB.eigenvalues j)) ≤ 1 :=
-          Real.exp_le_one_iff.mpr harg
-        calc |W i j| * Real.exp ((t / 2) * (hA.eigenvalues i + hB.eigenvalues j))
-            ≤ |W i j| * 1 := mul_le_mul_of_nonneg_left hexp_le (abs_nonneg _)
-          _ = |W i j| := mul_one _
-    exact pow_le_pow_left₀ (norm_nonneg _) hYle 2
+    have hK : 0 ≤ K := by
+      have := hbound 0 le_rfl
+      have : 0 < Real.exp (0 * s) * w := by positivity
+      linarith
+    have ht : 0 ≤ (K / w + 1) / s := by positivity
+    have := hbound _ ht
+    have h3 := Real.add_one_le_exp ((K / w + 1) / s * s)
+    rw [div_mul_cancel₀ _ hpos.ne'] at h3 this
+    have h4 : K / w * w = K := div_mul_cancel₀ _ hw.ne'
+    nlinarith [mul_le_mul_of_nonneg_right h3 hw.le]
+  · intro h
+    refine ⟨‖V‖ * (∑ j, ∑ k, (∑ i, |W i j| * |W i k|) *
+      ‖(single j k (1 : ℝ) : Matrix (Fin n) (Fin n) ℝ)‖) * ‖star V‖, fun t ht => ?_⟩
+    rw [hM]
+    refine (l2_opNorm_mul _ _).trans ?_
+    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+    refine (l2_opNorm_mul _ _).trans ?_
+    refine mul_le_mul_of_nonneg_left ?_ (norm_nonneg _)
+    refine (norm_le_entries _).trans (Finset.sum_le_sum fun j _ => Finset.sum_le_sum fun k _ => ?_)
+    refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
+    simp only [Nt, of_apply]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
+    exact term_le t ht (hA.eigenvalues i) (hB.eigenvalues j) (hB.eigenvalues k) (W i j) (W i k) (h i j) (h i k)

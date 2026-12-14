@@ -1,73 +1,51 @@
 import OMAStatements.S_arxiv_2405_00947
 import Mathlib
-
-namespace OMA.P_arxiv_2405_00947
-
-open scoped InnerProductSpace Matrix
-open OMA.S_arxiv_2405_00947
-
-theorem transpose_inner {m n : ℕ} (M : Matrix (Fin m) (Fin n) ℝ)
-    (y : EuclideanSpace ℝ (Fin m)) (x : EuclideanSpace ℝ (Fin n)) :
-    ⟪Mᵀ.toEuclideanLin y, x⟫_ℝ = ⟪y, M.toEuclideanLin x⟫_ℝ := by
-  have h : Mᵀ = Mᴴ := (Matrix.conjTranspose_eq_transpose_of_trivial M).symm
-  rw [h, Matrix.toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_left]
-
-theorem quad_hasFDerivAt {m : ℕ} (M : Matrix (Fin m) (Fin m) ℝ) (hM : Mᵀ = M)
-    (x : EuclideanSpace ℝ (Fin m)) :
-    HasFDerivAt (fun b : EuclideanSpace ℝ (Fin m) => ⟪b, M.toEuclideanLin b⟫_ℝ)
-      (InnerProductSpace.toDual ℝ _ ((2 : ℝ) • M.toEuclideanLin x)) x := by
-  let T : EuclideanSpace ℝ (Fin m) →L[ℝ] EuclideanSpace ℝ (Fin m) :=
-    LinearMap.toContinuousLinearMap M.toEuclideanLin
-  have hT : ∀ v, T v = M.toEuclideanLin v := fun v => rfl
-  have h1 := (hasFDerivAt_id x).inner ℝ (T.hasFDerivAt (x := x))
-  refine h1.congr_fderiv ?_
-  ext h
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
-    fderivInnerCLM_apply, ContinuousLinearMap.id_apply, InnerProductSpace.toDual_apply_apply, hT,
-    id]
-  have hs : ⟪x, M.toEuclideanLin h⟫_ℝ = ⟪M.toEuclideanLin x, h⟫_ℝ := by
-    rw [← transpose_inner, hM]
-  rw [hs, real_inner_comm h, inner_smul_left]
-  simp only [RCLike.conj_to_real]
-  ring_nf
-  linarith [real_inner_comm (M.toEuclideanLin x) h, real_inner_comm h (M.toEuclideanLin x)]
-
-theorem solution_main : type_of% @OMA.S_arxiv_2405_00947.main := by
+open Matrix OMA.S_arxiv_2405_00947 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2405_00947.main := by
   intro m n L B₁ B₂ β demand current hL
-  have hLt : Lᵀ = L := by
-    have := hL.isHermitian
-    rw [Matrix.IsHermitian, Matrix.conjTranspose_eq_transpose_of_trivial] at this
-    exact this
-  constructor
-  · rw [hasGradientAt_iff_hasFDerivAt]
-    let S : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin m) :=
-      LinearMap.toContinuousLinearMap B₂.toEuclideanLin
-    have hS : ∀ v, S v = B₂.toEuclideanLin v := fun v => rfl
-    have ha : HasFDerivAt (fun ε => B₁ + S ε) S 0 := S.hasFDerivAt.const_add B₁
-    have hq := quad_hasFDerivAt L hLt B₁
-    have h0 : B₁ + S 0 = B₁ := by simp
-    rw [← h0] at hq
-    have hc := hq.comp (0 : EuclideanSpace ℝ (Fin n)) ha
-    rw [h0] at hc
-    have hfun : gramianObjective L B₁ B₂ =
-        (fun b : EuclideanSpace ℝ (Fin m) => ⟪b, L.toEuclideanLin b⟫_ℝ) ∘
-          (fun ε => B₁ + S ε) := by
-      funext ε
-      simp only [gramianObjective, Function.comp_apply, hS]
-    rw [hfun]
-    refine hc.congr_fderiv ?_
+  have key : ∀ (k : ℕ) (M : Matrix (Fin k) (Fin k) ℝ), M.IsHermitian →
+      ∀ (f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin k))
+        (f' : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin k)) (z : EuclideanSpace ℝ (Fin n)),
+      HasFDerivAt f f' z →
+      HasFDerivAt (fun ε => inner ℝ (f ε) (M.toEuclideanLin (f ε)))
+        ((2 : ℝ) • (innerSL ℝ (M.toEuclideanLin (f z))).comp f') z := by
+    intro k M hM f f' z hf
+    have hsym := Matrix.isSymmetric_toEuclideanLin_iff.2 hM
+    have hg : HasFDerivAt (fun ε => M.toEuclideanLin (f ε))
+        ((LinearMap.toContinuousLinearMap M.toEuclideanLin).comp f') z :=
+      (LinearMap.toContinuousLinearMap M.toEuclideanLin).hasFDerivAt.comp z hf
+    have hi := HasFDerivAt.inner (𝕜 := ℝ) hf hg
+    refine hi.congr_fderiv ?_
     ext h
-    simp only [ContinuousLinearMap.comp_apply, InnerProductSpace.toDual_apply_apply, hS,
-      inner_smul_left, RCLike.conj_to_real]
-    rw [transpose_inner]
-  · rw [hasGradientAt_iff_hasFDerivAt]
-    have hD : (Matrix.diagonal β)ᵀ = Matrix.diagonal β := Matrix.diagonal_transpose β
-    have hq := quad_hasFDerivAt (Matrix.diagonal β) hD (current - demand)
-    have ha : HasFDerivAt (fun c : EuclideanSpace ℝ (Fin n) => c - demand)
+    simp only [ContinuousLinearMap.comp_apply, fderivInnerCLM_apply,
+      ContinuousLinearMap.prod_apply, LinearMap.coe_toContinuousLinearMap',
+      ContinuousLinearMap.smul_apply, innerSL_apply_apply, smul_eq_mul]
+    rw [← hsym, real_inner_comm (f' h)]
+    ring
+  have hLh : L.IsHermitian := hL.1
+  have hDh : (Matrix.diagonal β).IsHermitian := by
+    simp [Matrix.IsHermitian, Matrix.diagonal_conjTranspose]
+  constructor
+  · have hf : HasFDerivAt (fun ε => B₁ + B₂.toEuclideanLin ε)
+        (LinearMap.toContinuousLinearMap B₂.toEuclideanLin) 0 :=
+      (LinearMap.toContinuousLinearMap B₂.toEuclideanLin).hasFDerivAt.const_add B₁
+    have h := key m L hLh _ _ 0 hf
+    rw [hasGradientAt_iff_hasFDerivAt]
+    refine h.congr_fderiv ?_
+    ext w
+    have e1 : ∀ v, inner ℝ (B₂ᵀ.toEuclideanLin v) w = inner ℝ v (B₂.toEuclideanLin w) := by
+      intro v
+      rw [← Matrix.conjTranspose_eq_transpose_of_trivial,
+        Matrix.toEuclideanLin_conjTranspose_eq_adjoint, LinearMap.adjoint_inner_left]
+    simp only [ContinuousLinearMap.smul_apply, ContinuousLinearMap.comp_apply,
+      innerSL_apply_apply, LinearMap.coe_toContinuousLinearMap', smul_eq_mul,
+      InnerProductSpace.toDual_apply_apply, real_inner_smul_left, map_zero, add_zero, e1]
+  · have hf : HasFDerivAt (fun c : EuclideanSpace ℝ (Fin n) => c - demand)
         (ContinuousLinearMap.id ℝ _) current := (hasFDerivAt_id current).sub_const demand
-    have hc := hq.comp current ha
-    exact hc
-end OMA.P_arxiv_2405_00947
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2405_00947.main :=
-  OMA.P_arxiv_2405_00947.solution_main
+    have h := key n (Matrix.diagonal β) hDh _ _ current hf
+    rw [hasGradientAt_iff_hasFDerivAt]
+    refine h.congr_fderiv ?_
+    ext w
+    simp only [ContinuousLinearMap.smul_apply, ContinuousLinearMap.comp_apply,
+      innerSL_apply_apply, smul_eq_mul, ContinuousLinearMap.id_apply,
+      InnerProductSpace.toDual_apply_apply, real_inner_smul_left]

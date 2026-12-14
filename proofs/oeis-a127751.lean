@@ -19,27 +19,22 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a127751.main := by
       · rw [show (2 * m + 1 + 1) / 2 = m + 1 by omega] at ih
         rw [show (2 * m + 1 + 1 + 1) / 2 = m + 1 by omega, sum_Ico_succ_top (by omega), ih, re]; omega
   intro N n
-  have hM : triangle N *ᵥ (fun k : Fin N => (r k : ℚ)) = fun _ => 1 := by
-    funext i
+  have hM : triangle N *ᵥ (fun k => r k) = fun _ => 1 := by
+    funext ⟨i, hi⟩
     simp only [mulVec, dotProduct, triangle, ite_mul, zero_mul]
     rw [Fin.sum_univ_eq_sum_range
-      (fun x => if x ≤ (i : ℕ) ∧ (i : ℕ) ≤ 2 * x then 1 / (3 * (i : ℚ) + 1) * (r x : ℚ) else 0),
-      ← sum_filter, ← mul_sum, show (range N).filter (fun x => x ≤ (i : ℕ) ∧ (i : ℕ) ≤ 2 * x)
-      = Ico (((i : ℕ) + 1) / 2) ((i : ℕ) + 1) by ext x; simp; omega, ← Nat.cast_sum, B]
+      (fun x => if x ≤ i ∧ i ≤ 2 * x then 1 / (3 * (i : ℚ) + 1) * r x else 0),
+      ← sum_filter, ← mul_sum, show (range N).filter (fun x => x ≤ i ∧ i ≤ 2 * x)
+      = Ico ((i + 1) / 2) (i + 1) by ext x; simp; omega, ← Nat.cast_sum, B]
     push_cast
     field_simp
   have hU : IsUnit (triangle N).det := by
-    rw [det_of_isLowerTriangular _ fun i j (h : i < j) => by
-      have : (i : ℕ) < j := h; simp only [triangle]; rw [if_neg (by omega)],
-      isUnit_iff_ne_zero, prod_ne_zero_iff]
-    intro i _
-    simp only [triangle, le_refl, true_and]
-    rw [if_pos (by omega)]
-    positivity
+    rw [det_of_isLowerTriangular (triangle N) fun i j (h : (i : ℕ) < j) => by simp only [triangle]; rw [if_neg (by omega)]]
+    simp [triangle, prod_ne_zero_iff, show ∀ i, i ≤ 2 * i by omega]
+    intro; positivity
   refine ⟨r n, ?_, ?_⟩
-  · have := congrFun (show (triangle N)⁻¹ *ᵥ (fun _ => (1 : ℚ)) = _ by
+  · simpa [a, mulVec, dotProduct] using congrFun (show (triangle N)⁻¹ *ᵥ (fun _ => 1) = _ by
       rw [← hM, mulVec_mulVec, nonsing_inv_mul _ hU, one_mulVec]) n
-    simpa [a, mulVec, dotProduct] using this
   · norm_cast
     unfold A035263
     induction (n : ℕ) using Nat.strong_induction_on with

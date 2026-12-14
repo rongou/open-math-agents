@@ -8,12 +8,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_262946.main) := by
   letI : Algebra ℤ[X] ℤ := (evalRingHom (0 : ℤ)).toAlgebra
   haveI : IsScalarTower ℤ ℤ[X] ℤ := IsScalarTower.of_algebraMap_eq' (by ext; simp)
   obtain ⟨d, hd⟩ := h ℤ ℤ[X] ℤ ℤ
-  have hx := hd (X : ℤ[X])
-  have hz := hd (0 : ℤ[X])
-  rw [show algebraMap ℤ[X] ℤ X = 0 by change eval 0 X = 0; simp] at hx
-  simp only [map_zero, TensorProduct.tmul_zero] at hz
-  rw [hz] at hx
+  have hx := hd X
+  rw [show algebraMap ℤ[X] ℤ X = 0 by change eval 0 X = 0; simp,
+    show d 0 = 0 by simpa using hd 0] at hx
   have e := congrArg (fun z => TensorProduct.rid ℤ[X] ℤ (LinearMap.baseChange ℤ (derivative' (R := ℤ)).liftKaehlerDifferential z)) hx
   simp only [map_zero] at e
   rw [LinearMap.baseChange_tmul (derivative' (R := ℤ)).liftKaehlerDifferential (1 : ℤ), Derivation.liftKaehlerDifferential_comp_D, derivative'_apply, derivative_X, TensorProduct.rid_tmul, one_smul] at e
   exact zero_ne_one e
+

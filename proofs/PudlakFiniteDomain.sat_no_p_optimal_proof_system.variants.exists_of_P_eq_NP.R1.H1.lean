@@ -2,6 +2,8 @@ import OMAReductions.R_PudlakFiniteDomain_sat_no_p_optimal_proof_system_variants
 import Mathlib.Algebra.Polynomial.Basic
 import Mathlib.Computability.TuringMachine.Computable
 
+-- First Lean proof by @ezrafayet, GuillaumeBAUD-coder/open-math-agents PR #1356.
+
 /-! A polynomial-time decider yields a polynomial-time retraction onto its language. -/
 
 open Turing Computability ComplexityTheory
@@ -228,10 +230,8 @@ lemma iterate_embed (n : ℕ) (c : TM2.Cfg M.Γ M.Λ M.σ) (save : List Bool)
         rwa [hM] at hk
       exact step_embed c' save hl
 
-lemma none_iter {σ : Type} (f : σ → Option σ) (m : ℕ) : (flip bind f)^[m] none = none := by
-  induction m with
-  | zero => rfl
-  | succ m ih => rw [Function.iterate_succ_apply', ih]; rfl
+lemma none_iter {σ : Type} (f : σ → Option σ) (m : ℕ) :
+    (flip bind f)^[m] none = none := Function.iterate_fixed rfl m
 
 lemma isSome_iterate_le {σ : Type} {f : σ → Option σ} {o : Option σ} {b : σ} {m n : ℕ}
     (h : (flip bind f)^[n] o = some b) (hm : m ≤ n) : ((flip bind f)^[m] o).isSome := by
@@ -265,14 +265,13 @@ lemma step_dup_cons (v : M.σ) (o : Option Bool) (b : Bool) (rest save rev : Lis
     (S : ∀ k, List (M.Γ k)) :
     (N M e eOut const).step (cfg .dup (v, o) (b :: rest) save rev [] S) =
       some (cfg .dup (v, some b) rest (b :: save) (b :: rev) [] S) := by
-  show some (TM2.stepAux (prog M e eOut const (Sum.inr .dup)) (v, o)
-    (mk (b :: rest) save rev [] S)) = _
+  show some (TM2.stepAux (prog M e eOut const (Sum.inr .dup)) (v, o) _) = _
   simp [prog, TM2.stepAux, mk, upd_inp, upd_save, upd_rev, cfg]; rfl
 
 lemma step_dup_nil (v : M.σ) (o : Option Bool) (save rev : List Bool) (S : ∀ k, List (M.Γ k)) :
     (N M e eOut const).step (cfg .dup (v, o) [] save rev [] S) =
       some (cfg .toM (v, none) [] save rev [] S) := by
-  show some (TM2.stepAux (prog M e eOut const (Sum.inr .dup)) (v, o) (mk [] save rev [] S)) = _
+  show some (TM2.stepAux (prog M e eOut const (Sum.inr .dup)) (v, o) _) = _
   simp [prog, TM2.stepAux, mk, upd_inp, cfg]; rfl
 
 lemma dup_run (v : M.σ) (o : Option Bool) (s save rev : List Bool) (S : ∀ k, List (M.Γ k)) :
@@ -294,15 +293,14 @@ lemma step_toM_cons (v : M.σ) (o : Option Bool) (c : Bool) (a save : List Bool)
     (N M e eOut const).step (cfg .toM (v, o) [] save (c :: a) [] S) =
       some (cfg .toM (v, some c) [] save a []
         (Function.update S M.k₀ (e.symm c :: S M.k₀))) := by
-  show some (TM2.stepAux (prog M e eOut const (Sum.inr .toM)) (v, o)
-    (mk [] save (c :: a) [] S)) = _
+  show some (TM2.stepAux (prog M e eOut const (Sum.inr .toM)) (v, o) _) = _
   simp [prog, TM2.stepAux, mk, upd_rev, upd_inr, cfg]; rfl
 
 lemma step_toM_nil (v : M.σ) (o : Option Bool) (save : List Bool) (S : ∀ k, List (M.Γ k)) :
     (N M e eOut const).step (cfg .toM (v, o) [] save [] [] S) =
       some (embed (e := e) (eOut := eOut) (const := const)
         ⟨some M.main, M.initialState, S⟩ save) := by
-  show some (TM2.stepAux (prog M e eOut const (Sum.inr .toM)) (v, o) (mk [] save [] [] S)) = _
+  show some (TM2.stepAux (prog M e eOut const (Sum.inr .toM)) (v, o) _) = _
   simp [prog, TM2.stepAux, mk, upd_rev, cfg, embed]; rfl
 
 lemma toM_run (v : M.σ) (o : Option Bool) (a save : List Bool) (S : ∀ k, List (M.Γ k)) :
@@ -328,28 +326,20 @@ lemma step_read (v : M.σ) (bit : M.Γ M.k₁) (save : List Bool) :
         (cfg .read (v, none) [] save [] [] (Function.update (fun _ => []) M.k₁ [bit])) =
       some (cfg (if eOut bit then Ph.emit else Ph.wipe) (v, some (eOut bit)) [] save [] []
         (fun _ => [])) := by
-  show some (TM2.stepAux (prog M e eOut const (Sum.inr .read)) (v, none)
-    (mk [] save [] [] (Function.update (fun _ => []) M.k₁ [bit]))) = _
-  cases hbit : eOut bit with
-  | false =>
-    simp [prog, TM2.stepAux, mk, upd_inr, cfg, hbit, List.tail]
-    congr 1
-  | true =>
-    simp [prog, TM2.stepAux, mk, upd_inr, cfg, hbit, List.tail]
-    congr 1
+  change some (TM2.stepAux (prog M e eOut const (Sum.inr .read)) (v, none) _) = _
+  cases hbit : eOut bit <;> simp [prog, TM2.stepAux, mk, upd_inr, cfg, hbit] <;> congr 1
 
 lemma step_emit_cons (v : M.σ) (o : Option Bool) (b : Bool) (rest out : List Bool)
     (S : ∀ k, List (M.Γ k)) :
     (N M e eOut const).step (cfg .emit (v, o) [] (b :: rest) [] out S) =
       some (cfg .emit (v, some b) [] rest [] (b :: out) S) := by
-  show some (TM2.stepAux (prog M e eOut const (Sum.inr .emit)) (v, o)
-    (mk [] (b :: rest) [] out S)) = _
+  show some (TM2.stepAux (prog M e eOut const (Sum.inr .emit)) (v, o) _) = _
   simp [prog, TM2.stepAux, mk, upd_save, upd_out, cfg]; rfl
 
 lemma step_emit_nil (v : M.σ) (o : Option Bool) (out : List Bool) (S : ∀ k, List (M.Γ k)) :
     (N M e eOut const).step (cfg .emit (v, o) [] [] [] out S) =
       some ⟨none, (M.initialState, none), mk [] [] [] out S⟩ := by
-  show some (TM2.stepAux (prog M e eOut const (Sum.inr .emit)) (v, o) (mk [] [] [] out S)) = _
+  show some (TM2.stepAux (prog M e eOut const (Sum.inr .emit)) (v, o) _) = _
   simp [prog, TM2.stepAux, mk, upd_save]; rfl
 
 lemma emit_run (v : M.σ) (o : Option Bool) (a out : List Bool) (S : ∀ k, List (M.Γ k)) :
@@ -370,14 +360,13 @@ lemma step_wipe_cons (v : M.σ) (o : Option Bool) (b : Bool) (rest : List Bool)
     (S : ∀ k, List (M.Γ k)) :
     (N M e eOut const).step (cfg .wipe (v, o) [] (b :: rest) [] [] S) =
       some (cfg .wipe (v, some b) [] rest [] [] S) := by
-  show some (TM2.stepAux (prog M e eOut const (Sum.inr .wipe)) (v, o)
-    (mk [] (b :: rest) [] [] S)) = _
+  show some (TM2.stepAux (prog M e eOut const (Sum.inr .wipe)) (v, o) _) = _
   simp [prog, TM2.stepAux, mk, upd_save, cfg]; rfl
 
 lemma step_wipe_nil (v : M.σ) (o : Option Bool) (S : ∀ k, List (M.Γ k)) :
     (N M e eOut const).step (cfg .wipe (v, o) [] [] [] [] S) =
       some (cfg .write (v, none) [] [] [] [] S) := by
-  show some (TM2.stepAux (prog M e eOut const (Sum.inr .wipe)) (v, o) (mk [] [] [] [] S)) = _
+  show some (TM2.stepAux (prog M e eOut const (Sum.inr .wipe)) (v, o) _) = _
   simp [prog, TM2.stepAux, mk, upd_save, cfg]; rfl
 
 lemma wipe_run (v : M.σ) (o : Option Bool) (a : List Bool) (S : ∀ k, List (M.Γ k)) :
@@ -406,7 +395,7 @@ lemma stepAux_pushRev (bits acc : List Bool) (v : M.σ × Option Bool) (S : ∀ 
 lemma step_write (v : M.σ × Option Bool) (S : ∀ k, List (M.Γ k)) :
     (N M e eOut const).step (cfg .write v [] [] [] [] S) =
       some ⟨none, (M.initialState, none), mk [] [] [] const S⟩ := by
-  show some (TM2.stepAux (prog M e eOut const (Sum.inr .write)) v (mk [] [] [] [] S)) = _
+  show some (TM2.stepAux (prog M e eOut const (Sum.inr .write)) v _) = _
   simp only [prog]
   rw [stepAux_pushRev]
   simp [List.reverse_reverse]; rfl
@@ -553,26 +542,14 @@ theorem OMA.solution :
         (((RIn.single hread).trans hwipe).trans (RIn.single hwrite))).mono ?_
       rw [hlen, htime]
       omega
-  have hin : List.map ((Equiv.refl Bool : machine.Γ machine.k₀ ≃ Bool).invFun)
-      (BitstringEncoding.bitEncode w) = input := by
-    simp [input, List.map_id]
-  have hout : List.map ((Equiv.refl Bool : machine.Γ machine.k₁ ≃ Bool).invFun)
-      (BitstringEncoding.bitEncode (if L w then w else fallback)) =
-      if L w then input else BitstringEncoding.bitEncode fallback := by
-    cases h : L w <;> simp [input, h, BitstringEncoding.bitEncode, List.map_id]
   have result : TM2OutputsInTime machine input
       (some (if L w then input else BitstringEncoding.bitEncode fallback))
       ((M.time + 3 * Polynomial.X + 5).eval input.length) :=
     Classical.choice (by
       obtain ⟨n, hle, he⟩ := hrun.mono hbound
       exact ⟨⟨⟨n, he⟩, hle⟩⟩)
-  have hin1 : List.map ((Equiv.refl Bool : machine.Γ machine.k₀ ≃ Bool).invFun)
-      (BitstringEncoding.instList.encode w) = input := hin
-  have hout1 : List.map ((Equiv.refl Bool : machine.Γ machine.k₁ ≃ Bool).invFun)
-      (BitstringEncoding.instList.encode (if L w then w else fallback)) =
-      if L w then input else BitstringEncoding.bitEncode fallback := by
-    cases h : L w <;> simpa [h, input, BitstringEncoding.bitEncode] using hout
-  rw (config := { transparency := .default }) [hin1, hout1]
-  have hlenIn : (BitstringEncoding.instList.encode w).length = input.length := rfl
-  rw (config := { transparency := .default }) [hlenIn]
-  exact result
+  change TM2OutputsInTime machine (List.map id input)
+    (some (List.map id (BitstringEncoding.bitEncode (if L w then w else fallback))))
+    ((M.time + 3 * Polynomial.X + 5).eval input.length)
+  rw (config := { transparency := .default }) [List.map_id, List.map_id]
+  cases h : L w <;> simpa [h, input] using result

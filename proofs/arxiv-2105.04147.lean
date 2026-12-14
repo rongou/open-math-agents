@@ -1,72 +1,42 @@
 import OMAStatements.S_arxiv_2105_04147
-import Mathlib
-
-namespace OMA.P_arxiv_2105_04147
 
 open OMA.S_arxiv_2105_04147
 
-open Classical in
-theorem pw_succ (l : ℕ) (F : ℕ → Letter × Letter) (j : ℕ) :
-    partialWeights l F (j + 1) =
-      (addBit true (if sameClass (F j).1 (F j).2 then (partialWeights l F j).2.1 ∪
-          (partialWeights l F j).2.2 else (partialWeights l F j).1),
-        addBit false (if sameClass (F (j + 1)).1 (F j).1 then (partialWeights l F j).2.1
-          else (partialWeights l F j).2.2 ∪ (partialWeights l F j).1),
-        addBit false (if sameClass (F (j + 1)).2 (F j).2 then (partialWeights l F j).2.2
-          else (partialWeights l F j).2.1 ∪ (partialWeights l F j).1)) := by
-  rfl
-
-theorem disj_tf (s t : Set (List Bool)) : Disjoint (addBit false s) (addBit true t) := by
+private lemma disjoint_addBit_false_true (s t : Set (List Bool)) :
+    Disjoint (addBit false s) (addBit true t) := by
   rw [Set.disjoint_left]
-  rintro x ⟨a, -, rfl⟩ ⟨b, -, hb⟩
-  simp at hb
+  rintro _ ⟨a, _, rfl⟩ ⟨b, _, h⟩
+  exact Bool.noConfusion (List.cons.inj h).1
 
-theorem inv (l : ℕ) (F : ℕ → Letter × Letter) : ∀ i : ℕ,
-    Disjoint (partialWeights l F i).2.1 (partialWeights l F i).1 ∧
-    Disjoint (partialWeights l F i).2.2 (partialWeights l F i).1 ∧
-    ((partialWeights l F i).2.1 ⊆ (partialWeights l F i).2.2 ∨
-      (partialWeights l F i).2.2 ⊆ (partialWeights l F i).2.1) := by
-  intro i
+private lemma addBit_mono (b : Bool) {s t : Set (List Bool)} (h : s ⊆ t) :
+    addBit b s ⊆ addBit b t :=
+  Set.image_mono h
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_2105_04147.main := by
+  intro ℓ F hF i _
   induction i with
   | zero =>
-    have h0 : partialWeights l F 0 =
-      (if l = 1 ∧ ((F 0).1 = .A ∨ (F 0).1 = .B ∨ (F 0).2 = .A ∨ (F 0).2 = .B)
-        then ∅ else {[true]},
-        if (F 0).1 = .O then ∅ else {[false]},
-        if (F 0).2 = .O then ∅ else {[false]}) := by
-      unfold partialWeights
-      rfl
-    rw [h0]
-    dsimp only
+    dsimp only [partialWeights]
+    have hO : (F 0).1 = .O ∨ (F 0).2 = .O := hF.2.1
     refine ⟨?_, ?_, ?_⟩
-    · split_ifs <;> simp
-    · split_ifs <;> simp
-    · split_ifs <;> simp
+    · split_ifs <;> simp [Set.disjoint_singleton]
+    · split_ifs <;> simp [Set.disjoint_singleton]
+    · rcases hO with h1 | h2
+      · left; simp [h1]
+      · right; simp [h2]
   | succ j ih =>
-    rw [pw_succ]
-    dsimp only
-    obtain ⟨-, -, hn⟩ := ih
-    refine ⟨disj_tf _ _, disj_tf _ _, ?_⟩
-    unfold addBit
+    rcases ih (by omega) with ⟨_, _, hnest⟩
+    dsimp only [partialWeights] at hnest ⊢
+    rcases hpw : partialWeights ℓ F j with ⟨bb, ab, ba⟩
+    dsimp only [partialWeights] at hpw
+    rw [hpw] at hnest ⊢
+    refine ⟨disjoint_addBit_false_true _ _, disjoint_addBit_false_true _ _, ?_⟩
     split_ifs
-    · rcases hn with h | h
-      · exact Or.inl (Set.image_mono h)
-      · exact Or.inr (Set.image_mono h)
-    · exact Or.inl (Set.image_mono Set.subset_union_left)
-    · exact Or.inr (Set.image_mono Set.subset_union_left)
-    · rcases hn with h | h
-      · exact Or.inr (Set.image_mono (Set.union_subset_union_left _ h))
-      · exact Or.inl (Set.image_mono (Set.union_subset_union_left _ h))
-
-theorem solution_main : type_of% @OMA.S_arxiv_2105_04147.main := by
-  intro l F _ i _
-  have h := inv l F i
-  revert h
-  generalize partialWeights l F i = p
-  rcases p with ⟨bb, ab, ba⟩
-  exact id
-
-end OMA.P_arxiv_2105_04147
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2105_04147.main :=
-  OMA.P_arxiv_2105_04147.solution_main
+    · rcases hnest with h | h
+      · exact Or.inl (addBit_mono false h)
+      · exact Or.inr (addBit_mono false h)
+    · exact Or.inl (addBit_mono false Set.subset_union_left)
+    · exact Or.inr (addBit_mono false Set.subset_union_left)
+    · rcases hnest with h | h
+      · exact Or.inr (addBit_mono false (Set.union_subset_union_left bb h))
+      · exact Or.inl (addBit_mono false (Set.union_subset_union_left bb h))

@@ -17,17 +17,9 @@ open Finset
 
 /-! ## Part 1: TASEP ladder representation of `b` and 2D quadrant walk -/
 
-lemma sum_Ico_succ_left {α : Type*} [AddCommMonoid α] (f : ℕ → α) {a b : ℕ} (h : a < b) :
-    ∑ i ∈ Finset.Ico a b, f i = f a + ∑ i ∈ Finset.Ico (a + 1) b, f i := by
-  have h1 : Finset.Ico a b = insert a (Finset.Ico (a + 1) b) := by
-    ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-  rw [h1, Finset.sum_insert]
-  simp only [Finset.mem_Ico]; omega
-
 lemma sum_range_eq_zero_add_Ico {α : Type*} [AddCommMonoid α] (f : ℕ → α) {n : ℕ} (h : 0 < n) :
     ∑ i ∈ Finset.range n, f i = f 0 + ∑ i ∈ Finset.Ico 1 n, f i := by
-  have h1 : Finset.range n = Finset.Ico 0 n := by ext x; simp
-  rw [h1, sum_Ico_succ_left f h]
+  rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot h]
 
 def stepD (v : ℕ → ℤ) (k : ℕ) : ℤ :=
   if k = 0 then v 0 else v k + v (k - 1)
@@ -48,36 +40,13 @@ lemma stepE_sum {ι : Type*} (s : Finset ι) (f : ι → ℕ → ℤ) (k : ℕ) 
   simp [stepE, Finset.sum_add_distrib]
 
 lemma stepE_iter_stepD (m : ℕ) (v : ℕ → ℤ) :
-    stepE^[m] (stepD v) = fun k => stepD v k + ∑ j ∈ Finset.Ico 1 (m + 1), stepE^[j] v k := by
+    stepE^[m] (stepD v) = fun k => stepD v k + ∑ j ∈ range m, stepE^[j + 1] v k := by
   induction m with
-  | zero =>
-    funext k
-    simp
+  | zero => simp
   | succ m ih =>
-    rw [Function.iterate_succ_apply', ih]
-    funext k
-    rw [stepE_add, stepE_stepD, stepE_sum]
-    have h1 : ∑ j ∈ Finset.Ico 1 (m + 1), stepE (stepE^[j] v) k =
-        ∑ j ∈ Finset.Ico 2 (m + 2), stepE^[j] v k := by
-      refine Finset.sum_bij (fun j _ => j + 1) ?_ ?_ ?_ ?_
-      · intro j hj
-        simp only [Finset.mem_Ico] at hj ⊢
-        omega
-      · intro j₁ _ j₂ _ h
-        omega
-      · intro j hj
-        simp only [Finset.mem_Ico] at hj
-        refine ⟨j - 1, ?_, by omega⟩
-        simp only [Finset.mem_Ico]
-        omega
-      · intro j _
-        rw [← Function.iterate_succ_apply' stepE j v]
-    rw [h1]
-    have hsplit : ∑ j ∈ Finset.Ico 1 (m + 2), stepE^[j] v k =
-        stepE^[1] v k + ∑ j ∈ Finset.Ico 2 (m + 2), stepE^[j] v k :=
-      sum_Ico_succ_left (fun j => stepE^[j] v k) (by omega)
-    rw [hsplit]
-    simp only [Function.iterate_one]
+    rw [Function.iterate_succ_apply', ih]; funext k
+    simp only [stepE_add, stepE_stepD, stepE_sum, Finset.sum_range_succ',
+      Function.iterate_succ_apply', Function.iterate_zero_apply]
     ring
 
 def vec : ℕ → ℕ → ℤ
@@ -86,21 +55,11 @@ def vec : ℕ → ℕ → ℤ
     if (n + 1) % 2 = 0 then stepE (vec ((n + 1) / 2))
     else stepD (vec ((n + 1) / 2))
 
-lemma stepE_vec_zero : stepE (vec 0) = vec 0 := by
-  funext k
-  cases k <;> simp [stepE, vec]
-
 lemma vec_two_mul (k : ℕ) : vec (2 * k) = stepE (vec k) := by
-  cases k with
-  | zero =>
-    simpa using stepE_vec_zero.symm
-  | succ k =>
-    have hpos : 2 * (k + 1) = (2 * k + 1) + 1 := by omega
-    rw [hpos]
-    conv_lhs => unfold vec
-    have hmod : (2 * k + 1 + 1) % 2 = 0 := by omega
-    have hdiv : (2 * k + 1 + 1) / 2 = k + 1 := by omega
-    simp [hmod, hdiv]
+  rcases k with _ | k
+  · funext k; cases k <;> simp [stepE, vec]
+  rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring, vec]
+  simp [show (2 * k + 1 + 1) / 2 = k + 1 by omega, show (2 * k + 1 + 1) % 2 = 0 by omega]
 
 lemma vec_two_mul_add_one (k : ℕ) : vec (2 * k + 1) = stepD (vec k) := by
   conv_lhs => unfold vec
@@ -121,17 +80,9 @@ lemma b_zero : b 0 = 1 := by
 
 lemma b_rec (m k : ℕ) :
     b (2 ^ m * (2 * k + 1)) = ∑ j ∈ Finset.range (m + 1), b (2 ^ j * k) := by
-  unfold b
-  rw [vec_pow_two_mul, vec_two_mul_add_one, stepE_iter_stepD]
-  simp only [stepD, ↓reduceIte]
-  have hsplit : ∑ j ∈ Finset.range (m + 1), vec (2 ^ j * k) 0 =
-      vec (2 ^ 0 * k) 0 + ∑ j ∈ Finset.Ico 1 (m + 1), vec (2 ^ j * k) 0 :=
-    sum_range_eq_zero_add_Ico (fun j => vec (2 ^ j * k) 0) (by omega)
-  rw [hsplit]
-  simp only [pow_zero, one_mul]
-  congr 1
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [vec_pow_two_mul]
+  simp only [b]
+  rw [vec_pow_two_mul, vec_two_mul_add_one, stepE_iter_stepD, Finset.sum_range_succ']
+  simp [stepD, vec_pow_two_mul, add_comm]
 
 def walk : ℕ → ℕ → ℕ → ℚ
   | 0, i, j => if i = 0 ∧ j = 0 then 1 else 0
@@ -141,74 +92,25 @@ def walk : ℕ → ℕ → ℕ → ℚ
         (if j = 0 then 0 else walk n i (j - 1)) +
         (if i = 0 ∨ j = 0 then 0 else walk n (i - 1) (j - 1)))
 
-lemma walk_succ (n i j : ℕ) :
-    walk (n + 1) i j =
-      (walk n i j + walk n (i + 1) j + walk n i (j + 1) + walk n (i + 1) (j + 1)) +
-      (walk n i j + (if i = 0 then 0 else walk n (i - 1) j) +
-        (if j = 0 then 0 else walk n i (j - 1)) +
-        (if i = 0 ∨ j = 0 then 0 else walk n (i - 1) (j - 1))) := rfl
-
 lemma walk_eq_zero_of_lt (n : ℕ) : ∀ i j : ℕ, n < i ∨ n < j → walk n i j = 0 := by
   induction n with
-  | zero =>
-    intro i j h
-    simp only [walk, ite_eq_right_iff]
-    intro ⟨hi, hj⟩
-    omega
+  | zero => intro i j h; simp [walk]; omega
   | succ n ih =>
-    intro i j h
-    unfold walk
-    have h00 : walk n i j = 0 := ih i j (by omega)
-    have h10 : walk n (i + 1) j = 0 := ih (i + 1) j (by omega)
-    have h01 : walk n i (j + 1) = 0 := ih i (j + 1) (by omega)
-    have h11 : walk n (i + 1) (j + 1) = 0 := ih (i + 1) (j + 1) (by omega)
-    have hm0 : (if i = 0 then (0 : ℚ) else walk n (i - 1) j) = 0 := by
-      split_ifs with hi
-      · rfl
-      · exact ih (i - 1) j (by omega)
-    have h0m : (if j = 0 then (0 : ℚ) else walk n i (j - 1)) = 0 := by
-      split_ifs with hj
-      · rfl
-      · exact ih i (j - 1) (by omega)
-    have hmm : (if i = 0 ∨ j = 0 then (0 : ℚ) else walk n (i - 1) (j - 1)) = 0 := by
-      split_ifs with hij
-      · rfl
-      · exact ih (i - 1) (j - 1) (by omega)
-    rw [h00, h10, h01, h11, hm0, h0m, hmm]
-    ring
+    intro i j h; rw [walk, ih i j (by omega), ih (i + 1) j (by omega), ih i (j + 1) (by omega),
+      ih (i + 1) (j + 1) (by omega)]
+    split_ifs <;> simp [ih _ _ (show n < i - 1 ∨ n < j - 1 by omega), ih _ _ (show n < i ∨ n < j - 1 by omega),
+      ih _ _ (show n < i - 1 ∨ n < j by omega)]
 
 lemma walk_symm (n : ℕ) : ∀ i j : ℕ, walk n i j = walk n j i := by
   induction n with
-  | zero =>
-    intro i j
-    simp only [walk]
-    by_cases h : i = 0 ∧ j = 0
-    · simp [h]
-    · have h' : ¬(j = 0 ∧ i = 0) := fun ⟨hj, hi⟩ => h ⟨hi, hj⟩
-      simp [h, h']
-  | succ n ih =>
-    intro i j
-    unfold walk
-    rw [ih i j, ih (i + 1) j, ih i (j + 1), ih (i + 1) (j + 1)]
-    have h1 : (if i = 0 then (0 : ℚ) else walk n (i - 1) j) =
-        (if i = 0 then (0 : ℚ) else walk n j (i - 1)) := by
-      split_ifs <;> simp [ih]
-    have h2 : (if j = 0 then (0 : ℚ) else walk n i (j - 1)) =
-        (if j = 0 then (0 : ℚ) else walk n (j - 1) i) := by
-      split_ifs <;> simp [ih]
-    have h3 : (if i = 0 ∨ j = 0 then (0 : ℚ) else walk n (i - 1) (j - 1)) =
-        (if j = 0 ∨ i = 0 then (0 : ℚ) else walk n (j - 1) (i - 1)) := by
-      by_cases hi : i = 0 <;> by_cases hj : j = 0 <;> simp [hi, hj, ih]
-    rw [h1, h2, h3]
-    ring
+  | zero => simp [walk, and_comm]
+  | succ n ih => intro i j; simp only [walk, ih, or_comm]; ring
 
 lemma sum_range_two_mul {α : Type*} [AddCommMonoid α] (f : ℕ → α) (m : ℕ) :
     ∑ k ∈ Finset.range (2 * m), f k = ∑ k ∈ Finset.range m, (f (2 * k) + f (2 * k + 1)) := by
   induction m with
   | zero => simp
-  | succ m ih =>
-    have h2 : 2 * (m + 1) = (2 * m + 1) + 1 := by omega
-    rw [h2, Finset.sum_range_succ, Finset.sum_range_succ, ih, Finset.sum_range_succ, add_assoc]
+  | succ m ih => rw [mul_add, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, ih, add_assoc]
 
 lemma sum_vec_mul_eq_walk (n : ℕ) : ∀ i j : ℕ,
     ∑ k ∈ Finset.range (2 ^ n), (vec k i : ℚ) * (vec k j : ℚ) = walk n i j := by
@@ -233,28 +135,7 @@ lemma sum_vec_mul_eq_walk (n : ℕ) : ∀ i j : ℕ,
       rw [vec_two_mul, vec_two_mul_add_one]
       simp only [stepE, stepD, Int.cast_add]
       by_cases hi : i = 0 <;> by_cases hj : j = 0 <;> simp [hi, hj] <;> ring
-    simp_rw [hterm, Finset.sum_add_distrib]
-    unfold walk
-    rw [ih i j, ih (i + 1) j, ih i (j + 1), ih (i + 1) (j + 1)]
-    have h1 : ∑ k ∈ Finset.range (2 ^ n),
-        (if i = 0 then (0 : ℚ) else (vec k (i - 1) : ℚ) * (vec k j : ℚ)) =
-        if i = 0 then 0 else walk n (i - 1) j := by
-      split_ifs with hi
-      · simp
-      · exact ih (i - 1) j
-    have h2 : ∑ k ∈ Finset.range (2 ^ n),
-        (if j = 0 then (0 : ℚ) else (vec k i : ℚ) * (vec k (j - 1) : ℚ)) =
-        if j = 0 then 0 else walk n i (j - 1) := by
-      split_ifs with hj
-      · simp
-      · exact ih i (j - 1)
-    have h3 : ∑ k ∈ Finset.range (2 ^ n),
-        (if i = 0 ∨ j = 0 then (0 : ℚ) else (vec k (i - 1) : ℚ) * (vec k (j - 1) : ℚ)) =
-        if i = 0 ∨ j = 0 then 0 else walk n (i - 1) (j - 1) := by
-      split_ifs with hij
-      · simp
-      · exact ih (i - 1) (j - 1)
-    rw [h1, h2, h3]
+    simp only [hterm, Finset.sum_add_distrib, Finset.sum_ite_irrel, Finset.sum_const_zero, ih, walk]
 
 lemma sum_b_sq_eq_walk (n : ℕ) :
     ∑ i ∈ Finset.range (2 ^ n), (b i : ℚ) ^ 2 = walk n 0 0 := by
@@ -276,8 +157,6 @@ noncomputable def x1 (k : ℤ) : L1 := AddMonoidAlgebra.single k (1 : ℚ)
 noncomputable def xy2 (i j : ℤ) : L2 := AddMonoidAlgebra.single (i, j) (1 : ℚ)
 
 lemma x1_zero : x1 0 = 1 := rfl
-lemma xy2_zero : xy2 0 0 = 1 := rfl
-
 lemma x1_mul (a b : ℤ) : x1 a * x1 b = x1 (a + b) := by
   unfold x1
   rw [AddMonoidAlgebra.single_mul_single, one_mul]
@@ -290,28 +169,11 @@ lemma xy2_mul (a b c d : ℤ) : xy2 a b * xy2 c d = xy2 (a + c) (b + d) := by
 lemma coeff_single_mul {M : Type*} [AddCommGroup M] [DecidableEq M] (m : M) (r : ℚ)
     (f : AddMonoidAlgebra ℚ M) (k : M) :
     (AddMonoidAlgebra.single m r * f).coeff k = r * f.coeff (k - m) := by
-  induction f using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add f g hf hg =>
-    rw [mul_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hf, hg,
-        AddMonoidAlgebra.coeff_add, Finsupp.add_apply, mul_add]
-  | single n s =>
-    rw [AddMonoidAlgebra.single_mul_single, AddMonoidAlgebra.coeff_single,
-        AddMonoidAlgebra.coeff_single, Finsupp.single_apply, Finsupp.single_apply]
-    by_cases h : m + n = k
-    · have h' : n = k - m := eq_sub_iff_add_eq'.mpr h
-      simp [h, h']
-    · have h' : n ≠ k - m := mt eq_sub_iff_add_eq'.mp h
-      simp [h, h']
+  rw [AddMonoidAlgebra.coeff_single_mul_apply, neg_add_eq_sub]
 
 lemma coeff_sum {ι M : Type*} [AddCommGroup M] (s : Finset ι) (f : ι → AddMonoidAlgebra ℚ M)
     (k : M) : (∑ i ∈ s, f i).coeff k = ∑ i ∈ s, (f i).coeff k := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.sum_insert ha, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, ih,
-        Finset.sum_insert ha]
+  simp
 
 def homInl : ℤ →+ ℤ × ℤ where
   toFun i := (i, 0)
@@ -339,7 +201,6 @@ def homPsi : ℤ × ℤ →+ ℤ × ℤ where
   map_add' p q := by ext <;> dsimp <;> ring
 
 noncomputable def embQ1 : ℚ →+* L1 := AddMonoidAlgebra.singleZeroRingHom
-noncomputable def embQ2 : ℚ →+* L2 := AddMonoidAlgebra.singleZeroRingHom
 noncomputable def embX : L1 →+* L2 := AddMonoidAlgebra.mapDomainRingHom ℚ homInl
 noncomputable def embY : L1 →+* L2 := AddMonoidAlgebra.mapDomainRingHom ℚ homInr
 noncomputable def invX1 : L1 →+* L1 := AddMonoidAlgebra.mapDomainRingHom ℚ homNeg
@@ -379,7 +240,6 @@ lemma psi2_single (i j : ℤ) (r : ℚ) :
   rfl
 
 lemma embX_x1 (i : ℤ) : embX (x1 i) = xy2 i 0 := embX_single i 1
-lemma embY_x1 (j : ℤ) : embY (x1 j) = xy2 0 j := embY_single j 1
 lemma invX1_x1 (i : ℤ) : invX1 (x1 i) = x1 (-i) := invX1_single i 1
 lemma phi2_xy2 (i j : ℤ) : phi2 (xy2 i j) = xy2 (-i) (j - i) := phi2_single i j 1
 lemma psi2_xy2 (i j : ℤ) : psi2 (xy2 i j) = xy2 (i - j) (-j) := psi2_single i j 1
@@ -387,71 +247,35 @@ lemma psi2_xy2 (i j : ℤ) : psi2 (xy2 i j) = xy2 (i - j) (-j) := psi2_single i 
 lemma invX1_coeff (f : L1) (k : ℤ) : (invX1 f).coeff k = f.coeff (-k) := by
   induction f using AddMonoidAlgebra.induction_linear with
   | zero => simp
-  | add f g hf hg =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hf, hg,
-        AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+  | add f g hf hg => simp [hf, hg]
   | single i r =>
     rw [invX1_single, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
-        Finsupp.single_apply, Finsupp.single_apply]
-    by_cases h : -i = k
-    · have h' : i = -k := by omega
-      simp [h, h']
-    · have h' : i ≠ -k := by omega
-      simp [h, h']
+      Finsupp.single_apply, Finsupp.single_apply]
+    simp [neg_eq_iff_eq_neg]
 
 lemma embX_coeff (f : L1) (a b : ℤ) :
     (embX f).coeff (a, b) = if b = 0 then f.coeff a else 0 := by
   induction f using AddMonoidAlgebra.induction_linear with
   | zero => simp
-  | add f g hf hg =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hf, hg,
-        AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
-    split_ifs <;> ring
+  | add f g hf hg => simp [hf, hg]; split_ifs <;> simp
   | single i r =>
     rw [embX_single, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
-        Finsupp.single_apply, Finsupp.single_apply]
-    by_cases hb : b = 0
-    · subst hb
-      by_cases ha : i = a <;> simp [ha]
-    · have hne : (i, (0 : ℤ)) ≠ (a, b) := fun h => hb (congrArg Prod.snd h).symm
-      simp [hb, hne]
+      Finsupp.single_apply, Finsupp.single_apply]
+    split_ifs <;> simp_all [Prod.ext_iff, eq_comm]
 
 lemma embY_coeff (f : L1) (a b : ℤ) :
     (embY f).coeff (a, b) = if a = 0 then f.coeff b else 0 := by
   induction f using AddMonoidAlgebra.induction_linear with
   | zero => simp
-  | add f g hf hg =>
-    rw [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hf, hg,
-        AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
-    split_ifs <;> ring
-  | single j r =>
+  | add f g hf hg => simp [hf, hg]; split_ifs <;> simp
+  | single i r =>
     rw [embY_single, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
-        Finsupp.single_apply, Finsupp.single_apply]
-    by_cases ha : a = 0
-    · subst ha
-      by_cases hb : j = b <;> simp [hb]
-    · have hne : ((0 : ℤ), j) ≠ (a, b) := fun h => ha (congrArg Prod.fst h).symm
-      simp [ha, hne]
+      Finsupp.single_apply, Finsupp.single_apply]
+    split_ifs <;> simp_all [Prod.ext_iff, eq_comm]
 
 lemma embQ1_apply (r : ℚ) : embQ1 r = AddMonoidAlgebra.single 0 r := rfl
 
-lemma embX_smul (q : ℚ) (f : L1) : embX (q • f) = q • embX f := by
-  induction f using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add f g hf hg => rw [smul_add, map_add, map_add, hf, hg, smul_add]
-  | single i r =>
-    have hs1 : q • AddMonoidAlgebra.single i r = AddMonoidAlgebra.single i (q * r) := by
-      apply AddMonoidAlgebra.ext; apply Finsupp.ext; intro k
-      simp only [AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, AddMonoidAlgebra.coeff_single,
-        Finsupp.single_apply, smul_eq_mul]
-      split_ifs <;> ring
-    have hs2 : q • AddMonoidAlgebra.single (i, (0 : ℤ)) r =
-        AddMonoidAlgebra.single (i, (0 : ℤ)) (q * r) := by
-      apply AddMonoidAlgebra.ext; apply Finsupp.ext; intro k
-      simp only [AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, AddMonoidAlgebra.coeff_single,
-        Finsupp.single_apply, smul_eq_mul]
-      split_ifs <;> ring
-    rw [hs1, embX_single, embX_single, hs2]
+lemma embX_smul (q : ℚ) (f : L1) : embX (q • f) = q • embX f := map_rat_smul embX q f
 
 lemma phi2_comp_embY : phi2.comp embY = embY := by
   refine RingHom.ext fun f => ?_
@@ -512,103 +336,33 @@ noncomputable def Wd_coeff (n : ℕ) : L1 :=
 lemma W2_coeff_apply (n : ℕ) (a b : ℤ) :
     (W2_coeff n).coeff (a, b) =
       if 0 ≤ a ∧ 0 ≤ b then walk n a.toNat b.toNat else 0 := by
-  unfold W2_coeff
-  rw [coeff_sum]
-  simp_rw [coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  by_cases h : 0 ≤ a ∧ 0 ≤ b
-  · rcases h with ⟨ha, hb⟩
-    have ha' : (a.toNat : ℤ) = a := Int.toNat_of_nonneg ha
-    have hb' : (b.toNat : ℤ) = b := Int.toNat_of_nonneg hb
-    simp only [ha, hb, and_self, ↓reduceIte]
-    by_cases hle : a.toNat < n + 1 ∧ b.toNat < n + 1
-    · rcases hle with ⟨hlt1, hlt2⟩
-      rw [Finset.sum_eq_single a.toNat]
-      · rw [Finset.sum_eq_single b.toNat]
-        · rw [ha', hb']; simp
-        · intro j _ hj
-          have hne : ((a.toNat : ℤ), (j : ℤ)) ≠ (a, b) := by
-            intro heq
-            have : (j : ℤ) = b := congrArg Prod.snd heq
-            omega
-          exact if_neg hne
-        · intro hmem; exact absurd (Finset.mem_range.mpr hlt2) hmem
-      · intro i _ hi
-        refine Finset.sum_eq_zero fun j _ => ?_
-        have hne : ((i : ℤ), (j : ℤ)) ≠ (a, b) := by
-          intro heq
-          have : (i : ℤ) = a := congrArg Prod.fst heq
-          omega
-        exact if_neg hne
-      · intro hmem; exact absurd (Finset.mem_range.mpr hlt1) hmem
-    · have hgt : n < a.toNat ∨ n < b.toNat := by omega
-      rw [walk_eq_zero_of_lt n a.toNat b.toNat hgt]
-      refine Finset.sum_eq_zero fun i hi => Finset.sum_eq_zero fun j hj => ?_
-      have hi' := Finset.mem_range.mp hi
-      have hj' := Finset.mem_range.mp hj
-      have hne : ((i : ℤ), (j : ℤ)) ≠ (a, b) := by
-        intro heq
-        have h1 : (i : ℤ) = a := congrArg Prod.fst heq
-        have h2 : (j : ℤ) = b := congrArg Prod.snd heq
-        omega
-      simp [hne]
-  · simp only [h, ↓reduceIte]
-    refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ => ?_
-    have hne : ((i : ℤ), (j : ℤ)) ≠ (a, b) := by
-      intro heq
-      have h1 : (i : ℤ) = a := congrArg Prod.fst heq
-      have h2 : (j : ℤ) = b := congrArg Prod.snd heq
-      omega
-    simp [hne]
+  simp only [W2_coeff, coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  split_ifs with h
+  · obtain ⟨ha, hb⟩ := h
+    lift a to ℕ using ha
+    lift b to ℕ using hb
+    simp only [Prod.mk.injEq, Nat.cast_inj, ite_and, Finset.sum_ite_irrel, Finset.sum_const_zero,
+      Finset.sum_ite_eq', Finset.mem_range, Int.toNat_natCast]
+    split_ifs <;> first | rfl | exact (walk_eq_zero_of_lt _ _ _ (by omega)).symm
+  · exact Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ => if_neg (by simp; omega)
 
 lemma W1_coeff_apply (n : ℕ) (a : ℤ) :
     (W1_coeff n).coeff a = if 0 ≤ a then walk n a.toNat 0 else 0 := by
-  unfold W1_coeff
-  rw [coeff_sum]
-  simp_rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  by_cases ha : 0 ≤ a
-  · have ha' : (a.toNat : ℤ) = a := Int.toNat_of_nonneg ha
-    simp only [ha, ↓reduceIte]
-    by_cases hlt : a.toNat < n + 1
-    · rw [Finset.sum_eq_single a.toNat]
-      · simp [ha']
-      · intro i _ hi
-        have hne : (i : ℤ) ≠ a := by omega
-        simp [hne]
-      · intro hmem; exact absurd (Finset.mem_range.mpr hlt) hmem
-    · rw [walk_eq_zero_of_lt n a.toNat 0 (Or.inl (by omega))]
-      refine Finset.sum_eq_zero fun i hi => ?_
-      have hi' := Finset.mem_range.mp hi
-      have hne : (i : ℤ) ≠ a := by omega
-      simp [hne]
-  · simp only [ha, ↓reduceIte]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    have hne : (i : ℤ) ≠ a := by omega
-    simp [hne]
+  simp only [W1_coeff, coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  split_ifs with ha
+  · lift a to ℕ using ha
+    simp only [Nat.cast_inj, Finset.sum_ite_eq', Finset.mem_range, Int.toNat_natCast]
+    split_ifs <;> first | rfl | exact (walk_eq_zero_of_lt _ _ _ (by omega)).symm
+  · exact Finset.sum_eq_zero fun i _ => if_neg (by omega)
 
 lemma Wd_coeff_apply (n : ℕ) (a : ℤ) :
     (Wd_coeff n).coeff a = if a ≤ 0 then walk n (-a).toNat (-a).toNat else 0 := by
-  unfold Wd_coeff
-  rw [coeff_sum]
-  simp_rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
-  by_cases ha : a ≤ 0
-  · have ha' : ((-a).toNat : ℤ) = -a := Int.toNat_of_nonneg (by omega)
-    simp only [ha, ↓reduceIte]
-    by_cases hlt : (-a).toNat < n + 1
-    · rw [Finset.sum_eq_single (-a).toNat]
-      · simp [ha']
-      · intro i _ hi
-        have hne : -(i : ℤ) ≠ a := by omega
-        simp [hne]
-      · intro hmem; exact absurd (Finset.mem_range.mpr hlt) hmem
-    · rw [walk_eq_zero_of_lt n (-a).toNat (-a).toNat (Or.inl (by omega))]
-      refine Finset.sum_eq_zero fun i hi => ?_
-      have hi' := Finset.mem_range.mp hi
-      have hne : -(i : ℤ) ≠ a := by omega
-      simp [hne]
-  · simp only [ha, ↓reduceIte]
-    refine Finset.sum_eq_zero fun i _ => ?_
-    have hne : -(i : ℤ) ≠ a := by omega
-    simp [hne]
+  simp only [Wd_coeff, coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  split_ifs with ha
+  · obtain ⟨k, rfl⟩ : ∃ k : ℕ, a = -k := ⟨(-a).toNat, by omega⟩
+    simp only [neg_inj, neg_neg, Nat.cast_inj, Finset.sum_ite_eq', Finset.mem_range, Int.toNat_natCast]
+    split_ifs <;> first | rfl | exact (walk_eq_zero_of_lt _ _ _ (by omega)).symm
+  · exact Finset.sum_eq_zero fun i _ => if_neg (by omega)
 
 noncomputable def W2 : PowerSeries L2 := PowerSeries.mk W2_coeff
 noncomputable def W1 : PowerSeries L1 := PowerSeries.mk W1_coeff
@@ -804,7 +558,7 @@ lemma walk_func_eq :
             have hbm2_toNat : j ≠ 0 → (b - 2).toNat = j - 1 := fun _ => by omega
             simp only [ha, hb, ha1, hb1, han0, hbn0, sub_zero, and_self, ↓reduceIte,
               ha_toNat, hb_toNat]
-            rw [walk_succ]
+            rw [walk]
             by_cases hi0 : i = 0 <;> by_cases hj0 : j = 0
             · have h2a : ¬(0 ≤ a - 2) := by omega
               have h2b : ¬(0 ≤ b - 2) := by omega
@@ -868,12 +622,6 @@ lemma ctY2_add (f g : L2) : ctY2 (f + g) = ctY2 f + ctY2 g := by
 lemma ctY2_sub (f g : L2) : ctY2 (f - g) = ctY2 f - ctY2 g := by
   simp [ctY2, AddMonoidAlgebra.coeff_sub, map_sub]
 
-lemma ctY2_neg (f : L2) : ctY2 (-f) = -ctY2 f := by
-  simp [ctY2, AddMonoidAlgebra.coeff_neg, map_neg]
-
-lemma ctY2_smul (c : ℚ) (f : L2) : ctY2 (c • f) = c • ctY2 f := by
-  simp [ctY2, AddMonoidAlgebra.coeff_smul, map_smul]
-
 lemma ctY2_sum {ι : Type*} (s : Finset ι) (f : ι → L2) :
     ctY2 (∑ i ∈ s, f i) = ∑ i ∈ s, ctY2 (f i) := by
   classical
@@ -905,14 +653,6 @@ lemma ctY2_embX_mul (g : L1) (f : L2) : ctY2 (embX g * f) = g * ctY2 f := by
       · rw [AddMonoidAlgebra.single_mul_single]
       · simp
 
-lemma ctY2_embX (g : L1) : ctY2 (embX g) = g := by
-  have h := ctY2_embX_mul g 1
-  rw [mul_one] at h
-  have h1 : ctY2 (1 : L2) = 1 := by
-    change ctY2 (AddMonoidAlgebra.single (0, 0) 1) = AddMonoidAlgebra.single 0 1
-    simp [ctY2_single]
-  rw [h, h1, mul_one]
-
 noncomputable def ctY_ps (F : PowerSeries L2) : PowerSeries L1 :=
   PowerSeries.mk (fun n => ctY2 (PowerSeries.coeff n F))
 
@@ -921,9 +661,6 @@ lemma ctY_ps_add (F G : PowerSeries L2) : ctY_ps (F + G) = ctY_ps F + ctY_ps G :
 
 lemma ctY_ps_sub (F G : PowerSeries L2) : ctY_ps (F - G) = ctY_ps F - ctY_ps G := by
   refine PowerSeries.ext fun n => ?_; simp [ctY_ps, PowerSeries.coeff_mk, ctY2_sub]
-
-lemma ctY_ps_neg (F : PowerSeries L2) : ctY_ps (-F) = -ctY_ps F := by
-  refine PowerSeries.ext fun n => ?_; simp [ctY_ps, PowerSeries.coeff_mk, ctY2_neg]
 
 lemma ctY_ps_embX_mul (G : PowerSeries L1) (F : PowerSeries L2) :
     ctY_ps (embX_ps G * F) = G * ctY_ps F := by
@@ -1227,171 +964,24 @@ lemma central_binom_legendre_id (n m : ℕ) (hn : 1 ≤ n) :
     ((n : ℚ) * (Nat.choose (n - 1) (2 * m) * Nat.choose (2 * m) m : ℕ)) -
     (if m = 0 then 0 else
       4 * (n : ℚ) * (Nat.choose (n - 1) (2 * m - 2) * Nat.choose (2 * m - 2) (m - 1) : ℕ)) = 0 := by
-  by_cases hm0 : m = 0
-  · subst hm0
-    simp
-    ring
-  · simp only [hm0, ↓reduceIte]
-    by_cases hbig : n + 1 < 2 * m
-    · have h1 : Nat.choose (n + 1) (2 * m) = 0 := Nat.choose_eq_zero_of_lt hbig
-      have h2 : Nat.choose n (2 * m) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-      have h3 : Nat.choose (n - 1) (2 * m) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-      have h4 : Nat.choose (n - 1) (2 * m - 2) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-      simp [h1, h2, h3, h4]
-    · -- 2 * m ≤ n + 1 and 1 ≤ m and 1 ≤ n
-      set r : ℕ := n + 1 - 2 * m
-      have hfac_m : (m.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero m
-      have hfac_m1 : ((m - 1).factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero (m - 1)
-      have hfac_r : (r.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero r
-      have hfac_2m : ((2 * m).factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero (2 * m)
-      have hfac_2m2 : ((2 * m - 2).factorial : ℚ) ≠ 0 := by
-        exact_mod_cast Nat.factorial_ne_zero (2 * m - 2)
-      -- Express each choose * choose in terms of factorials!
-      have hc_2m : ((Nat.choose (2 * m) m : ℕ) : ℚ) * (m.factorial : ℚ) * (m.factorial : ℚ) =
-          ((2 * m).factorial : ℚ) := by
-        have h := Nat.choose_mul_factorial_mul_factorial (by omega : m ≤ 2 * m)
-        have hsub : 2 * m - m = m := by omega
-        rw [hsub] at h
-        exact_mod_cast h
-      have hc_2m2 : ((Nat.choose (2 * m - 2) (m - 1) : ℕ) : ℚ) * ((m - 1).factorial : ℚ) *
-          ((m - 1).factorial : ℚ) = ((2 * m - 2).factorial : ℚ) := by
-        have h := Nat.choose_mul_factorial_mul_factorial (by omega : m - 1 ≤ 2 * m - 2)
-        have hsub : (2 * m - 2) - (m - 1) = m - 1 := by omega
-        rw [hsub] at h
-        exact_mod_cast h
-      have hc_n1 : ((Nat.choose (n + 1) (2 * m) : ℕ) : ℚ) * ((2 * m).factorial : ℚ) *
-          (r.factorial : ℚ) = ((n + 1).factorial : ℚ) := by
-        have h := Nat.choose_mul_factorial_mul_factorial (by omega : 2 * m ≤ n + 1)
-        exact_mod_cast h
-      have hc_nm1_2m2 : ((Nat.choose (n - 1) (2 * m - 2) : ℕ) : ℚ) * ((2 * m - 2).factorial : ℚ) *
-          (r.factorial : ℚ) = ((n - 1).factorial : ℚ) := by
-        have h := Nat.choose_mul_factorial_mul_factorial (by omega : 2 * m - 2 ≤ n - 1)
-        have hsub : (n - 1) - (2 * m - 2) = r := by omega
-        rw [hsub] at h
-        exact_mod_cast h
-      have hm_fac : (m.factorial : ℚ) = (m : ℚ) * ((m - 1).factorial : ℚ) := by
-        have h : m = (m - 1) + 1 := by omega
-        conv_lhs => rw [h, Nat.factorial_succ]
-        push_cast
-        have : ((m - 1 : ℕ) : ℚ) + 1 = (m : ℚ) := by exact_mod_cast h.symm
-        rw [this]
-      have hn1_fac : ((n + 1).factorial : ℚ) = (n + 1 : ℚ) * (n : ℚ) * ((n - 1).factorial : ℚ) := by
-        have h : n = (n - 1) + 1 := by omega
-        rw [Nat.factorial_succ]
-        conv_lhs => rw [h, Nat.factorial_succ]
-        push_cast
-        have : ((n - 1 : ℕ) : ℚ) + 1 = (n : ℚ) := by exact_mod_cast h.symm
-        rw [this]; ring
-      have hn_fac : (n.factorial : ℚ) = (n : ℚ) * ((n - 1).factorial : ℚ) := by
-        have h : n = (n - 1) + 1 := by omega
-        conv_lhs => rw [h, Nat.factorial_succ]
-        push_cast
-        have : ((n - 1 : ℕ) : ℚ) + 1 = (n : ℚ) := by exact_mod_cast h.symm
-        rw [this]
-      have hc_n : ((Nat.choose n (2 * m) : ℕ) : ℚ) * ((2 * m).factorial : ℚ) * (r.factorial : ℚ) =
-          (r : ℚ) * (n.factorial : ℚ) := by
-        by_cases hr0 : r = 0
-        · have : n < 2 * m := by omega
-          simp [hr0, Nat.choose_eq_zero_of_lt this]
-        · have h := Nat.choose_mul_factorial_mul_factorial (by omega : 2 * m ≤ n)
-          have hsub : r = (n - 2 * m) + 1 := by omega
-          have hrfac : (r.factorial : ℚ) = (r : ℚ) * ((n - 2 * m).factorial : ℚ) := by
-            conv_lhs => rw [hsub, Nat.factorial_succ]
-            push_cast
-            have : ((n - 2 * m : ℕ) : ℚ) + 1 = (r : ℚ) := by exact_mod_cast hsub.symm
-            rw [this]
-          rw [hrfac]
-          have hq : ((Nat.choose n (2 * m) : ℕ) : ℚ) * ((2 * m).factorial : ℚ) *
-              ((n - 2 * m).factorial : ℚ) = (n.factorial : ℚ) := by exact_mod_cast h
-          linear_combination (r : ℚ) * hq
-      have hc_nm1 : ((Nat.choose (n - 1) (2 * m) : ℕ) : ℚ) * ((2 * m).factorial : ℚ) *
-          (r.factorial : ℚ) = (r : ℚ) * ((r : ℚ) - 1) * ((n - 1).factorial : ℚ) := by
-        by_cases hr1 : r ≤ 1
-        · have hlt : n - 1 < 2 * m := by omega
-          have hr_eq : (r : ℚ) * ((r : ℚ) - 1) = 0 := by
-            rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hr1 with hr0 | hr1'
-            · simp [hr0]
-            · simp [hr1']
-          simp [Nat.choose_eq_zero_of_lt hlt, hr_eq]
-        · have h := Nat.choose_mul_factorial_mul_factorial (by omega : 2 * m ≤ n - 1)
-          have hsub : r = (n - 1 - 2 * m) + 2 := by omega
-          have hrfac : (r.factorial : ℚ) =
-              (r : ℚ) * ((r : ℚ) - 1) * ((n - 1 - 2 * m).factorial : ℚ) := by
-            have h1 : r = ((n - 1 - 2 * m) + 1) + 1 := by omega
-            conv_lhs => rw [h1, Nat.factorial_succ, Nat.factorial_succ]
-            push_cast
-            have hr1' : ((n - 1 - 2 * m : ℕ) : ℚ) + 1 + 1 = (r : ℚ) := by exact_mod_cast h1.symm
-            have hr2' : ((n - 1 - 2 * m : ℕ) : ℚ) + 1 = (r : ℚ) - 1 := by linarith
-            rw [hr1', hr2']; ring
-          rw [hrfac]
-          have hq : ((Nat.choose (n - 1) (2 * m) : ℕ) : ℚ) * ((2 * m).factorial : ℚ) *
-              ((n - 1 - 2 * m).factorial : ℚ) = ((n - 1).factorial : ℚ) := by exact_mod_cast h
-          linear_combination (r : ℚ) * ((r : ℚ) - 1) * hq
-      -- Multiply the goal by (m!)^2 * r! ≠ 0
-      have hden : (m.factorial : ℚ) * (m.factorial : ℚ) * (r.factorial : ℚ) ≠ 0 := by
-        positivity
-      apply mul_right_cancel₀ hden
-      rw [zero_mul]
-      have hterm1 : ((Nat.choose (n + 1) (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) *
-          ((m.factorial : ℚ) * (m.factorial : ℚ) * (r.factorial : ℚ)) =
-          ((n + 1).factorial : ℚ) := by
-        push_cast
-        calc _ = ((Nat.choose (n + 1) (2 * m) : ℕ) : ℚ) *
-              (((Nat.choose (2 * m) m : ℕ) : ℚ) * (m.factorial : ℚ) * (m.factorial : ℚ)) *
-              (r.factorial : ℚ) := by ring
-          _ = ((Nat.choose (n + 1) (2 * m) : ℕ) : ℚ) * ((2 * m).factorial : ℚ) * (r.factorial : ℚ) := by
-              rw [hc_2m]
-          _ = ((n + 1).factorial : ℚ) := hc_n1
-      have hterm2 : ((Nat.choose n (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) *
-          ((m.factorial : ℚ) * (m.factorial : ℚ) * (r.factorial : ℚ)) =
-          (r : ℚ) * (n.factorial : ℚ) := by
-        push_cast
-        calc _ = ((Nat.choose n (2 * m) : ℕ) : ℚ) *
-              (((Nat.choose (2 * m) m : ℕ) : ℚ) * (m.factorial : ℚ) * (m.factorial : ℚ)) *
-              (r.factorial : ℚ) := by ring
-          _ = ((Nat.choose n (2 * m) : ℕ) : ℚ) * ((2 * m).factorial : ℚ) * (r.factorial : ℚ) := by
-              rw [hc_2m]
-          _ = (r : ℚ) * (n.factorial : ℚ) := hc_n
-      have hterm3 : ((Nat.choose (n - 1) (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) *
-          ((m.factorial : ℚ) * (m.factorial : ℚ) * (r.factorial : ℚ)) =
-          (r : ℚ) * ((r : ℚ) - 1) * ((n - 1).factorial : ℚ) := by
-        push_cast
-        calc _ = ((Nat.choose (n - 1) (2 * m) : ℕ) : ℚ) *
-              (((Nat.choose (2 * m) m : ℕ) : ℚ) * (m.factorial : ℚ) * (m.factorial : ℚ)) *
-              (r.factorial : ℚ) := by ring
-          _ = ((Nat.choose (n - 1) (2 * m) : ℕ) : ℚ) * ((2 * m).factorial : ℚ) * (r.factorial : ℚ) := by
-              rw [hc_2m]
-          _ = (r : ℚ) * ((r : ℚ) - 1) * ((n - 1).factorial : ℚ) := hc_nm1
-      have hterm4 : ((Nat.choose (n - 1) (2 * m - 2) * Nat.choose (2 * m - 2) (m - 1) : ℕ) : ℚ) *
-          ((m.factorial : ℚ) * (m.factorial : ℚ) * (r.factorial : ℚ)) =
-          (m : ℚ) ^ 2 * ((n - 1).factorial : ℚ) := by
-        push_cast
-        rw [hm_fac]
-        calc _ = (m : ℚ) ^ 2 * (((Nat.choose (n - 1) (2 * m - 2) : ℕ) : ℚ) *
-              (((Nat.choose (2 * m - 2) (m - 1) : ℕ) : ℚ) * ((m - 1).factorial : ℚ) *
-                ((m - 1).factorial : ℚ)) * (r.factorial : ℚ)) := by ring
-          _ = (m : ℚ) ^ 2 * (((Nat.choose (n - 1) (2 * m - 2) : ℕ) : ℚ) *
-              ((2 * m - 2).factorial : ℚ) * (r.factorial : ℚ)) := by rw [hc_2m2]
-          _ = (m : ℚ) ^ 2 * ((n - 1).factorial : ℚ) := by rw [hc_nm1_2m2]
-      have hr_val : (r : ℚ) = (n : ℚ) + 1 - 2 * (m : ℚ) := by
-        have h : r + 2 * m = n + 1 := by omega
-        exact_mod_cast (by omega : (r : ℤ) = n + 1 - 2 * m)
-      calc _ = (n + 1 : ℚ) * (((Nat.choose (n + 1) (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) *
-            ((m.factorial : ℚ) * (m.factorial : ℚ) * (r.factorial : ℚ)))
-          - (2 * n + 1 : ℚ) * (((Nat.choose n (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) *
-            ((m.factorial : ℚ) * (m.factorial : ℚ) * (r.factorial : ℚ)))
-          + (n : ℚ) * (((Nat.choose (n - 1) (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) *
-            ((m.factorial : ℚ) * (m.factorial : ℚ) * (r.factorial : ℚ)))
-          - 4 * (n : ℚ) * (((Nat.choose (n - 1) (2 * m - 2) * Nat.choose (2 * m - 2) (m - 1) : ℕ) : ℚ) *
-            ((m.factorial : ℚ) * (m.factorial : ℚ) * (r.factorial : ℚ))) := by ring
-        _ = (n + 1 : ℚ) * ((n + 1).factorial : ℚ)
-          - (2 * n + 1 : ℚ) * ((r : ℚ) * (n.factorial : ℚ))
-          + (n : ℚ) * ((r : ℚ) * ((r : ℚ) - 1) * ((n - 1).factorial : ℚ))
-          - 4 * (n : ℚ) * ((m : ℚ) ^ 2 * ((n - 1).factorial : ℚ)) := by
-            rw [hterm1, hterm2, hterm3, hterm4]
-        _ = 0 := by
-            rw [hn1_fac, hn_fac, hr_val]
-            ring
+  rcases m with _ | k
+  · simp; ring
+  obtain ⟨j, rfl⟩ : ∃ j, n = j + 1 := ⟨n - 1, by omega⟩
+  have F1 := Nat.add_one_mul_choose_eq (j + 1) (2 * k + 1)
+  have F2 := Nat.add_one_mul_choose_eq j (2 * k)
+  have F3 := Nat.choose_succ_succ' j (2 * k + 1)
+  have F4 := Nat.add_one_mul_choose_eq j (2 * k + 1)
+  have F5 := Nat.choose_succ_succ' j (2 * k)
+  have F6 := Nat.succ_mul_centralBinom_succ k
+  simp only [Nat.centralBinom_eq_two_mul_choose, mul_add, mul_one, add_assoc, Nat.reduceAdd,
+    Nat.add_sub_cancel, k.succ_ne_zero, if_false] at *
+  qify at F1 F2 F3 F4 F5 F6
+  push_cast at *
+  apply mul_left_cancel₀ (show ((2 * k + 1 : ℚ) * (2 * k + 2)) ≠ 0 by positivity)
+  linear_combination -(2 * k + 1) * (j + 2) * ((2 * k + 2).choose (k + 1) : ℚ) * F1 + (2 * k * j + j + 2 * k) * ((2 * k + 2).choose (k + 1) : ℚ) * F2
+    - (2 * k + 1) * (j + 1) * (2 * k + 2) * ((2 * k + 2).choose (k + 1) : ℚ) * F3 + (2 * k + 1) * (j + 2) * ((2 * k + 2).choose (k + 1) : ℚ) * F4
+    + (2 * k + 1) * ((j + 2) ^ 2 + 2 * k * j + j + 2 * k) * ((2 * k + 2).choose (k + 1) : ℚ) * F5
+    + 4 * (j + 1) * (k + 1) * (j.choose (2 * k) : ℚ) * F6
 
 lemma ctY2_stepPoly_rec (n : ℕ) (hn : 1 ≤ n) :
     ((n + 1 : ℚ)) • ctY2 (stepPoly ^ (n + 1)) -
@@ -1722,9 +1312,6 @@ noncomputable def u_ps : PowerSeries ℚ := PowerSeries.mk uCoeff
 
 lemma u_ps_coeff_zero : PowerSeries.constantCoeff u_ps = 0 := by
   simp [u_ps, PowerSeries.constantCoeff_mk, uCoeff]
-
-lemma u_ps_coeff_one : PowerSeries.coeff 1 u_ps = 1 := by
-  simp [u_ps, PowerSeries.coeff_mk, uCoeff_succ, uCoeff]
 
 lemma coeff_mul_eq_sum_range {R : Type*} [Semiring R] (f g : PowerSeries R) (n : ℕ) :
     PowerSeries.coeff n (f * g) =
@@ -2209,10 +1796,6 @@ noncomputable def coeffX_ps (k : ℤ) (F : PowerSeries L1) : PowerSeries ℚ :=
 lemma coeffX_ps_add (k : ℤ) (F G : PowerSeries L1) :
     coeffX_ps k (F + G) = coeffX_ps k F + coeffX_ps k G := by
   refine PowerSeries.ext fun n => ?_; simp [coeffX_ps, PowerSeries.coeff_mk, AddMonoidAlgebra.coeff_add]
-
-lemma coeffX_ps_sub (k : ℤ) (F G : PowerSeries L1) :
-    coeffX_ps k (F - G) = coeffX_ps k F - coeffX_ps k G := by
-  refine PowerSeries.ext fun n => ?_; simp [coeffX_ps, PowerSeries.coeff_mk, AddMonoidAlgebra.coeff_sub]
 
 lemma coeffX_ps_neg (k : ℤ) (F : PowerSeries L1) :
     coeffX_ps k (-F) = -coeffX_ps k F := by
@@ -2743,13 +2326,6 @@ lemma W0_rational_eq :
 
 /-! ### Implicit differentiation of `W0` to obtain the 2nd-order ODE `L(W0) = 6` -/
 
-lemma deriv_nat (k : ℕ) : PowerSeries.derivative ℚ (k : PowerSeries ℚ) = 0 := by
-  rw [← map_natCast PowerSeries.C k, PowerSeries.derivative_C]
-
-lemma deriv_ofNat (k : ℕ) [k.AtLeastTwo] :
-    PowerSeries.derivative ℚ (OfNat.ofNat k : PowerSeries ℚ) = 0 := by
-  rw [← map_ofNat PowerSeries.C k, PowerSeries.derivative_C]
-
 lemma W0_ode :
     2 * PowerSeries.X ^ 2 * (1 + PowerSeries.X) * (1 - 8 * PowerSeries.X) *
       PowerSeries.derivative ℚ (PowerSeries.derivative ℚ W0) +
@@ -2849,47 +2425,29 @@ lemma W0_ode :
   have hW_clean : (1 - u) ^ 6 * P ^ 3 * W0 =
       (1 - u) ^ 2 * P ^ 3 * (1 + u ^ 2) ^ 2 * (1 - 2 * u - u ^ 2) := by
     linear_combination ((1 - u) ^ 2 * P ^ 3) * hWu
+  have hX2 : X ^ 2 * (1 + u ^ 2) ^ 4 = u ^ 2 * (1 - u) ^ 4 := by
+    linear_combination (X * (1 + u ^ 2) ^ 2 + u * (1 - u) ^ 2) * hXu
   have hcoeff2 :
       (1 + u ^ 2) ^ 8 * (2 * X ^ 2 * (1 + X) * (1 - 8 * X)) =
       2 * u ^ 2 * (1 - u) ^ 4 * ((1 + u ^ 2) ^ 2 + u * (1 - u) ^ 2) *
         ((1 + u ^ 2) ^ 2 - 8 * u * (1 - u) ^ 2) := by
-    have h1 : X ^ 2 * (1 + u ^ 2) ^ 4 = u ^ 2 * (1 - u) ^ 4 := by
-      calc X ^ 2 * (1 + u ^ 2) ^ 4 = (X * (1 + u ^ 2) ^ 2) ^ 2 := by ring
-        _ = u ^ 2 * (1 - u) ^ 4 := by rw [hXu]; ring
-    have h2 : (1 + X) * (1 + u ^ 2) ^ 2 = (1 + u ^ 2) ^ 2 + u * (1 - u) ^ 2 := by
-      linear_combination hXu
-    have h3 : (1 - 8 * X) * (1 + u ^ 2) ^ 2 = (1 + u ^ 2) ^ 2 - 8 * u * (1 - u) ^ 2 := by
-      linear_combination -8 * hXu
-    calc (1 + u ^ 2) ^ 8 * (2 * X ^ 2 * (1 + X) * (1 - 8 * X))
-        = 2 * (X ^ 2 * (1 + u ^ 2) ^ 4) * ((1 + X) * (1 + u ^ 2) ^ 2) *
-            ((1 - 8 * X) * (1 + u ^ 2) ^ 2) := by ring
-      _ = _ := by rw [h1, h2, h3]; ring
+    linear_combination 2 * (1 + X) * (1 - 8 * X) * (1 + u ^ 2) ^ 4 * hX2
+      + 2 * u ^ 2 * (1 - u) ^ 4 * (1 - 8 * X) * (1 + u ^ 2) ^ 2 * hXu
+      - 16 * u ^ 2 * (1 - u) ^ 4 * ((1 + u ^ 2) ^ 2 + u * (1 - u) ^ 2) * hXu
   have hcoeff1 :
       (1 + u ^ 2) ^ 8 * (X * (9 - 56 * X - 56 * X ^ 2)) =
       (1 + u ^ 2) ^ 2 * u * (1 - u) ^ 2 *
         (9 * (1 + u ^ 2) ^ 4 - 56 * u * (1 - u) ^ 2 * (1 + u ^ 2) ^ 2 -
           56 * u ^ 2 * (1 - u) ^ 4) := by
-    have h1 : X ^ 2 * (1 + u ^ 2) ^ 4 = u ^ 2 * (1 - u) ^ 4 := by
-      calc X ^ 2 * (1 + u ^ 2) ^ 4 = (X * (1 + u ^ 2) ^ 2) ^ 2 := by ring
-        _ = u ^ 2 * (1 - u) ^ 4 := by rw [hXu]; ring
-    calc (1 + u ^ 2) ^ 8 * (X * (9 - 56 * X - 56 * X ^ 2))
-        = (1 + u ^ 2) ^ 2 * (X * (1 + u ^ 2) ^ 2) *
-            (9 * (1 + u ^ 2) ^ 4 - 56 * (X * (1 + u ^ 2) ^ 2) * (1 + u ^ 2) ^ 2 -
-              56 * (X ^ 2 * (1 + u ^ 2) ^ 4)) := by ring
-      _ = _ := by rw [hXu, h1]; ring
+    linear_combination (1 + u ^ 2) ^ 2 * (9 * (1 + u ^ 2) ^ 4 - 56 * (1 + u ^ 2) ^ 2 *
+      (X * (1 + u ^ 2) ^ 2 + u * (1 - u) ^ 2) - 56 * (X ^ 2 * (1 + u ^ 2) ^ 4 +
+        X * (1 + u ^ 2) ^ 2 * u * (1 - u) ^ 2 + u ^ 2 * (1 - u) ^ 4)) * hXu
   have hcoeff0 :
       (1 + u ^ 2) ^ 8 * (6 * (1 - 5 * X - 4 * X ^ 2)) =
       6 * (1 + u ^ 2) ^ 4 *
         ((1 + u ^ 2) ^ 4 - 5 * u * (1 - u) ^ 2 * (1 + u ^ 2) ^ 2 -
           4 * u ^ 2 * (1 - u) ^ 4) := by
-    have h1 : X ^ 2 * (1 + u ^ 2) ^ 4 = u ^ 2 * (1 - u) ^ 4 := by
-      calc X ^ 2 * (1 + u ^ 2) ^ 4 = (X * (1 + u ^ 2) ^ 2) ^ 2 := by ring
-        _ = u ^ 2 * (1 - u) ^ 4 := by rw [hXu]; ring
-    calc (1 + u ^ 2) ^ 8 * (6 * (1 - 5 * X - 4 * X ^ 2))
-        = 6 * (1 + u ^ 2) ^ 4 *
-            ((1 + u ^ 2) ^ 4 - 5 * (X * (1 + u ^ 2) ^ 2) * (1 + u ^ 2) ^ 2 -
-              4 * (X ^ 2 * (1 + u ^ 2) ^ 4)) := by ring
-      _ = _ := by rw [hXu, h1]; ring
+    linear_combination -30 * (1 + u ^ 2) ^ 6 * hXu - 24 * (1 + u ^ 2) ^ 4 * hX2
   have hLHS_rewrite :
       (1 - u) ^ 6 * (1 + u ^ 2) ^ 8 * P ^ 3 *
         (2 * X ^ 2 * (1 + X) * (1 - 8 * X) * d2W +

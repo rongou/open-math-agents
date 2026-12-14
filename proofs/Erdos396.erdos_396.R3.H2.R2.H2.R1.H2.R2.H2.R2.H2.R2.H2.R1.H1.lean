@@ -1,17 +1,12 @@
 import OMAReductions.R_Erdos396_erdos_396_R3_H2_R2_H2_R1_H2_R2_H2_R2_H2_R2_H2_R1
 import Mathlib
 
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R2_H2_R1_H2_R2_H2_R2_H2_R2_H2_R1.H1 := by
+/-! Kummer's carry formula for the central binomial coefficient. -/
+
+theorem OMA.solution :
+    OMA.R_Erdos396_erdos_396_R3_H2_R2_H2_R1_H2_R2_H2_R2_H2_R2_H2_R1.H1 := by
   intro p m hp
-  have h := Nat.factorization_choose (p := p) (n := 2 * m) (k := m) (b := 2 * m + 1) hp
-    (by omega) (by
-      have := Nat.log_le_self p (2 * m)
-      omega)
-  have e : 2 * m - m = m := by omega
-  rw [e] at h
-  rw [Nat.centralBinom, h]
-  apply le_of_eq
-  congr 1
-  ext r
-  simp only [Finset.mem_filter]
-  constructor <;> rintro ⟨h1, h2⟩ <;> refine ⟨h1, ?_⟩ <;> omega
+  have hbound : Nat.log p (m + m) < 2 * m + 1 := by
+    simpa [two_mul] using Nat.lt_succ_of_le (Nat.log_le_self p (m + m))
+  have hcarry := Nat.factorization_choose' (n := m) (k := m) hp hbound
+  simpa only [Nat.centralBinom_eq_two_mul_choose, two_mul] using hcarry.le

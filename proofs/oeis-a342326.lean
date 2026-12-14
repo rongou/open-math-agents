@@ -25,62 +25,34 @@ noncomputable def pts (N : ℤ) : Finset (ℤ × ℤ) :=
   · constructor <;> nlinarith [hs x, hs (-x), sq_nonneg y]
   · constructor <;> nlinarith [hs y, hs (-y), sq_nonneg x]
 
-def turnA (p : ℤ × ℤ) : ℤ × ℤ := (2*p.1-p.2, p.1+2*p.2)
-def turnB (p : ℤ × ℤ) : ℤ × ℤ := (2*p.1+p.2, -p.1+2*p.2)
+def turn (s : ℤ) (p : ℤ × ℤ) : ℤ × ℤ := (2*p.1-s*p.2, s*p.1+2*p.2)
 def scaleFive (p : ℤ × ℤ) : ℤ × ℤ := (5*p.1, 5*p.2)
 
-theorem turnA_inj : Function.Injective turnA := by
+theorem turn_inj {s : ℤ} (hs : s = 1 ∨ s = -1) : Function.Injective (turn s) := by
   rintro ⟨a,b⟩ ⟨c,d⟩ h
-  simp only [turnA, Prod.mk.injEq] at h ⊢
-  omega
-
-theorem turnB_inj : Function.Injective turnB := by
-  rintro ⟨a,b⟩ ⟨c,d⟩ h
-  simp only [turnB, Prod.mk.injEq] at h ⊢
-  omega
+  rcases hs with rfl | rfl <;> simp [turn] at h ⊢ <;> omega
 
 theorem scaleFive_inj : Function.Injective scaleFive := by
   rintro ⟨a,b⟩ ⟨c,d⟩ h
   simp only [scaleFive, Prod.mk.injEq] at h ⊢
   omega
 
-theorem mem_turnA (N x y : ℤ) :
-    (x,y) ∈ (pts N).image turnA ↔
-      x^2+y^2 = 5*N ∧ (5:ℤ) ∣ x-2*y := by
+theorem mem_turn {s : ℤ} (hs : s = 1 ∨ s = -1) (N x y : ℤ) :
+    (x,y) ∈ (pts N).image (turn s) ↔
+      x^2+y^2 = 5*N ∧ (5:ℤ) ∣ x-s*(2*y) := by
   rw [Finset.mem_image]
   constructor
   · rintro ⟨⟨u,v⟩, huv, he⟩
     simp only [mem_pts] at huv
-    simp only [turnA, Prod.mk.injEq] at he
-    obtain ⟨rfl, rfl⟩ := he
-    exact ⟨by nlinarith, ⟨-v, by ring⟩⟩
-  · rintro ⟨hn, k, hk⟩
-    have hx : x = 2*y+5*k := by omega
+    simp only [turn, Prod.mk.injEq] at he
+    obtain ⟨rfl,rfl⟩ := he
+    refine ⟨?_, ⟨-s*v, ?_⟩⟩ <;> rcases hs with rfl | rfl <;> nlinarith
+  · rintro ⟨hn,k,hk⟩
+    have hx : x = s*(2*y)+5*k := by omega
     subst x
-    refine ⟨(y+2*k,-k), mem_pts.mpr ?_, ?_⟩
-    · dsimp
-      nlinarith
-    · simp only [turnA, Prod.mk.injEq]
-      omega
-
-theorem mem_turnB (N x y : ℤ) :
-    (x,y) ∈ (pts N).image turnB ↔
-      x^2+y^2 = 5*N ∧ (5:ℤ) ∣ x+2*y := by
-  rw [Finset.mem_image]
-  constructor
-  · rintro ⟨⟨u,v⟩, huv, he⟩
-    simp only [mem_pts] at huv
-    simp only [turnB, Prod.mk.injEq] at he
-    obtain ⟨rfl, rfl⟩ := he
-    exact ⟨by nlinarith, ⟨v, by ring⟩⟩
-  · rintro ⟨hn, k, hk⟩
-    have hx : x = 5*k-2*y := by omega
-    subst x
-    refine ⟨(2*k-y,k), mem_pts.mpr ?_, ?_⟩
-    · dsimp
-      nlinarith
-    · simp only [turnB, Prod.mk.injEq]
-      omega
+    refine ⟨(s*y+2*k,-s*k), mem_pts.mpr ?_, ?_⟩
+    · rcases hs with rfl | rfl <;> dsimp <;> nlinarith
+    · rcases hs with rfl | rfl <;> simp [turn] <;> omega
 
 theorem mem_scaleFive (N x y : ℤ) :
     (x,y) ∈ (pts N).image scaleFive ↔
@@ -96,9 +68,10 @@ theorem mem_scaleFive (N x y : ℤ) :
     exact ⟨(u,v), mem_pts.mpr (by dsimp; nlinarith), rfl⟩
 
 theorem turn_union (N : ℤ) :
-    (pts N).image turnA ∪ (pts N).image turnB = pts (5*N) := by
+    (pts N).image (turn 1) ∪ (pts N).image (turn (-1)) = pts (5*N) := by
   ext ⟨x,y⟩
-  rw [Finset.mem_union, mem_turnA, mem_turnB, mem_pts]
+  rw [Finset.mem_union, mem_turn (s := 1) (by decide), mem_turn (s := -1) (by decide), mem_pts]
+  simp only [one_mul, neg_one_mul, sub_neg_eq_add]
   constructor
   · exact fun h => h.elim And.left And.left
   · intro h
@@ -110,18 +83,20 @@ theorem turn_union (N : ℤ) :
     · exact Or.inr ⟨h,H⟩
 
 theorem turn_inter (N : ℤ) :
-    (pts (5*N)).image turnA ∩ (pts (5*N)).image turnB =
+    (pts (5*N)).image (turn 1) ∩ (pts (5*N)).image (turn (-1)) =
       (pts N).image scaleFive := by
   ext ⟨x,y⟩
-  rw [Finset.mem_inter, mem_turnA, mem_turnB, mem_scaleFive]
+  rw [Finset.mem_inter, mem_turn (s := 1) (by decide), mem_turn (s := -1) (by decide), mem_scaleFive]
+  simp only [one_mul, neg_one_mul, sub_neg_eq_add]
   omega
 
 theorem pts_recurrence (N : ℤ) :
     (pts (5*(5*N))).card + (pts N).card = 2*(pts (5*N)).card := by
   have h := Finset.card_union_add_card_inter
-    ((pts (5*N)).image turnA) ((pts (5*N)).image turnB)
+    ((pts (5*N)).image (turn 1)) ((pts (5*N)).image (turn (-1)))
   rw [turn_union, turn_inter, Finset.card_image_of_injective _ scaleFive_inj,
-    Finset.card_image_of_injective _ turnA_inj, Finset.card_image_of_injective _ turnB_inj] at h
+    Finset.card_image_of_injective _ (turn_inj (s := 1) (by decide)),
+    Finset.card_image_of_injective _ (turn_inj (s := -1) (by decide))] at h
   omega
 
 theorem card_five (t : ℕ) : (pts (5^t)).card = 4*(t+1) := by
@@ -172,13 +147,9 @@ private theorem orbit_sign_abs (x : ℤ) : orbitSign (decide (x<0)) |x| = x := b
   · simp [orbitSign, h, abs_of_neg h]
   · simp [orbitSign, h, abs_of_nonneg (le_of_not_gt h)]
 
-private theorem orbit_abs_sign (b : Bool) {x : ℤ} (hx : 0<x) :
-    |orbitSign b x| = x := by
-  cases b <;> simp [orbitSign, abs_of_pos hx]
-
-private theorem orbit_sign_flag (b : Bool) {x : ℤ} (hx : 0<x) :
-    decide (orbitSign b x < 0) = b := by
-  cases b <;> simp [orbitSign, hx, not_lt.mpr hx.le]
+private theorem orbit_sign_spec (b : Bool) {x : ℤ} (hx : 0<x) :
+    |orbitSign b x| = x ∧ decide (orbitSign b x < 0) = b := by
+  cases b <;> simp [orbitSign, abs_of_pos hx, hx, not_lt.mpr hx.le]
 
 private theorem orbit_sign_sq (b : Bool) (x : ℤ) : (orbitSign b x)^2 = x^2 := by
   cases b <;> simp [orbitSign]
@@ -205,32 +176,31 @@ private theorem orbit_pack_unpack (z : OrbitCode) (hx : 0<z.1.1) (hxy : z.1.1<z.
   change 0<x at hx
   change x<y at hxy
   have hy := lt_trans hx hxy
-  cases b <;> simp [orbitPack, orbitUnpack, orbitSwap, orbit_abs_sign _ hx,
-    orbit_abs_sign _ hy, orbit_sign_flag _ hx, orbit_sign_flag _ hy, hxy, not_lt.mpr hxy.le]
+  cases b <;> simp [orbitPack, orbitUnpack, orbitSwap, (orbit_sign_spec _ hx).1,
+    (orbit_sign_spec _ hy).1, (orbit_sign_spec _ hx).2, (orbit_sign_spec _ hy).2, hxy, not_lt.mpr hxy.le]
 
-theorem orbit_card (S : Finset (ℤ × ℤ)) (N : ℤ)
-    (hS : ∀ p : ℤ × ℤ, p ∈ S ↔ p.1^2+p.2^2 = N) (hm : N%8=5) :
-    S.card = (S.filter (fun p => 0 < p.1 ∧ p.1 < p.2)).card * 8 := by
+theorem orbit_card (N : ℤ) (hm : N%8=5) :
+    (pts N).card = ((pts N).filter (fun p => 0 < p.1 ∧ p.1 < p.2)).card * 8 := by
   classical
-  let C := S.filter (fun p => 0 < p.1 ∧ p.1 < p.2)
+  let C := (pts N).filter (fun p => 0 < p.1 ∧ p.1 < p.2)
   let U : Finset (Bool × Bool × Bool) := Finset.univ
-  have hbij : S.card = (C ×ˢ U).card := by
+  have hbij : (pts N).card = (C ×ˢ U).card := by
     apply Finset.card_bij' (fun p _ => orbitPack p) (fun z _ => orbitUnpack z)
     · rintro ⟨x,y⟩ hp
-      have hn := (hS _).mp hp
+      have hn := mem_pts.mp hp
       change x^2+y^2=N at hn
       obtain ⟨hx,hy,hne⟩ := orbit_regular hn hm
       apply Finset.mem_product.mpr
-      refine ⟨Finset.mem_filter.mpr ⟨(hS _).mpr ?_, ?_⟩, Finset.mem_univ _⟩
+      refine ⟨Finset.mem_filter.mpr ⟨mem_pts.mpr ?_, ?_⟩, Finset.mem_univ _⟩
       · by_cases h : |y| < |x| <;> simp [orbitPack, orbitSwap, h, sq_abs] <;> omega
       · by_cases h : |y| < |x|
         · simpa [orbitPack, orbitSwap, h] using And.intro hy h
         · have h' : |x| < |y| := by omega
           simpa [orbitPack, orbitSwap, h] using And.intro hx h'
     · rintro ⟨⟨x,y⟩,b,c,d⟩ hz
-      have hn := (hS _).mp (Finset.mem_filter.mp (Finset.mem_product.mp hz).1).1
+      have hn := mem_pts.mp (Finset.mem_filter.mp (Finset.mem_product.mp hz).1).1
       change x^2+y^2=N at hn
-      apply (hS _).mpr
+      apply mem_pts.mpr
       cases b <;> simp [orbitUnpack, orbitSwap, orbit_sign_sq] <;> omega
     · exact fun p _ => orbit_unpack_pack p
     · intro z hz
@@ -240,26 +210,16 @@ theorem orbit_card (S : Finset (ℤ × ℤ)) (N : ℤ)
 
 theorem orbit_mod_eight (k : ℕ) : (5:ℤ)^(2*k+1) % 8 = 5 := by
   have h : (5:ℤ)^2 ≡ 1 [ZMOD 8] := by decide
-  have he := (h.pow k).mul (Int.ModEq.refl (5:ℤ))
   rw [pow_add, pow_mul, pow_one]
-  change ((5:ℤ)^2)^k * 5 % 8 = 1^k * 5 % 8 at he
-  rw [one_pow, one_mul] at he
-  exact he.trans (by decide)
+  simpa [Int.ModEq] using (h.pow k).mul (Int.ModEq.refl (5:ℤ))
 
 open OMA.S_oeis_a342326
 
 theorem tri_square_identity (k : ℕ) :
     (2*(k:ℤ)+1)^2 = 8*(tri k:ℤ)+1 := by
-  have hd (i : ℕ) : ∃ a : ℕ, i*(i+1) = 2*a := by
-    induction i with
-    | zero => exact ⟨0, rfl⟩
-    | succ i ih =>
-      obtain ⟨a, ha⟩ := ih
-      exact ⟨a+i+1, by nlinarith⟩
-  obtain ⟨a, ha⟩ := hd k
-  have ht : tri k = a := by unfold tri; rw [ha]; omega
-  have h' : (k:ℤ)*(k+1) = 2*(a:ℤ) := by exact_mod_cast ha
-  rw [ht]
+  have eq : 2 * tri k = k * (k+1) :=
+    Nat.mul_div_cancel' (even_iff_two_dvd.mp (Nat.even_mul_succ_self k))
+  have eq' : 2 * (tri k : ℤ) = (k:ℤ) * (k+1) := by exact_mod_cast eq
   nlinarith
 
 theorem tri_index_bound (k : ℕ) : k ≤ tri k := by
@@ -276,16 +236,10 @@ theorem tri_norm_residue (x y d : ℤ) :
 
 theorem tri_sector_parity {x y N : ℤ} (hn : x^2+y^2=N) (hN : N%8=5) :
     (x+y)%2=1 := by
-  have he := tri_norm_residue x y 2
-  rw [hn] at he
-  have hm : N%2=1 := by omega
-  rw [hm] at he
-  have hx : x%2=0 ∨ x%2=1 := by omega
-  have hy : y%2=0 ∨ y%2=1 := by omega
-  rw [Int.add_emod]
-  rcases hx with hx | hx <;> rcases hy with hy | hy <;>
-    norm_num [hx,hy] at he
-  all_goals norm_num [hx,hy]
+  have h : Odd (x^2+y^2) := Int.odd_iff.mpr (by omega)
+  rw [← Int.odd_iff]
+  simpa only [Int.odd_add, ← Int.not_odd_iff_even,
+    Int.odd_pow' (by decide : (2:ℕ) ≠ 0)] using h
 
 theorem tri_norm_three {x y N : ℤ} (hn : x^2+y^2=18*N) :
     x%3=0 ∧ y%3=0 := by
@@ -316,15 +270,13 @@ theorem triPair_spec {p : ℤ × ℤ} {N : ℤ} (hn : p.1^2+p.2^2=N)
   have hpar := tri_sector_parity hn hN
   exact ⟨triIndex_eq (by omega) (by omega), triIndex_eq (by omega) (by omega)⟩
 
-theorem sector_reps (S : Finset (ℤ × ℤ)) (N : ℤ) (m : ℕ)
-    (hS : ∀ p : ℤ × ℤ, p ∈ S ↔ p.1^2 + p.2^2 = N)
-    (hN : N % 8 = 5) (hm : 4 * (m : ℤ) + 1 = 9*N) :
-    (S.filter (fun p => 0 < p.1 ∧ p.1 < p.2)).card = reps m := by
+theorem sector_reps (N : ℤ) (m : ℕ) (hN : N % 8 = 5) (hm : 4 * (m : ℤ) + 1 = 9*N) :
+    ((pts N).filter (fun p => 0 < p.1 ∧ p.1 < p.2)).card = reps m := by
   unfold reps
   apply Finset.card_bij (fun p _ => triPair p)
   · intro p hp
     obtain ⟨hs, hp⟩ := Finset.mem_filter.mp hp
-    have hn := (hS p).mp hs
+    have hn := mem_pts.mp hs
     obtain ⟨h₁,h₂⟩ := triPair_spec hn hN hp
     let i := (triPair p).1
     let j := (triPair p).2
@@ -344,8 +296,8 @@ theorem sector_reps (S : Finset (ℤ × ℤ)) (N : ℤ) (m : ℕ)
   · intro p hp q hq he
     obtain ⟨hps,hp⟩ := Finset.mem_filter.mp hp
     obtain ⟨hqs,hq⟩ := Finset.mem_filter.mp hq
-    obtain ⟨hp₁,hp₂⟩ := triPair_spec ((hS p).mp hps) hN hp
-    obtain ⟨hq₁,hq₂⟩ := triPair_spec ((hS q).mp hqs) hN hq
+    obtain ⟨hp₁,hp₂⟩ := triPair_spec (mem_pts.mp hps) hN hp
+    obtain ⟨hq₁,hq₂⟩ := triPair_spec (mem_pts.mp hqs) hN hq
     rw [he] at hp₁ hp₂
     apply Prod.ext <;> omega
   · rintro ⟨i,j⟩ hq
@@ -361,7 +313,7 @@ theorem sector_reps (S : Finset (ℤ × ℤ)) (N : ℤ) (m : ℕ)
     have hb : 2*(j:ℤ)+1 = 3*(v+u) := by dsimp [v,u]; omega
     have hpos : 0<u ∧ u<v := by omega
     have hn : u^2+v^2=N := by rw [ha,hb] at he; nlinarith only [he]
-    have hs : (u,v) ∈ S := (hS (u,v)).mpr hn
+    have hs : (u,v) ∈ pts N := mem_pts.mpr hn
     refine ⟨(u,v), Finset.mem_filter.mpr ⟨hs,hpos⟩, ?_⟩
     obtain ⟨hc,hd⟩ := triPair_spec (p := (u,v)) hn hN hpos
     change 2*((triPair (u,v)).1:ℤ)+1 = 3*(v-u) at hc
@@ -380,9 +332,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a342326.main := by
     have hN : N % 8 = 5 := A342326.orbit_mod_eight k
     have hpos : 0 ≤ N := by dsimp [N]; positivity
     have hm : 4*(m:ℤ)+1 = 9*N := by dsimp [m]; omega
-    have hS (p : ℤ × ℤ) : p ∈ A342326.pts N ↔ p.1^2+p.2^2=N := A342326.mem_pts
-    have ho := A342326.orbit_card _ _ hS hN
-    have hr := A342326.sector_reps _ _ m hS hN hm
+    have ho := A342326.orbit_card N hN
+    have hr := A342326.sector_reps N m hN hm
     rw [hr] at ho
     have hc : (A342326.pts N).card = 4*(2*k+1+1) := A342326.card_five _
     exact ⟨m, by omega⟩

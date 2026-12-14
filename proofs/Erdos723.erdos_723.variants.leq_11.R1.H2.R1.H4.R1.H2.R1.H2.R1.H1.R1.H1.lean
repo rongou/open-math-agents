@@ -9,8 +9,6 @@ private abbrev Sig := Finset Line
 
 private def fiber (S : Pt → Sig) (t : Sig) := (univ.filter fun p => S p = t).card
 private def code (t : Sig) := ∑ j ∈ t, 2^j.val
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem code_inj : Function.Injective code := by
   have h : ∀ a b : Sig, code a = code b → a = b := by decide +kernel
   exact fun a b e => h a b e
@@ -19,7 +17,6 @@ private lemma fiber_match (F G : Pt → Sig)
     (hm : ∀ t, 2 ≤ t.card → fiber F t = fiber G t)
     (hs : ∀ a, (univ.filter fun p => a ∈ F p).card = (univ.filter fun p => a ∈ G p).card) :
     ∃ e : Equiv.Perm Pt, ∀ p, F (e p) = G p := by
-  classical
   have singles (a : Line) : fiber F {a} = fiber G {a} := by
     let U : Finset Sig := univ.filter fun t => a ∈ t
     have ha : {a} ∈ U := by simp [U]
@@ -30,17 +27,17 @@ private lemma fiber_match (F G : Pt → Sig)
     have hr : ∑ t ∈ U.erase {a}, fiber F t = ∑ t ∈ U.erase {a}, fiber G t := by
       apply sum_congr rfl
       intro t ht
-      obtain ⟨hne,ht⟩ := mem_erase.mp ht
-      have hat := (mem_filter.mp ht).2
+      obtain ⟨hne,ht⟩ := mem_erase.1 ht
+      have hat := (mem_filter.1 ht).2
       apply hm
       by_contra! hc
-      exact hne ((eq_of_subset_of_card_le (singleton_subset_iff.mpr hat) (by simp; omega)).symm)
+      exact hne ((eq_of_subset_of_card_le (singleton_subset_iff.2 hat) (by simp; omega)).symm)
     omega
   have same : ∀ t : Sig, t.Nonempty → fiber F t = fiber G t := by
     intro t ht
     by_cases H : 2 ≤ t.card
     · exact hm t H
-    obtain ⟨a,rfl⟩ := card_eq_one.mp (by have := card_pos.mpr ht; omega : t.card = 1)
+    obtain ⟨a,rfl⟩ := card_eq_one.1 (by have := card_pos.2 ht; omega : t.card = 1)
     exact singles a
   have empty : fiber F ∅ = fiber G ∅ := by
     have eqs (S : Pt → Sig) : ∑ t, fiber S t = 19 := by
@@ -48,7 +45,7 @@ private lemma fiber_match (F G : Pt → Sig)
     have eq := (eqs F).trans (eqs G).symm
     rw [← add_sum_erase _ _ (mem_univ (∅ : Sig)), ← add_sum_erase _ (fiber G) (mem_univ (∅ : Sig))] at eq
     have hr : ∑ t ∈ univ.erase (∅ : Sig), fiber F t = ∑ t ∈ univ.erase (∅ : Sig), fiber G t :=
-      sum_congr rfl fun t ht => same t (nonempty_iff_ne_empty.mpr (mem_erase.mp ht).1)
+      sum_congr rfl fun t ht => same t (nonempty_iff_ne_empty.2 (mem_erase.1 ht).1)
     omega
   have e (t : Sig) : {p // G p = t} ≃ {p // F p = t} := Fintype.equivOfCardEq (by
     have hh : fiber G t = fiber F t := by
@@ -64,12 +61,11 @@ private lemma weighted_obstruction (w : Pt → Pt → ℕ) (K : ℕ)
     (tr : ∀ x y z, x ≠ y → x ≠ z → y ≠ z → w x y + w x z + w y z ≤ K)
     (B : Fin 37 → Finset Pt) (sz : ∀ b, (B b).card = 3)
     (cover : ∀ x y, 0 < w x y → ∃ b, x ∈ B b ∧ y ∈ B b) : False := by
-  classical
   let f (b : Fin 37) (x y : Pt) := if x ∈ B b then if y ∈ B b then w x y else 0 else 0
   have localb (b : Fin 37) : ∑ x, ∑ y, f b x y ≤ 2*K := by
-    obtain ⟨x,y,z,hxy,hxz,hyz,h⟩ := card_eq_three.mp (sz b)
+    obtain ⟨x,y,z,hxy,hxz,hyz,h⟩ := card_eq_three.1 (sz b)
     have sumf : ∑ x, ∑ y, f b x y = ∑ x ∈ B b, ∑ y ∈ B b, w x y := by
-      simp [f,Finset.sum_ite_mem,Finset.sum_ite_irrel]
+      simp [f,sum_ite_mem,sum_ite_irrel]
     rw [sumf,h]
     have hx' : x ∉ ({y,z} : Finset Pt) := by simp [hxy,hxz]
     have hy' : y ∉ ({z} : Finset Pt) := by simp [hyz]
@@ -85,8 +81,8 @@ private lemma weighted_obstruction (w : Pt → Pt → ℕ) (K : ℕ)
   have bound : ∑ x, ∑ y, w x y ≤ 37*(2*K) := calc
     _ ≤ ∑ x, ∑ y, ∑ b, f b x y := sum_le_sum fun x _ => sum_le_sum fun y _ => hle x y
     _ = ∑ b, ∑ x, ∑ y, f b x y := by
-      simp_rw [Finset.sum_comm (f := fun y b => f b _ y)]
-      rw [Finset.sum_comm]
+      simp_rw [sum_comm (f := fun y b => f b _ y)]
+      rw [sum_comm]
     _ ≤ _ := by simpa using sum_le_sum (s := (univ : Finset (Fin 37))) fun b _ => localb b
   omega
 
@@ -98,43 +94,28 @@ private def quota (i : I) : ℕ := ([6,2,6,6,3,6] : List Nat)[i.val]!
 private def canon (i : I) (x : Pt) : Sig := univ.filter fun a => ((sigs[i.val]!)[x.val]!).testBit a.val
 private def wt (i : I) (x y : Pt) : ℕ := ((weights[i.val]!)[x.val]! >>> (3*y.val)) % 8
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem canon_fiber (i : I) : ∀ (t : Sig), 2 ≤ t.card → fiber (canon i) t = if code t ∈ masks[i.val]! then 1 else 0 := by
   fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem canon_rows (i : I) : ∀ a : Line, (univ.filter fun p => a ∈ canon i p).card = 5 := by
   fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem heavy (i : I) : 37*(2*quota i) < ∑ x, ∑ y, wt i x y := by
   fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem zero_diag (i : I) : ∀ x, wt i x x = 0 := by
   fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem symmetry (i : I) : ∀ x y, wt i x y = wt i y x := by
   fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem pair_zero (i : I) : ∀ x y a, a ∈ canon i x → a ∈ canon i y → wt i x y = 0 := by
   fin_cases i <;> decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 private theorem triangle (i : I) : ∀ x y z, x ≠ y → x ≠ z → y ≠ z → wt i x y + wt i x z + wt i y z ≤ quota i := by
   fin_cases i <;> decide +kernel
 
 theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R1_H4_R1_H2_R1_H2_R1_H1_R1.H1 := by
-  classical
   rintro ⟨M,_,_,linePair,pointPair,sa,sb,sc,_,_,_,_,_,_,e,i,pat⟩
   let C (p : Pt) := univ.filter fun a : Line => M (.inl a) (.inl p) = true
   let F (p : Pt) := (C p).map e.toEmbedding
@@ -145,38 +126,38 @@ theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R1_H4_R1_H
     exact sa _
   have hist (t : Sig) (ht : 2 ≤ t.card) : fiber F t = if code t ∈ masks[i.val]! then 1 else 0 := by
     have uniq : fiber F t ≤ 1 := by
-      obtain ⟨a,ha,b,hb,hab⟩ := one_lt_card.mp ht
-      apply card_le_one.mpr
+      obtain ⟨a,ha,b,hb,hab⟩ := one_lt_card.1 ht
+      apply card_le_one.2
       intro p hp q hq
       have hits (p : Pt) (h : F p = t) :
           M (.inl (e.symm a)) (.inl p) = true ∧ M (.inl (e.symm b)) (.inl p) = true :=
-        ⟨(mat _ _).mp (h ▸ ha),(mat _ _).mp (h ▸ hb)⟩
+        ⟨(mat _ _).1 (h ▸ ha),(mat _ _).1 (h ▸ hb)⟩
       have ab := linePair (.inl (e.symm a)) (.inl (e.symm b)) (by simpa using hab)
-      exact Sum.inl.inj (ab.unique (hits _ (mem_filter.mp hp).2) (hits _ (mem_filter.mp hq).2))
+      exact Sum.inl.inj (ab.unique (hits _ (mem_filter.1 hp).2) (hits _ (mem_filter.1 hq).2))
     have ex : 0 < fiber F t ↔ code t ∈ masks[i.val]! := by
       change ((univ.filter fun p : Pt => 2 ≤ (C p).card).image C).image (fun X => code (X.map e.toEmbedding)) = (masks[i.val]!).toFinset at pat
       constructor
       · intro h
-        obtain ⟨p,hp⟩ := card_pos.mp h
-        have eq := (mem_filter.mp hp).2
+        obtain ⟨p,hp⟩ := card_pos.1 h
+        have eq := (mem_filter.1 hp).2
         have hC : (C p).card = t.card := by rw [← eq]; simp [F]
-        have memC := mem_image_of_mem C (mem_filter.mpr ⟨mem_univ p,hC ▸ ht⟩ : p ∈ univ.filter fun p : Pt => 2 ≤ (C p).card)
+        have memC := mem_image_of_mem C (mem_filter.2 ⟨mem_univ p,hC ▸ ht⟩ : p ∈ univ.filter fun p : Pt => 2 ≤ (C p).card)
         have mem := mem_image_of_mem (fun X : Sig => code (X.map e.toEmbedding)) memC
         rw [pat] at mem
         change code (F p) ∈ (masks[i.val]!).toFinset at mem
         simpa only [eq,List.mem_toFinset] using mem
       · intro h
-        have h' : code t ∈ (masks[i.val]!).toFinset := List.mem_toFinset.mpr h
+        have h' : code t ∈ (masks[i.val]!).toFinset := List.mem_toFinset.2 h
         rw [← pat] at h'
-        obtain ⟨X,hX,he⟩ := mem_image.mp h'
-        obtain ⟨p,hp,rfl⟩ := mem_image.mp hX
-        exact card_pos.mpr ⟨p,mem_filter.mpr ⟨mem_univ _,code_inj he⟩⟩
+        obtain ⟨X,hX,he⟩ := mem_image.1 h'
+        obtain ⟨p,hp,rfl⟩ := mem_image.1 hX
+        exact card_pos.2 ⟨p,mem_filter.2 ⟨mem_univ _,code_inj he⟩⟩
     split
     · rename_i hi
-      have := ex.mpr hi
+      have := ex.2 hi
       omega
     · rename_i hi
-      have := mt ex.mp hi
+      have := mt ex.1 hi
       omega
   obtain ⟨g,hg⟩ := fiber_match F (canon i) (fun t ht => (hist t ht).trans (canon_fiber i t ht).symm)
     (fun a => (marginal a).trans (canon_rows i a).symm)
@@ -188,9 +169,9 @@ theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R1_H4_R1_H
   rcases l with a|b|c
   · have hit (t : Pt) (hm : M (.inl a) (.inl (g t)) = true) : e a ∈ canon i t := by
       rw [← hg]
-      exact (mat _ _).mpr (by simpa using hm)
+      exact (mat _ _).2 (by simpa using hm)
     have hz := pair_zero i x y (e a) (hit _ hl.1) (hit _ hl.2)
     omega
   · exact ⟨b, by simpa [B,mem_map_equiv] using hl.1, by simpa [B,mem_map_equiv] using hl.2⟩
   · have one := (sc c).le
-    exact False.elim (hxy (g.injective (card_le_one.mp one _ (mem_filter.mpr ⟨mem_univ _,hl.1⟩) _ (mem_filter.mpr ⟨mem_univ _,hl.2⟩))))
+    exact False.elim (hxy (g.injective (card_le_one.1 one _ (mem_filter.2 ⟨mem_univ _,hl.1⟩) _ (mem_filter.2 ⟨mem_univ _,hl.2⟩))))

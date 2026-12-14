@@ -1,20 +1,16 @@
 import OMAReductions.R_Erdos101_erdos_101_R6_H2_R1_H2_R1_H2_R1
-namespace OMAProof84799H2
-open EuclideanGeometry
-open scoped Classical
-theorem main : OMA.R_Erdos101_erdos_101_R6_H2_R1_H2_R1_H2_R1.H2 := by
+
+-- Step Erdos101.erdos_101.R3.H2.R5.H2.R1.H2.R1.H2.R1.H2: hypothesis H2 of reduction Erdos101.erdos_101.R3.H2.R5.H2.R1.H2.R1.H2.R1
+-- Credit: @josusanmartin
+-- Once n exceeds K / c ^ 2 the quartic term dominates.
+
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R1_H2_R1_H2_R1.H2 := by
   intro K c hK hc
+  obtain ⟨N, hN⟩ := exists_nat_gt (K / c ^ 2)
+  refine ⟨N + 1, fun n hn => ?_⟩
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  have hnN : (N : ℝ) < n := by exact_mod_cast (by omega : N < n)
   have hc2 : 0 < c ^ 2 := by positivity
-  refine ⟨⌈K / c ^ 2⌉₊ + 1, fun n hn => ?_⟩
-  have h1 : K / c ^ 2 ≤ (⌈K / c ^ 2⌉₊ : ℝ) := Nat.le_ceil _
-  have h2 : ((⌈K / c ^ 2⌉₊ + 1 : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
-  push_cast at h2
-  have hn0 : (0 : ℝ) < n := by grind
-  have hlt : K / c ^ 2 < n := by linarith
-  have hK' : K < c ^ 2 * n := by rwa [div_lt_iff₀ hc2, mul_comm] at hlt
+  have h1 : K < (n : ℝ) * c ^ 2 := (div_lt_iff₀ hc2).mp (hN.trans hnN)
   have hn3 : (0 : ℝ) < (n : ℝ) ^ 3 := by positivity
-  nlinarith
-
-end OMAProof84799H2
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R1_H2_R1_H2_R1.H2 := OMAProof84799H2.main
+  nlinarith [mul_lt_mul_of_pos_right h1 hn3]

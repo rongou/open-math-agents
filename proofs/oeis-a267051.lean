@@ -1,24 +1,21 @@
 import OMAStatements.S_oeis_a267051
-import Mathlib
+
+open OMA.S_oeis_a267051 PowerSeries
 
 namespace A267051Aux
 
-open OMA.S_oeis_a267051 in
 lemma rule_iff (l c r : Bool) : ruleOut 92 l c r = true ↔
     ((¬ l = true ∧ c = true ∧ ¬ r = true) ∨ (¬ l = true ∧ c = true ∧ r = true) ∨ (l = true ∧ ¬ c = true ∧ ¬ r = true) ∨ (l = true ∧ c = true ∧ ¬ r = true)) := by
   cases l <;> cases c <;> cases r <;> decide
 
-open OMA.S_oeis_a267051 in
 lemma s0 (i : ℤ) : cell 92 0 i = true ↔ i = 0 := by
   simp [cell]
 
-open OMA.S_oeis_a267051 in
 lemma s1 (i : ℤ) : cell 92 1 i = true ↔ i = 0 ∨ i = 1 := by
   rw [show (1 : ℕ) = 0 + 1 from rfl, cell, rule_iff]
   simp only [s0]
   omega
 
-open OMA.S_oeis_a267051 in
 lemma state (t : ℕ) (ht : 1 ≤ t) : ∀ i : ℤ, cell 92 t i = true ↔
     ((0 ≤ i ∧ i ≤ (t : ℤ) - 2 ∧ i % 2 = 0) ∨ i = (t : ℤ) - 1 ∨ i = t) := by
   induction t, ht using Nat.le_induction with
@@ -33,7 +30,6 @@ lemma state (t : ℕ) (ht : 1 ≤ t) : ∀ i : ℤ, cell 92 t i = true ↔
     push_cast
     omega
 
-open OMA.S_oeis_a267051 in
 lemma a_reflect (n : ℕ) : a n = ∑ e ∈ Finset.range (2 * n + 1),
     if cell 92 n ((n : ℤ) - e) = true then (10 : ℤ) ^ e else 0 := by
   unfold a
@@ -55,7 +51,6 @@ lemma geo (r m : ℕ) : 99 * ∑ s ∈ Finset.range m, (10 : ℤ) ^ (r + 2 * s) 
     rw [Finset.sum_range_succ, mul_add, ih]
     ring
 
-open OMA.S_oeis_a267051 in
 lemma a_val (n : ℕ) (hn : 1 ≤ n) :
     99 * a n = 1089 + 10 ^ (n + 2) - 10 ^ (2 + n % 2) := by
   rw [a_reflect]
@@ -102,7 +97,6 @@ lemma a_val (n : ℕ) (hn : 1 ≤ n) :
   simp only [pow_zero, pow_one]
   linarith
 
-open OMA.S_oeis_a267051 in
 lemma a_cl (n : ℕ) (hn : 1 ≤ n) :
     (a n : ℚ) = (539 + 450 * (-1 : ℚ) ^ n + (10 : ℚ) ^ (2 + n)) / 99 := by
   have h := a_val n hn
@@ -119,33 +113,19 @@ lemma a_cl (n : ℕ) (hn : 1 ≤ n) :
     norm_num at h'
     linarith
 
-open OMA.S_oeis_a267051 in
 lemma a_0 : (a 0 : ℚ) = 1 := by
   have h : a 0 = 1 := by decide
   rw [h]; norm_num
 
-open OMA.S_oeis_a267051 in
-lemma a_1 : (a 1 : ℚ) = 11 := by
-  rw [a_cl 1 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a267051 in
-lemma a_2 : (a 2 : ℚ) = 111 := by
-  rw [a_cl 2 (by norm_num)]; norm_num
-
-open OMA.S_oeis_a267051 in
-lemma a_3 : (a 3 : ℚ) = 1011 := by
-  rw [a_cl 3 (by norm_num)]; norm_num
-
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
 end A267051Aux
+open A267051Aux
 
 set_option maxHeartbeats 1600000 in
-open OMA.S_oeis_a267051 A267051Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267051.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
@@ -157,23 +137,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267051.main := by
     rw [a_cl (m + 4) (by omega), a_cl (m + 3) (by omega), a_cl (m + 2) (by omega), a_cl (m + 1) (by omega)]
     push_cast
     ring
-  · have hD : ((1 - PowerSeries.X) * (1 + PowerSeries.X) * (1 - 10 * PowerSeries.X) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-10) * PowerSeries.X ^ 1 + PowerSeries.C (-1) * PowerSeries.X ^ 2 + PowerSeries.C 10 * PowerSeries.X ^ 3 := by
+  · have hD : ((1 - X) * (1 + X) * (1 - 10 * X) : PowerSeries ℚ) =
+        C 1 * X ^ 0 + C (-10) * X ^ 1 + C (-1) * X ^ 2 + C 10 * X ^ 3 := by
       simp only [map_one, map_ofNat, map_neg]; ring
-    have hN : (1 + PowerSeries.X - 100 * PowerSeries.X ^ 3 : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C 1 * PowerSeries.X ^ 1 + PowerSeries.C (-100) * PowerSeries.X ^ 3 := by
+    have hN : (1 + X - 100 * X ^ 3 : PowerSeries ℚ) =
+        C 1 * X ^ 0 + C 1 * X ^ 1 + C (-100) * X ^ 3 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     rcases n with _ | _ | _ | _ | n
-    · simp [a_0] <;> norm_num
-    · simp [a_0, a_1] <;> norm_num
-    · simp [a_0, a_1, a_2] <;> norm_num
-    · simp [a_0, a_1, a_2, a_3] <;> norm_num
+    rotate_right
     · have f0 := a_cl (n + 4) (by omega)
       have f1 := a_cl (n + 3) (by omega)
       have f2 := a_cl (n + 2) (by omega)
       have f3 := a_cl (n + 1) (by omega)
       simp [f0, f1, f2, f3]
       ring
+    all_goals simp [a_0, a_cl] <;> norm_num

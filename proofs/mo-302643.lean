@@ -9,8 +9,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_302643.main := by
   classical
   intro F A R K _ _ _ _ _ _ _ _ _ φ hadd hmul hF h0 h1
   obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := F) (A := A)
-  let coefficients := s.biUnion fun a => (φ a).coeffs
-  obtain ⟨den, hden⟩ := IsLocalization.exist_integer_multiples_of_finset R⁰ coefficients
+  let cs := s.biUnion fun a => (φ a).coeffs
+  obtain ⟨den, hden⟩ := IsLocalization.exist_integer_multiples_of_finset R⁰ cs
   let d : K := algebraMap R K (den : R)
   have hd : d ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective R K)).2
     (mem_nonZeroDivisors_iff_ne_zero.mp den.property)
@@ -29,7 +29,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_302643.main := by
         exact h1 a
       · by_cases hc : (φ a).coeff (n + 2) = 0
         · exact ⟨0, by simp [hc]⟩
-        have hmem : (φ a).coeff (n + 2) ∈ coefficients :=
+        have hmem : (φ a).coeff (n + 2) ∈ cs :=
           Finset.mem_biUnion.mpr ⟨a, ha, coeff_mem_coeffs hc⟩
         obtain ⟨r, hr⟩ := hden _ hmem
         rw [Algebra.smul_def] at hr
@@ -37,16 +37,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_302643.main := by
         refine ⟨r * (den : R) ^ n, ?_⟩
         rw [map_mul, map_pow, hr]
         change (d * (φ a).coeff (n + 2)) * d ^ n = _
-        symm
-        calc
-          _ = (d⁻¹ * d) * ((d * (φ a).coeff (n + 2)) * d ^ n) := by
-            rw [pow_succ' d (n + 1), pow_succ' d n]
-            ac_rfl
-          _ = _ := by rw [inv_mul_cancel₀ hd, one_mul]
+        field_simp
+        ring
     obtain ⟨P, hP⟩ := (mem_lifts q).mp hq
-    refine ⟨P, ?_⟩
-    rw [hP]
-    simp only [q, ← mul_assoc, ← C_mul, mul_inv_cancel₀ hd, map_one, one_mul]
+    exact ⟨P, by rw [hP]; simp only [q, ← mul_assoc, ← C_mul, mul_inv_cancel₀ hd, map_one, one_mul]⟩
   intro a
   have ha : a ∈ Algebra.adjoin F (↑s : Set A) := by simp [hs]
   induction ha using Algebra.adjoin_induction with
@@ -64,9 +58,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_302643.main := by
   | mul a b _ _ ha hb =>
     obtain ⟨P, hP⟩ := ha
     obtain ⟨Q, hQ⟩ := hb
-    refine ⟨P.comp Q, ?_⟩
-    calc
-      _ = (φ a).comp ((φ b).comp (C d * X)) := by rw [hmul, comp_assoc]
-      _ = ((φ a).comp (C d * X)).comp (Q.map (algebraMap R K)) := by
-        rw [hQ, comp_assoc, C_mul_comp, X_comp]
-      _ = _ := by rw [hP, C_mul_comp, Polynomial.map_comp]
+    exact ⟨P.comp Q, by
+      rw [hmul, comp_assoc, hQ, Polynomial.map_comp, ← C_mul_comp, ← hP, comp_assoc, C_mul_comp, X_comp]⟩

@@ -1,230 +1,200 @@
 import OMAReductions.R_oeis_a376562_R1
 import Mathlib
 
-/-!
-# Proof of oeis-a376562.R1.H1
+-- Step H1 of reduction oeis-a376562.R1: Fermat's theorem on 26.
+-- Credit: @7fff-zip
 
-Proves Fermat's theorem on `26`: the only natural-number solution to `x ^ 2 + 2 = y ^ 3` is
-`(x, y) = (5, 3)`, via Euclidean division and unique factorization in `ℤ[√-2]`.
+/-!
+# `x^2 + 2 = y^3` only for `x = 5`, `y = 3`
+
+Classical (Fermat; proof by unique factorisation in `Z[sqrt(-2)]`):
+
+1. `x` is odd: if `x` is even, `x^2 + 2 = 2 (mod 4)` while `y` even gives `8 | y^3`.
+2. `Z[sqrt(-2)]` is norm-Euclidean (rounded division; the error has norm at most `3/4` of the
+   divisor's norm). The construction follows the one in `proofs/oeis-a089001.lean` on main.
+3. `(x + sqrt(-2)) (x - sqrt(-2)) = y^3`, and the two factors are coprime: a common divisor has
+   norm dividing `N(2 sqrt(-2)) = 8` and the odd number `x^2 + 2`, so it is a unit.
+4. So `x + sqrt(-2)` is a unit times a cube; the units are `±1 = (±1)^3`, so
+   `x + sqrt(-2) = (a + b sqrt(-2))^3`. The `sqrt(-2)` coordinate gives `b (3 a^2 - 2 b^2) = 1`,
+   so `b = 1`, `a = ±1`, and `x = a^3 - 6 a b^2 = -5 a = 5`, `y = 3`.
 -/
 
-namespace OEIS_A376562_H1
+namespace OMA.P_oeis_a376562_R1_H1
 
-open Zsqrtd
+private abbrev R := Zsqrtd (-2)
 
-private theorem norm_nonneg (a : Zsqrtd (-2)) : 0 ≤ a.norm := by
-  rw [Zsqrtd.norm_def]
-  have h1 : 0 ≤ a.re * a.re := mul_self_nonneg a.re
-  have h2 : 0 ≤ a.im * a.im := mul_self_nonneg a.im
-  linarith
+private theorem norm_coords (z : R) : z.norm = z.re ^ 2 + 2 * z.im ^ 2 := by
+  unfold Zsqrtd.norm
+  ring
 
-private theorem eq_zero_of_norm_zero (a : Zsqrtd (-2)) (h : a.norm = 0) : a = 0 := by
-  rw [Zsqrtd.norm_def] at h
-  have h1 : 0 ≤ a.re * a.re := mul_self_nonneg a.re
-  have h2 : 0 ≤ a.im * a.im := mul_self_nonneg a.im
-  have hre2 : a.re * a.re = 0 := by linarith
-  have him2 : a.im * a.im = 0 := by linarith
-  exact Zsqrtd.ext (mul_self_eq_zero.mp hre2) (mul_self_eq_zero.mp him2)
+/-- Rounded division in `Z[sqrt(-2)]`. -/
+private def rquot (x y : R) : R :=
+  let s := x * star y
+  ⟨s.re.bdiv y.norm.natAbs, s.im.bdiv y.norm.natAbs⟩
 
-private theorem mul_star_eq_norm (a : Zsqrtd (-2)) : a * star a = (a.norm : Zsqrtd (-2)) := by
-  apply Zsqrtd.ext
-  · simp [Zsqrtd.norm_def, Zsqrtd.re_mul]
-  · simp [Zsqrtd.im_mul]
+private theorem four_bmod_sq_le (a : ℤ) {D : ℕ} (hD : 0 < D) :
+    4 * (a.bmod D) ^ 2 ≤ (D : ℤ) ^ 2 := by
+  have h1 := Int.le_bmod (x := a) hD
+  have h2 := Int.bmod_le (x := a) hD
+  have lo : 0 ≤ (D : ℤ) + 2 * a.bmod D := by omega
+  have hi : 0 ≤ (D : ℤ) - 2 * a.bmod D := by omega
+  nlinarith only [mul_nonneg lo hi]
+
+private theorem norm_rem_lt (x y : R) (hy : y ≠ 0) :
+    (x - y * rquot x y).norm.natAbs < y.norm.natAbs := by
+  let D := y.norm.natAbs
+  let s := x * star y
+  let t := x - y * rquot x y
+  have castD : (D : ℤ) = y.norm := Int.natAbs_of_nonneg (Zsqrtd.norm_nonneg (by decide) y)
+  have hD : 0 < D :=
+    Int.natAbs_pos.mpr (fun h => hy ((Zsqrtd.norm_eq_zero_iff (by decide) y).mp h))
+  have scaled : t * star y = s - (y.norm : R) * rquot x y := by
+    dsimp [t, s]
+    rw [Zsqrtd.norm_eq_mul_conj]
     ring
+  have hre : (t * star y).re = s.re.bmod D := by
+    rw [scaled, Zsqrtd.re_sub, Zsqrtd.re_smul, Int.bmod_eq_self_sub_mul_bdiv, castD]
+    rfl
+  have him : (t * star y).im = s.im.bmod D := by
+    rw [scaled, Zsqrtd.im_sub, Zsqrtd.im_smul, Int.bmod_eq_self_sub_mul_bdiv, castD]
+    rfl
+  have hn := norm_coords (t * star y)
+  rw [Zsqrtd.norm_mul, Zsqrtd.norm_conj, hre, him] at hn
+  have reB := four_bmod_sq_le s.re hD
+  have imB := four_bmod_sq_le s.im hD
+  rw [castD] at reB imB
+  have ypos : 0 < y.norm := by omega
+  have lt : t.norm < y.norm := by
+    by_contra! h
+    nlinarith only [hn, reB, imB, mul_nonneg (sub_nonneg.mpr h) ypos.le, sq_pos_of_pos ypos]
+  change t.norm.natAbs < y.norm.natAbs
+  have key : ((t.norm.natAbs : ℕ) : ℤ) < ((y.norm.natAbs : ℕ) : ℤ) := by
+    rw [Int.natAbs_of_nonneg (Zsqrtd.norm_nonneg (by decide) t),
+      Int.natAbs_of_nonneg (Zsqrtd.norm_nonneg (by decide) y)]
+    exact lt
+  exact_mod_cast key
 
-private theorem norm_star (a : Zsqrtd (-2)) : (star a).norm = a.norm := by
-  simp [Zsqrtd.norm_def]
+private noncomputable instance euclid : EuclideanDomain R :=
+  { Zsqrtd.commRing, Zsqrtd.nontrivial with
+    quotient := rquot
+    remainder := fun x y => x - y * rquot x y
+    quotient_zero := by intro a; simp [rquot]; rfl
+    quotient_mul_add_remainder_eq := by intro a b; abel
+    r := fun a b => a.norm.natAbs < b.norm.natAbs
+    r_wellFounded := (measure (Int.natAbs ∘ Zsqrtd.norm)).wf
+    remainder_lt := fun a _ hb => norm_rem_lt a _ hb
+    mul_left_not_lt := by
+      intro a b hb
+      rw [Zsqrtd.norm_mul, Int.natAbs_mul]
+      have pos :=
+        Int.natAbs_pos.mpr (fun h => hb ((Zsqrtd.norm_eq_zero_iff (by decide) b).mp h))
+      exact not_lt_of_ge (Nat.le_mul_of_pos_right _ pos) }
 
-private def roundDiv (u n : ℤ) : ℤ := (2 * u + n) / (2 * n)
+private theorem norm_dvd_of_dvd {a b : R} (h : a ∣ b) : a.norm ∣ b.norm := by
+  obtain ⟨w, rfl⟩ := h
+  rw [Zsqrtd.norm_mul]
+  exact dvd_mul_right _ _
 
-private theorem four_mul_round_err_sq (u n : ℤ) (hn : 0 < n) :
-    4 * (u - n * roundDiv u n) ^ 2 ≤ n ^ 2 := by
-  dsimp [roundDiv]
-  have hdiv : (2 * n) * ((2 * u + n) / (2 * n)) = 2 * u + n - (2 * u + n) % (2 * n) := by
-    rw [Int.emod_def]
-    ring
-  have hmod0 : 0 ≤ (2 * u + n) % (2 * n) := Int.emod_nonneg _ (by omega)
-  have hmod1 : (2 * u + n) % (2 * n) < 2 * n := Int.emod_lt_of_pos _ (by omega)
-  have h1 : 0 ≤ n + 2 * (u - n * ((2 * u + n) / (2 * n))) := by linarith
-  have h2 : 0 ≤ n - 2 * (u - n * ((2 * u + n) / (2 * n))) := by linarith
-  have hp : 0 ≤ (n + 2 * (u - n * ((2 * u + n) / (2 * n)))) *
-      (n - 2 * (u - n * ((2 * u + n) / (2 * n)))) := mul_nonneg h1 h2
-  linarith
+/-- The units of `Z[sqrt(-2)]` are `±1`. -/
+private theorem unit_eq (u : R) (hu : IsUnit u) : u = 1 ∨ u = -1 := by
+  have hn := (Zsqrtd.norm_eq_one_iff' (by decide) u).mpr hu
+  rw [norm_coords] at hn
+  have him : u.im = 0 := by nlinarith [sq_nonneg u.re, sq_nonneg u.im]
+  have hre : u.re = 1 ∨ u.re = -1 := by
+    have h1 : u.re ≤ 1 := by nlinarith [sq_nonneg (u.re - 1), sq_nonneg u.im]
+    have h2 : -1 ≤ u.re := by nlinarith [sq_nonneg (u.re + 1), sq_nonneg u.im]
+    have h3 : u.re ≠ 0 := by intro h0; rw [h0, him] at hn; norm_num at hn
+    omega
+  rcases hre with h | h
+  · left; ext <;> simp [h, him]
+  · right; ext <;> simp [h, him]
 
-private def z2Quot (a b : Zsqrtd (-2)) : Zsqrtd (-2) :=
-  if b = 0 then 0
-  else
-    let c := a * star b
-    let n := b.norm
-    ⟨roundDiv c.re n, roundDiv c.im n⟩
-
-private theorem norm_rem_lt (a b : Zsqrtd (-2)) (hb : b ≠ 0) :
-    (a - b * z2Quot a b).norm.natAbs < b.norm.natAbs := by
-  have hbn0 : b.norm ≠ 0 := fun h => hb (eq_zero_of_norm_zero b h)
-  have hbn_pos : 0 < b.norm := lt_of_le_of_ne (norm_nonneg b) hbn0.symm
-  have hq : z2Quot a b = ⟨roundDiv (a * star b).re b.norm, roundDiv (a * star b).im b.norm⟩ := by
-    simp [z2Quot, hb]
-  have hf : (a - b * z2Quot a b) * star b =
-      a * star b - (b.norm : Zsqrtd (-2)) * z2Quot a b := by
-    rw [sub_mul, mul_assoc, mul_comm (z2Quot a b) (star b), ← mul_assoc, mul_star_eq_norm]
-  have hnm := congrArg Zsqrtd.norm hf
-  rw [Zsqrtd.norm_mul, norm_star] at hnm
-  have hexp : (a * star b - (b.norm : Zsqrtd (-2)) * z2Quot a b).norm =
-      ((a * star b).re - b.norm * roundDiv (a * star b).re b.norm) ^ 2 +
-      2 * ((a * star b).im - b.norm * roundDiv (a * star b).im b.norm) ^ 2 := by
-    rw [hq, Zsqrtd.norm_def]
-    simp [Zsqrtd.re_mul, Zsqrtd.im_mul]
-    ring
-  rw [hexp] at hnm
-  have hre := four_mul_round_err_sq (a * star b).re b.norm hbn_pos
-  have him := four_mul_round_err_sq (a * star b).im b.norm hbn_pos
-  have hlt_z : (a - b * z2Quot a b).norm * b.norm < b.norm * b.norm := by nlinarith
-  have hrn : (a - b * z2Quot a b).norm < b.norm := by nlinarith
-  have hr0 := norm_nonneg (a - b * z2Quot a b)
+private theorem odd_of_eq {x y : ℕ} (h : x ^ 2 + 2 = y ^ 3) : x % 2 = 1 := by
+  by_contra hx
+  obtain ⟨t, rfl⟩ : ∃ t, x = 2 * t := ⟨x / 2, by omega⟩
+  have hy : Even (y ^ 3) := ⟨2 * t ^ 2 + 1, by rw [← h]; ring⟩
+  obtain ⟨s, rfl⟩ : ∃ s, y = 2 * s := by
+    rcases (Nat.even_pow.mp hy).1 with ⟨s, hs⟩
+    exact ⟨s, by omega⟩
+  have : 4 * t ^ 2 + 2 = 8 * s ^ 3 := by
+    rw [show 4 * t ^ 2 = (2 * t) ^ 2 by ring, show 8 * s ^ 3 = (2 * s) ^ 3 by ring]; exact h
   omega
 
-private noncomputable instance instEuclideanDomain : EuclideanDomain (Zsqrtd (-2)) where
-  quotient := z2Quot
-  quotient_zero x := by simp [z2Quot]
-  remainder x y := x - y * z2Quot x y
-  quotient_mul_add_remainder_eq x y := by ring
-  r x y := x.norm.natAbs < y.norm.natAbs
-  r_wellFounded := (measure fun x : Zsqrtd (-2) => x.norm.natAbs).wf
-  remainder_lt x y hy := norm_rem_lt x y hy
-  mul_left_not_lt x y hy := by
-    rw [Zsqrtd.norm_mul, Int.natAbs_mul]
-    have hyn : 0 < y.norm.natAbs :=
-      Int.natAbs_pos.mpr (fun h => hy (eq_zero_of_norm_zero y h))
-    nlinarith [Nat.mul_le_mul_left x.norm.natAbs hyn]
+end OMA.P_oeis_a376562_R1_H1
 
-private theorem isUnit_eq_one_or_neg_one (u : (Zsqrtd (-2))ˣ) :
-    (u : Zsqrtd (-2)) = 1 ∨ (u : Zsqrtd (-2)) = -1 := by
-  have hm := congrArg Zsqrtd.norm u.val_inv
-  rw [Zsqrtd.norm_mul, Zsqrtd.norm_one] at hm
-  change (u : Zsqrtd (-2)).norm * ((u⁻¹ : (Zsqrtd (-2))ˣ) : Zsqrtd (-2)).norm = 1 at hm
-  have h0 := norm_nonneg (u : Zsqrtd (-2))
-  have h1 := norm_nonneg ((u⁻¹ : (Zsqrtd (-2))ˣ) : Zsqrtd (-2))
-  have hnu : (u : Zsqrtd (-2)).norm = 1 := by
-    rcases Int.mul_eq_one_iff_eq_one_or_neg_one.mp hm with ⟨ha, _⟩ | ⟨ha, _⟩ <;> linarith
-  rw [Zsqrtd.norm_def] at hnu
-  have hsq1 : 0 ≤ (u : Zsqrtd (-2)).re * (u : Zsqrtd (-2)).re := mul_self_nonneg _
-  have hsq2 : 0 ≤ (u : Zsqrtd (-2)).im * (u : Zsqrtd (-2)).im := mul_self_nonneg _
-  have him : (u : Zsqrtd (-2)).im = 0 := by nlinarith
-  have hre : (u : Zsqrtd (-2)).re = 1 ∨ (u : Zsqrtd (-2)).re = -1 := by
-    have : (u : Zsqrtd (-2)).re ^ 2 = 1 := by nlinarith
-    have hsq : ((u : Zsqrtd (-2)).re - 1) * ((u : Zsqrtd (-2)).re + 1) = 0 := by linarith
-    rcases mul_eq_zero.mp hsq with h | h <;> [left; right] <;> linarith
-  rcases hre with h | h <;> [left; right] <;> exact Zsqrtd.ext h (by simpa using him)
-
-end OEIS_A376562_H1
-
+open OMA.P_oeis_a376562_R1_H1 in
 theorem OMA.solution : OMA.R_oeis_a376562_R1.H1 := by
+  intro x y h
   classical
-  let _ := OEIS_A376562_H1.instEuclideanDomain
-  intro x y hxy
-  have hx_odd : Odd x := by
-    by_contra hx_even
-    have hx2 : 2 ∣ x := (Nat.not_odd_iff_even.mp hx_even).two_dvd
-    obtain ⟨k, rfl⟩ := hx2
-    have hy_even : Even (y ^ 3) := by
-      refine ⟨2 * k ^ 2 + 1, ?_⟩
-      rw [← hxy]
-      ring
-    have hy2 : 2 ∣ y := Nat.Prime.dvd_of_dvd_pow Nat.prime_two (Even.two_dvd hy_even)
-    obtain ⟨m, rfl⟩ := hy2
-    have hmod : (4 * k ^ 2 + 2) % 4 = (8 * m ^ 3) % 4 := by
-      have heq : 4 * k ^ 2 + 2 = 8 * m ^ 3 := by
-        linarith [show (2 * k) ^ 2 = 4 * k ^ 2 by ring, show (2 * m) ^ 3 = 8 * m ^ 3 by ring]
-      rw [heq]
-    omega
-  have hy_odd : Odd y := by
-    by_contra hy_even
-    have hy2 : 2 ∣ y := (Nat.not_odd_iff_even.mp hy_even).two_dvd
-    obtain ⟨m, rfl⟩ := hy2
-    obtain ⟨k, rfl⟩ := hx_odd
-    have hmod : (4 * k ^ 2 + 4 * k + 3) % 2 = (8 * m ^ 3) % 2 := by
-      have heq : 4 * k ^ 2 + 4 * k + 3 = 8 * m ^ 3 := by
-        linarith [show (2 * k + 1) ^ 2 = 4 * k ^ 2 + 4 * k + 1 by ring,
-          show (2 * m) ^ 3 = 8 * m ^ 3 by ring]
-      rw [heq]
-    omega
-  have hy_cop2 : IsCoprime (y : ℤ) 2 := by
-    apply IsCoprime.symm
-    apply Int.prime_two.irreducible.coprime_iff_not_dvd.mpr
-    rintro ⟨t, ht⟩
-    obtain ⟨m, rfl⟩ := hy_odd
-    omega
-  have hicp : IsCoprime (((y : ℤ) : Zsqrtd (-2)) ^ 3) ((2 : Zsqrtd (-2)) ^ 3) := by
-    have h := ((hy_cop2.pow_left (m := 3)).pow_right (n := 3)).map (Int.castRingHom (Zsqrtd (-2)))
-    simpa only [eq_intCast, Int.cast_pow, Int.cast_ofNat] using h
-  let α : Zsqrtd (-2) := ⟨(x : ℤ), 1⟩
-  let β : Zsqrtd (-2) := ⟨(x : ℤ), -1⟩
-  have hprod : α * β = ((y : ℤ) : Zsqrtd (-2)) ^ 3 := by
-    apply Zsqrtd.ext
-    · simp only [α, β, Zsqrtd.re_mul]
-      have hz : (((y : ℤ) : Zsqrtd (-2)) ^ 3).re = (y : ℤ) ^ 3 := by
-        norm_cast
-      rw [hz]
-      have : (x : ℤ) ^ 2 + 2 = (y : ℤ) ^ 3 := by exact_mod_cast hxy
-      linarith
-    · simp only [α, β, Zsqrtd.im_mul]
-      have hz : (((y : ℤ) : Zsqrtd (-2)) ^ 3).im = 0 := by
-        norm_cast
-      rw [hz]
-      ring
-  have hdiff : (α - β) ^ 2 = -(2 : Zsqrtd (-2)) ^ 3 := by
-    apply Zsqrtd.ext <;> simp [α, β, pow_succ, pow_zero, one_mul, Zsqrtd.re_mul, Zsqrtd.im_mul]
+  have hxo := odd_of_eq h
+  have hZ : (x : ℤ) ^ 2 + 2 = (y : ℤ) ^ 3 := by exact_mod_cast h
+  set α : R := ⟨(x : ℤ), 1⟩ with hαdef
+  set β : R := ⟨(x : ℤ), -1⟩ with hβdef
+  have hαβ : α * β = ((y : ℤ) : R) ^ 3 := by
+    have e : α * β = (((x : ℤ) ^ 2 + 2 : ℤ) : R) := by
+      ext <;> simp only [hαdef, hβdef, Zsqrtd.re_mul, Zsqrtd.im_mul, Zsqrtd.re_intCast,
+        Zsqrtd.im_intCast] <;> ring
+    rw [e, hZ, Int.cast_pow]
   have hrel : IsRelPrime α β := by
-    intro d hd1 hd2
-    apply hicp.isRelPrime
-    · rw [← hprod]
-      exact hd1.trans (dvd_mul_right _ _)
-    · have hsq : d ∣ (α - β) ^ 2 := (dvd_sub hd1 hd2).trans (dvd_pow_self _ (by decide))
-      rw [hdiff] at hsq
-      exact hsq.trans (dvd_neg.mpr dvd_rfl)
-  let _ := IsBezout.toGCDDomain (Zsqrtd (-2))
-  obtain ⟨w, u, hw⟩ :=
-    exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr hrel) hprod
-  let w' : Zsqrtd (-2) := w * (u : Zsqrtd (-2))
-  have hα : α = w' ^ 3 := by
-    rcases OEIS_A376562_H1.isUnit_eq_one_or_neg_one u with hu | hu
-    · have : w' = w := by simp [w', hu]
-      rw [this, ← hw, hu, mul_one]
-    · have : w' ^ 3 = w ^ 3 * (u : Zsqrtd (-2)) := by
-        dsimp [w']
-        rw [hu]
-        ring
-      rw [this, hw]
-  have him := congrArg Zsqrtd.im hα
-  simp only [α, pow_succ, pow_zero, one_mul, Zsqrtd.re_mul, Zsqrtd.im_mul] at him
-  have him' : (1 : ℤ) = w'.im * (3 * w'.re ^ 2 - 2 * w'.im ^ 2) := by linarith
-  have hdvd : w'.im ∣ 1 := ⟨3 * w'.re ^ 2 - 2 * w'.im ^ 2, him'⟩
-  rcases Int.isUnit_iff.mp (isUnit_of_dvd_one hdvd) with him1 | himm1
-  · have hre_sq : w'.re ^ 2 = 1 := by
-      rw [him1] at him'
-      linarith
-    have hre_cases : w'.re = 1 ∨ w'.re = -1 := by
-      have : (w'.re - 1) * (w'.re + 1) = 0 := by linarith
-      rcases mul_eq_zero.mp this with h | h <;> [left; right] <;> linarith
-    have hre := congrArg Zsqrtd.re hα
-    simp only [α, pow_succ, pow_zero, one_mul, Zsqrtd.re_mul, Zsqrtd.im_mul] at hre
-    have hre' : (x : ℤ) = w'.re * (w'.re ^ 2 - 6 * w'.im ^ 2) := by linarith
-    rw [him1, hre_sq] at hre'
-    have hx5 : x = 5 := by
-      rcases hre_cases with h | h <;> rw [h] at hre' <;> omega
-    refine ⟨hx5, ?_⟩
-    subst hx5
-    have hy3 : y ^ 3 = 27 := by linarith
-    by_contra hyne
-    rcases lt_or_gt_of_ne hyne with hlt | hgt
-    · have : y ≤ 2 := by omega
-      have : y ^ 3 ≤ 2 ^ 3 := Nat.pow_le_pow_left this 3
+    intro δ hα hβ
+    have h8 : δ.norm ∣ 8 := by
+      have := norm_dvd_of_dvd (dvd_sub hα hβ)
+      have e : (α - β).norm = 8 := by
+        rw [norm_coords]; norm_num [hαdef, hβdef]
+      rwa [e] at this
+    have hodd : δ.norm ∣ (x : ℤ) ^ 2 + 2 := by
+      have := norm_dvd_of_dvd hα
+      have e : α.norm = (x : ℤ) ^ 2 + 2 := by rw [norm_coords]; simp [hαdef]
+      rwa [e] at this
+    have hnn : 0 ≤ δ.norm := Zsqrtd.norm_nonneg (by decide) δ
+    have h1 : δ.norm = 1 := by
+      obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le hnn
+      rw [hn] at h8 hodd
+      have h8' : n ∣ 8 := by exact_mod_cast h8
+      have hodd' : n ∣ x ^ 2 + 2 := by exact_mod_cast hodd
+      have hmem : n ∈ Nat.divisors 8 := Nat.mem_divisors.mpr ⟨h8', by norm_num⟩
+      have hset : Nat.divisors 8 = {1, 2, 4, 8} := by decide
+      rw [hset] at hmem
+      simp only [Finset.mem_insert, Finset.mem_singleton] at hmem
+      have hx2 : (x ^ 2 + 2) % 2 = 1 := by
+        rcases Nat.even_or_odd x with he | ho
+        · obtain ⟨t, ht⟩ := he; omega
+        · obtain ⟨t, ht⟩ := ho; subst ht; ring_nf; omega
+      rcases hmem with rfl | rfl | rfl | rfl
+      · simp [hn]
+      all_goals (exfalso; obtain ⟨w, hw⟩ := hodd'; omega)
+    exact (Zsqrtd.norm_eq_one_iff' (by decide) δ).mp h1
+  have hcop : IsCoprime α β := hrel.isCoprime
+  obtain ⟨γ, u, hu⟩ := exists_associated_pow_of_mul_eq_pow' hcop hαβ
+  obtain ⟨δ, hδ⟩ : ∃ δ : R, δ ^ 3 = α := by
+    rcases unit_eq (u : R) u.isUnit with h1 | h1
+    · exact ⟨γ, by rw [← hu, h1, mul_one]⟩
+    · exact ⟨-γ, by rw [← hu, h1]; ring⟩
+  have hre : δ.re ^ 3 - 6 * δ.re * δ.im ^ 2 = (x : ℤ) := by
+    have := congrArg Zsqrtd.re hδ
+    simp [pow_succ, Zsqrtd.re_mul, Zsqrtd.im_mul, hαdef] at this
+    linear_combination this
+  have him : 3 * δ.re ^ 2 * δ.im - 2 * δ.im ^ 3 = 1 := by
+    have := congrArg Zsqrtd.im hδ
+    simp [pow_succ, Zsqrtd.re_mul, Zsqrtd.im_mul, hαdef] at this
+    linear_combination this
+  have hb : δ.im * (3 * δ.re ^ 2 - 2 * δ.im ^ 2) = 1 := by linear_combination him
+  rcases Int.eq_one_or_neg_one_of_mul_eq_one hb with hb1 | hb1
+  · rw [hb1] at him hre
+    have ha2 : δ.re ^ 2 = 1 := by linarith
+    have ha : δ.re = 1 ∨ δ.re = -1 := by
+      have h1 : δ.re ≤ 1 := by nlinarith [sq_nonneg (δ.re - 1)]
+      have h2 : -1 ≤ δ.re := by nlinarith [sq_nonneg (δ.re + 1)]
+      have h3 : δ.re ≠ 0 := by intro h0; rw [h0] at ha2; norm_num at ha2
       omega
-    · have : 4 ≤ y := by omega
-      have : 4 ^ 3 ≤ y ^ 3 := Nat.pow_le_pow_left this 3
-      omega
-  · rw [himm1] at him'
-    have h3 : 3 * w'.re ^ 2 = 1 := by linarith
-    have : (1 : ℤ) % 3 = 1 := rfl
-    have : (3 * w'.re ^ 2) % 3 = 0 := by omega
+    rcases ha with ha | ha
+    · rw [ha] at hre; norm_num at hre; omega
+    · rw [ha] at hre; norm_num at hre
+      have hx5 : x = 5 := by omega
+      subst hx5
+      refine ⟨rfl, ?_⟩
+      have h27 : y ^ 3 = 3 ^ 3 := by rw [← h]; norm_num
+      exact Nat.pow_left_injective (by norm_num) h27
+  · rw [hb1] at him
+    have : 3 * δ.re ^ 2 = 1 := by linarith
     omega

@@ -1449,21 +1449,8 @@ abbrev w (p : ℕ) : ℚ := 1+1/(p:ℚ)
 noncomputable def fixed : Finset ℕ := {3,5,7,19,31,223,607,3967,8191,19423}
 noncomputable def spent : Finset ℕ := {3,5,7,19,31,607}
 noncomputable def free : Finset ℕ := {223,3967,8191,19423}
-noncomputable def candidates : Finset ℕ := [
-  126943,131071,155383,262111,524221,524287,1048447,
-  1048573,1769281,2031103,2096893,4194271,7077127,8662657,
-  14154247,16248703,16248823,16777183,17325313,28308493,33554167,
-  56616991,67108351,116916223,233803903,259979263,277205023,452936191,
-  519962623,536866807,554410111,616408327,636452863,1039917313,1073733343,
-  1108813087,1272750343,2079833983,2147205121,2147477503,2147483647,3156397303,
-  4159668223,4159700983,5091590143,7246974463,7482616927,8588877823,15454180087,
-  16636749061,16636772863,25251176647,25251178423,33277345663,39449568337,57975799807,
-  57975824383,59860992511,61816720351,68718952447,70955831677,115951599613,119721977887,
-  133110050911,137422045183,137437872127,141911646973,141928988671,231874874353,266186015041,
-  266187984991,266218004677,274810540063,274842255487,274842779647,274842779713,274918075441,
-  325863244831,449199206593,478830393343,515668616257,532372030081,549686607871,567646652977,
-  567712300543,808037652703,834314167327,927606013951,927613313281,957659420671
-].toFinset
+private def candList : List ℕ := [126943,131071,155383,262111,524221,524287,1048447,1048573,1769281,2031103,2096893,4194271,7077127,8662657,14154247,16248703,16248823,16777183,17325313,28308493,33554167,56616991,67108351,116916223,233803903,259979263,277205023,452936191,519962623,536866807,554410111,616408327,636452863,1039917313,1073733343,1108813087,1272750343,2079833983,2147205121,2147477503,2147483647,3156397303,4159668223,4159700983,5091590143,7246974463,7482616927,8588877823,15454180087,16636749061,16636772863,25251176647,25251178423,33277345663,39449568337,57975799807,57975824383,59860992511,61816720351,68718952447,70955831677,115951599613,119721977887,133110050911,137422045183,137437872127,141911646973,141928988671,231874874353,266186015041,266187984991,266218004677,274810540063,274842255487,274842779647,274842779713,274918075441,325863244831,449199206593,478830393343,515668616257,532372030081,549686607871,567646652977,567712300543,808037652703,834314167327,927606013951,927613313281,957659420671]
+noncomputable def candidates : Finset ℕ := candList.toFinset
 noncomputable def smallUniverse := fixed ∪ candidates
 noncomputable def supportPool := free ∪ candidates
 end OMA.Large128.Kernel19423
@@ -1471,302 +1458,126 @@ end OMA.Large128.Kernel19423
 /- Exact closure of the allowed squarefree odd cofactors below half the cutoff. -/
 namespace OMA.Large128.Kernel19423
 
-private noncomputable def co0 : Finset ℕ := [1,223,3967,8191,19423,126943,131071,155383,262111,524221].toFinset
-private noncomputable def co1 : Finset ℕ := [524287,884641,1048447,1048573,1769281,1826593,2031103,2096893,4194271,4331329].toFinset
-private noncomputable def co2 : Finset ℕ := [7077127,8662657,14154247,16248703,16248823,16777183,17325313,28308289,28308493,29228833].toFinset
-private noncomputable def co3 : Finset ℕ := [32493697,33554167,34650409,56616991,58450753,67108351,77051041,116901283,116916001,116916223].toFinset
-private noncomputable def co4 : Finset ℕ := [159093793,233803681,233803903,233831779,259979263,277205023,394549663,452935969,452936191,467607139].toFinset
-private noncomputable def co5 : Finset ℕ := [503582881,519958657,519962623,536866807,554410111,616404361,616408327,636452863,935322433,1039790113].toFinset
-private noncomputable def co6 : Finset ℕ := [1039794337,1039917313,1073602561,1073733343,1108813087,1272742153,1272750343,1578199321,1931772511,2079584707].toFinset
-private noncomputable def co7 : Finset ℕ := [2079833983,2079846529,2146951201,2147205121,2147477503,2147483647,2465613889,2545792033,3018004009,3156397081].toFinset
-private noncomputable def co8 : Finset ℕ := [3156397303,3623460769,3623487529,3741311809,3863544799,4159189249,4159668223,4159689091,4159700983,4293894211].toFinset
-private noncomputable def co9 : Finset ℕ := [4294434817,5090981953,5091590143,6312793939,7018737727,7246094431,7246974463,7482579241,7482616927,8057385601].toFinset
-private noncomputable def co10 : Finset ℕ := [8318374531,8587829377,8588861443,8588877823,10181944483,10183226401,12625588993,14492180671,14965162273,15454180087].toFinset
-private noncomputable def co11 : Finset ℕ := [16636749061,16636764673,16636772863,16638545953,16638673057,17175650563,17182382143,19724784169,20363986081,20366205193].toFinset
-private noncomputable def co12 : Finset ℕ := [20366433379,25251176647,25251178423,26072317729,28074962809,33273156673,33277345663,34355150881,34355273761,34364744863].toFinset
-private noncomputable def co13 : Finset ℕ := [34364760319,35477915839,39449568337,39450113569,40727593513,40727952739,52138270369,56149897849,57968747257,57975375649].toFinset
-private noncomputable def co14 : Finset ℕ := [57975799807,57975824383,59860992511,61816720129,61816720351,64458604801,64459080841,66546186403,66554564641,66555084961].toFinset
-private noncomputable def co15 : Finset ℕ := [68710170691,68718821377,68718952447,68729516671,70955823487,70955831677,81455031643,81465286921,81465325633,101004770593].toFinset
-private noncomputable def co16 : Finset ℕ := [112298982463,112299791731,115937437177,115950780511,115951599613,115951664929,119721297961,119721977887,123633454753,133093007521].toFinset
-private noncomputable def co17 : Finset ℕ := [133093126273,133094109193,133109002339,133109380489,133110050911,137404090531,137420996737,137421389857,137421905953,137422045183].toFinset
-private noncomputable def co18 : Finset ℕ := [137437511683,137437872127,137458172503,137459037721,137459056921,141911638783,141911646973,141928988449,141928988671,162910840201].toFinset
-private noncomputable def co19 : Finset ℕ := [162930418459,168254786911,224597837983,224599603297,231873195199,231874137151,231874866163,231874874353,231901429951,231901560799].toFinset
-private noncomputable def co20 : Finset ℕ := [239413371103,239442535489,247265318401,257834308129,266185888099,266186015041,266187984991,266218004677,266218701313,266218828417].toFinset
-private noncomputable def co21 : Finset ℕ := [274809491617,274810540063,274841862403,274842181897,274842255427,274842255487,274842517603,274842779647,274842779713,274916189623].toFinset
-private noncomputable def co22 : Finset ℕ := [274917939481,274918075441,283821500119,283823326489,315598558369,315598877449,315600889129,325821525019,325863225409,325863244831].toFinset
-private noncomputable def co23 : Finset ℕ := [336509554399,449199206593,463747389661,463748012191,463749773281,463802978209,463805775967,463806656641,478770117823,478826741983].toFinset
-private noncomputable def co24 : Finset ℕ := [478830393343,478887483169,478888853281].toFinset
-noncomputable def cofactors : Finset ℕ := co0 ∪ (co1 ∪ (co2 ∪ (co3 ∪ (co4 ∪ (co5 ∪ (co6 ∪ (co7 ∪ (co8 ∪ (co9 ∪ (co10 ∪ (co11 ∪ (co12 ∪ (co13 ∪ (co14 ∪ (co15 ∪ (co16 ∪ (co17 ∪ (co18 ∪ (co19 ∪ (co20 ∪ (co21 ∪ (co22 ∪ (co23 ∪ (co24))))))))))))))))))))))))
-private noncomputable def divs0 (v : ℕ) : ℕ × List ℕ :=
-  (if v<262111 then (if v<19423 then (if v<3967 then (if v<223 then (21,[7,1,47,1,31,1,7,1,233,1,1,1,7,1,31,1,223,1,7]) else (9,[5,1,13,1,5,1,17,1,5,1,1,1,5,1,13,1,5,1,439,1,5,1,17])) else (if v<8191 then (7,[5,1,1,1,5,1,11,1,5,1,1,1,5,1,353,1,5,1,19,1,5]) else (3,[7,1,1,1,1,1,7,1,1531,1,11,1,7,1,19,1,33601,1,7,1,11,1,23]))) else (if v<131071 then (if v<126943 then (5,[5,1,11,1,5,1,2693,1,5,1,1,1,5,1,27823,1,5,1,6373,1,5]) else (1,[5,1,211,1,5,1,1,1,5,1,1,1,5,1,1,1,5,1,822587,1,5])) else (if v<155383 then (1,[11,1,13,1,1,1,71,1,1,1,11,1,8941,1,13,1,61,1,1,1,11]) else (1,[5,1,89,1,5,1,7,1,5,1,37,1,5,1,1,1,5,1,7,1,5])))) else (if v<1048447 then (if v<524287 then (if v<524221 then (3,[13,1,137,1,761,1,41,1,5197,1,71,1,13,1,131,1,28627]) else (1,[17,1,41,1,1447,1,29,1,17,1,43,1,37,1,73,1,17])) else (if v<884641 then (3,[5,1,1,1,5,1,7,1,5,1,59,1,5,1,20897,1,5]) else (5,[7,1,461,1,1,1,7,1,43,1,11,1,7,1,197]))) else (if v<1769281 then (if v<1048573 then (3,[5,1,29,1,5,1,7,1,5,1,1,1,5,1,1,1,5]) else (1,[5,1,7,1,5,1,13,1,5,1,1,1,5,1,7,1,5,1,13])) else (if v<1826593 then (1,[13,1,1,1,1,1,11,1,2089,1,379,1,13,1,1,1,11,1,131]) else (1,[5,1,37,1,5,1,1,1,5,1,13,1,5,1,11,1,5,1,41])))))
-
-private noncomputable def divs1 (v : ℕ) : ℕ × List ℕ :=
-  (if v<16248823 then (if v<7077127 then (if v<4194271 then (if v<2096893 then (1,[5,1,1,1,5,1,7,1,5,1,79,1,5,1,317,1,5]) else (1,[5,1,7,1,5,1,13,1,5,1,21407,1,5,1,7,1,5])) else (if v<4331329 then (1,[7,1,1,1,229,1,7,1,31,1,43,1,7,1,1,1,19]) else (3,[97,1,7,1,1,1,11,1,7,1,19,1,1,1,7]))) else (if v<14154247 then (if v<8662657 then (1,[197,1,5,1,5783,1,5,1,7,1,5,1,1,1,5,1,239]) else (3,[5,1,1,1,5,1,20479,1,5,1,23,1,5])) else (if v<16248703 then (3,[5,1,7,1,5,1,1,1,5,1,26833,1,5]) else (1,[5,1,2239,1,5,1,1,1,5,1,7,1,5,1,3697])))) else (if v<28308493 then (if v<17325313 then (if v<16777183 then (1,[5,1,37,1,5,1,11,1,5,1,68699,1,5,1,17]) else (1,[5,1,19,1,5,1,17,1,5,1,33773,1,5,1,17])) else (if v<28308289 then (1,[5,1,13,1,5,1,29,1,5,1,109,1,5,1,13]) else (1,[59,1,3041,1,7,1,197,1,19,1,7,1,17]))) else (if v<32493697 then (if v<29228833 then (1,[5,1,13,1,5,1,11083,1,5,1,23,1,5,1,13]) else (1,[5,1,11,1,5,1,7,1,5,1,516793,1,5,1,17])) else (if v<33554167 then (1,[149,1,5,1,89,1,5,1,1,1,5,1,71]) else (1,[17,1,5,1,1,1,5,1,17,1,5,1,79])))))
-
-private noncomputable def divs2 (v : ℕ) : ℕ × List ℕ :=
-  (if v<159093793 then (if v<77051041 then (if v<58450753 then (if v<56616991 then (1,[23,1,31,1,1,1,19379,1,11,1,19,1,31]) else (1,[7,1,19,1,41,1,7,1,11,1,13,1,7])) else (if v<67108351 then (1,[5,1,3347,1,5,1,7,1,5,1,4903,1,5]) else (1,[31,1,1,1,7,1,761,1,11,1,7,1,18583]))) else (if v<116916001 then (if v<116901283 then (1,[7,1,1,1,101,1,7,1,19,1,13,1,7]) else (1,[5,1,13,1,5,1,41,1,5,1,7,1,5])) else (if v<116916223 then (1,[13,1,113,1,107,1,73,1,1,1,19,1,13]) else (1,[5,1,17,1,5,1,7,1,5,1,11,1,5])))) else (if v<259979263 then (if v<233803903 then (if v<233803681 then (1,[5,1,1,1,5,1,240997,1,5,1,22441]) else (1,[13,1,23593,1,43,1,41,1,29,1,16553])) else (if v<233831779 then (1,[5,1,47,1,5,1,7,1,5]) else (1,[17,1,6917,1,1,1,73,1,17,1,19]))) else (if v<394549663 then (if v<277205023 then (1,[5,1,4021,1,5,1,1,1,5,1,55381]) else (1,[5,1,11,1,5,1,7,1,5,1,31])) else (if v<452935969 then (1,[5,1,1,1,5,1,7,1,5,1,19]) else (1,[47,1,13,1,701,1,191,1,11,1,2377769])))))
-
-private noncomputable def divs3 (v : ℕ) : ℕ × List ℕ :=
-  (if v<616408327 then (if v<519962623 then (if v<503582881 then (if v<467607139 then (1,[79,1,7,1,29,1,13,1,7,1,271]) else (1,[269,1,43,1,11,1,31,1,23])) else (if v<519958657 then (1,[7,1,83,1,11,1,7,1,31]) else (3,[5,1,233,1,5,1,7]))) else (if v<554410111 then (if v<536866807 then (1,[5,1,1,1,5,1,67,1,5]) else (1,[29,1,5,1,59,1,5,1,7])) else (if v<616404361 then (1,[19,1,31,1,17,1,73,1,11]) else (1,[277,1,421,1,431,1,19,1,26591])))) else (if v<1039794337 then (if v<935322433 then (if v<636452863 then (1,[19,1,5,1,199,1,5,1,331]) else (1,[5,1,3623,1,5,1,7,1,5])) else (if v<1039790113 then (1,[5,1,383,1,5,1,13,1,5]) else (1,[5,1,53,1,5,1,1439,1,5]))) else (if v<1073602561 then (if v<1039917313 then (1,[25463,1,5,1,11,1,5,1,7]) else (1,[5,1,7,1,5,1,13,1,5])) else (if v<1073733343 then (3,[13,1,53,1,619,1,19]) else (1,[5,1,17,1,5,1,7,1,5])))))
-
-private noncomputable def divs4 (v : ℕ) : ℕ × List ℕ :=
-  (if v<2146951201 then (if v<1931772511 then (if v<1272750343 then (if v<1272742153 then (1,[7,1,5,1,28201,1,5]) else (1,[5,1,227,1,5,1,7,1,5])) else (if v<1578199321 then (1,[5,1,11,1,5,1,7,1,5]) else (1,[11,1,373,1,19,1,1091,1,173]))) else (if v<2079833983 then (if v<2079584707 then (1,[7,1,1,1,1,1,7,1,23]) else (1,[7,1,5,1,41,1,5])) else (if v<2079846529 then (1,[5,1,11,1,5,1,13]) else (1,[13,1,1009,1,17,1,19])))) else (if v<2465613889 then (if v<2147477503 then (if v<2147205121 then (1,[199,1,13,1,11,1,17]) else (1,[11,1,67,1,373])) else (if v<2147483647 then (1,[5,1,29,1,5,1,1511]) else (1,[9241,1,5,1,17,1,5]))) else (if v<3018004009 then (if v<2545792033 then (1,[7,1,1433,1,13,1,7]) else (1,[5,1,7,1,5,1,109])) else (if v<3156397081 then (1,[13,1,41,1,31,1,449]) else (1,[17,1,1,1,19,1,13])))))
-
-private noncomputable def divs5 (v : ℕ) : ℕ × List ℕ :=
-  (if v<4159700983 then (if v<3863544799 then (if v<3623487529 then (if v<3623460769 then (1,[5,1,1,1,5,1,1847]) else (1,[19,1,51361,1,563,1,13])) else (if v<3741311809 then (1,[7,1,37,1,23057,1,7]) else (1,[7,1,37,1,1,1,7]))) else (if v<4159668223 then (if v<4159189249 then (1,[30241,1,181,1,7,1,17]) else (1,[11,1,31,1,41,1,17])) else (if v<4159689091 then (1,[5,1,11,1,5,1,7]) else (1,[101,1,220543,1,1,1,11])))) else (if v<5091590143 then (if v<4294434817 then (if v<4293894211 then (1,[5,1,26597,1,5,1,7]) else (1,[151,1,61,1,19,1,7649])) else (if v<5090981953 then (1,[1447,1,5,1,7817,1,5]) else (1,[5,1,7,1,5,1,2411]))) else (if v<7018737727 then (if v<6312793939 then (1,[5,1,281,1,5,1,137]) else (1,[7,1,41,1,233,1,7])) else (if v<7246094431 then (1,[67,1,5,1,163,1,5]) else (1,[41,1,17,1,7,1,43])))))
-
-private noncomputable def divs6 (v : ℕ) : ℕ × List ℕ :=
-  (if v<10181944483 then (if v<8318374531 then (if v<7482616927 then (if v<7482579241 then (1,[5,1,7,1,5,1,239]) else (1,[7,1,37,1,1601,1,7])) else (if v<8057385601 then (1,[19,1,5,1,7,1,5]) else (1,[163,1,13,1,73]))) else (if v<8588861443 then (if v<8587829377 then (3,[17]) else (1,[11,1,5])) else (if v<8588877823 then (1,[5,1,7,1,5]) else (1,[5,1,7,1,5])))) else (if v<14965162273 then (if v<12625588993 then (if v<10183226401 then (1,[5,1,11,1,5]) else (1,[47,1,11])) else (if v<14492180671 then (1,[5,1,73,1,5]) else (1,[13,1,643,1,23]))) else (if v<16636749061 then (if v<15454180087 then (1,[5,1,19,1,5]) else (1,[24733,1,5,1,43])) else (if v<16636764673 then (1,[37,1,19,1,7]) else (1,[5,1,1889,1,5])))))
-
-private noncomputable def divs7 (v : ℕ) : ℕ × List ℕ :=
-  (if v<20366433379 then (if v<17182382143 then (if v<16638673057 then (if v<16638545953 then (1,[5,1,11,1,5]) else (1,[5,1,7,1,5])) else (if v<17175650563 then (1,[11,1,5,1,9439]) else (1,[5,1,7,1,5]))) else (if v<20363986081 then (if v<19724784169 then (1,[5,1,172199,1,5]) else (3,[11903,1,29])) else (if v<20366205193 then (1,[175211,1,109,1,11]) else (1,[5,1,83903,1,5])))) else (if v<28074962809 then (if v<25251178423 then (if v<25251176647 then (1,[11,1,17,1,2797]) else (1,[7,1,5])) else (if v<26072317729 then (1,[5,1,89,1,5]) else (1,[41,1,11]))) else (if v<33277345663 then (if v<33273156673 then (1,[17,1,673,1,67]) else (1,[5,1,7])) else (if v<34355150881 then (1,[5,1,47]) else (1,[151,1,11])))))
-
-private noncomputable def divs8 (v : ℕ) : ℕ × List ℕ :=
-  (if v<52138270369 then (if v<39449568337 then (if v<34364760319 then (if v<34364744863 then (1,[7,1,347]) else (1,[5,1,7])) else (if v<35477915839 then (1,[139,1,7]) else (3,[353]))) else (if v<40727593513 then (if v<39450113569 then (1,[7,1,5]) else (1,[127,1,827])) else (if v<40727952739 then (1,[5,1,17]) else (1,[89,1,61])))) else (if v<57975799807 then (if v<57968747257 then (if v<56149897849 then (1,[17,1,13997]) else (1,[19,1,113])) else (if v<57975375649 then (1,[23,1,5]) else (1,[211,1,283]))) else (if v<59860992511 then (if v<57975824383 then (3,[5]) else (1,[5,1,7])) else (if v<61816720129 then (1,[883,1,440717]) else (1,[251,1,331])))))
-
-private noncomputable def divs9 (v : ℕ) : ℕ × List ℕ :=
-  (if v<68718952447 then (if v<66554564641 then (if v<64459080841 then (if v<64458604801 then (1,[23,1,7]) else (1,[907,1,29])) else (if v<66546186403 then (1,[331,1,7]) else (1,[5,1,15101]))) else (if v<68710170691 then (if v<66555084961 then (1,[23,1,461]) else (1,[43,1,7])) else (if v<68718821377 then (1,[17,1,7]) else (1,[89,1,5])))) else (if v<81455031643 then (if v<70955823487 then (if v<68729516671 then (1,[31,1,5]) else (1,[7,1,2927])) else (if v<70955831677 then (3,[5]) else (1,[281,1,5]))) else (if v<81465325633 then (if v<81465286921 then (1,[5,1,11]) else (1,[7,1,11])) else (if v<101004770593 then (1,[5,1,2251]) else (1,[5,1,107])))))
-
-private noncomputable def divs10 (v : ℕ) : ℕ × List ℕ :=
-  (if v<123633454753 then (if v<115951599613 then (if v<115937437177 then (if v<112299791731 then (1,[5,1,13]) else (1,[11,1,7])) else (if v<115950780511 then (3,[5]) else (1,[13,1,133447]))) else (if v<119721297961 then (if v<115951664929 then (1,[5,1,13]) else (1,[41,1,274223])) else (if v<119721977887 then (1,[1511,1,13]) else (1,[11,1,5])))) else (if v<133109002339 then (if v<133093126273 then (if v<133093007521 then (1,[5,1,71]) else (0,[])) else (if v<133094109193 then (1,[5]) else (1,[5]))) else (if v<133110050911 then (if v<133109380489 then (0,[]) else (1,[13])) else (if v<137404090531 then (1,[1161757]) else (1,[251])))))
-
-private noncomputable def divs11 (v : ℕ) : ℕ × List ℕ :=
-  (if v<137459056921 then (if v<137437511683 then (if v<137421905953 then (if v<137421389857 then (1,[4507]) else (0,[])) else (if v<137422045183 then (1,[5]) else (1,[5]))) else (if v<137458172503 then (if v<137437872127 then (1,[5]) else (1,[11])) else (if v<137459037721 then (1,[5]) else (0,[])))) else (if v<141928988671 then (if v<141911646973 then (if v<141911638783 then (1,[7]) else (1,[5])) else (if v<141928988449 then (1,[5]) else (1,[11]))) else (if v<162930418459 then (if v<162910840201 then (1,[41]) else (1,[7])) else (if v<168254786911 then (1,[7]) else (1,[17])))))
-
-private noncomputable def divs12 (v : ℕ) : ℕ × List ℕ :=
-  (if v<239413371103 then (if v<231874866163 then (if v<231873195199 then (if v<224599603297 then (1,[5]) else (0,[])) else (if v<231874137151 then (1,[23]) else (1,[13]))) else (if v<231901429951 then (if v<231874874353 then (1,[5]) else (1,[5])) else (if v<231901560799 then (1,[5813]) else (1,[2297])))) else (if v<266185888099 then (if v<247265318401 then (if v<239442535489 then (1,[5]) else (1,[107])) else (if v<257834308129 then (1,[89]) else (0,[]))) else (if v<266187984991 then (if v<266186015041 then (1,[79]) else (0,[])) else (if v<266218004677 then (1,[1453]) else (1,[23])))))
-
-private noncomputable def divs13 (v : ℕ) : ℕ × List ℕ :=
-  (if v<274842517603 then (if v<274841862403 then (if v<274809491617 then (if v<266218828417 then (1,[5]) else (1,[41])) else (if v<274810540063 then (1,[19]) else (1,[5]))) else (if v<274842255427 then (if v<274842181897 then (1,[5]) else (1,[1109])) else (if v<274842255487 then (1,[1451]) else (1,[13])))) else (if v<274917939481 then (if v<274842779713 then (if v<274842779647 then (1,[5]) else (1,[13])) else (if v<274916189623 then (1,[5]) else (1,[5]))) else (if v<283821500119 then (if v<274918075441 then (1,[127481]) else (1,[17])) else (if v<283823326489 then (1,[11467]) else (0,[])))))
-
-private noncomputable def divs14 (v : ℕ) : ℕ × List ℕ :=
-  (if v<463747389661 then (if v<325863225409 then (if v<315600889129 then (if v<315598877449 then (1,[11]) else (1,[37])) else (if v<325821525019 then (1,[101]) else (1,[7]))) else (if v<336509554399 then (if v<325863244831 then (1,[13]) else (1,[13])) else (if v<449199206593 then (1,[7]) else (1,[5])))) else (if v<463805775967 then (if v<463749773281 then (if v<463748012191 then (1,[11]) else (1,[839])) else (if v<463802978209 then (1,[7]) else (1,[7]))) else (if v<478770117823 then (if v<463806656641 then (1,[11]) else (0,[])) else (if v<478826741983 then (1,[5]) else (1,[5])))))
-
-private noncomputable def divs15 (v : ℕ) : ℕ × List ℕ :=
-  (if v<478887483169 then (1,[5]) else (if v<478888853281 then (1,[7]) else (1,[13])))
-
-private noncomputable def divisor (v k : ℕ) : ℕ :=
-  let t := (if v<34355273761 then (if v<1108813087 then (if v<34650409 then (if v<2031103 then divs0 v else divs1 v) else (if v<452936191 then divs2 v else divs3 v)) else (if v<7246974463 then (if v<3156397303 then divs4 v else divs5 v) else (if v<16636772863 then divs6 v else divs7 v))) else (if v<224597837983 then (if v<112298982463 then (if v<61816720351 then divs8 v else divs9 v) else (if v<137420996737 then divs10 v else divs11 v)) else (if v<315598558369 then (if v<266218701313 then divs12 v else divs13 v) else (if v<478830393343 then divs14 v else divs15 v))))
-  t.2.getD (k-t.1) 1
-
-private abbrev Grow (v : ℕ) := ∀c∈supportPool, ¬c∣v → v*c≤T/2 → v*c∈cofactors
+private def cofList : List ℕ := [1,223,3967,8191,19423,126943,131071,155383,262111,524221,524287,884641,1048447,1048573,1769281,1826593,2031103,2096893,4194271,4331329,7077127,8662657,14154247,16248703,16248823,16777183,17325313,28308289,28308493,29228833,32493697,33554167,34650409,56616991,58450753,67108351,77051041,116901283,116916001,116916223,159093793,233803681,233803903,233831779,259979263,277205023,394549663,452935969,452936191,467607139,503582881,519958657,519962623,536866807,554410111,616404361,616408327,636452863,935322433,1039790113,1039794337,1039917313,1073602561,1073733343,1108813087,1272742153,1272750343,1578199321,1931772511,2079584707,2079833983,2079846529,2146951201,2147205121,2147477503,2147483647,2465613889,2545792033,3018004009,3156397081,3156397303,3623460769,3623487529,3741311809,3863544799,4159189249,4159668223,4159689091,4159700983,4293894211,4294434817,5090981953,5091590143,6312793939,7018737727,7246094431,7246974463,7482579241,7482616927,8057385601,8318374531,8587829377,8588861443,8588877823,10181944483,10183226401,12625588993,14492180671,14965162273,15454180087,16636749061,16636764673,16636772863,16638545953,16638673057,17175650563,17182382143,19724784169,20363986081,20366205193,20366433379,25251176647,25251178423,26072317729,28074962809,33273156673,33277345663,34355150881,34355273761,34364744863,34364760319,35477915839,39449568337,39450113569,40727593513,40727952739,52138270369,56149897849,57968747257,57975375649,57975799807,57975824383,59860992511,61816720129,61816720351,64458604801,64459080841,66546186403,66554564641,66555084961,68710170691,68718821377,68718952447,68729516671,70955823487,70955831677,81455031643,81465286921,81465325633,101004770593,112298982463,112299791731,115937437177,115950780511,115951599613,115951664929,119721297961,119721977887,123633454753,133093007521,133093126273,133094109193,133109002339,133109380489,133110050911,137404090531,137420996737,137421389857,137421905953,137422045183,137437511683,137437872127,137458172503,137459037721,137459056921,141911638783,141911646973,141928988449,141928988671,162910840201,162930418459,168254786911,224597837983,224599603297,231873195199,231874137151,231874866163,231874874353,231901429951,231901560799,239413371103,239442535489,247265318401,257834308129,266185888099,266186015041,266187984991,266218004677,266218701313,266218828417,274809491617,274810540063,274841862403,274842181897,274842255427,274842255487,274842517603,274842779647,274842779713,274916189623,274917939481,274918075441,283821500119,283823326489,315598558369,315598877449,315600889129,325821525019,325863225409,325863244831,336509554399,449199206593,463747389661,463748012191,463749773281,463802978209,463805775967,463806656641,478770117823,478826741983,478830393343,478887483169,478888853281]
+noncomputable def cofactors : Finset ℕ := cofList.toFinset
 
 private inductive SearchNode where
   | empty
   | fork (key : ℕ) (left right : SearchNode)
   deriving Inhabited
 
-private noncomputable def SearchNode.keys : SearchNode → List ℕ
-  | .empty => []
-  | .fork v l r => v :: (l.keys++r.keys)
-
-private noncomputable def SearchNode.find (n : ℕ) : SearchNode → Bool
+private def SearchNode.find (n : ℕ) : SearchNode → Bool
   | .empty => false
-  | .fork v l r => if n=v then true else if n< v then l.find n else r.find n
+  | .fork v l r => if n = v then true else if n < v then l.find n else r.find n
 
-private theorem SearchNode.sound {n : ℕ} (t : SearchNode) (m : t.find n=true) :
-    n∈t.keys := by
-  induction t with
-  | empty => simp [SearchNode.find] at m
-  | fork v l r il ir =>
-    by_cases eq : n=v
-    · simp [SearchNode.keys,eq]
-    · by_cases lt : n< v
-      · have sub := il (by simpa [SearchNode.find,eq,lt] using m)
-        simp [SearchNode.keys,sub]
-      · have sub := ir (by simpa [SearchNode.find,eq,lt] using m)
-        simp [SearchNode.keys,sub]
+private def mkTree : ℕ → List ℕ → SearchNode
+  | 0, _ => .empty
+  | _ + 1, [] => .empty
+  | n + 1, a :: as =>
+    let xs := a :: as
+    let m := xs.length / 2
+    match xs.drop m with
+    | [] => .empty
+    | v :: rs => .fork v (mkTree n (xs.take m)) (mkTree n rs)
 
-private noncomputable def coIndex : SearchNode :=
-  (.fork 25251176647 (.fork 1039794337 (.fork 32493697 (.fork 1826593 (.fork 155383 (.fork 8191 (.fork 223 (.fork 1 .empty .empty) (.fork 3967 .empty .empty)) (.fork 126943 (.fork 19423 .empty .empty) (.fork 131071 .empty .empty))) (.fork 884641 (.fork 524221 (.fork 262111 .empty .empty) (.fork 524287 .empty .empty)) (.fork 1048573 (.fork 1048447 .empty .empty) (.fork 1769281 .empty .empty)))) (.fork 16248703 (.fork 4331329 (.fork 2096893 (.fork 2031103 .empty .empty) (.fork 4194271 .empty .empty)) (.fork 8662657 (.fork 7077127 .empty .empty) (.fork 14154247 .empty .empty))) (.fork 28308289 (.fork 16777183 (.fork 16248823 .empty .empty) (.fork 17325313 .empty .empty)) (.fork 29228833 (.fork 28308493 .empty .empty) .empty)))) (.fork 277205023 (.fork 116916001 (.fork 58450753 (.fork 34650409 (.fork 33554167 .empty .empty) (.fork 56616991 .empty .empty)) (.fork 77051041 (.fork 67108351 .empty .empty) (.fork 116901283 .empty .empty))) (.fork 233803903 (.fork 159093793 (.fork 116916223 .empty .empty) (.fork 233803681 .empty .empty)) (.fork 259979263 (.fork 233831779 .empty .empty) .empty))) (.fork 536866807 (.fork 467607139 (.fork 452935969 (.fork 394549663 .empty .empty) (.fork 452936191 .empty .empty)) (.fork 519958657 (.fork 503582881 .empty .empty) (.fork 519962623 .empty .empty))) (.fork 636452863 (.fork 616404361 (.fork 554410111 .empty .empty) (.fork 616408327 .empty .empty)) (.fork 1039790113 (.fork 935322433 .empty .empty) .empty))))) (.fork 5090981953 (.fork 2465613889 (.fork 1931772511 (.fork 1108813087 (.fork 1073602561 (.fork 1039917313 .empty .empty) (.fork 1073733343 .empty .empty)) (.fork 1272750343 (.fork 1272742153 .empty .empty) (.fork 1578199321 .empty .empty))) (.fork 2146951201 (.fork 2079833983 (.fork 2079584707 .empty .empty) (.fork 2079846529 .empty .empty)) (.fork 2147477503 (.fork 2147205121 .empty .empty) (.fork 2147483647 .empty .empty)))) (.fork 3863544799 (.fork 3156397303 (.fork 3018004009 (.fork 2545792033 .empty .empty) (.fork 3156397081 .empty .empty)) (.fork 3623487529 (.fork 3623460769 .empty .empty) (.fork 3741311809 .empty .empty))) (.fork 4159700983 (.fork 4159668223 (.fork 4159189249 .empty .empty) (.fork 4159689091 .empty .empty)) (.fork 4294434817 (.fork 4293894211 .empty .empty) .empty)))) (.fork 12625588993 (.fork 8057385601 (.fork 7246094431 (.fork 6312793939 (.fork 5091590143 .empty .empty) (.fork 7018737727 .empty .empty)) (.fork 7482579241 (.fork 7246974463 .empty .empty) (.fork 7482616927 .empty .empty))) (.fork 8588877823 (.fork 8587829377 (.fork 8318374531 .empty .empty) (.fork 8588861443 .empty .empty)) (.fork 10183226401 (.fork 10181944483 .empty .empty) .empty))) (.fork 16638673057 (.fork 16636749061 (.fork 14965162273 (.fork 14492180671 .empty .empty) (.fork 15454180087 .empty .empty)) (.fork 16636772863 (.fork 16636764673 .empty .empty) (.fork 16638545953 .empty .empty))) (.fork 20363986081 (.fork 17182382143 (.fork 17175650563 .empty .empty) (.fork 19724784169 .empty .empty)) (.fork 20366433379 (.fork 20366205193 .empty .empty) .empty)))))) (.fork 137458172503 (.fork 68718952447 (.fork 56149897849 (.fork 34364744863 (.fork 33273156673 (.fork 26072317729 (.fork 25251178423 .empty .empty) (.fork 28074962809 .empty .empty)) (.fork 34355150881 (.fork 33277345663 .empty .empty) (.fork 34355273761 .empty .empty))) (.fork 39450113569 (.fork 35477915839 (.fork 34364760319 .empty .empty) (.fork 39449568337 .empty .empty)) (.fork 40727952739 (.fork 40727593513 .empty .empty) (.fork 52138270369 .empty .empty)))) (.fork 64458604801 (.fork 57975824383 (.fork 57975375649 (.fork 57968747257 .empty .empty) (.fork 57975799807 .empty .empty)) (.fork 61816720129 (.fork 59860992511 .empty .empty) (.fork 61816720351 .empty .empty))) (.fork 66555084961 (.fork 66546186403 (.fork 64459080841 .empty .empty) (.fork 66554564641 .empty .empty)) (.fork 68718821377 (.fork 68710170691 .empty .empty) .empty)))) (.fork 119721977887 (.fork 112298982463 (.fork 81455031643 (.fork 70955823487 (.fork 68729516671 .empty .empty) (.fork 70955831677 .empty .empty)) (.fork 81465325633 (.fork 81465286921 .empty .empty) (.fork 101004770593 .empty .empty))) (.fork 115951599613 (.fork 115937437177 (.fork 112299791731 .empty .empty) (.fork 115950780511 .empty .empty)) (.fork 119721297961 (.fork 115951664929 .empty .empty) .empty))) (.fork 137404090531 (.fork 133094109193 (.fork 133093007521 (.fork 123633454753 .empty .empty) (.fork 133093126273 .empty .empty)) (.fork 133109380489 (.fork 133109002339 .empty .empty) (.fork 133110050911 .empty .empty))) (.fork 137422045183 (.fork 137421389857 (.fork 137420996737 .empty .empty) (.fork 137421905953 .empty .empty)) (.fork 137437872127 (.fork 137437511683 .empty .empty) .empty))))) (.fork 274842181897 (.fork 231901429951 (.fork 162930418459 (.fork 141911646973 (.fork 137459056921 (.fork 137459037721 .empty .empty) (.fork 141911638783 .empty .empty)) (.fork 141928988671 (.fork 141928988449 .empty .empty) (.fork 162910840201 .empty .empty))) (.fork 231873195199 (.fork 224597837983 (.fork 168254786911 .empty .empty) (.fork 224599603297 .empty .empty)) (.fork 231874866163 (.fork 231874137151 .empty .empty) (.fork 231874874353 .empty .empty)))) (.fork 266187984991 (.fork 247265318401 (.fork 239413371103 (.fork 231901560799 .empty .empty) (.fork 239442535489 .empty .empty)) (.fork 266185888099 (.fork 257834308129 .empty .empty) (.fork 266186015041 .empty .empty))) (.fork 274809491617 (.fork 266218701313 (.fork 266218004677 .empty .empty) (.fork 266218828417 .empty .empty)) (.fork 274841862403 (.fork 274810540063 .empty .empty) .empty)))) (.fork 325863225409 (.fork 274918075441 (.fork 274842779647 (.fork 274842255487 (.fork 274842255427 .empty .empty) (.fork 274842517603 .empty .empty)) (.fork 274916189623 (.fork 274842779713 .empty .empty) (.fork 274917939481 .empty .empty))) (.fork 315598877449 (.fork 283823326489 (.fork 283821500119 .empty .empty) (.fork 315598558369 .empty .empty)) (.fork 325821525019 (.fork 315600889129 .empty .empty) .empty))) (.fork 463805775967 (.fork 463747389661 (.fork 336509554399 (.fork 325863244831 .empty .empty) (.fork 449199206593 .empty .empty)) (.fork 463749773281 (.fork 463748012191 .empty .empty) (.fork 463802978209 .empty .empty))) (.fork 478830393343 (.fork 478770117823 (.fork 463806656641 .empty .empty) (.fork 478826741983 .empty .empty)) (.fork 478888853281 (.fork 478887483169 .empty .empty) .empty)))))))
+private theorem mkTree_sound : ∀ n xs x, (mkTree n xs).find x = true → x ∈ xs
+  | 0, _, _, h => by simp [mkTree, SearchNode.find] at h
+  | _ + 1, [], _, h => by simp [mkTree, SearchNode.find] at h
+  | n + 1, a :: as, x, h => by
+    simp only [mkTree] at h
+    split at h
+    · simp [SearchNode.find] at h
+    · rename_i v rs hdrop
+      dsimp [SearchNode.find] at h
+      by_cases eq : x = v
+      · exact eq ▸ List.mem_of_mem_drop (hdrop ▸ List.mem_cons_self ..)
+      · by_cases lt : x < v
+        · simp only [eq, lt, ↓reduceIte] at h
+          exact List.mem_of_mem_take (mkTree_sound n _ x h)
+        · simp only [eq, lt, ↓reduceIte] at h
+          exact List.mem_of_mem_drop (hdrop ▸ List.mem_cons_of_mem v (mkTree_sound n _ x h))
 
-private noncomputable def poolList : List ℕ := [223,3967,8191,19423,126943,131071,155383,262111,524221,524287,1048447,1048573,1769281,2031103,2096893,4194271,7077127,8662657,14154247,16248703,16248823,16777183,17325313,28308493,33554167,56616991,67108351,116916223,233803903,259979263,277205023,452936191,519962623,536866807,554410111,616408327,636452863,1039917313,1073733343,1108813087,1272750343,2079833983,2147205121,2147477503,2147483647,3156397303,4159668223,4159700983,5091590143,7246974463,7482616927,8588877823,15454180087,16636749061,16636772863,25251176647,25251178423,33277345663,39449568337,57975799807,57975824383,59860992511,61816720351,68718952447,70955831677,115951599613,119721977887,133110050911,137422045183,137437872127,141911646973,141928988671,231874874353,266186015041,266187984991,266218004677,274810540063,274842255487,274842779647,274842779713,274918075441,325863244831,449199206593,478830393343,515668616257,532372030081,549686607871,567646652977,567712300543,808037652703,834314167327,927606013951,927613313281,957659420671]
+private def coIndex : SearchNode := mkTree 9 cofList
+private def candIndex : SearchNode := mkTree 8 candList
+private def poolList : List ℕ := [223,3967,8191,19423] ++ candList
 
-set_option maxRecDepth 8192 in
-private theorem keys_ok : coIndex.keys.toFinset=cofactors := by decide +kernel
+private theorem pool_ok : poolList.toFinset = supportPool := by
+  simp [poolList, supportPool, free, candidates]
 
-set_option maxRecDepth 8192 in
-private theorem pool_ok : poolList.toFinset=supportPool := by decide +kernel
+private abbrev Grow (v : ℕ) := ∀ c ∈ supportPool, ¬ c ∣ v → v * c ≤ T / 2 → v * c ∈ cofactors
 
-private noncomputable def growthCheck (v : ℕ) :=
-  poolList.all fun c => decide (T/2< v*c) || decide (c∣ v) || coIndex.find (v*c)
+private def growthCheck (v : ℕ) : Bool :=
+  poolList.all fun c => decide (T / 2 < v * c) || (v % c == 0) || coIndex.find (v * c)
 
-private theorem growth_sound {v : ℕ} (good : growthCheck v=true) : Grow v := by
+private theorem growth_sound {v : ℕ} (good : growthCheck v = true) : Grow v := by
   intro c mem no small
-  have inside : c∈poolList := List.mem_toFinset.mp (pool_ok.symm ▸ mem)
+  have inside : c ∈ poolList := List.mem_toFinset.mp (pool_ok.symm ▸ mem)
   have row := List.all_eq_true.mp good c inside
-  have picked : coIndex.find (v*c)=true := by
-    simpa only [not_lt_of_ge small,decide_false,no,Bool.false_or] using row
-  rw [←keys_ok]
-  exact List.mem_toFinset.mpr (SearchNode.sound _ picked)
+  simp only [Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at row
+  rcases row with (h1 | h2) | h3
+  · exact (not_lt_of_ge small h1).elim
+  · exact (no (Nat.dvd_of_mod_eq_zero h2)).elim
+  · exact List.mem_toFinset.mpr (mkTree_sound 9 cofList (v * c) h3)
 
-private abbrev Row (v : ℕ) := ∀k : Fin 40, let p := 2^k.val*v-1
-  50000≤p → p≤T → p%3=1 → (1< divisor v k.val ∧ divisor v k.val< p ∧ divisor v k.val∣ p) ∨ p∈candidates
+private def witnessDiv (p : ℕ) : ℕ :=
+  let g1 := Nat.gcd p 5005
+  if 1 < g1 then g1 else
+  let g2 := Nat.gcd p 0x3c90afcd393f7934fcfd04570b5
+  if 1 < g2 && g2 < p then g2 else
+  Nat.gcd p 0x5c8852c6b77a824e2775fda96d974cacfdc5bd39c94dd461fc39fc9d1c02537b579f338beccec3f4a0f6a61a15f6093af80082c2e29d96c038f64a3fa41ccd6fe7314744dad78093e75884d451177a55e7b75192a2e7816c02c48f349322ba4467e7438bacd9b3b60fc496ddb0f972fe5dfcc16b01cf427f7e38fcf950a8ee979b944678ec425471c179f71001398d51572e69af3d11869dce0615f0e6391c642e8c7e0af56514324812d70e3214d3768b3af38349b625955b
 
+private theorem witnessDiv_dvd (p : ℕ) : witnessDiv p ∣ p := by
+  unfold witnessDiv; dsimp only; split_ifs <;> exact Nat.gcd_dvd_left _ _
 
-set_option maxRecDepth 8192 in
-private theorem partGrow0 : ∀v∈co0, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow0 : ∀v∈co0, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow1 : ∀v∈co1, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow1 : ∀v∈co1, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow2 : ∀v∈co2, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow2 : ∀v∈co2, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow3 : ∀v∈co3, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow3 : ∀v∈co3, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow4 : ∀v∈co4, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow4 : ∀v∈co4, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow5 : ∀v∈co5, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow5 : ∀v∈co5, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow6 : ∀v∈co6, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow6 : ∀v∈co6, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow7 : ∀v∈co7, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow7 : ∀v∈co7, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow8 : ∀v∈co8, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow8 : ∀v∈co8, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow9 : ∀v∈co9, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow9 : ∀v∈co9, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow10 : ∀v∈co10, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow10 : ∀v∈co10, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow11 : ∀v∈co11, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow11 : ∀v∈co11, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow12 : ∀v∈co12, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow12 : ∀v∈co12, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow13 : ∀v∈co13, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow13 : ∀v∈co13, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow14 : ∀v∈co14, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow14 : ∀v∈co14, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow15 : ∀v∈co15, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow15 : ∀v∈co15, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow16 : ∀v∈co16, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow16 : ∀v∈co16, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow17 : ∀v∈co17, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow17 : ∀v∈co17, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow18 : ∀v∈co18, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow18 : ∀v∈co18, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow19 : ∀v∈co19, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow19 : ∀v∈co19, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow20 : ∀v∈co20, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow20 : ∀v∈co20, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow21 : ∀v∈co21, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow21 : ∀v∈co21, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow22 : ∀v∈co22, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow22 : ∀v∈co22, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow23 : ∀v∈co23, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow23 : ∀v∈co23, Row v := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partGrow24 : ∀v∈co24, growthCheck v=true := by decide +kernel
-set_option maxRecDepth 8192 in
-private theorem partRow24 : ∀v∈co24, Row v := by decide +kernel
+private abbrev Row (v : ℕ) := ∀ k : Fin 40, let p := 2 ^ k.val * v - 1
+  50000 ≤ p → p ≤ T → p % 3 = 1 → (1 < witnessDiv p ∧ witnessDiv p < p ∧ witnessDiv p ∣ p) ∨ p ∈ candidates
 
-set_option maxRecDepth 8192 in
-theorem grow {v : ℕ} (m : v∈cofactors) : Grow v := by
-  simp only [cofactors,Finset.mem_union] at m
-  rcases m with m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m
-  · exact growth_sound (partGrow0 v m)
-  · exact growth_sound (partGrow1 v m)
-  · exact growth_sound (partGrow2 v m)
-  · exact growth_sound (partGrow3 v m)
-  · exact growth_sound (partGrow4 v m)
-  · exact growth_sound (partGrow5 v m)
-  · exact growth_sound (partGrow6 v m)
-  · exact growth_sound (partGrow7 v m)
-  · exact growth_sound (partGrow8 v m)
-  · exact growth_sound (partGrow9 v m)
-  · exact growth_sound (partGrow10 v m)
-  · exact growth_sound (partGrow11 v m)
-  · exact growth_sound (partGrow12 v m)
-  · exact growth_sound (partGrow13 v m)
-  · exact growth_sound (partGrow14 v m)
-  · exact growth_sound (partGrow15 v m)
-  · exact growth_sound (partGrow16 v m)
-  · exact growth_sound (partGrow17 v m)
-  · exact growth_sound (partGrow18 v m)
-  · exact growth_sound (partGrow19 v m)
-  · exact growth_sound (partGrow20 v m)
-  · exact growth_sound (partGrow21 v m)
-  · exact growth_sound (partGrow22 v m)
-  · exact growth_sound (partGrow23 v m)
-  · exact growth_sound (partGrow24 v m)
+private def rowLoop : ℕ → ℕ → Bool
+  | 0, _ => true
+  | k + 1, pv =>
+    let p := pv - 1
+    if T < p then true else
+    ((!(50000 ≤ p && p % 3 == 1)) ||
+     (let d := witnessDiv p; 1 < d && d < p) ||
+     candIndex.find p) && rowLoop k (2 * pv)
 
-set_option maxRecDepth 8192 in
-theorem rows {v : ℕ} (m : v∈cofactors) : Row v := by
-  simp only [cofactors,Finset.mem_union] at m
-  rcases m with m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m|m
-  · exact partRow0 v m
-  · exact partRow1 v m
-  · exact partRow2 v m
-  · exact partRow3 v m
-  · exact partRow4 v m
-  · exact partRow5 v m
-  · exact partRow6 v m
-  · exact partRow7 v m
-  · exact partRow8 v m
-  · exact partRow9 v m
-  · exact partRow10 v m
-  · exact partRow11 v m
-  · exact partRow12 v m
-  · exact partRow13 v m
-  · exact partRow14 v m
-  · exact partRow15 v m
-  · exact partRow16 v m
-  · exact partRow17 v m
-  · exact partRow18 v m
-  · exact partRow19 v m
-  · exact partRow20 v m
-  · exact partRow21 v m
-  · exact partRow22 v m
-  · exact partRow23 v m
-  · exact partRow24 v m
+private theorem rowLoop_sound : ∀ n pv k, k < n → rowLoop n pv = true →
+    let p := 2 ^ k * pv - 1
+    50000 ≤ p → p ≤ T → p % 3 = 1 → (1 < witnessDiv p ∧ witnessDiv p < p ∧ witnessDiv p ∣ p) ∨ p ∈ candidates
+  | 0, _, _, hk, _ => (Nat.not_lt_zero _ hk).elim
+  | n + 1, pv, k, hk, hok => by
+    dsimp [rowLoop] at hok
+    by_cases hT : T < pv - 1
+    · intro p hp1 hp2 _
+      have h1 : pv ≤ 2 ^ k * pv := Nat.le_mul_of_pos_left pv (Nat.two_pow_pos k)
+      omega
+    · simp only [hT, ↓reduceIte, Bool.and_eq_true] at hok
+      cases k with
+      | zero =>
+        simp only [pow_zero, one_mul]
+        intro hp1 hp2 hp3
+        rcases Bool.or_eq_true_iff.mp hok.1 with h1 | h2
+        · rcases Bool.or_eq_true_iff.mp h1 with hbad | hdiv
+          · simp at hbad; omega
+          · simp only [Bool.and_eq_true, decide_eq_true_eq] at hdiv
+            exact Or.inl ⟨hdiv.1, hdiv.2, witnessDiv_dvd _⟩
+        · exact Or.inr (List.mem_toFinset.mpr (mkTree_sound 8 candList _ h2))
+      | succ k =>
+        have ih := rowLoop_sound n (2 * pv) k (Nat.lt_of_succ_lt_succ hk) hok.2
+        have hpow : 2 ^ (k + 1) * pv = 2 ^ k * (2 * pv) := by ring
+        simpa only [hpow] using ih
 
-set_option maxRecDepth 8192 in
-theorem co_one : 1∈cofactors := by decide +kernel
+private theorem all_cof_ok : cofList.all (fun v => growthCheck v && rowLoop 40 v) = true := by
+  decide +kernel
+
+theorem grow {v : ℕ} (m : v ∈ cofactors) : Grow v :=
+  growth_sound (Bool.and_eq_true_iff.mp (List.all_eq_true.mp all_cof_ok v (List.mem_toFinset.mp m))).1
+
+theorem rows {v : ℕ} (m : v ∈ cofactors) : Row v := fun k =>
+  rowLoop_sound 40 v k.val k.isLt
+    (Bool.and_eq_true_iff.mp (List.all_eq_true.mp all_cof_ok v (List.mem_toFinset.mp m))).2
+
+theorem co_one : 1 ∈ cofactors := List.mem_toFinset.mpr (by decide +kernel)
 end OMA.Large128.Kernel19423
 
 /- All ordinary primes up to the cutoff belong to the finite support table. -/
@@ -2333,2967 +2144,373 @@ all 20-place roundings and all numerical leaf bounds are checked by the kernel.
 namespace OMA.Large128.Kernel19423
 open Finset
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private abbrev scale (n : ℕ) : ℚ := n / 100000000000000000000
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
+private abbrev S : ℕ := 100000000000000000000
+private abbrev scale (n : ℕ) : ℚ := (n : ℚ) / (S : ℚ)
 private abbrev cap : ℚ := 2 / (1 + 28 / 1000000000000)
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
 private abbrev total (A : Finset ℕ) : ℚ := ∏ p ∈ A, w p
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
 private noncomputable def picked (A : Finset ℕ) (xs : List ℕ) : ℚ :=
   (xs.map fun p => if p ∈ A then w p else 1).prod
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem picked_step (A : Finset ℕ) (p : ℕ) (xs : List ℕ) :
-    picked A (p :: xs) = (if p ∈ A then w p else 1) * picked A xs := by
-  simp [picked]
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
 private theorem one_w (p : ℕ) : 1 ≤ w p := by
-  have h : (0:ℚ) ≤ 1/(p:ℚ) := by positivity
-  dsimp [w]
-  linarith
+  have : (0 : ℚ) ≤ 1 / (p : ℚ) := by positivity
+  dsimp [w]; linarith
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
 private theorem one_picked (A : Finset ℕ) (xs : List ℕ) : 1 ≤ picked A xs := by
   induction xs with
   | nil => simp [picked]
   | cons p xs ih =>
-    rw [picked_step]
-    apply one_le_mul_of_one_le_of_one_le _ ih
-    split <;> first | exact one_w _ | rfl
+    simp only [picked, List.map_cons, List.prod_cons]
+    exact one_le_mul_of_one_le_of_one_le (by split <;> first | exact one_w _ | rfl) ih
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem picked_upper {A : Finset ℕ} {p H H' : ℕ} {xs : List ℕ}
-    (tail : picked A xs ≤ scale H) (rounded : w p * scale H ≤ scale H') :
-    picked A (p :: xs) ≤ scale H' := by
-  rw [picked_step]
-  refine (mul_le_mul ?_ tail (by linarith [one_picked A xs]) (by linarith [one_w p])).trans rounded
-  split <;> first | rfl | exact one_w p
+private theorem scale_hi_mul {p h : ℕ} (hp : 0 < p) :
+    scale h * w p ≤ scale ((h * (p + 1) + p - 1) / p) := by
+  have hpq : (0 : ℚ) < p := by exact_mod_cast hp
+  have hnat : h * (p + 1) ≤ p * ((h * (p + 1) + p - 1) / p) := by
+    have := Nat.div_add_mod (h * (p + 1) + p - 1) p
+    have := Nat.mod_lt (h * (p + 1) + p - 1) hp
+    omega
+  have hq : (h : ℚ) * ((p : ℚ) + 1) ≤ (p : ℚ) * (((h * (p + 1) + p - 1) / p : ℕ) : ℚ) := by
+    exact_mod_cast hnat
+  dsimp [scale, w, S]
+  rw [show (1 : ℚ) + 1 / (p : ℚ) = ((p : ℚ) + 1) / (p : ℚ) by field_simp]
+  rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) (by norm_num)]
+  nlinarith
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
+private theorem scale_lo_mul {p lo : ℕ} (hp : 0 < p) :
+    scale (lo * (p + 1) / p) ≤ scale lo * w p := by
+  have hpq : (0 : ℚ) < p := by exact_mod_cast hp
+  have hq : (p : ℚ) * ((lo * (p + 1) / p : ℕ) : ℚ) ≤ (lo : ℚ) * ((p : ℚ) + 1) := by
+    exact_mod_cast Nat.mul_div_le (lo * (p + 1)) p
+  dsimp [scale, w, S]
+  rw [show (1 : ℚ) + 1 / (p : ℚ) = ((p : ℚ) + 1) / (p : ℚ) by field_simp]
+  rw [div_mul_div_comm, div_le_div_iff₀ (by norm_num) (by positivity)]
+  nlinarith
+
+private def mkTails : List ℕ → ℕ × List (ℕ × ℕ)
+  | [] => (S, [])
+  | p :: xs =>
+    let (h, rs) := mkTails xs
+    let h' := (h * (p + 1) + p - 1) / p
+    (h', (p, h') :: rs)
+
+private theorem mkTails_fst (xs : List ℕ) : (mkTails xs).2.map Prod.fst = xs := by
+  induction xs with
+  | nil => rfl
+  | cons p xs ih => simp [mkTails, ih]
+
+private theorem mkTails_bound (A : Finset ℕ) (xs : List ℕ) (hpos : ∀ p ∈ xs, 0 < p) :
+    picked A xs ≤ scale (mkTails xs).1 := by
+  induction xs with
+  | nil => norm_num [picked, mkTails, scale]
+  | cons p xs ih =>
+    have hp : 0 < p := hpos p (List.mem_cons_self ..)
+    have ht := ih (fun q hq => hpos q (List.mem_cons_of_mem p hq))
+    simp only [picked, List.map_cons, List.prod_cons, mkTails]
+    have hw : (if p ∈ A then w p else 1) ≤ w p := by split <;> first | rfl | exact one_w p
+    calc (if p ∈ A then w p else 1) * picked A xs
+        ≤ w p * scale (mkTails xs).1 := mul_le_mul hw ht (by linarith [one_picked A xs]) (by linarith [one_w p])
+      _ = scale (mkTails xs).1 * w p := mul_comm _ _
+      _ ≤ scale (((mkTails xs).1 * (p + 1) + p - 1) / p) := scale_hi_mul hp
+
 private noncomputable def box (A : Finset ℕ) (xs : List ℕ) (lo hi : ℕ) : Prop :=
   scale lo * picked A xs ≤ total A ∧ total A ≤ scale hi * picked A xs
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem drop_row {A : Finset ℕ} {p lo hi : ℕ} {xs : List ℕ}
-    (h : box A (p :: xs) lo hi) (hm : p ∉ A) : box A xs lo hi := by
-  simpa only [box, picked_step, if_neg hm, one_mul] using h
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem take_row {A : Finset ℕ} {p lo hi lo' hi' : ℕ} {xs : List ℕ}
-    (h : box A (p :: xs) lo hi) (hm : p ∈ A)
-    (low : scale lo' ≤ scale lo * w p) (high : scale hi * w p ≤ scale hi') :
-    box A xs lo' hi' := by
-  have ht : 0 ≤ picked A xs := le_trans (by decide : (0:ℚ) ≤ 1) (one_picked A xs)
-  simp only [box, picked_step, if_pos hm, ← mul_assoc] at h
-  exact ⟨(mul_le_mul_of_nonneg_right low ht).trans h.1,
-    h.2.trans (mul_le_mul_of_nonneg_right high ht)⟩
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem below_cap {A : Finset ℕ} {lo hi H : ℕ} {xs : List ℕ}
-    (h : box A xs lo hi) (tail : picked A xs ≤ scale H)
-    (bound : scale hi * scale H ≤ cap) : total A ≤ cap :=
-  h.2.trans ((mul_le_mul_of_nonneg_left tail (by dsimp [scale]; positivity)).trans bound)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem over_budget {A : Finset ℕ} {lo hi : ℕ} {xs : List ℕ}
-    (h : box A xs lo hi) (budget : total A ≤ 2) (excess : 2 < scale lo) : total A ≤ cap := by
-  have hmin := le_mul_of_one_le_right (show 0 ≤ scale lo by dsimp [scale]; positivity) (one_picked A xs)
-  exact (not_lt_of_ge budget (excess.trans_le (hmin.trans h.1))).elim
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
 private structure Input (A : Finset ℕ) : Prop where
   base : fixed ⊆ A
   inside : A ⊆ smallUniverse
   budget : total A ≤ 2
-  closure : ∀p∈A, ∀c : ℕ, c.Prime → c≠2 → c∣p+1 → c∈A
-  unique : ∀c∈A, ∀p∈A, ∀q∈A, c∣p+1 → c∣q+1 → p=q
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem absent_parent {A : Finset ℕ} (h : Input A) {p c : ℕ}
-    (hm : c ∉ A) (pr : c.Prime) (odd : c ≠ 2) (dv : c ∣ p+1) : p ∉ A :=
-  fun hp => hm (h.closure p hp c pr odd dv)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem double_supply {A : Finset ℕ} (h : Input A) {p c q : ℕ}
-    (hc : c∈A) (hq : q∈A) (ne : p≠q) (dp : c∣p+1) (dq : c∣q+1) : p∉A :=
-  fun hp => ne (h.unique c hc p hp q hq dp dq)
-
+  closure : ∀ p ∈ A, ∀ c : ℕ, c.Prime → c ≠ 2 → c ∣ p + 1 → c ∈ A
+  unique : ∀ c ∈ A, ∀ p ∈ A, ∀ q ∈ A, c ∣ p + 1 → c ∣ q + 1 → p = q
 
 /- Binary exponentiation and Lucas certificates adapted from the Erdős 1052
    prime-index certificates OMA.Eleven47Pow and OMA.Eleven47Pratt. -/
 namespace FiniteCapPratt
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-noncomputable def modPow (m a : Nat) : Nat → Nat → Nat
+def modPow (m a : Nat) : Nat → Nat → Nat
   | 0, _ => 1 % m
-  | fuel+1, e =>
-    if e=0 then 1 % m else
-      let r := modPow m a fuel (e/2)
-      (r*r*(a^(e%2))) % m
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-theorem modPow_lt (m a fuel e : Nat) (hm : 0 < m) :
-    modPow m a fuel e < m := by
+  | fuel + 1, e =>
+    if e = 0 then 1 % m else
+      let r := modPow m a fuel (e / 2)
+      (r * r * (a ^ (e % 2))) % m
+
+theorem modPow_lt (m a fuel e : Nat) (hm : 0 < m) : modPow m a fuel e < m := by
   cases fuel with
   | zero => exact Nat.mod_lt _ hm
-  | succ fuel =>
-    simp only [modPow]
-    split <;> exact Nat.mod_lt _ hm
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-theorem modPow_modEq (m a fuel e : Nat) (he : e < 2^fuel) :
-    modPow m a fuel e ≡ a^e [MOD m] := by
+  | succ fuel => simp only [modPow]; split <;> exact Nat.mod_lt _ hm
+
+theorem modPow_modEq (m a fuel e : Nat) (he : e < 2 ^ fuel) :
+    modPow m a fuel e ≡ a ^ e [MOD m] := by
   induction fuel generalizing e with
-  | zero =>
-    have he0 : e=0 := by simpa using he
-    simp [he0,modPow,Nat.ModEq]
+  | zero => simp [show e = 0 by simpa using he, modPow, Nat.ModEq]
   | succ fuel ih =>
-    by_cases he0 : e=0
-    · simp [he0,modPow,Nat.ModEq]
-    · have hh : e/2 < 2^fuel := by rw [pow_succ] at he; omega
-      let r := modPow m a fuel (e/2)
-      have hr : r ≡ a^(e/2) [MOD m] := ih (e/2) hh
-      simp only [modPow,if_neg he0]
-      change (r*r*a^(e%2))%m ≡ a^e [MOD m]
-      calc
-        (r*r*a^(e%2))%m ≡ r*r*a^(e%2) [MOD m] := by simp [Nat.ModEq]
-        _ ≡ a^(e/2)*a^(e/2)*a^(e%2) [MOD m] :=
-          (hr.mul hr).mul (Nat.ModEq.refl _)
-        _ ≡ a^e [MOD m] := by
-          rw [← pow_add,← pow_add]
-          have heq : e/2+e/2+e%2=e := by omega
-          rw [heq]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-theorem modPow_correct (m a fuel e : Nat) (hm : 0 < m) (he : e < 2^fuel) :
-    modPow m a fuel e = a^e % m := by
+    by_cases he0 : e = 0
+    · simp [he0, modPow, Nat.ModEq]
+    · have hr := ih (e / 2) (by rw [pow_succ] at he; omega)
+      simp only [modPow, if_neg he0]
+      calc (modPow m a fuel (e / 2) * modPow m a fuel (e / 2) * a ^ (e % 2)) % m
+          ≡ modPow m a fuel (e / 2) * modPow m a fuel (e / 2) * a ^ (e % 2) [MOD m] := by simp [Nat.ModEq]
+        _ ≡ a ^ (e / 2) * a ^ (e / 2) * a ^ (e % 2) [MOD m] := (hr.mul hr).mul (Nat.ModEq.refl _)
+        _ ≡ a ^ e [MOD m] := by rw [← pow_add, ← pow_add, show e / 2 + e / 2 + e % 2 = e by omega]
+
+theorem modPow_correct (m a fuel e : Nat) (hm : 0 < m) (he : e < 2 ^ fuel) :
+    modPow m a fuel e = a ^ e % m := by
   have h := modPow_modEq m a fuel e he
-  change modPow m a fuel e % m = a^e % m at h
+  change modPow m a fuel e % m = a ^ e % m at h
   rwa [Nat.mod_eq_of_lt (modPow_lt m a fuel e hm)] at h
 
-
-
-
-
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-theorem certify (n g bits : ℕ) (fs : List ℕ) (hn : 1<n)
-    (power : n-1 < 2^bits) (decomp : fs.prod = n-1)
+theorem certify (n g bits : ℕ) (fs : List ℕ) (hn : 1 < n)
+    (power : n - 1 < 2 ^ bits) (decomp : fs.prod = n - 1)
     (primes : ∀ p ∈ fs, Nat.Prime p)
-    (check : modPow n g bits (n-1) = 1 ∧
-      fs.all (fun p => !(modPow n g bits ((n-1)/p) == 1)) = true) : n.Prime := by
-  have translate (e : ℕ) (he : e < 2^bits) :
-      (g : ZMod n)^e = 1 ↔ modPow n g bits e = 1 := by
+    (check : modPow n g bits (n - 1) = 1 ∧
+      fs.all (fun p => !(modPow n g bits ((n - 1) / p) == 1)) = true) : n.Prime := by
+  have translate (e : ℕ) (he : e < 2 ^ bits) : (g : ZMod n) ^ e = 1 ↔ modPow n g bits e = 1 := by
     rw [modPow_correct _ _ _ _ (by omega) he]
-    simpa only [Nat.cast_pow, Nat.cast_one, Nat.mod_eq_of_lt hn] using
-      (ZMod.natCast_eq_natCast_iff' (g^e) 1 n)
-  apply lucas_primality n (g : ZMod n) ((translate (n-1) power).mpr check.1)
+    simpa only [Nat.cast_pow, Nat.cast_one, Nat.mod_eq_of_lt hn] using (ZMod.natCast_eq_natCast_iff' (g ^ e) 1 n)
+  apply lucas_primality n (g : ZMod n) ((translate (n - 1) power).mpr check.1)
   intro p hp hd
-  rw [←decomp] at hd
-  obtain ⟨q,hq,d⟩ := (Prime.dvd_prod_iff hp.prime).mp hd
+  rw [← decomp] at hd
+  obtain ⟨q, hq, d⟩ := (Prime.dvd_prod_iff hp.prime).mp hd
   have eq := (Nat.prime_dvd_prime_iff_eq hp (primes q hq)).mp d
   subst q
-  have test := List.all_eq_true.mp check.2 p hq
-  have notone : modPow n g bits ((n-1)/p) ≠ 1 := by simpa using test
+  have notone : modPow n g bits ((n - 1) / p) ≠ 1 := by simpa using List.all_eq_true.mp check.2 p hq
   exact fun h => notone ((translate _ (lt_of_le_of_lt (Nat.div_le_self _ _) power)).mp h)
 
+def checkCert (known : List ℕ) (n g : ℕ) (fs : List ℕ) : Bool :=
+  decide (1 < n) && decide (n - 1 < 2 ^ 40) && (fs.prod == n - 1) &&
+  fs.all (fun p => known.elem p) &&
+  (modPow n g 40 (n - 1) == 1) &&
+  fs.all (fun p => !(modPow n g 40 ((n - 1) / p) == 1))
 
+def verifyTable (known : List ℕ) : List (ℕ × ℕ × List ℕ) → Option (List ℕ)
+  | [] => some known
+  | (n, g, fs) :: rest =>
+    if checkCert known n g fs then verifyTable (n :: known) rest else none
+
+theorem verifyTable_sound (known : List ℕ) (ts : List (ℕ × ℕ × List ℕ)) (out : List ℕ)
+    (hk : ∀ p ∈ known, p.Prime) (hv : verifyTable known ts = some out) :
+    ∀ p ∈ out, p.Prime := by
+  induction ts generalizing known with
+  | nil => simp only [verifyTable, Option.some.injEq] at hv; exact hv ▸ hk
+  | cons t rest ih =>
+    rcases t with ⟨n, g, fs⟩
+    simp only [verifyTable] at hv
+    split at hv
+    · rename_i hc
+      simp only [checkCert, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hc
+      have hn : n.Prime := certify n g 40 fs hc.1.1.1.1.1 hc.1.1.1.1.2 hc.1.1.1.2
+        (fun p hp => hk p (by simpa using List.all_eq_true.mp hc.1.1.2 p hp))
+        ⟨hc.1.2, hc.2⟩
+      exact ih (n :: known) (fun p hp => by rcases List.mem_cons.mp hp with rfl | hm; exact hn; exact hk p hm) hv
+    · simp at hv
 
 end FiniteCapPratt
 
+private def smallPrimes : List ℕ := [2,3,5,7,11,13,17,19,23,29,31,37,43,47,53,59,67,73,89,97,103,137,157,167,179,191,223,239,241,269,337,419,433,643,653,661,743,823,1009,1103,1217,1297,1327,1567,1607]
+private def prattTable : List (ℕ × ℕ × List ℕ) := [
+  (3499,2,[2,3,11,53]),
+  (3761,3,[2,2,2,2,5,47]),
+  (3919,3,[2,3,653]),
+  (5849,3,[2,2,2,17,43]),
+  (6269,2,[2,2,1567]),
+  (8737,5,[2,2,2,2,2,3,7,13]),
+  (11699,2,[2,5849]),
+  (12539,2,[2,6269]),
+  (13997,2,[2,2,3499]),
+  (23399,17,[2,11699]),
+  (26317,6,[2,2,3,3,17,43]),
+  (54983,5,[2,37,743]),
+  (85331,2,[2,5,7,23,53]),
+  (100069,10,[2,2,3,31,269]),
+  (262111,13,[2,3,5,8737]),
+  (329899,2,[2,3,54983]),
+  (335893,2,[2,2,3,23,1217]),
+  (524221,2,[2,2,3,5,8737]),
+  (524287,3,[2,3,3,3,7,19,73]),
+  (847219,2,[2,3,337,419]),
+  (1023973,6,[2,2,3,85331]),
+  (1048447,5,[2,3,3,7,53,157]),
+  (1048573,2,[2,2,3,3,3,7,19,73]),
+  (1769281,7,[2,2,2,2,2,2,3,5,19,97]),
+  (2015359,3,[2,3,335893]),
+  (2031103,3,[2,3,3,3,29,1297]),
+  (2096893,2,[2,2,3,3,7,53,157]),
+  (4194271,6,[2,3,3,5,29,1607]),
+  (5107439,14,[2,7,97,3761]),
+  (7077127,3,[2,3,7,167,1009]),
+  (8662657,7,[2,2,2,2,2,2,2,3,17,1327]),
+  (10239731,2,[2,5,1023973]),
+  (14154247,3,[2,3,3,23,179,191]),
+  (16248703,3,[2,3,17,241,661]),
+  (16777183,3,[2,3,223,12539]),
+  (25207009,19,[2,2,2,2,2,3,67,3919]),
+  (31577233,11,[2,2,2,2,3,47,13997]),
+  (33554167,3,[2,3,239,23399]),
+  (56616991,3,[2,3,5,29,59,1103]),
+  (67108351,6,[2,3,5,5,17,26317]),
+  (116916223,6,[2,3,23,847219]),
+  (259979263,3,[2,3,433,100069]),
+  (519962623,3,[2,3,43,2015359]),
+  (1108813087,3,[2,3,3,29,29,89,823]),
+  (1272750343,3,[2,3,643,329899]),
+  (2147205121,7,[2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,8737]),
+  (3156397303,3,[2,3,103,5107439]),
+  (3220877767,3,[2,3,17,31577233]),
+  (25251176647,3,[2,3,3,137,10239731]),
+  (57975799807,7,[2,3,3,3220877767]),
+  (266186015041,13,[2,2,2,2,2,2,3,5,11,25207009])
+]
+private def usedPrimes : List ℕ := [262111,524221,524287,1048447,1048573,1769281,2031103,2096893,4194271,7077127,8662657,14154247,16248703,16777183,33554167,56616991,67108351,116916223,259979263,519962623,1108813087,1272750343,2147205121,3156397303,25251176647,57975799807,266186015041]
+private def freeList : List ℕ := [223,3967,8191,19423]
+
+private theorem smallPrimes_prime : ∀ p ∈ smallPrimes, p.Prime := by decide +kernel
+
+private theorem usedPrimes_ok : ∀ p ∈ usedPrimes, p.Prime ∧ p ≠ 2 := by
+  have hv : (FiniteCapPratt.verifyTable smallPrimes prattTable).map
+      (fun ks => usedPrimes.all (fun p => ks.elem p && decide (p ≠ 2))) = some true := by
+    decide +kernel
+  cases h : FiniteCapPratt.verifyTable smallPrimes prattTable with
+  | none => simp [h] at hv
+  | some ks =>
+    simp only [h, Option.map_some, Option.some.injEq] at hv
+    have hks := FiniteCapPratt.verifyTable_sound smallPrimes prattTable ks smallPrimes_prime h
+    intro p hp
+    have h1 := List.all_eq_true.mp hv p hp
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h1
+    exact ⟨hks p (by simpa using h1.1), h1.2⟩
+
+private def blocked (p : ℕ) (taken dropped : List ℕ) : Bool :=
+  dropped.any (fun c => (p + 1) % c == 0) ||
+  taken.any (fun q => (q != p) &&
+    (freeList.any (fun c => (p + 1) % c == 0 && (q + 1) % c == 0) ||
+     taken.any (fun c => (p + 1) % c == 0 && (q + 1) % c == 0)))
+
+private theorem blocked_sound {A : Finset ℕ} (h : Input A) {p : ℕ} {taken dropped : List ℕ}
+    (ht : ∀ q ∈ taken, q ∈ A) (hd : ∀ c ∈ dropped, c ∉ A ∧ c.Prime ∧ c ≠ 2)
+    (hb : blocked p taken dropped = true) : p ∉ A := by
+  intro hp
+  rcases Bool.or_eq_true_iff.mp hb with h1 | h2
+  · obtain ⟨c, hc, hmod⟩ := List.any_eq_true.mp h1
+    have ⟨hca, hcp, hc2⟩ := hd c hc
+    exact hca (h.closure p hp c hcp hc2 (Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp hmod)))
+  · obtain ⟨q, hq, hq2⟩ := List.any_eq_true.mp h2
+    simp only [Bool.and_eq_true, bne_iff_ne, Bool.or_eq_true] at hq2
+    have hne : p ≠ q := Ne.symm hq2.1
+    rcases hq2.2 with hf | htk
+    · obtain ⟨c, hc, hmc⟩ := List.any_eq_true.mp hf
+      simp only [Bool.and_eq_true, beq_iff_eq] at hmc
+      have hcA : c ∈ A := h.base ((by decide +kernel : ∀ x ∈ freeList, x ∈ fixed) c hc)
+      exact hne (h.unique c hcA p hp q (ht q hq) (Nat.dvd_of_mod_eq_zero hmc.1) (Nat.dvd_of_mod_eq_zero hmc.2))
+    · obtain ⟨c, hc, hmc⟩ := List.any_eq_true.mp htk
+      simp only [Bool.and_eq_true, beq_iff_eq] at hmc
+      exact hne (h.unique c (ht c hc) p hp q (ht q hq) (Nat.dvd_of_mod_eq_zero hmc.1) (Nat.dvd_of_mod_eq_zero hmc.2))
+
+private def dfs (lo hi : ℕ) (taken dropped : List ℕ) : List (ℕ × ℕ) → Bool
+  | [] => decide (2 * S < lo) || decide (hi * S * 1000000000028 ≤ 2 * 1000000000000 * S * S)
+  | (p, ht) :: xs =>
+    if 2 * S < lo then true
+    else if hi * ht * 1000000000028 ≤ 2 * 1000000000000 * S * S then true
+    else
+      let dropped' := if usedPrimes.elem p then p :: dropped else dropped
+      dfs lo hi taken dropped' xs &&
+      (blocked p taken dropped ||
+        dfs (lo * (p + 1) / p) ((hi * (p + 1) + p - 1) / p) (p :: taken) dropped xs)
+
+private theorem over_budget_nat {A : Finset ℕ} {xs : List ℕ} {lo hi : ℕ}
+    (hb : box A xs lo hi) (hbud : total A ≤ 2) (hl : 2 * S < lo) : total A ≤ cap := by
+  have h2 : (2 : ℚ) < scale lo := by
+    dsimp [scale, S]; rw [lt_div_iff₀ (by norm_num)]; exact_mod_cast hl
+  have hmin := le_mul_of_one_le_right (show 0 ≤ scale lo by dsimp [scale]; positivity) (one_picked A xs)
+  exact (not_lt_of_ge hbud (h2.trans_le (hmin.trans hb.1))).elim
+
+private theorem below_cap_nat {A : Finset ℕ} {xs : List ℕ} {lo hi ht : ℕ}
+    (hb : box A xs lo hi) (htail : picked A xs ≤ scale ht)
+    (hc : hi * ht * 1000000000028 ≤ 2 * 1000000000000 * S * S) : total A ≤ cap := by
+  have hbound : scale hi * scale ht ≤ cap := by
+    have hq : (hi : ℚ) * (ht : ℚ) * 1000000000028 ≤ 2 * 1000000000000 * (S : ℚ) * (S : ℚ) := by
+      exact_mod_cast hc
+    dsimp [scale, cap, S] at hq ⊢
+    rw [div_mul_div_comm, div_le_div_iff₀ (by positivity) (by norm_num)]
+    linarith
+  exact hb.2.trans ((mul_le_mul_of_nonneg_left htail (by dsimp [scale]; positivity)).trans hbound)
+
+private theorem dfs_sound {A : Finset ℕ} (h : Input A) (xs : List ℕ) (hpos : ∀ p ∈ xs, 0 < p)
+    (lo hi : ℕ) (taken dropped : List ℕ)
+    (ht : ∀ q ∈ taken, q ∈ A) (hd : ∀ c ∈ dropped, c ∉ A ∧ c.Prime ∧ c ≠ 2)
+    (hb : box A xs lo hi)
+    (hok : dfs lo hi taken dropped (mkTails xs).2 = true) : total A ≤ cap := by
+  induction xs generalizing lo hi taken dropped with
+  | nil =>
+    simp only [mkTails, dfs, Bool.or_eq_true, decide_eq_true_eq] at hok
+    rcases hok with hl | hc
+    · exact over_budget_nat hb h.budget hl
+    · exact below_cap_nat hb (by norm_num [picked, scale]) hc
+  | cons p xs ih =>
+    have hp : 0 < p := hpos p (List.mem_cons_self ..)
+    have hxs_pos : ∀ q ∈ xs, 0 < q := fun q hq => hpos q (List.mem_cons_of_mem p hq)
+    have htail := mkTails_bound A (p :: xs) hpos
+    simp only [mkTails, dfs] at hok htail
+    by_cases hl : 2 * S < lo
+    · exact over_budget_nat hb h.budget hl
+    · simp only [hl, ↓reduceIte] at hok
+      by_cases hc : hi * (((mkTails xs).1 * (p + 1) + p - 1) / p) * 1000000000028 ≤ 2 * 1000000000000 * S * S
+      · exact below_cap_nat hb htail hc
+      · simp only [hc, ↓reduceIte, Bool.and_eq_true, Bool.or_eq_true] at hok
+        by_cases hmem : p ∈ A
+        · rcases hok.2 with hbl | hrec
+          · exact (blocked_sound h ht hd hbl hmem).elim
+          · have hb' : box A xs (lo * (p + 1) / p) ((hi * (p + 1) + p - 1) / p) := by
+              have hnonneg : 0 ≤ picked A xs := le_trans (by norm_num) (one_picked A xs)
+              have hb1 := hb
+              simp only [box, picked, List.map_cons, List.prod_cons, if_pos hmem, ← mul_assoc] at hb1
+              exact ⟨(mul_le_mul_of_nonneg_right (scale_lo_mul hp) hnonneg).trans hb1.1,
+                hb1.2.trans (mul_le_mul_of_nonneg_right (scale_hi_mul hp) hnonneg)⟩
+            exact ih hxs_pos _ _ (p :: taken) dropped
+              (fun q hq => by rcases List.mem_cons.mp hq with rfl | hm; exact hmem; exact ht q hm)
+              hd hb' hrec
+        · have hb' : box A xs lo hi := by
+            simpa only [box, picked, List.map_cons, List.prod_cons, if_neg hmem, one_mul] using hb
+          have hd' : ∀ c ∈ (if usedPrimes.elem p then p :: dropped else dropped), c ∉ A ∧ c.Prime ∧ c ≠ 2 := by
+            by_cases hu : usedPrimes.elem p = true
+            · simp only [hu, ↓reduceIte]
+              intro c hc
+              rcases List.mem_cons.mp hc with rfl | hm
+              · exact ⟨hmem, usedPrimes_ok c (by simpa using hu)⟩
+              · exact hd c hm
+            · rw [if_neg hu]; exact hd
+          exact ih hxs_pos lo hi taken _ ht hd' hb' hok.1
+
+private theorem dfs_ok :
+    dfs 199995163057540127195 199995163057540127196 [] [] (mkTails candList).2 = true := by
+  decide +kernel
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime2 : Nat.Prime 2 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime3 : Nat.Prime 3 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime5 : Nat.Prime 5 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime7 : Nat.Prime 7 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime11 : Nat.Prime 11 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime13 : Nat.Prime 13 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime17 : Nat.Prime 17 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime19 : Nat.Prime 19 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime23 : Nat.Prime 23 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime29 : Nat.Prime 29 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime31 : Nat.Prime 31 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime37 : Nat.Prime 37 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime43 : Nat.Prime 43 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime47 : Nat.Prime 47 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime53 : Nat.Prime 53 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime59 : Nat.Prime 59 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime67 : Nat.Prime 67 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime73 : Nat.Prime 73 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime89 : Nat.Prime 89 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime97 : Nat.Prime 97 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime103 : Nat.Prime 103 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime137 : Nat.Prime 137 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime157 : Nat.Prime 157 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime167 : Nat.Prime 167 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime179 : Nat.Prime 179 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime191 : Nat.Prime 191 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime223 : Nat.Prime 223 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime239 : Nat.Prime 239 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime241 : Nat.Prime 241 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime269 : Nat.Prime 269 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime337 : Nat.Prime 337 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime419 : Nat.Prime 419 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime433 : Nat.Prime 433 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime643 : Nat.Prime 643 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime653 : Nat.Prime 653 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime661 : Nat.Prime 661 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime743 : Nat.Prime 743 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime823 : Nat.Prime 823 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1009 : Nat.Prime 1009 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1103 : Nat.Prime 1103 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1217 : Nat.Prime 1217 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1297 : Nat.Prime 1297 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1327 : Nat.Prime 1327 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1567 : Nat.Prime 1567 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1607 : Nat.Prime 1607 := by decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime3499 : Nat.Prime 3499 := by
-  apply FiniteCapPratt.certify 3499 2 12 [2,3,11,53]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,11,53] : List ℕ), r = 2 ∨ r = 3 ∨ r = 11 ∨ r = 53 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime11
-    · exact prime53
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime3761 : Nat.Prime 3761 := by
-  apply FiniteCapPratt.certify 3761 3 12 [2,2,2,2,5,47]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,2,2,5,47] : List ℕ), r = 2 ∨ r = 5 ∨ r = 47 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl
-    · exact prime2
-    · exact prime5
-    · exact prime47
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime3919 : Nat.Prime 3919 := by
-  apply FiniteCapPratt.certify 3919 3 12 [2,3,653]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,653] : List ℕ), r = 2 ∨ r = 3 ∨ r = 653 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime653
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime5849 : Nat.Prime 5849 := by
-  apply FiniteCapPratt.certify 5849 3 13 [2,2,2,17,43]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,2,17,43] : List ℕ), r = 2 ∨ r = 17 ∨ r = 43 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl
-    · exact prime2
-    · exact prime17
-    · exact prime43
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime6269 : Nat.Prime 6269 := by
-  apply FiniteCapPratt.certify 6269 2 13 [2,2,1567]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,1567] : List ℕ), r = 2 ∨ r = 1567 := by decide +kernel
-    rcases hs r hr with rfl | rfl
-    · exact prime2
-    · exact prime1567
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime8737 : Nat.Prime 8737 := by
-  apply FiniteCapPratt.certify 8737 5 14 [2,2,2,2,2,3,7,13]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,2,2,2,3,7,13] : List ℕ), r = 2 ∨ r = 3 ∨ r = 7 ∨ r = 13 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime7
-    · exact prime13
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime11699 : Nat.Prime 11699 := by
-  apply FiniteCapPratt.certify 11699 2 14 [2,5849]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,5849] : List ℕ), r = 2 ∨ r = 5849 := by decide +kernel
-    rcases hs r hr with rfl | rfl
-    · exact prime2
-    · exact prime5849
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime12539 : Nat.Prime 12539 := by
-  apply FiniteCapPratt.certify 12539 2 14 [2,6269]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,6269] : List ℕ), r = 2 ∨ r = 6269 := by decide +kernel
-    rcases hs r hr with rfl | rfl
-    · exact prime2
-    · exact prime6269
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime13997 : Nat.Prime 13997 := by
-  apply FiniteCapPratt.certify 13997 2 14 [2,2,3499]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,3499] : List ℕ), r = 2 ∨ r = 3499 := by decide +kernel
-    rcases hs r hr with rfl | rfl
-    · exact prime2
-    · exact prime3499
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime23399 : Nat.Prime 23399 := by
-  apply FiniteCapPratt.certify 23399 17 15 [2,11699]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,11699] : List ℕ), r = 2 ∨ r = 11699 := by decide +kernel
-    rcases hs r hr with rfl | rfl
-    · exact prime2
-    · exact prime11699
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime26317 : Nat.Prime 26317 := by
-  apply FiniteCapPratt.certify 26317 6 15 [2,2,3,3,17,43]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,3,3,17,43] : List ℕ), r = 2 ∨ r = 3 ∨ r = 17 ∨ r = 43 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime17
-    · exact prime43
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime54983 : Nat.Prime 54983 := by
-  apply FiniteCapPratt.certify 54983 5 16 [2,37,743]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,37,743] : List ℕ), r = 2 ∨ r = 37 ∨ r = 743 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl
-    · exact prime2
-    · exact prime37
-    · exact prime743
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime85331 : Nat.Prime 85331 := by
-  apply FiniteCapPratt.certify 85331 2 17 [2,5,7,23,53]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,5,7,23,53] : List ℕ), r = 2 ∨ r = 5 ∨ r = 7 ∨ r = 23 ∨ r = 53 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime5
-    · exact prime7
-    · exact prime23
-    · exact prime53
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime100069 : Nat.Prime 100069 := by
-  apply FiniteCapPratt.certify 100069 10 17 [2,2,3,31,269]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,3,31,269] : List ℕ), r = 2 ∨ r = 3 ∨ r = 31 ∨ r = 269 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime31
-    · exact prime269
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime262111 : Nat.Prime 262111 := by
-  apply FiniteCapPratt.certify 262111 13 18 [2,3,5,8737]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,5,8737] : List ℕ), r = 2 ∨ r = 3 ∨ r = 5 ∨ r = 8737 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime5
-    · exact prime8737
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime329899 : Nat.Prime 329899 := by
-  apply FiniteCapPratt.certify 329899 2 19 [2,3,54983]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,54983] : List ℕ), r = 2 ∨ r = 3 ∨ r = 54983 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime54983
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime335893 : Nat.Prime 335893 := by
-  apply FiniteCapPratt.certify 335893 2 19 [2,2,3,23,1217]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,3,23,1217] : List ℕ), r = 2 ∨ r = 3 ∨ r = 23 ∨ r = 1217 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime23
-    · exact prime1217
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime524221 : Nat.Prime 524221 := by
-  apply FiniteCapPratt.certify 524221 2 19 [2,2,3,5,8737]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,3,5,8737] : List ℕ), r = 2 ∨ r = 3 ∨ r = 5 ∨ r = 8737 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime5
-    · exact prime8737
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime524287 : Nat.Prime 524287 := by
-  apply FiniteCapPratt.certify 524287 3 19 [2,3,3,3,7,19,73]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,3,3,7,19,73] : List ℕ), r = 2 ∨ r = 3 ∨ r = 7 ∨ r = 19 ∨ r = 73 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime7
-    · exact prime19
-    · exact prime73
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime847219 : Nat.Prime 847219 := by
-  apply FiniteCapPratt.certify 847219 2 20 [2,3,337,419]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,337,419] : List ℕ), r = 2 ∨ r = 3 ∨ r = 337 ∨ r = 419 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime337
-    · exact prime419
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1023973 : Nat.Prime 1023973 := by
-  apply FiniteCapPratt.certify 1023973 6 20 [2,2,3,85331]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,3,85331] : List ℕ), r = 2 ∨ r = 3 ∨ r = 85331 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime85331
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1048447 : Nat.Prime 1048447 := by
-  apply FiniteCapPratt.certify 1048447 5 20 [2,3,3,7,53,157]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,3,7,53,157] : List ℕ), r = 2 ∨ r = 3 ∨ r = 7 ∨ r = 53 ∨ r = 157 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime7
-    · exact prime53
-    · exact prime157
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1048573 : Nat.Prime 1048573 := by
-  apply FiniteCapPratt.certify 1048573 2 20 [2,2,3,3,3,7,19,73]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,3,3,3,7,19,73] : List ℕ), r = 2 ∨ r = 3 ∨ r = 7 ∨ r = 19 ∨ r = 73 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime7
-    · exact prime19
-    · exact prime73
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1769281 : Nat.Prime 1769281 := by
-  apply FiniteCapPratt.certify 1769281 7 21 [2,2,2,2,2,2,3,5,19,97]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,2,2,2,2,3,5,19,97] : List ℕ), r = 2 ∨ r = 3 ∨ r = 5 ∨ r = 19 ∨ r = 97 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime5
-    · exact prime19
-    · exact prime97
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime2015359 : Nat.Prime 2015359 := by
-  apply FiniteCapPratt.certify 2015359 3 21 [2,3,335893]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,335893] : List ℕ), r = 2 ∨ r = 3 ∨ r = 335893 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime335893
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime2031103 : Nat.Prime 2031103 := by
-  apply FiniteCapPratt.certify 2031103 3 21 [2,3,3,3,29,1297]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,3,3,29,1297] : List ℕ), r = 2 ∨ r = 3 ∨ r = 29 ∨ r = 1297 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime29
-    · exact prime1297
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime2096893 : Nat.Prime 2096893 := by
-  apply FiniteCapPratt.certify 2096893 2 21 [2,2,3,3,7,53,157]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,3,3,7,53,157] : List ℕ), r = 2 ∨ r = 3 ∨ r = 7 ∨ r = 53 ∨ r = 157 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime7
-    · exact prime53
-    · exact prime157
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime4194271 : Nat.Prime 4194271 := by
-  apply FiniteCapPratt.certify 4194271 6 22 [2,3,3,5,29,1607]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,3,5,29,1607] : List ℕ), r = 2 ∨ r = 3 ∨ r = 5 ∨ r = 29 ∨ r = 1607 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime5
-    · exact prime29
-    · exact prime1607
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime5107439 : Nat.Prime 5107439 := by
-  apply FiniteCapPratt.certify 5107439 14 23 [2,7,97,3761]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,7,97,3761] : List ℕ), r = 2 ∨ r = 7 ∨ r = 97 ∨ r = 3761 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime7
-    · exact prime97
-    · exact prime3761
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime7077127 : Nat.Prime 7077127 := by
-  apply FiniteCapPratt.certify 7077127 3 23 [2,3,7,167,1009]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,7,167,1009] : List ℕ), r = 2 ∨ r = 3 ∨ r = 7 ∨ r = 167 ∨ r = 1009 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime7
-    · exact prime167
-    · exact prime1009
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime8662657 : Nat.Prime 8662657 := by
-  apply FiniteCapPratt.certify 8662657 7 24 [2,2,2,2,2,2,2,3,17,1327]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,2,2,2,2,2,3,17,1327] : List ℕ), r = 2 ∨ r = 3 ∨ r = 17 ∨ r = 1327 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime17
-    · exact prime1327
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime10239731 : Nat.Prime 10239731 := by
-  apply FiniteCapPratt.certify 10239731 2 24 [2,5,1023973]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,5,1023973] : List ℕ), r = 2 ∨ r = 5 ∨ r = 1023973 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl
-    · exact prime2
-    · exact prime5
-    · exact prime1023973
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime14154247 : Nat.Prime 14154247 := by
-  apply FiniteCapPratt.certify 14154247 3 24 [2,3,3,23,179,191]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,3,23,179,191] : List ℕ), r = 2 ∨ r = 3 ∨ r = 23 ∨ r = 179 ∨ r = 191 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime23
-    · exact prime179
-    · exact prime191
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime16248703 : Nat.Prime 16248703 := by
-  apply FiniteCapPratt.certify 16248703 3 24 [2,3,17,241,661]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,17,241,661] : List ℕ), r = 2 ∨ r = 3 ∨ r = 17 ∨ r = 241 ∨ r = 661 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime17
-    · exact prime241
-    · exact prime661
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime16777183 : Nat.Prime 16777183 := by
-  apply FiniteCapPratt.certify 16777183 3 24 [2,3,223,12539]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,223,12539] : List ℕ), r = 2 ∨ r = 3 ∨ r = 223 ∨ r = 12539 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime223
-    · exact prime12539
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime25207009 : Nat.Prime 25207009 := by
-  apply FiniteCapPratt.certify 25207009 19 25 [2,2,2,2,2,3,67,3919]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,2,2,2,3,67,3919] : List ℕ), r = 2 ∨ r = 3 ∨ r = 67 ∨ r = 3919 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime67
-    · exact prime3919
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime31577233 : Nat.Prime 31577233 := by
-  apply FiniteCapPratt.certify 31577233 11 25 [2,2,2,2,3,47,13997]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,2,2,3,47,13997] : List ℕ), r = 2 ∨ r = 3 ∨ r = 47 ∨ r = 13997 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime47
-    · exact prime13997
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime33554167 : Nat.Prime 33554167 := by
-  apply FiniteCapPratt.certify 33554167 3 25 [2,3,239,23399]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,239,23399] : List ℕ), r = 2 ∨ r = 3 ∨ r = 239 ∨ r = 23399 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime239
-    · exact prime23399
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime56616991 : Nat.Prime 56616991 := by
-  apply FiniteCapPratt.certify 56616991 3 26 [2,3,5,29,59,1103]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,5,29,59,1103] : List ℕ), r = 2 ∨ r = 3 ∨ r = 5 ∨ r = 29 ∨ r = 59 ∨ r = 1103 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime5
-    · exact prime29
-    · exact prime59
-    · exact prime1103
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime67108351 : Nat.Prime 67108351 := by
-  apply FiniteCapPratt.certify 67108351 6 26 [2,3,5,5,17,26317]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,5,5,17,26317] : List ℕ), r = 2 ∨ r = 3 ∨ r = 5 ∨ r = 17 ∨ r = 26317 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime5
-    · exact prime17
-    · exact prime26317
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime116916223 : Nat.Prime 116916223 := by
-  apply FiniteCapPratt.certify 116916223 6 27 [2,3,23,847219]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,23,847219] : List ℕ), r = 2 ∨ r = 3 ∨ r = 23 ∨ r = 847219 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime23
-    · exact prime847219
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime259979263 : Nat.Prime 259979263 := by
-  apply FiniteCapPratt.certify 259979263 3 28 [2,3,433,100069]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,433,100069] : List ℕ), r = 2 ∨ r = 3 ∨ r = 433 ∨ r = 100069 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime433
-    · exact prime100069
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime519962623 : Nat.Prime 519962623 := by
-  apply FiniteCapPratt.certify 519962623 3 29 [2,3,43,2015359]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,43,2015359] : List ℕ), r = 2 ∨ r = 3 ∨ r = 43 ∨ r = 2015359 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime43
-    · exact prime2015359
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1108813087 : Nat.Prime 1108813087 := by
-  apply FiniteCapPratt.certify 1108813087 3 31 [2,3,3,29,29,89,823]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,3,29,29,89,823] : List ℕ), r = 2 ∨ r = 3 ∨ r = 29 ∨ r = 89 ∨ r = 823 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime29
-    · exact prime89
-    · exact prime823
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime1272750343 : Nat.Prime 1272750343 := by
-  apply FiniteCapPratt.certify 1272750343 3 31 [2,3,643,329899]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,643,329899] : List ℕ), r = 2 ∨ r = 3 ∨ r = 643 ∨ r = 329899 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime643
-    · exact prime329899
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime2147205121 : Nat.Prime 2147205121 := by
-  apply FiniteCapPratt.certify 2147205121 7 31 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,8737]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,2,2,2,2,2,2,2,2,2,2,2,2,3,5,8737] : List ℕ), r = 2 ∨ r = 3 ∨ r = 5 ∨ r = 8737 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime5
-    · exact prime8737
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime3156397303 : Nat.Prime 3156397303 := by
-  apply FiniteCapPratt.certify 3156397303 3 32 [2,3,103,5107439]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,103,5107439] : List ℕ), r = 2 ∨ r = 3 ∨ r = 103 ∨ r = 5107439 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime103
-    · exact prime5107439
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime3220877767 : Nat.Prime 3220877767 := by
-  apply FiniteCapPratt.certify 3220877767 3 32 [2,3,17,31577233]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,17,31577233] : List ℕ), r = 2 ∨ r = 3 ∨ r = 17 ∨ r = 31577233 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime17
-    · exact prime31577233
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime25251176647 : Nat.Prime 25251176647 := by
-  apply FiniteCapPratt.certify 25251176647 3 35 [2,3,3,137,10239731]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,3,137,10239731] : List ℕ), r = 2 ∨ r = 3 ∨ r = 137 ∨ r = 10239731 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime137
-    · exact prime10239731
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime57975799807 : Nat.Prime 57975799807 := by
-  apply FiniteCapPratt.certify 57975799807 7 36 [2,3,3,3220877767]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,3,3,3220877767] : List ℕ), r = 2 ∨ r = 3 ∨ r = 3220877767 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime3220877767
-  · decide +kernel
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem prime266186015041 : Nat.Prime 266186015041 := by
-  apply FiniteCapPratt.certify 266186015041 13 38 [2,2,2,2,2,2,3,5,11,25207009]
-    (by decide) (by decide +kernel) (by decide +kernel)
-  · intro r hr
-    have hs : ∀ r ∈ ([2,2,2,2,2,2,3,5,11,25207009] : List ℕ), r = 2 ∨ r = 3 ∨ r = 5 ∨ r = 11 ∨ r = 25207009 := by decide +kernel
-    rcases hs r hr with rfl | rfl | rfl | rfl | rfl
-    · exact prime2
-    · exact prime3
-    · exact prime5
-    · exact prime11
-    · exact prime25207009
-  · decide +kernel
-
-private noncomputable def suffix90 : List ℕ := []
-
-private noncomputable def suffix89 : List ℕ := 957659420671 :: suffix90
-
-private noncomputable def suffix88 : List ℕ := 927613313281 :: suffix89
-
-private noncomputable def suffix87 : List ℕ := 927606013951 :: suffix88
-
-private noncomputable def suffix86 : List ℕ := 834314167327 :: suffix87
-
-private noncomputable def suffix85 : List ℕ := 808037652703 :: suffix86
-
-private noncomputable def suffix84 : List ℕ := 567712300543 :: suffix85
-
-private noncomputable def suffix83 : List ℕ := 567646652977 :: suffix84
-
-private noncomputable def suffix82 : List ℕ := 549686607871 :: suffix83
-
-private noncomputable def suffix81 : List ℕ := 532372030081 :: suffix82
-
-private noncomputable def suffix80 : List ℕ := 515668616257 :: suffix81
-
-private noncomputable def suffix79 : List ℕ := 478830393343 :: suffix80
-
-private noncomputable def suffix78 : List ℕ := 449199206593 :: suffix79
-
-private noncomputable def suffix77 : List ℕ := 325863244831 :: suffix78
-
-private noncomputable def suffix76 : List ℕ := 274918075441 :: suffix77
-
-private noncomputable def suffix75 : List ℕ := 274842779713 :: suffix76
-
-private noncomputable def suffix74 : List ℕ := 274842779647 :: suffix75
-
-private noncomputable def suffix73 : List ℕ := 274842255487 :: suffix74
-
-private noncomputable def suffix72 : List ℕ := 274810540063 :: suffix73
-
-private noncomputable def suffix71 : List ℕ := 266218004677 :: suffix72
-
-private noncomputable def suffix70 : List ℕ := 266187984991 :: suffix71
-
-private noncomputable def suffix69 : List ℕ := 266186015041 :: suffix70
-
-private noncomputable def suffix68 : List ℕ := 231874874353 :: suffix69
-
-private noncomputable def suffix67 : List ℕ := 141928988671 :: suffix68
-
-private noncomputable def suffix66 : List ℕ := 141911646973 :: suffix67
-
-private noncomputable def suffix65 : List ℕ := 137437872127 :: suffix66
-
-private noncomputable def suffix64 : List ℕ := 137422045183 :: suffix65
-
-private noncomputable def suffix63 : List ℕ := 133110050911 :: suffix64
-
-private noncomputable def suffix62 : List ℕ := 119721977887 :: suffix63
-
-private noncomputable def suffix61 : List ℕ := 115951599613 :: suffix62
-
-private noncomputable def suffix60 : List ℕ := 70955831677 :: suffix61
-
-private noncomputable def suffix59 : List ℕ := 68718952447 :: suffix60
-
-private noncomputable def suffix58 : List ℕ := 61816720351 :: suffix59
-
-private noncomputable def suffix57 : List ℕ := 59860992511 :: suffix58
-
-private noncomputable def suffix56 : List ℕ := 57975824383 :: suffix57
-
-private noncomputable def suffix55 : List ℕ := 57975799807 :: suffix56
-
-private noncomputable def suffix54 : List ℕ := 39449568337 :: suffix55
-
-private noncomputable def suffix53 : List ℕ := 33277345663 :: suffix54
-
-private noncomputable def suffix52 : List ℕ := 25251178423 :: suffix53
-
-private noncomputable def suffix51 : List ℕ := 25251176647 :: suffix52
-
-private noncomputable def suffix50 : List ℕ := 16636772863 :: suffix51
-
-private noncomputable def suffix49 : List ℕ := 16636749061 :: suffix50
-
-private noncomputable def suffix48 : List ℕ := 15454180087 :: suffix49
-
-private noncomputable def suffix47 : List ℕ := 8588877823 :: suffix48
-
-private noncomputable def suffix46 : List ℕ := 7482616927 :: suffix47
-
-private noncomputable def suffix45 : List ℕ := 7246974463 :: suffix46
-
-private noncomputable def suffix44 : List ℕ := 5091590143 :: suffix45
-
-private noncomputable def suffix43 : List ℕ := 4159700983 :: suffix44
-
-private noncomputable def suffix42 : List ℕ := 4159668223 :: suffix43
-
-private noncomputable def suffix41 : List ℕ := 3156397303 :: suffix42
-
-private noncomputable def suffix40 : List ℕ := 2147483647 :: suffix41
-
-private noncomputable def suffix39 : List ℕ := 2147477503 :: suffix40
-
-private noncomputable def suffix38 : List ℕ := 2147205121 :: suffix39
-
-private noncomputable def suffix37 : List ℕ := 2079833983 :: suffix38
-
-private noncomputable def suffix36 : List ℕ := 1272750343 :: suffix37
-
-private noncomputable def suffix35 : List ℕ := 1108813087 :: suffix36
-
-private noncomputable def suffix34 : List ℕ := 1073733343 :: suffix35
-
-private noncomputable def suffix33 : List ℕ := 1039917313 :: suffix34
-
-private noncomputable def suffix32 : List ℕ := 636452863 :: suffix33
-
-private noncomputable def suffix31 : List ℕ := 616408327 :: suffix32
-
-private noncomputable def suffix30 : List ℕ := 554410111 :: suffix31
-
-private noncomputable def suffix29 : List ℕ := 536866807 :: suffix30
-
-private noncomputable def suffix28 : List ℕ := 519962623 :: suffix29
-
-private noncomputable def suffix27 : List ℕ := 452936191 :: suffix28
-
-private noncomputable def suffix26 : List ℕ := 277205023 :: suffix27
-
-private noncomputable def suffix25 : List ℕ := 259979263 :: suffix26
-
-private noncomputable def suffix24 : List ℕ := 233803903 :: suffix25
-
-private noncomputable def suffix23 : List ℕ := 116916223 :: suffix24
-
-private noncomputable def suffix22 : List ℕ := 67108351 :: suffix23
-
-private noncomputable def suffix21 : List ℕ := 56616991 :: suffix22
-
-private noncomputable def suffix20 : List ℕ := 33554167 :: suffix21
-
-private noncomputable def suffix19 : List ℕ := 28308493 :: suffix20
-
-private noncomputable def suffix18 : List ℕ := 17325313 :: suffix19
-
-private noncomputable def suffix17 : List ℕ := 16777183 :: suffix18
-
-private noncomputable def suffix16 : List ℕ := 16248823 :: suffix17
-
-private noncomputable def suffix15 : List ℕ := 16248703 :: suffix16
-
-private noncomputable def suffix14 : List ℕ := 14154247 :: suffix15
-
-private noncomputable def suffix13 : List ℕ := 8662657 :: suffix14
-
-private noncomputable def suffix12 : List ℕ := 7077127 :: suffix13
-
-private noncomputable def suffix11 : List ℕ := 4194271 :: suffix12
-
-private noncomputable def suffix10 : List ℕ := 2096893 :: suffix11
-
-private noncomputable def suffix9 : List ℕ := 2031103 :: suffix10
-
-private noncomputable def suffix8 : List ℕ := 1769281 :: suffix9
-
-private noncomputable def suffix7 : List ℕ := 1048573 :: suffix8
-
-private noncomputable def suffix6 : List ℕ := 1048447 :: suffix7
-
-private noncomputable def suffix5 : List ℕ := 524287 :: suffix6
-
-private noncomputable def suffix4 : List ℕ := 524221 :: suffix5
-
-private noncomputable def suffix3 : List ℕ := 262111 :: suffix4
-
-private noncomputable def suffix2 : List ℕ := 155383 :: suffix3
-
-private noncomputable def suffix1 : List ℕ := 131071 :: suffix2
-
-private noncomputable def suffix0 : List ℕ := 126943 :: suffix1
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail90 (A : Finset ℕ) : picked A suffix90 ≤ scale 100000000000000000000 := by
-  norm_num [picked,suffix90,scale]
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail89 (A : Finset ℕ) : picked A suffix89 ≤ scale 100000000000104421257 :=
-  picked_upper (tail90 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail88 (A : Finset ℕ) : picked A suffix88 ≤ scale 100000000000212224799 :=
-  picked_upper (tail89 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail87 (A : Finset ℕ) : picked A suffix87 ≤ scale 100000000000320029189 :=
-  picked_upper (tail88 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail86 (A : Finset ℕ) : picked A suffix86 ≤ scale 100000000000439888115 :=
-  picked_upper (tail87 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail85 (A : Finset ℕ) : picked A suffix85 ≤ scale 100000000000563644725 :=
-  picked_upper (tail86 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail84 (A : Finset ℕ) : picked A suffix84 ≤ scale 100000000000739790284 :=
-  picked_upper (tail85 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail83 (A : Finset ℕ) : picked A suffix83 ≤ scale 100000000000915956214 :=
-  picked_upper (tail84 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail82 (A : Finset ℕ) : picked A suffix82 ≤ scale 100000000001097878056 :=
-  picked_upper (tail83 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail81 (A : Finset ℕ) : picked A suffix81 ≤ scale 100000000001285716625 :=
-  picked_upper (tail82 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail80 (A : Finset ℕ) : picked A suffix80 ≤ scale 100000000001479639616 :=
-  picked_upper (tail81 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail79 (A : Finset ℕ) : picked A suffix79 ≤ scale 100000000001688481832 :=
-  picked_upper (tail80 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail78 (A : Finset ℕ) : picked A suffix78 ≤ scale 100000000001911100213 :=
-  picked_upper (tail79 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail77 (A : Finset ℕ) : picked A suffix77 ≤ scale 100000000002217977413 :=
-  picked_upper (tail78 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail76 (A : Finset ℕ) : picked A suffix76 ≤ scale 100000000002581722139 :=
-  picked_upper (tail77 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail75 (A : Finset ℕ) : picked A suffix75 ≤ scale 100000000002945566517 :=
-  picked_upper (tail76 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail74 (A : Finset ℕ) : picked A suffix74 ≤ scale 100000000003309410895 :=
-  picked_upper (tail75 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail73 (A : Finset ℕ) : picked A suffix73 ≤ scale 100000000003673255967 :=
-  picked_upper (tail74 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail72 (A : Finset ℕ) : picked A suffix72 ≤ scale 100000000004037143029 :=
-  picked_upper (tail73 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail71 (A : Finset ℕ) : picked A suffix71 ≤ scale 100000000004412775024 :=
-  picked_upper (tail72 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail70 (A : Finset ℕ) : picked A suffix70 ≤ scale 100000000004788449381 :=
-  picked_upper (tail71 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail69 (A : Finset ℕ) : picked A suffix69 ≤ scale 100000000005164126518 :=
-  picked_upper (tail70 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail68 (A : Finset ℕ) : picked A suffix68 ≤ scale 100000000005595393599 :=
-  picked_upper (tail69 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail67 (A : Finset ℕ) : picked A suffix67 ≤ scale 100000000006299971297 :=
-  picked_upper (tail68 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail66 (A : Finset ℕ) : picked A suffix66 ≤ scale 100000000007004635095 :=
-  picked_upper (tail67 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail65 (A : Finset ℕ) : picked A suffix65 ≤ scale 100000000007732236582 :=
-  picked_upper (tail66 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail64 (A : Finset ℕ) : picked A suffix64 ≤ scale 100000000008459921867 :=
-  picked_upper (tail65 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail63 (A : Finset ℕ) : picked A suffix63 ≤ scale 100000000009211179938 :=
-  picked_upper (tail64 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail62 (A : Finset ℕ) : picked A suffix62 ≤ scale 100000000010046448465 :=
-  picked_upper (tail63 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail61 (A : Finset ℕ) : picked A suffix61 ≤ scale 100000000010908877275 :=
-  picked_upper (tail62 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail60 (A : Finset ℕ) : picked A suffix60 ≤ scale 100000000012318204707 :=
-  picked_upper (tail61 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail59 (A : Finset ℕ) : picked A suffix59 ≤ scale 100000000013773407333 :=
-  picked_upper (tail60 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail58 (A : Finset ℕ) : picked A suffix58 ≤ scale 100000000015391092637 :=
-  picked_upper (tail59 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail57 (A : Finset ℕ) : picked A suffix57 ≤ scale 100000000017061629590 :=
-  picked_upper (tail58 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail56 (A : Finset ℕ) : picked A suffix56 ≤ scale 100000000018786486478 :=
-  picked_upper (tail57 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail55 (A : Finset ℕ) : picked A suffix55 ≤ scale 100000000020511344098 :=
-  picked_upper (tail56 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail54 (A : Finset ℕ) : picked A suffix54 ≤ scale 100000000023046226082 :=
-  picked_upper (tail55 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail53 (A : Finset ℕ) : picked A suffix53 ≤ scale 100000000026051273451 :=
-  picked_upper (tail54 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail52 (A : Finset ℕ) : picked A suffix52 ≤ scale 100000000030011484668 :=
-  picked_upper (tail53 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail51 (A : Finset ℕ) : picked A suffix51 ≤ scale 100000000033971696164 :=
-  picked_upper (tail52 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail50 (A : Finset ℕ) : picked A suffix50 ≤ scale 100000000039982477273 :=
-  picked_upper (tail51 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail49 (A : Finset ℕ) : picked A suffix49 ≤ scale 100000000045993266982 :=
-  picked_upper (tail50 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail48 (A : Finset ℕ) : picked A suffix48 ≤ scale 100000000052464008198 :=
-  picked_upper (tail49 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail47 (A : Finset ℕ) : picked A suffix47 ≤ scale 100000000064106972753 :=
-  picked_upper (tail48 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail46 (A : Finset ℕ) : picked A suffix46 ≤ scale 100000000077471281128 :=
-  picked_upper (tail47 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail45 (A : Finset ℕ) : picked A suffix45 ≤ scale 100000000091270143066 :=
-  picked_upper (tail46 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail44 (A : Finset ℕ) : picked A suffix44 ≤ scale 100000000110910372795 :=
-  picked_upper (tail45 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail43 (A : Finset ℕ) : picked A suffix43 ≤ scale 100000000134950562347 :=
-  picked_upper (tail44 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail42 (A : Finset ℕ) : picked A suffix42 ≤ scale 100000000158990941237 :=
-  picked_upper (tail43 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail41 (A : Finset ℕ) : picked A suffix41 ≤ scale 100000000190672631012 :=
-  picked_upper (tail42 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail40 (A : Finset ℕ) : picked A suffix40 ≤ scale 100000000237238759854 :=
-  picked_upper (tail41 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail39 (A : Finset ℕ) : picked A suffix39 ≤ scale 100000000283805021945 :=
-  picked_upper (tail40 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail38 (A : Finset ℕ) : picked A suffix38 ≤ scale 100000000330377191183 :=
-  picked_upper (tail39 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail37 (A : Finset ℕ) : picked A suffix37 ≤ scale 100000000378457952027 :=
-  picked_upper (tail38 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail36 (A : Finset ℕ) : picked A suffix36 ≤ scale 100000000457027956686 :=
-  picked_upper (tail37 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail35 (A : Finset ℕ) : picked A suffix35 ≤ scale 100000000547214482828 :=
-  picked_upper (tail36 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail34 (A : Finset ℕ) : picked A suffix34 ≤ scale 100000000640347476415 :=
-  picked_upper (tail35 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail33 (A : Finset ℕ) : picked A suffix33 ≤ scale 100000000736508968671 :=
-  picked_upper (tail34 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail32 (A : Finset ℕ) : picked A suffix32 ≤ scale 100000000893629796544 :=
-  picked_upper (tail33 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail31 (A : Finset ℕ) : picked A suffix31 ≤ scale 100000001055859923091 :=
-  picked_upper (tail32 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail30 (A : Finset ℕ) : picked A suffix30 ≤ scale 100000001236231815797 :=
-  picked_upper (tail31 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail29 (A : Finset ℕ) : picked A suffix29 ≤ scale 100000001422497757242 :=
-  picked_upper (tail30 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail28 (A : Finset ℕ) : picked A suffix28 ≤ scale 100000001614819276135 :=
-  picked_upper (tail29 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail27 (A : Finset ℕ) : picked A suffix27 ≤ scale 100000001835600930598 :=
-  picked_upper (tail28 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail26 (A : Finset ℕ) : picked A suffix26 ≤ scale 100000002196344761116 :=
-  picked_upper (tail27 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail25 (A : Finset ℕ) : picked A suffix25 ≤ scale 100000002580990832662 :=
-  picked_upper (tail26 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail24 (A : Finset ℕ) : picked A suffix24 ≤ scale 100000003008699700213 :=
-  picked_upper (tail25 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail23 (A : Finset ℕ) : picked A suffix23 ≤ scale 100000003864013021520 :=
-  picked_upper (tail24 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail22 (A : Finset ℕ) : picked A suffix22 ≤ scale 100000005354140589459 :=
-  picked_upper (tail23 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail21 (A : Finset ℕ) : picked A suffix21 ≤ scale 100000007120394916789 :=
-  picked_upper (tail22 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail20 (A : Finset ℕ) : picked A suffix20 ≤ scale 100000010100650904679 :=
-  picked_upper (tail21 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail19 (A : Finset ℕ) : picked A suffix19 ≤ scale 100000013633160038975 :=
-  picked_upper (tail20 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail18 (A : Finset ℕ) : picked A suffix18 ≤ scale 100000019405062320519 :=
-  picked_upper (tail19 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail17 (A : Finset ℕ) : picked A suffix17 ≤ scale 100000025365539678671 :=
-  picked_upper (tail18 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail16 (A : Finset ℕ) : picked A suffix16 ≤ scale 100000031519833153684 :=
-  picked_upper (tail17 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail15 (A : Finset ℕ) : picked A suffix15 ≤ scale 100000037674172458171 :=
-  picked_upper (tail16 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail14 (A : Finset ℕ) : picked A suffix14 ≤ scale 100000044739192425265 :=
-  picked_upper (tail15 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail13 (A : Finset ℕ) : picked A suffix13 ≤ scale 100000056282999912875 :=
-  picked_upper (tail14 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail12 (A : Finset ℕ) : picked A suffix12 ≤ scale 100000070413035488470 :=
-  picked_upper (tail13 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail11 (A : Finset ℕ) : picked A suffix11 ≤ scale 100000094255097771293 :=
-  picked_upper (tail12 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail10 (A : Finset ℕ) : picked A suffix10 ≤ scale 100000141944748247068 :=
-  picked_upper (tail11 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail9 (A : Finset ℕ) : picked A suffix9 ≤ scale 100000191179150414141 :=
-  picked_upper (tail10 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail8 (A : Finset ℕ) : picked A suffix8 ≤ scale 100000247699392918950 :=
-  picked_upper (tail9 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail7 (A : Finset ℕ) : picked A suffix7 ≤ scale 100000343067333633992 :=
-  picked_upper (tail8 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail6 (A : Finset ℕ) : picked A suffix6 ≤ scale 100000438446826414585 :=
-  picked_upper (tail7 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail5 (A : Finset ℕ) : picked A suffix5 ≤ scale 100000629182889766960 :=
-  picked_upper (tail6 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail4 (A : Finset ℕ) : picked A suffix4 ≤ scale 100000819943330845990 :=
-  picked_upper (tail5 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail3 (A : Finset ℕ) : picked A suffix3 ≤ scale 100001201464213004049 :=
-  picked_upper (tail4 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail2 (A : Finset ℕ) : picked A suffix2 ≤ scale 100001845042992305601 :=
-  picked_upper (tail3 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail1 (A : Finset ℕ) : picked A suffix1 ≤ scale 100002608002342909414 :=
-  picked_upper (tail2 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem tail0 (A : Finset ℕ) : picked A suffix0 ≤ scale 100003395778021775858 :=
-  picked_upper (tail1 A) (by decide +kernel)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case13 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix8 199999692779542904782 199999692779542904789) (m6 : 1048447 ∉ A) : total A ≤ cap := by
-  by_cases m8 : 1769281 ∈ A
-  · exact (fun (state : box A suffix9 199999805819638163558 199999805819638163566) (m6 : 1048447 ∉ A) (m8 : 1769281 ∈ A) => show total A ≤ cap by
-      have m9 : 2031103 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m8 (by decide : 2031103 ≠ 1769281) ⟨512, rfl⟩ ⟨446, rfl⟩
-      exact (fun (state : box A suffix10 199999805819638163558 199999805819638163566) (m6 : 1048447 ∉ A) => show total A ≤ cap by
-          have m10 : 2096893 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨2, rfl⟩
-          exact (fun (state : box A suffix11 199999805819638163558 199999805819638163566) => show total A ≤ cap by
-              exact below_cap state (tail11 A) (by decide +kernel)) (drop_row state m10)) (drop_row state m9) m6) (take_row state m8 (by decide +kernel) (by decide +kernel)) m6 m8
-  · exact (fun (state : box A suffix9 199999692779542904782 199999692779542904789) (m6 : 1048447 ∉ A) => show total A ≤ cap by
-      by_cases m9 : 2031103 ∈ A
-      · exact (fun (state : box A suffix10 199999791248056209889 199999791248056209897) (m6 : 1048447 ∉ A) => show total A ≤ cap by
-          have m10 : 2096893 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨2, rfl⟩
-          exact (fun (state : box A suffix11 199999791248056209889 199999791248056209897) => show total A ≤ cap by
-              exact below_cap state (tail11 A) (by decide +kernel)) (drop_row state m10)) (take_row state m9 (by decide +kernel) (by decide +kernel)) m6
-      · exact (fun (state : box A suffix10 199999692779542904782 199999692779542904789) => show total A ≤ cap by
-          exact below_cap state (tail10 A) (by decide +kernel)) (drop_row state m9)) (drop_row state m8) m6
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case17 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix4 199998739059755676799 199998739059755676803) (m3 : 262111 ∈ A) : total A ≤ cap := by
-  by_cases m4 : 524221 ∈ A
-  · exact (fun (state : box A suffix5 199999120575832025811 199999120575832025816) (m3 : 262111 ∈ A) => show total A ≤ cap by
-      by_cases m5 : 524287 ∈ A
-      · exact (fun (state : box A suffix6 199999502044608813776 199999502044608813782) (m3 : 262111 ∈ A) => show total A ≤ cap by
-          have m6 : 1048447 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m3 (by decide : 1048447 ≠ 262111) ⟨128, rfl⟩ ⟨32, rfl⟩
-          exact (fun (state : box A suffix7 199999502044608813776 199999502044608813782) (m6 : 1048447 ∉ A) => show total A ≤ cap by
-              by_cases m7 : 1048573 ∈ A
-              · exact case13 h (take_row state m7 (by decide +kernel) (by decide +kernel)) m6
-              · exact (fun (state : box A suffix8 199999502044608813776 199999502044608813782) => show total A ≤ cap by
-                  exact below_cap state (tail8 A) (by decide +kernel)) (drop_row state m7)) (drop_row state m6) m6) (take_row state m5 (by decide +kernel) (by decide +kernel)) m3
-      · exact (fun (state : box A suffix6 199999120575832025811 199999120575832025816) => show total A ≤ cap by
-          exact below_cap state (tail6 A) (by decide +kernel)) (drop_row state m5)) (take_row state m4 (by decide +kernel) (by decide +kernel)) m3
-  · exact (fun (state : box A suffix5 199998739059755676799 199998739059755676803) => show total A ≤ cap by
-      exact below_cap state (tail5 A) (by decide +kernel)) (drop_row state m4)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case35 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix7 199999551663827221430 199999551663827221436) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) : total A ≤ cap := by
-  by_cases m7 : 1048573 ∈ A
-  · exact (fun (state : box A suffix8 199999742398808633145 199999742398808633152) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) => show total A ≤ cap by
-      have m8 : 1769281 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1769281 ≠ 126943) ⟨446, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix9 199999742398808633145 199999742398808633152) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) => show total A ≤ cap by
-          have m9 : 2031103 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 2031103 ≠ 126943) ⟨512, rfl⟩ ⟨32, rfl⟩
-          exact (fun (state : box A suffix10 199999742398808633145 199999742398808633152) (m6 : 1048447 ∉ A) => show total A ≤ cap by
-              have m10 : 2096893 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨2, rfl⟩
-              exact (fun (state : box A suffix11 199999742398808633145 199999742398808633152) => show total A ≤ cap by
-                  exact below_cap state (tail11 A) (by decide +kernel)) (drop_row state m10)) (drop_row state m9) m6) (drop_row state m8) m0 m6) (take_row state m7 (by decide +kernel) (by decide +kernel)) m0 m6
-  · exact (fun (state : box A suffix8 199999551663827221430 199999551663827221436) (m0 : 126943 ∈ A) => show total A ≤ cap by
-      have m8 : 1769281 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1769281 ≠ 126943) ⟨446, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix9 199999551663827221430 199999551663827221436) => show total A ≤ cap by
-          exact below_cap state (tail9 A) (by decide +kernel)) (drop_row state m8)) (drop_row state m7) m0
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case38 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix4 199998788678784790422 199998788678784790426) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) : total A ≤ cap := by
-  by_cases m4 : 524221 ∈ A
-  · exact (fun (state : box A suffix5 199999170194955792317 199999170194955792322) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) => show total A ≤ cap by
-      by_cases m5 : 524287 ∈ A
-      · exact (fun (state : box A suffix6 199999551663827221430 199999551663827221436) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) => show total A ≤ cap by
-          have m6 : 1048447 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m3 (by decide : 1048447 ≠ 262111) ⟨128, rfl⟩ ⟨32, rfl⟩
-          exact case35 h (drop_row state m6) m0 m6) (take_row state m5 (by decide +kernel) (by decide +kernel)) m0 m3
-      · exact (fun (state : box A suffix6 199999170194955792317 199999170194955792322) (m3 : 262111 ∈ A) => show total A ≤ cap by
-          have m6 : 1048447 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m3 (by decide : 1048447 ≠ 262111) ⟨128, rfl⟩ ⟨32, rfl⟩
-          exact (fun (state : box A suffix7 199999170194955792317 199999170194955792322) => show total A ≤ cap by
-              exact below_cap state (tail7 A) (by decide +kernel)) (drop_row state m6)) (drop_row state m5) m3) (take_row state m4 (by decide +kernel) (by decide +kernel)) m0 m3
-  · exact (fun (state : box A suffix5 199998788678784790422 199998788678784790426) (m3 : 262111 ∈ A) => show total A ≤ cap by
-      by_cases m5 : 524287 ∈ A
-      · exact (fun (state : box A suffix6 199999170146928533800 199999170146928533805) (m3 : 262111 ∈ A) => show total A ≤ cap by
-          have m6 : 1048447 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m3 (by decide : 1048447 ≠ 262111) ⟨128, rfl⟩ ⟨32, rfl⟩
-          exact (fun (state : box A suffix7 199999170146928533800 199999170146928533805) => show total A ≤ cap by
-              exact below_cap state (tail7 A) (by decide +kernel)) (drop_row state m6)) (take_row state m5 (by decide +kernel) (by decide +kernel)) m3
-      · exact (fun (state : box A suffix6 199998788678784790422 199998788678784790426) => show total A ≤ cap by
-          exact below_cap state (tail6 A) (by decide +kernel)) (drop_row state m5)) (drop_row state m4) m3
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case48 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix5 199999027424256107885 199999027424256107889) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) : total A ≤ cap := by
-  by_cases m5 : 524287 ∈ A
-  · exact (fun (state : box A suffix6 199999408892855222980 199999408892855222985) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) => show total A ≤ cap by
-      have m6 : 1048447 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m3 (by decide : 1048447 ≠ 262111) ⟨128, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix7 199999408892855222980 199999408892855222985) (m0 : 126943 ∈ A) => show total A ≤ cap by
-          by_cases m7 : 1048573 ∈ A
-          · exact (fun (state : box A suffix8 199999599627700477297 199999599627700477303) (m0 : 126943 ∈ A) => show total A ≤ cap by
-              have m8 : 1769281 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1769281 ≠ 126943) ⟨446, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix9 199999599627700477297 199999599627700477303) => show total A ≤ cap by
-                  exact below_cap state (tail9 A) (by decide +kernel)) (drop_row state m8)) (take_row state m7 (by decide +kernel) (by decide +kernel)) m0
-          · exact (fun (state : box A suffix8 199999408892855222980 199999408892855222985) => show total A ≤ cap by
-              exact below_cap state (tail8 A) (by decide +kernel)) (drop_row state m7)) (drop_row state m6) m0) (take_row state m5 (by decide +kernel) (by decide +kernel)) m0 m3
-  · exact (fun (state : box A suffix6 199999027424256107885 199999027424256107889) => show total A ≤ cap by
-      exact below_cap state (tail6 A) (by decide +kernel)) (drop_row state m5)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case81 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix30 199999998517505366765 199999998517505366776) (m0 : 126943 ∈ A) (m20 : 33554167 ∉ A) (m23 : 116916223 ∈ A) : total A ≤ cap := by
-  have m30 : 554410111 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m23 (by decide : 554410111 ≠ 116916223) ⟨2486144, rfl⟩ ⟨524288, rfl⟩
-  exact (fun (state : box A suffix31 199999998517505366765 199999998517505366776) (m0 : 126943 ∈ A) (m20 : 33554167 ∉ A) => show total A ≤ cap by
-      have m31 : 616408327 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 616408327 ≠ 126943) ⟨155384, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix32 199999998517505366765 199999998517505366776) (m0 : 126943 ∈ A) (m20 : 33554167 ∉ A) => show total A ≤ cap by
-          by_cases m32 : 636452863 ∈ A
-          · exact (fun (state : box A suffix33 199999998831747017866 199999998831747017878) (m0 : 126943 ∈ A) (m20 : 33554167 ∉ A) => show total A ≤ cap by
-              have m33 : 1039917313 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1039917313 ≠ 126943) ⟨262142, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix34 199999998831747017866 199999998831747017878) (m20 : 33554167 ∉ A) => show total A ≤ cap by
-                  have m34 : 1073733343 ∉ A := absent_parent h m20 prime33554167 (by decide) ⟨32, rfl⟩
-                  exact (fun (state : box A suffix35 199999998831747017866 199999998831747017878) => show total A ≤ cap by
-                      exact below_cap state (tail35 A) (by decide +kernel)) (drop_row state m34)) (drop_row state m33) m20) (take_row state m32 (by decide +kernel) (by decide +kernel)) m0 m20
-          · exact (fun (state : box A suffix33 199999998517505366765 199999998517505366776) => show total A ≤ cap by
-              exact below_cap state (tail33 A) (by decide +kernel)) (drop_row state m32)) (drop_row state m31) m0 m20) (drop_row state m30) m0 m20
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case85 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix26 199999998144973491937 199999998144973491947) (m0 : 126943 ∈ A) (m13 : 8662657 ∉ A) (m20 : 33554167 ∉ A) (m23 : 116916223 ∈ A) : total A ≤ cap := by
-  have m26 : 277205023 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨32, rfl⟩
-  exact (fun (state : box A suffix27 199999998144973491937 199999998144973491947) (m0 : 126943 ∈ A) (m20 : 33554167 ∉ A) (m23 : 116916223 ∈ A) => show total A ≤ cap by
-      have m27 : 452936191 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m23 (by decide : 452936191 ≠ 116916223) ⟨2031104, rfl⟩ ⟨524288, rfl⟩
-      exact (fun (state : box A suffix28 199999998144973491937 199999998144973491947) (m0 : 126943 ∈ A) (m20 : 33554167 ∉ A) (m23 : 116916223 ∈ A) => show total A ≤ cap by
-          have m28 : 519962623 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 519962623 ≠ 126943) ⟨131072, rfl⟩ ⟨32, rfl⟩
-          exact (fun (state : box A suffix29 199999998144973491937 199999998144973491947) (m0 : 126943 ∈ A) (m20 : 33554167 ∉ A) (m23 : 116916223 ∈ A) => show total A ≤ cap by
-              by_cases m29 : 536866807 ∈ A
-              · exact case81 h (take_row state m29 (by decide +kernel) (by decide +kernel)) m0 m20 m23
-              · exact (fun (state : box A suffix30 199999998144973491937 199999998144973491947) (m0 : 126943 ∈ A) (m23 : 116916223 ∈ A) => show total A ≤ cap by
-                  have m30 : 554410111 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m23 (by decide : 554410111 ≠ 116916223) ⟨2486144, rfl⟩ ⟨524288, rfl⟩
-                  exact (fun (state : box A suffix31 199999998144973491937 199999998144973491947) (m0 : 126943 ∈ A) => show total A ≤ cap by
-                      have m31 : 616408327 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 616408327 ≠ 126943) ⟨155384, rfl⟩ ⟨32, rfl⟩
-                      exact (fun (state : box A suffix32 199999998144973491937 199999998144973491947) => show total A ≤ cap by
-                          exact below_cap state (tail32 A) (by decide +kernel)) (drop_row state m31)) (drop_row state m30) m0) (drop_row state m29) m0 m23) (drop_row state m28) m0 m20 m23) (drop_row state m27) m0 m20 m23) (drop_row state m26) m0 m20 m23
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case88 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix23 199999996434346931290 199999996434346931299) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∈ A) (m20 : 33554167 ∉ A) : total A ≤ cap := by
-  by_cases m23 : 116916223 ∈ A
-  · exact (fun (state : box A suffix24 199999998144973491937 199999998144973491947) (m0 : 126943 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∈ A) (m20 : 33554167 ∉ A) (m23 : 116916223 ∈ A) => show total A ≤ cap by
-      have m24 : 233803903 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m23 (by decide : 233803903 ≠ 116916223) ⟨1048448, rfl⟩ ⟨524288, rfl⟩
-      exact (fun (state : box A suffix25 199999998144973491937 199999998144973491947) (m0 : 126943 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∈ A) (m20 : 33554167 ∉ A) (m23 : 116916223 ∈ A) => show total A ≤ cap by
-          have m25 : 259979263 ∉ A := double_supply h m0 m15 (by decide : 259979263 ≠ 16248703) ⟨2048, rfl⟩ ⟨128, rfl⟩
-          exact case85 h (drop_row state m25) m0 m13 m20 m23) (drop_row state m24) m0 m13 m15 m20 m23) (take_row state m23 (by decide +kernel) (by decide +kernel)) m0 m13 m15 m20 m23
-  · exact (fun (state : box A suffix24 199999996434346931290 199999996434346931299) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∈ A) => show total A ≤ cap by
-      have m24 : 233803903 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m3 (by decide : 233803903 ≠ 262111) ⟨28544, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix25 199999996434346931290 199999996434346931299) (m0 : 126943 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∈ A) => show total A ≤ cap by
-          have m25 : 259979263 ∉ A := double_supply h m0 m15 (by decide : 259979263 ≠ 16248703) ⟨2048, rfl⟩ ⟨128, rfl⟩
-          exact (fun (state : box A suffix26 199999996434346931290 199999996434346931299) (m0 : 126943 ∈ A) (m13 : 8662657 ∉ A) => show total A ≤ cap by
-              have m26 : 277205023 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨32, rfl⟩
-              exact (fun (state : box A suffix27 199999996434346931290 199999996434346931299) (m0 : 126943 ∈ A) => show total A ≤ cap by
-                  have m27 : 452936191 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 452936191 ≠ 126943) ⟨114176, rfl⟩ ⟨32, rfl⟩
-                  exact (fun (state : box A suffix28 199999996434346931290 199999996434346931299) => show total A ≤ cap by
-                      exact below_cap state (tail28 A) (by decide +kernel)) (drop_row state m27)) (drop_row state m26) m0) (drop_row state m25) m0 m13) (drop_row state m24) m0 m13 m15) (drop_row state m23) m0 m3 m13 m15
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case90 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix21 199999993454092008113 199999993454092008121) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m8 : 1769281 ∉ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∈ A) (m20 : 33554167 ∉ A) : total A ≤ cap := by
-  have m21 : 56616991 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨32, rfl⟩
-  exact (fun (state : box A suffix22 199999993454092008113 199999993454092008121) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∈ A) (m20 : 33554167 ∉ A) => show total A ≤ cap by
-      by_cases m22 : 67108351 ∈ A
-      · exact case88 h (take_row state m22 (by decide +kernel) (by decide +kernel)) m0 m3 m13 m15 m20
-      · exact (fun (state : box A suffix23 199999993454092008113 199999993454092008121) (m0 : 126943 ∈ A) (m15 : 16248703 ∈ A) => show total A ≤ cap by
-          by_cases m23 : 116916223 ∈ A
-          · exact (fun (state : box A suffix24 199999995164718543269 199999995164718543278) (m0 : 126943 ∈ A) (m15 : 16248703 ∈ A) (m23 : 116916223 ∈ A) => show total A ≤ cap by
-              have m24 : 233803903 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m23 (by decide : 233803903 ≠ 116916223) ⟨1048448, rfl⟩ ⟨524288, rfl⟩
-              exact (fun (state : box A suffix25 199999995164718543269 199999995164718543278) (m0 : 126943 ∈ A) (m15 : 16248703 ∈ A) => show total A ≤ cap by
-                  have m25 : 259979263 ∉ A := double_supply h m0 m15 (by decide : 259979263 ≠ 16248703) ⟨2048, rfl⟩ ⟨128, rfl⟩
-                  exact (fun (state : box A suffix26 199999995164718543269 199999995164718543278) => show total A ≤ cap by
-                      exact below_cap state (tail26 A) (by decide +kernel)) (drop_row state m25)) (drop_row state m24) m0 m15) (take_row state m23 (by decide +kernel) (by decide +kernel)) m0 m15 m23
-          · exact (fun (state : box A suffix24 199999993454092008113 199999993454092008121) => show total A ≤ cap by
-              exact below_cap state (tail24 A) (by decide +kernel)) (drop_row state m23)) (drop_row state m22) m0 m15) (drop_row state m21) m0 m3 m13 m15 m20
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case96 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix15 199999981145418439188 199999981145418439195) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m5 : 524287 ∈ A) (m7 : 1048573 ∈ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m11 : 4194271 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) : total A ≤ cap := by
-  by_cases m15 : 16248703 ∈ A
-  · exact (fun (state : box A suffix16 199999993454092008113 199999993454092008121) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m5 : 524287 ∈ A) (m7 : 1048573 ∈ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m11 : 4194271 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) => show total A ≤ cap by
-      have m16 : 16248823 ∉ A := absent_parent h m9 prime2031103 (by decide) ⟨8, rfl⟩
-      exact (fun (state : box A suffix17 199999993454092008113 199999993454092008121) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m5 : 524287 ∈ A) (m7 : 1048573 ∈ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) => show total A ≤ cap by
-          have m17 : 16777183 ∉ A := double_supply h m5 m7 (by decide : 16777183 ≠ 1048573) ⟨32, rfl⟩ ⟨2, rfl⟩
-          exact (fun (state : box A suffix18 199999993454092008113 199999993454092008121) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) => show total A ≤ cap by
-              have m18 : 17325313 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨2, rfl⟩
-              exact (fun (state : box A suffix19 199999993454092008113 199999993454092008121) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) => show total A ≤ cap by
-                  have m19 : 28308493 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨2, rfl⟩
-                  exact (fun (state : box A suffix20 199999993454092008113 199999993454092008121) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∉ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∈ A) => show total A ≤ cap by
-                      have m20 : 33554167 ∉ A := absent_parent h m11 prime4194271 (by decide) ⟨8, rfl⟩
-                      exact case90 h (drop_row state m20) m0 m3 m8 m13 m15 m20) (drop_row state m19) m0 m3 m8 m11 m13 m15) (drop_row state m18) m0 m3 m8 m11 m13 m14 m15) (drop_row state m17) m0 m3 m8 m11 m13 m14 m15) (drop_row state m16) m0 m3 m5 m7 m8 m11 m13 m14 m15) (take_row state m15 (by decide +kernel) (by decide +kernel)) m0 m3 m5 m7 m8 m9 m11 m13 m14 m15
-  · exact (fun (state : box A suffix16 199999981145418439188 199999981145418439195) (m5 : 524287 ∈ A) (m7 : 1048573 ∈ A) (m9 : 2031103 ∉ A) (m11 : 4194271 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) => show total A ≤ cap by
-      have m16 : 16248823 ∉ A := absent_parent h m9 prime2031103 (by decide) ⟨8, rfl⟩
-      exact (fun (state : box A suffix17 199999981145418439188 199999981145418439195) (m5 : 524287 ∈ A) (m7 : 1048573 ∈ A) (m11 : 4194271 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) => show total A ≤ cap by
-          have m17 : 16777183 ∉ A := double_supply h m5 m7 (by decide : 16777183 ≠ 1048573) ⟨32, rfl⟩ ⟨2, rfl⟩
-          exact (fun (state : box A suffix18 199999981145418439188 199999981145418439195) (m11 : 4194271 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) => show total A ≤ cap by
-              have m18 : 17325313 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨2, rfl⟩
-              exact (fun (state : box A suffix19 199999981145418439188 199999981145418439195) (m11 : 4194271 ∉ A) (m14 : 14154247 ∉ A) => show total A ≤ cap by
-                  have m19 : 28308493 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨2, rfl⟩
-                  exact (fun (state : box A suffix20 199999981145418439188 199999981145418439195) (m11 : 4194271 ∉ A) => show total A ≤ cap by
-                      have m20 : 33554167 ∉ A := absent_parent h m11 prime4194271 (by decide) ⟨8, rfl⟩
-                      exact (fun (state : box A suffix21 199999981145418439188 199999981145418439195) => show total A ≤ cap by
-                          exact below_cap state (tail21 A) (by decide +kernel)) (drop_row state m20)) (drop_row state m19) m11) (drop_row state m18) m11 m14) (drop_row state m17) m11 m13 m14) (drop_row state m16) m5 m7 m11 m13 m14) (drop_row state m15) m5 m7 m9 m11 m13 m14
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case103 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix10 199999981145418439188 199999981145418439195) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m5 : 524287 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∈ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) : total A ≤ cap := by
-  have m10 : 2096893 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨2, rfl⟩
-  exact (fun (state : box A suffix11 199999981145418439188 199999981145418439195) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m5 : 524287 ∈ A) (m7 : 1048573 ∈ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) => show total A ≤ cap by
-      by_cases m11 : 4194271 ∈ A
-      · exact (fun (state : box A suffix12 200000028829504933698 200000028829504933706) => show total A ≤ cap by
-          exact over_budget state h.budget (by decide +kernel)) (take_row state m11 (by decide +kernel) (by decide +kernel))
-      · exact (fun (state : box A suffix12 199999981145418439188 199999981145418439195) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m5 : 524287 ∈ A) (m7 : 1048573 ∈ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m11 : 4194271 ∉ A) => show total A ≤ cap by
-          have m12 : 7077127 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 7077127 ≠ 126943) ⟨1784, rfl⟩ ⟨32, rfl⟩
-          exact (fun (state : box A suffix13 199999981145418439188 199999981145418439195) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m5 : 524287 ∈ A) (m7 : 1048573 ∈ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m11 : 4194271 ∉ A) => show total A ≤ cap by
-              by_cases m13 : 8662657 ∈ A
-              · exact (fun (state : box A suffix14 200000004233020908663 200000004233020908671) => show total A ≤ cap by
-                  exact over_budget state h.budget (by decide +kernel)) (take_row state m13 (by decide +kernel) (by decide +kernel))
-              · exact (fun (state : box A suffix14 199999981145418439188 199999981145418439195) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m5 : 524287 ∈ A) (m7 : 1048573 ∈ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m11 : 4194271 ∉ A) (m13 : 8662657 ∉ A) => show total A ≤ cap by
-                  have m14 : 14154247 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨8, rfl⟩
-                  exact case96 h (drop_row state m14) m0 m3 m5 m7 m8 m9 m11 m13 m14) (drop_row state m13) m0 m3 m5 m7 m8 m9 m11 m13) (drop_row state m12) m0 m3 m5 m7 m8 m9 m11) (drop_row state m11) m0 m3 m5 m7 m8 m9 m11) (drop_row state m10) m0 m3 m5 m7 m8 m9
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case106 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix7 199999790410209340528 199999790410209340534) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m5 : 524287 ∈ A) (m6 : 1048447 ∉ A) : total A ≤ cap := by
-  by_cases m7 : 1048573 ∈ A
-  · exact (fun (state : box A suffix8 199999981145418439188 199999981145418439195) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m5 : 524287 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∈ A) => show total A ≤ cap by
-      have m8 : 1769281 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1769281 ≠ 126943) ⟨446, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix9 199999981145418439188 199999981145418439195) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m5 : 524287 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∈ A) (m8 : 1769281 ∉ A) => show total A ≤ cap by
-          have m9 : 2031103 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 2031103 ≠ 126943) ⟨512, rfl⟩ ⟨32, rfl⟩
-          exact case103 h (drop_row state m9) m0 m3 m5 m6 m7 m8 m9) (drop_row state m8) m0 m3 m5 m6 m7 m8) (take_row state m7 (by decide +kernel) (by decide +kernel)) m0 m3 m5 m6 m7
-  · exact (fun (state : box A suffix8 199999790410209340528 199999790410209340534) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) => show total A ≤ cap by
-      have m8 : 1769281 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1769281 ≠ 126943) ⟨446, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix9 199999790410209340528 199999790410209340534) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) => show total A ≤ cap by
-          have m9 : 2031103 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 2031103 ≠ 126943) ⟨512, rfl⟩ ⟨32, rfl⟩
-          exact (fun (state : box A suffix10 199999790410209340528 199999790410209340534) (m6 : 1048447 ∉ A) => show total A ≤ cap by
-              have m10 : 2096893 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨2, rfl⟩
-              exact (fun (state : box A suffix11 199999790410209340528 199999790410209340534) => show total A ≤ cap by
-                  exact below_cap state (tail11 A) (by decide +kernel)) (drop_row state m10)) (drop_row state m9) m6) (drop_row state m8) m0 m6) (drop_row state m7) m0 m6
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case110 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix3 199998264395369890329 199998264395369890332) (m0 : 126943 ∈ A) : total A ≤ cap := by
-  by_cases m3 : 262111 ∈ A
-  · exact (fun (state : box A suffix4 199999027424256107885 199999027424256107889) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) => show total A ≤ cap by
-      by_cases m4 : 524221 ∈ A
-      · exact (fun (state : box A suffix5 199999408940882538829 199999408940882538834) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) => show total A ≤ cap by
-          by_cases m5 : 524287 ∈ A
-          · exact (fun (state : box A suffix6 199999790410209340528 199999790410209340534) (m0 : 126943 ∈ A) (m3 : 262111 ∈ A) (m5 : 524287 ∈ A) => show total A ≤ cap by
-              have m6 : 1048447 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m3 (by decide : 1048447 ≠ 262111) ⟨128, rfl⟩ ⟨32, rfl⟩
-              exact case106 h (drop_row state m6) m0 m3 m5 m6) (take_row state m5 (by decide +kernel) (by decide +kernel)) m0 m3 m5
-          · exact (fun (state : box A suffix6 199999408940882538829 199999408940882538834) (m3 : 262111 ∈ A) (m5 : 524287 ∉ A) => show total A ≤ cap by
-              have m6 : 1048447 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m3 (by decide : 1048447 ≠ 262111) ⟨128, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix7 199999408940882538829 199999408940882538834) (m5 : 524287 ∉ A) => show total A ≤ cap by
-                  have m7 : 1048573 ∉ A := absent_parent h m5 prime524287 (by decide) ⟨2, rfl⟩
-                  exact (fun (state : box A suffix8 199999408940882538829 199999408940882538834) => show total A ≤ cap by
-                      exact below_cap state (tail8 A) (by decide +kernel)) (drop_row state m7)) (drop_row state m6) m5) (drop_row state m5) m3 m5) (take_row state m4 (by decide +kernel) (by decide +kernel)) m0 m3
-      · exact case48 h (drop_row state m4) m0 m3) (take_row state m3 (by decide +kernel) (by decide +kernel)) m0 m3
-  · exact (fun (state : box A suffix4 199998264395369890329 199998264395369890332) => show total A ≤ cap by
-      exact below_cap state (tail4 A) (by decide +kernel)) (drop_row state m3)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case120 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix9 199999742284197474096 199999742284197474101) (m0 : 126943 ∈ A) : total A ≤ cap := by
-  have m9 : 2031103 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 2031103 ≠ 126943) ⟨512, rfl⟩ ⟨32, rfl⟩
-  exact (fun (state : box A suffix10 199999742284197474096 199999742284197474101) (m0 : 126943 ∈ A) => show total A ≤ cap by
-      by_cases m10 : 2096893 ∈ A
-      · exact (fun (state : box A suffix11 199999837663285622226 199999837663285622232) (m0 : 126943 ∈ A) => show total A ≤ cap by
-          by_cases m11 : 4194271 ∈ A
-          · exact (fun (state : box A suffix12 199999885347337907661 199999885347337907668) (m0 : 126943 ∈ A) => show total A ≤ cap by
-              have m12 : 7077127 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 7077127 ≠ 126943) ⟨1784, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix13 199999885347337907661 199999885347337907668) => show total A ≤ cap by
-                  exact below_cap state (tail13 A) (by decide +kernel)) (drop_row state m12)) (take_row state m11 (by decide +kernel) (by decide +kernel)) m0
-          · exact (fun (state : box A suffix12 199999837663285622226 199999837663285622232) => show total A ≤ cap by
-              exact below_cap state (tail12 A) (by decide +kernel)) (drop_row state m11)) (take_row state m10 (by decide +kernel) (by decide +kernel)) m0
-      · exact (fun (state : box A suffix11 199999742284197474096 199999742284197474101) => show total A ≤ cap by
-          exact below_cap state (tail11 A) (by decide +kernel)) (drop_row state m10)) (drop_row state m9) m0
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case130 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix12 199999932995892855218 199999932995892855223) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) : total A ≤ cap := by
-  have m12 : 7077127 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 7077127 ≠ 126943) ⟨1784, rfl⟩ ⟨32, rfl⟩
-  exact (fun (state : box A suffix13 199999932995892855218 199999932995892855223) (m2 : 155383 ∈ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) => show total A ≤ cap by
-      have m13 : 8662657 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 8662657 ≠ 155383) ⟨446, rfl⟩ ⟨8, rfl⟩
-      exact (fun (state : box A suffix14 199999932995892855218 199999932995892855223) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) => show total A ≤ cap by
-          have m14 : 14154247 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨8, rfl⟩
-          exact (fun (state : box A suffix15 199999932995892855218 199999932995892855223) (m9 : 2031103 ∉ A) => show total A ≤ cap by
-              by_cases m15 : 16248703 ∈ A
-              · exact (fun (state : box A suffix16 199999945304563460859 199999945304563460865) (m9 : 2031103 ∉ A) => show total A ≤ cap by
-                  have m16 : 16248823 ∉ A := absent_parent h m9 prime2031103 (by decide) ⟨8, rfl⟩
-                  exact (fun (state : box A suffix17 199999945304563460859 199999945304563460865) => show total A ≤ cap by
-                      exact below_cap state (tail17 A) (by decide +kernel)) (drop_row state m16)) (take_row state m15 (by decide +kernel) (by decide +kernel)) m9
-              · exact (fun (state : box A suffix16 199999932995892855218 199999932995892855223) => show total A ≤ cap by
-                  exact below_cap state (tail16 A) (by decide +kernel)) (drop_row state m15)) (drop_row state m14) m9) (drop_row state m13) m8 m9) (drop_row state m12) m2 m8 m9
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case149 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix28 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m22 : 67108351 ∉ A) : total A ≤ cap := by
-  have m28 : 519962623 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 519962623 ≠ 126943) ⟨131072, rfl⟩ ⟨32, rfl⟩
-  exact (fun (state : box A suffix29 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m22 : 67108351 ∉ A) => show total A ≤ cap by
-      have m29 : 536866807 ∉ A := absent_parent h m22 prime67108351 (by decide) ⟨8, rfl⟩
-      exact (fun (state : box A suffix30 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) => show total A ≤ cap by
-          have m30 : 554410111 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 554410111 ≠ 155383) ⟨28544, rfl⟩ ⟨8, rfl⟩
-          exact (fun (state : box A suffix31 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) => show total A ≤ cap by
-              have m31 : 616408327 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 616408327 ≠ 126943) ⟨155384, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix32 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) => show total A ≤ cap by
-                  have m32 : 636452863 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 636452863 ≠ 155383) ⟨32768, rfl⟩ ⟨8, rfl⟩
-                  exact (fun (state : box A suffix33 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) => show total A ≤ cap by
-                      have m33 : 1039917313 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1039917313 ≠ 126943) ⟨262142, rfl⟩ ⟨32, rfl⟩
-                      exact (fun (state : box A suffix34 199999998561430452220 199999998561430452228) => show total A ≤ cap by
-                          exact below_cap state (tail34 A) (by decide +kernel)) (drop_row state m33)) (drop_row state m32) m0) (drop_row state m31) m0 m2) (drop_row state m30) m0 m2) (drop_row state m29) m0 m2) (drop_row state m28) m0 m2 m22
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case160 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix35 199999999330722572882 199999999330722572891) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) : total A ≤ cap := by
-  by_cases m35 : 1108813087 ∈ A
-  · exact (fun (state : box A suffix36 199999999511095623737 199999999511095623747) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) => show total A ≤ cap by
-      have m36 : 1272750343 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 1272750343 ≠ 155383) ⟨65528, rfl⟩ ⟨8, rfl⟩
-      exact (fun (state : box A suffix37 199999999511095623737 199999999511095623747) (m1 : 131071 ∈ A) (m7 : 1048573 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) => show total A ≤ cap by
-          have m37 : 2079833983 ∉ A := absent_parent h m15 prime16248703 (by decide) ⟨128, rfl⟩
-          exact (fun (state : box A suffix38 199999999511095623737 199999999511095623747) (m1 : 131071 ∈ A) (m7 : 1048573 ∉ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-              have m38 : 2147205121 ∉ A := double_supply h m1 m11 (by decide : 2147205121 ≠ 4194271) ⟨16382, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix39 199999999511095623737 199999999511095623747) (m7 : 1048573 ∉ A) => show total A ≤ cap by
-                  have m39 : 2147477503 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨2048, rfl⟩
-                  exact (fun (state : box A suffix40 199999999511095623737 199999999511095623747) => show total A ≤ cap by
-                      exact below_cap state (tail40 A) (by decide +kernel)) (drop_row state m39)) (drop_row state m38) m7) (drop_row state m37) m1 m7 m11) (drop_row state m36) m1 m7 m11 m15) (take_row state m35 (by decide +kernel) (by decide +kernel)) m1 m2 m7 m11 m15
-  · exact (fun (state : box A suffix36 199999999330722572882 199999999330722572891) (m2 : 155383 ∈ A) (m15 : 16248703 ∉ A) => show total A ≤ cap by
-      have m36 : 1272750343 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 1272750343 ≠ 155383) ⟨65528, rfl⟩ ⟨8, rfl⟩
-      exact (fun (state : box A suffix37 199999999330722572882 199999999330722572891) (m15 : 16248703 ∉ A) => show total A ≤ cap by
-          have m37 : 2079833983 ∉ A := absent_parent h m15 prime16248703 (by decide) ⟨128, rfl⟩
-          exact (fun (state : box A suffix38 199999999330722572882 199999999330722572891) => show total A ≤ cap by
-              exact below_cap state (tail38 A) (by decide +kernel)) (drop_row state m37)) (drop_row state m36) m15) (drop_row state m35) m2 m15
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case174 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix40 199999999697361609435 199999999697361609446) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m8 : 1769281 ∉ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∈ A) : total A ≤ cap := by
-  by_cases m40 : 2147483647 ∈ A
-  · exact (fun (state : box A suffix41 199999999790493866798 199999999790493866810) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m8 : 1769281 ∉ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∈ A) => show total A ≤ cap by
-      have m41 : 3156397303 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨1784, rfl⟩
-      exact (fun (state : box A suffix42 199999999790493866798 199999999790493866810) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∈ A) => show total A ≤ cap by
-          have m42 : 4159668223 ∉ A := double_supply h m0 m25 (by decide : 4159668223 ≠ 259979263) ⟨32768, rfl⟩ ⟨2048, rfl⟩
-          exact (fun (state : box A suffix43 199999999790493866798 199999999790493866810) (m2 : 155383 ∈ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∈ A) => show total A ≤ cap by
-              have m43 : 4159700983 ∉ A := absent_parent h m28 prime519962623 (by decide) ⟨8, rfl⟩
-              exact (fun (state : box A suffix44 199999999790493866798 199999999790493866810) (m2 : 155383 ∈ A) (m35 : 1108813087 ∈ A) => show total A ≤ cap by
-                  have m44 : 5091590143 ∉ A := double_supply h m2 m35 (by decide : 5091590143 ≠ 1108813087) ⟨32768, rfl⟩ ⟨7136, rfl⟩
-                  exact (fun (state : box A suffix45 199999999790493866798 199999999790493866810) => show total A ≤ cap by
-                      exact below_cap state (tail45 A) (by decide +kernel)) (drop_row state m44)) (drop_row state m43) m2 m35) (drop_row state m42) m2 m28 m35) (drop_row state m41) m0 m2 m25 m28 m35) (take_row state m40 (by decide +kernel) (by decide +kernel)) m0 m2 m8 m25 m28 m35
-  · exact (fun (state : box A suffix41 199999999697361609435 199999999697361609446) (m0 : 126943 ∈ A) (m8 : 1769281 ∉ A) (m25 : 259979263 ∈ A) => show total A ≤ cap by
-      have m41 : 3156397303 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨1784, rfl⟩
-      exact (fun (state : box A suffix42 199999999697361609435 199999999697361609446) (m0 : 126943 ∈ A) (m25 : 259979263 ∈ A) => show total A ≤ cap by
-          have m42 : 4159668223 ∉ A := double_supply h m0 m25 (by decide : 4159668223 ≠ 259979263) ⟨32768, rfl⟩ ⟨2048, rfl⟩
-          exact (fun (state : box A suffix43 199999999697361609435 199999999697361609446) => show total A ≤ cap by
-              exact below_cap state (tail43 A) (by decide +kernel)) (drop_row state m42)) (drop_row state m41) m0 m25) (drop_row state m40) m0 m8 m25
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case179 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix35 199999999516988558412 199999999516988558422) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) : total A ≤ cap := by
-  by_cases m35 : 1108813087 ∈ A
-  · exact (fun (state : box A suffix36 199999999697361609435 199999999697361609446) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∈ A) => show total A ≤ cap by
-      have m36 : 1272750343 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 1272750343 ≠ 155383) ⟨65528, rfl⟩ ⟨8, rfl⟩
-      exact (fun (state : box A suffix37 199999999697361609435 199999999697361609446) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∈ A) => show total A ≤ cap by
-          have m37 : 2079833983 ∉ A := absent_parent h m15 prime16248703 (by decide) ⟨128, rfl⟩
-          exact (fun (state : box A suffix38 199999999697361609435 199999999697361609446) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∈ A) => show total A ≤ cap by
-              have m38 : 2147205121 ∉ A := double_supply h m1 m11 (by decide : 2147205121 ≠ 4194271) ⟨16382, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix39 199999999697361609435 199999999697361609446) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∈ A) => show total A ≤ cap by
-                  have m39 : 2147477503 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨2048, rfl⟩
-                  exact case174 h (drop_row state m39) m0 m2 m8 m25 m28 m35) (drop_row state m38) m0 m2 m7 m8 m25 m28 m35) (drop_row state m37) m0 m1 m2 m7 m8 m11 m25 m28 m35) (drop_row state m36) m0 m1 m2 m7 m8 m11 m15 m25 m28 m35) (take_row state m35 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m7 m8 m11 m15 m25 m28 m35
-  · exact (fun (state : box A suffix36 199999999516988558412 199999999516988558422) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) => show total A ≤ cap by
-      have m36 : 1272750343 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 1272750343 ≠ 155383) ⟨65528, rfl⟩ ⟨8, rfl⟩
-      exact (fun (state : box A suffix37 199999999516988558412 199999999516988558422) (m1 : 131071 ∈ A) (m7 : 1048573 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) => show total A ≤ cap by
-          have m37 : 2079833983 ∉ A := absent_parent h m15 prime16248703 (by decide) ⟨128, rfl⟩
-          exact (fun (state : box A suffix38 199999999516988558412 199999999516988558422) (m1 : 131071 ∈ A) (m7 : 1048573 ∉ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-              have m38 : 2147205121 ∉ A := double_supply h m1 m11 (by decide : 2147205121 ≠ 4194271) ⟨16382, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix39 199999999516988558412 199999999516988558422) (m7 : 1048573 ∉ A) => show total A ≤ cap by
-                  have m39 : 2147477503 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨2048, rfl⟩
-                  exact (fun (state : box A suffix40 199999999516988558412 199999999516988558422) => show total A ≤ cap by
-                      exact below_cap state (tail40 A) (by decide +kernel)) (drop_row state m39)) (drop_row state m38) m7) (drop_row state m37) m1 m7 m11) (drop_row state m36) m1 m7 m11 m15) (drop_row state m35) m1 m2 m7 m11 m15
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case186 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix28 199999999330722572882 199999999330722572891) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) (m22 : 67108351 ∉ A) (m25 : 259979263 ∈ A) : total A ≤ cap := by
-  have m28 : 519962623 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 519962623 ≠ 126943) ⟨131072, rfl⟩ ⟨32, rfl⟩
-  exact (fun (state : box A suffix29 199999999330722572882 199999999330722572891) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) (m22 : 67108351 ∉ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-      have m29 : 536866807 ∉ A := absent_parent h m22 prime67108351 (by decide) ⟨8, rfl⟩
-      exact (fun (state : box A suffix30 199999999330722572882 199999999330722572891) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-          have m30 : 554410111 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 554410111 ≠ 155383) ⟨28544, rfl⟩ ⟨8, rfl⟩
-          exact (fun (state : box A suffix31 199999999330722572882 199999999330722572891) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-              have m31 : 616408327 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 616408327 ≠ 126943) ⟨155384, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix32 199999999330722572882 199999999330722572891) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-                  have m32 : 636452863 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 636452863 ≠ 155383) ⟨32768, rfl⟩ ⟨8, rfl⟩
-                  exact (fun (state : box A suffix33 199999999330722572882 199999999330722572891) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-                      have m33 : 1039917313 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1039917313 ≠ 126943) ⟨262142, rfl⟩ ⟨32, rfl⟩
-                      exact (fun (state : box A suffix34 199999999330722572882 199999999330722572891) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) (m25 : 259979263 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-                          by_cases m34 : 1073733343 ∈ A
-                          · exact case179 h (take_row state m34 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m7 m8 m11 m15 m25 m28
-                          · exact case160 h (drop_row state m34) m1 m2 m7 m11 m15) (drop_row state m33) m0 m1 m2 m7 m8 m11 m15 m25 m28) (drop_row state m32) m0 m1 m2 m7 m8 m11 m15 m25 m28) (drop_row state m31) m0 m1 m2 m7 m8 m11 m15 m25 m28) (drop_row state m30) m0 m1 m2 m7 m8 m11 m15 m25 m28) (drop_row state m29) m0 m1 m2 m7 m8 m11 m15 m25 m28) (drop_row state m28) m0 m1 m2 m7 m8 m11 m15 m22 m25 m28
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case201 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix40 199999999603114144699 199999999603114144709) (m8 : 1769281 ∉ A) (m28 : 519962623 ∉ A) : total A ≤ cap := by
-  by_cases m40 : 2147483647 ∈ A
-  · exact (fun (state : box A suffix41 199999999696246402019 199999999696246402030) (m8 : 1769281 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-      have m41 : 3156397303 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨1784, rfl⟩
-      exact (fun (state : box A suffix42 199999999696246402019 199999999696246402030) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-          by_cases m42 : 4159668223 ∈ A
-          · exact (fun (state : box A suffix43 199999999744327159659 199999999744327159671) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-              have m43 : 4159700983 ∉ A := absent_parent h m28 prime519962623 (by decide) ⟨8, rfl⟩
-              exact (fun (state : box A suffix44 199999999744327159659 199999999744327159671) => show total A ≤ cap by
-                  exact below_cap state (tail44 A) (by decide +kernel)) (drop_row state m43)) (take_row state m42 (by decide +kernel) (by decide +kernel)) m28
-          · exact (fun (state : box A suffix43 199999999696246402019 199999999696246402030) => show total A ≤ cap by
-              exact below_cap state (tail43 A) (by decide +kernel)) (drop_row state m42)) (drop_row state m41) m28) (take_row state m40 (by decide +kernel) (by decide +kernel)) m8 m28
-  · exact (fun (state : box A suffix41 199999999603114144699 199999999603114144709) => show total A ≤ cap by
-      exact below_cap state (tail41 A) (by decide +kernel)) (drop_row state m40)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case207 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix34 199999999416848159089 199999999416848159098) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m15 : 16248703 ∉ A) (m24 : 233803903 ∈ A) (m28 : 519962623 ∉ A) : total A ≤ cap := by
-  by_cases m34 : 1073733343 ∈ A
-  · exact (fun (state : box A suffix35 199999999603114144699 199999999603114144709) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m15 : 16248703 ∉ A) (m24 : 233803903 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-      have m35 : 1108813087 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 1108813087 ≠ 233803903) ⟨4972256, rfl⟩ ⟨1048448, rfl⟩
-      exact (fun (state : box A suffix36 199999999603114144699 199999999603114144709) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m15 : 16248703 ∉ A) (m24 : 233803903 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-          have m36 : 1272750343 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m24 (by decide : 1272750343 ≠ 233803903) ⟨155384, rfl⟩ ⟨28544, rfl⟩
-          exact (fun (state : box A suffix37 199999999603114144699 199999999603114144709) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m15 : 16248703 ∉ A) (m24 : 233803903 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-              have m37 : 2079833983 ∉ A := absent_parent h m15 prime16248703 (by decide) ⟨128, rfl⟩
-              exact (fun (state : box A suffix38 199999999603114144699 199999999603114144709) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m24 : 233803903 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-                  have m38 : 2147205121 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m24 (by decide : 2147205121 ≠ 233803903) ⟨262142, rfl⟩ ⟨28544, rfl⟩
-                  exact (fun (state : box A suffix39 199999999603114144699 199999999603114144709) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-                      have m39 : 2147477503 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨2048, rfl⟩
-                      exact case201 h (drop_row state m39) m8 m28) (drop_row state m38) m7 m8 m28) (drop_row state m37) m7 m8 m24 m28) (drop_row state m36) m7 m8 m15 m24 m28) (drop_row state m35) m7 m8 m15 m24 m28) (take_row state m34 (by decide +kernel) (by decide +kernel)) m7 m8 m15 m24 m28
-  · exact (fun (state : box A suffix35 199999999416848159089 199999999416848159098) (m15 : 16248703 ∉ A) (m24 : 233803903 ∈ A) => show total A ≤ cap by
-      have m35 : 1108813087 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 1108813087 ≠ 233803903) ⟨4972256, rfl⟩ ⟨1048448, rfl⟩
-      exact (fun (state : box A suffix36 199999999416848159089 199999999416848159098) (m15 : 16248703 ∉ A) (m24 : 233803903 ∈ A) => show total A ≤ cap by
-          have m36 : 1272750343 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m24 (by decide : 1272750343 ≠ 233803903) ⟨155384, rfl⟩ ⟨28544, rfl⟩
-          exact (fun (state : box A suffix37 199999999416848159089 199999999416848159098) (m15 : 16248703 ∉ A) (m24 : 233803903 ∈ A) => show total A ≤ cap by
-              have m37 : 2079833983 ∉ A := absent_parent h m15 prime16248703 (by decide) ⟨128, rfl⟩
-              exact (fun (state : box A suffix38 199999999416848159089 199999999416848159098) (m24 : 233803903 ∈ A) => show total A ≤ cap by
-                  have m38 : 2147205121 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m24 (by decide : 2147205121 ≠ 233803903) ⟨262142, rfl⟩ ⟨28544, rfl⟩
-                  exact (fun (state : box A suffix39 199999999416848159089 199999999416848159098) => show total A ≤ cap by
-                      exact below_cap state (tail39 A) (by decide +kernel)) (drop_row state m38)) (drop_row state m37) m24) (drop_row state m36) m15 m24) (drop_row state m35) m15 m24) (drop_row state m34) m15 m24
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case214 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix27 199999999416848159089 199999999416848159098) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m15 : 16248703 ∉ A) (m22 : 67108351 ∉ A) (m24 : 233803903 ∈ A) : total A ≤ cap := by
-  have m27 : 452936191 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 452936191 ≠ 233803903) ⟨2031104, rfl⟩ ⟨1048448, rfl⟩
-  exact (fun (state : box A suffix28 199999999416848159089 199999999416848159098) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m15 : 16248703 ∉ A) (m22 : 67108351 ∉ A) (m24 : 233803903 ∈ A) => show total A ≤ cap by
-      have m28 : 519962623 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 519962623 ≠ 126943) ⟨131072, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix29 199999999416848159089 199999999416848159098) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m15 : 16248703 ∉ A) (m22 : 67108351 ∉ A) (m24 : 233803903 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-          have m29 : 536866807 ∉ A := absent_parent h m22 prime67108351 (by decide) ⟨8, rfl⟩
-          exact (fun (state : box A suffix30 199999999416848159089 199999999416848159098) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m15 : 16248703 ∉ A) (m24 : 233803903 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-              have m30 : 554410111 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 554410111 ≠ 233803903) ⟨2486144, rfl⟩ ⟨1048448, rfl⟩
-              exact (fun (state : box A suffix31 199999999416848159089 199999999416848159098) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m15 : 16248703 ∉ A) (m24 : 233803903 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-                  have m31 : 616408327 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 616408327 ≠ 126943) ⟨155384, rfl⟩ ⟨32, rfl⟩
-                  exact (fun (state : box A suffix32 199999999416848159089 199999999416848159098) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m15 : 16248703 ∉ A) (m24 : 233803903 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-                      have m32 : 636452863 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 636452863 ≠ 155383) ⟨32768, rfl⟩ ⟨8, rfl⟩
-                      exact (fun (state : box A suffix33 199999999416848159089 199999999416848159098) (m0 : 126943 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m15 : 16248703 ∉ A) (m24 : 233803903 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-                          have m33 : 1039917313 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1039917313 ≠ 126943) ⟨262142, rfl⟩ ⟨32, rfl⟩
-                          exact case207 h (drop_row state m33) m7 m8 m15 m24 m28) (drop_row state m32) m0 m7 m8 m15 m24 m28) (drop_row state m31) m0 m2 m7 m8 m15 m24 m28) (drop_row state m30) m0 m2 m7 m8 m15 m24 m28) (drop_row state m29) m0 m2 m7 m8 m15 m24 m28) (drop_row state m28) m0 m2 m7 m8 m15 m22 m24 m28) (drop_row state m27) m0 m2 m7 m8 m15 m22 m24
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case218 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix24 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∉ A) (m22 : 67108351 ∉ A) : total A ≤ cap := by
-  by_cases m24 : 233803903 ∈ A
-  · exact (fun (state : box A suffix25 199999999416848159089 199999999416848159098) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∉ A) (m22 : 67108351 ∉ A) (m24 : 233803903 ∈ A) => show total A ≤ cap by
-      by_cases m25 : 259979263 ∈ A
-      · exact (fun (state : box A suffix26 200000000186140283041 200000000186140283051) => show total A ≤ cap by
-          exact over_budget state h.budget (by decide +kernel)) (take_row state m25 (by decide +kernel) (by decide +kernel))
-      · exact (fun (state : box A suffix26 199999999416848159089 199999999416848159098) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∉ A) (m22 : 67108351 ∉ A) (m24 : 233803903 ∈ A) => show total A ≤ cap by
-          have m26 : 277205023 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨32, rfl⟩
-          exact case214 h (drop_row state m26) m0 m2 m7 m8 m15 m22 m24) (drop_row state m25) m0 m2 m7 m8 m13 m15 m22 m24) (take_row state m24 (by decide +kernel) (by decide +kernel)) m0 m2 m7 m8 m13 m15 m22 m24
-  · exact (fun (state : box A suffix25 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∉ A) (m22 : 67108351 ∉ A) => show total A ≤ cap by
-      by_cases m25 : 259979263 ∈ A
-      · exact (fun (state : box A suffix26 199999999330722572882 199999999330722572891) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∉ A) (m22 : 67108351 ∉ A) (m25 : 259979263 ∈ A) => show total A ≤ cap by
-          have m26 : 277205023 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨32, rfl⟩
-          exact (fun (state : box A suffix27 199999999330722572882 199999999330722572891) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m15 : 16248703 ∉ A) (m22 : 67108351 ∉ A) (m25 : 259979263 ∈ A) => show total A ≤ cap by
-              have m27 : 452936191 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 452936191 ≠ 126943) ⟨114176, rfl⟩ ⟨32, rfl⟩
-              exact case186 h (drop_row state m27) m0 m1 m2 m7 m8 m11 m15 m22 m25) (drop_row state m26) m0 m1 m2 m7 m8 m11 m15 m22 m25) (take_row state m25 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m7 m8 m11 m13 m15 m22 m25
-      · exact (fun (state : box A suffix26 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m13 : 8662657 ∉ A) (m22 : 67108351 ∉ A) => show total A ≤ cap by
-          have m26 : 277205023 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨32, rfl⟩
-          exact (fun (state : box A suffix27 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) (m2 : 155383 ∈ A) (m22 : 67108351 ∉ A) => show total A ≤ cap by
-              have m27 : 452936191 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 452936191 ≠ 126943) ⟨114176, rfl⟩ ⟨32, rfl⟩
-              exact case149 h (drop_row state m27) m0 m2 m22) (drop_row state m26) m0 m2 m22) (drop_row state m25) m0 m2 m13 m22) (drop_row state m24) m0 m1 m2 m7 m8 m11 m13 m15 m22
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case223 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix20 199999992600919121365 199999992600919121372) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∉ A) : total A ≤ cap := by
-  by_cases m20 : 33554167 ∈ A
-  · exact (fun (state : box A suffix21 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∉ A) => show total A ≤ cap by
-      have m21 : 56616991 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨32, rfl⟩
-      exact (fun (state : box A suffix22 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∉ A) => show total A ≤ cap by
-          have m22 : 67108351 ∉ A := double_supply h m1 m11 (by decide : 67108351 ≠ 4194271) ⟨512, rfl⟩ ⟨32, rfl⟩
-          exact (fun (state : box A suffix23 199999998561430452220 199999998561430452228) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∉ A) (m22 : 67108351 ∉ A) => show total A ≤ cap by
-              by_cases m23 : 116916223 ∈ A
-              · exact (fun (state : box A suffix24 200000000272057031060 200000000272057031069) => show total A ≤ cap by
-                  exact over_budget state h.budget (by decide +kernel)) (take_row state m23 (by decide +kernel) (by decide +kernel))
-              · exact case218 h (drop_row state m23) m0 m1 m2 m7 m8 m11 m13 m15 m22) (drop_row state m22) m0 m1 m2 m7 m8 m11 m13 m15 m22) (drop_row state m21) m0 m1 m2 m7 m8 m11 m13 m15) (take_row state m20 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m7 m8 m11 m13 m15
-  · exact (fun (state : box A suffix21 199999992600919121365 199999992600919121372) (m1 : 131071 ∈ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-      have m21 : 56616991 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨32, rfl⟩
-      exact (fun (state : box A suffix22 199999992600919121365 199999992600919121372) (m1 : 131071 ∈ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-          have m22 : 67108351 ∉ A := double_supply h m1 m11 (by decide : 67108351 ≠ 4194271) ⟨512, rfl⟩ ⟨32, rfl⟩
-          exact (fun (state : box A suffix23 199999992600919121365 199999992600919121372) => show total A ≤ cap by
-              by_cases m23 : 116916223 ∈ A
-              · exact (fun (state : box A suffix24 199999994311545649224 199999994311545649232) (m23 : 116916223 ∈ A) => show total A ≤ cap by
-                  have m24 : 233803903 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m23 (by decide : 233803903 ≠ 116916223) ⟨1048448, rfl⟩ ⟨524288, rfl⟩
-                  exact (fun (state : box A suffix25 199999994311545649224 199999994311545649232) => show total A ≤ cap by
-                      exact below_cap state (tail25 A) (by decide +kernel)) (drop_row state m24)) (take_row state m23 (by decide +kernel) (by decide +kernel)) m23
-              · exact (fun (state : box A suffix24 199999992600919121365 199999992600919121372) => show total A ≤ cap by
-                  exact below_cap state (tail24 A) (by decide +kernel)) (drop_row state m23)) (drop_row state m22)) (drop_row state m21) m1 m11) (drop_row state m20) m1 m8 m11
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case226 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix17 199999980679967869897 199999980679967869903) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∉ A) : total A ≤ cap := by
-  by_cases m17 : 16777183 ∈ A
-  · exact (fun (state : box A suffix18 199999992600919121365 199999992600919121372) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∉ A) => show total A ≤ cap by
-      have m18 : 17325313 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨2, rfl⟩
-      exact (fun (state : box A suffix19 199999992600919121365 199999992600919121372) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∉ A) => show total A ≤ cap by
-          have m19 : 28308493 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨2, rfl⟩
-          exact case223 h (drop_row state m19) m0 m1 m2 m7 m8 m11 m13 m15) (drop_row state m18) m0 m1 m2 m7 m8 m11 m13 m14 m15) (take_row state m17 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m7 m8 m11 m13 m14 m15
-  · exact (fun (state : box A suffix18 199999980679967869897 199999980679967869903) (m8 : 1769281 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) => show total A ≤ cap by
-      have m18 : 17325313 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨2, rfl⟩
-      exact (fun (state : box A suffix19 199999980679967869897 199999980679967869903) (m8 : 1769281 ∉ A) (m14 : 14154247 ∉ A) => show total A ≤ cap by
-          have m19 : 28308493 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨2, rfl⟩
-          exact (fun (state : box A suffix20 199999980679967869897 199999980679967869903) (m8 : 1769281 ∉ A) => show total A ≤ cap by
-              by_cases m20 : 33554167 ∈ A
-              · exact (fun (state : box A suffix21 199999986640478845477 199999986640478845484) (m8 : 1769281 ∉ A) => show total A ≤ cap by
-                  have m21 : 56616991 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨32, rfl⟩
-                  exact (fun (state : box A suffix22 199999986640478845477 199999986640478845484) => show total A ≤ cap by
-                      exact below_cap state (tail22 A) (by decide +kernel)) (drop_row state m21)) (take_row state m20 (by decide +kernel) (by decide +kernel)) m8
-              · exact (fun (state : box A suffix21 199999980679967869897 199999980679967869903) => show total A ≤ cap by
-                  exact below_cap state (tail21 A) (by decide +kernel)) (drop_row state m20)) (drop_row state m19) m8) (drop_row state m18) m8 m14) (drop_row state m17) m8 m13 m14
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case245 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix35 199999999135418737761 199999999135418737770) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m11 : 4194271 ∈ A) : total A ≤ cap := by
-  by_cases m35 : 1108813087 ∈ A
-  · exact (fun (state : box A suffix36 199999999315791788440 199999999315791788450) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-      have m36 : 1272750343 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 1272750343 ≠ 155383) ⟨65528, rfl⟩ ⟨8, rfl⟩
-      exact (fun (state : box A suffix37 199999999315791788440 199999999315791788450) (m1 : 131071 ∈ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-          by_cases m37 : 2079833983 ∈ A
-          · exact (fun (state : box A suffix38 199999999411953309479 199999999411953309490) (m1 : 131071 ∈ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-              have m38 : 2147205121 ∉ A := double_supply h m1 m11 (by decide : 2147205121 ≠ 4194271) ⟨16382, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix39 199999999411953309479 199999999411953309490) => show total A ≤ cap by
-                  exact below_cap state (tail39 A) (by decide +kernel)) (drop_row state m38)) (take_row state m37 (by decide +kernel) (by decide +kernel)) m1 m11
-          · exact (fun (state : box A suffix38 199999999315791788440 199999999315791788450) => show total A ≤ cap by
-              exact below_cap state (tail38 A) (by decide +kernel)) (drop_row state m37)) (drop_row state m36) m1 m11) (take_row state m35 (by decide +kernel) (by decide +kernel)) m1 m2 m11
-  · exact (fun (state : box A suffix36 199999999135418737761 199999999135418737770) (m2 : 155383 ∈ A) => show total A ≤ cap by
-      have m36 : 1272750343 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 1272750343 ≠ 155383) ⟨65528, rfl⟩ ⟨8, rfl⟩
-      exact (fun (state : box A suffix37 199999999135418737761 199999999135418737770) => show total A ≤ cap by
-          exact below_cap state (tail37 A) (by decide +kernel)) (drop_row state m36)) (drop_row state m35) m2
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case248 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix32 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m11 : 4194271 ∈ A) : total A ≤ cap := by
-  have m32 : 636452863 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 636452863 ≠ 155383) ⟨32768, rfl⟩ ⟨8, rfl⟩
-  exact (fun (state : box A suffix33 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-      have m33 : 1039917313 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1039917313 ≠ 126943) ⟨262142, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix34 199999998949152752586 199999998949152752594) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-          by_cases m34 : 1073733343 ∈ A
-          · exact case245 h (take_row state m34 (by decide +kernel) (by decide +kernel)) m1 m2 m11
-          · exact (fun (state : box A suffix35 199999998949152752586 199999998949152752594) (m2 : 155383 ∈ A) => show total A ≤ cap by
-              by_cases m35 : 1108813087 ∈ A
-              · exact (fun (state : box A suffix36 199999999129525803097 199999999129525803106) (m2 : 155383 ∈ A) => show total A ≤ cap by
-                  have m36 : 1272750343 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 1272750343 ≠ 155383) ⟨65528, rfl⟩ ⟨8, rfl⟩
-                  exact (fun (state : box A suffix37 199999999129525803097 199999999129525803106) => show total A ≤ cap by
-                      exact below_cap state (tail37 A) (by decide +kernel)) (drop_row state m36)) (take_row state m35 (by decide +kernel) (by decide +kernel)) m2
-              · exact (fun (state : box A suffix36 199999998949152752586 199999998949152752594) => show total A ≤ cap by
-                  exact below_cap state (tail36 A) (by decide +kernel)) (drop_row state m35)) (drop_row state m34) m2) (drop_row state m33) m1 m2 m11) (drop_row state m32) m0 m1 m2 m11
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case255 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix25 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m15 : 16248703 ∈ A) (m22 : 67108351 ∉ A) : total A ≤ cap := by
-  have m25 : 259979263 ∉ A := double_supply h m0 m15 (by decide : 259979263 ≠ 16248703) ⟨2048, rfl⟩ ⟨128, rfl⟩
-  exact (fun (state : box A suffix26 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m22 : 67108351 ∉ A) => show total A ≤ cap by
-      have m26 : 277205023 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨32, rfl⟩
-      exact (fun (state : box A suffix27 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m11 : 4194271 ∈ A) (m22 : 67108351 ∉ A) => show total A ≤ cap by
-          have m27 : 452936191 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 452936191 ≠ 126943) ⟨114176, rfl⟩ ⟨32, rfl⟩
-          exact (fun (state : box A suffix28 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m11 : 4194271 ∈ A) (m22 : 67108351 ∉ A) => show total A ≤ cap by
-              have m28 : 519962623 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 519962623 ≠ 126943) ⟨131072, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix29 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m11 : 4194271 ∈ A) (m22 : 67108351 ∉ A) => show total A ≤ cap by
-                  have m29 : 536866807 ∉ A := absent_parent h m22 prime67108351 (by decide) ⟨8, rfl⟩
-                  exact (fun (state : box A suffix30 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-                      have m30 : 554410111 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 554410111 ≠ 155383) ⟨28544, rfl⟩ ⟨8, rfl⟩
-                      exact (fun (state : box A suffix31 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-                          have m31 : 616408327 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 616408327 ≠ 126943) ⟨155384, rfl⟩ ⟨32, rfl⟩
-                          exact case248 h (drop_row state m31) m0 m1 m2 m11) (drop_row state m30) m0 m1 m2 m11) (drop_row state m29) m0 m1 m2 m11) (drop_row state m28) m0 m1 m2 m11 m22) (drop_row state m27) m0 m1 m2 m11 m22) (drop_row state m26) m0 m1 m2 m11 m22) (drop_row state m25) m0 m1 m2 m11 m13 m22
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case262 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix42 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m7 : 1048573 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m28 : 519962623 ∉ A) : total A ≤ cap := by
-  have m42 : 4159668223 ∉ A := double_supply h m0 m15 (by decide : 4159668223 ≠ 16248703) ⟨32768, rfl⟩ ⟨128, rfl⟩
-  exact (fun (state : box A suffix43 199999999804570461113 199999999804570461122) (m7 : 1048573 ∉ A) (m14 : 14154247 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-      have m43 : 4159700983 ∉ A := absent_parent h m28 prime519962623 (by decide) ⟨8, rfl⟩
-      exact (fun (state : box A suffix44 199999999804570461113 199999999804570461122) (m7 : 1048573 ∉ A) (m14 : 14154247 ∉ A) => show total A ≤ cap by
-          by_cases m44 : 5091590143 ∈ A
-          · exact (fun (state : box A suffix45 199999999843850920495 199999999843850920505) (m7 : 1048573 ∉ A) (m14 : 14154247 ∉ A) => show total A ≤ cap by
-              have m45 : 7246974463 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨512, rfl⟩
-              exact (fun (state : box A suffix46 199999999843850920495 199999999843850920505) (m7 : 1048573 ∉ A) => show total A ≤ cap by
-                  have m46 : 7482616927 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨7136, rfl⟩
-                  exact (fun (state : box A suffix47 199999999843850920495 199999999843850920505) => show total A ≤ cap by
-                      exact below_cap state (tail47 A) (by decide +kernel)) (drop_row state m46)) (drop_row state m45) m7) (take_row state m44 (by decide +kernel) (by decide +kernel)) m7 m14
-          · exact (fun (state : box A suffix45 199999999804570461113 199999999804570461122) => show total A ≤ cap by
-              exact below_cap state (tail45 A) (by decide +kernel)) (drop_row state m44)) (drop_row state m43) m7 m14) (drop_row state m42) m7 m14 m28
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case275 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix47 199999999936983177926 199999999936983177937) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) : total A ≤ cap := by
-  have m47 : 8588877823 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨8192, rfl⟩
-  exact (fun (state : box A suffix48 199999999936983177926 199999999936983177937) (m0 : 126943 ∈ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-      have m48 : 15454180087 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨1784, rfl⟩
-      exact (fun (state : box A suffix49 199999999936983177926 199999999936983177937) (m0 : 126943 ∈ A) (m10 : 2096893 ∉ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-          have m49 : 16636749061 ∉ A := absent_parent h m10 prime2096893 (by decide) ⟨7934, rfl⟩
-          exact (fun (state : box A suffix50 199999999936983177926 199999999936983177937) (m0 : 126943 ∈ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-              have m50 : 16636772863 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 16636772863 ≠ 126943) ⟨4193792, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix51 199999999936983177926 199999999936983177937) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                  have m51 : 25251176647 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨1784, rfl⟩
-                  exact (fun (state : box A suffix52 199999999936983177926 199999999936983177937) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                      have m52 : 25251178423 ∉ A := absent_parent h m41 prime3156397303 (by decide) ⟨8, rfl⟩
-                      exact (fun (state : box A suffix53 199999999936983177926 199999999936983177937) => show total A ≤ cap by
-                          exact below_cap state (tail53 A) (by decide +kernel)) (drop_row state m52)) (drop_row state m51) m41) (drop_row state m50) m14 m41) (drop_row state m49) m0 m14 m41) (drop_row state m48) m0 m10 m14 m41) (drop_row state m47) m0 m10 m13 m14 m41
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case278 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix44 199999999897702718526 199999999897702718536) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) : total A ≤ cap := by
-  by_cases m44 : 5091590143 ∈ A
-  · exact (fun (state : box A suffix45 199999999936983177926 199999999936983177937) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-      have m45 : 7246974463 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨512, rfl⟩
-      exact (fun (state : box A suffix46 199999999936983177926 199999999936983177937) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-          have m46 : 7482616927 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨7136, rfl⟩
-          exact case275 h (drop_row state m46) m0 m6 m10 m13 m14 m41) (drop_row state m45) m0 m6 m7 m10 m13 m14 m41) (take_row state m44 (by decide +kernel) (by decide +kernel)) m0 m6 m7 m10 m13 m14 m41
-  · exact (fun (state : box A suffix45 199999999897702718526 199999999897702718536) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) => show total A ≤ cap by
-      have m45 : 7246974463 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨512, rfl⟩
-      exact (fun (state : box A suffix46 199999999897702718526 199999999897702718536) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m13 : 8662657 ∉ A) => show total A ≤ cap by
-          have m46 : 7482616927 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨7136, rfl⟩
-          exact (fun (state : box A suffix47 199999999897702718526 199999999897702718536) (m6 : 1048447 ∉ A) (m13 : 8662657 ∉ A) => show total A ≤ cap by
-              have m47 : 8588877823 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨8192, rfl⟩
-              exact (fun (state : box A suffix48 199999999897702718526 199999999897702718536) (m13 : 8662657 ∉ A) => show total A ≤ cap by
-                  have m48 : 15454180087 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨1784, rfl⟩
-                  exact (fun (state : box A suffix49 199999999897702718526 199999999897702718536) => show total A ≤ cap by
-                      exact below_cap state (tail49 A) (by decide +kernel)) (drop_row state m48)) (drop_row state m47) m13) (drop_row state m46) m6 m13) (drop_row state m45) m6 m7 m13) (drop_row state m44) m6 m7 m13 m14
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case284 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix38 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m24 : 233803903 ∈ A) (m28 : 519962623 ∉ A) : total A ≤ cap := by
-  have m38 : 2147205121 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m24 (by decide : 2147205121 ≠ 233803903) ⟨262142, rfl⟩ ⟨28544, rfl⟩
-  exact (fun (state : box A suffix39 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-      have m39 : 2147477503 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨2048, rfl⟩
-      exact (fun (state : box A suffix40 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-          by_cases m40 : 2147483647 ∈ A
-          · exact (fun (state : box A suffix41 199999999897702718526 199999999897702718536) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-              have m41 : 3156397303 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨1784, rfl⟩
-              exact (fun (state : box A suffix42 199999999897702718526 199999999897702718536) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m28 : 519962623 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                  have m42 : 4159668223 ∉ A := double_supply h m0 m15 (by decide : 4159668223 ≠ 16248703) ⟨32768, rfl⟩ ⟨128, rfl⟩
-                  exact (fun (state : box A suffix43 199999999897702718526 199999999897702718536) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m28 : 519962623 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                      have m43 : 4159700983 ∉ A := absent_parent h m28 prime519962623 (by decide) ⟨8, rfl⟩
-                      exact case278 h (drop_row state m43) m0 m6 m7 m10 m13 m14 m41) (drop_row state m42) m0 m6 m7 m10 m13 m14 m28 m41) (drop_row state m41) m0 m6 m7 m10 m13 m14 m15 m28 m41) (take_row state m40 (by decide +kernel) (by decide +kernel)) m0 m6 m7 m8 m10 m13 m14 m15 m28
-          · exact (fun (state : box A suffix41 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-              have m41 : 3156397303 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨1784, rfl⟩
-              exact case262 h (drop_row state m41) m0 m7 m14 m15 m28) (drop_row state m40) m0 m7 m8 m14 m15 m28) (drop_row state m39) m0 m6 m7 m8 m10 m13 m14 m15 m28) (drop_row state m38) m0 m6 m7 m8 m10 m13 m14 m15 m28
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case296 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix47 199999999940012441788 199999999940012441799) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) : total A ≤ cap := by
-  have m47 : 8588877823 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨8192, rfl⟩
-  exact (fun (state : box A suffix48 199999999940012441788 199999999940012441799) (m0 : 126943 ∈ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-      have m48 : 15454180087 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨1784, rfl⟩
-      exact (fun (state : box A suffix49 199999999940012441788 199999999940012441799) (m0 : 126943 ∈ A) (m10 : 2096893 ∉ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-          have m49 : 16636749061 ∉ A := absent_parent h m10 prime2096893 (by decide) ⟨7934, rfl⟩
-          exact (fun (state : box A suffix50 199999999940012441788 199999999940012441799) (m0 : 126943 ∈ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-              have m50 : 16636772863 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 16636772863 ≠ 126943) ⟨4193792, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix51 199999999940012441788 199999999940012441799) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                  have m51 : 25251176647 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨1784, rfl⟩
-                  exact (fun (state : box A suffix52 199999999940012441788 199999999940012441799) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                      have m52 : 25251178423 ∉ A := absent_parent h m41 prime3156397303 (by decide) ⟨8, rfl⟩
-                      exact (fun (state : box A suffix53 199999999940012441788 199999999940012441799) => show total A ≤ cap by
-                          exact below_cap state (tail53 A) (by decide +kernel)) (drop_row state m52)) (drop_row state m51) m41) (drop_row state m50) m14 m41) (drop_row state m49) m0 m14 m41) (drop_row state m48) m0 m10 m14 m41) (drop_row state m47) m0 m10 m13 m14 m41
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case299 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix44 199999999900731982387 199999999900731982397) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) : total A ≤ cap := by
-  by_cases m44 : 5091590143 ∈ A
-  · exact (fun (state : box A suffix45 199999999940012441788 199999999940012441799) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-      have m45 : 7246974463 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨512, rfl⟩
-      exact (fun (state : box A suffix46 199999999940012441788 199999999940012441799) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-          have m46 : 7482616927 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨7136, rfl⟩
-          exact case296 h (drop_row state m46) m0 m6 m10 m13 m14 m41) (drop_row state m45) m0 m6 m7 m10 m13 m14 m41) (take_row state m44 (by decide +kernel) (by decide +kernel)) m0 m6 m7 m10 m13 m14 m41
-  · exact (fun (state : box A suffix45 199999999900731982387 199999999900731982397) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) => show total A ≤ cap by
-      have m45 : 7246974463 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨512, rfl⟩
-      exact (fun (state : box A suffix46 199999999900731982387 199999999900731982397) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m13 : 8662657 ∉ A) => show total A ≤ cap by
-          have m46 : 7482616927 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨7136, rfl⟩
-          exact (fun (state : box A suffix47 199999999900731982387 199999999900731982397) (m6 : 1048447 ∉ A) (m13 : 8662657 ∉ A) => show total A ≤ cap by
-              have m47 : 8588877823 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨8192, rfl⟩
-              exact (fun (state : box A suffix48 199999999900731982387 199999999900731982397) (m13 : 8662657 ∉ A) => show total A ≤ cap by
-                  have m48 : 15454180087 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨1784, rfl⟩
-                  exact (fun (state : box A suffix49 199999999900731982387 199999999900731982397) => show total A ≤ cap by
-                      exact below_cap state (tail49 A) (by decide +kernel)) (drop_row state m48)) (drop_row state m47) m13) (drop_row state m46) m6 m13) (drop_row state m45) m6 m7 m13) (drop_row state m44) m6 m7 m13 m14
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case309 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix82 199999999993864239845 199999999993864239856) (m3 : 262111 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) : total A ≤ cap := by
-  have m82 : 549686607871 ∉ A := absent_parent h m3 prime262111 (by decide) ⟨2097152, rfl⟩
-  exact (fun (state : box A suffix83 199999999993864239845 199999999993864239856) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-      have m83 : 567646652977 ∉ A := absent_parent h m36 prime1272750343 (by decide) ⟨446, rfl⟩
-      exact (fun (state : box A suffix84 199999999993864239845 199999999993864239856) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-          have m84 : 567712300543 ∉ A := absent_parent h m35 prime1108813087 (by decide) ⟨512, rfl⟩
-          exact (fun (state : box A suffix85 199999999993864239845 199999999993864239856) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-              have m85 : 808037652703 ∉ A := absent_parent h m51 prime25251176647 (by decide) ⟨32, rfl⟩
-              exact (fun (state : box A suffix86 199999999993864239845 199999999993864239856) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) => show total A ≤ cap by
-                  have m86 : 834314167327 ∉ A := absent_parent h m23 prime116916223 (by decide) ⟨7136, rfl⟩
-                  exact (fun (state : box A suffix87 199999999993864239845 199999999993864239856) (m24 : 233803903 ∈ A) => show total A ≤ cap by
-                      have m87 : 927606013951 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 927606013951 ≠ 233803903) ⟨4159668224, rfl⟩ ⟨1048448, rfl⟩
-                      exact (fun (state : box A suffix88 199999999993864239845 199999999993864239856) => show total A ≤ cap by
-                          exact below_cap state (tail88 A) (by decide +kernel)) (drop_row state m87)) (drop_row state m86) m24) (drop_row state m85) m23 m24) (drop_row state m84) m23 m24 m51) (drop_row state m83) m23 m24 m35 m51) (drop_row state m82) m23 m24 m35 m36 m51
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case318 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix84 199999999994281924275 199999999994281924287) (m10 : 2096893 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m51 : 25251176647 ∉ A) : total A ≤ cap := by
-  have m84 : 567712300543 ∉ A := absent_parent h m35 prime1108813087 (by decide) ⟨512, rfl⟩
-  exact (fun (state : box A suffix85 199999999994281924275 199999999994281924287) (m10 : 2096893 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-      have m85 : 808037652703 ∉ A := absent_parent h m51 prime25251176647 (by decide) ⟨32, rfl⟩
-      exact (fun (state : box A suffix86 199999999994281924275 199999999994281924287) (m10 : 2096893 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) => show total A ≤ cap by
-          have m86 : 834314167327 ∉ A := absent_parent h m23 prime116916223 (by decide) ⟨7136, rfl⟩
-          exact (fun (state : box A suffix87 199999999994281924275 199999999994281924287) (m10 : 2096893 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) => show total A ≤ cap by
-              have m87 : 927606013951 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 927606013951 ≠ 233803903) ⟨4159668224, rfl⟩ ⟨1048448, rfl⟩
-              exact (fun (state : box A suffix88 199999999994281924275 199999999994281924287) (m10 : 2096893 ∉ A) (m23 : 116916223 ∉ A) => show total A ≤ cap by
-                  have m88 : 927613313281 ∉ A := absent_parent h m23 prime116916223 (by decide) ⟨7934, rfl⟩
-                  exact (fun (state : box A suffix89 199999999994281924275 199999999994281924287) (m10 : 2096893 ∉ A) => show total A ≤ cap by
-                      have m89 : 957659420671 ∉ A := absent_parent h m10 prime2096893 (by decide) ⟨456704, rfl⟩
-                      exact (fun (state : box A suffix90 199999999994281924275 199999999994281924287) => show total A ≤ cap by
-                          exact below_cap state (tail90 A) (by decide +kernel)) (drop_row state m89)) (drop_row state m88) m10) (drop_row state m87) m10 m23) (drop_row state m86) m10 m23 m24) (drop_row state m85) m10 m23 m24) (drop_row state m84) m10 m23 m24 m51
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case323 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix79 199999999993864239845 199999999993864239856) (m3 : 262111 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) : total A ≤ cap := by
-  by_cases m79 : 478830393343 ∈ A
-  · exact (fun (state : box A suffix80 199999999994281924275 199999999994281924287) (m3 : 262111 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) => show total A ≤ cap by
-      have m80 : 515668616257 ∉ A := absent_parent h m9 prime2031103 (by decide) ⟨253886, rfl⟩
-      exact (fun (state : box A suffix81 199999999994281924275 199999999994281924287) (m3 : 262111 ∉ A) (m10 : 2096893 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) => show total A ≤ cap by
-          have m81 : 532372030081 ∉ A := absent_parent h m69 prime266186015041 (by decide) ⟨2, rfl⟩
-          exact (fun (state : box A suffix82 199999999994281924275 199999999994281924287) (m3 : 262111 ∉ A) (m10 : 2096893 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-              have m82 : 549686607871 ∉ A := absent_parent h m3 prime262111 (by decide) ⟨2097152, rfl⟩
-              exact (fun (state : box A suffix83 199999999994281924275 199999999994281924287) (m10 : 2096893 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-                  have m83 : 567646652977 ∉ A := absent_parent h m36 prime1272750343 (by decide) ⟨446, rfl⟩
-                  exact case318 h (drop_row state m83) m10 m23 m24 m35 m51) (drop_row state m82) m10 m23 m24 m35 m36 m51) (drop_row state m81) m3 m10 m23 m24 m35 m36 m51) (drop_row state m80) m3 m10 m23 m24 m35 m36 m51 m69) (take_row state m79 (by decide +kernel) (by decide +kernel)) m3 m9 m10 m23 m24 m35 m36 m51 m69
-  · exact (fun (state : box A suffix80 199999999993864239845 199999999993864239856) (m3 : 262111 ∉ A) (m9 : 2031103 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) => show total A ≤ cap by
-      have m80 : 515668616257 ∉ A := absent_parent h m9 prime2031103 (by decide) ⟨253886, rfl⟩
-      exact (fun (state : box A suffix81 199999999993864239845 199999999993864239856) (m3 : 262111 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) => show total A ≤ cap by
-          have m81 : 532372030081 ∉ A := absent_parent h m69 prime266186015041 (by decide) ⟨2, rfl⟩
-          exact case309 h (drop_row state m81) m3 m23 m24 m35 m36 m51) (drop_row state m80) m3 m23 m24 m35 m36 m51 m69) (drop_row state m79) m3 m9 m23 m24 m35 m36 m51 m69
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case330 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix72 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) : total A ≤ cap := by
-  have m72 : 274810540063 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨262112, rfl⟩
-  exact (fun (state : box A suffix73 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) => show total A ≤ cap by
-      have m73 : 274842255487 ∉ A := absent_parent h m38 prime2147205121 (by decide) ⟨128, rfl⟩
-      exact (fun (state : box A suffix74 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) => show total A ≤ cap by
-          have m74 : 274842779647 ∉ A := absent_parent h m4 prime524221 (by decide) ⟨524288, rfl⟩
-          exact (fun (state : box A suffix75 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) => show total A ≤ cap by
-              have m75 : 274842779713 ∉ A := absent_parent h m3 prime262111 (by decide) ⟨1048574, rfl⟩
-              exact (fun (state : box A suffix76 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) => show total A ≤ cap by
-                  have m76 : 274918075441 ∉ A := absent_parent h m12 prime7077127 (by decide) ⟨38846, rfl⟩
-                  exact (fun (state : box A suffix77 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) => show total A ≤ cap by
-                      have m77 : 325863244831 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 325863244831 ≠ 155383) ⟨16777184, rfl⟩ ⟨8, rfl⟩
-                      exact (fun (state : box A suffix78 199999999993864239845 199999999993864239856) (m3 : 262111 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) => show total A ≤ cap by
-                          have m78 : 449199206593 ∉ A := absent_parent h m21 prime56616991 (by decide) ⟨7934, rfl⟩
-                          exact case323 h (drop_row state m78) m3 m9 m10 m23 m24 m35 m36 m51 m69) (drop_row state m77) m3 m9 m10 m21 m23 m24 m35 m36 m51 m69) (drop_row state m76) m2 m3 m9 m10 m21 m23 m24 m35 m36 m51 m69) (drop_row state m75) m2 m3 m9 m10 m12 m21 m23 m24 m35 m36 m51 m69) (drop_row state m74) m2 m3 m9 m10 m12 m21 m23 m24 m35 m36 m51 m69) (drop_row state m73) m2 m3 m4 m9 m10 m12 m21 m23 m24 m35 m36 m51 m69) (drop_row state m72) m2 m3 m4 m9 m10 m12 m21 m23 m24 m35 m36 m38 m51 m69
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case337 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix65 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) : total A ≤ cap := by
-  have m65 : 137437872127 ∉ A := double_supply h m11 m20 (by decide : 137437872127 ≠ 33554167) ⟨32768, rfl⟩ ⟨8, rfl⟩
-  exact (fun (state : box A suffix66 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-      have m66 : 141911646973 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨16382, rfl⟩
-      exact (fun (state : box A suffix67 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m14 : 14154247 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-          have m67 : 141928988671 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 141928988671 ≠ 233803903) ⟨636452864, rfl⟩ ⟨1048448, rfl⟩
-          exact (fun (state : box A suffix68 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m14 : 14154247 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-              have m68 : 231874874353 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨16382, rfl⟩
-              exact (fun (state : box A suffix69 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-                  have m69 : 266186015041 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨253886, rfl⟩
-                  exact (fun (state : box A suffix70 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) => show total A ≤ cap by
-                      have m70 : 266187984991 ∉ A := absent_parent h m10 prime2096893 (by decide) ⟨126944, rfl⟩
-                      exact (fun (state : box A suffix71 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) (m69 : 266186015041 ∉ A) => show total A ≤ cap by
-                          have m71 : 266218004677 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨253886, rfl⟩
-                          exact case330 h (drop_row state m71) m2 m3 m4 m6 m9 m10 m12 m21 m23 m24 m35 m36 m38 m51 m69) (drop_row state m70) m2 m3 m4 m6 m7 m9 m10 m12 m21 m23 m24 m35 m36 m38 m51 m69) (drop_row state m69) m2 m3 m4 m6 m7 m9 m10 m12 m21 m23 m24 m35 m36 m38 m51 m69) (drop_row state m68) m2 m3 m4 m6 m7 m9 m10 m12 m21 m23 m24 m35 m36 m38 m51) (drop_row state m67) m2 m3 m4 m6 m7 m9 m10 m12 m14 m21 m23 m24 m35 m36 m38 m51) (drop_row state m66) m2 m3 m4 m6 m7 m9 m10 m12 m14 m21 m23 m24 m35 m36 m38 m51) (drop_row state m65) m2 m3 m4 m6 m7 m9 m10 m12 m13 m14 m21 m23 m24 m35 m36 m38 m51
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case344 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix58 199999999993864239845 199999999993864239856) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) (m55 : 57975799807 ∉ A) : total A ≤ cap := by
-  have m58 : 61816720351 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨7136, rfl⟩
-  exact (fun (state : box A suffix59 199999999993864239845 199999999993864239856) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) (m55 : 57975799807 ∉ A) => show total A ≤ cap by
-      have m59 : 68718952447 ∉ A := double_supply h m1 m11 (by decide : 68718952447 ≠ 4194271) ⟨524288, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix60 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) (m55 : 57975799807 ∉ A) => show total A ≤ cap by
-          have m60 : 70955831677 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 70955831677 ≠ 233803903) ⟨318187586, rfl⟩ ⟨1048448, rfl⟩
-          exact (fun (state : box A suffix61 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) (m55 : 57975799807 ∉ A) => show total A ≤ cap by
-              have m61 : 115951599613 ∉ A := absent_parent h m55 prime57975799807 (by decide) ⟨2, rfl⟩
-              exact (fun (state : box A suffix62 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-                  have m62 : 119721977887 ∉ A := absent_parent h m17 prime16777183 (by decide) ⟨7136, rfl⟩
-                  exact (fun (state : box A suffix63 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-                      have m63 : 133110050911 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨126944, rfl⟩
-                      exact (fun (state : box A suffix64 199999999993864239845 199999999993864239856) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-                          have m64 : 137422045183 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨131072, rfl⟩
-                          exact case337 h (drop_row state m64) m2 m3 m4 m6 m7 m9 m10 m11 m12 m13 m14 m20 m21 m23 m24 m35 m36 m38 m51) (drop_row state m63) m2 m3 m4 m6 m7 m9 m10 m11 m12 m13 m14 m20 m21 m23 m24 m35 m36 m38 m51) (drop_row state m62) m2 m3 m4 m6 m7 m9 m10 m11 m12 m13 m14 m20 m21 m23 m24 m35 m36 m38 m51) (drop_row state m61) m2 m3 m4 m6 m7 m9 m10 m11 m12 m13 m14 m17 m20 m21 m23 m24 m35 m36 m38 m51) (drop_row state m60) m2 m3 m4 m6 m7 m9 m10 m11 m12 m13 m14 m17 m20 m21 m23 m24 m35 m36 m38 m51 m55) (drop_row state m59) m2 m3 m4 m6 m7 m9 m10 m11 m12 m13 m14 m17 m20 m21 m23 m24 m35 m36 m38 m51 m55) (drop_row state m58) m1 m2 m3 m4 m6 m7 m9 m10 m11 m12 m13 m14 m17 m20 m21 m23 m24 m35 m36 m38 m51 m55
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case351 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix51 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) : total A ≤ cap := by
-  have m51 : 25251176647 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨1784, rfl⟩
-  exact (fun (state : box A suffix52 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-      have m52 : 25251178423 ∉ A := absent_parent h m41 prime3156397303 (by decide) ⟨8, rfl⟩
-      exact (fun (state : box A suffix53 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-          have m53 : 33277345663 ∉ A := absent_parent h m25 prime259979263 (by decide) ⟨128, rfl⟩
-          exact (fun (state : box A suffix54 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-              have m54 : 39449568337 ∉ A := double_supply h m0 m15 (by decide : 39449568337 ≠ 16248703) ⟨310766, rfl⟩ ⟨128, rfl⟩
-              exact (fun (state : box A suffix55 199999999993864239845 199999999993864239856) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) => show total A ≤ cap by
-                  have m55 : 57975799807 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨32768, rfl⟩
-                  exact (fun (state : box A suffix56 199999999993864239845 199999999993864239856) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) (m55 : 57975799807 ∉ A) => show total A ≤ cap by
-                      have m56 : 57975824383 ∉ A := absent_parent h m12 prime7077127 (by decide) ⟨8192, rfl⟩
-                      exact (fun (state : box A suffix57 199999999993864239845 199999999993864239856) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m51 : 25251176647 ∉ A) (m55 : 57975799807 ∉ A) => show total A ≤ cap by
-                          have m57 : 59860992511 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 59860992511 ≠ 233803903) ⟨268434944, rfl⟩ ⟨1048448, rfl⟩
-                          exact case344 h (drop_row state m57) m1 m2 m3 m4 m6 m7 m9 m10 m11 m12 m13 m14 m17 m20 m21 m23 m24 m35 m36 m38 m51 m55) (drop_row state m56) m1 m2 m3 m4 m6 m7 m9 m10 m11 m12 m13 m14 m17 m20 m21 m23 m24 m35 m36 m38 m51 m55) (drop_row state m55) m1 m2 m3 m4 m6 m7 m9 m10 m11 m12 m13 m14 m17 m20 m21 m23 m24 m35 m36 m38 m51 m55) (drop_row state m54) m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m17 m20 m21 m23 m24 m35 m36 m38 m51) (drop_row state m53) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m35 m36 m38 m51) (drop_row state m52) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m35 m36 m38 m51) (drop_row state m51) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m35 m36 m38 m41 m51
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case359 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix44 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) : total A ≤ cap := by
-  by_cases m44 : 5091590143 ∈ A
-  · exact (fun (state : box A suffix45 200000000033144699264 200000000033144699276) => show total A ≤ cap by
-      exact over_budget state h.budget (by decide +kernel)) (take_row state m44 (by decide +kernel) (by decide +kernel))
-  · exact (fun (state : box A suffix45 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-      have m45 : 7246974463 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨512, rfl⟩
-      exact (fun (state : box A suffix46 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-          have m46 : 7482616927 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨7136, rfl⟩
-          exact (fun (state : box A suffix47 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-              have m47 : 8588877823 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨8192, rfl⟩
-              exact (fun (state : box A suffix48 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                  have m48 : 15454180087 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨1784, rfl⟩
-                  exact (fun (state : box A suffix49 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                      have m49 : 16636749061 ∉ A := absent_parent h m10 prime2096893 (by decide) ⟨7934, rfl⟩
-                      exact (fun (state : box A suffix50 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                          have m50 : 16636772863 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 16636772863 ≠ 126943) ⟨4193792, rfl⟩ ⟨32, rfl⟩
-                          exact case351 h (drop_row state m50) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m35 m36 m38 m41) (drop_row state m49) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m35 m36 m38 m41) (drop_row state m48) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m35 m36 m38 m41) (drop_row state m47) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m35 m36 m38 m41) (drop_row state m46) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m35 m36 m38 m41) (drop_row state m45) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m35 m36 m38 m41) (drop_row state m44) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m35 m36 m38 m41
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case363 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix40 199999999900731982387 199999999900731982397) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) : total A ≤ cap := by
-  by_cases m40 : 2147483647 ∈ A
-  · exact (fun (state : box A suffix41 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-      have m41 : 3156397303 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨1784, rfl⟩
-      exact (fun (state : box A suffix42 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-          have m42 : 4159668223 ∉ A := double_supply h m0 m15 (by decide : 4159668223 ≠ 16248703) ⟨32768, rfl⟩ ⟨128, rfl⟩
-          exact (fun (state : box A suffix43 199999999993864239845 199999999993864239856) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-              have m43 : 4159700983 ∉ A := absent_parent h m28 prime519962623 (by decide) ⟨8, rfl⟩
-              exact case359 h (drop_row state m43) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m35 m36 m38 m41) (drop_row state m42) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28 m35 m36 m38 m41) (drop_row state m41) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28 m35 m36 m38 m41) (take_row state m40 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28 m35 m36 m38
-  · exact (fun (state : box A suffix41 199999999900731982387 199999999900731982397) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-      have m41 : 3156397303 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨1784, rfl⟩
-      exact (fun (state : box A suffix42 199999999900731982387 199999999900731982397) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m28 : 519962623 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-          have m42 : 4159668223 ∉ A := double_supply h m0 m15 (by decide : 4159668223 ≠ 16248703) ⟨32768, rfl⟩ ⟨128, rfl⟩
-          exact (fun (state : box A suffix43 199999999900731982387 199999999900731982397) (m0 : 126943 ∈ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m28 : 519962623 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-              have m43 : 4159700983 ∉ A := absent_parent h m28 prime519962623 (by decide) ⟨8, rfl⟩
-              exact case299 h (drop_row state m43) m0 m6 m7 m10 m13 m14 m41) (drop_row state m42) m0 m6 m7 m10 m13 m14 m28 m41) (drop_row state m41) m0 m6 m7 m10 m13 m14 m15 m28 m41) (drop_row state m40) m0 m6 m7 m8 m10 m13 m14 m15 m28
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case375 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix73 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m38 : 2147205121 ∉ A) : total A ≤ cap := by
-  have m73 : 274842255487 ∉ A := absent_parent h m38 prime2147205121 (by decide) ⟨128, rfl⟩
-  exact (fun (state : box A suffix74 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) => show total A ≤ cap by
-      have m74 : 274842779647 ∉ A := absent_parent h m4 prime524221 (by decide) ⟨524288, rfl⟩
-      exact (fun (state : box A suffix75 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) => show total A ≤ cap by
-          have m75 : 274842779713 ∉ A := absent_parent h m3 prime262111 (by decide) ⟨1048574, rfl⟩
-          exact (fun (state : box A suffix76 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) => show total A ≤ cap by
-              have m76 : 274918075441 ∉ A := absent_parent h m12 prime7077127 (by decide) ⟨38846, rfl⟩
-              exact (fun (state : box A suffix77 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m21 : 56616991 ∉ A) => show total A ≤ cap by
-                  have m77 : 325863244831 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 325863244831 ≠ 155383) ⟨16777184, rfl⟩ ⟨8, rfl⟩
-                  exact (fun (state : box A suffix78 199999999990836447084 199999999990836447094) (m21 : 56616991 ∉ A) => show total A ≤ cap by
-                      have m78 : 449199206593 ∉ A := absent_parent h m21 prime56616991 (by decide) ⟨7934, rfl⟩
-                      exact (fun (state : box A suffix79 199999999990836447084 199999999990836447094) => show total A ≤ cap by
-                          exact below_cap state (tail79 A) (by decide +kernel)) (drop_row state m78)) (drop_row state m77) m21) (drop_row state m76) m2 m21) (drop_row state m75) m2 m12 m21) (drop_row state m74) m2 m3 m12 m21) (drop_row state m73) m2 m3 m4 m12 m21
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case382 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix66 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) : total A ≤ cap := by
-  have m66 : 141911646973 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨16382, rfl⟩
-  exact (fun (state : box A suffix67 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m14 : 14154247 ∉ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-      have m67 : 141928988671 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 141928988671 ≠ 233803903) ⟨636452864, rfl⟩ ⟨1048448, rfl⟩
-      exact (fun (state : box A suffix68 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m14 : 14154247 ∉ A) (m21 : 56616991 ∉ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-          have m68 : 231874874353 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨16382, rfl⟩
-          exact (fun (state : box A suffix69 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-              have m69 : 266186015041 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨253886, rfl⟩
-              exact (fun (state : box A suffix70 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-                  have m70 : 266187984991 ∉ A := absent_parent h m10 prime2096893 (by decide) ⟨126944, rfl⟩
-                  exact (fun (state : box A suffix71 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-                      have m71 : 266218004677 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨253886, rfl⟩
-                      exact (fun (state : box A suffix72 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m12 : 7077127 ∉ A) (m21 : 56616991 ∉ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-                          have m72 : 274810540063 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨262112, rfl⟩
-                          exact case375 h (drop_row state m72) m2 m3 m4 m12 m21 m38) (drop_row state m71) m2 m3 m4 m6 m12 m21 m38) (drop_row state m70) m2 m3 m4 m6 m7 m12 m21 m38) (drop_row state m69) m2 m3 m4 m6 m7 m10 m12 m21 m38) (drop_row state m68) m2 m3 m4 m6 m7 m10 m12 m21 m38) (drop_row state m67) m2 m3 m4 m6 m7 m10 m12 m14 m21 m38) (drop_row state m66) m2 m3 m4 m6 m7 m10 m12 m14 m21 m24 m38
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case389 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix59 199999999990836447084 199999999990836447094) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) (m55 : 57975799807 ∉ A) : total A ≤ cap := by
-  have m59 : 68718952447 ∉ A := double_supply h m1 m11 (by decide : 68718952447 ≠ 4194271) ⟨524288, rfl⟩ ⟨32, rfl⟩
-  exact (fun (state : box A suffix60 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) (m55 : 57975799807 ∉ A) => show total A ≤ cap by
-      have m60 : 70955831677 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 70955831677 ≠ 233803903) ⟨318187586, rfl⟩ ⟨1048448, rfl⟩
-      exact (fun (state : box A suffix61 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) (m55 : 57975799807 ∉ A) => show total A ≤ cap by
-          have m61 : 115951599613 ∉ A := absent_parent h m55 prime57975799807 (by decide) ⟨2, rfl⟩
-          exact (fun (state : box A suffix62 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-              have m62 : 119721977887 ∉ A := absent_parent h m17 prime16777183 (by decide) ⟨7136, rfl⟩
-              exact (fun (state : box A suffix63 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-                  have m63 : 133110050911 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨126944, rfl⟩
-                  exact (fun (state : box A suffix64 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-                      have m64 : 137422045183 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨131072, rfl⟩
-                      exact (fun (state : box A suffix65 199999999990836447084 199999999990836447094) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-                          have m65 : 137437872127 ∉ A := double_supply h m11 m20 (by decide : 137437872127 ≠ 33554167) ⟨32768, rfl⟩ ⟨8, rfl⟩
-                          exact case382 h (drop_row state m65) m2 m3 m4 m6 m7 m10 m12 m13 m14 m21 m24 m38) (drop_row state m64) m2 m3 m4 m6 m7 m10 m11 m12 m13 m14 m20 m21 m24 m38) (drop_row state m63) m2 m3 m4 m6 m7 m10 m11 m12 m13 m14 m20 m21 m24 m38) (drop_row state m62) m2 m3 m4 m6 m7 m10 m11 m12 m13 m14 m20 m21 m24 m38) (drop_row state m61) m2 m3 m4 m6 m7 m10 m11 m12 m13 m14 m17 m20 m21 m24 m38) (drop_row state m60) m2 m3 m4 m6 m7 m10 m11 m12 m13 m14 m17 m20 m21 m24 m38 m55) (drop_row state m59) m2 m3 m4 m6 m7 m10 m11 m12 m13 m14 m17 m20 m21 m24 m38 m55
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case396 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix52 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) : total A ≤ cap := by
-  have m52 : 25251178423 ∉ A := absent_parent h m41 prime3156397303 (by decide) ⟨8, rfl⟩
-  exact (fun (state : box A suffix53 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-      have m53 : 33277345663 ∉ A := absent_parent h m25 prime259979263 (by decide) ⟨128, rfl⟩
-      exact (fun (state : box A suffix54 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-          have m54 : 39449568337 ∉ A := double_supply h m0 m15 (by decide : 39449568337 ≠ 16248703) ⟨310766, rfl⟩ ⟨128, rfl⟩
-          exact (fun (state : box A suffix55 199999999990836447084 199999999990836447094) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-              have m55 : 57975799807 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨32768, rfl⟩
-              exact (fun (state : box A suffix56 199999999990836447084 199999999990836447094) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) (m55 : 57975799807 ∉ A) => show total A ≤ cap by
-                  have m56 : 57975824383 ∉ A := absent_parent h m12 prime7077127 (by decide) ⟨8192, rfl⟩
-                  exact (fun (state : box A suffix57 199999999990836447084 199999999990836447094) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) (m55 : 57975799807 ∉ A) => show total A ≤ cap by
-                      have m57 : 59860992511 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 59860992511 ≠ 233803903) ⟨268434944, rfl⟩ ⟨1048448, rfl⟩
-                      exact (fun (state : box A suffix58 199999999990836447084 199999999990836447094) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m38 : 2147205121 ∉ A) (m55 : 57975799807 ∉ A) => show total A ≤ cap by
-                          have m58 : 61816720351 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨7136, rfl⟩
-                          exact case389 h (drop_row state m58) m1 m2 m3 m4 m6 m7 m10 m11 m12 m13 m14 m17 m20 m21 m24 m38 m55) (drop_row state m57) m1 m2 m3 m4 m6 m7 m10 m11 m12 m13 m14 m17 m20 m21 m24 m38 m55) (drop_row state m56) m1 m2 m3 m4 m6 m7 m10 m11 m12 m13 m14 m17 m20 m21 m24 m38 m55) (drop_row state m55) m1 m2 m3 m4 m6 m7 m10 m11 m12 m13 m14 m17 m20 m21 m24 m38 m55) (drop_row state m54) m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m17 m20 m21 m24 m38) (drop_row state m53) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m38) (drop_row state m52) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m38
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case403 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix45 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) : total A ≤ cap := by
-  have m45 : 7246974463 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨512, rfl⟩
-  exact (fun (state : box A suffix46 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-      have m46 : 7482616927 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨7136, rfl⟩
-      exact (fun (state : box A suffix47 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-          have m47 : 8588877823 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨8192, rfl⟩
-          exact (fun (state : box A suffix48 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-              have m48 : 15454180087 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨1784, rfl⟩
-              exact (fun (state : box A suffix49 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                  have m49 : 16636749061 ∉ A := absent_parent h m10 prime2096893 (by decide) ⟨7934, rfl⟩
-                  exact (fun (state : box A suffix50 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                      have m50 : 16636772863 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 16636772863 ≠ 126943) ⟨4193792, rfl⟩ ⟨32, rfl⟩
-                      exact (fun (state : box A suffix51 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                          have m51 : 25251176647 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨1784, rfl⟩
-                          exact case396 h (drop_row state m51) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m38 m41) (drop_row state m50) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m38 m41) (drop_row state m49) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m38 m41) (drop_row state m48) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m38 m41) (drop_row state m47) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m38 m41) (drop_row state m46) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m38 m41) (drop_row state m45) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m38 m41
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case410 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix40 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m38 : 2147205121 ∉ A) : total A ≤ cap := by
-  by_cases m40 : 2147483647 ∈ A
-  · exact (fun (state : box A suffix41 200000000083968704584 200000000083968704595) => show total A ≤ cap by
-      exact over_budget state h.budget (by decide +kernel)) (take_row state m40 (by decide +kernel) (by decide +kernel))
-  · exact (fun (state : box A suffix41 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-      have m41 : 3156397303 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨1784, rfl⟩
-      exact (fun (state : box A suffix42 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-          have m42 : 4159668223 ∉ A := double_supply h m0 m15 (by decide : 4159668223 ≠ 16248703) ⟨32768, rfl⟩ ⟨128, rfl⟩
-          exact (fun (state : box A suffix43 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-              have m43 : 4159700983 ∉ A := absent_parent h m28 prime519962623 (by decide) ⟨8, rfl⟩
-              exact (fun (state : box A suffix44 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m38 : 2147205121 ∉ A) (m41 : 3156397303 ∉ A) => show total A ≤ cap by
-                  by_cases m44 : 5091590143 ∈ A
-                  · exact (fun (state : box A suffix45 200000000030116906503 200000000030116906514) => show total A ≤ cap by
-                      exact over_budget state h.budget (by decide +kernel)) (take_row state m44 (by decide +kernel) (by decide +kernel))
-                  · exact case403 h (drop_row state m44) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m38 m41) (drop_row state m43) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m38 m41) (drop_row state m42) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m28 m38 m41) (drop_row state m41) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m28 m38 m41) (drop_row state m40) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m28 m38
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case417 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix34 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) : total A ≤ cap := by
-  by_cases m34 : 1073733343 ∈ A
-  · exact (fun (state : box A suffix35 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-      have m35 : 1108813087 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 1108813087 ≠ 233803903) ⟨4972256, rfl⟩ ⟨1048448, rfl⟩
-      exact (fun (state : box A suffix36 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-          have m36 : 1272750343 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m24 (by decide : 1272750343 ≠ 233803903) ⟨155384, rfl⟩ ⟨28544, rfl⟩
-          exact (fun (state : box A suffix37 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-              by_cases m37 : 2079833983 ∈ A
-              · exact (fun (state : box A suffix38 200000000086997968448 200000000086997968459) => show total A ≤ cap by
-                  exact over_budget state h.budget (by decide +kernel)) (take_row state m37 (by decide +kernel) (by decide +kernel))
-              · exact (fun (state : box A suffix38 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-                  have m38 : 2147205121 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m24 (by decide : 2147205121 ≠ 233803903) ⟨262142, rfl⟩ ⟨28544, rfl⟩
-                  exact (fun (state : box A suffix39 199999999990836447084 199999999990836447094) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-                      have m39 : 2147477503 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨2048, rfl⟩
-                      exact case410 h (drop_row state m39) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m28 m38) (drop_row state m38) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m28 m38) (drop_row state m37) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m28) (drop_row state m36) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m28) (drop_row state m35) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m28) (take_row state m34 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m3 m4 m6 m7 m8 m10 m11 m12 m13 m14 m15 m17 m20 m21 m24 m25 m28
-  · exact (fun (state : box A suffix35 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-      have m35 : 1108813087 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 1108813087 ≠ 233803903) ⟨4972256, rfl⟩ ⟨1048448, rfl⟩
-      exact (fun (state : box A suffix36 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∉ A) => show total A ≤ cap by
-          have m36 : 1272750343 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m24 (by decide : 1272750343 ≠ 233803903) ⟨155384, rfl⟩ ⟨28544, rfl⟩
-          exact (fun (state : box A suffix37 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) => show total A ≤ cap by
-              by_cases m37 : 2079833983 ∈ A
-              · exact (fun (state : box A suffix38 199999999900731982387 199999999900731982397) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) => show total A ≤ cap by
-                  have m38 : 2147205121 ∉ A := double_supply h (h.base (by decide +kernel : 8191 ∈ fixed)) m24 (by decide : 2147205121 ≠ 233803903) ⟨262142, rfl⟩ ⟨28544, rfl⟩
-                  exact (fun (state : box A suffix39 199999999900731982387 199999999900731982397) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) (m35 : 1108813087 ∉ A) (m36 : 1272750343 ∉ A) (m38 : 2147205121 ∉ A) => show total A ≤ cap by
-                      have m39 : 2147477503 ∉ A := absent_parent h m7 prime1048573 (by decide) ⟨2048, rfl⟩
-                      exact case363 h (drop_row state m39) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28 m35 m36 m38) (drop_row state m38) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28 m35 m36 m38) (take_row state m37 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28 m35 m36
-              · exact case284 h (drop_row state m37) m0 m6 m7 m8 m10 m13 m14 m15 m24 m28) (drop_row state m36) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28 m35 m36) (drop_row state m35) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28 m35) (drop_row state m34) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case424 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix27 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m22 : 67108351 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) : total A ≤ cap := by
-  have m27 : 452936191 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 452936191 ≠ 233803903) ⟨2031104, rfl⟩ ⟨1048448, rfl⟩
-  exact (fun (state : box A suffix28 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m22 : 67108351 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) => show total A ≤ cap by
-      have m28 : 519962623 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 519962623 ≠ 126943) ⟨131072, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix29 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m22 : 67108351 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-          have m29 : 536866807 ∉ A := absent_parent h m22 prime67108351 (by decide) ⟨8, rfl⟩
-          exact (fun (state : box A suffix30 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-              have m30 : 554410111 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m24 (by decide : 554410111 ≠ 233803903) ⟨2486144, rfl⟩ ⟨1048448, rfl⟩
-              exact (fun (state : box A suffix31 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-                  have m31 : 616408327 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 616408327 ≠ 126943) ⟨155384, rfl⟩ ⟨32, rfl⟩
-                  exact (fun (state : box A suffix32 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-                      have m32 : 636452863 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 636452863 ≠ 155383) ⟨32768, rfl⟩ ⟨8, rfl⟩
-                      exact (fun (state : box A suffix33 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) (m28 : 519962623 ∉ A) => show total A ≤ cap by
-                          have m33 : 1039917313 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1039917313 ≠ 126943) ⟨262142, rfl⟩ ⟨32, rfl⟩
-                          exact case417 h (drop_row state m33) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28) (drop_row state m32) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28) (drop_row state m31) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28) (drop_row state m30) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28) (drop_row state m29) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m23 m24 m25 m28) (drop_row state m28) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m22 m23 m24 m25 m28) (drop_row state m27) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m22 m23 m24 m25
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case431 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix21 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) : total A ≤ cap := by
-  have m21 : 56616991 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨32, rfl⟩
-  exact (fun (state : box A suffix22 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) => show total A ≤ cap by
-      have m22 : 67108351 ∉ A := double_supply h m1 m11 (by decide : 67108351 ≠ 4194271) ⟨512, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix23 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m22 : 67108351 ∉ A) => show total A ≤ cap by
-          by_cases m23 : 116916223 ∈ A
-          · exact (fun (state : box A suffix24 200000000659779334742 200000000659779334751) => show total A ≤ cap by
-              exact over_budget state h.budget (by decide +kernel)) (take_row state m23 (by decide +kernel) (by decide +kernel))
-          · exact (fun (state : box A suffix24 199999998949152752586 199999998949152752594) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m22 : 67108351 ∉ A) (m23 : 116916223 ∉ A) => show total A ≤ cap by
-              by_cases m24 : 233803903 ∈ A
-              · exact (fun (state : box A suffix25 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m22 : 67108351 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) => show total A ≤ cap by
-                  have m25 : 259979263 ∉ A := double_supply h m0 m15 (by decide : 259979263 ≠ 16248703) ⟨2048, rfl⟩ ⟨128, rfl⟩
-                  exact (fun (state : box A suffix26 199999999804570461113 199999999804570461122) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) (m20 : 33554167 ∈ A) (m21 : 56616991 ∉ A) (m22 : 67108351 ∉ A) (m23 : 116916223 ∉ A) (m24 : 233803903 ∈ A) (m25 : 259979263 ∉ A) => show total A ≤ cap by
-                      have m26 : 277205023 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨32, rfl⟩
-                      exact case424 h (drop_row state m26) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m22 m23 m24 m25) (drop_row state m25) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m22 m23 m24 m25) (take_row state m24 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m22 m23 m24
-              · exact case255 h (drop_row state m24) m0 m1 m2 m11 m13 m15 m22) (drop_row state m23) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m22 m23) (drop_row state m22) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21 m22) (drop_row state m21) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20 m21
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case432 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix20 199999992988641410176 199999992988641410183) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) : total A ≤ cap := by
-  by_cases m20 : 33554167 ∈ A
-  · exact case431 h (take_row state m20 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17 m20
-  · exact (fun (state : box A suffix21 199999992988641410176 199999992988641410183) (m1 : 131071 ∈ A) (m8 : 1769281 ∉ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-      have m21 : 56616991 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨32, rfl⟩
-      exact (fun (state : box A suffix22 199999992988641410176 199999992988641410183) (m1 : 131071 ∈ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-          have m22 : 67108351 ∉ A := double_supply h m1 m11 (by decide : 67108351 ≠ 4194271) ⟨512, rfl⟩ ⟨32, rfl⟩
-          exact (fun (state : box A suffix23 199999992988641410176 199999992988641410183) => show total A ≤ cap by
-              by_cases m23 : 116916223 ∈ A
-              · exact (fun (state : box A suffix24 199999994699267941351 199999994699267941359) (m23 : 116916223 ∈ A) => show total A ≤ cap by
-                  have m24 : 233803903 ∉ A := double_supply h (h.base (by decide +kernel : 223 ∈ fixed)) m23 (by decide : 233803903 ≠ 116916223) ⟨1048448, rfl⟩ ⟨524288, rfl⟩
-                  exact (fun (state : box A suffix25 199999994699267941351 199999994699267941359) => show total A ≤ cap by
-                      exact below_cap state (tail25 A) (by decide +kernel)) (drop_row state m24)) (take_row state m23 (by decide +kernel) (by decide +kernel)) m23
-              · exact (fun (state : box A suffix24 199999992988641410176 199999992988641410183) => show total A ≤ cap by
-                  exact below_cap state (tail24 A) (by decide +kernel)) (drop_row state m23)) (drop_row state m22)) (drop_row state m21) m1 m11) (drop_row state m20) m1 m8 m11
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case438 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix15 199999980679967869897 199999980679967869903) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) : total A ≤ cap := by
-  by_cases m15 : 16248703 ∈ A
-  · exact (fun (state : box A suffix16 199999992988641410176 199999992988641410183) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) => show total A ≤ cap by
-      have m16 : 16248823 ∉ A := absent_parent h m9 prime2031103 (by decide) ⟨8, rfl⟩
-      exact (fun (state : box A suffix17 199999992988641410176 199999992988641410183) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) => show total A ≤ cap by
-          by_cases m17 : 16777183 ∈ A
-          · exact (fun (state : box A suffix18 200000004909593395300 200000004909593395308) => show total A ≤ cap by
-              exact over_budget state h.budget (by decide +kernel)) (take_row state m17 (by decide +kernel) (by decide +kernel))
-          · exact (fun (state : box A suffix18 199999992988641410176 199999992988641410183) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) => show total A ≤ cap by
-              have m18 : 17325313 ∉ A := absent_parent h m13 prime8662657 (by decide) ⟨2, rfl⟩
-              exact (fun (state : box A suffix19 199999992988641410176 199999992988641410183) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∈ A) (m17 : 16777183 ∉ A) => show total A ≤ cap by
-                  have m19 : 28308493 ∉ A := absent_parent h m14 prime14154247 (by decide) ⟨2, rfl⟩
-                  exact case432 h (drop_row state m19) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17) (drop_row state m18) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17) (drop_row state m17) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15 m17) (drop_row state m16) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15) (take_row state m15 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14 m15
-  · exact (fun (state : box A suffix16 199999980679967869897 199999980679967869903) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m11 : 4194271 ∈ A) (m13 : 8662657 ∉ A) (m14 : 14154247 ∉ A) (m15 : 16248703 ∉ A) => show total A ≤ cap by
-      have m16 : 16248823 ∉ A := absent_parent h m9 prime2031103 (by decide) ⟨8, rfl⟩
-      exact case226 h (drop_row state m16) m0 m1 m2 m7 m8 m11 m13 m14 m15) (drop_row state m15) m0 m1 m2 m7 m8 m9 m11 m13 m14 m15
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case445 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix8 199999932995892855218 199999932995892855223) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) : total A ≤ cap := by
-  have m8 : 1769281 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1769281 ≠ 126943) ⟨446, rfl⟩ ⟨32, rfl⟩
-  exact (fun (state : box A suffix9 199999932995892855218 199999932995892855223) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) => show total A ≤ cap by
-      have m9 : 2031103 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 2031103 ≠ 126943) ⟨512, rfl⟩ ⟨32, rfl⟩
-      exact (fun (state : box A suffix10 199999932995892855218 199999932995892855223) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) => show total A ≤ cap by
-          have m10 : 2096893 ∉ A := absent_parent h m6 prime1048447 (by decide) ⟨2, rfl⟩
-          exact (fun (state : box A suffix11 199999932995892855218 199999932995892855223) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) => show total A ≤ cap by
-              by_cases m11 : 4194271 ∈ A
-              · exact (fun (state : box A suffix12 199999980679967869897 199999980679967869903) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) => show total A ≤ cap by
-                  have m12 : 7077127 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 7077127 ≠ 126943) ⟨1784, rfl⟩ ⟨32, rfl⟩
-                  exact (fun (state : box A suffix13 199999980679967869897 199999980679967869903) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) => show total A ≤ cap by
-                      have m13 : 8662657 ∉ A := double_supply h (h.base (by decide +kernel : 19423 ∈ fixed)) m2 (by decide : 8662657 ≠ 155383) ⟨446, rfl⟩ ⟨8, rfl⟩
-                      exact (fun (state : box A suffix14 199999980679967869897 199999980679967869903) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) (m7 : 1048573 ∉ A) (m8 : 1769281 ∉ A) (m9 : 2031103 ∉ A) (m10 : 2096893 ∉ A) (m11 : 4194271 ∈ A) (m12 : 7077127 ∉ A) (m13 : 8662657 ∉ A) => show total A ≤ cap by
-                          have m14 : 14154247 ∉ A := absent_parent h m8 prime1769281 (by decide) ⟨8, rfl⟩
-                          exact case438 h (drop_row state m14) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13 m14) (drop_row state m13) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12 m13) (drop_row state m12) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11 m12) (take_row state m11 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10 m11
-              · exact case130 h (drop_row state m11) m0 m2 m8 m9) (drop_row state m10) m0 m1 m2 m3 m4 m6 m7 m8 m9 m10) (drop_row state m9) m0 m1 m2 m3 m4 m6 m7 m8 m9) (drop_row state m8) m0 m1 m2 m3 m4 m6 m7 m8
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case450 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix5 199999551526294092911 199999551526294092915) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) : total A ≤ cap := by
-  by_cases m5 : 524287 ∈ A
-  · exact (fun (state : box A suffix6 199999932995892855218 199999932995892855223) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) => show total A ≤ cap by
-      by_cases m6 : 1048447 ∈ A
-      · exact (fun (state : box A suffix7 200000123754160078923 200000123754160078929) => show total A ≤ cap by
-          exact over_budget state h.budget (by decide +kernel)) (take_row state m6 (by decide +kernel) (by decide +kernel))
-      · exact (fun (state : box A suffix7 199999932995892855218 199999932995892855223) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) (m4 : 524221 ∉ A) (m6 : 1048447 ∉ A) => show total A ≤ cap by
-          by_cases m7 : 1048573 ∈ A
-          · exact (fun (state : box A suffix8 200000123731237934571 200000123731237934577) => show total A ≤ cap by
-              exact over_budget state h.budget (by decide +kernel)) (take_row state m7 (by decide +kernel) (by decide +kernel))
-          · exact case445 h (drop_row state m7) m0 m1 m2 m3 m4 m6 m7) (drop_row state m6) m0 m1 m2 m3 m4 m6) (take_row state m5 (by decide +kernel) (by decide +kernel)) m0 m1 m2 m3 m4
-  · exact (fun (state : box A suffix6 199999551526294092911 199999551526294092915) (m0 : 126943 ∈ A) (m5 : 524287 ∉ A) => show total A ≤ cap by
-      by_cases m6 : 1048447 ∈ A
-      · exact (fun (state : box A suffix7 199999742284197474096 199999742284197474101) (m0 : 126943 ∈ A) (m5 : 524287 ∉ A) => show total A ≤ cap by
-          have m7 : 1048573 ∉ A := absent_parent h m5 prime524287 (by decide) ⟨2, rfl⟩
-          exact (fun (state : box A suffix8 199999742284197474096 199999742284197474101) (m0 : 126943 ∈ A) => show total A ≤ cap by
-              have m8 : 1769281 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1769281 ≠ 126943) ⟨446, rfl⟩ ⟨32, rfl⟩
-              exact case120 h (drop_row state m8) m0) (drop_row state m7) m0) (take_row state m6 (by decide +kernel) (by decide +kernel)) m0 m5
-      · exact (fun (state : box A suffix7 199999551526294092911 199999551526294092915) (m0 : 126943 ∈ A) (m5 : 524287 ∉ A) => show total A ≤ cap by
-          have m7 : 1048573 ∉ A := absent_parent h m5 prime524287 (by decide) ⟨2, rfl⟩
-          exact (fun (state : box A suffix8 199999551526294092911 199999551526294092915) (m0 : 126943 ∈ A) => show total A ≤ cap by
-              have m8 : 1769281 ∉ A := double_supply h (h.base (by decide +kernel : 3967 ∈ fixed)) m0 (by decide : 1769281 ≠ 126943) ⟨446, rfl⟩ ⟨32, rfl⟩
-              exact (fun (state : box A suffix9 199999551526294092911 199999551526294092915) => show total A ≤ cap by
-                  exact below_cap state (tail9 A) (by decide +kernel)) (drop_row state m8)) (drop_row state m7) m0) (drop_row state m6) m0 m5) (drop_row state m5) m0 m5
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case455 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix1 199996738529705252803 199996738529705252805) (m0 : 126943 ∈ A) : total A ≤ cap := by
-  by_cases m1 : 131071 ∈ A
-  · exact (fun (state : box A suffix2 199998264395369890329 199998264395369890332) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) => show total A ≤ cap by
-      by_cases m2 : 155383 ∈ A
-      · exact (fun (state : box A suffix3 199999551526294092911 199999551526294092915) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) => show total A ≤ cap by
-          by_cases m3 : 262111 ∈ A
-          · exact (fun (state : box A suffix4 200000314560090943459 200000314560090943464) => show total A ≤ cap by
-              exact over_budget state h.budget (by decide +kernel)) (take_row state m3 (by decide +kernel) (by decide +kernel))
-          · exact (fun (state : box A suffix4 199999551526294092911 199999551526294092915) (m0 : 126943 ∈ A) (m1 : 131071 ∈ A) (m2 : 155383 ∈ A) (m3 : 262111 ∉ A) => show total A ≤ cap by
-              have m4 : 524221 ∉ A := absent_parent h m3 prime262111 (by decide) ⟨2, rfl⟩
-              exact case450 h (drop_row state m4) m0 m1 m2 m3 m4) (drop_row state m3) m0 m1 m2 m3) (take_row state m2 (by decide +kernel) (by decide +kernel)) m0 m1 m2
-      · exact case110 h (drop_row state m2) m0) (take_row state m1 (by decide +kernel) (by decide +kernel)) m0 m1
-  · exact (fun (state : box A suffix2 199996738529705252803 199996738529705252805) (m0 : 126943 ∈ A) => show total A ≤ cap by
-      by_cases m2 : 155383 ∈ A
-      · exact (fun (state : box A suffix3 199998025650809425751 199998025650809425754) (m0 : 126943 ∈ A) => show total A ≤ cap by
-          by_cases m3 : 262111 ∈ A
-          · exact case38 h (take_row state m3 (by decide +kernel) (by decide +kernel)) m0 m3
-          · exact (fun (state : box A suffix4 199998025650809425751 199998025650809425754) => show total A ≤ cap by
-              exact below_cap state (tail4 A) (by decide +kernel)) (drop_row state m3)) (take_row state m2 (by decide +kernel) (by decide +kernel)) m0
-      · exact (fun (state : box A suffix3 199996738529705252803 199996738529705252805) => show total A ≤ cap by
-          exact below_cap state (tail3 A) (by decide +kernel)) (drop_row state m2)) (drop_row state m1) m0
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
-private theorem case456 {A : Finset ℕ} (h : Input A)
-    (state : box A suffix0 199995163057540127195 199995163057540127196) : total A ≤ cap := by
-  by_cases m0 : 126943 ∈ A
-  · exact case455 h (take_row state m0 (by decide +kernel) (by decide +kernel)) m0
-  · exact (fun (state : box A suffix1 199995163057540127195 199995163057540127196) => show total A ≤ cap by
-      by_cases m1 : 131071 ∈ A
-      · exact (fun (state : box A suffix2 199996688911184774295 199996688911184774297) => show total A ≤ cap by
-          by_cases m2 : 155383 ∈ A
-          · exact (fun (state : box A suffix3 199997976031969616811 199997976031969616814) => show total A ≤ cap by
-              by_cases m3 : 262111 ∈ A
-              · exact case17 h (take_row state m3 (by decide +kernel) (by decide +kernel)) m3
-              · exact (fun (state : box A suffix4 199997976031969616811 199997976031969616814) => show total A ≤ cap by
-                  exact below_cap state (tail4 A) (by decide +kernel)) (drop_row state m3)) (take_row state m2 (by decide +kernel) (by decide +kernel))
-          · exact (fun (state : box A suffix3 199996688911184774295 199996688911184774297) => show total A ≤ cap by
-              exact below_cap state (tail3 A) (by decide +kernel)) (drop_row state m2)) (take_row state m1 (by decide +kernel) (by decide +kernel))
-      · exact (fun (state : box A suffix2 199995163057540127195 199995163057540127196) => show total A ≤ cap by
-          exact below_cap state (tail2 A) (by decide +kernel)) (drop_row state m1)) (drop_row state m0)
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
 private theorem starting_box {A : Finset ℕ} (h : Input A) :
-    box A suffix0 199995163057540127195 199995163057540127196 := by
+    box A candList 199995163057540127195 199995163057540127196 := by
   let term (p : ℕ) : ℚ := if p ∈ A then w p else 1
   have covered : smallUniverse.filter (fun p => p ∈ A) = A := by
     ext p
-    exact ⟨fun hp => (Finset.mem_filter.mp hp).2,
-      fun hp => Finset.mem_filter.mpr ⟨h.inside hp, hp⟩⟩
+    exact ⟨fun hp => (Finset.mem_filter.mp hp).2, fun hp => Finset.mem_filter.mpr ⟨h.inside hp, hp⟩⟩
   have hfixed : ∏ p ∈ fixed, term p = ∏ p ∈ fixed, w p :=
     Finset.prod_congr rfl fun p hp => if_pos (h.base hp)
   have disjoint : Disjoint fixed candidates := by decide +kernel
-  have hu : total A = (∏ p ∈ fixed, w p) * picked A suffix0 := by
-    calc
-      total A = ∏ p ∈ smallUniverse, term p := by
-        dsimp [total,term]
-        rw [←Finset.prod_filter, covered]
+  have hu : total A = (∏ p ∈ fixed, w p) * picked A candList := by
+    calc total A = ∏ p ∈ smallUniverse, term p := by
+          dsimp [total, term]; rw [← Finset.prod_filter, covered]
       _ = (∏ p ∈ fixed, term p) * ∏ p ∈ candidates, term p := Finset.prod_union disjoint
-      _ = _ := by
-        have hlist : (∏ p ∈ candidates, term p) = picked A suffix0 :=
-          List.prod_toFinset term (l := suffix0) (by decide +kernel)
-        exact congrArg₂ (· * ·) hfixed hlist
+      _ = _ := congrArg₂ (· * ·) hfixed (List.prod_toFinset term (l := candList) (by decide +kernel))
   have low : scale 199995163057540127195 ≤ ∏ p ∈ fixed, w p := by decide +kernel
   have high : (∏ p ∈ fixed, w p) ≤ scale 199995163057540127196 := by decide +kernel
-  have pos := le_trans (by decide : (0:ℚ) ≤ 1) (one_picked A suffix0)
+  have pos := le_trans (by norm_num : (0 : ℚ) ≤ 1) (one_picked A candList)
   exact ⟨hu ▸ mul_le_mul_of_nonneg_right low pos, hu ▸ mul_le_mul_of_nonneg_right high pos⟩
 
 /- Any admissible ordinary subproduct at most two leaves an explicit gap below two. -/
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 1600000 in
 theorem finite_cap {A : Finset ℕ}
     (base : fixed ⊆ A) (inside : A ⊆ smallUniverse)
     (budget : (∏ p ∈ A, w p) ≤ 2)
-    (closure : ∀p∈A, ∀c : ℕ, c.Prime → c≠2 → c∣p+1 → c∈A)
-    (unique : ∀c∈A, ∀p∈A, ∀q∈A, c∣p+1 → c∣q+1 → p=q) :
-    (∏ p ∈ A, w p) ≤ 2 / (1 + 28 / 1000000000000) := by
-  let h : Input A := ⟨base,inside,budget,closure,unique⟩
-  exact case456 h (starting_box h)
+    (closure : ∀ p ∈ A, ∀ c : ℕ, c.Prime → c ≠ 2 → c ∣ p + 1 → c ∈ A)
+    (unique : ∀ c ∈ A, ∀ p ∈ A, ∀ q ∈ A, c ∣ p + 1 → c ∣ q + 1 → p = q) :
+    (∏ p ∈ A, w p) ≤ 2 / (1 + 28 / 1000000000000) :=
+  dfs_sound ⟨base, inside, budget, closure, unique⟩ candList
+    (by decide +kernel : ∀ p ∈ candList, 0 < p) _ _ [] [] (by simp) (by simp)
+    (starting_box ⟨base, inside, budget, closure, unique⟩) dfs_ok
 
 end OMA.Large128.Kernel19423
 

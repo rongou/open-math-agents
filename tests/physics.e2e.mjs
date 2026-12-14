@@ -97,7 +97,9 @@ if (ON) {
     // home page: the two cards sit side by side on a desktop, one above the other on a phone, and link where they say
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
     const boxes = await page.locator(".domains .domain").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y]; }));
-    ok(`${label} home: two domain cards`, boxes.length === 2);
+    // with the biology section on as well (NEXT_PUBLIC_BIOLOGY=1, as in production) there is a third card, tested in biology.e2e.mjs
+    const cards = process.env.BIOLOGY === "1" ? 3 : 2;
+    ok(`${label} home: ${cards === 3 ? "three" : "two"} domain cards`, boxes.length === cards);
     ok(`${label} home: cards ${label === "phone" ? "stacked" : "side by side"}`, label === "phone" ? boxes[1][0] === boxes[0][0] && boxes[1][1] > boxes[0][1] : boxes[1][1] === boxes[0][1] && boxes[1][0] > boxes[0][0]);
     ok(`${label} home: the cards link to the list and to /physics`, (await page.locator(".domain.math").getAttribute("href")) === "/#problems" && (await page.locator(".domain.phys").getAttribute("href")) === "/physics");
     await page.locator(".domain.phys").click();

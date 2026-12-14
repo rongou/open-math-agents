@@ -22,8 +22,7 @@ theorem sum_blocks (p e c : ℕ) :
     rw [Nat.mul_succ, Finset.sum_range_add, ih]
     have hblock : ∑ j ∈ Finset.range p, (((p * c + j : ℕ) : ZMod p) ^ e) =
         ∑ j ∈ Finset.range p, ((j : ZMod p) ^ e) := by
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [Nat.cast_add, Nat.cast_mul, ZMod.natCast_self, zero_mul, zero_add]
+      refine Finset.sum_congr rfl fun j _ => by simp
     rw [hblock]
     push_cast
     ring
@@ -41,6 +40,5 @@ theorem OMA.solution : OMA.R_mse_2045783_R1.H1 := by
     (Dvd.intro (p * c) hn'.symm).trans hdvd
   rw [← ZMod.natCast_eq_zero_iff] at hdiv
   push_cast at hdiv
-  rw [hn', OMAGiugaSq.sum_blocks, Nat.cast_mul, ZMod.natCast_self, zero_mul, zero_mul,
-    add_zero] at hdiv
-  grind
+  rw [hn', OMAGiugaSq.sum_blocks] at hdiv
+  simp at hdiv

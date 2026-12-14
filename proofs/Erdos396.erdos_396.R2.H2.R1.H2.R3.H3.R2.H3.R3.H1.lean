@@ -1,53 +1,35 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R1_H2_R3_H3_R2_H3_R3
+import Mathlib
 
 open Finset
 
-lemma oma_low_digit_count (p : ℕ) (hp : 2 ≤ p) (d : ℕ) : ∀ S : Finset ℕ,
-    (∀ c ∈ S, c < p ^ d ∧ ∀ r : ℕ, r < d → 2 * ((c / p ^ r) % p) < p) →
-      S.card ≤ ((p + 1) / 2) ^ d := by
+private def good (p d : ℕ) : Finset ℕ :=
+  (range (p ^ d)).filter fun c => ∀ r ∈ range d, 2 * ((c / p ^ r) % p) < p
+
+private theorem count_good (p d : ℕ) (hp : 2 ≤ p) :
+    (good p d).card ≤ ((p + 1) / 2) ^ d := by
   induction d with
-  | zero =>
-    intro S hS
-    have hsub : S ⊆ range 1 := by
-      intro c hc
-      have hc1 := (hS c hc).1
-      rw [pow_zero] at hc1
-      exact mem_range.mpr hc1
-    exact (card_le_card hsub).trans (by simp)
+  | zero => simp [good]
   | succ d ih =>
-    intro S hS
-    have hS' : (S.image (fun c => c / p)).card ≤ ((p + 1) / 2) ^ d := by
-      apply ih
-      intro c' hc'
-      obtain ⟨c, hc, rfl⟩ := mem_image.mp hc'
-      obtain ⟨hlt, hdig⟩ := hS c hc
-      show c / p < p ^ d ∧ ∀ r : ℕ, r < d → 2 * ((c / p / p ^ r) % p) < p
-      refine ⟨?_, ?_⟩
-      · rw [Nat.div_lt_iff_lt_mul (by omega)]
-        rw [pow_succ] at hlt
-        exact hlt
-      · intro r hr
-        have h1 := hdig (r + 1) (by omega)
-        rw [pow_succ', ← Nat.div_div_eq_div_mul] at h1
-        exact h1
-    have hsub : S ⊆ (range ((p + 1) / 2) ×ˢ S.image (fun c => c / p)).image
-        (fun x : ℕ × ℕ => x.1 + p * x.2) := by
+    let two := (p + 1) / 2
+    have hsub : good p (d + 1) ⊆ ((good p d).product (range two)).image
+        (fun ab => ab.1 * p + ab.2) := by
       intro c hc
-      rw [mem_image]
-      refine ⟨(c % p, c / p), mem_product.mpr ⟨mem_range.mpr ?_,
-        mem_image.mpr ⟨c, hc, rfl⟩⟩, Nat.mod_add_div c p⟩
-      show c % p < (p + 1) / 2
-      have h0 := (hS c hc).2 0 (Nat.succ_pos d)
-      rw [pow_zero, Nat.div_one] at h0
-      omega
-    refine (card_le_card hsub).trans ?_
-    refine card_image_le.trans ?_
-    rw [card_product, card_range, pow_succ']
-    exact Nat.mul_le_mul_left _ hS'
+      have hc' := mem_filter.mp hc
+      have hbound : c < p ^ d * p := by simpa [pow_succ] using hc'.1
+      have hlo : 2 * (c % p) < p := by simpa using hc'.2 0 (mem_range.mpr (by omega))
+      refine mem_image.mpr ⟨(c / p, c % p), mem_product.mpr ⟨?_, ?_⟩, ?_⟩
+      · refine mem_filter.mpr ⟨mem_range.mpr ((Nat.div_lt_iff_lt_mul (by omega : 0 < p)).mpr hbound), ?_⟩
+        intro r hr
+        have h := hc'.2 (r + 1) (mem_range.mpr (by have := mem_range.mp hr; omega))
+        simpa [Nat.div_div_eq_div_mul, pow_succ'] using h
+      · exact mem_range.mpr (by dsimp [two]; omega)
+      · simpa only [Nat.mul_comm] using Nat.div_add_mod c p
+    calc
+      (good p (d + 1)).card ≤ _ := card_le_card hsub
+      _ ≤ ((good p d).product (range two)).card := card_image_le
+      _ ≤ ((p + 1) / 2) ^ (d + 1) := by
+        simpa [card_product, pow_succ, two] using Nat.mul_le_mul_right two ih
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R1_H2_R3_H3_R2_H3_R3.H1 := by
-  intro p d hp
-  apply oma_low_digit_count p hp d
-  intro c hc
-  obtain ⟨h1, h2⟩ := mem_filter.mp hc
-  exact ⟨mem_range.mp h1, fun r hr => h2 r (mem_range.mpr hr)⟩
+  exact count_good

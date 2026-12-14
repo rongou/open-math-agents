@@ -7,21 +7,17 @@ the binary expansion argument contributed in PR #100147. -/
 open OMA.S_oeis_a011558
 
 /-- The remainder determines the small parts, and the quotient determines
-the large parts. This also works when the first large part is any b ≥ 4. -/
-private theorem selection_fiber {b n : ℕ} (hb : 4 ≤ b) (p : Selection) :
-    weight b p = n ↔ p.one.toNat + 2 * p.two.toNat = n % b ∧
-      p.exponents = (n / b).bitIndices.toFinset := by
-  have hs : p.one.toNat + 2 * p.two.toNat < b := by
+the large parts. -/
+private theorem selection_fiber {n : ℕ} (p : Selection) :
+    weight 5 p = n ↔ p.one.toNat + 2 * p.two.toNat = n % 5 ∧
+      p.exponents = (n / 5).bitIndices.toFinset := by
+  have hs : p.one.toNat + 2 * p.two.toNat < 5 := by
     have := Bool.toNat_le p.one
     have := Bool.toNat_le p.two
     omega
-  rw [weight, ← Finset.mul_sum]
-  constructor
-  · rintro rfl
-    simp [Nat.add_mul_div_left, Nat.div_eq_of_lt hs, Nat.mod_eq_of_lt hs,
-      show 0 < b by omega]
-  · rintro ⟨h, e⟩
-    rw [h, e, Finset.sum_toFinset_bitIndices_two_pow, Nat.mod_add_div]
+  change _ ↔ _ ∧ p.exponents = Finset.equivBitIndices (n / 5)
+  rw [weight, ← Finset.mul_sum, ← Equiv.symm_apply_eq, Finset.equivBitIndices_symm_apply]
+  omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a011558.main := by
   intro n
@@ -30,9 +26,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a011558.main := by
   have fiber : {p : Selection | weight 5 p = n} =
       (if n % 5 = 4 then ∅ else {pick (n % 5)}) := by
     ext ⟨o, t, e⟩
-    rw [Set.mem_ofPred_eq, selection_fiber (by decide : 4 ≤ 5)]
+    rw [Set.mem_ofPred_eq, selection_fiber]
     have hr := Nat.mod_lt n (by decide : 0 < 5)
     generalize n % 5 = r at *
     interval_cases r <;> cases o <;> cases t <;> simp [pick]
   rw [fiber, a]
   split_ifs <;> simp_all <;> omega
+

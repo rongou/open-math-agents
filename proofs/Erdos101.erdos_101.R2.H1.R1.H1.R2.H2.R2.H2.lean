@@ -7,25 +7,24 @@ import OMAReductions.R_Erdos101_erdos_101_R2_H1_R1_H1_R2_H2_R2
 open Finset in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R2_H2_R2.H2 := by
   intro δ hδ S T hS hinj hT
-  classical
   have hsum : (T.card : ℝ) = ∑ y : S, ((T.filter (fun e => e.2.1 = y)).card : ℝ) := by
-    rw [card_eq_sum_card_fiberwise (f := fun e => e.2.1) (t := Finset.univ) (fun _ _ => mem_univ _)]
+    rw [card_eq_sum_card_fiberwise (f := fun e => e.2.1) (t := univ) (fun _ _ => mem_univ _)]
     push_cast
     rfl
   have hex : ∃ y₀ : S, δ * S.card ≤ (T.filter (fun e => e.2.1 = y₀)).card := by
     by_contra h
     push_neg at h
-    have hne : (Finset.univ : Finset S).Nonempty := by
-      rw [Finset.univ_nonempty_iff]
-      obtain ⟨x, hx⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
+    have hne : (univ : Finset S).Nonempty := by
+      rw [univ_nonempty_iff]
+      obtain ⟨x, hx⟩ := card_pos.1 (by omega : 0 < S.card)
       exact ⟨⟨x, hx⟩⟩
     have hlt : ∑ y : S, ((T.filter (fun e => e.2.1 = y)).card : ℝ) < ∑ _y : S, δ * S.card :=
-      Finset.sum_lt_sum_of_nonempty hne (fun y _ => h y)
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul] at hlt
+      sum_lt_sum_of_nonempty hne (fun y _ => h y)
+    rw [sum_const, card_univ, Fintype.card_coe, nsmul_eq_mul] at hlt
     nlinarith
   obtain ⟨y₀, hy⟩ := hex
   refine ⟨y₀, hy, ?_⟩
-  apply Finset.card_image_of_injOn
+  apply card_image_of_injOn
   intro e he e' he' heq
   simp only [coe_filter, Set.mem_setOf_eq] at he he'
   apply hinj he.1 he'.1

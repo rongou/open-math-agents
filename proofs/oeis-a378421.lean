@@ -1,15 +1,10 @@
 import OMAStatements.S_oeis_a378421
 
-/-!
-Adapted from the Apache-2.0 proof of A376446 by xor2k in
-https://github.com/lefttosolve2/open-math-agents/pull/70002.
-The classification preserves the even and constant cases and exposes
-the parameters and output formula in the equal-valuation case.
--/
-
 open OMA.S_oeis_a378421
 
 namespace A378421Proof
+
+/- The valuation and lifting arguments are adapted from the proof of oeis-a376446. -/
 
 private local instance : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
 private local instance : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
@@ -1037,19 +1032,8 @@ private lemma eq_evenStep_of_even_mod5 {r x z : ℕ}
   dsimp only
   split_ifs <;> omega
 
-def evenOutputs : Finset ℤ :=
+private def evenOutputs : Finset ℤ :=
   {2, 4, 6, 8, 28, 46, 64, 82, 2486, 2684, 4268, 4862, 6248, 6842, 8426, 8624}
-
-def oddOutput (m r : ℕ) : ℤ :=
-  compressDigits
-    ((10 - m ^ r % 10) % 10)
-    ((10 - m ^ (r + 1) % 10) % 10)
-    ((10 - m ^ (r + 2) % 10) % 10)
-    ((10 - m ^ (r + 3) % 10) % 10)
-
-def EqualValuationOutput (n : ℕ) (x : ℤ) : Prop :=
-  ∃ a m : ℕ, 2 ≤ a ∧ m % 2 = 1 ∧ m % 5 ≠ 0 ∧
-    n = 1 + 10 ^ a * m ∧ x = oddOutput (m % 10) ((a + 3) % 4)
 
 private lemma compressDigits_even_geom_mem :
     ∀ (s1 : Fin 10) (r : Fin 5),
@@ -1058,6 +1042,14 @@ private lemma compressDigits_even_geom_mem :
         (evenStep r.val (evenStep r.val s1.val))
         (evenStep r.val (evenStep r.val (evenStep r.val s1.val))) : ℤ) ∈ evenOutputs := by
   decide
+
+private def oddOutput (m r : ℕ) : ℤ :=
+  compressDigits ((10 - m ^ r % 10) % 10) ((10 - m ^ (r + 1) % 10) % 10)
+    ((10 - m ^ (r + 2) % 10) % 10) ((10 - m ^ (r + 3) % 10) % 10)
+
+private def OddForm (n : ℕ) (x : ℤ) : Prop :=
+  ∃ a m : ℕ, 2 ≤ a ∧ m % 2 = 1 ∧ m % 5 ≠ 0 ∧
+    n = 1 + 10 ^ a * m ∧ x = oddOutput (m % 10) ((a + 3) % 4)
 
 private lemma case_all_five {n : ℕ} (hn : 2 ≤ n) (h10 : n % 10 ≠ 0)
     (hlt : ∀ j : ℕ, j < 4 → padicValNat 2 (P n (initHeight n + j)) < padicValNat 5 (P n (initHeight n + j))) :
@@ -1105,41 +1097,26 @@ private lemma case_all_even {n : ℕ} (hn : 2 ≤ n) (h10 : n % 10 ≠ 0) (h5 : 
   exact compressDigits_even_geom_mem
     ⟨phaseDigit n (initHeight n), h0.2.2.1⟩ r5 h0.1 h0.2.1 hr_ne
 
-private lemma case_odd_eq {n : ℕ} (hn : 2 ≤ n) (h4 : n % 4 = 1) (h5 : n % 5 = 1)
-    (heq_val : padicValNat 2 (n - 1) = padicValNat 5 (n - 1)) :
-    EqualValuationOutput n (a376446 n) := by
+private lemma odd_evaluation {n a m : ℕ} (hn_eq : n = 1 + 10 ^ a * m)
+    (ha : 2 ≤ a) (hm2 : m % 2 = 1) (hm5 : m % 5 ≠ 0) :
+    a376446 n = oddOutput (m % 10) ((a + 3) % 4) := by
+  have hn : 2 ≤ n := by
+    have : 0 < 10 ^ a * m := Nat.mul_pos (by positivity) (by omega)
+    omega
+  have hdiv : 10 ^ a * m = n - 1 := by omega
+  have hval {p q : ℕ} [Fact p.Prime] (heq : 10 = p * q)
+      (hq : ¬ p ∣ q) (hm : ¬ p ∣ m) : padicValNat p (n - 1) = a := by
+    apply padicValNat_eq_of_eq_mul_not_dvd (q := q ^ a * m)
+    · rw [← hdiv, heq, mul_pow, mul_assoc]
+    · exact fun h => ((Fact.out : p.Prime).dvd_mul.mp h).elim
+        (fun h => hq ((Fact.out : p.Prime).dvd_of_dvd_pow h)) hm
+  have hv2a : padicValNat 2 (n - 1) = a := hval (q := 5) rfl (by decide) (by omega)
+  have hv5a : padicValNat 5 (n - 1) = a := hval (q := 2) rfl (by decide) (by omega)
+  have hd100 : 100 ∣ 10 ^ a * m := (pow_dvd_pow 10 ha).trans (dvd_mul_right _ _)
+  have h4 : n % 4 = 1 := by omega
+  have h5 : n % 5 = 1 := by omega
   have h10 : n % 10 ≠ 0 := by omega
-  let a := padicValNat 2 (n - 1)
-  have ha : 2 ≤ a := by
-    have hd4 : 2 ^ 2 ∣ n - 1 := by omega
-    exact (padicValNat_dvd_iff_le (by omega : n - 1 ≠ 0)).mp hd4
-  have hd2 : 2 ^ a ∣ n - 1 := pow_padicValNat_dvd
-  have hd5 : 5 ^ a ∣ n - 1 := by rw [show a = padicValNat 5 (n - 1) from heq_val]; exact pow_padicValNat_dvd
-  have hd10 : 10 ^ a ∣ n - 1 := by
-    rw [ten_pow a]
-    exact ((by decide : Nat.Coprime 2 5).pow _ _).mul_dvd_of_dvd_of_dvd hd2 hd5
-  let m := (n - 1) / 10 ^ a
-  have hdiv : 10 ^ a * m = n - 1 := Nat.mul_div_cancel' hd10
-  have hn_eq : n = 1 + 10 ^ a * m := by omega
-  have hm2 : m % 2 = 1 := by
-    by_contra h2
-    have h2m : 2 ∣ m := by omega
-    rcases h2m with ⟨r, hr⟩
-    have h1 : 2 ^ (a + 1) ∣ n - 1 := by
-      refine ⟨5 ^ a * r, ?_⟩
-      rw [← hdiv, hr, ten_pow a, pow_succ]
-      ring
-    exact pow_succ_padicValNat_not_dvd (by omega : n - 1 ≠ 0) h1
-  have hm5 : m % 5 ≠ 0 := by
-    intro h5m
-    have h5d : 5 ∣ m := Nat.dvd_of_mod_eq_zero h5m
-    rcases h5d with ⟨r, hr⟩
-    have h1 : 5 ^ (a + 1) ∣ n - 1 := by
-      refine ⟨2 ^ a * r, ?_⟩
-      rw [← hdiv, hr, ten_pow a, pow_succ]
-      ring
-    rw [show a = padicValNat 5 (n - 1) from heq_val] at h1
-    exact pow_succ_padicValNat_not_dvd (by omega : n - 1 ≠ 0) h1
+  have hba : initHeight n = a + 2 := by simp [initHeight, h5, hv5a]
   have hP_ten : ∀ k : ℕ, 1 ≤ k →
       ∃ q, P n k = 10 ^ ((k + 1) * a) * q ∧ q ≡ m ^ (k + 1) [MOD 10] := by
     intro k hk
@@ -1186,7 +1163,7 @@ private lemma case_odd_eq {n : ℕ} (hn : 2 ≤ n) (h4 : n % 4 = 1) (h5 : n % 5 
   have hph : ∀ k : ℕ, 1 ≤ k → phaseDigit n k = (10 - (m ^ (k + 1)) % 10) % 10 := by
     intro k hk
     rcases hP_ten k hk with ⟨q, hq_eq, hq_mod⟩
-    have hv2 : padicValNat 2 (P n k) = (k + 1) * a := v2_P_odd_one_mod4 hn h4 k hk
+    have hv2 : padicValNat 2 (P n k) = (k + 1) * a := by rw [v2_P_odd_one_mod4 hn h4 k hk, hv2a]
     have hv5 : padicValNat 5 (P n k) = (k + 1) * a := by
       have hq5 : ¬ 5 ∣ q := by
         intro h5q
@@ -1232,7 +1209,6 @@ private lemma case_odd_eq {n : ℕ} (hn : 2 ≤ n) (h4 : n % 4 = 1) (h5 : n % 5 
     rw [hpow_red ((b + 1) % 4 + j)]
     congr 2
     omega
-  refine ⟨a, m, ha, hm2, hm5, hn_eq, ?_⟩
   unfold a376446
   rw [if_neg h10]
   dsimp only
@@ -1247,15 +1223,48 @@ private lemma case_odd_eq {n : ℕ} (hn : 2 ≤ n) (h4 : n % 4 = 1) (h5 : n % 5 
       show initHeight n + 1 + 1 = initHeight n + 1 + 1 by rfl, hm_shift (initHeight n) 1,
       show initHeight n + 2 + 1 = initHeight n + 1 + 2 by omega, hm_shift (initHeight n) 2,
       show initHeight n + 3 + 1 = initHeight n + 1 + 3 by omega, hm_shift (initHeight n) 3]
-  have hheight : initHeight n + 1 = a + 3 := by
-    simp [initHeight, h5, a, heq_val, Nat.add_assoc]
-  rw [hheight]
-  rfl
+  simp only [oddOutput, hba, Nat.add_assoc, Nat.add_zero]
+
+private lemma case_odd_eq {n : ℕ} (hn : 2 ≤ n) (h4 : n % 4 = 1) (h5 : n % 5 = 1)
+    (heq_val : padicValNat 2 (n - 1) = padicValNat 5 (n - 1)) :
+    OddForm n (a376446 n) := by
+  let a := padicValNat 2 (n - 1)
+  have ha : 2 ≤ a := by
+    have hd4 : 2 ^ 2 ∣ n - 1 := by omega
+    exact (padicValNat_dvd_iff_le (by omega : n - 1 ≠ 0)).mp hd4
+  have hd2 : 2 ^ a ∣ n - 1 := pow_padicValNat_dvd
+  have hd5 : 5 ^ a ∣ n - 1 := by rw [show a = padicValNat 5 (n - 1) from heq_val]; exact pow_padicValNat_dvd
+  have hd10 : 10 ^ a ∣ n - 1 := by
+    rw [ten_pow a]
+    exact ((by decide : Nat.Coprime 2 5).pow _ _).mul_dvd_of_dvd_of_dvd hd2 hd5
+  let m := (n - 1) / 10 ^ a
+  have hdiv : 10 ^ a * m = n - 1 := Nat.mul_div_cancel' hd10
+  have hn_eq : n = 1 + 10 ^ a * m := by omega
+  have hm2 : m % 2 = 1 := by
+    by_contra h2
+    have h2m : 2 ∣ m := by omega
+    rcases h2m with ⟨r, hr⟩
+    have h1 : 2 ^ (a + 1) ∣ n - 1 := by
+      refine ⟨5 ^ a * r, ?_⟩
+      rw [← hdiv, hr, ten_pow a, pow_succ]
+      ring
+    exact pow_succ_padicValNat_not_dvd (by omega : n - 1 ≠ 0) h1
+  have hm5 : m % 5 ≠ 0 := by
+    intro h5m
+    have h5d : 5 ∣ m := Nat.dvd_of_mod_eq_zero h5m
+    rcases h5d with ⟨r, hr⟩
+    have h1 : 5 ^ (a + 1) ∣ n - 1 := by
+      refine ⟨2 ^ a * r, ?_⟩
+      rw [← hdiv, hr, ten_pow a, pow_succ]
+      ring
+    rw [show a = padicValNat 5 (n - 1) from heq_val] at h1
+    exact pow_succ_padicValNat_not_dvd (by omega : n - 1 ≠ 0) h1
+  exact ⟨a, m, ha, hm2, hm5, hn_eq, odd_evaluation hn_eq ha hm2 hm5⟩
 
 /-! ### Part 6: Assemble all cases for `n >= 2`, `n % 10 ≠ 0` -/
 
-theorem classify (n : ℕ) (hn : 2 ≤ n) (h10 : n % 10 ≠ 0) :
-    a376446 n ∈ evenOutputs ∨ a376446 n = 5 ∨ EqualValuationOutput n (a376446 n) := by
+private lemma main_proof (n : ℕ) (hn : 2 ≤ n) (h10 : n % 10 ≠ 0) :
+    a376446 n = 5 ∨ a376446 n ∈ evenOutputs ∨ OddForm n (a376446 n) := by
   by_cases h5 : n % 5 = 0
   · have hodd : n % 2 = 1 := by omega
     have hn5 : 5 ≤ n := by omega
@@ -1280,7 +1289,7 @@ theorem classify (n : ℕ) (hn : 2 ≤ n) (h10 : n % 10 ≠ 0) :
       Nat.le_of_dvd (by omega) pow_padicValNat_dvd
     have hv5_n : 1 ≤ padicValNat 5 n :=
       one_le_padicValNat_of_dvd (by omega) (Nat.dvd_of_mod_eq_zero h5)
-    refine Or.inr (Or.inl (case_all_five hn h10 fun j hj => ?_))
+    refine Or.inl (case_all_five hn h10 fun j hj => ?_)
     have hk : 3 ≤ initHeight n + j := by omega
     rw [v5_P_div5 hn h5 (by omega)]
     have hgt := tet_gt_lin_div5 hn5 hc_le (initHeight n + j) hk
@@ -1307,7 +1316,7 @@ theorem classify (n : ℕ) (hn : 2 ≤ n) (h10 : n % 10 ≠ 0) :
       omega) (five_dvd_pow_ord5_sub_one hn h5)
     have hb_eq : initHeight n = c + 2 := initHeight_eq_v5_add_two hn h5
     by_cases heven : n % 2 = 0
-    · refine Or.inl (case_all_even hn h10 h5 (by omega) fun j hj => ?_)
+    · refine Or.inr (Or.inl (case_all_even hn h10 h5 (by omega) fun j hj => ?_))
       have hk : 3 ≤ initHeight n + j := by omega
       rw [v2_P_even hn heven (by omega)]
       have hv2_n : 1 ≤ padicValNat 2 n :=
@@ -1437,11 +1446,11 @@ theorem classify (n : ℕ) (hn : 2 ≤ n) (h10 : n % 10 ≠ 0) :
             | succ m => change m * c + 2 * c = (m + 1 + 1) * c; ring
           have hc_eq : c = padicValNat 5 (n - 1) := by simp [c, ord5, hm1]
           rcases lt_trichotomy a c with hlt | heq | hgt
-          · refine Or.inr (Or.inl (case_all_five hn h10 fun j _ => ?_))
+          · refine Or.inl (case_all_five hn h10 fun j _ => ?_)
             rw [v2_P_odd_one_mod4 hn h41 _ (by omega), hv5_eq _ (by omega)]
             exact Nat.mul_lt_mul_of_pos_left hlt (by omega)
           · exact Or.inr (Or.inr (case_odd_eq hn h41 hm1 (by omega)))
-          · refine Or.inl (case_all_even hn h10 h5 (by omega) fun j _ => ?_)
+          · refine Or.inr (Or.inl (case_all_even hn h10 h5 (by omega) fun j _ => ?_))
             rw [v2_P_odd_one_mod4 hn h41 _ (by omega), hv5_eq _ (by omega)]
             exact Nat.mul_lt_mul_of_pos_left hgt (by omega)
         · have hv5_eq : ∀ k, 1 ≤ k → padicValNat 5 (P n k) = k * c := fun k hk => by
@@ -1457,11 +1466,11 @@ theorem classify (n : ℕ) (hn : 2 ≤ n) (h10 : n % 10 ≠ 0) :
             | zero => omega
             | succ m => change m * c + c = (m + 1) * c; ring
           by_cases hca : c ≤ a
-          · refine Or.inl (case_all_even hn h10 h5 (by omega) fun j _ => ?_)
+          · refine Or.inr (Or.inl (case_all_even hn h10 h5 (by omega) fun j _ => ?_))
             rw [v2_P_odd_one_mod4 hn h41 _ (by omega), hv5_eq _ (by omega)]
             change (initHeight n + j) * c < (initHeight n + j + 1) * a
             nlinarith
-          · refine Or.inr (Or.inl (case_all_five hn h10 fun j _ => ?_))
+          · refine Or.inl (case_all_five hn h10 fun j _ => ?_)
             rw [v2_P_odd_one_mod4 hn h41 _ (by omega), hv5_eq _ (by omega)]
             change (initHeight n + j + 1) * a < (initHeight n + j) * c
             nlinarith
@@ -1476,11 +1485,11 @@ theorem classify (n : ℕ) (hn : 2 ≤ n) (h10 : n % 10 ≠ 0) :
             | zero => omega
             | succ m => change m * c + 2 * c = (m + 1 + 1) * c; ring
           by_cases hac : a ≤ c
-          · refine Or.inr (Or.inl (case_all_five hn h10 fun j _ => ?_))
+          · refine Or.inl (case_all_five hn h10 fun j _ => ?_)
             rw [v2_P_odd_three_mod4 hn h43 _ (by omega), hv5_eq _ (by omega)]
             change (initHeight n + j) * a + 1 < (initHeight n + j + 1) * c
             nlinarith
-          · refine Or.inl (case_all_even hn h10 h5 (by omega) fun j _ => ?_)
+          · refine Or.inr (Or.inl (case_all_even hn h10 h5 (by omega) fun j _ => ?_))
             rw [v2_P_odd_three_mod4 hn h43 _ (by omega), hv5_eq _ (by omega)]
             change (initHeight n + j + 1) * c < (initHeight n + j) * a + 1
             nlinarith
@@ -1490,24 +1499,24 @@ theorem classify (n : ℕ) (hn : 2 ≤ n) (h10 : n % 10 ≠ 0) :
             | zero => omega
             | succ m => change m * c + c = (m + 1) * c; ring
           by_cases hca : c ≤ a
-          · refine Or.inl (case_all_even hn h10 h5 (by omega) fun j _ => ?_)
+          · refine Or.inr (Or.inl (case_all_even hn h10 h5 (by omega) fun j _ => ?_))
             rw [v2_P_odd_three_mod4 hn h43 _ (by omega), hv5_eq _ (by omega)]
             change (initHeight n + j) * c < (initHeight n + j) * a + 1
             nlinarith
-          · refine Or.inr (Or.inl (case_all_five hn h10 fun j _ => ?_))
+          · refine Or.inl (case_all_five hn h10 fun j _ => ?_)
             rw [v2_P_odd_three_mod4 hn h43 _ (by omega), hv5_eq _ (by omega)]
             change (initHeight n + j) * a + 1 < (initHeight n + j) * c
             nlinarith
         · have hv5_eq : ∀ k, 1 ≤ k → padicValNat 5 (P n k) = (k - 1) * c := fun k hk => by
             rw [hv5_lin k hk, (v5_P_one_cases hn h5).2.2.2.1 hm23 h43, add_zero]
           by_cases hca : c ≤ a
-          · refine Or.inl (case_all_even hn h10 h5 (by omega) fun j _ => ?_)
+          · refine Or.inr (Or.inl (case_all_even hn h10 h5 (by omega) fun j _ => ?_))
             rw [v2_P_odd_three_mod4 hn h43 _ (by omega), hv5_eq _ (by omega)]
             change (initHeight n + j - 1) * c < (initHeight n + j) * a + 1
             have hle_sub : (initHeight n + j - 1) * c ≤ (initHeight n + j) * c :=
               Nat.mul_le_mul_right c (by omega)
             nlinarith
-          · refine Or.inr (Or.inl (case_all_five hn h10 fun j _ => ?_))
+          · refine Or.inl (case_all_five hn h10 fun j _ => ?_)
             rw [v2_P_odd_three_mod4 hn h43 _ (by omega), hv5_eq _ (by omega)]
             change (initHeight n + j) * a + 1 < (initHeight n + j - 1) * c
             have hge : c + 2 ≤ initHeight n + j := by omega
@@ -1517,825 +1526,493 @@ theorem classify (n : ℕ) (hn : 2 ≤ n) (h10 : n % 10 ≠ 0) :
               | succ m => simp [add_mul]
             nlinarith
 
-end A378421Proof
 
-namespace A378421Proof
+/-! ### Finite verification of the small bases -/
 
-open OMA.S_oeis_a378421
+private def powerResidue (m x : ℕ) : ℕ → ℕ → ℕ
+  | 0, _ => 1 % m
+  | fuel + 1, e =>
+    if e = 0 then 1 % m
+    else
+      let y := powerResidue m x fuel (e / 2)
+      (y * y * (if e % 2 = 0 then 1 else x)) % m
 
-/-- The least base representative for an odd output in the residue table. -/
-def oddFirst : Finset (ℕ × ℤ) :=
-  {(101, 9), (301, 7139), (701, 3179), (901, 19), (3001, 1397),
-   (7001, 1793), (9001, 91), (30001, 3971), (70001, 7931),
-   (300001, 9713), (700001, 9317)}
+private lemma powerResidue_eq (m x : ℕ) (fuel e : ℕ) (he : e < 2 ^ fuel) :
+    powerResidue m x fuel e = x ^ e % m := by
+  induction fuel generalizing e with
+  | zero =>
+    have : e = 0 := by simpa using he
+    simp [powerResidue, this]
+  | succ f ih =>
+    rw [powerResidue]
+    by_cases h : e = 0
+    · simp [h]
+    · rw [if_neg h]
+      dsimp only
+      have hsmall : e / 2 < 2 ^ f := by rw [pow_succ] at he; omega
+      rw [ih _ hsmall]
+      have hparity : (if e % 2 = 0 then 1 else x) = x ^ (e % 2) := by
+        split_ifs with h0
+        · simp [h0]
+        · rw [show e % 2 = 1 by omega, pow_one]
+      rw [hparity]
+      let u := x ^ (e / 2)
+      let v := x ^ (e % 2)
+      change (u % m * (u % m) * v) % m = x ^ e % m
+      calc
+        _ = (u * u * v) % m := by
+          rw [Nat.mul_mod (u % m * (u % m)) v m, ← Nat.mul_mod u u m, ← Nat.mul_mod]
+        _ = x ^ e % m := by
+          dsimp only [u, v]
+          rw [← pow_two, ← pow_mul, mul_comm (e / 2) 2, ← pow_add, Nat.div_add_mod]
 
-private theorem residue_table :
-    ∀ (a : Fin 4) (m : Fin 10), m.val % 2 = 1 → m.val % 5 ≠ 0 →
-      ∃ p ∈ oddFirst,
-        p.2 = oddOutput m.val ((a.val + 3) % 4) ∧
-        p.1 ≤ 1 + 10 ^ ((a.val + 2) % 4 + 2) * m.val := by
-  decide +kernel
+private def fastPow (x e m : ℕ) : ℕ := powerResidue m x (e.log2 + 1) e
 
-theorem equalValuation_lower {n : ℕ} {x : ℤ} (h : EqualValuationOutput n x) :
-    ∃ p ∈ oddFirst, p.2 = x ∧ p.1 ≤ n := by
-  rcases h with ⟨a, m, ha, hm2, hm5, hn, hx⟩
-  let a4 : Fin 4 := ⟨a % 4, Nat.mod_lt a (by decide)⟩
-  let m10 : Fin 10 := ⟨m % 10, Nat.mod_lt m (by decide)⟩
-  obtain ⟨p, hp, hpval, hpbase⟩ := residue_table a4 m10 (by dsimp [m10]; omega)
-    (by dsimp [m10]; omega)
-  refine ⟨p, hp, ?_, ?_⟩
-  · rw [hx, hpval]
-    have h : ((a4.val + 3) % 4) = (a + 3) % 4 := by dsimp [a4]; omega
-    rw [h]
-  · have hsmall : (a4.val + 2) % 4 + 2 ≤ a := by dsimp [a4]; omega
-    have hpow : 10 ^ ((a4.val + 2) % 4 + 2) ≤ 10 ^ a :=
-      Nat.pow_le_pow_right (by decide) hsmall
-    exact hpbase.trans (hn ▸ Nat.add_le_add_left (Nat.mul_le_mul hpow (Nat.mod_le _ _)) 1)
+private lemma fastPow_eq (x e m : ℕ) : fastPow x e m = x ^ e % m := by
+  apply powerResidue_eq
+  exact Nat.lt_log2_self
 
-end A378421Proof
+private def modulus (a b : ℕ) : ℕ := 2 ^ a * 5 ^ b
 
-namespace A378421Proof
+private lemma pow_modEq_prime_power {p s n e f M : ℕ} (hp : p.Prime)
+    (he : s ≤ e) (hf : s ≤ f) (hM : (p ^ s).totient ∣ M)
+    (hef : e ≡ f [MOD M]) : n ^ e ≡ n ^ f [MOD p ^ s] := by
+  cases s with
+  | zero => simp [Nat.ModEq, Nat.mod_one]
+  | succ s =>
+    by_cases h : p ∣ n
+    · have hzero {t : ℕ} (ht : s + 1 ≤ t) : n ^ t ≡ 0 [MOD p ^ (s + 1)] :=
+        Nat.modEq_zero_iff_dvd.mpr
+          ((pow_dvd_pow p ht).trans (pow_dvd_pow_of_dvd h t))
+      exact (hzero he).trans (hzero hf).symm
+    · have hcop : n.Coprime (p ^ (s + 1)) :=
+        (hp.coprime_iff_not_dvd.mpr h).symm.pow_right _
+      have hone : 1 < p ^ (s + 1) := Nat.one_lt_pow (by omega) hp.one_lt
+      change n ^ e % p ^ (s + 1) = n ^ f % p ^ (s + 1)
+      rw [Nat.pow_totient_mod hone hcop, Nat.pow_totient_mod (k := f) hone hcop]
+      rw [show e % (p ^ (s + 1)).totient = f % (p ^ (s + 1)).totient from hef.of_dvd hM]
 
-open OMA.S_oeis_a378421
-
-/-- Modular exponentiation by repeated squaring. -/
-def powerMod (n e m : ℕ) : ℕ :=
-  if e = 0 then 1 % m
-  else
-    let r := powerMod n (e / 2) m
-    (r * r * (if e % 2 = 0 then 1 else n)) % m
-termination_by e
-decreasing_by omega
-
-theorem powerMod_correct (n e m : ℕ) : powerMod n e m = n ^ e % m := by
-  induction e using Nat.strong_induction_on with
-  | h e ih =>
-    rw [powerMod]
-    split
-    · rename_i he
-      simp [he]
-    · rename_i he
-      rw [ih (e / 2) (by omega)]
-      have hpow : n ^ e = n ^ (e / 2) * n ^ (e / 2) * (if e % 2 = 0 then 1 else n) := by
-        have hd : e = e / 2 + e / 2 + e % 2 := by omega
-        conv_lhs => rw [hd, pow_add, pow_add]
-        have hdigit : e % 2 = 0 ∨ e % 2 = 1 := by omega
-        rcases hdigit with h | h
-        · simp [h]
-        · simp [h]
-      rw [hpow]
-      exact (Nat.ModEq.mul (Nat.ModEq.mul (Nat.mod_modEq _ _) (Nat.mod_modEq _ _))
-        (Nat.ModEq.refl _))
-
-/-- Evaluate a power tower up to a cutoff, without computing enormous powers. -/
-def cappedTower (n limit : ℕ) : ℕ → ℕ
-  | 0 => min limit 1
-  | h + 1 => min limit (n ^ cappedTower n limit h)
-
-theorem cappedTower_correct (n limit h : ℕ) (hn : 2 ≤ n) :
-    cappedTower n limit h = min limit (tet n h) := by
-  induction h with
-  | zero => rfl
-  | succ h ih =>
-    rw [cappedTower, ih, tet]
-    by_cases ht : tet n h ≤ limit
-    · rw [min_eq_right ht]
-    · have hpow : limit ≤ n ^ limit := by
-        have h2 : limit < 2 ^ limit := Nat.lt_two_pow_self
-        exact h2.le.trans (Nat.pow_le_pow_left (by omega) _)
-      rw [min_eq_left (by omega : limit ≤ tet n h), min_eq_left hpow,
-        min_eq_left (hpow.trans (Nat.pow_le_pow_right (by omega) (by omega)))]
-
-private theorem nonunit_power_mod {n e p k : ℕ} (hp : p ∣ n) :
-    n ^ min k e % p ^ k = n ^ e % p ^ k := by
-  by_cases h : e ≤ k
-  · rw [min_eq_right h]
-  · rw [min_eq_left (by omega : k ≤ e), Nat.mod_eq_zero_of_dvd (pow_dvd_pow_of_dvd hp k),
-      Nat.mod_eq_zero_of_dvd ((pow_dvd_pow_of_dvd hp k).trans (pow_dvd_pow n (by omega)))]
-
-/-- Tower residues modulo powers of two. -/
-def towerTwo (n : ℕ) : ℕ → ℕ → ℕ
-  | _, 0 => 0
-  | 0, k + 1 => 1 % 2 ^ (k + 1)
-  | h + 1, k + 1 =>
-    let e := if n % 2 = 0 then cappedTower n (k + 1) h else towerTwo n h k
-    powerMod n e (2 ^ (k + 1))
-
-theorem towerTwo_correct (n h k : ℕ) (hn : 2 ≤ n) :
-    towerTwo n h k = tet n h % 2 ^ k := by
-  induction h generalizing k with
-  | zero => cases k <;> simp [towerTwo, tet]
-  | succ h ih =>
-    cases k with
-    | zero => simp [towerTwo, Nat.mod_one]
-    | succ k =>
-      rw [towerTwo, powerMod_correct, tet]
-      split
-      · rename_i hp
-        rw [cappedTower_correct n (k + 1) h hn]
-        exact nonunit_power_mod (Nat.dvd_of_mod_eq_zero hp)
-      · rename_i hp
-        rw [ih k]
-        have hcop : n.Coprime (2 ^ (k + 1)) :=
-          (Nat.prime_two.coprime_iff_not_dvd.mpr (fun h => hp
-            (Nat.mod_eq_zero_of_dvd h))).symm.pow_right _
-        have hphi : (2 ^ (k + 1)).totient = 2 ^ k := by
-          simp [Nat.totient_prime_pow_succ Nat.prime_two]
-        rw [← hphi]
-        have hm : 1 < 2 ^ (k + 1) := by
-          rw [pow_succ]
-          have : 0 < 2 ^ k := by positivity
-          omega
-        exact (Nat.pow_totient_mod hm hcop).symm
-
-/-- Combine the exponent residues needed for Euler reduction modulo a power of five. -/
-def exponentResidue (two five k : ℕ) : ℕ :=
-  five + 5 ^ k * ((two + 4 - five % 4) % 4)
-
-private theorem exponentResidue_correct (x k : ℕ) :
-    exponentResidue (x % 4) (x % 5 ^ k) k ≡ x [MOD 4 * 5 ^ k] := by
-  apply (Nat.modEq_and_modEq_iff_modEq_mul ((by decide : Nat.Coprime 4 5).pow_right _)).mp
+private lemma pow_modEq_modulus {n a b e f : ℕ} (hea : a ≤ e) (heb : b ≤ e)
+    (hfa : a ≤ f) (hfb : b ≤ f) (ha : 1 ≤ a) (hef : e ≡ f [MOD modulus (a + 1) b]) :
+    n ^ e ≡ n ^ f [MOD modulus a b] := by
+  apply (Nat.modEq_and_modEq_iff_modEq_mul ((by decide : Nat.Coprime 2 5).pow a b)).mp
   constructor
-  · unfold Nat.ModEq exponentResidue
-    have hp : 5 ^ k % 4 = 1 := by
-      have he : 5 ≡ 1 [MOD 4] := by decide
-      simpa [Nat.ModEq] using he.pow k
-    rw [Nat.add_mod, Nat.mul_mod, hp, one_mul, Nat.mod_mod]
+  · apply pow_modEq_prime_power Nat.prime_two hea hfa _ hef
+    cases a with
+    | zero => simp
+    | succ a =>
+      rw [Nat.totient_prime_pow_succ Nat.prime_two]
+      simpa [modulus] using dvd_mul_of_dvd_left (pow_dvd_pow 2 (by omega : a ≤ a + 1 + 1)) (5 ^ b)
+  · apply pow_modEq_prime_power Nat.prime_five heb hfb _ hef
+    cases b with
+    | zero => simp
+    | succ b =>
+      rw [Nat.totient_prime_pow_succ Nat.prime_five]
+      change 5 ^ b * 4 ∣ 2 ^ (a + 1) * 5 ^ (b + 1)
+      rw [mul_comm (5 ^ b) 4, show 4 = 2 ^ 2 by decide]
+      exact Nat.mul_dvd_mul (pow_dvd_pow 2 (by omega)) (pow_dvd_pow 5 (Nat.le_succ b))
+
+private def towerResidue (n : ℕ) : ℕ → ℕ → ℕ → ℕ
+  | 0, a, b => 1 % modulus a b
+  | 1, a, b => n % modulus a b
+  | 2, a, b => fastPow n n (modulus a b)
+  | 3, a, b => fastPow n (n ^ n) (modulus a b)
+  | k + 4, a, b =>
+      let M := modulus (a + 1) b
+      let e := towerResidue n (k + 3) (a + 1) b + (a + b) * M
+      fastPow n e (modulus a b)
+
+private lemma towerResidue_eq {n : ℕ} (hn : 2 ≤ n) (k a b : ℕ)
+    (ha : 1 ≤ a) (hka : k + a ≤ n ^ 4) (hb : b ≤ n ^ 4) :
+    towerResidue n k a b = tet n k % modulus a b := by
+  induction k using Nat.strong_induction_on generalizing a b with
+  | h k ih =>
+    match k with
+    | 0 => rfl
+    | 1 => simp [towerResidue, tet]
+    | 2 => simp [towerResidue, fastPow_eq, tet]
+    | 3 => simp [towerResidue, fastPow_eq, tet]
+    | k + 4 =>
+      rw [towerResidue, fastPow_eq, ih (k + 3) (by omega) (a + 1) b (by omega) (by omega) hb]
+      change n ^ (tet n (k + 3) % modulus (a + 1) b + (a + b) * modulus (a + 1) b)
+        % modulus a b = n ^ tet n (k + 3) % modulus a b
+      have h4 : 4 ≤ n ^ n := calc
+        4 = 2 ^ 2 := by decide
+        _ ≤ n ^ 2 := Nat.pow_le_pow_left hn _
+        _ ≤ n ^ n := Nat.pow_le_pow_right (by omega) hn
+      have hlarge : n ^ 4 ≤ tet n (k + 3) := by
+        have hbase : n ^ 4 ≤ tet n 3 := by
+          simp only [tet, pow_one]
+          exact Nat.pow_le_pow_right (by omega) h4
+        have hmono : Monotone (tet n) := (strictMono_nat_of_lt_succ (tet_lt_succ hn)).monotone
+        exact hbase.trans (hmono (by omega))
+      have hshift : a + b ≤ (a + b) * modulus (a + 1) b :=
+        Nat.le_mul_of_pos_right _ (by unfold modulus; positivity)
+      apply pow_modEq_modulus (by omega) (by omega) (by omega) (by omega) ha
+      simp [Nat.ModEq, Nat.add_mul_mod_self_right]
+
+private def strip (p : ℕ) : ℕ → ℕ → ℕ × ℕ
+  | 0, m => (0, m)
+  | fuel + 1, m =>
+    if m % p = 0 then
+      let s := strip p fuel (m / p)
+      (s.1 + 1, s.2)
+    else (0, m)
+
+private lemma strip_eq (p fuel m : ℕ) :
+    m = p ^ (strip p fuel m).1 * (strip p fuel m).2 := by
+  induction fuel generalizing m with
+  | zero => simp [strip]
+  | succ f ih =>
+    rw [strip]
+    split_ifs with h
+    · dsimp only
+      calc m = p * (m / p) := (Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero h)).symm
+        _ = p ^ ((strip p f (m / p)).1 + 1) * (strip p f (m / p)).2 := by
+          conv_lhs => rw [ih (m / p)]
+          rw [pow_succ']
+          ac_rfl
+    · simp
+
+private def heightArgs (n : ℕ) : ℕ × ℕ :=
+  if n % 5 = 1 then (5, n - 1)
+  else if n % 5 = 2 ∨ n % 5 = 3 then (5, n ^ 2 + 1)
+  else if n % 5 = 4 then (5, n + 1)
+  else (2, n ^ 2 - 1)
+
+private def heightValue (n : ℕ) : ℕ :=
+  (strip (heightArgs n).1 8 (heightArgs n).2).1 + (if n % 5 = 0 then 1 else 2)
+
+private lemma heightValue_eq {n : ℕ}
+    (h : (strip (heightArgs n).1 8 (heightArgs n).2).2 % (heightArgs n).1 ≠ 0) :
+    initHeight n = heightValue n := by
+  have hval {p x : ℕ} [Fact p.Prime] (hx : (strip p 8 x).2 % p ≠ 0) :
+      padicValNat p x = (strip p 8 x).1 :=
+    padicValNat_eq_of_eq_mul_not_dvd (strip_eq p 8 x) (by simpa [Nat.dvd_iff_mod_eq_zero])
+  unfold initHeight heightValue
+  unfold heightArgs at *
+  split_ifs at * with h1 h23 h4 hz <;> try omega
+  all_goals rw [hval h]
+
+private lemma phaseDigit_of_modEq {n k d q : ℕ} (hn : 2 ≤ n)
+    (hq : q % 10 ≠ 0) (h : P n k ≡ 10 ^ d * q [MOD 10 ^ (d + 1)]) :
+    phaseDigit n k = (10 - q % 10) % 10 := by
+  have hdiv : 10 ^ d ∣ P n k :=
+    Nat.modEq_zero_iff_dvd.mp ((h.of_dvd (pow_dvd_pow 10 (Nat.le_succ d))).trans
+      (Nat.modEq_zero_iff_dvd.mpr (dvd_mul_right _ _)))
+  obtain ⟨w, hw⟩ := hdiv
+  have hwq : w ≡ q [MOD 10] := by
+    rw [hw, pow_succ] at h
+    exact Nat.ModEq.mul_left_cancel' (by positivity) h
+  have hP := (P_pos hn k).ne'
+  have h2 : d ≤ padicValNat 2 (P n k) :=
+    (padicValNat_dvd_iff_le hP).mp (by rw [hw, ten_pow]; exact dvd_mul_right _ _ |>.trans (dvd_mul_right _ _))
+  have h5 : d ≤ padicValNat 5 (P n k) :=
+    (padicValNat_dvd_iff_le hP).mp (by rw [hw, ten_pow]; exact dvd_mul_left _ _ |>.trans (dvd_mul_right _ _))
+  have hmin : min (padicValNat 2 (P n k)) (padicValNat 5 (P n k)) = d := by
+    apply le_antisymm ?_ (le_min h2 h5)
+    by_contra! hlt
+    have h2' : 2 ^ (d + 1) ∣ P n k :=
+      (padicValNat_dvd_iff_le hP).mpr (le_trans hlt (min_le_left _ _))
+    have h5' : 5 ^ (d + 1) ∣ P n k :=
+      (padicValNat_dvd_iff_le hP).mpr (le_trans hlt (min_le_right _ _))
+    have hd' : 10 ^ (d + 1) ∣ P n k := by
+      rw [ten_pow]
+      exact ((by decide : Nat.Coprime 2 5).pow _ _).mul_dvd_of_dvd_of_dvd h2' h5'
+    have hzero := (Nat.modEq_zero_iff_dvd.mpr hd').symm.trans h
+    rw [pow_succ, show 0 = 10 ^ d * 0 by simp] at hzero
+    exact hq (by simpa [Nat.ModEq] using (Nat.ModEq.mul_left_cancel' (by positivity) hzero).symm)
+  change (10 - (P n k / 10 ^ min (padicValNat 2 (P n k)) (padicValNat 5 (P n k))) % 10) % 10 = _
+  rw [hmin, hw, Nat.mul_div_cancel_left _ (by positivity)]
+  rw [show w % 10 = q % 10 from hwq]
+
+private def precision (n : ℕ) : ℕ := if n = 2 then 5 else 38
+
+private def diffResidue (n k : ℕ) : ℕ :=
+  let d := precision n
+  let M := modulus d d
+  (towerResidue n (k + 1) d d + M - towerResidue n k d d) % M
+
+private lemma diffResidue_eq {n k : ℕ} (hn : 2 ≤ n) (h : k + 1 + precision n ≤ n ^ 4) :
+    P n k ≡ diffResidue n k [MOD 10 ^ precision n] := by
+  let d := precision n
+  have hd : 1 ≤ d := by unfold d precision; split <;> omega
+  have hb : d ≤ n ^ 4 := by omega
+  have h0 := towerResidue_eq hn k d d hd (by omega) hb
+  have h1 := towerResidue_eq hn (k + 1) d d hd h hb
+  have hpos : 0 < modulus d d := by unfold modulus; positivity
+  have hmod : modulus d d = 10 ^ d := (ten_pow d).symm
+  rw [← hmod]
+  unfold diffResidue
+  change P n k ≡ (towerResidue n (k + 1) d d + modulus d d - towerResidue n k d d) %
+    modulus d d [MOD modulus d d]
+  rw [h0, h1]
+  refine (Nat.ModEq.sub (tet_lt_succ hn k).le ?_ ?_ (Nat.mod_modEq _ _).symm).trans
+    (Nat.mod_modEq _ _).symm
+  · have := Nat.mod_lt (tet n k) hpos
     omega
-  · unfold Nat.ModEq exponentResidue
-    rw [Nat.add_mod, Nat.mul_mod, Nat.mod_self, zero_mul, Nat.zero_mod, add_zero, Nat.mod_mod,
-      Nat.mod_mod]
+  · exact (Nat.mod_modEq _ _).symm.trans (by simp [Nat.ModEq])
 
-/-- Tower residues modulo powers of five. -/
-def towerFive (n : ℕ) : ℕ → ℕ → ℕ
-  | _, 0 => 0
-  | 0, k + 1 => 1 % 5 ^ (k + 1)
-  | h + 1, k + 1 =>
-    let e := if n % 5 = 0 then cappedTower n (k + 1) h
-      else exponentResidue (towerTwo n h 2) (towerFive n h k) k
-    powerMod n e (5 ^ (k + 1))
+private def smallAnswers : List ℤ :=
+  [0, 0, 8, 64, 2486, 5, 4268, 8426, 8426, 2, -1, 4,
+   64, 4862, 8, 5, 46, 4, 82, 6248, -1, 4862, 6248, 4862,
+   8, 5, 64, 6842, 8624, 4268, -1, 4268, 2684, 28, 82, 5,
+   4, 8426, 28, 82, -1, 46, 4268, 46, 2684, 5, 4862, 4,
+   2, 2684, -1, 5, 6]
 
-theorem towerFive_correct (n h k : ℕ) (hn : 2 ≤ n) :
-    towerFive n h k = tet n h % 5 ^ k := by
-  induction h generalizing k with
-  | zero => cases k <;> simp [towerFive, tet]
-  | succ h ih =>
-    cases k with
-    | zero => simp [towerFive, Nat.mod_one]
-    | succ k =>
-      rw [towerFive, powerMod_correct, tet]
-      split
-      · rename_i hp
-        rw [cappedTower_correct n (k + 1) h hn]
-        exact nonunit_power_mod (Nat.dvd_of_mod_eq_zero hp)
-      · rename_i hp
-        rw [ih k, towerTwo_correct n h 2 hn]
-        have hcop : n.Coprime (5 ^ (k + 1)) :=
-          (Nat.prime_five.coprime_iff_not_dvd.mpr (fun h => hp
-            (Nat.mod_eq_zero_of_dvd h))).symm.pow_right _
-        have hphi : (5 ^ (k + 1)).totient = 4 * 5 ^ k := by
-          rw [Nat.totient_prime_pow_succ Nat.prime_five, Nat.mul_comm]
-        have hm : 1 < 5 ^ (k + 1) := by
-          rw [pow_succ]
-          have : 0 < 5 ^ k := by positivity
-          omega
-        have he := exponentResidue_correct (tet n h) k
-        change exponentResidue (tet n h % 4) (tet n h % 5 ^ k) k % (4 * 5 ^ k) =
-          tet n h % (4 * 5 ^ k) at he
-        change n ^ exponentResidue (tet n h % 4) (tet n h % 5 ^ k) k % 5 ^ (k + 1) =
-          n ^ tet n h % 5 ^ (k + 1)
-        calc
-          _ = n ^ (exponentResidue (tet n h % 4) (tet n h % 5 ^ k) k % (4 * 5 ^ k)) %
-              5 ^ (k + 1) := by
-                conv_lhs => rw [Nat.pow_totient_mod hm hcop, hphi]
-          _ = _ := by
-            rw [he]
-            conv_rhs => rw [Nat.pow_totient_mod hm hcop, hphi]
+private def smallExpected (n : ℕ) : ℤ := smallAnswers[n]?.getD 0
 
-end A378421Proof
+private def phaseData (n k : ℕ) : ℕ × ℕ := strip 10 (precision n) (diffResidue n k)
 
-namespace A378421Proof
+private def smallDigit (n k : ℕ) : ℕ := (10 - (phaseData n k).2 % 10) % 10
 
-open OMA.S_oeis_a378421
+private def smallOutput (n : ℕ) : ℤ :=
+  let b := heightValue n
+  compressDigits (smallDigit n b) (smallDigit n (b + 1))
+    (smallDigit n (b + 2)) (smallDigit n (b + 3))
 
-private theorem tet_le_succ (n h : ℕ) (hn : 2 ≤ n) : tet n h ≤ tet n (h + 1) := by
-  induction h with
-  | zero => simpa [tet] using (show 1 ≤ n by omega)
-  | succ h ih => exact Nat.pow_le_pow_right (by omega) ih
+private def SmallCertificate (n : ℕ) : Prop :=
+  (strip (heightArgs n).1 8 (heightArgs n).2).2 % (heightArgs n).1 ≠ 0 ∧
+  heightValue n + 4 + precision n ≤ n ^ 4 ∧
+  (∀ j : Fin 4,
+    let s := phaseData n (heightValue n + j.val)
+    s.1 < precision n ∧ s.2 % 10 ≠ 0) ∧
+  smallOutput n = smallExpected n
 
-/-- Check the low digits of the positive tower difference in its two prime-power components. -/
-def checksDigit (n h k t : ℕ) : Prop :=
-  (towerTwo n h (k + 1) + 10 ^ k * t) % 2 ^ (k + 1) =
-    towerTwo n (h + 1) (k + 1) ∧
-  (towerFive n h (k + 1) + 10 ^ k * t) % 5 ^ (k + 1) =
-    towerFive n (h + 1) (k + 1)
-
-instance (n h k t : ℕ) : Decidable (checksDigit n h k t) := by
-  unfold checksDigit
+private instance (n : ℕ) : Decidable (SmallCertificate n) := by
+  unfold SmallCertificate
   infer_instance
 
-theorem checksDigit_sound {n h k t : ℕ} (hn : 2 ≤ n)
-    (ht : 0 < t) (ht' : t < 10) (hc : checksDigit n h k t) :
-    phaseDigit n h = (10 - t) % 10 := by
-  let d := tet n (h + 1) - tet n h
-  let r := 10 ^ k * t
-  have hsum : tet n h + d = tet n (h + 1) := Nat.add_sub_of_le (tet_le_succ n h hn)
-  rcases hc with ⟨h2, h5⟩
-  rw [towerTwo_correct n h (k + 1) hn, towerTwo_correct n (h + 1) (k + 1) hn,
-    Nat.mod_add_mod] at h2
-  rw [towerFive_correct n h (k + 1) hn, towerFive_correct n (h + 1) (k + 1) hn,
-    Nat.mod_add_mod] at h5
-  have hmod2 : r ≡ d [MOD 2 ^ (k + 1)] := by
-    apply Nat.ModEq.add_left_cancel' (tet n h)
-    simpa only [hsum] using (show tet n h + r ≡ tet n (h + 1) [MOD 2 ^ (k + 1)] from h2)
-  have hmod5 : r ≡ d [MOD 5 ^ (k + 1)] := by
-    apply Nat.ModEq.add_left_cancel' (tet n h)
-    simpa only [hsum] using (show tet n h + r ≡ tet n (h + 1) [MOD 5 ^ (k + 1)] from h5)
-  have hmod : d ≡ r [MOD 10 ^ (k + 1)] := by
-    rw [show 10 = 2 * 5 by decide, mul_pow]
-    exact ((Nat.modEq_and_modEq_iff_modEq_mul
-      (((by decide : Nat.Coprime 2 5).pow_left _).pow_right _)).mp ⟨hmod2, hmod5⟩).symm
-  have hkpos : 0 < (10 : ℕ) ^ k := by positivity
-  have hr : r < 10 ^ (k + 1) := by
-    rw [pow_succ]
-    exact Nat.mul_lt_mul_of_pos_left ht' hkpos
-  have hdmod : d % 10 ^ (k + 1) = r := (show d % 10 ^ (k + 1) = r % 10 ^ (k + 1) from hmod).trans (Nat.mod_eq_of_lt hr)
-  have hrpos : 0 < r := Nat.mul_pos hkpos ht
-  have hd : d ≠ 0 := by
-    intro he
-    simp [he] at hdmod
-    omega
-  have hdk : 10 ^ k ∣ d := (hmod.dvd_iff (pow_dvd_pow 10 (by omega))).mpr (dvd_mul_right _ _)
-  have hdk' : ¬10 ^ (k + 1) ∣ d := by
-    intro hh
-    rw [Nat.mod_eq_zero_of_dvd hh] at hdmod
-    omega
-  have hval (p : ℕ) [Fact p.Prime] (hp : p ∣ 10) : k ≤ padicValNat p d :=
-    (padicValNat_dvd_iff_le hd).mp ((pow_dvd_pow_of_dvd hp _).trans hdk)
-  let : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  let : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-  have hk : min (padicValNat 2 d) (padicValNat 5 d) = k := by
-    have h2k := hval 2 (by decide)
-    have h5k := hval 5 (by decide)
-    by_contra he
-    have hh2 : 2 ^ (k + 1) ∣ d := (padicValNat_dvd_iff_le hd).mpr (by omega)
-    have hh5 : 5 ^ (k + 1) ∣ d := (padicValNat_dvd_iff_le hd).mpr (by omega)
-    apply hdk'
-    rw [show 10 = 2 * 5 by decide, mul_pow]
-    exact ((by decide : Nat.Coprime 2 5).pow _ _).mul_dvd_of_dvd_of_dvd hh2 hh5
-  have hquot : d / 10 ^ k % 10 = t := by
-    have he := Nat.mod_add_div d (10 ^ (k + 1))
-    rw [hdmod, pow_succ] at he
-    have hh : d = 10 ^ k * (t + 10 * (d / (10 ^ k * 10))) := by
-      simpa only [r, Nat.mul_add, ← Nat.mul_assoc] using he.symm
-    conv_lhs => rw [hh, Nat.mul_div_cancel_left _ hkpos]
-    omega
-  unfold phaseDigit
-  change (10 - d / 10 ^ min (padicValNat 2 d) (padicValNat 5 d) % 10) % 10 = _
-  rw [hk, hquot]
-
-end A378421Proof
-
-namespace A378421Proof
-
-open OMA.S_oeis_a378421
-
-theorem checked_phase {n b k0 t0 k1 t1 k2 t2 k3 t3 : ℕ}
-    (hn : 2 ≤ n) (h10 : n % 10 ≠ 0) (hb : initHeight n = b)
-    (ht0 : 0 < t0 ∧ t0 < 10 ∧ checksDigit n b k0 t0)
-    (ht1 : 0 < t1 ∧ t1 < 10 ∧ checksDigit n (b + 1) k1 t1)
-    (ht2 : 0 < t2 ∧ t2 < 10 ∧ checksDigit n (b + 2) k2 t2)
-    (ht3 : 0 < t3 ∧ t3 < 10 ∧ checksDigit n (b + 3) k3 t3) :
-    a376446 n = compressDigits ((10 - t0) % 10) ((10 - t1) % 10)
-      ((10 - t2) % 10) ((10 - t3) % 10) := by
-  unfold a376446
-  rw [if_neg h10, hb]
-  dsimp only
-  rw [
-    (checksDigit_sound hn ht0.1 ht0.2.1 ht0.2.2),
-    (checksDigit_sound hn ht1.1 ht1.2.1 ht1.2.2),
-    (checksDigit_sound hn ht2.1 ht2.2.1 ht2.2.2),
-    (checksDigit_sound hn ht3.1 ht3.2.1 ht3.2.2)]
-
-end A378421Proof
-
-namespace A378421Proof
-
-open OMA.S_oeis_a378421
-
-theorem phase_2 : a376446 2 = 8 := by
-  exact checked_phase (n := 2) (b := 3) (k0 := 1) (t0 := 2) (k1 := 2) (t1 := 2) (k2 := 3) (t2 := 2) (k3 := 4) (t3 := 2)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_3 : a376446 3 = 64 := by
-  exact checked_phase (n := 3) (b := 3) (k0 := 2) (t0 := 4) (k1 := 3) (t1 := 6) (k2 := 4) (t2 := 4) (k3 := 5) (t3 := 6)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_4 : a376446 4 = 2486 := by
-  exact checked_phase (n := 4) (b := 3) (k0 := 2) (t0 := 8) (k1 := 3) (t1 := 6) (k2 := 4) (t2 := 2) (k3 := 5) (t3 := 4)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_5 : a376446 5 = 5 := by
-  exact checked_phase (n := 5) (b := 4) (k0 := 10) (t0 := 5) (k1 := 12) (t1 := 5) (k2 := 14) (t2 := 5) (k3 := 16) (t3 := 5)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_6 : a376446 6 = 4268 := by
-  exact checked_phase (n := 6) (b := 3) (k0 := 4) (t0 := 6) (k1 := 5) (t1 := 8) (k2 := 6) (t2 := 4) (k3 := 7) (t3 := 2)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_7 : a376446 7 = 8426 := by
-  exact checked_phase (n := 7) (b := 4) (k0 := 6) (t0 := 2) (k1 := 8) (t1 := 6) (k2 := 10) (t2 := 8) (k3 := 12) (t3 := 4)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_8 : a376446 8 = 8426 := by
-  exact checked_phase (n := 8) (b := 3) (k0 := 2) (t0 := 2) (k1 := 3) (t1 := 6) (k2 := 4) (t2 := 8) (k3 := 5) (t3 := 4)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_9 : a376446 9 = 2 := by
-  exact checked_phase (n := 9) (b := 3) (k0 := 3) (t0 := 8) (k1 := 4) (t1 := 8) (k2 := 5) (t2 := 8) (k3 := 6) (t3 := 8)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_10 : a376446 10 = -1 := by
-  rw [a376446, if_pos (by decide)]
-
-theorem phase_11 : a376446 11 = 4 := by
-  exact checked_phase (n := 11) (b := 3) (k0 := 4) (t0 := 6) (k1 := 5) (t1 := 6) (k2 := 6) (t2 := 6) (k3 := 7) (t3 := 6)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_12 : a376446 12 = 64 := by
-  exact checked_phase (n := 12) (b := 3) (k0 := 2) (t0 := 4) (k1 := 3) (t1 := 6) (k2 := 4) (t2 := 4) (k3 := 5) (t3 := 6)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_13 : a376446 13 = 4862 := by
-  exact checked_phase (n := 13) (b := 3) (k0 := 3) (t0 := 6) (k1 := 4) (t1 := 2) (k2 := 5) (t2 := 4) (k3 := 6) (t3 := 8)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_14 : a376446 14 = 8 := by
-  exact checked_phase (n := 14) (b := 3) (k0 := 2) (t0 := 2) (k1 := 3) (t1 := 2) (k2 := 4) (t2 := 2) (k3 := 5) (t3 := 2)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_15 : a376446 15 = 5 := by
-  exact checked_phase (n := 15) (b := 6) (k0 := 25) (t0 := 5) (k1 := 29) (t1 := 5) (k2 := 33) (t2 := 5) (k3 := 37) (t3 := 5)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_16 : a376446 16 = 46 := by
-  exact checked_phase (n := 16) (b := 3) (k0 := 4) (t0 := 6) (k1 := 5) (t1 := 4) (k2 := 6) (t2 := 6) (k3 := 7) (t3 := 4)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_17 : a376446 17 = 4 := by
-  exact checked_phase (n := 17) (b := 3) (k0 := 3) (t0 := 6) (k1 := 4) (t1 := 6) (k2 := 5) (t2 := 6) (k3 := 6) (t3 := 6)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_18 : a376446 18 = 82 := by
-  exact checked_phase (n := 18) (b := 4) (k0 := 4) (t0 := 2) (k1 := 6) (t1 := 8) (k2 := 8) (t2 := 2) (k3 := 10) (t3 := 8)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_19 : a376446 19 = 6248 := by
-  exact checked_phase (n := 19) (b := 3) (k0 := 3) (t0 := 4) (k1 := 4) (t1 := 8) (k2 := 5) (t2 := 6) (k3 := 6) (t3 := 2)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_20 : a376446 20 = -1 := by
-  rw [a376446, if_pos (by decide)]
-
-theorem phase_21 : a376446 21 = 4862 := by
-  exact checked_phase (n := 21) (b := 3) (k0 := 4) (t0 := 6) (k1 := 5) (t1 := 2) (k2 := 6) (t2 := 4) (k3 := 7) (t3 := 8)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_22 : a376446 22 = 6248 := by
-  exact checked_phase (n := 22) (b := 3) (k0 := 1) (t0 := 4) (k1 := 2) (t1 := 8) (k2 := 3) (t2 := 6) (k3 := 4) (t3 := 2)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_23 : a376446 23 = 4862 := by
-  exact checked_phase (n := 23) (b := 3) (k0 := 2) (t0 := 6) (k1 := 3) (t1 := 2) (k2 := 4) (t2 := 4) (k3 := 5) (t3 := 8)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_24 : a376446 24 = 8 := by
-  exact checked_phase (n := 24) (b := 4) (k0 := 6) (t0 := 2) (k1 := 8) (t1 := 2) (k2 := 10) (t2 := 2) (k3 := 12) (t3 := 2)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_25 : a376446 25 = 5 := by
-  exact checked_phase (n := 25) (b := 5) (k0 := 18) (t0 := 5) (k1 := 21) (t1 := 5) (k2 := 24) (t2 := 5) (k3 := 27) (t3 := 5)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_26 : a376446 26 = 64 := by
-  exact checked_phase (n := 26) (b := 4) (k0 := 10) (t0 := 4) (k1 := 12) (t1 := 6) (k2 := 14) (t2 := 4) (k3 := 16) (t3 := 6)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_27 : a376446 27 = 6842 := by
-  exact checked_phase (n := 27) (b := 3) (k0 := 2) (t0 := 4) (k1 := 3) (t1 := 2) (k2 := 4) (t2 := 6) (k3 := 5) (t3 := 8)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_28 : a376446 28 = 8624 := by
-  exact checked_phase (n := 28) (b := 3) (k0 := 2) (t0 := 2) (k1 := 3) (t1 := 4) (k2 := 4) (t2 := 8) (k3 := 5) (t3 := 6)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_29 : a376446 29 = 4268 := by
-  exact checked_phase (n := 29) (b := 3) (k0 := 3) (t0 := 6) (k1 := 4) (t1 := 8) (k2 := 5) (t2 := 4) (k3 := 6) (t3 := 2)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_30 : a376446 30 = -1 := by
-  rw [a376446, if_pos (by decide)]
-
-theorem phase_31 : a376446 31 = 4268 := by
-  exact checked_phase (n := 31) (b := 3) (k0 := 4) (t0 := 6) (k1 := 5) (t1 := 8) (k2 := 6) (t2 := 4) (k3 := 7) (t3 := 2)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_32 : a376446 32 = 2684 := by
-  exact checked_phase (n := 32) (b := 4) (k0 := 6) (t0 := 8) (k1 := 8) (t1 := 4) (k2 := 10) (t2 := 2) (k3 := 12) (t3 := 6)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_33 : a376446 33 = 28 := by
-  exact checked_phase (n := 33) (b := 3) (k0 := 3) (t0 := 8) (k1 := 4) (t1 := 2) (k2 := 5) (t2 := 8) (k3 := 6) (t3 := 2)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_34 : a376446 34 = 82 := by
-  exact checked_phase (n := 34) (b := 3) (k0 := 2) (t0 := 2) (k1 := 3) (t1 := 8) (k2 := 4) (t2 := 2) (k3 := 5) (t3 := 8)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_35 : a376446 35 = 5 := by
-  exact checked_phase (n := 35) (b := 4) (k0 := 9) (t0 := 5) (k1 := 11) (t1 := 5) (k2 := 13) (t2 := 5) (k3 := 15) (t3 := 5)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_36 : a376446 36 = 4 := by
-  exact checked_phase (n := 36) (b := 3) (k0 := 4) (t0 := 6) (k1 := 5) (t1 := 6) (k2 := 6) (t2 := 6) (k3 := 7) (t3 := 6)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_37 : a376446 37 = 8426 := by
-  exact checked_phase (n := 37) (b := 3) (k0 := 3) (t0 := 2) (k1 := 4) (t1 := 6) (k2 := 5) (t2 := 8) (k3 := 6) (t3 := 4)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_38 : a376446 38 = 28 := by
-  exact checked_phase (n := 38) (b := 3) (k0 := 1) (t0 := 8) (k1 := 2) (t1 := 2) (k2 := 3) (t2 := 8) (k3 := 4) (t3 := 2)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_39 : a376446 39 = 82 := by
-  exact checked_phase (n := 39) (b := 3) (k0 := 3) (t0 := 2) (k1 := 4) (t1 := 8) (k2 := 5) (t2 := 2) (k3 := 6) (t3 := 8)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_40 : a376446 40 = -1 := by
-  rw [a376446, if_pos (by decide)]
-
-theorem phase_41 : a376446 41 = 46 := by
-  exact checked_phase (n := 41) (b := 3) (k0 := 4) (t0 := 6) (k1 := 5) (t1 := 4) (k2 := 6) (t2 := 6) (k3 := 7) (t3 := 4)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_42 : a376446 42 = 4268 := by
-  exact checked_phase (n := 42) (b := 3) (k0 := 1) (t0 := 6) (k1 := 2) (t1 := 8) (k2 := 3) (t2 := 4) (k3 := 4) (t3 := 2)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_43 : a376446 43 = 46 := by
-  exact checked_phase (n := 43) (b := 4) (k0 := 6) (t0 := 6) (k1 := 8) (t1 := 4) (k2 := 10) (t2 := 6) (k3 := 12) (t3 := 4)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_44 : a376446 44 = 2684 := by
-  exact checked_phase (n := 44) (b := 3) (k0 := 2) (t0 := 8) (k1 := 3) (t1 := 4) (k2 := 4) (t2 := 2) (k3 := 5) (t3 := 6)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_45 : a376446 45 = 5 := by
-  exact checked_phase (n := 45) (b := 4) (k0 := 10) (t0 := 5) (k1 := 12) (t1 := 5) (k2 := 14) (t2 := 5) (k3 := 16) (t3 := 5)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_46 : a376446 46 = 4862 := by
-  exact checked_phase (n := 46) (b := 3) (k0 := 4) (t0 := 6) (k1 := 5) (t1 := 2) (k2 := 6) (t2 := 4) (k3 := 7) (t3 := 8)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_47 : a376446 47 = 4 := by
-  exact checked_phase (n := 47) (b := 3) (k0 := 2) (t0 := 6) (k1 := 3) (t1 := 6) (k2 := 4) (t2 := 6) (k3 := 5) (t3 := 6)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_48 : a376446 48 = 2 := by
-  exact checked_phase (n := 48) (b := 3) (k0 := 2) (t0 := 8) (k1 := 3) (t1 := 8) (k2 := 4) (t2 := 8) (k3 := 5) (t3 := 8)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_49 : a376446 49 = 2684 := by
-  exact checked_phase (n := 49) (b := 4) (k0 := 8) (t0 := 8) (k1 := 10) (t1 := 4) (k2 := 12) (t2 := 2) (k3 := 14) (t3 := 6)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_50 : a376446 50 = -1 := by
-  rw [a376446, if_pos (by decide)]
-
-theorem phase_51 : a376446 51 = 5 := by
-  exact checked_phase (n := 51) (b := 4) (k0 := 9) (t0 := 5) (k1 := 11) (t1 := 5) (k2 := 13) (t2 := 5) (k3 := 15) (t3 := 5)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_52 : a376446 52 = 6 := by
-  exact checked_phase (n := 52) (b := 3) (k0 := 2) (t0 := 4) (k1 := 3) (t1 := 4) (k2 := 4) (t2 := 4) (k3 := 5) (t3 := 4)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_101 : a376446 101 = 9 := by
-  exact checked_phase (n := 101) (b := 4) (k0 := 10) (t0 := 1) (k1 := 12) (t1 := 1) (k2 := 14) (t2 := 1) (k3 := 16) (t3 := 1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_301 : a376446 301 = 7139 := by
-  exact checked_phase (n := 301) (b := 4) (k0 := 10) (t0 := 3) (k1 := 12) (t1 := 9) (k2 := 14) (t2 := 7) (k3 := 16) (t3 := 1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_701 : a376446 701 = 3179 := by
-  exact checked_phase (n := 701) (b := 4) (k0 := 10) (t0 := 7) (k1 := 12) (t1 := 9) (k2 := 14) (t2 := 3) (k3 := 16) (t3 := 1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_901 : a376446 901 = 19 := by
-  exact checked_phase (n := 901) (b := 4) (k0 := 10) (t0 := 9) (k1 := 12) (t1 := 1) (k2 := 14) (t2 := 9) (k3 := 16) (t3 := 1)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_3001 : a376446 3001 = 1397 := by
-  exact checked_phase (n := 3001) (b := 5) (k0 := 18) (t0 := 9) (k1 := 21) (t1 := 7) (k2 := 24) (t2 := 1) (k3 := 27) (t3 := 3)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_7001 : a376446 7001 = 1793 := by
-  exact checked_phase (n := 7001) (b := 5) (k0 := 18) (t0 := 9) (k1 := 21) (t1 := 3) (k2 := 24) (t2 := 1) (k3 := 27) (t3 := 7)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_9001 : a376446 9001 = 91 := by
-  exact checked_phase (n := 9001) (b := 5) (k0 := 18) (t0 := 1) (k1 := 21) (t1 := 9) (k2 := 24) (t2 := 1) (k3 := 27) (t3 := 9)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_30001 : a376446 30001 = 3971 := by
-  exact checked_phase (n := 30001) (b := 6) (k0 := 28) (t0 := 7) (k1 := 32) (t1 := 1) (k2 := 36) (t2 := 3) (k3 := 40) (t3 := 9)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_70001 : a376446 70001 = 7931 := by
-  exact checked_phase (n := 70001) (b := 6) (k0 := 28) (t0 := 3) (k1 := 32) (t1 := 1) (k2 := 36) (t2 := 7) (k3 := 40) (t3 := 9)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_300001 : a376446 300001 = 9713 := by
-  exact checked_phase (n := 300001) (b := 7) (k0 := 40) (t0 := 1) (k1 := 45) (t1 := 3) (k2 := 50) (t2 := 9) (k3 := 55) (t3 := 7)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem phase_700001 : a376446 700001 = 9317 := by
-  exact checked_phase (n := 700001) (b := 7) (k0 := 40) (t0 := 1) (k1 := 45) (t1 := 7) (k2 := 50) (t2 := 9) (k3 := 55) (t3 := 3)
-    (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel)
-
-theorem small_outputs (n : ℕ) (hn : 2 ≤ n) (hsmall : n ≤ 52) (hx : 0 < a376446 n) :
-    ∃ p ∈ primaryFirst.toFinset, p.2 = a376446 n ∧ p.1 ≤ n := by
-  interval_cases n <;>
-    (simp only [phase_2, phase_3, phase_4, phase_5, phase_6, phase_7, phase_8, phase_9, phase_10, phase_11, phase_12, phase_13, phase_14, phase_15, phase_16, phase_17, phase_18, phase_19, phase_20, phase_21, phase_22, phase_23, phase_24, phase_25, phase_26, phase_27, phase_28, phase_29, phase_30, phase_31, phase_32, phase_33, phase_34, phase_35, phase_36, phase_37, phase_38, phase_39, phase_40, phase_41, phase_42, phase_43, phase_44, phase_45, phase_46, phase_47, phase_48, phase_49, phase_50, phase_51, phase_52] at hx ⊢) <;>
-    (try contradiction) <;> first | contradiction | omega | decide +kernel
-
-end A378421Proof
-
-namespace A378421Proof
-
-open OMA.S_oeis_a378421
-
-private theorem first_at_iff (f : ℕ → ℤ) (rows : List (ℕ × ℤ))
-    (hunique : (rows.map Prod.snd).Nodup)
-    (hwitness : ∀ p ∈ rows, 2 ≤ p.1 ∧ 0 < p.2 ∧ f p.1 = p.2)
-    (hcover : ∀ n, 2 ≤ n → 0 < f n → ∃ p ∈ rows, p.2 = f n ∧ p.1 ≤ n)
-    (n : ℕ) (x : ℤ) : FirstAt f n x ↔ (n, x) ∈ rows := by
-  constructor
-  · rintro ⟨hn, hx, hval, hmin⟩
-    obtain ⟨p, hp, hpval, hpbase⟩ := hcover n hn (hval ▸ hx)
-    obtain ⟨hp2, _, hpf⟩ := hwitness p hp
-    have heq : p.1 = n := by
-      by_contra h
-      exact hmin p.1 hp2 (by omega) (hpf.trans (hpval.trans hval))
-    have hx' : p.2 = x := hpval.trans hval
-    rwa [← heq, ← hx', Prod.eta]
-  · intro hp
-    obtain ⟨hn, hx, hval⟩ := hwitness (n, x) hp
-    refine ⟨hn, hx, hval, ?_⟩
-    intro k hk hkn hval'
-    obtain ⟨p, hp', hpval, hpbase⟩ := hcover k hk (hval' ▸ hx)
-    have hpair : p = (n, x) := List.inj_on_of_nodup_map hunique hp' hp (hpval.trans hval')
-    rw [hpair] at hpbase
-    exact (Nat.not_lt_of_ge hpbase) hkn
-
-private theorem earlier_even :
-    ∀ x ∈ evenOutputs, ∃ p ∈ primaryFirst.toFinset, p.2 = x ∧ p.1 ≤ 52 := by
+private lemma small_of_certificate {n : ℕ} (hn : 2 ≤ n) (h10 : n % 10 ≠ 0)
+    (hc : SmallCertificate n) :
+    a376446 n = smallExpected n := by
+  obtain ⟨hb, hbound, hcert, hout⟩ := hc
+  suffices hphase : ∀ j : Fin 4,
+      phaseDigit n (heightValue n + j.val) = smallDigit n (heightValue n + j.val) by
+    rw [← hout]
+    simp only [a376446, h10, if_false, heightValue_eq hb, smallOutput]
+    have h0 := hphase 0
+    have h1 := hphase 1
+    have h2 := hphase 2
+    have h3 := hphase 3
+    rw [show (0 : Fin 4).val = 0 by rfl, Nat.add_zero] at h0
+    rw [show (1 : Fin 4).val = 1 by rfl] at h1
+    rw [show (2 : Fin 4).val = 2 by rfl] at h2
+    rw [show (3 : Fin 4).val = 3 by rfl] at h3
+    rw [h0, h1, h2, h3]
+  intro j
+  let k := heightValue n + j.val
+  have hj : j.val < 4 := j.isLt
+  have hdiff := diffResidue_eq (k := k) hn (by dsimp only [k]; omega)
+  have heq : diffResidue n k = 10 ^ (phaseData n k).1 * (phaseData n k).2 :=
+    strip_eq _ _ _
+  rw [heq] at hdiff
+  exact phaseDigit_of_modEq hn (hcert j).2
+    (hdiff.of_dvd (pow_dvd_pow 10 (hcert j).1))
+
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 4096 in
+private lemma small_certificates :
+    ∀ n : Fin 53, 2 ≤ n.val → n.val % 10 ≠ 0 → SmallCertificate n.val := by
   decide +kernel
 
-private theorem earlier_primary (n : ℕ) (hn : 2 ≤ n) (hx : 0 < a376446 n) :
-    ∃ p ∈ primaryFirst, p.2 = a376446 n ∧ p.1 ≤ n := by
-  by_cases hn52 : n ≤ 52
-  · obtain ⟨p, hp, hval, hindex⟩ := small_outputs n hn hn52 hx
-    exact ⟨p, List.mem_toFinset.mp hp, hval, hindex⟩
-  have h10 : n % 10 ≠ 0 := by
-    intro h
-    rw [a376446, if_pos h] at hx
-    omega
-  obtain h | h | h := classify n hn h10
-  · obtain ⟨p, hp, hval, hindex⟩ := earlier_even _ h
-    exact ⟨p, List.mem_toFinset.mp hp, hval, by omega⟩
-  · exact ⟨(5, 5), by decide, h.symm, by omega⟩
-  · obtain ⟨p, hp, hval, hindex⟩ := equalValuation_lower h
-    have hsub : oddFirst ⊆ primaryFirst.toFinset := by decide +kernel
-    exact ⟨p, List.mem_toFinset.mp (hsub hp), hval, hindex⟩
-
-private theorem primary_to_combined :
-    ∀ p ∈ primaryFirst.toFinset, ∃ q ∈ combinedFirst.toFinset,
-      q.2 = p.2 ∧ q.1 ≤ p.1 := by
-  decide +kernel
-
-private theorem earlier_combined (n : ℕ) (hn : 2 ≤ n) (hx : 0 < combined n) :
-    ∃ p ∈ combinedFirst, p.2 = combined n ∧ p.1 ≤ n := by
+private lemma small_correct {n : ℕ} (hn : 2 ≤ n) (h53 : n < 53) :
+    a376446 n = smallExpected n := by
   by_cases h10 : n % 10 = 0
-  · rw [combined, if_pos h10]
-    by_cases he : n = 10
-    · subst n
-      exact ⟨(10, 1), by decide, by decide +kernel, by decide⟩
-    · have hh : 20 ≤ n := by omega
+  · have h : ∀ i : Fin 53, 2 ≤ i.val → i.val % 10 = 0 → smallExpected i.val = -1 := by
+      decide
+    rw [a376446, if_pos h10, h ⟨n, h53⟩ hn h10]
+  · exact small_of_certificate hn h10 (small_certificates ⟨n, h53⟩ hn h10)
+
+
+/-! ### Least representatives -/
+
+private def earlyFirst : List (ℕ × ℤ) := primaryFirst.take 17
+
+private def lateFirst : List (ℕ × ℤ) := primaryFirst.drop 17
+
+private lemma mem_primary_parts {p : ℕ × ℤ} :
+    p ∈ primaryFirst ↔ p ∈ earlyFirst ∨ p ∈ lateFirst := by
+  rw [← List.mem_append, show earlyFirst ++ lateFirst = primaryFirst from
+    List.take_append_drop 17 primaryFirst]
+
+private lemma early_table :
+    ∀ i : Fin earlyFirst.length, let p := earlyFirst.get i
+      2 ≤ p.1 ∧ p.1 < 53 ∧ smallExpected p.1 = p.2 := by decide
+
+private lemma small_cover_table :
+    ∀ i : Fin 53, 2 ≤ i.val → 0 < smallExpected i.val →
+      ∃ j : Fin earlyFirst.length, let p := earlyFirst.get j
+        p.1 ≤ i.val ∧ p.2 = smallExpected i.val := by decide
+
+private lemma late_table :
+    ∀ j : Fin lateFirst.length, let p := lateFirst.get j
+      ∃ (i : Fin 4) (m : Fin 10), m.val % 2 = 1 ∧ m.val % 5 ≠ 0 ∧
+        p.1 = 1 + 10 ^ (i.val + 2) * m.val ∧
+        p.2 = oddOutput m.val ((i.val + 2 + 3) % 4) := by decide
+
+private lemma late_cover_table :
+    ∀ (i : Fin 4) (m : Fin 10), m.val % 2 = 1 → m.val % 5 ≠ 0 →
+      ∃ j : Fin lateFirst.length, let p := lateFirst.get j
+        p.1 ≤ 1 + 10 ^ (i.val + 2) * m.val ∧
+        p.2 = oddOutput m.val ((i.val + 2 + 3) % 4) := by decide
+
+private lemma odd_cover {n : ℕ} {x : ℤ} (h : OddForm n x) :
+    ∃ t : ℕ, t ≤ n ∧ (t, x) ∈ lateFirst := by
+  obtain ⟨a, m, ha, hm2, hm5, hn, hx⟩ := h
+  let i : Fin 4 := ⟨(a - 2) % 4, Nat.mod_lt _ (by decide)⟩
+  let u : Fin 10 := ⟨m % 10, Nat.mod_lt _ (by decide)⟩
+  have hua : i.val + 2 ≤ a := by
+    have := Nat.mod_le (a - 2) 4
+    dsimp [i]
+    omega
+  have hum : u.val ≤ m := Nat.mod_le _ _
+  have hr : (i.val + 2 + 3) % 4 = (a + 3) % 4 := by dsimp [i]; omega
+  obtain ⟨j, hj, hjx⟩ := late_cover_table i u (by dsimp [u]; omega) (by dsimp [u]; omega)
+  have heq : (lateFirst.get j).2 = x := by rw [hjx, hr, hx]
+  have hle : (lateFirst.get j).1 ≤ n := by
+    rw [hn]
+    exact hj.trans (Nat.add_le_add_left
+      (Nat.mul_le_mul (Nat.pow_le_pow_right (by decide) hua) hum) 1)
+  refine ⟨(lateFirst.get j).1, hle, ?_⟩
+  rw [← heq, Prod.mk.eta]
+  exact List.get_mem _ _
+
+private lemma primary_correct {p : ℕ × ℤ} (hp : p ∈ primaryFirst) :
+    a376446 p.1 = p.2 := by
+  rcases mem_primary_parts.mp hp with he | hl
+  · obtain ⟨i, rfl⟩ := List.mem_iff_get.mp he
+    obtain ⟨hn, h53, hx⟩ := early_table i
+    exact (small_correct hn h53).trans hx
+  · obtain ⟨i, rfl⟩ := List.mem_iff_get.mp hl
+    obtain ⟨a, m, hm2, hm5, hn, hx⟩ := late_table i
+    rw [odd_evaluation hn (by omega) hm2 hm5, Nat.mod_eq_of_lt m.isLt, hx]
+
+private lemma primary_cover {n : ℕ} (hn : 2 ≤ n) (hx : 0 < a376446 n) :
+    ∃ t : ℕ, t ≤ n ∧ (t, a376446 n) ∈ primaryFirst := by
+  by_cases hn' : n < 53
+  · rw [small_correct hn hn'] at hx ⊢
+    obtain ⟨j, hj, hxj⟩ := small_cover_table ⟨n, hn'⟩ hn hx
+    refine ⟨(earlyFirst.get j).1, hj, mem_primary_parts.mpr (Or.inl ?_)⟩
+    rw [← hxj, Prod.mk.eta]
+    exact List.get_mem _ _
+  · have h10 : n % 10 ≠ 0 := by
+      intro h
+      rw [a376446, if_pos h] at hx
+      omega
+    rcases or_assoc.mpr (main_proof n hn h10) with h | h
+    · have hsub : insert 5 evenOutputs ⊆ (earlyFirst.map Prod.snd).toFinset := by decide
+      have hmem : a376446 n ∈ insert 5 evenOutputs := by
+        simpa only [Finset.mem_insert] using h
+      obtain ⟨p, hp, hpx⟩ := List.mem_map.mp (List.mem_toFinset.mp (hsub hmem))
+      obtain ⟨i, hi⟩ := List.mem_iff_get.mp hp
+      have h53 : p.1 < 53 := hi ▸ (early_table i).2.1
+      refine ⟨p.1, by omega, mem_primary_parts.mpr (Or.inl ?_)⟩
+      rw [← hpx, Prod.mk.eta]
+      exact hp
+    · obtain ⟨t, ht, htx⟩ := odd_cover h
+      exact ⟨t, ht, mem_primary_parts.mpr (Or.inr htx)⟩
+
+private lemma lastNonzero_times_ten {m : ℕ} (hm : 0 < m) :
+    lastNonzero (m * 10) = lastNonzero m := by
+  conv_lhs => rw [lastNonzero]
+  rw [if_neg (by omega), show m * 10 / 10 = m by omega]
+
+private lemma combined_small_multiple (n : ℕ) (hn : 0 < n) (hlt : n < 10) :
+    combined (n * 10) = if n = 5 then 5 else if n % 2 = 0 then 6 else 1 := by
+  rw [combined, if_pos (by omega), a377124]
+  simp only [lastNonzero_times_ten (show 0 < n * 10 by omega), lastNonzero_times_ten hn]
+  conv_lhs => rw [lastNonzero, if_pos (Or.inl hlt), Nat.mod_eq_of_lt hlt]
+
+private lemma combined_ten : combined 10 = 1 :=
+  combined_small_multiple 1 (by decide) (by decide)
+
+private lemma combined_twenty : combined 20 = 6 :=
+  combined_small_multiple 2 (by decide) (by decide)
+
+private lemma combined_correct {p : ℕ × ℤ} (hp : p ∈ combinedFirst) :
+    combined p.1 = p.2 := by
+  have h : ∀ i : Fin combinedFirst.length, let p := combinedFirst.get i
+      p = (10, 1) ∨ p = (20, 6) ∨ p ∈ primaryFirst ∧ p.1 % 10 ≠ 0 := by decide
+  obtain ⟨i, rfl⟩ := List.mem_iff_get.mp hp
+  rcases h i with he | he | ⟨hp, h10⟩
+  · rw [he]; exact combined_ten
+  · rw [he]; exact combined_twenty
+  · rw [combined, if_neg h10]
+    exact primary_correct hp
+
+private lemma combined_cover {n : ℕ} (hn : 2 ≤ n) (hx : 0 < combined n) :
+    ∃ t : ℕ, t ≤ n ∧ (t, combined n) ∈ combinedFirst := by
+  by_cases h10 : n % 10 = 0
+  · have hge : 10 ≤ n := by omega
+    have h : combined n = 1 ∨ combined n = 5 ∨ combined n = 6 := by
+      rw [combined, if_pos h10]
       unfold a377124
       dsimp only
-      split
-      · exact ⟨(5, 5), by decide, rfl, by omega⟩
-      · split
-        · exact ⟨(20, 6), by decide, rfl, hh⟩
-        · exact ⟨(10, 1), by decide, rfl, by omega⟩
+      split_ifs <;> simp
+    rcases h with he | he | he
+    · exact ⟨10, hge, he ▸ (by decide : (10, 1) ∈ combinedFirst)⟩
+    · exact ⟨5, by omega, he ▸ (by decide : (5, 5) ∈ combinedFirst)⟩
+    · have hn20 : 20 ≤ n := by
+        by_contra! hlt
+        have hn10 : n = 10 := by omega
+        rw [hn10, combined_ten] at he
+        omega
+      exact ⟨20, hn20, he ▸ (by decide : (20, 6) ∈ combinedFirst)⟩
   · rw [combined, if_neg h10] at hx ⊢
-    obtain ⟨p, hp, hval, hbase⟩ := earlier_primary n hn hx
-    obtain ⟨q, hq, hqval, hqbase⟩ := primary_to_combined p (List.mem_toFinset.mpr hp)
-    exact ⟨q, List.mem_toFinset.mp hq, hqval.trans hval, hqbase.trans hbase⟩
+    obtain ⟨t, ht, htx⟩ := primary_cover hn hx
+    have h : ∀ i : Fin primaryFirst.length, let p := primaryFirst.get i
+        (p.2 = 6 → 20 ≤ p.1) ∧ (p.2 ≠ 6 → p ∈ combinedFirst) := by decide
+    obtain ⟨i, hi⟩ := List.mem_iff_get.mp htx
+    have hh := h i
+    dsimp only at hh
+    rw [hi] at hh
+    by_cases h6 : a376446 n = 6
+    · refine ⟨20, le_trans (hh.1 h6) ht, ?_⟩
+      rw [h6]
+      decide
+    · exact ⟨t, ht, hh.2 h6⟩
 
-private theorem primary_witness :
-    ∀ p ∈ primaryFirst, 2 ≤ p.1 ∧ 0 < p.2 ∧ a376446 p.1 = p.2 := by
-  intro p hp
-  simp only [primaryFirst, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> subst p
-
-  · exact ⟨by decide, by decide, phase_2⟩
-
-  · exact ⟨by decide, by decide, phase_3⟩
-
-  · exact ⟨by decide, by decide, phase_4⟩
-
-  · exact ⟨by decide, by decide, phase_5⟩
-
-  · exact ⟨by decide, by decide, phase_6⟩
-
-  · exact ⟨by decide, by decide, phase_7⟩
-
-  · exact ⟨by decide, by decide, phase_9⟩
-
-  · exact ⟨by decide, by decide, phase_11⟩
-
-  · exact ⟨by decide, by decide, phase_13⟩
-
-  · exact ⟨by decide, by decide, phase_16⟩
-
-  · exact ⟨by decide, by decide, phase_18⟩
-
-  · exact ⟨by decide, by decide, phase_19⟩
-
-  · exact ⟨by decide, by decide, phase_27⟩
-
-  · exact ⟨by decide, by decide, phase_28⟩
-
-  · exact ⟨by decide, by decide, phase_32⟩
-
-  · exact ⟨by decide, by decide, phase_33⟩
-
-  · exact ⟨by decide, by decide, phase_52⟩
-
-  · exact ⟨by decide, by decide, phase_101⟩
-
-  · exact ⟨by decide, by decide, phase_301⟩
-
-  · exact ⟨by decide, by decide, phase_701⟩
-
-  · exact ⟨by decide, by decide, phase_901⟩
-
-  · exact ⟨by decide, by decide, phase_3001⟩
-
-  · exact ⟨by decide, by decide, phase_7001⟩
-
-  · exact ⟨by decide, by decide, phase_9001⟩
-
-  · exact ⟨by decide, by decide, phase_30001⟩
-
-  · exact ⟨by decide, by decide, phase_70001⟩
-
-  · exact ⟨by decide, by decide, phase_300001⟩
-
-  · exact ⟨by decide, by decide, phase_700001⟩
-
-private theorem combined_witness :
-    ∀ p ∈ combinedFirst, 2 ≤ p.1 ∧ 0 < p.2 ∧ combined p.1 = p.2 := by
-  intro p hp
-  simp only [combinedFirst, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h | h <;> subst p
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_2⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_3⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_4⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_5⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_6⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_7⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_9⟩
-
-  · exact ⟨by decide, by decide, by decide +kernel⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_11⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_13⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_16⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_18⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_19⟩
-
-  · exact ⟨by decide, by decide, by decide +kernel⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_27⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_28⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_32⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_33⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_101⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_301⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_701⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_901⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_3001⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_7001⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_9001⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_30001⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_70001⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_300001⟩
-
-  · exact ⟨by decide, by decide, by rw [combined, if_neg (by decide)]; exact phase_700001⟩
-
-theorem solution :
-    (∀ n x, FirstAt a376446 n x ↔ (n, x) ∈ primaryFirst) ∧
-    (∀ n x, FirstAt combined n x ↔ (n, x) ∈ combinedFirst) := by
-  exact ⟨first_at_iff _ _ (by decide) primary_witness earlier_primary,
-    first_at_iff _ _ (by decide) combined_witness earlier_combined⟩
+private lemma first_iff_of_cover (f : ℕ → ℤ) (L : List (ℕ × ℤ))
+    (hpos : ∀ p ∈ L, 2 ≤ p.1 ∧ 0 < p.2)
+    (hcorrect : ∀ p ∈ L, f p.1 = p.2)
+    (huniq : ∀ i j : Fin L.length, (L.get i).2 = (L.get j).2 → (L.get i).1 = (L.get j).1)
+    (hcover : ∀ n, 2 ≤ n → 0 < f n → ∃ t, t ≤ n ∧ (t, f n) ∈ L)
+    (n : ℕ) (x : ℤ) : FirstAt f n x ↔ (n, x) ∈ L := by
+  constructor
+  · rintro ⟨hn, hx, hfx, hfirst⟩
+    obtain ⟨t, htn, ht⟩ := hcover n hn (hfx ▸ hx)
+    rw [hfx] at ht
+    have htn' : t = n := by
+      by_contra hne
+      exact hfirst t (hpos _ ht).1 (by omega) (hcorrect _ ht)
+    simpa [htn'] using ht
+  · intro hn
+    obtain ⟨hn2, hx⟩ := hpos _ hn
+    refine ⟨hn2, hx, hcorrect _ hn, fun k hk hkn hkx => ?_⟩
+    obtain ⟨t, htk, ht⟩ := hcover k hk (hkx ▸ hx)
+    rw [hkx] at ht
+    obtain ⟨i, hi⟩ := List.mem_iff_get.mp ht
+    obtain ⟨j, hj⟩ := List.mem_iff_get.mp hn
+    have hij := huniq i j (by rw [hi, hj])
+    rw [hi, hj] at hij
+    change t = n at hij
+    omega
 
 end A378421Proof
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a378421.main := A378421Proof.solution
+theorem OMA.solution : type_of% @OMA.S_oeis_a378421.main := by
+  open A378421Proof in
+  constructor
+  · apply first_iff_of_cover a376446 primaryFirst
+    · rw [List.forall_mem_iff_get]
+      decide
+    · exact fun _ => primary_correct
+    · decide
+    · exact fun _ => primary_cover
+  · apply first_iff_of_cover combined combinedFirst
+    · rw [List.forall_mem_iff_get]
+      decide
+    · exact fun _ => combined_correct
+    · decide
+    · exact fun _ => combined_cover

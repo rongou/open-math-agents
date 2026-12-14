@@ -57,9 +57,9 @@ theorem a212495_even_card (k : ℕ) : 6 ^ k ≤ #{x ∈ range (11 ^ k) | evenDig
       rintro ⟨a, b⟩ ha ⟨c, e⟩ hc hEq
       simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe] at ha hc
       have ha1 : a < 11 := by
-        have := ha.1; simp only [D, Finset.mem_insert, Finset.mem_singleton] at this; omega
+        have := ha.1; simp [D] at this; omega
       have hc1 : c < 11 := by
-        have := hc.1; simp only [D, Finset.mem_insert, Finset.mem_singleton] at this; omega
+        have := hc.1; simp [D] at this; omega
       simp only at hEq
       have h1 : a = c := by omega
       have h2 : b = e := by omega
@@ -69,11 +69,11 @@ theorem a212495_even_card (k : ℕ) : 6 ^ k ≤ #{x ∈ range (11 ^ k) | evenDig
       rintro ⟨a, b⟩ hp
       rw [Finset.mem_product] at hp
       obtain ⟨ha, hb⟩ := hp
-      simp only [E, Finset.mem_filter, Finset.mem_range] at hb
+      simp [E] at hb
       have ha' : a < 11 ∧ Even a := by
-        simp only [D, Finset.mem_insert, Finset.mem_singleton] at ha
+        simp [D] at ha
         rcases ha with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
-      simp only [Finset.mem_filter, Finset.mem_range]
+      simp
       refine ⟨?_, a212495_even_step a b ha'.1 ha'.2 hb.2⟩
       rw [pow_succ]; nlinarith [ha'.1, hb.1]
     have := Finset.card_le_card_of_injOn _ hmaps hinj
@@ -94,7 +94,7 @@ theorem a212495_odd_card (k : ℕ) : 4 * #{x ∈ range (11 ^ k) | oddDigits x} +
     have hsub : ({x ∈ range (11 ^ (k + 1)) | oddDigits x} : Finset ℕ) ⊆
         (D ×ˢ (insert 0 O)).image (fun p : ℕ × ℕ => p.1 + 11 * p.2) := by
       intro n hn
-      simp only [Finset.mem_filter, Finset.mem_range] at hn
+      simp at hn
       obtain ⟨hlt, hpos, hod⟩ := hn
       rw [Finset.mem_image]
       refine ⟨(n % 11, n / 11), ?_, by simp only; omega⟩
@@ -102,7 +102,7 @@ theorem a212495_odd_card (k : ℕ) : 4 * #{x ∈ range (11 ^ k) | oddDigits x} +
       have hdig := Nat.digits_def' (b := 11) (by norm_num) hpos
       have hodd : Odd (n % 11) := hod _ (by rw [hdig]; exact List.mem_cons_self)
       constructor
-      · simp only [D, Finset.mem_insert, Finset.mem_singleton]
+      · simp [D]
         have : n % 11 < 11 := Nat.mod_lt _ (by norm_num)
         obtain ⟨j, hj⟩ := hodd
         omega
@@ -110,7 +110,7 @@ theorem a212495_odd_card (k : ℕ) : 4 * #{x ∈ range (11 ^ k) | oddDigits x} +
         by_cases h0 : n / 11 = 0
         · left; exact h0
         · right
-          simp only [O, Finset.mem_filter, Finset.mem_range]
+          simp [O]
           refine ⟨?_, Nat.pos_of_ne_zero h0, fun d hd => hod d ?_⟩
           · rw [pow_succ] at hlt; exact (Nat.div_lt_iff_lt_mul (by norm_num)).2 hlt
           · rw [hdig]; exact List.mem_cons_of_mem (n % 11) hd

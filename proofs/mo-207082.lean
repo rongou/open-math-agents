@@ -1,255 +1,195 @@
 import OMAStatements.S_mo_207082
-import Mathlib
-
-namespace OMA.P_mo_207082
 
 open OMA.S_mo_207082
+open scoped BigOperators
+open Asymptotics Filter
 
-noncomputable def sq {d : ℕ} (x : Fin d → ℤ) : ℝ := ∑ i, ((x i : ℝ)) ^ 2
+noncomputable def moEnergy {d : ℕ} (x : Fin d → ℤ) : ℝ :=
+  ∑ i, (x i : ℝ) ^ 2
 
-def cb (d N : ℕ) (x : Fin d → ℤ) : Prop := ∀ i, |x i| ≤ (N : ℤ) + 1
+lemma moEnergy_nonneg {d : ℕ} (x : Fin d → ℤ) : 0 ≤ moEnergy x :=
+  Finset.sum_nonneg fun _ _ => sq_nonneg _
 
-noncomputable def T (d N : ℕ) (n : ℕ) (x : Fin d → ℤ) : ℝ :=
+lemma moEnergy_pair {d : ℕ} (x : Fin d → ℤ) (i : Fin d) :
+    moEnergy (x + step (i, true)) + moEnergy (x + step (i, false)) =
+      2 * moEnergy x + 2 := by
+  classical
+  unfold moEnergy
+  rw [← Finset.sum_add_distrib, Finset.mul_sum]
+  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i),
+    ← Finset.sum_erase_add (f := fun j : Fin d => 2 * (x j : ℝ) ^ 2) _ (Finset.mem_univ i)]
+  have he : ∀ j ∈ (Finset.univ : Finset (Fin d)).erase i,
+      ((x + step (i, true)) j : ℝ) ^ 2 + ((x + step (i, false)) j : ℝ) ^ 2 =
+        2 * (x j : ℝ) ^ 2 := by
+    intro j hj
+    have hji := (Finset.mem_erase.mp hj).1
+    simp [step, Pi.add_apply, Pi.single_eq_of_ne hji]
+    ring
+  rw [Finset.sum_congr rfl he]
+  simp [step, Pi.add_apply, Int.cast_add]
+  ring
+
+lemma moAverage_const {d : ℕ} (hd : 1 ≤ d) (a : ℝ) :
+    (1 / (2 * d : ℝ)) * (∑ _s : Fin d × Bool, a) = a := by
+  have hd' : (d : ℝ) ≠ 0 := by exact_mod_cast (show d ≠ 0 by omega)
+  simp [Fintype.card_prod]
+  field_simp
+
+lemma moEnergy_average {d : ℕ} (hd : 1 ≤ d) (x : Fin d → ℤ) :
+    (1 / (2 * d : ℝ)) * (∑ s : Fin d × Bool, moEnergy (x + step s)) =
+      moEnergy x + 1 := by
+  classical
+  rw [Fintype.sum_prod_type]
+  simp only [Fintype.sum_bool, moEnergy_pair, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul]
+  have hd' : (d : ℝ) ≠ 0 := by exact_mod_cast (show d ≠ 0 by omega)
+  field_simp
+
+lemma moStep_box {d N : ℕ} {x : Fin d → ℤ} (hx : inBox d N x)
+    (s : Fin d × Bool) : inBox d (N + 1) (x + step s) := by
+  intro i
+  have hs : |step s i| ≤ (1 : ℤ) := by
+    rcases s with ⟨j, b⟩
+    by_cases h : i = j
+    · subst i
+      cases b <;> simp [step]
+    · simp [step, Pi.single_eq_of_ne h]
+  simpa [Pi.add_apply, Nat.cast_add] using
+    (abs_add_le (x i) (step s i)).trans (add_le_add (hx i) hs)
+
+lemma moEnergy_box {d N : ℕ} {x : Fin d → ℤ} (hx : inBox d N x) :
+    moEnergy x ≤ (d : ℝ) * (N : ℝ) ^ 2 := by
+  calc
+    moEnergy x ≤ ∑ _i : Fin d, (N : ℝ) ^ 2 := by
+      apply Finset.sum_le_sum
+      intro i _
+      have hi : |(x i : ℝ)| ≤ (N : ℝ) := by exact_mod_cast hx i
+      calc
+        (x i : ℝ) ^ 2 = |(x i : ℝ)| ^ 2 := (sq_abs _).symm
+        _ ≤ (N : ℝ) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) hi 2
+    _ = _ := by simp
+
+lemma moEnergy_outside {d N : ℕ} {x : Fin d → ℤ} (hx : ¬ inBox d N x) :
+    (N : ℝ) ^ 2 ≤ moEnergy x := by
+  classical
+  change ¬ (∀ i : Fin d, |x i| ≤ (N : ℤ)) at hx
+  push Not at hx
+  obtain ⟨i, hi⟩ := hx
+  have hi' : (N : ℝ) ≤ |(x i : ℝ)| := by exact_mod_cast hi.le
+  calc
+    (N : ℝ) ^ 2 ≤ |(x i : ℝ)| ^ 2 := pow_le_pow_left₀ (Nat.cast_nonneg _) hi' 2
+    _ = (x i : ℝ) ^ 2 := sq_abs _
+    _ ≤ moEnergy x := Finset.single_le_sum (fun j _ => sq_nonneg (x j : ℝ)) (Finset.mem_univ i)
+
+noncomputable def moTime (d N n : ℕ) (x : Fin d → ℤ) : ℝ :=
   ∑ k ∈ Finset.range n, surv d N k x
 
-theorem sq_nonneg' {d : ℕ} (x : Fin d → ℤ) : 0 ≤ sq x :=
-  Finset.sum_nonneg (fun i _ => sq_nonneg _)
+lemma moTime_outside {d N : ℕ} {x : Fin d → ℤ} (hx : ¬ inBox d N x) (n : ℕ) :
+    moTime d N n x = 0 := by
+  apply Finset.sum_eq_zero
+  intro k _
+  cases k <;> simp [surv, hx]
 
-theorem sq_step {d : ℕ} (x : Fin d → ℤ) (i : Fin d) (b : Bool) :
-    sq (x + step (i, b)) = sq x + 2 * (x i : ℝ) * (if b then 1 else -1) + 1 := by
-  unfold sq
-  have key : ∀ j, ((((x + step (i, b)) j : ℤ) : ℝ)) ^ 2 =
-      (x j : ℝ) ^ 2 + (if j = i then 2 * (x i : ℝ) * (if b then 1 else -1) + 1 else 0) := by
-    intro j
-    by_cases h : j = i
-    · subst h
-      cases b <;> simp [step] <;> ring
-    · simp [step, Pi.single_apply, h]
-  rw [Finset.sum_congr rfl (fun j _ => key j), Finset.sum_add_distrib, Finset.sum_ite_eq']
-  simp only [Finset.mem_univ, if_true]
-  ring
+lemma moTime_succ {d N : ℕ} {x : Fin d → ℤ} (hx : inBox d N x) (n : ℕ) :
+    moTime d N (n + 1) x =
+      1 + (1 / (2 * d : ℝ)) * ∑ s : Fin d × Bool, moTime d N n (x + step s) := by
+  unfold moTime
+  rw [Finset.sum_range_succ']
+  simp only [surv, if_pos hx]
+  simp only [Finset.mul_sum]
+  rw [Finset.sum_comm, add_comm]
 
-theorem sum_sq_step {d : ℕ} (x : Fin d → ℤ) :
-    ∑ s : Fin d × Bool, sq (x + step s) = 2 * d * (sq x + 1) := by
-  rw [Fintype.sum_prod_type]
-  simp only [sq_step, Fintype.sum_bool, if_true]
-  simp only [Bool.false_eq_true, if_false]
-  have : ∀ i : Fin d, (sq x + 2 * (x i : ℝ) * 1 + 1 + (sq x + 2 * (x i : ℝ) * (-1) + 1))
-      = 2 * (sq x + 1) := fun i => by ring
-  rw [Finset.sum_congr rfl (fun i _ => this i)]
-  simp [Finset.sum_const, Finset.card_univ]
-  ring
-
-theorem surv_succ_in {d N : ℕ} {x : Fin d → ℤ} (h : inBox d N x) (k : ℕ) :
-    surv d N (k + 1) x = (1 / (2 * d : ℝ)) * ∑ s : Fin d × Bool, surv d N k (x + step s) := by
-  rw [surv, if_pos h]
-
-theorem surv_zero_in {d N : ℕ} {x : Fin d → ℤ} (h : inBox d N x) : surv d N 0 x = 1 := by
-  rw [surv, if_pos h]
-
-theorem surv_out {d N : ℕ} {x : Fin d → ℤ} (h : ¬ inBox d N x) (k : ℕ) : surv d N k x = 0 := by
-  cases k with
-  | zero => rw [surv, if_neg h]
-  | succ k => rw [surv, if_neg h]
-
-theorem surv_nonneg (d N : ℕ) : ∀ k (x : Fin d → ℤ), 0 ≤ surv d N k x := by
-  intro k
-  induction k with
-  | zero => intro x; rw [surv]; split_ifs <;> norm_num
-  | succ k ih =>
-    intro x
+lemma moSurv_nonneg (d N n : ℕ) (x : Fin d → ℤ) :
+    0 ≤ surv d N n x := by
+  induction n generalizing x with
+  | zero =>
     rw [surv]
-    split_ifs
-    · apply mul_nonneg
-      · positivity
-      · exact Finset.sum_nonneg (fun s _ => ih _)
-    · exact le_refl _
-
-theorem T_out {d N : ℕ} {x : Fin d → ℤ} (h : ¬ inBox d N x) (n : ℕ) : T d N n x = 0 := by
-  unfold T
-  exact Finset.sum_eq_zero (fun k _ => surv_out h k)
-
-theorem T_succ_in {d N : ℕ} {x : Fin d → ℤ} (h : inBox d N x) (n : ℕ) :
-    T d N (n + 1) x = 1 + (1 / (2 * d : ℝ)) * ∑ s : Fin d × Bool, T d N n (x + step s) := by
-  unfold T
-  rw [Finset.sum_range_succ', surv_zero_in h]
-  simp only [surv_succ_in h]
-  rw [← Finset.mul_sum, Finset.sum_comm]
-  ring
-
-theorem cb_step {d N : ℕ} {x : Fin d → ℤ} (h : inBox d N x) (s : Fin d × Bool) :
-    cb d N (x + step s) := by
-  intro j
-  obtain ⟨h1, h2⟩ := abs_le.mp (h j)
-  obtain ⟨i, b⟩ := s
-  simp only [Pi.add_apply, step, Pi.single_apply]
-  split_ifs <;> exact abs_le.mpr ⟨by omega, by omega⟩
-
-theorem sq_le_of_cb {d N : ℕ} {x : Fin d → ℤ} (h : cb d N x) :
-    sq x ≤ d * ((N : ℝ) + 1) ^ 2 := by
-  unfold sq
-  have : ∀ i, ((x i : ℝ)) ^ 2 ≤ ((N : ℝ) + 1) ^ 2 := by
-    intro i
-    have h' : |(x i : ℝ)| ≤ (N : ℝ) + 1 := by exact_mod_cast h i
-    obtain ⟨a1, a2⟩ := abs_le.mp h'
-    nlinarith
-  calc ∑ i, ((x i : ℝ)) ^ 2 ≤ ∑ _i : Fin d, ((N : ℝ) + 1) ^ 2 :=
-        Finset.sum_le_sum (fun i _ => this i)
-    _ = d * ((N : ℝ) + 1) ^ 2 := by simp [Finset.sum_const, Finset.card_univ]
-
-theorem le_sq_of_cb_out {d N : ℕ} {x : Fin d → ℤ} (h : cb d N x) (ho : ¬ inBox d N x) :
-    ((N : ℝ) + 1) ^ 2 ≤ sq x := by
-  have : ∃ i, ¬ |x i| ≤ (N : ℤ) := by
-    by_contra hc
-    push Not at hc
-    exact ho hc
-  obtain ⟨i, hi⟩ := this
-  have heq : |x i| = (N : ℤ) + 1 := by have := h i; omega
-  have h3 : (x i) ^ 2 = ((N : ℤ) + 1) ^ 2 := by rw [← sq_abs, heq]
-  have h4 : ((x i : ℝ)) ^ 2 = ((N : ℝ) + 1) ^ 2 := by exact_mod_cast h3
-  unfold sq
-  rw [← h4]
-  exact Finset.single_le_sum (f := fun j => ((x j : ℝ)) ^ 2) (fun j _ => sq_nonneg _)
-    (Finset.mem_univ i)
-
-theorem upper {d N : ℕ} (hd : 1 ≤ d) :
-    ∀ n (x : Fin d → ℤ), cb d N x → T d N n x ≤ d * ((N : ℝ) + 1) ^ 2 - sq x := by
-  have hdR : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  intro n
-  induction n with
-  | zero =>
-    intro x hx
-    have := sq_le_of_cb hx
-    simp [T]
-    linarith
+    split <;> norm_num
   | succ n ih =>
-    intro x hx
-    by_cases hb : inBox d N x
-    · rw [T_succ_in hb]
-      have hS : ∑ s : Fin d × Bool, T d N n (x + step s) ≤
-          ∑ s : Fin d × Bool, (d * ((N : ℝ) + 1) ^ 2 - sq (x + step s)) :=
-        Finset.sum_le_sum (fun s _ => ih _ (cb_step hb s))
-      rw [Finset.sum_sub_distrib, sum_sq_step] at hS
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
-        Fintype.card_bool, nsmul_eq_mul] at hS
-      push_cast at hS
-      have hc : (1 / (2 * d : ℝ)) * (2 * d) = 1 := by field_simp
-      have hpos : 0 ≤ (1 / (2 * d : ℝ)) := by positivity
-      have := mul_le_mul_of_nonneg_left hS hpos
-      have e : (1 / (2 * d : ℝ)) * ((d : ℝ) * 2 * (d * ((N : ℝ) + 1) ^ 2) - 2 * d * (sq x + 1))
-          = (1 / (2 * d : ℝ)) * (2 * d) * (d * ((N : ℝ) + 1) ^ 2 - sq x - 1) := by ring
-      rw [e, hc] at this
-      linarith
-    · rw [T_out hb]
-      have := sq_le_of_cb hx
-      linarith
+    rw [surv]
+    split
+    · exact mul_nonneg (by positivity) (Finset.sum_nonneg fun s _ => ih _)
+    · exact le_rfl
 
-theorem lower {d N : ℕ} (hd : 1 ≤ d) :
-    ∀ n (x : Fin d → ℤ), cb d N x →
-      ((N : ℝ) + 1) ^ 2 * (1 - surv d N n x) ≤ T d N n x + sq x := by
-  have hdR : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  intro n
-  induction n with
+lemma moTime_upper {d : ℕ} (hd : 1 ≤ d) (N n : ℕ) (x : Fin d → ℤ)
+    (hx : inBox d (N + 1) x) :
+    moTime d N n x + moEnergy x ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 := by
+  induction n generalizing x with
   | zero =>
-    intro x hx
-    by_cases hb : inBox d N x
-    · rw [surv_zero_in hb]
-      simp [T]
-      exact sq_nonneg' x
-    · rw [surv_out hb, T_out hb]
-      have := le_sq_of_cb_out hx hb
-      linarith
+    simpa [moTime] using moEnergy_box hx
   | succ n ih =>
-    intro x hx
-    by_cases hb : inBox d N x
-    · rw [T_succ_in hb, surv_succ_in hb]
-      have hS : ∑ s : Fin d × Bool, ((N : ℝ) + 1) ^ 2 * (1 - surv d N n (x + step s)) ≤
-          ∑ s : Fin d × Bool, (T d N n (x + step s) + sq (x + step s)) :=
-        Finset.sum_le_sum (fun s _ => ih _ (cb_step hb s))
-      rw [Finset.sum_add_distrib, sum_sq_step, ← Finset.mul_sum, Finset.sum_sub_distrib] at hS
-      simp only [Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
-        Fintype.card_bool, nsmul_eq_mul] at hS
-      push_cast at hS
-      have hc : (1 / (2 * d : ℝ)) * (2 * d) = 1 := by field_simp
-      have hpos : 0 ≤ (1 / (2 * d : ℝ)) := by positivity
-      have := mul_le_mul_of_nonneg_left hS hpos
-      set S1 := ∑ s : Fin d × Bool, surv d N n (x + step s)
-      set S2 := ∑ s : Fin d × Bool, T d N n (x + step s)
-      have e1 : (1 / (2 * d : ℝ)) * (((N : ℝ) + 1) ^ 2 * ((d : ℝ) * 2 * 1 - S1)) =
-          ((N : ℝ) + 1) ^ 2 * ((1 / (2 * d : ℝ)) * (2 * d)) -
-            ((N : ℝ) + 1) ^ 2 * ((1 / (2 * d : ℝ)) * S1) := by ring
-      have e2 : (1 / (2 * d : ℝ)) * (S2 + 2 * d * (sq x + 1)) =
-          (1 / (2 * d : ℝ)) * S2 + (1 / (2 * d : ℝ)) * (2 * d) * (sq x + 1) := by ring
-      rw [e1, e2, hc] at this
-      nlinarith
-    · rw [surv_out hb, T_out hb]
-      have := le_sq_of_cb_out hx hb
+    by_cases h : inBox d N x
+    · rw [moTime_succ h]
+      have hav := moEnergy_average hd x
+      have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin d × Bool)))
+        (fun s _ => ih (x + step s) (moStep_box h s))
+      have hh := mul_le_mul_of_nonneg_left hsum
+        (show 0 ≤ (1 / (2 * d : ℝ)) by positivity)
+      rw [Finset.sum_add_distrib, mul_add, hav, moAverage_const hd] at hh
       linarith
+    · simpa [moTime_outside h, Nat.cast_add] using moEnergy_box hx
 
-theorem cb_zero (d N : ℕ) : cb d N (0 : Fin d → ℤ) := by
-  intro i; simp; omega
+lemma moTime_lower {d : ℕ} (hd : 1 ≤ d) (N n : ℕ) (x : Fin d → ℤ) :
+    (N : ℝ) ^ 2 * (1 - surv d N n x) ≤ moTime d N n x + moEnergy x := by
+  induction n generalizing x with
+  | zero =>
+    by_cases h : inBox d N x
+    · rw [surv, if_pos h]
+      simpa [moTime] using moEnergy_nonneg x
+    · rw [surv, if_neg h]
+      simpa [moTime] using moEnergy_outside h
+  | succ n ih =>
+    by_cases h : inBox d N x
+    · rw [moTime_succ h, surv, if_pos h]
+      have hsum := Finset.sum_le_sum (s := (Finset.univ : Finset (Fin d × Bool)))
+        (fun s _ => ih (x + step s))
+      have hh := mul_le_mul_of_nonneg_left hsum
+        (show 0 ≤ (1 / (2 * d : ℝ)) by positivity)
+      simp only [mul_sub, mul_one, Finset.sum_sub_distrib, ← Finset.mul_sum,
+        Finset.sum_add_distrib] at hh
+      rw [mul_add, moEnergy_average hd x, moAverage_const hd] at hh
+      nlinarith only [hh]
+    · rw [surv, if_neg h, moTime_outside h]
+      simpa using moEnergy_outside h
 
-theorem sq_zero' (d : ℕ) : sq (0 : Fin d → ℤ) = 0 := by simp [sq]
+lemma moTime_bounds {d : ℕ} (hd : 1 ≤ d) (N : ℕ) :
+    Summable (fun n => surv d N n 0) ∧
+      (N : ℝ) ^ 2 ≤ expectedExitTime d N ∧
+      expectedExitTime d N ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 := by
+  have hz : moEnergy (0 : Fin d → ℤ) = 0 := by simp [moEnergy]
+  have hu (n : ℕ) : moTime d N n 0 ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 := by
+    simpa [hz] using moTime_upper hd N n 0 (by intro i; simp; positivity)
+  have hs : Summable (fun n => surv d N n 0) :=
+    summable_of_sum_range_le (fun n => moSurv_nonneg d N n 0) hu
+  refine ⟨hs, ?_, ?_⟩
+  · have hl (n : ℕ) : (N : ℝ) ^ 2 * (1 - surv d N n 0) ≤ moTime d N n 0 := by
+      simpa [hz] using moTime_lower hd N n 0
+    have ht := hs.tendsto_atTop_zero
+    have ht' : Tendsto (fun n => (N : ℝ) ^ 2 * (1 - surv d N n 0)) atTop
+        (nhds ((N : ℝ) ^ 2)) := by
+      simpa using (tendsto_const_nhds (x := (N : ℝ) ^ 2)).mul
+        ((tendsto_const_nhds (x := (1 : ℝ))).sub ht)
+    exact le_of_tendsto_of_tendsto ht' hs.hasSum.tendsto_sum_nat
+      (Eventually.of_forall hl)
+  · exact le_of_tendsto hs.hasSum.tendsto_sum_nat (Eventually.of_forall hu)
 
-theorem summ {d : ℕ} (hd : 1 ≤ d) (N : ℕ) : Summable (fun n : ℕ => surv d N n 0) := by
-  apply summable_of_sum_range_le (c := d * ((N : ℝ) + 1) ^ 2)
-  · intro n; exact surv_nonneg d N n 0
-  · intro n
-    have := upper hd (N := N) n 0 (cb_zero d N)
-    rw [sq_zero'] at this
-    simpa [T] using this
-
-theorem E_upper {d : ℕ} (hd : 1 ≤ d) (N : ℕ) :
-    expectedExitTime d N ≤ d * ((N : ℝ) + 1) ^ 2 := by
-  unfold expectedExitTime
-  apply Real.tsum_le_of_sum_range_le
-  · intro n; exact surv_nonneg d N n 0
-  · intro n
-    have := upper hd (N := N) n 0 (cb_zero d N)
-    rw [sq_zero'] at this
-    simpa [T] using this
-
-theorem E_lower {d : ℕ} (hd : 1 ≤ d) (N : ℕ) :
-    ((N : ℝ) + 1) ^ 2 ≤ expectedExitTime d N := by
-  unfold expectedExitTime
-  have hs := summ hd N
-  have ht : Filter.Tendsto (fun n : ℕ => ((N : ℝ) + 1) ^ 2 * (1 - surv d N n 0))
-      Filter.atTop (nhds (((N : ℝ) + 1) ^ 2 * (1 - 0))) :=
-    (hs.tendsto_atTop_zero.const_sub 1).const_mul _
-  rw [sub_zero, mul_one] at ht
-  apply le_of_tendsto' ht
-  intro n
-  have h1 := lower hd (N := N) n 0 (cb_zero d N)
-  rw [sq_zero', add_zero] at h1
-  have h2 : T d N n 0 ≤ ∑' k, surv d N k 0 :=
-    hs.sum_le_tsum (Finset.range n) (fun k _ => surv_nonneg d N k 0)
-  linarith
-
-end OMA.P_mo_207082
-
-open OMA.P_mo_207082 in
 theorem OMA.solution : type_of% @OMA.S_mo_207082.main := by
   intro d hd
-  refine ⟨fun N => summ hd N, ?_⟩
-  have hdR : (1 : ℝ) ≤ d := by exact_mod_cast hd
-  refine ⟨?_, ?_⟩
-  · apply Asymptotics.IsBigO.of_bound (4 * d)
-    filter_upwards [Filter.eventually_ge_atTop 1] with N hN
-    have hN' : (1 : ℝ) ≤ N := by exact_mod_cast hN
-    have h1 := E_upper hd N
-    have h0 := E_lower hd N
-    have hE : 0 ≤ OMA.S_mo_207082.expectedExitTime d N := le_trans (by positivity) h0
-    have hq : ((N : ℝ) + 1) ^ 2 ≤ 4 * (N : ℝ) ^ 2 := by nlinarith
-    have hq2 : (d : ℝ) * ((N : ℝ) + 1) ^ 2 ≤ (d : ℝ) * (4 * (N : ℝ) ^ 2) :=
-      mul_le_mul_of_nonneg_left hq (by positivity)
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hE,
-      abs_of_nonneg (by positivity : (0 : ℝ) ≤ (N : ℝ) ^ 2)]
-    linarith
-  · apply Asymptotics.IsBigO.of_bound 1
-    filter_upwards with N
-    have h0 := E_lower hd N
-    have hE : 0 ≤ OMA.S_mo_207082.expectedExitTime d N := le_trans (by positivity) h0
-    have hq : (N : ℝ) ^ 2 ≤ ((N : ℝ) + 1) ^ 2 := by nlinarith [(Nat.cast_nonneg N : (0:ℝ) ≤ N)]
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg hE,
-      abs_of_nonneg (by positivity : (0 : ℝ) ≤ (N : ℝ) ^ 2)]
-    linarith
+  refine ⟨fun N => (moTime_bounds hd N).1, ?_⟩
+  refine ⟨IsBigO.of_bound (4 * (d : ℝ)) ?_, IsBigO.of_bound 1 ?_⟩
+  · filter_upwards [eventually_ge_atTop (1 : ℕ)] with N hN
+    obtain ⟨_, hl, hu⟩ := moTime_bounds hd N
+    have hn : (1 : ℝ) ≤ (N : ℝ) := by exact_mod_cast hN
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg ((sq_nonneg _).trans hl),
+      abs_of_nonneg (sq_nonneg _)]
+    calc
+      expectedExitTime d N ≤ (d : ℝ) * ((N : ℝ) + 1) ^ 2 := hu
+      _ ≤ (d : ℝ) * (2 * (N : ℝ)) ^ 2 :=
+        mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) (by linarith) 2)
+          (Nat.cast_nonneg _)
+      _ = _ := by ring
+  · filter_upwards [] with N
+    have hl := (moTime_bounds hd N).2.1
+    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _),
+      abs_of_nonneg ((sq_nonneg _).trans hl), one_mul]
+    exact hl

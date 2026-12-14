@@ -11,120 +11,92 @@ open OMA.S_oeis_a266491
 
 def s (n : ℕ) : ℤ := if n % 4 < 2 then 1 else 2
 
-def diff : ℕ → ℕ → ℤ
+def d : ℕ → ℕ → ℤ
   | 0, n => s n
-  | i + 1, n => diff i (n + 1) - diff i n
+  | i + 1, n => d i (n + 1) - d i n
 
-lemma shift_two (n : ℕ) : s (n + 2) + s n = 3 := by
+lemma t (n : ℕ) : s (n + 2) + s n = 3 := by
   unfold s
   split_ifs <;> omega
 
-lemma anti (i n : ℕ) : diff (i + 1) (n + 2) = - diff (i + 1) n := by
+lemma a (i n : ℕ) : d (i + 1) (n + 2) = -d (i + 1) n := by
   induction i generalizing n with
   | zero =>
-    change s (n + 1 + 2) - s (n + 2) = -(s (n + 1) - s n)
-    linarith only [shift_two n, shift_two (n + 1)]
+    simp only [d]
+    linarith only [t n, t (n + 1)]
   | succ i ih =>
-    change diff (i + 1) (n + 1 + 2) - diff (i + 1) (n + 2) =
-      -(diff (i + 1) (n + 1) - diff (i + 1) n)
+    change d (i + 1) (n + 1 + 2) - d (i + 1) (n + 2) =
+      -(d (i + 1) (n + 1) - d (i + 1) n)
     rw [ih, ih]
     ring
 
-lemma step_two (i n : ℕ) : diff (i + 3) n = -2 * diff (i + 1) (n + 1) := by
-  change (diff (i + 1) (n + 2) - diff (i + 1) (n + 1)) -
-    (diff (i + 1) (n + 1) - diff (i + 1) n) = _
-  rw [anti]
+lemma u (i n : ℕ) : d (i + 3) n = -2 * d (i + 1) (n + 1) := by
+  show d (i + 1) (n + 2) - d (i + 1) (n + 1) - (d (i + 1) (n + 1) - d (i + 1) n) = _
+  rw [a]
   ring
 
-lemma diff_odd (j n : ℕ) : diff (2 * j + 1) n = (-2 : ℤ) ^ j * diff 1 (n + j) := by
+lemma P (b j n : ℕ) : d (2 * j + (b + 1)) n = (-2 : ℤ) ^ j * d (b + 1) (n + j) := by
   induction j generalizing n with
   | zero => simp
   | succ j ih =>
-    rw [show 2 * (j + 1) + 1 = 2 * j + 3 by omega, step_two, ih,
-      pow_succ, show n + 1 + j = n + (j + 1) by omega]
+    rw [show 2 * (j + 1) + (b + 1) = (2 * j + b) + 3 by ring, u,
+      show 2 * j + b + 1 = 2 * j + (b + 1) by ring, ih, pow_succ,
+      show n + 1 + j = n + (j + 1) by ring]
     ring
 
-lemma diff_even (j n : ℕ) : diff (2 * j + 2) n = (-2 : ℤ) ^ j * diff 2 (n + j) := by
-  induction j generalizing n with
-  | zero => simp
-  | succ j ih =>
-    rw [show 2 * (j + 1) + 2 = (2 * j + 1) + 3 by omega, step_two, ih,
-      pow_succ, show n + 1 + j = n + (j + 1) by omega]
-    ring
-
-lemma row_product (i n : ℕ) :
-    row (i + 1) n = (n : ℤ) * diff (i + 1) n + ((i : ℤ) + 1) * diff i (n + 1) := by
+lemma q (i n : ℕ) :
+    row (i + 1) n = (n : ℤ) * d (i + 1) n + ((i : ℤ) + 1) * d i (n + 1) := by
   induction i generalizing n with
   | zero =>
     change ((n : ℤ) + 1) * s (n + 1) - (n : ℤ) * s n =
       (n : ℤ) * (s (n + 1) - s n) + (0 + 1) * s (n + 1)
     ring
   | succ i ih =>
-    change row (i + 1) (n + 1) - row (i + 1) n =
-      (n : ℤ) * diff (i + 2) n + ((↑(i + 1) : ℤ) + 1) * diff (i + 1) (n + 1)
+    show row (i + 1) (n + 1) - row (i + 1) n = _
     rw [ih, ih]
-    rw [show diff (i + 2) n = diff (i + 1) (n + 1) - diff (i + 1) n by rfl]
-    rw [show diff (i + 1) (n + 1) = diff i (n + 2) - diff i (n + 1) by rfl]
+    simp only [d]
     push_cast
     ring
 
-lemma row_even (j n : ℕ) :
-    row (2 * j + 2) n = (-2 : ℤ) ^ j * ((n : ℤ) * diff 2 (n + j) +
-      (↑(2 * j + 2) : ℤ) * diff 1 (n + 1 + j)) := by
-  change row (2*j+1+1) n = _
-  rw [row_product]
-  change (n : ℤ) * diff (2*j+2) n + ((↑(2*j+1) : ℤ) + 1) * diff (2*j+1) (n+1) = _
-  rw [diff_even, diff_odd]
+lemma R (b j n : ℕ) :
+    row (2 * j + b + 2) n = (-2 : ℤ) ^ j * ((n : ℤ) * d (b + 2) (n + j) +
+      (↑(2 * j + b + 2) : ℤ) * d (b + 1) (n + 1 + j)) := by
+  rw [show 2 * j + b + 2 = (2 * j + b + 1) + 1 by ring, q,
+    show (2 * j + b + 1) + 1 = 2 * j + (b + 1 + 1) by ring, P (b + 1),
+    show 2 * j + b + 1 = 2 * j + (b + 1) by ring, P b]
   push_cast
   ring
 
-lemma row_odd (j n : ℕ) :
-    row (2 * j + 3) n = (-2 : ℤ) ^ j * (-2 * (n : ℤ) * diff 1 (n + (j + 1)) +
-      (↑(2 * j + 3) : ℤ) * diff 2 (n + 1 + j)) := by
-  change row (2*j+2+1) n = _
-  rw [row_product]
-  rw [show 2*j+2+1 = 2*(j+1)+1 by omega, diff_odd, diff_even, pow_succ]
-  push_cast
-  ring
+lemma sp (j : ℕ) : (-2 : ℤ) ^ j = 2 ^ j * (-1) ^ j := by simp [← mul_pow]
 
-lemma sign_power (j : ℕ) : (-2 : ℤ) ^ j = 2 ^ j * (-1) ^ j := by rw [← mul_pow]; norm_num
+lemma ap {b : ℕ} (hb : b < 2) (n : ℕ) :
+    (d (b + 1) n).natAbs = if b = 0 then (if n % 2 = 0 then 0 else 1) else 1 := by
+  interval_cases b <;> simp only [d, s] <;> split_ifs <;> norm_num <;> omega
 
-lemma abs_one (n : ℕ) : (diff 1 n).natAbs = if n % 2 = 0 then 0 else 1 := by
-  simp only [diff, s]
-  split_ifs <;> norm_num <;> omega
+lemma x (j b : ℕ) (a : ℤ) : (((-1 : ℤ) ^ j) * ((b : ℤ) * a)).natAbs = b * a.natAbs := by
+  simp [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_natCast]
 
-lemma abs_two (n : ℕ) : (diff 2 n).natAbs = 1 := by
-  simp only [diff, s]
-  split_ifs <;> norm_num <;> omega
+lemma f {i : ℕ} (h : 2 ≤ i) : ∃ j b, b < 2 ∧ i = 2 * j + b + 2 :=
+  ⟨i / 2 - 1, i % 2, by omega, by omega⟩
 
-lemma two_forms {i : ℕ} (h : 2 ≤ i) : (∃ j : ℕ, i = 2 * j + 2) ∨ ∃ j : ℕ, i = 2 * j + 3 := by
-  by_cases he : i % 2 = 0
-  · exact Or.inl ⟨i / 2 - 1, by omega⟩
-  · exact Or.inr ⟨i / 2 - 1, by omega⟩
-
-lemma divides_row (i n : ℕ) : scale i ∣ row i n := by
+lemma g (i n : ℕ) : scale i ∣ row i n ∧
+    (row i 0 / scale i).natAbs = if i % 4 = 0 then 0 else i := by
   by_cases h : 2 ≤ i
-  · rcases two_forms h with ⟨j, rfl⟩ | ⟨j, rfl⟩
-    · rw [row_even, scale, show (2*j+2)/2-1 = j by omega, sign_power, mul_assoc]
+  · obtain ⟨j, b, hb, rfl⟩ := f h
+    refine ⟨?_, ?_⟩
+    · rw [R, scale, show (2 * j + b + 2) / 2 - 1 = j by omega, sp, mul_assoc]
       exact dvd_mul_right _ _
-    · rw [row_odd, scale, show (2*j+3)/2-1 = j by omega, sign_power, mul_assoc]
-      exact dvd_mul_right _ _
-  · interval_cases i <;> simp [scale]
-
-lemma first_column (i : ℕ) : (row i 0 / scale i).natAbs = if i % 4 = 0 then 0 else i := by
-  by_cases h : 2 ≤ i
-  · rcases two_forms h with ⟨j, rfl⟩ | ⟨j, rfl⟩
-    · rw [row_even, scale, show (2*j+2)/2-1 = j by omega, sign_power, mul_assoc,
+    · rw [R, scale, show (2 * j + b + 2) / 2 - 1 = j by omega, sp, mul_assoc,
         Int.mul_ediv_cancel_left _ (by positivity)]
-      simp only [Nat.cast_zero, zero_mul, zero_add, Int.natAbs_mul, Int.natAbs_pow,
-        Int.natAbs_neg, Int.natAbs_one, one_pow, one_mul, Int.natAbs_natCast, abs_one]
-      split_ifs <;> simp_all <;> omega
-    · rw [row_odd, scale, show (2*j+3)/2-1 = j by omega, sign_power, mul_assoc,
-        Int.mul_ediv_cancel_left _ (by positivity)]
-      simp only [Nat.cast_zero, mul_zero, zero_mul, zero_add, Int.natAbs_mul, Int.natAbs_pow,
-        Int.natAbs_neg, Int.natAbs_one, one_pow, one_mul, Int.natAbs_natCast, abs_two, mul_one]
+      simp only [Nat.cast_zero, zero_mul, zero_add]
+      rw [x, ap hb]
       split_ifs <;> omega
   · interval_cases i <;> norm_num [row, scale, base]
+
+lemma divides_row (i n : ℕ) : scale i ∣ row i n := (g i n).1
+
+lemma first_column (i : ℕ) :
+    (row i 0 / scale i).natAbs = if i % 4 = 0 then 0 else i := (g i 0).2
 
 end A266491Proof
 

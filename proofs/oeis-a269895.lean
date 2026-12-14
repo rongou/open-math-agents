@@ -1,201 +1,202 @@
 import OMAStatements.S_oeis_a269895
+import Mathlib
 
--- Problem: OEIS A269895, the number of words of length n over 0..6 with exactly one adjacent pair
--- of sum 6. Conjectures: a(n) = 12 a(n-1) - 36 a(n-2), the generating function
--- 7 x^2 / (1 - 6 x)^2, and a(n) = 7 * 6^(n-2) * (n-1).
--- Proof, for q letters and target sum q - 1. Every letter has exactly one partner making the
--- sum q - 1. Prepending a letter to a word either creates one more such pair (1 choice) or not
--- (q - 1 choices), so the numbers W(m,k) of words of length m+1 with k pairs satisfy
--- W(m+1,0) = (q-1) W(m,0) and W(m+1,1) = W(m,0) + (q-1) W(m,1). Hence W(m,0) = q (q-1)^m and
--- W(m+1,1) = q (m+1) (q-1)^m, which gives the closed form; the recurrence and the generating
--- function follow from it.
+-- A shorter proof, written independently of the proof that was merged first.
 
-open Finset
+namespace A269895Aux
 
-/-- Number of adjacent pairs of the word `x` (length `m + 1`, letters in `Fin q`) with sum `T`. -/
-def OMA.pairs (q T m : ℕ) (x : Fin (m + 1) → Fin q) : ℕ :=
-  (Finset.univ.filter (fun i : Fin m => (x i.castSucc : ℕ) + (x i.succ : ℕ) = T)).card
+open OMA.S_oeis_a269895 in
+lemma pairs_cons (m : ℕ) (c : Fin 7) (z : Fin (m + 1) → Fin 7) :
+    pairsTotallingSix (m + 1) (Fin.cons c z) =
+      (if (c : ℕ) + (z 0 : ℕ) = 6 then 1 else 0) + pairsTotallingSix m z := by
+  unfold pairsTotallingSix
+  rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_succ]
+  congr 1
 
-/-- Number of words of length `m + 1` with exactly `k` adjacent pairs of sum `T`. -/
-def OMA.W (q T m k : ℕ) : ℕ :=
-  (Finset.univ.filter (fun x : Fin (m + 1) → Fin q => OMA.pairs q T m x = k)).card
+open OMA.S_oeis_a269895 in
+def S (m k : ℕ) (c : Fin 7) : ℕ :=
+  ∑ z : Fin (m + 1) → Fin 7, if (z 0 = c ∧ pairsTotallingSix m z = k) then 1 else 0
 
-lemma OMA.pairs_cons (q T m : ℕ) (y : Fin q) (x : Fin (m + 1) → Fin q) :
-    OMA.pairs q T (m + 1) (Fin.cons y x : Fin (m + 1 + 1) → Fin q)
-      = (if (y : ℕ) + (x 0 : ℕ) = T then 1 else 0) + OMA.pairs q T m x := by
-  unfold OMA.pairs
-  rw [Fin.card_filter_univ_succ']
-  have h0 : ((Fin.cons y x : Fin (m + 1 + 1) → Fin q) (Fin.castSucc (0 : Fin (m + 1))) : ℕ) = (y : ℕ) := by
-    rw [Fin.castSucc_zero, Fin.cons_zero]
-  have h1 : ((Fin.cons y x : Fin (m + 1 + 1) → Fin q) (Fin.succ (0 : Fin (m + 1))) : ℕ) = (x 0 : ℕ) := by
-    rw [Fin.cons_succ]
-  have h2 : ∀ j : Fin m, ((Fin.cons y x : Fin (m + 1 + 1) → Fin q) (Fin.castSucc (Fin.succ j)) : ℕ)
-      = (x (Fin.castSucc j) : ℕ) := by
-    intro j
-    rw [← Fin.succ_castSucc, Fin.cons_succ]
-  have h3 : ∀ j : Fin m, ((Fin.cons y x : Fin (m + 1 + 1) → Fin q) (Fin.succ (Fin.succ j)) : ℕ)
-      = (x (Fin.succ j) : ℕ) := by
-    intro j
-    rw [Fin.cons_succ]
-  simp only [h0, h1, h2, h3]
+open OMA.S_oeis_a269895 in
+lemma S_succ (m k : ℕ) (c : Fin 7) : S (m + 1) k c =
+    ∑ d : Fin 7, ∑ z : Fin (m + 1) → Fin 7,
+      if (z 0 = d ∧ (if (c : ℕ) + (d : ℕ) = 6 then 1 else 0) + pairsTotallingSix m z = k)
+        then 1 else 0 := by
+  unfold S
+  trans (∑ z : Fin (m + 1) → Fin 7,
+    if ((if (c : ℕ) + (z 0 : ℕ) = 6 then 1 else 0) + pairsTotallingSix m z = k) then 1 else 0)
+  · rw [← Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (m + 2) => Fin 7)), Fintype.sum_prod_type,
+      Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro z _
+    simp only [Fin.consEquiv_apply, Fin.cons_zero, ite_and]
+    rw [Finset.sum_ite_eq']
+    simp only [Finset.mem_univ, if_true]
+    rw [show (Fin.consEquiv (fun _ : Fin (m + 2) => Fin 7)) (c, z) = Fin.cons c z from rfl,
+      pairs_cons]
+  · rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro z _
+    simp only [ite_and]
+    rw [Finset.sum_ite_eq]
+    simp
 
-lemma OMA.W_step (q T m k : ℕ)
-    (hT : ∀ v : Fin q, (univ.filter (fun y : Fin q => (y : ℕ) + (v : ℕ) = T)).card = 1) :
-    OMA.W q T (m + 1) k
-      = (univ.filter (fun x : Fin (m + 1) → Fin q => 1 + OMA.pairs q T m x = k)).card
-        + (q - 1) * OMA.W q T m k := by
-  unfold OMA.W
-  rw [Finset.card_filter, Finset.card_filter, Finset.card_filter,
-    ← (Fin.consEquiv (fun _ : Fin (m + 1 + 1) => Fin q)).sum_comp, Fintype.sum_prod_type_right,
-    Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl (fun x _ => ?_)
-  have hx : ∀ y : Fin q,
-      (if OMA.pairs q T (m + 1) ((Fin.consEquiv (fun _ : Fin (m + 1 + 1) => Fin q)) (y, x)) = k
-        then 1 else 0)
-      = if (y : ℕ) + (x 0 : ℕ) = T then (if 1 + OMA.pairs q T m x = k then 1 else 0)
-        else (if OMA.pairs q T m x = k then 1 else 0) := by
-    intro y
-    have h := OMA.pairs_cons q T m y x
-    have he : (Fin.consEquiv (fun _ : Fin (m + 1 + 1) => Fin q)) (y, x)
-        = (Fin.cons y x : Fin (m + 1 + 1) → Fin q) := rfl
-    rw [he, h]
-    split_ifs <;> simp_all
-  rw [Finset.sum_congr rfl (fun y _ => hx y), Finset.sum_ite, Finset.sum_const, Finset.sum_const,
-    hT (x 0)]
-  have hc : (univ.filter (fun y : Fin q => ¬ ((y : ℕ) + (x 0 : ℕ) = T))).card = q - 1 := by
-    have h := Finset.card_filter_add_card_filter_not (s := (univ : Finset (Fin q)))
-      (fun y : Fin q => (y : ℕ) + (x 0 : ℕ) = T)
-    rw [hT (x 0), Finset.card_univ, Fintype.card_fin] at h
-    omega
-  rw [hc]
-  simp
+lemma collapse (c : Fin 7) (A B : ℕ) :
+    ∑ d : Fin 7, (if (c : ℕ) + (d : ℕ) = 6 then A else B) = A + 6 * B := by
+  fin_cases c <;> simp [Fin.sum_univ_seven] <;> ring
 
-lemma OMA.W00 (q T : ℕ) : OMA.W q T 0 0 = q := by
-  unfold OMA.W OMA.pairs
-  simp
+open OMA.S_oeis_a269895 in
+lemma S_zero (k : ℕ) (c : Fin 7) : S 0 k c = if k = 0 then 1 else 0 := by
+  unfold S
+  rw [← Equiv.sum_comp (Equiv.funUnique (Fin 1) (Fin 7)).symm]
+  have h : ∀ d : Fin 7, pairsTotallingSix 0 ((Equiv.funUnique (Fin 1) (Fin 7)).symm d) = 0 := by
+    intro d
+    unfold pairsTotallingSix
+    simp
+  simp only [h]
+  by_cases hk : k = 0
+  · subst hk
+    simp
+  · have hk' : ¬ (0 = k) := fun e => hk e.symm
+    simp [hk, hk']
 
-lemma OMA.W01 (q T : ℕ) : OMA.W q T 0 1 = 0 := by
-  unfold OMA.W OMA.pairs
-  simp
-
-lemma OMA.W0 (q T : ℕ)
-    (hT : ∀ v : Fin q, (univ.filter (fun y : Fin q => (y : ℕ) + (v : ℕ) = T)).card = 1) (m : ℕ) :
-    OMA.W q T m 0 = q * (q - 1) ^ m := by
+open OMA.S_oeis_a269895 in
+lemma S0 (m : ℕ) : ∀ c : Fin 7, S m 0 c = 6 ^ m := by
   induction m with
-  | zero => rw [OMA.W00]; simp
+  | zero => intro c; rw [S_zero]; simp
   | succ m ih =>
-    rw [OMA.W_step q T m 0 hT, ih]
-    have h : (univ.filter (fun x : Fin (m + 1) → Fin q => 1 + OMA.pairs q T m x = 0)).card = 0 := by
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro x _
-      omega
-    rw [h, pow_succ]
+    intro c
+    rw [S_succ]
+    have h : ∀ d : Fin 7, (∑ z : Fin (m + 1) → Fin 7,
+        if (z 0 = d ∧ (if (c : ℕ) + (d : ℕ) = 6 then 1 else 0) + pairsTotallingSix m z = 0)
+          then 1 else 0) = if (c : ℕ) + (d : ℕ) = 6 then 0 else 6 ^ m := by
+      intro d
+      by_cases hd : (c : ℕ) + (d : ℕ) = 6
+      · simp [hd]
+      · have e := ih d
+        unfold S at e
+        simp only [hd, if_false, zero_add]
+        exact e
+    simp only [h]
+    rw [collapse]
     ring
 
-lemma OMA.W1 (q T : ℕ)
-    (hT : ∀ v : Fin q, (univ.filter (fun y : Fin q => (y : ℕ) + (v : ℕ) = T)).card = 1) (m : ℕ) :
-    OMA.W q T (m + 1) 1 = q * (m + 1) * (q - 1) ^ m := by
-  have hstep : ∀ m, OMA.W q T (m + 1) 1 = OMA.W q T m 0 + (q - 1) * OMA.W q T m 1 := by
-    intro m
-    rw [OMA.W_step q T m 1 hT]
-    congr 1
-    unfold OMA.W
-    congr 1
-    refine Finset.filter_congr (fun x _ => ?_)
-    omega
+open OMA.S_oeis_a269895 in
+lemma S1 (m : ℕ) : ∀ c : Fin 7, 6 * S m 1 c = m * 6 ^ m := by
   induction m with
-  | zero => rw [hstep, OMA.W00, OMA.W01]; simp
+  | zero => intro c; rw [S_zero]; simp
   | succ m ih =>
-    rw [hstep, ih, OMA.W0 q T hT, pow_succ]
-    ring
+    intro c
+    rw [S_succ]
+    have h : ∀ d : Fin 7, (∑ z : Fin (m + 1) → Fin 7,
+        if (z 0 = d ∧ (if (c : ℕ) + (d : ℕ) = 6 then 1 else 0) + pairsTotallingSix m z = 1)
+          then 1 else 0) = if (c : ℕ) + (d : ℕ) = 6 then 6 ^ m else S m 1 0 := by
+      intro d
+      by_cases hd : (c : ℕ) + (d : ℕ) = 6
+      · have e := S0 m d
+        unfold S at e
+        simp only [hd, if_true]
+        rw [← e]
+        apply Finset.sum_congr rfl
+        intro z _
+        simp
+      · have e1 := ih d
+        have e2 := ih 0
+        have e3 : S m 1 d = S m 1 0 := by omega
+        simp only [hd, if_false, zero_add]
+        exact e3
+    simp only [h]
+    rw [collapse]
+    have e2 := ih 0
+    rw [pow_succ]
+    nlinarith [e2]
 
-open OMA.S_oeis_a269895 PowerSeries
+open OMA.S_oeis_a269895 in
+lemma a_val (m : ℕ) : 6 * a (m + 1) = 7 * (m * 6 ^ m) := by
+  have h : a (m + 1) = ∑ c : Fin 7, S m 1 c := by
+    rw [a, Finset.card_filter]
+    unfold S
+    rw [Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro z _
+    simp only [ite_and]
+    rw [Finset.sum_ite_eq]
+    simp
+  rw [h, Finset.mul_sum]
+  simp only [S1]
+  simp
 
-lemma OMA.hT : ∀ v : Fin 7, (univ.filter (fun y : Fin 7 => (y : ℕ) + (v : ℕ) = 6)).card = 1 := by
-  decide
+open OMA.S_oeis_a269895 in
+lemma a_rec (p : ℕ) : ((a (p + 3) : ℕ) : ℤ) = 12 * a (p + 2) - 36 * a (p + 1) := by
+  have h3 : 6 * ((a (p + 2 + 1) : ℕ) : ℤ) = 7 * (((p + 2 : ℕ) : ℤ) * 6 ^ (p + 2)) := by
+    exact_mod_cast a_val (p + 2)
+  have h2 : 6 * ((a (p + 1 + 1) : ℕ) : ℤ) = 7 * (((p + 1 : ℕ) : ℤ) * 6 ^ (p + 1)) := by
+    exact_mod_cast a_val (p + 1)
+  have h1 : 6 * ((a (p + 1) : ℕ) : ℤ) = 7 * ((p : ℤ) * 6 ^ p) := by
+    exact_mod_cast a_val p
+  push_cast at h3 h2
+  have key : 6 * ((a (p + 3) : ℕ) : ℤ) = 6 * (12 * a (p + 2) - 36 * a (p + 1)) := by
+    linear_combination h3 - 12 * h2 + 36 * h1
+  linarith
 
-lemma OMA.a_zero : a 0 = 0 := rfl
+open OMA.S_oeis_a269895 in
+lemma a_0 : ((a 0 : ℕ) : ℚ) = 0 := by
+  have h : a 0 = 0 := rfl
+  rw [h]; norm_num
 
-lemma OMA.a_one : a 1 = 0 := by
-  have h := OMA.W01 7 6
-  exact h
+open OMA.S_oeis_a269895 in
+lemma a_1 : ((a 1 : ℕ) : ℚ) = 0 := by
+  have h := a_val 0
+  have h' : a 1 = 0 := by simpa using h
+  rw [h']; norm_num
 
-lemma OMA.a_two (m : ℕ) : a (m + 2) = 7 * (m + 1) * 6 ^ m := by
-  have h := OMA.W1 7 6 OMA.hT m
-  have h2 : (7 - 1 : ℕ) = 6 := rfl
-  rw [h2] at h
-  exact h
+open OMA.S_oeis_a269895 in
+lemma a_2 : ((a 2 : ℕ) : ℚ) = 7 := by
+  have h := a_val 1
+  have h' : a 2 = 7 := by norm_num at h; omega
+  rw [h']; norm_num
 
-lemma OMA.a_rec (n : ℕ) : (a (n + 3) : ℤ) = 12 * a (n + 2) - 36 * a (n + 1) := by
-  rcases n with _ | k
-  · rw [OMA.a_two 1, OMA.a_two 0, OMA.a_one]
-    norm_num
-  · have e3 : k + 1 + 3 = (k + 2) + 2 := rfl
-    have e2 : k + 1 + 2 = (k + 1) + 2 := rfl
-    have e1 : k + 1 + 1 = k + 2 := rfl
-    rw [e3, e2, e1, OMA.a_two, OMA.a_two, OMA.a_two]
-    push_cast
-    ring
+open PowerSeries in
+lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
+    coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
+  rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
+  split_ifs <;> simp [coeff_mk]
 
-lemma OMA.coeff_rat_mul (z : ℚ) (g : ℚ⟦X⟧) (n : ℕ) :
-    coeff n ((C z : ℚ⟦X⟧) * g) = z * coeff n g := by
-  rw [coeff_C_mul]
+end A269895Aux
 
-lemma OMA.gf : PowerSeries.mk (fun n => (a n : ℚ)) * (1 - 6 * X) ^ 2 = 7 * X ^ 2 := by
-  have hL : PowerSeries.mk (fun n => (a n : ℚ)) * (1 - 6 * X) ^ 2
-      = PowerSeries.mk (fun n => (a n : ℚ)) + C (-12 : ℚ) * (X * PowerSeries.mk (fun n => (a n : ℚ)))
-        + C (36 : ℚ) * (X * (X * PowerSeries.mk (fun n => (a n : ℚ)))) := by
-    simp only [map_neg, map_ofNat]
-    ring
-  have hR : (7 * X ^ 2 : ℚ⟦X⟧) = C (7 : ℚ) * X ^ 2 := by
-    simp only [map_ofNat]
-  rw [hL, hR]
-  ext n
-  rcases n with _ | _ | _ | n
-  · simp [OMA.a_zero]
-  · have e1 : coeff (0 + 1) (X * PowerSeries.mk (fun n => (a n : ℚ)) : ℚ⟦X⟧)
-        = coeff 0 (PowerSeries.mk (fun n => (a n : ℚ)) : ℚ⟦X⟧) := coeff_succ_X_mul 0 _
-    have e2 : coeff (0 + 1) (X * (X * PowerSeries.mk (fun n => (a n : ℚ))) : ℚ⟦X⟧) = 0 := by
-      rw [coeff_succ_X_mul, coeff_zero_X_mul]
-    rw [map_add, map_add, OMA.coeff_rat_mul, OMA.coeff_rat_mul, OMA.coeff_rat_mul, e1, e2,
-      coeff_mk, coeff_mk, coeff_X_pow, OMA.a_zero, OMA.a_one]
-    norm_num
-  · have e1 : coeff (0 + 1 + 1) (X * PowerSeries.mk (fun n => (a n : ℚ)) : ℚ⟦X⟧)
-        = coeff (0 + 1) (PowerSeries.mk (fun n => (a n : ℚ)) : ℚ⟦X⟧) := coeff_succ_X_mul (0 + 1) _
-    have e2 : coeff (0 + 1 + 1) (X * (X * PowerSeries.mk (fun n => (a n : ℚ))) : ℚ⟦X⟧)
-        = coeff 0 (PowerSeries.mk (fun n => (a n : ℚ)) : ℚ⟦X⟧) := by
-      rw [coeff_succ_X_mul, coeff_succ_X_mul]
-    have h2 : a (0 + 1 + 1) = 7 := by
-      have h := OMA.a_two 0
-      simpa using h
-    rw [map_add, map_add, OMA.coeff_rat_mul, OMA.coeff_rat_mul, OMA.coeff_rat_mul, e1, e2,
-      coeff_mk, coeff_mk, coeff_mk, coeff_X_pow, OMA.a_zero, h2]
-    have h1 : a (0 + 1) = 0 := OMA.a_one
-    rw [h1]
-    norm_num
-  · have e1 : coeff (n + 1 + 1 + 1) (X * PowerSeries.mk (fun n => (a n : ℚ)) : ℚ⟦X⟧)
-        = coeff (n + 1 + 1) (PowerSeries.mk (fun n => (a n : ℚ)) : ℚ⟦X⟧) := coeff_succ_X_mul (n + 1 + 1) _
-    have e2 : coeff (n + 1 + 1 + 1) (X * (X * PowerSeries.mk (fun n => (a n : ℚ))) : ℚ⟦X⟧)
-        = coeff (n + 1) (PowerSeries.mk (fun n => (a n : ℚ)) : ℚ⟦X⟧) := by
-      rw [coeff_succ_X_mul, coeff_succ_X_mul]
-    have hr : (a (n + 1 + 1 + 1) : ℚ) = 12 * a (n + 1 + 1) - 36 * a (n + 1) := by
-      exact_mod_cast OMA.a_rec n
-    have hne : ¬ (n + 1 + 1 + 1 = 2) := by omega
-    rw [map_add, map_add, OMA.coeff_rat_mul, OMA.coeff_rat_mul, OMA.coeff_rat_mul, e1, e2,
-      coeff_mk, coeff_mk, coeff_mk, coeff_X_pow, if_neg hne, hr]
-    ring
-
+set_option maxHeartbeats 1600000 in
+open OMA.S_oeis_a269895 A269895Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269895.main := by
-  refine ⟨?_, OMA.gf, ?_⟩
+  refine ⟨?_, ?_, ?_⟩
   · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-    exact OMA.a_rec k
+    obtain ⟨p, rfl⟩ : ∃ p, n = p + 3 := ⟨n - 3, by omega⟩
+    simp only [show p + 3 - 1 = p + 2 by omega, show p + 3 - 2 = p + 1 by omega]
+    exact a_rec p
+  · have hD : ((1 - 6 * PowerSeries.X) ^ 2 : PowerSeries ℚ) =
+        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-12) * PowerSeries.X ^ 1 + PowerSeries.C 36 * PowerSeries.X ^ 2 := by
+      first | (simp only [map_one, map_ofNat, map_neg]; ring) | simp only [map_one, map_ofNat, map_neg]
+    have hN : (7 * PowerSeries.X ^ 2 : PowerSeries ℚ) =
+        PowerSeries.C 7 * PowerSeries.X ^ 2 := by
+      first | (simp only [map_one, map_ofNat, map_neg]; ring) | simp only [map_one, map_ofNat, map_neg]
+    rw [hD, hN]
+    ext n
+    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    rcases n with _ | _ | _ | n
+    · simp [a_0] <;> norm_num
+    · simp [a_0, a_1] <;> norm_num
+    · simp [a_0, a_1, a_2] <;> norm_num
+    · have h := a_rec n
+      have h' : ((a (n + 3) : ℕ) : ℚ) = 12 * a (n + 2) - 36 * a (n + 1) := by exact_mod_cast h
+      simp
+      linarith
   · intro n hn
-    rcases n with _ | _ | k
-    · omega
-    · simp [OMA.a_one]
-    · have h0 := OMA.a_two k
-      have h1 : k + 1 + 1 - 2 = k := rfl
-      have h2 : k + 1 + 1 - 1 = k + 1 := rfl
-      rw [h0, h1, h2]
-      ring
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+    rcases m with _ | q
+    · have h := a_val 0
+      have h' : a 1 = 0 := by simpa using h
+      simp [h']
+    · have h := a_val (q + 1)
+      rw [show q + 1 + 1 - 2 = q by omega, show q + 1 + 1 - 1 = q + 1 by omega]
+      have key : 6 * a (q + 1 + 1) = 6 * (7 * 6 ^ q * (q + 1)) := by
+        rw [h]; ring
+      omega

@@ -1,393 +1,377 @@
 import OMAStatements.S_mo_112662
 
-/-! Proof via the Wronskian argument for bivariate Mason–Stothers (cf. desk notes of
-@coulterj, https://mathoverflow.net/questions/112662): `abc · U_i = rad(abc) · W_i` with
-`W_i = b ∂ᵢa - a ∂ᵢb`; degree bounds make `U_i` small, and every prime `f ∣ abc` is an
-eigenvector of `D = U_x ∂_y - U_y ∂_x`, which forces `U = 0`, hence `abc` constant. -/
+namespace PlaneABC
+open MvPolynomial UniqueFactorizationMonoid
+abbrev P := OMA.S_mo_112662.Poly
+noncomputable abbrev x : P := X 0
+noncomputable abbrev y : P := X 1
+noncomputable abbrev conic : P := x^2-y^2-1
+noncomputable abbrev quartic (k : ℤ) : P := x^4+C k*y^4
+noncomputable def D (u v p : P) := pderiv 1 p * u - pderiv 0 p * v
+noncomputable def wr (i : Fin 2) (a b : P) := b * pderiv i a - a * pderiv i b
 
-namespace OMA.S_mo_112662
-open MvPolynomial
+lemma der_deg (i : Fin 2) (p : P) (h : pderiv i p ≠ 0) :
+    (pderiv i p).totalDegree + 1 ≤ p.totalDegree := by
+  classical
+  obtain ⟨d, hd, he⟩ := Finset.exists_mem_eq_sup (s := (pderiv i p).support)
+    (f := fun s => s.sum fun (_ : Fin 2) e => e) (by simpa using h)
+  have hh : d + Finsupp.single i 1 ∈ p.support := by
+    rw [mem_support_iff] at hd ⊢
+    rw [coeff_pderiv] at hd
+    exact left_ne_zero_of_mul hd
+  have hl := le_totalDegree hh
+  rw [Finsupp.sum_add_index (h := fun (_ : Fin 2) e => e) (by simp) (by simp), Finsupp.sum_single_index (by simp)] at hl
+  simpa [totalDegree, he] using hl
 
-lemma dvd_rad_mul_pderiv (z : Poly) (i : Fin 2) : z ∣ rad z * pderiv i z := by
-  unfold rad
-  let _ : StrongNormalizationMonoid Poly := UniqueFactorizationMonoid.strongNormalizationMonoid
-  induction z using UniqueFactorizationMonoid.induction_on_coprime with
-  | h0 => simp
-  | h1 hu => exact hu.dvd
-  | hpr n hp =>
-    rename_i p
-    rcases n with _ | k
-    · simp
-    · rw [UniqueFactorizationMonoid.radical_pow_of_prime hp (by omega), normalize_apply,
-        Derivation.leibniz_pow]
-      refine ⟨↑(normUnit p) * ((k + 1 : ℕ) : Poly) * pderiv i p, ?_⟩
-      simp only [smul_eq_mul, Nat.add_sub_cancel, nsmul_eq_mul]
-      ring
-  | hcp hc hx hy =>
-    rw [UniqueFactorizationMonoid.radical_mul hc, Derivation.leibniz, smul_eq_mul, smul_eq_mul]
-    rename_i x y
-    obtain ⟨u, hu⟩ := hx
-    obtain ⟨v, hv⟩ := hy
-    refine ⟨v * UniqueFactorizationMonoid.radical x + u * UniqueFactorizationMonoid.radical y, ?_⟩
-    linear_combination (UniqueFactorizationMonoid.radical x * x) * hv +
-      (UniqueFactorizationMonoid.radical y * y) * hu
-
-lemma totalDegree_pderiv_lt (p : Poly) (i : Fin 2) (h : pderiv i p ≠ 0) :
-    (pderiv i p).totalDegree < p.totalDegree := by
-  have key : ∀ m ∈ (pderiv i p).support, (m.sum fun _ e => e) + 1 ≤ p.totalDegree := by
-    intro m hm
-    rw [mem_support_iff, coeff_pderiv] at hm
-    have hm' : m + Finsupp.single i 1 ∈ p.support := by
-      rw [mem_support_iff]; intro h0; apply hm; rw [h0, zero_mul]
-    have := le_totalDegree hm'
-    rwa [Finsupp.sum_add_index' (fun _ => rfl) (fun _ _ _ => rfl), Finsupp.sum_single_index rfl]
-      at this
-  obtain ⟨m, hm⟩ : (pderiv i p).support.Nonempty := by
-    rw [Finset.nonempty_iff_ne_empty, Ne, support_eq_empty]; exact h
-  have h1 := key m hm
-  have : (pderiv i p).totalDegree ≤ p.totalDegree - 1 := by
-    apply Finset.sup_le
-    intro m' hm'
-    have := key m' hm'
-    omega
-  omega
-
-lemma eq_C_of_pderiv (p : Poly) (h0 : pderiv 0 p = 0) (h1 : pderiv 1 p = 0) :
-    p = C (p.coeff 0) := by
-  ext m
-  rw [coeff_C]
-  split_ifs with hm
-  · rw [hm]
-  · have : ∃ i, m i ≠ 0 := by
-      by_contra hc
-      push Not at hc
-      exact hm (by ext j; simp [hc j])
-    obtain ⟨i, hi⟩ := this
-    have hpi : pderiv i p = 0 := by fin_cases i <;> assumption
-    have hmm : m = (m - Finsupp.single i 1) + Finsupp.single i 1 := by
-      ext j
-      by_cases hj : j = i
-      · subst hj; simp; omega
-      · simp [Ne.symm hj]
-    have := coeff_pderiv (i := i) p (m - Finsupp.single i 1)
-    rw [hpi, ← hmm, coeff_zero] at this
-    have hne : (((m - Finsupp.single i 1 : Fin 2 →₀ ℕ) i : ℕ) : ℤ) + 1 ≠ 0 := by positivity
-    exact (mul_eq_zero.mp this.symm).resolve_right hne
-
-lemma local_key (p q s R Ux Uy ε f g : Poly) (n : ℕ) (hf : Prime f) (hp : p = f ^ (n + 1) * g)
-    (hg : ¬ f ∣ g) (hq : ¬ f ∣ q) (hs : ¬ f ∣ s) (hR : f ∣ R)
-    (hx : p * q * s * Ux = R * (ε * (q * pderiv 0 p - p * pderiv 0 q)))
-    (hy : p * q * s * Uy = R * (ε * (q * pderiv 1 p - p * pderiv 1 q))) :
-    f ∣ Ux * pderiv 1 f - Uy * pderiv 0 f := by
-  subst hp
-  simp only [Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul, nsmul_eq_mul,
-    Nat.add_sub_cancel] at hx hy
-  set H := (q * pderiv 0 g - g * pderiv 0 q) * pderiv 1 f -
-    (q * pderiv 1 g - g * pderiv 1 q) * pderiv 0 f
-  have hE : f ^ (n + 1) * (g * q * s * (Ux * pderiv 1 f - Uy * pderiv 0 f)) =
-      f ^ (n + 1) * (R * ε * H) := by
-    linear_combination pderiv 1 f * hx - pderiv 0 f * hy
-  have hf0 : f ^ (n + 1) ≠ 0 := pow_ne_zero _ hf.ne_zero
-  have hE' := mul_left_cancel₀ hf0 hE
-  have : f ∣ g * q * s * (Ux * pderiv 1 f - Uy * pderiv 0 f) := by
-    rw [hE']; exact Dvd.dvd.mul_right (Dvd.dvd.mul_right hR _) _
-  rcases hf.dvd_or_dvd this with h | h
-  · rcases hf.dvd_or_dvd h with h | h
-    · rcases hf.dvd_or_dvd h with h | h
-      · exact absurd h hg
-      · exact absurd h hq
-    · exact absurd h hs
-  · exact h
-
-lemma relPrime_of_add (a b c : Poly) (hab : IsRelPrime a b) (hc : a + b = c) :
-    IsRelPrime a c ∧ IsRelPrime b c := by
-  constructor
-  · intro d hda hdc
-    exact hab hda (by rw [show b = c - a by rw [← hc]; ring]; exact dvd_sub hdc hda)
-  · intro d hdb hdc
-    exact hab (by rw [show a = c - b by rw [← hc]; ring]; exact dvd_sub hdc hdb) hdb
-
-lemma rad_mul3 (a b c : Poly) (hab : IsRelPrime a b) (hc : a + b = c) :
-    rad (a * b * c) = rad a * rad b * rad c := by
-  obtain ⟨hac, hbc⟩ := relPrime_of_add a b c hab hc
-  unfold rad
-  let _ : StrongNormalizationMonoid Poly := UniqueFactorizationMonoid.strongNormalizationMonoid
-  rw [UniqueFactorizationMonoid.radical_mul (IsRelPrime.mul_left hac hbc),
-    UniqueFactorizationMonoid.radical_mul hab]
-
-lemma exists_U (a b c : Poly) (hab : IsRelPrime a b) (hc : a + b = c) (i : Fin 2) :
-    ∃ U, a * b * c * U = rad (a * b * c) * (b * pderiv i a - a * pderiv i b) := by
-  obtain ⟨hac, hbc⟩ := relPrime_of_add a b c hab hc
-  rw [rad_mul3 a b c hab hc]
-  have ha := dvd_rad_mul_pderiv a i
-  have hb := dvd_rad_mul_pderiv b i
-  have hcc := dvd_rad_mul_pderiv c i
-  set W := b * pderiv i a - a * pderiv i b
-  have h1 : a ∣ rad a * W := by
-    have : rad a * W = b * (rad a * pderiv i a) - a * (rad a * pderiv i b) := by ring
-    rw [this]; exact dvd_sub (dvd_mul_of_dvd_right ha _) (dvd_mul_right _ _)
-  have h2 : b ∣ rad b * W := by
-    have : rad b * W = b * (rad b * pderiv i a) - a * (rad b * pderiv i b) := by ring
-    rw [this]; exact dvd_sub (dvd_mul_right _ _) (dvd_mul_of_dvd_right hb _)
-  have h3 : c ∣ rad c * W := by
-    have hd : pderiv i b = pderiv i c - pderiv i a := by rw [← hc, map_add]; ring
-    have : rad c * W = c * (rad c * pderiv i a) - a * (rad c * pderiv i c) := by
-      simp only [W]; rw [hd, show b = c - a by rw [← hc]; ring]; ring
-    rw [this]; exact dvd_sub (dvd_mul_right _ _) (dvd_mul_of_dvd_right hcc _)
-  have : a * b * c ∣ rad a * rad b * rad c * W := by
-    apply IsRelPrime.mul_dvd (IsRelPrime.mul_left hac hbc)
-    · apply IsRelPrime.mul_dvd hab
-      · obtain ⟨k, hk⟩ := h1; exact ⟨k * rad b * rad c, by linear_combination (rad b * rad c) * hk⟩
-      · obtain ⟨k, hk⟩ := h2; exact ⟨k * rad a * rad c, by linear_combination (rad a * rad c) * hk⟩
-    · obtain ⟨k, hk⟩ := h3; exact ⟨k * rad a * rad b, by linear_combination (rad a * rad b) * hk⟩
-  obtain ⟨U, hU⟩ := this
-  exact ⟨U, hU.symm⟩
-
-lemma pow_split (z f : Poly) (hz : z ≠ 0) (hf : Prime f) (hd : f ∣ z) :
-    ∃ n g, z = f ^ (n + 1) * g ∧ ¬ f ∣ g := by
-  obtain ⟨n, g, hg, hzg⟩ := WfDvdMonoid.max_power_factor hz hf.irreducible
-  rcases n with _ | n
-  · simp at hzg; subst hzg; exact absurd hd hg
-  · exact ⟨n, g, hzg, hg⟩
-
-lemma dvd_rad_of_prime (z f : Poly) (hz : z ≠ 0) (hf : Prime f) (hd : f ∣ z) : f ∣ rad z := by
-  unfold rad
-  let _ : StrongNormalizationMonoid Poly := UniqueFactorizationMonoid.strongNormalizationMonoid
-  exact (UniqueFactorizationMonoid.dvd_radical_iff_of_irreducible hf.irreducible hz).mpr hd
-
-lemma prime_key (a b c Ux Uy : Poly) (hab : IsRelPrime a b) (hc : a + b = c)
-    (h0 : a * b * c ≠ 0)
-    (hx : a * b * c * Ux = rad (a * b * c) * (b * pderiv 0 a - a * pderiv 0 b))
-    (hy : a * b * c * Uy = rad (a * b * c) * (b * pderiv 1 a - a * pderiv 1 b))
-    (f : Poly) (hf : Prime f) (hfd : f ∣ a * b * c) :
-    f ∣ Ux * pderiv 1 f - Uy * pderiv 0 f := by
-  obtain ⟨hac, hbc⟩ := relPrime_of_add a b c hab hc
-  have hR := dvd_rad_of_prime _ f h0 hf hfd
-  have ha0 : a ≠ 0 := by intro h; apply h0; simp [h]
-  have hb0 : b ≠ 0 := by intro h; apply h0; simp [h]
-  have hc0 : c ≠ 0 := by intro h; apply h0; simp [h]
-  have hnu := hf.not_isUnit
-  rcases hf.dvd_or_dvd hfd with h | h
-  · rcases hf.dvd_or_dvd h with h | h
-    · obtain ⟨n, g, hg, hng⟩ := pow_split a f ha0 hf h
-      exact local_key a b c _ Ux Uy 1 f g n hf hg hng (fun h' => hnu (hab h h'))
-        (fun h' => hnu (hac h h')) hR (by linear_combination hx) (by linear_combination hy)
-    · obtain ⟨n, g, hg, hng⟩ := pow_split b f hb0 hf h
-      exact local_key b a c _ Ux Uy (-1) f g n hf hg hng (fun h' => hnu (hab h' h))
-        (fun h' => hnu (hbc h h')) hR (by linear_combination hx) (by linear_combination hy)
-  · obtain ⟨n, g, hg, hng⟩ := pow_split c f hc0 hf h
-    subst hc
-    refine local_key (a + b) a b _ Ux Uy (-1) f g n hf hg hng (fun h' => hnu (hac h' h))
-      (fun h' => hnu (hbc h' h)) hR ?_ ?_
-    · simp only [map_add]; linear_combination hx
-    · simp only [map_add]; linear_combination hy
-
-lemma deg_mul_pderiv_le (U f : Poly) (i : Fin 2) (hU : U.totalDegree ≤ 1) :
-    (U * pderiv i f).totalDegree ≤ f.totalDegree := by
-  by_cases h : pderiv i f = 0
-  · simp [h]
-  · have := totalDegree_pderiv_lt f i h
-    have := totalDegree_mul U (pderiv i f)
-    omega
-
-lemma eigen_prime (Ux Uy f : Poly) (hx : Ux.totalDegree ≤ 1) (hy : Uy.totalDegree ≤ 1)
-    (hf : f ≠ 0) (hd : f ∣ Ux * pderiv 1 f - Uy * pderiv 0 f) :
-    ∃ t, Ux * pderiv 1 f - Uy * pderiv 0 f = C t * f := by
-  obtain ⟨h, hh⟩ := hd
-  by_cases h0 : h = 0
-  · exact ⟨0, by rw [hh, h0]; simp⟩
-  · have hdeg : (Ux * pderiv 1 f - Uy * pderiv 0 f).totalDegree ≤ f.totalDegree :=
-      (totalDegree_sub _ _).trans (max_le (deg_mul_pderiv_le _ _ _ hx) (deg_mul_pderiv_le _ _ _ hy))
-    rw [hh, totalDegree_mul_of_isDomain hf h0] at hdeg
-    have : h.totalDegree = 0 := by omega
-    rw [totalDegree_eq_zero_iff_eq_C] at this
-    exact ⟨h.coeff 0, by rw [hh, ← this, mul_comm]⟩
-
-lemma eigen_dvd (N Ux Uy : Poly) (hN : N ≠ 0) (hx : Ux.totalDegree ≤ 1)
-    (hy : Uy.totalDegree ≤ 1)
-    (hkey : ∀ f, Prime f → f ∣ N → f ∣ Ux * pderiv 1 f - Uy * pderiv 0 f) :
-    ∀ z, z ∣ N → ∃ t, Ux * pderiv 1 z - Uy * pderiv 0 z = C t * z := by
-  intro z
-  induction z using UniqueFactorizationMonoid.induction_on_prime with
-  | h₁ => intro h; exact absurd (zero_dvd_iff.mp h) hN
-  | h₂ z hz =>
-    intro _
-    obtain ⟨w, hw⟩ := hz.exists_right_inv
-    have hz0 : z ≠ 0 := by rintro rfl; simp at hw
-    have hw0 : w ≠ 0 := by rintro rfl; simp at hw
-    have := congrArg totalDegree hw
-    rw [totalDegree_mul_of_isDomain hz0 hw0, totalDegree_one] at this
-    have hz' : z.totalDegree = 0 := by omega
-    rw [totalDegree_eq_zero_iff_eq_C] at hz'
-    exact ⟨0, by rw [hz']; simp⟩
-  | h₃ a p ha hp ih =>
-    intro hd
-    obtain ⟨t, ht⟩ := ih (dvd_of_mul_left_dvd hd)
-    obtain ⟨s, hs⟩ := eigen_prime Ux Uy p hx hy hp.ne_zero (hkey p hp (dvd_of_mul_right_dvd hd))
-    refine ⟨s + t, ?_⟩
-    simp only [Derivation.leibniz, smul_eq_mul, map_add]
-    linear_combination p * ht + a * hs
-
-lemma deg_U (a b c U R : Poly) (i : Fin 2)
-    (hU : a * b * c * U = R * (b * pderiv i a - a * pderiv i b)) (h0 : a * b * c ≠ 0)
-    (hU0 : U ≠ 0) : c.totalDegree + U.totalDegree + 1 ≤ R.totalDegree := by
-  have ha0 : a ≠ 0 := by intro h; apply h0; simp [h]
-  have hb0 : b ≠ 0 := by intro h; apply h0; simp [h]
-  have hc0 : c ≠ 0 := by intro h; apply h0; simp [h]
-  have hL : a * b * c * U ≠ 0 := mul_ne_zero h0 hU0
-  rw [hU] at hL
-  have hR0 : R ≠ 0 := left_ne_zero_of_mul hL
-  have hW0 := right_ne_zero_of_mul hL
-  have e := congrArg totalDegree hU
-  rw [totalDegree_mul_of_isDomain h0 hU0, totalDegree_mul_of_isDomain hR0 hW0,
-    totalDegree_mul_of_isDomain (mul_ne_zero ha0 hb0) hc0,
-    totalDegree_mul_of_isDomain ha0 hb0] at e
-  have t1 : b * pderiv i a = 0 ∨
-      (b * pderiv i a).totalDegree + 1 ≤ a.totalDegree + b.totalDegree := by
-    by_cases h : pderiv i a = 0
-    · left; simp [h]
-    · right
-      have := totalDegree_pderiv_lt a i h
-      rw [totalDegree_mul_of_isDomain hb0 h]; omega
-  have t2 : a * pderiv i b = 0 ∨
-      (a * pderiv i b).totalDegree + 1 ≤ a.totalDegree + b.totalDegree := by
-    by_cases h : pderiv i b = 0
-    · left; simp [h]
-    · right
-      have := totalDegree_pderiv_lt b i h
-      rw [totalDegree_mul_of_isDomain ha0 h]; omega
-  have hW : (b * pderiv i a - a * pderiv i b).totalDegree + 1 ≤ a.totalDegree + b.totalDegree := by
-    rcases t1 with t1 | t1 <;> rcases t2 with t2 | t2
-    · exact absurd (by rw [t1, t2, sub_zero]) hW0
-    · rw [t1, zero_sub, totalDegree_neg]; exact t2
-    · rw [t2, sub_zero]; exact t1
-    · have := totalDegree_sub (b * pderiv i a) (a * pderiv i b)
+lemma wr_deg (i : Fin 2) (a b : P) (h : wr i a b ≠ 0) :
+    (wr i a b).totalDegree + 1 ≤ a.totalDegree + b.totalDegree := by
+  have hg : 1 ≤ a.totalDegree + b.totalDegree := by
+    by_cases ha : pderiv i a = 0
+    · have hb : pderiv i b ≠ 0 := by intro hb; simp [wr, ha, hb] at h
+      have := der_deg i b hb
       omega
+    · have := der_deg i a ha
+      omega
+  have h₁ : (b * pderiv i a).totalDegree + 1 ≤ a.totalDegree + b.totalDegree := by
+    by_cases ha : pderiv i a = 0
+    · simpa [ha] using hg
+    · have := der_deg i a ha
+      have := totalDegree_mul b (pderiv i a)
+      omega
+  have h₂ : (a * pderiv i b).totalDegree + 1 ≤ a.totalDegree + b.totalDegree := by
+    by_cases hb : pderiv i b = 0
+    · simpa [hb] using hg
+    · have := der_deg i b hb
+      have := totalDegree_mul a (pderiv i b)
+      omega
+  have hh := totalDegree_sub (b * pderiv i a) (a * pderiv i b)
+  unfold wr
   omega
 
-lemma W_zero_const (a b c : Poly) (hab : IsRelPrime a b) (hc : a + b = c)
-    (h0 : a * b * c ≠ 0)
-    (hx : b * pderiv 0 a - a * pderiv 0 b = 0) (hy : b * pderiv 1 a - a * pderiv 1 b = 0) :
-    ∃ n, a * b * c = C n := by
-  have ha0 : a ≠ 0 := by intro h; apply h0; simp [h]
-  have hb0 : b ≠ 0 := by intro h; apply h0; simp [h]
-  have kill : ∀ (p q : Poly), IsRelPrime p q → p ≠ 0 → ∀ i : Fin 2,
-      q * pderiv i p - p * pderiv i q = 0 → pderiv i p = 0 := by
-    intro p q hpq hp0 i h
-    have : p ∣ q * pderiv i p := ⟨pderiv i q, by linear_combination h⟩
-    have hd := hpq.dvd_of_dvd_mul_left this
-    by_contra hne
-    have := totalDegree_le_of_dvd_of_isDomain hd hne
-    have := totalDegree_pderiv_lt p i hne
+lemma constant (p : P) (h : p.totalDegree = 0) : ∃ k : ℤ, p = C k := by
+  exact ⟨_, (MonomialOrder.lex (σ := Fin 2)).eq_C_of_degree_eq_zero
+    (MonomialOrder.degree_eq_zero_iff_totalDegree_eq_zero.mpr h)⟩
+
+lemma wr_power (i : Fin 2) (f g b : P) (m : ℕ) :
+    wr i (f^(m+1) * g) b =
+      f^m * (((m : P) + 1) * g * b * pderiv i f + f * wr i g b) := by
+  unfold wr
+  rw [pderiv_mul, pderiv_pow, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, pow_succ]
+  ring
+
+lemma wr_swap (i : Fin 2) (a b : P) : wr i a b = -wr i b a := by
+  unfold wr
+  ring
+
+lemma wr_add (i : Fin 2) (a b : P) : wr i (a+b) b = wr i a b := by
+  unfold wr
+  rw [map_add]
+  ring
+
+lemma first_factor {a b c f : P} (ha : a ≠ 0) (hf : Prime f) (hfa : f ∣ a)
+    (hfb : ¬ f ∣ b) (hfc : ¬ f ∣ c) :
+    ∃ (m : ℕ) (s L : P) (z : Fin 2 → P),
+      a*b*c = f^(m+1)*s ∧ (¬f ∣ s) ∧ (0 < f.totalDegree → ¬ f ∣ L) ∧
+      ∀ i, wr i a b = f^m*(L*pderiv i f + f*z i) := by
+  obtain ⟨n,g,hg,eg⟩ := WfDvdMonoid.max_power_factor ha hf.irreducible
+  cases n with
+  | zero => exact (hg (by simpa [eg] using hfa)).elim
+  | succ m =>
+    refine ⟨m, g*b*c, ((m : P)+1)*g*b, fun i => wr i g b, ?_, ?_, ?_, ?_⟩
+    · rw [eg]; ring
+    · simp [hf.dvd_mul, hg, hfb, hfc]
+    · intro hd hL
+      have hh := (hf.dvd_mul.mp ((hf.dvd_mul.mp hL).resolve_right hfb)).resolve_right hg
+      have he : (m : P) + 1 = C ((m : ℤ) + 1) := by simp
+      rw [he] at hh
+      have hm : (m : ℤ) + 1 ≠ 0 := by omega
+      have hne : (C ((m : ℤ) + 1) : P) ≠ 0 := C_ne_zero.mpr hm
+      have hzero : f.totalDegree ≤ 0 := by simpa only [totalDegree_C] using totalDegree_le_of_dvd_of_isDomain hh hne
+      omega
+    · intro i; rw [eg, wr_power]
+
+lemma local_data {a b c f : P} (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
+    (hab : IsRelPrime a b) (hac : IsRelPrime a c) (hbc : IsRelPrime b c)
+    (hs : a+b=c) (hf : Prime f) (hfp : f ∣ a*b*c) :
+    ∃ (m : ℕ) (s L : P) (z : Fin 2 → P),
+      a*b*c = f^(m+1)*s ∧ (¬f ∣ s) ∧ (0 < f.totalDegree → ¬ f ∣ L) ∧
+      ∀ i, wr i a b = f^m*(L*pderiv i f + f*z i) := by
+  rcases (hf.dvd_mul.mp hfp).imp_left hf.dvd_mul.mp with (h|h)|h
+  · exact first_factor ha hf h (fun hd => hf.not_isUnit (hab h hd))
+      (fun hd => hf.not_isUnit (hac h hd))
+  · obtain ⟨m,s,L,z,ep,hn,hL,hw⟩ := first_factor hb hf h
+      (fun hd => hf.not_isUnit (hab hd h)) (fun hd => hf.not_isUnit (hbc h hd))
+    refine ⟨m,s,-L,fun i => -z i, by simpa [mul_comm a b] using ep, hn,
+      fun hd => by simpa using hL hd, fun i => ?_⟩
+    rw [wr_swap, hw]; ring
+  · obtain ⟨m,s,L,z,ep,hn,hL,hw⟩ := first_factor hc hf h
+      (fun hd => hf.not_isUnit (hbc hd h)) (fun hd => hf.not_isUnit (hac hd h))
+    refine ⟨m,s,L,z, by simpa [mul_comm, mul_left_comm, mul_assoc] using ep, hn, hL, fun i => ?_⟩
+    rw [← wr_add i a b, hs, hw]
+
+lemma facts (p : P) (hp : p ≠ 0) : ∃ r T : P,
+    r = OMA.S_mo_112662.rad p ∧ Squarefree r ∧ p = r*T ∧
+    ∀ f : P, Prime f → f ∣ p → f ∣ r := by
+  classical
+  let : StrongNormalizationMonoid P := UniqueFactorizationMonoid.strongNormalizationMonoid
+  obtain ⟨T,hT⟩ := radical_dvd_self (a := p)
+  exact ⟨radical p, T, rfl, squarefree_radical, hT,
+    fun f hf hd => (dvd_radical_iff_of_irreducible hf.irreducible hp).2 hd⟩
+
+lemma residual {p r T f s : P} {m : ℕ} (hp : p = r*T) (hr : Squarefree r)
+    (hf : Prime f) (hfr : f ∣ r) (hs : p = f^(m+1)*s) (hns : ¬ f ∣ s) :
+    ∃ t : P, ¬ f ∣ t ∧ T = f^m*t := by
+  obtain ⟨t, ht⟩ := hr.pow_dvd_of_squarefree_of_pow_succ_dvd_mul_left hf
+    (show f^(m+1) ∣ T*r from ⟨s, by rw [mul_comm T r, ← hp, hs]⟩)
+  obtain ⟨r', er⟩ := hfr
+  have hh : f^(m+1)*s = f^(m+1)*(r'*t) := by
+    rw [← hs, hp, er, ht, pow_succ]
+    ring
+  exact ⟨t, fun h => hns (mul_left_cancel₀ (pow_ne_zero _ hf.ne_zero) hh ▸ dvd_mul_of_dvd_right h _), ht⟩
+
+lemma extend_dvd {p F : P} (E : P → P) (hf : F ∣ p) (hF : F ≠ 0)
+    (hm : ∀ a b : P, E (a*b) = E a*b + a*E b)
+    (hl : ∀ f : P, Prime f → f ∣ p → f ∣ E f) : F ∣ E F := by
+  induction F using UniqueFactorizationMonoid.induction_on_prime with
+  | h₁ => contradiction
+  | h₂ u hu => exact hu.dvd
+  | h₃ a b ha hb ih =>
+    rw [hm]
+    exact dvd_add (mul_dvd_mul (hl b hb ((dvd_mul_right b a).trans hf)) (dvd_refl a))
+      (mul_dvd_mul (dvd_refl b) (ih ((dvd_mul_left a b).trans hf) ha))
+
+lemma construct {a b c : P} (ha : a ≠ 0) (hb : b ≠ 0) (hc : c ≠ 0)
+    (hab : IsRelPrime a b) (hac : IsRelPrime a c) (hbc : IsRelPrime b c)
+    (hs : a+b=c) :
+    let p := a*b*c
+    let r := OMA.S_mo_112662.rad p
+    r ∣ p ∧ ∃ u v : P,
+      (∀ d : ℕ, r.totalDegree ≤ c.totalDegree + d + 1 → u.totalDegree ≤ d ∧ v.totalDegree ≤ d) ∧
+      (∀ F : P, F ∣ p → F ≠ 0 → F ∣ D u v F) ∧
+      (∀ F : P, F ∣ p → pderiv 0 F ≠ 0 → ¬ (u = 0 ∧ v = 0)) := by
+  dsimp only
+  have hp := mul_ne_zero (mul_ne_zero ha hb) hc
+  obtain ⟨r,T,er,hr,ep,hfr⟩ := facts (a*b*c) hp
+  rw [← er]
+  have hT : T ≠ 0 := by intro h; simp [ep, h] at hp
+  have hl := fun f => @local_data a b c f ha hb hc hab hac hbc hs
+  have hdiv (i : Fin 2) : T ∣ wr i a b := by
+    apply (dvd_iff_emultiplicity_le hT).2
+    intro f hf
+    apply emultiplicity_le_emultiplicity_iff.2
+    intro n hn
+    cases n with
+    | zero => simp
+    | succ n =>
+      have hfp : f ∣ a*b*c := ((dvd_pow_self f (Nat.succ_ne_zero n)).trans hn).trans
+        ⟨r, by rw [ep, mul_comm]⟩
+      obtain ⟨m,s,L,z,es,hn',_,hw⟩ := hl f hf hfp
+      obtain ⟨t,ht,et⟩ := residual ep hr hf (hfr f hf hfp) es hn'
+      have hm : Nat.succ n ≤ m := by
+        by_contra! hh
+        have hd := (pow_dvd_pow f hh).trans hn
+        rw [et, pow_succ] at hd
+        obtain ⟨w,ew⟩ := hd
+        apply ht
+        exact ⟨w, mul_left_cancel₀ (pow_ne_zero m hf.ne_zero) (by simpa [mul_assoc] using ew)⟩
+      exact (pow_dvd_pow f hm).trans ⟨_, hw i⟩
+  obtain ⟨u,eu⟩ := hdiv 0
+  obtain ⟨v,ev⟩ := hdiv 1
+  refine ⟨⟨T,ep⟩,u,v,?_,?_,?_⟩
+  · have hdeg := congrArg totalDegree ep
+    rw [totalDegree_mul_of_isDomain (mul_ne_zero ha hb) hc, totalDegree_mul_of_isDomain ha hb,
+      totalDegree_mul_of_isDomain hr.ne_zero hT] at hdeg
+    intro d hd
+    have hh (i : Fin 2) (w : P) (ew : wr i a b = T*w) : w.totalDegree ≤ d := by
+      by_cases hw : w = 0
+      · simp [hw]
+      · have h := wr_deg i a b (by rw [ew]; exact mul_ne_zero hT hw)
+        rw [ew, totalDegree_mul_of_isDomain hT hw] at h
+        omega
+    exact ⟨hh 0 u eu, hh 1 v ev⟩
+  · intro F hF hFn
+    apply extend_dvd (D u v) hF hFn
+    · intro A B
+      unfold D
+      rw [pderiv_mul, pderiv_mul]
+      ring
+    · intro f hf hfp
+      obtain ⟨m,s,L,z,es,hn',_,hw⟩ := hl f hf hfp
+      obtain ⟨t,ht,et⟩ := residual ep hr hf (hfr f hf hfp) es hn'
+      have e0 : t*u = L*pderiv 0 f + f*z 0 := by
+        apply mul_left_cancel₀ (pow_ne_zero m hf.ne_zero)
+        simpa only [← mul_assoc, ← et, ← eu] using hw 0
+      have e1 : t*v = L*pderiv 1 f + f*z 1 := by
+        apply mul_left_cancel₀ (pow_ne_zero m hf.ne_zero)
+        simpa only [← mul_assoc, ← et, ← ev] using hw 1
+      have hd : f ∣ t * D u v f := by
+        refine ⟨pderiv 1 f*z 0 - pderiv 0 f*z 1, ?_⟩
+        unfold D
+        linear_combination pderiv 1 f*e0-pderiv 0 f*e1
+      exact (hf.dvd_mul.mp hd).resolve_left ht
+  · intro F hF hd ⟨hu,hv⟩
+    have e0 : wr 0 a b = 0 := by simp [eu, hu]
+    have hFn : F ≠ 0 := by intro h; simp [h] at hd
+    have he : F ∣ pderiv 0 F := by
+      apply extend_dvd (fun A => pderiv 0 A) hF hFn (fun _ _ => pderiv_mul)
+      intro f hf hfp
+      by_cases hn : pderiv 0 f = 0
+      · simp [hn]
+      · obtain ⟨m,s,L,z,es,hn',hL,hw⟩ := hl f hf hfp
+        have hfd : 0 < f.totalDegree := by have := der_deg 0 f hn; omega
+        have ee : L*pderiv 0 f + f*z 0 = 0 := by
+          apply mul_left_cancel₀ (pow_ne_zero m hf.ne_zero)
+          simpa only [e0, mul_zero] using (hw 0).symm
+        have hmul : f ∣ L*pderiv 0 f := ⟨-(z 0), by linear_combination ee⟩
+        exact (hf.dvd_mul.mp hmul).resolve_left (hL hfd)
+    have := totalDegree_le_of_dvd_of_isDomain he hd
+    have := der_deg 0 F hd
     omega
-  have a0 := kill a b hab ha0 0 hx
-  have a1 := kill a b hab ha0 1 hy
-  have b0 := kill b a hab.symm hb0 0 (by linear_combination -hx)
-  have b1 := kill b a hab.symm hb0 1 (by linear_combination -hy)
-  rw [← hc, eq_C_of_pderiv a a0 a1, eq_C_of_pderiv b b0 b1]
-  exact ⟨a.coeff 0 * b.coeff 0 * (a.coeff 0 + b.coeff 0), by simp⟩
 
-lemma C_of_deg_zero (U : Poly) (h : U.totalDegree ≤ 0) : U = C (U.coeff 0) :=
-  totalDegree_eq_zero_iff_eq_C.mp (by omega)
+lemma dx (u v : P) : D u v x = -v := by
+  norm_num [D, x, pderiv_X]
+lemma dy (u v : P) : D u v y = u := by
+  norm_num [D, y, pderiv_X]
+lemma df (u v : P) : D u v conic = -(2*y*u) - 2*x*v := by
+  norm_num [D, x, y, pderiv_pow, pderiv_X]
+lemma dq (u v : P) (k : ℤ) : D u v (quartic k) = C k*(4*y^3)*u - 4*x^3*v := by
+  norm_num [D, x, y, pderiv_pow, pderiv_X, pderiv_C_mul]
+lemma dqx (k : ℤ) : pderiv 0 (quartic k) ≠ 0 := by
+  intro h
+  have hh := congrArg (eval (![1,0] : Fin 2 → ℤ)) h
+  norm_num [x, y, pderiv_pow, pderiv_X, pderiv_C_mul] at hh
 
-lemma deg_U_le (a b c U R : Poly) (i : Fin 2) (d : ℕ)
-    (hU : a * b * c * U = R * (b * pderiv i a - a * pderiv i b)) (h0 : a * b * c ≠ 0)
-    (hR : R.totalDegree = c.totalDegree + d + 1) : U.totalDegree ≤ d := by
-  by_cases hU0 : U = 0
-  · simp [hU0]
-  · have := deg_U a b c U R i hU h0 hU0; omega
+lemma qdeg (k : ℤ) : 4 ≤ (quartic k).totalDegree := by
+  let m := Finsupp.single (0 : Fin 2) 4
+  have hne : Finsupp.single (1 : Fin 2) 4 ≠ m := by
+    intro he
+    have hh := congrArg (fun d : Fin 2 →₀ ℕ => d 0) he
+    norm_num [m, Finsupp.single_apply, show (1 : Fin 2) ≠ 0 by decide] at hh
+  have hm : (quartic k).coeff m = 1 := by
+    rw [show quartic k = x^4+C k*y^4 from rfl, coeff_add, coeff_C_mul]
+    simp only [x, y, X_pow_eq_monomial, coeff_monomial, ← show Finsupp.single (0 : Fin 2) 4 = m from rfl,
+      if_neg (show Finsupp.single (1 : Fin 2) 4 ≠ Finsupp.single 0 4 from hne), mul_zero, add_zero]
+    rfl
+  have h := le_totalDegree (show m ∈ (quartic k).support by simp [mem_support_iff, hm])
+  simpa [m, Finsupp.sum_single_index] using h
 
-lemma not_dvd_C (F : Poly) (n : ℤ) (hn : n ≠ 0) (h : F ∣ C n)
-    (p q : Fin 2 → ℤ) (hpq : eval p F ≠ eval q F) : False := by
-  have := totalDegree_le_of_dvd_of_isDomain h (by simpa using hn)
-  rw [totalDegree_C] at this
-  have hF := C_of_deg_zero F this
-  apply hpq
-  rw [hF]; simp
+lemma conic_obstruction (s t : ℤ) (h : conic ∣ D (y*C s) (x*C t) conic) : s = 0 ∧ t = 0 := by
+  rw [df] at h
+  have he (w : Fin 2 → ℚ) (z : ℤ) : eval₂ (Int.castRingHom ℚ) w (z : P) = (z : ℚ) :=
+    map_intCast (eval₂Hom (Int.castRingHom ℚ) w) z
+  have h₁ := (eval₂Hom (Int.castRingHom ℚ) (![1,0] : Fin 2 → ℚ)).map_dvd h
+  have h₂ := (eval₂Hom (Int.castRingHom ℚ) (![5/4,3/4] : Fin 2 → ℚ)).map_dvd h
+  norm_num [conic, x, y, he] at h₁ h₂
+  have ht : (t : ℚ) = 0 := by exact_mod_cast h₁
+  have hs : (s : ℚ) = 0 := by linarith
+  exact ⟨by exact_mod_cast hs, by exact_mod_cast ht⟩
 
-theorem core (a b c : Poly) (h0 : a * b * c ≠ 0) (hab : IsRelPrime a b) (hc : a + b = c) :
-    (X 0 * X 1 ∣ rad (a * b * c) → (rad (a * b * c)).totalDegree ≠ c.totalDegree + 1) ∧
-    (X 0 * X 1 * (X 0 ^ 2 - X 1 ^ 2 - 1) ∣ rad (a * b * c) →
-      ¬ (X 0 ^ 2 - X 1 ^ 2 - 1 : Poly) ∣ c → (rad (a * b * c)).totalDegree ≠ c.totalDegree + 2) ∧
-    (∀ k : ℤ, positiveRankQuartic k → X 0 ^ 4 + C k * X 1 ^ 4 ∣ a * b * c →
-      (rad (a * b * c)).totalDegree ≠ c.totalDegree + 1) := by
-  obtain ⟨Ux, hx⟩ := exists_U a b c hab hc 0
-  obtain ⟨Uy, hy⟩ := exists_U a b c hab hc 1
-  have hRd : rad (a * b * c) ∣ a * b * c := by
-    unfold rad
-    let _ : StrongNormalizationMonoid Poly := UniqueFactorizationMonoid.strongNormalizationMonoid
-    exact UniqueFactorizationMonoid.radical_dvd_self
-  have hR0 : rad (a * b * c) ≠ 0 := by rintro h; rw [h, zero_dvd_iff] at hRd; exact h0 hRd
-  have hkey := prime_key a b c Ux Uy hab hc h0 hx hy
-  have fin : Ux = 0 → Uy = 0 → ∃ n, n ≠ 0 ∧ a * b * c = C n := by
-    intro h1 h2
-    rw [h1, mul_zero] at hx; rw [h2, mul_zero] at hy
-    obtain ⟨n, hn⟩ := W_zero_const a b c hab hc h0
-      ((mul_eq_zero.mp hx.symm).resolve_left hR0) ((mul_eq_zero.mp hy.symm).resolve_left hR0)
-    exact ⟨n, by rintro rfl; rw [map_zero] at hn; exact h0 hn, hn⟩
-  have eig := fun (hdx : Ux.totalDegree ≤ 1) (hdy : Uy.totalDegree ≤ 1) =>
-    eigen_dvd (a * b * c) Ux Uy h0 hdx hdy hkey
-  refine ⟨?_, ?_, ?_⟩
-  · intro hxy hdeg
-    have dx := deg_U_le a b c Ux _ 0 0 hx h0 (by omega)
-    have dy := deg_U_le a b c Uy _ 1 0 hy h0 (by omega)
-    have hXY := hxy.trans hRd
-    obtain ⟨t, ht⟩ := eig (by omega) (by omega) (X 0) (dvd_of_mul_right_dvd hXY)
-    obtain ⟨s, hs⟩ := eig (by omega) (by omega) (X 1) (dvd_of_mul_left_dvd hXY)
-    rw [C_of_deg_zero Ux dx, C_of_deg_zero Uy dy] at ht hs
-    simp [pderiv_X] at ht hs
-    have e1 := congrArg (eval 0) ht
-    have e2 := congrArg (eval 0) hs
-    simp at e1 e2
-    have hUx : Ux = 0 := by rw [C_of_deg_zero Ux dx, e2, C_0]
-    have hUy : Uy = 0 := by rw [C_of_deg_zero Uy dy, e1, C_0]
-    obtain ⟨n, hn, habc⟩ := fin hUx hUy
-    rw [habc] at hXY
-    exact not_dvd_C _ n hn hXY ![1, 1] 0 (by simp)
-  · intro hxyc _ hdeg
-    have dx := deg_U_le a b c Ux _ 0 1 hx h0 (by omega)
-    have dy := deg_U_le a b c Uy _ 1 1 hy h0 (by omega)
-    have hXYC := hxyc.trans hRd
-    obtain ⟨t, ht⟩ := eig dx dy (X 0) (dvd_of_mul_right_dvd (dvd_of_mul_right_dvd hXYC))
-    obtain ⟨s, hs⟩ := eig dx dy (X 1) (dvd_of_mul_left_dvd (dvd_of_mul_right_dvd hXYC))
-    obtain ⟨r, hr⟩ := eig dx dy _ (dvd_of_mul_left_dvd hXYC)
-    simp [pderiv_X] at ht hs
-    have hUy : Uy = -((t : Poly) * X 0) := by linear_combination -ht
-    have hUx : Ux = (s : Poly) * X 1 := by linear_combination hs
-    rw [hUx, hUy] at hr
-    simp [pderiv_X] at hr
-    have e1 := congrArg (eval ![0, 0]) hr
-    have e2 := congrArg (eval ![1, 0]) hr
-    have e3 := congrArg (eval ![0, 1]) hr
-    simp at e1 e2 e3
-    have hUx0 : Ux = 0 := by rw [hUx, e3, e1]; simp
-    have hUy0 : Uy = 0 := by rw [hUy, e2]; simp
-    obtain ⟨n, hn, habc⟩ := fin hUx0 hUy0
-    rw [habc] at hXYC
-    exact not_dvd_C _ n hn hXYC ![2, 1] 0 (by simp)
-  · intro k hk hF hdeg
-    have dx := deg_U_le a b c Ux _ 0 0 hx h0 (by omega)
-    have dy := deg_U_le a b c Uy _ 1 0 hy h0 (by omega)
-    obtain ⟨r, hr⟩ := eig (by omega) (by omega) _ hF
-    rw [C_of_deg_zero Ux dx, C_of_deg_zero Uy dy] at hr
-    simp [pderiv_X] at hr
-    have e1 := congrArg (eval ![1, 0]) hr
-    have e2 := congrArg (eval ![2, 0]) hr
-    have e3 := congrArg (eval ![0, 1]) hr
-    simp at e1 e2 e3
-    have hv : Uy.coeff 0 = 0 := by linarith
-    have hr0 : r = 0 := by linarith
-    rw [hr0, zero_mul] at e3
-    have hu : Ux.coeff 0 = 0 :=
-      (mul_eq_zero.mp e3).resolve_right (by have := hk.1; omega)
-    have hUx0 : Ux = 0 := by rw [C_of_deg_zero Ux dx, hu, C_0]
-    have hUy0 : Uy = 0 := by rw [C_of_deg_zero Uy dy, hv, C_0]
-    obtain ⟨n, hn, habc⟩ := fin hUx0 hUy0
-    rw [habc] at hF
-    exact not_dvd_C _ n hn hF ![1, 0] 0 (by simp)
+lemma quartic_obstruction (s t k : ℤ) (hk : k ≠ 0)
+    (h : quartic k ∣ D (C s) (C t) (quartic k)) : s = 0 ∧ t = 0 := by
+  have hdeg : (D (C s) (C t) (quartic k)).totalDegree ≤ 3 := by
+    rw [dq]
+    have hm (p q : P) (hp : p.totalDegree ≤ 3) (hq : q.totalDegree = 0) :
+        (p*q).totalDegree ≤ 3 := by
+      have := totalDegree_mul p q
+      omega
+    have hfour : (4 : P).totalDegree = 0 := by
+      rw [show (4 : P) = C (4 : ℤ) by norm_num, totalDegree_C]
+    apply (totalDegree_sub _ _).trans (max_le _ _)
+    · apply hm _ _ _ (totalDegree_C s)
+      have hh := totalDegree_mul (C k : P) (4*y^3)
+      rw [totalDegree_C, zero_add] at hh
+      apply hh.trans
+      have hh' := totalDegree_mul (4 : P) (y^3)
+      simpa only [hfour, y, totalDegree_X_pow, zero_add] using hh'
+    · apply hm _ _ _ (totalDegree_C t)
+      have hh := totalDegree_mul (4 : P) (x^3)
+      simpa only [hfour, x, totalDegree_X_pow, zero_add] using hh
+  have he : D (C s) (C t) (quartic k) = 0 := by
+    by_contra hn
+    have := totalDegree_le_of_dvd_of_isDomain h hn
+    have := qdeg k
+    omega
+  rw [dq] at he
+  have hs := congrArg (eval (![0,1] : Fin 2 → ℤ)) he
+  have ht := congrArg (eval (![1,0] : Fin 2 → ℤ)) he
+  norm_num [x,y] at hs ht
+  exact ⟨hs.resolve_left hk, ht⟩
 
-end OMA.S_mo_112662
+lemma x_mul_const {i : Fin 2} {u : P} (hd : u.totalDegree ≤ 1) (h : X i ∣ u) :
+    ∃ s : ℤ, u = X i*C s := by
+  obtain ⟨w,hw⟩ := h
+  have hdw : w.totalDegree = 0 := by
+    by_cases hn : w = 0
+    · simp [hn]
+    · rw [hw, totalDegree_mul_of_isDomain (X_ne_zero _) hn, totalDegree_X] at hd
+      omega
+  obtain ⟨s,hs⟩ := constant w hdw
+  exact ⟨s, hw.trans (by rw [hs])⟩
+
+end PlaneABC
+
+open PlaneABC MvPolynomial
 
 theorem OMA.solution : type_of% @OMA.S_mo_112662.main := by
-  intro a b c h0 hab hc
-  exact OMA.S_mo_112662.core a b c h0 hab hc
+  intro a b c hp hab hs
+  dsimp only
+  have ha := left_ne_zero_of_mul (left_ne_zero_of_mul hp)
+  have hb := right_ne_zero_of_mul (left_ne_zero_of_mul hp)
+  have hc := right_ne_zero_of_mul hp
+  have hac : IsRelPrime a c := by
+    intro f hfa hfc
+    apply hab hfa
+    rw [show b = c - a by rw [← hs]; ring]
+    exact dvd_sub hfc hfa
+  have hbc : IsRelPrime b c := by
+    intro f hfb hfc
+    apply hab _ hfb
+    rw [show a = c - b by rw [← hs]; ring]
+    exact dvd_sub hfc hfb
+  obtain ⟨hr,u,v,hdeg,hD,hn⟩ := construct ha hb hc hab hac hbc hs
+  have hxy (h : x*y ∣ OMA.S_mo_112662.rad (a*b*c)) :
+      y ∣ u ∧ x ∣ v ∧ ¬ (u = 0 ∧ v = 0) := by
+    have hx := ((dvd_mul_right x y).trans h).trans hr
+    have hy := ((dvd_mul_left y x).trans h).trans hr
+    have h₁ := hD x hx (X_ne_zero _)
+    have h₂ := hD y hy (X_ne_zero _)
+    rw [dx, dvd_neg] at h₁
+    rw [dy] at h₂
+    exact ⟨h₂,h₁,hn x hx (by simp [x])⟩
+  refine ⟨?_, ?_, ?_⟩
+  · intro h hg
+    obtain ⟨hy,hx,hn'⟩ := hxy h
+    obtain ⟨hu,hv⟩ := hdeg 0 (by omega)
+    apply hn'
+    constructor
+    · by_contra hh
+      have hl := totalDegree_le_of_dvd_of_isDomain hy hh
+      simp only [y,totalDegree_X] at hl
+      omega
+    · by_contra hh
+      have hl := totalDegree_le_of_dvd_of_isDomain hx hh
+      simp only [x,totalDegree_X] at hl
+      omega
+  · intro h _ hg
+    obtain ⟨hy,hx,hn'⟩ := hxy ((dvd_mul_right (x*y) conic).trans h)
+    obtain ⟨hu,hv⟩ := hdeg 1 (by omega)
+    obtain ⟨s,es⟩ := x_mul_const hu hy
+    obtain ⟨t,et⟩ := x_mul_const hv hx
+    have hf : conic ∣ a*b*c := ((dvd_mul_left conic (x*y)).trans h).trans hr
+    have hf0 : conic ≠ 0 := by
+      intro hz
+      rw [hz, zero_dvd_iff] at hf
+      exact hp hf
+    have ht := hD conic hf hf0
+    rw [es,et] at ht
+    obtain ⟨hs,ht⟩ := conic_obstruction s t ht
+    exact hn' ⟨by simp [es,hs],by simp [et,ht]⟩
+  · intro k hk h hg
+    obtain ⟨hu,hv⟩ := hdeg 0 (by omega)
+    obtain ⟨s,es⟩ := constant u (by omega)
+    obtain ⟨t,et⟩ := constant v (by omega)
+    have hq : quartic k ≠ 0 := by intro hz; have hd := dqx k; simp [hz] at hd
+    have ht := hD (quartic k) h hq
+    rw [es,et] at ht
+    obtain ⟨hs,ht⟩ := quartic_obstruction s t k hk.1 ht
+    exact hn (quartic k) h (dqx k) ⟨by simp [es,hs],by simp [et,ht]⟩

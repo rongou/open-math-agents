@@ -252,20 +252,20 @@ theorem hasMatching_quadratic (n : ℕ) : HasMatching n (n * n + 1) := by
     have hhi := Nat.mul_le_mul_right (n + 1) hn
     refine ⟨?_, ?_, dvd_mul_right _ _⟩ <;> nlinarith
 
-theorem matching_exists (n : ℕ) : ∃ h, HasMatching n h :=
+theorem zz25 (n : ℕ) : ∃ h, HasMatching n h :=
   ⟨n * n + 1, hasMatching_quadratic n⟩
 
 noncomputable def f (n : ℕ) : ℕ := by
   classical
-  exact Nat.find (matching_exists n)
+  exact Nat.find (zz25 n)
 
 theorem f_spec (n : ℕ) : HasMatching n (f n) := by
   classical
-  exact Nat.find_spec (matching_exists n)
+  exact Nat.find_spec (zz25 n)
 
 theorem f_le {n h : ℕ} (hh : HasMatching n h) : f n ≤ h := by
   classical
-  exact Nat.find_min' (matching_exists n) hh
+  exact Nat.find_min' (zz25 n) hh
 
 end MatchingEstimate710
 end
@@ -315,28 +315,28 @@ theorem log_sq_div_id_tendsto_zero :
     Tendsto (fun L : ℝ => (Real.log L) ^ 2 / L) atTop (𝓝 0) := by
   simpa using (isLittleO_log_rpow_rpow_atTop (s := 1) 2 zero_lt_one).tendsto_div_nhds_zero
 
-theorem sqrt_exponential_tail_tendsto {c : ℝ} (hc : 0 < c) :
+theorem zz2z {c : ℝ} (hc : 0 < c) :
     Tendsto (fun L : ℝ => L * Real.exp (-c * Real.sqrt L)) atTop (𝓝 0) := by
   have hh := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero 2 c hc).comp Real.tendsto_sqrt_atTop
   apply hh.congr'
   filter_upwards [eventually_ge_atTop (0 : ℝ)] with L hL
   simp only [Function.comp_apply, Real.rpow_two, Real.sq_sqrt hL]
 
-theorem eventually_le_mul_of_div_tendsto_zero {f : ℝ → ℝ}
+theorem zz02 {f : ℝ → ℝ}
     (hf : Tendsto (fun L => f L / L) atTop (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ L : ℝ in atTop, f L ≤ ε * L := by
   have he := hf.eventually (eventually_lt_nhds hε)
   filter_upwards [he, eventually_gt_atTop (0 : ℝ)] with L hh hL
   exact (div_le_iff₀ hL).mp hh.le
 
-theorem logarithmic_window_small (C : ℝ) {a : ℝ} (ha : 0 < a) :
+theorem zz5c (C : ℝ) {a : ℝ} (ha : 0 < a) :
     ∀ᶠ L : ℝ in atTop, C * Real.log L ≤ a * L := by
   have hh := log_div_id_tendsto_zero.const_mul C
   simp only [mul_zero] at hh
-  apply eventually_le_mul_of_div_tendsto_zero _ ha
+  apply zz02 _ ha
   simpa only [mul_div_assoc] using hh
 
-theorem lattice_polynomial_window_tendsto (C : ℝ) :
+theorem zz1q (C : ℝ) :
     Tendsto (fun L : ℝ =>
       (((C * Real.log L) ^ 2 + (Real.log 2 + Real.log 3) * (C * Real.log L)) /
         (2 * Real.log 2 * Real.log 3)) / L) atTop (𝓝 0) := by
@@ -349,11 +349,11 @@ theorem lattice_polynomial_window_tendsto (C : ℝ) :
   intro L
   ring
 
-theorem lattice_tail_window_tendsto {c : ℝ} (hc : 0 < c) :
+theorem zz48 {c : ℝ} (hc : 0 < c) :
     Tendsto (fun L : ℝ =>
       (2 * ((1 + 2 / Real.log 2) * (1 + 2 / Real.log 3)) * L ^ 2 *
         Real.exp (-c * Real.sqrt L)) / L) atTop (𝓝 0) := by
-  have hh := (sqrt_exponential_tail_tendsto hc).const_mul
+  have hh := (zz2z hc).const_mul
     (2 * ((1 + 2 / Real.log 2) * (1 + 2 / Real.log 3)))
   simp only [mul_zero] at hh
   apply hh.congr'
@@ -379,7 +379,7 @@ noncomputable def lowerWindow (β κ : ℝ) (n : ℕ) : ℝ :=
 theorem log_nat_tendsto_atTop : Tendsto (fun n : ℕ => Real.log n) atTop atTop :=
   Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
 
-theorem sqrt_log_nat_tendsto_atTop :
+theorem zz0f :
     Tendsto (fun n : ℕ => Real.sqrt (Real.log n)) atTop atTop :=
   Real.tendsto_sqrt_atTop.comp log_nat_tendsto_atTop
 
@@ -388,20 +388,20 @@ theorem log_log_nat_tendsto_atTop :
   Real.tendsto_log_atTop.comp log_nat_tendsto_atTop
 
 theorem scale_tendsto_atTop : Tendsto scale atTop atTop := by
-  exact tendsto_natCast_atTop_atTop.atTop_mul_atTop₀ sqrt_log_nat_tendsto_atTop
+  exact tendsto_natCast_atTop_atTop.atTop_mul_atTop₀ zz0f
 
-theorem lowerEndpoint_ratio_tendsto {κ : ℝ} (hκ : 0 ≤ κ) :
+theorem zz0c {κ : ℝ} (hκ : 0 ≤ κ) :
     Tendsto (fun n : ℕ => (lowerEndpoint κ n : ℝ) / scale n) atTop (𝓝 κ) := by
   simpa only [Function.comp_def, lowerEndpoint] using
     (tendsto_nat_floor_mul_div_atTop hκ).comp scale_tendsto_atTop
 
-theorem lowerEndpoint_tendsto_atTop {κ : ℝ} (hκ : 0 < κ) :
+theorem zz0b {κ : ℝ} (hκ : 0 < κ) :
     Tendsto (lowerEndpoint κ) atTop atTop :=
   tendsto_nat_floor_atTop.comp (scale_tendsto_atTop.const_mul_atTop hκ)
 
-theorem lowerEndpoint_div_nat_tendsto {κ : ℝ} (hκ : 0 < κ) :
+theorem zz0t {κ : ℝ} (hκ : 0 < κ) :
     Tendsto (fun n : ℕ => (lowerEndpoint κ n : ℝ) / n) atTop atTop := by
-  have hh := (lowerEndpoint_ratio_tendsto hκ.le).pos_mul_atTop hκ sqrt_log_nat_tendsto_atTop
+  have hh := (zz0c hκ.le).pos_mul_atTop hκ zz0f
   apply hh.congr'
   filter_upwards [eventually_ge_atTop (2 : ℕ)] with n hn
   have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
@@ -412,11 +412,11 @@ theorem lowerEndpoint_div_nat_tendsto {κ : ℝ} (hκ : 0 < κ) :
   dsimp [scale]
   field_simp
 
-theorem lowerEndpoint_log_ratio_tendsto {κ : ℝ} (hκ : 0 < κ) :
+theorem zz05 {κ : ℝ} (hκ : 0 < κ) :
     Tendsto (fun n : ℕ => Real.log ((lowerEndpoint κ n : ℝ) / scale n)) atTop (𝓝 (Real.log κ)) :=
-  (Real.continuousAt_log hκ.ne').tendsto.comp (lowerEndpoint_ratio_tendsto hκ.le)
+  (Real.continuousAt_log hκ.ne').tendsto.comp (zz0c hκ.le)
 
-theorem upperWindow_identity {κ : ℝ} {n : ℕ} (hn : 2 ≤ n) (hT : 0 < lowerEndpoint κ n) :
+theorem zz3c {κ : ℝ} {n : ℕ} (hn : 2 ≤ n) (hT : 0 < lowerEndpoint κ n) :
     upperWindow κ n = Real.log ((lowerEndpoint κ n : ℝ) / scale n) + Real.log (Real.log n) / 2 := by
   have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
   have hL : 0 < Real.log (n : ℝ) := Real.log_pos (by exact_mod_cast (show 1 < n by omega))
@@ -429,7 +429,7 @@ theorem upperWindow_identity {κ : ℝ} {n : ℕ} (hn : 2 ≤ n) (hT : 0 < lower
     field_simp
   rw [upperWindow, he, Real.log_mul hr.ne' hs, Real.log_sqrt hL.le]
 
-theorem lowerWindow_identity {β κ : ℝ} (hβ : 0 < β) {n : ℕ}
+theorem zz3i {β κ : ℝ} (hβ : 0 < β) {n : ℕ}
     (hn : 2 ≤ n) (hT : 0 < lowerEndpoint κ n) :
     lowerWindow β κ n = Real.log β - Real.log ((lowerEndpoint κ n : ℝ) / scale n) +
       Real.log (Real.log n) / 2 := by
@@ -446,46 +446,46 @@ theorem lowerWindow_identity {β κ : ℝ} (hβ : 0 < β) {n : ℕ}
     nlinarith [hsq]
   rw [lowerWindow, he, Real.log_mul (by positivity) hs, Real.log_div hβ.ne' hr.ne', Real.log_sqrt hL.le]
 
-theorem window_difference_tendsto {β κ : ℝ} (hβ : 0 < β) (hκ : 0 < κ) :
+theorem zz4u {β κ : ℝ} (hβ : 0 < β) (hκ : 0 < κ) :
     Tendsto (fun n : ℕ => lowerWindow β κ n - upperWindow κ n) atTop
       (𝓝 (Real.log (β / κ ^ 2))) := by
   have hc : Tendsto (fun _ : ℕ => Real.log β) atTop (𝓝 (Real.log β)) := tendsto_const_nhds
-  have hh := hc.sub ((lowerEndpoint_log_ratio_tendsto hκ).const_mul 2)
+  have hh := hc.sub ((zz05 hκ).const_mul 2)
   have he : Real.log β - 2 * Real.log κ = Real.log (β / κ ^ 2) := by
     rw [Real.log_div hβ.ne' (pow_ne_zero 2 hκ.ne'), Real.log_pow]
     ring
   rw [he] at hh
   apply hh.congr'
-  filter_upwards [eventually_ge_atTop (2 : ℕ), (lowerEndpoint_tendsto_atTop hκ).eventually (eventually_gt_atTop 0)]
+  filter_upwards [eventually_ge_atTop (2 : ℕ), (zz0b hκ).eventually (eventually_gt_atTop 0)]
     with n hn hT
-  rw [lowerWindow_identity hβ hn hT, upperWindow_identity hn hT]
+  rw [zz3i hβ hn hT, zz3c hn hT]
   ring
 
-theorem upperWindow_ratio_tendsto {κ : ℝ} (hκ : 0 < κ) :
+theorem zz4x {κ : ℝ} (hκ : 0 < κ) :
     Tendsto (fun n : ℕ => upperWindow κ n / Real.log (Real.log n)) atTop (𝓝 (1 / 2)) := by
-  have hz := (lowerEndpoint_log_ratio_tendsto hκ).div_atTop log_log_nat_tendsto_atTop
+  have hz := (zz05 hκ).div_atTop log_log_nat_tendsto_atTop
   have hc : Tendsto (fun _ : ℕ => (1 / 2 : ℝ)) atTop (𝓝 (1 / 2)) := tendsto_const_nhds
   have hh := hz.add hc
   simp only [zero_add] at hh
   apply hh.congr'
-  filter_upwards [eventually_ge_atTop (2 : ℕ), (lowerEndpoint_tendsto_atTop hκ).eventually (eventually_gt_atTop 0),
+  filter_upwards [eventually_ge_atTop (2 : ℕ), (zz0b hκ).eventually (eventually_gt_atTop 0),
     log_log_nat_tendsto_atTop.eventually (eventually_gt_atTop (0 : ℝ))] with n hn hT hll
-  rw [upperWindow_identity hn hT]
+  rw [zz3c hn hT]
   field_simp
 
-theorem lowerWindow_ratio_tendsto {β κ : ℝ} (hβ : 0 < β) (hκ : 0 < κ) :
+theorem zz53 {β κ : ℝ} (hβ : 0 < β) (hκ : 0 < κ) :
     Tendsto (fun n : ℕ => lowerWindow β κ n / Real.log (Real.log n)) atTop (𝓝 (1 / 2)) := by
   have hc : Tendsto (fun _ : ℕ => Real.log β) atTop (𝓝 (Real.log β)) := tendsto_const_nhds
-  have hz := (hc.sub (lowerEndpoint_log_ratio_tendsto hκ)).div_atTop log_log_nat_tendsto_atTop
+  have hz := (hc.sub (zz05 hκ)).div_atTop log_log_nat_tendsto_atTop
   have hh := hz.add (tendsto_const_nhds (x := (1 / 2 : ℝ)))
   simp only [zero_add] at hh
   apply hh.congr'
-  filter_upwards [eventually_ge_atTop (2 : ℕ), (lowerEndpoint_tendsto_atTop hκ).eventually (eventually_gt_atTop 0),
+  filter_upwards [eventually_ge_atTop (2 : ℕ), (zz0b hκ).eventually (eventually_gt_atTop 0),
     log_log_nat_tendsto_atTop.eventually (eventually_gt_atTop (0 : ℝ))] with n hn hT hll
-  rw [lowerWindow_identity hβ hn hT]
+  rw [zz3i hβ hn hT]
   field_simp
 
-theorem log_window_bounds {g : ℕ → ℝ}
+theorem zz5m {g : ℕ → ℝ}
     (hg : Tendsto (fun n => g n / Real.log (Real.log n)) atTop (𝓝 (1 / 2))) :
     ∀ᶠ n : ℕ in atTop, 0 ≤ g n ∧ g n ≤ Real.log (Real.log n) := by
   have hl := hg.eventually (eventually_gt_nhds (by norm_num : (1 / 4 : ℝ) < 1 / 2))
@@ -500,12 +500,12 @@ theorem endpoint_window_bounds {β κ : ℝ} (hβ : 0 < β) (hκ : 0 < κ) :
     ∀ᶠ n : ℕ in atTop,
       (0 ≤ upperWindow κ n ∧ upperWindow κ n ≤ Real.log (Real.log n)) ∧
       (0 ≤ lowerWindow β κ n ∧ lowerWindow β κ n ≤ Real.log (Real.log n)) :=
-  (log_window_bounds (upperWindow_ratio_tendsto hκ)).and
-    (log_window_bounds (lowerWindow_ratio_tendsto hβ hκ))
+  (zz5m (zz4x hκ)).and
+    (zz5m (zz53 hβ hκ))
 
-theorem nat_ratio_scale_tendsto_zero :
+theorem zz3w :
     Tendsto (fun n : ℕ => (n : ℝ) / scale n) atTop (𝓝 0) := by
-  have hh := tendsto_inv_atTop_zero.comp sqrt_log_nat_tendsto_atTop
+  have hh := tendsto_inv_atTop_zero.comp zz0f
   apply hh.congr'
   filter_upwards [eventually_ge_atTop (2 : ℕ)] with n hn
   have hn0 : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
@@ -517,14 +517,14 @@ theorem nat_ratio_scale_tendsto_zero :
 
 noncomputable def endpointLength (κ : ℝ) (n : ℕ) : ℕ := lowerEndpoint κ n - n + 1
 
-theorem endpointLength_ratio_tendsto {κ : ℝ} (hκ : 0 < κ) :
+theorem zz41 {κ : ℝ} (hκ : 0 < κ) :
     Tendsto (fun n : ℕ => (endpointLength κ n : ℝ) / scale n) atTop (𝓝 κ) := by
   have hi := scale_tendsto_atTop.const_div_atTop (1 : ℝ)
-  have hh := ((lowerEndpoint_ratio_tendsto hκ.le).sub nat_ratio_scale_tendsto_zero).add hi
+  have hh := ((zz0c hκ.le).sub zz3w).add hi
   simp only [sub_zero, add_zero] at hh
   apply hh.congr'
   filter_upwards [eventually_ge_atTop (2 : ℕ),
-    (lowerEndpoint_div_nat_tendsto hκ).eventually (eventually_ge_atTop (1 : ℝ))] with n hn hratio
+    (zz0t hκ).eventually (eventually_ge_atTop (1 : ℝ))] with n hn hratio
   have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
   have hnT : n ≤ lowerEndpoint κ n := by
     exact_mod_cast (one_le_div hn0).mp hratio
@@ -548,7 +548,7 @@ theorem geometric_parameter_pos {p : unitInterval} (hp : p ≠ 0) : 0 < (p : ℝ
     exact Subtype.ext h
   exact lt_of_le_of_ne p.property.1 hne.symm
 
-theorem geometric_exp_hasSum {p : unitInterval} {s : ℝ}
+theorem zz3m {p : unitInterval} {s : ℝ}
     (hs : (1 - (p : ℝ)) * Real.exp s < 1) :
     HasSum (fun n : ℕ => ((1 - (p : ℝ)) ^ n * (p : ℝ)) * Real.exp (s * (n : ℝ)))
       ((p : ℝ) / (1 - (1 - (p : ℝ)) * Real.exp s)) := by
@@ -561,12 +561,12 @@ theorem geometric_exp_hasSum {p : unitInterval} {s : ℝ}
   rw [mul_comm s, Real.exp_nat_mul, mul_pow]
   ring
 
-theorem geometric_exponential_moment {p : unitInterval} (hp : p ≠ 0) {s : ℝ}
+theorem zz3z {p : unitInterval} (hp : p ≠ 0) {s : ℝ}
     (hs : (1 - (p : ℝ)) * Real.exp s < 1) :
     (∫ n : ℕ, Real.exp (s * (n : ℝ)) ∂geometricMeasure p) =
       (p : ℝ) / (1 - (1 - (p : ℝ)) * Real.exp s) := by
   rw [integral_geometricMeasure hp]
-  simpa only [smul_eq_mul] using (geometric_exp_hasSum hs).tsum_eq
+  simpa only [smul_eq_mul] using (zz3m hs).tsum_eq
 
 end MatchingEstimate710
 end
@@ -578,12 +578,12 @@ open scoped BigOperators
 
 namespace MatchingEstimate710
 
-theorem geometric_exp_integrable {p : unitInterval} (hp : p ≠ 0) {s : ℝ}
+theorem zz5g {p : unitInterval} (hp : p ≠ 0) {s : ℝ}
     (hs : (1 - (p : ℝ)) * Real.exp s < 1) :
     Integrable (fun n : ℕ => Real.exp (s * (n : ℝ))) (geometricMeasure p) := by
   apply (integrable_geometricMeasure_iff hp).mpr
   simpa only [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] using
-    (geometric_exp_hasSum hs).summable
+    (zz3m hs).summable
 
 variable {ι : Type*} [Fintype ι]
 
@@ -598,7 +598,7 @@ instance geometricProduct_probability (p : ι → unitInterval) :
 noncomputable def weightedExponent (v : ι → ℝ) (z : ι → ℕ) : ℝ :=
   ∑ i, v i * (z i : ℝ)
 
-theorem exp_weightedExponent (v : ι → ℝ) (s : ℝ) (z : ι → ℕ) :
+theorem zz3o (v : ι → ℝ) (s : ℝ) (z : ι → ℕ) :
     Real.exp (s * weightedExponent v z) = ∏ i, Real.exp ((s * v i) * (z i : ℝ)) := by
   classical
   unfold weightedExponent
@@ -607,24 +607,24 @@ theorem exp_weightedExponent (v : ι → ℝ) (s : ℝ) (z : ι → ℕ) :
   intro i _
   rw [mul_assoc]
 
-theorem geometricProduct_exp_integrable (p : ι → unitInterval) (hp : ∀ i, p i ≠ 0)
+theorem zz2e (p : ι → unitInterval) (hp : ∀ i, p i ≠ 0)
     (v : ι → ℝ) {s : ℝ} (hs : ∀ i, (1 - (p i : ℝ)) * Real.exp (s * v i) < 1) :
     Integrable (fun z => Real.exp (s * weightedExponent v z)) (geometricProduct p) := by
-  simp_rw [exp_weightedExponent]
-  exact Integrable.fintype_prod (fun i => geometric_exp_integrable (hp i) (hs i))
+  simp_rw [zz3o]
+  exact Integrable.fintype_prod (fun i => zz5g (hp i) (hs i))
 
-theorem geometricProduct_exponential_moment (p : ι → unitInterval) (hp : ∀ i, p i ≠ 0)
+theorem zz1d (p : ι → unitInterval) (hp : ∀ i, p i ≠ 0)
     (v : ι → ℝ) {s : ℝ} (hs : ∀ i, (1 - (p i : ℝ)) * Real.exp (s * v i) < 1) :
     (∫ z, Real.exp (s * weightedExponent v z) ∂geometricProduct p) =
       ∏ i, (p i : ℝ) / (1 - (1 - (p i : ℝ)) * Real.exp (s * v i)) := by
-  simp_rw [exp_weightedExponent]
+  simp_rw [zz3o]
   rw [geometricProduct, integral_fintype_prod_eq_prod
     (fun i (n : ℕ) => Real.exp ((s * v i) * (n : ℝ)))]
   apply Finset.prod_congr rfl
   intro i _
-  exact geometric_exponential_moment (hp i) (hs i)
+  exact zz3z (hp i) (hs i)
 
-theorem geometricProduct_exponential_tail (p : ι → unitInterval) (hp : ∀ i, p i ≠ 0)
+theorem zz1s (p : ι → unitInterval) (hp : ∀ i, p i ≠ 0)
     (v : ι → ℝ) {s : ℝ} (hs0 : 0 < s)
     (hs : ∀ i, (1 - (p i : ℝ)) * Real.exp (s * v i) < 1) (T : ℝ) :
     (geometricProduct p).real {z | T ≤ weightedExponent v z} ≤
@@ -632,12 +632,12 @@ theorem geometricProduct_exponential_tail (p : ι → unitInterval) (hp : ∀ i,
         ∏ i, (p i : ℝ) / (1 - (1 - (p i : ℝ)) * Real.exp (s * v i)) := by
   have hm := mul_meas_ge_le_integral_of_nonneg
     (μ := geometricProduct p) (Filter.Eventually.of_forall (fun z => (Real.exp_pos _).le))
-    (geometricProduct_exp_integrable p hp v hs) (Real.exp (s * T))
+    (zz2e p hp v hs) (Real.exp (s * T))
   have he : {z : ι → ℕ | Real.exp (s * T) ≤ Real.exp (s * weightedExponent v z)} =
       {z | T ≤ weightedExponent v z} := by
     ext z
     simp only [Set.mem_ofPred_eq, Real.exp_le_exp, mul_le_mul_iff_right₀ hs0]
-  rw [he, geometricProduct_exponential_moment p hp v hs] at hm
+  rw [he, zz1d p hp v hs] at hm
   have h : (geometricProduct p).real {z | T ≤ weightedExponent v z} ≤
       (∏ i, (p i : ℝ) / (1 - (1 - (p i : ℝ)) * Real.exp (s * v i))) /
         Real.exp (s * T) := by
@@ -667,7 +667,7 @@ theorem exp_sub_one_le_small {t δ : ℝ} (ht : 0 ≤ t) (htδ : t ≤ δ) (hδ 
   have ht2 : t ^ 2 ≤ δ * t := by nlinarith
   nlinarith
 
-theorem geometric_small_exponent {b t δ : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1)
+theorem zz5f {b t δ : ℝ} (hb0 : 0 ≤ b) (hb1 : b < 1)
     (ht0 : 0 ≤ t) (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1)
     (hδ : δ * (1 + δ) < 1) (ht : t ≤ δ * (1 - b)) :
     b * Real.exp t < 1 ∧
@@ -718,7 +718,7 @@ theorem exists_small_tilt {ε : ℝ} (hε : 0 < ε) :
 
 variable {ι : Type*} [Fintype ι]
 
-theorem geometricProduct_small_tilt (p : ι → unitInterval) (hp : ∀ i, p i ≠ 0)
+theorem zz4a (p : ι → unitInterval) (hp : ∀ i, p i ≠ 0)
     (v : ι → ℝ) {s δ : ℝ} (hs0 : 0 < s) (hδ0 : 0 ≤ δ) (hδ1 : δ ≤ 1)
     (hδ : δ * (1 + δ) < 1)
     (ht0 : ∀ i, 0 ≤ s * v i) (ht : ∀ i, s * v i ≤ δ * (p i : ℝ)) (T : ℝ) :
@@ -726,7 +726,7 @@ theorem geometricProduct_small_tilt (p : ι → unitInterval) (hp : ∀ i, p i �
       Real.exp (-s * (T - tiltFactor δ *
         ∑ i, v i * ((1 - (p i : ℝ)) / (p i : ℝ)))) := by
   classical
-  have hb (i : ι) := geometric_small_exponent
+  have hb (i : ι) := zz5f
     (by linarith [(p i).property.2] : 0 ≤ 1 - (p i : ℝ))
     (by linarith [geometric_parameter_pos (hp i)] : 1 - (p i : ℝ) < 1)
     (ht0 i) hδ0 hδ1 hδ (by simpa using ht i)
@@ -746,7 +746,7 @@ theorem geometricProduct_small_tilt (p : ι → unitInterval) (hp : ∀ i, p i �
         apply Finset.sum_congr rfl
         intro i _
         ring
-  have htail := geometricProduct_exponential_tail p hp v hs0 (fun i => (hb i).1) T
+  have htail := zz1s p hp v hs0 (fun i => (hb i).1) T
   calc
     _ ≤ Real.exp (-(s * T)) *
         Real.exp (s * tiltFactor δ * ∑ i, v i * ((1 - (p i : ℝ)) / (p i : ℝ))) :=
@@ -1004,7 +1004,7 @@ def sub (f g : W1 n E) : W1 n E where
 
 instance : Sub (W1 n E) where sub := sub
 
-lemma integrable_iteratedDeriv_Schwarz {f : 𝓢(ℝ, ℂ)} : Integrable (iteratedDeriv n f) := by
+lemma zz23 {f : 𝓢(ℝ, ℂ)} : Integrable (iteratedDeriv n f) := by
   induction n generalizing f with
   | zero => exact f.integrable
   | succ n ih => simpa [iteratedDeriv_succ'] using! ih (f := SchwartzMap.derivCLM ℝ ℂ f)
@@ -1012,7 +1012,7 @@ lemma integrable_iteratedDeriv_Schwarz {f : 𝓢(ℝ, ℂ)} : Integrable (iterat
 noncomputable def of_Schwartz (f : 𝓢(ℝ, ℂ)) : W1 n ℂ where
   toFun := f
   smooth := f.smooth n
-  integrable _ _ := integrable_iteratedDeriv_Schwarz
+  integrable _ _ := zz23
 
 end W1
 
@@ -1238,7 +1238,7 @@ noncomputable def e (u : ℝ) : ℝ →ᵇ ℂ where
 
 end lemmas
 
-theorem fourierIntegral_self_add_deriv_deriv (f : W21) (u : ℝ) :
+theorem zz18 (f : W21) (u : ℝ) :
     (1 + u ^ 2) * 𝓕 (f : ℝ → ℂ) u =
       𝓕 (fun u : ℝ => (f u - (1 / (4 * π ^ 2)) * deriv^[2] f u : ℂ)) u := by
   have l1 : Integrable (fun x => (((π : ℂ) ^ 2)⁻¹ * 4⁻¹) * deriv (deriv f) x) := by
@@ -1284,7 +1284,7 @@ Further toolchain-compatibility edits, if required, are recorded in the local so
 open MeasureTheory Set Real
 open scoped ContDiff
 
-lemma smooth_urysohn_support_Ioo {a b c d : ℝ} (h1 : a < b) (h3 : c < d) :
+lemma zz0g {a b c d : ℝ} (h1 : a < b) (h3 : c < d) :
     ∃ Ψ : ℝ → ℝ, (ContDiff ℝ ∞ Ψ) ∧ (HasCompactSupport Ψ) ∧
     Set.indicator (Set.Icc b c) 1 ≤ Ψ ∧ Ψ ≤ Set.indicator (Set.Ioo a d) 1 ∧
     (Function.support Ψ = Set.Ioo a d) := by
@@ -1348,7 +1348,7 @@ variable {n : ℕ} {A a b c d u x y t σ' : ℝ} {ψ Ψ : ℝ → ℂ} {F G : �
 noncomputable
 def nterm (f : ℕ → ℂ) (σ' : ℝ) (n : ℕ) : ℝ := if n = 0 then 0 else ‖f n‖ / n ^ σ'
 
-lemma nterm_eq_norm_term {f : ℕ → ℂ} : nterm f σ' n = ‖term f σ' n‖ := by
+lemma zz1z {f : ℕ → ℂ} : nterm f σ' n = ‖term f σ' n‖ := by
   by_cases h : n = 0 <;> simp [nterm, term, h]
 
 theorem norm_term_eq_nterm_re (s : ℂ) :
@@ -1365,7 +1365,7 @@ lemma hf_coe1 (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ')) (hσ : 
   norm_cast
   apply Summable.toNNReal
   convert hf σ' hσ with i
-  simp [nterm_eq_norm_term]
+  simp [zz1z]
 
 instance instMeasurableSpace : MeasurableSpace Circle :=
   inferInstanceAs <| MeasurableSpace <| Subtype _
@@ -1450,7 +1450,7 @@ lemma first_fourier (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ'))
         simp
 
 
-lemma second_fourier_integrable_aux1a (hσ : 1 < σ') :
+lemma zz29 (hσ : 1 < σ') :
     IntegrableOn (fun (x : ℝ) ↦ cexp (-((x : ℂ) * ((σ' : ℂ) - 1)))) (Ici (-Real.log x)) := by
   norm_cast
   suffices IntegrableOn (fun (x : ℝ) ↦ (rexp (-(x * (σ' - 1))))) (Ici (-x.log)) _ from this.ofReal
@@ -1459,7 +1459,7 @@ lemma second_fourier_integrable_aux1a (hσ : 1 < σ') :
   apply exp_neg_integrableOn_Ioi
   linarith
 
-lemma second_fourier_integrable_aux1 (hcont : Measurable ψ) (hsupp : Integrable ψ) (hσ : 1 < σ') :
+lemma zz2h (hcont : Measurable ψ) (hsupp : Integrable ψ) (hσ : 1 < σ') :
     let ν : Measure (ℝ × ℝ) := (volume.restrict (Ici (-Real.log x))).prod volume
     Integrable (Function.uncurry fun (u : ℝ) (a : ℝ) ↦ ((rexp (-u * (σ' - 1))) : ℂ) •
       cexp (↑(-2 * π * a * (u / (2 * π))) * I) • ψ a) ν := by
@@ -1475,9 +1475,9 @@ lemma second_fourier_integrable_aux1 (hcont : Measurable ψ) (hsupp : Integrable
       simp only [Function.uncurry, smul_eq_mul, enorm_mul, Complex.enorm_exp_ofReal_mul_I, one_mul]
       simpa only [ofReal_exp, ofReal_mul, ofReal_neg, ofReal_sub, ofReal_one, neg_mul, f1, f2] using this
     refine (lintegral_prod_mul ?_ ?_).trans_lt ?_ <;> try fun_prop
-    exact ENNReal.mul_lt_top (second_fourier_integrable_aux1a hσ).2 hsupp.2
+    exact ENNReal.mul_lt_top (zz29 hσ).2 hsupp.2
 
-lemma second_fourier_integrable_aux2 (hσ : 1 < σ') :
+lemma zz2g (hσ : 1 < σ') :
     IntegrableOn (fun (u : ℝ) ↦ cexp ((1 - ↑σ' - ↑t * I) * ↑u)) (Ioi (-Real.log x)) := by
   refine (integrable_norm_iff (Measurable.aestronglyMeasurable <| by fun_prop)).mp ?_
   suffices IntegrableOn (fun a ↦ rexp (-(σ' - 1) * a)) (Ioi (-x.log)) _ by simpa [Complex.norm_exp]
@@ -1505,7 +1505,7 @@ lemma second_fourier (hcont : Measurable ψ) (hsupp : Integrable ψ)
   conv in ↑(rexp _) * _ => { rw [Real.fourier_real_eq_integral_exp_smul, ← smul_eq_mul, ← integral_smul] }
   rw [MeasureTheory.integral_integral_swap]
   swap
-  · exact second_fourier_integrable_aux1 hcont hsupp hσ
+  · exact zz2h hcont hsupp hσ
   rw [← integral_const_mul]
   apply integral_congr_ae
   filter_upwards [] with t
@@ -1539,19 +1539,19 @@ lemma second_fourier (hcont : Measurable ψ) (hsupp : Integrable ψ)
     suffices Tendsto (· * (1 - σ')) atTop atBot by simpa [Complex.norm_exp, mul_comm (1 - σ'), c]
     exact Tendsto.atTop_mul_const_of_neg (by linarith) fun ⦃s⦄ h ↦ h
   rw [integral_Ici_eq_integral_Ioi,
-    integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (second_fourier_integrable_aux2 hσ) hf]
+    integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (zz2g hσ) hf]
   simpa [f, f'] using second_fourier_aux hx
 
  
 
 lemma one_add_sq_pos (u : ℝ) : 0 < 1 + u ^ 2 := zero_lt_one.trans_le (by simpa using sq_nonneg u)
                       
-lemma decay_bounds_key (f : W21) (u : ℝ) : ‖𝓕 (f : ℝ → ℂ) u‖ ≤ ‖f‖ * (1 + u ^ 2)⁻¹ := by
+lemma zz39 (f : W21) (u : ℝ) : ‖𝓕 (f : ℝ → ℂ) u‖ ≤ ‖f‖ * (1 + u ^ 2)⁻¹ := by
   have l1 : 0 < 1 + u ^ 2 := one_add_sq_pos _
   have l2 : 1 + u ^ 2 = ‖(1 : ℂ) + u ^ 2‖ := by
     norm_cast ; simp only [Real.norm_eq_abs, abs_eq_self.2 l1.le]
   have l3 : ‖1 / ((4 : ℂ) * ↑π ^ 2)‖ ≤ (4 * π ^ 2)⁻¹ := by simp
-  have key := fourierIntegral_self_add_deriv_deriv f u
+  have key := zz18 f u
   simp only [Function.iterate_succ _ 1, Function.iterate_one, Function.comp_apply] at key
   rw [F_sub f.hf (f.hf''.const_mul (1 / (4 * ↑π ^ 2)))] at key
   rw [← div_eq_mul_inv, le_div_iff₀ l1, mul_comm, l2, ← norm_mul, key, sub_eq_add_neg]
@@ -1560,11 +1560,11 @@ lemma decay_bounds_key (f : W21) (u : ℝ) : ‖𝓕 (f : ℝ → ℂ) u‖ ≤ 
   rw [norm_neg, F_mul, norm_mul, W21.norm]
   gcongr <;> apply VectorFourier.norm_fourierIntegral_le_integral_norm
 
-lemma decay_bounds_cor (ψ : W21) :
+lemma zz3a (ψ : W21) :
     ∃ C : ℝ, ∀ u, ‖𝓕 (ψ : ℝ → ℂ) u‖ ≤ C / (1 + u ^ 2) := by
-  simpa only [div_eq_mul_inv] using ⟨_, decay_bounds_key ψ⟩
+  simpa only [div_eq_mul_inv] using ⟨_, zz39 ψ⟩
 
-lemma continuous_FourierIntegral (ψ : W21) : Continuous (𝓕 (ψ : ℝ → ℂ)) :=
+lemma zz0h (ψ : W21) : Continuous (𝓕 (ψ : ℝ → ℂ)) :=
   VectorFourier.fourierIntegral_continuous continuous_fourierChar
     (by simp only [innerₗ_apply_apply, RCLike.inner_apply', conj_trivial, continuous_mul])
     ψ.hf
@@ -1574,8 +1574,8 @@ lemma W21.integrable_fourier (ψ : W21) (hc : c ≠ 0) :
   have l1 (C) : Integrable (fun u ↦ C / (1 + (u / c) ^ 2)) volume := by
     simpa using! (integrable_inv_one_add_sq.comp_div hc).const_mul C
   have l2 : AEStronglyMeasurable (fun u ↦ 𝓕 (ψ : ℝ → ℂ) (u / c)) volume := by
-    exact ((continuous_FourierIntegral ψ).comp (continuous_id.div_const c)).aestronglyMeasurable
-  obtain ⟨C, h⟩ := decay_bounds_cor ψ
+    exact ((zz0h ψ).comp (continuous_id.div_const c)).aestronglyMeasurable
+  obtain ⟨C, h⟩ := zz3a ψ
   apply @Integrable.mono' ℝ ℂ _ volume _ _ (fun u => C / (1 + (u / c) ^ 2)) (l1 C) l2 ?_
   apply Eventually.of_forall (fun x => h _)
 
@@ -1708,7 +1708,7 @@ lemma summation_by_parts'' {E : Type*} [Ring E] {a b : ℕ → E} :
     shift (cumsum (a * b)) = shift (cumsum a) * b - cumsum (shift (cumsum a) * nabla b) := by
   ext n ; apply summation_by_parts'
 
-lemma summable_iff_bounded {u : ℕ → ℝ} (hu : 0 ≤ u) :
+lemma zz3d {u : ℕ → ℝ} (hu : 0 ≤ u) :
     Summable u ↔ BoundedAtFilter atTop (cumsum u) := by
   have l1 : (cumsum u =O[atTop] 1) ↔ _ := isBigO_one_nat_atTop_iff
   have l2 n : ‖cumsum u n‖ = cumsum u n := by simpa using cumsum_nonneg hu n
@@ -1721,7 +1721,7 @@ lemma Filter.EventuallyEq.summable {u v : ℕ → ℝ} (h : u =ᶠ[atTop] v) (hu
     Summable u :=
   summable_of_isBigO_nat hu h.isBigO
 
-lemma summable_congr_ae {u v : ℕ → ℝ} (huv : u =ᶠ[atTop] v) : Summable u ↔ Summable v := by
+lemma zz5l {u v : ℕ → ℝ} (huv : u =ᶠ[atTop] v) : Summable u ↔ Summable v := by
   constructor <;> intro h <;> simp [huv.summable, huv.symm.summable, h]
 
 lemma BoundedAtFilter.add_const {u : ℕ → ℝ} {c : ℝ} :
@@ -1747,7 +1747,7 @@ lemma summable_iff_bounded' {u : ℕ → ℝ} (hu : ∀ᶠ n in atTop, 0 ≤ u n
   obtain ⟨N, hu⟩ := eventually_atTop.mp hu
   have e2 : cumsum (fun i ↦ u (i + N)) = fun n => cumsum u (n + N) - cumsum u N := by
     ext n ; simp_rw [cumsum, add_comm _ N, Finset.sum_range_add] ; ring
-  rw [← summable_nat_add_iff N, summable_iff_bounded (fun n => hu _ <| Nat.le_add_left N n), e2]
+  rw [← summable_nat_add_iff N, zz3d (fun n => hu _ <| Nat.le_add_left N n), e2]
   simp_rw [sub_eq_add_neg, BoundedAtFilter.add_const, BoundedAtFilter.comp_add]
 
 lemma bounded_of_shift {u : ℕ → ℝ} (h : BoundedAtFilter atTop (shift u)) :
@@ -1766,13 +1766,13 @@ lemma dirichlet_test' {a b : ℕ → ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b)
   have l1 : ∀ᶠ n in atTop, 0 ≤ (shift (cumsum a) * nnabla b) n := by
     filter_upwards [hbb] with n hb
     exact mul_nonneg (by simpa [shift] using! Finset.sum_nonneg (fun n _ ↦ ha n)) (sub_nonneg.mpr hb)
-  rw [summable_iff_bounded (mul_nonneg ha hb)]
+  rw [zz3d (mul_nonneg ha hb)]
   rw [summable_iff_bounded' l1] at h
   apply bounded_of_shift
   simpa only [summation_by_parts'', sub_eq_add_neg, neg_cumsum, ← mul_neg, neg_nabla]
     using hAb.add h
 
-lemma exists_antitone_of_eventually {u : ℕ → ℝ} (hu : ∀ᶠ n in atTop, u (n + 1) ≤ u n) :
+lemma zz34 {u : ℕ → ℝ} (hu : ∀ᶠ n in atTop, u (n + 1) ≤ u n) :
     ∃ v : ℕ → ℝ, range v ⊆ range u ∧ Antitone v ∧ v =ᶠ[atTop] u := by
   obtain ⟨N, hN⟩ := eventually_atTop.mp hu
   let v (n : ℕ) := u (if n < N then N else n)
@@ -1788,47 +1788,47 @@ lemma exists_antitone_of_eventually {u : ℕ → ℝ} (hu : ∀ᶠ n in atTop, u
   · have : ∀ᶠ n in atTop, ¬(n < N) := by simpa using ⟨N, fun b hb => by linarith⟩
     filter_upwards [this] with n hn ; simp [v, hn]
 
-lemma summable_inv_mul_log_sq : Summable (fun n : ℕ => (n * (Real.log n) ^ 2)⁻¹) := by
+lemma zz5r : Summable (fun n : ℕ => (n * (Real.log n) ^ 2)⁻¹) := by
   let u (n : ℕ) := (n * (Real.log n) ^ 2)⁻¹
   have l7 : ∀ᶠ n : ℕ in atTop, 1 ≤ Real.log n :=
     tendsto_atTop.mp (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop) 1
   have l8 : ∀ᶠ n : ℕ in atTop, 1 ≤ n := eventually_ge_atTop 1
   have l9 : ∀ᶠ n in atTop, u (n + 1) ≤ u n := by
     filter_upwards [l7, l8] with n l2 l8; dsimp [u]; gcongr <;> simp
-  obtain ⟨v, l1, l2, l3⟩ := exists_antitone_of_eventually l9
-  rw [summable_congr_ae l3.symm]
+  obtain ⟨v, l1, l2, l3⟩ := zz34 l9
+  rw [zz5l l3.symm]
   have l4 (n : ℕ) : 0 ≤ v n := by obtain ⟨k, hk⟩ := l1 ⟨n, rfl⟩ ; rw [← hk] ; positivity
   apply (summable_condensed_iff_of_nonneg l4 (fun _ _ _ a ↦ l2 a)).mp
   suffices this : ∀ᶠ k : ℕ in atTop, 2 ^ k * v (2 ^ k) = ((k : ℝ) ^ 2)⁻¹ * ((Real.log 2) ^ 2)⁻¹ by
-    exact (summable_congr_ae this).mpr <| (Real.summable_nat_pow_inv.mpr one_lt_two).mul_right _
+    exact (zz5l this).mpr <| (Real.summable_nat_pow_inv.mpr one_lt_two).mul_right _
   have l5 : ∀ᶠ k in atTop, v (2 ^ k) = u (2 ^ k) :=
     l3.comp_tendsto <| tendsto_pow_atTop_atTop_of_one_lt Nat.le.refl
   filter_upwards [l5, l8] with k l5 l8
   simp only [l5, mul_inv_rev, Nat.cast_pow, Nat.cast_ofNat, log_pow, u]
   field_simp
 
-lemma tendsto_mul_add_atTop {a : ℝ} (ha : 0 < a) (b : ℝ) :
+lemma zz10 {a : ℝ} (ha : 0 < a) (b : ℝ) :
     Tendsto (fun x => a * x + b) atTop atTop :=
   tendsto_atTop_add_const_right _ b (tendsto_id.const_mul_atTop ha)
 
-lemma isLittleO_const_of_tendsto_atTop {α : Type*} [Preorder α] (a : ℝ) {f : α → ℝ}
+lemma zz03 {α : Type*} [Preorder α] (a : ℝ) {f : α → ℝ}
     (hf : Tendsto f atTop atTop) : (fun _ => a) =o[atTop] f := by
   simp [tendsto_norm_atTop_atTop.comp hf]
 
-lemma isLittleO_mul_add_sq (a b : ℝ) : (fun x => a * x + b) =o[atTop] (fun x => x ^ 2) := by
+lemma zz3k (a b : ℝ) : (fun x => a * x + b) =o[atTop] (fun x => x ^ 2) := by
   apply IsLittleO.add
   · apply IsLittleO.const_mul_left ; simpa using isLittleO_pow_pow_atTop_of_lt (𝕜 := ℝ) one_lt_two
-  · apply isLittleO_const_of_tendsto_atTop _ <| tendsto_pow_atTop (by linarith)
+  · apply zz03 _ <| tendsto_pow_atTop (by linarith)
 
-lemma log_mul_add_isBigO_log {a : ℝ} (ha : 0 < a) (b : ℝ) :
+lemma zz28 {a : ℝ} (ha : 0 < a) (b : ℝ) :
     (fun x => Real.log (a * x + b)) =O[atTop] Real.log := by
   apply IsBigO.of_bound (2 : ℕ)
   have l2 : ∀ᶠ x : ℝ in atTop, 0 ≤ log x := tendsto_atTop.mp tendsto_log_atTop 0
   have l3 : ∀ᶠ x : ℝ in atTop, 0 ≤ log (a * x + b) :=
-    tendsto_atTop.mp (tendsto_log_atTop.comp (tendsto_mul_add_atTop ha b)) 0
-  have l5 : ∀ᶠ x : ℝ in atTop, 1 ≤ a * x + b := tendsto_atTop.mp (tendsto_mul_add_atTop ha b) 1
+    tendsto_atTop.mp (tendsto_log_atTop.comp (zz10 ha b)) 0
+  have l5 : ∀ᶠ x : ℝ in atTop, 1 ≤ a * x + b := tendsto_atTop.mp (zz10 ha b) 1
   have l1 : ∀ᶠ x : ℝ in atTop, a * x + b ≤ x ^ 2 := by
-    filter_upwards [(isLittleO_mul_add_sq a b).eventuallyLE, l5] with x r2 l5
+    filter_upwards [(zz3k a b).eventuallyLE, l5] with x r2 l5
     simpa [abs_eq_self.mpr (zero_le_one.trans l5)] using r2
   filter_upwards [l1, l2, l3, l5] with x l1 l2 l3 l5
   simpa [abs_eq_self.mpr l2, abs_eq_self.mpr l3, Real.log_pow] using
@@ -1836,8 +1836,8 @@ lemma log_mul_add_isBigO_log {a : ℝ} (ha : 0 < a) (b : ℝ) :
 
 lemma isBigO_log_mul_add {a : ℝ} (ha : 0 < a) (b : ℝ) :
     Real.log =O[atTop] (fun x => Real.log (a * x + b)) := by
-  convert! (log_mul_add_isBigO_log (b := -b / a) (inv_pos.mpr ha)).comp_tendsto
-    (tendsto_mul_add_atTop (b := b) ha) using 1
+  convert! (zz28 (b := -b / a) (inv_pos.mpr ha)).comp_tendsto
+    (zz10 (b := b) ha) using 1
   ext x
   simp only [Function.comp_apply]
   congr
@@ -1867,13 +1867,13 @@ lemma Asymptotics.IsBigO.sq {α : Type*} [Preorder α] {f g : α → ℝ} (h : f
 lemma log_sq_isbigo_mul {a b : ℝ} (hb : 0 < b) :
     (fun x ↦ Real.log x ^ 2) =O[atTop] (fun x ↦ a + Real.log (x / b) ^ 2) := by
   apply (log_isbigo_log_div hb).sq.trans ; simp_rw [add_comm a]
-  refine IsBigO.add_isLittleO_right <| isLittleO_const_of_tendsto_atTop _ ?_
+  refine IsBigO.add_isLittleO_right <| zz03 _ ?_
   exact (tendsto_pow_atTop two_ne_zero).comp <|
     tendsto_log_atTop.comp <| tendsto_id.atTop_div_const hb
 
-theorem log_add_div_isBigO_log (a : ℝ) {b : ℝ} (hb : 0 < b) :
+theorem zz0u (a : ℝ) {b : ℝ} (hb : 0 < b) :
     (fun x ↦ Real.log ((x + a) / b)) =O[atTop] fun x ↦ Real.log x := by
-  convert log_mul_add_isBigO_log (inv_pos.mpr hb) (a / b) using 3 ; ring
+  convert zz28 (inv_pos.mpr hb) (a / b) using 3 ; ring
 
 lemma log_add_one_sub_log_le {x : ℝ} (hx : 0 < x) : nabla Real.log x ≤ x⁻¹ := by
   have l1 : ContinuousOn Real.log (Icc x (x + 1)) := by
@@ -1905,16 +1905,16 @@ lemma nnabla_mul_log_sq (a : ℝ) {b : ℝ} (hb : 0 < b) :
       a + Real.log ((n + 1) / b) ^ 2 +
         (n * (Real.log ((n + 1) / b) ^ 2 - Real.log (n / b) ^ 2)) := by
     ext n ; simp [nabla] ; ring
-  have l2 := (isLittleO_const_of_tendsto_atTop a
+  have l2 := (zz03 a
     ((tendsto_pow_atTop two_ne_zero).comp tendsto_log_atTop)).isBigO
-  have l3 := (log_add_div_isBigO_log 1 hb).sq
+  have l3 := (zz0u 1 hb).sq
   have l4 : (fun x => Real.log ((x + 1) / b) + Real.log (x / b)) =O[atTop] Real.log := by
-    simpa using (log_add_div_isBigO_log _ hb).add (log_add_div_isBigO_log 0 hb)
+    simpa using (zz0u _ hb).add (zz0u 0 hb)
   have e2 : (fun x : ℝ => x * (Real.log x * (1 / x))) =ᶠ[atTop] Real.log := by
     filter_upwards [eventually_ge_atTop 1] with x hx using by field_simp
   have l5 : (fun n ↦ n * (Real.log n * (1 / n))) =O[atTop] (fun n ↦ (Real.log n) ^ 2) :=
     e2.trans_isBigO
-      (by simpa using! (isLittleO_mul_add_sq 1 0).isBigO.comp_tendsto Real.tendsto_log_atTop)
+      (by simpa using! (zz3k 1 0).isBigO.comp_tendsto Real.tendsto_log_atTop)
 
   simp_rw [l1, _root_.sq_sub_sq]
   exact ((l2.add l3).add (isBigO_refl (·) atTop |>.mul (l4.mul (nabla_log hb)) |>.trans l5))
@@ -1999,7 +1999,7 @@ lemma cheby.bigO (h : cheby f) : cumsum (‖f ·‖) =O[atTop] ((↑) : ℕ → 
   rw [Real.norm_eq_abs, abs_eq_self.mpr (l1 n)]
   simpa using hC n
 
-lemma limiting_fourier_lim1_aux (hcheby : cheby f) (hx : 0 < x) (C : ℝ) (hC : 0 ≤ C) :
+lemma zz0i (hcheby : cheby f) (hx : 0 < x) (C : ℝ) (hC : 0 ≤ C) :
     Summable fun n ↦ ‖f n‖ / ↑n * (C / (1 + (1 / (2 * π) * Real.log (↑n / x)) ^ 2)) := by
 
   let a (n : ℕ) := (C / (1 + (Real.log (↑n / x) / (2 * π)) ^ 2) / ↑n)
@@ -2043,7 +2043,7 @@ lemma limiting_fourier_lim1_aux (hcheby : cheby f) (hx : 0 < x) (C : ℝ) (hC : 
     have e3 := Nat.le_succ n
     gcongr
     refine div_nonneg (Real.log_nonneg e2) (by norm_num [pi_nonneg])
-  · apply summable_of_isBigO_nat summable_inv_mul_log_sq
+  · apply summable_of_isBigO_nat zz5r
     apply (l2.mul l4).trans_eventuallyEq
     apply eventually_of_mem (Ici_mem_atTop 2)
     intro x (hx : 2 ≤ x)
@@ -2059,10 +2059,10 @@ theorem limiting_fourier_lim1 (hcheby : cheby f) (ψ : W21) (hx : 0 < x) :
         ∑' n, term f σ' n * 𝓕 (ψ : ℝ → ℂ) (1 / (2 * π) * Real.log (n / x))) (𝓝[>] 1)
       (𝓝 (∑' n, f n / n * 𝓕 (ψ : ℝ → ℂ) (1 / (2 * π) * Real.log (n / x)))) := by
 
-  obtain ⟨C, hC⟩ := decay_bounds_cor ψ
+  obtain ⟨C, hC⟩ := zz3a ψ
   have : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
   refine tendsto_tsum_of_dominated_convergence
-    (limiting_fourier_lim1_aux hcheby hx C this) (fun n => ?_) ?_
+    (zz0i hcheby hx C this) (fun n => ?_) ?_
   · apply Tendsto.mul_const
     by_cases h : n = 0 <;> simp only [term, h, ↓reduceIte, CharP.cast_eq_zero, div_zero,
       tendsto_const_nhds_iff]
@@ -2071,14 +2071,14 @@ theorem limiting_fourier_lim1 (hcheby : cheby f) (ψ : W21) (hx : 0 < x) :
   · rw [eventually_nhdsWithin_iff]
     apply Eventually.of_forall
     intro σ' (hσ' : 1 < σ') n
-    rw [norm_mul, ← nterm_eq_norm_term]
+    rw [norm_mul, ← zz1z]
     refine mul_le_mul ?_ (hC _) (norm_nonneg _) (div_nonneg (norm_nonneg _) (Nat.cast_nonneg _))
     by_cases h : n = 0 <;> simp only [nterm, h, ↓reduceIte, CharP.cast_eq_zero, div_zero, le_refl]
     have : 1 ≤ (n : ℝ) := by simpa using! Nat.pos_iff_ne_zero.mpr h
     refine div_le_div₀ (norm_nonneg _) le_rfl (by simpa [Nat.pos_iff_ne_zero]) ?_
     simpa using Real.rpow_le_rpow_of_exponent_le this hσ'.le
 
-theorem limiting_fourier_lim2_aux (x : ℝ) (C : ℝ) :
+theorem zz54 (x : ℝ) (C : ℝ) :
     Integrable (fun t ↦ max |x| 1 * (C / (1 + (t / (2 * π)) ^ 2)))
       (Measure.restrict volume (Ici (-Real.log x))) := by
   simp_rw [div_eq_mul_inv C]
@@ -2090,7 +2090,7 @@ theorem limiting_fourier_lim2 (A : ℝ) (ψ : W21) (hx : 1 ≤ x) :
         ∫ u in Ici (-Real.log x), rexp (-u * (σ' - 1)) * 𝓕 (ψ : ℝ → ℂ) (u / (2 * π)))
       (𝓝[>] 1) (𝓝 (A * ∫ u in Ici (-Real.log x), 𝓕 (ψ : ℝ → ℂ) (u / (2 * π)))) := by
 
-  obtain ⟨C, hC⟩ := decay_bounds_cor ψ
+  obtain ⟨C, hC⟩ := zz3a ψ
   apply Tendsto.mul
   · suffices h : Tendsto (fun σ' : ℝ ↦ ofReal (x ^ (1 - σ'))) (𝓝[>] 1) (𝓝 1) by
       simpa using h.const_mul ↑A
@@ -2101,10 +2101,10 @@ theorem limiting_fourier_lim2 (A : ℝ) (ψ : W21) (hx : 1 ≤ x) :
       tendsto_nhdsWithin_of_tendsto_nhds (by simpa using this.const_sub 1)
     simpa using tendsto_const_nhds.rpow this (Or.inl (zero_lt_one.trans_le hx).ne.symm)
   · refine tendsto_integral_filter_of_dominated_convergence _ ?_ ?_
-      (limiting_fourier_lim2_aux x C) ?_
+      (zz54 x C) ?_
     · apply Eventually.of_forall ; intro σ'
       apply Continuous.aestronglyMeasurable
-      have := continuous_FourierIntegral ψ
+      have := zz0h ψ
       continuity
     · apply eventually_of_mem (U := Ioo 1 2)
       · apply Ioo_mem_nhdsGT_of_mem ; simp
@@ -2245,7 +2245,7 @@ lemma smooth_urysohn (a b c d : ℝ) (h1 : a < b) (h3 : c < d) : ∃ Ψ : ℝ �
     (ContDiff ℝ ∞ Ψ) ∧ (HasCompactSupport Ψ) ∧
       Set.indicator (Set.Icc b c) 1 ≤ Ψ ∧ Ψ ≤ Set.indicator (Set.Ioo a d) 1 := by
 
-  obtain ⟨ψ, l1, l2, l3, l4, -⟩ := smooth_urysohn_support_Ioo h1 h3
+  obtain ⟨ψ, l1, l2, l3, l4, -⟩ := zz0g h1 h3
   refine ⟨ψ, l1, l2, l3, l4⟩
 
 noncomputable def exists_trunc : trunc := by
@@ -2310,7 +2310,7 @@ lemma gg_le_one (i : ℕ) : gg x i ≤ 1 := by
     simp only [le_add_iff_nonneg_right] ; positivity
   rw [← mul_inv] ; apply inv_le_one_of_one_le₀ ; simpa using mul_le_mul l1 l2 zero_le_one (by simp)
 
-lemma one_div_two_pi_mem_Ioo : 1 / (2 * π) ∈ Ioo (-1) 1 := by
+lemma zz27 : 1 / (2 * π) ∈ Ioo (-1) 1 := by
   constructor
   · trans 0
     · linarith
@@ -2431,7 +2431,7 @@ theorem sum_le_integral {x₀ : ℝ} {f : ℝ → ℝ} {n : ℕ} (hf : AntitoneO
     · linarith
     · simp
 
-lemma hh_integrable_aux (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
+lemma zz5n (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
     (IntegrableOn (fun t ↦ a * hh b (t / c)) (Ici 0)) ∧
     (∫ (t : ℝ) in Ioi 0, a * hh b (t / c) = a * c / b * π) := by
 
@@ -2512,11 +2512,11 @@ lemma hh_integrable_aux (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
 
 lemma hh_integrable (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
     IntegrableOn (fun t ↦ a * hh b (t / c)) (Ici 0) :=
-  hh_integrable_aux ha hb hc |>.1
+  zz5n ha hb hc |>.1
 
 lemma hh_integral (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
     ∫ (t : ℝ) in Ioi 0, a * hh b (t / c) = a * c / b * π :=
-  hh_integrable_aux ha hb hc |>.2
+  zz5n ha hb hc |>.2
 
 lemma hh_integral' : ∫ t in Ioi 0, hh (1 / (2 * π)) t = 2 * π ^ 2 := by
   have := hh_integral (a := 1) (b := 1 / (2 * π)) (c := 1)
@@ -2539,7 +2539,7 @@ lemma bound_sum_log {C : ℝ} (hf0 : f 0 = 0) (hf : chebyWith C f) {x : ℝ} (hx
     · omega
     · simp only [gg_of_hh l0]
       gcongr
-      apply hh_antitone one_div_two_pi_mem_Ioo
+      apply hh_antitone zz27
       · simp only [mem_Ioi] ; positivity
       · simp only [mem_Ioi] ; positivity
       · gcongr
@@ -2552,7 +2552,7 @@ lemma bound_sum_log {C : ℝ} (hf0 : f 0 = 0) (hf : chebyWith C f) {x : ℝ} (hx
     intro u ⟨hu1, _⟩ v ⟨hv1, _⟩ huv
     simp only
     apply mul_le_mul le_rfl ?_ (hh_nonneg _ (by positivity)) (by positivity)
-    apply hh_antitone one_div_two_pi_mem_Ioo (by simp only [mem_Ioi] ; positivity)
+    apply hh_antitone zz27 (by simp only [mem_Ioi] ; positivity)
       (by simp only [mem_Ioi] ; positivity)
     apply (div_le_div_iff_of_pos_right (by positivity)).mpr huv
 
@@ -2618,21 +2618,21 @@ lemma bound_sum_log' {C : ℝ} (hf : chebyWith C f) {x : ℝ} (hx : 1 ≤ x) :
   simpa only [hh_integral'] using bound_sum_log0 hf hx
 
 variable (f x) in
-lemma summable_fourier_aux (ψ : W21) (i : ℕ) :
+lemma zz3e (ψ : W21) (i : ℕ) :
     ‖f i / i * 𝓕 (ψ : ℝ → ℂ) (1 / (2 * π) * Real.log (i / x))‖ ≤
       W21.norm ψ * (‖f i‖ / i * (1 + (1 / (2 * π) * log (i / x)) ^ 2)⁻¹) := by
-  convert! mul_le_mul_of_nonneg_left (decay_bounds_key ψ (1 / (2 * π) * log (i / x)))
+  convert! mul_le_mul_of_nonneg_left (zz39 ψ (1 / (2 * π) * log (i / x)))
     (norm_nonneg (f i / i)) using 1
   · simp
   · change _ = _ * (W21.norm ψ * _)
     simp only [W21.norm, mul_inv_rev, one_div, Complex.norm_div, RCLike.norm_natCast]
     ring
 
-lemma summable_fourier (x : ℝ) (hx : 0 < x) (ψ : W21) (hcheby : cheby f) :
+lemma zz36 (x : ℝ) (hx : 0 < x) (ψ : W21) (hcheby : cheby f) :
     Summable fun i ↦ ‖f i / ↑i * 𝓕 (ψ : ℝ → ℂ) (1 / (2 * π) * Real.log (↑i / x))‖ := by
   have l5 : Summable fun i ↦ ‖f i‖ / ↑i * ((1 + (1 / (2 * ↑π) * ↑(Real.log (↑i / x))) ^ 2)⁻¹) := by
-    simpa using limiting_fourier_lim1_aux hcheby hx 1 (zero_le_one' ℝ)
-  have l6 := summable_fourier_aux x f ψ
+    simpa using zz0i hcheby hx 1 (zero_le_one' ℝ)
+  have l6 := zz3e x f ψ
   exact Summable.of_nonneg_of_le (fun _ => norm_nonneg _) l6
     (by simpa using l5.const_smul (W21.norm ψ))
 
@@ -2641,10 +2641,10 @@ lemma bound_I1 (x : ℝ) (hx : 0 < x) (ψ : W21) (hcheby : cheby f) :
     W21.norm ψ • ∑' i, ‖f i‖ / i * (1 + (1 / (2 * π) * log (i / x)) ^ 2)⁻¹ := by
 
   have l5 : Summable fun i ↦ ‖f i‖ / ↑i * ((1 + (1 / (2 * ↑π) * ↑(Real.log (↑i / x))) ^ 2)⁻¹) := by
-    simpa using limiting_fourier_lim1_aux hcheby hx 1 (zero_le_one' ℝ)
-  have l6 := summable_fourier_aux x f ψ
+    simpa using zz0i hcheby hx 1 (zero_le_one' ℝ)
+  have l6 := zz3e x f ψ
   have l1 : Summable fun i ↦ ‖f i / ↑i * 𝓕 (ψ : ℝ → ℂ) (1 / (2 * π) * Real.log (↑i / x))‖ := by
-    exact summable_fourier x hx ψ hcheby
+    exact zz36 x hx ψ hcheby
   apply (norm_tsum_le_tsum_norm l1).trans
   simpa only [← Summable.tsum_const_smul _ l5] using!
     Summable.tsum_mono l1 (by simpa using l5.const_smul (W21.norm ψ)) l6
@@ -2662,7 +2662,7 @@ lemma bound_I2 (x : ℝ) (ψ : W21) :
     ‖∫ u in Set.Ici (-log x), 𝓕 (ψ : ℝ → ℂ) (u / (2 * π))‖ ≤ W21.norm ψ * (2 * π ^ 2) := by
 
   have key a : ‖𝓕 (ψ : ℝ → ℂ) (a / (2 * π))‖ ≤ W21.norm ψ * (1 + (a / (2 * π)) ^ 2)⁻¹ :=
-    decay_bounds_key ψ _
+    zz39 ψ _
   have twopi : 0 ≤ 2 * π := by simp [pi_nonneg]
   have l3 : Integrable (fun a ↦ (1 + (a / (2 * π)) ^ 2)⁻¹) :=
     integrable_inv_one_add_sq.comp_div (by norm_num [pi_ne_zero])
@@ -2670,7 +2670,7 @@ lemma bound_I2 (x : ℝ) (ψ : W21) :
     exact (l3.const_mul _).integrableOn
   have l1 : IntegrableOn (fun i ↦ ‖𝓕 (ψ : ℝ → ℂ) (i / (2 * π))‖) (Ici (-Real.log x)) := by
     refine ((l3.const_mul (W21.norm ψ)).mono' ?_ ?_).integrableOn
-    · exact (((continuous_FourierIntegral ψ).comp (continuous_id.div_const (2 * π))).norm).aestronglyMeasurable
+    · exact (((zz0h ψ).comp (continuous_id.div_const (2 * π))).norm).aestronglyMeasurable
     · simp only [norm_norm, key] ; simp
   have l5 : 0 ≤ᵐ[volume] fun a ↦ (1 + (a / (2 * π)) ^ 2)⁻¹ := by
     apply Eventually.of_forall ; intro x ; positivity
@@ -2739,10 +2739,10 @@ lemma limiting_cor_W21 (ψ : W21) (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (n
 
   have S1_sub : S1 x (ψ - Ψ R) = S1 x ψ - S1 x (Ψ R) := by
     simp only [one_div, mul_inv_rev, S1_sub_1, mul_sub, S1] ; apply Summable.tsum_sub
-    · have := summable_fourier x (by positivity) ψ ⟨_, hcheby⟩
+    · have := zz36 x (by positivity) ψ ⟨_, hcheby⟩
       rw [summable_norm_iff] at this
       simpa using this
-    · have := summable_fourier x (by positivity) (Ψ R) ⟨_, hcheby⟩
+    · have := zz36 x (by positivity) (Ψ R) ⟨_, hcheby⟩
       rw [summable_norm_iff] at this
       simpa using! this
 
@@ -2765,7 +2765,7 @@ lemma limiting_cor_schwartz (ψ : 𝓢(ℝ, ℂ)) (hf : ∀ (σ' : ℝ), 1 < σ'
 -- just the surjectivity is stated here, as this is all that is needed for the current
 -- application, but perhaps one should state and prove bijectivity instead
                         
-lemma fourier_surjection_on_schwartz (f : 𝓢(ℝ, ℂ)) : ∃ g : 𝓢(ℝ, ℂ), 𝓕 g = f := by
+lemma zz2k (f : 𝓢(ℝ, ℂ)) : ∃ g : 𝓢(ℝ, ℂ), 𝓕 g = f := by
   refine ⟨𝓕⁻ f, ?_⟩
   exact FourierTransform.fourier_fourierInv_eq f
 
@@ -2783,13 +2783,13 @@ noncomputable def toSchwartz (f : ℝ → ℂ) (h1 : ContDiff ℝ ∞ f)
 
 @[simp] lemma toSchwartz_apply (f : ℝ → ℂ) {h1 h2 x} : SchwartzMap.mk f h1 h2 x = f x := rfl
 
-lemma comp_exp_support0 {Ψ : ℝ → ℂ} (hplus : closure (Function.support Ψ) ⊆ Ioi 0) :
+lemma zz2f {Ψ : ℝ → ℂ} (hplus : closure (Function.support Ψ) ⊆ Ioi 0) :
     ∀ᶠ x in 𝓝 0, Ψ x = 0 :=
   notMem_tsupport_iff_eventuallyEq.mp (fun h => lt_irrefl 0 <| mem_Ioi.mp (hplus h))
 
 lemma comp_exp_support1 {Ψ : ℝ → ℂ} (hplus : closure (Function.support Ψ) ⊆ Ioi 0) :
     ∀ᶠ x in atBot, Ψ (exp x) = 0 :=
-  Real.tendsto_exp_atBot <| comp_exp_support0 hplus
+  Real.tendsto_exp_atBot <| zz2f hplus
 
 lemma comp_exp_support2 {Ψ : ℝ → ℂ} (hsupp : HasCompactSupport Ψ) :
     ∀ᶠ (x : ℝ) in atTop, (Ψ ∘ rexp) x = 0 := by
@@ -2803,7 +2803,7 @@ theorem comp_exp_support {Ψ : ℝ → ℂ} (hsupp : HasCompactSupport Ψ)
     cocompact_eq_atBot_atTop]
   exact ⟨comp_exp_support1 hplus, comp_exp_support2 hsupp⟩
 
-lemma wiener_ikehara_smooth_aux (l0 : Continuous Ψ) (hsupp : HasCompactSupport Ψ)
+lemma zz4w (l0 : Continuous Ψ) (hsupp : HasCompactSupport Ψ)
     (hplus : closure (Function.support Ψ) ⊆ Ioi 0) (x : ℝ) (hx : 0 < x) :
     ∫ (u : ℝ) in Ioi (-Real.log x), ↑(rexp u) * Ψ (rexp u) = ∫ (y : ℝ) in Ioi (1 / x), Ψ y := by
 
@@ -2821,12 +2821,12 @@ lemma wiener_ikehara_smooth_aux (l0 : Continuous Ψ) (hsupp : HasCompactSupport 
   have := MeasureTheory.integral_deriv_smul_comp_Ioi l1 l2 l3 l4 l5 l6
   simpa [Real.exp_neg, Real.exp_log hx] using this
 
-theorem wiener_ikehara_smooth_sub (h1 : Integrable Ψ)
+theorem zz4v (h1 : Integrable Ψ)
     (hplus : closure (Function.support Ψ) ⊆ Ioi 0) :
     Tendsto (fun x ↦ (↑A * ∫ (y : ℝ) in Ioi x⁻¹, Ψ y) - ↑A * ∫ (y : ℝ) in Ioi 0, Ψ y)
       atTop (𝓝 0) := by
 
-  obtain ⟨ε, hε, hh⟩ := Metric.eventually_nhds_iff.mp <| comp_exp_support0 hplus
+  obtain ⟨ε, hε, hh⟩ := Metric.eventually_nhds_iff.mp <| zz2f hplus
   apply tendsto_nhds_of_eventually_eq ; filter_upwards [eventually_gt_atTop ε⁻¹] with x hxε
 
   have l1 : Integrable (indicator (Ioi x⁻¹) (fun x : ℝ => Ψ x)) := h1.indicator measurableSet_Ioi
@@ -2878,7 +2878,7 @@ lemma wiener_ikehara_smooth (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f
   have h2 : HasCompactSupport h := by
     have : 2 * π ≠ 0 := by simp [pi_ne_zero]
     simpa using! (comp_exp_support hsupp hplus).comp_smul this |>.mul_left
-  obtain ⟨g, hg⟩ := fourier_surjection_on_schwartz (toSchwartz h h1 h2)
+  obtain ⟨g, hg⟩ := zz2k (toSchwartz h h1 h2)
 
   have l1 {y} (hy : 0 < y) : y * Ψ y = 𝓕 g (1 / (2 * π) * Real.log y) := by
     simp only [one_div, mul_inv_rev, hg, toSchwartz, ofReal_exp, ofReal_mul, ofReal_ofNat,
@@ -2894,7 +2894,7 @@ lemma wiener_ikehara_smooth (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f
     filter_upwards [eventually_gt_atTop 0] with x hx
     congr ; ext n
     by_cases hn : n = 0
-    · simp [hn, (comp_exp_support0 hplus).self_of_nhds]
+    · simp [hn, (zz2f hplus).self_of_nhds]
     rw [← l1 (by positivity)]
     have : (n : ℂ) ≠ 0 := by simpa using hn
     have : (x : ℂ) ≠ 0 := by simpa using hx.ne.symm
@@ -2909,11 +2909,11 @@ lemma wiener_ikehara_smooth (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f
       ofReal_div, h]
     norm_cast ; field_simp; norm_cast
     rw [MeasureTheory.integral_Ici_eq_integral_Ioi]
-    exact wiener_ikehara_smooth_aux hsmooth.continuous hsupp hplus x hx
+    exact zz4w hsmooth.continuous hsupp hplus x hx
 
   have l4 : Tendsto (fun x => (↑A * ∫ (y : ℝ) in Ioi x⁻¹, Ψ y) - ↑A * ∫ (y : ℝ) in Ioi 0, Ψ y)
       atTop (𝓝 0) := by
-    exact wiener_ikehara_smooth_sub (hsmooth.continuous.integrable_of_hasCompactSupport hsupp) hplus
+    exact zz4v (hsmooth.continuous.integrable_of_hasCompactSupport hsupp) hplus
 
   simpa [tsum_div_const] using (key.congr' <| EventuallyEq.sub l2 l3) |>.add l4
 
@@ -2928,7 +2928,7 @@ lemma wiener_ikehara_smooth' (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm 
 local instance {E : Type*} : Coe (E → ℝ) (E → ℂ) := ⟨fun f n => f n⟩
 
 
-lemma wiener_ikehara_smooth_real {f : ℕ → ℝ} {Ψ : ℝ → ℝ}
+lemma zz0e {f : ℕ → ℝ} {Ψ : ℝ → ℝ}
     (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ'))
     (hcheby : cheby f) (hG : ContinuousOn G {s | 1 ≤ s.re})
     (hG' : Set.EqOn G (fun s ↦ LSeries f s - A / (s - 1)) {s | 1 < s.re})
@@ -2955,7 +2955,7 @@ lemma interval_approx_inf (ha : 0 < a) (hab : a < b) :
   filter_upwards [self_mem_nhdsWithin, l1] with ε (hε : 0 < ε) (hε' : ε < (b - a) / 3)
   have l2 : a < a + ε / 2 := by simp [hε]
   have l3 : b - ε / 2 < b := by simp [hε]
-  obtain ⟨ψ, h1, h2, h3, h4, h5⟩ := smooth_urysohn_support_Ioo l2 l3
+  obtain ⟨ψ, h1, h2, h3, h4, h5⟩ := zz0g l2 l3
   refine ⟨ψ, h1, h2, ?_, ?_, ?_⟩
   · simp [h5, hab.ne, Icc_subset_Ioi_iff hab.le, ha]
   · exact h4.trans <| indicator_le_indicator_of_subset Ioo_subset_Ico_self (by simp)
@@ -2978,7 +2978,7 @@ lemma interval_approx_inf (ha : 0 < a) (hab : a < b) :
     apply integrableOn_const <;>
     simp
 
-lemma interval_approx_sup (ha : 0 < a) (hab : a < b) :
+lemma zz4f (ha : 0 < a) (hab : a < b) :
     ∀ᶠ ε in 𝓝[>] 0, ∃ ψ : ℝ → ℝ, ContDiff ℝ ∞ ψ ∧ HasCompactSupport ψ ∧
       closure (Function.support ψ) ⊆ Set.Ioi 0 ∧
         indicator (Ico a b) 1 ≤ ψ ∧ ∫ y in Ioi 0, ψ y ≤ b - a + ε := by
@@ -2987,7 +2987,7 @@ lemma interval_approx_sup (ha : 0 < a) (hab : a < b) :
   filter_upwards [self_mem_nhdsWithin, l1] with ε (hε : 0 < ε) (hε' : ε < a / 2)
   have l2 : a - ε / 2 < a := by linarith
   have l3 : b < b + ε / 2 := by linarith
-  obtain ⟨ψ, h1, h2, h3, h4, h5⟩ := smooth_urysohn_support_Ioo l2 l3
+  obtain ⟨ψ, h1, h2, h3, h4, h5⟩ := zz0g l2 l3
   refine ⟨ψ, h1, h2, ?_, ?_, ?_⟩
   · have l4 : a - ε / 2 < b + ε / 2 := by linarith
     have l5 : ε / 2 < a := by linarith
@@ -3050,7 +3050,7 @@ lemma WI_sum_Iab_le' {f : ℕ → ℝ} (hpos : 0 ≤ f) {C : ℝ} (hcheby : cheb
     ∀ᶠ x : ℝ in atTop, (∑' n, f n * indicator (Ico a b) 1 (n / x)) / x ≤ C * 2 * b := by
   filter_upwards [eventually_gt_atTop (2 / b)] with x hx using WI_sum_Iab_le hpos hcheby hb hx
 
-lemma le_of_eventually_nhdsWithin {a b : ℝ} (h : ∀ᶠ c in 𝓝[>] b, a ≤ c) : a ≤ b := by
+lemma zz46 {a b : ℝ} (h : ∀ᶠ c in 𝓝[>] b, a ≤ c) : a ≤ b := by
   apply le_of_forall_gt ; intro d hd
   have key : ∀ᶠ c in 𝓝[>] b, c < d := by
     apply eventually_of_mem (U := Iio d) ?_ (fun x hx => hx)
@@ -3059,7 +3059,7 @@ lemma le_of_eventually_nhdsWithin {a b : ℝ} (h : ∀ᶠ c in 𝓝[>] b, a ≤ 
   obtain ⟨x, h1, h2⟩ := (h.and key).exists
   linarith
 
-lemma ge_of_eventually_nhdsWithin {a b : ℝ} (h : ∀ᶠ c in 𝓝[<] b, c ≤ a) : b ≤ a := by
+lemma zz4b {a b : ℝ} (h : ∀ᶠ c in 𝓝[<] b, c ≤ a) : b ≤ a := by
   apply le_of_forall_lt ; intro d hd
   have key : ∀ᶠ c in 𝓝[<] b, c > d := by
     apply eventually_of_mem (U := Ioi d) ?_ (fun x hx => hx)
@@ -3101,8 +3101,8 @@ theorem residue_nonneg {f : ℕ → ℝ} (hpos : 0 ≤ f)
   have hSnonneg {g : ℝ → ℝ} (hg : 0 ≤ g) : ∀ᶠ x : ℝ in atTop, 0 ≤ S g x := by
     filter_upwards [eventually_ge_atTop 0] with x hx
     exact div_nonneg (tsum_nonneg (fun i => mul_nonneg (hpos _) (hg _))) hx
-  obtain ⟨ε, ψ, h1, h2, h3, h4, -⟩ := (interval_approx_sup zero_lt_one one_lt_two).exists
-  have key := @wiener_ikehara_smooth_real A G f ψ hf hcheby hG hG' h1 h2 h3
+  obtain ⟨ε, ψ, h1, h2, h3, h4, -⟩ := (zz4f zero_lt_one one_lt_two).exists
+  have key := @zz0e A G f ψ hf hcheby hG hG' h1 h2 h3
   have l2 : 0 ≤ ψ := by apply le_trans _ h4 ; apply indicator_nonneg ; simp
   have l1 : ∀ᶠ x in atTop, 0 ≤ S ψ x := hSnonneg l2
   have l3 : 0 ≤ A * ∫ (y : ℝ) in Ioi 0, ψ y := ge_of_tendsto key l1
@@ -3147,8 +3147,8 @@ lemma WienerIkeharaInterval {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : ∀ (σ' : 
 
   have sup_le : limsup (S Iab) atTop ≤ A * (b - a) := by
     have l_sup : ∀ᶠ ε in 𝓝[>] 0, limsup (S Iab) atTop ≤ A * (b - a + ε) := by
-      filter_upwards [interval_approx_sup ha hb] with ε ⟨ψ, h1, h2, h3, h4, h6⟩
-      have l1 : Tendsto (S ψ) atTop _ := wiener_ikehara_smooth_real hf hcheby hG hG' h1 h2 h3
+      filter_upwards [zz4f ha hb] with ε ⟨ψ, h1, h2, h3, h4, h6⟩
+      have l1 : Tendsto (S ψ) atTop _ := zz0e hf hcheby hG hG' h1 h2 h3
       have l6 : S Iab ≤ᶠ[atTop] S ψ := by
         filter_upwards [eventually_gt_atTop 0] with x hx using WI_sum_le hpos h4 hx hIab h2
       have l5 : IsBoundedUnder (· ≤ ·) atTop (S ψ) := l1.isBoundedUnder_le
@@ -3156,7 +3156,7 @@ lemma WienerIkeharaInterval {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : ∀ (σ' : 
       apply l3.trans ; rw [l1.limsup_eq] ; gcongr
     obtain rfl | h := eq_or_ne A 0
     · simpa using l_sup
-    apply le_of_eventually_nhdsWithin
+    apply zz46
     have key : 0 < A := lt_of_le_of_ne hA h.symm
     filter_upwards [WI_tendsto_aux a b key l_sup] with x hx
     simpa [mul_div_cancel₀ _ h] using hx
@@ -3164,7 +3164,7 @@ lemma WienerIkeharaInterval {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : ∀ (σ' : 
   have le_inf : A * (b - a) ≤ liminf (S Iab) atTop := by
     have l_inf : ∀ᶠ ε in 𝓝[>] 0, A * (b - a - ε) ≤ liminf (S Iab) atTop := by
       filter_upwards [interval_approx_inf ha hb] with ε ⟨ψ, h1, h2, h3, h5, h6⟩
-      have l1 : Tendsto (S ψ) atTop _ := wiener_ikehara_smooth_real hf hcheby hG hG' h1 h2 h3
+      have l1 : Tendsto (S ψ) atTop _ := zz0e hf hcheby hG hG' h1 h2 h3
       have l2 : S ψ ≤ᶠ[atTop] S Iab := by
         filter_upwards [eventually_gt_atTop 0] with x hx using WI_sum_le hpos h5 hx h2 hIab
       have l4 : IsBoundedUnder (· ≥ ·) atTop (S ψ) := l1.isBoundedUnder_ge
@@ -3172,7 +3172,7 @@ lemma WienerIkeharaInterval {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : ∀ (σ' : 
       apply le_trans ?_ l3 ; rw [l1.liminf_eq] ; gcongr
     obtain rfl | h := eq_or_ne A 0
     · simpa using l_inf
-    apply ge_of_eventually_nhdsWithin
+    apply zz4b
     have key : 0 < A := lt_of_le_of_ne hA h.symm
     filter_upwards [WI_tendsto_aux' a b key l_inf] with x hx
     simpa [mul_div_cancel₀ _ h] using hx
@@ -3195,7 +3195,7 @@ lemma tsum_indicator {f : ℕ → ℝ} (hx : 0 < x) :
     simp [mem_Ico_iff_div hx] ; tauto
   rw [tsum_eq_sum l1] ; apply Finset.sum_congr rfl ; simp only [mem_Ico_iff_div hx] ; intro n hn ; simp [hn]
 
-lemma WienerIkeharaInterval_discrete {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ'))
+lemma zz2p {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ'))
     (hcheby : cheby f) (hG : ContinuousOn G {s | 1 ≤ s.re})
     (hG' : Set.EqOn G (fun s ↦ LSeries f s - A / (s - 1)) {s | 1 < s.re}) (ha : 0 < a) (hb : a ≤ b) :
     Tendsto (fun x : ℝ ↦ (∑ n ∈ Finset.Ico ⌈a * x⌉₊ ⌈b * x⌉₊, f n) / x) atTop (nhds (A * (b - a))) := by
@@ -3207,7 +3207,7 @@ lemma WienerIkeharaInterval_discrete' {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : �
     (hcheby : cheby f) (hG : ContinuousOn G {s | 1 ≤ s.re})
     (hG' : Set.EqOn G (fun s ↦ LSeries f s - A / (s - 1)) {s | 1 < s.re}) (ha : 0 < a) (hb : a ≤ b) :
     Tendsto (fun N : ℕ ↦ (∑ n ∈ Finset.Ico ⌈a * N⌉₊ ⌈b * N⌉₊, f n) / N) atTop (nhds (A * (b - a))) :=
-  WienerIkeharaInterval_discrete hpos hf hcheby hG hG' ha hb |>.comp tendsto_natCast_atTop_atTop
+  zz2p hpos hf hcheby hG hG' ha hb |>.comp tendsto_natCast_atTop_atTop
 
 -- TODO with `Ico`
 
@@ -3307,7 +3307,7 @@ theorem WeakPNT : Tendsto (fun N ↦ cumsum Λ N / N) atTop (𝓝 1) := by
   have l3 : ContinuousOn F {s | 1 ≤ s.re} := vonMangoldt.continuousOn_LFunctionResidueClassAux 1
   have l4 : cheby Λ := vonMangoldt_cheby
   have l5 (σ' : ℝ) (hσ' : 1 < σ') : Summable (nterm Λ σ') := by
-    simpa only [← nterm_eq_norm_term] using (@ArithmeticFunction.LSeriesSummable_vonMangoldt σ' hσ').norm
+    simpa only [← zz1z] using (@ArithmeticFunction.LSeriesSummable_vonMangoldt σ' hσ').norm
   apply WienerIkeharaTheorem' l1 l5 l4 l3 l2
 
 -- #print axioms WeakPNT
@@ -3429,7 +3429,7 @@ open scoped Topology
 
 namespace MatchingEstimate710
 
-theorem weighted_integral_average_tendsto {f w : ℝ → ℝ} {a c : ℝ}
+theorem zz1m {f w : ℝ → ℝ} {a c : ℝ}
     (hf : ∀ b, a ≤ b → IntervalIntegrable f volume a b)
     (hw : ∀ b, a ≤ b → IntervalIntegrable w volume a b)
     (hw0 : ∀ t, a ≤ t → 0 ≤ w t)
@@ -3559,7 +3559,7 @@ theorem rootKernel_integrable {x : ℝ} (hx : 2 ≤ x) :
   have ht0 : t ≠ 0 := by linarith [ht.1]
   exact (Real.hasDerivAt_rpow_const (Or.inl ht0)).continuousAt
 
-theorem thetaRootKernel_integrable {x : ℝ} (hx : 2 ≤ x) :
+theorem zz4j {x : ℝ} (hx : 2 ≤ x) :
     IntervalIntegrable (fun t : ℝ => Chebyshev.theta t * t ^ (-(3 / 2 : ℝ)))
       volume 2 x := by
   rw [intervalIntegrable_iff_integrableOn_Icc_of_le hx]
@@ -3575,7 +3575,7 @@ theorem thetaRootKernel_integrable {x : ℝ} (hx : 2 ≤ x) :
   funext t
   simp [Chebyshev.theta_eq_sum_Icc, Finset.sum_filter, a, mul_comm]
 
-theorem rootKernel_integral (x : ℝ) :
+theorem zz4e (x : ℝ) :
     (∫ t in (2 : ℝ)..x, t ^ (-(1 / 2 : ℝ))) =
       2 * (Real.sqrt x - Real.sqrt 2) := by
   have h := integral_rpow (a := (2 : ℝ)) (b := x) (r := -(1 / 2 : ℝ))
@@ -3588,9 +3588,9 @@ theorem rootKernel_integral_tendsto :
     Tendsto (fun x : ℝ => ∫ t in (2 : ℝ)..x, t ^ (-(1 / 2 : ℝ))) atTop atTop := by
   have h := (tendsto_atTop_add_const_right atTop (-Real.sqrt 2)
     Real.tendsto_sqrt_atTop).const_mul_atTop (by norm_num : (0 : ℝ) < 2)
-  simpa only [rootKernel_integral, sub_eq_add_neg] using h
+  simpa only [zz4e, sub_eq_add_neg] using h
 
-theorem rootKernel_integral_ratio_tendsto :
+theorem zz1o :
     Tendsto (fun x : ℝ => (∫ t in (2 : ℝ)..x, t ^ (-(1 / 2 : ℝ))) / Real.sqrt x)
       atTop (𝓝 2) := by
   have hz := (tendsto_inv_atTop_zero.comp Real.tendsto_sqrt_atTop).const_mul
@@ -3601,7 +3601,7 @@ theorem rootKernel_integral_ratio_tendsto :
   apply hh.congr'
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
   simp only [Function.comp_apply]
-  rw [rootKernel_integral]
+  rw [zz4e]
   have hs : Real.sqrt x ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr hx)
   field_simp
 
@@ -3609,8 +3609,8 @@ theorem thetaRootKernel_average_tendsto :
     Tendsto (fun x : ℝ =>
       (∫ t in (2 : ℝ)..x, Chebyshev.theta t * t ^ (-(3 / 2 : ℝ))) /
         (∫ t in (2 : ℝ)..x, t ^ (-(1 / 2 : ℝ)))) atTop (𝓝 1) := by
-  apply weighted_integral_average_tendsto
-    (fun _ hx => thetaRootKernel_integrable hx)
+  apply zz1m
+    (fun _ hx => zz4j hx)
     (fun _ hx => rootKernel_integrable hx)
     (fun t ht => Real.rpow_nonneg (by linarith) _)
     rootKernel_integral_tendsto
@@ -3630,7 +3630,7 @@ theorem thetaRootKernel_ratio_tendsto :
     Tendsto (fun x : ℝ =>
       (∫ t in (2 : ℝ)..x, Chebyshev.theta t * t ^ (-(3 / 2 : ℝ))) / Real.sqrt x)
       atTop (𝓝 2) := by
-  have hh := thetaRootKernel_average_tendsto.mul rootKernel_integral_ratio_tendsto
+  have hh := thetaRootKernel_average_tendsto.mul zz1o
   simp only [one_mul] at hh
   apply hh.congr'
   filter_upwards [rootKernel_integral_tendsto.eventually (eventually_gt_atTop 0)] with x hx
@@ -3662,7 +3662,7 @@ namespace MatchingEstimate710
 
 noncomputable def cofactorProfile (x : ℝ) : ℝ := (1 - x) / (1 + x)
 
-theorem cofactorProfile_nonneg {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
+theorem zz0v {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ 1) :
     0 ≤ cofactorProfile x := div_nonneg (sub_nonneg.mpr hx1) (by linarith)
 
 theorem cofactorProfile_le_one {x : ℝ} (hx : 0 ≤ x) : cofactorProfile x ≤ 1 := by
@@ -3670,7 +3670,7 @@ theorem cofactorProfile_le_one {x : ℝ} (hx : 0 ≤ x) : cofactorProfile x ≤ 
   apply (div_le_iff₀ (by linarith : 0 < 1 + x)).mpr
   linarith
 
-theorem cofactorProfile_antitone {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
+theorem zz5j {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
     cofactorProfile b ≤ cofactorProfile a := by
   unfold cofactorProfile
   apply (div_le_div_iff₀ (by linarith : 0 < 1 + b) (by linarith : 0 < 1 + a)).mpr
@@ -3695,7 +3695,7 @@ theorem one_sub_mul_exp_le_one (d : ℝ) : (1 - d) * Real.exp d ≤ 1 := by
     add_neg_cancel, Real.exp_zero, add_comm] using h
 
 
-theorem scalar_envelope_parametric {x z : ℝ} (hx : 0 ≤ x) (hz : 0 ≤ z) :
+theorem zz4l {x z : ℝ} (hx : 0 ≤ x) (hz : 0 ≤ z) :
     1 - x ≤ (1 + z) * cofactorProfile
       (Real.sqrt ((z * Real.exp (1 - z)) * (x * Real.exp (x - 1)))) := by
   let d := (x - z) / 2
@@ -3739,7 +3739,7 @@ end
 section
 namespace MatchingEstimate710
 
-theorem list_sum_le_prod_of_two_le (l : List ℝ) (hl : ∀ a ∈ l, 2 ≤ a) :
+theorem zz4o (l : List ℝ) (hl : ∀ a ∈ l, 2 ≤ a) :
     l.sum ≤ l.prod ∧ (l ≠ [] → 2 ≤ l.prod) := by
   induction l with
   | nil => simp
@@ -3776,7 +3776,7 @@ theorem cofactorProfile_list (l : List ℝ) (hl : ∀ a ∈ l, 0 ≤ a) (hs : l.
     have hh := ih htail htail1
     simp only [List.sum_cons, List.map_cons, List.prod_cons]
     exact (cofactorProfile_mul ha hsum).trans
-      (mul_le_mul_of_nonneg_left hh (cofactorProfile_nonneg ha ha1))
+      (mul_le_mul_of_nonneg_left hh (zz0v ha ha1))
 
 def largeFactors (n : ℕ) : List ℕ := n.primeFactorsList.filter (fun p => 3 < p)
 
@@ -3786,7 +3786,7 @@ noncomputable def factorWeight (y : ℝ) (p : ℕ) : ℝ :=
 noncomputable def rho (y : ℝ) (n : ℕ) : ℝ :=
   if n = 0 then 0 else ((largeFactors n).map (factorWeight y)).prod
 
-theorem factorWeight_nonneg (y : ℝ) (p : ℕ) : 0 ≤ factorWeight y p := le_max_left _ _
+theorem zz4g (y : ℝ) (p : ℕ) : 0 ≤ factorWeight y p := le_max_left _ _
 
 theorem factorWeight_le_one (y : ℝ) (p : ℕ) : factorWeight y p ≤ 1 :=
   max_le (by norm_num) (cofactorProfile_le_one (Real.sqrt_nonneg _))
@@ -3812,7 +3812,7 @@ theorem rho_nonneg (y : ℝ) (n : ℕ) : 0 ≤ rho y n := by
   · apply List.prod_nonneg
     intro a ha
     obtain ⟨p, _, rfl⟩ := List.mem_map.mp ha
-    exact factorWeight_nonneg y p
+    exact zz4g y p
 
 theorem rho_pow (y : ℝ) {n : ℕ} (hn : n ≠ 0) (k : ℕ) :
     rho y (n ^ k) = (rho y n) ^ k := by
@@ -3869,7 +3869,7 @@ theorem cofactor_domination {q : ℕ} (hq : q ≠ 0) {y : ℝ}
     rw [list_sum_sqrt_div]
     calc
       _ ≤ (l.map (fun p : ℕ => Real.sqrt (p : ℝ))).prod / Real.sqrt y :=
-        div_le_div_of_nonneg_right (list_sum_le_prod_of_two_le _ htwo).1 (Real.sqrt_nonneg _)
+        div_le_div_of_nonneg_right (zz4o _ htwo).1 (Real.sqrt_nonneg _)
       _ = Real.sqrt (l.prod : ℝ) / Real.sqrt y := by rw [list_prod_sqrt]
       _ ≤ Real.sqrt (q : ℝ) / Real.sqrt y := div_le_div_of_nonneg_right
         (Real.sqrt_le_sqrt (by exact_mod_cast largeFactors_prod_le hq)) (Real.sqrt_nonneg _)
@@ -3882,7 +3882,7 @@ theorem cofactor_domination {q : ℕ} (hq : q ≠ 0) {y : ℝ}
     obtain ⟨p, _, rfl⟩ := List.mem_map.mp ha
     exact Real.sqrt_nonneg _
   have hprofile := cofactorProfile_list _ hnonneg (hsum.trans ht)
-  have hmono := cofactorProfile_antitone (List.sum_nonneg hnonneg) hsum
+  have hmono := zz5j (List.sum_nonneg hnonneg) hsum
   have heq : l.map (factorWeight y) =
       l.map (fun p : ℕ => cofactorProfile (Real.sqrt ((p : ℝ) / y))) := by
     apply List.map_congr_left
@@ -3892,7 +3892,7 @@ theorem cofactor_domination {q : ℕ} (hq : q ≠ 0) {y : ℝ}
     have hroot : Real.sqrt ((p : ℝ) / y) ≤ 1 :=
       (Real.sqrt_le_left (by norm_num : (0 : ℝ) ≤ 1)).mpr
         (by simpa using (div_le_one hy).mpr (hpq.trans hqy.le))
-    exact max_eq_right (cofactorProfile_nonneg (Real.sqrt_nonneg _) hroot)
+    exact max_eq_right (zz0v (Real.sqrt_nonneg _) hroot)
   have hh := hmono.trans hprofile
   simpa only [rho, if_neg hq, List.map_map, Function.comp_def, ← heq] using hh
 
@@ -3902,7 +3902,7 @@ end
 section
 namespace MatchingEstimate710
 
-theorem factorWeight_lt_one {y : ℝ} (hy : 0 < y) {p : ℕ} (hp : 0 < p) :
+theorem zz4h {y : ℝ} (hy : 0 < y) {p : ℕ} (hp : 0 < p) :
     factorWeight y p < 1 := by
   have hs : 0 < Real.sqrt ((p : ℝ) / y) := Real.sqrt_pos.mpr (div_pos (by exact_mod_cast hp) hy)
   apply max_lt_iff.mpr
@@ -3911,14 +3911,14 @@ theorem factorWeight_lt_one {y : ℝ} (hy : 0 < y) {p : ℕ} (hp : 0 < p) :
   apply (div_lt_iff₀ (by linarith : 0 < 1 + Real.sqrt ((p : ℝ) / y))).mpr
   linarith
 
-theorem factorWeight_eq_profile {y : ℝ} (hy : 0 < y) {p : ℕ} (hp : (p : ℝ) ≤ y) :
+theorem zz1w {y : ℝ} (hy : 0 < y) {p : ℕ} (hp : (p : ℝ) ≤ y) :
     factorWeight y p = cofactorProfile (Real.sqrt ((p : ℝ) / y)) := by
   have hs : Real.sqrt ((p : ℝ) / y) ≤ 1 :=
     (Real.sqrt_le_left (by norm_num : (0 : ℝ) ≤ 1)).mpr
       (by simpa using (div_le_one hy).mpr hp)
-  exact max_eq_right (cofactorProfile_nonneg (Real.sqrt_nonneg _) hs)
+  exact max_eq_right (zz0v (Real.sqrt_nonneg _) hs)
 
-theorem factorWeight_eq_zero_of_ge {y : ℝ} (hy : 0 < y) {p : ℕ} (hp : y ≤ (p : ℝ)) :
+theorem zz4t {y : ℝ} (hy : 0 < y) {p : ℕ} (hp : y ≤ (p : ℝ)) :
     factorWeight y p = 0 := by
   have hs : 1 ≤ Real.sqrt ((p : ℝ) / y) := Real.le_sqrt_of_sq_le
     (by simpa using (le_div_iff₀ hy).mpr (by simpa using hp))
@@ -3926,10 +3926,10 @@ theorem factorWeight_eq_zero_of_ge {y : ℝ} (hy : 0 < y) {p : ℕ} (hp : y ≤ 
   unfold cofactorProfile
   exact div_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)
 
-theorem one_sub_factorWeight {y : ℝ} (hy : 0 < y) {p : ℕ} (hp : (p : ℝ) ≤ y) :
+theorem zz3h {y : ℝ} (hy : 0 < y) {p : ℕ} (hp : (p : ℝ) ≤ y) :
     1 - factorWeight y p =
       2 * Real.sqrt ((p : ℝ) / y) / (1 + Real.sqrt ((p : ℝ) / y)) := by
-  rw [factorWeight_eq_profile hy hp, cofactorProfile]
+  rw [zz1w hy hp, cofactorProfile]
   have hs : 1 + Real.sqrt ((p : ℝ) / y) ≠ 0 := by positivity
   field_simp
   ring
@@ -3941,7 +3941,7 @@ theorem factorWeight_odds {y : ℝ} (hy : 0 < y) {p : ℕ}
     Real.sqrt_pos.mpr (div_pos (by exact_mod_cast hp0) hy)
   have hinv : Real.sqrt (y / (p : ℝ)) = (Real.sqrt ((p : ℝ) / y))⁻¹ := by
     rw [← Real.sqrt_inv, inv_div]
-  rw [one_sub_factorWeight hy hpy, factorWeight_eq_profile hy hpy, cofactorProfile, hinv]
+  rw [zz3h hy hpy, zz1w hy hpy, cofactorProfile, hinv]
   field_simp
 
 end MatchingEstimate710
@@ -3961,7 +3961,7 @@ theorem mem_largePrimeRange {y : ℝ} {p : ℕ} :
     p ∈ largePrimeRange y ↔ p ≤ ⌊y⌋₊ ∧ p.Prime ∧ 3 < p := by
   simp only [largePrimeRange, Finset.mem_filter, Nat.mem_primesLE, and_assoc]
 
-theorem sum_largePrimeRange (g : ℕ → ℝ) {y : ℝ} (hy : 3 ≤ y) :
+theorem zz4d (g : ℕ → ℝ) {y : ℝ} (hy : 3 ≤ y) :
     (∑ p ∈ largePrimeRange y, g p) = (∑ p ∈ Nat.primesLE ⌊y⌋₊, g p) - g 2 - g 3 := by
   classical
   have hp2 : 2 ∈ Nat.primesLE ⌊y⌋₊ :=
@@ -4014,7 +4014,7 @@ theorem primeLogMean_identity {y : ℝ} (hy : 3 ≤ y) :
       Real.rpow_neg (Nat.cast_nonneg p), ← Real.sqrt_eq_rpow]
     ring
   rw [hs, Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
-    sum_largePrimeRange _ hy, sum_largePrimeRange _ hy]
+    zz4d _ hy, zz4d _ hy]
   rw [← Chebyshev.theta_eq_sum_primesLE]
   have hroot : (∑ p ∈ Nat.primesLE ⌊y⌋₊, Real.log p * (p : ℝ) ^ (-(1 / 2 : ℝ))) =
       primeRootSum y := by simp only [primeRootSum, Nat.primesLE_eq_filter_Icc_zero]
@@ -4060,12 +4060,12 @@ abbrev PrimeIndex (y : ℝ) := ↥(largePrimeRange y)
 
 noncomputable def primeParameter (y : ℝ) (p : ℕ) : unitInterval :=
   ⟨1 - factorWeight y p,
-    ⟨sub_nonneg.mpr (factorWeight_le_one y p), by linarith [factorWeight_nonneg y p]⟩⟩
+    ⟨sub_nonneg.mpr (factorWeight_le_one y p), by linarith [zz4g y p]⟩⟩
 
-theorem primeParameter_ne_zero {y : ℝ} (hy : 0 < y) (p : PrimeIndex y) :
+theorem zz26 {y : ℝ} (hy : 0 < y) (p : PrimeIndex y) :
     primeParameter y p ≠ 0 := by
   have hp := (mem_largePrimeRange.mp p.property).2.1.pos
-  have hh := factorWeight_lt_one hy hp
+  have hh := zz4h hy hp
   intro he
   have hc := congrArg (fun q : unitInterval => (q : ℝ)) he
   change 1 - factorWeight y p = 0 at hc
@@ -4081,10 +4081,10 @@ instance primeDistribution_probability (y : ℝ) : IsProbabilityMeasure (primeDi
   unfold primeDistribution
   infer_instance
 
-theorem sqrt_ratio_le_primeParameter {y : ℝ} (hy : 0 < y) {p : ℕ} (hpy : (p : ℝ) ≤ y) :
+theorem zz3t {y : ℝ} (hy : 0 < y) {p : ℕ} (hpy : (p : ℝ) ≤ y) :
     Real.sqrt ((p : ℝ) / y) ≤ (primeParameter y p : ℝ) := by
   change Real.sqrt ((p : ℝ) / y) ≤ 1 - factorWeight y p
-  rw [one_sub_factorWeight hy hpy]
+  rw [zz3h hy hpy]
   have hs0 := Real.sqrt_nonneg ((p : ℝ) / y)
   have hs1 : Real.sqrt ((p : ℝ) / y) ≤ 1 :=
     (Real.sqrt_le_left (by norm_num : (0 : ℝ) ≤ 1)).mpr
@@ -4092,7 +4092,7 @@ theorem sqrt_ratio_le_primeParameter {y : ℝ} (hy : 0 < y) {p : ℕ} (hpy : (p 
   apply (le_div_iff₀ (by positivity : 0 < 1 + Real.sqrt ((p : ℝ) / y))).mpr
   nlinarith
 
-theorem prime_tilt_exponent_bound {y δ : ℝ} (hy : 0 < y) (hδ : 0 ≤ δ) (p : PrimeIndex y) :
+theorem zz19 {y δ : ℝ} (hy : 0 < y) (hδ : 0 ≤ δ) (p : PrimeIndex y) :
     0 ≤ (δ / (2 * Real.sqrt y)) * Real.log (p : ℕ) ∧
       (δ / (2 * Real.sqrt y)) * Real.log (p : ℕ) ≤ δ * (primeParameter y p : ℝ) := by
   have hm := mem_largePrimeRange.mp p.property
@@ -4111,24 +4111,24 @@ theorem prime_tilt_exponent_bound {y δ : ℝ} (hy : 0 < y) (hδ : 0 ≤ δ) (p 
       _ = δ * Real.sqrt ((p : ℝ) / y) := by
         rw [Real.sqrt_div (le_of_lt hp0)]
         ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left (sqrt_ratio_le_primeParameter hy hpy) hδ
+      _ ≤ _ := mul_le_mul_of_nonneg_left (zz3t hy hpy) hδ
 
-theorem primeDistribution_tilt_bound {y δ : ℝ} (hy : 0 < y) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1)
+theorem zz3v {y δ : ℝ} (hy : 0 < y) (hδ0 : 0 < δ) (hδ1 : δ ≤ 1)
     (hδ : δ * (1 + δ) < 1) (T : ℝ) :
     (primeDistribution y).real {z | T ≤ primeLogValue y z} ≤
       Real.exp (-(δ / (2 * Real.sqrt y)) * (T - tiltFactor δ * primeLogMean y)) := by
-  have hh := geometricProduct_small_tilt (fun p : PrimeIndex y => primeParameter y p)
-    (primeParameter_ne_zero hy) (fun p => Real.log (p : ℕ))
+  have hh := zz4a (fun p : PrimeIndex y => primeParameter y p)
+    (zz26 hy) (fun p => Real.log (p : ℕ))
     (by positivity : 0 < δ / (2 * Real.sqrt y)) hδ0.le hδ1 hδ
-    (fun p => (prime_tilt_exponent_bound hy hδ0.le p).1)
-    (fun p => (prime_tilt_exponent_bound hy hδ0.le p).2) T
+    (fun p => (zz19 hy hδ0.le p).1)
+    (fun p => (zz19 hy hδ0.le p).2) T
   have hsum : (∑ p : PrimeIndex y,
       Real.log (p : ℕ) * (factorWeight y p / (1 - factorWeight y p))) = primeLogMean y :=
     (largePrimeRange y).sum_coe_sort
       (fun p : ℕ => Real.log p * (factorWeight y p / (1 - factorWeight y p)))
   simpa only [primeDistribution, primeLogValue, primeParameter, sub_sub_cancel, hsum] using hh
 
-theorem primeLogMean_scaled_tendsto {β : ℝ} (hβ : 0 < β) :
+theorem zz44 {β : ℝ} (hβ : 0 < β) :
     Tendsto (fun L : ℝ => primeLogMean (β * L) / L) atTop (𝓝 (β / 2)) := by
   have hh := (primeLogMean_ratio_tendsto.comp (tendsto_id.const_mul_atTop hβ)).mul_const β
   have hlimit : (1 / 2 : ℝ) * β = β / 2 := by ring
@@ -4139,7 +4139,7 @@ theorem primeLogMean_scaled_tendsto {β : ℝ} (hβ : 0 < β) :
   field_simp
 
 
-theorem primeDistribution_exponential_concentration {β θ : ℝ} (hβ : 0 < β)
+theorem zz0o {β θ : ℝ} (hβ : 0 < β)
     (hθ : β / 2 < θ) :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ L : ℝ in atTop,
       (primeDistribution (β * L)).real {z | θ * L ≤ primeLogValue (β * L) z} ≤
@@ -4160,7 +4160,7 @@ theorem primeDistribution_exponential_concentration {β θ : ℝ} (hβ : 0 < β)
   have hα : 0 < α := by dsimp [α]; linarith
   have hlim : Tendsto (fun L : ℝ => θ - tiltFactor δ * (primeLogMean (β * L) / L))
       atTop (𝓝 (θ - tiltFactor δ * (β / 2))) :=
-    tendsto_const_nhds.sub ((primeLogMean_scaled_tendsto hβ).const_mul (tiltFactor δ))
+    tendsto_const_nhds.sub ((zz44 hβ).const_mul (tiltFactor δ))
   have hg : ∀ᶠ L : ℝ in atTop, α < θ - tiltFactor δ * (primeLogMean (β * L) / L) :=
     hlim.eventually (eventually_gt_nhds (by dsimp [α]; linarith))
   let c := δ * α / (2 * Real.sqrt β)
@@ -4173,7 +4173,7 @@ theorem primeDistribution_exponential_concentration {β θ : ℝ} (hβ : 0 < β)
   calc
     _ ≤ Real.exp (-(δ / (2 * Real.sqrt (β * L))) *
         (θ * L - tiltFactor δ * primeLogMean (β * L))) :=
-      primeDistribution_tilt_bound hy hδ0 hδ1 hδ (θ * L)
+      zz3v hy hδ0 hδ1 hδ (θ * L)
     _ ≤ Real.exp (-(δ / (2 * Real.sqrt (β * L))) * (α * L)) := by
       apply Real.exp_le_exp.mpr
       exact mul_le_mul_of_nonpos_left hgap'
@@ -4215,7 +4215,7 @@ theorem rho_prime {y : ℝ} {p : ℕ} (hp : p.Prime) (hp3 : 3 < p) :
 noncomputable def primeInteger (y : ℝ) (z : PrimeIndex y → ℕ) : ℕ :=
   ∏ p : PrimeIndex y, (p : ℕ) ^ z p
 
-theorem primeInteger_pos (y : ℝ) (z : PrimeIndex y → ℕ) : 0 < primeInteger y z := by
+theorem zz37 (y : ℝ) (z : PrimeIndex y → ℕ) : 0 < primeInteger y z := by
   classical
   unfold primeInteger
   apply Finset.prod_pos
@@ -4234,7 +4234,7 @@ theorem rho_primeInteger (y : ℝ) (z : PrimeIndex y → ℕ) :
   rw [rho_prime (mem_largePrimeRange.mp p.property).2.1
     (mem_largePrimeRange.mp p.property).2.2]
 
-theorem primeInteger_factorization (y : ℝ) (z : PrimeIndex y → ℕ) (q : PrimeIndex y) :
+theorem zz4n (y : ℝ) (z : PrimeIndex y → ℕ) (q : PrimeIndex y) :
     (primeInteger y z).factorization q = z q := by
   classical
   unfold primeInteger
@@ -4253,7 +4253,7 @@ theorem primeInteger_injective (y : ℝ) : Function.Injective (primeInteger y) :
   intro z w h
   funext p
   have hh := congrArg (fun n : ℕ => n.factorization p) h
-  simpa only [primeInteger_factorization] using hh
+  simpa only [zz4n] using hh
 
 theorem log_primeInteger (y : ℝ) (z : PrimeIndex y → ℕ) :
     Real.log (primeInteger y z : ℝ) = primeLogValue y z := by
@@ -4271,15 +4271,15 @@ theorem log_primeInteger (y : ℝ) (z : PrimeIndex y → ℕ) :
 noncomputable def primeMassNormalizer (y : ℝ) : ℝ :=
   (∏ p : PrimeIndex y, (1 - factorWeight y p))⁻¹
 
-theorem primeMassNormalizer_pos {y : ℝ} (hy : 0 < y) : 0 < primeMassNormalizer y := by
+theorem zz0q {y : ℝ} (hy : 0 < y) : 0 < primeMassNormalizer y := by
   classical
   unfold primeMassNormalizer
   apply inv_pos.mpr
   apply Finset.prod_pos
   intro p _
-  exact sub_pos.mpr (factorWeight_lt_one hy (mem_largePrimeRange.mp p.property).2.1.pos)
+  exact sub_pos.mpr (zz4h hy (mem_largePrimeRange.mp p.property).2.1.pos)
 
-theorem primeDistribution_singleton {y : ℝ} (hy : 0 < y) (z : PrimeIndex y → ℕ) :
+theorem zz45 {y : ℝ} (hy : 0 < y) (z : PrimeIndex y → ℕ) :
     (primeDistribution y).real {z} = rho y (primeInteger y z) / primeMassNormalizer y := by
   classical
   change (Measure.pi (fun p : PrimeIndex y => geometricMeasure (primeParameter y p))).real {z} = _
@@ -4288,7 +4288,7 @@ theorem primeDistribution_singleton {y : ℝ} (hy : 0 < y) (z : PrimeIndex y →
       (geometricMeasure (primeParameter y p) {z p}).toReal =
         factorWeight y p ^ z p * (1 - factorWeight y p) := by
     change (geometricMeasure (primeParameter y p)).real {z p} = _
-    rw [geometricMeasure_real_singleton (primeParameter_ne_zero hy p)]
+    rw [geometricMeasure_real_singleton (zz26 hy p)]
     simp only [primeParameter, sub_sub_cancel]
   simp_rw [he]
   rw [Finset.prod_mul_distrib, rho_primeInteger]
@@ -4303,7 +4303,7 @@ open scoped BigOperators
 
 namespace MatchingEstimate710
 
-theorem primeInteger_factorization_outside (y : ℝ) (z : PrimeIndex y → ℕ) {q : ℕ}
+theorem zz0d (y : ℝ) (z : PrimeIndex y → ℕ) {q : ℕ}
     (hq : q ∉ largePrimeRange y) : (primeInteger y z).factorization q = 0 := by
   classical
   unfold primeInteger
@@ -4316,37 +4316,37 @@ theorem primeInteger_factorization_outside (y : ℝ) (z : PrimeIndex y → ℕ) 
   intro he
   exact hq (he ▸ p.property)
 
-theorem primeInteger_not_dvd_two (y : ℝ) (z : PrimeIndex y → ℕ) :
+theorem zz5b (y : ℝ) (z : PrimeIndex y → ℕ) :
     ¬2 ∣ primeInteger y z := by
-  rw [Nat.prime_two.dvd_iff_one_le_factorization (primeInteger_pos y z).ne',
-    primeInteger_factorization_outside y z]
+  rw [Nat.prime_two.dvd_iff_one_le_factorization (zz37 y z).ne',
+    zz0d y z]
   · omega
   · intro h
     have hh := (mem_largePrimeRange.mp h).2.2
     omega
 
-theorem primeInteger_not_dvd_three (y : ℝ) (z : PrimeIndex y → ℕ) :
+theorem zz4m (y : ℝ) (z : PrimeIndex y → ℕ) :
     ¬3 ∣ primeInteger y z := by
-  rw [Nat.prime_three.dvd_iff_one_le_factorization (primeInteger_pos y z).ne',
-    primeInteger_factorization_outside y z]
+  rw [Nat.prime_three.dvd_iff_one_le_factorization (zz37 y z).ne',
+    zz0d y z]
   · omega
   · intro h
     have hh := (mem_largePrimeRange.mp h).2.2
     omega
 
-theorem rho_eq_zero_of_large_prime_dvd {y : ℝ} (hy : 0 < y) {p m : ℕ}
+theorem zz2i {y : ℝ} (hy : 0 < y) {p m : ℕ}
     (hp : p.Prime) (hp3 : 3 < p) (hpy : y ≤ (p : ℝ)) (hpm : p ∣ m) :
     rho y m = 0 := by
   obtain ⟨k, rfl⟩ := hpm
   change rhoHom y (p * k) = 0
   rw [map_mul]
   change rho y p * rho y k = 0
-  rw [rho_prime hp hp3, factorWeight_eq_zero_of_ge hy hpy, zero_mul]
+  rw [rho_prime hp hp3, zz4t hy hpy, zero_mul]
 
 noncomputable def primeExponents (y : ℝ) (m : ℕ) (p : PrimeIndex y) : ℕ :=
   m.factorization p
 
-theorem primeInteger_of_support_subset {y : ℝ} {m : ℕ} (hm : m ≠ 0)
+theorem zz2j {y : ℝ} {m : ℕ} (hm : m ≠ 0)
     (hs : m.factorization.support ⊆ largePrimeRange y) :
     primeInteger y (primeExponents y m) = m := by
   classical
@@ -4361,7 +4361,7 @@ theorem primeInteger_of_support_subset {y : ℝ} {m : ℕ} (hm : m ≠ 0)
       rw [Finsupp.notMem_support_iff.mp hp, pow_zero]
     _ = m := Nat.prod_factorization_pow_eq_self hm
 
-theorem prime_support_of_rho_ne_zero {y : ℝ} (hy : 0 < y) {m : ℕ}
+theorem zz3u {y : ℝ} (hy : 0 < y) {m : ℕ}
     (h2 : ¬2 ∣ m) (h3 : ¬3 ∣ m) (hr : rho y m ≠ 0) :
     m.factorization.support ⊆ largePrimeRange y := by
   intro p hp
@@ -4375,13 +4375,13 @@ theorem prime_support_of_rho_ne_zero {y : ℝ} (hy : 0 < y) {m : ℕ}
     omega
   have hpy : (p : ℝ) < y := by
     by_contra h
-    exact hr (rho_eq_zero_of_large_prime_dvd hy hprime hp3 (le_of_not_gt h) hpm)
+    exact hr (zz2i hy hprime hp3 (le_of_not_gt h) hpm)
   exact mem_largePrimeRange.mpr ⟨Nat.le_floor hpy.le, hprime, hp3⟩
 
-theorem primeInteger_reconstructs_nonzero_weight {y : ℝ} (hy : 0 < y) {m : ℕ}
+theorem zz0y {y : ℝ} (hy : 0 < y) {m : ℕ}
     (hm : m ≠ 0) (h2 : ¬2 ∣ m) (h3 : ¬3 ∣ m) (hr : rho y m ≠ 0) :
     primeInteger y (primeExponents y m) = m :=
-  primeInteger_of_support_subset hm (prime_support_of_rho_ne_zero hy h2 h3 hr)
+  zz2j hm (zz3u hy h2 h3 hr)
 
 def core23 (m : ℕ) : ℕ := ordCompl[3] (ordCompl[2] m)
 
@@ -4395,7 +4395,7 @@ theorem core23_not_dvd_two {m : ℕ} (hm : m ≠ 0) : ¬2 ∣ core23 m := by
 theorem core23_not_dvd_three {m : ℕ} (hm : m ≠ 0) : ¬3 ∣ core23 m :=
   Nat.not_dvd_ordCompl Nat.prime_three (Nat.ordCompl_pos 2 hm).ne'
 
-theorem core23_decomposition (m : ℕ) :
+theorem zz3p (m : ℕ) :
     (2 ^ m.factorization 2 * 3 ^ (ordCompl[2] m).factorization 3) * core23 m = m := by
   unfold core23
   rw [mul_assoc, Nat.ordProj_mul_ordCompl_eq_self, Nat.ordProj_mul_ordCompl_eq_self]
@@ -4403,7 +4403,7 @@ theorem core23_decomposition (m : ℕ) :
 theorem rho_core23 (y : ℝ) {m : ℕ} (hm : m ≠ 0) : rho y (core23 m) = rho y m := by
   have h := rho_small_prime_part y (m.factorization 2) ((ordCompl[2] m).factorization 3)
     (core23_pos hm).ne'
-  rw [core23_decomposition] at h
+  rw [zz3p] at h
   exact h.symm
 
 theorem core23_le (m : ℕ) : core23 m ≤ m :=
@@ -4418,7 +4418,7 @@ open MeasureTheory Set
 
 namespace MatchingEstimate710
 
-theorem primeInteger_measurable (y : ℝ) : Measurable (primeInteger y) :=
+theorem zz0a (y : ℝ) : Measurable (primeInteger y) :=
   measurable_of_countable _
 
 noncomputable def arithmeticPrimeMeasure (y : ℝ) : Measure ℕ :=
@@ -4427,14 +4427,14 @@ noncomputable def arithmeticPrimeMeasure (y : ℝ) : Measure ℕ :=
 instance arithmeticPrimeMeasure_probability (y : ℝ) :
     IsProbabilityMeasure (arithmeticPrimeMeasure y) := by
   unfold arithmeticPrimeMeasure
-  exact Measure.isProbabilityMeasure_map (primeInteger_measurable y).aemeasurable
+  exact Measure.isProbabilityMeasure_map (zz0a y).aemeasurable
 
-theorem arithmeticPrimeMeasure_singleton {y : ℝ} (hy : 0 < y) {m : ℕ}
+theorem zz24 {y : ℝ} (hy : 0 < y) {m : ℕ}
     (hm : m ≠ 0) (h2 : ¬2 ∣ m) (h3 : ¬3 ∣ m) :
     (arithmeticPrimeMeasure y).real {m} = rho y m / primeMassNormalizer y := by
   classical
   rw [arithmeticPrimeMeasure, measureReal_def,
-    Measure.map_apply (primeInteger_measurable y) (measurableSet_singleton m)]
+    Measure.map_apply (zz0a y) (measurableSet_singleton m)]
   by_cases hex : ∃ z, primeInteger y z = m
   · obtain ⟨z, rfl⟩ := hex
     have hp : (primeInteger y) ⁻¹' {primeInteger y z} = {z} := by
@@ -4442,10 +4442,10 @@ theorem arithmeticPrimeMeasure_singleton {y : ℝ} (hy : 0 < y) {m : ℕ}
       simp only [mem_preimage, mem_singleton_iff]
       exact (primeInteger_injective y).eq_iff
     rw [hp]
-    exact primeDistribution_singleton hy z
+    exact zz45 hy z
   · have hr : rho y m = 0 := by
       by_contra hr
-      exact hex ⟨primeExponents y m, primeInteger_reconstructs_nonzero_weight hy hm h2 h3 hr⟩
+      exact hex ⟨primeExponents y m, zz0y hy hm h2 h3 hr⟩
     have hp : (primeInteger y) ⁻¹' {m} = ∅ := by
       ext z
       simp only [mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false]
@@ -4453,17 +4453,17 @@ theorem arithmeticPrimeMeasure_singleton {y : ℝ} (hy : 0 < y) {m : ℕ}
       exact hex ⟨z, hz⟩
     rw [hp, measure_empty, ENNReal.toReal_zero, hr, zero_div]
 
-theorem arithmeticPrimeMeasure_small_factor_zero (y : ℝ) {m : ℕ}
+theorem zz0z (y : ℝ) {m : ℕ}
     (h : 2 ∣ m ∨ 3 ∣ m) : (arithmeticPrimeMeasure y) {m} = 0 := by
   rw [arithmeticPrimeMeasure,
-    Measure.map_apply (primeInteger_measurable y) (measurableSet_singleton m)]
+    Measure.map_apply (zz0a y) (measurableSet_singleton m)]
   have hp : (primeInteger y) ⁻¹' {m} = ∅ := by
     ext z
     simp only [mem_preimage, mem_singleton_iff, mem_empty_iff_false, iff_false]
     intro hz
     rcases h with h2 | h3
-    · exact primeInteger_not_dvd_two y z (hz ▸ h2)
-    · exact primeInteger_not_dvd_three y z (hz ▸ h3)
+    · exact zz5b y z (hz ▸ h2)
+    · exact zz4m y z (hz ▸ h3)
   rw [hp, measure_empty]
 
 end MatchingEstimate710
@@ -4472,7 +4472,7 @@ end
 section
 namespace MatchingEstimate710
 
-theorem log_two_div_log_three_irrational :
+theorem zz22 :
     Irrational (Real.log 2 / Real.log 3) := by
   rintro ⟨r, hr⟩
   have hlog2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
@@ -4512,7 +4512,7 @@ open scoped Topology BigOperators
 
 namespace MatchingEstimate710
 
-theorem tendsto_zero_of_dense_span
+theorem zz4k
     {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -4567,7 +4567,7 @@ noncomputable def circleAverage (a : RotationCircle) (n : ℕ) :
     C(RotationCircle, ℂ) →L[ℂ] C(RotationCircle, ℂ) :=
   ((n + 1 : ℂ)⁻¹) • ∑ i ∈ Finset.range (n + 1), circlePull a i
 
-theorem circleAverage_apply (a : RotationCircle) (n : ℕ)
+theorem zz1h (a : RotationCircle) (n : ℕ)
     (f : C(RotationCircle, ℂ)) (x : RotationCircle) :
     circleAverage a n f x = (n + 1 : ℂ)⁻¹ *
       ∑ i ∈ Finset.range (n + 1), f (x + i • a) := by
@@ -4580,7 +4580,7 @@ theorem circleAverage_norm_le (a : RotationCircle) (n : ℕ) :
   rw [one_mul]
   apply (ContinuousMap.norm_le _ (norm_nonneg f)).mpr
   intro x
-  rw [circleAverage_apply, norm_mul]
+  rw [zz1h, norm_mul]
   calc
     _ ≤ ‖(n + 1 : ℂ)⁻¹‖ * ∑ i ∈ Finset.range (n + 1), ‖f (x + i • a)‖ :=
       mul_le_mul_of_nonneg_left (norm_sum_le _ _) (norm_nonneg _)
@@ -4592,27 +4592,27 @@ theorem circleAverage_norm_le (a : RotationCircle) (n : ℕ) :
         rw [← Nat.cast_add_one, Complex.norm_natCast, Nat.cast_add_one]
       rw [norm_inv, hn, inv_mul_cancel_left₀ (by positivity : (n + 1 : ℝ) ≠ 0)]
 
-theorem circle_map_integrable (f : C(RotationCircle, ℂ)) :
+theorem zz2t (f : C(RotationCircle, ℂ)) :
     Integrable f AddCircle.haarAddCircle :=
   f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
 
 noncomputable def circleIntegral : C(RotationCircle, ℂ) →L[ℂ] ℂ :=
   LinearMap.mkContinuous
     { toFun := fun f => ∫ x, f x ∂AddCircle.haarAddCircle
-      map_add' := fun f g => integral_add (circle_map_integrable f) (circle_map_integrable g)
+      map_add' := fun f g => integral_add (zz2t f) (zz2t g)
       map_smul' := fun c f => integral_smul c f }
     1 (fun f => by
       simpa using (norm_integral_le_of_norm_le_const (μ := (AddCircle.haarAddCircle : Measure RotationCircle))
         (Filter.Eventually.of_forall (fun x => f.norm_coe_le_norm x))))
 
-theorem circleIntegral_apply (f : C(RotationCircle, ℂ)) :
+theorem zz3r (f : C(RotationCircle, ℂ)) :
     circleIntegral f = ∫ x, f x ∂AddCircle.haarAddCircle := rfl
 
 noncomputable def circleMean :
     C(RotationCircle, ℂ) →L[ℂ] C(RotationCircle, ℂ) :=
   (ContinuousLinearMap.const ℂ RotationCircle).comp circleIntegral
 
-theorem circleMean_apply (f : C(RotationCircle, ℂ)) (x : RotationCircle) :
+theorem zz3b (f : C(RotationCircle, ℂ)) (x : RotationCircle) :
     circleMean f x = ∫ y, f y ∂AddCircle.haarAddCircle := rfl
 
 theorem circleMean_norm_le : ‖circleMean‖ ≤ 1 := by
@@ -4621,7 +4621,7 @@ theorem circleMean_norm_le : ‖circleMean‖ ≤ 1 := by
   rw [one_mul]
   apply (ContinuousMap.norm_le _ (norm_nonneg f)).mpr
   intro x
-  rw [circleMean_apply]
+  rw [zz3b]
   simpa using (norm_integral_le_of_norm_le_const (μ := (AddCircle.haarAddCircle : Measure RotationCircle))
     (Filter.Eventually.of_forall (fun y => f.norm_coe_le_norm y)))
 
@@ -4646,31 +4646,31 @@ theorem character_nsmul (k : ℤ) (a : RotationCircle) (n : ℕ) :
   | zero => simp
   | succ n ih => rw [succ_nsmul, character_add, ih, pow_succ]
 
-theorem circleAverage_character (a : RotationCircle) (n : ℕ) (k : ℤ) :
+theorem zz1y (a : RotationCircle) (n : ℕ) (k : ℤ) :
     circleAverage a n (fourier k) =
       ((n + 1 : ℂ)⁻¹ * ∑ i ∈ Finset.range (n + 1), (fourier k a) ^ i) • fourier k := by
   ext x
-  rw [circleAverage_apply]
+  rw [zz1h]
   simp only [character_add, character_nsmul, ContinuousMap.smul_apply, smul_eq_mul]
   rw [← Finset.mul_sum]
   ring
 
-theorem circleIntegral_character (k : ℤ) :
+theorem zz5k (k : ℤ) :
     circleIntegral (fourier k) = if k = 0 then 1 else 0 := by
   have h := congrFun (fourierCoeff_fourier (T := (1 : ℝ)) k) 0
-  simpa [circleIntegral_apply, fourierCoeff, Pi.single_apply, eq_comm] using h
+  simpa [zz3r, fourierCoeff, Pi.single_apply, eq_comm] using h
 
-theorem circleMean_character (k : ℤ) :
+theorem zz3q (k : ℤ) :
     circleMean (fourier k) = if k = 0 then fourier 0 else 0 := by
   ext x
-  simp only [circleMean_apply, ← circleIntegral_apply, circleIntegral_character]
+  simp only [zz3b, ← zz3r, zz5k]
   split_ifs <;> simp
 
 private theorem complex_nat_succ_norm (n : ℕ) :
     ‖(n + 1 : ℂ)‖ = (n + 1 : ℝ) := by
   rw [← Nat.cast_add_one, Complex.norm_natCast, Nat.cast_add_one]
 
-theorem geometric_average_tendsto {q : ℂ} (hq : q ≠ 1) (hqn : ‖q‖ = 1) :
+theorem zz56 {q : ℂ} (hq : q ≠ 1) (hqn : ‖q‖ = 1) :
     Tendsto (fun n : ℕ => (n + 1 : ℂ)⁻¹ * ∑ i ∈ Finset.range (n + 1), q ^ i)
       atTop (𝓝 0) := by
   have hbound (n : ℕ) :
@@ -4690,35 +4690,35 @@ theorem geometric_average_tendsto {q : ℂ} (hq : q ≠ 1) (hqn : ‖q‖ = 1) :
         (tendsto_add_atTop_nat 1)
   simpa using (tendsto_inv_atTop_zero.comp hn).mul_const (2 / ‖q - 1‖)
 
-theorem circleError_character_tendsto (a : RotationCircle)
+theorem zz35 (a : RotationCircle)
     (ha : ∀ k : ℤ, k ≠ 0 → fourier k a ≠ 1) (k : ℤ) :
     Tendsto (fun n => circleError a n (fourier k)) atTop (𝓝 0) := by
   by_cases hk : k = 0
   · subst k
     have hz (n : ℕ) : circleError a n (fourier 0) = 0 := by
-      rw [circleError, sub_apply, circleAverage_character,
-        circleMean_character]
+      rw [circleError, sub_apply, zz1y,
+        zz3q]
       have hn : (n + 1 : ℂ) ≠ 0 := by exact_mod_cast (Nat.succ_ne_zero n)
       simp [hn]
     simpa only [hz] using
       (tendsto_const_nhds : Tendsto (fun _ : ℕ => (0 : C(RotationCircle, ℂ))) atTop (𝓝 0))
-  · have hh := (geometric_average_tendsto (ha k hk)
+  · have hh := (zz56 (ha k hk)
         (by rw [fourier_apply]; exact Circle.norm_coe _ : ‖fourier k a‖ = 1)).smul_const (fourier (T := (1 : ℝ)) k)
     have hz : (0 : ℂ) • (fourier (T := (1 : ℝ)) k) = 0 := by
       ext x
       simp
     rw [hz] at hh
-    simpa [circleError, sub_apply, circleAverage_character, circleMean_character, hk] using hh
+    simpa [circleError, sub_apply, zz1y, zz3q, hk] using hh
 
 theorem circleError_tendsto (a : RotationCircle)
     (ha : ∀ k : ℤ, k ≠ 0 → fourier k a ≠ 1) (f : C(RotationCircle, ℂ)) :
     Tendsto (fun n => circleError a n f) atTop (𝓝 0) := by
-  apply tendsto_zero_of_dense_span (circleError a) (Set.range (fourier (T := (1 : ℝ)))) 2
+  apply zz4k (circleError a) (Set.range (fourier (T := (1 : ℝ)))) 2
     (circleError_norm_le a) (span_fourier_closure_eq_top (T := (1 : ℝ)))
   rintro g ⟨k, rfl⟩
-  exact circleError_character_tendsto a ha k
+  exact zz35 a ha k
 
-theorem character_ne_one_of_irrational {α : ℝ} (hα : Irrational α)
+theorem zz2m {α : ℝ} (hα : Irrational α)
     {k : ℤ} (hk : k ≠ 0) : fourier k (α : RotationCircle) ≠ 1 := by
   intro he
   have hz : k • (α : RotationCircle) = 0 := by
@@ -4732,11 +4732,11 @@ theorem character_ne_one_of_irrational {α : ℝ} (hα : Irrational α)
   exact ⟨r, by simpa using hr⟩
 
 
-theorem irrational_rotation_average {α : ℝ} (hα : Irrational α)
+theorem zz49 {α : ℝ} (hα : Irrational α)
     (f : C(RotationCircle, ℂ)) :
     Tendsto (fun n => circleAverage (α : RotationCircle) n f - circleMean f)
       atTop (𝓝 0) :=
-  circleError_tendsto _ (fun _ hk => character_ne_one_of_irrational hα hk) f
+  circleError_tendsto _ (fun _ hk => zz2m hα hk) f
 
 end MatchingEstimate710
 end
@@ -4755,19 +4755,19 @@ noncomputable def realOrbitAverage (a : RotationCircle) (n : ℕ)
 noncomputable def complexifyCircle (f : C(RotationCircle, ℝ)) : C(RotationCircle, ℂ) :=
   ⟨fun x => (f x : ℂ), Complex.continuous_ofReal.comp f.continuous⟩
 
-theorem complexify_average_error (f : C(RotationCircle, ℝ)) (a : RotationCircle)
+theorem zz5i (f : C(RotationCircle, ℝ)) (a : RotationCircle)
     (n : ℕ) (x : RotationCircle) :
     (circleAverage a n (complexifyCircle f) - circleMean (complexifyCircle f)) x =
       ((realOrbitAverage a n f x - ∫ y, f y ∂AddCircle.haarAddCircle : ℝ) : ℂ) := by
-  simp [circleAverage_apply, circleMean_apply, complexifyCircle, realOrbitAverage,
+  simp [zz1h, zz3b, complexifyCircle, realOrbitAverage,
     integral_complex_ofReal]
 
-theorem real_continuous_rotation_uniform {α : ℝ} (hα : Irrational α)
+theorem zz0j {α : ℝ} (hα : Irrational α)
     (f : C(RotationCircle, ℝ)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, ∀ x : RotationCircle,
       |realOrbitAverage (α : RotationCircle) n f x -
         ∫ y, f y ∂AddCircle.haarAddCircle| < ε := by
-  have h := irrational_rotation_average hα (complexifyCircle f)
+  have h := zz49 hα (complexifyCircle f)
   have hn : ∀ᶠ n in atTop, ‖circleAverage (α : RotationCircle) n (complexifyCircle f) -
       circleMean (complexifyCircle f)‖ < ε := by
     simpa only [dist_zero_right] using (Metric.tendsto_nhds.mp h ε hε)
@@ -4775,10 +4775,10 @@ theorem real_continuous_rotation_uniform {α : ℝ} (hα : Irrational α)
   intro x
   have hb := (circleAverage (α : RotationCircle) n (complexifyCircle f) -
     circleMean (complexifyCircle f)).norm_coe_le_norm x
-  rw [complexify_average_error] at hb
+  rw [zz5i] at hb
   simpa only [Complex.norm_real, Real.norm_eq_abs] using hb.trans_lt hn
 
-theorem realOrbitAverage_mono (a : RotationCircle) (n : ℕ)
+theorem zz2r (a : RotationCircle) (n : ℕ)
     {f g : RotationCircle → ℝ} (h : ∀ x, f x ≤ g x) (x : RotationCircle) :
     realOrbitAverage a n f x ≤ realOrbitAverage a n g x := by
   apply mul_le_mul_of_nonneg_left _ (by positivity)
@@ -4787,19 +4787,19 @@ theorem realOrbitAverage_mono (a : RotationCircle) (n : ℕ)
 noncomputable def lowerTent (δ t : ℝ) : ℝ := min t ((1 - t) / δ)
 noncomputable def upperTent (δ t : ℝ) : ℝ := 1 - lowerTent δ (1 - t)
 
-theorem lowerTent_continuous (δ : ℝ) : Continuous (lowerTent δ) :=
+theorem zz0m (δ : ℝ) : Continuous (lowerTent δ) :=
   continuous_id.min ((continuous_const.sub continuous_id).div_const δ)
 
-theorem upperTent_continuous (δ : ℝ) : Continuous (upperTent δ) :=
-  continuous_const.sub ((lowerTent_continuous δ).comp (continuous_const.sub continuous_id))
+theorem zz17 (δ : ℝ) : Continuous (upperTent δ) :=
+  continuous_const.sub ((zz0m δ).comp (continuous_const.sub continuous_id))
 
-theorem lowerTent_bounds {δ t : ℝ} (hδ : 0 < δ) (ht : t ∈ Icc (0 : ℝ) 1) :
+theorem zz38 {δ t : ℝ} (hδ : 0 < δ) (ht : t ∈ Icc (0 : ℝ) 1) :
     0 ≤ lowerTent δ t ∧ lowerTent δ t ≤ t := by
   exact ⟨le_min ht.1 (div_nonneg (by linarith [ht.2]) hδ.le), min_le_left _ _⟩
 
 theorem upperTent_bounds {δ t : ℝ} (hδ : 0 < δ) (ht : t ∈ Icc (0 : ℝ) 1) :
     t ≤ upperTent δ t ∧ upperTent δ t ≤ 1 := by
-  have h := lowerTent_bounds hδ (t := 1 - t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
+  have h := zz38 hδ (t := 1 - t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
   unfold upperTent
   constructor <;> linarith
 
@@ -4822,28 +4822,28 @@ theorem lowerTent_one (δ : ℝ) : lowerTent δ 1 = 0 := by simp [lowerTent]
 noncomputable def lowerCircle (δ : ℝ) (hδ : 0 < δ) : C(RotationCircle, ℝ) :=
   ⟨AddCircle.liftIco 1 0 (lowerTent δ),
     AddCircle.liftIco_zero_continuous
-      (by rw [lowerTent_zero hδ, lowerTent_one]) (lowerTent_continuous δ).continuousOn⟩
+      (by rw [lowerTent_zero hδ, lowerTent_one]) (zz0m δ).continuousOn⟩
 
 noncomputable def upperCircle (δ : ℝ) (hδ : 0 < δ) : C(RotationCircle, ℝ) :=
   ⟨AddCircle.liftIco 1 0 (upperTent δ),
     AddCircle.liftIco_zero_continuous
       (by simp [upperTent, lowerTent_zero hδ, lowerTent_one])
-      (upperTent_continuous δ).continuousOn⟩
+      (zz17 δ).continuousOn⟩
 
 noncomputable def circleFraction (x : RotationCircle) : ℝ :=
   AddCircle.equivIco 1 0 x
 
-theorem circleFraction_bounds (x : RotationCircle) :
+theorem zz2u (x : RotationCircle) :
     circleFraction x ∈ Icc (0 : ℝ) 1 := by
   refine ⟨(AddCircle.equivIco 1 0 x).property.1, ?_⟩
   simpa only [circleFraction, zero_add] using (AddCircle.equivIco 1 0 x).property.2.le
 
-theorem circleFraction_sandwich {δ : ℝ} (hδ : 0 < δ) (x : RotationCircle) :
+theorem zz1x {δ : ℝ} (hδ : 0 < δ) (x : RotationCircle) :
     lowerCircle δ hδ x ≤ circleFraction x ∧ circleFraction x ≤ upperCircle δ hδ x := by
-  exact ⟨(lowerTent_bounds hδ (circleFraction_bounds x)).2,
-    (upperTent_bounds hδ (circleFraction_bounds x)).1⟩
+  exact ⟨(zz38 hδ (zz2u x)).2,
+    (upperTent_bounds hδ (zz2u x)).1⟩
 
-theorem integral_liftIco_unit (f : ℝ → ℝ) :
+theorem zz2s (f : ℝ → ℝ) :
     (∫ x : RotationCircle, AddCircle.liftIco 1 0 f x ∂AddCircle.haarAddCircle) =
       ∫ t in (0 : ℝ)..1, f t := by
   have hv : (volume : Measure RotationCircle) = AddCircle.haarAddCircle := by
@@ -4856,8 +4856,8 @@ theorem integral_liftIco_unit (f : ℝ → ℝ) :
 
 theorem lowerTent_integral_ge {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     1 / 2 - δ ≤ ∫ t in (0 : ℝ)..1, lowerTent δ t := by
-  have hi₁ := (lowerTent_continuous δ).intervalIntegrable (μ := volume) (0 : ℝ) (1 - δ)
-  have hi₂ := (lowerTent_continuous δ).intervalIntegrable (μ := volume) (1 - δ) (1 : ℝ)
+  have hi₁ := (zz0m δ).intervalIntegrable (μ := volume) (0 : ℝ) (1 - δ)
+  have hi₂ := (zz0m δ).intervalIntegrable (μ := volume) (1 - δ) (1 : ℝ)
   have hs := intervalIntegral.integral_add_adjacent_intervals hi₁ hi₂
   have he : (∫ t in (0 : ℝ)..(1 - δ), lowerTent δ t) = (1 - δ) ^ 2 / 2 := by
     calc
@@ -4868,14 +4868,14 @@ theorem lowerTent_integral_ge {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
       _ = _ := by rw [integral_id]; norm_num
   have hn : 0 ≤ ∫ t in (1 - δ)..(1 : ℝ), lowerTent δ t :=
     intervalIntegral.integral_nonneg (by linarith) (fun t ht =>
-      (lowerTent_bounds hδ ⟨by linarith [ht.1], ht.2⟩).1)
+      (zz38 hδ ⟨by linarith [ht.1], ht.2⟩).1)
   rw [he] at hs
   nlinarith [sq_nonneg δ]
 
 theorem upperTent_integral_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     (∫ t in (0 : ℝ)..1, upperTent δ t) ≤ 1 / 2 + δ := by
-  have hi₁ := (upperTent_continuous δ).intervalIntegrable (μ := volume) (0 : ℝ) δ
-  have hi₂ := (upperTent_continuous δ).intervalIntegrable (μ := volume) δ (1 : ℝ)
+  have hi₁ := (zz17 δ).intervalIntegrable (μ := volume) (0 : ℝ) δ
+  have hi₂ := (zz17 δ).intervalIntegrable (μ := volume) δ (1 : ℝ)
   have hs := intervalIntegral.integral_add_adjacent_intervals hi₁ hi₂
   have he : (∫ t in δ..(1 : ℝ), upperTent δ t) = (1 - δ ^ 2) / 2 := by
     calc
@@ -4895,16 +4895,16 @@ theorem upperTent_integral_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
 theorem lowerCircle_integral_ge {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     1 / 2 - δ ≤ ∫ x, lowerCircle δ hδ x ∂AddCircle.haarAddCircle := by
   rw [show (fun x => lowerCircle δ hδ x) = AddCircle.liftIco 1 0 (lowerTent δ) from rfl,
-    integral_liftIco_unit]
+    zz2s]
   exact lowerTent_integral_ge hδ hδ1
 
-theorem upperCircle_integral_le {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
+theorem zz5p {δ : ℝ} (hδ : 0 < δ) (hδ1 : δ ≤ 1) :
     (∫ x, upperCircle δ hδ x ∂AddCircle.haarAddCircle) ≤ 1 / 2 + δ := by
   rw [show (fun x => upperCircle δ hδ x) = AddCircle.liftIco 1 0 (upperTent δ) from rfl,
-    integral_liftIco_unit]
+    zz2s]
   exact upperTent_integral_le hδ hδ1
 
-theorem circleFraction_average_uniform {α : ℝ} (hα : Irrational α)
+theorem zz2l {α : ℝ} (hα : Irrational α)
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, ∀ x : RotationCircle,
       |realOrbitAverage (α : RotationCircle) n circleFraction x - 1 / 2| < ε := by
@@ -4912,20 +4912,20 @@ theorem circleFraction_average_uniform {α : ℝ} (hα : Irrational α)
   have hδ : 0 < δ := lt_min (by positivity) (by norm_num)
   have hδ1 : δ ≤ 1 := (min_le_right _ _).trans (by norm_num)
   have hδε : δ ≤ ε / 4 := min_le_left _ _
-  have hl := real_continuous_rotation_uniform hα (lowerCircle δ hδ)
+  have hl := zz0j hα (lowerCircle δ hδ)
     (by positivity : 0 < ε / 4)
-  have hu := real_continuous_rotation_uniform hα (upperCircle δ hδ)
+  have hu := zz0j hα (upperCircle δ hδ)
     (by positivity : 0 < ε / 4)
   filter_upwards [hl, hu] with n hln hun
   intro x
   have hlx := (abs_lt.mp (hln x)).1
   have hux := (abs_lt.mp (hun x)).2
   have hli := lowerCircle_integral_ge hδ hδ1
-  have hui := upperCircle_integral_le hδ hδ1
-  have hlow := realOrbitAverage_mono (α : RotationCircle) n
-    (fun z => (circleFraction_sandwich hδ z).1) x
-  have hupp := realOrbitAverage_mono (α : RotationCircle) n
-    (fun z => (circleFraction_sandwich hδ z).2) x
+  have hui := zz5p hδ hδ1
+  have hlow := zz2r (α : RotationCircle) n
+    (fun z => (zz1x hδ z).1) x
+  have hupp := zz2r (α : RotationCircle) n
+    (fun z => (zz1x hδ z).2) x
   apply abs_lt.mpr
   constructor <;> linarith
 
@@ -4933,12 +4933,12 @@ theorem circleFraction_coe (x : ℝ) : circleFraction (x : RotationCircle) = Int
   simpa only [circleFraction, div_one, mul_one] using
     (AddCircle.coe_equivIco_mk_apply (p := (1 : ℝ)) x)
 
-theorem fractional_average_uniform {α : ℝ} (hα : Irrational α)
+theorem zz4s {α : ℝ} (hα : Irrational α)
     {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, ∀ ζ : ℝ,
       |(n + 1 : ℝ)⁻¹ * (∑ i ∈ Finset.range (n + 1), Int.fract (ζ + (i : ℝ) * α)) -
         1 / 2| < ε := by
-  filter_upwards [circleFraction_average_uniform hα hε] with n hn
+  filter_upwards [zz2l hα hε] with n hn
   intro ζ
   have h := hn (ζ : RotationCircle)
   simpa only [realOrbitAverage, ← AddCircle.coe_add, ← AddCircle.coe_nsmul,
@@ -4975,7 +4975,7 @@ theorem sum_natCast_range_succ (n : ℕ) :
     push_cast
     ring
 
-theorem latticeRemainder_bounds {A u : ℝ} (hA : 0 < A) (hu : 0 ≤ u) :
+theorem zz0r {A u : ℝ} (hA : 0 < A) (hu : 0 ≤ u) :
     0 ≤ latticeRemainder A u ∧ latticeRemainder A u < 1 := by
   have h₁ := Nat.floor_le (div_nonneg hu hA.le)
   have h₂ := Nat.lt_floor_add_one (u / A)
@@ -5026,7 +5026,7 @@ theorem latticeCount_cast {A D u : ℝ} (hA : 0 < A) (hD : 0 < D) (hu : 0 ≤ u)
       field_simp
       ring
 
-theorem latticeCount_remainder_identity {A D u : ℝ}
+theorem zz2d {A D u : ℝ}
     (hA : 0 < A) (hD : 0 < D) (hu : 0 ≤ u) :
     (latticeCount A D u : ℝ) - u ^ 2 / (2 * A * D) - (A + D) * u / (2 * A * D) =
       A * (latticeRemainder A u - (latticeRemainder A u) ^ 2) / (2 * D) +
@@ -5046,7 +5046,7 @@ theorem latticeFracMean_tendsto {A D : ℝ} (hA : 0 < A) (hAD : Irrational (A / 
     Tendsto (latticeFracMean A D) atTop (𝓝 (1 / 2)) := by
   apply Metric.tendsto_nhds.mpr
   intro ε hε
-  have h := (latticeN_tendsto hA).eventually (fractional_average_uniform hAD.neg hε)
+  have h := (latticeN_tendsto hA).eventually (zz4s hAD.neg hε)
   filter_upwards [h] with u hu
   have hh := hu (u / D)
   simpa only [latticeFracMean, neg_div, Real.dist_eq] using hh
@@ -5057,15 +5057,15 @@ theorem latticeN_ratio_identity {A u : ℝ} (hA : 0 < A) (hu : 0 < u) :
   field_simp
   ring
 
-theorem remainder_ratio_tendsto {A : ℝ} (hA : 0 < A) :
+theorem zz5u {A : ℝ} (hA : 0 < A) :
     Tendsto (fun u : ℝ => (1 - latticeRemainder A u) / u) atTop (𝓝 0) := by
   have hlo : ∀ᶠ u : ℝ in atTop, 0 ≤ (1 - latticeRemainder A u) / u := by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
-    have hr := latticeRemainder_bounds hA hu.le
+    have hr := zz0r hA hu.le
     exact div_nonneg (by linarith [hr.2]) hu.le
   have hhi : ∀ᶠ u : ℝ in atTop, (1 - latticeRemainder A u) / u ≤ 1 / u := by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
-    have hr := latticeRemainder_bounds hA hu.le
+    have hr := zz0r hA hu.le
     exact div_le_div_of_nonneg_right (by linarith [hr.1]) hu.le
   have hi := (tendsto_inv_atTop_zero : Tendsto (fun u : ℝ => u⁻¹) atTop (𝓝 0))
   exact squeeze_zero' hlo hhi (hi.congr (fun u => (one_div u).symm))
@@ -5073,7 +5073,7 @@ theorem remainder_ratio_tendsto {A : ℝ} (hA : 0 < A) :
 theorem latticeN_ratio_tendsto {A : ℝ} (hA : 0 < A) :
     Tendsto (fun u : ℝ => (latticeN A u + 1 : ℝ) / u) atTop (𝓝 (1 / A)) := by
   have hc : Tendsto (fun _ : ℝ => 1 / A) atTop (𝓝 (1 / A)) := tendsto_const_nhds
-  have hh := hc.add (remainder_ratio_tendsto hA)
+  have hh := hc.add (zz5u hA)
   simp only [add_zero] at hh
   apply hh.congr'
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
@@ -5083,10 +5083,10 @@ noncomputable def boundedLatticeError (A D u : ℝ) : ℝ :=
   A * (latticeRemainder A u - (latticeRemainder A u) ^ 2) / (2 * D) +
     (1 - latticeRemainder A u) / 2
 
-theorem boundedLatticeError_bounds {A D u : ℝ} (hA : 0 < A) (hD : 0 < D)
+theorem zz16 {A D u : ℝ} (hA : 0 < A) (hD : 0 < D)
     (hu : 0 ≤ u) : 0 ≤ boundedLatticeError A D u ∧
       boundedLatticeError A D u ≤ A / (2 * D) + 1 / 2 := by
-  have hr := latticeRemainder_bounds hA hu
+  have hr := zz0r hA hu
   have hrsq : 0 ≤ latticeRemainder A u - (latticeRemainder A u) ^ 2 := by
     nlinarith [mul_nonneg hr.1 (show 0 ≤ 1 - latticeRemainder A u by linarith [hr.2])]
   have hrupper : latticeRemainder A u - (latticeRemainder A u) ^ 2 ≤ 1 := by
@@ -5101,15 +5101,15 @@ theorem boundedLatticeError_bounds {A D u : ℝ} (hA : 0 < A) (hD : 0 < D)
     have ht₂ : (1 - latticeRemainder A u) / 2 ≤ (1 : ℝ) / 2 := by linarith [hr.1]
     exact add_le_add ht₁ ht₂
 
-theorem boundedLatticeError_ratio_tendsto {A D : ℝ} (hA : 0 < A) (hD : 0 < D) :
+theorem zz1t {A D : ℝ} (hA : 0 < A) (hD : 0 < D) :
     Tendsto (fun u : ℝ => boundedLatticeError A D u / u) atTop (𝓝 0) := by
   have hlo : ∀ᶠ u : ℝ in atTop, 0 ≤ boundedLatticeError A D u / u := by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
-    exact div_nonneg (boundedLatticeError_bounds hA hD hu.le).1 hu.le
+    exact div_nonneg (zz16 hA hD hu.le).1 hu.le
   have hhi : ∀ᶠ u : ℝ in atTop,
       boundedLatticeError A D u / u ≤ (A / (2 * D) + 1 / 2) / u := by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
-    exact div_le_div_of_nonneg_right (boundedLatticeError_bounds hA hD hu.le).2 hu.le
+    exact div_le_div_of_nonneg_right (zz16 hA hD hu.le).2 hu.le
   apply squeeze_zero' hlo hhi
   have hh := (tendsto_inv_atTop_zero : Tendsto (fun u : ℝ => u⁻¹) atTop (𝓝 0)).const_mul
     (A / (2 * D) + 1 / 2)
@@ -5124,15 +5124,15 @@ theorem latticeCount_asymptotic {A D : ℝ} (hA : 0 < A) (hD : 0 < D)
   have hc : Tendsto (fun _ : ℝ => (1 / 2 : ℝ)) atTop (𝓝 (1 / 2 : ℝ)) := tendsto_const_nhds
   have hfrac := hc.sub (latticeFracMean_tendsto hA hAD)
   have hprod := (latticeN_ratio_tendsto hA).mul hfrac
-  have htotal := (boundedLatticeError_ratio_tendsto hA hD).add hprod
+  have htotal := (zz1t hA hD).add hprod
   simp only [sub_self, mul_zero, add_zero] at htotal
   apply htotal.congr'
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with u hu
-  rw [latticeCount_remainder_identity hA hD hu.le]
+  rw [zz2d hA hD hu.le]
   dsimp [boundedLatticeError]
   ring
 
-theorem latticeCount_uniform_scaled_error {A D c₁ c₂ : ℝ}
+theorem zz1r {A D c₁ c₂ : ℝ}
     (hA : 0 < A) (hD : 0 < D) (hAD : Irrational (A / D))
     (hc₁ : 0 < c₁) (hc₁₂ : c₁ ≤ c₂) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ L : ℝ in atTop, ∀ u ∈ Icc (c₁ * L) (c₂ * L),
@@ -5171,7 +5171,7 @@ noncomputable def latticeExponentPairs (A D u : ℝ) : Finset (ℕ × ℕ) :=
   (Finset.range (latticeN A u + 1)).biUnion fun a =>
     (Finset.range (⌊(u - (a : ℝ) * A) / D⌋₊ + 1)).image fun b => (a, b)
 
-theorem card_latticeExponentPairs (A D u : ℝ) :
+theorem zz58 (A D u : ℝ) :
     (latticeExponentPairs A D u).card = latticeCount A D u := by
   classical
   unfold latticeExponentPairs latticeCount
@@ -5189,7 +5189,7 @@ theorem card_latticeExponentPairs (A D u : ℝ) :
     obtain ⟨b', _, hzb⟩ := Finset.mem_image.mp hb
     exact hab (congrArg Prod.fst (hza.trans hzb.symm))
 
-theorem mem_latticeExponentPairs {A D u : ℝ} (hA : 0 < A) (hD : 0 < D)
+theorem zz1i {A D u : ℝ} (hA : 0 < A) (hD : 0 < D)
     (hu : 0 ≤ u) (a b : ℕ) :
     (a, b) ∈ latticeExponentPairs A D u ↔ (a : ℝ) * A + (b : ℝ) * D ≤ u := by
   classical
@@ -5216,7 +5216,7 @@ theorem mem_latticeExponentPairs {A D u : ℝ} (hA : 0 < A) (hD : 0 < D)
     · exact Nat.le_floor ((le_div_iff₀ hA).mpr hau)
     · exact Nat.le_floor ((le_div_iff₀ hD).mpr (by linarith))
 
-theorem two_three_powers_injective :
+theorem zz4i :
     Function.Injective (fun ab : ℕ × ℕ => 2 ^ ab.1 * 3 ^ ab.2) := by
   intro ab cd h
   have htwo := congrArg (fun n : ℕ => n.factorization 2) h
@@ -5238,8 +5238,8 @@ noncomputable def smooth23Below (x : ℝ) : Finset ℕ :=
 
 theorem card_smooth23Below {x : ℝ} (hx : 1 ≤ x) :
     (smooth23Below x).card = latticeCount (Real.log 2) (Real.log 3) (Real.log x) := by
-  rw [smooth23Below, if_pos hx, Finset.card_image_of_injective _ two_three_powers_injective,
-    card_latticeExponentPairs]
+  rw [smooth23Below, if_pos hx, Finset.card_image_of_injective _ zz4i,
+    zz58]
 
 theorem mem_smooth23Below {x : ℝ} (hx : 1 ≤ x) (m : ℕ) :
     m ∈ smooth23Below x ↔ ∃ a b : ℕ, m = 2 ^ a * 3 ^ b ∧ (m : ℝ) ≤ x := by
@@ -5258,15 +5258,15 @@ theorem mem_smooth23Below {x : ℝ} (hx : 1 ≤ x) (m : ℕ) :
   constructor
   · intro hm
     obtain ⟨⟨a, b⟩, hab, rfl⟩ := Finset.mem_image.mp hm
-    exact ⟨a, b, rfl, (hbound a b).mp ((mem_latticeExponentPairs hA hD hlog a b).mp hab)⟩
+    exact ⟨a, b, rfl, (hbound a b).mp ((zz1i hA hD hlog a b).mp hab)⟩
   · rintro ⟨a, b, rfl, hab⟩
     apply Finset.mem_image.mpr
-    exact ⟨(a, b), (mem_latticeExponentPairs hA hD hlog a b).mpr ((hbound a b).mpr hab), rfl⟩
+    exact ⟨(a, b), (zz1i hA hD hlog a b).mpr ((hbound a b).mpr hab), rfl⟩
 
 noncomputable def smooth23CountLog (u : ℝ) : ℝ :=
   if 0 ≤ u then (latticeCount (Real.log 2) (Real.log 3) u : ℝ) else 0
 
-theorem smooth23CountLog_eq_card (u : ℝ) :
+theorem zz08 (u : ℝ) :
     smooth23CountLog u = ((smooth23Below (Real.exp u)).card : ℝ) := by
   by_cases hu : 0 ≤ u
   · rw [smooth23CountLog, if_pos hu, card_smooth23Below (Real.one_le_exp_iff.mpr hu),
@@ -5283,7 +5283,7 @@ open scoped Topology BigOperators
 
 namespace MatchingEstimate710
 
-theorem latticeCount_global_bound {A D u : ℝ} (hA : 0 < A) (hD : 0 < D) (hu : 0 ≤ u) :
+theorem zz55 {A D u : ℝ} (hA : 0 < A) (hD : 0 < D) (hu : 0 ≤ u) :
     (latticeCount A D u : ℝ) ≤ (1 + u / A) * (1 + u / D) := by
   have hn : latticeCount A D u ≤ (latticeN A u + 1) * (⌊u / D⌋₊ + 1) := by
     unfold latticeCount
@@ -5311,14 +5311,14 @@ theorem latticeCount_global_bound {A D u : ℝ} (hA : 0 < A) (hD : 0 < D) (hu : 
 noncomputable def latticeError (A D u : ℝ) : ℝ :=
   (latticeCount A D u : ℝ) - u ^ 2 / (2 * A * D) - (A + D) * u / (2 * A * D)
 
-theorem lattice_increment_identity (A D u v : ℝ) :
+theorem zz4r (A D u v : ℝ) :
     (latticeCount A D (u + v) : ℝ) - (latticeCount A D u : ℝ) -
       u * v / (A * D) - (v ^ 2 + (A + D) * v) / (2 * A * D) =
         latticeError A D (u + v) - latticeError A D u := by
   unfold latticeError
   ring
 
-theorem lattice_uniform_increment_error {A D c₁ c₂ : ℝ}
+theorem zz2c {A D c₁ c₂ : ℝ}
     (hA : 0 < A) (hD : 0 < D) (hAD : Irrational (A / D))
     (hc₁ : 0 < c₁) (hc₁₂ : c₁ ≤ c₂) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ L : ℝ in atTop, ∀ u ∈ Icc (c₁ * L) (c₂ * L), ∀ v : ℝ,
@@ -5326,7 +5326,7 @@ theorem lattice_uniform_increment_error {A D c₁ c₂ : ℝ}
       |(latticeCount A D (u + v) : ℝ) - (latticeCount A D u : ℝ) -
         u * v / (A * D) - (v ^ 2 + (A + D) * v) / (2 * A * D)| ≤ ε * L := by
   have hc : c₁ / 2 ≤ c₂ + c₁ / 2 := by linarith
-  have he := latticeCount_uniform_scaled_error hA hD hAD
+  have he := zz1r hA hD hAD
     (show 0 < c₁ / 2 by linarith) hc (show 0 < ε / 2 by positivity)
   filter_upwards [he, eventually_ge_atTop (0 : ℝ)] with L hL hL0
   intro u hu v hv
@@ -5335,7 +5335,7 @@ theorem lattice_uniform_increment_error {A D c₁ c₂ : ℝ}
     constructor <;> nlinarith [hu.1, hu.2]
   have huv : u + v ∈ Icc ((c₁ / 2) * L) ((c₂ + c₁ / 2) * L) := by
     constructor <;> nlinarith [hu.1, hu.2, hv'.1, hv'.2]
-  rw [lattice_increment_identity]
+  rw [zz4r]
   exact (abs_sub _ _).trans (by
     have h₁ := hL u hu'
     have h₂ := hL (u + v) huv
@@ -5353,7 +5353,7 @@ open scoped BigOperators
 
 namespace MatchingEstimate710
 
-theorem mem_smooth23Below_iff (x : ℝ) (m : ℕ) :
+theorem zz12 (x : ℝ) (m : ℕ) :
     m ∈ smooth23Below x ↔ ∃ a b : ℕ, m = 2 ^ a * 3 ^ b ∧ (m : ℝ) ≤ x := by
   by_cases hx : 1 ≤ x
   · exact mem_smooth23Below hx m
@@ -5366,28 +5366,28 @@ theorem mem_smooth23Below_iff (x : ℝ) (m : ℕ) :
     have hp : (1 : ℝ) ≤ m := by exact_mod_cast (hm ▸ hpos)
     exact hx (hp.trans hab)
 
-theorem smooth23CountLog_nonneg (u : ℝ) : 0 ≤ smooth23CountLog u := by
-  rw [smooth23CountLog_eq_card]
+theorem zz0p (u : ℝ) : 0 ≤ smooth23CountLog u := by
+  rw [zz08]
   positivity
 
-theorem smooth23CountLog_monotone : Monotone smooth23CountLog := by
+theorem zz50 : Monotone smooth23CountLog := by
   intro u v huv
-  rw [smooth23CountLog_eq_card, smooth23CountLog_eq_card]
+  rw [zz08, zz08]
   apply Nat.cast_le.mpr
   apply Finset.card_le_card
   intro m hm
-  rw [mem_smooth23Below_iff] at hm ⊢
+  rw [zz12] at hm ⊢
   obtain ⟨a, b, h, hx⟩ := hm
   exact ⟨a, b, h, hx.trans (Real.exp_le_exp.mpr huv)⟩
 
-theorem smooth23CountLog_le {u L : ℝ} (hL : 0 ≤ L) (hu : u ≤ L) :
+theorem zz1g {u L : ℝ} (hL : 0 ≤ L) (hu : u ≤ L) :
     smooth23CountLog u ≤ (1 + L / Real.log 2) * (1 + L / Real.log 3) := by
-  apply (smooth23CountLog_monotone hu).trans
+  apply (zz50 hu).trans
   rw [smooth23CountLog, if_pos hL]
-  exact latticeCount_global_bound (Real.log_pos (by norm_num))
+  exact zz55 (Real.log_pos (by norm_num))
     (Real.log_pos (by norm_num)) hL
 
-theorem primeLogValue_nonneg (y : ℝ) (z : PrimeIndex y → ℕ) : 0 ≤ primeLogValue y z := by
+theorem zz09 (y : ℝ) (z : PrimeIndex y → ℕ) : 0 ≤ primeLogValue y z := by
   unfold primeLogValue weightedExponent
   apply Finset.sum_nonneg
   intro p _
@@ -5395,7 +5395,7 @@ theorem primeLogValue_nonneg (y : ℝ) (z : PrimeIndex y → ℕ) : 0 ≤ primeL
   apply Real.log_nonneg
   exact_mod_cast (mem_largePrimeRange.mp p.property).2.1.one_le
 
-theorem weightedLattice_integrable (y x : ℝ) :
+theorem zz04 (y x : ℝ) :
     Integrable (fun z => smooth23CountLog (x - primeLogValue y z)) (primeDistribution y) := by
   let B := (1 + max 0 x / Real.log 2) * (1 + max 0 x / Real.log 3)
   have hm : AEStronglyMeasurable (fun z => smooth23CountLog (x - primeLogValue y z))
@@ -5403,9 +5403,9 @@ theorem weightedLattice_integrable (y x : ℝ) :
   apply Integrable.mono' (integrable_const B) hm
   apply Filter.Eventually.of_forall
   intro z
-  rw [Real.norm_eq_abs, abs_of_nonneg (smooth23CountLog_nonneg _)]
-  apply smooth23CountLog_le (le_max_left _ _)
-  have hz := primeLogValue_nonneg y z
+  rw [Real.norm_eq_abs, abs_of_nonneg (zz0p _)]
+  apply zz1g (le_max_left _ _)
+  have hz := zz09 y z
   linarith [le_max_right (0 : ℝ) x]
 
 noncomputable def weightedLatticeCount (y x : ℝ) : ℝ :=
@@ -5455,16 +5455,16 @@ theorem coreFiber_eq_image {X : ℝ} (hX : 0 ≤ X) {r : ℕ}
     let a := m.factorization 2
     let b := (ordCompl[2] m).factorization 3
     have he : (2 ^ a * 3 ^ b) * r = m := by
-      simpa only [a, b, hcore] using core23_decomposition m
+      simpa only [a, b, hcore] using zz3p m
     apply Finset.mem_image.mpr
     refine ⟨2 ^ a * 3 ^ b, ?_, he⟩
-    rw [mem_smooth23Below_iff]
+    rw [zz12]
     refine ⟨a, b, rfl, (le_div_iff₀ hrR).mpr ?_⟩
     rw [← Nat.cast_mul, he]
     exact hmX
   · intro hm
     obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hm
-    obtain ⟨a, b, rfl, hk⟩ := (mem_smooth23Below_iff _ _).mp hk
+    obtain ⟨a, b, rfl, hk⟩ := (zz12 _ _).mp hk
     apply Finset.mem_filter.mpr
     refine ⟨Finset.mem_Icc.mpr ⟨?_, ?_⟩, core23_mul_smooth a b r h2 h3⟩
     · have hp : 0 < (2 ^ a * 3 ^ b) * r := by positivity
@@ -5491,7 +5491,7 @@ theorem sum_coreFiber (y X : ℝ) (r : ℕ) :
   rw [Finset.sum_congr rfl hc]
   simp [mul_comm]
 
-theorem weightedSum_convolution {X : ℝ} (hX : 0 ≤ X) (y : ℝ) :
+theorem zz5o {X : ℝ} (hX : 0 ≤ X) (y : ℝ) :
     weightedSum y X = ∑ r ∈ roughCores X, rho y r * ((smooth23Below (X / r)).card : ℝ) := by
   classical
   have hmap : ∀ m ∈ Finset.Icc 1 ⌊X⌋₊, core23 m ∈ roughCores X := by
@@ -5527,14 +5527,14 @@ noncomputable def arithLatticeCount (X : ℝ) (r : ℕ) : ℝ :=
 theorem arithLatticeCount_log {X : ℝ} (hX : 0 < X) {r : ℕ} (hr : 0 < r) :
     arithLatticeCount X r = smooth23CountLog (Real.log X - Real.log (r : ℝ)) := by
   have hrR : (0 : ℝ) < r := by exact_mod_cast hr
-  rw [smooth23CountLog_eq_card, Real.exp_sub, Real.exp_log hX, Real.exp_log hrR]
+  rw [zz08, Real.exp_sub, Real.exp_log hX, Real.exp_log hrR]
   rfl
 
 theorem arithLatticeCount_comp {X : ℝ} (hX : 0 < X) (y : ℝ) (z : PrimeIndex y → ℕ) :
     arithLatticeCount X (primeInteger y z) = smooth23CountLog (Real.log X - primeLogValue y z) := by
-  rw [arithLatticeCount_log hX (primeInteger_pos y z), log_primeInteger]
+  rw [arithLatticeCount_log hX (zz37 y z), log_primeInteger]
 
-theorem arithLatticeCount_off_interval (X : ℝ) {r : ℕ} (hr : r ∉ Finset.Icc 1 ⌊X⌋₊) :
+theorem zz2n (X : ℝ) {r : ℕ} (hr : r ∉ Finset.Icc 1 ⌊X⌋₊) :
     arithLatticeCount X r = 0 := by
   by_cases hr0 : r = 0
   · subst r
@@ -5546,7 +5546,7 @@ theorem arithLatticeCount_off_interval (X : ℝ) {r : ℕ} (hr : r ∉ Finset.Ic
       exact hr (Finset.mem_Icc.mpr ⟨by omega, Nat.le_floor hle⟩)
     simp [arithLatticeCount, smooth23Below, hn]
 
-theorem arithLatticeCount_integral_finite (y X : ℝ) :
+theorem zz1u (y X : ℝ) :
     (∫ r, arithLatticeCount X r ∂arithmeticPrimeMeasure y) =
       ∑ r ∈ Finset.Icc 1 ⌊X⌋₊,
         (arithmeticPrimeMeasure y).real {r} * arithLatticeCount X r := by
@@ -5557,7 +5557,7 @@ theorem arithLatticeCount_integral_finite (y X : ℝ) :
     by_cases hr : r ∈ S
     · rw [indicator_of_mem hr]
     · rw [indicator_of_notMem hr]
-      exact arithLatticeCount_off_interval X hr
+      exact zz2n X hr
   calc
     _ = ∫ r, (S : Set ℕ).indicator (arithLatticeCount X) r ∂arithmeticPrimeMeasure y := by rw [← he]
     _ = ∫ r in (S : Set ℕ), arithLatticeCount X r ∂arithmeticPrimeMeasure y :=
@@ -5566,10 +5566,10 @@ theorem arithLatticeCount_integral_finite (y X : ℝ) :
       rw [setIntegral_finset S IntegrableOn.finset]
       simp only [smul_eq_mul, S]
 
-theorem arithLatticeCount_integral_weights {y X : ℝ} (hy : 0 < y) (hX : 0 ≤ X) :
+theorem zz1l {y X : ℝ} (hy : 0 < y) (hX : 0 ≤ X) :
     (∫ r, arithLatticeCount X r ∂arithmeticPrimeMeasure y) = weightedSum y X / primeMassNormalizer y := by
   classical
-  rw [arithLatticeCount_integral_finite]
+  rw [zz1u]
   have hsub : roughCores X ⊆ Finset.Icc 1 ⌊X⌋₊ := Finset.filter_subset _ _
   calc
     _ = ∑ r ∈ roughCores X, (arithmeticPrimeMeasure y).real {r} * arithLatticeCount X r := by
@@ -5582,33 +5582,33 @@ theorem arithLatticeCount_integral_weights {y X : ℝ} (hy : 0 < y) (hX : 0 ≤ 
         by_cases h3 : 3 ∣ r
         · exact Or.inr h3
         exact False.elim (hnot (Finset.mem_filter.mpr ⟨hr, h2, h3⟩))
-      have hz := arithmeticPrimeMeasure_small_factor_zero y hsmall
+      have hz := zz0z y hsmall
       simp only [measureReal_def, hz, ENNReal.toReal_zero, zero_mul]
     _ = ∑ r ∈ roughCores X, (rho y r / primeMassNormalizer y) * arithLatticeCount X r := by
       apply Finset.sum_congr rfl
       intro r hr
       obtain ⟨hr, h2, h3⟩ := Finset.mem_filter.mp hr
       have hr0 : r ≠ 0 := by have := (Finset.mem_Icc.mp hr).1; omega
-      rw [arithmeticPrimeMeasure_singleton hy hr0 h2 h3]
+      rw [zz24 hy hr0 h2 h3]
     _ = (∑ r ∈ roughCores X, rho y r * arithLatticeCount X r) / primeMassNormalizer y := by
       rw [Finset.sum_div]
       apply Finset.sum_congr rfl
       intro r _
       ring
-    _ = _ := by rw [weightedSum_convolution hX]; rfl
+    _ = _ := by rw [zz5o hX]; rfl
 
-theorem arithLatticeCount_integral_map {X : ℝ} (hX : 0 < X) (y : ℝ) :
+theorem zz2o {X : ℝ} (hX : 0 < X) (y : ℝ) :
     (∫ r, arithLatticeCount X r ∂arithmeticPrimeMeasure y) = weightedLatticeCount y (Real.log X) := by
-  rw [arithmeticPrimeMeasure, integral_map_of_stronglyMeasurable (primeInteger_measurable y)
+  rw [arithmeticPrimeMeasure, integral_map_of_stronglyMeasurable (zz0a y)
     (measurable_of_countable (arithLatticeCount X)).stronglyMeasurable]
   simp_rw [arithLatticeCount_comp hX]
   rfl
 
 
-theorem weightedSum_eq_convolution {y X : ℝ} (hy : 0 < y) (hX : 0 < X) :
+theorem zz14 {y X : ℝ} (hy : 0 < y) (hX : 0 < X) :
     weightedSum y X = primeMassNormalizer y * weightedLatticeCount y (Real.log X) := by
-  have hh := (arithLatticeCount_integral_weights hy hX.le).symm.trans (arithLatticeCount_integral_map hX y)
-  have hZ := (primeMassNormalizer_pos hy).ne'
+  have hh := (zz1l hy hX.le).symm.trans (zz2o hX y)
+  have hZ := (zz0q hy).ne'
   exact (div_eq_iff hZ).mp hh |>.trans (mul_comm _ _)
 
 end MatchingEstimate710
@@ -5619,7 +5619,7 @@ open MeasureTheory Set
 
 namespace MatchingEstimate710
 
-theorem integral_error_with_exception {α : Type*} [MeasurableSpace α]
+theorem zz33 {α : Type*} [MeasurableSpace α]
     {μ : Measure α} [IsProbabilityMeasure μ] {f g : α → ℝ} {S : Set α}
     (hf : Integrable f μ) (hg : Integrable g μ) (hS : MeasurableSet S)
     (c d : ℝ) (hbound : ∀ x, |f x - g x| ≤ c + d * S.indicator (fun _ => (1 : ℝ)) x) :
@@ -5653,36 +5653,36 @@ def primeCore (y L θ : ℝ) : Set (PrimeIndex y → ℕ) :=
 noncomputable def truncatedGap (y L θ : ℝ) (z : PrimeIndex y → ℕ) : ℝ :=
   (primeCore y L θ).indicator (fun z => L - primeLogValue y z) z
 
-theorem primeCore_measurable (y L θ : ℝ) : MeasurableSet (primeCore y L θ) :=
+theorem zz0l (y L θ : ℝ) : MeasurableSet (primeCore y L θ) :=
   measurableSet_le (measurable_of_countable _) measurable_const
 
-theorem truncatedGap_bounds (y : ℝ) {L θ : ℝ} (hL : 0 ≤ L) (hθ : θ ≤ 1)
+theorem zz1f (y : ℝ) {L θ : ℝ} (hL : 0 ≤ L) (hθ : θ ≤ 1)
     (z : PrimeIndex y → ℕ) : 0 ≤ truncatedGap y L θ z ∧ truncatedGap y L θ z ≤ L := by
   by_cases hz : z ∈ primeCore y L θ
   · rw [truncatedGap, indicator_of_mem hz]
     have hU : primeLogValue y z ≤ θ * L := hz
-    have hU0 := primeLogValue_nonneg y z
+    have hU0 := zz09 y z
     constructor <;> nlinarith
   · rw [truncatedGap, indicator_of_notMem hz]
     exact ⟨le_rfl, hL⟩
 
-theorem truncatedGap_integrable (y : ℝ) {L θ : ℝ} (hL : 0 ≤ L) (hθ : θ ≤ 1) :
+theorem zz1v (y : ℝ) {L θ : ℝ} (hL : 0 ≤ L) (hθ : θ ≤ 1) :
     Integrable (truncatedGap y L θ) (primeDistribution y) := by
   apply Integrable.mono' (integrable_const L) (measurable_of_countable _).aestronglyMeasurable
   apply Filter.Eventually.of_forall
   intro z
-  rw [Real.norm_eq_abs, abs_of_nonneg (truncatedGap_bounds y hL hθ z).1]
-  exact (truncatedGap_bounds y hL hθ z).2
+  rw [Real.norm_eq_abs, abs_of_nonneg (zz1f y hL hθ z).1]
+  exact (zz1f y hL hθ z).2
 
-theorem truncatedGap_integral_bounds (y : ℝ) {L θ : ℝ} (hL : 0 ≤ L) (hθ : θ ≤ 1) :
+theorem zz3s (y : ℝ) {L θ : ℝ} (hL : 0 ≤ L) (hθ : θ ≤ 1) :
     (1 - θ) * L * (primeDistribution y).real (primeCore y L θ) ≤
         (∫ z, truncatedGap y L θ z ∂primeDistribution y) ∧
       (∫ z, truncatedGap y L θ z ∂primeDistribution y) ≤ L := by
-  have hi := truncatedGap_integrable y hL hθ
+  have hi := zz1v y hL hθ
   constructor
   · have hj : Integrable (fun z => ((1 - θ) * L) *
         (primeCore y L θ).indicator (fun _ => (1 : ℝ)) z) (primeDistribution y) :=
-      ((integrable_const (1 : ℝ)).indicator (primeCore_measurable y L θ)).const_mul _
+      ((integrable_const (1 : ℝ)).indicator (zz0l y L θ)).const_mul _
     have hb : ∀ z, ((1 - θ) * L) * (primeCore y L θ).indicator (fun _ => (1 : ℝ)) z ≤
         truncatedGap y L θ z := by
       intro z
@@ -5692,13 +5692,13 @@ theorem truncatedGap_integral_bounds (y : ℝ) {L θ : ℝ} (hL : 0 ≤ L) (hθ 
         nlinarith
       · rw [truncatedGap, indicator_of_notMem hz, indicator_of_notMem hz, mul_zero]
     have hh := integral_mono hj hi hb
-    simpa only [integral_const_mul, integral_indicator_const (1 : ℝ) (primeCore_measurable y L θ),
+    simpa only [integral_const_mul, integral_indicator_const (1 : ℝ) (zz0l y L θ),
       smul_eq_mul, mul_one] using hh
   · have hh := integral_mono hi (integrable_const L)
-      (fun z => (truncatedGap_bounds y hL hθ z).2)
+      (fun z => (zz1f y hL hθ z).2)
     simpa using hh
 
-theorem weightedLattice_local_error (y : ℝ) {L θ v ε : ℝ}
+theorem zz42 (y : ℝ) {L θ v ε : ℝ}
     (hL : 0 ≤ L) (hθ : θ < 1) (hε : 0 ≤ ε)
     (hv : |v| ≤ ((1 - θ) / 2) * L)
     (hlocal : ∀ u ∈ Icc ((1 - θ) * L) L,
@@ -5717,21 +5717,21 @@ theorem weightedLattice_local_error (y : ℝ) {L θ v ε : ℝ}
     smooth23CountLog (L - primeLogValue y z)
   let g := fun z => (v / (Real.log 2 * Real.log 3)) * truncatedGap y L θ z
   have hf : Integrable f (primeDistribution y) :=
-    (weightedLattice_integrable y (L + v)).sub (weightedLattice_integrable y L)
-  have hg : Integrable g (primeDistribution y) := (truncatedGap_integrable y hL hθ.le).const_mul _
+    (zz04 y (L + v)).sub (zz04 y L)
+  have hg : Integrable g (primeDistribution y) := (zz1v y hL hθ.le).const_mul _
   have hc : 0 ≤ ε * L + |P| := add_nonneg (mul_nonneg hε hL) (abs_nonneg _)
   have hb1 (z : PrimeIndex y → ℕ) : smooth23CountLog ((L + v) - primeLogValue y z) ≤ B := by
-    apply smooth23CountLog_le (by positivity)
-    linarith [primeLogValue_nonneg y z, le_abs_self v]
+    apply zz1g (by positivity)
+    linarith [zz09 y z, le_abs_self v]
   have hb0 (z : PrimeIndex y → ℕ) : smooth23CountLog (L - primeLogValue y z) ≤ B := by
-    apply smooth23CountLog_le (by positivity)
-    linarith [primeLogValue_nonneg y z, abs_nonneg v]
-  have he := integral_error_with_exception hf hg (primeCore_measurable y L θ).compl
+    apply zz1g (by positivity)
+    linarith [zz09 y z, abs_nonneg v]
+  have he := zz33 hf hg (zz0l y L θ).compl
     (ε * L + |P|) (2 * B) (by
       intro z
       by_cases hz : z ∈ primeCore y L θ
       · have hU : primeLogValue y z ≤ θ * L := hz
-        have hU0 := primeLogValue_nonneg y z
+        have hU0 := zz09 y z
         have hu : L - primeLogValue y z ∈ Icc ((1 - θ) * L) L := by
           constructor <;> nlinarith
         have hu0 : 0 ≤ L - primeLogValue y z := by nlinarith
@@ -5756,11 +5756,11 @@ theorem weightedLattice_local_error (y : ℝ) {L θ v ε : ℝ}
         have hh : |f z| ≤ 2 * B := by
           dsimp [f]
           exact (abs_sub _ _).trans (by
-            rw [abs_of_nonneg (smooth23CountLog_nonneg _), abs_of_nonneg (smooth23CountLog_nonneg _)]
+            rw [abs_of_nonneg (zz0p _), abs_of_nonneg (zz0p _)]
             linarith [hb1 z, hb0 z])
         exact hh.trans (by linarith))
-  simpa only [f, g, weightedLatticeCount, integral_sub (weightedLattice_integrable y (L + v))
-      (weightedLattice_integrable y L), integral_const_mul, P, B] using he
+  simpa only [f, g, weightedLatticeCount, integral_sub (zz04 y (L + v))
+      (zz04 y L), integral_const_mul, P, B] using he
 
 end MatchingEstimate710
 end
@@ -5775,7 +5775,7 @@ namespace MatchingEstimate710
 noncomputable def latticeMainWeight (y L θ : ℝ) : ℝ :=
   (∫ z, truncatedGap y L θ z ∂primeDistribution y) / (Real.log 2 * Real.log 3)
 
-theorem lattice_window_global_bound {L v : ℝ} (hL : 1 ≤ L) (hv : |v| ≤ L) :
+theorem zz47 {L v : ℝ} (hL : 1 ≤ L) (hv : |v| ≤ L) :
     (1 + (L + |v|) / Real.log 2) * (1 + (L + |v|) / Real.log 3) ≤
       ((1 + 2 / Real.log 2) * (1 + 2 / Real.log 3)) * L ^ 2 := by
   have hA : 0 < Real.log 2 := Real.log_pos (by norm_num)
@@ -5795,7 +5795,7 @@ theorem lattice_window_global_bound {L v : ℝ} (hL : 1 ≤ L) (hv : |v| ≤ L) 
       mul_le_mul ha hd (by positivity) (by positivity)
     _ = _ := by ring
 
-theorem lattice_window_polynomial_bound {C L v : ℝ} (hC : 0 ≤ C) (hL : 1 ≤ L)
+theorem zz2b {C L v : ℝ} (hC : 0 ≤ C) (hL : 1 ≤ L)
     (hv : |v| ≤ C * Real.log L) :
     |(v ^ 2 + (Real.log 2 + Real.log 3) * v) / (2 * Real.log 2 * Real.log 3)| ≤
       ((C * Real.log L) ^ 2 + (Real.log 2 + Real.log 3) * (C * Real.log L)) /
@@ -5814,11 +5814,11 @@ theorem lattice_window_polynomial_bound {C L v : ℝ} (hC : 0 ≤ C) (hL : 1 ≤
       rw [abs_of_nonneg (sq_nonneg v), abs_mul, abs_of_pos (add_pos hA hD)]
     _ ≤ _ := add_le_add hv2 (mul_le_mul_of_nonneg_left hv (add_pos hA hD).le)
 
-theorem primeCore_tail_bound {β θ : ℝ} (hβ : 0 < β) (hθ : β / 2 < θ) :
+theorem zz3g {β θ : ℝ} (hβ : 0 < β) (hθ : β / 2 < θ) :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ L : ℝ in atTop,
       (primeDistribution (β * L)).real (primeCore (β * L) L θ)ᶜ ≤
         Real.exp (-c * Real.sqrt L) := by
-  obtain ⟨c, hc, hh⟩ := primeDistribution_exponential_concentration hβ hθ
+  obtain ⟨c, hc, hh⟩ := zz0o hβ hθ
   refine ⟨c, hc, hh.mono (fun L hL => ?_)⟩
   apply (measureReal_mono (show (primeCore (β * L) L θ)ᶜ ⊆
     {z | θ * L ≤ primeLogValue (β * L) z} from ?_)).trans hL
@@ -5826,7 +5826,7 @@ theorem primeCore_tail_bound {β θ : ℝ} (hβ : 0 < β) (hθ : β / 2 < θ) :
   change ¬primeLogValue (β * L) z ≤ θ * L at hz
   exact (le_of_lt (lt_of_not_ge hz))
 
-theorem weightedLattice_uniform_error {β θ C : ℝ} (hβ : 0 < β)
+theorem zz2w {β θ C : ℝ} (hβ : 0 < β)
     (hθlo : β / 2 < θ) (hθhi : θ < 1) (hC : 0 ≤ C) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ L : ℝ in atTop, ∀ v : ℝ, |v| ≤ C * Real.log L →
       |weightedLatticeCount (β * L) (L + v) - weightedLatticeCount (β * L) L -
@@ -5835,14 +5835,14 @@ theorem weightedLattice_uniform_error {β θ C : ℝ} (hβ : 0 < β)
   have hD : 0 < Real.log 3 := Real.log_pos (by norm_num)
   have hθ0 : 0 < θ := lt_trans (by positivity : 0 < β / 2) hθlo
   have h₁ : 0 < 1 - θ := sub_pos.mpr hθhi
-  obtain ⟨c, hc, htail⟩ := primeCore_tail_bound hβ hθlo
-  have hlocal := lattice_uniform_increment_error hA hD log_two_div_log_three_irrational
+  obtain ⟨c, hc, htail⟩ := zz3g hβ hθlo
+  have hlocal := zz2c hA hD zz22
     h₁ (show 1 - θ ≤ (1 : ℝ) by linarith) (show 0 < ε / 3 by positivity)
-  have hwindow := logarithmic_window_small C
+  have hwindow := zz5c C
     (lt_min (by norm_num : (0 : ℝ) < 1) (show 0 < (1 - θ) / 2 by linarith))
-  have hp := eventually_le_mul_of_div_tendsto_zero (lattice_polynomial_window_tendsto C)
+  have hp := zz02 (zz1q C)
     (show 0 < ε / 3 by positivity)
-  have ht := eventually_le_mul_of_div_tendsto_zero (lattice_tail_window_tendsto hc)
+  have ht := zz02 (zz48 hc)
     (show 0 < ε / 3 by positivity)
   filter_upwards [hlocal, hwindow, hp, ht, htail, eventually_ge_atTop (1 : ℝ)]
     with L hlocalL hwindowL hpL htL htailL hL
@@ -5851,10 +5851,10 @@ theorem weightedLattice_uniform_error {β θ C : ℝ} (hβ : 0 < β)
   have hvL : |v| ≤ L := hv.trans (hwindowL.trans (by nlinarith [min_le_left (1 : ℝ) ((1 - θ) / 2)]))
   have hvs : |v| ≤ ((1 - θ) / 2) * L :=
     hv.trans (hwindowL.trans (mul_le_mul_of_nonneg_right (min_le_right _ _) hL0))
-  have hh := weightedLattice_local_error (β * L) hL0 hθhi
+  have hh := zz42 (β * L) hL0 hθhi
     (show 0 ≤ ε / 3 by positivity) hvs (fun u hu => by
       exact hlocalL u (by simpa only [one_mul] using hu) v hvs)
-  have hb := lattice_window_global_bound hL hvL
+  have hb := zz47 hL hvL
   have hbn : 0 ≤ 2 * ((1 + (L + |v|) / Real.log 2) * (1 + (L + |v|) / Real.log 3)) := by positivity
   have htail' :
       (2 * ((1 + (L + |v|) / Real.log 2) * (1 + (L + |v|) / Real.log 3))) *
@@ -5867,7 +5867,7 @@ theorem weightedLattice_uniform_error {β θ C : ℝ} (hβ : 0 < β)
       _ ≤ _ := by
         apply mul_le_mul_of_nonneg_right _ (Real.exp_nonneg _)
         nlinarith [hb]
-  have hp' := lattice_window_polynomial_bound hC hL hv
+  have hp' := zz2b hC hL hv
   have hcoeff : v * latticeMainWeight (β * L) L θ =
       (v / (Real.log 2 * Real.log 3)) *
         (∫ z, truncatedGap (β * L) L θ z ∂primeDistribution (β * L)) := by
@@ -5876,24 +5876,24 @@ theorem weightedLattice_uniform_error {β θ C : ℝ} (hβ : 0 < β)
   rw [hcoeff]
   exact hh.trans (by linarith)
 
-theorem latticeMainWeight_bounds {β θ : ℝ} (hβ : 0 < β)
+theorem zz1k {β θ : ℝ} (hβ : 0 < β)
     (hθlo : β / 2 < θ) (hθhi : θ < 1) :
     ∀ᶠ L : ℝ in atTop,
       (1 - θ) / (2 * Real.log 2 * Real.log 3) * L ≤ latticeMainWeight (β * L) L θ ∧
       latticeMainWeight (β * L) L θ ≤ L / (Real.log 2 * Real.log 3) := by
   have hA : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hD : 0 < Real.log 3 := Real.log_pos (by norm_num)
-  obtain ⟨c, hc, htail⟩ := primeCore_tail_bound hβ hθlo
+  obtain ⟨c, hc, htail⟩ := zz3g hβ hθlo
   have he : Tendsto (fun L : ℝ => Real.exp (-c * Real.sqrt L)) atTop (𝓝 0) := by
     have hh := (tendsto_const_mul_atBot_of_neg (neg_lt_zero.mpr hc)).mpr Real.tendsto_sqrt_atTop
     simpa only [Function.comp_def] using Real.tendsto_exp_atBot.comp hh
   have he' := he.eventually (eventually_lt_nhds (by norm_num : (0 : ℝ) < 1 / 2))
   filter_upwards [htail, he', eventually_ge_atTop (0 : ℝ)] with L ht heL hL
   have hm := probReal_add_probReal_compl (μ := primeDistribution (β * L))
-    (primeCore_measurable (β * L) L θ)
+    (zz0l (β * L) L θ)
   have hmass : (1 / 2 : ℝ) ≤ (primeDistribution (β * L)).real (primeCore (β * L) L θ) := by
     linarith
-  have hg := truncatedGap_integral_bounds (β * L) hL hθhi.le
+  have hg := zz3s (β * L) hL hθhi.le
   have hlo : (1 - θ) * L / 2 ≤ ∫ z, truncatedGap (β * L) L θ z ∂primeDistribution (β * L) := by
     have hh := mul_le_mul_of_nonneg_left hmass (mul_nonneg (sub_pos.mpr hθhi).le hL)
     linarith [hg.1]
@@ -5904,7 +5904,7 @@ theorem latticeMainWeight_bounds {β θ : ℝ} (hβ : 0 < β)
   · exact div_le_div_of_nonneg_right hg.2 (mul_pos hA hD).le
 
 
-theorem weightedLattice_uniform_relative_error {β θ C : ℝ} (hβ : 0 < β)
+theorem zz13 {β θ C : ℝ} (hβ : 0 < β)
     (hθlo : β / 2 < θ) (hθhi : θ < 1) (hC : 0 ≤ C) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ L : ℝ in atTop, ∀ v : ℝ, |v| ≤ C * Real.log L →
       |weightedLatticeCount (β * L) (L + v) - weightedLatticeCount (β * L) L -
@@ -5914,8 +5914,8 @@ theorem weightedLattice_uniform_relative_error {β θ C : ℝ} (hβ : 0 < β)
     dsimp [k]
     exact div_pos (sub_pos.mpr hθhi) (mul_pos (mul_pos (by norm_num) (Real.log_pos (by norm_num)))
       (Real.log_pos (by norm_num)))
-  have he := weightedLattice_uniform_error hβ hθlo hθhi hC (mul_pos hε hk)
-  filter_upwards [he, latticeMainWeight_bounds hβ hθlo hθhi] with L hL hw
+  have he := zz2w hβ hθlo hθhi hC (mul_pos hε hk)
+  filter_upwards [he, zz1k hβ hθlo hθhi] with L hL hw
   intro v hv
   have hh := hL v hv
   have hh' := mul_le_mul_of_nonneg_left hw.1 hε.le
@@ -5935,16 +5935,16 @@ namespace MatchingEstimate710
 noncomputable def arithmeticMainWeight (β θ L : ℝ) : ℝ :=
   primeMassNormalizer (β * L) * latticeMainWeight (β * L) L θ
 
-theorem arithmeticMainWeight_bounds {β θ : ℝ} (hβ : 0 < β)
+theorem zz4c {β θ : ℝ} (hβ : 0 < β)
     (hθlo : β / 2 < θ) (hθhi : θ < 1) :
     ∀ᶠ L : ℝ in atTop,
       0 < arithmeticMainWeight β θ L ∧
       (1 - θ) / (2 * Real.log 2 * Real.log 3) * primeMassNormalizer (β * L) * L ≤
         arithmeticMainWeight β θ L ∧
       arithmeticMainWeight β θ L ≤ primeMassNormalizer (β * L) * L / (Real.log 2 * Real.log 3) := by
-  filter_upwards [latticeMainWeight_bounds hβ hθlo hθhi, eventually_gt_atTop (0 : ℝ)]
+  filter_upwards [zz1k hβ hθlo hθhi, eventually_gt_atTop (0 : ℝ)]
     with L hW hL
-  have hZ := primeMassNormalizer_pos (mul_pos hβ hL)
+  have hZ := zz0q (mul_pos hβ hL)
   have hk : 0 < (1 - θ) / (2 * Real.log 2 * Real.log 3) := by
     exact div_pos (sub_pos.mpr hθhi) (mul_pos (mul_pos (by norm_num) (Real.log_pos (by norm_num)))
       (Real.log_pos (by norm_num)))
@@ -5955,19 +5955,19 @@ theorem arithmeticMainWeight_bounds {β θ : ℝ} (hβ : 0 < β)
   · have hh := mul_le_mul_of_nonneg_left hW.2 hZ.le
     simpa only [arithmeticMainWeight, mul_div_assoc] using hh
 
-theorem weightedSum_uniform_log_error {β θ C : ℝ} (hβ : 0 < β)
+theorem zz2v {β θ C : ℝ} (hβ : 0 < β)
     (hθlo : β / 2 < θ) (hθhi : θ < 1) (hC : 0 ≤ C) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ L : ℝ in atTop, ∀ v : ℝ, |v| ≤ C * Real.log L →
       |weightedSum (β * L) (Real.exp (L + v)) - weightedSum (β * L) (Real.exp L) -
         v * arithmeticMainWeight β θ L| ≤ ε * arithmeticMainWeight β θ L := by
-  filter_upwards [weightedLattice_uniform_relative_error hβ hθlo hθhi hC hε,
+  filter_upwards [zz13 hβ hθlo hθhi hC hε,
     eventually_gt_atTop (0 : ℝ)] with L hL hL0
   intro v hv
   have hy := mul_pos hβ hL0
-  have hZ := primeMassNormalizer_pos hy
+  have hZ := zz0q hy
   have hh := mul_le_mul_of_nonneg_left (hL v hv) hZ.le
-  rw [weightedSum_eq_convolution hy (Real.exp_pos _),
-    weightedSum_eq_convolution hy (Real.exp_pos _), Real.log_exp, Real.log_exp]
+  rw [zz14 hy (Real.exp_pos _),
+    zz14 hy (Real.exp_pos _), Real.log_exp, Real.log_exp]
   have he : primeMassNormalizer (β * L) * weightedLatticeCount (β * L) (L + v) -
       primeMassNormalizer (β * L) * weightedLatticeCount (β * L) L -
       v * arithmeticMainWeight β θ L = primeMassNormalizer (β * L) *
@@ -5979,14 +5979,14 @@ theorem weightedSum_uniform_log_error {β θ C : ℝ} (hβ : 0 < β)
   simpa only [arithmeticMainWeight, mul_assoc, mul_left_comm, mul_comm] using hh
 
 
-theorem weightedSum_uniform_integer_error {β θ C : ℝ} (hβ : 0 < β)
+theorem zz1n {β θ C : ℝ} (hβ : 0 < β)
     (hθlo : β / 2 < θ) (hθhi : θ < 1) (hC : 0 ≤ C) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ n : ℕ in atTop, ∀ v : ℝ, |v| ≤ C * Real.log (Real.log n) →
       |weightedSum (β * Real.log n) ((n : ℝ) * Real.exp v) - weightedSum (β * Real.log n) n -
         v * arithmeticMainWeight β θ (Real.log n)| ≤ ε * arithmeticMainWeight β θ (Real.log n) := by
   have hlog : Tendsto (fun n : ℕ => Real.log n) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [hlog.eventually (weightedSum_uniform_log_error hβ hθlo hθhi hC hε),
+  filter_upwards [hlog.eventually (zz2v hβ hθlo hθhi hC hε),
     eventually_gt_atTop (0 : ℕ)] with n hn hn0
   intro v hv
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn0
@@ -6028,7 +6028,7 @@ theorem finiteLogMeasure_apply (y : ℝ) (n N : ℕ) (S : Set ℝ) :
   by_cases hm : Real.log ((m : ℝ) / n) ∈ S <;>
     simp [weightedLogAtom, Measure.smul_apply, Measure.dirac_apply, Set.indicator, hm, rho_nonneg]
 
-theorem finiteLogMeasure_integral (y : ℝ) (n N : ℕ) (f : ℝ → ℝ) :
+theorem zz57 (y : ℝ) (n N : ℕ) (f : ℝ → ℝ) :
     (∫ v, f v ∂finiteLogMeasure y n N) =
       ∑ m ∈ Finset.Icc 1 N, rho y m * f (Real.log ((m : ℝ) / n)) := by
   classical
@@ -6040,18 +6040,18 @@ theorem finiteLogMeasure_integral (y : ℝ) (n N : ℕ) (f : ℝ → ℝ) :
   · intro m _
     exact (integrable_dirac (by finiteness)).smul_measure (by simp)
 
-theorem finiteLogMeasure_setIntegral (y : ℝ) (n N : ℕ) (f : ℝ → ℝ)
+theorem zz0w (y : ℝ) (n N : ℕ) (f : ℝ → ℝ)
     {S : Set ℝ} (hS : MeasurableSet S) :
     (∫ v in S, f v ∂finiteLogMeasure y n N) =
       ∑ m ∈ (Finset.Icc 1 N).filter (fun m : ℕ => Real.log ((m : ℝ) / n) ∈ S),
         rho y m * f (Real.log ((m : ℝ) / n)) := by
   classical
-  rw [← integral_indicator hS, finiteLogMeasure_integral, Finset.sum_filter]
+  rw [← integral_indicator hS, zz57, Finset.sum_filter]
   apply Finset.sum_congr rfl
   intro m _
   by_cases hm : Real.log ((m : ℝ) / n) ∈ S <;> simp [Set.indicator, hm]
 
-theorem log_ratio_mem_Ioc {n m a b : ℝ} (hn : 0 < n) (hm : 0 < m) :
+theorem zz0n {n m a b : ℝ} (hn : 0 < n) (hm : 0 < m) :
     Real.log (m / n) ∈ Ioc a b ↔ n * Real.exp a < m ∧ m ≤ n * Real.exp b := by
   rw [mem_Ioc, ← Real.exp_lt_exp, ← Real.exp_le_exp, Real.exp_log (div_pos hm hn),
     lt_div_iff₀ hn, div_le_iff₀ hn]
@@ -6075,7 +6075,7 @@ theorem weighted_sum_interval {A B : ℝ} {N : ℕ} (hA : 0 ≤ A) (hAB : A ≤ 
   rw [hsets, Finset.sum_sdiff_eq_sub hsub]
   rfl
 
-theorem finiteLogMeasure_Ioc (y : ℝ) {n N : ℕ} (hn : 0 < n) {a b : ℝ}
+theorem zz3n (y : ℝ) {n N : ℕ} (hn : 0 < n) {a b : ℝ}
     (hab : a ≤ b) (hbN : (n : ℝ) * Real.exp b ≤ N) :
     (finiteLogMeasure y n N).real (Ioc a b) =
       weightedSum y ((n : ℝ) * Real.exp b) - weightedSum y ((n : ℝ) * Real.exp a) := by
@@ -6092,7 +6092,7 @@ theorem finiteLogMeasure_Ioc (y : ℝ) {n N : ℕ} (hn : 0 < n) {a b : ℝ}
     apply Finset.filter_congr
     intro m hm
     have hmR : (0 : ℝ) < m := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one (Finset.mem_Icc.mp hm).1)
-    exact log_ratio_mem_Ioc hnR hmR
+    exact zz0n hnR hmR
   rw [hs]
   apply weighted_sum_interval (mul_nonneg hnR.le (Real.exp_nonneg _)) _ hbN
   exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hab) hnR.le
@@ -6106,7 +6106,7 @@ open scoped BigOperators
 namespace MatchingEstimate710
 
 
-theorem weighted_matching_sum_le {I J : Type*} [Fintype I] [DecidableEq I]
+theorem zz59 {I J : Type*} [Fintype I] [DecidableEq I]
     [DecidableEq J] (T : Finset J) (a : I → J) (ha : Function.Injective a)
     (haT : ∀ i, a i ∈ T) (u : I → ℝ) (v : J → ℝ)
     (hv : ∀ j ∈ T, 0 ≤ v j) (hdom : ∀ i, u i ≤ v (a i)) :
@@ -6120,7 +6120,7 @@ theorem weighted_matching_sum_le {I J : Type*} [Fintype I] [DecidableEq I]
       (fun j hj _ => hv j hj)
 
 
-theorem no_matching_of_weighted_obstruction (n h : ℕ)
+theorem zz1c (n h : ℕ)
     (u : Fin n → ℝ) (v : ℕ → ℝ)
     (hv : ∀ j ∈ Finset.Ioo n (n + h), 0 ≤ v j)
     (hdom : ∀ i j, n < j → j < n + h → (i.val + 1) ∣ j → u i ≤ v j)
@@ -6128,12 +6128,12 @@ theorem no_matching_of_weighted_obstruction (n h : ℕ)
     ¬ HasMatching n h := by
   classical
   rintro ⟨a, ha, had⟩
-  have hle := weighted_matching_sum_le (Finset.Ioo n (n + h)) a ha
+  have hle := zz59 (Finset.Ioo n (n + h)) a ha
     (fun i => Finset.mem_Ioo.mpr ⟨(had i).1, (had i).2.1⟩) u v hv
     (fun i => hdom i (a i) (had i).1 (had i).2.1 (had i).2.2)
   exact hgap.not_ge hle
 
-theorem length_lt_f_of_no_matching {n h : ℕ} (hn : ¬ HasMatching n h) : h < f n := by
+theorem zz4p {n h : ℕ} (hn : ¬ HasMatching n h) : h < f n := by
   by_contra hc
   exact hn (hasMatching_mono n (by omega) (f_spec n))
 
@@ -6154,51 +6154,51 @@ theorem leftParameterMap_continuous : Continuous leftParameterMap :=
 theorem rightParameterMap_continuous : Continuous rightParameterMap :=
   continuous_id.mul (Real.continuous_exp.comp (continuous_const.sub continuous_id))
 
-theorem leftParameter_exists {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+theorem zz3j {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     ∃ x ∈ Icc (0 : ℝ) 1, leftParameterMap x = t := by
   apply intermediate_value_Icc (a := (0 : ℝ)) (b := 1) zero_le_one
     leftParameterMap_continuous.continuousOn
   simpa [leftParameterMap] using ht
 
-theorem rightParameter_exists {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+theorem zz2q {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     ∃ x ∈ Icc (0 : ℝ) 1, rightParameterMap x = t := by
   apply intermediate_value_Icc (a := (0 : ℝ)) (b := 1) zero_le_one
     rightParameterMap_continuous.continuousOn
   simpa [rightParameterMap] using ht
 
 noncomputable def leftParameter (t : ℝ) : ℝ :=
-  if ht : t ∈ Icc (0 : ℝ) 1 then (leftParameter_exists ht).choose else 0
+  if ht : t ∈ Icc (0 : ℝ) 1 then (zz3j ht).choose else 0
 
 noncomputable def rightParameter (t : ℝ) : ℝ :=
-  if ht : t ∈ Icc (0 : ℝ) 1 then (rightParameter_exists ht).choose else 0
+  if ht : t ∈ Icc (0 : ℝ) 1 then (zz2q ht).choose else 0
 
-theorem leftParameter_spec {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+theorem zz01 {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     leftParameter t ∈ Icc (0 : ℝ) 1 ∧ leftParameterMap (leftParameter t) = t := by
-  simpa only [leftParameter, dif_pos ht] using (leftParameter_exists ht).choose_spec
+  simpa only [leftParameter, dif_pos ht] using (zz3j ht).choose_spec
 
-theorem rightParameter_spec {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+theorem zz00 {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     rightParameter t ∈ Icc (0 : ℝ) 1 ∧ rightParameterMap (rightParameter t) = t := by
-  simpa only [rightParameter, dif_pos ht] using (rightParameter_exists ht).choose_spec
+  simpa only [rightParameter, dif_pos ht] using (zz2q ht).choose_spec
 
 noncomputable def Phi (t : ℝ) : ℝ := 1 - leftParameter t
 noncomputable def H (t : ℝ) : ℝ := 1 + rightParameter t
 
 theorem Phi_bounds {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : 0 ≤ Phi t ∧ Phi t ≤ 1 := by
-  have hh := (leftParameter_spec ht).1
+  have hh := (zz01 ht).1
   unfold Phi
   constructor <;> linarith [hh.1, hh.2]
 
 theorem H_bounds {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : 1 ≤ H t ∧ H t ≤ 2 := by
-  have hh := (rightParameter_spec ht).1
+  have hh := (zz00 ht).1
   unfold H
   constructor <;> linarith [hh.1, hh.2]
 
 theorem scalar_envelope {r t : ℝ} (hr : r ∈ Icc (0 : ℝ) 1)
     (ht : t ∈ Icc (0 : ℝ) 1) :
     Phi t ≤ H r * cofactorProfile (Real.sqrt (r * t)) := by
-  have hx := leftParameter_spec ht
-  have hz := rightParameter_spec hr
-  have hh := scalar_envelope_parametric hx.1.1 hz.1.1
+  have hx := zz01 ht
+  have hz := zz00 hr
+  have hh := zz4l hx.1.1 hz.1.1
   change 1 - leftParameter t ≤ (1 + rightParameter r) *
     cofactorProfile (Real.sqrt (r * t))
   change 1 - leftParameter t ≤ (1 + rightParameter r) *
@@ -6212,7 +6212,7 @@ noncomputable def lowerSourceWeight (y : ℝ) (T i : ℕ) : ℝ :=
 noncomputable def lowerTargetWeight (y : ℝ) (T m : ℕ) : ℝ :=
   rho y m * H ((m : ℝ) / (T : ℝ))
 
-theorem lowerTargetWeight_nonneg {y : ℝ} {T m : ℕ} (hm : 0 < m) (hmT : m ≤ T) :
+theorem zz1j {y : ℝ} {T m : ℕ} (hm : 0 < m) (hmT : m ≤ T) :
     0 ≤ lowerTargetWeight y T m := by
   have hT : (0 : ℝ) < T := by exact_mod_cast lt_of_lt_of_le hm hmT
   have hr : (m : ℝ) / T ∈ Icc (0 : ℝ) 1 :=
@@ -6257,20 +6257,20 @@ theorem lower_edge_domination {y : ℝ} (hy : 0 < y) {T i m : ℕ}
     have hfinal := mul_le_mul_of_nonneg_left hh (rho_nonneg y i)
     simpa only [lowerTargetWeight, hq, rho_mul y (Nat.ne_of_gt hi) hq0,
       mul_assoc, mul_comm, mul_left_comm] using hfinal
-  · exact lowerTargetWeight_nonneg hm hmT
+  · exact zz1j hm hmT
 
 
-theorem f_gt_of_lower_weight_gap (n h : ℕ) {y : ℝ} (hy : 0 < y)
+theorem zz5h (n h : ℕ) {y : ℝ} (hy : 0 < y)
     (hgap : (∑ m ∈ Finset.Ioo n (n + h), lowerTargetWeight y (n + h - 1) m) <
       ∑ i : Fin n, lowerSourceWeight y (n + h - 1) (i.val + 1)) :
     h < f n := by
-  apply length_lt_f_of_no_matching
-  apply no_matching_of_weighted_obstruction n h
+  apply zz4p
+  apply zz1c n h
     (fun i => lowerSourceWeight y (n + h - 1) (i.val + 1))
     (lowerTargetWeight y (n + h - 1))
   · intro m hm
     have hh := Finset.mem_Ioo.mp hm
-    exact lowerTargetWeight_nonneg (by omega) (by omega)
+    exact zz1j (by omega) (by omega)
   · intro i m hlo hhi hd
     exact lower_edge_domination hy (by omega) (by omega) (by omega) hd
   · exact hgap
@@ -6289,7 +6289,7 @@ theorem leftParameterMap_deriv (x : ℝ) :
   dsimp
   ring
 
-theorem rightParameterMap_deriv (x : ℝ) :
+theorem zz5t (x : ℝ) :
     HasDerivAt rightParameterMap ((1 - x) * Real.exp (1 - x)) x := by
   convert (hasDerivAt_id x).mul (((hasDerivAt_id x).const_sub 1).exp) using 1 <;> try rfl
   dsimp
@@ -6306,7 +6306,7 @@ theorem rightParameterMap_strictMono : StrictMonoOn rightParameterMap (Icc (0 : 
   apply strictMonoOn_of_deriv_pos (convex_Icc 0 1) rightParameterMap_continuous.continuousOn
   intro x hx
   rw [interior_Icc] at hx
-  rw [(rightParameterMap_deriv x).deriv]
+  rw [(zz5t x).deriv]
   exact mul_pos (by linarith [hx.2]) (Real.exp_pos _)
 
 private theorem map_Icc {f : ℝ → ℝ} (hf : StrictMonoOn f (Icc (0 : ℝ) 1))
@@ -6333,7 +6333,7 @@ private noncomputable def inverseOrderIso (f g : ℝ → ℝ)
     intro x y
     exact hf.le_iff_le x.property y.property
 
-private theorem inverse_continuousOn (f g : ℝ → ℝ)
+private theorem zz3l (f g : ℝ → ℝ)
     (hf : StrictMonoOn f (Icc (0 : ℝ) 1)) (h0 : f 0 = 0) (h1 : f 1 = 1)
     (hg : ∀ t ∈ Icc (0 : ℝ) 1, g t ∈ Icc (0 : ℝ) 1 ∧ f (g t) = t) :
     ContinuousOn g (Icc (0 : ℝ) 1) := by
@@ -6341,12 +6341,12 @@ private theorem inverse_continuousOn (f g : ℝ → ℝ)
   exact continuous_subtype_val.comp (inverseOrderIso f g hf h0 h1 hg).symm.continuous
 
 theorem leftParameter_continuousOn : ContinuousOn leftParameter (Icc (0 : ℝ) 1) :=
-  inverse_continuousOn leftParameterMap leftParameter leftParameterMap_strictMono
-    (by simp [leftParameterMap]) (by simp [leftParameterMap]) (fun _ ht => leftParameter_spec ht)
+  zz3l leftParameterMap leftParameter leftParameterMap_strictMono
+    (by simp [leftParameterMap]) (by simp [leftParameterMap]) (fun _ ht => zz01 ht)
 
 theorem rightParameter_continuousOn : ContinuousOn rightParameter (Icc (0 : ℝ) 1) :=
-  inverse_continuousOn rightParameterMap rightParameter rightParameterMap_strictMono
-    (by simp [rightParameterMap]) (by simp [rightParameterMap]) (fun _ ht => rightParameter_spec ht)
+  zz3l rightParameterMap rightParameter rightParameterMap_strictMono
+    (by simp [rightParameterMap]) (by simp [rightParameterMap]) (fun _ ht => zz00 ht)
 
 theorem Phi_continuousOn : ContinuousOn Phi (Icc (0 : ℝ) 1) :=
   continuousOn_const.sub leftParameter_continuousOn
@@ -6375,7 +6375,7 @@ theorem leftParameter_map {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
       simpa [leftParameterMap] using hh
     · have hh := leftParameterMap_strictMono.monotoneOn hx ⟨zero_le_one, le_rfl⟩ hx.2
       simpa [leftParameterMap] using hh
-  exact leftParameterMap_strictMono.injOn (leftParameter_spec ht).1 hx (leftParameter_spec ht).2
+  exact leftParameterMap_strictMono.injOn (zz01 ht).1 hx (zz01 ht).2
 
 theorem rightParameter_map {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
     rightParameter (rightParameterMap x) = x := by
@@ -6385,25 +6385,25 @@ theorem rightParameter_map {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
       simpa [rightParameterMap] using hh
     · have hh := rightParameterMap_strictMono.monotoneOn hx ⟨zero_le_one, le_rfl⟩ hx.2
       simpa [rightParameterMap] using hh
-  exact rightParameterMap_strictMono.injOn (rightParameter_spec ht).1 hx (rightParameter_spec ht).2
+  exact rightParameterMap_strictMono.injOn (zz00 ht).1 hx (zz00 ht).2
 
-theorem exp_neg_leftLogCoordinate {x : ℝ} (hx : 0 < x) :
+theorem zz1b {x : ℝ} (hx : 0 < x) :
     Real.exp (-leftLogCoordinate x) = leftParameterMap x := by
   have he : -leftLogCoordinate x = Real.log x + (x - 1) := by unfold leftLogCoordinate; ring
   rw [he, Real.exp_add, Real.exp_log hx, leftParameterMap]
 
-theorem exp_neg_rightLogCoordinate {x : ℝ} (hx : 0 < x) :
+theorem zz15 {x : ℝ} (hx : 0 < x) :
     Real.exp (-rightLogCoordinate x) = rightParameterMap x := by
   have he : -rightLogCoordinate x = Real.log x + (1 - x) := by unfold rightLogCoordinate; ring
   rw [he, Real.exp_add, Real.exp_log hx, rightParameterMap]
 
-theorem leftLogCoordinate_nonneg {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
+theorem zz5e {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
     0 ≤ leftLogCoordinate x := by
   have hh := Real.log_nonpos hx.le hx1
   unfold leftLogCoordinate
   linarith
 
-theorem rightLogCoordinate_nonneg {x : ℝ} (hx : 0 < x) :
+theorem zz51 {x : ℝ} (hx : 0 < x) :
     0 ≤ rightLogCoordinate x := by
   have hh := Real.log_le_sub_one_of_pos hx
   unfold rightLogCoordinate
@@ -6413,7 +6413,7 @@ theorem leftLogCoordinate_deriv {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt leftLogCoordinate (-x⁻¹ - 1) x := by
   convert ((Real.hasDerivAt_log hx).neg.add_const 1).sub (hasDerivAt_id x) using 1 <;> rfl
 
-theorem rightLogCoordinate_deriv {x : ℝ} (hx : x ≠ 0) :
+theorem zz5a {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt rightLogCoordinate (-x⁻¹ + 1) x := by
   convert ((Real.hasDerivAt_log hx).neg.sub_const 1).add (hasDerivAt_id x) using 1 <;> rfl
 
@@ -6429,7 +6429,7 @@ theorem rightLoss_continuousOn :
   intro s hs
   exact ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.mpr (neg_nonpos.mpr hs)⟩
 
-theorem leftLoss_coordinate_integral {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
+theorem zz3y {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
     (∫ s in 0..leftLogCoordinate x, leftParameter (Real.exp (-s))) =
       3 / 2 - x - x ^ 2 / 2 := by
   have hd : ∀ t ∈ uIcc x 1, HasDerivAt leftLogCoordinate (-t⁻¹ - 1) t := by
@@ -6446,7 +6446,7 @@ theorem leftLoss_coordinate_integral {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
     apply leftLoss_continuousOn.mono
     rintro s ⟨t, ht, rfl⟩
     rw [uIcc_of_le hx1] at ht
-    exact leftLogCoordinate_nonneg (hx.trans_le ht.1) ht.2
+    exact zz5e (hx.trans_le ht.1) ht.2
   have hi := intervalIntegral.integral_comp_mul_deriv' hd hc hg
   have hcoord1 : leftLogCoordinate 1 = 0 := by simp [leftLogCoordinate]
   rw [hcoord1, intervalIntegral.integral_symm (a := 0) (b := leftLogCoordinate x)] at hi
@@ -6458,7 +6458,7 @@ theorem leftLoss_coordinate_integral {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
     intro t ht
     rw [uIcc_of_le hx1] at ht
     have ht0 : 0 < t := hx.trans_le ht.1
-    simp only [Function.comp_apply, exp_neg_leftLogCoordinate ht0, leftParameter_map ⟨ht0.le, ht.2⟩]
+    simp only [Function.comp_apply, zz1b ht0, leftParameter_map ⟨ht0.le, ht.2⟩]
     field_simp
     ring
   rw [he] at hi
@@ -6470,13 +6470,13 @@ theorem leftLoss_coordinate_integral {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
     ring
   linarith
 
-theorem rightLoss_coordinate_integral {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
+theorem zz32 {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
     (∫ s in 0..rightLogCoordinate x, rightParameter (Real.exp (-s))) =
       1 / 2 - x + x ^ 2 / 2 := by
   have hd : ∀ t ∈ uIcc x 1, HasDerivAt rightLogCoordinate (-t⁻¹ + 1) t := by
     rw [uIcc_of_le hx1]
     intro t ht
-    exact rightLogCoordinate_deriv (ne_of_gt (hx.trans_le ht.1))
+    exact zz5a (ne_of_gt (hx.trans_le ht.1))
   have hc : ContinuousOn (fun t : ℝ => -t⁻¹ + 1) (uIcc x 1) := by
     rw [uIcc_of_le hx1]
     intro t ht
@@ -6487,7 +6487,7 @@ theorem rightLoss_coordinate_integral {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
     apply rightLoss_continuousOn.mono
     rintro s ⟨t, ht, rfl⟩
     rw [uIcc_of_le hx1] at ht
-    exact rightLogCoordinate_nonneg (hx.trans_le ht.1)
+    exact zz51 (hx.trans_le ht.1)
   have hi := intervalIntegral.integral_comp_mul_deriv' hd hc hg
   have hcoord1 : rightLogCoordinate 1 = 0 := by simp [rightLogCoordinate]
   rw [hcoord1, intervalIntegral.integral_symm (a := 0) (b := rightLogCoordinate x)] at hi
@@ -6499,7 +6499,7 @@ theorem rightLoss_coordinate_integral {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
     intro t ht
     rw [uIcc_of_le hx1] at ht
     have ht0 : 0 < t := hx.trans_le ht.1
-    simp only [Function.comp_apply, exp_neg_rightLogCoordinate ht0, rightParameter_map ⟨ht0.le, ht.2⟩]
+    simp only [Function.comp_apply, zz15 ht0, rightParameter_map ⟨ht0.le, ht.2⟩]
     field_simp
     ring
   rw [he] at hi
@@ -6511,13 +6511,13 @@ theorem rightLoss_coordinate_integral {x : ℝ} (hx : 0 < x) (hx1 : x ≤ 1) :
     ring
   linarith
 
-theorem exp_neg_mem_unit {b : ℝ} (hb : 0 ≤ b) : Real.exp (-b) ∈ Icc (0 : ℝ) 1 :=
+theorem zz1e {b : ℝ} (hb : 0 ≤ b) : Real.exp (-b) ∈ Icc (0 : ℝ) 1 :=
   ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.mpr (neg_nonpos.mpr hb)⟩
 
 theorem leftLoss_integral {b : ℝ} (hb : 0 ≤ b) :
     (∫ s in 0..b, leftParameter (Real.exp (-s))) =
       3 / 2 - leftParameter (Real.exp (-b)) - (leftParameter (Real.exp (-b))) ^ 2 / 2 := by
-  have hs := leftParameter_spec (exp_neg_mem_unit hb)
+  have hs := zz01 (zz1e hb)
   have hp : 0 < leftParameter (Real.exp (-b)) := by
     have hv : 0 < leftParameterMap (leftParameter (Real.exp (-b))) := by
       rw [hs.2]
@@ -6525,14 +6525,14 @@ theorem leftLoss_integral {b : ℝ} (hb : 0 ≤ b) :
     unfold leftParameterMap at hv
     exact pos_of_mul_pos_left hv (Real.exp_nonneg _)
   have hc : leftLogCoordinate (leftParameter (Real.exp (-b))) = b := by
-    have he := (exp_neg_leftLogCoordinate hp).trans hs.2
+    have he := (zz1b hp).trans hs.2
     exact neg_inj.mp (Real.exp_injective he)
-  simpa only [hc] using leftLoss_coordinate_integral hp hs.1.2
+  simpa only [hc] using zz3y hp hs.1.2
 
 theorem rightLoss_integral {b : ℝ} (hb : 0 ≤ b) :
     (∫ s in 0..b, rightParameter (Real.exp (-s))) =
       1 / 2 - rightParameter (Real.exp (-b)) + (rightParameter (Real.exp (-b))) ^ 2 / 2 := by
-  have hs := rightParameter_spec (exp_neg_mem_unit hb)
+  have hs := zz00 (zz1e hb)
   have hp : 0 < rightParameter (Real.exp (-b)) := by
     have hv : 0 < rightParameterMap (rightParameter (Real.exp (-b))) := by
       rw [hs.2]
@@ -6540,9 +6540,9 @@ theorem rightLoss_integral {b : ℝ} (hb : 0 ≤ b) :
     unfold rightParameterMap at hv
     exact pos_of_mul_pos_left hv (Real.exp_nonneg _)
   have hc : rightLogCoordinate (rightParameter (Real.exp (-b))) = b := by
-    have he := (exp_neg_rightLogCoordinate hp).trans hs.2
+    have he := (zz15 hp).trans hs.2
     exact neg_inj.mp (Real.exp_injective he)
-  simpa only [hc] using rightLoss_coordinate_integral hp hs.1.2
+  simpa only [hc] using zz32 hp hs.1.2
 
 end MatchingEstimate710
 end
@@ -6553,74 +6553,74 @@ open Set MeasureTheory
 
 namespace MatchingEstimate710
 
-theorem leftParameter_strictMonoOn : StrictMonoOn leftParameter (Icc (0 : ℝ) 1) := by
+theorem zz4q : StrictMonoOn leftParameter (Icc (0 : ℝ) 1) := by
   intro t ht u hu htu
-  apply (leftParameterMap_strictMono.lt_iff_lt (leftParameter_spec ht).1 (leftParameter_spec hu).1).mp
-  simpa only [(leftParameter_spec ht).2, (leftParameter_spec hu).2] using htu
+  apply (leftParameterMap_strictMono.lt_iff_lt (zz01 ht).1 (zz01 hu).1).mp
+  simpa only [(zz01 ht).2, (zz01 hu).2] using htu
 
-theorem rightParameter_strictMonoOn : StrictMonoOn rightParameter (Icc (0 : ℝ) 1) := by
+theorem zz43 : StrictMonoOn rightParameter (Icc (0 : ℝ) 1) := by
   intro t ht u hu htu
-  apply (rightParameterMap_strictMono.lt_iff_lt (rightParameter_spec ht).1 (rightParameter_spec hu).1).mp
-  simpa only [(rightParameter_spec ht).2, (rightParameter_spec hu).2] using htu
+  apply (rightParameterMap_strictMono.lt_iff_lt (zz00 ht).1 (zz00 hu).1).mp
+  simpa only [(zz00 ht).2, (zz00 hu).2] using htu
 
 theorem Phi_strictAntiOn : StrictAntiOn Phi (Icc (0 : ℝ) 1) := by
   intro t ht u hu htu
-  have hh := leftParameter_strictMonoOn ht hu htu
+  have hh := zz4q ht hu htu
   dsimp [Phi]
   linarith
 
 theorem H_strictMonoOn : StrictMonoOn H (Icc (0 : ℝ) 1) := by
   intro t ht u hu htu
-  have hh := rightParameter_strictMonoOn ht hu htu
+  have hh := zz43 ht hu htu
   dsimp [H]
   linarith
 
 noncomputable def sourceLogProfile (b v : ℝ) : ℝ := Phi (Real.exp (-b - v))
 noncomputable def targetLogProfile (a v : ℝ) : ℝ := H (Real.exp (v - a))
 
-theorem sourceLogProfile_argument {b v : ℝ} (hv : -b ≤ v) :
+theorem zz07 {b v : ℝ} (hv : -b ≤ v) :
     Real.exp (-b - v) ∈ Icc (0 : ℝ) 1 :=
   ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.mpr (by linarith)⟩
 
-theorem targetLogProfile_argument {a v : ℝ} (hv : v ≤ a) :
+theorem zz06 {a v : ℝ} (hv : v ≤ a) :
     Real.exp (v - a) ∈ Icc (0 : ℝ) 1 :=
   ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.mpr (by linarith)⟩
 
-theorem sourceLogProfile_continuousOn (b : ℝ) :
+theorem zz31 (b : ℝ) :
     ContinuousOn (sourceLogProfile b) (Icc (-b) 0) := by
   apply Phi_continuousOn.comp (by fun_prop)
   intro v hv
-  exact sourceLogProfile_argument hv.1
+  exact zz07 hv.1
 
-theorem targetLogProfile_continuousOn (a : ℝ) :
+theorem zz2y (a : ℝ) :
     ContinuousOn (targetLogProfile a) (Icc 0 a) := by
   apply H_continuousOn.comp (by fun_prop)
   intro v hv
-  exact targetLogProfile_argument hv.2
+  exact zz06 hv.2
 
-theorem sourceLogProfile_strictMonoOn (b : ℝ) :
+theorem zz30 (b : ℝ) :
     StrictMonoOn (sourceLogProfile b) (Icc (-b) 0) := by
   intro u hu v hv huv
-  apply Phi_strictAntiOn (sourceLogProfile_argument hv.1) (sourceLogProfile_argument hu.1)
+  apply Phi_strictAntiOn (zz07 hv.1) (zz07 hu.1)
   exact Real.exp_lt_exp.mpr (by linarith)
 
-theorem targetLogProfile_strictMonoOn (a : ℝ) :
+theorem zz2x (a : ℝ) :
     StrictMonoOn (targetLogProfile a) (Icc 0 a) := by
   intro u hu v hv huv
-  apply H_strictMonoOn (targetLogProfile_argument hu.2) (targetLogProfile_argument hv.2)
+  apply H_strictMonoOn (zz06 hu.2) (zz06 hv.2)
   exact Real.exp_lt_exp.mpr (by linarith)
 
-theorem sourceLogProfile_bounds {b v : ℝ} (hv : v ∈ Icc (-b) 0) :
+theorem zz5s {b v : ℝ} (hv : v ∈ Icc (-b) 0) :
     0 ≤ sourceLogProfile b v ∧ sourceLogProfile b v ≤ 1 :=
-  Phi_bounds (sourceLogProfile_argument hv.1)
+  Phi_bounds (zz07 hv.1)
 
-theorem targetLogProfile_bounds {a v : ℝ} (hv : v ∈ Icc 0 a) :
+theorem zz5q {a v : ℝ} (hv : v ∈ Icc 0 a) :
     0 ≤ targetLogProfile a v ∧ targetLogProfile a v ≤ 2 := by
-  have hh := H_bounds (targetLogProfile_argument hv.2)
+  have hh := H_bounds (zz06 hv.2)
   change 0 ≤ H (Real.exp (v - a)) ∧ H (Real.exp (v - a)) ≤ 2
   exact ⟨by linarith [hh.1], hh.2⟩
 
-theorem sourceLogProfile_integral {b : ℝ} (hb : 0 ≤ b) :
+theorem zz4z {b : ℝ} (hb : 0 ≤ b) :
     (∫ v in (-b)..0, sourceLogProfile b v) =
       b - 3 / 2 + leftParameter (Real.exp (-b)) + (leftParameter (Real.exp (-b))) ^ 2 / 2 := by
   have harg (v : ℝ) : -b - v = -(b + v) := by ring
@@ -6636,7 +6636,7 @@ theorem sourceLogProfile_integral {b : ℝ} (hb : 0 ≤ b) :
   simp only [smul_eq_mul]
   ring
 
-theorem targetLogProfile_integral {a : ℝ} (ha : 0 ≤ a) :
+theorem zz4y {a : ℝ} (ha : 0 ≤ a) :
     (∫ v in 0..a, targetLogProfile a v) =
       a + 1 / 2 - rightParameter (Real.exp (-a)) + (rightParameter (Real.exp (-a))) ^ 2 / 2 := by
   have harg (v : ℝ) : v - a = -(a - v) := by ring
@@ -6661,7 +6661,7 @@ open MeasureTheory Set Filter
 
 namespace MatchingEstimate710
 
-theorem integral_eq_bounded_layercake_lt {α : Type*} [MeasurableSpace α]
+theorem zz0k {α : Type*} [MeasurableSpace α]
     {μ : Measure α} {f : α → ℝ} {M : ℝ} (hf : Integrable f μ)
     (hn : 0 ≤ᵐ[μ] f) (hb : f ≤ᵐ[μ] (fun _ => M)) :
     (∫ x, f x ∂μ) = ∫ t in Ioc 0 M, μ.real {x | t < f x} := by
@@ -6670,7 +6670,7 @@ theorem integral_eq_bounded_layercake_lt {α : Type*} [MeasurableSpace α]
   filter_upwards [meas_le_ae_eq_meas_lt μ (volume.restrict (Ioc 0 M)) f] with t ht
   exact congrArg ENNReal.toReal ht
 
-theorem monotone_superlevel_interval {φ : ℝ → ℝ} {a b t : ℝ} (hab : a ≤ b)
+theorem zz3x {φ : ℝ → ℝ} {a b t : ℝ} (hab : a ≤ b)
     (hc : ContinuousOn φ (Icc a b)) (hm : StrictMonoOn φ (Icc a b)) :
     ∃ c ∈ Icc a b, (Ioc a b ∩ {x | t < φ x}) = Ioc c b := by
   by_cases hta : t < φ a
@@ -6704,7 +6704,7 @@ theorem monotone_superlevel_interval {φ : ℝ → ℝ} {a b t : ℝ} (hab : a �
     have hφ := hm hcI ⟨hax.le, hx.2⟩ hx.1
     simpa only [hct] using hφ
 
-theorem monotone_profile_integral_error {μ ν : Measure ℝ} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+theorem zz2a {μ ν : Measure ℝ} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     {φ : ℝ → ℝ} {a b M δ : ℝ} (hab : a ≤ b) (hM : 0 ≤ M)
     (hc : ContinuousOn φ (Icc a b)) (hm : StrictMonoOn φ (Icc a b))
     (hφ : ∀ x ∈ Icc a b, 0 ≤ φ x ∧ φ x ≤ M)
@@ -6729,7 +6729,7 @@ theorem monotone_profile_integral_error {μ ν : Measure ℝ} [IsFiniteMeasure �
   have hiν : IntervalIntegrable (fun t : ℝ => ν'.real {x | t < φ x}) volume 0 M :=
     (hanti ν').intervalIntegrable
   have hlev (t : ℝ) : |μ'.real {x | t < φ x} - ν'.real {x | t < φ x}| ≤ δ := by
-    obtain ⟨c, hcI, hset⟩ := monotone_superlevel_interval (t := t) hab hc hm
+    obtain ⟨c, hcI, hset⟩ := zz3x (t := t) hab hc hm
     have he (ξ : Measure ℝ) : (ξ.restrict (Ioc a b)).real {x | t < φ x} = ξ.real (Ioc c b) := by
       simp only [measureReal_def, Measure.restrict_apply' measurableSet_Ioc, inter_comm,
         hset]
@@ -6738,8 +6738,8 @@ theorem monotone_profile_integral_error {μ ν : Measure ℝ} [IsFiniteMeasure �
     rw [he μ, he ν]
     exact htail c hcI
   change |(∫ x, φ x ∂μ') - (∫ x, φ x ∂ν')| ≤ M * δ
-  rw [integral_eq_bounded_layercake_lt (hfi μ) (hfn μ) (hfb μ),
-    integral_eq_bounded_layercake_lt (hfi ν) (hfn ν) (hfb ν),
+  rw [zz0k (hfi μ) (hfn μ) (hfb μ),
+    zz0k (hfi ν) (hfn ν) (hfb ν),
     ← intervalIntegral.integral_of_le hM, ← intervalIntegral.integral_of_le hM,
     ← intervalIntegral.integral_sub hiμ hiν]
   calc
@@ -6759,7 +6759,7 @@ open Set MeasureTheory
 
 namespace MatchingEstimate710
 
-theorem interval_measure_subtract (μ : Measure ℝ) [IsFiniteMeasure μ]
+theorem zz1a (μ : Measure ℝ) [IsFiniteMeasure μ]
     {a b c : ℝ} (hac : a ≤ c) (hcb : c ≤ b) :
     μ.real (Ioc c b) = μ.real (Ioc a b) - μ.real (Ioc a c) := by
   have hs : Ioc a b \ Ioc a c = Ioc c b := by
@@ -6777,7 +6777,7 @@ theorem cumulative_error_tail {μ ν : Measure ℝ} [IsFiniteMeasure μ] [IsFini
     (hcdf : ∀ x ∈ Icc a b, |μ.real (Ioc a x) - ν.real (Ioc a x)| ≤ δ) :
     ∀ c ∈ Icc a b, |μ.real (Ioc c b) - ν.real (Ioc c b)| ≤ 2 * δ := by
   intro c hc
-  rw [interval_measure_subtract μ hc.1 hc.2, interval_measure_subtract ν hc.1 hc.2]
+  rw [zz1a μ hc.1 hc.2, zz1a ν hc.1 hc.2]
   calc
     _ = |(μ.real (Ioc a b) - ν.real (Ioc a b)) -
         (μ.real (Ioc a c) - ν.real (Ioc a c))| := by congr 1; ring
@@ -6785,13 +6785,13 @@ theorem cumulative_error_tail {μ ν : Measure ℝ} [IsFiniteMeasure μ] [IsFini
     _ ≤ δ + δ := add_le_add (hcdf b ⟨hab, le_rfl⟩) (hcdf c hc)
     _ = _ := by ring
 
-theorem monotone_profile_cumulative_error {μ ν : Measure ℝ} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+theorem zz1p {μ ν : Measure ℝ} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     {φ : ℝ → ℝ} {a b M δ : ℝ} (hab : a ≤ b) (hM : 0 ≤ M)
     (hc : ContinuousOn φ (Icc a b)) (hm : StrictMonoOn φ (Icc a b))
     (hφ : ∀ x ∈ Icc a b, 0 ≤ φ x ∧ φ x ≤ M)
     (hcdf : ∀ x ∈ Icc a b, |μ.real (Ioc a x) - ν.real (Ioc a x)| ≤ δ) :
     |(∫ x in Ioc a b, φ x ∂μ) - (∫ x in Ioc a b, φ x ∂ν)| ≤ 2 * M * δ := by
-  have hh := monotone_profile_integral_error hab hM hc hm hφ (cumulative_error_tail hab hcdf)
+  have hh := zz2a hab hM hc hm hφ (cumulative_error_tail hab hcdf)
   convert hh using 1
   ring
 
@@ -6812,12 +6812,12 @@ theorem flatIntervalMeasure_Ioc {W a b c d : ℝ} (hW : 0 ≤ W)
     inter_eq_self_of_subset_left hs, Real.volume_Ioc,
     ENNReal.toReal_ofReal (sub_nonneg.mpr hcd)]
 
-theorem flatIntervalMeasure_integral {W a b : ℝ} (hW : 0 ≤ W) (φ : ℝ → ℝ) :
+theorem zz40 {W a b : ℝ} (hW : 0 ≤ W) (φ : ℝ → ℝ) :
     (∫ x in Ioc a b, φ x ∂flatIntervalMeasure W a b) = W * ∫ x in Ioc a b, φ x := by
   simp only [flatIntervalMeasure, Measure.restrict_smul, Measure.restrict_restrict measurableSet_Ioc,
     inter_self, integral_smul_measure, ENNReal.toReal_ofReal hW, smul_eq_mul]
 
-theorem profile_error_from_cumulative {μ : Measure ℝ} [IsFiniteMeasure μ]
+theorem zz0s {μ : Measure ℝ} [IsFiniteMeasure μ]
     {φ : ℝ → ℝ} {a b M W δ : ℝ} (hab : a ≤ b) (hM : 0 ≤ M) (hW : 0 ≤ W)
     (hc : ContinuousOn φ (Icc a b)) (hm : StrictMonoOn φ (Icc a b))
     (hφ : ∀ x ∈ Icc a b, 0 ≤ φ x ∧ φ x ≤ M)
@@ -6828,8 +6828,8 @@ theorem profile_error_from_cumulative {μ : Measure ℝ} [IsFiniteMeasure μ]
     intro x hx
     rw [flatIntervalMeasure_Ioc hW le_rfl hx.1 hx.2]
     exact hcdf x hx
-  have hh := monotone_profile_cumulative_error hab hM hc hm hφ hcf
-  rw [flatIntervalMeasure_integral hW] at hh
+  have hh := zz1p hab hM hc hm hφ hcf
+  rw [zz40 hW] at hh
   simpa only [intervalIntegral.integral_of_le hab] using hh
 
 end MatchingEstimate710
@@ -6848,14 +6848,14 @@ noncomputable def lowerSourceTotal (y : ℝ) (T n : ℕ) : ℝ :=
 noncomputable def lowerTargetTotal (y : ℝ) (T n : ℕ) : ℝ :=
   ∑ m ∈ Finset.Ioc n T, lowerTargetWeight y T m
 
-theorem source_left_endpoint {y : ℝ} (hy : 0 < y) {T n : ℕ} (hT : 0 < T) (hn : 0 < n) :
+theorem zz3f {y : ℝ} (hy : 0 < y) {T n : ℕ} (hT : 0 < T) (hn : 0 < n) :
     (n : ℝ) * Real.exp (-Real.log ((n : ℝ) * y / T)) = (T : ℝ) / y := by
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   have hTR : (0 : ℝ) < T := by exact_mod_cast hT
   rw [Real.exp_neg, Real.exp_log (div_pos (mul_pos hnR hy) hTR)]
   field_simp
 
-theorem target_right_endpoint {T n : ℕ} (hT : 0 < T) (hn : 0 < n) :
+theorem zz11 {T n : ℕ} (hT : 0 < T) (hn : 0 < n) :
     (n : ℝ) * Real.exp (Real.log ((T : ℝ) / n)) = T := by
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   have hTR : (0 : ℝ) < T := by exact_mod_cast hT
@@ -6885,7 +6885,7 @@ theorem target_profile_at_log {T n m : ℕ} (hT : 0 < T) (hn : 0 < n) (hm : 0 < 
   rw [Real.exp_sub, Real.exp_log (div_pos hTR hnR), Real.exp_log (div_pos hmR hnR)]
   field_simp
 
-theorem source_profile_integral_eq_total {y : ℝ} (hy : 0 < y) {T n : ℕ}
+theorem zz21 {y : ℝ} (hy : 0 < y) {T n : ℕ}
     (hn : 0 < n) (hnT : n ≤ T) :
     (∫ v in Ioc (-Real.log ((n : ℝ) * y / T)) 0,
       sourceLogProfile (Real.log ((n : ℝ) * y / T)) v ∂finiteLogMeasure y n T) =
@@ -6893,7 +6893,7 @@ theorem source_profile_integral_eq_total {y : ℝ} (hy : 0 < y) {T n : ℕ}
   classical
   have hT : 0 < T := hn.trans_le hnT
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  rw [finiteLogMeasure_setIntegral _ _ _ _ measurableSet_Ioc]
+  rw [zz0w _ _ _ _ measurableSet_Ioc]
   have hs : (Finset.Icc 1 T).filter (fun m : ℕ => Real.log ((m : ℝ) / n) ∈
       Ioc (-Real.log ((n : ℝ) * y / T)) 0) =
         (Finset.Icc 1 n).filter (fun m : ℕ => (T : ℝ) / y < m) := by
@@ -6902,8 +6902,8 @@ theorem source_profile_integral_eq_total {y : ℝ} (hy : 0 < y) {T n : ℕ}
     · intro hm
       obtain ⟨hm, hlog⟩ := Finset.mem_filter.mp hm
       have hm0 : 0 < m := by have := (Finset.mem_Icc.mp hm).1; omega
-      have hbounds := (log_ratio_mem_Ioc hnR (show (0 : ℝ) < m by exact_mod_cast hm0)).mp hlog
-      rw [source_left_endpoint hy hT hn, Real.exp_zero, mul_one] at hbounds
+      have hbounds := (zz0n hnR (show (0 : ℝ) < m by exact_mod_cast hm0)).mp hlog
+      rw [zz3f hy hT hn, Real.exp_zero, mul_one] at hbounds
       apply Finset.mem_filter.mpr
       exact ⟨Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hm).1, by exact_mod_cast hbounds.2⟩, hbounds.1⟩
     · intro hm
@@ -6911,8 +6911,8 @@ theorem source_profile_integral_eq_total {y : ℝ} (hy : 0 < y) {T n : ℕ}
       have hm0 : 0 < m := by have := (Finset.mem_Icc.mp hm).1; omega
       apply Finset.mem_filter.mpr
       refine ⟨Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hm).1, (Finset.mem_Icc.mp hm).2.trans hnT⟩, ?_⟩
-      apply (log_ratio_mem_Ioc hnR (show (0 : ℝ) < m by exact_mod_cast hm0)).mpr
-      rw [source_left_endpoint hy hT hn, Real.exp_zero, mul_one]
+      apply (zz0n hnR (show (0 : ℝ) < m by exact_mod_cast hm0)).mpr
+      rw [zz3f hy hT hn, Real.exp_zero, mul_one]
       exact ⟨hcut, by exact_mod_cast (Finset.mem_Icc.mp hm).2⟩
   trans ∑ m ∈ (Finset.Icc 1 n).filter (fun m : ℕ => (T : ℝ) / y < m),
     rho y m * sourceLogProfile (Real.log ((n : ℝ) * y / T)) (Real.log ((m : ℝ) / n))
@@ -6931,14 +6931,14 @@ theorem source_profile_integral_eq_total {y : ℝ} (hy : 0 < y) {T n : ℕ}
   rw [source_profile_at_log hy hT hn hm0]
   rfl
 
-theorem target_profile_integral_eq_total {y : ℝ} {T n : ℕ}
+theorem zz20 {y : ℝ} {T n : ℕ}
     (hn : 0 < n) (hnT : n ≤ T) :
     (∫ v in Ioc 0 (Real.log ((T : ℝ) / n)), targetLogProfile (Real.log ((T : ℝ) / n)) v
       ∂finiteLogMeasure y n T) = lowerTargetTotal y T n := by
   classical
   have hT : 0 < T := hn.trans_le hnT
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  rw [finiteLogMeasure_setIntegral _ _ _ _ measurableSet_Ioc]
+  rw [zz0w _ _ _ _ measurableSet_Ioc]
   have hs : (Finset.Icc 1 T).filter (fun m : ℕ => Real.log ((m : ℝ) / n) ∈
       Ioc 0 (Real.log ((T : ℝ) / n))) = Finset.Ioc n T := by
     ext m
@@ -6946,16 +6946,16 @@ theorem target_profile_integral_eq_total {y : ℝ} {T n : ℕ}
     · intro hm
       obtain ⟨hm, hlog⟩ := Finset.mem_filter.mp hm
       have hm0 : 0 < m := by have := (Finset.mem_Icc.mp hm).1; omega
-      have hbounds := (log_ratio_mem_Ioc hnR (show (0 : ℝ) < m by exact_mod_cast hm0)).mp hlog
-      rw [Real.exp_zero, mul_one, target_right_endpoint hT hn] at hbounds
+      have hbounds := (zz0n hnR (show (0 : ℝ) < m by exact_mod_cast hm0)).mp hlog
+      rw [Real.exp_zero, mul_one, zz11 hT hn] at hbounds
       exact Finset.mem_Ioc.mpr ⟨by exact_mod_cast hbounds.1, by exact_mod_cast hbounds.2⟩
     · intro hm
       have hbounds := Finset.mem_Ioc.mp hm
       have hm0 : 0 < m := hn.trans hbounds.1
       apply Finset.mem_filter.mpr
       refine ⟨Finset.mem_Icc.mpr ⟨by omega, hbounds.2⟩, ?_⟩
-      apply (log_ratio_mem_Ioc hnR (show (0 : ℝ) < m by exact_mod_cast hm0)).mpr
-      rw [Real.exp_zero, mul_one, target_right_endpoint hT hn]
+      apply (zz0n hnR (show (0 : ℝ) < m by exact_mod_cast hm0)).mpr
+      rw [Real.exp_zero, mul_one, zz11 hT hn]
       exact ⟨by exact_mod_cast hbounds.1, by exact_mod_cast hbounds.2⟩
   trans ∑ m ∈ Finset.Ioc n T,
     rho y m * targetLogProfile (Real.log ((T : ℝ) / n)) (Real.log ((m : ℝ) / n))
@@ -6982,7 +6982,7 @@ open MeasureTheory Set
 
 namespace MatchingEstimate710
 
-theorem profile_comparison_bounds {y W δ : ℝ} (hy : 0 < y) (hW : 0 < W)
+theorem zz52 {y W δ : ℝ} (hy : 0 < y) (hW : 0 < W)
     {n T : ℕ} (hn : 0 < n) (hnT : n ≤ T)
     (hb : 0 ≤ Real.log ((n : ℝ) * y / T))
     (hcount : ∀ v ∈ Icc (-Real.log ((n : ℝ) * y / T)) (Real.log ((T : ℝ) / n)),
@@ -7007,7 +7007,7 @@ theorem profile_comparison_bounds {y W δ : ℝ} (hy : 0 < y) (hW : 0 < W)
       have hh : (n : ℝ) * Real.exp x ≤ n := by
         simpa only [mul_one] using mul_le_mul_of_nonneg_left (Real.exp_le_one_iff.mpr hx.2) hnR.le
       exact hh.trans (by exact_mod_cast hnT)
-    rw [finiteLogMeasure_Ioc y hn hx.1 hNx]
+    rw [zz3n y hn hx.1 hNx]
     have heq : weightedSum y ((n : ℝ) * Real.exp x) - weightedSum y ((n : ℝ) * Real.exp (-b)) -
         W * (x - -b) = E x - E (-b) := by dsimp [E]; ring
     rw [heq]
@@ -7019,30 +7019,30 @@ theorem profile_comparison_bounds {y W δ : ℝ} (hy : 0 < y) (hW : 0 < W)
     intro x hx
     have hNx : (n : ℝ) * Real.exp x ≤ T := by
       have hh := mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hx.2) hnR.le
-      exact hh.trans_eq (target_right_endpoint hT hn)
-    rw [finiteLogMeasure_Ioc y hn hx.1 hNx]
+      exact hh.trans_eq (zz11 hT hn)
+    rw [zz3n y hn hx.1 hNx]
     simpa only [Real.exp_zero, mul_one, sub_zero] using hE x ⟨by linarith [hx.1], hx.2⟩
-  have hs := profile_error_from_cumulative (by linarith : -b ≤ (0 : ℝ))
-    (by norm_num : (0 : ℝ) ≤ 1) hW.le (sourceLogProfile_continuousOn b)
-    (sourceLogProfile_strictMonoOn b) (fun _ hx => sourceLogProfile_bounds hx) hscdf
-  have ht := profile_error_from_cumulative ha (by norm_num : (0 : ℝ) ≤ 2) hW.le
-    (targetLogProfile_continuousOn a) (targetLogProfile_strictMonoOn a)
-    (fun _ hx => targetLogProfile_bounds hx) htcdf
+  have hs := zz0s (by linarith : -b ≤ (0 : ℝ))
+    (by norm_num : (0 : ℝ) ≤ 1) hW.le (zz31 b)
+    (zz30 b) (fun _ hx => zz5s hx) hscdf
+  have ht := zz0s ha (by norm_num : (0 : ℝ) ≤ 2) hW.le
+    (zz2y a) (zz2x a)
+    (fun _ hx => zz5q hx) htcdf
   change |(∫ v in Ioc (-Real.log ((n : ℝ) * y / T)) 0,
       sourceLogProfile (Real.log ((n : ℝ) * y / T)) v ∂finiteLogMeasure y n T) -
       W * ∫ v in (-b)..0, sourceLogProfile b v| ≤ 2 * 1 * (2 * δ * W) at hs
-  rw [source_profile_integral_eq_total hy hn hnT] at hs
+  rw [zz21 hy hn hnT] at hs
   change |(∫ v in Ioc 0 (Real.log ((T : ℝ) / n)),
       targetLogProfile (Real.log ((T : ℝ) / n)) v ∂finiteLogMeasure y n T) -
       W * ∫ v in 0..a, targetLogProfile a v| ≤ 2 * 2 * (δ * W) at ht
-  rw [target_profile_integral_eq_total hn hnT] at ht
+  rw [zz20 hn hnT] at ht
   have hsource : b - 3 / 2 ≤ ∫ v in (-b)..0, sourceLogProfile b v := by
-    rw [sourceLogProfile_integral hb0]
-    have hp := (leftParameter_spec (exp_neg_mem_unit hb0)).1.1
+    rw [zz4z hb0]
+    have hp := (zz01 (zz1e hb0)).1.1
     nlinarith [sq_nonneg (leftParameter (Real.exp (-b)))]
   have htarget : (∫ v in 0..a, targetLogProfile a v) ≤ a + 1 / 2 := by
-    rw [targetLogProfile_integral ha]
-    have hp := (rightParameter_spec (exp_neg_mem_unit ha)).1
+    rw [zz4y ha]
+    have hp := (zz00 (zz1e ha)).1
     nlinarith [mul_nonneg hp.1 (sub_nonneg.mpr hp.2)]
   constructor
   · have hh := (abs_le.mp hs).1
@@ -7054,14 +7054,14 @@ theorem profile_comparison_bounds {y W δ : ℝ} (hy : 0 < y) (hW : 0 < W)
     dsimp [a] at *
     linarith
 
-theorem source_total_gt_target_of_uniform_counts {y W δ : ℝ}
+theorem zz0x {y W δ : ℝ}
     (hy : 0 < y) (hW : 0 < W) {n T : ℕ} (hn : 0 < n) (hnT : n ≤ T)
     (hb : 0 ≤ Real.log ((n : ℝ) * y / T))
     (hgap : 2 + 8 * δ < Real.log ((n : ℝ) * y / T) - Real.log ((T : ℝ) / n))
     (hcount : ∀ v ∈ Icc (-Real.log ((n : ℝ) * y / T)) (Real.log ((T : ℝ) / n)),
       |weightedSum y ((n : ℝ) * Real.exp v) - weightedSum y n - W * v| ≤ δ * W) :
     lowerTargetTotal y T n < lowerSourceTotal y T n := by
-  have hbds := profile_comparison_bounds hy hW hn hnT hb hcount
+  have hbds := zz52 hy hW hn hnT hb hcount
   have hh := mul_pos (sub_pos.mpr hgap) hW
   nlinarith [hbds.1, hbds.2]
 
@@ -7083,9 +7083,9 @@ theorem sum_fin_successors (g : ℕ → ℝ) (n : ℕ) :
       have hh := Finset.sum_Ico_eq_sum_range g 1 (n + 1)
       simpa only [Finset.Ico_add_one_right_eq_Icc, Nat.add_sub_cancel, Nat.add_comm] using hh.symm
 
-theorem length_lt_f_of_total_gap {y : ℝ} (hy : 0 < y) {n T : ℕ} (hnT : n ≤ T)
+theorem zz5d {y : ℝ} (hy : 0 < y) {n T : ℕ} (hnT : n ≤ T)
     (hgap : lowerTargetTotal y T n < lowerSourceTotal y T n) : T - n + 1 < f n := by
-  apply f_gt_of_lower_weight_gap n (T - n + 1) hy
+  apply zz5h n (T - n + 1) hy
   have he : n + (T - n + 1) - 1 = T := by omega
   have hi : Finset.Ioo n (n + (T - n + 1)) = Finset.Ioc n T := by
     ext m
@@ -7122,11 +7122,11 @@ theorem exists_lower_parameters {κ : ℝ} (hκ : 0 < κ) (hk : κ < sharpConsta
 theorem endpointLength_lt_f {κ : ℝ} (hκ : 0 < κ) (hk : κ < sharpConstant) :
     ∀ᶠ n : ℕ in atTop, endpointLength κ n < f n := by
   obtain ⟨β, θ, δ, hβ, hθlo, hθhi, hδ, hδK⟩ := exists_lower_parameters hκ hk
-  have hW := log_nat_tendsto_atTop.eventually (arithmeticMainWeight_bounds hβ hθlo hθhi)
-  have hc := weightedSum_uniform_integer_error hβ hθlo hθhi (show (0 : ℝ) ≤ 1 by norm_num) hδ
-  have hg := (window_difference_tendsto hβ hκ).eventually (eventually_gt_nhds hδK)
+  have hW := log_nat_tendsto_atTop.eventually (zz4c hβ hθlo hθhi)
+  have hc := zz1n hβ hθlo hθhi (show (0 : ℝ) ≤ 1 by norm_num) hδ
+  have hg := (zz4u hβ hκ).eventually (eventually_gt_nhds hδK)
   have hwindows := endpoint_window_bounds hβ hκ
-  have hTn := (lowerEndpoint_div_nat_tendsto hκ).eventually (eventually_ge_atTop (1 : ℝ))
+  have hTn := (zz0t hκ).eventually (eventually_ge_atTop (1 : ℝ))
   filter_upwards [hW, hc, hg, hwindows, hTn, eventually_ge_atTop (2 : ℕ)]
     with n hWn hcn hgn hwin hTnn hn
   have hn0 : 0 < n := by omega
@@ -7142,8 +7142,8 @@ theorem endpointLength_lt_f {κ : ℝ} (hκ : 0 < κ) (hk : κ < sharpConstant) 
       apply abs_le.mpr
       constructor <;> linarith [hv.1, hv.2, hwin.1.2, hwin.2.2]
     simpa only [one_mul, mul_comm] using hcn v (by simpa only [one_mul] using hav)
-  have hgap := source_total_gt_target_of_uniform_counts hy hWn.1 hn0 hnT hwin.2.1 hgn hcount
-  exact length_lt_f_of_total_gap hy hnT hgap
+  have hgap := zz0x hy hWn.1 hn0 hnT hwin.2.1 hgn hcount
+  exact zz5d hy hnT hgap
 
 
 theorem lowerEstimate : LowerEstimate := by
@@ -7158,7 +7158,7 @@ theorem lowerEstimate : LowerEstimate := by
   have hκ : 0 < κ := by dsimp [κ]; linarith [sharpConstant_pos]
   have hk : κ < sharpConstant := by dsimp [κ]; linarith
   have hck : c < κ := by dsimp [κ]; linarith
-  have hratio := (endpointLength_ratio_tendsto hκ).eventually (eventually_gt_nhds hck)
+  have hratio := (zz41 hκ).eventually (eventually_gt_nhds hck)
   filter_upwards [hratio, endpointLength_lt_f hκ hk, eventually_scale_pos] with n hr hn hs
   have hh : c * scale n < (endpointLength κ n : ℝ) := (lt_div_iff₀ hs).mp hr
   have hf : (endpointLength κ n : ℝ) < f n := by exact_mod_cast hn
@@ -7183,7 +7183,7 @@ end SourceStatement
 theorem minimum_eq_source (n : ℕ) : f n = SourceStatement.f n := by
   apply le_antisymm
   · apply f_le
-    exact csInf_mem (matching_exists n)
+    exact csInf_mem (zz25 n)
   · exact Nat.sInf_le (f_spec n)
 
 

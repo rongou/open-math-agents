@@ -37,18 +37,8 @@ private lemma b_comp_ac_pow {α : Type*} (a b : Equiv.Perm α) (k : ℕ) (x : α
   simpa using b_comp_ac_zpow a b (k : ℤ) x
 
 private lemma sameCycle_iff_exists_pow {α : Type*} [Fintype α] (a : Equiv.Perm α) (x y : α) :
-    a.SameCycle x y ↔ ∃ k : ℕ, (a ^ k) x = y := by
-  constructor
-  · rintro ⟨m, rfl⟩
-    have hord : 0 < orderOf a := orderOf_pos a
-    let r : ℕ := (m % (orderOf a : ℤ)).toNat
-    refine ⟨r, ?_⟩
-    have hm : (r : ℤ) = m % (orderOf a : ℤ) := Int.toNat_of_nonneg (Int.emod_nonneg m (by omega))
-    have hpow : a ^ (r : ℤ) = a ^ m := by
-      rw [hm, zpow_mod_orderOf]
-    simpa [zpow_natCast] using congrArg (fun p : Equiv.Perm α => p x) hpow
-  · rintro ⟨k, rfl⟩
-    exact ⟨(k : ℤ), by simp⟩
+    a.SameCycle x y ↔ ∃ k : ℕ, (a ^ k) x = y :=
+  ⟨fun h => let ⟨k, _, hk⟩ := h.exists_pow_eq'; ⟨k, hk⟩, fun ⟨k, hk⟩ => ⟨k, by simpa using hk⟩⟩
 
 private lemma b_sameCycle_iff {α : Type*} (a b : Equiv.Perm α) (x y : α) :
     (a * (a⁻¹ * b⁻¹ * a * b)).SameCycle x y ↔ a.SameCycle (b x) (b y) := by
@@ -96,39 +86,10 @@ private lemma solve_commuting {α : Type*} [Nonempty α] (a b : Equiv.Perm α)
       _ = b * a * 1 := by rw [hcomm]
       _ = b * a := mul_one _
   let G := Subgroup.closure ({a, b} : Set (Equiv.Perm α))
-  have hG_comm : ∀ g ∈ G, ∀ h ∈ G, g * h = h * g := by
-    intro g hg
-    refine Subgroup.closure_induction (p := fun g _ => ∀ h ∈ G, g * h = h * g) ?_ ?_ ?_ ?_ hg
-    · intro g₀ hg₀ h hh
-      refine Subgroup.closure_induction (p := fun h _ => g₀ * h = h * g₀) ?_ ?_ ?_ ?_ hh
-      · intro h₀ hh₀
-        rcases hg₀ with rfl | rfl <;> rcases hh₀ with rfl | rfl
-        · rfl
-        · exact hab
-        · exact hab.symm
-        · rfl
-      · simp
-      · intro x y _ _ hx hy
-        calc g₀ * (x * y) = (g₀ * x) * y := (mul_assoc _ _ _).symm
-          _ = (x * g₀) * y := by rw [hx]
-          _ = x * (g₀ * y) := mul_assoc _ _ _
-          _ = x * (y * g₀) := by rw [hy]
-          _ = (x * y) * g₀ := (mul_assoc _ _ _).symm
-      · intro x _ hx
-        calc g₀ * x⁻¹ = x⁻¹ * (x * g₀) * x⁻¹ := by group
-          _ = x⁻¹ * (g₀ * x) * x⁻¹ := by rw [← hx]
-          _ = x⁻¹ * g₀ := by group
-    · intro h _; simp
-    · intro x y _ _ hx hy h hh
-      calc (x * y) * h = x * (y * h) := mul_assoc _ _ _
-        _ = x * (h * y) := by rw [hy h hh]
-        _ = (x * h) * y := (mul_assoc _ _ _).symm
-        _ = (h * x) * y := by rw [hx h hh]
-        _ = h * (x * y) := mul_assoc _ _ _
-    · intro x _ hx h hh
-      calc x⁻¹ * h = x⁻¹ * (h * x) * x⁻¹ := by group
-        _ = x⁻¹ * (x * h) * x⁻¹ := by rw [← hx h hh]
-        _ = h * x⁻¹ := by group
+  have hG_comm : ∀ g ∈ G, ∀ h ∈ G, g * h = h * g := fun g hg h hh =>
+    congrArg Subtype.val ((Subgroup.isMulCommutative_closure (by
+      rintro x (rfl | rfl) y (rfl | rfl) <;> first | rfl | exact hab | exact hab.symm)).is_comm.comm
+        (⟨g, hg⟩ : G) ⟨h, hh⟩)
   obtain ⟨x₀⟩ := ‹Nonempty α›
   have hmem_a : a ∈ G := Subgroup.subset_closure (by simp)
   have hmem_b : b ∈ G := Subgroup.subset_closure (by simp)
@@ -299,25 +260,12 @@ private lemma exists_b_pow_inTop (a b : Equiv.Perm α)
   rcases htrans s₀ x with ⟨g, hg, rfl⟩
   have hG : ∀ g ∈ Subgroup.closure ({a, b} : Set (Equiv.Perm α)), ∀ y ∈ R, g y ∈ R := by
     intro g hg
-    refine Subgroup.closure_induction (p := fun g _ => ∀ y ∈ R, g y ∈ R) ?_ ?_ ?_ ?_ hg
-    · intro g₀ hg₀ y hy
-      rcases hg₀ with rfl | rfl
-      · exact hR_a y hy
-      · exact (hR_b y).mp hy
-    · intro y hy; simpa using hy
-    · intro u v _ _ hu hv y hy; exact hu _ (hv _ hy)
-    · intro u _ hu y hy
-      have hord : 0 < orderOf u := orderOf_pos u
-      have huinv : u⁻¹ = u ^ (orderOf u - 1) := by
-        apply mul_left_cancel (a := u)
-        rw [mul_inv_cancel, ← pow_succ', Nat.sub_add_cancel hord, pow_orderOf_eq_one]
-      rw [huinv]
-      have hpow : ∀ m : ℕ, (u ^ m) y ∈ R := by
-        intro m
-        induction m with
-        | zero => simpa using hy
-        | succ m ih => simpa [pow_succ'] using hu _ ih
-      exact hpow _
+    refine Subgroup.closure_induction'' (p := fun g _ => ∀ y ∈ R, g y ∈ R) ?_ ?_ (fun y hy => hy)
+      (fun u v _ _ hu hv y hy => hu _ (hv _ hy)) hg
+    · rintro _ (rfl | rfl) y hy
+      exacts [hR_a y hy, (hR_b y).mp hy]
+    · rintro _ (rfl | rfl) y hy
+      exacts [hR_ainv y hy, hR_binv y hy]
   exact hG g hg s₀ hs₀_R
 
 private lemma exists_b_inv_pos_inTop (a b : Equiv.Perm α)
@@ -829,14 +777,11 @@ construct an `a`-orbit-preserving involution `z` inverting both `a` and `b`. -/
 private lemma solve_collapsed_of_sigma (a b : Equiv.Perm α)
     (hcol : ∀ x : α, ∃ s ∈ (a⁻¹ * b⁻¹ * a * b).support, a.SameCycle x s)
     (σ : α → α)
-    (hσ_mem : ∀ x ∈ (a⁻¹ * b⁻¹ * a * b).support, σ x ∈ (a⁻¹ * b⁻¹ * a * b).support)
-    (hσ_sq : ∀ x ∈ (a⁻¹ * b⁻¹ * a * b).support, σ (σ x) = (a⁻¹ * b⁻¹ * a * b)⁻¹ x)
-    (hσ_orb : ∀ x ∈ (a⁻¹ * b⁻¹ * a * b).support, a.SameCycle x (b (σ x)))
-    (hσ_arc : ∀ x ∈ (a⁻¹ * b⁻¹ * a * b).support,
-      (a ^ arcLen a (a⁻¹ * b⁻¹ * a * b).support x) (b (σ (nextS a (a⁻¹ * b⁻¹ * a * b).support x))) =
-        b (σ x) ∧
-      ∀ j : ℕ, 0 < j → j < arcLen a (a⁻¹ * b⁻¹ * a * b).support x →
-        (a⁻¹ ^ j) (σ x) ∉ (a⁻¹ * b⁻¹ * a * b).support) :
+    (hσ : ∀ x ∈ (a⁻¹ * b⁻¹ * a * b).support, σ x ∈ (a⁻¹ * b⁻¹ * a * b).support ∧
+      (a⁻¹ * b⁻¹ * a * b) (σ (σ x)) = x ∧ a.SameCycle x (b (σ x)) ∧
+      nextS a (a⁻¹ * b⁻¹ * a * b).support ((a⁻¹ * b⁻¹ * a * b) (σ (nextS a (a⁻¹ * b⁻¹ * a * b).support x))) = σ x ∧
+      arcLen a (a⁻¹ * b⁻¹ * a * b).support ((a⁻¹ * b⁻¹ * a * b) (σ (nextS a (a⁻¹ * b⁻¹ * a * b).support x))) =
+        arcLen a (a⁻¹ * b⁻¹ * a * b).support x) :
     ∃ z : Equiv.Perm α,
       (∀ x, z (z x) = x) ∧
       (∀ x, z (a x) = a⁻¹ (z x)) ∧
@@ -844,6 +789,16 @@ private lemma solve_collapsed_of_sigma (a b : Equiv.Perm α)
       (∀ x, a.SameCycle x (z x)) := by
   set c := a⁻¹ * b⁻¹ * a * b
   set S := c.support
+  have hσ_mem x hx := (hσ x hx).1
+  have hσ_orb x hx := (hσ x hx).2.2.1
+  have hσ_arc : ∀ x ∈ S, (a ^ arcLen a S x) (b (σ (nextS a S x))) = b (σ x) ∧
+      ∀ j : ℕ, 0 < j → j < arcLen a S x → (a⁻¹ ^ j) (σ x) ∉ S := by
+    intro x hx
+    have hw := hσ_mem _ (nextS_mem (a := a) hx)
+    obtain ⟨-, -, -, h1, h2⟩ := hσ x hx
+    refine ⟨?_, fun j hj0 hjL => h1 ▸ a_inv_pow_not_mem_of_nextS (Equiv.Perm.apply_mem_support.2 hw) hj0 (h2 ▸ hjL)⟩
+    have := (ac_pow_eq_a_pow_c a b hw).2.2.1
+    rwa [h1, h2] at this
   let d : α → ℕ := fun u => Nat.find (exists_a_inv_pow_mem a S hcol u)
   have hd_spec : ∀ u : α, (a⁻¹ ^ d u) u ∈ S := fun u =>
     Nat.find_spec (exists_a_inv_pow_mem a S hcol u)
@@ -1012,8 +967,7 @@ private lemma solve_collapsed_of_sigma (a b : Equiv.Perm α)
           rw [hcomm, hprev]
     have hbu : b u = (a ^ k) (a⁻¹ (f (σ x))) := by
       rw [← hu_kx, hb_akx k (by omega) le_rfl, hf_on_S (σ x) (hσ_mem x hx)]
-      have hsq : σ (σ x) = c⁻¹ x := hσ_sq x hx
-      rw [hsq, perm_inv_apply]
+      rw [Equiv.Perm.eq_inv_iff_eq.2 (hσ x hx).2.1, perm_inv_apply]
     have hfbu : f (b u) = (a⁻¹ ^ (k - 1)) (σ x) := by
       rw [hbu, hf_a_pow k, hf_a_inv, hf_invol (σ x)]
       have hk1 : k = (k - 1) + 1 := by omega
@@ -1053,108 +1007,88 @@ private lemma solve_collapsed_of_sigma (a b : Equiv.Perm α)
   exact h1
 
 /-! ### Section 4: Cycle-length calculus on `S` and the 6 collapsed genus-2 cases -/
+private lemma cyc_card (p : Equiv.Perm α) (S : Finset α) (L : α → ℕ) (nx : α → α)
+    (hL : ∀ x ∈ S, 0 < L x ∧ (p ^ L x) x = nx x ∧ ∀ j, 0 < j → j < L x → (p ^ j) x ∉ S)
+    (l : List α) (hnd : l.Nodup) (hne : l ≠ []) (hmem : ∀ x ∈ l, x ∈ S)
+    (hstep : ∀ i : Fin l.length, nx l[i] = l[(i.val + 1) % l.length]'(Nat.mod_lt _ (List.length_pos_of_ne_nil hne))) :
+    ∀ x ∈ l, Fintype.card {y // p.SameCycle x y} = (l.map L).sum ∧ ∀ y ∈ S, p.SameCycle x y → y ∈ l := by
+  intro x hx
+  have hL' : ∀ i : Fin l.length, 0 < L l[i] ∧ (p ^ L l[i]) l[i] = nx l[i] ∧ ∀ j, 0 < j → j < L l[i] → (p ^ j) l[i] ∉ S :=
+    fun i => hL _ (hmem _ (List.getElem_mem _))
+  have hsc_l : ∀ i j : Fin l.length, p.SameCycle l[i] l[j] := by
+    have hfrom0 : ∀ k (hk : k < l.length), p.SameCycle (l[0]'(List.length_pos_of_ne_nil hne)) l[k] := by
+      intro k
+      induction k with
+      | zero => intro _; rfl
+      | succ k ih =>
+        intro hk
+        have h2 := hstep ⟨k, by omega⟩
+        simp only [Nat.mod_eq_of_lt hk] at h2
+        exact (ih (by omega)).trans (by rw [← h2]; exact ⟨L l[k], by simpa using (hL' ⟨k, by omega⟩).2.1⟩)
+    intro i j
+    exact (hfrom0 i i.2).symm.trans (hfrom0 j j.2)
+  rcases List.getElem_of_mem hx with ⟨ix, hix, rfl⟩
+  let φ : (Σ i : Fin l.length, Fin (L l[i])) → {y // p.SameCycle l[ix] y} := fun q =>
+    ⟨(p ^ q.2.val) l[q.1], (hsc_l ⟨ix, hix⟩ q.1).trans ⟨(q.2.val : ℤ), by simp⟩⟩
+  have himg : ∀ m : ℕ, ∃ q, (φ q).1 = (p ^ m) l[ix] := by
+    intro m
+    induction m with
+    | zero => exact ⟨⟨⟨ix, hix⟩, ⟨0, (hL' _).1⟩⟩, by simp [φ]⟩
+    | succ m ih =>
+      rcases ih with ⟨⟨i, j⟩, hij⟩
+      rw [pow_succ', Equiv.Perm.mul_apply, ← hij]
+      by_cases hlt : j.val + 1 < L l[i]
+      · exact ⟨⟨i, ⟨j.val + 1, hlt⟩⟩, by simp [φ, pow_succ']⟩
+      · refine ⟨⟨⟨(i.val + 1) % l.length, Nat.mod_lt _ (List.length_pos_of_ne_nil hne)⟩, ⟨0, (hL' _).1⟩⟩, ?_⟩
+        simp only [φ, pow_zero, Equiv.Perm.coe_one, id_eq]
+        exact (hstep i).symm.trans (by rw [← (hL' i).2.1, ← Equiv.Perm.mul_apply, ← pow_succ', show j.val + 1 = L l[i] by omega])
+  have hinj : ∀ (i₁ i₂ : Fin l.length) (j₁ j₂ : ℕ), j₁ ≤ j₂ → j₂ < L l[i₂] →
+      (p ^ j₁) l[i₁] = (p ^ j₂) l[i₂] → j₁ = j₂ ∧ i₁ = i₂ := by
+    intro i₁ i₂ j₁ j₂ hle hlt h
+    have h1 : (p ^ (j₂ - j₁)) l[i₂] = l[i₁] := by
+      apply (p ^ j₁).injective; rw [← Equiv.Perm.mul_apply, ← pow_add, Nat.add_sub_cancel' hle, h]
+    have : j₂ - j₁ = 0 := by
+      by_contra h0; exact (hL' i₂).2.2 _ (by omega) (by omega) (h1 ▸ hmem _ (List.getElem_mem _))
+    obtain rfl : j₁ = j₂ := by omega
+    exact ⟨rfl, Fin.ext (hnd.getElem_inj_iff.mp ((p ^ j₁).injective h))⟩
+  refine ⟨?_, fun y hy hsc => ?_⟩
+  · rw [← Fin.sum_univ_fun_getElem, ← Fintype.card_of_bijective (f := φ) ⟨?_, fun ⟨y, hy⟩ => ?_⟩]
+    · simp
+    · rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ heq
+      have hv : (p ^ j₁.val) l[i₁] = (p ^ j₂.val) l[i₂] := congrArg Subtype.val heq
+      obtain ⟨hj, rfl⟩ := (le_total j₁.val j₂.val).elim (hinj _ _ _ _ · j₂.2 hv)
+        fun h => (hinj _ _ _ _ h j₁.2 hv.symm).imp Eq.symm Eq.symm
+      cases Fin.ext hj; rfl
+    · obtain ⟨k, rfl⟩ := (sameCycle_iff_exists_pow _ _ _).1 hy
+      obtain ⟨q, hq⟩ := himg k
+      exact ⟨q, Subtype.ext hq⟩
+  · obtain ⟨k, rfl⟩ := (sameCycle_iff_exists_pow _ _ _).1 hsc
+    obtain ⟨⟨i, j⟩, hq⟩ := himg k
+    simp only [φ] at hq
+    rcases Nat.eq_zero_or_pos j.val with h0 | h0
+    · rw [← hq, h0]; simp
+    · exact absurd (hq ▸ hy) ((hL' i).2.2 _ h0 j.2)
 
-/-- The size of the `a`-orbit of `x ∈ S` equals the sum of `arcLen` over its `nextS`-cycle. -/
 private lemma orbit_card_eq_sum_arcLen_of_cycle (a : Equiv.Perm α) (S : Finset α)
     (l : List α) (hnd : l.Nodup) (hne : l ≠ [])
     (hmem : ∀ x ∈ l, x ∈ S)
     (hstep : ∀ i : Fin l.length, nextS a S (l[i]) = l[(i.val + 1) % l.length]'(Nat.mod_lt _ (List.length_pos_of_ne_nil hne))) :
-    ∀ x ∈ l, Fintype.card {y : α // a.SameCycle x y} = (l.map (arcLen a S)).sum := by
-  intro x hx
-  -- Build a bijection between `{ (i : Fin l.length, j : ℕ) | j < arcLen a S l[i] }` and `{y // a.SameCycle x y}`
-  let idxType := Σ i : Fin l.length, Fin (arcLen a S l[i])
-  have hcard_idx : Fintype.card idxType = (l.map (arcLen a S)).sum := by
-    rw [Fintype.card_sigma]
-    simp only [Fintype.card_fin]
-    have hsum : ∀ (m : List α), (∑ i : Fin m.length, arcLen a S m[i]) = (m.map (arcLen a S)).sum := by
-      intro m
-      induction m with
-      | nil => simp
-      | cons hd tl ih =>
-        simp only [List.length_cons, List.map_cons, List.sum_cons, Fin.sum_univ_succ]
-        change arcLen a S hd + (∑ i : Fin tl.length, arcLen a S tl[i]) = arcLen a S hd + (tl.map (arcLen a S)).sum
-        rw [ih]
-    exact hsum l
-  rw [← hcard_idx]
-  have hsc_l : ∀ i j : Fin l.length, a.SameCycle l[i] l[j] := by
-    have hnext_sc : ∀ i : Fin l.length, a.SameCycle l[i] (l[(i.val + 1) % l.length]'(Nat.mod_lt _ (List.length_pos_of_ne_nil hne))) := by
-      intro i
-      rw [← hstep i]
-      exact nextS_sameCycle (hmem _ (List.getElem_mem _))
-    have hfrom0 : ∀ k : ℕ, (hk : k < l.length) → a.SameCycle (l[0]'(List.length_pos_of_ne_nil hne)) l[k] := by
-      intro k
-      induction k with
-      | zero => intro _; exact Equiv.Perm.SameCycle.rfl
-      | succ k ih =>
-        intro hk
-        have h1 := ih (by omega)
-        have h2 := hnext_sc ⟨k, by omega⟩
-        simp only [Nat.mod_eq_of_lt hk] at h2
-        exact h1.trans h2
-    intro i j
-    exact (hfrom0 i.val i.isLt).symm.trans (hfrom0 j.val j.isLt)
-  rcases List.getElem_of_mem hx with ⟨ix, hix, rfl⟩
-  let φ : idxType → {y : α // a.SameCycle l[ix] y} := fun ⟨i, j⟩ =>
-    ⟨(a ^ j.val) l[i], (hsc_l ⟨ix, hix⟩ i).trans ⟨(j.val : ℤ), by simp⟩⟩
-  have hφ_inj : Function.Injective φ := by
-    rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ heq
-    have hval : (a ^ j₁.val) l[i₁] = (a ^ j₂.val) l[i₂] := congrArg Subtype.val heq
-    have hmem1 : l[i₁] ∈ S := hmem _ (List.getElem_mem _)
-    have hmem2 : l[i₂] ∈ S := hmem _ (List.getElem_mem _)
-    have hj_eq : j₁.val = j₂.val := by
-      rcases lt_trichotomy j₁.val j₂.val with hlt | heq' | hgt
-      · have h1 : (a ^ (j₂.val - j₁.val)) l[i₂] = l[i₁] := by
-          apply (a ^ j₁.val).injective
-          change (a ^ j₁.val * a ^ (j₂.val - j₁.val)) l[i₂] = (a ^ j₁.val) l[i₁]
-          rw [← pow_add, Nat.add_sub_cancel' hlt.le, hval]
-        exact absurd (h1 ▸ hmem1) (arcLen_min hmem2 (by omega) (by omega))
-      · exact heq'
-      · have h1 : (a ^ (j₁.val - j₂.val)) l[i₁] = l[i₂] := by
-          apply (a ^ j₂.val).injective
-          change (a ^ j₂.val * a ^ (j₁.val - j₂.val)) l[i₁] = (a ^ j₂.val) l[i₂]
-          rw [← pow_add, Nat.add_sub_cancel' hgt.le, hval]
-        exact absurd (h1 ▸ hmem2) (arcLen_min hmem1 (by omega) (by omega))
-    rw [hj_eq] at hval
-    have hi_eq : l[i₁] = l[i₂] := (a ^ j₂.val).injective hval
-    have hi : i₁ = i₂ := Fin.ext ((List.Nodup.getElem_inj_iff hnd).mp hi_eq)
-    subst hi
-    congr 1
-    exact Fin.ext hj_eq
-  have hφ_surj : Function.Surjective φ := by
-    rintro ⟨y, hy⟩
-    rw [sameCycle_iff_exists_pow] at hy
-    rcases hy with ⟨k, rfl⟩
-    -- Prove by induction on `k` that `(a ^ k) l[ix]` is in the image of `φ`
-    have himg : ∀ m : ℕ, ∃ p : idxType, (φ p).1 = (a ^ m) l[ix] := by
-      intro m
-      induction m with
-      | zero =>
-        exact ⟨⟨⟨ix, hix⟩, ⟨0, (arcLen_spec (a := a) (hmem _ (List.getElem_mem _))).1⟩⟩, by simp [φ]⟩
-      | succ m ih =>
-        rcases ih with ⟨⟨i, j⟩, hij⟩
-        by_cases hlt : j.val + 1 < arcLen a S l[i]
-        · refine ⟨⟨i, ⟨j.val + 1, hlt⟩⟩, ?_⟩
-          change (a ^ (j.val + 1)) l[i] = (a ^ (m + 1)) l[ix]
-          rw [pow_succ', pow_succ']
-          change a ((a ^ j.val) l[i]) = a ((a ^ m) l[ix])
-          dsimp only [φ] at hij
-          rw [hij]
-        · have heqL : j.val + 1 = arcLen a S l[i] := by omega
-          let i' : Fin l.length := ⟨(i.val + 1) % l.length, Nat.mod_lt _ (List.length_pos_of_ne_nil hne)⟩
-          refine ⟨⟨i', ⟨0, (arcLen_spec (a := a) (hmem l[i'] (List.getElem_mem i'.isLt))).1⟩⟩, ?_⟩
-          change (a ^ 0) l[i'] = (a ^ (m + 1)) l[ix]
-          rw [pow_zero, Equiv.Perm.coe_one, id_eq]
-          change l[(i.val + 1) % l.length]'(Nat.mod_lt _ (List.length_pos_of_ne_nil hne)) = (a ^ (m + 1)) l[ix]
-          rw [← hstep i]
-          simp only [nextS, hmem l[i] (List.getElem_mem i.isLt), ↓reduceIte, ← heqL, pow_succ']
-          change a ((a ^ j.val) l[i]) = a ((a ^ m) l[ix])
-          dsimp only [φ] at hij
-          rw [hij]
-    rcases himg k with ⟨p, hp⟩
-    exact ⟨p, Subtype.ext hp⟩
-  exact (Fintype.card_of_bijective ⟨hφ_inj, hφ_surj⟩).symm
+    ∀ x ∈ l, Fintype.card {y : α // a.SameCycle x y} = (l.map (arcLen a S)).sum := fun x hx =>
+  (cyc_card a S _ _ (fun _ hx => ⟨(arcLen_spec hx).1, by simp [nextS, hx], fun _ => arcLen_min hx⟩)
+    l hnd hne hmem hstep x hx).1
 
-/-- Same orbit-cardinality lemma for `a * c` along a cycle of `nextAC x = nextS a S (c x)` on `S`. -/
+private lemma ac_cyc (a b : Equiv.Perm α)
+    (l : List α) (hnd : l.Nodup) (hne : l ≠ [])
+    (hmem : ∀ x ∈ l, x ∈ (a⁻¹ * b⁻¹ * a * b).support)
+    (hstep : ∀ i : Fin l.length,
+      nextS a (a⁻¹ * b⁻¹ * a * b).support ((a⁻¹ * b⁻¹ * a * b) l[i]) =
+        l[(i.val + 1) % l.length]'(Nat.mod_lt _ (List.length_pos_of_ne_nil hne))) :
+    ∀ x ∈ l, Fintype.card {y : α // (a * (a⁻¹ * b⁻¹ * a * b)).SameCycle x y} =
+      (l.map (fun u => arcLen a (a⁻¹ * b⁻¹ * a * b).support ((a⁻¹ * b⁻¹ * a * b) u))).sum ∧
+      ∀ y ∈ (a⁻¹ * b⁻¹ * a * b).support, (a * (a⁻¹ * b⁻¹ * a * b)).SameCycle x y → y ∈ l :=
+  cyc_card _ _ _ _ (fun _ hx => ⟨(arcLen_spec (Equiv.Perm.apply_mem_support.2 hx)).1,
+    (ac_pow_eq_a_pow_c a b hx).2.1, (ac_pow_eq_a_pow_c a b hx).2.2.2⟩) l hnd hne hmem hstep
+
 private lemma ac_orbit_card_eq_sum_arcLen (a b : Equiv.Perm α)
     (l : List α) (hnd : l.Nodup) (hne : l ≠ [])
     (hmem : ∀ x ∈ l, x ∈ (a⁻¹ * b⁻¹ * a * b).support)
@@ -1164,124 +1098,12 @@ private lemma ac_orbit_card_eq_sum_arcLen (a b : Equiv.Perm α)
     ∀ x ∈ l, Fintype.card {y : α // a.SameCycle (b x) y} =
       (l.map (fun u => arcLen a (a⁻¹ * b⁻¹ * a * b).support ((a⁻¹ * b⁻¹ * a * b) u))).sum := by
   intro x hx
-  set c := a⁻¹ * b⁻¹ * a * b
-  set S := c.support
-  have hcard_b : Fintype.card {y : α // a.SameCycle (b x) y} =
-      Fintype.card {y : α // (a * c).SameCycle x y} := by
-    refine Fintype.card_congr
-      { toFun := fun ⟨y, hy⟩ => ⟨b⁻¹ y, (b_sameCycle_iff a b x (b⁻¹ y)).mpr (by simpa using hy)⟩
-        invFun := fun ⟨y, hy⟩ => ⟨b y, (b_sameCycle_iff a b x y).mp hy⟩
-        left_inv := fun ⟨y, _⟩ => Subtype.ext (by simp)
-        right_inv := fun ⟨y, _⟩ => Subtype.ext (by simp) }
-  rw [hcard_b]
-  let idxType := Σ i : Fin l.length, Fin (arcLen a S (c l[i]))
-  have hcard_idx : Fintype.card idxType = (l.map (fun u => arcLen a S (c u))).sum := by
-    rw [Fintype.card_sigma]
-    simp only [Fintype.card_fin]
-    have hsum : ∀ (m : List α), (∑ i : Fin m.length, arcLen a S (c m[i])) =
-        (m.map (fun u => arcLen a S (c u))).sum := by
-      intro m
-      induction m with
-      | nil => simp
-      | cons hd tl ih =>
-        simp only [List.length_cons, List.map_cons, List.sum_cons, Fin.sum_univ_succ]
-        change arcLen a S (c hd) + (∑ i : Fin tl.length, arcLen a S (c tl[i])) =
-          arcLen a S (c hd) + (tl.map (fun u => arcLen a S (c u))).sum
-        rw [ih]
-    exact hsum l
-  rw [← hcard_idx]
-  have hsc_l : ∀ i j : Fin l.length, (a * c).SameCycle l[i] l[j] := by
-    have hnext_sc : ∀ i : Fin l.length,
-        (a * c).SameCycle l[i] (l[(i.val + 1) % l.length]'(Nat.mod_lt _ (List.length_pos_of_ne_nil hne))) := by
-      intro i
-      rw [← hstep i]
-      have hend : ((a * c) ^ arcLen a S (c l[i])) l[i] = nextS a S (c l[i]) :=
-        (ac_pow_eq_a_pow_c a b (hmem l[i] (List.getElem_mem i.isLt))).2.1
-      exact ⟨(arcLen a S (c l[i]) : ℤ), by rw [zpow_natCast]; exact hend⟩
-    have hfrom0 : ∀ k : ℕ, (hk : k < l.length) →
-        (a * c).SameCycle (l[0]'(List.length_pos_of_ne_nil hne)) l[k] := by
-      intro k
-      induction k with
-      | zero => intro _; exact Equiv.Perm.SameCycle.rfl
-      | succ k ih =>
-        intro hk
-        have h1 := ih (by omega)
-        have h2 := hnext_sc ⟨k, by omega⟩
-        simp only [Nat.mod_eq_of_lt hk] at h2
-        exact h1.trans h2
-    intro i j
-    exact (hfrom0 i.val i.isLt).symm.trans (hfrom0 j.val j.isLt)
-  rcases List.getElem_of_mem hx with ⟨ix, hix, rfl⟩
-  let φ : idxType → {y : α // (a * c).SameCycle l[ix] y} := fun ⟨i, j⟩ =>
-    ⟨((a * c) ^ j.val) l[i], (hsc_l ⟨ix, hix⟩ i).trans ⟨(j.val : ℤ), by simp⟩⟩
-  have hφ_inj : Function.Injective φ := by
-    rintro ⟨i₁, j₁⟩ ⟨i₂, j₂⟩ heq
-    have hval : ((a * c) ^ j₁.val) l[i₁] = ((a * c) ^ j₂.val) l[i₂] := congrArg Subtype.val heq
-    have hmem1 : l[i₁] ∈ S := hmem _ (List.getElem_mem _)
-    have hmem2 : l[i₂] ∈ S := hmem _ (List.getElem_mem _)
-    have hj_eq : j₁.val = j₂.val := by
-      have hj1 := j₁.isLt
-      have hj2 := j₂.isLt
-      dsimp only [c, S] at hj1 hj2
-      rcases lt_trichotomy j₁.val j₂.val with hlt | heq' | hgt
-      · have h1 : ((a * c) ^ (j₂.val - j₁.val)) l[i₂] = l[i₁] := by
-          apply ((a * c) ^ j₁.val).injective
-          change ((a * c) ^ j₁.val * (a * c) ^ (j₂.val - j₁.val)) l[i₂] = ((a * c) ^ j₁.val) l[i₁]
-          rw [← pow_add, Nat.add_sub_cancel' hlt.le, hval]
-        exact absurd (h1 ▸ hmem1) ((ac_pow_eq_a_pow_c a b hmem2).2.2.2 _ (by omega) (by omega))
-      · exact heq'
-      · have h1 : ((a * c) ^ (j₁.val - j₂.val)) l[i₁] = l[i₂] := by
-          apply ((a * c) ^ j₂.val).injective
-          change ((a * c) ^ j₂.val * (a * c) ^ (j₁.val - j₂.val)) l[i₁] = ((a * c) ^ j₂.val) l[i₂]
-          rw [← pow_add, Nat.add_sub_cancel' hgt.le, hval]
-        exact absurd (h1 ▸ hmem2) ((ac_pow_eq_a_pow_c a b hmem1).2.2.2 _ (by omega) (by omega))
-    rw [hj_eq] at hval
-    have hi_eq : l[i₁] = l[i₂] := ((a * c) ^ j₂.val).injective hval
-    have hi : i₁ = i₂ := Fin.ext ((List.Nodup.getElem_inj_iff hnd).mp hi_eq)
-    subst hi
-    congr 1
-    exact Fin.ext hj_eq
-  have hφ_surj : Function.Surjective φ := by
-    rintro ⟨y, hy⟩
-    rw [sameCycle_iff_exists_pow] at hy
-    rcases hy with ⟨k, rfl⟩
-    have himg : ∀ m : ℕ, ∃ p : idxType, (φ p).1 = ((a * c) ^ m) l[ix] := by
-      intro m
-      induction m with
-      | zero =>
-        have hcx : c l[ix] ∈ S := by
-          have := hmem l[ix] (List.getElem_mem hix)
-          simp only [S, Equiv.Perm.mem_support] at this ⊢
-          intro h; exact this (c.injective h)
-        exact ⟨⟨⟨ix, hix⟩, ⟨0, (arcLen_spec (a := a) hcx).1⟩⟩, by simp [φ]⟩
-      | succ m ih =>
-        rcases ih with ⟨⟨i, j⟩, hij⟩
-        by_cases hlt : j.val + 1 < arcLen a S (c l[i])
-        · refine ⟨⟨i, ⟨j.val + 1, hlt⟩⟩, ?_⟩
-          change ((a * c) ^ (j.val + 1)) l[i] = ((a * c) ^ (m + 1)) l[ix]
-          rw [pow_succ', pow_succ']
-          change (a * c) (((a * c) ^ j.val) l[i]) = (a * c) (((a * c) ^ m) l[ix])
-          dsimp only [φ] at hij
-          rw [hij]
-        · have heqL : j.val + 1 = arcLen a S (c l[i]) := by omega
-          let i' : Fin l.length := ⟨(i.val + 1) % l.length, Nat.mod_lt _ (List.length_pos_of_ne_nil hne)⟩
-          have hcx' : c l[i'] ∈ S := by
-            have := hmem l[i'] (List.getElem_mem i'.isLt)
-            simp only [S, Equiv.Perm.mem_support] at this ⊢
-            intro h; exact this (c.injective h)
-          refine ⟨⟨i', ⟨0, (arcLen_spec (a := a) hcx').1⟩⟩, ?_⟩
-          change ((a * c) ^ 0) l[i'] = ((a * c) ^ (m + 1)) l[ix]
-          rw [pow_zero, Equiv.Perm.coe_one, id_eq]
-          change l[(i.val + 1) % l.length]'(Nat.mod_lt _ (List.length_pos_of_ne_nil hne)) = ((a * c) ^ (m + 1)) l[ix]
-          have hend : ((a * c) ^ arcLen a S (c l[i])) l[i] = nextS a S (c l[i]) :=
-            (ac_pow_eq_a_pow_c a b (hmem l[i] (List.getElem_mem i.isLt))).2.1
-          rw [← hstep i, ← hend, ← heqL, pow_succ', pow_succ']
-          change (a * c) (((a * c) ^ j.val) l[i]) = (a * c) (((a * c) ^ m) l[ix])
-          dsimp only [φ] at hij
-          rw [hij]
-    rcases himg k with ⟨p, hp⟩
-    exact ⟨p, Subtype.ext hp⟩
-  exact (Fintype.card_of_bijective ⟨hφ_inj, hφ_surj⟩).symm
+  rw [← (ac_cyc a b l hnd hne hmem hstep x hx).1]
+  exact Fintype.card_congr
+    { toFun := fun ⟨y, hy⟩ => ⟨b⁻¹ y, (b_sameCycle_iff a b x (b⁻¹ y)).mpr (by simpa using hy)⟩
+      invFun := fun ⟨y, hy⟩ => ⟨b y, (b_sameCycle_iff a b x y).mp hy⟩
+      left_inv := fun ⟨y, _⟩ => Subtype.ext (by simp)
+      right_inv := fun ⟨y, _⟩ => Subtype.ext (by simp) }
 
 /-- Orbit-cardinality helper: `SameCycle a x y` implies equal `a`-orbit cardinalities. -/
 private lemma orbit_card_eq_of_sameCycle (a : Equiv.Perm α) {x y : α} (h : a.SameCycle x y) :
@@ -1327,9 +1149,6 @@ private lemma solve_collapsed_three_cycle (a b : Equiv.Perm α)
   have hxS : x ∈ (a⁻¹ * b⁻¹ * a * b).support := by rw [hc_supp]; simp
   have hyS : y ∈ (a⁻¹ * b⁻¹ * a * b).support := by rw [hc_supp]; simp
   have hwS : w ∈ (a⁻¹ * b⁻¹ * a * b).support := by rw [hc_supp]; simp
-  have hcinv_x : (a⁻¹ * b⁻¹ * a * b)⁻¹ x = w := by rw [← hc_w, perm_inv_apply]
-  have hcinv_y : (a⁻¹ * b⁻¹ * a * b)⁻¹ y = x := by rw [← hc_x, perm_inv_apply]
-  have hcinv_w : (a⁻¹ * b⁻¹ * a * b)⁻¹ w = y := by rw [← hc_y, perm_inv_apply]
   have hLx_pos : 0 < arcLen a (a⁻¹ * b⁻¹ * a * b).support x := (arcLen_spec (a := a) hxS).1
   have hLy_pos : 0 < arcLen a (a⁻¹ * b⁻¹ * a * b).support y := (arcLen_spec (a := a) hyS).1
   have hLw_pos : 0 < arcLen a (a⁻¹ * b⁻¹ * a * b).support w := (arcLen_spec (a := a) hwS).1
@@ -1444,46 +1263,11 @@ private lemma solve_collapsed_three_cycle (a b : Equiv.Perm α)
       · omega
       · exact hsc.symm
       · exact (nextS_sameCycle hy₀ |>.trans (by rw [hp2]; exact hsc.symm))
-    refine solve_collapsed_of_sigma a b hcol (a⁻¹ * b⁻¹ * a * b) ?_ ?_ ?_ ?_
-    · intro u hu
-      rw [hS'] at hu ⊢; simp only [Finset.mem_insert, Finset.mem_singleton] at hu ⊢
-      rcases hu with rfl | rfl | rfl <;> simp [hc1, hc2, hc3]
-    · intro u hu
-      rw [hS'] at hu; simp only [Finset.mem_insert, Finset.mem_singleton] at hu
-      rcases hu with rfl | rfl | rfl
-      · rw [hc1, hc2]; symm; rw [← hc3, perm_inv_apply]
-      · rw [hc2, hc3]; symm; rw [← hc1, perm_inv_apply]
-      · rw [hc3, hc1]; symm; rw [← hc2, perm_inv_apply]
-    · intro u hu
-      rw [hS'] at hu; simp only [Finset.mem_insert, Finset.mem_singleton] at hu
-      rcases hu with rfl | rfl | rfl
-      · rw [hc1]; exact hsc_y_x
-      · rw [hc2]; exact hsc_w_y
-      · rw [hc3]; exact (nextS_sameCycle hy₀ |>.trans (by rw [hp2])).symm.trans hsc_x_y
-    · intro u hu
-      rw [hS'] at hu; simp only [Finset.mem_insert, Finset.mem_singleton] at hu
-      rcases hu with rfl | rfl | rfl
-      · rw [hp1, hc1]
-        refine ⟨?_, ?_⟩
-        · have h1 := (ac_pow_eq_a_pow_c a b hy₀).2.2.1
-          rw [hc2, hp3, ← hLxw] at h1; exact h1
-        · intro j hj0 hjL
-          have h1 := a_inv_pow_not_mem_of_nextS (a := a) hw₀ hj0 (by omega)
-          rwa [hp3] at h1
-      · rw [hp2, hc2, hc3]
-        refine ⟨?_, ?_⟩
-        · have h1 := (ac_pow_eq_a_pow_c a b hx₀).2.2.1
-          rw [hc1, hp2] at h1; exact h1
-        · intro j hj0 hjL
-          have h1 := a_inv_pow_not_mem_of_nextS (a := a) hy₀ hj0 hjL
-          rwa [hp2] at h1
-      · rw [hp3, hc3, hc2]
-        refine ⟨?_, ?_⟩
-        · have h1 := (ac_pow_eq_a_pow_c a b hw₀).2.2.1
-          rw [hc3, hp1, hLxw] at h1; exact h1
-        · intro j hj0 hjL
-          have h1 := a_inv_pow_not_mem_of_nextS (a := a) hx₀ hj0 (by omega)
-          rwa [hp1] at h1
+    refine solve_collapsed_of_sigma a b hcol (a⁻¹ * b⁻¹ * a * b) fun u hu => ?_
+    rw [hS'] at hu; simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+    rcases hu with rfl | rfl | rfl <;>
+      simp only [hc1, hc2, hc3, hp1, hp2, hp3, hx₀, hy₀, hw₀, hLxw, true_and, and_true]
+    exacts [hsc_y_x, hsc_w_y, (nextS_sameCycle hy₀ |>.trans (by rw [hp2])).symm.trans hsc_x_y]
   -- Now dispatch all 6 permutations of `{x, y, w}` for `nextS a (a⁻¹ * b⁻¹ * a * b).support`!
   rcases hp_mem x hxS with hpx | hpx | hpx
   · rcases hp_mem y hyS with hpy | hpy | hpy
@@ -1504,49 +1288,19 @@ private lemma solve_collapsed_three_cycle (a b : Equiv.Perm α)
     · exact absurd (hp_inj hxS hyS (by rw [hpx, hpy])) hxy
     · rcases hp_mem w hwS with hpw | hpw | hpw
       · -- Forward 3-cycle `p = (x, y, w)`!
-        refine solve_collapsed_of_sigma a b hcol (a⁻¹ * b⁻¹ * a * b) ?_ ?_ ?_ ?_
-        · intro u hu
-          rw [hc_supp] at hu ⊢; simp only [Finset.mem_insert, Finset.mem_singleton] at hu ⊢
-          rcases hu with rfl | rfl | rfl <;> simp [hc_x, hc_y, hc_w]
-        · intro u hu
-          rw [hc_supp] at hu; simp only [Finset.mem_insert, Finset.mem_singleton] at hu
-          rcases hu with rfl | rfl | rfl
-          · rw [hc_x, hc_y, hcinv_x]
-          · rw [hc_y, hc_w, hcinv_y]
-          · rw [hc_w, hc_x, hcinv_w]
-        · intro u hu
-          have hall : ∀ s₁ ∈ (a⁻¹ * b⁻¹ * a * b).support, ∀ s₂ ∈ (a⁻¹ * b⁻¹ * a * b).support, a.SameCycle s₁ s₂ := by
-            have h1 : a.SameCycle x y := by rw [← hpx]; exact nextS_sameCycle hxS
-            have h2 : a.SameCycle y w := by rw [← hpy]; exact nextS_sameCycle hyS
-            intro s₁ hs₁ s₂ hs₂
-            rw [hc_supp] at hs₁ hs₂; simp only [Finset.mem_insert, Finset.mem_singleton] at hs₁ hs₂
-            rcases hs₁ with rfl | rfl | rfl <;> rcases hs₂ with rfl | rfl | rfl
-            · exact Equiv.Perm.SameCycle.rfl
-            · exact h1
-            · exact h1.trans h2
-            · exact h1.symm
-            · exact Equiv.Perm.SameCycle.rfl
-            · exact h2
-            · exact (h1.trans h2).symm
-            · exact h2.symm
-            · exact Equiv.Perm.SameCycle.rfl
-          rcases hcol (b ((a⁻¹ * b⁻¹ * a * b) u)) with ⟨s, hs, hsc⟩
-          exact (hall u hu s hs).trans hsc.symm
-        · intro u hu
-          rw [hc_supp] at hu; simp only [Finset.mem_insert, Finset.mem_singleton] at hu
-          rcases hu with rfl | rfl | rfl
-          · rw [hpx, hc_x, hc_y]
-            refine ⟨?_, ?_⟩
-            · have h1 := (ac_pow_eq_a_pow_c a b hwS).2.2.1; rw [hc_w, hpx] at h1; exact h1
-            · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hxS hj0 hjL; rwa [hpx] at h1
-          · rw [hpy, hc_y, hc_w]
-            refine ⟨?_, ?_⟩
-            · have h1 := (ac_pow_eq_a_pow_c a b hxS).2.2.1; rw [hc_x, hpy] at h1; exact h1
-            · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hyS hj0 hjL; rwa [hpy] at h1
-          · rw [hpw, hc_w, hc_x]
-            refine ⟨?_, ?_⟩
-            · have h1 := (ac_pow_eq_a_pow_c a b hyS).2.2.1; rw [hc_y, hpw] at h1; exact h1
-            · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hwS hj0 hjL; rwa [hpw] at h1
+        refine solve_collapsed_of_sigma a b hcol (a⁻¹ * b⁻¹ * a * b) fun u hu => ?_
+        have hfrom : ∀ s ∈ (a⁻¹ * b⁻¹ * a * b).support, a.SameCycle x s := by
+          intro s hs
+          rw [hc_supp] at hs; simp only [Finset.mem_insert, Finset.mem_singleton] at hs
+          rcases hs with rfl | rfl | rfl
+          · rfl
+          · rw [← hpx]; exact nextS_sameCycle hxS
+          · rw [← hpy, ← hpx]; exact (nextS_sameCycle hxS).trans (nextS_sameCycle (nextS_mem hxS))
+        obtain ⟨s, hs, hsc⟩ := hcol (b ((a⁻¹ * b⁻¹ * a * b) u))
+        have := (hfrom u hu).symm.trans ((hfrom s hs).trans hsc.symm)
+        rw [hc_supp] at hu; simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+        rcases hu with rfl | rfl | rfl <;>
+          simp only [hc_x, hc_y, hc_w, hpx, hpy, hpw, hxS, hyS, hwS, true_and, and_true] at this ⊢ <;> exact this
       · exact absurd (hp_inj hxS hwS (by rw [hpx, hpw])) hwx.symm
       · exact absurd (hp_inj hyS hwS (by rw [hpy, hpw])) hyw
   · rcases hp_mem y hyS with hpy | hpy | hpy
@@ -1559,64 +1313,6 @@ private lemma solve_collapsed_three_cycle (a b : Equiv.Perm α)
       · exact absurd (hp_inj hyS hwS (by rw [hpy, hpw])) hyw
       · exact absurd (hp_inj hxS hwS (by rw [hpx, hpw])) hwx.symm
     · exact absurd (hp_inj hxS hyS (by rw [hpx, hpy])) hxy
-
-/-- If `l` is a cycle of `nextS (c ·)` on `S`, then any `y ∈ S` in the `(a * c)`-orbit of `x ∈ l` lies in `l`. -/
-private lemma mem_of_ac_sameCycle_of_cycle (a b : Equiv.Perm α)
-    (l : List α) (hne : l ≠ [])
-    (hmem : ∀ x ∈ l, x ∈ (a⁻¹ * b⁻¹ * a * b).support)
-    (hstep : ∀ i : Fin l.length,
-      nextS a (a⁻¹ * b⁻¹ * a * b).support ((a⁻¹ * b⁻¹ * a * b) l[i]) =
-        l[(i.val + 1) % l.length]'(Nat.mod_lt _ (List.length_pos_of_ne_nil hne)))
-    {x y : α} (hx : x ∈ l) (hyS : y ∈ (a⁻¹ * b⁻¹ * a * b).support)
-    (hsc : (a * (a⁻¹ * b⁻¹ * a * b)).SameCycle x y) : y ∈ l := by
-  set c := a⁻¹ * b⁻¹ * a * b
-  set S := c.support
-  rcases List.getElem_of_mem hx with ⟨ix, hix, rfl⟩
-  rw [sameCycle_iff_exists_pow] at hsc
-  rcases hsc with ⟨k, hk⟩
-  have himg : ∀ m : ℕ, ∃ (i : Fin l.length) (j : ℕ),
-      j < arcLen a S (c l[i]) ∧ ((a * c) ^ j) l[i] = ((a * c) ^ m) l[ix] := by
-    intro m
-    induction m with
-    | zero =>
-      have hcx : c l[ix] ∈ S := by
-        have := hmem l[ix] (List.getElem_mem hix)
-        simp only [S, Equiv.Perm.mem_support] at this ⊢
-        intro h; exact this (c.injective h)
-      exact ⟨⟨ix, hix⟩, 0, (arcLen_spec (a := a) hcx).1, by simp⟩
-    | succ m ih =>
-      rcases ih with ⟨i, j, hjlt, hij⟩
-      by_cases hlt : j + 1 < arcLen a S (c l[i])
-      · refine ⟨i, j + 1, hlt, ?_⟩
-        rw [pow_succ', pow_succ']
-        change (a * c) (((a * c) ^ j) l[i]) = (a * c) (((a * c) ^ m) l[ix])
-        rw [hij]
-      · have heqL : j + 1 = arcLen a S (c l[i]) := by omega
-        let i' : Fin l.length := ⟨(i.val + 1) % l.length, Nat.mod_lt _ (List.length_pos_of_ne_nil hne)⟩
-        have hcx' : c l[i'] ∈ S := by
-          have := hmem l[i'] (List.getElem_mem i'.isLt)
-          simp only [S, Equiv.Perm.mem_support] at this ⊢
-          intro h; exact this (c.injective h)
-        refine ⟨i', 0, (arcLen_spec (a := a) hcx').1, ?_⟩
-        rw [pow_zero, Equiv.Perm.coe_one, id_eq]
-        change l[(i.val + 1) % l.length]'(Nat.mod_lt _ (List.length_pos_of_ne_nil hne)) = ((a * c) ^ (m + 1)) l[ix]
-        have hend : ((a * c) ^ arcLen a S (c l[i])) l[i] = nextS a S (c l[i]) :=
-          (ac_pow_eq_a_pow_c a b (hmem l[i] (List.getElem_mem i.isLt))).2.1
-        rw [← hstep i, ← hend, ← heqL, pow_succ', pow_succ']
-        change (a * c) (((a * c) ^ j) l[i]) = (a * c) (((a * c) ^ m) l[ix])
-        rw [hij]
-  rcases himg k with ⟨i, j, hjlt, hij⟩
-  rw [hk] at hij
-  cases j with
-  | zero =>
-    simp only [pow_zero, Equiv.Perm.coe_one, id_eq] at hij
-    rw [← hij]
-    exact List.getElem_mem _
-  | succ j' =>
-    have hns : ((a * c) ^ (j' + 1)) l[i] ∉ S :=
-      (ac_pow_eq_a_pow_c a b (hmem _ (List.getElem_mem _))).2.2.2 (j' + 1) (by omega) hjlt
-    rw [hij] at hns
-    exact absurd hyS hns
 
 private lemma dt_hcase_4 (a b : Equiv.Perm α)
     (hcol : ∀ u : α, ∃ s ∈ (a⁻¹ * b⁻¹ * a * b).support, a.SameCycle u s) :
@@ -1633,10 +1329,6 @@ private lemma dt_hcase_4 (a b : Equiv.Perm α)
   have hx₂ : x₂ ∈ (a⁻¹ * b⁻¹ * a * b).support := by rw [hS']; simp
   have hy₁ : y₁ ∈ (a⁻¹ * b⁻¹ * a * b).support := by rw [hS']; simp
   have hy₂ : y₂ ∈ (a⁻¹ * b⁻¹ * a * b).support := by rw [hS']; simp
-  have hcinv_x1 : (a⁻¹ * b⁻¹ * a * b)⁻¹ x₁ = x₂ := by rw [← hcx2, perm_inv_apply]
-  have hcinv_x2 : (a⁻¹ * b⁻¹ * a * b)⁻¹ x₂ = x₁ := by rw [← hcx1, perm_inv_apply]
-  have hcinv_y1 : (a⁻¹ * b⁻¹ * a * b)⁻¹ y₁ = y₂ := by rw [← hcy2, perm_inv_apply]
-  have hcinv_y2 : (a⁻¹ * b⁻¹ * a * b)⁻¹ y₂ = y₁ := by rw [← hcy1, perm_inv_apply]
   have hall : ∀ s₁ ∈ (a⁻¹ * b⁻¹ * a * b).support, ∀ s₂ ∈ (a⁻¹ * b⁻¹ * a * b).support, a.SameCycle s₁ s₂ := by
     have hsc1 : a.SameCycle x₁ y₁ := by rw [← hp1]; exact nextS_sameCycle hx₁
     have hsc2 : a.SameCycle y₁ x₂ := by rw [← hp2]; exact nextS_sameCycle hy₁
@@ -1651,37 +1343,12 @@ private lemma dt_hcase_4 (a b : Equiv.Perm α)
       · exact (hsc1.trans hsc2).trans hsc3
     intro s₁ hs₁ s₂ hs₂
     exact (hfrom s₁ hs₁).symm.trans (hfrom s₂ hs₂)
-  refine solve_collapsed_of_sigma a b hcol (nextS a (a⁻¹ * b⁻¹ * a * b).support) ?_ ?_ ?_ ?_
-  · intro t ht; exact nextS_mem (a := a) ht
-  · intro t ht
-    rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl
-    · rw [hp1, hp2, hcinv_x1]
-    · rw [hp3, hp4, hcinv_x2]
-    · rw [hp2, hp3, hcinv_y1]
-    · rw [hp4, hp1, hcinv_y2]
-  · intro t ht
-    rcases hcol (b (nextS a (a⁻¹ * b⁻¹ * a * b).support t)) with ⟨s, hs, hsc⟩
-    exact (hall t ht s hs).trans hsc.symm
-  · intro t ht
-    rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl
-    · rw [hp1, hp2]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hx₂).2.2.1; rw [hcx2, hp1] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hx₁ hj0 hjL; rwa [hp1] at h1
-    · rw [hp3, hp4]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hx₁).2.2.1; rw [hcx1, hp3] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hx₂ hj0 hjL; rwa [hp3] at h1
-    · rw [hp2, hp3]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hy₂).2.2.1; rw [hcy2, hp2] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hy₁ hj0 hjL; rwa [hp2] at h1
-    · rw [hp4, hp1]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hy₁).2.2.1; rw [hcy1, hp4] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hy₂ hj0 hjL; rwa [hp4] at h1
+  refine solve_collapsed_of_sigma a b hcol (nextS a (a⁻¹ * b⁻¹ * a * b).support) fun t ht => ?_
+  obtain ⟨s, hs, hsc⟩ := hcol (b (nextS a (a⁻¹ * b⁻¹ * a * b).support t))
+  have := (hall t ht s hs).trans hsc.symm
+  rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+  rcases ht with rfl | rfl | rfl | rfl <;>
+    simp only [hp1, hp2, hp3, hp4, hcx1, hcx2, hcy1, hcy2, hx₁, hx₂, hy₁, hy₂, true_and, and_true] at this ⊢ <;> exact this
 
 private lemma dt_hcase_13 (a b : Equiv.Perm α)
     (hcol : ∀ u : α, ∃ s ∈ (a⁻¹ * b⁻¹ * a * b).support, a.SameCycle u s) :
@@ -1760,47 +1427,12 @@ private lemma dt_hcase_13 (a b : Equiv.Perm α)
   have hσ_x2 : σ x₂ = y₁ := by simp [σ, hx.symm]
   have hσ_y1 : σ y₁ = x₁ := by simp [σ, h11'.symm, h21'.symm]
   have hσ_y2 : σ y₂ = x₂ := by simp [σ, h12'.symm, h22'.symm, hy.symm]
-  have hcinv_x1 : (a⁻¹ * b⁻¹ * a * b)⁻¹ x₁ = x₂ := by rw [← hcx2, perm_inv_apply]
-  have hcinv_x2 : (a⁻¹ * b⁻¹ * a * b)⁻¹ x₂ = x₁ := by rw [← hcx1, perm_inv_apply]
-  have hcinv_y1 : (a⁻¹ * b⁻¹ * a * b)⁻¹ y₁ = y₂ := by rw [← hcy2, perm_inv_apply]
-  have hcinv_y2 : (a⁻¹ * b⁻¹ * a * b)⁻¹ y₂ = y₁ := by rw [← hcy1, perm_inv_apply]
-  refine solve_collapsed_of_sigma a b hcol σ ?_ ?_ ?_ ?_
-  · intro t ht
-    rw [hS'] at ht ⊢; simp only [Finset.mem_insert, Finset.mem_singleton] at ht ⊢
-    rcases ht with rfl | rfl | rfl | rfl <;> simp [hσ_x1, hσ_x2, hσ_y1, hσ_y2]
-  · intro t ht
-    rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl
-    · rw [hσ_x1, hσ_y2, hcinv_x1]
-    · rw [hσ_x2, hσ_y1, hcinv_x2]
-    · rw [hσ_y1, hσ_x1, hcinv_y1]
-    · rw [hσ_y2, hσ_x2, hcinv_y2]
-  · intro t ht
-    rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with h | h | h | h
-    · rw [h, hσ_x1]; exact hsc_x1_by2
-    · rw [h, hσ_x2]; exact hsc_by1
-    · rw [h, hσ_y1]; exact (hsc3 y₁ (by simp)).symm.trans hsc_bx1
-    · rw [h, hσ_y2]; exact (hsc3 y₂ (by simp)).symm.trans hsc_bx2
-  · intro t ht
-    rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl
-    · rw [hp1, hσ_x1]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hy₂).2.2.1; rw [hcy2, hp3, ← hLx1_eq_Ly1] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hy₁ hj0 (by omega); rwa [hp3] at h1
-    · rw [hp2, hσ_y1, hσ_x2]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hx₁).2.2.1; rw [hcx1, hp2] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hx₂ hj0 hjL; rwa [hp2] at h1
-    · rw [hp3, hσ_y2, hσ_y1]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hx₂).2.2.1; rw [hcx2, hp1, hLx1_eq_Ly1] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hx₁ hj0 (by omega); rwa [hp1] at h1
-    · rw [hp4, hσ_x2, hσ_y2]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hy₁).2.2.1; rw [hcy1, hp4] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hy₂ hj0 hjL; rwa [hp4] at h1
+  refine solve_collapsed_of_sigma a b hcol σ fun t ht => ?_
+  rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+  rcases ht with rfl | rfl | rfl | rfl <;> simp only [hσ_x1, hσ_x2, hσ_y1, hσ_y2, hp1, hp2, hp3, hp4,
+    hcx1, hcx2, hcy1, hcy2, hx₁, hx₂, hy₁, hy₂, hLx1_eq_Ly1, true_and, and_true]
+  exacts [hsc_x1_by2, hsc_by1, (hsc3 _ (by simp)).symm.trans hsc_bx1,
+    (hsc3 _ (by simp)).symm.trans hsc_bx2]
 
 private lemma dt_hcase_112_sub (a b : Equiv.Perm α)
     (hcol : ∀ u : α, ∃ s ∈ (a⁻¹ * b⁻¹ * a * b).support, a.SameCycle u s) :
@@ -1869,47 +1501,11 @@ private lemma dt_hcase_112_sub (a b : Equiv.Perm α)
   have hσ_x2 : σ x₂ = y₁ := by simp [σ, hx.symm]
   have hσ_y1 : σ y₁ = x₁ := by simp [σ, h11'.symm, h21'.symm]
   have hσ_y2 : σ y₂ = x₂ := by simp [σ, h12'.symm, h22'.symm, hy.symm]
-  have hcinv_x1 : (a⁻¹ * b⁻¹ * a * b)⁻¹ x₁ = x₂ := by rw [← hcx2, perm_inv_apply]
-  have hcinv_x2 : (a⁻¹ * b⁻¹ * a * b)⁻¹ x₂ = x₁ := by rw [← hcx1, perm_inv_apply]
-  have hcinv_y1 : (a⁻¹ * b⁻¹ * a * b)⁻¹ y₁ = y₂ := by rw [← hcy2, perm_inv_apply]
-  have hcinv_y2 : (a⁻¹ * b⁻¹ * a * b)⁻¹ y₂ = y₁ := by rw [← hcy1, perm_inv_apply]
-  refine solve_collapsed_of_sigma a b hcol σ ?_ ?_ ?_ ?_
-  · intro t ht
-    rw [hS'] at ht ⊢; simp only [Finset.mem_insert, Finset.mem_singleton] at ht ⊢
-    rcases ht with rfl | rfl | rfl | rfl <;> simp [hσ_x1, hσ_x2, hσ_y1, hσ_y2]
-  · intro t ht
-    rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl
-    · rw [hσ_x1, hσ_y2, hcinv_x1]
-    · rw [hσ_x2, hσ_y1, hcinv_x2]
-    · rw [hσ_y1, hσ_x1, hcinv_y1]
-    · rw [hσ_y2, hσ_x2, hcinv_y2]
-  · intro t ht
-    rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl
-    · rw [hσ_x1]; exact hsc_by2
-    · rw [hσ_x2]; exact hsc_by1
-    · rw [hσ_y1]; exact hsc_y1_bx1
-    · rw [hσ_y2]; exact hsc_y2_bx2
-  · intro t ht
-    rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl
-    · rw [hp1, hσ_x2, hσ_x1]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hy₁).2.2.1; rw [hcy1, hp4, hLy2_eq_Lx1] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hy₂ hj0 (by omega); rwa [hp4] at h1
-    · rw [hp2, hσ_x1, hσ_x2]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hy₂).2.2.1; rw [hcy2, hp3, hLy1_eq_Lx2] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hy₁ hj0 (by omega); rwa [hp3] at h1
-    · rw [hp3, hσ_y1]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hx₁).2.2.1; rw [hcx1, hp2, ← hLy1_eq_Lx2] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hx₂ hj0 (by omega); rwa [hp2] at h1
-    · rw [hp4, hσ_y2]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hx₂).2.2.1; rw [hcx2, hp1, ← hLy2_eq_Lx1] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hx₁ hj0 (by omega); rwa [hp1] at h1
+  refine solve_collapsed_of_sigma a b hcol σ fun t ht => ?_
+  rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+  rcases ht with rfl | rfl | rfl | rfl <;> simp only [hσ_x1, hσ_x2, hσ_y1, hσ_y2, hp1, hp2, hp3, hp4,
+    hcx1, hcx2, hcy1, hcy2, hx₁, hx₂, hy₁, hy₂, hLy2_eq_Lx1, hLy1_eq_Lx2, true_and, and_true]
+  exacts [hsc_by2, hsc_by1, hsc_y1_bx1, hsc_y2_bx2]
 
 private lemma dt_hcase_112 (a b : Equiv.Perm α)
     (hcol : ∀ u : α, ∃ s ∈ (a⁻¹ * b⁻¹ * a * b).support, a.SameCycle u s) :
@@ -1938,8 +1534,8 @@ private lemma dt_hcase_112 (a b : Equiv.Perm α)
   simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, hcx1, hcx2] at hcx1_orb hcx2_orb hacx1 hacx2
   have hnot_ac : ¬ (a * (a⁻¹ * b⁻¹ * a * b)).SameCycle x₁ x₂ := by
     intro hsc
-    have hmem := mem_of_ac_sameCycle_of_cycle a b [x₁] (by simp) (by simpa using hx₁)
-      (by intro i; fin_cases i; simp [hcx1, hp2]) (by simp) hx₂ hsc
+    have hmem := (ac_cyc a b [x₁] (by simp) (by simp) (by simpa using hx₁)
+      (by intro i; fin_cases i; simp [hcx1, hp2]) x₁ (by simp)).2 x₂ hx₂ hsc
     simp [hx.symm] at hmem
   have hnot_b : ¬ a.SameCycle (b x₁) (b x₂) := not_sameCycle_b_of_not_sameCycle_ac a b hnot_ac
   have hbx1_y : a.SameCycle y₁ (b x₁) ∨ a.SameCycle y₂ (b x₁) := by
@@ -2009,47 +1605,12 @@ private lemma dt_hcase_22_sub (a b : Equiv.Perm α)
   have hσ_x2 : σ x₂ = y₁ := by simp [σ, hx.symm]
   have hσ_y1 : σ y₁ = x₁ := by simp [σ, h11'.symm, h21'.symm]
   have hσ_y2 : σ y₂ = x₂ := by simp [σ, h12'.symm, h22'.symm, hy.symm]
-  have hcinv_x1 : (a⁻¹ * b⁻¹ * a * b)⁻¹ x₁ = x₂ := by rw [← hcx2, perm_inv_apply]
-  have hcinv_x2 : (a⁻¹ * b⁻¹ * a * b)⁻¹ x₂ = x₁ := by rw [← hcx1, perm_inv_apply]
-  have hcinv_y1 : (a⁻¹ * b⁻¹ * a * b)⁻¹ y₁ = y₂ := by rw [← hcy2, perm_inv_apply]
-  have hcinv_y2 : (a⁻¹ * b⁻¹ * a * b)⁻¹ y₂ = y₁ := by rw [← hcy1, perm_inv_apply]
-  refine solve_collapsed_of_sigma a b hcol σ ?_ ?_ ?_ ?_
-  · intro t ht
-    rw [hS'] at ht ⊢; simp only [Finset.mem_insert, Finset.mem_singleton] at ht ⊢
-    rcases ht with rfl | rfl | rfl | rfl <;> simp [hσ_x1, hσ_x2, hσ_y1, hσ_y2]
-  · intro t ht
-    rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl
-    · rw [hσ_x1, hσ_y2, hcinv_x1]
-    · rw [hσ_x2, hσ_y1, hcinv_x2]
-    · rw [hσ_y1, hσ_x1, hcinv_y1]
-    · rw [hσ_y2, hσ_x2, hcinv_y2]
-  · intro t ht
-    rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl
-    · rw [hσ_x1]; exact hsc_x1_bx1.trans hsc_bx1_by2
-    · rw [hσ_x2]; exact hsc_x2_bx2.trans hsc_bx2_by1
-    · rw [hσ_y1]; exact hsc_x1_y1.symm.trans hsc_x1_bx1
-    · rw [hσ_y2]; exact hsc_x2_y2.symm.trans hsc_x2_bx2
-  · intro t ht
-    rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl
-    · rw [hp1, hσ_y1, hσ_x1]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hx₁).2.2.1; rw [hcx1, hp3, ← hLx1_eq_Lx2] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hx₂ hj0 (by omega); rwa [hp3] at h1
-    · rw [hp3, hσ_y2, hσ_x2]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hx₂).2.2.1; rw [hcx2, hp1, hLx1_eq_Lx2] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hx₁ hj0 (by omega); rwa [hp1] at h1
-    · rw [hp2, hσ_x1, hσ_y1]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hy₂).2.2.1; rw [hcy2, hp2] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hy₁ hj0 hjL; rwa [hp2] at h1
-    · rw [hp4, hσ_x2, hσ_y2]
-      refine ⟨?_, ?_⟩
-      · have h1 := (ac_pow_eq_a_pow_c a b hy₁).2.2.1; rw [hcy1, hp4] at h1; exact h1
-      · intro j hj0 hjL; have h1 := a_inv_pow_not_mem_of_nextS (a := a) hy₂ hj0 hjL; rwa [hp4] at h1
+  refine solve_collapsed_of_sigma a b hcol σ fun t ht => ?_
+  rw [hS'] at ht; simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+  rcases ht with rfl | rfl | rfl | rfl <;> simp only [hσ_x1, hσ_x2, hσ_y1, hσ_y2, hp1, hp2, hp3, hp4,
+    hcx1, hcx2, hcy1, hcy2, hx₁, hx₂, hy₁, hy₂, hLx1_eq_Lx2, true_and, and_true]
+  exacts [hsc_x1_bx1.trans hsc_bx1_by2, hsc_x2_bx2.trans hsc_bx2_by1,
+    hsc_x1_y1.symm.trans hsc_x1_bx1, hsc_x2_y2.symm.trans hsc_x2_bx2]
 
 private lemma dt_hcase_22 (a b : Equiv.Perm α)
     (hcol : ∀ u : α, ∃ s ∈ (a⁻¹ * b⁻¹ * a * b).support, a.SameCycle u s) :
@@ -2069,9 +1630,9 @@ private lemma dt_hcase_22 (a b : Equiv.Perm α)
   have hsc_x2_y2 : a.SameCycle x₂ y₂ := by rw [← hp3]; exact nextS_sameCycle hx₂
   have hnot_ac : ¬ (a * (a⁻¹ * b⁻¹ * a * b)).SameCycle x₁ x₂ := by
     intro hsc
-    have hmem := mem_of_ac_sameCycle_of_cycle a b [x₁, y₂] (by simp)
+    have hmem := (ac_cyc a b [x₁, y₂] (by simp [h12']) (by simp)
       (by intro t ht; simp only [List.mem_cons, List.not_mem_nil, or_false] at ht; rcases ht with rfl | rfl <;> assumption)
-      (by intro i; fin_cases i <;> simp [hcx1, hcy2, hp2, hp3]) (by simp) hx₂ hsc
+      (by intro i; fin_cases i <;> simp [hcx1, hcy2, hp2, hp3]) x₁ (by simp)).2 x₂ hx₂ hsc
     simp [hx.symm, h22'] at hmem
   have hnot_b : ¬ a.SameCycle (b x₁) (b x₂) := not_sameCycle_b_of_not_sameCycle_ac a b hnot_ac
   have hbx1 : a.SameCycle x₁ (b x₁) ∨ a.SameCycle x₂ (b x₁) := by

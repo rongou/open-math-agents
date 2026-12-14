@@ -543,38 +543,12 @@ theorem main :
         PowerSeries.X ^ 13 := by
     simp only [map_ofNat]; ring
   rw [hlhs, hrhs]
-  have ha1 : (a 1 : ℚ) = 16 := by rw [a_rat_eq_poly 1 (by omega)]; unfold UPoly; norm_num
-  have ha2 : (a 2 : ℚ) = 256 := by rw [a_rat_eq_poly 2 (by omega)]; unfold UPoly; norm_num
-  have ha3 : (a 3 : ℚ) = 2500 := by rw [a_rat_eq_poly 3 (by omega)]; unfold UPoly; norm_num
-  have ha4 : (a 4 : ℚ) = 16900 := by rw [a_rat_eq_poly 4 (by omega)]; unfold UPoly; norm_num
-  have ha5 : (a 5 : ℚ) = 87616 := by rw [a_rat_eq_poly 5 (by omega)]; unfold UPoly; norm_num
-  have ha6 : (a 6 : ℚ) = 372100 := by rw [a_rat_eq_poly 6 (by omega)]; unfold UPoly; norm_num
-  have ha7 : (a 7 : ℚ) = 1352569 := by rw [a_rat_eq_poly 7 (by omega)]; unfold UPoly; norm_num
-  have ha8 : (a 8 : ℚ) = 4338889 := by rw [a_rat_eq_poly 8 (by omega)]; unfold UPoly; norm_num
-  have ha9 : (a 9 : ℚ) = 12559936 := by rw [a_rat_eq_poly 9 (by omega)]; unfold UPoly; norm_num
-  have ha10 : (a 10 : ℚ) = 33362176 := by rw [a_rat_eq_poly 10 (by omega)]; unfold UPoly; norm_num
-  have ha11 : (a 11 : ℚ) = 82373776 := by rw [a_rat_eq_poly 11 (by omega)]; unfold UPoly; norm_num
-  have ha12 : (a 12 : ℚ) = 190992400 := by rw [a_rat_eq_poly 12 (by omega)]; unfold UPoly; norm_num
-  have ha13 : (a 13 : ℚ) = 419266576 := by rw [a_rat_eq_poly 13 (by omega)]; unfold UPoly; norm_num
   ext k
   simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow_mul',
     PowerSeries.coeff_X_pow, f, PowerSeries.coeff_mk]
-  match k with
-  | 0 => norm_num
-  | 1 => norm_num [ha1]
-  | 2 => norm_num [ha1, ha2]
-  | 3 => norm_num [ha1, ha2, ha3]
-  | 4 => norm_num [ha1, ha2, ha3, ha4]
-  | 5 => norm_num [ha1, ha2, ha3, ha4, ha5]
-  | 6 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6]
-  | 7 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7]
-  | 8 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8]
-  | 9 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9]
-  | 10 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9, ha10]
-  | 11 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9, ha10, ha11]
-  | 12 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9, ha10, ha11, ha12]
-  | 13 => norm_num [ha1, ha2, ha3, ha4, ha5, ha6, ha7, ha8, ha9, ha10, ha11, ha12, ha13]
-  | m + 14 =>
+  by_cases hk : k ≤ 13
+  · interval_cases k <;> norm_num [a_rat_eq_poly, UPoly]
+  · obtain ⟨m, rfl⟩ : ∃ m, k = m + 14 := ⟨k - 14, by omega⟩
     have hr := a_rec_rat (m + 14) (by omega)
     simp only [show m + 14 ≠ 0 by omega, show m + 14 ≠ 1 by omega, show m + 14 ≠ 2 by omega,
       show m + 14 ≠ 3 by omega, show m + 14 ≠ 4 by omega, show m + 14 ≠ 5 by omega,

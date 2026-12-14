@@ -7,7 +7,6 @@ import Mathlib
 -- Credit: @t1c1
 -- Author: Thomas Ciszek
 
-namespace OMA.P_mo_350643
 open OMA.S_mo_350643
 
 /-- A compact operator on an infinite-dimensional complex Banach space is not invertible. -/
@@ -27,9 +26,6 @@ lemma zero_mem_spectrum {X : Type} [NormedAddCommGroup X] [NormedSpace ℂ X] [C
   rw [Units.mul_inv]
   rfl
 
-end OMA.P_mo_350643
-
-open OMA.S_mo_350643 OMA.P_mo_350643 in
 theorem OMA.solution : type_of% @OMA.S_mo_350643.main := by
   intro X _ _ _ hX A hA hL
   exfalso
@@ -39,3 +35,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_350643.main := by
   have h1 := le_csSup hbdd ⟨0, h0, rfl⟩
   simp only [Complex.zero_re] at h1
   linarith
+

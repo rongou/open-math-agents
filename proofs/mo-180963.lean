@@ -1,16 +1,8 @@
 import OMAStatements.S_mo_180963
 import Mathlib
-
 theorem OMA.solution : type_of% @OMA.S_mo_180963.main := by
   intro n
-  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · constructor
-    · intro _
-      have : (2 * m) ^ 2 + 1 = 4 * (m * m) + 1 := by ring
-      rw [this]; omega
-    · intro h; omega
-  · constructor
-    · intro h; omega
-    · intro _
-      have : (2 * m + 1) ^ 2 + 1 = 4 * (m * m + m) + 2 := by ring
-      rw [this]; omega
+  have h4 : n % 4 < 4 := Nat.mod_lt _ (by norm_num)
+  have h2 : n % 2 = n % 4 % 2 := (Nat.mod_mod_of_dvd n (by norm_num)).symm
+  rw [Nat.add_mod, Nat.pow_mod]
+  interval_cases hn : n % 4 <;> simp_all

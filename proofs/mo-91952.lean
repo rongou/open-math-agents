@@ -14,12 +14,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_91952.main := by
     let S : Set B := Set.range e
     have hS : IsOpen S := he.isOpen_range
     have bs : b ∈ S := ⟨a, eb⟩
-    have hw : S ∩ (fun y : B => h • y) ⁻¹' S ∈ 𝓝 b :=
+    have hw : S ∩ (h • ·) ⁻¹' S ∈ 𝓝 b :=
       (hS.inter (hS.preimage (hc h))).mem_nhds ⟨bs, by simpa [hb h] using bs⟩
-    have hw' : S ∩ (fun y : B => h • y) ⁻¹' S ∈ 𝓝[≠] b :=
-      nhdsWithin_le_nhds hw
     have hn' : ({b}ᶜ : Set B) ∈ 𝓝[≠] b := self_mem_nhdsWithin
-    obtain ⟨y, hy, hyb⟩ := Filter.Eventually.exists (Filter.Eventually.and hw' hn')
+    obtain ⟨y, hy, hyb⟩ := (Filter.Eventually.and (nhdsWithin_le_nhds hw) hn').exists
     obtain ⟨u, hu⟩ := hy.1
     obtain ⟨v, hv⟩ := hy.2
     have huv : p u = p v := by
@@ -31,5 +29,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_91952.main := by
     have fix : (h⁻¹ * i g) • y = y := by
       rw [mul_smul, heq', inv_smul_smul]
     have one := hf y _ (by simpa using hyb) fix
-    exact ⟨g, by simpa [← mul_assoc] using congrArg (fun k : H => h * k) one⟩
+    exact ⟨g, by simpa [← mul_assoc] using congrArg (h * ·) one⟩
   exact ⟨hs, fun hi => Nat.card_congr (Equiv.ofBijective i ⟨hi, hs⟩)⟩
+

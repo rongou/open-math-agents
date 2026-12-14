@@ -145,55 +145,9 @@ lemma aSeq_mod_four : ∀ n : ℕ, aSeq n ≡ (if n % 4 < 2 then 1 else 3) [ZMOD
           (if (m + 1) % 4 < 2 then (1 : ℤ) else 3) +
             2 * ((m + 1 : ℕ) : ℤ) * (if m % 4 < 2 then (1 : ℤ) else 3) [ZMOD 4] := by
         exact hrec.trans (ih1.add (ih0.mul_left _))
-      have hm4 : m % 4 = 0 ∨ m % 4 = 1 ∨ m % 4 = 2 ∨ m % 4 = 3 := by omega
-      rcases hm4 with h0 | h1 | h2 | h3
-      · have h0a : (m + 2) % 4 = 2 := by omega
-        have h0b : (m + 1) % 4 = 1 := by omega
-        rw [h0a]
-        rw [h0, h0b] at hstep
-        simp only [show (0 : ℕ) < 2 by decide, show (1 : ℕ) < 2 by decide,
-          show ¬((2 : ℕ) < 2) by decide, ↓reduceIte] at hstep ⊢
-        have h2m : (2 * ((m + 1 : ℕ) : ℤ) : ℤ) ≡ 2 [ZMOD 4] := by
-          rw [Int.modEq_iff_dvd]; omega
-        exact hstep.trans (by
-          have := (Int.ModEq.refl 1).add (h2m.mul_right 1)
-          simpa using this)
-      · have h1a : (m + 2) % 4 = 3 := by omega
-        have h1b : (m + 1) % 4 = 2 := by omega
-        rw [h1a]
-        rw [h1, h1b] at hstep
-        simp only [show (1 : ℕ) < 2 by decide, show ¬((2 : ℕ) < 2) by decide,
-          show ¬((3 : ℕ) < 2) by decide, ↓reduceIte] at hstep ⊢
-        have h2m : (2 * ((m + 1 : ℕ) : ℤ) : ℤ) ≡ 0 [ZMOD 4] := by
-          rw [Int.modEq_iff_dvd]; omega
-        exact hstep.trans (by
-          have := (Int.ModEq.refl 3).add (h2m.mul_right 1)
-          simpa using this)
-      · have h2a : (m + 2) % 4 = 0 := by omega
-        have h2b : (m + 1) % 4 = 3 := by omega
-        rw [h2a]
-        rw [h2, h2b] at hstep
-        simp only [show ¬((2 : ℕ) < 2) by decide, show ¬((3 : ℕ) < 2) by decide,
-          show (0 : ℕ) < 2 by decide, ↓reduceIte] at hstep ⊢
-        have h2m : (2 * ((m + 1 : ℕ) : ℤ) : ℤ) ≡ 2 [ZMOD 4] := by
-          rw [Int.modEq_iff_dvd]; omega
-        exact hstep.trans (by
-          have htmp : 3 + 2 * ((m + 1 : ℕ) : ℤ) * 3 ≡ 3 + 2 * 3 [ZMOD 4] :=
-            (Int.ModEq.refl 3).add (h2m.mul_right 3)
-          exact htmp.trans (by decide : (3 + 2 * 3 : ℤ) ≡ 1 [ZMOD 4]))
-      · have h3a : (m + 2) % 4 = 1 := by omega
-        have h3b : (m + 1) % 4 = 0 := by omega
-        rw [h3a]
-        rw [h3, h3b] at hstep
-        simp only [show ¬((3 : ℕ) < 2) by decide, show (0 : ℕ) < 2 by decide,
-          show (1 : ℕ) < 2 by decide, ↓reduceIte] at hstep ⊢
-        have h2m : (2 * ((m + 1 : ℕ) : ℤ) : ℤ) ≡ 0 [ZMOD 4] := by
-          rw [Int.modEq_iff_dvd]; omega
-        exact hstep.trans (by
-          have := (Int.ModEq.refl 1).add (h2m.mul_right 3)
-          simpa using this)
-
-/-! ### Formal power series verification that `aSeq` satisfies `A(x)^2 * cos(sqrt(2)*x) = 1` -/
+      refine hstep.trans ?_
+      rw [Int.modEq_iff_dvd]
+      split_ifs <;> omega
 
 private noncomputable def psDeriv (F : PowerSeries ℚ) : PowerSeries ℚ :=
   PowerSeries.mk fun n => ((n + 1 : ℕ) : ℚ) * PowerSeries.coeff (n + 1) F

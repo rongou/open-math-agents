@@ -29,27 +29,39 @@
 build_open_paths() {
   local queue=$1 out=$2 nums=() refs=() n a c mb sha ref chunk=() deadline left rc kept files diff_deadline i t step order
   local -A unread=()
+  local t0_map=$(date +%s)
   [[ -r $queue ]] || { echo "open batches map: the list $queue cannot be read" >&2; return 1; }
   : > "$out" && : > "$out.missing" && : > "$out.nohead" && rm -f "$out.partial" ||
     { echo "open batches map: cannot write $out" >&2; return 1; }
   while read -r n a c; do [[ $n =~ ^[1-9][0-9]*$ ]] && { nums+=("$n"); refs+=("refs/pull/$n/head"); }; done < "$queue"
   (( ${#nums[@]} )) || return 0
-  # the heads, in parts of BATCH_MAP_LS_CHUNK refs, each tried twice: one ls-remote of ~3,000 refs can pass 2 minutes
-  # under load, and it voided the whole map (3 Dec). A part still not read leaves its batches "not read" (missing,
-  # the map partial); the rest of the map stands.
-  step=${BATCH_MAP_LS_CHUNK:-400}; [[ $step =~ ^[1-9][0-9]*$ ]] || step=400
+  # the heads: ONE listing of refs/pull/*/head, joined here with the queue. `git ls-remote origin <ref>...` sends no
+  # ref-prefix (patterns are tail-matched), so every call downloads GitHub's whole advertisement (~276k pull heads,
+  # ~20 MB) and matches each ref against every pattern on the client: the old 400-ref chunks cost ~32 full
+  # advertisements per map (12.8k batches) and the client CPU that made "~3,000 refs pass 2 minutes". Tried twice; a
+  # failure leaves every batch "not read" (missing, the map partial), as a failed chunk did.
   : > "$out.heads" || return 1
-  for (( i = 0; i < ${#refs[@]}; i += step )); do
-    for t in 1 2; do
-      timeout "${BATCH_MAP_LS_SECONDS:-120}" git -C "$WS" ls-remote origin "${refs[@]:i:step}" > "$out.heads.part" && break
-      rm -f "$out.heads.part"; (( t < 2 )) && sleep "${BATCH_MAP_RETRY_SLEEP:-10}"
-    done
-    if [[ -f $out.heads.part ]]; then cat "$out.heads.part" >> "$out.heads" || return 1; rm -f "$out.heads.part"
-    else
-      echo "open batches map: the heads of $(( ${#refs[@]} - i < step ? ${#refs[@]} - i : step )) batches could not be listed (2 tries): not read this pass" >&2
-      for n in "${nums[@]:i:step}"; do unread[$n]=1; done; : > "$out.partial"
+  local listed=0
+  for t in 1 2; do
+    if timeout "${BATCH_MAP_LS_SECONDS:-180}" git -C "$WS" ls-remote --refs origin 'refs/pull/*/head' > "$out.heads.all"; then
+      listed=1; break
     fi
+    rm -f "$out.heads.all"; (( t < 2 )) && sleep "${BATCH_MAP_RETRY_SLEEP:-10}"
   done
+  if (( listed )); then
+    # (in the queue's order: the fetches below take the heads in this order while the budget lasts, so the oldest
+    # batches stay first; GitHub's listing is in name order, where #99999 comes after #276000. The chunks kept the
+    # queue's order between chunks only, each chunk's heads in name order)
+    printf '%s\n' "${refs[@]}" > "$out.want" || return 1
+    awk -F'\t' 'FILENAME == ARGV[1] { if (!($0 in want)) { want[$0] = 1; ord[++k] = $0 }; next }
+      ($2 in want) && !($2 in line) { line[$2] = $0 }
+      END { for (i = 1; i <= k; i++) if (ord[i] in line) print line[ord[i]] }' "$out.want" "$out.heads.all" > "$out.heads" ||
+      return 1
+    rm -f "$out.heads.all" "$out.want"
+  else
+    echo "open batches map: the heads of ${#refs[@]} batches could not be listed (2 tries): not read this pass" >&2
+    for n in "${nums[@]}"; do unread[$n]=1; done; : > "$out.partial"
+  fi
   # main, tried 3 times (one slow answer from GitHub must not void the whole map), fetched after the heads: a head
   # pushed onto a newer main while they were listed then has its merge-base on the main read here
   for t in 1 2 3; do
@@ -93,12 +105,25 @@ build_open_paths() {
   local GIT_NO_LAZY_FETCH=1; export GIT_NO_LAZY_FETCH
   # fetch what this checkout does not have yet, 50 heads at a time, while the budget lasts (a head whose files are kept
   # needs no fetch: its entry is read below)
+  # which heads this checkout already has: one git cat-file for all of them (was one git per head: ~4,000-8,000 runs
+  # a pass), and their refs in one update-ref. A head whose check fails is fetched below, as before.
+  local -A here=() head_of=()
+  local t_start=$(date +%s) t_fetch t_read
+  while read -r sha ref; do [[ $sha =~ ^[0-9a-f]{40}$ ]] && { n=${ref#refs/pull/}; n=${n%/head}; head_of[$n]=$sha; }; done < "$out.heads"
+  awk '$1 ~ /^[0-9a-f]{40}$/ { print $1 }' "$out.heads" | sort -u |
+    GIT_NO_LAZY_FETCH=1 timeout 120 git -C "$WS" cat-file --batch-check='%(objectname) %(objecttype)' 2>/dev/null > "$out.here" || : > "$out.here"
+  while read -r sha t; do [[ $t == commit ]] && here[$sha]=1; done < "$out.here"
+  rm -f "$out.here"
   while read -r sha ref; do
     n=${ref#refs/pull/}; n=${n%/head}
     [[ -n ${good[$sha]:-} ]] && continue
+    [[ -n ${here[$sha]:-} ]] && printf 'update refs/batch/open/%s %s\n' "$n" "$sha"
+  done < "$out.heads" | git -C "$WS" update-ref --stdin 2>/dev/null || true
+  while read -r sha ref; do
+    n=${ref#refs/pull/}; n=${n%/head}
+    [[ -n ${good[$sha]:-} || -n ${here[$sha]:-} ]] && continue
     # GIT_NO_LAZY_FETCH: $WS is a partial clone, where a missing object makes git fetch it from origin one by one, with
     # no time limit (37 silent minutes on 1 Dec, ~950 heads); a head not here is fetched below, in chunks, under the budget
-    if GIT_NO_LAZY_FETCH=1 git -C "$WS" cat-file -e "$sha^{commit}" 2>/dev/null; then git -C "$WS" update-ref "refs/batch/open/$n" "$sha"; continue; fi
     chunk+=("+$ref:refs/batch/open/$n")
     if (( ${#chunk[@]} >= 50 )); then
       left=$(( deadline - $(date +%s) )); (( left > 10 )) || { : > "$out.partial"; break; }
@@ -111,15 +136,24 @@ build_open_paths() {
     if (( left > 10 )); then timeout "$left" git -C "$WS" fetch -q --no-tags origin "${chunk[@]}" 2>/dev/null || : > "$out.partial"
     else : > "$out.partial"; fi
   fi
-  local used=0 fresh=0
+  local used=0 fresh=0 line np k
+  t_fetch=$(date +%s)
   diff_deadline=$(( $(date +%s) + ${BATCH_MAP_DIFF_SECONDS:-600} ))
   while read -r n a c; do
     [[ $n =~ ^[1-9][0-9]*$ ]] || continue
     if [[ -n ${unread[$n]:-} ]]; then echo "$n" >> "$out.missing"; continue; fi   # its head could not be listed
-    sha=$(awk -v r="refs/pull/$n/head" '$2 == r { print $1; exit }' "$out.heads")
+    sha=${head_of[$n]:-}   # (looked up in memory: was one awk over every head per batch)
     if [[ -z $sha ]]; then echo "$n" >> "$out.nohead"; continue; fi   # no head on GitHub: it cannot land
     if [[ -n ${good[$sha]:-} ]]; then   # read before (this job or an earlier one) and still right: its files, as then
-      awk -v n="$n" -v a="$a" -v c="${c:-}" 'FNR > 2 && $0 != "oma-open-map end" { print $0 "\t" n "\t" a "\t" c }' "$kept/$sha" >> "$out" || return 1
+      # (read here, no process per batch: _open_map_valid found the entry whole, its paths lines 3 to the end line)
+      # (its P path lines exactly, the count in its header, which _open_map_valid checked: a file named "oma-open-map end"
+      # is a path like any other; a write that fails fails the map)
+      { read -r _ _ _ _ np && read -r _ && [[ $np =~ ^[0-9]{1,9}$ ]] || return 1
+        np=$(( 10#$np ))   # (decimal, as _open_map_valid's awk reads it: "010" is 10, not octal 8)
+        for (( k = 0; k < np; k++ )); do
+          IFS= read -r line || return 1
+          printf '%s\t%s\t%s\t%s\n' "$line" "$n" "$a" "${c:-}" || return 1
+        done; } < "$kept/$sha" >> "$out" || return 1
       used=$(( used + 1 )); continue
     fi
     if (( $(date +%s) > diff_deadline )); then echo "$n" >> "$out.missing"; : > "$out.partial"; continue; fi   # out of time: not covered
@@ -138,7 +172,8 @@ build_open_paths() {
     _open_map_entry "$kept" "$sha" "$mb" "$files" && fresh=$(( fresh + 1 ))
     [[ -z $files ]] || awk -v n="$n" -v a="$a" -v c="${c:-}" 'NF { print $0 "\t" n "\t" a "\t" c }' <<< "$files" >> "$out" || return 1
   done < "$order"
-  echo "open batches map: $used heads from the kept file lists, $fresh read now" >&2
+  t_read=$(date +%s)
+  echo "open batches map: $used heads from the kept file lists, $fresh read now (heads listed and checked $(( t_start - t0_map ))s, fetched $(( t_fetch - t_start ))s, read $(( t_read - t_fetch ))s)" >&2
   [[ -s $out.missing ]] && echo "open batches with a head not in the map this pass (not fetched in time): $(wc -l < "$out.missing")" >&2
   [[ -s $out.nohead ]] && echo "open batches with no head on GitHub, or a head sharing no history with main (cannot land, not mapped): $(wc -l < "$out.nohead")" >&2
   unset GIT_NO_LAZY_FETCH
@@ -185,7 +220,7 @@ _open_map_valid() {
     xargs -0 -r awk '
       function done_() { if (cur != "" && ok && nlines == np + 3 && last == "oma-open-map end") print cur, mb, roots }
       FNR == 1 { done_(); cur = FILENAME; sub(/.*\//, "", cur); nlines = 1; last = ""
-        ok = (NF == 5 && $1 == "oma-open-map" && $2 == "3" && $3 ~ /^[0-9a-f]{40}$/ && $4 ~ /^[0-9]+$/ && $5 ~ /^[0-9]+$/)
+        ok = (NF == 5 && $1 == "oma-open-map" && $2 == "3" && $3 ~ /^[0-9a-f]{40}$/ && $4 ~ /^(0|[1-9][0-9]*)$/ && $5 ~ /^(0|[1-9][0-9]*)$/ && length($4) <= 9 && length($5) <= 9)
         mb = $3; nr = $4 + 0; np = $5 + 0; roots = ""; next }
       { nlines++; last = $0 }
       FNR == 2 { if ($1 != "roots" || NF != nr + 1) ok = 0; for (i = 2; i <= NF; i++) { if ($i !~ /^[0-9a-f]{40}$/) ok = 0; roots = roots " " $i } next }
@@ -767,6 +802,20 @@ merger_push_ok() {
   (( merger_push_s >= 10 )) || { merger_push_s=150; return 1; }
   (( merger_push_s <= 150 )) || merger_push_s=150
 }
+
+# A landing's own cap on its waits for the merger's turn: BATCH_LAND_YIELD_CAP (600) seconds from its FIRST real wait
+# (land_yield_stamp), then it pushes as outside any turn (0: no cap of its own, the 90 waits' cap alone, as before).
+# merger_yield_for counts its BATCH_MERGER_YIELD from the newest group it saw, so with groups ~3 min apart it never ran
+# out, and a landing that missed the 45 s opening (its fetch and plan take longer) waited until the 90-wait cap, ~35 min
+# (12 Dec: the site lanes, fixed by the same cap in tools/site_batch.sh: [site] 38 -> 98 files/h the next hour). No
+# wait yet (an opening, a push gap, a starved or idle merger) uses none of it. land_yield_t0: the caller's, 0 per landing.
+land_yield_capped() {  # 0 while this landing may still wait
+  local y=${BATCH_LAND_YIELD_CAP:-600}
+  [[ $y =~ ^[0-9]{1,5}$ ]] || y=600
+  (( 10#$y > 0 && ${land_yield_t0:-0} > 0 )) || return 0
+  (( $(date +%s) - land_yield_t0 < 10#$y ))
+}
+land_yield_stamp() { (( ${land_yield_t0:-0} > 0 )) || land_yield_t0=$(date +%s); }
 
 # The ids flagged in the review files the merger reads (tools/flagged_hold.sh) at commit $1, one per line, in a file
 # (cached per commit). Fails when a review file is in that tree but cannot be read: the batch job's blob-less clone reads

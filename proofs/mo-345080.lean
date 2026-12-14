@@ -1,962 +1,672 @@
 import OMAStatements.S_mo_345080
 
-namespace OMA.P_mo_345080
+namespace OMA
+namespace S_mo_345080_Proof
 
 open OMA.S_mo_345080
+open SimpleGraph
 
-section TreeBasics
+section TreeHelpers
 
-open Classical
+variable {V : Type*} {G : SimpleGraph V}
 
-variable {V : Type*} {T : SimpleGraph V}
+/-- Take the first `m` steps of a walk `p`, landing at `p.getVert m`. -/
+def walkTake : {u v : V} → (p : G.Walk u v) → (m : ℕ) → G.Walk u (p.getVert m)
+  | _, _, .nil, _ => .nil
+  | _, _, .cons _ _, 0 => .nil
+  | _, _, .cons h p, m + 1 => .cons h (walkTake p m)
 
-private lemma getElem_support_eq_getVert {a b : V} (w : T.Walk a b) {i : ℕ}
-    (hi : i < w.support.length) :
-    w.support[i]'hi = w.getVert i := by
-  induction w generalizing i with
+lemma mem_support_walkTake {u v : V} (p : G.Walk u v) (m : ℕ) {x : V}
+    (hx : x ∈ (walkTake p m).support) : ∃ i ≤ m, p.getVert i = x := by
+  induction p generalizing m with
   | nil =>
-    cases i with
-    | zero => rfl
-    | succ i' => simp at hi
-  | @cons x y z hxy w' ih =>
-    cases i with
-    | zero => rfl
-    | succ i' =>
-      simp only [SimpleGraph.Walk.support_cons, List.getElem_cons_succ,
-        SimpleGraph.Walk.getVert_cons_succ]
-      exact ih (by simp only [SimpleGraph.Walk.support_cons, List.length_cons] at hi; omega)
+    simp [walkTake] at hx
+    exact ⟨0, Nat.zero_le _, by simp [hx]⟩
+  | cons h p ih =>
+    cases m with
+    | zero =>
+      change x ∈ (Walk.nil : G.Walk _ _).support at hx
+      rw [Walk.support_nil, List.mem_singleton] at hx
+      exact ⟨0, le_rfl, hx.symm⟩
+    | succ m =>
+      simp [walkTake] at hx
+      rcases hx with rfl | hx
+      · exact ⟨0, Nat.zero_le _, rfl⟩
+      · obtain ⟨i, hi, rfl⟩ := ih m hx
+        exact ⟨i + 1, Nat.succ_le_succ hi, rfl⟩
 
-private lemma idxOf_getElem_le {α : Type*} [DecidableEq α] (l : List α) {i : ℕ} (hi : i < l.length) :
-    l.idxOf (l[i]'hi) ≤ i := by
-  induction l generalizing i with
-  | nil => simp at hi
-  | cons a t ih =>
-    cases i with
-    | zero => simp
-    | succ i' =>
-      simp only [List.getElem_cons_succ, List.idxOf_cons]
-      cases h : (a == t[i']'(by simpa using hi))
-      · simp only [cond_false]
-        exact Nat.succ_le_succ (ih (by simpa using hi))
-      · simp only [cond_true]
-        exact Nat.zero_le _
-
-private lemma idxOf_map_of_injective {α β : Type*} [DecidableEq α] [DecidableEq β]
-    {f : α → β} (hf : Function.Injective f) (l : List α) (a : α) :
-    (l.map f).idxOf (f a) = l.idxOf a := by
-  induction l with
-  | nil => rfl
-  | cons x t ih =>
-    simp only [List.map_cons, List.idxOf_cons]
-    by_cases h : x = a
-    · subst h; simp
-    · have hne : f x ≠ f a := fun heq => h (hf heq)
-      have h1 : (x == a) = false := beq_false_of_ne h
-      have h2 : (f x == f a) = false := beq_false_of_ne hne
-      simp [h1, h2, ih]
-
-private lemma getVert_concat_length {a b c : V} (p : T.Walk a b) (h : T.Adj b c) :
-    (p.concat h).getVert p.length = b := by
+lemma getVert_concat_length {u v w : V} (p : G.Walk u v) (h : G.Adj v w) :
+    (p.concat h).getVert p.length = v := by
   induction p with
   | nil => rfl
-  | @cons x y z hxy p' ih =>
-    simpa [SimpleGraph.Walk.concat_cons, SimpleGraph.Walk.getVert_cons_succ] using ih h
+  | cons h' p ih =>
+    change (Walk.cons h' (p.concat h)).getVert (p.length + 1) = _
+    exact ih h
 
-private noncomputable def treePath (hT : T.IsTree) (u v : V) : T.Walk u v :=
-  (hT.existsUnique_path u v).choose
+end TreeHelpers
 
-private lemma treePath_isPath (hT : T.IsTree) (u v : V) : (treePath hT u v).IsPath :=
-  (hT.existsUnique_path u v).choose_spec.1
+section WalkData
 
-private lemma treePath_unique (hT : T.IsTree) {u v : V} (p : T.Walk u v) (hp : p.IsPath) :
-    p = treePath hT u v :=
-  (hT.existsUnique_path u v).choose_spec.2 p hp
+variable {k d : ℕ}
 
-private noncomputable def treeDepth (hT : T.IsTree) (r v : V) : ℕ :=
-  (treePath hT r v).length
+noncomputable def pos (w : TreeWalk k d) (i : ℕ) : Fin w.n.val :=
+  w.walk.getVert i
 
-private lemma treeDepth_self (hT : T.IsTree) (r : V) : treeDepth hT r r = 0 := by
-  unfold treeDepth
-  rw [← treePath_unique hT .nil SimpleGraph.Walk.IsPath.nil]
+lemma pos_zero (w : TreeWalk k d) : pos w 0 = w.root :=
+  w.walk.getVert_zero
+
+lemma pos_end (w : TreeWalk k d) : pos w (2 * k) = w.root := by
+  have h := w.walk.getVert_length
+  rw [w.length_eq] at h
+  exact h
+
+lemma adj_pos_succ (w : TreeWalk k d) {i : ℕ} (hi : i < 2 * k) :
+    w.T.Adj (pos w i) (pos w (i + 1)) := by
+  apply w.walk.adj_getVert_succ
+  rw [w.length_eq]
+  exact hi
+
+noncomputable def pathOf (w : TreeWalk k d) (v : Fin w.n.val) : w.T.Walk w.root v :=
+  (w.isTree.existsUnique_path w.root v).choose
+
+lemma pathOf_isPath (w : TreeWalk k d) (v : Fin w.n.val) : (pathOf w v).IsPath :=
+  (w.isTree.existsUnique_path w.root v).choose_spec.1
+
+lemma pathOf_unique (w : TreeWalk k d) {v : Fin w.n.val} (p : w.T.Walk w.root v)
+    (hp : p.IsPath) : p = pathOf w v :=
+  (w.isTree.existsUnique_path w.root v).choose_spec.2 p hp
+
+noncomputable def depth (w : TreeWalk k d) (v : Fin w.n.val) : ℕ :=
+  (pathOf w v).length
+
+lemma depth_root (w : TreeWalk k d) : depth w w.root = 0 := by
+  unfold depth
+  rw [← pathOf_unique w Walk.nil Walk.IsPath.nil]
   rfl
 
-private lemma treeDepth_adj (hT : T.IsTree) (r : V) {u v : V} (h : T.Adj u v) :
-    treeDepth hT r v = treeDepth hT r u + 1 ∨ treeDepth hT r u = treeDepth hT r v + 1 := by
-  by_cases hv : v ∈ (treePath hT r u).support
+lemma pathOf_adj_cases (w : TreeWalk k d) {u v : Fin w.n.val} (h : w.T.Adj u v) :
+    (pathOf w v = (pathOf w u).concat h ∧ depth w v = depth w u + 1) ∨
+    (pathOf w u = (pathOf w v).concat h.symm ∧ depth w u = depth w v + 1) := by
+  by_cases hv : v ∈ (pathOf w u).support
   · right
-    have hp := treePath_isPath hT r u
-    have htake : ((treePath hT r u).takeUntil v hv).IsPath := hp.takeUntil hv
-    have hdrop : ((treePath hT r u).dropUntil v hv).IsPath := hp.dropUntil hv
-    have heq1 : (treePath hT r u).takeUntil v hv = treePath hT r v :=
-      treePath_unique hT _ htake
-    have hedge : (SimpleGraph.Walk.cons h.symm .nil).IsPath := by
-      simp [SimpleGraph.Walk.cons_isPath_iff, h.ne']
-    have heq2 : (treePath hT r u).dropUntil v hv = SimpleGraph.Walk.cons h.symm .nil := by
-      rw [treePath_unique hT _ hdrop, treePath_unique hT _ hedge]
-    have hspec := SimpleGraph.Walk.take_spec (treePath hT r u) hv
-    have hlen := congrArg SimpleGraph.Walk.length hspec
-    rw [SimpleGraph.Walk.length_append, heq1, heq2] at hlen
-    exact hlen.symm
+    have hp_take : ((pathOf w u).takeUntil v hv).IsPath := (pathOf_isPath w u).takeUntil hv
+    have hp_drop : ((pathOf w u).dropUntil v hv).IsPath := (pathOf_isPath w u).dropUntil hv
+    have htake : (pathOf w u).takeUntil v hv = pathOf w v := pathOf_unique w _ hp_take
+    have hcons_path : (Walk.cons h.symm Walk.nil).IsPath :=
+      Walk.IsPath.cons Walk.IsPath.nil (by simp [h.symm.ne])
+    have hdrop : (pathOf w u).dropUntil v hv = Walk.cons h.symm Walk.nil :=
+      (w.isTree.existsUnique_path v u).unique hp_drop hcons_path
+    have hspec : ((pathOf w u).takeUntil v hv).append ((pathOf w u).dropUntil v hv) =
+        pathOf w u := Walk.take_spec _ hv
+    rw [htake, hdrop, ← Walk.concat_eq_append] at hspec
+    refine ⟨hspec.symm, ?_⟩
+    unfold depth
+    rw [← hspec, Walk.length_concat]
   · left
-    have hcat : ((treePath hT r u).concat h).IsPath :=
-      (treePath_isPath hT r u).concat hv h
-    have heq : (treePath hT r u).concat h = treePath hT r v :=
-      treePath_unique hT _ hcat
-    unfold treeDepth
-    rw [← heq, SimpleGraph.Walk.length_concat]
+    have hcat : ((pathOf w u).concat h).IsPath :=
+      (Walk.concat_isPath_iff h).2 ⟨pathOf_isPath w u, hv⟩
+    have huniq : (pathOf w u).concat h = pathOf w v := pathOf_unique w _ hcat
+    refine ⟨huniq.symm, ?_⟩
+    unfold depth
+    rw [← huniq, Walk.length_concat]
 
-private lemma not_mem_treePath_of_depth_lt (hT : T.IsTree) (r : V) {u v : V}
-    (hlt : treeDepth hT r v < treeDepth hT r u) : u ∉ (treePath hT r v).support := by
-  intro hu
-  have htake := (treePath_isPath hT r v).takeUntil hu
-  have heq := treePath_unique hT _ htake
-  have hle : ((treePath hT r v).takeUntil u hu).length ≤ (treePath hT r v).length := by
-    have hspec := SimpleGraph.Walk.take_spec (treePath hT r v) hu
-    have hlen := congrArg SimpleGraph.Walk.length hspec
-    rw [SimpleGraph.Walk.length_append] at hlen
+lemma depth_adj_cases (w : TreeWalk k d) {u v : Fin w.n.val} (h : w.T.Adj u v) :
+    depth w v = depth w u + 1 ∨ depth w u = depth w v + 1 := by
+  rcases pathOf_adj_cases w h with ⟨_, h1⟩ | ⟨_, h2⟩
+  · exact Or.inl h1
+  · exact Or.inr h2
+
+lemma parent_unique (w : TreeWalk k d) {u₁ u₂ v : Fin w.n.val}
+    (h₁ : w.T.Adj u₁ v) (h₂ : w.T.Adj u₂ v)
+    (d₁ : depth w v = depth w u₁ + 1) (d₂ : depth w v = depth w u₂ + 1) :
+    u₁ = u₂ := by
+  have hp₁ : pathOf w v = (pathOf w u₁).concat h₁ := by
+    rcases pathOf_adj_cases w h₁ with ⟨hp, _⟩ | ⟨_, hd⟩
+    · exact hp
+    · omega
+  have hp₂ : pathOf w v = (pathOf w u₂).concat h₂ := by
+    rcases pathOf_adj_cases w h₂ with ⟨hp, _⟩ | ⟨_, hd⟩
+    · exact hp
+    · omega
+  have hlen : (pathOf w u₁).length = (pathOf w u₂).length := by
+    unfold depth at d₁ d₂
     omega
-  rw [heq] at hle
-  exact absurd hle (not_le_of_gt hlt)
+  have hgv₁ : (pathOf w v).getVert (pathOf w u₁).length = u₁ := by
+    rw [hp₁]
+    exact getVert_concat_length (pathOf w u₁) h₁
+  have hgv₂ : (pathOf w v).getVert (pathOf w u₂).length = u₂ := by
+    rw [hp₂]
+    exact getVert_concat_length (pathOf w u₂) h₂
+  rw [← hgv₁, hlen, hgv₂]
 
-private lemma treePath_concat_of_depth_succ (hT : T.IsTree) (r : V) {u v : V}
-    (h : T.Adj u v) (hd : treeDepth hT r u = treeDepth hT r v + 1) :
-    (treePath hT r v).concat h.symm = treePath hT r u := by
-  have hu : u ∉ (treePath hT r v).support :=
-    not_mem_treePath_of_depth_lt hT r (by omega)
-  exact treePath_unique hT _ ((treePath_isPath hT r v).concat hu h.symm)
+lemma firstVisit_parent (w : TreeWalk k d) {s₀ : ℕ} (hs₀_pos : 0 < s₀) (hs₀_le : s₀ ≤ 2 * k)
+    (hmin : ∀ s < s₀, pos w s ≠ pos w s₀) :
+    w.T.Adj (pos w (s₀ - 1)) (pos w s₀) ∧
+      depth w (pos w s₀) = depth w (pos w (s₀ - 1)) + 1 := by
+  have hlt : s₀ - 1 < 2 * k := by omega
+  have hadj : w.T.Adj (pos w (s₀ - 1)) (pos w s₀) := by
+    have := adj_pos_succ w hlt
+    rwa [show s₀ - 1 + 1 = s₀ by omega] at this
+  refine ⟨hadj, ?_⟩
+  let q := walkTake w.walk (s₀ - 1)
+  have hp : pathOf w (pos w (s₀ - 1)) = q.toPath.1 :=
+    (pathOf_unique w q.toPath.1 q.toPath.2).symm
+  have hnotmem : pos w s₀ ∉ (pathOf w (pos w (s₀ - 1))).support := by
+    rw [hp]
+    intro hmem
+    have hmem' : pos w s₀ ∈ q.support := Walk.support_toPath_subset_support q hmem
+    obtain ⟨i, hi, heq⟩ := mem_support_walkTake w.walk (s₀ - 1) hmem'
+    exact hmin i (by omega) heq
+  rcases pathOf_adj_cases w hadj with ⟨_, hd⟩ | ⟨hpeq, _⟩
+  · exact hd
+  · exfalso
+    have hmem : pos w s₀ ∈ (pathOf w (pos w (s₀ - 1))).support := by
+      rw [hpeq]
+      simp [Walk.support_concat]
+    exact hnotmem hmem
 
-private lemma parent_unique (hT : T.IsTree) (r : V) {u v₁ v₂ : V}
-    (h₁ : T.Adj u v₁) (h₂ : T.Adj u v₂)
-    (hd₁ : treeDepth hT r u = treeDepth hT r v₁ + 1)
-    (hd₂ : treeDepth hT r u = treeDepth hT r v₂ + 1) : v₁ = v₂ := by
-  have hp₁ := treePath_concat_of_depth_succ hT r h₁ hd₁
-  have hp₂ := treePath_concat_of_depth_succ hT r h₂ hd₂
-  have heq : (treePath hT r v₁).concat h₁.symm = (treePath hT r v₂).concat h₂.symm :=
-    hp₁.trans hp₂.symm
-  have hlen : (treePath hT r v₁).length = (treePath hT r v₂).length := by
-    unfold treeDepth at hd₁ hd₂; omega
-  have hgv := congrArg (fun p => p.getVert (treePath hT r v₁).length) heq
-  rw [getVert_concat_length, hlen, getVert_concat_length] at hgv
-  exact hgv
+noncomputable def upSet (w : TreeWalk k d) : Finset (Fin (2 * k)) := by
+  classical
+  exact Finset.univ.filter (fun t : Fin (2 * k) =>
+    depth w (pos w (t.val + 1)) = depth w (pos w t.val) + 1)
 
-private lemma treeDepth_iso {W : Type*} {T₁ : SimpleGraph V} {T₂ : SimpleGraph W}
-    (hT₁ : T₁.IsTree) (hT₂ : T₂.IsTree) (e : T₁ ≃g T₂) (r v : V) :
-    treeDepth hT₂ (e r) (e v) = treeDepth hT₁ r v := by
-  have hp : ((treePath hT₁ r v).map e.toHom).IsPath :=
-    (treePath_isPath hT₁ r v).map e.injective
-  have heq := treePath_unique hT₂ _ hp
-  change (treePath hT₂ (e.toHom r) (e.toHom v)).length = (treePath hT₁ r v).length
-  rw [← heq, SimpleGraph.Walk.length_map]
-
-private lemma adj_mem_edges_of_mem_support (hT : T.IsTree) {a b u v : V}
-    (w : T.Walk a b) (hu : u ∈ w.support) (hv : v ∈ w.support) (hadj : T.Adj u v) :
-    s(u, v) ∈ w.edges := by
-  let w₁ := w.dropUntil u hu
-  by_cases hv₁ : v ∈ w₁.support
-  · let w₂ := w₁.takeUntil v hv₁
-    have hpath : (SimpleGraph.Walk.cons hadj .nil).IsPath := by
-      simp [SimpleGraph.Walk.cons_isPath_iff, hadj.ne]
-    have htp : w₂.toPath.1 = SimpleGraph.Walk.cons hadj .nil := by
-      rw [treePath_unique hT w₂.toPath.1 w₂.toPath.2, treePath_unique hT _ hpath]
-    have hmem : s(u, v) ∈ w₂.toPath.1.edges := by
-      rw [htp]
-      simp
-    have hsub1 := SimpleGraph.Walk.edges_toPath_subset_edges w₂ hmem
-    have hspec2 := SimpleGraph.Walk.take_spec w₁ hv₁
-    have hsub2 : s(u, v) ∈ w₁.edges := by
-      rw [← hspec2, SimpleGraph.Walk.edges_append]
-      exact List.mem_append_left _ hsub1
-    have hspec1 := SimpleGraph.Walk.take_spec w hu
-    rw [← hspec1, SimpleGraph.Walk.edges_append]
-    exact List.mem_append_right _ hsub2
-  · have hspec1 := SimpleGraph.Walk.take_spec w hu
-    have hv₀ : v ∈ (w.takeUntil u hu).support := by
-      rw [← hspec1, SimpleGraph.Walk.support_append] at hv
-      rcases List.mem_append.mp hv with h | h
-      · exact h
-      · exact absurd (List.mem_of_mem_tail h) hv₁
-    let w₂ := (w.takeUntil u hu).dropUntil v hv₀
-    have hpath : (SimpleGraph.Walk.cons hadj.symm .nil).IsPath := by
-      simp [SimpleGraph.Walk.cons_isPath_iff, hadj.ne']
-    have htp : w₂.toPath.1 = SimpleGraph.Walk.cons hadj.symm .nil := by
-      rw [treePath_unique hT w₂.toPath.1 w₂.toPath.2, treePath_unique hT _ hpath]
-    have hmem : s(u, v) ∈ w₂.toPath.1.edges := by
-      rw [htp]
-      simp [Sym2.eq_swap]
-    have hsub1 := SimpleGraph.Walk.edges_toPath_subset_edges w₂ hmem
-    have hspec2 := SimpleGraph.Walk.take_spec (w.takeUntil u hu) hv₀
-    have hsub2 : s(u, v) ∈ (w.takeUntil u hu).edges := by
-      rw [← hspec2, SimpleGraph.Walk.edges_append]
-      exact List.mem_append_right _ hsub1
-    rw [← hspec1, SimpleGraph.Walk.edges_append]
-    exact List.mem_append_left _ hsub2
-
-private lemma exists_step_of_mem_edges {a b u v : V} (w : T.Walk a b) (h : s(u, v) ∈ w.edges) :
-    ∃ j < w.length,
-      (w.getVert j = u ∧ w.getVert (j + 1) = v) ∨ (w.getVert j = v ∧ w.getVert (j + 1) = u) := by
-  induction w with
-  | nil => simp at h
-  | @cons x y z hxy w' ih =>
-    simp only [SimpleGraph.Walk.edges_cons, List.mem_cons] at h
-    rcases h with hhead | htail
-    · refine ⟨0, Nat.succ_pos _, ?_⟩
-      simp only [SimpleGraph.Walk.getVert_zero, SimpleGraph.Walk.getVert_cons_succ]
-      rw [Sym2.eq_iff] at hhead
-      rcases hhead with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact Or.inl ⟨rfl, rfl⟩
-      · exact Or.inr ⟨rfl, rfl⟩
-    · rcases ih htail with ⟨j, hj, hstep⟩
-      refine ⟨j + 1, Nat.succ_lt_succ hj, ?_⟩
-      simpa [SimpleGraph.Walk.getVert_cons_succ] using hstep
-
-private lemma walk_take_getVert {a b : V} (w : T.Walk a b) (t : ℕ) (ht : t ≤ w.length) :
-    ∃ w' : T.Walk a (w.getVert t), w'.length = t ∧ ∀ i ≤ t, w'.getVert i = w.getVert i := by
-  induction w generalizing t with
-  | nil =>
-    have ht0 : t = 0 := Nat.eq_zero_of_le_zero ht
-    subst ht0
-    exact ⟨.nil, rfl, fun i hi => by have := Nat.eq_zero_of_le_zero hi; subst this; rfl⟩
-  | @cons x y z hxy w' ih =>
-    cases t with
-    | zero =>
-      exact ⟨.nil, rfl, fun i hi => by have := Nat.eq_zero_of_le_zero hi; subst this; rfl⟩
-    | succ t' =>
-      rcases ih t' (Nat.le_of_succ_le_succ ht) with ⟨p, hplen, hpgv⟩
-      refine ⟨.cons hxy p, by simp [hplen], fun i hi => ?_⟩
-      cases i with
-      | zero => rfl
-      | succ i' => simpa [SimpleGraph.Walk.getVert_cons_succ] using hpgv i' (Nat.le_of_succ_le_succ hi)
-
-end TreeBasics
-
-section Encoding
-
-open Classical
-
-private lemma orderIsoOfFin_val_congr {n k : ℕ} {S₁ S₂ : Finset (Fin n)}
-    (h : S₁ = S₂) (h₁ : S₁.card = k) (h₂ : S₂.card = k) (j : Fin k) :
-    (S₁.orderIsoOfFin h₁ j).val = (S₂.orderIsoOfFin h₂ j).val := by
-  subst h; rfl
-
-private def firstIdx {k d : ℕ} (X : TreeWalk k d) (v : Fin X.n.val) : ℕ :=
-  X.walk.support.idxOf v
-
-private lemma getVert_firstIdx {k d : ℕ} (X : TreeWalk k d) (v : Fin X.n.val) :
-    X.walk.getVert (firstIdx X v) = v := by
-  have hmem := X.support_surj v
-  have hlt : firstIdx X v < X.walk.support.length := List.idxOf_lt_length_of_mem hmem
-  rw [← getElem_support_eq_getVert X.walk hlt]
-  exact List.getElem_idxOf hlt
-
-private lemma firstIdx_le_length {k d : ℕ} (X : TreeWalk k d) (v : Fin X.n.val) :
-    firstIdx X v ≤ 2 * k := by
-  have hlt : firstIdx X v < X.walk.support.length := List.idxOf_lt_length_of_mem (X.support_surj v)
-  rw [SimpleGraph.Walk.length_support, X.length_eq] at hlt
+lemma card_upSet (w : TreeWalk k d) : (upSet w).card = k := by
+  classical
+  have hstep : ∀ t : Fin (2 * k),
+      ((depth w (pos w (t.val + 1)) : ℤ) - (depth w (pos w t.val) : ℤ)) =
+        if t ∈ upSet w then 1 else -1 := by
+    intro t
+    have hadj := adj_pos_succ w t.isLt
+    by_cases ht : t ∈ upSet w
+    · simp only [ht, ite_true]
+      have hup : depth w (pos w (t.val + 1)) = depth w (pos w t.val) + 1 := by
+        simpa [upSet] using ht
+      omega
+    · simp only [ht, ite_false]
+      have hnot : depth w (pos w (t.val + 1)) ≠ depth w (pos w t.val) + 1 := by
+        simpa [upSet] using ht
+      rcases depth_adj_cases w hadj with h1 | h2
+      · exact absurd h1 hnot
+      · omega
+  have hsum_zero :
+      ∑ t : Fin (2 * k), ((depth w (pos w (t.val + 1)) : ℤ) - (depth w (pos w t.val) : ℤ)) = 0 := by
+    rw [Fin.sum_univ_eq_sum_range (fun i => (depth w (pos w (i + 1)) : ℤ) - (depth w (pos w i) : ℤ))]
+    rw [Finset.sum_range_sub (fun i => (depth w (pos w i) : ℤ))]
+    rw [pos_end, pos_zero, sub_self]
+  have hsum_count :
+      ∑ t : Fin (2 * k), (if t ∈ upSet w then (1 : ℤ) else -1) =
+        2 * ((upSet w).card : ℤ) - (2 * k : ℤ) := by
+    rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const]
+    have h1 : (Finset.univ.filter (fun t : Fin (2 * k) => t ∈ upSet w)) = upSet w := by
+      ext t; simp
+    have h2 : (Finset.univ.filter (fun t : Fin (2 * k) => t ∉ upSet w)).card + (upSet w).card =
+        2 * k := by
+      have := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Fin (2 * k))))
+        (p := fun t => t ∈ upSet w)
+      rw [h1, Finset.card_univ, Fintype.card_fin] at this
+      omega
+    rw [h1]
+    simp only [nsmul_eq_mul, mul_one, mul_neg]
+    omega
+  have hcomb : 2 * ((upSet w).card : ℤ) - (2 * k : ℤ) = 0 := by
+    rw [← hsum_count]
+    convert hsum_zero using 1
+    exact Finset.sum_congr rfl (fun t _ => (hstep t).symm)
   omega
 
-private lemma firstIdx_le_of_getVert {k d : ℕ} (X : TreeWalk k d) {i : ℕ} (hi : i ≤ 2 * k) :
-    firstIdx X (X.walk.getVert i) ≤ i := by
-  have hi' : i < X.walk.support.length := by
-    rw [SimpleGraph.Walk.length_support, X.length_eq]; omega
-  have heq : X.walk.support[i]'hi' = X.walk.getVert i :=
-    getElem_support_eq_getVert X.walk hi'
-  unfold firstIdx
-  rw [← heq]
-  exact idxOf_getElem_le X.walk.support hi'
+noncomputable def children (w : TreeWalk k d) (u : Fin w.n.val) : Finset (Fin w.n.val) := by
+  classical
+  exact Finset.univ.filter (fun v => w.T.Adj u v ∧ depth w v = depth w u + 1)
 
-private lemma firstIdx_injective {k d : ℕ} (X : TreeWalk k d) :
-    Function.Injective (firstIdx X) := by
-  intro u v h
-  rw [← getVert_firstIdx X u, ← getVert_firstIdx X v, h]
+lemma card_children_le (w : TreeWalk k d) (u : Fin w.n.val) : (children w u).card ≤ d := by
+  classical
+  have hsub : (children w u : Set (Fin w.n.val)) ⊆ w.T.neighborSet u := by
+    intro v hv
+    simp only [Finset.mem_coe, children, Finset.mem_filter, Finset.mem_univ, true_and] at hv
+    exact hv.1
+  calc (children w u).card
+      = (children w u : Set (Fin w.n.val)).ncard := (Set.ncard_coe_finset _).symm
+    _ ≤ (w.T.neighborSet u).ncard := Set.ncard_le_ncard hsub (Set.toFinite _)
+    _ ≤ d := w.max_deg u
 
-private lemma firstIdx_iso {k d : ℕ} {X₁ X₂ : TreeWalk k d}
-    (e : X₁.T ≃g X₂.T) (he : X₁.walk.support.map e = X₂.walk.support) (v : Fin X₁.n.val) :
-    firstIdx X₂ (e v) = firstIdx X₁ v := by
-  unfold firstIdx
-  rw [← he]
-  exact idxOf_map_of_injective e.injective _ _
+noncomputable def childRank (w : TreeWalk k d) (u v : Fin w.n.val)
+    (hv : v ∈ children w u) : Fin d :=
+  Fin.castLE (card_children_le w u) ((children w u).equivFin ⟨v, hv⟩)
 
-private lemma getVert_iso {k d : ℕ} {X₁ X₂ : TreeWalk k d}
-    (e : X₁.T ≃g X₂.T) (he : X₁.walk.support.map e = X₂.walk.support)
-    {i : ℕ} (hi : i ≤ 2 * k) :
-    e (X₁.walk.getVert i) = X₂.walk.getVert i := by
-  have hi1 : i < X₁.walk.support.length := by
-    rw [SimpleGraph.Walk.length_support, X₁.length_eq]; omega
-  have hi2 : i < X₂.walk.support.length := by
-    rw [SimpleGraph.Walk.length_support, X₂.length_eq]; omega
-  rw [← getElem_support_eq_getVert X₁.walk hi1,
-      ← getElem_support_eq_getVert X₂.walk hi2]
-  have := congrArg (fun l => l[i]?) he
-  rw [List.getElem?_eq_getElem (by simpa using hi1),
-      List.getElem?_eq_getElem hi2, List.getElem_map] at this
-  exact Option.some.inj this
+lemma childRank_injective (w : TreeWalk k d) (u v₁ v₂ : Fin w.n.val)
+    (hv₁ : v₁ ∈ children w u) (hv₂ : v₂ ∈ children w u)
+    (heq : childRank w u v₁ hv₁ = childRank w u v₂ hv₂) : v₁ = v₂ := by
+  unfold childRank at heq
+  have h1 : (children w u).equivFin ⟨v₁, hv₁⟩ = (children w u).equivFin ⟨v₂, hv₂⟩ :=
+    Fin.castLE_injective (card_children_le w u) heq
+  have h2 : (⟨v₁, hv₁⟩ : children w u) = ⟨v₂, hv₂⟩ :=
+    (children w u).equivFin.injective h1
+  exact congrArg Subtype.val h2
 
-private noncomputable def isDown {k d : ℕ} (X : TreeWalk k d) (i : Fin (2 * k)) : Bool :=
-  decide (treeDepth X.isTree X.root (X.walk.getVert i.val) <
-    treeDepth X.isTree X.root (X.walk.getVert (i.val + 1)))
+abbrev Code (k d : ℕ) :=
+  {S : Finset (Fin (2 * k)) // S.card = k} × (Fin k → Fin d)
 
-private lemma depth_step_of_isDown_true {k d : ℕ} (X : TreeWalk k d) (i : Fin (2 * k))
-    (h : isDown X i = true) :
-    treeDepth X.isTree X.root (X.walk.getVert (i.val + 1)) =
-      treeDepth X.isTree X.root (X.walk.getVert i.val) + 1 := by
-  have hadj : X.T.Adj (X.walk.getVert i.val) (X.walk.getVert (i.val + 1)) :=
-    X.walk.adj_getVert_succ (by rw [X.length_eq]; exact i.isLt)
-  have hlt : treeDepth X.isTree X.root (X.walk.getVert i.val) <
-      treeDepth X.isTree X.root (X.walk.getVert (i.val + 1)) := by
-    simpa [isDown] using h
-  rcases treeDepth_adj X.isTree X.root hadj with h1 | h2
-  · exact h1
-  · omega
+noncomputable def encode (w : TreeWalk k d) : Code k d :=
+  (⟨upSet w, card_upSet w⟩, fun m =>
+    let t := ((upSet w).orderIsoOfFin (card_upSet w) m).1
+    have ht : t ∈ upSet w := ((upSet w).orderIsoOfFin (card_upSet w) m).2
+    have hv : pos w (t.val + 1) ∈ children w (pos w t.val) := by
+      classical
+      simp only [children, Finset.mem_filter, Finset.mem_univ, true_and]
+      refine ⟨adj_pos_succ w t.isLt, ?_⟩
+      simpa [upSet] using ht
+    childRank w (pos w t.val) (pos w (t.val + 1)) hv)
 
-private lemma depth_step_of_isDown_false {k d : ℕ} (X : TreeWalk k d) (i : Fin (2 * k))
-    (h : isDown X i = false) :
-    treeDepth X.isTree X.root (X.walk.getVert i.val) =
-      treeDepth X.isTree X.root (X.walk.getVert (i.val + 1)) + 1 := by
-  have hadj : X.T.Adj (X.walk.getVert i.val) (X.walk.getVert (i.val + 1)) :=
-    X.walk.adj_getVert_succ (by rw [X.length_eq]; exact i.isLt)
-  have hle : ¬ (treeDepth X.isTree X.root (X.walk.getVert i.val) <
-      treeDepth X.isTree X.root (X.walk.getVert (i.val + 1))) := by
-    simpa [isDown] using h
-  rcases treeDepth_adj X.isTree X.root hadj with h1 | h2
-  · omega
-  · exact h2
+lemma encode_eq_upSet {w₁ w₂ : TreeWalk k d} (h : encode w₁ = encode w₂) :
+    upSet w₁ = upSet w₂ := by
+  exact congrArg (fun c => c.1.1) h
 
-private lemma isDown_count_eq {k d : ℕ} (X : TreeWalk k d) :
-    (Finset.univ.filter (fun i : Fin (2 * k) => isDown X i = true)).card = k := by
-  have hsum : ∀ m ≤ 2 * k,
-      (treeDepth X.isTree X.root (X.walk.getVert m) : ℤ) =
-        ∑ i : Fin (2 * k), if i.val < m then (if isDown X i = true then (1 : ℤ) else -1) else 0 := by
-    intro m hm
-    induction m with
-    | zero =>
-      simp [SimpleGraph.Walk.getVert_zero, treeDepth_self]
-    | succ m' ih =>
-      have hm' : m' < 2 * k := hm
-      let i0 : Fin (2 * k) := ⟨m', hm'⟩
-      have hstep : (treeDepth X.isTree X.root (X.walk.getVert (m' + 1)) : ℤ) =
-          (treeDepth X.isTree X.root (X.walk.getVert m') : ℤ) +
-            (if isDown X i0 = true then (1 : ℤ) else -1) := by
-        cases hb : isDown X i0 with
-        | true =>
-          have h := depth_step_of_isDown_true X i0 hb
-          simp only [i0] at h
-          simp only [↓reduceIte]
-          omega
-        | false =>
-          have h := depth_step_of_isDown_false X i0 hb
-          simp only [i0] at h
-          simp only [Bool.false_eq_true, ↓reduceIte]
-          omega
-      rw [hstep, ih (Nat.le_of_lt hm')]
-      have hsingle : (if isDown X i0 = true then (1 : ℤ) else -1) =
-          ∑ i : Fin (2 * k), if i = i0 then (if isDown X i = true then (1 : ℤ) else -1) else 0 := by
-        rw [Finset.sum_ite_eq' Finset.univ i0]
-        simp
-      rw [hsingle, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      by_cases hlt : i.val < m'
-      · have hlt1 : i.val < m' + 1 := Nat.lt_succ_of_lt hlt
-        have hne : i ≠ i0 := fun h => by subst h; exact Nat.lt_irrefl _ hlt
-        simp [hlt, hlt1, hne]
-      · by_cases heq : i.val = m'
-        · have hi0 : i = i0 := Fin.ext heq
-          subst hi0
-          simp [i0]
-        · have hgt : ¬ i.val < m' + 1 := by omega
-          have hne : i ≠ i0 := fun h => heq (by subst h; rfl)
-          simp [hlt, hgt, hne]
-  have h2k := hsum (2 * k) le_rfl
-  have hgv_end : X.walk.getVert (2 * k) = X.root := by
-    calc X.walk.getVert (2 * k) = X.walk.getVert X.walk.length :=
-          congrArg X.walk.getVert X.length_eq.symm
-      _ = X.root := SimpleGraph.Walk.getVert_length X.walk
-  have hend : treeDepth X.isTree X.root (X.walk.getVert (2 * k)) = 0 := by
-    rw [hgv_end, treeDepth_self]
-  rw [hend] at h2k
-  have hsimp : (∑ i : Fin (2 * k), if i.val < 2 * k then (if isDown X i = true then (1 : ℤ) else -1) else 0) =
-      ∑ i : Fin (2 * k), if isDown X i = true then (1 : ℤ) else -1 :=
-    Finset.sum_congr rfl fun i _ => by simp [i.isLt]
-  rw [hsimp] at h2k
-  simp only [Finset.sum_ite, Finset.sum_const, nsmul_eq_mul, mul_one, mul_neg_one] at h2k
-  have htot : (Finset.univ.filter (fun i : Fin (2 * k) => isDown X i = true)).card +
-      (Finset.univ.filter (fun i : Fin (2 * k) => ¬ isDown X i = true)).card = 2 * k := by
-    calc (Finset.univ.filter (fun i : Fin (2 * k) => isDown X i = true)).card +
-          (Finset.univ.filter (fun i : Fin (2 * k) => ¬ isDown X i = true)).card
-        = ∑ i : Fin (2 * k), ((if isDown X i = true then 1 else 0) +
-            (if ¬ isDown X i = true then 1 else 0)) := by
-          rw [Finset.sum_add_distrib, Finset.sum_boole, Finset.sum_boole]
-          simp
-      _ = ∑ _i : Fin (2 * k), 1 := Finset.sum_congr rfl fun i _ => by
-          by_cases h : isDown X i = true <;> simp [h]
-      _ = 2 * k := by simp
-  omega
+lemma orderIsoOfFin_val_congr {α : Type*} [LinearOrder α] {s t : Finset α} {k : ℕ}
+    (hs : s.card = k) (ht : t.card = k) (hst : s = t) (m : Fin k) :
+    (s.orderIsoOfFin hs m).1 = (t.orderIsoOfFin ht m).1 := by
+  subst hst; rfl
 
-private lemma isDown_iso {k d : ℕ} {X₁ X₂ : TreeWalk k d}
-    (e : X₁.T ≃g X₂.T) (he : X₁.walk.support.map e = X₂.walk.support) :
-    isDown X₁ = isDown X₂ := by
-  funext i
-  unfold isDown
-  have hroot : e X₁.root = X₂.root := by
-    simpa [SimpleGraph.Walk.getVert_zero] using getVert_iso e he (Nat.zero_le _)
-  have h1 := getVert_iso e he (Nat.le_of_lt i.isLt)
-  have h2 := getVert_iso e he (Nat.succ_le_of_lt i.isLt)
-  rw [← treeDepth_iso X₁.isTree X₂.isTree e X₁.root (X₁.walk.getVert i.val),
-      ← treeDepth_iso X₁.isTree X₂.isTree e X₁.root (X₁.walk.getVert (i.val + 1)),
-      hroot, h1, h2]
+lemma childRank_congr {w : TreeWalk k d} {i j : ℕ} (hij : i = j)
+    (hv₁ : pos w (i + 1) ∈ children w (pos w i))
+    (hv₂ : pos w (j + 1) ∈ children w (pos w j)) :
+    childRank w (pos w i) (pos w (i + 1)) hv₁ = childRank w (pos w j) (pos w (j + 1)) hv₂ := by
+  subst hij; rfl
 
-private noncomputable def neighborRank {k d : ℕ} (X : TreeWalk k d) (u v : Fin X.n.val) : ℕ :=
-  ((X.T.neighborFinset u).filter (fun z => firstIdx X z < firstIdx X v)).card
+lemma encode_eq_rank {w₁ w₂ : TreeWalk k d} (h : encode w₁ = encode w₂)
+    (t : Fin (2 * k)) (ht₁ : t ∈ upSet w₁) (_ht₂ : t ∈ upSet w₂)
+    (hv₁ : pos w₁ (t.val + 1) ∈ children w₁ (pos w₁ t.val))
+    (hv₂ : pos w₂ (t.val + 1) ∈ children w₂ (pos w₂ t.val)) :
+    childRank w₁ (pos w₁ t.val) (pos w₁ (t.val + 1)) hv₁ =
+    childRank w₂ (pos w₂ t.val) (pos w₂ (t.val + 1)) hv₂ := by
+  have hup : upSet w₁ = upSet w₂ := encode_eq_upSet h
+  have hfn : (encode w₁).2 = (encode w₂).2 := congrArg Prod.snd h
+  let iso₁ := (upSet w₁).orderIsoOfFin (card_upSet w₁)
+  let m : Fin k := iso₁.symm ⟨t, ht₁⟩
+  have hm₁ : (iso₁ m).1 = t := by simp [m]
+  have hm₂ : (((upSet w₂).orderIsoOfFin (card_upSet w₂)) m).1 = t := by
+    rw [← orderIsoOfFin_val_congr (card_upSet w₁) (card_upSet w₂) hup m]
+    exact hm₁
+  have hval := congrFun hfn m
+  dsimp only [encode] at hval
+  exact (childRank_congr (congrArg Fin.val hm₁) _ hv₁).symm.trans
+    (hval.trans (childRank_congr (congrArg Fin.val hm₂) _ hv₂))
 
-private lemma neighborRank_lt_d {k d : ℕ} (X : TreeWalk k d) {u v : Fin X.n.val}
-    (hadj : X.T.Adj u v) : neighborRank X u v < d := by
-  have hss : (X.T.neighborFinset u).filter (fun z => firstIdx X z < firstIdx X v) ⊂
-      X.T.neighborFinset u := by
-    rw [Finset.ssubset_iff_subset_ne]
-    refine ⟨Finset.filter_subset _ _, fun heq => ?_⟩
-    have hv : v ∈ X.T.neighborFinset u := (SimpleGraph.mem_neighborFinset _ _ _).mpr hadj
-    rw [← heq, Finset.mem_filter] at hv
-    exact Nat.lt_irrefl _ hv.2
-  have hlt := Finset.card_lt_card hss
-  have hcard : (X.T.neighborFinset u).card = (X.T.neighborSet u).ncard := by
-    rw [← Set.ncard_coe_finset, SimpleGraph.coe_neighborFinset]
-  exact lt_of_lt_of_le (by rw [← hcard]; exact hlt) (X.max_deg u)
-
-private lemma neighborRank_iso {k d : ℕ} {X₁ X₂ : TreeWalk k d}
-    (e : X₁.T ≃g X₂.T) (he : X₁.walk.support.map e = X₂.walk.support)
-    (u v : Fin X₁.n.val) :
-    neighborRank X₂ (e u) (e v) = neighborRank X₁ u v := by
-  unfold neighborRank
-  refine Finset.card_bij (fun z _ => e.symm z) ?_ ?_ ?_
-  · intro z hz
-    simp only [Finset.mem_filter, SimpleGraph.mem_neighborFinset] at hz ⊢
-    refine ⟨?_, ?_⟩
-    · have hadj : X₂.T.Adj (e u) (e (e.symm z)) := by simpa using hz.1
-      exact e.map_rel_iff.mp hadj
-    · have h1 := firstIdx_iso e he (e.symm z)
-      have h2 := firstIdx_iso e he v
-      simp only [e.apply_symm_apply] at h1
-      omega
-  · intro z₁ _ z₂ _ h
-    exact e.symm.injective h
-  · intro z hz
-    simp only [Finset.mem_filter, SimpleGraph.mem_neighborFinset] at hz ⊢
-    refine ⟨e z, ⟨by simpa [e.map_rel_iff] using hz.1, ?_⟩, e.symm_apply_apply z⟩
-    rw [firstIdx_iso e he z, firstIdx_iso e he v]
-    exact hz.2
-
-private abbrev StepCode (k d : ℕ) :=
-  {v : Fin (2 * k) → Bool // (Finset.univ.filter (fun i => v i = true)).card = k} ×
-  (Fin k → Fin d)
-
-private noncomputable def encodeWalk {k d : ℕ} (X : TreeWalk k d) : StepCode k d :=
-  let v : {v : Fin (2 * k) → Bool // (Finset.univ.filter (fun i => v i = true)).card = k} :=
-    ⟨isDown X, isDown_count_eq X⟩
-  let S : Finset (Fin (2 * k)) := Finset.univ.filter (fun i => isDown X i = true)
-  let eS : Fin k ≃o S := (S.orderIsoOfFin (isDown_count_eq X))
-  (v, fun j : Fin k =>
-    let i : Fin (2 * k) := (eS j).val
-    ⟨neighborRank X (X.walk.getVert i.val) (X.walk.getVert (i.val + 1)),
-     neighborRank_lt_d X (X.walk.adj_getVert_succ (by rw [X.length_eq]; exact i.isLt))⟩)
-
-private lemma encodeWalk_well_defined {k d : ℕ} {X₁ X₂ : TreeWalk k d}
-    (h : TreeWalkEquiv X₁ X₂) : encodeWalk X₁ = encodeWalk X₂ := by
-  rcases h with ⟨e, he⟩
-  have hdown : isDown X₁ = isDown X₂ := isDown_iso e he
-  unfold encodeWalk
-  apply Prod.ext
-  · exact Subtype.ext hdown
-  · funext j
-    ext
-    have hS : Finset.univ.filter (fun i : Fin (2 * k) => isDown X₁ i = true) =
-        Finset.univ.filter (fun i : Fin (2 * k) => isDown X₂ i = true) := by
-      rw [hdown]
-    have hidx := orderIsoOfFin_val_congr hS (isDown_count_eq X₁) (isDown_count_eq X₂) j
-    dsimp only
-    rw [hidx]
-    set i := ((Finset.univ.filter (fun i : Fin (2 * k) => isDown X₂ i = true)).orderIsoOfFin
-      (isDown_count_eq X₂) j).val
-    have h1 := getVert_iso e he (Nat.le_of_lt i.isLt)
-    have h2 := getVert_iso e he (Nat.succ_le_of_lt i.isLt)
-    rw [← neighborRank_iso e he, h1, h2]
-
-private lemma parent_at_first_visit {k d : ℕ} (X : TreeWalk k d) {t : ℕ} (ht : t ≤ 2 * k)
-    (hne : X.walk.getVert t ≠ X.root) :
-    let u := X.walk.getVert t
-    let f := firstIdx X u
-    0 < f ∧ f ≤ t ∧
-    X.T.Adj u (X.walk.getVert (f - 1)) ∧
-    treeDepth X.isTree X.root u = treeDepth X.isTree X.root (X.walk.getVert (f - 1)) + 1 := by
-  intro u f
-  have hf_le : f ≤ t := firstIdx_le_of_getVert X ht
-  have hf_pos : 0 < f := by
-    by_contra h0
-    have hf0 : f = 0 := by omega
-    have hu : u = X.root := by
-      rw [← getVert_firstIdx X u]
-      change X.walk.getVert f = X.root
-      rw [hf0, SimpleGraph.Walk.getVert_zero]
-    exact hne hu
-  have hf_lt : f - 1 < 2 * k := by omega
-  have hadj_prev : X.T.Adj (X.walk.getVert (f - 1)) u := by
-    have h := X.walk.adj_getVert_succ (i := f - 1) (by rw [X.length_eq]; exact hf_lt)
-    rwa [Nat.sub_add_cancel hf_pos, getVert_firstIdx X u] at h
-  have hdepth : treeDepth X.isTree X.root u =
-      treeDepth X.isTree X.root (X.walk.getVert (f - 1)) + 1 := by
-    rcases treeDepth_adj X.isTree X.root hadj_prev.symm with hdown | hup
-    · exfalso
-      rcases walk_take_getVert X.walk (f - 1) (by rw [X.length_eq]; omega) with ⟨p, hplen, hpgv⟩
-      have hpath_eq := treePath_concat_of_depth_succ X.isTree X.root hadj_prev hdown
-      have hu_in_path : u ∈ (treePath X.isTree X.root (X.walk.getVert (f - 1))).support := by
-        rw [← hpath_eq, SimpleGraph.Walk.support_concat]
-        exact List.mem_append_left _ (SimpleGraph.Walk.end_mem_support _)
-      have htp_eq : p.toPath.1 = treePath X.isTree X.root (X.walk.getVert (f - 1)) :=
-        treePath_unique X.isTree p.toPath.1 p.toPath.2
-      have hu_in_p : u ∈ p.support :=
-        SimpleGraph.Walk.support_toPath_subset_support p (htp_eq ▸ hu_in_path)
-      rw [SimpleGraph.Walk.mem_support_iff_exists_getVert] at hu_in_p
-      rcases hu_in_p with ⟨j, hjv, hjle⟩
-      have hjle' : j ≤ f - 1 := hplen ▸ hjle
-      rw [hpgv j hjle'] at hjv
-      have hle_j : f ≤ j := by
-        simpa [f, hjv] using firstIdx_le_of_getVert X (by omega : j ≤ 2 * k)
-      omega
-    · exact hup
-  exact ⟨hf_pos, hf_le, hadj_prev.symm, hdepth⟩
-
-private lemma neighbor_visited_iff_step {k d : ℕ} (X : TreeWalk k d) {t : ℕ} (ht : t ≤ 2 * k)
-    (z : Fin X.n.val) :
-    (z ∈ X.T.neighborFinset (X.walk.getVert t) ∧ firstIdx X z ≤ t) ↔
-      ∃ j < t,
-        (X.walk.getVert j = X.walk.getVert t ∧ X.walk.getVert (j + 1) = z) ∨
-        (X.walk.getVert j = z ∧ X.walk.getVert (j + 1) = X.walk.getVert t) := by
-  constructor
-  · rintro ⟨hmem, hfz⟩
-    have hadj : X.T.Adj (X.walk.getVert t) z := (SimpleGraph.mem_neighborFinset _ _ _).mp hmem
-    rcases walk_take_getVert X.walk t (by rw [X.length_eq]; exact ht) with ⟨p, hplen, hpgv⟩
-    have hu_in : X.walk.getVert t ∈ p.support := SimpleGraph.Walk.end_mem_support p
-    have hz_in : z ∈ p.support := by
-      rw [← getVert_firstIdx X z, ← hpgv (firstIdx X z) hfz]
-      exact SimpleGraph.Walk.getVert_mem_support p _
-    have hedge := adj_mem_edges_of_mem_support X.isTree p hu_in hz_in hadj
-    rcases exists_step_of_mem_edges p hedge with ⟨j, hj, hstep⟩
-    have hj' : j < t := hplen ▸ hj
-    refine ⟨j, hj', ?_⟩
-    rwa [hpgv j (Nat.le_of_lt hj'), hpgv (j + 1) hj'] at hstep
-  · rintro ⟨j, hj, hstep⟩
-    have hadj_step := X.walk.adj_getVert_succ (i := j) (by rw [X.length_eq]; omega)
-    rcases hstep with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [h1, h2] at hadj_step
-      refine ⟨(SimpleGraph.mem_neighborFinset _ _ _).mpr hadj_step, ?_⟩
-      rw [← h2]
-      exact le_trans (firstIdx_le_of_getVert X (by omega)) hj
-    · rw [h1, h2] at hadj_step
-      refine ⟨(SimpleGraph.mem_neighborFinset _ _ _).mpr hadj_step.symm, ?_⟩
-      rw [← h1]
-      exact le_trans (firstIdx_le_of_getVert X (by omega)) (Nat.le_of_lt hj)
-
-private lemma encodeWalk_injective_aux {k d : ℕ} {X₁ X₂ : TreeWalk k d}
-    (henc : encodeWalk X₁ = encodeWalk X₂) :
-    ∀ t ≤ 2 * k, ∀ i ≤ t, ∀ j ≤ t,
-      X₁.walk.getVert i = X₁.walk.getVert j ↔ X₂.walk.getVert i = X₂.walk.getVert j := by
-  have hdown : isDown X₁ = isDown X₂ := by
-    have := congrArg (fun p => p.1.val) henc
-    simpa [encodeWalk] using this
-  have hrank : ∀ (i : Fin (2 * k)), isDown X₁ i = true →
-      neighborRank X₁ (X₁.walk.getVert i.val) (X₁.walk.getVert (i.val + 1)) =
-      neighborRank X₂ (X₂.walk.getVert i.val) (X₂.walk.getVert (i.val + 1)) := by
-    intro i hi
-    let S₁ := Finset.univ.filter (fun m : Fin (2 * k) => isDown X₁ m = true)
-    let eS₁ := S₁.orderIsoOfFin (isDown_count_eq X₁)
-    have himem : i ∈ S₁ := Finset.mem_filter.mpr ⟨Finset.mem_univ i, hi⟩
-    let j : Fin k := eS₁.symm ⟨i, himem⟩
-    have hj1 : (eS₁ j).val = i := by simp [j]
-    have h2 := congrArg (fun p => (p.2 j).val) henc
-    simp only [encodeWalk] at h2
-    have hS : Finset.univ.filter (fun m : Fin (2 * k) => isDown X₁ m = true) =
-        Finset.univ.filter (fun m : Fin (2 * k) => isDown X₂ m = true) := by
-      rw [hdown]
-    have hidx : ((Finset.univ.filter (fun m : Fin (2 * k) => isDown X₂ m = true)).orderIsoOfFin
-        (isDown_count_eq X₂) j).val = i := by
-      rw [← orderIsoOfFin_val_congr hS (isDown_count_eq X₁) (isDown_count_eq X₂) j]
-      exact hj1
-    rw [hj1, hidx] at h2
-    exact h2
+lemma depth_pos_eq_of_upSet_eq {w₁ w₂ : TreeWalk k d} (hup : upSet w₁ = upSet w₂) :
+    ∀ t ≤ 2 * k, depth w₁ (pos w₁ t) = depth w₂ (pos w₂ t) := by
   intro t ht
   induction t with
   | zero =>
-    intro i hi j hj
-    have hi0 : i = 0 := Nat.eq_zero_of_le_zero hi
-    have hj0 : j = 0 := Nat.eq_zero_of_le_zero hj
-    subst hi0; subst hj0; simp
-  | succ t' ih =>
-    have ih' := ih (Nat.le_of_lt ht)
-    have hnew : ∀ i ≤ t',
-        X₁.walk.getVert (t' + 1) = X₁.walk.getVert i ↔
-        X₂.walk.getVert (t' + 1) = X₂.walk.getVert i := by
-      let idx : Fin (2 * k) := ⟨t', ht⟩
-      cases hdir : isDown X₁ idx with
-      | false =>
-        have hdir2 : isDown X₂ idx = false := by rw [← hdown]; exact hdir
-        have hd1 := depth_step_of_isDown_false X₁ idx hdir
-        have hd2 := depth_step_of_isDown_false X₂ idx hdir2
-        have hne1 : X₁.walk.getVert t' ≠ X₁.root := by
-          intro heq
-          have : treeDepth X₁.isTree X₁.root (X₁.walk.getVert t') = 0 := by
-            rw [heq, treeDepth_self]
-          simp only [idx] at hd1; omega
-        have hne2 : X₂.walk.getVert t' ≠ X₂.root := by
-          intro heq
-          have : treeDepth X₂.isTree X₂.root (X₂.walk.getVert t') = 0 := by
-            rw [heq, treeDepth_self]
-          simp only [idx] at hd2; omega
-        have hp1 := parent_at_first_visit X₁ (Nat.le_of_lt ht) hne1
-        have hp2 := parent_at_first_visit X₂ (Nat.le_of_lt ht) hne2
-        have hfeq : firstIdx X₁ (X₁.walk.getVert t') = firstIdx X₂ (X₂.walk.getVert t') := by
-          apply le_antisymm
-          · have h1 := getVert_firstIdx X₂ (X₂.walk.getVert t')
-            have h2 := (ih' (firstIdx X₂ (X₂.walk.getVert t')) hp2.2.1 t' le_rfl).mpr h1
-            have h3 := firstIdx_le_of_getVert X₁ (by omega : firstIdx X₂ (X₂.walk.getVert t') ≤ 2 * k)
-            rwa [h2] at h3
-          · have h1 := getVert_firstIdx X₁ (X₁.walk.getVert t')
-            have h2 := (ih' (firstIdx X₁ (X₁.walk.getVert t')) hp1.2.1 t' le_rfl).mp h1
-            have h3 := firstIdx_le_of_getVert X₂ (by omega : firstIdx X₁ (X₁.walk.getVert t') ≤ 2 * k)
-            rwa [h2] at h3
-        have hadj1 := X₁.walk.adj_getVert_succ (i := t') (by rw [X₁.length_eq]; exact ht)
-        have hadj2 := X₂.walk.adj_getVert_succ (i := t') (by rw [X₂.length_eq]; exact ht)
-        have hv1 : X₁.walk.getVert (t' + 1) = X₁.walk.getVert (firstIdx X₁ (X₁.walk.getVert t') - 1) :=
-          parent_unique X₁.isTree X₁.root hadj1 hp1.2.2.1 (by simpa [idx] using hd1) hp1.2.2.2
-        have hv2 : X₂.walk.getVert (t' + 1) = X₂.walk.getVert (firstIdx X₂ (X₂.walk.getVert t') - 1) :=
-          parent_unique X₂.isTree X₂.root hadj2 hp2.2.2.1 (by simpa [idx] using hd2) hp2.2.2.2
-        intro i hi
-        rw [hv1, hv2, hfeq]
-        exact ih' _ (by omega) i hi
-      | true =>
-        have hr := hrank idx hdir
-        simp only [idx] at hr
-        let S₁ : Finset (Fin X₁.n.val) :=
-          (X₁.T.neighborFinset (X₁.walk.getVert t')).filter (fun z => firstIdx X₁ z ≤ t')
-        let S₂ : Finset (Fin X₂.n.val) :=
-          (X₂.T.neighborFinset (X₂.walk.getVert t')).filter (fun z => firstIdx X₂ z ≤ t')
-        have hfirst_eq : ∀ a ≤ t', firstIdx X₁ (X₁.walk.getVert a) = firstIdx X₂ (X₂.walk.getVert a) := by
-          intro a ha
-          have hf1 : firstIdx X₁ (X₁.walk.getVert a) ≤ a := firstIdx_le_of_getVert X₁ (by omega)
-          have hf2 : firstIdx X₂ (X₂.walk.getVert a) ≤ a := firstIdx_le_of_getVert X₂ (by omega)
-          apply le_antisymm
-          · have h1 := getVert_firstIdx X₂ (X₂.walk.getVert a)
-            have h2 := (ih' _ (by omega) a ha).mpr h1
-            have h3 := firstIdx_le_of_getVert X₁ (by omega : firstIdx X₂ (X₂.walk.getVert a) ≤ 2 * k)
-            rwa [h2] at h3
-          · have h1 := getVert_firstIdx X₁ (X₁.walk.getVert a)
-            have h2 := (ih' _ (by omega) a ha).mp h1
-            have h3 := firstIdx_le_of_getVert X₂ (by omega : firstIdx X₁ (X₁.walk.getVert a) ≤ 2 * k)
-            rwa [h2] at h3
-        have hS_iff : ∀ a ≤ t', X₁.walk.getVert a ∈ S₁ ↔ X₂.walk.getVert a ∈ S₂ := by
-          intro a ha
-          simp only [S₁, S₂, Finset.mem_filter]
-          rw [neighbor_visited_iff_step X₁ (Nat.le_of_lt ht),
-              neighbor_visited_iff_step X₂ (Nat.le_of_lt ht)]
-          constructor <;> rintro ⟨j, hj, hst⟩ <;> refine ⟨j, hj, ?_⟩
-          · rcases hst with ⟨h1, h2⟩ | ⟨h1, h2⟩
-            · exact Or.inl ⟨(ih' j (by omega) t' le_rfl).mp h1, (ih' (j + 1) hj a ha).mp h2⟩
-            · exact Or.inr ⟨(ih' j (by omega) a ha).mp h1, (ih' (j + 1) hj t' le_rfl).mp h2⟩
-          · rcases hst with ⟨h1, h2⟩ | ⟨h1, h2⟩
-            · exact Or.inl ⟨(ih' j (by omega) t' le_rfl).mpr h1, (ih' (j + 1) hj a ha).mpr h2⟩
-            · exact Or.inr ⟨(ih' j (by omega) a ha).mpr h1, (ih' (j + 1) hj t' le_rfl).mpr h2⟩
-        have hrank_S₁ : ∀ z ∈ S₁,
-            neighborRank X₁ (X₁.walk.getVert t') z =
-              (S₁.filter (fun w => firstIdx X₁ w < firstIdx X₁ z)).card := by
-          intro z hz
-          unfold neighborRank
-          congr 1
-          ext w
-          simp only [S₁, Finset.mem_filter]
-          have hfz : firstIdx X₁ z ≤ t' := (Finset.mem_filter.mp hz).2
-          constructor
-          · rintro ⟨hw, hlt⟩; exact ⟨⟨hw, by omega⟩, hlt⟩
-          · rintro ⟨⟨hw, _⟩, hlt⟩; exact ⟨hw, hlt⟩
-        have hrank_S₂ : ∀ z ∈ S₂,
-            neighborRank X₂ (X₂.walk.getVert t') z =
-              (S₂.filter (fun w => firstIdx X₂ w < firstIdx X₂ z)).card := by
-          intro z hz
-          unfold neighborRank
-          congr 1
-          ext w
-          simp only [S₂, Finset.mem_filter]
-          have hfz : firstIdx X₂ z ≤ t' := (Finset.mem_filter.mp hz).2
-          constructor
-          · rintro ⟨hw, hlt⟩; exact ⟨⟨hw, by omega⟩, hlt⟩
-          · rintro ⟨⟨hw, _⟩, hlt⟩; exact ⟨hw, hlt⟩
-        have hrank_eq_S : ∀ a ≤ t', X₁.walk.getVert a ∈ S₁ →
-            neighborRank X₁ (X₁.walk.getVert t') (X₁.walk.getVert a) =
-            neighborRank X₂ (X₂.walk.getVert t') (X₂.walk.getVert a) := by
-          intro a ha hmem1
-          have hmem2 : X₂.walk.getVert a ∈ S₂ := (hS_iff a ha).mp hmem1
-          rw [hrank_S₁ _ hmem1, hrank_S₂ _ hmem2]
-          refine Finset.card_bij (fun w _ => X₂.walk.getVert (firstIdx X₁ w)) ?_ ?_ ?_
-          · intro w hw
-            simp only [Finset.mem_filter] at hw ⊢
-            have hfw : firstIdx X₁ w ≤ t' := (Finset.mem_filter.mp hw.1).2
-            have hm1 : X₁.walk.getVert (firstIdx X₁ w) ∈ S₁ := by
-              rw [getVert_firstIdx]; exact hw.1
-            refine ⟨(hS_iff _ hfw).mp hm1, ?_⟩
-            rw [← hfirst_eq _ hfw, getVert_firstIdx, ← hfirst_eq a ha]
-            exact hw.2
-          · intro w₁ hw₁ w₂ hw₂ hEq
-            have hf1 : firstIdx X₁ w₁ ≤ t' := (Finset.mem_filter.mp (Finset.mem_filter.mp hw₁).1).2
-            have hf2 : firstIdx X₁ w₂ ≤ t' := (Finset.mem_filter.mp (Finset.mem_filter.mp hw₂).1).2
-            have := (ih' _ hf1 _ hf2).mpr hEq
-            rwa [getVert_firstIdx, getVert_firstIdx] at this
-          · intro w' hw'
-            simp only [Finset.mem_filter] at hw' ⊢
-            have hfw' : firstIdx X₂ w' ≤ t' := (Finset.mem_filter.mp hw'.1).2
-            have hm2 : X₂.walk.getVert (firstIdx X₂ w') ∈ S₂ := by
-              rw [getVert_firstIdx]; exact hw'.1
-            refine ⟨X₁.walk.getVert (firstIdx X₂ w'), ⟨(hS_iff _ hfw').mpr hm2, ?_⟩, ?_⟩
-            · rw [hfirst_eq _ hfw', getVert_firstIdx, hfirst_eq a ha]
-              exact hw'.2
-            · rw [hfirst_eq _ hfw', getVert_firstIdx, getVert_firstIdx]
-        have hrank_inj1 : ∀ a b, a ∈ X₁.T.neighborFinset (X₁.walk.getVert t') →
-            b ∈ X₁.T.neighborFinset (X₁.walk.getVert t') →
-            neighborRank X₁ (X₁.walk.getVert t') a = neighborRank X₁ (X₁.walk.getVert t') b →
-            a = b := by
-          intro a b ha hb hEq
-          by_contra hne
-          have hfne : firstIdx X₁ a ≠ firstIdx X₁ b := fun h => hne (firstIdx_injective X₁ h)
-          rcases lt_or_gt_of_ne hfne with hlt | hgt
-          · have hss : (X₁.T.neighborFinset (X₁.walk.getVert t')).filter (fun z => firstIdx X₁ z < firstIdx X₁ a) ⊂
-                (X₁.T.neighborFinset (X₁.walk.getVert t')).filter (fun z => firstIdx X₁ z < firstIdx X₁ b) := by
-              rw [Finset.ssubset_iff_subset_ne]
-              refine ⟨fun z hz => by
-                simp only [Finset.mem_filter] at hz ⊢; exact ⟨hz.1, lt_trans hz.2 hlt⟩, fun h => ?_⟩
-              have ha' : a ∈ (X₁.T.neighborFinset (X₁.walk.getVert t')).filter (fun z => firstIdx X₁ z < firstIdx X₁ b) :=
-                Finset.mem_filter.mpr ⟨ha, hlt⟩
-              rw [← h, Finset.mem_filter] at ha'
-              exact Nat.lt_irrefl _ ha'.2
-            exact absurd hEq (ne_of_lt (Finset.card_lt_card hss))
-          · have hss : (X₁.T.neighborFinset (X₁.walk.getVert t')).filter (fun z => firstIdx X₁ z < firstIdx X₁ b) ⊂
-                (X₁.T.neighborFinset (X₁.walk.getVert t')).filter (fun z => firstIdx X₁ z < firstIdx X₁ a) := by
-              rw [Finset.ssubset_iff_subset_ne]
-              refine ⟨fun z hz => by
-                simp only [Finset.mem_filter] at hz ⊢; exact ⟨hz.1, lt_trans hz.2 hgt⟩, fun h => ?_⟩
-              have hb' : b ∈ (X₁.T.neighborFinset (X₁.walk.getVert t')).filter (fun z => firstIdx X₁ z < firstIdx X₁ a) :=
-                Finset.mem_filter.mpr ⟨hb, hgt⟩
-              rw [← h, Finset.mem_filter] at hb'
-              exact Nat.lt_irrefl _ hb'.2
-            exact absurd hEq.symm (ne_of_lt (Finset.card_lt_card hss))
-        have hrank_inj2 : ∀ a b, a ∈ X₂.T.neighborFinset (X₂.walk.getVert t') →
-            b ∈ X₂.T.neighborFinset (X₂.walk.getVert t') →
-            neighborRank X₂ (X₂.walk.getVert t') a = neighborRank X₂ (X₂.walk.getVert t') b →
-            a = b := by
-          intro a b ha hb hEq
-          by_contra hne
-          have hfne : firstIdx X₂ a ≠ firstIdx X₂ b := fun h => hne (firstIdx_injective X₂ h)
-          rcases lt_or_gt_of_ne hfne with hlt | hgt
-          · have hss : (X₂.T.neighborFinset (X₂.walk.getVert t')).filter (fun z => firstIdx X₂ z < firstIdx X₂ a) ⊂
-                (X₂.T.neighborFinset (X₂.walk.getVert t')).filter (fun z => firstIdx X₂ z < firstIdx X₂ b) := by
-              rw [Finset.ssubset_iff_subset_ne]
-              refine ⟨fun z hz => by
-                simp only [Finset.mem_filter] at hz ⊢; exact ⟨hz.1, lt_trans hz.2 hlt⟩, fun h => ?_⟩
-              have ha' : a ∈ (X₂.T.neighborFinset (X₂.walk.getVert t')).filter (fun z => firstIdx X₂ z < firstIdx X₂ b) :=
-                Finset.mem_filter.mpr ⟨ha, hlt⟩
-              rw [← h, Finset.mem_filter] at ha'
-              exact Nat.lt_irrefl _ ha'.2
-            exact absurd hEq (ne_of_lt (Finset.card_lt_card hss))
-          · have hss : (X₂.T.neighborFinset (X₂.walk.getVert t')).filter (fun z => firstIdx X₂ z < firstIdx X₂ b) ⊂
-                (X₂.T.neighborFinset (X₂.walk.getVert t')).filter (fun z => firstIdx X₂ z < firstIdx X₂ a) := by
-              rw [Finset.ssubset_iff_subset_ne]
-              refine ⟨fun z hz => by
-                simp only [Finset.mem_filter] at hz ⊢; exact ⟨hz.1, lt_trans hz.2 hgt⟩, fun h => ?_⟩
-              have hb' : b ∈ (X₂.T.neighborFinset (X₂.walk.getVert t')).filter (fun z => firstIdx X₂ z < firstIdx X₂ a) :=
-                Finset.mem_filter.mpr ⟨hb, hgt⟩
-              rw [← h, Finset.mem_filter] at hb'
-              exact Nat.lt_irrefl _ hb'.2
-            exact absurd hEq.symm (ne_of_lt (Finset.card_lt_card hss))
-        have hnb1 : X₁.walk.getVert (t' + 1) ∈ X₁.T.neighborFinset (X₁.walk.getVert t') :=
-          (SimpleGraph.mem_neighborFinset _ _ _).mpr
-            (X₁.walk.adj_getVert_succ (i := t') (by rw [X₁.length_eq]; exact ht))
-        have hnb2 : X₂.walk.getVert (t' + 1) ∈ X₂.T.neighborFinset (X₂.walk.getVert t') :=
-          (SimpleGraph.mem_neighborFinset _ _ _).mpr
-            (X₂.walk.adj_getVert_succ (i := t') (by rw [X₂.length_eq]; exact ht))
-        intro i hi
-        constructor
-        · intro heq1
-          have hm1 : X₁.walk.getVert i ∈ S₁ := by
-            refine Finset.mem_filter.mpr ⟨heq1 ▸ hnb1,
-              le_trans (firstIdx_le_of_getVert X₁ (by omega : i ≤ 2 * k)) hi⟩
-          have hm2 : X₂.walk.getVert i ∈ S₂ := (hS_iff i hi).mp hm1
-          have hreq : neighborRank X₂ (X₂.walk.getVert t') (X₂.walk.getVert (t' + 1)) =
-              neighborRank X₂ (X₂.walk.getVert t') (X₂.walk.getVert i) := by
-            rw [← hr, heq1, hrank_eq_S i hi hm1]
-          exact hrank_inj2 _ _ hnb2 (Finset.mem_filter.mp hm2).1 hreq
-        · intro heq2
-          have hm2 : X₂.walk.getVert i ∈ S₂ := by
-            refine Finset.mem_filter.mpr ⟨heq2 ▸ hnb2,
-              le_trans (firstIdx_le_of_getVert X₂ (by omega : i ≤ 2 * k)) hi⟩
-          have hm1 : X₁.walk.getVert i ∈ S₁ := (hS_iff i hi).mpr hm2
-          have hreq : neighborRank X₁ (X₁.walk.getVert t') (X₁.walk.getVert (t' + 1)) =
-              neighborRank X₁ (X₁.walk.getVert t') (X₁.walk.getVert i) := by
-            rw [hr, heq2, ← hrank_eq_S i hi hm1]
-          exact hrank_inj1 _ _ hnb1 (Finset.mem_filter.mp hm1).1 hreq
-    intro i hi j hj
-    rcases Nat.eq_or_lt_of_le hi with rfl | hi' <;> rcases Nat.eq_or_lt_of_le hj with rfl | hj'
-    · simp
-    · exact hnew j (Nat.lt_succ_iff.mp hj')
-    · rw [eq_comm, eq_comm (a := X₂.walk.getVert i)]
-      exact hnew i (Nat.lt_succ_iff.mp hi')
-    · exact ih' i (Nat.lt_succ_iff.mp hi') j (Nat.lt_succ_iff.mp hj')
-
-private lemma encodeWalk_equiv_of_eq {k d : ℕ} {X₁ X₂ : TreeWalk k d}
-    (henc : encodeWalk X₁ = encodeWalk X₂) : TreeWalkEquiv X₁ X₂ := by
-  have hall := encodeWalk_injective_aux henc (2 * k) le_rfl
-  let f : Fin X₁.n.val → Fin X₂.n.val := fun v => X₂.walk.getVert (firstIdx X₁ v)
-  let g : Fin X₂.n.val → Fin X₁.n.val := fun v => X₁.walk.getVert (firstIdx X₂ v)
-  have hf_getVert : ∀ i ≤ 2 * k, f (X₁.walk.getVert i) = X₂.walk.getVert i := by
-    intro i hi
-    dsimp [f]
-    have hfi : firstIdx X₁ (X₁.walk.getVert i) ≤ 2 * k :=
-      le_trans (firstIdx_le_of_getVert X₁ hi) hi
-    exact (hall _ hfi i hi).mp (getVert_firstIdx X₁ _)
-  have hg_getVert : ∀ i ≤ 2 * k, g (X₂.walk.getVert i) = X₁.walk.getVert i := by
-    intro i hi
-    dsimp [g]
-    have hfi : firstIdx X₂ (X₂.walk.getVert i) ≤ 2 * k :=
-      le_trans (firstIdx_le_of_getVert X₂ hi) hi
-    exact (hall _ hfi i hi).mpr (getVert_firstIdx X₂ _)
-  have hfg : Function.LeftInverse g f := by
-    intro v
-    have hfv := firstIdx_le_length X₁ v
-    calc g (f v) = g (X₂.walk.getVert (firstIdx X₁ v)) := rfl
-      _ = X₁.walk.getVert (firstIdx X₁ v) := hg_getVert _ hfv
-      _ = v := getVert_firstIdx X₁ v
-  have hgf : Function.RightInverse g f := by
-    intro v
-    have hfv := firstIdx_le_length X₂ v
-    calc f (g v) = f (X₁.walk.getVert (firstIdx X₂ v)) := rfl
-      _ = X₂.walk.getVert (firstIdx X₂ v) := hf_getVert _ hfv
-      _ = v := getVert_firstIdx X₂ v
-  let eEquiv : Fin X₁.n.val ≃ Fin X₂.n.val := ⟨f, g, hfg, hgf⟩
-  have hmap_rel : ∀ {u v : Fin X₁.n.val}, X₂.T.Adj (eEquiv u) (eEquiv v) ↔ X₁.T.Adj u v := by
-    intro u v
-    constructor
-    · intro hadj
-      have hedge := adj_mem_edges_of_mem_support X₂.isTree X₂.walk
-        (X₂.support_surj (eEquiv u)) (X₂.support_surj (eEquiv v)) hadj
-      rcases exists_step_of_mem_edges X₂.walk hedge with ⟨j, hj, hst⟩
-      have hj' : j < 2 * k := X₂.length_eq ▸ hj
-      have hadj1 := X₁.walk.adj_getVert_succ (i := j) (by rw [X₁.length_eq]; exact hj')
-      rcases hst with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · have hu : X₁.walk.getVert j = u := by
-          apply eEquiv.injective
-          change f (X₁.walk.getVert j) = eEquiv u
-          rw [hf_getVert j (Nat.le_of_lt hj'), h1]
-        have hv : X₁.walk.getVert (j + 1) = v := by
-          apply eEquiv.injective
-          change f (X₁.walk.getVert (j + 1)) = eEquiv v
-          rw [hf_getVert (j + 1) hj', h2]
-        rwa [hu, hv] at hadj1
-      · have hv : X₁.walk.getVert j = v := by
-          apply eEquiv.injective
-          change f (X₁.walk.getVert j) = eEquiv v
-          rw [hf_getVert j (Nat.le_of_lt hj'), h1]
-        have hu : X₁.walk.getVert (j + 1) = u := by
-          apply eEquiv.injective
-          change f (X₁.walk.getVert (j + 1)) = eEquiv u
-          rw [hf_getVert (j + 1) hj', h2]
-        rw [hv, hu] at hadj1
-        exact hadj1.symm
-    · intro hadj
-      have hedge := adj_mem_edges_of_mem_support X₁.isTree X₁.walk
-        (X₁.support_surj u) (X₁.support_surj v) hadj
-      rcases exists_step_of_mem_edges X₁.walk hedge with ⟨j, hj, hst⟩
-      have hj' : j < 2 * k := X₁.length_eq ▸ hj
-      have hadj2 := X₂.walk.adj_getVert_succ (i := j) (by rw [X₂.length_eq]; exact hj')
-      rcases hst with ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · have hu : X₂.walk.getVert j = eEquiv u := by
-          rw [← hf_getVert j (Nat.le_of_lt hj'), h1]; rfl
-        have hv : X₂.walk.getVert (j + 1) = eEquiv v := by
-          rw [← hf_getVert (j + 1) hj', h2]; rfl
-        rwa [hu, hv] at hadj2
-      · have hv : X₂.walk.getVert j = eEquiv v := by
-          rw [← hf_getVert j (Nat.le_of_lt hj'), h1]; rfl
-        have hu : X₂.walk.getVert (j + 1) = eEquiv u := by
-          rw [← hf_getVert (j + 1) hj', h2]; rfl
-        rw [hv, hu] at hadj2
-        exact hadj2.symm
-  let iso : X₁.T ≃g X₂.T := ⟨eEquiv, hmap_rel⟩
-  refine ⟨iso, ?_⟩
-  apply List.ext_getElem
-  · simp [SimpleGraph.Walk.length_support, X₁.length_eq, X₂.length_eq]
-  · intro i hi1 hi2
-    rw [List.getElem_map]
-    have hi : i ≤ 2 * k := by
-      rw [List.length_map, SimpleGraph.Walk.length_support, X₁.length_eq] at hi1
+    rw [pos_zero, pos_zero, depth_root, depth_root]
+  | succ t ih =>
+    have hlt : t < 2 * k := by omega
+    have ih' := ih (by omega)
+    let tf : Fin (2 * k) := ⟨t, hlt⟩
+    have hadj₁ := adj_pos_succ w₁ hlt
+    have hadj₂ := adj_pos_succ w₂ hlt
+    by_cases hmem : tf ∈ upSet w₁
+    · have hmem₂ : tf ∈ upSet w₂ := hup ▸ hmem
+      have h1 : depth w₁ (pos w₁ (t + 1)) = depth w₁ (pos w₁ t) + 1 := by
+        simpa [upSet, tf] using hmem
+      have h2 : depth w₂ (pos w₂ (t + 1)) = depth w₂ (pos w₂ t) + 1 := by
+        simpa [upSet, tf] using hmem₂
       omega
-    have hi1' : i < X₁.walk.support.length := by
-      rw [SimpleGraph.Walk.length_support, X₁.length_eq]; omega
-    rw [getElem_support_eq_getVert X₁.walk hi1',
-        getElem_support_eq_getVert X₂.walk hi2]
-    exact hf_getVert i hi
+    · have hmem₂ : tf ∉ upSet w₂ := hup ▸ hmem
+      have h1 : depth w₁ (pos w₁ t) = depth w₁ (pos w₁ (t + 1)) + 1 := by
+        rcases depth_adj_cases w₁ hadj₁ with ha | hb
+        · exact absurd (by simpa [upSet, tf] using ha) hmem
+        · exact hb
+      have h2 : depth w₂ (pos w₂ t) = depth w₂ (pos w₂ (t + 1)) + 1 := by
+        rcases depth_adj_cases w₂ hadj₂ with ha | hb
+        · exact absurd (by simpa [upSet, tf] using ha) hmem₂
+        · exact hb
+      omega
 
-private noncomputable def encodeQuot (k d : ℕ) :
-    Quotient (treeWalkSetoid k d) → StepCode k d :=
-  Quotient.lift encodeWalk (fun _ _ h => encodeWalk_well_defined h)
+lemma pos_eq_iff_step_up {w₁ w₂ : TreeWalk k d} (henc : encode w₁ = encode w₂)
+    {t : ℕ} (hlt : t < 2 * k)
+    (ht₁ : (⟨t, hlt⟩ : Fin (2 * k)) ∈ upSet w₁)
+    (ih : ∀ s ≤ t, ∀ s' ≤ t, pos w₁ s = pos w₁ s' ↔ pos w₂ s = pos w₂ s')
+    (hex : ∃ s ≤ t, pos w₁ s = pos w₁ (t + 1)) :
+    ∃ r₀ < t, pos w₁ (r₀ + 1) = pos w₁ (t + 1) ∧ pos w₂ (r₀ + 1) = pos w₂ (t + 1) := by
+  classical
+  have hup : upSet w₁ = upSet w₂ := encode_eq_upSet henc
+  have ht₂ : (⟨t, hlt⟩ : Fin (2 * k)) ∈ upSet w₂ := hup ▸ ht₁
+  have hex_nat : ∃ s : ℕ, pos w₁ s = pos w₁ (t + 1) := by
+    obtain ⟨s, _, hs⟩ := hex; exact ⟨s, hs⟩
+  let s₀ := Nat.find hex_nat
+  have hs₀_eq : pos w₁ s₀ = pos w₁ (t + 1) := Nat.find_spec hex_nat
+  have hs₀_le : s₀ ≤ t := by
+    obtain ⟨s, hs_le, hs_eq⟩ := hex
+    exact le_trans (Nat.find_min' hex_nat hs_eq) hs_le
+  have hs₀_min : ∀ s < s₀, pos w₁ s ≠ pos w₁ s₀ := by
+    intro s hs heq
+    rw [hs₀_eq] at heq
+    exact Nat.find_min hex_nat hs heq
+  have hdep_t1 : depth w₁ (pos w₁ (t + 1)) = depth w₁ (pos w₁ t) + 1 := by
+    simpa [upSet] using ht₁
+  have hs₀_pos : 0 < s₀ := by
+    by_contra h0
+    have hs0 : s₀ = 0 := by omega
+    rw [hs0, pos_zero] at hs₀_eq
+    have h0' := depth_root w₁
+    rw [hs₀_eq] at h0'
+    omega
+  obtain ⟨hadj_r, hdep_r⟩ := firstVisit_parent w₁ hs₀_pos (by omega) hs₀_min
+  let r₀ := s₀ - 1
+  have hr₀_lt : r₀ < t := by omega
+  have hr₀_succ : r₀ + 1 = s₀ := by omega
+  have hpos_r1 : pos w₁ (r₀ + 1) = pos w₁ (t + 1) := by rw [hr₀_succ, hs₀_eq]
+  have hadj_t := adj_pos_succ w₁ hlt
+  have hpar_eq : pos w₁ r₀ = pos w₁ t := by
+    apply parent_unique w₁ (v := pos w₁ (t + 1))
+    · rw [← hs₀_eq]; exact hadj_r
+    · exact hadj_t
+    · rw [← hs₀_eq]; exact hdep_r
+    · exact hdep_t1
+  have hpar_eq₂ : pos w₂ r₀ = pos w₂ t := (ih r₀ (by omega) t le_rfl).1 hpar_eq
+  have hr₀_up₁ : (⟨r₀, by omega⟩ : Fin (2 * k)) ∈ upSet w₁ := by
+    simp only [upSet, Finset.mem_filter, Finset.mem_univ, true_and]
+    rw [hr₀_succ]
+    exact hdep_r
+  have hr₀_up₂ : (⟨r₀, by omega⟩ : Fin (2 * k)) ∈ upSet w₂ := hup ▸ hr₀_up₁
+  have hv₁_r : pos w₁ (r₀ + 1) ∈ children w₁ (pos w₁ r₀) := by
+    simp only [children, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨adj_pos_succ w₁ (by omega), by simpa [upSet] using hr₀_up₁⟩
+  have hv₂_r : pos w₂ (r₀ + 1) ∈ children w₂ (pos w₂ r₀) := by
+    simp only [children, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨adj_pos_succ w₂ (by omega), by simpa [upSet] using hr₀_up₂⟩
+  have hv₁_t : pos w₁ (t + 1) ∈ children w₁ (pos w₁ t) := by
+    simp only [children, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨hadj_t, hdep_t1⟩
+  have hv₂_t : pos w₂ (t + 1) ∈ children w₂ (pos w₂ t) := by
+    simp only [children, Finset.mem_filter, Finset.mem_univ, true_and]
+    exact ⟨adj_pos_succ w₂ hlt, by simpa [upSet] using ht₂⟩
+  have hrank_r := encode_eq_rank henc ⟨r₀, by omega⟩ hr₀_up₁ hr₀_up₂ hv₁_r hv₂_r
+  have hrank_t := encode_eq_rank henc ⟨t, hlt⟩ ht₁ ht₂ hv₁_t hv₂_t
+  have hrank_same₁ :
+      childRank w₁ (pos w₁ r₀) (pos w₁ (r₀ + 1)) hv₁_r =
+      childRank w₁ (pos w₁ t) (pos w₁ (t + 1)) hv₁_t := by
+    congr 1
+  have hv₂_r' : pos w₂ (r₀ + 1) ∈ children w₂ (pos w₂ t) := hpar_eq₂ ▸ hv₂_r
+  have hrank_same₂ :
+      childRank w₂ (pos w₂ t) (pos w₂ (r₀ + 1)) hv₂_r' =
+      childRank w₂ (pos w₂ t) (pos w₂ (t + 1)) hv₂_t := by
+    have hrew : childRank w₂ (pos w₂ t) (pos w₂ (r₀ + 1)) hv₂_r' =
+        childRank w₂ (pos w₂ r₀) (pos w₂ (r₀ + 1)) hv₂_r := by
+      congr 1
+      exact hpar_eq₂.symm
+    rw [hrew, ← hrank_r, hrank_same₁, hrank_t]
+  have hpos_r2 : pos w₂ (r₀ + 1) = pos w₂ (t + 1) :=
+    childRank_injective w₂ (pos w₂ t) _ _ hv₂_r' hv₂_t hrank_same₂
+  exact ⟨r₀, hr₀_lt, hpos_r1, hpos_r2⟩
 
-private lemma encodeQuot_injective (k d : ℕ) : Function.Injective (encodeQuot k d) := by
-  intro q₁ q₂ h
-  induction q₁ using Quotient.inductionOn with
-  | h X₁ =>
-    induction q₂ using Quotient.inductionOn with
-    | h X₂ =>
-      exact Quotient.sound (encodeWalk_equiv_of_eq h)
+lemma pos_eq_iff_of_encode_eq {w₁ w₂ : TreeWalk k d} (henc : encode w₁ = encode w₂) :
+    ∀ t ≤ 2 * k, ∀ s ≤ t, ∀ s' ≤ t, pos w₁ s = pos w₁ s' ↔ pos w₂ s = pos w₂ s' := by
+  classical
+  have hup : upSet w₁ = upSet w₂ := encode_eq_upSet henc
+  intro t ht
+  induction t with
+  | zero =>
+    intro s hs s' hs'
+    have h1 : s = 0 := by omega
+    have h2 : s' = 0 := by omega
+    subst h1; subst h2
+    simp
+  | succ t ih =>
+    have hlt : t < 2 * k := by omega
+    have ih' := ih (by omega)
+    have hnew : ∀ s ≤ t, pos w₁ (t + 1) = pos w₁ s ↔ pos w₂ (t + 1) = pos w₂ s := by
+      let tf : Fin (2 * k) := ⟨t, hlt⟩
+      by_cases hmem : tf ∈ upSet w₁
+      · by_cases hex₁ : ∃ s ≤ t, pos w₁ s = pos w₁ (t + 1)
+        · obtain ⟨r₀, hr₀, hr₁, hr₂⟩ := pos_eq_iff_step_up henc hlt hmem ih' hex₁
+          intro s hs
+          rw [← hr₁, ← hr₂]
+          exact ih' (r₀ + 1) (by omega) s hs
+        · have hex₂ : ¬ ∃ s ≤ t, pos w₂ s = pos w₂ (t + 1) := by
+            intro hex₂
+            have ih_symm : ∀ s ≤ t, ∀ s' ≤ t, pos w₂ s = pos w₂ s' ↔ pos w₁ s = pos w₁ s' :=
+              fun s hs s' hs' => (ih' s hs s' hs').symm
+            obtain ⟨r₀, hr₀, _, hr₁⟩ :=
+              pos_eq_iff_step_up henc.symm hlt (hup ▸ hmem) ih_symm hex₂
+            exact hex₁ ⟨r₀ + 1, by omega, hr₁⟩
+          intro s hs
+          have h1 : pos w₁ (t + 1) ≠ pos w₁ s := fun heq => hex₁ ⟨s, hs, heq.symm⟩
+          have h2 : pos w₂ (t + 1) ≠ pos w₂ s := fun heq => hex₂ ⟨s, hs, heq.symm⟩
+          simp [h1, h2]
+      · -- Down-step in both w₁ and w₂
+        have hmem₂ : tf ∉ upSet w₂ := hup ▸ hmem
+        have hdown₁ : depth w₁ (pos w₁ t) = depth w₁ (pos w₁ (t + 1)) + 1 := by
+          rcases depth_adj_cases w₁ (adj_pos_succ w₁ hlt) with ha | hb
+          · exact absurd (by simpa [upSet, tf] using ha) hmem
+          · exact hb
+        have hdown₂ : depth w₂ (pos w₂ t) = depth w₂ (pos w₂ (t + 1)) + 1 := by
+          rcases depth_adj_cases w₂ (adj_pos_succ w₂ hlt) with ha | hb
+          · exact absurd (by simpa [upSet, tf] using ha) hmem₂
+          · exact hb
+        have hex_t : ∃ s : ℕ, pos w₁ s = pos w₁ t := ⟨t, rfl⟩
+        let s₀ := Nat.find hex_t
+        have hs₀_eq₁ : pos w₁ s₀ = pos w₁ t := Nat.find_spec hex_t
+        have hs₀_le : s₀ ≤ t := Nat.find_min' hex_t rfl
+        have hs₀_min₁ : ∀ s < s₀, pos w₁ s ≠ pos w₁ s₀ := by
+          intro s hs heq
+          rw [hs₀_eq₁] at heq
+          exact Nat.find_min hex_t hs heq
+        have hs₀_pos : 0 < s₀ := by
+          by_contra h0
+          have hs0 : s₀ = 0 := by omega
+          rw [hs0, pos_zero] at hs₀_eq₁
+          have h0' := depth_root w₁
+          rw [hs₀_eq₁] at h0'
+          omega
+        have hs₀_eq₂ : pos w₂ s₀ = pos w₂ t := (ih' s₀ hs₀_le t le_rfl).1 hs₀_eq₁
+        have hs₀_min₂ : ∀ s < s₀, pos w₂ s ≠ pos w₂ s₀ := by
+          intro s hs heq
+          exact hs₀_min₁ s hs ((ih' s (by omega) s₀ hs₀_le).2 heq)
+        obtain ⟨hadj₁, hdep₁⟩ := firstVisit_parent w₁ hs₀_pos (by omega) hs₀_min₁
+        obtain ⟨hadj₂, hdep₂⟩ := firstVisit_parent w₂ hs₀_pos (by omega) hs₀_min₂
+        have hpar₁ : pos w₁ (t + 1) = pos w₁ (s₀ - 1) := by
+          apply parent_unique w₁ (adj_pos_succ w₁ hlt).symm
+          · rw [← hs₀_eq₁]; exact hadj₁
+          · exact hdown₁
+          · rw [← hs₀_eq₁]; exact hdep₁
+        have hpar₂ : pos w₂ (t + 1) = pos w₂ (s₀ - 1) := by
+          apply parent_unique w₂ (adj_pos_succ w₂ hlt).symm
+          · rw [← hs₀_eq₂]; exact hadj₂
+          · exact hdown₂
+          · rw [← hs₀_eq₂]; exact hdep₂
+        intro s hs
+        rw [hpar₁, hpar₂]
+        exact ih' (s₀ - 1) (by omega) s hs
+    intro s hs s' hs'
+    rcases Nat.eq_or_lt_of_le hs with rfl | hs_lt <;>
+    rcases Nat.eq_or_lt_of_le hs' with rfl | hs'_lt
+    · simp
+    · exact hnew s' (by omega)
+    · rw [eq_comm, eq_comm (a := pos w₂ s)]
+      exact hnew s (by omega)
+    · exact ih' s (by omega) s' (by omega)
 
-private lemma card_stepCode (k d : ℕ) :
-    Nat.card (StepCode k d) = Nat.choose (2 * k) k * d ^ k := by
-  rw [Nat.card_prod, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card,
-      Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
-  congr 1
-  let e : {v : Fin (2 * k) → Bool // (Finset.univ.filter (fun i => v i = true)).card = k} ≃
-      {s : Finset (Fin (2 * k)) // s.card = k} :=
-    { toFun := fun v => ⟨Finset.univ.filter (fun i => v.1 i = true), v.2⟩
-      invFun := fun s => ⟨fun i => decide (i ∈ s.1), by
-        convert s.2 using 2
-        ext i; simp⟩
-      left_inv := fun v => by
-        ext i; simp
-      right_inv := fun s => by
-        ext i; simp }
-  rw [Fintype.card_congr e, Fintype.card_finset_len, Fintype.card_fin]
+lemma exists_pos_eq (w : TreeWalk k d) (v : Fin w.n.val) :
+    ∃ i ≤ 2 * k, pos w i = v := by
+  have hmem : v ∈ w.walk.support := w.support_surj v
+  obtain ⟨i, hi_eq, hi_le⟩ := Walk.mem_support_iff_exists_getVert.1 hmem
+  exact ⟨i, w.length_eq ▸ hi_le, hi_eq⟩
 
-end Encoding
+lemma adj_appears_in_walk (w : TreeWalk k d) {a b : Fin w.n.val} (h : w.T.Adj a b) :
+    ∃ i < 2 * k, (pos w i = a ∧ pos w (i + 1) = b) ∨ (pos w i = b ∧ pos w (i + 1) = a) := by
+  classical
+  have aux : ∀ {u v : Fin w.n.val}, w.T.Adj u v → depth w v = depth w u + 1 →
+      ∃ i < 2 * k, pos w i = u ∧ pos w (i + 1) = v := by
+    intro u v huv hd
+    have hex : ∃ i : ℕ, pos w i = v := by
+      obtain ⟨i, _, hi⟩ := exists_pos_eq w v
+      exact ⟨i, hi⟩
+    let s₀ := Nat.find hex
+    have hs₀_eq : pos w s₀ = v := Nat.find_spec hex
+    have hs₀_le : s₀ ≤ 2 * k := by
+      obtain ⟨i, hi_le, hi_eq⟩ := exists_pos_eq w v
+      exact le_trans (Nat.find_min' hex hi_eq) hi_le
+    have hs₀_min : ∀ s < s₀, pos w s ≠ pos w s₀ := by
+      intro s hs heq
+      rw [hs₀_eq] at heq
+      exact Nat.find_min hex hs heq
+    have hs₀_pos : 0 < s₀ := by
+      by_contra h0
+      have hs0 : s₀ = 0 := by omega
+      rw [hs0, pos_zero] at hs₀_eq
+      have h0' := depth_root w
+      rw [hs₀_eq] at h0'
+      omega
+    obtain ⟨hadj, hdep⟩ := firstVisit_parent w hs₀_pos hs₀_le hs₀_min
+    have hpar : pos w (s₀ - 1) = u := by
+      apply parent_unique w (by rw [← hs₀_eq]; exact hadj) huv
+      · rw [← hs₀_eq]; exact hdep
+      · exact hd
+    exact ⟨s₀ - 1, by omega, hpar, by rw [show s₀ - 1 + 1 = s₀ by omega]; exact hs₀_eq⟩
+  rcases depth_adj_cases w h with h1 | h2
+  · obtain ⟨i, hi, ha, hb⟩ := aux h h1
+    exact ⟨i, hi, Or.inl ⟨ha, hb⟩⟩
+  · obtain ⟨i, hi, hb, ha⟩ := aux h.symm h2
+    exact ⟨i, hi, Or.inr ⟨hb, ha⟩⟩
 
-end OMA.P_mo_345080
+lemma equiv_of_encode_eq {w₁ w₂ : TreeWalk k d} (henc : encode w₁ = encode w₂) :
+    TreeWalkEquiv w₁ w₂ := by
+  classical
+  have hiff := pos_eq_iff_of_encode_eq henc (2 * k) le_rfl
+  let idx₁ : Fin w₁.n.val → ℕ := fun v => (exists_pos_eq w₁ v).choose
+  have hidx₁_le : ∀ v, idx₁ v ≤ 2 * k := fun v => (exists_pos_eq w₁ v).choose_spec.1
+  have hidx₁_eq : ∀ v, pos w₁ (idx₁ v) = v := fun v => (exists_pos_eq w₁ v).choose_spec.2
+  let idx₂ : Fin w₂.n.val → ℕ := fun u => (exists_pos_eq w₂ u).choose
+  have hidx₂_le : ∀ u, idx₂ u ≤ 2 * k := fun u => (exists_pos_eq w₂ u).choose_spec.1
+  have hidx₂_eq : ∀ u, pos w₂ (idx₂ u) = u := fun u => (exists_pos_eq w₂ u).choose_spec.2
+  let toF : Fin w₁.n.val → Fin w₂.n.val := fun v => pos w₂ (idx₁ v)
+  let invF : Fin w₂.n.val → Fin w₁.n.val := fun u => pos w₁ (idx₂ u)
+  have hto_pos : ∀ i ≤ 2 * k, toF (pos w₁ i) = pos w₂ i := by
+    intro i hi
+    exact (hiff (idx₁ (pos w₁ i)) (hidx₁_le _) i hi).1 (hidx₁_eq _)
+  have hinv_pos : ∀ i ≤ 2 * k, invF (pos w₂ i) = pos w₁ i := by
+    intro i hi
+    exact (hiff (idx₂ (pos w₂ i)) (hidx₂_le _) i hi).2 (hidx₂_eq _)
+  have hleft : Function.LeftInverse invF toF := by
+    intro v
+    calc invF (toF v) = invF (pos w₂ (idx₁ v)) := rfl
+      _ = pos w₁ (idx₁ v) := hinv_pos _ (hidx₁_le v)
+      _ = v := hidx₁_eq v
+  have hright : Function.RightInverse invF toF := by
+    intro u
+    calc toF (invF u) = toF (pos w₁ (idx₂ u)) := rfl
+      _ = pos w₂ (idx₂ u) := hto_pos _ (hidx₂_le u)
+      _ = u := hidx₂_eq u
+  let e : w₁.T ≃g w₂.T :=
+    { toFun := toF
+      invFun := invF
+      left_inv := hleft
+      right_inv := hright
+      map_rel_iff' := by
+        intro a b
+        dsimp only [Equiv.coe_fn_mk]
+        constructor
+        · intro hadj₂
+          obtain ⟨i, hi, hcase⟩ := adj_appears_in_walk w₂ hadj₂
+          rcases hcase with ⟨ha, hb⟩ | ⟨hb, ha⟩
+          · have ha' : pos w₁ i = a := by
+              rw [← hleft a, ← ha]; exact (hinv_pos i (by omega)).symm
+            have hb' : pos w₁ (i + 1) = b := by
+              rw [← hleft b, ← hb]; exact (hinv_pos (i + 1) (by omega)).symm
+            rw [← ha', ← hb']
+            exact adj_pos_succ w₁ hi
+          · have hb' : pos w₁ i = b := by
+              rw [← hleft b, ← hb]; exact (hinv_pos i (by omega)).symm
+            have ha' : pos w₁ (i + 1) = a := by
+              rw [← hleft a, ← ha]; exact (hinv_pos (i + 1) (by omega)).symm
+            rw [← ha', ← hb']
+            exact (adj_pos_succ w₁ hi).symm
+        · intro hadj₁
+          obtain ⟨i, hi, hcase⟩ := adj_appears_in_walk w₁ hadj₁
+          rcases hcase with ⟨ha, hb⟩ | ⟨hb, ha⟩
+          · have ha' : toF a = pos w₂ i := by rw [← ha]; exact hto_pos i (by omega)
+            have hb' : toF b = pos w₂ (i + 1) := by rw [← hb]; exact hto_pos (i + 1) (by omega)
+            rw [ha', hb']
+            exact adj_pos_succ w₂ hi
+          · have hb' : toF b = pos w₂ i := by rw [← hb]; exact hto_pos i (by omega)
+            have ha' : toF a = pos w₂ (i + 1) := by rw [← ha]; exact hto_pos (i + 1) (by omega)
+            rw [ha', hb']
+            exact (adj_pos_succ w₂ hi).symm }
+  refine ⟨e, ?_⟩
+  apply List.ext_getElem
+  · simp [Walk.length_support, w₁.length_eq, w₂.length_eq]
+  · intro i h₁ h₂
+    have hi_le : i ≤ 2 * k := by
+      simp only [List.length_map, Walk.length_support, w₁.length_eq] at h₁
+      omega
+    rw [List.getElem_map]
+    have hg₁ : w₁.walk.support[i]'(by simp [Walk.length_support, w₁.length_eq]; omega) = pos w₁ i :=
+      (w₁.walk.getVert_eq_support_getElem (by rw [w₁.length_eq]; exact hi_le)).symm
+    have hg₂ : w₂.walk.support[i]'(by simp [Walk.length_support, w₂.length_eq]; omega) = pos w₂ i :=
+      (w₂.walk.getVert_eq_support_getElem (by rw [w₂.length_eq]; exact hi_le)).symm
+    rw [hg₁, hg₂]
+    exact hto_pos i hi_le
+
+lemma card_code (k d : ℕ) : Fintype.card (Code k d) = Nat.choose (2 * k) k * d ^ k := by
+  classical
+  have h1 : Fintype.card {S : Finset (Fin (2 * k)) // S.card = k} = Nat.choose (2 * k) k := by
+    have heq : Fintype.card {S : Finset (Fin (2 * k)) // S.card = k} =
+        ((Finset.univ : Finset (Fin (2 * k))).powersetCard k).card := by
+      rw [← Fintype.card_coe]
+      apply Fintype.card_congr
+      exact
+        { toFun := fun ⟨S, hS⟩ => ⟨S, Finset.mem_powersetCard.2 ⟨Finset.subset_univ S, hS⟩⟩
+          invFun := fun ⟨S, hS⟩ => ⟨S, (Finset.mem_powersetCard.1 hS).2⟩
+          left_inv := fun ⟨_, _⟩ => rfl
+          right_inv := fun ⟨_, _⟩ => rfl }
+    rw [heq, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin]
+  rw [Fintype.card_prod, h1, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
+
+lemma choose_two_mul_le_four_pow (k : ℕ) : Nat.choose (2 * k) k ≤ 4 ^ k := by
+  have h1 : Nat.choose (2 * k) k ≤ ∑ i ∈ Finset.range (2 * k + 1), Nat.choose (2 * k) i := by
+    apply Finset.single_le_sum (fun _ _ => Nat.zero_le _)
+    exact Finset.mem_range.2 (by omega)
+  rw [Nat.sum_range_choose] at h1
+  calc Nat.choose (2 * k) k ≤ 2 ^ (2 * k) := h1
+    _ = (2 ^ 2) ^ k := by rw [pow_mul]
+    _ = 4 ^ k := by norm_num
+
+end WalkData
+
+end S_mo_345080_Proof
+end OMA
 
 theorem OMA.solution : type_of% @OMA.S_mo_345080.main := by
   intro k d
-  have hinj := OMA.P_mo_345080.encodeQuot_injective k d
-  have hfin : Finite (Quotient (OMA.S_mo_345080.treeWalkSetoid k d)) :=
-    Finite.of_injective _ hinj
-  have hcard1 : Nat.card (Quotient (OMA.S_mo_345080.treeWalkSetoid k d)) ≤
+  open OMA.S_mo_345080_Proof in
+  let f : Quotient (OMA.S_mo_345080.treeWalkSetoid k d) → Code k d := fun q => encode q.out
+  have hf : Function.Injective f := by
+    intro q₁ q₂ hq
+    have heq : OMA.S_mo_345080.TreeWalkEquiv q₁.out q₂.out := equiv_of_encode_eq hq
+    have hq' : (⟦q₁.out⟧ : Quotient (OMA.S_mo_345080.treeWalkSetoid k d)) = ⟦q₂.out⟧ :=
+      Quotient.sound heq
+    rwa [Quotient.out_eq, Quotient.out_eq] at hq'
+  have hfin : Finite (Quotient (OMA.S_mo_345080.treeWalkSetoid k d)) := Finite.of_injective f hf
+  have hcard₁ : Nat.card (Quotient (OMA.S_mo_345080.treeWalkSetoid k d)) ≤
       Nat.choose (2 * k) k * d ^ k := by
-    rw [← OMA.P_mo_345080.card_stepCode k d]
-    exact Nat.card_le_card_of_injective _ hinj
-  have hchoose : Nat.choose (2 * k) k ≤ 4 ^ k := by
-    have h1 : Nat.choose (2 * k) k ≤ 2 ^ (2 * k) := by
-      have := Nat.sum_range_choose (2 * k)
-      calc Nat.choose (2 * k) k
-          ≤ ∑ i ∈ Finset.range (2 * k + 1), Nat.choose (2 * k) i :=
-            Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr (by omega))
-        _ = 2 ^ (2 * k) := this
-    simpa [pow_mul] using h1
-  have hcard2 : Nat.card (Quotient (OMA.S_mo_345080.treeWalkSetoid k d)) ≤ (4 * d) ^ k := by
     calc Nat.card (Quotient (OMA.S_mo_345080.treeWalkSetoid k d))
-        ≤ Nat.choose (2 * k) k * d ^ k := hcard1
-      _ ≤ 4 ^ k * d ^ k := Nat.mul_le_mul_right _ hchoose
+        ≤ Nat.card (Code k d) := Nat.card_le_card_of_injective f hf
+      _ = Fintype.card (Code k d) := Nat.card_eq_fintype_card
+      _ = Nat.choose (2 * k) k * d ^ k := card_code k d
+  have hcard₂ : Nat.card (Quotient (OMA.S_mo_345080.treeWalkSetoid k d)) ≤ (4 * d) ^ k := by
+    calc Nat.card (Quotient (OMA.S_mo_345080.treeWalkSetoid k d))
+        ≤ Nat.choose (2 * k) k * d ^ k := hcard₁
+      _ ≤ 4 ^ k * d ^ k := Nat.mul_le_mul_right _ (choose_two_mul_le_four_pow k)
       _ = (4 * d) ^ k := (Nat.mul_pow 4 d k).symm
-  have hcard3 : (Nat.card (Quotient (OMA.S_mo_345080.treeWalkSetoid k d)) : ℝ) ≤
+  have hcard₃ : (Nat.card (Quotient (OMA.S_mo_345080.treeWalkSetoid k d)) : ℝ) ≤
       (4 * max (d : ℝ) (Real.log k)) ^ k := by
-    have hle : ((Nat.card (Quotient (OMA.S_mo_345080.treeWalkSetoid k d)) : ℕ) : ℝ) ≤
-        ((4 * d) ^ k : ℕ) := by exact_mod_cast hcard2
-    refine le_trans hle ?_
-    push_cast
-    exact pow_le_pow_left₀ (by positivity) (mul_le_mul_of_nonneg_left (le_max_left _ _) (by norm_num)) k
-  exact ⟨hfin, hcard1, hcard2, hcard3⟩
+    have hcast : (Nat.card (Quotient (OMA.S_mo_345080.treeWalkSetoid k d)) : ℝ) ≤
+        ((4 * d : ℕ) : ℝ) ^ k := by
+      exact_mod_cast hcard₂
+    calc (Nat.card (Quotient (OMA.S_mo_345080.treeWalkSetoid k d)) : ℝ)
+        ≤ ((4 * d : ℕ) : ℝ) ^ k := hcast
+      _ = (4 * (d : ℝ)) ^ k := by push_cast; rfl
+      _ ≤ (4 * max (d : ℝ) (Real.log k)) ^ k := by
+          apply pow_le_pow_left₀ (by positivity)
+          exact mul_le_mul_of_nonneg_left (le_max_left _ _) (by norm_num)
+  exact ⟨hfin, hcard₁, hcard₂, hcard₃⟩

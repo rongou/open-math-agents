@@ -26,18 +26,14 @@ private theorem dich {A : Set (Fin 1 → ℝ)} (h : Construct A) :
         change ((Polynomial.aeval (R := ℝ) u).comp B) g = _
         rw [e]; rfl
       have hp : p ≠ 0 := fun e => hv (by rw [← ev,e]; simp)
-      left
-      apply p.roots.toFinset.finite_toSet.subset
-      intro u hu
-      simp only [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hp, Polynomial.IsRoot, ev]
-      exact hu g hg
+      exact .inl (p.roots.toFinset.finite_toSet.subset fun u hu => by
+        simp only [Finset.mem_coe, Multiset.mem_toFinset, Polynomial.mem_roots hp, Polynomial.IsRoot, ev]
+        exact hu g hg)
   | compl h ih => simpa using ih.symm
   | union h j ih ij =>
     rcases ih with a|a <;> rcases ij with b|b
-    · exact Or.inl (a.union b)
-    · exact Or.inr (b.subset (fun _ v w => v (Or.inr w)))
-    · exact Or.inr (a.subset (fun _ v w => v (Or.inl w)))
-    · exact Or.inr (a.subset (fun _ v w => v (Or.inl w)))
+    exacts [.inl (a.union b), .inr (b.subset fun _ v w => v (.inr w)), .inr (a.subset fun _ v w => v (.inl w)),
+      .inr (a.subset fun _ v w => v (.inl w))]
 
 private noncomputable def polys : Fin 1 → MvPolynomial (Fin 1 ⊕ Fin 1) ℝ := fun _ =>
   MvPolynomial.X (.inl 0) ^ 2 - MvPolynomial.X (.inr 0)
@@ -48,10 +44,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_430893.main) := by
   have exi : ∃ i, (pt ⁻¹' (A i)ᶜ).Finite := by
     by_contra! hn
     have hf := Set.finite_iUnion (fun i => (dich (hA i)).resolve_right (hn i))
-    have eu : (⋃ i, pt ⁻¹' A i) = Set.univ := by
-      ext t; simp only [Set.mem_iUnion, Set.mem_preimage, Set.mem_univ, iff_true]
-      obtain ⟨i,hi,_⟩ := hcover (pt t); exact ⟨i,hi⟩
-    exact Set.infinite_univ (eu ▸ hf)
+    exact Set.infinite_univ (hf.subset fun t _ => Set.mem_iUnion.2 ((hcover (pt t)).imp fun _ h => h.1))
   obtain ⟨i,hi⟩ := exi
   obtain ⟨a,ha⟩ := hi.bddAbove
   obtain ⟨b,hb⟩ := hi.bddBelow
@@ -63,6 +56,5 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_430893.main) := by
   have pos : 0 ≤ u := by dsimp [u]; linarith [le_max_right a 0]
   let x : fiber polys (pt u) := ⟨fun _ => Real.sqrt u, by intro j; simp [polys,pt,Real.sq_sqrt pos]⟩
   have hy := (f x).property 0
-  simp [polys,pt] at hy
-  dsimp [v] at hy
+  simp [polys,pt,v] at hy
   nlinarith [sq_nonneg ((f x).val 0), min_le_right b (0:ℝ)]

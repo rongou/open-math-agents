@@ -5,29 +5,29 @@ import Mathlib
 # The four-prime case of Erdős–Selfridge
 
 In the residue coordinate for each prime, discard one class for each possible positive
-pure-power exponent. Apply CRT to the surviving product. Injectivity makes the mixed
-exponent vectors distinct; their total normalized width is at most 41/45, even at
+pure-power exponent. Apply CRT to the surviving product. Injectivity makes the q20
+exponent vectors distinct; their total normalized q9 is at most 41/45, even at
 the four smallest odd primes. There is no bound on the exponents in the result.
-The finite-series and numerical estimates are the Hermes7Four budget lemmas.
+The finite-series and numerical estimates are the Hermes7Four q19 lemmas.
 -/
 namespace Hermes7Powers
 open Finset
 
 /-- The representatives in a full coordinate period satisfying one congruence. -/
-def cylinder (p A e : ℕ) (a : ℤ) : Finset ℕ :=
+def q0 (p A e : ℕ) (a : ℤ) : Finset ℕ :=
   (range (p ^ A)).filter (fun x => (x : ℤ) ≡ a [ZMOD (p ^ e : ℕ)])
 
-theorem card_cylinder {p A e : ℕ} (hp : 0 < p) (he : e ≤ A) (a : ℤ) :
-    (cylinder p A e a).card = p ^ (A - e) := by
+theorem q1 {p A e : ℕ} (hp : 0 < p) (he : e ≤ A) (a : ℤ) :
+    (q0 p A e a).card = p ^ (A - e) := by
   let m := p ^ e
   have hm : 0 < m := pow_pos hp _
   let b := (a % (m : ℤ)).toNat
   have hb : (b : ℤ) ≡ a [ZMOD (m : ℤ)] := by
     dsimp [b]; rw [Int.toNat_of_nonneg (Int.emod_nonneg _ (by exact_mod_cast hm.ne'))]
     exact Int.mod_modEq _ _
-  have hh : cylinder p A e a = (range (p ^ A)).filter (fun x => x ≡ b [MOD m]) := by
+  have hh : q0 p A e a = (range (p ^ A)).filter (fun x => x ≡ b [MOD m]) := by
     ext x
-    simp only [cylinder, mem_filter]
+    simp only [q0, mem_filter]
     exact and_congr_right fun _ => ⟨fun h => Int.natCast_modEq_iff.mp (h.trans hb.symm),
       fun h => (Int.natCast_modEq_iff.mpr h).trans hb⟩
   rw [hh, ← Nat.count_eq_card_filter_range, Nat.count_modEq_card _ hm]
@@ -36,36 +36,36 @@ theorem card_cylinder {p A e : ℕ} (hp : 0 < p) (he : e ≤ A) (a : ℤ) :
   simp [hpow, hm]
 
 /-- Remove one residue at each positive exponent, even if no such pure class was present. -/
-def safe (p A : ℕ) (r : ℕ → ℤ) : Finset ℕ :=
-  range (p ^ A) \ (range A).biUnion (fun j => cylinder p A (j+1) (r (j+1)))
+def q2 (p A : ℕ) (r : ℕ → ℤ) : Finset ℕ :=
+  range (p ^ A) \ (range A).biUnion (fun j => q0 p A (j+1) (r (j+1)))
 
-theorem safe_subset (p A : ℕ) (r : ℕ → ℤ) : safe p A r ⊆ range (p ^ A) :=
+theorem q3 (p A : ℕ) (r : ℕ → ℤ) : q2 p A r ⊆ range (p ^ A) :=
   sdiff_subset
 
-theorem safe_avoids {p A e x : ℕ} {r : ℕ → ℤ} (hx : x ∈ safe p A r)
+theorem q4 {p A e x : ℕ} {r : ℕ → ℤ} (hx : x ∈ q2 p A r)
     (h₀ : 0 < e) (hA : e ≤ A) : ¬ (x : ℤ) ≡ r e [ZMOD (p ^ e : ℕ)] := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h₀.ne'
   intro h
   exact (mem_sdiff.mp hx).2 (mem_biUnion.mpr ⟨j, mem_range.mpr (by omega),
-    mem_filter.mpr ⟨safe_subset _ _ _ hx, h⟩⟩)
+    mem_filter.mpr ⟨q3 _ _ _ hx, h⟩⟩)
 
 /-- Union bound for the deleted coordinate cylinders, without disjointness assumptions. -/
-theorem card_safe_lower {p A : ℕ} (hp : 0 < p) (r : ℕ → ℤ) :
-    p ^ A ≤ (safe p A r).card + ∑ j ∈ range A, p ^ (A - (j+1)) := by
-  let B := (range A).biUnion (fun j => cylinder p A (j+1) (r (j+1)))
+theorem q5 {p A : ℕ} (hp : 0 < p) (r : ℕ → ℤ) :
+    p ^ A ≤ (q2 p A r).card + ∑ j ∈ range A, p ^ (A - (j+1)) := by
+  let B := (range A).biUnion (fun j => q0 p A (j+1) (r (j+1)))
   have hsub : B ⊆ range (p ^ A) := by
     intro x hx
     obtain ⟨j, _, hj⟩ := mem_biUnion.mp hx
     exact (mem_filter.mp hj).1
-  have heq : (safe p A r).card + B.card = p ^ A := by
-    simpa [safe, B, card_range] using card_sdiff_add_card_eq_card hsub
+  have heq : (q2 p A r).card + B.card = p ^ A := by
+    simpa [q2, B, card_range] using card_sdiff_add_card_eq_card hsub
   have hle : B.card ≤ ∑ j ∈ range A, p ^ (A - (j+1)) := by
     apply card_biUnion_le.trans
-    exact sum_le_sum fun j hj => (card_cylinder hp (by simpa using mem_range.mp hj) _).le
+    exact sum_le_sum fun j hj => (q1 hp (by simpa using mem_range.mp hj) _).le
   omega
 
-/-- Every simultaneously chosen tuple of prime-power residues has an integer lift. -/
-theorem lift_coordinates {ι : Type*} [Fintype ι] (p A : ι → ℕ)
+/-- Every simultaneously q7 tuple of prime-power residues has an integer lift. -/
+theorem q6 {ι : Type*} [Fintype ι] (p A : ι → ℕ)
     (hp : ∀ j, (p j).Prime) (hd : Function.Injective p) (x : ι → ℕ) :
     ∃ z : ℤ, ∀ j, z ≡ (x j : ℤ) [ZMOD (p j ^ A j : ℕ)] := by
   classical
@@ -83,36 +83,36 @@ namespace Hermes7Powers
 open Finset
 
 /-- Canonical representative of the class with a given modulus, or zero if absent. -/
-noncomputable def chosen {k : ℕ} (a : Fin k → ℤ) (n : Fin k → ℕ) (m : ℕ) : ℤ :=
+noncomputable def q7 {k : ℕ} (a : Fin k → ℤ) (n : Fin k → ℕ) (m : ℕ) : ℤ :=
   if h : ∃ i, n i = m then a (Classical.choose h) else 0
 
-lemma chosen_at {k : ℕ} (a : Fin k → ℤ) {n : Fin k → ℕ} (hn : Function.Injective n) (i : Fin k) :
-    chosen a n (n i) = a i := by
+lemma q8 {k : ℕ} (a : Fin k → ℤ) {n : Fin k → ℕ} (hn : Function.Injective n) (i : Fin k) :
+    q7 a n (n i) = a i := by
   classical
   have h : ∃ t, n t = n i := ⟨i, rfl⟩
-  rw [chosen, dif_pos h, hn (Classical.choose_spec h)]
+  rw [q7, dif_pos h, hn (Classical.choose_spec h)]
 
 /-- The product count uses the whole surviving set on an inactive coordinate. -/
-def width (p A D e : ℕ) : ℕ := if e = 0 then D else p ^ (A - e)
+def q9 (p A D e : ℕ) : ℕ := if e = 0 then D else p ^ (A - e)
 
-def slice (p A : ℕ) (r : ℕ → ℤ) (e : ℕ) (a : ℤ) : Finset ℕ :=
-  (safe p A r).filter fun x => (x : ℤ) ≡ a [ZMOD (p ^ e : ℕ)]
+def q10 (p A : ℕ) (r : ℕ → ℤ) (e : ℕ) (a : ℤ) : Finset ℕ :=
+  (q2 p A r).filter fun x => (x : ℤ) ≡ a [ZMOD (p ^ e : ℕ)]
 
-lemma card_slice_le {p A e : ℕ} (hp : 0 < p) (he : e ≤ A) (r : ℕ → ℤ) (a : ℤ) :
-    (slice p A r e a).card ≤ width p A (safe p A r).card e := by
+lemma q11 {p A e : ℕ} (hp : 0 < p) (he : e ≤ A) (r : ℕ → ℤ) (a : ℤ) :
+    (q10 p A r e a).card ≤ q9 p A (q2 p A r).card e := by
   by_cases h : e = 0
-  · rw [width, if_pos h, slice]; exact card_filter_le _ _
-  · rw [width, if_neg h, ← card_cylinder hp he a]
+  · rw [q9, if_pos h, q10]; exact card_filter_le _ _
+  · rw [q9, if_neg h, ← q1 hp he a]
     apply card_le_card
     intro x hx
     obtain ⟨hx, hmod⟩ := mem_filter.mp hx
-    exact mem_filter.mpr ⟨safe_subset _ _ _ hx, hmod⟩
+    exact mem_filter.mpr ⟨q3 _ _ _ hx, hmod⟩
 
 /-- The support is taken within the one shared coordinate set. -/
-def supp {ι : Type*} [Fintype ι] (e : ι → ℕ) : Finset ι := univ.filter fun j => 0 < e j
+def q12 {ι : Type*} [Fintype ι] (e : ι → ℕ) : Finset ι := univ.filter fun j => 0 < e j
 
-lemma pure_of_small_supp {ι : Type*} [Fintype ι] (p e : ι → ℕ)
-    (hn : 1 < ∏ j, p j ^ e j) (hs : (supp e).card ≤ 1) :
+lemma q13 {ι : Type*} [Fintype ι] (p e : ι → ℕ)
+    (hn : 1 < ∏ j, p j ^ e j) (hs : (q12 e).card ≤ 1) :
     ∃ j, 0 < e j ∧ (∏ t, p t ^ e t) = p j ^ e j := by
   classical
   have hnz : ∃ j, 0 < e j := by
@@ -124,29 +124,29 @@ lemma pure_of_small_supp {ι : Type*} [Fintype ι] (p e : ι → ℕ)
   intro t ht
   have hzero : e t = 0 := by
     by_contra! h
-    exact ht (card_le_one.mp hs t (by simp [supp, Nat.pos_of_ne_zero h]) j (by simp [supp, hj]))
+    exact ht (card_le_one.mp hs t (by simp [q12, Nat.pos_of_ne_zero h]) j (by simp [q12, hj]))
   simp [hzero]
 
-/-- If an integer cover exists, the reduced product is bounded by the summed mixed widths.
+/-- If an integer cover exists, the reduced product is bounded by the summed q20 widths.
 Only distinct moduli are assumed: the exponents need not be squarefree. -/
-theorem cover_forces_mixed_count {k : ℕ} {ι : Type*} [Fintype ι] (p A : ι → ℕ)
+theorem q14 {k : ℕ} {ι : Type*} [Fintype ι] (p A : ι → ℕ)
     (hp : ∀ j, (p j).Prime) (hd : Function.Injective p)
     (a : Fin k → ℤ) (n : Fin k → ℕ) (hn : Function.Injective n) (hn₁ : ∀ i, 1 < n i)
     (E : Fin k → ι → ℕ) (hE : ∀ i j, E i j ≤ A j) (hprod : ∀ i, n i = ∏ j, p j ^ E i j)
     (hcover : ∀ z : ℤ, ∃ i, z ≡ a i [ZMOD (n i : ℤ)]) :
-    let r (j : ι) (e : ℕ) := chosen a n (p j ^ e)
-    let D (j : ι) := (safe (p j) (A j) (r j)).card
-    (∏ j, D j) ≤ ∑ i ∈ univ.filter (fun i => 2 ≤ (supp (E i)).card),
-      ∏ j, width (p j) (A j) (D j) (E i j) := by
+    let r (j : ι) (e : ℕ) := q7 a n (p j ^ e)
+    let D (j : ι) := (q2 (p j) (A j) (r j)).card
+    (∏ j, D j) ≤ ∑ i ∈ univ.filter (fun i => 2 ≤ (q12 (E i)).card),
+      ∏ j, q9 (p j) (A j) (D j) (E i j) := by
   classical
   intro r D
-  let S (j : ι) := safe (p j) (A j) (r j)
-  let M := univ.filter (fun i => 2 ≤ (supp (E i)).card)
-  let T (i : Fin k) (j : ι) := slice (p j) (A j) (r j) (E i j) (a i)
+  let S (j : ι) := q2 (p j) (A j) (r j)
+  let M := univ.filter (fun i => 2 ≤ (q12 (E i)).card)
+  let T (i : Fin k) (j : ι) := q10 (p j) (A j) (r j) (E i j) (a i)
   have hsub : Fintype.piFinset S ⊆ M.biUnion (fun i => Fintype.piFinset (T i)) := by
     intro x hx
     have hxS := Fintype.mem_piFinset.mp hx
-    obtain ⟨z, hz⟩ := lift_coordinates p A hp hd x
+    obtain ⟨z, hz⟩ := q6 p A hp hd x
     obtain ⟨i, hi⟩ := hcover z
     have hmod (j : ι) : (x j : ℤ) ≡ a i [ZMOD (p j ^ E i j : ℕ)] := by
       have hd₁ : p j ^ E i j ∣ p j ^ A j := pow_dvd_pow _ (hE i j)
@@ -154,12 +154,12 @@ theorem cover_forces_mixed_count {k : ℕ} {ι : Type*} [Fintype ι] (p A : ι �
         rw [hprod i]; exact dvd_prod_of_mem (fun t => p t ^ E i t) (mem_univ j)
       exact ((hz j).symm.of_dvd (Int.natCast_dvd_natCast.mpr hd₁)).trans
         (hi.of_dvd (Int.natCast_dvd_natCast.mpr hd₂))
-    have hmix : 2 ≤ (supp (E i)).card := by
+    have hmix : 2 ≤ (q12 (E i)).card := by
       by_contra! h
-      obtain ⟨j, hj, hpow⟩ := pure_of_small_supp p (E i) ((hprod i) ▸ hn₁ i) (by omega)
+      obtain ⟨j, hj, hpow⟩ := q13 p (E i) ((hprod i) ▸ hn₁ i) (by omega)
       have hni : n i = p j ^ E i j := (hprod i).trans hpow
-      have hr : r j (E i j) = a i := by dsimp [r]; rw [← hni, chosen_at a hn]
-      exact (safe_avoids (hxS j) hj (hE i j)) (hr ▸ hmod j)
+      have hr : r j (E i j) = a i := by dsimp [r]; rw [← hni, q8 a hn]
+      exact (q4 (hxS j) hj (hE i j)) (hr ▸ hmod j)
     exact mem_biUnion.mpr ⟨i, mem_filter.mpr ⟨mem_univ i, hmix⟩,
       Fintype.mem_piFinset.mpr fun j => mem_filter.mpr ⟨hxS j, hmod j⟩⟩
   calc
@@ -168,7 +168,7 @@ theorem cover_forces_mixed_count {k : ℕ} {ι : Type*} [Fintype ι] (p A : ι �
     _ ≤ ∑ i ∈ M, (Fintype.piFinset (T i)).card := card_biUnion_le
     _ ≤ _ := sum_le_sum fun i _ => by
       rw [Fintype.card_piFinset]; apply Finset.prod_le_prod'
-      exact fun j _ => card_slice_le (hp j).pos (hE i j) _ _
+      exact fun j _ => q11 (hp j).pos (hE i j) _ _
 
 end Hermes7Powers
 
@@ -177,13 +177,13 @@ namespace Hermes7Four
 open Finset
 
 /-- Sum of the masses of the pure exponent cylinders through exponent `A`. -/
-def pureMass (p : ℚ) (A : ℕ) : ℚ := ∑ j ∈ range A, (1/p)^(j+1)
+def q15 (p : ℚ) (A : ℕ) : ℚ := ∑ j ∈ range A, (1/p)^(j+1)
 
-theorem pureMass_le {p : ℚ} (hp : 1 < p) (A : ℕ) : pureMass p A ≤ 1/(p-1) := by
+theorem q16 {p : ℚ} (hp : 1 < p) (A : ℕ) : q15 p A ≤ 1/(p-1) := by
   have hp0 : 0 < p := by linarith
   have he : (p-1)*(1/p) = 1-1/p := by field_simp
-  have h : (p-1) * pureMass p A = 1 - (1/p)^A := by
-    unfold pureMass
+  have h : (p-1) * q15 p A = 1 - (1/p)^A := by
+    unfold q15
     simp only [pow_succ, ← sum_mul]
     rw [← geom_sum_mul_neg (1/p) A, ← he]
     ring
@@ -191,29 +191,29 @@ theorem pureMass_le {p : ℚ} (hp : 1 < p) (A : ℕ) : pureMass p A ≤ 1/(p-1) 
   have hn : 0 ≤ (1/p)^A := by positivity
   linarith
 
-/-- Divide a mixed cylinder's unconditional mass by the surviving pure-coordinate density. -/
-theorem conditionedMass_le {p δ : ℚ} (hp : 2 < p) (A : ℕ)
-    (hδ : (p-2)/(p-1) ≤ δ) : pureMass p A / δ ≤ 1/(p-2) := by
+/-- Divide a q20 cylinder's unconditional mass by the surviving pure-coordinate density. -/
+theorem q17 {p δ : ℚ} (hp : 2 < p) (A : ℕ)
+    (hδ : (p-2)/(p-1) ≤ δ) : q15 p A / δ ≤ 1/(p-2) := by
   have hp₁ : 0 < p-1 := by linarith
   have hp₂ : 0 < p-2 := by linarith
   have hδ₀ : 0 < δ := lt_of_lt_of_le (div_pos hp₂ hp₁) hδ
   apply (div_le_iff₀ hδ₀).2
   calc
-    pureMass p A ≤ 1/(p-1) := pureMass_le (by linarith) A
+    q15 p A ≤ 1/(p-1) := q16 (by linarith) A
     _ = 1/(p-2) * ((p-2)/(p-1)) := by field_simp
     _ ≤ _ := mul_le_mul_of_nonneg_left hδ (by positivity)
 
 /-- Nonconstant nonsingleton monomials in the four-coordinate union bound. -/
-def mixedFour (a b c d : ℚ) : ℚ :=
+def q18 (a b c d : ℚ) : ℚ :=
   a*b+a*c+a*d+b*c+b*d+c*d+a*b*c+a*b*d+a*c*d+b*c*d+a*b*c*d
 
-theorem budget {a b c d : ℚ} (_ha₀ : 0 ≤ a) (hb₀ : 0 ≤ b) (hc₀ : 0 ≤ c) (hd₀ : 0 ≤ d)
+theorem q19 {a b c d : ℚ} (_ha₀ : 0 ≤ a) (hb₀ : 0 ≤ b) (hc₀ : 0 ≤ c) (hd₀ : 0 ≤ d)
     (ha : a ≤ 1) (hb : b ≤ 1/3) (hc : c ≤ 1/5) (hd : d ≤ 1/9) :
     (1+a)*(1+b)*(1+c)*(1+d) - 1 - (a+b+c+d) ≤ 41/45 := by
   calc
-    _ = mixedFour a b c d := by unfold mixedFour; ring
-    _ ≤ mixedFour 1 (1/3) (1/5) (1/9) := by unfold mixedFour; gcongr
-    _ = 41/45 := by norm_num [mixedFour]
+    _ = q18 a b c d := by unfold q18; ring
+    _ ≤ q18 1 (1/3) (1/5) (1/9) := by unfold q18; gcongr
+    _ = 41/45 := by norm_num [q18]
 
 end Hermes7Four
 
@@ -222,11 +222,11 @@ namespace Hermes7
 open Finset
 
 /-- The union-bound contribution from classes supported on at least two coordinates. -/
-def mixed {ι : Type*} (s : Finset ι) (w : ι → ℚ) : ℚ :=
+def q20 {ι : Type*} (s : Finset ι) (w : ι → ℚ) : ℚ :=
   ∑ t ∈ s.powerset.filter (fun t => 2 ≤ t.card), ∏ j ∈ t, w j
 
-theorem mixed_eq {ι : Type*} (s : Finset ι) (w : ι → ℚ) :
-    mixed s w = (∏ j ∈ s, (1 + w j)) - 1 - ∑ j ∈ s, w j := by
+theorem q21 {ι : Type*} (s : Finset ι) (w : ι → ℚ) :
+    q20 s w = (∏ j ∈ s, (1 + w j)) - 1 - ∑ j ∈ s, w j := by
   classical
   have hs : s.powerset.filter (fun t => ¬ 2 ≤ t.card) = {∅} ∪ s.powersetCard 1 := by
     ext t
@@ -245,7 +245,7 @@ theorem mixed_eq {ι : Type*} (s : Finset ι) (w : ι → ℚ) :
   rw [hs, sum_union hd, powersetCard_one] at hh
   simp only [sum_singleton, prod_empty, sum_map, Function.Embedding.coeFn_mk,
     prod_singleton] at hh
-  rw [mixed, prod_one_add]
+  rw [q20, prod_one_add]
   linarith
 
 end Hermes7
@@ -255,19 +255,19 @@ open Finset
 
 /-- Summing over exponent tuples with a fixed support separates the coordinates.
 Distinct tuples are counted only once; no assumption on the exponents except the ceilings. -/
-theorem sum_mixed_le {ι κ : Type*} [Fintype ι]
+theorem q22 {ι κ : Type*} [Fintype ι]
     (M : Finset κ) (E : κ → ι → ℕ) (hinj : Function.Injective E) (A : ι → ℕ)
-    (hE : ∀ i j, E i j ≤ A j) (hm : ∀ i ∈ M, 2 ≤ (supp (E i)).card)
+    (hE : ∀ i j, E i j ≤ A j) (hm : ∀ i ∈ M, 2 ≤ (q12 (E i)).card)
     (w : ι → ℕ → ℚ) (hw₀ : ∀ j e, 0 ≤ w j e) (hw : ∀ j, w j 0 = 1) :
     ∑ i ∈ M, (∏ j, w j (E i j)) ≤
-      Hermes7.mixed univ (fun j => ∑ t ∈ range (A j), w j (t+1)) := by
+      Hermes7.q20 univ (fun j => ∑ t ∈ range (A j), w j (t+1)) := by
   classical
   let P := (univ : Finset ι).powerset.filter (fun s => 2 ≤ s.card)
-  let J (s : Finset ι) := M.filter fun i => supp (E i) = s
+  let J (s : Finset ι) := M.filter fun i => q12 (E i) = s
   let W (j : ι) := ∑ t ∈ range (A j), w j (t+1)
   let X (s : Finset ι) (j : ι) : Finset ℕ :=
     if j ∈ s then (range (A j)).map ⟨Nat.succ, Nat.succ_injective⟩ else {0}
-  have hmap : ∀ i ∈ M, supp (E i) ∈ P := by
+  have hmap : ∀ i ∈ M, q12 (E i) ∈ P := by
     intro i hi; exact mem_filter.mpr ⟨mem_powerset.mpr (subset_univ _), hm i hi⟩
   calc
     _ = ∑ s ∈ P, ∑ i ∈ J s, ∏ j, w j (E i j) := (sum_fiberwise_of_maps_to hmap _).symm
@@ -280,7 +280,7 @@ theorem sum_mixed_le {ι κ : Type*} [Fintype ι]
         have hs := (mem_filter.mp hi).2
         apply Fintype.mem_piFinset.mpr
         intro j
-        have hj : j ∈ s ↔ 0 < E i j := by rw [← hs]; simp [supp]
+        have hj : j ∈ s ↔ 0 < E i j := by rw [← hs]; simp [q12]
         by_cases h : j ∈ s
         · simp only [X, if_pos h]
           have hh := hj.mp h
@@ -298,8 +298,8 @@ theorem sum_mixed_le {ι κ : Type*} [Fintype ι]
           intro j _; by_cases h : j ∈ s <;> simp [X, W, h, hw]
         _ = _ := Fintype.prod_ite_mem _ _
 
-/-- An uncompensated cylinder width divided by the full period is exactly p^(-e). -/
-lemma width_fraction {p A e : ℕ} (hp : 0 < p) (he : e ≤ A) :
+/-- An uncompensated q0 q9 divided by the full period is exactly p^(-e). -/
+lemma q23 {p A e : ℕ} (hp : 0 < p) (he : e ≤ A) :
     (p : ℚ) ^ (A-e) / (p : ℚ)^A = (1/(p : ℚ)) ^ e := by
   have h : (p : ℚ) ^ (A-e) * (p : ℚ) ^ e = (p : ℚ) ^ A := by
     rw [← pow_add, Nat.sub_add_cancel he]
@@ -307,76 +307,76 @@ lemma width_fraction {p A e : ℕ} (hp : 0 < p) (he : e ≤ A) :
   rw [one_div, inv_pow, div_eq_iff (pow_ne_zero _ hp'), ← h]; field_simp
 
 /-- Converting the finite integer sieve bound to the surviving coordinate density. -/
-theorem safe_density {p A : ℕ} (hp : 2 < p) (r : ℕ → ℤ) :
-    ((p : ℚ)-2)/((p : ℚ)-1) ≤ ((safe p A r).card : ℚ) / (p : ℚ)^A := by
+theorem q24 {p A : ℕ} (hp : 2 < p) (r : ℕ → ℤ) :
+    ((p : ℚ)-2)/((p : ℚ)-1) ≤ ((q2 p A r).card : ℚ) / (p : ℚ)^A := by
   have hp' : (2 : ℚ) < p := by exact_mod_cast hp
   have hpos : 0 < (p : ℚ)^A := by positivity
-  have hcount := card_safe_lower (A := A) (by omega : 0 < p) r
-  have hc : (p : ℚ)^A ≤ ((safe p A r).card : ℚ) + ∑ j ∈ range A, (p : ℚ)^(A-(j+1)) := by
+  have hcount := q5 (A := A) (by omega : 0 < p) r
+  have hc : (p : ℚ)^A ≤ ((q2 p A r).card : ℚ) + ∑ j ∈ range A, (p : ℚ)^(A-(j+1)) := by
     exact_mod_cast hcount
   have hmass : (∑ j ∈ range A, (p : ℚ)^(A-(j+1))) / (p : ℚ)^A =
-      Hermes7Four.pureMass p A := by
-    rw [sum_div]; exact sum_congr rfl fun j hj => width_fraction (by omega) (mem_range.mp hj)
+      Hermes7Four.q15 p A := by
+    rw [sum_div]; exact sum_congr rfl fun j hj => q23 (by omega) (mem_range.mp hj)
   have hsum := (div_le_div_iff_of_pos_right hpos).mpr hc
   rw [div_self hpos.ne', add_div, hmass] at hsum
-  have hgeom := Hermes7Four.pureMass_le (by linarith : (1 : ℚ) < p) A
+  have hgeom := Hermes7Four.q16 (by linarith : (1 : ℚ) < p) A
   have hid : ((p : ℚ)-2)/((p : ℚ)-1) = 1-1/((p : ℚ)-1) := by
     field_simp [show (p : ℚ)-1 ≠ 0 by linarith]; ring
   linarith
 
 /-- All positive exponents in one surviving coordinate together have cost at most 1/(p-2). -/
-theorem coordinate_budget {p A : ℕ} (hp : 2 < p) (r : ℕ → ℤ) :
-    let D := (safe p A r).card
-    0 < D ∧ (∑ j ∈ range A, (width p A D (j+1) : ℚ) / (D : ℚ)) ≤ 1/((p : ℚ)-2) := by
+theorem q25 {p A : ℕ} (hp : 2 < p) (r : ℕ → ℤ) :
+    let D := (q2 p A r).card
+    0 < D ∧ (∑ j ∈ range A, (q9 p A D (j+1) : ℚ) / (D : ℚ)) ≤ 1/((p : ℚ)-2) := by
   intro D
   have hp' : (2 : ℚ) < p := by exact_mod_cast hp
-  have hden : ((p : ℚ)-2)/((p : ℚ)-1) ≤ (D : ℚ) / (p : ℚ)^A := safe_density hp r
+  have hden : ((p : ℚ)-2)/((p : ℚ)-1) ≤ (D : ℚ) / (p : ℚ)^A := q24 hp r
   have hpos : 0 < (D : ℚ) / (p : ℚ)^A := lt_of_lt_of_le (div_pos (by linarith) (by linarith)) hden
   have hD : (0 : ℚ) < D := (div_pos_iff_of_pos_right (by positivity : 0 < (p : ℚ)^A)).mp hpos
   refine ⟨by exact_mod_cast hD, ?_⟩
-  apply le_trans _ (Hermes7Four.conditionedMass_le hp' A hden)
+  apply le_trans _ (Hermes7Four.q17 hp' A hden)
   apply le_of_eq
-  rw [Hermes7Four.pureMass, sum_div]
+  rw [Hermes7Four.q15, sum_div]
   apply sum_congr rfl
   intro j hj
-  have hw := width_fraction (p := p) (A := A) (e := j+1) (by omega) (mem_range.mp hj)
-  rw [← hw]; simp [width, div_div_div_cancel_right₀, (by positivity : (p : ℚ)^A ≠ 0)]
+  have hw := q23 (p := p) (A := A) (e := j+1) (by omega) (mem_range.mp hj)
+  rw [← hw]; simp [q9, div_div_div_cancel_right₀, (by positivity : (p : ℚ)^A ≠ 0)]
 
 end Hermes7Powers
 
 namespace Hermes7Powers
 open Finset
 
-/-- The mixed exponent sum in any four increasing odd prime coordinates falls short of one. -/
-theorem ranked_no_cover {k : ℕ} (p A : Fin 4 → ℕ) (hp : ∀ j, (p j).Prime)
+/-- The q20 exponent sum in any four increasing odd prime coordinates falls short of one. -/
+theorem q26 {k : ℕ} (p A : Fin 4 → ℕ) (hp : ∀ j, (p j).Prime)
     (hp₃ : ∀ j, 2 < p j) (ho : StrictMono p) (a : Fin k → ℤ) (n : Fin k → ℕ)
     (hn : Function.Injective n) (hn₁ : ∀ i, 1 < n i) (E : Fin k → Fin 4 → ℕ)
     (hE : ∀ i j, E i j ≤ A j) (hprod : ∀ i, n i = ∏ j, p j ^ E i j) :
     ¬ ∀ z : ℤ, ∃ i, z ≡ a i [ZMOD (n i : ℤ)] := by
   classical
   intro hcov
-  let r (j : Fin 4) (e : ℕ) := chosen a n (p j ^ e)
-  let D (j : Fin 4) := (safe (p j) (A j) (r j)).card
-  let M := univ.filter (fun i => 2 ≤ (supp (E i)).card)
-  let w (j : Fin 4) (e : ℕ) : ℚ := (width (p j) (A j) (D j) e : ℚ) / (D j : ℚ)
+  let r (j : Fin 4) (e : ℕ) := q7 a n (p j ^ e)
+  let D (j : Fin 4) := (q2 (p j) (A j) (r j)).card
+  let M := univ.filter (fun i => 2 ≤ (q12 (E i)).card)
+  let w (j : Fin 4) (e : ℕ) : ℚ := (q9 (p j) (A j) (D j) e : ℚ) / (D j : ℚ)
   let W (j : Fin 4) := ∑ t ∈ range (A j), w j (t+1)
-  have hD (j : Fin 4) : 0 < D j := (coordinate_budget (A := A j) (hp₃ j) (r j)).1
+  have hD (j : Fin 4) : 0 < D j := (q25 (A := A j) (hp₃ j) (r j)).1
   have hwb (j : Fin 4) : W j ≤ 1/((p j : ℚ)-2) :=
-    (coordinate_budget (A := A j) (hp₃ j) (r j)).2
+    (q25 (A := A j) (hp₃ j) (r j)).2
   have hw (j : Fin 4) (e : ℕ) : 0 ≤ w j e := by dsimp [w]; positivity
   have hW (j : Fin 4) : 0 ≤ W j := sum_nonneg fun t _ => hw j (t+1)
   have h₁ : (1 : ℚ) ≤ ∑ i ∈ M, ∏ j, w j (E i j) := by
-    have hh : (∏ j, D j) ≤ ∑ i ∈ M, ∏ j, width (p j) (A j) (D j) (E i j) :=
-      cover_forces_mixed_count p A hp ho.injective a n hn hn₁ E hE hprod hcov
+    have hh : (∏ j, D j) ≤ ∑ i ∈ M, ∏ j, q9 (p j) (A j) (D j) (E i j) :=
+      q14 p A hp ho.injective a n hn hn₁ E hE hprod hcov
     have hpos : (0 : ℚ) < ∏ j, (D j : ℚ) := prod_pos fun j _ => by exact_mod_cast hD j
     simp only [w, prod_div_distrib, ← sum_div, one_le_div hpos]
     exact_mod_cast hh
   have hinj : Function.Injective E := by
     intro i j h
     apply hn; rw [hprod i, hprod j, h]
-  have hsum : (∑ i ∈ M, ∏ j, w j (E i j)) ≤ Hermes7.mixed univ W :=
-    sum_mixed_le M E hinj A hE (fun i hi => (mem_filter.mp hi).2) w hw fun j => by
-      simp [w, width, (show (D j : ℚ) ≠ 0 by exact_mod_cast (hD j).ne')]
+  have hsum : (∑ i ∈ M, ∏ j, w j (E i j)) ≤ Hermes7.q20 univ W :=
+    q22 M E hinj A hE (fun i hi => (mem_filter.mp hi).2) w hw fun j => by
+      simp [w, q9, (show (D j : ℚ) ≠ 0 by exact_mod_cast (hD j).ne')]
   have ho' (j : Fin 4) : p j % 2 = 1 :=
     Nat.odd_iff.mp ((hp j).odd_of_ne_two (by have := hp₃ j; omega))
   have h01 := ho (show (0 : Fin 4) < 1 by decide)
@@ -394,14 +394,14 @@ theorem ranked_no_cover {k : ℕ} (p A : Fin 4 → ℕ) (hp : ∀ j, (p j).Prime
   have b1 := bound 1 (q := 3) (by norm_num) (by exact_mod_cast (show (3:ℤ) ≤ (p 1 : ℤ)-2 by omega))
   have b2 := bound 2 (q := 5) (by norm_num) (by exact_mod_cast (show (5:ℤ) ≤ (p 2 : ℤ)-2 by omega))
   have b3 := bound 3 (q := 9) (by norm_num) (by exact_mod_cast (show (9:ℤ) ≤ (p 3 : ℤ)-2 by omega))
-  have hmax : Hermes7.mixed univ W ≤ 41/45 := by
-    rw [Hermes7.mixed_eq]
+  have hmax : Hermes7.q20 univ W ≤ 41/45 := by
+    rw [Hermes7.q21]
     simpa [Fin.prod_univ_succ, Fin.sum_univ_succ, mul_assoc, add_assoc] using
-      Hermes7Four.budget (hW 0) (hW 1) (hW 2) (hW 3) b0 b1 b2 b3
+      Hermes7Four.q19 (hW 0) (hW 1) (hW 2) (hW 3) b0 b1 b2 b3
   linarith
 
 /-- Erdős–Selfridge: four odd primes in the union of all modulus supports, with arbitrary powers. -/
-theorem no_odd_cover_four {k : ℕ} (a : Fin k → ℤ) (n : Fin k → ℕ)
+theorem q27 {k : ℕ} (a : Fin k → ℤ) (n : Fin k → ℕ)
     (hodd : ∀ i, Odd (n i) ∧ 1 < n i) (hi : Function.Injective n)
     (hP : (univ.biUnion fun i => (n i).primeFactors).card ≤ 4) :
     ¬ OMA.S_opg_odd_incongruent_covering_systems.Covers a n := by
@@ -428,7 +428,7 @@ theorem no_odd_cover_four {k : ℕ} (a : Fin k → ℤ) (n : Fin k → ℕ)
     · exact hgL _ h
   let E (i : Fin k) (j : Fin 4) := (n i).factorization (p j)
   let A (j : Fin 4) := univ.sup fun i => E i j
-  apply ranked_no_cover p A (fun j => (hg j).1) (fun j => (hg j).2) p.strictMono a n hi
+  apply q26 p A (fun j => (hg j).1) (fun j => (hg j).2) p.strictMono a n hi
     (fun i => (hodd i).2) E (fun i j => le_sup (f := fun t => E t j) (mem_univ i))
   intro i
   have hs : (n i).primeFactors ⊆ Q :=
@@ -448,4 +448,4 @@ theorem no_odd_cover_four {k : ℕ} (a : Fin k → ℤ) (n : Fin k → ℕ)
 
 end Hermes7Powers
 
-theorem OMA.solution : OMA.R_opg_odd_incongruent_covering_systems_R1_H2_R1.H1 := @Hermes7Powers.no_odd_cover_four
+theorem OMA.solution : OMA.R_opg_odd_incongruent_covering_systems_R1_H2_R1.H1 := @Hermes7Powers.q27

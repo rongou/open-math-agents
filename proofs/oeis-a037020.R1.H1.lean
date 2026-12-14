@@ -1,101 +1,82 @@
 import OMAReductions.R_oeis_a037020_R1
-import Mathlib
 
-namespace PtestCore
+-- Step oeis-a037020.R1.H1: hypothesis H1 of reduction oeis-a037020.R1
+-- Credit: @mkahugu
+-- H1 := ∀ m : ℕ, 8 ≤ m → Even m → m ≤ 1000 →     ∃ q r : ℕ, q.Prime ∧ r.Prime ∧ q ≠ r ∧ m = q + r
 
-def go (n : ℕ) : ℕ → ℕ → Bool
-  | _, 0 => true
-  | d, f+1 => if n < d*d then true else if n % d = 0 then false else go n (d+1) f
+/-! A kernel-checked search: for each even `m` in `[8, 1000]` find a prime `q < m - q`
+with `m - q` prime, using trial division proved sound via `Nat.minFac_sq_le_self`. -/
 
-lemma go_spec (n : ℕ) : ∀ f d, 1 ≤ d → n < (d+f)*(d+f) →
-    (go n d f = true ↔ ∀ m, d ≤ m → m*m ≤ n → ¬ m ∣ n) := by
-  intro f
-  induction f with
+namespace OMA.A037020H1
+
+/-- `noDiv n fuel d`: no `k` in `[d, d + fuel)` with `k * k ≤ n` divides `n`. -/
+def noDiv (n : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | fuel + 1, d => if n < d * d then true else n % d != 0 && noDiv n fuel (d + 1)
+
+/-- Trial-division primality test. -/
+def primeB (n : ℕ) : Bool := 2 ≤ n && noDiv n n 2
+
+theorem noDiv_sound (n : ℕ) : ∀ fuel d, noDiv n fuel d = true → n < (d + fuel) * (d + fuel) →
+    ∀ k, d ≤ k → k * k ≤ n → n % k ≠ 0 := by
+  intro fuel
+  induction fuel with
   | zero =>
-    intro d hd h
-    simp only [Nat.add_zero] at h
-    simp only [go, true_iff]
-    intro m hm hmm
-    have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-    omega
+    intro d _ h k hk hkn
+    have := Nat.mul_le_mul hk hk
+    simp at h; omega
   | succ f ih =>
-    intro d hd h
-    simp only [go]
-    by_cases h1 : n < d*d
-    · simp only [h1, if_true, true_iff]
-      intro m hm hmm
-      have : d*d ≤ m*m := Nat.mul_le_mul hm hm
-      omega
-    · simp only [h1, if_false]
-      by_cases h2 : n % d = 0
-      · simp only [h2, if_true]
-        simp only [Bool.false_eq_true, false_iff, not_forall, not_not]
-        exact ⟨d, le_rfl, by omega, Nat.dvd_of_mod_eq_zero h2⟩
-      · simp only [h2, if_false]
-        rw [ih (d+1) (by omega) (by rw [show d+1+f = d+(f+1) by omega]; exact h)]
-        constructor
-        · intro H m hm hmm
-          rcases Nat.eq_or_lt_of_le hm with e | e
-          · subst e; intro hd'; exact h2 (Nat.mod_eq_zero_of_dvd hd')
-          · exact H m e hmm
-        · intro H m hm hmm
-          exact H m (by omega) hmm
+    intro d h hlt k hk hkn
+    simp only [noDiv] at h
+    split at h
+    · have := Nat.mul_le_mul hk hk; omega
+    · simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+      rcases Nat.eq_or_lt_of_le hk with rfl | hk'
+      · exact h.1
+      · exact ih (d + 1) h.2 (by rw [show d + 1 + f = d + (f + 1) by omega]; exact hlt) k hk' hkn
 
-def ptest (n : ℕ) : Bool := 2 ≤ n && go n 2 n
+theorem primeB_sound {n : ℕ} (h : primeB n = true) : n.Prime := by
+  simp only [primeB, Bool.and_eq_true, decide_eq_true_eq] at h
+  obtain ⟨h2, h⟩ := h
+  by_contra hp
+  have hsq := Nat.minFac_sq_le_self (by omega) hp
+  have hmp := Nat.minFac_prime (show n ≠ 1 by omega)
+  have hle : n < (2 + n) * (2 + n) := by nlinarith
+  exact noDiv_sound n n 2 h hle n.minFac hmp.two_le (by rw [← pow_two]; exact hsq)
+    (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd n))
 
-lemma ptest_iff (n : ℕ) : ptest n = true ↔ n.Prime := by
-  rw [Nat.prime_def_le_sqrt, ptest, Bool.and_eq_true, decide_eq_true_iff,
-    go_spec n n 2 (by norm_num) (by nlinarith)]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mp hs)⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨h1, fun m hm hs => h2 m hm (Nat.le_sqrt.mpr hs)⟩
+/-- Search `q, q+1, …` (at most `fuel` values) for a prime `q < m - q` with `m - q` prime. -/
+def searchQ (m : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => false
+  | fuel + 1, q => (decide (q < m - q) && primeB q && primeB (m - q)) || searchQ m fuel (q + 1)
 
-end PtestCore
+theorem searchQ_sound (m : ℕ) : ∀ fuel q, searchQ m fuel q = true →
+    ∃ q, q < m - q ∧ q.Prime ∧ (m - q).Prime := by
+  intro fuel
+  induction fuel with
+  | zero => intro q h; simp [searchQ] at h
+  | succ f ih =>
+    intro q h
+    simp only [searchQ, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases h with ⟨⟨h1, h2⟩, h3⟩ | h
+    · exact ⟨q, h1, primeB_sound h2, primeB_sound h3⟩
+    · exact ih _ h
 
-namespace OMAFaddatA037020
+/-- The finite check over all `m ≤ 1000`. -/
+def allB : Bool := (List.range 1001).all fun m => decide (m < 8) || m % 2 == 1 || searchQ m m 2
 
-open PtestCore
+theorem allB_true : allB = true := by decide +kernel
 
-def good (m q : ℕ) : Bool := decide (q ≤ m) && ptest q && ptest (m - q) && (q != m - q)
+end OMA.A037020H1
 
-def checkList : ℕ → List ℕ → Bool
-  | _, [] => true
-  | m, x :: xs => good m x && checkList (m + 2) xs
-
-theorem checkList_sound : ∀ (l : List ℕ) (m : ℕ), checkList m l = true →
-    ∀ i, i < l.length → ∃ x, good (m + 2 * i) x = true := by
-  intro l
-  induction l with
-  | nil => intro m _ i hi; simp at hi
-  | cons x xs ih =>
-    intro m h i hi
-    simp only [checkList, Bool.and_eq_true] at h
-    cases i with
-    | zero => exact ⟨x, by simpa using h.1⟩
-    | succ i =>
-      obtain ⟨y, hy⟩ := ih (m + 2) h.2 i (by simpa using hi)
-      exact ⟨y, by rw [show m + 2 * (i + 1) = m + 2 + 2 * i by ring]; exact hy⟩
-
-set_option maxRecDepth 100000 in
-def W : List ℕ := [3, 3, 5, 3, 3, 5, 3, 3, 5, 3, 5, 7, 3, 3, 5, 7, 3, 5, 3, 3, 5, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 3, 5, 3, 3, 5, 7, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 3, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 19, 3, 5, 3, 5, 7, 3, 3, 5, 7, 11, 11, 3, 3, 5, 7, 3, 5, 7, 3, 5, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 11, 11, 3, 3, 5, 3, 3, 5, 7, 11, 11, 13, 3, 5, 7, 23, 11, 13, 3, 5, 3, 3, 5, 3, 5, 7, 3, 3, 5, 7, 11, 11, 3, 5, 7, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 3, 5, 3, 3, 5, 7, 11, 11, 3, 5, 7, 19, 11, 13, 31, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 19, 3, 5, 7, 3, 5, 7, 29, 11, 3, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 7, 3, 5, 7, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 3, 5, 7, 13, 3, 5, 7, 17, 11, 3, 3, 5, 7, 11, 11, 3, 3, 5, 7, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 3, 5, 7, 31, 3, 5, 3, 5, 7, 13, 3, 5, 3, 5, 7, 3, 5, 7, 19, 11, 13, 3, 3, 5, 7, 11, 11, 13, 17, 17, 19, 3, 5, 7, 3, 5, 7, 47, 11, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 3, 5, 7, 17, 11, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 3, 5, 7, 3, 5, 3, 3, 5, 7, 11, 11, 13, 3, 5, 7, 23, 11, 3, 3, 5, 3, 5, 7, 3, 5, 7, 3, 3, 5, 7, 11, 11, 13, 3, 5, 3, 5, 7, 3, 5, 7, 19, 3, 5, 7, 17, 11, 3, 5, 7, 19, 3, 5, 7, 17, 11, 3, 5, 7, 19, 3, 5, 7, 3, 5, 7, 3, 5, 3, 5, 7, 13, 3, 5, 7, 3, 5, 3, 5, 7, 13, 3, 5, 3, 5, 7, 13, 11, 13, 19, 3, 5, 7, 23, 11, 3, 5, 7, 19, 11, 13, 3, 3, 5, 7, 11, 11, 3, 3, 5, 3, 3, 5, 7, 11, 11, 3, 5, 7, 19, 11, 13, 31, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 19, 3, 5, 3, 3, 5, 3, 5, 7, 13, 11, 13, 19, 17, 19, 31, 3, 5, 3, 5, 7, 13, 3, 5, 7, 17, 11, 3, 5, 7, 19, 3, 5, 3, 5, 7, 3, 5, 7, 3, 5, 7, 43, 11, 13, 31, 3, 5, 3, 5, 7, 3, 5, 7, 3, 5, 7, 73, 3, 5, 7, 3]
-
-set_option maxRecDepth 100000 in
-theorem W_len : W.length = 497 := by decide +kernel
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 100000 in
-theorem W_ok : checkList 8 W = true := by decide +kernel
-
-end OMAFaddatA037020
-
-open OMAFaddatA037020 PtestCore in
+open OMA.A037020H1 in
 theorem OMA.solution : OMA.R_oeis_a037020_R1.H1 := by
-  intro m h8 he h1000
-  obtain ⟨j, hj⟩ := he
-  obtain ⟨q, hq⟩ := checkList_sound W 8 W_ok ((m - 8) / 2) (by rw [W_len]; omega)
-  rw [show 8 + 2 * ((m - 8) / 2) = m by omega] at hq
-  simp only [good, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq] at hq
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hq
-  exact ⟨q, m - q, (ptest_iff _).mp h2, (ptest_iff _).mp h3, h4, by omega⟩
+  intro m h8 hev h1000
+  have h := List.all_eq_true.mp allB_true m (List.mem_range.mpr (by omega))
+  have hm2 : m % 2 = 0 := Nat.even_iff.mp hev
+  simp only [Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  rcases h with (h | h) | h
+  · omega
+  · omega
+  · obtain ⟨q, hq, hqp, hrp⟩ := searchQ_sound m m 2 h
+    exact ⟨q, m - q, hqp, hrp, by omega, by omega⟩

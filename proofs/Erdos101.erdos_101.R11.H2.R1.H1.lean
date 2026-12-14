@@ -7,18 +7,11 @@ open scoped Classical
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1.H1 := by
   intro Z Q h5 hQ
   have hsum : ∑ z ∈ Z, (Q.filter (fun F => z ∈ F)).card = 4 * Q.card := by
-    calc ∑ z ∈ Z, (Q.filter (fun F => z ∈ F)).card
-        = ∑ z ∈ Z, ∑ F ∈ Q, if z ∈ F then 1 else 0 := by
-          refine sum_congr rfl fun z _ => by rw [card_filter]
-      _ = ∑ F ∈ Q, ∑ z ∈ Z, if z ∈ F then 1 else 0 := sum_comm
-      _ = ∑ F ∈ Q, (Z.filter (fun z => z ∈ F)).card := by
-          refine sum_congr rfl fun F _ => by rw [card_filter]
-      _ = ∑ F ∈ Q, F.card := by
-          refine sum_congr rfl fun F hF => ?_
-          congr 1; ext z; simp only [mem_filter]
-          exact ⟨fun h => h.2, fun hz => ⟨(hQ F hF).1 hz, hz⟩⟩
-      _ = ∑ _F ∈ Q, 4 := sum_congr rfl fun F hF => (hQ F hF).2.1
-      _ = 4 * Q.card := by rw [sum_const, smul_eq_mul, mul_comm]
+    simp only [card_filter]
+    rw [sum_comm]
+    simp only [← card_filter, filter_mem_eq_inter]
+    rw [sum_congr rfl fun F hF => by rw [inter_eq_right.2 (hQ F hF).1, (hQ F hF).2.1]]
+    simp [mul_comm]
   refine ⟨?_, ?_, hsum, ?_⟩
   · let pairs : Finset ℂ → Finset (ℂ × ℂ) := fun F => F.offDiag
     have hdisj : (Q : Set (Finset ℂ)).PairwiseDisjoint pairs := by
@@ -37,7 +30,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1.H1 := by
       obtain ⟨hu, hv, hne⟩ := mem_offDiag.mp huvF
       exact mem_offDiag.mpr ⟨(hQ F hFQ).1 hu, (hQ F hFQ).1 hv, hne⟩
     calc 12 * Q.card = ∑ F ∈ Q, (pairs F).card := by
-          rw [sum_congr rfl hcard, sum_const, smul_eq_mul, mul_comm]
+          rw [sum_congr rfl hcard]; simp [mul_comm]
       _ = (Q.biUnion pairs).card := (card_biUnion hdisj).symm
       _ ≤ Z.offDiag.card := card_le_card hsub
       _ = Z.card * Z.card - Z.card := offDiag_card (s := Z)
@@ -65,14 +58,13 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R11_H2_R1.H1 := by
       obtain ⟨hwz, hwF'⟩ := mem_erase.mp hwF
       exact mem_erase.mpr ⟨hwz, (hQ F (mem_filter.mp hFQz).1).1 hwF'⟩
     calc 3 * Qz.card = ∑ F ∈ Qz, (stars F).card := by
-          rw [sum_congr rfl hcard, sum_const, smul_eq_mul, mul_comm]
+          rw [sum_congr rfl hcard]; simp [mul_comm]
       _ = (Qz.biUnion stars).card := (card_biUnion hdisj).symm
       _ ≤ (Z.erase z).card := card_le_card hsub
       _ = Z.card - 1 := card_erase_of_mem hz
   · let f : ℂ → ℕ := fun z => (Q.filter (fun F => z ∈ F)).card
     have hcs := sum_mul_sq_le_sq_mul_sq Z (fun z => (f z : ℝ)) (fun _ => (1 : ℝ))
-    have hsumR : (∑ z ∈ Z, (f z : ℝ)) = 4 * (Q.card : ℝ) := by exact_mod_cast hsum
-    have h1 : (∑ z ∈ Z, (f z : ℝ) * 1) = 4 * (Q.card : ℝ) := by simpa using hsumR
+    have h1 : (∑ z ∈ Z, (f z : ℝ) * 1) = 4 * (Q.card : ℝ) := by simpa using (by exact_mod_cast hsum : (∑ z ∈ Z, (f z : ℝ)) = 4 * (Q.card : ℝ))
     have h2 : (∑ _z ∈ Z, (1 : ℝ) ^ 2) = (Z.card : ℝ) := by simp
     rw [h1, h2] at hcs
     have hreal : (16 : ℝ) * (Q.card : ℝ) ^ 2 ≤ (Z.card : ℝ) * ∑ z ∈ Z, (f z : ℝ) ^ 2 := by

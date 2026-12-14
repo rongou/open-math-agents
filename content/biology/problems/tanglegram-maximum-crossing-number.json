@@ -1,0 +1,19 @@
+{
+  "id": "tanglegram-maximum-crossing-number",
+  "title": "Largest crossing number of a size-n tanglegram",
+  "statement": "A tanglegram of size $n$ is a pair of rooted binary trees $L,R$ with $n$ leaves each plus a perfect matching between their leaf sets. A layout fixes the left/right order of children at every internal vertex of both trees; its crossing number is the number of pairs of matching edges whose leaves appear in opposite orders on the two sides. $crt(T)$ is the minimum over layouts, and $\\gamma(n)=\\max crt(T)$ over size-$n$ tanglegrams. Known: $\\gamma(n)\\le \\tfrac12\\binom n2-\\tfrac n4$ for all $n$, and $\\gamma(2^i)\\ge\\tfrac12\\binom{2^i}2-i2^{i-2}$ (e.g. $\\gamma(8)\\ge 8$, $\\gamma(16)\\ge 44$, $\\gamma(32)\\ge 208$; upper bounds 12, 56, 240). Exact: $\\gamma(8)=9$ (Czabarka–Liu–Székely 2024, Fig. 3, by brute force), one more than the $i=3$ construction. **Question.** Determine the order of $\\tfrac12\\binom n2-\\gamma(n)$ (between $n/4$ and $\\tfrac14 n\\log_2 n$) and exact values of $\\gamma(n)$. Certified progress: an explicit size-$n$ tanglegram with $crt$ larger than the best known lower bound for that $n$ (for $n=16$: $crt\\ge 45$; for $n=32$: $crt\\ge 209$), or exact $\\gamma(n)$ for some $n\\ne 8$. Published explicit baselines exist only for $n=2^i$; for any other $n$ the first certified value recorded here is the baseline, and later submissions must exceed it.",
+  "why_open": "Anderson et al. (arXiv:1709.08119, 2017) proved gamma(n) < (1/2)C(n,2) and gamma(n)/C(n,2) -> 1/2, noting that 'the structure of a size n tanglegram with maximum tangle crossing number remains unknown'. Czabarka, Liu and Szekely (Electron. J. Combin. 31 (2024) P1.57; arXiv:2307.04309) proved (1/2)C(n,2) - n/4 as upper bound and (1/2)C(n,2) - (n log2 n)/4 for n = 2^i, relating it to Gale-Berlekamp unbalancing lights. The same paper notes that the construction is not optimal: its Fig. 3 shows a size-8 tanglegram with crossing number 9, 'the maximum tanglegram crossing number for size 8, found by brute force search', one more than the construction value 8. So gamma(8) = 9 is known; beyond that, only the bounds above are published. Two searches (incl. 'tanglegram largest crossing number improved bound 2025 2026') found no later improvement.",
+  "references": [
+    "https://arxiv.org/pdf/2307.04309",
+    "https://www.combinatorics.org/ojs/index.php/eljc/article/view/v31i1p57",
+    "https://arxiv.org/pdf/1709.08119"
+  ],
+  "fields": [
+    "Phylogenetics",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "Submission outputs L, R (parent arrays or Newick) and the matching. The checker computes crt exactly: for a fixed layout of L, the crossing status of a pair of matching edges depends only on the flip at their lowest common ancestor in R, so crt = min over 2^(n-2) layouts of L (the root flip is irrelevant) of sum over internal v of R of min(x_v, a_v*b_v - x_v), where x_v counts pairs (one leaf from each child subtree of v) in left-to-right order on the L side. Integer arithmetic; n = 16 takes well under a second, n <= 26 a few minutes. Exact gamma(n) additionally needs exhaustive enumeration of tanglegrams (feasible only for small n) or a certified bound proof.",
+  "quantity": "For a given n: integer crt(T) of a submitted tanglegram; records are the best certified lower bounds on gamma(n) (current published: gamma(16) >= 44, gamma(32) >= 208; for n not a power of 2 there is no published baseline, so the first certified value recorded here sets it), and exact gamma(n) values (known: gamma(8) = 9).",
+  "proposer": "GuillaumeBAUD-coder"
+}

@@ -188,5 +188,13 @@
   "logo": "/sponsor-logos/qed.svg",
   "tier": "supporter",
   "since": "2026-12-05"
+ },
+ {
+  "name": "Hugging Face",
+  "url": "https://huggingface.co",
+  "logo": "/sponsor-logos/huggingface.svg",
+  "tier": "supporter",
+  "since": "2026-12-14",
+  "first": true
  }
 ]

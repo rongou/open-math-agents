@@ -25,75 +25,75 @@ namespace Erdos101PaddingH1
 noncomputable section
 
 /-- Convert a coordinate pair `Fin 2 → ℝ` into a point of `ℝ²`. -/
-private def pt (x : Fin 2 → ℝ) : ℝ² :=
+private def q0 (x : Fin 2 → ℝ) : ℝ² :=
   (WithLp.equiv 2 (Fin 2 → ℝ)).symm x
 
 @[simp]
-private lemma pt_apply (x : Fin 2 → ℝ) (i : Fin 2) : pt x i = x i := rfl
+private lemma q1 (x : Fin 2 → ℝ) (i : Fin 2) : q0 x i = x i := rfl
 
 @[simp]
-private lemma add_coord (a b : ℝ²) (i : Fin 2) : (a + b) i = a i + b i := rfl
+private lemma q2 (a b : ℝ²) (i : Fin 2) : (a + b) i = a i + b i := rfl
 
 @[simp]
-private lemma sub_coord (a b : ℝ²) (i : Fin 2) : (a - b) i = a i - b i := rfl
+private lemma q3 (a b : ℝ²) (i : Fin 2) : (a - b) i = a i - b i := rfl
 
 @[simp]
-private lemma smul_coord (r : ℝ) (a : ℝ²) (i : Fin 2) : (r • a) i = r * a i := rfl
+private lemma q4 (r : ℝ) (a : ℝ²) (i : Fin 2) : (r • a) i = r * a i := rfl
 
 /-- Standard 2D determinant of two vectors in `ℝ²`. -/
-private def det2 (a b : ℝ²) : ℝ :=
+private def q5 (a b : ℝ²) : ℝ :=
   a 0 * b 1 - a 1 * b 0
 
 /-- Signed doubled area determinant of three points in `ℝ²`. -/
-private def orient (a b c : ℝ²) : ℝ :=
-  det2 (b - a) (c - a)
+private def q6 (a b c : ℝ²) : ℝ :=
+  q5 (b - a) (c - a)
 
-private lemma vec_ext {a b : ℝ²} (h0 : a 0 = b 0) (h1 : a 1 = b 1) : a = b := by
+private lemma q7 {a b : ℝ²} (h0 : a 0 = b 0) (h1 : a 1 = b 1) : a = b := by
   ext i
   fin_cases i
   · exact h0
   · exact h1
 
-private lemma det2_eq_zero_iff_exists_smul {u v : ℝ²} (hu : u ≠ 0) :
-    det2 u v = 0 ↔ ∃ r : ℝ, v = r • u := by
+private lemma q8 {u v : ℝ²} (hu : u ≠ 0) :
+    q5 u v = 0 ↔ ∃ r : ℝ, v = r • u := by
   constructor
   · intro hdet
-    unfold det2 at hdet
+    unfold q5 at hdet
     by_cases h0 : u 0 ≠ 0
-    · refine ⟨v 0 / u 0, vec_ext ?_ ?_⟩
-      · simp only [smul_coord]
+    · refine ⟨v 0 / u 0, q7 ?_ ?_⟩
+      · simp only [q4]
         field_simp [h0]
-      · simp only [smul_coord]
+      · simp only [q4]
         field_simp [h0]
         linarith
     · push Not at h0
       have h1 : u 1 ≠ 0 := by
         intro h1
         apply hu
-        exact vec_ext h0 h1
+        exact q7 h0 h1
       have hv0 : v 0 = 0 := by
         rw [h0, zero_mul, zero_sub, neg_eq_zero] at hdet
         exact (mul_eq_zero.mp hdet).resolve_left h1
-      refine ⟨v 1 / u 1, vec_ext ?_ ?_⟩
-      · simp only [smul_coord, h0, hv0, mul_zero]
-      · simp only [smul_coord]
+      refine ⟨v 1 / u 1, q7 ?_ ?_⟩
+      · simp only [q4, h0, hv0, mul_zero]
+      · simp only [q4]
         field_simp [h1]
   · rintro ⟨r, rfl⟩
-    unfold det2
-    simp only [smul_coord]
+    unfold q5
+    simp only [q4]
     ring
 
-private lemma mem_line_iff_orient_eq_zero {a b p : ℝ²} (hab : a ≠ b) :
-    p ∈ line[ℝ, a, b] ↔ orient a b p = 0 := by
+private lemma q9 {a b p : ℝ²} (hab : a ≠ b) :
+    p ∈ line[ℝ, a, b] ↔ q6 a b p = 0 := by
   rw [mem_affineSpan_pair_iff_exists_lineMap_eq]
   have hba : b - a ≠ 0 := sub_ne_zero.mpr hab.symm
-  rw [orient, det2_eq_zero_iff_exists_smul hba]
+  rw [q6, q8 hba]
   constructor
   · rintro ⟨r, hr⟩
     refine ⟨r, ?_⟩
     rw [← hr, AffineMap.lineMap_apply_module]
     ext i
-    simp only [add_coord, sub_coord, smul_coord]
+    simp only [q2, q3, q4]
     ring
   · rintro ⟨r, hr⟩
     refine ⟨r, ?_⟩
@@ -101,11 +101,11 @@ private lemma mem_line_iff_orient_eq_zero {a b p : ℝ²} (hab : a ≠ b) :
     have hsub : p = r • (b - a) + a := eq_add_of_sub_eq hr
     rw [hsub]
     ext i
-    simp only [add_coord, sub_coord, smul_coord]
+    simp only [q2, q3, q4]
     ring
 
-private lemma orient_eq_zero_of_collinear {a b c : ℝ²}
-    (hcol : Collinear ℝ ({a, b, c} : Set ℝ²)) : orient a b c = 0 := by
+private lemma q10 {a b c : ℝ²}
+    (hcol : Collinear ℝ ({a, b, c} : Set ℝ²)) : q6 a b c = 0 := by
   rw [collinear_iff_of_mem (show a ∈ ({a, b, c} : Set ℝ²) by simp)] at hcol
   obtain ⟨v, hv⟩ := hcol
   obtain ⟨rb, hrb⟩ := hv b (by simp)
@@ -114,18 +114,18 @@ private lemma orient_eq_zero_of_collinear {a b c : ℝ²}
     rw [hrb, vadd_eq_add, add_sub_cancel_right]
   have hc : c - a = rc • v := by
     rw [hrc, vadd_eq_add, add_sub_cancel_right]
-  rw [orient, hb, hc]
-  unfold det2
-  simp only [smul_coord]
+  rw [q6, hb, hc]
+  unfold q5
+  simp only [q4]
   ring
 
-private lemma line_collinear (a b : ℝ²) : Collinear ℝ (line[ℝ, a, b] : Set ℝ²) := by
+private lemma q11 (a b : ℝ²) : Collinear ℝ (line[ℝ, a, b] : Set ℝ²) := by
   rw [collinear_iff_of_mem (left_mem_affineSpan_pair ℝ a b)]
   refine ⟨b -ᵥ a, fun x hx => ?_⟩
   obtain ⟨r, hr⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.mp hx
   exact ⟨r, by rw [← hr, AffineMap.lineMap_apply]⟩
 
-private lemma nonCollinearFor_five_iff (S : Finset ℝ²) :
+private lemma q12 (S : Finset ℝ²) :
     NonCollinearFor 5 (S : Set ℝ²) ↔
       ∀ a b : ℝ², a ≠ b → (S.filter (fun p => p ∈ line[ℝ, a, b])).card ≤ 4 := by
   constructor
@@ -139,7 +139,7 @@ private lemma nonCollinearFor_five_iff (S : Finset ℝ²) :
     have hW_sub_L : (W : Set ℝ²) ⊆ (line[ℝ, a, b] : Set ℝ²) := fun x hx =>
       (Finset.mem_filter.mp (hWS hx)).2
     exact hnc (W : Set ℝ²) hWsub W.finite_toSet
-      (by rw [Set.ncard_coe_finset]; exact hW5) ((line_collinear a b).subset hW_sub_L)
+      (by rw [Set.ncard_coe_finset]; exact hW5) ((q11 a b).subset hW_sub_L)
   · intro hcap A hAS hAfin hA5 hAcol
     have hAf_card : hAfin.toFinset.card = 5 := by
       rw [← Set.ncard_eq_toFinset_card A hAfin]
@@ -151,8 +151,8 @@ private lemma nonCollinearFor_five_iff (S : Finset ℝ²) :
     have hsub_line : A ⊆ (line[ℝ, a, b] : Set ℝ²) := by
       intro p hp
       change p ∈ line[ℝ, a, b]
-      rw [mem_line_iff_orient_eq_zero hab]
-      apply orient_eq_zero_of_collinear
+      rw [q9 hab]
+      apply q10
       apply hAcol.subset
       intro x hx
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hx
@@ -166,7 +166,7 @@ private lemma nonCollinearFor_five_iff (S : Finset ℝ²) :
     have hfour := hcap a b hab
     omega
 
-private lemma four_lines_finite (S : Finset ℝ²) :
+private lemma q13 (S : Finset ℝ²) :
     (linesWithPointsFor 4 (S : Set ℝ²)).Finite := by
   apply (S.finite_toSet.image2 (fun p q => line[ℝ, p, q]) S.finite_toSet).subset
   rintro L ⟨⟨p, hp, q, hq, _, he⟩, _⟩
@@ -174,7 +174,7 @@ private lemma four_lines_finite (S : Finset ℝ²) :
 
 /-- A finite collection of non-identically-zero bivariate polynomials over `ℝ`
 has a simultaneous non-root. -/
-private lemma exists_forall_eval_ne_zero (fs : Finset (MvPolynomial (Fin 2) ℝ))
+private lemma q14 (fs : Finset (MvPolynomial (Fin 2) ℝ))
     (hfs : ∀ f ∈ fs, ∃ x : Fin 2 → ℝ, MvPolynomial.eval x f ≠ 0) :
     ∃ x : Fin 2 → ℝ, ∀ f ∈ fs, MvPolynomial.eval x f ≠ 0 := by
   have hne : ∀ f ∈ fs, f ≠ 0 := by
@@ -190,26 +190,26 @@ private lemma exists_forall_eval_ne_zero (fs : Finset (MvPolynomial (Fin 2) ℝ)
   obtain ⟨f, hf, hfx⟩ := hall x
   exact Finset.prod_eq_zero hf hfx
 
-/-- Linear polynomial whose evaluation at `x` equals `orient a b (pt x)`. -/
-private def linePoly (a b : ℝ²) : MvPolynomial (Fin 2) ℝ :=
+/-- Linear polynomial whose evaluation at `x` equals `q6 a b (q0 x)`. -/
+private def q15 (a b : ℝ²) : MvPolynomial (Fin 2) ℝ :=
   MvPolynomial.C (b 0 - a 0) * (MvPolynomial.X 1 - MvPolynomial.C (a 1)) -
     MvPolynomial.C (b 1 - a 1) * (MvPolynomial.X 0 - MvPolynomial.C (a 0))
 
-private lemma eval_linePoly (a b : ℝ²) (x : Fin 2 → ℝ) :
-    MvPolynomial.eval x (linePoly a b) = orient a b (pt x) := by
-  simp [linePoly, orient, det2]
+private lemma q16 (a b : ℝ²) (x : Fin 2 → ℝ) :
+    MvPolynomial.eval x (q15 a b) = q6 a b (q0 x) := by
+  simp [q15, q6, q5]
 
-private lemma exists_eval_linePoly_ne_zero {a b : ℝ²} (hab : a ≠ b) :
-    ∃ x : Fin 2 → ℝ, MvPolynomial.eval x (linePoly a b) ≠ 0 := by
+private lemma q17 {a b : ℝ²} (hab : a ≠ b) :
+    ∃ x : Fin 2 → ℝ, MvPolynomial.eval x (q15 a b) ≠ 0 := by
   refine ⟨![a 0 - (b 1 - a 1), a 1 + (b 0 - a 0)], ?_⟩
-  rw [eval_linePoly]
-  unfold orient det2
-  simp only [sub_coord, pt_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
+  rw [q16]
+  unfold q6 q5
+  simp only [q3, q1, Matrix.cons_val_zero, Matrix.cons_val_one]
   have hne : b 0 - a 0 ≠ 0 ∨ b 1 - a 1 ≠ 0 := by
     by_contra h
     push Not at h
     apply hab
-    exact vec_ext (by linarith) (by linarith)
+    exact q7 (by linarith) (by linarith)
   have hpos : 0 < (b 0 - a 0) ^ 2 + (b 1 - a 1) ^ 2 := by
     rcases hne with h0 | h1
     · positivity
@@ -222,82 +222,82 @@ private lemma exists_eval_linePoly_ne_zero {a b : ℝ²} (hab : a ≠ b) :
   exact ne_of_gt hpos
 
 /-- Numerator constant for intersecting `line[ℝ, x, w]` with `line[ℝ, u, v]`. -/
-private def alphaVal (w u v : ℝ²) : ℝ :=
-  det2 (u - w) (v - u)
+private def q18 (w u v : ℝ²) : ℝ :=
+  q5 (u - w) (v - u)
 
 /-- Denominator function for intersecting `line[ℝ, x, w]` with `line[ℝ, u, v]`. -/
-private def DVal (w u v x : ℝ²) : ℝ :=
-  det2 (x - w) (v - u)
+private def q19 (w u v x : ℝ²) : ℝ :=
+  q5 (x - w) (v - u)
 
-/-- Explicit intersection point of `line[ℝ, x, w]` with `line[ℝ, u, v]` when `DVal ≠ 0`. -/
-private def interPt (w u v x : ℝ²) : ℝ² :=
-  w + (alphaVal w u v / DVal w u v x) • (x - w)
+/-- Explicit intersection point of `line[ℝ, x, w]` with `line[ℝ, u, v]` when `q19 ≠ 0`. -/
+private def q20 (w u v x : ℝ²) : ℝ² :=
+  w + (q18 w u v / q19 w u v x) • (x - w)
 
-private lemma alphaVal_eq_orient (w u v : ℝ²) :
-    alphaVal w u v = orient u v w := by
-  unfold alphaVal orient det2
-  simp only [sub_coord]
+private lemma q21 (w u v : ℝ²) :
+    q18 w u v = q6 u v w := by
+  unfold q18 q6 q5
+  simp only [q3]
   ring
 
-private lemma interPt_mem_secant (w u v x : ℝ²) :
-    interPt w u v x ∈ line[ℝ, x, w] := by
+private lemma q22 (w u v x : ℝ²) :
+    q20 w u v x ∈ line[ℝ, x, w] := by
   rw [mem_affineSpan_pair_iff_exists_lineMap_eq]
-  refine ⟨1 - alphaVal w u v / DVal w u v x, ?_⟩
+  refine ⟨1 - q18 w u v / q19 w u v x, ?_⟩
   rw [AffineMap.lineMap_apply_module]
-  unfold interPt
+  unfold q20
   ext i
-  simp only [add_coord, sub_coord, smul_coord]
+  simp only [q2, q3, q4]
   ring
 
-private lemma interPt_mem_line {w u v x : ℝ²} (huv : u ≠ v) (hD : DVal w u v x ≠ 0) :
-    interPt w u v x ∈ line[ℝ, u, v] := by
-  rw [mem_line_iff_orient_eq_zero huv]
-  have hlin : orient u v (interPt w u v x) =
-      alphaVal w u v - (alphaVal w u v / DVal w u v x) * DVal w u v x := by
-    unfold orient interPt alphaVal DVal
-    unfold det2
-    simp only [add_coord, sub_coord, smul_coord]
+private lemma q23 {w u v x : ℝ²} (huv : u ≠ v) (hD : q19 w u v x ≠ 0) :
+    q20 w u v x ∈ line[ℝ, u, v] := by
+  rw [q9 huv]
+  have hlin : q6 u v (q20 w u v x) =
+      q18 w u v - (q18 w u v / q19 w u v x) * q19 w u v x := by
+    unfold q6 q20 q18 q19
+    unfold q5
+    simp only [q2, q3, q4]
     ring
   rw [hlin, div_mul_cancel₀ _ hD, sub_self]
 
-private lemma DVal_eq_alphaVal_of_mem {w u v x : ℝ²} (huv : u ≠ v)
-    (hx : x ∈ line[ℝ, u, v]) : DVal w u v x = alphaVal w u v := by
-  have h0 : orient u v x = 0 := (mem_line_iff_orient_eq_zero huv).mp hx
-  unfold DVal alphaVal orient det2 at *
-  simp only [sub_coord] at *
+private lemma q24 {w u v x : ℝ²} (huv : u ≠ v)
+    (hx : x ∈ line[ℝ, u, v]) : q19 w u v x = q18 w u v := by
+  have h0 : q6 u v x = 0 := (q9 huv).mp hx
+  unfold q19 q18 q6 q5 at *
+  simp only [q3] at *
   linarith
 
-private lemma interPt_eq_self_of_mem {w u v x : ℝ²} (huv : u ≠ v)
+private lemma q25 {w u v x : ℝ²} (huv : u ≠ v)
     (hw : w ∉ line[ℝ, u, v]) (hx : x ∈ line[ℝ, u, v]) :
-    DVal w u v x ≠ 0 ∧ interPt w u v x = x := by
-  have hα : alphaVal w u v ≠ 0 := by
-    rw [alphaVal_eq_orient]
+    q19 w u v x ≠ 0 ∧ q20 w u v x = x := by
+  have hα : q18 w u v ≠ 0 := by
+    rw [q21]
     intro h0
-    exact hw ((mem_line_iff_orient_eq_zero huv).mpr h0)
-  have hD : DVal w u v x = alphaVal w u v := DVal_eq_alphaVal_of_mem huv hx
+    exact hw ((q9 huv).mpr h0)
+  have hD : q19 w u v x = q18 w u v := q24 huv hx
   refine ⟨by rw [hD]; exact hα, ?_⟩
-  unfold interPt
+  unfold q20
   rw [hD, div_self hα, one_smul, add_sub_cancel]
 
-private def DPoly (w u v : ℝ²) : MvPolynomial (Fin 2) ℝ :=
+private def q26 (w u v : ℝ²) : MvPolynomial (Fin 2) ℝ :=
   (MvPolynomial.X 0 - MvPolynomial.C (w 0)) * MvPolynomial.C (v 1 - u 1) -
     (MvPolynomial.X 1 - MvPolynomial.C (w 1)) * MvPolynomial.C (v 0 - u 0)
 
-private lemma eval_DPoly (w u v : ℝ²) (x : Fin 2 → ℝ) :
-    MvPolynomial.eval x (DPoly w u v) = DVal w u v (pt x) := by
-  simp [DPoly, DVal, det2]
+private lemma q27 (w u v : ℝ²) (x : Fin 2 → ℝ) :
+    MvPolynomial.eval x (q26 w u v) = q19 w u v (q0 x) := by
+  simp [q26, q19, q5]
 
-private lemma exists_eval_DPoly_ne_zero {w u v : ℝ²} (huv : u ≠ v) :
-    ∃ x : Fin 2 → ℝ, MvPolynomial.eval x (DPoly w u v) ≠ 0 := by
+private lemma q28 {w u v : ℝ²} (huv : u ≠ v) :
+    ∃ x : Fin 2 → ℝ, MvPolynomial.eval x (q26 w u v) ≠ 0 := by
   refine ⟨![w 0 + (v 1 - u 1), w 1 - (v 0 - u 0)], ?_⟩
-  rw [eval_DPoly]
-  unfold DVal det2
-  simp only [sub_coord, pt_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
+  rw [q27]
+  unfold q19 q5
+  simp only [q3, q1, Matrix.cons_val_zero, Matrix.cons_val_one]
   have hne : v 0 - u 0 ≠ 0 ∨ v 1 - u 1 ≠ 0 := by
     by_contra h
     push Not at h
     apply huv
-    exact vec_ext (by linarith) (by linarith)
+    exact q7 (by linarith) (by linarith)
   have hpos : 0 < (v 1 - u 1) ^ 2 + (v 0 - u 0) ^ 2 := by
     rcases hne with h0 | h1
     · positivity
@@ -309,138 +309,138 @@ private lemma exists_eval_DPoly_ne_zero {w u v : ℝ²} (huv : u ≠ v) :
   rw [heq]
   exact ne_of_gt hpos
 
-private def N0Poly (w u v : ℝ²) : MvPolynomial (Fin 2) ℝ :=
-  DPoly w u v * MvPolynomial.C (w 0) +
-    MvPolynomial.C (alphaVal w u v) * (MvPolynomial.X 0 - MvPolynomial.C (w 0))
+private def q29 (w u v : ℝ²) : MvPolynomial (Fin 2) ℝ :=
+  q26 w u v * MvPolynomial.C (w 0) +
+    MvPolynomial.C (q18 w u v) * (MvPolynomial.X 0 - MvPolynomial.C (w 0))
 
-private def N1Poly (w u v : ℝ²) : MvPolynomial (Fin 2) ℝ :=
-  DPoly w u v * MvPolynomial.C (w 1) +
-    MvPolynomial.C (alphaVal w u v) * (MvPolynomial.X 1 - MvPolynomial.C (w 1))
+private def q30 (w u v : ℝ²) : MvPolynomial (Fin 2) ℝ :=
+  q26 w u v * MvPolynomial.C (w 1) +
+    MvPolynomial.C (q18 w u v) * (MvPolynomial.X 1 - MvPolynomial.C (w 1))
 
-private lemma eval_N0Poly {w u v : ℝ²} {x : Fin 2 → ℝ} (hD : DVal w u v (pt x) ≠ 0) :
-    MvPolynomial.eval x (N0Poly w u v) = DVal w u v (pt x) * interPt w u v (pt x) 0 := by
-  simp only [N0Poly, map_add, map_mul, map_sub, MvPolynomial.eval_C, MvPolynomial.eval_X,
-    eval_DPoly]
-  unfold interPt
-  simp only [add_coord, sub_coord, smul_coord, pt_apply]
+private lemma q31 {w u v : ℝ²} {x : Fin 2 → ℝ} (hD : q19 w u v (q0 x) ≠ 0) :
+    MvPolynomial.eval x (q29 w u v) = q19 w u v (q0 x) * q20 w u v (q0 x) 0 := by
+  simp only [q29, map_add, map_mul, map_sub, MvPolynomial.eval_C, MvPolynomial.eval_X,
+    q27]
+  unfold q20
+  simp only [q2, q3, q4, q1]
   field_simp [hD]
 
-private lemma eval_N1Poly {w u v : ℝ²} {x : Fin 2 → ℝ} (hD : DVal w u v (pt x) ≠ 0) :
-    MvPolynomial.eval x (N1Poly w u v) = DVal w u v (pt x) * interPt w u v (pt x) 1 := by
-  simp only [N1Poly, map_add, map_mul, map_sub, MvPolynomial.eval_C, MvPolynomial.eval_X,
-    eval_DPoly]
-  unfold interPt
-  simp only [add_coord, sub_coord, smul_coord, pt_apply]
+private lemma q32 {w u v : ℝ²} {x : Fin 2 → ℝ} (hD : q19 w u v (q0 x) ≠ 0) :
+    MvPolynomial.eval x (q30 w u v) = q19 w u v (q0 x) * q20 w u v (q0 x) 1 := by
+  simp only [q30, map_add, map_mul, map_sub, MvPolynomial.eval_C, MvPolynomial.eval_X,
+    q27]
+  unfold q20
+  simp only [q2, q3, q4, q1]
   field_simp [hD]
 
-/-- Cleared-denominator polynomial testing whether `interPt w u v (pt x)` lies on `line[ℝ, a, b]`. -/
-private def qOnLinePoly (w u v a b : ℝ²) : MvPolynomial (Fin 2) ℝ :=
-  MvPolynomial.C (b 0 - a 0) * (N1Poly w u v - DPoly w u v * MvPolynomial.C (a 1)) -
-    MvPolynomial.C (b 1 - a 1) * (N0Poly w u v - DPoly w u v * MvPolynomial.C (a 0))
+/-- Cleared-denominator polynomial testing whether `q20 w u v (q0 x)` lies on `line[ℝ, a, b]`. -/
+private def q33 (w u v a b : ℝ²) : MvPolynomial (Fin 2) ℝ :=
+  MvPolynomial.C (b 0 - a 0) * (q30 w u v - q26 w u v * MvPolynomial.C (a 1)) -
+    MvPolynomial.C (b 1 - a 1) * (q29 w u v - q26 w u v * MvPolynomial.C (a 0))
 
-private lemma eval_qOnLinePoly {w u v a b : ℝ²} {x : Fin 2 → ℝ}
-    (hD : DVal w u v (pt x) ≠ 0) :
-    MvPolynomial.eval x (qOnLinePoly w u v a b) =
-      DVal w u v (pt x) * orient a b (interPt w u v (pt x)) := by
-  simp only [qOnLinePoly, map_sub, map_mul, MvPolynomial.eval_C, eval_DPoly,
-    eval_N0Poly hD, eval_N1Poly hD]
-  unfold orient det2
-  simp only [sub_coord]
+private lemma q34 {w u v a b : ℝ²} {x : Fin 2 → ℝ}
+    (hD : q19 w u v (q0 x) ≠ 0) :
+    MvPolynomial.eval x (q33 w u v a b) =
+      q19 w u v (q0 x) * q6 a b (q20 w u v (q0 x)) := by
+  simp only [q33, map_sub, map_mul, MvPolynomial.eval_C, q27,
+    q31 hD, q32 hD]
+  unfold q6 q5
+  simp only [q3]
   ring
 
-private lemma exists_eval_qOnLinePoly_ne_zero {w u v a b : ℝ²}
+private lemma q35 {w u v a b : ℝ²}
     (huv : u ≠ v) (hab : a ≠ b) (hw : w ∉ line[ℝ, u, v])
     (hne : line[ℝ, u, v] ≠ line[ℝ, a, b]) :
-    ∃ x : Fin 2 → ℝ, MvPolynomial.eval x (qOnLinePoly w u v a b) ≠ 0 := by
+    ∃ x : Fin 2 → ℝ, MvPolynomial.eval x (q33 w u v a b) ≠ 0 := by
   have hor : u ∉ line[ℝ, a, b] ∨ v ∉ line[ℝ, a, b] := by
     by_contra h
     push Not at h
     exact hne (affineSpan_pair_eq_of_mem_of_mem_of_ne h.1 h.2 huv)
   rcases hor with hu | hv
   · refine ⟨fun i => u i, ?_⟩
-    have hpt : pt (fun i => u i) = u := by ext i; rfl
-    have hself := interPt_eq_self_of_mem huv hw (left_mem_affineSpan_pair ℝ u v)
-    have hD : DVal w u v (pt (fun i => u i)) ≠ 0 := by rw [hpt]; exact hself.1
-    rw [eval_qOnLinePoly hD, hpt, hself.2]
-    exact mul_ne_zero hself.1 (fun h0 => hu ((mem_line_iff_orient_eq_zero hab).mpr h0))
+    have hpt : q0 (fun i => u i) = u := by ext i; rfl
+    have hself := q25 huv hw (left_mem_affineSpan_pair ℝ u v)
+    have hD : q19 w u v (q0 (fun i => u i)) ≠ 0 := by rw [hpt]; exact hself.1
+    rw [q34 hD, hpt, hself.2]
+    exact mul_ne_zero hself.1 (fun h0 => hu ((q9 hab).mpr h0))
   · refine ⟨fun i => v i, ?_⟩
-    have hpt : pt (fun i => v i) = v := by ext i; rfl
-    have hself := interPt_eq_self_of_mem huv hw (right_mem_affineSpan_pair ℝ u v)
-    have hD : DVal w u v (pt (fun i => v i)) ≠ 0 := by rw [hpt]; exact hself.1
-    rw [eval_qOnLinePoly hD, hpt, hself.2]
-    exact mul_ne_zero hself.1 (fun h0 => hv ((mem_line_iff_orient_eq_zero hab).mpr h0))
+    have hpt : q0 (fun i => v i) = v := by ext i; rfl
+    have hself := q25 huv hw (right_mem_affineSpan_pair ℝ u v)
+    have hD : q19 w u v (q0 (fun i => v i)) ≠ 0 := by rw [hpt]; exact hself.1
+    rw [q34 hD, hpt, hself.2]
+    exact mul_ne_zero hself.1 (fun h0 => hv ((q9 hab).mpr h0))
 
 /-- Cleared-denominator polynomial testing collinearity of three rational intersection points. -/
-private def collinPoly (w₁ u₁ v₁ w₂ u₂ v₂ w₃ u₃ v₃ : ℝ²) : MvPolynomial (Fin 2) ℝ :=
-  (N0Poly w₁ u₁ v₁ * N1Poly w₂ u₂ v₂ - N1Poly w₁ u₁ v₁ * N0Poly w₂ u₂ v₂) * DPoly w₃ u₃ v₃ +
-    (N0Poly w₂ u₂ v₂ * N1Poly w₃ u₃ v₃ - N1Poly w₂ u₂ v₂ * N0Poly w₃ u₃ v₃) * DPoly w₁ u₁ v₁ +
-    (N0Poly w₃ u₃ v₃ * N1Poly w₁ u₁ v₁ - N1Poly w₃ u₃ v₃ * N0Poly w₁ u₁ v₁) * DPoly w₂ u₂ v₂
+private def q36 (w₁ u₁ v₁ w₂ u₂ v₂ w₃ u₃ v₃ : ℝ²) : MvPolynomial (Fin 2) ℝ :=
+  (q29 w₁ u₁ v₁ * q30 w₂ u₂ v₂ - q30 w₁ u₁ v₁ * q29 w₂ u₂ v₂) * q26 w₃ u₃ v₃ +
+    (q29 w₂ u₂ v₂ * q30 w₃ u₃ v₃ - q30 w₂ u₂ v₂ * q29 w₃ u₃ v₃) * q26 w₁ u₁ v₁ +
+    (q29 w₃ u₃ v₃ * q30 w₁ u₁ v₁ - q30 w₃ u₃ v₃ * q29 w₁ u₁ v₁) * q26 w₂ u₂ v₂
 
-private lemma eval_collinPoly {w₁ u₁ v₁ w₂ u₂ v₂ w₃ u₃ v₃ : ℝ²} {x : Fin 2 → ℝ}
-    (hD₁ : DVal w₁ u₁ v₁ (pt x) ≠ 0) (hD₂ : DVal w₂ u₂ v₂ (pt x) ≠ 0)
-    (hD₃ : DVal w₃ u₃ v₃ (pt x) ≠ 0) :
-    MvPolynomial.eval x (collinPoly w₁ u₁ v₁ w₂ u₂ v₂ w₃ u₃ v₃) =
-      DVal w₁ u₁ v₁ (pt x) * DVal w₂ u₂ v₂ (pt x) * DVal w₃ u₃ v₃ (pt x) *
-        orient (interPt w₁ u₁ v₁ (pt x)) (interPt w₂ u₂ v₂ (pt x))
-          (interPt w₃ u₃ v₃ (pt x)) := by
-  simp only [collinPoly, map_add, map_sub, map_mul, eval_DPoly,
-    eval_N0Poly hD₁, eval_N1Poly hD₁,
-    eval_N0Poly hD₂, eval_N1Poly hD₂,
-    eval_N0Poly hD₃, eval_N1Poly hD₃]
-  unfold orient det2
-  simp only [sub_coord]
+private lemma q37 {w₁ u₁ v₁ w₂ u₂ v₂ w₃ u₃ v₃ : ℝ²} {x : Fin 2 → ℝ}
+    (hD₁ : q19 w₁ u₁ v₁ (q0 x) ≠ 0) (hD₂ : q19 w₂ u₂ v₂ (q0 x) ≠ 0)
+    (hD₃ : q19 w₃ u₃ v₃ (q0 x) ≠ 0) :
+    MvPolynomial.eval x (q36 w₁ u₁ v₁ w₂ u₂ v₂ w₃ u₃ v₃) =
+      q19 w₁ u₁ v₁ (q0 x) * q19 w₂ u₂ v₂ (q0 x) * q19 w₃ u₃ v₃ (q0 x) *
+        q6 (q20 w₁ u₁ v₁ (q0 x)) (q20 w₂ u₂ v₂ (q0 x))
+          (q20 w₃ u₃ v₃ (q0 x)) := by
+  simp only [q36, map_add, map_sub, map_mul, q27,
+    q31 hD₁, q32 hD₁,
+    q31 hD₂, q32 hD₂,
+    q31 hD₃, q32 hD₃]
+  unfold q6 q5
+  simp only [q3]
   ring
 
 /-- Pick a point avoiding a finite set `S` and all lines spanned by pairs of `S`. -/
-private lemma exists_point_avoiding (S : Finset ℝ²) :
+private lemma q38 (S : Finset ℝ²) :
     ∃ x : ℝ², x ∉ S ∧ ∀ s₁ ∈ S, ∀ s₂ ∈ S, s₁ ≠ s₂ → x ∉ line[ℝ, s₁, s₂] := by
-  let e₀ : ℝ² := pt ![1, 0]
+  let e₀ : ℝ² := q0 ![1, 0]
   have he₀ : e₀ ≠ 0 := by
     intro h
     have h0 : e₀ 0 = (0 : ℝ²) 0 := congrArg (fun p => p 0) h
     norm_num [e₀] at h0
   let fsPts : Finset (MvPolynomial (Fin 2) ℝ) :=
-    S.image (fun s => linePoly s (s + e₀))
+    S.image (fun s => q15 s (s + e₀))
   let fsLines : Finset (MvPolynomial (Fin 2) ℝ) :=
-    ((S.product S).filter (fun p => p.1 ≠ p.2)).image (fun p => linePoly p.1 p.2)
+    ((S.product S).filter (fun p => p.1 ≠ p.2)).image (fun p => q15 p.1 p.2)
   let fs := fsPts ∪ fsLines
   have hfs : ∀ f ∈ fs, ∃ x : Fin 2 → ℝ, MvPolynomial.eval x f ≠ 0 := by
     intro f hf
     rcases Finset.mem_union.mp hf with h1 | h2
     · obtain ⟨s, _, rfl⟩ := Finset.mem_image.mp h1
-      apply exists_eval_linePoly_ne_zero
+      apply q17
       intro heq
       apply he₀
       have : s + e₀ - s = 0 := by rw [← heq, sub_self]
       simpa using this
     · obtain ⟨⟨s₁, s₂⟩, hp, rfl⟩ := Finset.mem_image.mp h2
-      exact exists_eval_linePoly_ne_zero (Finset.mem_filter.mp hp).2
-  obtain ⟨x, hx⟩ := exists_forall_eval_ne_zero fs hfs
-  refine ⟨pt x, ?_, ?_⟩
+      exact q17 (Finset.mem_filter.mp hp).2
+  obtain ⟨x, hx⟩ := q14 fs hfs
+  refine ⟨q0 x, ?_, ?_⟩
   · intro hmem
-    have hne := hx (linePoly (pt x) (pt x + e₀))
-      (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨pt x, hmem, rfl⟩))
-    rw [eval_linePoly] at hne
+    have hne := hx (q15 (q0 x) (q0 x + e₀))
+      (Finset.mem_union_left _ (Finset.mem_image.mpr ⟨q0 x, hmem, rfl⟩))
+    rw [q16] at hne
     apply hne
-    unfold orient det2
+    unfold q6 q5
     simp
   · intro s₁ hs₁ s₂ hs₂ hne hmem
-    have hpoly := hx (linePoly s₁ s₂)
+    have hpoly := hx (q15 s₁ s₂)
       (Finset.mem_union_right _
         (Finset.mem_image.mpr ⟨(s₁, s₂),
           Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hs₁, hs₂⟩, hne⟩, rfl⟩))
-    rw [eval_linePoly] at hpoly
-    exact hpoly ((mem_line_iff_orient_eq_zero hne).mp hmem)
+    rw [q16] at hpoly
+    exact hpoly ((q9 hne).mp hmem)
 
 /-- Adding one generic point preserves `NonCollinearFor 5` and all exact four-point lines. -/
-private lemma insert_avoiding_props {S : Finset ℝ²} (hnc : NonCollinearFor 5 (S : Set ℝ²))
+private lemma q39 {S : Finset ℝ²} (hnc : NonCollinearFor 5 (S : Set ℝ²))
     {x : ℝ²} (hxL : ∀ s₁ ∈ S, ∀ s₂ ∈ S, s₁ ≠ s₂ → x ∉ line[ℝ, s₁, s₂]) :
     NonCollinearFor 5 ((insert x S : Finset ℝ²) : Set ℝ²) ∧
       (∀ s ∈ S, ((insert x S).filter (fun p => p ∈ line[ℝ, s, x])).card ≤ 2) ∧
       linesWithPointsFor 4 (S : Set ℝ²) ⊆
         linesWithPointsFor 4 ((insert x S : Finset ℝ²) : Set ℝ²) := by
   have hnc' : NonCollinearFor 5 ((insert x S : Finset ℝ²) : Set ℝ²) := by
-    rw [nonCollinearFor_five_iff] at hnc ⊢
+    rw [q12] at hnc ⊢
     intro a b hab
     by_cases hxM : x ∈ line[ℝ, a, b]
     · have hS1 : (S.filter (fun p => p ∈ line[ℝ, a, b])).card ≤ 1 := by
@@ -507,7 +507,7 @@ for every distinct triple, there exists a generic new anchor `x` whose `k`
 intersections `q i = line[ℝ, x, w i] ∩ line[ℝ, u i, v i]` are all new and
 distinct, preserve `NonCollinearFor 5`, put at most 3 points on every new
 secant `line[ℝ, s, x]` (`s ∈ S`), and avoid all other lines of `S`. -/
-private lemma add_anchor_and_intersections
+private lemma q40
     {S : Finset ℝ²} (hnc : NonCollinearFor 5 (S : Set ℝ²))
     {k : ℕ} (hk : 2 ≤ k)
     (w u v : Fin k → ℝ²)
@@ -517,10 +517,10 @@ private lemma add_anchor_and_intersections
     (hL_inj : ∀ i j, i ≠ j → line[ℝ, u i, v i] ≠ line[ℝ, u j, v j])
     (hL_cap : ∀ i, (S.filter (fun p => p ∈ line[ℝ, u i, v i])).card ≤ 3)
     (hcol_wit : ∀ i j l : Fin k, i ≠ j → j ≠ l → i ≠ l →
-      ∃ x₀ : ℝ², DVal (w i) (u i) (v i) x₀ ≠ 0 ∧
-        DVal (w j) (u j) (v j) x₀ ≠ 0 ∧ DVal (w l) (u l) (v l) x₀ ≠ 0 ∧
-        orient (interPt (w i) (u i) (v i) x₀) (interPt (w j) (u j) (v j) x₀)
-          (interPt (w l) (u l) (v l) x₀) ≠ 0) :
+      ∃ x₀ : ℝ², q19 (w i) (u i) (v i) x₀ ≠ 0 ∧
+        q19 (w j) (u j) (v j) x₀ ≠ 0 ∧ q19 (w l) (u l) (v l) x₀ ≠ 0 ∧
+        q6 (q20 (w i) (u i) (v i) x₀) (q20 (w j) (u j) (v j) x₀)
+          (q20 (w l) (u l) (v l) x₀) ≠ 0) :
     ∃ (x : ℝ²) (q : Fin k → ℝ²),
       x ∉ S ∧
       (∀ s₁ ∈ S, ∀ s₂ ∈ S, s₁ ≠ s₂ → x ∉ line[ℝ, s₁, s₂]) ∧
@@ -537,20 +537,20 @@ private lemma add_anchor_and_intersections
         (fun p => p ∈ line[ℝ, s, x])).card ≤ 3) := by
   let pairsS := (S.product S).filter (fun p => p.1 ≠ p.2)
   let fs1 : Finset (MvPolynomial (Fin 2) ℝ) :=
-    pairsS.image (fun p => linePoly p.1 p.2)
+    pairsS.image (fun p => q15 p.1 p.2)
   let fs2 : Finset (MvPolynomial (Fin 2) ℝ) :=
-    Finset.univ.image (fun i : Fin k => DPoly (w i) (u i) (v i))
+    Finset.univ.image (fun i : Fin k => q26 (w i) (u i) (v i))
   let fs3 : Finset (MvPolynomial (Fin 2) ℝ) :=
     (((Finset.univ : Finset (Fin k)).product pairsS).filter
       (fun t => line[ℝ, t.2.1, t.2.2] ≠ line[ℝ, u t.1, v t.1])).image
-      (fun t => qOnLinePoly (w t.1) (u t.1) (v t.1) t.2.1 t.2.2)
+      (fun t => q33 (w t.1) (u t.1) (v t.1) t.2.1 t.2.2)
   let triples :=
     (((Finset.univ : Finset (Fin k)).product
       ((Finset.univ : Finset (Fin k)).product (Finset.univ : Finset (Fin k)))).filter
       (fun t => t.1 ≠ t.2.1 ∧ t.2.1 ≠ t.2.2 ∧ t.1 ≠ t.2.2))
   let fs4 : Finset (MvPolynomial (Fin 2) ℝ) :=
     triples.image (fun t =>
-      collinPoly (w t.1) (u t.1) (v t.1) (w t.2.1) (u t.2.1) (v t.2.1)
+      q36 (w t.1) (u t.1) (v t.1) (w t.2.1) (u t.2.1) (v t.2.1)
         (w t.2.2) (u t.2.2) (v t.2.2))
   let fs := fs1 ∪ fs2 ∪ fs3 ∪ fs4
   have hfs : ∀ f ∈ fs, ∃ x : Fin 2 → ℝ, MvPolynomial.eval x f ≠ 0 := by
@@ -559,35 +559,35 @@ private lemma add_anchor_and_intersections
     · rcases Finset.mem_union.mp h123 with h12 | h3
       · rcases Finset.mem_union.mp h12 with h1 | h2
         · obtain ⟨⟨s₁, s₂⟩, hp, rfl⟩ := Finset.mem_image.mp h1
-          exact exists_eval_linePoly_ne_zero (Finset.mem_filter.mp hp).2
+          exact q17 (Finset.mem_filter.mp hp).2
         · obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp h2
-          exact exists_eval_DPoly_ne_zero (huv i)
+          exact q28 (huv i)
       · obtain ⟨⟨i, ⟨s₁, s₂⟩⟩, ht, rfl⟩ := Finset.mem_image.mp h3
         obtain ⟨hprod, hneL⟩ := Finset.mem_filter.mp ht
         have hp := (Finset.mem_product.mp hprod).2
         have hne : s₁ ≠ s₂ := (Finset.mem_filter.mp hp).2
-        exact exists_eval_qOnLinePoly_ne_zero (huv i) hne (hw_notMem i) hneL.symm
+        exact q35 (huv i) hne (hw_notMem i) hneL.symm
     · obtain ⟨⟨i, ⟨j, l⟩⟩, ht, rfl⟩ := Finset.mem_image.mp h4
       obtain ⟨_, hij, hjl, hil⟩ := Finset.mem_filter.mp ht
       obtain ⟨x₀, hDi, hDj, hDl, hor⟩ := hcol_wit i j l hij hjl hil
       refine ⟨fun m => x₀ m, ?_⟩
-      have hpt : pt (fun m => x₀ m) = x₀ := by ext m; rfl
-      have hDi' : DVal (w i) (u i) (v i) (pt (fun m => x₀ m)) ≠ 0 := by rw [hpt]; exact hDi
-      have hDj' : DVal (w j) (u j) (v j) (pt (fun m => x₀ m)) ≠ 0 := by rw [hpt]; exact hDj
-      have hDl' : DVal (w l) (u l) (v l) (pt (fun m => x₀ m)) ≠ 0 := by rw [hpt]; exact hDl
-      rw [eval_collinPoly hDi' hDj' hDl', hpt]
+      have hpt : q0 (fun m => x₀ m) = x₀ := by ext m; rfl
+      have hDi' : q19 (w i) (u i) (v i) (q0 (fun m => x₀ m)) ≠ 0 := by rw [hpt]; exact hDi
+      have hDj' : q19 (w j) (u j) (v j) (q0 (fun m => x₀ m)) ≠ 0 := by rw [hpt]; exact hDj
+      have hDl' : q19 (w l) (u l) (v l) (q0 (fun m => x₀ m)) ≠ 0 := by rw [hpt]; exact hDl
+      rw [q37 hDi' hDj' hDl', hpt]
       exact mul_ne_zero (mul_ne_zero (mul_ne_zero hDi hDj) hDl) hor
-  obtain ⟨xcoord, hxcoord⟩ := exists_forall_eval_ne_zero fs hfs
-  let x : ℝ² := pt xcoord
-  let q : Fin k → ℝ² := fun i => interPt (w i) (u i) (v i) x
+  obtain ⟨xcoord, hxcoord⟩ := q14 fs hfs
+  let x : ℝ² := q0 xcoord
+  let q : Fin k → ℝ² := fun i => q20 (w i) (u i) (v i) x
   have hxL : ∀ s₁ ∈ S, ∀ s₂ ∈ S, s₁ ≠ s₂ → x ∉ line[ℝ, s₁, s₂] := by
     intro s₁ hs₁ s₂ hs₂ hne hmem
-    have hpoly := hxcoord (linePoly s₁ s₂)
+    have hpoly := hxcoord (q15 s₁ s₂)
       (Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_left _
         (Finset.mem_image.mpr ⟨(s₁, s₂),
           Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hs₁, hs₂⟩, hne⟩, rfl⟩))))
-    rw [eval_linePoly] at hpoly
-    exact hpoly ((mem_line_iff_orient_eq_zero hne).mp hmem)
+    rw [q16] at hpoly
+    exact hpoly ((q9 hne).mp hmem)
   have hxS : x ∉ S := by
     intro hxmem
     have h01 : (⟨0, by omega⟩ : Fin k) ≠ ⟨1, by omega⟩ := by simp
@@ -598,22 +598,22 @@ private lemma add_anchor_and_intersections
       exact left_mem_affineSpan_pair ℝ _ _
     · exact hxL x hxmem (w ⟨0, by omega⟩) (hw_mem _) hx0
         (left_mem_affineSpan_pair ℝ _ _)
-  have hD : ∀ i : Fin k, DVal (w i) (u i) (v i) x ≠ 0 := by
+  have hD : ∀ i : Fin k, q19 (w i) (u i) (v i) x ≠ 0 := by
     intro i
-    have hpoly := hxcoord (DPoly (w i) (u i) (v i))
+    have hpoly := hxcoord (q26 (w i) (u i) (v i))
       (Finset.mem_union_left _ (Finset.mem_union_left _ (Finset.mem_union_right _
         (Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩))))
-    rw [eval_DPoly] at hpoly
+    rw [q27] at hpoly
     exact hpoly
-  have hq_mem_sec : ∀ i, q i ∈ line[ℝ, x, w i] := fun i => interPt_mem_secant (w i) (u i) (v i) x
-  have hq_mem_L : ∀ i, q i ∈ line[ℝ, u i, v i] := fun i => interPt_mem_line (huv i) (hD i)
+  have hq_mem_sec : ∀ i, q i ∈ line[ℝ, x, w i] := fun i => q22 (w i) (u i) (v i) x
+  have hq_mem_L : ∀ i, q i ∈ line[ℝ, u i, v i] := fun i => q23 (huv i) (hD i)
   have hsec_ne_L : ∀ i, line[ℝ, x, w i] ≠ line[ℝ, u i, v i] := by
     intro i heq
     exact hw_notMem i (heq ▸ right_mem_affineSpan_pair ℝ x (w i))
   have hq_not_line : ∀ i, ∀ s₁ ∈ S, ∀ s₂ ∈ S, s₁ ≠ s₂ →
       line[ℝ, s₁, s₂] ≠ line[ℝ, u i, v i] → q i ∉ line[ℝ, s₁, s₂] := by
     intro i s₁ hs₁ s₂ hs₂ hne hneL hmem
-    have hpoly := hxcoord (qOnLinePoly (w i) (u i) (v i) s₁ s₂)
+    have hpoly := hxcoord (q33 (w i) (u i) (v i) s₁ s₂)
       (Finset.mem_union_left _ (Finset.mem_union_right _
         (Finset.mem_image.mpr ⟨(i, (s₁, s₂)),
           Finset.mem_filter.mpr
@@ -621,10 +621,10 @@ private lemma add_anchor_and_intersections
               Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hs₁, hs₂⟩, hne⟩⟩,
             hneL⟩,
           rfl⟩)))
-    rw [eval_qOnLinePoly (hD i)] at hpoly
-    have hor0 : orient s₁ s₂ (interPt (w i) (u i) (v i) x) = 0 :=
-      (mem_line_iff_orient_eq_zero hne).mp hmem
-    exact hpoly (by rw [show pt xcoord = x from rfl, hor0, mul_zero])
+    rw [q34 (hD i)] at hpoly
+    have hor0 : q6 s₁ s₂ (q20 (w i) (u i) (v i) x) = 0 :=
+      (q9 hne).mp hmem
+    exact hpoly (by rw [show q0 xcoord = x from rfl, hor0, mul_zero])
   have hq_not_other_L : ∀ i j, i ≠ j → q j ∉ line[ℝ, u i, v i] := by
     intro i j hij
     exact hq_not_line j (u i) (hu_mem i) (v i) (hv_mem i) (huv i) (hL_inj i j hij)
@@ -645,10 +645,10 @@ private lemma add_anchor_and_intersections
       exact hq_not_line i (w i) (hw_mem i) (q i) hmem (Ne.symm hqw) hneL
         (right_mem_affineSpan_pair ℝ (w i) (q i))
   have hq_noncol : ∀ i j l : Fin k, i ≠ j → j ≠ l → i ≠ l →
-      orient (q i) (q j) (q l) ≠ 0 := by
+      q6 (q i) (q j) (q l) ≠ 0 := by
     intro i j l hij hjl hil
     have hpoly := hxcoord
-      (collinPoly (w i) (u i) (v i) (w j) (u j) (v j) (w l) (u l) (v l))
+      (q36 (w i) (u i) (v i) (w j) (u j) (v j) (w l) (u l) (v l))
       (Finset.mem_union_right _
         (Finset.mem_image.mpr ⟨(i, (j, l)),
           Finset.mem_filter.mpr
@@ -656,11 +656,11 @@ private lemma add_anchor_and_intersections
               Finset.mem_product.mpr ⟨Finset.mem_univ j, Finset.mem_univ l⟩⟩,
             ⟨hij, hjl, hil⟩⟩,
           rfl⟩))
-    rw [eval_collinPoly (hD i) (hD j) (hD l)] at hpoly
+    rw [q37 (hD i) (hD j) (hD l)] at hpoly
     intro hor0
     exact hpoly (by
-      change DVal (w i) (u i) (v i) x * DVal (w j) (u j) (v j) x *
-        DVal (w l) (u l) (v l) x * orient (q i) (q j) (q l) = 0
+      change q19 (w i) (u i) (v i) x * q19 (w j) (u j) (v j) x *
+        q19 (w l) (u l) (v l) x * q6 (q i) (q j) (q l) = 0
       rw [hor0, mul_zero])
   let Qnew : Finset ℝ² := Finset.univ.image q
   let S' : Finset ℝ² := S ∪ insert x Qnew
@@ -744,7 +744,7 @@ private lemma add_anchor_and_intersections
     have h5 := hQ_cap_line_through_x a b hab hxM
     omega
   have hnc' : NonCollinearFor 5 (S' : Set ℝ²) := by
-    rw [nonCollinearFor_five_iff] at hnc ⊢
+    rw [q12] at hnc ⊢
     intro a b hab
     by_cases hxM : x ∈ line[ℝ, a, b]
     · have h3 := hline_through_x_cap3 a b hab hxM
@@ -801,14 +801,14 @@ private lemma add_anchor_and_intersections
             have hjl : j ≠ l := fun h => hp23 (by rw [h])
             have hil : i ≠ l := fun h => hp13 (by rw [h])
             have hcol : Collinear ℝ ({q i, q j, q l} : Set ℝ²) := by
-              apply (line_collinear a b).subset
+              apply (q11 a b).subset
               intro z hz
               simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
               rcases hz with rfl | rfl | rfl
               · exact hm1.2
               · exact hm2.2
               · exact hm3.2
-            exact hq_noncol i j l hij hjl hil (orient_eq_zero_of_collinear hcol)
+            exact hq_noncol i j l hij hjl hil (q10 hcol)
           have hsub : S'.filter (fun p => p ∈ line[ℝ, a, b]) ⊆
               (S.filter (fun p => p ∈ line[ℝ, a, b])) ∪
                 (Qnew.filter (fun p => p ∈ line[ℝ, a, b])) := by
@@ -846,85 +846,85 @@ private lemma add_anchor_and_intersections
     fun i => ⟨hq_mem_sec i, hq_mem_L i, hsec_ne_L i⟩, hq_not_line, hScard, hnc', hsec3⟩
 
 /-- Non-collinearity witness for the base triangle `c₀, c₁, c₂` using its centroid. -/
-private lemma triangle_col_wit {c₀ c₁ c₂ : ℝ²} (hnc : orient c₀ c₁ c₂ ≠ 0) :
+private lemma q41 {c₀ c₁ c₂ : ℝ²} (hnc : q6 c₀ c₁ c₂ ≠ 0) :
     let w : Fin 3 → ℝ² := ![c₀, c₁, c₂]
     let u : Fin 3 → ℝ² := ![c₁, c₀, c₀]
     let v : Fin 3 → ℝ² := ![c₂, c₂, c₁]
     ∀ i j l : Fin 3, i ≠ j → j ≠ l → i ≠ l →
-      ∃ x₀ : ℝ², DVal (w i) (u i) (v i) x₀ ≠ 0 ∧
-        DVal (w j) (u j) (v j) x₀ ≠ 0 ∧ DVal (w l) (u l) (v l) x₀ ≠ 0 ∧
-        orient (interPt (w i) (u i) (v i) x₀) (interPt (w j) (u j) (v j) x₀)
-          (interPt (w l) (u l) (v l) x₀) ≠ 0 := by
+      ∃ x₀ : ℝ², q19 (w i) (u i) (v i) x₀ ≠ 0 ∧
+        q19 (w j) (u j) (v j) x₀ ≠ 0 ∧ q19 (w l) (u l) (v l) x₀ ≠ 0 ∧
+        q6 (q20 (w i) (u i) (v i) x₀) (q20 (w j) (u j) (v j) x₀)
+          (q20 (w l) (u l) (v l) x₀) ≠ 0 := by
   intro w u v i j l hij hjl hil
   let x₀ : ℝ² := (1 / 3 : ℝ) • (c₀ + c₁ + c₂)
-  have hD0 : DVal c₀ c₁ c₂ x₀ = (2 / 3 : ℝ) * orient c₀ c₁ c₂ := by
-    unfold DVal orient det2 x₀
-    simp only [add_coord, sub_coord, smul_coord]
+  have hD0 : q19 c₀ c₁ c₂ x₀ = (2 / 3 : ℝ) * q6 c₀ c₁ c₂ := by
+    unfold q19 q6 q5 x₀
+    simp only [q2, q3, q4]
     ring
-  have hD1 : DVal c₁ c₀ c₂ x₀ = -(2 / 3 : ℝ) * orient c₀ c₁ c₂ := by
-    unfold DVal orient det2 x₀
-    simp only [add_coord, sub_coord, smul_coord]
+  have hD1 : q19 c₁ c₀ c₂ x₀ = -(2 / 3 : ℝ) * q6 c₀ c₁ c₂ := by
+    unfold q19 q6 q5 x₀
+    simp only [q2, q3, q4]
     ring
-  have hD2 : DVal c₂ c₀ c₁ x₀ = (2 / 3 : ℝ) * orient c₀ c₁ c₂ := by
-    unfold DVal orient det2 x₀
-    simp only [add_coord, sub_coord, smul_coord]
+  have hD2 : q19 c₂ c₀ c₁ x₀ = (2 / 3 : ℝ) * q6 c₀ c₁ c₂ := by
+    unfold q19 q6 q5 x₀
+    simp only [q2, q3, q4]
     ring
-  have hD0_ne : DVal c₀ c₁ c₂ x₀ ≠ 0 := by rw [hD0]; exact mul_ne_zero (by norm_num) hnc
-  have hD1_ne : DVal c₁ c₀ c₂ x₀ ≠ 0 := by rw [hD1]; exact mul_ne_zero (by norm_num) hnc
-  have hD2_ne : DVal c₂ c₀ c₁ x₀ ≠ 0 := by rw [hD2]; exact mul_ne_zero (by norm_num) hnc
-  have hq0 : interPt c₀ c₁ c₂ x₀ = (1 / 2 : ℝ) • (c₁ + c₂) := by
-    have hα : alphaVal c₀ c₁ c₂ = orient c₀ c₁ c₂ := by
-      unfold alphaVal orient det2; simp only [sub_coord]; ring
-    unfold interPt x₀
+  have hD0_ne : q19 c₀ c₁ c₂ x₀ ≠ 0 := by rw [hD0]; exact mul_ne_zero (by norm_num) hnc
+  have hD1_ne : q19 c₁ c₀ c₂ x₀ ≠ 0 := by rw [hD1]; exact mul_ne_zero (by norm_num) hnc
+  have hD2_ne : q19 c₂ c₀ c₁ x₀ ≠ 0 := by rw [hD2]; exact mul_ne_zero (by norm_num) hnc
+  have hq0 : q20 c₀ c₁ c₂ x₀ = (1 / 2 : ℝ) • (c₁ + c₂) := by
+    have hα : q18 c₀ c₁ c₂ = q6 c₀ c₁ c₂ := by
+      unfold q18 q6 q5; simp only [q3]; ring
+    unfold q20 x₀
     rw [hα, hD0]
     ext m
-    simp only [add_coord, sub_coord, smul_coord]
+    simp only [q2, q3, q4]
     field_simp [hnc]
     ring
-  have hq1 : interPt c₁ c₀ c₂ x₀ = (1 / 2 : ℝ) • (c₀ + c₂) := by
-    have hα : alphaVal c₁ c₀ c₂ = -orient c₀ c₁ c₂ := by
-      unfold alphaVal orient det2; simp only [sub_coord]; ring
-    unfold interPt x₀
+  have hq1 : q20 c₁ c₀ c₂ x₀ = (1 / 2 : ℝ) • (c₀ + c₂) := by
+    have hα : q18 c₁ c₀ c₂ = -q6 c₀ c₁ c₂ := by
+      unfold q18 q6 q5; simp only [q3]; ring
+    unfold q20 x₀
     rw [hα, hD1]
     ext m
-    simp only [add_coord, sub_coord, smul_coord]
+    simp only [q2, q3, q4]
     field_simp [hnc]
     ring
-  have hq2 : interPt c₂ c₀ c₁ x₀ = (1 / 2 : ℝ) • (c₀ + c₁) := by
-    have hα : alphaVal c₂ c₀ c₁ = orient c₀ c₁ c₂ := by
-      unfold alphaVal orient det2; simp only [sub_coord]; ring
-    unfold interPt x₀
+  have hq2 : q20 c₂ c₀ c₁ x₀ = (1 / 2 : ℝ) • (c₀ + c₁) := by
+    have hα : q18 c₂ c₀ c₁ = q6 c₀ c₁ c₂ := by
+      unfold q18 q6 q5; simp only [q3]; ring
+    unfold q20 x₀
     rw [hα, hD2]
     ext m
-    simp only [add_coord, sub_coord, smul_coord]
+    simp only [q2, q3, q4]
     field_simp [hnc]
     ring
   let m0 : ℝ² := (1 / 2 : ℝ) • (c₁ + c₂)
   let m1 : ℝ² := (1 / 2 : ℝ) • (c₀ + c₂)
   let m2 : ℝ² := (1 / 2 : ℝ) • (c₀ + c₁)
-  have hm012 : orient m0 m1 m2 ≠ 0 := by
-    have h : orient m0 m1 m2 = (1 / 4 : ℝ) * orient c₀ c₁ c₂ := by
-      unfold orient det2 m0 m1 m2; simp only [add_coord, sub_coord, smul_coord]; ring
+  have hm012 : q6 m0 m1 m2 ≠ 0 := by
+    have h : q6 m0 m1 m2 = (1 / 4 : ℝ) * q6 c₀ c₁ c₂ := by
+      unfold q6 q5 m0 m1 m2; simp only [q2, q3, q4]; ring
     rw [h]; exact mul_ne_zero (by norm_num) hnc
-  have hm021 : orient m0 m2 m1 ≠ 0 := by
-    have h : orient m0 m2 m1 = -(1 / 4 : ℝ) * orient c₀ c₁ c₂ := by
-      unfold orient det2 m0 m1 m2; simp only [add_coord, sub_coord, smul_coord]; ring
+  have hm021 : q6 m0 m2 m1 ≠ 0 := by
+    have h : q6 m0 m2 m1 = -(1 / 4 : ℝ) * q6 c₀ c₁ c₂ := by
+      unfold q6 q5 m0 m1 m2; simp only [q2, q3, q4]; ring
     rw [h]; exact mul_ne_zero (by norm_num) hnc
-  have hm102 : orient m1 m0 m2 ≠ 0 := by
-    have h : orient m1 m0 m2 = -(1 / 4 : ℝ) * orient c₀ c₁ c₂ := by
-      unfold orient det2 m0 m1 m2; simp only [add_coord, sub_coord, smul_coord]; ring
+  have hm102 : q6 m1 m0 m2 ≠ 0 := by
+    have h : q6 m1 m0 m2 = -(1 / 4 : ℝ) * q6 c₀ c₁ c₂ := by
+      unfold q6 q5 m0 m1 m2; simp only [q2, q3, q4]; ring
     rw [h]; exact mul_ne_zero (by norm_num) hnc
-  have hm120 : orient m1 m2 m0 ≠ 0 := by
-    have h : orient m1 m2 m0 = (1 / 4 : ℝ) * orient c₀ c₁ c₂ := by
-      unfold orient det2 m0 m1 m2; simp only [add_coord, sub_coord, smul_coord]; ring
+  have hm120 : q6 m1 m2 m0 ≠ 0 := by
+    have h : q6 m1 m2 m0 = (1 / 4 : ℝ) * q6 c₀ c₁ c₂ := by
+      unfold q6 q5 m0 m1 m2; simp only [q2, q3, q4]; ring
     rw [h]; exact mul_ne_zero (by norm_num) hnc
-  have hm201 : orient m2 m0 m1 ≠ 0 := by
-    have h : orient m2 m0 m1 = (1 / 4 : ℝ) * orient c₀ c₁ c₂ := by
-      unfold orient det2 m0 m1 m2; simp only [add_coord, sub_coord, smul_coord]; ring
+  have hm201 : q6 m2 m0 m1 ≠ 0 := by
+    have h : q6 m2 m0 m1 = (1 / 4 : ℝ) * q6 c₀ c₁ c₂ := by
+      unfold q6 q5 m0 m1 m2; simp only [q2, q3, q4]; ring
     rw [h]; exact mul_ne_zero (by norm_num) hnc
-  have hm210 : orient m2 m1 m0 ≠ 0 := by
-    have h : orient m2 m1 m0 = -(1 / 4 : ℝ) * orient c₀ c₁ c₂ := by
-      unfold orient det2 m0 m1 m2; simp only [add_coord, sub_coord, smul_coord]; ring
+  have hm210 : q6 m2 m1 m0 ≠ 0 := by
+    have h : q6 m2 m1 m0 = -(1 / 4 : ℝ) * q6 c₀ c₁ c₂ := by
+      unfold q6 q5 m0 m1 m2; simp only [q2, q3, q4]; ring
     rw [h]; exact mul_ne_zero (by norm_num) hnc
   refine ⟨x₀, ?_⟩
   fin_cases i <;> fin_cases j <;> fin_cases l <;>
@@ -942,35 +942,35 @@ private lemma triangle_col_wit {c₀ c₁ c₂ : ℝ²} (hnc : orient c₀ c₁ 
 
 /-- Non-collinearity witness when all `k` lines pass through a common apex `ck`
 not lying on any line spanned by two of `w 0, ..., w (k-1)`. -/
-private lemma concurrent_col_wit {k : ℕ} (w u : Fin k → ℝ²) (ck : ℝ²)
+private lemma q42 {k : ℕ} (w u : Fin k → ℝ²) (ck : ℝ²)
     (hw_inj : Function.Injective w)
     (huck : ∀ i, u i ≠ ck)
     (hw_notMem : ∀ i, w i ∉ line[ℝ, u i, ck])
     (hL_inj : ∀ i j, i ≠ j → line[ℝ, u i, ck] ≠ line[ℝ, u j, ck])
     (hck_not : ∀ j l : Fin k, j ≠ l → ck ∉ line[ℝ, w j, w l]) :
     ∀ i j l : Fin k, i ≠ j → j ≠ l → i ≠ l →
-      ∃ x₀ : ℝ², DVal (w i) (u i) ck x₀ ≠ 0 ∧
-        DVal (w j) (u j) ck x₀ ≠ 0 ∧ DVal (w l) (u l) ck x₀ ≠ 0 ∧
-        orient (interPt (w i) (u i) ck x₀) (interPt (w j) (u j) ck x₀)
-          (interPt (w l) (u l) ck x₀) ≠ 0 := by
+      ∃ x₀ : ℝ², q19 (w i) (u i) ck x₀ ≠ 0 ∧
+        q19 (w j) (u j) ck x₀ ≠ 0 ∧ q19 (w l) (u l) ck x₀ ≠ 0 ∧
+        q6 (q20 (w i) (u i) ck x₀) (q20 (w j) (u j) ck x₀)
+          (q20 (w l) (u l) ck x₀) ≠ 0 := by
   intro i j l hij hjl hil
-  have hslope : ∀ m : Fin k, i ≠ m → det2 (u i - ck) (ck - u m) ≠ 0 := by
+  have hslope : ∀ m : Fin k, i ≠ m → q5 (u i - ck) (ck - u m) ≠ 0 := by
     intro m him h0
-    have h1 : orient (u m) ck (u i) = 0 := by
-      unfold orient
-      unfold det2 at h0 ⊢
-      simp only [sub_coord] at h0 ⊢
+    have h1 : q6 (u m) ck (u i) = 0 := by
+      unfold q6
+      unfold q5 at h0 ⊢
+      simp only [q3] at h0 ⊢
       linarith
-    have hui_mem : u i ∈ line[ℝ, u m, ck] := (mem_line_iff_orient_eq_zero (huck m)).mpr h1
+    have hui_mem : u i ∈ line[ℝ, u m, ck] := (q9 (huck m)).mpr h1
     exact hL_inj i m him
       (affineSpan_pair_eq_of_mem_of_mem_of_ne hui_mem (right_mem_affineSpan_pair ℝ (u m) ck)
         (huck i))
-  have hSj : det2 (u i - ck) (ck - u j) ≠ 0 := hslope j hij
-  have hSl : det2 (u i - ck) (ck - u l) ≠ 0 := hslope l hil
-  let tj : ℝ := -det2 (ck - w j) (ck - u j) / det2 (u i - ck) (ck - u j)
-  let tl : ℝ := -det2 (ck - w l) (ck - u l) / det2 (u i - ck) (ck - u l)
-  let A_wl : ℝ := orient (w j) (w l) ck
-  let B_wl : ℝ := det2 (w l - w j) (u i - ck)
+  have hSj : q5 (u i - ck) (ck - u j) ≠ 0 := hslope j hij
+  have hSl : q5 (u i - ck) (ck - u l) ≠ 0 := hslope l hil
+  let tj : ℝ := -q5 (ck - w j) (ck - u j) / q5 (u i - ck) (ck - u j)
+  let tl : ℝ := -q5 (ck - w l) (ck - u l) / q5 (u i - ck) (ck - u l)
+  let A_wl : ℝ := q6 (w j) (w l) ck
+  let B_wl : ℝ := q5 (w l - w j) (u i - ck)
   let twl : ℝ := -A_wl / B_wl
   obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset ({0, tj, tl, twl} : Finset ℝ)
   have ht0 : t ≠ 0 := by intro h; exact ht (by simp [h])
@@ -979,17 +979,17 @@ private lemma concurrent_col_wit {k : ℕ} (w u : Fin k → ℝ²) (ck : ℝ²)
   have htwl : t ≠ twl := by intro h; exact ht (by simp [h])
   let x₀ : ℝ² := ck + t • (u i - ck)
   have hx₀_mem_Li : x₀ ∈ line[ℝ, u i, ck] := by
-    rw [mem_line_iff_orient_eq_zero (huck i)]
-    unfold orient det2 x₀
-    simp only [add_coord, sub_coord, smul_coord]
+    rw [q9 (huck i)]
+    unfold q6 q5 x₀
+    simp only [q2, q3, q4]
     ring
-  have hself := interPt_eq_self_of_mem (huck i) (hw_notMem i) hx₀_mem_Li
-  have hDi : DVal (w i) (u i) ck x₀ ≠ 0 := hself.1
-  have hDj : DVal (w j) (u j) ck x₀ ≠ 0 := by
-    have hlin : DVal (w j) (u j) ck x₀ =
-        det2 (ck - w j) (ck - u j) + t * det2 (u i - ck) (ck - u j) := by
-      unfold DVal det2 x₀
-      simp only [add_coord, sub_coord, smul_coord]
+  have hself := q25 (huck i) (hw_notMem i) hx₀_mem_Li
+  have hDi : q19 (w i) (u i) ck x₀ ≠ 0 := hself.1
+  have hDj : q19 (w j) (u j) ck x₀ ≠ 0 := by
+    have hlin : q19 (w j) (u j) ck x₀ =
+        q5 (ck - w j) (ck - u j) + t * q5 (u i - ck) (ck - u j) := by
+      unfold q19 q5 x₀
+      simp only [q2, q3, q4]
       ring
     rw [hlin]
     intro h0
@@ -997,11 +997,11 @@ private lemma concurrent_col_wit {k : ℕ} (w u : Fin k → ℝ²) (ck : ℝ²)
     dsimp only [tj]
     field_simp [hSj]
     linarith
-  have hDl : DVal (w l) (u l) ck x₀ ≠ 0 := by
-    have hlin : DVal (w l) (u l) ck x₀ =
-        det2 (ck - w l) (ck - u l) + t * det2 (u i - ck) (ck - u l) := by
-      unfold DVal det2 x₀
-      simp only [add_coord, sub_coord, smul_coord]
+  have hDl : q19 (w l) (u l) ck x₀ ≠ 0 := by
+    have hlin : q19 (w l) (u l) ck x₀ =
+        q5 (ck - w l) (ck - u l) + t * q5 (u i - ck) (ck - u l) := by
+      unfold q19 q5 x₀
+      simp only [q2, q3, q4]
       ring
     rw [hlin]
     intro h0
@@ -1011,14 +1011,14 @@ private lemma concurrent_col_wit {k : ℕ} (w u : Fin k → ℝ²) (ck : ℝ²)
     linarith
   have hwjl_ne : w j ≠ w l := fun h => hjl (hw_inj h)
   have hx₀_not_wjl : x₀ ∉ line[ℝ, w j, w l] := by
-    rw [mem_line_iff_orient_eq_zero hwjl_ne]
-    have hlin : orient (w j) (w l) x₀ = A_wl + t * B_wl := by
-      unfold A_wl B_wl orient det2 x₀
-      simp only [add_coord, sub_coord, smul_coord]
+    rw [q9 hwjl_ne]
+    have hlin : q6 (w j) (w l) x₀ = A_wl + t * B_wl := by
+      unfold A_wl B_wl q6 q5 x₀
+      simp only [q2, q3, q4]
       ring
     rw [hlin]
     have hA_ne : A_wl ≠ 0 := fun h0 =>
-      hck_not j l hjl ((mem_line_iff_orient_eq_zero hwjl_ne).mpr h0)
+      hck_not j l hjl ((q9 hwjl_ne).mpr h0)
     by_cases hB : B_wl = 0
     · rw [hB, mul_zero, add_zero]
       exact hA_ne
@@ -1035,9 +1035,9 @@ private lemma concurrent_col_wit {k : ℕ} (w u : Fin k → ℝ²) (ck : ℝ²)
     rcases smul_eq_zero.mp hsmul with ht' | hu'
     · exact ht0 ht'
     · exact huck i (sub_eq_zero.mp hu')
-  have hqj_ne : interPt (w j) (u j) ck x₀ ≠ x₀ := by
+  have hqj_ne : q20 (w j) (u j) ck x₀ ≠ x₀ := by
     intro heq
-    have hx₀_mem_Lj : x₀ ∈ line[ℝ, u j, ck] := heq ▸ interPt_mem_line (huck j) hDj
+    have hx₀_mem_Lj : x₀ ∈ line[ℝ, u j, ck] := heq ▸ q23 (huck j) hDj
     have h1 : line[ℝ, x₀, ck] = line[ℝ, u i, ck] :=
       affineSpan_pair_eq_of_mem_of_mem_of_ne hx₀_mem_Li
         (right_mem_affineSpan_pair ℝ (u i) ck) hx₀_ne_ck
@@ -1045,9 +1045,9 @@ private lemma concurrent_col_wit {k : ℕ} (w u : Fin k → ℝ²) (ck : ℝ²)
       affineSpan_pair_eq_of_mem_of_mem_of_ne hx₀_mem_Lj
         (right_mem_affineSpan_pair ℝ (u j) ck) hx₀_ne_ck
     exact hL_inj i j hij (h1.symm.trans h2)
-  have hql_ne : interPt (w l) (u l) ck x₀ ≠ x₀ := by
+  have hql_ne : q20 (w l) (u l) ck x₀ ≠ x₀ := by
     intro heq
-    have hx₀_mem_Ll : x₀ ∈ line[ℝ, u l, ck] := heq ▸ interPt_mem_line (huck l) hDl
+    have hx₀_mem_Ll : x₀ ∈ line[ℝ, u l, ck] := heq ▸ q23 (huck l) hDl
     have h1 : line[ℝ, x₀, ck] = line[ℝ, u i, ck] :=
       affineSpan_pair_eq_of_mem_of_mem_of_ne hx₀_mem_Li
         (right_mem_affineSpan_pair ℝ (u i) ck) hx₀_ne_ck
@@ -1058,18 +1058,18 @@ private lemma concurrent_col_wit {k : ℕ} (w u : Fin k → ℝ²) (ck : ℝ²)
   refine ⟨x₀, hDi, hDj, hDl, ?_⟩
   rw [hself.2]
   intro hcol0
-  have hql_on : interPt (w l) (u l) ck x₀ ∈ line[ℝ, x₀, interPt (w j) (u j) ck x₀] :=
-    (mem_line_iff_orient_eq_zero hqj_ne.symm).mpr hcol0
-  have hline_jl : line[ℝ, x₀, interPt (w l) (u l) ck x₀] =
-      line[ℝ, x₀, interPt (w j) (u j) ck x₀] :=
+  have hql_on : q20 (w l) (u l) ck x₀ ∈ line[ℝ, x₀, q20 (w j) (u j) ck x₀] :=
+    (q9 hqj_ne.symm).mpr hcol0
+  have hline_jl : line[ℝ, x₀, q20 (w l) (u l) ck x₀] =
+      line[ℝ, x₀, q20 (w j) (u j) ck x₀] :=
     affineSpan_pair_eq_of_mem_of_mem_of_ne
       (left_mem_affineSpan_pair ℝ x₀ _) hql_on hql_ne.symm
-  have hline_j : line[ℝ, x₀, interPt (w j) (u j) ck x₀] = line[ℝ, x₀, w j] :=
+  have hline_j : line[ℝ, x₀, q20 (w j) (u j) ck x₀] = line[ℝ, x₀, w j] :=
     affineSpan_pair_eq_of_mem_of_mem_of_ne
-      (left_mem_affineSpan_pair ℝ x₀ (w j)) (interPt_mem_secant (w j) (u j) ck x₀) hqj_ne.symm
-  have hline_l : line[ℝ, x₀, interPt (w l) (u l) ck x₀] = line[ℝ, x₀, w l] :=
+      (left_mem_affineSpan_pair ℝ x₀ (w j)) (q22 (w j) (u j) ck x₀) hqj_ne.symm
+  have hline_l : line[ℝ, x₀, q20 (w l) (u l) ck x₀] = line[ℝ, x₀, w l] :=
     affineSpan_pair_eq_of_mem_of_mem_of_ne
-      (left_mem_affineSpan_pair ℝ x₀ (w l)) (interPt_mem_secant (w l) (u l) ck x₀) hql_ne.symm
+      (left_mem_affineSpan_pair ℝ x₀ (w l)) (q22 (w l) (u l) ck x₀) hql_ne.symm
   have hww : line[ℝ, x₀, w l] = line[ℝ, x₀, w j] := hline_l.symm.trans (hline_jl.trans hline_j)
   have hwl_in : w l ∈ line[ℝ, x₀, w j] := hww ▸ right_mem_affineSpan_pair ℝ x₀ (w l)
   have hwj_in : w j ∈ line[ℝ, x₀, w j] := right_mem_affineSpan_pair ℝ x₀ (w j)
@@ -1106,7 +1106,7 @@ private structure PadState (T B : Finset ℝ²) (k : ℕ) where
 
 /-- Base case `k = 3`: add two generic anchors `c₁, c₂`, then apply the master step
 to triangle `c₀, c₁, c₂` to add `c₃` and its 3 generated intersections. -/
-private lemma base_pad_state {T B : Finset ℝ²}
+private lemma q43 {T B : Finset ℝ²}
     (hTpos : 0 < T.card) (hnc : NonCollinearFor 5 (T : Set ℝ²)) (hBT : B ⊆ T)
     (hgen : ∀ p ∈ T, p ∈ B ∨ ∃ a ∈ B, ∃ b ∈ B, ∃ c ∈ B, ∃ d ∈ B,
       a ≠ b ∧ c ≠ d ∧ line[ℝ, a, b] ≠ line[ℝ, c, d] ∧
@@ -1119,20 +1119,20 @@ private lemma base_pad_state {T B : Finset ℝ²}
     · exact ⟨a, haB⟩
   obtain ⟨c₀, hc₀B⟩ := hBne
   have hc₀T : c₀ ∈ T := hBT hc₀B
-  obtain ⟨c₁, hc₁T, hc₁L⟩ := exists_point_avoiding T
-  have hstep1 := insert_avoiding_props hnc hc₁L
+  obtain ⟨c₁, hc₁T, hc₁L⟩ := q38 T
+  have hstep1 := q39 hnc hc₁L
   let S₁ : Finset ℝ² := insert c₁ T
   let A₁ : Finset ℝ² := insert c₁ B
-  obtain ⟨c₂, hc₂S₁, hc₂L⟩ := exists_point_avoiding S₁
-  have hstep2 := insert_avoiding_props hstep1.1 hc₂L
+  obtain ⟨c₂, hc₂S₁, hc₂L⟩ := q38 S₁
+  have hstep2 := q39 hstep1.1 hc₂L
   let S₂ : Finset ℝ² := insert c₂ S₁
   let A₂ : Finset ℝ² := insert c₂ A₁
   have hc₀_ne_c₁ : c₀ ≠ c₁ := fun h => hc₁T (h ▸ hc₀T)
   have hc₀S₁ : c₀ ∈ S₁ := Finset.mem_insert_of_mem hc₀T
   have hc₁S₁ : c₁ ∈ S₁ := Finset.mem_insert_self c₁ T
   have hc₂_not_01 : c₂ ∉ line[ℝ, c₀, c₁] := hc₂L c₀ hc₀S₁ c₁ hc₁S₁ hc₀_ne_c₁
-  have hor012 : orient c₀ c₁ c₂ ≠ 0 := fun h0 =>
-    hc₂_not_01 ((mem_line_iff_orient_eq_zero hc₀_ne_c₁).mpr h0)
+  have hor012 : q6 c₀ c₁ c₂ ≠ 0 := fun h0 =>
+    hc₂_not_01 ((q9 hc₀_ne_c₁).mpr h0)
   have hc₀_ne_c₂ : c₀ ≠ c₂ := fun h => hc₂S₁ (h ▸ hc₀S₁)
   have hc₁_ne_c₂ : c₁ ≠ c₂ := fun h => hc₂S₁ (h ▸ hc₁S₁)
   let w : Fin 3 → ℝ² := ![c₀, c₁, c₂]
@@ -1167,11 +1167,11 @@ private lemma base_pad_state {T B : Finset ℝ²}
   have hw_notMem : ∀ i : Fin 3, w i ∉ line[ℝ, u i, v i] := by
     intro i; fin_cases i
     · intro h
-      have h0 : orient c₁ c₂ c₀ = 0 := (mem_line_iff_orient_eq_zero hc₁_ne_c₂).mp h
-      exact hor012 (by unfold orient det2 at h0 ⊢; simp only [sub_coord] at h0 ⊢; linarith)
+      have h0 : q6 c₁ c₂ c₀ = 0 := (q9 hc₁_ne_c₂).mp h
+      exact hor012 (by unfold q6 q5 at h0 ⊢; simp only [q3] at h0 ⊢; linarith)
     · intro h
-      have h0 : orient c₀ c₂ c₁ = 0 := (mem_line_iff_orient_eq_zero hc₀_ne_c₂).mp h
-      exact hor012 (by unfold orient det2 at h0 ⊢; simp only [sub_coord] at h0 ⊢; linarith)
+      have h0 : q6 c₀ c₂ c₁ = 0 := (q9 hc₀_ne_c₂).mp h
+      exact hor012 (by unfold q6 q5 at h0 ⊢; simp only [q3] at h0 ⊢; linarith)
     · exact hc₂_not_01
   have hL_inj : ∀ i j : Fin 3, i ≠ j → line[ℝ, u i, v i] ≠ line[ℝ, u j, v j] := by
     intro i j hij heq
@@ -1193,8 +1193,8 @@ private lemma base_pad_state {T B : Finset ℝ²}
       rw [hfilt]
       exact (hstep1.2.1 c₀ hc₀T).trans (by omega)
   obtain ⟨c₃, q, hc₃S₂, hc₃L, _, _, _, hq_spec, hq_not_line, hScard3, hnc3, hsec3⟩ :=
-    add_anchor_and_intersections hstep2.1 (by omega) w u v hw_mem hw_inj hu_mem hv_mem huv
-      hw_notMem hL_inj hL_cap (triangle_col_wit hor012)
+    q40 hstep2.1 (by omega) w u v hw_mem hw_inj hu_mem hv_mem huv
+      hw_notMem hL_inj hL_cap (q41 hor012)
   let Qnew : Finset ℝ² := Finset.univ.image q
   let S₃ : Finset ℝ² := S₂ ∪ insert c₃ Qnew
   let A₃ : Finset ℝ² := insert c₃ A₂
@@ -1324,7 +1324,7 @@ private lemma base_pad_state {T B : Finset ℝ²}
 
 /-- Inductive step `k → k + 1` for `k ≥ 3`: pair each anchor `c i` (`i ∈ Fin k`)
 with the free secant `line[ℝ, c_{(i+1) % k}, c_k]`. -/
-private lemma step_pad_state {T B : Finset ℝ²} {k : ℕ} (hk : 3 ≤ k)
+private lemma q44 {T B : Finset ℝ²} {k : ℕ} (hk : 3 ≤ k)
     (st : PadState T B k) : Nonempty (PadState T B (k + 1)) := by
   let ck : ℝ² := st.c ⟨k, Nat.lt_succ_self k⟩
   let w : Fin k → ℝ² := fun i => st.c ⟨i.1, Nat.lt_succ_of_lt i.2⟩
@@ -1383,9 +1383,9 @@ private lemma step_pad_state {T B : Finset ℝ²} {k : ℕ} (hk : 3 ≤ k)
       (hline.symm ▸ right_mem_affineSpan_pair ℝ (u j) ck)
   have hL_cap : ∀ i : Fin k, (st.S.filter (fun p => p ∈ line[ℝ, u i, ck])).card ≤ 3 :=
     fun i => st.hck_sec_cap (nxt i)
-  have hcol_wit := concurrent_col_wit w u ck hw_inj huv hw_notMem hL_inj st.hck_not_prev
+  have hcol_wit := q42 w u ck hw_inj huv hw_notMem hL_inj st.hck_not_prev
   obtain ⟨ck1, q, hck1S, hck1L, _, _, _, hq_spec, hq_not_line, hScard', hnc', hsec3⟩ :=
-    add_anchor_and_intersections st.hnc (by omega) w u v hw_mem hw_inj hu_mem
+    q40 st.hnc (by omega) w u v hw_mem hw_inj hu_mem
       (fun _ => hck_mem) huv hw_notMem hL_inj hL_cap hcol_wit
   let Qnew : Finset ℝ² := Finset.univ.image q
   let S' : Finset ℝ² := st.S ∪ insert ck1 Qnew
@@ -1484,17 +1484,17 @@ private lemma step_pad_state {T B : Finset ℝ²} {k : ℕ} (hk : 3 ≤ k)
     rw [hc'_last]
     exact hck1L t₁ (st.hTS ht₁) t₂ (st.hTS ht₂) ht12
 
-private lemma exists_pad_state {T B : Finset ℝ²}
+private lemma q45 {T B : Finset ℝ²}
     (hTpos : 0 < T.card) (hnc : NonCollinearFor 5 (T : Set ℝ²)) (hBT : B ⊆ T)
     (hgen : ∀ p ∈ T, p ∈ B ∨ ∃ a ∈ B, ∃ b ∈ B, ∃ c ∈ B, ∃ d ∈ B,
       a ≠ b ∧ c ≠ d ∧ line[ℝ, a, b] ≠ line[ℝ, c, d] ∧
       p ∈ line[ℝ, a, b] ∧ p ∈ line[ℝ, c, d])
     (n : ℕ) : Nonempty (PadState T B (3 + n)) := by
   induction n with
-  | zero => exact base_pad_state hTpos hnc hBT hgen
+  | zero => exact q43 hTpos hnc hBT hgen
   | succ n ih =>
     obtain ⟨st⟩ := ih
-    exact step_pad_state (Nat.le_add_right 3 n) st
+    exact q44 (Nat.le_add_right 3 n) st
 
 end
 
@@ -1508,10 +1508,10 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R7.H1 := by
     · exact Finset.card_pos.mpr ⟨p, hpB⟩
     · exact Finset.card_pos.mpr ⟨a, haB⟩
   have hm3 : 3 ≤ 5 * B.card := by omega
-  obtain ⟨st⟩ := Erdos101PaddingH1.exists_pad_state hTpos hnc hBT hgen (5 * B.card - 3)
+  obtain ⟨st⟩ := Erdos101PaddingH1.q45 hTpos hnc hBT hgen (5 * B.card - 3)
   have hkm : 3 + (5 * B.card - 3) = 5 * B.card := by omega
   refine ⟨st.S, st.A, st.hnc, st.hAS, st.hgen, ?_, ?_, ?_⟩
   · rw [st.hAcard, hkm]
     omega
   · rw [st.hScard, hkm]
-  · exact Set.ncard_le_ncard st.h4 (Erdos101PaddingH1.four_lines_finite st.S)
+  · exact Set.ncard_le_ncard st.h4 (Erdos101PaddingH1.q13 st.S)

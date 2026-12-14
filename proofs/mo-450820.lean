@@ -5,24 +5,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_450820.main := by
   intro A _ _ J hJ G hG
   let L : G → (J →ₗ[ℝ] J) := fun g =>
     { toFun := fun x => ⟨(g.val : A) * x, hJ _ _ x.property⟩
-      map_add' := by intros; apply Subtype.ext; simp [mul_add]
-      map_smul' := by
-        intros c x
-        apply Subtype.ext
-        change (g.val : A) * (c • (x : A)) = c • ((g.val : A) * (x : A))
-        exact mul_smul_comm _ _ _ }
+      map_add' := fun x y => Subtype.ext (mul_add _ _ _)
+      map_smul' := fun c x => Subtype.ext (mul_smul_comm _ _ _) }
   let F : G → (J →ᵃ[ℝ] J) := fun g =>
     { toFun := fun x => ⟨(g.val : A) - 1 + (g.val : A) * x,
                          J.add_mem (hG g) (hJ _ _ x.property)⟩
       linear := L g
-      map_vadd' := by
-        intro p v
-        apply Subtype.ext
-        change (g.val : A) - 1 + (g.val : A) * ((v : A) + p) =
-          (g.val : A) * v + ((g.val : A) - 1 + (g.val : A) * p)
-        noncomm_ring }
-  have hone : ∀ x, F 1 x = x := by
-    intro x; apply Subtype.ext; change (1 : A) - 1 + 1 * (x : A) = x; simp
+      map_vadd' := fun p v => Subtype.ext (show (g.val : A) - 1 + (g.val : A) * ((v : A) + p) =
+          (g.val : A) * v + ((g.val : A) - 1 + (g.val : A) * p) by noncomm_ring) }
+  have hone : ∀ x, F 1 x = x := fun x => Subtype.ext (show (1 : A) - 1 + 1 * (x : A) = (x : A) by simp)
   have hmul : ∀ g h x, F (g * h) x = F g (F h x) := by
     intro g h x; apply Subtype.ext
     change (g.val : A) * (h.val : A) - 1 + ((g.val : A) * (h.val : A)) * (x : A) =

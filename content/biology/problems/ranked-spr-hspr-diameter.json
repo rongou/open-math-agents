@@ -1,0 +1,18 @@
+{
+  "id": "ranked-spr-hspr-diameter",
+  "title": "Diameter of the ranked SPR (HSPR) graph on ranked phylogenetic trees",
+  "statement": "A ranked tree on $n$ leaves is a rooted binary tree with leaves labelled $1..n$ (all at rank 0) whose internal vertices have distinct ranks $1,\\dots,n-1$ increasing towards the root. An HSPR move (Collienne–Whidden–Gavryushkin): choose the internal vertex $v$ of rank $i$ and one of its child edges, cut that edge, suppress $v$, and re-attach the pruned subtree via a new vertex of rank $i$ subdividing an edge that spans rank $i$ (or above the root when $i=n-1$). Let $\\Delta(n)$ be the diameter of the resulting graph on the $n!(n-1)!/2^{n-1}$ ranked trees. Known: $\\lceil n/2\\rceil\\le\\Delta(n)\\le 2(n-2)$, and $\\Delta(n)=\\lfloor 3(n-2)/2\\rfloor$ for $n\\le 7$ by computation. **Question.** Does $\\Delta(n)=\\lfloor 3(n-2)/2\\rfloor$ hold for all $n$? Certified targets: exact $\\Delta(8)$ (formula: 9) and $\\Delta(9)$ (formula: 10); any pair at HSPR distance $>\\lfloor 3(n-2)/2\\rfloor$ refutes the formula. Same questions for RSPR (HSPR plus rank swaps).",
+  "why_open": "Collienne, Whidden and Gavryushkin, 'Ranked Subtree Prune and Regraft', Bull. Math. Biol. 86 (2024) art. 24, prove the bounds above and state that their computations show the diameter 'follows the formula floor(3/2 (n-2)) for n <= 7, but whether this is true for any n remains an open question'; the Discussion adds that 'the exact diameter of HSPR and RSPR space is still to be determined'. The accompanying code notes computations beyond 7 leaves exceed laptop memory. Two searches (incl. 'HSPR RSPR ranked tree space diameter 2025 2026') found no later result.",
+  "references": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC10830682/",
+    "https://github.com/lenacoll/rankedSPR"
+  ],
+  "fields": [
+    "Phylogenetics",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "For a counterexample, submission outputs two ranked trees; the checker runs BFS from one of them over the whole HSPR graph (1,587,600 vertices for n = 8, 57,153,600 for n = 9; 1 byte per vertex) and reports the exact distance. For an exact diameter, the checker runs BFS from one representative of each ranked tree shape modulo leaf relabelling (272 shapes for n = 8) and takes the maximum eccentricity; n = 8 fits a 10-minute budget in compiled code, n = 9 likely needs a distributed or longer run. The move generator should be cross-checked against the authors' reference code on n <= 7, where the diameter must come out as floor(3(n-2)/2).",
+  "quantity": "Exact integer Delta_HSPR(8) (conjectured 9) and Delta_HSPR(9) (conjectured 10), or a pair of ranked trees with certified HSPR distance > floor(3(n-2)/2).",
+  "proposer": "GuillaumeBAUD-coder"
+}

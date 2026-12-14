@@ -8,10 +8,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_98690.main := by
   constructor
   · intro h
     have hd := h (fun _ => 1) (fun x => hasFDerivAt_const (1:ℝ) x)
-    have hn (z : ℂ) : ‖deriv f z‖ = ‖deriv f 0‖ := by
-      have hh := constArea hd z
-      simp [pullArea] at hh
-      nlinarith [norm_nonneg (deriv f z), norm_nonneg (deriv f 0)]
+    have hn (z : ℂ) : ‖deriv f z‖ = ‖deriv f 0‖ := (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp (by simpa [pullArea] using constArea hd z)
     have hc (z : ℂ) : deriv f z = deriv f 0 := by
       apply hf.deriv.apply_eq_apply_of_bounded _ z 0
       apply (Metric.isBounded_closedBall (x := (0 : ℂ)) (r := ‖deriv f 0‖)).subset
@@ -24,16 +21,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_98690.main := by
       have H := h₁.sub h₂
       rw [sub_self] at H
       exact H
-    have he := is_const_of_deriv_eq_zero (fun x => (hh x).differentiableAt) (fun x => (hh x).deriv) z 0
-    simp at he
-    linear_combination he
+    linear_combination is_const_of_deriv_eq_zero (fun x => (hh x).differentiableAt) (fun x => (hh x).deriv) z 0
   · rintro ⟨b,c,hf'⟩ a ha z
     have he : f = fun x => b*x+c := funext hf'
     subst f
-    have hd (x : ℂ) : deriv (fun t => b*t+c) x = b := by
-      simpa using (((hasDerivAt_id x).const_mul b).add_const c).deriv
+    have hd (x : ℂ) : deriv (fun t => b*t+c) x = b := by simp
     have he : pullArea (fun t => b*t+c) a = fun _ => a 0 * ‖b‖^2 := by
       funext x
       simp [pullArea, hd, constArea ha (b*x+c)]
     rw [he]
     exact hasFDerivAt_const _ _
+

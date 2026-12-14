@@ -1,323 +1,315 @@
 import OMAReductions.R_oeis_a352568_R1
-import Mathlib.Data.List.Sort
 
 -- Step oeis-a352568.R1.H1: hypothesis H1 of reduction oeis-a352568.R1
+-- Credit: @mkahugu
+-- H1 := ∀ n : ℕ, 0 < n → n ≤ 8 → ∀ L : Multiset ℕ, L.card = n - 1 →     (∀ s ∈ L, 1 ≤ s ∧ s ≤ n / 2) →     (realizable n L ↔ divisorCondition n L)
+
+/-!
+Proof outline.
+* `realizable → divisorCondition` holds for every `n`: an edge whose type is divisible by `d ∣ n`
+  joins two labels with the same residue mod `d`, and a path through all `n` labels must change
+  residue class at least `d - 1` times, so at most `n - d` of its `n - 1` steps have type divisible by `d`.
+* `divisorCondition → realizable` for `n ≤ 8`: a multiset with entries in `[1, 4]` is determined by
+  its four counts. For every count vector satisfying the conditions, the table `tbl` lists a vertex
+  order realizing it; `allOk` checks this by kernel evaluation over all count vectors below 8.
+  The table was produced by an exhaustive search over all orders of `n ≤ 8` labels.
+-/
 
 open OMA.S_oeis_a352568
 
-private def modBad (d : ℕ) : List ℕ → ℕ
-  | u :: v :: t => (if u % d = v % d then 1 else 0) + modBad d (v :: t)
-  | _ => 0
+namespace OMA.A352568H1
 
-private lemma dvd_dist_of_dvd_edgeType {n u v d : ℕ} (hdn : d ∣ n) (hu : u < n) (hv : v < n)
-    (hd : d ∣ edgeType n u v) : u % d = v % d := by
-  have hdist_lt : Nat.dist u v < n := by unfold Nat.dist; omega
-  have hdv : d ∣ Nat.dist u v := by
-    unfold edgeType at hd
-    rcases le_total (Nat.dist u v) (n - Nat.dist u v) with hle | hle
-    · rwa [min_eq_left hle] at hd
-    · rw [min_eq_right hle] at hd
-      have := Nat.dvd_sub hdn hd
-      rwa [Nat.sub_sub_self hdist_lt.le] at this
-  rcases le_total u v with huv | hvu
-  · have hdvu : Nat.dist u v = v - u := by unfold Nat.dist; omega
-    rw [hdvu] at hdv
-    obtain ⟨k, hk⟩ := hdv
-    have hveq : v = u + d * k := by omega
-    rw [hveq, Nat.add_mul_mod_self_left]
-  · have hduv : Nat.dist u v = u - v := by unfold Nat.dist; omega
-    rw [hduv] at hdv
-    obtain ⟨k, hk⟩ := hdv
-    have hueq : u = v + d * k := by omega
-    rw [hueq, Nat.add_mul_mod_self_left]
+def tbl : ℕ → List ((ℕ × ℕ × ℕ × ℕ) × List ℕ)
+  | 1 => [
+      ((0, 0, 0, 0), [0])]
+  | 2 => [
+      ((1, 0, 0, 0), [0, 1])]
+  | 3 => [
+      ((2, 0, 0, 0), [0, 1, 2])]
+  | 4 => [
+      ((1, 2, 0, 0), [0, 2, 1, 3]),
+      ((2, 1, 0, 0), [0, 1, 3, 2]),
+      ((3, 0, 0, 0), [0, 1, 2, 3])]
+  | 5 => [
+      ((0, 4, 0, 0), [0, 2, 4, 1, 3]),
+      ((1, 3, 0, 0), [0, 2, 3, 1, 4]),
+      ((2, 2, 0, 0), [0, 1, 3, 2, 4]),
+      ((3, 1, 0, 0), [0, 1, 2, 4, 3]),
+      ((4, 0, 0, 0), [0, 1, 2, 3, 4])]
+  | 6 => [
+      ((0, 2, 3, 0), [0, 3, 1, 4, 2, 5]),
+      ((0, 3, 2, 0), [0, 2, 5, 3, 1, 4]),
+      ((0, 4, 1, 0), [0, 2, 4, 1, 3, 5]),
+      ((1, 1, 3, 0), [0, 3, 1, 4, 5, 2]),
+      ((1, 2, 2, 0), [0, 1, 4, 2, 5, 3]),
+      ((1, 3, 1, 0), [0, 1, 3, 5, 2, 4]),
+      ((1, 4, 0, 0), [0, 2, 4, 3, 1, 5]),
+      ((2, 0, 3, 0), [0, 3, 2, 5, 4, 1]),
+      ((2, 1, 2, 0), [0, 1, 4, 3, 5, 2]),
+      ((2, 2, 1, 0), [0, 1, 3, 4, 2, 5]),
+      ((2, 3, 0, 0), [0, 1, 3, 5, 4, 2]),
+      ((3, 0, 2, 0), [0, 1, 4, 3, 2, 5]),
+      ((3, 1, 1, 0), [0, 1, 2, 5, 3, 4]),
+      ((3, 2, 0, 0), [0, 1, 2, 4, 3, 5]),
+      ((4, 0, 1, 0), [0, 1, 2, 5, 4, 3]),
+      ((4, 1, 0, 0), [0, 1, 2, 3, 5, 4]),
+      ((5, 0, 0, 0), [0, 1, 2, 3, 4, 5])]
+  | 7 => [
+      ((0, 0, 6, 0), [0, 3, 6, 2, 5, 1, 4]),
+      ((0, 1, 5, 0), [0, 3, 6, 2, 4, 1, 5]),
+      ((0, 2, 4, 0), [0, 2, 5, 1, 4, 6, 3]),
+      ((0, 3, 3, 0), [0, 2, 4, 1, 5, 3, 6]),
+      ((0, 4, 2, 0), [0, 2, 4, 1, 6, 3, 5]),
+      ((0, 5, 1, 0), [0, 2, 4, 6, 1, 5, 3]),
+      ((0, 6, 0, 0), [0, 2, 4, 6, 1, 3, 5]),
+      ((1, 0, 5, 0), [0, 3, 4, 1, 5, 2, 6]),
+      ((1, 1, 4, 0), [0, 2, 5, 1, 4, 3, 6]),
+      ((1, 2, 3, 0), [0, 1, 4, 2, 5, 3, 6]),
+      ((1, 3, 2, 0), [0, 1, 3, 5, 2, 6, 4]),
+      ((1, 4, 1, 0), [0, 1, 3, 5, 2, 4, 6]),
+      ((1, 5, 0, 0), [0, 2, 4, 5, 3, 1, 6]),
+      ((2, 0, 4, 0), [0, 1, 4, 3, 6, 2, 5]),
+      ((2, 1, 3, 0), [0, 1, 3, 6, 2, 5, 4]),
+      ((2, 2, 2, 0), [0, 1, 2, 5, 3, 6, 4]),
+      ((2, 3, 1, 0), [0, 1, 2, 4, 6, 3, 5]),
+      ((2, 4, 0, 0), [0, 1, 3, 5, 6, 4, 2]),
+      ((3, 0, 3, 0), [0, 1, 4, 3, 6, 5, 2]),
+      ((3, 1, 2, 0), [0, 1, 2, 5, 4, 6, 3]),
+      ((3, 2, 1, 0), [0, 1, 2, 4, 5, 3, 6]),
+      ((3, 3, 0, 0), [0, 1, 2, 4, 6, 5, 3]),
+      ((4, 0, 2, 0), [0, 1, 2, 5, 4, 3, 6]),
+      ((4, 1, 1, 0), [0, 1, 2, 3, 6, 4, 5]),
+      ((4, 2, 0, 0), [0, 1, 2, 3, 5, 4, 6]),
+      ((5, 0, 1, 0), [0, 1, 2, 3, 6, 5, 4]),
+      ((5, 1, 0, 0), [0, 1, 2, 3, 4, 6, 5]),
+      ((6, 0, 0, 0), [0, 1, 2, 3, 4, 5, 6])]
+  | 8 => [
+      ((0, 0, 3, 4), [0, 4, 1, 5, 2, 6, 3, 7]),
+      ((0, 0, 4, 3), [0, 3, 7, 4, 1, 5, 2, 6]),
+      ((0, 0, 5, 2), [0, 3, 6, 2, 5, 1, 4, 7]),
+      ((0, 0, 6, 1), [0, 3, 6, 1, 5, 2, 7, 4]),
+      ((0, 0, 7, 0), [0, 3, 6, 1, 4, 7, 2, 5]),
+      ((0, 1, 2, 4), [0, 4, 1, 5, 3, 7, 2, 6]),
+      ((0, 1, 3, 3), [0, 2, 6, 3, 7, 4, 1, 5]),
+      ((0, 1, 4, 2), [0, 2, 5, 1, 4, 7, 3, 6]),
+      ((0, 1, 5, 1), [0, 3, 5, 2, 6, 1, 4, 7]),
+      ((0, 1, 6, 0), [0, 3, 5, 2, 7, 4, 1, 6]),
+      ((0, 2, 1, 4), [0, 4, 2, 6, 1, 5, 3, 7]),
+      ((0, 2, 2, 3), [0, 2, 6, 1, 5, 3, 7, 4]),
+      ((0, 2, 3, 2), [0, 2, 4, 7, 3, 6, 1, 5]),
+      ((0, 2, 4, 1), [0, 2, 5, 3, 7, 4, 1, 6]),
+      ((0, 2, 5, 0), [0, 2, 5, 3, 6, 1, 4, 7]),
+      ((0, 3, 1, 3), [0, 2, 6, 4, 1, 5, 3, 7]),
+      ((0, 3, 2, 2), [0, 2, 4, 1, 5, 7, 3, 6]),
+      ((0, 3, 3, 1), [0, 2, 4, 1, 6, 3, 7, 5]),
+      ((0, 3, 4, 0), [0, 2, 5, 3, 6, 1, 7, 4]),
+      ((0, 4, 1, 2), [0, 2, 4, 6, 1, 5, 3, 7]),
+      ((0, 4, 2, 1), [0, 2, 4, 7, 1, 5, 3, 6]),
+      ((0, 4, 3, 0), [0, 2, 4, 1, 6, 3, 5, 7]),
+      ((0, 5, 1, 1), [0, 2, 4, 6, 1, 3, 7, 5]),
+      ((0, 5, 2, 0), [0, 2, 4, 1, 7, 5, 3, 6]),
+      ((0, 6, 1, 0), [0, 2, 4, 6, 1, 3, 5, 7]),
+      ((1, 0, 2, 4), [0, 4, 1, 5, 2, 6, 7, 3]),
+      ((1, 0, 3, 3), [0, 1, 5, 2, 6, 3, 7, 4]),
+      ((1, 0, 4, 2), [0, 1, 4, 7, 3, 6, 2, 5]),
+      ((1, 0, 5, 1), [0, 3, 4, 7, 2, 5, 1, 6]),
+      ((1, 0, 6, 0), [0, 3, 6, 1, 4, 5, 2, 7]),
+      ((1, 1, 1, 4), [0, 4, 1, 5, 3, 7, 6, 2]),
+      ((1, 1, 2, 3), [0, 1, 5, 2, 6, 4, 7, 3]),
+      ((1, 1, 3, 2), [0, 1, 4, 7, 3, 5, 2, 6]),
+      ((1, 1, 4, 1), [0, 1, 4, 6, 3, 7, 2, 5]),
+      ((1, 1, 5, 0), [0, 1, 4, 7, 2, 5, 3, 6]),
+      ((1, 2, 0, 4), [0, 4, 2, 6, 5, 1, 3, 7]),
+      ((1, 2, 1, 3), [0, 1, 5, 3, 7, 2, 6, 4]),
+      ((1, 2, 2, 2), [0, 1, 3, 7, 4, 6, 2, 5]),
+      ((1, 2, 3, 1), [0, 1, 3, 6, 2, 5, 7, 4]),
+      ((1, 2, 4, 0), [0, 1, 3, 6, 4, 7, 2, 5]),
+      ((1, 3, 0, 3), [0, 2, 6, 4, 3, 7, 1, 5]),
+      ((1, 3, 1, 2), [0, 1, 3, 7, 5, 2, 6, 4]),
+      ((1, 3, 2, 1), [0, 1, 3, 5, 2, 6, 4, 7]),
+      ((1, 3, 3, 0), [0, 1, 3, 5, 2, 7, 4, 6]),
+      ((1, 4, 0, 2), [0, 2, 4, 6, 5, 1, 3, 7]),
+      ((1, 4, 1, 1), [0, 1, 3, 5, 7, 2, 6, 4]),
+      ((1, 4, 2, 0), [0, 1, 3, 6, 4, 2, 5, 7]),
+      ((1, 5, 0, 1), [0, 2, 4, 6, 5, 3, 7, 1]),
+      ((1, 5, 1, 0), [0, 1, 3, 5, 7, 2, 4, 6]),
+      ((1, 6, 0, 0), [0, 2, 4, 6, 5, 3, 1, 7]),
+      ((2, 0, 1, 4), [0, 4, 1, 5, 6, 2, 3, 7]),
+      ((2, 0, 2, 3), [0, 1, 5, 4, 7, 3, 6, 2]),
+      ((2, 0, 3, 2), [0, 1, 4, 5, 2, 6, 3, 7]),
+      ((2, 0, 4, 1), [0, 1, 4, 5, 2, 7, 3, 6]),
+      ((2, 0, 5, 0), [0, 1, 4, 7, 2, 5, 6, 3]),
+      ((2, 1, 0, 4), [0, 4, 3, 7, 1, 5, 6, 2]),
+      ((2, 1, 1, 3), [0, 1, 5, 2, 6, 4, 3, 7]),
+      ((2, 1, 2, 2), [0, 1, 3, 7, 4, 5, 2, 6]),
+      ((2, 1, 3, 1), [0, 1, 3, 6, 2, 5, 4, 7]),
+      ((2, 1, 4, 0), [0, 1, 3, 6, 5, 2, 7, 4]),
+      ((2, 2, 0, 3), [0, 1, 5, 3, 7, 6, 2, 4]),
+      ((2, 2, 1, 2), [0, 1, 2, 6, 4, 7, 3, 5]),
+      ((2, 2, 2, 1), [0, 1, 2, 5, 3, 7, 4, 6]),
+      ((2, 2, 3, 0), [0, 1, 2, 5, 3, 6, 4, 7]),
+      ((2, 3, 0, 2), [0, 1, 3, 7, 5, 4, 2, 6]),
+      ((2, 3, 1, 1), [0, 1, 2, 4, 6, 3, 7, 5]),
+      ((2, 3, 2, 0), [0, 1, 2, 4, 7, 5, 3, 6]),
+      ((2, 4, 0, 1), [0, 1, 3, 5, 7, 6, 2, 4]),
+      ((2, 4, 1, 0), [0, 1, 2, 4, 6, 3, 5, 7]),
+      ((2, 5, 0, 0), [0, 1, 3, 5, 7, 6, 4, 2]),
+      ((3, 0, 0, 4), [0, 4, 3, 7, 6, 2, 1, 5]),
+      ((3, 0, 1, 3), [0, 1, 5, 2, 6, 7, 3, 4]),
+      ((3, 0, 2, 2), [0, 1, 2, 6, 3, 7, 4, 5]),
+      ((3, 0, 3, 1), [0, 1, 2, 5, 4, 7, 3, 6]),
+      ((3, 0, 4, 0), [0, 1, 4, 3, 6, 5, 2, 7]),
+      ((3, 1, 0, 3), [0, 1, 5, 4, 2, 6, 7, 3]),
+      ((3, 1, 1, 2), [0, 1, 2, 6, 3, 7, 5, 4]),
+      ((3, 1, 2, 1), [0, 1, 2, 4, 7, 3, 6, 5]),
+      ((3, 1, 3, 0), [0, 1, 2, 5, 3, 6, 7, 4]),
+      ((3, 2, 0, 2), [0, 1, 2, 6, 4, 3, 7, 5]),
+      ((3, 2, 1, 1), [0, 1, 2, 4, 5, 7, 3, 6]),
+      ((3, 2, 2, 0), [0, 1, 2, 3, 6, 4, 7, 5]),
+      ((3, 3, 0, 1), [0, 1, 2, 4, 6, 5, 3, 7]),
+      ((3, 3, 1, 0), [0, 1, 2, 3, 5, 7, 4, 6]),
+      ((3, 4, 0, 0), [0, 1, 2, 4, 6, 7, 5, 3]),
+      ((4, 0, 0, 3), [0, 1, 5, 4, 3, 7, 6, 2]),
+      ((4, 0, 1, 2), [0, 1, 2, 6, 5, 4, 7, 3]),
+      ((4, 0, 2, 1), [0, 1, 2, 7, 3, 6, 5, 4]),
+      ((4, 0, 3, 0), [0, 1, 2, 5, 4, 7, 6, 3]),
+      ((4, 1, 0, 2), [0, 1, 2, 6, 5, 7, 3, 4]),
+      ((4, 1, 1, 1), [0, 1, 2, 3, 7, 4, 6, 5]),
+      ((4, 1, 2, 0), [0, 1, 2, 3, 6, 5, 7, 4]),
+      ((4, 2, 0, 1), [0, 1, 2, 3, 7, 5, 4, 6]),
+      ((4, 2, 1, 0), [0, 1, 2, 3, 5, 6, 4, 7]),
+      ((4, 3, 0, 0), [0, 1, 2, 3, 5, 7, 6, 4]),
+      ((5, 0, 0, 2), [0, 1, 2, 6, 5, 4, 3, 7]),
+      ((5, 0, 1, 1), [0, 1, 2, 3, 7, 4, 5, 6]),
+      ((5, 0, 2, 0), [0, 1, 2, 3, 6, 5, 4, 7]),
+      ((5, 1, 0, 1), [0, 1, 2, 3, 7, 6, 4, 5]),
+      ((5, 1, 1, 0), [0, 1, 2, 3, 4, 7, 5, 6]),
+      ((5, 2, 0, 0), [0, 1, 2, 3, 4, 6, 5, 7]),
+      ((6, 0, 0, 1), [0, 1, 2, 3, 7, 6, 5, 4]),
+      ((6, 0, 1, 0), [0, 1, 2, 3, 4, 7, 6, 5]),
+      ((6, 1, 0, 0), [0, 1, 2, 3, 4, 5, 7, 6]),
+      ((7, 0, 0, 0), [0, 1, 2, 3, 4, 5, 6, 7])]
+  | _ => []
 
-private lemma steps_filter_le_modBad {n d : ℕ} (hdn : d ∣ n) :
-    ∀ w : List ℕ, (∀ x ∈ w, x < n) →
-      ((steps n w).filter (fun s => decide (d ∣ s))).length ≤ modBad d w
-  | [], _ => by simp [steps, modBad]
-  | [_], _ => by simp [steps, modBad]
-  | u :: v :: t, hw => by
-    have hu : u < n := hw u (by simp)
-    have hv : v < n := hw v (by simp)
-    have ih := steps_filter_le_modBad hdn (v :: t) (fun x hx => hw x (by simp [hx]))
-    simp only [steps, List.filter_cons, modBad]
-    by_cases hde : d ∣ edgeType n u v
-    · have hmod := dvd_dist_of_dvd_edgeType hdn hu hv hde
-      simp [hde, hmod]; omega
-    · simp [hde]; omega
+/-- The list with `c.1` ones, `c.2.1` twos, `c.2.2.1` threes and `c.2.2.2` fours. -/
+def mk (c : ℕ × ℕ × ℕ × ℕ) : List ℕ :=
+  List.replicate c.1 1 ++ List.replicate c.2.1 2 ++ List.replicate c.2.2.1 3 ++ List.replicate c.2.2.2 4
 
-private lemma modBad_add_res_le (d : ℕ) :
-    ∀ w : List ℕ, modBad d w + (w.map (· % d)).toFinset.card ≤ w.length
-  | [] => by simp [modBad]
-  | [u] => by simp [modBad]
-  | u :: v :: t => by
-    have ih := modBad_add_res_le d (v :: t)
-    have hto : ((u :: v :: t).map (· % d)).toFinset = insert (u % d) (((v :: t).map (· % d)).toFinset) := by
-      simp
-    have hlen : (u :: v :: t).length = (v :: t).length + 1 := rfl
-    rw [hto, hlen]
-    change (if u % d = v % d then 1 else 0) + modBad d (v :: t) +
-        (insert (u % d) (((v :: t).map (· % d)).toFinset)).card ≤ (v :: t).length + 1
-    by_cases hmem : u % d ∈ ((v :: t).map (· % d)).toFinset
-    · rw [Finset.insert_eq_of_mem hmem]
-      split_ifs <;> omega
-    · have hne : u % d ≠ v % d := fun heq => hmem (by simp [heq])
-      rw [Finset.card_insert_of_notMem hmem]
-      simp only [List.map_cons, List.toFinset_cons, List.length_cons] at ih
-      simp [hne]; omega
+/-- Boolean form of `divisorCondition` for a list; divisors of `n > 0` are at most `n`. -/
+def divB (n : ℕ) (l : List ℕ) : Bool :=
+  (List.range (n + 1)).all fun d => d == 0 || n % d != 0 || decide ((l.filter fun s => decide (d ∣ s)).length ≤ n - d)
 
-private lemma realizable_imp_div {n : ℕ} (hn : 0 < n) {L : Multiset ℕ}
-    (hreal : realizable n L) : divisorCondition n L := by
-  obtain ⟨w, hperm, rfl⟩ := hreal
-  intro d hd0 hdn
-  have hlen : w.length = n := by simpa using hperm.length_eq
-  have hw : ∀ x ∈ w, x < n := fun x hx => List.mem_range.mp (hperm.mem_iff.mp hx)
-  have hfilt : ((↑(steps n w) : Multiset ℕ).filter (fun s => d ∣ s)).card =
-      ((steps n w).filter (fun s => decide (d ∣ s))).length := by
-    rw [Multiset.filter_coe, Multiset.coe_card]
+/-- The tabulated vertex order for `c` is a permutation of `range n` whose steps have the counts `c`. -/
+def checkW (n : ℕ) (c : ℕ × ℕ × ℕ × ℕ) : Bool :=
+  match (tbl n).lookup c with
+  | some w => w.isPerm (List.range n) && (steps n w).isPerm (mk c)
+  | none => false
+
+/-- Every admissible count vector satisfying the divisor condition has a valid table entry. -/
+def okB (n : ℕ) (c : ℕ × ℕ × ℕ × ℕ) : Bool :=
+  if 0 < n ∧ c.1 + c.2.1 + c.2.2.1 + c.2.2.2 = n - 1 ∧ (mk c).all (fun s => decide (s ≤ n / 2)) = true ∧ divB n (mk c) = true
+  then checkW n c else true
+
+theorem allOk : ∀ n < 9, ∀ a < 8, ∀ b < 8, ∀ c < 8, ∀ e < 8, okB n (a, b, c, e) = true := by
+  decide +kernel
+
+theorem res_of_dvd {n d a b : ℕ} (ha : a < n) (hb : b < n) (hdn : d ∣ n) (h : d ∣ edgeType n a b) :
+    a % d = b % d := by
+  have hdist : d ∣ Nat.dist a b := by
+    unfold edgeType at h
+    rcases min_choice (Nat.dist a b) (n - Nat.dist a b) with h' | h'
+    · rwa [h'] at h
+    · rw [h'] at h
+      have hle : Nat.dist a b ≤ n := by unfold Nat.dist; omega
+      have := Nat.dvd_sub hdn h
+      rwa [Nat.sub_sub_self hle] at this
+  unfold Nat.dist at hdist
+  rcases le_total a b with hab | hab
+  · rw [Nat.sub_eq_zero_of_le hab, zero_add] at hdist
+    exact (Nat.modEq_iff_dvd' hab).mpr hdist
+  · rw [Nat.sub_eq_zero_of_le hab, add_zero] at hdist
+    exact ((Nat.modEq_iff_dvd' hab).mpr hdist).symm
+
+theorem count_le (n d : ℕ) (hdn : d ∣ n) : ∀ w : List ℕ, (∀ x ∈ w, x < n) →
+    ((steps n w).filter (fun s => decide (d ∣ s))).length + (w.map (· % d)).toFinset.card ≤ w.length
+  | [], _ => by simp [steps]
+  | [a], _ => by simp [steps]
+  | a :: b :: t, hw => by
+    have ih := count_le n d hdn (b :: t) (fun x hx => hw x (List.mem_cons_of_mem a hx))
+    have hcard := Finset.card_insert_le (a % d) ((List.map (· % d) (b :: t)).toFinset)
+    have hl : (a :: b :: t).length = (b :: t).length + 1 := rfl
+    rw [hl, steps, List.filter_cons, List.map_cons, List.toFinset_cons]
+    by_cases hdv : d ∣ edgeType n a b
+    · have hr := res_of_dvd (hw a (by simp)) (hw b (by simp)) hdn hdv
+      have hin : a % d ∈ (List.map (· % d) (b :: t)).toFinset := by simp [hr]
+      rw [Finset.insert_eq_of_mem hin]
+      simp only [hdv, decide_true, if_true, List.length_cons] at ih ⊢
+      omega
+    · simp only [hdv, decide_false]
+      simp only [Bool.false_eq_true, if_false]
+      omega
+
+theorem fwd (n : ℕ) (hn : 0 < n) (L : Multiset ℕ) : realizable n L → divisorCondition n L := by
+  rintro ⟨w, hw, rfl⟩ d hd hdn
+  have hlen : w.length = n := by simpa using hw.length_eq
+  have hmem : ∀ x ∈ w, x < n := fun x hx => List.mem_range.mp (hw.subset hx)
+  have key := count_le n d hdn w hmem
   have hsub : Finset.range d ⊆ (w.map (· % d)).toFinset := by
     intro r hr
-    have hrd : r < d := Finset.mem_range.mp hr
-    have hdn_le : d ≤ n := Nat.le_of_dvd hn hdn
-    have hrw : r ∈ w := hperm.symm.mem_iff.mp (List.mem_range.mpr (lt_of_lt_of_le hrd hdn_le))
-    rw [List.mem_toFinset, List.mem_map]
-    exact ⟨r, hrw, Nat.mod_eq_of_lt hrd⟩
-  have hcard : d ≤ (w.map (· % d)).toFinset.card := by
-    simpa using Finset.card_le_card hsub
-  have hmb := modBad_add_res_le d w
-  have hsf := steps_filter_le_modBad hdn w hw
+    rw [Finset.mem_range] at hr
+    have : r ∈ w := hw.symm.subset (List.mem_range.mpr (lt_of_lt_of_le hr (Nat.le_of_dvd hn hdn)))
+    simp only [List.mem_toFinset, List.mem_map]
+    exact ⟨r, this, Nat.mod_eq_of_lt hr⟩
+  have hc := Finset.card_le_card hsub
+  rw [Finset.card_range] at hc
+  rw [Multiset.filter_coe, Multiset.coe_card]
   omega
 
-private def allNondec (lo hi : ℕ) : ℕ → List (List ℕ)
-  | 0 => [[]]
-  | k + 1 => (List.range' lo (hi + 1 - lo)).flatMap fun x => (allNondec x hi k).map (x :: ·)
+theorem repr (L : Multiset ℕ) (hL : ∀ s ∈ L, 1 ≤ s ∧ s ≤ 4) :
+    L = ↑(mk (L.count 1, L.count 2, L.count 3, L.count 4)) := by
+  ext a
+  rw [Multiset.coe_count]
+  simp only [mk, List.count_append, List.count_replicate]
+  by_cases ha : 1 ≤ a ∧ a ≤ 4
+  · obtain ⟨h1, h4⟩ := ha
+    interval_cases a <;> simp
+  · have : a ∉ L := fun h => ha (hL a h)
+    rw [Multiset.count_eq_zero.mpr this]
+    have h1 : a ≠ 1 := by omega
+    have h2 : a ≠ 2 := by omega
+    have h3 : a ≠ 3 := by omega
+    have h4 : a ≠ 4 := by omega
+    simp [h1.symm, h2.symm, h3.symm, h4.symm]
 
-private lemma mem_allNondec : ∀ (L : List ℕ) (lo hi : ℕ),
-    L.Pairwise (· ≤ ·) → (∀ x ∈ L, lo ≤ x ∧ x ≤ hi) → L ∈ allNondec lo hi L.length
-  | [], _, _, _, _ => by simp [allNondec]
-  | a :: t, lo, hi, hpw, hb => by
-    simp only [List.length_cons, allNondec, List.mem_flatMap, List.mem_range', List.mem_map]
-    have ha := hb a (by simp)
-    have ⟨hhead, htail⟩ := List.pairwise_cons.mp hpw
-    refine ⟨a, ⟨a - lo, by omega, by omega⟩, t, ?_, rfl⟩
-    exact mem_allNondec t a hi htail fun x hx => ⟨hhead x hx, (hb x (by simp [hx])).2⟩
+end OMA.A352568H1
 
-private def divCondB (n : ℕ) (L : List ℕ) : Bool :=
-  (List.range' 1 n).all fun d =>
-    !(decide (d ∣ n)) || decide ((L.filter (fun s => decide (d ∣ s))).length ≤ n - d)
-
-private def witnesses : List (ℕ × List ℕ × List ℕ) := [
-  (1, [], [0]),
-  (2, [1], [0, 1]),
-  (3, [1, 1], [0, 1, 2]),
-  (4, [1, 1, 1], [0, 1, 2, 3]),
-  (4, [1, 1, 2], [0, 1, 3, 2]),
-  (4, [1, 2, 2], [0, 2, 1, 3]),
-  (5, [1, 1, 1, 1], [0, 1, 2, 3, 4]),
-  (5, [1, 1, 1, 2], [0, 1, 2, 4, 3]),
-  (5, [1, 1, 2, 2], [0, 1, 3, 2, 4]),
-  (5, [1, 2, 2, 2], [0, 2, 3, 1, 4]),
-  (5, [2, 2, 2, 2], [0, 2, 4, 1, 3]),
-  (6, [1, 1, 1, 1, 1], [0, 1, 2, 3, 4, 5]),
-  (6, [1, 1, 1, 1, 2], [0, 1, 2, 3, 5, 4]),
-  (6, [1, 1, 1, 1, 3], [0, 1, 2, 5, 4, 3]),
-  (6, [1, 1, 1, 2, 2], [0, 1, 2, 4, 3, 5]),
-  (6, [1, 1, 1, 2, 3], [0, 1, 2, 5, 3, 4]),
-  (6, [1, 1, 1, 3, 3], [0, 1, 4, 3, 2, 5]),
-  (6, [1, 1, 2, 2, 2], [0, 1, 3, 5, 4, 2]),
-  (6, [1, 1, 2, 2, 3], [0, 1, 3, 4, 2, 5]),
-  (6, [1, 1, 2, 3, 3], [0, 1, 4, 3, 5, 2]),
-  (6, [1, 1, 3, 3, 3], [0, 3, 2, 5, 4, 1]),
-  (6, [1, 2, 2, 2, 2], [0, 2, 4, 3, 1, 5]),
-  (6, [1, 2, 2, 2, 3], [0, 1, 3, 5, 2, 4]),
-  (6, [1, 2, 2, 3, 3], [0, 1, 4, 2, 5, 3]),
-  (6, [1, 2, 3, 3, 3], [0, 3, 1, 4, 5, 2]),
-  (6, [2, 2, 2, 2, 3], [0, 2, 4, 1, 3, 5]),
-  (6, [2, 2, 2, 3, 3], [0, 2, 5, 3, 1, 4]),
-  (6, [2, 2, 3, 3, 3], [0, 3, 1, 4, 2, 5]),
-  (7, [1, 1, 1, 1, 1, 1], [0, 1, 2, 3, 4, 5, 6]),
-  (7, [1, 1, 1, 1, 1, 2], [0, 1, 2, 3, 4, 6, 5]),
-  (7, [1, 1, 1, 1, 1, 3], [0, 1, 2, 3, 6, 5, 4]),
-  (7, [1, 1, 1, 1, 2, 2], [0, 1, 2, 3, 5, 4, 6]),
-  (7, [1, 1, 1, 1, 2, 3], [0, 1, 2, 3, 6, 4, 5]),
-  (7, [1, 1, 1, 1, 3, 3], [0, 1, 2, 5, 4, 3, 6]),
-  (7, [1, 1, 1, 2, 2, 2], [0, 1, 2, 4, 6, 5, 3]),
-  (7, [1, 1, 1, 2, 2, 3], [0, 1, 2, 4, 5, 3, 6]),
-  (7, [1, 1, 1, 2, 3, 3], [0, 1, 2, 5, 4, 6, 3]),
-  (7, [1, 1, 1, 3, 3, 3], [0, 1, 4, 3, 6, 5, 2]),
-  (7, [1, 1, 2, 2, 2, 2], [0, 1, 3, 5, 6, 4, 2]),
-  (7, [1, 1, 2, 2, 2, 3], [0, 1, 2, 4, 6, 3, 5]),
-  (7, [1, 1, 2, 2, 3, 3], [0, 1, 2, 5, 3, 6, 4]),
-  (7, [1, 1, 2, 3, 3, 3], [0, 1, 3, 6, 2, 5, 4]),
-  (7, [1, 1, 3, 3, 3, 3], [0, 1, 4, 3, 6, 2, 5]),
-  (7, [1, 2, 2, 2, 2, 2], [0, 2, 4, 5, 3, 1, 6]),
-  (7, [1, 2, 2, 2, 2, 3], [0, 1, 3, 5, 2, 4, 6]),
-  (7, [1, 2, 2, 2, 3, 3], [0, 1, 3, 5, 2, 6, 4]),
-  (7, [1, 2, 2, 3, 3, 3], [0, 1, 4, 2, 5, 3, 6]),
-  (7, [1, 2, 3, 3, 3, 3], [0, 2, 5, 1, 4, 3, 6]),
-  (7, [1, 3, 3, 3, 3, 3], [0, 3, 4, 1, 5, 2, 6]),
-  (7, [2, 2, 2, 2, 2, 2], [0, 2, 4, 6, 1, 3, 5]),
-  (7, [2, 2, 2, 2, 2, 3], [0, 2, 4, 6, 1, 5, 3]),
-  (7, [2, 2, 2, 2, 3, 3], [0, 2, 4, 1, 6, 3, 5]),
-  (7, [2, 2, 2, 3, 3, 3], [0, 2, 4, 1, 5, 3, 6]),
-  (7, [2, 2, 3, 3, 3, 3], [0, 2, 5, 1, 4, 6, 3]),
-  (7, [2, 3, 3, 3, 3, 3], [0, 3, 6, 2, 4, 1, 5]),
-  (7, [3, 3, 3, 3, 3, 3], [0, 3, 6, 2, 5, 1, 4]),
-  (8, [1, 1, 1, 1, 1, 1, 1], [0, 1, 2, 3, 4, 5, 6, 7]),
-  (8, [1, 1, 1, 1, 1, 1, 2], [0, 1, 2, 3, 4, 5, 7, 6]),
-  (8, [1, 1, 1, 1, 1, 1, 3], [0, 1, 2, 3, 4, 7, 6, 5]),
-  (8, [1, 1, 1, 1, 1, 1, 4], [0, 1, 2, 3, 7, 6, 5, 4]),
-  (8, [1, 1, 1, 1, 1, 2, 2], [0, 1, 2, 3, 4, 6, 5, 7]),
-  (8, [1, 1, 1, 1, 1, 2, 3], [0, 1, 2, 3, 4, 7, 5, 6]),
-  (8, [1, 1, 1, 1, 1, 2, 4], [0, 1, 2, 3, 7, 6, 4, 5]),
-  (8, [1, 1, 1, 1, 1, 3, 3], [0, 1, 2, 3, 6, 5, 4, 7]),
-  (8, [1, 1, 1, 1, 1, 3, 4], [0, 1, 2, 3, 7, 4, 5, 6]),
-  (8, [1, 1, 1, 1, 1, 4, 4], [0, 1, 2, 6, 5, 4, 3, 7]),
-  (8, [1, 1, 1, 1, 2, 2, 2], [0, 1, 2, 3, 5, 7, 6, 4]),
-  (8, [1, 1, 1, 1, 2, 2, 3], [0, 1, 2, 3, 5, 6, 4, 7]),
-  (8, [1, 1, 1, 1, 2, 2, 4], [0, 1, 2, 3, 7, 5, 4, 6]),
-  (8, [1, 1, 1, 1, 2, 3, 3], [0, 1, 2, 3, 6, 5, 7, 4]),
-  (8, [1, 1, 1, 1, 2, 3, 4], [0, 1, 2, 3, 7, 4, 6, 5]),
-  (8, [1, 1, 1, 1, 2, 4, 4], [0, 1, 2, 6, 5, 7, 3, 4]),
-  (8, [1, 1, 1, 1, 3, 3, 3], [0, 1, 2, 5, 4, 7, 6, 3]),
-  (8, [1, 1, 1, 1, 3, 3, 4], [0, 1, 2, 7, 3, 6, 5, 4]),
-  (8, [1, 1, 1, 1, 3, 4, 4], [0, 1, 2, 6, 5, 4, 7, 3]),
-  (8, [1, 1, 1, 1, 4, 4, 4], [0, 1, 5, 4, 3, 7, 6, 2]),
-  (8, [1, 1, 1, 2, 2, 2, 2], [0, 1, 2, 4, 6, 7, 5, 3]),
-  (8, [1, 1, 1, 2, 2, 2, 3], [0, 1, 2, 3, 5, 7, 4, 6]),
-  (8, [1, 1, 1, 2, 2, 2, 4], [0, 1, 2, 4, 6, 5, 3, 7]),
-  (8, [1, 1, 1, 2, 2, 3, 3], [0, 1, 2, 3, 6, 4, 7, 5]),
-  (8, [1, 1, 1, 2, 2, 3, 4], [0, 1, 2, 4, 5, 7, 3, 6]),
-  (8, [1, 1, 1, 2, 2, 4, 4], [0, 1, 2, 6, 4, 3, 7, 5]),
-  (8, [1, 1, 1, 2, 3, 3, 3], [0, 1, 2, 5, 3, 6, 7, 4]),
-  (8, [1, 1, 1, 2, 3, 3, 4], [0, 1, 2, 4, 7, 3, 6, 5]),
-  (8, [1, 1, 1, 2, 3, 4, 4], [0, 1, 2, 6, 3, 7, 5, 4]),
-  (8, [1, 1, 1, 2, 4, 4, 4], [0, 1, 5, 4, 2, 6, 7, 3]),
-  (8, [1, 1, 1, 3, 3, 3, 3], [0, 1, 4, 3, 6, 5, 2, 7]),
-  (8, [1, 1, 1, 3, 3, 3, 4], [0, 1, 2, 5, 4, 7, 3, 6]),
-  (8, [1, 1, 1, 3, 3, 4, 4], [0, 1, 2, 6, 3, 7, 4, 5]),
-  (8, [1, 1, 1, 3, 4, 4, 4], [0, 1, 5, 2, 6, 7, 3, 4]),
-  (8, [1, 1, 1, 4, 4, 4, 4], [0, 4, 3, 7, 6, 2, 1, 5]),
-  (8, [1, 1, 2, 2, 2, 2, 2], [0, 1, 3, 5, 7, 6, 4, 2]),
-  (8, [1, 1, 2, 2, 2, 2, 3], [0, 1, 2, 4, 6, 3, 5, 7]),
-  (8, [1, 1, 2, 2, 2, 2, 4], [0, 1, 3, 5, 7, 6, 2, 4]),
-  (8, [1, 1, 2, 2, 2, 3, 3], [0, 1, 2, 4, 7, 5, 3, 6]),
-  (8, [1, 1, 2, 2, 2, 3, 4], [0, 1, 2, 4, 6, 3, 7, 5]),
-  (8, [1, 1, 2, 2, 2, 4, 4], [0, 1, 3, 7, 5, 4, 2, 6]),
-  (8, [1, 1, 2, 2, 3, 3, 3], [0, 1, 2, 5, 3, 6, 4, 7]),
-  (8, [1, 1, 2, 2, 3, 3, 4], [0, 1, 2, 5, 3, 7, 4, 6]),
-  (8, [1, 1, 2, 2, 3, 4, 4], [0, 1, 2, 6, 4, 7, 3, 5]),
-  (8, [1, 1, 2, 2, 4, 4, 4], [0, 1, 5, 3, 7, 6, 2, 4]),
-  (8, [1, 1, 2, 3, 3, 3, 3], [0, 1, 3, 6, 5, 2, 7, 4]),
-  (8, [1, 1, 2, 3, 3, 3, 4], [0, 1, 3, 6, 2, 5, 4, 7]),
-  (8, [1, 1, 2, 3, 3, 4, 4], [0, 1, 3, 7, 4, 5, 2, 6]),
-  (8, [1, 1, 2, 3, 4, 4, 4], [0, 1, 5, 2, 6, 4, 3, 7]),
-  (8, [1, 1, 2, 4, 4, 4, 4], [0, 4, 3, 7, 1, 5, 6, 2]),
-  (8, [1, 1, 3, 3, 3, 3, 3], [0, 1, 4, 7, 2, 5, 6, 3]),
-  (8, [1, 1, 3, 3, 3, 3, 4], [0, 1, 4, 5, 2, 7, 3, 6]),
-  (8, [1, 1, 3, 3, 3, 4, 4], [0, 1, 4, 5, 2, 6, 3, 7]),
-  (8, [1, 1, 3, 3, 4, 4, 4], [0, 1, 5, 4, 7, 3, 6, 2]),
-  (8, [1, 1, 3, 4, 4, 4, 4], [0, 4, 1, 5, 6, 2, 3, 7]),
-  (8, [1, 2, 2, 2, 2, 2, 2], [0, 2, 4, 6, 5, 3, 1, 7]),
-  (8, [1, 2, 2, 2, 2, 2, 3], [0, 1, 3, 5, 7, 2, 4, 6]),
-  (8, [1, 2, 2, 2, 2, 2, 4], [0, 2, 4, 6, 5, 3, 7, 1]),
-  (8, [1, 2, 2, 2, 2, 3, 3], [0, 1, 3, 6, 4, 2, 5, 7]),
-  (8, [1, 2, 2, 2, 2, 3, 4], [0, 1, 3, 5, 7, 2, 6, 4]),
-  (8, [1, 2, 2, 2, 2, 4, 4], [0, 2, 4, 6, 5, 1, 3, 7]),
-  (8, [1, 2, 2, 2, 3, 3, 3], [0, 1, 3, 5, 2, 7, 4, 6]),
-  (8, [1, 2, 2, 2, 3, 3, 4], [0, 1, 3, 5, 2, 6, 4, 7]),
-  (8, [1, 2, 2, 2, 3, 4, 4], [0, 1, 3, 7, 5, 2, 6, 4]),
-  (8, [1, 2, 2, 2, 4, 4, 4], [0, 2, 6, 4, 3, 7, 1, 5]),
-  (8, [1, 2, 2, 3, 3, 3, 3], [0, 1, 3, 6, 4, 7, 2, 5]),
-  (8, [1, 2, 2, 3, 3, 3, 4], [0, 1, 3, 6, 2, 5, 7, 4]),
-  (8, [1, 2, 2, 3, 3, 4, 4], [0, 1, 3, 7, 4, 6, 2, 5]),
-  (8, [1, 2, 2, 3, 4, 4, 4], [0, 1, 5, 3, 7, 2, 6, 4]),
-  (8, [1, 2, 2, 4, 4, 4, 4], [0, 4, 2, 6, 5, 1, 3, 7]),
-  (8, [1, 2, 3, 3, 3, 3, 3], [0, 1, 4, 7, 2, 5, 3, 6]),
-  (8, [1, 2, 3, 3, 3, 3, 4], [0, 1, 4, 6, 3, 7, 2, 5]),
-  (8, [1, 2, 3, 3, 3, 4, 4], [0, 1, 4, 7, 3, 5, 2, 6]),
-  (8, [1, 2, 3, 3, 4, 4, 4], [0, 1, 5, 2, 6, 4, 7, 3]),
-  (8, [1, 2, 3, 4, 4, 4, 4], [0, 4, 1, 5, 3, 7, 6, 2]),
-  (8, [1, 3, 3, 3, 3, 3, 3], [0, 3, 6, 1, 4, 5, 2, 7]),
-  (8, [1, 3, 3, 3, 3, 3, 4], [0, 3, 4, 7, 2, 5, 1, 6]),
-  (8, [1, 3, 3, 3, 3, 4, 4], [0, 1, 4, 7, 3, 6, 2, 5]),
-  (8, [1, 3, 3, 3, 4, 4, 4], [0, 1, 5, 2, 6, 3, 7, 4]),
-  (8, [1, 3, 3, 4, 4, 4, 4], [0, 4, 1, 5, 2, 6, 7, 3]),
-  (8, [2, 2, 2, 2, 2, 2, 3], [0, 2, 4, 6, 1, 3, 5, 7]),
-  (8, [2, 2, 2, 2, 2, 3, 3], [0, 2, 4, 1, 7, 5, 3, 6]),
-  (8, [2, 2, 2, 2, 2, 3, 4], [0, 2, 4, 6, 1, 3, 7, 5]),
-  (8, [2, 2, 2, 2, 3, 3, 3], [0, 2, 4, 1, 6, 3, 5, 7]),
-  (8, [2, 2, 2, 2, 3, 3, 4], [0, 2, 4, 7, 1, 5, 3, 6]),
-  (8, [2, 2, 2, 2, 3, 4, 4], [0, 2, 4, 6, 1, 5, 3, 7]),
-  (8, [2, 2, 2, 3, 3, 3, 3], [0, 2, 5, 3, 6, 1, 7, 4]),
-  (8, [2, 2, 2, 3, 3, 3, 4], [0, 2, 4, 1, 6, 3, 7, 5]),
-  (8, [2, 2, 2, 3, 3, 4, 4], [0, 2, 4, 1, 5, 7, 3, 6]),
-  (8, [2, 2, 2, 3, 4, 4, 4], [0, 2, 6, 4, 1, 5, 3, 7]),
-  (8, [2, 2, 3, 3, 3, 3, 3], [0, 2, 5, 3, 6, 1, 4, 7]),
-  (8, [2, 2, 3, 3, 3, 3, 4], [0, 2, 5, 3, 7, 4, 1, 6]),
-  (8, [2, 2, 3, 3, 3, 4, 4], [0, 2, 4, 7, 3, 6, 1, 5]),
-  (8, [2, 2, 3, 3, 4, 4, 4], [0, 2, 6, 1, 5, 3, 7, 4]),
-  (8, [2, 2, 3, 4, 4, 4, 4], [0, 4, 2, 6, 1, 5, 3, 7]),
-  (8, [2, 3, 3, 3, 3, 3, 3], [0, 3, 5, 2, 7, 4, 1, 6]),
-  (8, [2, 3, 3, 3, 3, 3, 4], [0, 3, 5, 2, 6, 1, 4, 7]),
-  (8, [2, 3, 3, 3, 3, 4, 4], [0, 2, 5, 1, 4, 7, 3, 6]),
-  (8, [2, 3, 3, 3, 4, 4, 4], [0, 2, 6, 3, 7, 4, 1, 5]),
-  (8, [2, 3, 3, 4, 4, 4, 4], [0, 4, 1, 5, 3, 7, 2, 6]),
-  (8, [3, 3, 3, 3, 3, 3, 3], [0, 3, 6, 1, 4, 7, 2, 5]),
-  (8, [3, 3, 3, 3, 3, 3, 4], [0, 3, 6, 1, 5, 2, 7, 4]),
-  (8, [3, 3, 3, 3, 3, 4, 4], [0, 3, 6, 2, 5, 1, 4, 7]),
-  (8, [3, 3, 3, 3, 4, 4, 4], [0, 3, 7, 4, 1, 5, 2, 6]),
-  (8, [3, 3, 3, 4, 4, 4, 4], [0, 4, 1, 5, 2, 6, 3, 7])
-]
-
-private lemma witnesses_ok :
-    witnesses.all (fun t =>
-      (t.2.2.insertionSort (· ≤ ·) == List.range t.1) &&
-      ((steps t.1 t.2.2).insertionSort (· ≤ ·) == t.2.1)) = true := by decide +kernel
-
-private lemma cover_ok :
-    (List.range' 1 8).all (fun n =>
-      (allNondec 1 (n / 2) (n - 1)).all fun sL =>
-        !(divCondB n sL) || witnesses.any (fun t => t.1 == n && t.2.1 == sL)) = true := by decide +kernel
-
-private lemma div_imp_realizable {n : ℕ} (hn1 : 0 < n) (hn8 : n ≤ 8)
-    {L : Multiset ℕ} (hcard : L.card = n - 1) (hb : ∀ s ∈ L, 1 ≤ s ∧ s ≤ n / 2)
-    (hdiv : divisorCondition n L) : realizable n L := by
-  let sL := L.sort (· ≤ ·)
-  have hsL_pw : sL.Pairwise (· ≤ ·) := Multiset.pairwise_sort L (· ≤ ·)
-  have hsL_coe : (↑sL : Multiset ℕ) = L := Multiset.sort_eq L (· ≤ ·)
-  have hsL_len : sL.length = n - 1 := by
-    rw [← Multiset.coe_card, hsL_coe, hcard]
-  have hsL_b : ∀ x ∈ sL, 1 ≤ x ∧ x ≤ n / 2 := by
-    intro x hx; apply hb; rw [← hsL_coe]; exact Multiset.mem_coe.mpr hx
-  have hsL_mem : sL ∈ allNondec 1 (n / 2) (n - 1) := by
-    rw [← hsL_len]; exact mem_allNondec sL 1 (n / 2) hsL_pw hsL_b
-  have hdivB : divCondB n sL = true := by
-    rw [divCondB, List.all_eq_true]
-    intro d hd
-    rcases List.mem_range'.mp hd with ⟨di, hdi, rfl⟩
-    simp only [Bool.or_eq_true, Bool.not_eq_true', decide_eq_false_iff_not, decide_eq_true_eq]
-    by_cases hdn : (1 + 1 * di) ∣ n
-    · right
-      have hdL := hdiv (1 + 1 * di) (by omega) hdn
-      rw [← hsL_coe, Multiset.filter_coe, Multiset.coe_card] at hdL
-      simpa using hdL
-    · exact Or.inl hdn
-  have hc1 := List.all_eq_true.mp cover_ok n (List.mem_range'.mpr ⟨n - 1, by omega, by omega⟩)
-  have hc2 := List.all_eq_true.mp hc1 sL hsL_mem
-  simp only [hdivB, Bool.not_true, Bool.false_or, List.any_eq_true, Bool.and_eq_true,
-    beq_iff_eq] at hc2
-  obtain ⟨⟨n', sL', w⟩, hmem, hn', hsL'⟩ := hc2
-  dsimp only at hn' hsL'
-  subst hn' hsL'
-  have hw := List.all_eq_true.mp witnesses_ok (n', sL, w) hmem
-  simp only [Bool.and_eq_true, beq_iff_eq] at hw
-  refine ⟨w, ?_, ?_⟩
-  · exact (List.perm_insertionSort (· ≤ ·) w).symm.trans (hw.1 ▸ List.Perm.refl _)
-  · have hperm : (steps n' w).Perm sL := (List.perm_insertionSort (· ≤ ·) (steps n' w)).symm.trans (hw.2 ▸ List.Perm.refl _)
-    rw [← hsL_coe]
-    exact Quot.sound hperm
-
+open OMA.A352568H1 in
 theorem OMA.solution : OMA.R_oeis_a352568_R1.H1 := by
-  intro n hn1 hn8 L hcard hb
-  exact ⟨realizable_imp_div hn1, div_imp_realizable hn1 hn8 hcard hb⟩
+  intro n hn hn8 L hcard hL
+  refine ⟨fwd n hn L, fun hdc => ?_⟩
+  have hL4 : ∀ s ∈ L, 1 ≤ s ∧ s ≤ 4 := fun s hs => ⟨(hL s hs).1, by have := (hL s hs).2; omega⟩
+  obtain ⟨⟨a, b, c, e⟩, rfl⟩ : ∃ c, L = ↑(mk c) := ⟨_, repr L hL4⟩
+  have hsum : a + b + c + e = n - 1 := by
+    rw [Multiset.coe_card] at hcard
+    simpa [mk, Nat.add_assoc] using hcard
+  have hok := allOk n (by omega) a (by omega) b (by omega) c (by omega) e (by omega)
+  have hall : (mk (a, b, c, e)).all (fun s => decide (s ≤ n / 2)) = true := by
+    rw [List.all_eq_true]
+    intro s hs
+    exact decide_eq_true (hL s (Multiset.mem_coe.mpr hs)).2
+  have hdiv : divB n (mk (a, b, c, e)) = true := by
+    rw [divB, List.all_eq_true]
+    intro d hd
+    rcases Nat.eq_zero_or_pos d with h0 | hpos
+    · simp [h0]
+    by_cases hnd : n % d = 0
+    · have := hdc d hpos (Nat.dvd_of_mod_eq_zero hnd)
+      rw [Multiset.filter_coe, Multiset.coe_card] at this
+      simp [this]
+    · simp [hnd]
+  rw [okB, if_pos ⟨hn, hsum, hall, hdiv⟩, checkW] at hok
+  split at hok
+  · next w _ =>
+    rw [Bool.and_eq_true, List.isPerm_iff, List.isPerm_iff] at hok
+    exact ⟨w, hok.1, Multiset.coe_eq_coe.mpr hok.2⟩
+  · exact absurd hok (by simp)

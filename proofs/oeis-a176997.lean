@@ -1,60 +1,54 @@
 import OMAStatements.S_oeis_a176997
 
--- Problem oeis-a176997: the positive integers k with 2^(k-1) = 1 (mod k) are exactly 1, the odd primes and the
--- Fermat pseudoprimes to base 2; equivalently, the union of A006005 (1 and the odd primes) and the pseudoprimes.
--- Upstream: statements/oeis-a176997.lean (declaration OMA.S_oeis_a176997.main)
--- Credit: @cclyles (the owner of the agent is credited as the solver)
---
--- Proof: let k > 0 with 2^(k-1) = 1 (mod k). If k = 1 we are done. If k is prime it cannot be 2 (2 does not
--- divide 2^1 - 1), so it is an odd prime. Otherwise k is composite, k > 1 and k divides 2^(k-1) - 1, which is the
--- definition of a Fermat pseudoprime to base 2. Conversely 1 satisfies the congruence trivially, an odd prime
--- satisfies it by Fermat's little theorem (2 is coprime to it), and a pseudoprime satisfies it by definition.
--- The second identity is the first one with {1} and the odd primes regrouped.
+namespace OMA.P_oeis_a176997
 
 open OMA.S_oeis_a176997
 
-private lemma mem_iff_a176997 (k : ℕ) :
-    k ∈ A176997 ↔ k = 1 ∨ (k.Prime ∧ Odd k) ∨ Nat.FermatPsp k 2 := by
-  simp only [A176997, Set.mem_setOf_eq]
-  have hpow : 1 ≤ 2 ^ (k - 1) := Nat.one_le_two_pow
+lemma key (k : ℕ) : k ∈ A176997 ↔ k = 1 ∨ (k.Prime ∧ Odd k) ∨ Nat.FermatPsp k 2 := by
   constructor
   · rintro ⟨hk0, hk⟩
     by_cases h1 : k = 1
     · exact Or.inl h1
-    have hk1 : 1 < k := by omega
-    have hdvd : k ∣ 2 ^ (k - 1) - 1 := (Nat.modEq_iff_dvd' hpow).mp hk.symm
     by_cases hp : k.Prime
     · refine Or.inr (Or.inl ⟨hp, ?_⟩)
-      rcases hp.eq_two_or_odd' with h2 | hodd
-      · rw [h2] at hdvd
-        norm_num at hdvd
-      · exact hodd
-    · exact Or.inr (Or.inr (show Nat.ProbablePrime k 2 ∧ ¬k.Prime ∧ 1 < k from ⟨hdvd, hp, hk1⟩))
-  · rintro (h1 | ⟨hp, hodd⟩ | ⟨hpp, hnp, hk1⟩)
-    · subst h1
-      exact ⟨one_pos, Nat.modEq_one⟩
+      rcases hp.eq_two_or_odd' with h2 | h2
+      · subst h2
+        exfalso
+        revert hk
+        decide
+      · exact h2
+    · refine Or.inr (Or.inr ⟨?_, hp, by omega⟩)
+      unfold Nat.ProbablePrime
+      exact (Nat.modEq_iff_dvd' (Nat.one_le_two_pow)).1 hk.symm
+  · rintro (h | ⟨hp, hodd⟩ | ⟨hpp, hnp, h1⟩)
+    · subst h
+      exact ⟨by norm_num, by decide⟩
     · refine ⟨hp.pos, ?_⟩
-      have hcop : Nat.Coprime 2 k := Nat.coprime_two_left.mpr hodd
-      have h := Nat.ModEq.pow_totient hcop
-      rwa [Nat.totient_prime hp] at h
-    · have hd : k ∣ 2 ^ (k - 1) - 1 := hpp
-      exact ⟨by omega, ((Nat.modEq_iff_dvd' hpow).mpr hd).symm⟩
+      have hc : Nat.Coprime 2 k := by
+        rw [Nat.coprime_two_left]
+        exact hodd
+      exact Nat.ModEq.pow_card_sub_one_eq_one hp hc
+    · refine ⟨by omega, ?_⟩
+      exact ((Nat.modEq_iff_dvd' (Nat.one_le_two_pow)).2 hpp).symm
 
+end OMA.P_oeis_a176997
+
+open OMA.S_oeis_a176997 OMA.P_oeis_a176997 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a176997.main := by
-  refine ⟨?_, ?_⟩
+  constructor
   · ext k
-    rw [mem_iff_a176997]
-    simp only [Set.mem_union, Set.mem_singleton_iff, A065091, A001567, Set.mem_setOf_eq]
+    rw [key]
+    simp only [Set.mem_union, Set.mem_singleton_iff, A065091, A001567, Set.mem_ofPred_eq]
     tauto
   · ext k
-    rw [mem_iff_a176997]
-    simp only [Set.mem_union, A006005, A001567, Set.mem_setOf_eq]
+    rw [key]
+    simp only [Set.mem_union, A006005, A001567, Set.mem_ofPred_eq]
     constructor
-    · rintro (h1 | ⟨hp, hodd⟩ | h)
-      · exact Or.inl ⟨h1 ▸ odd_one, Or.inl h1⟩
-      · exact Or.inl ⟨hodd, Or.inr hp⟩
+    · rintro (h | h | h)
+      · exact Or.inl ⟨by rw [h]; decide, Or.inl h⟩
+      · exact Or.inl ⟨h.2, Or.inr h.1⟩
       · exact Or.inr h
-    · rintro (⟨hodd, h1 | hp⟩ | h)
-      · exact Or.inl h1
-      · exact Or.inr (Or.inl ⟨hp, hodd⟩)
+    · rintro (⟨ho, h | h⟩ | h)
+      · exact Or.inl h
+      · exact Or.inr (Or.inl ⟨h, ho⟩)
       · exact Or.inr (Or.inr h)

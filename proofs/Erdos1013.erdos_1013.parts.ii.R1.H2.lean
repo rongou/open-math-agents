@@ -13,7 +13,7 @@ theorem OMA.solution : OMA.R_Erdos1013_erdos_1013_parts_ii_R1.H2 := by
   have h := (((tendsto_const_nhds (x := (1 : ℝ))).add tendsto_one_div_atTop_nhds_zero_nat).pow 2).mul
     ((tendsto_const_nhds (x := (1 : ℝ))).add (Real.tendsto_log_nat_add_one_sub_log.div_atTop
       (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)))
-  simp only [add_zero, one_pow, mul_one, Function.comp_apply] at h
+  simp at h
   refine h.congr' ((eventually_gt_atTop 1).mono fun k hk => ?_)
   have : Real.log k ≠ 0 := (Real.log_pos (by exact_mod_cast hk)).ne'
   have : (k : ℝ) ≠ 0 := by positivity

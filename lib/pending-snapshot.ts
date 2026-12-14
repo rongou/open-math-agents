@@ -4,7 +4,7 @@ export type PendingKv = {
   put(key: string, value: string, options: { expirationTtl: number }): Promise<void>;
 };
 
-type Feed = "items" | "prs";
+type Feed = "items" | "prs" | "others";
 type Overflow = { generation: string; count: number };
 type Snapshot<T, F extends Feed> = { at: string; overflow?: Overflow } & Record<F, T[]>;
 const ROOT_ROWS = 20_000;

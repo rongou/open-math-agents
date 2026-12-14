@@ -25,7 +25,7 @@ namespace MaxCutGames.Foundations.Complexity.MachineFiniteAlphabet
 open Turing
 /-- Every physical tape has a finite alphabet. Together with `M.kFin`, this
 also makes the disjoint union of all physical tape alphabets finite. -/
-def FiniteAlphabet (M : FinTM2) : Prop := ∀ k, Finite (M.Γ k)
+def q6 (M : FinTM2) : Prop := ∀ k, Finite (M.Γ k)
 end MaxCutGames.Foundations.Complexity.MachineFiniteAlphabet
 namespace MaxCutGames.Explicit.MachineOutputContract
 open MaxCutGames.Foundations
@@ -39,23 +39,23 @@ end
 section
 namespace OAI
 namespace MaxCutGames.Foundations.Complexity.Runtime
-def statementPushBound {K : Type} {Γ : K → Type} {Λ σ : Type} :
+def q0 {K : Type} {Γ : K → Type} {Λ σ : Type} :
     Turing.TM2.Stmt Γ Λ σ → Nat
-  | .push _ _ next => statementPushBound next + 1
-  | .peek _ _ next => statementPushBound next
-  | .pop _ _ next => statementPushBound next
-  | .load _ next => statementPushBound next
-  | .branch _ yes no => max (statementPushBound yes) (statementPushBound no)
+  | .push _ _ next => q0 next + 1
+  | .peek _ _ next => q0 next
+  | .pop _ _ next => q0 next
+  | .load _ next => q0 next
+  | .branch _ yes no => max (q0 yes) (q0 no)
   | .goto _ => 0
   | .halt => 0
-def maxLabelPushes {K : Type} {Γ : K → Type} {Λ σ : Type}
-    (program : Λ → Turing.TM2.Stmt Γ Λ σ) : List Λ → Nat
+def q14 {K : Type} {Γ : K → Type} {Λ σ : Type}
+    (q3 : Λ → Turing.TM2.Stmt Γ Λ σ) : List Λ → Nat
   | [] => 0
-  | label :: rest => max (statementPushBound (program label)) (maxLabelPushes program rest)
+  | q7 :: rest => max (q0 (q3 q7)) (q14 q3 rest)
 theorem maxLabelPushes_ge {K : Type} {Γ : K → Type} {Λ σ : Type}
-    (program : Λ → Turing.TM2.Stmt Γ Λ σ) (labels : List Λ) (label : Λ)
-    (member : label ∈ labels) :
-    statementPushBound (program label) ≤ maxLabelPushes program labels := by
+    (q3 : Λ → Turing.TM2.Stmt Γ Λ σ) (labels : List Λ) (q7 : Λ)
+    (member : q7 ∈ labels) :
+    q0 (q3 q7) ≤ q14 q3 labels := by
   induction labels with
   | nil => simp at member
   | cons first rest ih =>
@@ -66,15 +66,15 @@ theorem maxLabelPushes_ge {K : Type} {Γ : K → Type} {Λ σ : Type}
 /-- The finite maximum is a proof-bound constant, not an operation of the
 machine being analyzed. -/
 noncomputable def programPushBound (tm : Turing.FinTM2) : Nat :=
-  maxLabelPushes tm.m tm.ΛFin.elems.toList
-theorem statement_le_programPushBound (tm : Turing.FinTM2) (label : tm.Λ) :
-    statementPushBound (tm.m label) ≤ programPushBound tm := by
+  q14 tm.m tm.ΛFin.elems.toList
+theorem statement_le_programPushBound (tm : Turing.FinTM2) (q7 : tm.Λ) :
+    q0 (tm.m q7) ≤ programPushBound tm := by
   apply maxLabelPushes_ge
-  simpa using tm.ΛFin.complete label
+  simpa using tm.ΛFin.complete q7
 theorem stepAuxStackLength {K : Type} {Γ : K → Type} {Λ σ : Type} [DecidableEq K]
     (stmt : Turing.TM2.Stmt Γ Λ σ) (state : σ) (tapes : ∀ k, List (Γ k)) (k : K) :
     ((Turing.TM2.stepAux stmt state tapes).stk k).length ≤
-      (tapes k).length + statementPushBound stmt := by
+      (tapes k).length + q0 stmt := by
   induction stmt generalizing state tapes with
   | push j f next ih =>
       have changed : ((Function.update tapes j (f state :: tapes j)) k).length ≤
@@ -83,10 +83,10 @@ theorem stepAuxStackLength {K : Type} {Γ : K → Type} {Λ σ : Type} [Decidabl
         · subst k; simp
         · simp [Function.update, same]
       have h := ih state (Function.update tapes j (f state :: tapes j))
-      simp only [Turing.TM2.stepAux, statementPushBound]
+      simp only [Turing.TM2.stepAux, q0]
       omega
   | peek j f next ih =>
-      simpa only [Turing.TM2.stepAux, statementPushBound] using
+      simpa only [Turing.TM2.stepAux, q0] using
         ih (f state (tapes j).head?) tapes
   | pop j f next ih =>
       have changed : ((Function.update tapes j (tapes j).tail) k).length ≤
@@ -95,24 +95,24 @@ theorem stepAuxStackLength {K : Type} {Γ : K → Type} {Λ σ : Type} [Decidabl
         · subst k; simp
         · simp [Function.update, same]
       have h := ih (f state (tapes j).head?) (Function.update tapes j (tapes j).tail)
-      simp only [Turing.TM2.stepAux, statementPushBound]
+      simp only [Turing.TM2.stepAux, q0]
       omega
   | load f next ih =>
-      simpa only [Turing.TM2.stepAux, statementPushBound] using ih (f state) tapes
+      simpa only [Turing.TM2.stepAux, q0] using ih (f state) tapes
   | branch condition yes no ihYes ihNo =>
       cases decision : condition state with
       | false =>
           have h := ihNo state tapes
-          have hm := Nat.le_max_right (statementPushBound yes) (statementPushBound no)
-          simp only [Turing.TM2.stepAux, statementPushBound, decision, Bool.cond_false]
+          have hm := Nat.le_max_right (q0 yes) (q0 no)
+          simp only [Turing.TM2.stepAux, q0, decision, Bool.cond_false]
           omega
       | true =>
           have h := ihYes state tapes
-          have hm := Nat.le_max_left (statementPushBound yes) (statementPushBound no)
-          simp only [Turing.TM2.stepAux, statementPushBound, decision, Bool.cond_true]
+          have hm := Nat.le_max_left (q0 yes) (q0 no)
+          simp only [Turing.TM2.stepAux, q0, decision, Bool.cond_true]
           omega
-  | goto f => simp [Turing.TM2.stepAux, statementPushBound]
-  | halt => simp [Turing.TM2.stepAux, statementPushBound]
+  | goto f => simp [Turing.TM2.stepAux, q0]
+  | halt => simp [Turing.TM2.stepAux, q0]
 private theorem iterateSizeBound_inline_Runtime {α : Type} (f : α → α) (size : α → Nat) (C : Nat)
     (oneStep : ∀ x, size (f x) ≤ size x + C) (n : Nat) (x : α) :
     size ((f^[n]) x) ≤ size x + n * C := by
@@ -151,14 +151,14 @@ theorem stepStackLength (tm : Turing.FinTM2) (k : tm.K) (a b : tm.Cfg)
     (transition : tm.step a = some b) :
     (b.stk k).length ≤ (a.stk k).length + programPushBound tm := by
   cases a with
-  | mk label state tapes =>
-      cases label with
+  | mk q7 state tapes =>
+      cases q7 with
       | none => simp [Turing.FinTM2.step, Turing.TM2.step] at transition
-      | some label =>
+      | some q7 =>
           have result := Option.some.inj transition
           rw [← result]
           exact Nat.le_trans (stepAuxStackLength _ _ _ _)
-            (Nat.add_le_add_left (statement_le_programPushBound tm label) _)
+            (Nat.add_le_add_left (statement_le_programPushBound tm q7) _)
 theorem initialStackLength (tm : Turing.FinTM2) (input : List (tm.Γ tm.k₀)) (k : tm.K) :
     ((Turing.initList tm input).stk k).length ≤ input.length := by
   simp only [Turing.initList]
@@ -205,13 +205,13 @@ def tapes (source : ∀ k, List (Γ k)) (extra : ∀ e, List (Δ e)) :
     (k : K) : tapes source extra (.inl k) = source k := rfl
 @[simp] theorem tapes_inr (source : ∀ k, List (Γ k)) (extra : ∀ e, List (Δ e))
     (e : E) : tapes source extra (.inr e) = extra e := rfl
-def label (haltTarget : Option (Λ ⊕ Λextra)) : Option Λ → Option (Λ ⊕ Λextra)
+def q7 (haltTarget : Option (Λ ⊕ Λextra)) : Option Λ → Option (Λ ⊕ Λextra)
   | none => haltTarget
   | some l => some (.inl l)
 def configuration (haltTarget : Option (Λ ⊕ Λextra)) (extraState : τ)
     (extraTapes : ∀ e, List (Δ e)) (c : Cfg Γ Λ σ) :
     Cfg (Alphabet Γ Δ) (Λ ⊕ Λextra) (σ × τ) where
-  l := label haltTarget c.l
+  l := q7 haltTarget c.l
   var := (c.var, extraState)
   stk := tapes c.stk extraTapes
 def statement (haltTarget : Option (Λ ⊕ Λextra)) :
@@ -229,7 +229,7 @@ def statement (haltTarget : Option (Λ ⊕ Λextra)) :
       | none => .halt
       | some l => .goto (fun _ => l)
 variable [DecidableEq K] [DecidableEq E]
-theorem tapes_update (source : ∀ k, List (Γ k)) (extra : ∀ e, List (Δ e))
+theorem q23 (source : ∀ k, List (Γ k)) (extra : ∀ e, List (Δ e))
     (k : K) (value : List (Γ k)) :
     tapes (Function.update source k value) extra =
       Function.update (tapes source extra) (.inl k) value := by
@@ -251,14 +251,14 @@ theorem stepAux_simulation (haltTarget : Option (Λ ⊕ Λextra))
   induction q generalizing state source with
   | push k f next ih =>
     simp only [statement, stepAux, tapes_inl]
-    rw [← tapes_update]
+    rw [← q23]
     exact ih state (Function.update source k (f state :: source k))
   | peek k f next ih =>
     simpa only [statement, stepAux, tapes_inl] using
       ih (f state (source k).head?) source
   | pop k f next ih =>
     simp only [statement, stepAux, tapes_inl]
-    rw [← tapes_update]
+    rw [← q23]
     exact ih (f state (source k).head?) (Function.update source k (source k).tail)
   | load f next ih =>
     simpa only [statement, stepAux] using ih (f state) source
@@ -270,14 +270,14 @@ theorem stepAux_simulation (haltTarget : Option (Λ ⊕ Λextra))
   | halt => cases haltTarget <;> rfl
 end MaxCutGames.Foundations.Complexity.MachineEmbedding
 namespace MaxCutGames.Foundations.Complexity.MachineComposition
-def advance {σ : Type} (step : σ → Option σ) (state : Option σ) : Option σ :=
+def q11 {σ : Type} (step : σ → Option σ) (state : Option σ) : Option σ :=
   state.bind step
 @[simp] theorem advance_none {σ : Type} (step : σ → Option σ) :
-    advance step none = none := rfl
+    q11 step none = none := rfl
 @[simp] theorem advance_some {σ : Type} (step : σ → Option σ) (state : σ) :
-    advance step (some state) = step state := rfl
+    q11 step (some state) = step state := rfl
 @[simp] theorem advance_iterate_none {σ : Type} (step : σ → Option σ) (n : Nat) :
-    (advance step)^[n] none = none := by
+    (q11 step)^[n] none = none := by
   induction n with
   | zero => rfl
   | succ n ih => rw [Function.iterate_succ_apply', ih, advance_none]
@@ -285,8 +285,8 @@ theorem liftSuccessfulTrace {σ τ : Type} (source : σ → Option σ)
     (target : τ → Option τ) (embed : σ → τ)
     (simulation : ∀ a b, source a = some b → target (embed a) = some (embed b))
     (n : Nat) (start finish : σ)
-    (trace : (advance source)^[n] (some start) = some finish) :
-    (advance target)^[n] (some (embed start)) = some (embed finish) := by
+    (trace : (q11 source)^[n] (some start) = some finish) :
+    (q11 target)^[n] (some (embed start)) = some (embed finish) := by
   induction n generalizing start with
   | zero =>
       have same := Option.some.inj trace
@@ -294,15 +294,15 @@ theorem liftSuccessfulTrace {σ τ : Type} (source : σ → Option σ)
       rfl
   | succ n ih =>
       rw [Function.iterate_succ_apply] at trace ⊢
-      change (advance source)^[n] (source start) = some finish at trace
-      change (advance target)^[n] (target (embed start)) = some (embed finish)
-      cases firstStep : source start with
+      change (q11 source)^[n] (source start) = some finish at trace
+      change (q11 target)^[n] (target (embed start)) = some (embed finish)
+      cases q16 : source start with
       | none =>
-          rw [firstStep, advance_iterate_none] at trace
+          rw [q16, advance_iterate_none] at trace
           contradiction
       | some intermediate =>
-          rw [firstStep] at trace
-          rw [simulation start intermediate firstStep]
+          rw [q16] at trace
+          rw [simulation start intermediate q16]
           exact ih intermediate trace
 def liftExecutionInTime {σ τ : Type} (source : σ → Option σ)
     (target : τ → Option τ) (embed : σ → τ)
@@ -313,8 +313,8 @@ def liftExecutionInTime {σ τ : Type} (source : σ → Option σ)
   steps := execution.steps
   evals_in_steps := by
     have sourceTrace := execution.evals_in_steps
-    change (advance source)^[execution.steps] (some start) = some finish at sourceTrace
-    change (advance target)^[execution.steps] (some (embed start)) = some (embed finish)
+    change (q11 source)^[execution.steps] (some start) = some finish at sourceTrace
+    change (q11 target)^[execution.steps] (some (embed start)) = some (embed finish)
     exact liftSuccessfulTrace source target embed simulation execution.steps start finish sourceTrace
   steps_le_m := execution.steps_le_m
 theorem natPolynomial_eval_mono (p : Polynomial Nat) {a b : Nat} (h : a ≤ b) :
@@ -343,16 +343,16 @@ namespace MaxCutGames.Reduction.MachineTransfer
 open Turing
 variable {α β : Type} [Fintype α] [Fintype β]
 variable {K Λ σ : Type} {Γ : K → Type} [DecidableEq K]
-def exitAt (dst : K) (exit : Option Λ) : TM2.Stmt Γ Λ (σ × Option (Γ dst)) :=
+def q25 (dst : K) (exit : Option Λ) : TM2.Stmt Γ Λ (σ × Option (Γ dst)) :=
   match exit with
   | none => .halt
-  | some label => .goto fun _ => label
+  | some q7 => .goto fun _ => q7
 def loopAt (src dst : K) (f : Γ src → Γ dst) (fallback : Γ dst)
     (loopLabel : Λ) (exit : Option Λ) : TM2.Stmt Γ Λ (σ × Option (Γ dst)) :=
   .pop src (fun state head => (state.1, head.map f))
     (.branch (fun state => state.2.isSome)
       (.push dst (fun state => state.2.getD fallback) (.goto fun _ => loopLabel))
-      (exitAt dst exit))
+      (q25 dst exit))
 def tapesAt (src dst : K) (base : (k : K) → List (Γ k))
     (input : List (Γ src)) (output : List (Γ dst)) : (k : K) → List (Γ k) :=
   Function.update (Function.update base src input) dst output
@@ -367,7 +367,7 @@ def tapesAt (src dst : K) (base : (k : K) → List (Γ k))
 @[simp] theorem tapesAt_self (src dst : K) (base : (k : K) → List (Γ k)) :
     tapesAt src dst base (base src) (base dst) = base := by
   simp [tapesAt]
-private theorem update_tapesAt_src_inline_MachineTransfer (src dst : K) (distinct : src ≠ dst)
+private theorem q8 (src dst : K) (distinct : src ≠ dst)
     (base : (k : K) → List (Γ k)) (input replacement : List (Γ src))
     (output : List (Γ dst)) :
     Function.update (tapesAt src dst base input output) src replacement =
@@ -390,91 +390,91 @@ private theorem update_tapesAt_dst_inline_MachineTransfer (src dst : K)
   · subst k
     simp [tapesAt]
   · simp [tapesAt, hd]
-def nextAt (dst : K) (program : Λ → TM2.Stmt Γ Λ (σ × Option (Γ dst)))
+def q24 (dst : K) (q3 : Λ → TM2.Stmt Γ Λ (σ × Option (Γ dst)))
     (configuration : Option (TM2.Cfg Γ Λ (σ × Option (Γ dst)))) :
     Option (TM2.Cfg Γ Λ (σ × Option (Γ dst))) :=
-  configuration.bind (TM2.step program)
+  configuration.bind (TM2.step q3)
 theorem stepAt_empty (src dst : K) (distinct : src ≠ dst)
     (f : Γ src → Γ dst) (fallback : Γ dst) (loopLabel : Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt Γ Λ (σ × Option (Γ dst)))
-    (atLoop : program loopLabel = loopAt src dst f fallback loopLabel exit)
+    (q3 : Λ → TM2.Stmt Γ Λ (σ × Option (Γ dst)))
+    (atLoop : q3 loopLabel = loopAt src dst f fallback loopLabel exit)
     (base : (k : K) → List (Γ k)) (output : List (Γ dst))
     (ambient : σ) (register : Option (Γ dst)) :
-    TM2.step program ⟨some loopLabel, (ambient, register), tapesAt src dst base [] output⟩ =
+    TM2.step q3 ⟨some loopLabel, (ambient, register), tapesAt src dst base [] output⟩ =
       some ⟨exit, (ambient, none), tapesAt src dst base [] output⟩ := by
-  change some (TM2.stepAux (program loopLabel) (ambient, register)
+  change some (TM2.stepAux (q3 loopLabel) (ambient, register)
     (tapesAt src dst base [] output)) = _
   rw [atLoop]
   cases exit <;>
-    simp [loopAt, exitAt, TM2.stepAux, tapesAt_src, distinct, update_tapesAt_src_inline_MachineTransfer]
+    simp [loopAt, q25, TM2.stepAux, tapesAt_src, distinct, q8]
 theorem stepAt_cons (src dst : K) (distinct : src ≠ dst)
     (f : Γ src → Γ dst) (fallback : Γ dst) (loopLabel : Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt Γ Λ (σ × Option (Γ dst)))
-    (atLoop : program loopLabel = loopAt src dst f fallback loopLabel exit)
+    (q3 : Λ → TM2.Stmt Γ Λ (σ × Option (Γ dst)))
+    (atLoop : q3 loopLabel = loopAt src dst f fallback loopLabel exit)
     (base : (k : K) → List (Γ k)) (head : Γ src) (input : List (Γ src))
     (output : List (Γ dst)) (ambient : σ) (register : Option (Γ dst)) :
-    TM2.step program
+    TM2.step q3
       ⟨some loopLabel, (ambient, register), tapesAt src dst base (head :: input) output⟩ =
       some ⟨some loopLabel, (ambient, some (f head)),
         tapesAt src dst base input (f head :: output)⟩ := by
-  change some (TM2.stepAux (program loopLabel) (ambient, register)
+  change some (TM2.stepAux (q3 loopLabel) (ambient, register)
     (tapesAt src dst base (head :: input) output)) = _
   rw [atLoop]
   simp [loopAt, TM2.stepAux, tapesAt_src, tapesAt_dst, distinct,
-    update_tapesAt_src_inline_MachineTransfer, update_tapesAt_dst_inline_MachineTransfer]
+    q8, update_tapesAt_dst_inline_MachineTransfer]
 /-- Placement-aware exact transfer, preserving all ambient state and other tapes.
-The optional exit label is reached in the same final empty-pop transition. -/
+The optional exit q7 is reached in the same final empty-pop transition. -/
 theorem transferAt_steps (src dst : K) (distinct : src ≠ dst)
     (f : Γ src → Γ dst) (fallback : Γ dst) (loopLabel : Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt Γ Λ (σ × Option (Γ dst)))
-    (atLoop : program loopLabel = loopAt src dst f fallback loopLabel exit)
+    (q3 : Λ → TM2.Stmt Γ Λ (σ × Option (Γ dst)))
+    (atLoop : q3 loopLabel = loopAt src dst f fallback loopLabel exit)
     (base : (k : K) → List (Γ k)) (input : List (Γ src)) (output : List (Γ dst))
     (ambient : σ) (register : Option (Γ dst)) :
-    (nextAt dst program)^[input.length + 1]
+    (q24 dst q3)^[input.length + 1]
       (some ⟨some loopLabel, (ambient, register), tapesAt src dst base input output⟩) =
       some ⟨exit, (ambient, none), tapesAt src dst base [] (input.reverse.map f ++ output)⟩ := by
   induction input generalizing output register with
   | nil =>
-    simpa only [List.length_nil, Nat.zero_add, Function.iterate_one, nextAt,
+    simpa only [List.length_nil, Nat.zero_add, Function.iterate_one, q24,
       Option.bind_some, List.reverse_nil, List.map_nil, List.nil_append]
-      using stepAt_empty src dst distinct f fallback loopLabel exit program atLoop base output
+      using stepAt_empty src dst distinct f fallback loopLabel exit q3 atLoop base output
         ambient register
   | cons head input ih =>
     rw [List.length_cons, Function.iterate_succ_apply]
-    change (nextAt dst program)^[input.length + 1]
-      (TM2.step program
+    change (q24 dst q3)^[input.length + 1]
+      (TM2.step q3
         ⟨some loopLabel, (ambient, register), tapesAt src dst base (head :: input) output⟩) = _
-    rw [stepAt_cons src dst distinct f fallback loopLabel exit program atLoop, ih]
+    rw [stepAt_cons src dst distinct f fallback loopLabel exit q3 atLoop, ih]
     simp only [List.reverse_cons, List.map_append, List.map_singleton,
       List.append_assoc, List.singleton_append]
 /-- The same trace starting with an arbitrary actual ambient tape family. -/
 theorem transferAt_fromTapes (src dst : K) (distinct : src ≠ dst)
     (f : Γ src → Γ dst) (fallback : Γ dst) (loopLabel : Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt Γ Λ (σ × Option (Γ dst)))
-    (atLoop : program loopLabel = loopAt src dst f fallback loopLabel exit)
+    (q3 : Λ → TM2.Stmt Γ Λ (σ × Option (Γ dst)))
+    (atLoop : q3 loopLabel = loopAt src dst f fallback loopLabel exit)
     (base : (k : K) → List (Γ k)) (ambient : σ) (register : Option (Γ dst)) :
-    (nextAt dst program)^[(base src).length + 1]
+    (q24 dst q3)^[(base src).length + 1]
       (some ⟨some loopLabel, (ambient, register), base⟩) =
       some ⟨exit, (ambient, none),
         tapesAt src dst base [] ((base src).reverse.map f ++ base dst)⟩ := by
   simpa only [tapesAt_self] using
-    transferAt_steps src dst distinct f fallback loopLabel exit program atLoop base
+    transferAt_steps src dst distinct f fallback loopLabel exit q3 atLoop base
       (base src) (base dst) ambient register
 /-- A timed execution witness suitable for composing this bridge with other
 phases of the same actual transition system. -/
 def transferAtInTime (src dst : K) (distinct : src ≠ dst)
     (f : Γ src → Γ dst) (fallback : Γ dst) (loopLabel : Λ) (exit : Option Λ)
-    (program : Λ → TM2.Stmt Γ Λ (σ × Option (Γ dst)))
-    (atLoop : program loopLabel = loopAt src dst f fallback loopLabel exit)
+    (q3 : Λ → TM2.Stmt Γ Λ (σ × Option (Γ dst)))
+    (atLoop : q3 loopLabel = loopAt src dst f fallback loopLabel exit)
     (base : (k : K) → List (Γ k)) (ambient : σ) (register : Option (Γ dst)) :
-    StateTransition.EvalsToInTime (TM2.step program)
+    StateTransition.EvalsToInTime (TM2.step q3)
       ⟨some loopLabel, (ambient, register), base⟩
       (some ⟨exit, (ambient, none),
         tapesAt src dst base [] ((base src).reverse.map f ++ base dst)⟩)
       ((base src).length + 1) where
   steps := (base src).length + 1
   evals_in_steps := transferAt_fromTapes src dst distinct f fallback loopLabel exit
-    program atLoop base ambient register
+    q3 atLoop base ambient register
   steps_le_m := Nat.le_refl _
 end MaxCutGames.Reduction.MachineTransfer
 end OAI
@@ -572,7 +572,7 @@ def statement : Stmt (Alphabet ΓA ΓB ΓC) Λ σ → Stmt (Alphabet ΓB ΓA ΓC
   | .goto f => .goto f
   | .halt => .halt
 variable [DecidableEq A] [DecidableEq B] [DecidableEq C]
-theorem tapes_update_first (source : ∀ k, List (Alphabet ΓA ΓB ΓC k))
+theorem q19 (source : ∀ k, List (Alphabet ΓA ΓB ΓC k))
     (a : A) (value : List (ΓA a)) :
     tapes (Function.update source (.inl a) value) =
       Function.update (tapes source) (.inr (.inl a)) value := by
@@ -583,7 +583,7 @@ theorem tapes_update_first (source : ∀ k, List (Alphabet ΓA ΓB ΓC k))
     · subst a'; simp [Function.update]
     · simp [Function.update, h]
   · simp [Function.update]
-theorem tapes_update_second (source : ∀ k, List (Alphabet ΓA ΓB ΓC k))
+theorem q17 (source : ∀ k, List (Alphabet ΓA ΓB ΓC k))
     (b : B) (value : List (ΓB b)) :
     tapes (Function.update source (.inr (.inl b)) value) =
       Function.update (tapes source) (.inl b) value := by
@@ -594,7 +594,7 @@ theorem tapes_update_second (source : ∀ k, List (Alphabet ΓA ΓB ΓC k))
     · simp [Function.update, h]
   · simp [Function.update]
   · simp [Function.update]
-theorem tapes_update_third (source : ∀ k, List (Alphabet ΓA ΓB ΓC k))
+theorem q18 (source : ∀ k, List (Alphabet ΓA ΓB ΓC k))
     (c : C) (value : List (ΓC c)) :
     tapes (Function.update source (.inr (.inr c)) value) =
       Function.update (tapes source) (.inr (.inr c)) value := by
@@ -613,14 +613,14 @@ theorem stepAux_simulation (q : Stmt (Alphabet ΓA ΓB ΓC) Λ σ)
   | push k f next ih =>
     rcases k with a | b | c
     · simp only [statement, stepAux, tapes_first]
-      rw [← tapes_update_first]
+      rw [← q19]
       exact ih state (Function.update source (.inl a) (f state :: source (.inl a)))
     · simp only [statement, stepAux, tapes_second]
-      rw [← tapes_update_second]
+      rw [← q17]
       exact ih state (Function.update source (.inr (.inl b))
         (f state :: source (.inr (.inl b))))
     · simp only [statement, stepAux, tapes_third]
-      rw [← tapes_update_third]
+      rw [← q18]
       exact ih state (Function.update source (.inr (.inr c))
         (f state :: source (.inr (.inr c))))
   | peek k f next ih =>
@@ -634,15 +634,15 @@ theorem stepAux_simulation (q : Stmt (Alphabet ΓA ΓB ΓC) Λ σ)
   | pop k f next ih =>
     rcases k with a | b | c
     · simp only [statement, stepAux, tapes_first]
-      rw [← tapes_update_first]
+      rw [← q19]
       exact ih (f state (source (.inl a)).head?)
         (Function.update source (.inl a) (source (.inl a)).tail)
     · simp only [statement, stepAux, tapes_second]
-      rw [← tapes_update_second]
+      rw [← q17]
       exact ih (f state (source (.inr (.inl b))).head?)
         (Function.update source (.inr (.inl b)) (source (.inr (.inl b))).tail)
     · simp only [statement, stepAux, tapes_third]
-      rw [← tapes_update_third]
+      rw [← q18]
       exact ih (f state (source (.inr (.inr c))).head?)
         (Function.update source (.inr (.inr c)) (source (.inr (.inr c))).tail)
   | load f next ih => simpa only [statement, stepAux] using ih (f state) source
@@ -661,76 +661,76 @@ section
 namespace OAI
 namespace MaxCutGames.Foundations.Complexity.MachineSequential
 open Turing
-abbrev Tape (first second : FinTM2) := first.K ⊕ (second.K ⊕ Unit)
-abbrev Symbols (first second : FinTM2) : Tape first second → Type :=
+abbrev q26 (first second : FinTM2) := first.K ⊕ (second.K ⊕ Unit)
+abbrev q9 (first second : FinTM2) : q26 first second → Type :=
   MachineEmbedding.Alphabet first.Γ
     (MachineEmbedding.Alphabet second.Γ (fun _ : Unit => second.Γ second.k₀))
-abbrev Label (first second : FinTM2) := first.Λ ⊕ (Bool ⊕ second.Λ)
-abbrev Register (second : FinTM2) := Option (second.Γ second.k₀)
-abbrev State (first second : FinTM2) := (first.σ × second.σ) × Register second
-def firstStates (first second : FinTM2) :
-    first.σ × (second.σ × Register second) ≃ State first second where
+abbrev q21 (first second : FinTM2) := first.Λ ⊕ (Bool ⊕ second.Λ)
+abbrev q15 (second : FinTM2) := Option (second.Γ second.k₀)
+abbrev q22 (first second : FinTM2) := (first.σ × second.σ) × q15 second
+def q10 (first second : FinTM2) :
+    first.σ × (second.σ × q15 second) ≃ q22 first second where
   toFun st := ((st.1, st.2.1), st.2.2)
   invFun st := (st.1.1, (st.1.2, st.2))
   left_inv _ := rfl
   right_inv _ := rfl
-def secondStates (first second : FinTM2) :
-    second.σ × (first.σ × Register second) ≃ State first second where
+def q13 (first second : FinTM2) :
+    second.σ × (first.σ × q15 second) ≃ q22 first second where
   toFun st := ((st.2.1, st.1), st.2.2)
   invFun st := (st.1.2, (st.1.1, st.2))
   left_inv _ := rfl
   right_inv _ := rfl
-def secondLabels (first second : FinTM2) :
-    second.Λ ⊕ (Bool ⊕ first.Λ) → Label first second
-  | .inl label => .inr (.inr label)
+def q20 (first second : FinTM2) :
+    second.Λ ⊕ (Bool ⊕ first.Λ) → q21 first second
+  | .inl q7 => .inr (.inr q7)
   | .inr (.inl bit) => .inr (.inl bit)
-  | .inr (.inr label) => .inl label
-def bridgeLabel (first second : FinTM2) (bit : Bool) : Label first second :=
+  | .inr (.inr q7) => .inl q7
+def q5 (first second : FinTM2) (bit : Bool) : q21 first second :=
   .inr (.inl bit)
 def firstStatement (first second : FinTM2) (q : first.Stmt) :
-    TM2.Stmt (Symbols first second) (Label first second) (State first second) :=
-  MachineControl.statement id (firstStates first second)
-    (MachineEmbedding.statement (some (bridgeLabel first second false)) q)
+    TM2.Stmt (q9 first second) (q21 first second) (q22 first second) :=
+  MachineControl.statement id (q10 first second)
+    (MachineEmbedding.statement (some (q5 first second false)) q)
 def secondStatement (first second : FinTM2) (q : second.Stmt) :
-    TM2.Stmt (Symbols first second) (Label first second) (State first second) :=
-  MachineControl.statement (secondLabels first second) (secondStates first second)
+    TM2.Stmt (q9 first second) (q21 first second) (q22 first second) :=
+  MachineControl.statement (q20 first second) (q13 first second)
     (MachineStackSwap.statement
       (MachineEmbedding.statement
         (Δ := MachineEmbedding.Alphabet first.Γ (fun _ : Unit => second.Γ second.k₀))
         (Λextra := Bool ⊕ first.Λ) none q))
-def program (first second : FinTM2)
+def q3 (first second : FinTM2)
     (relabel : first.Γ first.k₁ → second.Γ second.k₀)
     (fallback : second.Γ second.k₀) :
-    Label first second → TM2.Stmt (Symbols first second) (Label first second)
-      (State first second)
-  | .inl label => firstStatement first second (first.m label)
-  | .inr (.inr label) => secondStatement first second (second.m label)
+    q21 first second → TM2.Stmt (q9 first second) (q21 first second)
+      (q22 first second)
+  | .inl q7 => firstStatement first second (first.m q7)
+  | .inr (.inr q7) => secondStatement first second (second.m q7)
   | .inr (.inl false) =>
-      Reduction.MachineTransfer.loopAt (Γ := Symbols first second)
+      Reduction.MachineTransfer.loopAt (Γ := q9 first second)
         (.inl first.k₁) (.inr (.inr ())) relabel fallback
-        (bridgeLabel first second false) (some (bridgeLabel first second true))
+        (q5 first second false) (some (q5 first second true))
   | .inr (.inl true) =>
-      Reduction.MachineTransfer.loopAt (Γ := Symbols first second)
+      Reduction.MachineTransfer.loopAt (Γ := q9 first second)
         (.inr (.inr ())) (.inr (.inl second.k₀)) id fallback
-        (bridgeLabel first second true) (some (.inr (.inr second.main)))
+        (q5 first second true) (some (.inr (.inr second.main)))
 def machine (first second : FinTM2)
     (relabel : first.Γ first.k₁ → second.Γ second.k₀)
     (fallback : second.Γ second.k₀) : FinTM2 where
-  K := Tape first second
+  K := q26 first second
   kFin := by
     letI := first.kFin
     letI := second.kFin
     exact inferInstanceAs (Fintype (first.K ⊕ (second.K ⊕ Unit)))
   k₀ := .inl first.k₀
   k₁ := .inr (.inl second.k₁)
-  Γ := Symbols first second
-  Λ := Label first second
+  Γ := q9 first second
+  Λ := q21 first second
   ΛFin := by
     letI := first.ΛFin
     letI := second.ΛFin
     exact inferInstanceAs (Fintype (first.Λ ⊕ (Bool ⊕ second.Λ)))
   main := .inl first.main
-  σ := State first second
+  σ := q22 first second
   σFin := by
     letI := first.σFin
     letI := second.σFin
@@ -738,69 +738,69 @@ def machine (first second : FinTM2)
     exact inferInstanceAs (Fintype ((first.σ × second.σ) × Option (second.Γ second.k₀)))
   initialState := ((first.initialState, second.initialState), none)
   Γk₀Fin := first.Γk₀Fin
-  m := program first second relabel fallback
-def firstConfiguration (first second : FinTM2) (c : first.Cfg) :
-    TM2.Cfg (Symbols first second) (Label first second) (State first second) :=
-  MachineControl.configuration id (firstStates first second)
-    (MachineEmbedding.configuration (some (bridgeLabel first second false))
-      (second.initialState, (none : Register second)) (fun _ => []) c)
-def secondConfiguration (first second : FinTM2) (c : second.Cfg) :
-    TM2.Cfg (Symbols first second) (Label first second) (State first second) :=
-  MachineControl.configuration (secondLabels first second) (secondStates first second)
+  m := q3 first second relabel fallback
+def q1 (first second : FinTM2) (c : first.Cfg) :
+    TM2.Cfg (q9 first second) (q21 first second) (q22 first second) :=
+  MachineControl.configuration id (q10 first second)
+    (MachineEmbedding.configuration (some (q5 first second false))
+      (second.initialState, (none : q15 second)) (fun _ => []) c)
+def q2 (first second : FinTM2) (c : second.Cfg) :
+    TM2.Cfg (q9 first second) (q21 first second) (q22 first second) :=
+  MachineControl.configuration (q20 first second) (q13 first second)
     (MachineStackSwap.configuration
       (MachineEmbedding.configuration
         (Δ := MachineEmbedding.Alphabet first.Γ (fun _ : Unit => second.Γ second.k₀))
         (Λextra := Bool ⊕ first.Λ) none
-        (first.initialState, (none : Register second)) (fun _ => []) c))
-theorem firstStep (first second : FinTM2)
+        (first.initialState, (none : q15 second)) (fun _ => []) c))
+theorem q16 (first second : FinTM2)
     (relabel : first.Γ first.k₁ → second.Γ second.k₀)
     (fallback : second.Γ second.k₀) (a b : first.Cfg)
     (transition : first.step a = some b) :
-    (machine first second relabel fallback).step (firstConfiguration first second a) =
-      some (firstConfiguration first second b) := by
+    (machine first second relabel fallback).step (q1 first second a) =
+      some (q1 first second b) := by
   cases a with
-  | mk label state tapes =>
-    cases label with
+  | mk q7 state tapes =>
+    cases q7 with
     | none => cases transition
-    | some label =>
+    | some q7 =>
       have hb := Option.some.inj transition
       subst b
       change some (TM2.stepAux
-        (MachineControl.statement id (firstStates first second)
-          (MachineEmbedding.statement (some (bridgeLabel first second false)) (first.m label)))
-        ((firstStates first second) (state, (second.initialState, none)))
+        (MachineControl.statement id (q10 first second)
+          (MachineEmbedding.statement (some (q5 first second false)) (first.m q7)))
+        ((q10 first second) (state, (second.initialState, none)))
         (MachineEmbedding.tapes tapes (fun _ => []))) = _
-      have controlled := MachineControl.stepAux_simulation id (firstStates first second)
+      have controlled := MachineControl.stepAux_simulation id (q10 first second)
         (MachineEmbedding.statement
           (Δ := MachineEmbedding.Alphabet second.Γ (fun _ : Unit => second.Γ second.k₀))
-          (some (bridgeLabel first second false)) (first.m label))
+          (some (q5 first second false)) (first.m q7))
         (state, (second.initialState, none)) (MachineEmbedding.tapes tapes (fun _ => []))
       have embedded := MachineEmbedding.stepAux_simulation
         (Δ := MachineEmbedding.Alphabet second.Γ (fun _ : Unit => second.Γ second.k₀))
-        (some (bridgeLabel first second false)) (second.initialState, (none : Register second))
-        (fun _ => []) (first.m label) state tapes
+        (some (q5 first second false)) (second.initialState, (none : q15 second))
+        (fun _ => []) (first.m q7) state tapes
       exact congrArg some (controlled.trans
-        (congrArg (MachineControl.configuration id (firstStates first second)) embedded))
+        (congrArg (MachineControl.configuration id (q10 first second)) embedded))
 theorem secondStep (first second : FinTM2)
     (relabel : first.Γ first.k₁ → second.Γ second.k₀)
     (fallback : second.Γ second.k₀) (a b : second.Cfg)
     (transition : second.step a = some b) :
-    (machine first second relabel fallback).step (secondConfiguration first second a) =
-      some (secondConfiguration first second b) := by
+    (machine first second relabel fallback).step (q2 first second a) =
+      some (q2 first second b) := by
   cases a with
-  | mk label state tapes =>
-    cases label with
+  | mk q7 state tapes =>
+    cases q7 with
     | none => cases transition
-    | some label =>
+    | some q7 =>
       have hb := Option.some.inj transition
       subst b
       change some (TM2.stepAux
-        (MachineControl.statement (secondLabels first second) (secondStates first second)
+        (MachineControl.statement (q20 first second) (q13 first second)
           (MachineStackSwap.statement
             (MachineEmbedding.statement
               (Δ := MachineEmbedding.Alphabet first.Γ (fun _ : Unit => second.Γ second.k₀))
-              (Λextra := Bool ⊕ first.Λ) none (second.m label))))
-        ((secondStates first second) (state, (first.initialState, none)))
+              (Λextra := Bool ⊕ first.Λ) none (second.m q7))))
+        ((q13 first second) (state, (first.initialState, none)))
         (MachineStackSwap.tapes (MachineEmbedding.tapes tapes (fun _ => [])))) = _
       rw [MachineControl.stepAux_simulation, MachineStackSwap.stepAux_simulation,
         MachineEmbedding.stepAux_simulation]
@@ -808,9 +808,9 @@ theorem secondStep (first second : FinTM2)
 theorem firstConfiguration_init (first second : FinTM2)
     (relabel : first.Γ first.k₁ → second.Γ second.k₀)
     (fallback : second.Γ second.k₀) (input : List (first.Γ first.k₀)) :
-    firstConfiguration first second (initList first input) =
+    q1 first second (initList first input) =
       initList (machine first second relabel fallback) input := by
-  unfold firstConfiguration MachineControl.configuration MachineEmbedding.configuration initList
+  unfold q1 MachineControl.configuration MachineEmbedding.configuration initList
   congr 1
   funext k
   rcases k with k | k | k
@@ -823,9 +823,9 @@ theorem firstConfiguration_init (first second : FinTM2)
 theorem secondConfiguration_halt (first second : FinTM2)
     (relabel : first.Γ first.k₁ → second.Γ second.k₀)
     (fallback : second.Γ second.k₀) (output : List (second.Γ second.k₁)) :
-    secondConfiguration first second (haltList second output) =
+    q2 first second (haltList second output) =
       haltList (machine first second relabel fallback) output := by
-  unfold secondConfiguration MachineControl.configuration MachineStackSwap.configuration
+  unfold q2 MachineControl.configuration MachineStackSwap.configuration
     MachineEmbedding.configuration haltList
   congr 1
   funext k
@@ -836,88 +836,88 @@ theorem secondConfiguration_halt (first second : FinTM2)
       simp [machine, MachineStackSwap.tapes, MachineEmbedding.tapes]; rfl
     · simp [machine, MachineStackSwap.tapes, MachineEmbedding.tapes, h]
   · simp [machine, MachineStackSwap.tapes, MachineEmbedding.tapes]
-def temporaryTapes (first second : FinTM2) (word : List (second.Γ second.k₀)) :
-    ∀ k, List (Symbols first second k)
+def q4 (first second : FinTM2) (word : List (second.Γ second.k₀)) :
+    ∀ k, List (q9 first second k)
   | .inl _ => []
   | .inr (.inl _) => []
   | .inr (.inr _) => word
-def temporaryConfiguration (first second : FinTM2) (word : List (second.Γ second.k₀)) :
-    TM2.Cfg (Symbols first second) (Label first second) (State first second) :=
-  ⟨some (bridgeLabel first second true),
-    ((first.initialState, second.initialState), none), temporaryTapes first second word⟩
+def q12 (first second : FinTM2) (word : List (second.Γ second.k₀)) :
+    TM2.Cfg (q9 first second) (q21 first second) (q22 first second) :=
+  ⟨some (q5 first second true),
+    ((first.initialState, second.initialState), none), q4 first second word⟩
 theorem firstTransfer_tapes (first second : FinTM2)
     (relabel : first.Γ first.k₁ → second.Γ second.k₀)
     (word : List (first.Γ first.k₁)) :
     Reduction.MachineTransfer.tapesAt (.inl first.k₁) (.inr (.inr ()))
-      (firstConfiguration first second (haltList first word)).stk [] (word.reverse.map relabel) =
-        temporaryTapes first second (word.reverse.map relabel) := by
+      (q1 first second (haltList first word)).stk [] (word.reverse.map relabel) =
+        q4 first second (word.reverse.map relabel) := by
   funext k
   rcases k with k | k | k
   · by_cases h : k = first.k₁
     · subst k
-      simp [Reduction.MachineTransfer.tapesAt, temporaryTapes]
-    · simp [Reduction.MachineTransfer.tapesAt, temporaryTapes, firstConfiguration,
+      simp [Reduction.MachineTransfer.tapesAt, q4]
+    · simp [Reduction.MachineTransfer.tapesAt, q4, q1,
         MachineControl.configuration, MachineEmbedding.configuration, MachineEmbedding.tapes,
         haltList, h]
-  · simp [Reduction.MachineTransfer.tapesAt, temporaryTapes, firstConfiguration,
+  · simp [Reduction.MachineTransfer.tapesAt, q4, q1,
       MachineControl.configuration, MachineEmbedding.configuration, MachineEmbedding.tapes]
   · cases k
-    simp [Reduction.MachineTransfer.tapesAt, temporaryTapes]
+    simp [Reduction.MachineTransfer.tapesAt, q4]
 theorem secondTransfer_tapes (first second : FinTM2) (word : List (second.Γ second.k₀)) :
-    Reduction.MachineTransfer.tapesAt (Γ := Symbols first second)
+    Reduction.MachineTransfer.tapesAt (Γ := q9 first second)
       (.inr (.inr ())) (.inr (.inl second.k₀))
-      (temporaryTapes first second word) [] word.reverse =
-        (secondConfiguration first second (initList second word.reverse)).stk := by
+      (q4 first second word) [] word.reverse =
+        (q2 first second (initList second word.reverse)).stk := by
   funext k
   rcases k with k | k | k
-  · simp [Reduction.MachineTransfer.tapesAt, temporaryTapes, secondConfiguration,
+  · simp [Reduction.MachineTransfer.tapesAt, q4, q2,
       MachineControl.configuration, MachineStackSwap.configuration, MachineStackSwap.tapes,
       MachineEmbedding.configuration, MachineEmbedding.tapes]
   · by_cases h : k = second.k₀
     · subst k
-      simp [Reduction.MachineTransfer.tapesAt, secondConfiguration,
+      simp [Reduction.MachineTransfer.tapesAt, q2,
         MachineControl.configuration, MachineStackSwap.configuration, MachineStackSwap.tapes,
         MachineEmbedding.configuration, MachineEmbedding.tapes, initList]
-    · simp [Reduction.MachineTransfer.tapesAt, temporaryTapes, secondConfiguration,
+    · simp [Reduction.MachineTransfer.tapesAt, q4, q2,
         MachineControl.configuration, MachineStackSwap.configuration, MachineStackSwap.tapes,
         MachineEmbedding.configuration, MachineEmbedding.tapes, initList, h]
   · cases k
-    simp [Reduction.MachineTransfer.tapesAt, secondConfiguration,
+    simp [Reduction.MachineTransfer.tapesAt, q2,
       MachineControl.configuration, MachineStackSwap.configuration, MachineStackSwap.tapes,
       MachineEmbedding.configuration, MachineEmbedding.tapes]
 def firstTransfer (first second : FinTM2)
     (relabel : first.Γ first.k₁ → second.Γ second.k₀)
     (fallback : second.Γ second.k₀) (word : List (first.Γ first.k₁)) :
     StateTransition.EvalsToInTime (machine first second relabel fallback).step
-      (firstConfiguration first second (haltList first word))
-      (some (temporaryConfiguration first second (word.reverse.map relabel)))
+      (q1 first second (haltList first word))
+      (some (q12 first second (word.reverse.map relabel)))
       (word.length + 1) := by
   let run := Reduction.MachineTransfer.transferAtInTime
-    (.inl first.k₁ : Tape first second) (.inr (.inr ())) (by intro h; cases h)
-    relabel fallback (bridgeLabel first second false)
-    (some (bridgeLabel first second true)) (program first second relabel fallback) rfl
-    (firstConfiguration first second (haltList first word)).stk
+    (.inl first.k₁ : q26 first second) (.inr (.inr ())) (by intro h; cases h)
+    relabel fallback (q5 first second false)
+    (some (q5 first second true)) (q3 first second relabel fallback) rfl
+    (q1 first second (haltList first word)).stk
     (first.initialState, second.initialState) none
-  have inputTape : (firstConfiguration first second (haltList first word)).stk (.inl first.k₁) =
-      word := by simp [firstConfiguration, MachineControl.configuration,
+  have inputTape : (q1 first second (haltList first word)).stk (.inl first.k₁) =
+      word := by simp [q1, MachineControl.configuration,
         MachineEmbedding.configuration, MachineEmbedding.tapes, haltList]
   have outputTape :
-      (firstConfiguration first second (haltList first word)).stk (.inr (.inr ())) = [] := rfl
+      (q1 first second (haltList first word)).stk (.inr (.inr ())) = [] := rfl
   rw [inputTape, outputTape, List.append_nil, firstTransfer_tapes] at run
   exact run
 def secondTransfer (first second : FinTM2)
     (relabel : first.Γ first.k₁ → second.Γ second.k₀)
     (fallback : second.Γ second.k₀) (word : List (second.Γ second.k₀)) :
     StateTransition.EvalsToInTime (machine first second relabel fallback).step
-      (temporaryConfiguration first second word)
-      (some (secondConfiguration first second (initList second word.reverse)))
+      (q12 first second word)
+      (some (q2 first second (initList second word.reverse)))
       (word.length + 1) := by
   let run := Reduction.MachineTransfer.transferAtInTime
-    (.inr (.inr ()) : Tape first second) (.inr (.inl second.k₀)) (by intro h; cases h)
-    id fallback (bridgeLabel first second true) (some (.inr (.inr second.main)))
-    (program first second relabel fallback) rfl (temporaryTapes first second word)
+    (.inr (.inr ()) : q26 first second) (.inr (.inl second.k₀)) (by intro h; cases h)
+    id fallback (q5 first second true) (some (.inr (.inr second.main)))
+    (q3 first second relabel fallback) rfl (q4 first second word)
     (first.initialState, second.initialState) none
-  simp only [temporaryTapes, List.map_id, List.append_nil] at run
+  simp only [q4, List.map_id, List.append_nil] at run
   rw [secondTransfer_tapes] at run
   exact run
 /-- An execution of each component yields an actual execution of the combined
@@ -932,8 +932,8 @@ def execute (first second : FinTM2)
     TM2OutputsInTime (machine first second relabel fallback) input (some output)
       (firstBudget + 2 * (middle.length + 1) + secondBudget) := by
   let start := MachineComposition.liftExecutionInTime first.step
-    (machine first second relabel fallback).step (firstConfiguration first second)
-    (firstStep first second relabel fallback) runFirst
+    (machine first second relabel fallback).step (q1 first second)
+    (q16 first second relabel fallback) runFirst
   let bridge₁ := firstTransfer first second relabel fallback middle
   have bridge₂ := secondTransfer first second relabel fallback (middle.reverse.map relabel)
   have reversal : (middle.reverse.map relabel).reverse = middle.map relabel := by
@@ -941,7 +941,7 @@ def execute (first second : FinTM2)
   rw [reversal] at bridge₂
   simp only [List.length_map, List.length_reverse] at bridge₂
   let finish := MachineComposition.liftExecutionInTime second.step
-    (machine first second relabel fallback).step (secondConfiguration first second)
+    (machine first second relabel fallback).step (q2 first second)
     (secondStep first second relabel fallback) runSecond
   let phase₁₂ := StateTransition.EvalsToInTime.trans _ _ _ _ _ _ start bridge₁
   let phase₁₂₃ := StateTransition.EvalsToInTime.trans _ _ _ _ _ _ phase₁₂ bridge₂
@@ -1025,8 +1025,8 @@ bridge tape uses the second machine's already finite input alphabet. -/
 theorem sequential_machine (first second : FinTM2)
     (relabel : first.Γ first.k₁ → second.Γ second.k₀)
     (fallback : second.Γ second.k₀)
-    (hfirst : FiniteAlphabet first) (hsecond : FiniteAlphabet second) :
-    FiniteAlphabet (MachineSequential.machine first second relabel fallback) := by
+    (hfirst : q6 first) (hsecond : q6 second) :
+    q6 (MachineSequential.machine first second relabel fallback) := by
   intro tape
   rcases tape with tape | tape | tape
   · exact hfirst tape
@@ -1039,8 +1039,8 @@ theorem compose {α β γ αΓ βΓ γΓ : Type}
     {f : α → β} {g : β → γ}
     (first : TM2ComputableInPolyTime ea eb f)
     (second : TM2ComputableInPolyTime eb ec g) (fallback : βΓ)
-    (hfirst : FiniteAlphabet first.tm) (hsecond : FiniteAlphabet second.tm) :
-    FiniteAlphabet (MachineSequential.compose first second fallback).tm := by
+    (hfirst : q6 first.tm) (hsecond : q6 second.tm) :
+    q6 (MachineSequential.compose first second fallback).tm := by
   exact sequential_machine first.tm second.tm
     (fun symbol => second.inputAlphabet.symm (first.outputAlphabet symbol))
     (second.inputAlphabet.symm fallback) hfirst hsecond
@@ -1049,8 +1049,8 @@ theorem composeBits {α β γ : Type}
     {f : α → β} {g : β → γ}
     (first : TM2ComputableInPolyTime ea eb f)
     (second : TM2ComputableInPolyTime eb ec g)
-    (hfirst : FiniteAlphabet first.tm) (hsecond : FiniteAlphabet second.tm) :
-    FiniteAlphabet (MachineSequential.composeBits first second).tm :=
+    (hfirst : q6 first.tm) (hsecond : q6 second.tm) :
+    q6 (MachineSequential.composeBits first second).tm :=
   compose first second false hfirst hsecond
 end MaxCutGames.Foundations.Complexity.MachineFiniteAlphabet
 end OAI

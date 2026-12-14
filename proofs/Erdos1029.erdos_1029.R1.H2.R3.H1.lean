@@ -14,22 +14,11 @@ theorem OMA.solution : OMA.R_Erdos1029_erdos_1029_R1_H2_R3.H1 := by
     | zero =>
       intro R B hR hB hd hn hc
       refine ⟨R, hR, ?_⟩
-      have hsub : E ⊆ R ∪ B := by
-        intro x hx
-        by_contra hx'
-        have : x ∈ E \ (R ∪ B) := Finset.mem_sdiff.mpr ⟨hx, hx'⟩
-        rw [Finset.card_eq_zero] at hn
-        simp [hn] at this
       have hEq : E \ R = B := by
-        ext x
-        simp only [Finset.mem_sdiff]
-        constructor
-        · rintro ⟨hx, hxR⟩
-          rcases Finset.mem_union.mp (hsub hx) with h | h
-          · exact absurd h hxR
-          · exact h
-        · intro hx
-          exact ⟨hB hx, Finset.disjoint_right.mp hd hx⟩
+        have eq : E = R ∪ B := Finset.Subset.antisymm
+          (Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp hn))
+          (Finset.union_subset hR hB)
+        rw [eq, Finset.union_sdiff_cancel_left hd]
       rw [hEq]; exact hc
     | succ n ih =>
       intro R B hR hB hd hn hc

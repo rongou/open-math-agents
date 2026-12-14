@@ -10,25 +10,25 @@ open OMA.S_oeis_a007837
 
 /-! ### Type-parametric set partitions with distinct block sizes -/
 
-private def IsDistPart (α : Type*) [Fintype α] [DecidableEq α] (P : Finset (Finset α)) : Prop :=
+private def q0 (α : Type*) [Fintype α] [DecidableEq α] (P : Finset (Finset α)) : Prop :=
   (∀ B ∈ P, B.Nonempty) ∧
   (∀ B₁ ∈ P, ∀ B₂ ∈ P, B₁ ≠ B₂ → Disjoint B₁ B₂) ∧
   (P.biUnion id = Finset.univ) ∧
   (∀ B₁ ∈ P, ∀ B₂ ∈ P, B₁.card = B₂.card → B₁ = B₂)
 
-private noncomputable def distParts (α : Type*) [Fintype α] [DecidableEq α] :
+private noncomputable def q1 (α : Type*) [Fintype α] [DecidableEq α] :
     Finset (Finset (Finset α)) :=
   open Classical in
-  Finset.univ.filter (IsDistPart α)
+  Finset.univ.filter (q0 α)
 
-private def mapPart {α β : Type*} [DecidableEq β] (e : α ≃ β) (P : Finset (Finset α)) :
+private def q2 {α β : Type*} [DecidableEq β] (e : α ≃ β) (P : Finset (Finset α)) :
     Finset (Finset β) :=
   P.image (fun B => B.map e.toEmbedding)
 
-private lemma mapPart_comp {α β γ : Type*} [DecidableEq β] [DecidableEq γ]
+private lemma q3 {α β γ : Type*} [DecidableEq β] [DecidableEq γ]
     (e₁ : α ≃ β) (e₂ : β ≃ γ) (P : Finset (Finset α)) :
-    mapPart e₂ (mapPart e₁ P) = mapPart (e₁.trans e₂) P := by
-  unfold mapPart
+    q2 e₂ (q2 e₁ P) = q2 (e₁.trans e₂) P := by
+  unfold q2
   rw [Finset.image_image]
   apply Finset.image_congr
   intro B _
@@ -38,9 +38,9 @@ private lemma mapPart_comp {α β γ : Type*} [DecidableEq β] [DecidableEq γ]
   · rintro ⟨b, ⟨a, ha, rfl⟩, rfl⟩; exact ⟨a, ha, rfl⟩
   · rintro ⟨a, ha, rfl⟩; exact ⟨e₁ a, ⟨a, ha, rfl⟩, rfl⟩
 
-private lemma mapPart_refl {α : Type*} [DecidableEq α] (P : Finset (Finset α)) :
-    mapPart (Equiv.refl α) P = P := by
-  unfold mapPart
+private lemma q4 {α : Type*} [DecidableEq α] (P : Finset (Finset α)) :
+    q2 (Equiv.refl α) P = P := by
+  unfold q2
   ext B
   simp only [Finset.mem_image]
   constructor
@@ -51,14 +51,14 @@ private lemma mapPart_refl {α : Type*} [DecidableEq α] (P : Finset (Finset α)
     refine ⟨B, hB, ?_⟩
     ext x; simp
 
-private lemma mapPart_symm_mapPart {α β : Type*} [DecidableEq α] [DecidableEq β]
+private lemma q5 {α β : Type*} [DecidableEq α] [DecidableEq β]
     (e : α ≃ β) (P : Finset (Finset α)) :
-    mapPart e.symm (mapPart e P) = P := by
-  rw [mapPart_comp, Equiv.self_trans_symm, mapPart_refl]
+    q2 e.symm (q2 e P) = P := by
+  rw [q3, Equiv.self_trans_symm, q4]
 
-private lemma mapPart_isDistPart {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
-    (e : α ≃ β) {P : Finset (Finset α)} (hP : IsDistPart α P) :
-    IsDistPart β (mapPart e P) := by
+private lemma q6 {α β : Type*} [Fintype α] [Fintype β] [DecidableEq α] [DecidableEq β]
+    (e : α ≃ β) {P : Finset (Finset α)} (hP : q0 α P) :
+    q0 β (q2 e P) := by
   obtain ⟨hne, hdisj, hunion, hcard⟩ := hP
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro B hB
@@ -86,50 +86,50 @@ private lemma mapPart_isDistPart {α β : Type*} [Fintype α] [Fintype β] [Deci
     simp only [Finset.card_map] at hce
     rw [hcard A₁ hA₁ A₂ hA₂ hce]
 
-private lemma card_distParts_congr {α β : Type*} [Fintype α] [Fintype β]
+private lemma q7 {α β : Type*} [Fintype α] [Fintype β]
     [DecidableEq α] [DecidableEq β] (e : α ≃ β) :
-    (distParts α).card = (distParts β).card := by
+    (q1 α).card = (q1 β).card := by
   classical
-  apply Finset.card_bij (fun P _ => mapPart e P)
+  apply Finset.card_bij (fun P _ => q2 e P)
   · intro P hP
-    simp only [distParts, Finset.mem_filter, Finset.mem_univ, true_and] at hP ⊢
-    exact mapPart_isDistPart e hP
+    simp only [q1, Finset.mem_filter, Finset.mem_univ, true_and] at hP ⊢
+    exact q6 e hP
   · intro P₁ _ P₂ _ heq
-    have := congrArg (mapPart e.symm) heq
-    rwa [mapPart_symm_mapPart, mapPart_symm_mapPart] at this
+    have := congrArg (q2 e.symm) heq
+    rwa [q5, q5] at this
   · intro Q hQ
-    simp only [distParts, Finset.mem_filter, Finset.mem_univ, true_and] at hQ
-    refine ⟨mapPart e.symm Q, ?_, ?_⟩
-    · simp only [distParts, Finset.mem_filter, Finset.mem_univ, true_and]
-      exact mapPart_isDistPart e.symm hQ
-    · rw [mapPart_comp, Equiv.symm_trans_self, mapPart_refl]
+    simp only [q1, Finset.mem_filter, Finset.mem_univ, true_and] at hQ
+    refine ⟨q2 e.symm Q, ?_, ?_⟩
+    · simp only [q1, Finset.mem_filter, Finset.mem_univ, true_and]
+      exact q6 e.symm hQ
+    · rw [q3, Equiv.symm_trans_self, q4]
 
-private lemma a007837_eq_distParts_prod (n M : ℕ) [NeZero M] :
-    a007837 (n * M) = (distParts (Fin n × ZMod M)).card := by
+private lemma q8 (n M : ℕ) [NeZero M] :
+    a007837 (n * M) = (q1 (Fin n × ZMod M)).card := by
   classical
-  have h1 : a007837 (n * M) = (distParts (Fin (n * M))).card := by
-    unfold a007837 distParts
+  have h1 : a007837 (n * M) = (q1 (Fin (n * M))).card := by
+    unfold a007837 q1
     congr 1
   rw [h1]
   have hcard : Fintype.card (Fin (n * M)) = Fintype.card (Fin n × ZMod M) := by
     rw [Fintype.card_fin, Fintype.card_prod, Fintype.card_fin, ZMod.card M]
-  exact card_distParts_congr (Fintype.equivOfCardEq hcard)
+  exact q7 (Fintype.equivOfCardEq hcard)
 
 /-! ### Cyclic group action on `Fin n × ZMod (p ^ k)` -/
 
-private def shiftEquiv (n M : ℕ) [NeZero M] : (Fin n × ZMod M) ≃ (Fin n × ZMod M) where
+private def q9 (n M : ℕ) [NeZero M] : (Fin n × ZMod M) ≃ (Fin n × ZMod M) where
   toFun z := (z.1, z.2 + 1)
   invFun z := (z.1, z.2 - 1)
   left_inv z := by simp
   right_inv z := by simp
 
-private def shiftAct (n M : ℕ) [NeZero M] (P : Finset (Finset (Fin n × ZMod M))) :
+private def q10 (n M : ℕ) [NeZero M] (P : Finset (Finset (Fin n × ZMod M))) :
     Finset (Finset (Fin n × ZMod M)) :=
-  mapPart (shiftEquiv n M) P
+  q2 (q9 n M) P
 
-private lemma shiftAct_iterate_eq (n M : ℕ) [NeZero M] (r : ℕ)
+private lemma q11 (n M : ℕ) [NeZero M] (r : ℕ)
     (P : Finset (Finset (Fin n × ZMod M))) :
-    (shiftAct n M)^[r] P = P.image (fun B => B.image (fun z => (z.1, z.2 + (r : ZMod M)))) := by
+    (q10 n M)^[r] P = P.image (fun B => B.image (fun z => (z.1, z.2 + (r : ZMod M)))) := by
   induction r generalizing P with
   | zero =>
     ext B
@@ -138,65 +138,65 @@ private lemma shiftAct_iterate_eq (n M : ℕ) [NeZero M] (r : ℕ)
     · intro hB; refine ⟨B, hB, ?_⟩; ext z; simp
     · rintro ⟨B', hB', rfl⟩; convert hB'; ext z; simp
   | succ r ih =>
-    rw [Function.iterate_succ_apply', ih, shiftAct, mapPart, Finset.image_image]
+    rw [Function.iterate_succ_apply', ih, q10, q2, Finset.image_image]
     apply Finset.image_congr
     intro B _
     ext z
     simp only [Function.comp_apply, Finset.mem_map, Finset.mem_image, Equiv.coe_toEmbedding]
     constructor
     · rintro ⟨w, ⟨u, hu, rfl⟩, rfl⟩
-      exact ⟨u, hu, by simp [shiftEquiv, add_assoc]⟩
+      exact ⟨u, hu, by simp [q9, add_assoc]⟩
     · rintro ⟨u, hu, rfl⟩
-      exact ⟨(u.1, u.2 + (r : ZMod M)), ⟨u, hu, rfl⟩, by simp [shiftEquiv, add_assoc]⟩
+      exact ⟨(u.1, u.2 + (r : ZMod M)), ⟨u, hu, rfl⟩, by simp [q9, add_assoc]⟩
 
-private lemma shiftAct_iterate_M (n M : ℕ) [NeZero M]
+private lemma q12 (n M : ℕ) [NeZero M]
     (P : Finset (Finset (Fin n × ZMod M))) :
-    (shiftAct n M)^[M] P = P := by
-  rw [shiftAct_iterate_eq, ZMod.natCast_self]
+    (q10 n M)^[M] P = P := by
+  rw [q11, ZMod.natCast_self]
   ext B
   simp only [add_zero, Finset.mem_image]
   constructor
   · rintro ⟨B', hB', rfl⟩; convert hB'; ext z; simp
   · intro hB; exact ⟨B, hB, by ext z; simp⟩
 
-private lemma shiftAct_inj (n M : ℕ) [NeZero M] : Function.Injective (shiftAct n M) := by
+private lemma q13 (n M : ℕ) [NeZero M] : Function.Injective (q10 n M) := by
   intro P₁ P₂ h
-  have := congrArg (mapPart (shiftEquiv n M).symm) h
-  unfold shiftAct at this
-  rwa [mapPart_symm_mapPart, mapPart_symm_mapPart] at this
+  have := congrArg (q2 (q9 n M).symm) h
+  unfold q10 at this
+  rwa [q5, q5] at this
 
-private lemma shiftAct_mem_distParts (n M : ℕ) [NeZero M]
-    {P : Finset (Finset (Fin n × ZMod M))} (hP : P ∈ distParts (Fin n × ZMod M)) :
-    shiftAct n M P ∈ distParts (Fin n × ZMod M) := by
+private lemma q14 (n M : ℕ) [NeZero M]
+    {P : Finset (Finset (Fin n × ZMod M))} (hP : P ∈ q1 (Fin n × ZMod M)) :
+    q10 n M P ∈ q1 (Fin n × ZMod M) := by
   classical
-  simp only [distParts, Finset.mem_filter, Finset.mem_univ, true_and] at hP ⊢
-  exact mapPart_isDistPart (shiftEquiv n M) hP
+  simp only [q1, Finset.mem_filter, Finset.mem_univ, true_and] at hP ⊢
+  exact q6 (q9 n M) hP
 
-private lemma shiftAct_iter_mem_distParts (n M : ℕ) [NeZero M] (r : ℕ)
-    {P : Finset (Finset (Fin n × ZMod M))} (hP : P ∈ distParts (Fin n × ZMod M)) :
-    (shiftAct n M)^[r] P ∈ distParts (Fin n × ZMod M) := by
+private lemma q15 (n M : ℕ) [NeZero M] (r : ℕ)
+    {P : Finset (Finset (Fin n × ZMod M))} (hP : P ∈ q1 (Fin n × ZMod M)) :
+    (q10 n M)^[r] P ∈ q1 (Fin n × ZMod M) := by
   induction r with
   | zero => exact hP
-  | succ r ih => rw [Function.iterate_succ_apply']; exact shiftAct_mem_distParts n M ih
+  | succ r ih => rw [Function.iterate_succ_apply']; exact q14 n M ih
 
 /-! ### Part A: Non-fixed points partition into orbits of size `p ^ k` -/
 
-private lemma card_nonfix_dvd (p n k : ℕ) (hp : p.Prime) (hk : 1 ≤ k) :
+private lemma q16 (p n k : ℕ) (hp : p.Prime) (hk : 1 ≤ k) :
     letI : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
-    p ^ k ∣ ((distParts (Fin n × ZMod (p ^ k))).filter
-      (fun P => (shiftAct n (p ^ k))^[p ^ (k - 1)] P ≠ P)).card := by
+    p ^ k ∣ ((q1 (Fin n × ZMod (p ^ k))).filter
+      (fun P => (q10 n (p ^ k))^[p ^ (k - 1)] P ≠ P)).card := by
   have : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
   set M := p ^ k
-  set f := shiftAct n M
-  set NonFix := (distParts (Fin n × ZMod M)).filter (fun P => f^[p ^ (k - 1)] P ≠ P)
+  set f := q10 n M
+  set NonFix := (q1 (Fin n × ZMod M)).filter (fun P => f^[p ^ (k - 1)] P ≠ P)
   let orb (P : Finset (Finset (Fin n × ZMod M))) : Finset (Finset (Finset (Fin n × ZMod M))) :=
     (Finset.range M).image (fun r => f^[r] P)
-  have hf_M : ∀ P, f^[M] P = P := shiftAct_iterate_M n M
-  have hf_inj : Function.Injective f := shiftAct_inj n M
+  have hf_M : ∀ P, f^[M] P = P := q12 n M
+  have hf_inj : Function.Injective f := q13 n M
   have hmem_orb : ∀ P ∈ NonFix, ∀ r, f^[r] P ∈ NonFix := by
     intro P hP r
     simp only [NonFix, Finset.mem_filter] at hP ⊢
-    refine ⟨shiftAct_iter_mem_distParts n M r hP.1, ?_⟩
+    refine ⟨q15 n M r hP.1, ?_⟩
     intro heq
     have hcomm : f^[p ^ (k - 1)] (f^[r] P) = f^[r] (f^[p ^ (k - 1)] P) := by
       rw [← Function.iterate_add_apply, ← Function.iterate_add_apply, add_comm]
@@ -327,14 +327,14 @@ private lemma card_nonfix_dvd (p n k : ℕ) (hp : p.Prime) (hk : 1 ≤ k) :
   rw [hcard_eq, hsum]
   exact dvd_mul_left M _
 
-/-! ### Part B: Fixed points of `shiftAct^[p^(k-1)]` biject with `distParts (Fin n × ZMod (p^(k-1)))` -/
+/-! ### Part B: Fixed points of `q10^[p^(k-1)]` biject with `q1 (Fin n × ZMod (p^(k-1)))` -/
 
-private lemma card_fix_eq (p n k : ℕ) (hp : p.Prime) (hk : 1 ≤ k) :
+private lemma q17 (p n k : ℕ) (hp : p.Prime) (hk : 1 ≤ k) :
     letI : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
     letI : NeZero (p ^ (k - 1)) := ⟨pow_ne_zero (k - 1) hp.ne_zero⟩
-    ((distParts (Fin n × ZMod (p ^ k))).filter
-      (fun P => (shiftAct n (p ^ k))^[p ^ (k - 1)] P = P)).card =
-      (distParts (Fin n × ZMod (p ^ (k - 1)))).card := by
+    ((q1 (Fin n × ZMod (p ^ k))).filter
+      (fun P => (q10 n (p ^ k))^[p ^ (k - 1)] P = P)).card =
+      (q1 (Fin n × ZMod (p ^ (k - 1)))).card := by
   classical
   have : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
   have : NeZero (p ^ (k - 1)) := ⟨pow_ne_zero (k - 1) hp.ne_zero⟩
@@ -425,9 +425,9 @@ private lemma card_fix_eq (p n k : ℕ) (hp : p.Prime) (hk : 1 ≤ k) :
     Q.image liftB
   symm
   apply Finset.card_bij (fun Q _ => liftP Q)
-  · -- liftP maps distParts M' into Fix
+  · -- liftP maps q1 M' into Fix
     intro Q hQ
-    simp only [distParts, Finset.mem_filter, Finset.mem_univ, true_and] at hQ ⊢
+    simp only [q1, Finset.mem_filter, Finset.mem_univ, true_and] at hQ ⊢
     obtain ⟨hne, hdisj, hunion, hcard⟩ := hQ
     constructor
     · refine ⟨?_, ?_, ?_, ?_⟩
@@ -455,8 +455,8 @@ private lemma card_fix_eq (p n k : ℕ) (hp : p.Prime) (hk : 1 ≤ k) :
         rw [hliftB_card, hliftB_card] at hce
         have hAeq : A₁.card = A₂.card := Nat.eq_of_mul_eq_mul_right hp.pos hce
         rw [hcard A₁ hA₁ A₂ hA₂ hAeq]
-    · -- Fixed by shiftAct^[M']
-      rw [shiftAct_iterate_eq]
+    · -- Fixed by q10^[M']
+      rw [q11]
       unfold liftP
       rw [Finset.image_image]
       apply Finset.image_congr
@@ -490,14 +490,14 @@ private lemma card_fix_eq (p n k : ℕ) (hp : p.Prime) (hk : 1 ≤ k) :
       rwa [← this]
   · -- liftP is surjective onto Fix
     intro P hP
-    simp only [distParts, Finset.mem_filter, Finset.mem_univ, true_and] at hP
+    simp only [q1, Finset.mem_filter, Finset.mem_univ, true_and] at hP
     obtain ⟨⟨hne, hdisj, hunion, hcard⟩, hfix⟩ := hP
     -- First show every block B ∈ P is fixed setwise by z ↦ (z.1, z.2 + M')
     have hB_inv : ∀ B ∈ P, ∀ z ∈ B, (z.1, z.2 + (M' : ZMod M)) ∈ B := by
       intro B hB
       set B' := B.image (fun z : Fin n × ZMod M => (z.1, z.2 + (M' : ZMod M)))
       have hB'_mem : B' ∈ P := by
-        rw [← hfix, shiftAct_iterate_eq]
+        rw [← hfix, q11]
         exact Finset.mem_image_of_mem _ hB
       have hB'_card : B'.card = B.card := by
         apply Finset.card_image_of_injective
@@ -531,7 +531,7 @@ private lemma card_fix_eq (p n k : ℕ) (hp : p.Prime) (hk : 1 ≤ k) :
         exact hB_inv_t B hB t w hw
       · intro hz; exact ⟨z, hz, rfl⟩
     refine ⟨P.image (fun B => B.image π), ?_, ?_⟩
-    · simp only [distParts, Finset.mem_filter, Finset.mem_univ, true_and]
+    · simp only [q1, Finset.mem_filter, Finset.mem_univ, true_and]
       refine ⟨?_, ?_, ?_, ?_⟩
       · intro B' hB'
         rcases Finset.mem_image.mp hB' with ⟨B, hB, rfl⟩
@@ -574,18 +574,18 @@ private lemma card_fix_eq (p n k : ℕ) (hp : p.Prime) (hk : 1 ≤ k) :
       · intro hB
         exact ⟨B, hB, hB_lift B hB⟩
 
-private lemma prove_main :
+private lemma q18 :
     ∀ (p n k : ℕ), p.Prime → 1 ≤ n → 1 ≤ k →
       a007837 (n * p ^ k) ≡ a007837 (n * p ^ (k - 1)) [MOD p ^ k] := by
   classical
   intro p n k hp _ hk
   have : NeZero (p ^ k) := ⟨pow_ne_zero k hp.ne_zero⟩
   have : NeZero (p ^ (k - 1)) := ⟨pow_ne_zero (k - 1) hp.ne_zero⟩
-  rw [a007837_eq_distParts_prod n (p ^ k), a007837_eq_distParts_prod n (p ^ (k - 1))]
-  have hsplit := Finset.card_filter_add_card_filter_not (s := distParts (Fin n × ZMod (p ^ k)))
-    (p := fun P => (shiftAct n (p ^ k))^[p ^ (k - 1)] P = P)
-  have hfix := card_fix_eq p n k hp hk
-  have hdvd := card_nonfix_dvd p n k hp hk
+  rw [q8 n (p ^ k), q8 n (p ^ (k - 1))]
+  have hsplit := Finset.card_filter_add_card_filter_not (s := q1 (Fin n × ZMod (p ^ k)))
+    (p := fun P => (q10 n (p ^ k))^[p ^ (k - 1)] P = P)
+  have hfix := q17 p n k hp hk
+  have hdvd := q16 p n k hp hk
   rcases hdvd with ⟨q, hq⟩
   rw [← hsplit, hfix, hq]
   rw [Nat.ModEq, Nat.add_mul_mod_self_left]
@@ -593,4 +593,4 @@ private lemma prove_main :
 end OMA.P_oeis_a007837
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a007837.main :=
-  OMA.P_oeis_a007837.prove_main
+  OMA.P_oeis_a007837.q18

@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a267470
+open PowerSeries
 
 -- Problem: A267470: Number of length-n 0..7 arrays with no following elements larger than the first repeated value.
 -- Upstream: formal-conjectures statements/oeis-a267470.lean:0 (declaration OMA.S_oeis_a267470.main)
@@ -177,7 +178,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267470.main := by
       linear_combination h4 + h6
   refine ⟨?_, ?_⟩
   · obtain ⟨b, hb⟩ : ∃ b : ℕ → ℚ, ∀ n, b n = (a (n + 1) : ℚ) := ⟨_, fun _ => rfl⟩
-    have hmk : PowerSeries.mk (fun n => (a (n + 1) : ℚ)) = PowerSeries.mk b := by
+    have hmk : mk (fun n => (a (n + 1) : ℚ)) = mk b := by
       congr 1
       funext n
       exact (hb n).symm
@@ -200,72 +201,72 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267470.main := by
         hbq (k + 3), hbq (k + 2), hbq (k + 1), hbq k]
       push_cast
       ring
-    have gfb : PowerSeries.mk b *
-        ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 3 * PowerSeries.X) *
-          (1 - 4 * PowerSeries.X) * (1 - 5 * PowerSeries.X) * (1 - 6 * PowerSeries.X) *
-          (1 - 7 * PowerSeries.X) ^ 2 * (1 - 8 * PowerSeries.X)) =
-        4 * (2 - 70 * PowerSeries.X + 1029 * PowerSeries.X ^ 2 -
-          8253 * PowerSeries.X ^ 3 + 39228 * PowerSeries.X ^ 4 - 112119 * PowerSeries.X ^ 5 +
-          185785 * PowerSeries.X ^ 6 - 160106 * PowerSeries.X ^ 7 +
-          53244 * PowerSeries.X ^ 8) := by
-      have e : PowerSeries.mk b *
-          ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 3 * PowerSeries.X) *
-            (1 - 4 * PowerSeries.X) * (1 - 5 * PowerSeries.X) * (1 - 6 * PowerSeries.X) *
-            (1 - 7 * PowerSeries.X) ^ 2 * (1 - 8 * PowerSeries.X)) =
-          PowerSeries.mk b
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 43 * (PowerSeries.mk b * PowerSeries.X ^ 1)
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 798 * (PowerSeries.mk b * PowerSeries.X ^ 2)
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8358 *
-              (PowerSeries.mk b * PowerSeries.X ^ 3)
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 54201 *
-              (PowerSeries.mk b * PowerSeries.X ^ 4)
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 224427 *
-              (PowerSeries.mk b * PowerSeries.X ^ 5)
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 589112 *
-              (PowerSeries.mk b * PowerSeries.X ^ 6)
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 936452 *
-              (PowerSeries.mk b * PowerSeries.X ^ 7)
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 807408 *
-              (PowerSeries.mk b * PowerSeries.X ^ 8)
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 282240 *
-              (PowerSeries.mk b * PowerSeries.X ^ 9) := by
-        rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 43,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 798,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8358,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 54201,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 224427,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 589112,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 936452,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 807408,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 282240]
+    have gfb : mk b *
+        ((1 - X) * (1 - 2 * X) * (1 - 3 * X) *
+          (1 - 4 * X) * (1 - 5 * X) * (1 - 6 * X) *
+          (1 - 7 * X) ^ 2 * (1 - 8 * X)) =
+        4 * (2 - 70 * X + 1029 * X ^ 2 -
+          8253 * X ^ 3 + 39228 * X ^ 4 - 112119 * X ^ 5 +
+          185785 * X ^ 6 - 160106 * X ^ 7 +
+          53244 * X ^ 8) := by
+      have e : mk b *
+          ((1 - X) * (1 - 2 * X) * (1 - 3 * X) *
+            (1 - 4 * X) * (1 - 5 * X) * (1 - 6 * X) *
+            (1 - 7 * X) ^ 2 * (1 - 8 * X)) =
+          mk b
+            - (C : ℚ →+* PowerSeries ℚ) 43 * (mk b * X ^ 1)
+            + (C : ℚ →+* PowerSeries ℚ) 798 * (mk b * X ^ 2)
+            - (C : ℚ →+* PowerSeries ℚ) 8358 *
+              (mk b * X ^ 3)
+            + (C : ℚ →+* PowerSeries ℚ) 54201 *
+              (mk b * X ^ 4)
+            - (C : ℚ →+* PowerSeries ℚ) 224427 *
+              (mk b * X ^ 5)
+            + (C : ℚ →+* PowerSeries ℚ) 589112 *
+              (mk b * X ^ 6)
+            - (C : ℚ →+* PowerSeries ℚ) 936452 *
+              (mk b * X ^ 7)
+            + (C : ℚ →+* PowerSeries ℚ) 807408 *
+              (mk b * X ^ 8)
+            - (C : ℚ →+* PowerSeries ℚ) 282240 *
+              (mk b * X ^ 9) := by
+        rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 43,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 798,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 8358,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 54201,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 224427,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 589112,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 936452,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 807408,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 282240]
         ring
-      have e2 : (4 * (2 - 70 * PowerSeries.X + 1029 * PowerSeries.X ^ 2 -
-          8253 * PowerSeries.X ^ 3 + 39228 * PowerSeries.X ^ 4 - 112119 * PowerSeries.X ^ 5 +
-          185785 * PowerSeries.X ^ 6 - 160106 * PowerSeries.X ^ 7 +
-          53244 * PowerSeries.X ^ 8) : PowerSeries ℚ) =
-          (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8 * PowerSeries.X ^ 0
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 280 * PowerSeries.X ^ 1
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4116 * PowerSeries.X ^ 2
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 33012 * PowerSeries.X ^ 3
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 156912 * PowerSeries.X ^ 4
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 448476 * PowerSeries.X ^ 5
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 743140 * PowerSeries.X ^ 6
-            - (PowerSeries.C : ℚ →+* PowerSeries ℚ) 640424 * PowerSeries.X ^ 7
-            + (PowerSeries.C : ℚ →+* PowerSeries ℚ) 212976 * PowerSeries.X ^ 8 := by
-        rw [map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 8,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 280,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 4116,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 33012,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 156912,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 448476,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 743140,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 640424,
-          map_ofNat (PowerSeries.C : ℚ →+* PowerSeries ℚ) 212976]
+      have e2 : (4 * (2 - 70 * X + 1029 * X ^ 2 -
+          8253 * X ^ 3 + 39228 * X ^ 4 - 112119 * X ^ 5 +
+          185785 * X ^ 6 - 160106 * X ^ 7 +
+          53244 * X ^ 8) : PowerSeries ℚ) =
+          (C : ℚ →+* PowerSeries ℚ) 8 * X ^ 0
+            - (C : ℚ →+* PowerSeries ℚ) 280 * X ^ 1
+            + (C : ℚ →+* PowerSeries ℚ) 4116 * X ^ 2
+            - (C : ℚ →+* PowerSeries ℚ) 33012 * X ^ 3
+            + (C : ℚ →+* PowerSeries ℚ) 156912 * X ^ 4
+            - (C : ℚ →+* PowerSeries ℚ) 448476 * X ^ 5
+            + (C : ℚ →+* PowerSeries ℚ) 743140 * X ^ 6
+            - (C : ℚ →+* PowerSeries ℚ) 640424 * X ^ 7
+            + (C : ℚ →+* PowerSeries ℚ) 212976 * X ^ 8 := by
+        rw [map_ofNat (C : ℚ →+* PowerSeries ℚ) 8,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 280,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 4116,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 33012,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 156912,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 448476,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 743140,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 640424,
+          map_ofNat (C : ℚ →+* PowerSeries ℚ) 212976]
         ring
       rw [e, e2]
       ext m
-      simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-        PowerSeries.coeff_mk, PowerSeries.coeff_C]
+      simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow',
+        coeff_mk, coeff_C]
       rcases Nat.lt_or_ge m 9 with hm | hm
       · interval_cases m
         · norm_num [hbq]
@@ -280,24 +281,24 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267470.main := by
       · simp (disch := omega) only [if_pos, if_neg]
         linarith [hr9 m hm]
     rw [hmk]
-    calc PowerSeries.X * PowerSeries.mk b *
-          ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 3 * PowerSeries.X) *
-            (1 - 4 * PowerSeries.X) * (1 - 5 * PowerSeries.X) * (1 - 6 * PowerSeries.X) *
-            (1 - 7 * PowerSeries.X) ^ 2 * (1 - 8 * PowerSeries.X))
-        = PowerSeries.X * (PowerSeries.mk b *
-          ((1 - PowerSeries.X) * (1 - 2 * PowerSeries.X) * (1 - 3 * PowerSeries.X) *
-            (1 - 4 * PowerSeries.X) * (1 - 5 * PowerSeries.X) * (1 - 6 * PowerSeries.X) *
-            (1 - 7 * PowerSeries.X) ^ 2 * (1 - 8 * PowerSeries.X))) := by
+    calc X * mk b *
+          ((1 - X) * (1 - 2 * X) * (1 - 3 * X) *
+            (1 - 4 * X) * (1 - 5 * X) * (1 - 6 * X) *
+            (1 - 7 * X) ^ 2 * (1 - 8 * X))
+        = X * (mk b *
+          ((1 - X) * (1 - 2 * X) * (1 - 3 * X) *
+            (1 - 4 * X) * (1 - 5 * X) * (1 - 6 * X) *
+            (1 - 7 * X) ^ 2 * (1 - 8 * X))) := by
           ring
-      _ = PowerSeries.X * (4 * (2 - 70 * PowerSeries.X + 1029 * PowerSeries.X ^ 2 -
-          8253 * PowerSeries.X ^ 3 + 39228 * PowerSeries.X ^ 4 - 112119 * PowerSeries.X ^ 5 +
-          185785 * PowerSeries.X ^ 6 - 160106 * PowerSeries.X ^ 7 +
-          53244 * PowerSeries.X ^ 8)) := by
+      _ = X * (4 * (2 - 70 * X + 1029 * X ^ 2 -
+          8253 * X ^ 3 + 39228 * X ^ 4 - 112119 * X ^ 5 +
+          185785 * X ^ 6 - 160106 * X ^ 7 +
+          53244 * X ^ 8)) := by
           rw [gfb]
-      _ = 4 * PowerSeries.X * (2 - 70 * PowerSeries.X + 1029 * PowerSeries.X ^ 2 -
-          8253 * PowerSeries.X ^ 3 + 39228 * PowerSeries.X ^ 4 - 112119 * PowerSeries.X ^ 5 +
-          185785 * PowerSeries.X ^ 6 - 160106 * PowerSeries.X ^ 7 +
-          53244 * PowerSeries.X ^ 8) := by
+      _ = 4 * X * (2 - 70 * X + 1029 * X ^ 2 -
+          8253 * X ^ 3 + 39228 * X ^ 4 - 112119 * X ^ 5 +
+          185785 * X ^ 6 - 160106 * X ^ 7 +
+          53244 * X ^ 8) := by
           ring
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩

@@ -227,28 +227,28 @@ def Mt (i j : ℕ) : ℕ :=
 /-- V n c: the number of walks of n + 2 lines starting with a given pair of lines of class c. -/
 def V : ℕ → ℕ → ℕ
   | 0, c => ([1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 0] : List ℕ).getD c 0
-  | n + 1, 0 => 0 + 1 * V n 0 + 2 * V n 1 + 2 * V n 2 + 1 * V n 3 + 2 * V n 4 + 2 * V n 5 + 1 * V n 6 + 2 * V n 7 + 2 * V n 8 + 5 * V n 9 + 1 * V n 10 + 2 * V n 11 + 1 * V n 12 + 2 * V n 13 + 1 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 1 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 1 * V n 4 + 1 * V n 5 + 0 * V n 6 + 1 * V n 7 + 1 * V n 8 + 1 * V n 9 + 1 * V n 10 + 2 * V n 11 + 1 * V n 12 + 2 * V n 13 + 1 * V n 14 + 9 * V n 15 + 1 * V n 16 + 1 * V n 17 + 4 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 2 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 1 * V n 13 + 1 * V n 14 + 18 * V n 15 + 0 * V n 16 + 1 * V n 17 + 2 * V n 18 + 1 * V n 19 + 1 * V n 20 + 1 * V n 21
-  | n + 1, 3 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 1 * V n 3 + 2 * V n 4 + 2 * V n 5 + 1 * V n 6 + 2 * V n 7 + 2 * V n 8 + 1 * V n 9 + 1 * V n 10 + 2 * V n 11 + 1 * V n 12 + 2 * V n 13 + 1 * V n 14 + 9 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 4 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 1 * V n 4 + 1 * V n 5 + 0 * V n 6 + 1 * V n 7 + 1 * V n 8 + 1 * V n 9 + 1 * V n 10 + 2 * V n 11 + 1 * V n 12 + 2 * V n 13 + 1 * V n 14 + 15 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 5 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 1 * V n 13 + 1 * V n 14 + 21 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 1 * V n 19 + 1 * V n 20 + 1 * V n 21
-  | n + 1, 6 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 1 * V n 6 + 2 * V n 7 + 2 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 1 * V n 12 + 2 * V n 13 + 1 * V n 14 + 18 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 7 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 1 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 1 * V n 12 + 2 * V n 13 + 1 * V n 14 + 21 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 8 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 1 * V n 13 + 1 * V n 14 + 24 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 9 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 27 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 10 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 1 * V n 9 + 1 * V n 10 + 2 * V n 11 + 1 * V n 12 + 2 * V n 13 + 1 * V n 14 + 19 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 11 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 1 * V n 13 + 1 * V n 14 + 23 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 1 * V n 20 + 1 * V n 21
-  | n + 1, 12 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 1 * V n 12 + 2 * V n 13 + 1 * V n 14 + 23 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 13 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 1 * V n 13 + 1 * V n 14 + 25 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 14 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 1 * V n 14 + 26 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 15 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 0 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 16 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 1 * V n 4 + 1 * V n 5 + 0 * V n 6 + 1 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 3 * V n 15 + 1 * V n 16 + 1 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 17 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 6 * V n 15 + 0 * V n 16 + 1 * V n 17 + 0 * V n 18 + 1 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 18 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 9 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
-  | n + 1, 19 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 1 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 1 * V n 13 + 0 * V n 14 + 14 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 1 * V n 19 + 1 * V n 20 + 0 * V n 21
-  | n + 1, 20 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 1 * V n 13 + 0 * V n 14 + 16 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 1 * V n 20 + 0 * V n 21
-  | n + 1, 21 => 0 + 0 * V n 0 + 0 * V n 1 + 0 * V n 2 + 0 * V n 3 + 0 * V n 4 + 0 * V n 5 + 0 * V n 6 + 0 * V n 7 + 0 * V n 8 + 0 * V n 9 + 0 * V n 10 + 0 * V n 11 + 0 * V n 12 + 0 * V n 13 + 0 * V n 14 + 18 * V n 15 + 0 * V n 16 + 0 * V n 17 + 0 * V n 18 + 0 * V n 19 + 0 * V n 20 + 0 * V n 21
+  | n + 1, 0 => V n 0 + 2 * V n 1 + 2 * V n 2 + V n 3 + 2 * V n 4 + 2 * V n 5 + V n 6 + 2 * V n 7 + 2 * V n 8 + 5 * V n 9 + V n 10 + 2 * V n 11 + V n 12 + 2 * V n 13 + V n 14
+  | n + 1, 1 => V n 4 + V n 5 + V n 7 + V n 8 + V n 9 + V n 10 + 2 * V n 11 + V n 12 + 2 * V n 13 + V n 14 + 9 * V n 15 + V n 16 + V n 17 + 4 * V n 18
+  | n + 1, 2 => V n 8 + V n 13 + V n 14 + 18 * V n 15 + V n 17 + 2 * V n 18 + V n 19 + V n 20 + V n 21
+  | n + 1, 3 => V n 3 + 2 * V n 4 + 2 * V n 5 + V n 6 + 2 * V n 7 + 2 * V n 8 + V n 9 + V n 10 + 2 * V n 11 + V n 12 + 2 * V n 13 + V n 14 + 9 * V n 15
+  | n + 1, 4 => V n 4 + V n 5 + V n 7 + V n 8 + V n 9 + V n 10 + 2 * V n 11 + V n 12 + 2 * V n 13 + V n 14 + 15 * V n 15
+  | n + 1, 5 => V n 8 + V n 13 + V n 14 + 21 * V n 15 + V n 19 + V n 20 + V n 21
+  | n + 1, 6 => V n 6 + 2 * V n 7 + 2 * V n 8 + V n 12 + 2 * V n 13 + V n 14 + 18 * V n 15
+  | n + 1, 7 => V n 7 + V n 8 + V n 12 + 2 * V n 13 + V n 14 + 21 * V n 15
+  | n + 1, 8 => V n 8 + V n 13 + V n 14 + 24 * V n 15
+  | n + 1, 9 => 27 * V n 15
+  | n + 1, 10 => V n 9 + V n 10 + 2 * V n 11 + V n 12 + 2 * V n 13 + V n 14 + 19 * V n 15
+  | n + 1, 11 => V n 13 + V n 14 + 23 * V n 15 + V n 20 + V n 21
+  | n + 1, 12 => V n 12 + 2 * V n 13 + V n 14 + 23 * V n 15
+  | n + 1, 13 => V n 13 + V n 14 + 25 * V n 15
+  | n + 1, 14 => V n 14 + 26 * V n 15
+  | n + 1, 15 => 0
+  | n + 1, 16 => V n 4 + V n 5 + V n 7 + V n 8 + 3 * V n 15 + V n 16 + V n 17
+  | n + 1, 17 => V n 8 + 6 * V n 15 + V n 17 + V n 19
+  | n + 1, 18 => 9 * V n 15
+  | n + 1, 19 => V n 8 + V n 13 + 14 * V n 15 + V n 19 + V n 20
+  | n + 1, 20 => V n 13 + 16 * V n 15 + V n 20
+  | n + 1, 21 => 18 * V n 15
   | _ + 1, _ => 0
 
 theorem cls2_lt : ∀ s t : R, cls2 s t < 22 := by decide +kernel
@@ -407,7 +407,7 @@ theorem tcnt : ∀ c < 22, (∑ s : R, (Finset.univ.filter (fun t : R => cls2 s 
 
 theorem step (n : ℕ) : ∀ i < 22, (∑ c ∈ Finset.range 22, Mt i c * V n c) = V (n + 1) i := by
   intro i hi
-  interval_cases i <;> (simp only [Finset.sum_range_succ, Finset.sum_range_zero]; rfl)
+  interval_cases i <;> simp [Finset.sum_range_succ, V, Mt]
 
 theorem F2_eq (n : ℕ) : ∀ s t : R, F2 n s t = V n (cls2 s t) := by
   induction n with
@@ -533,13 +533,8 @@ theorem up7 (n : ℕ) : U (n + 7) = V n 0 + 2 * V n 1 + 2 * V n 2 + 9 * V n 3 + 
   simp only [V]
   ring
 
-theorem kry (n : ℕ) :
-    (72 * (V n 15 : ℚ) = 0) := by
-  induction n with
-  | zero => simp [V]
-  | succ n ih =>
-    have h0 := ih
-    simp only [V]; push_cast; linear_combination (0 : ℚ) * h0
+theorem kry (n : ℕ) : (72 * (V n 15 : ℚ) = 0) := by
+  cases n <;> norm_num [V]
 
 theorem a_v2 : a 2 = 158 := by
   rw [show a 2 = U 0 from a_eq _]; decide +kernel

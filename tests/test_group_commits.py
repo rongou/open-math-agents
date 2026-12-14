@@ -398,6 +398,17 @@ class WriterHeadTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     read(bad)
 
+    def test_only_group_publication_gets_the_longer_read(self):
+        main, head = "refs/heads/main", "refs/pull/21/head"
+        end = b"0000\n200 application/x-git-upload-pack-result"
+        with patch("verify_writer_head.subprocess.run") as run:
+            run.return_value = subprocess.CompletedProcess([], 0, end)
+            for refs, seconds in (([head], 3), ([main], 3), ([head, "refs/pull/21/merge"], 3), ([main, head], 8)):
+                verify_writer_head.advertised_refs("https://github.com/o/r.git", "o/r", refs)
+                command = run.call_args.args[0]
+                self.assertEqual(command[command.index("--max-time") + 1], str(seconds))
+                self.assertEqual(run.call_args.kwargs["timeout"], seconds + 1)
+
     def test_packet_and_fallback_through_writer(self):
         # Deliberately stop at the next writer check. This exercises admission
         # and its ordinary fallback without needing a pushable repository.

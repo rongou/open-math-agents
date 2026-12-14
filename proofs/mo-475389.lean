@@ -4,8 +4,6 @@ open OMA.S_mo_475389
 set_option maxRecDepth 100000 in
 set_option maxHeartbeats 8000000 in
 private theorem tab : ∀ i j : Fin 8, i < j → rot i j ∈ generators ∨ scaleW (-1) (rot i j) ∈ generators := by decide
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
 private theorem tab' : ∀ l ∈ generators, ∃ j : Fin 8, 0 < j ∧ (l = rot 0 j ∨ l = scaleW (-1) (rot 0 j)) := by
   intro l hl
   have h : generators.all (fun l => (List.finRange 8).any (fun j => decide (0 < j ∧ (l = rot 0 j ∨ l = scaleW (-1) (rot 0 j))))) = true := by decide
@@ -17,7 +15,7 @@ private theorem negA (l : Words) : arr (scaleW (-1) l) = -arr l := by
   | nil => simp [arr, scaleW]
   | cons p l ih =>
     rcases p with ⟨a,b⟩
-    simp [arr, scaleW, List.map_map, Function.comp_def] at ih ⊢
+    simp [arr, scaleW] at ih ⊢
     split_ifs <;> simp_all <;> linarith
 theorem OMA.solution : type_of% @OMA.S_mo_475389.main := by
   apply le_antisymm
@@ -35,3 +33,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_475389.main := by
     rcases he with he|he
     · rw [he]; exact hm
     · rw [he, negA]; exact Submodule.neg_mem _ hm
+

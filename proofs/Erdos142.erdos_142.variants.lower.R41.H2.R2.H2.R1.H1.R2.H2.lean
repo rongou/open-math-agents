@@ -1,14 +1,13 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R41_H2_R2_H2_R1_H1_R2
+open Finset Filter Real
 
-open Filter Real
-
-namespace E142R41Cover
+namespace E142R41R1Cover
 
 lemma shift_free {B A : Set ℕ} {l : ℕ∞} (u c : ℕ) (hB : B.IsAPOfLengthFree l)
     (hA : ∀ x ∈ A, c ≤ x + u ∧ x + u - c ∈ B) : A.IsAPOfLengthFree l := by
   intro t ht hAP
   obtain ⟨a, d, hcard, rfl⟩ := hAP
-  rcases eq_or_ne l 0 with h0 | h0
+  by_cases h0 : l = 0
   · simp [h0]
   have ha : a ∈ A := ht ⟨0, pos_iff_ne_zero.mpr h0, by simp⟩
   have hca := (hA a ha).1
@@ -22,7 +21,7 @@ lemma shift_free {B A : Set ℕ} {l : ℕ∞} (u c : ℕ) (hB : B.IsAPOfLengthFr
       intro x hx y hy hxy
       have h1 := (hA x (ht hx)).1
       have h2 := (hA y (ht hy)).1
-      simp only at hxy
+      simp at hxy
       omega
     · ext y
       simp only [Set.mem_image, Set.mem_ofPred_eq, smul_eq_mul]
@@ -32,50 +31,50 @@ lemma shift_free {B A : Set ℕ} {l : ℕ∞} (u c : ℕ) (hB : B.IsAPOfLengthFr
       · rintro ⟨n, hn, rfl⟩
         exact ⟨a + n * d, ⟨n, hn, rfl⟩, by omega⟩
 
-lemma cover_exists (N m r : ℕ) (S : Finset ℕ) (hS : S ⊆ Finset.Icc 1 N) (hm : S.card = m)
+lemma cover_exists (N m r : ℕ) (S : Finset ℕ) (hS : S ⊆ Icc 1 N) (hm : S.card = m)
     (hineq : N * (2 * N - m) ^ r < (2 * N) ^ r) :
-    ∃ f : Fin r → ℕ, ∀ x ∈ Finset.Icc 1 N, ∃ i, N ≤ x + f i ∧ x + f i - N ∈ S := by
+    ∃ f : Fin r → ℕ, ∀ x ∈ Icc 1 N, ∃ i, N ≤ x + f i ∧ x + f i - N ∈ S := by
   classical
-  set T := Finset.range (2 * N) with hT
+  set T := range (2 * N) with hT
   set P := Fintype.piFinset (fun _ : Fin r => T) with hPdef
   by_contra hcon
   push_neg at hcon
-  have hbad : ∀ x ∈ Finset.Icc 1 N,
+  have hbad : ∀ x ∈ Icc 1 N,
       (T.filter (fun u => ¬ (N ≤ x + u ∧ x + u - N ∈ S))).card ≤ 2 * N - m := by
     intro x hx
-    rw [Finset.mem_Icc] at hx
+    rw [mem_Icc] at hx
     have hsub : S.image (fun s => s + N - x) ⊆ T.filter (fun u => N ≤ x + u ∧ x + u - N ∈ S) := by
       intro u hu
-      rw [Finset.mem_image] at hu
+      rw [mem_image] at hu
       obtain ⟨s, hs, rfl⟩ := hu
-      have := Finset.mem_Icc.mp (hS hs)
-      rw [Finset.mem_filter, hT, Finset.mem_range]
+      have := mem_Icc.mp (hS hs)
+      rw [mem_filter, hT, mem_range]
       refine ⟨by omega, by omega, ?_⟩
       have e : x + (s + N - x) - N = s := by omega
       rw [e]; exact hs
     have hinj : (S.image (fun s => s + N - x)).card = m := by
-      rw [Finset.card_image_of_injOn, hm]
+      rw [card_image_of_injOn, hm]
       intro a ha b hb hab
-      have := Finset.mem_Icc.mp (hS ha)
-      have := Finset.mem_Icc.mp (hS hb)
+      have := mem_Icc.mp (hS ha)
+      have := mem_Icc.mp (hS hb)
       simp only at hab
       omega
-    have h1 := Finset.card_le_card hsub
-    have h2 := Finset.card_filter_add_card_filter_not
+    have h1 := card_le_card hsub
+    have h2 := card_filter_add_card_filter_not
       (s := T) (fun u => N ≤ x + u ∧ x + u - N ∈ S)
     have h3 : T.card = 2 * N := by simp [hT]
     omega
-  have h1 : ∀ f ∈ P, 1 ≤ ((Finset.Icc 1 N).filter
+  have h1 : ∀ f ∈ P, 1 ≤ ((Icc 1 N).filter
       (fun x => ∀ i, ¬ (N ≤ x + f i ∧ x + f i - N ∈ S))).card := by
     intro f _
     obtain ⟨x, hx, hx'⟩ := hcon f
-    apply Finset.card_pos.mpr
-    refine ⟨x, Finset.mem_filter.mpr ⟨hx, fun i h => hx' i h.1 h.2⟩⟩
+    apply card_pos.mpr
+    refine ⟨x, mem_filter.mpr ⟨hx, fun i h => hx' i h.1 h.2⟩⟩
   have hP : ∀ x, P.filter (fun f => ∀ i, ¬ (N ≤ x + f i ∧ x + f i - N ∈ S)) =
       Fintype.piFinset (fun _ : Fin r => T.filter (fun u => ¬ (N ≤ x + u ∧ x + u - N ∈ S))) := by
     intro x
     ext f
-    simp only [hPdef, Finset.mem_filter, Fintype.mem_piFinset]
+    simp only [hPdef, mem_filter, Fintype.mem_piFinset]
     constructor
     · rintro ⟨h1, h2⟩ i
       exact ⟨h1 i, h2 i⟩
@@ -84,16 +83,16 @@ lemma cover_exists (N m r : ℕ) (S : Finset ℕ) (hS : S ⊆ Finset.Icc 1 N) (h
   have hPc : P.card = (2 * N) ^ r := by simp [hPdef, hT, Fintype.card_piFinset]
   have key : P.card ≤ N * (2 * N - m) ^ r := by
     calc P.card = ∑ f ∈ P, 1 := by simp
-    _ ≤ ∑ f ∈ P, ((Finset.Icc 1 N).filter
-          (fun x => ∀ i, ¬ (N ≤ x + f i ∧ x + f i - N ∈ S))).card := Finset.sum_le_sum h1
-    _ = ∑ x ∈ Finset.Icc 1 N, (P.filter
+    _ ≤ ∑ f ∈ P, ((Icc 1 N).filter
+          (fun x => ∀ i, ¬ (N ≤ x + f i ∧ x + f i - N ∈ S))).card := sum_le_sum h1
+    _ = ∑ x ∈ Icc 1 N, (P.filter
           (fun f => ∀ i, ¬ (N ≤ x + f i ∧ x + f i - N ∈ S))).card := by
-        simp only [Finset.card_filter]
-        exact Finset.sum_comm
-    _ ≤ ∑ x ∈ Finset.Icc 1 N, (2 * N - m) ^ r := by
-        apply Finset.sum_le_sum
+        simp only [card_filter]
+        exact sum_comm
+    _ ≤ ∑ x ∈ Icc 1 N, (2 * N - m) ^ r := by
+        apply sum_le_sum
         intro x hx
-        rw [hP, Fintype.card_piFinset, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+        rw [hP, Fintype.card_piFinset, prod_const, card_univ, Fintype.card_fin]
         exact Nat.pow_le_pow_left (hbad x hx) r
     _ = N * (2 * N - m) ^ r := by simp
   rw [hPc] at key
@@ -119,33 +118,33 @@ lemma ineq (N m r : ℕ) (hm : 0 < m) (hmN : m ≤ N)
   rw [e1, e2]
   have hexp : (1 - y) ^ r ≤ exp (-(r * y)) := by
     calc (1 - y) ^ r ≤ (exp (-y)) ^ r :=
-          pow_le_pow_left₀ (by linarith) (by linarith [Real.add_one_le_exp (-y)]) r
-    _ = exp (-(r * y)) := by rw [← Real.exp_nat_mul]; ring_nf
+          pow_le_pow_left₀ (by linarith) (by linarith [add_one_le_exp (-y)]) r
+    _ = exp (-(r * y)) := by rw [← exp_nat_mul]; ring_nf
   have hlog : log N < r * y := by
     rw [hy, mul_div_assoc', lt_div_iff₀ (by positivity)]
     linarith
   have hlt : (N:ℝ) * exp (-(r * y)) < 1 := by
     calc (N:ℝ) * exp (-(r * y)) < N * exp (-log N) := by
           gcongr
-    _ = 1 := by rw [Real.exp_neg, Real.exp_log hN']; field_simp
+    _ = 1 := by rw [exp_neg, exp_log hN']; field_simp
   have hpow : (0:ℝ) < (2 * N) ^ r := by positivity
   calc (N:ℝ) * (2 * N) ^ r * (1 - y) ^ r ≤ N * (2 * N) ^ r * exp (-(r * y)) := by gcongr
   _ = (2 * N) ^ r * (N * exp (-(r * y))) := by ring
   _ < (2 * N) ^ r * 1 := by gcongr
   _ = (2 * N) ^ r := by ring
 
-end E142R41Cover
+end E142R41R1Cover
 
-open E142R41Cover in
+open E142R41R1Cover in
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R41_H2_R2_H2_R1_H1_R2.H2 := by
   filter_upwards [eventually_ge_atTop 3] with N hN
   intro k S hne hS hfree
   have hm : 0 < S.card := hne.card_pos
-  have hmN : S.card ≤ N := by simpa using Finset.card_le_card hS
+  have hmN : S.card ≤ N := by simpa using card_le_card hS
   have hN' : (3:ℝ) ≤ N := by exact_mod_cast hN
   have hlog1 : 1 ≤ log (N : ℝ) := by
-    rw [Real.le_log_iff_exp_le (by linarith)]
-    linarith [Real.exp_one_lt_d9]
+    rw [le_log_iff_exp_le (by linarith)]
+    linarith [exp_one_lt_d9]
   have hmR : (0:ℝ) < S.card := by exact_mod_cast hm
   have hmNR : (S.card : ℝ) ≤ N := by exact_mod_cast hmN
   set r := ⌊2 * N * log N / S.card⌋₊ + 1 with hrdef
@@ -165,9 +164,9 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R41_H2_R2_H2_R1_H
   · intro i
     apply shift_free (f i) N hfree
     intro x hx
-    simp only [Finset.coe_filter, Set.mem_ofPred_eq, Finset.mem_Icc] at hx
+    simp only [coe_filter, Set.mem_ofPred_eq, mem_Icc] at hx
     obtain ⟨⟨h1, h2⟩, hc⟩ := hx
-    have hex : ∃ j, N ≤ x + f j ∧ x + f j - N ∈ S := hf x (Finset.mem_Icc.mpr ⟨h1, h2⟩)
+    have hex : ∃ j, N ≤ x + f j ∧ x + f j - N ∈ S := hf x (mem_Icc.mpr ⟨h1, h2⟩)
     rw [dif_pos hex] at hc
     have := hex.choose_spec
     rw [hc] at this

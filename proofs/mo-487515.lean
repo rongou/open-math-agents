@@ -1,614 +1,435 @@
 import OMAStatements.S_mo_487515
-import Mathlib
-
-/-!
-Proof for mo-487515: an explicit Cremona map of order 5 on Q(x, y) that stabilizes the curve 11a3.
-f(x, y) = ((x + y)(x - y - 1) / D, y(y + 1) / D) with D = x^2 + x y - x - y^2 - 2 y.
-f is built on the fraction field from a substitution into the localization at D (injective because the
-substitution by f^4 undoes it); the five-fold iterate is the identity by explicit rational identities;
-the curve polynomial is prime (monic quadratic in y over Q[x] without a root), which gives the last part.
--/
-
-namespace OMA.P_mo_487515
 
 open OMA.S_mo_487515
 
-abbrev S := MvPolynomial (Fin 2) ℚ
-abbrev K := FractionRing S
+namespace OMA.Mo487515
 
-section polys
-variable {R : Type*} [CommRing R]
-def n1x (x y : R) : R := (x + y) * (x - y - 1)
-def n1y (x y : R) : R := y * (y + 1)
-def d1 (x y : R) : R := x ^ 2 + x * y - x - y ^ 2 - y - y
-def n2x (x y : R) : R := x * (x + y)
-def n2y (x y : R) : R := -((x + y) * (y + 1))
-def d2 (x y : R) : R := x ^ 2 + x * y + y ^ 2 + y
-def n3x (x y : R) : R := x * (x - y - 1)
-def n3y (x y : R) : R := -(x * (x - 1))
-def d3 (x y : R) : R := x ^ 2 - x * y - x + y ^ 2 + y
-def n4x (x y : R) : R := (x + y) * (x - y - 1)
-def n4y (x y : R) : R := -((x - 1) * (x - y - 1))
-def d4 (x y : R) : R := x ^ 2 - x * y - x - x - y ^ 2 + 1
-def e1 (x y : R) : R := -(y * (x - 1) * (x ^ 2 + x * y + y ^ 2 + y))
-def e2 (x y : R) : R := (x - 1) * (x + y) * (x ^ 2 - x * y - x + y ^ 2 + y)
-def e3 (x y : R) : R := -(y * (x + y) * (x ^ 2 - x * y - x - x - y ^ 2 + 1))
-def e4 (x y : R) : R := -(y * (x - 1) * (x + y))
-def e5 (x y : R) : R := (x - 1) * (y + 1) * (x - y - 1)
-end polys
+abbrev R := MvPolynomial (Fin 2) ℚ
+abbrev K := FractionRing R
+noncomputable abbrev j := algebraMap R K
+noncomputable abbrev x : R := MvPolynomial.X 0
+noncomputable abbrev y : R := MvPolynomial.X 1
 
-section maps
-variable {F G Φ : Type*} [CommRing F] [CommRing G] [FunLike Φ F G] [RingHomClass Φ F G]
-  (φ : Φ) (a b : F)
-theorem map_n1x : φ (n1x a b) = n1x (φ a) (φ b) := by simp [n1x]
-theorem map_n1y : φ (n1y a b) = n1y (φ a) (φ b) := by simp [n1y]
-theorem map_d1 : φ (d1 a b) = d1 (φ a) (φ b) := by simp [d1]
-theorem map_n2x : φ (n2x a b) = n2x (φ a) (φ b) := by simp [n2x]
-theorem map_n2y : φ (n2y a b) = n2y (φ a) (φ b) := by simp [n2y]
-theorem map_d2 : φ (d2 a b) = d2 (φ a) (φ b) := by simp [d2]
-theorem map_n3x : φ (n3x a b) = n3x (φ a) (φ b) := by simp [n3x]
-theorem map_n3y : φ (n3y a b) = n3y (φ a) (φ b) := by simp [n3y]
-theorem map_d3 : φ (d3 a b) = d3 (φ a) (φ b) := by simp [d3]
-theorem map_n4x : φ (n4x a b) = n4x (φ a) (φ b) := by simp [n4x]
-theorem map_n4y : φ (n4y a b) = n4y (φ a) (φ b) := by simp [n4y]
-theorem map_d4 : φ (d4 a b) = d4 (φ a) (φ b) := by simp [d4]
-theorem map_e1 : φ (e1 a b) = e1 (φ a) (φ b) := by simp [e1]
-theorem map_e2 : φ (e2 a b) = e2 (φ a) (φ b) := by simp [e2]
-theorem map_e3 : φ (e3 a b) = e3 (φ a) (φ b) := by simp [e3]
-theorem map_e4 : φ (e4 a b) = e4 (φ a) (φ b) := by simp [e4]
-theorem map_e5 : φ (e5 a b) = e5 (φ a) (φ b) := by simp [e5]
-end maps
+lemma curve_eq : curve11a3 = y ^ 2 + y - x ^ 3 + x ^ 2 := rfl
 
-section fld
-variable {F : Type*} [Field F] (x y : F)
+lemma regular_iff (P : R) (z : K) :
+    IsRegularAtCurve P z ↔ ∃ a b : R, ¬ P ∣ b ∧ z = j a / j b := Iff.rfl
 
-theorem dsub1 (h : d1 x y ≠ 0) :
-    d1 (n1x x y / d1 x y) (n1y x y / d1 x y) = e1 x y / d1 x y ^ 2 := by
-  generalize ht : d1 x y = t at h ⊢
-  rw [eq_div_iff (pow_ne_zero 2 h)]
-  unfold d1 n1x n1y e1
-  field_simp
-  subst ht
-  try unfold d1
-  ring
+noncomputable def atPoint (u w : ℚ) : R →ₐ[ℚ] ℚ :=
+  MvPolynomial.aeval (![u,w] : Fin 2 → ℚ)
 
-theorem dsub2 (h : d1 x y ≠ 0) :
-    d2 (n1x x y / d1 x y) (n1y x y / d1 x y) = e2 x y / d1 x y ^ 2 := by
-  generalize ht : d1 x y = t at h ⊢
-  rw [eq_div_iff (pow_ne_zero 2 h)]
-  unfold d2 n1x n1y e2
-  field_simp
-  subst ht
-  try unfold d1
-  ring
+lemma curve_at_zero : atPoint 0 0 curve11a3 = 0 := by
+  norm_num [curve_eq, atPoint, MvPolynomial.aeval_X]
 
-theorem dsub3 (h : d1 x y ≠ 0) :
-    d3 (n1x x y / d1 x y) (n1y x y / d1 x y) = e3 x y / d1 x y ^ 2 := by
-  generalize ht : d1 x y = t at h ⊢
-  rw [eq_div_iff (pow_ne_zero 2 h)]
-  unfold d3 n1x n1y e3
-  field_simp
-  subst ht
-  try unfold d1
-  ring
+lemma curve_at_neg_one : atPoint 0 (-1) curve11a3 = 0 := by
+  norm_num [curve_eq, atPoint, MvPolynomial.aeval_X]
 
-theorem dsub4 (h : d1 x y ≠ 0) :
-    d4 (n1x x y / d1 x y) (n1y x y / d1 x y) = e4 x y / d1 x y ^ 2 := by
-  generalize ht : d1 x y = t at h ⊢
-  rw [eq_div_iff (pow_ne_zero 2 h)]
-  unfold d4 n1x n1y e4
-  field_simp
-  subst ht
-  try unfold d1
-  ring
+lemma not_dvd_at (g : R →ₐ[ℚ] ℚ) (hg : g curve11a3 = 0) {p : R}
+    (hp : g p ≠ 0) : ¬ curve11a3 ∣ p := by
+  rintro ⟨q,rfl⟩
+  exact hp (by rw [map_mul, hg, zero_mul])
 
-theorem dsub5 (h : d4 x y ≠ 0) :
-    d1 (n4x x y / d4 x y) (n4y x y / d4 x y) = e5 x y / d4 x y ^ 2 := by
-  generalize ht : d4 x y = t at h ⊢
-  rw [eq_div_iff (pow_ne_zero 2 h)]
-  unfold d1 n4x n4y e5
-  field_simp
-  subst ht
-  try unfold d4
-  ring
+lemma regular_fraction {p q : R} (hq : ¬ curve11a3 ∣ q) :
+    IsRegularAtCurve curve11a3 (j p / j q) :=
+  (regular_iff _ _).mpr ⟨p,q,hq,rfl⟩
 
-theorem step1x (h : d1 x y ≠ 0) (he : e1 x y ≠ 0) (h' : d2 x y ≠ 0) :
-    n1x (n1x x y / d1 x y) (n1y x y / d1 x y) / d1 (n1x x y / d1 x y) (n1y x y / d1 x y) =
-      n2x x y / d2 x y := by
-  rw [dsub1 x y h, div_eq_div_iff (div_ne_zero he (pow_ne_zero 2 h)) h']
-  generalize ht : d1 x y = t at h ⊢
-  unfold n1x n1y e1 n2x d2
-  field_simp
-  subst ht
-  try unfold d1
-  ring
+lemma regular_poly (p : R) : IsRegularAtCurve curve11a3 (j p) := by
+  have hn : ¬ curve11a3 ∣ (1 : R) :=
+    not_dvd_at (atPoint 0 0) curve_at_zero (by simp)
+  simpa using regular_fraction (p := p) hn
 
-theorem step1y (h : d1 x y ≠ 0) (he : e1 x y ≠ 0) (h' : d2 x y ≠ 0) :
-    n1y (n1x x y / d1 x y) (n1y x y / d1 x y) / d1 (n1x x y / d1 x y) (n1y x y / d1 x y) =
-      n2y x y / d2 x y := by
-  rw [dsub1 x y h, div_eq_div_iff (div_ne_zero he (pow_ne_zero 2 h)) h']
-  generalize ht : d1 x y = t at h ⊢
-  unfold n1x n1y e1 n2y d2
-  field_simp
-  subst ht
-  try unfold d1
-  ring
+lemma regular_zero : IsRegularAtCurve curve11a3 0 := by
+  simpa using regular_poly 0
 
-theorem step2x (h : d1 x y ≠ 0) (he : e2 x y ≠ 0) (h' : d3 x y ≠ 0) :
-    n2x (n1x x y / d1 x y) (n1y x y / d1 x y) / d2 (n1x x y / d1 x y) (n1y x y / d1 x y) =
-      n3x x y / d3 x y := by
-  rw [dsub2 x y h, div_eq_div_iff (div_ne_zero he (pow_ne_zero 2 h)) h']
-  generalize ht : d1 x y = t at h ⊢
-  unfold n1x n1y e2 n2x n3x d3
-  field_simp
-  subst ht
-  try unfold d1
-  ring
+lemma regular_one : IsRegularAtCurve curve11a3 1 := by
+  simpa using regular_poly 1
 
-theorem step2y (h : d1 x y ≠ 0) (he : e2 x y ≠ 0) (h' : d3 x y ≠ 0) :
-    n2y (n1x x y / d1 x y) (n1y x y / d1 x y) / d2 (n1x x y / d1 x y) (n1y x y / d1 x y) =
-      n3y x y / d3 x y := by
-  rw [dsub2 x y h, div_eq_div_iff (div_ne_zero he (pow_ne_zero 2 h)) h']
-  generalize ht : d1 x y = t at h ⊢
-  unfold n1x n1y e2 n2y n3y d3
-  field_simp
-  subst ht
-  try unfold d1
-  ring
+def step {F : Type*} [CommRing F] (v : F × F × F) : F × F × F :=
+  (v.1 * v.2.2, -v.1 * (v.2.1 + v.2.2), v.2.2 * (v.1 + v.2.1))
 
-theorem step3x (h : d1 x y ≠ 0) (he : e3 x y ≠ 0) (h' : d4 x y ≠ 0) :
-    n3x (n1x x y / d1 x y) (n1y x y / d1 x y) / d3 (n1x x y / d1 x y) (n1y x y / d1 x y) =
-      n4x x y / d4 x y := by
-  rw [dsub3 x y h, div_eq_div_iff (div_ne_zero he (pow_ne_zero 2 h)) h']
-  generalize ht : d1 x y = t at h ⊢
-  unfold n1x n1y e3 n3x n4x d4
-  field_simp
-  subst ht
-  try unfold d1
-  ring
+def orbit {F : Type*} [CommRing F] (a b c : F) (i : Fin 5) : F × F × F :=
+  ![(a, b, c), (a*c, -a*(b+c), c*(a+b)),
+    (c*(a+b), b*(a-c), -b*(a+b)),
+    (-c*(a+b), c*(b+c), -a*(b+c)),
+    (a*(a+b), (a+b)*(c-a), -a*(c-a))] i
 
-theorem step3y (h : d1 x y ≠ 0) (he : e3 x y ≠ 0) (h' : d4 x y ≠ 0) :
-    n3y (n1x x y / d1 x y) (n1y x y / d1 x y) / d3 (n1x x y / d1 x y) (n1y x y / d1 x y) =
-      n4y x y / d4 x y := by
-  rw [dsub3 x y h, div_eq_div_iff (div_ne_zero he (pow_ne_zero 2 h)) h']
-  generalize ht : d1 x y = t at h ⊢
-  unfold n1x n1y e3 n3y n4y d4
-  field_simp
-  subst ht
-  try unfold d1
-  ring
+def scale {F : Type*} [CommRing F] (k : F) (v : F × F × F) : F × F × F :=
+  (k*v.1, k*v.2.1, k*v.2.2)
 
-theorem step4x (h : d1 x y ≠ 0) (he : e4 x y ≠ 0) :
-    n4x (n1x x y / d1 x y) (n1y x y / d1 x y) / d4 (n1x x y / d1 x y) (n1y x y / d1 x y) =
-      x := by
-  rw [dsub4 x y h, div_eq_iff (div_ne_zero he (pow_ne_zero 2 h))]
-  generalize ht : d1 x y = t at h ⊢
-  unfold n1x n1y e4 n4x
-  field_simp
-  subst ht
-  try unfold d1
-  ring
+lemma core {F : Type*} [CommRing F] (a b c : F) (i : Fin 5) :
+    step (orbit a b c i) =
+      scale (![1, a*c, b*(a+b), c*(b+c), -a*(a+b)*(c-a)] i)
+        (orbit a b c (i+1)) := by
+  fin_cases i <;> apply Prod.ext <;> try apply Prod.ext
+  all_goals simp [step, orbit, scale, Fin.reduceAdd] <;> ring
 
-theorem step4y (h : d1 x y ≠ 0) (he : e4 x y ≠ 0) :
-    n4y (n1x x y / d1 x y) (n1y x y / d1 x y) / d4 (n1x x y / d1 x y) (n1y x y / d1 x y) =
-      y := by
-  rw [dsub4 x y h, div_eq_iff (div_ne_zero he (pow_ne_zero 2 h))]
-  generalize ht : d1 x y = t at h ⊢
-  unfold n1x n1y e4 n4y
-  field_simp
-  subst ht
-  try unfold d1
-  ring
+noncomputable abbrev a : R := 1 - x
+noncomputable abbrev b : R := x + y
+noncomputable abbrev c : R := -y
 
-theorem inv5x (h : d4 x y ≠ 0) (he : e5 x y ≠ 0) :
-    n1x (n4x x y / d4 x y) (n4y x y / d4 x y) / d1 (n4x x y / d4 x y) (n4y x y / d4 x y) =
-      x := by
-  rw [dsub5 x y h, div_eq_iff (div_ne_zero he (pow_ne_zero 2 h))]
-  generalize ht : d4 x y = t at h ⊢
-  unfold n4x n4y e5 n1x
-  field_simp
-  subst ht
-  try unfold d4
-  ring
+noncomputable abbrev v (i : Fin 5) := orbit a b c i
+def total {S : Type*} [Add S] (p : S × S × S) := p.1 + p.2.1 + p.2.2
+def numX {S : Type*} [Add S] (p : S × S × S) := p.2.1 + p.2.2
 
-theorem inv5y (h : d4 x y ≠ 0) (he : e5 x y ≠ 0) :
-    n1y (n4x x y / d4 x y) (n4y x y / d4 x y) / d1 (n4x x y / d4 x y) (n4y x y / d4 x y) =
-      y := by
-  rw [dsub5 x y h, div_eq_iff (div_ne_zero he (pow_ne_zero 2 h))]
-  generalize ht : d4 x y = t at h ⊢
-  unfold n4x n4y e5 n1y
-  field_simp
-  subst ht
-  try unfold d4
-  ring
+noncomputable abbrev den (i : Fin 5) := total (v i)
+noncomputable abbrev nx (i : Fin 5) := numX (v i)
+noncomputable abbrev ny (i : Fin 5) := -(v i).2.2
+noncomputable abbrev factor (i : Fin 5) :=
+  (![1, a*c, b*(a+b), c*(b+c), -a*(a+b)*(c-a)] : Fin 5 → R) i
 
-end fld
-
-open Polynomial in
-theorem no_poly_root (s : ℚ[X]) : s ^ 2 + s ≠ X ^ 3 - X ^ 2 := by
+lemma den_ne (i : Fin 5) : j (den i) ≠ 0 := by
   intro h
-  have h3 : (X ^ 3 - X ^ 2 : ℚ[X]).natDegree = 3 := by compute_degree!
-  by_cases hs : s.natDegree = 0
-  · rw [eq_C_of_natDegree_eq_zero hs] at h
-    have := congrArg natDegree h
-    rw [h3, ← C_pow, ← C_add, natDegree_C] at this
-    omega
-  · have h2 : (s ^ 2).natDegree = 2 * s.natDegree := natDegree_pow s 2
-    have h5 : (s ^ 2 + s).natDegree = 2 * s.natDegree := by
-      rw [natDegree_add_eq_left_of_natDegree_lt (by omega), h2]
-    have := congrArg natDegree h
-    omega
+  have hz : den i = 0 := (IsFractionRing.injective R K) (h.trans (map_zero j).symm)
+  have he := congrArg (atPoint 2 3) hz
+  fin_cases i <;>
+    norm_num [total, orbit, atPoint, MvPolynomial.aeval_X] at he
 
-theorem curve_prime : Prime curve11a3 := by
-  let e : MvPolynomial (Fin 2) ℚ ≃ₐ[ℚ] Polynomial (MvPolynomial (Fin 1) ℚ) :=
-    (MvPolynomial.renameEquiv ℚ (Equiv.swap (0 : Fin 2) 1)).trans (MvPolynomial.finSuccEquiv ℚ 1)
-  have heX0 : e (MvPolynomial.X 0) = Polynomial.C (MvPolynomial.X 0) := by
-    change MvPolynomial.finSuccEquiv ℚ 1
-      (MvPolynomial.rename (Equiv.swap (0 : Fin 2) 1) (MvPolynomial.X 0)) = _
-    rw [MvPolynomial.rename_X, Equiv.swap_apply_left]
-    exact MvPolynomial.finSuccEquiv_X_succ (j := (0 : Fin 1))
-  have heX1 : e (MvPolynomial.X 1) = Polynomial.X := by
-    change MvPolynomial.finSuccEquiv ℚ 1
-      (MvPolynomial.rename (Equiv.swap (0 : Fin 2) 1) (MvPolynomial.X 1)) = _
-    rw [MvPolynomial.rename_X, Equiv.swap_apply_right]
-    exact MvPolynomial.finSuccEquiv_X_zero
-  have hec : e curve11a3 = Polynomial.X ^ 2 + Polynomial.X -
-      Polynomial.C (MvPolynomial.X 0 : MvPolynomial (Fin 1) ℚ) ^ 3 +
-      Polynomial.C (MvPolynomial.X 0 : MvPolynomial (Fin 1) ℚ) ^ 2 := by
-    simp only [curve11a3, map_add, map_sub, map_pow, heX0, heX1]
-  have hmon : (Polynomial.X ^ 2 + Polynomial.X -
-      Polynomial.C (MvPolynomial.X 0 : MvPolynomial (Fin 1) ℚ) ^ 3 +
-      Polynomial.C (MvPolynomial.X 0 : MvPolynomial (Fin 1) ℚ) ^ 2).Monic := by
-    monicity!
-  have hdeg : (Polynomial.X ^ 2 + Polynomial.X -
-      Polynomial.C (MvPolynomial.X 0 : MvPolynomial (Fin 1) ℚ) ^ 3 +
-      Polynomial.C (MvPolynomial.X 0 : MvPolynomial (Fin 1) ℚ) ^ 2).natDegree = 2 := by
-    compute_degree!
-  have hroots : (Polynomial.X ^ 2 + Polynomial.X -
-      Polynomial.C (MvPolynomial.X 0 : MvPolynomial (Fin 1) ℚ) ^ 3 +
-      Polynomial.C (MvPolynomial.X 0 : MvPolynomial (Fin 1) ℚ) ^ 2).roots = 0 := by
-    apply Multiset.eq_zero_of_forall_notMem
-    intro r hr
-    rw [Polynomial.mem_roots hmon.ne_zero, Polynomial.IsRoot.def] at hr
-    simp only [Polynomial.eval_add, Polynomial.eval_sub, Polynomial.eval_pow, Polynomial.eval_X,
-      Polynomial.eval_C] at hr
-    have := congrArg (MvPolynomial.aeval (fun _ : Fin 1 => (Polynomial.X : Polynomial ℚ))) hr
-    simp only [map_sub, map_pow, map_add, map_zero, MvPolynomial.aeval_X] at this
-    exact no_poly_root (MvPolynomial.aeval (fun _ : Fin 1 => (Polynomial.X : Polynomial ℚ)) r)
-      (by linear_combination this)
-  have hirr := (hmon.irreducible_iff_roots_eq_zero_of_degree_le_three (by omega)
-    (by omega)).mpr hroots
-  have hirr' : Irreducible (e curve11a3) := by
-    rw [hec]
-    exact hirr
-  exact ((MulEquiv.irreducible_iff e).mp hirr').prime
-
-
-section curvedefs
-variable {R : Type*} [CommRing R]
-def cv (x y : R) : R := y ^ 2 + y - x ^ 3 + x ^ 2
-def ca (x y : R) : R := -(y * (x - 1) * (x + y))
-def c1 (x y : R) : R := n1x x y - x * d1 x y
-def c2 (x y : R) : R := n1y x y - y * d1 x y
-end curvedefs
-
-section maps2
-variable {F G Φ : Type*} [CommRing F] [CommRing G] [FunLike Φ F G] [RingHomClass Φ F G]
-  (φ : Φ) (a b : F)
-theorem map_cv : φ (cv a b) = cv (φ a) (φ b) := by simp [cv]
-theorem map_ca : φ (ca a b) = ca (φ a) (φ b) := by simp [ca]
-theorem map_c1 : φ (c1 a b) = c1 (φ a) (φ b) := by simp [c1, n1x, d1]
-theorem map_c2 : φ (c2 a b) = c2 (φ a) (φ b) := by simp [c2, n1y, d1]
-end maps2
-
-theorem curve_sub {F : Type*} [Field F] (x y : F) (h : d1 x y ≠ 0) :
-    cv (n1x x y / d1 x y) (n1y x y / d1 x y) = ca x y / d1 x y ^ 3 * cv x y := by
-  generalize ht : d1 x y = t at h ⊢
-  unfold cv n1x n1y ca
-  field_simp
-  subst ht
-  try unfold d1
-  ring
-
-noncomputable def xK : K := algebraMap S K (MvPolynomial.X 0)
-noncomputable def yK : K := algebraMap S K (MvPolynomial.X 1)
-
-theorem algK_ne (p : S) (hp : MvPolynomial.eval ![(-4 : ℚ), 1] p ≠ 0) :
-    algebraMap S K p ≠ 0 := by
+lemma factor_ne (i : Fin 5) : j (factor i) ≠ 0 := by
   intro h
-  apply hp
-  rw [(IsFractionRing.injective S K) (h.trans (map_zero _).symm), map_zero]
+  have hz : factor i = 0 := (IsFractionRing.injective R K) (h.trans (map_zero j).symm)
+  have he := congrArg (atPoint 2 3) hz
+  fin_cases i <;>
+    norm_num [atPoint, MvPolynomial.aeval_X] at he
 
-theorem d1K : d1 xK yK ≠ 0 := by
-  have := algK_ne (d1 (MvPolynomial.X 0) (MvPolynomial.X 1)) (by norm_num [map_d1, d1])
-  rwa [map_d1] at this
-theorem d2K : d2 xK yK ≠ 0 := by
-  have := algK_ne (d2 (MvPolynomial.X 0) (MvPolynomial.X 1)) (by norm_num [map_d2, d2])
-  rwa [map_d2] at this
-theorem d3K : d3 xK yK ≠ 0 := by
-  have := algK_ne (d3 (MvPolynomial.X 0) (MvPolynomial.X 1)) (by norm_num [map_d3, d3])
-  rwa [map_d3] at this
-theorem d4K : d4 xK yK ≠ 0 := by
-  have := algK_ne (d4 (MvPolynomial.X 0) (MvPolynomial.X 1)) (by norm_num [map_d4, d4])
-  rwa [map_d4] at this
-theorem e1K : e1 xK yK ≠ 0 := by
-  have := algK_ne (e1 (MvPolynomial.X 0) (MvPolynomial.X 1)) (by norm_num [map_e1, e1])
-  rwa [map_e1] at this
-theorem e2K : e2 xK yK ≠ 0 := by
-  have := algK_ne (e2 (MvPolynomial.X 0) (MvPolynomial.X 1)) (by norm_num [map_e2, e2])
-  rwa [map_e2] at this
-theorem e3K : e3 xK yK ≠ 0 := by
-  have := algK_ne (e3 (MvPolynomial.X 0) (MvPolynomial.X 1)) (by norm_num [map_e3, e3])
-  rwa [map_e3] at this
-theorem e4K : e4 xK yK ≠ 0 := by
-  have := algK_ne (e4 (MvPolynomial.X 0) (MvPolynomial.X 1)) (by norm_num [map_e4, e4])
-  rwa [map_e4] at this
-theorem e5K : e5 xK yK ≠ 0 := by
-  have := algK_ne (e5 (MvPolynomial.X 0) (MvPolynomial.X 1)) (by norm_num [map_e5, e5])
-  rwa [map_e5] at this
-theorem c1K : c1 xK yK ≠ 0 := by
-  have := algK_ne (c1 (MvPolynomial.X 0) (MvPolynomial.X 1)) (by norm_num [map_c1, c1, n1x, d1])
-  rwa [map_c1] at this
+noncomputable def coord (i : Fin 5) : Fin 2 → K :=
+  ![j (nx i) / j (den i), j (ny i) / j (den i)]
 
-noncomputable def Dp : S := d1 (MvPolynomial.X 0) (MvPolynomial.X 1)
+lemma coord_zero (k : Fin 2) : coord 0 k = j (MvPolynomial.X k) := by
+  have hd : den 0 = 1 := by change (1-x)+(x+y)+(-y)=1; ring
+  have hx : nx 0 = x := by change x+y+(-y)=x; ring
+  have hy : ny 0 = y := neg_neg y
+  fin_cases k <;> simp [coord, hd, hx, hy]
 
-theorem DpK : algebraMap S K Dp = d1 xK yK := map_d1 _ _ _
-
-theorem Dp_ne : Dp ≠ 0 := by
-  intro h
-  apply d1K
-  rw [← DpK, h, map_zero]
-
-abbrev L := Localization.Away Dp
-
-noncomputable def fL : S →ₐ[ℚ] L :=
-  MvPolynomial.aeval ![algebraMap S L (n1x (MvPolynomial.X 0) (MvPolynomial.X 1)) *
-      IsLocalization.Away.invSelf Dp,
-    algebraMap S L (n1y (MvPolynomial.X 0) (MvPolynomial.X 1)) * IsLocalization.Away.invSelf Dp]
-
-theorem fL_x : fL (MvPolynomial.X 0) = algebraMap S L (n1x (MvPolynomial.X 0) (MvPolynomial.X 1)) *
-    IsLocalization.Away.invSelf Dp := by
-  simp [fL]
-
-theorem fL_y : fL (MvPolynomial.X 1) = algebraMap S L (n1y (MvPolynomial.X 0) (MvPolynomial.X 1)) *
-    IsLocalization.Away.invSelf Dp := by
-  simp [fL]
-
-theorem unit_pow {T : Type*} [CommRing T] [Algebra ℚ T] (φ : S →ₐ[ℚ] T) (hu : IsUnit (φ Dp)) :
-    ∀ y : Submonoid.powers Dp, IsUnit (φ y) := by
-  rintro ⟨y, n, rfl⟩
-  simp only [map_pow]
-  exact hu.pow n
-
-theorem lift_inv {T : Type*} [Field T] [Algebra ℚ T] (φ : L →ₐ[ℚ] T) :
-    φ (IsLocalization.Away.invSelf Dp) = (φ (algebraMap S L Dp))⁻¹ := by
-  have h := congrArg φ (IsLocalization.Away.mul_invSelf (S := L) Dp)
-  rw [map_mul, map_one] at h
-  exact eq_inv_of_mul_eq_one_right h
-
-noncomputable def jL : L →ₐ[ℚ] K :=
-  IsLocalization.liftAlgHom (M := Submonoid.powers Dp) (f := IsScalarTower.toAlgHom ℚ S K)
-    (unit_pow _ (isUnit_iff_ne_zero.mpr (by
-      rw [IsScalarTower.toAlgHom_apply, DpK]
-      exact d1K)))
-
-theorem jL_alg (a : S) : jL (algebraMap S L a) = algebraMap S K a := by
-  simp [jL, IsLocalization.lift_eq]
-
-theorem jL_inj : Function.Injective jL := by
-  have := IsLocalization.injective_of_map_algebraMap_zero (M := Submonoid.powers Dp) (S := L)
-    (jL : L →+* K) (by
-      intro a ha
-      change jL (algebraMap S L a) = 0 at ha
-      rw [jL_alg] at ha
-      rw [IsFractionRing.injective S K (ha.trans (map_zero _).symm), map_zero])
-  exact this
-
-noncomputable def g0 : S →ₐ[ℚ] K :=
-  MvPolynomial.aeval ![n4x xK yK / d4 xK yK, n4y xK yK / d4 xK yK]
-
-theorem g0x : g0 (MvPolynomial.X 0) = n4x xK yK / d4 xK yK := by simp [g0]
-theorem g0y : g0 (MvPolynomial.X 1) = n4y xK yK / d4 xK yK := by simp [g0]
-
-theorem g0D : g0 Dp = d1 (n4x xK yK / d4 xK yK) (n4y xK yK / d4 xK yK) := by
-  rw [Dp, map_d1, g0x, g0y]
-
-noncomputable def gL : L →ₐ[ℚ] K :=
-  IsLocalization.liftAlgHom (M := Submonoid.powers Dp) (f := g0)
-    (unit_pow _ (isUnit_iff_ne_zero.mpr (by
-      rw [g0D, dsub5 _ _ d4K]
-      exact div_ne_zero e5K (pow_ne_zero 2 d4K))))
-
-theorem gL_alg (a : S) : gL (algebraMap S L a) = g0 a := by
-  simp [gL, IsLocalization.lift_eq]
-
-theorem comp_eq : gL.comp fL = IsScalarTower.toAlgHom ℚ S K := by
-  refine MvPolynomial.algHom_ext (Fin.forall_fin_two.mpr ⟨?_, ?_⟩)
-  · rw [AlgHom.comp_apply, fL_x, map_mul, gL_alg, lift_inv, gL_alg, g0D, map_n1x, g0x, g0y,
-      ← div_eq_mul_inv, inv5x _ _ d4K e5K, IsScalarTower.toAlgHom_apply]
-    rfl
-  · rw [AlgHom.comp_apply, fL_y, map_mul, gL_alg, lift_inv, gL_alg, g0D, map_n1y, g0x, g0y,
-      ← div_eq_mul_inv, inv5y _ _ d4K e5K, IsScalarTower.toAlgHom_apply]
-    rfl
-
-theorem fL_inj : Function.Injective fL := by
-  intro a b h
-  have h2 : (gL.comp fL) a = (gL.comp fL) b := by rw [AlgHom.comp_apply, h]; rfl
-  rw [comp_eq, IsScalarTower.toAlgHom_apply, IsScalarTower.toAlgHom_apply] at h2
-  exact IsFractionRing.injective S K h2
-
-theorem jf_inj : Function.Injective (jL.comp fL) := fun _ _ h => fL_inj (jL_inj h)
-
-noncomputable def fK : K →ₐ[ℚ] K :=
-  IsFractionRing.liftAlgHom (A := S) (K := K) (g := jL.comp fL) jf_inj
-
-theorem fK_alg (a : S) : fK (algebraMap S K a) = jL (fL a) := by
-  rw [fK, IsFractionRing.liftAlgHom_apply, IsFractionRing.lift_algebraMap]
-  rfl
-
-theorem hfx : fK xK = n1x xK yK / d1 xK yK := by
-  rw [xK, fK_alg, fL_x, map_mul, jL_alg, lift_inv, jL_alg, DpK, map_n1x, div_eq_mul_inv]
-  rfl
-
-theorem hfy : fK yK = n1y xK yK / d1 xK yK := by
-  rw [yK, fK_alg, fL_y, map_mul, jL_alg, lift_inv, jL_alg, DpK, map_n1y, div_eq_mul_inv]
-  rfl
-
-theorem it1x : fK (n1x xK yK / d1 xK yK) = n2x xK yK / d2 xK yK := by
-  rw [map_div₀, map_n1x, map_d1, hfx, hfy]; exact step1x _ _ d1K e1K d2K
-theorem it1y : fK (n1y xK yK / d1 xK yK) = n2y xK yK / d2 xK yK := by
-  rw [map_div₀, map_n1y, map_d1, hfx, hfy]; exact step1y _ _ d1K e1K d2K
-theorem it2x : fK (n2x xK yK / d2 xK yK) = n3x xK yK / d3 xK yK := by
-  rw [map_div₀, map_n2x, map_d2, hfx, hfy]; exact step2x _ _ d1K e2K d3K
-theorem it2y : fK (n2y xK yK / d2 xK yK) = n3y xK yK / d3 xK yK := by
-  rw [map_div₀, map_n2y, map_d2, hfx, hfy]; exact step2y _ _ d1K e2K d3K
-theorem it3x : fK (n3x xK yK / d3 xK yK) = n4x xK yK / d4 xK yK := by
-  rw [map_div₀, map_n3x, map_d3, hfx, hfy]; exact step3x _ _ d1K e3K d4K
-theorem it3y : fK (n3y xK yK / d3 xK yK) = n4y xK yK / d4 xK yK := by
-  rw [map_div₀, map_n3y, map_d3, hfx, hfy]; exact step3y _ _ d1K e3K d4K
-theorem it4x : fK (n4x xK yK / d4 xK yK) = xK := by
-  rw [map_div₀, map_n4x, map_d4, hfx, hfy]; exact step4x _ _ d1K e4K
-theorem it4y : fK (n4y xK yK / d4 xK yK) = yK := by
-  rw [map_div₀, map_n4y, map_d4, hfx, hfy]; exact step4y _ _ d1K e4K
-
-theorem f5_alg : (fK.comp (fK.comp (fK.comp (fK.comp fK)))).comp (IsScalarTower.toAlgHom ℚ S K) =
-    IsScalarTower.toAlgHom ℚ S K := by
-  refine MvPolynomial.algHom_ext (Fin.forall_fin_two.mpr ⟨?_, ?_⟩)
-  · rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply,
-      AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
-      show algebraMap S K (MvPolynomial.X 0) = xK from rfl, hfx, it1x, it2x, it3x, it4x]
-  · rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply,
-      AlgHom.comp_apply, IsScalarTower.toAlgHom_apply,
-      show algebraMap S K (MvPolynomial.X 1) = yK from rfl, hfy, it1y, it2y, it3y, it4y]
-
-theorem f5_pt (a : S) : fK (fK (fK (fK (fK (algebraMap S K a))))) = algebraMap S K a := by
-  have h := DFunLike.congr_fun f5_alg a
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply,
-    AlgHom.comp_apply, IsScalarTower.toAlgHom_apply] at h
-  exact h
-
-theorem f5' (z : K) : fK (fK (fK (fK (fK z)))) = z := by
-  obtain ⟨a, b, _, rfl⟩ := IsFractionRing.div_surjective (A := S) z
-  rw [map_div₀, map_div₀, map_div₀, map_div₀, map_div₀, f5_pt, f5_pt]
-
-theorem f5 : fK.comp (fK.comp (fK.comp (fK.comp fK))) = AlgHom.id ℚ K := by
-  ext z
-  rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.id_apply]
-  exact f5' z
-
-noncomputable def fE : K ≃ₐ[ℚ] K :=
-  AlgEquiv.ofAlgHom fK (fK.comp (fK.comp (fK.comp fK))) f5 (AlgHom.ext fun z => by
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.comp_apply, AlgHom.id_apply]
-    exact f5' z)
-
-theorem fE_apply (z : K) : fE z = fK z := rfl
-theorem fE_symm_apply (z : K) : fE.symm z = fK (fK (fK (fK z))) := rfl
-
-theorem fE_order : orderOf fE = 5 := by
-  have := Fact.mk Nat.prime_five
-  apply orderOf_eq_prime
-  · ext z
-    simp only [pow_succ, pow_zero, one_mul, AlgEquiv.mul_apply, fE_apply, AlgEquiv.one_apply]
-    exact f5' z
-  · intro h
-    have h1 := congrArg (fun e => e xK) h
-    simp only [fE_apply, AlgEquiv.one_apply, hfx] at h1
-    rw [div_eq_iff d1K] at h1
-    apply c1K
-    rw [c1, h1]
+lemma on_triangle (i : Fin 5) (g : R →ₐ[ℚ] K)
+    (hg : ∀ k, g (MvPolynomial.X k) = coord i k) :
+    g a = j (v i).1 / j (den i) ∧
+    g b = j (v i).2.1 / j (den i) ∧
+    g c = j (v i).2.2 / j (den i) := by
+  have h0 := hg 0
+  have h1 := hg 1
+  change g x = j (nx i) / j (den i) at h0
+  change g y = j (ny i) / j (den i) at h1
+  refine ⟨?_, ?_, ?_⟩
+  · change g (1-x) = _
+    rw [map_sub, map_one, h0]
+    field_simp [den_ne i]
+    simp only [total, numX, map_add]
     ring
+  · change g (x+y) = _
+    rw [map_add, h0, h1]
+    simp only [numX, map_add, map_neg]
+    ring
+  · change g (-y) = _
+    rw [map_neg, h1, map_neg, neg_div, neg_neg]
 
-theorem not_dvd_a (P p : S) (hP : MvPolynomial.eval ![(0 : ℚ), -1] P = 0)
-    (hp : MvPolynomial.eval ![(0 : ℚ), -1] p ≠ 0) : ¬ P ∣ p := by
-  rintro ⟨q, rfl⟩
-  apply hp
-  rw [map_mul, hP, zero_mul]
+lemma next_values (i : Fin 5) (g : R →ₐ[ℚ] K)
+    (hg : ∀ k, g (MvPolynomial.X k) = coord i k) :
+    g (den 1) ≠ 0 ∧
+    g (nx 1) / g (den 1) = coord (i+1) 0 ∧
+    g (ny 1) / g (den 1) = coord (i+1) 1 := by
+  obtain ⟨ha,hb,hc⟩ := on_triangle i g hg
+  have hh := core a b c i
+  have hA := congrArg (fun w : R × R × R => j w.1) hh
+  have hB := congrArg (fun w : R × R × R => j w.2.1) hh
+  have hC := congrArg (fun w : R × R × R => j w.2.2) hh
+  dsimp only [step, scale] at hA hB hC
+  change j ((v i).1*(v i).2.2) = j (factor i * (v (i+1)).1) at hA
+  change j (-(v i).1*((v i).2.1+(v i).2.2)) = j (factor i * (v (i+1)).2.1) at hB
+  change j ((v i).2.2*((v i).1+(v i).2.1)) = j (factor i * (v (i+1)).2.2) at hC
+  have hA' : g (a*c) = j (factor i * (v (i+1)).1) / j (den i)^2 := by
+    rw [← hA]
+    simp only [map_mul, ha, hc]
+    ring
+  have hB' : g (-a*(b+c)) = j (factor i * (v (i+1)).2.1) / j (den i)^2 := by
+    rw [← hB]
+    simp only [map_mul, map_neg, map_add, ha, hb, hc]
+    ring
+  have hC' : g (c*(a+b)) = j (factor i * (v (i+1)).2.2) / j (den i)^2 := by
+    rw [← hC]
+    simp only [map_mul, map_add, ha, hb, hc]
+    ring
+  let m := j (factor i) / j (den i)^2
+  have hm : m ≠ 0 := div_ne_zero (factor_ne i) (pow_ne_zero _ (den_ne i))
+  have hd : g (den 1) = m * j (den (i+1)) := by
+    change g (a*c + -a*(b+c) + c*(a+b)) = _
+    simp only [map_add g, hA', hB', hC']
+    simp only [m, total, map_add, map_mul]
+    ring
+  refine ⟨hd ▸ ?_, ?_, ?_⟩
+  · exact mul_ne_zero hm (den_ne _)
+  · change g (-a*(b+c)+c*(a+b)) / g (den 1) = j (nx (i+1)) / j (den (i+1))
+    have hn : g (-a*(b+c)+c*(a+b)) = m * j (nx (i+1)) := by
+      simp only [map_add g, hB', hC']
+      simp only [m, numX, map_add, map_mul]
+      ring
+    rw [hn, hd]
+    exact mul_div_mul_left _ _ hm
+  · change g (-(c*(a+b))) / g (den 1) = j (ny (i+1)) / j (den (i+1))
+    have hn : g (-(c*(a+b))) = m * j (ny (i+1)) := by
+      simp only [map_neg, hC', m, map_mul]
+      ring
+    rw [hn, hd]
+    exact mul_div_mul_left _ _ hm
 
-theorem not_dvd_b (P p : S) (hP : MvPolynomial.eval ![(0 : ℚ), 0] P = 0)
-    (hp : MvPolynomial.eval ![(0 : ℚ), 0] p ≠ 0) : ¬ P ∣ p := by
-  rintro ⟨q, rfl⟩
-  apply hp
-  rw [map_mul, hP, zero_mul]
-theorem cK : algebraMap S K curve11a3 = cv xK yK := map_cv _ _ _
+noncomputable def ev (i : Fin 5) : R →ₐ[ℚ] K := MvPolynomial.aeval (coord i)
 
-theorem mainStmt :
-    ∃ f : FractionRing (MvPolynomial (Fin 2) ℚ) ≃ₐ[ℚ]
-          FractionRing (MvPolynomial (Fin 2) ℚ),
-      orderOf f = 5 ∧
-      (∀ i : Fin 2, IsRegularAtCurve curve11a3
-        (f (algebraMap (MvPolynomial (Fin 2) ℚ) _ (MvPolynomial.X i)))) ∧
-      (∀ i : Fin 2, IsRegularAtCurve curve11a3
-        (f.symm (algebraMap (MvPolynomial (Fin 2) ℚ) _ (MvPolynomial.X i)))) ∧
-      (∃ a b : MvPolynomial (Fin 2) ℚ, ¬ curve11a3 ∣ a ∧ ¬ curve11a3 ∣ b ∧
-        f (algebraMap (MvPolynomial (Fin 2) ℚ) _ curve11a3) =
-          (algebraMap (MvPolynomial (Fin 2) ℚ) _ a /
-           algebraMap (MvPolynomial (Fin 2) ℚ) _ b) *
-          algebraMap (MvPolynomial (Fin 2) ℚ) _ curve11a3) ∧
-      ¬ (∃ a b : MvPolynomial (Fin 2) ℚ, ¬ curve11a3 ∣ b ∧
-        f (algebraMap (MvPolynomial (Fin 2) ℚ) _ (MvPolynomial.X 1)) -
-          algebraMap (MvPolynomial (Fin 2) ℚ) _ (MvPolynomial.X 1) =
-          (algebraMap (MvPolynomial (Fin 2) ℚ) _ a /
-           algebraMap (MvPolynomial (Fin 2) ℚ) _ b) *
-          algebraMap (MvPolynomial (Fin 2) ℚ) _ curve11a3) := by
-  have hP0 : MvPolynomial.eval ![(0 : ℚ), -1] curve11a3 = 0 := by norm_num [curve11a3]
-  have hP1 : MvPolynomial.eval ![(0 : ℚ), 0] curve11a3 = 0 := by norm_num [curve11a3]
-  have hD : ¬ curve11a3 ∣ Dp := not_dvd_a _ _ hP0 (by norm_num [Dp, d1])
-  refine ⟨fE, fE_order, ?_, ?_, ?_, ?_⟩
-  · refine Fin.forall_fin_two.mpr ⟨?_, ?_⟩
-    · refine ⟨n1x (MvPolynomial.X 0) (MvPolynomial.X 1), Dp, hD, ?_⟩
-      rw [fE_apply]
-      change fK xK = _
-      rw [hfx, map_n1x, DpK]
-      rfl
-    · refine ⟨n1y (MvPolynomial.X 0) (MvPolynomial.X 1), Dp, hD, ?_⟩
-      rw [fE_apply]
-      change fK yK = _
-      rw [hfy, map_n1y, DpK]
-      rfl
-  · refine Fin.forall_fin_two.mpr ⟨?_, ?_⟩
-    · refine ⟨n4x (MvPolynomial.X 0) (MvPolynomial.X 1), d4 (MvPolynomial.X 0) (MvPolynomial.X 1),
-        not_dvd_b _ _ hP1 (by norm_num [d4]), ?_⟩
-      rw [fE_symm_apply]
-      change fK (fK (fK (fK xK))) = _
-      rw [hfx, it1x, it2x, it3x, map_n4x, map_d4]
-      rfl
-    · refine ⟨n4y (MvPolynomial.X 0) (MvPolynomial.X 1), d4 (MvPolynomial.X 0) (MvPolynomial.X 1),
-        not_dvd_b _ _ hP1 (by norm_num [d4]), ?_⟩
-      rw [fE_symm_apply]
-      change fK (fK (fK (fK yK))) = _
-      rw [hfy, it1y, it2y, it3y, map_n4y, map_d4]
-      rfl
-  · refine ⟨ca (MvPolynomial.X 0) (MvPolynomial.X 1), Dp ^ 3,
-      not_dvd_a _ _ hP0 (by norm_num [ca]), ?_, ?_⟩
-    · intro h
-      exact hD (curve_prime.dvd_of_dvd_pow h)
-    · rw [fE_apply, cK, map_cv, hfx, hfy, curve_sub _ _ d1K, map_pow, DpK, map_ca]
-      rfl
-  · rintro ⟨a, b, hb, h⟩
-    have hb0 : b ≠ 0 := by
-      rintro rfl
-      exact hb (dvd_zero _)
-    have hbK : algebraMap S K b ≠ 0 := fun h0 =>
-      hb0 (IsFractionRing.injective S K (h0.trans (map_zero _).symm))
-    rw [fE_apply, cK] at h
-    change fK yK - yK = _ at h
-    rw [hfy] at h
-    have h' : n1y xK yK - yK * d1 xK yK =
-        algebraMap S K a / algebraMap S K b * cv xK yK * d1 xK yK := by
-      rw [← h, sub_mul, div_mul_cancel₀ _ d1K]
-    have key : algebraMap S K (c2 (MvPolynomial.X 0) (MvPolynomial.X 1) * b) =
-        algebraMap S K (a * curve11a3 * Dp) := by
-      rw [map_mul, map_mul, map_mul, map_c2, cK, DpK]
-      change c2 xK yK * algebraMap S K b = algebraMap S K a * cv xK yK * d1 xK yK
-      rw [c2, h', div_mul_eq_mul_div, div_mul_eq_mul_div, div_mul_cancel₀ _ hbK]
-    have key' := IsFractionRing.injective S K key
-    have hdvd : curve11a3 ∣ c2 (MvPolynomial.X 0) (MvPolynomial.X 1) * b :=
-      ⟨a * Dp, by rw [key']; ring⟩
-    rcases curve_prime.dvd_or_dvd hdvd with h1 | h1
-    · exact not_dvd_a _ _ hP0 (by norm_num [c2, n1y, d1]) h1
-    · exact hb h1
+lemma clear_eval (e g : R →ₐ[ℚ] K) (d : R) (n : Fin 2 → R)
+    (he : ∀ k, e (MvPolynomial.X k) * j d = j (n k))
+    (hg : ∀ k, j (MvPolynomial.X k) * g d = g (n k)) (p : R) :
+    ∃ q : R, ∃ t : ℕ, e p * j d ^ t = j q ∧ j p * g d ^ t = g q := by
+  induction p using MvPolynomial.induction_on with
+  | C r =>
+    refine ⟨MvPolynomial.C r, 0, ?_, ?_⟩
+    · rw [pow_zero, mul_one, MvPolynomial.C_eq_algebraMap, AlgHom.commutes,
+        ← IsScalarTower.algebraMap_apply ℚ R K]
+    · rw [pow_zero, mul_one, MvPolynomial.C_eq_algebraMap, AlgHom.commutes,
+        ← IsScalarTower.algebraMap_apply ℚ R K]
+  | add p p' hp hp' =>
+    obtain ⟨q,t,hq,hgq⟩ := hp
+    obtain ⟨q',t',hq',hgq'⟩ := hp'
+    refine ⟨q * d^t' + q' * d^t, t+t', ?_, ?_⟩
+    · simp only [map_add, map_mul, map_pow, ← hq, ← hq', pow_add]
+      ring
+    · simp only [map_add, map_mul, map_pow, ← hgq, ← hgq', pow_add]
+      ring
+  | mul_X p k hp =>
+    obtain ⟨q,t,hq,hgq⟩ := hp
+    refine ⟨q * n k, t+1, ?_, ?_⟩
+    · simp only [map_mul, ← hq, ← he, pow_succ]
+      ring
+    · simp only [map_mul, ← hgq, ← hg, pow_succ]
+      ring
 
-end OMA.P_mo_487515
+lemma ev_inj : Function.Injective (ev 1) := by
+  let n : Fin 2 → R := ![nx 1, ny 1]
+  obtain ⟨hd,hx,hy⟩ := next_values 4 (ev 4) (by intro k; simp [ev])
+  have he (k : Fin 2) : ev 1 (MvPolynomial.X k) * j (den 1) = j (n k) := by
+    fin_cases k <;> simp [ev, coord, n] <;> exact div_mul_cancel₀ _ (den_ne 1)
+  have hg (k : Fin 2) : j (MvPolynomial.X k) * ev 4 (den 1) = ev 4 (n k) := by
+    have hz : (4 : Fin 5) + 1 = 0 := by decide
+    rw [hz, coord_zero] at hx hy
+    fin_cases k
+    · exact ((div_eq_iff hd).mp hx).symm
+    · exact ((div_eq_iff hd).mp hy).symm
+  intro p q hpq
+  have hp : ev 1 (p-q) = 0 := by simp [hpq]
+  obtain ⟨w,t,hw,hw'⟩ := clear_eval (ev 1) (ev 4) (den 1) n he hg (p-q)
+  have hzero : w = 0 := (IsFractionRing.injective R K) (by rw [← hw, hp, zero_mul, map_zero])
+  rw [hzero, map_zero] at hw'
+  have hj := (mul_eq_zero.mp hw').resolve_right (pow_ne_zero t hd)
+  exact sub_eq_zero.mp ((IsFractionRing.injective R K) (hj.trans (map_zero j).symm))
 
-open OMA.P_mo_487515 in
-theorem OMA.solution : type_of% @OMA.S_mo_487515.main := mainStmt
+noncomputable def F : K →ₐ[ℚ] K := IsFractionRing.liftAlgHom ev_inj
+
+lemma F_on (p : R) : F (j p) = ev 1 p := by
+  rw [F, IsFractionRing.liftAlgHom_apply, IsFractionRing.lift_algebraMap]
+  rfl
+
+noncomputable def iter : ℕ → K →ₐ[ℚ] K
+  | 0 => AlgHom.id ℚ K
+  | n+1 => (iter n).comp F
+
+lemma iter_on (n : ℕ) (k : Fin 2) :
+    iter n (j (MvPolynomial.X k)) = coord (Fin.ofNat 5 n) k := by
+  induction n generalizing k with
+  | zero => exact (coord_zero k).symm
+  | succ n ih =>
+    let g : R →ₐ[ℚ] K := (iter n).comp (Algebra.algHom ℚ R K)
+    have hg (l : Fin 2) : g (MvPolynomial.X l) = coord (Fin.ofNat 5 n) l := by
+      exact ih l
+    obtain ⟨_, hx, hy⟩ := next_values (Fin.ofNat 5 n) g hg
+    have hs : Fin.ofNat 5 (n+1) = Fin.ofNat 5 n + 1 := by
+      apply Fin.ext
+      change (n+1)%5 = (n%5+1)%5
+      omega
+    rw [hs]
+    change iter n (F (j (MvPolynomial.X k))) = _
+    rw [F_on]
+    simp only [ev, MvPolynomial.aeval_X]
+    fin_cases k
+    · change iter n (j (nx 1) / j (den 1)) = _
+      rw [map_div₀]
+      exact hx
+    · change iter n (j (ny 1) / j (den 1)) = _
+      rw [map_div₀]
+      exact hy
+
+lemma iter_five : iter 5 = AlgHom.id ℚ K := by
+  apply IsLocalization.algHom_ext (nonZeroDivisors R)
+  apply MvPolynomial.algHom_ext
+  intro k
+  change iter 5 (j (MvPolynomial.X k)) = j (MvPolynomial.X k)
+  rw [iter_on]
+  exact coord_zero k
+
+noncomputable def f : K ≃ₐ[ℚ] K :=
+  AlgEquiv.ofBijective F ⟨F.injective, fun z => ⟨iter 4 z, by
+    change iter 5 z = z
+    rw [iter_five]
+    rfl⟩⟩
+
+lemma f_five : f ^ 5 = 1 := by
+  ext z
+  change iter 5 z = z
+  rw [iter_five]
+  rfl
+
+lemma f_on (p : R) : f (j p) = ev 1 p := F_on p
+
+lemma f_inv_on (k : Fin 2) : f.symm (j (MvPolynomial.X k)) = coord 4 k := by
+  change f.symm (j (MvPolynomial.X k)) = coord (Fin.ofNat 5 4) k
+  rw [← iter_on 4 k]
+  apply f.injective
+  rw [f.apply_symm_apply]
+  change j (MvPolynomial.X k) = iter 5 (j (MvPolynomial.X k))
+  rw [iter_five]
+  rfl
+
+noncomputable def asPoly : R ≃ₐ[ℚ] Polynomial (MvPolynomial (Fin 1) ℚ) :=
+  (MvPolynomial.renameEquiv ℚ (Equiv.swap (0 : Fin 2) 1)).trans
+    (MvPolynomial.finSuccEquiv ℚ 1)
+
+lemma asPoly_x : asPoly x = Polynomial.C (MvPolynomial.X 0) := by
+  change MvPolynomial.finSuccEquiv ℚ 1
+    (MvPolynomial.rename (Equiv.swap (0 : Fin 2) 1) (MvPolynomial.X 0)) = _
+  rw [MvPolynomial.rename_X, Equiv.swap_apply_left]
+  have hs : (1 : Fin 2) = Fin.succ (0 : Fin 1) := rfl
+  rw [hs, MvPolynomial.finSuccEquiv_X_succ]
+
+lemma asPoly_y : asPoly y = Polynomial.X := by
+  change MvPolynomial.finSuccEquiv ℚ 1
+    (MvPolynomial.rename (Equiv.swap (0 : Fin 2) 1) (MvPolynomial.X 1)) = _
+  rw [MvPolynomial.rename_X, Equiv.swap_apply_right]
+  exact MvPolynomial.finSuccEquiv_X_zero
+
+lemma curve_prime : Prime curve11a3 := by
+  apply Irreducible.prime
+  apply (MulEquiv.irreducible_iff asPoly.toRingEquiv).mp
+  let z : MvPolynomial (Fin 1) ℚ := MvPolynomial.X 0
+  have hp : asPoly curve11a3 =
+      Polynomial.X ^ 2 + Polynomial.X + Polynomial.C (-z ^ 3 + z ^ 2) := by
+    rw [curve_eq, map_add, map_sub, map_add, map_pow, map_pow, map_pow, asPoly_x, asPoly_y]
+    simp only [map_add, map_neg, map_pow, z]
+    ring
+  change Irreducible (asPoly curve11a3)
+  rw [hp]
+  let w : MvPolynomial (Fin 1) ℚ →ₐ[ℚ] ℚ := MvPolynomial.aeval (fun _ => -1)
+  apply Polynomial.Monic.irreducible_of_irreducible_map w.toRingHom
+  · monicity!
+  · have hq : Polynomial.map w.toRingHom
+        (Polynomial.X ^ 2 + Polynomial.X + Polynomial.C (-z ^ 3 + z ^ 2)) =
+        Polynomial.X ^ 2 + Polynomial.X + Polynomial.C (2 : ℚ) := by
+      simp [w, z]
+      norm_num
+      exact (map_ofNat Polynomial.C 2).symm
+    rw [hq]
+    have hn : (Polynomial.X ^ 2 + Polynomial.X + Polynomial.C (2 : ℚ)).natDegree = 2 := by
+      compute_degree!
+    apply (Polynomial.irreducible_iff_roots_eq_zero_of_degree_le_three
+      (by omega : 2 ≤ _) (by omega : _ ≤ 3)).mpr
+    apply Multiset.eq_zero_of_forall_notMem
+    intro u hu
+    have hu' := (Polynomial.mem_roots (by
+      intro hz
+      simp [hz] at hn)).mp hu
+    have hh : u^2 + u + 2 = 0 := by
+      simpa [Polynomial.IsRoot] using hu'
+    nlinarith [sq_nonneg (u + 1/2)]
+
+lemma den_forward : ¬ curve11a3 ∣ den 1 := by
+  apply not_dvd_at (atPoint 0 (-1)) curve_at_neg_one
+  norm_num [total, orbit, atPoint, MvPolynomial.aeval_X]
+
+lemma den_inverse : ¬ curve11a3 ∣ den 4 := by
+  apply not_dvd_at (atPoint 0 0) curve_at_zero
+  change atPoint 0 0 (a*(a+b) + (a+b)*(c-a) + -a*(c-a)) ≠ 0
+  norm_num [atPoint, MvPolynomial.aeval_X]
+
+lemma coord_regular (i : Fin 5) (k : Fin 2) (hi : ¬ curve11a3 ∣ den i) :
+    IsRegularAtCurve curve11a3 (coord i k) := by
+  fin_cases k
+  · exact regular_fraction (p := nx i) hi
+  · exact regular_fraction (p := ny i) hi
+
+lemma f_y : f (j y) = j (ny 1) / j (den 1) := by
+  rw [f_on]
+  change MvPolynomial.aeval (coord 1) (MvPolynomial.X 1) = _
+  rw [MvPolynomial.aeval_X]
+  rfl
+
+noncomputable abbrev multiplier : R := a*b*y
+
+lemma multiplier_identity :
+    ny 1 ^ 2 * den 1 + ny 1 * den 1 ^ 2 - nx 1 ^ 3 + nx 1 ^ 2 * den 1 =
+      multiplier * curve11a3 := by
+  simp [curve_eq, total, numX, orbit]
+  ring
+
+lemma stable :
+    ∃ p q : R, ¬ curve11a3 ∣ p ∧ ¬ curve11a3 ∣ q ∧
+      f (j curve11a3) = (j p / j q) * j curve11a3 := by
+  refine ⟨multiplier, den 1 ^ 3, ?_, ?_, ?_⟩
+  · apply not_dvd_at (atPoint 0 (-1)) curve_at_neg_one
+    norm_num [atPoint, MvPolynomial.aeval_X]
+  · apply not_dvd_at (atPoint 0 (-1)) curve_at_neg_one
+    norm_num [total, orbit, atPoint, MvPolynomial.aeval_X]
+  · have h := congrArg (fun p : R => j p) multiplier_identity
+    simp only [map_add, map_sub, map_mul, map_pow] at h
+    conv_lhs => rw [curve_eq]
+    rw [f_on]
+    simp only [map_add, map_sub, map_pow, ev, MvPolynomial.aeval_X]
+    change (j (ny 1) / j (den 1)) ^ 2 + j (ny 1) / j (den 1) -
+      (j (nx 1) / j (den 1)) ^ 3 + (j (nx 1) / j (den 1)) ^ 2 = _
+    calc
+      _ = (j (ny 1)^2*j (den 1) + j (ny 1)*j (den 1)^2 -
+          j (nx 1)^3 + j (nx 1)^2*j (den 1)) / j (den 1)^3 := by
+        field_simp [den_ne 1]
+      _ = _ := by rw [h]; simp only [map_mul, map_sub, map_add]; ring
+
+lemma moves :
+    ¬ (∃ p q : R, ¬ curve11a3 ∣ q ∧
+      f (j y) - j y = (j p / j q) * j curve11a3) := by
+  rintro ⟨p,q,hq,h⟩
+  have hd : ¬ curve11a3 ∣ ny 1 - y * den 1 := by
+    apply not_dvd_at (atPoint 0 (-1)) curve_at_neg_one
+    norm_num [total, orbit, atPoint, MvPolynomial.aeval_X]
+  have hqj : j q ≠ 0 := by
+    intro hz
+    have hz' : q = 0 := (IsFractionRing.injective R K) (hz.trans (map_zero j).symm)
+    exact hq (hz' ▸ dvd_zero _)
+  rw [f_y] at h
+  have he : (ny 1 - y * den 1) * q = p * curve11a3 * den 1 := by
+    apply IsFractionRing.injective R K
+    simp only [map_mul, map_sub]
+    calc
+      _ = (j (ny 1) / j (den 1) - j y) * (j (den 1) * j q) := by
+        field_simp [den_ne 1]
+      _ = _ := by rw [h]; field_simp [hqj]
+  apply hq
+  have hh : curve11a3 ∣ (ny 1 - y * den 1) * q := by
+    rw [he]
+    exact dvd_mul_of_dvd_left (dvd_mul_left _ _) _
+  exact (curve_prime.dvd_mul.mp hh).resolve_left hd
+
+lemma f_order : orderOf f = 5 := by
+  have hp : Nat.Prime 5 := by decide
+  rcases (Nat.dvd_prime hp).mp (orderOf_dvd_of_pow_eq_one f_five) with h | h
+  · have hf : f = 1 := orderOf_eq_one_iff.mp h
+    exfalso
+    apply moves
+    refine ⟨0, den 1, den_forward, ?_⟩
+    simp [hf]
+  · exact h
+
+end OMA.Mo487515
+
+open OMA.Mo487515
+
+theorem OMA.solution : type_of% @OMA.S_mo_487515.main := by
+  refine ⟨f, f_order, ?_, ?_, stable, moves⟩
+  · intro k
+    rw [f_on]
+    simpa [ev] using coord_regular 1 k den_forward
+  · intro k
+    rw [f_inv_on]
+    exact coord_regular 4 k den_inverse

@@ -1,37 +1,29 @@
 import OMAStatements.S_mo_156594
-
-open OMA.S_mo_156594
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_156594.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro u p₀ p₁ p₂ y₀ y₁ hu hp
+  refine ⟨fun u p₀ p₁ p₂ y₀ y₁ hu hp => ?_, fun u p₀ p₁ p₂ hp => ?_, ?_⟩
+  · simp only [mul_pow]
     linear_combination y₀ ^ 5 * hp + y₁ ^ 5 * hu
-  · intro u p₀ p₁ p₂ hp a b hab
-    have h0 : p₀ * a.1 = p₀ * b.1 := by
-      simpa using congrFun hab (0 : Fin 5)
-    have h1 : p₁ * a.1 = p₁ * b.1 := by
-      simpa using congrFun hab (1 : Fin 5)
-    have h2 : p₂ * a.1 = p₂ * b.1 := by
-      simpa using congrFun hab (2 : Fin 5)
-    have h4 : a.2 = b.2 := by
-      simpa using congrFun hab (4 : Fin 5)
-    apply Prod.ext _ h4
-    by_cases h₀ : p₀ = 0
-    · by_cases h₁ : p₁ = 0
-      · have h₂ : p₂ ≠ 0 := by
-          intro hh
-          exact hp (by simp [h₀, h₁, hh])
-        exact mul_left_cancel₀ h₂ h2
-      · exact mul_left_cancel₀ h₁ h1
-    · exact mul_left_cancel₀ h₀ h0
-  · apply Set.Infinite.of_image (Prod.fst : ℂ × ℂ → ℂ)
-    have eq : (Prod.fst : ℂ × ℂ → ℂ) '' {p : ℂ × ℂ | 1 + p.1 ^ 5 + p.2 ^ 5 = 0} = Set.univ := by
-      apply Set.eq_univ_of_forall
-      intro t
-      obtain ⟨c, hc⟩ := IsAlgClosed.exists_pow_nat_eq (-(1 + t ^ 5)) (n := 5) (by decide)
-      refine ⟨(t,c), ?_, rfl⟩
-      change 1 + t ^ 5 + c ^ 5 = 0
-      rw [hc]
-      ring
-    rw [eq]
-    exact Set.infinite_univ
+  · rintro ⟨a, b⟩ ⟨c, d⟩ h
+    have h0 := congrFun h 0
+    have h1 := congrFun h 1
+    have h2 := congrFun h 2
+    have h4 := congrFun h 4
+    simp at h0 h1 h2 h4
+    refine Prod.ext ?_ h4
+    by_cases hp0 : p₀ = 0
+    · by_cases hp1 : p₁ = 0
+      · have hp2 : p₂ ≠ 0 := fun h' => hp (by simp [hp0, hp1, h'])
+        exact h2.resolve_right hp2
+      · exact h1.resolve_right hp1
+    · exact h0.resolve_right hp0
+  · have hc : ∀ t : ℂ, ∃ c : ℂ, c ^ 5 = -(1 + t ^ 5) := fun t =>
+      IsAlgClosed.exists_pow_nat_eq _ (by norm_num)
+    choose c hc using hc
+    refine Set.infinite_of_injective_forall_mem (f := fun t : ℂ => (t, c t)) ?_ ?_
+    · intro s t h
+      exact congrArg Prod.fst h
+    · intro t
+      show 1 + t ^ 5 + c t ^ 5 = 0
+      linear_combination hc t

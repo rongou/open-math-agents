@@ -3,8 +3,7 @@ import Mathlib
  theorem OMA.solution : type_of% @OMA.S_mo_423357.main := by
   intro δ hδ
   refine ⟨1 + δ / 2, by positivity, ?_, ?_⟩
-  · rw [show 1 + δ / 2 - 1 = δ / 2 by ring, abs_of_pos (by positivity)]
-    linarith
+  · grind
   · intro F heq v hv hclose hex
     obtain ⟨t, n, ht, hreturn, hL⟩ := hex
     have hshift : (fun s : ℝ => F s (n : ℝ)) = (fun s : ℝ => F s 0 + (n : ℝ)) := by

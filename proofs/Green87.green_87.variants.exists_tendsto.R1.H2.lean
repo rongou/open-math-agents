@@ -1,56 +1,39 @@
 import OMAReductions.R_Green87_green_87_variants_exists_tendsto_R1
 
-/-! # A running-mean convergence criterion -/
--- Credit: @steveDOTdigital
-namespace OMA.RunningMeans
-open Finset Filter
+import Mathlib.Analysis.PSeries
+
+/-! The running means have absolutely summable increments. Credit: @steveDOTdigital. -/
+open Filter Finset
 open scoped Topology
 
-theorem converge (a : ℕ → ℝ) (C : ℝ) (hnon : 0 ≤ C)
-    (h : ∀ n : ℕ, |(n : ℝ) * a n - ∑ j ∈ range n, a j| ≤ C) :
-    ∃ L : ℝ, Tendsto a atTop (𝓝 L) := by
-  let S (n : ℕ) := ∑ j ∈ range n, a j
-  let low (n : ℕ) := (S (n+1)-C)/((n:ℝ)+1)
-  let high (n : ℕ) := (S (n+1)+C)/((n:ℝ)+1)
-  have rec' (n : ℕ) : S (n+1) = S n + a n := sum_range_succ _ _
-  have err (n : ℕ) : -C ≤ ((n:ℝ)+1)*a (n+1)-S (n+1) ∧
-      ((n:ℝ)+1)*a (n+1)-S (n+1) ≤ C := by
-    simpa [S] using abs_le.mp (h (n+1))
-  have between (n : ℕ) : low n ≤ a (n+1) ∧ a (n+1) ≤ high n := by
-    obtain ⟨l,u⟩ := err n
-    constructor
-    · apply (div_le_iff₀ (by positivity : 0 < (n:ℝ)+1)).mpr
-      linarith
-    · apply (le_div_iff₀ (by positivity : 0 < (n:ℝ)+1)).mpr
-      linarith
-  have lower : Monotone low := by
-    apply monotone_nat_of_le_succ
-    intro n
-    simp only [low,Nat.cast_add_one]
-    rw [rec' (n+1), div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [(err n).1]
-  have upper : Antitone high := by
-    apply antitone_nat_of_succ_le
-    intro n
-    simp only [high,Nat.cast_add_one]
-    rw [rec' (n+1), div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [(err n).2]
-  have bounded : BddAbove (Set.range low) := by
-    refine ⟨high 0,?_⟩
-    rintro _ ⟨n,rfl⟩
-    exact ((between n).1.trans (between n).2).trans (upper (Nat.zero_le _))
-  have lim := tendsto_atTop_ciSup lower bounded
-  have gap : Tendsto (fun n : ℕ => (2*C)*(1/((n:ℝ)+1))) atTop (𝓝 0) := by
-    simpa using (tendsto_one_div_add_atTop_nhds_zero_nat.const_mul (2*C))
-  have hi : Tendsto high atTop (𝓝 (⨆ n, low n)) := by
-    have h' := lim.add gap
-    rw [add_zero] at h'
-    apply h'.congr
-    intro n
-    change (S (n+1)-C)/((n:ℝ)+1)+(2*C)*(1/((n:ℝ)+1)) = (S (n+1)+C)/((n:ℝ)+1)
-    ring
-  refine ⟨⨆ n, low n,(tendsto_add_atTop_iff_nat 1).mp ?_⟩
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le lim hi (fun n => (between n).1) (fun n => (between n).2)
-end OMA.RunningMeans
-
-theorem OMA.solution : OMA.R_Green87_green_87_variants_exists_tendsto_R1.H2 := OMA.RunningMeans.converge
+theorem OMA.solution : OMA.R_Green87_green_87_variants_exists_tendsto_R1.H2 := by
+  intro a C hC h
+  let μ (n : ℕ) := (∑ j ∈ range (n + 1), a j) / ((n : ℝ) + 1)
+  have err (n : ℕ) : |a (n + 1) - μ n| ≤ C / ((n : ℝ) + 1) := by
+    rw [show a (n + 1) - μ n =
+      (((n : ℝ) + 1) * a (n + 1) - ∑ j ∈ range (n+1), a j) / ((n : ℝ) + 1) by
+        dsimp [μ]
+        field_simp]
+    have pos : 0 < (n : ℝ) + 1 := by positivity
+    rw [abs_div, abs_of_pos pos]
+    exact div_le_div_of_nonneg_right (by simpa only [Nat.cast_add_one] using h (n+1)) pos.le
+  have step (n : ℕ) :
+      μ (n + 1) - μ n = (a (n+1) - μ n) / ((n : ℝ) + 2) := by
+    simp only [μ, Nat.cast_add_one, sum_range_succ _ (n+1)]
+    field_simp
+    <;> ring
+  have bd (n : ℕ) : dist (μ n) (μ (n+1)) ≤ C * (1 / ((n : ℝ) + 1)^2) := by
+    have pos : 0 < (n : ℝ) + 2 := by positivity
+    rw [dist_comm, Real.dist_eq, step, abs_div, abs_of_pos pos]
+    refine (div_le_div_of_nonneg_right (err n) pos.le).trans ?_
+    rw [div_div, mul_one_div]
+    apply div_le_div_of_nonneg_left hC (by positivity)
+    nlinarith
+  have series : Summable (fun n : ℕ => C * (1 / ((n : ℝ) + 1)^2)) := by
+    simpa only [Nat.cast_add_one] using
+      ((summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr (by decide : 1 < 2))).mul_left C
+  obtain ⟨L, hL⟩ := cauchySeq_tendsto_of_complete (cauchySeq_of_dist_le_of_summable _ bd series)
+  have e : Tendsto (fun n => a (n+1) - μ n) atTop (𝓝 0) :=
+    squeeze_zero_norm (by simpa only [Real.norm_eq_abs] using err)
+      (by simpa [div_eq_mul_inv] using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul C)
+  exact ⟨L, (tendsto_add_atTop_iff_nat 1).mp (by simpa using e.add hL)⟩

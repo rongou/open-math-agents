@@ -2,20 +2,20 @@ import OMAStatements.S_mo_198407
 
 open Matrix OMA.S_mo_198407
 
-private theorem diag_binary {n : ℕ} (t : Finset (Fin n)) : binary (selectDiag t) := by
+lemma diag_binary {n : ℕ} (t : Finset (Fin n)) : binary (selectDiag t) := by
   intro i j
-  by_cases h : i = j <;> by_cases ht : i ∈ t <;> simp_all [selectDiag, diagonal_apply]
+  by_cases h : i = j <;> by_cases ht : i ∈ t <;> simp_all [selectDiag]
 
-private theorem diag_rank {n : ℕ} (t : Finset (Fin n)) : (selectDiag t).rank = t.card := by
+lemma diag_rank {n : ℕ} (t : Finset (Fin n)) : (selectDiag t).rank = t.card := by
   classical
   rw [selectDiag, Matrix.rank_diagonal, Fintype.card_subtype]
   simp
 
-private theorem complement {n : ℕ} (t : Finset (Fin n)) :
+lemma complement {n : ℕ} (t : Finset (Fin n)) :
     (1 : Mat n) - selectDiag t = selectDiag tᶜ := by
   ext i j
   by_cases h : i = j <;> by_cases ht : i ∈ t <;>
-    simp_all [selectDiag, diagonal_apply, Matrix.sub_apply]
+    simp_all [selectDiag]
 
 theorem OMA.solution : type_of% @OMA.S_mo_198407.main := by
   classical
@@ -31,7 +31,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_198407.main := by
       intro i j
       have h := hle i j
       rcases hM i j with hm | hm <;> rcases hQ i j with hq | hq <;>
-        simp_all [Matrix.sub_apply] <;> linarith
+        simp_all <;> linarith
   have hId (n : ℕ) (Q : Mat n) : balanced 1 Q ↔
       ∃ t : Finset (Fin n), Q = selectDiag t ∧ 2 * t.card = n := by
     constructor

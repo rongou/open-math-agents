@@ -1,77 +1,31 @@
 import OMAReductions.R_Erdos396_erdos_396_R3_H2_R1_H2_R2_H3_R2_H3_R3
 
-open Finset
+-- Shorter proof: ported from the twin step Erdos396.erdos_396.R3.H2.R3.H2.R3.H3.R3.H3.R3.H3 (identical hypothesis statement).
 
-theorem OMA.solution :
-    OMA.R_Erdos396_erdos_396_R3_H2_R1_H2_R2_H3_R2_H3_R3.H3 := by
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R1_H2_R2_H3_R2_H3_R3.H3 := by
   intro k n p m hp hkn hkp hbound
-  classical
-  let s := (range (k + 1)).filter fun i => p ∣ n - i
-  have hcard : s.card ≤ 1 := by
-    refine card_le_one.mpr ?_
-    intro i hi j hj
-    have hi' := mem_filter.mp hi
-    have hj' := mem_filter.mp hj
-    by_contra hne
-    have hdiff : i < j ∨ j < i := by omega
-    rcases hdiff with hlt | hlt
-    · have hd : p ∣ j - i := by
-        have hjn : j ≤ n := by
-          have : j < k + 1 := mem_range.mp hj'.1
-          omega
-        have hrepr : n - i = (n - j) + (j - i) := by
-          calc
-            n - i = n - j + j - i := by rw [Nat.sub_add_cancel hjn]
-            _ = (n - j) + (j - i) := Nat.add_sub_assoc (le_of_lt hlt) _
-        have hsub : (n - i) - (n - j) = j - i := by
-          rw [hrepr, Nat.add_sub_cancel_left]
-        have hd0 : p ∣ (n - i) - (n - j) := Nat.dvd_sub hi'.2 hj'.2
-        rwa [hsub] at hd0
-      have : j < k + 1 := mem_range.mp hj'.1
-      exact Nat.not_dvd_of_pos_of_lt (by omega : 0 < j - i) (by omega : j - i < p) hd
-    · have hd : p ∣ i - j := by
-        have hin : i ≤ n := by
-          have : i < k + 1 := mem_range.mp hi'.1
-          omega
-        have hrepr : n - j = (n - i) + (i - j) := by
-          calc
-            n - j = n - i + i - j := by rw [Nat.sub_add_cancel hin]
-            _ = (n - i) + (i - j) := Nat.add_sub_assoc (le_of_lt hlt) _
-        have hsub : (n - j) - (n - i) = i - j := by
-          rw [hrepr, Nat.add_sub_cancel_left]
-        have hd0 : p ∣ (n - j) - (n - i) := Nat.dvd_sub hj'.2 hi'.2
-        rwa [hsub] at hd0
-      have : i < k + 1 := mem_range.mp hi'.1
-      exact Nat.not_dvd_of_pos_of_lt (by omega : 0 < i - j) (by omega : i - j < p) hd
-  by_cases hempty : s.card = 0
-  · have hs : s = ∅ := card_eq_zero.mp hempty
-    have h0 : ∀ i ∈ range (k + 1), padicValNat p (n - i) = 0 := by
-      intro i hi
+  -- two distinct indices in range cannot both give multiples of p
+  have key : ∀ i j : ℕ, i ≤ k → j ≤ k → i < j → p ∣ n - i → p ∣ n - j → False := by
+    intro i j hi hj hij hdi hdj
+    have hd : p ∣ (n - i) - (n - j) := Nat.dvd_sub hdi hdj
+    have he : (n - i) - (n - j) = j - i := by omega
+    rw [he] at hd
+    have hle : p ≤ j - i := Nat.le_of_dvd (by omega) hd
+    omega
+  by_cases hex : ∃ j ∈ Finset.range (k + 1), p ∣ n - j
+  · obtain ⟨j, hj, hdj⟩ := hex
+    have hjk : j ≤ k := by simpa [Nat.lt_succ_iff] using hj
+    rw [Finset.sum_eq_single_of_mem j hj]
+    · exact hbound j hjk hdj
+    · intro i hi hij
+      have hik : i ≤ k := by simpa [Nat.lt_succ_iff] using hi
       apply padicValNat.eq_zero_of_not_dvd
-      intro hd
-      have : i ∈ s := mem_filter.mpr ⟨hi, hd⟩
-      simp [hs] at this
-    simp [sum_eq_zero h0]
-  · have hcard1 : s.card = 1 := by omega
-    obtain ⟨i, hi⟩ := card_eq_one.mp hcard1
-    have hi_mem : i ∈ range (k + 1) := by
-      have : i ∈ s := by rw [hi]; exact mem_singleton_self i
-      exact (mem_filter.mp this).1
-    have hsum : ∑ j ∈ range (k + 1), padicValNat p (n - j) = padicValNat p (n - i) := by
-      refine sum_eq_single i ?_ ?_
-      · intro j hj hne
-        apply padicValNat.eq_zero_of_not_dvd
-        intro hd
-        have : j ∈ s := mem_filter.mpr ⟨hj, hd⟩
-        rw [hi] at this
-        exact hne (mem_singleton.mp this)
-      · intro hnot
-        exact (hnot hi_mem).elim
-    rw [hsum]
-    have hik : i ≤ k := by
-      have : i < k + 1 := mem_range.mp hi_mem
-      omega
-    have hdvd : p ∣ n - i := by
-      have : i ∈ s := by rw [hi]; exact mem_singleton_self i
-      exact (mem_filter.mp this).2
-    exact hbound i hik hdvd
+      intro hdi
+      rcases Nat.lt_or_gt_of_ne hij with h | h
+      · exact key i j hik hjk h hdi hdj
+      · exact key j i hjk hik h hdj hdi
+  · push_neg at hex
+    have : ∀ i ∈ Finset.range (k + 1), padicValNat p (n - i) = 0 :=
+      fun i hi => padicValNat.eq_zero_of_not_dvd (hex i hi)
+    rw [Finset.sum_eq_zero this]
+    exact Nat.zero_le _

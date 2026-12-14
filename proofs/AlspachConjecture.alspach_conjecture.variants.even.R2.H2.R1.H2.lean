@@ -1,955 +1,838 @@
 import OMAReductions.R_AlspachConjecture_alspach_conjecture_variants_even_R2_H2_R1
+import Mathlib
 
-/-! Ancestor-list reduction for complete graphs of even order with a perfect matching removed. -/
+/-! Alspach even -/
 
-namespace OMA.AlspachSwitch
-open SimpleGraph Multiset
-variable {V : Type*} [DecidableEq V]
-abbrev Family (V : Type*) := Multiset (Cycle (completeGraph V))
-
-def covered (P : Family V) : Multiset (Sym2 V) :=
-  P.bind fun C => (C.edges : Multiset (Sym2 V))
-abbrev allEdges (V : Type*) [Fintype V] [DecidableEq V] : Multiset (Sym2 V) :=
-  (completeGraph V).edgeFinset.val
-
-def PerfectEdges (M : Multiset (Sym2 V)) : Prop :=
-  ∃ mate : V → V, Function.Involutive mate ∧ (∀ a, mate a ≠ a) ∧
+namespace A
+open SimpleGraph Multiset AlspachConjecture
+open scoped Classical
+abbrev Ὓ := Multiset
+abbrev ὜ := Finset
+abbrev Ὕ := List
+abbrev ὞ := Sym2
+abbrev Ὗ := Option
+abbrev ὠ := Bool
+abbrev ὡ := DecidableEq
+abbrev ὢ := Fintype
+abbrev ὣ := SimpleGraph
+abbrev ὤ := completeGraph
+abbrev ὥ : type_of% @SimpleGraph.Cycle := @SimpleGraph.Cycle
+abbrev ὦ : type_of% @SimpleGraph.Cycle.length := @SimpleGraph.Cycle.length
+abbrev ὧ : type_of% @Equiv.Perm := @Equiv.Perm
+abbrev Ὠ : type_of% @Function.Involutive := @Function.Involutive
+abbrev Ὡ : type_of% @Relation.EqvGen := @Relation.EqvGen
+abbrev Ὢ : type_of% @Prod.fst := @Prod.fst
+abbrev Ὣ : type_of% @congrArg := @congrArg
+abbrev Ὤ : type_of% @Sum.elim := @Sum.elim
+abbrev Ὥ : type_of% @Fin.last := @Fin.last
+abbrev Ὦ : type_of% @Fin.cast := @Fin.cast
+abbrev Ὧ : type_of% @finRotate := @finRotate
+abbrev ὰ : type_of% @Function.Embedding.inr := @Function.Embedding.inr
+lemma ά : type_of% @Sym2.eq_swap := @Sym2.eq_swap
+lemma ὲ : type_of% @Sym2.ind := @Sym2.ind
+lemma έ : type_of% @Equiv.swap_apply_of_ne_of_ne := @Equiv.swap_apply_of_ne_of_ne
+lemma ὴ : type_of% @Multiset.nodup_iff_count_eq_one := @Multiset.nodup_iff_count_eq_one
+lemma ή : type_of% @Multiset.nodup_iff_count_le_one := @Multiset.nodup_iff_count_le_one
+lemma ὶ : type_of% @Multiset.map_congr := @Multiset.map_congr
+lemma ί : type_of% @Multiset.induction_on := @Multiset.induction_on
+lemma ὸ : type_of% @List.nodup_append := @List.nodup_append
+lemma ό : type_of% @List.nodup_map_iff := @List.nodup_map_iff
+lemma ὺ : type_of% @List.mem_of_mem_tail := @List.mem_of_mem_tail
+lemma ύ : type_of% @List.toFinset_card_of_nodup := @List.toFinset_card_of_nodup
+lemma ὼ : type_of% @List.exists_cons_of_ne_nil := @List.exists_cons_of_ne_nil
+lemma ώ : type_of% @List.mem_cons_of_mem := @List.mem_cons_of_mem
+lemma ὾ : type_of% @List.map_eq_cons_iff := @List.map_eq_cons_iff
+lemma ὿ : type_of% @Finset.sum_insert := @Finset.sum_insert
+lemma ᾀ : type_of% @Finset.sum_add_distrib := @Finset.sum_add_distrib
+lemma ᾁ : type_of% @Finset.sum_filter := @Finset.sum_filter
+lemma ᾂ : type_of% @Finset.inter_subset_right := @Finset.inter_subset_right
+lemma ᾃ : type_of% @Finset.inter_subset_left := @Finset.inter_subset_left
+lemma ᾄ : type_of% @Finset.induction := @Finset.induction
+lemma ᾅ : type_of% @List.nodup_cons := @List.nodup_cons
+lemma ᾆ : type_of% @List.mem_toFinset := @List.mem_toFinset
+lemma ᾇ : type_of% @List.mem_map := @List.mem_map
+lemma ᾈ : type_of% @List.mem_cons := @List.mem_cons
+lemma ᾉ : type_of% @List.mem_flatMap := @List.mem_flatMap
+lemma ᾊ : type_of% @List.all_eq_true := @List.all_eq_true
+lemma ᾋ : type_of% @SimpleGraph.mem_edgeFinset := @SimpleGraph.mem_edgeFinset
+lemma ᾌ : type_of% @Multiset.count_eq_zero := @Multiset.count_eq_zero
+lemma ᾍ : type_of% @Multiset.map_add := @Multiset.map_add
+lemma ᾎ : type_of% @Multiset.count_add := @Multiset.count_add
+lemma ᾏ : type_of% @Multiset.singleton_add := @Multiset.singleton_add
+lemma ᾐ : type_of% @Bool.and_eq_true := @Bool.and_eq_true
+lemma ᾑ : type_of% @Function.comp_def := @Function.comp_def
+lemma ᾒ : type_of% @List.map_map := @List.map_map
+lemma ᾓ : type_of% @List.map_cons := @List.map_cons
+lemma ᾔ : type_of% @decide_eq_true_eq := @decide_eq_true_eq
+abbrev ᾕ := Fin
+section
+variable {V : Type*} [ὡ V]
+abbrev Ì (V : Type*) := Ὓ (ὥ (ὤ V))
+def Â (P : Ì V) : Ὓ (὞ V) := P.bind λ C => (C.edges : Ὓ (὞ V))
+abbrev î (V : Type*) [ὢ V] [ὡ V] : Ὓ (὞ V) := (ὤ V).edgeFinset.val
+def ĵ (M : Ὓ (὞ V)) : Prop :=
+  ∃ mate : V → V, Ὠ mate ∧ (∀ a, mate a ≠ a) ∧
     ∀ a b, M.count s(a,b) = if mate a = b then 1 else 0
-
-def FullOff (A B : Multiset (Sym2 V)) : Prop := ∃ M, PerfectEdges M ∧ A + M = B
-
-theorem FullOff.le {A B : Multiset (Sym2 V)} (h : FullOff A B) : A ≤ B := by
-  obtain ⟨M,_,rfl⟩ := h
-  exact Multiset.le_add_right .. 
-def offMatch (V : Type*) [Fintype V] [DecidableEq V] : Set (Multiset (Sym2 V)) :=
-  {A | FullOff A (allEdges V)}
-end OMA.AlspachSwitch
-namespace OMA.AlspachSwitch
-
-def pins {V : Type*} (pairs : List (V × V)) : List V :=
-  pairs.flatMap fun p => [p.1, p.2]
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph
-
-variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-private theorem connected_other_end (con : G.Connected) (bound : ∀ v, G.degree v ≤ 2)
-    (x : V) (hx : G.degree x = 1) : ∃! y, y ≠ x ∧ G.degree y = 1 := by
-  classical
-  let ends := Finset.univ.filter (fun v => G.degree v = 1)
-  have hL := con.card_vert_le_card_edgeSet_add_one
-  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← G.edgeFinset_card] at hL
-  have hsum := Finset.sum_le_sum (s := Finset.univ) (fun v _ =>
+def ἓ (A B : Ὓ (὞ V)) : Prop := ∃ M, ĵ M ∧ A + M = B
+def Æ (V : Type*) [ὢ V] [ὡ V] : Set (Ὓ (὞ V)) := {A | ἓ A (î V)}
+lemma Ģ [ὢ V] {A : Ὓ (὞ V)} (h : A ∈ Æ V) : A ≤ î V := by
+  obtain ⟨M,_,h⟩ := h; exact h ▸ Multiset.le_add_right ..
+end
+def û {V : Type*} (b : Ὕ (V × V)) : Ὕ V :=
+  b.flatMap λ p => [p.1, p.2]
+section
+variable {V : Type*} [ὢ V] (G : ὣ V) [DecidableRel G.Adj]
+lemma Ŝ (H : G.Connected) (A : ∀ v, G.degree v ≤ 2)
+    (x : V) (K : G.degree x = 1) : ∃! y, y ≠ x ∧ G.degree y = 1 := by
+  let j := Finset.univ.filter (λ v => G.degree v = 1)
+  have M := H.card_vert_le_card_edgeSet_add_one
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, ← G.edgeFinset_card] at M
+  have B := Finset.sum_le_sum (s := Finset.univ) (λ v _ =>
     show G.degree v + (if G.degree v = 1 then 1 else 0) ≤ 2 by
-      split_ifs with h <;> have := bound v <;> omega)
-  rw [Finset.sum_add_distrib, G.sum_degrees_eq_twice_card_edges] at hsum
-  have hend : ends.card ≤ 2 := by
-    simp [ends] at hsum ⊢
+      split_ifs with h <;> have := A v <;> omega)
+  rw [ᾀ, G.sum_degrees_eq_twice_card_edges] at B
+  have hend : j.card ≤ 2 := by
+    simp [j] at B ⊢
     omega
-  obtain ⟨y, hy, k, hodd⟩ := G.exists_ne_odd_degree_of_exists_odd_degree x (by simp [hx])
-  have hy1 : G.degree y = 1 := by have := bound y; omega
-  have hxmem : x ∈ ends := by simp [ends, hx]
-  have he := Finset.card_erase_of_mem hxmem
-  have small := Finset.card_le_one.mp (by omega : (ends.erase x).card ≤ 1)
-  refine ⟨y, ⟨hy, hy1⟩, ?_⟩
+  obtain ⟨y, J, k, hodd⟩ := G.exists_ne_odd_degree_of_exists_odd_degree x (by simp [K])
+  have E : G.degree y = 1 := by have := A y; omega
+  have D : x ∈ j := by simp [j, K]
+  have he := Finset.card_erase_of_mem D
+  have ὆ := Finset.card_le_one.mp (by omega : (j.erase x).card ≤ 1)
+  refine ⟨y, ⟨J, E⟩, ?_⟩
   rintro z ⟨hz, hz1⟩
-  exact small z (by simp [ends, hz, hz1]) y (by simp [ends, hy, hy1])
-
-theorem unique_other_end (bound : ∀ v, G.degree v ≤ 2) (x : V) (hx : G.degree x = 1) :
+  exact ὆ z (by simp [j, hz, hz1]) y (by simp [j, J, E])
+lemma Ŷ (D : ∀ v, G.degree v ≤ 2) (x : V) (J : G.degree x = 1) :
     ∃! y, y ≠ x ∧ G.Reachable x y ∧ G.degree y = 1 := by
-  classical
   let C := G.connectedComponentMk x
-  let : Fintype C := Subtype.fintype _
+  let : ὢ C := Subtype.fintype _
   have deg (v : C) : C.toSimpleGraph.degree v = G.degree v.val := by
-    have hs : G.neighborSet v.val ⊆ C.supp := by
-      intro w hw
-      exact (ConnectedComponent.sound (show G.Adj v.val w from hw).reachable.symm).trans v.property
-    convert! degree_induce_of_neighborSet_subset (v := v) hs using 1
+    have L : G.neighborSet v.val ⊆ C.supp := by
+      intro w K
+      exact (ConnectedComponent.sound (show G.Adj v.val w from K).reachable.symm).trans v.property
+    convert! degree_induce_of_neighborSet_subset (v := v) L using 1
     unfold SimpleGraph.degree
     congr 1
     ext w
     simp only [mem_neighborFinset]
     rfl
-  let start : C := ⟨x, rfl⟩
-  obtain ⟨y, ⟨hne, hy⟩, unique⟩ := connected_other_end C.toSimpleGraph C.connected_toSimpleGraph
-    (fun v => (deg v).trans_le (bound _)) start ((deg start).trans hx)
-  refine ⟨y.val, ⟨fun e => hne (Subtype.ext e), C.reachable_of_mem_supp start.property y.property,
-    (deg y).symm.trans hy⟩, ?_⟩
+  let B : C := ⟨x, rfl⟩
+  obtain ⟨y, ⟨E, H⟩, unique⟩ := Ŝ C.toSimpleGraph C.connected_toSimpleGraph
+    (λ v => (deg v).trans_le (D _)) B ((deg B).trans J)
+  refine ⟨y.val, ⟨λ e => E (Subtype.ext e), C.reachable_of_mem_supp B.property y.property,
+    (deg y).symm.trans H⟩, ?_⟩
   rintro z ⟨hz, hr, hz1⟩
   let z' : C := ⟨z, ConnectedComponent.sound hr.symm⟩
-  exact congrArg Subtype.val (unique z' ⟨fun e => hz (congrArg Subtype.val e), (deg z').trans hz1⟩)
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset
-
+  exact Ὣ Subtype.val (unique z' ⟨λ e => hz (Ὣ Subtype.val e), (deg z').trans hz1⟩)
+end
+section
 variable {V : Type*}
-
-def route (a : V) : List V → V → Multiset (Sym2 V)
+def À (a : V) : Ὕ V → V → Ὓ (὞ V)
   | [], b => {s(a,b)}
-  | x :: xs, b => s(a,x) ::ₘ route x xs b
-
-theorem route_split (a b c : V) (xs ys : List V) :
-    route a (xs ++ b :: ys) c = route a xs b + route b ys c := by
-  induction xs generalizing a with
-  | nil => simp [route]
-  | cons x xs ih => simp [route, ih]
-
-theorem route_reverse (a b : V) (xs : List V) :
-    route a xs.reverse b = route b xs a := by
-  induction xs generalizing a b with
-  | nil => simp [route, Sym2.eq_swap]
-  | cons x xs ih =>
-    rw [List.reverse_cons, route_split, ih, route, route, add_comm, singleton_add]
+  | x :: c, b => s(a,x) ::ₘ À x c b
+lemma á (a b c : V) (f j : Ὕ V) :
+    À a (f ++ b :: j) c = À a f b + À b j c := by
+  induction f generalizing a with
+  | nil => simp [À]
+  | cons x f k => simp [À, k]
+lemma ĥ (a b : V) (f : Ὕ V) :
+    À a f.reverse b = À b f a := by
+  induction f generalizing a b with
+  | nil => simp [À, ά]
+  | cons x f j =>
+    rw [List.reverse_cons, á, j, À, À, add_comm, ᾏ]
     congr 1
-    exact Sym2.eq_swap
-
-private theorem zip_route (a b : V) (xs : List V) :
-    (List.zipWith (s(·,·)) (a :: (xs ++ [b])) (xs ++ [b]) : List (Sym2 V)) =
-      (match xs with
+    exact ά
+lemma ϱ (a b : V) (d : Ὕ V) :
+    (List.zipWith (s(·,·)) (a :: (d ++ [b])) (d ++ [b]) : Ὕ (὞ V)) =
+      (match d with
         | [] => [s(a,b)]
-        | x :: ys => s(a,x) :: List.zipWith (s(·,·)) (x :: (ys ++ [b])) (ys ++ [b])) := by
-  cases xs <;> rfl
-
-private theorem coe_zip_route (a b : V) (xs : List V) :
-    (↑(List.zipWith (s(·,·)) (a :: (xs ++ [b])) (xs ++ [b])) : Multiset (Sym2 V)) =
-      route a xs b := by
-  induction xs generalizing a with
+        | x :: g => s(a,x) :: List.zipWith (s(·,·)) (x :: (g ++ [b])) (g ++ [b])) := by
+  cases d <;> rfl
+lemma ŝ (a b : V) (j : Ὕ V) :
+    (↑(List.zipWith (s(·,·)) (a :: (j ++ [b])) (j ++ [b])) : Ὓ (὞ V)) =
+      À a j b := by
+  induction j generalizing a with
   | nil => rfl
-  | cons x xs ih => rw [zip_route]; exact congrArg (s(a,x) ::ₘ ·) (ih x)
-
-theorem realize_polygon (u : V) (xs : List V) (hs : (u :: xs).Nodup) (hl : 2 ≤ xs.length) :
-    ∃ C : Cycle (completeGraph V), C.length = xs.length + 1 ∧
-      (C.edges : Multiset (Sym2 V)) = route u xs u := by
-  have ht : (xs ++ [u]).Nodup := by
-    simp [List.nodup_append]
-    exact ⟨(List.nodup_cons.mp hs).2, fun _ h e => (List.nodup_cons.mp hs).1 (e ▸ h)⟩
-  have chain : (u :: (xs ++ [u])).IsChain (completeGraph V).Adj := by
-    cases xs with
-    | nil => simp at hl
-    | cons x xs =>
+  | cons x j k => rw [ϱ]; exact Ὣ (s(a,x) ::ₘ ·) (k x)
+lemma ã (u : V) (B : Ὕ V) (G : (u :: B).Nodup) (K : 2 ≤ B.length) :
+    ∃ C : ὥ (ὤ V), C.length = B.length + 1 ∧
+      (C.edges : Ὓ (὞ V)) = À u B u := by
+  have J : (B ++ [u]).Nodup := by
+    simp [ὸ]
+    exact ⟨(ᾅ.mp G).2, λ _ h e => (ᾅ.mp G).1 (e ▸ h)⟩
+  have E : (u :: (B ++ [u])).IsChain (ὤ V).Adj := by
+    cases B with
+    | nil => simp at K
+    | cons x B =>
       apply List.isChain_cons_cons.mpr
-      exact ⟨fun e => (List.nodup_cons.mp hs).1 (List.mem_cons.mpr (Or.inl e)), ht.isChain⟩
-  let p := Walk.ofSupport (u :: (xs ++ [u])) (by simp) chain
-  let q : (completeGraph V).Walk u u := p.copy rfl (by simp)
-  have hsup : q.support = u :: (xs ++ [u]) := by rw [show q.support = p.support from Walk.support_copy .., Walk.support_ofSupport]
-  have hlen : q.length = xs.length + 1 := by
+      exact ⟨λ e => (ᾅ.mp G).1 (ᾈ.mpr (Or.inl e)), J.isChain⟩
+  let p := Walk.ofSupport (u :: (B ++ [u])) (by simp) E
+  let q : (ὤ V).Walk u u := p.copy rfl (by simp)
+  have D : q.support = u :: (B ++ [u]) := by rw [show q.support = p.support from Walk.support_copy .., Walk.support_ofSupport]
+  have F : q.length = B.length + 1 := by
     have h := q.length_support
-    rw [hsup] at h
+    rw [D] at h
     simp at h
     omega
-  have cyc : q.IsCycle := by
+  have H : q.IsCycle := by
     apply Walk.isCycle_iff_isPath_tail_and_le_length.mpr
     refine ⟨?_, by omega⟩
     rw [Walk.isPath_def, q.support_tail_of_not_nil (Walk.not_nil_iff_lt_length.mpr (by omega)),
-      hsup, List.tail_cons]
-    exact ht
-  refine ⟨⟨u, q, cyc⟩, hlen, ?_⟩
-  change (q.edges : Multiset (Sym2 V)) = _
-  rw [Walk.edges_eq_zipWith_support, hsup, List.tail_cons, coe_zip_route]
-
-theorem read_polygon [DecidableEq V] (C : Cycle (completeGraph V)) (u : V)
-    (hu : u ∈ C.walk.support) :
-    ∃ xs : List V, (u :: xs).Nodup ∧ 2 ≤ xs.length ∧
-      C.length = xs.length + 1 ∧ (C.edges : Multiset (Sym2 V)) = route u xs u ∧
-      ∀ x, x ∈ u :: xs ↔ x ∈ C.walk.support := by
-  let p := C.walk.rotate u hu
-  have h := C.isCycle.rotate hu
+      D, List.tail_cons]
+    exact J
+  refine ⟨⟨u, q, H⟩, F, ?_⟩
+  change (q.edges : Ὓ (὞ V)) = _
+  rw [Walk.edges_eq_zipWith_support, D, List.tail_cons, ŝ]
+lemma í [ὡ V] (C : ὥ (ὤ V)) (u : V)
+    (B : u ∈ C.walk.support) :
+    ∃ j : Ὕ V, (u :: j).Nodup ∧ 2 ≤ j.length ∧
+      C.length = j.length + 1 ∧ (C.edges : Ὓ (὞ V)) = À u j u ∧
+      ∀ x, x ∈ u :: j ↔ x ∈ C.walk.support := by
+  let p := C.walk.rotate u B
+  have h := C.isCycle.rotate B
   change p.IsCycle at h
-  let xs := p.tail.support.dropLast
-  have eqs : p.support = u :: (xs ++ [u]) := by
+  let j := p.tail.support.dropLast
+  have A : p.support = u :: (j ++ [u]) := by
     rw [← p.cons_tail_support, ← p.support_tail_of_not_nil h.not_nil, ← p.tail.dropLast_support_concat]
-  have hn := h.nodup_dropLast_support
-  rw [eqs, ← List.cons_append, List.dropLast_concat] at hn
-  have hl : C.length = xs.length + 1 := by
+  have D := h.nodup_dropLast_support
+  rw [A, ← List.cons_append, List.dropLast_concat] at D
+  have E : C.length = j.length + 1 := by
     have e := p.length_support
-    rw [eqs] at e
+    rw [A] at e
     change C.walk.length = _
     simpa [p, Nat.add_assoc] using e.symm
-  have h3 := C.isCycle.three_le_length
-  change 3 ≤ C.length at h3
-  refine ⟨xs, hn, by omega, hl, ?_, ?_⟩
-  · change (C.walk.edges : Multiset (Sym2 V)) = _
-    rw [← Multiset.coe_eq_coe.mpr (C.walk.rotate_edges u hu).perm]
-    change (p.edges : Multiset (Sym2 V)) = _
-    rw [Walk.edges_eq_zipWith_support, eqs, List.tail_cons, coe_zip_route]
+  have F := C.isCycle.three_le_length
+  change 3 ≤ C.length at F
+  refine ⟨j, D, by omega, E, ?_, ?_⟩
+  · change (C.walk.edges : Ὓ (὞ V)) = _
+    rw [← Multiset.coe_eq_coe.mpr (C.walk.rotate_edges u B).perm]
+    change (p.edges : Ὓ (὞ V)) = _
+    rw [Walk.edges_eq_zipWith_support, A, List.tail_cons, ŝ]
   · intro x
-    rw [← C.walk.mem_support_rotate_iff u hu]
+    rw [← C.walk.mem_support_rotate_iff u B]
     change _ ↔ x ∈ p.support
-    simp [eqs, or_comm]
-
-theorem switch_two_arcs (u v : V) (A B : List V) (h : (u :: (A ++ v :: B)).Nodup)
-    (hl : 2 ≤ (A ++ v :: B).length) (i j : Bool) :
-    ∃ C : Cycle (completeGraph V), C.length = (A ++ v :: B).length + 1 ∧
-      (C.edges : Multiset (Sym2 V)) =
-        (if i then route v A u else route u A v) +
-        (if j then route u B v else route v B u) := by
-  let orient (flag : Bool) (xs : List V) := if flag then xs.reverse else xs
-  have perm (flag : Bool) (xs : List V) : (orient flag xs).Perm xs := by
-    cases flag <;> simp [orient]
-  have hp := (perm i A).append ((perm j B).cons v)
-  obtain ⟨C, hlen, he⟩ := realize_polygon u _ (((hp.cons u).nodup_iff).mpr h)
-    (hp.length_eq.symm ▸ hl)
-  refine ⟨C, hlen.trans (congrArg (· + 1) hp.length_eq), ?_⟩
-  rw [he, route_split]
-  cases i <;> cases j <;> simp [orient, route_reverse]
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open Multiset SimpleGraph
-
-variable {V : Type*} [DecidableEq V]
-
-def Outside (u v x : V) : Prop := x ≠ u ∧ x ≠ v
-
-instance (u v x : V) : Decidable (Outside u v x) := inferInstanceAs (Decidable (_ ∧ _))
-
-def incidence (u v x : V) (E : Multiset (Sym2 V)) : ℕ :=
-  if Outside u v x then E.count s(u,x) + E.count s(v,x) else 0
-
-theorem incidence_add (u v x : V) (E F : Multiset (Sym2 V)) :
-    incidence u v x (E + F) = incidence u v x E + incidence u v x F := by
-  by_cases h : Outside u v x <;> simp [incidence, h]
+    simp [A, or_comm]
+lemma ΢ (u v : V) (A B : Ὕ V) (h : (u :: (A ++ v :: B)).Nodup)
+    (H : 2 ≤ (A ++ v :: B).length) (i j : ὠ) :
+    ∃ C : ὥ (ὤ V), C.length = (A ++ v :: B).length + 1 ∧
+      (C.edges : Ὓ (὞ V)) =
+        (if i then À v A u else À u A v) +
+        (if j then À u B v else À v B u) := by
+  let k (z : ὠ) (E : Ὕ V) := if z then E.reverse else E
+  have D (z : ὠ) (E : Ὕ V) : (k z E).Perm E := by
+    cases z <;> simp [k]
+  have G := (D i A).append ((D j B).cons v)
+  obtain ⟨C, F, J⟩ := ã u _ (((G.cons u).nodup_iff).mpr h)
+    (G.length_eq.symm ▸ H)
+  refine ⟨C, F.trans (Ὣ (· + 1) G.length_eq), ?_⟩
+  rw [J, á]
+  cases i <;> cases j <;> simp [k, ĥ]
+end
+section
+variable {V : Type*} [ὡ V]
+def Å (u v x : V) : Prop := x ≠ u ∧ x ≠ v
+instance (u v x : V) : Decidable (Å u v x) := inferInstanceAs (Decidable (_ ∧ _))
+def Ã (u v x : V) (E : Ὓ (὞ V)) : ℕ :=
+  if Å u v x then E.count s(u,x) + E.count s(v,x) else 0
+lemma å (u v x : V) (E F : Ὓ (὞ V)) :
+    Ã u v x (E + F) = Ã u v x E + Ã u v x F := by
+  by_cases h : Å u v x <;> simp [Ã, h]
   omega
-
-private theorem incidence_cross {u v a x : V} (hne : u ≠ v)
-    (ha : a = u ∨ a = v) (hx : Outside u v x) (t : V) :
-    incidence u v t {s(a,x)} = if x = t then 1 else 0 := by
-  rcases ha with rfl | rfl <;> unfold Outside at hx <;>
-    simp [incidence, Outside, count_singleton, hne, Ne.symm hne] <;> grind
-
-private theorem incidence_same {u v a b : V}
-    (h : (Outside u v a ∧ Outside u v b) ∨
+lemma ĺ {u v a x : V} (j : u ≠ v)
+    (q : a = u ∨ a = v) (k : Å u v x) (t : V) :
+    Ã u v t {s(a,x)} = if x = t then 1 else 0 := by
+  rcases q with rfl | rfl <;> unfold Å at k <;>
+    simp [Ã, Å, count_singleton, j, Ne.symm j] <;> grind
+lemma ŉ {u v a b : V}
+    (h : (Å u v a ∧ Å u v b) ∨
       ((a = u ∨ a = v) ∧ (b = u ∨ b = v))) (t : V) :
-    incidence u v t {s(a,b)} = 0 := by
-  simp [incidence, Outside, count_singleton]
-  unfold Outside at h
+    Ã u v t {s(a,b)} = 0 := by
+  simp [Ã, Å, count_singleton]
+  unfold Å at h
   grind
-
-private def inner (x : V) : List V → Multiset (Sym2 V)
+def Ă (x : V) : Ὕ V → Ὓ (὞ V)
   | [] => 0
-  | y :: ys => s(x,y) ::ₘ inner y ys
-
-omit [DecidableEq V] in
-private theorem ends_inner (a b x : V) (ys : List V) :
-    route a (x :: ys) b =
-      {s(a,x)} + {s(b,(x :: ys).getLast (by simp))} + inner x ys := by
-  induction ys generalizing a x with
-  | nil => simp [route, inner, Sym2.eq_swap]
-  | cons y ys ih =>
-    rw [route, ih x y]
-    simp [inner, add_comm]
-
-structure EdgeRule (u v : V) (S : Set V) (f : Sym2 V → Sym2 V) : Prop where
-  fixed (a b : V) : ((Outside u v a ∧ Outside u v b) ∨
+  | y :: a => s(x,y) ::ₘ Ă y a
+omit [ὡ V] in
+lemma Ś (a b x : V) (f : Ὕ V) :
+    À a (x :: f) b =
+      {s(a,x)} + {s(b,(x :: f).getLast (by simp))} + Ă x f := by
+  induction f generalizing a x with
+  | nil => simp [À, Ă, ά]
+  | cons y f j =>
+    rw [À, j x y]
+    simp [Ă, add_comm]
+structure Ľ (u v : V) (S : Set V) (f : ὞ V → ὞ V) : Prop where
+  Ὀ (a b : V) : ((Å u v a ∧ Å u v b) ∨
     ((a = u ∨ a = v) ∧ (b = u ∨ b = v))) → f s(a,b) = s(a,b)
-  flip (a x : V) : (a = u ∨ a = v) → Outside u v x →
+  Ὁ (a x : V) : (a = u ∨ a = v) → Å u v x →
     x ∈ S → f s(a,x) = s(Equiv.swap u v a,x)
-  keep (a x : V) : (a = u ∨ a = v) → Outside u v x →
+  Ὂ (a x : V) : (a = u ∨ a = v) → Å u v x →
     x ∉ S → f s(a,x) = s(a,x)
-
-private theorem inner_fixed {u v x : V} {S : Set V} {f : Sym2 V → Sym2 V}
-    (rule : EdgeRule u v S f) (ys : List V) (h : ∀ t ∈ x :: ys, Outside u v t) :
-    (inner x ys).map f = inner x ys := by
-  induction ys generalizing x with
-  | nil => simp [inner]
-  | cons y ys ih =>
-    simp only [inner, map_cons]
-    rw [rule.fixed x y (Or.inl ⟨h _ (by simp), h _ (by simp)⟩),
-      ih (fun t ht => h t (List.mem_cons_of_mem _ ht))]
-
-private theorem inner_incidence {u v x : V} (t : V) (ys : List V)
-    (h : ∀ k ∈ x :: ys, Outside u v k) : incidence u v t (inner x ys) = 0 := by
-  induction ys generalizing x with
-  | nil => simp [inner, incidence]
-  | cons y ys ih =>
-    rw [inner, ← singleton_add, incidence_add,
-      incidence_same (Or.inl ⟨h _ (by simp), h _ (by simp)⟩),
-      ih (fun k hk => h k (List.mem_cons_of_mem _ hk)), zero_add]
-
-def compatible (S : Set V) (ps : List (V × V)) : Prop :=
-  ∀ p ∈ ps, p.1 ∈ S ↔ p.2 ∈ S
-
-theorem arc_pairs {u v : V} (hne : u ≠ v) (a b : V) (ha : a = u ∨ a = v)
-    (hb : b = u ∨ b = v) (xs : List V) (outside : ∀ t ∈ xs, Outside u v t) :
-    ∃ ps : List (V × V),
-      (∀ t, (pins ps).count t = incidence u v t (route a xs b)) ∧
-      ∀ (S : Set V) (f : Sym2 V → Sym2 V), EdgeRule u v S f → compatible S ps →
-        ∃ i : Bool, (route a xs b).map f =
-          if i then route (Equiv.swap u v a) xs (Equiv.swap u v b) else route a xs b := by
-  cases xs with
+lemma Γ {u v x : V} {S : Set V} {f : ὞ V → ὞ V}
+    (k : Ľ u v S f) (j : Ὕ V) (h : ∀ t ∈ x :: j, Å u v t) :
+    (Ă x j).map f = Ă x j := by
+  induction j generalizing x with
+  | nil => simp [Ă]
+  | cons y j q =>
+    simp only [Ă, map_cons]
+    rw [k.Ὀ x y (Or.inl ⟨h _ (by simp), h _ (by simp)⟩),
+      q (λ t A => h t (ώ _ A))]
+lemma Ψ {u v x : V} (t : V) (f : Ὕ V)
+    (h : ∀ k ∈ x :: f, Å u v k) : Ã u v t (Ă x f) = 0 := by
+  induction f generalizing x with
+  | nil => simp [Ă, Ã]
+  | cons y f j =>
+    rw [Ă, ← ᾏ, å,
+      ŉ (Or.inl ⟨h _ (by simp), h _ (by simp)⟩),
+      j (λ k q => h k (ώ _ q)), zero_add]
+def į (S : Set V) (a : Ὕ (V × V)) : Prop :=
+  ∀ p ∈ a, p.1 ∈ S ↔ p.2 ∈ S
+lemma ŵ {u v : V} (D : u ≠ v) (a b : V) (G : a = u ∨ a = v)
+    (F : b = u ∨ b = v) (A : Ὕ V) (j : ∀ t ∈ A, Å u v t) :
+    ∃ ps : Ὕ (V × V),
+      (∀ t, (û ps).count t = Ã u v t (À a A b)) ∧
+      ∀ (S : Set V) (f : ὞ V → ὞ V), Ľ u v S f → į S ps →
+        ∃ i : ὠ, (À a A b).map f =
+          if i then À (Equiv.swap u v a) A (Equiv.swap u v b) else À a A b := by
+  cases A with
   | nil =>
-    refine ⟨[], fun t => ?_, fun S f rule _ => ⟨false, ?_⟩⟩
-    · simp [route, pins, incidence_same (Or.inr ⟨ha, hb⟩)]
-    · simp [route, rule.fixed a b (Or.inr ⟨ha, hb⟩)]
-  | cons x ys =>
-    let y := (x :: ys).getLast (by simp)
-    have hx := outside x (by simp)
-    have hy := outside y (List.getLast_mem _)
+    refine ⟨[], λ t => ?_, λ S f k _ => ⟨false, ?_⟩⟩
+    · simp [À, û, ŉ (Or.inr ⟨G, F⟩)]
+    · simp [À, k.Ὀ a b (Or.inr ⟨G, F⟩)]
+  | cons x H =>
+    let y := (x :: H).getLast (by simp)
+    have K := j x (by simp)
+    have J := j y (List.getLast_mem _)
     refine ⟨[(x,y)], ?_, ?_⟩
     · intro t
-      rw [ends_inner, incidence_add, incidence_add, incidence_cross hne ha hx,
-        incidence_cross hne hb hy, inner_incidence t ys outside]
-      by_cases e : x = t <;> by_cases e' : y = t <;> simp_all [pins, y]
-    · intro S f rule hp
-      have hxy : x ∈ S ↔ y ∈ S := hp (x,y) (by simp)
-      by_cases sel : x ∈ S
+      rw [Ś, å, å, ĺ D G K,
+        ĺ D F J, Ψ t H j]
+      by_cases e : x = t <;> by_cases e' : y = t <;> simp_all [û, y]
+    · intro S f k M
+      have C : x ∈ S ↔ y ∈ S := M (x,y) (by simp)
+      by_cases z : x ∈ S
       · refine ⟨true, ?_⟩
-        simp only [if_true, ends_inner, Multiset.map_add, map_singleton]
-        rw [rule.flip a x ha hx sel, rule.flip b y hb hy (hxy.mp sel),
-          inner_fixed rule ys outside]
+        simp only [if_true, Ś, ᾍ, map_singleton]
+        rw [k.Ὁ a x G K z, k.Ὁ b y F J (C.mp z),
+          Γ k H j]
       · refine ⟨false, ?_⟩
-        simp only [Bool.false_eq_true, if_false, ends_inner, Multiset.map_add, map_singleton]
-        rw [rule.keep a x ha hx sel, rule.keep b y hb hy (fun h => sel (hxy.mpr h)),
-          inner_fixed rule ys outside]
-
-def CyclePairs (u v : V) (C : Cycle (completeGraph V)) (ps : List (V × V)) : Prop :=
-  (∀ t, (pins ps).count t = incidence u v t (C.edges : Multiset (Sym2 V))) ∧
-  ∀ (S : Set V) (f : Sym2 V → Sym2 V), EdgeRule u v S f → compatible S ps →
-    ∃ C' : Cycle (completeGraph V), C'.length = C.length ∧
-      (C'.edges : Multiset (Sym2 V)) = (C.edges : Multiset (Sym2 V)).map f
-
-private theorem cycle_pairs_rooted {u v a b : V} (hne : u ≠ v)
-    (order : (a = u ∧ b = v) ∨ (a = v ∧ b = u)) (C : Cycle (completeGraph V))
-    (ha : a ∈ C.walk.support) : ∃ ps, CyclePairs u v C ps := by
-  have pa : a = u ∨ a = v := by tauto
-  have pb : b = u ∨ b = v := by tauto
-  have swapA : Equiv.swap u v a = b := by rcases order with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;> simp
-  have swapB : Equiv.swap u v b = a := by rcases order with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;> simp
-  obtain ⟨xs, nd, sz, len, ed, _⟩ := read_polygon C a ha
-  by_cases present : b ∈ xs
-  · obtain ⟨A, B, rfl⟩ := List.mem_iff_append.mp present
-    have extA : ∀ t ∈ A, Outside u v t := by
-      simp [List.nodup_append] at nd
-      unfold Outside
+        simp only [Bool.false_eq_true, if_false, Ś, ᾍ, map_singleton]
+        rw [k.Ὂ a x G K z, k.Ὂ b y F J (λ h => z (C.mpr h)),
+          Γ k H j]
+def ι (u v : V) (C : ὥ (ὤ V)) (b : Ὕ (V × V)) : Prop :=
+  (∀ t, (û b).count t = Ã u v t (C.edges : Ὓ (὞ V))) ∧
+  ∀ (S : Set V) (f : ὞ V → ὞ V), Ľ u v S f → į S b →
+    ∃ C' : ὥ (ὤ V), C'.length = C.length ∧
+      (C'.edges : Ὓ (὞ V)) = (C.edges : Ὓ (὞ V)).map f
+lemma Ġ {u v a b : V} (J : u ≠ v)
+    (ὖ : (a = u ∧ b = v) ∨ (a = v ∧ b = u)) (C : ὥ (ὤ V))
+    (ᾞ : a ∈ C.walk.support) : ∃ M, ι u v C M := by
+  have U : a = u ∨ a = v := by tauto
+  have ᾙ : b = u ∨ b = v := by tauto
+  have G : Equiv.swap u v a = b := by rcases ὖ with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;> simp
+  have H : Equiv.swap u v b = a := by rcases ὖ with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ <;> simp
+  obtain ⟨T, N, ᾘ, P, K, _⟩ := í C a ᾞ
+  by_cases D : b ∈ T
+  · obtain ⟨A, B, rfl⟩ := List.mem_iff_append.mp D
+    have R : ∀ t ∈ A, Å u v t := by
+      simp [ὸ] at N
+      unfold Å
       grind
-    have extB : ∀ t ∈ B, Outside u v t := by
-      simp [List.nodup_append] at nd
-      unfold Outside
+    have Q : ∀ t ∈ B, Å u v t := by
+      simp [ὸ] at N
+      unfold Å
       grind
-    obtain ⟨ps, hp, sp⟩ := arc_pairs hne a b pa pb A extA
-    obtain ⟨qs, hq, sq⟩ := arc_pairs hne b a pb pa B extB
-    rw [route_split] at ed
-    refine ⟨ps ++ qs, ?_, ?_⟩
+    obtain ⟨M, X, W⟩ := ŵ J a b U ᾙ A R
+    obtain ⟨ᾛ, ᾜ, ᾚ⟩ := ŵ J b a ᾙ U B Q
+    rw [á] at K
+    refine ⟨M ++ ᾛ, ?_, ?_⟩
     · intro t
-      rw [ed, incidence_add, ← hp, ← hq]
-      simp [pins]
-    · intro S f rule comp
-      obtain ⟨i, hi⟩ := sp S f rule (fun p h => comp p (List.mem_append_left _ h))
-      obtain ⟨j, hj⟩ := sq S f rule (fun p h => comp p (List.mem_append_right _ h))
-      obtain ⟨C', hl, he⟩ := switch_two_arcs a b A B nd sz i j
-      refine ⟨C', hl.trans len.symm, ?_⟩
-      rw [ed, Multiset.map_add, hi, hj, swapA, swapB, he]
-  · have ext : ∀ t ∈ xs, Outside u v t := by
-      have := (List.nodup_cons.mp nd).1
-      unfold Outside
+      rw [K, å, ← X, ← ᾜ]
+      simp [û]
+    · intro S f F comp
+      obtain ⟨i, Z⟩ := W S f F (λ p h => comp p (List.mem_append_left _ h))
+      obtain ⟨j, ᾝ⟩ := ᾚ S f F (λ p h => comp p (List.mem_append_right _ h))
+      obtain ⟨ᾗ, Y, ᾖ⟩ := ΢ a b A B N ᾘ i j
+      refine ⟨ᾗ, Y.trans P.symm, ?_⟩
+      rw [K, ᾍ, Z, ᾝ, G, H, ᾖ]
+  · have ext : ∀ t ∈ T, Å u v t := by
+      have := (ᾅ.mp N).1
+      unfold Å
       grind
-    obtain ⟨ps, hp, sp⟩ := arc_pairs hne a a pa pa xs ext
-    refine ⟨ps, fun t => ed ▸ hp t, ?_⟩
-    intro S f rule comp
-    obtain ⟨i, hi⟩ := sp S f rule comp
-    rw [ed, hi, swapA]
+    obtain ⟨M, X, W⟩ := ŵ J a a U U T ext
+    refine ⟨M, λ t => K ▸ X t, ?_⟩
+    intro S f F comp
+    obtain ⟨i, Z⟩ := W S f F comp
+    rw [K, Z, G]
     cases i with
-    | false => exact ⟨C, rfl, ed⟩
+    | false => exact ⟨C, rfl, K⟩
     | true =>
-      obtain ⟨C', hl, he⟩ := realize_polygon b xs
-        (List.nodup_cons.mpr ⟨present, (List.nodup_cons.mp nd).2⟩) sz
-      exact ⟨C', hl.trans len.symm, he⟩
-
-theorem cycle_pairs {u v : V} (hne : u ≠ v) (C : Cycle (completeGraph V)) :
-    ∃ ps, CyclePairs u v C ps := by
-  by_cases hu : u ∈ C.walk.support
-  · exact cycle_pairs_rooted hne (Or.inl ⟨rfl,rfl⟩) C hu
-  by_cases hv : v ∈ C.walk.support
-  · exact cycle_pairs_rooted hne (Or.inr ⟨rfl,rfl⟩) C hv
-  have outside (a b : V) (h : s(a,b) ∈ C.edges) : Outside u v a ∧ Outside u v b := by
+      obtain ⟨ᾗ, Y, ᾖ⟩ := ã b T
+        (ᾅ.mpr ⟨D, (ᾅ.mp N).2⟩) ᾘ
+      exact ⟨ᾗ, Y.trans P.symm, ᾖ⟩
+lemma ϧ {u v : V} (z : u ≠ v) (C : ὥ (ὤ V)) :
+    ∃ ps, ι u v C ps := by
+  by_cases B : u ∈ C.walk.support
+  · exact Ġ z (Or.inl ⟨rfl,rfl⟩) C B
+  by_cases A : v ∈ C.walk.support
+  · exact Ġ z (Or.inr ⟨rfl,rfl⟩) C A
+  have j (a b : V) (h : s(a,b) ∈ C.edges) : Å u v a ∧ Å u v b := by
     have := C.walk.fst_mem_support_of_mem_edges h
     have := C.walk.snd_mem_support_of_mem_edges h
-    unfold Outside
+    unfold Å
     grind
   refine ⟨[], ?_, ?_⟩
   · intro t
-    have h₁ : s(u,t) ∉ C.edges := fun h => (outside _ _ h).1.1 rfl
-    have h₂ : s(v,t) ∉ C.edges := fun h => (outside _ _ h).1.2 rfl
-    simp [pins, incidence, h₁, h₂]
-  · intro S f rule _
+    have h₁ : s(u,t) ∉ C.edges := λ h => (j _ _ h).1.1 rfl
+    have h₂ : s(v,t) ∉ C.edges := λ h => (j _ _ h).1.2 rfl
+    simp [û, Ã, h₁, h₂]
+  · intro S f q _
     refine ⟨C, rfl, ?_⟩
-    conv_lhs => rw [← Multiset.map_id (C.edges : Multiset (Sym2 V))]
-    apply Multiset.map_congr rfl
-    intro e he
-    induction e using Sym2.ind with
-    | h a b => exact (rule.fixed _ _ (Or.inl (outside _ _ he))).symm
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph
-
-private def incidenceGraph {V D : Type*} (label : D → V) (mate : D → D)
-    (inv : Function.Involutive mate) (free : ∀ d, mate d ≠ d) : SimpleGraph (V ⊕ D) where
+    conv_lhs => rw [← Multiset.map_id (C.edges : Ὓ (὞ V))]
+    apply ὶ rfl
+    intro e D
+    induction e using ὲ with
+    | h a b => exact (q.Ὀ _ _ (Or.inl (j _ _ D))).symm
+end
+section
+def ě {V D : Type*} (q : D → V) (k : D → D)
+    (inv : Ὠ k) (z : ∀ d, k d ≠ d) : ὣ (V ⊕ D) where
   Adj a b := match a, b with
     | .inl _, .inl _ => False
-    | .inl x, .inr d | .inr d, .inl x => label d = x
-    | .inr c, .inr d => mate c = d
+    | .inl x, .inr d | .inr d, .inl x => q d = x
+    | .inr c, .inr d => k c = d
   symm := by
     constructor
     rintro (_ | a) (_ | b) h <;> try exact h
-    change mate a = b at h
+    change k a = b at h
     subst b
     exact inv a
   loopless := by
     constructor
     rintro (_ | d)
     · exact id
-    · exact free d
-
-theorem select_pairs {V D : Type*} [Fintype V] [Fintype D] [DecidableEq V]
-    (label : D → V) (mate : D → D) (inv : Function.Involutive mate)
-    (free : ∀ d, mate d ≠ d)
-    (count : V → ℕ) (hc : ∀ v, count v = (Finset.univ.filter (label · = v)).card)
-    (bound : ∀ v, count v ≤ 2) (w : V) (hw : count w = 1) :
+    · exact z d
+lemma ϛ {V D : Type*} [ὢ V] [ὢ D] [ὡ V]
+    (k : D → V) (B : D → D) (inv : Ὠ B)
+    (E : ∀ d, B d ≠ d)
+    (count : V → ℕ) (N : ∀ v, count v = (Finset.univ.filter (k · = v)).card)
+    (C : ∀ v, count v ≤ 2) (w : V) (L : count w = 1) :
     ∃ z : V, z ≠ w ∧ count z = 1 ∧ ∃ S : Set V,
-      (∀ d, label d ∈ S ↔ label (mate d) ∈ S) ∧
+      (∀ d, k d ∈ S ↔ k (B d) ∈ S) ∧
       ∀ x, count x = 1 → (x ∈ S ↔ x = w ∨ x = z) := by
-  classical
-  let G := incidenceGraph label mate inv free
+  let G := ě k B inv E
   have left (v : V) : G.degree (.inl v) = count v := by
     have h : G.neighborFinset (.inl v) =
-        (Finset.univ.filter (label · = v)).map (Function.Embedding.inr) := by
+        (Finset.univ.filter (k · = v)).map (ὰ) := by
       ext x
-      cases x <;> rw [SimpleGraph.mem_neighborFinset] <;> simp [G, incidenceGraph]
-    rw [← G.card_neighborFinset_eq_degree, h, Finset.card_map, ← hc]
+      cases x <;> rw [SimpleGraph.mem_neighborFinset] <;> simp [G, ě]
+    rw [← G.card_neighborFinset_eq_degree, h, Finset.card_map, ← N]
   have right (d : D) : G.degree (.inr d) = 2 := by
-    have h : G.neighborFinset (.inr d) = {Sum.inl (label d), Sum.inr (mate d)} := by
+    have h : G.neighborFinset (.inr d) = {Sum.inl (k d), Sum.inr (B d)} := by
       ext x
-      cases x <;> rw [SimpleGraph.mem_neighborFinset] <;> simp [G, incidenceGraph, eq_comm]
+      cases x <;> rw [SimpleGraph.mem_neighborFinset] <;> simp [G, ě, eq_comm]
     rw [← G.card_neighborFinset_eq_degree, h]
     simp
-  have hb : ∀ v, G.degree v ≤ 2 := by
+  have P : ∀ v, G.degree v ≤ 2 := by
     rintro (x | d)
-    · exact (left x).trans_le (bound x)
+    · exact (left x).trans_le (C x)
     · exact (right d).le
-  obtain ⟨y, ⟨hne, hr, hy⟩, unique⟩ := unique_other_end G hb (.inl w) ((left w).trans hw)
+  obtain ⟨y, ⟨H, M, J⟩, unique⟩ := Ŷ G P (.inl w) ((left w).trans L)
   cases y with
-  | inr d => simp [right] at hy
+  | inr d => simp [right] at J
   | inl z =>
-    refine ⟨z, fun h => hne (congrArg Sum.inl h), (left z).symm.trans hy,
+    refine ⟨z, λ h => H (Ὣ Sum.inl h), (left z).symm.trans J,
       {x | G.Reachable (.inl w) (.inl x)}, ?_, ?_⟩
     · intro d
-      have h₁ : G.Adj (.inl (label d)) (.inr d) := rfl
-      have h₂ : G.Adj (.inr d) (.inr (mate d)) := rfl
-      have h₃ : G.Adj (.inr (mate d)) (.inl (label (mate d))) := rfl
+      have h₁ : G.Adj (.inl (k d)) (.inr d) := rfl
+      have h₂ : G.Adj (.inr d) (.inr (B d)) := rfl
+      have h₃ : G.Adj (.inr (B d)) (.inl (k (B d))) := rfl
       have h := (h₁.reachable.trans h₂.reachable).trans h₃.reachable
       exact ⟨(·.trans h), (·.trans h.symm)⟩
-    · intro x hx
+    · intro x K
       constructor
       · intro h
         by_cases e : x = w
         · exact Or.inl e
-        · exact Or.inr (Sum.inl.inj (unique (.inl x) ⟨fun q => e (Sum.inl.inj q), h,
-              (left x).trans hx⟩))
+        · exact Or.inr (Sum.inl.inj (unique (.inl x) ⟨λ q => e (Sum.inl.inj q), h,
+              (left x).trans K⟩))
       · rintro (rfl | rfl)
         · exact Reachable.rfl
-        · exact hr
-
-private def pinAt {V : Type*} (pairs : List (V × V)) (d : Fin pairs.length × Bool) : V :=
-  if d.2 then pairs[d.1].1 else pairs[d.1].2
-
-private theorem pin_fiber {V : Type*} [DecidableEq V] (pairs : List (V × V)) (v : V) :
-    (Finset.univ.filter (fun d => pinAt pairs d = v)).card = (pins pairs).count v := by
+        · exact M
+def Ϥ {V : Type*} (b : Ὕ (V × V)) (d : ᾕ b.length × ὠ) : V :=
+  if d.2 then b[d.1].1 else b[d.1].2
+lemma ϲ {V : Type*} [ὡ V] (j : Ὕ (V × V)) (v : V) :
+    (Finset.univ.filter (λ d => Ϥ j d = v)).card = (û j).count v := by
   rw [Finset.card_filter, Fintype.sum_prod_type]
-  induction pairs with
-  | nil => simp [pins]
-  | cons p ps ih =>
-    erw [Fin.sum_univ_succ (n := ps.length) (fun x => ∑ y : Bool, if pinAt (p :: ps) (x, y) = v then 1 else 0)]
-    simp only [pinAt, Fin.getElem_fin, List.getElem_cons_succ, Fin.val_succ,
-      Fin.val_zero, List.getElem_cons_zero] at ih ⊢
-    rw [ih]
+  induction j with
+  | nil => simp [û]
+  | cons p k q =>
+    erw [Fin.sum_univ_succ (n := k.length) (λ x => ∑ y : ὠ, if Ϥ (p :: k) (x, y) = v then 1 else 0)]
+    simp only [Ϥ, Fin.getElem_fin, List.getElem_cons_succ, Fin.val_succ,
+      Fin.val_zero, List.getElem_cons_zero] at q ⊢
+    rw [q]
     by_cases h₁ : p.1 = v <;> by_cases h₂ : p.2 = v <;>
-      simp [pins, h₁, h₂] <;> omega
-
-theorem select_from_list {V : Type*} [Fintype V] [DecidableEq V] (pairs : List (V × V))
-    (bound : ∀ x, (pins pairs).count x ≤ 2) (w : V) (hw : (pins pairs).count w = 1) :
-    ∃ z, z ≠ w ∧ (pins pairs).count z = 1 ∧ ∃ S : Set V,
-      (∀ p ∈ pairs, p.1 ∈ S ↔ p.2 ∈ S) ∧
-      ∀ x, (pins pairs).count x = 1 → (x ∈ S ↔ x = w ∨ x = z) := by
-  let mate (d : Fin pairs.length × Bool) := (d.1, !d.2)
-  obtain ⟨z, hne, hz, S, hp, hs⟩ := select_pairs (pinAt pairs) mate
+      simp [û, h₁, h₂] <;> omega
+lemma Ÿ {V : Type*} [ὢ V] [ὡ V] (j : Ὕ (V × V))
+    (q : ∀ x, (û j).count x ≤ 2) (w : V) (B : (û j).count w = 1) :
+    ∃ z, z ≠ w ∧ (û j).count z = 1 ∧ ∃ S : Set V,
+      (∀ p ∈ j, p.1 ∈ S ↔ p.2 ∈ S) ∧
+      ∀ x, (û j).count x = 1 → (x ∈ S ↔ x = w ∨ x = z) := by
+  let k (d : ᾕ j.length × ὠ) := (d.1, !d.2)
+  obtain ⟨z, v, A, S, D, C⟩ := ϛ (Ϥ j) k
     (by rintro ⟨i,b⟩; cases b <;> rfl)
-    (by rintro ⟨i,b⟩; cases b <;> simp [mate]) _ (fun x => (pin_fiber pairs x).symm)
-    bound w hw
-  refine ⟨z, hne, hz, S, ?_, hs⟩
+    (by rintro ⟨i,b⟩; cases b <;> simp [k]) _ (λ x => (ϲ j x).symm)
+    q w B
+  refine ⟨z, v, A, S, ?_, C⟩
   intro p h
-  obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem h
-  exact hp (⟨i, hi⟩, true)
-
-open Multiset
-
-variable {V : Type*} [DecidableEq V]
-
-private theorem family_pairs {u v : V} (hne : u ≠ v) (P : Family V) :
-    ∃ ps : List (V × V), (∀ x, (pins ps).count x = incidence u v x (covered P)) ∧
-      ∀ (S : Set V) (f : Sym2 V → Sym2 V), EdgeRule u v S f → compatible S ps →
-        ∃ P' : Family V, P'.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-          covered P' = (covered P).map f := by
-  induction P using Multiset.induction_on with
-  | empty => exact ⟨[], by simp [pins, incidence, covered], fun _ _ _ _ => ⟨0, by simp, by simp [covered]⟩⟩
-  | cons C P ih =>
-    obtain ⟨ps, hc, sc⟩ := cycle_pairs hne C
-    obtain ⟨qs, hp, sp⟩ := ih
-    refine ⟨ps ++ qs, ?_, ?_⟩
+  obtain ⟨i, G, rfl⟩ := List.getElem_of_mem h
+  exact D (⟨i, G⟩, true)
+variable {V : Type*} [ὡ V]
+lemma ϟ {u v : V} (A : u ≠ v) (P : Ì V) :
+    ∃ k : Ὕ (V × V), (∀ x, (û k).count x = Ã u v x (Â P)) ∧
+      ∀ (S : Set V) (f : ὞ V → ὞ V), Ľ u v S f → į S k →
+        ∃ z : Ì V, z.map ὦ = P.map ὦ ∧
+          Â z = (Â P).map f := by
+  induction P using ί with
+  | empty => exact ⟨[], by simp [û, Ã, Â], λ _ _ _ _ => ⟨0, by simp, by simp [Â]⟩⟩
+  | cons C P K =>
+    obtain ⟨k, N, J⟩ := ϧ A C
+    obtain ⟨G, M, H⟩ := K
+    refine ⟨k ++ G, ?_, ?_⟩
     · intro x
-      simp only [covered, cons_bind, incidence_add, ← hc, show incidence u v x
-        (P.bind fun c => (c.edges : Multiset (Sym2 V))) = (pins qs).count x from (hp x).symm]
-      simp [pins]
-    · intro S f rule comp
-      obtain ⟨C', hC', eC'⟩ := sc S f rule (fun p h => comp p (List.mem_append_left _ h))
-      obtain ⟨P', hP', eP'⟩ := sp S f rule (fun p h => comp p (List.mem_append_right _ h))
-      exact ⟨C' ::ₘ P', by simp [hC', hP'], by
-        simp only [covered, cons_bind, Multiset.map_add] at *
-        rw [eC', eP']⟩
-
-noncomputable def edgeSwap (u v : V) (S : Set V) (e : Sym2 V) : Sym2 V := by
-  classical
-  exact if ∃ x ∈ e, Outside u v x ∧ x ∈ S then e.map (Equiv.swap u v) else e
-
-theorem edgeSwap_rule (u v : V) (S : Set V) : EdgeRule u v S (edgeSwap u v S) := by
-  classical
+      simp only [Â, cons_bind, å, ← N, show Ã u v x
+        (P.bind λ c => (c.edges : Ὓ (὞ V))) = (û G).count x from (M x).symm]
+      simp [û]
+    · intro S f j comp
+      obtain ⟨Q, D, F⟩ := J S f j (λ p h => comp p (List.mem_append_left _ h))
+      obtain ⟨z, B, E⟩ := H S f j (λ p h => comp p (List.mem_append_right _ h))
+      exact ⟨Q ::ₘ z, by simp [D, B], by
+        simp only [Â, cons_bind, ᾍ] at *
+        rw [F, E]⟩
+noncomputable def Ô (u v : V) (S : Set V) (e : ὞ V) : ὞ V := by
+  exact if ∃ x ∈ e, Å u v x ∧ x ∈ S then e.map (Equiv.swap u v) else e
+lemma é (u v : V) (S : Set V) : Ľ u v S (Ô u v S) := by
   constructor
   · intro a b h
-    rcases h with ⟨ha, hb⟩ | ⟨ha, hb⟩
-    · simp [edgeSwap, Equiv.swap_apply_of_ne_of_ne ha.1 ha.2, Equiv.swap_apply_of_ne_of_ne hb.1 hb.2]
-    · rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> simp [edgeSwap, Outside]
-  · intro a x ha hx hs
-    rw [edgeSwap, if_pos ⟨x, Sym2.mem_mk_right .., hx, hs⟩, Sym2.map_mk,
-      Equiv.swap_apply_of_ne_of_ne hx.1 hx.2]
-  · intro a x ha hx hs
-    rw [edgeSwap, if_neg]
-    rintro ⟨t, ht, ht', st⟩
-    rcases Sym2.mem_iff.mp ht with rfl | rfl
-    · rcases ha with rfl | rfl <;> simp [Outside] at ht'
-    · exact hs st
-
-theorem edgeSwap_involutive (u v : V) (S : Set V) :
-    Function.Involutive (edgeSwap u v S) := by
-  classical
+    rcases h with ⟨d, q⟩ | ⟨d, q⟩
+    · simp [Ô, έ d.1 d.2, έ q.1 q.2]
+    · rcases d with rfl | rfl <;> rcases q with rfl | rfl <;> simp [Ô, Å]
+  · intro a x d j A
+    rw [Ô, if_pos ⟨x, Sym2.mem_mk_right .., j, A⟩, Sym2.map_mk,
+      έ j.1 j.2]
+  · intro a x d j A
+    rw [Ô, if_neg]
+    rintro ⟨t, C, z, B⟩
+    rcases Sym2.mem_iff.mp C with rfl | rfl
+    · rcases d with rfl | rfl <;> simp [Å] at z
+    · exact A B
+lemma ś (u v : V) (S : Set V) :
+    Ὠ (Ô u v S) := by
   let g := Equiv.swap u v
-  have outside (x : V) : Outside u v (g x) ↔ Outside u v x := by
+  have k (x : V) : Å u v (g x) ↔ Å u v x := by
     by_cases e : x = u
-    · simp [g, e, Outside]
-    by_cases e' : x = v
-    · simp [g, e', Outside]
-    simp [g, Equiv.swap_apply_of_ne_of_ne e e']
+    · simp [g, e, Å]
+    by_cases D : x = v
+    · simp [g, D, Å]
+    simp [g, έ e D]
   intro e
-  let sel (e : Sym2 V) := ∃ x ∈ e, Outside u v x ∧ x ∈ S
-  have he : sel (e.map g) ↔ sel e := by
+  let z (e : ὞ V) := ∃ x ∈ e, Å u v x ∧ x ∈ S
+  have G : z (e.map g) ↔ z e := by
     constructor
-    · rintro ⟨x, hx, ho, hs⟩
-      obtain ⟨y, hy, rfl⟩ := Sym2.mem_map.mp hx
-      have h := (outside y).mp ho
-      exact ⟨y, hy, h, by simpa [g, Equiv.swap_apply_of_ne_of_ne h.1 h.2] using hs⟩
-    · rintro ⟨x, hx, ho, hs⟩
-      exact ⟨x, Sym2.mem_map.mpr ⟨x, hx, Equiv.swap_apply_of_ne_of_ne ho.1 ho.2⟩, ho, hs⟩
-  by_cases h : sel e
-  · have step : edgeSwap u v S e = e.map g := if_pos h
-    rw [step, edgeSwap, if_pos (he.mpr h)]
-    induction e using Sym2.ind with
+    · rintro ⟨x, B, A, C⟩
+      obtain ⟨y, F, rfl⟩ := Sym2.mem_map.mp B
+      have h := (k y).mp A
+      exact ⟨y, F, h, by simpa [g, έ h.1 h.2] using C⟩
+    · rintro ⟨x, B, A, C⟩
+      exact ⟨x, Sym2.mem_map.mpr ⟨x, B, έ A.1 A.2⟩, A, C⟩
+  by_cases h : z e
+  · have j : Ô u v S e = e.map g := if_pos h
+    rw [j, Ô, if_pos (G.mpr h)]
+    induction e using ὲ with
     | h a b => simp [g]
-  · have step : edgeSwap u v S e = e := if_neg h
-    rw [step, step]
-
-theorem switch_count {u v : V} (S : Set V) (E : Multiset (Sym2 V)) (e : Sym2 V) :
-    (E.map (edgeSwap u v S)).count e = E.count (edgeSwap u v S e) := by
-  let f := edgeSwap u v S
-  have inv := edgeSwap_involutive u v S
-  exact (congrArg (fun k => (E.map f).count k) (inv e)).symm.trans
+  · have j : Ô u v S e = e := if_neg h
+    rw [j, j]
+lemma ĳ {u v : V} (S : Set V) (E : Ὓ (὞ V)) (e : ὞ V) :
+    (E.map (Ô u v S)).count e = E.count (Ô u v S e) := by
+  let f := Ô u v S
+  have inv := ś u v S
+  exact (Ὣ (λ k => (E.map f).count k) (inv e)).symm.trans
     (count_map_eq_count' f E inv.injective (f e))
-
-private theorem equal_swap_image {u v : V} (E : Multiset (Sym2 V)) (hE : E.Nodup)
-    (S T : Set V) (same : ∀ x, incidence u v x E = 1 → (x ∈ S ↔ x ∈ T)) :
-    E.map (edgeSwap u v S) = E.map (edgeSwap u v T) := by
-  classical
-  let rS := edgeSwap_rule u v S
-  let rT := edgeSwap_rule u v T
-  have cross (a x : V) (ha : a = u ∨ a = v) (hx : Outside u v x) :
-      E.count (edgeSwap u v S s(a,x)) = E.count (edgeSwap u v T s(a,x)) := by
-    by_cases e : incidence u v x E = 1
+lemma Ζ {u v : V} (E : Ὓ (὞ V)) (G : E.Nodup)
+    (S T : Set V) (A : ∀ x, Ã u v x E = 1 → (x ∈ S ↔ x ∈ T)) :
+    E.map (Ô u v S) = E.map (Ô u v T) := by
+  let D := é u v S
+  let C := é u v T
+  have k (a x : V) (j : a = u ∨ a = v) (z : Å u v x) :
+      E.count (Ô u v S s(a,x)) = E.count (Ô u v T s(a,x)) := by
+    by_cases e : Ã u v x E = 1
     · by_cases h : x ∈ S
-      · rw [rS.flip _ _ ha hx h, rT.flip _ _ ha hx ((same x e).mp h)]
-      · rw [rS.keep _ _ ha hx h, rT.keep _ _ ha hx (fun h' => h ((same x e).mpr h'))]
-    · have h₁ := nodup_iff_count_le_one.mp hE s(u,x)
-      have h₂ := nodup_iff_count_le_one.mp hE s(v,x)
-      simp [incidence, hx] at e
+      · rw [D.Ὁ _ _ j z h, C.Ὁ _ _ j z ((A x e).mp h)]
+      · rw [D.Ὂ _ _ j z h, C.Ὂ _ _ j z (λ K => h ((A x e).mpr K))]
+    · have h₁ := ή.mp G s(u,x)
+      have h₂ := ή.mp G s(v,x)
+      simp [Ã, z] at e
       have eq : E.count s(u,x) = E.count s(v,x) := by omega
-      by_cases hs : x ∈ S <;> by_cases ht : x ∈ T <;>
-        simp only [rS.flip _ _ ha hx, rT.flip _ _ ha hx, rS.keep _ _ ha hx,
-          rT.keep _ _ ha hx, hs, ht, not_false_eq_true] <;>
-        rcases ha with rfl | rfl <;> simp_all
+      by_cases J : x ∈ S <;> by_cases H : x ∈ T <;>
+        simp only [D.Ὁ _ _ j z, C.Ὁ _ _ j z, D.Ὂ _ _ j z,
+          C.Ὂ _ _ j z, J, H, not_false_eq_true] <;>
+        rcases j with rfl | rfl <;> simp_all
   ext e
-  rw [switch_count, switch_count]
-  induction e using Sym2.ind with
+  rw [ĳ, ĳ]
+  induction e using ὲ with
   | h a b =>
-    by_cases ha : Outside u v a <;> by_cases hb : Outside u v b
-    · rw [rS.fixed _ _ (Or.inl ⟨ha,hb⟩), rT.fixed _ _ (Or.inl ⟨ha,hb⟩)]
-    · rw [Sym2.eq_swap (a := a)]
-      exact cross b a (by unfold Outside at hb; tauto) ha
-    · exact cross a b (by unfold Outside at ha; tauto) hb
-    · have both : (a = u ∨ a = v) ∧ (b = u ∨ b = v) := by unfold Outside at *; tauto
-      rw [rS.fixed _ _ (Or.inr both), rT.fixed _ _ (Or.inr both)]
-
-theorem packing_switch [Fintype V] {u v : V} (hne : u ≠ v) (P : Family V)
-    (pack : (covered P).Nodup) (w : V) (hw : incidence u v w (covered P) = 1) :
-    ∃ z, z ≠ w ∧ incidence u v z (covered P) = 1 ∧
-      ∃ P' : Family V, (covered P').Nodup ∧ P'.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-        covered P' = (covered P).map (edgeSwap u v {w,z}) := by
-  obtain ⟨ps, hc, hp⟩ := family_pairs hne P
-  have bound (x : V) : (pins ps).count x ≤ 2 := by
-    rw [hc, incidence]
-    have h₁ := nodup_iff_count_le_one.mp pack s(u,x)
-    have h₂ := nodup_iff_count_le_one.mp pack s(v,x)
-    split <;> omega
-  obtain ⟨z, hzw, hz, S, comp, ends⟩ := select_from_list ps bound w ((hc w).trans hw)
-  obtain ⟨P', hl, he⟩ := hp S _ (edgeSwap_rule u v S) comp
-  refine ⟨z, hzw, (hc z).symm.trans hz, P', ?_, hl, he.trans ?_⟩
-  · rw [he, nodup_map_iff_of_injective (edgeSwap_involutive u v S).injective]
-    exact pack
-  · apply equal_swap_image _ pack
-    intro x hx
-    simpa using ends x ((hc x).trans hx)
-
-theorem packing_switch_avoiding [Fintype V] {u v : V} (hne : u ≠ v) (P : Family V)
-    (pack : (covered P).Nodup) (O F : Finset V) (cut : F.card < O.card)
-    (sep : Disjoint O F) (odd : ∀ x ∈ O, incidence u v x (covered P) = 1) :
-    ∃ w ∈ O, ∃ z ∉ F, z ≠ w ∧ incidence u v z (covered P) = 1 ∧
-      ∃ P' : Family V, P'.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-        covered P' = (covered P).map (edgeSwap u v {w,z}) := by
-  classical
-  obtain ⟨ps,hc,hp⟩ := family_pairs hne P
-  have bound (x : V) : (pins ps).count x ≤ 2 := by
-    rw [hc,incidence]
-    have h₁ := nodup_iff_count_le_one.mp pack s(u,x)
-    have h₂ := nodup_iff_count_le_one.mp pack s(v,x)
-    split <;> omega
-  choose mate ne hm sel comp ends using
-    (fun x : O => select_from_list ps bound x ((hc x).trans (odd x x.property)))
-  have flip (x : O) (z : V) (S : Set V) (c : compatible S ps)
-      (h : ∀ t, (pins ps).count t = 1 → (t ∈ S ↔ t = x.val ∨ t = z)) :
-      ∃ P' : Family V, P'.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-        covered P' = (covered P).map (edgeSwap u v {x.val,z}) := by
-    obtain ⟨P',lP,eP⟩ := hp S _ (edgeSwap_rule ..) c
-    refine ⟨P',lP,eP.trans (equal_swap_image _ pack _ _ ?_)⟩
-    intro t ht
-    simpa using h t ((hc t).trans ht)
-  by_cases h : ∃ x, mate x ∉ F
-  · obtain ⟨x,hx⟩ := h
-    exact ⟨x,x.property,mate x,hx,ne x,(hc _).symm.trans (hm x),flip x _ _ (comp x) (ends x)⟩
-  push Not at h
-  have collision : ¬ Function.Injective (fun x : O => (⟨mate x,h x⟩ : F)) := by
-    intro inj
-    have := Fintype.card_le_of_injective _ inj
-    simp at this
-    omega
-  simp only [Function.Injective,Subtype.ext_iff] at collision
-  push Not at collision
-  obtain ⟨x,y,same,distinct⟩ := collision
-  have outside := Finset.disjoint_left.mp sep y.property
-  refine ⟨x,x.property,y,outside,Ne.symm distinct,odd y y.property,?_⟩
-  let S := {t : V | ¬ (t ∈ sel x ↔ t ∈ sel y)}
-  apply flip x y S
-  · intro p hmem
-    change (¬ (_ ↔ _)) ↔ (¬ (_ ↔ _))
-    rw [comp x p hmem,comp y p hmem]
-  · intro t ht
-    change (¬ (_ ↔ _)) ↔ _
-    rw [ends x _ ht,ends y _ ht]
-    have mx := ne x
-    have my := ne y
-    grind
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open Multiset SimpleGraph
-
-variable {V : Type*} [Fintype V] [DecidableEq V]
-
-theorem full_count (a b : V) :
-    (allEdges V).count s(a,b) = if a = b then 0 else 1 := by
+    by_cases j : Å u v a <;> by_cases F : Å u v b
+    · rw [D.Ὀ _ _ (Or.inl ⟨j,F⟩), C.Ὀ _ _ (Or.inl ⟨j,F⟩)]
+    · rw [ά (a := a)]
+      exact k b a (by unfold Å at F; tauto) j
+    · exact k a b (by unfold Å at j; tauto) F
+    · have B : (a = u ∨ a = v) ∧ (b = u ∨ b = v) := by unfold Å at *; tauto
+      rw [D.Ὀ _ _ (Or.inr B), C.Ὀ _ _ (Or.inr B)]
+end
+section
+variable {V : Type*} [ὢ V] [ὡ V]
+lemma ė (a b : V) :
+    (î V).count s(a,b) = if a = b then 0 else 1 := by
   by_cases h : a = b
-  · simp [allEdges, h]
+  · simp [î, h]
   · rw [if_neg h]
-    exact nodup_iff_count_eq_one.mp (completeGraph V).edgeFinset.nodup _ (mem_edgeFinset.mpr h)
-
-private theorem full_swap (u v : V) (S : Set V) : (allEdges V).map (edgeSwap u v S) = allEdges V := by
-  classical
+    exact ὴ.mp (ὤ V).edgeFinset.nodup _ (ᾋ.mpr h)
+lemma ϵ (u v : V) (S : Set V) : (î V).map (Ô u v S) = î V := by
   apply Multiset.ext.mpr
   intro e
-  rw [switch_count]
-  induction e using Sym2.ind with
+  rw [ĳ]
+  induction e using ὲ with
   | h a b =>
-    rw [edgeSwap]
+    rw [Ô]
     split
-    · simp [Sym2.map_mk, full_count]
+    · simp [Sym2.map_mk, ė]
     · rfl
-
-end OMA.AlspachSwitch
-namespace OMA.AlspachSwitch
-open SimpleGraph Multiset
-variable {V : Type*} [DecidableEq V]
-private theorem matching_pairs (u v : V) (M : Multiset (Sym2 V)) (mate : V → V)
-    (inv : Function.Involutive mate) (free : ∀ a, mate a ≠ a)
-    (edge : ∀ a b, M.count s(a,b) = if mate a = b then 1 else 0) :
-    ∃ ps : List (V × V), (∀ t, (pins ps).count t = incidence u v t M) ∧
-      ∀ S, compatible S ps →
-        M.map (edgeSwap u v S) = M ∨ M.map (edgeSwap u v S) = M.map (Sym2.map (Equiv.swap u v)) := by
-  classical
-  let ps : List (V × V) := if mate u = v then [] else [(mate u,mate v)]
-  have symm : mate u = v ↔ mate v = u := ⟨fun h => h ▸ inv u, fun h => h ▸ inv v⟩
-  refine ⟨ps,?_,?_⟩
+end
+section
+variable {V : Type*} [ὡ V]
+lemma ν (u v : V) (M : Ὓ (὞ V)) (j : V → V)
+    (inv : Ὠ j) (F : ∀ a, j a ≠ a)
+    (B : ∀ a b, M.count s(a,b) = if j a = b then 1 else 0) :
+    ∃ H : Ὕ (V × V), (∀ t, (û H).count t = Ã u v t M) ∧
+      ∀ S, į S H →
+        M.map (Ô u v S) = M ∨ M.map (Ô u v S) = M.map (Sym2.map (Equiv.swap u v)) := by
+  let H : Ὕ (V × V) := if j u = v then [] else [(j u,j v)]
+  have symm : j u = v ↔ j v = u := ⟨λ h => h ▸ inv u, λ h => h ▸ inv v⟩
+  refine ⟨H,?_,?_⟩
   · intro t
-    by_cases h : mate u = v
-    · simp [ps,h,pins,incidence,edge,symm.mp h,Outside]
+    by_cases h : j u = v
+    · simp [H,h,û,Ã,B,symm.mp h,Å]
       grind
     · have h' := mt symm.mpr h
-      by_cases ht : Outside u v t
-      · by_cases hu : mate u = t <;> by_cases hv : mate v = t <;> simp [ps,h,pins,incidence,ht,edge,hu,hv,ht.2]
-      · unfold Outside at ht
-        have hu := free u
-        have hv := free v
+      by_cases U : Å u v t
+      · by_cases T : j u = t <;> by_cases R : j v = t <;> simp [H,h,û,Ã,U,B,T,R,U.2]
+      · unfold Å at U
+        have T := F u
+        have R := F v
         rcases (show t = u ∨ t = v by tauto) with rfl|rfl <;>
-          simp [ps,h,pins,incidence,Outside,h',hu,hv]
+          simp [H,h,û,Ã,Å,h',T,R]
   · intro S comp
-    have agree : mate u ≠ v → (mate u ∈ S ↔ mate v ∈ S) := by
+    have K : j u ≠ v → (j u ∈ S ↔ j v ∈ S) := by
       intro h
-      exact comp (mate u,mate v) (by simp [ps,h])
-    let on := mate u ∈ S ∧ mate u ≠ v
-    let perm : V ≃ V := if on then Equiv.swap u v else Equiv.refl V
-    have cross (a x : V) (ha : a = u ∨ a = v) (hx : Outside u v x) (hm : s(a,x) ∈ M) :
-        edgeSwap u v S s(a,x) = s(perm a,perm x) := by
-      have hc := count_pos.mpr hm
-      rw [edge] at hc
-      have m : mate a = x := by split at hc <;> simp_all
-      have h : mate u ≠ v := by rcases ha with rfl|rfl <;> grind [Outside]
-      have iffS : x ∈ S ↔ on := by
-        rcases ha with rfl|rfl <;> subst x <;> simp [on,h,agree h]
-      have px : perm x = x := by
-        dsimp [perm]; split <;> simp [Equiv.swap_apply_of_ne_of_ne hx.1 hx.2]
-      rw [px]
-      by_cases hon : on
-      · rw [(edgeSwap_rule u v S).flip a x ha hx (iffS.mpr hon)]
-        simp [perm,hon]
-      · rw [(edgeSwap_rule u v S).keep a x ha hx (mt iffS.mp hon)]
-        simp [perm,hon]
-    have mapped : M.map (edgeSwap u v S) = M.map (Sym2.map perm) := by
-      apply Multiset.map_congr rfl
-      intro e hm
-      induction e using Sym2.ind with
+      exact comp (j u,j v) (by simp [H,h])
+    let L := j u ∈ S ∧ j u ≠ v
+    let z : V ≃ V := if L then Equiv.swap u v else Equiv.refl V
+    have G (a x : V) (D : a = u ∨ a = v) (Q : Å u v x) (N : s(a,x) ∈ M) :
+        Ô u v S s(a,x) = s(z a,z x) := by
+      have W := count_pos.mpr N
+      rw [B] at W
+      have m : j a = x := by split at W <;> simp_all
+      have h : j u ≠ v := by rcases D with rfl|rfl <;> grind [Å]
+      have J : x ∈ S ↔ L := by
+        rcases D with rfl|rfl <;> subst x <;> simp [L,h,K h]
+      have Z : z x = x := by
+        dsimp [z]; split <;> simp [έ Q.1 Q.2]
+      rw [Z]
+      by_cases C : L
+      · rw [(é u v S).Ὁ a x D Q (J.mpr C)]
+        simp [z,C]
+      · rw [(é u v S).Ὂ a x D Q (mt J.mp C)]
+        simp [z,C]
+    have A : M.map (Ô u v S) = M.map (Sym2.map z) := by
+      apply ὶ rfl
+      intro e N
+      induction e using ὲ with
       | h a b =>
         rw [Sym2.map_mk]
-        by_cases ha : Outside u v a <;> by_cases hb : Outside u v b
-        · rw [(edgeSwap_rule ..).fixed _ _ (.inl ⟨ha,hb⟩)]
-          dsimp [perm]; split <;> simp [Equiv.swap_apply_of_ne_of_ne ha.1 ha.2,
-            Equiv.swap_apply_of_ne_of_ne hb.1 hb.2]
-        · rw [Sym2.eq_swap (a := a)] at hm ⊢
-          rw [Sym2.eq_swap (a := perm a)]
-          exact cross b a (by unfold Outside at hb; tauto) ha hm
-        · exact cross a b (by unfold Outside at ha; tauto) hb hm
-        · have aa : a = u ∨ a = v := by unfold Outside at ha; tauto
-          have bb : b = u ∨ b = v := by unfold Outside at hb; tauto
-          rw [(edgeSwap_rule ..).fixed _ _ (.inr ⟨aa,bb⟩)]
+        by_cases D : Å u v a <;> by_cases P : Å u v b
+        · rw [(é ..).Ὀ _ _ (.inl ⟨D,P⟩)]
+          dsimp [z]; split <;> simp [έ D.1 D.2,
+            έ P.1 P.2]
+        · rw [ά (a := a)] at N ⊢
+          rw [ά (a := z a)]
+          exact G b a (by unfold Å at P; tauto) D N
+        · exact G a b (by unfold Å at D; tauto) P N
+        · have Y : a = u ∨ a = v := by unfold Å at D; tauto
+          have X : b = u ∨ b = v := by unfold Å at P; tauto
+          rw [(é ..).Ὀ _ _ (.inr ⟨Y,X⟩)]
           have ne : a ≠ b := by
             rintro rfl
-            have := count_pos.mpr hm
-            simp [edge,free] at this
-          by_cases hon : on <;> rcases aa with rfl|rfl <;> rcases bb with rfl|rfl <;>
-            simp_all [perm]
-    by_cases h : on
-    · exact Or.inr (by simpa [perm,h] using mapped)
-    · exact Or.inl (by simpa [perm,h] using mapped)
-
-theorem packing_switch_with_matching [Fintype V] {u v : V} (hne : u ≠ v) (P : Family V)
-    (M : Multiset (Sym2 V)) (mate : V → V) (inv : Function.Involutive mate)
-    (free : ∀ a, mate a ≠ a) (edge : ∀ a b, M.count s(a,b) = if mate a = b then 1 else 0)
-    (nd : (covered P + M).Nodup) (w : V) (hw : incidence u v w (covered P + M) = 1) :
-    ∃ z, z ≠ w ∧ incidence u v z (covered P + M) = 1 ∧ ∃ Q N,
-      Q.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
+            have := count_pos.mpr N
+            simp [B,F] at this
+          by_cases C : L <;> rcases Y with rfl|rfl <;> rcases X with rfl|rfl <;>
+            simp_all [z]
+    by_cases h : L
+    · exact Or.inr (by simpa [z,h] using A)
+    · exact Or.inl (by simpa [z,h] using A)
+lemma ĕ [ὢ V] {u v : V} (R : u ≠ v) (P : Ì V)
+    (M : Ὓ (὞ V)) (k : V → V) (inv : Ὠ k)
+    (D : ∀ a, k a ≠ a) (G : ∀ a b, M.count s(a,b) = if k a = b then 1 else 0)
+    (J : (Â P + M).Nodup) (w : V) (Y : Ã u v w (Â P + M) = 1) :
+    ∃ z, z ≠ w ∧ Ã u v z (Â P + M) = 1 ∧ ∃ Q N,
+      Q.map ὦ = P.map ὦ ∧
       (N = M ∨ N = M.map (Sym2.map (Equiv.swap u v))) ∧
-      covered Q + N = (covered P + M).map (edgeSwap u v {w,z}) := by
-  obtain ⟨cs,hc,changeC⟩ := family_pairs hne P
-  obtain ⟨ms,hm,changeM⟩ := matching_pairs u v M mate inv free edge
-  have counts (t) : (pins (cs ++ ms)).count t = incidence u v t (covered P + M) := by
-    rw [incidence_add, ← hc, ← hm]
-    simp [pins]
-  have bound (t) : (pins (cs ++ ms)).count t ≤ 2 := by
-    rw [counts,incidence]
-    have h₁ := nodup_iff_count_le_one.mp nd s(u,t)
-    have h₂ := nodup_iff_count_le_one.mp nd s(v,t)
+      Â Q + N = (Â P + M).map (Ô u v {w,z}) := by
+  obtain ⟨U,ᾗ,A⟩ := ϟ R P
+  obtain ⟨T,ᾖ,x⟩ := ν u v M k inv D G
+  have j (t) : (û (U ++ T)).count t = Ã u v t (Â P + M) := by
+    rw [å, ← ᾗ, ← ᾖ]
+    simp [û]
+  have B (t) : (û (U ++ T)).count t ≤ 2 := by
+    rw [j,Ã]
+    have h₁ := ή.mp J s(u,t)
+    have h₂ := ή.mp J s(v,t)
     split <;> omega
-  obtain ⟨z,zw,hz,S,comp,ends⟩ := select_from_list _ bound w ((counts w).trans hw)
-  obtain ⟨Q,rel,eq⟩ := changeC S _ (edgeSwap_rule ..)
-    (fun p hp => comp p (List.mem_append_left _ hp))
-  refine ⟨z,zw,(counts z).symm.trans hz,Q,M.map (edgeSwap u v S),
-    rel,
-    changeM S (fun p hp => comp p (List.mem_append_right _ hp)),?_⟩
-  rw [eq, ← Multiset.map_add]
-  apply equal_swap_image _ nd
-  intro t ht
-  simpa using ends t ((counts t).trans ht)
-
-theorem perfectEdges_map {M : Multiset (Sym2 V)} (h : PerfectEdges M) (g : V ≃ V) :
-    PerfectEdges (M.map (Sym2.map g)) := by
-  obtain ⟨m,hi,hf,he⟩ := h
-  refine ⟨fun x => g (m (g.symm x)),fun x => by simp [hi _],
-    fun x h => hf (g.symm x) (g.eq_symm_apply.mpr h),?_⟩
+  obtain ⟨z,W,X,S,comp,F⟩ := Ÿ _ B w ((j w).trans Y)
+  obtain ⟨Q,H,eq⟩ := A S _ (é ..)
+    (λ p K => comp p (List.mem_append_left _ K))
+  refine ⟨z,W,(j z).symm.trans X,Q,M.map (Ô u v S),
+    H,
+    x S (λ p K => comp p (List.mem_append_right _ K)),?_⟩
+  rw [eq, ← ᾍ]
+  apply Ζ _ J
+  intro t Z
+  simpa using F t ((j t).trans Z)
+lemma ž {M : Ὓ (὞ V)} (h : ĵ M) (g : V ≃ V) :
+    ĵ (M.map (Sym2.map g)) := by
+  obtain ⟨m,d,z,A⟩ := h
+  refine ⟨λ x => g (m (g.symm x)),λ x => by simp [d _],
+    λ x h => z (g.symm x) (g.eq_symm_apply.mpr h),?_⟩
   intro a b
   obtain ⟨a,rfl⟩ := g.surjective a
   obtain ⟨b,rfl⟩ := g.surjective b
-  rw [← Sym2.map_mk g a b, count_map_eq_count' _ M (Sym2.map.injective g.injective),he]
+  rw [← Sym2.map_mk g a b, count_map_eq_count' _ M (Sym2.map.injective g.injective),A]
   simp
-
-variable [Fintype V]
-theorem switch_leave {u v : V} (hne : u ≠ v) (P : Family V) (E : Multiset (Sym2 V))
-    (full : covered P + E ∈ offMatch V) (w : V) (hw : incidence u v w E = 1) :
-    ∃ z, z ≠ w ∧ incidence u v z E = 1 ∧ ∃ P' : Family V,
-      P'.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧ covered P' + E.map (edgeSwap u v {w,z}) ∈ offMatch V := by
-  obtain ⟨M,⟨m,inv,free,edge⟩,cov⟩ := full
-  have full : (covered P + M) + E = allEdges V := by convert cov using 1; ac_rfl
-  have nd := Multiset.nodup_of_le (show covered P + M ≤ allEdges V by
-    rw [← full]; exact Multiset.le_add_right ..) (completeGraph V).edgeFinset.nodup
-  have diff (x) : incidence u v x E = 1 ↔ incidence u v x (covered P + M) = 1 := by
-    by_cases hx : Outside u v x
-    · have h := congrArg (incidence u v x) full
-      rw [incidence_add] at h
-      have ht : incidence u v x (allEdges V) = 2 := by
-        simp [incidence,hx,full_count,Ne.symm hx.1,Ne.symm hx.2]
+variable [ὢ V]
+lemma Ϙ {u v : V} (C : u ≠ v) (P : Ì V) (E : Ὓ (὞ V))
+    (full : Â P + E ∈ Æ V) (w : V) (H : Ã u v w E = 1) :
+    ∃ z, z ≠ w ∧ Ã u v z E = 1 ∧ ∃ P' : Ì V,
+      P'.map ὦ = P.map ὦ ∧ Â P' + E.map (Ô u v {w,z}) ∈ Æ V := by
+  obtain ⟨M,⟨m,inv,j,k⟩,cov⟩ := full
+  have full : (Â P + M) + E = î V := by convert cov using 1; abel
+  have D := Multiset.nodup_of_le (show Â P + M ≤ î V by
+    rw [← full]; exact Multiset.le_add_right ..) (ὤ V).edgeFinset.nodup
+  have A (x) : Ã u v x E = 1 ↔ Ã u v x (Â P + M) = 1 := by
+    by_cases B : Å u v x
+    · have h := Ὣ (Ã u v x) full
+      rw [å] at h
+      have ht : Ã u v x (î V) = 2 := by
+        simp [Ã,B,ė,Ne.symm B.1,Ne.symm B.2]
       omega
-    · simp [incidence,hx]
-  obtain ⟨z,hz,hi,Q,N,hl,hn,eq⟩ := packing_switch_with_matching hne P M m inv free edge nd w ((diff w).mp hw)
-  refine ⟨z,hz,(diff z).mpr hi,Q,hl,N,?_,?_⟩
-  · rcases hn with rfl|rfl
-    · exact ⟨m,inv,free,edge⟩
-    · exact perfectEdges_map ⟨m,inv,free,edge⟩ _
-  · calc _ = (covered Q + N) + E.map (edgeSwap u v {w,z}) := by ac_rfl
-         _ = _ := by rw [eq,← Multiset.map_add,full,full_swap]
-end OMA.AlspachSwitch
-
-
-
-namespace OMA.AlspachTransfer
-
-open SimpleGraph AlspachConjecture Multiset OMA.AlspachSwitch
-
-abbrev Decomposes {n : ℕ} (P : Family (Fin n)) := covered P ∈ offMatch (Fin n)
-
-abbrev Realizes (n : ℕ) (m : Multiset ℕ) : Prop :=
-  ∃ C : Multiset (Cycle (completeGraph (Fin n))),
-    Decomposes C ∧ lengths C = m
-
-abbrev Bounded (n : ℕ) (m : Multiset ℕ) : Prop := ∀ x ∈ m, 3 ≤ x ∧ x ≤ n
-
-abbrev Ancestor (n : ℕ) (m : Multiset ℕ) : Prop :=
-  (m.filter (fun x => 6 ≤ x ∧ x < n)).card ≤ 1 ∧
+    · simp [Ã,B]
+  obtain ⟨z,G,L,Q,N,K,J,eq⟩ := ĕ C P M m inv j k D w ((A w).mp H)
+  refine ⟨z,G,(A z).mpr L,Q,K,N,?_,?_⟩
+  · rcases J with rfl|rfl
+    · exact ⟨m,inv,j,k⟩
+    · exact ž ⟨m,inv,j,k⟩ _
+  · calc _ = (Â Q + N) + E.map (Ô u v {w,z}) := by abel
+         _ = _ := by rw [eq,← ᾍ,full,ϵ]
+end
+abbrev Ø {n : ℕ} (P : Ì (ᾕ n)) := Â P ∈ Æ (ᾕ n)
+abbrev Õ (n : ℕ) (m : Ὓ ℕ) : Prop :=
+  ∃ C : Ὓ (ὥ (ὤ (ᾕ n))),
+    Ø C ∧ lengths C = m
+abbrev ľ (n : ℕ) (m : Ὓ ℕ) : Prop := ∀ x ∈ m, 3 ≤ x ∧ x ≤ n
+abbrev Ť (n : ℕ) (m : Ὓ ℕ) : Prop :=
+  (m.filter (λ x => 6 ≤ x ∧ x < n)).card ≤ 1 ∧
   (3 ≤ m.count 5 → 2 * m.count 4 + 6 ≤ n) ∧
   (2 ≤ m.count 5 → 3 * m.count 3 + 10 ≤ n) ∧
   (1 ≤ m.count 4 → 1 ≤ m.count 5 → 3 * m.count 3 + 9 ≤ n) ∧
   (1 ≤ m.count 4 → ∀ x : ℕ, n ≤ x + 2 → x < n → m.count x = 0) ∧
   (1 ≤ m.count 5 → ∀ x : ℕ, n ≤ x + 4 → x < n → m.count x = 0)
-
-inductive Move (n : ℕ) (r : Multiset ℕ) : Multiset ℕ → Multiset ℕ → Prop
-  | equalise (a b : ℕ) (ha : 3 ≤ a) (hab : a + 1 ≤ b) (hb : b < n)
+inductive ļ (n : ℕ) (r : Ὓ ℕ) : Ὓ ℕ → Ὓ ℕ → Prop
+  | Ἱ (a b : ℕ) (ha : 3 ≤ a) (hab : a + 1 ≤ b) (hb : b < n)
       (overlap : n + 2 ≤ a + 1 + b) :
-      Move n r ((a + 1) ::ₘ b ::ₘ r) (a ::ₘ (b + 1) ::ₘ r)
-  | joinCycles (a b : ℕ) (ha : 3 ≤ a) (hab : 3 + a ≤ b) (hb : b < n)
+      ļ n r ((a + 1) ::ₘ b ::ₘ r) (a ::ₘ (b + 1) ::ₘ r)
+  | ἵ (a b : ℕ) (ha : 3 ≤ a) (hab : 3 + a ≤ b) (hb : b < n)
       (room : 3 + a + b ≤ n + 1) :
-      Move n r ((3 + a) ::ₘ b ::ₘ r) (3 ::ₘ a ::ₘ b ::ₘ r)
-  | fiveLong (b : ℕ) (hb : b + 4 = n) :
-      Move n r (5 ::ₘ b ::ₘ r) (4 ::ₘ (b + 1) ::ₘ r)
-  | threeFives (crowded : n < 2 * r.count 4 + 6) :
-      Move n r (5 ::ₘ 5 ::ₘ 5 ::ₘ r) (4 ::ₘ 4 ::ₘ 4 ::ₘ 3 ::ₘ r)
-  | twoFives (crowded : n < 3 * r.count 3 + 10) :
-      Move n r (5 ::ₘ 5 ::ₘ r) (4 ::ₘ 3 ::ₘ 3 ::ₘ r)
-  | fourFive (crowded : n < 3 * r.count 3 + 9) :
-      Move n r (4 ::ₘ 5 ::ₘ r) (3 ::ₘ 3 ::ₘ 3 ::ₘ r)
-
-private theorem two_filtered {p : ℕ → Prop} [DecidablePred p] {m : Multiset ℕ}
+      ļ n r ((3 + a) ::ₘ b ::ₘ r) (3 ::ₘ a ::ₘ b ::ₘ r)
+  | Ἲ (b : ℕ) (hb : b + 4 = n) :
+      ļ n r (5 ::ₘ b ::ₘ r) (4 ::ₘ (b + 1) ::ₘ r)
+  | ἶ (Ἳ : n < 2 * r.count 4 + 6) :
+      ļ n r (5 ::ₘ 5 ::ₘ 5 ::ₘ r) (4 ::ₘ 4 ::ₘ 4 ::ₘ 3 ::ₘ r)
+  | ἷ (Ἳ : n < 3 * r.count 3 + 10) :
+      ļ n r (5 ::ₘ 5 ::ₘ r) (4 ::ₘ 3 ::ₘ 3 ::ₘ r)
+  | Ἰ (Ἳ : n < 3 * r.count 3 + 9) :
+      ļ n r (4 ::ₘ 5 ::ₘ r) (3 ::ₘ 3 ::ₘ 3 ::ₘ r)
+lemma ϗ {p : ℕ → Prop} [DecidablePred p] {m : Ὓ ℕ}
     (h : 1 < (m.filter p).card) :
     ∃ x y r, p x ∧ p y ∧ x ≤ y ∧ m = x ::ₘ y ::ₘ r := by
-  obtain ⟨x, hx⟩ := card_pos_iff_exists_mem.mp (by omega : 0 < (m.filter p).card)
-  obtain ⟨hx, px⟩ := mem_filter.mp hx
-  obtain ⟨s, rfl⟩ := exists_cons_of_mem hx
-  simp [px] at h
-  obtain ⟨y, hy⟩ := card_pos_iff_exists_mem.mp (by omega : 0 < (s.filter p).card)
-  obtain ⟨hy, py⟩ := mem_filter.mp hy
-  obtain ⟨r, rfl⟩ := exists_cons_of_mem hy
-  rcases le_total x y with hxy | hyx
-  · exact ⟨x, y, r, px, py, hxy, rfl⟩
-  · exact ⟨y, x, r, py, px, hyx, cons_swap ..⟩
-
-private theorem peel {m : Multiset ℕ} {x : ℕ} (h : 0 < m.count x) :
+  obtain ⟨x, u⟩ := card_pos_iff_exists_mem.mp (by omega : 0 < (m.filter p).card)
+  obtain ⟨u, j⟩ := mem_filter.mp u
+  obtain ⟨s, rfl⟩ := exists_cons_of_mem u
+  simp [j] at h
+  obtain ⟨y, k⟩ := card_pos_iff_exists_mem.mp (by omega : 0 < (s.filter p).card)
+  obtain ⟨k, v⟩ := mem_filter.mp k
+  obtain ⟨r, rfl⟩ := exists_cons_of_mem k
+  rcases le_total x y with q | hyx
+  · exact ⟨x, y, r, j, v, q, rfl⟩
+  · exact ⟨y, x, r, v, j, hyx, cons_swap ..⟩
+lemma ſ {m : Ὓ ℕ} {x : ℕ} (h : 0 < m.count x) :
     ∃ r, m = x ::ₘ r := exists_cons_of_mem (count_pos.mp h)
-
-private theorem nearMove {n k x : ℕ} {m : Multiset ℕ} (hn : 15 ≤ n)
-    (hk : 0 < m.count k) (hx : 0 < m.count x) (hxn : x < n)
+lemma ϡ {n k x : ℕ} {m : Ὓ ℕ} (hn : 15 ≤ n)
+    (C : 0 < m.count k) (B : 0 < m.count x) (j : x < n)
     (h : (k = 4 ∧ n ≤ x + 2) ∨ (k = 5 ∧ n ≤ x + 4)) :
-    ∃ r m', Move n r m m' := by
-  have hne : x ≠ k := by rcases h with h | h <;> omega
-  obtain ⟨s, rfl⟩ := peel hk
-  simp [hne] at hx
-  obtain ⟨r, rfl⟩ := peel hx
+    ∃ r m', ļ n r m m' := by
+  have z : x ≠ k := by rcases h with h | h <;> omega
+  obtain ⟨s, rfl⟩ := ſ C
+  simp [z] at B
+  obtain ⟨r, rfl⟩ := ſ B
   rcases h with ⟨rfl, h⟩ | ⟨rfl, h⟩
-  · exact ⟨_, _, .equalise 3 x (by decide) (by omega) hxn (by omega)⟩
-  · by_cases heq : x + 4 = n
-    · exact ⟨_, _, .fiveLong x heq⟩
-    · exact ⟨_, _, .equalise 4 x (by decide) (by omega) hxn (by omega)⟩
-
-theorem ancestor_or_move {n : ℕ} (hn : 15 ≤ n) (m : Multiset ℕ) :
-    Ancestor n m ∨ ∃ r m', Move n r m m' := by
-  classical
-  by_cases ha : Ancestor n m
-  · exact Or.inl ha
+  · exact ⟨_, _, .Ἱ 3 x (by decide) (by omega) j (by omega)⟩
+  · by_cases A : x + 4 = n
+    · exact ⟨_, _, .Ἲ x A⟩
+    · exact ⟨_, _, .Ἱ 4 x (by decide) (by omega) j (by omega)⟩
+lemma Ν {n : ℕ} (z : 15 ≤ n) (m : Ὓ ℕ) :
+    Ť n m ∨ ∃ r m', ļ n r m m' := by
+  by_cases q : Ť n m
+  · exact Or.inl q
   right
-  unfold Ancestor at ha
-  push +distrib Not at ha
-  rcases ha with h | ⟨hc, h⟩ | ⟨hc, h⟩ | ⟨hc, hd, h⟩ | ⟨hc, x, h, hxn, hx⟩ | ⟨hc, x, h, hxn, hx⟩
-  · obtain ⟨x, y, r, ⟨hx, _⟩, ⟨_, hy⟩, hxy, rfl⟩ := two_filtered h
-    by_cases hl : n + 2 ≤ x + y
+  unfold Ť at q
+  push +distrib Not at q
+  rcases q with h | ⟨j, h⟩ | ⟨j, h⟩ | ⟨j, A, h⟩ | ⟨j, x, h, k, v⟩ | ⟨j, x, h, k, v⟩
+  · obtain ⟨x, y, r, ⟨v, _⟩, ⟨_, hy⟩, hxy, rfl⟩ := ϗ h
+    by_cases B : n + 2 ≤ x + y
     · obtain ⟨a, rfl⟩ : ∃ a, x = a + 1 := ⟨x - 1, by omega⟩
-      exact ⟨_, _, .equalise a y (by omega) hxy hy hl⟩
+      exact ⟨_, _, .Ἱ a y (by omega) hxy hy B⟩
     · obtain ⟨a, rfl⟩ : ∃ a, x = 3 + a := ⟨x - 3, by omega⟩
-      exact ⟨_, _, .joinCycles a y (by omega) hxy hy (by omega)⟩
-  · obtain ⟨s, rfl⟩ := peel (by omega : 0 < m.count 5)
-    simp at hc h
-    obtain ⟨t, rfl⟩ := peel (by omega : 0 < s.count 5)
-    simp at hc h
-    obtain ⟨r, rfl⟩ := peel (by omega : 0 < t.count 5)
-    exact ⟨_, _, .threeFives (by simpa using h)⟩
-  · obtain ⟨s, rfl⟩ := peel (by omega : 0 < m.count 5)
-    simp at hc h
-    obtain ⟨r, rfl⟩ := peel (by omega : 0 < s.count 5)
-    exact ⟨_, _, .twoFives (by simpa using h)⟩
-  · obtain ⟨s, rfl⟩ := peel hc
-    simp at hd h
-    obtain ⟨r, rfl⟩ := peel hd
-    exact ⟨_, _, .fourFive (by simpa using h)⟩
-  · exact nearMove hn hc (by omega) hxn (Or.inl ⟨rfl, h⟩)
-  · exact nearMove hn hc (by omega) hxn (Or.inr ⟨rfl, h⟩)
-
-private abbrev RankLt := Prod.Lex (· < · : ℕ → ℕ → Prop) (· < · : ℕ → ℕ → Prop)
-
-private def rank (n : ℕ) (m : Multiset ℕ) : ℕ × ℕ :=
-  ((m.map (fun x => x - 1)).sum, (m.map (fun x => x * (n - x))).sum)
-
-private theorem spread {a b n : ℕ} (hab : a < b) (hb : b < n) :
+      exact ⟨_, _, .ἵ a y (by omega) hxy hy (by omega)⟩
+  · obtain ⟨s, rfl⟩ := ſ (by omega : 0 < m.count 5)
+    simp at j h
+    obtain ⟨t, rfl⟩ := ſ (by omega : 0 < s.count 5)
+    simp at j h
+    obtain ⟨r, rfl⟩ := ſ (by omega : 0 < t.count 5)
+    exact ⟨_, _, .ἶ (by simpa using h)⟩
+  · obtain ⟨s, rfl⟩ := ſ (by omega : 0 < m.count 5)
+    simp at j h
+    obtain ⟨r, rfl⟩ := ſ (by omega : 0 < s.count 5)
+    exact ⟨_, _, .ἷ (by simpa using h)⟩
+  · obtain ⟨s, rfl⟩ := ſ j
+    simp at A h
+    obtain ⟨r, rfl⟩ := ſ A
+    exact ⟨_, _, .Ἰ (by simpa using h)⟩
+  · exact ϡ z j (by omega) k (Or.inl ⟨rfl, h⟩)
+  · exact ϡ z j (by omega) k (Or.inr ⟨rfl, h⟩)
+abbrev Ϻ := Prod.Lex (· < · : ℕ → ℕ → Prop) (· < · : ℕ → ℕ → Prop)
+def Ϡ (n : ℕ) (m : Ὓ ℕ) : ℕ × ℕ :=
+  ((m.map (λ x => x - 1)).sum, (m.map (λ x => x * (n - x))).sum)
+lemma ἕ {a b n : ℕ} (hab : a < b) (hb : b < n) :
     a * (n - a) + (b + 1) * (n - (b + 1)) <
       (a + 1) * (n - (a + 1)) + b * (n - b) := by
   have h₁ : n - a = n - (a + 1) + 1 := by omega
@@ -957,8507 +840,1722 @@ private theorem spread {a b n : ℕ} (hab : a < b) (hb : b < n) :
   have h₃ : n - (a + 1) + a = n - (b + 1) + b := by omega
   rw [h₁, h₂]
   nlinarith
-
-private theorem rank_spread {a b n : ℕ} (r : Multiset ℕ)
-    (ha : 1 ≤ a) (hab : a < b) (hb : b < n) :
-    RankLt (rank n (a ::ₘ (b + 1) ::ₘ r)) (rank n ((a + 1) ::ₘ b ::ₘ r)) := by
-  simp only [rank, Multiset.map_cons, sum_cons, Nat.add_sub_cancel]
-  have he : a - 1 + (b + (r.map (fun x => x - 1)).sum) =
-      a + (b - 1 + (r.map (fun x => x - 1)).sum) := by omega
-  rw [he]
+lemma Ž {a b n : ℕ} (r : Ὓ ℕ)
+    (ha : 1 ≤ a) (f : a < b) (k : b < n) :
+    Ϻ (Ϡ n (a ::ₘ (b + 1) ::ₘ r)) (Ϡ n ((a + 1) ::ₘ b ::ₘ r)) := by
+  simp only [Ϡ, Multiset.map_cons, sum_cons, Nat.add_sub_cancel]
+  have j : a - 1 + (b + (r.map (λ x => x - 1)).sum) =
+      a + (b - 1 + (r.map (λ x => x - 1)).sum) := by omega
+  rw [j]
   apply Prod.Lex.right
-  have := spread hab hb
+  have := ἕ f k
   omega
-
-theorem Move.decreases {n : ℕ} {r m m' : Multiset ℕ} (hn : 15 ≤ n)
-    (h : Move n r m m') : RankLt (rank n m') (rank n m) := by
+lemma ļ.ἳ {n : ℕ} {r m j : Ὓ ℕ} (hn : 15 ≤ n)
+    (h : ļ n r m j) : Ϻ (Ϡ n j) (Ϡ n m) := by
   cases h with
-  | equalise a b ha hab hb _ => exact rank_spread r (by omega) (by omega) hb
-  | fiveLong b hb => exact rank_spread (a := 4) r (by decide) (by omega) (by omega)
+  | Ἱ a b ha hab hb _ => exact Ž r (by omega) (by omega) hb
+  | Ἲ b hb => exact Ž (a := 4) r (by decide) (by omega) (by omega)
   | _ =>
     apply Prod.Lex.left
     simp
     omega
-
-theorem Move.preserves {n : ℕ} {r m m' : Multiset ℕ} (hn : 15 ≤ n)
-    (h : Move n r m m') (hb : Bounded n m) : Bounded n m' ∧ m'.sum = m.sum := by
-  cases h <;> simp [Bounded] at * <;> grind
-
-def GraphTransfers : Prop :=
-  ∀ (n : ℕ), Even n → 15 ≤ n → ∀ r m m', Move n r m m' →
-    Realizes n m' → Realizes n m
-
-abbrev TransferConclusion := ∀ (n : ℕ), Even n → 15 ≤ n →
-  (∀ m, Bounded n m → m.sum = n.choose 2 - n / 2 → Ancestor n m → Realizes n m) →
-  ∀ m, Bounded n m → m.sum = n.choose 2 - n / 2 → Realizes n m
-
-theorem h2_of_transfers (transfer : GraphTransfers) :
-    TransferConclusion := by
-  intro n hodd hn ancestors
-  have solve (m : Multiset ℕ) (hb : Bounded n m) (hs : m.sum = n.choose 2 - n / 2) :
-      Realizes n m := by
-    induction m using (InvImage.wf (rank n)
+lemma ļ.ἴ {n : ℕ} {r m f : Ὓ ℕ} (hn : 15 ≤ n)
+    (h : ļ n r m f) (hb : ľ n m) : ľ n f ∧ f.sum = m.sum := by
+  cases h <;> simp [ľ] at * <;> grind
+def ρ : Prop :=
+  ∀ (n : ℕ), Even n → 15 ≤ n → ∀ r m m', ļ n r m m' →
+    Õ n m' → Õ n m
+abbrev ì := ∀ (n : ℕ), Even n → 15 ≤ n →
+  (∀ m, ľ n m → m.sum = n.choose 2 - n / 2 → Ť n m → Õ n m) →
+  ∀ m, ľ n m → m.sum = n.choose 2 - n / 2 → Õ n m
+lemma Ω (k : ρ) :
+    ì := by
+  intro n q z j
+  have p (m : Ὓ ℕ) (D : ľ n m) (C : m.sum = n.choose 2 - n / 2) :
+      Õ n m := by
+    induction m using (InvImage.wf (Ϡ n)
       (Prod.lex Nat.lt_wfRel Nat.lt_wfRel).wf).induction with
-    | h m ih =>
-      obtain ha | ⟨r, m', h⟩ := ancestor_or_move hn m
-      · exact ancestors m hb hs ha
-      · obtain ⟨hb', hs'⟩ := h.preserves hn hb
-        exact transfer n hodd hn r m m' h (ih m' (h.decreases hn) hb' (hs'.trans hs))
-  exact solve
-
-abbrev KCycle (n : ℕ) := Cycle (completeGraph (Fin n))
-
-def vertices {n : ℕ} (c : KCycle n) : Finset (Fin n) :=
+    | h m E =>
+      obtain ha | ⟨r, m', h⟩ := Ν z m
+      · exact j m D C ha
+      · obtain ⟨B, A⟩ := h.ἴ z D
+        exact k n q z r m m' h (E m' (h.ἳ z) B (A.trans C))
+  exact p
+abbrev Ë (n : ℕ) := ὥ (ὤ (ᾕ n))
+def Á {n : ℕ} (c : Ë n) : ὜ (ᾕ n) :=
   c.walk.support.tail.toFinset
-
-@[simp] theorem card_vertices {n : ℕ} (c : KCycle n) : (vertices c).card = c.length := by
-  rw [vertices, List.toFinset_card_of_nodup c.isCycle.support_nodup,
+@[simp] theorem ϕ {n : ℕ} (c : Ë n) : (Á c).card = c.length := by
+  rw [Á, ύ c.isCycle.support_nodup,
     List.length_tail, c.walk.length_support, Nat.add_sub_cancel]
   rfl
-
-private theorem overlap_bound {n : ℕ} (a b : KCycle n) :
-    a.length + b.length ≤ n + ((vertices a) ∩ (vertices b)).card := by
-  have h := Finset.card_union_add_card_inter (vertices a) (vertices b)
-  have hu := Finset.card_le_univ (vertices a ∪ vertices b)
-  simp only [Fintype.card_fin, card_vertices] at hu h
+lemma œ {n : ℕ} (a b : Ë n) :
+    a.length + b.length ≤ n + ((Á a) ∩ (Á b)).card := by
+  have h := Finset.card_union_add_card_inter (Á a) (Á b)
+  have j := Finset.card_le_univ (Á a ∪ Á b)
+  simp only [Fintype.card_fin, ϕ] at j h
   omega
-
-def load {n : ℕ} (C : Multiset (KCycle n)) (v : Fin n) : ℕ :=
-  (C.map (fun c => if v ∈ vertices c then 1 else 0)).sum
-
-private theorem sum_load {n : ℕ} (C : Multiset (KCycle n)) :
-    ∑ v, load C v = (lengths C).sum := by
-  induction C using Multiset.induction_on with
-  | empty => simp [load, lengths]
-  | cons c C ih =>
-    have hc : (∑ v : Fin n, if v ∈ vertices c then 1 else 0 : ℕ) = c.length := by
+def ĩ {n : ℕ} (C : Ὓ (Ë n)) (v : ᾕ n) : ℕ :=
+  (C.map (λ c => if v ∈ Á c then 1 else 0)).sum
+lemma ἀ {n : ℕ} (C : Ὓ (Ë n)) :
+    ∑ v, ĩ C v = (lengths C).sum := by
+  induction C using ί with
+  | empty => simp [ĩ, lengths]
+  | cons c C j =>
+    have k : (∑ v : ᾕ n, if v ∈ Á c then 1 else 0 : ℕ) = c.length := by
       simp
-    simpa only [load, lengths, Multiset.map_cons, sum_cons, Finset.sum_add_distrib, hc] using
-      congrArg (c.length + ·) ih
-
-theorem crowded_vertex {n k : ℕ} (C : Multiset (KCycle n))
-    (h : n * k < (lengths C).sum) : ∃ v, k < load C v := by
+    simpa only [ĩ, lengths, Multiset.map_cons, sum_cons, ᾀ, k] using
+      Ὣ (c.length + ·) j
+lemma Ĝ {n k : ℕ} (C : Ὓ (Ë n))
+    (h : n * k < (lengths C).sum) : ∃ v, k < ĩ C v := by
   by_contra! hnone
-  have hle := Finset.sum_le_sum (s := Finset.univ) (fun (v : Fin n) _ => hnone v)
-  rw [sum_load] at hle
-  simp at hle
+  have d := Finset.sum_le_sum (s := Finset.univ) (λ (v : ᾕ n) _ => hnone v)
+  rw [ἀ] at d
+  simp at d
   omega
-
-def ofLength {n : ℕ} (k : ℕ) (C : Multiset (KCycle n)) := C.filter (fun c => c.length = k)
-
-private theorem length_sum_ofLength {n : ℕ} (k : ℕ) (C : Multiset (KCycle n)) :
-    (lengths (ofLength k C)).sum = k * (lengths C).count k := by
-  induction C using Multiset.induction_on with
-  | empty => simp [ofLength, lengths]
-  | cons c C ih =>
-    by_cases hc : c.length = k
-    · simpa [ofLength, lengths, hc, Nat.mul_add, Nat.add_comm] using
-        congrArg (k + ·) ih
-    · simpa [ofLength, lengths, hc, Ne.symm hc] using ih
-
-private theorem take_cycle {n k : ℕ} {C : Multiset (KCycle n)} {r : Multiset ℕ}
+def ç {n : ℕ} (k : ℕ) (C : Ὓ (Ë n)) := C.filter (λ c => c.length = k)
+lemma ý {n : ℕ} (k : ℕ) (C : Ὓ (Ë n)) :
+    (lengths (ç k C)).sum = k * (lengths C).count k := by
+  induction C using ί with
+  | empty => simp [ç, lengths]
+  | cons c C j =>
+    by_cases f : c.length = k
+    · simpa [ç, lengths, f, Nat.mul_add, Nat.add_comm] using
+        Ὣ (k + ·) j
+    · simpa [ç, lengths, f, Ne.symm f] using j
+lemma ô {n k : ℕ} {C : Ὓ (Ë n)} {r : Ὓ ℕ}
     (h : lengths C = k ::ₘ r) :
     ∃ c P, C = c ::ₘ P ∧ c.length = k ∧ lengths P = r := by
-  classical
-  obtain ⟨c, hc, hl, hr⟩ := (map_eq_cons SimpleGraph.Cycle.length C r k).mpr h
-  exact ⟨c, C.erase c, (cons_erase hc).symm, hl, hr⟩
-
-private theorem hit_cons {n : ℕ} (k : ℕ) (v : Fin n) (A : KCycle n)
-    (P : Multiset (KCycle n)) :
-    load (ofLength k (A ::ₘ P)) v =
-      (if A.length = k ∧ v ∈ vertices A then 1 else 0) + load (ofLength k P) v := by
-  by_cases hl : A.length = k <;> simp [ofLength, load, hl]
-
-private theorem hit_exists {n k : ℕ} (v : Fin n) (C : Multiset (KCycle n))
-    (h : 0 < load (ofLength k C) v) : ∃ a ∈ C, a.length = k ∧ v ∈ vertices a := by
-  induction C using Multiset.induction_on with
-  | empty => simp [ofLength, load] at h
-  | cons a P ih =>
-    by_cases ha : a.length = k ∧ v ∈ vertices a
-    · exact ⟨a, mem_cons_self .., ha⟩
-    · rw [hit_cons, if_neg ha, zero_add] at h
-      obtain ⟨b, hb, hrest⟩ := ih h
-      exact ⟨b, mem_cons_of_mem hb, hrest⟩
-
-private theorem take_hit {n k t : ℕ} {C : Multiset (KCycle n)} {r : Multiset ℕ}
-    {v : Fin n} (hl : lengths C = k ::ₘ r) (hv : t + 1 ≤ load (ofLength k C) v) :
+  obtain ⟨c, j, f, d⟩ := (map_eq_cons ὦ C r k).mpr h
+  exact ⟨c, C.erase c, (cons_erase j).symm, f, d⟩
+lemma Ϣ {n : ℕ} (k : ℕ) (v : ᾕ n) (A : Ë n)
+    (P : Ὓ (Ë n)) :
+    ĩ (ç k (A ::ₘ P)) v =
+      (if A.length = k ∧ v ∈ Á A then 1 else 0) + ĩ (ç k P) v := by
+  by_cases d : A.length = k <;> simp [ç, ĩ, d]
+lemma ϭ {n k : ℕ} (v : ᾕ n) (C : Ὓ (Ë n))
+    (h : 0 < ĩ (ç k C) v) : ∃ a ∈ C, a.length = k ∧ v ∈ Á a := by
+  induction C using ί with
+  | empty => simp [ç, ĩ] at h
+  | cons a P A =>
+    by_cases q : a.length = k ∧ v ∈ Á a
+    · exact ⟨a, mem_cons_self .., q⟩
+    · rw [Ϣ, if_neg q, zero_add] at h
+      obtain ⟨b, B, j⟩ := A h
+      exact ⟨b, mem_cons_of_mem B, j⟩
+lemma ą {n k t : ℕ} {C : Ὓ (Ë n)} {r : Ὓ ℕ}
+    {v : ᾕ n} (A : lengths C = k ::ₘ r) (z : t + 1 ≤ ĩ (ç k C) v) :
     ∃ a P, C = a ::ₘ P ∧ a.length = k ∧ lengths P = r ∧
-      v ∈ vertices a ∧ t ≤ load (ofLength k P) v := by
-  obtain ⟨a, ha, hak, hav⟩ := hit_exists v C (by omega : 0 < load (ofLength k C) v)
-  obtain ⟨P, rfl⟩ := exists_cons_of_mem ha
-  have hlen : lengths P = r := by simpa [lengths, hak] using hl
-  rw [hit_cons, if_pos ⟨hak, hav⟩] at hv
-  exact ⟨a, P, rfl, hak, hlen, hav, by omega⟩
-
-structure CycleTransfers (n : ℕ) : Prop where
-  equalise (P : Multiset (KCycle n)) (a b : KCycle n) :
-    Decomposes (a ::ₘ b ::ₘ P) → a.length + 2 ≤ b.length →
-    2 ≤ (vertices a ∩ vertices b).card →
-    Realizes n ((a.length + 1) ::ₘ (b.length - 1) ::ₘ lengths P)
-  joinCycles (r : Multiset ℕ) (a b : ℕ) :
+      v ∈ Á a ∧ t ≤ ĩ (ç k P) v := by
+  obtain ⟨a, B, d, q⟩ := ϭ v C (by omega : 0 < ĩ (ç k C) v)
+  obtain ⟨P, rfl⟩ := exists_cons_of_mem B
+  have j : lengths P = r := by simpa [lengths, d] using A
+  rw [Ϣ, if_pos ⟨d, q⟩] at z
+  exact ⟨a, P, rfl, d, j, q, by omega⟩
+structure ς (n : ℕ) : Prop where
+  Ἱ (P : Ὓ (Ë n)) (a b : Ë n) :
+    Ø (a ::ₘ b ::ₘ P) → a.length + 2 ≤ b.length →
+    2 ≤ (Á a ∩ Á b).card →
+    Õ n ((a.length + 1) ::ₘ (b.length - 1) ::ₘ lengths P)
+  ἵ (r : Ὓ ℕ) (a b : ℕ) :
     3 ≤ a → 3 + a ≤ b → b < n → 3 + a + b ≤ n + 1 →
-    Realizes n (3 ::ₘ a ::ₘ b ::ₘ r) → Realizes n ((3 + a) ::ₘ b ::ₘ r)
-  flower (P : Multiset (KCycle n)) (a b : KCycle n) :
-    Decomposes (a ::ₘ b ::ₘ P) → a.length = 4 → b.length + 3 = n →
-    (vertices a ∩ vertices b).card = 1 →
-    Realizes n (5 ::ₘ (b.length - 1) ::ₘ lengths P)
-  threeFives (P : Multiset (KCycle n)) (a b c d : KCycle n) (v : Fin n) :
-    Decomposes (a ::ₘ b ::ₘ c ::ₘ d ::ₘ P) →
+    Õ n (3 ::ₘ a ::ₘ b ::ₘ r) → Õ n ((3 + a) ::ₘ b ::ₘ r)
+  flower (P : Ὓ (Ë n)) (a b : Ë n) :
+    Ø (a ::ₘ b ::ₘ P) → a.length = 4 → b.length + 3 = n →
+    (Á a ∩ Á b).card = 1 →
+    Õ n (5 ::ₘ (b.length - 1) ::ₘ lengths P)
+  ἶ (P : Ὓ (Ë n)) (a b c d : Ë n) (v : ᾕ n) :
+    Ø (a ::ₘ b ::ₘ c ::ₘ d ::ₘ P) →
     a.length = 4 → b.length = 4 → c.length = 4 → d.length = 3 →
-    v ∈ vertices a → v ∈ vertices b → v ∈ vertices c →
-    Realizes n (5 ::ₘ 5 ::ₘ 5 ::ₘ lengths P)
-  twoFives (P : Multiset (KCycle n)) (a b c : KCycle n) (v : Fin n) :
-    Decomposes (a ::ₘ b ::ₘ c ::ₘ P) → a.length = 4 → b.length = 3 → c.length = 3 →
-    v ∈ vertices b → (v ∈ vertices a ∨ v ∈ vertices c) →
-    Realizes n (5 ::ₘ 5 ::ₘ lengths P)
-  fourFive (P : Multiset (KCycle n)) (a b c : KCycle n) (v : Fin n) :
-    Decomposes (a ::ₘ b ::ₘ c ::ₘ P) → a.length = 3 → b.length = 3 → c.length = 3 →
-    v ∈ vertices a → v ∈ vertices b → Realizes n (4 ::ₘ 5 ::ₘ lengths P)
-
-theorem h2_of_cycle_transfers (switches : ∀ n, Even n → 15 ≤ n → CycleTransfers n) :
-    TransferConclusion := by
-  apply h2_of_transfers
-  intro n hodd hn r m m' h src
-  have sw := switches n hodd hn
+    v ∈ Á a → v ∈ Á b → v ∈ Á c →
+    Õ n (5 ::ₘ 5 ::ₘ 5 ::ₘ lengths P)
+  ἷ (P : Ὓ (Ë n)) (a b c : Ë n) (v : ᾕ n) :
+    Ø (a ::ₘ b ::ₘ c ::ₘ P) → a.length = 4 → b.length = 3 → c.length = 3 →
+    v ∈ Á b → (v ∈ Á a ∨ v ∈ Á c) →
+    Õ n (5 ::ₘ 5 ::ₘ lengths P)
+  Ἰ (P : Ὓ (Ë n)) (a b c : Ë n) (v : ᾕ n) :
+    Ø (a ::ₘ b ::ₘ c ::ₘ P) → a.length = 3 → b.length = 3 → c.length = 3 →
+    v ∈ Á a → v ∈ Á b → Õ n (4 ::ₘ 5 ::ₘ lengths P)
+lemma Ņ (j : ∀ n, Even n → 15 ≤ n → ς n) :
+    ì := by
+  apply Ω
+  intro n Z ᾚ r m m' h q
+  have L := j n Z ᾚ
   cases h with
-  | equalise a b _ hab _ hover =>
-    obtain ⟨C, hd, hl⟩ := src
-    obtain ⟨A, S, rfl, hA, hS⟩ := take_cycle hl
-    obtain ⟨B, P, rfl, hB, hP⟩ := take_cycle hS
-    have hbound := overlap_bound A B
-    simpa [hA, hB, hP] using sw.equalise P A B hd (by omega) (by omega)
-  | joinCycles a b ha hab hb room => exact sw.joinCycles r a b ha hab hb room src
-  | fiveLong b hb =>
-    obtain ⟨C, hd, hl⟩ := src
-    obtain ⟨A, S, rfl, hA, hS⟩ := take_cycle hl
-    obtain ⟨B, P, rfl, hB, hP⟩ := take_cycle hS
-    have hbound := overlap_bound A B
-    by_cases hint : 2 ≤ (vertices A ∩ vertices B).card
-    · simpa [hA, hB, hP] using sw.equalise P A B hd (by omega) hint
-    · simpa [hB, hP] using sw.flower P A B hd hA (by omega) (by omega)
-  | threeFives crowded =>
-    obtain ⟨C, hd, hl⟩ := src
-    obtain ⟨v, hv⟩ := crowded_vertex (k := 2) (ofLength 4 C) (by
-      rw [length_sum_ofLength, hl]
+  | Ἱ a b _ hab _ hover =>
+    obtain ⟨C, J, H⟩ := q
+    obtain ⟨A, S, rfl, G, X⟩ := ô H
+    obtain ⟨B, P, rfl, D, Q⟩ := ô X
+    have K := œ A B
+    simpa [G, D, Q] using L.Ἱ P A B J (by omega) (by omega)
+  | ἵ a b ha hab hb room => exact L.ἵ r a b ha hab hb room q
+  | Ἲ b hb =>
+    obtain ⟨C, J, H⟩ := q
+    obtain ⟨A, S, rfl, G, X⟩ := ô H
+    obtain ⟨B, P, rfl, D, Q⟩ := ô X
+    have K := œ A B
+    by_cases ᾖ : 2 ≤ (Á A ∩ Á B).card
+    · simpa [G, D, Q] using L.Ἱ P A B J (by omega) ᾖ
+    · simpa [D, Q] using L.flower P A B J G (by omega) (by omega)
+  | ἶ Ἳ =>
+    obtain ⟨C, J, H⟩ := q
+    obtain ⟨v, N⟩ := Ĝ (k := 2) (ç 4 C) (by
+      rw [ý, H]
       simp
       omega)
-    obtain ⟨A, S, rfl, hA, hS, va, vS⟩ := take_hit hl hv
-    obtain ⟨B, T, rfl, hB, hT, vb, vT⟩ := take_hit hS vS
-    obtain ⟨E, U, rfl, hE, hU, ve, _⟩ := take_hit hT vT
-    obtain ⟨F, P, rfl, hF, rfl⟩ := take_cycle hU
-    exact sw.threeFives P A B E F v hd hA hB hE hF va vb ve
-  | twoFives crowded =>
-    obtain ⟨C, hd, hl⟩ := src
-    obtain ⟨A, P, rfl, hA, hP⟩ := take_cycle hl
-    obtain ⟨v, hv⟩ := crowded_vertex (k := 1) (A ::ₘ ofLength 3 P) (by
-      rw [show lengths (A ::ₘ ofLength 3 P) = A.length ::ₘ lengths (ofLength 3 P) from
+    obtain ⟨A, S, rfl, G, X, V, ᾙ⟩ := ą H N
+    obtain ⟨B, T, rfl, D, W, R, ᾘ⟩ := ą X ᾙ
+    obtain ⟨E, U, rfl, Y, ᾛ, ᾗ, _⟩ := ą W ᾘ
+    obtain ⟨F, P, rfl, ᾜ, rfl⟩ := ô ᾛ
+    exact L.ἶ P A B E F v J G D Y ᾜ V R ᾗ
+  | ἷ Ἳ =>
+    obtain ⟨C, J, H⟩ := q
+    obtain ⟨A, P, rfl, G, Q⟩ := ô H
+    obtain ⟨v, N⟩ := Ĝ (k := 1) (A ::ₘ ç 3 P) (by
+      rw [show lengths (A ::ₘ ç 3 P) = A.length ::ₘ lengths (ç 3 P) from
         Multiset.map_cons ..]
-      rw [sum_cons, length_sum_ofLength, hA, hP]
+      rw [sum_cons, ý, G, Q]
       simp
       omega)
-    rw [show load (A ::ₘ ofLength 3 P) v = (if v ∈ vertices A then 1 else 0) +
-        load (ofLength 3 P) v by simp [load]] at hv
-    by_cases va : v ∈ vertices A
-    · rw [if_pos va] at hv
-      obtain ⟨B, T, rfl, hB, hT, vb, _⟩ := take_hit (t := 0) (v := v) hP (by omega)
-      obtain ⟨E, U, rfl, hE, rfl⟩ := take_cycle hT
-      exact sw.twoFives U A B E v hd hA hB hE vb (Or.inl va)
-    · rw [if_neg va, zero_add] at hv
-      obtain ⟨B, T, rfl, hB, hT, vb, vT⟩ := take_hit hP hv
-      obtain ⟨E, U, rfl, hE, rfl, ve, _⟩ := take_hit hT vT
-      exact sw.twoFives U A B E v hd hA hB hE vb (Or.inr ve)
-  | fourFive crowded =>
-    obtain ⟨C, hd, hl⟩ := src
-    obtain ⟨v, hv⟩ := crowded_vertex (k := 1) (ofLength 3 C) (by
-      rw [length_sum_ofLength, hl]
+    rw [show ĩ (A ::ₘ ç 3 P) v = (if v ∈ Á A then 1 else 0) +
+        ĩ (ç 3 P) v by simp [ĩ]] at N
+    by_cases V : v ∈ Á A
+    · rw [if_pos V] at N
+      obtain ⟨B, T, rfl, D, W, R, _⟩ := ą (t := 0) (v := v) Q (by omega)
+      obtain ⟨E, U, rfl, Y, rfl⟩ := ô W
+      exact L.ἷ U A B E v J G D Y R (Or.inl V)
+    · rw [if_neg V, zero_add] at N
+      obtain ⟨B, T, rfl, D, W, R, ᾘ⟩ := ą Q N
+      obtain ⟨E, U, rfl, Y, rfl, ᾗ, _⟩ := ą W ᾘ
+      exact L.ἷ U A B E v J G D Y R (Or.inr ᾗ)
+  | Ἰ Ἳ =>
+    obtain ⟨C, J, H⟩ := q
+    obtain ⟨v, N⟩ := Ĝ (k := 1) (ç 3 C) (by
+      rw [ý, H]
       simp
       omega)
-    obtain ⟨A, S, rfl, hA, hS, va, vS⟩ := take_hit hl hv
-    obtain ⟨B, T, rfl, hB, hT, vb, _⟩ := take_hit hS vS
-    obtain ⟨E, P, rfl, hE, rfl⟩ := take_cycle hT
-    exact sw.fourFive P A B E v hd hA hB hE va vb
-
-end OMA.AlspachTransfer
-namespace OMA.AlspachSwitch
-open OMA.AlspachTransfer
-theorem decomposes_iff_covered {n : ℕ} (P : Family (Fin n)) :
-    Decomposes P ↔ covered P ∈ offMatch (Fin n) := Iff.rfl
-end OMA.AlspachSwitch
-
-
-
-namespace OMA.AlspachSwitch
-
-open Multiset
-
-def pairSwitch {V : Type*} [DecidableEq V] (u v w z : V) : Sym2 V → Sym2 V :=
-  Sym2.lift ⟨fun a b =>
+    obtain ⟨A, S, rfl, G, X, V, ᾙ⟩ := ą H N
+    obtain ⟨B, T, rfl, D, W, R, _⟩ := ą X ᾙ
+    obtain ⟨E, P, rfl, Y, rfl⟩ := ô W
+    exact L.Ἰ P A B E v J G D Y V R
+lemma Í {n : ℕ} (P : Ì (ᾕ n)) :
+    Ø P ↔ Â P ∈ Æ (ᾕ n) := Iff.rfl
+def Ü {V : Type*} [ὡ V] (u v w z : V) : ὞ V → ὞ V :=
+  Sym2.lift ⟨λ a b =>
     if a = w ∨ a = z ∨ b = w ∨ b = z then s(Equiv.swap u v a, Equiv.swap u v b) else s(a,b),
-    fun a b => by
+    λ a b => by
       dsimp only
       by_cases h : a = w ∨ a = z ∨ b = w ∨ b = z
-      · rw [if_pos h, if_pos (by tauto), Sym2.eq_swap]
-      · rw [if_neg h, if_neg (by tauto), Sym2.eq_swap]⟩
-
-theorem map_route {V W : Type*} (f : V → W) (a b : V) (xs : List V) :
-    (route a xs b).map (Sym2.map f) = route (f a) (xs.map f) (f b) := by
-  induction xs generalizing a with
-  | nil => simp [route]
-  | cons x xs ih => simp [route, ih]
-
-theorem pairSwitch_embed {V W : Type*} [DecidableEq V] [DecidableEq W] (f : V ↪ W)
-    (u v w z : V) (E : Multiset (Sym2 V)) :
-    (E.map (Sym2.map f)).map (pairSwitch (f u) (f v) (f w) (f z)) =
-      (E.map (pairSwitch u v w z)).map (Sym2.map f) := by
-  have natural (x : V) : (Equiv.swap (f u) (f v)) (f x) = f (Equiv.swap u v x) := by
-    by_cases hx : x = u <;> by_cases hy : x = v <;> simp [Equiv.swap_apply_def, hx, hy, f.injective.eq_iff]
+      · rw [if_pos h, if_pos (by tauto), ά]
+      · rw [if_neg h, if_neg (by tauto), ά]⟩
+lemma ä {V W : Type*} (f : V → W) (a b : V) (j : Ὕ V) :
+    (À a j b).map (Sym2.map f) = À (f a) (j.map f) (f b) := by
+  induction j generalizing a with
+  | nil => simp [À]
+  | cons x j k => simp [À, k]
+lemma ĭ {V W : Type*} [ὡ V] [ὡ W] (f : V ↪ W)
+    (u v w z : V) (E : Ὓ (὞ V)) :
+    (E.map (Sym2.map f)).map (Ü (f u) (f v) (f w) (f z)) =
+      (E.map (Ü u v w z)).map (Sym2.map f) := by
+  have A (x : V) : (Equiv.swap (f u) (f v)) (f x) = f (Equiv.swap u v x) := by
+    by_cases C : x = u <;> by_cases B : x = v <;> simp [Equiv.swap_apply_def, C, B, f.injective.eq_iff]
   simp only [Multiset.map_map]
-  apply Multiset.map_congr rfl
+  apply ὶ rfl
   intro e _
-  induction e using Sym2.ind with
+  induction e using ὲ with
   | h a b =>
-    simp only [Function.comp_apply, Sym2.map_mk, pairSwitch, Sym2.lift_mk,
+    simp only [Function.comp_apply, Sym2.map_mk, Ü, Sym2.lift_mk,
       f.injective.eq_iff]
-    split <;> simp [natural]
-
-abbrev flowerCore : Multiset (Sym2 (Fin 8)) :=
-  route 0 [1,2,3] 0 + route 0 [4,5,6] 7
-
-theorem flower_partners : ∀ t : Fin 8,
-    t ≠ 2 ∧ t ≠ 6 ∧ flowerCore.count s(2,t) + flowerCore.count s(6,t) = 1 ↔
+    split <;> simp [A]
+abbrev ñ : Ὓ (὞ (ᾕ 8)) :=
+  À 0 [1,2,3] 0 + À 0 [4,5,6] 7
+lemma δ : ∀ t : ᾕ 8,
+    t ≠ 2 ∧ t ≠ 6 ∧ ñ.count s(2,t) + ñ.count s(6,t) = 1 ↔
       t = 1 ∨ t = 3 ∨ t = 5 ∨ t = 7 := by decide
-
-theorem flower_switch_three :
-    flowerCore.map (pairSwitch 2 6 1 3) = route 0 [1,6,5,4] 0 + route 0 [3,6] 7 := by decide
-
-theorem flower_switch_five :
-    flowerCore.map (pairSwitch 2 6 1 5) = route 0 [3,2,5,4] 0 + route 0 [1,6] 7 := by decide
-
-theorem flower_switch_seven :
-    flowerCore.map (pairSwitch 2 6 1 7) = route 0 [1,6,5,4] 0 + route 0 [3,2] 7 := by decide
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open Multiset SimpleGraph
-
-variable {V W : Type*} [DecidableEq V] [DecidableEq W]
-
-theorem incidence_embed (f : V ↪ W) (u v x : V) (E : Multiset (Sym2 V)) :
-    incidence (f u) (f v) (f x) (E.map (Sym2.map f)) = incidence u v x E := by
-  have out : Outside (f u) (f v) (f x) ↔ Outside u v x := by
-    simp [Outside]
-  unfold incidence
-  simp only [out]
+lemma ŗ :
+    ñ.map (Ü 2 6 1 3) = À 0 [1,6,5,4] 0 + À 0 [3,6] 7 := by decide
+lemma ŧ :
+    ñ.map (Ü 2 6 1 5) = À 0 [3,2,5,4] 0 + À 0 [1,6] 7 := by decide
+lemma Ř :
+    ñ.map (Ü 2 6 1 7) = À 0 [1,6,5,4] 0 + À 0 [3,2] 7 := by decide
+section
+variable {V W : Type*} [ὡ V] [ὡ W]
+lemma ď (f : V ↪ W) (u v x : V) (E : Ὓ (὞ V)) :
+    Ã (f u) (f v) (f x) (E.map (Sym2.map f)) = Ã u v x E := by
+  have k : Å (f u) (f v) (f x) ↔ Å u v x := by
+    simp [Å]
+  unfold Ã
+  simp only [k]
   split <;> try rfl
   exact congrArg₂ (· + ·)
     (count_map_eq_count' _ E (Sym2.map.injective f.injective) s(u,x))
     (count_map_eq_count' _ E (Sym2.map.injective f.injective) s(v,x))
-
-omit [DecidableEq V] in
-theorem no_incidence_off_image (f : V ↪ W) (u v : V) (x : W) (hx : x ∉ Set.range f)
-    (E : Multiset (Sym2 V)) :
-    incidence (f u) (f v) x (E.map (Sym2.map f)) = 0 := by
-  have no (a : V) : s(f a,x) ∉ E.map (Sym2.map f) := by
+omit [ὡ V] in
+lemma Ć (f : V ↪ W) (u v : V) (x : W) (j : x ∉ Set.range f)
+    (E : Ὓ (὞ V)) :
+    Ã (f u) (f v) x (E.map (Sym2.map f)) = 0 := by
+  have d (a : V) : s(f a,x) ∉ E.map (Sym2.map f) := by
     rintro h
-    obtain ⟨e, _, he⟩ := Multiset.mem_map.mp h
-    have hm : x ∈ e.map f := he ▸ Sym2.mem_mk_right ..
-    obtain ⟨b, _, e⟩ := Sym2.mem_map.mp hm
-    exact hx ⟨b,e⟩
-  simp [incidence, count_eq_zero_of_notMem (no u), count_eq_zero_of_notMem (no v)]
-
-theorem pairSwitch_eq {u v w z : V} (hw : Outside u v w) (hz : Outside u v z) :
-    edgeSwap u v {w,z} = pairSwitch u v w z := by
+    obtain ⟨e, _, A⟩ := Multiset.mem_map.mp h
+    have w : x ∈ e.map f := A ▸ Sym2.mem_mk_right ..
+    obtain ⟨b, _, e⟩ := Sym2.mem_map.mp w
+    exact j ⟨b,e⟩
+  simp [Ã, count_eq_zero_of_notMem (d u), count_eq_zero_of_notMem (d v)]
+lemma ό {u v w z : V} (hw : Å u v w) (hz : Å u v z) :
+    Ô u v {w,z} = Ü u v w z := by
   funext e
-  induction e using Sym2.ind with
+  induction e using ὲ with
   | h a b =>
-    simp only [edgeSwap, Sym2.mem_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
-      pairSwitch, Sym2.lift_mk, Sym2.map_mk]
+    simp only [Ô, Sym2.mem_iff, Set.mem_insert_iff, Set.mem_singleton_iff,
+      Ü, Sym2.lift_mk, Sym2.map_mk]
     split <;> split <;> first | rfl | grind
-
-theorem route_avoids_poles {u v a b : V} (xs : List V) (ha : Outside u v a)
-    (hb : Outside u v b) (hx : ∀ t ∈ xs, Outside u v t) :
-    (∀ x, incidence u v x (route a xs b) = 0) ∧
-      ∀ S : Set V, (route a xs b).map (edgeSwap u v S) = route a xs b := by
-  have one (i j : V) (hi : Outside u v i) (hj : Outside u v j) (x : V) :
-      incidence u v x {s(i,j)} = 0 := by
-    simp [incidence, Outside, count_singleton]
-    unfold Outside at hi hj
+lemma Ā {u v a b : V} (k : Ὕ V) (A : Å u v a)
+    (D : Å u v b) (C : ∀ t ∈ k, Å u v t) :
+    (∀ x, Ã u v x (À a k b) = 0) ∧
+      ∀ S : Set V, (À a k b).map (Ô u v S) = À a k b := by
+  have q (i j : V) (H : Å u v i) (G : Å u v j) (x : V) :
+      Ã u v x {s(i,j)} = 0 := by
+    simp [Ã, Å, count_singleton]
+    unfold Å at H G
     grind
-  induction xs generalizing a with
+  induction k generalizing a with
   | nil =>
-    exact ⟨one _ _ ha hb, fun S => by simp [route, (edgeSwap_rule u v S).fixed a b (Or.inl ⟨ha,hb⟩)]⟩
-  | cons c cs ih =>
-    have hc := hx c (by simp)
-    obtain ⟨h₁, h₂⟩ := ih hc (fun t ht => hx t (List.mem_cons_of_mem _ ht))
-    refine ⟨fun x => ?_, fun S => ?_⟩
-    · rw [route, ← singleton_add, incidence_add, one _ _ ha hc, h₁, zero_add]
-    · rw [route, map_cons, (edgeSwap_rule u v S).fixed _ _ (Or.inl ⟨ha,hc⟩), h₂]
-
-theorem embedded_switch [Fintype W] (f : V ↪ W) (u v w : V) (hne : u ≠ v)
-    (E : Multiset (Sym2 V)) (hw : incidence u v w E = 1) (D : Multiset (Sym2 W))
-    (clear : ∀ t, incidence (f u) (f v) t D = 0)
-    (fixed : ∀ S, D.map (edgeSwap (f u) (f v) S) = D)
-    (P : Family W) (full : covered P + (E.map (Sym2.map f) + D) ∈ offMatch W) :
-    ∃ z, z ≠ w ∧ incidence u v z E = 1 ∧ ∃ P' : Family W,
-      P'.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-      covered P' + ((E.map (pairSwitch u v w z)).map (Sym2.map f) + D) ∈ offMatch W := by
-  have h (t : V) : incidence (f u) (f v) (f t) (E.map (Sym2.map f) + D) = incidence u v t E := by
-    rw [incidence_add, clear, incidence_embed, Nat.add_zero]
-  obtain ⟨x, hne', hx, P', hl, hf⟩ := switch_leave (fun e => hne (f.injective e)) P _ full (f w)
-    ((h w).trans hw)
-  have inside : x ∈ Set.range f := by
+    exact ⟨q _ _ A D, λ S => by simp [À, (é u v S).Ὀ a b (Or.inl ⟨A,D⟩)]⟩
+  | cons c cs E =>
+    have B := C c (by simp)
+    obtain ⟨h₁, h₂⟩ := E B (λ t F => C t (ώ _ F))
+    refine ⟨λ x => ?_, λ S => ?_⟩
+    · rw [À, ← ᾏ, å, q _ _ A B, h₁, zero_add]
+    · rw [À, map_cons, (é u v S).Ὀ _ _ (Or.inl ⟨A,B⟩), h₂]
+lemma Đ [ὢ W] (f : V ↪ W) (u v w : V) (C : u ≠ v)
+    (E : Ὓ (὞ V)) (H : Ã u v w E = 1) (D : Ὓ (὞ W))
+    (clear : ∀ t, Ã (f u) (f v) t D = 0)
+    (Ὀ : ∀ S, D.map (Ô (f u) (f v) S) = D)
+    (P : Ì W) (full : Â P + (E.map (Sym2.map f) + D) ∈ Æ W) :
+    ∃ z, z ≠ w ∧ Ã u v z E = 1 ∧ ∃ B : Ì W,
+      B.map ὦ = P.map ὦ ∧
+      Â B + ((E.map (Ü u v w z)).map (Sym2.map f) + D) ∈ Æ W := by
+  have h (t : V) : Ã (f u) (f v) (f t) (E.map (Sym2.map f) + D) = Ã u v t E := by
+    rw [å, clear, ď, Nat.add_zero]
+  obtain ⟨x, A, G, B, K, L⟩ := Ϙ (λ e => C (f.injective e)) P _ full (f w)
+    ((h w).trans H)
+  have k : x ∈ Set.range f := by
     by_contra off
-    rw [incidence_add, clear, no_incidence_off_image f u v x off E] at hx
+    rw [å, clear, Ć f u v x off E] at G
     omega
-  obtain ⟨z, rfl⟩ := inside
-  have hz := (h z).symm.trans hx
-  have out (t : V) (ht : incidence u v t E = 1) : Outside (f u) (f v) (f t) := by
-    have base : Outside u v t := by
+  obtain ⟨z, rfl⟩ := k
+  have F := (h z).symm.trans G
+  have q (t : V) (J : Ã u v t E = 1) : Å (f u) (f v) (f t) := by
+    have base : Å u v t := by
       by_contra bad
-      simp [incidence, bad] at ht
-    exact ⟨fun e => base.1 (f.injective e), fun e => base.2 (f.injective e)⟩
-  refine ⟨z, fun e => hne' (congrArg f e), hz, P', hl, ?_⟩
-  rwa [Multiset.map_add, fixed, pairSwitch_eq (out w hw) (out z hz), pairSwitch_embed] at hf
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset
-
-theorem flower_words {n : ℕ} (f : Fin 8 ↪ Fin n) (T : List (Fin n))
-    (nd : T.Nodup) (fresh : ∀ i, f i ∉ T) (P : Family (Fin n))
-    (full : covered P + (flowerCore.map (Sym2.map f) + route (f 7) T (f 0)) ∈ offMatch (Fin n)) :
-    ∃ C : Family (Fin n), covered C ∈ offMatch (Fin n) ∧
-      C.map SimpleGraph.Cycle.length = 5 ::ₘ (T.length + 4) ::ₘ P.map SimpleGraph.Cycle.length := by
-  have oth (i : Fin 8) (h₁ : i ≠ 2) (h₂ : i ≠ 6) : Outside (f 2) (f 6) (f i) :=
-    ⟨fun e => h₁ (f.injective e), fun e => h₂ (f.injective e)⟩
-  have ot (t : Fin n) (h : t ∈ T) : Outside (f 2) (f 6) t :=
-    ⟨fun e => fresh 2 (e ▸ h), fun e => fresh 6 (e ▸ h)⟩
-  obtain ⟨clear,fixed⟩ := route_avoids_poles T (oth 7 (by decide) (by decide))
-    (oth 0 (by decide) (by decide)) ot
-  obtain ⟨z, hz, one, Q, lQ, hQ⟩ := embedded_switch f 2 6 1 (by decide) flowerCore
-    (by decide) _ clear fixed P full
-  have out : Outside 2 6 z := by
+      simp [Ã, bad] at J
+    exact ⟨λ e => base.1 (f.injective e), λ e => base.2 (f.injective e)⟩
+  refine ⟨z, λ e => A (Ὣ f e), F, B, K, ?_⟩
+  rwa [Multiset.map_add, Ὀ, ό (q w H) (q z F), ĭ] at L
+end
+lemma Ϟ {n : ℕ} (f : ᾕ 8 ↪ ᾕ n) (T : Ὕ (ᾕ n))
+    (Z : T.Nodup) (k : ∀ i, f i ∉ T) (P : Ì (ᾕ n))
+    (full : Â P + (ñ.map (Sym2.map f) + À (f 7) T (f 0)) ∈ Æ (ᾕ n)) :
+    ∃ C : Ì (ᾕ n), Â C ∈ Æ (ᾕ n) ∧
+      C.map ὦ = 5 ::ₘ (T.length + 4) ::ₘ P.map ὦ := by
+  have H (i : ᾕ 8) (h₁ : i ≠ 2) (h₂ : i ≠ 6) : Å (f 2) (f 6) (f i) :=
+    ⟨λ e => h₁ (f.injective e), λ e => h₂ (f.injective e)⟩
+  have Y (t : ᾕ n) (h : t ∈ T) : Å (f 2) (f 6) t :=
+    ⟨λ e => k 2 (e ▸ h), λ e => k 6 (e ▸ h)⟩
+  obtain ⟨clear,Ὀ⟩ := Ā T (H 7 (by decide) (by decide))
+    (H 0 (by decide) (by decide)) Y
+  obtain ⟨z, hz, J, Q, ᾘ, M⟩ := Đ f 2 6 1 (by decide) ñ
+    (by decide) _ clear Ὀ P full
+  have G : Å 2 6 z := by
     by_contra h
-    simp [incidence, h] at one
-  have partners := (flower_partners z).mp ⟨out.1, out.2, by simpa [incidence,out] using one⟩
-  have finish (A B : List (Fin 8)) (nA : (0 :: A).Nodup) (nB : (0 :: (B ++ [7])).Nodup)
-      (lA : A.length = 4) (lB : B.length = 2)
-      (eq : flowerCore.map (pairSwitch 2 6 1 z) = route 0 A 0 + route 0 B 7) :
-      ∃ C : Family (Fin n), covered C ∈ offMatch (Fin n) ∧
-      C.map SimpleGraph.Cycle.length = 5 ::ₘ (T.length + 4) ::ₘ P.map SimpleGraph.Cycle.length := by
-    obtain ⟨C, hc, ec⟩ := realize_polygon (f 0) (A.map f)
-      ((List.nodup_map_iff f.injective).mpr nA) (by simp [lA])
-    have hnd : ((0 :: (B ++ [7])).map f ++ T).Nodup := by
-      rw [List.nodup_append]
-      exact ⟨(List.nodup_map_iff f.injective).mpr nB, nd,
-        fun t ht _ he hEq => by obtain ⟨i, _, rfl⟩ := List.mem_map.mp ht; exact fresh i (hEq ▸ he)⟩
-    obtain ⟨C', hc', ec'⟩ := realize_polygon (f 0) (B.map f ++ f 7 :: T)
-      (by simpa using hnd) (by simp [lB])
-    refine ⟨C ::ₘ C' ::ₘ Q, ?_, ?_⟩
-    · rw [eq, Multiset.map_add, map_route, map_route] at hQ
-      simp only [covered, cons_bind] at hQ ⊢
-      rw [ec, ec', route_split]
-      convert hQ using 1
-      ac_rfl
-    · have h₁ : C.length = 5 := by simpa [lA] using hc
-      have h₂ : C'.length = T.length + 4 := by simp [lB] at hc'; omega
-      simp [h₁,h₂,lQ]
-  rcases partners with e | rfl | rfl | rfl
+    simp [Ã, h] at J
+  have D := (δ z).mp ⟨G.1, G.2, by simpa [Ã,G] using J⟩
+  have Ὄ (A B : Ὕ (ᾕ 8)) (ᾗ : (0 :: A).Nodup) (ᾖ : (0 :: (B ++ [7])).Nodup)
+      (W : A.length = 4) (V : B.length = 2)
+      (eq : ñ.map (Ü 2 6 1 z) = À 0 A 0 + À 0 B 7) :
+      ∃ C : Ì (ᾕ n), Â C ∈ Æ (ᾕ n) ∧
+      C.map ὦ = 5 ::ₘ (T.length + 4) ::ₘ P.map ὦ := by
+    obtain ⟨C, ᾛ, ᾜ⟩ := ã (f 0) (A.map f)
+      ((ό f.injective).mpr ᾗ) (by simp [W])
+    have K : ((0 :: (B ++ [7])).map f ++ T).Nodup := by
+      rw [ὸ]
+      exact ⟨(ό f.injective).mpr ᾖ, Z,
+        λ t ᾙ _ ᾚ R => by obtain ⟨i, _, rfl⟩ := ᾇ.mp ᾙ; exact k i (R ▸ ᾚ)⟩
+    obtain ⟨X, L, U⟩ := ã (f 0) (B.map f ++ f 7 :: T)
+      (by simpa using K) (by simp [V])
+    refine ⟨C ::ₘ X ::ₘ Q, ?_, ?_⟩
+    · rw [eq, ᾍ, ä, ä] at M
+      simp only [Â, cons_bind] at M ⊢
+      rw [ᾜ, U, á]
+      convert M using 1
+      abel
+    · have h₁ : C.length = 5 := by simpa [W] using ᾛ
+      have h₂ : X.length = T.length + 4 := by simp [V] at L; omega
+      simp [h₁,h₂,ᾘ]
+  rcases D with e | rfl | rfl | rfl
   · contradiction
-  · exact finish [1,6,5,4] [3,6] (by decide) (by decide) rfl rfl flower_switch_three
-  · exact finish [3,2,5,4] [1,6] (by decide) (by decide) rfl rfl flower_switch_five
-  · exact finish [1,6,5,4] [3,2] (by decide) (by decide) rfl rfl flower_switch_seven
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset
-
-theorem flower_support {n : ℕ} (hn : 15 ≤ n) (P : Family (Fin n))
-    (C D : SimpleGraph.Cycle (completeGraph (Fin n))) (u : Fin n)
-    (all : covered (C ::ₘ D ::ₘ P) ∈ offMatch (Fin n))
+  · exact Ὄ [1,6,5,4] [3,6] (by decide) (by decide) rfl rfl ŗ
+  · exact Ὄ [3,2,5,4] [1,6] (by decide) (by decide) rfl rfl ŧ
+  · exact Ὄ [1,6,5,4] [3,2] (by decide) (by decide) rfl rfl Ř
+lemma ξ {n : ℕ} (hn : 15 ≤ n) (P : Ì (ᾕ n))
+    (C D : ὥ (ὤ (ᾕ n))) (u : ᾕ n)
+    (all : Â (C ::ₘ D ::ₘ P) ∈ Æ (ᾕ n))
     (hC : C.length = 4) (hD : D.length + 3 = n)
-    (hc : u ∈ C.walk.support) (hd : u ∈ D.walk.support)
+    (ᾗ : u ∈ C.walk.support) (ᾖ : u ∈ D.walk.support)
     (only : ∀ t, t ∈ C.walk.support → t ∈ D.walk.support → t = u) :
-    ∃ Q : Family (Fin n), covered Q ∈ offMatch (Fin n) ∧
-      Q.map SimpleGraph.Cycle.length = 5 ::ₘ (D.length - 1) ::ₘ P.map SimpleGraph.Cycle.length := by
-  obtain ⟨A, ndA, _, lA, eA, mA⟩ := read_polygon C u hc
-  obtain ⟨B, ndB, _, lB, eB, mB⟩ := read_polygon D u hd
-  have disj : ∀ t ∈ u :: A, t ∉ B := by
-    intro t ht h
-    have e := only t ((mA t).mp ht) ((mB t).mp (List.mem_cons_of_mem _ h))
-    exact (List.nodup_cons.mp ndB).1 (e ▸ h)
-  have ndAll : ((u :: A) ++ B).Nodup := by
-    rw [List.nodup_append]
-    exact ⟨ndA, (List.nodup_cons.mp ndB).2, fun _ ht _ h e => disj _ ht (e ▸ h)⟩
+    ∃ Q : Ì (ᾕ n), Â Q ∈ Æ (ᾕ n) ∧
+      Q.map ὦ = 5 ::ₘ (D.length - 1) ::ₘ P.map ὦ := by
+  obtain ⟨A, S, _, lA, ᾚ, W⟩ := í C u ᾗ
+  obtain ⟨B, M, _, Z, ᾙ, V⟩ := í D u ᾖ
+  have R : ∀ t ∈ u :: A, t ∉ B := by
+    intro t U h
+    have e := only t ((W t).mp U) ((V t).mp (ώ _ h))
+    exact (ᾅ.mp M).1 (e ▸ h)
+  have H : ((u :: A) ++ B).Nodup := by
+    rw [ὸ]
+    exact ⟨S, (ᾅ.mp M).2, λ _ U _ h e => R _ U (e ▸ h)⟩
   obtain ⟨a,b,c,rfl⟩ : ∃ a b c, A = [a,b,c] :=
     ⟨_, _, _, List.eq_getElem_of_length_eq_three A (by omega)⟩
   obtain ⟨d,e,k,g,T,rfl⟩ : ∃ d e k g T, B = d :: e :: k :: g :: T := by
-    have minB : 4 ≤ B.length := by omega
+    have G : 4 ≤ B.length := by omega
     cases B with
-    | nil => simp at minB
+    | nil => simp at G
     | cons d B =>
       cases B with
-      | nil => simp at minB
+      | nil => simp at G
       | cons e B =>
         cases B with
-        | nil => simp at minB
+        | nil => simp at G
         | cons k B =>
           cases B with
-          | nil => simp at minB
+          | nil => simp at G
           | cons g T => exact ⟨d,e,k,g,T,rfl⟩
-  let names := [u,a,b,c,d,e,k,g]
-  change (names ++ T).Nodup at ndAll
-  have nds := List.nodup_append.mp ndAll
-  let f : Fin 8 ↪ Fin n := ⟨names.get, List.nodup_iff_injective_get.mp nds.1⟩
-  have fresh (i : Fin 8) : f i ∉ T := fun h =>
-    nds.2.2 _ (List.get_mem names i) _ h rfl
-  simp only [covered, cons_bind] at all
-  change (C.edges : Multiset _) + ((D.edges : Multiset _) + covered P) ∈ offMatch _ at all
-  rw [eA,eB, show route u (d :: e :: k :: g :: T) u =
-    route u [d,e,k] g + route g T u from route_split u g u [d,e,k] T] at all
-  obtain ⟨Q,hQ,lQ⟩ := flower_words f T nds.2.1 fresh P (by
-    unfold flowerCore
-    rw [Multiset.map_add, map_route, map_route]
-    change covered P + ((route u [a,b,c] u + route u [d,e,k] g) + route g T u) ∈ offMatch _
+  let z := [u,a,b,c,d,e,k,g]
+  change (z ++ T).Nodup at H
+  have J := ὸ.mp H
+  let f : ᾕ 8 ↪ ᾕ n := ⟨z.get, List.nodup_iff_injective_get.mp J.1⟩
+  have K (i : ᾕ 8) : f i ∉ T := λ h =>
+    J.2.2 _ (List.get_mem z i) _ h rfl
+  simp only [Â, cons_bind] at all
+  change (C.edges : Ὓ _) + ((D.edges : Ὓ _) + Â P) ∈ Æ _ at all
+  rw [ᾚ,ᾙ, show À u (d :: e :: k :: g :: T) u =
+    À u [d,e,k] g + À g T u from á u g u [d,e,k] T] at all
+  obtain ⟨Q,ᾘ,Y⟩ := Ϟ f T J.2.1 K P (by
+    unfold ñ
+    rw [ᾍ, ä, ä]
+    change Â P + ((À u [a,b,c] u + À u [d,e,k] g) + À g T u) ∈ Æ _
     convert all using 1
-    ac_rfl)
-  have lb : D.length - 1 = T.length + 4 := by simp at lB; omega
-  exact ⟨Q, hQ, by simpa only [lb] using lQ⟩
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph AlspachConjecture Multiset AlspachTransfer
-
-private theorem mem_vertices_iff {n : ℕ} (C : KCycle n) (t : Fin n) :
-    t ∈ vertices C ↔ t ∈ C.walk.support := by
-  simp only [vertices, List.mem_toFinset]
+    abel)
+  have X : D.length - 1 = T.length + 4 := by simp at Z; omega
+  exact ⟨Q, ᾘ, by simpa only [X] using Y⟩
+lemma ü {n : ℕ} (C : Ë n) (t : ᾕ n) :
+    t ∈ Á C ↔ t ∈ C.walk.support := by
+  simp only [Á, ᾆ]
   constructor
-  · exact List.mem_of_mem_tail
+  · exact ὺ
   · intro h
-    rw [← C.walk.cons_tail_support, List.mem_cons] at h
+    rw [← C.walk.cons_tail_support, ᾈ] at h
     rcases h with rfl | h
     · rw [← C.walk.support_tail_of_not_nil C.isCycle.not_nil]
       exact C.walk.tail.end_mem_support
     · exact h
-
-theorem flower_transfer {n : ℕ} (hn : 15 ≤ n) (P : Family (Fin n)) (C D : KCycle n)
-    (dec : Decomposes (C ::ₘ D ::ₘ P)) (hC : C.length = 4) (hD : D.length + 3 = n)
-    (inter : (vertices C ∩ vertices D).card = 1) :
-    Realizes n (5 ::ₘ (D.length - 1) ::ₘ lengths P) := by
-  obtain ⟨u, hu⟩ := Finset.card_eq_one.mp inter
-  have only (x : Fin n) : (x ∈ vertices C ∧ x ∈ vertices D) ↔ x = u := by
-    rw [← Finset.mem_inter, hu, Finset.mem_singleton]
-  obtain ⟨hc, hd⟩ := (only u).mpr rfl
-  obtain ⟨Q, hQ, hl⟩ := flower_support hn P C D u ((decomposes_iff_covered _).mp dec)
-    hC hD ((mem_vertices_iff C u).mp hc) ((mem_vertices_iff D u).mp hd)
-    (fun t h₁ h₂ => (only t).mp ⟨(mem_vertices_iff C t).mpr h₁, (mem_vertices_iff D t).mpr h₂⟩)
-  exact ⟨Q, (decomposes_iff_covered _).mpr hQ, hl⟩
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-theorem embed_front {n k : ℕ} (front : List (Fin n)) (nodup : front.Nodup)
-    (S : Finset (Fin n)) (sub : front.toFinset ⊆ S) (small : S.card ≤ k) (kn : k ≤ n) :
-    ∃ f : Fin k ↪ Fin n, (∀ (i : ℕ) (hi : i < front.length),
-      ∃ h : i < k, f ⟨i,h⟩ = front[i]) ∧ ∀ x ∈ S, x ∈ Set.range f := by
-  classical
-  obtain ⟨U, hSU, _, hk⟩ := Finset.exists_subsuperset_card_eq (Finset.subset_univ S) small
-    (by simpa using kn)
-  let rem := U \ front.toFinset
-  let names := front ++ rem.toList
-  have subU : front.toFinset ⊆ U := sub.trans hSU
-  have nr : names.Nodup := by
-    rw [List.nodup_append]
-    refine ⟨nodup, rem.nodup_toList, ?_⟩
-    intro x hx y hy e
+lemma γ {n : ℕ} (z : 15 ≤ n) (P : Ì (ᾕ n)) (C D : Ë n)
+    (j : Ø (C ::ₘ D ::ₘ P)) (J : C.length = 4) (H : D.length + 3 = n)
+    (inter : (Á C ∩ Á D).card = 1) :
+    Õ n (5 ::ₘ (D.length - 1) ::ₘ lengths P) := by
+  obtain ⟨u, k⟩ := Finset.card_eq_one.mp inter
+  have only (x : ᾕ n) : (x ∈ Á C ∧ x ∈ Á D) ↔ x = u := by
+    rw [← Finset.mem_inter, k, Finset.mem_singleton]
+  obtain ⟨E, B⟩ := (only u).mpr rfl
+  obtain ⟨Q, G, A⟩ := ξ z P C D u ((Í _).mp j)
+    J H ((ü C u).mp E) ((ü D u).mp B)
+    (λ t h₁ h₂ => (only t).mp ⟨(ü C t).mpr h₁, (ü D t).mpr h₂⟩)
+  exact ⟨Q, (Í _).mpr G, A⟩
+lemma Η {n k : ℕ} (A : Ὕ (ᾕ n)) (nodup : A.Nodup)
+    (S : ὜ (ᾕ n)) (sub : A.toFinset ⊆ S) (὆ : S.card ≤ k) (Q : k ≤ n) :
+    ∃ f : ᾕ k ↪ ᾕ n, (∀ (i : ℕ) (H : i < A.length),
+      ∃ h : i < k, f ⟨i,h⟩ = A[i]) ∧ ∀ x ∈ S, x ∈ Set.range f := by
+  obtain ⟨U, G, _, M⟩ := Finset.exists_subsuperset_card_eq (Finset.subset_univ S) ὆
+    (by simpa using Q)
+  let C := U \ A.toFinset
+  let z := A ++ C.toList
+  have B : A.toFinset ⊆ U := sub.trans G
+  have P : z.Nodup := by
+    rw [ὸ]
+    refine ⟨nodup, C.nodup_toList, ?_⟩
+    intro x J y R e
     subst y
-    exact (Finset.mem_sdiff.mp ((Finset.mem_toList).mp hy)).2 (List.mem_toFinset.mpr hx)
-  have len : names.length = k := by
-    simp only [names, List.length_append, Finset.length_toList, rem,
-      Finset.card_sdiff_of_subset subU, List.toFinset_card_of_nodup nodup, hk]
-    have hle := Finset.card_le_card subU
-    rw [List.toFinset_card_of_nodup nodup, hk] at hle
+    exact (Finset.mem_sdiff.mp ((Finset.mem_toList).mp R)).2 (ᾆ.mpr J)
+  have D : z.length = k := by
+    simp only [z, List.length_append, Finset.length_toList, C,
+      Finset.card_sdiff_of_subset B, ύ nodup, M]
+    have K := Finset.card_le_card B
+    rw [ύ nodup, M] at K
     omega
-  let f : Fin k ↪ Fin n :=
-    ⟨fun i => names.get (i.cast len.symm), fun i j h => Fin.ext (congrArg (fun t : Fin names.length => t.val) (nr.injective_get h))⟩
+  let f : ᾕ k ↪ ᾕ n :=
+    ⟨λ i => z.get (i.cast D.symm), λ i j h => Fin.ext (Ὣ (λ t : ᾕ z.length => t.val) (P.injective_get h))⟩
   refine ⟨f, ?_, ?_⟩
-  · intro i hi
-    have hi' : i < k := by rw [← len]; exact Nat.lt_of_lt_of_le hi (by simp [names])
-    exact ⟨hi', by simp [f,names, List.getElem_append_left hi]⟩
-  · intro x hx
-    have mem : x ∈ names := by
-      by_cases h : x ∈ front
+  · intro i H
+    have hi' : i < k := by rw [← D]; exact Nat.lt_of_lt_of_le H (by simp [z])
+    exact ⟨hi', by simp [f,z, List.getElem_append_left H]⟩
+  · intro x J
+    have mem : x ∈ z := by
+      by_cases h : x ∈ A
       · exact List.mem_append_left _ h
       · exact List.mem_append_right _ (Finset.mem_toList.mpr
-          (Finset.mem_sdiff.mpr ⟨hSU hx, by simpa using h⟩))
-    obtain ⟨i,hi,e⟩ := List.getElem_of_mem mem
+          (Finset.mem_sdiff.mpr ⟨G J, by simpa using h⟩))
+    obtain ⟨i,H,e⟩ := List.getElem_of_mem mem
     exact ⟨⟨i, by omega⟩, e⟩
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset
-
-structure Word (V : Type*) where
+structure Ú (V : Type*) where
   first : V
-  rest : List V
+  ὃ : Ὕ V
 deriving DecidableEq
-
-def Word.edges {V : Type*} (p : Word V) := route p.first p.rest p.first
-
-def Word.valid {V : Type*} [DecidableEq V] (p : Word V) : Bool :=
-  decide ((p.first :: p.rest).Nodup ∧ 2 ≤ p.rest.length)
-
-def wordEdges {V : Type*} (ps : List (Word V)) : Multiset (Sym2 V) := (ps.map Word.edges).sum
-
-def wordLengths {V : Type*} (ps : List (Word V)) : Multiset ℕ :=
-  (ps.map (fun p => p.rest.length + 1) : List ℕ)
-
-private theorem realize_words {k n : ℕ} (f : Fin k ↪ Fin n) (ps : List (Word (Fin k)))
-    (ok : ps.all Word.valid = true) :
-    ∃ C : Family (Fin n), C.map SimpleGraph.Cycle.length = wordLengths ps ∧
-      covered C = (wordEdges ps).map (Sym2.map f) := by
-  induction ps with
-  | nil => exact ⟨0, rfl, by simp [covered, wordEdges]⟩
-  | cons p ps ih =>
-    obtain ⟨hp, hs⟩ := Bool.and_eq_true_iff.mp ok
-    obtain ⟨nd,sz⟩ := of_decide_eq_true hp
-    obtain ⟨C, hc, ec⟩ := ih hs
-    obtain ⟨c, hl, he⟩ := realize_polygon (f p.first) (p.rest.map f)
-      ((List.nodup_map_iff f.injective).mpr nd) (by simpa using sz)
+def Ú.edges {V : Type*} (p : Ú V) := À p.first p.ὃ p.first
+def Ú.ὄ {V : Type*} [ὡ V] (p : Ú V) : ὠ :=
+  decide ((p.first :: p.ὃ).Nodup ∧ 2 ≤ p.ὃ.length)
+def Ù {V : Type*} (b : Ὕ (Ú V)) : Ὓ (὞ V) := (b.map Ú.edges).sum
+def ć {V : Type*} (b : Ὕ (Ú V)) : Ὓ ℕ :=
+  (b.map (λ p => p.ὃ.length + 1) : Ὕ ℕ)
+lemma ϋ {k n : ℕ} (f : ᾕ k ↪ ᾕ n) (A : Ὕ (Ú (ᾕ k)))
+    (G : A.all Ú.ὄ = true) :
+    ∃ C : Ì (ᾕ n), C.map ὦ = ć A ∧
+      Â C = (Ù A).map (Sym2.map f) := by
+  induction A with
+  | nil => exact ⟨0, rfl, by simp [Â, Ù]⟩
+  | cons p A J =>
+    obtain ⟨L, K⟩ := Bool.and_eq_true_iff.mp G
+    obtain ⟨H,E⟩ := of_decide_eq_true L
+    obtain ⟨C, P, D⟩ := J K
+    obtain ⟨c, M, N⟩ := ã (f p.first) (p.ὃ.map f)
+      ((ό f.injective).mpr H) (by simpa using E)
     refine ⟨c ::ₘ C, ?_, ?_⟩
-    · simp [wordLengths, hc, hl]
-    · simp only [covered, cons_bind] at ec ⊢
-      rw [ec, he]
-      simp [wordEdges, Word.edges, map_route]
-
-inductive Strategy (k : ℕ)
-  | finish (ps : List (Word (Fin k)))
-  | switch (u v w : Fin k) (next : Fin k → Strategy k)
-
-def Strategy.check {k : ℕ} (M : Multiset ℕ) (E : Multiset (Sym2 (Fin k))) :
-    Strategy k → Bool
-  | .finish ps => ps.all Word.valid && decide (wordLengths ps = M ∧ wordEdges ps = E)
-  | .switch u v w next =>
-    decide (u ≠ v ∧ incidence u v w E = 1) &&
-      decide (∀ z : Fin k, z ≠ w → incidence u v z E = 1 →
-        (next z).check M (E.map (pairSwitch u v w z)) = true)
-
-theorem Strategy.sound {k n : ℕ} (f : Fin k ↪ Fin n) (M : Multiset ℕ)
-    (E : Multiset (Sym2 (Fin k))) (s : Strategy k) (ok : s.check M E = true)
-    (P : Family (Fin n)) (full : covered P + E.map (Sym2.map f) ∈ offMatch (Fin n)) :
-    ∃ C : Family (Fin n), covered C ∈ offMatch (Fin n) ∧
-      C.map SimpleGraph.Cycle.length = M + P.map SimpleGraph.Cycle.length := by
+    · simp [ć, P, M]
+    · simp only [Â, cons_bind] at D ⊢
+      rw [D, N]
+      simp [Ù, Ú.edges, ä]
+inductive Ñ (k : ℕ)
+  | Ὄ (ps : Ὕ (Ú (ᾕ k)))
+  | Ὅ (u v w : ᾕ k) (next : ᾕ k → Ñ k)
+def Ñ.ὅ {k : ℕ} (M : Ὓ ℕ) (E : Ὓ (὞ (ᾕ k))) :
+    Ñ k → ὠ
+  | .Ὄ ps => ps.all Ú.ὄ && decide (ć ps = M ∧ Ù ps = E)
+  | .Ὅ u v w next =>
+    decide (u ≠ v ∧ Ã u v w E = 1) &&
+      decide (∀ z : ᾕ k, z ≠ w → Ã u v z E = 1 →
+        (next z).ὅ M (E.map (Ü u v w z)) = true)
+lemma Ñ.sound {k n : ℕ} (f : ᾕ k ↪ ᾕ n) (M : Ὓ ℕ)
+    (E : Ὓ (὞ (ᾕ k))) (s : Ñ k) (q : s.ὅ M E = true)
+    (P : Ì (ᾕ n)) (full : Â P + E.map (Sym2.map f) ∈ Æ (ᾕ n)) :
+    ∃ C : Ì (ᾕ n), Â C ∈ Æ (ᾕ n) ∧
+      C.map ὦ = M + P.map ὦ := by
   induction s generalizing P E with
-  | finish ps =>
-    simp only [check, Bool.and_eq_true, decide_eq_true_eq] at ok
-    obtain ⟨C, hc, ec⟩ := realize_words f ps ok.1
+  | Ὄ ps =>
+    simp only [ὅ, ᾐ, ᾔ] at q
+    obtain ⟨C, G, J⟩ := ϋ f ps q.1
     refine ⟨C + P, ?_, ?_⟩
-    · rw [show covered (C + P) = covered C + covered P by simp [covered], ec, ok.2.2, add_comm]
+    · rw [show Â (C + P) = Â C + Â P by simp [Â], J, q.2.2, add_comm]
       exact full
-    · simp only [Multiset.map_add]
-      rw [hc, ok.2.1]
-  | switch u v w next ih =>
-    simp only [check, Bool.and_eq_true, decide_eq_true_eq] at ok
-    obtain ⟨z, hz, hi, Q, hl, hQ⟩ := embedded_switch f u v w ok.1.1 E ok.1.2 0
-      (by simp [incidence]) (by simp) P (by simpa using full)
-    have hbranch := ok.2 z hz hi
-    simpa [hl] using ih z _ hbranch Q (by simpa using hQ)
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset
-
-def triangleEdges {V : Type*} (a b c : V) := route a [b,c] a
-
-def fourFiveEdges (a b c : Fin 8) :=
-  triangleEdges 0 1 2 + triangleEdges 0 3 4 + triangleEdges a b c
-
-private theorem triangle_at {n : ℕ} (C : SimpleGraph.Cycle (completeGraph (Fin n))) (u : Fin n)
-    (hu : u ∈ C.walk.support) (hc : C.length = 3) :
-    ∃ a b, [u,a,b].Nodup ∧ (C.edges : Multiset (Sym2 (Fin n))) = triangleEdges u a b := by
-  obtain ⟨L, nd, _, hs, e, _⟩ := read_polygon C u hu
+    · simp only [ᾍ]
+      rw [G, q.2.1]
+  | Ὅ u v w next ih =>
+    simp only [ὅ, ᾐ, ᾔ] at q
+    obtain ⟨z, A, D, Q, B, H⟩ := Đ f u v w q.1.1 E q.1.2 0
+      (by simp [Ã]) (by simp) P (by simpa using full)
+    have j := q.2 z A D
+    simpa [B] using ih z _ j Q (by simpa using H)
+def Ï {V : Type*} (a b c : V) := À a [b,c] a
+def Ð (a b c : ᾕ 8) :=
+  Ï 0 1 2 + Ï 0 3 4 + Ï a b c
+lemma ŀ {n : ℕ} (C : ὥ (ὤ (ᾕ n))) (u : ᾕ n)
+    (v : u ∈ C.walk.support) (hc : C.length = 3) :
+    ∃ a b, [u,a,b].Nodup ∧ (C.edges : Ὓ (὞ (ᾕ n))) = Ï u a b := by
+  obtain ⟨L, j, _, hs, e, _⟩ := í C u v
   obtain ⟨a,b,rfl⟩ : ∃ a b, L = [a,b] := ⟨_,_, List.eq_getElem_of_length_eq_two L (by omega)⟩
-  exact ⟨a,b,nd,e⟩
-
-private theorem sort_triangle (i j k : Fin 8) (nd : [i,j,k].Nodup) :
-    ∃ a b c, a < b ∧ b < c ∧ triangleEdges i j k = triangleEdges a b c := by
-  have rev (x y z : Fin 8) : triangleEdges x y z = triangleEdges x z y := by
-    simpa [triangleEdges] using (route_reverse x x [y,z]).symm
-  have rot (x y z : Fin 8) : triangleEdges x y z = triangleEdges y z x := by
-    simp only [triangleEdges, route, ← singleton_add]
-    ac_rfl
-  simp at nd
+  exact ⟨a,b,j,e⟩
+lemma ω (i j k : Fin 8) (A : [i,j,k].Nodup) :
+    ∃ a b c, a < b ∧ b < c ∧ Ï i j k = Ï a b c := by
+  have w (x y z : Fin 8) : Ï x y z = Ï x z y := by
+    simpa [Ï] using (ĥ x x [y,z]).symm
+  have q (x y z : Fin 8) : Ï x y z = Ï y z x := by
+    simp only [Ï, À, ← ᾏ]
+    abel
+  simp at A
   by_cases hij : i < j <;> by_cases hjk : j < k <;> by_cases hik : i < k
   all_goals first
     | exact ⟨i,j,k,by omega,by omega,rfl⟩
-    | exact ⟨i,k,j,by omega,by omega,rev ..⟩
-    | exact ⟨j,k,i,by omega,by omega,rot ..⟩
-    | exact ⟨j,i,k,by omega,by omega,(rot i j k).trans (rev ..)⟩
-    | exact ⟨k,i,j,by omega,by omega,(rot k i j).symm⟩
-    | exact ⟨k,j,i,by omega,by omega,(rot k i j).symm.trans (rev ..)⟩
-
-theorem fourFive_support {n : ℕ} (hn : 15 ≤ n) (P : Family (Fin n))
-    (A B C : SimpleGraph.Cycle (completeGraph (Fin n))) (u : Fin n)
-    (dec : covered (A ::ₘ B ::ₘ C ::ₘ P) ∈ offMatch (Fin n))
-    (hA : A.length = 3) (hB : B.length = 3) (hC : C.length = 3)
-    (ha : u ∈ A.walk.support) (hb : u ∈ B.walk.support)
-    (cert : ∀ a b c : Fin 8, a < b → b < c → (fourFiveEdges a b c).Nodup → ∃ s : Strategy 8,
-      s.check (4 ::ₘ 5 ::ₘ 0) (fourFiveEdges a b c) = true) :
-    ∃ Q : Family (Fin n), covered Q ∈ offMatch (Fin n) ∧
-      Q.map SimpleGraph.Cycle.length = 4 ::ₘ 5 ::ₘ P.map SimpleGraph.Cycle.length := by
-  obtain ⟨a,b,ndA,eA⟩ := triangle_at A u ha hA
-  obtain ⟨c,d,ndB,eB⟩ := triangle_at B u hb hB
+    | exact ⟨i,k,j,by omega,by omega,w ..⟩
+    | exact ⟨j,k,i,by omega,by omega,q ..⟩
+    | exact ⟨j,i,k,by omega,by omega,(q i j k).trans (w ..)⟩
+    | exact ⟨k,i,j,by omega,by omega,(q k i j).symm⟩
+    | exact ⟨k,j,i,by omega,by omega,(q k i j).symm.trans (w ..)⟩
+lemma Ε {n : ℕ} (hn : 15 ≤ n) (P : Ì (ᾕ n))
+    (A B C : ὥ (ὤ (ᾕ n))) (u : ᾕ n)
+    (ᾖ : Â (A ::ₘ B ::ₘ C ::ₘ P) ∈ Æ (ᾕ n))
+    (ᾥ : A.length = 3) (ᾤ : B.length = 3) (ᾣ : C.length = 3)
+    (ᾡ : u ∈ A.walk.support) (ᾠ : u ∈ B.walk.support)
+    (U : ∀ a b c : ᾕ 8, a < b → b < c → (Ð a b c).Nodup → ∃ s : Ñ 8,
+      s.ὅ (4 ::ₘ 5 ::ₘ 0) (Ð a b c) = true) :
+    ∃ Q : Ì (ᾕ n), Â Q ∈ Æ (ᾕ n) ∧
+      Q.map ὦ = 4 ::ₘ 5 ::ₘ P.map ὦ := by
+  obtain ⟨a,b,ndA,ᾨ⟩ := ŀ A u ᾡ ᾥ
+  obtain ⟨c,d,ndB,ᾧ⟩ := ŀ B u ᾠ ᾤ
   let x := C.base
-  obtain ⟨y,z,ndC,eC⟩ := triangle_at C x C.walk.start_mem_support hC
-  let core := triangleEdges u a b + triangleEdges u c d + triangleEdges x y z
-  have total : covered P + core ∈ offMatch (Fin n) := by
-    have h := dec
-    simp only [covered, cons_bind] at h
-    rw [eA,eB,eC] at h
-    unfold core covered
+  obtain ⟨y,z,Y,ᾦ⟩ := ŀ C x C.walk.start_mem_support ᾣ
+  let H := Ï u a b + Ï u c d + Ï x y z
+  have K : Â P + H ∈ Æ (ᾕ n) := by
+    have h := ᾖ
+    simp only [Â, cons_bind] at h
+    rw [ᾨ,ᾧ,ᾦ] at h
+    unfold H Â
     convert h using 1
-    ac_rfl
-  have ndcore : core.Nodup := by
-    apply nodup_iff_count_le_one.mpr
+    abel
+  have J : H.Nodup := by
+    apply ή.mpr
     intro e
-    have h := nodup_iff_count_le_one.mp (completeGraph (Fin n)).edgeFinset.nodup e
-    change (allEdges (Fin n)).count e ≤ 1 at h
-    obtain ⟨_,_,cov⟩ := total
-    rw [← cov, count_add, count_add] at h
+    have h := ή.mp (ὤ (ᾕ n)).edgeFinset.nodup e
+    change (î (ᾕ n)).count e ≤ 1 at h
+    have Z := le_iff_count.mp (Ģ K) e
+    rw [ᾎ] at Z
     omega
-  let front := [u,a,b,c,d]
-  have ndf : front.Nodup := by
-    have different (i j : Fin n) (hi : i = a ∨ i = b) (hj : j = c ∨ j = d) : i ≠ j := by
+  let G := [u,a,b,c,d]
+  have X : G.Nodup := by
+    have different (i j : ᾕ n) (W : i = a ∨ i = b) (V : j = c ∨ j = d) : i ≠ j := by
       intro eq
       subst j
-      have h := nodup_iff_count_le_one.mp ndcore s(u,i)
-      have h₁ : s(u,i) ∈ triangleEdges u a b := by
-        rcases hi with rfl | rfl <;> simp [triangleEdges,route,Sym2.eq_swap]
-      have h₂ : s(u,i) ∈ triangleEdges u c d := by
-        rcases hj with rfl | rfl <;> simp [triangleEdges,route,Sym2.eq_swap]
+      have h := ή.mp J s(u,i)
+      have h₁ : s(u,i) ∈ Ï u a b := by
+        rcases W with rfl | rfl <;> simp [Ï,À,ά]
+      have h₂ : s(u,i) ∈ Ï u c d := by
+        rcases V with rfl | rfl <;> simp [Ï,À,ά]
       have := count_pos.mpr h₁
       have := count_pos.mpr h₂
-      simp only [core,count_add] at h
+      simp only [H,ᾎ] at h
       omega
-    simp [front] at *
+    simp [G] at *
     grind
-  let named := (front ++ [x,y,z]).toFinset
-  obtain ⟨f, pref, hit⟩ := embed_front front ndf named
-    (by intro t ht; simp [named, List.mem_toFinset.mp ht])
-    (show named.card ≤ 8 from (List.toFinset_card_le _).trans (by rfl))
+  let E := (G ++ [x,y,z]).toFinset
+  obtain ⟨f, T, R⟩ := Η G X E
+    (by intro t ᾞ; simp [E, ᾆ.mp ᾞ])
+    (show E.card ≤ 8 from (List.toFinset_card_le _).trans (by rfl))
     (show 8 ≤ n by omega)
-  have named_eq (i : Fin 5) : f ⟨i,by omega⟩ = front[i] := (pref i i.isLt).choose_spec
-  obtain ⟨i, hi⟩ := hit x (by simp [named])
-  obtain ⟨j, hj⟩ := hit y (by simp [named])
-  obtain ⟨k, hk⟩ := hit z (by simp [named])
-  obtain ⟨i',j',k',ij,jk,eq⟩ := sort_triangle i j k ((List.nodup_map_iff f.injective).mp (by simpa [hi,hj,hk] using ndC))
-  have image : (fourFiveEdges i' j' k').map (Sym2.map f) = core := by
-    unfold fourFiveEdges core
+  have D (i : ᾕ 5) : f ⟨i,by omega⟩ = G[i] := (T i i.isLt).choose_spec
+  obtain ⟨i, W⟩ := R x (by simp [E])
+  obtain ⟨j, V⟩ := R y (by simp [E])
+  obtain ⟨k, ᾚ⟩ := R z (by simp [E])
+  obtain ⟨ᾙ,ᾘ,ᾗ,ᾝ,ᾜ,eq⟩ := ω i j k ((ό f.injective).mp (by simpa [W,V,ᾚ] using Y))
+  have M : (Ð ᾙ ᾘ ᾗ).map (Sym2.map f) = H := by
+    unfold Ð H
     rw [← eq]
-    simp only [triangleEdges, Multiset.map_add, map_route, List.map_cons, List.map_nil]
-    change route (f 0) [f 1,f 2] (f 0) + route (f 0) [f 3,f 4] (f 0) + route (f i) [f j,f k] (f i) = _
-    rw [show f 0 = u from named_eq 0, show f 1 = a from named_eq 1, show f 2 = b from named_eq 2,
-      show f 3 = c from named_eq 3, show f 4 = d from named_eq 4, hi, hj, hk]
-  have valid := (nodup_map_iff_of_injective (Sym2.map.injective f.injective)).mp (image ▸ ndcore)
-  obtain ⟨s,hs⟩ := cert i' j' k' ij jk valid
-  obtain ⟨Q,hQ,lQ⟩ := Strategy.sound f _ _ s hs P (image ▸ total)
-  exact ⟨Q, hQ, by simpa using lQ⟩
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open Multiset
-
-private def fourFiveStrategy0 : Strategy 8 :=
-  .finish [⟨0, [1,4,3]⟩, ⟨0, [2,1,5,6]⟩]
-
-private def fourFiveStrategy1 : Strategy 8 :=
-  .finish [⟨0, [2,1,3]⟩, ⟨0, [1,4,5,6]⟩]
-
-private def fourFiveStrategy2 : Strategy 8 :=
-  .finish [⟨0, [1,3,6]⟩, ⟨0, [2,1,4,3]⟩]
-
-private def fourFiveStrategy3 : Strategy 8 :=
-  .switch 3 5 0 (fun z => match z.val with | 1 => fourFiveStrategy0 | 4 => fourFiveStrategy1 | 6 => fourFiveStrategy2 | _ => .finish [])
-
-private def fourFiveStrategy4 : Strategy 8 :=
-  .finish [⟨0, [1,3,4]⟩, ⟨0, [2,1,5,6]⟩]
-
-private def fourFiveStrategy5 : Strategy 8 :=
-  .finish [⟨0, [1,3,4]⟩, ⟨0, [2,1,6,5]⟩]
-
-private def fourFiveStrategy6 : Strategy 8 :=
-  .switch 0 1 3 (fun z => match z.val with | 4 => fourFiveStrategy3 | 5 => fourFiveStrategy4 | 6 => fourFiveStrategy5 | _ => .finish [])
-
-private def fourFiveStrategy7 : Strategy 8 :=
-  .finish [⟨0, [1,4,3]⟩, ⟨0, [2,1,5,7]⟩]
-
-private def fourFiveStrategy8 : Strategy 8 :=
-  .finish [⟨0, [2,1,3]⟩, ⟨0, [1,4,5,7]⟩]
-
-private def fourFiveStrategy9 : Strategy 8 :=
-  .finish [⟨0, [1,3,7]⟩, ⟨0, [2,1,4,3]⟩]
-
-private def fourFiveStrategy10 : Strategy 8 :=
-  .switch 3 5 0 (fun z => match z.val with | 1 => fourFiveStrategy7 | 4 => fourFiveStrategy8 | 7 => fourFiveStrategy9 | _ => .finish [])
-
-private def fourFiveStrategy11 : Strategy 8 :=
-  .finish [⟨0, [1,3,4]⟩, ⟨0, [2,1,5,7]⟩]
-
-private def fourFiveStrategy12 : Strategy 8 :=
-  .finish [⟨0, [1,3,4]⟩, ⟨0, [2,1,7,5]⟩]
-
-private def fourFiveStrategy13 : Strategy 8 :=
-  .switch 0 1 3 (fun z => match z.val with | 4 => fourFiveStrategy10 | 5 => fourFiveStrategy11 | 7 => fourFiveStrategy12 | _ => .finish [])
-
-private def fourFiveStrategy14 : Strategy 8 :=
-  .finish [⟨0, [1,4,3]⟩, ⟨0, [2,1,6,7]⟩]
-
-private def fourFiveStrategy15 : Strategy 8 :=
-  .finish [⟨0, [2,1,3]⟩, ⟨0, [1,4,6,7]⟩]
-
-private def fourFiveStrategy16 : Strategy 8 :=
-  .switch 3 6 0 (fun z => match z.val with | 1 => fourFiveStrategy14 | 4 => fourFiveStrategy15 | 7 => fourFiveStrategy9 | _ => .finish [])
-
-private def fourFiveStrategy17 : Strategy 8 :=
-  .finish [⟨0, [1,3,4]⟩, ⟨0, [2,1,6,7]⟩]
-
-private def fourFiveStrategy18 : Strategy 8 :=
-  .finish [⟨0, [1,3,4]⟩, ⟨0, [2,1,7,6]⟩]
-
-private def fourFiveStrategy19 : Strategy 8 :=
-  .switch 0 1 3 (fun z => match z.val with | 4 => fourFiveStrategy16 | 6 => fourFiveStrategy17 | 7 => fourFiveStrategy18 | _ => .finish [])
-
-private def fourFiveStrategy20 : Strategy 8 :=
-  .finish [⟨0, [1,3,4]⟩, ⟨0, [2,1,5,3]⟩]
-
-private def fourFiveStrategy21 : Strategy 8 :=
-  .finish [⟨0, [1,3,4]⟩, ⟨0, [2,1,6,3]⟩]
-
-private def fourFiveStrategy22 : Strategy 8 :=
-  .finish [⟨0, [1,3,4]⟩, ⟨0, [2,1,7,3]⟩]
-
-private def fourFiveStrategy23 : Strategy 8 :=
-  .finish [⟨0, [1,4,3]⟩, ⟨0, [2,1,5,4]⟩]
-
-private def fourFiveStrategy24 : Strategy 8 :=
-  .finish [⟨0, [1,4,3]⟩, ⟨0, [2,1,6,4]⟩]
-
-private def fourFiveStrategy25 : Strategy 8 :=
-  .finish [⟨0, [1,4,3]⟩, ⟨0, [2,1,7,4]⟩]
-
-private def fourFiveStrategy26 : Strategy 8 :=
-  .finish [⟨0, [1,5,4]⟩, ⟨0, [2,1,6,5]⟩]
-
-private def fourFiveStrategy27 : Strategy 8 :=
-  .finish [⟨0, [2,1,5]⟩, ⟨0, [1,6,3,4]⟩]
-
-private def fourFiveStrategy28 : Strategy 8 :=
-  .switch 3 5 0 (fun z => match z.val with | 1 => fourFiveStrategy5 | 4 => fourFiveStrategy26 | 6 => fourFiveStrategy27 | _ => .finish [])
-
-private def fourFiveStrategy29 : Strategy 8 :=
-  .finish [⟨0, [1,5,4]⟩, ⟨0, [2,1,7,5]⟩]
-
-private def fourFiveStrategy30 : Strategy 8 :=
-  .finish [⟨0, [2,1,5]⟩, ⟨0, [1,7,3,4]⟩]
-
-private def fourFiveStrategy31 : Strategy 8 :=
-  .switch 3 5 0 (fun z => match z.val with | 1 => fourFiveStrategy12 | 4 => fourFiveStrategy29 | 7 => fourFiveStrategy30 | _ => .finish [])
-
-private def fourFiveStrategy32 : Strategy 8 :=
-  .finish [⟨0, [1,6,4]⟩, ⟨0, [2,1,7,6]⟩]
-
-private def fourFiveStrategy33 : Strategy 8 :=
-  .finish [⟨0, [2,1,6]⟩, ⟨0, [1,7,3,4]⟩]
-
-private def fourFiveStrategy34 : Strategy 8 :=
-  .switch 3 6 0 (fun z => match z.val with | 1 => fourFiveStrategy18 | 4 => fourFiveStrategy32 | 7 => fourFiveStrategy33 | _ => .finish [])
-
-private def fourFiveStrategy35 : Strategy 8 :=
-  .finish [⟨0, [1,2,3]⟩, ⟨0, [2,5,3,4]⟩]
-
-private def fourFiveStrategy36 : Strategy 8 :=
-  .finish [⟨0, [1,2,3]⟩, ⟨0, [2,6,3,4]⟩]
-
-private def fourFiveStrategy37 : Strategy 8 :=
-  .finish [⟨0, [1,2,3]⟩, ⟨0, [2,7,3,4]⟩]
-
-private def fourFiveStrategy38 : Strategy 8 :=
-  .finish [⟨0, [1,2,4]⟩, ⟨0, [2,5,4,3]⟩]
-
-private def fourFiveStrategy39 : Strategy 8 :=
-  .finish [⟨0, [1,2,4]⟩, ⟨0, [2,6,4,3]⟩]
-
-private def fourFiveStrategy40 : Strategy 8 :=
-  .finish [⟨0, [1,2,4]⟩, ⟨0, [2,7,4,3]⟩]
-
-private def fourFiveStrategy41 : Strategy 8 :=
-  .finish [⟨0, [2,3,4]⟩, ⟨0, [1,2,6,5]⟩]
-
-private def fourFiveStrategy42 : Strategy 8 :=
-  .finish [⟨0, [1,2,5]⟩, ⟨0, [2,6,5,4]⟩]
-
-private def fourFiveStrategy43 : Strategy 8 :=
-  .finish [⟨0, [1,2,5]⟩, ⟨0, [2,6,3,4]⟩]
-
-private def fourFiveStrategy44 : Strategy 8 :=
-  .switch 3 5 0 (fun z => match z.val with | 2 => fourFiveStrategy41 | 4 => fourFiveStrategy42 | 6 => fourFiveStrategy43 | _ => .finish [])
-
-private def fourFiveStrategy45 : Strategy 8 :=
-  .finish [⟨0, [2,3,4]⟩, ⟨0, [1,2,7,5]⟩]
-
-private def fourFiveStrategy46 : Strategy 8 :=
-  .finish [⟨0, [1,2,5]⟩, ⟨0, [2,7,5,4]⟩]
-
-private def fourFiveStrategy47 : Strategy 8 :=
-  .finish [⟨0, [1,2,5]⟩, ⟨0, [2,7,3,4]⟩]
-
-private def fourFiveStrategy48 : Strategy 8 :=
-  .switch 3 5 0 (fun z => match z.val with | 2 => fourFiveStrategy45 | 4 => fourFiveStrategy46 | 7 => fourFiveStrategy47 | _ => .finish [])
-
-private def fourFiveStrategy49 : Strategy 8 :=
-  .finish [⟨0, [2,3,4]⟩, ⟨0, [1,2,7,6]⟩]
-
-private def fourFiveStrategy50 : Strategy 8 :=
-  .finish [⟨0, [1,2,6]⟩, ⟨0, [2,7,6,4]⟩]
-
-private def fourFiveStrategy51 : Strategy 8 :=
-  .finish [⟨0, [1,2,6]⟩, ⟨0, [2,7,3,4]⟩]
-
-private def fourFiveStrategy52 : Strategy 8 :=
-  .switch 3 6 0 (fun z => match z.val with | 2 => fourFiveStrategy49 | 4 => fourFiveStrategy50 | 7 => fourFiveStrategy51 | _ => .finish [])
-
-private def fourFiveStrategy53 : Strategy 8 :=
-  .finish [⟨0, [2,5,3]⟩, ⟨0, [4,3,6,5]⟩]
-
-private def fourFiveStrategy54 : Strategy 8 :=
-  .finish [⟨0, [2,1,3]⟩, ⟨0, [4,3,6,5]⟩]
-
-private def fourFiveStrategy55 : Strategy 8 :=
-  .finish [⟨0, [4,3,5]⟩, ⟨0, [2,1,6,3]⟩]
-
-private def fourFiveStrategy56 : Strategy 8 :=
-  .switch 1 5 0 (fun z => match z.val with | 2 => fourFiveStrategy53 | 3 => fourFiveStrategy54 | 6 => fourFiveStrategy55 | _ => .finish [])
-
-private def fourFiveStrategy57 : Strategy 8 :=
-  .finish [⟨0, [2,5,3]⟩, ⟨0, [4,3,7,5]⟩]
-
-private def fourFiveStrategy58 : Strategy 8 :=
-  .finish [⟨0, [2,1,3]⟩, ⟨0, [4,3,7,5]⟩]
-
-private def fourFiveStrategy59 : Strategy 8 :=
-  .finish [⟨0, [4,3,5]⟩, ⟨0, [2,1,7,3]⟩]
-
-private def fourFiveStrategy60 : Strategy 8 :=
-  .switch 1 5 0 (fun z => match z.val with | 2 => fourFiveStrategy57 | 3 => fourFiveStrategy58 | 7 => fourFiveStrategy59 | _ => .finish [])
-
-private def fourFiveStrategy61 : Strategy 8 :=
-  .finish [⟨0, [2,6,3]⟩, ⟨0, [4,3,7,6]⟩]
-
-private def fourFiveStrategy62 : Strategy 8 :=
-  .finish [⟨0, [2,1,3]⟩, ⟨0, [4,3,7,6]⟩]
-
-private def fourFiveStrategy63 : Strategy 8 :=
-  .finish [⟨0, [4,3,6]⟩, ⟨0, [2,1,7,3]⟩]
-
-private def fourFiveStrategy64 : Strategy 8 :=
-  .switch 1 6 0 (fun z => match z.val with | 2 => fourFiveStrategy61 | 3 => fourFiveStrategy62 | 7 => fourFiveStrategy63 | _ => .finish [])
-
-private def fourFiveStrategy65 : Strategy 8 :=
-  .finish [⟨0, [2,5,4]⟩, ⟨0, [3,4,6,5]⟩]
-
-private def fourFiveStrategy66 : Strategy 8 :=
-  .finish [⟨0, [2,1,4]⟩, ⟨0, [3,4,6,5]⟩]
-
-private def fourFiveStrategy67 : Strategy 8 :=
-  .finish [⟨0, [3,4,5]⟩, ⟨0, [2,1,6,4]⟩]
-
-private def fourFiveStrategy68 : Strategy 8 :=
-  .switch 1 5 0 (fun z => match z.val with | 2 => fourFiveStrategy65 | 4 => fourFiveStrategy66 | 6 => fourFiveStrategy67 | _ => .finish [])
-
-private def fourFiveStrategy69 : Strategy 8 :=
-  .finish [⟨0, [2,5,4]⟩, ⟨0, [3,4,7,5]⟩]
-
-private def fourFiveStrategy70 : Strategy 8 :=
-  .finish [⟨0, [2,1,4]⟩, ⟨0, [3,4,7,5]⟩]
-
-private def fourFiveStrategy71 : Strategy 8 :=
-  .finish [⟨0, [3,4,5]⟩, ⟨0, [2,1,7,4]⟩]
-
-private def fourFiveStrategy72 : Strategy 8 :=
-  .switch 1 5 0 (fun z => match z.val with | 2 => fourFiveStrategy69 | 4 => fourFiveStrategy70 | 7 => fourFiveStrategy71 | _ => .finish [])
-
-private def fourFiveStrategy73 : Strategy 8 :=
-  .finish [⟨0, [2,6,4]⟩, ⟨0, [3,4,7,6]⟩]
-
-private def fourFiveStrategy74 : Strategy 8 :=
-  .finish [⟨0, [2,1,4]⟩, ⟨0, [3,4,7,6]⟩]
-
-private def fourFiveStrategy75 : Strategy 8 :=
-  .finish [⟨0, [3,4,6]⟩, ⟨0, [2,1,7,4]⟩]
-
-private def fourFiveStrategy76 : Strategy 8 :=
-  .switch 1 6 0 (fun z => match z.val with | 2 => fourFiveStrategy73 | 4 => fourFiveStrategy74 | 7 => fourFiveStrategy75 | _ => .finish [])
-
-private def fourFiveStrategy77 : Strategy 8 :=
-  .finish [⟨0, [2,5,6]⟩, ⟨0, [4,6,7,5]⟩]
-
-private def fourFiveStrategy78 : Strategy 8 :=
-  .finish [⟨0, [4,3,5]⟩, ⟨0, [2,5,7,6]⟩]
-
-private def fourFiveStrategy79 : Strategy 8 :=
-  .finish [⟨0, [2,5,6]⟩, ⟨0, [4,3,7,5]⟩]
-
-private def fourFiveStrategy80 : Strategy 8 :=
-  .switch 3 6 0 (fun z => match z.val with | 4 => fourFiveStrategy77 | 5 => fourFiveStrategy78 | 7 => fourFiveStrategy79 | _ => .finish [])
-
-private def fourFiveStrategy81 : Strategy 8 :=
-  .finish [⟨0, [5,7,6]⟩, ⟨0, [2,1,3,4]⟩]
-
-private def fourFiveStrategy82 : Strategy 8 :=
-  .finish [⟨0, [2,1,6]⟩, ⟨0, [4,6,7,5]⟩]
-
-private def fourFiveStrategy83 : Strategy 8 :=
-  .finish [⟨0, [2,1,6]⟩, ⟨0, [4,3,7,5]⟩]
-
-private def fourFiveStrategy84 : Strategy 8 :=
-  .switch 3 6 0 (fun z => match z.val with | 1 => fourFiveStrategy81 | 4 => fourFiveStrategy82 | 7 => fourFiveStrategy83 | _ => .finish [])
-
-private def fourFiveStrategy85 : Strategy 8 :=
-  .finish [⟨0, [5,6,7]⟩, ⟨0, [2,1,3,4]⟩]
-
-private def fourFiveStrategy86 : Strategy 8 :=
-  .finish [⟨0, [2,1,7]⟩, ⟨0, [4,7,6,5]⟩]
-
-private def fourFiveStrategy87 : Strategy 8 :=
-  .finish [⟨0, [2,1,7]⟩, ⟨0, [4,3,6,5]⟩]
-
-private def fourFiveStrategy88 : Strategy 8 :=
-  .switch 3 7 0 (fun z => match z.val with | 1 => fourFiveStrategy85 | 4 => fourFiveStrategy86 | 6 => fourFiveStrategy87 | _ => .finish [])
-
-private def fourFiveStrategy89 : Strategy 8 :=
-  .switch 1 5 0 (fun z => match z.val with | 2 => fourFiveStrategy80 | 6 => fourFiveStrategy84 | 7 => fourFiveStrategy88 | _ => .finish [])
-
-private def fourFiveStrategy (a b c : Fin 8) : Strategy 8 :=
-  match a.val, b.val, c.val with
-  | 0, 5, 6 => fourFiveStrategy6
-  | 0, 5, 7 => fourFiveStrategy13
-  | 0, 6, 7 => fourFiveStrategy19
-  | 1, 3, 5 => fourFiveStrategy20
-  | 1, 3, 6 => fourFiveStrategy21
-  | 1, 3, 7 => fourFiveStrategy22
-  | 1, 4, 5 => fourFiveStrategy23
-  | 1, 4, 6 => fourFiveStrategy24
-  | 1, 4, 7 => fourFiveStrategy25
-  | 1, 5, 6 => fourFiveStrategy28
-  | 1, 5, 7 => fourFiveStrategy31
-  | 1, 6, 7 => fourFiveStrategy34
-  | 2, 3, 5 => fourFiveStrategy35
-  | 2, 3, 6 => fourFiveStrategy36
-  | 2, 3, 7 => fourFiveStrategy37
-  | 2, 4, 5 => fourFiveStrategy38
-  | 2, 4, 6 => fourFiveStrategy39
-  | 2, 4, 7 => fourFiveStrategy40
-  | 2, 5, 6 => fourFiveStrategy44
-  | 2, 5, 7 => fourFiveStrategy48
-  | 2, 6, 7 => fourFiveStrategy52
-  | 3, 5, 6 => fourFiveStrategy56
-  | 3, 5, 7 => fourFiveStrategy60
-  | 3, 6, 7 => fourFiveStrategy64
-  | 4, 5, 6 => fourFiveStrategy68
-  | 4, 5, 7 => fourFiveStrategy72
-  | 4, 6, 7 => fourFiveStrategy76
-  | 5, 6, 7 => fourFiveStrategy89
-  | _, _, _ => .finish []
-
-theorem fourFiveCertificate : ∀ a b c : Fin 8, a < b → b < c → (fourFiveEdges a b c).Nodup →
-    (fourFiveStrategy a b c).check (4 ::ₘ 5 ::ₘ 0) (fourFiveEdges a b c) = true := by
-  intro a
-  fin_cases a <;> decide
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset AlspachConjecture AlspachTransfer
-
-theorem fourFive_transfer {n : ℕ} (hn : 15 ≤ n) (P : Family (Fin n)) (A B C : KCycle n)
-    (u : Fin n) (dec : Decomposes (A ::ₘ B ::ₘ C ::ₘ P))
-    (hA : A.length = 3) (hB : B.length = 3) (hC : C.length = 3)
-    (ha : u ∈ vertices A) (hb : u ∈ vertices B) :
-    Realizes n (4 ::ₘ 5 ::ₘ lengths P) := by
-  obtain ⟨Q,full,hl⟩ := fourFive_support hn P A B C u ((decomposes_iff_covered _).mp dec)
-    hA hB hC (List.mem_of_mem_tail (List.mem_toFinset.mp ha))
-    (List.mem_of_mem_tail (List.mem_toFinset.mp hb))
-    (fun i j k ij jk h => ⟨_, fourFiveCertificate i j k ij jk h⟩)
-  exact ⟨Q, (decomposes_iff_covered _).mpr full, hl⟩
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open Multiset SimpleGraph
-
-def Word.vertices {V : Type*} (w : Word V) := w.first :: w.rest
-
-def Word.map {V W : Type*} (f : V → W) (p : Word V) : Word W := ⟨f p.first, p.rest.map f⟩
-
-@[simp] theorem Word.vertices_map {V W : Type*} (f : V → W) (p : Word V) :
-    (p.map f).vertices = p.vertices.map f := rfl
-
-theorem Word.edges_map {V W : Type*} (f : V → W) (p : Word V) :
-    (p.map f).edges = p.edges.map (Sym2.map f) := (map_route f p.first p.first p.rest).symm
-
-theorem map_wordEdges {V W : Type*} (f : V → W) (ps : List (Word V)) :
-    wordEdges (ps.map (Word.map f)) = (wordEdges ps).map (Sym2.map f) := by
-  induction ps with
-  | nil => simp [wordEdges]
-  | cons p ps ih =>
-    simp only [wordEdges,List.map_cons,List.sum_cons,Multiset.map_add] at ih ⊢
-    rw [Word.edges_map,ih]
-
-theorem number_words {k n : ℕ} (hk : k ≤ n) (ps : List (Word (Fin n)))
-    (size : (ps.flatMap Word.vertices).length ≤ k) :
-    ∃ (f : Fin k ↪ Fin n) (qs : List (Word (Fin k))), ps = qs.map (Word.map f) := by
-  classical
-  let S := (ps.flatMap Word.vertices).toFinset
-  obtain ⟨f, _, hits⟩ := embed_front [] List.nodup_nil S (by simp)
-    ((List.toFinset_card_le _).trans size) hk
+    simp only [Ï, ᾍ, ä, ᾓ, List.map_nil]
+    change À (f 0) [f 1,f 2] (f 0) + À (f 0) [f 3,f 4] (f 0) + À (f i) [f j,f k] (f i) = _
+    rw [show f 0 = u from D 0, show f 1 = a from D 1, show f 2 = b from D 2,
+      show f 3 = c from D 3, show f 4 = d from D 4, W, V, ᾚ]
+  have ὄ := (nodup_map_iff_of_injective (Sym2.map.injective f.injective)).mp (M ▸ J)
+  obtain ⟨s,ᾟ⟩ := U ᾙ ᾘ ᾗ ᾝ ᾜ ὄ
+  obtain ⟨Q,ᾢ,ᾛ⟩ := Ñ.sound f _ _ s ᾟ P (M ▸ K)
+  exact ⟨Q, ᾢ, by simpa using ᾛ⟩
+def ŏ (a b c d e f g : ᾕ 8) : Ñ 8 := .Ὄ [⟨0,[a,b,c]⟩,⟨0,[d,e,f,g]⟩]
+def χ (u v w : ᾕ 8) (l : Ὕ (ᾕ 8 × Ñ 8)) : Ñ 8 :=
+  .Ὅ u v w λ z => (l.lookup z).getD (.Ὄ [])
+def Ἀ : Ñ 8 := χ 0 1 3 [
+  (4, χ 3 5 0 [(1, ŏ 1 4 3 2 1 5 6), (4, ŏ 2 1 3 1 4 5 6), (6, ŏ 1 3 6 2 1 4 3)]),
+  (5, ŏ 1 3 4 2 1 5 6), (6, ŏ 1 3 4 2 1 6 5)]
+def ἇ : Ñ 8 := ŏ 1 3 4 2 1 5 3
+def ἆ : Ñ 8 := χ 3 5 0 [(1, ŏ 1 3 4 2 1 6 5), (4, ŏ 1 5 4 2 1 6 5), (6, ŏ 2 1 5 1 6 3 4)]
+def ἅ : Ñ 8 := χ 1 5 0 [
+  (2, χ 3 6 0 [(4, ŏ 2 5 6 4 6 7 5), (5, ŏ 4 3 5 2 5 7 6), (7, ŏ 2 5 6 4 3 7 5)]),
+  (6, χ 3 6 0 [(1, ŏ 5 7 6 2 1 3 4), (4, ŏ 2 1 6 4 6 7 5), (7, ŏ 2 1 6 4 3 7 5)]),
+  (7, χ 3 7 0 [(1, ŏ 5 6 7 2 1 3 4), (4, ŏ 2 1 7 4 7 6 5), (6, ŏ 2 1 7 4 3 6 5)])]
+lemma Ἒ : Ἀ.ὅ (4 ::ₘ 5 ::ₘ 0) (Ð 0 5 6) = true := by decide
+lemma Ἑ : ἇ.ὅ (4 ::ₘ 5 ::ₘ 0) (Ð 1 3 5) = true := by decide
+lemma Ἐ : ἆ.ὅ (4 ::ₘ 5 ::ₘ 0) (Ð 1 5 6) = true := by decide
+lemma ἗ : ἅ.ὅ (4 ::ₘ 5 ::ₘ 0) (Ð 5 6 7) = true := by decide
+def ϥ (a b c : ᾕ 8) : ᾕ 8 → ᾕ 8 :=
+  let (x1, x2, x3, x4) : ᾕ 8 × ᾕ 8 × ᾕ 8 × ᾕ 8 :=
+    if a = 2 then (2, 1, 3, 4) else if a = 3 then (3, 4, 1, 2) else if a = 4 then (4, 3, 1, 2) else (1, 2, 3, 4)
+  let (y3, y4) := if b = 4 then (x4, x3) else (x3, x4)
+  let (z5, z6, z7) : ᾕ 8 × ᾕ 8 × ᾕ 8 :=
+    if b = 5 ∧ c = 7 then (5, 7, 6) else if b = 6 ∧ c = 7 then (6, 7, 5)
+    else if c = 6 then (6, 5, 7) else if c = 7 ∧ b < 5 then (7, 5, 6) else (5, 6, 7)
+  λ i => match i.val with
+    | 0 => 0 | 1 => x1 | 2 => x2 | 3 => y3 | 4 => y4 | 5 => z5 | 6 => z6 | _ => z7
+lemma ἖ : ∀ a b c : ᾕ 8, a < b → b < c → (Ð a b c).Nodup →
+    Function.Injective (ϥ a b c) ∧
+    (Ð a b c = (Ð 0 5 6).map (Sym2.map (ϥ a b c)) ∨
+     Ð a b c = (Ð 1 3 5).map (Sym2.map (ϥ a b c)) ∨
+     Ð a b c = (Ð 1 5 6).map (Sym2.map (ϥ a b c)) ∨
+     Ð a b c = (Ð 5 6 7).map (Sym2.map (ϥ a b c))) := by
+  intro a; fin_cases a <;> decide
+def Ú.ἤ {V : Type*} (w : Ú V) := w.first :: w.ὃ
+def Ú.map {V W : Type*} (f : V → W) (p : Ú V) : Ú W := ⟨f p.first, p.ὃ.map f⟩
+@[simp] theorem Ú.vertices_map {V W : Type*} (f : V → W) (p : Ú V) :
+    (p.map f).ἤ = p.ἤ.map f := rfl
+lemma Ú.edges_map {V W : Type*} (f : V → W) (p : Ú V) :
+    (p.map f).edges = p.edges.map (Sym2.map f) := (ä f p.first p.first p.ὃ).symm
+lemma Ĩ {V W : Type*} (f : V → W) (j : Ὕ (Ú V)) :
+    Ù (j.map (Ú.map f)) = (Ù j).map (Sym2.map f) := by
+  induction j with
+  | nil => simp [Ù]
+  | cons p j k =>
+    simp only [Ù,ᾓ,List.sum_cons,ᾍ] at k ⊢
+    rw [Ú.edges_map,k]
+lemma Ϝ {k n : ℕ} (K : k ≤ n) (B : Ὕ (Ú (ᾕ n)))
+    (A : (B.flatMap Ú.ἤ).length ≤ k) :
+    ∃ (f : ᾕ k ↪ ᾕ n) (G : Ὕ (Ú (ᾕ k))), B = G.map (Ú.map f) := by
+  let S := (B.flatMap Ú.ἤ).toFinset
+  obtain ⟨f, _, C⟩ := Η [] List.nodup_nil S (by simp)
+    ((List.toFinset_card_le _).trans A) K
   by_cases h : 0 < k
-  · let : Nonempty (Fin k) := ⟨⟨0,h⟩⟩
+  · let : Nonempty (ᾕ k) := ⟨⟨0,h⟩⟩
     let g := Function.invFun f
-    have left (x : Fin n) (hx : x ∈ S) : f (g x) = x :=
-      Function.invFun_eq (hits x hx)
-    refine ⟨f, ps.map (.map g), ?_⟩
-    rw [List.map_map]
-    conv_lhs => rw [← List.map_id ps]
+    have left (x : ᾕ n) (H : x ∈ S) : f (g x) = x :=
+      Function.invFun_eq (C x H)
+    refine ⟨f, B.map (.map g), ?_⟩
+    rw [ᾒ]
+    conv_lhs => rw [← List.map_id B]
     apply List.map_congr_left
-    intro p hp
-    obtain ⟨a, xs⟩ := p
-    have visit (t : Fin n) (ht : t ∈ a :: xs) : t ∈ S :=
-      List.mem_toFinset.mpr (List.mem_flatMap.mpr ⟨_, hp, ht⟩)
-    dsimp [Word.map]
+    intro p J
+    obtain ⟨a, E⟩ := p
+    have j (t : ᾕ n) (D : t ∈ a :: E) : t ∈ S :=
+      ᾆ.mpr (ᾉ.mpr ⟨_, J, D⟩)
+    dsimp [Ú.map]
     congr 1
-    · exact (left a (visit a (by simp))).symm
-    · rw [List.map_map]
-      conv_lhs => rw [← List.map_id xs]
-      exact List.map_congr_left fun t ht => (left t (visit t (List.mem_cons_of_mem _ ht))).symm
-  · cases ps with
+    · exact (left a (j a (by simp))).symm
+    · rw [ᾒ]
+      conv_lhs => rw [← List.map_id E]
+      exact List.map_congr_left λ t D => (left t (j t (ώ _ D))).symm
+  · cases B with
     | nil => exact ⟨f, [], rfl⟩
-    | cons p ps => simp [Word.vertices] at size; omega
-
-theorem solve_numbered {k n : ℕ} (f : Fin k ↪ Fin n) (qs : List (Word (Fin k)))
-    (P : Family (Fin n)) (full : covered P + wordEdges (qs.map (.map f)) ∈ offMatch (Fin n))
-    (m : Multiset ℕ) (cert : ∃ s : Strategy k, s.check m (wordEdges qs) = true) :
-    ∃ Q : Family (Fin n), covered Q ∈ offMatch (Fin n) ∧
-      Q.map SimpleGraph.Cycle.length = m + P.map SimpleGraph.Cycle.length := by
-  obtain ⟨s, hs⟩ := cert
-  exact s.sound f m _ hs P ((map_wordEdges f qs) ▸ full)
-
-theorem word_of_cycle {n : ℕ} (C : SimpleGraph.Cycle (completeGraph (Fin n))) :
-    ∃ p : Word (Fin n), p.valid = true ∧ p.rest.length + 1 = C.length ∧
-      (C.edges : Multiset (Sym2 (Fin n))) = p.edges ∧
-      ∀ x, x ∈ p.vertices ↔ x ∈ C.walk.support := by
-  obtain ⟨xs, nd, size, len, ed, mem⟩ := read_polygon C C.base C.walk.start_mem_support
-  exact ⟨⟨C.base,xs⟩, decide_eq_true ⟨nd,size⟩, len.symm, ed, mem⟩
-
-def marks {V : Type*} [DecidableEq V] (ps : List (Word V)) (v : V) : List Bool :=
-  ps.map fun p => decide (v ∈ p.vertices)
-
-def accepts {k : ℕ} (src : List ℕ) (allowed : List (List Bool)) (m : Multiset ℕ) : Prop :=
-  ∀ (ps : List (Word (Fin k))) (v : Fin k), (ps.map fun p => p.rest.length + 1) = src →
-    ps.all Word.valid = true → marks ps v ∈ allowed → (wordEdges ps).Nodup →
-    ∃ s : Strategy k, s.check m (wordEdges ps) = true
-
-theorem accepts_lift {n k : ℕ} (kn : k ≤ n) {src : List ℕ} {allowed : List (List Bool)}
-    {m : Multiset ℕ} (solve : accepts (k := k) src allowed m)
-    (P : Family (Fin n)) (ps : List (Word (Fin n))) (v : Fin n)
-    (full : covered P + wordEdges ps ∈ offMatch (Fin n)) (ok : ps.all Word.valid = true)
-    (lens : (ps.map fun p => p.rest.length + 1) = src) (mark : marks ps v ∈ allowed)
-    (someHit : v ∈ ps.flatMap Word.vertices) (size : (ps.flatMap Word.vertices).length ≤ k) :
-    ∃ Q : Family (Fin n), covered Q ∈ offMatch (Fin n) ∧
-      Q.map SimpleGraph.Cycle.length = m + P.map SimpleGraph.Cycle.length := by
-  obtain ⟨f,qs,rfl⟩ := number_words kn ps size
-  obtain ⟨p,hp,hv⟩ := List.mem_flatMap.mp someHit
-  obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hp
-  obtain ⟨z,_,rfl⟩ := List.mem_map.mp (show v ∈ q.vertices.map f from hv)
-  apply solve_numbered f qs P full m
-  apply solve qs z
-  · simpa [List.map_map, Word.map, Function.comp_def] using lens
-  · apply List.all_eq_true.mpr
+    | cons p B => simp [Ú.ἤ] at A; omega
+lemma κ {k n : ℕ} (f : ᾕ k ↪ ᾕ n) (j : Ὕ (Ú (ᾕ k)))
+    (P : Ì (ᾕ n)) (full : Â P + Ù (j.map (.map f)) ∈ Æ (ᾕ n))
+    (m : Ὓ ℕ) (g : ∃ s : Ñ k, s.ὅ m (Ù j) = true) :
+    ∃ Q : Ì (ᾕ n), Â Q ∈ Æ (ᾕ n) ∧
+      Q.map ὦ = m + P.map ὦ := by
+  obtain ⟨s, v⟩ := g
+  exact s.sound f m _ v P ((Ĩ f j) ▸ full)
+lemma ï {n : ℕ} (C : ὥ (ὤ (ᾕ n))) :
+    ∃ p : Ú (ᾕ n), p.ὄ = true ∧ p.ὃ.length + 1 = C.length ∧
+      (C.edges : Ὓ (὞ (ᾕ n))) = p.edges ∧
+      ∀ x, x ∈ p.ἤ ↔ x ∈ C.walk.support := by
+  obtain ⟨v, A, f, j, B, mem⟩ := í C C.base C.walk.start_mem_support
+  exact ⟨⟨C.base,v⟩, decide_eq_true ⟨A,f⟩, j.symm, B, mem⟩
+def Ń {V : Type*} [ὡ V] (b : Ὕ (Ú V)) (v : V) : Ὕ ὠ :=
+  b.map λ p => decide (v ∈ p.ἤ)
+def Ξ {k : ℕ} (q : Ὕ ℕ) (b : Ὕ (Ὕ ὠ)) (m : Ὓ ℕ) : Prop :=
+  ∀ (j : Ὕ (Ú (ᾕ k))) (v : ᾕ k), (j.map λ p => p.ὃ.length + 1) = q →
+    j.all Ú.ὄ = true → Ń j v ∈ b → (Ù j).Nodup →
+    ∃ s : Ñ k, s.ὅ m (Ù j) = true
+lemma Ű {n k : ℕ} (V : k ≤ n) {E : Ὕ ℕ} {A : Ὕ (Ὕ ὠ)}
+    {m : Ὓ ℕ} (C : Ξ (k := k) E A m)
+    (P : Ì (ᾕ n)) (D : Ὕ (Ú (ᾕ n))) (v : ᾕ n)
+    (full : Â P + Ù D ∈ Æ (ᾕ n)) (U : D.all Ú.ὄ = true)
+    (K : (D.map λ p => p.ὃ.length + 1) = E) (J : Ń D v ∈ A)
+    (B : v ∈ D.flatMap Ú.ἤ) (G : (D.flatMap Ú.ἤ).length ≤ k) :
+    ∃ Q : Ì (ᾕ n), Â Q ∈ Æ (ᾕ n) ∧
+      Q.map ὦ = m + P.map ὦ := by
+  obtain ⟨f,T,rfl⟩ := Ϝ V D G
+  obtain ⟨p,X,W⟩ := ᾉ.mp B
+  obtain ⟨q,hq,rfl⟩ := ᾇ.mp X
+  obtain ⟨z,_,rfl⟩ := ᾇ.mp (show v ∈ q.ἤ.map f from W)
+  apply κ f T P full m
+  apply C T z
+  · simpa [List.map_map, Ú.map, Function.comp_def] using K
+  · apply ᾊ.mpr
     intro p h
-    have := List.all_eq_true.mp ok (p.map f) (List.mem_map_of_mem h)
-    exact decide_eq_true (show p.vertices.Nodup ∧ 2 ≤ p.rest.length from
-      ⟨(List.nodup_map_iff f.injective).mp (of_decide_eq_true this).1,
-        by simpa [Word.map] using (of_decide_eq_true this).2⟩)
-  · simpa [marks, List.map_map, Function.comp_def] using mark
-  · rw [map_wordEdges] at full
+    have := ᾊ.mp U (p.map f) (List.mem_map_of_mem h)
+    exact decide_eq_true (show p.ἤ.Nodup ∧ 2 ≤ p.ὃ.length from
+      ⟨(ό f.injective).mp (of_decide_eq_true this).1,
+        by simpa [Ú.map] using (of_decide_eq_true this).2⟩)
+  · simpa [Ń, List.map_map, Function.comp_def] using J
+  · rw [Ĩ] at full
     apply (nodup_map_iff_of_injective (Sym2.map.injective f.injective)).mp
-    apply nodup_iff_count_le_one.mpr
+    apply ή.mpr
     intro e
-    have h := nodup_iff_count_le_one.mp (completeGraph (Fin n)).edgeFinset.nodup e
-    change (allEdges (Fin n)).count e ≤ 1 at h
-    obtain ⟨_,_,cov⟩ := full
-    rw [← cov, count_add, count_add] at h
+    have h := ή.mp (ὤ (ᾕ n)).edgeFinset.nodup e
+    change (î (ᾕ n)).count e ≤ 1 at h
+    have R := le_iff_count.mp (Ģ full) e
+    rw [ᾎ] at R
     omega
-
-abbrev TwoFivesFinite := accepts (k := 15) [4,3,3]
+abbrev Ğ := Ξ (k := 15) [4,3,3]
   [[true,true,false],[false,true,true],[true,true,true]] (5 ::ₘ 5 ::ₘ 0)
-
-abbrev ThreeFivesFinite := accepts (k := 15) [4,4,4,3]
+abbrev Č := Ξ (k := 15) [4,4,4,3]
   [[true,true,true,false],[true,true,true,true]] (5 ::ₘ 5 ::ₘ 5 ::ₘ 0)
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset
-
-theorem twoFives_of_finite {n : ℕ} (hn : 15 ≤ n) (solve : TwoFivesFinite)
-    (P : Family (Fin n)) (A B C : SimpleGraph.Cycle (completeGraph (Fin n))) (v : Fin n)
-    (full : covered (A ::ₘ B ::ₘ C ::ₘ P) ∈ offMatch (Fin n))
+lemma ť {n : ℕ} (X : 15 ≤ n) (q : Ğ)
+    (P : Ì (ᾕ n)) (A B C : ὥ (ὤ (ᾕ n))) (v : ᾕ n)
+    (full : Â (A ::ₘ B ::ₘ C ::ₘ P) ∈ Æ (ᾕ n))
     (hA : A.length = 4) (hB : B.length = 3) (hC : C.length = 3)
-    (vb : v ∈ B.walk.support) (other : v ∈ A.walk.support ∨ v ∈ C.walk.support) :
-    ∃ Q : Family (Fin n), covered Q ∈ offMatch (Fin n) ∧
-      Q.map SimpleGraph.Cycle.length = 5 ::ₘ 5 ::ₘ P.map SimpleGraph.Cycle.length := by
-  obtain ⟨a, oka, lena, eda, mema⟩ := word_of_cycle A
-  have la : a.rest.length = 3 := by omega
-  obtain ⟨b, okb, lenb, edb, memb⟩ := word_of_cycle B
-  have lb : b.rest.length = 2 := by omega
-  obtain ⟨c, okc, lenc, edc, memc⟩ := word_of_cycle C
-  have lc : c.rest.length = 2 := by omega
-  have hitB := (memb v).mpr vb
-  have cover : covered P + wordEdges [a, b, c] ∈ offMatch (Fin n) := by
-    simp only [covered, cons_bind, eda, edb, edc] at full
-    simp only [covered, wordEdges, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+    (W : v ∈ B.walk.support) (x : v ∈ A.walk.support ∨ v ∈ C.walk.support) :
+    ∃ Q : Ì (ᾕ n), Â Q ∈ Æ (ᾕ n) ∧
+      Q.map ὦ = 5 ::ₘ 5 ::ₘ P.map ὦ := by
+  obtain ⟨a, M, lena, S, H⟩ := ï A
+  have V : a.ὃ.length = 3 := by omega
+  obtain ⟨b, K, lenb, R, G⟩ := ï B
+  have U : b.ὃ.length = 2 := by omega
+  obtain ⟨c, J, lenc, N, E⟩ := ï C
+  have T : c.ὃ.length = 2 := by omega
+  have j := (G v).mpr W
+  have D : Â P + Ù [a, b, c] ∈ Æ (ᾕ n) := by
+    simp only [Â, cons_bind, S, R, N] at full
+    simp only [Â, Ù, ᾓ, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
     convert full using 1
-    ac_rfl
-  apply (show (∃ Q : Family (Fin n), covered Q ∈ offMatch (Fin n) ∧
-    Q.map SimpleGraph.Cycle.length = (5 ::ₘ 5 ::ₘ 0) + P.map SimpleGraph.Cycle.length) → _ by simp)
-  apply accepts_lift hn solve P [a, b, c] v cover (by simp [oka, okb, okc])
-    (by simp [la, lb, lc])
-  · rcases other with ha | hc
-    · have h := (mema v).mpr ha
-      by_cases e : v ∈ c.vertices <;> simp [marks, h, hitB, e]
-    · have h := (memc v).mpr hc
-      by_cases e : v ∈ a.vertices <;> simp [marks, h, hitB, e]
-  · simp [hitB]
-  · simp [Word.vertices, la, lb, lc]
-
-theorem threeFives_of_finite {n : ℕ} (hn : 15 ≤ n) (solve : ThreeFivesFinite)
-    (P : Family (Fin n)) (A B C D : SimpleGraph.Cycle (completeGraph (Fin n))) (v : Fin n)
-    (full : covered (A ::ₘ B ::ₘ C ::ₘ D ::ₘ P) ∈ offMatch (Fin n))
+    abel
+  apply (show (∃ Q : Ì (ᾕ n), Â Q ∈ Æ (ᾕ n) ∧
+    Q.map ὦ = (5 ::ₘ 5 ::ₘ 0) + P.map ὦ) → _ by simp)
+  apply Ű X q P [a, b, c] v D (by simp [M, K, J])
+    (by simp [V, U, T])
+  · rcases x with Y | hc
+    · have h := (H v).mpr Y
+      by_cases e : v ∈ c.ἤ <;> simp [Ń, h, j, e]
+    · have h := (E v).mpr hc
+      by_cases e : v ∈ a.ἤ <;> simp [Ń, h, j, e]
+  · simp [j]
+  · simp [Ú.ἤ, V, U, T]
+lemma ŋ {n : ℕ} (ᾚ : 15 ≤ n) (q : Č)
+    (P : Ì (ᾕ n)) (A B C D : ὥ (ὤ (ᾕ n))) (v : ᾕ n)
+    (full : Â (A ::ₘ B ::ₘ C ::ₘ D ::ₘ P) ∈ Æ (ᾕ n))
     (hA : A.length = 4) (hB : B.length = 4) (hC : C.length = 4) (hD : D.length = 3)
-    (va : v ∈ A.walk.support) (vb : v ∈ B.walk.support) (vc : v ∈ C.walk.support) :
-    ∃ Q : Family (Fin n), covered Q ∈ offMatch (Fin n) ∧
-      Q.map SimpleGraph.Cycle.length = 5 ::ₘ 5 ::ₘ 5 ::ₘ P.map SimpleGraph.Cycle.length := by
-  obtain ⟨a, oka, lena, eda, mema⟩ := word_of_cycle A
-  have la : a.rest.length = 3 := by omega
-  obtain ⟨b, okb, lenb, edb, memb⟩ := word_of_cycle B
-  have lb : b.rest.length = 3 := by omega
-  obtain ⟨c, okc, lenc, edc, memc⟩ := word_of_cycle C
-  have lc : c.rest.length = 3 := by omega
-  obtain ⟨d, okd, lend, edd, memd⟩ := word_of_cycle D
-  have ld : d.rest.length = 2 := by omega
-  have hitB := (memb v).mpr vb
-  have hitA := (mema v).mpr va
-  have hitC := (memc v).mpr vc
-  have cover : covered P + wordEdges [a, b, c, d] ∈ offMatch (Fin n) := by
-    simp only [covered, cons_bind, eda, edb, edc, edd] at full
-    simp only [covered, wordEdges, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+    (ᾙ : v ∈ A.walk.support) (ᾘ : v ∈ B.walk.support) (ᾗ : v ∈ C.walk.support) :
+    ∃ Q : Ì (ᾕ n), Â Q ∈ Æ (ᾕ n) ∧
+      Q.map ὦ = 5 ::ₘ 5 ::ₘ 5 ::ₘ P.map ὦ := by
+  obtain ⟨a, S, lena, W, H⟩ := ï A
+  have ᾖ : a.ὃ.length = 3 := by omega
+  obtain ⟨b, R, lenb, V, G⟩ := ï B
+  have Z : b.ὃ.length = 3 := by omega
+  obtain ⟨c, N, lenc, U, E⟩ := ï C
+  have Y : c.ὃ.length = 3 := by omega
+  obtain ⟨d, M, lend, T, memd⟩ := ï D
+  have X : d.ὃ.length = 2 := by omega
+  have j := (G v).mpr ᾘ
+  have K := (H v).mpr ᾙ
+  have J := (E v).mpr ᾗ
+  have x : Â P + Ù [a, b, c, d] ∈ Æ (ᾕ n) := by
+    simp only [Â, cons_bind, W, V, U, T] at full
+    simp only [Â, Ù, ᾓ, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
     convert full using 1
-    ac_rfl
-  apply (show (∃ Q : Family (Fin n), covered Q ∈ offMatch (Fin n) ∧
-    Q.map SimpleGraph.Cycle.length = (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) + P.map SimpleGraph.Cycle.length) → _ by simp)
-  apply accepts_lift hn solve P [a, b, c, d] v cover (by simp [oka, okb, okc, okd])
-    (by simp [la, lb, lc, ld])
-  · by_cases e : v ∈ d.vertices <;> simp [marks, hitA, hitB, hitC, e]
-  · simp [hitB]
-  · simp [Word.vertices, la, lb, lc, ld]
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachTransfer
-
-open SimpleGraph AlspachConjecture Multiset
-
-structure RemainingTransfers (n : ℕ) : Prop where
-  equalise (P : Multiset (KCycle n)) (a b : KCycle n) :
-    Decomposes (a ::ₘ b ::ₘ P) → a.length + 2 ≤ b.length →
-    2 ≤ (vertices a ∩ vertices b).card →
-    Realizes n ((a.length + 1) ::ₘ (b.length - 1) ::ₘ lengths P)
-  joinCycles (r : Multiset ℕ) (a b : ℕ) :
-    3 ≤ a → 3 + a ≤ b → b < n → 3 + a + b ≤ n + 1 →
-    Realizes n (3 ::ₘ a ::ₘ b ::ₘ r) → Realizes n ((3 + a) ::ₘ b ::ₘ r)
-  threeFives (P : Multiset (KCycle n)) (a b c d : KCycle n) (v : Fin n) :
-    Decomposes (a ::ₘ b ::ₘ c ::ₘ d ::ₘ P) →
-    a.length = 4 → b.length = 4 → c.length = 4 → d.length = 3 →
-    v ∈ vertices a → v ∈ vertices b → v ∈ vertices c →
-    Realizes n (5 ::ₘ 5 ::ₘ 5 ::ₘ lengths P)
-  twoFives (P : Multiset (KCycle n)) (a b c : KCycle n) (v : Fin n) :
-    Decomposes (a ::ₘ b ::ₘ c ::ₘ P) → a.length = 4 → b.length = 3 → c.length = 3 →
-    v ∈ vertices b → (v ∈ vertices a ∨ v ∈ vertices c) →
-    Realizes n (5 ::ₘ 5 ::ₘ lengths P)
-
-theorem h2_of_remaining_transfers (remaining : ∀ n, Even n → 15 ≤ n → RemainingTransfers n) :
-    TransferConclusion := by
-  apply h2_of_cycle_transfers
-  intro n hodd hn
-  have r := remaining n hodd hn
-  exact ⟨r.equalise, r.joinCycles, OMA.AlspachSwitch.flower_transfer hn,
-    r.threeFives, r.twoFives, OMA.AlspachSwitch.fourFive_transfer hn⟩
-
-structure LongTransfers (n : ℕ) : Prop where
-  equalise (P : Multiset (KCycle n)) (a b : KCycle n) :
-    Decomposes (a ::ₘ b ::ₘ P) → a.length + 2 ≤ b.length →
-    2 ≤ (vertices a ∩ vertices b).card →
-    Realizes n ((a.length + 1) ::ₘ (b.length - 1) ::ₘ lengths P)
-  joinCycles (r : Multiset ℕ) (a b : ℕ) :
-    3 ≤ a → 3 + a ≤ b → b < n → 3 + a + b ≤ n + 1 →
-    Realizes n (3 ::ₘ a ::ₘ b ::ₘ r) → Realizes n ((3 + a) ::ₘ b ::ₘ r)
-
-theorem h2_of_long_and_finite (long : ∀ n, Even n → 15 ≤ n → LongTransfers n)
-    (two : OMA.AlspachSwitch.TwoFivesFinite) (three : OMA.AlspachSwitch.ThreeFivesFinite) :
-    TransferConclusion := by
-  apply h2_of_remaining_transfers
-  intro n ho hn
-  have r := long n ho hn
-  refine ⟨r.equalise, r.joinCycles, ?_, ?_⟩
-  · intro P A B C D v hd hA hB hC hD va vb vc
-    obtain ⟨Q,hQ,hL⟩ := OMA.AlspachSwitch.threeFives_of_finite hn three P A B C D v
-      ((OMA.AlspachSwitch.decomposes_iff_covered _).mp hd) hA hB hC hD
-      (List.mem_of_mem_tail (List.mem_toFinset.mp va))
-      (List.mem_of_mem_tail (List.mem_toFinset.mp vb))
-      (List.mem_of_mem_tail (List.mem_toFinset.mp vc))
-    exact ⟨Q, (OMA.AlspachSwitch.decomposes_iff_covered _).mpr hQ, hL⟩
-  · intro P A B C v hd hA hB hC vb oth
-    obtain ⟨Q,hQ,hL⟩ := OMA.AlspachSwitch.twoFives_of_finite hn two P A B C v
-      ((OMA.AlspachSwitch.decomposes_iff_covered _).mp hd) hA hB hC
-      (List.mem_of_mem_tail (List.mem_toFinset.mp vb))
-      (oth.imp (fun h => List.mem_of_mem_tail (List.mem_toFinset.mp h))
-        (fun h => List.mem_of_mem_tail (List.mem_toFinset.mp h)))
-    exact ⟨Q, (OMA.AlspachSwitch.decomposes_iff_covered _).mpr hQ, hL⟩
-
-end OMA.AlspachTransfer
-
-
-
-namespace OMA.AlspachSwitch
-
-open Multiset
-
-theorem Strategy.embed_win {k l : ℕ} (f : Fin k ↪ Fin l) (s : Strategy k)
-    (m : Multiset ℕ) (E : Multiset (Sym2 (Fin k))) (ok : s.check m E = true) :
-    ∃ t : Strategy l, t.check m (E.map (Sym2.map f)) = true := by
-  classical
+    abel
+  apply (show (∃ Q : Ì (ᾕ n), Â Q ∈ Æ (ᾕ n) ∧
+    Q.map ὦ = (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) + P.map ὦ) → _ by simp)
+  apply Ű ᾚ q P [a, b, c, d] v x (by simp [S, R, N, M])
+    (by simp [ᾖ, Z, Y, X])
+  · by_cases e : v ∈ d.ἤ <;> simp [Ń, K, j, J, e]
+  · simp [j]
+  · simp [Ú.ἤ, ᾖ, Z, Y, X]
+lemma Ñ.ἲ {k l : ℕ} (f : ᾕ k ↪ ᾕ l) (s : Ñ k)
+    (m : Ὓ ℕ) (E : Ὓ (὞ (ᾕ k))) (D : s.ὅ m E = true) :
+    ∃ t : Ñ l, t.ὅ m (E.map (Sym2.map f)) = true := by
   induction s generalizing E with
-  | finish ps =>
-    refine ⟨.finish (ps.map (Word.map f)), ?_⟩
-    simp only [Strategy.check, Bool.and_eq_true, decide_eq_true_eq] at ok ⊢
-    refine ⟨List.all_eq_true.mpr ?_, ?_, (map_wordEdges f ps).trans (congrArg _ ok.2.2)⟩
-    · intro p hp
-      obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hp
-      obtain ⟨nd,sz⟩ := of_decide_eq_true (List.all_eq_true.mp ok.1 q hq)
-      exact decide_eq_true ⟨(List.nodup_map_iff f.injective).mpr nd, by simpa [Word.map] using sz⟩
-    · simpa [wordLengths,Word.map,Function.comp_def] using ok.2.1
-  | switch u v w next ih =>
-    simp only [Strategy.check, Bool.and_eq_true, decide_eq_true_eq] at ok
+  | Ὄ ps =>
+    refine ⟨.Ὄ (ps.map (Ú.map f)), ?_⟩
+    simp only [Ñ.ὅ, ᾐ, ᾔ] at D ⊢
+    refine ⟨ᾊ.mpr ?_, ?_, (Ĩ f ps).trans (Ὣ _ D.2.2)⟩
+    · intro p N
+      obtain ⟨q,M,rfl⟩ := ᾇ.mp N
+      obtain ⟨K,J⟩ := of_decide_eq_true (ᾊ.mp D.1 q M)
+      exact decide_eq_true ⟨(ό f.injective).mpr K, by simpa [Ú.map] using J⟩
+    · simpa [ć,Ú.map,Function.comp_def] using D.2.1
+  | Ὅ u v w next ih =>
+    simp only [Ñ.ὅ, ᾐ, ᾔ] at D
     let F := E.map (Sym2.map f)
-    have replies (x : Fin l) (hne : x ≠ f w) (hx : incidence (f u) (f v) x F = 1) :
-        ∃ t : Strategy l, t.check m (F.map (pairSwitch (f u) (f v) (f w) x)) = true := by
-      have inRange : x ∈ Set.range f := by
+    have A (x : ᾕ l) (H : x ≠ f w) (G : Ã (f u) (f v) x F = 1) :
+        ∃ t : Ñ l, t.ὅ m (F.map (Ü (f u) (f v) (f w) x)) = true := by
+      have C : x ∈ Set.range f := by
         by_contra off
-        have h := no_incidence_off_image f u v x off E
-        change incidence (f u) (f v) x F = 0 at h
+        have h := Ć f u v x off E
+        change Ã (f u) (f v) x F = 0 at h
         omega
-      obtain ⟨z,rfl⟩ := inRange
-      have hz : incidence u v z E = 1 := (incidence_embed f u v z E).symm.trans hx
-      rw [show F.map (pairSwitch (f u) (f v) (f w) (f z)) = _ from pairSwitch_embed f u v w z E]
-      exact ih z _ (ok.2 z (fun e => hne (congrArg f e)) hz)
-    let branch (x : Fin l) := if h : x ≠ f w ∧ incidence (f u) (f v) x F = 1 then
-      (replies x h.1 h.2).choose else Strategy.finish []
-    refine ⟨.switch (f u) (f v) (f w) branch, ?_⟩
-    simp only [Strategy.check, Bool.and_eq_true, decide_eq_true_eq]
-    refine ⟨⟨fun h => ok.1.1 (f.injective h), (incidence_embed ..).trans ok.1.2⟩, ?_⟩
-    intro x h hx
-    simpa only [branch, dif_pos (show x ≠ f w ∧ incidence (f u) (f v) x F = 1 from ⟨h,hx⟩)]
-      using (replies x h hx).choose_spec
-
-abbrev Certified (k : ℕ) (m : Multiset ℕ) :=
-  {E : Multiset (Sym2 (Fin k)) // ∃ s : Strategy k, s.check m E = true}
-
-def covers {k : ℕ} {m : Multiset ℕ} (book : List (Certified k m))
-    (src : List ℕ) (allowed : List (List Bool)) : Prop :=
-  ∀ (ps : List (Word (Fin k))) (v : Fin k), (ps.map fun p => p.rest.length + 1) = src →
-    ps.all Word.valid = true → marks ps v ∈ allowed → (wordEdges ps).Nodup →
-    ∃ c ∈ book, ∃ f : Fin k ↪ Fin k, wordEdges ps = c.val.map (Sym2.map f)
-
-theorem accepts_of_covers {k : ℕ} {m src allowed} (book : List (Certified k m))
-    (h : covers book src allowed) : accepts (k := k) src allowed m := by
-  intro ps v hl hv hm hd
-  obtain ⟨c,_,f,he⟩ := h ps v hl hv hm hd
-  obtain ⟨s,hs⟩ := c.property
-  rw [he]
-  exact s.embed_win f m c.val hs
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch.TwoFivesCertificates
-
-open Multiset
-
-private def t0 : Strategy 15 :=
-  .finish [⟨0, [3,2,1,5]⟩, ⟨0, [4,3,1,6]⟩]
-
-private def t1 : Strategy 15 :=
-  .finish [⟨0, [2,1,3,4]⟩, ⟨0, [3,5,1,6]⟩]
-
-private def t2 : Strategy 15 :=
-  .finish [⟨0, [2,1,3,4]⟩, ⟨0, [3,6,1,5]⟩]
-
-private def t3 : Strategy 15 :=
-  .switch 0 3 1 (fun z => match z.val with | 2 => t0 | 5 => t1 | 6 => t2 | _ => .finish [])
-
-private def t4 : Strategy 15 :=
-  .finish [⟨0, [1,4,6,5]⟩, ⟨0, [2,1,6,7]⟩]
-
-private def t5 : Strategy 15 :=
-  .finish [⟨0, [1,4,3,5]⟩, ⟨0, [2,1,6,7]⟩]
-
-private def t6 : Strategy 15 :=
-  .finish [⟨0, [1,4,3,7]⟩, ⟨0, [2,1,6,5]⟩]
-
-private def t7 : Strategy 15 :=
-  .switch 3 6 1 (fun z => match z.val with | 4 => t4 | 5 => t5 | 7 => t6 | _ => .finish [])
-
-private def t8 : Strategy 15 :=
-  .finish [⟨0, [1,5,6,7]⟩, ⟨0, [2,1,3,4]⟩]
-
-private def t9 : Strategy 15 :=
-  .finish [⟨0, [1,7,6,5]⟩, ⟨0, [2,1,3,4]⟩]
-
-private def t10 : Strategy 15 :=
-  .switch 0 1 3 (fun z => match z.val with | 4 => t7 | 5 => t8 | 7 => t9 | _ => .finish [])
-
-private def t11 : Strategy 15 :=
-  .finish [⟨0, [1,2,3,4]⟩, ⟨0, [2,4,1,3]⟩]
-
-private def t12 : Strategy 15 :=
-  .finish [⟨0, [1,2,3,4]⟩, ⟨0, [2,5,1,3]⟩]
-
-private def t13 : Strategy 15 :=
-  .finish [⟨0, [1,6,5,3]⟩, ⟨0, [2,1,3,4]⟩]
-
-private def t14 : Strategy 15 :=
-  .finish [⟨0, [1,5,2,3]⟩, ⟨0, [2,6,1,4]⟩]
-
-private def t15 : Strategy 15 :=
-  .finish [⟨0, [1,6,2,3]⟩, ⟨0, [2,5,3,4]⟩]
-
-private def t16 : Strategy 15 :=
-  .finish [⟨0, [1,5,2,3]⟩, ⟨0, [2,6,3,4]⟩]
-
-private def t17 : Strategy 15 :=
-  .switch 1 3 2 (fun z => match z.val with | 4 => t14 | 5 => t15 | 6 => t16 | _ => .finish [])
-
-private def t18 : Strategy 15 :=
-  .finish [⟨0, [1,5,3,4]⟩, ⟨0, [2,1,6,3]⟩]
-
-private def t19 : Strategy 15 :=
-  .finish [⟨0, [1,5,6,4]⟩, ⟨0, [2,1,7,6]⟩]
-
-private def t20 : Strategy 15 :=
-  .finish [⟨0, [1,5,3,4]⟩, ⟨0, [2,1,7,6]⟩]
-
-private def t21 : Strategy 15 :=
-  .finish [⟨0, [1,7,3,4]⟩, ⟨0, [2,1,5,6]⟩]
-
-private def t22 : Strategy 15 :=
-  .switch 3 6 0 (fun z => match z.val with | 4 => t19 | 5 => t20 | 7 => t21 | _ => .finish [])
-
-private def t23 : Strategy 15 :=
-  .finish [⟨0, [2,5,6,7]⟩, ⟨0, [4,7,8,5]⟩]
-
-private def t24 : Strategy 15 :=
-  .finish [⟨0, [2,5,8,7]⟩, ⟨0, [4,3,6,5]⟩]
-
-private def t25 : Strategy 15 :=
-  .finish [⟨0, [2,5,6,7]⟩, ⟨0, [4,3,8,5]⟩]
-
-private def t26 : Strategy 15 :=
-  .switch 3 7 0 (fun z => match z.val with | 4 => t23 | 6 => t24 | 8 => t25 | _ => .finish [])
-
-private def t27 : Strategy 15 :=
-  .finish [⟨0, [2,1,3,4]⟩, ⟨0, [5,8,7,6]⟩]
-
-private def t28 : Strategy 15 :=
-  .finish [⟨0, [2,1,6,4]⟩, ⟨0, [5,8,7,6]⟩]
-
-private def t29 : Strategy 15 :=
-  .finish [⟨0, [2,7,8,5]⟩, ⟨0, [4,3,1,6]⟩]
-
-private def t30 : Strategy 15 :=
-  .finish [⟨0, [2,7,3,4]⟩, ⟨0, [5,8,7,6]⟩]
-
-private def t31 : Strategy 15 :=
-  .finish [⟨0, [2,7,3,4]⟩, ⟨0, [5,8,1,6]⟩]
-
-private def t32 : Strategy 15 :=
-  .switch 1 7 2 (fun z => match z.val with | 3 => t29 | 6 => t30 | 8 => t31 | _ => .finish [])
-
-private def t33 : Strategy 15 :=
-  .switch 3 6 0 (fun z => match z.val with | 1 => t27 | 4 => t28 | 7 => t32 | _ => .finish [])
-
-private def t34 : Strategy 15 :=
-  .finish [⟨0, [2,1,8,7]⟩, ⟨0, [4,7,6,5]⟩]
-
-private def t35 : Strategy 15 :=
-  .finish [⟨0, [2,1,8,7]⟩, ⟨0, [4,3,6,5]⟩]
-
-private def t36 : Strategy 15 :=
-  .finish [⟨0, [2,1,6,5]⟩, ⟨0, [4,3,6,7]⟩]
-
-private def t37 : Strategy 15 :=
-  .finish [⟨0, [2,1,6,7]⟩, ⟨0, [4,3,8,5]⟩]
-
-private def t38 : Strategy 15 :=
-  .finish [⟨0, [2,1,6,5]⟩, ⟨0, [4,3,8,7]⟩]
-
-private def t39 : Strategy 15 :=
-  .switch 6 8 1 (fun z => match z.val with | 3 => t36 | 5 => t37 | 7 => t38 | _ => .finish [])
-
-private def t40 : Strategy 15 :=
-  .switch 3 7 0 (fun z => match z.val with | 4 => t34 | 6 => t35 | 8 => t39 | _ => .finish [])
-
-private def t41 : Strategy 15 :=
-  .switch 1 5 0 (fun z => match z.val with | 2 => t26 | 6 => t33 | 8 => t40 | _ => .finish [])
-
-private def t42 : Strategy 15 :=
-  .finish [⟨0, [4,2,6,5]⟩, ⟨2, [3,6,7,5]⟩]
-
-private def t43 : Strategy 15 :=
-  .finish [⟨0, [3,2,6,5]⟩, ⟨2, [4,6,7,5]⟩]
-
-private def t44 : Strategy 15 :=
-  .finish [⟨0, [3,2,5,7]⟩, ⟨0, [4,2,6,5]⟩]
-
-private def t45 : Strategy 15 :=
-  .switch 0 6 2 (fun z => match z.val with | 3 => t42 | 4 => t43 | 7 => t44 | _ => .finish [])
-
-private def t46 : Strategy 15 :=
-  .finish [⟨0, [4,2,7,5]⟩, ⟨1, [2,3,7,6]⟩]
-
-private def t47 : Strategy 15 :=
-  .finish [⟨0, [3,2,7,5]⟩, ⟨1, [2,4,7,6]⟩]
-
-private def t48 : Strategy 15 :=
-  .finish [⟨0, [3,2,1,6]⟩, ⟨0, [4,2,7,5]⟩]
-
-private def t49 : Strategy 15 :=
-  .switch 0 7 2 (fun z => match z.val with | 3 => t46 | 4 => t47 | 6 => t48 | _ => .finish [])
-
-private def t50 : Strategy 15 :=
-  .finish [⟨0, [4,2,6,5]⟩, ⟨1, [2,3,6,7]⟩]
-
-private def t51 : Strategy 15 :=
-  .finish [⟨0, [3,2,6,5]⟩, ⟨1, [2,4,6,7]⟩]
-
-private def t52 : Strategy 15 :=
-  .finish [⟨0, [3,2,1,7]⟩, ⟨0, [4,2,6,5]⟩]
-
-private def t53 : Strategy 15 :=
-  .switch 0 6 2 (fun z => match z.val with | 3 => t50 | 4 => t51 | 7 => t52 | _ => .finish [])
-
-private def t54 : Strategy 15 :=
-  .switch 1 5 0 (fun z => match z.val with | 2 => t45 | 6 => t49 | 7 => t53 | _ => .finish [])
-
-private def t55 : Strategy 15 :=
-  .finish [⟨0, [1,6,4,5]⟩, ⟨1, [2,3,6,7]⟩]
-
-private def t56 : Strategy 15 :=
-  .finish [⟨0, [1,6,5,4]⟩, ⟨1, [2,3,6,7]⟩]
-
-private def t57 : Strategy 15 :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [3,6,1,7]⟩]
-
-private def t58 : Strategy 15 :=
-  .finish [⟨0, [1,2,3,5]⟩, ⟨0, [3,6,1,7]⟩]
-
-private def t59 : Strategy 15 :=
-  .finish [⟨0, [1,6,4,5]⟩, ⟨0, [3,2,1,7]⟩]
-
-private def t60 : Strategy 15 :=
-  .switch 3 4 0 (fun z => match z.val with | 2 => t57 | 5 => t58 | 6 => t59 | _ => .finish [])
-
-private def t61 : Strategy 15 :=
-  .switch 0 6 3 (fun z => match z.val with | 4 => t55 | 5 => t56 | 7 => t60 | _ => .finish [])
-
-private def t62 : Strategy 15 :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [3,2,7,6]⟩]
-
-private def t63 : Strategy 15 :=
-  .finish [⟨0, [1,2,6,5]⟩, ⟨0, [3,2,7,6]⟩]
-
-private def t64 : Strategy 15 :=
-  .finish [⟨0, [5,1,2,6]⟩, ⟨2, [3,5,4,7]⟩]
-
-private def t65 : Strategy 15 :=
-  .finish [⟨0, [3,2,1,5]⟩, ⟨0, [4,7,2,6]⟩]
-
-private def t66 : Strategy 15 :=
-  .finish [⟨0, [3,2,1,5]⟩, ⟨2, [6,5,4,7]⟩]
-
-private def t67 : Strategy 15 :=
-  .switch 0 5 1 (fun z => match z.val with | 3 => t64 | 4 => t65 | 6 => t66 | _ => .finish [])
-
-private def t68 : Strategy 15 :=
-  .switch 4 6 0 (fun z => match z.val with | 2 => t62 | 5 => t63 | 7 => t67 | _ => .finish [])
-
-private def t69 : Strategy 15 :=
-  .finish [⟨0, [1,7,6,5]⟩, ⟨0, [3,7,8,6]⟩]
-
-private def t70 : Strategy 15 :=
-  .finish [⟨0, [1,7,8,6]⟩, ⟨0, [3,2,6,5]⟩]
-
-private def t71 : Strategy 15 :=
-  .finish [⟨0, [1,7,6,5]⟩, ⟨0, [3,2,8,6]⟩]
-
-private def t72 : Strategy 15 :=
-  .switch 2 7 1 (fun z => match z.val with | 3 => t69 | 6 => t70 | 8 => t71 | _ => .finish [])
-
-private def t73 : Strategy 15 :=
-  .finish [⟨0, [1,7,4,5]⟩, ⟨0, [3,7,8,6]⟩]
-
-private def t74 : Strategy 15 :=
-  .finish [⟨0, [1,7,8,6]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t75 : Strategy 15 :=
-  .finish [⟨0, [1,7,4,5]⟩, ⟨0, [3,2,8,6]⟩]
-
-private def t76 : Strategy 15 :=
-  .switch 2 7 1 (fun z => match z.val with | 3 => t73 | 4 => t74 | 8 => t75 | _ => .finish [])
-
-private def t77 : Strategy 15 :=
-  .finish [⟨0, [1,8,4,5]⟩, ⟨0, [3,8,7,6]⟩]
-
-private def t78 : Strategy 15 :=
-  .finish [⟨0, [1,8,7,6]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t79 : Strategy 15 :=
-  .finish [⟨0, [1,8,4,5]⟩, ⟨0, [3,2,7,6]⟩]
-
-private def t80 : Strategy 15 :=
-  .switch 2 8 1 (fun z => match z.val with | 3 => t77 | 4 => t78 | 7 => t79 | _ => .finish [])
-
-private def t81 : Strategy 15 :=
-  .switch 4 6 0 (fun z => match z.val with | 5 => t72 | 7 => t76 | 8 => t80 | _ => .finish [])
-
-def leave0 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(1,2), s(1,5), s(1,6), s(3,4)] : List (Sym2 (Fin 15)))
-
-theorem wins0 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave0 = true :=
-  ⟨t3, by decide⟩
-
-def leave1 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(3,4), s(5,6), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins1 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave1 = true :=
-  ⟨t10, by decide⟩
-
-def leave2 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(1,2), s(1,3), s(1,4), s(2,3), s(2,4), s(3,4)] : List (Sym2 (Fin 15)))
-
-theorem wins2 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave2 = true :=
-  ⟨t11, by decide⟩
-
-def leave3 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(1,2), s(1,3), s(1,5), s(2,3), s(2,5), s(3,4)] : List (Sym2 (Fin 15)))
-
-theorem wins3 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave3 = true :=
-  ⟨t12, by decide⟩
-
-def leave4 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(1,2), s(1,3), s(1,6), s(3,4), s(3,5), s(5,6)] : List (Sym2 (Fin 15)))
-
-theorem wins4 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave4 = true :=
-  ⟨t13, by decide⟩
-
-def leave5 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(1,2), s(1,5), s(1,6), s(2,5), s(2,6), s(3,4)] : List (Sym2 (Fin 15)))
-
-theorem wins5 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave5 = true :=
-  ⟨t17, by decide⟩
-
-def leave6 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(1,2), s(1,5), s(1,6), s(3,4), s(3,5), s(3,6)] : List (Sym2 (Fin 15)))
-
-theorem wins6 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave6 = true :=
-  ⟨t18, by decide⟩
-
-def leave7 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(1,2), s(1,5), s(1,7), s(3,4), s(5,6), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins7 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave7 = true :=
-  ⟨t22, by decide⟩
-
-def leave8 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(1,2), s(3,4), s(5,6), s(5,8), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins8 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave8 = true :=
-  ⟨t41, by decide⟩
-
-def leave9 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(1,2), s(2,3), s(2,4), s(5,6), s(5,7), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins9 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave9 = true :=
-  ⟨t54, by decide⟩
-
-def leave10 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(1,2), s(1,6), s(1,7), s(2,3), s(4,5), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins10 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave10 = true :=
-  ⟨t61, by decide⟩
-
-def leave11 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(1,2), s(2,3), s(2,6), s(2,7), s(4,5), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins11 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave11 = true :=
-  ⟨t68, by decide⟩
-
-def leave12 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(1,2), s(2,3), s(4,5), s(6,7), s(6,8), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins12 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 0) leave12 = true :=
-  ⟨t81, by decide⟩
-
-end OMA.AlspachSwitch.TwoFivesCertificates
-
-namespace OMA.AlspachSwitch.ThreeFivesCertificates
-
-open Multiset
-private abbrev St := Strategy 15
-
-private def t0 : St :=
-  .finish [⟨0, [3,2,1,4]⟩, ⟨0, [5,4,2,7]⟩, ⟨0, [6,1,7,8]⟩]
-
-private def t1 : St :=
-  .finish [⟨0, [2,1,4,5]⟩, ⟨0, [4,2,3,7]⟩, ⟨0, [6,1,7,8]⟩]
-
-private def t2 : St :=
-  .finish [⟨0, [2,1,4,5]⟩, ⟨0, [3,2,4,7]⟩, ⟨0, [6,1,7,8]⟩]
-
-private def t3 : St :=
-  .finish [⟨0, [2,4,1,6]⟩, ⟨0, [3,2,1,7]⟩, ⟨0, [4,5,7,8]⟩]
-
-private def t4 : St :=
-  .finish [⟨0, [2,1,6,7]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [4,1,7,8]⟩]
-
-private def t5 : St :=
-  .switch 0 7 1 (fun z => match z.val with | 2 => t0 | 3 => t1 | 4 => t2 | 5 => t3 | 6 => t4 | _ => .finish [])
-
-private def t6 : St :=
-  .finish [⟨0, [1,2,3,5]⟩, ⟨0, [2,4,1,3]⟩, ⟨0, [4,5,1,6]⟩]
-
-private def t7 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,3,1,4]⟩, ⟨0, [3,7,1,6]⟩]
-
-private def t8 : St :=
-  .finish [⟨0, [2,7,1,4]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [6,1,8,7]⟩]
-
-private def t9 : St :=
-  .finish [⟨0, [2,1,7,4]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [6,1,8,7]⟩]
-
-private def t10 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [4,1,8,7]⟩]
-
-private def t11 : St :=
-  .switch 1 7 0 (fun z => match z.val with | 2 => t8 | 4 => t9 | 6 => t10 | _ => .finish [])
-
-private def t12 : St :=
-  .finish [⟨0, [1,2,3,5]⟩, ⟨0, [2,4,1,6]⟩, ⟨0, [3,6,5,4]⟩]
-
-private def t13 : St :=
-  .finish [⟨0, [1,2,3,5]⟩, ⟨0, [2,4,1,6]⟩, ⟨0, [3,7,5,4]⟩]
-
-private def t14 : St :=
-  .finish [⟨0, [1,7,8,3]⟩, ⟨0, [4,2,3,7]⟩, ⟨0, [5,4,1,6]⟩]
-
-private def t15 : St :=
-  .finish [⟨0, [1,2,3,7]⟩, ⟨0, [3,8,7,4]⟩, ⟨0, [5,4,1,6]⟩]
-
-private def t16 : St :=
-  .finish [⟨0, [1,2,3,7]⟩, ⟨0, [3,8,2,4]⟩, ⟨0, [5,4,1,6]⟩]
-
-private def t17 : St :=
-  .switch 2 7 0 (fun z => match z.val with | 1 => t14 | 4 => t15 | 8 => t16 | _ => .finish [])
-
-private def t18 : St :=
-  .finish [⟨0, [1,8,9,7]⟩, ⟨0, [4,2,7,8]⟩, ⟨0, [5,4,1,6]⟩]
-
-private def t19 : St :=
-  .finish [⟨0, [1,2,7,8]⟩, ⟨0, [4,8,9,7]⟩, ⟨0, [5,4,1,6]⟩]
-
-private def t20 : St :=
-  .finish [⟨0, [1,2,7,8]⟩, ⟨0, [4,2,9,7]⟩, ⟨0, [5,4,1,6]⟩]
-
-private def t21 : St :=
-  .switch 2 8 0 (fun z => match z.val with | 1 => t18 | 4 => t19 | 9 => t20 | _ => .finish [])
-
-private def t22 : St :=
-  .finish [⟨0, [1,8,9,7]⟩, ⟨0, [4,2,3,8]⟩, ⟨0, [5,4,1,6]⟩]
-
-private def t23 : St :=
-  .finish [⟨0, [1,2,3,8]⟩, ⟨0, [4,8,9,7]⟩, ⟨0, [5,4,1,6]⟩]
-
-private def t24 : St :=
-  .finish [⟨0, [1,2,3,8]⟩, ⟨0, [4,2,9,7]⟩, ⟨0, [5,4,1,6]⟩]
-
-private def t25 : St :=
-  .switch 2 8 0 (fun z => match z.val with | 1 => t22 | 4 => t23 | 9 => t24 | _ => .finish [])
-
-private def t26 : St :=
-  .finish [⟨0, [1,9,8,7]⟩, ⟨0, [4,2,3,9]⟩, ⟨0, [5,4,1,6]⟩]
-
-private def t27 : St :=
-  .finish [⟨0, [1,2,3,9]⟩, ⟨0, [4,9,8,7]⟩, ⟨0, [5,4,1,6]⟩]
-
-private def t28 : St :=
-  .finish [⟨0, [1,2,3,9]⟩, ⟨0, [4,2,8,7]⟩, ⟨0, [5,4,1,6]⟩]
-
-private def t29 : St :=
-  .switch 2 9 0 (fun z => match z.val with | 1 => t26 | 4 => t27 | 8 => t28 | _ => .finish [])
-
-private def t30 : St :=
-  .switch 3 7 0 (fun z => match z.val with | 2 => t21 | 8 => t25 | 9 => t29 | _ => .finish [])
-
-private def t31 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [2,4,6,7]⟩, ⟨0, [3,2,6,8]⟩]
-
-private def t32 : St :=
-  .finish [⟨0, [1,2,4,6]⟩, ⟨0, [2,7,6,8]⟩, ⟨0, [3,2,5,4]⟩]
-
-private def t33 : St :=
-  .finish [⟨0, [1,2,4,6]⟩, ⟨0, [2,8,6,7]⟩, ⟨0, [3,2,5,4]⟩]
-
-private def t34 : St :=
-  .switch 0 2 5 (fun z => match z.val with | 6 => t31 | 7 => t32 | 8 => t33 | _ => .finish [])
-
-private def t35 : St :=
-  .finish [⟨0, [3,2,1,8]⟩, ⟨0, [4,2,8,9]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t36 : St :=
-  .finish [⟨0, [2,1,8,9]⟩, ⟨0, [4,2,3,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t37 : St :=
-  .finish [⟨0, [2,1,8,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,6,4,8]⟩]
-
-private def t38 : St :=
-  .finish [⟨0, [2,4,6,7]⟩, ⟨0, [3,2,1,8]⟩, ⟨0, [4,5,8,9]⟩]
-
-private def t39 : St :=
-  .finish [⟨0, [2,1,8,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [4,6,7,8]⟩]
-
-private def t40 : St :=
-  .switch 0 8 1 (fun z => match z.val with | 2 => t35 | 3 => t36 | 4 => t37 | 5 => t38 | 7 => t39 | _ => .finish [])
-
-private def t41 : St :=
-  .finish [⟨0, [1,2,3,4]⟩, ⟨0, [2,4,1,3]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t42 : St :=
-  .finish [⟨0, [1,2,3,5]⟩, ⟨0, [2,4,6,7]⟩, ⟨0, [3,1,5,4]⟩]
-
-private def t43 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,3,6,4]⟩, ⟨0, [3,1,6,7]⟩]
-
-private def t44 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,3,1,7]⟩, ⟨0, [3,7,6,4]⟩]
-
-private def t45 : St :=
-  .finish [⟨0, [1,3,2,4]⟩, ⟨0, [2,1,8,3]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t46 : St :=
-  .finish [⟨0, [1,4,2,3]⟩, ⟨0, [2,1,8,4]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t47 : St :=
-  .finish [⟨0, [1,5,6,4]⟩, ⟨0, [2,1,6,7]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t48 : St :=
-  .finish [⟨0, [1,5,4,2]⟩, ⟨0, [3,2,1,7]⟩, ⟨0, [4,6,7,5]⟩]
-
-private def t49 : St :=
-  .finish [⟨0, [1,8,5,4]⟩, ⟨0, [2,4,6,7]⟩, ⟨0, [3,2,1,5]⟩]
-
-private def t50 : St :=
-  .finish [⟨0, [1,8,6,4]⟩, ⟨0, [2,1,6,7]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t51 : St :=
-  .finish [⟨0, [1,7,6,4]⟩, ⟨0, [2,1,8,7]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t52 : St :=
-  .finish [⟨0, [1,9,8,3]⟩, ⟨0, [4,2,1,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t53 : St :=
-  .finish [⟨0, [1,9,8,4]⟩, ⟨0, [3,2,1,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t54 : St :=
-  .finish [⟨0, [1,9,2,3]⟩, ⟨0, [4,2,1,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t55 : St :=
-  .switch 2 8 0 (fun z => match z.val with | 3 => t52 | 4 => t53 | 9 => t54 | _ => .finish [])
-
-private def t56 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,5,6,4]⟩, ⟨0, [3,2,6,7]⟩]
-
-private def t57 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,7,6,4]⟩, ⟨0, [3,2,5,7]⟩]
-
-private def t58 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [2,4,6,7]⟩, ⟨0, [3,2,8,5]⟩]
-
-private def t59 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,8,6,4]⟩, ⟨0, [3,2,6,7]⟩]
-
-private def t60 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,7,6,4]⟩, ⟨0, [3,2,8,7]⟩]
-
-private def t61 : St :=
-  .finish [⟨0, [1,8,2,3]⟩, ⟨0, [4,2,9,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t62 : St :=
-  .finish [⟨0, [1,2,8,3]⟩, ⟨0, [4,2,9,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t63 : St :=
-  .finish [⟨0, [1,2,8,4]⟩, ⟨0, [3,2,9,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t64 : St :=
-  .switch 2 8 0 (fun z => match z.val with | 1 => t61 | 3 => t62 | 4 => t63 | _ => .finish [])
-
-private def t65 : St :=
-  .finish [⟨0, [3,2,6,4]⟩, ⟨0, [5,4,8,7]⟩, ⟨1, [2,4,7,6]⟩]
-
-private def t66 : St :=
-  .finish [⟨0, [2,1,6,4]⟩, ⟨0, [5,4,8,7]⟩, ⟨2, [3,6,7,4]⟩]
-
-private def t67 : St :=
-  .finish [⟨0, [2,1,6,4]⟩, ⟨0, [3,2,4,7]⟩, ⟨4, [5,6,7,8]⟩]
-
-private def t68 : St :=
-  .switch 0 6 1 (fun z => match z.val with | 2 => t65 | 3 => t66 | 5 => t67 | _ => .finish [])
-
-private def t69 : St :=
-  .finish [⟨0, [2,4,6,7]⟩, ⟨0, [3,2,8,4]⟩, ⟨0, [5,4,9,8]⟩]
-
-private def t70 : St :=
-  .finish [⟨0, [2,4,6,7]⟩, ⟨0, [3,2,1,4]⟩, ⟨0, [5,4,9,8]⟩]
-
-private def t71 : St :=
-  .finish [⟨0, [2,1,9,4]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,6,4,8]⟩]
-
-private def t72 : St :=
-  .switch 1 8 0 (fun z => match z.val with | 2 => t69 | 4 => t70 | 9 => t71 | _ => .finish [])
-
-private def t73 : St :=
-  .finish [⟨0, [3,2,6,4]⟩, ⟨0, [5,8,6,7]⟩, ⟨1, [2,4,5,6]⟩]
-
-private def t74 : St :=
-  .finish [⟨0, [2,1,6,4]⟩, ⟨0, [5,8,6,7]⟩, ⟨2, [3,6,5,4]⟩]
-
-private def t75 : St :=
-  .finish [⟨0, [2,1,6,4]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,6,5,8]⟩]
-
-private def t76 : St :=
-  .switch 0 6 1 (fun z => match z.val with | 2 => t73 | 3 => t74 | 8 => t75 | _ => .finish [])
-
-private def t77 : St :=
-  .finish [⟨0, [3,2,1,5]⟩, ⟨0, [4,2,5,7]⟩, ⟨4, [5,8,7,6]⟩]
-
-private def t78 : St :=
-  .finish [⟨0, [2,1,5,7]⟩, ⟨0, [4,2,3,5]⟩, ⟨4, [5,8,7,6]⟩]
-
-private def t79 : St :=
-  .finish [⟨0, [2,1,5,7]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [4,6,7,8]⟩]
-
-private def t80 : St :=
-  .switch 0 5 1 (fun z => match z.val with | 2 => t77 | 3 => t78 | 8 => t79 | _ => .finish [])
-
-private def t81 : St :=
-  .finish [⟨0, [1,4,6,7]⟩, ⟨0, [3,8,9,5]⟩, ⟨0, [4,2,5,8]⟩]
-
-private def t82 : St :=
-  .finish [⟨0, [1,4,6,7]⟩, ⟨0, [3,2,5,8]⟩, ⟨0, [4,8,9,5]⟩]
-
-private def t83 : St :=
-  .finish [⟨0, [1,4,6,7]⟩, ⟨0, [3,2,5,8]⟩, ⟨0, [4,2,9,5]⟩]
-
-private def t84 : St :=
-  .switch 2 8 0 (fun z => match z.val with | 3 => t81 | 4 => t82 | 9 => t83 | _ => .finish [])
-
-private def t85 : St :=
-  .finish [⟨0, [1,8,9,5]⟩, ⟨0, [2,4,6,7]⟩, ⟨0, [3,2,5,4]⟩]
-
-private def t86 : St :=
-  .finish [⟨0, [1,9,8,5]⟩, ⟨0, [2,4,6,7]⟩, ⟨0, [3,2,5,4]⟩]
-
-private def t87 : St :=
-  .switch 1 5 2 (fun z => match z.val with | 4 => t84 | 8 => t85 | 9 => t86 | _ => .finish [])
-
-private def t88 : St :=
-  .finish [⟨0, [2,8,6,4]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,6,9,8]⟩]
-
-private def t89 : St :=
-  .finish [⟨0, [2,1,6,4]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,6,9,8]⟩]
-
-private def t90 : St :=
-  .finish [⟨0, [1,9,6,7]⟩, ⟨0, [2,4,6,8]⟩, ⟨0, [3,2,5,4]⟩]
-
-private def t91 : St :=
-  .finish [⟨0, [1,9,6,4]⟩, ⟨0, [2,7,6,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t92 : St :=
-  .finish [⟨0, [1,9,6,4]⟩, ⟨0, [2,8,6,7]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t93 : St :=
-  .switch 0 2 1 (fun z => match z.val with | 5 => t90 | 7 => t91 | 8 => t92 | _ => .finish [])
-
-private def t94 : St :=
-  .switch 1 8 0 (fun z => match z.val with | 2 => t88 | 6 => t89 | 9 => t93 | _ => .finish [])
-
-private def t95 : St :=
-  .finish [⟨0, [1,6,4,5]⟩, ⟨0, [3,8,9,7]⟩, ⟨0, [4,2,7,8]⟩]
-
-private def t96 : St :=
-  .finish [⟨0, [1,6,4,5]⟩, ⟨0, [3,2,7,8]⟩, ⟨0, [4,8,9,7]⟩]
-
-private def t97 : St :=
-  .finish [⟨0, [1,6,4,5]⟩, ⟨0, [3,2,7,8]⟩, ⟨0, [4,2,9,7]⟩]
-
-private def t98 : St :=
-  .switch 2 8 0 (fun z => match z.val with | 3 => t95 | 4 => t96 | 9 => t97 | _ => .finish [])
-
-private def t99 : St :=
-  .finish [⟨0, [1,8,9,7]⟩, ⟨0, [2,7,6,4]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t100 : St :=
-  .finish [⟨0, [1,9,8,7]⟩, ⟨0, [2,7,6,4]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t101 : St :=
-  .switch 1 7 2 (fun z => match z.val with | 6 => t98 | 8 => t99 | 9 => t100 | _ => .finish [])
-
-private def t102 : St :=
-  .finish [⟨0, [3,9,10,8]⟩, ⟨0, [4,2,8,9]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t103 : St :=
-  .finish [⟨0, [3,2,8,9]⟩, ⟨0, [4,9,10,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t104 : St :=
-  .finish [⟨0, [3,2,8,9]⟩, ⟨0, [4,2,10,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t105 : St :=
-  .switch 2 9 0 (fun z => match z.val with | 3 => t102 | 4 => t103 | 10 => t104 | _ => .finish [])
-
-private def t106 : St :=
-  .finish [⟨0, [3,9,10,8]⟩, ⟨0, [4,2,1,9]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t107 : St :=
-  .finish [⟨0, [3,2,1,9]⟩, ⟨0, [4,9,10,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t108 : St :=
-  .finish [⟨0, [3,2,1,9]⟩, ⟨0, [4,2,10,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t109 : St :=
-  .switch 2 9 0 (fun z => match z.val with | 3 => t106 | 4 => t107 | 10 => t108 | _ => .finish [])
-
-private def t110 : St :=
-  .finish [⟨0, [3,10,9,8]⟩, ⟨0, [4,2,1,10]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t111 : St :=
-  .finish [⟨0, [3,2,1,10]⟩, ⟨0, [4,10,9,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t112 : St :=
-  .finish [⟨0, [3,2,1,10]⟩, ⟨0, [4,2,9,8]⟩, ⟨0, [5,4,6,7]⟩]
-
-private def t113 : St :=
-  .switch 2 10 0 (fun z => match z.val with | 3 => t110 | 4 => t111 | 9 => t112 | _ => .finish [])
-
-private def t114 : St :=
-  .switch 1 8 0 (fun z => match z.val with | 2 => t105 | 9 => t109 | 10 => t113 | _ => .finish [])
-
-private def t115 : St :=
-  .finish [⟨0, [2,1,4,5]⟩, ⟨0, [4,3,2,6]⟩, ⟨0, [7,2,4,8]⟩]
-
-private def t116 : St :=
-  .finish [⟨0, [2,1,4,5]⟩, ⟨0, [3,2,4,8]⟩, ⟨0, [4,6,2,7]⟩]
-
-private def t117 : St :=
-  .finish [⟨0, [2,1,4,5]⟩, ⟨0, [3,2,4,8]⟩, ⟨0, [4,7,2,6]⟩]
-
-private def t118 : St :=
-  .switch 0 4 1 (fun z => match z.val with | 3 => t115 | 6 => t116 | 7 => t117 | _ => .finish [])
-
-private def t119 : St :=
-  .finish [⟨0, [3,2,1,8]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,8,9]⟩]
-
-private def t120 : St :=
-  .finish [⟨0, [2,1,8,9]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,3,8]⟩]
-
-private def t121 : St :=
-  .finish [⟨0, [6,2,1,8]⟩, ⟨0, [7,2,3,9]⟩, ⟨2, [4,5,8,9]⟩]
-
-private def t122 : St :=
-  .finish [⟨0, [3,2,1,8]⟩, ⟨0, [7,2,6,9]⟩, ⟨2, [4,5,8,9]⟩]
-
-private def t123 : St :=
-  .finish [⟨0, [3,2,1,8]⟩, ⟨0, [6,2,7,9]⟩, ⟨2, [4,5,8,9]⟩]
-
-private def t124 : St :=
-  .switch 0 9 2 (fun z => match z.val with | 3 => t121 | 6 => t122 | 7 => t123 | _ => .finish [])
-
-private def t125 : St :=
-  .finish [⟨0, [2,1,8,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,2,6,8]⟩]
-
-private def t126 : St :=
-  .finish [⟨0, [2,1,8,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [6,2,7,8]⟩]
-
-private def t127 : St :=
-  .switch 0 8 1 (fun z => match z.val with | 2 => t119 | 3 => t120 | 5 => t124 | 6 => t125 | 7 => t126 | _ => .finish [])
-
-private def t128 : St :=
-  .finish [⟨0, [1,3,2,6]⟩, ⟨0, [2,1,8,3]⟩, ⟨0, [5,4,2,7]⟩]
-
-private def t129 : St :=
-  .finish [⟨0, [1,4,2,7]⟩, ⟨0, [2,3,4,5]⟩, ⟨1, [2,6,4,8]⟩]
-
-private def t130 : St :=
-  .finish [⟨0, [1,4,2,6]⟩, ⟨0, [2,3,4,5]⟩, ⟨1, [2,7,4,8]⟩]
-
-private def t131 : St :=
-  .finish [⟨0, [1,4,2,6]⟩, ⟨0, [2,3,4,5]⟩, ⟨0, [7,2,1,8]⟩]
-
-private def t132 : St :=
-  .switch 0 4 3 (fun z => match z.val with | 6 => t129 | 7 => t130 | 8 => t131 | _ => .finish [])
-
-private def t133 : St :=
-  .finish [⟨0, [1,3,2,6]⟩, ⟨0, [2,1,9,8]⟩, ⟨0, [5,4,2,7]⟩]
-
-private def t134 : St :=
-  .finish [⟨0, [1,8,2,6]⟩, ⟨0, [2,1,9,8]⟩, ⟨0, [5,4,2,7]⟩]
-
-private def t135 : St :=
-  .finish [⟨0, [1,9,3,2]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,1,8]⟩]
-
-private def t136 : St :=
-  .switch 3 8 0 (fun z => match z.val with | 1 => t133 | 2 => t134 | 9 => t135 | _ => .finish [])
-
-private def t137 : St :=
-  .finish [⟨0, [2,4,9,8]⟩, ⟨0, [4,8,2,6]⟩, ⟨0, [5,1,2,7]⟩]
-
-private def t138 : St :=
-  .finish [⟨0, [2,4,9,8]⟩, ⟨0, [4,3,2,6]⟩, ⟨0, [5,1,2,7]⟩]
-
-private def t139 : St :=
-  .finish [⟨0, [2,3,9,4]⟩, ⟨0, [5,1,2,6]⟩, ⟨0, [7,2,4,8]⟩]
-
-private def t140 : St :=
-  .switch 3 8 0 (fun z => match z.val with | 2 => t137 | 4 => t138 | 9 => t139 | _ => .finish [])
-
-private def t141 : St :=
-  .finish [⟨0, [2,3,4,5]⟩, ⟨0, [4,6,2,7]⟩, ⟨1, [2,4,9,8]⟩]
-
-private def t142 : St :=
-  .finish [⟨0, [2,3,4,5]⟩, ⟨0, [4,7,2,6]⟩, ⟨1, [2,4,9,8]⟩]
-
-private def t143 : St :=
-  .finish [⟨0, [2,1,8,9]⟩, ⟨0, [4,3,2,6]⟩, ⟨0, [5,4,2,7]⟩]
-
-private def t144 : St :=
-  .switch 0 4 3 (fun z => match z.val with | 6 => t141 | 7 => t142 | 9 => t143 | _ => .finish [])
-
-private def t145 : St :=
-  .finish [⟨0, [2,3,4,5]⟩, ⟨0, [4,6,2,7]⟩, ⟨1, [2,4,8,9]⟩]
-
-private def t146 : St :=
-  .finish [⟨0, [2,3,4,5]⟩, ⟨0, [4,7,2,6]⟩, ⟨1, [2,4,8,9]⟩]
-
-private def t147 : St :=
-  .finish [⟨0, [2,1,9,8]⟩, ⟨0, [4,3,2,6]⟩, ⟨0, [5,4,2,7]⟩]
-
-private def t148 : St :=
-  .switch 0 4 3 (fun z => match z.val with | 6 => t145 | 7 => t146 | 8 => t147 | _ => .finish [])
-
-private def t149 : St :=
-  .switch 1 4 0 (fun z => match z.val with | 5 => t140 | 8 => t144 | 9 => t148 | _ => .finish [])
-
-private def t150 : St :=
-  .finish [⟨0, [2,8,10,9]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,9,8]⟩]
-
-private def t151 : St :=
-  .finish [⟨0, [2,8,10,9]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,3,8]⟩]
-
-private def t152 : St :=
-  .finish [⟨0, [2,3,10,8]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,8,9]⟩]
-
-private def t153 : St :=
-  .switch 3 9 0 (fun z => match z.val with | 2 => t150 | 8 => t151 | 10 => t152 | _ => .finish [])
-
-private def t154 : St :=
-  .finish [⟨0, [2,3,10,8]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,10,9]⟩]
-
-private def t155 : St :=
-  .finish [⟨0, [2,3,1,8]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,10,9]⟩]
-
-private def t156 : St :=
-  .finish [⟨0, [2,3,1,9]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,10,8]⟩]
-
-private def t157 : St :=
-  .switch 1 10 2 (fun z => match z.val with | 3 => t154 | 8 => t155 | 9 => t156 | _ => .finish [])
-
-private def t158 : St :=
-  .finish [⟨0, [2,9,10,8]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,1,9]⟩]
-
-private def t159 : St :=
-  .finish [⟨0, [2,3,10,8]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,1,9]⟩]
-
-private def t160 : St :=
-  .switch 3 9 0 (fun z => match z.val with | 1 => t157 | 2 => t158 | 10 => t159 | _ => .finish [])
-
-private def t161 : St :=
-  .finish [⟨0, [2,1,10,9]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,9,8]⟩]
-
-private def t162 : St :=
-  .finish [⟨0, [2,1,10,9]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,3,8]⟩]
-
-private def t163 : St :=
-  .finish [⟨0, [2,1,8,9]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,3,10]⟩]
-
-private def t164 : St :=
-  .finish [⟨0, [2,3,8,9]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,1,10]⟩]
-
-private def t165 : St :=
-  .finish [⟨0, [2,1,10,9]⟩, ⟨0, [5,4,2,6]⟩, ⟨0, [7,2,3,10]⟩]
-
-private def t166 : St :=
-  .switch 8 10 0 (fun z => match z.val with | 1 => t163 | 3 => t164 | 9 => t165 | _ => .finish [])
-
-private def t167 : St :=
-  .switch 3 9 0 (fun z => match z.val with | 2 => t161 | 8 => t162 | 10 => t166 | _ => .finish [])
-
-private def t168 : St :=
-  .switch 1 8 0 (fun z => match z.val with | 2 => t153 | 9 => t160 | 10 => t167 | _ => .finish [])
-
-private def t169 : St :=
-  .finish [⟨0, [6,4,2,8]⟩, ⟨0, [7,4,5,9]⟩, ⟨1, [2,3,9,8]⟩]
-
-private def t170 : St :=
-  .finish [⟨0, [5,4,2,8]⟩, ⟨0, [7,4,6,9]⟩, ⟨1, [2,3,9,8]⟩]
-
-private def t171 : St :=
-  .finish [⟨0, [5,4,2,8]⟩, ⟨0, [6,4,7,9]⟩, ⟨1, [2,3,9,8]⟩]
-
-private def t172 : St :=
-  .switch 0 9 3 (fun z => match z.val with | 5 => t169 | 6 => t170 | 7 => t171 | _ => .finish [])
-
-private def t173 : St :=
-  .finish [⟨0, [6,4,2,8]⟩, ⟨0, [7,4,5,9]⟩, ⟨1, [2,3,8,9]⟩]
-
-private def t174 : St :=
-  .finish [⟨0, [5,4,2,8]⟩, ⟨0, [7,4,6,9]⟩, ⟨1, [2,3,8,9]⟩]
-
-private def t175 : St :=
-  .finish [⟨0, [5,4,2,8]⟩, ⟨0, [6,4,7,9]⟩, ⟨1, [2,3,8,9]⟩]
-
-private def t176 : St :=
-  .switch 0 9 1 (fun z => match z.val with | 5 => t173 | 6 => t174 | 7 => t175 | _ => .finish [])
-
-private def t177 : St :=
-  .finish [⟨0, [1,2,4,6]⟩, ⟨0, [3,2,8,9]⟩, ⟨0, [7,4,5,8]⟩]
-
-private def t178 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [3,2,8,9]⟩, ⟨0, [7,4,6,8]⟩]
-
-private def t179 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [3,2,8,9]⟩, ⟨0, [6,4,7,8]⟩]
-
-private def t180 : St :=
-  .switch 0 8 2 (fun z => match z.val with | 1 => t172 | 3 => t176 | 5 => t177 | 6 => t178 | 7 => t179 | _ => .finish [])
-
-private def t181 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,3,4,6]⟩, ⟨0, [3,1,4,7]⟩]
-
-private def t182 : St :=
-  .finish [⟨0, [1,2,4,6]⟩, ⟨0, [2,3,1,5]⟩, ⟨0, [3,5,4,7]⟩]
-
-private def t183 : St :=
-  .finish [⟨0, [1,5,4,7]⟩, ⟨0, [2,1,8,3]⟩, ⟨1, [3,2,4,6]⟩]
-
-private def t184 : St :=
-  .finish [⟨0, [1,5,4,6]⟩, ⟨0, [2,1,8,3]⟩, ⟨1, [3,2,4,7]⟩]
-
-private def t185 : St :=
-  .finish [⟨0, [1,5,4,6]⟩, ⟨0, [2,1,3,8]⟩, ⟨0, [3,2,4,7]⟩]
-
-private def t186 : St :=
-  .switch 0 1 5 (fun z => match z.val with | 6 => t183 | 7 => t184 | 8 => t185 | _ => .finish [])
-
-private def t187 : St :=
-  .finish [⟨0, [1,8,4,5]⟩, ⟨0, [2,1,4,6]⟩, ⟨0, [3,2,4,7]⟩]
-
-private def t188 : St :=
-  .finish [⟨0, [1,5,4,6]⟩, ⟨0, [2,1,8,5]⟩, ⟨0, [3,2,4,7]⟩]
-
-private def t189 : St :=
-  .finish [⟨0, [1,5,4,6]⟩, ⟨0, [2,1,9,8]⟩, ⟨0, [3,2,4,7]⟩]
-
-private def t190 : St :=
-  .finish [⟨0, [1,8,4,6]⟩, ⟨0, [2,1,9,8]⟩, ⟨0, [3,2,4,7]⟩]
-
-private def t191 : St :=
-  .finish [⟨0, [1,2,4,7]⟩, ⟨0, [2,3,1,8]⟩, ⟨1, [6,4,5,9]⟩]
-
-private def t192 : St :=
-  .finish [⟨0, [1,2,4,6]⟩, ⟨0, [2,3,1,8]⟩, ⟨1, [7,4,5,9]⟩]
-
-private def t193 : St :=
-  .finish [⟨0, [1,2,4,6]⟩, ⟨0, [2,3,1,8]⟩, ⟨0, [7,4,5,9]⟩]
-
-private def t194 : St :=
-  .switch 0 1 3 (fun z => match z.val with | 6 => t191 | 7 => t192 | 9 => t193 | _ => .finish [])
-
-private def t195 : St :=
-  .switch 5 8 0 (fun z => match z.val with | 1 => t189 | 4 => t190 | 9 => t194 | _ => .finish [])
-
-private def t196 : St :=
-  .finish [⟨0, [1,2,4,6]⟩, ⟨0, [2,5,4,7]⟩, ⟨0, [3,2,8,5]⟩]
-
-private def t197 : St :=
-  .finish [⟨0, [1,2,4,7]⟩, ⟨0, [2,9,8,5]⟩, ⟨0, [3,2,8,6]⟩]
-
-private def t198 : St :=
-  .finish [⟨0, [1,2,4,6]⟩, ⟨0, [2,9,8,5]⟩, ⟨0, [3,2,8,7]⟩]
-
-private def t199 : St :=
-  .finish [⟨0, [1,2,4,6]⟩, ⟨0, [2,9,4,7]⟩, ⟨0, [3,2,8,5]⟩]
-
-private def t200 : St :=
-  .switch 4 8 5 (fun z => match z.val with | 6 => t197 | 7 => t198 | 9 => t199 | _ => .finish [])
-
-private def t201 : St :=
-  .finish [⟨0, [1,8,4,5]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,9,8]⟩]
-
-private def t202 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [3,8,4,6]⟩, ⟨0, [7,4,9,8]⟩]
-
-private def t203 : St :=
-  .finish [⟨0, [1,2,4,7]⟩, ⟨0, [3,2,9,5]⟩, ⟨0, [6,9,4,8]⟩]
-
-private def t204 : St :=
-  .finish [⟨0, [1,2,4,6]⟩, ⟨0, [3,2,9,5]⟩, ⟨0, [7,9,4,8]⟩]
-
-private def t205 : St :=
-  .finish [⟨0, [1,2,4,6]⟩, ⟨0, [3,2,9,5]⟩, ⟨0, [7,4,9,8]⟩]
-
-private def t206 : St :=
-  .switch 4 9 5 (fun z => match z.val with | 6 => t203 | 7 => t204 | 8 => t205 | _ => .finish [])
-
-private def t207 : St :=
-  .switch 2 8 0 (fun z => match z.val with | 1 => t201 | 3 => t202 | 9 => t206 | _ => .finish [])
-
-private def t208 : St :=
-  .finish [⟨0, [3,2,1,5]⟩, ⟨0, [6,4,5,7]⟩, ⟨2, [4,7,6,5]⟩]
-
-private def t209 : St :=
-  .finish [⟨0, [2,1,5,6]⟩, ⟨0, [5,4,6,7]⟩, ⟨2, [3,5,7,4]⟩]
-
-private def t210 : St :=
-  .finish [⟨0, [2,1,5,6]⟩, ⟨0, [3,2,4,7]⟩, ⟨0, [4,6,7,5]⟩]
-
-private def t211 : St :=
-  .switch 0 5 1 (fun z => match z.val with | 2 => t208 | 3 => t209 | 4 => t210 | _ => .finish [])
-
-private def t212 : St :=
-  .finish [⟨0, [3,2,8,5]⟩, ⟨0, [6,5,4,7]⟩, ⟨1, [2,4,6,8]⟩]
-
-private def t213 : St :=
-  .finish [⟨0, [2,1,8,5]⟩, ⟨0, [6,5,4,7]⟩, ⟨2, [3,8,6,4]⟩]
-
-private def t214 : St :=
-  .finish [⟨0, [2,1,8,5]⟩, ⟨0, [3,2,4,6]⟩, ⟨4, [5,6,8,7]⟩]
-
-private def t215 : St :=
-  .switch 0 8 1 (fun z => match z.val with | 2 => t212 | 3 => t213 | 7 => t214 | _ => .finish [])
-
-private def t216 : St :=
-  .finish [⟨0, [2,8,9,5]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,5,8]⟩]
-
-private def t217 : St :=
-  .finish [⟨0, [1,5,4,6]⟩, ⟨0, [2,5,9,8]⟩, ⟨0, [3,2,4,7]⟩]
-
-private def t218 : St :=
-  .finish [⟨0, [1,5,9,8]⟩, ⟨0, [2,1,4,6]⟩, ⟨0, [3,2,4,7]⟩]
-
-private def t219 : St :=
-  .switch 1 5 0 (fun z => match z.val with | 2 => t217 | 4 => t218 | 9 => t189 | _ => .finish [])
-
-private def t220 : St :=
-  .finish [⟨0, [2,1,9,5]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,5,8]⟩]
-
-private def t221 : St :=
-  .switch 1 8 0 (fun z => match z.val with | 2 => t216 | 5 => t219 | 9 => t220 | _ => .finish [])
-
-private def t222 : St :=
-  .finish [⟨0, [2,9,10,8]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,8,9]⟩]
-
-private def t223 : St :=
-  .finish [⟨0, [1,8,4,6]⟩, ⟨0, [2,8,10,9]⟩, ⟨0, [3,2,4,7]⟩]
-
-private def t224 : St :=
-  .finish [⟨0, [1,8,10,9]⟩, ⟨0, [2,1,4,6]⟩, ⟨0, [3,2,4,7]⟩]
-
-private def t225 : St :=
-  .finish [⟨0, [1,8,4,6]⟩, ⟨0, [2,1,10,9]⟩, ⟨0, [3,2,4,7]⟩]
-
-private def t226 : St :=
-  .switch 1 8 0 (fun z => match z.val with | 2 => t223 | 4 => t224 | 10 => t225 | _ => .finish [])
-
-private def t227 : St :=
-  .finish [⟨0, [2,1,10,8]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,8,9]⟩]
-
-private def t228 : St :=
-  .switch 1 9 0 (fun z => match z.val with | 2 => t222 | 8 => t226 | 10 => t227 | _ => .finish [])
-
-private def t229 : St :=
-  .finish [⟨0, [2,9,10,8]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,5,9]⟩]
-
-private def t230 : St :=
-  .finish [⟨0, [2,1,10,8]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,10,9]⟩]
-
-private def t231 : St :=
-  .finish [⟨0, [2,1,10,9]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,5,8]⟩]
-
-private def t232 : St :=
-  .finish [⟨0, [2,1,10,8]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,5,9]⟩]
-
-private def t233 : St :=
-  .switch 5 10 1 (fun z => match z.val with | 4 => t230 | 8 => t231 | 9 => t232 | _ => .finish [])
-
-private def t234 : St :=
-  .switch 1 9 0 (fun z => match z.val with | 2 => t229 | 5 => t233 | 10 => t232 | _ => .finish [])
-
-private def t235 : St :=
-  .finish [⟨0, [2,10,9,8]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,5,10]⟩]
-
-private def t236 : St :=
-  .finish [⟨0, [2,1,9,8]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,9,10]⟩]
-
-private def t237 : St :=
-  .finish [⟨0, [2,1,9,10]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,5,8]⟩]
-
-private def t238 : St :=
-  .finish [⟨0, [2,1,9,8]⟩, ⟨0, [3,2,4,6]⟩, ⟨0, [7,4,5,10]⟩]
-
-private def t239 : St :=
-  .switch 5 9 1 (fun z => match z.val with | 4 => t236 | 8 => t237 | 10 => t238 | _ => .finish [])
-
-private def t240 : St :=
-  .switch 1 10 0 (fun z => match z.val with | 2 => t235 | 5 => t239 | 9 => t238 | _ => .finish [])
-
-private def t241 : St :=
-  .switch 5 8 0 (fun z => match z.val with | 4 => t228 | 9 => t234 | 10 => t240 | _ => .finish [])
-
-private def t242 : St :=
-  .finish [⟨0, [2,4,5,7]⟩, ⟨0, [3,2,8,9]⟩, ⟨0, [5,6,1,8]⟩]
-
-private def t243 : St :=
-  .finish [⟨0, [3,6,5,7]⟩, ⟨0, [5,4,2,8]⟩, ⟨0, [6,1,8,9]⟩]
-
-private def t244 : St :=
-  .finish [⟨0, [3,2,8,9]⟩, ⟨0, [5,6,1,8]⟩, ⟨0, [6,4,5,7]⟩]
-
-private def t245 : St :=
-  .finish [⟨0, [3,2,4,5]⟩, ⟨0, [6,1,8,9]⟩, ⟨0, [7,5,2,8]⟩]
-
-private def t246 : St :=
-  .finish [⟨0, [3,2,4,5]⟩, ⟨0, [6,1,8,9]⟩, ⟨0, [7,5,6,8]⟩]
-
-private def t247 : St :=
-  .switch 2 6 1 (fun z => match z.val with | 0 => t242 | 3 => t243 | 4 => t244 | 5 => t245 | 8 => t246 | _ => .finish [])
-
-private def t248 : St :=
-  .finish [⟨0, [2,3,8,9]⟩, ⟨0, [7,5,1,8]⟩, ⟨1, [2,4,5,6]⟩]
-
-private def t249 : St :=
-  .finish [⟨0, [2,3,8,9]⟩, ⟨0, [6,5,1,8]⟩, ⟨1, [2,4,5,7]⟩]
-
-private def t250 : St :=
-  .finish [⟨0, [2,4,5,6]⟩, ⟨0, [7,5,1,8]⟩, ⟨1, [2,3,8,9]⟩]
-
-private def t251 : St :=
-  .switch 0 1 5 (fun z => match z.val with | 6 => t248 | 7 => t249 | 9 => t250 | _ => .finish [])
-
-private def t252 : St :=
-  .finish [⟨0, [2,4,5,6]⟩, ⟨0, [3,2,1,8]⟩, ⟨0, [7,5,8,9]⟩]
-
-private def t253 : St :=
-  .finish [⟨0, [2,1,8,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,5,6,8]⟩]
-
-private def t254 : St :=
-  .finish [⟨0, [2,1,8,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [6,5,7,8]⟩]
-
-private def t255 : St :=
-  .switch 0 8 1 (fun z => match z.val with | 2 => t247 | 3 => t251 | 5 => t252 | 6 => t253 | 7 => t254 | _ => .finish [])
-
-private def t256 : St :=
-  .finish [⟨0, [1,6,5,7]⟩, ⟨0, [2,1,8,3]⟩, ⟨1, [3,2,4,5]⟩]
-
-private def t257 : St :=
-  .finish [⟨0, [1,7,5,6]⟩, ⟨0, [2,1,8,3]⟩, ⟨1, [3,2,4,5]⟩]
-
-private def t258 : St :=
-  .finish [⟨0, [1,2,3,8]⟩, ⟨0, [2,4,5,6]⟩, ⟨0, [3,1,5,7]⟩]
-
-private def t259 : St :=
-  .switch 0 1 5 (fun z => match z.val with | 6 => t256 | 7 => t257 | 8 => t258 | _ => .finish [])
-
-private def t260 : St :=
-  .finish [⟨0, [1,4,2,3]⟩, ⟨0, [2,1,6,5]⟩, ⟨0, [6,4,5,7]⟩]
-
-private def t261 : St :=
-  .finish [⟨0, [1,4,5,6]⟩, ⟨0, [2,1,8,4]⟩, ⟨0, [3,2,5,7]⟩]
-
-private def t262 : St :=
-  .finish [⟨0, [1,4,5,7]⟩, ⟨0, [2,1,8,4]⟩, ⟨0, [3,2,6,5]⟩]
-
-private def t263 : St :=
-  .finish [⟨0, [1,4,5,6]⟩, ⟨0, [2,1,8,4]⟩, ⟨0, [3,2,7,5]⟩]
-
-private def t264 : St :=
-  .switch 0 2 4 (fun z => match z.val with | 5 => t261 | 6 => t262 | 7 => t263 | _ => .finish [])
-
-private def t265 : St :=
-  .finish [⟨0, [1,6,5,7]⟩, ⟨0, [2,1,8,6]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t266 : St :=
-  .finish [⟨0, [1,6,5,7]⟩, ⟨0, [2,1,9,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t267 : St :=
-  .finish [⟨0, [1,8,5,7]⟩, ⟨0, [2,1,9,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t268 : St :=
-  .finish [⟨0, [1,9,6,5]⟩, ⟨0, [2,4,5,7]⟩, ⟨0, [3,2,1,8]⟩]
-
-private def t269 : St :=
-  .switch 6 8 0 (fun z => match z.val with | 1 => t266 | 5 => t267 | 9 => t268 | _ => .finish [])
-
-private def t270 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,8,5,6]⟩, ⟨0, [3,2,5,7]⟩]
-
-private def t271 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,6,5,7]⟩, ⟨0, [3,2,9,8]⟩]
-
-private def t272 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,8,5,7]⟩, ⟨0, [3,2,9,8]⟩]
-
-private def t273 : St :=
-  .finish [⟨0, [3,2,1,7]⟩, ⟨0, [5,4,2,8]⟩, ⟨2, [7,5,6,9]⟩]
-
-private def t274 : St :=
-  .finish [⟨0, [2,1,7,5]⟩, ⟨0, [7,3,2,8]⟩, ⟨2, [4,5,6,9]⟩]
-
-private def t275 : St :=
-  .finish [⟨0, [2,1,7,5]⟩, ⟨0, [3,2,8,7]⟩, ⟨2, [4,5,6,9]⟩]
-
-private def t276 : St :=
-  .switch 0 7 1 (fun z => match z.val with | 2 => t273 | 3 => t274 | 8 => t275 | _ => .finish [])
-
-private def t277 : St :=
-  .switch 6 8 0 (fun z => match z.val with | 2 => t271 | 5 => t272 | 9 => t276 | _ => .finish [])
-
-private def t278 : St :=
-  .finish [⟨0, [2,4,9,8]⟩, ⟨0, [3,2,1,5]⟩, ⟨0, [4,6,5,7]⟩]
-
-private def t279 : St :=
-  .finish [⟨0, [2,1,5,7]⟩, ⟨0, [3,2,4,8]⟩, ⟨0, [4,9,8,5]⟩]
-
-private def t280 : St :=
-  .finish [⟨0, [2,1,5,7]⟩, ⟨0, [3,2,4,8]⟩, ⟨0, [4,9,6,5]⟩]
-
-private def t281 : St :=
-  .switch 6 8 0 (fun z => match z.val with | 4 => t278 | 5 => t279 | 9 => t280 | _ => .finish [])
-
-private def t282 : St :=
-  .finish [⟨0, [1,8,9,4]⟩, ⟨0, [2,4,5,6]⟩, ⟨0, [3,2,5,7]⟩]
-
-private def t283 : St :=
-  .finish [⟨0, [1,8,9,4]⟩, ⟨0, [2,4,5,7]⟩, ⟨0, [3,2,6,5]⟩]
-
-private def t284 : St :=
-  .finish [⟨0, [1,8,9,4]⟩, ⟨0, [2,4,5,6]⟩, ⟨0, [3,2,7,5]⟩]
-
-private def t285 : St :=
-  .switch 0 2 1 (fun z => match z.val with | 5 => t282 | 6 => t283 | 7 => t284 | _ => .finish [])
-
-private def t286 : St :=
-  .finish [⟨0, [1,9,8,4]⟩, ⟨0, [2,4,5,6]⟩, ⟨0, [3,2,5,7]⟩]
-
-private def t287 : St :=
-  .finish [⟨0, [1,9,8,4]⟩, ⟨0, [2,4,5,7]⟩, ⟨0, [3,2,6,5]⟩]
-
-private def t288 : St :=
-  .finish [⟨0, [1,9,8,4]⟩, ⟨0, [2,4,5,6]⟩, ⟨0, [3,2,7,5]⟩]
-
-private def t289 : St :=
-  .switch 0 2 1 (fun z => match z.val with | 5 => t286 | 6 => t287 | 7 => t288 | _ => .finish [])
-
-private def t290 : St :=
-  .switch 1 4 0 (fun z => match z.val with | 5 => t281 | 8 => t285 | 9 => t289 | _ => .finish [])
-
-private def t291 : St :=
-  .finish [⟨0, [2,4,5,7]⟩, ⟨0, [3,2,8,9]⟩, ⟨0, [5,9,10,8]⟩]
-
-private def t292 : St :=
-  .finish [⟨0, [2,8,10,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,5,6,8]⟩]
-
-private def t293 : St :=
-  .finish [⟨0, [2,4,5,7]⟩, ⟨0, [3,2,8,9]⟩, ⟨0, [5,6,10,8]⟩]
-
-private def t294 : St :=
-  .switch 6 9 0 (fun z => match z.val with | 5 => t291 | 8 => t292 | 10 => t293 | _ => .finish [])
-
-private def t295 : St :=
-  .finish [⟨0, [2,4,5,7]⟩, ⟨0, [3,2,10,8]⟩, ⟨0, [5,6,10,9]⟩]
-
-private def t296 : St :=
-  .finish [⟨0, [2,4,5,7]⟩, ⟨0, [3,2,10,9]⟩, ⟨0, [5,6,1,8]⟩]
-
-private def t297 : St :=
-  .finish [⟨0, [2,4,5,7]⟩, ⟨0, [3,2,10,8]⟩, ⟨0, [5,6,1,9]⟩]
-
-private def t298 : St :=
-  .switch 1 10 2 (fun z => match z.val with | 6 => t295 | 8 => t296 | 9 => t297 | _ => .finish [])
-
-private def t299 : St :=
-  .finish [⟨0, [2,4,5,7]⟩, ⟨0, [3,2,1,9]⟩, ⟨0, [5,9,10,8]⟩]
-
-private def t300 : St :=
-  .finish [⟨0, [2,4,5,7]⟩, ⟨0, [3,2,1,9]⟩, ⟨0, [5,6,10,8]⟩]
-
-private def t301 : St :=
-  .switch 6 9 0 (fun z => match z.val with | 1 => t298 | 5 => t299 | 10 => t300 | _ => .finish [])
-
-private def t302 : St :=
-  .finish [⟨0, [2,1,10,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,5,9,8]⟩]
-
-private def t303 : St :=
-  .finish [⟨0, [2,1,10,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,5,6,8]⟩]
-
-private def t304 : St :=
-  .finish [⟨0, [2,1,8,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,5,6,10]⟩]
-
-private def t305 : St :=
-  .finish [⟨0, [2,4,5,7]⟩, ⟨0, [3,2,1,10]⟩, ⟨0, [5,6,8,9]⟩]
-
-private def t306 : St :=
-  .finish [⟨0, [2,1,10,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,5,6,10]⟩]
-
-private def t307 : St :=
-  .switch 8 10 0 (fun z => match z.val with | 1 => t304 | 6 => t305 | 9 => t306 | _ => .finish [])
-
-private def t308 : St :=
-  .switch 6 9 0 (fun z => match z.val with | 5 => t302 | 8 => t303 | 10 => t307 | _ => .finish [])
-
-private def t309 : St :=
-  .switch 1 8 0 (fun z => match z.val with | 2 => t294 | 9 => t301 | 10 => t308 | _ => .finish [])
-
-private def t310 : St :=
-  .finish [⟨0, [1,2,4,9]⟩, ⟨0, [2,6,7,8]⟩, ⟨0, [3,2,5,4]⟩]
-
-private def t311 : St :=
-  .finish [⟨0, [1,2,4,9]⟩, ⟨0, [2,8,7,6]⟩, ⟨0, [3,2,5,4]⟩]
-
-private def t312 : St :=
-  .finish [⟨0, [1,2,7,6]⟩, ⟨0, [2,4,7,8]⟩, ⟨0, [3,2,9,4]⟩]
-
-private def t313 : St :=
-  .finish [⟨0, [1,2,7,8]⟩, ⟨0, [2,4,5,6]⟩, ⟨0, [3,2,9,4]⟩]
-
-private def t314 : St :=
-  .finish [⟨0, [1,2,7,6]⟩, ⟨0, [2,4,5,8]⟩, ⟨0, [3,2,9,4]⟩]
-
-private def t315 : St :=
-  .switch 5 7 2 (fun z => match z.val with | 4 => t312 | 6 => t313 | 8 => t314 | _ => .finish [])
-
-private def t316 : St :=
-  .switch 0 2 5 (fun z => match z.val with | 6 => t310 | 8 => t311 | 9 => t315 | _ => .finish [])
-
-private def t317 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [2,3,7,9]⟩, ⟨1, [2,4,5,3]⟩]
-
-private def t318 : St :=
-  .finish [⟨0, [1,6,7,9]⟩, ⟨0, [2,3,8,7]⟩, ⟨1, [2,4,5,3]⟩]
-
-private def t319 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [2,3,9,7]⟩, ⟨1, [2,4,5,3]⟩]
-
-private def t320 : St :=
-  .switch 0 3 5 (fun z => match z.val with | 7 => t317 | 8 => t318 | 9 => t319 | _ => .finish [])
-
-private def t321 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [2,1,5,4]⟩, ⟨0, [3,2,7,9]⟩]
-
-private def t322 : St :=
-  .finish [⟨0, [1,6,7,9]⟩, ⟨0, [2,1,5,4]⟩, ⟨0, [3,2,8,7]⟩]
-
-private def t323 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [2,1,5,4]⟩, ⟨0, [3,2,9,7]⟩]
-
-private def t324 : St :=
-  .switch 0 2 4 (fun z => match z.val with | 7 => t321 | 8 => t322 | 9 => t323 | _ => .finish [])
-
-private def t325 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [2,1,7,9]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t326 : St :=
-  .finish [⟨0, [1,6,7,9]⟩, ⟨0, [2,1,8,7]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t327 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [2,1,9,7]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t328 : St :=
-  .switch 0 1 6 (fun z => match z.val with | 3 => t320 | 5 => t324 | 7 => t325 | 8 => t326 | 9 => t327 | _ => .finish [])
-
-private def t329 : St :=
-  .finish [⟨0, [2,1,9,10]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [8,7,6,9]⟩]
-
-private def t330 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [3,2,9,10]⟩, ⟨0, [8,7,6,9]⟩]
-
-private def t331 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,3,9,10]⟩, ⟨0, [8,7,6,9]⟩]
-
-private def t332 : St :=
-  .finish [⟨0, [1,5,9,10]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [8,7,6,9]⟩]
-
-private def t333 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [3,5,9,10]⟩, ⟨0, [8,7,6,9]⟩]
-
-private def t334 : St :=
-  .switch 2 5 0 (fun z => match z.val with | 1 => t332 | 3 => t333 | 9 => t330 | _ => .finish [])
-
-private def t335 : St :=
-  .finish [⟨0, [2,7,6,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,8,9,10]⟩]
-
-private def t336 : St :=
-  .finish [⟨0, [2,1,6,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,8,9,10]⟩]
-
-private def t337 : St :=
-  .finish [⟨0, [2,1,8,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [7,6,9,10]⟩]
-
-private def t338 : St :=
-  .switch 1 7 0 (fun z => match z.val with | 2 => t335 | 6 => t336 | 8 => t337 | _ => .finish [])
-
-private def t339 : St :=
-  .switch 0 9 6 (fun z => match z.val with | 1 => t329 | 2 => t330 | 3 => t331 | 5 => t334 | 8 => t338 | _ => .finish [])
-
-private def t340 : St :=
-  .finish [⟨0, [1,4,2,3]⟩, ⟨0, [2,6,7,8]⟩, ⟨0, [5,4,3,6]⟩]
-
-private def t341 : St :=
-  .finish [⟨0, [1,3,4,5]⟩, ⟨0, [2,6,7,8]⟩, ⟨0, [3,2,4,6]⟩]
-
-private def t342 : St :=
-  .finish [⟨0, [1,4,2,6]⟩, ⟨0, [2,3,4,5]⟩, ⟨0, [3,1,7,8]⟩]
-
-private def t343 : St :=
-  .switch 1 6 2 (fun z => match z.val with | 3 => t340 | 4 => t341 | 7 => t342 | _ => .finish [])
-
-private def t344 : St :=
-  .finish [⟨0, [3,2,7,6]⟩, ⟨0, [5,1,7,8]⟩, ⟨1, [2,4,5,3]⟩]
-
-private def t345 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [5,3,7,8]⟩, ⟨1, [3,2,4,5]⟩]
-
-private def t346 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [3,5,7,8]⟩, ⟨1, [3,2,4,5]⟩]
-
-private def t347 : St :=
-  .switch 0 7 1 (fun z => match z.val with | 2 => t344 | 3 => t345 | 5 => t346 | _ => .finish [])
-
-private def t348 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,3,1,6]⟩, ⟨0, [3,6,7,8]⟩]
-
-private def t349 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,3,7,6]⟩, ⟨0, [3,1,7,8]⟩]
-
-private def t350 : St :=
-  .finish [⟨0, [1,9,3,2]⟩, ⟨0, [3,6,7,8]⟩, ⟨0, [5,4,2,6]⟩]
-
-private def t351 : St :=
-  .finish [⟨0, [1,9,3,2]⟩, ⟨0, [3,1,7,8]⟩, ⟨0, [5,4,2,6]⟩]
-
-private def t352 : St :=
-  .finish [⟨0, [1,3,9,6]⟩, ⟨0, [2,6,7,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t353 : St :=
-  .switch 1 6 2 (fun z => match z.val with | 3 => t350 | 7 => t351 | 9 => t352 | _ => .finish [])
-
-private def t354 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [2,1,4,5]⟩, ⟨0, [3,2,4,6]⟩]
-
-private def t355 : St :=
-  .finish [⟨0, [1,4,2,3]⟩, ⟨0, [2,1,7,6]⟩, ⟨0, [5,4,7,8]⟩]
-
-private def t356 : St :=
-  .finish [⟨0, [1,4,2,3]⟩, ⟨0, [2,1,7,8]⟩, ⟨0, [5,4,9,6]⟩]
-
-private def t357 : St :=
-  .finish [⟨0, [1,4,2,3]⟩, ⟨0, [2,1,7,6]⟩, ⟨0, [5,4,9,8]⟩]
-
-private def t358 : St :=
-  .switch 7 9 1 (fun z => match z.val with | 4 => t355 | 6 => t356 | 8 => t357 | _ => .finish [])
-
-private def t359 : St :=
-  .finish [⟨0, [1,5,4,2]⟩, ⟨0, [3,2,1,6]⟩, ⟨0, [5,6,7,8]⟩]
-
-private def t360 : St :=
-  .finish [⟨0, [1,5,7,6]⟩, ⟨0, [2,1,7,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t361 : St :=
-  .finish [⟨0, [1,5,7,6]⟩, ⟨0, [2,1,9,5]⟩, ⟨0, [3,2,7,8]⟩]
-
-private def t362 : St :=
-  .finish [⟨0, [1,5,4,6]⟩, ⟨0, [2,1,9,5]⟩, ⟨0, [3,2,7,8]⟩]
-
-private def t363 : St :=
-  .finish [⟨0, [1,5,4,8]⟩, ⟨0, [2,1,9,5]⟩, ⟨0, [3,2,7,6]⟩]
-
-private def t364 : St :=
-  .switch 4 7 2 (fun z => match z.val with | 5 => t361 | 6 => t362 | 8 => t363 | _ => .finish [])
-
-private def t365 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [2,1,9,6]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t366 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [2,1,7,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t367 : St :=
-  .finish [⟨0, [1,10,9,6]⟩, ⟨0, [2,1,7,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t368 : St :=
-  .finish [⟨0, [1,10,9,8]⟩, ⟨0, [2,1,7,6]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t369 : St :=
-  .finish [⟨0, [1,10,7,6]⟩, ⟨0, [2,1,7,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t370 : St :=
-  .switch 7 9 1 (fun z => match z.val with | 6 => t367 | 8 => t368 | 10 => t369 | _ => .finish [])
-
-private def t371 : St :=
-  .finish [⟨0, [1,2,7,6]⟩, ⟨0, [2,5,7,8]⟩, ⟨0, [3,2,9,5]⟩]
-
-private def t372 : St :=
-  .finish [⟨0, [1,2,7,8]⟩, ⟨0, [2,5,4,6]⟩, ⟨0, [3,2,9,5]⟩]
-
-private def t373 : St :=
-  .finish [⟨0, [1,2,7,6]⟩, ⟨0, [2,5,4,8]⟩, ⟨0, [3,2,9,5]⟩]
-
-private def t374 : St :=
-  .switch 4 7 2 (fun z => match z.val with | 5 => t371 | 6 => t372 | 8 => t373 | _ => .finish [])
-
-private def t375 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,6,7,8]⟩, ⟨0, [3,2,9,6]⟩]
-
-private def t376 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,9,7,6]⟩, ⟨0, [3,2,7,8]⟩]
-
-private def t377 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,10,9,6]⟩, ⟨0, [3,2,7,8]⟩]
-
-private def t378 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,10,9,8]⟩, ⟨0, [3,2,7,6]⟩]
-
-private def t379 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [2,10,7,6]⟩, ⟨0, [3,2,7,8]⟩]
-
-private def t380 : St :=
-  .switch 7 9 2 (fun z => match z.val with | 6 => t377 | 8 => t378 | 10 => t379 | _ => .finish [])
-
-private def t381 : St :=
-  .finish [⟨0, [3,2,7,8]⟩, ⟨0, [5,4,9,6]⟩, ⟨1, [2,4,6,7]⟩]
-
-private def t382 : St :=
-  .finish [⟨0, [2,1,7,8]⟩, ⟨0, [5,4,9,6]⟩, ⟨2, [3,7,6,4]⟩]
-
-private def t383 : St :=
-  .finish [⟨0, [2,1,7,8]⟩, ⟨0, [3,2,4,6]⟩, ⟨4, [5,7,6,9]⟩]
-
-private def t384 : St :=
-  .switch 0 7 1 (fun z => match z.val with | 2 => t381 | 3 => t382 | 5 => t383 | _ => .finish [])
-
-private def t385 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [8,7,4,9]⟩]
-
-private def t386 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [3,9,7,6]⟩, ⟨0, [8,7,4,9]⟩]
-
-private def t387 : St :=
-  .finish [⟨0, [1,2,4,5]⟩, ⟨0, [3,2,7,6]⟩, ⟨0, [8,7,4,9]⟩]
-
-private def t388 : St :=
-  .switch 2 9 0 (fun z => match z.val with | 1 => t385 | 3 => t386 | 7 => t387 | _ => .finish [])
-
-private def t389 : St :=
-  .finish [⟨0, [2,4,7,8]⟩, ⟨0, [3,2,1,5]⟩, ⟨0, [4,10,9,6]⟩]
-
-private def t390 : St :=
-  .finish [⟨0, [2,4,7,6]⟩, ⟨0, [3,2,1,5]⟩, ⟨0, [4,10,9,8]⟩]
-
-private def t391 : St :=
-  .finish [⟨0, [2,4,7,6]⟩, ⟨0, [3,2,1,5]⟩, ⟨0, [4,10,7,8]⟩]
-
-private def t392 : St :=
-  .switch 7 9 4 (fun z => match z.val with | 6 => t389 | 8 => t390 | 10 => t391 | _ => .finish [])
-
-private def t393 : St :=
-  .finish [⟨0, [2,1,7,8]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [4,10,9,6]⟩]
-
-private def t394 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [4,10,9,8]⟩]
-
-private def t395 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [4,10,7,8]⟩]
-
-private def t396 : St :=
-  .switch 7 9 1 (fun z => match z.val with | 6 => t393 | 8 => t394 | 10 => t395 | _ => .finish [])
-
-private def t397 : St :=
-  .finish [⟨0, [2,1,7,8]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [4,9,10,6]⟩]
-
-private def t398 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [4,9,10,8]⟩]
-
-private def t399 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [4,9,7,8]⟩]
-
-private def t400 : St :=
-  .switch 7 10 1 (fun z => match z.val with | 6 => t397 | 8 => t398 | 9 => t399 | _ => .finish [])
-
-private def t401 : St :=
-  .switch 1 4 0 (fun z => match z.val with | 5 => t392 | 9 => t396 | 10 => t400 | _ => .finish [])
-
-private def t402 : St :=
-  .finish [⟨0, [3,2,9,6]⟩, ⟨0, [5,6,7,8]⟩, ⟨1, [2,4,5,9]⟩]
-
-private def t403 : St :=
-  .finish [⟨0, [2,1,9,6]⟩, ⟨0, [5,6,7,8]⟩, ⟨2, [3,9,5,4]⟩]
-
-private def t404 : St :=
-  .finish [⟨0, [2,1,9,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨5, [6,7,8,9]⟩]
-
-private def t405 : St :=
-  .switch 0 9 1 (fun z => match z.val with | 2 => t402 | 3 => t403 | 8 => t404 | _ => .finish [])
-
-private def t406 : St :=
-  .finish [⟨0, [3,2,7,6]⟩, ⟨0, [5,9,7,8]⟩, ⟨1, [2,4,5,7]⟩]
-
-private def t407 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [5,9,7,8]⟩, ⟨2, [3,7,5,4]⟩]
-
-private def t408 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [8,7,5,9]⟩]
-
-private def t409 : St :=
-  .switch 0 7 1 (fun z => match z.val with | 2 => t406 | 3 => t407 | 9 => t408 | _ => .finish [])
-
-private def t410 : St :=
-  .finish [⟨0, [1,4,2,3]⟩, ⟨0, [2,5,7,8]⟩, ⟨0, [5,10,9,6]⟩]
-
-private def t411 : St :=
-  .finish [⟨0, [1,4,2,3]⟩, ⟨0, [2,5,7,6]⟩, ⟨0, [5,10,9,8]⟩]
-
-private def t412 : St :=
-  .finish [⟨0, [1,4,2,3]⟩, ⟨0, [2,5,7,6]⟩, ⟨0, [5,10,7,8]⟩]
-
-private def t413 : St :=
-  .switch 7 9 5 (fun z => match z.val with | 6 => t410 | 8 => t411 | 10 => t412 | _ => .finish [])
-
-private def t414 : St :=
-  .finish [⟨0, [1,9,10,5]⟩, ⟨0, [2,5,7,6]⟩, ⟨0, [3,2,7,8]⟩]
-
-private def t415 : St :=
-  .finish [⟨0, [1,9,10,5]⟩, ⟨0, [2,5,4,6]⟩, ⟨0, [3,2,7,8]⟩]
-
-private def t416 : St :=
-  .finish [⟨0, [1,9,10,5]⟩, ⟨0, [2,5,4,8]⟩, ⟨0, [3,2,7,6]⟩]
-
-private def t417 : St :=
-  .switch 4 7 2 (fun z => match z.val with | 5 => t414 | 6 => t415 | 8 => t416 | _ => .finish [])
-
-private def t418 : St :=
-  .finish [⟨0, [1,10,9,5]⟩, ⟨0, [2,5,7,6]⟩, ⟨0, [3,2,7,8]⟩]
-
-private def t419 : St :=
-  .finish [⟨0, [1,10,9,5]⟩, ⟨0, [2,5,4,6]⟩, ⟨0, [3,2,7,8]⟩]
-
-private def t420 : St :=
-  .finish [⟨0, [1,10,9,5]⟩, ⟨0, [2,5,4,8]⟩, ⟨0, [3,2,7,6]⟩]
-
-private def t421 : St :=
-  .switch 4 7 2 (fun z => match z.val with | 5 => t418 | 6 => t419 | 8 => t420 | _ => .finish [])
-
-private def t422 : St :=
-  .switch 1 5 2 (fun z => match z.val with | 4 => t413 | 9 => t417 | 10 => t421 | _ => .finish [])
-
-private def t423 : St :=
-  .finish [⟨0, [1,7,8,6]⟩, ⟨0, [2,6,9,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t424 : St :=
-  .finish [⟨0, [1,8,7,6]⟩, ⟨0, [2,6,9,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t425 : St :=
-  .finish [⟨0, [1,9,8,6]⟩, ⟨0, [2,6,7,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t426 : St :=
-  .switch 1 6 2 (fun z => match z.val with | 7 => t423 | 8 => t424 | 9 => t425 | _ => .finish [])
-
-private def t427 : St :=
-  .finish [⟨0, [1,9,10,6]⟩, ⟨0, [2,6,7,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t428 : St :=
-  .finish [⟨0, [1,9,6,2]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [6,10,9,8]⟩]
-
-private def t429 : St :=
-  .finish [⟨0, [1,9,6,2]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [6,10,7,8]⟩]
-
-private def t430 : St :=
-  .switch 7 9 1 (fun z => match z.val with | 6 => t427 | 8 => t428 | 10 => t429 | _ => .finish [])
-
-private def t431 : St :=
-  .finish [⟨0, [1,10,9,6]⟩, ⟨0, [2,6,7,8]⟩, ⟨0, [3,2,4,5]⟩]
-
-private def t432 : St :=
-  .switch 1 6 2 (fun z => match z.val with | 7 => t430 | 9 => t427 | 10 => t431 | _ => .finish [])
-
-private def t433 : St :=
-  .finish [⟨0, [2,9,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [8,7,10,9]⟩]
-
-private def t434 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [8,7,10,9]⟩]
-
-private def t435 : St :=
-  .finish [⟨0, [2,1,7,8]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [6,10,7,9]⟩]
-
-private def t436 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [8,10,7,9]⟩]
-
-private def t437 : St :=
-  .switch 7 10 1 (fun z => match z.val with | 6 => t435 | 8 => t436 | 9 => t434 | _ => .finish [])
-
-private def t438 : St :=
-  .switch 1 9 0 (fun z => match z.val with | 2 => t433 | 7 => t434 | 10 => t437 | _ => .finish [])
-
-private def t439 : St :=
-  .finish [⟨0, [2,9,10,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [8,10,11,9]⟩]
-
-private def t440 : St :=
-  .finish [⟨0, [2,9,7,8]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [6,10,11,9]⟩]
-
-private def t441 : St :=
-  .finish [⟨0, [2,9,10,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [8,7,11,9]⟩]
-
-private def t442 : St :=
-  .switch 7 10 6 (fun z => match z.val with | 8 => t439 | 9 => t440 | 11 => t441 | _ => .finish [])
-
-private def t443 : St :=
-  .finish [⟨0, [2,1,7,8]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [6,10,11,9]⟩]
-
-private def t444 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [8,10,11,9]⟩]
-
-private def t445 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [8,7,11,9]⟩]
-
-private def t446 : St :=
-  .switch 7 10 1 (fun z => match z.val with | 6 => t443 | 8 => t444 | 11 => t445 | _ => .finish [])
-
-private def t447 : St :=
-  .finish [⟨0, [2,1,7,8]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [6,11,10,9]⟩]
-
-private def t448 : St :=
-  .finish [⟨0, [2,1,7,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨0, [8,11,10,9]⟩]
-
-private def t449 : St :=
-  .switch 7 11 1 (fun z => match z.val with | 6 => t447 | 8 => t448 | 10 => t434 | _ => .finish [])
-
-private def t450 : St :=
-  .switch 1 9 0 (fun z => match z.val with | 2 => t442 | 10 => t446 | 11 => t449 | _ => .finish [])
-
-private def t451 : St :=
-  .finish [⟨0, [1,3,2,7]⟩, ⟨0, [2,4,1,5]⟩, ⟨0, [6,1,2,8]⟩]
-
-private def t452 : St :=
-  .finish [⟨0, [1,3,2,6]⟩, ⟨0, [2,4,1,5]⟩, ⟨0, [7,1,2,8]⟩]
-
-private def t453 : St :=
-  .finish [⟨0, [1,3,2,6]⟩, ⟨0, [2,4,1,5]⟩, ⟨0, [7,2,1,8]⟩]
-
-private def t454 : St :=
-  .switch 1 2 5 (fun z => match z.val with | 6 => t451 | 7 => t452 | 8 => t453 | _ => .finish [])
-
-private def t455 : St :=
-  .finish [⟨0, [1,3,2,7]⟩, ⟨0, [2,5,1,4]⟩, ⟨0, [6,1,2,8]⟩]
-
-private def t456 : St :=
-  .finish [⟨0, [1,3,2,6]⟩, ⟨0, [2,5,1,4]⟩, ⟨0, [7,1,2,8]⟩]
-
-private def t457 : St :=
-  .finish [⟨0, [1,3,2,6]⟩, ⟨0, [2,5,1,4]⟩, ⟨0, [7,2,1,8]⟩]
-
-private def t458 : St :=
-  .switch 1 2 4 (fun z => match z.val with | 6 => t455 | 7 => t456 | 8 => t457 | _ => .finish [])
-
-private def t459 : St :=
-  .finish [⟨0, [1,3,2,7]⟩, ⟨0, [2,6,1,4]⟩, ⟨0, [5,1,2,8]⟩]
-
-private def t460 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [2,6,1,4]⟩, ⟨0, [7,1,2,8]⟩]
-
-private def t461 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [2,6,1,4]⟩, ⟨0, [7,2,1,8]⟩]
-
-private def t462 : St :=
-  .switch 1 2 4 (fun z => match z.val with | 5 => t459 | 7 => t460 | 8 => t461 | _ => .finish [])
-
-private def t463 : St :=
-  .finish [⟨0, [1,3,2,6]⟩, ⟨0, [2,7,1,4]⟩, ⟨0, [5,1,2,8]⟩]
-
-private def t464 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [2,7,1,4]⟩, ⟨0, [6,1,2,8]⟩]
-
-private def t465 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [2,7,1,4]⟩, ⟨0, [6,2,1,8]⟩]
-
-private def t466 : St :=
-  .switch 1 2 4 (fun z => match z.val with | 5 => t463 | 6 => t464 | 8 => t465 | _ => .finish [])
-
-private def t467 : St :=
-  .finish [⟨0, [1,3,2,6]⟩, ⟨0, [2,8,1,4]⟩, ⟨0, [5,1,2,7]⟩]
-
-private def t468 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [2,8,1,4]⟩, ⟨0, [6,1,2,7]⟩]
-
-private def t469 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [2,8,1,4]⟩, ⟨0, [6,2,1,7]⟩]
-
-private def t470 : St :=
-  .switch 1 2 4 (fun z => match z.val with | 5 => t467 | 6 => t468 | 7 => t469 | _ => .finish [])
-
-private def t471 : St :=
-  .switch 0 1 3 (fun z => match z.val with | 4 => t454 | 5 => t458 | 6 => t462 | 7 => t466 | 8 => t470 | _ => .finish [])
-
-private def t472 : St :=
-  .finish [⟨0, [6,2,1,8]⟩, ⟨0, [7,2,4,9]⟩, ⟨2, [3,8,9,5]⟩]
-
-private def t473 : St :=
-  .finish [⟨0, [5,2,1,8]⟩, ⟨0, [7,2,4,9]⟩, ⟨2, [3,8,9,6]⟩]
-
-private def t474 : St :=
-  .finish [⟨0, [5,2,1,8]⟩, ⟨0, [6,2,4,9]⟩, ⟨2, [3,8,9,7]⟩]
-
-private def t475 : St :=
-  .switch 0 9 4 (fun z => match z.val with | 5 => t472 | 6 => t473 | 7 => t474 | _ => .finish [])
-
-private def t476 : St :=
-  .finish [⟨0, [6,2,1,8]⟩, ⟨0, [7,2,3,9]⟩, ⟨2, [4,8,9,5]⟩]
-
-private def t477 : St :=
-  .finish [⟨0, [5,2,1,8]⟩, ⟨0, [7,2,3,9]⟩, ⟨2, [4,8,9,6]⟩]
-
-private def t478 : St :=
-  .finish [⟨0, [5,2,1,8]⟩, ⟨0, [6,2,3,9]⟩, ⟨2, [4,8,9,7]⟩]
-
-private def t479 : St :=
-  .switch 0 9 3 (fun z => match z.val with | 5 => t476 | 6 => t477 | 7 => t478 | _ => .finish [])
-
-private def t480 : St :=
-  .finish [⟨0, [6,2,1,8]⟩, ⟨0, [7,2,3,9]⟩, ⟨2, [4,9,8,5]⟩]
-
-private def t481 : St :=
-  .finish [⟨0, [4,2,1,8]⟩, ⟨0, [7,2,3,9]⟩, ⟨2, [5,8,9,6]⟩]
-
-private def t482 : St :=
-  .finish [⟨0, [4,2,1,8]⟩, ⟨0, [6,2,3,9]⟩, ⟨2, [5,8,9,7]⟩]
-
-private def t483 : St :=
-  .switch 0 9 3 (fun z => match z.val with | 4 => t480 | 6 => t481 | 7 => t482 | _ => .finish [])
-
-private def t484 : St :=
-  .finish [⟨0, [5,2,1,8]⟩, ⟨0, [7,2,3,9]⟩, ⟨2, [4,9,8,6]⟩]
-
-private def t485 : St :=
-  .finish [⟨0, [4,2,1,8]⟩, ⟨0, [7,2,3,9]⟩, ⟨2, [5,9,8,6]⟩]
-
-private def t486 : St :=
-  .finish [⟨0, [4,2,1,8]⟩, ⟨0, [5,2,3,9]⟩, ⟨2, [6,8,9,7]⟩]
-
-private def t487 : St :=
-  .switch 0 9 3 (fun z => match z.val with | 4 => t484 | 5 => t485 | 7 => t486 | _ => .finish [])
-
-private def t488 : St :=
-  .finish [⟨0, [5,2,1,8]⟩, ⟨0, [6,2,3,9]⟩, ⟨2, [4,9,8,7]⟩]
-
-private def t489 : St :=
-  .finish [⟨0, [4,2,1,8]⟩, ⟨0, [6,2,3,9]⟩, ⟨2, [5,9,8,7]⟩]
-
-private def t490 : St :=
-  .finish [⟨0, [4,2,1,8]⟩, ⟨0, [5,2,3,9]⟩, ⟨2, [6,9,8,7]⟩]
-
-private def t491 : St :=
-  .switch 0 9 3 (fun z => match z.val with | 4 => t488 | 5 => t489 | 6 => t490 | _ => .finish [])
-
-private def t492 : St :=
-  .switch 0 8 1 (fun z => match z.val with | 3 => t475 | 4 => t479 | 5 => t483 | 6 => t487 | 7 => t491 | _ => .finish [])
-
-private def t493 : St :=
-  .finish [⟨0, [1,4,2,5]⟩, ⟨0, [3,1,2,6]⟩, ⟨0, [7,2,3,8]⟩]
-
-private def t494 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [3,8,2,6]⟩, ⟨0, [7,2,1,8]⟩]
-
-private def t495 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [3,4,2,6]⟩, ⟨0, [7,2,1,8]⟩]
-
-private def t496 : St :=
-  .switch 4 8 0 (fun z => match z.val with | 1 => t493 | 2 => t494 | 3 => t495 | _ => .finish [])
-
-private def t497 : St :=
-  .finish [⟨0, [1,3,2,6]⟩, ⟨0, [7,2,1,8]⟩, ⟨2, [4,8,9,5]⟩]
-
-private def t498 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [7,2,1,8]⟩, ⟨2, [4,8,9,6]⟩]
-
-private def t499 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [6,2,1,8]⟩, ⟨2, [4,8,9,7]⟩]
-
-private def t500 : St :=
-  .switch 0 9 1 (fun z => match z.val with | 5 => t497 | 6 => t498 | 7 => t499 | _ => .finish [])
-
-private def t501 : St :=
-  .finish [⟨0, [1,3,2,6]⟩, ⟨0, [7,2,4,8]⟩, ⟨1, [2,5,8,9]⟩]
-
-private def t502 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [7,2,4,8]⟩, ⟨1, [2,6,8,9]⟩]
-
-private def t503 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [6,2,4,8]⟩, ⟨1, [2,7,8,9]⟩]
-
-private def t504 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [6,2,1,9]⟩, ⟨0, [7,2,4,8]⟩]
-
-private def t505 : St :=
-  .switch 0 8 4 (fun z => match z.val with | 1 => t500 | 5 => t501 | 6 => t502 | 7 => t503 | 9 => t504 | _ => .finish [])
-
-private def t506 : St :=
-  .finish [⟨0, [1,4,2,5]⟩, ⟨0, [6,2,1,8]⟩, ⟨0, [7,2,8,9]⟩]
-
-private def t507 : St :=
-  .finish [⟨0, [1,8,2,5]⟩, ⟨0, [6,2,1,9]⟩, ⟨0, [7,2,9,8]⟩]
-
-private def t508 : St :=
-  .finish [⟨0, [1,8,2,5]⟩, ⟨0, [6,2,1,9]⟩, ⟨0, [7,2,4,8]⟩]
-
-private def t509 : St :=
-  .switch 4 9 0 (fun z => match z.val with | 1 => t506 | 2 => t507 | 8 => t508 | _ => .finish [])
-
-private def t510 : St :=
-  .finish [⟨0, [1,4,2,6]⟩, ⟨0, [7,2,5,8]⟩, ⟨1, [8,2,3,9]⟩]
-
-private def t511 : St :=
-  .finish [⟨0, [1,4,2,5]⟩, ⟨0, [7,2,6,8]⟩, ⟨1, [8,2,3,9]⟩]
-
-private def t512 : St :=
-  .finish [⟨0, [1,4,2,5]⟩, ⟨0, [6,2,7,8]⟩, ⟨1, [8,2,3,9]⟩]
-
-private def t513 : St :=
-  .switch 0 8 2 (fun z => match z.val with | 5 => t510 | 6 => t511 | 7 => t512 | _ => .finish [])
-
-private def t514 : St :=
-  .finish [⟨0, [1,4,2,6]⟩, ⟨0, [7,2,1,8]⟩, ⟨1, [5,2,3,9]⟩]
-
-private def t515 : St :=
-  .finish [⟨0, [1,4,2,5]⟩, ⟨0, [7,2,1,8]⟩, ⟨1, [6,2,3,9]⟩]
-
-private def t516 : St :=
-  .finish [⟨0, [1,4,2,5]⟩, ⟨0, [6,2,1,8]⟩, ⟨1, [7,2,3,9]⟩]
-
-private def t517 : St :=
-  .finish [⟨0, [1,4,2,5]⟩, ⟨0, [6,2,1,8]⟩, ⟨0, [7,2,3,9]⟩]
-
-private def t518 : St :=
-  .switch 0 1 4 (fun z => match z.val with | 2 => t513 | 5 => t514 | 6 => t515 | 7 => t516 | 9 => t517 | _ => .finish [])
-
-private def t519 : St :=
-  .switch 3 8 0 (fun z => match z.val with | 1 => t505 | 2 => t509 | 9 => t518 | _ => .finish [])
-
-private def t520 : St :=
-  .finish [⟨0, [5,2,8,9]⟩, ⟨0, [6,2,9,10]⟩, ⟨0, [7,2,10,8]⟩]
-
-private def t521 : St :=
-  .finish [⟨0, [5,2,4,8]⟩, ⟨0, [6,2,8,9]⟩, ⟨0, [7,2,9,10]⟩]
-
-private def t522 : St :=
-  .finish [⟨0, [5,2,4,9]⟩, ⟨0, [6,2,8,10]⟩, ⟨0, [7,2,9,8]⟩]
-
-private def t523 : St :=
-  .switch 4 10 0 (fun z => match z.val with | 2 => t520 | 8 => t521 | 9 => t522 | _ => .finish [])
-
-private def t524 : St :=
-  .finish [⟨0, [6,2,3,8]⟩, ⟨0, [7,2,4,9]⟩, ⟨2, [5,9,10,8]⟩]
-
-private def t525 : St :=
-  .finish [⟨0, [5,2,3,8]⟩, ⟨0, [7,2,4,9]⟩, ⟨2, [6,9,10,8]⟩]
-
-private def t526 : St :=
-  .finish [⟨0, [5,2,3,8]⟩, ⟨0, [6,2,4,9]⟩, ⟨2, [7,9,10,8]⟩]
-
-private def t527 : St :=
-  .finish [⟨0, [7,2,4,9]⟩, ⟨2, [3,8,10,5]⟩, ⟨2, [6,10,9,8]⟩]
-
-private def t528 : St :=
-  .finish [⟨0, [6,2,4,9]⟩, ⟨2, [3,8,10,5]⟩, ⟨2, [7,10,9,8]⟩]
-
-private def t529 : St :=
-  .finish [⟨0, [6,2,3,8]⟩, ⟨0, [7,2,4,9]⟩, ⟨2, [5,10,9,8]⟩]
-
-private def t530 : St :=
-  .switch 0 10 5 (fun z => match z.val with | 6 => t527 | 7 => t528 | 8 => t529 | _ => .finish [])
-
-private def t531 : St :=
-  .finish [⟨0, [5,2,3,8]⟩, ⟨0, [6,2,4,9]⟩, ⟨0, [7,2,8,10]⟩]
-
-private def t532 : St :=
-  .switch 0 9 4 (fun z => match z.val with | 5 => t524 | 6 => t525 | 7 => t526 | 8 => t530 | 10 => t531 | _ => .finish [])
-
-private def t533 : St :=
-  .finish [⟨0, [6,2,4,8]⟩, ⟨0, [7,2,5,9]⟩, ⟨2, [3,10,8,9]⟩]
-
-private def t534 : St :=
-  .finish [⟨0, [5,2,4,8]⟩, ⟨0, [7,2,6,9]⟩, ⟨2, [3,10,8,9]⟩]
-
-private def t535 : St :=
-  .finish [⟨0, [5,2,4,8]⟩, ⟨0, [6,2,7,9]⟩, ⟨2, [3,10,8,9]⟩]
-
-private def t536 : St :=
-  .switch 0 9 2 (fun z => match z.val with | 5 => t533 | 6 => t534 | 7 => t535 | _ => .finish [])
-
-private def t537 : St :=
-  .finish [⟨0, [6,2,4,8]⟩, ⟨0, [7,2,8,9]⟩, ⟨2, [3,10,8,5]⟩]
-
-private def t538 : St :=
-  .finish [⟨0, [5,2,4,8]⟩, ⟨0, [7,2,8,9]⟩, ⟨2, [3,10,8,6]⟩]
-
-private def t539 : St :=
-  .finish [⟨0, [5,2,4,8]⟩, ⟨0, [6,2,8,9]⟩, ⟨2, [3,10,8,7]⟩]
-
-private def t540 : St :=
-  .finish [⟨0, [5,2,3,10]⟩, ⟨0, [6,2,4,8]⟩, ⟨0, [7,2,8,9]⟩]
-
-private def t541 : St :=
-  .switch 0 8 4 (fun z => match z.val with | 2 => t536 | 5 => t537 | 6 => t538 | 7 => t539 | 10 => t540 | _ => .finish [])
-
-private def t542 : St :=
-  .switch 3 9 0 (fun z => match z.val with | 2 => t523 | 8 => t532 | 10 => t541 | _ => .finish [])
-
-private def t543 : St :=
-  .finish [⟨0, [7,2,3,8]⟩, ⟨1, [2,5,10,9]⟩, ⟨2, [4,8,10,6]⟩]
-
-private def t544 : St :=
-  .finish [⟨0, [6,2,3,8]⟩, ⟨1, [2,5,10,9]⟩, ⟨2, [4,8,10,7]⟩]
-
-private def t545 : St :=
-  .finish [⟨0, [6,2,1,9]⟩, ⟨0, [7,2,3,8]⟩, ⟨2, [4,8,10,5]⟩]
-
-private def t546 : St :=
-  .switch 0 10 5 (fun z => match z.val with | 6 => t543 | 7 => t544 | 9 => t545 | _ => .finish [])
-
-private def t547 : St :=
-  .finish [⟨0, [7,2,3,8]⟩, ⟨1, [2,4,10,9]⟩, ⟨2, [5,8,10,6]⟩]
-
-private def t548 : St :=
-  .finish [⟨0, [6,2,3,8]⟩, ⟨1, [2,4,10,9]⟩, ⟨2, [5,8,10,7]⟩]
-
-private def t549 : St :=
-  .finish [⟨0, [6,2,1,9]⟩, ⟨0, [7,2,3,8]⟩, ⟨2, [4,10,8,5]⟩]
-
-private def t550 : St :=
-  .switch 0 10 4 (fun z => match z.val with | 6 => t547 | 7 => t548 | 9 => t549 | _ => .finish [])
-
-private def t551 : St :=
-  .finish [⟨0, [7,2,3,8]⟩, ⟨1, [2,4,10,9]⟩, ⟨2, [5,10,8,6]⟩]
-
-private def t552 : St :=
-  .finish [⟨0, [5,2,3,8]⟩, ⟨1, [2,4,10,9]⟩, ⟨2, [6,8,10,7]⟩]
-
-private def t553 : St :=
-  .finish [⟨0, [5,2,1,9]⟩, ⟨0, [7,2,3,8]⟩, ⟨2, [4,10,8,6]⟩]
-
-private def t554 : St :=
-  .switch 0 10 4 (fun z => match z.val with | 5 => t551 | 7 => t552 | 9 => t553 | _ => .finish [])
-
-private def t555 : St :=
-  .finish [⟨0, [6,2,3,8]⟩, ⟨1, [2,4,10,9]⟩, ⟨2, [5,10,8,7]⟩]
-
-private def t556 : St :=
-  .finish [⟨0, [5,2,3,8]⟩, ⟨1, [2,4,10,9]⟩, ⟨2, [6,10,8,7]⟩]
-
-private def t557 : St :=
-  .finish [⟨0, [5,2,1,9]⟩, ⟨0, [6,2,3,8]⟩, ⟨2, [4,10,8,7]⟩]
-
-private def t558 : St :=
-  .switch 0 10 4 (fun z => match z.val with | 5 => t555 | 6 => t556 | 9 => t557 | _ => .finish [])
-
-private def t559 : St :=
-  .finish [⟨0, [2,1,9,10]⟩, ⟨0, [4,5,2,6]⟩, ⟨0, [7,2,3,8]⟩]
-
-private def t560 : St :=
-  .finish [⟨0, [4,6,2,7]⟩, ⟨0, [8,3,2,10]⟩, ⟨1, [2,5,10,9]⟩]
-
-private def t561 : St :=
-  .finish [⟨0, [4,5,2,7]⟩, ⟨0, [8,3,2,10]⟩, ⟨1, [2,6,10,9]⟩]
-
-private def t562 : St :=
-  .finish [⟨0, [4,5,2,7]⟩, ⟨0, [8,3,2,10]⟩, ⟨1, [2,6,4,9]⟩]
-
-private def t563 : St :=
-  .switch 4 10 2 (fun z => match z.val with | 5 => t560 | 6 => t561 | 9 => t562 | _ => .finish [])
-
-private def t564 : St :=
-  .finish [⟨0, [4,7,2,6]⟩, ⟨0, [8,3,2,10]⟩, ⟨1, [2,5,10,9]⟩]
-
-private def t565 : St :=
-  .finish [⟨0, [4,5,2,6]⟩, ⟨0, [8,3,2,10]⟩, ⟨1, [2,7,10,9]⟩]
-
-private def t566 : St :=
-  .finish [⟨0, [4,5,2,6]⟩, ⟨0, [8,3,2,10]⟩, ⟨1, [2,7,4,9]⟩]
-
-private def t567 : St :=
-  .switch 4 10 2 (fun z => match z.val with | 5 => t564 | 7 => t565 | 9 => t566 | _ => .finish [])
-
-private def t568 : St :=
-  .finish [⟨0, [7,2,4,10]⟩, ⟨1, [2,6,10,9]⟩, ⟨2, [3,8,4,5]⟩]
-
-private def t569 : St :=
-  .finish [⟨0, [6,2,4,10]⟩, ⟨1, [2,7,10,9]⟩, ⟨2, [3,8,4,5]⟩]
-
-private def t570 : St :=
-  .finish [⟨0, [6,2,1,9]⟩, ⟨0, [7,2,4,10]⟩, ⟨2, [3,8,4,5]⟩]
-
-private def t571 : St :=
-  .switch 0 10 4 (fun z => match z.val with | 6 => t568 | 7 => t569 | 9 => t570 | _ => .finish [])
-
-private def t572 : St :=
-  .finish [⟨0, [4,5,2,6]⟩, ⟨0, [7,2,3,8]⟩, ⟨1, [2,4,10,9]⟩]
-
-private def t573 : St :=
-  .switch 0 4 5 (fun z => match z.val with | 2 => t559 | 6 => t563 | 7 => t567 | 8 => t571 | 10 => t572 | _ => .finish [])
-
-private def t574 : St :=
-  .switch 0 8 3 (fun z => match z.val with | 4 => t546 | 5 => t550 | 6 => t554 | 7 => t558 | 10 => t573 | _ => .finish [])
-
-private def t575 : St :=
-  .finish [⟨0, [7,2,3,8]⟩, ⟨1, [2,5,9,10]⟩, ⟨2, [4,8,9,6]⟩]
-
-private def t576 : St :=
-  .finish [⟨0, [6,2,3,8]⟩, ⟨1, [2,5,9,10]⟩, ⟨2, [4,8,9,7]⟩]
-
-private def t577 : St :=
-  .finish [⟨0, [6,2,1,10]⟩, ⟨0, [7,2,3,8]⟩, ⟨2, [4,8,9,5]⟩]
-
-private def t578 : St :=
-  .switch 0 9 5 (fun z => match z.val with | 6 => t575 | 7 => t576 | 10 => t577 | _ => .finish [])
-
-private def t579 : St :=
-  .finish [⟨0, [7,2,3,8]⟩, ⟨1, [2,4,9,10]⟩, ⟨2, [5,8,9,6]⟩]
-
-private def t580 : St :=
-  .finish [⟨0, [6,2,3,8]⟩, ⟨1, [2,4,9,10]⟩, ⟨2, [5,8,9,7]⟩]
-
-private def t581 : St :=
-  .finish [⟨0, [6,2,1,10]⟩, ⟨0, [7,2,3,8]⟩, ⟨2, [4,9,8,5]⟩]
-
-private def t582 : St :=
-  .switch 0 9 4 (fun z => match z.val with | 6 => t579 | 7 => t580 | 10 => t581 | _ => .finish [])
-
-private def t583 : St :=
-  .finish [⟨0, [7,2,3,8]⟩, ⟨1, [2,4,9,10]⟩, ⟨2, [5,9,8,6]⟩]
-
-private def t584 : St :=
-  .finish [⟨0, [5,2,3,8]⟩, ⟨1, [2,4,9,10]⟩, ⟨2, [6,8,9,7]⟩]
-
-private def t585 : St :=
-  .finish [⟨0, [5,2,1,10]⟩, ⟨0, [7,2,3,8]⟩, ⟨2, [4,9,8,6]⟩]
-
-private def t586 : St :=
-  .switch 0 9 4 (fun z => match z.val with | 5 => t583 | 7 => t584 | 10 => t585 | _ => .finish [])
-
-private def t587 : St :=
-  .finish [⟨0, [6,2,3,8]⟩, ⟨1, [2,4,9,10]⟩, ⟨2, [5,9,8,7]⟩]
-
-private def t588 : St :=
-  .finish [⟨0, [5,2,3,8]⟩, ⟨1, [2,4,9,10]⟩, ⟨2, [6,9,8,7]⟩]
-
-private def t589 : St :=
-  .finish [⟨0, [5,2,1,10]⟩, ⟨0, [6,2,3,8]⟩, ⟨2, [4,9,8,7]⟩]
-
-private def t590 : St :=
-  .switch 0 9 4 (fun z => match z.val with | 5 => t587 | 6 => t588 | 10 => t589 | _ => .finish [])
-
-private def t591 : St :=
-  .finish [⟨0, [2,1,10,9]⟩, ⟨0, [4,5,2,6]⟩, ⟨0, [7,2,3,8]⟩]
-
-private def t592 : St :=
-  .finish [⟨0, [4,6,2,7]⟩, ⟨0, [8,3,2,9]⟩, ⟨1, [2,5,9,10]⟩]
-
-private def t593 : St :=
-  .finish [⟨0, [4,5,2,7]⟩, ⟨0, [8,3,2,9]⟩, ⟨1, [2,6,9,10]⟩]
-
-private def t594 : St :=
-  .finish [⟨0, [4,5,2,7]⟩, ⟨0, [8,3,2,9]⟩, ⟨1, [2,6,4,10]⟩]
-
-private def t595 : St :=
-  .switch 4 9 2 (fun z => match z.val with | 5 => t592 | 6 => t593 | 10 => t594 | _ => .finish [])
-
-private def t596 : St :=
-  .finish [⟨0, [4,7,2,6]⟩, ⟨0, [8,3,2,9]⟩, ⟨1, [2,5,9,10]⟩]
-
-private def t597 : St :=
-  .finish [⟨0, [4,5,2,6]⟩, ⟨0, [8,3,2,9]⟩, ⟨1, [2,7,9,10]⟩]
-
-private def t598 : St :=
-  .finish [⟨0, [4,5,2,6]⟩, ⟨0, [8,3,2,9]⟩, ⟨1, [2,7,4,10]⟩]
-
-private def t599 : St :=
-  .switch 4 9 2 (fun z => match z.val with | 5 => t596 | 7 => t597 | 10 => t598 | _ => .finish [])
-
-private def t600 : St :=
-  .finish [⟨0, [7,2,4,9]⟩, ⟨1, [2,6,9,10]⟩, ⟨2, [3,8,4,5]⟩]
-
-private def t601 : St :=
-  .finish [⟨0, [6,2,4,9]⟩, ⟨1, [2,7,9,10]⟩, ⟨2, [3,8,4,5]⟩]
-
-private def t602 : St :=
-  .finish [⟨0, [6,2,1,10]⟩, ⟨0, [7,2,4,9]⟩, ⟨2, [3,8,4,5]⟩]
-
-private def t603 : St :=
-  .switch 0 9 4 (fun z => match z.val with | 6 => t600 | 7 => t601 | 10 => t602 | _ => .finish [])
-
-private def t604 : St :=
-  .finish [⟨0, [4,5,2,6]⟩, ⟨0, [7,2,3,8]⟩, ⟨1, [2,4,9,10]⟩]
-
-private def t605 : St :=
-  .switch 0 4 5 (fun z => match z.val with | 2 => t591 | 6 => t595 | 7 => t599 | 8 => t603 | 9 => t604 | _ => .finish [])
-
-private def t606 : St :=
-  .switch 0 8 3 (fun z => match z.val with | 4 => t578 | 5 => t582 | 6 => t586 | 7 => t590 | 9 => t605 | _ => .finish [])
-
-private def t607 : St :=
-  .switch 1 8 0 (fun z => match z.val with | 2 => t542 | 9 => t574 | 10 => t606 | _ => .finish [])
-
-private def t608 : St :=
-  .finish [⟨0, [1,4,2,5]⟩, ⟨0, [2,1,7,6]⟩, ⟨0, [8,7,2,9]⟩]
-
-private def t609 : St :=
-  .finish [⟨0, [1,4,2,5]⟩, ⟨0, [2,1,7,8]⟩, ⟨0, [6,3,2,9]⟩]
-
-private def t610 : St :=
-  .finish [⟨0, [1,4,2,5]⟩, ⟨0, [2,1,7,6]⟩, ⟨0, [8,3,2,9]⟩]
-
-private def t611 : St :=
-  .switch 3 7 1 (fun z => match z.val with | 2 => t608 | 6 => t609 | 8 => t610 | _ => .finish [])
-
-private def t612 : St :=
-  .finish [⟨0, [1,5,2,4]⟩, ⟨0, [2,1,7,6]⟩, ⟨0, [8,7,2,9]⟩]
-
-private def t613 : St :=
-  .finish [⟨0, [1,5,2,4]⟩, ⟨0, [2,1,7,8]⟩, ⟨0, [6,3,2,9]⟩]
-
-private def t614 : St :=
-  .finish [⟨0, [1,5,2,4]⟩, ⟨0, [2,1,7,6]⟩, ⟨0, [8,3,2,9]⟩]
-
-private def t615 : St :=
-  .switch 3 7 1 (fun z => match z.val with | 2 => t612 | 6 => t613 | 8 => t614 | _ => .finish [])
-
-private def t616 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [2,3,1,4]⟩, ⟨0, [5,1,2,9]⟩]
-
-private def t617 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [2,6,7,8]⟩, ⟨0, [4,1,2,9]⟩]
-
-private def t618 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [2,3,1,4]⟩, ⟨0, [5,2,1,9]⟩]
-
-private def t619 : St :=
-  .switch 1 2 4 (fun z => match z.val with | 5 => t616 | 6 => t617 | 9 => t618 | _ => .finish [])
-
-private def t620 : St :=
-  .finish [⟨0, [1,8,7,6]⟩, ⟨0, [2,3,1,4]⟩, ⟨0, [5,1,2,9]⟩]
-
-private def t621 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [2,8,7,6]⟩, ⟨0, [4,1,2,9]⟩]
-
-private def t622 : St :=
-  .finish [⟨0, [1,8,7,6]⟩, ⟨0, [2,3,1,4]⟩, ⟨0, [5,2,1,9]⟩]
-
-private def t623 : St :=
-  .switch 1 2 4 (fun z => match z.val with | 5 => t620 | 8 => t621 | 9 => t622 | _ => .finish [])
-
-private def t624 : St :=
-  .finish [⟨0, [1,9,2,4]⟩, ⟨0, [2,1,7,6]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t625 : St :=
-  .finish [⟨0, [1,9,2,4]⟩, ⟨0, [2,1,7,8]⟩, ⟨0, [5,2,3,6]⟩]
-
-private def t626 : St :=
-  .finish [⟨0, [1,9,2,4]⟩, ⟨0, [2,1,7,6]⟩, ⟨0, [5,2,3,8]⟩]
-
-private def t627 : St :=
-  .switch 3 7 1 (fun z => match z.val with | 2 => t624 | 6 => t625 | 8 => t626 | _ => .finish [])
-
-private def t628 : St :=
-  .switch 0 1 3 (fun z => match z.val with | 4 => t611 | 5 => t615 | 6 => t619 | 8 => t623 | 9 => t627 | _ => .finish [])
-
-private def t629 : St :=
-  .finish [⟨0, [1,6,2,4]⟩, ⟨0, [3,6,7,8]⟩, ⟨0, [5,2,7,9]⟩]
-
-private def t630 : St :=
-  .finish [⟨0, [1,6,2,3]⟩, ⟨0, [4,6,7,8]⟩, ⟨0, [5,2,7,9]⟩]
-
-private def t631 : St :=
-  .finish [⟨0, [1,6,2,3]⟩, ⟨0, [4,2,7,8]⟩, ⟨0, [5,6,7,9]⟩]
-
-private def t632 : St :=
-  .switch 2 6 1 (fun z => match z.val with | 3 => t629 | 4 => t630 | 5 => t631 | _ => .finish [])
-
-private def t633 : St :=
-  .finish [⟨0, [4,2,1,9]⟩, ⟨0, [5,2,6,7]⟩, ⟨2, [3,9,7,8]⟩]
-
-private def t634 : St :=
-  .finish [⟨0, [3,2,1,9]⟩, ⟨0, [5,2,6,7]⟩, ⟨2, [4,9,7,8]⟩]
-
-private def t635 : St :=
-  .finish [⟨0, [3,2,1,9]⟩, ⟨0, [4,2,6,7]⟩, ⟨2, [5,9,7,8]⟩]
-
-private def t636 : St :=
-  .switch 0 9 1 (fun z => match z.val with | 3 => t633 | 4 => t634 | 5 => t635 | _ => .finish [])
-
-private def t637 : St :=
-  .finish [⟨0, [4,2,1,8]⟩, ⟨0, [5,2,6,7]⟩, ⟨2, [3,8,7,9]⟩]
-
-private def t638 : St :=
-  .finish [⟨0, [3,2,1,8]⟩, ⟨0, [5,2,6,7]⟩, ⟨2, [4,8,7,9]⟩]
-
-private def t639 : St :=
-  .finish [⟨0, [3,2,1,8]⟩, ⟨0, [4,2,6,7]⟩, ⟨2, [5,8,7,9]⟩]
-
-private def t640 : St :=
-  .switch 0 8 1 (fun z => match z.val with | 3 => t637 | 4 => t638 | 5 => t639 | _ => .finish [])
-
-private def t641 : St :=
-  .switch 0 2 6 (fun z => match z.val with | 7 => t632 | 8 => t636 | 9 => t640 | _ => .finish [])
-
-private def t642 : St :=
-  .finish [⟨0, [4,2,3,9]⟩, ⟨0, [5,2,7,8]⟩, ⟨0, [6,1,9,10]⟩]
-
-private def t643 : St :=
-  .finish [⟨0, [4,2,3,9]⟩, ⟨0, [5,2,7,6]⟩, ⟨0, [8,1,9,10]⟩]
-
-private def t644 : St :=
-  .finish [⟨0, [4,2,3,9]⟩, ⟨0, [5,2,7,6]⟩, ⟨0, [8,7,9,10]⟩]
-
-private def t645 : St :=
-  .switch 1 7 2 (fun z => match z.val with | 6 => t642 | 8 => t643 | 9 => t644 | _ => .finish [])
-
-private def t646 : St :=
-  .finish [⟨0, [3,2,4,9]⟩, ⟨0, [5,2,7,8]⟩, ⟨0, [6,1,9,10]⟩]
-
-private def t647 : St :=
-  .finish [⟨0, [3,2,4,9]⟩, ⟨0, [5,2,7,6]⟩, ⟨0, [8,1,9,10]⟩]
-
-private def t648 : St :=
-  .finish [⟨0, [3,2,4,9]⟩, ⟨0, [5,2,7,6]⟩, ⟨0, [8,7,9,10]⟩]
-
-private def t649 : St :=
-  .switch 1 7 2 (fun z => match z.val with | 6 => t646 | 8 => t647 | 9 => t648 | _ => .finish [])
-
-private def t650 : St :=
-  .finish [⟨0, [3,2,5,9]⟩, ⟨0, [4,2,7,8]⟩, ⟨0, [6,1,9,10]⟩]
-
-private def t651 : St :=
-  .finish [⟨0, [3,2,5,9]⟩, ⟨0, [4,2,7,6]⟩, ⟨0, [8,1,9,10]⟩]
-
-private def t652 : St :=
-  .finish [⟨0, [3,2,5,9]⟩, ⟨0, [4,2,7,6]⟩, ⟨0, [8,7,9,10]⟩]
-
-private def t653 : St :=
-  .switch 1 7 2 (fun z => match z.val with | 6 => t650 | 8 => t651 | 9 => t652 | _ => .finish [])
-
-private def t654 : St :=
-  .finish [⟨0, [5,2,3,10]⟩, ⟨0, [8,7,6,9]⟩, ⟨1, [2,4,10,9]⟩]
-
-private def t655 : St :=
-  .finish [⟨0, [4,2,3,10]⟩, ⟨0, [8,7,6,9]⟩, ⟨1, [2,5,10,9]⟩]
-
-private def t656 : St :=
-  .finish [⟨0, [4,2,1,9]⟩, ⟨0, [5,2,3,10]⟩, ⟨6, [7,8,10,9]⟩]
-
-private def t657 : St :=
-  .switch 0 10 3 (fun z => match z.val with | 4 => t654 | 5 => t655 | 8 => t656 | _ => .finish [])
-
-private def t658 : St :=
-  .finish [⟨0, [5,2,3,10]⟩, ⟨0, [6,7,8,9]⟩, ⟨1, [2,4,10,9]⟩]
-
-private def t659 : St :=
-  .finish [⟨0, [4,2,3,10]⟩, ⟨0, [6,7,8,9]⟩, ⟨1, [2,5,10,9]⟩]
-
-private def t660 : St :=
-  .finish [⟨0, [4,2,1,9]⟩, ⟨0, [5,2,3,10]⟩, ⟨6, [7,8,9,10]⟩]
-
-private def t661 : St :=
-  .switch 0 10 3 (fun z => match z.val with | 4 => t658 | 5 => t659 | 6 => t660 | _ => .finish [])
-
-private def t662 : St :=
-  .switch 0 9 1 (fun z => match z.val with | 3 => t645 | 4 => t649 | 5 => t653 | 6 => t657 | 8 => t661 | _ => .finish [])
-
-private def t663 : St :=
-  .finish [⟨0, [2,3,7,6]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [4,1,7,8]⟩]
-
-private def t664 : St :=
-  .finish [⟨0, [2,3,7,6]⟩, ⟨0, [3,1,2,4]⟩, ⟨0, [5,1,7,8]⟩]
-
-private def t665 : St :=
-  .finish [⟨0, [2,3,7,6]⟩, ⟨0, [3,1,2,4]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t666 : St :=
-  .switch 1 2 0 (fun z => match z.val with | 4 => t663 | 5 => t664 | 7 => t665 | _ => .finish [])
-
-private def t667 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [3,1,2,4]⟩, ⟨0, [5,2,3,9]⟩]
-
-private def t668 : St :=
-  .finish [⟨0, [1,3,2,4]⟩, ⟨0, [3,6,7,8]⟩, ⟨0, [5,2,1,9]⟩]
-
-private def t669 : St :=
-  .finish [⟨0, [1,3,2,4]⟩, ⟨0, [3,9,7,8]⟩, ⟨0, [5,2,1,9]⟩]
-
-private def t670 : St :=
-  .switch 6 9 0 (fun z => match z.val with | 1 => t667 | 3 => t668 | 7 => t669 | _ => .finish [])
-
-private def t671 : St :=
-  .finish [⟨0, [1,3,2,4]⟩, ⟨0, [5,2,1,6]⟩, ⟨0, [8,7,6,9]⟩]
-
-private def t672 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [4,2,1,9]⟩, ⟨0, [5,2,9,6]⟩]
-
-private def t673 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [4,2,1,9]⟩, ⟨0, [5,2,3,6]⟩]
-
-private def t674 : St :=
-  .switch 3 9 0 (fun z => match z.val with | 1 => t671 | 2 => t672 | 6 => t673 | _ => .finish [])
-
-private def t675 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [5,2,7,8]⟩, ⟨1, [3,2,4,7]⟩]
-
-private def t676 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [4,2,7,8]⟩, ⟨1, [3,2,5,7]⟩]
-
-private def t677 : St :=
-  .finish [⟨0, [1,3,2,4]⟩, ⟨0, [5,2,7,6]⟩, ⟨0, [8,7,1,9]⟩]
-
-private def t678 : St :=
-  .switch 0 7 2 (fun z => match z.val with | 4 => t675 | 5 => t676 | 9 => t677 | _ => .finish [])
-
-private def t679 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [2,1,7,8]⟩, ⟨0, [4,3,2,5]⟩]
-
-private def t680 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [2,1,7,8]⟩, ⟨0, [4,2,3,5]⟩]
-
-private def t681 : St :=
-  .switch 2 3 0 (fun z => match z.val with | 1 => t678 | 4 => t679 | 5 => t680 | _ => .finish [])
-
-private def t682 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [5,2,10,9]⟩, ⟨1, [3,2,4,10]⟩]
-
-private def t683 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [4,2,10,9]⟩, ⟨1, [3,2,5,10]⟩]
-
-private def t684 : St :=
-  .finish [⟨0, [1,3,2,4]⟩, ⟨0, [5,2,10,9]⟩, ⟨1, [6,7,8,10]⟩]
-
-private def t685 : St :=
-  .switch 0 10 2 (fun z => match z.val with | 4 => t682 | 5 => t683 | 8 => t684 | _ => .finish [])
-
-private def t686 : St :=
-  .finish [⟨0, [1,4,2,5]⟩, ⟨0, [3,6,7,8]⟩, ⟨0, [6,1,10,9]⟩]
-
-private def t687 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [3,6,7,8]⟩, ⟨0, [6,1,10,9]⟩]
-
-private def t688 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [3,1,10,9]⟩, ⟨0, [5,2,4,6]⟩]
-
-private def t689 : St :=
-  .switch 3 4 0 (fun z => match z.val with | 1 => t686 | 2 => t687 | 6 => t688 | _ => .finish [])
-
-private def t690 : St :=
-  .finish [⟨0, [1,3,2,5]⟩, ⟨0, [4,6,7,8]⟩, ⟨0, [6,1,10,9]⟩]
-
-private def t691 : St :=
-  .finish [⟨0, [1,3,2,4]⟩, ⟨0, [5,6,7,8]⟩, ⟨0, [6,1,10,9]⟩]
-
-private def t692 : St :=
-  .finish [⟨0, [1,3,2,4]⟩, ⟨0, [5,2,7,8]⟩, ⟨0, [6,1,10,9]⟩]
-
-private def t693 : St :=
-  .switch 2 6 1 (fun z => match z.val with | 0 => t685 | 3 => t689 | 4 => t690 | 5 => t691 | 7 => t692 | _ => .finish [])
-
-private def t694 : St :=
-  .finish [⟨0, [1,6,7,8]⟩, ⟨0, [4,2,1,9]⟩, ⟨0, [5,2,9,10]⟩]
-
-private def t695 : St :=
-  .finish [⟨0, [1,9,2,4]⟩, ⟨0, [5,2,1,10]⟩, ⟨0, [8,7,10,9]⟩]
-
-private def t696 : St :=
-  .finish [⟨0, [1,9,2,4]⟩, ⟨0, [5,2,1,10]⟩, ⟨0, [8,7,6,9]⟩]
-
-private def t697 : St :=
-  .switch 6 10 0 (fun z => match z.val with | 1 => t694 | 7 => t695 | 9 => t696 | _ => .finish [])
-
-private def t698 : St :=
-  .finish [⟨0, [1,10,3,6]⟩, ⟨0, [4,2,1,9]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t699 : St :=
-  .finish [⟨0, [1,10,3,8]⟩, ⟨0, [4,2,1,9]⟩, ⟨0, [5,2,7,6]⟩]
-
-private def t700 : St :=
-  .finish [⟨0, [1,10,7,6]⟩, ⟨0, [4,2,1,9]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t701 : St :=
-  .switch 3 7 2 (fun z => match z.val with | 6 => t698 | 8 => t699 | 10 => t700 | _ => .finish [])
-
-private def t702 : St :=
-  .switch 3 9 0 (fun z => match z.val with | 1 => t693 | 2 => t697 | 10 => t701 | _ => .finish [])
-
-private def t703 : St :=
-  .finish [⟨0, [4,2,1,8]⟩, ⟨0, [5,2,9,6]⟩, ⟨2, [3,8,7,6]⟩]
-
-private def t704 : St :=
-  .finish [⟨0, [3,2,1,8]⟩, ⟨0, [5,2,9,6]⟩, ⟨2, [4,8,7,6]⟩]
-
-private def t705 : St :=
-  .finish [⟨0, [3,2,1,8]⟩, ⟨0, [4,2,9,6]⟩, ⟨2, [5,8,7,6]⟩]
-
-private def t706 : St :=
-  .finish [⟨0, [5,2,1,8]⟩, ⟨2, [3,7,6,9]⟩, ⟨2, [4,7,8,6]⟩]
-
-private def t707 : St :=
-  .finish [⟨0, [4,2,1,8]⟩, ⟨2, [3,7,6,9]⟩, ⟨2, [5,7,8,6]⟩]
-
-private def t708 : St :=
-  .finish [⟨0, [4,2,1,8]⟩, ⟨0, [5,2,9,6]⟩, ⟨2, [3,7,8,6]⟩]
-
-private def t709 : St :=
-  .switch 0 7 3 (fun z => match z.val with | 4 => t706 | 5 => t707 | 6 => t708 | _ => .finish [])
-
-private def t710 : St :=
-  .finish [⟨0, [3,2,1,8]⟩, ⟨0, [4,2,6,7]⟩, ⟨0, [5,2,9,6]⟩]
-
-private def t711 : St :=
-  .switch 0 8 1 (fun z => match z.val with | 3 => t703 | 4 => t704 | 5 => t705 | 6 => t709 | 7 => t710 | _ => .finish [])
-
-private def t712 : St :=
-  .finish [⟨0, [1,9,2,4]⟩, ⟨0, [3,9,7,6]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t713 : St :=
-  .finish [⟨0, [1,9,2,3]⟩, ⟨0, [4,9,7,6]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t714 : St :=
-  .finish [⟨0, [1,9,2,3]⟩, ⟨0, [4,2,7,6]⟩, ⟨0, [5,9,7,8]⟩]
-
-private def t715 : St :=
-  .switch 2 9 1 (fun z => match z.val with | 3 => t712 | 4 => t713 | 5 => t714 | _ => .finish [])
-
-private def t716 : St :=
-  .finish [⟨0, [1,9,2,4]⟩, ⟨0, [3,9,10,6]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t717 : St :=
-  .finish [⟨0, [1,9,2,4]⟩, ⟨0, [3,9,10,8]⟩, ⟨0, [5,2,7,6]⟩]
-
-private def t718 : St :=
-  .switch 7 10 2 (fun z => match z.val with | 6 => t716 | 8 => t717 | 9 => t712 | _ => .finish [])
-
-private def t719 : St :=
-  .finish [⟨0, [1,9,2,3]⟩, ⟨0, [4,9,10,6]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t720 : St :=
-  .finish [⟨0, [1,9,2,3]⟩, ⟨0, [4,9,10,8]⟩, ⟨0, [5,2,7,6]⟩]
-
-private def t721 : St :=
-  .switch 7 10 2 (fun z => match z.val with | 6 => t719 | 8 => t720 | 9 => t713 | _ => .finish [])
-
-private def t722 : St :=
-  .finish [⟨0, [1,9,2,3]⟩, ⟨0, [4,2,7,8]⟩, ⟨0, [5,9,10,6]⟩]
-
-private def t723 : St :=
-  .finish [⟨0, [1,9,2,3]⟩, ⟨0, [4,2,7,6]⟩, ⟨0, [5,9,10,8]⟩]
-
-private def t724 : St :=
-  .switch 7 10 2 (fun z => match z.val with | 6 => t722 | 8 => t723 | 9 => t714 | _ => .finish [])
-
-private def t725 : St :=
-  .switch 2 9 1 (fun z => match z.val with | 3 => t718 | 4 => t721 | 5 => t724 | _ => .finish [])
-
-private def t726 : St :=
-  .finish [⟨0, [2,6,9,8]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [4,7,8,6]⟩]
-
-private def t727 : St :=
-  .finish [⟨0, [2,6,7,8]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [4,8,9,6]⟩]
-
-private def t728 : St :=
-  .finish [⟨0, [2,6,7,8]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [4,9,8,6]⟩]
-
-private def t729 : St :=
-  .switch 4 6 2 (fun z => match z.val with | 7 => t726 | 8 => t727 | 9 => t728 | _ => .finish [])
-
-private def t730 : St :=
-  .finish [⟨0, [2,6,9,8]⟩, ⟨0, [3,7,8,6]⟩, ⟨0, [4,1,2,5]⟩]
-
-private def t731 : St :=
-  .finish [⟨0, [2,6,7,8]⟩, ⟨0, [3,8,9,6]⟩, ⟨0, [4,1,2,5]⟩]
-
-private def t732 : St :=
-  .finish [⟨0, [2,6,7,8]⟩, ⟨0, [3,9,8,6]⟩, ⟨0, [4,1,2,5]⟩]
-
-private def t733 : St :=
-  .switch 3 6 2 (fun z => match z.val with | 7 => t730 | 8 => t731 | 9 => t732 | _ => .finish [])
-
-private def t734 : St :=
-  .finish [⟨0, [2,6,9,8]⟩, ⟨0, [3,7,8,6]⟩, ⟨0, [4,2,1,5]⟩]
-
-private def t735 : St :=
-  .finish [⟨0, [2,6,7,8]⟩, ⟨0, [3,8,9,6]⟩, ⟨0, [4,2,1,5]⟩]
-
-private def t736 : St :=
-  .finish [⟨0, [2,6,7,8]⟩, ⟨0, [3,9,8,6]⟩, ⟨0, [4,2,1,5]⟩]
-
-private def t737 : St :=
-  .switch 3 6 2 (fun z => match z.val with | 7 => t734 | 8 => t735 | 9 => t736 | _ => .finish [])
-
-private def t738 : St :=
-  .switch 1 2 0 (fun z => match z.val with | 3 => t729 | 4 => t733 | 5 => t737 | _ => .finish [])
-
-private def t739 : St :=
-  .finish [⟨0, [4,2,9,6]⟩, ⟨0, [5,2,10,9]⟩, ⟨0, [8,7,6,10]⟩]
-
-private def t740 : St :=
-  .finish [⟨0, [4,2,3,6]⟩, ⟨0, [5,2,9,10]⟩, ⟨0, [8,7,6,9]⟩]
-
-private def t741 : St :=
-  .finish [⟨0, [4,2,3,9]⟩, ⟨0, [5,2,9,6]⟩, ⟨0, [8,7,6,10]⟩]
-
-private def t742 : St :=
-  .switch 3 10 0 (fun z => match z.val with | 2 => t739 | 6 => t740 | 9 => t741 | _ => .finish [])
-
-private def t743 : St :=
-  .finish [⟨0, [4,2,1,6]⟩, ⟨0, [5,2,3,8]⟩, ⟨0, [7,6,10,9]⟩]
-
-private def t744 : St :=
-  .finish [⟨0, [3,2,1,6]⟩, ⟨0, [5,2,4,8]⟩, ⟨0, [7,6,10,9]⟩]
-
-private def t745 : St :=
-  .finish [⟨0, [3,2,1,6]⟩, ⟨0, [4,2,5,8]⟩, ⟨0, [7,6,10,9]⟩]
-
-private def t746 : St :=
-  .finish [⟨0, [3,1,2,5]⟩, ⟨0, [4,1,6,7]⟩, ⟨0, [8,6,10,9]⟩]
-
-private def t747 : St :=
-  .finish [⟨0, [3,1,2,4]⟩, ⟨0, [5,1,6,7]⟩, ⟨0, [8,6,10,9]⟩]
-
-private def t748 : St :=
-  .finish [⟨0, [3,1,2,4]⟩, ⟨0, [5,2,6,7]⟩, ⟨0, [8,6,10,9]⟩]
-
-private def t749 : St :=
-  .switch 1 2 3 (fun z => match z.val with | 4 => t746 | 5 => t747 | 6 => t748 | _ => .finish [])
-
-private def t750 : St :=
-  .finish [⟨0, [5,2,3,7]⟩, ⟨0, [6,10,9,8]⟩, ⟨1, [2,4,7,6]⟩]
-
-private def t751 : St :=
-  .finish [⟨0, [4,2,3,7]⟩, ⟨0, [6,10,9,8]⟩, ⟨1, [2,5,7,6]⟩]
-
-private def t752 : St :=
-  .finish [⟨0, [4,2,1,6]⟩, ⟨0, [5,2,3,7]⟩, ⟨6, [7,8,9,10]⟩]
-
-private def t753 : St :=
-  .switch 0 7 3 (fun z => match z.val with | 4 => t750 | 5 => t751 | 8 => t752 | _ => .finish [])
-
-private def t754 : St :=
-  .switch 0 8 7 (fun z => match z.val with | 3 => t743 | 4 => t744 | 5 => t745 | 6 => t749 | 9 => t753 | _ => .finish [])
-
-private def t755 : St :=
-  .finish [⟨0, [3,1,2,5]⟩, ⟨0, [4,1,10,6]⟩, ⟨0, [8,7,6,9]⟩]
-
-private def t756 : St :=
-  .finish [⟨0, [3,1,2,4]⟩, ⟨0, [5,1,10,6]⟩, ⟨0, [8,7,6,9]⟩]
-
-private def t757 : St :=
-  .finish [⟨0, [3,1,2,4]⟩, ⟨0, [5,2,10,6]⟩, ⟨0, [8,7,6,9]⟩]
-
-private def t758 : St :=
-  .switch 1 2 3 (fun z => match z.val with | 4 => t755 | 5 => t756 | 10 => t757 | _ => .finish [])
-
-private def t759 : St :=
-  .switch 1 9 0 (fun z => match z.val with | 2 => t742 | 6 => t754 | 10 => t758 | _ => .finish [])
-
-private def t760 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [3,9,10,4]⟩, ⟨0, [5,10,7,8]⟩]
-
-private def t761 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [3,9,10,4]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t762 : St :=
-  .finish [⟨0, [1,9,2,5]⟩, ⟨0, [3,9,7,6]⟩, ⟨0, [4,10,7,8]⟩]
-
-private def t763 : St :=
-  .switch 2 10 4 (fun z => match z.val with | 5 => t760 | 7 => t761 | 9 => t762 | _ => .finish [])
-
-private def t764 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [3,10,7,8]⟩, ⟨0, [4,9,10,5]⟩]
-
-private def t765 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [3,10,9,4]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t766 : St :=
-  .finish [⟨0, [1,9,2,5]⟩, ⟨0, [3,10,7,6]⟩, ⟨0, [4,9,7,8]⟩]
-
-private def t767 : St :=
-  .switch 2 10 3 (fun z => match z.val with | 5 => t764 | 7 => t765 | 9 => t766 | _ => .finish [])
-
-private def t768 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [3,10,7,8]⟩, ⟨0, [4,10,9,5]⟩]
-
-private def t769 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [3,10,9,5]⟩, ⟨0, [4,2,7,8]⟩]
-
-private def t770 : St :=
-  .finish [⟨0, [1,9,2,4]⟩, ⟨0, [3,10,7,6]⟩, ⟨0, [5,9,7,8]⟩]
-
-private def t771 : St :=
-  .switch 2 10 3 (fun z => match z.val with | 4 => t768 | 7 => t769 | 9 => t770 | _ => .finish [])
-
-private def t772 : St :=
-  .finish [⟨0, [1,9,10,3]⟩, ⟨0, [4,10,7,6]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t773 : St :=
-  .finish [⟨0, [1,9,10,3]⟩, ⟨0, [4,2,7,6]⟩, ⟨0, [5,10,7,8]⟩]
-
-private def t774 : St :=
-  .finish [⟨0, [1,9,2,4]⟩, ⟨0, [3,10,7,6]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t775 : St :=
-  .switch 2 10 3 (fun z => match z.val with | 4 => t772 | 5 => t773 | 9 => t774 | _ => .finish [])
-
-private def t776 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [3,10,2,5]⟩, ⟨0, [4,10,7,8]⟩]
-
-private def t777 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [3,10,2,4]⟩, ⟨0, [5,10,7,8]⟩]
-
-private def t778 : St :=
-  .finish [⟨0, [1,9,7,6]⟩, ⟨0, [3,10,2,4]⟩, ⟨0, [5,2,7,8]⟩]
-
-private def t779 : St :=
-  .switch 2 10 3 (fun z => match z.val with | 4 => t776 | 5 => t777 | 7 => t778 | _ => .finish [])
-
-private def t780 : St :=
-  .switch 2 9 1 (fun z => match z.val with | 3 => t763 | 4 => t767 | 5 => t771 | 7 => t775 | 10 => t779 | _ => .finish [])
-
-private def t781 : St :=
-  .finish [⟨0, [2,9,10,6]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [8,10,11,9]⟩]
-
-private def t782 : St :=
-  .finish [⟨0, [2,9,7,8]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [6,10,11,9]⟩]
-
-private def t783 : St :=
-  .finish [⟨0, [2,9,10,6]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [8,7,11,9]⟩]
-
-private def t784 : St :=
-  .switch 7 10 6 (fun z => match z.val with | 8 => t781 | 9 => t782 | 11 => t783 | _ => .finish [])
-
-private def t785 : St :=
-  .finish [⟨0, [2,4,7,8]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [6,10,11,9]⟩]
-
-private def t786 : St :=
-  .finish [⟨0, [2,4,7,6]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [8,10,11,9]⟩]
-
-private def t787 : St :=
-  .finish [⟨0, [2,4,7,6]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [8,7,11,9]⟩]
-
-private def t788 : St :=
-  .switch 7 10 4 (fun z => match z.val with | 6 => t785 | 8 => t786 | 11 => t787 | _ => .finish [])
-
-private def t789 : St :=
-  .finish [⟨0, [2,4,7,8]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [6,11,10,9]⟩]
-
-private def t790 : St :=
-  .finish [⟨0, [2,4,7,6]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [8,11,10,9]⟩]
-
-private def t791 : St :=
-  .finish [⟨0, [2,4,7,6]⟩, ⟨0, [3,1,2,5]⟩, ⟨0, [8,7,10,9]⟩]
-
-private def t792 : St :=
-  .switch 7 11 4 (fun z => match z.val with | 6 => t789 | 8 => t790 | 10 => t791 | _ => .finish [])
-
-private def t793 : St :=
-  .switch 4 9 0 (fun z => match z.val with | 2 => t784 | 10 => t788 | 11 => t792 | _ => .finish [])
-
-private def t794 : St :=
-  .finish [⟨0, [2,9,10,6]⟩, ⟨0, [4,1,2,5]⟩, ⟨0, [8,10,11,9]⟩]
-
-private def t795 : St :=
-  .finish [⟨0, [2,9,7,8]⟩, ⟨0, [4,1,2,5]⟩, ⟨0, [6,10,11,9]⟩]
-
-private def t796 : St :=
-  .finish [⟨0, [2,9,10,6]⟩, ⟨0, [4,1,2,5]⟩, ⟨0, [8,7,11,9]⟩]
-
-private def t797 : St :=
-  .switch 7 10 6 (fun z => match z.val with | 8 => t794 | 9 => t795 | 11 => t796 | _ => .finish [])
-
-private def t798 : St :=
-  .finish [⟨0, [2,3,7,8]⟩, ⟨0, [4,1,2,5]⟩, ⟨0, [6,10,11,9]⟩]
-
-private def t799 : St :=
-  .finish [⟨0, [2,3,7,6]⟩, ⟨0, [4,1,2,5]⟩, ⟨0, [8,10,11,9]⟩]
-
-private def t800 : St :=
-  .finish [⟨0, [2,3,7,6]⟩, ⟨0, [4,1,2,5]⟩, ⟨0, [8,7,11,9]⟩]
-
-private def t801 : St :=
-  .switch 7 10 3 (fun z => match z.val with | 6 => t798 | 8 => t799 | 11 => t800 | _ => .finish [])
-
-private def t802 : St :=
-  .finish [⟨0, [2,3,7,8]⟩, ⟨0, [4,1,2,5]⟩, ⟨0, [6,11,10,9]⟩]
-
-private def t803 : St :=
-  .finish [⟨0, [2,3,7,6]⟩, ⟨0, [4,1,2,5]⟩, ⟨0, [8,11,10,9]⟩]
-
-private def t804 : St :=
-  .finish [⟨0, [2,3,7,6]⟩, ⟨0, [4,1,2,5]⟩, ⟨0, [8,7,10,9]⟩]
-
-private def t805 : St :=
-  .switch 7 11 3 (fun z => match z.val with | 6 => t802 | 8 => t803 | 10 => t804 | _ => .finish [])
-
-private def t806 : St :=
-  .switch 3 9 0 (fun z => match z.val with | 2 => t797 | 10 => t801 | 11 => t805 | _ => .finish [])
-
-private def t807 : St :=
-  .finish [⟨0, [2,9,10,6]⟩, ⟨0, [4,2,1,5]⟩, ⟨0, [8,10,11,9]⟩]
-
-private def t808 : St :=
-  .finish [⟨0, [2,9,7,8]⟩, ⟨0, [4,2,1,5]⟩, ⟨0, [6,10,11,9]⟩]
-
-private def t809 : St :=
-  .finish [⟨0, [2,9,10,6]⟩, ⟨0, [4,2,1,5]⟩, ⟨0, [8,7,11,9]⟩]
-
-private def t810 : St :=
-  .switch 7 10 6 (fun z => match z.val with | 8 => t807 | 9 => t808 | 11 => t809 | _ => .finish [])
-
-private def t811 : St :=
-  .finish [⟨0, [2,3,7,8]⟩, ⟨0, [4,2,1,5]⟩, ⟨0, [6,10,11,9]⟩]
-
-private def t812 : St :=
-  .finish [⟨0, [2,3,7,6]⟩, ⟨0, [4,2,1,5]⟩, ⟨0, [8,10,11,9]⟩]
-
-private def t813 : St :=
-  .finish [⟨0, [2,3,7,6]⟩, ⟨0, [4,2,1,5]⟩, ⟨0, [8,7,11,9]⟩]
-
-private def t814 : St :=
-  .switch 7 10 3 (fun z => match z.val with | 6 => t811 | 8 => t812 | 11 => t813 | _ => .finish [])
-
-private def t815 : St :=
-  .finish [⟨0, [2,3,7,8]⟩, ⟨0, [4,2,1,5]⟩, ⟨0, [6,11,10,9]⟩]
-
-private def t816 : St :=
-  .finish [⟨0, [2,3,7,6]⟩, ⟨0, [4,2,1,5]⟩, ⟨0, [8,11,10,9]⟩]
-
-private def t817 : St :=
-  .finish [⟨0, [2,3,7,6]⟩, ⟨0, [4,2,1,5]⟩, ⟨0, [8,7,10,9]⟩]
-
-private def t818 : St :=
-  .switch 7 11 3 (fun z => match z.val with | 6 => t815 | 8 => t816 | 10 => t817 | _ => .finish [])
-
-private def t819 : St :=
-  .switch 3 9 0 (fun z => match z.val with | 2 => t810 | 10 => t814 | 11 => t818 | _ => .finish [])
-
-private def t820 : St :=
-  .switch 1 2 0 (fun z => match z.val with | 3 => t793 | 4 => t806 | 5 => t819 | _ => .finish [])
-
-private def t821 : St :=
-  .finish [⟨0, [3,2,5,4]⟩, ⟨0, [6,5,8,7]⟩, ⟨0, [9,8,2,10]⟩]
-
-private def t822 : St :=
-  .finish [⟨0, [3,2,5,4]⟩, ⟨0, [6,5,1,7]⟩, ⟨0, [9,8,2,10]⟩]
-
-private def t823 : St :=
-  .finish [⟨0, [3,2,5,4]⟩, ⟨0, [6,5,1,9]⟩, ⟨0, [7,8,2,10]⟩]
-
-private def t824 : St :=
-  .switch 1 8 2 (fun z => match z.val with | 5 => t821 | 7 => t822 | 9 => t823 | _ => .finish [])
-
-private def t825 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [6,5,8,7]⟩, ⟨0, [9,8,2,10]⟩]
-
-private def t826 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [6,5,3,7]⟩, ⟨0, [9,8,2,10]⟩]
-
-private def t827 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [6,5,3,9]⟩, ⟨0, [7,8,2,10]⟩]
-
-private def t828 : St :=
-  .switch 3 8 2 (fun z => match z.val with | 5 => t825 | 7 => t826 | 9 => t827 | _ => .finish [])
-
-private def t829 : St :=
-  .finish [⟨0, [1,7,5,4]⟩, ⟨0, [3,7,8,9]⟩, ⟨0, [6,5,2,10]⟩]
-
-private def t830 : St :=
-  .finish [⟨0, [1,7,5,4]⟩, ⟨0, [3,2,5,6]⟩, ⟨0, [9,8,2,10]⟩]
-
-private def t831 : St :=
-  .finish [⟨0, [1,7,5,4]⟩, ⟨0, [3,2,5,6]⟩, ⟨0, [9,8,7,10]⟩]
-
-private def t832 : St :=
-  .switch 2 7 1 (fun z => match z.val with | 3 => t829 | 8 => t830 | 10 => t831 | _ => .finish [])
-
-private def t833 : St :=
-  .finish [⟨0, [1,9,5,4]⟩, ⟨0, [3,9,8,7]⟩, ⟨0, [6,5,2,10]⟩]
-
-private def t834 : St :=
-  .finish [⟨0, [1,9,5,4]⟩, ⟨0, [3,2,5,6]⟩, ⟨0, [7,8,2,10]⟩]
-
-private def t835 : St :=
-  .finish [⟨0, [1,9,5,4]⟩, ⟨0, [3,2,5,6]⟩, ⟨0, [7,8,9,10]⟩]
-
-private def t836 : St :=
-  .switch 2 9 1 (fun z => match z.val with | 3 => t833 | 8 => t834 | 10 => t835 | _ => .finish [])
-
-private def t837 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [3,2,8,7]⟩, ⟨0, [6,5,8,9]⟩]
-
-private def t838 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [3,2,8,9]⟩, ⟨0, [6,5,10,7]⟩]
-
-private def t839 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [3,2,8,7]⟩, ⟨0, [6,5,10,9]⟩]
-
-private def t840 : St :=
-  .switch 8 10 2 (fun z => match z.val with | 5 => t837 | 7 => t838 | 9 => t839 | _ => .finish [])
-
-private def t841 : St :=
-  .switch 0 5 2 (fun z => match z.val with | 1 => t824 | 3 => t828 | 7 => t832 | 9 => t836 | 10 => t840 | _ => .finish [])
-
-private def t842 : St :=
-  .finish [⟨0, [1,2,8,7]⟩, ⟨0, [3,2,10,11]⟩, ⟨0, [6,5,8,9]⟩]
-
-private def t843 : St :=
-  .finish [⟨0, [1,2,8,9]⟩, ⟨0, [3,2,10,11]⟩, ⟨0, [6,5,4,7]⟩]
-
-private def t844 : St :=
-  .finish [⟨0, [1,2,8,7]⟩, ⟨0, [3,2,10,11]⟩, ⟨0, [6,5,4,9]⟩]
-
-private def t845 : St :=
-  .switch 4 8 2 (fun z => match z.val with | 5 => t842 | 7 => t843 | 9 => t844 | _ => .finish [])
-
-private def t846 : St :=
-  .finish [⟨0, [1,2,8,7]⟩, ⟨0, [3,2,10,11]⟩, ⟨0, [4,5,8,9]⟩]
-
-private def t847 : St :=
-  .finish [⟨0, [1,2,8,9]⟩, ⟨0, [3,2,10,11]⟩, ⟨0, [4,5,6,7]⟩]
-
-private def t848 : St :=
-  .finish [⟨0, [1,2,8,7]⟩, ⟨0, [3,2,10,11]⟩, ⟨0, [4,5,6,9]⟩]
-
-private def t849 : St :=
-  .switch 6 8 2 (fun z => match z.val with | 5 => t846 | 7 => t847 | 9 => t848 | _ => .finish [])
-
-private def t850 : St :=
-  .finish [⟨0, [1,2,5,6]⟩, ⟨0, [3,2,10,11]⟩, ⟨0, [4,7,8,9]⟩]
-
-private def t851 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [3,2,10,11]⟩, ⟨0, [6,7,8,9]⟩]
-
-private def t852 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [3,2,10,11]⟩, ⟨0, [6,5,8,9]⟩]
-
-private def t853 : St :=
-  .switch 5 7 2 (fun z => match z.val with | 4 => t850 | 6 => t851 | 8 => t852 | _ => .finish [])
-
-private def t854 : St :=
-  .finish [⟨0, [1,2,5,6]⟩, ⟨0, [3,2,10,11]⟩, ⟨0, [4,9,8,7]⟩]
-
-private def t855 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [3,2,10,11]⟩, ⟨0, [6,9,8,7]⟩]
-
-private def t856 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [3,2,10,11]⟩, ⟨0, [6,5,8,7]⟩]
-
-private def t857 : St :=
-  .switch 5 9 2 (fun z => match z.val with | 4 => t854 | 6 => t855 | 8 => t856 | _ => .finish [])
-
-private def t858 : St :=
-  .finish [⟨0, [1,2,5,6]⟩, ⟨0, [3,2,8,9]⟩, ⟨0, [4,10,11,7]⟩]
-
-private def t859 : St :=
-  .finish [⟨0, [1,2,5,6]⟩, ⟨0, [3,2,8,7]⟩, ⟨0, [4,10,11,9]⟩]
-
-private def t860 : St :=
-  .finish [⟨0, [1,2,5,6]⟩, ⟨0, [3,2,8,7]⟩, ⟨0, [4,10,8,9]⟩]
-
-private def t861 : St :=
-  .switch 8 11 2 (fun z => match z.val with | 7 => t858 | 9 => t859 | 10 => t860 | _ => .finish [])
-
-private def t862 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [3,2,8,9]⟩, ⟨0, [6,10,11,7]⟩]
-
-private def t863 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [3,2,8,7]⟩, ⟨0, [6,10,11,9]⟩]
-
-private def t864 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [3,2,8,7]⟩, ⟨0, [6,10,8,9]⟩]
-
-private def t865 : St :=
-  .switch 8 11 2 (fun z => match z.val with | 7 => t862 | 9 => t863 | 10 => t864 | _ => .finish [])
-
-private def t866 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [3,2,8,9]⟩, ⟨0, [6,5,11,7]⟩]
-
-private def t867 : St :=
-  .finish [⟨0, [1,2,5,4]⟩, ⟨0, [3,2,8,7]⟩, ⟨0, [6,5,11,9]⟩]
-
-private def t868 : St :=
-  .switch 8 11 2 (fun z => match z.val with | 5 => t837 | 7 => t866 | 9 => t867 | _ => .finish [])
-
-private def t869 : St :=
-  .switch 5 10 2 (fun z => match z.val with | 4 => t861 | 6 => t865 | 11 => t868 | _ => .finish [])
-
-private def t870 : St :=
-  .switch 0 2 10 (fun z => match z.val with | 4 => t845 | 6 => t849 | 7 => t853 | 9 => t857 | 11 => t869 | _ => .finish [])
-
-private def t871 : St :=
-  .finish [⟨0, [1,10,3,2]⟩, ⟨0, [3,1,8,7]⟩, ⟨0, [6,5,8,9]⟩]
-
-private def t872 : St :=
-  .finish [⟨0, [1,10,3,2]⟩, ⟨0, [3,1,8,9]⟩, ⟨0, [6,5,4,7]⟩]
-
-private def t873 : St :=
-  .finish [⟨0, [1,10,3,2]⟩, ⟨0, [3,1,8,7]⟩, ⟨0, [6,5,4,9]⟩]
-
-private def t874 : St :=
-  .switch 4 8 1 (fun z => match z.val with | 5 => t871 | 7 => t872 | 9 => t873 | _ => .finish [])
-
-private def t875 : St :=
-  .finish [⟨0, [1,3,8,7]⟩, ⟨0, [2,1,10,3]⟩, ⟨0, [6,5,8,9]⟩]
-
-private def t876 : St :=
-  .finish [⟨0, [1,3,8,9]⟩, ⟨0, [2,1,10,3]⟩, ⟨0, [6,5,4,7]⟩]
-
-private def t877 : St :=
-  .finish [⟨0, [1,3,8,7]⟩, ⟨0, [2,1,10,3]⟩, ⟨0, [6,5,4,9]⟩]
-
-private def t878 : St :=
-  .switch 4 8 3 (fun z => match z.val with | 5 => t875 | 7 => t876 | 9 => t877 | _ => .finish [])
-
-private def t879 : St :=
-  .finish [⟨0, [1,10,3,2]⟩, ⟨0, [3,7,8,9]⟩, ⟨0, [6,5,2,7]⟩]
-
-private def t880 : St :=
-  .finish [⟨0, [1,10,3,2]⟩, ⟨0, [3,1,8,9]⟩, ⟨0, [6,5,2,7]⟩]
-
-private def t881 : St :=
-  .finish [⟨0, [1,3,10,7]⟩, ⟨0, [2,7,8,9]⟩, ⟨0, [3,2,5,6]⟩]
-
-private def t882 : St :=
-  .switch 1 7 2 (fun z => match z.val with | 3 => t879 | 8 => t880 | 10 => t881 | _ => .finish [])
-
-private def t883 : St :=
-  .switch 2 4 0 (fun z => match z.val with | 1 => t874 | 3 => t878 | 5 => t882 | _ => .finish [])
-
-private def t884 : St :=
-  .finish [⟨0, [1,4,5,6]⟩, ⟨0, [3,2,1,7]⟩, ⟨0, [4,7,8,9]⟩]
-
-private def t885 : St :=
-  .finish [⟨0, [3,2,5,6]⟩, ⟨0, [4,1,8,7]⟩, ⟨0, [5,4,8,9]⟩]
-
-private def t886 : St :=
-  .finish [⟨0, [3,2,1,4]⟩, ⟨0, [5,4,8,7]⟩, ⟨0, [6,1,8,9]⟩]
-
-private def t887 : St :=
-  .finish [⟨0, [3,2,1,4]⟩, ⟨0, [5,4,8,7]⟩, ⟨0, [6,5,8,9]⟩]
-
-private def t888 : St :=
-  .switch 1 5 0 (fun z => match z.val with | 2 => t885 | 6 => t886 | 8 => t887 | _ => .finish [])
-
-private def t889 : St :=
-  .finish [⟨0, [1,7,8,9]⟩, ⟨0, [3,2,1,4]⟩, ⟨0, [6,5,4,10]⟩]
-
-private def t890 : St :=
-  .finish [⟨0, [1,4,5,6]⟩, ⟨0, [3,2,1,10]⟩, ⟨0, [4,7,8,9]⟩]
-
-private def t891 : St :=
-  .finish [⟨0, [1,4,5,6]⟩, ⟨0, [3,2,1,10]⟩, ⟨0, [4,10,8,9]⟩]
-
-private def t892 : St :=
-  .switch 7 10 0 (fun z => match z.val with | 1 => t889 | 4 => t890 | 8 => t891 | _ => .finish [])
-
-private def t893 : St :=
-  .finish [⟨0, [2,1,5,4]⟩, ⟨0, [3,1,8,7]⟩, ⟨0, [6,5,8,9]⟩]
-
-private def t894 : St :=
-  .finish [⟨0, [2,1,8,7]⟩, ⟨0, [3,2,5,4]⟩, ⟨0, [6,5,8,9]⟩]
-
-private def t895 : St :=
-  .finish [⟨0, [2,1,5,4]⟩, ⟨0, [3,2,8,7]⟩, ⟨0, [6,5,8,9]⟩]
-
-private def t896 : St :=
-  .switch 1 2 0 (fun z => match z.val with | 3 => t893 | 5 => t894 | 8 => t895 | _ => .finish [])
-
-private def t897 : St :=
-  .finish [⟨0, [1,7,8,9]⟩, ⟨0, [3,2,5,6]⟩, ⟨1, [2,4,5,10]⟩]
-
-private def t898 : St :=
-  .finish [⟨0, [1,7,8,9]⟩, ⟨0, [3,2,4,5]⟩, ⟨1, [2,6,5,10]⟩]
-
-private def t899 : St :=
-  .finish [⟨0, [1,10,5,6]⟩, ⟨0, [3,2,4,5]⟩, ⟨1, [2,9,8,7]⟩]
-
-private def t900 : St :=
-  .switch 0 2 4 (fun z => match z.val with | 5 => t897 | 6 => t898 | 9 => t899 | _ => .finish [])
-
-private def t901 : St :=
-  .finish [⟨0, [1,10,5,6]⟩, ⟨0, [3,2,1,7]⟩, ⟨0, [4,7,8,9]⟩]
-
-private def t902 : St :=
-  .finish [⟨0, [1,10,5,4]⟩, ⟨0, [3,2,1,7]⟩, ⟨0, [6,7,8,9]⟩]
-
-private def t903 : St :=
-  .finish [⟨0, [1,10,5,4]⟩, ⟨0, [3,2,1,7]⟩, ⟨0, [6,5,8,9]⟩]
-
-private def t904 : St :=
-  .finish [⟨0, [1,4,5,6]⟩, ⟨0, [3,2,1,7]⟩, ⟨0, [9,8,7,10]⟩]
-
-private def t905 : St :=
-  .finish [⟨0, [1,7,8,9]⟩, ⟨0, [3,2,1,10]⟩, ⟨0, [6,5,10,7]⟩]
-
-private def t906 : St :=
-  .finish [⟨0, [1,7,8,9]⟩, ⟨0, [3,2,1,10]⟩, ⟨0, [6,5,4,7]⟩]
-
-private def t907 : St :=
-  .switch 4 10 0 (fun z => match z.val with | 1 => t904 | 5 => t905 | 7 => t906 | _ => .finish [])
-
-private def t908 : St :=
-  .switch 5 7 1 (fun z => match z.val with | 0 => t900 | 4 => t901 | 6 => t902 | 8 => t903 | 10 => t907 | _ => .finish [])
-
-private def t909 : St :=
-  .finish [⟨0, [1,11,10,7]⟩, ⟨0, [2,4,5,6]⟩, ⟨0, [3,1,8,9]⟩]
-
-private def t910 : St :=
-  .finish [⟨0, [1,11,10,9]⟩, ⟨0, [2,4,5,6]⟩, ⟨0, [3,1,8,7]⟩]
-
-private def t911 : St :=
-  .finish [⟨0, [1,11,8,7]⟩, ⟨0, [2,4,5,6]⟩, ⟨0, [3,1,8,9]⟩]
-
-private def t912 : St :=
-  .switch 8 10 1 (fun z => match z.val with | 7 => t909 | 9 => t910 | 11 => t911 | _ => .finish [])
-
-private def t913 : St :=
-  .finish [⟨0, [1,11,10,2]⟩, ⟨0, [3,1,8,7]⟩, ⟨0, [6,5,8,9]⟩]
-
-private def t914 : St :=
-  .finish [⟨0, [1,11,10,2]⟩, ⟨0, [3,1,8,9]⟩, ⟨0, [6,5,4,7]⟩]
-
-private def t915 : St :=
-  .finish [⟨0, [1,11,10,2]⟩, ⟨0, [3,1,8,7]⟩, ⟨0, [6,5,4,9]⟩]
-
-private def t916 : St :=
-  .switch 4 8 1 (fun z => match z.val with | 5 => t913 | 7 => t914 | 9 => t915 | _ => .finish [])
-
-private def t917 : St :=
-  .finish [⟨0, [1,10,11,2]⟩, ⟨0, [3,1,8,7]⟩, ⟨0, [6,5,8,9]⟩]
-
-private def t918 : St :=
-  .finish [⟨0, [1,10,11,2]⟩, ⟨0, [3,1,8,9]⟩, ⟨0, [6,5,4,7]⟩]
-
-private def t919 : St :=
-  .finish [⟨0, [1,10,11,2]⟩, ⟨0, [3,1,8,7]⟩, ⟨0, [6,5,4,9]⟩]
-
-private def t920 : St :=
-  .switch 4 8 1 (fun z => match z.val with | 5 => t917 | 7 => t918 | 9 => t919 | _ => .finish [])
-
-private def t921 : St :=
-  .switch 1 2 3 (fun z => match z.val with | 4 => t912 | 10 => t916 | 11 => t920 | _ => .finish [])
-
-private def t922 : St :=
-  .finish [⟨0, [1,11,10,7]⟩, ⟨0, [2,1,8,9]⟩, ⟨0, [3,4,5,6]⟩]
-
-private def t923 : St :=
-  .finish [⟨0, [1,11,10,9]⟩, ⟨0, [2,1,8,7]⟩, ⟨0, [3,4,5,6]⟩]
-
-private def t924 : St :=
-  .finish [⟨0, [1,11,8,7]⟩, ⟨0, [2,1,8,9]⟩, ⟨0, [3,4,5,6]⟩]
-
-private def t925 : St :=
-  .switch 8 10 1 (fun z => match z.val with | 7 => t922 | 9 => t923 | 11 => t924 | _ => .finish [])
-
-private def t926 : St :=
-  .finish [⟨0, [1,11,10,7]⟩, ⟨0, [2,1,8,9]⟩, ⟨0, [3,2,5,6]⟩]
-
-private def t927 : St :=
-  .finish [⟨0, [1,11,10,9]⟩, ⟨0, [2,1,8,7]⟩, ⟨0, [3,2,5,6]⟩]
-
-private def t928 : St :=
-  .finish [⟨0, [1,11,8,7]⟩, ⟨0, [2,1,8,9]⟩, ⟨0, [3,2,5,6]⟩]
-
-private def t929 : St :=
-  .switch 8 10 1 (fun z => match z.val with | 7 => t926 | 9 => t927 | 11 => t928 | _ => .finish [])
-
-private def t930 : St :=
-  .switch 2 4 0 (fun z => match z.val with | 1 => t921 | 3 => t925 | 5 => t929 | _ => .finish [])
-
-private def t931 : St :=
-  .finish [⟨0, [3,2,5,6]⟩, ⟨0, [5,10,11,7]⟩, ⟨0, [9,11,12,10]⟩]
-
-private def t932 : St :=
-  .finish [⟨0, [3,2,5,6]⟩, ⟨0, [5,10,8,9]⟩, ⟨0, [7,11,12,10]⟩]
-
-private def t933 : St :=
-  .finish [⟨0, [3,2,5,6]⟩, ⟨0, [5,10,11,7]⟩, ⟨0, [9,8,12,10]⟩]
-
-private def t934 : St :=
-  .switch 8 11 7 (fun z => match z.val with | 9 => t931 | 10 => t932 | 12 => t933 | _ => .finish [])
-
-private def t935 : St :=
-  .finish [⟨0, [3,2,5,6]⟩, ⟨0, [5,4,8,9]⟩, ⟨0, [7,11,12,10]⟩]
-
-private def t936 : St :=
-  .finish [⟨0, [3,2,5,6]⟩, ⟨0, [5,4,8,7]⟩, ⟨0, [9,11,12,10]⟩]
-
-private def t937 : St :=
-  .finish [⟨0, [3,2,5,6]⟩, ⟨0, [5,4,8,7]⟩, ⟨0, [9,8,12,10]⟩]
-
-private def t938 : St :=
-  .switch 8 11 4 (fun z => match z.val with | 7 => t935 | 9 => t936 | 12 => t937 | _ => .finish [])
-
-private def t939 : St :=
-  .finish [⟨0, [3,2,5,6]⟩, ⟨0, [5,4,8,9]⟩, ⟨0, [7,12,11,10]⟩]
-
-private def t940 : St :=
-  .finish [⟨0, [3,2,5,6]⟩, ⟨0, [5,4,8,7]⟩, ⟨0, [9,12,11,10]⟩]
-
-private def t941 : St :=
-  .finish [⟨0, [3,2,5,6]⟩, ⟨0, [5,4,8,7]⟩, ⟨0, [9,8,11,10]⟩]
-
-private def t942 : St :=
-  .switch 8 12 4 (fun z => match z.val with | 7 => t939 | 9 => t940 | 11 => t941 | _ => .finish [])
-
-private def t943 : St :=
-  .switch 4 10 0 (fun z => match z.val with | 5 => t934 | 11 => t938 | 12 => t942 | _ => .finish [])
-
-private def t944 : St :=
-  .finish [⟨0, [3,2,1,4]⟩, ⟨0, [6,10,11,7]⟩, ⟨0, [9,11,12,10]⟩]
-
-private def t945 : St :=
-  .finish [⟨0, [3,2,1,4]⟩, ⟨0, [6,10,8,9]⟩, ⟨0, [7,11,12,10]⟩]
-
-private def t946 : St :=
-  .finish [⟨0, [3,2,1,4]⟩, ⟨0, [6,10,11,7]⟩, ⟨0, [9,8,12,10]⟩]
-
-private def t947 : St :=
-  .switch 8 11 7 (fun z => match z.val with | 9 => t944 | 10 => t945 | 12 => t946 | _ => .finish [])
-
-private def t948 : St :=
-  .finish [⟨0, [3,2,1,4]⟩, ⟨0, [6,5,8,9]⟩, ⟨0, [7,11,12,10]⟩]
-
-private def t949 : St :=
-  .finish [⟨0, [3,2,1,4]⟩, ⟨0, [6,5,8,7]⟩, ⟨0, [9,11,12,10]⟩]
-
-private def t950 : St :=
-  .finish [⟨0, [3,2,1,4]⟩, ⟨0, [6,5,8,7]⟩, ⟨0, [9,8,12,10]⟩]
-
-private def t951 : St :=
-  .switch 8 11 5 (fun z => match z.val with | 7 => t948 | 9 => t949 | 12 => t950 | _ => .finish [])
-
-private def t952 : St :=
-  .finish [⟨0, [3,2,1,4]⟩, ⟨0, [6,5,8,9]⟩, ⟨0, [7,12,11,10]⟩]
-
-private def t953 : St :=
-  .finish [⟨0, [3,2,1,4]⟩, ⟨0, [6,5,8,7]⟩, ⟨0, [9,12,11,10]⟩]
-
-private def t954 : St :=
-  .finish [⟨0, [3,2,1,4]⟩, ⟨0, [6,5,8,7]⟩, ⟨0, [9,8,11,10]⟩]
-
-private def t955 : St :=
-  .switch 8 12 5 (fun z => match z.val with | 7 => t952 | 9 => t953 | 11 => t954 | _ => .finish [])
-
-private def t956 : St :=
-  .switch 5 10 0 (fun z => match z.val with | 6 => t947 | 11 => t951 | 12 => t955 | _ => .finish [])
-
-private def t957 : St :=
-  .finish [⟨0, [3,2,1,6]⟩, ⟨0, [5,10,11,7]⟩, ⟨0, [9,11,12,10]⟩]
-
-private def t958 : St :=
-  .finish [⟨0, [3,2,1,6]⟩, ⟨0, [5,10,8,9]⟩, ⟨0, [7,11,12,10]⟩]
-
-private def t959 : St :=
-  .finish [⟨0, [3,2,1,6]⟩, ⟨0, [5,10,11,7]⟩, ⟨0, [9,8,12,10]⟩]
-
-private def t960 : St :=
-  .switch 8 11 7 (fun z => match z.val with | 9 => t957 | 10 => t958 | 12 => t959 | _ => .finish [])
-
-private def t961 : St :=
-  .finish [⟨0, [3,2,1,6]⟩, ⟨0, [5,4,8,9]⟩, ⟨0, [7,11,12,10]⟩]
-
-private def t962 : St :=
-  .finish [⟨0, [3,2,1,6]⟩, ⟨0, [5,4,8,7]⟩, ⟨0, [9,11,12,10]⟩]
-
-private def t963 : St :=
-  .finish [⟨0, [3,2,1,6]⟩, ⟨0, [5,4,8,7]⟩, ⟨0, [9,8,12,10]⟩]
-
-private def t964 : St :=
-  .switch 8 11 4 (fun z => match z.val with | 7 => t961 | 9 => t962 | 12 => t963 | _ => .finish [])
-
-private def t965 : St :=
-  .finish [⟨0, [3,2,1,6]⟩, ⟨0, [5,4,8,9]⟩, ⟨0, [7,12,11,10]⟩]
-
-private def t966 : St :=
-  .finish [⟨0, [3,2,1,6]⟩, ⟨0, [5,4,8,7]⟩, ⟨0, [9,12,11,10]⟩]
-
-private def t967 : St :=
-  .finish [⟨0, [3,2,1,6]⟩, ⟨0, [5,4,8,7]⟩, ⟨0, [9,8,11,10]⟩]
-
-private def t968 : St :=
-  .switch 8 12 4 (fun z => match z.val with | 7 => t965 | 9 => t966 | 11 => t967 | _ => .finish [])
-
-private def t969 : St :=
-  .switch 4 10 0 (fun z => match z.val with | 5 => t960 | 11 => t964 | 12 => t968 | _ => .finish [])
-
-private def t970 : St :=
-  .switch 1 5 0 (fun z => match z.val with | 2 => t943 | 4 => t956 | 6 => t969 | _ => .finish [])
-
-def leave0 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(0,7), s(0,8), s(1,2), s(1,4), s(1,6), s(2,3), s(2,4), s(4,5), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins0 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave0 = true :=
-  ⟨t5, by decide⟩
-
-def leave1 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(1,2), s(1,3), s(1,4), s(1,5), s(1,6), s(2,3), s(2,4), s(3,5), s(4,5)] : List (Sym2 (Fin 15)))
-
-theorem wins1 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave1 = true :=
-  ⟨t6, by decide⟩
-
-def leave2 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(1,2), s(1,3), s(1,4), s(1,6), s(1,7), s(2,3), s(2,4), s(3,7), s(4,5)] : List (Sym2 (Fin 15)))
-
-theorem wins2 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave2 = true :=
-  ⟨t7, by decide⟩
-
-def leave3 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(1,2), s(1,4), s(1,6), s(1,7), s(1,8), s(2,3), s(2,4), s(4,5), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins3 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave3 = true :=
-  ⟨t11, by decide⟩
-
-def leave4 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(1,2), s(1,4), s(1,6), s(2,3), s(2,4), s(3,5), s(3,6), s(4,5), s(5,6)] : List (Sym2 (Fin 15)))
-
-theorem wins4 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave4 = true :=
-  ⟨t12, by decide⟩
-
-def leave5 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(1,2), s(1,4), s(1,6), s(2,3), s(2,4), s(3,5), s(3,7), s(4,5), s(5,7)] : List (Sym2 (Fin 15)))
-
-theorem wins5 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave5 = true :=
-  ⟨t13, by decide⟩
-
-def leave6 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(1,2), s(1,4), s(1,6), s(2,3), s(2,4), s(3,7), s(3,8), s(4,5), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins6 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave6 = true :=
-  ⟨t17, by decide⟩
-
-def leave7 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(1,2), s(1,4), s(1,6), s(2,3), s(2,4), s(4,5), s(7,8), s(7,9), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins7 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave7 = true :=
-  ⟨t30, by decide⟩
-
-def leave8 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(0,7), s(0,8), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(6,7), s(6,8)] : List (Sym2 (Fin 15)))
-
-theorem wins8 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave8 = true :=
-  ⟨t34, by decide⟩
-
-def leave9 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(0,8), s(0,9), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(6,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins9 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave9 = true :=
-  ⟨t40, by decide⟩
-
-def leave10 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(1,3), s(1,4), s(2,3), s(2,4), s(3,4), s(4,5), s(4,6), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins10 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave10 = true :=
-  ⟨t41, by decide⟩
-
-def leave11 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(1,3), s(1,5), s(2,3), s(2,4), s(3,5), s(4,5), s(4,6), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins11 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave11 = true :=
-  ⟨t42, by decide⟩
-
-def leave12 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(1,3), s(1,6), s(2,3), s(2,4), s(3,6), s(4,5), s(4,6), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins12 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave12 = true :=
-  ⟨t43, by decide⟩
-
-def leave13 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(1,3), s(1,7), s(2,3), s(2,4), s(3,7), s(4,5), s(4,6), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins13 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave13 = true :=
-  ⟨t44, by decide⟩
-
-def leave14 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(1,3), s(1,8), s(2,3), s(2,4), s(3,8), s(4,5), s(4,6), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins14 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave14 = true :=
-  ⟨t45, by decide⟩
-
-def leave15 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(1,4), s(1,8), s(2,3), s(2,4), s(4,5), s(4,6), s(4,8), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins15 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave15 = true :=
-  ⟨t46, by decide⟩
-
-def leave16 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(1,5), s(1,6), s(2,3), s(2,4), s(4,5), s(4,6), s(5,6), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins16 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave16 = true :=
-  ⟨t47, by decide⟩
-
-def leave17 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(1,5), s(1,7), s(2,3), s(2,4), s(4,5), s(4,6), s(5,7), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins17 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave17 = true :=
-  ⟨t48, by decide⟩
-
-def leave18 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(1,5), s(1,8), s(2,3), s(2,4), s(4,5), s(4,6), s(5,8), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins18 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave18 = true :=
-  ⟨t49, by decide⟩
-
-def leave19 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(1,6), s(1,8), s(2,3), s(2,4), s(4,5), s(4,6), s(6,7), s(6,8)] : List (Sym2 (Fin 15)))
-
-theorem wins19 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave19 = true :=
-  ⟨t50, by decide⟩
-
-def leave20 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(1,7), s(1,8), s(2,3), s(2,4), s(4,5), s(4,6), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins20 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave20 = true :=
-  ⟨t51, by decide⟩
-
-def leave21 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(1,8), s(1,9), s(2,3), s(2,4), s(4,5), s(4,6), s(6,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins21 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave21 = true :=
-  ⟨t55, by decide⟩
-
-def leave22 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(2,5), s(2,6), s(4,5), s(4,6), s(5,6), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins22 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave22 = true :=
-  ⟨t56, by decide⟩
-
-def leave23 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(2,5), s(2,7), s(4,5), s(4,6), s(5,7), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins23 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave23 = true :=
-  ⟨t57, by decide⟩
-
-def leave24 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(2,5), s(2,8), s(4,5), s(4,6), s(5,8), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins24 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave24 = true :=
-  ⟨t58, by decide⟩
-
-def leave25 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(2,6), s(2,8), s(4,5), s(4,6), s(6,7), s(6,8)] : List (Sym2 (Fin 15)))
-
-theorem wins25 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave25 = true :=
-  ⟨t59, by decide⟩
-
-def leave26 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(2,7), s(2,8), s(4,5), s(4,6), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins26 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave26 = true :=
-  ⟨t60, by decide⟩
-
-def leave27 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(2,8), s(2,9), s(4,5), s(4,6), s(6,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins27 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave27 = true :=
-  ⟨t64, by decide⟩
-
-def leave28 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(4,7), s(4,8), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins28 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave28 = true :=
-  ⟨t68, by decide⟩
-
-def leave29 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(4,8), s(4,9), s(6,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins29 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave29 = true :=
-  ⟨t72, by decide⟩
-
-def leave30 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(5,6), s(5,8), s(6,7), s(6,8)] : List (Sym2 (Fin 15)))
-
-theorem wins30 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave30 = true :=
-  ⟨t76, by decide⟩
-
-def leave31 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(5,7), s(5,8), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins31 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave31 = true :=
-  ⟨t80, by decide⟩
-
-def leave32 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(5,8), s(5,9), s(6,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins32 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave32 = true :=
-  ⟨t87, by decide⟩
-
-def leave33 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(6,7), s(6,8), s(6,9), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins33 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave33 = true :=
-  ⟨t94, by decide⟩
-
-def leave34 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(6,7), s(7,8), s(7,9), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins34 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave34 = true :=
-  ⟨t101, by decide⟩
-
-def leave35 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(6,7), s(8,9), s(8,10), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins35 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave35 = true :=
-  ⟨t114, by decide⟩
-
-def leave36 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(0,7), s(0,8), s(1,2), s(2,3), s(2,4), s(2,6), s(2,7), s(4,5), s(4,8)] : List (Sym2 (Fin 15)))
-
-theorem wins36 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave36 = true :=
-  ⟨t118, by decide⟩
-
-def leave37 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(0,8), s(0,9), s(1,2), s(2,3), s(2,4), s(2,6), s(2,7), s(4,5), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins37 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave37 = true :=
-  ⟨t127, by decide⟩
-
-def leave38 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,3), s(1,8), s(2,3), s(2,4), s(2,6), s(2,7), s(3,8), s(4,5)] : List (Sym2 (Fin 15)))
-
-theorem wins38 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave38 = true :=
-  ⟨t128, by decide⟩
-
-def leave39 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,4), s(1,8), s(2,3), s(2,4), s(2,6), s(2,7), s(4,5), s(4,8)] : List (Sym2 (Fin 15)))
-
-theorem wins39 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave39 = true :=
-  ⟨t132, by decide⟩
-
-def leave40 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,8), s(1,9), s(2,3), s(2,4), s(2,6), s(2,7), s(4,5), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins40 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave40 = true :=
-  ⟨t136, by decide⟩
-
-def leave41 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(2,6), s(2,7), s(4,5), s(4,8), s(4,9), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins41 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave41 = true :=
-  ⟨t149, by decide⟩
-
-def leave42 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(2,6), s(2,7), s(4,5), s(8,9), s(8,10), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins42 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave42 = true :=
-  ⟨t168, by decide⟩
-
-def leave43 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(0,8), s(0,9), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(4,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins43 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave43 = true :=
-  ⟨t180, by decide⟩
-
-def leave44 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,3), s(1,4), s(2,3), s(2,4), s(3,4), s(4,5), s(4,6), s(4,7)] : List (Sym2 (Fin 15)))
-
-theorem wins44 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave44 = true :=
-  ⟨t181, by decide⟩
-
-def leave45 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,3), s(1,5), s(2,3), s(2,4), s(3,5), s(4,5), s(4,6), s(4,7)] : List (Sym2 (Fin 15)))
-
-theorem wins45 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave45 = true :=
-  ⟨t182, by decide⟩
-
-def leave46 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,3), s(1,8), s(2,3), s(2,4), s(3,8), s(4,5), s(4,6), s(4,7)] : List (Sym2 (Fin 15)))
-
-theorem wins46 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave46 = true :=
-  ⟨t186, by decide⟩
-
-def leave47 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,4), s(1,8), s(2,3), s(2,4), s(4,5), s(4,6), s(4,7), s(4,8)] : List (Sym2 (Fin 15)))
-
-theorem wins47 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave47 = true :=
-  ⟨t187, by decide⟩
-
-def leave48 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,5), s(1,8), s(2,3), s(2,4), s(4,5), s(4,6), s(4,7), s(5,8)] : List (Sym2 (Fin 15)))
-
-theorem wins48 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave48 = true :=
-  ⟨t188, by decide⟩
-
-def leave49 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,8), s(1,9), s(2,3), s(2,4), s(4,5), s(4,6), s(4,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins49 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave49 = true :=
-  ⟨t195, by decide⟩
-
-def leave50 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(2,5), s(2,8), s(4,5), s(4,6), s(4,7), s(5,8)] : List (Sym2 (Fin 15)))
-
-theorem wins50 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave50 = true :=
-  ⟨t196, by decide⟩
-
-def leave51 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(2,8), s(2,9), s(4,5), s(4,6), s(4,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins51 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave51 = true :=
-  ⟨t200, by decide⟩
-
-def leave52 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(4,7), s(4,8), s(4,9), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins52 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave52 = true :=
-  ⟨t207, by decide⟩
-
-def leave53 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(4,7), s(5,6), s(5,7), s(6,7)] : List (Sym2 (Fin 15)))
-
-theorem wins53 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave53 = true :=
-  ⟨t211, by decide⟩
-
-def leave54 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(4,7), s(5,6), s(5,8), s(6,8)] : List (Sym2 (Fin 15)))
-
-theorem wins54 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave54 = true :=
-  ⟨t215, by decide⟩
-
-def leave55 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(4,7), s(5,8), s(5,9), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins55 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave55 = true :=
-  ⟨t221, by decide⟩
-
-def leave56 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(4,7), s(8,9), s(8,10), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins56 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave56 = true :=
-  ⟨t241, by decide⟩
-
-def leave57 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(0,8), s(0,9), s(1,2), s(2,3), s(2,4), s(4,5), s(5,6), s(5,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins57 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave57 = true :=
-  ⟨t255, by decide⟩
-
-def leave58 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,3), s(1,8), s(2,3), s(2,4), s(3,8), s(4,5), s(5,6), s(5,7)] : List (Sym2 (Fin 15)))
-
-theorem wins58 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave58 = true :=
-  ⟨t259, by decide⟩
-
-def leave59 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,4), s(1,6), s(2,3), s(2,4), s(4,5), s(4,6), s(5,6), s(5,7)] : List (Sym2 (Fin 15)))
-
-theorem wins59 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave59 = true :=
-  ⟨t260, by decide⟩
-
-def leave60 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,4), s(1,8), s(2,3), s(2,4), s(4,5), s(4,8), s(5,6), s(5,7)] : List (Sym2 (Fin 15)))
-
-theorem wins60 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave60 = true :=
-  ⟨t264, by decide⟩
-
-def leave61 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,6), s(1,8), s(2,3), s(2,4), s(4,5), s(5,6), s(5,7), s(6,8)] : List (Sym2 (Fin 15)))
-
-theorem wins61 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave61 = true :=
-  ⟨t265, by decide⟩
-
-def leave62 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(1,8), s(1,9), s(2,3), s(2,4), s(4,5), s(5,6), s(5,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins62 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave62 = true :=
-  ⟨t269, by decide⟩
-
-def leave63 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(2,5), s(2,8), s(4,5), s(5,6), s(5,7), s(5,8)] : List (Sym2 (Fin 15)))
-
-theorem wins63 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave63 = true :=
-  ⟨t270, by decide⟩
-
-def leave64 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(2,8), s(2,9), s(4,5), s(5,6), s(5,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins64 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave64 = true :=
-  ⟨t277, by decide⟩
-
-def leave65 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(4,8), s(4,9), s(5,6), s(5,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins65 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave65 = true :=
-  ⟨t290, by decide⟩
-
-def leave66 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(4,5), s(5,6), s(5,7), s(8,9), s(8,10), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins66 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave66 = true :=
-  ⟨t309, by decide⟩
-
-def leave67 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(0,9), s(1,2), s(2,3), s(2,4), s(4,5), s(4,9), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins67 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave67 = true :=
-  ⟨t316, by decide⟩
-
-def leave68 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,7), s(0,8), s(0,9), s(1,2), s(2,3), s(2,4), s(4,5), s(6,7), s(7,8), s(7,9)] : List (Sym2 (Fin 15)))
-
-theorem wins68 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave68 = true :=
-  ⟨t328, by decide⟩
-
-def leave69 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(0,9), s(0,10), s(1,2), s(2,3), s(2,4), s(4,5), s(6,7), s(7,8), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins69 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave69 = true :=
-  ⟨t339, by decide⟩
-
-def leave70 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,3), s(1,4), s(2,3), s(2,4), s(3,4), s(4,5), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins70 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave70 = true :=
-  ⟨t343, by decide⟩
-
-def leave71 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,3), s(1,5), s(2,3), s(2,4), s(3,5), s(4,5), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins71 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave71 = true :=
-  ⟨t347, by decide⟩
-
-def leave72 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,3), s(1,6), s(2,3), s(2,4), s(3,6), s(4,5), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins72 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave72 = true :=
-  ⟨t348, by decide⟩
-
-def leave73 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,3), s(1,7), s(2,3), s(2,4), s(3,7), s(4,5), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins73 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave73 = true :=
-  ⟨t349, by decide⟩
-
-def leave74 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,3), s(1,9), s(2,3), s(2,4), s(3,9), s(4,5), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins74 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave74 = true :=
-  ⟨t353, by decide⟩
-
-def leave75 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,4), s(1,6), s(2,3), s(2,4), s(4,5), s(4,6), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins75 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave75 = true :=
-  ⟨t354, by decide⟩
-
-def leave76 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,4), s(1,7), s(2,3), s(2,4), s(4,5), s(4,7), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins76 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave76 = true :=
-  ⟨t355, by decide⟩
-
-def leave77 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,4), s(1,9), s(2,3), s(2,4), s(4,5), s(4,9), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins77 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave77 = true :=
-  ⟨t358, by decide⟩
-
-def leave78 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,5), s(1,6), s(2,3), s(2,4), s(4,5), s(5,6), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins78 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave78 = true :=
-  ⟨t359, by decide⟩
-
-def leave79 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,5), s(1,7), s(2,3), s(2,4), s(4,5), s(5,7), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins79 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave79 = true :=
-  ⟨t360, by decide⟩
-
-def leave80 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,5), s(1,9), s(2,3), s(2,4), s(4,5), s(5,9), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins80 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave80 = true :=
-  ⟨t364, by decide⟩
-
-def leave81 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,6), s(1,9), s(2,3), s(2,4), s(4,5), s(6,7), s(6,9), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins81 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave81 = true :=
-  ⟨t365, by decide⟩
-
-def leave82 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,7), s(1,9), s(2,3), s(2,4), s(4,5), s(6,7), s(7,8), s(7,9)] : List (Sym2 (Fin 15)))
-
-theorem wins82 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave82 = true :=
-  ⟨t366, by decide⟩
-
-def leave83 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(1,9), s(1,10), s(2,3), s(2,4), s(4,5), s(6,7), s(7,8), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins83 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave83 = true :=
-  ⟨t370, by decide⟩
-
-def leave84 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(2,5), s(2,9), s(4,5), s(5,9), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins84 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave84 = true :=
-  ⟨t374, by decide⟩
-
-def leave85 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(2,6), s(2,9), s(4,5), s(6,7), s(6,9), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins85 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave85 = true :=
-  ⟨t375, by decide⟩
-
-def leave86 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(2,7), s(2,9), s(4,5), s(6,7), s(7,8), s(7,9)] : List (Sym2 (Fin 15)))
-
-theorem wins86 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave86 = true :=
-  ⟨t376, by decide⟩
-
-def leave87 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(2,9), s(2,10), s(4,5), s(6,7), s(7,8), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins87 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave87 = true :=
-  ⟨t380, by decide⟩
-
-def leave88 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(4,5), s(4,6), s(4,9), s(6,7), s(6,9), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins88 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave88 = true :=
-  ⟨t384, by decide⟩
-
-def leave89 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(4,5), s(4,7), s(4,9), s(6,7), s(7,8), s(7,9)] : List (Sym2 (Fin 15)))
-
-theorem wins89 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave89 = true :=
-  ⟨t388, by decide⟩
-
-def leave90 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(4,5), s(4,9), s(4,10), s(6,7), s(7,8), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins90 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave90 = true :=
-  ⟨t401, by decide⟩
-
-def leave91 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(4,5), s(5,6), s(5,9), s(6,7), s(6,9), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins91 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave91 = true :=
-  ⟨t405, by decide⟩
-
-def leave92 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(4,5), s(5,7), s(5,9), s(6,7), s(7,8), s(7,9)] : List (Sym2 (Fin 15)))
-
-theorem wins92 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave92 = true :=
-  ⟨t409, by decide⟩
-
-def leave93 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(4,5), s(5,9), s(5,10), s(6,7), s(7,8), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins93 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave93 = true :=
-  ⟨t422, by decide⟩
-
-def leave94 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(4,5), s(6,7), s(6,8), s(6,9), s(7,8), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins94 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave94 = true :=
-  ⟨t426, by decide⟩
-
-def leave95 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(4,5), s(6,7), s(6,9), s(6,10), s(7,8), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins95 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave95 = true :=
-  ⟨t432, by decide⟩
-
-def leave96 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(4,5), s(6,7), s(7,8), s(7,9), s(7,10), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins96 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave96 = true :=
-  ⟨t438, by decide⟩
-
-def leave97 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(4,5), s(6,7), s(7,8), s(9,10), s(9,11), s(10,11)] : List (Sym2 (Fin 15)))
-
-theorem wins97 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave97 = true :=
-  ⟨t450, by decide⟩
-
-def leave98 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(0,7), s(0,8), s(1,2), s(2,3), s(2,4), s(2,5), s(2,6), s(2,7), s(2,8)] : List (Sym2 (Fin 15)))
-
-theorem wins98 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave98 = true :=
-  ⟨t471, by decide⟩
-
-def leave99 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,7), s(0,8), s(0,9), s(1,2), s(2,3), s(2,4), s(2,5), s(2,6), s(2,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins99 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave99 = true :=
-  ⟨t492, by decide⟩
-
-def leave100 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,7), s(1,2), s(1,3), s(1,8), s(2,3), s(2,4), s(2,5), s(2,6), s(2,7), s(3,8)] : List (Sym2 (Fin 15)))
-
-theorem wins100 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave100 = true :=
-  ⟨t496, by decide⟩
-
-def leave101 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,7), s(1,2), s(1,8), s(1,9), s(2,3), s(2,4), s(2,5), s(2,6), s(2,7), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins101 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave101 = true :=
-  ⟨t519, by decide⟩
-
-def leave102 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,7), s(1,2), s(2,3), s(2,4), s(2,5), s(2,6), s(2,7), s(8,9), s(8,10), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins102 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave102 = true :=
-  ⟨t607, by decide⟩
-
-def leave103 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(0,9), s(1,2), s(2,3), s(2,4), s(2,5), s(2,9), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins103 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave103 = true :=
-  ⟨t628, by decide⟩
-
-def leave104 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,7), s(0,8), s(0,9), s(1,2), s(2,3), s(2,4), s(2,5), s(6,7), s(7,8), s(7,9)] : List (Sym2 (Fin 15)))
-
-theorem wins104 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave104 = true :=
-  ⟨t641, by decide⟩
-
-def leave105 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(0,9), s(0,10), s(1,2), s(2,3), s(2,4), s(2,5), s(6,7), s(7,8), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins105 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave105 = true :=
-  ⟨t662, by decide⟩
-
-def leave106 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(1,2), s(1,3), s(1,7), s(2,3), s(2,4), s(2,5), s(3,7), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins106 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave106 = true :=
-  ⟨t666, by decide⟩
-
-def leave107 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(1,2), s(1,3), s(1,9), s(2,3), s(2,4), s(2,5), s(3,9), s(6,7), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins107 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave107 = true :=
-  ⟨t670, by decide⟩
-
-def leave108 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(1,2), s(1,6), s(1,9), s(2,3), s(2,4), s(2,5), s(6,7), s(6,9), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins108 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave108 = true :=
-  ⟨t674, by decide⟩
-
-def leave109 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(1,2), s(1,7), s(1,9), s(2,3), s(2,4), s(2,5), s(6,7), s(7,8), s(7,9)] : List (Sym2 (Fin 15)))
-
-theorem wins109 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave109 = true :=
-  ⟨t681, by decide⟩
-
-def leave110 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(1,2), s(1,9), s(1,10), s(2,3), s(2,4), s(2,5), s(6,7), s(7,8), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins110 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave110 = true :=
-  ⟨t702, by decide⟩
-
-def leave111 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(2,5), s(2,6), s(2,9), s(6,7), s(6,9), s(7,8)] : List (Sym2 (Fin 15)))
-
-theorem wins111 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave111 = true :=
-  ⟨t711, by decide⟩
-
-def leave112 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(2,5), s(2,7), s(2,9), s(6,7), s(7,8), s(7,9)] : List (Sym2 (Fin 15)))
-
-theorem wins112 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave112 = true :=
-  ⟨t715, by decide⟩
-
-def leave113 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(2,5), s(2,9), s(2,10), s(6,7), s(7,8), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins113 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave113 = true :=
-  ⟨t725, by decide⟩
-
-def leave114 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(2,5), s(6,7), s(6,8), s(6,9), s(7,8), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins114 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave114 = true :=
-  ⟨t738, by decide⟩
-
-def leave115 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(2,5), s(6,7), s(6,9), s(6,10), s(7,8), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins115 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave115 = true :=
-  ⟨t759, by decide⟩
-
-def leave116 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(2,5), s(6,7), s(7,8), s(7,9), s(7,10), s(9,10)] : List (Sym2 (Fin 15)))
-
-theorem wins116 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave116 = true :=
-  ⟨t780, by decide⟩
-
-def leave117 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,5), s(0,6), s(0,8), s(1,2), s(2,3), s(2,4), s(2,5), s(6,7), s(7,8), s(9,10), s(9,11), s(10,11)] : List (Sym2 (Fin 15)))
-
-theorem wins117 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave117 = true :=
-  ⟨t820, by decide⟩
-
-def leave118 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,2), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(0,10), s(1,2), s(2,3), s(2,10), s(4,5), s(5,6), s(7,8), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins118 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave118 = true :=
-  ⟨t841, by decide⟩
-
-def leave119 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(0,10), s(0,11), s(1,2), s(2,3), s(4,5), s(5,6), s(7,8), s(8,9), s(10,11)] : List (Sym2 (Fin 15)))
-
-theorem wins119 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave119 = true :=
-  ⟨t870, by decide⟩
-
-def leave120 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(1,2), s(1,3), s(1,10), s(2,3), s(3,10), s(4,5), s(5,6), s(7,8), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins120 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave120 = true :=
-  ⟨t883, by decide⟩
-
-def leave121 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(1,2), s(1,4), s(1,7), s(2,3), s(4,5), s(4,7), s(5,6), s(7,8), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins121 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave121 = true :=
-  ⟨t884, by decide⟩
-
-def leave122 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(1,2), s(1,4), s(1,8), s(2,3), s(4,5), s(4,8), s(5,6), s(7,8), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins122 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave122 = true :=
-  ⟨t888, by decide⟩
-
-def leave123 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(1,2), s(1,4), s(1,10), s(2,3), s(4,5), s(4,10), s(5,6), s(7,8), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins123 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave123 = true :=
-  ⟨t892, by decide⟩
-
-def leave124 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(1,2), s(1,5), s(1,8), s(2,3), s(4,5), s(5,6), s(5,8), s(7,8), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins124 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave124 = true :=
-  ⟨t896, by decide⟩
-
-def leave125 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(1,2), s(1,5), s(1,10), s(2,3), s(4,5), s(5,6), s(5,10), s(7,8), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins125 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave125 = true :=
-  ⟨t908, by decide⟩
-
-def leave126 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(1,2), s(1,10), s(1,11), s(2,3), s(4,5), s(5,6), s(7,8), s(8,9), s(10,11)] : List (Sym2 (Fin 15)))
-
-theorem wins126 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave126 = true :=
-  ⟨t930, by decide⟩
-
-def leave127 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(1,2), s(2,3), s(2,5), s(2,8), s(4,5), s(5,6), s(5,8), s(7,8), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins127 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave127 = true :=
-  ⟨t837, by decide⟩
-
-def leave128 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(1,2), s(2,3), s(2,5), s(2,10), s(4,5), s(5,6), s(5,10), s(7,8), s(8,9)] : List (Sym2 (Fin 15)))
-
-theorem wins128 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave128 = true :=
-  ⟨t840, by decide⟩
-
-def leave129 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(1,2), s(2,3), s(2,10), s(2,11), s(4,5), s(5,6), s(7,8), s(8,9), s(10,11)] : List (Sym2 (Fin 15)))
-
-theorem wins129 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave129 = true :=
-  ⟨t869, by decide⟩
-
-def leave130 : Multiset (Sym2 (Fin 15)) :=
-  ([s(0,1), s(0,3), s(0,4), s(0,6), s(0,7), s(0,9), s(1,2), s(2,3), s(4,5), s(5,6), s(7,8), s(8,9), s(10,11), s(10,12), s(11,12)] : List (Sym2 (Fin 15)))
-
-theorem wins130 : ∃ s : Strategy 15, s.check (5 ::ₘ 5 ::ₘ 5 ::ₘ 0) leave130 = true :=
-  ⟨t970, by decide⟩
-
-end OMA.AlspachSwitch.ThreeFivesCertificates
-
-namespace OMA.AlspachSwitch
-
-open Multiset
-
-open TwoFivesCertificates in
-def twoFivesBook : List (Certified 15 (5 ::ₘ 5 ::ₘ 0)) :=
-  [⟨leave0,wins0⟩, ⟨leave1,wins1⟩, ⟨leave2,wins2⟩, ⟨leave3,wins3⟩,
-   ⟨leave4,wins4⟩, ⟨leave5,wins5⟩, ⟨leave6,wins6⟩, ⟨leave7,wins7⟩,
-   ⟨leave8,wins8⟩, ⟨leave9,wins9⟩, ⟨leave10,wins10⟩, ⟨leave11,wins11⟩,
-   ⟨leave12,wins12⟩]
-
-open ThreeFivesCertificates in
-def threeFivesBook : List (Certified 15 (5 ::ₘ 5 ::ₘ 5 ::ₘ 0)) :=
-  [⟨leave0,wins0⟩, ⟨leave1,wins1⟩, ⟨leave2,wins2⟩, ⟨leave3,wins3⟩,
-   ⟨leave4,wins4⟩, ⟨leave5,wins5⟩, ⟨leave6,wins6⟩, ⟨leave7,wins7⟩,
-   ⟨leave8,wins8⟩, ⟨leave9,wins9⟩, ⟨leave10,wins10⟩, ⟨leave11,wins11⟩,
-   ⟨leave12,wins12⟩, ⟨leave13,wins13⟩, ⟨leave14,wins14⟩, ⟨leave15,wins15⟩,
-   ⟨leave16,wins16⟩, ⟨leave17,wins17⟩, ⟨leave18,wins18⟩, ⟨leave19,wins19⟩,
-   ⟨leave20,wins20⟩, ⟨leave21,wins21⟩, ⟨leave22,wins22⟩, ⟨leave23,wins23⟩,
-   ⟨leave24,wins24⟩, ⟨leave25,wins25⟩, ⟨leave26,wins26⟩, ⟨leave27,wins27⟩,
-   ⟨leave28,wins28⟩, ⟨leave29,wins29⟩, ⟨leave30,wins30⟩, ⟨leave31,wins31⟩,
-   ⟨leave32,wins32⟩, ⟨leave33,wins33⟩, ⟨leave34,wins34⟩, ⟨leave35,wins35⟩,
-   ⟨leave36,wins36⟩, ⟨leave37,wins37⟩, ⟨leave38,wins38⟩, ⟨leave39,wins39⟩,
-   ⟨leave40,wins40⟩, ⟨leave41,wins41⟩, ⟨leave42,wins42⟩, ⟨leave43,wins43⟩,
-   ⟨leave44,wins44⟩, ⟨leave45,wins45⟩, ⟨leave46,wins46⟩, ⟨leave47,wins47⟩,
-   ⟨leave48,wins48⟩, ⟨leave49,wins49⟩, ⟨leave50,wins50⟩, ⟨leave51,wins51⟩,
-   ⟨leave52,wins52⟩, ⟨leave53,wins53⟩, ⟨leave54,wins54⟩, ⟨leave55,wins55⟩,
-   ⟨leave56,wins56⟩, ⟨leave57,wins57⟩, ⟨leave58,wins58⟩, ⟨leave59,wins59⟩,
-   ⟨leave60,wins60⟩, ⟨leave61,wins61⟩, ⟨leave62,wins62⟩, ⟨leave63,wins63⟩,
-   ⟨leave64,wins64⟩, ⟨leave65,wins65⟩, ⟨leave66,wins66⟩, ⟨leave67,wins67⟩,
-   ⟨leave68,wins68⟩, ⟨leave69,wins69⟩, ⟨leave70,wins70⟩, ⟨leave71,wins71⟩,
-   ⟨leave72,wins72⟩, ⟨leave73,wins73⟩, ⟨leave74,wins74⟩, ⟨leave75,wins75⟩,
-   ⟨leave76,wins76⟩, ⟨leave77,wins77⟩, ⟨leave78,wins78⟩, ⟨leave79,wins79⟩,
-   ⟨leave80,wins80⟩, ⟨leave81,wins81⟩, ⟨leave82,wins82⟩, ⟨leave83,wins83⟩,
-   ⟨leave84,wins84⟩, ⟨leave85,wins85⟩, ⟨leave86,wins86⟩, ⟨leave87,wins87⟩,
-   ⟨leave88,wins88⟩, ⟨leave89,wins89⟩, ⟨leave90,wins90⟩, ⟨leave91,wins91⟩,
-   ⟨leave92,wins92⟩, ⟨leave93,wins93⟩, ⟨leave94,wins94⟩, ⟨leave95,wins95⟩,
-   ⟨leave96,wins96⟩, ⟨leave97,wins97⟩, ⟨leave98,wins98⟩, ⟨leave99,wins99⟩,
-   ⟨leave100,wins100⟩, ⟨leave101,wins101⟩, ⟨leave102,wins102⟩, ⟨leave103,wins103⟩,
-   ⟨leave104,wins104⟩, ⟨leave105,wins105⟩, ⟨leave106,wins106⟩, ⟨leave107,wins107⟩,
-   ⟨leave108,wins108⟩, ⟨leave109,wins109⟩, ⟨leave110,wins110⟩, ⟨leave111,wins111⟩,
-   ⟨leave112,wins112⟩, ⟨leave113,wins113⟩, ⟨leave114,wins114⟩, ⟨leave115,wins115⟩,
-   ⟨leave116,wins116⟩, ⟨leave117,wins117⟩, ⟨leave118,wins118⟩, ⟨leave119,wins119⟩,
-   ⟨leave120,wins120⟩, ⟨leave121,wins121⟩, ⟨leave122,wins122⟩, ⟨leave123,wins123⟩,
-   ⟨leave124,wins124⟩, ⟨leave125,wins125⟩, ⟨leave126,wins126⟩, ⟨leave127,wins127⟩,
-   ⟨leave128,wins128⟩, ⟨leave129,wins129⟩, ⟨leave130,wins130⟩]
-
-def TwoFivesCoverage := covers twoFivesBook [4,3,3]
-  [[true,true,false],[false,true,true],[true,true,true]]
-
-def ThreeFivesCoverage := covers threeFivesBook [4,4,4,3]
-  [[true,true,true,false],[true,true,true,true]]
-
-theorem twoFivesFinite_of_coverage (h : TwoFivesCoverage) : TwoFivesFinite :=
-  accepts_of_covers twoFivesBook h
-
-theorem threeFivesFinite_of_coverage (h : ThreeFivesCoverage) : ThreeFivesFinite :=
-  accepts_of_covers threeFivesBook h
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch.Coverage
-
-open Multiset
-
-abbrev V := Fin 15
-abbrev Edges := Multiset (Sym2 V)
-abbrev rename (E : Edges) (f : V → V) := E.map (Sym2.map f)
-
-def Simple (E : Edges) := E.Nodup ∧ ∀ e ∈ E, ¬e.IsDiag
-
-instance (E : Edges) : Decidable (Simple E) := by unfold Simple; infer_instance
-
-theorem simple_preimage {E : Edges} (f : V → V) (ok : Simple (rename E f)) : Simple E :=
-  ⟨ok.1.of_map _, fun _ he hd => ok.2 _ (Multiset.mem_map_of_mem _ he) hd.map⟩
-
-def Represented {m} (B : List (Certified 15 m)) (E : Edges) :=
-  ∃ c ∈ B, ∃ f : V ↪ V, E = rename c.val f
-
-def Closed {m} (B : List (Certified 15 m)) (E : Edges) :=
-  ∀ f : V → V, Simple (rename E f) → Represented B (rename E f)
-
-def merge (i j x : V) := if x = j then i else x
-
-def decode (w : ℕ) (x : V) : V := ⟨(w / 16 ^ x.val % 16) % 15, Nat.mod_lt _ (by decide)⟩
-
-abbrev Child {m} (B : List (Certified 15 m)) := {E : Edges // Closed B E} × ℕ
-
-def checkChild {m} {B : List (Certified 15 m)} (E : Edges) : Option (Child B) → Bool
-  | none => false
-  | some (child,w) => decide (E = rename child.val (decode w))
-
-theorem rename_twice (E : Edges) (f g : V → V) :
-    rename (rename E f) g = rename E (g ∘ f) := by
-  simp only [rename, Multiset.map_map, Function.comp_def, Sym2.map_map]
-
-def bounded (k : ℕ) (E : Edges) := ∀ e ∈ E, ∀ x : V, x ∈ e → x.val < k
-
-instance (k : ℕ) (E : Edges) : Decidable (bounded k E) := by unfold bounded; infer_instance
-
-theorem close_step {m} {B : List (Certified 15 m)} {E : Edges}
-    (c : Certified 15 m) (hc : c ∈ B) (ec : c.val = E)
-    (k : ℕ) (hk : k ≤ 15) (hb : bounded k E)
-    (row : Fin k → Fin k → Option (Child B))
-    (ok : ∀ i j : Fin k, i < j →
-      let F := rename E (merge (i.castLE hk) (j.castLE hk))
-      Simple F → checkChild F (row i j) = true) : Closed B E := by
-  intro f simple
-  let g (i : Fin k) := f (i.castLE hk)
-  by_cases inj : Function.Injective g
-  · obtain ⟨σ,hσ⟩ := Equiv.Perm.exists_extending_pair (Fin.castLE hk) g
-      (Fin.castLE_injective hk) inj
-    refine ⟨c,hc,σ.toEmbedding,?_⟩
-    rw [ec]
-    apply Multiset.map_congr rfl
-    intro e he
-    apply Sym2.map_congr
-    intro v hv
-    exact (hσ ⟨v.val,hb e he v hv⟩).symm
-  · have pair : ∃ i j : Fin k, i < j ∧ g i = g j := by
-      simp only [Function.Injective] at inj
-      push Not at inj
-      obtain ⟨i,j,eq,ne⟩ := inj
-      rcases lt_or_gt_of_ne ne with h|h
-      · exact ⟨i,j,h,eq⟩
-      · exact ⟨j,i,h,eq.symm⟩
-    obtain ⟨i,j,hij,h⟩ := pair
-    let F := rename E (merge (i.castLE hk) (j.castLE hk))
-    have same : rename F f = rename E f := by
-      rw [rename_twice]
-      congr 1
-      funext x
-      by_cases eq : x = j.castLE hk
-      · subst x; simpa [merge,g] using h
-      · simp [merge,eq]
-    have hs : Simple (rename F f) := same.symm ▸ simple
-    have hit := ok i j hij (simple_preimage f hs)
-    cases hr : row i j with
-    | none => simp [hr,checkChild] at hit
-    | some p =>
-      obtain ⟨child,w⟩ := p
-      have he : F = rename child.val (decode w) := of_decide_eq_true (by simpa only [hr,checkChild] using hit)
-      rw [he,rename_twice] at hs same
-      exact same ▸ child.property _ hs
-
-end OMA.AlspachSwitch.Coverage
-
-namespace OMA.AlspachSwitch.Coverage
-
-abbrev Pairs := List (V × V)
-def ed (p : V × V) : Sym2 V := s(p.1,p.2)
-def graph (L : Pairs) : Edges := ↑(L.map ed)
-def pairMap (f : V → V) (p : V × V) : V × V :=
-  let x := f p.1
-  let y := f p.2
-  if x ≤ y then (x,y) else (y,x)
-
-private theorem ed_pairMap (f : V → V) (p : V × V) : ed (pairMap f p) = (ed p).map f := by
-  rcases p with ⟨a,b⟩
-  simp only [pairMap,ed,Sym2.map_mk]
-  split <;> first | rfl | exact Sym2.eq_swap
-
-private theorem graph_map (f : V → V) (L : Pairs) :
-    graph (L.map (pairMap f)) = rename (graph L) f := by
-  simp only [graph,List.map_map,rename,Multiset.map_coe]
-  simp [Function.comp_def,ed_pairMap]
-
-def simpleTest (L : Pairs) := L.all (fun p => p.1 != p.2) && decide L.Nodup
-
-private theorem simpleTest_of (L : Pairs) (h : Simple (graph L)) : simpleTest L = true := by
-  apply Bool.and_eq_true_iff.mpr
-  refine ⟨List.all_eq_true.mpr ?_,decide_eq_true (List.Nodup.of_map ed h.1)⟩
-  intro p hp
-  apply bne_iff_ne.mpr
-  exact h.2 (ed p) (List.mem_map_of_mem hp)
-
-abbrev RawChild {m} (B : List (Certified 15 m)) := {L : Pairs // Closed B (graph L)} × ℕ
-
-def verifyRow {m} {B : List (Certified 15 m)} (L : Pairs) (k : ℕ)
-    (row : ℕ → ℕ → Option (RawChild B)) : Bool :=
-  (List.range k).all fun j => (List.range j).all fun i =>
-    let Q := L.map (pairMap (merge (Fin.ofNat 15 i) (Fin.ofNat 15 j)))
-    !simpleTest Q || match row i j with
-      | none => false
-      | some (child,w) => Q.isPerm (child.val.map (pairMap (decode w)))
-
-theorem raw_step {m} {B : List (Certified 15 m)} (c : Certified 15 m) (hc : c ∈ B)
-    (L : Pairs) (ec : c.val = graph L)
-    (k : ℕ) (hk : k ≤ 15) (bound : L.all (fun p => p.1.val < k && p.2.val < k) = true)
-    (row : ℕ → ℕ → Option (RawChild B)) (ok : verifyRow L k row = true) : Closed B (graph L) := by
-  let convert (p : RawChild B) : Child B := (⟨_,p.1.property⟩,p.2)
-  apply close_step c hc ec k hk _ (fun i j => (row i.val j.val).map convert)
-  · intro i j hij F hs
-    have hj := List.all_eq_true.mp ok j.val (List.mem_range.mpr j.isLt)
-    have hit := List.all_eq_true.mp hj i.val (List.mem_range.mpr hij)
-    have hcast (a : Fin k) : Fin.ofNat 15 a.val = a.castLE hk := Fin.ext (Nat.mod_eq_of_lt (lt_of_lt_of_le a.isLt hk))
-    simp only [hcast] at hit
-    let Q := L.map (pairMap (merge (i.castLE hk) (j.castLE hk)))
-    have ge : graph Q = F := graph_map .. 
-    have valid := simpleTest_of Q (ge.symm ▸ hs)
-    change (!simpleTest Q || _) = true at hit
-    simp only [valid,Bool.not_true,Bool.false_or] at hit
-    cases hrow : row i.val j.val with
-    | none => simp [hrow] at hit
-    | some p =>
-      obtain ⟨child,w⟩ := p
-      simp only [hrow] at hit
-      simp only [Option.map_some,convert,checkChild,decide_eq_true_eq]
-      rw [← ge,← graph_map]
-      exact Quot.sound ((List.isPerm_iff.mp hit).map _)
-  · intro e he x hx
-    obtain ⟨p,hp,rfl⟩ := List.mem_map.mp (show e ∈ L.map ed from he)
-    have h := Bool.and_eq_true_iff.mp (List.all_eq_true.mp bound p hp)
-    rcases Sym2.mem_iff.mp hx with h'|h' <;> subst x
-    · exact of_decide_eq_true h.1
-    · exact of_decide_eq_true h.2
-
-end OMA.AlspachSwitch.Coverage
-
-namespace OMA.AlspachSwitch.Coverage
-
-open Multiset
-
-private theorem simple_words (ps : List (Word V)) (valid : ps.all Word.valid = true)
-    (nd : (wordEdges ps).Nodup) : Simple (wordEdges ps) := by
-  refine ⟨nd,?_⟩
-  clear nd
-  induction ps with
-  | nil => simp [wordEdges]
-  | cons p ps ih =>
-    obtain ⟨hp,hs⟩ := Bool.and_eq_true_iff.mp valid
-    obtain ⟨C,_,eq⟩ := realize_polygon p.first p.rest (of_decide_eq_true hp).1 (of_decide_eq_true hp).2
-    change ∀ e ∈ p.edges + wordEdges ps, ¬ e.IsDiag
-    intro e he
-    rcases Multiset.mem_add.mp he with h|h
+      obtain ⟨z,rfl⟩ := C
+      have L : Ã u v z E = 1 := (ď f u v z E).symm.trans G
+      rw [show F.map (Ü (f u) (f v) (f w) (f z)) = _ from ĭ f u v w z E]
+      exact ih z _ (D.2 z (λ e => H (Ὣ f e)) L)
+    let B (x : ᾕ l) := if h : x ≠ f w ∧ Ã (f u) (f v) x F = 1 then
+      (A x h.1 h.2).choose else Ñ.Ὄ []
+    refine ⟨.Ὅ (f u) (f v) (f w) B, ?_⟩
+    simp only [Ñ.ὅ, ᾐ, ᾔ]
+    refine ⟨⟨λ h => D.1.1 (f.injective h), (ď ..).trans D.1.2⟩, ?_⟩
+    intro x h G
+    simpa only [B, dif_pos (show x ≠ f w ∧ Ã (f u) (f v) x F = 1 from ⟨h,G⟩)]
+      using (A x h G).choose_spec
+abbrev þ (k : ℕ) (m : Ὓ ℕ) :=
+  {E : Ὓ (὞ (ᾕ k)) // ∃ s : Ñ k, s.ὅ m E = true}
+def Ἓ {k : ℕ} {m : Ὓ ℕ} (x : Ὕ (þ k m))
+    (z : Ὕ ℕ) (j : Ὕ (Ὕ ὠ)) : Prop :=
+  ∀ (q : Ὕ (Ú (ᾕ k))) (v : ᾕ k), (q.map λ p => p.ὃ.length + 1) = z →
+    q.all Ú.ὄ = true → Ń q v ∈ j → (Ù q).Nodup →
+    ∃ c ∈ x, ∃ f : ᾕ k ↪ ᾕ k, Ù q = c.val.map (Sym2.map f)
+lemma ī {k : ℕ} {m src allowed} (g : Ὕ (þ k m))
+    (h : Ἓ g src allowed) : Ξ (k := k) src allowed m := by
+  intro j v A q z C
+  obtain ⟨c,_,f,B⟩ := h j v A q z C
+  obtain ⟨s,u⟩ := c.property
+  rw [B]
+  exact s.ἲ f m c.val u
+lemma Ŗ : ∀ a b c : ᾕ 8, a < b → b < c → (Ð a b c).Nodup →
+    ∃ s : Ñ 8, s.ὅ (4 ::ₘ 5 ::ₘ 0) (Ð a b c) = true := by
+  intro a b c q k g
+  obtain ⟨f, h|h|h|h⟩ := ἖ a b c q k g
+  · rw [h]; exact Ἀ.ἲ ⟨ϥ a b c, f⟩ _ _ Ἒ
+  · rw [h]; exact ἇ.ἲ ⟨ϥ a b c, f⟩ _ _ Ἑ
+  · rw [h]; exact ἆ.ἲ ⟨ϥ a b c, f⟩ _ _ Ἐ
+  · rw [h]; exact ἅ.ἲ ⟨ϥ a b c, f⟩ _ _ ἗
+lemma ų {n : ℕ} (j : 15 ≤ n) (P : Ì (ᾕ n)) (A B C : Ë n)
+    (u : ᾕ n) (f : Ø (A ::ₘ B ::ₘ C ::ₘ P))
+    (E : A.length = 3) (D : B.length = 3) (z : C.length = 3)
+    (q : u ∈ Á A) (k : u ∈ Á B) : Õ n (4 ::ₘ 5 ::ₘ lengths P) := by
+  obtain ⟨Q, v, w⟩ := Ε j P A B C u ((Í _).mp f) E D z
+    (ὺ (ᾆ.mp q))
+    (ὺ (ᾆ.mp k)) Ŗ
+  exact ⟨Q, (Í _).mpr v, w⟩
+structure ū (n : ℕ) : Prop where
+  Ἱ (P : Ὓ (Ë n)) (a b : Ë n) :
+    Ø (a ::ₘ b ::ₘ P) → a.length + 2 ≤ b.length →
+    2 ≤ (Á a ∩ Á b).card →
+    Õ n ((a.length + 1) ::ₘ (b.length - 1) ::ₘ lengths P)
+  ἵ (r : Ὓ ℕ) (a b : ℕ) :
+    3 ≤ a → 3 + a ≤ b → b < n → 3 + a + b ≤ n + 1 →
+    Õ n (3 ::ₘ a ::ₘ b ::ₘ r) → Õ n ((3 + a) ::ₘ b ::ₘ r)
+  ἶ (P : Ὓ (Ë n)) (a b c d : Ë n) (v : ᾕ n) :
+    Ø (a ::ₘ b ::ₘ c ::ₘ d ::ₘ P) →
+    a.length = 4 → b.length = 4 → c.length = 4 → d.length = 3 →
+    v ∈ Á a → v ∈ Á b → v ∈ Á c →
+    Õ n (5 ::ₘ 5 ::ₘ 5 ::ₘ lengths P)
+  ἷ (P : Ὓ (Ë n)) (a b c : Ë n) (v : ᾕ n) :
+    Ø (a ::ₘ b ::ₘ c ::ₘ P) → a.length = 4 → b.length = 3 → c.length = 3 →
+    v ∈ Á b → (v ∈ Á a ∨ v ∈ Á c) →
+    Õ n (5 ::ₘ 5 ::ₘ lengths P)
+lemma Ī (f : ∀ n, Even n → 15 ≤ n → ū n) :
+    ì := by
+  apply Ņ
+  intro n j k
+  have r := f n j k
+  exact ⟨r.Ἱ, r.ἵ, γ k,
+    r.ἶ, r.ἷ, ų k⟩
+structure š (n : ℕ) : Prop where
+  Ἱ (P : Ὓ (Ë n)) (a b : Ë n) :
+    Ø (a ::ₘ b ::ₘ P) → a.length + 2 ≤ b.length →
+    2 ≤ (Á a ∩ Á b).card →
+    Õ n ((a.length + 1) ::ₘ (b.length - 1) ::ₘ lengths P)
+  ἵ (r : Ὓ ℕ) (a b : ℕ) :
+    3 ≤ a → 3 + a ≤ b → b < n → 3 + a + b ≤ n + 1 →
+    Õ n (3 ::ₘ a ::ₘ b ::ₘ r) → Õ n ((3 + a) ::ₘ b ::ₘ r)
+lemma ń (k : ∀ n, Even n → 15 ≤ n → š n)
+    (s : Ğ) (j : Č) :
+    ì := by
+  apply Ī
+  intro n S z
+  have r := k n S z
+  refine ⟨r.Ἱ, r.ἵ, ?_, ?_⟩
+  · intro P A B C D v F M K J T R q N
+    obtain ⟨Q,G,H⟩ := ŋ z j P A B C D v
+      ((Í _).mp F) M K J T
+      (ὺ (ᾆ.mp R))
+      (ὺ (ᾆ.mp q))
+      (ὺ (ᾆ.mp N))
+    exact ⟨Q, (Í _).mpr G, H⟩
+  · intro P A B C v F M K J q u
+    obtain ⟨Q,G,H⟩ := ť z s P A B C v
+      ((Í _).mp F) M K J
+      (ὺ (ᾆ.mp q))
+      (u.imp (λ h => ὺ (ᾆ.mp h))
+        (λ h => ὺ (ᾆ.mp h)))
+    exact ⟨Q, (Í _).mpr G, H⟩
+abbrev ß := ᾕ 15
+abbrev ę := Ὓ (὞ ß)
+abbrev Ý := Ὕ (ß × ß)
+abbrev è (E : ę) (f : ß → ß) := E.map (Sym2.map f)
+def đ (E : ę) := E.Nodup ∧ ∀ e ∈ E, ¬e.IsDiag
+lemma Τ {E : ę} (f : ß → ß) (b : đ (è E f)) : đ E :=
+  ⟨b.1.of_map _, λ _ c g => b.2 _ (Multiset.mem_map_of_mem _ c) g.map⟩
+def Ο {m} (B : Ὕ (þ 15 m)) (E : ę) := ∃ c ∈ B, ∃ f : ß ↪ ß, E = è c.val f
+def ϻ {m} (B : Ὕ (þ 15 m)) (E : ę) := ∀ f : ß → ß, đ (è E f) → Ο B (è E f)
+def Ĺ (i j x : ß) := if x = j then i else x
+def ἂ (w : ℕ) (x : ß) : ß := ⟨(w / 16 ^ x.val % 16) % 15, Nat.mod_lt _ (by decide)⟩
+def Θ (p : ß × ß) : ὞ ß := s(p.1, p.2)
+def Ò (L : Ý) : ę := ↑(L.map Θ)
+def ł (a b : ß) : ß × ß := if a ≤ b then (a, b) else (b, a)
+def ĉ (f : ß → ß) (p : ß × ß) : ß × ß := ł (f p.1) (f p.2)
+lemma ŭ (E : ę) (f g : ß → ß) : è (è E f) g = è E (g ∘ f) := by
+  simp only [è, Multiset.map_map, ᾑ, Sym2.map_map]
+lemma ģ (a b : ß) : Θ (ł a b) = s(a, b) := by
+  unfold ł Θ; split <;> first | rfl | exact ά
+lemma ϐ (f : ß → ß) (L : Ý) : Ò (L.map (ĉ f)) = è (Ò L) f := by
+  simp only [Ò, è, ᾒ, Multiset.map_coe, ᾑ, ĉ, ģ]; rfl
+def Ė (n : ℕ) : ß := ⟨n % 15, Nat.mod_lt _ (by decide)⟩
+def Ţ {α : Type*} [BEq α] : Ὕ α → ὠ
+  | [] => true
+  | x :: b => !b.any (· == x) && Ţ b
+lemma ŕ {α : Type*} [BEq α] [LawfulBEq α] : ∀ {l : Ὕ α}, Ţ l = true ↔ l.Nodup
+  | [] => by simp [Ţ]
+  | x :: xs => by simp only [Ţ, ᾐ, Bool.not_eq_true', List.any_eq_false, beq_iff_eq, ᾅ, ŕ]; grind
+def ķ (L : Ý) : ὠ := L.all (λ p => p.1 != p.2) && Ţ L
+lemma ϩ (L : Ý) (h : đ (Ò L)) : ķ L = true := by
+  simp only [ķ, ᾐ, ᾊ, bne_iff_ne, ŕ]
+  exact ⟨λ p g => h.2 (Θ p) (List.mem_map_of_mem g), List.Nodup.of_map Θ h.1⟩
+def ê : ℕ → ℕ → Ý
+  | 0, _ => []
+  | k + 1, w => (Ė (w % 16), Ė ((w / 16) % 16)) :: ê k (w / 256)
+def ϣ (w : ℕ) : Ú ß :=
+  ⟨Ė (w % 16), [Ė ((w / 16) % 16), Ė ((w / 256) % 16), Ė ((w / 4096) % 16), Ė ((w / 65536) % 16)]⟩
+def ņ : ℕ → ℕ → Ὕ (Ú ß)
+  | 0, _ => []
+  | k + 1, w => ϣ w :: ņ k (w / 1048576)
+def Ἄ : Ὕ (Ú ß) := ņ 224 0x845206452069120694509761049230498109832081650894707421064810893218942023910985427641089450892308924079240798407981072150418204152082170821605142072310871308321075610581206412073240871607546061420682306871067850763216742165120567103261031420432107ba507ba6078210873209ab809ab608792098760a1250a95217254087a506752087a408a1209a8208a9409874089270842609326067930874206721086570981605912081320983214891087210876503542154231842306234087640751205823048120417204672067810548106873057230562405612041620987109456023a10a28909a160a325098450762509426089620879504512085470932406241072640413205321054610ac890acb70acb909813054832a23809a521842506742067240692509123091250912605923082450954709827087630654108427038120541207245046120627407523056230761204312078560a9421a12308125087240421306451078120652109b7809ba806a920625409a78078130672509238094270932707456054320423109a4219a120832503291081260764209ba608326091240623103241067230712305123042910891205241065420812704523064210ba230512405214075420872308124067320784506145081230612309678041230742306791052130981208762098230523108712087610985606245065230872506423083270764507823045210671205421054230
+def ÿ : ℕ → ℕ → Ὕ (Ú ß) × ℕ
+  | 0, w => ([], w)
+  | k + 1, w =>
+    if w % 16 == 14 then
+      let r := ÿ k (w / 16777216)
+      (ϣ (w / 16) :: r.1, r.2)
+    else
+      let r := ÿ k (w / 256)
+      (Ἄ.getD (w % 16 + 14 * ((w / 16) % 16)) ⟨0, [0, 0, 0, 0]⟩ :: r.1, r.2)
+def Ἔ : ℕ → ℕ → Ὕ ß × ℕ
+  | 0, w => ([], w)
+  | f + 1, w => if w % 16 == 0 then ([], w / 16) else
+    let r := Ἔ f (w / 16); (Ė (w % 16 - 1) :: r.1, r.2)
+def ź (a : ß) : Ὕ ß → ß → Ý
+  | [], b => [ł a b]
+  | x :: c, b => ł a x :: ź x c b
+def Œ (b : Ὕ (Ú ß)) : Ý := b.flatMap λ p => ź p.first p.ὃ p.first
+def τ (a b : ß) (L : Ý) : ℕ :=
+  L.countP λ p => (p.1 == a && p.2 == b) || (p.1 == b && p.2 == a)
+def ϸ (u v x : ß) (L : Ý) : ℕ :=
+  if x == u || x == v then 0 else τ u x L + τ v x L
+def Ϸ (u v x : ß) : ß := if x == u then v else if x == v then u else x
+def ħ (u v w z : ß) (p : ß × ß) : ß × ß :=
+  if p.1 == w || p.1 == z || p.2 == w || p.2 == z then
+    ł (Ϸ u v p.1) (Ϸ u v p.2)
+  else ł p.1 p.2
+lemma Ϧ (L : Ý) : Ò (L.map λ p => ł p.1 p.2) = Ò L := by
+  simp only [Ò, ᾒ, ᾑ, ģ]; rfl
+lemma ϝ (a b : ß) (f : Ὕ ß) : Ò (ź a f b) = À a f b := by
+  induction f generalizing a with
+  | nil => simp [ź, Ò, À, ģ]
+  | cons x f j => simp [ź, Ò, À, ģ, ← j x]
+lemma Δ (j : Ὕ (Ú ß)) : Ò (Œ j) = Ù j := by
+  induction j with
+  | nil => rfl
+  | cons p j k =>
+    simp only [Œ, Ù, List.flatMap_cons, ᾓ, List.sum_cons, Ò, List.map_append, ← Multiset.coe_add, Ú.edges]
+    exact congrArg₂ (· + ·) (ϝ ..) k
+lemma ύ (a b : ß) (L : Ý) : τ a b L = (Ò L).count s(a, b) := by
+  induction L with
+  | nil => rfl
+  | cons p j k =>
+    rcases p with ⟨x, y⟩
+    have A : (Ò ((x, y) :: j)).count s(a, b) = (if s(x, y) = s(a, b) then 1 else 0) + (Ò j).count s(a, b) := by
+      change (s(x, y) ::ₘ Ò j).count s(a, b) = _
+      rw [count_cons]; by_cases z : s(a, b) = s(x, y) <;> simp [z, eq_comm]; omega
+    rw [A, ← k]; unfold τ; rw [List.countP_cons]
+    have h2 : (((x == a && y == b) || (x == b && y == a)) = true) ↔ s(x, y) = s(a, b) := by
+      simp [Sym2.eq, Sym2.rel_iff']
+    split_ifs <;> simp_all; omega
+lemma ϫ (u v x : ß) (L : Ý) : ϸ u v x L = Ã u v x (Ò L) := by
+  unfold ϸ Ã Å
+  rw [ύ, ύ]
+  by_cases j : x = u <;> by_cases g : x = v <;> simp [j, g]
+lemma Ϯ (u v w z : ß) (p : ß × ß) : Θ (ħ u v w z p) = Ü u v w z (Θ p) := by
+  rcases p with ⟨a, b⟩
+  have j (x : ß) : Ϸ u v x = Equiv.swap u v x := by
+    unfold Ϸ; by_cases D : x = u <;> by_cases C : x = v <;> simp [Equiv.swap_apply_def, D, C]
+  change Θ (ħ u v w z (a, b)) = Ü u v w z s(a, b)
+  simp only [ħ, Ü, Sym2.lift_mk]
+  by_cases h : a = w ∨ a = z ∨ b = w ∨ b = z
+  · have A : ((a == w || a == z || b == w || b == z) = true) := by simp; tauto
+    simp only [A, ↓reduceIte, if_pos h, ģ, j]
+  · have A : ((a == w || a == z || b == w || b == z) = false) := by simp; tauto
+    simp only [A, Bool.false_eq_true, ↓reduceIte, if_neg h, ģ]
+lemma Ϗ (u v w z : ß) (L : Ý) :
+    Ò (L.map (ħ u v w z)) = (Ò L).map (Ü u v w z) := by
+  simp [Ò, List.map_map, Function.comp_def, Ϯ]
+def Κ (b : Ý → ℕ → ὠ × ℕ) (u v w : ß) (L : Ý) :
+    Ὕ ß → ℕ → ὠ × ℕ
+  | [], s => (true, s)
+  | z :: c, s =>
+    let r := b (L.map (ħ u v w z)) s
+    if !r.1 then (false, r.2) else Κ b u v w L c r.2
+def ş (j : ℕ) : ℕ → Ý → ℕ → ὠ × ℕ
+  | 0, _, s => (false, s)
+  | fuel + 1, L, s =>
+    if s % 16 == 15 then
+      let u := Ė ((s / 16) % 16)
+      let v := Ė ((s / 256) % 16)
+      let w := Ė ((s / 4096) % 16)
+      let dz := Ἔ 16 (s / 65536)
+      let k := Κ (ş j fuel) u v w L dz.1 dz.2
+      let c := (List.finRange 15).all λ z =>
+        (z == w || ϸ u v z L != 1) || dz.1.any (· == z)
+      (u != v && ϸ u v w L == 1 && c && k.1, k.2)
+    else
+      let r := ÿ j s
+      (r.1.all (λ p => Ţ (p.first :: p.ὃ)) &&
+       (Œ r.1).isPerm (L.map λ p => ł p.1 p.2), r.2)
+lemma Į : ∀ k w p, p ∈ ņ k w → p.ὃ.length = 4
+  | 0, _, _, h => by cases h
+  | k + 1, w, p, h => by
+    rcases ᾈ.mp h with rfl | h
+    · rfl
+    · exact Į k _ p h
+lemma Ĵ : ∀ k w, (ÿ k w).1.length = k ∧ ∀ p ∈ (ÿ k w).1, p.ὃ.length = 4
+  | 0, _ => ⟨rfl, λ _ h => by cases h⟩
+  | k + 1, w => by
+    unfold ÿ
+    split
+    · obtain ⟨v, j⟩ := Ĵ k (w / 16777216)
+      exact ⟨by simp [v], λ p hp => by rcases ᾈ.mp hp with rfl | hp; rfl; exact j p hp⟩
+    · obtain ⟨v, j⟩ := Ĵ k (w / 256)
+      refine ⟨by simp [v], λ p hp => ?_⟩
+      rcases ᾈ.mp hp with rfl | hp
+      · simp only [List.getD_eq_getElem?_getD]
+        cases z : Ἄ[w % 16 + 14 * (w / 16 % 16)]? with
+        | none => rfl
+        | some q => exact Į 224 _ q (List.mem_of_getElem? z)
+      · exact j p hp
+lemma Š {M : Ὓ ℕ} (g : Ý → ℕ → ὠ × ℕ)
+    (j : ∀ L s, (g L s).1 = true → ∃ st : Ñ 15, st.ὅ M (Ò L) = true)
+    (u v w : ß) (L : Ý) : ∀ k s, (Κ g u v w L k s).1 = true →
+      ∀ z ∈ k, ∃ st : Ñ 15, st.ὅ M (Ò (L.map (ħ u v w z))) = true
+  | [], _, _, _, hm => by cases hm
+  | z0 :: k, s, A, z, hz => by
+    simp only [Κ] at A
+    by_cases C : (g (L.map (ħ u v w z0)) s).1 = true
+    · simp only [C, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at A
+      rcases ᾈ.mp hz with rfl | hz
+      · exact j _ _ C
+      · exact Š g j u v w L k _ A z hz
+    · simp [C] at A
+lemma Ş (k : ℕ) : ∀ fuel L s, (ş k fuel L s).1 = true →
+    ∃ st : Ñ 15, st.ὅ (replicate k 5) (Ò L) = true
+  | 0, _, _, h => by simp [ş] at h
+  | fuel + 1, L, s, h => by
+    unfold ş at h
+    split at h
+    · simp only [ᾐ, bne_iff_ne, beq_iff_eq, ᾊ] at h
+      rcases h with ⟨⟨⟨K, hw⟩, J⟩, N⟩
+      let u := Ė ((s / 16) % 16)
+      let v := Ė ((s / 256) % 16)
+      let w := Ė ((s / 4096) % 16)
+      have D : ∀ z : ß, z ≠ w → Ã u v z (Ò L) = 1 →
+          ∃ st : Ñ 15, st.ὅ (replicate k 5) ((Ò L).map (Ü u v w z)) = true := by
+        intro z C G
+        have U := J z (List.mem_finRange z)
+        rw [← ϫ] at G
+        simp only [Bool.or_eq_true, beq_iff_eq, bne_iff_ne, List.any_eq_true] at U
+        obtain (rfl | hne) | ⟨z', hz', rfl⟩ := U
+        · exact absurd rfl C
+        · exact absurd G hne
+        · rw [← Ϗ]
+          exact Š _ (Ş k fuel) u v w L _ _ N z' hz'
+      refine ⟨.Ὅ u v w λ z => if hh : z ≠ w ∧ Ã u v z (Ò L) = 1 then
+        (D z hh.1 hh.2).choose else .Ὄ [], ?_⟩
+      simp only [Ñ.ὅ, ᾐ, ᾔ]
+      refine ⟨⟨K, by rwa [← ϫ]⟩, λ z C G => ?_⟩
+      simpa only [dif_pos (And.intro C G)] using (D z C G).choose_spec
+    · simp only [ᾐ, ᾊ, ŕ] at h
+      rcases h with ⟨M, F⟩
+      obtain ⟨H, j⟩ := Ĵ k s
+      refine ⟨.Ὄ (ÿ k s).1, ?_⟩
+      simp only [Ñ.ὅ, ᾐ, ᾊ, ᾔ]
+      refine ⟨λ p S => by simp [Ú.ὄ, M p S, j p S], ?_, ?_⟩
+      · have : (ÿ k s).1.map (λ p => p.ὃ.length + 1) = List.replicate k 5 := by
+          apply List.ext_getElem (by simp [H])
+          intro i T _
+          simp only [List.getElem_map, List.getElem_replicate]
+          have hi' : i < (ÿ k s).1.length := by simp at T; exact T
+          have := j _ (List.getElem_mem hi'); omega
+        rw [ć, this, coe_replicate]
+      · rw [← Δ, ← Ϧ L]
+        exact Quot.sound ((List.isPerm_iff.mp F).map _)
+def Ϭ (L : Ý) : ℕ := L.foldl (λ m p => max m (max p.1.val p.2.val)) 0
+lemma Ἁ (L : Ý) : ∀ p ∈ L, p.1.val ≤ Ϭ L ∧ p.2.val ≤ Ϭ L := by
+  have A : ∀ (j : ℕ) (L : Ý),
+      (j ≤ L.foldl (λ m p => max m (max p.1.val p.2.val)) j) ∧
+      ∀ p ∈ L, p.1.val ≤ L.foldl (λ m p => max m (max p.1.val p.2.val)) j ∧
+               p.2.val ≤ L.foldl (λ m p => max m (max p.1.val p.2.val)) j := by
+    intro j L
+    induction L generalizing j with
+    | nil => exact ⟨le_rfl, λ _ h => by cases h⟩
+    | cons p ps B =>
+      obtain ⟨k, C⟩ := B (max j (max p.1.val p.2.val))
+      refine ⟨(le_max_left ..).trans k, λ q hq => ?_⟩
+      rcases ᾈ.mp hq with rfl | hq
+      · exact ⟨((le_max_left ..).trans (le_max_right ..)).trans k,
+               ((le_max_right ..).trans (le_max_right ..)).trans k⟩
+      · exact C q hq
+  exact (A 0 L).2
+def Ϲ (j s b : ℕ) : ß → ß :=
+  let c (x : ß) : ß := Ė (if x.val < j then x.val else x.val + 1)
+  if 130 ≤ b then c
+  else if s % 16 == 15 then
+    let a := (s / 16) % 16; let d := (s / 256) % 16
+    λ x => c (if x.val == a then Ė d else if x.val == d then Ė a else x)
+  else ἂ s
+def ϴ (g : Ὕ Ý) (k : ℕ) (L : Ý) (j : ℕ) : ℕ → ℕ → ὠ × ℕ
+  | 0, s => (true, s)
+  | i + 1, s =>
+    let r := ϴ g k L j i s
+    if !r.1 then (false, r.2)
+    else
+      let Q := L.map (ĉ (Ĺ (Ė i) (Ė j)))
+      if !ķ Q then (true, r.2)
+      else
+        let b := r.2 % 256
+        let c := if 130 ≤ b then b - 130 else b
+        match g[c]? with
+        | none => (false, 0)
+        | some y =>
+          let t := r.2 / 256
+          let q := if 130 ≤ b then 0 else if t % 16 == 15 then 3 else Ϭ y + 1
+          (c < k && Q.isPerm (y.map (ĉ (Ϲ j t b))), t / 16 ^ q)
+def Ἃ (b : Ὕ Ý) (c : ℕ) (L : Ý) : ℕ → ℕ → ὠ × ℕ
+  | 0, s => (true, s)
+  | j + 1, s =>
+    let r := Ἃ b c L j s
+    if !r.1 then (false, r.2)
+    else ϴ b c L j j r.2
+lemma ϒ (z : Ὕ Ý) (A : ℕ) (L : Ý) (j : ℕ) :
+    ∀ m s, (ϴ z A L j m s).1 = true → ∀ i < m,
+      let Q := L.map (ĉ (Ĺ (Ė i) (Ė j)))
+      ķ Q = true → ∃ c < A, ∃ C, z[c]? = some C ∧ ∃ g : ß → ß, Q.isPerm (C.map (ĉ g)) = true
+  | 0, _, _, _, F, _ => by omega
+  | m + 1, s, h, i, F, E => by
+    simp only [ϴ] at h
+    split at h
+    · simp at h
+    · rename_i hok
+      have hok' : (ϴ z A L j m s).1 = true := by simp_all
+      by_cases D : i < m
+      · exact ϒ z A L j m s hok' i D E
+      · have : m = i := by omega
+        subst this
+        simp only [E, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
+        let b := (ϴ z A L j m s).2 % 256
+        let c := if 130 ≤ b then b - 130 else b
+        cases hlc : z[c]? with
+        | none => simp [c, b, hlc] at h
+        | some C =>
+          simp only [c, b, hlc, ᾐ, ᾔ] at h
+          exact ⟨c, h.1, C, hlc, Ϲ j ((ϴ z A L j m s).2 / 256) b, h.2⟩
+lemma ϑ (f : Ὕ Ý) (q : ℕ) (L : Ý) :
+    ∀ k s, (Ἃ f q L k s).1 = true → ∀ i j, i < j → j < k →
+      let Q := L.map (ĉ (Ĺ (Ė i) (Ė j)))
+      ķ Q = true → ∃ c < q, ∃ cl, f[c]? = some cl ∧ ∃ g : ß → ß, Q.isPerm (cl.map (ĉ g)) = true
+  | 0, _, _, _, _, _, hj, _ => by omega
+  | k + 1, s, h, i, j, z, hjk, A => by
+    simp only [Ἃ] at h
+    split at h
+    · simp at h
+    · rename_i hok
+      have hok' : (Ἃ f q L k s).1 = true := by simp_all
+      by_cases w : j < k
+      · exact ϑ f q L k s hok' i j z w A
+      · have : k = j := by omega
+        subst this
+        exact ϒ f q L k k _ h i z A
+def ø (g ne : ℕ) (b : Ὕ Ý) (p : ℕ × ℕ) : ὠ :=
+  let L := ê ne p.1
+  let k := Ϭ L + 1
+  let c := ş g 20 L (p.1 / 16 ^ (2 * ne))
+  c.1 && k ≤ 15 && (Ἃ b p.2 L k c.2).1
+lemma Ļ {U ne : ℕ} (A : Ὕ ℕ)
+    (ᾖ : (A.zipIdx 0).all (ø U ne (A.map (ê ne))) = true) :
+    ∃ B : Ὕ (þ 15 (replicate U 5)),
+      ∀ C (h : C < A.length), ϻ B (Ò (ê ne (A[C]'h))) := by
+  let G := A.map (ê ne)
+  have K : ∀ C (h : C < A.length), ø U ne G (A[C]'h, C) = true := by
+    intro C h
+    exact ᾊ.mp ᾖ _ (by rw [List.mem_zipIdx_iff_getElem?]; simp [h])
+  have hst' : ∀ d ∈ A, ∃ s : Ñ 15, s.ὅ (replicate U 5) (Ò (ê ne d)) = true := by
+    intro d ᾙ
+    obtain ⟨C, D, rfl⟩ := List.getElem_of_mem ᾙ
+    have ᾝ := K C D
+    simp only [ø, ᾐ] at ᾝ
+    exact Ş U 20 _ _ ᾝ.1.1
+  let B : Ὕ (þ 15 (replicate U 5)) :=
+    A.attach.map λ ⟨d, ᾙ⟩ => ⟨Ò (ê ne d), hst' d ᾙ⟩
+  refine ⟨B, λ C => ?_⟩
+  induction C using Nat.strong_induction_on with
+  | h C ᾞ =>
+    intro D f Y
+    let d := A[C]'D
+    let L := ê ne d
+    let k := Ϭ L + 1
+    have T := K C D
+    simp only [ø, ᾐ, ᾔ] at T
+    have V : k ≤ 15 := T.1.2
+    let g (i : ᾕ k) := f (i.castLE V)
+    by_cases inj : Function.Injective g
+    · obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair (Fin.castLE V) g (Fin.castLE_injective V) inj
+      have ᾛ : (⟨Ò L, hst' d (List.getElem_mem D)⟩ : þ 15 _) ∈ B :=
+        ᾇ.mpr ⟨⟨d, List.getElem_mem D⟩, List.mem_attach _ _, rfl⟩
+      refine ⟨_, ᾛ, σ.toEmbedding, ?_⟩
+      apply ὶ rfl
+      intro e ᾢ
+      obtain ⟨p, ᾡ, rfl⟩ := ᾇ.mp (show e ∈ L.map Θ from ᾢ)
+      apply Sym2.map_congr
+      intro v ᾠ
+      have hmv := Ἁ L p ᾡ
+      have hv' : v.val < k := by rcases Sym2.mem_iff.mp ᾠ with rfl | rfl <;> omega
+      exact (hσ ⟨v.val, hv'⟩).symm
+    · simp only [Function.Injective] at inj; push Not at inj
+      obtain ⟨i, j, eq, X⟩ := inj
+      obtain ⟨a, b, ᾜ, ᾗ⟩ : ∃ a b : ᾕ k, a < b ∧ g a = g b :=
+        (lt_or_gt_of_ne X).elim (λ h => ⟨i, j, h, eq⟩) (λ h => ⟨j, i, h, eq.symm⟩)
+      have J (x : ᾕ k) : Ė x.val = x.castLE V := Fin.ext (Nat.mod_eq_of_lt (lt_of_lt_of_le x.isLt V))
+      let Q := L.map (ĉ (Ĺ (Ė a.val) (Ė b.val)))
+      have H : è (Ò Q) f = è (Ò L) f := by
+        rw [ϐ, ŭ]; congr 1; funext x
+        rw [J, J]
+        by_cases ᾟ : x = b.castLE V
+        · subst x; simpa [Ĺ, g] using ᾗ
+        · simp [Ĺ, ᾟ]
+      have M : đ (è (Ò Q) f) := H.symm ▸ Y
+      have Z : ķ Q = true := ϩ Q (Τ f M)
+      obtain ⟨c, ᾛ, ᾣ, W, w, R⟩ := ϑ G C L k _ T.2 a.val b.val ᾜ b.isLt Z
+      have hc' : c < A.length := by omega
+      have ᾚ : ᾣ = ê ne (A[c]'hc') := by
+        simp [G, hc'] at W; exact W.symm
+      subst ᾚ
+      have ᾘ : Ò Q = è (Ò (ê ne (A[c]'hc'))) w := by
+        rw [← ϐ]; exact Quot.sound ((List.isPerm_iff.mp R).map _)
+      rw [ᾘ, ŭ] at M H
+      exact H ▸ ᾞ c ᾛ hc' (f ∘ w) M
+lemma Ŭ (v : Ὕ (Ú ß)) (ὄ : v.all Ú.ὄ = true)
+    (z : (Ù v).Nodup) : đ (Ù v) := by
+  refine ⟨z,?_⟩
+  clear z
+  induction v with
+  | nil => simp [Ù]
+  | cons p v E =>
+    obtain ⟨A,F⟩ := Bool.and_eq_true_iff.mp ὄ
+    obtain ⟨C,_,eq⟩ := ã p.first p.ὃ (of_decide_eq_true A).1 (of_decide_eq_true A).2
+    change ∀ e ∈ p.edges + Ù v, ¬ e.IsDiag
+    intro e G
+    rcases Multiset.mem_add.mp G with h|h
     · rw [show p.edges = _ from eq.symm] at h
-      induction e using Sym2.ind with
+      induction e using ὲ with
       | _ x y => exact (C.walk.adj_of_mem_edges h).ne
-    · exact ih hs _ h
-
-private theorem rotate_word (p : Word V) (z : V) (hz : z ∈ p.vertices) :
-    ∃ l : List V, l.length = p.rest.length ∧ p.edges = route z l z := by
+    · exact E F _ h
+lemma η (p : Ú ß) (z : ß) (j : z ∈ p.ἤ) :
+    ∃ l : Ὕ ß, l.length = p.ὃ.length ∧ p.edges = À z l z := by
   obtain ⟨u,r⟩ := p
-  rcases List.mem_cons.mp hz with rfl|h
+  rcases ᾈ.mp j with rfl|h
   · exact ⟨r,rfl,rfl⟩
   · obtain ⟨L,R,rfl⟩ := List.append_of_mem h
     refine ⟨R ++ u :: L,by simp; omega,?_⟩
-    change route u (L ++ z :: R) u = _
-    rw [route_split,route_split,add_comm]
-
-private theorem tri (p : Word V) (z : V) (hz : z ∈ p.vertices) (h : p.rest.length + 1 = 3) :
-    ∃ a b, p.edges = route z [a,b] z := by
-  obtain ⟨l,hl,e⟩ := rotate_word p z hz
+    change À u (L ++ z :: R) u = _
+    rw [á,á,add_comm]
+lemma ἔ (p : Ú ß) (z : ß) (j : z ∈ p.ἤ) (h : p.ὃ.length + 1 = 3) :
+    ∃ a b, p.edges = À z [a,b] z := by
+  obtain ⟨l,hl,e⟩ := η p z j
   exact ⟨_,_,List.eq_getElem_of_length_eq_two l (by omega) ▸ e⟩
-
-private theorem quad (p : Word V) (z : V) (hz : z ∈ p.vertices) (h : p.rest.length + 1 = 4) :
-    ∃ a b c, p.edges = route z [a,b,c] z := by
-  obtain ⟨l,hl,e⟩ := rotate_word p z hz
+lemma Ϫ (p : Ú ß) (z : ß) (j : z ∈ p.ἤ) (h : p.ὃ.length + 1 = 4) :
+    ∃ a b c, p.edges = À z [a,b,c] z := by
+  obtain ⟨l,hl,e⟩ := η p z j
   exact ⟨_,_,_,List.eq_getElem_of_length_eq_three l (by omega) ▸ e⟩
-
-private theorem by_image {m} {B : List (Certified 15 m)} {E F : Edges}
-    (closed : Closed B E) (f : V → V) (ok : Simple F) (h : rename E f = F) :
-    Represented B F := h ▸ closed f (h.symm ▸ ok)
-
-theorem two_initial (hQT : Closed twoFivesBook TwoFivesCertificates.leave12)
-    (hTT : Closed twoFivesBook TwoFivesCertificates.leave8) : TwoFivesCoverage := by
-  intro ps z lens valid mark nd
-  obtain ⟨p,_,rfl,hp,lens⟩ := List.map_eq_cons_iff.mp lens
-  obtain ⟨q,_,rfl,hq,lens⟩ := List.map_eq_cons_iff.mp lens
-  obtain ⟨r,rfl,hr⟩ := List.map_eq_singleton_iff.mp lens
-  have simple := simple_words _ valid nd
-  have hm : z ∈ q.vertices ∧ (z ∈ p.vertices ∨ z ∈ r.vertices) := by
-    simp [marks] at mark
-    tauto
-  obtain ⟨d,e,eq⟩ := tri q z hm.1 hq
-  rcases hm.2 with hit|hit
-  · obtain ⟨a,b,c,ep⟩ := quad p z hit hp
-    obtain ⟨x,y,er⟩ := tri r r.first (by simp [Word.vertices]) hr
-    let f (i : V) := [z,a,b,c,d,e,r.first,x,y][i.val]?.getD z
-    apply by_image hQT f simple
-    have core : TwoFivesCertificates.leave12 =
-        route (0:V) [1,2,3] 0 + (route 0 [4,5] 0 + route 6 [7,8] 6) := by decide
-    rw [core]
-    change _ = p.edges + (q.edges + (r.edges + 0))
-    rw [ep,eq,er,add_zero]
-    simp only [rename,Multiset.map_add,map_route]
-    rfl
-  · obtain ⟨g,h,er⟩ := tri r z hit hr
-    obtain ⟨a,b,c,ep⟩ := quad p p.first (by simp [Word.vertices]) hp
-    let f (i : V) := [z,d,e,g,h,p.first,a,b,c][i.val]?.getD z
-    apply by_image hTT f simple
-    have core : TwoFivesCertificates.leave8 =
-        route (5:V) [6,7,8] 5 + (route 0 [1,2] 0 + route 0 [3,4] 0) := by decide
-    rw [core]
-    change _ = p.edges + (q.edges + (r.edges + 0))
-    rw [ep,eq,er,add_zero]
-    simp only [rename,Multiset.map_add,map_route]
-    rfl
-
-theorem three_initial (closed : Closed threeFivesBook ThreeFivesCertificates.leave130) :
-    ThreeFivesCoverage := by
-  intro ps z lens valid mark nd
-  obtain ⟨p,_,rfl,hp,lens⟩ := List.map_eq_cons_iff.mp lens
-  obtain ⟨q,_,rfl,hq,lens⟩ := List.map_eq_cons_iff.mp lens
-  obtain ⟨r,_,rfl,hr,lens⟩ := List.map_eq_cons_iff.mp lens
-  obtain ⟨s,rfl,hs⟩ := List.map_eq_singleton_iff.mp lens
-  have hm : z ∈ p.vertices ∧ z ∈ q.vertices ∧ z ∈ r.vertices := by
-    simp [marks] at mark
-    tauto
-  obtain ⟨a,b,c,ep⟩ := quad p z hm.1 hp
-  obtain ⟨d,e,f,eq⟩ := quad q z hm.2.1 hq
-  obtain ⟨g,h,i,er⟩ := quad r z hm.2.2 hr
-  obtain ⟨x,y,es⟩ := tri s s.first (by simp [Word.vertices]) hs
-  let φ (j : V) := [z,a,b,c,d,e,f,g,h,i,s.first,x,y][j.val]?.getD z
-  apply by_image closed φ (simple_words _ valid nd)
-  have core : ThreeFivesCertificates.leave130 =
-      route (0:V) [1,2,3] 0 + (route 0 [4,5,6] 0 +
-      (route 0 [7,8,9] 0 + route 10 [11,12] 10)) := by decide
-  rw [core]
-  change _ = p.edges + (q.edges + (r.edges + (s.edges + 0)))
-  rw [ep,eq,er,es,add_zero]
-  simp only [rename,Multiset.map_add,map_route]
-  rfl
-
-end OMA.AlspachSwitch.Coverage
-
-namespace OMA.AlspachSwitch.Coverage.Two
-open Multiset TwoFivesCertificates
-
-private def edges2 : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(1,3),(1,4),(2,3),(2,4),(3,4)]
-private def table2 : List (ℕ × RawChild twoFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child2 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges2,raw_step (twoFivesBook[2]'(by decide)) (List.getElem_mem ..) edges2 rfl 5 (by decide) (by decide)
-    (fun i j => table2.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges3 : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(1,3),(1,5),(2,3),(2,5),(3,4)]
-private def table3 : List (ℕ × RawChild twoFivesBook) :=
-  [(79,(child2,274960))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child3 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges3,raw_step (twoFivesBook[3]'(by decide)) (List.getElem_mem ..) edges3 rfl 6 (by decide) (by decide)
-    (fun i j => table3.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges0 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,5),(1,6),(3,4)]
-private def table0 : List (ℕ × RawChild twoFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child0 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges0,raw_step (twoFivesBook[0]'(by decide)) (List.getElem_mem ..) edges0 rfl 7 (by decide) (by decide)
-    (fun i j => table0.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges4 : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(1,3),(1,6),(3,4),(3,5),(5,6)]
-private def table4 : List (ℕ × RawChild twoFivesBook) :=
-  [(77,(child3,6566416)),
-    (94,(child3,5378880))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child4 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges4,raw_step (twoFivesBook[4]'(by decide)) (List.getElem_mem ..) edges4 rfl 7 (by decide) (by decide)
-    (fun i j => table4.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges5 : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(1,5),(1,6),(2,5),(2,6),(3,4)]
-private def table5 : List (ℕ × RawChild twoFivesBook) :=
-  [(78,(child3,6566416)),
-    (93,(child3,5517840)),
-    (79,(child3,6504976)),
-    (94,(child3,5456400))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child5 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges5,raw_step (twoFivesBook[5]'(by decide)) (List.getElem_mem ..) edges5 rfl 7 (by decide) (by decide)
-    (fun i j => table5.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges6 : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(1,5),(1,6),(3,4),(3,5),(3,6)]
-private def table6 : List (ℕ × RawChild twoFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child6 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges6,raw_step (twoFivesBook[6]'(by decide)) (List.getElem_mem ..) edges6 rfl 7 (by decide) (by decide)
-    (fun i j => table6.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges1 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(3,4),(5,6),(6,7)]
-private def table1 : List (ℕ × RawChild twoFivesBook) :=
-  [(91,(child0,86259472)),
-    (92,(child0,91500832)),
-    (93,(child0,88155952)),
-    (94,(child0,87107392))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child1 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges1,raw_step (twoFivesBook[1]'(by decide)) (List.getElem_mem ..) edges1 rfl 8 (by decide) (by decide)
-    (fun i j => table1.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges7 : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(1,5),(1,7),(3,4),(5,6),(6,7)]
-private def table7 : List (ℕ × RawChild twoFivesBook) :=
-  [(90,(child0,86259472)),
-    (92,(child5,91501072)),
-    (78,(child4,124006928)),
-    (93,(child6,122958352)),
-    (108,(child4,90452496)),
-    (79,(child4,123945488)),
-    (94,(child6,122896912)),
-    (109,(child4,90391056))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child7 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges7,raw_step (twoFivesBook[7]'(by decide)) (List.getElem_mem ..) edges7 rfl 8 (by decide) (by decide)
-    (fun i j => table7.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges9 : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(2,3),(2,4),(5,6),(5,7),(6,7)]
-private def table9 : List (ℕ × RawChild twoFivesBook) :=
-  [(75,(child0,55009568)),
-    (90,(child0,55005472)),
-    (105,(child0,54939936)),
-    (76,(child5,54948353)),
-    (91,(child5,54882817)),
-    (106,(child5,54878721)),
-    (77,(child0,55009538)),
-    (92,(child0,55005442)),
-    (107,(child0,54939906)),
-    (78,(child5,68641283)),
-    (93,(child5,68637187)),
-    (108,(child5,68510211)),
-    (79,(child5,51802628)),
-    (94,(child5,51737092)),
-    (109,(child5,51794436))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child9 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges9,raw_step (twoFivesBook[9]'(by decide)) (List.getElem_mem ..) edges9 rfl 8 (by decide) (by decide)
-    (fun i j => table9.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges10 : Pairs := [(0,1),(0,3),(0,4),(0,5),(1,2),(1,6),(1,7),(2,3),(4,5),(6,7)]
-private def table10 : List (ℕ × RawChild twoFivesBook) :=
-  [(62,(child5,87454209)),
-    (77,(child5,54948353)),
-    (93,(child5,119821072)),
-    (108,(child5,103043856)),
-    (94,(child4,37029652)),
-    (109,(child4,37029396)),
-    (95,(child4,52892677)),
-    (110,(child4,52827141))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child10 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges10,raw_step (twoFivesBook[10]'(by decide)) (List.getElem_mem ..) edges10 rfl 8 (by decide) (by decide)
-    (fun i j => table10.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges11 : Pairs := [(0,1),(0,3),(0,4),(0,5),(1,2),(2,3),(2,6),(2,7),(4,5),(6,7)]
-private def table11 : List (ℕ × RawChild twoFivesBook) :=
-  [(90,(child0,57954592)),
-    (105,(child0,104091936)),
-    (62,(child0,87515394)),
-    (77,(child0,55009538)),
-    (94,(child6,51848452)),
-    (109,(child6,51782916)),
-    (95,(child6,51848197)),
-    (110,(child6,51782661))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child11 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges11,raw_step (twoFivesBook[11]'(by decide)) (List.getElem_mem ..) edges11 rfl 8 (by decide) (by decide)
-    (fun i j => table11.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges8 : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(3,4),(5,6),(5,8),(6,7),(7,8)]
-private def table8 : List (ℕ × RawChild twoFivesBook) :=
-  [(75,(child1,1736716816)),
-    (90,(child1,2018783760)),
-    (105,(child1,2237936144)),
-    (120,(child1,1985229328)),
-    (76,(child7,1736716816)),
-    (91,(child7,2018783760)),
-    (106,(child7,1703162384)),
-    (121,(child7,1985229328)),
-    (77,(child7,2271490336)),
-    (92,(child7,1484009760)),
-    (107,(child7,1703162144)),
-    (122,(child7,1450455328)),
-    (78,(child7,1736516656)),
-    (93,(child7,2018583600)),
-    (108,(child7,1702962224)),
-    (123,(child7,1450255408)),
-    (79,(child7,2271290176)),
-    (94,(child7,2018583360)),
-    (109,(child7,1702961984)),
-    (124,(child7,1450255168))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child8 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges8,raw_step (twoFivesBook[8]'(by decide)) (List.getElem_mem ..) edges8 rfl 9 (by decide) (by decide)
-    (fun i j => table8.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges12 : Pairs := [(0,1),(0,3),(0,4),(0,5),(1,2),(2,3),(4,5),(6,7),(6,8),(7,8)]
-private def table12 : List (ℕ × RawChild twoFivesBook) :=
-  [(90,(child1,305420400)),
-    (105,(child1,305562944)),
-    (120,(child1,305419888)),
-    (91,(child10,2018783760)),
-    (106,(child10,2253664784)),
-    (121,(child10,1985229328)),
-    (62,(child9,2271433232)),
-    (77,(child9,2271490576)),
-    (92,(child11,2018783760)),
-    (107,(child11,1750348304)),
-    (122,(child11,1985229328)),
-    (93,(child10,2018775600)),
-    (108,(child10,1750340144)),
-    (123,(child10,1733562928)),
-    (94,(child7,840463620)),
-    (109,(child7,840336644)),
-    (124,(child7,840332548)),
-    (95,(child7,840463365)),
-    (110,(child7,840459269)),
-    (125,(child7,840393733))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child12 : {L : Pairs // Closed twoFivesBook (graph L)} :=
-  ⟨edges12,raw_step (twoFivesBook[12]'(by decide)) (List.getElem_mem ..) edges12 rfl 9 (by decide) (by decide)
-    (fun i j => table12.lookup (15*j+i)) (by decide +kernel)⟩
-
-theorem closed8 : Closed twoFivesBook leave8 := child8.property
-theorem closed12 : Closed twoFivesBook leave12 := child12.property
-end OMA.AlspachSwitch.Coverage.Two
-
-namespace OMA.AlspachSwitch.Coverage.Three
-open Multiset ThreeFivesCertificates
-
-private def edges1 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,3),(1,4),(1,5),(1,6),(2,3),(2,4),(3,5),(4,5)]
-private def table1 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child1 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges1,raw_step (threeFivesBook[1]'(by decide)) (List.getElem_mem ..) edges1 rfl 7 (by decide) (by decide)
-    (fun i j => table1.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges4 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,4),(1,6),(2,3),(2,4),(3,5),(3,6),(4,5),(5,6)]
-private def table4 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child4 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges4,raw_step (threeFivesBook[4]'(by decide)) (List.getElem_mem ..) edges4 rfl 7 (by decide) (by decide)
-    (fun i j => table4.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges2 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,3),(1,4),(1,6),(1,7),(2,3),(2,4),(3,7),(4,5)]
-private def table2 : List (ℕ × RawChild threeFivesBook) :=
-  [(110,(child1,106181136))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child2 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges2,raw_step (threeFivesBook[2]'(by decide)) (List.getElem_mem ..) edges2 rfl 8 (by decide) (by decide)
-    (fun i j => table2.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges5 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,4),(1,6),(2,3),(2,4),(3,5),(3,7),(4,5),(5,7)]
-private def table5 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child1,106181136)),
-    (111,(child4,106181136))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child5 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges5,raw_step (threeFivesBook[5]'(by decide)) (List.getElem_mem ..) edges5 rfl 8 (by decide) (by decide)
-    (fun i j => table5.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges10 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,3),(1,4),(2,3),(2,4),(3,4),(4,5),(4,6),(6,7)]
-private def table10 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child10 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges10,raw_step (threeFivesBook[10]'(by decide)) (List.getElem_mem ..) edges10 rfl 8 (by decide) (by decide)
-    (fun i j => table10.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges11 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,3),(1,5),(2,3),(2,4),(3,5),(4,5),(4,6),(6,7)]
-private def table11 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child1,122958352)),
-    (93,(child1,121786672))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child11 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges11,raw_step (threeFivesBook[11]'(by decide)) (List.getElem_mem ..) edges11 rfl 8 (by decide) (by decide)
-    (fun i j => table11.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges12 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,3),(1,6),(2,3),(2,4),(3,6),(4,5),(4,6),(6,7)]
-private def table12 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child12 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges12,raw_step (threeFivesBook[12]'(by decide)) (List.getElem_mem ..) edges12 rfl 8 (by decide) (by decide)
-    (fun i j => table12.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges13 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,3),(1,7),(2,3),(2,4),(3,7),(4,5),(4,6),(6,7)]
-private def table13 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child13 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges13,raw_step (threeFivesBook[13]'(by decide)) (List.getElem_mem ..) edges13 rfl 8 (by decide) (by decide)
-    (fun i j => table13.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges16 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,5),(1,6),(2,3),(2,4),(4,5),(4,6),(5,6),(6,7)]
-private def table16 : List (ℕ × RawChild threeFivesBook) :=
-  [(93,(child1,121786672))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child16 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges16,raw_step (threeFivesBook[16]'(by decide)) (List.getElem_mem ..) edges16 rfl 8 (by decide) (by decide)
-    (fun i j => table16.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges17 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,5),(1,7),(2,3),(2,4),(4,5),(4,6),(5,7),(6,7)]
-private def table17 : List (ℕ × RawChild threeFivesBook) :=
-  [(93,(child4,38090512))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child17 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges17,raw_step (threeFivesBook[17]'(by decide)) (List.getElem_mem ..) edges17 rfl 8 (by decide) (by decide)
-    (fun i j => table17.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges22 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(2,5),(2,6),(4,5),(4,6),(5,6),(6,7)]
-private def table22 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child22 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges22,raw_step (threeFivesBook[22]'(by decide)) (List.getElem_mem ..) edges22 rfl 8 (by decide) (by decide)
-    (fun i j => table22.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges23 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(2,5),(2,7),(4,5),(4,6),(5,7),(6,7)]
-private def table23 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child1,56049952)),
-    (93,(child1,21190432))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child23 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges23,raw_step (threeFivesBook[23]'(by decide)) (List.getElem_mem ..) edges23 rfl 8 (by decide) (by decide)
-    (fun i j => table23.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges44 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(2,3),(2,4),(3,4),(4,5),(4,6),(4,7)]
-private def table44 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child44 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges44,raw_step (threeFivesBook[44]'(by decide)) (List.getElem_mem ..) edges44 rfl 8 (by decide) (by decide)
-    (fun i j => table44.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges45 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,5),(2,3),(2,4),(3,5),(4,5),(4,6),(4,7)]
-private def table45 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child45 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges45,raw_step (threeFivesBook[45]'(by decide)) (List.getElem_mem ..) edges45 rfl 8 (by decide) (by decide)
-    (fun i j => table45.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges53 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(4,7),(5,6),(5,7),(6,7)]
-private def table53 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child53 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges53,raw_step (threeFivesBook[53]'(by decide)) (List.getElem_mem ..) edges53 rfl 8 (by decide) (by decide)
-    (fun i j => table53.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges59 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,4),(1,6),(2,3),(2,4),(4,5),(4,6),(5,6),(5,7)]
-private def table59 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child59 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges59,raw_step (threeFivesBook[59]'(by decide)) (List.getElem_mem ..) edges59 rfl 8 (by decide) (by decide)
-    (fun i j => table59.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges0 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(0,7),(0,8),(1,2),(1,4),(1,6),(2,3),(2,4),(4,5),(7,8)]
-private def table0 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child0 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges0,raw_step (threeFivesBook[0]'(by decide)) (List.getElem_mem ..) edges0 rfl 9 (by decide) (by decide)
-    (fun i j => table0.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges3 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,4),(1,6),(1,7),(1,8),(2,3),(2,4),(4,5),(7,8)]
-private def table3 : List (ℕ × RawChild threeFivesBook) :=
-  [(108,(child2,2253664784)),
-    (123,(child2,1985229328)),
-    (110,(child2,2251445264)),
-    (125,(child2,1983009808))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child3 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges3,raw_step (threeFivesBook[3]'(by decide)) (List.getElem_mem ..) edges3 rfl 9 (by decide) (by decide)
-    (fun i j => table3.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges6 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,4),(1,6),(2,3),(2,4),(3,7),(3,8),(4,5),(7,8)]
-private def table6 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child2,2253664784)),
-    (121,(child2,1985229328)),
-    (109,(child2,2237739584)),
-    (124,(child2,1969304128)),
-    (110,(child5,2253664784)),
-    (125,(child5,1985229328)),
-    (111,(child5,2234671424)),
-    (126,(child5,1966235968))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child6 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges6,raw_step (threeFivesBook[6]'(by decide)) (List.getElem_mem ..) edges6 rfl 9 (by decide) (by decide)
-    (fun i j => table6.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges8 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(0,7),(0,8),(1,2),(2,3),(2,4),(4,5),(4,6),(6,7),(6,8)]
-private def table8 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child8 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges8,raw_step (threeFivesBook[8]'(by decide)) (List.getElem_mem ..) edges8 rfl 9 (by decide) (by decide)
-    (fun i j => table8.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges14 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,3),(1,8),(2,3),(2,4),(3,8),(4,5),(4,6),(6,7)]
-private def table14 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child2,2270442000)),
-    (93,(child2,2270433840)),
-    (124,(child10,1985229328)),
-    (125,(child11,1985229328)),
-    (126,(child12,1985229328)),
-    (127,(child13,1985229328))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child14 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges14,raw_step (threeFivesBook[14]'(by decide)) (List.getElem_mem ..) edges14 rfl 9 (by decide) (by decide)
-    (fun i j => table14.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges15 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,4),(1,8),(2,3),(2,4),(4,5),(4,6),(4,8),(6,7)]
-private def table15 : List (ℕ × RawChild threeFivesBook) :=
-  [(93,(child2,2238911040)),
-    (123,(child10,1985229328)),
-    (127,(child2,1697804608))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child15 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges15,raw_step (threeFivesBook[15]'(by decide)) (List.getElem_mem ..) edges15 rfl 9 (by decide) (by decide)
-    (fun i j => table15.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges18 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,5),(1,8),(2,3),(2,4),(4,5),(4,6),(5,8),(6,7)]
-private def table18 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child2,2268222480)),
-    (93,(child5,2270433840)),
-    (123,(child11,1985229328)),
-    (126,(child16,1985229328)),
-    (127,(child17,1985229328))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child18 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges18,raw_step (threeFivesBook[18]'(by decide)) (List.getElem_mem ..) edges18 rfl 9 (by decide) (by decide)
-    (fun i j => table18.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges19 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,6),(1,8),(2,3),(2,4),(4,5),(4,6),(6,7),(6,8)]
-private def table19 : List (ℕ × RawChild threeFivesBook) :=
-  [(93,(child2,2270433840)),
-    (123,(child12,1985229328)),
-    (125,(child16,1985229328))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child19 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges19,raw_step (threeFivesBook[19]'(by decide)) (List.getElem_mem ..) edges19 rfl 9 (by decide) (by decide)
-    (fun i j => table19.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges20 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,7),(1,8),(2,3),(2,4),(4,5),(4,6),(6,7),(7,8)]
-private def table20 : List (ℕ × RawChild threeFivesBook) :=
-  [(93,(child5,2238911040)),
-    (123,(child13,1985229328)),
-    (124,(child2,1697804608)),
-    (125,(child17,1985229328))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child20 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges20,raw_step (threeFivesBook[20]'(by decide)) (List.getElem_mem ..) edges20 rfl 9 (by decide) (by decide)
-    (fun i j => table20.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges24 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(2,5),(2,8),(4,5),(4,6),(5,8),(6,7)]
-private def table24 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child2,2205242400)),
-    (93,(child2,2171819040)),
-    (126,(child22,1985229328)),
-    (127,(child23,1985229328))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child24 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges24,raw_step (threeFivesBook[24]'(by decide)) (List.getElem_mem ..) edges24 rfl 9 (by decide) (by decide)
-    (fun i j => table24.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges25 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(2,6),(2,8),(4,5),(4,6),(6,7),(6,8)]
-private def table25 : List (ℕ × RawChild threeFivesBook) :=
-  [(125,(child22,1985229328))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child25 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges25,raw_step (threeFivesBook[25]'(by decide)) (List.getElem_mem ..) edges25 rfl 9 (by decide) (by decide)
-    (fun i j => table25.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges26 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(2,7),(2,8),(4,5),(4,6),(6,7),(7,8)]
-private def table26 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child2,2203349280)),
-    (93,(child2,2169795360)),
-    (125,(child23,1985229328))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child26 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges26,raw_step (threeFivesBook[26]'(by decide)) (List.getElem_mem ..) edges26 rfl 9 (by decide) (by decide)
-    (fun i j => table26.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges28 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(4,7),(4,8),(6,7),(7,8)]
-private def table28 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child2,2234675520)),
-    (121,(child2,1697804608)),
-    (93,(child2,2232578880)),
-    (123,(child2,1695707968))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child28 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges28,raw_step (threeFivesBook[28]'(by decide)) (List.getElem_mem ..) edges28 rfl 9 (by decide) (by decide)
-    (fun i j => table28.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges30 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(5,6),(5,8),(6,7),(6,8)]
-private def table30 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child2,2268222480)),
-    (121,(child16,1985229328)),
-    (122,(child22,1985229328)),
-    (93,(child2,2266125360)),
-    (123,(child16,1985155648))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child30 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges30,raw_step (threeFivesBook[30]'(by decide)) (List.getElem_mem ..) edges30 rfl 9 (by decide) (by decide)
-    (fun i j => table30.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges31 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(5,7),(5,8),(6,7),(7,8)]
-private def table31 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child5,2203349280)),
-    (121,(child17,1985229328)),
-    (122,(child23,1985229328)),
-    (93,(child5,2171819040)),
-    (123,(child17,1985221168))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child31 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges31,raw_step (threeFivesBook[31]'(by decide)) (List.getElem_mem ..) edges31 rfl 9 (by decide) (by decide)
-    (fun i j => table31.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges36 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(0,7),(0,8),(1,2),(2,3),(2,4),(2,6),(2,7),(4,5),(4,8)]
-private def table36 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child36 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges36,raw_step (threeFivesBook[36]'(by decide)) (List.getElem_mem ..) edges36 rfl 9 (by decide) (by decide)
-    (fun i j => table36.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges38 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,8),(2,3),(2,4),(2,6),(2,7),(3,8),(4,5)]
-private def table38 : List (ℕ × RawChild threeFivesBook) :=
-  [(124,(child22,1412522608)),
-    (125,(child22,1160863858)),
-    (126,(child10,1416782608)),
-    (127,(child10,1415722768))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child38 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges38,raw_step (threeFivesBook[38]'(by decide)) (List.getElem_mem ..) edges38 rfl 9 (by decide) (by decide)
-    (fun i j => table38.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges39 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,4),(1,8),(2,3),(2,4),(2,6),(2,7),(4,5),(4,8)]
-private def table39 : List (ℕ × RawChild threeFivesBook) :=
-  [(123,(child22,1412522608)),
-    (126,(child22,1415656048)),
-    (127,(child22,1416716848))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child39 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges39,raw_step (threeFivesBook[39]'(by decide)) (List.getElem_mem ..) edges39 rfl 9 (by decide) (by decide)
-    (fun i j => table39.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges46 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,8),(2,3),(2,4),(3,8),(4,5),(4,6),(4,7)]
-private def table46 : List (ℕ × RawChild threeFivesBook) :=
-  [(124,(child44,1985229328)),
-    (125,(child45,1985229328)),
-    (126,(child45,1969500688)),
-    (127,(child45,1696872208))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child46 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges46,raw_step (threeFivesBook[46]'(by decide)) (List.getElem_mem ..) edges46 rfl 9 (by decide) (by decide)
-    (fun i j => table46.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges47 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,4),(1,8),(2,3),(2,4),(4,5),(4,6),(4,7),(4,8)]
-private def table47 : List (ℕ × RawChild threeFivesBook) :=
-  [(123,(child44,1985229328))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child47 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges47,raw_step (threeFivesBook[47]'(by decide)) (List.getElem_mem ..) edges47 rfl 9 (by decide) (by decide)
-    (fun i j => table47.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges48 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,5),(1,8),(2,3),(2,4),(4,5),(4,6),(4,7),(5,8)]
-private def table48 : List (ℕ × RawChild threeFivesBook) :=
-  [(123,(child45,1985229328)),
-    (126,(child12,1949458768)),
-    (127,(child12,1681019248))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child48 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges48,raw_step (threeFivesBook[48]'(by decide)) (List.getElem_mem ..) edges48 rfl 9 (by decide) (by decide)
-    (fun i j => table48.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges50 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(2,5),(2,8),(4,5),(4,6),(4,7),(5,8)]
-private def table50 : List (ℕ × RawChild threeFivesBook) :=
-  [(126,(child22,1951805968)),
-    (127,(child22,1683436048))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child50 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges50,raw_step (threeFivesBook[50]'(by decide)) (List.getElem_mem ..) edges50 rfl 9 (by decide) (by decide)
-    (fun i j => table50.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges54 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(4,7),(5,6),(5,8),(6,8)]
-private def table54 : List (ℕ × RawChild threeFivesBook) :=
-  [(121,(child12,1949458768)),
-    (122,(child22,1951805968)),
-    (123,(child12,1947358048)),
-    (127,(child53,1985229328))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child54 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges54,raw_step (threeFivesBook[54]'(by decide)) (List.getElem_mem ..) edges54 rfl 9 (by decide) (by decide)
-    (fun i j => table54.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges58 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,8),(2,3),(2,4),(3,8),(4,5),(5,6),(5,7)]
-private def table58 : List (ℕ × RawChild threeFivesBook) :=
-  [(124,(child53,305423728)),
-    (125,(child22,1110532213)),
-    (126,(child13,611661328)),
-    (127,(child13,610613008))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child58 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges58,raw_step (threeFivesBook[58]'(by decide)) (List.getElem_mem ..) edges58 rfl 9 (by decide) (by decide)
-    (fun i j => table58.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges60 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,4),(1,8),(2,3),(2,4),(4,5),(4,8),(5,6),(5,7)]
-private def table60 : List (ℕ × RawChild threeFivesBook) :=
-  [(123,(child53,305423728)),
-    (126,(child59,1985229328)),
-    (127,(child59,1733571088))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child60 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges60,raw_step (threeFivesBook[60]'(by decide)) (List.getElem_mem ..) edges60 rfl 9 (by decide) (by decide)
-    (fun i j => table60.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges61 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,6),(1,8),(2,3),(2,4),(4,5),(5,6),(5,7),(6,8)]
-private def table61 : List (ℕ × RawChild threeFivesBook) :=
-  [(123,(child13,611661328)),
-    (124,(child59,1985229328)),
-    (127,(child13,1412587888))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child61 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges61,raw_step (threeFivesBook[61]'(by decide)) (List.getElem_mem ..) edges61 rfl 9 (by decide) (by decide)
-    (fun i j => table61.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges63 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(2,5),(2,8),(4,5),(5,6),(5,7),(5,8)]
-private def table63 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child63 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges63,raw_step (threeFivesBook[63]'(by decide)) (List.getElem_mem ..) edges63 rfl 9 (by decide) (by decide)
-    (fun i j => table63.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges70 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(2,3),(2,4),(3,4),(4,5),(6,7),(7,8)]
-private def table70 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child22,1412587904)),
-    (107,(child22,1412530784)),
-    (108,(child22,1411474304)),
-    (94,(child10,2270442000)),
-    (109,(child44,1703162384)),
-    (124,(child10,1733571088)),
-    (110,(child53,305423744))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child70 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges70,raw_step (threeFivesBook[70]'(by decide)) (List.getElem_mem ..) edges70 rfl 9 (by decide) (by decide)
-    (fun i j => table70.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges71 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,5),(2,3),(2,4),(3,5),(4,5),(6,7),(7,8)]
-private def table71 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child23,607478144)),
-    (107,(child22,1160872034)),
-    (108,(child23,605381504)),
-    (94,(child11,2270442000)),
-    (109,(child45,1750348304)),
-    (124,(child11,1733571088)),
-    (110,(child22,1110532229))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child71 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges71,raw_step (threeFivesBook[71]'(by decide)) (List.getElem_mem ..) edges71 rfl 9 (by decide) (by decide)
-    (fun i j => table71.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges72 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,6),(2,3),(2,4),(3,6),(4,5),(6,7),(7,8)]
-private def table72 : List (ℕ × RawChild threeFivesBook) :=
-  [(107,(child10,1417831184)),
-    (94,(child10,2270442000)),
-    (109,(child45,1482961424)),
-    (124,(child13,1733571088)),
-    (110,(child13,612709904))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child72 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges72,raw_step (threeFivesBook[72]'(by decide)) (List.getElem_mem ..) edges72 rfl 9 (by decide) (by decide)
-    (fun i j => table72.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges73 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,7),(2,3),(2,4),(3,7),(4,5),(6,7),(7,8)]
-private def table73 : List (ℕ × RawChild threeFivesBook) :=
-  [(94,(child12,2270442000)),
-    (109,(child44,1703162384)),
-    (124,(child12,1733571088)),
-    (110,(child22,1110532229))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child73 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges73,raw_step (threeFivesBook[73]'(by decide)) (List.getElem_mem ..) edges73 rfl 9 (by decide) (by decide)
-    (fun i j => table73.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges75 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,4),(1,6),(2,3),(2,4),(4,5),(4,6),(6,7),(7,8)]
-private def table75 : List (ℕ × RawChild threeFivesBook) :=
-  [(107,(child22,1415676464)),
-    (108,(child16,1410761504)),
-    (124,(child2,1966235968)),
-    (110,(child59,2253664784))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child75 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges75,raw_step (threeFivesBook[75]'(by decide)) (List.getElem_mem ..) edges75 rfl 9 (by decide) (by decide)
-    (fun i j => table75.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges76 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,4),(1,7),(2,3),(2,4),(4,5),(4,7),(6,7),(7,8)]
-private def table76 : List (ℕ × RawChild threeFivesBook) :=
-  [(108,(child22,1411474304))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child76 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges76,raw_step (threeFivesBook[76]'(by decide)) (List.getElem_mem ..) edges76 rfl 9 (by decide) (by decide)
-    (fun i j => table76.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges78 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,5),(1,6),(2,3),(2,4),(4,5),(5,6),(6,7),(7,8)]
-private def table78 : List (ℕ × RawChild threeFivesBook) :=
-  [(107,(child22,1164017714)),
-    (108,(child17,1410499424)),
-    (109,(child12,2217894224)),
-    (124,(child17,1733571088))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child78 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges78,raw_step (threeFivesBook[78]'(by decide)) (List.getElem_mem ..) edges78 rfl 9 (by decide) (by decide)
-    (fun i j => table78.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges79 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,5),(1,7),(2,3),(2,4),(4,5),(5,7),(6,7),(7,8)]
-private def table79 : List (ℕ × RawChild threeFivesBook) :=
-  [(108,(child23,605381504)),
-    (94,(child16,2270442000)),
-    (124,(child16,1733571088))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child79 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges79,raw_step (threeFivesBook[79]'(by decide)) (List.getElem_mem ..) edges79 rfl 9 (by decide) (by decide)
-    (fun i j => table79.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges98 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(0,7),(0,8),(1,2),(2,3),(2,4),(2,5),(2,6),(2,7),(2,8)]
-private def table98 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child98 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges98,raw_step (threeFivesBook[98]'(by decide)) (List.getElem_mem ..) edges98 rfl 9 (by decide) (by decide)
-    (fun i j => table98.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges100 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,7),(1,2),(1,3),(1,8),(2,3),(2,4),(2,5),(2,6),(2,7),(3,8)]
-private def table100 : List (ℕ × RawChild threeFivesBook) :=
-  [(124,(child44,1985098768)),
-    (125,(child44,1952593168)),
-    (126,(child44,1951556368)),
-    (127,(child44,1179793168))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child100 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges100,raw_step (threeFivesBook[100]'(by decide)) (List.getElem_mem ..) edges100 rfl 9 (by decide) (by decide)
-    (fun i j => table100.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges106 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(1,2),(1,3),(1,7),(2,3),(2,4),(2,5),(3,7),(6,7),(7,8)]
-private def table106 : List (ℕ × RawChild threeFivesBook) :=
-  [(92,(child22,2268156480)),
-    (122,(child22,1731285568)),
-    (109,(child22,1378976864)),
-    (110,(child22,1110533504))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child106 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges106,raw_step (threeFivesBook[106]'(by decide)) (List.getElem_mem ..) edges106 rfl 9 (by decide) (by decide)
-    (fun i j => table106.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges7 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,4),(1,6),(2,3),(2,4),(4,5),(7,8),(7,9),(8,9)]
-private def table7 : List (ℕ × RawChild threeFivesBook) :=
-  [(105,(child0,36881838608)),
-    (120,(child0,40639934992)),
-    (135,(child0,36344967696)),
-    (106,(child3,36881838608)),
-    (121,(child3,32586871312)),
-    (136,(child3,36344967696)),
-    (107,(child3,40858050848)),
-    (122,(child3,32536551712)),
-    (137,(child3,32268116256)),
-    (108,(child6,36881838608)),
-    (123,(child6,32586871312)),
-    (138,(child6,36344967696)),
-    (109,(child3,40889377088)),
-    (124,(child3,40620941632)),
-    (139,(child3,36325974336)),
-    (110,(child6,36879619088)),
-    (125,(child6,32584651792)),
-    (140,(child6,36342748176)),
-    (111,(child6,36831519008)),
-    (126,(child6,32536551712)),
-    (141,(child6,36294648096))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child7 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges7,raw_step (threeFivesBook[7]'(by decide)) (List.getElem_mem ..) edges7 rfl 10 (by decide) (by decide)
-    (fun i j => table7.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges9 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(0,8),(0,9),(1,2),(2,3),(2,4),(4,5),(4,6),(6,7),(8,9)]
-private def table9 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child0,36898615824)),
-    (93,(child0,36799992864)),
-    (126,(child8,40639934992)),
-    (141,(child8,36344967696))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child9 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges9,raw_step (threeFivesBook[9]'(by decide)) (List.getElem_mem ..) edges9 rfl 10 (by decide) (by decide)
-    (fun i j => table9.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges21 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,8),(1,9),(2,3),(2,4),(4,5),(4,6),(6,7),(8,9)]
-private def table21 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child3,36898615824)),
-    (93,(child6,36867084864)),
-    (123,(child14,40639934992)),
-    (138,(child14,36344967696)),
-    (124,(child15,40639934992)),
-    (139,(child15,36344967696)),
-    (125,(child18,40639934992)),
-    (140,(child18,36344967696)),
-    (126,(child19,40639934992)),
-    (141,(child19,36344967696)),
-    (127,(child20,40639934992)),
-    (142,(child20,36344967696))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child21 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges21,raw_step (threeFivesBook[21]'(by decide)) (List.getElem_mem ..) edges21 rfl 10 (by decide) (by decide)
-    (fun i j => table21.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges27 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(2,8),(2,9),(4,5),(4,6),(6,7),(8,9)]
-private def table27 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child3,40858054944)),
-    (93,(child3,40826524704)),
-    (125,(child24,40639934992)),
-    (140,(child24,36344967696)),
-    (126,(child25,40639934992)),
-    (141,(child25,36344967696)),
-    (127,(child26,40639934992)),
-    (142,(child26,36344967696))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child27 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges27,raw_step (threeFivesBook[27]'(by decide)) (List.getElem_mem ..) edges27 rfl 10 (by decide) (by decide)
-    (fun i j => table27.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges29 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(4,8),(4,9),(6,7),(8,9)]
-private def table29 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child3,40889381184)),
-    (121,(child15,40639934992)),
-    (136,(child15,36344967696)),
-    (93,(child3,40893616704)),
-    (123,(child15,40639926832)),
-    (138,(child15,36344959536)),
-    (127,(child28,27805364752)),
-    (142,(child28,36344967696))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child29 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges29,raw_step (threeFivesBook[29]'(by decide)) (List.getElem_mem ..) edges29 rfl 10 (by decide) (by decide)
-    (fun i j => table29.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges32 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(5,8),(5,9),(6,7),(8,9)]
-private def table32 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child6,36896396304)),
-    (121,(child18,40639934992)),
-    (136,(child18,36344967696)),
-    (122,(child24,40639934992)),
-    (137,(child24,36344967696)),
-    (93,(child6,36799992864)),
-    (123,(child18,40639926832)),
-    (138,(child18,36344959536)),
-    (126,(child30,40639934992)),
-    (141,(child30,36344967696)),
-    (127,(child31,40639934992)),
-    (142,(child31,36344967696))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child32 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges32,raw_step (threeFivesBook[32]'(by decide)) (List.getElem_mem ..) edges32 rfl 10 (by decide) (by decide)
-    (fun i j => table32.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges33 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(6,7),(6,8),(6,9),(8,9)]
-private def table33 : List (ℕ × RawChild threeFivesBook) :=
-  [(120,(child8,40639934992)),
-    (135,(child8,36344967696)),
-    (91,(child3,36898615824)),
-    (121,(child19,40639934992)),
-    (136,(child19,36344967696)),
-    (122,(child25,40639934992)),
-    (137,(child25,36344967696)),
-    (93,(child3,36898607664)),
-    (123,(child19,40639926832)),
-    (138,(child19,36344959536)),
-    (125,(child30,40639934992)),
-    (140,(child30,36344967696))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child33 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges33,raw_step (threeFivesBook[33]'(by decide)) (List.getElem_mem ..) edges33 rfl 10 (by decide) (by decide)
-    (fun i j => table33.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges34 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(6,7),(7,8),(7,9),(8,9)]
-private def table34 : List (ℕ × RawChild threeFivesBook) :=
-  [(91,(child6,40858054944)),
-    (121,(child20,40639934992)),
-    (136,(child20,36344967696)),
-    (122,(child26,40639934992)),
-    (137,(child26,36344967696)),
-    (93,(child6,40824501024)),
-    (123,(child20,40639926832)),
-    (138,(child20,36344959536)),
-    (124,(child28,27805364752)),
-    (139,(child28,36344967696)),
-    (125,(child31,40639934992)),
-    (140,(child31,36344967696))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child34 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges34,raw_step (threeFivesBook[34]'(by decide)) (List.getElem_mem ..) edges34 rfl 10 (by decide) (by decide)
-    (fun i j => table34.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges37 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(0,8),(0,9),(1,2),(2,3),(2,4),(2,6),(2,7),(4,5),(8,9)]
-private def table37 : List (ℕ × RawChild threeFivesBook) :=
-  [(124,(child36,23464260112)),
-    (139,(child36,36344967696))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child37 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges37,raw_step (threeFivesBook[37]'(by decide)) (List.getElem_mem ..) edges37 rfl 10 (by decide) (by decide)
-    (fun i j => table37.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges40 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,8),(1,9),(2,3),(2,4),(2,6),(2,7),(4,5),(8,9)]
-private def table40 : List (ℕ × RawChild threeFivesBook) :=
-  [(123,(child38,40639934992)),
-    (138,(child38,36344967696)),
-    (124,(child39,40639934992)),
-    (139,(child39,36344967696)),
-    (125,(child39,40638951442)),
-    (140,(child39,36343984146)),
-    (126,(child38,40589615632)),
-    (141,(child38,36294648336)),
-    (127,(child38,39566209552)),
-    (142,(child38,35271242256))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child40 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges40,raw_step (threeFivesBook[40]'(by decide)) (List.getElem_mem ..) edges40 rfl 10 (by decide) (by decide)
-    (fun i j => table40.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges41 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(2,6),(2,7),(4,5),(4,8),(4,9),(8,9)]
-private def table41 : List (ℕ × RawChild threeFivesBook) :=
-  [(120,(child36,23464260112)),
-    (135,(child36,36344967696)),
-    (121,(child39,40639934992)),
-    (136,(child39,36344967696)),
-    (123,(child39,39029338672)),
-    (138,(child39,34734371376)),
-    (126,(child39,38979007072)),
-    (141,(child39,34684039776)),
-    (127,(child39,39029322352)),
-    (142,(child39,34734355056))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child41 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges41,raw_step (threeFivesBook[41]'(by decide)) (List.getElem_mem ..) edges41 rfl 10 (by decide) (by decide)
-    (fun i j => table41.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges43 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(0,8),(0,9),(1,2),(2,3),(2,4),(4,5),(4,6),(4,7),(8,9)]
-private def table43 : List (ℕ × RawChild threeFivesBook) :=
-  [(124,(child36,15385912432)),
-    (139,(child36,14630933616))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child43 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges43,raw_step (threeFivesBook[43]'(by decide)) (List.getElem_mem ..) edges43 rfl 10 (by decide) (by decide)
-    (fun i j => table43.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges49 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,8),(1,9),(2,3),(2,4),(4,5),(4,6),(4,7),(8,9)]
-private def table49 : List (ℕ × RawChild threeFivesBook) :=
-  [(123,(child46,40639934992)),
-    (138,(child46,36344967696)),
-    (124,(child47,40639934992)),
-    (139,(child47,36344967696)),
-    (125,(child48,40639934992)),
-    (140,(child48,36344967696)),
-    (126,(child48,40624206352)),
-    (141,(child48,36329239056)),
-    (127,(child48,40356819472)),
-    (142,(child48,36061852176))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child49 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges49,raw_step (threeFivesBook[49]'(by decide)) (List.getElem_mem ..) edges49 rfl 10 (by decide) (by decide)
-    (fun i j => table49.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges51 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(2,8),(2,9),(4,5),(4,6),(4,7),(8,9)]
-private def table51 : List (ℕ × RawChild threeFivesBook) :=
-  [(125,(child50,40639934992)),
-    (140,(child50,36344967696)),
-    (126,(child50,40624206352)),
-    (141,(child50,36329239056)),
-    (127,(child50,40356819472)),
-    (142,(child50,36061852176))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child51 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges51,raw_step (threeFivesBook[51]'(by decide)) (List.getElem_mem ..) edges51 rfl 10 (by decide) (by decide)
-    (fun i j => table51.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges52 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(4,7),(4,8),(4,9),(8,9)]
-private def table52 : List (ℕ × RawChild threeFivesBook) :=
-  [(120,(child36,15385912432)),
-    (135,(child36,14630933616)),
-    (121,(child47,40639934992)),
-    (136,(child47,36344967696)),
-    (123,(child47,40639926832)),
-    (138,(child47,36344959536))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child52 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges52,raw_step (threeFivesBook[52]'(by decide)) (List.getElem_mem ..) edges52 rfl 10 (by decide) (by decide)
-    (fun i j => table52.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges55 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(4,7),(5,8),(5,9),(8,9)]
-private def table55 : List (ℕ × RawChild threeFivesBook) :=
-  [(121,(child48,40639934992)),
-    (136,(child48,36344967696)),
-    (122,(child50,40639934992)),
-    (137,(child50,36344967696)),
-    (123,(child48,40639926832)),
-    (138,(child48,36344959536)),
-    (126,(child54,40624206352)),
-    (141,(child54,36344967696)),
-    (127,(child54,40356819472)),
-    (142,(child54,36061852176))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child55 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges55,raw_step (threeFivesBook[55]'(by decide)) (List.getElem_mem ..) edges55 rfl 10 (by decide) (by decide)
-    (fun i j => table55.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges57 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(0,8),(0,9),(1,2),(2,3),(2,4),(4,5),(5,6),(5,7),(8,9)]
-private def table57 : List (ℕ × RawChild threeFivesBook) :=
-  [(124,(child8,27742450192)),
-    (139,(child8,27741401616))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child57 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges57,raw_step (threeFivesBook[57]'(by decide)) (List.getElem_mem ..) edges57 rfl 10 (by decide) (by decide)
-    (fun i j => table57.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges62 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,8),(1,9),(2,3),(2,4),(4,5),(5,6),(5,7),(8,9)]
-private def table62 : List (ℕ × RawChild threeFivesBook) :=
-  [(123,(child58,40639934992)),
-    (138,(child58,36344967696)),
-    (124,(child60,40639934992)),
-    (139,(child60,36344967696)),
-    (125,(child25,14001725557)),
-    (140,(child25,14000676981)),
-    (126,(child61,40639934992)),
-    (141,(child61,36344967696)),
-    (127,(child61,40388276752)),
-    (142,(child61,36093309456))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child62 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges62,raw_step (threeFivesBook[62]'(by decide)) (List.getElem_mem ..) edges62 rfl 10 (by decide) (by decide)
-    (fun i j => table62.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges64 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(2,8),(2,9),(4,5),(5,6),(5,7),(8,9)]
-private def table64 : List (ℕ × RawChild threeFivesBook) :=
-  [(125,(child63,40639934992)),
-    (140,(child63,36344967696)),
-    (126,(child25,31232241682)),
-    (141,(child25,31231193106)),
-    (127,(child25,26937339922)),
-    (142,(child25,26936291346))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child64 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges64,raw_step (threeFivesBook[64]'(by decide)) (List.getElem_mem ..) edges64 rfl 10 (by decide) (by decide)
-    (fun i j => table64.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges65 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(4,5),(4,8),(4,9),(5,6),(5,7),(8,9)]
-private def table65 : List (ℕ × RawChild threeFivesBook) :=
-  [(120,(child8,27742450192)),
-    (135,(child8,27741401616)),
-    (121,(child60,40639934992)),
-    (136,(child60,36344967696)),
-    (123,(child60,40639926832)),
-    (138,(child60,36344959536)),
-    (126,(child60,38975862112)),
-    (141,(child60,34680894816)),
-    (127,(child60,38975858032)),
-    (142,(child60,34680890736))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child65 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges65,raw_step (threeFivesBook[65]'(by decide)) (List.getElem_mem ..) edges65 rfl 10 (by decide) (by decide)
-    (fun i j => table65.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges67 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(0,8),(0,9),(1,2),(2,3),(2,4),(4,5),(4,9),(6,7),(7,8)]
-private def table67 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child8,23961166208)),
-    (107,(child36,22424085008)),
-    (108,(child8,27968820368)),
-    (109,(child36,14630933648)),
-    (110,(child8,28010885648)),
-    (142,(child8,13192431456))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child67 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges67,raw_step (threeFivesBook[67]'(by decide)) (List.getElem_mem ..) edges67 rfl 10 (by decide) (by decide)
-    (fun i j => table67.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges68 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(0,8),(0,9),(1,2),(2,3),(2,4),(4,5),(6,7),(7,8),(7,9)]
-private def table68 : List (ℕ × RawChild threeFivesBook) :=
-  [(94,(child8,13192431504)),
-    (109,(child36,14630933648)),
-    (124,(child8,13192423312)),
-    (139,(child8,13192431456))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child68 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges68,raw_step (threeFivesBook[68]'(by decide)) (List.getElem_mem ..) edges68 rfl 10 (by decide) (by decide)
-    (fun i j => table68.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges74 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,9),(2,3),(2,4),(3,9),(4,5),(6,7),(7,8)]
-private def table74 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child24,40067293568)),
-    (107,(child38,40405053968)),
-    (108,(child24,40065196928)),
-    (94,(child14,40925147664)),
-    (109,(child46,40357868048)),
-    (124,(child14,40388276752)),
-    (139,(child70,36344967696)),
-    (110,(child58,40908370448)),
-    (140,(child71,36344967696)),
-    (141,(child72,36344967696)),
-    (142,(child73,36344967696)),
-    (143,(child72,27788587536))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child74 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges74,raw_step (threeFivesBook[74]'(by decide)) (List.getElem_mem ..) edges74 rfl 10 (by decide) (by decide)
-    (fun i j => table74.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges77 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,4),(1,9),(2,3),(2,4),(4,5),(4,9),(6,7),(7,8)]
-private def table77 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child25,40067293568)),
-    (107,(child39,39599759888)),
-    (108,(child30,40065196928)),
-    (138,(child70,36344967696)),
-    (94,(child15,40925147664)),
-    (109,(child47,40357868048)),
-    (124,(child15,40388276752)),
-    (110,(child60,40908370448)),
-    (141,(child75,36344967696)),
-    (142,(child76,36344967696)),
-    (143,(child75,27788587536))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child77 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges77,raw_step (threeFivesBook[77]'(by decide)) (List.getElem_mem ..) edges77 rfl 10 (by decide) (by decide)
-    (fun i j => table77.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges80 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,5),(1,9),(2,3),(2,4),(4,5),(5,9),(6,7),(7,8)]
-private def table80 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child26,40067293568)),
-    (107,(child39,39598776338)),
-    (108,(child31,40065196928)),
-    (138,(child71,36344967696)),
-    (94,(child18,40925147664)),
-    (109,(child48,40405053968)),
-    (124,(child18,40388276752)),
-    (110,(child25,14001725573)),
-    (141,(child78,36344967696)),
-    (142,(child79,36344967696)),
-    (143,(child78,27788587536))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child80 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges80,raw_step (threeFivesBook[80]'(by decide)) (List.getElem_mem ..) edges80 rfl 10 (by decide) (by decide)
-    (fun i j => table80.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges81 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,6),(1,9),(2,3),(2,4),(4,5),(6,7),(6,9),(7,8)]
-private def table81 : List (ℕ × RawChild threeFivesBook) :=
-  [(107,(child38,39599759888)),
-    (108,(child18,40065205088)),
-    (138,(child72,36344967696)),
-    (94,(child15,40925147664)),
-    (109,(child48,40137667088)),
-    (124,(child20,40388276752)),
-    (139,(child75,36344967696)),
-    (110,(child61,40908370448)),
-    (140,(child78,36344967696)),
-    (143,(child14,31477367136))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child81 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges81,raw_step (threeFivesBook[81]'(by decide)) (List.getElem_mem ..) edges81 rfl 10 (by decide) (by decide)
-    (fun i j => table81.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges82 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,7),(1,9),(2,3),(2,4),(4,5),(6,7),(7,8),(7,9)]
-private def table82 : List (ℕ × RawChild threeFivesBook) :=
-  [(108,(child24,40065196928)),
-    (138,(child73,36344967696)),
-    (94,(child19,40925147664)),
-    (109,(child47,40357868048)),
-    (124,(child19,40388276752)),
-    (139,(child76,36344967696)),
-    (110,(child25,14001725573)),
-    (140,(child79,36344967696))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child82 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges82,raw_step (threeFivesBook[82]'(by decide)) (List.getElem_mem ..) edges82 rfl 10 (by decide) (by decide)
-    (fun i j => table82.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges84 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(2,5),(2,9),(4,5),(5,9),(6,7),(7,8)]
-private def table84 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child28,40067293568)),
-    (107,(child36,39598776338)),
-    (108,(child28,40065196928)),
-    (94,(child24,40925147664)),
-    (109,(child50,40405053968)),
-    (124,(child24,40388276752)),
-    (110,(child63,40908370448)),
-    (141,(child24,19450442256)),
-    (142,(child50,18930414096)),
-    (143,(child24,18913702416))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child84 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges84,raw_step (threeFivesBook[84]'(by decide)) (List.getElem_mem ..) edges84 rfl 10 (by decide) (by decide)
-    (fun i j => table84.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges85 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(2,6),(2,9),(4,5),(6,7),(6,9),(7,8)]
-private def table85 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child15,40067301728)),
-    (108,(child15,40065205088)),
-    (109,(child50,40137667088)),
-    (124,(child26,40388276752)),
-    (110,(child25,35527208978)),
-    (140,(child24,19450442256)),
-    (143,(child38,30389076576))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child85 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges85,raw_step (threeFivesBook[85]'(by decide)) (List.getElem_mem ..) edges85 rfl 10 (by decide) (by decide)
-    (fun i j => table85.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges86 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(2,7),(2,9),(4,5),(6,7),(7,8),(7,9)]
-private def table86 : List (ℕ × RawChild threeFivesBook) :=
-  [(94,(child25,40925147664)),
-    (124,(child25,40388276752)),
-    (110,(child63,40908370448)),
-    (140,(child50,18930414096))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child86 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges86,raw_step (threeFivesBook[86]'(by decide)) (List.getElem_mem ..) edges86 rfl 10 (by decide) (by decide)
-    (fun i j => table86.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges88 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(4,5),(4,6),(4,9),(6,7),(6,9),(7,8)]
-private def table88 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child19,40067301728)),
-    (136,(child75,36344967696)),
-    (107,(child39,39062876768)),
-    (108,(child19,40065205088)),
-    (138,(child75,36344959536)),
-    (124,(child28,31831896592)),
-    (110,(child60,38975866208)),
-    (143,(child54,31547732496))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child88 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges88,raw_step (threeFivesBook[88]'(by decide)) (List.getElem_mem ..) edges88 rfl 10 (by decide) (by decide)
-    (fun i j => table88.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges89 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(4,5),(4,7),(4,9),(6,7),(7,8),(7,9)]
-private def table89 : List (ℕ × RawChild threeFivesBook) :=
-  [(135,(child8,13192431456)),
-    (106,(child25,40067293568)),
-    (136,(child76,36344967696)),
-    (108,(child25,40065196928)),
-    (138,(child76,36344959536))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child89 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges89,raw_step (threeFivesBook[89]'(by decide)) (List.getElem_mem ..) edges89 rfl 10 (by decide) (by decide)
-    (fun i j => table89.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges91 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(4,5),(5,6),(5,9),(6,7),(6,9),(7,8)]
-private def table91 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child20,40067301728)),
-    (136,(child78,36344967696)),
-    (107,(child39,39061893218)),
-    (137,(child24,19450442256)),
-    (108,(child20,40065205088)),
-    (138,(child78,36344959536)),
-    (109,(child54,40892641808)),
-    (124,(child31,40388276752)),
-    (143,(child58,30385923456))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child91 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges91,raw_step (threeFivesBook[91]'(by decide)) (List.getElem_mem ..) edges91 rfl 10 (by decide) (by decide)
-    (fun i j => table91.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges92 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(4,5),(5,7),(5,9),(6,7),(7,8),(7,9)]
-private def table92 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child26,40067293568)),
-    (136,(child79,36344967696)),
-    (107,(child36,39598776338)),
-    (137,(child50,18930414096)),
-    (108,(child26,40065196928)),
-    (138,(child79,36344959536)),
-    (94,(child30,40925147664)),
-    (124,(child30,40388276752))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child92 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges92,raw_step (threeFivesBook[92]'(by decide)) (List.getElem_mem ..) edges92 rfl 10 (by decide) (by decide)
-    (fun i j => table92.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges94 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(4,5),(6,7),(6,8),(6,9),(7,8),(8,9)]
-private def table94 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child14,40067301728)),
-    (136,(child14,31477367136)),
-    (107,(child38,38979011168)),
-    (137,(child38,30389076576)),
-    (108,(child14,40065196928)),
-    (138,(child14,31475262336)),
-    (94,(child28,32368767504)),
-    (109,(child54,40137667088)),
-    (124,(child28,31831896592)),
-    (139,(child54,31547732496)),
-    (110,(child58,38975858048)),
-    (140,(child58,30385923456))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child94 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges94,raw_step (threeFivesBook[94]'(by decide)) (List.getElem_mem ..) edges94 rfl 10 (by decide) (by decide)
-    (fun i j => table94.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges99 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,7),(0,8),(0,9),(1,2),(2,3),(2,4),(2,5),(2,6),(2,7),(8,9)]
-private def table99 : List (ℕ × RawChild threeFivesBook) :=
-  [(122,(child98,23511446032)),
-    (137,(child98,36344967696))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child99 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges99,raw_step (threeFivesBook[99]'(by decide)) (List.getElem_mem ..) edges99 rfl 10 (by decide) (by decide)
-    (fun i j => table99.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges101 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,7),(1,2),(1,8),(1,9),(2,3),(2,4),(2,5),(2,6),(2,7),(8,9)]
-private def table101 : List (ℕ × RawChild threeFivesBook) :=
-  [(123,(child100,40639934992)),
-    (138,(child100,36344967696)),
-    (124,(child100,40639873552)),
-    (139,(child100,36344906256)),
-    (125,(child100,40590660112)),
-    (140,(child100,36295692816)),
-    (126,(child100,40589615632)),
-    (141,(child100,36294648336)),
-    (127,(child100,39834579472)),
-    (142,(child100,35539612176))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child101 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges101,raw_step (threeFivesBook[101]'(by decide)) (List.getElem_mem ..) edges101 rfl 10 (by decide) (by decide)
-    (fun i j => table101.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges103 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(0,8),(0,9),(1,2),(2,3),(2,4),(2,5),(2,9),(6,7),(7,8)]
-private def table103 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child36,26667487808)),
-    (107,(child98,35539620368)),
-    (108,(child36,26936054288)),
-    (109,(child36,35255521808)),
-    (110,(child36,27003269648)),
-    (142,(child36,35524129296))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child103 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges103,raw_step (threeFivesBook[103]'(by decide)) (List.getElem_mem ..) edges103 rfl 10 (by decide) (by decide)
-    (fun i j => table103.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges104 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,7),(0,8),(0,9),(1,2),(2,3),(2,4),(2,5),(6,7),(7,8),(7,9)]
-private def table104 : List (ℕ × RawChild threeFivesBook) :=
-  [(92,(child36,35527275024)),
-    (107,(child98,35539620368)),
-    (122,(child36,26937340432)),
-    (137,(child36,35524129296))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child104 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges104,raw_step (threeFivesBook[104]'(by decide)) (List.getElem_mem ..) edges104 rfl 10 (by decide) (by decide)
-    (fun i j => table104.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges107 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(1,2),(1,3),(1,9),(2,3),(2,4),(2,5),(3,9),(6,7),(7,8)]
-private def table107 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child50,39815635328)),
-    (92,(child38,39821193744)),
-    (107,(child100,39821128208)),
-    (122,(child38,39819096592)),
-    (108,(child50,39813538688)),
-    (109,(child54,40048428128)),
-    (139,(child70,36344837136)),
-    (110,(child54,39779984768)),
-    (140,(child70,36343788816)),
-    (141,(child73,22087677456)),
-    (142,(child106,36344967696)),
-    (143,(child73,22085580816))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child107 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges107,raw_step (threeFivesBook[107]'(by decide)) (List.getElem_mem ..) edges107 rfl 10 (by decide) (by decide)
-    (fun i j => table107.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges108 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(1,2),(1,6),(1,9),(2,3),(2,4),(2,5),(6,7),(6,9),(7,8)]
-private def table108 : List (ℕ × RawChild threeFivesBook) :=
-  [(107,(child100,39820943888)),
-    (122,(child39,39820079122)),
-    (108,(child48,39813546848)),
-    (138,(child73,22087677456)),
-    (109,(child48,39545111648)),
-    (139,(child73,22070904336)),
-    (110,(child48,39779992928)),
-    (140,(child73,13497751056)),
-    (143,(child46,31194251616))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child108 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges108,raw_step (threeFivesBook[108]'(by decide)) (List.getElem_mem ..) edges108 rfl 10 (by decide) (by decide)
-    (fun i j => table108.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges109 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(1,2),(1,7),(1,9),(2,3),(2,4),(2,5),(6,7),(7,8),(7,9)]
-private def table109 : List (ℕ × RawChild threeFivesBook) :=
-  [(92,(child39,39821193744)),
-    (122,(child39,39819096592)),
-    (108,(child50,39813538688)),
-    (138,(child106,36344967696)),
-    (109,(child50,39545111648)),
-    (139,(child106,36344906256)),
-    (110,(child50,39779984768)),
-    (140,(child106,36342878736))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child109 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges109,raw_step (threeFivesBook[109]'(by decide)) (List.getElem_mem ..) edges109 rfl 10 (by decide) (by decide)
-    (fun i j => table109.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges111 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(2,5),(2,6),(2,9),(6,7),(6,9),(7,8)]
-private def table111 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child47,39784186208)),
-    (122,(child36,39820079122)),
-    (108,(child47,38995657568)),
-    (109,(child47,38978880608)),
-    (110,(child47,38993560928)),
-    (143,(child100,30389076576))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child111 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges111,raw_step (threeFivesBook[111]'(by decide)) (List.getElem_mem ..) edges111 rfl 10 (by decide) (by decide)
-    (fun i j => table111.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges112 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(2,5),(2,7),(2,9),(6,7),(7,8),(7,9)]
-private def table112 : List (ℕ × RawChild threeFivesBook) :=
-  [(135,(child36,35524129296))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child112 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges112,raw_step (threeFivesBook[112]'(by decide)) (List.getElem_mem ..) edges112 rfl 10 (by decide) (by decide)
-    (fun i j => table112.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges114 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(2,5),(6,7),(6,8),(6,9),(7,8),(8,9)]
-private def table114 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child46,39784186208)),
-    (136,(child46,31194251616)),
-    (92,(child36,39820210194)),
-    (107,(child100,38979011168)),
-    (122,(child36,39820079122)),
-    (137,(child100,30389076576)),
-    (108,(child46,38995649408)),
-    (138,(child46,30405714816)),
-    (109,(child46,38978880608)),
-    (139,(child46,30388946016)),
-    (110,(child46,38993552768)),
-    (140,(child46,30403618176))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child114 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges114,raw_step (threeFivesBook[114]'(by decide)) (List.getElem_mem ..) edges114 rfl 10 (by decide) (by decide)
-    (fun i j => table114.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges121 : Pairs := [(0,1),(0,3),(0,4),(0,6),(0,7),(0,9),(1,2),(1,4),(1,7),(2,3),(4,5),(4,7),(5,6),(7,8),(8,9)]
-private def table121 : List (ℕ × RawChild threeFivesBook) :=
-  [(77,(child73,26366986000)),
-    (92,(child78,40924164624)),
-    (122,(child73,39248557072)),
-    (137,(child78,27186967056)),
-    (78,(child78,40920834880)),
-    (123,(child78,27180307312)),
-    (125,(child73,27266269552)),
-    (140,(child78,13446440256)),
-    (126,(child78,13443110512))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child121 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges121,raw_step (threeFivesBook[121]'(by decide)) (List.getElem_mem ..) edges121 rfl 10 (by decide) (by decide)
-    (fun i j => table121.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges122 : Pairs := [(0,1),(0,3),(0,4),(0,6),(0,7),(0,9),(1,2),(1,4),(1,8),(2,3),(4,5),(4,8),(5,6),(7,8),(8,9)]
-private def table122 : List (ℕ × RawChild threeFivesBook) :=
-  [(77,(child106,40926134800)),
-    (92,(child79,40924164624)),
-    (107,(child75,27189064208)),
-    (137,(child75,27186967056)),
-    (78,(child79,40920834880)),
-    (123,(child24,10285781872)),
-    (110,(child75,13448537408)),
-    (140,(child75,13446440256)),
-    (126,(child24,22317995632))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child122 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges122,raw_step (threeFivesBook[122]'(by decide)) (List.getElem_mem ..) edges122 rfl 10 (by decide) (by decide)
-    (fun i j => table122.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges124 : Pairs := [(0,1),(0,3),(0,4),(0,6),(0,7),(0,9),(1,2),(1,5),(1,8),(2,3),(4,5),(5,6),(5,8),(7,8),(8,9)]
-private def table124 : List (ℕ × RawChild threeFivesBook) :=
-  [(62,(child76,40926261776)),
-    (92,(child76,40924164624)),
-    (107,(child76,27189064208)),
-    (137,(child76,27186967056)),
-    (78,(child50,10621576000)),
-    (123,(child50,9765753712))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child124 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges124,raw_step (threeFivesBook[124]'(by decide)) (List.getElem_mem ..) edges124 rfl 10 (by decide) (by decide)
-    (fun i j => table124.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges127 : Pairs := [(0,1),(0,3),(0,4),(0,6),(0,7),(0,9),(1,2),(2,3),(2,5),(2,8),(4,5),(5,6),(5,8),(7,8),(8,9)]
-private def table127 : List (ℕ × RawChild threeFivesBook) :=
-  []
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child127 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges127,raw_step (threeFivesBook[127]'(by decide)) (List.getElem_mem ..) edges127 rfl 10 (by decide) (by decide)
-    (fun i j => table127.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges35 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(6,7),(8,9),(8,10),(9,10)]
-private def table35 : List (ℕ × RawChild threeFivesBook) :=
-  [(120,(child9,663410192912)),
-    (135,(child9,723539735056)),
-    (150,(child9,654820258320)),
-    (91,(child7,724093383184)),
-    (121,(child21,727834702352)),
-    (136,(child21,723539735056)),
-    (151,(child21,654820258320)),
-    (122,(child27,663410192912)),
-    (137,(child27,723539735056)),
-    (152,(child27,654820258320)),
-    (93,(child7,723994760224)),
-    (123,(child21,727834694192)),
-    (138,(child21,723539726896)),
-    (153,(child21,654820250160)),
-    (124,(child29,663410192912)),
-    (139,(child29,723539735056)),
-    (154,(child29,654820258320)),
-    (125,(child32,727834702352)),
-    (140,(child32,723539735056)),
-    (155,(child32,654820258320)),
-    (126,(child33,727834702352)),
-    (141,(child33,723539735056)),
-    (156,(child33,654820258320)),
-    (127,(child34,663410192912)),
-    (142,(child34,723539735056)),
-    (157,(child34,654820258320))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child35 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges35,raw_step (threeFivesBook[35]'(by decide)) (List.getElem_mem ..) edges35 rfl 11 (by decide) (by decide)
-    (fun i j => table35.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges42 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(2,6),(2,7),(4,5),(8,9),(8,10),(9,10)]
-private def table42 : List (ℕ × RawChild threeFivesBook) :=
-  [(120,(child37,663410192912)),
-    (135,(child37,723539735056)),
-    (150,(child37,654820258320)),
-    (121,(child40,727834702352)),
-    (136,(child40,723539735056)),
-    (151,(child40,654820258320)),
-    (122,(child37,663409209362)),
-    (137,(child37,723538751506)),
-    (152,(child37,654819274770)),
-    (123,(child40,726224106032)),
-    (138,(child40,721929138736)),
-    (153,(child40,653209662000)),
-    (124,(child41,663410192912)),
-    (139,(child41,723539735056)),
-    (154,(child41,654820258320)),
-    (125,(child41,663409209362)),
-    (140,(child41,594689732626)),
-    (155,(child41,590394765330)),
-    (126,(child40,726173774432)),
-    (141,(child40,721878807136)),
-    (156,(child40,653159330400)),
-    (127,(child40,726224089712)),
-    (142,(child40,593080103536)),
-    (157,(child40,588785136240))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child42 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges42,raw_step (threeFivesBook[42]'(by decide)) (List.getElem_mem ..) edges42 rfl 11 (by decide) (by decide)
-    (fun i j => table42.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges56 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(4,5),(4,6),(4,7),(8,9),(8,10),(9,10)]
-private def table56 : List (ℕ × RawChild threeFivesBook) :=
-  [(120,(child43,663410192912)),
-    (135,(child43,723539735056)),
-    (150,(child43,654820258320)),
-    (121,(child49,727834702352)),
-    (136,(child49,723539735056)),
-    (151,(child49,654820258320)),
-    (122,(child51,663410192912)),
-    (137,(child51,723539735056)),
-    (152,(child51,654820258320)),
-    (123,(child49,727834694192)),
-    (138,(child49,723539726896)),
-    (153,(child49,654820250160)),
-    (124,(child52,663410192912)),
-    (139,(child52,723539735056)),
-    (154,(child52,654820258320)),
-    (125,(child55,727834702352)),
-    (140,(child55,723539735056)),
-    (155,(child55,654820258320)),
-    (126,(child55,727818973712)),
-    (141,(child55,723524006416)),
-    (156,(child55,654804529680)),
-    (127,(child55,727551586832)),
-    (142,(child55,594407600656)),
-    (157,(child55,590112633360))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child56 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges56,raw_step (threeFivesBook[56]'(by decide)) (List.getElem_mem ..) edges56 rfl 11 (by decide) (by decide)
-    (fun i j => table56.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges66 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(4,5),(5,6),(5,7),(8,9),(8,10),(9,10)]
-private def table66 : List (ℕ × RawChild threeFivesBook) :=
-  [(120,(child57,663410192912)),
-    (135,(child57,723539735056)),
-    (150,(child57,654820258320)),
-    (121,(child62,727834702352)),
-    (136,(child62,723539735056)),
-    (151,(child62,654820258320)),
-    (122,(child64,663410192912)),
-    (137,(child64,723539735056)),
-    (152,(child64,654820258320)),
-    (123,(child62,727834694192)),
-    (138,(child62,723539726896)),
-    (153,(child62,654820250160)),
-    (124,(child65,663410192912)),
-    (139,(child65,723539735056)),
-    (154,(child65,654820258320)),
-    (125,(child64,661746115952)),
-    (140,(child64,593026639216)),
-    (155,(child64,588731671920)),
-    (126,(child62,726170629472)),
-    (141,(child62,721875662176)),
-    (156,(child62,653156185440)),
-    (127,(child62,726170625392)),
-    (142,(child62,593026639216)),
-    (157,(child62,588731671920))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child66 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges66,raw_step (threeFivesBook[66]'(by decide)) (List.getElem_mem ..) edges66 rfl 11 (by decide) (by decide)
-    (fun i j => table66.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges69 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(0,9),(0,10),(1,2),(2,3),(2,4),(4,5),(6,7),(7,8),(9,10)]
-private def table69 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child9,662837551488)),
-    (107,(child37,662370017808)),
-    (108,(child9,662835454848)),
-    (94,(child9,663695405584)),
-    (109,(child43,663128125968)),
-    (124,(child9,663158534672)),
-    (139,(child67,105062225056)),
-    (154,(child67,654820258320)),
-    (110,(child57,663678628368)),
-    (142,(child68,723539735056)),
-    (157,(child68,654820258320))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child69 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges69,raw_step (threeFivesBook[69]'(by decide)) (List.getElem_mem ..) edges69 rfl 11 (by decide) (by decide)
-    (fun i j => table69.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges83 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,9),(1,10),(2,3),(2,4),(4,5),(6,7),(7,8),(9,10)]
-private def table83 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child27,662837551488)),
-    (107,(child40,726794527248)),
-    (108,(child32,727259964288)),
-    (138,(child74,723539735056)),
-    (153,(child74,654820258320)),
-    (94,(child21,728119915024)),
-    (109,(child49,727552635408)),
-    (124,(child21,727583044112)),
-    (139,(child77,723539735056)),
-    (154,(child77,654820258320)),
-    (110,(child62,728103137808)),
-    (140,(child80,723539735056)),
-    (155,(child80,654820258320)),
-    (141,(child81,723539735056)),
-    (156,(child81,654820258320)),
-    (142,(child82,723539735056)),
-    (157,(child82,654820258320)),
-    (143,(child81,714983354896)),
-    (158,(child81,646263878160))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child83 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges83,raw_step (threeFivesBook[83]'(by decide)) (List.getElem_mem ..) edges83 rfl 11 (by decide) (by decide)
-    (fun i j => table83.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges87 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(2,9),(2,10),(4,5),(6,7),(7,8),(9,10)]
-private def table87 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child29,662837551488)),
-    (107,(child37,662369034258)),
-    (108,(child29,662835454848)),
-    (94,(child27,663695405584)),
-    (109,(child51,663128125968)),
-    (124,(child27,663158534672)),
-    (110,(child64,663678628368)),
-    (140,(child84,723539735056)),
-    (155,(child84,654820258320)),
-    (141,(child85,723539735056)),
-    (156,(child85,654820258320)),
-    (142,(child86,723539735056)),
-    (157,(child86,654820258320)),
-    (143,(child85,714983354896)),
-    (158,(child85,646263878160))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child87 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges87,raw_step (threeFivesBook[87]'(by decide)) (List.getElem_mem ..) edges87 rfl 11 (by decide) (by decide)
-    (fun i j => table87.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges90 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(4,5),(4,9),(4,10),(6,7),(7,8),(9,10)]
-private def table90 : List (ℕ × RawChild threeFivesBook) :=
-  [(135,(child67,105062225056)),
-    (150,(child67,654820258320)),
-    (106,(child33,662837551488)),
-    (136,(child77,723539735056)),
-    (151,(child77,654820258320)),
-    (107,(child41,726794527248)),
-    (108,(child33,662835454848)),
-    (138,(child77,723539726896)),
-    (153,(child77,654820250160)),
-    (94,(child29,728119915024)),
-    (109,(child52,727552635408)),
-    (124,(child29,727583044112)),
-    (110,(child65,728103137808)),
-    (141,(child88,723539735056)),
-    (156,(child88,654820258320)),
-    (142,(child89,723539735056)),
-    (157,(child89,654820258320)),
-    (143,(child88,714983354896)),
-    (158,(child88,646263878160))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child90 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges90,raw_step (threeFivesBook[90]'(by decide)) (List.getElem_mem ..) edges90 rfl 11 (by decide) (by decide)
-    (fun i j => table90.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges93 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(4,5),(5,9),(5,10),(6,7),(7,8),(9,10)]
-private def table93 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child34,662837551488)),
-    (136,(child80,723539735056)),
-    (151,(child80,654820258320)),
-    (107,(child41,662369034258)),
-    (137,(child84,723539735056)),
-    (152,(child84,654820258320)),
-    (108,(child34,662835454848)),
-    (138,(child80,723539726896)),
-    (153,(child80,654820250160)),
-    (94,(child32,728119915024)),
-    (109,(child55,727599821328)),
-    (124,(child32,727583044112)),
-    (110,(child64,661746115968)),
-    (141,(child91,723539735056)),
-    (156,(child91,654820258320)),
-    (142,(child92,723539735056)),
-    (157,(child92,654820258320)),
-    (143,(child91,714983354896)),
-    (158,(child91,646263878160))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child93 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges93,raw_step (threeFivesBook[93]'(by decide)) (List.getElem_mem ..) edges93 rfl 11 (by decide) (by decide)
-    (fun i j => table93.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges95 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(4,5),(6,7),(6,9),(6,10),(7,8),(9,10)]
-private def table95 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child21,727262069088)),
-    (136,(child81,723539735056)),
-    (151,(child81,654820258320)),
-    (107,(child40,726257644128)),
-    (137,(child85,723539735056)),
-    (152,(child85,654820258320)),
-    (108,(child21,727259972448)),
-    (138,(child81,723539726896)),
-    (153,(child81,654820250160)),
-    (94,(child29,663695405584)),
-    (109,(child55,727332434448)),
-    (124,(child34,663158534672)),
-    (139,(child88,723539735056)),
-    (154,(child88,654820258320)),
-    (110,(child62,726170633568)),
-    (140,(child91,723539735056)),
-    (155,(child91,654820258320)),
-    (143,(child94,518186611216)),
-    (158,(child94,654820258320))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child95 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges95,raw_step (threeFivesBook[95]'(by decide)) (List.getElem_mem ..) edges95 rfl 11 (by decide) (by decide)
-    (fun i j => table95.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges96 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(4,5),(6,7),(7,8),(7,9),(7,10),(9,10)]
-private def table96 : List (ℕ × RawChild threeFivesBook) :=
-  [(135,(child68,723539735056)),
-    (150,(child68,654820258320)),
-    (106,(child27,662837551488)),
-    (136,(child82,723539735056)),
-    (151,(child82,654820258320)),
-    (107,(child37,662369034258)),
-    (137,(child86,723539735056)),
-    (152,(child86,654820258320)),
-    (108,(child27,662835454848)),
-    (138,(child82,723539726896)),
-    (153,(child82,654820250160)),
-    (94,(child33,728119915024)),
-    (109,(child52,663128125968)),
-    (124,(child33,727583044112)),
-    (139,(child89,723539735056)),
-    (154,(child89,654820258320)),
-    (110,(child64,661746115968)),
-    (140,(child92,723539735056)),
-    (155,(child92,654820258320))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child96 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges96,raw_step (threeFivesBook[96]'(by decide)) (List.getElem_mem ..) edges96 rfl 11 (by decide) (by decide)
-    (fun i j => table96.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges102 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,7),(1,2),(2,3),(2,4),(2,5),(2,6),(2,7),(8,9),(8,10),(9,10)]
-private def table102 : List (ℕ × RawChild threeFivesBook) :=
-  [(120,(child99,663410192912)),
-    (135,(child99,723539735056)),
-    (150,(child99,654820258320)),
-    (121,(child101,727834702352)),
-    (136,(child101,723539735056)),
-    (151,(child101,654820258320)),
-    (122,(child99,663410192402)),
-    (137,(child99,723539734546)),
-    (152,(child99,654820257810)),
-    (123,(child101,726224290352)),
-    (138,(child101,721929323056)),
-    (153,(child101,653209846320)),
-    (124,(child101,726224286272)),
-    (139,(child101,593080300096)),
-    (154,(child101,588785332800)),
-    (125,(child101,726175007312)),
-    (140,(child101,721880040016)),
-    (155,(child101,653160563280)),
-    (126,(child101,726173958752)),
-    (141,(child101,721878991456)),
-    (156,(child101,653159514720)),
-    (127,(child101,726224089712)),
-    (142,(child101,593080103536)),
-    (157,(child101,588785136240))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child102 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges102,raw_step (threeFivesBook[102]'(by decide)) (List.getElem_mem ..) edges102 rfl 11 (by decide) (by decide)
-    (fun i j => table102.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges105 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(0,9),(0,10),(1,2),(2,3),(2,4),(2,5),(6,7),(7,8),(9,10)]
-private def table105 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child43,662554435968)),
-    (92,(child37,662591451664)),
-    (107,(child99,662591201808)),
-    (122,(child37,662589354512)),
-    (137,(child103,242503426576)),
-    (152,(child103,654820258320)),
-    (108,(child43,661765907328)),
-    (109,(child43,661749138528)),
-    (110,(child43,661763810688)),
-    (142,(child104,723539735056)),
-    (157,(child104,654820258320))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child105 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges105,raw_step (threeFivesBook[105]'(by decide)) (List.getElem_mem ..) edges105 rfl 11 (by decide) (by decide)
-    (fun i j => table105.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges110 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(1,2),(1,9),(1,10),(2,3),(2,4),(2,5),(6,7),(7,8),(9,10)]
-private def table110 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child51,662554435968)),
-    (92,(child40,727015961104)),
-    (107,(child101,727015711248)),
-    (122,(child40,727013863952)),
-    (108,(child55,727008306048)),
-    (138,(child107,723539735056)),
-    (153,(child107,654820258320)),
-    (109,(child55,726739879008)),
-    (139,(child107,723539673616)),
-    (154,(child107,654820196880)),
-    (110,(child55,726974752128)),
-    (140,(child107,723537646096)),
-    (155,(child107,654818169360)),
-    (141,(child108,723539735056)),
-    (156,(child108,654820258320)),
-    (142,(child109,723539735056)),
-    (157,(child109,654820258320)),
-    (143,(child108,714983354896)),
-    (158,(child108,646263878160))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child110 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges110,raw_step (threeFivesBook[110]'(by decide)) (List.getElem_mem ..) edges110 rfl 11 (by decide) (by decide)
-    (fun i j => table110.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges113 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(2,5),(2,9),(2,10),(6,7),(7,8),(9,10)]
-private def table113 : List (ℕ × RawChild threeFivesBook) :=
-  [(135,(child103,242503426576)),
-    (150,(child103,654820258320)),
-    (106,(child52,662554435968)),
-    (92,(child37,662590468114)),
-    (107,(child99,662591201298)),
-    (122,(child37,662590337042)),
-    (108,(child52,661765907328)),
-    (109,(child52,661749138528)),
-    (110,(child52,661763810688)),
-    (141,(child111,723539735056)),
-    (156,(child111,654820258320)),
-    (142,(child112,723539735056)),
-    (157,(child112,654820258320)),
-    (143,(child111,714983354896)),
-    (158,(child111,646263878160))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child113 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges113,raw_step (threeFivesBook[113]'(by decide)) (List.getElem_mem ..) edges113 rfl 11 (by decide) (by decide)
-    (fun i j => table113.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges115 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(2,5),(6,7),(6,9),(6,10),(7,8),(9,10)]
-private def table115 : List (ℕ × RawChild threeFivesBook) :=
-  [(106,(child49,726978953568)),
-    (136,(child108,723539735056)),
-    (151,(child108,654820258320)),
-    (92,(child37,662590468114)),
-    (107,(child101,726210458208)),
-    (122,(child41,662590337042)),
-    (137,(child111,723539735056)),
-    (152,(child111,654820258320)),
-    (108,(child49,726190424928)),
-    (138,(child108,723539542576)),
-    (153,(child108,654820065840)),
-    (109,(child49,726173647968)),
-    (139,(child108,723539538496)),
-    (154,(child108,654820061760)),
-    (110,(child49,726188328288)),
-    (140,(child108,723537445456)),
-    (155,(child108,654817968720)),
-    (143,(child114,518186611216)),
-    (158,(child114,654820258320))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child115 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges115,raw_step (threeFivesBook[115]'(by decide)) (List.getElem_mem ..) edges115 rfl 11 (by decide) (by decide)
-    (fun i j => table115.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges116 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(2,5),(6,7),(7,8),(7,9),(7,10),(9,10)]
-private def table116 : List (ℕ × RawChild threeFivesBook) :=
-  [(135,(child104,723539735056)),
-    (150,(child104,654820258320)),
-    (106,(child51,662554435968)),
-    (136,(child109,723539735056)),
-    (151,(child109,654820258320)),
-    (92,(child41,662591451664)),
-    (107,(child99,662591201298)),
-    (122,(child41,662589354512)),
-    (137,(child112,723539735056)),
-    (152,(child112,654820258320)),
-    (108,(child51,661765907328)),
-    (138,(child109,723539542576)),
-    (153,(child109,654820065840)),
-    (109,(child51,661749138528)),
-    (139,(child109,723539538496)),
-    (154,(child109,654820061760)),
-    (110,(child51,661763810688)),
-    (140,(child109,723537445456)),
-    (155,(child109,654817968720))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child116 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges116,raw_step (threeFivesBook[116]'(by decide)) (List.getElem_mem ..) edges116 rfl 11 (by decide) (by decide)
-    (fun i j => table116.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges118 : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,7),(0,9),(0,10),(1,2),(2,3),(2,10),(4,5),(5,6),(7,8),(8,9)]
-private def table118 : List (ℕ × RawChild threeFivesBook) :=
-  [(76,(child67,728117698880)),
-    (121,(child67,714377171312)),
-    (77,(child103,247084655120)),
-    (122,(child103,233347457552)),
-    (78,(child67,315804066320)),
-    (123,(child67,508225102352)),
-    (124,(child68,82315678832)),
-    (110,(child68,82319009088)),
-    (125,(child104,82315613552)),
-    (140,(child68,82316911936)),
-    (155,(child67,315804168720)),
-    (126,(child68,82313582192)),
-    (158,(child67,508225401360))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child118 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges118,raw_step (threeFivesBook[118]'(by decide)) (List.getElem_mem ..) edges118 rfl 11 (by decide) (by decide)
-    (fun i j => table118.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges120 : Pairs := [(0,1),(0,3),(0,4),(0,6),(0,7),(0,9),(1,2),(1,3),(1,10),(2,3),(3,10),(4,5),(5,6),(7,8),(8,9)]
-private def table120 : List (ℕ × RawChild threeFivesBook) :=
-  [(76,(child84,728117698880)),
-    (121,(child84,714377171312)),
-    (62,(child74,728121029136)),
-    (77,(child107,728120963600)),
-    (92,(child74,728118931984)),
-    (107,(child74,714383831568)),
-    (122,(child107,714383766032)),
-    (137,(child74,714381734416)),
-    (78,(child84,728115602240)),
-    (123,(child84,714375074672)),
-    (124,(child94,700639974512)),
-    (154,(child74,178365215760)),
-    (110,(child94,700643304768)),
-    (125,(child114,700639909232)),
-    (140,(child94,700641207616)),
-    (155,(child107,178365150480)),
-    (126,(child94,700637877872)),
-    (156,(child74,178363119120)),
-    (157,(child74,164628018960)),
-    (158,(child107,164627953680)),
-    (159,(child74,164625922320))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child120 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges120,raw_step (threeFivesBook[120]'(by decide)) (List.getElem_mem ..) edges120 rfl 11 (by decide) (by decide)
-    (fun i j => table120.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges123 : Pairs := [(0,1),(0,3),(0,4),(0,6),(0,7),(0,9),(1,2),(1,4),(1,10),(2,3),(4,5),(4,10),(5,6),(7,8),(8,9)]
-private def table123 : List (ℕ × RawChild threeFivesBook) :=
-  [(121,(child85,714377171312)),
-    (77,(child107,728120902160)),
-    (92,(child80,728118931984)),
-    (107,(child81,714383831568)),
-    (122,(child108,714383766032)),
-    (137,(child81,714381734416)),
-    (78,(child80,728115602240)),
-    (123,(child91,714375074672)),
-    (153,(child74,178365215760)),
-    (124,(child85,700639974512)),
-    (110,(child81,700643304768)),
-    (125,(child108,700640105792)),
-    (140,(child81,700641207616)),
-    (126,(child91,700637877872)),
-    (156,(child74,384520315200)),
-    (157,(child121,654820258320)),
-    (158,(child122,654820258320)),
-    (159,(child121,434991870480))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child123 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges123,raw_step (threeFivesBook[123]'(by decide)) (List.getElem_mem ..) edges123 rfl 11 (by decide) (by decide)
-    (fun i j => table123.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges125 : Pairs := [(0,1),(0,3),(0,4),(0,6),(0,7),(0,9),(1,2),(1,5),(1,10),(2,3),(4,5),(5,6),(5,10),(7,8),(8,9)]
-private def table125 : List (ℕ × RawChild threeFivesBook) :=
-  [(121,(child86,714377171312)),
-    (62,(child77,728121029136)),
-    (92,(child77,728118931984)),
-    (107,(child82,714383831568)),
-    (122,(child109,714383766032)),
-    (137,(child82,714381734416)),
-    (78,(child84,728115602240)),
-    (123,(child92,714375074672)),
-    (153,(child107,178365150480)),
-    (124,(child88,700639974512)),
-    (110,(child85,700643304768)),
-    (125,(child111,700639909232)),
-    (140,(child85,700641207616)),
-    (126,(child88,700637877872)),
-    (157,(child122,435025293840)),
-    (158,(child124,654820258320)),
-    (159,(child122,434991870480))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child125 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges125,raw_step (threeFivesBook[125]'(by decide)) (List.getElem_mem ..) edges125 rfl 11 (by decide) (by decide)
-    (fun i j => table125.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges128 : Pairs := [(0,1),(0,3),(0,4),(0,6),(0,7),(0,9),(1,2),(2,3),(2,5),(2,10),(4,5),(5,6),(5,10),(7,8),(8,9)]
-private def table128 : List (ℕ × RawChild threeFivesBook) :=
-  [(150,(child67,315804168720)),
-    (121,(child89,714377171312)),
-    (107,(child86,714383831568)),
-    (122,(child112,714383766032)),
-    (137,(child86,714381734416)),
-    (123,(child89,714375074672)),
-    (124,(child89,700639974512)),
-    (110,(child86,700643304768)),
-    (125,(child112,700639909232)),
-    (140,(child86,700641207616)),
-    (126,(child89,700637877872)),
-    (157,(child124,434917972080)),
-    (158,(child127,654820258320)),
-    (159,(child124,434917963920))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child128 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges128,raw_step (threeFivesBook[128]'(by decide)) (List.getElem_mem ..) edges128 rfl 11 (by decide) (by decide)
-    (fun i j => table128.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges97 : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(4,5),(6,7),(7,8),(9,10),(9,11),(10,11)]
-private def table97 : List (ℕ × RawChild threeFivesBook) :=
-  [(135,(child69,12818167640592)),
-    (150,(child69,12749448163856)),
-    (165,(child69,11649936536080)),
-    (106,(child35,11662248796544)),
-    (136,(child83,12818167640592)),
-    (151,(child83,10687863861776)),
-    (166,(child83,11649936536080)),
-    (107,(child42,11661781262864)),
-    (137,(child87,12818167640592)),
-    (152,(child87,12749448163856)),
-    (167,(child87,11649936536080)),
-    (108,(child35,11662246699904)),
-    (138,(child83,12818167632432)),
-    (153,(child83,12749448155696)),
-    (168,(child83,11649936527920)),
-    (94,(child35,11663106650640)),
-    (109,(child56,11662539371024)),
-    (124,(child35,11662569779728)),
-    (139,(child90,11787375489552)),
-    (154,(child90,10687863861776)),
-    (169,(child90,10619144385040)),
-    (110,(child66,11663089873424)),
-    (140,(child93,12818167640592)),
-    (155,(child93,10687863861776)),
-    (170,(child93,11649936536080)),
-    (141,(child95,12818167640592)),
-    (156,(child95,10687863861776)),
-    (171,(child95,11649936536080)),
-    (142,(child96,12818167640592)),
-    (157,(child96,12749448163856)),
-    (172,(child96,11649936536080)),
-    (143,(child95,12809611260432)),
-    (158,(child95,12740891783696)),
-    (173,(child95,11641380155920))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child97 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges97,raw_step (threeFivesBook[97]'(by decide)) (List.getElem_mem ..) edges97 rfl 12 (by decide) (by decide)
-    (fun i j => table97.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges117 : Pairs := [(0,1),(0,3),(0,4),(0,5),(0,6),(0,8),(1,2),(2,3),(2,4),(2,5),(6,7),(7,8),(9,10),(9,11),(10,11)]
-private def table117 : List (ℕ × RawChild threeFivesBook) :=
-  [(135,(child105,12818167640592)),
-    (150,(child105,12749448163856)),
-    (165,(child105,11649936536080)),
-    (106,(child56,11661965681024)),
-    (136,(child110,12818167640592)),
-    (151,(child110,10687863861776)),
-    (166,(child110,11649936536080)),
-    (92,(child42,11662002696720)),
-    (107,(child102,11662002446864)),
-    (122,(child42,11662000599568)),
-    (137,(child113,12818167640592)),
-    (152,(child113,12749448163856)),
-    (167,(child113,11649936536080)),
-    (108,(child56,11661177152384)),
-    (138,(child110,12818167448112)),
-    (153,(child110,12749447971376)),
-    (168,(child110,11649936343600)),
-    (109,(child56,11661160383584)),
-    (139,(child110,12818167444032)),
-    (154,(child110,12749447967296)),
-    (169,(child110,11649936339520)),
-    (110,(child56,11661175055744)),
-    (140,(child110,12818165350992)),
-    (155,(child110,10687861572176)),
-    (170,(child110,11649934246480)),
-    (141,(child115,12818167640592)),
-    (156,(child115,10687863861776)),
-    (171,(child115,11649936536080)),
-    (142,(child116,12818167640592)),
-    (157,(child116,12749448163856)),
-    (172,(child116,11649936536080)),
-    (143,(child115,12809611260432)),
-    (158,(child115,12740891783696)),
-    (173,(child115,11641380155920))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child117 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges117,raw_step (threeFivesBook[117]'(by decide)) (List.getElem_mem ..) edges117 rfl 12 (by decide) (by decide)
-    (fun i j => table117.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges119 : Pairs := [(0,1),(0,3),(0,4),(0,6),(0,7),(0,9),(0,10),(0,11),(1,2),(2,3),(4,5),(5,6),(7,8),(8,9),(10,11)]
-private def table119 : List (ℕ × RawChild threeFivesBook) :=
-  [(76,(child69,12822745604416)),
-    (121,(child69,12809005076848)),
-    (62,(child69,12822748934672)),
-    (77,(child105,12822748869136)),
-    (92,(child69,12822746837520)),
-    (107,(child69,12809011737104)),
-    (122,(child105,12809011671568)),
-    (137,(child69,12809009639952)),
-    (152,(child118,3953355174416)),
-    (167,(child118,11649936536080)),
-    (78,(child69,12822743507776)),
-    (123,(child69,12809002980208)),
-    (124,(child69,12795267880048)),
-    (110,(child69,12795271210304)),
-    (125,(child105,12795267814768)),
-    (140,(child69,12795269113152)),
-    (155,(child118,12749394502976)),
-    (170,(child118,11649882875200)),
-    (126,(child69,12795265783408)),
-    (158,(child118,10330522630256)),
-    (173,(child118,11430034249840))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child119 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges119,raw_step (threeFivesBook[119]'(by decide)) (List.getElem_mem ..) edges119 rfl 12 (by decide) (by decide)
-    (fun i j => table119.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges126 : Pairs := [(0,1),(0,3),(0,4),(0,6),(0,7),(0,9),(1,2),(1,10),(1,11),(2,3),(4,5),(5,6),(7,8),(8,9),(10,11)]
-private def table126 : List (ℕ × RawChild threeFivesBook) :=
-  [(76,(child87,12822745604416)),
-    (121,(child87,12809005076848)),
-    (62,(child83,12822748934672)),
-    (77,(child110,12822748869136)),
-    (92,(child83,12822746837520)),
-    (107,(child83,12809011737104)),
-    (122,(child110,12809011671568)),
-    (137,(child83,12809009639952)),
-    (78,(child93,12822743507776)),
-    (123,(child93,12809002980208)),
-    (153,(child120,12749448163856)),
-    (168,(child120,11649936536080)),
-    (124,(child95,12795267880048)),
-    (154,(child123,12749448163856)),
-    (169,(child123,11649936536080)),
-    (110,(child95,12795271210304)),
-    (125,(child115,12795267814768)),
-    (140,(child95,12795269113152)),
-    (155,(child125,12749448163856)),
-    (170,(child125,11649936536080)),
-    (126,(child95,12795265783408)),
-    (156,(child123,12749414740496)),
-    (171,(child123,11649903112720)),
-    (157,(child123,12529653199376)),
-    (172,(child123,11430141571600)),
-    (158,(child125,12529653199376)),
-    (173,(child125,11430141571600)),
-    (159,(child123,12529619776016)),
-    (174,(child123,11430108148240))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child126 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges126,raw_step (threeFivesBook[126]'(by decide)) (List.getElem_mem ..) edges126 rfl 12 (by decide) (by decide)
-    (fun i j => table126.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges129 : Pairs := [(0,1),(0,3),(0,4),(0,6),(0,7),(0,9),(1,2),(2,3),(2,10),(2,11),(4,5),(5,6),(7,8),(8,9),(10,11)]
-private def table129 : List (ℕ × RawChild threeFivesBook) :=
-  [(150,(child118,3953355174416)),
-    (165,(child118,11649936536080)),
-    (76,(child90,11791953453376)),
-    (121,(child90,11778212925808)),
-    (62,(child87,12822748934672)),
-    (77,(child113,12822748869136)),
-    (92,(child87,12822746837520)),
-    (107,(child87,12809011737104)),
-    (122,(child113,12809011671568)),
-    (137,(child87,12809009639952)),
-    (78,(child90,11791951356736)),
-    (123,(child90,11778210829168)),
-    (124,(child96,12795267880048)),
-    (154,(child125,12749394502976)),
-    (169,(child125,11649882875200)),
-    (110,(child96,12795271210304)),
-    (125,(child116,12795267814768)),
-    (140,(child96,12795269113152)),
-    (155,(child128,12749448163856)),
-    (170,(child128,11649936536080)),
-    (126,(child96,12795265783408)),
-    (156,(child125,12749394494816)),
-    (171,(child125,11649882867040)),
-    (157,(child125,12529545877616)),
-    (172,(child125,11430034249840)),
-    (158,(child128,12529653199376)),
-    (173,(child128,11430141571600)),
-    (159,(child125,12529545869456)),
-    (174,(child125,11430034241680))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child129 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges129,raw_step (threeFivesBook[129]'(by decide)) (List.getElem_mem ..) edges129 rfl 12 (by decide) (by decide)
-    (fun i j => table129.lookup (15*j+i)) (by decide +kernel)⟩
-
-private def edges130 : Pairs := [(0,1),(0,3),(0,4),(0,6),(0,7),(0,9),(1,2),(2,3),(4,5),(5,6),(7,8),(8,9),(10,11),(10,12),(11,12)]
-private def table130 : List (ℕ × RawChild threeFivesBook) :=
-  [(150,(child119,223855680696848)),
-    (165,(child119,222756169069072)),
-    (180,(child119,205163983024656)),
-    (76,(child97,223928978137408)),
-    (121,(child97,223915237609840)),
-    (151,(child126,207363006280208)),
-    (166,(child126,189770820235792)),
-    (181,(child126,205163983024656)),
-    (62,(child97,223928981467664)),
-    (77,(child117,223928981402128)),
-    (92,(child97,223928979370512)),
-    (107,(child97,223915244270096)),
-    (122,(child117,223915244204560)),
-    (137,(child97,223915242172944)),
-    (152,(child129,223855680696848)),
-    (167,(child129,222756169069072)),
-    (182,(child129,205163983024656)),
-    (78,(child97,223928976040768)),
-    (123,(child97,223915235513200)),
-    (153,(child126,223855680688688)),
-    (168,(child126,222756169060912)),
-    (183,(child126,205163983016496)),
-    (124,(child97,223901500413040)),
-    (154,(child126,207362952619328)),
-    (169,(child126,222756115408192)),
-    (184,(child126,205163929363776)),
-    (110,(child97,223901503743296)),
-    (125,(child117,223901500347760)),
-    (140,(child97,223901501646144)),
-    (155,(child129,223855627035968)),
-    (170,(child129,222756115408192)),
-    (185,(child129,205163929363776)),
-    (126,(child97,223901498316400)),
-    (156,(child126,207362952611168)),
-    (171,(child126,189770766566752)),
-    (186,(child126,205163929355616)),
-    (157,(child126,223635778410608)),
-    (172,(child126,222536266782832)),
-    (187,(child126,204944080738416)),
-    (158,(child129,223635778410608)),
-    (173,(child129,222536266782832)),
-    (188,(child129,204944080738416)),
-    (159,(child126,207143103985808)),
-    (174,(child126,222536266774672)),
-    (189,(child126,204944080730256))]
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private def child130 : {L : Pairs // Closed threeFivesBook (graph L)} :=
-  ⟨edges130,raw_step (threeFivesBook[130]'(by decide)) (List.getElem_mem ..) edges130 rfl 13 (by decide) (by decide)
-    (fun i j => table130.lookup (15*j+i)) (by decide +kernel)⟩
-
-theorem closed130 : Closed threeFivesBook leave130 := child130.property
-end OMA.AlspachSwitch.Coverage.Three
-
-namespace OMA.AlspachSwitch
-
-open Multiset SimpleGraph
-
-private abbrev shiftCore : Multiset (Sym2 (Fin 6)) :=
-  route 2 [0] 3 + route 4 [0,1] 5
-
-theorem shift_or_equalise {n : ℕ} (f : Fin 6 ↪ Fin n) (A B : List (Fin n))
-    (ndA : (f 2 :: f 0 :: f 3 :: A).Nodup) (fresh : f 1 ∉ A)
-    (ndB : (f 4 :: f 0 :: f 1 :: f 5 :: B).Nodup)
-    (P : Family (Fin n))
-    (full : covered P + (shiftCore.map (Sym2.map f) +
-      (route (f 3) A (f 2) + route (f 5) B (f 4))) ∈ offMatch (Fin n)) :
-    (∃ C : Family (Fin n), covered C ∈ offMatch (Fin n) ∧
-      C.map SimpleGraph.Cycle.length = (A.length+4) ::ₘ (B.length+3) ::ₘ P.map SimpleGraph.Cycle.length) ∨
-    (∃ Q : Family (Fin n), Q.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-      covered Q + ((route (2 : Fin 6) [1] 3 + route 4 [0,1] 5).map (Sym2.map f) +
-        (route (f 3) A (f 2) + route (f 5) B (f 4))) ∈ offMatch (Fin n)) := by
-  have ha : f 0 ∉ A := fun h => (List.nodup_cons.mp (List.nodup_cons.mp ndA).2).1 (by simp [h])
-  have hb : f 0 ∉ B := fun h => (List.nodup_cons.mp (List.nodup_cons.mp ndB).2).1 (by simp [h])
-  have hb' : f 1 ∉ B := fun h => (List.nodup_cons.mp (List.nodup_cons.mp (List.nodup_cons.mp ndB).2).2).1 (by simp [h])
-  have ext (i : Fin 6) (h₁ : i ≠ 0) (h₂ : i ≠ 1) : Outside (f 0) (f 1) (f i) :=
-    ⟨fun e => h₁ (f.injective e),fun e => h₂ (f.injective e)⟩
-  obtain ⟨a₀,a₁⟩ := route_avoids_poles A (ext 3 (by decide) (by decide))
-    (ext 2 (by decide) (by decide)) (fun t ht => ⟨fun e => ha (e ▸ ht),fun e => fresh (e ▸ ht)⟩)
-  obtain ⟨b₀,b₁⟩ := route_avoids_poles B (ext 5 (by decide) (by decide))
-    (ext 4 (by decide) (by decide)) (fun t ht => ⟨fun e => hb (e ▸ ht),fun e => hb' (e ▸ ht)⟩)
-  obtain ⟨z,hz,hi,Q,lQ,hQ⟩ := embedded_switch f 0 1 2 (by decide) shiftCore (by decide) _
-    (fun t => by rw [incidence_add,a₀,b₀,zero_add])
-    (fun S => by rw [Multiset.map_add,a₁,b₁]) P full
-  have partners : ∀ i : Fin 6, i ≠ 2 → incidence 0 1 i shiftCore = 1 → i=3 ∨ i=4 ∨ i=5 := by decide
-  rcases partners z hz hi with h|h
+lemma ε {m} {B : Ὕ (þ 15 m)} {E F : ę}
+    (b : ϻ B E) (f : ß → ß) (g : đ F) (h : è E f = F) :
+    Ο B F := h ▸ b f (h.symm ▸ g)
+def ϔ : Ὕ ℕ := [0xc8c743423241312140302010,0x8231520ec743523251312140302010,0x51630e5761530e5761340e2d0763130f43615121605040302010,0x52134001835735610e65534361312140302010,0x43f018343f018343620e32510e43520ec99032510e0765231f43625261512140302010,0x36120e43510e63534361512140302010,0x53127400254127300257431200252437100257ca5776510e9173410e5853410e5856410e0865163f0865310f76654321705040302010,0x56342100365f0343f058765f0452437100243f0385cb43710e0243510e0246510e0865063f76654371512140302010,0x316520404415620304346510202345620104346512002315720404417520304347510202345720104347512002316720404417620304347610202346720104347612002923076421e59cd920854260f57240e19cc9367321e57240e0754270f925a57642e5957632e920854260f0873051f76756542322140302010,0x326140503235061403624531004327140503235071403724531004346720104536720104307971630e7a71630e010763043fcd45610ecd790865360f76543271612150403010,0x31624050531625040563451200231724050531725040537451200234761020253761020274562e2d5b2d74532e62150e0754150f3156210e31010863064f76547262322150403010,0x5671234007567124300756743120078988658123400765812430076584312007658432100765f0678512340077851243007587431200776f0776f068761234007678124300721f0775f0775f0678340e9158340e5876340e910864186f56340e4d56740e4d0975073f61850e43720ed043720e61340e58720e0974271fd05cd0570852063f58340e76520e56340e78520e58740e76520e0975073f0973051f87768565432140302010,0x3217640507321675040767541230098c8b123456700632186405073216850407685412300976f0a8b123685400632187405073218750407785412300976f0a76f0912345870068a43f083195009667830e950854182fd254710e00d19454710e0954172fd2ca59d194ca0974172f0986064f87867654322150403010]
+def ἒ : Ὕ ℕ := [0x61540ec87a545342326151413121605040302010,0x45630ed37a655463534232614121605040302010,0x8261730e7b01547342327161413121605040302010,0x838245730ed37a755473534232614121605040302010,0x5c8c7766454434232413121705040302010,0x7425130008245130e377a766454534232513121705040302010,0x76130e46320e01766454634232613121705040302010,0x46730e71320e01766454734232713121705040302010,0x742513000005846510e766564544232615121705040302010,0x24537100157640e3024510e767564544232715121705040302010,0x76230e46520e01766564546252423221705040302010,0x1435720003574120005a9701767564547252423221705040302010,0x74130e64320e01746454434232413121706050302010,0x74530e51320e26746454534232513121706050302010,0x57640e16cb47532e05cb56742ed42d0543150f767565746454423221706050302010,0xd49132756564544232614121706050302010,0x87140e005887540e30d3d51660d5d660d55d17076543170f875442326141218070605040302010,0x76325410028486325410028478140e000278160e0047120e78160e00980753071f875442328171614121605040302010,0x7532614003857561324002848532614003858561324002841b42830e73210e1b47830e73210e1bd638710e0952072f875483734232614121605040302010,0x2776820e262786720e2686230e37030987520f867664544232218070605040302010,0x8988878631f028405613d766454834232813121705040302010,0x6532714002868573124002059932768464544232814121705040302010,0x8b8a8731f0387325410022d3745810e768564544232815121705040302010,0x8a8831f02005846810e867664544232816121705040302010,0x8b6532714002898573124003004d46710e877664544232817121705040302010]
+def ἑ : Ὕ ℕ := [0x8d8c817354200283715420029a3703768564548252423221705040302010,0x8c76230e46820e01867664548262423221705040302010,0x8d81547320028354712002049701877664548272423221705040302010,0x651273400265327140028512734002853271400287654e165c47632e1c5ccc1c46230e0643160f877684746454423221705040302010,0x76531240088c8a8712543002873254100285670e005c45632e76850e5c65421e76850e46230e0943160f867685656454423221705040302010,0x31f098d8b817354200383547120039c009b67854e53240e9b67854e75240e2d0943150f877685756454423221705040302010,0x5ba0607ca060629d600874140f845472624232218070605040302010,0x54623710045472631004453160720a543162700a5d6133548372624232813121706050302010,0x547162300a546132700a543162700a28407d84721e407d84621e4072410e0987340f845472624232814121706050302010,0x652437100d65f0d8f8e1683120e5074231e615064231e6174510e0987510f746454834232813121706050302010,0x8e16d795847464544232814121706050302010,0x643251700674326150068f16d850857464544232815121706050302010,0x645732100a64f0a9a74520e26857464548252423221706050302010,0x90741253600664f0a743261500678654e07d846832e41d886421e419a0843180f868565746454423221706050302010,0x24653710072475361007423160750a123465700e75130e29daa16165710ea161d90987510f756554834232813121706050302010,0x76f0f91123465700e939963599975410e5a99630876420f756584544232814121706050302010,0x54326170079124753610070068120ed9867565544232816121706050302010,0x5a65820e01857565548252423221706050302010,0x76f04123465800e658432100c542163800a543182600a543261800a86db407d071254310e63450e12320854261f877654434232413121806050302010,0x76f05423160850a76f0d241563800b453180620a243561800b87a187530e02a187350e02a287150e310643170f877654534232513121806050302010,0x76f072485361007586432100d5482631004866461320e01877654634232613121806050302010,0x76f06423160850a658432100c88db1d01877654734232713121806050302010,0x7532614002915416832008546182300a07600c877664544232614121806050302010,0x542163800a87450e0232877674544232714121806050302010,0x76f0984326150065412836009456180320aa31924510e877665544232615121806050302010]
+def ἐ : Ὕ ℕ := [0x76f08241563800b8a000d67510e877675544232715121806050302010,0x71260ee31072160ee310e4e3330876421f389810e0981082150e98330976421f289010e1901082150e90dc0986421f28e233e1e233e0e2dc0987421f28dd33e1dd33e0dddc0987521f098765310f827262524232218070605040302010,0x465237100c745263100c746235100c42f0c2862430e102862830e100662130e2a0432084f837262524232813121706050403010,0x673152400a423165800a523184600a873152400a08511d87150e511d87140e141d0865021f877673524232713121806050403010,0x8735461201287632541012875326140119478354612011939279354612012796325410129753261401187f127935461201187f119289354612012896325410129853261401187f129835461201187f1187f101b78240e93210e1b78940e93210e1b8078910e0952092f1be7da1be6da1b83240ee50a52082f1be7a41be6a41b52e50a52082f0a93073f989787544232614121605040302010,0x95958917354201087f109c001398540e1a3784670e00130583240e130598240e1a086543180f987664544232219080705040302010,0x9a999897969a999897968957312401287f11052039051aa5052038910e0a54082f987664544232918121705040302010,0x9d9c9b9d9c9b981735420119835471201105e948210e05e838210e05e832810e0542082f987664549282423221705040302010,0x9e31f159786f1c31f1597985731240119853271401184670e0049120eea1737ea48230e370a53081f987694846454423221705040302010,0xa09f31f169b98a09f31f169b988917354201289732541012273758910e273759810e59240e85230eeb59840e85230eeb85240e59830eeb0a54082f0a95251f987695856454423221705040302010,0x9f31f179c99959f31f179c99958975412301187f110076820e46910e0086720e46910e2786420e76910e0986120f89670e005c89670e0046820e0a73081f989686766454423221705040302010,0xa09e31f189d9aa086f1c31f189d9a9815473201298354712012009778910e0097e5e72179e621795279830e790a54082f0a97271f989787766454423221705040302010,0xa185f1f87260e001386270e0013ec97260e1aec96270e1aec42380874290f060a13650a1a087643180f985472624232219080706050302010,0x73f2063f2087645301221a3a273f2063f2097645301221a3a2280aed5d2b62810e5d2b330a32083f985472624232918121706050302010,0x71f218135472602181654723021a3a171f219135472602191654723021a385f1f5d9d2b98421e5b4098421e7c400987340f5d9d1389421e5b4089421e7c400a87340f6262150e49320ee49df0e462840ef00a53083f0a96041f989484547262423221706050302010,0x3681254701f3951264701f87460e110186470e1101811126a697460e67a696470e67a66682460e0876190ff197460e67f196470e67f16682460e0876390f087642280f987464544232219080706050302010,0x8657432102465f24a6a5a49657432102465f24a6a5a466a72695471ea72695461ea7f30a87310f162bf2162b500a52085f987464544232918121706050302010,0x8657432102565f25a79657432102565f25a79a74920e260458920e26d258920ef30a87584f987464549282423221706050302010,0x31f23a53681254701f31f23a53951264701ff4682684970e682684960e68f30987594ff464830e01f407950a42082f989484746454423221706050302010,0x86574321026a831f24a7a69657432102665f2631f24a7a68107a8162b5016d789510e1689520e500a53051f810759820e0a63081f989585746454423221706050302010,0x675843210136759432101387560e0013aa001398570e1a29a681570e2975421e81560ef665421e81570ef60a87510faaa90082570ea900d4f511a96775630ef51122096541162f087643180f987565544232219080706050302010,0x76f29ab3428160751aaaa976f29ab3429160751aaaa91a2256910e002b75810e002bd90a62086f987565544232918121706050302010,0x6458730121a7458630121aac6459730121a7459630121aac96542e0457120e96542e82370e57120e96572e67300943170fe975820e01e975620e010a63086f987565549282423221706050302010,0x813246570288132475602831f28aa67584321013913246570289132475602831f28aa675943210139329a55922a55a29a50876120f9329f75922f75a29f70876120f56940ea09b58940ea09b75640e2df00a65086f0a96041f987565948454423221706050302010,0x31254876013685943210133681254901f683125490135389462101f59432618013f885420eabf829a4f8acab0975275f2767820e94210e271294210e0a97520f877694544232219080605040302010]
+def Ἇ : Ὕ ℕ := [0x31254876013312546790133681254901f312548790130079120e0c004df90097120e0c79230e820c0482f997230e820c0a98420fa279320e0ca278320ef9a297320e0c0a98530f0a9864610f978776544232219080706050302010,0x86f2db0afaead76f14a9965843210229541263801976f209543261801996001269310e0adbed0a64ed0a84261f877654934232913121806050302010,0x86f2fb2b1ad76f15aa965843210239541263801d938546210219543261801a97ea0232fa0d3287450e02320975197f877694544232914121806050302010,0x86f31b4b3ae76f163429160851a76f249541263801e938456012219543261801b9831a884510e21a85021a867510e0976274f877695544232915121806050302010,0x75432816014b3b1af76f18ab9586432102495412836016938546210209700fb0c879676544232916121806050302010,0xb4b2b076f173429160851a965843210239541263801999000d15978776544232917121806050302010,0x46758321019468573210254875632101976f19ac76f259541263801c9384560121f9543261801c9b68fdab68fca46887520eab0976274f877695549252423221806050302010,0x713548260204875632101976f1b8459630121a95864321025954128360159543281601569230e1201879676549262423221806050302010,0x4685732102576f1aac9c2167920e01978776549272423221806050302010,0x7586432102631f2fb17695432101c9132485602895412836017918543260219543281601796754e070d46732efa0d76421efa210643170f879676946454423221806050302010,0x31f30b2312548760139541263801a9543261801a94780e310194780ead0194780e00150842092f978776947454423221806050302010,0x7132465802731f3148756321019b376f1e65f2695412836018918453062219543281601898765e00fb45932ea3fb95421ea369230e0943190f879676956554423221806050302010,0x31f3246857321025b476f1d9541263801b9384560121f9543261801b9f95780e000245732e830275421e83310a43170f978776957554423221806050302010,0x71324658027758643210267541263801471354826020754328160147695432101c913246580279586432102695412638014913548260209543281601486f1c001268910e0084960084d10a98261f988796867654423221806050302010,0xb55796432103378962e93250e2078952eb02078942eb0530765390f79862e93250e2068952e422068942e42530865390f79852eb02069852e422058942e42380875390f79842eb05369842e425359842e42380876390f79832e855369832e435359832e43380876490f087654180f987262524232219080706050403010,0x8465372103463f348736452103443f34b69465372103463f349736452103443f34b642382a93271e382a93261e282a93251e287d93281e87260e2a93281e86270e2a93281e85270e7d0876280f0a8763410f626952810eb26952810e65382a0932094f62691098721eb11098621e621098521e623379842e381069842e281059842e28330876190f0a8762480f0a32083f987262524232918121706050403010,0x8456732101f6498532101f8356492101f6458392101f846539210336358192401f3a022c63250e0d2c08022c0973173f6a7b9692140e67820e1092150e7b960a96421f6a7b0c92140e121092150e7b0c0a76421f440242510e92360e0d42510e92780e0242510e0973173f44022a92360e0d2a92780e022a0973173f0a9765310f877692524232219080605040302010,0x8456732101f6459732101f846539210338459732101f97852e76240e1a97842e861a97832e86200654180f87952e76240e6b87942e866b87932e86340654190f97650e52c997250e9cc997250e6442610e0654162f0a98620f978776524232219080706050403010,0x5246738102eb75248736102e8764235102b42f2b945673210209431265802695312846026945126380259458632103494532618025945873210206a87930e3d6a643d93250e510c0842096f877693524232913121806050403010,0x743528160223248756102e5238746102e5248736102e945763012219431285602493512846024945128360249458362103463250e340c6c340c1861250e3d0732093f879676524232916121806050403010,0x53f3543f35b7945673210219431265802593512846025945126380259458732102153240e0d1552340e0d1591780e453d75231e521574231e08150a65270f0652032f978776524232917121806050403010,0x713548260349457630121f914328560239135284602391452836023943528160236c76240e1a68732e6c2068752e96732e2068742e96732e530765370f67852e69240e1a67842e6c1a67832e6c20087654180f879676926252423221806050403010,0x8456732101f836d390867940e3908ad2c0654192f978776927252423221806050403010,0x71432658022713528460227145263802271354826034743528160229457630121f91432658022913528460229145263802291354826034943528160229457830121f2468930e122469830e122494840a98263f2368930e122369830e122394840a98263f68940e141269840e141268740e14840a98264f0654021f988796867652423221806050403010,0x3217865403165478321031321459670316593241702e654129370319236574102e54f31987126340316239847102eb33063988765745432714121907060403010]
+def Ἆ : Ὕ ℕ := [0x3217865402f6547832102f53241967019265149370193219865402f6549832102f54f329871263403243f350b1c17a91c178778140e090973051f988765845432814121907060403010,0x65478321030246159370256549832103054f3027918634025b20b04820b274d0b46820964021f988785655432815121907060403010,0xb0403988785655482523221907060403010,0xbfbebdbc31f38bbbab9bfbebdbc31f38bbbab998f3dbebd98f3a31f3898f39ba98f37a8917354203687f3605e8540589a40e5405a1240e89a30e0a540a2f058a240e6b05b46b05348a930e0b54092f058a240e1105b4110598240e8a930e0b54092f0ba3081fa9a898766454423221705040302010,0x89165432703f98135472603f897645301240c298165472303f98764530123ec1c08a165432703fa8135472603f8a7645301240c2a8165472303fa8764530123ec1c071f3fa9135472603f9a764530124098f40a9165472303f9a764530123ec198f3ea3270e0a3ba1270e0af6a3270e0a130a420a8f060a3bb20a3b0b93093f91270e0a8a320e91270e0a8a920e8a270e0a91320e9a270e0aa79a270e0a8a320e0a942a1f0b32093f650a8a320e060ab5b20ab50b93093f0ba3081fa9a898547262423221706050302010,0x89657432104565f45c7c631f42c5c4c38a657432104565f45c7c631f42c5c4c3a9657432104565f45c798f4431f4298f43c498f41a5470e072ba5470e072b8107a9120ea9470e072b0b95195fa5470e0789a20e0a630a1f6607b66607b681073b9a470e07b60a951a5f66078a920e0b63091f98470e07b6163bf216d79a810e16b5f20b53081f98470e078a920e0b93091f0ba5085fa9a898746454423221706050302010,0x891324657047981324756047891324657048cb31f47cac9c88a1324657047a813247560478a1324657048cb31f47cac9c8a91324657047a913247560479a132465704898f4931f4798f48c998f46a6570e003b98650e5422a6570e00130a720a8faa003b89570e003b0b96096f8a650e6b228a950e6b2291650e8a230e22f59a230e229a650e8a230e220a972a1f0b62096f8a650e1122aa00b58a950e11220b96096f0ba3081fa9a898756554423221706050302010,0xcdcccd18763254a04a9a675432103798f469a65843210419a54126380379a385462103e9a543261803798f37a9670e0013a9870e0096120ea9870e0096720e0973071f18a9230e0118a9530e011800a9510e0a42052f18a9320e0118a9230e011800a9120e096432690fa9877654423221a090806050302010,0x86f4fd2d1d0cfce86f4fd2d1d0cfce76f38c9a96584321042a9541263803ba9385462103f9a5432618039ba000d67a10e000289a10e000d69a10e0b97197fa98776544232a19121806050302010,0x86f52d5d4d386f52d5d4d39a675432103998f489a65843210439a541263803a9a384560123e9a543261803a98f392167a20e013189a20e012169a20e010b97297fa9877654a292423221806050302010,0x86f54d7d631f4dcfcc86f54d7d631f4dcf18763254a04a76f3acba965843210449a541263803ca938546210409a543261803cbc87940e0002b400026a940e000d0a971a7fb7000289a40e000269a40e000d0b97197fb72d7089a40e2d7069a40e2dac0b97497f0ba6041fa98776a49454423221806050302010,0x86f56d9d831f4ed3d086f56d9d831f4ed3d076f3b9a132465804876f459a541263803d9a38456012409a543261803dbd31fd59a10e21fc59a10e21b859a10e0976274f31fd5a910e21fc5a910e21b85a910e0976274fb9b83289a50eb83269a50e87520e320b97597f0ba5251fa98776a59554423221806050302010,0xdad8d631f4fd4d197f58d8d631f4fd4d19a675432103da91324856047a95864321045a95412836038a9185432603fa9543281603898f3a001269a10e00126a910e87a60e0026910e89a60e0026910e00126a910e0b97197f0ba8261fa987a6967654423221806050302010,0xd9d731f50d5d2cdd9d731f50d5d2cd76f3c9a13246580489a65843210449a54126380399a384560123e9a5432618039be47000297a80e000297a60e000d0a971a7f470002470067920e0b83091fa9a797877654423221806050302010,0x89165432705a98135742605a98136742505a89165732405a98165742305a20f59dcdb8a165432705aa8135742605aa8136742505a8a165732405aa8165742305a20f59dcdb71f5aa9135742605aa9136742505aa9165732405aa9165742305a9a7654301259dc98f595506487443a1260e74a9721e8574a9621e430b87490fa4721e4448a9721e4448bb445b0b86294fa4621e44baa9621e44babb447c0b76294f06483b0a9873540f78942e35bc78962e553a78952e55350b76490f68942e06bc79862e553a68952e55060b86490f58942e06a1260e79852e553569852e55060b87490f59842e06a1260e79842ebb3569842ebb060b87590f0a8765380f3c064874a4270e69749a721ea4260e749a621ea4270e0a874a0f94721e73489a721e734872735b0a862a4f94621e73ba9a621e73ba72737c0a762a4f0648a9120e0b9873540f78a42e356a78a62e3c3a78a52e3c350a764a0f68a42e066a7a862e3c3a68a52e3c060a864a0f58a42e06697a852e3c356a852e3c060a874a0f5a842e06697a842e72356a842e72060a875a0f0b8765380f65b18878a32e98260e7168a32e657158a32e65b198a32e97260e7198a32e96270e7198a32e95270eb10876290f0b8763480fa8270e853a89a52e433589a72e5a832e8589a62e5a832e4309875a0f8a972e853a8a962e433a8a952e43350b9876490fb2a8260e94250ea9270e98260e718a270ea9260e98250e0a930a4f0b93093f0ba3081fa9a898726252423221706050403010,0xdeddde93f5b9a456732103e9a14326580419a13528460419a14526380419a45836210599a43526180419a458732103ea9876e883472bda3240e3cbd8807653a0f9a876e88347218a3240e3c188809653a0fa9780e6d95230ea9180e6d95230ea9160e5295230e0a97271fa9780e4594230ea9180e4594230ea9160e0894230e0a97271fa9780e4580a9180e4580a9160e08800a97271f097654190fa9877652423221a090806050403010,0x86f5ee1e053f5d43f5ddf86f5ee1e053f5d43f5ddfa9456732103fa94312658045a93512846045a94512638045a9458362105a9a4352618043a9458732103f083467a10e453483a10e083463a10e0b97273f18bc2c47bc2ca9250e340c0a820a6f89083d89a33d899c1064250e9a130e0c89641089642a0732043fa8761e9a250e3da5231e9a240e0ca4231e9a250e0c09652a0f086541162f0b32093fa98776524232a19121806050403010,0x86f60e3e2dd86f60e3e293f5b9a457630123e9a14326580449a13528460449a14526380449a45836012599a43526180449a457830123e836d398a950e6d396a950e52390a972a7f0867940e3945b439086a940e390a972a7f08ad2c458a930e2c086a930e2c0a972a7f0654192fa98776a29252423221806050403010,0xe498763142505e41f5e98765142305ee2e097f62a8763142505e41f5ea8765142305ee2e09a4576301240a91432856042a91352846042a91452836042a9158432605aa943528160429a457830123e186a250e51186a150e51186a140e140b65321fa9876e73250e61240e67521e89a60ed6cc89a60e73250e0965370f9a680e86519a680e76150e519a680e76140e140765321f9a670e85240e199a670e71199a670e3a61240e0a7654780fa6780e6c8018a9250e63240ea6780e9a250e69240e0a730a3f0b73091fa987a6967652423221806050403010,0x98763142505f41f5f98765142305fe3e1dea8763142505f41f5fa8765142305fe3e1de9a45673210409a14326580439a13528460439a14526380439a45836012599a43526180439a45873210400842a30e15b942a30e15b752a30e1508653a2f0867a30e2cb96d3a910e0867a40e3a910e0a653a2f8367a30e2c5259a30e1559a40e87a30e150a853a2f87940e67a30e52910e0849a30e155a940e87a30e150a863a2fb7ad52910e084a930e15b94a930e150a864a2f0b8654192fa9a797877652423221806050403010,0x76549832104a49876532104a132a7865404b132a4596704b132a6495705c132a6594704b765493a2104a365497a2105ba6543291704a132a9865404b498763a2104a93f5ba9873261404a9a560e04037a560e11030b04030a862a8fa9870e0945910ea2870e0945910ea2560e78930e45910e0b94192fa7890e0945710e8a0945710ea2560e98730e45710e0b94172fa2870e93560e038a73560e038a56030a86283fa2870e91560e278a71560e278a56270a86281f0ba842250f98876554a23221a090706040302010,0x26547839104c26549738105d26549837104c29874536104c29876435105d29876534104ca32178654058a6547832104ca32145967058a32164957062a32165947058a65412937051a6549732105da65432917051a32198654058a6549832104c54f4ca98712634051dfa98732614051ce0998720e7a310e72560e758b72560e98730e8b0b94271f8c3a120e78310e413a120e98310e0b3a120e78310e0a86384f8c468b41758b0b468b0a86184f0642042f98876554a332a13121907060403010,0x654789321063e6e559873261404c29876534104ca3217865404fa6547832104fa32145967056a3216795405ea32165947052a65412937056a6549732105ea65432917052a3219865404fa6549832104f54f4ea9871263404e43f5d98a40e5463b35463a4560e178d09520a7f988765a45432a14121907060403010,0x654789321064e765498732106429876435105da32178654052a65478321050a32145967054a32164957060a32165947054a65412937057a6549732105fa65432917053a32198654052a6549832105054f4da98712634051cf41548d7a560e548da7890e306308620a4f0b3045a10ebd3045a10eb33065a10e78921e0065a10ea5621e008da5421e098d0a76420f0b9751175f9887a5655432a15121907060403010,0x654321789065e865432198706549876532104aa32178654053a65478321053a32145967055a32164957061a32165947055a65412937055a65497321061a65432917055a32198654053a654983210539a560e04037a560e11030b04030a862a8f9887a56554a2523221907060403010]
+def Ἅ : Ὕ ℕ := [0x86f70f3f2f1a9f6e31f6cefeeed86f70f3a9f70a9f6fa9f6e31f6cefa9f6ced86f70f3f2f1a9f6e31f6cefeeeda9b6754321067a9b865432106aa9b6584321069a9b5412638067a9b3854621068a9b5432618067a9b8754321067470002c20002c1000d0b971b7f4b00024a000236000d0c971a7f4b00493600c04a00490ca96a7f0cb3091fbab9a9877654423221806050302010,0x86f76f9f8a98763142507441f74a987651423074f7f6f586f76f9a9f769b8763142507441f74b987651423074f7a9f74f586f76f9f8ba8763142507441f74ba87651423074f7f6f5a9b4567321068a9b1432658069a9b1352846069a9b1452638069a9b4583621072a9b4352618069a9b458732106847241dc2241dc124c30b973b7f4b241d4a241d3624c30c973a7f4b24493624c04a24490ca96a7f0cb3093f47231dc2231dc123c30b973b7f4b231d4a231d3623c30c973a7f4b23493623c04a23490ca96a7f0cb3093f471470c21470c114ac0b974b7f4b14704a14703614ac0c974a7f4b14493614c04a14490ca96a7f0cb3094f0654021fbab9a9877652423221806050403010,0xa654321987078a987321654078fa9654321b87078b987321654078a3f78ba3217865406bba6547832106bba3214596706bba32164957073ba3216594706bba6541293706bba65497321073ba6543291706bba3219865406bba6549832106b54f6bba9871263406bf5ba9873261406bed9b560e04037b560e11030b04030a862b8f98a60e0403360403c511030ba82b8f98a40e044c9ba40e044c7ba40e114c0ba82b8f0c752a5f56250378960e250378940e254c0975295f0b2503bd2503b3254c0975275f96540e25c476540e2598210e98540e25c40a86286f8c25c4412598210e0b25c40a86284f0ca875a20fba988765543221b0a0907060403010,0xa65478932107aa65498732107ba65498732107a64f7afdfcfbb65478932107ab65498732107bb65498732107a64f7afdfcfbba32178654070ba6547832106cba32145967070ba32164957076ba32165947070ba6541293706fba65497321074ba6543291706dba32198654070ba6549832106c54f6cba9871263406ff6ba9873261406dee091378b10e094d9ab10e09137ab10e0ca81a8f65430e1378b10e65430e4d9ab10e65430e137ab10e0ca81a8f8c462ba10e41752ba10e0b462ba10e0a86184f8c462ab10e41752ab10e0b462ab10e0a86184f752978b10e46299ab10e75297ab10e0ca81a8f0cb5321f0642042fba9887655432b1a121907060403010,0xa65432178907ba65498732107ca65432198707ba98732145607bfea98732165407bfab65432178907bb65498732107cb65432198707bb98732145607bfeb98732165407ba3f78ba32178654071ba6547832106dba32145967071ba32164957077ba32165947071ab6541293706eba65497321075ab6543291706eba32198654071ba6549832106d54f6dab9871263406ef7ab9873261406eef9b560e04037b560e11030b04030a862b8f98a60e0403360403c511030ba82b8f98a40e044c9ba40e044c7ba40e114c0ba82b8f0c752a5fba98876554b2a23221907060403010,0xba654321789080ba654321987081ba654321987080ba987321456080ba987321654081ba98732165408031f80ba987654321081ba987654321080ba98765432107fca654321789080ca654321987081ca654321987080ac987321456080ca987321654081ca98732165408031f80ca987654321081baf80ca98765432107fbc654321789080cb654321987081cb654321987080bc987321456080cb987321654081bc98732165408031f80cb987654321081baf80cb98765432107fcba3217865407dcba6547832107dcba3214596707dcba3216495707ecba3216594707dcba6541293707dcba6549732107ecba6543291707dcba3219865407dcba6549832107d54f7dcba9871263407dcba9876432107ecba9873261407dffab890e1c19abc90e1c19abc70e87190ca84c8f781c19761c197787190da84b8f78c6197798a50e1976c6190dba7b8f0dc60a4fab890e5617abc90e5617abc70e0b170ca85c8f785617765617770b170da85b8f78c5177798a60e1776c5170dba7b8f0dc70a5fab890e1c09abc90e1c09abc70e87090ca84c8f781c09761c097787090da84b8f78c6097798a50e0976c6090dba7b8f0dc60a4f0753051fcbcaba988765543221907060403010]
+def ϓ := ἒ ++ ἑ ++ ἐ ++ Ἇ ++ Ἆ ++ Ἅ
+def Ἂ := ϔ.map (ê 10)
+def ó := ϓ.map (ê 15)
+lemma ἣ : (ϔ.zipIdx 0).all (ø 2 10 Ἂ) = true := by decide +kernel
+lemma ἢ : (ἒ.zipIdx 0).all (ø 3 15 ó) = true := by decide +kernel
+lemma ἡ : (ἑ.zipIdx 25).all (ø 3 15 ó) = true := by decide +kernel
+lemma ἠ : (ἐ.zipIdx 50).all (ø 3 15 ó) = true := by decide +kernel
+lemma ἟ : (Ἇ.zipIdx 75).all (ø 3 15 ó) = true := by decide +kernel
+lemma ἞ : (Ἆ.zipIdx 100).all (ø 3 15 ó) = true := by decide +kernel
+lemma Ἕ : (Ἅ.zipIdx 125).all (ø 3 15 ó) = true := by decide +kernel
+lemma Ŀ : Ğ := by
+  obtain ⟨B, M⟩ := Ļ ϔ ἣ
+  apply ī B
+  intro ps z j ὄ E N
+  obtain ⟨p,_,rfl,J,j⟩ := ὾.mp j
+  obtain ⟨q,_,rfl,P,j⟩ := ὾.mp j
+  obtain ⟨r,rfl,H⟩ := List.map_eq_singleton_iff.mp j
+  have simple := Ŭ _ ὄ N
+  have K : z ∈ q.ἤ ∧ (z ∈ p.ἤ ∨ z ∈ r.ἤ) := by simp [Ń] at E; tauto
+  obtain ⟨d,e,eq⟩ := ἔ q z K.1 P
+  rcases K.2 with C|C
+  · obtain ⟨a,b,c,G⟩ := Ϫ p z C J
+    obtain ⟨x,y,F⟩ := ἔ r r.first (by simp [Ú.ἤ]) H
+    let f (i : ß) := [z,a,b,c,d,e,r.first,x,y][i.val]?.getD z
+    apply ε (M 12 (by decide)) f simple
+    have A : Ò (ê 10 (ϔ[12]'(by decide))) =
+        À (0:ß) [1,2,3] 0 + (À 0 [4,5] 0 + À 6 [7,8] 6) := by decide +kernel
+    rw [A]; change _ = p.edges + (q.edges + (r.edges + 0))
+    rw [G,eq,F,add_zero]; simp only [è,ᾍ,ä]; rfl
+  · obtain ⟨g,h,F⟩ := ἔ r z C H
+    obtain ⟨a,b,c,G⟩ := Ϫ p p.first (by simp [Ú.ἤ]) J
+    let f (i : ß) := [z,d,e,g,h,p.first,a,b,c][i.val]?.getD z
+    apply ε (M 11 (by decide)) f simple
+    have A : Ò (ê 10 (ϔ[11]'(by decide))) =
+        À (5:ß) [6,7,8] 5 + (À 0 [1,2] 0 + À 0 [3,4] 0) := by decide +kernel
+    rw [A]; change _ = p.edges + (q.edges + (r.edges + 0))
+    rw [G,eq,F,add_zero]; simp only [è,ᾍ,ä]; rfl
+lemma Ĳ : Č := by
+  have F : (ϓ.zipIdx 0).all (ø 3 15 ó) = true := by
+    simp only [ϓ, List.zipIdx_append, List.all_append, List.length_append]
+    change ((((((ἒ.zipIdx 0).all (ø 3 15 ó) && (ἑ.zipIdx 25).all (ø 3 15 ó)) &&
+      (ἐ.zipIdx 50).all (ø 3 15 ó)) && (Ἇ.zipIdx 75).all (ø 3 15 ó)) &&
+      (Ἆ.zipIdx 100).all (ø 3 15 ó)) && (Ἅ.zipIdx 125).all (ø 3 15 ó)) = true
+    rw [ἢ, ἡ, ἠ, ἟, ἞, Ἕ]; rfl
+  obtain ⟨B, P⟩ := Ļ ϓ F
+  apply ī B
+  intro ps z A ὄ C H
+  obtain ⟨p,_,rfl,N,A⟩ := ὾.mp A
+  obtain ⟨q,_,rfl,M,A⟩ := ὾.mp A
+  obtain ⟨r,_,rfl,K,A⟩ := ὾.mp A
+  obtain ⟨s,rfl,J⟩ := List.map_eq_singleton_iff.mp A
+  have G : z ∈ p.ἤ ∧ z ∈ q.ἤ ∧ z ∈ r.ἤ := by
+    simp [Ń] at C
+    rcases C with ⟨a,b,c,_⟩|⟨a,b,c,_⟩ <;> exact ⟨a,b,c⟩
+  obtain ⟨a,b,c,S⟩ := Ϫ p z G.1 N
+  obtain ⟨d,e,f,eq⟩ := Ϫ q z G.2.1 M
+  obtain ⟨g,h,i,R⟩ := Ϫ r z G.2.2 K
+  obtain ⟨x,y,Q⟩ := ἔ s s.first (by simp [Ú.ἤ]) J
+  let φ (j : ß) := [z,a,b,c,d,e,f,g,h,i,s.first,x,y][j.val]?.getD z
+  apply ε (P 130 (by decide +kernel)) φ (Ŭ _ ὄ H)
+  have E : Ò (ê 15 (ϓ[130]'(by decide +kernel))) =
+      À (0:ß) [1,2,3] 0 + (À 0 [4,5,6] 0 +
+      (À 0 [7,8,9] 0 + À 10 [11,12] 10)) := by decide +kernel
+  rw [E]; change _ = p.edges + (q.edges + (r.edges + (s.edges + 0)))
+  rw [S,eq,R,Q,add_zero]; simp only [è,ᾍ,ä]; rfl
+abbrev Ĥ : Ὓ (὞ (ᾕ 6)) :=
+  À 2 [0] 3 + À 4 [0,1] 5
+lemma Ų {n : ℕ} (f : ᾕ 6 ↪ ᾕ n) (A B : Ὕ (ᾕ n))
+    (J : (f 2 :: f 0 :: f 3 :: A).Nodup) (q : f 1 ∉ A)
+    (E : (f 4 :: f 0 :: f 1 :: f 5 :: B).Nodup)
+    (P : Ì (ᾕ n))
+    (full : Â P + (Ĥ.map (Sym2.map f) +
+      (À (f 3) A (f 2) + À (f 5) B (f 4))) ∈ Æ (ᾕ n)) :
+    (∃ C : Ì (ᾕ n), Â C ∈ Æ (ᾕ n) ∧
+      C.map ὦ = (A.length+4) ::ₘ (B.length+3) ::ₘ P.map ὦ) ∨
+    (∃ Q : Ì (ᾕ n), Q.map ὦ = P.map ὦ ∧
+      Â Q + ((À (2 : ᾕ 6) [1] 3 + À 4 [0,1] 5).map (Sym2.map f) +
+        (À (f 3) A (f 2) + À (f 5) B (f 4))) ∈ Æ (ᾕ n)) := by
+  have W : f 0 ∉ A := λ h => (ᾅ.mp (ᾅ.mp J).2).1 (by simp [h])
+  have V : f 0 ∉ B := λ h => (ᾅ.mp (ᾅ.mp E).2).1 (by simp [h])
+  have hb' : f 1 ∉ B := λ h => (ᾅ.mp (ᾅ.mp (ᾅ.mp E).2).2).1 (by simp [h])
+  have ext (i : ᾕ 6) (h₁ : i ≠ 0) (h₂ : i ≠ 1) : Å (f 0) (f 1) (f i) :=
+    ⟨λ e => h₁ (f.injective e),λ e => h₂ (f.injective e)⟩
+  obtain ⟨a₀,a₁⟩ := Ā A (ext 3 (by decide) (by decide))
+    (ext 2 (by decide) (by decide)) (λ t G => ⟨λ e => W (e ▸ G),λ e => q (e ▸ G)⟩)
+  obtain ⟨b₀,b₁⟩ := Ā B (ext 5 (by decide) (by decide))
+    (ext 4 (by decide) (by decide)) (λ t G => ⟨λ e => V (e ▸ G),λ e => hb' (e ▸ G)⟩)
+  obtain ⟨z,M,T,Q,K,H⟩ := Đ f 0 1 2 (by decide) Ĥ (by decide) _
+    (λ t => by rw [å,a₀,b₀,zero_add])
+    (λ S => by rw [ᾍ,a₁,b₁]) P full
+  have k : ∀ i : ᾕ 6, i ≠ 2 → Ã 0 1 i Ĥ = 1 → i=3 ∨ i=4 ∨ i=5 := by decide
+  rcases k z M T with h|h
   · subst z
     right
-    exact ⟨Q,lQ,(show shiftCore.map (pairSwitch 0 1 2 3) = route 2 [1] 3 + route 4 [0,1] 5 by decide) ▸ hQ⟩
+    exact ⟨Q,K,(show Ĥ.map (Ü 0 1 2 3) = À 2 [1] 3 + À 4 [0,1] 5 by decide) ▸ H⟩
   · left
-    obtain ⟨s,hs,he⟩ : ∃ s : Fin 6, (s=0 ∨ s=1) ∧ shiftCore.map (pairSwitch 0 1 2 z) =
-        route 2 [1,0] 3 + route 4 [s] 5 := by
+    obtain ⟨s,R,U⟩ : ∃ s : ᾕ 6, (s=0 ∨ s=1) ∧ Ĥ.map (Ü 0 1 2 z) =
+        À 2 [1,0] 3 + À 4 [s] 5 := by
       rcases h with rfl|rfl
       · exact ⟨1,Or.inr rfl,by decide⟩
       · exact ⟨0,Or.inl rfl,by decide⟩
     have n₁ : (f 2 :: f 1 :: f 0 :: f 3 :: A).Nodup := by
       simp_all [List.nodup_cons]
     have n₂ : (f 4 :: f s :: f 5 :: B).Nodup := by
-      rcases hs with rfl|rfl <;> simp_all [List.nodup_cons]
-    obtain ⟨C,hC,eC⟩ := realize_polygon (f 2) (f 1 :: f 0 :: f 3 :: A) n₁ (by simp)
-    obtain ⟨D,hD,eD⟩ := realize_polygon (f 4) (f s :: f 5 :: B) n₂ (by simp)
+      rcases R with rfl|rfl <;> simp_all [List.nodup_cons]
+    obtain ⟨C,Y,ᾖ⟩ := ã (f 2) (f 1 :: f 0 :: f 3 :: A) n₁ (by simp)
+    obtain ⟨D,X,Z⟩ := ã (f 4) (f s :: f 5 :: B) n₂ (by simp)
     refine ⟨C ::ₘ D ::ₘ Q,?_,?_⟩
-    · rw [he,Multiset.map_add,map_route,map_route] at hQ
-      simp only [covered,cons_bind] at hQ ⊢
-      rw [eC,eD,show route (f 2) (f 1 :: f 0 :: f 3 :: A) (f 2) =
-        route (f 2) [f 1,f 0] (f 3) + route (f 3) A (f 2) from route_split (f 2) (f 3) (f 2) [f 1,f 0] A,
-        show route (f 4) (f s :: f 5 :: B) (f 4) =
-        route (f 4) [f s] (f 5) + route (f 5) B (f 4) from route_split (f 4) (f 5) (f 4) [f s] B]
-      simp only [List.map_cons,List.map_nil] at hQ
-      convert hQ using 1
-      ac_rfl
-    · simp [hC,hD,lQ]
-
-end OMA.AlspachSwitch
-namespace OMA.AlspachSwitch
-
-open Multiset SimpleGraph
-
-theorem adjacent_slide {n : ℕ} (p u q b v w : Fin n) (A B : List (Fin n))
-    (ndA : (p :: u :: q :: A).Nodup) (ndB : (b :: u :: v :: w :: B).Nodup)
-    (fresh : v ∉ p :: u :: q :: A) (P : Family (Fin n))
-    (full : covered P + (route p (u :: q :: A) p + route b (u :: v :: w :: B) b) ∈ offMatch (Fin n)) :
-    (∃ C : Family (Fin n), covered C ∈ offMatch (Fin n) ∧ C.map SimpleGraph.Cycle.length =
-      (A.length + 4) ::ₘ (B.length + 3) ::ₘ P.map SimpleGraph.Cycle.length) ∨
-    (∃ Q : Family (Fin n), Q.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-      covered Q + (route p (v :: q :: A) p + route b (u :: v :: w :: B) b) ∈ offMatch (Fin n)) := by
+    · rw [U,ᾍ,ä,ä] at H
+      simp only [Â,cons_bind] at H ⊢
+      rw [ᾖ,Z,show À (f 2) (f 1 :: f 0 :: f 3 :: A) (f 2) =
+        À (f 2) [f 1,f 0] (f 3) + À (f 3) A (f 2) from á (f 2) (f 3) (f 2) [f 1,f 0] A,
+        show À (f 4) (f s :: f 5 :: B) (f 4) =
+        À (f 4) [f s] (f 5) + À (f 5) B (f 4) from á (f 4) (f 5) (f 4) [f s] B]
+      simp only [ᾓ,List.map_nil] at H
+      convert H using 1
+      abel
+    · simp [Y,X,K]
+lemma π {n : ℕ} (p u q b v w : ᾕ n) (A B : Ὕ (ᾕ n))
+    (V : (p :: u :: q :: A).Nodup) (U : (b :: u :: v :: w :: B).Nodup)
+    (M : v ∉ p :: u :: q :: A) (P : Ì (ᾕ n))
+    (full : Â P + (À p (u :: q :: A) p + À b (u :: v :: w :: B) b) ∈ Æ (ᾕ n)) :
+    (∃ C : Ì (ᾕ n), Â C ∈ Æ (ᾕ n) ∧ C.map ὦ =
+      (A.length + 4) ::ₘ (B.length + 3) ::ₘ P.map ὦ) ∨
+    (∃ Q : Ì (ᾕ n), Q.map ὦ = P.map ὦ ∧
+      Â Q + (À p (v :: q :: A) p + À b (u :: v :: w :: B) b) ∈ Æ (ᾕ n)) := by
   have ndB' : (b :: u :: w :: B).Nodup := by simp_all [List.nodup_cons]
-  have direct (xs : List (Fin n)) (nd : (p :: xs).Nodup) (sz : xs.length = A.length + 3)
-      (edges : route p xs p + route b (u :: w :: B) b =
-        route p (u :: q :: A) p + route b (u :: v :: w :: B) b) :
-      ∃ C : Family (Fin n), covered C ∈ offMatch (Fin n) ∧ C.map SimpleGraph.Cycle.length =
-        (A.length + 4) ::ₘ (B.length + 3) ::ₘ P.map SimpleGraph.Cycle.length := by
-    obtain ⟨C,lc,ec⟩ := realize_polygon p xs nd (by omega)
-    obtain ⟨D,ld,ed⟩ := realize_polygon b (u :: w :: B) ndB' (by simp)
-    refine ⟨C ::ₘ D ::ₘ P,?_,by simp [lc,ld,sz]⟩
-    simp only [covered,cons_bind]
-    rw [ec,ed]
+  have E (T : Ὕ (ᾕ n)) (Y : (p :: T).Nodup) (X : T.length = A.length + 3)
+      (edges : À p T p + À b (u :: w :: B) b =
+        À p (u :: q :: A) p + À b (u :: v :: w :: B) b) :
+      ∃ C : Ì (ᾕ n), Â C ∈ Æ (ᾕ n) ∧ C.map ὦ =
+        (A.length + 4) ::ₘ (B.length + 3) ::ₘ P.map ὦ := by
+    obtain ⟨C,ᾖ,ᾙ⟩ := ã p T Y (by omega)
+    obtain ⟨D,Z,ᾘ⟩ := ã b (u :: w :: B) ndB' (by simp)
+    refine ⟨C ::ₘ D ::ₘ P,?_,by simp [ᾖ,Z,X]⟩
+    simp only [Â,cons_bind]
+    rw [ᾙ,ᾘ]
     convert full using 1
     rw [←edges]
-    ac_rfl
+    abel
   by_cases wp : w = p
   · subst w
     left
-    apply direct (v :: u :: q :: A) (by simp_all [List.nodup_cons]; grind) (by simp)
-    simp only [route,← singleton_add]
-    rw [show s(p,v) = s(v,p) from Sym2.eq_swap,show s(v,u) = s(u,v) from Sym2.eq_swap,
-      show s(p,u) = s(u,p) from Sym2.eq_swap]
-    ac_rfl
+    apply E (v :: u :: q :: A) (by simp_all [List.nodup_cons]; grind) (by simp)
+    simp only [À,← ᾏ]
+    rw [show s(p,v) = s(v,p) from ά,show s(v,u) = s(u,v) from ά,
+      show s(p,u) = s(u,p) from ά]
+    abel
   by_cases wq : w = q
   · subst w
     left
-    apply direct (u :: v :: q :: A) (by simp_all [List.nodup_cons]; grind) (by simp)
-    simp only [route,← singleton_add]
-    ac_rfl
-  have separate (t) (ht : t = p ∨ t = q) : b ≠ t := by
+    apply E (u :: v :: q :: A) (by simp_all [List.nodup_cons]; grind) (by simp)
+    simp only [À,← ᾏ]
+    abel
+  have k (t) (ᾗ : t = p ∨ t = q) : b ≠ t := by
     intro eq
-    have bound := nodup_iff_count_le_one.mp (completeGraph (Fin n)).edgeFinset.nodup s(b,u)
-    change (allEdges _).count s(b,u) ≤ 1 at bound
-    obtain ⟨_,_,cov⟩ := full
-    rw [←cov,count_add,count_add,count_add] at bound
-    have h₁ : s(b,u) ∈ route p (u :: q :: A) p := by
-      rcases ht with rfl|rfl <;> simp [eq,route,Sym2.eq_swap]
-    have h₂ : s(b,u) ∈ route b (u :: v :: w :: B) b := by simp [route]
+    have R := ή.mp (ὤ (ᾕ n)).edgeFinset.nodup s(b,u)
+    change (î _).count s(b,u) ≤ 1 at R
+    have W := le_iff_count.mp (Ģ full) s(b,u)
+    rw [ᾎ,ᾎ] at W
+    have h₁ : s(b,u) ∈ À p (u :: q :: A) p := by
+      rcases ᾗ with rfl|rfl <;> simp [eq,À,ά]
+    have h₂ : s(b,u) ∈ À b (u :: v :: w :: B) b := by simp [À]
     have := count_pos.mpr h₁
     have := count_pos.mpr h₂
     omega
-  have labels : [u,v,p,q,b,w].Nodup := by
-    have := separate p (Or.inl rfl)
-    have := separate q (Or.inr rfl)
+  have H : [u,v,p,q,b,w].Nodup := by
+    have := k p (Or.inl rfl)
+    have := k q (Or.inr rfl)
     simp [List.nodup_cons] at *; grind
-  let f : Fin 6 ↪ Fin n := ⟨[u,v,p,q,b,w].get,labels.injective_get⟩
-  have form (t) : route p (t :: q :: A) p = route p [t] q + route q A p :=
-    route_split p q p [t] A
-  have formB : route b (u :: v :: w :: B) b = route b [u,v] w + route w B b :=
-    route_split b w b [u,v] B
-  rw [form,formB] at full
-  have input : covered P + ((route (2 : Fin 6) [0] 3 + route 4 [0,1] 5).map (Sym2.map f) +
-      (route (f 3) A (f 2) + route (f 5) B (f 4))) ∈ offMatch (Fin n) := by
-    rw [Multiset.map_add,map_route,map_route]
-    change covered P + ((route p [u] q + route b [u,v] w) + (route q A p + route w B b)) ∈ offMatch _
-    convert full using 1; ac_rfl
-  obtain done|⟨Q,lQ,hQ⟩ := shift_or_equalise f A B ndA (by simpa [f] using
-    (show v ∉ A from fun h => fresh (by simp [h]))) ndB P input
+  let f : ᾕ 6 ↪ ᾕ n := ⟨[u,v,p,q,b,w].get,H.injective_get⟩
+  have J (t) : À p (t :: q :: A) p = À p [t] q + À q A p :=
+    á p q p [t] A
+  have G : À b (u :: v :: w :: B) b = À b [u,v] w + À w B b :=
+    á b w b [u,v] B
+  rw [J,G] at full
+  have K : Â P + ((À (2 : ᾕ 6) [0] 3 + À 4 [0,1] 5).map (Sym2.map f) +
+      (À (f 3) A (f 2) + À (f 5) B (f 4))) ∈ Æ (ᾕ n) := by
+    rw [ᾍ,ä,ä]
+    change Â P + ((À p [u] q + À b [u,v] w) + (À q A p + À w B b)) ∈ Æ _
+    convert full using 1; abel
+  obtain done|⟨Q,lQ,hQ⟩ := Ų f A B V (by simpa [f] using
+    (show v ∉ A from λ h => M (by simp [h]))) U P K
   · exact Or.inl done
   · refine Or.inr ⟨Q,lQ,?_⟩
-    rw [Multiset.map_add,map_route,map_route] at hQ
-    change covered Q + ((route p [v] q + route b [u,v] w) + (route q A p + route w B b)) ∈ offMatch _ at hQ
-    rw [form,formB]
-    convert hQ using 1; ac_rfl
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open Multiset
-
-theorem redistribute_subdivisions {s : ℕ} (R : Multiset (Fin s) → Prop)
-    (step : ∀ (i j : Fin s) X, (i.val + 1 = j.val ∨ j.val + 1 = i.val) →
+    rw [ᾍ,ä,ä] at hQ
+    change Â Q + ((À p [v] q + À b [u,v] w) + (À q A p + À w B b)) ∈ Æ _ at hQ
+    rw [J,G]
+    convert hQ using 1; abel
+lemma Ħ {s : ℕ} (R : Ὓ (ᾕ s) → Prop)
+    (C : ∀ (i j : ᾕ s) X, (i.val + 1 = j.val ∨ j.val + 1 = i.val) →
       R (i ::ₘ X) → R (j ::ₘ X))
-    (X Y : Multiset (Fin s)) (sz : X.card = Y.card) (init : R X) : R Y := by
-  have forward (i j : Fin s) (Z) (ij : i.val ≤ j.val) :
+    (X Y : Ὓ (ᾕ s)) (Q : X.card = Y.card) (H : R X) : R Y := by
+  have A (i j : ᾕ s) (Z) (M : i.val ≤ j.val) :
       R (i ::ₘ Z) ↔ R (j ::ₘ Z) := by
-    obtain ⟨k,hk⟩ := j
+    obtain ⟨k,N⟩ := j
     induction k with
     | zero =>
-      have eq : i = ⟨0,hk⟩ := Fin.ext (by simpa using ij)
+      have eq : i = ⟨0,N⟩ := Fin.ext (by simpa using M)
       rw [eq]
-    | succ k ih =>
-      by_cases e : i = ⟨k+1,hk⟩
+    | succ k L =>
+      by_cases e : i = ⟨k+1,N⟩
       · rw [e]
-      · have ne : i.val ≠ k+1 := fun h => e (Fin.ext h)
-        have lk : k < s := by omega
-        have lt : i.val ≤ k := by change i.val ≤ k+1 at ij; omega
-        exact (ih lk lt).trans ⟨step ⟨k,lk⟩ _ _ (.inl rfl),step _ ⟨k,lk⟩ _ (.inr rfl)⟩
-  have move (i j : Fin s) (Z) : R (i ::ₘ Z) → R (j ::ₘ Z) := by
+      · have ne : i.val ≠ k+1 := λ h => e (Fin.ext h)
+        have J : k < s := by omega
+        have lt : i.val ≤ k := by change i.val ≤ k+1 at M; omega
+        exact (L J lt).trans ⟨C ⟨k,J⟩ _ _ (.inl rfl),C _ ⟨k,J⟩ _ (.inr rfl)⟩
+  have G (i j : ᾕ s) (Z) : R (i ::ₘ Z) → R (j ::ₘ Z) := by
     rcases le_total i.val j.val with h|h
-    · exact (forward i j Z h).mp
-    · exact (forward j i Z h).mpr
-  have transport (U W K : Multiset (Fin s)) (len : U.card = W.card) :
+    · exact (A i j Z h).mp
+    · exact (A j i Z h).mpr
+  have B (U W K : Ὓ (ᾕ s)) (D : U.card = W.card) :
       R (U + K) → R (W + K) := by
-    induction U using Multiset.induction_on generalizing W K with
+    induction U using ί generalizing W K with
     | empty =>
-      have eq : W = 0 := card_eq_zero.mp (by simpa using len.symm)
+      have eq : W = 0 := card_eq_zero.mp (by simpa using D.symm)
       simp [eq]
-    | cons i U ih =>
-      obtain ⟨j,hj⟩ := card_pos_iff_exists_mem.mp (show 0 < W.card by simp at len; omega)
-      obtain ⟨W,rfl⟩ := exists_cons_of_mem hj
+    | cons i U L =>
+      obtain ⟨j,S⟩ := card_pos_iff_exists_mem.mp (show 0 < W.card by simp at D; omega)
+      obtain ⟨W,rfl⟩ := exists_cons_of_mem S
       intro h
-      have h' := move i j (U + K) (by simpa using h)
-      have next := ih W (j ::ₘ K) (by simpa using len) (by simpa using h')
-      simpa using next
-  exact add_zero Y ▸ transport X Y 0 sz (by simpa using init)
-
-theorem equalise_mixed_interpolation {s : ℕ} (G : Prop) (R : Multiset (Fin s) → Prop)
-    (sel : Finset (Fin s)) (yes no : Fin s) (hy : yes ∈ sel) (hn : no ∉ sel)
-    (X : Multiset (Fin s)) (base target : ℕ)
-    (lo : base ≤ target) (hi : target ≤ base + X.card) (start : R X)
-    (slide : ∀ (i j : Fin s) Z, (i.val + 1 = j.val ∨ j.val + 1 = i.val) →
+      have h' := G i j (U + K) (by simpa using h)
+      have E := L W (j ::ₘ K) (by simpa using D) (by simpa using h')
+      simpa using E
+  exact add_zero Y ▸ B X Y 0 Q (by simpa using H)
+lemma Ę {s : ℕ} (G : Prop) (R : Ὓ (ᾕ s) → Prop)
+    (x : ὜ (ᾕ s)) (D J : ᾕ s) (N : D ∈ x) (Q : J ∉ x)
+    (X : Ὓ (ᾕ s)) (base q : ℕ)
+    (lo : base ≤ q) (hi : q ≤ base + X.card) (E : R X)
+    (὚ : ∀ (i j : ᾕ s) Z, (i.val + 1 = j.val ∨ j.val + 1 = i.val) →
       R (i ::ₘ Z) → G ∨ R (j ::ₘ Z))
-    (readout : ∀ Z, R Z → base + (Z.filter (· ∈ sel)).card = target → G) : G := by
-  classical
+    (A : ∀ Z, R Z → base + (Z.filter (· ∈ x)).card = q → G) : G := by
   by_contra h
-  let nt := target - base
-  let Y := replicate nt yes + replicate (X.card - nt) no
-  have le : nt ≤ X.card := by dsimp [nt]; omega
-  have sz : X.card = Y.card := by simp [Y]; omega
+  let H := q - base
+  let Y := replicate H D + replicate (X.card - H) J
+  have le : H ≤ X.card := by dsimp [H]; omega
+  have L : X.card = Y.card := by simp [Y]; omega
   apply h
-  apply readout Y (redistribute_subdivisions R
-    (fun i j Z adj hz => (slide i j Z adj hz).resolve_left h) X Y sz start)
-  have inside (k : ℕ) : ((replicate k yes).filter (· ∈ sel)).card = k := by
+  apply A Y (Ħ R
+    (λ i j Z adj M => (὚ i j Z adj M).resolve_left h) X Y L E)
+  have C (k : ℕ) : ((replicate k D).filter (· ∈ x)).card = k := by
     induction k with
     | zero => simp
-    | succ k ih => simp [replicate_succ,hy,ih]
-  have outside (k : ℕ) : ((replicate k no).filter (· ∈ sel)).card = 0 := by
+    | succ k K => simp [replicate_succ,N,K]
+  have B (k : ℕ) : ((replicate k J).filter (· ∈ x)).card = 0 := by
     induction k with
     | zero => simp
-    | succ k ih => simp [replicate_succ,hn,ih]
-  simp [Y,inside,outside,nt]
+    | succ k K => simp [replicate_succ,Q,K]
+  simp [Y,C,B,H]
   omega
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
+section
 open Matrix
-
-variable {V R : Type*} [DecidableEq V] [Fintype V] [CommRing R] [IsDomain R]
-
-private def entry (i : V) (x : Option V) : R := if some i = x then 1 else 0
-
+variable {V R : Type*} [ὡ V] [ὢ V] [CommRing R] [IsDomain R]
+def ð (i : V) (x : Ὗ V) : R := if some i = x then 1 else 0
 omit [IsDomain R] in
-private theorem sum_entry (f : V → R) (x : Option V) :
-    ∑ i, f i * entry i x = x.elim 0 f := by
+lemma ψ (f : V → R) (x : Ὗ V) :
+    ∑ i, f i * ð i x = x.elim 0 f := by
   cases x with
-  | none => simp [entry]
-  | some x => simp [entry,mul_ite]
-
-def treePairMatrix (w : Option V → R) (x y : V ⊕ V → Option V) :
+  | none => simp [ð]
+  | some x => simp [ð,mul_ite]
+def Ě (w : Ὗ V → R) (x y : V ⊕ V → Ὗ V) :
     Matrix (V ⊕ V) (V ⊕ V) R :=
-  fun row e => match row with
-    | .inl i => entry i (x e) - entry i (y e)
-    | .inr i => entry i (x e) * w (y e) - entry i (y e) * w (x e)
-
-theorem treePair_det_zero (w : Option V → R) (x y : V ⊕ V → Option V)
-    (nonconstant : ∃ i, w (some i) ≠ w none) : (treePairMatrix w x y).det = 0 := by
-  classical
+  λ Ὃ e => match Ὃ with
+    | .inl i => ð i (x e) - ð i (y e)
+    | .inr i => ð i (x e) * w (y e) - ð i (y e) * w (x e)
+lemma ű (w : Ὗ V → R) (x y : V ⊕ V → Ὗ V)
+    (j : ∃ i, w (some i) ≠ w none) : (Ě w x y).det = 0 := by
   let a (i : V) := w none * (w none - w (some i))
   let b (i : V) := w (some i) - w none
-  let coeff : V ⊕ V → R := Sum.elim a b
+  let k : V ⊕ V → R := Ὤ a b
   apply Matrix.exists_vecMul_eq_zero_iff.mp
-  refine ⟨coeff,?_,?_⟩
-  · obtain ⟨i,hi⟩ := nonconstant
+  refine ⟨k,?_,?_⟩
+  · obtain ⟨i,A⟩ := j
     intro eq
-    exact hi (sub_eq_zero.mp (congrFun eq (Sum.inr i)))
+    exact A (sub_eq_zero.mp (congrFun eq (Sum.inr i)))
   · funext e
-    change ∑ i, coeff i * treePairMatrix w x y i e = 0
+    change ∑ i, k i * Ě w x y i e = 0
     rw [Fintype.sum_sum_type]
-    change (∑ i, a i * (entry i (x e) - entry i (y e))) +
-      (∑ i, b i * (entry i (x e) * w (y e) - entry i (y e) * w (x e))) = 0
-    simp only [mul_sub,Finset.sum_sub_distrib,←mul_assoc,←Finset.sum_mul,sum_entry]
+    change (∑ i, a i * (ð i (x e) - ð i (y e))) +
+      (∑ i, b i * (ð i (x e) * w (y e) - ð i (y e) * w (x e))) = 0
+    simp only [mul_sub,Finset.sum_sub_distrib,←mul_assoc,←Finset.sum_mul,ψ]
     cases hx : x e <;> cases hy : y e <;> simp [a,b] <;> ring
-
-def splitIncidence (x y : V ⊕ V → Option V) (S : Finset (V ⊕ V)) :
-    Matrix (V ⊕ V) (V ⊕ V) R := fun e row =>
-  match row with
-  | .inl i => if e ∈ S then 0 else entry i (x e) - entry i (y e)
-  | .inr i => if e ∈ S then entry i (x e) - entry i (y e) else 0
-
-omit [Fintype V] [IsDomain R] in
-theorem map_splitIncidence {K : Type*} [CommRing K] (f : R →+* K)
-    (x y : V ⊕ V → Option V) (S : Finset (V ⊕ V)) :
-    (splitIncidence x y S : Matrix _ _ R).map f = splitIncidence x y S := by
-  ext e row
-  cases row with
+def Î (x y : V ⊕ V → Ὗ V) (S : ὜ (V ⊕ V)) :
+    Matrix (V ⊕ V) (V ⊕ V) R := λ e Ὃ =>
+  match Ὃ with
+  | .inl i => if e ∈ S then 0 else ð i (x e) - ð i (y e)
+  | .inr i => if e ∈ S then ð i (x e) - ð i (y e) else 0
+omit [ὢ V] [IsDomain R] in
+lemma Ŧ {K : Type*} [CommRing K] (f : R →+* K)
+    (x y : V ⊕ V → Ὗ V) (S : ὜ (V ⊕ V)) :
+    (Î x y S : Matrix _ _ R).map f = Î x y S := by
+  ext e Ὃ
+  cases Ὃ with
   | inl i =>
     by_cases h : e ∈ S <;> by_cases l : some i = x e <;> by_cases r : some i = y e <;>
-      simp [Matrix.map_apply,splitIncidence,entry,h,l,r]
+      simp [Matrix.map_apply,Î,ð,h,l,r]
   | inr i =>
     by_cases h : e ∈ S <;> by_cases l : some i = x e <;> by_cases r : some i = y e <;>
-      simp [Matrix.map_apply,splitIncidence,entry,h,l,r]
-
+      simp [Matrix.map_apply,Î,ð,h,l,r]
 omit [IsDomain R] in
-
-theorem splitIncidence_mulVec (x y : V ⊕ V → Option V) (S : Finset (V ⊕ V))
+lemma õ (x y : V ⊕ V → Ὗ V) (S : ὜ (V ⊕ V))
     (f : V ⊕ V → R) (e : V ⊕ V) :
-    (splitIncidence x y S).mulVec f e = if e ∈ S then
+    (Î x y S).mulVec f e = if e ∈ S then
       (x e).elim 0 (f ∘ Sum.inr) - (y e).elim 0 (f ∘ Sum.inr) else
       (x e).elim 0 (f ∘ Sum.inl) - (y e).elim 0 (f ∘ Sum.inl) := by
-  change (∑ i, splitIncidence x y S e i * f i) = _
+  change (∑ i, Î x y S e i * f i) = _
   rw [Fintype.sum_sum_type]
   by_cases h : e ∈ S <;>
-    simp [splitIncidence,h,mul_comm,Function.comp_def] <;>
-    simp only [mul_sub,Finset.sum_sub_distrib,sum_entry]
-
-theorem treePair_generating_sum (w : Option V → R) (x y : V ⊕ V → Option V)
-    (nonconstant : ∃ i, w (some i) ≠ w none) :
-    ∑ S : Finset (V ⊕ V), (∏ e ∈ S, (w (x e) * w (y e))) *
-      (splitIncidence x y S : Matrix _ _ R).det = 0 := by
-  classical
-  let light : Matrix (V ⊕ V) (V ⊕ V) R := splitIncidence x y ∅
-  let heavy : Matrix (V ⊕ V) (V ⊕ V) R := fun e i =>
-    (w (x e) * w (y e)) * splitIncidence x y Finset.univ e i
-  let scale : V ⊕ V → R := Sum.elim (fun _ => 1) (fun i => w (some i))
-  have factor : (heavy + light).transpose = Matrix.diagonal scale * treePairMatrix w x y := by
-    ext row e
+    simp [Î,h,Function.comp_def,sub_mul,Finset.sum_sub_distrib] <;>
+    simp only [mul_comm (ð _ _),ψ]
+lemma ı (w : Ὗ V → R) (x y : V ⊕ V → Ὗ V)
+    (B : ∃ i, w (some i) ≠ w none) :
+    ∑ S : ὜ (V ⊕ V), (∏ e ∈ S, (w (x e) * w (y e))) *
+      (Î x y S : Matrix _ _ R).det = 0 := by
+  let j : Matrix (V ⊕ V) (V ⊕ V) R := Î x y ∅
+  let k : Matrix (V ⊕ V) (V ⊕ V) R := λ e i =>
+    (w (x e) * w (y e)) * Î x y Finset.univ e i
+  let E : V ⊕ V → R := Ὤ (λ _ => 1) (λ i => w (some i))
+  have D : (k + j).transpose = Matrix.diagonal E * Ě w x y := by
+    ext Ὃ e
     rw [Matrix.diagonal_mul]
-    cases row with
+    cases Ὃ with
     | inl i =>
-      change heavy e (.inl i) + light e (.inl i) = 1 * (entry i (x e) - entry i (y e))
-      simp [heavy,light,splitIncidence]
+      change k e (.inl i) + j e (.inl i) = 1 * (ð i (x e) - ð i (y e))
+      simp [k,j,Î]
     | inr i =>
-      change heavy e (.inr i) + light e (.inr i) = w (some i) *
-        (entry i (x e) * w (y e) - entry i (y e) * w (x e))
-      simp only [heavy,light,splitIncidence,Finset.mem_univ,Finset.notMem_empty,
+      change k e (.inr i) + j e (.inr i) = w (some i) *
+        (ð i (x e) * w (y e) - ð i (y e) * w (x e))
+      simp only [k,j,Î,Finset.mem_univ,Finset.notMem_empty,
         ite_true,ite_false,add_zero]
-      unfold entry
+      unfold ð
       split_ifs <;> grind
-  have z : (heavy + light).det = 0 := by
-    rw [←Matrix.det_transpose,factor,Matrix.det_mul,treePair_det_zero _ _ _ nonconstant,mul_zero]
-  have expand := (Matrix.detRowAlternating (n := V ⊕ V) (R := R)).toMultilinearMap.map_add_univ heavy light
-  change (heavy + light).det = ∑ S : Finset (V ⊕ V), Matrix.det (S.piecewise heavy light) at expand
-  rw [←z,expand]
+  have z : (k + j).det = 0 := by
+    rw [←Matrix.det_transpose,D,Matrix.det_mul,ű _ _ _ B,mul_zero]
+  have C := (Matrix.detRowAlternating (n := V ⊕ V) (R := R)).toMultilinearMap.map_add_univ k j
+  change (k + j).det = ∑ S : ὜ (V ⊕ V), Matrix.det (S.piecewise k j) at C
+  rw [←z,C]
   apply Finset.sum_congr rfl
   intro S _
   let g (e : V ⊕ V) := if e ∈ S then w (x e) * w (y e) else 1
-  have eq : S.piecewise heavy light =
-      Matrix.diagonal g * (splitIncidence x y S : Matrix _ _ R) := by
-    ext e row
+  have eq : S.piecewise k j =
+      Matrix.diagonal g * (Î x y S : Matrix _ _ R) := by
+    ext e Ὃ
     rw [Matrix.diagonal_mul]
-    by_cases h : e ∈ S <;> cases row <;>
-      simp [Finset.piecewise,heavy,light,g,splitIncidence,h]
+    by_cases h : e ∈ S <;> cases Ὃ <;>
+      simp [Finset.piecewise,k,j,g,Î,h]
   rw [eq,Matrix.det_mul,Matrix.det_diagonal]
   congr 1
   simp [g,Finset.prod_ite_mem]
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
+end
+section
 open Matrix MvPolynomial
-
-variable {V : Type*} [Fintype V] [DecidableEq V]
-
-noncomputable def endpointDegrees (x y : V ⊕ V → Option V) (S : Finset (V ⊕ V)) : Option V →₀ ℕ :=
+variable {V : Type*} [ὢ V] [ὡ V]
+noncomputable def Ç (x y : V ⊕ V → Ὗ V) (S : ὜ (V ⊕ V)) : Ὗ V →₀ ℕ :=
   ∑ e ∈ S, (Finsupp.single (x e) 1 + Finsupp.single (y e) 1)
-
-theorem endpointDegrees_sum (x y : V ⊕ V → Option V) (S : Finset (V ⊕ V)) :
-    ∑ v, endpointDegrees x y S v = 2 * S.card := by
-  classical
-  induction S using Finset.induction with
-  | empty => simp [endpointDegrees]
-  | insert e S he ih =>
-    simp only [endpointDegrees,Finset.sum_insert he,Finsupp.add_apply,
-      Finset.sum_add_distrib,Finsupp.single_apply,Finset.sum_ite_eq,Finset.mem_univ,
-      ite_true,Finset.card_insert_of_notMem he] at *
+lemma ò (x y : V ⊕ V → Ὗ V) (S : ὜ (V ⊕ V)) :
+    ∑ v, Ç x y S v = 2 * S.card := by
+  induction S using ᾄ with
+  | empty => simp [Ç]
+  | insert e S j ih =>
+    simp only [Ç,὿ j,Finsupp.add_apply,
+      ᾀ,Finsupp.single_apply,Finset.sum_ite_eq,Finset.mem_univ,
+      ite_true,Finset.card_insert_of_notMem j] at *
     omega
-
-omit [Fintype V] in
-private theorem monomial_form (x y : V ⊕ V → Option V) (S : Finset (V ⊕ V)) (a : ℤ) :
-    (∏ e ∈ S, (X (x e) * X (y e) : MvPolynomial (Option V) ℤ)) * C a =
-      monomial (endpointDegrees x y S) a := by
-  induction S using Finset.induction with
-  | empty => simp [endpointDegrees]
-  | insert e S he ih =>
-    rw [Finset.prod_insert he,mul_assoc,ih]
-    simp [X,monomial_mul,endpointDegrees,Finset.sum_insert he]
-
-theorem exists_second_incidence_partition [Nonempty V] (x y : V ⊕ V → Option V)
-    (S : Finset (V ⊕ V)) (good : (splitIncidence x y S : Matrix _ _ ℤ).det ≠ 0) :
-    ∃ T : Finset (V ⊕ V), T ≠ S ∧ endpointDegrees x y T = endpointDegrees x y S ∧
-      (splitIncidence x y T : Matrix _ _ ℤ).det ≠ 0 := by
-  classical
-  let P := MvPolynomial (Option V) ℤ
-  have z := treePair_generating_sum (X : Option V → P) x y
+omit [ὢ V] in
+lemma ώ (x y : V ⊕ V → Ὗ V) (S : ὜ (V ⊕ V)) (a : ℤ) :
+    (∏ e ∈ S, (X (x e) * X (y e) : MvPolynomial (Ὗ V) ℤ)) * C a =
+      monomial (Ç x y S) a := by
+  induction S using ᾄ with
+  | empty => simp [Ç]
+  | insert e S f j =>
+    rw [Finset.prod_insert f,mul_assoc,j]
+    simp [X,monomial_mul,Ç,὿ f]
+lemma ă [Nonempty V] (x y : V ⊕ V → Ὗ V)
+    (S : ὜ (V ⊕ V)) (A : (Î x y S : Matrix _ _ ℤ).det ≠ 0) :
+    ∃ T : ὜ (V ⊕ V), T ≠ S ∧ Ç x y T = Ç x y S ∧
+      (Î x y T : Matrix _ _ ℤ).det ≠ 0 := by
+  let P := MvPolynomial (Ὗ V) ℤ
+  have z := ı (X : Ὗ V → P) x y
     (show ∃ i : V, (X (some i) : P) ≠ X none from
       ⟨Classical.arbitrary V,by exact X_injective.ne (by simp)⟩)
-  have eq (T : Finset (V ⊕ V)) :
-      (splitIncidence x y T : Matrix _ _ P).det = C (splitIncidence x y T : Matrix _ _ ℤ).det := by
+  have eq (T : ὜ (V ⊕ V)) :
+      (Î x y T : Matrix _ _ P).det = C (Î x y T : Matrix _ _ ℤ).det := by
     rw [RingHom.map_det]
-    exact congrArg Matrix.det (map_splitIncidence C x y T).symm
-  simp only [eq,monomial_form] at z
-  let d := endpointDegrees x y S
-  have co := congrArg (coeff d) z
-  simp only [coeff_sum,coeff_zero,coeff_monomial] at co
+    exact Ὣ Matrix.det (Ŧ C x y T).symm
+  simp only [eq,ώ] at z
+  let d := Ç x y S
+  have B := Ὣ (coeff d) z
+  simp only [coeff_sum,coeff_zero,coeff_monomial] at B
   by_contra! unique
-  apply good
-  have single : (∑ T : Finset (V ⊕ V), if endpointDegrees x y T = d then
-      (splitIncidence x y T : Matrix _ _ ℤ).det else 0) =
-      (splitIncidence x y S : Matrix _ _ ℤ).det := by
+  apply A
+  have k : (∑ T : ὜ (V ⊕ V), if Ç x y T = d then
+      (Î x y T : Matrix _ _ ℤ).det else 0) =
+      (Î x y S : Matrix _ _ ℤ).det := by
     rw [Finset.sum_eq_single S]
     · simp [d]
     · intro T _ ne
@@ -9465,37 +2563,34 @@ theorem exists_second_incidence_partition [Nonempty V] (x y : V ⊕ V → Option
       · exact unique T ne h
       · rfl
     · simp
-  simpa [←single,eq_comm] using co
-
-def edgeConnected (x y : V ⊕ V → Option V) (S : Finset (V ⊕ V)) : Prop :=
-  ∀ v, Relation.EqvGen (fun a b => ∃ e ∈ S, x e = a ∧ y e = b) none v
-
-omit [Fintype V] [DecidableEq V] in
-private theorem edgeConnected_iff (x y : V ⊕ V → Option V) (S : Finset (V ⊕ V)) :
-    edgeConnected x y S ↔ ∀ f : V → ℤ,
+  simpa [←k,eq_comm] using B
+def Ó (x y : V ⊕ V → Ὗ V) (S : ὜ (V ⊕ V)) : Prop :=
+  ∀ v, Ὡ (λ a b => ∃ e ∈ S, x e = a ∧ y e = b) none v
+omit [ὢ V] [ὡ V] in
+lemma Ą (x y : V ⊕ V → Ὗ V) (S : ὜ (V ⊕ V)) :
+    Ó x y S ↔ ∀ f : V → ℤ,
       (∀ e ∈ S, (x e).elim 0 f = (y e).elim 0 f) → ∀ i, f i = 0 := by
-  classical
   constructor
-  · intro reach f equal i
-    have lift (u v) (h : Relation.EqvGen (fun a b => ∃ e ∈ S, x e = a ∧ y e = b) u v) :
+  · intro B f C i
+    have D (u v) (h : Ὡ (λ a b => ∃ e ∈ S, x e = a ∧ y e = b) u v) :
         u.elim 0 f = v.elim 0 f := by
       induction h with
-      | rel _ _ h => obtain ⟨e,he,rfl,rfl⟩ := h; exact equal e he
+      | rel _ _ h => obtain ⟨e,H,rfl,rfl⟩ := h; exact C e H
       | refl => rfl
-      | symm _ _ _ ih => exact ih.symm
+      | symm _ _ _ F => exact F.symm
       | trans _ _ _ _ _ h₁ h₂ => exact h₁.trans h₂
-    exact (lift _ _ (reach (some i))).symm
-  · intro potentials
-    let rel := Relation.EqvGen (fun a b => ∃ e ∈ S, x e = a ∧ y e = b)
+    exact (D _ _ (B (some i))).symm
+  · intro j
+    let rel := Ὡ (λ a b => ∃ e ∈ S, x e = a ∧ y e = b)
     let f (v : V) : ℤ := if rel none (some v) then 0 else 1
-    have eval (t : Option V) : t.elim 0 f = if rel none t then 0 else 1 := by
+    have k (t : Ὗ V) : t.elim 0 f = if rel none t then 0 else 1 := by
       cases t with
       | none => simp [rel,Relation.EqvGen.refl]
       | some => rfl
     have eq (e) (h : e ∈ S) : rel none (x e) ↔ rel none (y e) := by
-      have edge : rel (x e) (y e) := .rel _ _ ⟨e,h,rfl,rfl⟩
-      exact ⟨fun a => .trans _ _ _ a edge,fun a => .trans _ _ _ a (.symm _ _ edge)⟩
-    have zero := potentials f (fun e h => by rw [eval,eval,eq e h])
+      have A : rel (x e) (y e) := .rel _ _ ⟨e,h,rfl,rfl⟩
+      exact ⟨λ a => .trans _ _ _ a A,λ a => .trans _ _ _ a (.symm _ _ A)⟩
+    have zero := j f (λ e h => by rw [k,k,eq e h])
     intro v
     cases v with
     | none => exact .refl _
@@ -9503,1951 +2598,1583 @@ private theorem edgeConnected_iff (x y : V ⊕ V → Option V) (S : Finset (V �
       by_contra h
       have := zero v
       simp [f,show ¬rel none (some v) from h] at this
-
-theorem splitIncidence_regular_iff (x y : V ⊕ V → Option V) (S : Finset (V ⊕ V)) :
-    (splitIncidence x y S : Matrix _ _ ℤ).det ≠ 0 ↔
-      edgeConnected x y S ∧ edgeConnected x y Sᶜ := by
-  classical
-  rw [edgeConnected_iff,edgeConnected_iff,ne_eq,←Matrix.exists_mulVec_eq_zero_iff]
+lemma ú (x y : V ⊕ V → Ὗ V) (S : ὜ (V ⊕ V)) :
+    (Î x y S : Matrix _ _ ℤ).det ≠ 0 ↔
+      Ó x y S ∧ Ó x y Sᶜ := by
+  rw [Ą,Ą,ne_eq,←Matrix.exists_mulVec_eq_zero_iff]
   constructor
-  · intro regular
+  · intro j
     constructor
     · intro f h i
       by_contra nz
-      let g : V ⊕ V → ℤ := Sum.elim (fun _ => 0) f
-      apply regular
-      refine ⟨g,fun z => nz (congrFun z (Sum.inr i)),?_⟩
+      let g : V ⊕ V → ℤ := Ὤ (λ _ => 0) f
+      apply j
+      refine ⟨g,λ z => nz (congrFun z (Sum.inr i)),?_⟩
       funext e
-      rw [splitIncidence_mulVec]
-      by_cases he : e ∈ S
-      · exact (if_pos he).trans (sub_eq_zero.mpr (h e he))
-      · rw [if_neg he]; cases x e <;> cases y e <;> simp [g]
+      rw [õ]
+      by_cases k : e ∈ S
+      · exact (if_pos k).trans (sub_eq_zero.mpr (h e k))
+      · rw [if_neg k]; cases x e <;> cases y e <;> simp [g]
     · intro f h i
       by_contra nz
-      let g : V ⊕ V → ℤ := Sum.elim f (fun _ => 0)
-      apply regular
-      refine ⟨g,fun z => nz (congrFun z (Sum.inl i)),?_⟩
+      let g : V ⊕ V → ℤ := Ὤ f (λ _ => 0)
+      apply j
+      refine ⟨g,λ z => nz (congrFun z (Sum.inl i)),?_⟩
       funext e
-      rw [splitIncidence_mulVec]
-      by_cases he : e ∈ S
-      · rw [if_pos he]; cases x e <;> cases y e <;> simp [g]
-      · exact (if_neg he).trans (sub_eq_zero.mpr (h e (by simpa using he)))
-  · rintro ⟨blue,red⟩ ⟨g,ne,eq⟩
+      rw [õ]
+      by_cases k : e ∈ S
+      · rw [if_pos k]; cases x e <;> cases y e <;> simp [g]
+      · exact (if_neg k).trans (sub_eq_zero.mpr (h e (by simpa using k)))
+  · rintro ⟨B,C⟩ ⟨g,ne,eq⟩
     apply ne
-    have per (e) := (splitIncidence_mulVec x y S g e).symm.trans (congrFun eq e)
+    have A (e) := (õ x y S g e).symm.trans (congrFun eq e)
     funext i
     cases i with
-    | inr i => exact blue (g ∘ Sum.inr) (fun e h => sub_eq_zero.mp ((if_pos h).symm.trans (per e))) i
-    | inl i => exact red (g ∘ Sum.inl) (fun e h =>
-        sub_eq_zero.mp ((if_neg (Finset.mem_compl.mp h)).symm.trans (per e))) i
-
-theorem complementary_tree_exchange [Nonempty V] (x y : V ⊕ V → Option V)
-    (S : Finset (V ⊕ V)) (blue : edgeConnected x y S) (red : edgeConnected x y Sᶜ) :
-    ∃ T : Finset (V ⊕ V), T ≠ S ∧ endpointDegrees x y T = endpointDegrees x y S ∧
-      edgeConnected x y T ∧ edgeConnected x y Tᶜ := by
-  obtain ⟨T,ne,degrees,ok⟩ := exists_second_incidence_partition x y S
-    ((splitIncidence_regular_iff x y S).mpr ⟨blue,red⟩)
-  exact ⟨T,ne,degrees,(splitIncidence_regular_iff x y T).mp ok⟩
-
-theorem exchange_two_orders {s : ℕ} [Nonempty (Fin s)]
-    (A B : Fin (s+1) ≃ Option (Fin s)) :
-    let left : Fin s ⊕ Fin s → Option (Fin s) :=
-      Sum.elim (fun i => A i.castSucc) (fun i => B i.castSucc)
-    let right : Fin s ⊕ Fin s → Option (Fin s) :=
-      Sum.elim (fun i => A i.succ) (fun i => B i.succ)
-    let blue := Finset.univ.map (Function.Embedding.inr (α := Fin s) (β := Fin s))
-    ∃ T : Finset (Fin s ⊕ Fin s), T ≠ blue ∧
-      endpointDegrees left right T = endpointDegrees left right blue ∧
-      edgeConnected left right T ∧ edgeConnected left right Tᶜ ∧
-      (∃ i : Fin s, Sum.inr i ∉ T) ∧ (∃ j : Fin s, Sum.inl j ∈ T) := by
-  intro left right blue
-  suffices both : edgeConnected left right blue ∧ edgeConnected left right blueᶜ by
-    obtain ⟨T,ne,d,connected,complement⟩ := complementary_tree_exchange left right blue both.1 both.2
-    have card : T.card = blue.card := by
-      have h := endpointDegrees_sum left right T
-      rw [d,endpointDegrees_sum] at h
+    | inr i => exact B (g ∘ Sum.inr) (λ e h => sub_eq_zero.mp ((if_pos h).symm.trans (A e))) i
+    | inl i => exact C (g ∘ Sum.inl) (λ e h =>
+        sub_eq_zero.mp ((if_neg (Finset.mem_compl.mp h)).symm.trans (A e))) i
+lemma ĝ [Nonempty V] (x y : V ⊕ V → Ὗ V)
+    (S : ὜ (V ⊕ V)) (h : Ó x y S) (j : Ó x y Sᶜ) :
+    ∃ T : ὜ (V ⊕ V), T ≠ S ∧ Ç x y T = Ç x y S ∧
+      Ó x y T ∧ Ó x y Tᶜ := by
+  obtain ⟨T,ne,f,q⟩ := ă x y S
+    ((ú x y S).mpr ⟨h,j⟩)
+  exact ⟨T,ne,f,(ú x y T).mp q⟩
+lemma ř {s : ℕ} [Nonempty (ᾕ s)]
+    (A B : ᾕ (s+1) ≃ Ὗ (ᾕ s)) :
+    let left : ᾕ s ⊕ ᾕ s → Ὗ (ᾕ s) :=
+      Ὤ (λ i => A i.castSucc) (λ i => B i.castSucc)
+    let right : ᾕ s ⊕ ᾕ s → Ὗ (ᾕ s) :=
+      Ὤ (λ i => A i.succ) (λ i => B i.succ)
+    let k := Finset.univ.map (ὰ (α := ᾕ s) (β := ᾕ s))
+    ∃ T : ὜ (ᾕ s ⊕ ᾕ s), T ≠ k ∧
+      Ç left right T = Ç left right k ∧
+      Ó left right T ∧ Ó left right Tᶜ ∧
+      (∃ i : ᾕ s, Sum.inr i ∉ T) ∧ (∃ j : ᾕ s, Sum.inl j ∈ T) := by
+  intro left right k
+  suffices both : Ó left right k ∧ Ó left right kᶜ by
+    obtain ⟨T,ne,d,D,C⟩ := ĝ left right k both.1 both.2
+    have card : T.card = k.card := by
+      have h := ò left right T
+      rw [d,ò] at h
       omega
-    refine ⟨T,ne,d,connected,complement,?_,?_⟩
+    refine ⟨T,ne,d,D,C,?_,?_⟩
     · by_contra! all
       apply ne
       apply Eq.symm
       apply Finset.eq_of_subset_of_card_le _ card.le
-      intro e he
-      obtain ⟨i,_,rfl⟩ := Finset.mem_map.mp he
+      intro e H
+      obtain ⟨i,_,rfl⟩ := Finset.mem_map.mp H
       exact all i
     · by_contra! none
       apply ne
       apply Finset.eq_of_subset_of_card_le _ card.ge
       rintro (i|i) hi
       · exact False.elim (none i hi)
-      · simp [blue]
+      · simp [k]
   constructor
-  all_goals rw [edgeConnected_iff]; intro f he i
-  · have along (j : Fin s) : (B j.castSucc).elim 0 f = (B j.succ).elim 0 f :=
-      he (.inr j) (by simp [blue])
-    have all (j : Fin (s+1)) : (B 0).elim 0 f = (B j).elim 0 f := by
+  all_goals rw [Ą]; intro f H i
+  · have G (j : ᾕ s) : (B j.castSucc).elim 0 f = (B j.succ).elim 0 f :=
+      H (.inr j) (by simp [k])
+    have all (j : ᾕ (s+1)) : (B 0).elim 0 f = (B j).elim 0 f := by
       induction j using Fin.induction with
       | zero => rfl
-      | succ j ih => exact ih.trans (along j)
+      | succ j J => exact J.trans (G j)
     simpa using (all (B.symm (some i))).symm.trans (all (B.symm none))
-  · have along (j : Fin s) : (A j.castSucc).elim 0 f = (A j.succ).elim 0 f :=
-      he (.inl j) (by simp [blue])
-    have all (j : Fin (s+1)) : (A 0).elim 0 f = (A j).elim 0 f := by
+  · have G (j : ᾕ s) : (A j.castSucc).elim 0 f = (A j.succ).elim 0 f :=
+      H (.inl j) (by simp [k])
+    have all (j : ᾕ (s+1)) : (A 0).elim 0 f = (A j).elim 0 f := by
       induction j using Fin.induction with
       | zero => rfl
-      | succ j ih => exact ih.trans (along j)
+      | succ j J => exact J.trans (G j)
     simpa using (all (A.symm (some i))).symm.trans (all (A.symm none))
-
-end OMA.AlspachSwitch
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset
-
-variable {V : Type*} [Fintype V] [DecidableEq V]
-
-def leaveEnds (E : Multiset (Sym2 V)) : Multiset V := E.bind Sym2.toMultiset
-end OMA.AlspachSwitch
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset
-
-theorem read_connected_cycle {V : Type*} [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (deg : G.IsCycles) (v : V)
-    (active : (G.neighborSet v).Nonempty) (reachable : ∀ a b, G.Adj a b → G.Reachable v a) :
-    ∃ C : Cycle (completeGraph V), C.length = G.edgeFinset.card ∧
-      (C.edges : Multiset (Sym2 V)) = G.edgeFinset.val := by
-  classical
+end
+section
+variable {V : Type*} [ὢ V] [ὡ V]
+def Û (E : Ὓ (὞ V)) : Ὓ V := E.bind Sym2.toMultiset
+end
+lemma Ŏ {V : Type*} [ὢ V] [ὡ V]
+    (G : ὣ V) [DecidableRel G.Adj] (deg : G.IsCycles) (v : V)
+    (E : (G.neighborSet v).Nonempty) (B : ∀ a b, G.Adj a b → G.Reachable v a) :
+    ∃ C : ὥ (ὤ V), C.length = G.edgeFinset.card ∧
+      (C.edges : Ὓ (὞ V)) = G.edgeFinset.val := by
   let K := G.connectedComponentMk v
-  obtain ⟨p,hp,verts⟩ := deg.exists_cycle_toSubgraph_verts_eq_connectedComponentSupp
-    (c := K) (v := v) rfl active
-  have mem (e : Sym2 V) : e ∈ p.edges ↔ e ∈ G.edgeFinset := by
+  obtain ⟨p,J,verts⟩ := deg.exists_cycle_toSubgraph_verts_eq_connectedComponentSupp
+    (c := K) (v := v) rfl E
+  have mem (e : ὞ V) : e ∈ p.edges ↔ e ∈ G.edgeFinset := by
     constructor
-    · exact fun h => mem_edgeFinset.mpr (p.edges_subset_edgeSet h)
+    · exact λ h => ᾋ.mpr (p.edges_subset_edgeSet h)
     · intro h
-      induction e using Sym2.ind with
+      induction e using ὲ with
       | h a b =>
-        have adj := mem_edgeFinset.mp h
-        have va : a ∈ p.toSubgraph.verts := by
+        have adj := ᾋ.mp h
+        have L : a ∈ p.toSubgraph.verts := by
           rw [verts]
-          exact ConnectedComponent.sound (reachable a b adj).symm
-        have := (hp.adj_toSubgraph_iff_of_isCycles deg va b).mpr adj
+          exact ConnectedComponent.sound (B a b adj).symm
+        have := (J.adj_toSubgraph_iff_of_isCycles deg L b).mpr adj
         exact p.mem_edges_toSubgraph.mp this
-  have edges : (p.edges : Multiset (Sym2 V)) = G.edgeFinset.val := by
+  have edges : (p.edges : Ὓ (὞ V)) = G.edgeFinset.val := by
     apply Multiset.ext.mpr
     intro e
     by_cases h : e ∈ p.edges
-    · exact (nodup_iff_count_eq_one.mp (show (p.edges : Multiset (Sym2 V)).Nodup from hp.isTrail.edges_nodup) _ h).trans
-        (nodup_iff_count_eq_one.mp G.edgeFinset.nodup _ ((mem e).mp h)).symm
-    · exact (count_eq_zero.mpr h).trans (count_eq_zero.mpr (fun h' => h ((mem e).mpr h'))).symm
-  have sub (e) (he : e ∈ p.edges) : e ∈ (completeGraph V).edgeSet := by
-    induction e using Sym2.ind with
-    | h a b => exact (show G.Adj a b from p.edges_subset_edgeSet he).ne
-  let q := p.transfer (completeGraph V) sub
-  have hc : q.IsCycle := by
+    · exact (ὴ.mp (show (p.edges : Ὓ (὞ V)).Nodup from J.isTrail.edges_nodup) _ h).trans
+        (ὴ.mp G.edgeFinset.nodup _ ((mem e).mp h)).symm
+    · exact (ᾌ.mpr h).trans (ᾌ.mpr (λ Y => h ((mem e).mpr Y))).symm
+  have sub (e) (U : e ∈ p.edges) : e ∈ (ὤ V).edgeSet := by
+    induction e using ὲ with
+    | h a b => exact (show G.Adj a b from p.edges_subset_edgeSet U).ne
+  let q := p.transfer (ὤ V) sub
+  have X : q.IsCycle := by
     apply Walk.isCycle_iff_isPath_tail_and_le_length.mpr
-    have orig := Walk.isCycle_iff_isPath_tail_and_le_length.mp hp
-    refine ⟨?_,by simpa [q] using orig.2⟩
-    rw [Walk.isPath_def, q.support_tail_of_not_nil (Walk.not_nil_iff_lt_length.mpr (by simp [q]; have := hp.three_le_length; omega))]
-    simpa [q] using hp.support_nodup
-  refine ⟨⟨v,q,hc⟩,?_,?_⟩
-  · have sz := congrArg Multiset.card edges
+    have H := Walk.isCycle_iff_isPath_tail_and_le_length.mp J
+    refine ⟨?_,by simpa [q] using H.2⟩
+    rw [Walk.isPath_def, q.support_tail_of_not_nil (Walk.not_nil_iff_lt_length.mpr (by simp [q]; have := J.three_le_length; omega))]
+    simpa [q] using J.support_nodup
+  refine ⟨⟨v,q,X⟩,?_,?_⟩
+  · have Q := Ὣ Multiset.card edges
     change q.length = _
-    simpa [q] using sz
-  · change (q.edges : Multiset (Sym2 V)) = _
+    simpa [q] using Q
+  · change (q.edges : Ὓ (὞ V)) = _
     simpa [q] using edges
-
-private theorem count_incident_sum {V : Type*} [DecidableEq V] [Fintype V]
-    (E : Multiset (Sym2 V)) (simple : ∀ z, s(z,z) ∉ E) (x : V) :
-    (∑ y, E.count s(x,y)) = (leaveEnds E).count x := by
-  induction E using Multiset.induction_on with
-  | empty => simp [leaveEnds]
-  | cons e E ih =>
-    induction e using Sym2.ind with
+lemma ũ {V : Type*} [ὡ V] [ὢ V]
+    (E : Ὓ (὞ V)) (simple : ∀ z, s(z,z) ∉ E) (x : V) :
+    (∑ y, E.count s(x,y)) = (Û E).count x := by
+  induction E using ί with
+  | empty => simp [Û]
+  | cons e E B =>
+    induction e using ὲ with
     | h a b =>
       have ne : a ≠ b := by rintro rfl; exact simple a (by simp)
-      have tail (z : V) : s(z,z) ∉ E := fun h => simple z (by simp [h])
-      have ends : leaveEnds (s(a,b) ::ₘ E) = a ::ₘ b ::ₘ leaveEnds E := by
-        rw [leaveEnds,cons_bind]
-        change ({a,b} : Multiset V) + E.bind Sym2.toMultiset = _
-        simp [leaveEnds]
-      simp only [count_cons,Finset.sum_add_distrib,ih tail,ends]
-      by_cases xa : x = a
+      have tail (z : V) : s(z,z) ∉ E := λ h => simple z (by simp [h])
+      have j : Û (s(a,b) ::ₘ E) = a ::ₘ b ::ₘ Û E := by
+        rw [Û,cons_bind]
+        change ({a,b} : Ὓ V) + E.bind Sym2.toMultiset = _
+        simp [Û]
+      simp only [count_cons,ᾀ,B tail,j]
+      by_cases k : x = a
       · subst x
         have eq (y : V) : s(a,y) = s(a,b) ↔ y = b := by simp [ne]
         simp [eq,ne]
-      by_cases xb : x = b
+      by_cases A : x = b
       · subst x
-        have eq (y : V) : s(b,y) = s(a,b) ↔ y = a := by simp [xa]
-        simp [eq,xa]
-      · have eq (y : V) : s(x,y) ≠ s(a,b) := by simp [xa,xb]
-        simp [eq,xa,xb]
-
-theorem read_cycle_edges {V : Type*} [DecidableEq V] [Fintype V]
-    (E : Multiset (Sym2 V)) (nd : E.Nodup) (simple : ∀ z, s(z,z) ∉ E)
-    (degrees : ∀ x ∈ leaveEnds E, (leaveEnds E).count x = 2)
-    (v w : V) (start : s(v,w) ∈ E)
-    (connected : ∀ x y, s(x,y) ∈ E → Relation.ReflTransGen (fun a b => s(a,b) ∈ E) v x) :
-    ∃ C : Cycle (completeGraph V), C.length = E.card ∧ (C.edges : Multiset _) = E := by
-  classical
-  let G : SimpleGraph V := {
-    Adj := fun a b => s(a,b) ∈ E
-    symm := ⟨fun a b h => Sym2.eq_swap ▸ h⟩
+        have eq (y : V) : s(b,y) = s(a,b) ↔ y = a := by simp [k]
+        simp [eq,k]
+      · have eq (y : V) : s(x,y) ≠ s(a,b) := by simp [k,A]
+        simp [eq,k,A]
+lemma ż {V : Type*} [ὡ V] [ὢ V]
+    (E : Ὓ (὞ V)) (P : E.Nodup) (simple : ∀ z, s(z,z) ∉ E)
+    (H : ∀ x ∈ Û E, (Û E).count x = 2)
+    (v w : V) (K : s(v,w) ∈ E)
+    (D : ∀ x y, s(x,y) ∈ E → Relation.ReflTransGen (λ a b => s(a,b) ∈ E) v x) :
+    ∃ C : ὥ (ὤ V), C.length = E.card ∧ (C.edges : Ὓ _) = E := by
+  let G : ὣ V := {
+    Adj := λ a b => s(a,b) ∈ E
+    symm := ⟨λ a b h => ά ▸ h⟩
     loopless := ⟨simple⟩ }
-  have mem (e : Sym2 V) : e ∈ G.edgeFinset ↔ e ∈ E := by
-    induction e using Sym2.ind with
+  have mem (e : ὞ V) : e ∈ G.edgeFinset ↔ e ∈ E := by
+    induction e using ὲ with
     | h a b => exact mem_edgeFinset
   have edges : G.edgeFinset.val = E := by
     apply Multiset.ext.mpr
     intro e
     by_cases h : e ∈ E
-    · exact (nodup_iff_count_eq_one.mp G.edgeFinset.nodup e ((mem e).mpr h)).trans
-        (nodup_iff_count_eq_one.mp nd e h).symm
-    · exact (count_eq_zero.mpr (fun he => h ((mem e).mp he))).trans (count_eq_zero.mpr h).symm
+    · exact (ὴ.mp G.edgeFinset.nodup e ((mem e).mpr h)).trans
+        (ὴ.mp P e h).symm
+    · exact (ᾌ.mpr (λ X => h ((mem e).mp X))).trans (ᾌ.mpr h).symm
   have deg : G.IsCycles := by
-    intro x active
-    obtain ⟨a,ha⟩ := active
-    have hx : x ∈ leaveEnds E := mem_bind.mpr
-      ⟨s(x,a),ha,Sym2.mem_toMultiset.mpr (Sym2.mem_mk_left ..)⟩
-    have neighbors : G.neighborFinset x = Finset.univ.filter (fun y => s(x,y) ∈ E) := by
+    intro x J
+    obtain ⟨a,Y⟩ := J
+    have W : x ∈ Û E := mem_bind.mpr
+      ⟨s(x,a),Y,Sym2.mem_toMultiset.mpr (Sym2.mem_mk_left ..)⟩
+    have B : G.neighborFinset x = Finset.univ.filter (λ y => s(x,y) ∈ E) := by
       ext y; simp only [mem_neighborFinset,Finset.mem_filter,Finset.mem_univ,true_and]; rfl
     have count (y : V) : E.count s(x,y) = if s(x,y) ∈ E then 1 else 0 := by
       split_ifs with h
-      · exact nodup_iff_count_eq_one.mp nd _ h
-      · exact count_eq_zero.mpr h
-    have eq := count_incident_sum E simple x
+      · exact ὴ.mp P _ h
+      · exact ᾌ.mpr h
+    have eq := ũ E simple x
     simp_rw [count] at eq
-    rw [←Finset.card_filter,←neighbors,degrees x hx] at eq
+    rw [←Finset.card_filter,←B,H x W] at eq
     rw [Set.ncard_eq_toFinset_card,←eq]
     congr 1
     ext y; simp
-  have reach (x y : V) (h : G.Adj x y) : G.Reachable v x := by
-    have rt := connected x y h
+  have L (x y : V) (h : G.Adj x y) : G.Reachable v x := by
+    have Q := D x y h
     clear h
-    induction rt with
+    induction Q with
     | refl => exact .rfl
-    | tail _ last ih => exact ih.trans (show G.Adj _ _ from last).reachable
-  obtain ⟨C,l,e⟩ := read_connected_cycle G deg v ⟨w,start⟩ reach
-  exact ⟨C,l.trans (congrArg Multiset.card edges),e.trans edges⟩
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open Multiset SimpleGraph
-
-variable {V D : Type*} [DecidableEq V] [DecidableEq D]
-
-def arcEdges (S : Finset D) (a b : D → V) (L : D → List V) :=
-  ∑ e ∈ S, route (a e) (L e) (b e)
-
-def arcEnds (S : Finset D) (a b : D → V) : Multiset V :=
-  ∑ e ∈ S, ({a e,b e} : Multiset V)
-
-def arcInterior (S : Finset D) (L : D → List V) : Multiset V :=
-  ∑ e ∈ S, (L e : Multiset V)
-
-omit [DecidableEq V] [DecidableEq D] in
-private theorem route_vertex_sum (a b : V) (L : List V) :
-    leaveEnds (route a L b) = a ::ₘ b ::ₘ ((L : Multiset V) + L) := by
+    | tail _ last U => exact U.trans (show G.Adj _ _ from last).reachable
+  obtain ⟨C,l,e⟩ := Ŏ G deg v ⟨w,K⟩ L
+  exact ⟨C,l.trans (Ὣ Multiset.card edges),e.trans edges⟩
+section
+variable {V D : Type*} [ὡ V] [ὡ D]
+def Þ (S : ὜ D) (a b : D → V) (L : D → Ὕ V) :=
+  ∑ e ∈ S, À (a e) (L e) (b e)
+def Ö (S : ὜ D) (a b : D → V) : Ὓ V :=
+  ∑ e ∈ S, ({a e,b e} : Ὓ V)
+def à (S : ὜ D) (L : D → Ὕ V) : Ὓ V :=
+  ∑ e ∈ S, (L e : Ὓ V)
+omit [ὡ V] [ὡ D] in
+lemma Ź (a b : V) (L : Ὕ V) :
+    Û (À a L b) = a ::ₘ b ::ₘ ((L : Ὓ V) + L) := by
   induction L generalizing a with
-  | nil => simp [route,leaveEnds]; rfl
-  | cons t L ih =>
-    change leaveEnds (s(a,t) ::ₘ route t L b) = _
-    rw [leaveEnds,cons_bind]
-    change ({a,t} : Multiset V) + leaveEnds (route t L b) = _
-    rw [ih,show ({a,t} : Multiset V) = {a} + {t} from (singleton_add ..).symm]
-    simp only [←Multiset.cons_coe,←singleton_add]; ac_rfl
-
-omit [DecidableEq V] in
-private theorem arc_vertex_sum (S : Finset D) (a b : D → V) (L : D → List V) :
-    leaveEnds (arcEdges S a b L) = arcEnds S a b + arcInterior S L + arcInterior S L := by
-  induction S using Finset.induction with
-  | empty => simp [arcEdges,arcEnds,arcInterior,leaveEnds]
-  | insert t S ht ih =>
-    simp only [arcEdges,arcEnds,arcInterior,Finset.sum_insert ht] at ih ⊢
-    rw [show ∀ E F : Multiset (Sym2 V), leaveEnds (E+F) = leaveEnds E + leaveEnds F
-      from fun E F => add_bind E F Sym2.toMultiset,route_vertex_sum,ih]
-    rw [show ({a t,b t} : Multiset V) = {a t} + {b t} from (singleton_add ..).symm]
-    simp only [←singleton_add]; ac_rfl
-
-omit [DecidableEq V] [DecidableEq D] in
-private theorem path_through (E : Multiset (Sym2 V)) (a b : V) (L : List V)
-    (sub : ∀ e ∈ route a L b, e ∈ E) :
-    ∀ t ∈ a :: (L ++ [b]), Relation.ReflTransGen (fun i j => s(i,j) ∈ E) a t := by
+  | nil => simp [À,Û]; rfl
+  | cons t L j =>
+    change Û (s(a,t) ::ₘ À t L b) = _
+    rw [Û,cons_bind]
+    change ({a,t} : Ὓ V) + Û (À t L b) = _
+    rw [j,show ({a,t} : Ὓ V) = {a} + {t} from (ᾏ ..).symm]
+    simp only [←Multiset.cons_coe,←ᾏ]; abel
+omit [ὡ V] in
+lemma Ŋ (S : ὜ D) (a b : D → V) (L : D → Ὕ V) :
+    Û (Þ S a b L) = Ö S a b + à S L + à S L := by
+  induction S using ᾄ with
+  | empty => simp [Þ,Ö,à,Û]
+  | insert t S k j =>
+    simp only [Þ,Ö,à,὿ k] at j ⊢
+    rw [show ∀ E F : Ὓ (὞ V), Û (E+F) = Û E + Û F
+      from λ E F => add_bind E F Sym2.toMultiset,Ź,j]
+    rw [show ({a t,b t} : Ὓ V) = {a t} + {b t} from (ᾏ ..).symm]
+    simp only [←ᾏ]; abel
+omit [ὡ V] [ὡ D] in
+lemma Ů (E : Ὓ (὞ V)) (a b : V) (L : Ὕ V)
+    (sub : ∀ e ∈ À a L b, e ∈ E) :
+    ∀ t ∈ a :: (L ++ [b]), Relation.ReflTransGen (λ i j => s(i,j) ∈ E) a t := by
   induction L generalizing a with
   | nil =>
-    intro t ht
-    simp at ht
-    rcases ht with rfl|rfl
+    intro t k
+    simp at k
+    rcases k with rfl|rfl
     · exact .refl
-    · exact .single (sub _ (by simp [route]))
-  | cons w L ih =>
-    intro t ht
-    rcases List.mem_cons.mp ht with rfl|h
+    · exact .single (sub _ (by simp [À]))
+  | cons w L q =>
+    intro t k
+    rcases ᾈ.mp k with rfl|h
     · exact .refl
-    · exact (.single (sub _ (by simp [route])) : Relation.ReflTransGen _ a w).trans
-        (ih w (fun e he => sub e (by simp [route,he])) t h)
-
-omit [DecidableEq V] [DecidableEq D] in
-private theorem vertex_on_route (a b t u : V) (L : List V) (h : s(t,u) ∈ route a L b) :
+    · exact (.single (sub _ (by simp [À])) : Relation.ReflTransGen _ a w).trans
+        (q w (λ e v => sub e (by simp [À,v])) t h)
+omit [ὡ V] [ὡ D] in
+lemma Ρ (a b t u : V) (L : Ὕ V) (h : s(t,u) ∈ À a L b) :
     t ∈ a :: (L ++ [b]) := by
   induction L generalizing a with
-  | nil => simp [route] at h ⊢; grind
-  | cons w L ih =>
+  | nil => simp [À] at h ⊢; grind
+  | cons w L f =>
     rcases Multiset.mem_cons.mp h with eq|tail
     · simp at eq ⊢; grind
-    · exact List.mem_cons_of_mem _ (ih w tail)
-
-omit [DecidableEq V] in
-private theorem arc_card (S : Finset D) (a b : D → V) (L : D → List V) :
-    (arcEdges S a b L).card = ∑ e ∈ S, ((L e).length+1) := by
-  have size (x y : V) (K : List V) : (route x K y).card = K.length + 1 := by
+    · exact ώ _ (f w tail)
+omit [ὡ V] in
+lemma ἃ (S : ὜ D) (a b : D → V) (L : D → Ὕ V) :
+    (Þ S a b L).card = ∑ e ∈ S, ((L e).length+1) := by
+  have j (x y : V) (K : Ὕ V) : (À x K y).card = K.length + 1 := by
     induction K generalizing x with
-    | nil => simp [route]
-    | cons v K ih => simp [route,ih]
-  change (arcEdges S a b L).card = _
-  induction S using Finset.induction with
-  | empty => simp [arcEdges]
-  | insert i S hi ih =>
-    unfold arcEdges at ih ⊢
-    rw [Finset.sum_insert hi,card_add,size,ih,Finset.sum_insert hi]
-
-theorem realize_subdivided_cycle [Fintype V] (S : Finset D) (a b : D → V) (L : D → List V)
-    (nd : (arcEdges S a b L).Nodup) (loopless : ∀ z, s(z,z) ∉ arcEdges S a b L)
-    (deg : ∀ z ∈ arcEnds S a b, (arcEnds S a b).count z = 2)
-    (privateND : (arcInterior S L).Nodup) (disj : Disjoint (arcEnds S a b) (arcInterior S L))
-    (e₀ : D) (inS : e₀ ∈ S)
-    (conn : ∀ e ∈ S, Relation.EqvGen (fun u v => ∃ i ∈ S, a i = u ∧ b i = v) (a e₀) (a e)) :
-    ∃ C : Cycle (completeGraph V), (C.edges : Multiset _) = arcEdges S a b L ∧
+    | nil => simp [À]
+    | cons v K k => simp [À,k]
+  change (Þ S a b L).card = _
+  induction S using ᾄ with
+  | empty => simp [Þ]
+  | insert i S q k =>
+    unfold Þ at k ⊢
+    rw [὿ q,card_add,j,k,὿ q]
+lemma Ĭ [ὢ V] (S : ὜ D) (a b : D → V) (L : D → Ὕ V)
+    (ᾙ : (Þ S a b L).Nodup) (A : ∀ z, s(z,z) ∉ Þ S a b L)
+    (deg : ∀ z ∈ Ö S a b, (Ö S a b).count z = 2)
+    (q : (à S L).Nodup) (X : Disjoint (Ö S a b) (à S L))
+    (e₀ : D) (W : e₀ ∈ S)
+    (Y : ∀ e ∈ S, Ὡ (λ u v => ∃ i ∈ S, a i = u ∧ b i = v) (a e₀) (a e)) :
+    ∃ C : ὥ (ὤ V), (C.edges : Ὓ _) = Þ S a b L ∧
       C.length = ∑ e ∈ S, ((L e).length+1) := by
-  classical
-  let E := arcEdges S a b L
-  let rt := Relation.ReflTransGen (fun i j => s(i,j) ∈ E)
-  have sub (i) (hi : i ∈ S) (k) (hk : k ∈ route (a i) (L i) (b i)) : k ∈ E :=
-    Multiset.mem_of_le (Finset.single_le_sum (f := fun i => route (a i) (L i) (b i))
-      (fun _ _ => zero_le _) hi) hk
-  have symm (u v : V) (h : rt u v) : rt v u := by
+  let E := Þ S a b L
+  let Q := Relation.ReflTransGen (λ i j => s(i,j) ∈ E)
+  have sub (i) (K : i ∈ S) (k) (ᾛ : k ∈ À (a i) (L i) (b i)) : k ∈ E :=
+    Multiset.mem_of_le (Finset.single_le_sum (f := λ i => À (a i) (L i) (b i))
+      (λ _ _ => zero_le _) K) ᾛ
+  have symm (u v : V) (h : Q u v) : Q v u := by
     induction h with
     | refl => exact .refl
-    | tail prev last ih => exact (.single (Sym2.eq_swap ▸ last) : rt _ _).trans ih
-  have lift (u v : V) (h : Relation.EqvGen (fun u v => ∃ i ∈ S, a i = u ∧ b i = v) u v) :
-      rt u v := by
+    | tail prev last P => exact (.single (ά ▸ last) : Q _ _).trans P
+  have U (u v : V) (h : Ὡ (λ u v => ∃ i ∈ S, a i = u ∧ b i = v) u v) :
+      Q u v := by
     induction h with
     | rel _ _ h =>
-      obtain ⟨i,hi,rfl,rfl⟩ := h
-      exact path_through E _ _ _ (sub i hi) _ (by simp)
+      obtain ⟨i,K,rfl,rfl⟩ := h
+      exact Ů E _ _ _ (sub i K) _ (by simp)
     | refl => exact .refl
-    | symm _ _ _ ih => exact symm _ _ ih
-    | trans _ _ _ _ _ ih jh => exact ih.trans jh
-  have within (x y : V) (h : s(x,y) ∈ E) : rt (a e₀) x := by
-    have member (S' : Finset D) (m : s(x,y) ∈ arcEdges S' a b L) :
-        ∃ i ∈ S', s(x,y) ∈ route (a i) (L i) (b i) := by
-      induction S' using Finset.induction with
-      | empty => simp [arcEdges] at m
-      | insert i S' hi ih =>
-        simp only [arcEdges,Finset.sum_insert hi,mem_add] at m
+    | symm _ _ _ P => exact symm _ _ P
+    | trans _ _ _ _ _ P ᾗ => exact P.trans ᾗ
+  have H (x y : V) (h : s(x,y) ∈ E) : Q (a e₀) x := by
+    have J (ᾖ : ὜ D) (m : s(x,y) ∈ Þ ᾖ a b L) :
+        ∃ i ∈ ᾖ, s(x,y) ∈ À (a i) (L i) (b i) := by
+      induction ᾖ using ᾄ with
+      | empty => simp [Þ] at m
+      | insert i ᾖ K P =>
+        simp only [Þ,὿ K,mem_add] at m
         rcases m with h|h
         · exact ⟨i,Finset.mem_insert_self ..,h⟩
-        · obtain ⟨j,hj,jh⟩ := ih h
-          exact ⟨j,Finset.mem_insert_of_mem hj,jh⟩
-    obtain ⟨i,hi,h⟩ := member S h
-    exact (lift _ _ (conn i hi)).trans
-      (path_through _ _ _ _ (sub i hi) _ (vertex_on_route _ _ _ _ _ h))
-  have degrees (t : V) (h : t ∈ leaveEnds E) : (leaveEnds E).count t = 2 := by
-    change t ∈ leaveEnds (arcEdges S a b L) at h
-    rw [arc_vertex_sum] at h
-    change (leaveEnds (arcEdges S a b L)).count t = _
-    rw [arc_vertex_sum,count_add,count_add]
-    by_cases he : t ∈ arcEnds S a b
-    · have np : t ∉ arcInterior S L := Multiset.disjoint_left.mp disj he
-      simp [deg _ he,count_eq_zero.mpr np]
-    · have mem : t ∈ arcInterior S L := by simpa [he] using h
-      simp [count_eq_zero.mpr he,nodup_iff_count_eq_one.mp privateND _ mem]
+        · obtain ⟨j,ᾜ,ᾗ⟩ := P h
+          exact ⟨j,Finset.mem_insert_of_mem ᾜ,ᾗ⟩
+    obtain ⟨i,K,h⟩ := J S h
+    exact (U _ _ (Y i K)).trans
+      (Ů _ _ _ _ (sub i K) _ (Ρ _ _ _ _ _ h))
+  have B (t : V) (h : t ∈ Û E) : (Û E).count t = 2 := by
+    change t ∈ Û (Þ S a b L) at h
+    rw [Ŋ] at h
+    change (Û (Þ S a b L)).count t = _
+    rw [Ŋ,ᾎ,ᾎ]
+    by_cases Z : t ∈ Ö S a b
+    · have ᾘ : t ∉ à S L := Multiset.disjoint_left.mp X Z
+      simp [deg _ Z,ᾌ.mpr ᾘ]
+    · have mem : t ∈ à S L := by simpa [Z] using h
+      simp [ᾌ.mpr Z,ὴ.mp q _ mem]
   have first : ∃ w, s(a e₀,w) ∈ E := by
     cases h : L e₀ with
-    | nil => exact ⟨b e₀,sub _ inS _ (by simp [h,route])⟩
-    | cons t ts => exact ⟨t,sub _ inS _ (by simp [h,route])⟩
-  obtain ⟨w,hw⟩ := first
-  obtain ⟨C,l,e⟩ := read_cycle_edges E nd loopless degrees _ _ hw within
+    | nil => exact ⟨b e₀,sub _ W _ (by simp [h,À])⟩
+    | cons t ts => exact ⟨t,sub _ W _ (by simp [h,À])⟩
+  obtain ⟨w,ᾚ⟩ := first
+  obtain ⟨C,l,e⟩ := ż E ᾙ A B _ _ ᾚ H
   refine ⟨C,e,l.trans ?_⟩
-  exact arc_card S a b L
-
-theorem reassemble_two_colors [Fintype V] (S T : Finset D) (sub : T ⊆ S)
-    (a b : D → V) (L : D → List V) (J : Multiset V) (ndJ : J.Nodup)
-    (total : arcEnds S a b = (J+J)+(J+J)) (blue : arcEnds T a b = J+J)
-    (ndL : (arcInterior S L).Nodup) (priv : Disjoint J (arcInterior S L))
-    (P : Family V) (full : covered P + arcEdges S a b L ∈ offMatch V)
-    (connected : ∀ U ∈ [T,S \ T], ∃ e₀ ∈ U, ∀ e ∈ U,
-      Relation.EqvGen (fun u v => ∃ i ∈ U, a i = u ∧ b i = v) (a e₀) (a e)) :
-    ∃ C : Family V, covered C ∈ offMatch V ∧ C.map SimpleGraph.Cycle.length =
+  exact ἃ S a b L
+lemma Ł [ὢ V] (S T : ὜ D) (sub : T ⊆ S)
+    (a b : D → V) (L : D → Ὕ V) (J : Ὓ V) (Z : J.Nodup)
+    (H : Ö S a b = (J+J)+(J+J)) (G : Ö T a b = J+J)
+    (Y : (à S L).Nodup) (R : Disjoint J (à S L))
+    (P : Ì V) (full : Â P + Þ S a b L ∈ Æ V)
+    (q : ∀ U ∈ [T,S \ T], ∃ e₀ ∈ U, ∀ e ∈ U,
+      Ὡ (λ u v => ∃ i ∈ U, a i = u ∧ b i = v) (a e₀) (a e)) :
+    ∃ C : Ì V, Â C ∈ Æ V ∧ C.map ὦ =
       (∑ e ∈ T, ((L e).length+1)) ::ₘ (∑ e ∈ S \ T, ((L e).length+1)) ::ₘ
-        P.map SimpleGraph.Cycle.length := by
-  classical
-  have opposite : arcEnds (S \ T) a b = J+J := by
-    apply add_right_cancel (b := arcEnds T a b)
-    change (∑ i ∈ S \ T, ({a i,b i} : Multiset V)) + _ = _
-    rw [show arcEnds T a b = ∑ i ∈ T, ({a i,b i} : Multiset V) by rfl,Finset.sum_sdiff sub]
-    exact total.trans (congrArg ((J+J)+·) blue.symm)
-  have realize (U : Finset D) (mem : U ∈ [T,S \ T]) (le : U ⊆ S)
-      (count : arcEnds U a b = J+J) :
-      ∃ C : Cycle (completeGraph V), (C.edges : Multiset _) = arcEdges U a b L ∧
+        P.map ὦ := by
+  have E : Ö (S \ T) a b = J+J := by
+    apply add_right_cancel (b := Ö T a b)
+    change (∑ i ∈ S \ T, ({a i,b i} : Ὓ V)) + _ = _
+    rw [show Ö T a b = ∑ i ∈ T, ({a i,b i} : Ὓ V) by rfl,Finset.sum_sdiff sub]
+    exact H.trans (Ὣ ((J+J)+·) G.symm)
+  have k (U : ὜ D) (mem : U ∈ [T,S \ T]) (le : U ⊆ S)
+      (count : Ö U a b = J+J) :
+      ∃ C : ὥ (ὤ V), (C.edges : Ὓ _) = Þ U a b L ∧
         C.length = ∑ i ∈ U, ((L i).length+1) := by
-    have es : arcEdges U a b L ≤ allEdges V := by
-      apply le_trans _ (FullOff.le full)
-      exact (Finset.sum_le_sum_of_subset_of_nonneg le (fun _ _ _ => zero_le _)).trans
+    have ᾗ : Þ U a b L ≤ î V := by
+      apply le_trans _ (Ģ full)
+      exact (Finset.sum_le_sum_of_subset_of_nonneg le (λ _ _ _ => zero_le _)).trans
         (Multiset.le_add_left ..)
-    have ls : arcInterior U L ≤ arcInterior S L :=
-      Finset.sum_le_sum_of_subset_of_nonneg le (fun _ _ _ => zero_le _)
-    have nod {α} [DecidableEq α] {A B : Multiset α} (ab : A ≤ B) (h : B.Nodup) : A.Nodup :=
-      nodup_iff_count_le_one.mpr (fun e => (le_iff_count.mp ab e).trans (nodup_iff_count_le_one.mp h e))
-    obtain ⟨e,he,hconn⟩ := connected U mem
-    apply realize_subdivided_cycle U a b L (nod es (completeGraph V).edgeFinset.nodup) _ _
-      (nod ls ndL) _ e he hconn
-    · intro z h; exact (show z ≠ z from mem_edgeFinset.mp (mem_of_le es h)) rfl
-    · intro z hz
-      rw [count] at hz ⊢
-      have h := nodup_iff_count_eq_one.mp ndJ z ((mem_add.mp hz).elim id id)
+    have ᾖ : à U L ≤ à S L :=
+      Finset.sum_le_sum_of_subset_of_nonneg le (λ _ _ _ => zero_le _)
+    have W {α} [ὡ α] {A B : Ὓ α} (ᾝ : A ≤ B) (h : B.Nodup) : A.Nodup :=
+      ή.mpr (λ e => (le_iff_count.mp ᾝ e).trans (ή.mp h e))
+    obtain ⟨e,ᾚ,Q⟩ := q U mem
+    apply Ĭ U a b L (W ᾗ (ὤ V).edgeFinset.nodup) _ _
+      (W ᾖ Y) _ e ᾚ Q
+    · intro z h; exact (show z ≠ z from ᾋ.mp (mem_of_le ᾗ h)) rfl
+    · intro z X
+      rw [count] at X ⊢
+      have h := ὴ.mp Z z ((mem_add.mp X).elim id id)
       simp [h]
     · apply Multiset.disjoint_left.mpr
-      intro z hz other
-      rw [count] at hz
-      exact Multiset.disjoint_left.mp priv ((mem_add.mp hz).elim id id) (mem_of_le ls other)
-  obtain ⟨A,eA,lA⟩ := realize T (by simp) sub blue
-  obtain ⟨B,eB,lB⟩ := realize (S \ T) (by simp) Finset.sdiff_subset opposite
-  refine ⟨A ::ₘ B ::ₘ P,?_,by simp [lA,lB]⟩
-  simp only [covered,cons_bind] at full ⊢
-  rw [eA,eB]
-  rw [show arcEdges S a b L = arcEdges (S \ T) a b L + arcEdges T a b L from
+      intro z X K
+      rw [count] at X
+      exact Multiset.disjoint_left.mp R ((mem_add.mp X).elim id id) (mem_of_le ᾖ K)
+  obtain ⟨A,ᾜ,ᾙ⟩ := k T (by simp) sub G
+  obtain ⟨B,ᾛ,ᾘ⟩ := k (S \ T) (by simp) Finset.sdiff_subset E
+  refine ⟨A ::ₘ B ::ₘ P,?_,by simp [ᾙ,ᾘ]⟩
+  simp only [Â,cons_bind] at full ⊢
+  rw [ᾜ,ᾛ]
+  rw [show Þ S a b L = Þ (S \ T) a b L + Þ T a b L from
     (Finset.sum_sdiff sub).symm] at full
   convert full using 1
-  ac_rfl
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open Multiset SimpleGraph
-
-private theorem split_ends {V : Type*} (L : List V) (h : 2 ≤ L.length) :
+  abel
+end
+lemma ζ {V : Type*} (L : Ὕ V) (h : 2 ≤ L.length) :
     ∃ q M p, L = q :: (M ++ [p]) := by
-  obtain ⟨q,W,rfl⟩ := List.exists_cons_of_ne_nil (show L ≠ [] by rintro rfl; simp at h)
-  obtain ⟨p,M,e⟩ := List.exists_cons_of_ne_nil (show W.reverse ≠ [] by simp; rintro rfl; simp at h)
-  exact ⟨q,M.reverse,p,by simpa using congrArg (fun w => q :: w.reverse) e⟩
-
-private theorem rotate_word {V} (u p : V) (L : List V) :
-    route u (L ++ [p]) u = route p (u :: L) p := by
-  rw [route_split u p u L [],route,route,←singleton_add,add_comm]
-
-private theorem touches {V} (x y u v : V) (L : List V) (he : s(u,v) ∈ route x L y) :
+  obtain ⟨q,W,rfl⟩ := ὼ (show L ≠ [] by rintro rfl; simp at h)
+  obtain ⟨p,M,e⟩ := ὼ (show W.reverse ≠ [] by simp; rintro rfl; simp at h)
+  exact ⟨q,M.reverse,p,by simpa using Ὣ (λ w => q :: w.reverse) e⟩
+lemma Ż {V} (u p : V) (L : Ὕ V) :
+    À u (L ++ [p]) u = À p (u :: L) p := by
+  rw [á u p u L [],À,À,←singleton_add,add_comm]
+lemma ἄ {V} (x y u v : V) (L : Ὕ V) (f : s(u,v) ∈ À x L y) :
     u ∈ x :: (L ++ [y]) := by
   induction L generalizing x with
-  | nil => simp [route] at he ⊢; grind
-  | cons t L ih =>
-    rcases Multiset.mem_cons.mp he with h|h
+  | nil => simp [À] at f ⊢; grind
+  | cons t L j =>
+    rcases Multiset.mem_cons.mp f with h|h
     · simp at h ⊢; grind
-    · exact List.mem_cons_of_mem _ (ih _ h)
-
-private theorem orient_at {n} (C : Cycle (completeGraph (Fin n))) (u v : Fin n)
-    (he : s(u,v) ∈ C.edges) :
+    · exact ώ _ (j _ h)
+lemma ϳ {n} (C : ὥ (ὤ (ᾕ n))) (u v : ᾕ n)
+    (D : s(u,v) ∈ C.edges) :
     ∃ q M, (u :: v :: (M ++ [q])).Nodup ∧
-      (C.edges : Multiset (Sym2 (Fin n))) = route u (v :: (M ++ [q])) u ∧
+      (C.edges : Ὓ (὞ (ᾕ n))) = À u (v :: (M ++ [q])) u ∧
       C.length = M.length + 3 := by
-  obtain ⟨L,nd,sz,len,edges,_⟩ := read_polygon C u (C.walk.fst_mem_support_of_mem_edges he)
-  obtain ⟨i,M,j,rfl⟩ := split_ends L sz
-  have mem : s(u,v) ∈ route u (i :: (M ++ [j])) u := edges ▸ he
-  rw [route,route_split i j u M []] at mem
-  have ne : u ≠ i ∧ u ≠ j ∧ u ∉ M := by simp [List.nodup_cons] at nd; grind
+  obtain ⟨L,B,E,A,edges,_⟩ := í C u (C.walk.fst_mem_support_of_mem_edges D)
+  obtain ⟨i,M,j,rfl⟩ := ζ L E
+  have mem : s(u,v) ∈ À u (i :: (M ++ [j])) u := edges ▸ D
+  rw [À,á i j u M []] at mem
+  have ne : u ≠ i ∧ u ≠ j ∧ u ∉ M := by simp [List.nodup_cons] at B; grind
   have choose : v = i ∨ v = j := by
     rcases Multiset.mem_cons.mp mem with eq|h
     · simp at eq; grind
     · rcases mem_add.mp h with h|h
-      · have := touches _ _ _ _ _ h
+      · have := ἄ _ _ _ _ _ h
         simp_all
-      · simp [route] at h; grind
+      · simp [À] at h; grind
   rcases choose with rfl|rfl
-  · exact ⟨j,M,nd,edges,by simp at len; omega⟩
-  · refine ⟨i,M.reverse,?_,?_,by simp at len ⊢; omega⟩
-    · simp [List.nodup_cons,List.nodup_append] at nd ⊢; grind
+  · exact ⟨j,M,B,edges,by simp at A; omega⟩
+  · refine ⟨i,M.reverse,?_,?_,by simp at A ⊢; omega⟩
+    · simp [List.nodup_cons,ὸ] at B ⊢; grind
     · rw [edges]
-      simpa [List.reverse_cons,List.append_assoc] using (route_reverse u u (i :: (M ++ [v]))).symm
-
-theorem cycle_adjacent_slide {n} (P : Family (Fin n)) (A B : Cycle (completeGraph (Fin n)))
-    (full : covered (A ::ₘ B ::ₘ P) ∈ offMatch (Fin n)) (u v : Fin n)
-    (hu : u ∈ A.walk.support) (hv : v ∉ A.walk.support)
-    (edge : s(u,v) ∈ B.edges) (lb : 4 ≤ B.length) :
-    (∃ C : Family (Fin n), covered C ∈ offMatch (Fin n) ∧
-      C.map SimpleGraph.Cycle.length = (A.length+1) ::ₘ (B.length-1) ::ₘ P.map SimpleGraph.Cycle.length) ∨
-    (∃ Q : Family (Fin n), Q.map SimpleGraph.Cycle.length = P.map SimpleGraph.Cycle.length ∧
-      covered Q + ((A.edges : Multiset (Sym2 (Fin n))).map (Sym2.map (Equiv.swap u v)) +
-        (B.edges : Multiset (Sym2 (Fin n)))) ∈ offMatch (Fin n)) := by
-  obtain ⟨L,nd,sz,len,edges,hits⟩ := read_polygon A u hu
-  obtain ⟨q,M,p,rfl⟩ := split_ends L sz
-  obtain ⟨b,W,nb,eb,lenB⟩ := orient_at B u v edge
-  obtain ⟨w,N,rfl⟩ := List.exists_cons_of_ne_nil (show W ≠ [] by rintro rfl; simp at lenB; omega)
-  have ea : (A.edges : Multiset _) = route p (u :: q :: M) p := by
-    rw [edges]; exact rotate_word u p (q :: M)
-  have eb' : (B.edges : Multiset _) = route b (u :: v :: w :: N) b := by
-    rw [eb]; exact rotate_word u b (v :: w :: N)
-  have nda : (p :: u :: q :: M).Nodup := (List.perm_append_singleton p (u :: q :: M)).nodup_iff.mp nd
-  have ndb : (b :: u :: v :: w :: N).Nodup := (List.perm_append_singleton b (u :: v :: w :: N)).nodup_iff.mp nb
-  have fresh : v ∉ p :: u :: q :: M := by
-    have h := mt (hits v).1 hv
+      simpa [List.reverse_cons,List.append_assoc] using (ĥ u u (i :: (M ++ [v]))).symm
+lemma ő {n} (P : Ì (ᾕ n)) (A B : ὥ (ὤ (ᾕ n)))
+    (full : Â (A ::ₘ B ::ₘ P) ∈ Æ (ᾕ n)) (u v : ᾕ n)
+    (ᾘ : u ∈ A.walk.support) (ᾗ : v ∉ A.walk.support)
+    (R : s(u,v) ∈ B.edges) (lb : 4 ≤ B.length) :
+    (∃ C : Ì (ᾕ n), Â C ∈ Æ (ᾕ n) ∧
+      C.map ὦ = (A.length+1) ::ₘ (B.length-1) ::ₘ P.map ὦ) ∨
+    (∃ Q : Ì (ᾕ n), Q.map ὦ = P.map ὦ ∧
+      Â Q + ((A.edges : Ὓ (὞ (ᾕ n))).map (Sym2.map (Equiv.swap u v)) +
+        (B.edges : Ὓ (὞ (ᾕ n)))) ∈ Æ (ᾕ n)) := by
+  obtain ⟨L,Y,X,U,edges,K⟩ := í A u ᾘ
+  obtain ⟨q,M,p,rfl⟩ := ζ L X
+  obtain ⟨b,W,Z,ᾙ,D⟩ := ϳ B u v R
+  obtain ⟨w,N,rfl⟩ := ὼ (show W ≠ [] by rintro rfl; simp at D; omega)
+  have V : (A.edges : Ὓ _) = À p (u :: q :: M) p := by
+    rw [edges]; exact Ż u p (q :: M)
+  have eb' : (B.edges : Ὓ _) = À b (u :: v :: w :: N) b := by
+    rw [ᾙ]; exact Ż u b (v :: w :: N)
+  have H : (p :: u :: q :: M).Nodup := (List.perm_append_singleton p (u :: q :: M)).nodup_iff.mp Y
+  have T : (b :: u :: v :: w :: N).Nodup := (List.perm_append_singleton b (u :: v :: w :: N)).nodup_iff.mp Z
+  have j : v ∉ p :: u :: q :: M := by
+    have h := mt (K v).1 ᾗ
     simp at h ⊢; grind
-  have row : covered P + (route p (u :: q :: M) p + route b (u :: v :: w :: N) b) ∈ offMatch (Fin n) := by
-    simp only [covered,cons_bind] at full
-    rw [ea,eb'] at full
-    unfold covered
+  have Ὃ : Â P + (À p (u :: q :: M) p + À b (u :: v :: w :: N) b) ∈ Æ (ᾕ n) := by
+    simp only [Â,cons_bind] at full
+    rw [V,eb'] at full
+    unfold Â
     convert full using 1
-    ac_rfl
-  obtain ⟨C,l,c⟩|⟨Q,lQ,hQ⟩ := adjacent_slide p u q b v w M N nda ndb fresh P row
+    abel
+  obtain ⟨C,l,c⟩|⟨Q,lQ,hQ⟩ := π p u q b v w M N H T j P Ὃ
   · left
     refine ⟨C,l,?_⟩
-    have la : A.length+1 = M.length+4 := by simp at len; omega
-    have lb' : B.length-1 = N.length+3 := by simp at lenB; omega
-    simpa [la,lb'] using c
+    have ᾖ : A.length+1 = M.length+4 := by simp at U; omega
+    have lb' : B.length-1 = N.length+3 := by simp at D; omega
+    simpa [ᾖ,lb'] using c
   · right
     refine ⟨Q,lQ,?_⟩
-    have fix (t : Fin n) (h : t ∈ p :: q :: M) : Equiv.swap u v t = t := by
-      apply Equiv.swap_apply_of_ne_of_ne <;> simp [List.nodup_cons] at nda fresh h <;> grind
-    have mapM : M.map (Equiv.swap u v) = M := by
+    have G (t : ᾕ n) (h : t ∈ p :: q :: M) : Equiv.swap u v t = t := by
+      apply έ <;> simp [List.nodup_cons] at H j h <;> grind
+    have J : M.map (Equiv.swap u v) = M := by
       conv_rhs => rw [←List.map_id M]
-      exact List.map_congr_left (fun t h => fix t (by simp [h]))
-    rw [ea,eb',map_route]
-    simpa [fix p (by simp),fix q (by simp),mapM] using hQ
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open Multiset
-
-def selectedBins {s : ℕ} (T : Finset (Fin s ⊕ Fin s)) (side : Fin s → Fin s ⊕ Fin s) :
-    Finset (Fin (s+1)) := (Finset.univ.filter (fun i => side i ∈ T)).image Fin.castSucc
-
-theorem equalise_on_skeleton {s : ℕ} [Nonempty (Fin s)]
-    (A B : Fin (s+1) ≃ Option (Fin s)) (red blue : Multiset (Fin (s+1)))
-    (gap : red.card+2 ≤ blue.card) (G : Prop) (R : Multiset (Fin (s+1)) → Prop)
-    (start : R blue)
-    (slide : ∀ (i j : Fin (s+1)) Z, (i.val + 1 = j.val ∨ j.val + 1 = i.val) →
+      exact List.map_congr_left (λ t h => G t (by simp [h]))
+    rw [V,eb',ä]
+    simpa [G p (by simp),G q (by simp),J] using hQ
+def æ {s : ℕ} (T : ὜ (ᾕ s ⊕ ᾕ s)) (b : ᾕ s → ᾕ s ⊕ ᾕ s) :
+    ὜ (ᾕ (s+1)) := (Finset.univ.filter (λ i => b i ∈ T)).image Fin.castSucc
+lemma Ő {s : ℕ} [Nonempty (ᾕ s)]
+    (A B : ᾕ (s+1) ≃ Ὗ (ᾕ s)) (k H : Ὓ (ᾕ (s+1)))
+    (gap : k.card+2 ≤ H.card) (G : Prop) (R : Ὓ (ᾕ (s+1)) → Prop)
+    (J : R H)
+    (὚ : ∀ (i j : ᾕ (s+1)) Z, (i.val + 1 = j.val ∨ j.val + 1 = i.val) →
       R (i ::ₘ Z) → G ∨ R (j ::ₘ Z))
-    (readout :
-      let l : Fin s ⊕ Fin s → Option (Fin s) :=
-        Sum.elim (fun i => A i.castSucc) (fun i => B i.castSucc)
-      let r : Fin s ⊕ Fin s → Option (Fin s) :=
-        Sum.elim (fun i => A i.succ) (fun i => B i.succ)
-      let initial := Finset.univ.map (Function.Embedding.inr (α := Fin s) (β := Fin s))
-      ∀ T : Finset (Fin s ⊕ Fin s), endpointDegrees l r T = endpointDegrees l r initial →
-        edgeConnected l r T → edgeConnected l r Tᶜ → ∀ Z, R Z →
-        (red.filter (· ∈ selectedBins T Sum.inl)).card +
-          (Z.filter (· ∈ insert (Fin.last s) (selectedBins T Sum.inr))).card = red.card+1 → G) : G := by
-  classical
-  obtain ⟨T,_,deg,c₁,c₂,⟨j,off⟩,_⟩ := exchange_two_orders A B
-  have missing : j.castSucc ∉ insert (Fin.last s) (selectedBins T Sum.inr) := by
+    (C :
+      let l : ᾕ s ⊕ ᾕ s → Ὗ (ᾕ s) :=
+        Ὤ (λ i => A i.castSucc) (λ i => B i.castSucc)
+      let r : ᾕ s ⊕ ᾕ s → Ὗ (ᾕ s) :=
+        Ὤ (λ i => A i.succ) (λ i => B i.succ)
+      let E := Finset.univ.map (ὰ (α := ᾕ s) (β := ᾕ s))
+      ∀ T : ὜ (ᾕ s ⊕ ᾕ s), Ç l r T = Ç l r E →
+        Ó l r T → Ó l r Tᶜ → ∀ Z, R Z →
+        (k.filter (· ∈ æ T Sum.inl)).card +
+          (Z.filter (· ∈ insert (Ὥ s) (æ T Sum.inr))).card = k.card+1 → G) : G := by
+  obtain ⟨T,_,deg,c₁,c₂,⟨j,K⟩,_⟩ := ř A B
+  have D : j.castSucc ∉ insert (Ὥ s) (æ T Sum.inr) := by
     intro h
     rcases Finset.mem_insert.mp h with e|h
-    · have eq := congrArg Fin.val e
+    · have eq := Ὣ Fin.val e
       have := j.isLt
       simp at eq
       omega
-    · obtain ⟨i,hi,eq⟩ := Finset.mem_image.mp h
-      have e : i = j := Fin.ext (congrArg (fun z : Fin (s+1) => z.val) eq)
-      exact off (e ▸ (Finset.mem_filter.mp hi).2)
-  have bound : (red.filter (· ∈ selectedBins T Sum.inl)).card ≤ red.card :=
+    · obtain ⟨i,Q,eq⟩ := Finset.mem_image.mp h
+      have e : i = j := Fin.ext (Ὣ (λ z : ᾕ (s+1) => z.val) eq)
+      exact K (e ▸ (Finset.mem_filter.mp Q).2)
+  have bound : (k.filter (· ∈ æ T Sum.inl)).card ≤ k.card :=
     Multiset.card_le_card (Multiset.filter_le ..)
-  exact equalise_mixed_interpolation G R _ (Fin.last s) j.castSucc (Finset.mem_insert_self ..)
-    missing blue _ (red.card+1) (by omega) (by omega) start slide (readout T deg c₁ c₂)
-
-theorem balanced_subdivision_exists {s : ℕ} [Nonempty (Fin s)]
-    (A B : Fin (s+1) ≃ Option (Fin s)) (red blue : Multiset (Fin (s+1)))
-    (gap : red.card+2 ≤ blue.card) :
-    let l : Fin s ⊕ Fin s → Option (Fin s) :=
-      Sum.elim (fun i => A i.castSucc) (fun i => B i.castSucc)
-    let r : Fin s ⊕ Fin s → Option (Fin s) :=
-      Sum.elim (fun i => A i.succ) (fun i => B i.succ)
-    let initial := Finset.univ.map (Function.Embedding.inr (α := Fin s) (β := Fin s))
-    ∃ (T : Finset (Fin s ⊕ Fin s)) (Z : Multiset (Fin (s+1))),
-      Z.card = blue.card ∧ endpointDegrees l r T = endpointDegrees l r initial ∧
-      edgeConnected l r T ∧ edgeConnected l r Tᶜ ∧
-      (red.filter (· ∈ selectedBins T Sum.inl)).card +
-        (Z.filter (· ∈ insert (Fin.last s) (selectedBins T Sum.inr))).card = red.card+1 := by
-  apply equalise_on_skeleton A B red blue gap _ (fun Z => Z.card = blue.card) rfl
-  · intro i j Z _ h
-    exact Or.inr (by simpa using h)
-  · intro l r initial T d c₁ c₂ Z h k
-    exact ⟨T,Z,h,d,c₁,c₂,k⟩
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open Multiset
-
-private theorem arcEnds_count {D V : Type*} [DecidableEq D] [DecidableEq V]
-    (S : Finset D) (x y : D → V) (v : V) :
-    (arcEnds S x y).count v =
+  exact Ę G R _ (Ὥ s) j.castSucc (Finset.mem_insert_self ..)
+    D H _ (k.card+1) (by omega) (by omega) J ὚ (C T deg c₁ c₂)
+lemma ϖ {D V : Type*} [ὡ D] [ὡ V]
+    (S : ὜ D) (x y : D → V) (v : V) :
+    (Ö S x y).count v =
       ∑ e ∈ S, ((if v = x e then 1 else 0) + (if v = y e then 1 else 0)) := by
-  induction S using Finset.induction with
-  | empty => simp [arcEnds]
-  | insert e S he ih =>
-    unfold arcEnds at ih ⊢
-    rw [Finset.sum_insert he,Finset.sum_insert he,count_add,ih]
+  induction S using ᾄ with
+  | empty => simp [Ö]
+  | insert e S k j =>
+    unfold Ö at j ⊢
+    rw [὿ k,὿ k,ᾎ,j]
     congr 1
     change count v (x e ::ₘ {y e}) = _
     simp [count_cons,count_singleton,add_comm]
-
-theorem arcEnds_exchange {V W : Type*} [DecidableEq V] [DecidableEq W]
-    (x y : V ⊕ V → Option V) (label : Option V → W) (S T : Finset (V ⊕ V))
-    (equal : endpointDegrees x y S = endpointDegrees x y T) :
-    arcEnds S (label ∘ x) (label ∘ y) = arcEnds T (label ∘ x) (label ∘ y) := by
-  classical
-  have before : arcEnds S x y = arcEnds T x y := by
+lemma Μ {V W : Type*} [ὡ V] [ὡ W]
+    (x y : V ⊕ V → Ὗ V) (j : Ὗ V → W) (S T : ὜ (V ⊕ V))
+    (B : Ç x y S = Ç x y T) :
+    Ö S (j ∘ x) (j ∘ y) = Ö T (j ∘ x) (j ∘ y) := by
+  have z : Ö S x y = Ö T x y := by
     ext v
-    have eval (U : Finset (V ⊕ V)) : endpointDegrees x y U v = (arcEnds U x y).count v := by
-      rw [arcEnds_count]
-      induction U using Finset.induction with
-      | empty => simp [endpointDegrees]
-      | insert e U he ih =>
-        unfold endpointDegrees at ih ⊢
-        rw [Finset.sum_insert he,Finset.sum_insert he,Finsupp.add_apply,ih,Finsupp.add_apply]
+    have A (U : ὜ (V ⊕ V)) : Ç x y U v = (Ö U x y).count v := by
+      rw [ϖ]
+      induction U using ᾄ with
+      | empty => simp [Ç]
+      | insert e U D C =>
+        unfold Ç at C ⊢
+        rw [὿ D,὿ D,Finsupp.add_apply,C,Finsupp.add_apply]
         simp only [Finsupp.single_apply,eq_comm]
-    exact (eval S).symm.trans ((congrArg (fun f : Option V →₀ ℕ => f v) equal).trans (eval T))
-  have mapped (U : Finset (V ⊕ V)) : (arcEnds U x y).map label =
-      arcEnds U (label ∘ x) (label ∘ y) := by
-    induction U using Finset.induction with
-    | empty => simp [arcEnds]
-    | insert e U he ih =>
-      unfold arcEnds at ih ⊢
-      simp only [Finset.sum_insert he,map_add,ih]
+    exact (A S).symm.trans ((Ὣ (λ f : Ὗ V →₀ ℕ => f v) B).trans (A T))
+  have k (U : ὜ (V ⊕ V)) : (Ö U x y).map j =
+      Ö U (j ∘ x) (j ∘ y) := by
+    induction U using ᾄ with
+    | empty => simp [Ö]
+    | insert e U D C =>
+      unfold Ö at C ⊢
+      simp only [὿ D,map_add,C]
       rfl
-  rw [←mapped,←mapped,before]
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset OMA.AlspachTransfer
-
+  rw [←k,←k,z]
+section
 variable {V : Type*}
-
-def blockWord (B : List (V × List V)) := B.flatMap (fun p => p.1 :: p.2)
-
-private theorem split_blocks [DecidableEq V] (J : Finset V) (xs : List V) :
-    ∃ (L : List V) (B : List (V × List V)), xs = L ++ blockWord B ∧
+def Ä (B : Ὕ (V × Ὕ V)) := B.flatMap (λ p => p.1 :: p.2)
+lemma ϙ [ὡ V] (J : ὜ V) (k : Ὕ V) :
+    ∃ (L : Ὕ V) (B : Ὕ (V × Ὕ V)), k = L ++ Ä B ∧
       (∀ x ∈ L, x ∉ J) ∧ ∀ p ∈ B, p.1 ∈ J ∧ ∀ x ∈ p.2, x ∉ J := by
-  induction xs with
+  induction k with
   | nil => exact ⟨[],[],rfl,by simp,by simp⟩
-  | cons x xs ih =>
-    obtain ⟨L,B,rfl,priv,rest⟩ := ih
-    by_cases hx : x ∈ J
-    · exact ⟨[],(x,L)::B,rfl,by simp,by simpa using And.intro (And.intro hx priv) rest⟩
-    · exact ⟨x::L,B,rfl,by simpa using And.intro hx priv,rest⟩
-
-private theorem block_heads {B : List (V × List V)} (nd : (blockWord B).Nodup) :
-    (B.map Prod.fst).Nodup := by
+  | cons x k z =>
+    obtain ⟨L,B,rfl,j,ὃ⟩ := z
+    by_cases q : x ∈ J
+    · exact ⟨[],(x,L)::B,rfl,by simp,by simpa using And.intro (And.intro q j) ὃ⟩
+    · exact ⟨x::L,B,rfl,by simpa using And.intro q j,ὃ⟩
+lemma Λ {B : Ὕ (V × Ὕ V)} (g : (Ä B).Nodup) :
+    (B.map Ὢ).Nodup := by
   induction B with
   | nil => simp
-  | cons p B ih =>
-    simp only [blockWord,List.flatMap_cons,List.cons_append,List.nodup_cons,
-      List.nodup_append,List.mem_append,not_or] at nd
-    simp only [List.map_cons,List.nodup_cons,List.mem_map,not_exists]
-    refine ⟨?_,ih nd.2.2.1⟩
+  | cons p B j =>
+    simp only [Ä,List.flatMap_cons,List.cons_append,ᾅ,
+      ὸ,List.mem_append,not_or] at g
+    simp only [ᾓ,ᾅ,ᾇ,not_exists]
+    refine ⟨?_,j g.2.2.1⟩
     rintro t ⟨ht,eq⟩
-    exact nd.1.2 (List.mem_flatMap.mpr ⟨t,ht,by simp [eq]⟩)
-
-private theorem block_private_sublist (B : List (V × List V)) :
-    (B.flatMap Prod.snd).Sublist (blockWord B) := by
+    exact g.1.2 (ᾉ.mpr ⟨t,ht,by simp [eq]⟩)
+lemma ċ (B : Ὕ (V × Ὕ V)) :
+    (B.flatMap Prod.snd).Sublist (Ä B) := by
   induction B with
   | nil => exact .slnil
-  | cons p B ih =>
-    exact List.Sublist.cons _ (ih.append_left p.2)
-
-private theorem block_size (B : List (V × List V)) :
-    (blockWord B).length = B.length + (B.map (fun p => p.2.length)).sum := by
+  | cons p B g =>
+    exact List.Sublist.cons _ (g.append_left p.2)
+lemma ϯ (B : Ὕ (V × Ὕ V)) :
+    (Ä B).length = B.length + (B.map (λ p => p.2.length)).sum := by
   induction B with
   | nil => rfl
   | cons p B ih =>
-    simp only [blockWord,List.flatMap_cons,List.length_append,List.length_cons,List.map_cons,
+    simp only [Ä,List.flatMap_cons,List.length_append,List.length_cons,ᾓ,
       List.sum_cons] at *
     omega
-
-private theorem block_head_mem [DecidableEq V] (J : Finset V) (B : List (V × List V))
-    (valid : ∀ p ∈ B, p.1 ∈ J ∧ ∀ x ∈ p.2, x ∉ J) (x : V) :
-    x ∈ B.map Prod.fst ↔ x ∈ blockWord B ∧ x ∈ J := by
-  simp only [List.mem_map,blockWord,List.mem_flatMap,List.mem_cons]
+lemma ο [ὡ V] (J : ὜ V) (B : Ὕ (V × Ὕ V))
+    (ὄ : ∀ p ∈ B, p.1 ∈ J ∧ ∀ x ∈ p.2, x ∉ J) (x : V) :
+    x ∈ B.map Ὢ ↔ x ∈ Ä B ∧ x ∈ J := by
+  simp only [ᾇ,Ä,ᾉ,ᾈ]
   constructor
   · rintro ⟨p,h,rfl⟩
-    exact ⟨⟨p,h,Or.inl rfl⟩,(valid p h).1⟩
+    exact ⟨⟨p,h,Or.inl rfl⟩,(ὄ p h).1⟩
   · rintro ⟨⟨p,h,eq|mem⟩,hx⟩
     · exact ⟨p,h,eq.symm⟩
-    · exact False.elim ((valid p h).2 _ mem hx)
-
-private theorem vertex_support {n} (C : KCycle n) (x : Fin n) :
-    x ∈ vertices C ↔ x ∈ C.walk.support := by
-  simp only [vertices,List.mem_toFinset]
+    · exact False.elim ((ὄ p h).2 _ mem hx)
+lemma Ň {n} (C : Ë n) (x : ᾕ n) :
+    x ∈ Á C ↔ x ∈ C.walk.support := by
+  simp only [Á,ᾆ]
   constructor
-  · exact List.mem_of_mem_tail
+  · exact ὺ
   · intro h
-    rw [← C.walk.cons_tail_support,List.mem_cons] at h
+    rw [← C.walk.cons_tail_support,ᾈ] at h
     rcases h with rfl|h
     · rw [← C.walk.support_tail_of_not_nil C.isCycle.not_nil]
       exact C.walk.tail.end_mem_support
     · exact h
-
-structure CycleBlocks {n : ℕ} (C : KCycle n) (J : Finset (Fin n)) where
-  first : Fin n
-  interior : List (Fin n)
-  rest : List (Fin n × List (Fin n))
-  first_mem : first ∈ J
-  valid : ∀ p ∈ (first,interior) :: rest, p.1 ∈ J ∧ ∀ x ∈ p.2, x ∉ J
-  simple : (first :: (interior ++ blockWord rest)).Nodup
-  support_eq : ∀ x, x ∈ first :: (interior ++ blockWord rest) ↔ x ∈ vertices C
-  edges_eq : (C.edges : Multiset _) = route first (interior ++ blockWord rest) first
-  length_eq : C.length = (interior ++ blockWord rest).length + 1
-
-theorem extract_cycle_blocks {n} (C : KCycle n) {J : Finset (Fin n)} (sub : J ⊆ vertices C)
-    {x} (hx : x ∈ J) : ∃ D : CycleBlocks C J, D.first = x := by
-  obtain ⟨xs,nd,_,len,edges,hits⟩ := read_polygon C x ((vertex_support C x).mp (sub hx))
-  obtain ⟨L,B,rfl,priv,valid⟩ := split_blocks J xs
-  exact ⟨⟨x,L,B,hx,by simpa using And.intro (And.intro hx priv) valid,nd,
-    fun v => (hits v).trans (vertex_support C v).symm,edges,len⟩,rfl⟩
-
-private theorem route_block_sum (p : V × List V) (B : List (V × List V)) (z : V) :
-    route p.1 (p.2 ++ blockWord B) z = ∑ i : Fin (p::B).length,
-      route ((p::B).get i).1 ((p::B).get i).2 (((p::B)[i.val+1]?).elim z Prod.fst) := by
+structure Ê {n : ℕ} (C : Ë n) (J : ὜ (ᾕ n)) where
+  first : ᾕ n
+  ἦ : Ὕ (ᾕ n)
+  ὃ : Ὕ (ᾕ n × Ὕ (ᾕ n))
+  ἧ : first ∈ J
+  ὄ : ∀ p ∈ (first,ἦ) :: ὃ, p.1 ∈ J ∧ ∀ x ∈ p.2, x ∉ J
+  simple : (first :: (ἦ ++ Ä ὃ)).Nodup
+  Ἠ : ∀ x, x ∈ first :: (ἦ ++ Ä ὃ) ↔ x ∈ Á C
+  Ἡ : (C.edges : Ὓ _) = À first (ἦ ++ Ä ὃ) first
+  length_eq : C.length = (ἦ ++ Ä ὃ).length + 1
+lemma Ď {n} (C : Ë n) {J : ὜ (ᾕ n)} (sub : J ⊆ Á C)
+    {x} (w : x ∈ J) : ∃ D : Ê C J, D.first = x := by
+  obtain ⟨z,E,_,q,edges,k⟩ := í C x ((Ň C x).mp (sub w))
+  obtain ⟨L,B,rfl,j,ὄ⟩ := ϙ J z
+  exact ⟨⟨x,L,B,w,by simpa using And.intro (And.intro w j) ὄ,E,
+    λ v => (k v).trans (Ň C v).symm,edges,q⟩,rfl⟩
+lemma Υ (p : V × Ὕ V) (B : Ὕ (V × Ὕ V)) (z : V) :
+    À p.1 (p.2 ++ Ä B) z = ∑ i : ᾕ (p::B).length,
+      À ((p::B).get i).1 ((p::B).get i).2 (((p::B)[i.val+1]?).elim z Ὢ) := by
   induction B generalizing p with
-  | nil => simp [blockWord]
-  | cons q B ih =>
-    conv_rhs => change ∑ i : Fin ((q :: B).length+1), _
+  | nil => simp [Ä]
+  | cons q B j =>
+    conv_rhs => change ∑ i : ᾕ ((q :: B).length+1), _
     rw [Fin.sum_univ_succ]
-    change route p.1 (p.2 ++ q.1 :: (q.2 ++ blockWord B)) z = _
-    rw [route_split,ih q]
+    change À p.1 (p.2 ++ q.1 :: (q.2 ++ Ä B)) z = _
+    rw [á,j q]
     rfl
-
-namespace CycleBlocks
-
-variable {n} {C : KCycle n} {J : Finset (Fin n)} (D : CycleBlocks C J)
-
-def blocks := (D.first,D.interior) :: D.rest
-
-def privateWord := D.blocks.flatMap Prod.snd
-
-theorem private_nodup : D.privateWord.Nodup :=
-  D.simple.sublist (block_private_sublist D.blocks)
-
-theorem private_vertex (x) (hx : x ∈ D.privateWord) : x ∈ vertices C ∧ x ∉ J := by
-  obtain ⟨p,hp,hx'⟩ := List.mem_flatMap.mp hx
-  exact ⟨(D.support_eq x).mp ((block_private_sublist D.blocks).subset hx),
-    (D.valid p hp).2 x hx'⟩
-
-theorem edges_by_block : (C.edges : Multiset _) = ∑ i : Fin D.blocks.length,
-    route (D.blocks.get i).1 (D.blocks.get i).2
-      ((D.blocks[i.val+1]?).elim D.first Prod.fst) :=
-  D.edges_eq.trans (route_block_sum (D.first,D.interior) D.rest D.first)
-
-theorem heads_eq (sub : J ⊆ vertices C) : (D.blocks.map Prod.fst).toFinset = J := by
+namespace Ê
+variable {n} {C : Ë n} {J : ὜ (ᾕ n)} (D : Ê C J)
+def ἥ := (D.first,D.ἦ) :: D.ὃ
+def ὎ := D.ἥ.flatMap Prod.snd
+lemma ὏ : D.὎.Nodup :=
+  D.simple.sublist (ċ D.ἥ)
+lemma ὐ (x) (f : x ∈ D.὎) : x ∈ Á C ∧ x ∉ J := by
+  obtain ⟨p,g,d⟩ := ᾉ.mp f
+  exact ⟨(D.Ἠ x).mp ((ċ D.ἥ).subset f),
+    (D.ὄ p g).2 x d⟩
+lemma ὑ : (C.edges : Ὓ _) = ∑ i : ᾕ D.ἥ.length,
+    À (D.ἥ.get i).1 (D.ἥ.get i).2
+      ((D.ἥ[i.val+1]?).elim D.first Ὢ) :=
+  D.Ἡ.trans (Υ (D.first,D.ἦ) D.ὃ D.first)
+lemma ὒ (sub : J ⊆ Á C) : (D.ἥ.map Ὢ).toFinset = J := by
   ext x
-  rw [List.mem_toFinset,block_head_mem J D.blocks D.valid]
-  change (x ∈ D.first :: (D.interior ++ blockWord D.rest) ∧ _) ↔ _
-  rw [D.support_eq]
-  exact ⟨And.right,fun h => ⟨sub h,h⟩⟩
-
-theorem block_count (sub : J ⊆ vertices C) : D.blocks.length = J.card := by
-  have sz := congrArg Finset.card (D.heads_eq sub)
-  simpa only [List.toFinset_card_of_nodup (block_heads (B := D.blocks) D.simple),List.length_map] using sz
-
-def bins : Multiset (Fin D.blocks.length) :=
-  Finset.univ.val.bind (fun i => replicate (D.blocks.get i).2.length i)
-
-theorem length_bins : C.length = D.blocks.length + D.bins.card := by
-  have size := block_size D.blocks
-  have eval : D.bins.card = (D.blocks.map (fun p => p.2.length)).sum := by
-    simp only [bins,card_bind,Function.comp_def,card_replicate]
-    change ∑ i : Fin D.blocks.length, (D.blocks.get i).2.length = _
+  rw [ᾆ,ο J D.ἥ D.ὄ]
+  change (x ∈ D.first :: (D.ἦ ++ Ä D.ὃ) ∧ _) ↔ _
+  rw [D.Ἠ]
+  exact ⟨And.right,λ h => ⟨sub h,h⟩⟩
+lemma ὓ (sub : J ⊆ Á C) : D.ἥ.length = J.card := by
+  have f := Ὣ Finset.card (D.ὒ sub)
+  simpa only [ύ (Λ (B := D.ἥ) D.simple),List.length_map] using f
+def ὔ : Ὓ (ᾕ D.ἥ.length) :=
+  Finset.univ.val.bind (λ i => replicate (D.ἥ.get i).2.length i)
+lemma ὕ : C.length = D.ἥ.length + D.ὔ.card := by
+  have j := ϯ D.ἥ
+  have k : D.ὔ.card = (D.ἥ.map (λ p => p.2.length)).sum := by
+    simp only [ὔ,card_bind,ᾑ,card_replicate]
+    change ∑ i : ᾕ D.ἥ.length, (D.ἥ.get i).2.length = _
     rw [← List.sum_ofFn]
     congr 1
     exact List.ext_getElem (by simp) (by simp)
-  rw [eval,←size]
-  simpa [blocks,blockWord] using D.length_eq
-
-noncomputable def order (sub : J ⊆ vertices C) : Fin D.blocks.length ≃ J := by
-  let f : Fin D.blocks.length → J := fun i =>
-    ⟨(D.blocks.get i).1,(D.valid _ (D.blocks.get_mem i)).1⟩
+  rw [k,←j]
+  simpa [ἥ,Ä] using D.length_eq
+noncomputable def ὖ (sub : J ⊆ Á C) : ᾕ D.ἥ.length ≃ J := by
+  let f : ᾕ D.ἥ.length → J := λ i =>
+    ⟨(D.ἥ.get i).1,(D.ὄ _ (D.ἥ.get_mem i)).1⟩
   apply Equiv.ofBijective f
   constructor
   · intro i j h
-    have nd := (block_heads (B := D.blocks) D.simple).injective_get
-    have eq := congrArg Subtype.val h
-    have H := nd (a₁ := i.cast ((List.length_map Prod.fst).symm)) (a₂ := j.cast ((List.length_map Prod.fst).symm))
-    have eq' := H (by simpa [List.get_eq_getElem] using (show (D.blocks.get i).1 = (D.blocks.get j).1 from eq))
-    exact Fin.ext (congrArg (fun t : Fin (D.blocks.map Prod.fst).length => t.val) eq')
+    have k := (Λ (B := D.ἥ) D.simple).injective_get
+    have eq := Ὣ Subtype.val h
+    have H := k (a₁ := i.cast ((List.length_map Ὢ).symm)) (a₂ := j.cast ((List.length_map Ὢ).symm))
+    have eq' := H (by simpa [List.get_eq_getElem] using (show (D.ἥ.get i).1 = (D.ἥ.get j).1 from eq))
+    exact Fin.ext (Ὣ (λ t : ᾕ (D.ἥ.map Ὢ).length => t.val) eq')
   · intro x
     obtain ⟨x,h⟩ := x
-    rw [← D.heads_eq sub,List.mem_toFinset,List.mem_map] at h
+    rw [← D.ὒ sub,ᾆ,ᾇ] at h
     obtain ⟨p,h,e⟩ := h
     obtain ⟨i,rfl⟩ := List.mem_iff_get.mp h
     exact ⟨i,Subtype.ext e⟩
-
-end CycleBlocks
-
-theorem both_private_nodup {n} {A B : KCycle n}
-    (D : CycleBlocks A (vertices A ∩ vertices B))
-    (E : CycleBlocks B (vertices A ∩ vertices B)) :
-    (D.privateWord ++ E.privateWord).Nodup := by
-  rw [List.nodup_append]
-  refine ⟨D.private_nodup,E.private_nodup,?_⟩
+end Ê
+lemma Ū {n} {A B : Ë n}
+    (D : Ê A (Á A ∩ Á B))
+    (E : Ê B (Á A ∩ Á B)) :
+    (D.὎ ++ E.὎).Nodup := by
+  rw [ὸ]
+  refine ⟨D.὏,E.὏,?_⟩
   rintro x hx y hy rfl
-  have h := D.private_vertex x hx
-  exact h.2 (Finset.mem_inter.mpr ⟨h.1,(E.private_vertex x hy).1⟩)
-
-theorem extract_two_orders {n} (A B : KCycle n)
-    (hit : 2 ≤ (vertices A ∩ vertices B).card) (gap : A.length + 2 ≤ B.length) :
-    let J := vertices A ∩ vertices B
-    ∃ (s : ℕ) (_ : Nonempty (Fin s)) (D : CycleBlocks A J) (E : CycleBlocks B J)
-      (d : D.blocks.length = s+1) (e : E.blocks.length = s+1)
-      (label : Option (Fin s) ≃ J)
-      (ao bo : Fin (s+1) ≃ Option (Fin s)),
-      (∀ i, (label (ao (Fin.cast d i))).val = (D.blocks.get i).1) ∧
-      (∀ i, (label (bo (Fin.cast e i))).val = (E.blocks.get i).1) ∧
-      (D.bins.map (Fin.cast d)).card + 2 ≤ (E.bins.map (Fin.cast e)).card := by
-  classical
-  let J := vertices A ∩ vertices B
-  change 2 ≤ J.card at hit
+  have h := D.ὐ x hx
+  exact h.2 (Finset.mem_inter.mpr ⟨h.1,(E.ὐ x hy).1⟩)
+lemma Ũ {n} (A B : Ë n)
+    (K : 2 ≤ (Á A ∩ Á B).card) (gap : A.length + 2 ≤ B.length) :
+    let J := Á A ∩ Á B
+    ∃ (s : ℕ) (_ : Nonempty (ᾕ s)) (D : Ê A J) (E : Ê B J)
+      (d : D.ἥ.length = s+1) (e : E.ἥ.length = s+1)
+      (k : Ὗ (ᾕ s) ≃ J)
+      (H G : ᾕ (s+1) ≃ Ὗ (ᾕ s)),
+      (∀ i, (k (H (Ὦ d i))).val = (D.ἥ.get i).1) ∧
+      (∀ i, (k (G (Ὦ e i))).val = (E.ἥ.get i).1) ∧
+      (D.ὔ.map (Ὦ d)).card + 2 ≤ (E.ὔ.map (Ὦ e)).card := by
+  let J := Á A ∩ Á B
+  change 2 ≤ J.card at K
   let s := J.card - 1
-  have size : J.card = s+1 := by dsimp [s]; omega
-  obtain ⟨x,hx⟩ := Finset.card_pos.mp (by omega : 0 < J.card)
-  obtain ⟨D,_⟩ := extract_cycle_blocks A (J := J) Finset.inter_subset_left hx
-  obtain ⟨E,_⟩ := extract_cycle_blocks B (J := J) Finset.inter_subset_right hx
-  have d := (D.block_count Finset.inter_subset_left).trans size
-  have e := (E.block_count Finset.inter_subset_right).trans size
-  let tag : J ≃ Option (Fin s) := (Fintype.equivFinOfCardEq (by simpa using size)).trans (finSuccEquiv s)
-  let ao := ((finCongr d.symm).trans (D.order Finset.inter_subset_left)).trans tag
-  let bo := ((finCongr e.symm).trans (E.order Finset.inter_subset_right)).trans tag
-  refine ⟨s,⟨⟨0,by omega⟩⟩,D,E,d,e,tag.symm,ao,bo,?_,?_,?_⟩
-  · intro i; simp [ao,CycleBlocks.order]
-  · intro i; simp [bo,CycleBlocks.order]
+  have j : J.card = s+1 := by dsimp [s]; omega
+  obtain ⟨x,L⟩ := Finset.card_pos.mp (by omega : 0 < J.card)
+  obtain ⟨D,_⟩ := Ď A (J := J) ᾃ L
+  obtain ⟨E,_⟩ := Ď B (J := J) ᾂ L
+  have d := (D.ὓ ᾃ).trans j
+  have e := (E.ὓ ᾂ).trans j
+  let w : J ≃ Ὗ (ᾕ s) := (Fintype.equivFinOfCardEq (by simpa using j)).trans (finSuccEquiv s)
+  let H := ((finCongr d.symm).trans (D.ὖ ᾃ)).trans w
+  let G := ((finCongr e.symm).trans (E.ὖ ᾂ)).trans w
+  refine ⟨s,⟨⟨0,by omega⟩⟩,D,E,d,e,w.symm,H,G,?_,?_,?_⟩
+  · intro i; simp [H,Ê.ὖ]
+  · intro i; simp [G,Ê.ὖ]
   · simp only [card_map]
-    have := D.length_bins
-    have := E.length_bins
+    have := D.ὕ
+    have := E.ὕ
     omega
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset AlspachConjecture OMA.AlspachTransfer
-
-def relabelCycle {n} (e : Equiv.Perm (Fin n)) (C : KCycle n) : KCycle n :=
+end
+def â {n} (e : ὧ (ᾕ n)) (C : Ë n) : Ë n :=
   let f := (Iso.completeGraph e).toHom
   ⟨e C.base, C.walk.map f, C.isCycle.map (f := f) e.injective⟩
-
-theorem relabelCycle_edges {n} (e : Equiv.Perm (Fin n)) (C : KCycle n) :
-    (relabelCycle e C).edges = C.edges.map (Sym2.map e) := by
+lemma ğ {n} (e : ὧ (ᾕ n)) (C : Ë n) :
+    (â e C).edges = C.edges.map (Sym2.map e) := by
   apply Walk.edges_map
-
-theorem relabelCycle_support {n} (e : Equiv.Perm (Fin n)) (C : KCycle n) :
-    (relabelCycle e C).walk.support = C.walk.support.map e := by
+lemma č {n} (e : ὧ (ᾕ n)) (C : Ë n) :
+    (â e C).walk.support = C.walk.support.map e := by
   apply Walk.support_map
-
-theorem relabelCycle_length {n} (e : Equiv.Perm (Fin n)) (C : KCycle n) :
-    (relabelCycle e C).length = C.length := by
+lemma Ĕ {n} (e : ὧ (ᾕ n)) (C : Ë n) :
+    (â e C).length = C.length := by
   apply Walk.length_map
-
-theorem slide_decomposition {n} (P : Family (Fin n)) (A B : KCycle n)
-    (hd : Decomposes (A ::ₘ B ::ₘ P)) (u v : Fin n)
-    (hu : u ∈ A.walk.support) (hv : v ∉ A.walk.support)
-    (edge : s(u,v) ∈ B.edges) (lb : 4 ≤ B.length) :
-    Realizes n ((A.length+1) ::ₘ (B.length-1) ::ₘ lengths P) ∨
-    ∃ Q : Family (Fin n), lengths Q = lengths P ∧
-      Decomposes (relabelCycle (Equiv.swap u v) A ::ₘ B ::ₘ Q) := by
-  obtain ⟨C,full,h⟩ | ⟨Q,h,full⟩ := cycle_adjacent_slide P A B
-    ((decomposes_iff_covered _).mp hd) u v hu hv edge lb
-  · exact Or.inl ⟨C,(decomposes_iff_covered _).mpr full,h⟩
-  · refine Or.inr ⟨Q,h,(decomposes_iff_covered _).mpr ?_⟩
+lemma ē {n} (P : Ì (ᾕ n)) (A B : Ë n)
+    (H : Ø (A ::ₘ B ::ₘ P)) (u v : ᾕ n)
+    (G : u ∈ A.walk.support) (D : v ∉ A.walk.support)
+    (j : s(u,v) ∈ B.edges) (z : 4 ≤ B.length) :
+    Õ n ((A.length+1) ::ₘ (B.length-1) ::ₘ lengths P) ∨
+    ∃ Q : Ì (ᾕ n), lengths Q = lengths P ∧
+      Ø (â (Equiv.swap u v) A ::ₘ B ::ₘ Q) := by
+  obtain ⟨C,full,h⟩ | ⟨Q,h,full⟩ := ő P A B
+    ((Í _).mp H) u v G D j z
+  · exact Or.inl ⟨C,(Í _).mpr full,h⟩
+  · refine Or.inr ⟨Q,h,(Í _).mpr ?_⟩
     convert full using 1
-    simp only [covered,cons_bind,relabelCycle_edges,← Multiset.map_coe]
-    ac_rfl
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open Multiset SimpleGraph OMA.AlspachTransfer
-
+    simp only [Â,cons_bind,ğ,← Multiset.map_coe]
+    abel
+section
 variable {V : Type*}
-
-private theorem block_perm (S : List (V × List V)) :
-    (blockWord S).Perm (S.map Prod.fst ++ S.flatMap Prod.snd) := by
+lemma ϰ (S : Ὕ (V × Ὕ V)) :
+    (Ä S).Perm (S.map Ὢ ++ S.flatMap Prod.snd) := by
   induction S with
   | nil => rfl
-  | cons p S ih =>
-    simp only [blockWord,List.flatMap_cons,List.cons_append,List.map_cons] at ih ⊢
+  | cons p S j =>
+    simp only [Ä,List.flatMap_cons,List.cons_append,ᾓ] at j ⊢
     apply List.Perm.cons
-    exact (ih.append_left p.2).trans (by
+    exact (j.append_left p.2).trans (by
       rw [←List.append_assoc,←List.append_assoc]
       exact List.perm_append_comm.append_right _)
-
-theorem reblock_cycle {n} {C : KCycle n} {J J' : Finset (Fin n)} (D : CycleBlocks C J)
-    (S : List (Fin n × List (Fin n))) (word : blockWord S = blockWord D.blocks)
-    (heads : (S.map Prod.fst).toFinset = J') :
-    ∃ E : CycleBlocks C J', E.blocks = S := by
-  have simple : (blockWord S).Nodup := word ▸ D.simple
-  have both := List.nodup_append.mp ((block_perm S).nodup_iff.mp simple)
-  have valid (p) (hp : p ∈ S) : p.1 ∈ J' ∧ ∀ x ∈ p.2, x ∉ J' := by
+lemma ϊ {n} {C : Ë n} {J B : ὜ (ᾕ n)} (D : Ê C J)
+    (S : Ὕ (ᾕ n × Ὕ (ᾕ n))) (k : Ä S = Ä D.ἥ)
+    (z : (S.map Ὢ).toFinset = B) :
+    ∃ E : Ê C B, E.ἥ = S := by
+  have simple : (Ä S).Nodup := k ▸ D.simple
+  have A := ὸ.mp ((ϰ S).nodup_iff.mp simple)
+  have ὄ (p) (G : p ∈ S) : p.1 ∈ B ∧ ∀ x ∈ p.2, x ∉ B := by
     constructor
-    · rw [←heads]; exact List.mem_toFinset.mpr (List.mem_map.mpr ⟨p,hp,rfl⟩)
-    · intro x hx h
-      rw [←heads,List.mem_toFinset] at h
-      exact both.2.2 x h x (List.mem_flatMap.mpr ⟨p,hp,hx⟩) rfl
+    · rw [←z]; exact ᾆ.mpr (ᾇ.mpr ⟨p,G,rfl⟩)
+    · intro x H h
+      rw [←z,ᾆ] at h
+      exact A.2.2 x h x (ᾉ.mpr ⟨p,G,H⟩) rfl
   cases S with
-  | nil => change [] = D.first :: _ at word; cases word
+  | nil => change [] = D.first :: _ at k; cases k
   | cons p S =>
-    have eq : p.1 :: (p.2 ++ blockWord S) = D.first :: (D.interior ++ blockWord D.rest) := word
+    have eq : p.1 :: (p.2 ++ Ä S) = D.first :: (D.ἦ ++ Ä D.ὃ) := k
     obtain ⟨first,tail⟩ := List.cons.inj eq
-    refine ⟨⟨p.1,p.2,S,(valid _ (List.mem_cons_self ..)).1,valid,simple,?_,?_,?_⟩,?_⟩
-    · intro x; rw [eq]; exact D.support_eq x
-    · rw [first,tail]; exact D.edges_eq
+    refine ⟨⟨p.1,p.2,S,(ὄ _ (List.mem_cons_self ..)).1,ὄ,simple,?_,?_,?_⟩,?_⟩
+    · intro x; rw [eq]; exact D.Ἠ x
+    · rw [first,tail]; exact D.Ἡ
     · rw [tail]; exact D.length_eq
     · cases p; rfl
-
-def relabelBlock {V W : Type*} (f : V → W) (p : V × List V) := (f p.1,p.2.map f)
-
-private theorem blockWord_relabel {V W : Type*} (f : V → W) (S : List (V × List V)) :
-    blockWord (S.map (relabelBlock f)) = (blockWord S).map f := by
+def ā {V W : Type*} (f : V → W) (p : V × Ὕ V) := (f p.1,p.2.map f)
+lemma Ŵ {V W : Type*} (f : V → W) (S : Ὕ (V × Ὕ V)) :
+    Ä (S.map (ā f)) = (Ä S).map f := by
   induction S with
   | nil => rfl
-  | cons p S ih =>
-    simp only [blockWord,List.map_cons,List.flatMap_cons,List.map_append,List.map_cons,
-      List.cons_append,relabelBlock] at ih ⊢
-    rw [ih]
-
-theorem relabel_cycle_blocks {n} {C : KCycle n} {J : Finset (Fin n)} (D : CycleBlocks C J)
-    (e : Equiv.Perm (Fin n)) :
-    ∃ E : CycleBlocks (relabelCycle e C) (J.map e.toEmbedding),
-      E.blocks = D.blocks.map (relabelBlock e) := by
-  let R := D.rest.map (relabelBlock e)
-  have tail : D.interior.map e ++ blockWord R = (D.interior ++ blockWord D.rest).map e := by
-    rw [List.map_append,←blockWord_relabel]
-  have verts (x : Fin n) :
-      x ∈ vertices (relabelCycle e C) ↔ e.symm x ∈ vertices C := by
-    change x ∈ (relabelCycle e C).walk.support.tail.toFinset ↔ _
-    rw [relabelCycle_support,←List.map_tail]
-    simp only [vertices,List.mem_toFinset,List.mem_map]
+  | cons p S g =>
+    simp only [Ä,ᾓ,List.flatMap_cons,List.map_append,ᾓ,
+      List.cons_append,ā] at g ⊢
+    rw [g]
+lemma Ō {n} {C : Ë n} {J : ὜ (ᾕ n)} (D : Ê C J)
+    (e : ὧ (ᾕ n)) :
+    ∃ E : Ê (â e C) (J.map e.toEmbedding),
+      E.ἥ = D.ἥ.map (ā e) := by
+  let R := D.ὃ.map (ā e)
+  have tail : D.ἦ.map e ++ Ä R = (D.ἦ ++ Ä D.ὃ).map e := by
+    rw [List.map_append,←Ŵ]
+  have z (x : ᾕ n) :
+      x ∈ Á (â e C) ↔ e.symm x ∈ Á C := by
+    change x ∈ (â e C).walk.support.tail.toFinset ↔ _
+    rw [č,←List.map_tail]
+    simp only [Á,ᾆ,ᾇ]
     constructor
-    · rintro ⟨y,hy,rfl⟩; simpa using hy
+    · rintro ⟨y,A,rfl⟩; simpa using A
     · intro h; exact ⟨e.symm x,h,e.apply_symm_apply x⟩
-  have valid (p) (hp : p ∈ D.blocks.map (relabelBlock e)) :
+  have ὄ (p) (K : p ∈ D.ἥ.map (ā e)) :
       p.1 ∈ J.map e.toEmbedding ∧ ∀ x ∈ p.2, x ∉ J.map e.toEmbedding := by
-    obtain ⟨q,hq,rfl⟩ := List.mem_map.mp hp
-    have h := D.valid q hq
+    obtain ⟨q,H,rfl⟩ := ᾇ.mp K
+    have h := D.ὄ q H
     refine ⟨Finset.mem_map.mpr ⟨_,h.1,rfl⟩,?_⟩
-    intro x hx hJ
-    obtain ⟨y,hy,rfl⟩ := List.mem_map.mp hx
-    obtain ⟨w,hw,he⟩ := Finset.mem_map.mp hJ
-    exact (h.2 y hy) (e.injective he ▸ hw)
-  refine ⟨⟨e D.first,D.interior.map e,R,Finset.mem_map.mpr ⟨_,D.first_mem,rfl⟩,valid,?_,?_,?_,?_⟩,rfl⟩
+    intro x B P
+    obtain ⟨y,A,rfl⟩ := ᾇ.mp B
+    obtain ⟨w,G,N⟩ := Finset.mem_map.mp P
+    exact (h.2 y A) (e.injective N ▸ G)
+  refine ⟨⟨e D.first,D.ἦ.map e,R,Finset.mem_map.mpr ⟨_,D.ἧ,rfl⟩,ὄ,?_,?_,?_,?_⟩,rfl⟩
   · rw [tail]; exact D.simple.map e.injective
-  · intro x; rw [tail,verts,←D.support_eq]
-    change x ∈ (D.first :: (D.interior ++ blockWord D.rest)).map e ↔ _
-    rw [List.mem_map]
+  · intro x; rw [tail,z,←D.Ἠ]
+    change x ∈ (D.first :: (D.ἦ ++ Ä D.ὃ)).map e ↔ _
+    rw [ᾇ]
     constructor
-    · rintro ⟨y,hy,rfl⟩; simpa using hy
+    · rintro ⟨y,A,rfl⟩; simpa using A
     · intro h; exact ⟨_,h,e.apply_symm_apply x⟩
-  · rw [relabelCycle_edges,←Multiset.map_coe,D.edges_eq,map_route,tail]
-  · rw [relabelCycle_length,tail,List.length_map,D.length_eq]
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-open Multiset
+  · rw [ğ,←Multiset.map_coe,D.Ἡ,ä,tail]
+  · rw [Ĕ,tail,List.length_map,D.length_eq]
+end
+section
 variable {V : Type*}
-
-def numberedBins : ℕ → List (V × List V) → Multiset ℕ
+def È : ℕ → Ὕ (V × Ὕ V) → Ὓ ℕ
   | _, [] => 0
-  | k, p :: S => replicate p.2.length k + numberedBins (k+1) S
-
-theorem numbered_append (k : ℕ) (X Y : List (V × List V)) :
-    numberedBins k (X ++ Y) = numberedBins k X + numberedBins (k+X.length) Y := by
+  | k, p :: S => replicate p.2.length k + È (k+1) S
+lemma Χ (k : ℕ) (X Y : Ὕ (V × Ὕ V)) :
+    È k (X ++ Y) = È k X + È (k+X.length) Y := by
   induction X generalizing k with
-  | nil => simp [numberedBins]
-  | cons p X ih => simp [numberedBins,ih,add_assoc,add_comm 1]
-
-theorem numbered_move (k : ℕ) (X Y : List (V × List V)) (p u v : V) (L M : List V) :
-    let old := X ++ (p,L) :: (u,v::M) :: Y
-    let new := X ++ (p,L++[u]) :: (v,M) :: Y
-    (k+X.length) ::ₘ numberedBins k old = (k+X.length+1) ::ₘ numberedBins k new := by
-  intro old new
-  simp [old,new,numbered_append,numberedBins,replicate_succ,←singleton_add,
+  | nil => simp [È]
+  | cons p X f => simp [È,f,add_assoc,add_comm 1]
+lemma Ŕ (k : ℕ) (X Y : Ὕ (V × Ὕ V)) (p u v : V) (L M : Ὕ V) :
+    let j := X ++ (p,L) :: (u,v::M) :: Y
+    let q := X ++ (p,L++[u]) :: (v,M) :: Y
+    (k+X.length) ::ₘ È k j = (k+X.length+1) ::ₘ È k q := by
+  intro j q
+  simp [j,q,Χ,È,replicate_succ,←singleton_add,
     add_comm,add_assoc,add_left_comm]
-
-theorem numbered_count (k : ℕ) (S : List (V × List V)) (i : ℕ) (hi : i < S.length) :
-    (numberedBins k S).count (k+i) = S[i].2.length := by
-  have below (j m : ℕ) (h : j < m) (R : List (V × List V)) :
-      (numberedBins m R).count j = 0 := by
+lemma ň (k : ℕ) (S : Ὕ (V × Ὕ V)) (i : ℕ) (A : i < S.length) :
+    (È k S).count (k+i) = S[i].2.length := by
+  have q (j m : ℕ) (h : j < m) (R : Ὕ (V × Ὕ V)) :
+      (È m R).count j = 0 := by
     induction R generalizing m with
-    | nil => simp [numberedBins]
-    | cons p R ih => simp [numberedBins,count_replicate,show m ≠ j by omega,ih (m+1) (by omega)]
+    | nil => simp [È]
+    | cons p R x => simp [È,count_replicate,show m ≠ j by omega,x (m+1) (by omega)]
   induction S generalizing k i with
-  | nil => simp at hi
-  | cons p S ih =>
+  | nil => simp at A
+  | cons p S x =>
     cases i with
-    | zero => simp [numberedBins,below k (k+1) (by omega)]
+    | zero => simp [È,q k (k+1) (by omega)]
     | succ i =>
-      have lt : i < S.length := by simpa using hi
+      have lt : i < S.length := by simpa using A
       have ne : k ≠ k+1+i := by omega
-      simpa [numberedBins,count_replicate,ne,show k+(i+1) = k+1+i by omega] using
-        (show (numberedBins (k+1) S).count (k+1+i) = S[i].2.length from ih (k+1) i lt)
-
-theorem numbered_relabel {W : Type*} (f : V → W) (k : ℕ) (S : List (V × List V)) :
-    numberedBins k (S.map (fun p => (f p.1,p.2.map f))) = numberedBins k S := by
+      simpa [È,count_replicate,ne,show k+(i+1) = k+1+i by omega] using
+        (show (È (k+1) S).count (k+1+i) = S[i].2.length from x (k+1) i lt)
+lemma Α {W : Type*} (f : V → W) (k : ℕ) (S : Ὕ (V × Ὕ V)) :
+    È k (S.map (λ p => (f p.1,p.2.map f))) = È k S := by
   induction S generalizing k with
   | nil => rfl
-  | cons p S ih => simp [numberedBins,ih]
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset OMA.AlspachTransfer AlspachConjecture
-
+  | cons p S j => simp [È,j]
+end
+section
 variable {V : Type*}
-
-private theorem head_in_word {v : V} {S : List (V × List V)} (h : v ∈ S.map Prod.fst) :
-    v ∈ blockWord S := by
-  obtain ⟨p,hp,rfl⟩ := List.mem_map.mp h
-  exact List.mem_flatMap.mpr ⟨p,hp,by simp⟩
-
-private theorem cut_labels {S : List (V × List V)} {X Y : List (V × List V)}
-    {p u v : V} {L M : List V} (old : S = X ++ (p,L) :: (u,v::M) :: Y)
-    (nd : (blockWord S).Nodup) [DecidableEq V] :
-    ((X ++ (p,L++[u]) :: (v,M) :: Y).map Prod.fst) =
-      (S.map Prod.fst).map (Equiv.swap u v) := by
+lemma ů {v : V} {S : Ὕ (V × Ὕ V)} (h : v ∈ S.map Ὢ) :
+    v ∈ Ä S := by
+  obtain ⟨p,d,rfl⟩ := ᾇ.mp h
+  exact ᾉ.mpr ⟨p,d,by simp⟩
+lemma θ {S : Ὕ (V × Ὕ V)} {X Y : Ὕ (V × Ὕ V)}
+    {p u v : V} {L M : Ὕ V} (old : S = X ++ (p,L) :: (u,v::M) :: Y)
+    (C : (Ä S).Nodup) [ὡ V] :
+    ((X ++ (p,L++[u]) :: (v,M) :: Y).map Ὢ) =
+      (S.map Ὢ).map (Equiv.swap u v) := by
   subst S
-  simp only [blockWord,List.flatMap_append,List.flatMap_cons,List.cons_append,
-    List.nodup_append,List.nodup_cons,List.mem_cons,List.mem_append] at nd
-  have fixX (x) (hx : x ∈ X.map Prod.fst) : Equiv.swap u v x = x := by
-    have h := head_in_word hx
+  simp only [Ä,List.flatMap_append,List.flatMap_cons,List.cons_append,
+    ὸ,ᾅ,ᾈ,List.mem_append] at C
+  have z (x) (B : x ∈ X.map Ὢ) : Equiv.swap u v x = x := by
+    have h := ů B
     change x ∈ X.flatMap _ at h
-    apply Equiv.swap_apply_of_ne_of_ne <;> grind
-  have fixY (x) (hx : x ∈ Y.map Prod.fst) : Equiv.swap u v x = x := by
-    have h := head_in_word hx
+    apply έ <;> grind
+  have k (x) (B : x ∈ Y.map Ὢ) : Equiv.swap u v x = x := by
+    have h := ů B
     change x ∈ Y.flatMap _ at h
-    apply Equiv.swap_apply_of_ne_of_ne <;> grind
-  have same {xs : List V} (h : ∀ x ∈ xs, Equiv.swap u v x = x) :
-      xs.map (Equiv.swap u v) = xs := by
-    conv_rhs => rw [← List.map_id xs]
+    apply έ <;> grind
+  have j {A : Ὕ V} (h : ∀ x ∈ A, Equiv.swap u v x = x) :
+      A.map (Equiv.swap u v) = A := by
+    conv_rhs => rw [← List.map_id A]
     exact List.map_congr_left h
-  have hp : Equiv.swap u v p = p := by apply Equiv.swap_apply_of_ne_of_ne <;> grind
-  simp only [List.map_append,List.map_cons,Equiv.swap_apply_left,
-    same fixX,same fixY,hp]
-
-private theorem adjacent_in_blocks {V : Type*} (x y z : V) (X Y : List V) :
-    s(x,y) ∈ route z (X ++ x :: y :: Y) z := by
-  rw [route_split z x z X (y::Y)]
-  simp [route]
-
-theorem slide_at_cut {n} (P : Family (Fin n)) (A B : KCycle n)
-    (hd : Decomposes (A ::ₘ B ::ₘ P)) (lb : 4 ≤ B.length)
-    {J : Finset (Fin n)} (D : CycleBlocks B J)
-    (X Y : List (Fin n × List (Fin n))) (p u v : Fin n) (L M : List (Fin n))
-    (row : D.blocks = X ++ (p,L) :: (u,v::M) :: Y)
-    (shared : u ∈ A.walk.support) (privateV : v ∉ A.walk.support) :
-    let newBlocks := X ++ (p,L++[u]) :: (v,M) :: Y
-    blockWord newBlocks = blockWord D.blocks ∧
-    newBlocks.map Prod.fst = (D.blocks.map Prod.fst).map (Equiv.swap u v) ∧
-    (Realizes n ((A.length+1) ::ₘ (B.length-1) ::ₘ lengths P) ∨
-      ∃ Q : Family (Fin n), lengths Q = lengths P ∧
-        Decomposes (relabelCycle (Equiv.swap u v) A ::ₘ B ::ₘ Q)) := by
-  intro newBlocks
-  refine ⟨?_,cut_labels row D.simple,?_⟩
-  · simp [newBlocks,row,blockWord,List.append_assoc]
-  apply slide_decomposition P A B hd u v shared privateV _ lb
-  have eqw := congrArg blockWord row
-  let pre := blockWord X ++ p :: L
-  let post := M ++ blockWord Y
-  have split : D.first :: (D.interior ++ blockWord D.rest) = pre ++ u :: v :: post := by
-    simpa [pre,post,CycleBlocks.blocks,blockWord,List.append_assoc] using eqw
-  obtain ⟨q,W,eq⟩ := List.exists_cons_of_ne_nil (show pre ≠ [] by simp [pre])
+  have D : Equiv.swap u v p = p := by apply έ <;> grind
+  simp only [List.map_append,ᾓ,Equiv.swap_apply_left,
+    j z,j k,D]
+lemma ġ {V : Type*} (x y z : V) (X Y : Ὕ V) :
+    s(x,y) ∈ À z (X ++ x :: y :: Y) z := by
+  rw [á z x z X (y::Y)]
+  simp [À]
+lemma Ϛ {n} (P : Ì (ᾕ n)) (A B : Ë n)
+    (S : Ø (A ::ₘ B ::ₘ P)) (R : 4 ≤ B.length)
+    {J : ὜ (ᾕ n)} (D : Ê B J)
+    (X Y : Ὕ (ᾕ n × Ὕ (ᾕ n))) (p u v : ᾕ n) (L M : Ὕ (ᾕ n))
+    (Ὃ : D.ἥ = X ++ (p,L) :: (u,v::M) :: Y)
+    (H : u ∈ A.walk.support) (C : v ∉ A.walk.support) :
+    let z := X ++ (p,L++[u]) :: (v,M) :: Y
+    Ä z = Ä D.ἥ ∧
+    z.map Ὢ = (D.ἥ.map Ὢ).map (Equiv.swap u v) ∧
+    (Õ n ((A.length+1) ::ₘ (B.length-1) ::ₘ lengths P) ∨
+      ∃ Q : Ì (ᾕ n), lengths Q = lengths P ∧
+        Ø (â (Equiv.swap u v) A ::ₘ B ::ₘ Q)) := by
+  intro z
+  refine ⟨?_,θ Ὃ D.simple,?_⟩
+  · simp [z,Ὃ,Ä,List.append_assoc]
+  apply ē P A B S u v H C _ R
+  have N := Ὣ Ä Ὃ
+  let K := Ä X ++ p :: L
+  let G := M ++ Ä Y
+  have split : D.first :: (D.ἦ ++ Ä D.ὃ) = K ++ u :: v :: G := by
+    simpa [K,G,Ê.ἥ,Ä,List.append_assoc] using N
+  obtain ⟨q,W,eq⟩ := ὼ (show K ≠ [] by simp [K])
   rw [eq] at split
   have tail := (List.cons.inj split).2
-  change s(u,v) ∈ (B.edges : Multiset (Sym2 (Fin n)))
-  rw [D.edges_eq,tail]
-  exact adjacent_in_blocks u v D.first W post
-
-theorem slide_before_cut {n} (P : Family (Fin n)) (A B : KCycle n)
-    (hd : Decomposes (A ::ₘ B ::ₘ P)) (lb : 4 ≤ B.length)
-    {J : Finset (Fin n)} (D : CycleBlocks B J)
-    (X Y : List (Fin n × List (Fin n))) (p u v : Fin n) (L M : List (Fin n))
-    (row : D.blocks = X ++ (p,L++[v]) :: (u,M) :: Y)
-    (shared : u ∈ A.walk.support) (privateV : v ∉ A.walk.support) :
-    let newBlocks := X ++ (p,L) :: (v,u::M) :: Y
-    blockWord newBlocks = blockWord D.blocks ∧
-    newBlocks.map Prod.fst = (D.blocks.map Prod.fst).map (Equiv.swap u v) ∧
-    (Realizes n ((A.length+1) ::ₘ (B.length-1) ::ₘ lengths P) ∨
-      ∃ Q : Family (Fin n), lengths Q = lengths P ∧
-        Decomposes (relabelCycle (Equiv.swap u v) A ::ₘ B ::ₘ Q)) := by
-  intro newBlocks
-  have sameWord : blockWord newBlocks = blockWord D.blocks := by
-    simp [newBlocks,row,blockWord,List.append_assoc]
-  refine ⟨sameWord,?_,?_⟩
-  · have eq := cut_labels (S := newBlocks) (X := X) (Y := Y) (p := p) (u := v) (v := u)
-      (L := L) (M := M) rfl (sameWord ▸ D.simple)
-    rw [←row,Equiv.swap_comm v u] at eq
-    rw [eq,List.map_map]
+  change s(u,v) ∈ (B.edges : Ὓ (὞ (ᾕ n)))
+  rw [D.Ἡ,tail]
+  exact ġ u v D.first W G
+lemma ŷ {n} (P : Ì (ᾕ n)) (A B : Ë n)
+    (T : Ø (A ::ₘ B ::ₘ P)) (R : 4 ≤ B.length)
+    {J : ὜ (ᾕ n)} (D : Ê B J)
+    (X Y : Ὕ (ᾕ n × Ὕ (ᾕ n))) (p u v : ᾕ n) (L M : Ὕ (ᾕ n))
+    (Ὃ : D.ἥ = X ++ (p,L++[v]) :: (u,M) :: Y)
+    (K : u ∈ A.walk.support) (G : v ∉ A.walk.support) :
+    let z := X ++ (p,L) :: (v,u::M) :: Y
+    Ä z = Ä D.ἥ ∧
+    z.map Ὢ = (D.ἥ.map Ὢ).map (Equiv.swap u v) ∧
+    (Õ n ((A.length+1) ::ₘ (B.length-1) ::ₘ lengths P) ∨
+      ∃ Q : Ì (ᾕ n), lengths Q = lengths P ∧
+        Ø (â (Equiv.swap u v) A ::ₘ B ::ₘ Q)) := by
+  intro z
+  have C : Ä z = Ä D.ἥ := by
+    simp [z,Ὃ,Ä,List.append_assoc]
+  refine ⟨C,?_,?_⟩
+  · have eq := θ (S := z) (X := X) (Y := Y) (p := p) (u := v) (v := u)
+      (L := L) (M := M) rfl (C ▸ D.simple)
+    rw [←Ὃ,Equiv.swap_comm v u] at eq
+    rw [eq,ᾒ]
     simp
-  apply slide_decomposition P A B hd u v shared privateV _ lb
-  let pre := blockWord X ++ p :: L
-  let post := M ++ blockWord Y
-  have split : D.first :: (D.interior ++ blockWord D.rest) = pre ++ v :: u :: post := by
-    simpa [newBlocks,pre,post,CycleBlocks.blocks,blockWord,List.append_assoc] using sameWord.symm
-  obtain ⟨q,W,eq⟩ := List.exists_cons_of_ne_nil (show pre ≠ [] by simp [pre])
+  apply ē P A B T u v K G _ R
+  let N := Ä X ++ p :: L
+  let H := M ++ Ä Y
+  have split : D.first :: (D.ἦ ++ Ä D.ὃ) = N ++ v :: u :: H := by
+    simpa [z,N,H,Ê.ἥ,Ä,List.append_assoc] using C.symm
+  obtain ⟨q,W,eq⟩ := ὼ (show N ≠ [] by simp [N])
   rw [eq] at split
-  change s(u,v) ∈ (B.edges : Multiset (Sym2 (Fin n)))
-  rw [D.edges_eq,(List.cons.inj split).2,Sym2.eq_swap]
-  exact adjacent_in_blocks v u D.first W post
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open SimpleGraph Multiset AlspachConjecture OMA.AlspachTransfer
-
-structure Placement {n : ℕ} (H K : List (Fin n)) (a b : ℕ) (r red blue : Multiset ℕ) where
-  small : KCycle n
-  large : KCycle n
-  packing : Family (Fin n)
-  full : Decomposes (small ::ₘ large ::ₘ packing)
-  lenSmall : small.length = a
-  lenLarge : large.length = b
-  lenPacking : lengths packing = r
-  D : CycleBlocks small (vertices small ∩ vertices large)
-  E : CycleBlocks large (vertices small ∩ vertices large)
-  labels : Equiv.Perm (Fin n)
-  smallHeads : D.blocks.map Prod.fst = H.map labels
-  largeHeads : E.blocks.map Prod.fst = K.map labels
-  smallBins : numberedBins 0 D.blocks = red
-  largeBins : numberedBins 0 E.blocks = blue
-
-private theorem support_set {n} (A : KCycle n) (v : Fin n) :
-    v ∈ vertices A ↔ v ∈ A.walk.support := by
-  simp only [vertices,List.mem_toFinset]
+  change s(u,v) ∈ (B.edges : Ὓ (὞ (ᾕ n)))
+  rw [D.Ἡ,(List.cons.inj split).2,ά]
+  exact ġ v u D.first W H
+end
+section
+structure ö {n : ℕ} (H K : Ὕ (ᾕ n)) (a b : ℕ) (r red blue : Ὓ ℕ) where
+  ὆ : Ë n
+  ὇ : Ë n
+  ἱ : Ì (ᾕ n)
+  full : Ø (὆ ::ₘ ὇ ::ₘ ἱ)
+  Ἢ : ὆.length = a
+  Ἣ : ὇.length = b
+  Ἤ : lengths ἱ = r
+  D : Ê ὆ (Á ὆ ∩ Á ὇)
+  E : Ê ὇ (Á ὆ ∩ Á ὇)
+  labels : ὧ (ᾕ n)
+  Ἥ : D.ἥ.map Ὢ = H.map labels
+  Ἦ : E.ἥ.map Ὢ = K.map labels
+  Ἧ : È 0 D.ἥ = red
+  ἰ : È 0 E.ἥ = blue
+lemma Ĉ {n} (A : Ë n) (v : ᾕ n) :
+    v ∈ Á A ↔ v ∈ A.walk.support := by
+  simp only [Á,ᾆ]
   constructor
-  · exact List.mem_of_mem_tail
+  · exact ὺ
   · intro h
-    rw [← A.walk.cons_tail_support,List.mem_cons] at h
+    rw [← A.walk.cons_tail_support,ᾈ] at h
     rcases h with rfl|h
     · rw [← A.walk.support_tail_of_not_nil A.isCycle.not_nil]
       exact A.walk.tail.end_mem_support
     · exact h
-
-private theorem transport_blocks {n} {A : KCycle n} {J J' : Finset (Fin n)}
-    (h : J = J') (D : CycleBlocks A J) : (h ▸ D : CycleBlocks A J').blocks = D.blocks := by
-  subst J'; rfl
-
-private theorem swapped_inter {n} (A B : KCycle n) (u v : Fin n)
-    (ub : u ∈ vertices B) (vb : v ∈ vertices B) :
-    (vertices A ∩ vertices B).map (Equiv.swap u v).toEmbedding =
-      vertices (relabelCycle (Equiv.swap u v) A) ∩ vertices B := by
+lemma ù {n} {A : Ë n} {J c : ὜ (ᾕ n)}
+    (h : J = c) (D : Ê A J) : (h ▸ D : Ê A c).ἥ = D.ἥ := by
+  subst c; rfl
+lemma υ {n} (A B : Ë n) (u v : ᾕ n)
+    (D : u ∈ Á B) (C : v ∈ Á B) :
+    (Á A ∩ Á B).map (Equiv.swap u v).toEmbedding =
+      Á (â (Equiv.swap u v) A) ∩ Á B := by
   let e := Equiv.swap u v
-  have stable (x) : e x ∈ vertices B ↔ x ∈ vertices B := by
+  have j (x) : e x ∈ Á B ↔ x ∈ Á B := by
     by_cases h : x = u
-    · subst x; simp [e,ub,vb]
-    by_cases h' : x = v
-    · subst x; simp [e,ub,vb]
-    simp [e,Equiv.swap_apply_of_ne_of_ne h h']
+    · subst x; simp [e,D,C]
+    by_cases G : x = v
+    · subst x; simp [e,D,C]
+    simp [e,έ h G]
   ext x
   simp only [Finset.mem_map,Finset.mem_inter,Equiv.coe_toEmbedding]
-  rw [support_set (relabelCycle _ A),relabelCycle_support,List.mem_map]
+  rw [Ĉ (â _ A),č,ᾇ]
   constructor
-  · rintro ⟨x,⟨ha,hb⟩,rfl⟩
-    exact ⟨⟨x,(support_set A x).mp ha,rfl⟩,(stable x).mpr hb⟩
-  · rintro ⟨⟨x,ha,rfl⟩,hb⟩
-    exact ⟨x,⟨(support_set A x).mpr ha,(stable x).mp hb⟩,rfl⟩
-
-namespace Placement
-
-variable {n a b} {H K : List (Fin n)} {r red blue : Multiset ℕ}
-variable (W : Placement H K a b r red blue)
-
-private theorem refresh (u v : Fin n) (S : List (Fin n × List (Fin n)))
-    (ub : u ∈ vertices W.large) (vb : v ∈ vertices W.large)
-    (word : blockWord S = blockWord W.E.blocks)
-    (heads : S.map Prod.fst = (W.E.blocks.map Prod.fst).map (Equiv.swap u v))
-    (Q : Family (Fin n)) (len : lengths Q = lengths W.packing)
-    (hd : Decomposes (relabelCycle (Equiv.swap u v) W.small ::ₘ W.large ::ₘ Q)) :
-    Nonempty (Placement H K a b r red (numberedBins 0 S)) := by
+  · rintro ⟨x,⟨z,k⟩,rfl⟩
+    exact ⟨⟨x,(Ĉ A x).mp z,rfl⟩,(j x).mpr k⟩
+  · rintro ⟨⟨x,z,rfl⟩,k⟩
+    exact ⟨x,⟨(Ĉ A x).mpr z,(j x).mp k⟩,rfl⟩
+namespace ö
+variable {n a b} {H K : Ὕ (ᾕ n)} {r red blue : Ὓ ℕ}
+variable (W : ö H K a b r red blue)
+lemma ὗ (u v : ᾕ n) (S : Ὕ (ᾕ n × Ὕ (ᾕ n)))
+    (M : u ∈ Á W.὇) (L : v ∈ Á W.὇)
+    (A : Ä S = Ä W.E.ἥ)
+    (j : S.map Ὢ = (W.E.ἥ.map Ὢ).map (Equiv.swap u v))
+    (Q : Ì (ᾕ n)) (C : lengths Q = lengths W.ἱ)
+    (P : Ø (â (Equiv.swap u v) W.὆ ::ₘ W.὇ ::ₘ Q)) :
+    Nonempty (ö H K a b r red (È 0 S)) := by
   let e := Equiv.swap u v
-  let J := vertices W.small ∩ vertices W.large
-  have eqJ := swapped_inter W.small W.large u v ub vb
-  have headSet : (S.map Prod.fst).toFinset = J.map e.toEmbedding := by
-    have old : (W.E.blocks.map Prod.fst).toFinset = J := W.E.heads_eq Finset.inter_subset_right
-    rw [heads,←old]
+  let J := Á W.὆ ∩ Á W.὇
+  have z := υ W.὆ W.὇ u v M L
+  have k : (S.map Ὢ).toFinset = J.map e.toEmbedding := by
+    have B : (W.E.ἥ.map Ὢ).toFinset = J := W.E.ὒ ᾂ
+    rw [j,←B]
     ext x
-    simp only [List.mem_toFinset,List.mem_map,Finset.mem_map,Equiv.coe_toEmbedding]
+    simp only [ᾆ,ᾇ,Finset.mem_map,Equiv.coe_toEmbedding]
     rfl
-  obtain ⟨D,d⟩ := relabel_cycle_blocks W.D e
-  obtain ⟨E,hE⟩ := reblock_cycle W.E S word headSet
-  change J.map e.toEmbedding = _ at eqJ
-  refine ⟨⟨_,_,Q,hd,(relabelCycle_length e _).trans W.lenSmall,W.lenLarge,len.trans W.lenPacking,
-    eqJ ▸ D,eqJ ▸ E,W.labels.trans e,?_,?_,?_,by rw [transport_blocks,hE]⟩⟩
-  · rw [transport_blocks,d,List.map_map]
-    change W.D.blocks.map (e ∘ Prod.fst) = _
-    rw [←List.map_map,W.smallHeads,List.map_map]
+  obtain ⟨D,d⟩ := Ō W.D e
+  obtain ⟨E,G⟩ := ϊ W.E S A k
+  change J.map e.toEmbedding = _ at z
+  refine ⟨⟨_,_,Q,P,(Ĕ e _).trans W.Ἢ,W.Ἣ,C.trans W.Ἤ,
+    z ▸ D,z ▸ E,W.labels.trans e,?_,?_,?_,by rw [ù,G]⟩⟩
+  · rw [ù,d,ᾒ]
+    change W.D.ἥ.map (e ∘ Ὢ) = _
+    rw [←ᾒ,W.Ἥ,ᾒ]
     rfl
-  · rw [transport_blocks,hE,heads,W.largeHeads,List.map_map]; rfl
-  · rw [transport_blocks,d]; exact (numbered_relabel e 0 W.D.blocks).trans W.smallBins
-
-private theorem marked (q : Fin n × List (Fin n)) (mem : q ∈ W.E.blocks) :
-    (q.1 ∈ W.small.walk.support ∧ q.1 ∈ vertices W.large) ∧
-      ∀ v ∈ q.2, v ∉ W.small.walk.support ∧ v ∈ vertices W.large := by
-  have h := W.E.valid q mem
+  · rw [ù,G,j,W.Ἦ,ᾒ]; rfl
+  · rw [ù,d]; exact (Α e 0 W.D.ἥ).trans W.Ἧ
+lemma ὘ (q : ᾕ n × Ὕ (ᾕ n)) (mem : q ∈ W.E.ἥ) :
+    (q.1 ∈ W.὆.walk.support ∧ q.1 ∈ Á W.὇) ∧
+      ∀ v ∈ q.2, v ∉ W.὆.walk.support ∧ v ∈ Á W.὇ := by
+  have h := W.E.ὄ q mem
   have m := Finset.mem_inter.mp h.1
-  refine ⟨⟨(support_set ..).mp m.1,m.2⟩,?_⟩
-  intro v hv
-  have vb := (W.E.support_eq v).mp (show v ∈ blockWord W.E.blocks from
-    List.mem_flatMap.mpr ⟨q,mem,by simp [hv]⟩)
-  exact ⟨fun ha => (h.2 v hv) (Finset.mem_inter.mpr ⟨(support_set ..).mpr ha,vb⟩),vb⟩
-
-private theorem two_at {α : Type*} (S : List α) (i : ℕ) (hi : i+1 < S.length) :
+  refine ⟨⟨(Ĉ ..).mp m.1,m.2⟩,?_⟩
+  intro v g
+  have d := (W.E.Ἠ v).mp (show v ∈ Ä W.E.ἥ from
+    ᾉ.mpr ⟨q,mem,by simp [g]⟩)
+  exact ⟨λ j => (h.2 v g) (Finset.mem_inter.mpr ⟨(Ĉ ..).mpr j,d⟩),d⟩
+lemma Ὑ {α : Type*} (S : Ὕ α) (i : ℕ) (j : i+1 < S.length) :
     ∃ X p q Y, S = X ++ p :: q :: Y ∧ X.length = i := by
   refine ⟨S.take i,S[i],S[i+1],S.drop (i+2),?_,by simp; omega⟩
   calc S = S.take i ++ S.drop i := (List.take_append_drop i S).symm
-       _ = _ := by rw [List.drop_eq_getElem_cons (show i < S.length by omega), List.drop_eq_getElem_cons hi]
-
-theorem slide {i j : ℕ} {Z : Multiset ℕ} (W : Placement H K a b r red (i ::ₘ Z))
+       _ = _ := by rw [List.drop_eq_getElem_cons (show i < S.length by omega), List.drop_eq_getElem_cons j]
+lemma ὚ {i j : ℕ} {Z : Ὓ ℕ} (W : ö H K a b r red (i ::ₘ Z))
     (adj : i+1=j ∨ j+1=i) (hi : i < K.length) (hj : j < K.length) (lb : 4 ≤ b) :
-    Realizes n ((a+1) ::ₘ (b-1) ::ₘ r) ∨ Nonempty (Placement H K a b r red (j ::ₘ Z)) := by
-  have lenB := W.lenLarge
-  have size : W.E.blocks.length = K.length := by simpa using congrArg List.length W.largeHeads
-  have cnt := numbered_count 0 W.E.blocks i (by omega)
-  simp only [zero_add,W.largeBins,count_cons_self] at cnt
-  have pos : 0 < W.E.blocks[i].2.length := by omega
-  have finish (u v) (ub : u ∈ vertices W.large) (vb : v ∈ vertices W.large)
-      (S : List (Fin n × List (Fin n))) (word : blockWord S = blockWord W.E.blocks)
-      (heads : S.map Prod.fst = (W.E.blocks.map Prod.fst).map (Equiv.swap u v))
-      (shift : i ::ₘ numberedBins 0 S = j ::ₘ numberedBins 0 W.E.blocks)
-      (outcome : Realizes n ((W.small.length+1) ::ₘ (W.large.length-1) ::ₘ lengths W.packing) ∨
-        ∃ Q, lengths Q = lengths W.packing ∧
-          Decomposes (relabelCycle (Equiv.swap u v) W.small ::ₘ W.large ::ₘ Q)) :
-      Realizes n ((a+1) ::ₘ (b-1) ::ₘ r) ∨ Nonempty (Placement H K a b r red (j ::ₘ Z)) := by
-    rcases outcome with done|⟨Q,len,hd⟩
-    · exact Or.inl (by simpa [W.lenSmall,W.lenLarge,W.lenPacking] using done)
-    rw [W.largeBins,cons_swap j i,cons_inj_right] at shift
-    rw [←shift]
-    exact Or.inr (W.refresh u v S ub vb word heads Q len hd)
+    Õ n ((a+1) ::ₘ (b-1) ::ₘ r) ∨ Nonempty (ö H K a b r red (j ::ₘ Z)) := by
+  have lenB := W.Ἣ
+  have size : W.E.ἥ.length = K.length := by simpa using Ὣ List.length W.Ἦ
+  have ᾗ := ň 0 W.E.ἥ i (by omega)
+  simp only [zero_add,W.ἰ,count_cons_self] at ᾗ
+  have pos : 0 < W.E.ἥ[i].2.length := by omega
+  have Ὄ (u v) (ᾙ : u ∈ Á W.὇) (ᾘ : v ∈ Á W.὇)
+      (S : Ὕ (ᾕ n × Ὕ (ᾕ n))) (A : Ä S = Ä W.E.ἥ)
+      (k : S.map Ὢ = (W.E.ἥ.map Ὢ).map (Equiv.swap u v))
+      (C : i ::ₘ È 0 S = j ::ₘ È 0 W.E.ἥ)
+      (D : Õ n ((W.὆.length+1) ::ₘ (W.὇.length-1) ::ₘ lengths W.ἱ) ∨
+        ∃ Q, lengths Q = lengths W.ἱ ∧
+          Ø (â (Equiv.swap u v) W.὆ ::ₘ W.὇ ::ₘ Q)) :
+      Õ n ((a+1) ::ₘ (b-1) ::ₘ r) ∨ Nonempty (ö H K a b r red (j ::ₘ Z)) := by
+    rcases D with U|⟨Q,ᾖ,ᾚ⟩
+    · exact Or.inl (by simpa [W.Ἢ,W.Ἣ,W.Ἤ] using U)
+    rw [W.ἰ,cons_swap j i,cons_inj_right] at C
+    rw [←C]
+    exact Or.inr (W.ὗ u v S ᾙ ᾘ A k Q ᾖ ᾚ)
   rcases adj with rfl|rfl
-  · obtain ⟨X,⟨p,L⟩,⟨u,M⟩,Y,row,sx⟩ := two_at W.E.blocks i (by omega)
-    have lpos : 0 < L.length := by
-      simpa [row,←sx,List.getElem_append_right] using pos
-    obtain ⟨v,L',eq⟩ := List.exists_cons_of_ne_nil (show L.reverse ≠ [] by simp; rintro rfl; simp at lpos)
-    have leq : L = L'.reverse ++ [v] := by simpa using congrArg List.reverse eq
+  · obtain ⟨X,⟨p,L⟩,⟨u,M⟩,Y,Ὃ,sx⟩ := Ὑ W.E.ἥ i (by omega)
+    have P : 0 < L.length := by
+      simpa [Ὃ,←sx,List.getElem_append_right] using pos
+    obtain ⟨v,V,eq⟩ := ὼ (show L.reverse ≠ [] by simp; rintro rfl; simp at P)
+    have leq : L = V.reverse ++ [v] := by simpa using Ὣ List.reverse eq
     subst L
-    have hu := (W.marked (u,M) (by simp [row])).1
-    have hv := (W.marked (p,L'.reverse ++ [v]) (by simp [row])).2 v (by simp)
-    obtain ⟨word,heads,out⟩ := slide_before_cut W.packing W.small W.large W.full
-      (by omega) W.E X Y p u v L'.reverse M row hu.1 hv.1
-    apply finish u v hu.2 hv.2 _ word heads _ out
-    simpa [zero_add,sx,row] using numbered_move 0 X Y p v u L'.reverse M
-  · obtain ⟨X,⟨p,L⟩,⟨u,M⟩,Y,row,sx⟩ := two_at W.E.blocks j (by omega)
-    have mpos : 0 < M.length := by simpa [row,←sx,List.getElem_append_right] using pos
-    obtain ⟨v,M,rfl⟩ := List.exists_cons_of_ne_nil (show M ≠ [] by rintro rfl; simp at mpos)
-    have hu := (W.marked (u,v::M) (by simp [row])).1
-    have hv := (W.marked (u,v::M) (by simp [row])).2 v (by simp)
-    obtain ⟨word,heads,out⟩ := slide_at_cut W.packing W.small W.large W.full
-      (by omega) W.E X Y p u v L M row hu.1 hv.1
-    apply finish u v hu.2 hv.2 _ word heads _ out
-    simpa [zero_add,sx,row] using (numbered_move 0 X Y p u v L M).symm
-
-end Placement
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-
-open Multiset SimpleGraph
-
+    have T := (W.὘ (u,M) (by simp [Ὃ])).1
+    have R := (W.὘ (p,V.reverse ++ [v]) (by simp [Ὃ])).2 v (by simp)
+    obtain ⟨A,k,G⟩ := ŷ W.ἱ W.὆ W.὇ W.full
+      (by omega) W.E X Y p u v V.reverse M Ὃ T.1 R.1
+    apply Ὄ u v T.2 R.2 _ A k _ G
+    simpa [zero_add,sx,Ὃ] using Ŕ 0 X Y p v u V.reverse M
+  · obtain ⟨X,⟨p,L⟩,⟨u,M⟩,Y,Ὃ,sx⟩ := Ὑ W.E.ἥ j (by omega)
+    have J : 0 < M.length := by simpa [Ὃ,←sx,List.getElem_append_right] using pos
+    obtain ⟨v,M,rfl⟩ := ὼ (show M ≠ [] by rintro rfl; simp at J)
+    have T := (W.὘ (u,v::M) (by simp [Ὃ])).1
+    have R := (W.὘ (u,v::M) (by simp [Ὃ])).2 v (by simp)
+    obtain ⟨A,k,G⟩ := Ϛ W.ἱ W.὆ W.὇ W.full
+      (by omega) W.E X Y p u v L M Ὃ T.1 R.1
+    apply Ὄ u v T.2 R.2 _ A k _ G
+    simpa [zero_add,sx,Ὃ] using (Ŕ 0 X Y p u v L M).symm
+end ö
+end
+section
 variable {s : ℕ}
-
-def withClosing {D : Type*} [DecidableEq D] (T : Finset D) (side : Bool) : Finset (D ⊕ Bool) :=
-  insert (.inr side) (T.map Function.Embedding.inl)
-
-private theorem oppositeClosing {D : Type*} [Fintype D] [DecidableEq D] (T : Finset D) :
-    Finset.univ \ withClosing T true = withClosing Tᶜ false := by
+def É {D : Type*} [ὡ D] (T : ὜ D) (h : ὠ) : ὜ (D ⊕ ὠ) :=
+  insert (.inr h) (T.map Function.Embedding.inl)
+lemma Φ {D : Type*} [ὢ D] [ὡ D] (T : ὜ D) :
+    Finset.univ \ É T true = É Tᶜ false := by
   ext i; cases i with
-  | inl e => simp [withClosing]
-  | inr b => cases b <;> simp [withClosing]
-
-private theorem closingEnds {D V : Type*} [DecidableEq D] [DecidableEq V]
-    (T : Finset D) (b : Bool) (l r : D ⊕ Bool → V) :
-    arcEnds (withClosing T b) l r =
-      {l (.inr b),r (.inr b)} + arcEnds T (l ∘ Sum.inl) (r ∘ Sum.inl) := by
-  simp [arcEnds,withClosing,Finset.sum_map]
-
-private theorem closingConnected {V : Type*} [DecidableEq V]
-    (x y : Fin s ⊕ Fin s → Option (Fin s)) (f : Option (Fin s) → V)
-    (cl cr : Bool → Option (Fin s)) (T : Finset (Fin s ⊕ Fin s)) (b : Bool)
-    (h : edgeConnected x y T) :
-    let l := f ∘ Sum.elim x cl
-    let r := f ∘ Sum.elim y cr
-    ∃ e₀ ∈ withClosing T b, ∀ e ∈ withClosing T b,
-      Relation.EqvGen (fun u v => ∃ i ∈ withClosing T b, l i = u ∧ r i = v) (l e₀) (l e) := by
+  | inl e => simp [É]
+  | inr b => cases b <;> simp [É]
+lemma Ι {D V : Type*} [ὡ D] [ὡ V]
+    (T : ὜ D) (b : ὠ) (l r : D ⊕ ὠ → V) :
+    Ö (É T b) l r =
+      {l (.inr b),r (.inr b)} + Ö T (l ∘ Sum.inl) (r ∘ Sum.inl) := by
+  simp [Ö,É,Finset.sum_map]
+lemma İ {V : Type*} [ὡ V]
+    (x y : ᾕ s ⊕ ᾕ s → Ὗ (ᾕ s)) (f : Ὗ (ᾕ s) → V)
+    (A C : ὠ → Ὗ (ᾕ s)) (T : ὜ (ᾕ s ⊕ ᾕ s)) (b : ὠ)
+    (h : Ó x y T) :
+    let l := f ∘ Ὤ x A
+    let r := f ∘ Ὤ y C
+    ∃ e₀ ∈ É T b, ∀ e ∈ É T b,
+      Ὡ (λ u v => ∃ i ∈ É T b, l i = u ∧ r i = v) (l e₀) (l e) := by
   intro l r
-  let rel := fun u v => ∃ i ∈ withClosing T b, l i = u ∧ r i = v
-  have lift (a d) (path : Relation.EqvGen (fun u v => ∃ i ∈ T, x i = u ∧ y i = v) a d) :
-      Relation.EqvGen rel (f a) (f d) := by
-    induction path with
-    | rel u v step =>
-      obtain ⟨i,mem,rfl,rfl⟩ := step
-      exact .rel _ _ ⟨.inl i,by simp [withClosing,mem],rfl,rfl⟩
+  let rel := λ u v => ∃ i ∈ É T b, l i = u ∧ r i = v
+  have g (a d) (q : Ὡ (λ u v => ∃ i ∈ T, x i = u ∧ y i = v) a d) :
+      Ὡ rel (f a) (f d) := by
+    induction q with
+    | rel u v k =>
+      obtain ⟨i,mem,rfl,rfl⟩ := k
+      exact .rel _ _ ⟨.inl i,by simp [É,mem],rfl,rfl⟩
     | refl => exact .refl _
-    | symm _ _ _ ih => exact .symm _ _ ih
-    | trans _ _ _ _ _ ih jh => exact .trans _ _ _ ih jh
-  refine ⟨.inr b,Finset.mem_insert_self ..,fun e _ => ?_⟩
-  exact .trans _ _ _ (.symm _ _ (lift _ _ (h (cl b)))) (lift _ _ (h (Sum.elim x cl e)))
-
-theorem read_exchanged_paths {V : Type*} [Fintype V] [DecidableEq V]
-    (x y : Fin s ⊕ Fin s → Option (Fin s)) (f : Option (Fin s) → V)
-    (cl cr : Bool → Option (Fin s)) (T initial : Finset (Fin s ⊕ Fin s))
-    (degree : endpointDegrees x y T = endpointDegrees x y initial)
-    (conn : edgeConnected x y T) (other : edgeConnected x y Tᶜ)
-    (L : (Fin s ⊕ Fin s) ⊕ Bool → List V) (J : Multiset V) (ndJ : J.Nodup)
-    (P : Family V) :
-    let l := f ∘ Sum.elim x cl
-    let r := f ∘ Sum.elim y cr
-    let U := withClosing T true
-    arcEnds Finset.univ l r = (J+J)+(J+J) →
-    arcEnds (withClosing initial true) l r = J+J →
-    (arcInterior Finset.univ L).Nodup → Disjoint J (arcInterior Finset.univ L) →
-    covered P + arcEdges Finset.univ l r L ∈ offMatch V →
-    ∃ C : Family V, covered C ∈ offMatch V ∧ C.map SimpleGraph.Cycle.length =
-      (∑ e ∈ U, ((L e).length+1)) ::ₘ (∑ e ∈ withClosing Tᶜ false, ((L e).length+1)) ::ₘ
-        P.map SimpleGraph.Cycle.length := by
-  intro l r U total blue ndL priv full
-  have newBlue : arcEnds U l r = J+J := by
-    rw [←blue,closingEnds,closingEnds]
-    exact congrArg (_ + ·) (arcEnds_exchange x y f T initial degree)
-  have opp : Finset.univ \ U = withClosing Tᶜ false := oppositeClosing T
-  rw [←opp]
-  apply reassemble_two_colors Finset.univ U (Finset.subset_univ _) l r L J ndJ
-    total newBlue ndL priv P full
+    | symm _ _ _ z => exact .symm _ _ z
+    | trans _ _ _ _ _ z B => exact .trans _ _ _ z B
+  refine ⟨.inr b,Finset.mem_insert_self ..,λ e _ => ?_⟩
+  exact .trans _ _ _ (.symm _ _ (g _ _ (h (A b)))) (g _ _ (h (Ὤ x A e)))
+lemma ō {V : Type*} [ὢ V] [ὡ V]
+    (x y : ᾕ s ⊕ ᾕ s → Ὗ (ᾕ s)) (f : Ὗ (ᾕ s) → V)
+    (S R : ὠ → Ὗ (ᾕ s)) (T k : ὜ (ᾕ s ⊕ ᾕ s))
+    (degree : Ç x y T = Ç x y k)
+    (H : Ó x y T) (A : Ó x y Tᶜ)
+    (L : (ᾕ s ⊕ ᾕ s) ⊕ ὠ → Ὕ V) (J : Ὓ V) (Q : J.Nodup)
+    (P : Ì V) :
+    let l := f ∘ Ὤ x S
+    let r := f ∘ Ὤ y R
+    let U := É T true
+    Ö Finset.univ l r = (J+J)+(J+J) →
+    Ö (É k true) l r = J+J →
+    (à Finset.univ L).Nodup → Disjoint J (à Finset.univ L) →
+    Â P + Þ Finset.univ l r L ∈ Æ V →
+    ∃ C : Ì V, Â C ∈ Æ V ∧ C.map ὦ =
+      (∑ e ∈ U, ((L e).length+1)) ::ₘ (∑ e ∈ É Tᶜ false, ((L e).length+1)) ::ₘ
+        P.map ὦ := by
+  intro l r U z K M E full
+  have q : Ö U l r = J+J := by
+    rw [←K,Ι,Ι]
+    exact Ὣ (_ + ·) (Μ x y f T k degree)
+  have G : Finset.univ \ U = É Tᶜ false := Φ T
+  rw [←G]
+  apply Ł Finset.univ U (Finset.subset_univ _) l r L J Q
+    z q M E P full
   intro W h
-  simp [opp] at h
+  simp [G] at h
   rcases h with rfl|rfl
-  · exact closingConnected x y f cl cr T true conn
-  · exact closingConnected x y f cl cr Tᶜ false other
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-open Multiset SimpleGraph
-
+  · exact İ x y f S R T true H
+  · exact İ x y f S R Tᶜ false A
+end
+section
 variable {s : ℕ}
-
-abbrev ArcKey (s : ℕ) := (Fin s ⊕ Fin s) ⊕ Bool
-
-def arcField {α : Type*} (A B : Fin (s+1) → α) : ArcKey s → α
+abbrev ţ (s : ℕ) := (ᾕ s ⊕ ᾕ s) ⊕ ὠ
+def ë {α : Type*} (A B : ᾕ (s+1) → α) : ţ s → α
   | .inl (.inl i) => A i.castSucc
   | .inl (.inr i) => B i.castSucc
-  | .inr false => A (Fin.last s)
-  | .inr true => B (Fin.last s)
-
-theorem sum_arcField {α : Type*} [AddCommMonoid α] (A B : Fin (s+1) → α) :
-    (∑ e, arcField A B e) = (∑ i, A i) + ∑ i, B i := by
+  | .inr false => A (Ὥ s)
+  | .inr true => B (Ὥ s)
+lemma Ē {α : Type*} [AddCommMonoid α] (A B : ᾕ (s+1) → α) :
+    (∑ e, ë A B e) = (∑ i, A i) + ∑ i, B i := by
   rw [Fintype.sum_sum_type,Fintype.sum_sum_type,Fintype.sum_bool,
     Fin.sum_univ_castSucc A,Fin.sum_univ_castSucc B]
-  simp only [arcField]
-  ac_rfl
-
-private theorem sum_chosen (T : Finset (Fin s ⊕ Fin s)) (R B : Fin (s+1) → ℕ) :
-    ∑ e ∈ withClosing T true, arcField R B e =
-      (∑ i ∈ selectedBins T Sum.inl, R i) +
-        ∑ i ∈ insert (Fin.last s) (selectedBins T Sum.inr), B i := by
-  classical
-  have missing : Fin.last s ∉ selectedBins T Sum.inr := by
+  simp only [ë]
+  abel
+lemma Ϩ (T : ὜ (ᾕ s ⊕ ᾕ s)) (R B : ᾕ (s+1) → ℕ) :
+    ∑ e ∈ É T true, ë R B e =
+      (∑ i ∈ æ T Sum.inl, R i) +
+        ∑ i ∈ insert (Ὥ s) (æ T Sum.inr), B i := by
+  have z : Ὥ s ∉ æ T Sum.inr := by
     rintro h
     obtain ⟨i,_,e⟩ := Finset.mem_image.mp h
     exact Fin.castSucc_ne_last i e
-  rw [Finset.sum_insert missing]
-  have separate : (Sum.inr true : ArcKey s) ∉ T.map Function.Embedding.inl := by simp
-  simp only [selectedBins,Finset.sum_image (fun a _ b _ h => Fin.castSucc_injective _ h),
-    withClosing,Finset.sum_insert separate,Finset.sum_map,Function.Embedding.inl_apply,
-    Finset.sum_filter]
-  have split : (∑ e ∈ T, arcField R B (.inl e)) =
-      (∑ i : Fin s, if Sum.inl i ∈ T then R i.castSucc else 0) +
-       ∑ i : Fin s, if Sum.inr i ∈ T then B i.castSucc else 0 := by
-    classical
-    rw [←Finset.sum_filter,←Finset.sum_filter]
-    have eq : T = (Finset.univ.filter (fun e : Fin s ⊕ Fin s => e ∈ T)) := by ext; simp
-    conv_lhs => rw [eq,Finset.sum_filter,Fintype.sum_sum_type]
-    simp [Finset.sum_filter,arcField]
+  rw [὿ z]
+  have k : (Sum.inr true : ţ s) ∉ T.map Function.Embedding.inl := by simp
+  simp only [æ,Finset.sum_image (λ a _ b _ h => Fin.castSucc_injective _ h),
+    É,὿ k,Finset.sum_map,Function.Embedding.inl_apply,
+    ᾁ]
+  have split : (∑ e ∈ T, ë R B (.inl e)) =
+      (∑ i : ᾕ s, if Sum.inl i ∈ T then R i.castSucc else 0) +
+       ∑ i : ᾕ s, if Sum.inr i ∈ T then B i.castSucc else 0 := by
+    rw [←ᾁ,←ᾁ]
+    have eq : T = (Finset.univ.filter (λ e : ᾕ s ⊕ ᾕ s => e ∈ T)) := by ext; simp
+    conv_lhs => rw [eq,ᾁ,Fintype.sum_sum_type]
+    simp [ᾁ,ë]
   rw [split]
   change B _ + _ = _
-  omega
-
-theorem selected_private_count (T : Finset (Fin s ⊕ Fin s))
-    (red blue : Multiset (Fin (s+1))) :
-    ∑ e ∈ withClosing T true, arcField (fun i => red.count i) (fun i => blue.count i) e =
-      (red.filter (· ∈ selectedBins T Sum.inl)).card +
-      (blue.filter (· ∈ insert (Fin.last s) (selectedBins T Sum.inr))).card := by
-  rw [sum_chosen]
-  have count (U : Finset (Fin (s+1))) (Z : Multiset (Fin (s+1))) :
+  abel
+lemma ĸ (T : ὜ (ᾕ s ⊕ ᾕ s))
+    (k j : Ὓ (ᾕ (s+1))) :
+    ∑ e ∈ É T true, ë (λ i => k.count i) (λ i => j.count i) e =
+      (k.filter (· ∈ æ T Sum.inl)).card +
+      (j.filter (· ∈ insert (Ὥ s) (æ T Sum.inr))).card := by
+  rw [Ϩ]
+  have count (U : ὜ (ᾕ (s+1))) (Z : Ὓ (ᾕ (s+1))) :
       ∑ i ∈ U, Z.count i = (Z.filter (· ∈ U)).card := by
-    induction Z using Multiset.induction_on with
+    induction Z using ί with
     | empty => simp
-    | cons v Z ih =>
-      by_cases h : v ∈ U <;> simp [count_cons,Finset.sum_add_distrib,ih,h]
+    | cons v Z q =>
+      by_cases h : v ∈ U <;> simp [count_cons,ᾀ,q,h]
   rw [count,count]
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch
-open SimpleGraph Multiset
-
-variable {s : ℕ} {V : Type*} [DecidableEq V] [Fintype V]
-
-private theorem field_map {α β : Type*} (f : α → β) (A B : Fin (s+1) → α) (e : ArcKey s) :
-    f (arcField A B e) = arcField (f ∘ A) (f ∘ B) e := by
+end
+section
+variable {s : ℕ} {V : Type*} [ὡ V] [ὢ V]
+lemma ϶ {α β : Type*} (f : α → β) (A B : ᾕ (s+1) → α) (e : ţ s) :
+    f (ë A B e) = ë (f ∘ A) (f ∘ B) e := by
   rcases e with (i|i)|b
   · rfl
   · rfl
   · cases b <;> rfl
-
-private theorem path_sum {α : Type*} [AddCommMonoid α] (B : Fin (s+1) → α) (A : Fin (s+1) → α) :
-    ∑ e ∈ withClosing (Finset.univ.map (Function.Embedding.inr (α := Fin s) (β := Fin s))) true,
-      arcField A B e = ∑ i, B i := by
-  let T := Finset.univ.map (Function.Embedding.inr (α := Fin s) (β := Fin s))
-  have sep : (Sum.inr true : ArcKey s) ∉ T.map Function.Embedding.inl := by simp
-  change ∑ e ∈ withClosing T true, _ = _
-  rw [withClosing,Finset.sum_insert sep,Finset.sum_map,Fin.sum_univ_castSucc B]
+lemma ἁ {α : Type*} [AddCommMonoid α] (B : ᾕ (s+1) → α) (A : ᾕ (s+1) → α) :
+    ∑ e ∈ É (Finset.univ.map (ὰ (α := ᾕ s) (β := ᾕ s))) true,
+      ë A B e = ∑ i, B i := by
+  let T := Finset.univ.map (ὰ (α := ᾕ s) (β := ᾕ s))
+  have j : (Sum.inr true : ţ s) ∉ T.map Function.Embedding.inl := by simp
+  change ∑ e ∈ É T true, _ = _
+  rw [É,὿ j,Finset.sum_map,Fin.sum_univ_castSucc B]
   unfold T
   rw [Finset.sum_map]
-  simp [arcField,add_comm]
-
-theorem realize_orders (A B : Fin (s+1) ≃ Option (Fin s)) (f : Option (Fin s) → V)
-    (red blue : Multiset (Fin (s+1))) (R S : Fin (s+1) → List V)
-    (sizeR : ∀ i, (R i).length = red.count i) (sizeS : ∀ i, (S i).length = blue.count i)
-    (J : Multiset V) (ndJ : J.Nodup)
-    (dA : (∑ i, ({f (A i),f (A (finRotate _ i))} : Multiset V)) = J+J)
-    (dB : (∑ i, ({f (B i),f (B (finRotate _ i))} : Multiset V)) = J+J)
-    (intND : ((∑ i, (R i : Multiset V)) + ∑ i, (S i : Multiset V)).Nodup)
-    (priv : Disjoint J ((∑ i, (R i : Multiset V)) + ∑ i, (S i : Multiset V)))
-    (P : Family V)
-    (full : covered P + ((∑ i, route (f (A i)) (R i) (f (A (finRotate _ i)))) +
-      ∑ i, route (f (B i)) (S i) (f (B (finRotate _ i)))) ∈ offMatch V) :
-    let x : Fin s ⊕ Fin s → Option (Fin s) := Sum.elim (fun i => A i.castSucc) (fun i => B i.castSucc)
-    let y : Fin s ⊕ Fin s → Option (Fin s) := Sum.elim (fun i => A i.succ) (fun i => B i.succ)
-    let initial := Finset.univ.map (Function.Embedding.inr (α := Fin s) (β := Fin s))
-    ∀ T, endpointDegrees x y T = endpointDegrees x y initial →
-      edgeConnected x y T → edgeConnected x y Tᶜ →
-      (red.filter (· ∈ selectedBins T Sum.inl)).card +
-        (blue.filter (· ∈ insert (Fin.last s) (selectedBins T Sum.inr))).card = red.card+1 →
-      ∃ C : Family V, covered C ∈ offMatch V ∧ C.map SimpleGraph.Cycle.length =
-        ((s+1)+red.card+1) ::ₘ ((s+1)+blue.card-1) ::ₘ P.map SimpleGraph.Cycle.length := by
-  intro x y initial T degree conn other counts
-  let cl := fun b : Bool => if b then B (Fin.last s) else A (Fin.last s)
-  let cr := fun b : Bool => if b then B 0 else A 0
-  let l := f ∘ Sum.elim x cl
-  let r := f ∘ Sum.elim y cr
-  let L := arcField R S
-  let endsA := fun i => ({f (A i),f (A (finRotate _ i))} : Multiset V)
-  let endsB := fun i => ({f (B i),f (B (finRotate _ i))} : Multiset V)
-  have calcFields {α} (g : V → List V → V → α) (i : ArcKey s) :
-      g (l i) (L i) (r i) = arcField (fun i => g (f (A i)) (R i) (f (A (finRotate _ i))))
-        (fun i => g (f (B i)) (S i) (f (B (finRotate _ i)))) i := by
+  simp [ë,add_comm]
+lemma μ (A B : ᾕ (s+1) ≃ Ὗ (ᾕ s)) (f : Ὗ (ᾕ s) → V)
+    (Q K : Ὓ (ᾕ (s+1))) (R S : ᾕ (s+1) → Ὕ V)
+    (Y : ∀ i, (R i).length = Q.count i) (X : ∀ i, (S i).length = K.count i)
+    (J : Ὓ V) (ᾦ : J.Nodup)
+    (ᾫ : (∑ i, ({f (A i),f (A (Ὧ _ i))} : Ὓ V)) = J+J)
+    (ᾩ : (∑ i, ({f (B i),f (B (Ὧ _ i))} : Ὓ V)) = J+J)
+    (ᾠ : ((∑ i, (R i : Ὓ V)) + ∑ i, (S i : Ὓ V)).Nodup)
+    (ᾡ : Disjoint J ((∑ i, (R i : Ὓ V)) + ∑ i, (S i : Ὓ V)))
+    (P : Ì V)
+    (full : Â P + ((∑ i, À (f (A i)) (R i) (f (A (Ὧ _ i)))) +
+      ∑ i, À (f (B i)) (S i) (f (B (Ὧ _ i)))) ∈ Æ V) :
+    let x : ᾕ s ⊕ ᾕ s → Ὗ (ᾕ s) := Ὤ (λ i => A i.castSucc) (λ i => B i.castSucc)
+    let y : ᾕ s ⊕ ᾕ s → Ὗ (ᾕ s) := Ὤ (λ i => A i.succ) (λ i => B i.succ)
+    let G := Finset.univ.map (ὰ (α := ᾕ s) (β := ᾕ s))
+    ∀ T, Ç x y T = Ç x y G →
+      Ó x y T → Ó x y Tᶜ →
+      (Q.filter (· ∈ æ T Sum.inl)).card +
+        (K.filter (· ∈ insert (Ὥ s) (æ T Sum.inr))).card = Q.card+1 →
+      ∃ C : Ì V, Â C ∈ Æ V ∧ C.map ὦ =
+        ((s+1)+Q.card+1) ::ₘ ((s+1)+K.card-1) ::ₘ P.map ὦ := by
+  intro x y G T degree ᾣ ᾟ ᾚ
+  let ᾨ := λ b : ὠ => if b then B (Ὥ s) else A (Ὥ s)
+  let ᾧ := λ b : ὠ => if b then B 0 else A 0
+  let l := f ∘ Ὤ x ᾨ
+  let r := f ∘ Ὤ y ᾧ
+  let L := ë R S
+  let ᾗ := λ i => ({f (A i),f (A (Ὧ _ i))} : Ὓ V)
+  let ᾖ := λ i => ({f (B i),f (B (Ὧ _ i))} : Ὓ V)
+  have H {α} (g : V → Ὕ V → V → α) (i : ţ s) :
+      g (l i) (L i) (r i) = ë (λ i => g (f (A i)) (R i) (f (A (Ὧ _ i))))
+        (λ i => g (f (B i)) (S i) (f (B (Ὧ _ i)))) i := by
     rcases i with (i|i)|b
-    · change _ = g _ _ (f (A (finRotate _ i.castSucc)))
-      rw [show finRotate (s+1) i.castSucc = i.succ from finRotate_of_lt i.isLt]; rfl
-    · change _ = g _ _ (f (B (finRotate _ i.castSucc)))
-      rw [show finRotate (s+1) i.castSucc = i.succ from finRotate_of_lt i.isLt]; rfl
-    · cases b <;> simp [l,r,x,y,cl,cr,L,arcField]
-  have ends (i) : ({l i,r i} : Multiset V) = arcField endsA endsB i :=
-    calcFields (fun a _ b => ({a,b} : Multiset V)) i
-  have allEnds : arcEnds Finset.univ l r = (J+J)+(J+J) := by
-    simp only [arcEnds,ends,sum_arcField,dA,dB,endsA,endsB]
-  have original : arcEnds (withClosing initial true) l r = J+J := by
-    simp only [arcEnds,ends,initial,path_sum]; exact dB
-  have ints : arcInterior Finset.univ L = (∑ i, (R i : Multiset V)) + ∑ i, (S i : Multiset V) := by
-    simp only [arcInterior,L,field_map (fun q : List V => (q : Multiset V)),sum_arcField,Function.comp_def]
-  have packed : covered P + arcEdges Finset.univ l r L ∈ offMatch V := by
-    simp only [arcEdges,calcFields route,sum_arcField]; exact full
-  obtain ⟨C,hC,hLen⟩ := read_exchanged_paths x y f cl cr T initial degree conn other
-    L J ndJ P allEnds original (ints ▸ intND) (ints ▸ priv) packed
-  have ucard : (withClosing T true).card = s+1 := by
-    have h := endpointDegrees_sum x y T
-    rw [degree,endpointDegrees_sum] at h
-    simp [initial] at h
-    simp [withClosing,h]
-  have size (i) : (L i).length = arcField (fun i => red.count i) (fun i => blue.count i) i := by
+    · change _ = g _ _ (f (A (Ὧ _ i.castSucc)))
+      rw [show Ὧ (s+1) i.castSucc = i.succ from finRotate_of_lt i.isLt]; rfl
+    · change _ = g _ _ (f (B (Ὧ _ i.castSucc)))
+      rw [show Ὧ (s+1) i.castSucc = i.succ from finRotate_of_lt i.isLt]; rfl
+    · cases b <;> simp [l,r,x,y,ᾨ,ᾧ,L,ë]
+  have ᾝ (i) : ({l i,r i} : Ὓ V) = ë ᾗ ᾖ i :=
+    H (λ a _ b => ({a,b} : Ὓ V)) i
+  have ᾘ : Ö Finset.univ l r = (J+J)+(J+J) := by
+    simp only [Ö,ᾝ,Ē,ᾫ,ᾩ,ᾗ,ᾖ]
+  have W : Ö (É G true) l r = J+J := by
+    simp only [Ö,ᾝ,G,ἁ]; exact ᾩ
+  have ᾜ : à Finset.univ L = (∑ i, (R i : Ὓ V)) + ∑ i, (S i : Ὓ V) := by
+    simp only [à,L,϶ (λ q : Ὕ V => (q : Ὓ V)),Ē,ᾑ]
+  have ᾙ : Â P + Þ Finset.univ l r L ∈ Æ V := by
+    simp only [Þ,H À,Ē]; exact full
+  obtain ⟨C,ᾪ,ᾢ⟩ := ō x y f ᾨ ᾧ T G degree ᾣ ᾟ
+    L J ᾦ P ᾘ W (ᾜ ▸ ᾠ) (ᾜ ▸ ᾡ) ᾙ
+  have ᾞ : (É T true).card = s+1 := by
+    have h := ò x y T
+    rw [degree,ò] at h
+    simp [G] at h
+    simp [É,h]
+  have ᾛ (i) : (L i).length = ë (λ i => Q.count i) (λ i => K.count i) i := by
     rcases i with (i|i)|b
-    · exact sizeR _
-    · exact sizeS _
+    · exact Y _
+    · exact X _
     · cases b
-      · exact sizeR _
-      · exact sizeS _
-  have sumCount (Z : Multiset (Fin (s+1))) : (∑ i, Z.count i) = Z.card :=
-    Multiset.sum_count_eq_card (fun i _ => Finset.mem_univ i)
-  have first : (∑ e ∈ withClosing T true, ((L e).length+1)) = (s+1)+red.card+1 := by
-    simp only [Finset.sum_add_distrib,size,selected_private_count,counts,Finset.sum_const,
-      nsmul_eq_mul,mul_one,ucard,Nat.cast_id]
+      · exact Y _
+      · exact X _
+  have U (Z : Ὓ (ᾕ (s+1))) : (∑ i, Z.count i) = Z.card :=
+    Multiset.sum_count_eq_card (λ i _ => Finset.mem_univ i)
+  have first : (∑ e ∈ É T true, ((L e).length+1)) = (s+1)+Q.card+1 := by
+    simp only [ᾀ,ᾛ,ĸ,ᾚ,Finset.sum_const,
+      nsmul_eq_mul,mul_one,ᾞ,Nat.cast_id]
     omega
-  have all : (∑ e, ((L e).length+1)) = (s+1+red.card)+(s+1+blue.card) := by
-    simp only [Finset.sum_add_distrib,size,sum_arcField,Finset.sum_const,Finset.card_univ,
+  have all : (∑ e, ((L e).length+1)) = (s+1+Q.card)+(s+1+K.card) := by
+    simp only [ᾀ,ᾛ,Ē,Finset.sum_const,Finset.card_univ,
       Fintype.card_sum,Fintype.card_fin,Fintype.card_bool,nsmul_eq_mul,mul_one,
-      sumCount,ArcKey,Nat.cast_id]
+      U,ţ,Nat.cast_id]
     omega
-  have opp : Finset.univ \ withClosing T true = withClosing Tᶜ false := by
+  have ᾥ : Finset.univ \ É T true = É Tᶜ false := by
     ext i; rcases i with i|b
-    · simp [withClosing]
-    · cases b <;> simp [withClosing]
-  have tot := Finset.sum_sdiff (s₁ := withClosing T true) (s₂ := Finset.univ)
-    (f := fun e => (L e).length+1) (Finset.subset_univ _)
-  rw [opp,first,all] at tot
-  refine ⟨C,hC,?_⟩
-  rw [hLen,first,show (∑ e ∈ withClosing Tᶜ false, ((L e).length+1)) = (s+1)+blue.card-1 by omega]
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachSwitch.CycleBlocks
-
-open SimpleGraph Multiset OMA.AlspachTransfer
-
-variable {n s : ℕ} {C : KCycle n} {J : Finset (Fin n)} (D : CycleBlocks C J)
-
-def row (h : D.blocks.length = s+1) (i : Fin (s+1)) : Fin n × List (Fin n) :=
-  D.blocks.get (Fin.cast h.symm i)
-
-theorem row_ofFn (h : D.blocks.length = s+1) : List.ofFn (D.row h) = D.blocks := by
+    · simp [É]
+    · cases b <;> simp [É]
+  have ᾤ := Finset.sum_sdiff (s₁ := É T true) (s₂ := Finset.univ)
+    (f := λ e => (L e).length+1) (Finset.subset_univ _)
+  rw [ᾥ,first,all] at ᾤ
+  refine ⟨C,ᾪ,?_⟩
+  rw [ᾢ,first,show (∑ e ∈ É Tᶜ false, ((L e).length+1)) = (s+1)+K.card-1 by omega]
+end
+namespace Ê
+variable {n s : ℕ} {C : Ë n} {J : ὜ (ᾕ n)} (D : Ê C J)
+def Ὃ (h : D.ἥ.length = s+1) (i : ᾕ (s+1)) : ᾕ n × Ὕ (ᾕ n) :=
+  D.ἥ.get (Ὦ h.symm i)
+lemma Ἴ (h : D.ἥ.length = s+1) : List.ofFn (D.Ὃ h) = D.ἥ := by
   apply List.ext_getElem (by simp [h])
   intro i hi hi'
   rw [List.getElem_ofFn]; rfl
-
-theorem row_edges (h : D.blocks.length = s+1) :
-    (C.edges : Multiset _) = ∑ i, route (D.row h i).1 (D.row h i).2
-      (D.row h (finRotate (s+1) i)).1 := by
-  rw [D.edges_by_block,← (finCongr h.symm).sum_comp]
+lemma Ἵ (h : D.ἥ.length = s+1) :
+    (C.edges : Ὓ _) = ∑ i, À (D.Ὃ h i).1 (D.Ὃ h i).2
+      (D.Ὃ h (Ὧ (s+1) i)).1 := by
+  rw [D.ὑ,← (finCongr h.symm).sum_comp]
   apply Finset.sum_congr rfl
   intro i _
   congr 1
   induction i using Fin.lastCases with
   | last =>
     rw [finRotate_last]
-    have none : D.blocks[s+1]? = none := List.getElem?_eq_none (by omega)
-    change (D.blocks[s+1]?).elim D.first Prod.fst = _
+    have none : D.ἥ[s+1]? = none := List.getElem?_eq_none (by omega)
+    change (D.ἥ[s+1]?).elim D.first Ὢ = _
     rw [none]
     rfl
   | cast i =>
-    rw [show finRotate (s+1) i.castSucc = i.succ from finRotate_of_lt i.isLt]
-    change (D.blocks[i.val+1]?).elim D.first Prod.fst = _
+    rw [show Ὧ (s+1) i.castSucc = i.succ from finRotate_of_lt i.isLt]
+    change (D.ἥ[i.val+1]?).elim D.first Ὢ = _
     rw [List.getElem?_eq_getElem (by have := i.isLt; omega)]
     rfl
-
-theorem row_private (h : D.blocks.length = s+1) :
-    ∑ i : Fin (s+1), ((D.row h i).2 : Multiset (Fin n)) = (D.privateWord : Multiset (Fin n)) := by
-  let inner := fun p : Fin n × List (Fin n) => (p.2 : Multiset (Fin n))
-  have flat (S : List (Fin n × List (Fin n))) :
-      (S.map inner).sum = (S.flatMap Prod.snd : Multiset (Fin n)) := by
+lemma Ἶ (h : D.ἥ.length = s+1) :
+    ∑ i : ᾕ (s+1), ((D.Ὃ h i).2 : Ὓ (ᾕ n)) = (D.὎ : Ὓ (ᾕ n)) := by
+  let Ă := λ p : ᾕ n × Ὕ (ᾕ n) => (p.2 : Ὓ (ᾕ n))
+  have j (S : Ὕ (ᾕ n × Ὕ (ᾕ n))) :
+      (S.map Ă).sum = (S.flatMap Prod.snd : Ὓ (ᾕ n)) := by
     induction S with
     | nil => rfl
-    | cons p S ih => simp [inner] at ih ⊢; rw [ih]; rfl
-  calc _ = ((List.ofFn (D.row h)).map inner).sum := by rw [List.map_ofFn,List.sum_ofFn]; rfl
-       _ = _ := by rw [D.row_ofFn h,flat]; rfl
-
-private theorem numbered_sum {V : Type*} (S : List (V × List V)) (k : ℕ) :
-    numberedBins k S = ∑ i : Fin S.length, replicate (S.get i).2.length (k+i.val) := by
+    | cons p S k => simp [Ă] at k ⊢; rw [k]; rfl
+  calc _ = ((List.ofFn (D.Ὃ h)).map Ă).sum := by rw [List.map_ofFn,List.sum_ofFn]; rfl
+       _ = _ := by rw [D.Ἴ h,j]; rfl
+lemma Ἷ {V : Type*} (S : Ὕ (V × Ὕ V)) (k : ℕ) :
+    È k S = ∑ i : ᾕ S.length, replicate (S.get i).2.length (k+i.val) := by
   induction S generalizing k with
-  | nil => simp [numberedBins]
-  | cons p S ih =>
-    change _ = ∑ i : Fin (S.length+1), _
+  | nil => simp [È]
+  | cons p S j =>
+    change _ = ∑ i : ᾕ (S.length+1), _
     rw [Fin.sum_univ_succ]
-    simp only [numberedBins,ih,Fin.val_zero,add_zero,List.get_eq_getElem,
+    simp only [È,j,Fin.val_zero,add_zero,List.get_eq_getElem,
       List.getElem_cons_zero,Fin.val_succ,List.getElem_cons_succ]
     congr 1
     apply Finset.sum_congr rfl
     intro i _
     congr 1; omega
-
-theorem numbered_from_bins (h : D.blocks.length = s+1) :
-    numberedBins 0 D.blocks = (D.bins.map (Fin.cast h)).map Fin.val := by
-  rw [numbered_sum,Multiset.map_map]
-  simp only [bins,Multiset.map_bind,Multiset.map_replicate,zero_add,Function.comp_apply,Fin.val_cast]
+lemma ὀ (h : D.ἥ.length = s+1) :
+    È 0 D.ἥ = (D.ὔ.map (Ὦ h)).map Fin.val := by
+  rw [Ἷ,Multiset.map_map]
+  simp only [ὔ,Multiset.map_bind,Multiset.map_replicate,zero_add,Function.comp_apply,Fin.val_cast]
   rfl
-
-theorem row_degrees (h : D.blocks.length = s+1) (sub : J ⊆ vertices C) :
-    (∑ i, ({(D.row h i).1,(D.row h (finRotate _ i)).1} : Multiset (Fin n))) = J.val+J.val := by
-  let F := (finCongr h.symm).trans (D.order sub)
-  have first : (∑ i, ({(D.row h i).1} : Multiset (Fin n))) = J.val := by
-    change ∑ i, ({(F i).val} : Multiset (Fin n)) = J.val
-    rw [F.sum_comp (fun j : J => ({j.val} : Multiset (Fin n))),Finset.sum_coe_sort]
-    induction J using Finset.induction with
+lemma ὁ (h : D.ἥ.length = s+1) (sub : J ⊆ Á C) :
+    (∑ i, ({(D.Ὃ h i).1,(D.Ὃ h (Ὧ _ i)).1} : Ὓ (ᾕ n))) = J.val+J.val := by
+  let F := (finCongr h.symm).trans (D.ὖ sub)
+  have first : (∑ i, ({(D.Ὃ h i).1} : Ὓ (ᾕ n))) = J.val := by
+    change ∑ i, ({(F i).val} : Ὓ (ᾕ n)) = J.val
+    rw [F.sum_comp (λ j : J => ({j.val} : Ὓ (ᾕ n))),Finset.sum_coe_sort]
+    induction J using ᾄ with
     | empty => simp
-    | insert v J hv ih => simp [hv]
-  have pair (i) : ({(D.row h i).1,(D.row h (finRotate _ i)).1} : Multiset (Fin n)) =
-      {(D.row h i).1} + {(D.row h (finRotate _ i)).1} := (singleton_add ..).symm
-  simp only [pair,Finset.sum_add_distrib,Equiv.sum_comp (finRotate (s+1)) (fun i => ({(D.row h i).1} : Multiset _)),first]
-
-theorem row_lengths (h : D.blocks.length = s+1)
-    (Z : Multiset (Fin (s+1))) (eq : numberedBins 0 D.blocks = Z.map Fin.val) (i : Fin (s+1)) :
-    (D.row h i).2.length = Z.count i := by
-  have c := numbered_count 0 D.blocks i.val (by have := i.isLt; omega)
+    | insert v J k ih => simp [k]
+  have pair (i) : ({(D.Ὃ h i).1,(D.Ὃ h (Ὧ _ i)).1} : Ὓ (ᾕ n)) =
+      {(D.Ὃ h i).1} + {(D.Ὃ h (Ὧ _ i)).1} := (singleton_add ..).symm
+  simp only [pair,ᾀ,Equiv.sum_comp (Ὧ (s+1)) (λ i => ({(D.Ὃ h i).1} : Ὓ _)),first]
+lemma ὂ (h : D.ἥ.length = s+1)
+    (Z : Ὓ (ᾕ (s+1))) (eq : È 0 D.ἥ = Z.map Fin.val) (i : ᾕ (s+1)) :
+    (D.Ὃ h i).2.length = Z.count i := by
+  have c := ň 0 D.ἥ i.val (by have := i.isLt; omega)
   rw [eq,zero_add,count_map_eq_count' Fin.val Z Fin.val_injective] at c
   exact c.symm
-
-end OMA.AlspachSwitch.CycleBlocks
-
-namespace OMA.AlspachSwitch
-
-open Multiset SimpleGraph AlspachConjecture OMA.AlspachTransfer
-
-private theorem mapped_head {n s : ℕ} {U V : KCycle n} {I J : Finset (Fin n)}
-    (D : CycleBlocks U I) (E : CycleBlocks V J) (d : D.blocks.length = s+1)
-    (e : E.blocks.length = s+1) (f : Equiv.Perm (Fin n))
-    (h : E.blocks.map Prod.fst = (D.blocks.map Prod.fst).map f) (i : Fin (s+1)) :
-    (E.row e i).1 = f (D.row d i).1 := by
-  have eq := congrArg (fun l : List (Fin n) => l[i.val]?) h
-  simpa [CycleBlocks.row,List.get_eq_getElem,
-    List.getElem?_eq_getElem (show i.val < D.blocks.length by omega),
-    List.getElem?_eq_getElem (show i.val < E.blocks.length by omega)] using eq
-
-theorem equalise_cycles {n} (P : Family (Fin n)) (A B : KCycle n)
-    (hd : Decomposes (A ::ₘ B ::ₘ P)) (gap : A.length+2 ≤ B.length)
-    (hit : 2 ≤ (vertices A ∩ vertices B).card) :
-    Realizes n ((A.length+1) ::ₘ (B.length-1) ::ₘ lengths P) := by
-  classical
-  obtain ⟨s,inst,D,E,d,e,label,ao,bo,da,eb,gap'⟩ := extract_two_orders A B hit gap
-  let red := D.bins.map (Fin.cast d)
-  let blue := E.bins.map (Fin.cast e)
-  let H := D.blocks.map Prod.fst
-  let K := E.blocks.map Prod.fst
-  let R := fun Z : Multiset (Fin (s+1)) => Nonempty
-    (Placement H K A.length B.length (lengths P) (red.map Fin.val) (Z.map Fin.val))
-  have start : R blue := ⟨⟨A,B,P,hd,rfl,rfl,rfl,D,E,Equiv.refl _,by simp [H],by simp [K],
-    D.numbered_from_bins d,E.numbered_from_bins e⟩⟩
-  apply equalise_on_skeleton ao bo red blue gap' _ R start
-  · intro i j Z adj hW
-    obtain ⟨W⟩ : Nonempty (Placement H K A.length B.length (lengths P) (red.map Fin.val)
-        (i.val ::ₘ Z.map Fin.val)) := by simpa [R] using hW
-    have bound : 4 ≤ B.length := by have := A.isCycle.three_le_length; change 3 ≤ A.length at this; omega
-    simpa [R] using W.slide adj (by simpa only [K,List.length_map,e] using i.isLt)
-      (by simpa only [K,List.length_map,e] using j.isLt) bound
-  · intro x y initial T degree conn other Z ⟨W⟩ target
-    let J := vertices W.small ∩ vertices W.large
-    have d' : W.D.blocks.length = s+1 := by simpa [H,d] using congrArg List.length W.smallHeads
-    have e' : W.E.blocks.length = s+1 := by simpa [K,e] using congrArg List.length W.largeHeads
-    let f := fun i => W.labels (label i).val
-    have ah (i) : f (ao i) = (W.D.row d' i).1 := by
-      rw [mapped_head D W.D d d' W.labels W.smallHeads]
-      exact congrArg W.labels (by simpa [CycleBlocks.row] using da (Fin.cast d.symm i))
-    have bh (i) : f (bo i) = (W.E.row e' i).1 := by
-      rw [mapped_head E W.E e e' W.labels W.largeHeads]
-      exact congrArg W.labels (by simpa [CycleBlocks.row] using eb (Fin.cast e.symm i))
-    let rs := fun i => (W.D.row d' i).2
-    let bs := fun i => (W.E.row e' i).2
-    have ints : (∑ i, (rs i : Multiset (Fin n))) + ∑ i, (bs i : Multiset (Fin n)) =
-        ((W.D.privateWord ++ W.E.privateWord : List _) : Multiset _) := by
-      rw [W.D.row_private d',W.E.row_private e']; rfl
-    have priv : Disjoint J.val ((∑ i, (rs i : Multiset (Fin n))) + ∑ i, (bs i : Multiset (Fin n))) := by
-      rw [ints]
+end Ê
+lemma Β {n s : ℕ} {U V : Ë n} {I J : ὜ (ᾕ n)}
+    (D : Ê U I) (E : Ê V J) (d : D.ἥ.length = s+1)
+    (e : E.ἥ.length = s+1) (f : ὧ (ᾕ n))
+    (h : E.ἥ.map Ὢ = (D.ἥ.map Ὢ).map f) (i : ᾕ (s+1)) :
+    (E.Ὃ e i).1 = f (D.Ὃ d i).1 := by
+  have eq := Ὣ (λ l : Ὕ (ᾕ n) => l[i.val]?) h
+  simpa [Ê.Ὃ,List.get_eq_getElem,
+    List.getElem?_eq_getElem (show i.val < D.ἥ.length by omega),
+    List.getElem?_eq_getElem (show i.val < E.ἥ.length by omega)] using eq
+lemma equalise_cycles {n} (P : Ì (ᾕ n)) (A B : Ë n)
+    (ᾥ : Ø (A ::ₘ B ::ₘ P)) (ᾟ : A.length+2 ≤ B.length)
+    (ᾞ : 2 ≤ (Á A ∩ Á B).card) :
+    Õ n ((A.length+1) ::ₘ (B.length-1) ::ₘ lengths P) := by
+  obtain ⟨s,inst,D,E,d,e,ᾖ,ᾡ,ᾠ,ᾨ,ᾧ,ᾙ⟩ := Ũ A B ᾞ ᾟ
+  let G := D.ὔ.map (Ὦ d)
+  let V := E.ὔ.map (Ὦ e)
+  let H := D.ἥ.map Ὢ
+  let K := E.ἥ.map Ὢ
+  let R := λ Z : Ὓ (ᾕ (s+1)) => Nonempty
+    (ö H K A.length B.length (lengths P) (G.map Fin.val) (Z.map Fin.val))
+  have X : R V := ⟨⟨A,B,P,ᾥ,rfl,rfl,rfl,D,E,Equiv.refl _,by simp [H],by simp [K],
+    D.ὀ d,E.ὀ e⟩⟩
+  apply Ő ᾡ ᾠ G V ᾙ _ R X
+  · intro i j Z adj ᾦ
+    obtain ⟨W⟩ : Nonempty (ö H K A.length B.length (lengths P) (G.map Fin.val)
+        (i.val ::ₘ Z.map Fin.val)) := by simpa [R] using ᾦ
+    have ᾗ : 4 ≤ B.length := by have := A.isCycle.three_le_length; change 3 ≤ A.length at this; omega
+    simpa [R] using W.὚ adj (by simpa only [K,List.length_map,e] using i.isLt)
+      (by simpa only [K,List.length_map,e] using j.isLt) ᾗ
+  · intro x y initial T degree ᾚ Y Z ⟨W⟩ S
+    let J := Á W.὆ ∩ Á W.὇
+    have d' : W.D.ἥ.length = s+1 := by simpa [H,d] using Ὣ List.length W.Ἥ
+    have e' : W.E.ἥ.length = s+1 := by simpa [K,e] using Ὣ List.length W.Ἦ
+    let f := λ i => W.labels (ᾖ i).val
+    have ᾤ (i) : f (ᾡ i) = (W.D.Ὃ d' i).1 := by
+      rw [Β D W.D d d' W.labels W.Ἥ]
+      exact Ὣ W.labels (by simpa [Ê.Ὃ] using ᾨ (Ὦ d.symm i))
+    have ᾣ (i) : f (ᾠ i) = (W.E.Ὃ e' i).1 := by
+      rw [Β E W.E e e' W.labels W.Ἦ]
+      exact Ὣ W.labels (by simpa [Ê.Ὃ] using ᾧ (Ὦ e.symm i))
+    let ᾛ := λ i => (W.D.Ὃ d' i).2
+    let ᾜ := λ i => (W.E.Ὃ e' i).2
+    have U : (∑ i, (ᾛ i : Ὓ (ᾕ n))) + ∑ i, (ᾜ i : Ὓ (ᾕ n)) =
+        ((W.D.὎ ++ W.E.὎ : Ὕ _) : Ὓ _) := by
+      rw [W.D.Ἶ d',W.E.Ἶ e']; rfl
+    have ᾘ : Disjoint J.val ((∑ i, (ᾛ i : Ὓ (ᾕ n))) + ∑ i, (ᾜ i : Ὓ (ᾕ n))) := by
+      rw [U]
       apply Multiset.disjoint_left.mpr
-      intro z hz mem
-      rcases List.mem_append.mp (show z ∈ W.D.privateWord ++ W.E.privateWord from mem) with h|h
-      · exact (W.D.private_vertex z h).2 hz
-      · exact (W.E.private_vertex z h).2 hz
-    have packed := (decomposes_iff_covered _).mp W.full
-    obtain ⟨C,full,len⟩ := realize_orders ao bo f red Z rs bs
-      (W.D.row_lengths d' red W.smallBins) (W.E.row_lengths e' Z W.largeBins)
-      J.val J.nodup (by simpa only [ah] using W.D.row_degrees d' Finset.inter_subset_left)
-      (by simpa only [bh] using W.E.row_degrees e' Finset.inter_subset_right)
-      (ints ▸ both_private_nodup W.D W.E) priv W.packing (by
-        simp only [ah,bh,rs,bs,←W.D.row_edges d',←W.E.row_edges e']
-        simp only [covered,cons_bind] at packed ⊢; convert packed using 1; ac_rfl)
-      T degree conn other target
-    have a : A.length = (s+1)+red.card := by simpa [red,d] using D.length_bins
+      intro z ᾢ mem
+      rcases List.mem_append.mp (show z ∈ W.D.὎ ++ W.E.὎ from mem) with h|h
+      · exact (W.D.ὐ z h).2 ᾢ
+      · exact (W.E.ὐ z h).2 ᾢ
+    have Q := (Í _).mp W.full
+    obtain ⟨C,full,ᾝ⟩ := μ ᾡ ᾠ f G Z ᾛ ᾜ
+      (W.D.ὂ d' G W.Ἧ) (W.E.ὂ e' Z W.ἰ)
+      J.val J.nodup (by simpa only [ᾤ] using W.D.ὁ d' ᾃ)
+      (by simpa only [ᾣ] using W.E.ὁ e' ᾂ)
+      (U ▸ Ū W.D W.E) ᾘ W.ἱ (by
+        simp only [ᾤ,ᾣ,ᾛ,ᾜ,←W.D.Ἵ d',←W.E.Ἵ e']
+        simp only [Â,cons_bind] at Q ⊢; convert Q using 1; abel)
+      T degree ᾚ Y S
+    have a : A.length = (s+1)+G.card := by simpa [G,d] using D.ὕ
     have b : B.length = (s+1)+Z.card := by
-      have count := congrArg Multiset.card W.largeBins
-      have sum := W.E.length_bins
-      have bl := W.lenLarge
-      rw [W.E.numbered_from_bins e'] at count
+      have count := Ὣ Multiset.card W.ἰ
+      have sum := W.E.ὕ
+      have bl := W.Ἣ
+      rw [W.E.ὀ e'] at count
       simp only [card_map] at count
       omega
-    refine ⟨C,(decomposes_iff_covered _).mpr full,?_⟩
-    rw [a,b,←W.lenPacking]; exact len
-
-end OMA.AlspachSwitch
-
-namespace OMA.AlspachTransfer
-
-open OMA.AlspachSwitch
-
-theorem h2_of_coverage_and_long (long : ∀ n, Even n → 15 ≤ n → LongTransfers n)
-    (two : TwoFivesCoverage) (three : ThreeFivesCoverage) :
-    TransferConclusion :=
-  h2_of_long_and_finite long (twoFivesFinite_of_coverage two) (threeFivesFinite_of_coverage three)
-
-theorem twoFivesCoverage : TwoFivesCoverage :=
-  Coverage.two_initial Coverage.Two.closed12 Coverage.Two.closed8
-
-theorem threeFivesCoverage : ThreeFivesCoverage :=
-  Coverage.three_initial Coverage.Three.closed130
-
-theorem h2_of_long (long : ∀ n, Even n → 15 ≤ n → LongTransfers n) :
-    TransferConclusion :=
-  h2_of_coverage_and_long long twoFivesCoverage threeFivesCoverage
-
-end OMA.AlspachTransfer
-open SimpleGraph Multiset AlspachConjecture
-
-open Classical in
-def EvenRealizes (n : ℕ) (m : Multiset ℕ) : Prop :=
-  ∃ J : (completeGraph (Fin n)).Subgraph, J.IsPerfectMatching ∧
-    ∃ C : Multiset (Cycle (completeGraph (Fin n) \ J.spanningCoe)),
-      IsCycleDecomposition (completeGraph (Fin n) \ J.spanningCoe) C ∧ lengths C = m
-
-def EvenJoinCycles : Prop :=
-  ∀ (n : ℕ), Even n → 15 ≤ n → ∀ (r : Multiset ℕ) (a b : ℕ),
-    3 ≤ a → 3 + a ≤ b → b < n → 3 + a + b ≤ n + 1 →
-    EvenRealizes n (3 ::ₘ a ::ₘ b ::ₘ r) →
-    EvenRealizes n ((3 + a) ::ₘ b ::ₘ r)
-
-namespace OMA.AlspachSwitch
-variable {V : Type*} {G H : SimpleGraph V}
-open Classical in
-noncomputable def coverage (C : Multiset (Cycle G)) (e : Sym2 V) : ℕ :=
-  (C.filter fun c => e ∈ c.edges).card
-
-theorem change_decomposition_instances {f₁ f₂ : Fintype V} {d₁ d₂ : DecidableEq V}
-    {r₁ r₂ : DecidableRel G.Adj} {C : Multiset (Cycle G)}
-    (h : @IsCycleDecomposition V f₁ d₁ G r₁ C) : @IsCycleDecomposition V f₂ d₂ G r₂ C := by
-  have hf : f₂ = f₁ := Subsingleton.elim _ _
-  have hd : d₂ = d₁ := Subsingleton.elim _ _
-  have hr : r₂ = r₁ := Subsingleton.elim _ _
-  subst f₂ d₂ r₂
-  exact h
-
-theorem decomposition_iff_coverage [Fintype V] [dv : DecidableEq V] [DecidableRel G.Adj]
-    (C : Multiset (Cycle G)) : IsCycleDecomposition G C ↔
-      ∀ e ∈ G.edgeFinset, coverage C e = 1 := by
-  have h : dv = (fun x y => Classical.propDecidable (x = y)) := Subsingleton.elim _ _
-  subst dv
-  rfl
-
-open Classical in
-theorem coverage_cons (c : Cycle G) (C : Multiset (Cycle G)) (e : Sym2 V) :
-    coverage (c ::ₘ C) e = (if e ∈ c.edges then 1 else 0) + coverage C e := by
-  classical
-  by_cases h : e ∈ c.edges <;> simp [coverage, h, Nat.add_comm]
-
-theorem transfer_family (C : Multiset (Cycle G))
-    (hs : ∀ c ∈ C, ∀ e ∈ c.edges, e ∈ H.edgeSet) :
-    ∃ D : Multiset (Cycle H), lengths D = lengths C ∧ ∀ e, coverage D e = coverage C e := by
-  classical
-  let pull (c : {c // c ∈ C}) : Cycle H :=
-    ⟨c.val.base, c.val.walk.transfer H (hs _ c.property), c.val.isCycle.transfer _⟩
-  have he (c : {c // c ∈ C}) : (pull c).edges = c.val.edges := Walk.edges_transfer .. 
-  have hl (c : {c // c ∈ C}) : (pull c).length = c.val.length := Walk.length_transfer ..
-  refine ⟨C.attach.map pull, ?_, ?_⟩
-  · unfold lengths
-    rw [Multiset.map_map]
-    exact (Multiset.map_congr rfl fun c _ => hl c).trans (C.attach_map_val' _)
-  · intro e
-    unfold coverage
-    rw [Multiset.filter_map, Multiset.card_map]
+    refine ⟨C,(Í _).mpr full,?_⟩
+    rw [a,b,←W.Ἤ]; exact ᾝ
+lemma h2_of_long (b : ∀ n, Even n → 15 ≤ n → š n) : ì :=
+  ń b Ŀ Ĳ
+lemma Ķ {V : Type*} {G H : ὣ V} (C : Ὓ (ὥ G))
+    (q : ∀ c ∈ C, ∀ e ∈ c.edges, e ∈ H.edgeSet) :
+    ∃ D : Ὓ (ὥ H), lengths D = lengths C ∧ ∀ e, (D.filter λ c => e ∈ c.edges).card = (C.filter λ c => e ∈ c.edges).card := by
+  let j (c : {c // c ∈ C}) : ὥ H := ⟨c.val.base, c.val.walk.transfer H (q _ c.property), c.val.isCycle.transfer _⟩
+  have z (c : {c // c ∈ C}) : (j c).edges = c.val.edges := Walk.edges_transfer ..
+  refine ⟨C.attach.map j, ?_, ?_⟩
+  · unfold lengths; rw [Multiset.map_map]
+    exact (ὶ rfl λ c _ => Walk.length_transfer ..).trans (C.attach_map_val' ὦ)
+  · intro e; rw [Multiset.filter_map, Multiset.card_map]
     conv_rhs => rw [← C.attach_map_val, Multiset.filter_map, Multiset.card_map]
-    exact congrArg Multiset.card (Multiset.filter_congr (fun c _ => by simp [he]))
-
-theorem edge_of_positive_coverage {C : Multiset (Cycle G)} {e : Sym2 V} (hc : 0 < coverage C e) :
-    e ∈ G.edgeSet := by
-  classical
-  obtain ⟨c,hc⟩ := Multiset.card_pos_iff_exists_mem.mp hc
-  exact c.walk.edges_subset_edgeSet (Multiset.mem_filter.mp hc).2
-
-open Classical in
-theorem realize_packing [Fintype V] [dv : DecidableEq V] [DecidableRel H.Adj]
-    (C : Multiset (Cycle G)) (hc : ∀ e, coverage C e = if e ∈ H.edgeSet then 1 else 0) :
-    ∃ D : Multiset (Cycle H), IsCycleDecomposition H D ∧ lengths D = lengths C := by
-  classical
-  have hdec : dv = (fun x y => Classical.propDecidable (x = y)) := Subsingleton.elim _ _
-  subst dv
-  have hs (c) (hm : c ∈ C) (e) (he : e ∈ c.edges) : e ∈ H.edgeSet := by
-    by_contra hn
-    have hx : 0 < coverage C e := Multiset.card_pos_iff_exists_mem.mpr
-      ⟨c,Multiset.mem_filter.mpr ⟨hm,he⟩⟩
-    simp [hc,hn] at hx
-  obtain ⟨D,hl,hd⟩ := transfer_family C hs
-  refine ⟨D,(decomposition_iff_coverage _).mpr (fun e he => ?_),hl⟩
-  rw [hd,hc,if_pos (mem_edgeFinset.mp he)]
-
-variable [Fintype V] [DecidableEq V]
-open Classical in
-theorem perfect_matching_edges (I : (completeGraph V).Subgraph) (hI : I.IsPerfectMatching) :
-    PerfectEdges I.spanningCoe.edgeFinset.val := by
-  classical
-  let m (x : V) := (Subgraph.isPerfectMatching_iff.mp hI x).choose
-  have adj (x) : I.Adj x (m x) := (Subgraph.isPerfectMatching_iff.mp hI x).choose_spec.1
-  have inv (x) : m (m x) = x := hI.1.eq_of_adj_left (adj _) (adj x).symm
-  refine ⟨m,inv,fun x => (I.adj_sub (adj x)).symm,?_⟩
-  intro a b
-  by_cases h : m a = b
-  · rw [if_pos h]
-    exact nodup_iff_count_eq_one.mp I.spanningCoe.edgeFinset.nodup _
-      (mem_edgeFinset.mpr (h ▸ adj a))
-  · rw [if_neg h,count_eq_zero]
-    intro he
-    exact h (hI.1.eq_of_adj_left (adj a) (mem_edgeFinset.mp he))
-
-omit [Fintype V] in
-theorem count_covered_eq_coverage (C : Family V) (e : Sym2 V) :
-    (covered C).count e = coverage C e := by
-  classical
-  induction C using Multiset.induction_on with
-  | empty => simp [covered,coverage]
-  | cons c C ih =>
-    rw [show covered (c ::ₘ C) = (c.edges : Multiset _) + covered C from cons_bind ..,
-      count_add, ih,coverage_cons]
+    exact Ὣ Multiset.card (Multiset.filter_congr λ c _ => by simp [z])
+lemma Ċ {V : Type*} [ὡ V] (C : Ì V) (e : ὞ V) :
+    (Â C).count e = (C.filter λ c => e ∈ c.edges).card := by
+  induction C using ί with
+  | empty => simp [Â]
+  | cons c C j =>
+    rw [show Â (c ::ₘ C) = (c.edges : Ὓ _) + Â C from cons_bind .., ᾎ, j]
     by_cases h : e ∈ c.edges
-    · rw [if_pos h, nodup_iff_count_eq_one.mp (show (c.edges : Multiset (Sym2 V)).Nodup from c.isCycle.isTrail.edges_nodup) _ h]
-    · rw [if_neg h, count_eq_zero_of_notMem h]
-
-open Classical in
-theorem realizes_off_matching (I : (completeGraph V).Subgraph) (P : Family V)
-    (full : covered P + I.spanningCoe.edgeFinset.val = allEdges V) :
-    ∃ D : Multiset (SimpleGraph.Cycle (completeGraph V \ I.spanningCoe)),
-      IsCycleDecomposition _ D ∧ lengths D = lengths P := by
-  classical
-  apply realize_packing P
-  intro e
-  have h := congrArg (count e) full
-  rw [count_add,count_covered_eq_coverage] at h
-  induction e using Sym2.ind with
-  | h a b =>
-    rw [full_count] at h
-    by_cases hi : I.Adj a b
-    · have one := nodup_iff_count_eq_one.mp I.spanningCoe.edgeFinset.nodup _
-        (mem_edgeFinset.mpr hi : s(a,b) ∈ I.spanningCoe.edgeFinset)
-      change coverage P s(a,b) = if a ≠ b ∧ ¬ I.Adj a b then 1 else 0
-      rw [if_neg (fun hh => hh.2 hi)]
-      rw [one,if_neg (I.adj_sub hi)] at h
-      omega
-    · have zero := count_eq_zero_of_notMem (show s(a,b) ∉ I.spanningCoe.edgeFinset.val from
-        fun hm => hi (mem_edgeFinset.mp hm))
-      change coverage P s(a,b) = if a ≠ b ∧ ¬ I.Adj a b then 1 else 0
-      rw [zero,add_zero] at h
-      by_cases eq : a = b <;> simpa [eq,hi] using h
-
-open Classical in
-theorem matching_complement_edges (I : (completeGraph V).Subgraph) :
-    (completeGraph V \ I.spanningCoe).edgeFinset.val + I.spanningCoe.edgeFinset.val = allEdges V := by
-  classical
-  have cnt (s : Finset (Sym2 V)) (e : Sym2 V) : s.val.count e = if e ∈ s then 1 else 0 := by
+    · rw [show (c.edges : Ὓ (὞ V)).count e = 1 from ὴ.mp (Multiset.coe_nodup.mpr c.isCycle.isTrail.edges_nodup) _ h]
+      simp [h, Nat.add_comm]
+    · rw [count_eq_zero_of_notMem h]; simp [h]
+lemma evenRealizes_iff {n : ℕ} {m : Ὓ ℕ} :
+    (∃ J : (ὤ (ᾕ n)).Subgraph, J.IsPerfectMatching ∧
+      ∃ C : Ὓ (ὥ (ὤ (ᾕ n) \ J.spanningCoe)),
+        IsCycleDecomposition (ὤ (ᾕ n) \ J.spanningCoe) C ∧ lengths C = m) ↔
+    Õ n m := by
+  have Q (s : ὜ (὞ (ᾕ n))) (e : ὞ (ᾕ n)) : s.val.count e = if e ∈ s then 1 else 0 := by
     by_cases h : e ∈ s
-    · exact (nodup_iff_count_eq_one.mp s.nodup _ h).trans (if_pos h).symm
-    · rw [if_neg h,count_eq_zero]; exact h
-  apply Multiset.ext.mpr
-  intro e
-  induction e using Sym2.ind with
-  | h a b =>
-    rw [count_add,full_count]
-    simp only [cnt,mem_edgeFinset,mem_edgeSet]
-    change (if a ≠ b ∧ ¬ I.Adj a b then 1 else 0) + (if I.Adj a b then 1 else 0) =
-      if a = b then 0 else 1
-    have ne : I.Adj a b → a ≠ b := fun h => I.adj_sub h
-    split_ifs <;> grind
-
-open Classical in
-theorem packing_from_decomposition {G : SimpleGraph V} [DecidableRel G.Adj]
-    (M : Multiset (Sym2 V)) (model : G.edgeFinset.val + M = allEdges V)
-    {D : Multiset (SimpleGraph.Cycle G)} (hd : IsCycleDecomposition G D) :
-    ∃ P : Family V, lengths P = lengths D ∧ covered P + M = allEdges V := by
-  classical
-  obtain ⟨P,lp,cov⟩ := transfer_family (H := completeGraph V) D (fun c _ e he =>
-    (SimpleGraph.edgeSet_mono (show G ≤ completeGraph V from le_top)) (c.walk.edges_subset_edgeSet he))
-  refine ⟨P,lp,?_⟩
-  suffices eq : covered P = G.edgeFinset.val by rw [eq,model]
-  apply Multiset.ext.mpr
-  intro e
-  rw [count_covered_eq_coverage,cov]
-  by_cases h : e ∈ G.edgeFinset
-  · exact ((decomposition_iff_coverage _).mp hd e h).trans
-      (nodup_iff_count_eq_one.mp G.edgeFinset.nodup _ h).symm
-  · rw [count_eq_zero_of_notMem h]
-    by_contra! pos
-    exact h (mem_edgeFinset.mpr (edge_of_positive_coverage (by omega : 0 < coverage D e)))
-
-def matchingFrom {V : Type*} (m : V → V) (hi : Function.Involutive m) (hf : ∀ x, m x ≠ x) :
-    (completeGraph V).Subgraph where
-  verts := Set.univ
-  Adj x y := m x = y
-  symm := ⟨by rintro x _ rfl; exact hi x⟩
-  adj_sub := fun {x _} h e => hf x (h.trans e.symm)
-  edge_vert := fun _ => Set.mem_univ _
-
-theorem matchingFrom_perfect {V : Type*} (m : V → V) (hi : Function.Involutive m)
-    (hf : ∀ x, m x ≠ x) : (matchingFrom m hi hf).IsPerfectMatching :=
-  Subgraph.isPerfectMatching_iff.mpr (fun x => ⟨m x,rfl,fun _ h => Eq.symm h⟩)
-
-theorem evenRealizes_iff {n : ℕ} {m : Multiset ℕ} :
-    EvenRealizes n m ↔ OMA.AlspachTransfer.Realizes n m := by
-  classical
+    · rw [if_pos h]; exact ὴ.mp s.nodup _ h
+    · rw [if_neg h, ᾌ]; exact h
   constructor
-  · rintro ⟨J,hJ,C,hd,hl⟩
-    let G := completeGraph (Fin n) \ J.spanningCoe
-    have same (a b : Fintype G.edgeSet) : (@SimpleGraph.edgeFinset _ G a).val = (@SimpleGraph.edgeFinset _ G b).val :=
-      congrArg (fun i => (@SimpleGraph.edgeFinset _ G i).val) (Subsingleton.elim a b)
-    obtain ⟨P,lp,cov⟩ := packing_from_decomposition J.spanningCoe.edgeFinset.val
-      ((congrArg (· + _) (same _ _)).trans (matching_complement_edges J)) hd
-    exact ⟨P,⟨_,perfect_matching_edges J hJ,cov⟩,lp.trans hl⟩
-  · rintro ⟨P,⟨M,⟨mate,hi,hf,he⟩,cov⟩,hl⟩
-    let J := matchingFrom mate hi hf
-    have eq : J.spanningCoe.edgeFinset.val = M := by
-      apply Multiset.ext.mpr
-      intro e
-      induction e using Sym2.ind with
-      | h x y =>
-        have mem : s(x,y) ∈ J.spanningCoe.edgeFinset.val ↔ mate x = y := by
-          change s(x,y) ∈ J.spanningCoe.edgeFinset ↔ J.spanningCoe.Adj x y
-          exact mem_edgeFinset
-        rw [he]
-        split_ifs with h
-        · exact nodup_iff_count_eq_one.mp J.spanningCoe.edgeFinset.nodup _ (mem.mpr h)
-        · exact count_eq_zero.mpr (mt mem.mp h)
-    obtain ⟨C,dec,len⟩ := realizes_off_matching J P (eq.symm ▸ cov)
-    exact ⟨J,matchingFrom_perfect ..,C,dec,len.trans hl⟩
-end OMA.AlspachSwitch
+  · rintro ⟨J, Z, C, ᾛ, ᾗ⟩
+    obtain ⟨P, ᾠ, K⟩ := Ķ (H := ὤ (ᾕ n)) C λ c _ e Y =>
+      (SimpleGraph.edgeSet_mono le_top) (c.walk.edges_subset_edgeSet Y)
+    let U (x : ᾕ n) := (Subgraph.isPerfectMatching_iff.mp Z x).choose
+    have adj (x) : J.Adj x (U x) := (Subgraph.isPerfectMatching_iff.mp Z x).choose_spec.1
+    refine ⟨P, ⟨J.spanningCoe.edgeFinset.val, ⟨U, λ x => Z.1.eq_of_adj_left (adj _) (adj x).symm,
+      λ x => (J.adj_sub (adj x)).symm, λ a b => ?_⟩, ?_⟩, ᾠ.trans ᾗ⟩
+    · rw [Q]; by_cases h : U a = b
+      · rw [if_pos h, if_pos (ᾋ.mpr (h ▸ adj a))]
+      · rw [if_neg h, if_neg (λ Y => h (Z.1.eq_of_adj_left (adj a) (ᾋ.mp Y)))]
+    · apply Multiset.ext.mpr; intro e; rw [ᾎ, Ċ, Q]
+      have ᾜ : (P.filter λ c => e ∈ c.edges).card = (C.filter λ c => e ∈ c.edges).card := by convert K e
+      rw [ᾜ]
+      induction e using ὲ with
+      | h a b =>
+        rw [ė]
+        by_cases X : s(a,b) ∈ (ὤ (ᾕ n) \ J.spanningCoe).edgeFinset
+        · have ᾞ : (C.filter λ c => s(a,b) ∈ c.edges).card = 1 := by
+            convert ᾛ s(a,b) (by convert X)
+          have T : ¬J.Adj a b := (ᾋ.mp X).2
+          have B : a ≠ b := (ᾋ.mp X).1
+          rw [ᾞ, if_neg (λ ᾖ => T (ᾋ.mp ᾖ)), if_neg B]
+        · have ᾤ : (C.filter λ c => s(a,b) ∈ c.edges).card = 0 := by
+            by_contra B; obtain ⟨c, ᾝ⟩ := Multiset.card_pos_iff_exists_mem.mp (Nat.pos_of_ne_zero B)
+            exact X (ᾋ.mpr (c.walk.edges_subset_edgeSet (Multiset.mem_filter.mp ᾝ).2))
+          rw [ᾤ, zero_add]; by_cases V : J.Adj a b
+          · rw [if_pos (ᾋ.mpr V), if_neg (J.adj_sub V)]
+          · have L : a = b := by by_contra B; exact X (ᾋ.mpr ⟨B, V⟩)
+            rw [if_neg (λ ᾖ => V (ᾋ.mp ᾖ)), if_pos L]
+  · rintro ⟨P, ⟨M, ⟨U, V, ᾣ, Y⟩, K⟩, ᾗ⟩
+    let J : (ὤ (ᾕ n)).Subgraph :=
+      { verts := Set.univ, Adj := λ x y => U x = y,
+        symm := ⟨by rintro x _ rfl; exact V x⟩,
+        adj_sub := λ {x _} h e => ᾣ x (h.trans e.symm),
+        edge_vert := λ _ => Set.mem_univ _ }
+    have ᾟ (a b : ᾕ n) : M.count s(a,b) = if J.Adj a b then 1 else 0 := Y a b
+    have ᾢ : ∀ c ∈ P, ∀ e ∈ c.edges, e ∈ (ὤ (ᾕ n) \ J.spanningCoe).edgeSet := by
+      intro c ᾝ e ᾚ
+      have W : 0 < (Â P).count e := by
+        rw [Ċ]; exact Multiset.card_pos_iff_exists_mem.mpr ⟨c, Multiset.mem_filter.mpr ⟨ᾝ, ᾚ⟩⟩
+      have h := Ὣ (count e) K; rw [ᾎ] at h
+      induction e using ὲ with
+      | h a b =>
+        rw [ė, ᾟ] at h
+        refine ⟨λ L => by change a = b at L; rw [L, if_pos rfl] at h; rw [L] at W; omega, λ ᾘ => ?_⟩
+        change J.Adj a b at ᾘ; rw [if_pos ᾘ, if_neg (J.adj_sub ᾘ)] at h; omega
+    obtain ⟨D, ᾡ, ᾛ⟩ := Ķ P ᾢ
+    refine ⟨J, Subgraph.isPerfectMatching_iff.mpr (λ x => ⟨U x, rfl, λ _ h => Eq.symm h⟩), D, ?_, ᾡ.trans ᾗ⟩
+    intro e ᾙ
+    have h := Ὣ (count e) K; rw [ᾎ, Ċ] at h
+    induction e using ὲ with
+    | h a b =>
+      have ⟨B, T⟩ : a ≠ b ∧ ¬J.Adj a b := by simpa [edgeFinset] using ᾙ
+      rw [ė, ᾟ, if_neg T, if_neg B, add_zero] at h
+      have ᾞ : (D.filter λ c => s(a,b) ∈ c.edges).card = (P.filter λ c => s(a,b) ∈ c.edges).card := by convert ᾛ s(a,b)
+      convert ᾞ.trans (by convert h)
+end A
 
-open Classical in
-theorem even_h2_of_join (hjoin : EvenJoinCycles) :
-    ∀ (n : ℕ), Even n → 15 ≤ n →
-      let admissible := fun m : Multiset ℕ =>
-        (∀ k ∈ m, 3 ≤ k ∧ k ≤ n) ∧ m.sum = n.choose 2 - n / 2
-      let ancestor := fun m : Multiset ℕ =>
-        (m.filter (fun k => 6 ≤ k ∧ k < n)).card ≤ 1 ∧
-        (3 ≤ m.count 5 → 2 * m.count 4 + 6 ≤ n) ∧
-        (2 ≤ m.count 5 → 3 * m.count 3 + 10 ≤ n) ∧
-        (1 ≤ m.count 4 → 1 ≤ m.count 5 → 3 * m.count 3 + 9 ≤ n) ∧
-        (1 ≤ m.count 4 → m.count (n - 2) = 0 ∧ m.count (n - 1) = 0) ∧
-        (1 ≤ m.count 5 → m.count (n - 4) = 0 ∧ m.count (n - 3) = 0 ∧
-          m.count (n - 2) = 0 ∧ m.count (n - 1) = 0)
-      let realizes := fun m : Multiset ℕ =>
-        ∃ J : (completeGraph (Fin n)).Subgraph, J.IsPerfectMatching ∧
-          ∃ C : Multiset (Cycle (completeGraph (Fin n) \ J.spanningCoe)),
-            IsCycleDecomposition (completeGraph (Fin n) \ J.spanningCoe) C ∧ lengths C = m
-      (∀ m, admissible m → ancestor m → realizes m) →
-        ∀ m, admissible m → realizes m := by
-  have transfers : OMA.AlspachTransfer.TransferConclusion := by
-    apply OMA.AlspachTransfer.h2_of_long
-    intro n he hn
-    refine ⟨OMA.AlspachSwitch.equalise_cycles,?_⟩
-    intro r a b ha hab hb room src
-    exact OMA.AlspachSwitch.evenRealizes_iff.mp
-      (hjoin n he hn r a b ha hab hb room (OMA.AlspachSwitch.evenRealizes_iff.mpr src))
-  intro n he hn
+open SimpleGraph Multiset AlspachConjecture in
+open scoped Classical in
+theorem OMA_ALSPACH_EVEN.sol :
+(∀ (n : ℕ), Even n → 15 ≤ n → ∀ (r : Multiset ℕ) (a b : ℕ),
+    3 ≤ a → 3 + a ≤ b → b < n → 3 + a + b ≤ n + 1 →
+    (∃ J : (completeGraph (Fin n)).Subgraph, J.IsPerfectMatching ∧
+      ∃ C : Multiset (Cycle (completeGraph (Fin n) \ J.spanningCoe)),
+        IsCycleDecomposition (completeGraph (Fin n) \ J.spanningCoe) C ∧ lengths C = 3 ::ₘ a ::ₘ b ::ₘ r) →
+    ∃ J : (completeGraph (Fin n)).Subgraph, J.IsPerfectMatching ∧
+      ∃ C : Multiset (Cycle (completeGraph (Fin n) \ J.spanningCoe)),
+        IsCycleDecomposition (completeGraph (Fin n) \ J.spanningCoe) C ∧ lengths C = (3 + a) ::ₘ b ::ₘ r) →
+  ∀ (n : ℕ), Even n → 15 ≤ n →
+    let admissible := fun m : Multiset ℕ =>
+      (∀ k ∈ m, 3 ≤ k ∧ k ≤ n) ∧ m.sum = n.choose 2 - n / 2
+    let ancestor := fun m : Multiset ℕ =>
+      (m.filter (fun k => 6 ≤ k ∧ k < n)).card ≤ 1 ∧
+      (3 ≤ m.count 5 → 2 * m.count 4 + 6 ≤ n) ∧
+      (2 ≤ m.count 5 → 3 * m.count 3 + 10 ≤ n) ∧
+      (1 ≤ m.count 4 → 1 ≤ m.count 5 → 3 * m.count 3 + 9 ≤ n) ∧
+      (1 ≤ m.count 4 → m.count (n - 2) = 0 ∧ m.count (n - 1) = 0) ∧
+      (1 ≤ m.count 5 → m.count (n - 4) = 0 ∧ m.count (n - 3) = 0 ∧
+        m.count (n - 2) = 0 ∧ m.count (n - 1) = 0)
+    let realizes := fun m : Multiset ℕ =>
+      ∃ J : (completeGraph (Fin n)).Subgraph, J.IsPerfectMatching ∧
+        ∃ C : Multiset (Cycle (completeGraph (Fin n) \ J.spanningCoe)),
+          IsCycleDecomposition (completeGraph (Fin n) \ J.spanningCoe) C ∧ lengths C = m
+    (∀ m, admissible m → ancestor m → realizes m) →
+      ∀ m, admissible m → realizes m :=
+  by
+  intro j n e hn
   dsimp only
-  intro anc m adm
-  apply OMA.AlspachSwitch.evenRealizes_iff.mpr
-  apply transfers n he hn _ m adm.1 adm.2
-  intro s bounds sum h
-  obtain ⟨p,q,r,t,u,v⟩ := h
-  apply OMA.AlspachSwitch.evenRealizes_iff.mp
-  apply anc s ⟨bounds,sum⟩
-  exact ⟨p,q,r,t,fun h => ⟨u h _ (by omega) (by omega),u h _ (by omega) (by omega)⟩,
-    fun h => ⟨v h _ (by omega) (by omega),v h _ (by omega) (by omega),
-      v h _ (by omega) (by omega),v h _ (by omega) (by omega)⟩⟩
+  intro g m a
+  apply A.evenRealizes_iff.mpr
+  apply A.h2_of_long (λ n e hn => ⟨A.equalise_cycles, λ r a b ha hab hb rm s => A.evenRealizes_iff.mp (j n e hn r a b ha hab hb rm (A.evenRealizes_iff.mpr s))⟩) n e hn _ m a.1 a.2
+  intro s b sm ⟨p,q,r,t,u,v⟩
+  exact A.evenRealizes_iff.mp (g s ⟨b,sm⟩ ⟨p,q,r,t,λ h => ⟨u h _ (by omega) (by omega),u h _ (by omega) (by omega)⟩,λ h => ⟨v h _ (by omega) (by omega),v h _ (by omega) (by omega),v h _ (by omega) (by omega),v h _ (by omega) (by omega)⟩⟩)
 
-theorem OMA.solution : OMA.R_AlspachConjecture_alspach_conjecture_variants_even_R2_H2_R1.H2 := even_h2_of_join
+theorem OMA.solution : OMA.R_AlspachConjecture_alspach_conjecture_variants_even_R2_H2_R1.H2 :=
+  OMA_ALSPACH_EVEN.sol

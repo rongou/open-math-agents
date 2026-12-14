@@ -1,106 +1,81 @@
 import OMAStatements.S_mo_467929
+import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Fintype.Perm
+import Mathlib.Algebra.BigOperators.Ring.Finset
+import Mathlib.Data.Subtype
 
-namespace OMA.MO467929Proof
+open Finset OMA.S_mo_467929
 
-open Finset
-open OMA.S_mo_467929
+private abbrev GraphDeck (n : ℕ) := Vertex n → Vertex n → Vertex n → Bool
 
-def coherentEquiv {n : ℕ} (A : Vertex n → Vertex n → Vertex n → Bool) :
-    Coherent A ≃ Fiberwise A where
+private abbrev Matching {n : ℕ} (A : GraphDeck n) (i : Vertex n) (t : EdgePos n → Mask n) :=
+  {p : Lab n // ∀ e, (i ∈ (t e).val ↔ entry A i p e = true)}
+
+private abbrev Automorphism {n : ℕ} (A : GraphDeck n) (i : Vertex n) :=
+  {p : Lab n // ∀ x y, A i (p x) (p y) = A i x y}
+
+private theorem columns_eq {n : ℕ} (A : GraphDeck n) (t : EdgePos n → Mask n)
+    (u : ∀ i, Matching A i t) (e : EdgePos n) :
+    column A (fun i => (u i).val) e = (t e).val := by
+  ext i
+  simpa [column] using ((u i).property e).symm
+
+private def coherentEquiv {n : ℕ} (A : GraphDeck n) : Coherent A ≃ Fiberwise A where
   toFun u :=
-    ⟨fun e => ⟨column A u.1 e, u.2 e⟩,
-     fun i => ⟨u.1 i, fun e => by simp [column]⟩⟩
-  invFun x :=
-    ⟨fun i => (x.2 i).1, fun e => by
-      have hcol : column A (fun i => (x.2 i).1) e = (x.1 e).1 := by
-        ext i
-        simp [column, (x.2 i).2 e]
-      rw [hcol]
-      exact (x.1 e).2⟩
-  left_inv u := by
-    ext i v
-    rfl
+    ⟨fun e => ⟨column A u.val e, u.property e⟩,
+     fun i => ⟨u.val i, fun e => by simp [column]⟩⟩
+  invFun t := ⟨fun i => (t.2 i).val, fun e => by
+    rw [columns_eq A t.1 t.2 e]
+    exact (t.1 e).property⟩
+  left_inv u := Subtype.ext rfl
   right_inv := by
-    rintro ⟨t, f⟩
-    have hmk : ∀ (t' : EdgePos n → Mask n) (_ : t' = t)
-        (f' : ∀ i : Vertex n, {p : Lab n // ∀ e, i ∈ (t' e).1 ↔ entry A i p e = true}),
-        (∀ i, (f' i).1 = (f i).1) → (⟨t', f'⟩ : Fiberwise A) = ⟨t, f⟩ := by
-      rintro _ rfl f' hf
-      congr 1
-      funext i
-      exact Subtype.ext (hf i)
-    exact hmk _ (by funext e; ext i; simp [column, (f i).2 e]) _ (fun _ => rfl)
+    rintro ⟨t, u⟩
+    apply Sigma.ext
+    · funext e
+      exact Subtype.ext (columns_eq A t u e)
+    · apply Function.hfunext
+      · rfl
+      · intro i j h
+        cases h
+        dsimp only
+        refine (Subtype.heq_iff_coe_eq (fun p => ?_)).mpr rfl
+        simp only [columns_eq A t u]
 
-lemma countCoherent_eq_sum_prod {n : ℕ} (A : Vertex n → Vertex n → Vertex n → Bool) :
-    countCoherent A = ∑ t : EdgePos n → Mask n, ∏ i : Vertex n, matchCard A i t := by
-  rw [countCoherent, ← Fintype.card_subtype, Fintype.card_congr (coherentEquiv A),
-    Fintype.card_sigma]
-  refine Finset.sum_congr rfl fun t _ => ?_
-  rw [Fintype.card_pi]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  rw [matchCard, Fintype.card_subtype]
+private theorem same_entry {n : ℕ} {A : GraphDeck n} {i : Vertex n} {t : EdgePos n → Mask n}
+    (p q : Matching A i t) (e : EdgePos n) : entry A i p.val e = entry A i q.val e :=
+  Bool.eq_iff_iff.mpr ((p.property e).symm.trans (q.property e))
 
-def autSubgroup {n : ℕ} (A : Vertex n → Vertex n → Vertex n → Bool) (i : Vertex n) :
-    Subgroup (Lab n) where
-  carrier := {q | ∀ x y, A i (q x) (q y) = A i x y}
-  one_mem' _ _ := rfl
-  mul_mem' {q r} hq hr x y := by
-    change A i (q (r x)) (q (r y)) = A i x y
-    rw [hq, hr]
-  inv_mem' {q} hq x y := by
-    have h := hq (q⁻¹ x) (q⁻¹ y)
-    simpa using h.symm
-
-lemma automs_dvd_matchCard {n : ℕ} (A : Vertex n → Vertex n → Vertex n → Bool)
-    (i : Vertex n) (t : EdgePos n → Mask n) :
-    automs A i ∣ matchCard A i t := by
-  classical
-  let H := autSubgroup A i
-  let M := {p : Lab n // ∀ e, i ∈ (t e).val ↔ entry A i p e = true}
-  have hAut : automs A i = Fintype.card H := by
-    rw [automs, ← Fintype.card_subtype]
-    exact Fintype.card_congr (Equiv.refl _)
-  have hMatch : matchCard A i t = Fintype.card M := by
-    rw [matchCard, ← Fintype.card_subtype]
-  rw [hAut, hMatch]
-  have hmul : ∀ (q : H) (p : M) (e : EdgePos n),
-      i ∈ (t e).val ↔ entry A i (q.1 * p.1) e = true := by
-    intro q p e
-    have hq : entry A i (q.1 * p.1) e = entry A i p.1 e := by
-      simpa [entry] using q.2 (p.1 e.1) (p.1 e.2)
-    rw [hq]
-    exact p.2 e
-  let s : Setoid M :=
-    { r := fun x y => ∃ q : H, q.1 * y.1 = x.1
-      iseqv :=
-        ⟨fun _ => ⟨1, one_mul _⟩,
-         fun ⟨q, hq⟩ => ⟨q⁻¹, by simp [← hq]⟩,
-         fun ⟨q₁, h₁⟩ ⟨q₂, h₂⟩ => ⟨q₁ * q₂, by simp [mul_assoc, h₂, h₁]⟩⟩ }
-  rw [Fintype.card_congr (Equiv.sigmaFiberEquiv (Quotient.mk s)).symm, Fintype.card_sigma]
-  refine Finset.dvd_sum fun ω _ => ?_
-  refine Quotient.inductionOn ω fun p => ?_
-  let f : H → {x : M // Quotient.mk s x = Quotient.mk s p} :=
-    fun q => ⟨⟨q.1 * p.1, hmul q p⟩, Quotient.sound ⟨q, rfl⟩⟩
-  have hf : Function.Bijective f := by
-    refine ⟨?_, ?_⟩
-    · intro q₁ q₂ h
-      have h' : q₁.1 * p.1 = q₂.1 * p.1 := congrArg (fun z => z.1.1) h
-      exact Subtype.ext (mul_right_cancel h')
-    · rintro ⟨x, hx⟩
-      rcases Quotient.exact hx with ⟨q, hq⟩
-      exact ⟨q, Subtype.ext (Subtype.ext hq)⟩
-  rw [← Fintype.card_congr (Equiv.ofBijective f hf)]
-
-lemma prod_automs_dvd_countCoherent {n : ℕ} (A : Vertex n → Vertex n → Vertex n → Bool) :
-    (∏ i : Vertex n, automs A i) ∣ countCoherent A := by
-  rw [countCoherent_eq_sum_prod]
-  refine Finset.dvd_sum fun t _ => ?_
-  exact Finset.prod_dvd_prod_of_dvd _ _ fun i _ => automs_dvd_matchCard A i t
-
-end OMA.MO467929Proof
+private def matchingEquiv {n : ℕ} {A : GraphDeck n} {i : Vertex n} {t : EdgePos n → Mask n}
+    (q : Matching A i t) : Automorphism A i ≃ Matching A i t where
+  toFun g := ⟨q.val.trans g.val, fun e => by
+    rw [q.property e]
+    change (A i (q.val e.1) (q.val e.2) = true) ↔
+      A i (g.val (q.val e.1)) (g.val (q.val e.2)) = true
+    rw [g.property]⟩
+  invFun p := ⟨q.val.symm.trans p.val, fun x y => by
+    simpa [entry] using same_entry p q (q.val.symm x, q.val.symm y)⟩
+  left_inv g := Subtype.ext (Equiv.ext fun x => by simp)
+  right_inv p := Subtype.ext (Equiv.ext fun x => by simp)
 
 theorem OMA.solution : type_of% @OMA.S_mo_467929.main := by
   intro n _ A
-  exact ⟨⟨OMA.MO467929Proof.coherentEquiv A⟩,
-    OMA.MO467929Proof.countCoherent_eq_sum_prod A,
-    OMA.MO467929Proof.prod_automs_dvd_countCoherent A⟩
+  classical
+  have hCard (t : EdgePos n → Mask n) (i : Vertex n) :
+      Fintype.card (Matching A i t) = matchCard A i t := Fintype.card_subtype _
+  have hAuto (i : Vertex n) : Fintype.card (Automorphism A i) = automs A i :=
+    Fintype.card_subtype _
+  have count_eq : countCoherent A = ∑ t : EdgePos n → Mask n, ∏ i : Vertex n, matchCard A i t := by
+    rw [← show Fintype.card (Coherent A) = countCoherent A from Fintype.card_subtype _,
+      Fintype.card_congr (coherentEquiv A), Fintype.card_sigma]
+    simp only [Fintype.card_pi, hCard]
+  refine ⟨⟨coherentEquiv A⟩, count_eq, ?_⟩
+  rw [count_eq]
+  apply Finset.dvd_sum
+  intro t _
+  apply Finset.prod_dvd_prod_of_dvd
+  intro i _
+  by_cases h : Nonempty (Matching A i t)
+  · rw [← hAuto i, ← hCard t i, Fintype.card_congr (matchingEquiv h.some)]
+  · let _ : IsEmpty (Matching A i t) := not_nonempty_iff.mp h
+    rw [← hCard t i, Fintype.card_eq_zero_iff.mpr (inferInstance : IsEmpty (Matching A i t))]
+    exact dvd_zero _

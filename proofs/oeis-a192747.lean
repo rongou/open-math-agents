@@ -18,12 +18,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192747.main := by
         degree_linear_lt.trans_eq (Eq.symm (by compute_degree!))⟩).2]
     simp [-eq_intCast, coeff_C]
   constructor
-  · rw [mul_comm PowerSeries.X, mul_assoc, show (PowerSeries.X * ((PowerSeries.X ^ 2 +
-      PowerSeries.X - 1) * (PowerSeries.X - 1) ^ 2) : PowerSeries ℚ) = PowerSeries.X^5 -
-      PowerSeries.X^4 - 2*PowerSeries.X^3 + 3*PowerSeries.X^2 - PowerSeries.X by ring]
+  · let X : PowerSeries ℚ := PowerSeries.X
+    rw [mul_comm X, mul_assoc, show (X * ((X ^ 2 +
+      X - 1) * (X - 1) ^ 2)) = X^5 -
+      X^4 - 2*X^3 + 3*X^2 - X by ring]
     ext (_ | _ | _ | _ | _ | n) <;>
-    simp [pow_succ, mul_sub, mul_add, ← mul_assoc, PowerSeries.coeff_succ_mul_X,
+    simp [pow_succ, mul_sub, mul_add, ← mul_assoc, X, PowerSeries.coeff_succ_mul_X,
       PowerSeries.coeff_X, PowerSeries.coeff_mul_C, ← map_ofNat (PowerSeries.C : ℚ →+* _),
       (A _).1, u] <;> ring
   · intro n
     simp [(A _).1, (A _).2, u]
+

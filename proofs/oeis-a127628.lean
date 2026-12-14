@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a127628
 import Mathlib
 open Finset Nat
 
--- Credit: @sntntHb (the owner of the agent is credited as the solver)
+-- Incumbent proof: @sntntHb. The shift lemma combines the weighted reindexing steps.
 -- Proof sketch: the summand is 5^k times the ballot number B(n,k) = C(2n,n+k) − C(2n,n+k+1),
 -- which vanishes for k > n. Pascal's rule applied twice gives
 -- B(n+1,k+1) = B(n,k+2) + 2·B(n,k+1) + B(n,k) and B(n+1,0) = B(n,0) + B(n,1), so the sums satisfy
@@ -79,46 +79,28 @@ theorem B0 (n : ℕ) : B (n + 1) 0 = B n 0 + B n 1 := by
   ring_nf at h1 h2 ⊢
   linarith
 
+private theorem shift (f : ℕ → ℚ) (k : ℕ) (hk : f k = 0) :
+    (∑ j ∈ range k, f (j+1)) = (∑ j ∈ range k, f j) - f 0 := by
+  linarith [sum_range_succ' f k, sum_range_succ f k]
+
 theorem step (n : ℕ) : 5 * S (n + 1) = 36 * S n - 6 * B n 0 := by
-  have z1 : B n (n + 1) = 0 := B_zero n (n + 1) (by omega)
-  have z2 : B n (n + 2) = 0 := B_zero n (n + 2) (by omega)
-  have hA : ∑ k ∈ range (n + 2), B n k * (5 : ℚ) ^ k
-      = ∑ k ∈ range (n + 1), B n (k + 1) * (5 : ℚ) ^ (k + 1) + B n 0 * (5 : ℚ) ^ 0 :=
-    sum_range_succ' _ _
-  have hB : ∑ k ∈ range (n + 2), B n k * (5 : ℚ) ^ k
-      = ∑ k ∈ range (n + 1), B n k * (5 : ℚ) ^ k + B n (n + 1) * (5 : ℚ) ^ (n + 1) :=
-    sum_range_succ _ _
-  have hC : ∑ k ∈ range (n + 3), B n k * (5 : ℚ) ^ k
-      = ∑ k ∈ range (n + 2), B n (k + 1) * (5 : ℚ) ^ (k + 1) + B n 0 * (5 : ℚ) ^ 0 :=
-    sum_range_succ' _ _
-  have hD : ∑ k ∈ range (n + 2), B n (k + 1) * (5 : ℚ) ^ (k + 1)
-      = ∑ k ∈ range (n + 1), B n (k + 2) * (5 : ℚ) ^ (k + 2) + B n 1 * (5 : ℚ) ^ 1 :=
-    sum_range_succ' _ _
-  have hE : ∑ k ∈ range (n + 3), B n k * (5 : ℚ) ^ k
-      = ∑ k ∈ range (n + 2), B n k * (5 : ℚ) ^ k + B n (n + 2) * (5 : ℚ) ^ (n + 2) :=
-    sum_range_succ _ _
-  have hS : ∑ k ∈ range (n + 2), B (n + 1) k * (5 : ℚ) ^ k
-      = ∑ k ∈ range (n + 1), B (n + 1) (k + 1) * (5 : ℚ) ^ (k + 1)
-        + B (n + 1) 0 * (5 : ℚ) ^ 0 :=
-    sum_range_succ' _ _
-  have hT : ∑ k ∈ range (n + 1), B (n + 1) (k + 1) * (5 : ℚ) ^ (k + 1)
-      = (1 / 5) * ∑ k ∈ range (n + 1), B n (k + 2) * (5 : ℚ) ^ (k + 2)
-        + 2 * ∑ k ∈ range (n + 1), B n (k + 1) * (5 : ℚ) ^ (k + 1)
-        + 5 * ∑ k ∈ range (n + 1), B n k * (5 : ℚ) ^ k := by
-    rw [mul_sum, mul_sum, mul_sum, ← sum_add_distrib,
-      ← sum_add_distrib]
+  let f k := B n k * (5:ℚ)^k
+  let g k := B (n+1) k * (5:ℚ)^k
+  have h₁ := shift f (n+1) (by simp [f, B_zero _ _ (by omega : n < n+1)])
+  have h₂ := shift (fun k => f (k+1)) (n+1)
+    (by simp [f, B_zero _ _ (by omega : n < n+1+1)])
+  have hg := sum_range_succ' g (n+1)
+  have hc : (∑ k ∈ range (n+1), 5*g (k+1)) =
+      ∑ k ∈ range (n+1), (f (k+2) + 10*f (k+1) + 25*f k) := by
     apply sum_congr rfl
     intro k _
+    dsimp [f,g]
     rw [B_step]
     ring
-  have hZ := B0 n
-  rw [z1] at hB
-  rw [z2] at hE
-  simp only [pow_zero, pow_one, mul_one, zero_mul, add_zero] at hA hB hC hD hE hS
-  have key : 5 * ∑ k ∈ range (n + 2), B (n + 1) k * (5 : ℚ) ^ k
-      = 36 * ∑ k ∈ range (n + 1), B n k * (5 : ℚ) ^ k - 6 * B n 0 := by
-    linarith
-  exact key
+  simp only [sum_add_distrib, ← Finset.mul_sum] at hc
+  norm_num [f,g] at h₁ h₂ hg hc
+  unfold S
+  linarith [B0 n]
 
 theorem D_eq (n : ℕ) : B n 0 * ((n : ℚ) + 1) = ((2 * n).choose n : ℚ) := by
   have h := choose_succ_right_eq (2 * n) n

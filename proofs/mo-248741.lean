@@ -1,38 +1,18 @@
 import OMAStatements.S_mo_248741
-import Mathlib
 
 open OMA.S_mo_248741 Polynomial
 
 private lemma key (a b c d : ℤ) (h0 : 0 ≤ b * d) (h1 : 0 ≤ a * d + b * c) (h2 : 0 ≤ a * c)
     (hcd : c ≠ 0 ∨ d ≠ 0) : (0 ≤ a ∧ 0 ≤ b) ∨ (a ≤ 0 ∧ b ≤ 0) := by
   by_contra hn
-  push Not at hn
-  rcases le_or_gt 0 a with ha | ha
-  · have hb : b < 0 := by
-      by_contra hb; push Not at hb; exact absurd hb (not_le.mpr (hn.1 ha))
-    rcases eq_or_lt_of_le ha with ha0 | ha0
-    · subst ha0
-      have := hn.2 le_rfl; omega
-    have hc : 0 ≤ c := by nlinarith
-    have hd : d ≤ 0 := by nlinarith
-    have had : a * d = 0 := by nlinarith
-    have hbc : b * c = 0 := by nlinarith
-    rcases mul_eq_zero.mp had with h | h
-    · omega
-    rcases mul_eq_zero.mp hbc with h' | h'
-    · omega
-    omega
-  · have hb : 0 < b := by
-      by_contra hb; push Not at hb; exact absurd hb (not_le.mpr (by linarith [hn.2 ha.le]))
-    have hc : c ≤ 0 := by nlinarith
-    have hd : 0 ≤ d := by nlinarith
-    have had : a * d = 0 := by nlinarith
-    have hbc : b * c = 0 := by nlinarith
-    rcases mul_eq_zero.mp had with h | h
-    · omega
-    rcases mul_eq_zero.mp hbc with h' | h'
-    · omega
-    omega
+  have : (0 < a ∧ b < 0) ∨ (a < 0 ∧ 0 < b) := by omega
+  rcases this with ⟨ha, hb⟩ | ⟨ha, hb⟩
+  · have : d ≤ 0 := by nlinarith
+    have : 0 ≤ c := by nlinarith
+    rcases hcd with h | h <;> rcases Ne.lt_or_gt h with h | h <;> nlinarith
+  · have : 0 ≤ d := by nlinarith
+    have : c ≤ 0 := by nlinarith
+    rcases hcd with h | h <;> rcases Ne.lt_or_gt h with h | h <;> nlinarith
 
 private lemma sameSign_of_le_one (p : ℤ[X]) (hp : p.natDegree ≤ 1)
     (h : (0 ≤ p.coeff 0 ∧ 0 ≤ p.coeff 1) ∨ (p.coeff 0 ≤ 0 ∧ p.coeff 1 ≤ 0)) : SameSign p := by

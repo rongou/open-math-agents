@@ -71,15 +71,7 @@ theorem guard_all (a b g : ℕ) : (a &&& b) &&& g = g ↔
 
 end DecimalHigh
 
-
-
 namespace FiveDigits
-
-def flags (u h b z : ℕ) : ℕ := (((z ^^^ h ^^^ b) >>> 4) &&& u)
-def raw (u a b c : ℕ) : ℕ :=
-  let h := a + 6*u
-  let z := h+b+c
-  z-6*(u-flags u h b z)
 
 theorem split_and (v u : ℕ) :
     v &&& (16*u+1) = 16*((v>>>4) &&& u)+v%2 := by
@@ -99,51 +91,6 @@ theorem split_and (v u : ℕ) :
     omega
   have join := Nat.mod_add_div t 16
   change t = _
-  omega
-
-private theorem xor_carry (H b c : ℕ) (hc : c ≤ 1) :
-    ((H+b+c) ^^^ H ^^^ b)%2=c := by
-  change ((H+b+c) ^^^ H ^^^ b)%2^1=c
-  rw [Nat.xor_mod_two_pow,Nat.xor_mod_two_pow]
-  norm_num
-  have hH : H%2=0 ∨ H%2=1 := by omega
-  have hb : b%2=0 ∨ b%2=1 := by omega
-  have cz : c=0 ∨ c=1 := by omega
-  have es : (H+b+c)%2=(H%2+b%2+c)%2 := by omega
-  rw [es]
-  rcases hH with hH|hH <;> rcases hb with hb|hb <;> rcases cz with rfl|rfl <;>
-    simp [hH,hb]
-
-/-- Peeling the low nibble recovers exactly one decimal addition and its carry. -/
-theorem raw_cons (u a b x y c : ℕ) (hx : x < 10) (hy : y < 10) (hc : c ≤ 1) :
-    raw (16*u+1) (16*a+x) (16*b+y) c =
-      16*raw u a b ((x+y+c)/10)+(x+y+c)%10 := by
-  let H := a+6*u
-  let carry := (x+y+c)/10
-  let Z := H+b+carry
-  let low := (x+y+c+6)%16
-  have cs : carry ≤ 1 := by dsimp [carry]; omega
-  have eqc : (x+y+c+6)/16=carry := by dsimp [carry]; omega
-  have llo : low<16 := Nat.mod_lt _ (by decide)
-  have hH : 16*a+x+6*(16*u+1)=16*H+(x+6) := by dsimp [H];ring
-  have hZ : 16*H+(x+6)+(16*b+y)+c=16*Z+low := by
-    dsimp [Z,low]; omega
-  have shi (w d : ℕ) (hd : d < 16) : (16*w+d) >>> 4=w := by
-    rw [Nat.shiftRight_eq_div_pow]; omega
-  have f : flags (16*u+1) (16*H+(x+6)) (16*b+y) (16*Z+low) =
-      16*flags u H b Z + carry := by
-    unfold flags
-    rw [Nat.shiftRight_xor_distrib,Nat.shiftRight_xor_distrib,shi _ _ llo,
-      shi _ _ (by omega),shi _ _ (by omega),split_and]
-    rw [xor_carry H b carry cs]
-  have fl : flags u H b Z ≤ u := Nat.and_le_right
-  have d : (16*u+1)-(16*flags u H b Z+carry) = 16*(u-flags u H b Z)+(1-carry) := by omega
-  have big : 6*(u-flags u H b Z) ≤ Z := by dsimp [Z,H]; omega
-  have small : low=6*(1-carry)+(x+y+c)%10 := by dsimp [low,carry];omega
-  dsimp only [raw]
-  rw [hH,hZ,f,d]
-  change 16*Z+low-6*(16*(u-flags u H b Z)+(1-carry)) =
-    16*(Z-6*(u-flags u H b Z))+(x+y+c)%10
   omega
 
 def ones : ℕ → ℕ
@@ -169,40 +116,10 @@ theorem ones_add (d j : ℕ) : ones (d+j) = 16^d * ones j + ones d := by
     rw [Nat.succ_add,ones,ih,ones,pow_succ]
     ring
 
-theorem raw_chunk (d u A B a b c : ℕ) (ha : a < 10^d) (hb : b < 10^d) (hc : c ≤ 1) :
-    raw (16^d*u+ones d) (16^d*A+encode d a) (16^d*B+encode d b) c =
-    16^d*raw u A B ((a+b+c)/10^d)+encode d (a+b+c) := by
-  induction d generalizing a b c with
-  | zero =>
-    have za : a=0 := by simpa using ha
-    have zb : b=0 := by simpa using hb
-    simp [za,zb,encode,ones]
-  | succ d ih =>
-    have ha' : a/10 < 10^d := (Nat.div_lt_iff_lt_mul (by decide)).2 (by simpa [pow_succ] using ha)
-    have hb' : b/10 < 10^d := (Nat.div_lt_iff_lt_mul (by decide)).2 (by simpa [pow_succ] using hb)
-    let k := (a%10+b%10+c)/10
-    have hk : k ≤ 1 := by dsimp [k];omega
-    have carry : a/10+b/10+k = (a+b+c)/10 := by dsimp [k];omega
-    have unit : (a%10+b%10+c)%10 = (a+b+c)%10 := by omega
-    have aux (v w z : ℕ) : 16^(d+1)*v+(16*w+z)=16*(16^d*v+w)+z := by rw [pow_succ];ring
-    simp only [ones,encode]
-    rw [aux,aux,aux,raw_cons _ _ _ _ _ _ (Nat.mod_lt _ (by decide)) (Nat.mod_lt _ (by decide)) hc]
-    change 16*raw (16^d*u+ones d) (16^d*A+encode d (a/10)) (16^d*B+encode d (b/10)) k + _ = _
-    rw [ih _ _ _ ha' hb' hk,carry,unit,Nat.div_div_eq_div_mul]
-    rw [show 10*10^d=10^(d+1) by ring,pow_succ (16:ℕ)]
-    ring
-
 end FiveDigits
 
 namespace FiveDigits
 def lane (d : ℕ) := 16^(d+1)
-def keep (d : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | n+1 => lane d * keep d n + (16^d-1)
-def pack (d : ℕ) : List ℕ → ℕ
-  | [] => 0
-  | x::xs => lane d*pack d xs+encode d x
-def sizeU (d n : ℕ) := ones ((d+1)*n)
 
 private theorem shift_s (n A a : ℕ) (ha : a<2^n) : (2^n*A+a)>>>n=A := by
   rw [Nat.shiftRight_eq_div_pow, Nat.mul_add_div (by positivity : 0<2^n),
@@ -259,61 +176,6 @@ theorem encode_low (d a : ℕ) : encode (d+1) a % 16^d = encode d a := by
     rw [ih]
     omega
 
-def addPack (d n a b : ℕ) : ℕ := raw (sizeU d n) a b 0 &&& keep d n
-
-theorem add_cons (d n A B a b : ℕ) (ha : a<10^d) (hb : b<10^d) :
-    addPack d (n+1) (lane d*A+encode d a) (lane d*B+encode d b) =
-      lane d * addPack d n A B + encode d (a+b) := by
-  have cap : 0<10^d := by positivity
-  have a1 : a<10^(d+1) := by rw [pow_succ];omega
-  have b1 : b<10^(d+1) := by rw [pow_succ];omega
-  have small : (a+b+0)/10^(d+1)=0 := Nat.div_eq_of_lt (by rw [pow_succ];omega)
-  have rep : sizeU d (n+1) = lane d*sizeU d n+ones (d+1) := by
-    unfold sizeU lane; rw [Nat.mul_succ, Nat.add_comm ((d+1)*n),ones_add]
-  have sh : lane d=2^(4*(d+1)) := by rw [pow_mul];rfl
-  have enc := encode_lt (d+1) (a+b)
-  have low : 16^d-1<lane d := by dsimp [lane];rw [pow_succ];omega
-  simp only [addPack,rep,keep,lane]
-  rw [←encode_small d a ha,←encode_small d b hb,
-    raw_chunk (d+1) _ A B a b 0 a1 b1 (by decide),small,Nat.add_zero]
-  change (lane d*raw (sizeU d n) A B 0 + encode (d+1) (a+b)) &&&
-    (lane d*keep d n+(16^d-1)) = lane d*(raw (sizeU d n) A B 0 &&& keep d n) + encode d (a+b)
-  rw [sh, and_split _ _ _ _ _ (by simpa only [←sh,lane] using enc) (by rwa [←sh])]
-  congr 1
-  have bin : 16^d=2^(4*d) := by rw [pow_mul];rfl
-  rw [bin,Nat.and_two_pow_sub_one_eq_mod,←bin,encode_low]
-
-
-theorem add_cons_any (d n A B a b : ℕ) :
-    addPack d (n+1) (lane d*A+encode d a) (lane d*B+encode d b) =
-      lane d * addPack d n A B + encode d (a+b) := by
-  have pos : 0<10^d := by positivity
-  have h := add_cons d n A B (a%(10^d)) (b%(10^d)) (Nat.mod_lt _ pos) (Nat.mod_lt _ pos)
-  rw [encode_mod,encode_mod] at h
-  rw [←encode_mod d (a%(10^d)+b%(10^d)),←Nat.add_mod,encode_mod] at h
-  exact h
-
-theorem add_rows (d : ℕ) (xs ys : List ℕ) (h : xs.length = ys.length) :
-    addPack d xs.length (pack d xs) (pack d ys) = pack d (xs.zipWith (·+·) ys) := by
-  induction xs generalizing ys with
-  | nil =>
-    cases ys <;> simp_all [pack,addPack,keep]
-  | cons a xs ih =>
-    cases ys with
-    | nil => simp at h
-    | cons b ys =>
-      have hh : xs.length=ys.length := by simpa using h
-      simp only [List.length_cons,pack,List.zipWith_cons_cons]
-      rw [add_cons_any, ih ys hh]
-
-theorem triple_rows (d : ℕ) (xs : List ℕ) :
-    addPack d xs.length (pack d xs) (addPack d xs.length (pack d xs) (pack d xs)) =
-      pack d (xs.map (3*·)) := by
-  rw [add_rows d xs xs rfl,add_rows d xs _ (by simp)]
-  congr 1
-  induction xs with
-  | nil => rfl
-  | cons x xs ih => simp only [List.zipWith_cons_cons,List.map_cons,ih];congr 1 <;> omega
 end FiveDigits
 
 namespace FiveDigits
@@ -386,71 +248,6 @@ theorem mark_witness (d a : ℕ) (h : marks d a ≠ 0) :
       rw [Nat.div_div_eq_div_mul] at w
       simpa [pow_succ,Nat.mul_comm] using w
 
-def guards (d : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | n+1 => lane d*guards d n+16^d
-def tagged (d n x : ℕ) := (hits (sizeU d n) x + keep d n) &&& guards d n
-
-theorem tagged_cons (d n A a : ℕ) (ha:a<10^d) :
-    tagged d (n+1) (lane d*A+encode d a) =
-      lane d*tagged d n A + ((marks d a+(16^d-1)) &&& 16^d) := by
-  have rep : sizeU d (n+1) = 16^(d+1)*sizeU d n+ones (d+1) := by
-    unfold sizeU; rw [Nat.mul_succ, Nat.add_comm ((d+1)*n),ones_add]
-  have sh : lane d=2^(4*(d+1)) := by rw [pow_mul];rfl
-  simp only [tagged,keep,guards,rep,lane]
-  rw [←encode_small d a ha,hits_chunk,mark_small d a ha]
-  have e (h m k z : ℕ) : 16^(d+1)*h+m+(16^(d+1)*k+z)=16^(d+1)*(h+k)+(m+z) := by ring
-  rw [e]
-  change (lane d*(_+_)+(marks d a+(16^d-1))) &&& (lane d*guards d n+16^d) = _
-  rw [sh,and_split]
-  · rw [←sh];rfl
-  · have h := mark_lt d a
-    rw [←sh,lane,pow_succ];omega
-  · rw [←sh,lane,pow_succ]
-    have hp : 0 < 16^d := by positivity
-    omega
-
-theorem tagged_sound (d : ℕ) (xs : List ℕ)
-    (valid : tagged d xs.length (pack d xs) = guards d xs.length) :
-    ∀ a ∈ xs, ∃ j<d, a/10^j%10=5 := by
-  induction xs with
-  | nil => simp
-  | cons a xs ih =>
-    have h := tagged_cons d xs.length (pack d xs) (a%(10^d)) (Nat.mod_lt _ (by positivity))
-    rw [encode_mod] at h
-    simp only [List.length_cons,pack,h,guards] at valid
-    let t := (marks d (a%10^d)+(16^d-1)) &&& 16^d
-    have ht : t ≤ 16^d := Nat.and_le_right
-    have linePos : 0 < lane d := by dsimp [lane];positivity
-    have p : 16^d < lane d := by
-      dsimp [lane];rw [pow_succ]
-      have hp : 0<16^d := by positivity
-      omega
-    have tail : tagged d xs.length (pack d xs) = guards d xs.length := by
-      have z := congrArg (fun x => x/lane d) valid
-      change (lane d*_+t)/lane d=(_+_)/lane d at z
-      rw [Nat.mul_add_div linePos,Nat.div_eq_of_lt (lt_of_le_of_lt ht p),
-        Nat.mul_add_div linePos,Nat.div_eq_of_lt p] at z
-      simpa using z
-    rw [tail] at valid
-    have tl : t=16^d := Nat.add_left_cancel valid
-    have hn : marks d (a%10^d) ≠ 0 := by
-      intro hz
-      change (marks d (a%10^d)+(16^d-1)) &&& 16^d=16^d at tl
-      rw [hz,zero_add,Nat.and_comm,show 16^d=2^(4*d) by rw [pow_mul];rfl,
-        Nat.and_two_pow_sub_one_eq_mod,Nat.mod_self] at tl
-      exact (pow_ne_zero _ (by decide : 2≠0)) tl.symm
-    intro x hx
-    rcases List.mem_cons.mp hx with rfl|rest
-    · obtain ⟨j,hj,w⟩ := mark_witness d (x%10^d) hn
-      refine ⟨j,hj,?_⟩
-      have ds : 10^d=10^j*10^(d-j) := by rw [←pow_add];congr 1 <;> omega
-      rw [ds,Nat.mod_mul_right_div_self] at w
-      have dv : 10 ∣ 10^(d-j) := by
-        exact dvd_pow_self _ (by omega)
-      rwa [Nat.mod_mod_of_dvd _ dv] at w
-    · exact ih tail _ rest
-
 end FiveDigits
 
 namespace FiveDigits
@@ -470,38 +267,6 @@ def enc3 : ℕ → ℕ → ℕ
   | 0,_ => 0
   | k+1,r => forceN (r/1000) fun q =>
     (enc3 k q <<< 12) + (r%10 + 16*((r/10)%10)+256*((r/100)%10))
-
-def seeds (groups width modulus jump : ℕ) : ℕ → ℕ → ℕ
-  | 0, _ => 0
-  | n+1, r => forceN ((r*jump)%modulus) fun q =>
-    (seeds groups width modulus jump n q <<< width) + enc3 groups r
-
-def plusFast (u mask a b : ℕ) : ℕ :=
-  forceN (a+6*u) fun h =>
-  forceN (h+b) fun z =>
-  (z - 6*(u-(((z ^^^ h ^^^ b)>>>4) &&& u))) &&& mask
-
-def sweep (u mask guard : ℕ) : ℕ → ℕ → Bool
-  | 0,_ => true
-  | t+1,x =>
-    (((((x &&& ((x>>>1) ^^^ u) &&& (x>>>2)) &&& u) + mask) &&& guard) == guard) &&
-      forceN (plusFast u mask x (plusFast u mask x x)) (sweep u mask guard t)
-
-def blockTest (start widthCount stride groups : ℕ) : Bool :=
-  let d := 3*groups
-  let w := 4*(d+1)
-  forceN (10^d) fun modulus =>
-  forceN (2^w) fun b =>
-  forceN (2^(w*widthCount)-1) fun hi =>
-  forceN (hi/(b-1)) fun rep =>
-  forceN (hi/15) fun u =>
-  forceN (16^d) fun top =>
-  forceN (rep*top) fun guard =>
-  forceN (rep*(top-1)) fun mask =>
-  forceN (modular modulus 32 3 stride) fun jump =>
-  forceN (modular modulus 32 3 start) fun r =>
-  forceN (seeds groups w modulus jump widthCount r) fun x =>
-    sweep u mask guard stride x
 
 end FiveDigits
 
@@ -567,104 +332,10 @@ theorem geom_closed (b n : ℕ) (hb : 1 < b) : (b^n-1)/(b-1)=geom b n := by
 theorem ones_geom (t : ℕ) : ones t=geom 16 t := by induction t with
   | zero => rfl
   | succ n ih => simp [ones,geom,ih]
-theorem keep_geom (d n : ℕ) : keep d n=geom (lane d) n*(16^d-1) := by
-  induction n with
-  | zero => simp [keep,geom]
-  | succ n ih => rw [keep,geom,ih];ring
-theorem guards_geom (d n : ℕ) : guards d n=geom (lane d) n*(16^d) := by
-  induction n with
-  | zero => simp [guards,geom]
-  | succ n ih => rw [guards,geom,ih];ring
 
-def rows (base stride n : ℕ) : List ℕ :=
-  (List.range n).map (fun j => 3^(base+j*stride))
-
-theorem rows_cons (base stride n : ℕ) :
-    rows base stride (n+1) = 3^base :: rows (base+stride) stride n := by
-  unfold rows
-  rw [List.range_succ_eq_map,List.map_cons,List.map_map]
-  simp only [zero_mul,add_zero]
-  congr 1
-  apply List.map_congr_left
-  intro j _
-  change 3^(base+(j+1)*stride)=3^(base+stride+j*stride)
-  congr 1;ring
-
-theorem seeds_spec (g base stride n : ℕ) :
-    seeds g (4*(3*g+1)) (10^(3*g)) (3^stride%10^(3*g)) n (3^base%10^(3*g)) =
-      pack (3*g) (rows base stride n) := by
-  induction n generalizing base with
-  | zero => simp [seeds,rows,pack]
-  | succ n ih =>
-    rw [rows_cons,pack,seeds,forceN_eq,enc3_spec,encode_mod,←Nat.mul_mod,←pow_add,ih]
-    rw [Nat.shiftLeft_eq]
-    have e : 2^(4*(3*g+1))=lane (3*g) := by rw [pow_mul];rfl
-    rw [e,Nat.mul_comm]
 end FiveDigits
 
 namespace FiveDigits
-
-theorem plusFast_eq (d n a b : ℕ) : plusFast (sizeU d n) (keep d n) a b=addPack d n a b := by
-  simp only [plusFast,forceN_eq,addPack,raw,flags,Nat.add_zero]
-
-theorem sweep_sound (d t : ℕ) (xs : List ℕ)
-    (pass : sweep (sizeU d xs.length) (keep d xs.length) (guards d xs.length) t (pack d xs)=true) :
-    ∀ l<t, ∀ a ∈ xs, ∃ j<d, (3^l*a)/10^j%10=5 := by
-  induction t generalizing xs with
-  | zero => simp
-  | succ t ih =>
-    simp only [sweep,forceN_eq,Bool.and_eq_true,beq_iff_eq,plusFast_eq,triple_rows] at pass
-    intro l hl a ha
-    cases l with
-    | zero =>
-      simpa using tagged_sound d xs pass.1 a ha
-    | succ l =>
-      let ys := xs.map (3*·)
-      have hlen : ys.length=xs.length := by simp [ys]
-      have go : sweep (sizeU d ys.length) (keep d ys.length) (guards d ys.length) t (pack d ys)=true := by
-        rw [hlen]
-        exact pass.2
-      have mem : 3*a ∈ ys := List.mem_map.mpr ⟨a,ha,rfl⟩
-      obtain ⟨j,hj,dig⟩ := ih ys go l (by omega) _ mem
-      exact ⟨j,hj,by simpa [pow_succ,Nat.mul_assoc] using dig⟩
-
-theorem blockTest_sound (start W T groups : ℕ) (hstart : start<2^32) (hT : T<2^32)
-    (pass : blockTest start W T groups=true) {k : ℕ} (lo : start≤k) (hi : k<start+W*T) :
-    ∃ j < 3*groups, (3^k)/10^j%10=5 := by
-  let d := 3*groups
-  let w := 4*(d+1)
-  have eb : 2^w=lane d := by dsimp [w,lane];rw [pow_mul];rfl
-  have el : 1<lane d := by dsimp [lane];exact Nat.one_lt_pow (by omega) (by decide)
-  have ebig : 2^(w*W)=lane d^W := by rw [pow_mul,eb]
-  have eU : (2^(w*W)-1)/15=sizeU d W := by
-    have e : w*W=4*((d+1)*W) := by dsimp [w];ring
-    rw [e,pow_mul]
-    change (16^((d+1)*W)-1)/(16-1)=ones ((d+1)*W)
-    rw [geom_closed _ _ (by decide),ones_geom]
-  have rep : (2^(w*W)-1)/(2^w-1)=geom (lane d) W := by
-    rw [ebig,eb];exact geom_closed _ _ el
-  simp only [blockTest, forceN_eq] at pass
-  change sweep ((2^(w*W)-1)/15)
-    (((2^(w*W)-1)/(2^w-1))*(16^d-1)) (((2^(w*W)-1)/(2^w-1))*16^d)
-    T (seeds groups w (10^d) (modular (10^d) 32 3 T) W (modular (10^d) 32 3 start))=true at pass
-  rw [eU,rep,←keep_geom,←guards_geom,modular_spec _ _ _ _ hT,modular_spec _ _ _ _ hstart] at pass
-  change sweep (sizeU (3*groups) W) (keep (3*groups) W) (guards (3*groups) W) T
-    (seeds groups (4*(3*groups+1)) (10^(3*groups)) (3^T%10^(3*groups)) W (3^start%10^(3*groups)))=true at pass
-  rw [seeds_spec] at pass
-  have suffix : (rows start T W).length=W := by simp [rows]
-  rw [← suffix] at pass
-  have tpos : 0<T := by by_contra! zero; simp [Nat.eq_zero_of_le_zero zero] at hi;omega
-  have upper : k-start<W*T := by omega
-  have jBound : (k-start)/T<W := (Nat.div_lt_iff_lt_mul tpos).2 upper
-  have rBound : (k-start)%T<T := Nat.mod_lt _ tpos
-  have mem : 3^(start+(k-start)/T*T) ∈ rows start T W := by
-    exact List.mem_map.mpr ⟨_,List.mem_range.mpr jBound,rfl⟩
-  have ex := sweep_sound (3*groups) T (rows start T W) (by simpa [rows] using pass) _ rBound _ mem
-  have e : (k-start)%T+(start+(k-start)/T*T)=k := by
-    have z := Nat.mod_add_div (k-start) T
-    rw [Nat.mul_comm T] at z
-    omega
-  simpa only [←pow_add,e] using ex
 
 end FiveDigits
 
@@ -686,36 +357,6 @@ theorem low_mark_witness {d a : ℕ} (h : ((marks d (a%10^d)+(16^d-1)) &&& 16^d)
 end FiveDigits
 
 namespace FiveDigits
-
-theorem add_piece (d u m A B a b : ℕ) :
-   (raw (lane d*u+ones (d+1)) (lane d*A+encode d a) (lane d*B+encode d b) 0 &&&
-     (lane d*m+(16^d-1))) = lane d*(raw u A B 0 &&& m)+encode d (a+b) := by
-  let M := 10^d
-  have mp : 0<M := by dsimp [M];positivity
-  have a1 : a%M<10^d := Nat.mod_lt _ mp
-  have b1 : b%M<10^d := Nat.mod_lt _ mp
-  have big : 0<10^d := by positivity
-  have ab0 : (a%M+b%M+0)/10^(d+1)=0 := Nat.div_eq_of_lt (by rw [pow_succ];omega)
-  have ea : a%M<10^(d+1) := by rw [pow_succ];omega
-  have eb : b%M<10^(d+1) := by rw [pow_succ];omega
-  have sh : lane d=2^(4*(d+1)) := by dsimp [lane];rw [pow_mul];rfl
-  have ha : encode d a=encode (d+1) (a%M) := by rw [encode_small _ _ a1];exact (encode_mod d a).symm
-  have hb : encode d b=encode (d+1) (b%M) := by rw [encode_small _ _ b1];exact (encode_mod d b).symm
-  rw [ha,hb]
-  simp only [lane]
-  change (raw (16^(d+1)*u+ones (d+1)) _ _ 0 &&& _) = _
-  rw [raw_chunk (d+1) u A B _ _ 0 ea eb (by decide),ab0,Nat.add_zero]
-  change (lane d*raw u A B 0+encode (d+1) (a%M+b%M)) &&& (lane d*m+(16^d-1)) = lane d*(raw u A B 0 &&& m)+encode d (a+b)
-  rw [sh,and_split]
-  · congr 1
-    have h : 16^d=2^(4*d) := by rw [pow_mul];rfl
-    rw [h,Nat.and_two_pow_sub_one_eq_mod,←h,encode_low,←encode_mod d (a%M+b%M)]
-    change encode d ((a%10^d+b%10^d)%10^d)=_
-    rw [←Nat.add_mod,encode_mod]
-  · simpa only [←sh,lane] using encode_lt (d+1) (a%M+b%M)
-  · calc
-      16^d-1 < 16^d := Nat.sub_lt (by positivity) (by decide)
-      _ ≤ 2^(4*(d+1)) := by rw [←sh,lane,pow_succ];omega
 
 theorem tag_piece (d u m g A a : ℕ) :
   ((hits (lane d*u+ones (d+1)) (lane d*A+encode d a) + (lane d*m+(16^d-1))) &&& (lane d*g+16^d)) =
@@ -753,30 +394,6 @@ def vpack : Lanes → ℕ
   | (d,a)::t => lane d*vpack t+encode d a
 def vscale (k : ℕ) (t : Lanes) : Lanes := t.map (fun (d,a) => (d,k*a))
 
-theorem vadd (t : Lanes) (j k : ℕ) :
-    plusFast (vunits t) (vmask t) (vpack (vscale j t)) (vpack (vscale k t)) =
-    vpack (vscale (j+k) t) := by
-  simp only [plusFast,forceN_eq]
-  change raw (vunits t) (vpack (vscale j t)) (vpack (vscale k t)) 0 &&& vmask t = _
-  induction t with
-  | nil => simp [vpack,vunits,vmask,vscale]
-  | cons h t ih =>
-    obtain ⟨d,a⟩:=h
-    simp only [vunits,vmask,vscale,List.map_cons,vpack] at *
-    rw [add_piece,ih,add_mul]
-
-theorem vscale_one (t : Lanes) : vscale 1 t=t := by simp [vscale]
-
-theorem vtriple (t : Lanes) :
-    plusFast (vunits t) (vmask t) (vpack t) (plusFast (vunits t) (vmask t) (vpack t) (vpack t)) =
-      vpack (vscale 3 t) := by
-  have dbl := vadd t 1 1
-  rw [vscale_one] at dbl
-  rw [dbl]
-  have tr := vadd t 1 2
-  rw [vscale_one] at tr
-  exact tr
-
 end FiveDigits
 
 namespace FiveDigits
@@ -784,24 +401,6 @@ namespace FiveDigits
 def vg (codes : ℕ) := min 75 ((0x4b322c282624232221201f1e1d1c1b1a >>> (8*(codes%16)))%256)
 def vd (codes : ℕ) := 3*vg codes
 
-def vword (f : ℕ → ℕ) : ℕ → ℕ → ℕ
-  | 0,_ => 0
-  | n+1,c => forceN (vd c) fun d =>
-    (vword f n (c/16) <<< (4*(d+1))) + f d
-
-def vseed (jump : ℕ) : ℕ → ℕ → ℕ → ℕ
-  | 0,_,_ => 0
-  | n+1,c,r => forceN ((r*jump)%10^225) fun q =>
-    (vseed jump n (c/16) q <<< (4*(vd c+1))) + enc3 (vg c) r
-
-def vtest (start W T codes : ℕ) : Bool :=
-  forceN (vword (fun d => (16^(d+1)-1)/15) W codes) fun u =>
-  forceN (vword (fun d => 16^d-1) W codes) fun mask =>
-  forceN (vword (fun d => 16^d) W codes) fun guard =>
-  forceN (modular (10^225) 32 3 T) fun jump =>
-  forceN (modular (10^225) 32 3 start) fun r =>
-  forceN (vseed jump W codes r) fun x =>
-    sweep u mask guard T x
 end FiveDigits
 
 namespace FiveDigits
@@ -843,82 +442,6 @@ theorem vshape (t : Lanes) (s : ℕ) :
     obtain ⟨d,a⟩:=hd
     simp only [vscale,List.map_cons,vunits,vmask,vguards] at *
     simp only [ih.1,ih.2.1,ih.2.2,and_self]
-
-theorem vsweep_sound (t : ℕ) (xs : Lanes)
-    (pass : sweep (vunits xs) (vmask xs) (vguards xs) t (vpack xs)=true) :
-    ∀ l<t, ∀ p∈xs, ∃ j<p.1, (3^l*p.2)/10^j%10=5 := by
-  induction t generalizing xs with
-  | zero => simp
-  | succ t ih =>
-    simp only [sweep,forceN_eq,Bool.and_eq_true,beq_iff_eq,vtriple] at pass
-    intro l hl p hp
-    cases l with
-    | zero => simpa using vtag_sound xs pass.1 p hp
-    | succ l =>
-      have eqs := vshape xs 3
-      have go : sweep (vunits (vscale 3 xs)) (vmask (vscale 3 xs)) (vguards (vscale 3 xs)) t (vpack (vscale 3 xs))=true := by
-        rw [eqs.1,eqs.2.1,eqs.2.2];exact pass.2
-      have mem : (p.1,3*p.2)∈vscale 3 xs := List.mem_map.mpr ⟨p,hp,rfl⟩
-      obtain ⟨j,hj,dig⟩ := ih (vscale 3 xs) go l (by omega) _ mem
-      exact ⟨j,hj,by simpa [pow_succ,Nat.mul_assoc] using dig⟩
-
-def vrows (T : ℕ) : ℕ → ℕ → ℕ → Lanes
-  | 0,_,_ => []
-  | n+1,c,a => (vd c,3^a)::vrows T n (c/16) (a+T)
-
-theorem vword_spec (a T n c : ℕ) :
-    vword (fun d => (16^(d+1)-1)/15) n c = vunits (vrows T n c a) ∧
-    vword (fun d => 16^d-1) n c = vmask (vrows T n c a) ∧
-    vword (fun d => 16^d) n c = vguards (vrows T n c a) := by
-  induction n generalizing a c with
-  | zero => exact ⟨rfl,rfl,rfl⟩
-  | succ n ih =>
-    have h := ih (a+T) (c/16)
-    have bits : 2^(4*(vd c+1))=lane (vd c) := by rw [pow_mul];rfl
-    have e : (16^(vd c+1)-1)/15=ones (vd c+1) := by rw [ones_geom];exact geom_closed 16 _ (by decide)
-    simp only [vword,forceN_eq,Nat.shiftLeft_eq,vrows,vunits,vmask,vguards,h.1,h.2.1,h.2.2,bits,e]
-    simp only [Nat.mul_comm,and_self]
-
-theorem vseed_spec (a T n c : ℕ) :
-    vseed (3^T%10^225) n c (3^a%10^225) = vpack (vrows T n c a) := by
-  induction n generalizing a c with
-  | zero => rfl
-  | succ n ih =>
-    simp only [vseed,forceN_eq,←Nat.mul_mod,←pow_add,ih,vrows,vpack,enc3_spec,Nat.shiftLeft_eq]
-    have bits : 2^(4*(vd c+1))=lane (vd c) := by rw [pow_mul];rfl
-    have bound : vd c≤225 := by dsimp [vd,vg];omega
-    have dvd : 10^vd c ∣ 10^225 := pow_dvd_pow 10 bound
-    have enc : encode (vd c) (3^a%10^225)=encode (vd c) (3^a) := by
-      rw [←encode_mod (vd c) (3^a%10^225),Nat.mod_mod_of_dvd _ dvd,encode_mod]
-    rw [bits,Nat.mul_comm]
-    exact congrArg (_+·) enc
-
-theorem vrows_mem (a T n c i : ℕ) (h : i<n) :
-    ∃ d, (d,3^(a+i*T)) ∈ vrows T n c a := by
-  induction n generalizing a c i with
-  | zero => omega
-  | succ n ih =>
-    cases i with
-    | zero => exact ⟨vd c,by simp [vrows]⟩
-    | succ i =>
-      obtain ⟨d,mem⟩:=ih (a+T) (c/16) i (by omega)
-      exact ⟨d,List.mem_cons_of_mem _ (by simpa only [Nat.succ_mul,Nat.add_right_comm,Nat.add_assoc,Nat.add_comm T] using mem)⟩
-
-theorem vtest_sound (a W T c : ℕ) (ha : a<2^32) (ht : T<2^32)
-    (pass : vtest a W T c=true) {k : ℕ} (lo : a≤k) (hi : k<a+W*T) :
-    ∃ j, (3^k)/10^j%10=5 := by
-  simp only [vtest,forceN_eq,modular_spec _ _ _ _ ht,modular_spec _ _ _ _ ha,vseed_spec] at pass
-  have sh := vword_spec a T W c
-  rw [sh.1,sh.2.1,sh.2.2] at pass
-  have tpos : 0<T := by by_contra! zero; simp [Nat.eq_zero_of_le_zero zero] at hi;omega
-  have bound : (k-a)/T<W := (Nat.div_lt_iff_lt_mul tpos).2 (by omega)
-  obtain ⟨d,mem⟩:=vrows_mem a T W c _ bound
-  obtain ⟨j,_,dig⟩:=vsweep_sound T _ pass ((k-a)%T) (Nat.mod_lt _ tpos) _ mem
-  have e : (k-a)%T+(a+(k-a)/T*T)=k := by
-    have z:=Nat.mod_add_div (k-a) T
-    rw [Nat.mul_comm T] at z
-    omega
-  exact ⟨j,by simpa only [←pow_add,e] using dig⟩
 
 end FiveDigits
 
@@ -1009,7 +532,6 @@ def vtestGroup (start W T codes : ℕ) : Bool :=
   forceN (modular (10^225) 32 3 (2*T)) fun jump =>
   forceN (modular (10^225) 32 3 start) fun r =>
   forceN (seed9 jump W codes r) fun x => grouped u mask guard (T/4) x
-
 
 theorem vtest_group_sound (a w t c : ℕ) (ht : t%4=0) (h : vtestGroup a w t c = true) :
     vtest9 a w t c = true := by
@@ -1131,7 +653,6 @@ theorem vnine (t : Lanes) :
 end FiveDigits
 
 namespace FiveDigits
-
 
 theorem high_chunk (d u A a : ℕ) :
     DecimalHigh.high 2 (16^d*u+ones d) (16^d*A+encode d a) =
@@ -1278,8 +799,6 @@ private lemma nd (j : ℕ) : ∀ x : ℕ, 5 ∉ Nat.digits 10 x → x / 10 ^ j %
       have := ih (x / 10) h.2
       rwa [Nat.div_div_eq_div_mul, ← pow_succ'] at this
 
-
-
 def Covers (lo hi : ℕ) : Prop :=
   ∀ k : ℕ, lo ≤ k → k < hi → 5 ∈ Nat.digits 10 (3^k)
 
@@ -1296,12 +815,8 @@ theorem covers_join {a b c : ℕ} (left : Covers a b) (right : Covers b c) : Cov
   · exact left k lo h
   · exact right k (by omega) hi
 
-
 /- Each hexadecimal digit selects a decimal precision for one lane. Every witness
 is verified by checking the actual power residues at all 8,192 offsets in both parity classes. -/
-
-
-
 
 def threeNibbles (x : ℕ) := x + 6*(x/10) + 96*(x/100)
 
@@ -1360,8 +875,6 @@ theorem seedGroups_eq (jump n c r : ℕ) : seedGroups jump n c r = seed9 jump n 
       (fastEncode (vg c) ((3*r)%10^225) <<< (4*(vd c+1))) + fastEncode (vg c) r = _
     rw [ih]
     simp only [seed9,forceN_eq,fastEncode_eq]
-
-
 
 def layoutNibbles : Lanes → ℕ
   | [] => 0
@@ -1432,7 +945,6 @@ def testFastLayout (start W T codes : ℕ) : Bool :=
 
 theorem testFastLayout_eq (a w t c : ℕ) : testFastLayout a w t c = vtestGroup a w t c := by
   simp only [testFastLayout,vtestGroup,forceN_eq,seedGroups_eq,(packed_masks w c).1,(packed_masks w c).2]
-
 
 private theorem checkedLeaf (a w c : ℕ) (ha : a < 2^32) (pass : testFastLayout a w 4096 c = true) :
     Covers a (a+w*(2*4096)) :=

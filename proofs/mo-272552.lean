@@ -1,183 +1,97 @@
 import OMAStatements.S_mo_272552
+import Mathlib
 
-open OMA.S_mo_272552
+open Matrix OMA.S_mo_272552
 
-namespace MO272552
-
-private def M : Mat 3 := fun i j =>
-  match i.val, j.val with
-  | 0, 0 => 3
-  | 0, 1 => 1
-  | 0, _ => 1
-  | 1, 0 => 1
-  | 1, 1 => 16
-  | 1, _ => 1
-  | _, 0 => 1
-  | _, 1 => 1
-  | _, _ => 14
-
-private def x0 : Fin 3 → ℝ := fun i =>
-  match i.val with
-  | 0 => 1
-  | 1 => 0
-  | _ => 0
-
-private noncomputable def L1 : Mat 3 := fun i j =>
-  match i.val, j.val with
-  | 0, 0 => 1
-  | 0, 1 => 0
-  | 0, _ => 0
-  | 1, 0 => 0
-  | 1, 1 => 4 / 7
-  | 1, _ => 3 / 7
-  | _, 0 => 0
-  | _, 1 => 3 / 7
-  | _, _ => 4 / 7
-
-private noncomputable def L2 : Mat 3 := fun i j =>
-  match i.val, j.val with
-  | 0, 0 => 3 / 4
-  | 0, 1 => 0
-  | 0, _ => 1 / 4
-  | 1, 0 => 0
-  | 1, 1 => 7 / 8
-  | 1, _ => 1 / 8
-  | _, 0 => 1 / 4
-  | _, 1 => 1 / 8
-  | _, _ => 5 / 8
-
-private def y1 : Fin 3 → ℝ := fun i =>
-  match i.val with
-  | 0 => 3
-  | 1 => 1
-  | _ => 1
-
-private noncomputable def y2 : Fin 3 → ℝ := fun i =>
-  match i.val with
-  | 0 => 5 / 4
-  | 1 => 1 / 4
-  | _ => 25 / 4
-
-private lemma vec3_ne_zero_iff (v : Fin 3 → ℝ) (hv : v ≠ 0) :
-    v 0 ≠ 0 ∨ v 1 ≠ 0 ∨ v 2 ≠ 0 := by
-  by_contra h
-  apply hv
-  ext i
-  fin_cases i
-  · exact Classical.byContradiction fun h0 => h (Or.inl h0)
-  · exact Classical.byContradiction fun h1 => h (Or.inr (Or.inl h1))
-  · exact Classical.byContradiction fun h2 => h (Or.inr (Or.inr h2))
-
-private lemma M_pos : ∀ i j, 0 < M i j := by
-  intro i j
-  fin_cases i <;> fin_cases j <;> norm_num [M]
-
-private lemma M_posDef : M.PosDef := by
-  rw [Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨?_, ?_⟩
+-- Expand the quadratic form as a sum of squares using the diagonal excesses.
+private lemma posDef_three (a b c d e f : ℝ)
+    (ha : 0 < a - d - e) (hb : 0 < b - d - f) (hc : 0 < c - e - f)
+    (hd : 0 ≤ d) (he : 0 ≤ e) (hf : 0 ≤ f) :
+    (!![a, d, e; d, b, f; e, f, c] : Mat 3).PosDef := by
+  apply Matrix.PosDef.of_dotProduct_mulVec_pos
   · ext i j
-    fin_cases i <;> fin_cases j <;> simp [M, Matrix.conjTranspose]
+    fin_cases i <;> fin_cases j <;> simp [Matrix.conjTranspose_apply]
   · intro v hv
-    have hq : star v ⬝ᵥ M.mulVec v =
-        2 * (v 0) ^ 2 + 15 * (v 1) ^ 2 + 13 * (v 2) ^ 2 + (v 0 + v 1 + v 2) ^ 2 := by
-      simp [M, dotProduct, Matrix.mulVec, Fin.sum_univ_three]
+    have hform : star v ⬝ᵥ ((!![a, d, e; d, b, f; e, f, c] : Mat 3) *ᵥ v) =
+        (a - d - e) * v 0 ^ 2 + (b - d - f) * v 1 ^ 2 + (c - e - f) * v 2 ^ 2 +
+        d * (v 0 + v 1) ^ 2 + e * (v 0 + v 2) ^ 2 + f * (v 1 + v 2) ^ 2 := by
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, Pi.star_apply]
       ring
-    rw [hq]
-    have hne := vec3_ne_zero_iff v hv
-    rcases hne with h0 | h1 | h2 <;> positivity
+    rw [hform]
+    have hcoord : ∃ i, v i ≠ 0 := by
+      by_contra! h
+      exact hv (funext h)
+    have h0 := mul_nonneg ha.le (sq_nonneg (v 0))
+    have h1 := mul_nonneg hb.le (sq_nonneg (v 1))
+    have h2 := mul_nonneg hc.le (sq_nonneg (v 2))
+    have h01 := mul_nonneg hd (sq_nonneg (v 0 + v 1))
+    have h02 := mul_nonneg he (sq_nonneg (v 0 + v 2))
+    have h12 := mul_nonneg hf (sq_nonneg (v 1 + v 2))
+    have hdiag : 0 < (a - d - e) * v 0 ^ 2 + (b - d - f) * v 1 ^ 2 +
+        (c - e - f) * v 2 ^ 2 := by
+      obtain ⟨i, hi⟩ := hcoord
+      fin_cases i
+      · exact add_pos_of_pos_of_nonneg
+          (add_pos_of_pos_of_nonneg (mul_pos ha (sq_pos_of_ne_zero hi)) h1) h2
+      · exact add_pos_of_pos_of_nonneg
+          (add_pos_of_nonneg_of_pos h0 (mul_pos hb (sq_pos_of_ne_zero hi))) h2
+      · exact add_pos_of_nonneg_of_pos (add_nonneg h0 h1) (mul_pos hc (sq_pos_of_ne_zero hi))
+    exact add_pos_of_pos_of_nonneg
+      (add_pos_of_pos_of_nonneg (add_pos_of_pos_of_nonneg hdiag h01) h02) h12
 
-private lemma x0_nonneg : ∀ i, 0 ≤ x0 i := by
-  intro i
-  fin_cases i <;> norm_num [x0]
+private def exampleM : Mat 3 := !![4, 1, 1; 1, 4, 2; 1, 2, 7]
+private def exampleX : Fin 3 → ℝ := ![0, 1, 0]
+private noncomputable def leftL : Mat 3 := !![6/9, 0, 3/9; 0, 1, 0; 3/9, 0, 6/9]
+private noncomputable def rightL : Mat 3 := !![5/9, 2/9, 2/9; 2/9, 5/9, 2/9; 2/9, 2/9, 5/9]
 
-private lemma x0_sum : ∑ i, x0 i = 1 := by
-  norm_num [x0, Fin.sum_univ_three]
-
-private lemma L1_posDef : L1.PosDef := by
-  rw [Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨?_, ?_⟩
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [L1, Matrix.conjTranspose]
-  · intro v hv
-    have hq : star v ⬝ᵥ L1.mulVec v =
-        (v 0) ^ 2 + (1 / 7 : ℝ) * (v 1) ^ 2 + (1 / 7 : ℝ) * (v 2) ^ 2 +
-          (3 / 7 : ℝ) * (v 1 + v 2) ^ 2 := by
-      simp [L1, dotProduct, Matrix.mulVec, Fin.sum_univ_three]
-      ring
-    rw [hq]
-    have hne := vec3_ne_zero_iff v hv
-    rcases hne with h0 | h1 | h2 <;> positivity
-
-private lemma L2_posDef : L2.PosDef := by
-  rw [Matrix.posDef_iff_dotProduct_mulVec]
-  refine ⟨?_, ?_⟩
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [L2, Matrix.conjTranspose]
-  · intro v hv
-    have hq : star v ⬝ᵥ L2.mulVec v =
-        (1 / 2 : ℝ) * (v 0) ^ 2 + (3 / 4 : ℝ) * (v 1) ^ 2 + (1 / 4 : ℝ) * (v 2) ^ 2 +
-          (1 / 4 : ℝ) * (v 0 + v 2) ^ 2 + (1 / 8 : ℝ) * (v 1 + v 2) ^ 2 := by
-      simp [L2, dotProduct, Matrix.mulVec, Fin.sum_univ_three]
-      ring
-    rw [hq]
-    have hne := vec3_ne_zero_iff v hv
-    rcases hne with h0 | h1 | h2 <;> positivity
-
-private lemma L1_feasible (spd : Bool) : L1 ∈ feasible M x0 spd := by
-  refine ⟨?_, ?_, ?_, ?_, y1, ?_, ?_⟩
+private lemma left_feasible (spd : Bool) : leftL ∈ feasible exampleM exampleX spd := by
+  have hpos : leftL.PosDef := by
+    apply posDef_three <;> norm_num
+  refine ⟨?_, ?_, (Matrix.isUnit_iff_isUnit_det _).mp hpos.isUnit, fun _ => hpos,
+    ![0, 4, 3], ?_, ?_⟩
   · intro i j
-    fin_cases i <;> fin_cases j <;> norm_num [L1]
+    fin_cases i <;> fin_cases j <;> norm_num [leftL]
   · intro j
-    fin_cases j <;> norm_num [L1, Fin.sum_univ_three]
-  · rw [isUnit_iff_ne_zero]
-    norm_num [L1, Matrix.det_fin_three]
-  · intro _
-    exact L1_posDef
+    fin_cases j <;> norm_num [leftL, Fin.sum_univ_succ]
   · intro i
-    fin_cases i <;> norm_num [y1]
+    fin_cases i <;> norm_num
   · ext i
-    fin_cases i <;> norm_num [L1, M, x0, y1, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+    fin_cases i <;> norm_num [leftL, exampleM, exampleX, Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
 
-private lemma L2_feasible (spd : Bool) : L2 ∈ feasible M x0 spd := by
-  refine ⟨?_, ?_, ?_, ?_, y2, ?_, ?_⟩
+private lemma right_feasible (spd : Bool) : rightL ∈ feasible exampleM exampleX spd := by
+  have hpos : rightL.PosDef := by
+    apply posDef_three <;> norm_num
+  refine ⟨?_, ?_, (Matrix.isUnit_iff_isUnit_det _).mp hpos.isUnit, fun _ => hpos,
+    ![1/27, 100/27, 100/27], ?_, ?_⟩
   · intro i j
-    fin_cases i <;> fin_cases j <;> norm_num [L2]
+    fin_cases i <;> fin_cases j <;> norm_num [rightL]
   · intro j
-    fin_cases j <;> norm_num [L2, Fin.sum_univ_three]
-  · rw [isUnit_iff_ne_zero]
-    norm_num [L2, Matrix.det_fin_three]
-  · intro _
-    exact L2_posDef
+    fin_cases j <;> norm_num [rightL, Fin.sum_univ_succ]
   · intro i
-    fin_cases i <;> norm_num [y2]
+    fin_cases i <;> norm_num
   · ext i
-    fin_cases i <;> norm_num [L2, M, x0, y2, Matrix.mulVec, dotProduct, Fin.sum_univ_three]
+    fin_cases i <;> norm_num [rightL, exampleM, exampleX, Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
 
-private lemma not_convex_feasible (spd : Bool) : ¬ Convex ℝ (feasible M x0 spd) := by
-  intro hconv
-  have hmid : (1 / 2 : ℝ) • L1 + (1 / 2 : ℝ) • L2 ∈ feasible M x0 spd :=
-    hconv (L1_feasible spd) (L2_feasible spd) (by norm_num) (by norm_num) (by norm_num)
-  rcases hmid with ⟨_, _, _, _, y, hy_nonneg, hy_eq⟩
-  have h0 : ((1 / 2 : ℝ) • L1 + (1 / 2 : ℝ) • L2).mulVec y 0 =
-      M.mulVec (((1 / 2 : ℝ) • L1 + (1 / 2 : ℝ) • L2).mulVec x0) 0 :=
-    congrFun hy_eq 0
-  have h1 : ((1 / 2 : ℝ) • L1 + (1 / 2 : ℝ) • L2).mulVec y 1 =
-      M.mulVec (((1 / 2 : ℝ) • L1 + (1 / 2 : ℝ) • L2).mulVec x0) 1 :=
-    congrFun hy_eq 1
-  have h2 : ((1 / 2 : ℝ) • L1 + (1 / 2 : ℝ) • L2).mulVec y 2 =
-      M.mulVec (((1 / 2 : ℝ) • L1 + (1 / 2 : ℝ) • L2).mulVec x0) 2 :=
-    congrFun hy_eq 2
-  norm_num [L1, L2, M, x0, Matrix.mulVec, dotProduct, Fin.sum_univ_three] at h0 h1 h2
-  have hy1 : 0 ≤ y 1 := hy_nonneg 1
-  linarith
-
-end MO272552
+private lemma midpoint_infeasible (spd : Bool) :
+    (1/2 : ℝ) • leftL + (1/2 : ℝ) • rightL ∉ feasible exampleM exampleX spd := by
+  rintro ⟨_, _, _, _, y, hy, heq⟩
+  have h0 := congrFun heq 0
+  have h1 := congrFun heq 1
+  have h2 := congrFun heq 2
+  norm_num [leftL, rightL, exampleM, exampleX, Matrix.mulVec, dotProduct,
+    Fin.sum_univ_succ, Matrix.add_apply, Matrix.smul_apply, Matrix.cons_val_two] at h0 h1 h2
+  -- The row combination with coefficients (25, -2, -11) isolates y 0.
+  linarith only [h0, h1, h2, hy 0]
 
 theorem OMA.solution : type_of% @OMA.S_mo_272552.main := by
-  refine ⟨3, MO272552.M, MO272552.x0, MO272552.M_pos, MO272552.M_posDef,
-    MO272552.x0_nonneg, MO272552.x0_sum, ?_⟩
-  intro spd E _ _ C f hC hEq
-  have hconv : Convex ℝ (feasible MO272552.M MO272552.x0 spd) := by
-    rw [← hEq]
-    exact hC.affine_image f
-  exact MO272552.not_convex_feasible spd hconv
+  refine ⟨3, exampleM, exampleX, ?_, ?_, ?_, ?_, ?_⟩
+  · intro i j
+    fin_cases i <;> fin_cases j <;> norm_num [exampleM]
+  · apply posDef_three <;> norm_num
+  · intro i
+    fin_cases i <;> norm_num [exampleX]
+  · norm_num [exampleX, Fin.sum_univ_succ]
+  · intro spd E _ _ C f hC heq
+    have hc : Convex ℝ (feasible exampleM exampleX spd) := heq ▸ hC.affine_image f
+    exact midpoint_infeasible spd
+      (hc (left_feasible spd) (right_feasible spd) (by norm_num) (by norm_num) (by norm_num))

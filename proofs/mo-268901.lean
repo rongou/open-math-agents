@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_268901
 import Mathlib
+-- Shorter proof of mo-268901. Credit: @AssamTx
 open Nat List
 
 open OMA.S_mo_268901
@@ -48,16 +49,9 @@ private theorem read_pair {a b p : ℕ} {rs : List ℕ}
     let s := fastFib i + fastFib j
     (b ∣ s → a ∣ s) ∧ (a ∣ s → s % b ∈ rs) := by
   unfold boundedPairs at h
-  have hi : (fastFib i % a, fastFib i % b) ∈
-      (range p).map (fun k => (fastFib k % a, fastFib k % b)) :=
-    mem_map.mpr ⟨i, mem_range.mpr i.isLt, rfl⟩
-  have hj : (fastFib j % a, fastFib j % b) ∈
-      (range p).map (fun k => (fastFib k % a, fastFib k % b)) :=
-    mem_map.mpr ⟨j, mem_range.mpr j.isLt, rfl⟩
-  have hcheck := of_decide_eq_true
-    (all_eq_true.mp (all_eq_true.mp h _ hi) _ hj)
-  simpa only [dvd_iff_mod_eq_zero, add_mod (fastFib i) (fastFib j)]
-    using hcheck
+  simpa only [dvd_iff_mod_eq_zero, add_mod (fastFib i) (fastFib j)] using of_decide_eq_true
+    (all_eq_true.mp (all_eq_true.mp h _ (mem_map.mpr ⟨i, mem_range.mpr i.isLt, rfl⟩)) _
+      (mem_map.mpr ⟨j, mem_range.mpr j.isLt, rfl⟩))
 
 private def boundedWitnesses (a b p : ℕ) (rs : List ℕ) : Prop :=
   ∀ r : Fin rs.length, ∃ i j : Fin p,
@@ -65,16 +59,16 @@ private def boundedWitnesses (a b p : ℕ) (rs : List ℕ) : Prop :=
     a ∣ s ∧ s % b = rs.get r
 
 private theorem certify {a b p : ℕ} {rs : List ℕ} (hp : 0 < p)
-    (ha0 : fastFib p % a = 0) (ha1 : fastFib (p + 1) % a = 1 % a)
-    (hb0 : fastFib p % b = 0) (hb1 : fastFib (p + 1) % b = 1 % b)
+    (h : (fastFib p % a = 0 ∧ fastFib (p + 1) % a = 1 % a) ∧
+      fastFib p % b = 0 ∧ fastFib (p + 1) % b = 1 % b)
     (pairs : boundedPairs a b p rs = true) (witnesses : boundedWitnesses a b p rs) :
     remainderProperty a b rs := by
   have pa := fib_period (m := a) (p := p)
-    (by simpa [Nat.ModEq, fastFib_eq] using ha0)
-    (by simpa only [Nat.ModEq, fastFib_eq] using ha1)
+    (by simpa [Nat.ModEq, fastFib_eq] using h.1.1)
+    (by simpa only [Nat.ModEq, fastFib_eq] using h.1.2)
   have pb := fib_period (m := b) (p := p)
-    (by simpa [Nat.ModEq, fastFib_eq] using hb0)
-    (by simpa only [Nat.ModEq, fastFib_eq] using hb1)
+    (by simpa [Nat.ModEq, fastFib_eq] using h.2.1)
+    (by simpa only [Nat.ModEq, fastFib_eq] using h.2.2)
   have modular (m : ℕ) (per : ∀ n, Nat.ModEq m (fib (n + p)) (fib n))
       (i j : ℕ) :
       (fib i + fib j) % m =
@@ -145,11 +139,11 @@ private theorem witnesses263 : boundedWitnesses 263 967 176 [0, 474, 493] := by
 set_option maxHeartbeats 4000000 in
 set_option maxRecDepth 30000 in
 theorem OMA.solution : type_of% @OMA.S_mo_268901.main := by
-  exact ⟨certify (p := 78) (by decide) (by decide) (by decide) (by decide) (by decide)
+  exact ⟨certify (p := 78) (by decide) (by decide)
       (by decide +kernel) witnesses79,
-    certify (p := 46) (by decide) (by decide) (by decide) (by decide) (by decide)
+    certify (p := 46) (by decide) (by decide)
       (by decide +kernel) witnesses139,
-    certify (p := 114) (by decide) (by decide) (by decide) (by decide) (by decide)
+    certify (p := 114) (by decide) (by decide)
       (by decide +kernel) witnesses229,
-    certify (p := 176) (by decide) (by decide) (by decide) (by decide) (by decide)
+    certify (p := 176) (by decide) (by decide)
       (by decide +kernel) witnesses263⟩

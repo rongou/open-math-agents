@@ -1,1215 +1,690 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H2_R4_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1
 import Mathlib
 
--- Port of proofs/Erdos142.erdos_142.variants.lower.R1.H2.R1.H1.R1.H1.R4.H1.R2.H1.R1.H2.lean by @b-ionut-r (PR #66774) onto the identical hypothesis statement of this step.
+/-!
+# Step H2: the box counting lemma for an abstract test family
 
-/- Published progression mathematics by OpenAI. Registry port and source extraction
-by Thomas Fredrickson with Codex. Registry reduction R3 by @mucoucah. -/
+`T N s r` is a family of test functions on `ZMod N` (level `s`, parameter `r`) that contains the constant `1`,
+grows with `r`, and has the one-step law: if `f` is at most `g` against level `s` (parameter `(p + 2)^C`), then
+for all shifts `h` outside a set of density `exp (-p)` the function `(f - (1 + ε) g) J (. + h)` is at most
+`exp (-p)` against level `s - 1`. If `F` and `1` are at most `1 + ε` against level `k - 2`, every grid count of
+`F` in `j ≤ k - 1` dimensions with at most `B p` points per axis is at most `((1 + ε)^k)^(number of vertices)`
+plus `exp (-L)`.
 
-section
-namespace OAI
+Proof.
+* `axis`: `d` functions that are at most `g` against level `s` for most indices, shifted by `d` independent
+  shifts, have a product at most `((1 + ε) g)^d` against level `s - 1` for most indices and shifts. The factors
+  are peeled one at a time with the one-step law; the exceptional sets add up (`Ctl` keeps their density).
+* `level`: induction over the dimension. An `i`-dimensional grid is the product along its first axis of
+  `(i - 1)`-dimensional grids (`grid_succ`), so `axis` gives the bound `(1 + ε)^(expo i d)` at level `k - 2 - i`.
+  The parameter at dimension `i` is `(2 + p)^m`; the hypothesis is needed at `(2 + p)^D` for a larger `D`.
+* `box_count`: the last axis needs no test function: the mean over independent shifts of a product is the
+  product of the means (`expect_pi_prod`), each mean is at most `(1 + ε)^a + exp (-(2 + p)^m₀)` off the
+  exceptional set, and `expo` is at most `(i + 1)` times the number of vertices.
 
-section
+This proof was written by this fleet (lane e142-fresh-c) from the statement. The same statement was proved
+earlier by another team at step
+`Erdos142.erdos_142.variants.lower.R3.H2.R1.H2.R1.H1.R1.H1.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2.R1.H1`
+(merged upstream); this file does not use that proof.
+-/
 
-namespace Erdos3
+namespace E142Box
 
+
+open Real Set
 open scoped BigOperators
 
-noncomputable def orderedProductTail {n : ℕ} (x : Fin n → ℝ) (i : Fin n) : ℝ :=
-  ∏ j, if i < j then x j else 1
 
-theorem orderedProductTail_zero {n : ℕ} (x : Fin (n + 1) → ℝ) :
-    orderedProductTail x 0 = ∏ j : Fin n, x j.succ := by
-  simp [orderedProductTail, Fin.prod_univ_succ]
-
-theorem orderedProductTail_succ {n : ℕ} (x : Fin (n + 1) → ℝ) (i : Fin n) :
-    orderedProductTail x i.succ = orderedProductTail (fun j => x j.succ) i := by
-  simp [orderedProductTail, Fin.prod_univ_succ]
-
-theorem orderedProduct_telescope (n : ℕ) (x : Fin n → ℝ) (c : ℝ) :
-    (∏ i, x i) - c ^ n = ∑ i, c ^ i.val * (x i - c) * orderedProductTail x i := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Fin.prod_univ_succ, Fin.sum_univ_succ, orderedProductTail_zero]
-    simp only [Fin.val_zero, pow_zero, one_mul]
-    have hsum : (∑ i : Fin n, c ^ i.succ.val * (x i.succ - c) * orderedProductTail x i.succ) =
-        c * (∑ i : Fin n, c ^ i.val * (x i.succ - c) * orderedProductTail (fun j => x j.succ) i) := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro i _
-      rw [orderedProductTail_succ, Fin.val_succ, pow_succ]
-      ring
-    rw [hsum, ← ih (fun j => x j.succ), pow_succ]
-    ring
-
-noncomputable def axisProduct {G : Type*} [Add G] {n : ℕ}
-    (f : Fin n → G → ℝ) (t : Fin n → G) (y : G) : ℝ := ∏ i, f i (y + t i)
-
-noncomputable def axisSuffix {G : Type*} [Add G] {n : ℕ}
-    (f : Fin n → G → ℝ) (t : Fin n → G) (i : Fin n) (y : G) : ℝ :=
-  orderedProductTail (fun j => f j (y + t j)) i
-
-theorem axisSuffix_update {G : Type*} [Add G] {n : ℕ}
-    (f : Fin n → G → ℝ) (t : Fin n → G) (i : Fin n) (a y : G) :
-    axisSuffix f (Function.update t i a) i y = axisSuffix f t i y := by
-  classical
-  unfold axisSuffix orderedProductTail
-  apply Finset.prod_congr rfl
-  intro j _
-  by_cases hij : i < j
-  · simp only [hij, ite_true, Function.update_of_ne (ne_of_gt hij)]
-  · simp only [hij, ite_false]
-
-theorem axisProduct_nonneg {G : Type*} [Add G] {n : ℕ}
-    (f : Fin n → G → ℝ) (hf : ∀ i y, 0 ≤ f i y) (t : Fin n → G) (y : G) :
-    0 ≤ axisProduct f t y := Finset.prod_nonneg (fun i _ => hf i _)
-
-theorem axisSuffix_nonneg {G : Type*} [Add G] {n : ℕ}
-    (f : Fin n → G → ℝ) (hf : ∀ i y, 0 ≤ f i y) (t : Fin n → G) (i : Fin n) (y : G) :
-    0 ≤ axisSuffix f t i y := by
-  unfold axisSuffix orderedProductTail
-  apply Finset.prod_nonneg
-  intro j _
-  split_ifs
-  · exact hf j _
-  · exact zero_le_one
-
-theorem axisProduct_le_exp {G : Type*} [Add G] {n : ℕ} {p : ℝ}
-    (f : Fin n → G → ℝ) (hf : ∀ i y, 0 ≤ f i y ∧ f i y ≤ Real.exp p)
-    (t : Fin n → G) (y : G) : axisProduct f t y ≤ Real.exp ((n : ℝ) * p) := by
-  calc
-    _ ≤ ∏ _i : Fin n, Real.exp p :=
-      Finset.prod_le_prod (fun index _ => (hf index _).1) (fun index _ => (hf index _).2)
-    _ = _ := by simp [Real.exp_nat_mul]
-
-theorem axisSuffix_le_exp {G : Type*} [Add G] {n : ℕ} {p : ℝ} (hp : 0 ≤ p)
-    (f : Fin n → G → ℝ) (hf : ∀ i y, 0 ≤ f i y ∧ f i y ≤ Real.exp p)
-    (t : Fin n → G) (i : Fin n) (y : G) : axisSuffix f t i y ≤ Real.exp ((n : ℝ) * p) := by
-  have h1 : 1 ≤ Real.exp p := Real.one_le_exp_iff.mpr hp
-  calc
-    _ ≤ ∏ _j : Fin n, Real.exp p := by
-      unfold axisSuffix orderedProductTail
-      apply Finset.prod_le_prod
-      · intro j _
-        split_ifs
-        · exact (hf j _).1
-        · exact zero_le_one
-      · intro j _
-        split_ifs
-        · exact (hf j _).2
-        · exact h1
-    _ = _ := by simp [Real.exp_nat_mul]
-
-end Erdos3
-
-end
-
-end OAI
-end
-
-section
-namespace OAI
-
-section
-
-namespace Erdos3
-
-theorem le_power_budget {p : ℝ} (hp : 0 ≤ p) {a : ℕ} (ha : 1 ≤ a) :
-    p ≤ (p + 2) ^ a := by
-  have hbase : (1 : ℝ) ≤ p + 2 := by linarith
-  calc
-    p ≤ p + 2 := by linarith
-    _ ≤ (p + 2) ^ a := by simpa only [pow_one] using pow_le_pow_right₀ hbase ha
-
-end Erdos3
-
-end
-
-end OAI
-end
-
-section
-namespace OAI
-
-section
-
-namespace Erdos3
-
-theorem exists_natPolynomial_eval_budget (P : Polynomial ℕ) :
-    ∃ N : ℕ, 2 ≤ N ∧ ∀ p : ℝ, 0 ≤ p →
-      P.eval₂ (Nat.castRingHom ℝ) p ≤ (p + N) ^ N := by
-  let N := P.eval 1 + P.natDegree + 2
-  refine ⟨N, by dsimp [N]; omega, ?_⟩
-  intro p hp
-  have hN : (2 : ℝ) ≤ N := by exact_mod_cast (show 2 ≤ N by dsimp [N]; omega)
-  have ht : 1 ≤ p + N := by linarith
-  have hcoeff : ((P.eval 1 : ℕ) : ℝ) ≤ p + N := by
-    have h : P.eval 1 ≤ N := by dsimp [N]; omega
-    exact (Nat.cast_le.mpr h).trans (le_add_of_nonneg_left hp)
-  have hsum : (∑ n ∈ P.support, (P.coeff n : ℝ)) = ((P.eval 1 : ℕ) : ℝ) := by
-    rw [Polynomial.eval_eq_sum, Polynomial.sum_def]
-    simp only [one_pow, mul_one, Nat.cast_sum]
-  calc
-    P.eval₂ (Nat.castRingHom ℝ) p = ∑ n ∈ P.support, (P.coeff n : ℝ) * p ^ n := by
-      rw [Polynomial.eval₂_eq_sum, Polynomial.sum_def]
-      rfl
-    _ ≤ ∑ n ∈ P.support, (P.coeff n : ℝ) * (p + N) ^ P.natDegree := by
-      apply Finset.sum_le_sum
-      intro n hn
-      apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-      apply (pow_le_pow_left₀ hp (le_add_of_nonneg_right (Nat.cast_nonneg N)) n).trans
-      exact pow_le_pow_right₀ ht (Polynomial.le_natDegree_of_mem_supp n hn)
-    _ = ((P.eval 1 : ℕ) : ℝ) * (p + N) ^ P.natDegree := by rw [← Finset.sum_mul, hsum]
-    _ ≤ (p + N) * (p + N) ^ P.natDegree :=
-      mul_le_mul_of_nonneg_right hcoeff (pow_nonneg (by linarith) _)
-    _ = (p + N) ^ (P.natDegree + 1) := (pow_succ' _ _).symm
-    _ ≤ (p + N) ^ N := pow_le_pow_right₀ ht (by dsimp [N]; omega)
-
-end Erdos3
-
-end
-
-end OAI
-end
-
-section
-namespace OAI
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators Classical
-
-theorem expect_dependent_fin_cons {n : ℕ} {X : Fin (n+1) → Type*}
-    [∀ i, Fintype (X i)] {M : Type*} [AddCommMonoid M] [Module ℚ≥0 M]
-    (F : (∀ i, X i) → M) :
-    (𝔼 x, F x) = 𝔼 a : X 0, 𝔼 y : ∀ i : Fin n, X i.succ, F (Fin.cons a y) := by
-  calc
-    (𝔼 x, F x) = 𝔼 p : X 0 × (∀ i : Fin n, X i.succ), F (Fin.cons p.1 p.2) := by
-      apply Fintype.expect_equiv (Fin.consEquiv X).symm
-      intro x
-      congr 1
-      simp
-    _ = _ := by
-      simpa using (Finset.expect_product' (Finset.univ : Finset (X 0))
-        (Finset.univ : Finset (∀ i : Fin n, X i.succ)) (fun a y => F (Fin.cons a y)))
-
-end Erdos3
-
-end
-
-end OAI
-end
-
-section
-namespace OAI
-
-section
-
-namespace Erdos3
-
-theorem shifted_power_le_fixed_base {p : ℝ} (hp : 0 ≤ p) (C : ℕ) (hC : 2 ≤ C) :
-    (p + C) ^ C ≤ (p + 2) ^ ((C + 1) * C) := by
-  have hbase : 0 ≤ p + 2 := by linarith
-  have hpTerm : p ≤ (p + 2) ^ C := le_power_budget hp (by omega)
-  have htwo : (C : ℝ) ≤ (2 : ℝ) ^ C := by
-    exact_mod_cast (show C < 2 ^ C from Nat.lt_two_pow_self).le
-  have hCTerm : (C : ℝ) ≤ (p + 2) ^ C :=
-    htwo.trans (pow_le_pow_left₀ (by norm_num) (by linarith) C)
-  have hsum : p + C ≤ (p + 2) ^ (C + 1) := by
-    calc
-      _ ≤ 2 * (p + 2) ^ C := by linarith
-      _ ≤ (p + 2) * (p + 2) ^ C :=
-        mul_le_mul_of_nonneg_right (by linarith) (pow_nonneg hbase _)
-      _ = _ := (pow_succ' _ _).symm
-  calc
-    _ ≤ ((p + 2) ^ (C + 1)) ^ C := pow_le_pow_left₀ (by positivity) hsum C
-    _ = _ := (pow_mul _ _ _).symm
-
-theorem exists_natPolynomial_fixed_power_budget (P : Polynomial ℕ) :
-    ∃ C : ℕ, 2 ≤ C ∧ ∀ p : ℝ, 0 ≤ p →
-      P.eval₂ (Nat.castRingHom ℝ) p ≤ (p + 2) ^ C := by
-  obtain ⟨C, hC, hbound⟩ := exists_natPolynomial_eval_budget P
-  refine ⟨(C + 1) * C, by nlinarith, ?_⟩
-  intro p hp
-  exact (hbound p hp).trans (shifted_power_le_fixed_base hp C hC)
-
-end Erdos3
-
-end
-
-end OAI
-end
-
-section
-namespace OAI
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
-
-theorem expect_split_coordinate {I G : Type*} [Fintype I] [DecidableEq I] [Fintype G]
-    (i : I) (F : (I → G) → ℝ) :
-    (𝔼 t, F t) = 𝔼 z : ({j : I // j ≠ i} → G),
-      𝔼 a : G, F ((Equiv.funSplitAt i G).symm (a, z)) := by
-  calc
-    _ = 𝔼 u : G × ({j : I // j ≠ i} → G), F ((Equiv.funSplitAt i G).symm u) := by
-      apply Fintype.expect_equiv (Equiv.funSplitAt i G)
-      intro t
-      rw [Equiv.symm_apply_apply]
-    _ = 𝔼 a : G, 𝔼 z : ({j : I // j ≠ i} → G), F ((Equiv.funSplitAt i G).symm (a, z)) := by
-      exact Finset.expect_product' (Finset.univ : Finset G)
-        (Finset.univ : Finset ({j : I // j ≠ i} → G))
-        (fun a z => F ((Equiv.funSplitAt i G).symm (a, z)))
-    _ = _ := Finset.expect_comm _ _ _
-
-theorem expect_neg_membership {G : Type*} [AddGroup G] [Fintype G] [DecidableEq G]
-    (E : Finset G) :
-    (𝔼 a : G, if -a ∈ E then (1 : ℝ) else 0) = (E.card : ℝ) / Fintype.card G := by
-  classical
-  let e : G ≃ G := ⟨Neg.neg, Neg.neg, neg_neg, neg_neg⟩
-  calc
-    _ = 𝔼 a : G, if a ∈ E then (1 : ℝ) else 0 := by
-      apply Fintype.expect_equiv e
-      intro a
-      rfl
-    _ = _ := by simp [Fintype.expect_eq_sum_div_card, Finset.sum_ite_mem]
-
-theorem conditional_neg_coordinate_bad_mean {I G : Type*}
-    [Fintype I] [DecidableEq I] [AddGroup G] [Fintype G] [DecidableEq G]
-    (i : I) (E : (I → G) → Finset G) {delta : ℝ}
-    (hE : ∀ t, ((E t).card : ℝ) ≤ delta * (Fintype.card G : ℝ))
-    (hindependent : ∀ t a, E (Function.update t i a) = E t) :
-    (𝔼 t : I → G, if -(t i) ∈ E t then (1 : ℝ) else 0) ≤ delta := by
-  classical
-  rw [expect_split_coordinate i]
-  apply (Finset.expect_le_expect (fun z _ => ?_)).trans_eq (Finset.expect_const Finset.univ_nonempty delta)
-  let e := Equiv.funSplitAt i G
-  have hupdate (a : G) : Function.update (e.symm (0, z)) i a = e.symm (a, z) := by
-    funext j
-    by_cases hj : j = i
-    · subst j
-      simp [e, Equiv.funSplitAt, Equiv.piSplitAt]
-    · simp [e, Equiv.funSplitAt, Equiv.piSplitAt, hj]
-  have heq (a : G) : E (e.symm (a, z)) = E (e.symm (0, z)) := by
-    rw [← hupdate a]
-    exact hindependent _ _
-  have hval (a : G) : e.symm (a, z) i = a := by
-    simp [e, Equiv.funSplitAt, Equiv.piSplitAt]
-  change (𝔼 a : G, if -(e.symm (a, z) i) ∈ E (e.symm (a, z)) then (1 : ℝ) else 0) ≤ delta
-  simp_rw [hval, heq]
-  rw [expect_neg_membership]
-  apply (div_le_iff₀ (by exact_mod_cast Fintype.card_pos : (0 : ℝ) < Fintype.card G)).mpr
-  exact hE _
-
-theorem finite_union_indicator_mean_le {I X : Type*} [Fintype I] [Fintype X]
-    (bad : I → X → Prop) [∀ i, DecidablePred (bad i)] {delta : ℝ}
-    (hbad : ∀ i, (𝔼 x, if bad i x then (1 : ℝ) else 0) ≤ delta) :
-    (𝔼 x, if ∃ i, bad i x then (1 : ℝ) else 0) ≤ (Fintype.card I : ℝ) * delta := by
-  classical
-  have hpoint (x : X) : (if ∃ i, bad i x then (1 : ℝ) else 0) ≤
-      ∑ i, if bad i x then (1 : ℝ) else 0 := by
-    split_ifs with hx
-    · obtain ⟨i, hi⟩ := hx
-      have h := Finset.single_le_sum (f := fun i => if bad i x then (1 : ℝ) else 0)
-        (fun j _ => by split_ifs <;> norm_num) (Finset.mem_univ i)
-      simpa only [hi, ite_true] using h
-    · exact Finset.sum_nonneg (fun i _ => by split_ifs <;> norm_num)
-  calc
-    _ ≤ 𝔼 x, ∑ i, if bad i x then (1 : ℝ) else 0 := Finset.expect_le_expect (fun x _ => hpoint x)
-    _ = ∑ i, 𝔼 x, if bad i x then (1 : ℝ) else 0 := Finset.expect_sum_comm _ _ _
-    _ ≤ ∑ _i : I, delta := Finset.sum_le_sum (fun i _ => hbad i)
-    _ = _ := by simp
-
-end Erdos3
-
-end
-
-end OAI
-end
-
-section
-namespace OAI
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
-
-theorem exists_coordinate_exception_union {I G : Type*} [Fintype I] [DecidableEq I]
-    [AddGroup G] [Fintype G] [DecidableEq G]
-    (E : I → (I → G) → Finset G) {delta : ℝ}
-    (hE : ∀ i t, ((E i t).card : ℝ) ≤ delta * Fintype.card G)
-    (hindependent : ∀ i t a, E i (Function.update t i a) = E i t) :
-    ∃ S : Finset (I → G),
-      (S.card : ℝ) ≤ (Fintype.card I : ℝ) * delta * Fintype.card (I → G) ∧
-      ∀ t, t ∉ S → ∀ i, -(t i) ∉ E i t := by
-  classical
-  let S : Finset (I → G) := Finset.univ.filter (fun t => ∃ i, -(t i) ∈ E i t)
-  have hmean := finite_union_indicator_mean_le (fun i t => -(t i) ∈ E i t)
-    (fun i => conditional_neg_coordinate_bad_mean i (E i) (hE i) (hindependent i))
-  have hid : (𝔼 t : I → G, if ∃ i, -(t i) ∈ E i t then (1 : ℝ) else 0) =
-      (S.card : ℝ) / Fintype.card (I → G) := by
-    simp [Fintype.expect_eq_sum_div_card, S]
-  rw [hid] at hmean
-  refine ⟨S, ?_, ?_⟩
-  · exact (div_le_iff₀ (by exact_mod_cast Fintype.card_pos : (0 : ℝ) < Fintype.card (I → G))).mp hmean
-  · intro t ht i hi
-    exact ht (Finset.mem_filter.mpr ⟨Finset.mem_univ _, ⟨i, hi⟩⟩)
-
-end Erdos3
-
-end
-
-end OAI
-end
-
-section
-namespace OAI
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
-
-noncomputable def normalizedAxisProduct {G : Type*} [Add G] {n : ℕ}
-    (f : Fin n → G → ℝ) (t : Fin n → G) (c : ℝ) (y : G) : ℝ := axisProduct f t y / c ^ n
-
-theorem orderedProduct_normalized_telescope (n : ℕ) (x : Fin n → ℝ) (c : ℝ) (hc : c ≠ 0) :
-    (∏ i, x i) / c ^ n - 1 =
-      ∑ i, (c ^ i.val / c ^ n) * (x i - c) * orderedProductTail x i := by
-  calc
-    _ = ((∏ i, x i) - c ^ n) / c ^ n := by rw [sub_div, div_self (pow_ne_zero n hc)]
-    _ = (∑ i, c ^ i.val * (x i - c) * orderedProductTail x i) / c ^ n := by
-      rw [orderedProduct_telescope]
-    _ = _ := by
-      rw [Finset.sum_div]
-      apply Finset.sum_congr rfl
-      intro i _
-      ring
-
-theorem normalizedAxisProduct_tested_le {G : Type*} [Add G] [Fintype G] {n : ℕ}
-    (f : Fin n → G → ℝ) (t : Fin n → G) (c : ℝ) (hc : 1 ≤ c)
-    (T : G → ℝ) {error : ℝ} (herror : 0 ≤ error)
-    (hinsert : ∀ i, (𝔼 y, (f i (y + t i) - c) * axisSuffix f t i y * T y) ≤ error) :
-    (𝔼 y, (normalizedAxisProduct f t c y - 1) * T y) ≤ (n : ℝ) * error := by
-  have hc0 : 0 < c := by linarith
-  have hpoint (y) : (normalizedAxisProduct f t c y - 1) * T y =
-      ∑ i, (c ^ i.val / c ^ n) * ((f i (y + t i) - c) * axisSuffix f t i y * T y) := by
-    rw [normalizedAxisProduct, axisProduct, orderedProduct_normalized_telescope n _ c hc0.ne', Finset.sum_mul]
-    apply Finset.sum_congr rfl
-    intro i _
-    change (c ^ i.val / c ^ n) * (f i (y + t i) - c) *
-      orderedProductTail (fun j => f j (y + t j)) i * T y = _
-    unfold axisSuffix
-    ring
-  calc
-    _ = ∑ i, (c ^ i.val / c ^ n) *
-        (𝔼 y, (f i (y + t i) - c) * axisSuffix f t i y * T y) := by
-      simp only [hpoint, Finset.expect_sum_comm, ← Finset.mul_expect]
-    _ ≤ ∑ _i : Fin n, error := by
-      apply Finset.sum_le_sum
-      intro i _
-      have hcoeff0 : 0 ≤ c ^ i.val / c ^ n := div_nonneg (pow_nonneg hc0.le _) (pow_nonneg hc0.le _)
-      have hcoeff1 : c ^ i.val / c ^ n ≤ 1 :=
-        (div_le_one (pow_pos hc0 n)).mpr (pow_le_pow_right₀ hc (Nat.le_of_lt i.isLt))
-      exact (mul_le_mul_of_nonneg_left (hinsert i) hcoeff0).trans
-        (mul_le_of_le_one_left herror hcoeff1)
-    _ = _ := by simp
-
-theorem normalizedAxisProduct_bounds {G : Type*} [Add G] {n : ℕ} {p c : ℝ}
-    (f : Fin n → G → ℝ) (hf : ∀ i y, 0 ≤ f i y ∧ f i y ≤ Real.exp p)
-    (t : Fin n → G) (hc : 1 ≤ c) (y : G) :
-    0 ≤ normalizedAxisProduct f t c y ∧ normalizedAxisProduct f t c y ≤ Real.exp ((n : ℝ) * p) := by
-  have hnonneg := axisProduct_nonneg f (fun i y => (hf i y).1) t y
-  refine ⟨div_nonneg hnonneg (pow_nonneg (by linarith) _), ?_⟩
-  exact (div_le_self hnonneg (one_le_pow₀ hc)).trans (axisProduct_le_exp f hf t y)
-
-end Erdos3
-
-end
-
-end OAI
-end
-
-section
-/-! OpenAI’s axis telescoping, budget changes and simultaneous exceptional-set union.
-Thomas Fredrickson with Codex specialized the argument to an arbitrary increasing
-family of tests with the stated translated shift estimate. -/
-namespace Erdos142Axis
-open OAI.Erdos3 Real Set
-open scoped BigOperators
-
-abbrev Tests := (N : ℕ) → [NeZero N] → ℕ → ℝ → (ZMod N → ℝ) → Prop
-
-def compare (T : Tests) (s N : ℕ) [NeZero N] (p e : ℝ) (f g : ZMod N → ℝ) : Prop :=
-  ∀ v, T N s p v → (𝔼 x, (f x-g x)*v x) ≤ e
-
-def Increasing (T : Tests) : Prop :=
-  ∀ (N : ℕ) [NeZero N] s p q v, p ≤ q → T N s p v → T N s q v
-
-def Shift (T : Tests) : Prop :=
- ∀ s : ℕ, 1 ≤ s → ∀ ε ∈ Ioo (0:ℝ) 1, ∃ C : ℕ, 2 ≤ C ∧ ∀ (N : ℕ) [NeZero N] p, 2 ≤ p → Odd N → exp ((p+2)^C) ≤ N →
-  ∀ (f J : ZMod N → ℝ) (g : ℝ), (∀ x, f x ∈ Icc 0 (exp p)) → (∀ x, J x ∈ Icc 0 (exp p)) → g ∈ Icc 1 (exp p) →
-  compare T s N ((p+2)^C) (exp (-((p+2)^C))) f (fun _ => g) → ∃ E : Finset (ZMod N), (E.card:ℝ) ≤ exp (-p)*N ∧ ∀ h ∉ E, ∀ v,
-  T N (s-1) p v → (𝔼 x, (f x-(1+ε)*g)*J (x+h)*v (h+x)) ≤ exp (-p)
-
-theorem weaken (T : Tests) (mono : Increasing T) {s N : ℕ} [NeZero N]
-    {p q e d : ℝ} {f g : ZMod N → ℝ} (h : compare T s N p e f g)
-    (hq : q ≤ p) (he : e ≤ d) : compare T s N q d f g :=
-  fun v hv => (h v (mono N s q p v hq hv)).trans he
-
-theorem oneAxisFromShift (T : Tests) (shift : Shift T) (s : ℕ) (hs : 1 ≤ s)
-    {epsilon : ℝ} (hepsilon : 0 < epsilon) (hepsilon1 : epsilon < 1) :
-    ∃ C : ℕ, 2 ≤ C ∧ ∀ {N n : ℕ} [NeZero N] {p r g : ℝ},
-      0 ≤ p → 2 ≤ r → p ≤ r → (n : ℝ) * p ≤ r → 1 ≤ g → g ≤ Real.exp r →
-      Odd N → Real.exp ((r + 2) ^ C) ≤ N →
-      ∀ f : Fin n → ZMod N → ℝ, (∀ i x, 0 ≤ f i x ∧ f i x ≤ Real.exp p) →
-      (∀ i, compare T s N ((r + 2) ^ C)
-        (Real.exp (-((r + 2) ^ C))) (f i) (fun _ => g)) →
-      ∃ S : Finset (Fin n → ZMod N),
-        (S.card : ℝ) ≤ (n : ℝ) * Real.exp (-r) * (N : ℝ) ^ n ∧
-        (∀ t y, 0 ≤ normalizedAxisProduct f t ((1 + epsilon) * g) y ∧
-          normalizedAxisProduct f t ((1 + epsilon) * g) y ≤ Real.exp ((n : ℝ) * p)) ∧
-        ∀ t, t ∉ S → compare T (s - 1) N r
-          ((n : ℝ) * Real.exp (-r)) (normalizedAxisProduct f t ((1 + epsilon) * g)) (fun _ => 1) := by
-  classical
-  obtain ⟨C, hC, hshift⟩ := shift s hs epsilon ⟨hepsilon,hepsilon1⟩
-  refine ⟨C, hC, ?_⟩
-  intro N n _ p r g hp hr hpr hnpr hg hgb hodd hN f hf hcompare
-  let c := (1 + epsilon) * g
-  have hc : 1 ≤ c := by
-    dsimp [c]
-    calc
-      1 ≤ g := hg
-      _ = 1 * g := (one_mul g).symm
-      _ ≤ (1 + epsilon) * g := mul_le_mul_of_nonneg_right (by linarith) (by linarith)
-  have hex (i : Fin n) (t : Fin n → ZMod N) :
-      ∃ E : Finset (ZMod N), (E.card : ℝ) ≤ Real.exp (-r) * N ∧
-        ∀ h ∉ E, ∀ v, T N (s-1) r v →
-          (𝔼 x, (f i x-c)*axisSuffix f t i (x+h)*v (h+x)) ≤ Real.exp (-r) := by
-    apply hshift N r hr hodd hN (f i) (axisSuffix f t i) g
-    · intro x
-      exact ⟨(hf i x).1,(hf i x).2.trans (Real.exp_le_exp.mpr hpr)⟩
-    · intro x
-      exact ⟨axisSuffix_nonneg f (fun j y => (hf j y).1) t i x,
-        (axisSuffix_le_exp hp f hf t i x).trans (Real.exp_le_exp.mpr hnpr)⟩
-    · exact ⟨hg,hgb⟩
-    · exact hcompare i
-  choose E hE hbound using hex
-  let A : Fin n → (Fin n → ZMod N) → Finset (ZMod N) :=
-    fun i t => E i (Function.update t i 0)
-  have hA (i) (t) : ((A i t).card : ℝ) ≤ Real.exp (-r) * Fintype.card (ZMod N) := by
-    simpa only [A, ZMod.card] using hE i (Function.update t i 0)
-  have hAi (i) (t) (a : ZMod N) : A i (Function.update t i a) = A i t := by
-    simp only [A, Function.update_idem]
-  obtain ⟨S, hS, hgood⟩ := exists_coordinate_exception_union A hA hAi
-  refine ⟨S, ?_, ?_, ?_⟩
-  · simpa only [Fintype.card_fin, Fintype.card_fun, ZMod.card, Nat.cast_pow] using hS
-  · intro t y
-    exact normalizedAxisProduct_bounds f hf t hc y
-  · intro t ht U hU
-    apply normalizedAxisProduct_tested_le f t c hc U (Real.exp_nonneg (-r))
-    intro i
-    have hi := hgood t ht i
-    have hb := hbound i (Function.update t i 0)
-    have hJ : axisSuffix f (Function.update t i 0) i = axisSuffix f t i := by
-      funext y
-      exact axisSuffix_update f t i 0 y
-    rw [hJ] at hb
-    have hcorr := hb (-(t i)) hi U hU
-    have heq : (𝔼 y, (f i (y + t i) - c) * axisSuffix f t i y * U y) =
-        𝔼 x, (f i x - c) * axisSuffix f t i (x + -(t i)) * U (-(t i) + x) := by
-      apply Fintype.expect_equiv (Equiv.addRight (t i))
-      intro y
-      simp [add_assoc, add_comm]
-    exact heq.trans_le hcorr
-
-theorem polynomialFromShift (T : Tests) (mono : Increasing T) (shift : Shift T) (s : ℕ) (hs : 1 ≤ s)
-    {epsilon : ℝ} (hepsilon : 0 < epsilon) (hepsilon1 : epsilon < 1) :
-    ∃ C : ℕ, 2 ≤ C ∧ ∀ {N n : ℕ} [NeZero N] {p L g : ℝ},
-      2 ≤ p → 2 ≤ L → (n : ℝ) ≤ p → 1 ≤ g → g ≤ Real.exp p →
-      Odd N → Real.exp ((p + L + 2) ^ C) ≤ N →
-      ∀ f : Fin n → ZMod N → ℝ, (∀ i x, 0 ≤ f i x ∧ f i x ≤ Real.exp p) →
-      (∀ i, compare T s N ((p + L + 2) ^ C)
-        (Real.exp (-((p + L + 2) ^ C))) (f i) (fun _ => g)) →
-      ∃ S : Finset (Fin n → ZMod N),
-        (S.card : ℝ) ≤ Real.exp (-L) * (N : ℝ) ^ n ∧
-        (∀ t y, 0 ≤ normalizedAxisProduct f t ((1 + epsilon) * g) y ∧
-          normalizedAxisProduct f t ((1 + epsilon) * g) y ≤ Real.exp (p ^ 2)) ∧
-        ∀ t, t ∉ S → compare T (s - 1) N L (Real.exp (-L))
-          (normalizedAxisProduct f t ((1 + epsilon) * g)) (fun _ => 1) := by
-  obtain ⟨c, _, hcompress⟩ := oneAxisFromShift T shift s hs hepsilon hepsilon1
-  let Y : Polynomial ℕ := Polynomial.X
-  obtain ⟨C, hC, hbudget⟩ := exists_natPolynomial_fixed_power_budget (((Y + 2) ^ 2 + 2) ^ c)
-  refine ⟨C, hC, ?_⟩
-  intro N n _ p L g hp hL hn hg hgb hodd hN f hf hcompare
-  let r := (p + L + 2) ^ 2
-  have hp0 : 0 ≤ p := by linarith
-  have hL0 : 0 ≤ L := by linarith
-  have hsum : p + L ≤ r := by dsimp [r]; nlinarith [sq_nonneg (p + L)]
-  have hpr : p ≤ r := by linarith
-  have hLr : L ≤ r := by linarith
-  have hp2 : p ^ 2 ≤ r := pow_le_pow_left₀ hp0 (by linarith : p ≤ p + L + 2) 2
-  have hnp : (n : ℝ) * p ≤ p ^ 2 := by
-    simpa only [pow_two] using mul_le_mul_of_nonneg_right hn hp0
-  have hcost : (r + 2) ^ c ≤ (p + L + 2) ^ C := by
-    simpa [Y, r, Polynomial.eval₂_pow] using hbudget (p + L) (by linarith)
-  obtain ⟨S, hS, hcap, hgood⟩ := hcompress hp0 (hp.trans hpr) hpr (hnp.trans hp2) hg
-    (hgb.trans (Real.exp_le_exp.mpr hpr)) hodd ((Real.exp_le_exp.mpr hcost).trans hN) f hf
-    (fun i => weaken T mono (hcompare i) hcost
-      (Real.exp_le_exp.mpr (neg_le_neg hcost)))
-  have hnexp : (n : ℝ) ≤ Real.exp p := hn.trans (by linarith [Real.add_one_le_exp p])
-  have herr : (n : ℝ) * Real.exp (-r) ≤ Real.exp (-L) := by
-    calc
-      _ ≤ Real.exp p * Real.exp (-r) := mul_le_mul_of_nonneg_right hnexp (Real.exp_nonneg _)
-      _ = Real.exp (p - r) := by rw [← Real.exp_add, sub_eq_add_neg]
-      _ ≤ _ := Real.exp_le_exp.mpr (by linarith)
-  refine ⟨S, hS.trans (mul_le_mul_of_nonneg_right herr (pow_nonneg (Nat.cast_nonneg N) n)), ?_, ?_⟩
-  · intro t y
-    exact ⟨(hcap t y).1, (hcap t y).2.trans (Real.exp_le_exp.mpr hnp)⟩
-  · intro t ht
-    exact weaken T mono (hgood t ht) hLr herr
-
-theorem simultaneousFromShift (T : Tests) (mono : Increasing T) (shift : Shift T) (s : ℕ) (hs : 1 ≤ s)
-    {epsilon : ℝ} (hepsilon : 0 < epsilon) (hepsilon1 : epsilon < 1) :
-    ∃ C : ℕ, 2 ≤ C ∧ ∀ {I : Type*} [Fintype I] {N n : ℕ} [NeZero N] {p L g : ℝ},
-      2 ≤ p → 2 ≤ L → (n : ℝ) ≤ p → 1 ≤ g → g ≤ Real.exp p →
-      Odd N → Real.exp ((p + L + 2) ^ C) ≤ N →
-      ∀ f : I → Fin n → ZMod N → ℝ, (∀ i j x, 0 ≤ f i j x ∧ f i j x ≤ Real.exp p) →
-      (∀ i j, compare T s N ((p + L + 2) ^ C)
-        (Real.exp (-((p + L + 2) ^ C))) (f i j) (fun _ => g)) →
-      ∃ S : Finset (Fin n → ZMod N),
-        (S.card : ℝ) ≤ (Fintype.card I : ℝ) * Real.exp (-L) * (N : ℝ) ^ n ∧
-        (∀ i t y, 0 ≤ normalizedAxisProduct (f i) t ((1 + epsilon) * g) y ∧
-          normalizedAxisProduct (f i) t ((1 + epsilon) * g) y ≤ Real.exp (p ^ 2)) ∧
-        ∀ t, t ∉ S → ∀ i, compare T (s - 1) N L (Real.exp (-L))
-          (normalizedAxisProduct (f i) t ((1 + epsilon) * g)) (fun _ => 1) := by
-  classical
-  obtain ⟨C, hC, hcompress⟩ := polynomialFromShift T mono shift s hs hepsilon hepsilon1
-  refine ⟨C, hC, ?_⟩
-  intro I _ N n _ p L g hp hL hn hg hgb hodd hN f hf hcompare
-  have hex (i : I) := hcompress hp hL hn hg hgb hodd hN (f i) (hf i) (hcompare i)
-  choose S hS hcap hgood using hex
-  let E := Finset.univ.biUnion S
-  have hsub (i : I) : S i ⊆ E := by
-    intro t ht
-    exact Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, ht⟩
-  refine ⟨E, ?_, hcap, ?_⟩
-  · calc
-      (E.card : ℝ) ≤ ∑ i, ((S i).card : ℝ) := by
-        exact_mod_cast (Finset.card_biUnion_le : E.card ≤ ∑ i, (S i).card)
-      _ ≤ ∑ _i : I, Real.exp (-L) * (N : ℝ) ^ n := Finset.sum_le_sum (fun i _ => hS i)
-      _ = _ := by simp [mul_assoc]
-  · intro t ht i
-    exact hgood i t (fun hi => ht (hsub i hi))
-end Erdos142Axis
-end
-
-section
-namespace OAI
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
-
-theorem expect_le_of_exceptional_set {X : Type*} [Fintype X] [Nonempty X]
-    (E : Finset X) (F : X → ℝ) {A B delta : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
-    (hE : (E.card : ℝ) ≤ delta * Fintype.card X)
-    (hbound : ∀ x, F x ≤ B) (hgood : ∀ x, x ∉ E → F x ≤ A) :
-    (𝔼 x, F x) ≤ A + B * delta := by
-  classical
-  have hcard : (0 : ℝ) < Fintype.card X := Nat.cast_pos.mpr Fintype.card_pos
-  have hind : (𝔼 x : X, if x ∈ E then (1 : ℝ) else 0) ≤ delta := by
-    rw [Fintype.expect_eq_sum_div_card]
-    simp only [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, nsmul_eq_mul, mul_one]
-    exact (div_le_iff₀ hcard).mpr hE
-  calc
-    _ ≤ 𝔼 x, (A + B * (if x ∈ E then (1 : ℝ) else 0)) := by
-      apply Finset.expect_le_expect
-      intro x _
-      by_cases hx : x ∈ E
-      · simpa only [if_pos hx, mul_one] using (hbound x).trans (le_add_of_nonneg_left hA)
-      · simpa only [if_neg hx, mul_zero, add_zero] using hgood x hx
-    _ = A + B * (𝔼 x : X, if x ∈ E then (1 : ℝ) else 0) := by
-      rw [Finset.expect_add_distrib, Fintype.expect_const, ← Finset.mul_expect]
-    _ ≤ _ := add_le_add le_rfl (mul_le_mul_of_nonneg_left hind hB)
-
-end Erdos3
-
-end
-
-end OAI
-end
-
-section
-namespace OAI
-
-section
-
-namespace Erdos3.FixedDensity
-
-open scoped BigOperators
-
-noncomputable def mean {α : Type*} [Fintype α] (f : α → ℝ) : ℝ :=
-  𝔼 x, f x
-
-end Erdos3.FixedDensity
-
-end
-
-section
-
-namespace Erdos3.FixedDensity
-
-open scoped BigOperators
-
-theorem prod_mean
-    {ι β : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype β] [Nonempty β]
-    (F : ι → β → ℝ) :
-    (∏ i, mean (F i)) =
-      mean (fun y : ι → β => ∏ i, F i (y i)) := by
-  classical
-  simp_rw [mean, Fintype.expect_eq_sum_div_card]
-  rw [Finset.prod_div_distrib, Fintype.prod_sum]
+section Grid
+
+variable {N : ℕ}
+
+
+/-- The exponent of `1 + ε` reached on a `j`-dimensional grid. -/
+def expo : (j : ℕ) → (Fin j → ℕ) → ℕ
+  | 0, _ => 1
+  | j + 1, d => (1 + expo j (fun l => d l.succ)) * d 0
+
+lemma expo_le : ∀ (j : ℕ) (d : Fin j → ℕ), (∀ l, 1 ≤ d l) → expo j d ≤ (j + 1) * ∏ l, d l
+  | 0, _, _ => by simp [expo]
+  | j + 1, d, hd => by
+    have ih := expo_le j (fun l => d l.succ) (fun l => hd l.succ)
+    have hpos : 1 ≤ ∏ l : Fin j, d l.succ := Nat.succ_le_of_lt (Finset.prod_pos (fun (l : Fin j) _ => hd l.succ))
+    rw [expo, Fin.prod_univ_succ]
+    calc (1 + expo j (fun l => d l.succ)) * d 0
+        ≤ ((j + 1 + 1) * ∏ l : Fin j, d l.succ) * d 0 := by
+          apply Nat.mul_le_mul_right; nlinarith
+      _ = (j + 1 + 1) * (d 0 * ∏ l : Fin j, d l.succ) := by ring
+
+/-- The product over a `j`-dimensional grid of shifted copies of `F`, on the vertices selected by `e`. -/
+def grid (F : ZMod N → ℝ) (j : ℕ) (d : Fin j → ℕ) (e : ((l : Fin j) → Fin (d l)) → Bool)
+    (z : (l : Fin j) → Fin (d l) → ZMod N) (x : ZMod N) : ℝ :=
+  ∏ b : (l : Fin j) → Fin (d l), (if e b then F (x + ∑ l, z l (b l)) else 1)
+
+lemma grid_zero (F : ZMod N → ℝ) (d : Fin 0 → ℕ) (e : ((l : Fin 0) → Fin (d l)) → Bool)
+    (z : (l : Fin 0) → Fin (d l) → ZMod N) (x : ZMod N) :
+    grid F 0 d e z x = if e (fun l => l.elim0) then F x else 1 := by
+  have hb : ∀ b : (l : Fin 0) → Fin (d l), b = fun l => l.elim0 := fun b => funext (fun l => l.elim0)
+  unfold grid
+  rw [Fintype.prod_unique, hb default]
   simp
 
-end Erdos3.FixedDensity
+lemma grid_succ (F : ZMod N → ℝ) (j : ℕ) (d : Fin (j + 1) → ℕ) (e : ((l : Fin (j + 1)) → Fin (d l)) → Bool)
+    (y : Fin (d 0) → ZMod N) (ω : (l : Fin j) → Fin (d l.succ) → ZMod N) (x : ZMod N) :
+    grid F (j + 1) d e (Fin.cons (α := fun l => Fin (d l) → ZMod N) y ω) x
+      = ∏ b0 : Fin (d 0), grid F j (fun l => d l.succ)
+          (fun b' => e (Fin.cons (α := fun l => Fin (d l)) b0 b')) ω (x + y b0) := by
+  unfold grid
+  rw [← (Fin.consEquiv (fun l => Fin (d l))).prod_comp, Fintype.prod_prod_type]
+  refine Finset.prod_congr rfl (fun b0 _ => Finset.prod_congr rfl (fun b' _ => ?_))
+  have h1 : (Fin.consEquiv (fun l => Fin (d l))) (b0, b') = Fin.cons (α := fun l => Fin (d l)) b0 b' := rfl
+  rw [h1, Fin.sum_univ_succ]
+  simp only [Fin.cons_zero, Fin.cons_succ, add_assoc]
 
-end
+lemma grid_nonneg (F : ZMod N → ℝ) (hF : ∀ x, 0 ≤ F x) (j : ℕ) (d : Fin j → ℕ)
+    (e : ((l : Fin j) → Fin (d l)) → Bool) (z : (l : Fin j) → Fin (d l) → ZMod N) (x : ZMod N) :
+    0 ≤ grid F j d e z x := by
+  unfold grid
+  refine Finset.prod_nonneg (fun b _ => ?_)
+  split_ifs
+  · exact hF _
+  · norm_num
 
-end OAI
-end
+lemma grid_le (F : ZMod N → ℝ) (p : ℝ) (hp : 0 ≤ p) (hF : ∀ x, F x ∈ Icc 0 (exp p)) (j : ℕ) (d : Fin j → ℕ)
+    (e : ((l : Fin j) → Fin (d l)) → Bool) (z : (l : Fin j) → Fin (d l) → ZMod N) (x : ZMod N) :
+    grid F j d e z x ≤ exp (p * ((∏ l, d l : ℕ) : ℝ)) := by
+  unfold grid
+  have h1 : (1 : ℝ) ≤ exp p := Real.one_le_exp hp
+  calc ∏ b : (l : Fin j) → Fin (d l), (if e b then F (x + ∑ l, z l (b l)) else 1)
+      ≤ ∏ _b : (l : Fin j) → Fin (d l), exp p := by
+        refine Finset.prod_le_prod (fun b _ => ?_) (fun b _ => ?_)
+        · split_ifs
+          · exact (hF _).1
+          · norm_num
+        · split_ifs
+          · exact (hF _).2
+          · exact h1
+    _ = exp (p * ((∏ l, d l : ℕ) : ℝ)) := by
+        rw [Finset.prod_const, Finset.card_univ, Fintype.card_pi]
+        simp only [Fintype.card_fin]
+        rw [mul_comm, Real.exp_nat_mul]
 
-section
-namespace OAI
+end Grid
 
-section
+section Fixed
 
-namespace Erdos3
+variable {N : ℕ} [NeZero N]
 
-theorem positiveGrid_normalization_bound {g b : ℝ} (hg : 0 ≤ g) (hb : 1 ≤ b)
-    (s V W : ℕ) (hWV : W ≤ V) :
-    (b * g) ^ V * (b ^ (s + 1)) ^ W ≤ (g * b ^ (s + 2)) ^ V := by
-  calc
-    _ ≤ (b * g) ^ V * (b ^ (s + 1)) ^ V :=
-      mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (one_le_pow₀ hb) hWV)
-        (pow_nonneg (mul_nonneg (by linarith) hg) _)
-    _ = _ := by
-      rw [← mul_pow]
-      congr 1
-      rw [show s + 2 = (s + 1) + 1 by omega, pow_succ]
-      ring
+/-- Indicator of a proposition, as a real number. -/
+noncomputable def ind (P : Prop) : ℝ := by classical exact if P then 1 else 0
 
-theorem positiveGrid_compression_errors {q L B R T c : ℝ} (V W : ℕ)
-    (hq : 1 ≤ q) (hV : (V : ℝ) * q ≤ B) (hWV : W ≤ V)
-    (hc : 0 ≤ c) (hcb : c ≤ Real.exp (2 * q))
-    (hR : L + 2 * B + 2 ≤ R) (hRT : R ≤ T) :
-    c ^ V * Real.exp (-R) + Real.exp ((V : ℝ) * q) * (W : ℝ) * Real.exp (-T) ≤
-      Real.exp (-L) := by
-  have hcpow : c ^ V ≤ Real.exp (2 * B) := by
-    calc
-      _ ≤ (Real.exp (2 * q)) ^ V := pow_le_pow_left₀ hc hcb V
-      _ = Real.exp (2 * ((V : ℝ) * q)) := by rw [← Real.exp_nat_mul]; congr 1; ring
-      _ ≤ _ := Real.exp_le_exp.mpr (by linarith)
-  have hWB : (W : ℝ) ≤ B := by
-    have hcast : (W : ℝ) ≤ V := by exact_mod_cast hWV
-    have hvq : (V : ℝ) ≤ (V : ℝ) * q := by
-      simpa only [mul_one] using mul_le_mul_of_nonneg_left hq (Nat.cast_nonneg V)
-    exact hcast.trans (hvq.trans hV)
-  have hWexp : (W : ℝ) ≤ Real.exp B := hWB.trans (by linarith [Real.add_one_le_exp B])
-  have hfirst : c ^ V * Real.exp (-R) ≤ Real.exp (2 * B - R) := by
-    calc
-      _ ≤ Real.exp (2 * B) * Real.exp (-R) :=
-        mul_le_mul_of_nonneg_right hcpow (Real.exp_nonneg _)
-      _ = _ := by rw [← Real.exp_add]; rfl
-  have hsecond : Real.exp ((V : ℝ) * q) * (W : ℝ) * Real.exp (-T) ≤
-      Real.exp (2 * B - R) := by
-    calc
-      _ ≤ (Real.exp B * Real.exp B) * Real.exp (-T) := by
-        apply mul_le_mul_of_nonneg_right _ (Real.exp_nonneg _)
-        exact mul_le_mul (Real.exp_le_exp.mpr hV) hWexp (Nat.cast_nonneg W) (Real.exp_nonneg B)
-      _ = Real.exp (2 * B - T) := by rw [← Real.exp_add, ← Real.exp_add]; congr 1; ring
-      _ ≤ _ := Real.exp_le_exp.mpr (by linarith)
-  calc
-    _ ≤ 2 * Real.exp (2 * B - R) := by linarith
-    _ ≤ Real.exp 2 * Real.exp (2 * B - R) :=
-      mul_le_mul_of_nonneg_right (by linarith [Real.add_one_le_exp (2 : ℝ)]) (Real.exp_nonneg _)
-    _ = Real.exp (2 + 2 * B - R) := by rw [← Real.exp_add]; congr 1; ring
-    _ ≤ _ := Real.exp_le_exp.mpr (by linarith)
+lemma ind_true {P : Prop} (h : P) : ind P = 1 := by simp [ind, h]
+lemma ind_false {P : Prop} (h : ¬ P) : ind P = 0 := by simp [ind, h]
+lemma ind_nonneg (P : Prop) : 0 ≤ ind P := by
+  by_cases h : P
+  · rw [ind_true h]; norm_num
+  · rw [ind_false h]
+lemma ind_or3 (P Q R : Prop) : ind (P ∨ Q ∨ R) ≤ ind P + ind Q + ind R := by
+  by_cases hP : P
+  · rw [ind_true (Or.inl hP), ind_true hP]; linarith [ind_nonneg Q, ind_nonneg R]
+  · by_cases hQ : Q
+    · rw [ind_true (Or.inr (Or.inl hQ)), ind_true hQ]; linarith [ind_nonneg P, ind_nonneg R]
+    · by_cases hR : R
+      · rw [ind_true (Or.inr (Or.inr hR)), ind_true hR]; linarith [ind_nonneg P, ind_nonneg Q]
+      · rw [ind_false (by tauto)]; linarith [ind_nonneg P, ind_nonneg Q, ind_nonneg R]
 
-theorem exists_positiveGrid_base_budget {epsilon : ℝ} (hepsilon : 0 < epsilon) :
-    ∃ C : ℕ, 2 ≤ C ∧ ∀ {p : ℝ}, 2 ≤ p → Real.exp (-((p + 2) ^ C)) ≤ epsilon := by
-  obtain ⟨a, ha⟩ := exists_nat_ge (-Real.log epsilon)
-  obtain ⟨C, hC, hbudget⟩ := exists_natPolynomial_fixed_power_budget (Polynomial.C a)
-  refine ⟨C, hC, ?_⟩
-  intro p hp
-  have haP : (a : ℝ) ≤ (p + 2) ^ C := by simpa using hbudget p (by linarith)
-  calc
-    _ ≤ Real.exp (-(a : ℝ)) := Real.exp_le_exp.mpr (neg_le_neg haP)
-    _ ≤ Real.exp (Real.log epsilon) := Real.exp_le_exp.mpr (by linarith)
-    _ = epsilon := Real.exp_log hepsilon
+lemma expect_ind_mem (E : Finset (ZMod N)) : (𝔼 y : ZMod N, ind (y ∈ E)) = (E.card : ℝ) / N := by
+  rw [Fintype.expect_eq_sum_div_card, ZMod.card]
+  congr 1
+  have h : ∀ y : ZMod N, ind (y ∈ E) = if y ∈ E then (1 : ℝ) else 0 := by
+    intro y
+    by_cases hy : y ∈ E
+    · rw [ind_true hy, if_pos hy]
+    · rw [ind_false hy, if_neg hy]
+  simp only [h]
+  rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, nsmul_eq_mul, mul_one]
 
-end Erdos3
+/-- Averaging over `(Fin (d + 1) → ZMod N) × Ω`: split off the first coordinate. -/
+lemma expect_cons {Ω : Type*} [Fintype Ω] (d : ℕ) (ψ : (Fin (d + 1) → ZMod N) × Ω → ℝ) :
+    (𝔼 q, ψ q) = 𝔼 q' : (Fin d → ZMod N) × Ω, 𝔼 y0 : ZMod N, ψ (Fin.cons y0 q'.1, q'.2) := by
+  let e : ((Fin (d + 1) → ZMod N) × Ω) ≃ ((Fin d → ZMod N) × Ω) × ZMod N :=
+    { toFun := fun q => ((Fin.tail q.1, q.2), q.1 0)
+      invFun := fun r => (Fin.cons r.2 r.1.1, r.1.2)
+      left_inv := fun q => by simp
+      right_inv := fun r => by simp }
+  rw [Fintype.expect_equiv e ψ (fun r => ψ (Fin.cons r.2 r.1.1, r.1.2)) (fun q => by simp [e]),
+    ← Finset.univ_product_univ, Finset.expect_product]
 
-end
+/-- Outside a set of indices of density at most `η`, every `Φ ω` is at most `g` against the test class `V`,
+up to `δ`. -/
+def Ctl {Ω : Type*} [Fintype Ω] (V : (ZMod N → ℝ) → Prop) (g δ η : ℝ) (Φ : Ω → ZMod N → ℝ) : Prop :=
+  ∃ bad : Ω → Prop, (𝔼 ω, ind (bad ω)) ≤ η ∧
+    ∀ ω, ¬ bad ω → ∀ v, V v → (𝔼 x, (Φ ω x - g) * v x) ≤ δ
 
-section
+lemma Ctl.mono {Ω : Type*} [Fintype Ω] {V V' : (ZMod N → ℝ) → Prop} {g δ δ' η η' : ℝ}
+    {Φ : Ω → ZMod N → ℝ} (h : Ctl V g δ η Φ) (hV : ∀ v, V' v → V v) (hδ : δ ≤ δ') (hη : η ≤ η') :
+    Ctl V' g δ' η' Φ := by
+  obtain ⟨bad, hb, hg⟩ := h
+  exact ⟨bad, hb.trans hη, fun ω hω v hv => (hg ω hω v (hV v hv)).trans hδ⟩
 
-namespace Erdos3
+lemma Ctl.equiv {Ω Ω' : Type*} [Fintype Ω] [Fintype Ω'] {V : (ZMod N → ℝ) → Prop} {g δ η : ℝ}
+    {Φ : Ω → ZMod N → ℝ} (h : Ctl V g δ η Φ) (e : Ω' ≃ Ω) : Ctl V g δ η (fun ω' => Φ (e ω')) := by
+  obtain ⟨bad, hb, hg⟩ := h
+  refine ⟨fun ω' => bad (e ω'), ?_, fun ω' hω v hv => hg (e ω') hω v hv⟩
+  rw [Fintype.expect_equiv e (fun ω' => ind (bad (e ω'))) (fun ω => ind (bad ω)) (fun _ => rfl)]
+  exact hb
 
-open scoped BigOperators
+/-- The one-step hypothesis after the change of variables `x ↦ x + y`. -/
+lemma step_subst (Vlo : (ZMod N → ℝ) → Prop) (f J : ZMod N → ℝ) (c a : ℝ) (E : Finset (ZMod N))
+    (hE : ∀ h ∉ E, ∀ v, Vlo v → (𝔼 x, (f x - c) * J (x + h) * v (h + x)) ≤ a) :
+    ∀ y ∉ E.image (fun h => -h), ∀ v, Vlo v → (𝔼 x, (f (x + y) - c) * J x * v x) ≤ a := by
+  intro y hy v hv
+  have hmem : -y ∉ E := fun h => hy (Finset.mem_image.mpr ⟨-y, h, neg_neg y⟩)
+  have h1 := hE (-y) hmem v hv
+  rwa [← Fintype.expect_equiv (Equiv.addRight y) (fun u => (f (u + y) - c) * J u * v u)
+    (fun x => (f x - c) * J (x + -y) * v (-y + x)) (fun u => by simp)] at h1
 
-abbrev PositiveGridVertex {j : ℕ} (a : Fin j → ℕ) := ∀ i, Fin (a i)
-
-abbrev PositiveGridShifts {j : ℕ} (a : Fin j → ℕ) (G : Type*) := ∀ i, Fin (a i) → G
-
-def positiveGridVolume {j : ℕ} (a : Fin j → ℕ) : ℕ := ∏ i, a i
-
-noncomputable def positiveGridProduct {j : ℕ} (a : Fin j → ℕ) {G : Type*} [AddCommMonoid G]
-    (f : PositiveGridVertex a → G → ℝ) (t : PositiveGridShifts a G) : ℝ :=
-  ∏ b, f b (∑ i, t i (b i))
-
-noncomputable def positiveGridMean {j : ℕ} (a : Fin j → ℕ) {G : Type*}
-    [AddCommMonoid G] [Fintype G] (f : PositiveGridVertex a → G → ℝ) : ℝ :=
-  𝔼 t, positiveGridProduct a f t
-
-theorem positiveGridVertex_card {j : ℕ} (a : Fin j → ℕ) :
-    Fintype.card (PositiveGridVertex a) = positiveGridVolume a := by
-  simp [PositiveGridVertex, positiveGridVolume, Fintype.card_pi]
-
-theorem positiveGridVolume_succ {j : ℕ} (a : Fin (j + 1) → ℕ) :
-    positiveGridVolume a = a 0 * positiveGridVolume (fun i => a i.succ) := by
-  exact Fin.prod_univ_succ a
-
-theorem positiveGridVolume_le {j : ℕ} (a : Fin j → ℕ) {p : ℝ}
-    (ha : ∀ i, (a i : ℝ) ≤ p) : (positiveGridVolume a : ℝ) ≤ p ^ j := by
-  calc
-    _ = ∏ i, (a i : ℝ) := by simp [positiveGridVolume]
-    _ ≤ ∏ _i : Fin j, p := Finset.prod_le_prod (fun i _ => Nat.cast_nonneg _) (fun i _ => ha i)
-    _ = _ := by simp
-
-theorem positiveGridProduct_le_exp {j : ℕ} (a : Fin j → ℕ) {G : Type*} [AddCommMonoid G]
-    {p : ℝ} (f : PositiveGridVertex a → G → ℝ)
-    (hf : ∀ b x, 0 ≤ f b x ∧ f b x ≤ Real.exp p) (t) :
-    positiveGridProduct a f t ≤ Real.exp ((positiveGridVolume a : ℝ) * p) := by
-  calc
-    _ ≤ ∏ _b : PositiveGridVertex a, Real.exp p :=
-      Finset.prod_le_prod (fun b _ => (hf b _).1) (fun b _ => (hf b _).2)
-    _ = _ := by
-      rw [Finset.prod_const, Finset.card_univ, positiveGridVertex_card, Real.exp_nat_mul]
-
-end Erdos3
-
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
-
-theorem prod_dependent_fin_cons {j : ℕ} {X : Fin (j + 1) → Type*} [∀ i, Fintype (X i)]
-    {M : Type*} [CommMonoid M] (F : (∀ i, X i) → M) :
-    (∏ x, F x) = ∏ y : ∀ i : Fin j, X i.succ, ∏ a : X 0, F (Fin.cons a y) := by
-  calc
-    _ = ∏ p : X 0 × (∀ i : Fin j, X i.succ), F (Fin.cons p.1 p.2) := by
-      apply Fintype.prod_equiv (Fin.consEquiv X).symm
-      intro x
-      congr 1
-      simp
-    _ = _ := by rw [Fintype.prod_prod_type, Finset.prod_comm]
-
-noncomputable def positiveGridFiber {j : ℕ} (a : Fin (j + 1) → ℕ) {G : Type*} [Add G]
-    (f : PositiveGridVertex a → G → ℝ) (t : Fin (a 0) → G) (c : ℝ)
-    (b : PositiveGridVertex (fun i => a i.succ)) : G → ℝ :=
-  normalizedAxisProduct (fun i => f (Fin.cons i b)) t c
-
-theorem positiveGridProduct_cons {j : ℕ} (a : Fin (j + 1) → ℕ) {G : Type*}
-    [AddCommMonoid G] (f : PositiveGridVertex a → G → ℝ) (t : Fin (a 0) → G)
-    (u : PositiveGridShifts (fun i => a i.succ) G) {c : ℝ} (hc : c ≠ 0) :
-    positiveGridProduct a f (Fin.cons t u) = c ^ positiveGridVolume a *
-      positiveGridProduct (fun i => a i.succ) (positiveGridFiber a f t c) u := by
-  have heq (b : PositiveGridVertex (fun i => a i.succ)) :
-      (∏ i : Fin (a 0), f (Fin.cons i b) (∑ k, (Fin.cons t u : PositiveGridShifts a G) k ((Fin.cons i b : PositiveGridVertex a) k))) =
-        c ^ a 0 * positiveGridFiber a f t c b (∑ k, u k (b k)) := by
-    simp only [positiveGridFiber, normalizedAxisProduct, axisProduct, Fin.sum_univ_succ,
-      Fin.cons_zero, Fin.cons_succ]
-    rw [mul_div_cancel₀ _ (pow_ne_zero _ hc)]
-    apply Finset.prod_congr rfl
-    intro i _
-    exact congrArg (f (Fin.cons i b)) (add_comm _ _)
-  unfold positiveGridProduct
-  rw [prod_dependent_fin_cons]
-  simp_rw [heq]
-  rw [Finset.prod_mul_distrib]
-  simp only [Finset.prod_const, Finset.card_univ, positiveGridVertex_card]
-  rw [← pow_mul, positiveGridVolume_succ]
-
-theorem positiveGridMean_first_axis {j : ℕ} (a : Fin (j + 1) → ℕ) {G : Type*}
-    [AddCommMonoid G] [Fintype G] (f : PositiveGridVertex a → G → ℝ) :
-    positiveGridMean a f = 𝔼 t : Fin (a 0) → G,
-      𝔼 u : PositiveGridShifts (fun i => a i.succ) G,
-        positiveGridProduct a f (Fin.cons t u) := by
-  exact expect_dependent_fin_cons (fun t => positiveGridProduct a f t)
-
-theorem positiveGridMean_fiber {j : ℕ} (a : Fin (j + 1) → ℕ) {G : Type*}
-    [AddCommMonoid G] [Fintype G] (f : PositiveGridVertex a → G → ℝ)
-    (t : Fin (a 0) → G) {c : ℝ} (hc : c ≠ 0) :
-    (𝔼 u : PositiveGridShifts (fun i => a i.succ) G, positiveGridProduct a f (Fin.cons t u)) =
-      c ^ positiveGridVolume a * positiveGridMean (fun i => a i.succ) (positiveGridFiber a f t c) := by
-  simp only [positiveGridProduct_cons a f t _ hc, positiveGridMean, Finset.mul_expect]
-
-end Erdos3
-
-end
-
-section
-
-namespace Erdos3
-
-open scoped BigOperators
-
-theorem positiveGridProduct_one_axis (a : Fin 1 → ℕ) {G : Type*} [AddCommMonoid G]
-    (f : PositiveGridVertex a → G → ℝ) (t : PositiveGridShifts a G) :
-    positiveGridProduct a f t =
-      ∏ i : Fin (a 0), f (Fin.cons i (fun j => Fin.elim0 j)) (t 0 i) := by
-  unfold positiveGridProduct
-  rw [prod_dependent_fin_cons, Fintype.prod_subsingleton _ (fun i => Fin.elim0 i)]
-  simp only [Fin.sum_univ_succ, Fin.cons_zero, Fin.sum_univ_zero, add_zero]
-
-theorem positiveGridMean_one_axis (a : Fin 1 → ℕ) {G : Type*}
-    [AddCommMonoid G] [Fintype G] (f : PositiveGridVertex a → G → ℝ) :
-    positiveGridMean a f =
-      ∏ i : Fin (a 0), (𝔼 x, f (Fin.cons i (fun j => Fin.elim0 j)) x) := by
-  rw [positiveGridMean_first_axis]
-  simp only [positiveGridProduct_one_axis, Fin.cons_zero, Fintype.expect_const]
-  exact (FixedDensity.prod_mean (fun i x => f (Fin.cons i (fun j => Fin.elim0 j)) x)).symm
-
-end Erdos3
-
-end
-
-end OAI
-end
-
-section
-/-! OpenAI’s rectangular-grid induction, specialized by Thomas Fredrickson with Codex
-to an abstract comparison relation with an axis-compression bound. -/
-namespace Erdos142GridInduction
-open OAI.Erdos3
-open scoped BigOperators
-
-abbrev Comparison := (s N : ℕ) → [inst : NeZero N] → ℝ → ℝ → (ZMod N → ℝ) → (ZMod N → ℝ) → Prop
-
-def MeanLaw (U : Comparison) : Prop :=
-  ∀ {s N : ℕ} [NeZero N] {P e g : ℝ} {f : ZMod N → ℝ},
-    U s N P e f (fun _ => g) → 2 ≤ P → (𝔼 x, f x) ≤ g + e
-
-def BudgetLaw (U : Comparison) : Prop :=
-  ∀ {s N : ℕ} [NeZero N] {P Q e d : ℝ} {f g : ZMod N → ℝ},
-    U s N P e f g → Q ≤ P → e ≤ d → U s N Q d f g
-
-def AxisSupply (U : Comparison) : Prop := ∀ (s : ℕ) (hs : 1 ≤ s)
-    {epsilon : ℝ} (hepsilon : 0 < epsilon) (hepsilon1 : epsilon < 1),
-    ∃ C : ℕ, 2 ≤ C ∧ ∀ {I : Type} [Fintype I] {N n : ℕ} [NeZero N] {p L g : ℝ},
-      2 ≤ p → 2 ≤ L → (n : ℝ) ≤ p → 1 ≤ g → g ≤ Real.exp p →
-      Odd N → Real.exp ((p + L + 2) ^ C) ≤ N →
-      ∀ f : I → Fin n → ZMod N → ℝ, (∀ i j x, 0 ≤ f i j x ∧ f i j x ≤ Real.exp p) →
-      (∀ i j, U s N ((p + L + 2) ^ C)
-        (Real.exp (-((p + L + 2) ^ C))) (f i j) (fun _ => g)) →
-      ∃ S : Finset (Fin n → ZMod N),
-        (S.card : ℝ) ≤ (Fintype.card I : ℝ) * Real.exp (-L) * (N : ℝ) ^ n ∧
-        (∀ i t y, 0 ≤ normalizedAxisProduct (f i) t ((1 + epsilon) * g) y ∧
-          normalizedAxisProduct (f i) t ((1 + epsilon) * g) y ≤ Real.exp (p ^ 2)) ∧
-        ∀ t, t ∉ S → ∀ i, U (s - 1) N L (Real.exp (-L))
-          (normalizedAxisProduct (f i) t ((1 + epsilon) * g)) (fun _ => 1)
-
-theorem oneAxis (U : Comparison) (means : MeanLaw U) (a : Fin 1 → ℕ) {N s : ℕ} [NeZero N]
-    {P error g : ℝ} (hP : 2 ≤ P) (f : PositiveGridVertex a → ZMod N → ℝ)
-    (hf : ∀ b x, 0 ≤ f b x)
-    (hcompare : ∀ b, U s N P error (f b) (fun _ => g)) :
-    positiveGridMean a f ≤ (g + error) ^ positiveGridVolume a := by
-  rw [positiveGridMean_one_axis]
-  calc
-    _ ≤ ∏ _i : Fin (a 0), (g + error) := by
-      apply Finset.prod_le_prod
-      · intro i _
-        exact Finset.expect_nonneg (fun x _ => hf _ x)
-      · intro i _
-        exact means (hcompare _) hP
-    _ = _ := by simp [positiveGridVolume]
-
-def Estimate (U : Comparison) (s : ℕ) (epsilon : ℝ) (C : ℕ) : Prop :=
-  ∀ {N j : ℕ} [NeZero N] {p L g : ℝ}, 2 ≤ p → 2 ≤ L → 1 ≤ g → g ≤ Real.exp p →
-    Odd N → Real.exp ((p + L + 2) ^ C) ≤ N → 1 ≤ j → j ≤ s + 1 →
-    ∀ a : Fin j → ℕ, (∀ i, 1 ≤ a i ∧ (a i : ℝ) ≤ p) →
-    ∀ f : PositiveGridVertex a → ZMod N → ℝ,
-    (∀ b x, 0 ≤ f b x ∧ f b x ≤ Real.exp p) →
-    (∀ b, U s N ((p + L + 2) ^ C)
-      (Real.exp (-((p + L + 2) ^ C))) (f b) (fun _ => g)) →
-    positiveGridMean a f ≤ (g * (1 + epsilon) ^ (s + 1)) ^ positiveGridVolume a + Real.exp (-L)
-
-theorem oneAxisSlack (U : Comparison) (means : MeanLaw U) (a : Fin 1 → ℕ) {N s : ℕ} [NeZero N]
-    {P error epsilon g : ℝ} (hP : 2 ≤ P) (hepsilon : 0 ≤ epsilon) (hg : 1 ≤ g)
-    (herror0 : 0 ≤ error) (herror : error ≤ epsilon) (f : PositiveGridVertex a → ZMod N → ℝ)
-    (hf : ∀ b x, 0 ≤ f b x)
-    (hcompare : ∀ b, U s N P error (f b) (fun _ => g)) :
-    positiveGridMean a f ≤ (g * (1 + epsilon)) ^ positiveGridVolume a := by
-  have hmean := oneAxis U means a hP f hf hcompare
-  apply hmean.trans
-  apply pow_le_pow_left₀ (by linarith : 0 ≤ g + error)
-  nlinarith [mul_nonneg hepsilon (sub_nonneg.mpr hg)]
-
-theorem zeroAxis (U : Comparison) (means : MeanLaw U) {epsilon : ℝ} (hepsilon : 0 < epsilon) :
-    ∃ C : ℕ, 2 ≤ C ∧ Estimate U 0 epsilon C := by
-  obtain ⟨C, hC, hbase⟩ := exists_positiveGrid_base_budget hepsilon
-  refine ⟨C, hC, ?_⟩
-  intro N j _ p L g hp hL hg _ _ _ hj hj1 a _ f hf hcompare
-  have hjeq : j = 1 := by omega
-  subst j
-  have hP : 2 ≤ (p + L + 2) ^ C :=
-    (by linarith : 2 ≤ p + L).trans (le_power_budget (by linarith) (by omega))
-  have h := oneAxisSlack U means a hP hepsilon.le hg (Real.exp_nonneg _) (hbase (by linarith)) f
-    (fun b x => (hf b x).1) hcompare
-  simpa only [zero_add, pow_one] using h.trans (le_add_of_nonneg_right (Real.exp_nonneg (-L)))
-
-theorem compressionFromAxis (U : Comparison) (axis : AxisSupply U) (s : ℕ) (hs : 1 ≤ s)
-    {epsilon : ℝ} (hepsilon : 0 < epsilon) (hepsilon1 : epsilon < 1) :
-    ∃ C : ℕ, 2 ≤ C ∧ ∀ {j N : ℕ} [NeZero N] {p L g A : ℝ},
-      2 ≤ p → 2 ≤ L → 1 ≤ g → g ≤ Real.exp p → 0 ≤ A → Odd N →
-      Real.exp ((p + L + 2) ^ C) ≤ N →
-      ∀ (a : Fin (j + 1) → ℕ), (a 0 : ℝ) ≤ p →
-      ∀ f : PositiveGridVertex a → ZMod N → ℝ,
-      (∀ b x, 0 ≤ f b x ∧ f b x ≤ Real.exp p) →
-      (∀ b, U s N ((p + L + 2) ^ C)
-        (Real.exp (-((p + L + 2) ^ C))) (f b) (fun _ => g)) →
-      (∀ h : PositiveGridVertex (fun i => a i.succ) → ZMod N → ℝ,
-        (∀ b x, 0 ≤ h b x ∧ h b x ≤ Real.exp (p ^ 2)) →
-        (∀ b, U (s - 1) N L (Real.exp (-L)) (h b) (fun _ => 1)) →
-        positiveGridMean (fun i => a i.succ) h ≤ A) →
-      positiveGridMean a f ≤ ((1 + epsilon) * g) ^ positiveGridVolume a * A +
-        Real.exp ((positiveGridVolume a : ℝ) * p) *
-          (positiveGridVolume (fun i => a i.succ) : ℝ) * Real.exp (-L) := by
-  classical
-  obtain ⟨C, hC, hcompress⟩ := axis s hs hepsilon hepsilon1
-  refine ⟨C, hC, ?_⟩
-  intro j N _ p L g A hp hL hg hgb hA hodd hN a ha f hf hcompare htail
-  let c := (1 + epsilon) * g
-  have hc : 0 < c := mul_pos (by linarith) (by linarith)
-  obtain ⟨S, hS, hcap, hgood⟩ := hcompress hp hL ha hg hgb hodd hN
-    (fun b i => f (Fin.cons i b)) (fun b i => hf (Fin.cons i b))
-    (fun b i => hcompare (Fin.cons i b))
-  have hSc : (S.card : ℝ) ≤
-      ((positiveGridVolume (fun i => a i.succ) : ℝ) * Real.exp (-L)) *
-        Fintype.card (Fin (a 0) → ZMod N) := by
-    simpa only [positiveGridVertex_card, Fintype.card_fun, Fintype.card_fin, ZMod.card,
-      Nat.cast_pow] using hS
-  let F : (Fin (a 0) → ZMod N) → ℝ := fun t =>
-    𝔼 u : PositiveGridShifts (fun i => a i.succ) (ZMod N), positiveGridProduct a f (Fin.cons t u)
-  have hbound (t) : F t ≤ Real.exp ((positiveGridVolume a : ℝ) * p) := by
-    exact (Finset.expect_le_expect (fun u _ => positiveGridProduct_le_exp a f hf _)).trans_eq
-      (Fintype.expect_const _)
-  have hgoodF (t) (ht : t ∉ S) : F t ≤ c ^ positiveGridVolume a * A := by
-    dsimp only [F]
-    rw [positiveGridMean_fiber a f t hc.ne']
-    apply mul_le_mul_of_nonneg_left _ (pow_nonneg hc.le _)
-    apply htail
-    · exact fun b x => hcap b t x
-    · exact hgood t ht
-  rw [positiveGridMean_first_axis]
-  have hresult := expect_le_of_exceptional_set S F (mul_nonneg (pow_nonneg hc.le _) hA)
-    (Real.exp_nonneg _) hSc hbound hgoodF
-  simpa only [F, c, mul_assoc] using hresult
-
-theorem stepFromAxis (U : Comparison) (means : MeanLaw U) (budget : BudgetLaw U) (axis : AxisSupply U) (s cPrevious : ℕ) {epsilon : ℝ}
-    (hepsilon : 0 < epsilon) (hepsilon1 : epsilon < 1)
-    (hprevious : Estimate U s epsilon cPrevious) :
-    ∃ C : ℕ, 2 ≤ C ∧ Estimate U (s + 1) epsilon C := by
-  obtain ⟨cBase, _, hsmall⟩ := exists_positiveGrid_base_budget hepsilon
-  obtain ⟨cCompression, _, hcompression⟩ :=
-    compressionFromAxis U axis (s + 1) (by omega) hepsilon hepsilon1
-  let X : Polynomial ℕ := Polynomial.X
-  let RP := X + 4 * X ^ (s + 3) + 4
-  let QP := (X ^ 2 + RP + 2) ^ cPrevious
-  let TP := QP + RP
-  let PP := (X + TP + 2) ^ cCompression
-  obtain ⟨C, hC, hbudget⟩ :=
-    exists_natPolynomial_fixed_power_budget (PP + QP + (X + 2) ^ cBase + 2)
-  refine ⟨C, hC, ?_⟩
-  intro N j _ p L g hp hL hg hgb hodd hN hjpos hj a ha f hf hcompare
-  let q := p + L
-  let B := q ^ (s + 3)
-  let R := q + 4 * B + 4
-  let Q := (q ^ 2 + R + 2) ^ cPrevious
-  let T := Q + R
-  let P := (q + T + 2) ^ cCompression
-  have hq : 2 ≤ q := by dsimp [q]; linarith
-  have hq0 : 0 ≤ q := by linarith
-  have hq1 : 1 ≤ q := by linarith
-  have hpq : p ≤ q := by dsimp [q]; linarith
-  have hLq : L ≤ q := by dsimp [q]; linarith
-  have hB : 0 ≤ B := pow_nonneg hq0 _
-  have hR : 2 ≤ R := by dsimp [R]; linarith
-  have hQ : 0 ≤ Q := by dsimp [Q]; positivity
-  have hT : 2 ≤ T := by dsimp [T]; linarith
-  have hP0 : 0 ≤ P := by dsimp [P]; positivity
-  have hcBase : 0 ≤ (q + 2) ^ cBase := pow_nonneg (by linarith) _
-  have hcost : P + Q + (q + 2) ^ cBase + 2 ≤ (q + 2) ^ C := by
-    simpa [X, RP, QP, TP, PP, P, T, Q, R, B, Polynomial.eval₂_pow] using hbudget q hq0
-  have hcostP : P ≤ (q + 2) ^ C := by linarith
-  have hcostQ : Q ≤ (q + 2) ^ C := by linarith
-  have hcostBase : (q + 2) ^ cBase ≤ (q + 2) ^ C := by linarith
-  have hQT : Q ≤ T := by dsimp [T]; linarith
-  have hRT : R ≤ T := by dsimp [T]; linarith
-  have hinput : 2 ≤ (q + 2) ^ C := hq.trans (le_power_budget hq0 (by omega))
-  have hsmallC : Real.exp (-((q + 2) ^ C)) ≤ epsilon :=
-    (Real.exp_le_exp.mpr (neg_le_neg hcostBase)).trans (hsmall hq)
-  have hg0 : 0 ≤ g := by linarith
-  have hb : 1 ≤ 1 + epsilon := by linarith
-  have hb0 : 0 ≤ 1 + epsilon := by linarith
-  by_cases hjone : j = 1
-  · subst j
-    have hmean := oneAxisSlack U means a hinput hepsilon.le hg
-      (Real.exp_nonneg _) hsmallC f (fun b x => (hf b x).1) hcompare
-    have hbase : g * (1 + epsilon) ≤ g * (1 + epsilon) ^ (s + 2) := by
-      apply mul_le_mul_of_nonneg_left _ hg0
-      simpa only [pow_one] using pow_le_pow_right₀ hb (show 1 ≤ s + 2 by omega)
-    calc
-      _ ≤ (g * (1 + epsilon)) ^ positiveGridVolume a := hmean
-      _ ≤ (g * (1 + epsilon) ^ (s + 2)) ^ positiveGridVolume a :=
-        pow_le_pow_left₀ (mul_nonneg hg0 hb0) hbase _
-      _ ≤ _ := le_add_of_nonneg_right (Real.exp_nonneg (-L))
-  · obtain ⟨k, rfl⟩ : ∃ k, j = k + 2 := ⟨j - 2, by omega⟩
-    let V := positiveGridVolume a
-    let W := positiveGridVolume (fun i => a i.succ)
-    let c := (1 + epsilon) * g
-    let A := ((1 + epsilon) ^ (s + 1)) ^ W + Real.exp (-R)
-    have hA : 0 ≤ A := add_nonneg (pow_nonneg (pow_nonneg hb0 _) _) (Real.exp_nonneg _)
-    have hqSquare : q ≤ q ^ 2 := by nlinarith
-    have hqSquare2 : 2 ≤ q ^ 2 := hq.trans hqSquare
-    have htail : ∀ h : PositiveGridVertex (fun i => a i.succ) → ZMod N → ℝ,
-        (∀ b x, 0 ≤ h b x ∧ h b x ≤ Real.exp (q ^ 2)) →
-        (∀ b, U ((s + 1) - 1) N T (Real.exp (-T)) (h b) (fun _ => 1)) →
-        positiveGridMean (fun i => a i.succ) h ≤ A := by
-      intro h hcap htest
-      have hh := hprevious hqSquare2 hR (le_refl (1 : ℝ))
-        (Real.one_le_exp (by positivity : 0 ≤ q ^ 2)) hodd
-        ((Real.exp_le_exp.mpr hcostQ).trans hN) (show 1 ≤ k + 1 by omega)
-        (show k + 1 ≤ s + 1 by omega) (fun i => a i.succ)
-        (fun i => ⟨(ha i.succ).1, (ha i.succ).2.trans (hpq.trans hqSquare)⟩) h hcap
-        (fun b => budget (htest b) hQT
-          (Real.exp_le_exp.mpr (neg_le_neg hQT)))
-      simpa only [one_mul] using hh
-    have hgrid := hcompression hq hT hg (hgb.trans (Real.exp_le_exp.mpr hpq)) hA hodd
-      ((Real.exp_le_exp.mpr hcostP).trans hN) a ((ha 0).2.trans hpq) f
-      (fun b x => ⟨(hf b x).1, (hf b x).2.trans (Real.exp_le_exp.mpr hpq)⟩)
-      (fun b => budget (hcompare b) hcostP
-        (Real.exp_le_exp.mpr (neg_le_neg hcostP))) htail
-    have hWV : W ≤ V := by
-      calc
-        W = 1 * W := by omega
-        _ ≤ a 0 * W := Nat.mul_le_mul_right W (ha 0).1
-        _ = V := (positiveGridVolume_succ a).symm
-    have hV : (V : ℝ) * q ≤ B := by
-      have hvolume : (V : ℝ) ≤ q ^ (s + 2) :=
-        (positiveGridVolume_le a (fun i => (ha i).2.trans hpq)).trans
-          (pow_le_pow_right₀ hq1 hj)
-      calc
-        _ ≤ q ^ (s + 2) * q := mul_le_mul_of_nonneg_right hvolume hq0
-        _ = B := (pow_succ q (s + 2)).symm
-    have hc0 : 0 ≤ c := mul_nonneg hb0 hg0
-    have hcb : c ≤ Real.exp (2 * q) := by
-      calc
-        c ≤ 2 * Real.exp q := mul_le_mul (by linarith) (hgb.trans (Real.exp_le_exp.mpr hpq)) hg0 (by norm_num)
-        _ ≤ Real.exp q * Real.exp q :=
-          mul_le_mul_of_nonneg_right (by linarith [Real.add_one_le_exp q]) (Real.exp_nonneg _)
-        _ = _ := by rw [← Real.exp_add]; congr 1; ring
-    have herr := positiveGrid_compression_errors V W hq1 hV hWV hc0 hcb
-      (show L + 2 * B + 2 ≤ R by dsimp [R]; linarith) hRT
-    have hmain := positiveGrid_normalization_bound hg0 hb s V W hWV
-    calc
-      positiveGridMean a f ≤ c ^ V * A + Real.exp ((V : ℝ) * q) * (W : ℝ) * Real.exp (-T) := hgrid
-      _ = c ^ V * ((1 + epsilon) ^ (s + 1)) ^ W +
-          (c ^ V * Real.exp (-R) + Real.exp ((V : ℝ) * q) * (W : ℝ) * Real.exp (-T)) := by
-        dsimp [A]
+/-- Product along one axis: `d` functions, each at most `g` against `Vhi` for most indices, shifted by `d`
+independent uniform shifts, have a product at most `((1 + ε) g)^d` against `Vlo` for most indices and
+shifts. -/
+theorem axis (Vhi Vlo : (ZMod N → ℝ) → Prop) (ε g a δhi Mb : ℝ) (hε : 0 ≤ ε) (hg : 1 ≤ g) (ha : 0 ≤ a)
+    (hstep : ∀ f J : ZMod N → ℝ, (∀ x, f x ∈ Icc 0 Mb) → (∀ x, J x ∈ Icc 0 Mb) →
+      (∀ v, Vhi v → (𝔼 x, (f x - g) * v x) ≤ δhi) →
+      ∃ E : Finset (ZMod N), (E.card : ℝ) ≤ a * N ∧ ∀ y ∉ E, ∀ v, Vlo v →
+        (𝔼 x, (f (x + y) - (1 + ε) * g) * J x * v x) ≤ a)
+    {Ω : Type*} [Fintype Ω] [Nonempty Ω] (η M : ℝ) (hM1 : 1 ≤ M) :
+    ∀ (d : ℕ) (Φ : Fin d → Ω → ZMod N → ℝ), M ^ d ≤ Mb → (∀ b ω x, Φ b ω x ∈ Icc 0 M) →
+      (∀ b, Ctl Vhi g δhi η (Φ b)) →
+      Ctl Vlo (((1 + ε) * g) ^ d) (d * ((1 + ε) * g) ^ d * a) (d * (η + a))
+        (fun (q : (Fin d → ZMod N) × Ω) x => ∏ b, Φ b q.2 (x + q.1 b)) := by
+  intro d
+  induction d with
+  | zero =>
+    intro Φ _ _ _
+    refine ⟨fun _ => False, ?_, ?_⟩
+    · simp [ind_false]
+    · intro ω _ v _; simp
+  | succ d ih =>
+    intro Φ hMb hΦ hC
+    have hG1 : 1 ≤ (1 + ε) * g := by nlinarith
+    have hNpos : (0 : ℝ) < N := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne N)
+    have hMd : M ^ d ≤ Mb := le_trans (pow_le_pow_right₀ hM1 (Nat.le_succ d)) hMb
+    obtain ⟨badT, hbadT, hT⟩ := ih (fun b => Φ b.succ) hMd (fun b => hΦ b.succ) (fun b => hC b.succ)
+    obtain ⟨bad0, hbad0, h0⟩ := hC 0
+    have hE : ∀ q : (Fin d → ZMod N) × Ω, ∃ E : Finset (ZMod N), (E.card : ℝ) ≤ a * N ∧
+        (¬ bad0 q.2 → ∀ y ∉ E, ∀ v, Vlo v →
+          (𝔼 x, (Φ 0 q.2 (x + y) - (1 + ε) * g) * (∏ b : Fin d, Φ b.succ q.2 (x + q.1 b)) * v x) ≤ a) := by
+      intro q
+      by_cases hb : bad0 q.2
+      · exact ⟨∅, by simpa using mul_nonneg ha hNpos.le, fun h => absurd hb h⟩
+      · obtain ⟨E, hEc, hE⟩ := hstep (Φ 0 q.2) (fun x => ∏ b : Fin d, Φ b.succ q.2 (x + q.1 b))
+          (fun x => ⟨(hΦ 0 q.2 x).1, ((hΦ 0 q.2 x).2.trans (le_self_pow₀ hM1 (Nat.succ_ne_zero d))).trans hMb⟩)
+          (fun x => ⟨Finset.prod_nonneg (fun b _ => (hΦ b.succ q.2 _).1), by
+            calc ∏ b : Fin d, Φ b.succ q.2 (x + q.1 b) ≤ ∏ _b : Fin d, M :=
+                  Finset.prod_le_prod (fun b _ => (hΦ b.succ q.2 _).1) (fun b _ => (hΦ b.succ q.2 _).2)
+              _ = M ^ d := by simp
+              _ ≤ Mb := hMd⟩)
+          (h0 q.2 hb)
+        exact ⟨E, hEc, fun _ => hE⟩
+    choose E hEc hE using hE
+    refine ⟨fun q => badT (Fin.tail q.1, q.2) ∨ bad0 q.2 ∨ q.1 0 ∈ E (Fin.tail q.1, q.2), ?_, ?_⟩
+    · calc (𝔼 q : (Fin (d + 1) → ZMod N) × Ω,
+            ind (badT (Fin.tail q.1, q.2) ∨ bad0 q.2 ∨ q.1 0 ∈ E (Fin.tail q.1, q.2)))
+          ≤ 𝔼 q : (Fin (d + 1) → ZMod N) × Ω,
+            (ind (badT (Fin.tail q.1, q.2)) + ind (bad0 q.2) + ind (q.1 0 ∈ E (Fin.tail q.1, q.2))) :=
+            Finset.expect_le_expect (fun q _ => ind_or3 _ _ _)
+        _ = (𝔼 q' : (Fin d → ZMod N) × Ω, ind (badT q')) + (𝔼 ω : Ω, ind (bad0 ω))
+            + 𝔼 q' : (Fin d → ZMod N) × Ω, 𝔼 y0 : ZMod N, ind (y0 ∈ E q') := by
+            rw [Finset.expect_add_distrib, Finset.expect_add_distrib, expect_cons, expect_cons d
+              (fun q => ind (bad0 q.2)), expect_cons d (fun q => ind (q.1 0 ∈ E (Fin.tail q.1, q.2)))]
+            simp only [Fin.tail_cons, Fin.cons_zero, Fintype.expect_const]
+            congr 2
+            rw [← Finset.univ_product_univ, Finset.expect_product]
+            simp only [Fintype.expect_const]
+        _ ≤ (d * (η + a)) + η + 𝔼 _q' : (Fin d → ZMod N) × Ω, a := by
+            gcongr with q' _
+            rw [expect_ind_mem, div_le_iff₀ hNpos]
+            exact hEc q'
+        _ = ((d + 1 : ℕ) : ℝ) * (η + a) := by
+            rw [Fintype.expect_const]; push_cast; ring
+    · intro q hq v hv
+      rw [not_or, not_or] at hq
+      obtain ⟨h1, h2, h3⟩ := hq
+      have hGp : 1 ≤ ((1 + ε) * g) ^ (d + 1) := one_le_pow₀ hG1
+      have key : ∀ x, ((∏ b : Fin (d + 1), Φ b q.2 (x + q.1 b)) - ((1 + ε) * g) ^ (d + 1)) * v x
+          = (Φ 0 q.2 (x + q.1 0) - (1 + ε) * g) * (∏ b : Fin d, Φ b.succ q.2 (x + Fin.tail q.1 b)) * v x
+            + ((1 + ε) * g) * (((∏ b : Fin d, Φ b.succ q.2 (x + Fin.tail q.1 b)) - ((1 + ε) * g) ^ d) * v x) := by
+        intro x
+        rw [Fin.prod_univ_succ]
+        simp only [Fin.tail]
         ring
-      _ ≤ (g * (1 + epsilon) ^ (s + 2)) ^ V + Real.exp (-L) := add_le_add hmain herr
+      simp only [key]
+      rw [Finset.expect_add_distrib, ← Finset.mul_expect]
+      have t1 := hE (Fin.tail q.1, q.2) h2 (q.1 0) h3 v hv
+      have t2 := hT (Fin.tail q.1, q.2) h1 v hv
+      have t3 : ((1 + ε) * g) * (𝔼 x, ((∏ b : Fin d, Φ b.succ q.2 (x + Fin.tail q.1 b)) - ((1 + ε) * g) ^ d) * v x)
+          ≤ ((1 + ε) * g) * ((d : ℝ) * ((1 + ε) * g) ^ d * a) :=
+        mul_le_mul_of_nonneg_left t2 (by linarith)
+      have e1 : ((1 + ε) * g) * ((d : ℝ) * ((1 + ε) * g) ^ d * a) = (d : ℝ) * (((1 + ε) * g) ^ (d + 1) * a) := by
+        ring
+      have e2 : a ≤ ((1 + ε) * g) ^ (d + 1) * a := by nlinarith [mul_le_mul_of_nonneg_right hGp ha]
+      have e3 : (((d + 1 : ℕ) : ℝ)) * ((1 + ε) * g) ^ (d + 1) * a
+          = ((1 + ε) * g) ^ (d + 1) * a + (d : ℝ) * (((1 + ε) * g) ^ (d + 1) * a) := by push_cast; ring
+      rw [e3]
+      linarith
 
-theorem estimateFromAxis (U : Comparison) (means : MeanLaw U) (budget : BudgetLaw U) (axis : AxisSupply U) (s : ℕ) {epsilon : ℝ}
-    (hepsilon : 0 < epsilon) (hepsilon1 : epsilon < 1) :
-    ∃ C : ℕ, 2 ≤ C ∧ Estimate U s epsilon C := by
-  induction s with
-  | zero => exact zeroAxis U means hepsilon
-  | succ s ih =>
-    obtain ⟨cPrevious, _, hprevious⟩ := ih
-    exact stepFromAxis U means budget axis s cPrevious hepsilon hepsilon1 hprevious
+/-- Independent coordinates: the mean of a product is the product of the means. -/
+lemma expect_pi_prod (n : ℕ) (h : Fin n → ZMod N → ℝ) :
+    (𝔼 y : Fin n → ZMod N, ∏ b, h b (y b)) = ∏ b, 𝔼 x, h b x := by
+  simp only [Fintype.expect_eq_sum_div_card]
+  rw [Finset.prod_div_distrib, Finset.prod_univ_sum, Fintype.piFinset_univ]
+  congr 1
+  simp [Fintype.card_pi]
 
-end Erdos142GridInduction
-end
+lemma pow_add_le (x δ : ℝ) (hx : 1 ≤ x) (hδ : 0 ≤ δ) : ∀ n : ℕ, (x + δ) ^ n ≤ x ^ n + δ * n * (x + δ) ^ n
+  | 0 => by simp
+  | n + 1 => by
+    have ih := pow_add_le x δ hx hδ n
+    have h1 : 0 ≤ x + δ := by linarith
+    have h2 : x ^ n ≤ (x + δ) ^ n := pow_le_pow_left₀ (by linarith) (by linarith) n
+    have h3 : (x + δ) ^ n ≤ (x + δ) ^ (n + 1) := pow_le_pow_right₀ (by linarith) (Nat.le_succ n)
+    have h4 : 0 ≤ (x + δ) ^ n := pow_nonneg h1 n
+    calc (x + δ) ^ (n + 1) = (x + δ) ^ n * (x + δ) := pow_succ _ _
+      _ ≤ (x ^ n + δ * n * (x + δ) ^ n) * (x + δ) := mul_le_mul_of_nonneg_right ih h1
+      _ = x ^ (n + 1) + δ * x ^ n + δ * n * (x + δ) ^ (n + 1) := by ring
+      _ ≤ x ^ (n + 1) + δ * (x + δ) ^ (n + 1) + δ * n * (x + δ) ^ (n + 1) := by
+          have := mul_le_mul_of_nonneg_left (h2.trans h3) hδ
+          linarith
+      _ = x ^ (n + 1) + δ * ((n + 1 : ℕ) : ℝ) * (x + δ) ^ (n + 1) := by push_cast; ring
 
-section
-/-! The registry grid estimate from OpenAI's dimension-independent translated-shift
-argument. Registry integration by Thomas Fredrickson with Codex. -/
-namespace Erdos142Axis
-open OAI.Erdos3 Erdos142GridInduction Real Set
-open scoped BigOperators
-
-theorem grid : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H2_R4_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro T cmp laws k hk ε he B₀ hB L hL
-  obtain ⟨one,mono,shift⟩ := laws
-  let U : Comparison := compare T
-  have means : MeanLaw U := by
-    intro s N _ p e g f h hP
-    have v := h (fun _ => 1) (one N s p hP)
-    simp only [mul_one,Finset.expect_sub_distrib,Fintype.expect_const] at v
+lemma one_add_pow_le_exp (ε : ℝ) (hε : ε ∈ Ioo (0 : ℝ) 1) (n : ℕ) : (1 + ε) ^ n ≤ exp n := by
+  have h1 : 1 + ε ≤ exp 1 := by
+    have := Real.add_one_le_exp ε
+    have h2 : exp ε ≤ exp 1 := Real.exp_le_exp.mpr hε.2.le
     linarith
-  have budgets : BudgetLaw U := fun h hq he => weaken T mono h hq he
-  have axes : AxisSupply U := fun s hs _ h h1 => simultaneousFromShift T mono shift s hs h h1
-  obtain ⟨Cgrid,_,est⟩ := estimateFromAxis U means budgets axes (k-2) he.1 he.2
-  obtain ⟨A,hA⟩ := exists_nat_ge B₀
-  obtain ⟨D,_,bd⟩ := exists_natPolynomial_fixed_power_budget
-    ((Polynomial.C A * (Polynomial.X+1) + Polynomial.C L + 2)^Cgrid)
-  refine ⟨D,?_⟩
-  intro p hp N _ hodd hN F hf tests j hj hjk d hd choice
-  let p' : ℝ := A*(p+1)
-  have hA1 : (1:ℝ) ≤ A := hB.trans hA
-  have hpp : p ≤ p' := by
-    dsimp [p']
-    nlinarith [mul_nonneg (sub_nonneg.mpr hA1) (show 0 ≤ p+1 by linarith)]
-  have hp' := hp.trans hpp
-  have hcost : (p'+(L:ℝ)+2)^Cgrid ≤ (2+p)^D := by
-    simpa [p',Polynomial.eval₂_pow,add_comm p 2] using bd p (by linarith)
-  let v := fun b : PositiveGridVertex d => fun x : ZMod N => if choice b then F x else 1
-  have hgb : 1+ε ≤ exp p' := by linarith [Real.add_one_le_exp p',he.2]
-  have res := est hp' (show (2:ℝ) ≤ L by exact_mod_cast hL) (show 1 ≤ 1+ε by linarith [he.1]) hgb hodd
-    ((exp_le_exp.mpr hcost).trans hN) hj (show j ≤ k-2+1 by omega)
-    d (fun i => ⟨(hd i).1,(hd i).2.trans ((mul_le_mul_of_nonneg_right hA (by linarith)).trans
-      (mul_le_mul_of_nonneg_left (by linarith : p ≤ p+1) (Nat.cast_nonneg A)))⟩) v
-    (by
-      intro b x
-      dsimp [v]
-      split
-      · exact ⟨(hf x).1,(hf x).2.trans (exp_le_exp.mpr hpp)⟩
-      · exact ⟨zero_le_one,one_le_exp (by linarith)⟩)
-    (fun b => weaken T mono (tests (choice b)) hcost (exp_le_exp.mpr (neg_le_neg hcost)))
-  have heq : (1+ε)*(1+ε)^(k-2+1) = (1+ε)^k := by
-    calc
-      _ = (1+ε)^((k-2+1)+1) := (pow_succ' _ _).symm
-      _ = _ := by congr 1; omega
-  rw [heq] at res
-  exact res
+  calc (1 + ε) ^ n ≤ (exp 1) ^ n := pow_le_pow_left₀ (by linarith [hε.1]) h1 n
+    _ = exp n := by rw [← Real.exp_nat_mul, mul_one]
 
-end Erdos142Axis
-end
+lemma le_exp_chain {u w s t r q : ℝ} (hu' : u ≤ exp s) (hw : 0 ≤ w) (hw' : w ≤ exp t)
+    (h : s + t - r ≤ -q) : u * w * exp (-r) ≤ exp (-q) := by
+  calc u * w * exp (-r) ≤ exp s * exp t * exp (-r) := by
+        have := mul_le_mul hu' hw' hw (exp_pos s).le
+        exact mul_le_mul_of_nonneg_right this (exp_pos _).le
+    _ = exp (s + t - r) := by rw [← Real.exp_add, ← Real.exp_add]; ring_nf
+    _ ≤ exp (-q) := Real.exp_le_exp.mpr h
 
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H2_R4_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := Erdos142Axis.grid
+/-- One exponent `m₀` that dominates every polynomial quantity of the argument. -/
+lemma budget (k : ℕ) (B : ℝ) (hB : 1 ≤ B) (L : ℕ) :
+    ∃ m₀ : ℕ, ∀ p : ℝ, 2 ≤ p → (k + 1) * (B * (2 + p)) ^ k * (2 + p) + L + 2 ≤ (2 + p) ^ m₀ := by
+  obtain ⟨n₀, hn₀⟩ := pow_unbounded_of_one_lt ((k + 1) * B ^ k + L + 2) (by norm_num : (1 : ℝ) < 4)
+  refine ⟨k + 1 + n₀, fun p hp => ?_⟩
+  have hX : (4 : ℝ) ≤ 2 + p := by linarith
+  have h1 : (4 : ℝ) ^ n₀ ≤ (2 + p) ^ n₀ := pow_le_pow_left₀ (by norm_num) hX n₀
+  have h2 : (1 : ℝ) ≤ (2 + p) ^ (k + 1) := one_le_pow₀ (by linarith)
+  have h3 : (0 : ℝ) ≤ (k + 1) * B ^ k := by positivity
+  have h4 : (k + 1) * (B * (2 + p)) ^ k * (2 + p) = ((k + 1) * B ^ k) * (2 + p) ^ (k + 1) := by
+    rw [mul_pow, pow_succ]; ring
+  have h7 : (2 + p) ^ (k + 1 + n₀) = (2 + p) ^ (k + 1) * (2 + p) ^ n₀ := pow_add _ _ _
+  rw [h4, h7]
+  have h5 : (2 + p) ^ (k + 1) * ((k + 1) * B ^ k + L + 2) ≤ (2 + p) ^ (k + 1) * (2 + p) ^ n₀ :=
+    mul_le_mul_of_nonneg_left (hn₀.le.trans h1) (by linarith)
+  have h6 : (L : ℝ) + 2 ≤ (2 + p) ^ (k + 1) * (L + 2) := by
+    have : (0 : ℝ) ≤ (L : ℝ) + 2 := by positivity
+    nlinarith
+  linarith
+
+/-- The size facts used for a grid whose first axis has `d 0` points. -/
+lemma dims_facts (k : ℕ) (B : ℝ) (hB : 1 ≤ B) (L m₀ : ℕ)
+    (hm₀ : ∀ p : ℝ, 2 ≤ p → (k + 1) * (B * (2 + p)) ^ k * (2 + p) + L + 2 ≤ (2 + p) ^ m₀)
+    (p : ℝ) (hp : 2 ≤ p) (i : ℕ) (hi : i + 2 ≤ k) (d : Fin (i + 1) → ℕ)
+    (hd : ∀ l, 1 ≤ d l ∧ (d l : ℝ) ≤ B * p) :
+    ∃ R : ℝ, R + L + 2 ≤ (2 + p) ^ m₀ ∧ (1 : ℝ) ≤ d 0 ∧
+      (expo i (fun l => d l.succ) : ℝ) ≤ R ∧
+      (expo i (fun l => d l.succ) : ℝ) * d 0 + 2 * d 0 ≤ R ∧
+      (d 0 : ℝ) + p * (((∏ l : Fin i, d l.succ : ℕ) : ℝ) * d 0) ≤ R := by
+  have hd0 : (1 : ℝ) ≤ d 0 := by exact_mod_cast (hd 0).1
+  have hQ1 : (1 : ℝ) ≤ ((∏ l : Fin i, d l.succ : ℕ) : ℝ) := by
+    have : 1 ≤ ∏ l : Fin i, d l.succ := Nat.succ_le_of_lt (Finset.prod_pos (fun (l : Fin i) _ => (hd l.succ).1))
+    exact_mod_cast this
+  have ha0 : (0 : ℝ) ≤ ((expo i (fun l => d l.succ) : ℕ) : ℝ) := Nat.cast_nonneg _
+  have haQ : ((expo i (fun l => d l.succ) : ℕ) : ℝ) ≤ (i + 1) * ((∏ l : Fin i, d l.succ : ℕ) : ℝ) := by
+    have := expo_le i (fun l => d l.succ) (fun l => (hd l.succ).1)
+    exact_mod_cast this
+  have hX : (4 : ℝ) ≤ 2 + p := by linarith
+  have hBX : (1 : ℝ) ≤ B * (2 + p) := by nlinarith
+  have hQle : (d 0 : ℝ) * ((∏ l : Fin i, d l.succ : ℕ) : ℝ) ≤ (B * (2 + p)) ^ k := by
+    have h1 : (d 0 : ℝ) * ((∏ l : Fin i, d l.succ : ℕ) : ℝ) = ∏ l : Fin (i + 1), (d l : ℝ) := by
+      rw [Fin.prod_univ_succ]; push_cast; rfl
+    have h2 : ∏ l : Fin (i + 1), (d l : ℝ) ≤ ∏ _l : Fin (i + 1), (B * (2 + p)) :=
+      Finset.prod_le_prod (fun l _ => Nat.cast_nonneg _) (fun l _ => (hd l).2.trans (by nlinarith))
+    rw [h1]
+    refine h2.trans ?_
+    rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    exact pow_le_pow_right₀ hBX (by omega)
+  have hk : ((i : ℝ) + 2) ≤ k := by exact_mod_cast hi
+  have hm := hm₀ p hp
+  generalize ((∏ l : Fin i, d l.succ : ℕ) : ℝ) = Q at *
+  generalize ((expo i (fun l => d l.succ) : ℕ) : ℝ) = a at *
+  generalize (d 0 : ℝ) = d0 at *
+  have hQ0 : (0 : ℝ) ≤ d0 * Q := by nlinarith
+  have hk1 : (0 : ℝ) ≤ (k : ℝ) + 1 := by positivity
+  have hmain : (k + 1) * (d0 * Q) * (2 + p) ≤ (k + 1) * (B * (2 + p)) ^ k * (2 + p) := by
+    have := mul_le_mul_of_nonneg_left hQle hk1
+    nlinarith
+  have h1 : a * d0 ≤ (i + 1) * (d0 * Q) := by nlinarith
+  have h2 : d0 ≤ d0 * Q := by nlinarith
+  have h3 : Q ≤ d0 * Q := by nlinarith
+  have h4 : (k + 1) * (d0 * Q) ≤ (k + 1) * (d0 * Q) * (2 + p) := by nlinarith [mul_nonneg hk1 hQ0]
+  have h5 : (i + 3) * (d0 * Q) ≤ (k + 1) * (d0 * Q) := by nlinarith
+  have h6 : p * (d0 * Q) + d0 * Q ≤ (k + 1) * (d0 * Q) * (2 + p) := by
+    nlinarith [mul_nonneg hk1 hQ0, mul_nonneg (Nat.cast_nonneg k : (0 : ℝ) ≤ k) (mul_nonneg hQ0 (by linarith : (0 : ℝ) ≤ 2 + p))]
+  refine ⟨(k + 1) * (d0 * Q) * (2 + p), by linarith, hd0, ?_, ?_, ?_⟩
+  · have : a ≤ (i + 1) * (d0 * Q) := by nlinarith
+    nlinarith
+  · nlinarith
+  · nlinarith
+
+end Fixed
+
+/-- Induction over the dimension of the grid: an `i`-dimensional grid of shifted copies of `F` is, for most
+shifts, at most `(1 + ε)^(expo i d)` against the test functions of level `k - 2 - i`. -/
+theorem level (T : (N : ℕ) → [NeZero N] → ℕ → ℝ → (ZMod N → ℝ) → Prop)
+    (hmono : ∀ (N : ℕ) [NeZero N] s p q v, p ≤ q → T N s p v → T N s q v)
+    (hstep : ∀ s : ℕ, 1 ≤ s → ∀ ε ∈ Ioo (0:ℝ) 1, ∃ C : ℕ, 2 ≤ C ∧ ∀ (N : ℕ) [NeZero N] p, 2 ≤ p → Odd N →
+      exp ((p+2)^C) ≤ N → ∀ (f J : ZMod N → ℝ) (g : ℝ), (∀ x, f x ∈ Icc 0 (exp p)) →
+      (∀ x, J x ∈ Icc 0 (exp p)) → g ∈ Icc 1 (exp p) →
+      (∀ v, T N s ((p+2)^C) v → (𝔼 x, (f x-g)*v x) ≤ exp (-(p+2)^C)) →
+      ∃ E : Finset (ZMod N), (E.card:ℝ) ≤ exp (-p)*N ∧ ∀ h ∉ E, ∀ v,
+        T N (s-1) p v → (𝔼 x, (f x-(1+ε)*g)*J (x+h)*v (h+x)) ≤ exp (-p))
+    (k : ℕ) (ε : ℝ) (hε : ε ∈ Ioo (0:ℝ) 1) (B : ℝ) (hB : 1 ≤ B) (L m₀ : ℕ)
+    (hm₀ : ∀ p : ℝ, 2 ≤ p → (k + 1) * (B * (2 + p)) ^ k * (2 + p) + L + 2 ≤ (2 + p) ^ m₀) :
+    ∀ i m : ℕ, ∃ D₀ : ℕ, ∀ D : ℕ, D₀ ≤ D → i ≤ k - 2 → ∀ p : ℝ, 2 ≤ p → ∀ (N : ℕ) [NeZero N], Odd N →
+      exp ((2+p)^D) ≤ N → ∀ F : ZMod N → ℝ, (∀ x, F x ∈ Icc 0 (exp p)) →
+      (∀ b : Bool, ∀ v, T N (k-2) ((2+p)^D) v →
+        (𝔼 x, ((if b then F x else 1) - (1+ε)) * v x) ≤ exp (-(2+p)^D)) →
+      ∀ d : Fin i → ℕ, (∀ l, 1 ≤ d l ∧ (d l : ℝ) ≤ B*p) → ∀ e : ((l : Fin i) → Fin (d l)) → Bool,
+        Ctl (T N (k-2-i) ((2+p)^m)) ((1+ε)^(expo i d)) (exp (-(2+p)^m)) (exp (-(2+p)^m))
+          (grid F i d e) := by
+  intro i
+  induction i with
+  | zero =>
+    intro m
+    refine ⟨m, fun D hD _ p hp N _ hodd hN F hF hcmp d hd e => ?_⟩
+    have hX : (1 : ℝ) ≤ 2 + p := by linarith
+    have hpow : (2 + p) ^ m ≤ (2 + p) ^ D := pow_le_pow_right₀ hX hD
+    refine ⟨fun _ => False, ?_, fun z _ v hv => ?_⟩
+    · refine le_trans (le_of_eq ?_) (exp_pos _).le
+      simp [ind_false]
+    · have h := hcmp (e (fun l => l.elim0)) v (hmono N (k-2) _ _ v hpow hv)
+      simp only [grid_zero, expo, pow_one]
+      exact h.trans (Real.exp_le_exp.mpr (neg_le_neg hpow))
+  | succ i ih =>
+    intro m
+    by_cases hi : i + 1 ≤ k - 2
+    swap
+    · exact ⟨0, fun _ _ h => absurd h hi⟩
+    obtain ⟨C, hC2, hc⟩ := hstep (k - 2 - i) (by omega) ε hε
+    obtain ⟨D₀, hD₀⟩ := ih ((max m m₀ + 1 + 1) * C)
+    refine ⟨max D₀ ((max m m₀ + 1 + 1) * C), fun D hD _ p hp N _ hodd hN F hF hcmp d hd e => ?_⟩
+    have hDD₀ : D₀ ≤ D := le_trans (le_max_left _ _) hD
+    have hDm : (max m m₀ + 1 + 1) * C ≤ D := le_trans (le_max_right _ _) hD
+    have hX1 : (1 : ℝ) ≤ 2 + p := by linarith
+    obtain ⟨R, hR, hd0, hRa, hRad, hRp⟩ := dims_facts k B hB L m₀ hm₀ p hp i (by omega) d hd
+    have ha0 : (0 : ℝ) ≤ ((expo i (fun l => d l.succ) : ℕ) : ℝ) := Nat.cast_nonneg _
+    have hL0 : (0 : ℝ) ≤ (L : ℝ) := Nat.cast_nonneg _
+    have hXm0 : (0 : ℝ) ≤ (2 + p) ^ m := by positivity
+    have hXm₀0 : (0 : ℝ) ≤ (2 + p) ^ m₀ := by positivity
+    have hPge : (2 + p) ^ m + (2 + p) ^ m₀ ≤ (2 + p) ^ (max m m₀ + 1) := by
+      have h1 : (2 + p) ^ m ≤ (2 + p) ^ (max m m₀) := pow_le_pow_right₀ hX1 (le_max_left _ _)
+      have h2 : (2 + p) ^ m₀ ≤ (2 + p) ^ (max m m₀) := pow_le_pow_right₀ hX1 (le_max_right _ _)
+      have h3 : (2 + p) ^ (max m m₀ + 1) = (2 + p) ^ (max m m₀) * (2 + p) := pow_succ _ _
+      have h4 : (0 : ℝ) ≤ (2 + p) ^ (max m m₀) := by positivity
+      rw [h3]; nlinarith
+    have hPC : ((2 + p) ^ (max m m₀ + 1) + 2) ^ C ≤ (2 + p) ^ ((max m m₀ + 1 + 1) * C) := by
+      rw [pow_mul]
+      refine pow_le_pow_left₀ (by positivity) ?_ C
+      have h3 : (2 + p) ^ (max m m₀ + 1 + 1) = (2 + p) ^ (max m m₀ + 1) * (2 + p) := pow_succ _ _
+      have h4 : (1 : ℝ) ≤ (2 + p) ^ (max m m₀ + 1) := one_le_pow₀ hX1
+      rw [h3]; nlinarith
+    have hPD : (2 + p) ^ ((max m m₀ + 1 + 1) * C) ≤ (2 + p) ^ D := pow_le_pow_right₀ hX1 hDm
+    have hP2 : (2 : ℝ) ≤ (2 + p) ^ (max m m₀ + 1) := by
+      have : (2 + p) ^ 1 ≤ (2 + p) ^ (max m m₀ + 1) := pow_le_pow_right₀ hX1 (by omega)
+      rw [pow_one] at this; linarith
+    have hPleC : (2 + p) ^ (max m m₀ + 1) ≤ ((2 + p) ^ (max m m₀ + 1) + 2) ^ C := by
+      have h1 : (1 : ℝ) ≤ (2 + p) ^ (max m m₀ + 1) + 2 := by linarith
+      have := le_self_pow₀ h1 (by omega : C ≠ 0)
+      linarith
+    have hNP : exp (((2 + p) ^ (max m m₀ + 1) + 2) ^ C) ≤ N :=
+      le_trans (Real.exp_le_exp.mpr (hPC.trans hPD)) hN
+    have hslice : ∀ b0 : Fin (d 0), Ctl (T N (k - 2 - i) (((2 + p) ^ (max m m₀ + 1) + 2) ^ C))
+        ((1 + ε) ^ expo i (fun l => d l.succ))
+        (exp (-((2 + p) ^ (max m m₀ + 1) + 2) ^ C)) (exp (-(2 + p) ^ (max m m₀ + 1)))
+        (grid F i (fun l => d l.succ) (fun b' => e (Fin.cons (α := fun l => Fin (d l)) b0 b'))) := by
+      intro b0
+      refine (hD₀ D hDD₀ (by omega) p hp N hodd hN F hF hcmp (fun l => d l.succ) (fun l => hd l.succ) _).mono
+        ?_ ?_ ?_
+      · intro v hv; exact hmono N _ _ _ v hPC hv
+      · exact Real.exp_le_exp.mpr (neg_le_neg hPC)
+      · exact Real.exp_le_exp.mpr (neg_le_neg (hPleC.trans hPC))
+    have hg1 : 1 ≤ (1 + ε) ^ expo i (fun l => d l.succ) := one_le_pow₀ (by linarith [hε.1])
+    have hgle : (1 + ε) ^ expo i (fun l => d l.succ) ≤ exp ((2 + p) ^ (max m m₀ + 1)) := by
+      refine (one_add_pow_le_exp ε hε _).trans (Real.exp_le_exp.mpr ?_)
+      linarith
+    have hM1 : 1 ≤ exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)) := Real.one_le_exp (by positivity)
+    have hMb : exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)) ^ (d 0) ≤ exp ((2 + p) ^ (max m m₀ + 1)) := by
+      rw [← Real.exp_nat_mul]
+      refine Real.exp_le_exp.mpr ?_
+      linarith
+    have hax_step : ∀ f J : ZMod N → ℝ, (∀ x, f x ∈ Icc 0 (exp ((2 + p) ^ (max m m₀ + 1)))) →
+        (∀ x, J x ∈ Icc 0 (exp ((2 + p) ^ (max m m₀ + 1)))) →
+        (∀ v, T N (k - 2 - i) (((2 + p) ^ (max m m₀ + 1) + 2) ^ C) v →
+          (𝔼 x, (f x - (1 + ε) ^ expo i (fun l => d l.succ)) * v x)
+            ≤ exp (-((2 + p) ^ (max m m₀ + 1) + 2) ^ C)) →
+        ∃ E : Finset (ZMod N), (E.card : ℝ) ≤ exp (-(2 + p) ^ (max m m₀ + 1)) * N ∧ ∀ y ∉ E, ∀ v,
+          T N (k - 2 - i - 1) ((2 + p) ^ (max m m₀ + 1)) v →
+          (𝔼 x, (f (x + y) - (1 + ε) * (1 + ε) ^ expo i (fun l => d l.succ)) * J x * v x)
+            ≤ exp (-(2 + p) ^ (max m m₀ + 1)) := by
+      intro f J hf hJ hcm
+      obtain ⟨E, hEc, hE⟩ := hc N ((2 + p) ^ (max m m₀ + 1)) hP2 hodd hNP f J _ hf hJ ⟨hg1, hgle⟩ hcm
+      refine ⟨E.image (fun h => -h), ?_, step_subst _ f J _ _ E hE⟩
+      exact le_trans (by exact_mod_cast Finset.card_image_le) hEc
+    have hax := axis (T N (k - 2 - i) (((2 + p) ^ (max m m₀ + 1) + 2) ^ C))
+      (T N (k - 2 - i - 1) ((2 + p) ^ (max m m₀ + 1))) ε ((1 + ε) ^ expo i (fun l => d l.succ))
+      (exp (-(2 + p) ^ (max m m₀ + 1))) (exp (-((2 + p) ^ (max m m₀ + 1) + 2) ^ C))
+      (exp ((2 + p) ^ (max m m₀ + 1))) hε.1.le hg1 (exp_pos _).le hax_step
+      (exp (-(2 + p) ^ (max m m₀ + 1))) (exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ))) hM1 (d 0)
+      (fun b0 => grid F i (fun l => d l.succ) (fun b' => e (Fin.cons (α := fun l => Fin (d l)) b0 b')))
+      hMb (fun b0 ω x => ⟨grid_nonneg F (fun x => (hF x).1) _ _ _ _ _, grid_le F p (by linarith) hF _ _ _ _ _⟩)
+      hslice
+    have hgrid : grid F (i + 1) d e = fun z =>
+        (fun (q : (Fin (d 0) → ZMod N) × ((l : Fin i) → Fin (d l.succ) → ZMod N)) x =>
+          ∏ b0, grid F i (fun l => d l.succ) (fun b' => e (Fin.cons (α := fun l => Fin (d l)) b0 b')) q.2
+            (x + q.1 b0)) ((Fin.consEquiv (fun l => Fin (d l) → ZMod N)).symm z) := by
+      funext z x
+      conv_lhs => rw [← Fin.cons_self_tail z]
+      rw [grid_succ]
+      rfl
+    have hctl := hax.equiv (Fin.consEquiv (fun l => Fin (d l) → ZMod N)).symm
+    rw [← hgrid] at hctl
+    have hs : k - 2 - (i + 1) = k - 2 - i - 1 := by omega
+    have hgexp : ((1 + ε) * (1 + ε) ^ expo i (fun l => d l.succ)) ^ (d 0) = (1 + ε) ^ expo (i + 1) d := by
+      rw [← pow_succ', ← pow_mul, expo]
+      congr 1
+      ring
+    have hexpo : ((expo (i + 1) d : ℕ) : ℝ)
+        = (1 + ((expo i (fun l => d l.succ) : ℕ) : ℝ)) * (d 0 : ℝ) := by
+      rw [expo]; push_cast; ring
+    rw [hs, ← hgexp]
+    refine hctl.mono ?_ ?_ ?_
+    · intro v hv
+      exact hmono N _ _ _ v (by linarith) hv
+    · refine le_exp_chain (s := (d 0 : ℝ)) (t := ((expo (i + 1) d : ℕ) : ℝ)) ?_
+        (pow_nonneg (mul_nonneg (by linarith [hε.1]) (by linarith)) _) ?_ ?_
+      · linarith [Real.add_one_le_exp (d 0 : ℝ)]
+      · rw [hgexp]; exact one_add_pow_le_exp ε hε _
+      · rw [hexpo]; linarith
+    · have h := le_exp_chain (u := 2 * (d 0 : ℝ)) (w := 1) (s := 2 * (d 0 : ℝ)) (t := 0)
+        (r := (2 + p) ^ (max m m₀ + 1)) (q := (2 + p) ^ m)
+        (by linarith [Real.add_one_le_exp (2 * (d 0 : ℝ))]) (by norm_num) (by simp)
+        (by linarith [mul_nonneg ha0 (by linarith : (0 : ℝ) ≤ (d 0 : ℝ))])
+      linarith
+
+lemma final_num (ε : ℝ) (hε : ε ∈ Ioo (0:ℝ) 1) (k a n P : ℕ) (hexp : a * n ≤ k * P) (L : ℕ) (p Q R X : ℝ)
+    (hR : R + L + 2 ≤ X) (hn : (1:ℝ) ≤ n) (hRad : (a:ℝ) * n + 2 * n ≤ R) (hRp : (n:ℝ) + p * (Q * n) ≤ R) :
+    ((1+ε)^a + exp (-X))^n + (n:ℝ) * exp (-X) * (exp (p * Q))^n ≤ ((1+ε)^k)^P + exp (-(L:ℝ)) := by
+  have hε1 : (1:ℝ) ≤ 1 + ε := by linarith [hε.1]
+  have hg1 : (1:ℝ) ≤ (1+ε)^a := one_le_pow₀ hε1
+  have hδ0 : 0 ≤ exp (-X) := (exp_pos _).le
+  have ha0 : (0:ℝ) ≤ a := Nat.cast_nonneg _
+  have hL0 : (0:ℝ) ≤ L := Nat.cast_nonneg _
+  have han : (0:ℝ) ≤ (a:ℝ) * n := mul_nonneg ha0 (by linarith)
+  have hX0 : 0 ≤ X := by linarith
+  have h1 := pow_add_le ((1+ε)^a) (exp (-X)) hg1 hδ0 n
+  have hgk : ((1+ε)^a)^n ≤ ((1+ε)^k)^P := by
+    rw [← pow_mul, ← pow_mul]; exact pow_le_pow_right₀ hε1 hexp
+  have he2 : (2:ℝ) ≤ exp 1 := by linarith [Real.add_one_le_exp (1:ℝ)]
+  have hδ1 : exp (-X) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+  have hgd : (1+ε)^a + exp (-X) ≤ exp ((a:ℝ) + 1) := by
+    have h2 := one_add_pow_le_exp ε hε a
+    have h3 : (1:ℝ) ≤ exp a := Real.one_le_exp ha0
+    rw [Real.exp_add]; nlinarith
+  have hgdn : ((1+ε)^a + exp (-X))^n ≤ exp ((n:ℝ) * ((a:ℝ) + 1)) := by
+    rw [Real.exp_nat_mul]; exact pow_le_pow_left₀ (by linarith) hgd n
+  have hA : (n:ℝ) * ((1+ε)^a + exp (-X))^n * exp (-X) ≤ exp (-((L:ℝ) + 1)) :=
+    le_exp_chain (s := (n:ℝ)) (by linarith [Real.add_one_le_exp (n:ℝ)])
+      (pow_nonneg (by linarith) n) hgdn (by linarith)
+  have hB : (n:ℝ) * (exp (p * Q))^n * exp (-X) ≤ exp (-((L:ℝ) + 1)) :=
+    le_exp_chain (s := (n:ℝ)) (t := (n:ℝ) * (p * Q)) (by linarith [Real.add_one_le_exp (n:ℝ)])
+      (by positivity) (le_of_eq (Real.exp_nat_mul _ _).symm) (by linarith)
+  have hLL : 2 * exp (-((L:ℝ) + 1)) ≤ exp (-(L:ℝ)) := by
+    have h5 : exp (-((L:ℝ) + 1)) = exp (-(L:ℝ)) * exp (-1) := by rw [← Real.exp_add]; ring_nf
+    have h6 : exp (-1 : ℝ) * exp 1 = 1 := by rw [← Real.exp_add]; simp
+    have h7 : 0 < exp (-1 : ℝ) := exp_pos _
+    have h8 : exp (-1 : ℝ) ≤ 1 / 2 := by nlinarith
+    rw [h5]; nlinarith [exp_pos (-(L:ℝ))]
+  linarith
+
+theorem box_count :
+ ∀ T : (N : ℕ) → [NeZero N] → ℕ → ℝ → (ZMod N → ℝ) → Prop, let cmp := fun (N : ℕ) [NeZero N] s r (f : ZMod N → ℝ) (g : ℝ) => ∀ v, T N s r v → (𝔼 x, (f x-g)*v x) ≤ exp (-r)
+ ((∀ (N : ℕ) [NeZero N] s r, 2 ≤ r → T N s r (fun _ => 1)) ∧
+ (∀ (N : ℕ) [NeZero N] s p q v, p ≤ q → T N s p v → T N s q v) ∧
+ (∀ s : ℕ, 1 ≤ s → ∀ ε ∈ Ioo (0:ℝ) 1, ∃ C : ℕ, 2 ≤ C ∧ ∀ (N : ℕ) [NeZero N] p, 2 ≤ p → Odd N → exp ((p+2)^C) ≤ N →
+  ∀ (f J : ZMod N → ℝ) (g : ℝ), (∀ x, f x ∈ Icc 0 (exp p)) → (∀ x, J x ∈ Icc 0 (exp p)) → g ∈ Icc 1 (exp p) →
+  cmp N s ((p+2)^C) f g → ∃ E : Finset (ZMod N), (E.card:ℝ) ≤ exp (-p)*N ∧ ∀ h ∉ E, ∀ v,
+  T N (s-1) p v → (𝔼 x, (f x-(1+ε)*g)*J (x+h)*v (h+x)) ≤ exp (-p))) →
+ ∀ k : ℕ, 4 ≤ k → ∀ ε ∈ Ioo (0:ℝ) 1, ∀ B ≥ (1:ℝ), ∀ L : ℕ, 2 ≤ L → ∃ D : ℕ,
+ ∀ p ≥ (2:ℝ), ∀ (N : ℕ) [NeZero N], Odd N → exp ((2+p)^D) ≤ N → ∀ F : ZMod N → ℝ,
+ (∀ x, F x ∈ Icc 0 (exp p)) → (∀ b : Bool, cmp N (k-2) ((2+p)^D) (fun x => if b then F x else 1) (1+ε)) →
+ ∀ j : ℕ, 1 ≤ j → j ≤ k-1 → ∀ d : Fin j → ℕ,
+        (∀ i, 1 ≤ d i ∧ (d i : ℝ) ≤ B*p) → ∀ e : ((i : Fin j) → Fin (d i)) → Bool,
+        (𝔼 z : (i : Fin j) → Fin (d i) → ZMod N,
+          ∏ b : (i : Fin j) → Fin (d i), if e b then F (∑ i, z i (b i)) else 1)
+           ≤ ((1+ε)^k)^(∏ i, d i) + exp (-(L:ℝ))
+    := by
+  intro T
+  dsimp only
+  rintro ⟨hone, hmono, hstep⟩ k hk ε hε B hB L hL
+  obtain ⟨m₀, hm₀⟩ := budget k B hB L
+  have hlev := level T hmono hstep k ε hε B hB L m₀ hm₀
+  choose D₀ hD₀ using hlev
+  refine ⟨(Finset.range k).sup (fun i => D₀ i m₀), ?_⟩
+  intro p hp N _ hodd hN F hF hcmp j hj1 hjk d hd e
+  obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
+  have hik : i ≤ k - 2 := by omega
+  have hDi : D₀ i m₀ ≤ (Finset.range k).sup (fun i => D₀ i m₀) :=
+    Finset.le_sup (f := fun i => D₀ i m₀) (Finset.mem_range.mpr (by omega))
+  obtain ⟨R, hR, hd0, hRa, hRad, hRp⟩ := dims_facts k B hB L m₀ hm₀ p hp i (by omega) d hd
+  have ha0 : (0:ℝ) ≤ ((expo i (fun l => d l.succ) : ℕ) : ℝ) := Nat.cast_nonneg _
+  have hL0 : (0:ℝ) ≤ (L:ℝ) := Nat.cast_nonneg _
+  have hX2 : (2:ℝ) ≤ (2+p)^m₀ := by linarith
+  have hone' : T N (k-2-i) ((2+p)^m₀) (fun _ => 1) := hone N (k-2-i) ((2+p)^m₀) hX2
+  obtain ⟨H, hHdef⟩ : ∃ H : Fin (d 0) → ((l : Fin i) → Fin (d l.succ) → ZMod N) → ZMod N → ℝ,
+      H = fun b0 => grid F i (fun l => d l.succ) (fun b' => e (Fin.cons (α := fun l => Fin (d l)) b0 b')) :=
+    ⟨_, rfl⟩
+  have hslice : ∀ b0 : Fin (d 0), Ctl (T N (k-2-i) ((2+p)^m₀)) ((1+ε)^expo i (fun l => d l.succ))
+      (exp (-(2+p)^m₀)) (exp (-(2+p)^m₀)) (H b0) := by
+    intro b0; rw [hHdef]
+    exact hD₀ i m₀ _ hDi hik p hp N hodd hN F hF hcmp (fun l => d l.succ) (fun l => hd l.succ) _
+  have hH0 : ∀ b0 ω x, 0 ≤ H b0 ω x := by
+    intro b0 ω x; rw [hHdef]; exact grid_nonneg F (fun x => (hF x).1) _ _ _ _ _
+  have hHM : ∀ b0 ω x, H b0 ω x ≤ exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)) := by
+    intro b0 ω x; rw [hHdef]; exact grid_le F p (by linarith) hF _ _ _ _ _
+  have hcount : (𝔼 z : (l : Fin (i+1)) → Fin (d l) → ZMod N,
+        ∏ b : (l : Fin (i+1)) → Fin (d l), if e b then F (∑ l, z l (b l)) else 1)
+      = 𝔼 ω : (l : Fin i) → Fin (d l.succ) → ZMod N, ∏ b0 : Fin (d 0), 𝔼 x, H b0 ω x := by
+    have h1 : ∀ z : (l : Fin (i+1)) → Fin (d l) → ZMod N,
+        (∏ b : (l : Fin (i+1)) → Fin (d l), if e b then F (∑ l, z l (b l)) else 1)
+          = grid F (i+1) d e z 0 := by
+      intro z; simp [grid]
+    simp only [h1]
+    rw [← Fintype.expect_equiv (Fin.consEquiv (fun l => Fin (d l) → ZMod N))
+      (fun q => ∏ b0 : Fin (d 0), H b0 q.2 (q.1 b0)) (fun z => grid F (i+1) d e z 0) (fun q => by
+        have hq : (Fin.consEquiv (fun l => Fin (d l) → ZMod N)) q
+            = Fin.cons (α := fun l => Fin (d l) → ZMod N) q.1 q.2 := rfl
+        rw [hq, grid_succ, hHdef]; simp)]
+    rw [← Finset.univ_product_univ, Finset.expect_product, Finset.expect_comm]
+    refine Finset.expect_congr rfl (fun ω _ => ?_)
+    exact expect_pi_prod (d 0) (fun b0 x => H b0 ω x)
+  rw [hcount]
+  choose bad hbad hgood using hslice
+  have hE0 : ∀ b0 ω, 0 ≤ 𝔼 x, H b0 ω x := fun b0 ω => Finset.expect_nonneg (fun x _ => hH0 b0 ω x)
+  have hEM : ∀ b0 ω, (𝔼 x, H b0 ω x) ≤ exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)) :=
+    fun b0 ω => Finset.expect_le Finset.univ_nonempty (fun x _ => hHM b0 ω x)
+  have hgoodE : ∀ b0 ω, ¬ bad b0 ω →
+      (𝔼 x, H b0 ω x) ≤ (1+ε)^expo i (fun l => d l.succ) + exp (-(2+p)^m₀) := by
+    intro b0 ω hb
+    have h := hgood b0 ω hb (fun _ => 1) hone'
+    simp only [mul_one] at h
+    rw [Finset.expect_sub_distrib, Fintype.expect_const] at h
+    linarith
+  have hg1 : (1:ℝ) ≤ (1+ε)^expo i (fun l => d l.succ) := one_le_pow₀ (by linarith [hε.1])
+  have hMp : 0 ≤ (exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)))^(d 0) := by positivity
+  have hpt : ∀ ω, (∏ b0 : Fin (d 0), 𝔼 x, H b0 ω x)
+      ≤ ((1+ε)^expo i (fun l => d l.succ) + exp (-(2+p)^m₀))^(d 0)
+        + (∑ b0 : Fin (d 0), ind (bad b0 ω)) * (exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)))^(d 0) := by
+    intro ω
+    have hsum0 : 0 ≤ ∑ b0 : Fin (d 0), ind (bad b0 ω) := Finset.sum_nonneg (fun _ _ => ind_nonneg _)
+    have hgδ : 0 ≤ ((1+ε)^expo i (fun l => d l.succ) + exp (-(2+p)^m₀))^(d 0) :=
+      pow_nonneg (by linarith [exp_pos (-(2+p)^m₀)]) _
+    by_cases hex : ∃ b1, bad b1 ω
+    · obtain ⟨b1, hb1⟩ := hex
+      have h1 : (1:ℝ) ≤ ∑ b0 : Fin (d 0), ind (bad b0 ω) := by
+        have := Finset.single_le_sum (f := fun b0 => ind (bad b0 ω)) (fun b0 _ => ind_nonneg _)
+          (Finset.mem_univ b1)
+        rwa [ind_true hb1] at this
+      have h2 : (∏ b0 : Fin (d 0), 𝔼 x, H b0 ω x)
+          ≤ (exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)))^(d 0) := by
+        calc (∏ b0 : Fin (d 0), 𝔼 x, H b0 ω x)
+            ≤ ∏ _b0 : Fin (d 0), exp (p * ((∏ l : Fin i, d l.succ : ℕ) : ℝ)) :=
+              Finset.prod_le_prod (fun b0 _ => hE0 b0 ω) (fun b0 _ => hEM b0 ω)
+          _ = _ := by simp
+      nlinarith
+    · have h2 : (∏ b0 : Fin (d 0), 𝔼 x, H b0 ω x)
+          ≤ ((1+ε)^expo i (fun l => d l.succ) + exp (-(2+p)^m₀))^(d 0) := by
+        calc (∏ b0 : Fin (d 0), 𝔼 x, H b0 ω x)
+            ≤ ∏ _b0 : Fin (d 0), ((1+ε)^expo i (fun l => d l.succ) + exp (-(2+p)^m₀)) :=
+              Finset.prod_le_prod (fun b0 _ => hE0 b0 ω)
+                (fun b0 _ => hgoodE b0 ω (fun hb => hex ⟨b0, hb⟩))
+          _ = _ := by simp
+      nlinarith [mul_nonneg hsum0 hMp]
+  refine le_trans (Finset.expect_le_expect (fun ω _ => hpt ω)) ?_
+  rw [Finset.expect_add_distrib, Fintype.expect_const, ← Finset.expect_mul, Finset.expect_sum_comm]
+  have hsum : (∑ b0 : Fin (d 0), 𝔼 ω, ind (bad b0 ω)) ≤ (d 0 : ℝ) * exp (-(2+p)^m₀) := by
+    calc (∑ b0 : Fin (d 0), 𝔼 ω, ind (bad b0 ω))
+        ≤ ∑ _b0 : Fin (d 0), exp (-(2+p)^m₀) := Finset.sum_le_sum (fun b0 _ => hbad b0)
+      _ = _ := by simp
+  have hexp : expo i (fun l => d l.succ) * d 0 ≤ k * ∏ l, d l := by
+    have h := expo_le i (fun l => d l.succ) (fun l => (hd l.succ).1)
+    rw [Fin.prod_univ_succ]
+    calc expo i (fun l => d l.succ) * d 0 ≤ ((i+1) * ∏ l : Fin i, d l.succ) * d 0 :=
+          Nat.mul_le_mul_right _ h
+      _ = (i+1) * (d 0 * ∏ l : Fin i, d l.succ) := by ring
+      _ ≤ k * (d 0 * ∏ l : Fin i, d l.succ) := Nat.mul_le_mul_right _ (by omega)
+  have hfin := final_num ε hε k (expo i (fun l => d l.succ)) (d 0) (∏ l, d l) hexp L p
+    ((∏ l : Fin i, d l.succ : ℕ) : ℝ) R ((2+p)^m₀) hR hd0 hRad hRp
+  linarith [mul_le_mul_of_nonneg_right hsum hMp]
+
+end E142Box
+
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R1_H1_R1_H2_R4_H1_R1_H1_R1_H1_R1_H1_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 :=
+  E142Box.box_count

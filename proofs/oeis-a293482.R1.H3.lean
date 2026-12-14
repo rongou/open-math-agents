@@ -18,11 +18,7 @@ theorem OMA.solution : OMA.R_oeis_a293482_R1.H3 := by
         Nat.dvd_iff_mod_eq_zero.mp (Nat.prime_five.dvd_of_dvd_pow hpow)
       omega
     · have hmod : (p - 1) % 5 = 0 := Nat.dvd_iff_mod_eq_zero.mp hpred
-      have hpmod : p % 5 = 1 := calc
-        p % 5 = ((p - 1) + 1) % 5 := by
-          exact congrArg (fun n : ℕ => n % 5) (by omega)
-        _ = ((p - 1) % 5 + 1 % 5) % 5 := Nat.add_mod _ _ _
-        _ = 1 := by rw [hmod] <;> rfl
+      have hpmod : p % 5 = 1 := by omega
       omega
   letI : NeZero (p ^ e) := ⟨pow_ne_zero _ hp.ne_zero⟩
   have hcard : Nat.card (ZMod (p ^ e))ˣ = Nat.totient (p ^ e) := by
@@ -39,3 +35,4 @@ theorem OMA.solution : OMA.R_oeis_a293482_R1.H3 := by
         Nat.card (ZMod (p ^ e))ˣ := Nat.card_congr (Equiv.Set.univ _)
     _ = Nat.totient (p ^ e) := hcard
     _ = (p - 1) * p ^ (e - 1) := htot.trans (Nat.mul_comm _ _)
+

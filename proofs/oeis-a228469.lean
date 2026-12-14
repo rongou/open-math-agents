@@ -10,42 +10,42 @@ the merged proof of the sibling A228471. -/
 
 namespace OMA.S_oeis_a228469
 
-private theorem trace_stop (x y : ℕ) (h : x % y = 0) : trace x y = [] := by
+private theorem k1 (x y : ℕ) (h : x % y = 0) : trace x y = [] := by
   rw [trace.eq_def]
   simp [h]
 
-private theorem trace_step {x y : ℕ} (hy : 0 < y) (hr : x % y ≠ 0) :
+private theorem k2 {x y : ℕ} (hy : 0 < y) (hr : x % y ≠ 0) :
     trace x y = decide (y - x % y < x % y) :: trace y (min (x % y) (y-x%y)) := by
   rw [trace.eq_def]
   simp [hy.ne', hr]
 
-private theorem trace_mod {x z y : ℕ} (h : x % y = z % y) : trace x y = trace z y := by
+private theorem k3 {x z y : ℕ} (h : x % y = z % y) : trace x y = trace z y := by
   rw [trace.eq_def x y, trace.eq_def z y, h]
 
-private theorem word_ne (s : Bool) (n : ℕ) : word s n ≠ [] := by
+private theorem k4 (s : Bool) (n : ℕ) : word s n ≠ [] := by
   cases n <;> simp [word]
 
-private def liftPair (s : Bool) (p : ℕ × ℕ) : ℕ × ℕ :=
+private def k5 (s : Bool) (p : ℕ × ℕ) : ℕ × ℕ :=
   if s then (p.1+p.2, p.1+2*p.2) else (p.1+p.2, 2*p.1+p.2)
 
 private def pair (s : Bool) : ℕ → ℕ × ℕ
   | 0 => if s then (3,5) else (2,3)
-  | n+1 => liftPair s (pair (!s) n)
+  | n+1 => k5 s (pair (!s) n)
 
-private theorem valid (s : Bool) (n : ℕ) :
+private theorem k6 (s : Bool) (n : ℕ) :
     0 < (pair s n).1 ∧ (pair s n).1 < (pair s n).2 ∧
       trace (pair s n).2 (pair s n).1 = word s n := by
   induction n generalizing s with
   | zero =>
     cases s <;> refine ⟨by decide, by decide, ?_⟩
     · change trace 3 2 = [false]
-      rw [trace_step (by decide) (by decide)]
+      rw [k2 (by decide) (by decide)]
       change false :: trace 2 1 = [false]
-      rw [trace_stop 2 1 (by decide)]
+      rw [k1 2 1 (by decide)]
     · change trace 5 3 = [true]
-      rw [trace_step (by decide) (by decide)]
+      rw [k2 (by decide) (by decide)]
       change true :: trace 3 1 = [true]
-      rw [trace_stop 3 1 (by decide)]
+      rw [k1 3 1 (by decide)]
   | succ n ih =>
     obtain ⟨hd, hh, ht⟩ := ih (!s)
     generalize hp : pair (!s) n = p at *
@@ -53,35 +53,35 @@ private theorem valid (s : Bool) (n : ℕ) :
     dsimp at hd hh ht
     have hshift : trace (d+h) d = word (!s) n := by
       apply Eq.trans _ ht
-      apply trace_mod
+      apply k3
       simp
     simp only [pair, hp, word]
     cases s
-    · simp only [liftPair, Bool.false_eq_true, if_false, Bool.not_false] at *
+    · simp only [k5, Bool.false_eq_true, if_false, Bool.not_false] at *
       have hm : (2*d+h) % (d+h) = d := by
         rw [show 2*d+h = (d+h)+d by omega, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
       have hdiff : d+h-d=h := by omega
       refine ⟨by omega, by omega, ?_⟩
-      rw [trace_step (by omega) (by omega), hm, hdiff, min_eq_left hh.le, hshift]
+      rw [k2 (by omega) (by omega), hm, hdiff, min_eq_left hh.le, hshift]
       simp [hh.le.not_gt]
-    · simp only [liftPair, if_true, Bool.not_true] at *
+    · simp only [k5, if_true, Bool.not_true] at *
       have hm : (d+2*h) % (d+h) = h := by
         rw [show d+2*h = (d+h)+h by omega, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
       have hdiff : d+h-h=d := by omega
       refine ⟨by omega, by omega, ?_⟩
-      rw [trace_step (by omega) (by omega), hm, hdiff, min_eq_right hh.le, hshift]
+      rw [k2 (by omega) (by omega), hm, hdiff, min_eq_right hh.le, hshift]
       simp [hh]
 
-private theorem minpair (s : Bool) (n x y : ℕ) (hy : 0 < y)
+private theorem k7 (s : Bool) (n x y : ℕ) (hy : 0 < y)
     (hw : trace x y = word s n) :
     (pair s n).1 ≤ y ∧ (y < x → (pair s n).2 ≤ x) := by
   induction n generalizing s x y with
   | zero =>
     have hr : x % y ≠ 0 := by
       intro h
-      exact word_ne s 0 ((trace_stop x y h).symm.trans hw |>.symm)
+      exact k4 s 0 ((k1 x y h).symm.trans hw |>.symm)
     have hsmall := Nat.mod_lt x hy
-    rw [trace_step hy hr, word, List.cons.injEq] at hw
+    rw [k2 hy hr, word, List.cons.injEq] at hw
     obtain ⟨hb, _⟩ := hw
     have hx (h : y < x) : y + x % y ≤ x := by
       have hle := Nat.mod_le (x-y) y
@@ -91,25 +91,23 @@ private theorem minpair (s : Bool) (n x y : ℕ) (hy : 0 < y)
   | succ n ih =>
     have hr : x % y ≠ 0 := by
       intro h
-      exact word_ne s (n+1) ((trace_stop x y h).symm.trans hw |>.symm)
+      exact k4 s (n+1) ((k1 x y h).symm.trans hw |>.symm)
     have hsmall := Nat.mod_lt x hy
-    rw [trace_step hy hr, word, List.cons.injEq] at hw
+    rw [k2 hy hr, word, List.cons.injEq] at hw
     obtain ⟨hb, ht⟩ := hw
     let m := min (x%y) (y-x%y)
     have hm : 0 < m := lt_min (by omega) (by omega)
     have hm2 : 2*m ≤ y := by
-      have h1 : m ≤ x % y := min_le_left _ _
-      have h2 : m ≤ y - x % y := min_le_right _ _
       omega
     have hlt : 2*m < y := by
       by_contra! he
       have heq : y = m+m := by omega
       have hz : y % m = 0 := by rw [heq]; simp
-      exact word_ne (!s) n (ht.symm.trans (trace_stop y m hz))
+      exact k4 (!s) n (ht.symm.trans (k1 y m hz))
     have hsub : (y-m) % m = y % m := by
       apply Eq.symm
       exact Nat.mod_eq_sub_mod (by omega)
-    have ht' : trace (y-m) m = word (!s) n := (trace_mod hsub).trans ht
+    have ht' : trace (y-m) m = word (!s) n := (k3 hsub).trans ht
     obtain ⟨hd,hh⟩ := ih (!s) (y-m) m hm ht'
     specialize hh (by omega)
     have hx (h : y < x) : y + x % y ≤ x := by
@@ -118,37 +116,34 @@ private theorem minpair (s : Bool) (n x y : ℕ) (hy : 0 < y)
       omega
     simp only [pair]
     cases s
-    · simp only [liftPair, Bool.false_eq_true, if_false]
-      have hsmall' : x%y ≤ y-x%y := by simpa using hb
-      have he : m=x%y := min_eq_left hsmall'
+    · simp only [k5, Bool.false_eq_true, if_false]
       constructor <;> omega
-    · simp only [liftPair, if_true]
+    · simp only [k5, if_true]
       have hlarge : y-x%y < x%y := by simpa using hb
-      have he : m=y-x%y := min_eq_right hlarge.le
       constructor <;> omega
 
-private theorem pair_four (s : Bool) (n : ℕ) :
+private theorem k8 (s : Bool) (n : ℕ) :
     pair s (n+4) =
     (6*(pair s (n+2)).1+(pair s n).1, 6*(pair s (n+2)).2+(pair s n).2) := by
-  cases s <;> simp [pair, liftPair] <;> constructor <;> ring
+  cases s <;> simp [pair, k5] <;> constructor <;> ring
 
-private theorem eqseq (n : ℕ) : (pair false n).1 = a n := by
+private theorem k9 (n : ℕ) : (pair false n).1 = a n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     match n with
     | 0 | 1 | 2 | 3 => decide
     | n+4 =>
-      rw [pair_four, a, ih n (by omega), ih (n+2) (by omega)]
+      rw [k8, a, ih n (by omega), ih (n+2) (by omega)]
 
-theorem solved : ∀ n : ℕ, IsLeast (denominators (word false n)) (a n) := by
+theorem k10 : ∀ n : ℕ, IsLeast (denominators (word false n)) (a n) := by
   intro n
-  rw [← eqseq n]
-  obtain ⟨hd,hh,ht⟩ := valid false n
+  rw [← k9 n]
+  obtain ⟨hd,hh,ht⟩ := k6 false n
   refine ⟨⟨hd, _, by omega, ht⟩, ?_⟩
   rintro y ⟨hy,x,_,hw⟩
-  exact (minpair false n x y hy hw).1
+  exact (k7 false n x y hy hw).1
 
 end OMA.S_oeis_a228469
 
 open OMA.S_oeis_a228469 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a228469.main := solved
+theorem OMA.solution : type_of% @OMA.S_oeis_a228469.main := k10

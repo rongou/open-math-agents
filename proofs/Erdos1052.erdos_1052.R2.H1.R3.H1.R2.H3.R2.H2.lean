@@ -1,46 +1,55 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R2_H3_R2
 import Mathlib
 
-/-! Proof of the abundancy upper-bound step. -/
+/-!
+# Step Erdos1052.erdos_1052.R2.H1.R3.H2.R3.H3.R2.H2
+
+From `(1 + 2^-a) * prod_R * prod_S = 2`: the factor `1 + 2^-a` exceeds `1` and `prod_R * prod_S > 0`,
+so `prod_R * prod_S < 2`. Every factor of `prod_R` is at least `1`, so `prod_S ≤ prod_R * prod_S < 2`.
+Finally `prod_S = (∏ (1 + p)) / ∏ p` in `ℚ` (all `p ∈ S` are primes), which gives
+`∏ (1 + p) < 2 * ∏ p` in `ℕ`. (Inside the proof the set `S` is named `P`.)
+-/
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R3_H1_R2_H3_R2.H2 := by
-  intro n hn
+  intro n _hn
   dsimp only
-  set S := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)
-  set R := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1)
-  intro ha3 hrat
-  have hevengt : (1 : ℚ) < 1 + ((2 : ℚ) ^ n.factorization 2)⁻¹ := by
-    have hinvpos : (0 : ℚ) < ((2 : ℚ) ^ n.factorization 2)⁻¹ := by positivity
-    linarith
-  have hRnn : 0 ≤ ∏ q ∈ R, (1 + ((q : ℚ) ^ n.factorization q)⁻¹) :=
-    Finset.prod_nonneg fun _ _ => by positivity
-  have hSnn : 0 ≤ ∏ p ∈ S, (1 + (p : ℚ)⁻¹) :=
-    Finset.prod_nonneg fun _ _ => by positivity
-  have hoddnn : 0 ≤ (∏ q ∈ R, (1 + ((q : ℚ) ^ n.factorization q)⁻¹)) *
-      (∏ p ∈ S, (1 + (p : ℚ)⁻¹)) := mul_nonneg hRnn hSnn
-  rw [mul_assoc] at hrat
-  have hoddtwo : (∏ q ∈ R, (1 + ((q : ℚ) ^ n.factorization q)⁻¹)) *
-      (∏ p ∈ S, (1 + (p : ℚ)⁻¹)) < 2 := by
-    nlinarith only [hrat, hevengt, hoddnn]
-  have hRge1 : 1 ≤ ∏ q ∈ R, (1 + ((q : ℚ) ^ n.factorization q)⁻¹) :=
-    Finset.one_le_prod fun q hq => by
-      have hx : (0 : ℚ) ≤ ((q : ℚ) ^ n.factorization q)⁻¹ := by positivity
-      linarith
-  have hStwo : (∏ p ∈ S, (1 + (p : ℚ)⁻¹)) < 2 := by nlinarith only [hoddtwo, hRge1, hSnn]
-  have hspos : ∀ p ∈ S, (0 : ℚ) < p := by
+  intro _ha hrat
+  set P := n.primeFactors.filter (fun q => q ≠ 2 ∧ n.factorization q = 1) with hPdef
+  set R := n.primeFactors.filter (fun r => r ≠ 2 ∧ n.factorization r ≠ 1) with hRdef
+  set XR : ℚ := ∏ q ∈ R, (1 + ((q : ℚ) ^ n.factorization q)⁻¹) with hXR
+  set XP : ℚ := ∏ p ∈ P, (1 + (p : ℚ)⁻¹) with hXP
+  have hPpos : ∀ p ∈ P, (0 : ℚ) < p := by
     intro p hp
-    exact_mod_cast (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).pos
-  have hprodSpos : (0 : ℚ) < ∏ p ∈ S, (p : ℚ) := Finset.prod_pos hspos
-  have hfactor : ∀ p ∈ S, 1 + (p : ℚ)⁻¹ = (1 + (p : ℚ)) / (p : ℚ) := by
+    have hp' : p.Prime := Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_filter p hp)
+    exact_mod_cast hp'.pos
+  have hR1 : (1 : ℚ) ≤ XR := by
+    have h := Finset.prod_le_prod (s := R) (f := fun _ => (1 : ℚ))
+      (g := fun q : ℕ => 1 + ((q : ℚ) ^ n.factorization q)⁻¹)
+      (fun _ _ => zero_le_one) (fun (q : ℕ) _ => by
+        have : (0 : ℚ) ≤ ((q : ℚ) ^ n.factorization q)⁻¹ := by positivity
+        linarith)
+    simpa using h
+  have hXP0 : 0 < XP := by
+    apply Finset.prod_pos
     intro p hp
-    field_simp [(hspos p hp).ne']
+    have := hPpos p hp
+    positivity
+  have he : (0 : ℚ) < ((2 : ℚ) ^ n.factorization 2)⁻¹ := by positivity
+  have hprod0 : 0 < XR * XP := by positivity
+  have h1 : XR * XP < 2 := by nlinarith
+  have h2 : XP < 2 := by nlinarith
+  refine ⟨h1, h2, ?_⟩
+  have hPpos' : (0 : ℚ) < ∏ p ∈ P, (p : ℚ) := Finset.prod_pos hPpos
+  have hsplit : XP = (∏ p ∈ P, ((1 + p : ℕ) : ℚ)) / ∏ p ∈ P, (p : ℚ) := by
+    rw [hXP, ← Finset.prod_div_distrib]
+    apply Finset.prod_congr rfl
+    intro p hp
+    have := (hPpos p hp).ne'
+    push_cast
+    field_simp
     ring
-  have hStwo0 := hStwo
-  rw [Finset.prod_congr rfl hfactor, Finset.prod_div_distrib] at hStwo
-  have hint : (∏ p ∈ S, (1 + (p : ℚ))) < 2 * ∏ p ∈ S, (p : ℚ) := by
-    exact (div_lt_iff₀ hprodSpos).mp hStwo
-  have hnat : ∏ p ∈ S, (1 + p) < 2 * ∏ p ∈ S, p := by
-    have casted : ((∏ p ∈ S, (1 + p) : ℕ) : ℚ) < ((2 * ∏ p ∈ S, p : ℕ) : ℚ) := by
-      simpa only [Nat.cast_mul, Nat.cast_prod, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat] using hint
-    exact_mod_cast casted
-  exact ⟨hoddtwo, hStwo0, hnat⟩
+  rw [hsplit, div_lt_iff₀ hPpos'] at h2
+  have h3 : ((∏ p ∈ P, (1 + p) : ℕ) : ℚ) < ((2 * ∏ p ∈ P, p : ℕ) : ℚ) := by
+    push_cast at h2 ⊢
+    linarith
+  exact_mod_cast h3

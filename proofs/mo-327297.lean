@@ -10,8 +10,8 @@ not chordal and no single addition-identification step yields two chordal childr
 -/
 
 private def witnessAdj : OMA.S_mo_327297.Adj 6 := fun a b =>
-  a != b && !((a == 0 && (b == 1 || b == 2)) || (b == 0 && (a == 1 || a == 2)) ||
-              (a == 3 && (b == 4 || b == 5)) || (b == 3 && (a == 4 || a == 5)))
+  a != b && !(min a b == 0 && max a b < 3 || min a b == 3)
 
 theorem OMA.solution : type_of% @OMA.S_mo_327297.main :=
   ⟨6, 1, witnessAdj, by decide, by decide, rfl, rfl⟩
+

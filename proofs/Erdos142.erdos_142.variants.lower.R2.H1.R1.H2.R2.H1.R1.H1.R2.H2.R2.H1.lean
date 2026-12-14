@@ -1,7 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R1_H1_R2_H2_R2
 import Mathlib
 
-
 namespace CyclicEmbed
 
 open Finset
@@ -131,21 +130,6 @@ lemma apFree_iff_nat {A : Set ℕ} {k : ℕ} (hk : 1 < k) :
         · apply Set.singleton_subset_iff.mpr; simpa using hmem 0 (by omega)
       rw [hs] at hcard; exact hk'.ne (by simpa using hcard)
     exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
-
-lemma exists_maximizer_r {k : ℕ} (hk : 2 ≤ k) (N : ℕ) :
-    ∃ S : Finset ℕ, S ⊆ Finset.Icc 1 N ∧
-      (¬ ∃ a d : ℕ, 0 < d ∧ ∀ i < k, a + i * d ∈ S) ∧
-      Erdos142.r k N = S.card := by
-  have hk1 : 1 < k := by omega
-  let C : Set ℕ := {m | ∃ S : Finset ℕ, ∃ _ : S ⊆ Finset.Icc 1 N,
-    ∃ _ : (S : Set ℕ).IsAPOfLengthFree k, S.card = m}
-  have hz : 0 ∈ C := by
-    refine ⟨∅, Finset.empty_subset _, (apFree_iff_nat hk1).mpr ?_, rfl⟩
-    rintro ⟨a, d, -, h⟩; simpa using h 0 (by omega)
-  have hb : BddAbove C := by
-    refine ⟨N, ?_⟩; rintro _ ⟨S, hS, -, rfl⟩; simpa using Finset.card_le_card hS
-  obtain ⟨S, hS, hf, he⟩ := Nat.sSup_mem ⟨0, hz⟩ hb
-  exact ⟨S, hS, (apFree_iff_nat hk1).mp hf, he.symm⟩
 
 end CyclicEmbed
 

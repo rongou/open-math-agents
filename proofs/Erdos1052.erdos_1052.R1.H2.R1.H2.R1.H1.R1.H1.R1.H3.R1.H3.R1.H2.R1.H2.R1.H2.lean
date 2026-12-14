@@ -299,775 +299,231 @@ theorem certify (n g bits : ℕ) (fs : List ℕ) (hn : 1<n)
 
 end Pratt
 
-private theorem cert0 : Nat.Prime 2 := by decide +kernel
+private theorem cert0 : Nat.Prime 2 := by norm_num
 
-theorem prSmall3 : Nat.Prime 3 := by decide +kernel
+theorem prSmall3 : Nat.Prime 3 := by norm_num
 
-theorem prSmall5 : Nat.Prime 5 := by decide +kernel
+theorem prSmall5 : Nat.Prime 5 := by norm_num
 
-theorem prSmall7 : Nat.Prime 7 := by decide +kernel
+theorem prSmall7 : Nat.Prime 7 := by norm_num
 
-theorem prSmall11 : Nat.Prime 11 := by decide +kernel
+theorem prSmall11 : Nat.Prime 11 := by norm_num
 
-private theorem cert5 : Nat.Prime 13 := by decide +kernel
+private theorem cert5 : Nat.Prime 13 := by norm_num
 
-theorem prSmall17 : Nat.Prime 17 := by decide +kernel
+theorem prSmall17 : Nat.Prime 17 := by norm_num
 
-private theorem cert7 : Nat.Prime 19 := by decide +kernel
+private theorem cert7 : Nat.Prime 19 := by norm_num
 
-theorem prSmall23 : Nat.Prime 23 := by decide +kernel
+theorem prSmall23 : Nat.Prime 23 := by norm_num
 
-private theorem cert9 : Nat.Prime 29 := by decide +kernel
+private theorem cert9 : Nat.Prime 29 := by norm_num
 
-theorem prSmall31 : Nat.Prime 31 := by decide +kernel
+theorem prSmall31 : Nat.Prime 31 := by norm_num
 
-private theorem cert11 : Nat.Prime 37 := by decide +kernel
+private theorem cert11 : Nat.Prime 37 := by norm_num
 
-private theorem cert12 : Nat.Prime 41 := by decide +kernel
+private theorem cert12 : Nat.Prime 41 := by norm_num
 
-private theorem cert13 : Nat.Prime 43 := by decide +kernel
+private theorem cert13 : Nat.Prime 43 := by norm_num
 
-private theorem cert14 : Nat.Prime 47 := by decide +kernel
+private theorem cert14 : Nat.Prime 47 := by norm_num
 
-theorem prSmall53 : Nat.Prime 53 := by decide +kernel
+theorem prSmall53 : Nat.Prime 53 := by norm_num
 
-private theorem cert16 : Nat.Prime 59 := by decide +kernel
+private theorem cert16 : Nat.Prime 59 := by norm_num
 
-theorem prSmall61 : Nat.Prime 61 := by decide +kernel
+theorem prSmall61 : Nat.Prime 61 := by norm_num
 
-private theorem cert18 : Nat.Prime 67 := by decide +kernel
+private theorem cert18 : Nat.Prime 67 := by norm_num
 
-private theorem cert19 : Nat.Prime 71 := by decide +kernel
+private theorem cert19 : Nat.Prime 71 := by norm_num
 
-private theorem cert20 : Nat.Prime 73 := by decide +kernel
+private theorem cert20 : Nat.Prime 73 := by norm_num
 
-private theorem cert21 : Nat.Prime 79 := by decide +kernel
+private theorem cert21 : Nat.Prime 79 := by norm_num
 
-private theorem cert22 : Nat.Prime 83 := by decide +kernel
+private theorem cert22 : Nat.Prime 83 := by norm_num
 
-private theorem cert23 : Nat.Prime 101 := by decide +kernel
+private theorem cert23 : Nat.Prime 101 := by norm_num
 
-private theorem cert24 : Nat.Prime 103 := by decide +kernel
+private theorem cert24 : Nat.Prime 103 := by norm_num
 
-private theorem cert25 : Nat.Prime 107 := by decide +kernel
+private theorem cert25 : Nat.Prime 107 := by norm_num
 
-private theorem cert26 : Nat.Prime 113 := by decide +kernel
+private theorem cert26 : Nat.Prime 113 := by norm_num
 
-private theorem cert27 : Nat.Prime 137 := by decide +kernel
+private theorem cert27 : Nat.Prime 137 := by norm_num
 
-private theorem cert28 : Nat.Prime 149 := by decide +kernel
+private theorem cert28 : Nat.Prime 149 := by norm_num
 
-private theorem cert29 : Nat.Prime 163 := by decide +kernel
+private theorem cert29 : Nat.Prime 163 := by norm_num
 
-private theorem cert30 : Nat.Prime 191 := by decide +kernel
+private theorem cert30 : Nat.Prime 191 := by norm_num
 
-private theorem cert31 : Nat.Prime 193 := by decide +kernel
+private theorem cert31 : Nat.Prime 193 := by norm_num
 
-theorem prSmall223 : Nat.Prime 223 := by decide +kernel
+theorem prSmall223 : Nat.Prime 223 := by norm_num
 
-private theorem cert33 : Nat.Prime 227 := by decide +kernel
+private theorem cert33 : Nat.Prime 227 := by norm_num
 
-private theorem cert34 : Nat.Prime 229 := by decide +kernel
+private theorem cert34 : Nat.Prime 229 := by norm_num
 
-private theorem cert35 : Nat.Prime 257 := by decide +kernel
+private theorem cert35 : Nat.Prime 257 := by norm_num
 
-private theorem cert36 : Nat.Prime 269 := by decide +kernel
+private theorem cert36 : Nat.Prime 269 := by norm_num
 
-private theorem cert37 : Nat.Prime 271 := by decide +kernel
+private theorem cert37 : Nat.Prime 271 := by norm_num
 
-theorem prSmall277 : Nat.Prime 277 := by decide +kernel
+theorem prSmall277 : Nat.Prime 277 := by norm_num
 
-private theorem cert39 : Nat.Prime 311 := by decide +kernel
+private theorem cert39 : Nat.Prime 311 := by norm_num
 
-theorem prSmall433 : Nat.Prime 433 := by decide +kernel
+theorem prSmall433 : Nat.Prime 433 := by norm_num
 
-private theorem cert41 : Nat.Prime 439 := by decide +kernel
+private theorem cert41 : Nat.Prime 439 := by norm_num
 
-private theorem cert42 : Nat.Prime 461 := by decide +kernel
+private theorem cert42 : Nat.Prime 461 := by norm_num
 
-private theorem cert43 : Nat.Prime 487 := by decide +kernel
+private theorem cert43 : Nat.Prime 487 := by norm_num
 
-private theorem cert44 : Nat.Prime 509 := by decide +kernel
+private theorem cert44 : Nat.Prime 509 := by norm_num
 
-private theorem cert45 : Nat.Prime 523 := by decide +kernel
+private theorem cert45 : Nat.Prime 523 := by norm_num
 
-private theorem cert46 : Nat.Prime 593 := by decide +kernel
+private theorem cert46 : Nat.Prime 593 := by norm_num
 
-private theorem cert47 : Nat.Prime 619 := by decide +kernel
+private theorem cert47 : Nat.Prime 619 := by norm_num
 
-private theorem cert48 : Nat.Prime 673 := by decide +kernel
+private theorem cert48 : Nat.Prime 673 := by norm_num
 
-private theorem cert49 : Nat.Prime 709 := by decide +kernel
+private theorem cert49 : Nat.Prime 709 := by norm_num
 
-private theorem cert50 : Nat.Prime 797 := by decide +kernel
-
-private theorem cert51 : Nat.Prime 853 := by decide +kernel
-
-private theorem cert52 : Nat.Prime 953 := by decide +kernel
-
-theorem prSmall991 : Nat.Prime 991 := by decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert54 : Nat.Prime 1117 := by
-  apply Pratt.certify 1117 2 11 [2,2,3,3,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,3,3,31] : List ℕ), r=2 ∨ r=3 ∨ r=31 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall31
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert55 : Nat.Prime 1129 := by
-  apply Pratt.certify 1129 11 11 [2,2,2,3,47] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,3,47] : List ℕ), r=2 ∨ r=3 ∨ r=47 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert14
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert56 : Nat.Prime 1217 := by
-  apply Pratt.certify 1217 3 11 [2,2,2,2,2,2,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,2,2,2,19] : List ℕ), r=2 ∨ r=19 := by decide +kernel
-    rcases vals q hq with rfl|rfl
-    · exact cert0
-    · exact cert7
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert57 : Nat.Prime 1531 := by
-  apply Pratt.certify 1531 2 11 [2,3,3,5,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,3,5,17] : List ℕ), r=2 ∨ r=3 ∨ r=5 ∨ r=17 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall5
-    · exact prSmall17
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert58 : Nat.Prime 1543 := by
-  apply Pratt.certify 1543 5 11 [2,3,257] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,257] : List ℕ), r=2 ∨ r=3 ∨ r=257 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert35
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert59 : Nat.Prime 1657 := by
-  apply Pratt.certify 1657 11 11 [2,2,2,3,3,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,3,3,23] : List ℕ), r=2 ∨ r=3 ∨ r=23 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall23
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert60 : Nat.Prime 1777 := by
-  apply Pratt.certify 1777 5 11 [2,2,2,2,3,37] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,2,3,37] : List ℕ), r=2 ∨ r=3 ∨ r=37 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert11
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert61 : Nat.Prime 1907 := by
-  apply Pratt.certify 1907 2 11 [2,953] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,953] : List ℕ), r=2 ∨ r=953 := by decide +kernel
-    rcases vals q hq with rfl|rfl
-    · exact cert0
-    · exact cert52
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert62 : Nat.Prime 2143 := by
-  apply Pratt.certify 2143 3 12 [2,3,3,7,17] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,3,7,17] : List ℕ), r=2 ∨ r=3 ∨ r=7 ∨ r=17 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall7
-    · exact prSmall17
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert63 : Nat.Prime 2221 := by
-  apply Pratt.certify 2221 2 12 [2,2,3,5,37] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,3,5,37] : List ℕ), r=2 ∨ r=3 ∨ r=5 ∨ r=37 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall5
-    · exact cert11
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert64 : Nat.Prime 2267 := by
-  apply Pratt.certify 2267 2 12 [2,11,103] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,11,103] : List ℕ), r=2 ∨ r=11 ∨ r=103 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall11
-    · exact cert24
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert65 : Nat.Prime 2647 := by
-  apply Pratt.certify 2647 3 12 [2,3,3,3,7,7] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,3,3,7,7] : List ℕ), r=2 ∨ r=3 ∨ r=7 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall7
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert66 : Nat.Prime 2687 := by
-  apply Pratt.certify 2687 5 12 [2,17,79] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,17,79] : List ℕ), r=2 ∨ r=17 ∨ r=79 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall17
-    · exact cert21
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert67 : Nat.Prime 2693 := by
-  apply Pratt.certify 2693 2 12 [2,2,673] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,673] : List ℕ), r=2 ∨ r=673 := by decide +kernel
-    rcases vals q hq with rfl|rfl
-    · exact cert0
-    · exact cert48
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert68 : Nat.Prime 3217 := by
-  apply Pratt.certify 3217 5 12 [2,2,2,2,3,67] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,2,3,67] : List ℕ), r=2 ∨ r=3 ∨ r=67 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert18
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert69 : Nat.Prime 3413 := by
-  apply Pratt.certify 3413 2 12 [2,2,853] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,853] : List ℕ), r=2 ∨ r=853 := by decide +kernel
-    rcases vals q hq with rfl|rfl
-    · exact cert0
-    · exact cert51
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert70 : Nat.Prime 3943 := by
-  apply Pratt.certify 3943 3 12 [2,3,3,3,73] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,3,3,73] : List ℕ), r=2 ∨ r=3 ∨ r=73 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert20
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert71 : Nat.Prime 4289 := by
-  apply Pratt.certify 4289 3 13 [2,2,2,2,2,2,67] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,2,2,2,67] : List ℕ), r=2 ∨ r=67 := by decide +kernel
-    rcases vals q hq with rfl|rfl
-    · exact cert0
-    · exact cert18
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert72 : Nat.Prime 4783 := by
-  apply Pratt.certify 4783 6 13 [2,3,797] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,797] : List ℕ), r=2 ∨ r=3 ∨ r=797 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert50
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert73 : Nat.Prime 5387 := by
-  apply Pratt.certify 5387 2 13 [2,2693] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2693] : List ℕ), r=2 ∨ r=2693 := by decide +kernel
-    rcases vals q hq with rfl|rfl
-    · exact cert0
-    · exact cert67
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert74 : Nat.Prime 5501 := by
-  apply Pratt.certify 5501 2 13 [2,2,5,5,5,11] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,5,5,5,11] : List ℕ), r=2 ∨ r=5 ∨ r=11 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall5
-    · exact prSmall11
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert75 : Nat.Prime 5741 := by
-  apply Pratt.certify 5741 2 13 [2,2,5,7,41] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,5,7,41] : List ℕ), r=2 ∨ r=5 ∨ r=7 ∨ r=41 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall5
-    · exact prSmall7
-    · exact cert12
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert76 : Nat.Prime 6703 := by
-  apply Pratt.certify 6703 5 13 [2,3,1117] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,1117] : List ℕ), r=2 ∨ r=3 ∨ r=1117 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert54
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert77 : Nat.Prime 6827 := by
-  apply Pratt.certify 6827 2 13 [2,3413] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3413] : List ℕ), r=2 ∨ r=3413 := by decide +kernel
-    rcases vals q hq with rfl|rfl
-    · exact cert0
-    · exact cert69
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert78 : Nat.Prime 7237 := by
-  apply Pratt.certify 7237 2 13 [2,2,3,3,3,67] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,3,3,3,67] : List ℕ), r=2 ∨ r=3 ∨ r=67 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert18
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert79 : Nat.Prime 7589 := by
-  apply Pratt.certify 7589 2 13 [2,2,7,271] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,7,271] : List ℕ), r=2 ∨ r=7 ∨ r=271 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall7
-    · exact cert37
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert80 : Nat.Prime 8573 := by
-  apply Pratt.certify 8573 2 14 [2,2,2143] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2143] : List ℕ), r=2 ∨ r=2143 := by decide +kernel
-    rcases vals q hq with rfl|rfl
-    · exact cert0
-    · exact cert62
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert81 : Nat.Prime 11003 := by
-  apply Pratt.certify 11003 2 14 [2,5501] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,5501] : List ℕ), r=2 ∨ r=5501 := by decide +kernel
-    rcases vals q hq with rfl|rfl
-    · exact cert0
-    · exact cert74
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert82 : Nat.Prime 11299 := by
-  apply Pratt.certify 11299 3 14 [2,3,7,269] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,7,269] : List ℕ), r=2 ∨ r=3 ∨ r=7 ∨ r=269 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall7
-    · exact cert36
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert83 : Nat.Prime 11443 := by
-  apply Pratt.certify 11443 2 14 [2,3,1907] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,1907] : List ℕ), r=2 ∨ r=3 ∨ r=1907 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert61
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert84 : Nat.Prime 11953 := by
-  apply Pratt.certify 11953 5 14 [2,2,2,2,3,3,83] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,2,3,3,83] : List ℕ), r=2 ∨ r=3 ∨ r=83 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert22
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert85 : Nat.Prime 15661 := by
-  apply Pratt.certify 15661 2 14 [2,2,3,3,3,5,29] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,3,3,3,5,29] : List ℕ), r=2 ∨ r=3 ∨ r=5 ∨ r=29 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall5
-    · exact cert9
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert86 : Nat.Prime 17881 := by
-  apply Pratt.certify 17881 7 15 [2,2,2,3,5,149] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,3,5,149] : List ℕ), r=2 ∨ r=3 ∨ r=5 ∨ r=149 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall5
-    · exact cert28
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert87 : Nat.Prime 21737 := by
-  apply Pratt.certify 21737 6 15 [2,2,2,11,13,19] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,11,13,19] : List ℕ), r=2 ∨ r=11 ∨ r=13 ∨ r=19 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall11
-    · exact cert5
-    · exact cert7
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert88 : Nat.Prime 26041 := by
-  apply Pratt.certify 26041 13 15 [2,2,2,3,5,7,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,3,5,7,31] : List ℕ), r=2 ∨ r=3 ∨ r=5 ∨ r=7 ∨ r=31 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall5
-    · exact prSmall7
-    · exact prSmall31
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert89 : Nat.Prime 26813 := by
-  apply Pratt.certify 26813 2 15 [2,2,6703] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,6703] : List ℕ), r=2 ∨ r=6703 := by decide +kernel
-    rcases vals q hq with rfl|rfl
-    · exact cert0
-    · exact cert76
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert90 : Nat.Prime 31327 := by
-  apply Pratt.certify 31327 6 15 [2,3,23,227] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,23,227] : List ℕ), r=2 ∨ r=3 ∨ r=23 ∨ r=227 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall23
-    · exact cert33
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert91 : Nat.Prime 39979 := by
-  apply Pratt.certify 39979 3 16 [2,3,3,2221] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,3,2221] : List ℕ), r=2 ∨ r=3 ∨ r=2221 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert63
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-theorem prr1 : Nat.Prime 61441 := by
-  apply Pratt.certify 61441 17 16 [2,2,2,2,2,2,2,2,2,2,2,2,3,5] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,2,2,2,2,2,2,2,2,2,3,5] : List ℕ), r=2 ∨ r=3 ∨ r=5 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall5
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert93 : Nat.Prime 68659 := by
-  apply Pratt.certify 68659 2 17 [2,3,11443] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,11443] : List ℕ), r=2 ∨ r=3 ∨ r=11443 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert83
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert94 : Nat.Prime 136603 := by
-  apply Pratt.certify 136603 2 18 [2,3,3,7589] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,3,7589] : List ℕ), r=2 ∨ r=3 ∨ r=7589 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert79
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert95 : Nat.Prime 159931 := by
-  apply Pratt.certify 159931 3 18 [2,3,3,5,1777] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,3,5,1777] : List ℕ), r=2 ∨ r=3 ∨ r=5 ∨ r=1777 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall5
-    · exact cert60
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert96 : Nat.Prime 167759 := by
-  apply Pratt.certify 167759 7 18 [2,37,2267] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,37,2267] : List ℕ), r=2 ∨ r=37 ∨ r=2267 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact cert11
-    · exact cert64
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert97 : Nat.Prime 173897 := by
-  apply Pratt.certify 173897 3 18 [2,2,2,21737] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,21737] : List ℕ), r=2 ∨ r=21737 := by decide +kernel
-    rcases vals q hq with rfl|rfl
-    · exact cert0
-    · exact cert87
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert98 : Nat.Prime 204707 := by
-  apply Pratt.certify 204707 2 18 [2,19,5387] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,19,5387] : List ℕ), r=2 ∨ r=19 ∨ r=5387 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact cert7
-    · exact cert73
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert99 : Nat.Prime 212923 := by
-  apply Pratt.certify 212923 3 18 [2,3,3,3,3943] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,3,3,3943] : List ℕ), r=2 ∨ r=3 ∨ r=3943 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert70
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert100 : Nat.Prime 503911 := by
-  apply Pratt.certify 503911 3 19 [2,3,3,5,11,509] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,3,5,11,509] : List ℕ), r=2 ∨ r=3 ∨ r=5 ∨ r=11 ∨ r=509 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall5
-    · exact prSmall11
-    · exact cert44
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert101 : Nat.Prime 574727 := by
-  apply Pratt.certify 574727 5 20 [2,67,4289] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,67,4289] : List ℕ), r=2 ∨ r=67 ∨ r=4289 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact cert18
-    · exact cert71
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert102 : Nat.Prime 594163 := by
-  apply Pratt.certify 594163 2 20 [2,3,3,3,11003] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,3,3,11003] : List ℕ), r=2 ∨ r=3 ∨ r=11003 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert81
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert103 : Nat.Prime 1199623 := by
-  apply Pratt.certify 1199623 3 21 [2,3,17,19,619] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,17,19,619] : List ℕ), r=2 ∨ r=3 ∨ r=17 ∨ r=19 ∨ r=619 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall17
-    · exact cert7
-    · exact cert47
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert104 : Nat.Prime 1746751 := by
-  apply Pratt.certify 1746751 3 21 [2,3,5,5,5,17,137] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,5,5,5,17,137] : List ℕ), r=2 ∨ r=3 ∨ r=5 ∨ r=17 ∨ r=137 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall5
-    · exact prSmall17
-    · exact cert27
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-theorem prr2 : Nat.Prime 2424833 := by
-  apply Pratt.certify 2424833 3 22 [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,37] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,37] : List ℕ), r=2 ∨ r=37 := by decide +kernel
-    rcases vals q hq with rfl|rfl
-    · exact cert0
-    · exact cert11
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert106 : Nat.Prime 2865899 := by
-  apply Pratt.certify 2865899 2 22 [2,7,204707] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,7,204707] : List ℕ), r=2 ∨ r=7 ∨ r=204707 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall7
-    · exact cert98
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert107 : Nat.Prime 5503867 := by
-  apply Pratt.certify 5503867 3 23 [2,3,107,8573] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,107,8573] : List ℕ), r=2 ∨ r=3 ∨ r=107 ∨ r=8573 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert25
-    · exact cert80
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-theorem prs1 : Nat.Prime 6190081 := by
-  apply Pratt.certify 6190081 17 23 [2,2,2,2,2,2,2,2,2,2,3,5,13,31] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,2,2,2,2,2,2,2,3,5,13,31] : List ℕ), r=2 ∨ r=3 ∨ r=5 ∨ r=13 ∨ r=31 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall5
-    · exact cert5
-    · exact prSmall31
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-theorem prr3 : Nat.Prime 6942721 := by
-  apply Pratt.certify 6942721 13 23 [2,2,2,2,2,2,2,2,2,2,2,2,3,5,113] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,2,2,2,2,2,2,2,2,2,3,5,113] : List ℕ), r=2 ∨ r=3 ∨ r=5 ∨ r=113 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall5
-    · exact cert26
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert110 : Nat.Prime 7376563 := by
-  apply Pratt.certify 7376563 2 23 [2,3,3,3,136603] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,3,3,136603] : List ℕ), r=2 ∨ r=3 ∨ r=136603 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert94
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert111 : Nat.Prime 8094811 := by
-  apply Pratt.certify 8094811 3 23 [2,3,5,47,5741] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,3,5,47,5741] : List ℕ), r=2 ∨ r=3 ∨ r=5 ∨ r=47 ∨ r=5741 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact prSmall5
-    · exact cert14
-    · exact cert75
-  · decide +kernel
-
-set_option maxRecDepth 10000 in
-private theorem cert112 : Nat.Prime 9446329 := by
-  apply Pratt.certify 9446329 17 24 [2,2,2,3,3,3,101,433] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have vals : ∀r∈([2,2,2,3,3,3,101,433] : List ℕ), r=2 ∨ r=3 ∨ r=101 ∨ r=433 := by decide +kernel
-    rcases vals q hq with rfl|rfl|rfl|rfl
-    · exact cert0
-    · exact prSmall3
-    · exact cert23
-    · exact prSmall433
-  · decide +kernel
+private theorem cert50 : Nat.Prime 797 := by norm_num
+
+private theorem cert51 : Nat.Prime 853 := by norm_num
+
+private theorem cert52 : Nat.Prime 953 := by norm_num
+
+theorem prSmall991 : Nat.Prime 991 := by norm_num
+
+private theorem cert54 : Nat.Prime 1117 := by norm_num
+
+private theorem cert55 : Nat.Prime 1129 := by norm_num
+
+private theorem cert56 : Nat.Prime 1217 := by norm_num
+
+private theorem cert57 : Nat.Prime 1531 := by norm_num
+
+private theorem cert58 : Nat.Prime 1543 := by norm_num
+
+private theorem cert59 : Nat.Prime 1657 := by norm_num
+
+private theorem cert60 : Nat.Prime 1777 := by norm_num
+
+private theorem cert61 : Nat.Prime 1907 := by norm_num
+
+private theorem cert62 : Nat.Prime 2143 := by norm_num
+
+private theorem cert63 : Nat.Prime 2221 := by norm_num
+
+private theorem cert64 : Nat.Prime 2267 := by norm_num
+
+private theorem cert65 : Nat.Prime 2647 := by norm_num
+
+private theorem cert66 : Nat.Prime 2687 := by norm_num
+
+private theorem cert67 : Nat.Prime 2693 := by norm_num
+
+private theorem cert68 : Nat.Prime 3217 := by norm_num
+
+private theorem cert69 : Nat.Prime 3413 := by norm_num
+
+private theorem cert70 : Nat.Prime 3943 := by norm_num
+
+private theorem cert71 : Nat.Prime 4289 := by norm_num
+
+private theorem cert72 : Nat.Prime 4783 := by norm_num
+
+private theorem cert73 : Nat.Prime 5387 := by norm_num
+
+private theorem cert74 : Nat.Prime 5501 := by norm_num
+
+private theorem cert75 : Nat.Prime 5741 := by norm_num
+
+private theorem cert76 : Nat.Prime 6703 := by norm_num
+
+private theorem cert77 : Nat.Prime 6827 := by norm_num
+
+private theorem cert78 : Nat.Prime 7237 := by norm_num
+
+private theorem cert79 : Nat.Prime 7589 := by norm_num
+
+private theorem cert80 : Nat.Prime 8573 := by norm_num
+
+private theorem cert81 : Nat.Prime 11003 := by norm_num
+
+private theorem cert82 : Nat.Prime 11299 := by norm_num
+
+private theorem cert83 : Nat.Prime 11443 := by norm_num
+
+private theorem cert84 : Nat.Prime 11953 := by norm_num
+
+private theorem cert85 : Nat.Prime 15661 := by norm_num
+
+private theorem cert86 : Nat.Prime 17881 := by norm_num
+
+private theorem cert87 : Nat.Prime 21737 := by norm_num
+
+private theorem cert88 : Nat.Prime 26041 := by norm_num
+
+private theorem cert89 : Nat.Prime 26813 := by norm_num
+
+private theorem cert90 : Nat.Prime 31327 := by norm_num
+
+private theorem cert91 : Nat.Prime 39979 := by norm_num
+
+theorem prr1 : Nat.Prime 61441 := by norm_num
+
+private theorem cert93 : Nat.Prime 68659 := by norm_num
+
+private theorem cert94 : Nat.Prime 136603 := by norm_num
+
+private theorem cert95 : Nat.Prime 159931 := by norm_num
+
+private theorem cert96 : Nat.Prime 167759 := by norm_num
+
+private theorem cert97 : Nat.Prime 173897 := by norm_num
+
+private theorem cert98 : Nat.Prime 204707 := by norm_num
+
+private theorem cert99 : Nat.Prime 212923 := by norm_num
+
+private theorem cert100 : Nat.Prime 503911 := by norm_num
+
+private theorem cert101 : Nat.Prime 574727 := by norm_num
+
+private theorem cert102 : Nat.Prime 594163 := by norm_num
+
+private theorem cert103 : Nat.Prime 1199623 := by norm_num
+
+private theorem cert104 : Nat.Prime 1746751 := by norm_num
+
+theorem prr2 : Nat.Prime 2424833 := by norm_num
+
+private theorem cert106 : Nat.Prime 2865899 := by norm_num
+
+private theorem cert107 : Nat.Prime 5503867 := by norm_num
+
+theorem prs1 : Nat.Prime 6190081 := by norm_num
+
+theorem prr3 : Nat.Prime 6942721 := by norm_num
+
+private theorem cert110 : Nat.Prime 7376563 := by norm_num
+
+private theorem cert111 : Nat.Prime 8094811 := by norm_num
+
+private theorem cert112 : Nat.Prime 9446329 := by norm_num
 
 set_option maxRecDepth 10000 in
 theorem prr4 : Nat.Prime 12380161 := by
@@ -1959,71 +1415,19 @@ end OMA.Quadratic19
 
 /- Closing Pratt certificate for the terminal prime in the R13 elliptic certificate. -/
 namespace OMA.Quadratic19.EcppLeaf
-private theorem p2 : Nat.Prime 2 := by decide +kernel
-private theorem p3 : Nat.Prime 3 := by decide +kernel
-private theorem p53 : Nat.Prime 53 := by decide +kernel
-private theorem p23 : Nat.Prime 23 := by decide +kernel
-set_option maxRecDepth 4096 in
-private theorem p277 : Nat.Prime 277 := by
-  apply Pratt.certify 277 5 9 [2,2,3,23] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀q∈([2,2,3,23] : List ℕ), q=2 ∨ q=3 ∨ q=23 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p3
-    · exact p23
-  · decide +kernel
-set_option maxRecDepth 4096 in
-private theorem p29363 : Nat.Prime 29363 := by
-  apply Pratt.certify 29363 2 15 [2,53,277] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀q∈([2,53,277] : List ℕ), q=2 ∨ q=53 ∨ q=277 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p53
-    · exact p277
-  · decide +kernel
-set_option maxRecDepth 4096 in
-private theorem p58727 : Nat.Prime 58727 := by
-  apply Pratt.certify 58727 5 16 [2,29363] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀q∈([2,29363] : List ℕ), q=2 ∨ q=29363 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact p2
-    · exact p29363
-  · decide +kernel
-private theorem p109 : Nat.Prime 109 := by decide +kernel
-private theorem p5 : Nat.Prime 5 := by decide +kernel
-private theorem p11 : Nat.Prime 11 := by decide +kernel
-set_option maxRecDepth 4096 in
-private theorem p2399 : Nat.Prime 2399 := by
-  apply Pratt.certify 2399 11 12 [2,11,109] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀q∈([2,11,109] : List ℕ), q=2 ∨ q=11 ∨ q=109 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p11
-    · exact p109
-  · decide +kernel
-set_option maxRecDepth 4096 in
-private theorem p105557 : Nat.Prime 105557 := by
-  apply Pratt.certify 105557 3 17 [2,2,11,2399] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀q∈([2,2,11,2399] : List ℕ), q=2 ∨ q=11 ∨ q=2399 := by decide +kernel
-    rcases tab q hq with rfl|rfl|rfl
-    · exact p2
-    · exact p11
-    · exact p2399
-  · decide +kernel
-set_option maxRecDepth 4096 in
-private theorem p844457 : Nat.Prime 844457 := by
-  apply Pratt.certify 844457 3 20 [2,2,2,105557] (by decide) (by decide +kernel) (by decide +kernel)
-  · intro q hq
-    have tab : ∀q∈([2,2,2,105557] : List ℕ), q=2 ∨ q=105557 := by decide +kernel
-    rcases tab q hq with rfl|rfl
-    · exact p2
-    · exact p105557
-  · decide +kernel
+private theorem p2 : Nat.Prime 2 := by norm_num
+private theorem p3 : Nat.Prime 3 := by norm_num
+private theorem p53 : Nat.Prime 53 := by norm_num
+private theorem p23 : Nat.Prime 23 := by norm_num
+private theorem p277 : Nat.Prime 277 := by norm_num
+private theorem p29363 : Nat.Prime 29363 := by norm_num
+private theorem p58727 : Nat.Prime 58727 := by norm_num
+private theorem p109 : Nat.Prime 109 := by norm_num
+private theorem p5 : Nat.Prime 5 := by norm_num
+private theorem p11 : Nat.Prime 11 := by norm_num
+private theorem p2399 : Nat.Prime 2399 := by norm_num
+private theorem p105557 : Nat.Prime 105557 := by norm_num
+private theorem p844457 : Nat.Prime 844457 := by norm_num
 set_option maxRecDepth 4096 in
 private theorem p194225111 : Nat.Prime 194225111 := by
   apply Pratt.certify 194225111 11 28 [2,5,23,844457] (by decide) (by decide +kernel) (by decide +kernel)

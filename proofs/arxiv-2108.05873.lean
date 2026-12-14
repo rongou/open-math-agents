@@ -1,5 +1,4 @@
 import OMAStatements.S_arxiv_2108_05873
-import Mathlib
 
 open OMA.S_arxiv_2108_05873
 
@@ -9,17 +8,16 @@ def unitWeight : Weight 1 := ⟨1, 1, one_mul _, one_mul _, by simp⟩
 
 def J : Mat 3 3 := fun i j => if i.val = j.val then (if i.val = 2 then -1 else 1) else 0
 
+theorem jj : J * J = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    norm_num [J, Matrix.mul_apply, Fin.sum_univ_three, Matrix.one_apply] <;> simp (disch := decide)
+
 def middleWeight : Weight 3 where
   form := J
   inverse := J
-  leftInv := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      norm_num [J, Matrix.mul_apply, Fin.sum_univ_three, Matrix.one_apply] <;> simp (disch := decide)
-  rightInv := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      norm_num [J, Matrix.mul_apply, Fin.sum_univ_three, Matrix.one_apply] <;> simp (disch := decide)
+  leftInv := jj
+  rightInv := jj
   hermitian := by
     ext i j
     fin_cases i <;> fin_cases j <;> norm_num [J, Matrix.conjTranspose_apply]
@@ -46,6 +44,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2108_05873.main) := by
         norm_num [adj, unitWeight, middleWeight, J, A, B, X, Y, Matrix.conjTranspose_apply,
           Matrix.mul_apply, Fin.sum_univ_three, Fin.sum_univ_one, Matrix.one_apply] <;> simp (disch := decide)
   have h := ((claim 1 3 1 unitWeight middleWeight unitWeight A B X Y facts.1 facts.2.1).mp facts.2.2).1
-  have bad := congrArg (fun T : Mat 3 1 => T 1 0) h
+  have bad := congrArg (fun T => T 1 0) h
   norm_num [adj, unitWeight, middleWeight, J, A, B, X, Y, Matrix.conjTranspose_apply,
     Matrix.mul_apply, Fin.sum_univ_three, Fin.sum_univ_one, Matrix.one_apply] at bad <;> simp (disch := decide) at bad
+

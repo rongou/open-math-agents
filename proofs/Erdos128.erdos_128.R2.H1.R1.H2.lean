@@ -28,16 +28,16 @@ def pow2 (k : Fin 11) : ℕ :=
   | 6 => 64 | 7 => 128 | 8 => 256 | 9 => 512 | _ => 1024
 
 /-- Bit test using kernel-reduced integer division and mod. -/
-def hasBit (m : ℕ) (k : Fin 11) : Bool :=
+def q72 (m : ℕ) (k : Fin 11) : Bool :=
   (m / pow2 k) % 2 == 1
 
 /-- Test whether an 11-bit mask represents an independent set of `And(4)`. -/
-def isIndepMask (m : ℕ) : Bool :=
+def q49 (m : ℕ) : Bool :=
   (List.finRange 11).all fun i =>
-    !hasBit m i || (!hasBit m (i + 1) && !hasBit m (i + 4) && !hasBit m (i + 7) && !hasBit m (i + 10))
+    !q72 m i || (!q72 m (i + 1) && !q72 m (i + 4) && !q72 m (i + 7) && !q72 m (i + 10))
 
 /-- The 89 bitmasks of independent sets of `And(4)`. -/
-def maskOf (a : Fin 89) : ℕ :=
+def q73 (a : Fin 89) : ℕ :=
   match a.1 with
   | 0 => 0 | 1 => 1 | 2 => 2 | 3 => 4 | 4 => 8 | 5 => 16 | 6 => 32 | 7 => 64 | 8 => 128
   | 9 => 256 | 10 => 512 | 11 => 1024 | 12 => 5 | 13 => 9 | 14 => 33 | 15 => 65 | 16 => 257
@@ -52,7 +52,7 @@ def maskOf (a : Fin 89) : ℕ :=
   | 81 => 585 | 82 => 586 | 83 => 594 | 84 => 658 | 85 => 1170 | 86 => 1172 | 87 => 1188 | _ => 1316
 
 /-- Inverse lookup from an independent-set bitmask to `Fin 89`. -/
-def idxOfMask (m : ℕ) : Fin 89 :=
+def q60 (m : ℕ) : Fin 89 :=
   match m with
   | 0 => 0 | 1 => 1 | 2 => 2 | 4 => 3 | 8 => 4 | 16 => 5 | 32 => 6 | 64 => 7 | 128 => 8
   | 256 => 9 | 512 => 10 | 1024 => 11 | 5 => 12 | 9 => 13 | 33 => 14 | 65 => 15 | 257 => 16
@@ -83,7 +83,7 @@ def sh1 (a : Fin 89) : Fin 89 :=
   | 81 => 85 | 82 => 86 | 83 => 87 | 84 => 88 | 85 => 78 | 86 => 79 | 87 => 80 | _ => 81
 
 /-- `-1` cyclic shift on `Fin 89`. -/
-def invSh1 (a : Fin 89) : Fin 89 :=
+def q74 (a : Fin 89) : Fin 89 :=
   match a.1 with
   | 0 => 0 | 1 => 11 | 2 => 1 | 3 => 2 | 4 => 3 | 5 => 4 | 6 => 5 | 7 => 6 | 8 => 7
   | 9 => 8 | 10 => 9 | 11 => 10 | 12 => 23 | 13 => 28 | 14 => 36 | 15 => 39 | 16 => 43
@@ -98,7 +98,7 @@ def invSh1 (a : Fin 89) : Fin 89 :=
   | 81 => 88 | 82 => 78 | 83 => 79 | 84 => 80 | 85 => 81 | 86 => 82 | 87 => 83 | _ => 84
 
 def sh (k : Fin 11) (a : Fin 89) : Fin 89 := sh1^[k.1] a
-def invSh (k : Fin 11) (a : Fin 89) : Fin 89 := invSh1^[k.1] a
+def invSh (k : Fin 11) (a : Fin 89) : Fin 89 := q74^[k.1] a
 
 /-- Representatives of the 9 `ℤ/11`-orbits on `Fin 89`. -/
 def rep (r : Fin 9) : Fin 89 :=
@@ -154,143 +154,143 @@ def b2z (b : Bool) : ℤ := if b then 1 else 0
 
 /-- Membership predicate for `V'_j = V_j ∪ Orb1(j) ∪ Orb2(j)`. -/
 def inVp (j : Fin 11) (m : ℕ) : Bool :=
-  hasBit m (j + 10) && hasBit m (j + 1) && (hasBit m (j + 4) || hasBit m (j + 7))
+  q72 m (j + 10) && q72 m (j + 1) && (q72 m (j + 4) || q72 m (j + 7))
 
 /-- Necessary condition for a vertex in `S_i` to be adjacent to a vertex in `V'_j`. -/
-def canAdjVp (i j : Fin 11) (m : ℕ) : Bool :=
-  hasBit m i && !hasBit m (j + 10) && !hasBit m (j + 1) && !(hasBit m (j + 4) && hasBit m (j + 7))
+def q64 (i j : Fin 11) (m : ℕ) : Bool :=
+  q72 m i && !q72 m (j + 10) && !q72 m (j + 1) && !(q72 m (j + 4) && q72 m (j + 7))
 
-def d1Pred (i : Fin 11) (d : Bool) (a : Fin 89) : Bool :=
-  canAdjVp i (i + 2 * dir d) (maskOf a)
+def q75 (i : Fin 11) (d : Bool) (a : Fin 89) : Bool :=
+  q64 i (i + 2 * dir d) (q73 a)
 
-def diffPred (i : Fin 11) (d : Bool) (a : Fin 89) : Bool :=
-  canAdjVp i (i + 5 * dir d) (maskOf a) && !canAdjVp i (i + 2 * dir d) (maskOf a)
+def q65 (i : Fin 11) (d : Bool) (a : Fin 89) : Bool :=
+  q64 i (i + 5 * dir d) (q73 a) && !q64 i (i + 2 * dir d) (q73 a)
 
-def gCoeff (k : Fin 11) (a : Fin 89) : ℤ :=
-  14 * b2z (hasBit (maskOf a) k) - 5
+def q76 (k : Fin 11) (a : Fin 89) : ℤ :=
+  14 * b2z (q72 (q73 a) k) - 5
 
 def mTerm (i : Fin 11) (d : Bool) (a b : Fin 89) : ℤ :=
-  let u0a := 1 - 2 * b2z (hasBit (maskOf a) i)
-  let u0b := 1 - 2 * b2z (hasBit (maskOf b) i)
-  let d1a := b2z (d1Pred i d a)
-  let d1b := b2z (d1Pred i d b)
-  let v2a := u0a - 2 * b2z (inVp (i + 2 * dir d) (maskOf a)) + b2z (diffPred i d a)
-  let v2b := u0b - 2 * b2z (inVp (i + 2 * dir d) (maskOf b)) + b2z (diffPred i d b)
+  let u0a := 1 - 2 * b2z (q72 (q73 a) i)
+  let u0b := 1 - 2 * b2z (q72 (q73 b) i)
+  let d1a := b2z (q75 i d a)
+  let d1b := b2z (q75 i d b)
+  let v2a := u0a - 2 * b2z (inVp (i + 2 * dir d) (q73 a)) + b2z (q65 i d a)
+  let v2b := u0b - 2 * b2z (inVp (i + 2 * dir d) (q73 b)) + b2z (q65 i d b)
   50 * (u0a * d1b + d1a * u0b) + 25 * v2a * v2b - 4
 
 def mInt (a b : Fin 89) : ℤ :=
   ∑ i : Fin 11, (mTerm i true a b + mTerm i false a b)
 
 def symLG (a b : Fin 89) : ℤ :=
-  ∑ k : Fin 11, (Lval (invSh k a) * gCoeff k b + gCoeff k a * Lval (invSh k b))
+  ∑ k : Fin 11, (Lval (invSh k a) * q76 k b + q76 k a * Lval (invSh k b))
 
-def certMat (a b : Fin 89) : ℤ :=
+def q68 (a b : Fin 89) : ℤ :=
   20 * mInt a b + symLG a b
 
 /- Finite decidable checks on `Fin 89` and `Fin 2048`. -/
 
-lemma Lval_nonneg (a : Fin 89) : 0 ≤ Lval a := by
+lemma q50 (a : Fin 89) : 0 ≤ Lval a := by
   revert a; decide
 
-lemma maskOf_idxOfMask_chunk (q : Fin 32) (r : Fin 64) :
-    isIndepMask (64 * q.1 + r.1) = true →
-      maskOf (idxOfMask (64 * q.1 + r.1)) = 64 * q.1 + r.1 := by
+lemma q2 (q : Fin 32) (r : Fin 64) :
+    q49 (64 * q.1 + r.1) = true →
+      q73 (q60 (64 * q.1 + r.1)) = 64 * q.1 + r.1 := by
   fin_cases q <;> (revert r; decide)
 
-lemma maskOf_idxOfMask (m : ℕ) (hm : m < 2048) :
-    isIndepMask m = true → maskOf (idxOfMask m) = m := by
+lemma q23 (m : ℕ) (hm : m < 2048) :
+    q49 m = true → q73 (q60 m) = m := by
   have hdiv : 64 * (m / 64) + m % 64 = m := Nat.div_add_mod m 64
   have hq : m / 64 < 32 := by omega
   have hr : m % 64 < 64 := Nat.mod_lt m (by decide)
   intro h
-  have hchk := maskOf_idxOfMask_chunk ⟨m / 64, hq⟩ ⟨m % 64, hr⟩ (by simpa [hdiv] using h)
+  have hchk := q2 ⟨m / 64, hq⟩ ⟨m % 64, hr⟩ (by simpa [hdiv] using h)
   simpa [hdiv] using hchk
 
-lemma invSh1_sh1 (a : Fin 89) : invSh1 (sh1 a) = a := by
+lemma q56 (a : Fin 89) : q74 (sh1 a) = a := by
   revert a; decide
 
-lemma sh1_invSh1 (a : Fin 89) : sh1 (invSh1 a) = a := by
+lemma q57 (a : Fin 89) : sh1 (q74 a) = a := by
   revert a; decide
 
-lemma sh1_iter_11 (a : Fin 89) : sh1^[11] a = a := by
+lemma q51 (a : Fin 89) : sh1^[11] a = a := by
   revert a; decide
 
-lemma invSh1_iter_11 (a : Fin 89) : invSh1^[11] a = a := by
+lemma q33 (a : Fin 89) : q74^[11] a = a := by
   revert a; decide
 
-lemma hasBit_sh1 (a : Fin 89) (k : Fin 11) :
-    hasBit (maskOf (sh1 a)) (k + 1) = hasBit (maskOf a) k := by
+lemma q58 (a : Fin 89) (k : Fin 11) :
+    q72 (q73 (sh1 a)) (k + 1) = q72 (q73 a) k := by
   revert a k; decide
 
-lemma sh_orb (a : Fin 89) : sh (orbSh a) (rep (orbId a)) = a := by
+lemma q77 (a : Fin 89) : sh (orbSh a) (rep (orbId a)) = a := by
   revert a; decide
 
-lemma size_cert_true (a : Fin 89) :
-    (∑ m : Fin 7, gCoeff (Fin.ofNat 11 m.1) a) ≤
-    7 * (2 * (b2z (hasBit (maskOf a) 0) + b2z (inVp 2 (maskOf a)) + b2z (inVp 5 (maskOf a))) - 1) := by
+lemma q34 (a : Fin 89) :
+    (∑ m : Fin 7, q76 (Fin.ofNat 11 m.1) a) ≤
+    7 * (2 * (b2z (q72 (q73 a) 0) + b2z (inVp 2 (q73 a)) + b2z (inVp 5 (q73 a))) - 1) := by
   revert a; decide
 
-lemma size_cert_false (a : Fin 89) :
-    (∑ m : Fin 7, gCoeff (Fin.ofNat 11 m.1 * 10) a) ≤
-    7 * (2 * (b2z (hasBit (maskOf a) 0) + b2z (inVp 9 (maskOf a)) + b2z (inVp 6 (maskOf a))) - 1) := by
+lemma q26 (a : Fin 89) :
+    (∑ m : Fin 7, q76 (Fin.ofNat 11 m.1 * 10) a) ≤
+    7 * (2 * (b2z (q72 (q73 a) 0) + b2z (inVp 9 (q73 a)) + b2z (inVp 6 (q73 a))) - 1) := by
   revert a; decide
 
-lemma certMat_rep_0 (b : Fin 89) : certMat (rep 0) b ≤ 0 := by revert b; decide
-lemma certMat_rep_1 (b : Fin 89) : certMat (rep 1) b ≤ 0 := by revert b; decide
-lemma certMat_rep_2 (b : Fin 89) : certMat (rep 2) b ≤ 0 := by revert b; decide
-lemma certMat_rep_3 (b : Fin 89) : certMat (rep 3) b ≤ 0 := by revert b; decide
-lemma certMat_rep_4 (b : Fin 89) : certMat (rep 4) b ≤ 0 := by revert b; decide
-lemma certMat_rep_5 (b : Fin 89) : certMat (rep 5) b ≤ 0 := by revert b; decide
-lemma certMat_rep_6 (b : Fin 89) : certMat (rep 6) b ≤ 0 := by revert b; decide
-lemma certMat_rep_7 (b : Fin 89) : certMat (rep 7) b ≤ 0 := by revert b; decide
-lemma certMat_rep_8 (b : Fin 89) : certMat (rep 8) b ≤ 0 := by revert b; decide
+lemma q38 (b : Fin 89) : q68 (rep 0) b ≤ 0 := by revert b; decide
+lemma q39 (b : Fin 89) : q68 (rep 1) b ≤ 0 := by revert b; decide
+lemma q40 (b : Fin 89) : q68 (rep 2) b ≤ 0 := by revert b; decide
+lemma q41 (b : Fin 89) : q68 (rep 3) b ≤ 0 := by revert b; decide
+lemma q42 (b : Fin 89) : q68 (rep 4) b ≤ 0 := by revert b; decide
+lemma q43 (b : Fin 89) : q68 (rep 5) b ≤ 0 := by revert b; decide
+lemma q44 (b : Fin 89) : q68 (rep 6) b ≤ 0 := by revert b; decide
+lemma q45 (b : Fin 89) : q68 (rep 7) b ≤ 0 := by revert b; decide
+lemma q46 (b : Fin 89) : q68 (rep 8) b ≤ 0 := by revert b; decide
 
-lemma certMat_rep (r : Fin 9) (b : Fin 89) : certMat (rep r) b ≤ 0 := by
+lemma q52 (r : Fin 9) (b : Fin 89) : q68 (rep r) b ≤ 0 := by
   fin_cases r
-  · exact certMat_rep_0 b
-  · exact certMat_rep_1 b
-  · exact certMat_rep_2 b
-  · exact certMat_rep_3 b
-  · exact certMat_rep_4 b
-  · exact certMat_rep_5 b
-  · exact certMat_rep_6 b
-  · exact certMat_rep_7 b
-  · exact certMat_rep_8 b
+  · exact q38 b
+  · exact q39 b
+  · exact q40 b
+  · exact q41 b
+  · exact q42 b
+  · exact q43 b
+  · exact q44 b
+  · exact q45 b
+  · exact q46 b
 
-/- `ℤ/11`-invariance of `certMat` and `size_cert`. -/
+/- `ℤ/11`-invariance of `q68` and `size_cert`. -/
 
-lemma fin11_ofNat_succ (n : ℕ) : Fin.ofNat 11 (n + 1) = Fin.ofNat 11 n + 1 := by
+lemma q24 (n : ℕ) : Fin.ofNat 11 (n + 1) = Fin.ofNat 11 n + 1 := by
   apply Fin.ext
   change (n + 1) % 11 = (n % 11 + 1 % 11) % 11
   rw [Nat.add_mod]
 
-lemma fin11_ofNat_self (s : Fin 11) : Fin.ofNat 11 s.1 = s := by
+lemma q25 (s : Fin 11) : Fin.ofNat 11 s.1 = s := by
   apply Fin.ext
   exact Nat.mod_eq_of_lt s.2
 
-lemma hasBit_sh1_iter (n : ℕ) (a : Fin 89) (k : Fin 11) :
-    hasBit (maskOf (sh1^[n] a)) (k + Fin.ofNat 11 n) = hasBit (maskOf a) k := by
+lemma q27 (n : ℕ) (a : Fin 89) (k : Fin 11) :
+    q72 (q73 (sh1^[n] a)) (k + Fin.ofNat 11 n) = q72 (q73 a) k := by
   induction n generalizing k with
   | zero => simp
   | succ n ih =>
-    rw [Function.iterate_succ_apply', fin11_ofNat_succ, ← add_assoc, hasBit_sh1]
+    rw [Function.iterate_succ_apply', q24, ← add_assoc, q58]
     exact ih k
 
-lemma hasBit_sh (s : Fin 11) (a : Fin 89) (k : Fin 11) :
-    hasBit (maskOf (sh s a)) (k + s) = hasBit (maskOf a) k := by
-  have h := hasBit_sh1_iter s.1 a k
-  rwa [fin11_ofNat_self] at h
+lemma q61 (s : Fin 11) (a : Fin 89) (k : Fin 11) :
+    q72 (q73 (sh s a)) (k + s) = q72 (q73 a) k := by
+  have h := q27 s.1 a k
+  rwa [q25] at h
 
-lemma invSh1_iter_sh1_iter (m n : ℕ) (a : Fin 89) :
-    invSh1^[m] (sh1^[n] a) =
-      if n ≤ m then invSh1^[m - n] a else sh1^[n - m] a := by
+lemma q4 (m n : ℕ) (a : Fin 89) :
+    q74^[m] (sh1^[n] a) =
+      if n ≤ m then q74^[m - n] a else sh1^[n - m] a := by
   induction n generalizing m with
   | zero => simp
   | succ n ih =>
     cases m with
     | zero => simp
     | succ m =>
-      rw [Function.iterate_succ_apply, Function.iterate_succ_apply', invSh1_sh1, ih m]
+      rw [Function.iterate_succ_apply, Function.iterate_succ_apply', q56, ih m]
       by_cases h : n ≤ m
       · have h' : n + 1 ≤ m + 1 := by omega
         simp [h, h', Nat.succ_sub_succ]
@@ -305,127 +305,127 @@ lemma sh_iter_mod (n : ℕ) (a : Fin 89) : sh1^[n] a = sh1^[n % 11] a := by
   induction q generalizing x with
   | zero => simp
   | succ q ih =>
-    rw [Nat.mul_succ, Function.iterate_add_apply, sh1_iter_11, ih]
+    rw [Nat.mul_succ, Function.iterate_add_apply, q51, ih]
 
-lemma invSh_iter_mod (n : ℕ) (a : Fin 89) : invSh1^[n] a = invSh1^[n % 11] a := by
+lemma q35 (n : ℕ) (a : Fin 89) : q74^[n] a = q74^[n % 11] a := by
   have hdiv : n = n % 11 + 11 * (n / 11) := (Nat.mod_add_div n 11).symm
   conv_lhs => rw [hdiv, Function.iterate_add_apply]
-  suffices h : ∀ q (x : Fin 89), invSh1^[11 * q] x = x by rw [h]
+  suffices h : ∀ q (x : Fin 89), q74^[11 * q] x = x by rw [h]
   intro q x
   induction q generalizing x with
   | zero => simp
   | succ q ih =>
-    rw [Nat.mul_succ, Function.iterate_add_apply, invSh1_iter_11, ih]
+    rw [Nat.mul_succ, Function.iterate_add_apply, q33, ih]
 
-lemma sh_invSh_cancel (s : Fin 11) (a : Fin 89) : sh s (invSh s a) = a := by
-  have h : ∀ n (x : Fin 89), sh1^[n] (invSh1^[n] x) = x := by
+lemma q28 (s : Fin 11) (a : Fin 89) : sh s (invSh s a) = a := by
+  have h : ∀ n (x : Fin 89), sh1^[n] (q74^[n] x) = x := by
     intro n x
     induction n generalizing x with
     | zero => simp
     | succ n ih =>
-      rw [Function.iterate_succ_apply, Function.iterate_succ_apply', sh1_invSh1, ih]
+      rw [Function.iterate_succ_apply, Function.iterate_succ_apply', q57, ih]
   exact h s.1 a
 
-lemma invSh_add_sh (k s : Fin 11) (a : Fin 89) :
+lemma q48 (k s : Fin 11) (a : Fin 89) :
     invSh (k + s) (sh s a) = invSh k a := by
   unfold invSh sh
   have h1 : (k + s).1 = (k.1 + s.1) % 11 := rfl
-  rw [h1, ← invSh_iter_mod (k.1 + s.1), invSh1_iter_sh1_iter]
+  rw [h1, ← q35 (k.1 + s.1), q4]
   simp
 
-lemma inVp_sh (s j : Fin 11) (a : Fin 89) :
-    inVp (j + s) (maskOf (sh s a)) = inVp j (maskOf a) := by
+lemma q69 (s j : Fin 11) (a : Fin 89) :
+    inVp (j + s) (q73 (sh s a)) = inVp j (q73 a) := by
   unfold inVp
   rw [add_right_comm j s 10, add_right_comm j s 1, add_right_comm j s 4, add_right_comm j s 7,
-    hasBit_sh, hasBit_sh, hasBit_sh, hasBit_sh]
+    q61, q61, q61, q61]
 
-lemma canAdjVp_sh (s i j : Fin 11) (a : Fin 89) :
-    canAdjVp (i + s) (j + s) (maskOf (sh s a)) = canAdjVp i j (maskOf a) := by
-  unfold canAdjVp
+lemma q53 (s i j : Fin 11) (a : Fin 89) :
+    q64 (i + s) (j + s) (q73 (sh s a)) = q64 i j (q73 a) := by
+  unfold q64
   rw [add_right_comm j s 10, add_right_comm j s 1, add_right_comm j s 4, add_right_comm j s 7,
-    hasBit_sh, hasBit_sh, hasBit_sh, hasBit_sh, hasBit_sh]
+    q61, q61, q61, q61, q61]
 
-lemma d1Pred_sh (s i : Fin 11) (d : Bool) (a : Fin 89) :
-    d1Pred (i + s) d (sh s a) = d1Pred i d a := by
-  unfold d1Pred
-  rw [add_right_comm i s (2 * dir d), canAdjVp_sh]
+lemma q62 (s i : Fin 11) (d : Bool) (a : Fin 89) :
+    q75 (i + s) d (sh s a) = q75 i d a := by
+  unfold q75
+  rw [add_right_comm i s (2 * dir d), q53]
 
-lemma diffPred_sh (s i : Fin 11) (d : Bool) (a : Fin 89) :
-    diffPred (i + s) d (sh s a) = diffPred i d a := by
-  unfold diffPred
-  rw [add_right_comm i s (5 * dir d), add_right_comm i s (2 * dir d), canAdjVp_sh, canAdjVp_sh]
+lemma q54 (s i : Fin 11) (d : Bool) (a : Fin 89) :
+    q65 (i + s) d (sh s a) = q65 i d a := by
+  unfold q65
+  rw [add_right_comm i s (5 * dir d), add_right_comm i s (2 * dir d), q53, q53]
 
-lemma gCoeff_sh (s k : Fin 11) (a : Fin 89) :
-    gCoeff (k + s) (sh s a) = gCoeff k a := by
-  unfold gCoeff
-  rw [hasBit_sh]
+lemma q63 (s k : Fin 11) (a : Fin 89) :
+    q76 (k + s) (sh s a) = q76 k a := by
+  unfold q76
+  rw [q61]
 
-lemma mTerm_sh (s i : Fin 11) (d : Bool) (a b : Fin 89) :
+lemma q66 (s i : Fin 11) (d : Bool) (a b : Fin 89) :
     mTerm (i + s) d (sh s a) (sh s b) = mTerm i d a b := by
   unfold mTerm
   rw [add_right_comm i s (2 * dir d)]
-  simp only [hasBit_sh, d1Pred_sh, diffPred_sh, inVp_sh]
+  simp only [q61, q62, q54, q69]
 
-lemma mInt_sh (s : Fin 11) (a b : Fin 89) :
+lemma q70 (s : Fin 11) (a b : Fin 89) :
     mInt (sh s a) (sh s b) = mInt a b := by
   unfold mInt
   symm
   refine Fintype.sum_equiv (Equiv.addRight s) _ _ fun i => ?_
   change mTerm i true a b + mTerm i false a b =
     mTerm (i + s) true (sh s a) (sh s b) + mTerm (i + s) false (sh s a) (sh s b)
-  rw [mTerm_sh, mTerm_sh]
+  rw [q66, q66]
 
-lemma symLG_sh (s : Fin 11) (a b : Fin 89) :
+lemma q67 (s : Fin 11) (a b : Fin 89) :
     symLG (sh s a) (sh s b) = symLG a b := by
   unfold symLG
   symm
   refine Fintype.sum_equiv (Equiv.addRight s) _ _ fun k => ?_
-  change Lval (invSh k a) * gCoeff k b + gCoeff k a * Lval (invSh k b) =
-    Lval (invSh (k + s) (sh s a)) * gCoeff (k + s) (sh s b) +
-      gCoeff (k + s) (sh s a) * Lval (invSh (k + s) (sh s b))
-  rw [invSh_add_sh, invSh_add_sh, gCoeff_sh, gCoeff_sh]
+  change Lval (invSh k a) * q76 k b + q76 k a * Lval (invSh k b) =
+    Lval (invSh (k + s) (sh s a)) * q76 (k + s) (sh s b) +
+      q76 (k + s) (sh s a) * Lval (invSh (k + s) (sh s b))
+  rw [q48, q48, q63, q63]
 
-lemma certMat_sh (s : Fin 11) (a b : Fin 89) :
-    certMat (sh s a) (sh s b) = certMat a b := by
-  unfold certMat
-  rw [mInt_sh, symLG_sh]
+lemma q59 (s : Fin 11) (a b : Fin 89) :
+    q68 (sh s a) (sh s b) = q68 a b := by
+  unfold q68
+  rw [q70, q67]
 
-lemma certMat_nonpos (a b : Fin 89) : certMat a b ≤ 0 := by
-  have ha : sh (orbSh a) (rep (orbId a)) = a := sh_orb a
-  have hb : sh (orbSh a) (invSh (orbSh a) b) = b := sh_invSh_cancel (orbSh a) b
-  rw [← ha, ← hb, certMat_sh]
-  exact certMat_rep (orbId a) (invSh (orbSh a) b)
+lemma q36 (a b : Fin 89) : q68 a b ≤ 0 := by
+  have ha : sh (orbSh a) (rep (orbId a)) = a := q77 a
+  have hb : sh (orbSh a) (invSh (orbSh a) b) = b := q28 (orbSh a) b
+  rw [← ha, ← hb, q59]
+  exact q52 (orbId a) (invSh (orbSh a) b)
 
-lemma size_cert_all (i : Fin 11) (d : Bool) (a : Fin 89) :
-    (∑ m : Fin 7, gCoeff (i + Fin.ofNat 11 m.1 * dir d) a) ≤
-    7 * (2 * (b2z (hasBit (maskOf a) i) +
-      b2z (inVp (i + 2 * dir d) (maskOf a)) +
-      b2z (inVp (i + 5 * dir d) (maskOf a))) - 1) := by
+lemma q47 (i : Fin 11) (d : Bool) (a : Fin 89) :
+    (∑ m : Fin 7, q76 (i + Fin.ofNat 11 m.1 * dir d) a) ≤
+    7 * (2 * (b2z (q72 (q73 a) i) +
+      b2z (inVp (i + 2 * dir d) (q73 a)) +
+      b2z (inVp (i + 5 * dir d) (q73 a))) - 1) := by
   set a0 := invSh i a
-  have ha : sh i a0 = a := sh_invSh_cancel i a
+  have ha : sh i a0 = a := q28 i a
   rw [← ha]
-  have hsum : (∑ m : Fin 7, gCoeff (i + Fin.ofNat 11 m.1 * dir d) (sh i a0)) =
-      ∑ m : Fin 7, gCoeff (Fin.ofNat 11 m.1 * dir d) a0 := by
+  have hsum : (∑ m : Fin 7, q76 (i + Fin.ofNat 11 m.1 * dir d) (sh i a0)) =
+      ∑ m : Fin 7, q76 (Fin.ofNat 11 m.1 * dir d) a0 := by
     refine Finset.sum_congr rfl fun m _ => ?_
-    rw [add_comm i, gCoeff_sh]
+    rw [add_comm i, q63]
   rw [hsum]
-  have hb0 : hasBit (maskOf (sh i a0)) i = hasBit (maskOf a0) 0 := by
-    simpa using hasBit_sh i a0 0
-  have hb1 : inVp (i + 2 * dir d) (maskOf (sh i a0)) = inVp (2 * dir d) (maskOf a0) := by
-    rw [add_comm i, inVp_sh]
-  have hb2 : inVp (i + 5 * dir d) (maskOf (sh i a0)) = inVp (5 * dir d) (maskOf a0) := by
-    rw [add_comm i, inVp_sh]
+  have hb0 : q72 (q73 (sh i a0)) i = q72 (q73 a0) 0 := by
+    simpa using q61 i a0 0
+  have hb1 : inVp (i + 2 * dir d) (q73 (sh i a0)) = inVp (2 * dir d) (q73 a0) := by
+    rw [add_comm i, q69]
+  have hb2 : inVp (i + 5 * dir d) (q73 (sh i a0)) = inVp (5 * dir d) (q73 a0) := by
+    rw [add_comm i, q69]
   rw [hb0, hb1, hb2]
   cases d
-  · simpa [dir] using size_cert_false a0
-  · simpa [dir] using size_cert_true a0
+  · simpa [dir] using q26 a0
+  · simpa [dir] using q34 a0
 
 /- Binary mask decoding on `Fin 11`. -/
 
-lemma pow2_eq (k : Fin 11) : pow2 k = 2 ^ k.1 := by
+lemma q71 (k : Fin 11) : pow2 k = 2 ^ k.1 := by
   fin_cases k <;> rfl
 
-lemma sum_pow2_lt (f : Fin 11 → Bool) :
+lemma q55 (f : Fin 11 → Bool) :
     (∑ k : Fin 11, if f k then pow2 k else 0) < 2048 := by
   have hle : (∑ k : Fin 11, if f k then pow2 k else 0) ≤ ∑ k : Fin 11, pow2 k := by
     refine Finset.sum_le_sum fun k _ => ?_
@@ -433,12 +433,12 @@ lemma sum_pow2_lt (f : Fin 11 → Bool) :
   have hsum : (∑ k : Fin 11, pow2 k) = 2047 := by decide
   omega
 
-lemma sum_pow2_lo_lt (k : Fin 11) :
+lemma q37 (k : Fin 11) :
     (∑ j ∈ Finset.univ.filter (fun j : Fin 11 => j.1 < k.1), pow2 j) < pow2 k := by
   revert k; decide
 
-lemma hasBit_sum_pow2 (f : Fin 11 → Bool) (k : Fin 11) :
-    hasBit (∑ j : Fin 11, if f j then pow2 j else 0) k = f k := by
+lemma q29 (f : Fin 11 → Bool) (k : Fin 11) :
+    q72 (∑ j : Fin 11, if f j then pow2 j else 0) k = f k := by
   let g : Fin 11 → ℕ := fun j => if f j then pow2 j else 0
   let lo : Finset (Fin 11) := Finset.univ.filter fun j => j.1 < k.1
   let hi : Finset (Fin 11) := Finset.univ.filter fun j => k.1 < j.1
@@ -463,21 +463,21 @@ lemma hasBit_sum_pow2 (f : Fin 11 → Bool) (k : Fin 11) :
   have hlo : ∑ j ∈ lo, g j < pow2 k := by
     have hle : ∑ j ∈ lo, g j ≤ ∑ j ∈ lo, pow2 j :=
       Finset.sum_le_sum fun j _ => by dsimp [g]; cases f j <;> simp
-    exact lt_of_le_of_lt hle (sum_pow2_lo_lt k)
+    exact lt_of_le_of_lt hle (q37 k)
   have hhi : 2 * pow2 k ∣ ∑ j ∈ hi, g j := by
     refine Finset.dvd_sum fun j hj => ?_
     simp only [hi, Finset.mem_filter, Finset.mem_univ, true_and] at hj
     dsimp [g]
     cases f j
     · simp
-    · rw [if_pos rfl, pow2_eq, pow2_eq]
+    · rw [if_pos rfl, q71, q71]
       have hpow : 2 ^ (k.1 + 1) ∣ 2 ^ j.1 := Nat.pow_dvd_pow 2 (by omega)
       simpa [pow_succ, mul_comm] using hpow
   obtain ⟨q, hq⟩ := hhi
-  have hpos : 0 < pow2 k := by rw [pow2_eq]; positivity
+  have hpos : 0 < pow2 k := by rw [q71]; positivity
   rw [show (∑ j : Fin 11, if f j then pow2 j else 0) = (∑ j ∈ lo, g j) + g k + 2 * pow2 k * q from by
     rw [← hq]; exact hsplit]
-  unfold hasBit
+  unfold q72
   have hdiv : ((∑ j ∈ lo, g j) + g k + 2 * pow2 k * q) / pow2 k =
       (if f k then 1 else 0) + 2 * q := by
     have h1 : (∑ j ∈ lo, g j) + g k + 2 * pow2 k * q =
@@ -489,7 +489,7 @@ lemma hasBit_sum_pow2 (f : Fin 11 → Bool) (k : Fin 11) :
 
 /- Elementary bipartite edge count bound. -/
 
-lemma induce_edgeSet_ncard_le {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+lemma q1 {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (A T1 T2 D1 D2 : Finset V)
     (hA_ind : ∀ u ∈ A, ∀ v ∈ A, ¬ G.Adj u v)
     (hT_ind : ∀ u ∈ T1 ∪ T2, ∀ v ∈ T1 ∪ T2, ¬ G.Adj u v)
@@ -546,46 +546,46 @@ lemma induce_edgeSet_ncard_le {V : Type} [Fintype V] [DecidableEq V] (G : Simple
 
 /- Arithmetic helpers on `Fin 11`. -/
 
-lemma fin11_j1_add1_false (i : Fin 11) : i + 2 * dir false + 1 = i + 10 := by
+lemma q7 (i : Fin 11) : i + 2 * dir false + 1 = i + 10 := by
   fin_cases i <;> decide
-lemma fin11_j1_add10_true (i : Fin 11) : i + 2 * dir true + 10 = i + 1 := by
+lemma q8 (i : Fin 11) : i + 2 * dir true + 10 = i + 1 := by
   fin_cases i <;> decide
-lemma fin11_j2_add1_false (i : Fin 11) : i + 5 * dir false + 1 = i + 7 := by
+lemma q9 (i : Fin 11) : i + 5 * dir false + 1 = i + 7 := by
   fin_cases i <;> decide
-lemma fin11_j2_add10_true (i : Fin 11) : i + 5 * dir true + 10 = i + 4 := by
+lemma q10 (i : Fin 11) : i + 5 * dir true + 10 = i + 4 := by
   fin_cases i <;> decide
-lemma fin11_j1_add10_false (i : Fin 11) : i + 2 * dir false + 10 = i + 8 := by
+lemma q5 (i : Fin 11) : i + 2 * dir false + 10 = i + 8 := by
   fin_cases i <;> decide
-lemma fin11_j1_add1_true (i : Fin 11) : i + 2 * dir true + 1 = i + 3 := by
+lemma q15 (i : Fin 11) : i + 2 * dir true + 1 = i + 3 := by
   fin_cases i <;> decide
-lemma fin11_j2_add10_false (i : Fin 11) : i + 5 * dir false + 10 = i + 5 := by
+lemma q6 (i : Fin 11) : i + 5 * dir false + 10 = i + 5 := by
   fin_cases i <;> decide
-lemma fin11_j2_add4_false (i : Fin 11) : i + 5 * dir false + 4 = i + 10 := by
+lemma q11 (i : Fin 11) : i + 5 * dir false + 4 = i + 10 := by
   fin_cases i <;> decide
-lemma fin11_j1_add4_false (i : Fin 11) : i + 2 * dir false + 4 = i + 2 := by
+lemma q12 (i : Fin 11) : i + 2 * dir false + 4 = i + 2 := by
   fin_cases i <;> decide
-lemma fin11_j2_add7_false (i : Fin 11) : i + 5 * dir false + 7 = i + 2 := by
+lemma q13 (i : Fin 11) : i + 5 * dir false + 7 = i + 2 := by
   fin_cases i <;> decide
-lemma fin11_j1_add7_false (i : Fin 11) : i + 2 * dir false + 7 = i + 5 := by
+lemma q14 (i : Fin 11) : i + 2 * dir false + 7 = i + 5 := by
   fin_cases i <;> decide
-lemma fin11_j2_add1_true (i : Fin 11) : i + 5 * dir true + 1 = i + 6 := by
+lemma q16 (i : Fin 11) : i + 5 * dir true + 1 = i + 6 := by
   fin_cases i <;> decide
-lemma fin11_j1_add4_true (i : Fin 11) : i + 2 * dir true + 4 = i + 6 := by
+lemma q17 (i : Fin 11) : i + 2 * dir true + 4 = i + 6 := by
   fin_cases i <;> decide
-lemma fin11_j1_add7_true (i : Fin 11) : i + 2 * dir true + 7 = i + 9 := by
+lemma q18 (i : Fin 11) : i + 2 * dir true + 7 = i + 9 := by
   fin_cases i <;> decide
-lemma fin11_j2_add4_true (i : Fin 11) : i + 5 * dir true + 4 = i + 9 := by
+lemma q19 (i : Fin 11) : i + 5 * dir true + 4 = i + 9 := by
   fin_cases i <;> decide
-lemma fin11_j2_add7_true (i : Fin 11) : i + 5 * dir true + 7 = i + 1 := by
+lemma q20 (i : Fin 11) : i + 5 * dir true + 7 = i + 1 := by
   fin_cases i <;> decide
-lemma fin11_add7_add1 (i : Fin 11) : i + 8 = (i + 7) + 1 := by
+lemma q30 (i : Fin 11) : i + 8 = (i + 7) + 1 := by
   fin_cases i <;> decide
-lemma fin11_add3_add1 (i : Fin 11) : i + 4 = (i + 3) + 1 := by
+lemma q31 (i : Fin 11) : i + 4 = (i + 3) + 1 := by
   fin_cases i <;> decide
 
 /- Graph classification and helper lemmas for the Band `And(4)` subcase. -/
 
-lemma no_tri_of_cliqueFree3 {V : Type} {G : SimpleGraph V} (hTF : G.CliqueFree 3)
+lemma q3 {V : Type} {G : SimpleGraph V} (hTF : G.CliqueFree 3)
     {u v w : V} (huv : G.Adj u v) (hvw : G.Adj v w) (huw : G.Adj u w) : False := by
   classical
   have hcl : G.IsNClique 3 ({u, v, w} : Finset V) := by
@@ -610,7 +610,7 @@ lemma no_tri_of_cliqueFree3 {V : Type} {G : SimpleGraph V} (hTF : G.CliqueFree 3
       · simp [hne1, hne2]
   exact hTF {u, v, w} hcl
 
-lemma card_filter_vType {V : Type} [Fintype V] [DecidableEq V] (vType : V → Fin 89)
+lemma q22 {V : Type} [Fintype V] [DecidableEq V] (vType : V → Fin 89)
     (P : Fin 89 → Bool) :
     ((Finset.univ.filter fun v : V => P (vType v) = true).card : ℤ) =
     ∑ a : Fin 89, b2z (P a) * ((Finset.univ.filter fun v : V => vType v = a).card : ℤ) := by
@@ -640,22 +640,22 @@ lemma card_filter_vType {V : Type} [Fintype V] [DecidableEq V] (vType : V → Fi
       rintro rfl; exact hPa
     rw [hfull]; simp [b2z]
 
-lemma pair_quad_bound {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+lemma q32 {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     (hTF : G.CliqueFree 3)
     (h50 : ∀ V' : Set V, 2 * V'.ncard + 1 ≥ Fintype.card V →
       50 * (G.induce V').edgeSet.ncard > Fintype.card V ^ 2)
     (φ : Fin 11 → V)
     (hφ : ∀ i j : Fin 11, (j = i + 1 ∨ j = i + 4 ∨ j = i + 7 ∨ j = i + 10) → G.Adj (φ i) (φ j))
     (vType : V → Fin 89)
-    (hadj_iff : ∀ (v : V) (k : Fin 11), G.Adj (φ k) v ↔ hasBit (maskOf (vType v)) k = true)
+    (hadj_iff : ∀ (v : V) (k : Fin 11), G.Adj (φ k) v ↔ q72 (q73 (vType v)) k = true)
     (hg_nonneg : ∀ k : Fin 11,
-      0 ≤ ∑ a : Fin 89, gCoeff k a * ((Finset.univ.filter fun v : V => vType v = a).card : ℤ))
+      0 ≤ ∑ a : Fin 89, q76 k a * ((Finset.univ.filter fun v : V => vType v = a).card : ℤ))
     (i : Fin 11) (d : Bool) :
     let n := Fintype.card V
-    let S := Finset.univ.filter fun v : V => hasBit (maskOf (vType v)) i = true
-    let Vp1 := Finset.univ.filter fun v : V => inVp (i + 2 * dir d) (maskOf (vType v)) = true
-    let D1 := Finset.univ.filter fun v : V => d1Pred i d (vType v) = true
-    let DIFF := Finset.univ.filter fun v : V => diffPred i d (vType v) = true
+    let S := Finset.univ.filter fun v : V => q72 (q73 (vType v)) i = true
+    let Vp1 := Finset.univ.filter fun v : V => inVp (i + 2 * dir d) (q73 (vType v)) = true
+    let D1 := Finset.univ.filter fun v : V => q75 i d (vType v) = true
+    let DIFF := Finset.univ.filter fun v : V => q65 i d (vType v) = true
     4 * (n : ℤ) ^ 2 <
       100 * ((n : ℤ) - 2 * (S.card : ℤ)) * (D1.card : ℤ) +
       25 * ((n : ℤ) - 2 * (S.card : ℤ) - 2 * (Vp1.card : ℤ) + (DIFF.card : ℤ)) ^ 2 := by
@@ -664,21 +664,21 @@ lemma pair_quad_bound {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
   set n : ℕ := Fintype.card V
   set j1 : Fin 11 := i + 2 * dir d
   set j2 : Fin 11 := i + 5 * dir d
-  set S : Finset V := Finset.univ.filter fun v => hasBit (maskOf (vType v)) i = true
-  set Vp1 : Finset V := Finset.univ.filter fun v => inVp j1 (maskOf (vType v)) = true
-  set Vp2 : Finset V := Finset.univ.filter fun v => inVp j2 (maskOf (vType v)) = true
-  set D1 : Finset V := Finset.univ.filter fun v => d1Pred i d (vType v) = true
-  set DIFF : Finset V := Finset.univ.filter fun v => diffPred i d (vType v) = true
-  set D2 : Finset V := Finset.univ.filter fun v => canAdjVp i j2 (maskOf (vType v)) = true
+  set S : Finset V := Finset.univ.filter fun v => q72 (q73 (vType v)) i = true
+  set Vp1 : Finset V := Finset.univ.filter fun v => inVp j1 (q73 (vType v)) = true
+  set Vp2 : Finset V := Finset.univ.filter fun v => inVp j2 (q73 (vType v)) = true
+  set D1 : Finset V := Finset.univ.filter fun v => q75 i d (vType v) = true
+  set DIFF : Finset V := Finset.univ.filter fun v => q65 i d (vType v) = true
+  set D2 : Finset V := Finset.univ.filter fun v => q64 i j2 (q73 (vType v)) = true
   let x : Fin 89 → ℤ := fun a => ((Finset.univ.filter fun v : V => vType v = a).card : ℤ)
   have hx_nonneg : ∀ a : Fin 89, 0 ≤ x a := fun a => Nat.cast_nonneg _
   have hn_sum : (n : ℤ) = ∑ a : Fin 89, x a := by
-    simpa [n, b2z, x] using card_filter_vType vType (fun _ => true)
+    simpa [n, b2z, x] using q22 vType (fun _ => true)
   -- `S` is independent and has `2 * |S| + 1 < n`.
   have hS_ind : ∀ u ∈ S, ∀ v ∈ S, ¬ G.Adj u v := by
     intro u hu v hv huv
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hu hv
-    exact no_tri_of_cliqueFree3 hTF ((hadj_iff u i).mpr hu) huv ((hadj_iff v i).mpr hv)
+    exact q3 hTF ((hadj_iff u i).mpr hu) huv ((hadj_iff v i).mpr hv)
   have hS_small : 2 * S.card + 1 < n := by
     by_contra! hge
     have h50i := h50 (S : Set V) (by rw [Set.ncard_coe_finset]; exact hge)
@@ -699,11 +699,11 @@ lemma pair_quad_bound {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     have hvi : G.Adj (φ i) v := (hadj_iff v i).mpr hv1
     cases d
     · have hvj : G.Adj (φ (i + 10)) v := by
-        rw [← fin11_j1_add1_false i]; exact (hadj_iff v _).mpr hv2.1.2
-      exact no_tri_of_cliqueFree3 hTF (hφ i (i + 10) (by simp)) hvj hvi
+        rw [← q7 i]; exact (hadj_iff v _).mpr hv2.1.2
+      exact q3 hTF (hφ i (i + 10) (by simp)) hvj hvi
     · have hvj : G.Adj (φ (i + 1)) v := by
-        rw [← fin11_j1_add10_true i]; exact (hadj_iff v _).mpr hv2.1.1
-      exact no_tri_of_cliqueFree3 hTF (hφ i (i + 1) (by simp)) hvj hvi
+        rw [← q8 i]; exact (hadj_iff v _).mpr hv2.1.1
+      exact q3 hTF (hφ i (i + 1) (by simp)) hvj hvi
   have h_disj_S_j2 : Disjoint S Vp2 := by
     rw [Finset.disjoint_left]
     intro v hv1 hv2
@@ -711,28 +711,28 @@ lemma pair_quad_bound {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     have hvi : G.Adj (φ i) v := (hadj_iff v i).mpr hv1
     cases d
     · have hvj : G.Adj (φ (i + 7)) v := by
-        rw [← fin11_j2_add1_false i]; exact (hadj_iff v _).mpr hv2.1.2
-      exact no_tri_of_cliqueFree3 hTF (hφ i (i + 7) (by simp)) hvj hvi
+        rw [← q9 i]; exact (hadj_iff v _).mpr hv2.1.2
+      exact q3 hTF (hφ i (i + 7) (by simp)) hvj hvi
     · have hvj : G.Adj (φ (i + 4)) v := by
-        rw [← fin11_j2_add10_true i]; exact (hadj_iff v _).mpr hv2.1.1
-      exact no_tri_of_cliqueFree3 hTF (hφ i (i + 4) (by simp)) hvj hvi
+        rw [← q10 i]; exact (hadj_iff v _).mpr hv2.1.1
+      exact q3 hTF (hφ i (i + 4) (by simp)) hvj hvi
   have h_disj_j1_j2 : Disjoint Vp1 Vp2 := by
     rw [Finset.disjoint_left]
     intro v hv1 hv2
     simp only [Vp1, Vp2, Finset.mem_filter, Finset.mem_univ, true_and, inVp, Bool.and_eq_true] at hv1 hv2
     cases d
     · have h1 : G.Adj (φ (i + 8)) v := by
-        rw [← fin11_j1_add10_false i]; exact (hadj_iff v _).mpr hv1.1.1
+        rw [← q5 i]; exact (hadj_iff v _).mpr hv1.1.1
       have h2 : G.Adj (φ (i + 7)) v := by
-        rw [← fin11_j2_add1_false i]; exact (hadj_iff v _).mpr hv2.1.2
-      have hphi : G.Adj (φ (i + 7)) (φ (i + 8)) := hφ (i + 7) (i + 8) (Or.inl (fin11_add7_add1 i))
-      exact no_tri_of_cliqueFree3 hTF hphi h1 h2
+        rw [← q9 i]; exact (hadj_iff v _).mpr hv2.1.2
+      have hphi : G.Adj (φ (i + 7)) (φ (i + 8)) := hφ (i + 7) (i + 8) (Or.inl (q30 i))
+      exact q3 hTF hphi h1 h2
     · have h1 : G.Adj (φ (i + 3)) v := by
-        rw [← fin11_j1_add1_true i]; exact (hadj_iff v _).mpr hv1.1.2
+        rw [← q15 i]; exact (hadj_iff v _).mpr hv1.1.2
       have h2 : G.Adj (φ (i + 4)) v := by
-        rw [← fin11_j2_add10_true i]; exact (hadj_iff v _).mpr hv2.1.1
-      have hphi : G.Adj (φ (i + 3)) (φ (i + 4)) := hφ (i + 3) (i + 4) (Or.inl (fin11_add3_add1 i))
-      exact no_tri_of_cliqueFree3 hTF hphi h2 h1
+        rw [← q10 i]; exact (hadj_iff v _).mpr hv2.1.1
+      have hphi : G.Adj (φ (i + 3)) (φ (i + 4)) := hφ (i + 3) (i + 4) (Or.inl (q31 i))
+      exact q3 hTF hphi h2 h1
   -- Independence of `Vp1 ∪ Vp2`.
   have hVp_ind : ∀ u ∈ Vp1 ∪ Vp2, ∀ v ∈ Vp1 ∪ Vp2, ¬ G.Adj u v := by
     have hcomm : ∀ u ∈ Vp1, ∀ v ∈ Vp2, ∃ k : Fin 11, G.Adj (φ k) u ∧ G.Adj (φ k) v := by
@@ -741,97 +741,97 @@ lemma pair_quad_bound {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
         Bool.and_eq_true, Bool.or_eq_true] at hu hv
       cases d
       · have hu10 : G.Adj (φ (i + 10)) u := by
-          rw [← fin11_j1_add1_false i]; exact (hadj_iff u _).mpr hu.1.2
+          rw [← q7 i]; exact (hadj_iff u _).mpr hu.1.2
         have hv5 : G.Adj (φ (i + 5)) v := by
-          rw [← fin11_j2_add10_false i]; exact (hadj_iff v _).mpr hv.1.1
+          rw [← q6 i]; exact (hadj_iff v _).mpr hv.1.1
         rcases hv.2 with hv10 | hv2
         · refine ⟨i + 10, hu10, ?_⟩
-          rw [← fin11_j2_add4_false i]; exact (hadj_iff v _).mpr hv10
+          rw [← q11 i]; exact (hadj_iff v _).mpr hv10
         · rcases hu.2 with hu2 | hu5
           · refine ⟨i + 2, ?_, ?_⟩
-            · rw [← fin11_j1_add4_false i]; exact (hadj_iff u _).mpr hu2
-            · rw [← fin11_j2_add7_false i]; exact (hadj_iff v _).mpr hv2
+            · rw [← q12 i]; exact (hadj_iff u _).mpr hu2
+            · rw [← q13 i]; exact (hadj_iff v _).mpr hv2
           · refine ⟨i + 5, ?_, hv5⟩
-            rw [← fin11_j1_add7_false i]; exact (hadj_iff u _).mpr hu5
+            rw [← q14 i]; exact (hadj_iff u _).mpr hu5
       · have hu1 : G.Adj (φ (i + 1)) u := by
-          rw [← fin11_j1_add10_true i]; exact (hadj_iff u _).mpr hu.1.1
+          rw [← q8 i]; exact (hadj_iff u _).mpr hu.1.1
         have hv6 : G.Adj (φ (i + 6)) v := by
-          rw [← fin11_j2_add1_true i]; exact (hadj_iff v _).mpr hv.1.2
+          rw [← q16 i]; exact (hadj_iff v _).mpr hv.1.2
         rcases hv.2 with hv9 | hv1
         · rcases hu.2 with hu6 | hu9
           · refine ⟨i + 6, ?_, hv6⟩
-            rw [← fin11_j1_add4_true i]; exact (hadj_iff u _).mpr hu6
+            rw [← q17 i]; exact (hadj_iff u _).mpr hu6
           · refine ⟨i + 9, ?_, ?_⟩
-            · rw [← fin11_j1_add7_true i]; exact (hadj_iff u _).mpr hu9
-            · rw [← fin11_j2_add4_true i]; exact (hadj_iff v _).mpr hv9
+            · rw [← q18 i]; exact (hadj_iff u _).mpr hu9
+            · rw [← q19 i]; exact (hadj_iff v _).mpr hv9
         · refine ⟨i + 1, hu1, ?_⟩
-          rw [← fin11_j2_add7_true i]; exact (hadj_iff v _).mpr hv1
+          rw [← q20 i]; exact (hadj_iff v _).mpr hv1
     intro u hu v hv huv
     rcases Finset.mem_union.mp hu with hu1 | hu2 <;> rcases Finset.mem_union.mp hv with hv1 | hv2
     · simp only [Vp1, Finset.mem_filter, Finset.mem_univ, true_and, inVp, Bool.and_eq_true] at hu1 hv1
-      exact no_tri_of_cliqueFree3 hTF ((hadj_iff u _).mpr hu1.1.2) huv ((hadj_iff v _).mpr hv1.1.2)
+      exact q3 hTF ((hadj_iff u _).mpr hu1.1.2) huv ((hadj_iff v _).mpr hv1.1.2)
     · obtain ⟨k, hku, hkv⟩ := hcomm u hu1 v hv2
-      exact no_tri_of_cliqueFree3 hTF hku huv hkv
+      exact q3 hTF hku huv hkv
     · obtain ⟨k, hkv, hku⟩ := hcomm v hv1 u hu2
-      exact no_tri_of_cliqueFree3 hTF hku huv hkv
+      exact q3 hTF hku huv hkv
     · simp only [Vp2, Finset.mem_filter, Finset.mem_univ, true_and, inVp, Bool.and_eq_true] at hu2 hv2
-      exact no_tri_of_cliqueFree3 hTF ((hadj_iff u _).mpr hu2.1.2) huv ((hadj_iff v _).mpr hv2.1.2)
+      exact q3 hTF ((hadj_iff u _).mpr hu2.1.2) huv ((hadj_iff v _).mpr hv2.1.2)
   -- Size bound `n ≤ 2 * (|S| + |Vp1| + |Vp2|)`.
   have hsize : n ≤ 2 * (S.card + Vp1.card + Vp2.card) := by
     have hsum_cert :
-        (∑ m : Fin 7, ∑ a : Fin 89, gCoeff (i + Fin.ofNat 11 m.1 * dir d) a * x a) ≤
-        ∑ a : Fin 89, 7 * (2 * (b2z (hasBit (maskOf a) i) +
-          b2z (inVp j1 (maskOf a)) + b2z (inVp j2 (maskOf a))) - 1) * x a := by
+        (∑ m : Fin 7, ∑ a : Fin 89, q76 (i + Fin.ofNat 11 m.1 * dir d) a * x a) ≤
+        ∑ a : Fin 89, 7 * (2 * (b2z (q72 (q73 a) i) +
+          b2z (inVp j1 (q73 a)) + b2z (inVp j2 (q73 a))) - 1) * x a := by
       rw [Finset.sum_comm]
       refine Finset.sum_le_sum fun a _ => ?_
       rw [← Finset.sum_mul]
-      exact mul_le_mul_of_nonneg_right (size_cert_all i d a) (hx_nonneg a)
-    have hlhs : 0 ≤ ∑ m : Fin 7, ∑ a : Fin 89, gCoeff (i + Fin.ofNat 11 m.1 * dir d) a * x a :=
+      exact mul_le_mul_of_nonneg_right (q47 i d a) (hx_nonneg a)
+    have hlhs : 0 ≤ ∑ m : Fin 7, ∑ a : Fin 89, q76 (i + Fin.ofNat 11 m.1 * dir d) a * x a :=
       Finset.sum_nonneg fun m _ => hg_nonneg _
-    have hrhs : (∑ a : Fin 89, 7 * (2 * (b2z (hasBit (maskOf a) i) +
-          b2z (inVp j1 (maskOf a)) + b2z (inVp j2 (maskOf a))) - 1) * x a) =
+    have hrhs : (∑ a : Fin 89, 7 * (2 * (b2z (q72 (q73 a) i) +
+          b2z (inVp j1 (q73 a)) + b2z (inVp j2 (q73 a))) - 1) * x a) =
         7 * (2 * ((S.card : ℤ) + (Vp1.card : ℤ) + (Vp2.card : ℤ)) - (n : ℤ)) := by
-      have hS := card_filter_vType vType (fun a => hasBit (maskOf a) i)
-      have hV1 := card_filter_vType vType (fun a => inVp j1 (maskOf a))
-      have hV2 := card_filter_vType vType (fun a => inVp j2 (maskOf a))
+      have hS := q22 vType (fun a => q72 (q73 a) i)
+      have hV1 := q22 vType (fun a => inVp j1 (q73 a))
+      have hV2 := q22 vType (fun a => inVp j2 (q73 a))
       have hlin : ∀ a : Fin 89,
-          7 * (2 * (b2z (hasBit (maskOf a) i) + b2z (inVp j1 (maskOf a)) +
-            b2z (inVp j2 (maskOf a))) - 1) * x a =
-          14 * (b2z (hasBit (maskOf a) i) * x a) +
-          14 * (b2z (inVp j1 (maskOf a)) * x a) +
-          14 * (b2z (inVp j2 (maskOf a)) * x a) - 7 * x a := fun a => by ring
+          7 * (2 * (b2z (q72 (q73 a) i) + b2z (inVp j1 (q73 a)) +
+            b2z (inVp j2 (q73 a))) - 1) * x a =
+          14 * (b2z (q72 (q73 a) i) * x a) +
+          14 * (b2z (inVp j1 (q73 a)) * x a) +
+          14 * (b2z (inVp j2 (q73 a)) * x a) - 7 * x a := fun a => by ring
       simp_rw [hlin, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum]
-      change 14 * (∑ a : Fin 89, b2z (hasBit (maskOf a) i) * x a) +
-        14 * (∑ a : Fin 89, b2z (inVp j1 (maskOf a)) * x a) +
-        14 * (∑ a : Fin 89, b2z (inVp j2 (maskOf a)) * x a) - 7 * (∑ a : Fin 89, x a) = _
+      change 14 * (∑ a : Fin 89, b2z (q72 (q73 a) i) * x a) +
+        14 * (∑ a : Fin 89, b2z (inVp j1 (q73 a)) * x a) +
+        14 * (∑ a : Fin 89, b2z (inVp j2 (q73 a)) * x a) - 7 * (∑ a : Fin 89, x a) = _
       rw [← hS, ← hV1, ← hV2, ← hn_sum]
       ring
     have hge := hlhs.trans (hsum_cert.trans_eq hrhs)
     omega
   -- Adjacency containment in `D1` and `D2`.
   have hadj_vp : ∀ (j : Fin 11) (u : V), u ∈ S →
-      ∀ v : V, inVp j (maskOf (vType v)) = true → G.Adj u v →
-        canAdjVp i j (maskOf (vType u)) = true := by
+      ∀ v : V, inVp j (q73 (vType v)) = true → G.Adj u v →
+        q64 i j (q73 (vType u)) = true := by
     intro j u hu v hv huv
     simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hu
     simp only [inVp, Bool.and_eq_true, Bool.or_eq_true] at hv
-    unfold canAdjVp
-    have hn10 : hasBit (maskOf (vType u)) (j + 10) = false := by
-      cases h : hasBit (maskOf (vType u)) (j + 10)
+    unfold q64
+    have hn10 : q72 (q73 (vType u)) (j + 10) = false := by
+      cases h : q72 (q73 (vType u)) (j + 10)
       · rfl
-      · exact False.elim (no_tri_of_cliqueFree3 hTF ((hadj_iff u _).mpr h) huv ((hadj_iff v _).mpr hv.1.1))
-    have hn1 : hasBit (maskOf (vType u)) (j + 1) = false := by
-      cases h : hasBit (maskOf (vType u)) (j + 1)
+      · exact False.elim (q3 hTF ((hadj_iff u _).mpr h) huv ((hadj_iff v _).mpr hv.1.1))
+    have hn1 : q72 (q73 (vType u)) (j + 1) = false := by
+      cases h : q72 (q73 (vType u)) (j + 1)
       · rfl
-      · exact False.elim (no_tri_of_cliqueFree3 hTF ((hadj_iff u _).mpr h) huv ((hadj_iff v _).mpr hv.1.2))
-    have hn47 : (hasBit (maskOf (vType u)) (j + 4) && hasBit (maskOf (vType u)) (j + 7)) = false := by
-      cases h4 : hasBit (maskOf (vType u)) (j + 4)
+      · exact False.elim (q3 hTF ((hadj_iff u _).mpr h) huv ((hadj_iff v _).mpr hv.1.2))
+    have hn47 : (q72 (q73 (vType u)) (j + 4) && q72 (q73 (vType u)) (j + 7)) = false := by
+      cases h4 : q72 (q73 (vType u)) (j + 4)
       · simp
-      · cases h7 : hasBit (maskOf (vType u)) (j + 7)
+      · cases h7 : q72 (q73 (vType u)) (j + 7)
         · simp
         · rcases hv.2 with hv4 | hv7
-          · exact False.elim (no_tri_of_cliqueFree3 hTF ((hadj_iff u _).mpr h4) huv ((hadj_iff v _).mpr hv4))
-          · exact False.elim (no_tri_of_cliqueFree3 hTF ((hadj_iff u _).mpr h7) huv ((hadj_iff v _).mpr hv7))
+          · exact False.elim (q3 hTF ((hadj_iff u _).mpr h4) huv ((hadj_iff v _).mpr hv4))
+          · exact False.elim (q3 hTF ((hadj_iff u _).mpr h7) huv ((hadj_iff v _).mpr hv7))
     simp [hu, hn10, hn1, hn47]
   -- Pick subsets `T1 ⊆ Vp1` and `T2 ⊆ Vp2` of total size `t = n / 2 - |S|`.
   let t : ℕ := n / 2 - S.card
@@ -854,7 +854,7 @@ lemma pair_quad_bound {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
   have h50W := h50 ((S ∪ T1 ∪ T2 : Finset V) : Set V) hW_half
   have hedge : (G.induce ((S ∪ T1 ∪ T2 : Finset V) : Set V)).edgeSet.ncard ≤
       T1.card * D1.card + T2.card * D2.card := by
-    refine induce_edgeSet_ncard_le G S T1 T2 D1 D2 hS_ind ?_ ?_ ?_
+    refine q1 G S T1 T2 D1 D2 hS_ind ?_ ?_ ?_
     · intro u hu v hv
       exact hVp_ind u (Finset.union_subset_union hT1_sub hT2_sub hu)
         v (Finset.union_subset_union hT1_sub hT2_sub hv)
@@ -867,10 +867,10 @@ lemma pair_quad_bound {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
   have hD2_le : D2.card ≤ D1.card + DIFF.card := by
     have hsub : D2 ⊆ D1 ∪ DIFF := by
       intro v hv
-      have hv2 : canAdjVp i j2 (maskOf (vType v)) = true := (Finset.mem_filter.mp hv).2
-      cases h1 : canAdjVp i j1 (maskOf (vType v))
+      have hv2 : q64 i j2 (q73 (vType v)) = true := (Finset.mem_filter.mp hv).2
+      cases h1 : q64 i j1 (q73 (vType v))
       · refine Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨Finset.mem_univ v, ?_⟩)
-        dsimp only [diffPred]
+        dsimp only [q65]
         rw [show i + 5 * dir d = j2 from rfl, show i + 2 * dir d = j1 from rfl, hv2, h1]
         rfl
       · refine Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨Finset.mem_univ v, ?_⟩)
@@ -906,14 +906,14 @@ lemma pair_quad_bound {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
     nlinarith
   linarith
 
-lemma mTerm_sum_identity {V : Type} [Fintype V] [DecidableEq V] (vType : V → Fin 89)
+lemma q21 {V : Type} [Fintype V] [DecidableEq V] (vType : V → Fin 89)
     (i : Fin 11) (d : Bool) :
     let n := Fintype.card V
     let x : Fin 89 → ℤ := fun a => ((Finset.univ.filter fun v : V => vType v = a).card : ℤ)
-    let S := Finset.univ.filter fun v : V => hasBit (maskOf (vType v)) i = true
-    let Vp1 := Finset.univ.filter fun v : V => inVp (i + 2 * dir d) (maskOf (vType v)) = true
-    let D1 := Finset.univ.filter fun v : V => d1Pred i d (vType v) = true
-    let DIFF := Finset.univ.filter fun v : V => diffPred i d (vType v) = true
+    let S := Finset.univ.filter fun v : V => q72 (q73 (vType v)) i = true
+    let Vp1 := Finset.univ.filter fun v : V => inVp (i + 2 * dir d) (q73 (vType v)) = true
+    let D1 := Finset.univ.filter fun v : V => q75 i d (vType v) = true
+    let DIFF := Finset.univ.filter fun v : V => q65 i d (vType v) = true
     100 * ((n : ℤ) - 2 * (S.card : ℤ)) * (D1.card : ℤ) +
     25 * ((n : ℤ) - 2 * (S.card : ℤ) - 2 * (Vp1.card : ℤ) + (DIFF.card : ℤ)) ^ 2 - 4 * (n : ℤ) ^ 2 =
     ∑ a : Fin 89, ∑ b : Fin 89, mTerm i d a b * x a * x b := by
@@ -921,23 +921,23 @@ lemma mTerm_sum_identity {V : Type} [Fintype V] [DecidableEq V] (vType : V → F
   set n : ℕ := Fintype.card V
   let x : Fin 89 → ℤ := fun a => ((Finset.univ.filter fun v : V => vType v = a).card : ℤ)
   have hn_sum : (n : ℤ) = ∑ a : Fin 89, x a := by
-    simpa [n, b2z, x] using card_filter_vType vType (fun _ => true)
-  let u0 : Fin 89 → ℤ := fun a => 1 - 2 * b2z (hasBit (maskOf a) i)
-  let d1 : Fin 89 → ℤ := fun a => b2z (d1Pred i d a)
-  let v2 : Fin 89 → ℤ := fun a => u0 a - 2 * b2z (inVp (i + 2 * dir d) (maskOf a)) + b2z (diffPred i d a)
-  have hU0 : (n : ℤ) - 2 * ((Finset.univ.filter fun v : V => hasBit (maskOf (vType v)) i = true).card : ℤ) =
+    simpa [n, b2z, x] using q22 vType (fun _ => true)
+  let u0 : Fin 89 → ℤ := fun a => 1 - 2 * b2z (q72 (q73 a) i)
+  let d1 : Fin 89 → ℤ := fun a => b2z (q75 i d a)
+  let v2 : Fin 89 → ℤ := fun a => u0 a - 2 * b2z (inVp (i + 2 * dir d) (q73 a)) + b2z (q65 i d a)
+  have hU0 : (n : ℤ) - 2 * ((Finset.univ.filter fun v : V => q72 (q73 (vType v)) i = true).card : ℤ) =
       ∑ a : Fin 89, u0 a * x a := by
-    have hS := card_filter_vType vType (fun a => hasBit (maskOf a) i)
+    have hS := q22 vType (fun a => q72 (q73 a) i)
     rw [hn_sum, hS]
     simp only [u0, sub_mul, one_mul, mul_assoc, Finset.sum_sub_distrib, ← Finset.mul_sum, x]
-  have hD1 : ((Finset.univ.filter fun v : V => d1Pred i d (vType v) = true).card : ℤ) =
-      ∑ a : Fin 89, d1 a * x a := card_filter_vType vType (d1Pred i d)
-  have hV2 : (n : ℤ) - 2 * ((Finset.univ.filter fun v : V => hasBit (maskOf (vType v)) i = true).card : ℤ) -
-      2 * ((Finset.univ.filter fun v : V => inVp (i + 2 * dir d) (maskOf (vType v)) = true).card : ℤ) +
-      ((Finset.univ.filter fun v : V => diffPred i d (vType v) = true).card : ℤ) =
+  have hD1 : ((Finset.univ.filter fun v : V => q75 i d (vType v) = true).card : ℤ) =
+      ∑ a : Fin 89, d1 a * x a := q22 vType (q75 i d)
+  have hV2 : (n : ℤ) - 2 * ((Finset.univ.filter fun v : V => q72 (q73 (vType v)) i = true).card : ℤ) -
+      2 * ((Finset.univ.filter fun v : V => inVp (i + 2 * dir d) (q73 (vType v)) = true).card : ℤ) +
+      ((Finset.univ.filter fun v : V => q65 i d (vType v) = true).card : ℤ) =
       ∑ a : Fin 89, v2 a * x a := by
-    have hVp := card_filter_vType vType (fun a => inVp (i + 2 * dir d) (maskOf a))
-    have hDf := card_filter_vType vType (diffPred i d)
+    have hVp := q22 vType (fun a => inVp (i + 2 * dir d) (q73 a))
+    have hDf := q22 vType (q65 i d)
     rw [hU0, hVp, hDf]
     simp only [v2, add_mul, sub_mul, mul_assoc, Finset.sum_add_distrib,
       Finset.sum_sub_distrib, ← Finset.mul_sum, x]
@@ -971,42 +971,42 @@ theorem main_proof : OMA.R_Erdos128_erdos_128_R2_H1_R1.H2 := by
   classical
   intro V _ G hTF _hmax h50 hδ _h3 _hnoG ⟨φ, hφ⟩
   let vMask : V → ℕ := fun v => ∑ k : Fin 11, if decide (G.Adj (φ k) v) then pow2 k else 0
-  have hvMask_lt : ∀ v : V, vMask v < 2048 := fun v => sum_pow2_lt (fun k => decide (G.Adj (φ k) v))
-  have hbit_vMask : ∀ (v : V) (k : Fin 11), hasBit (vMask v) k = decide (G.Adj (φ k) v) :=
-    fun v k => hasBit_sum_pow2 (fun j => decide (G.Adj (φ j) v)) k
-  have hisIndep : ∀ v : V, isIndepMask (vMask v) = true := by
+  have hvMask_lt : ∀ v : V, vMask v < 2048 := fun v => q55 (fun k => decide (G.Adj (φ k) v))
+  have hbit_vMask : ∀ (v : V) (k : Fin 11), q72 (vMask v) k = decide (G.Adj (φ k) v) :=
+    fun v k => q29 (fun j => decide (G.Adj (φ j) v)) k
+  have hisIndep : ∀ v : V, q49 (vMask v) = true := by
     intro v
-    unfold isIndepMask
+    unfold q49
     rw [List.all_eq_true]
     intro i _
     by_cases hi : G.Adj (φ i) v
-    · have hb_i : hasBit (vMask v) i = true := by rw [hbit_vMask]; simp [hi]
+    · have hb_i : q72 (vMask v) i = true := by rw [hbit_vMask]; simp [hi]
       have hnot : ∀ d : Fin 11, (d = 1 ∨ d = 4 ∨ d = 7 ∨ d = 10) →
-          hasBit (vMask v) (i + d) = false := by
+          q72 (vMask v) (i + d) = false := by
         intro d hd
         rw [hbit_vMask, decide_eq_false_iff_not]
         intro h2
         have hphi : G.Adj (φ i) (φ (i + d)) := by
           apply hφ i (i + d)
           rcases hd with rfl | rfl | rfl | rfl <;> simp
-        exact no_tri_of_cliqueFree3 hTF hphi h2 hi
+        exact q3 hTF hphi h2 hi
       rw [hb_i, hnot 1 (by simp), hnot 4 (by simp), hnot 7 (by simp), hnot 10 (by simp)]
       rfl
-    · have hb_i : hasBit (vMask v) i = false := by rw [hbit_vMask]; simp [hi]
+    · have hb_i : q72 (vMask v) i = false := by rw [hbit_vMask]; simp [hi]
       rw [hb_i]; rfl
-  let vType : V → Fin 89 := fun v => idxOfMask (vMask v)
-  have hmask_eq : ∀ v : V, maskOf (vType v) = vMask v := fun v =>
-    maskOf_idxOfMask (vMask v) (hvMask_lt v) (hisIndep v)
-  have hadj_iff : ∀ (v : V) (k : Fin 11), G.Adj (φ k) v ↔ hasBit (maskOf (vType v)) k = true := by
+  let vType : V → Fin 89 := fun v => q60 (vMask v)
+  have hmask_eq : ∀ v : V, q73 (vType v) = vMask v := fun v =>
+    q23 (vMask v) (hvMask_lt v) (hisIndep v)
+  have hadj_iff : ∀ (v : V) (k : Fin 11), G.Adj (φ k) v ↔ q72 (q73 (vType v)) k = true := by
     intro v k
     rw [hmask_eq, hbit_vMask, decide_eq_true_eq]
   let x : Fin 89 → ℤ := fun a => ((Finset.univ.filter fun v : V => vType v = a).card : ℤ)
   have hx_nonneg : ∀ a : Fin 89, 0 ≤ x a := fun a => Nat.cast_nonneg _
   have hn_sum : (Fintype.card V : ℤ) = ∑ a : Fin 89, x a := by
-    simpa [b2z, x] using card_filter_vType vType (fun _ => true)
-  have hg_nonneg : ∀ k : Fin 11, 0 ≤ ∑ a : Fin 89, gCoeff k a * x a := by
+    simpa [b2z, x] using q22 vType (fun _ => true)
+  have hg_nonneg : ∀ k : Fin 11, 0 ≤ ∑ a : Fin 89, q76 k a * x a := by
     intro k
-    let Sk : Finset V := Finset.univ.filter fun v => hasBit (maskOf (vType v)) k = true
+    let Sk : Finset V := Finset.univ.filter fun v => q72 (q73 (vType v)) k = true
     have hset : (Sk : Set V) = G.neighborSet (φ k) := by
       ext v
       simp only [Sk, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and,
@@ -1015,11 +1015,11 @@ theorem main_proof : OMA.R_Erdos128_erdos_128_R2_H1_R1.H2 := by
     have hdeg : 5 * Fintype.card V ≤ 14 * Sk.card := by
       have hcard : (G.neighborSet (φ k)).ncard = Sk.card := by rw [← hset, Set.ncard_coe_finset]
       rw [← hcard]; exact hδ (φ k)
-    have h1 : (∑ a : Fin 89, gCoeff k a * x a) = 14 * (Sk.card : ℤ) - 5 * (Fintype.card V : ℤ) := by
-      have hS := card_filter_vType vType (fun a => hasBit (maskOf a) k)
-      change (∑ a : Fin 89, (14 * b2z (hasBit (maskOf a) k) - 5) * x a) = _
+    have h1 : (∑ a : Fin 89, q76 k a * x a) = 14 * (Sk.card : ℤ) - 5 * (Fintype.card V : ℤ) := by
+      have hS := q22 vType (fun a => q72 (q73 a) k)
+      change (∑ a : Fin 89, (14 * b2z (q72 (q73 a) k) - 5) * x a) = _
       simp_rw [sub_mul, mul_assoc, Finset.sum_sub_distrib, ← Finset.mul_sum]
-      change 14 * (∑ a : Fin 89, b2z (hasBit (maskOf a) k) * x a) - 5 * (∑ a : Fin 89, x a) = _
+      change 14 * (∑ a : Fin 89, b2z (q72 (q73 a) k) * x a) - 5 * (∑ a : Fin 89, x a) = _
       rw [← hS, ← hn_sum]
     rw [h1]
     omega
@@ -1028,10 +1028,10 @@ theorem main_proof : OMA.R_Erdos128_erdos_128_R2_H1_R1.H2 := by
         ((∑ a : Fin 89, ∑ b : Fin 89, mTerm i true a b * x a * x b) +
          (∑ a : Fin 89, ∑ b : Fin 89, mTerm i false a b * x a * x b)) := by
       refine Finset.sum_pos (fun i _ => ?_) Finset.univ_nonempty
-      have ht := pair_quad_bound G hTF h50 φ hφ vType hadj_iff hg_nonneg i true
-      have hf := pair_quad_bound G hTF h50 φ hφ vType hadj_iff hg_nonneg i false
-      have hteq := mTerm_sum_identity vType i true
-      have hfeq := mTerm_sum_identity vType i false
+      have ht := q32 G hTF h50 φ hφ vType hadj_iff hg_nonneg i true
+      have hf := q32 G hTF h50 φ hφ vType hadj_iff hg_nonneg i false
+      have hteq := q21 vType i true
+      have hfeq := q21 vType i false
       dsimp only at ht hf hteq hfeq
       linarith
     refine lt_of_lt_of_eq h22 ?_
@@ -1045,28 +1045,28 @@ theorem main_proof : OMA.R_Erdos128_erdos_128_R2_H1_R1.H2 := by
     refine Finset.sum_congr rfl fun i _ => by ring
   have hLG_nonneg : (0 : ℤ) ≤ ∑ a : Fin 89, ∑ b : Fin 89, symLG a b * x a * x b := by
     have heq : (∑ a : Fin 89, ∑ b : Fin 89, symLG a b * x a * x b) =
-        2 * ∑ k : Fin 11, (∑ a : Fin 89, Lval (invSh k a) * x a) * (∑ b : Fin 89, gCoeff k b * x b) := by
+        2 * ∑ k : Fin 11, (∑ a : Fin 89, Lval (invSh k a) * x a) * (∑ b : Fin 89, q76 k b * x b) := by
       have hterm : ∀ k : Fin 11,
-          2 * ((∑ a : Fin 89, Lval (invSh k a) * x a) * (∑ b : Fin 89, gCoeff k b * x b)) =
+          2 * ((∑ a : Fin 89, Lval (invSh k a) * x a) * (∑ b : Fin 89, q76 k b * x b)) =
           ∑ a : Fin 89, ∑ b : Fin 89,
-            (Lval (invSh k a) * gCoeff k b + gCoeff k a * Lval (invSh k b)) * x a * x b := by
+            (Lval (invSh k a) * q76 k b + q76 k a * Lval (invSh k b)) * x a * x b := by
         intro k
-        have h1 : (∑ a : Fin 89, Lval (invSh k a) * x a) * (∑ b : Fin 89, gCoeff k b * x b) =
-            ∑ a : Fin 89, ∑ b : Fin 89, (Lval (invSh k a) * gCoeff k b) * x a * x b := by
+        have h1 : (∑ a : Fin 89, Lval (invSh k a) * x a) * (∑ b : Fin 89, q76 k b * x b) =
+            ∑ a : Fin 89, ∑ b : Fin 89, (Lval (invSh k a) * q76 k b) * x a * x b := by
           rw [Finset.sum_mul]
           refine Finset.sum_congr rfl fun a _ => ?_
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun b _ => by ring
-        have h2 : (∑ a : Fin 89, Lval (invSh k a) * x a) * (∑ b : Fin 89, gCoeff k b * x b) =
-            ∑ a : Fin 89, ∑ b : Fin 89, (gCoeff k a * Lval (invSh k b)) * x a * x b := by
+        have h2 : (∑ a : Fin 89, Lval (invSh k a) * x a) * (∑ b : Fin 89, q76 k b * x b) =
+            ∑ a : Fin 89, ∑ b : Fin 89, (q76 k a * Lval (invSh k b)) * x a * x b := by
           rw [mul_comm, Finset.sum_mul]
           refine Finset.sum_congr rfl fun a _ => ?_
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun b _ => by ring
         calc
-          2 * ((∑ a : Fin 89, Lval (invSh k a) * x a) * (∑ b : Fin 89, gCoeff k b * x b))
-              = (∑ a : Fin 89, ∑ b : Fin 89, (Lval (invSh k a) * gCoeff k b) * x a * x b) +
-                (∑ a : Fin 89, ∑ b : Fin 89, (gCoeff k a * Lval (invSh k b)) * x a * x b) := by
+          2 * ((∑ a : Fin 89, Lval (invSh k a) * x a) * (∑ b : Fin 89, q76 k b * x b))
+              = (∑ a : Fin 89, ∑ b : Fin 89, (Lval (invSh k a) * q76 k b) * x a * x b) +
+                (∑ a : Fin 89, ∑ b : Fin 89, (q76 k a * Lval (invSh k b)) * x a * x b) := by
                   rw [← h1, ← h2]; ring
           _ = _ := by
                 simp only [← Finset.sum_add_distrib]
@@ -1083,19 +1083,19 @@ theorem main_proof : OMA.R_Erdos128_erdos_128_R2_H1_R1.H2 := by
     rw [heq]
     refine mul_nonneg (by norm_num) (Finset.sum_nonneg fun k _ => ?_)
     exact mul_nonneg
-      (Finset.sum_nonneg fun a _ => mul_nonneg (Lval_nonneg _) (hx_nonneg a))
+      (Finset.sum_nonneg fun a _ => mul_nonneg (q50 _) (hx_nonneg a))
       (hg_nonneg k)
-  have hcomb_pos : (0 : ℤ) < ∑ a : Fin 89, ∑ b : Fin 89, certMat a b * x a * x b := by
-    have heq : (∑ a : Fin 89, ∑ b : Fin 89, certMat a b * x a * x b) =
+  have hcomb_pos : (0 : ℤ) < ∑ a : Fin 89, ∑ b : Fin 89, q68 a b * x a * x b := by
+    have heq : (∑ a : Fin 89, ∑ b : Fin 89, q68 a b * x a * x b) =
         20 * (∑ a : Fin 89, ∑ b : Fin 89, mInt a b * x a * x b) +
         (∑ a : Fin 89, ∑ b : Fin 89, symLG a b * x a * x b) := by
-      simp only [certMat, add_mul, mul_assoc, Finset.sum_add_distrib, ← Finset.mul_sum]
+      simp only [q68, add_mul, mul_assoc, Finset.sum_add_distrib, ← Finset.mul_sum]
     rw [heq]
     linarith
-  have hcomb_nonpos : (∑ a : Fin 89, ∑ b : Fin 89, certMat a b * x a * x b) ≤ 0 := by
+  have hcomb_nonpos : (∑ a : Fin 89, ∑ b : Fin 89, q68 a b * x a * x b) ≤ 0 := by
     refine Finset.sum_nonpos fun a _ => Finset.sum_nonpos fun b _ => ?_
     have hxy : 0 ≤ x a * x b := mul_nonneg (hx_nonneg a) (hx_nonneg b)
-    have hmul : certMat a b * (x a * x b) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (certMat_nonpos a b) hxy
+    have hmul : q68 a b * (x a * x b) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (q36 a b) hxy
     linarith
   linarith
 

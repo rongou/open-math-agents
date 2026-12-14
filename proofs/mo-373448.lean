@@ -1,21 +1,21 @@
 import OMAStatements.S_mo_373448
 
-open Polynomial
+open Polynomial IsLocalization
 
 namespace OMA.Mo373448
 
 noncomputable section
 
-private abbrev mod2 : Polynomial ℤ →+* Polynomial (ZMod 2) :=
+abbrev mod2 : Polynomial ℤ →+* Polynomial (ZMod 2) :=
   Polynomial.mapRingHom (Int.castRingHom (ZMod 2))
 
-private lemma mod2_C_two : mod2 (C (2 : ℤ)) = 0 := by
+lemma mod2_C_two : mod2 (C (2 : ℤ)) = 0 := by
   have h2 : ((2 : ℤ) : ZMod 2) = 0 := by decide
   rw [Polynomial.coe_mapRingHom, Polynomial.map_C]
   change C ((2 : ℤ) : ZMod 2) = 0
   rw [h2, map_zero]
 
-private def S : Submonoid (Polynomial ℤ) where
+def S : Submonoid (Polynomial ℤ) where
   carrier := {Q : Polynomial ℤ | Q.coeff 0 ≠ 0 ∧ mod2 Q ≠ 0}
   one_mem' := by
     refine ⟨by simp, ?_⟩
@@ -29,22 +29,22 @@ private def S : Submonoid (Polynomial ℤ) where
     · rw [map_mul]
       exact mul_ne_zero ha.2 hb.2
 
-private lemma S_le_nonZeroDivisors : S ≤ nonZeroDivisors (Polynomial ℤ) := by
+lemma S_le_nonZeroDivisors : S ≤ nonZeroDivisors (Polynomial ℤ) := by
   intro Q hQ
   rw [mem_nonZeroDivisors_iff_ne_zero]
   intro h0
   exact hQ.1 (by simp [h0])
 
-private abbrev R : Type := Localization S
+abbrev R : Type := Localization S
 
-private instance : IsDomain R :=
-  IsLocalization.isDomain_localization S_le_nonZeroDivisors
+instance : IsDomain R :=
+  isDomain_localization S_le_nonZeroDivisors
 
-private lemma algebraMap_C_two : algebraMap (Polynomial ℤ) R (C (2 : ℤ)) = (2 : R) := by
+lemma algebraMap_C_two : algebraMap (Polynomial ℤ) R (C (2 : ℤ)) = (2 : R) := by
   have hC : C (2 : ℤ) = (2 : Polynomial ℤ) := map_ofNat C 2
   rw [hC, map_ofNat]
 
-private lemma factor_X : ∀ (d : ℕ) (Q : Polynomial ℤ), Q ≠ 0 → Q.natDegree ≤ d →
+lemma factor_X : ∀ (d : ℕ) (Q : Polynomial ℤ), Q ≠ 0 → Q.natDegree ≤ d →
     ∃ (b : ℕ) (Q1 : Polynomial ℤ), Q = X ^ b * Q1 ∧ Q1.coeff 0 ≠ 0 := by
   intro d
   induction d with
@@ -72,7 +72,7 @@ private lemma factor_X : ∀ (d : ℕ) (Q : Polynomial ℤ), Q ≠ 0 → Q.natDe
       rw [hQ', hQ1, pow_succ', mul_assoc]
     · exact ⟨0, Q, by simp, hc0⟩
 
-private lemma mod2_eq_zero_iff_C_two_dvd (Q : Polynomial ℤ) :
+lemma mod2_eq_zero_iff_C_two_dvd (Q : Polynomial ℤ) :
     mod2 Q = 0 ↔ (C (2 : ℤ)) ∣ Q := by
   constructor
   · intro h0
@@ -102,7 +102,7 @@ private lemma mod2_eq_zero_iff_C_two_dvd (Q : Polynomial ℤ) :
   · rintro ⟨Q', rfl⟩
     rw [map_mul, mod2_C_two, zero_mul]
 
-private lemma factor_two : ∀ (m : ℕ) (Q1 : Polynomial ℤ),
+lemma factor_two : ∀ (m : ℕ) (Q1 : Polynomial ℤ),
     Q1.coeff 0 ≠ 0 → (Q1.coeff 0).natAbs ≤ m →
     ∃ (a : ℕ) (Q0 : Polynomial ℤ), Q1 = C (2 : ℤ) ^ a * Q0 ∧ Q0 ∈ S := by
   intro m
@@ -131,7 +131,7 @@ private lemma factor_two : ∀ (m : ℕ) (Q1 : Polynomial ℤ),
       rw [hQ2, hQ0, pow_succ', mul_assoc]
     · exact ⟨0, Q1, by simp, ⟨hc0, hmod⟩⟩
 
-private lemma factor_poly {Q : Polynomial ℤ} (hQ : Q ≠ 0) :
+lemma factor_poly {Q : Polynomial ℤ} (hQ : Q ≠ 0) :
     ∃ (a b : ℕ) (Q0 : Polynomial ℤ), Q = C (2 : ℤ) ^ a * X ^ b * Q0 ∧ Q0 ∈ S := by
   rcases factor_X Q.natDegree Q hQ le_rfl with ⟨b, Q1, hQ1, hQ1_c0⟩
   rcases factor_two (Q1.coeff 0).natAbs Q1 hQ1_c0 le_rfl with ⟨a, Q0, hQ0, hQ0S⟩
@@ -139,50 +139,50 @@ private lemma factor_poly {Q : Polynomial ℤ} (hQ : Q ≠ 0) :
   rw [hQ1, hQ0]
   ring
 
-private abbrev xR : R := algebraMap (Polynomial ℤ) R X
+abbrev xR : R := algebraMap (Polynomial ℤ) R X
 
-private lemma factor_R {r : R} (hr : r ≠ 0) :
+lemma factor_R {r : R} (hr : r ≠ 0) :
     ∃ (a b : ℕ) (u : Rˣ), r = (u : R) * (2 : R) ^ a * xR ^ b := by
-  rcases IsLocalization.mk'_surjective S r with ⟨⟨Q, s⟩, hr_mk⟩
+  rcases mk'_surjective S r with ⟨⟨Q, s⟩, hr_mk⟩
   dsimp only at hr_mk
   subst hr_mk
   have hQ : Q ≠ 0 := by
     intro h0
     apply hr
-    rw [h0, IsLocalization.mk'_zero]
+    rw [h0, mk'_zero]
   rcases factor_poly hQ with ⟨a, b, Q0, hQ_eq, hQ0S⟩
   let u : Rˣ :=
-    { val := IsLocalization.mk' R Q0 s
-      inv := IsLocalization.mk' R (s : Polynomial ℤ) ⟨Q0, hQ0S⟩
+    { val := mk' R Q0 s
+      inv := mk' R (s : Polynomial ℤ) ⟨Q0, hQ0S⟩
       val_inv := by
-        rw [← IsLocalization.mk'_mul]
+        rw [← mk'_mul]
         have hnum : Q0 * (s : Polynomial ℤ) = ((s * ⟨Q0, hQ0S⟩ : S) : Polynomial ℤ) := mul_comm _ _
         rw [hnum]
-        exact IsLocalization.mk'_self' R
+        exact mk'_self' R
       inv_val := by
-        rw [← IsLocalization.mk'_mul]
+        rw [← mk'_mul]
         have hnum : (s : Polynomial ℤ) * Q0 = ((⟨Q0, hQ0S⟩ * s : S) : Polynomial ℤ) := mul_comm _ _
         rw [hnum]
-        exact IsLocalization.mk'_self' R }
+        exact mk'_self' R }
   refine ⟨a, b, u, ?_⟩
   have hmul :
-      IsLocalization.mk' R (Q0 * (C (2 : ℤ) ^ a * X ^ b)) s =
-        IsLocalization.mk' R Q0 s * algebraMap (Polynomial ℤ) R (C (2 : ℤ) ^ a * X ^ b) := by
-    rw [← IsLocalization.mk'_one (M := S) R (C (2 : ℤ) ^ a * X ^ b), ← IsLocalization.mk'_mul]
+      mk' R (Q0 * (C (2 : ℤ) ^ a * X ^ b)) s =
+        mk' R Q0 s * algebraMap (Polynomial ℤ) R (C (2 : ℤ) ^ a * X ^ b) := by
+    rw [← mk'_one (M := S) R (C (2 : ℤ) ^ a * X ^ b), ← mk'_mul]
     simp
   calc
-    IsLocalization.mk' R Q s
-        = IsLocalization.mk' R (Q0 * (C (2 : ℤ) ^ a * X ^ b)) s := by
+    mk' R Q s
+        = mk' R (Q0 * (C (2 : ℤ) ^ a * X ^ b)) s := by
           rw [hQ_eq]
           congr 1
           ring
-    _ = IsLocalization.mk' R Q0 s * algebraMap (Polynomial ℤ) R (C (2 : ℤ) ^ a * X ^ b) := hmul
+    _ = mk' R Q0 s * algebraMap (Polynomial ℤ) R (C (2 : ℤ) ^ a * X ^ b) := hmul
     _ = (u : R) * (2 : R) ^ a * xR ^ b := by
           rw [map_mul, map_pow, map_pow, algebraMap_C_two]
           dsimp only [u, xR]
           ring
 
-private lemma poly_two_pow_add_X_pow_mem_S {d1 d2 : ℕ} (hd1 : 0 < d1) (hd2 : 0 < d2) :
+lemma poly_two_pow_add_X_pow_mem_S {d1 d2 : ℕ} (hd1 : 0 < d1) (hd2 : 0 < d2) :
     C (2 : ℤ) ^ d2 + X ^ d1 ∈ S := by
   refine ⟨?_, ?_⟩
   · rw [Polynomial.coeff_add, ← map_pow, Polynomial.coeff_C_zero, Polynomial.coeff_X_pow,
@@ -198,7 +198,7 @@ private lemma poly_two_pow_add_X_pow_mem_S {d1 d2 : ℕ} (hd1 : 0 < d1) (hd2 : 0
     rw [hXd1, Polynomial.coeff_X_pow_self, Polynomial.coeff_zero] at hcoeff
     exact one_ne_zero hcoeff
 
-private instance : IsPrincipalIdealRing R := by
+instance : IsPrincipalIdealRing R := by
   classical
   refine ⟨fun I => ?_⟩
   by_cases hbot : I = ⊥
@@ -259,7 +259,7 @@ private instance : IsPrincipalIdealRing R := by
             dsimp only [xR]
             ring
           rw [hfac] at hsum_mem
-          rcases IsLocalization.map_units R ⟨C (2 : ℤ) ^ (a1 - a0) + X ^ (b1 - b0), hQ_mem⟩ with
+          rcases map_units R ⟨C (2 : ℤ) ^ (a1 - a0) + X ^ (b1 - b0), hQ_mem⟩ with
             ⟨w, hw⟩
           have hmul : ((w⁻¹ : Rˣ) : R) * ((w : R) * ((2 : R) ^ a0 * xR ^ b0)) ∈ I := by
             rw [hw]
@@ -295,22 +295,22 @@ private instance : IsPrincipalIdealRing R := by
     · rw [Ideal.span_singleton_le_iff_mem]
       exact hgen_mem
 
-private abbrev J : Ideal R := Ideal.span {xR}
+abbrev J : Ideal R := Ideal.span {xR}
 
-private abbrev M : Type := R ⧸ J
+abbrev M : Type := R ⧸ J
 
-private lemma one_not_mem_J : (1 : R) ∉ J := by
+lemma one_not_mem_J : (1 : R) ∉ J := by
   intro h1
   rw [Ideal.mem_span_singleton] at h1
   rcases h1 with ⟨r, hr⟩
-  rcases IsLocalization.mk'_surjective S r with ⟨⟨Q, s⟩, rfl⟩
+  rcases mk'_surjective S r with ⟨⟨Q, s⟩, rfl⟩
   dsimp only at hr
   have hmul : algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) =
       algebraMap (Polynomial ℤ) R (X * Q) := by
     have h1' : (1 : R) * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) =
-        xR * IsLocalization.mk' R Q s * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) :=
+        xR * mk' R Q s * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) :=
       congrArg (· * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ)) hr
-    rw [one_mul, mul_assoc, IsLocalization.mk'_spec R Q s, ← map_mul] at h1'
+    rw [one_mul, mul_assoc, mk'_spec R Q s, ← map_mul] at h1'
     exact h1'
   have hinj : Function.Injective (algebraMap (Polynomial ℤ) R) :=
     IsLocalization.injective R S_le_nonZeroDivisors
@@ -319,7 +319,7 @@ private lemma one_not_mem_J : (1 : R) ∉ J := by
     rw [heq, Polynomial.mul_coeff_zero, Polynomial.coeff_X_zero, zero_mul]
   exact s.2.1 hc0
 
-private lemma C_add_X_mem_S {n : ℤ} (hn : n ≠ 0) : C n + X ∈ S := by
+lemma C_add_X_mem_S {n : ℤ} (hn : n ≠ 0) : C n + X ∈ S := by
   refine ⟨?_, ?_⟩
   · simp [hn]
   · intro h0
@@ -330,35 +330,35 @@ private lemma C_add_X_mem_S {n : ℤ} (hn : n ≠ 0) : C n + X ∈ S := by
       zero_add, Polynomial.coeff_X_one, Polynomial.coeff_zero] at hc1
     exact one_ne_zero hc1
 
-private lemma exists_divisible_in_M :
+lemma exists_divisible_in_M :
     ∃ x : M, x ≠ 0 ∧ ∀ n : ℤ, n ≠ 0 → ∃ y : M, n • y = x := by
   refine ⟨Ideal.Quotient.mk J 1, ?_, ?_⟩
   · intro h0
     exact one_not_mem_J (Ideal.Quotient.eq_zero_iff_mem.mp h0)
   · intro n hn
     let s : S := ⟨C n + X, C_add_X_mem_S hn⟩
-    refine ⟨Ideal.Quotient.mk J (IsLocalization.mk' R 1 s), ?_⟩
+    refine ⟨Ideal.Quotient.mk J (mk' R 1 s), ?_⟩
     rw [← map_zsmul, zsmul_eq_mul]
     rw [Ideal.Quotient.eq]
     rw [Ideal.mem_span_singleton]
-    refine ⟨-IsLocalization.mk' R 1 s, ?_⟩
-    have hns : ((n : R) * IsLocalization.mk' R 1 s - 1) * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) =
-        (xR * -IsLocalization.mk' R 1 s) * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) := by
+    refine ⟨-mk' R 1 s, ?_⟩
+    have hns : ((n : R) * mk' R 1 s - 1) * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) =
+        (xR * -mk' R 1 s) * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) := by
       have hn_alg : (n : R) = algebraMap (Polynomial ℤ) R (C n) := by simp
-      have hspec : IsLocalization.mk' R 1 s * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) = 1 := by
-        rw [IsLocalization.mk'_spec R 1 s, map_one]
+      have hspec : mk' R 1 s * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) = 1 := by
+        rw [mk'_spec R 1 s, map_one]
       have hs : algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) = (n : R) + xR := by
         change algebraMap (Polynomial ℤ) R (C n + X) = (n : R) + xR
         rw [map_add, ← hn_alg]
       calc
-        ((n : R) * IsLocalization.mk' R 1 s - 1) * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ)
-            = (n : R) * (IsLocalization.mk' R 1 s * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ)) -
+        ((n : R) * mk' R 1 s - 1) * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ)
+            = (n : R) * (mk' R 1 s * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ)) -
                 algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) := by ring
         _ = (n : R) * 1 - ((n : R) + xR) := by rw [hspec, hs]
         _ = -xR * 1 := by ring
-        _ = -xR * (IsLocalization.mk' R 1 s * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ)) := by
+        _ = -xR * (mk' R 1 s * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ)) := by
               rw [hspec]
-        _ = (xR * -IsLocalization.mk' R 1 s) * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) := by
+        _ = (xR * -mk' R 1 s) * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) := by
               ring
     have hs_ne : algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) ≠ 0 := by
       intro h0
@@ -368,29 +368,29 @@ private lemma exists_divisible_in_M :
       exact s.2.1 (by simp [hs0])
     exact mul_right_cancel₀ hs_ne hns
 
-private lemma no_divisible_in_R :
+lemma no_divisible_in_R :
     ¬ ∃ r : R, r ≠ 0 ∧ ∀ n : ℤ, n ≠ 0 → ∃ s : R, n • s = r := by
   rintro ⟨r, hr_ne, hdiv⟩
   rcases factor_R hr_ne with ⟨a, b, u, hr_eq⟩
   have hn_ne : ((2 : ℤ) ^ (a + 1)) ≠ 0 := by positivity
   rcases hdiv ((2 : ℤ) ^ (a + 1)) hn_ne with ⟨t, ht⟩
   rw [zsmul_eq_mul] at ht
-  rcases IsLocalization.mk'_surjective S t with ⟨⟨P, s⟩, ht_mk⟩
+  rcases mk'_surjective S t with ⟨⟨P, s⟩, ht_mk⟩
   dsimp only at ht_mk
   subst ht_mk
-  rcases IsLocalization.mk'_surjective S (u : R) with ⟨⟨Q, sQ⟩, huQ⟩
+  rcases mk'_surjective S (u : R) with ⟨⟨Q, sQ⟩, huQ⟩
   dsimp only at huQ
   have hQ_mem : mod2 Q ≠ 0 := by
     intro hQ0
     have hmul : (u : R) * ((u⁻¹ : Rˣ) : R) = 1 := Units.mul_inv u
-    rcases IsLocalization.mk'_surjective S ((u⁻¹ : Rˣ) : R) with ⟨⟨Q', sQ'⟩, huQ'⟩
+    rcases mk'_surjective S ((u⁻¹ : Rˣ) : R) with ⟨⟨Q', sQ'⟩, huQ'⟩
     dsimp only at huQ'
-    rw [← huQ, ← huQ', ← IsLocalization.mk'_mul] at hmul
+    rw [← huQ, ← huQ', ← mk'_mul] at hmul
     have hinj : Function.Injective (algebraMap (Polynomial ℤ) R) :=
       IsLocalization.injective R S_le_nonZeroDivisors
     have heq1 : algebraMap (Polynomial ℤ) R (Q * Q') =
         algebraMap (Polynomial ℤ) R ((sQ * sQ' : S) : Polynomial ℤ) := by
-      have hspec := IsLocalization.mk'_spec R (Q * Q') (sQ * sQ')
+      have hspec := mk'_spec R (Q * Q') (sQ * sQ')
       rw [hmul, one_mul] at hspec
       exact hspec.symm
     have hpoly : Q * Q' = (sQ : Polynomial ℤ) * (sQ' : Polynomial ℤ) := hinj heq1
@@ -403,11 +403,11 @@ private lemma no_divisible_in_R :
       algebraMap (Polynomial ℤ) R (Q * C (2 : ℤ) ^ a * X ^ b * (s : Polynomial ℤ)) := by
     have hlhs :
         algebraMap (Polynomial ℤ) R (C (2 : ℤ) ^ (a + 1) * P * (sQ : Polynomial ℤ)) =
-        (((2 : ℤ) ^ (a + 1) : ℤ) : R) * IsLocalization.mk' R P s *
+        (((2 : ℤ) ^ (a + 1) : ℤ) : R) * mk' R P s *
           algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) *
           algebraMap (Polynomial ℤ) R (sQ : Polynomial ℤ) := by
       rw [map_mul, map_mul, map_pow, algebraMap_C_two]
-      rw [mul_assoc (((2 : ℤ) ^ (a + 1) : ℤ) : R), IsLocalization.mk'_spec R P s]
+      rw [mul_assoc (((2 : ℤ) ^ (a + 1) : ℤ) : R), mk'_spec R P s]
       push_cast
       ring
     have hrhs :
@@ -415,14 +415,14 @@ private lemma no_divisible_in_R :
         r * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) *
           algebraMap (Polynomial ℤ) R (sQ : Polynomial ℤ) := by
       rw [hr_eq, ← huQ, map_mul, map_mul, map_mul, map_pow, map_pow, algebraMap_C_two]
-      have hspecQ := IsLocalization.mk'_spec R Q sQ
+      have hspecQ := mk'_spec R Q sQ
       calc
         algebraMap (Polynomial ℤ) R Q * (2 : R) ^ a * xR ^ b *
             algebraMap (Polynomial ℤ) R (s : Polynomial ℤ)
-            = (IsLocalization.mk' R Q sQ * algebraMap (Polynomial ℤ) R (sQ : Polynomial ℤ)) *
+            = (mk' R Q sQ * algebraMap (Polynomial ℤ) R (sQ : Polynomial ℤ)) *
                 (2 : R) ^ a * xR ^ b * algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) := by
               rw [hspecQ]
-        _ = IsLocalization.mk' R Q sQ * (2 : R) ^ a * xR ^ b *
+        _ = mk' R Q sQ * (2 : R) ^ a * xR ^ b *
               algebraMap (Polynomial ℤ) R (s : Polynomial ℤ) *
               algebraMap (Polynomial ℤ) R (sQ : Polynomial ℤ) := by ring
     rw [hlhs, hrhs, ht]
@@ -467,3 +467,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_373448.main) := by
       Ideal.Quotient.mk_surjective
   exact OMA.Mo373448.no_divisible_in_R
     (hmain OMA.Mo373448.R OMA.Mo373448.M OMA.Mo373448.exists_divisible_in_M)
+

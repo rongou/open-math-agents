@@ -1,285 +1,222 @@
 import OMAStatements.S_mo_483530
-import Mathlib
 
-namespace OMA.Sol483530
+open CategoryTheory SimpleGraph
 
-open SimpleGraph CategoryTheory Classical
+universe u
 
-variable {H : Type*} [Group H] {X : SimpleGraph H}
+namespace MO483530
 
-def ec (e : X.end) (K : Finset H) : X.ComponentCompl K := e.1 (Opposite.op K)
+private abbrev endComponent {V : Type u} {G : SimpleGraph V} (e : G.end)
+    (K : Finset V) : G.ComponentCompl (K : Set V) :=
+  e.1 (Opposite.op K)
 
-lemma ec_hom (e : X.end) {K L : Finset H} (h : K ⊆ L) : (ec e L).hom h = ec e K :=
-  e.2 (CategoryTheory.opHomOfLE h)
+private theorem endComponent_hom {V : Type u} {G : SimpleGraph V} (e : G.end)
+    {K L : Finset V} (h : K ⊆ L) :
+    (endComponent e L).hom (show (K : Set V) ⊆ L from h) = endComponent e K :=
+  e.2 (opHomOfLE h)
 
-lemma mem_ec_of_sub (e : X.end) {K L : Finset H} (h : K ⊆ L) {v : H} (hv : v ∈ ec e L) :
-    v ∈ ec e K := by
-  rw [← ec_hom e h]
-  exact ComponentCompl.subset_hom _ h hv
+private theorem endComponent_infinite {V : Type u} {G : SimpleGraph V} (e : G.end)
+    (K : Finset V) : (endComponent e K).supp.Infinite :=
+  (endComponent e K).infinite_iff_in_all_ranges.mpr
+    fun L h => ⟨endComponent e L, endComponent_hom e h⟩
 
-lemma eq_of_mem {K : Finset H} {C D : X.ComponentCompl K} {v : H} (hC : v ∈ C) (hD : v ∈ D) :
-    C = D := by
-  obtain ⟨_, h1⟩ := ComponentCompl.mem_supp_iff.mp hC
-  obtain ⟨_, h2⟩ := ComponentCompl.mem_supp_iff.mp hD
-  rw [← h1, ← h2]
+private def pullDeletion {V : Type u} {G : SimpleGraph V} (φ : G ≃g G)
+    (K : Finset V) : Finset V :=
+  K.map φ.toEquiv.symm.toEmbedding
 
-lemma end_ext {d e : X.end} (h : ∀ K, ec d K = ec e K) : d = e :=
-  Subtype.ext (funext fun K => h K.unop)
+private theorem mem_pullDeletion {V : Type u} {G : SimpleGraph V} (φ : G ≃g G)
+    (K : Finset V) (x : V) : x ∈ pullDeletion φ K ↔ φ x ∈ K := by
+  simp [pullDeletion, Finset.mem_map_equiv]
 
-lemma same_trans (hX : ∀ g x y : H, X.Adj x y ↔ X.Adj (g*x) (g*y)) (g : H)
-    (K K' : Finset H) (hK : ∀ x, g * x ∈ K' ↔ x ∈ K) {v w : H} {C : X.ComponentCompl K}
-    (hv : v ∈ C) (hw : w ∈ C) : ∃ D : X.ComponentCompl K', g * v ∈ D ∧ g * w ∈ D := by
-  obtain ⟨hv', h1⟩ := ComponentCompl.mem_supp_iff.mp hv
-  obtain ⟨hw', h2⟩ := ComponentCompl.mem_supp_iff.mp hw
-  have hvw : X.componentComplMk hv' = X.componentComplMk hw' := h1.trans h2.symm
-  let φ : X.induce (K : Set H)ᶜ →g X.induce (K' : Set H)ᶜ :=
-    { toFun := fun x => ⟨g * x.1, fun h => x.2 ((hK x.1).mp h)⟩
-      map_rel' := fun {a b} h => (hX g a.1 b.1).mp h }
-  have hr := (ConnectedComponent.exact hvw).map φ
-  have hgv : g * v ∉ K' := fun h => hv' ((hK v).mp h)
-  have hgw : g * w ∉ K' := fun h => hw' ((hK w).mp h)
-  refine ⟨X.componentComplMk hgv, X.componentComplMk_mem hgv, ?_⟩
-  exact ComponentCompl.mem_supp_iff.mpr ⟨hgw, (ConnectedComponent.sound hr).symm⟩
+private def complementIso {V : Type u} {G : SimpleGraph V} (φ : G ≃g G)
+    (K : Finset V) : G.induce (↑(pullDeletion φ K) : Set V)ᶜ ≃g G.induce (K : Set V)ᶜ where
+  toEquiv := φ.toEquiv.subtypeEquiv fun x => not_congr (mem_pullDeletion φ K x)
+  map_rel_iff' := φ.map_rel_iff'
 
-lemma mem_of_walk {K : Finset H} {C : X.ComponentCompl K} {u v : H} (p : X.Walk u v)
-    (hp : ∀ z ∈ p.support, z ∉ K) (hu : u ∈ C) : v ∈ C := by
+private def translateEnd {V : Type u} {G : SimpleGraph V} (φ : G ≃g G) (e : G.end) :
+    G.end := by
+  refine ⟨fun K => (complementIso φ K.unop).connectedComponentEquiv
+    (endComponent e (pullDeletion φ K.unop)), ?_⟩
+  intro L K f
+  have h : K.unop ⊆ L.unop := le_of_op_hom f
+  have hp : pullDeletion φ K.unop ⊆ pullDeletion φ L.unop := Finset.map_subset_map.mpr h
+  obtain ⟨v, hv, he⟩ := (endComponent e (pullDeletion φ L.unop)).exists_eq_mk
+  have he' : G.componentComplMk (Set.notMem_subset hp hv) = endComponent e (pullDeletion φ K.unop) := by
+    rw [← endComponent_hom e hp, ← he]
+    rfl
+  change ComponentCompl.hom (show (K.unop : Set V) ⊆ L.unop from h)
+      ((complementIso φ L.unop).connectedComponentEquiv (endComponent e (pullDeletion φ L.unop))) =
+    (complementIso φ K.unop).connectedComponentEquiv (endComponent e (pullDeletion φ K.unop))
+  rw [← he, ← he']
+  rfl
+
+private theorem mem_translateEnd {V : Type u} {G : SimpleGraph V} (φ : G ≃g G)
+    {e : G.end} {K : Finset V} {v : V} (h : v ∈ endComponent e (pullDeletion φ K)) :
+    φ v ∈ endComponent (translateEnd φ e) K := by
+  obtain ⟨hv, he⟩ := h
+  refine ⟨fun hvK => hv ((mem_pullDeletion φ K v).mpr hvK), ?_⟩
+  change _ = (complementIso φ K).connectedComponentEquiv (endComponent e (pullDeletion φ K))
+  rw [← he]
+  rfl
+
+private theorem walk_mem_component {V : Type u} {G : SimpleGraph V} {K : Set V}
+    {C : G.ComponentCompl K} {x y : V} (p : G.Walk x y) (hx : x ∈ C)
+    (hp : ∀ v ∈ p.support, v ∉ K) : y ∈ C := by
   induction p with
-  | nil => exact hu
-  | @cons a b c h q ih =>
-    have hb : b ∉ K := hp b (by simp)
-    exact ih (fun z hz => hp z (by simp [hz])) (ComponentCompl.mem_of_adj a b hu hb h)
+  | nil => exact hx
+  | @cons x z y adj p ih =>
+    have hp' : ∀ v ∈ p.support, v ∉ K := fun v hv =>
+      hp v (List.mem_cons_of_mem _ hv)
+    exact ih (C.mem_of_adj x z hx (hp' z p.start_mem_support) adj) hp'
 
-lemma out_mem {K K2 : Finset H} {C : X.ComponentCompl K} {Q : X.ComponentCompl K2}
-    (hKQ : ∀ y ∈ K, y ∈ Q) (hK2C : ∀ y ∈ K2, y ∈ C) :
-    ∀ {y z : H} (r : X.Walk y z), z ∈ K → y ∉ C → y ∈ Q := by
-  intro y z r
-  induction r with
-  | nil => intro hz _; exact hKQ _ hz
-  | @cons a a' c h r' ih =>
-    intro hz hyC
-    by_cases haK : a ∈ K
-    · exact hKQ a haK
-    · have ha'C : a' ∉ C := by
-        intro ha'
-        by_cases ha'K : a' ∈ K
-        · exact ComponentCompl.notMem_of_mem ha' ha'K
-        · exact hyC (ComponentCompl.mem_of_adj a' a ha' haK h.symm)
-      have := ih hz ha'C
-      exact ComponentCompl.mem_of_adj a' a this (fun h' => hyC (hK2C a h')) h.symm
+/-- Finitely many vertices lie in a finite union of walks from a common base vertex. -/
+private theorem finite_walk_hull {V : Type u} {G : SimpleGraph V} (hG : G.Connected)
+    (a : V) (F : Finset V) : ∃ K : Finset V, a ∈ K ∧ F ⊆ K ∧
+      ∀ x ∈ K, ∃ p : G.Walk a x, ∀ v ∈ p.support, v ∈ K := by
+  classical
+  let p : (x : V) → G.Walk a x := fun x => Classical.choice (hG.preconnected a x)
+  let K := insert a (F.biUnion fun x => (p x).support.toFinset)
+  have hmem {x v} (hx : x ∈ F) (hv : v ∈ (p x).support) : v ∈ K :=
+    Finset.mem_insert_of_mem (Finset.mem_biUnion.mpr ⟨x, hx, List.mem_toFinset.mpr hv⟩)
+  refine ⟨K, Finset.mem_insert_self _ _, fun x hx => hmem hx (p x).end_mem_support, ?_⟩
+  intro x hx
+  rcases Finset.mem_insert.mp hx with rfl | hx
+  · exact ⟨.nil, by simp [K]⟩
+  · obtain ⟨y, hy, hx⟩ := Finset.mem_biUnion.mp hx
+    let hx' : x ∈ (p y).support := List.mem_toFinset.mp hx
+    exact ⟨(p y).takeUntil x hx', fun v hv => hmem hy ((p y).support_takeUntil_subset_support hx' hv)⟩
 
-def Trans (g : H) (e e' : X.end) : Prop :=
-  ∀ (K K' : Finset H), (∀ x, g * x ∈ K' ↔ x ∈ K) → ∀ v, v ∈ ec e K → g * v ∈ ec e' K'
+private def leftIso {H : Type u} [Group H] {G : SimpleGraph H}
+    (hG : ∀ g x y : H, G.Adj x y ↔ G.Adj (g * x) (g * y)) (g : H) : G ≃g G where
+  toEquiv := Equiv.mulLeft g
+  map_rel_iff' := fun {x y} => (hG g x y).symm
 
-lemma rel_image' (g : H) (K' : Finset H) :
-    ∀ x, g * x ∈ K' ↔ x ∈ K'.image (fun y => g⁻¹ * y) := by
-  intro x
-  simp only [Finset.mem_image]
-  constructor
-  · intro h; exact ⟨g * x, h, by simp⟩
-  · rintro ⟨y, hy, rfl⟩; simpa using hy
+/-- Only finitely many left translations of a finite union of walks hit a given finite set. -/
+private theorem exists_translate_into {H : Type u} [Group H] {G : SimpleGraph H}
+    (hc : G.Connected) (hG : ∀ g x y : H, G.Adj x y ↔ G.Adj (g * x) (g * y))
+    {K : Finset H} {C : G.ComponentCompl (K : Set H)} (hC : C.supp.Infinite)
+    (F : Finset H) : ∃ g : H, ∀ x ∈ F, g * x ∈ C := by
+  classical
+  obtain ⟨P, _, hFP, hP⟩ := finite_walk_hull hc 1 F
+  let bad := (K ×ˢ P).image fun pair => pair.1 * pair.2⁻¹
+  obtain ⟨g, hg, hgbad⟩ := hC.exists_notMem_finset bad
+  have havoid (x : H) (hx : x ∈ P) : g * x ∉ K := by
+    intro h
+    apply hgbad
+    exact Finset.mem_image.mpr ⟨(g * x, x), Finset.mem_product.mpr ⟨h, hx⟩, by simp⟩
+  refine ⟨g, fun x hx => ?_⟩
+  obtain ⟨p, hp⟩ := hP x (hFP hx)
+  let φ := leftIso hG g
+  have hg' : φ.toHom 1 ∈ C := by
+    change g * 1 ∈ C
+    rw [mul_one]
+    exact hg
+  change φ.toHom x ∈ C
+  refine walk_mem_component (p.map φ.toHom) hg' ?_
+  intro v hv
+  rw [Walk.support_map] at hv
+  obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hv
+  exact havoid t (hp t ht)
 
-lemma rel_image (g : H) (K : Finset H) : ∀ x, g * x ∈ K.image (fun y => g * y) ↔ x ∈ K := by
-  intro x
-  simp
+/-- A component avoiding a second deletion is contained in the component there of any of its vertices. -/
+private theorem component_subset_of_avoids {V : Type u} {G : SimpleGraph V} {K L : Set V}
+    {D : G.ComponentCompl L} {C : G.ComponentCompl K} {a : V} (haD : a ∈ D) (haC : a ∈ C)
+    (havoid : ∀ v ∈ D, v ∉ K) : (D : Set V) ⊆ C := by
+  classical
+  intro b hb
+  obtain ⟨ha, hamk⟩ := haD
+  obtain ⟨hb, hbmk⟩ := hb
+  obtain ⟨p⟩ := ConnectedComponent.eq.mp (hamk.trans hbmk.symm)
+  let inclusion := (SimpleGraph.Embedding.induce (G := G) Lᶜ).toHom
+  change inclusion ⟨b, hb⟩ ∈ C
+  have haC' : inclusion ⟨a, ha⟩ ∈ C := haC
+  refine walk_mem_component (p.map inclusion) haC' ?_
+  intro v hv
+  rw [Walk.support_map] at hv
+  obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hv
+  have hreach := ((p.takeUntil w hw).reachable)
+  exact havoid w.1 ⟨w.2, (ConnectedComponent.eq.mpr hreach).symm.trans hamk⟩
 
-lemma exists_trans (hX : ∀ g x y : H, X.Adj x y ↔ X.Adj (g*x) (g*y)) (g : H) (e : X.end) :
-    ∃ e' : X.end, Trans g e e' := by
-  let Kof : Finset H → Finset H := fun K' => K'.image (fun x => g⁻¹ * x)
-  have hKof : ∀ K' x, g * x ∈ K' ↔ x ∈ Kof K' := fun K' => rel_image' g K'
-  have hne : ∀ K' : Finset H, ∃ v, v ∈ ec e (Kof K') := fun K' => (ec e (Kof K')).nonempty
-  let pick : Finset H → H := fun K' => (hne K').choose
-  have hpick : ∀ K', pick K' ∈ ec e (Kof K') := fun K' => (hne K').choose_spec
-  have hpickK : ∀ K', g * pick K' ∉ K' := fun K' h =>
-    ComponentCompl.notMem_of_mem (hpick K') ((hKof K' _).mp h)
-  let s : ∀ K : (Finset H)ᵒᵖ, X.componentComplFunctor.obj K :=
-    fun K => X.componentComplMk (hpickK K.unop)
-  have hs : s ∈ X.componentComplFunctor.sections := by
-    intro K L f
-    have hLK : L.unop ⊆ K.unop := CategoryTheory.leOfHom f.unop
-    show (X.componentComplMk (hpickK K.unop)).hom hLK = X.componentComplMk (hpickK L.unop)
-    rw [ComponentCompl.hom_mk _ (Finset.coe_subset.mpr hLK)]
-    have h1 : pick K.unop ∈ ec e (Kof L.unop) :=
-      mem_ec_of_sub e (Finset.image_subset_image hLK) (hpick K.unop)
-    obtain ⟨D, hD1, hD2⟩ := same_trans hX g (Kof L.unop) L.unop (fun x => hKof _ x) h1
-      (hpick L.unop)
-    exact (eq_of_mem (X.componentComplMk_mem _) hD1).trans
-      (eq_of_mem (X.componentComplMk_mem _) hD2).symm
-  refine ⟨⟨s, hs⟩, ?_⟩
-  intro K K' hK v hv
-  have hKK : Kof K' = K := Finset.ext fun x => (hKof K' x).symm.trans (hK x)
-  have hp : pick K' ∈ ec e K := by
-    have := hpick K'
-    rw [hKK] at this
-    exact this
-  obtain ⟨D, hD1, hD2⟩ := same_trans hX g K K' hK hv hp
-  show g * v ∈ X.componentComplMk (hpickK K')
-  rw [eq_of_mem (X.componentComplMk_mem (hpickK K')) hD2]
-  exact hD1
+end MO483530
 
-lemma iso_trans (hX : ∀ g x y : H, X.Adj x y ↔ X.Adj (g*x) (g*y)) {g : H} {e e' : X.end}
-    (ht : Trans g e e') {K : Finset H} (hiso : ∀ d : X.end, ec d K = ec e K → d = e)
-    (K' : Finset H) (hK : ∀ x, g * x ∈ K' ↔ x ∈ K) :
-    ∀ d' : X.end, ec d' K' = ec e' K' → d' = e' := by
-  intro d' hd'
-  obtain ⟨d, hd⟩ := exists_trans hX g⁻¹ d'
-  have hde : d = e := by
-    apply hiso
-    obtain ⟨w, hw⟩ := (ec d' K').nonempty
-    obtain ⟨v, hv⟩ := (ec e K).nonempty
-    have hrel : ∀ x, g⁻¹ * x ∈ K ↔ x ∈ K' := by
-      intro x
-      rw [← hK]
-      simp
-    have h1 : g⁻¹ * w ∈ ec d K := hd K' K hrel w hw
-    have h2 : g * v ∈ ec d' K' := by rw [hd']; exact ht K K' hK v hv
-    obtain ⟨D, hD1, hD2⟩ := same_trans hX g⁻¹ K' K hrel hw h2
-    simp only [inv_mul_cancel_left] at hD2
-    rw [eq_of_mem h1 hD1, eq_of_mem hD2 hv]
-  subst hde
-  apply end_ext
-  intro L
-  obtain ⟨u, hu⟩ := (ec d' L).nonempty
-  have h1 : g⁻¹ * u ∈ ec d (L.image (fun y => g⁻¹ * y)) :=
-    hd L _ (rel_image g⁻¹ L) u hu
-  have h2 := ht _ L (rel_image' g L) _ h1
-  simp only [mul_inv_cancel_left] at h2
-  exact eq_of_mem hu h2
-
-lemma trans_inj (hX : ∀ g x y : H, X.Adj x y ↔ X.Adj (g*x) (g*y)) {g : H} {e0 e1 e' : X.end}
-    (h0 : Trans g e0 e') (h1 : Trans g e1 e') : e0 = e1 := by
-  apply end_ext
-  intro K
-  obtain ⟨v, hv⟩ := (ec e0 K).nonempty
-  obtain ⟨w, hw⟩ := (ec e1 K).nonempty
-  have a := h0 K _ (rel_image g K) v hv
-  have b := h1 K _ (rel_image g K) w hw
-  have hrel : ∀ x, g⁻¹ * x ∈ K ↔ x ∈ K.image (fun y => g * y) := by
-    intro x
-    rw [← rel_image g K]
-    simp
-  obtain ⟨D, hD1, hD2⟩ := same_trans hX g⁻¹ _ K hrel a b
-  simp only [inv_mul_cancel_left] at hD1 hD2
-  rw [eq_of_mem hv hD1, eq_of_mem hw hD2]
-
-theorem no_example (H : Type*) [Group H] (X : SimpleGraph H) (hconn : X.Connected)
-    (hX : ∀ g x y : H, X.Adj x y ↔ X.Adj (g*x) (g*y)) (hinf : Infinite X.end)
-    (hall : ∀ e : X.end, ∃ K : Finset H, ∀ d : X.end,
-      d.1 (Opposite.op K) = e.1 (Opposite.op K) → d = e) : False := by
-  let f := Infinite.natEmbedding X.end
-  set e0 := f 0
-  set e1 := f 1
-  set e2 := f 2
-  have h01 : e0 ≠ e1 := fun h => by simpa using f.injective h
-  have h02 : e0 ≠ e2 := fun h => by simpa using f.injective h
-  have h12 : e1 ≠ e2 := fun h => by simpa using f.injective h
-  obtain ⟨K0, hK0⟩ := hall e0
-  obtain ⟨K1, hK1⟩ := hall e1
-  let b : H := 1
-  let w : ∀ k : H, X.Walk b k := fun k => (hconn.preconnected b k).some
-  let K : Finset H := insert b ((K0 ∪ K1).biUnion (fun k => (w k).support.toFinset))
-  have hbK : b ∈ K := Finset.mem_insert_self _ _
-  have hKw : ∀ y ∈ K, ∃ q : X.Walk b y, ∀ x ∈ q.support, x ∈ K := by
-    intro y hy
-    rcases Finset.mem_insert.mp hy with rfl | hy
-    · exact ⟨Walk.nil, by simp [hbK]⟩
-    · obtain ⟨k, hk, hyk⟩ := Finset.mem_biUnion.mp hy
-      have hyk' : y ∈ (w k).support := List.mem_toFinset.mp hyk
-      refine ⟨(w k).takeUntil y hyk', fun x hx => ?_⟩
-      have := Walk.support_takeUntil_subset_support (w k) hyk' hx
-      exact Finset.mem_insert_of_mem (Finset.mem_biUnion.mpr ⟨k, hk, List.mem_toFinset.mpr this⟩)
-  have hK0K : K0 ⊆ K := by
-    intro k hk
-    exact Finset.mem_insert_of_mem (Finset.mem_biUnion.mpr ⟨k, Finset.mem_union_left _ hk,
-      List.mem_toFinset.mpr (Walk.end_mem_support _)⟩)
-  have hK1K : K1 ⊆ K := by
-    intro k hk
-    exact Finset.mem_insert_of_mem (Finset.mem_biUnion.mpr ⟨k, Finset.mem_union_right _ hk,
-      List.mem_toFinset.mpr (Walk.end_mem_support _)⟩)
-  have hiso : ∀ (e : X.end) (K0 : Finset H), K0 ⊆ K →
-      (∀ d : X.end, ec d K0 = ec e K0 → d = e) → ∀ d : X.end, ec d K = ec e K → d = e := by
-    intro e K0 hsub hK0 d hd
-    apply hK0
-    rw [← ec_hom d hsub, ← ec_hom e hsub, hd]
-  have hiso0 := hiso e0 K0 hK0K hK0
-  have hiso1 := hiso e1 K1 hK1K hK1
-  set C := ec e0 K with hCdef
-  have hCinf : (C : Set H).Infinite := (ec e0 K).infinite_iff_in_all_ranges.mpr
-    (fun L h => ⟨ec e0 L, ec_hom e0 h⟩)
-  obtain ⟨x, hxC, hxB⟩ := hCinf.exists_notMem_finset
-    ((K ×ˢ K).image (fun q : H × H => q.1 * q.2⁻¹ * b))
-  set g : H := x * b⁻¹ with hg
-  have hgb : g * b = x := by simp [hg, b]
-  have hgK : ∀ k ∈ K, ∀ k' ∈ K, g * k ≠ k' := by
-    intro k hk k' hk' h
-    apply hxB
-    refine Finset.mem_image.mpr ⟨(k', k), Finset.mem_product.mpr ⟨hk', hk⟩, ?_⟩
-    simp only
-    rw [← h, ← hgb]
-    group
-  let gK : Finset H := K.image (fun y => g * y)
-  have hgKdisj : ∀ y ∈ K, y ∉ gK := by
-    intro y hy hy'
-    obtain ⟨k, hk, hk'⟩ := Finset.mem_image.mp hy'
-    exact hgK k hk y hy hk'
-  let φ : X →g X := ⟨fun y => g * y, fun h => (hX g _ _).mp h⟩
-  have hgKC : ∀ k ∈ K, g * k ∈ C := by
-    intro k hk
-    obtain ⟨q, hq⟩ := hKw k hk
-    refine mem_of_walk (q.map φ) ?_ (by rw [show φ b = x from hgb]; exact hxC)
-    intro z hz
-    rw [Walk.support_map, List.mem_map] at hz
-    obtain ⟨z', hz', rfl⟩ := hz
-    intro hzK
-    exact hgK z' (hq z' hz') _ hzK rfl
-  have hgKC' : ∀ y ∈ gK, y ∈ C := by
-    intro y hy
-    obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hy
-    exact hgKC k hk
-  have hb : b ∉ gK := hgKdisj b hbK
-  let Q := X.componentComplMk hb
-  have hKQ : ∀ y ∈ K, y ∈ Q := by
-    intro y hy
-    obtain ⟨q, hq⟩ := hKw y hy
-    exact mem_of_walk q (fun z hz => hgKdisj z (hq z hz)) (X.componentComplMk_mem hb)
-  have hQ : ∀ y, y ∉ C → y ∈ Q := by
-    intro y hyC
-    obtain ⟨r⟩ := hconn.preconnected y b
-    exact out_mem hKQ hgKC' r hbK hyC
-  have hne : ∀ e : X.end, e ≠ e0 → ec e K ≠ C := fun e he h => he (hiso0 e h)
-  have hQe : ∀ e : X.end, e ≠ e0 → ec e gK = Q := by
-    intro e he
-    obtain ⟨y, hy⟩ := (ec e (K ∪ gK)).nonempty
-    have hyK := mem_ec_of_sub e Finset.subset_union_left hy
-    have hygK := mem_ec_of_sub e Finset.subset_union_right hy
-    have hyC : y ∉ C := fun hyC => hne e he (eq_of_mem hyK hyC)
-    exact eq_of_mem hygK (hQ y hyC)
-  have hQ1 := hQe e1 (Ne.symm h01)
-  have hQ2 := hQe e2 (Ne.symm h02)
-  have key : ∀ e e' : X.end, Trans g e e' → (∀ d : X.end, ec d K = ec e K → d = e) →
-      e' = e0 := by
-    intro e e' ht hisoe
-    have hiso' := iso_trans hX ht hisoe gK (rel_image g K)
-    have hne' : ec e' gK ≠ Q := by
-      intro hq
-      apply h12
-      rw [hiso' e1 (hQ1.trans hq.symm), hiso' e2 (hQ2.trans hq.symm)]
-    apply hiso0
-    obtain ⟨y, hy⟩ := (ec e' (K ∪ gK)).nonempty
-    have hyK := mem_ec_of_sub e' Finset.subset_union_left hy
-    have hygK := mem_ec_of_sub e' Finset.subset_union_right hy
-    by_cases hyC : y ∈ C
-    · exact eq_of_mem hyK hyC
-    · exact absurd (eq_of_mem hygK (hQ y hyC)) hne'
-  obtain ⟨e0', ht0⟩ := exists_trans hX g e0
-  obtain ⟨e1', ht1⟩ := exists_trans hX g e1
-  have k0 := key e0 e0' ht0 hiso0
-  have k1 := key e1 e1' ht1 hiso1
-  rw [k0] at ht0
-  rw [k1] at ht1
-  exact h01 (trans_inj hX ht0 ht1)
-
-end OMA.Sol483530
+open MO483530
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_483530.main) := by
-  rintro ⟨H, _, X, hconn, hX, hinf, hall⟩
-  exact OMA.Sol483530.no_example H X hconn hX hinf hall
+  classical
+  rintro ⟨H, groupH, G, hc, hG, hInfinite, hIsolated⟩
+  let _ : Group H := groupH
+  let _ : Infinite G.end := hInfinite
+  let e : Fin 3 → G.end := fun i => Infinite.natEmbedding G.end i.val
+  have he : Function.Injective e := fun _ _ h =>
+    Fin.ext ((Infinite.natEmbedding G.end).injective h)
+  choose cut hcut using fun i : Fin 3 => hIsolated (e i)
+  let F : Finset H := Finset.univ.biUnion cut
+  obtain ⟨K, hOne, hFK, hK⟩ := finite_walk_hull hc 1 F
+  have hcutK (i : Fin 3) : cut i ⊆ K := fun x hx =>
+    hFK (Finset.mem_biUnion.mpr ⟨i, Finset.mem_univ _, hx⟩)
+  have isolatedAt (i : Fin 3) (d : G.end)
+      (hd : endComponent d K = endComponent (e i) K) : d = e i := by
+    apply hcut i d
+    change endComponent d (cut i) = endComponent (e i) (cut i)
+    rw [← endComponent_hom d (hcutK i), ← endComponent_hom (e i) (hcutK i), hd]
+  have hDistinct : Function.Injective (fun i => endComponent (e i) K) :=
+    fun _ j h => he (isolatedAt j _ h)
+  choose v hv using fun i : Fin 3 => (endComponent (e i) K).nonempty
+  let F' : Finset H := K ∪ Finset.univ.image v
+  obtain ⟨g, hg⟩ := exists_translate_into hc hG (endComponent_infinite (e 0) K) F'
+  let φ := leftIso hG g
+  let L := K.map φ.toEquiv.toEmbedding
+  have hPull : pullDeletion φ L = K := by
+    ext x
+    rw [mem_pullDeletion, Finset.mem_map_equiv]
+    exact Iff.of_eq (congrArg (· ∈ K) (φ.toEquiv.symm_apply_apply x))
+  let shifted : Fin 3 → G.end := fun i => translateEnd φ (e i)
+  have hShiftDistinct : Function.Injective (fun i => endComponent (shifted i) L) := by
+    intro i j h
+    change (complementIso φ L).connectedComponentEquiv (endComponent (e i) (pullDeletion φ L)) =
+      (complementIso φ L).connectedComponentEquiv (endComponent (e j) (pullDeletion φ L)) at h
+    have h' := (complementIso φ L).connectedComponentEquiv.injective h
+    rw [hPull] at h'
+    exact hDistinct h'
+  have hDisjoint (x : H) (hx : x ∈ K) : x ∉ (L : Set H) := by
+    intro h
+    obtain ⟨y, hy, rfl⟩ := Finset.mem_map.mp (show x ∈ L from h)
+    exact ComponentCompl.notMem_of_mem (hg y (Finset.mem_union_left _ hy)) hx
+  let D := G.componentComplMk (hDisjoint 1 hOne)
+  have hKD (x : H) (hx : x ∈ K) : x ∈ D := by
+    obtain ⟨p, hp⟩ := hK x hx
+    exact walk_mem_component p (G.componentComplMk_mem (hDisjoint 1 hOne))
+      fun y hy => hDisjoint y (hp y hy)
+  have captured (i : Fin 3) (hi : endComponent (shifted i) L ≠ D) : shifted i = e 0 := by
+    have avoids (x : H) (hx : x ∈ endComponent (shifted i) L) : x ∉ (K : Set H) := by
+      intro hxK
+      obtain ⟨_, hx⟩ := hx
+      obtain ⟨_, hxD⟩ := hKD x hxK
+      exact hi (hx.symm.trans hxD)
+    have hWitness : v i ∈ endComponent (e i) (pullDeletion φ L) := by
+      rw [hPull]
+      exact hv i
+    have hInside : (endComponent (shifted i) L : Set H) ⊆ endComponent (e 0) K :=
+      component_subset_of_avoids (mem_translateEnd φ hWitness)
+        (hg (v i) (Finset.mem_union_right _ (Finset.mem_image_of_mem v (Finset.mem_univ i)))) avoids
+    apply isolatedAt 0
+    let M := K ∪ L
+    have hL : L ⊆ M := Finset.subset_union_right
+    have hK' : K ⊆ M := Finset.subset_union_left
+    have hSub := (endComponent (shifted i) M).subset_hom (show (L : Set H) ⊆ M from hL)
+    rw [endComponent_hom (shifted i) hL] at hSub
+    exact (endComponent_hom (shifted i) hK').symm.trans
+      ((ComponentCompl.hom_eq_iff_le _ _ _).mpr (hSub.trans hInside))
+  have impossible (i j : Fin 3) (hij : i ≠ j)
+      (hi : endComponent (shifted i) L ≠ D) (hj : endComponent (shifted j) L ≠ D) : False :=
+    hij (hShiftDistinct (congrArg (fun d => endComponent d L)
+      ((captured i hi).trans (captured j hj).symm)))
+  by_cases h0 : endComponent (shifted 0) L = D
+  · have avoidsD (i : Fin 3) (hi : i ≠ 0) : endComponent (shifted i) L ≠ D :=
+      fun h => hi (hShiftDistinct (h.trans h0.symm))
+    exact impossible 1 2 (by decide) (avoidsD 1 (by decide)) (avoidsD 2 (by decide))
+  · by_cases h1 : endComponent (shifted 1) L = D
+    · exact impossible 0 2 (by decide) h0 (fun h => by
+        have h' : (2 : Fin 3) = 1 := hShiftDistinct (h.trans h1.symm)
+        exact (by decide : (2 : Fin 3) ≠ 1) h')
+    · exact impossible 0 1 (by decide) h0 h1

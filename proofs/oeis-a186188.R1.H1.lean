@@ -1,4 +1,9 @@
 import OMAReductions.R_oeis_a186188_R1
+set_option maxRecDepth 12000 in
+section
+set_option maxHeartbeats 0 in
+section
+
 
 -- Credit: @albenweeks
 open OMA.S_oeis_a186188
@@ -244,185 +249,65 @@ private def Law (n : ℕ) : Prop :=
 
 private instance (n : ℕ) : Decidable (Law n) := by unfold Law; infer_instance
 private def Block (i : Fin 60) := ∀ j : Fin 50, Law (50*i.val+j.val)
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block0 : Block 0 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block1 : Block 1 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block2 : Block 2 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block3 : Block 3 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block4 : Block 4 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block5 : Block 5 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block6 : Block 6 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block7 : Block 7 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block8 : Block 8 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block9 : Block 9 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block10 : Block 10 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block11 : Block 11 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block12 : Block 12 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block13 : Block 13 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block14 : Block 14 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block15 : Block 15 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block16 : Block 16 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block17 : Block 17 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block18 : Block 18 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block19 : Block 19 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block20 : Block 20 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block21 : Block 21 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block22 : Block 22 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block23 : Block 23 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block24 : Block 24 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block25 : Block 25 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block26 : Block 26 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block27 : Block 27 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block28 : Block 28 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block29 : Block 29 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block30 : Block 30 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block31 : Block 31 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block32 : Block 32 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block33 : Block 33 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block34 : Block 34 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block35 : Block 35 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block36 : Block 36 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block37 : Block 37 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block38 : Block 38 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block39 : Block 39 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block40 : Block 40 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block41 : Block 41 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block42 : Block 42 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block43 : Block 43 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block44 : Block 44 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block45 : Block 45 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block46 : Block 46 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block47 : Block 47 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block48 : Block 48 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block49 : Block 49 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block50 : Block 50 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block51 : Block 51 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block52 : Block 52 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block53 : Block 53 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block54 : Block 54 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block55 : Block 55 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block56 : Block 56 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block57 : Block 57 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block58 : Block 58 := by unfold Block; decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 0 in
 private theorem block59 : Block 59 := by unfold Block; decide +kernel
 private theorem blocks (i : Fin 60) : Block i := by
   fin_cases i
@@ -578,3 +463,6 @@ theorem OMA.solution : OMA.R_oeis_a186188_R1.H1 := by
     have eq : A186188 (m+1) = heights (m+1) := value_of_least ⟨⟨by omega,hit⟩,fun _ hj => earliest hj.2⟩
     rw [eq]
     exact hlog
+
+end
+end

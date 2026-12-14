@@ -20,7 +20,7 @@ theorem ratio (b : ℕ) : ((2^(b+1) : ℕ) : ℚ) / (Nat.totient (2^(b+1)) : ℚ
   push_cast
   simp [pow_succ]
 
-theorem all_odd : type_of% @OMA.S_oeis_a319385.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a319385.main := by
   rintro k ⟨t,rfl⟩
   refine ⟨2^t, t, Nat.one_le_two_pow, by simp [iter], ?_, ?_⟩
   · intro i hi
@@ -35,6 +35,3 @@ theorem all_odd : type_of% @OMA.S_oeis_a319385.main := by
     rw [Finset.sum_congr rfl h, iter _ _ (le_refl t)]
     simp
     ring
-
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a319385.main := all_odd

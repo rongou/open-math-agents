@@ -29,7 +29,7 @@ namespace X1Metric
 variable {V : Type*} {G : SimpleGraph V}
 
 /-- The predecessor lemma is from d5's MetricThreadStructure3. -/
-theorem exists_predecessor (connected : G.Connected) (a u : V) (positive : 0 < G.dist a u) :
+theorem q0 (connected : G.Connected) (a u : V) (positive : 0 < G.dist a u) :
     ∃ w, G.Adj u w ∧ G.dist a w + 1 = G.dist a u := by
   obtain ⟨p, hp⟩ := connected.exists_walk_length_eq_dist u a
   cases p with
@@ -45,18 +45,18 @@ theorem exists_predecessor (connected : G.Connected) (a u : V) (positive : 0 < G
     rw [SimpleGraph.dist_comm (u := u) (v := a)] at hp upper
     omega
 
-def OnGeodesic (G : SimpleGraph V) (r x z : V) : Prop :=
+def q1 (G : SimpleGraph V) (r x z : V) : Prop :=
   G.dist r z = G.dist r x + G.dist x z
 
-theorem geodesic_predecessor (connected : G.Connected) {r x z : V}
-    (h : OnGeodesic G r x z) (hne : x ≠ z) :
-    ∃ p, G.Adj z p ∧ G.dist r p + 1 = G.dist r z ∧ OnGeodesic G r x p := by
-  obtain ⟨p, hp, hxp⟩ := exists_predecessor connected x z
+theorem q2 (connected : G.Connected) {r x z : V}
+    (h : q1 G r x z) (hne : x ≠ z) :
+    ∃ p, G.Adj z p ∧ G.dist r p + 1 = G.dist r z ∧ q1 G r x p := by
+  obtain ⟨p, hp, hxp⟩ := q0 connected x z
     (Nat.pos_of_ne_zero (fun hz => hne (connected.dist_eq_zero_iff.mp hz)))
   have lower := connected.dist_triangle (u := r) (v := p) (w := z)
   have upper := connected.dist_triangle (u := r) (v := x) (w := p)
   rw [SimpleGraph.dist_eq_one_iff_adj.mpr hp.symm] at lower
-  unfold OnGeodesic at h ⊢
+  unfold q1 at h ⊢
   exact ⟨p, hp, by omega, by omega⟩
 
 end X1Metric
@@ -65,48 +65,48 @@ namespace X1Metric
 
 variable {V : Type*} {G : SimpleGraph V}
 
-theorem on_self_left (r z : V) : OnGeodesic G r r z := by
-  simp [OnGeodesic]
+theorem q3 (r z : V) : q1 G r r z := by
+  simp [q1]
 
-theorem on_self_right (r z : V) : OnGeodesic G r z z := by
-  simp [OnGeodesic]
+theorem q4 (r z : V) : q1 G r z z := by
+  simp [q1]
 
-theorem on_trans (connected : G.Connected) {r a b c : V}
-    (hab : OnGeodesic G r a b) (hbc : OnGeodesic G r b c) : OnGeodesic G r a c := by
+theorem q5 (connected : G.Connected) {r a b c : V}
+    (hab : q1 G r a b) (hbc : q1 G r b c) : q1 G r a c := by
   have low := connected.dist_triangle (u := r) (v := a) (w := c)
   have high := connected.dist_triangle (u := a) (v := b) (w := c)
-  unfold OnGeodesic at *
+  unfold q1 at *
   omega
 
-theorem on_of_step {r p b : V} (adj : G.Adj p b) (step : G.dist r p + 1 = G.dist r b) :
-    OnGeodesic G r p b := by
-  simpa only [OnGeodesic, SimpleGraph.dist_eq_one_iff_adj.mpr adj] using step.symm
+theorem q6 {r p b : V} (adj : G.Adj p b) (step : G.dist r p + 1 = G.dist r b) :
+    q1 G r p b := by
+  simpa only [q1, SimpleGraph.dist_eq_one_iff_adj.mpr adj] using step.symm
 
-theorem on_congr {r u v a : V} (depth : G.dist r u = G.dist r v)
-    (same : G.dist a u = G.dist a v) : OnGeodesic G r u a ↔ OnGeodesic G r v a := by
+theorem q7 {r u v a : V} (depth : G.dist r u = G.dist r v)
+    (same : G.dist a u = G.dist a v) : q1 G r u a ↔ q1 G r v a := by
   rw [SimpleGraph.dist_comm (u := a) (v := u), SimpleGraph.dist_comm (u := a) (v := v)] at same
-  simp only [OnGeodesic, depth, same]
+  simp only [q1, depth, same]
 
-theorem entering_arc (connected : G.Connected) {r u w : V} (K : Set V)
-    (hu : u ∉ K) (hw : w ∈ K) (huw : OnGeodesic G r u w) :
+theorem q8 (connected : G.Connected) {r u w : V} (K : Set V)
+    (hu : u ∉ K) (hw : w ∈ K) (huw : q1 G r u w) :
     ∃ p b, p ∉ K ∧ b ∈ K ∧ G.Adj p b ∧ G.dist r p + 1 = G.dist r b ∧
-      OnGeodesic G r u p ∧ OnGeodesic G r b w := by
-  suffices ∀ k w, G.dist r w = k → w ∈ K → OnGeodesic G r u w →
+      q1 G r u p ∧ q1 G r b w := by
+  suffices ∀ k w, G.dist r w = k → w ∈ K → q1 G r u w →
       ∃ p b, p ∉ K ∧ b ∈ K ∧ G.Adj p b ∧ G.dist r p + 1 = G.dist r b ∧
-        OnGeodesic G r u p ∧ OnGeodesic G r b w by
+        q1 G r u p ∧ q1 G r b w by
     exact this _ w rfl hw huw
   intro k
   induction k using Nat.strong_induction_on with
   | h k ih =>
     intro w depth hw huw
-    obtain ⟨p, adj, step, hup⟩ := geodesic_predecessor connected huw (fun h => hu (h ▸ hw))
+    obtain ⟨p, adj, step, hup⟩ := q2 connected huw (fun h => hu (h ▸ hw))
     by_cases hp : p ∈ K
     · obtain ⟨q, b, hq, hb, qb, heights, huq, hbp⟩ := ih _ (by omega) p rfl hp hup
-      exact ⟨q, b, hq, hb, qb, heights, huq, on_trans connected hbp (on_of_step adj.symm step)⟩
-    · exact ⟨p, w, hp, hw, adj.symm, step, hup, on_self_right r w⟩
+      exact ⟨q, b, hq, hb, qb, heights, huq, q5 connected hbp (q6 adj.symm step)⟩
+    · exact ⟨p, w, hp, hw, adj.symm, step, hup, q4 r w⟩
 
-def NetVertex (G : SimpleGraph V) (r : V) (T : Set V) (w : V) : Prop :=
-  ∃ t ∈ T, OnGeodesic G r w t
+def q9 (G : SimpleGraph V) (r : V) (T : Set V) (w : V) : Prop :=
+  ∃ t ∈ T, q1 G r w t
 
 end X1Metric
 
@@ -116,48 +116,48 @@ namespace X1Metric
 
 variable {V : Type*} {G : SimpleGraph V}
 
-noncomputable def pairDist (G : SimpleGraph V) (p a b : V) : ℕ := min (G.dist p a) (G.dist p b)
+noncomputable def q10 (G : SimpleGraph V) (p a b : V) : ℕ := min (G.dist p a) (G.dist p b)
 
-theorem pairDist_swap (p a b : V) : pairDist G p b a = pairDist G p a b := min_comm _ _
+theorem q11 (p a b : V) : q10 G p b a = q10 G p a b := min_comm _ _
 
-theorem pairDist_congr {a b c d : V} (h : s(a, b) = s(c, d)) (p : V) :
-    pairDist G p a b = pairDist G p c d := by
+theorem q12 {a b c d : V} (h : s(a, b) = s(c, d)) (p : V) :
+    q10 G p a b = q10 G p c d := by
   rcases Sym2.eq_iff.mp h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · rfl
   · exact min_comm _ _
 
-theorem length_congr {a b c d : V} (h : s(a, b) = s(c, d)) : G.dist a b = G.dist c d := by
+theorem q13 {a b c d : V} (h : s(a, b) = s(c, d)) : G.dist a b = G.dist c d := by
   rcases Sym2.eq_iff.mp h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · rfl
   · exact SimpleGraph.dist_comm
 
-theorem on_level_le {r a b : V} (h : OnGeodesic G r a b) : G.dist r a ≤ G.dist r b := by
-  unfold OnGeodesic at h
+theorem q14 {r a b : V} (h : q1 G r a b) : G.dist r a ≤ G.dist r b := by
+  unfold q1 at h
   omega
 
-theorem eq_of_on_level (connected : G.Connected) {r a b : V}
-    (h : OnGeodesic G r a b) (le : G.dist r b ≤ G.dist r a) : a = b := by
-  unfold OnGeodesic at h
+theorem q15 (connected : G.Connected) {r a b : V}
+    (h : q1 G r a b) (le : G.dist r b ≤ G.dist r a) : a = b := by
+  unfold q1 at h
   exact connected.dist_eq_zero_iff.mp (by omega)
 
-theorem pair_at_root {r a b : V} (hab : OnGeodesic G r a b) :
-    pairDist G r a b = G.dist r a := min_eq_left (on_level_le hab)
+theorem q16 {r a b : V} (hab : q1 G r a b) :
+    q10 G r a b = G.dist r a := min_eq_left (q14 hab)
 
-theorem segment_interval (connected : G.Connected) {r t a b : V}
-    (hab : OnGeodesic G r a b) (hbt : OnGeodesic G r b t) :
-    G.dist r t = pairDist G r a b + G.dist a b + pairDist G t a b := by
-  rw [pair_at_root hab]
-  have hat := on_trans connected hab hbt
-  unfold OnGeodesic at hab hbt hat
-  unfold pairDist
+theorem q17 (connected : G.Connected) {r t a b : V}
+    (hab : q1 G r a b) (hbt : q1 G r b t) :
+    G.dist r t = q10 G r a b + G.dist a b + q10 G t a b := by
+  rw [q16 hab]
+  have hat := q5 connected hab hbt
+  unfold q1 at hab hbt hat
+  unfold q10
   rw [SimpleGraph.dist_comm (u := t) (v := a), SimpleGraph.dist_comm (u := t) (v := b)]
   omega
 
-theorem forward_if_interval (connected : G.Connected) {r t a b : V}
+theorem q18 (connected : G.Connected) {r t a b : V}
     (lo : G.dist r a ≤ G.dist r b)
-    (record : G.dist r t = pairDist G r a b + G.dist a b + pairDist G t a b) :
-    OnGeodesic G r a b ∧ OnGeodesic G r b t := by
-  unfold pairDist at record
+    (record : G.dist r t = q10 G r a b + G.dist a b + q10 G t a b) :
+    q1 G r a b ∧ q1 G r b t := by
+  unfold q10 at record
   rw [min_eq_left lo, SimpleGraph.dist_comm (u := t) (v := a),
     SimpleGraph.dist_comm (u := t) (v := b)] at record
   have ra := connected.dist_triangle (u := r) (v := a) (w := t)
@@ -168,54 +168,54 @@ theorem forward_if_interval (connected : G.Connected) {r t a b : V}
   · have eq := connected.dist_eq_zero_iff.mp zero
     subst b
     simp only [SimpleGraph.dist_self, Nat.add_zero, min_self] at record
-    exact ⟨on_self_right r a, record⟩
-  · unfold OnGeodesic
+    exact ⟨q4 r a, record⟩
+  · unfold q1
     omega
 
-theorem orient_interval (connected : G.Connected) {r t a b : V}
-    (record : G.dist r t = pairDist G r a b + G.dist a b + pairDist G t a b) :
-    ∃ c d, s(a, b) = s(c, d) ∧ OnGeodesic G r c d ∧ OnGeodesic G r d t := by
+theorem q19 (connected : G.Connected) {r t a b : V}
+    (record : G.dist r t = q10 G r a b + G.dist a b + q10 G t a b) :
+    ∃ c d, s(a, b) = s(c, d) ∧ q1 G r c d ∧ q1 G r d t := by
   by_cases le : G.dist r a ≤ G.dist r b
-  · exact ⟨a, b, rfl, forward_if_interval connected le record⟩
-  · have rev : G.dist r t = pairDist G r b a + G.dist b a + pairDist G t b a := by
-      rw [pairDist_swap (G := G) r a b, SimpleGraph.dist_comm (u := b) (v := a),
-        pairDist_swap (G := G) t a b]
+  · exact ⟨a, b, rfl, q18 connected le record⟩
+  · have rev : G.dist r t = q10 G r b a + G.dist b a + q10 G t b a := by
+      rw [q11 (G := G) r a b, SimpleGraph.dist_comm (u := b) (v := a),
+        q11 (G := G) t a b]
       exact record
     exact ⟨b, a, Sym2.eq_iff.mpr (Or.inr ⟨rfl, rfl⟩),
-      forward_if_interval connected (by omega) rev⟩
+      q18 connected (by omega) rev⟩
 
-theorem prefix_transfer (connected : G.Connected) {r a b c d p : V}
-    (hab : OnGeodesic G r a b) (hcd : OnGeodesic G r c d)
+theorem q20 (connected : G.Connected) {r a b c d p : V}
+    (hab : q1 G r a b) (hcd : q1 G r c d)
     (depth : G.dist r a = G.dist r c) (len : G.dist a b = G.dist c d)
-    (same : pairDist G p a b = pairDist G p c d)
-    (hpa : OnGeodesic G r p a) : OnGeodesic G r p c := by
+    (same : q10 G p a b = q10 G p c d)
+    (hpa : q1 G r p a) : q1 G r p c := by
   have low₁ := connected.dist_triangle (u := r) (v := p) (w := b)
   have low₂ := connected.dist_triangle (u := r) (v := p) (w := c)
   have low₃ := connected.dist_triangle (u := r) (v := p) (w := d)
   have close := connected.dist_triangle (u := p) (v := d) (w := c)
   rw [SimpleGraph.dist_comm (u := d) (v := c)] at close
-  unfold OnGeodesic at *
-  unfold pairDist at same
+  unfold q1 at *
+  unfold q10 at same
   omega
 
-theorem upper_transfer (connected : G.Connected) {r p a b c d : V}
-    (hab : OnGeodesic G r a b) (hcd : OnGeodesic G r c d)
+theorem q21 (connected : G.Connected) {r p a b c d : V}
+    (hab : q1 G r a b) (hcd : q1 G r c d)
     (depth : G.dist r a = G.dist r c) (len : G.dist a b = G.dist c d)
-    (same : pairDist G p a b = pairDist G p c d)
-    (hbp : OnGeodesic G r b p) : OnGeodesic G r d p := by
-  have first := segment_interval connected hab hbp
-  rw [pair_at_root hab, depth, ← pair_at_root hcd, len, same] at first
-  exact (forward_if_interval connected (on_level_le hcd) first).2
+    (same : q10 G p a b = q10 G p c d)
+    (hbp : q1 G r b p) : q1 G r d p := by
+  have first := q17 connected hab hbp
+  rw [q16 hab, depth, ← q16 hcd, len, same] at first
+  exact (q18 connected (q14 hcd) first).2
 
-theorem head_mark_eq (connected : G.Connected) {r a b c d : V}
-    (hab : OnGeodesic G r a b) (depth : G.dist r a = G.dist r c)
-    (pos : 0 < G.dist a b) (same : pairDist G b a b = pairDist G b c d) : b = d := by
-  unfold pairDist at same
+theorem q22 (connected : G.Connected) {r a b c d : V}
+    (hab : q1 G r a b) (depth : G.dist r a = G.dist r c)
+    (pos : 0 < G.dist a b) (same : q10 G b a b = q10 G b c d) : b = d := by
+  unfold q10 at same
   rw [SimpleGraph.dist_self, Nat.min_zero] at same
   by_contra ne
   have nz : G.dist b d ≠ 0 := fun h => ne (connected.dist_eq_zero_iff.mp h)
   have eq := connected.dist_eq_zero_iff.mp (show G.dist b c = 0 by omega)
-  unfold OnGeodesic at hab
+  unfold q1 at hab
   have eqd := congrArg (G.dist r) eq
   omega
 
@@ -227,27 +227,27 @@ namespace X1Metric
 
 variable {V : Type*} {G : SimpleGraph V}
 
-def Arc (G : SimpleGraph V) (r : V) (T : Set V) (a b : V) : Prop :=
-  G.Adj a b ∧ G.dist r a + 1 = G.dist r b ∧ NetVertex G r T b
+def q23 (G : SimpleGraph V) (r : V) (T : Set V) (a b : V) : Prop :=
+  G.Adj a b ∧ G.dist r a + 1 = G.dist r b ∧ q9 G r T b
 
-theorem Arc.onPath {r a b : V} {T : Set V} (h : Arc G r T a b) :
-    OnGeodesic G r a b := on_of_step h.1 h.2.1
+theorem q23.onPath {r a b : V} {T : Set V} (h : q23 G r T a b) :
+    q1 G r a b := q6 h.1 h.2.1
 
-theorem net_of_on (conn : G.Connected) {r a b : V} {T : Set V} (h : OnGeodesic G r a b)
-    (hb : NetVertex G r T b) : NetVertex G r T a := by
+theorem q24 (conn : G.Connected) {r a b : V} {T : Set V} (h : q1 G r a b)
+    (hb : q9 G r T b) : q9 G r T a := by
   obtain ⟨t, ht, hbt⟩ := hb
-  exact ⟨t, ht, on_trans conn h hbt⟩
+  exact ⟨t, ht, q5 conn h hbt⟩
 
-theorem geodesic_successor (conn : G.Connected) {r a z : V}
-    (haz : OnGeodesic G r a z) (hne : a ≠ z) :
-    ∃ b, G.Adj a b ∧ G.dist r a + 1 = G.dist r b ∧ OnGeodesic G r b z := by
-  obtain ⟨b, adj, step⟩ := exists_predecessor conn z a
+theorem q25 (conn : G.Connected) {r a z : V}
+    (haz : q1 G r a z) (hne : a ≠ z) :
+    ∃ b, G.Adj a b ∧ G.dist r a + 1 = G.dist r b ∧ q1 G r b z := by
+  obtain ⟨b, adj, step⟩ := q0 conn z a
     (Nat.pos_of_ne_zero (fun h => hne (conn.dist_eq_zero_iff.mp h).symm))
   rw [SimpleGraph.dist_comm (u := z) (v := b), SimpleGraph.dist_comm (u := z) (v := a)] at step
   have left := conn.dist_triangle (u := r) (v := a) (w := b)
   rw [SimpleGraph.dist_eq_one_iff_adj.mpr adj] at left
   have right := conn.dist_triangle (u := r) (v := b) (w := z)
-  unfold OnGeodesic at *
+  unfold q1 at *
   exact ⟨b, adj, by omega, by omega⟩
 
 structure OutgoingRules (G : SimpleGraph V) (r : V) (U : Set V) (E : Set (Sym2 V))
@@ -261,71 +261,71 @@ structure OutgoingRules (G : SimpleGraph V) (r : V) (U : Set V) (E : Set (Sym2 V
   terminal : V → V
   head : ∀ {a b}, tag a b → b ∈ A
   two_tails : ∀ {a c b}, tag a b → tag c b → a ≠ c → a ∈ A ∨ c ∈ A
-  exterior : ∀ {a b}, a ∉ U → Arc G r T a b → tag a b ∨ free a b
+  exterior : ∀ {a b}, a ∉ U → q23 G r T a b → tag a b ∨ free a b
   unique : ∀ {a b c}, a ≠ r → free a b → free a c → b = c
-  old_mark : ∀ {a b}, a ∈ U → Arc G r T a b → s(a, b) ∉ E → a ∈ A
-  old_heads : ∀ {a b c}, a ∈ U → Arc G r T a b → Arc G r T a c →
+  old_mark : ∀ {a b}, a ∈ U → q23 G r T a b → s(a, b) ∉ E → a ∈ A
+  old_heads : ∀ {a b c}, a ∈ U → q23 G r T a b → q23 G r T a c →
     s(a, b) ∉ E → s(a, c) ∉ E → b ≠ c → b ∈ A ∨ c ∈ A
   init : ∀ {b}, free r b → b ∈ starts
   init_ne : ∀ {b}, b ∈ starts → b ≠ r
   terminal_mem : ∀ {b}, b ∈ starts → terminal b ∈ T
-  reach : ∀ {b}, b ∈ starts → OnGeodesic G r b (terminal b)
-  exclusive : ∀ {b c}, b ∈ starts → c ∈ starts → b ≠ c → ¬OnGeodesic G r c (terminal b)
-  follow : ∀ {i a b}, i ∈ starts → a ≠ r → OnGeodesic G r i a →
-    OnGeodesic G r a (terminal i) → free a b → OnGeodesic G r b (terminal i)
+  reach : ∀ {b}, b ∈ starts → q1 G r b (terminal b)
+  exclusive : ∀ {b c}, b ∈ starts → c ∈ starts → b ≠ c → ¬q1 G r c (terminal b)
+  follow : ∀ {i a b}, i ∈ starts → a ≠ r → q1 G r i a →
+    q1 G r a (terminal i) → free a b → q1 G r b (terminal i)
 
 variable {r : V} {U : Set V} {E : Set (Sym2 V)} {T A : Set V}
 
 theorem OutgoingRules.depart (P : OutgoingRules G r U E T A) (conn : G.Connected)
-    {p u : V} (hp : p ∈ U) (hu : u ∉ U) (hpu : OnGeodesic G r p u)
-    (net : NetVertex G r T u) :
-    ∃ a b, a ∈ U ∧ b ∉ U ∧ Arc G r T a b ∧ a ∈ A ∧
-      OnGeodesic G r p a ∧ OnGeodesic G r b u := by
+    {p u : V} (hp : p ∈ U) (hu : u ∉ U) (hpu : q1 G r p u)
+    (net : q9 G r T u) :
+    ∃ a b, a ∈ U ∧ b ∉ U ∧ q23 G r T a b ∧ a ∈ A ∧
+      q1 G r p a ∧ q1 G r b u := by
   classical
   obtain ⟨a, b, ha, hb, adj, step, hpa, hbu⟩ :=
-    entering_arc conn Uᶜ (u := p) (w := u) (fun h => h hp) hu hpu
+    q8 conn Uᶜ (u := p) (w := u) (fun h => h hp) hu hpu
   have ina : a ∈ U := Classical.byContradiction ha
   have outb : b ∉ U := hb
-  have arc : Arc G r T a b := ⟨adj, step, net_of_on conn hbu net⟩
+  have arc : q23 G r T a b := ⟨adj, step, q24 conn hbu net⟩
   exact ⟨a, b, ina, outb, arc, P.old_mark ina arc (fun h => outb (P.old_ends h).2), hpa, hbu⟩
 
 theorem OutgoingRules.single_root_ancestor (P : OutgoingRules G r U E T A) (conn : G.Connected)
     {u v : V} (distinct : u ≠ v) (lu : u ∉ U) (lv : v ∉ U)
-    (nu : NetVertex G r T u) (nv : NetVertex G r T v)
+    (nu : q9 G r T u) (nv : q9 G r T v)
     (level : G.dist r u = G.dist r v)
-    (same : ∀ a ∈ A, OnGeodesic G r a u ↔ OnGeodesic G r a v) :
-    ∀ p, OnGeodesic G r p u → OnGeodesic G r p v → p = r := by
+    (same : ∀ a ∈ A, q1 G r a u ↔ q1 G r a v) :
+    ∀ p, q1 G r p u → q1 G r p v → p = r := by
   classical
-  let common (p : V) := OnGeodesic G r p u ∧ OnGeodesic G r p v
+  let common (p : V) := q1 G r p u ∧ q1 G r p v
   have ex : ∃ k, ∃ p, G.dist r u - G.dist r p = k ∧ common p :=
-    ⟨_, r, rfl, on_self_left r u, on_self_left r v⟩
+    ⟨_, r, rfl, q3 r u, q3 r v⟩
   obtain ⟨p, hp, hpu, hpv⟩ := Nat.find_spec ex
-  have greatest {a : V} (hau : OnGeodesic G r a u) (hav : OnGeodesic G r a v) :
+  have greatest {a : V} (hau : q1 G r a u) (hav : q1 G r a v) :
       G.dist r a ≤ G.dist r p := by
     have h := Nat.find_min' ex (show ∃ z, G.dist r u - G.dist r z = G.dist r u - G.dist r a ∧
       common z from ⟨a, rfl, hau, hav⟩)
-    have := on_level_le hpu
-    have := on_level_le hau
+    have := q14 hpu
+    have := q14 hau
     omega
   have pneu : p ≠ u := by
     rintro rfl
-    exact distinct (eq_of_on_level conn hpv (by omega))
+    exact distinct (q15 conn hpv (by omega))
   have pnev : p ≠ v := by
     rintro rfl
-    exact distinct (eq_of_on_level conn hpu (by omega)).symm
-  have stepU {b : V} (step : G.dist r p + 1 = G.dist r b) (hbu : OnGeodesic G r b u) :
+    exact distinct (q15 conn hpu (by omega)).symm
+  have stepU {b : V} (step : G.dist r p + 1 = G.dist r b) (hbu : q1 G r b u) :
       b ∉ A := fun h => by have := greatest hbu ((same b h).mp hbu); omega
-  have stepV {b : V} (step : G.dist r p + 1 = G.dist r b) (hbv : OnGeodesic G r b v) :
+  have stepV {b : V} (step : G.dist r p + 1 = G.dist r b) (hbv : q1 G r b v) :
       b ∉ A := fun h => by have := greatest ((same b h).mpr hbv) hbv; omega
   have hpRoot : p = r := by
     by_contra nr
     by_cases old : p ∈ U
     · obtain ⟨a, b, ha, hb, ab, markA, hpa, hbu⟩ := P.depart conn old lu hpu nu
       obtain ⟨c, d, hc, hd, cd, markC, hpc, hdv⟩ := P.depart conn old lv hpv nv
-      have hau := on_trans conn ab.onPath hbu
-      have hcv := on_trans conn cd.onPath hdv
-      have pa := eq_of_on_level conn hpa (greatest hau ((same a markA).mp hau))
-      have pc := eq_of_on_level conn hpc (greatest ((same c markC).mpr hcv) hcv)
+      have hau := q5 conn ab.onPath hbu
+      have hcv := q5 conn cd.onPath hdv
+      have pa := q15 conn hpa (greatest hau ((same a markA).mp hau))
+      have pc := q15 conn hpc (greatest ((same c markC).mpr hcv) hcv)
       subst a
       subst c
       have bd : b ≠ d := by
@@ -335,11 +335,11 @@ theorem OutgoingRules.single_root_ancestor (P : OutgoingRules G r U E T A) (conn
         omega
       exact (P.old_heads old ab cd (fun h => hb (P.old_ends h).2)
         (fun h => hd (P.old_ends h).2) bd).elim (stepU ab.2.1 hbu) (stepV cd.2.1 hdv)
-    · obtain ⟨b, pb, sb, hbu⟩ := geodesic_successor conn hpu pneu
-      obtain ⟨d, pd, sd, hdv⟩ := geodesic_successor conn hpv pnev
-      have bfree := (P.exterior old ⟨pb, sb, net_of_on conn hbu nu⟩).resolve_left
+    · obtain ⟨b, pb, sb, hbu⟩ := q25 conn hpu pneu
+      obtain ⟨d, pd, sd, hdv⟩ := q25 conn hpv pnev
+      have bfree := (P.exterior old ⟨pb, sb, q24 conn hbu nu⟩).resolve_left
         (fun t => stepU sb hbu (P.head t))
-      have dfree := (P.exterior old ⟨pd, sd, net_of_on conn hdv nv⟩).resolve_left
+      have dfree := (P.exterior old ⟨pd, sd, q24 conn hdv nv⟩).resolve_left
         (fun t => stepV sd hdv (P.head t))
       have eq := P.unique nr bfree dfree
       subst d
@@ -351,40 +351,40 @@ theorem OutgoingRules.single_root_ancestor (P : OutgoingRules G r U E T A) (conn
   exact (conn.dist_eq_zero_iff.mp (by omega : G.dist r z = 0)).symm
 
 theorem OutgoingRules.unmarked_route (P : OutgoingRules G r U E T A) (conn : G.Connected)
-    {u : V} (out : u ∉ U) (nr : u ≠ r) (net : NetVertex G r T u)
-    (unmarked : ∀ p ∈ A, OnGeodesic G r p u → p = r) :
-    ∃ i ∈ P.starts, OnGeodesic G r i u ∧ OnGeodesic G r u (P.terminal i) := by
-  suffices ∀ k u, G.dist r u = k → u ∉ U → u ≠ r → NetVertex G r T u →
-      (∀ p ∈ A, OnGeodesic G r p u → p = r) →
-      ∃ i ∈ P.starts, OnGeodesic G r i u ∧ OnGeodesic G r u (P.terminal i) by
+    {u : V} (out : u ∉ U) (nr : u ≠ r) (net : q9 G r T u)
+    (unmarked : ∀ p ∈ A, q1 G r p u → p = r) :
+    ∃ i ∈ P.starts, q1 G r i u ∧ q1 G r u (P.terminal i) := by
+  suffices ∀ k u, G.dist r u = k → u ∉ U → u ≠ r → q9 G r T u →
+      (∀ p ∈ A, q1 G r p u → p = r) →
+      ∃ i ∈ P.starts, q1 G r i u ∧ q1 G r u (P.terminal i) by
     exact this _ u rfl out nr net unmarked
   intro k
   induction k using Nat.strong_induction_on with
   | h k ih =>
     intro u hk out nr net unmarked
-    obtain ⟨p, adj, step⟩ := exists_predecessor conn r u
+    obtain ⟨p, adj, step⟩ := q0 conn r u
       (Nat.pos_of_ne_zero (fun h => nr (conn.dist_eq_zero_iff.mp h).symm))
-    have pu : Arc G r T p u := ⟨adj.symm, step, net⟩
+    have pu : q23 G r T p u := ⟨adj.symm, step, net⟩
     have pout : p ∉ U := by
       intro old
       have mark := P.old_mark old pu (fun e => out (P.old_ends e).2)
       exact P.root_out (unmarked p mark pu.onPath ▸ old)
     have fr := (P.exterior pout pu).resolve_left (fun h =>
-      nr (unmarked u (P.head h) (on_self_right r u)))
+      nr (unmarked u (P.head h) (q4 r u)))
     by_cases pr : p = r
     · subst p
-      exact ⟨u, P.init fr, on_self_right r u, P.reach (P.init fr)⟩
-    · obtain ⟨i, hi, hip, hpt⟩ := ih _ (by omega) p rfl pout pr (net_of_on conn pu.onPath net)
-        (fun a ha hap => unmarked a ha (on_trans conn hap pu.onPath))
-      exact ⟨i, hi, on_trans conn hip pu.onPath, P.follow hi pr hip hpt fr⟩
+      exact ⟨u, P.init fr, q4 r u, P.reach (P.init fr)⟩
+    · obtain ⟨i, hi, hip, hpt⟩ := ih _ (by omega) p rfl pout pr (q24 conn pu.onPath net)
+        (fun a ha hap => unmarked a ha (q5 conn hap pu.onPath))
+      exact ⟨i, hi, q5 conn hip pu.onPath, P.follow hi pr hip hpt fr⟩
 
 theorem OutgoingRules.paired_routes (P : OutgoingRules G r U E T A) (conn : G.Connected)
     {u v : V} (ne : u ≠ v) (ou : u ∉ U) (ov : v ∉ U)
-    (nu : NetVertex G r T u) (nv : NetVertex G r T v)
+    (nu : q9 G r T u) (nv : q9 G r T v)
     (level : G.dist r u = G.dist r v)
-    (same : ∀ p ∈ A, OnGeodesic G r p u ↔ OnGeodesic G r p v) :
-    ∃ i ∈ P.starts, ∃ j ∈ P.starts, i ≠ j ∧ OnGeodesic G r i u ∧
-      OnGeodesic G r u (P.terminal i) ∧ OnGeodesic G r j v ∧ OnGeodesic G r v (P.terminal j) := by
+    (same : ∀ p ∈ A, q1 G r p u ↔ q1 G r p v) :
+    ∃ i ∈ P.starts, ∃ j ∈ P.starts, i ≠ j ∧ q1 G r i u ∧
+      q1 G r u (P.terminal i) ∧ q1 G r j v ∧ q1 G r v (P.terminal j) := by
   have alone := P.single_root_ancestor conn ne ou ov nu nv level same
   have ur : u ≠ r := by
     intro h
@@ -412,36 +412,36 @@ variable {V : Type*} {G : SimpleGraph V} {r : V} {U : Set V} {E : Set (Sym2 V)} 
 
 theorem OutgoingRules.vertex_injective (P : OutgoingRules G r U E T A) (conn : G.Connected)
     {u v : V} (ou : u ∉ U) (ov : v ∉ U)
-    (nu : NetVertex G r T u) (nv : NetVertex G r T v)
+    (nu : q9 G r T u) (nv : q9 G r T v)
     (level : G.dist r u = G.dist r v) (same : ∀ a ∈ A, G.dist a u = G.dist a v) : u = v := by
   by_contra ne
   obtain ⟨i, hi, j, hj, ij, _, hut, hjv, _⟩ := P.paired_routes conn ne ou ov nu nv level
     (fun a ha => by
       have eq := same a ha
       have right : G.dist r a + G.dist a u = G.dist r a + G.dist a v := by rw [eq]
-      unfold OnGeodesic
+      unfold q1
       omega)
-  have hv := (on_congr level (same _ (P.original (P.terminal_mem hi)))).mp hut
-  exact P.exclusive hi hj ij (on_trans conn hjv hv)
+  have hv := (q7 level (same _ (P.original (P.terminal_mem hi)))).mp hut
+  exact P.exclusive hi hj ij (q5 conn hjv hv)
 
 theorem OutgoingRules.edge_injective (P : OutgoingRules G r U E T A) (conn : G.Connected)
-    {a b c d : V} (ab : Arc G r T a b) (cd : Arc G r T c d)
+    {a b c d : V} (ab : q23 G r T a b) (cd : q23 G r T c d)
     (new₁ : s(a, b) ∉ E) (new₂ : s(c, d) ∉ E)
-    (depth : G.dist r a = G.dist r c) (same : ∀ p ∈ A, pairDist G p a b = pairDist G p c d) :
+    (depth : G.dist r a = G.dist r c) (same : ∀ p ∈ A, q10 G p a b = q10 G p c d) :
     s(a, b) = s(c, d) := by
   classical
   have lab := SimpleGraph.dist_eq_one_iff_adj.mpr ab.1
   have lcd := SimpleGraph.dist_eq_one_iff_adj.mpr cd.1
   have len := lab.trans lcd.symm
-  have prefixes (p : V) (hp : p ∈ A) : OnGeodesic G r p a ↔ OnGeodesic G r p c :=
-    ⟨prefix_transfer conn ab.onPath cd.onPath depth len (same p hp),
-     prefix_transfer conn cd.onPath ab.onPath depth.symm len.symm (same p hp).symm⟩
-  have upper (p : V) (hp : p ∈ A) : OnGeodesic G r b p ↔ OnGeodesic G r d p :=
-    ⟨upper_transfer conn ab.onPath cd.onPath depth len (same p hp),
-     upper_transfer conn cd.onPath ab.onPath depth.symm len.symm (same p hp).symm⟩
-  have marked_b (hb : b ∈ A) : b = d := head_mark_eq conn ab.onPath depth (by omega) (same b hb)
+  have prefixes (p : V) (hp : p ∈ A) : q1 G r p a ↔ q1 G r p c :=
+    ⟨q20 conn ab.onPath cd.onPath depth len (same p hp),
+     q20 conn cd.onPath ab.onPath depth.symm len.symm (same p hp).symm⟩
+  have upper (p : V) (hp : p ∈ A) : q1 G r b p ↔ q1 G r d p :=
+    ⟨q21 conn ab.onPath cd.onPath depth len (same p hp),
+     q21 conn cd.onPath ab.onPath depth.symm len.symm (same p hp).symm⟩
+  have marked_b (hb : b ∈ A) : b = d := q22 conn ab.onPath depth (by omega) (same b hb)
   have marked_d (hd : d ∈ A) : b = d :=
-    (head_mark_eq conn cd.onPath depth.symm (by omega) (same d hd).symm).symm
+    (q22 conn cd.onPath depth.symm (by omega) (same d hd).symm).symm
   by_cases ac : a = c
   · subst c
     by_cases bd : b = d
@@ -461,85 +461,85 @@ theorem OutgoingRules.edge_injective (P : OutgoingRules G r U E T A) (conn : G.C
         exact P.exclusive hb hd bd hdT
       · exact bd (P.unique ar bf df)
   · exfalso
-    have unmA : a ∉ A := fun h => ac (eq_of_on_level conn
-      ((prefixes a h).mp (on_self_right r a)) (by omega))
-    have unmC : c ∉ A := fun h => ac (eq_of_on_level conn
-      ((prefixes c h).mpr (on_self_right r c)) (by omega)).symm
+    have unmA : a ∉ A := fun h => ac (q15 conn
+      ((prefixes a h).mp (q4 r a)) (by omega))
+    have unmC : c ∉ A := fun h => ac (q15 conn
+      ((prefixes c h).mpr (q4 r c)) (by omega)).symm
     have outa : a ∉ U := fun h => unmA (P.old_mark h ab new₁)
     have outc : c ∉ U := fun h => unmC (P.old_mark h cd new₂)
     obtain ⟨i, hi, j, hj, ij, hia, hat, hjc, hct⟩ := P.paired_routes conn ac outa outc
-      (net_of_on conn ab.onPath ab.2.2) (net_of_on conn cd.onPath cd.2.2) depth prefixes
+      (q24 conn ab.onPath ab.2.2) (q24 conn cd.onPath cd.2.2) depth prefixes
     have ar : a ≠ r := by
       rintro rfl
-      exact P.init_ne hi (eq_of_on_level conn hia (by simp))
+      exact P.init_ne hi (q15 conn hia (by simp))
     have cr : c ≠ r := by
       rintro rfl
-      exact P.init_ne hj (eq_of_on_level conn hjc (by simp))
+      exact P.init_ne hj (q15 conn hjc (by simp))
     have notFree₁ : ¬P.free a b := by
       intro free
       have hbt := P.follow hi ar hia hat free
       have hdt := (upper _ (P.original (P.terminal_mem hi))).mp hbt
-      exact P.exclusive hi hj ij (on_trans conn hjc (on_trans conn cd.onPath hdt))
+      exact P.exclusive hi hj ij (q5 conn hjc (q5 conn cd.onPath hdt))
     have notFree₂ : ¬P.free c d := by
       intro free
       have hdt := P.follow hj cr hjc hct free
       have hbt := (upper _ (P.original (P.terminal_mem hj))).mpr hdt
-      exact P.exclusive hj hi ij.symm (on_trans conn hia (on_trans conn ab.onPath hbt))
+      exact P.exclusive hj hi ij.symm (q5 conn hia (q5 conn ab.onPath hbt))
     have paid₁ := (P.exterior outa ab).resolve_right notFree₁
     have paid₂ := (P.exterior outc cd).resolve_right notFree₂
     have heads := marked_b (P.head paid₁)
     subst d
     exact (P.two_tails paid₁ paid₂ ac).elim unmA unmC
 
-def IdentifiesVertices (G : SimpleGraph V) (U T : Set V) : Prop :=
+def q26 (G : SimpleGraph V) (U T : Set V) : Prop :=
   ∀ u ∈ U, ∀ v, (∀ s ∈ T, G.dist s u = G.dist s v) → u = v
 
-def IdentifiesEdges (G : SimpleGraph V) (E : Set (Sym2 V)) (T : Set V) : Prop :=
+def q27 (G : SimpleGraph V) (E : Set (Sym2 V)) (T : Set V) : Prop :=
   ∀ a b, s(a, b) ∈ E → ∀ c d, G.Adj c d →
-    (∀ s ∈ T, pairDist G s a b = pairDist G s c d) → s(a, b) = s(c, d)
+    (∀ s ∈ T, q10 G s a b = q10 G s c d) → s(a, b) = s(c, d)
 
 theorem OutgoingRules.protect_vertices (P : OutgoingRules G r U E T A) (conn : G.Connected)
-    (hr : r ∈ A) (old : IdentifiesVertices G U T) :
-    IdentifiesVertices G (U ∪ {w | NetVertex G r T w}) A := by
+    (hr : r ∈ A) (old : q26 G U T) :
+    q26 G (U ∪ {w | q9 G r T w}) A := by
   intro u hu v same
   have oldSame := fun s (h : s ∈ T) => same s (P.original h)
   by_cases ou : u ∈ U
   · exact old u ou v oldSame
   by_cases ov : v ∈ U
   · exact (old v ov u (fun s hs => (oldSame s hs).symm)).symm
-  have nu : NetVertex G r T u := hu.resolve_left ou
+  have nu : q9 G r T u := hu.resolve_left ou
   obtain ⟨t, ht, hut⟩ := nu
   have level := same r hr
-  have nv : NetVertex G r T v :=
-    ⟨t, ht, (on_congr level (oldSame t ht)).mp hut⟩
+  have nv : q9 G r T v :=
+    ⟨t, ht, (q7 level (oldSame t ht)).mp hut⟩
   exact P.vertex_injective conn ou ov ⟨t, ht, hut⟩ nv level same
 
 theorem OutgoingRules.protect_edges (P : OutgoingRules G r U E T A) (conn : G.Connected)
-    (hr : r ∈ A) (old : IdentifiesEdges G E T) :
-    IdentifiesEdges G (E ∪ {e | ∃ a b, e = s(a, b) ∧ Arc G r T a b}) A := by
+    (hr : r ∈ A) (old : q27 G E T) :
+    q27 G (E ∪ {e | ∃ a b, e = s(a, b) ∧ q23 G r T a b}) A := by
   intro a b he c d cd same
   have oldSame := fun s (h : s ∈ T) => same s (P.original h)
   by_cases oa : s(a, b) ∈ E
   · exact old a b oa c d cd oldSame
-  obtain ⟨u, v, huv, uv⟩ : ∃ u v, s(a, b) = s(u, v) ∧ Arc G r T u v := he.resolve_left oa
+  obtain ⟨u, v, huv, uv⟩ : ∃ u v, s(a, b) = s(u, v) ∧ q23 G r T u v := he.resolve_left oa
   by_cases oc : s(c, d) ∈ E
-  · have eq := old c d oc u v uv.1 (fun s hs => (oldSame s hs).symm.trans (pairDist_congr huv s))
+  · have eq := old c d oc u v uv.1 (fun s hs => (oldSame s hs).symm.trans (q12 huv s))
     exact huv.trans eq.symm
   obtain ⟨t, ht, hvt⟩ := uv.2.2
-  have eqAt (p : V) (hp : p ∈ A) : pairDist G p u v = pairDist G p c d :=
-    (pairDist_congr huv p).symm.trans (same p hp)
-  have recd := segment_interval conn uv.onPath hvt
+  have eqAt (p : V) (hp : p ∈ A) : q10 G p u v = q10 G p c d :=
+    (q12 huv p).symm.trans (same p hp)
+  have recd := q17 conn uv.onPath hvt
   rw [eqAt r hr, SimpleGraph.dist_eq_one_iff_adj.mpr uv.1,
     ← SimpleGraph.dist_eq_one_iff_adj.mpr cd, eqAt t (P.original ht)] at recd
-  obtain ⟨w, z, hwz, onwz, onzt⟩ := orient_interval conn recd
-  have len := (length_congr (G := G) hwz).symm.trans (SimpleGraph.dist_eq_one_iff_adj.mpr cd)
+  obtain ⟨w, z, hwz, onwz, onzt⟩ := q19 conn recd
+  have len := (q13 (G := G) hwz).symm.trans (SimpleGraph.dist_eq_one_iff_adj.mpr cd)
   have adj : G.Adj w z := SimpleGraph.dist_eq_one_iff_adj.mp len
-  have step : G.dist r w + 1 = G.dist r z := by simpa only [OnGeodesic, len] using onwz.symm
-  have wz : Arc G r T w z := ⟨adj, step, t, ht, onzt⟩
-  have eq' (p : V) (hp : p ∈ A) : pairDist G p u v = pairDist G p w z :=
-    (eqAt p hp).trans (pairDist_congr hwz p)
+  have step : G.dist r w + 1 = G.dist r z := by simpa only [q1, len] using onwz.symm
+  have wz : q23 G r T w z := ⟨adj, step, t, ht, onzt⟩
+  have eq' (p : V) (hp : p ∈ A) : q10 G p u v = q10 G p w z :=
+    (eqAt p hp).trans (q12 hwz p)
   have level := eq' r hr
-  rw [pair_at_root uv.onPath, pair_at_root onwz] at level
+  rw [q16 uv.onPath, q16 onwz] at level
   exact huv.trans ((P.edge_injective conn uv wz (fun h => oa (huv ▸ h))
     (fun h => oc (hwz ▸ h)) level eq').trans hwz.symm)
 
@@ -558,85 +558,85 @@ structure Hull (G : SimpleGraph V) where
   inside : marks ⊆ verts
   endpoints : ∀ {a b}, s(a, b) ∈ edges → a ∈ verts ∧ b ∈ verts
   adj : ∀ {a b}, s(a, b) ∈ edges → G.Adj a b
-  det_v : IdentifiesVertices G verts marks
-  det_e : IdentifiesEdges G edges marks
+  det_v : q26 G verts marks
+  det_e : q27 G edges marks
 
 structure Starts (G : SimpleGraph V) (r : V) (T : Finset V) where
   pts : Finset V
   dest : V → V
-  arc : ∀ {i}, i ∈ pts → Arc G r T r i
+  arc : ∀ {i}, i ∈ pts → q23 G r T r i
   mem : ∀ {i}, i ∈ pts → dest i ∈ T
-  reach : ∀ {i}, i ∈ pts → OnGeodesic G r i (dest i)
-  excl : ∀ {i j}, i ∈ pts → j ∈ pts → i ≠ j → ¬OnGeodesic G r j (dest i)
+  reach : ∀ {i}, i ∈ pts → q1 G r i (dest i)
+  excl : ∀ {i j}, i ∈ pts → j ∈ pts → i ≠ j → ¬q1 G r j (dest i)
 
 theorem Starts.next (conn : G.Connected) (K : Hull G) {r : V} (B : Starts G r K.marks)
-    {a : V} (ha : a ∉ K.verts) (net : NetVertex G r K.marks a) :
-    ∃ b, Arc G r K.marks a b ∧ ∀ i ∈ B.pts, OnGeodesic G r i a →
-      OnGeodesic G r a (B.dest i) → OnGeodesic G r b (B.dest i) := by
+    {a : V} (ha : a ∉ K.verts) (net : q9 G r K.marks a) :
+    ∃ b, q23 G r K.marks a b ∧ ∀ i ∈ B.pts, q1 G r i a →
+      q1 G r a (B.dest i) → q1 G r b (B.dest i) := by
   classical
-  by_cases qual : ∃ i ∈ B.pts, OnGeodesic G r i a ∧ OnGeodesic G r a (B.dest i)
+  by_cases qual : ∃ i ∈ B.pts, q1 G r i a ∧ q1 G r a (B.dest i)
   · obtain ⟨i, hi, hia, hat⟩ := qual
     have ne : a ≠ B.dest i := fun h => ha (h ▸ K.inside (B.mem hi))
-    obtain ⟨b, ab, step, hbt⟩ := geodesic_successor conn hat ne
+    obtain ⟨b, ab, step, hbt⟩ := q25 conn hat ne
     refine ⟨b, ⟨ab, step, _, B.mem hi, hbt⟩, ?_⟩
     intro j hj hja haj
     by_cases eq : i = j
     · simpa [← eq] using hbt
-    · exact False.elim (B.excl hi hj eq (on_trans conn hja hat))
+    · exact False.elim (B.excl hi hj eq (q5 conn hja hat))
   · obtain ⟨t, ht, hat⟩ := net
-    obtain ⟨b, ab, step, hbt⟩ := geodesic_successor conn hat (fun h => ha (h ▸ K.inside ht))
+    obtain ⟨b, ab, step, hbt⟩ := q25 conn hat (fun h => ha (h ▸ K.inside ht))
     exact ⟨b, ⟨ab, step, t, ht, hbt⟩, fun i hi hia hai => False.elim (qual ⟨i, hi, hia, hai⟩)⟩
 
-noncomputable def netVertices [Fintype V] (G : SimpleGraph V) (r : V) (T : Finset V) : Finset V := by
+noncomputable def q28 [Fintype V] (G : SimpleGraph V) (r : V) (T : Finset V) : Finset V := by
   classical
-  exact Finset.univ.filter (NetVertex G r T)
+  exact Finset.univ.filter (q9 G r T)
 
-noncomputable def netArcs [Fintype V] (G : SimpleGraph V) (r : V) (T : Finset V) :
+noncomputable def q29 [Fintype V] (G : SimpleGraph V) (r : V) (T : Finset V) :
     Finset (V × V) := by
   classical
-  exact Finset.univ.filter (fun a : V × V => Arc G r T a.1 a.2)
+  exact Finset.univ.filter (fun a : V × V => q23 G r T a.1 a.2)
 
-theorem mem_netVertices [Fintype V] {r a : V} {T : Finset V} :
-    a ∈ netVertices G r T ↔ NetVertex G r T a := by
+theorem q30 [Fintype V] {r a : V} {T : Finset V} :
+    a ∈ q28 G r T ↔ q9 G r T a := by
   classical
-  simp [netVertices]
+  simp [q28]
 
-theorem mem_netArcs [Fintype V] {r a b : V} {T : Finset V} :
-    (a, b) ∈ netArcs G r T ↔ Arc G r T a b := by
+theorem q31 [Fintype V] {r a b : V} {T : Finset V} :
+    (a, b) ∈ q29 G r T ↔ q23 G r T a b := by
   classical
-  simp [netArcs]
+  simp [q29]
 
-def unorderedArc (p : V × V) : Sym2 V := s(p.1, p.2)
+def q32 (p : V × V) : Sym2 V := s(p.1, p.2)
 
-theorem arc_image_injective [Fintype V] {r : V} {T : Finset V} :
-    Set.InjOn (unorderedArc (V := V)) ↑(netArcs G r T) := by
+theorem q33 [Fintype V] {r : V} {T : Finset V} :
+    Set.InjOn (q32 (V := V)) ↑(q29 G r T) := by
   rintro ⟨a, b⟩ ha ⟨c, d⟩ hc same
   rcases Sym2.eq_iff.mp same with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · rfl
-  · have h₁ := (mem_netArcs.mp ha).2.1
-    have h₂ := (mem_netArcs.mp hc).2.1
+  · have h₁ := (q31.mp ha).2.1
+    have h₂ := (q31.mp hc).2.1
     dsimp only at h₁ h₂
     omega
 
-theorem grow_with_starts [Fintype V] (conn : G.Connected) (K : Hull G) (r : V)
+theorem q34 [Fintype V] (conn : G.Connected) (K : Hull G) (r : V)
     (out : r ∉ K.verts) (inh : K.marks.Nonempty) (B : Starts G r K.marks) :
     ∃ K' : Hull G, K.marks ⊆ K'.marks ∧ r ∈ K'.marks ∧ K.verts ⊆ K'.verts ∧
       K'.marks.card + K'.verts.card + K.edges.card + B.pts.card ≤
         K.marks.card + K.verts.card + K'.edges.card + 2 := by
   classical
-  let nv := netVertices G r K.marks
-  let nd := netArcs G r K.marks
+  let nv := q28 G r K.marks
+  let nd := q29 G r K.marks
   let fresh := nv \ K.verts
-  let extra := nd.filter (fun e => unorderedArc e ∉ K.edges)
-  have memFresh {a : V} : a ∈ fresh ↔ NetVertex G r K.marks a ∧ a ∉ K.verts :=
-    Finset.mem_sdiff.trans (and_congr_left' mem_netVertices)
-  have memExtra {a b : V} : (a, b) ∈ extra ↔ Arc G r K.marks a b ∧ s(a, b) ∉ K.edges :=
-    Finset.mem_filter.trans (and_congr_left' mem_netArcs)
+  let extra := nd.filter (fun e => q32 e ∉ K.edges)
+  have memFresh {a : V} : a ∈ fresh ↔ q9 G r K.marks a ∧ a ∉ K.verts :=
+    Finset.mem_sdiff.trans (and_congr_left' q30)
+  have memExtra {a b : V} : (a, b) ∈ extra ↔ q23 G r K.marks a b ∧ s(a, b) ∉ K.edges :=
+    Finset.mem_filter.trans (and_congr_left' q31)
   obtain ⟨t, ht⟩ := inh
-  have rootFresh : r ∈ fresh := memFresh.mpr ⟨⟨t, ht, on_self_left r t⟩, out⟩
-  have successors (a : V) : ∃ b, a ∈ fresh → Arc G r K.marks a b ∧
-      ∀ i ∈ B.pts, OnGeodesic G r i a → OnGeodesic G r a (B.dest i) →
-        OnGeodesic G r b (B.dest i) := by
+  have rootFresh : r ∈ fresh := memFresh.mpr ⟨⟨t, ht, q3 r t⟩, out⟩
+  have successors (a : V) : ∃ b, a ∈ fresh → q23 G r K.marks a b ∧
+      ∀ i ∈ B.pts, q1 G r i a → q1 G r a (B.dest i) →
+        q1 G r b (B.dest i) := by
     by_cases h : a ∈ fresh
     · obtain ⟨b, hb⟩ := B.next conn K (memFresh.mp h).2 (memFresh.mp h).1
       exact ⟨b, fun _ => hb⟩
@@ -677,7 +677,7 @@ theorem grow_with_starts [Fintype V] (conn : G.Connected) (K : Hull G) (r : V)
   have tailMark {a b : V} (tag : (a, b) ∈ tagged) (ne : a ≠ tail b) : a ∈ newMarks := by
     have h := added (Finset.mem_filter.mp tag).1
     simpa [charge, ne] using h
-  have oldPaid {a b : V} (ha : a ∈ K.verts) (arc : Arc G r K.marks a b)
+  have oldPaid {a b : V} (ha : a ∈ K.verts) (arc : q23 G r K.marks a b)
       (ne : s(a, b) ∉ K.edges) : (a, b) ∈ paid := by
     apply Finset.mem_sdiff.mpr
     refine ⟨memExtra.mpr ⟨arc, ne⟩, ?_⟩
@@ -685,7 +685,7 @@ theorem grow_with_starts [Fintype V] (conn : G.Connected) (K : Hull G) (r : V)
     rcases free_spec.mp fr with h | h
     · exact (memFresh.mp h.2.1).2 ha
     · exact out (h.1 ▸ ha)
-  have oldMark {a b : V} (ha : a ∈ K.verts) (arc : Arc G r K.marks a b)
+  have oldMark {a b : V} (ha : a ∈ K.verts) (arc : q23 G r K.marks a b)
       (ne : s(a, b) ∉ K.edges) : a ∈ newMarks := by
     have hd := oldHead_ok a ⟨b, oldPaid ha arc ne⟩
     have nt : (a, oldHead a) ∉ tagged := by simp [tagged, ha]
@@ -742,22 +742,22 @@ theorem grow_with_starts [Fintype V] (conn : G.Connected) (K : Hull G) (r : V)
       rw [h.2.2]
       exact (hs a h.2.1).2 i hi hia hat }
   let allV := K.verts ∪ nv
-  let allE := K.edges ∪ nd.image unorderedArc
-  have vset : (allV : Set V) = (K.verts : Set V) ∪ {w | NetVertex G r K.marks w} := by
+  let allE := K.edges ∪ nd.image q32
+  have vset : (allV : Set V) = (K.verts : Set V) ∪ {w | q9 G r K.marks w} := by
     ext w
-    simp [allV, nv, mem_netVertices]
+    simp [allV, nv, q30]
   have eset : (allE : Set (Sym2 V)) = (K.edges : Set (Sym2 V)) ∪
-      {e | ∃ a b, e = s(a, b) ∧ Arc G r K.marks a b} := by
+      {e | ∃ a b, e = s(a, b) ∧ q23 G r K.marks a b} := by
     ext e
-    simp [allE, nd, Prod.exists, mem_netArcs, unorderedArc, and_comm, eq_comm]
+    simp [allE, nd, Prod.exists, q31, q32, and_comm, eq_comm]
   have newAdj {a b : V} (he : s(a,b) ∈ allE) : G.Adj a b ∧ a ∈ allV ∧ b ∈ allV := by
     rcases Finset.mem_union.mp he with old | new
     · obtain ⟨ha, hb⟩ := K.endpoints old
       exact ⟨K.adj old, Finset.mem_union_left _ ha, Finset.mem_union_left _ hb⟩
     · obtain ⟨⟨u,v⟩, hn, eq⟩ := Finset.mem_image.mp new
-      have arc := mem_netArcs.mp hn
-      have lo : u ∈ nv := mem_netVertices.mpr (net_of_on conn arc.onPath arc.2.2)
-      have hi : v ∈ nv := mem_netVertices.mpr arc.2.2
+      have arc := q31.mp hn
+      have lo : u ∈ nv := q30.mpr (q24 conn arc.onPath arc.2.2)
+      have hi : v ∈ nv := q30.mpr arc.2.2
       rcases Sym2.eq_iff.mp eq with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
       · exact ⟨arc.1, Finset.mem_union_right _ lo, Finset.mem_union_right _ hi⟩
       · exact ⟨arc.1.symm, Finset.mem_union_right _ hi, Finset.mem_union_right _ lo⟩
@@ -776,8 +776,8 @@ theorem grow_with_starts [Fintype V] (conn : G.Connected) (K : Hull G) (r : V)
       obtain ⟨⟨p,b⟩, he, eq⟩ := Finset.mem_image.mp new
       have arc := (memExtra.mp (Finset.mem_sdiff.mp he).1).1
       have first : p ∈ allV := Finset.mem_union_right _
-        (mem_netVertices.mpr (net_of_on conn arc.onPath arc.2.2))
-      have second : b ∈ allV := Finset.mem_union_right _ (mem_netVertices.mpr arc.2.2)
+        (q30.mpr (q24 conn arc.onPath arc.2.2))
+      have second : b ∈ allV := Finset.mem_union_right _ (q30.mpr arc.2.2)
       subst a
       dsimp [charge]
       split <;> assumption
@@ -810,10 +810,10 @@ theorem grow_with_starts [Fintype V] (conn : G.Connected) (K : Hull G) (r : V)
     rw [← eq, Finset.card_union_of_disjoint]
     exact Finset.disjoint_left.mpr (fun a ha h => (Finset.mem_sdiff.mp h).2 ha)
   have extraSub : extra ⊆ nd := Finset.filter_subset _ _
-  have xc : (extra.image unorderedArc).card = extra.card :=
-    Finset.card_image_of_injOn (fun a ha b hb h => arc_image_injective (extraSub ha) (extraSub hb) h)
+  have xc : (extra.image q32).card = extra.card :=
+    Finset.card_image_of_injOn (fun a ha b hb h => q33 (extraSub ha) (extraSub hb) h)
   have ec : allE.card = K.edges.card + extra.card := by
-    have eq : K.edges ∪ extra.image unorderedArc = allE := by
+    have eq : K.edges ∪ extra.image q32 = allE := by
       ext e
       by_cases h : e ∈ K.edges
       · simp [allE, h]
@@ -842,19 +842,19 @@ namespace X1Metric
 
 variable {V : Type*} {G : SimpleGraph V}
 
-def UniversalParent (G : SimpleGraph V) (T : Finset V) (v p : V) : Prop :=
+def q35 (G : SimpleGraph V) (T : Finset V) (v p : V) : Prop :=
   G.Adj v p ∧ ∀ s ∈ T, G.dist s p + 1 = G.dist s v
 
-theorem first_child (conn : G.Connected) {r t : V} {T : Finset V} (ht : t ∈ T) (ne : r ≠ t) :
-    ∃ w, Arc G r T r w ∧ OnGeodesic G r w t := by
-  obtain ⟨w, adj, step, hwt⟩ := geodesic_successor conn (on_self_left r t) ne
+theorem q36 (conn : G.Connected) {r t : V} {T : Finset V} (ht : t ∈ T) (ne : r ≠ t) :
+    ∃ w, q23 G r T r w ∧ q1 G r w t := by
+  obtain ⟨w, adj, step, hwt⟩ := q25 conn (q3 r t) ne
   exact ⟨w, ⟨adj, step, t, ht, hwt⟩, hwt⟩
 
-theorem one_start (conn : G.Connected) (K : Hull G) {r : V} (out : r ∉ K.verts)
+theorem q37 (conn : G.Connected) (K : Hull G) {r : V} (out : r ∉ K.verts)
     (inh : K.marks.Nonempty) : ∃ B : Starts G r K.marks, B.pts.card = 1 := by
   classical
   obtain ⟨t, ht⟩ := inh
-  obtain ⟨w, arc, hwt⟩ := first_child (r := r) conn ht (fun h => out (h ▸ K.inside ht))
+  obtain ⟨w, arc, hwt⟩ := q36 (r := r) conn ht (fun h => out (h ▸ K.inside ht))
   let B : Starts G r K.marks := {
     pts := {w}
     dest := fun _ => t
@@ -866,28 +866,28 @@ theorem one_start (conn : G.Connected) (K : Hull G) {r : V} (out : r ∉ K.verts
       exact (ne ((Finset.mem_singleton.mp hi).trans (Finset.mem_singleton.mp hj).symm)).elim }
   exact ⟨B, Finset.card_singleton _⟩
 
-theorem two_starts [Fintype V] (conn : G.Connected) (K : Hull G) {r : V} (out : r ∉ K.verts)
-    (inh : K.marks.Nonempty) (none : ¬∃ w, UniversalParent G K.marks r w) :
+theorem q38 [Fintype V] (conn : G.Connected) (K : Hull G) {r : V} (out : r ∉ K.verts)
+    (inh : K.marks.Nonempty) (none : ¬∃ w, q35 G K.marks r w) :
     ∃ B : Starts G r K.marks, B.pts.card = 2 := by
   classical
-  let children := Finset.univ.filter (fun w => Arc G r K.marks r w)
-  let labels (w : V) := K.marks.filter (fun t => OnGeodesic G r w t)
-  have child {w : V} : w ∈ children ↔ Arc G r K.marks r w := by simp [children]
-  have lab {w t : V} : t ∈ labels w ↔ t ∈ K.marks ∧ OnGeodesic G r w t := Finset.mem_filter
+  let children := Finset.univ.filter (fun w => q23 G r K.marks r w)
+  let labels (w : V) := K.marks.filter (fun t => q1 G r w t)
+  have child {w : V} : w ∈ children ↔ q23 G r K.marks r w := by simp [children]
+  have lab {w t : V} : t ∈ labels w ↔ t ∈ K.marks ∧ q1 G r w t := Finset.mem_filter
   obtain ⟨s, hs⟩ := inh
-  obtain ⟨w, hw, _⟩ := first_child (r := r) conn hs (fun h => out (h ▸ K.inside hs))
+  obtain ⟨w, hw, _⟩ := q36 (r := r) conn hs (fun h => out (h ▸ K.inside hs))
   obtain ⟨a, ha, maxa⟩ := children.exists_max_image (fun i => (labels i).card) ⟨w, child.mpr hw⟩
-  have missing : ∃ t ∈ K.marks, ¬ OnGeodesic G r a t := by
+  have missing : ∃ t ∈ K.marks, ¬ q1 G r a t := by
     by_contra! all
     refine none ⟨a, (child.mp ha).1, ?_⟩
     intro t ht
     have eq := all t ht
     have da := SimpleGraph.dist_eq_one_iff_adj.mpr (child.mp ha).1
-    unfold OnGeodesic at eq
+    unfold q1 at eq
     rw [SimpleGraph.dist_comm (u := t) (v := a), SimpleGraph.dist_comm (u := t) (v := r)]
     omega
   obtain ⟨t, ht, at'⟩ := missing
-  obtain ⟨b, hb, bt⟩ := first_child (r := r) conn ht (fun h => out (h ▸ K.inside ht))
+  obtain ⟨b, hb, bt⟩ := q36 (r := r) conn ht (fun h => out (h ▸ K.inside ht))
   have t_in : t ∈ labels b := lab.mpr ⟨ht, bt⟩
   have t_out : t ∉ labels a := fun h => at' (lab.mp h).2
   have ab : a ≠ b := fun h => t_out (h ▸ t_in)
@@ -919,12 +919,12 @@ theorem two_starts [Fintype V] (conn : G.Connected) (K : Hull G) {r : V} (out : 
       simp only [Finset.mem_insert, Finset.mem_singleton] at hi hj
       rcases hi with hi | hi <;> rcases hj with hj | hj
       · exact (ne (hi.trans hj.symm)).elim
-      · simpa [hi, hj, dest] using (show ¬OnGeodesic G r b q from fun h => qb (lab.mpr ⟨(lab.mp qa).1, h⟩))
+      · simpa [hi, hj, dest] using (show ¬q1 G r b q from fun h => qb (lab.mpr ⟨(lab.mp qa).1, h⟩))
       · simpa [hi, hj, dest, ab.symm] using at'
       · exact (ne (hi.trans hj.symm)).elim }
   exact ⟨B, by simp [B, ab]⟩
 
-noncomputable def singletonHull (conn : G.Connected) (r : V) : Hull G := by
+noncomputable def q39 (conn : G.Connected) (r : V) : Hull G := by
   classical
   exact {
     verts := {r}
@@ -940,7 +940,7 @@ noncomputable def singletonHull (conn : G.Connected) (r : V) : Hull G := by
       exact conn.dist_eq_zero_iff.mp (by simpa only [SimpleGraph.dist_self] using hz.symm)
     det_e := fun _ _ h => (Finset.notMem_empty _ h).elim }
 
-theorem seed_hull [Fintype V] (conn : G.Connected) (S : Finset V) (nonempty : S.Nonempty) :
+theorem q40 [Fintype V] (conn : G.Connected) (S : Finset V) (nonempty : S.Nonempty) :
     ∃ K : Hull G, S ⊆ K.marks ∧ K.marks.card + K.verts.card ≤ S.card + K.edges.card + 1 := by
   classical
   induction S using Finset.induction_on with
@@ -963,36 +963,36 @@ theorem seed_hull [Fintype V] (conn : G.Connected) (S : Finset V) (nonempty : S.
         change T.card ≤ K.marks.card + 1 at c
         rw [Finset.card_insert_of_notMem hr]
         omega
-      · obtain ⟨B, size⟩ := one_start conn K old (hS.mono sub)
-        obtain ⟨K', incl, added, _, cost⟩ := grow_with_starts conn K r old (hS.mono sub) B
+      · obtain ⟨B, size⟩ := q37 conn K old (hS.mono sub)
+        obtain ⟨K', incl, added, _, cost⟩ := q34 conn K r old (hS.mono sub) B
         refine ⟨K', Finset.insert_subset added (sub.trans incl), ?_⟩
         rw [Finset.card_insert_of_notMem hr]
         omega
     · have eq : S = ∅ := Finset.not_nonempty_iff_eq_empty.mp hS
       subst S
-      exact ⟨singletonHull conn r, by simp [singletonHull], by simp [singletonHull]⟩
+      exact ⟨q39 conn r, by simp [q39], by simp [q39]⟩
 
-theorem completed_hull [Fintype V] (conn : G.Connected) (S : Finset V) (nonempty : S.Nonempty) :
+theorem q41 [Fintype V] (conn : G.Connected) (S : Finset V) (nonempty : S.Nonempty) :
     ∃ K : Hull G, S ⊆ K.marks ∧ K.marks.card + K.verts.card ≤ S.card + K.edges.card + 1 ∧
-      ∀ v ∉ K.verts, ∃ p, UniversalParent G K.marks v p := by
+      ∀ v ∉ K.verts, ∃ p, q35 G K.marks v p := by
   classical
   let good (K : Hull G) := S ⊆ K.marks ∧ K.marks.card + K.verts.card ≤ S.card + K.edges.card + 1
-  obtain ⟨K, sub, bound⟩ := seed_hull conn S nonempty
+  obtain ⟨K, sub, bound⟩ := q40 conn S nonempty
   suffices ∀ n, ∀ H : Hull G, Fintype.card V - H.verts.card = n → good H →
-      ∃ Z : Hull G, good Z ∧ ∀ v ∉ Z.verts, ∃ p, UniversalParent G Z.marks v p by
+      ∃ Z : Hull G, good Z ∧ ∀ v ∉ Z.verts, ∃ p, q35 G Z.marks v p by
     obtain ⟨Z, goodZ, doneZ⟩ := this _ K rfl ⟨sub, bound⟩
     exact ⟨Z, goodZ.1, goodZ.2, doneZ⟩
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
     intro H hn ok
-    by_cases doneH : ∀ v ∉ H.verts, ∃ p, UniversalParent G H.marks v p
+    by_cases doneH : ∀ v ∉ H.verts, ∃ p, q35 G H.marks v p
     · exact ⟨H, ok, doneH⟩
     push Not at doneH
     obtain ⟨r, outside, fail⟩ := doneH
     have inh := nonempty.mono ok.1
-    obtain ⟨B, size⟩ := two_starts conn H outside inh (by simpa using fail)
-    obtain ⟨Z, inc, added, verts, cost⟩ := grow_with_starts conn H r outside inh B
+    obtain ⟨B, size⟩ := q38 conn H outside inh (by simpa using fail)
+    obtain ⟨Z, inc, added, verts, cost⟩ := q34 conn H r outside inh B
     have proper : H.verts ⊂ Z.verts := lt_of_le_of_ne verts
       (fun eq => outside (eq ▸ Z.inside added))
     have larger := Finset.card_lt_card proper
@@ -1009,13 +1009,13 @@ namespace X1Metric
 
 variable {V : Type*} {G : SimpleGraph V}
 
-noncomputable def edgeValue (G : SimpleGraph V) (s : V) (e : Sym2 V) : ℕ :=
+noncomputable def q42 (G : SimpleGraph V) (s : V) (e : Sym2 V) : ℕ :=
   sInf {k : ℕ | ∃ x ∈ e, G.dist s x = k}
 
 /-- The endpoint formula follows d5's DistanceCertificate4. -/
-theorem edgeValue_pair (p a b : V) : edgeValue G p s(a,b) = pairDist G p a b := by
-  apply (show IsLeast {k : ℕ | ∃ x ∈ s(a,b), G.dist p x = k} (pairDist G p a b) from ?_).csInf_eq
-  unfold pairDist
+theorem q43 (p a b : V) : q42 G p s(a,b) = q10 G p a b := by
+  apply (show IsLeast {k : ℕ | ∃ x ∈ s(a,b), G.dist p x = k} (q10 G p a b) from ?_).csInf_eq
+  unfold q10
   constructor
   · rcases le_total (G.dist p a) (G.dist p b) with h | h
     · exact ⟨a, Sym2.mem_mk_left _ _, (min_eq_left h).symm⟩
@@ -1025,21 +1025,21 @@ theorem edgeValue_pair (p a b : V) : edgeValue G p s(a,b) = pairDist G p a b := 
     · exact min_le_left _ _
     · exact min_le_right _ _
 
-def Separated {X W : Type*} (d : W → X → ℕ) (B : Finset X) (T : Finset W) : Prop :=
+def q44 {X W : Type*} (d : W → X → ℕ) (B : Finset X) (T : Finset W) : Prop :=
   ∀ x ∈ B, ∀ y ∈ B, (∀ s ∈ T, d s x = d s y) → x = y
 
-theorem IdentifiesEdges.arbitrary {T : Set V} {E : Set (Sym2 V)}
-    (h : IdentifiesEdges G E T) {e f : Sym2 V} (he : e ∈ E) (hf : f ∈ G.edgeSet)
-    (same : ∀ s ∈ T, edgeValue G s e = edgeValue G s f) : e = f := by
+theorem q27.arbitrary {T : Set V} {E : Set (Sym2 V)}
+    (h : q27 G E T) {e f : Sym2 V} (he : e ∈ E) (hf : f ∈ G.edgeSet)
+    (same : ∀ s ∈ T, q42 G s e = q42 G s f) : e = f := by
   induction e using Sym2.inductionOn with
   | _ a b =>
     induction f using Sym2.inductionOn with
     | _ c d =>
       exact h a b he c d ((G.mem_edgeSet).mp hf) (fun p hp => by
-        simpa only [edgeValue_pair] using same p hp)
+        simpa only [q43] using same p hp)
 
-theorem some_vertex_separates (conn : G.Connected) {e f : Sym2 V} (he : e ∈ G.edgeSet)
-    (ne : e ≠ f) : ∃ s, edgeValue G s e ≠ edgeValue G s f := by
+theorem q45 (conn : G.Connected) {e f : Sym2 V} (he : e ∈ G.edgeSet)
+    (ne : e ≠ f) : ∃ s, q42 G s e ≠ q42 G s f := by
   classical
   by_contra! same
   apply ne
@@ -1049,7 +1049,7 @@ theorem some_vertex_separates (conn : G.Connected) {e f : Sym2 V} (he : e ∈ G.
     | _ c d =>
       have hit (p : V) (h : p = a ∨ p = b) : p = c ∨ p = d := by
         have hpd := same p
-        simp only [edgeValue_pair, pairDist] at hpd
+        simp only [q43, q10] at hpd
         have zero : min (G.dist p a) (G.dist p b) = 0 := by
           rcases h with rfl | rfl <;> simp
         rw [zero] at hpd
@@ -1063,14 +1063,14 @@ theorem some_vertex_separates (conn : G.Connected) {e f : Sym2 V} (he : e ∈ G.
       · exact Sym2.eq_iff.mpr (Or.inr ⟨ad, bc⟩)
       · exact (ab (ad.trans bd.symm)).elim
 
-theorem separated_insert {X W : Type*} [DecidableEq X] (d : W → X → ℕ)
-    (B : Finset X) (T : Finset W) (e : X) (sep : Separated d B T)
+theorem q46 {X W : Type*} [DecidableEq X] (d : W → X → ℕ)
+    (B : Finset X) (T : Finset W) (e : X) (sep : q44 d B T)
     (test : ∀ f ∈ B, e ≠ f → ∃ s, d s e ≠ d s f) :
-    ∃ A : Finset W, A.card ≤ T.card + 1 ∧ Separated d (insert e B) A := by
+    ∃ A : Finset W, A.card ≤ T.card + 1 ∧ q44 d (insert e B) A := by
   classical
   have assemble (A : Finset W) (incl : T ⊆ A)
       (one : ∀ y ∈ B, (∀ s ∈ A, d s e = d s y) → e = y) :
-      Separated d (insert e B) A := by
+      q44 d (insert e B) A := by
     intro x hx y hy same
     rcases Finset.mem_insert.mp hx with rfl | hxb
     · rcases Finset.mem_insert.mp hy with rfl | hyb
@@ -1091,19 +1091,19 @@ theorem separated_insert {X W : Type*} [DecidableEq X] (d : W → X → ℕ)
       by_contra ne
       exact bad ⟨y, hy, ne, h⟩)⟩
 
-theorem separated_superset {X W : Type*} (d : W → X → ℕ) (B M : Finset X) (T : Finset W)
-    (incl : B ⊆ M) (sep : Separated d B T)
+theorem q47 {X W : Type*} (d : W → X → ℕ) (B M : Finset X) (T : Finset W)
+    (incl : B ⊆ M) (sep : q44 d B T)
     (test : ∀ e ∈ M, ∀ f ∈ M, e ≠ f → ∃ s, d s e ≠ d s f) :
-    ∃ A : Finset W, Separated d M A ∧ A.card + B.card ≤ T.card + M.card := by
+    ∃ A : Finset W, q44 d M A ∧ A.card + B.card ≤ T.card + M.card := by
   classical
   have aux (C : Finset X) (sub : C ⊆ M) :
-      ∃ A : Finset W, Separated d (C ∪ B) A ∧ A.card ≤ T.card + C.card := by
+      ∃ A : Finset W, q44 d (C ∪ B) A ∧ A.card ≤ T.card + C.card := by
     induction C using Finset.induction_on with
     | empty => exact ⟨T, by simpa using sep, by simp⟩
     | @insert e C ne ih =>
       have cs : C ⊆ M := (Finset.subset_insert _ _).trans sub
       obtain ⟨L, hL, size⟩ := ih cs
-      obtain ⟨A, card, hA⟩ := separated_insert d (C ∪ B) L e hL
+      obtain ⟨A, card, hA⟩ := q46 d (C ∪ B) L e hL
         (fun f hf => test e (sub (Finset.mem_insert_self _ _)) f
           ((Finset.mem_union.mp hf).elim (fun h => cs h) (fun h => incl h)))
       refine ⟨A, by simpa only [Finset.insert_union] using hA, ?_⟩
@@ -1117,14 +1117,14 @@ theorem separated_superset {X W : Type*} (d : W → X → ℕ) (B M : Finset X) 
   have c := Finset.card_sdiff_add_card_eq_card incl
   exact ⟨A, eq ▸ det, by omega⟩
 
-theorem parents_and_count [Fintype V] [Fintype G.edgeSet] (H : Hull G) (inh : H.marks.Nonempty)
-    (doneH : ∀ v ∉ H.verts, ∃ p, UniversalParent G H.marks v p) :
+theorem q48 [Fintype V] [Fintype G.edgeSet] (H : Hull G) (inh : H.marks.Nonempty)
+    (doneH : ∀ v ∉ H.verts, ∃ p, q35 G H.marks v p) :
     ∃ (parent : V → V) (F : Finset (Sym2 V)),
-      (∀ v ∉ H.verts, UniversalParent G H.marks v (parent v)) ∧
+      (∀ v ∉ H.verts, q35 G H.marks v (parent v)) ∧
       (∀ e, e ∈ F ↔ (e ∈ H.edges ∨ ∃ v ∉ H.verts, s(v, parent v) = e)) ∧
       F ⊆ G.edgeFinset ∧ F.card + H.verts.card = H.edges.card + Fintype.card V := by
   classical
-  have existsP (v : V) : ∃ p, v ∉ H.verts → UniversalParent G H.marks v p := by
+  have existsP (v : V) : ∃ p, v ∉ H.verts → q35 G H.marks v p := by
     by_cases h : v ∈ H.verts
     · exact ⟨v, fun nh => (nh h).elim⟩
     · obtain ⟨p, hp⟩ := doneH v h
@@ -1165,22 +1165,22 @@ theorem parents_and_count [Fintype V] [Fintype G.edgeSet] (H : Hull G) (inh : H.
     rw [Finset.card_union_of_disjoint dis, size]
     omega
 
-theorem parent_value {T : Finset V} {u p s : V} (h : UniversalParent G T u p) (hs : s ∈ T) :
-    edgeValue G s s(u, p) + 1 = G.dist s u := by
-  rw [edgeValue_pair]
-  unfold pairDist
+theorem q49 {T : Finset V} {u p s : V} (h : q35 G T u p) (hs : s ∈ T) :
+    q42 G s s(u, p) + 1 = G.dist s u := by
+  rw [q43]
+  unfold q10
   have step := h.2 s hs
   omega
 
-theorem vertex_to_edge [Fintype V] [Fintype G.edgeSet] (conn : G.Connected)
+theorem q50 [Fintype V] [Fintype G.edgeSet] (conn : G.Connected)
     (S : Finset V) (inh : S.Nonempty)
     (source : ∀ a b, (∀ s ∈ S, G.dist s a = G.dist s b) → a = b) :
-    ∃ A : Finset V, Separated (edgeValue G) G.edgeFinset A ∧
+    ∃ A : Finset V, q44 (q42 G) G.edgeFinset A ∧
       A.card + Fintype.card V ≤ S.card + G.edgeFinset.card + 1 := by
   classical
-  obtain ⟨H, sub, bound, doneH⟩ := completed_hull conn S inh
-  obtain ⟨p, F, hp, memF, inside, size⟩ := parents_and_count H (inh.mono sub) doneH
-  have det : Separated (edgeValue G) F H.marks := by
+  obtain ⟨H, sub, bound, doneH⟩ := q41 conn S inh
+  obtain ⟨p, F, hp, memF, inside, size⟩ := q48 H (inh.mono sub) doneH
+  have det : q44 (q42 G) F H.marks := by
     intro e he f hf same
     by_cases old : e ∈ H.edges
     · exact H.det_e.arbitrary old (SimpleGraph.mem_edgeFinset.mp (inside hf)) same
@@ -1191,22 +1191,22 @@ theorem vertex_to_edge [Fintype V] [Fintype G.edgeSet] (conn : G.Connected)
     obtain ⟨v, hv, rfl⟩ := ((memF f).mp hf).resolve_left old'
     have eq := source u v (by
       intro s hs
-      have a := parent_value (hp u hu) (sub hs)
-      have b := parent_value (hp v hv) (sub hs)
+      have a := q49 (hp u hu) (sub hs)
+      have b := q49 (hp v hv) (sub hs)
       have c := same s (sub hs)
       omega)
     rw [eq]
-  obtain ⟨A, hA, cost⟩ := separated_superset (edgeValue G) F G.edgeFinset H.marks inside det
-    (fun _ he _ _ => some_vertex_separates conn (SimpleGraph.mem_edgeFinset.mp he))
+  obtain ⟨A, hA, cost⟩ := q47 (q42 G) F G.edgeFinset H.marks inside det
+    (fun _ he _ _ => q45 conn (SimpleGraph.mem_edgeFinset.mp he))
   exact ⟨A, hA, by omega⟩
 
-theorem edge_to_vertex [Fintype V] [Fintype G.edgeSet] (conn : G.Connected)
-    (S : Finset V) (inh : S.Nonempty) (source : Separated (edgeValue G) G.edgeFinset S) :
+theorem q51 [Fintype V] [Fintype G.edgeSet] (conn : G.Connected)
+    (S : Finset V) (inh : S.Nonempty) (source : q44 (q42 G) G.edgeFinset S) :
     ∃ A : Finset V, (∀ a b, (∀ s ∈ A, G.dist s a = G.dist s b) → a = b) ∧
       A.card + Fintype.card V ≤ S.card + G.edgeFinset.card + 1 := by
   classical
-  obtain ⟨H, sub, bound, doneH⟩ := completed_hull conn S inh
-  obtain ⟨p, F, hp, memF, inside, size⟩ := parents_and_count H (inh.mono sub) doneH
+  obtain ⟨H, sub, bound, doneH⟩ := q41 conn S inh
+  obtain ⟨p, F, hp, memF, inside, size⟩ := q48 H (inh.mono sub) doneH
   have fcard := Finset.card_le_card inside
   refine ⟨H.marks, ?_, by omega⟩
   intro a b same
@@ -1217,8 +1217,8 @@ theorem edge_to_vertex [Fintype V] [Fintype G.edgeSet] (conn : G.Connected)
   have eq := source s(a,p a) (inside ((memF _).mpr (Or.inr ⟨a, oa, rfl⟩)))
     s(b,p b) (inside ((memF _).mpr (Or.inr ⟨b, ob, rfl⟩))) (by
       intro s hs
-      have h₁ := parent_value (hp a oa) (sub hs)
-      have h₂ := parent_value (hp b ob) (sub hs)
+      have h₁ := q49 (hp a oa) (sub hs)
+      have h₂ := q49 (hp b ob) (sub hs)
       have h₃ := same s (sub hs)
       omega)
   rcases Sym2.eq_iff.mp eq with h | h
@@ -1238,25 +1238,25 @@ namespace X1Metric
 
 open OMA.S_arxiv_2010_10326
 
-theorem separated_edges_iff {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (S : Finset (Fin n)) : Separated (edgeValue G) G.edgeFinset S ↔ ResolvesEdges G S := by
+theorem q52 {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
+    (S : Finset (Fin n)) : q44 (q42 G) G.edgeFinset S ↔ ResolvesEdges G S := by
   constructor
   · intro h e he f hf
     exact h e (SimpleGraph.mem_edgeFinset.mpr he) f (SimpleGraph.mem_edgeFinset.mpr hf)
   · intro h e he f hf
     exact h e (SimpleGraph.mem_edgeFinset.mp he) f (SimpleGraph.mem_edgeFinset.mp hf)
 
-theorem minimum_attained {V : Type*} (P : Finset V → Prop) {U : Finset V} (good : P U) :
+theorem q53 {V : Type*} (P : Finset V → Prop) {U : Finset V} (good : P U) :
     ∃ S : Finset V, S.card = sInf {k : ℕ | ∃ A : Finset V, A.card = k ∧ P A} ∧ P S := by
   have inhabited : ({k : ℕ | ∃ A : Finset V, A.card = k ∧ P A} : Set ℕ).Nonempty :=
     ⟨U.card, U, rfl, good⟩
   exact Nat.sInf_mem inhabited
 
-theorem metric_le_card {n : ℕ} {G : SimpleGraph (Fin n)} {A : Finset (Fin n)}
+theorem q54 {n : ℕ} {G : SimpleGraph (Fin n)} {A : Finset (Fin n)}
     (h : ResolvesVertices G A) : metricDim G ≤ A.card :=
   Nat.sInf_le ⟨A, rfl, h⟩
 
-theorem edge_metric_le_card {n : ℕ} {G : SimpleGraph (Fin n)} {A : Finset (Fin n)}
+theorem q55 {n : ℕ} {G : SimpleGraph (Fin n)} {A : Finset (Fin n)}
     (h : ResolvesEdges G A) : edgeMetricDim G ≤ A.card :=
   Nat.sInf_le ⟨A, rfl, h⟩
 
@@ -1277,8 +1277,8 @@ theorem A1Anc.rootMain : type_of% @OMA.S_arxiv_2010_10326.main := by
       intro e he
       induction e using Sym2.inductionOn with
       | _ a b => exact (((G.mem_edgeSet).mp he).ne (eq a b)).elim
-    have vd := metric_le_card vertices
-    have ed := edge_metric_le_card edges
+    have vd := q54 vertices
+    have ed := q55 edges
     simp only [Finset.card_empty, Nat.le_zero] at vd ed
     rw [vd, ed]
     simp only [Nat.cast_zero, sub_zero, abs_zero]
@@ -1291,10 +1291,10 @@ theorem A1Anc.rootMain : type_of% @OMA.S_arxiv_2010_10326.main := by
   have allE : ResolvesEdges G Finset.univ := by
     intro e he f hf same
     by_contra ne
-    obtain ⟨s, hs⟩ := some_vertex_separates conn he ne
+    obtain ⟨s, hs⟩ := q45 conn he ne
     exact hs (same s (Finset.mem_univ s))
-  obtain ⟨S, hSc, hS⟩ := minimum_attained _ allV
-  obtain ⟨T, hTc, hT⟩ := minimum_attained _ allE
+  obtain ⟨S, hSc, hS⟩ := q53 _ allV
+  obtain ⟨T, hTc, hT⟩ := q53 _ allE
   change S.card = metricDim G at hSc
   change T.card = edgeMetricDim G at hTc
   have vnon : S.Nonempty := by
@@ -1310,10 +1310,10 @@ theorem A1Anc.rootMain : type_of% @OMA.S_arxiv_2010_10326.main := by
     have count := conn.card_vert_le_card_edgeSet_add_one
     simp only [Nat.card_eq_fintype_card, Fintype.card_fin, ← G.edgeFinset_card] at count
     omega
-  obtain ⟨A, asep, ac⟩ := vertex_to_edge conn S vnon hS
-  obtain ⟨B, bsep, bc⟩ := edge_to_vertex conn T enon ((separated_edges_iff G T).mpr hT)
-  have ea := edge_metric_le_card ((separated_edges_iff G A).mp asep)
-  have vb := metric_le_card (G := G) bsep
+  obtain ⟨A, asep, ac⟩ := q50 conn S vnon hS
+  obtain ⟨B, bsep, bc⟩ := q51 conn T enon ((q52 G T).mpr hT)
+  have ea := q55 ((q52 G A).mp asep)
+  have vb := q54 (G := G) bsep
   simp only [Fintype.card_fin] at ac bc
   rw [abs_le]
   constructor <;> omega

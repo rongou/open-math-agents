@@ -1,143 +1,97 @@
 import OMAStatements.S_mo_501946
-import Mathlib
 
-/-!
-Put both expansions together: index set Fin m ⊕ Fin n, functions w = (u, u'), z = (v, v'),
-Gram matrix G a b = ∫ z a * w b. With the selection matrices R1, R2 and D1 = R1ᵀ R1,
-D2 = R2ᵀ R2, Sylvester gives kernelDet u v = det (1 + D1 G) and kernelDet u' v' = det (1 + D2 G).
-The kernel identity gives G D1 G = G D2 G (linearity of the integral). Hence with
-N = (D1 - D2) G we get (1 + D2 G)(1 + N) = 1 + D1 G and N² = 0, so det (1 + N) = 1
-(the characteristic polynomial of a nilpotent real matrix is X^card).
--/
+-- Problem: Is there a 'determinant' of a two-variable function when treated as a linear map?
+-- Upstream: formal-conjectures :0 (declaration OMA.S_mo_501946.main)
+-- Credit: @weizj99 (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-open MeasureTheory in
-open Matrix in
-theorem OMA.solution : type_of% @OMA.S_mo_501946.main := by
-  classical
-  intro X _ _ _ _ μ _ m n u v u' v' hK
-  have hfin : IsFiniteMeasureOnCompacts μ :=
-    isFiniteMeasure_iff_isFiniteMeasureOnCompacts_of_compactSpace.1 inferInstance
-  have hint : ∀ f : X → ℝ, Continuous f → Integrable f μ := fun f hf =>
-    hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
-  have hsum : ∀ (φ ψ : X → ℝ), Continuous φ → Continuous ψ → ∀ (p : ℕ) (a b : Fin p → C(X, ℝ)),
-      ∑ i, (∫ y, φ y * a i y ∂μ) * (∫ x, b i x * ψ x ∂μ) =
-        ∫ x, (∫ y, φ y * ∑ i, a i y * b i x ∂μ) * ψ x ∂μ := by
-    intro φ ψ hφ hψ p a b
-    have hin : ∀ x, ∫ y, φ y * ∑ i, a i y * b i x ∂μ = ∑ i, (∫ y, φ y * a i y ∂μ) * b i x := by
+namespace Mo501946
+
+open MeasureTheory
+
+variable {X : Type*} [TopologicalSpace X] [CompactSpace X] [MeasurableSpace X] [BorelSpace X]
+
+lemma integrable_cm (μ : Measure X) [IsFiniteMeasure μ] (f : C(X, ℝ)) :
+    Integrable (fun x => f x) μ :=
+  f.continuous.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace f)
+
+/-- If `u j = ∑ k, P k j • b k`, the `m × m` determinant equals a `d × d` determinant
+that only involves `b` and the functions `w k = ∑ i, P k i * v i`. -/
+lemma key (μ : Measure X) [IsFiniteMeasure μ] {m d : ℕ} (u v : Fin m → C(X, ℝ))
+    (b : Fin d → C(X, ℝ)) (P : Matrix (Fin d) (Fin m) ℝ)
+    (hu : ∀ j, u j = ∑ k, P k j • b k) :
+    OMA.S_mo_501946.kernelDet μ u v =
+      (1 + Matrix.of fun k l => ∫ x, (∑ i, P k i * v i x) * b l x ∂μ :
+        Matrix (Fin d) (Fin d) ℝ).det := by
+  have hint : ∀ f g : C(X, ℝ), Integrable (fun x => f x * g x) μ :=
+    fun f g => integrable_cm μ (f * g)
+  have h1 : (Matrix.of fun i j => ∫ x, v i x * u j x ∂μ : Matrix (Fin m) (Fin m) ℝ)
+      = (Matrix.of fun i k => ∫ x, v i x * b k x ∂μ : Matrix (Fin m) (Fin d) ℝ) * P := by
+    ext i j
+    simp only [Matrix.of_apply, Matrix.mul_apply]
+    have e : ∀ x, v i x * u j x = ∑ k, (v i x * b k x) * P k j := by
       intro x
-      calc ∫ y, φ y * ∑ i, a i y * b i x ∂μ = ∫ y, ∑ i, φ y * a i y * b i x ∂μ := by
-            congr 1
-            funext y
-            rw [Finset.mul_sum]
-            exact Finset.sum_congr rfl fun i _ => (mul_assoc _ _ _).symm
-        _ = ∑ i, ∫ y, φ y * a i y * b i x ∂μ :=
-            integral_finsetSum _ fun i _ => hint _ (by fun_prop)
-        _ = ∑ i, (∫ y, φ y * a i y ∂μ) * b i x :=
-            Finset.sum_congr rfl fun i _ => integral_mul_const (b i x) (fun y => φ y * a i y)
-    calc ∑ i, (∫ y, φ y * a i y ∂μ) * (∫ x, b i x * ψ x ∂μ)
-        = ∑ i, ∫ x, (∫ y, φ y * a i y ∂μ) * (b i x * ψ x) ∂μ :=
-          Finset.sum_congr rfl fun i _ => (integral_const_mul _ _).symm
-      _ = ∫ x, ∑ i, (∫ y, φ y * a i y ∂μ) * (b i x * ψ x) ∂μ :=
-          (integral_finsetSum _ fun i _ => hint _ (by fun_prop)).symm
-      _ = ∫ x, (∫ y, φ y * ∑ i, a i y * b i x ∂μ) * ψ x ∂μ := by
-          congr 1
-          funext x
-          rw [hin x, Finset.sum_mul]
-          exact Finset.sum_congr rfl fun i _ => (mul_assoc _ _ _).symm
-  have KEY : ∀ φ ψ : X → ℝ, Continuous φ → Continuous ψ →
-      ∑ i, (∫ y, φ y * u i y ∂μ) * (∫ x, v i x * ψ x ∂μ) =
-        ∑ k, (∫ y, φ y * u' k y ∂μ) * (∫ x, v' k x * ψ x ∂μ) := by
-    intro φ ψ hφ hψ
-    rw [hsum φ ψ hφ hψ m u v, hsum φ ψ hφ hψ n u' v']
-    simp_rw [hK]
-  obtain ⟨G, hG⟩ : ∃ G : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fin n) ℝ,
-      G = Matrix.of fun a b => ∫ x, Sum.elim v v' a x * Sum.elim u u' b x ∂μ := ⟨_, rfl⟩
-  obtain ⟨R1, hR1⟩ : ∃ R1 : Matrix (Fin m) (Fin m ⊕ Fin n) ℝ,
-      R1 = Matrix.of fun i a => if Sum.inl i = a then 1 else 0 := ⟨_, rfl⟩
-  obtain ⟨R2, hR2⟩ : ∃ R2 : Matrix (Fin n) (Fin m ⊕ Fin n) ℝ,
-      R2 = Matrix.of fun k a => if Sum.inr k = a then 1 else 0 := ⟨_, rfl⟩
-  have hs1 : ∀ (f : Fin m ⊕ Fin n → ℝ) i, ∑ c, R1 i c * f c = f (Sum.inl i) := by
-    intro f i
-    simp [hR1]
-  have hs1' : ∀ (f : Fin m ⊕ Fin n → ℝ) i, ∑ c, f c * R1 i c = f (Sum.inl i) := by
-    intro f i
-    simp [hR1]
-  have hs2 : ∀ (f : Fin m ⊕ Fin n → ℝ) k, ∑ c, R2 k c * f c = f (Sum.inr k) := by
-    intro f k
-    simp [hR2]
-  have hs2' : ∀ (f : Fin m ⊕ Fin n → ℝ) k, ∑ c, f c * R2 k c = f (Sum.inr k) := by
-    intro f k
-    simp [hR2]
-  have hR1G : ∀ i c, (R1 * G) i c = G (Sum.inl i) c := fun i c => by
-    rw [Matrix.mul_apply]
-    exact hs1 (fun b => G b c) i
-  have hR2G : ∀ k c, (R2 * G) k c = G (Sum.inr k) c := fun k c => by
-    rw [Matrix.mul_apply]
-    exact hs2 (fun b => G b c) k
-  have hGR1 : ∀ a i, (G * R1ᵀ) a i = G a (Sum.inl i) := fun a i => by
-    rw [Matrix.mul_apply]
-    simp only [Matrix.transpose_apply]
-    exact hs1' (fun b => G a b) i
-  have hGR2 : ∀ a k, (G * R2ᵀ) a k = G a (Sum.inr k) := fun a k => by
-    rw [Matrix.mul_apply]
-    simp only [Matrix.transpose_apply]
-    exact hs2' (fun b => G a b) k
-  have hdet1 : OMA.S_mo_501946.kernelDet μ u v = (1 + R1ᵀ * R1 * G).det := by
-    have hM : (Matrix.of fun i j => ∫ x, v i x * u j x ∂μ : Matrix (Fin m) (Fin m) ℝ) =
-        R1 * G * R1ᵀ := by
-      ext i j
-      rw [Matrix.mul_apply]
-      simp only [Matrix.transpose_apply, hR1G]
-      refine Eq.trans ?_ (hs1' (fun c => G (Sum.inl i) c) j).symm
-      rw [hG]
-      rfl
-    unfold OMA.S_mo_501946.kernelDet
-    rw [hM, Matrix.det_one_add_mul_comm, ← Matrix.mul_assoc]
-  have hdet2 : OMA.S_mo_501946.kernelDet μ u' v' = (1 + R2ᵀ * R2 * G).det := by
-    have hM : (Matrix.of fun i j => ∫ x, v' i x * u' j x ∂μ : Matrix (Fin n) (Fin n) ℝ) =
-        R2 * G * R2ᵀ := by
-      ext i j
-      rw [Matrix.mul_apply]
-      simp only [Matrix.transpose_apply, hR2G]
-      refine Eq.trans ?_ (hs2' (fun c => G (Sum.inr i) c) j).symm
-      rw [hG]
-      rfl
-    unfold OMA.S_mo_501946.kernelDet
-    rw [hM, Matrix.det_one_add_mul_comm, ← Matrix.mul_assoc]
-  have hGEG : G * (R1ᵀ * R1) * G = G * (R2ᵀ * R2) * G := by
-    have e1 : G * (R1ᵀ * R1) * G = G * R1ᵀ * (R1 * G) := by simp only [Matrix.mul_assoc]
-    have e2 : G * (R2ᵀ * R2) * G = G * R2ᵀ * (R2 * G) := by simp only [Matrix.mul_assoc]
-    rw [e1, e2]
-    ext a c
-    rw [Matrix.mul_apply, Matrix.mul_apply]
-    simp only [hGR1, hR1G, hGR2, hR2G]
-    rw [hG]
-    exact KEY (⇑(Sum.elim v v' a : C(X, ℝ))) (⇑(Sum.elim u u' c : C(X, ℝ)))
-      (Sum.elim v v' a).continuous
-      (Sum.elim u u' c).continuous
-  obtain ⟨D1, hD1⟩ : ∃ D1, D1 = R1ᵀ * R1 := ⟨_, rfl⟩
-  obtain ⟨D2, hD2⟩ : ∃ D2, D2 = R2ᵀ * R2 := ⟨_, rfl⟩
-  rw [← hD1] at hdet1 hGEG
-  rw [← hD2] at hdet2 hGEG
-  have hfac : (1 + D2 * G) * (1 + (D1 - D2) * G) = 1 + D1 * G := by
-    have h0 : D2 * G * ((D1 - D2) * G) = 0 := by
-      rw [show D2 * G * ((D1 - D2) * G) = D2 * (G * D1 * G - G * D2 * G) by noncomm_ring, hGEG,
-        sub_self, mul_zero]
-    calc (1 + D2 * G) * (1 + (D1 - D2) * G)
-        = 1 + D1 * G + D2 * G * ((D1 - D2) * G) := by noncomm_ring
-      _ = 1 + D1 * G := by rw [h0, add_zero]
-  have hN : (D1 - D2) * G * ((D1 - D2) * G) = 0 := by
-    rw [show (D1 - D2) * G * ((D1 - D2) * G) = (D1 - D2) * (G * D1 * G - G * D2 * G) by
-      noncomm_ring, hGEG, sub_self, mul_zero]
-  have hnil1 : ∀ N : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fin n) ℝ, N * N = 0 → (1 + N).det = 1 := by
-    intro N hN0
-    have hnil : IsNilpotent N := ⟨2, by rw [pow_two]; exact hN0⟩
-    have hcp : N.charpoly = Polynomial.X ^ Fintype.card (Fin m ⊕ Fin n) :=
-      sub_eq_zero.1 (Matrix.isNilpotent_charpoly_sub_pow_of_isNilpotent hnil).eq_zero
-    have h := Matrix.eval_charpoly N (-1)
-    rw [hcp, Polynomial.eval_pow, Polynomial.eval_X, map_neg, map_one,
-      show (-1 : Matrix (Fin m ⊕ Fin n) (Fin m ⊕ Fin n) ℝ) - N = -(1 + N) by abel,
-      Matrix.det_neg] at h
-    have hne : ((-1 : ℝ) ^ Fintype.card (Fin m ⊕ Fin n)) ≠ 0 := pow_ne_zero _ (by norm_num)
-    exact mul_left_cancel₀ hne (h.symm.trans (mul_one _).symm)
-  rw [hdet1, hdet2, ← hfac, Matrix.det_mul, hnil1 _ hN, mul_one]
+      rw [hu j]
+      simp only [ContinuousMap.coe_sum, ContinuousMap.coe_smul, Finset.sum_apply,
+        Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun k _ => by ring
+    simp only [e]
+    rw [integral_finsetSum _ (fun k _ => (hint (v i) (b k)).mul_const (P k j))]
+    exact Finset.sum_congr rfl fun k _ => integral_mul_const _ _
+  have h2 : (Matrix.of fun k l => ∫ x, (∑ i, P k i * v i x) * b l x ∂μ :
+        Matrix (Fin d) (Fin d) ℝ)
+      = P * (Matrix.of fun i k => ∫ x, v i x * b k x ∂μ : Matrix (Fin m) (Fin d) ℝ) := by
+    ext k l
+    simp only [Matrix.of_apply, Matrix.mul_apply]
+    have e : ∀ x, (∑ i, P k i * v i x) * b l x = ∑ i, P k i * (v i x * b l x) := by
+      intro x
+      rw [Finset.sum_mul]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    simp only [e]
+    rw [integral_finsetSum _ (fun i _ => (hint (v i) (b l)).const_mul (P k i))]
+    exact Finset.sum_congr rfl fun i _ => integral_const_mul _ _
+  unfold OMA.S_mo_501946.kernelDet
+  rw [h1, h2, Matrix.det_one_add_mul_comm]
+
+end Mo501946
+
+theorem OMA.solution : type_of% @OMA.S_mo_501946.main := by
+  intro X _ _ _ _ μ _ m n u v u' v' h
+  classical
+  let S : Submodule ℝ C(X, ℝ) := Submodule.span ℝ (Set.range u ∪ Set.range u')
+  have : FiniteDimensional ℝ S :=
+    FiniteDimensional.span_of_finite ℝ ((Set.finite_range u).union (Set.finite_range u'))
+  have hu : ∀ j, u j ∈ S := fun j => Submodule.subset_span (Or.inl ⟨j, rfl⟩)
+  have hu' : ∀ j, u' j ∈ S := fun j => Submodule.subset_span (Or.inr ⟨j, rfl⟩)
+  let B := Module.finBasis ℝ S
+  let b : Fin (Module.finrank ℝ S) → C(X, ℝ) := fun k => (B k : C(X, ℝ))
+  let P : Matrix (Fin (Module.finrank ℝ S)) (Fin m) ℝ :=
+    Matrix.of fun k j => B.repr ⟨u j, hu j⟩ k
+  let P' : Matrix (Fin (Module.finrank ℝ S)) (Fin n) ℝ :=
+    Matrix.of fun k j => B.repr ⟨u' j, hu' j⟩ k
+  have e1 : ∀ j, u j = ∑ k, P k j • b k := by
+    intro j
+    have := congrArg Subtype.val (B.sum_repr ⟨u j, hu j⟩)
+    refine this.symm.trans ?_
+    simp only [Submodule.coe_sum, Submodule.coe_smul, P, b, Matrix.of_apply]
+  have e1' : ∀ j, u' j = ∑ k, P' k j • b k := by
+    intro j
+    have := congrArg Subtype.val (B.sum_repr ⟨u' j, hu' j⟩)
+    refine this.symm.trans ?_
+    simp only [Submodule.coe_sum, Submodule.coe_smul, P', b, Matrix.of_apply]
+  rw [Mo501946.key μ u v b P e1, Mo501946.key μ u' v' b P' e1']
+  have hw : ∀ k x, ∑ i, P k i * v i x = ∑ i, P' k i * v' i x := by
+    intro k x
+    have hS : ∑ i, v i x • (⟨u i, hu i⟩ : S) = ∑ i, v' i x • (⟨u' i, hu' i⟩ : S) := by
+      apply Subtype.ext
+      ext y
+      have := h x y
+      simpa [mul_comm] using this
+    have h3 : B.repr (∑ i, v i x • (⟨u i, hu i⟩ : S)) k
+        = B.repr (∑ i, v' i x • (⟨u' i, hu' i⟩ : S)) k := by rw [hS]
+    simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.coe_smul,
+      Pi.smul_apply, smul_eq_mul] at h3
+    simp only [P, P', Matrix.of_apply]
+    rw [Finset.sum_congr rfl fun i _ => mul_comm _ _, h3]
+    exact Finset.sum_congr rfl fun i _ => mul_comm _ _
+  simp only [hw]

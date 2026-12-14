@@ -1,144 +1,118 @@
 import OMAReductions.R_mo_494950_R1
 
-namespace CubeAreaProof
-open OMA.S_mo_494950
-open MeasureTheory Set Finset
+open Function Set MeasureTheory OMA.S_mo_494950
 open scoped ENNReal MeasureTheory
-noncomputable section
 
-private theorem isoSubset (g : Plane → Space) (A : Set Plane)
-    (hg : ∀ x ∈ A, ∀ y ∈ A, dist (g x) (g y)=dist x y) :
-    μHE[2] (g '' A)=volume A := by
-  have iso : Isometry (fun x : A => g x.val) :=
-    Isometry.of_dist_eq (fun x y => hg x x.property y y.property)
-  have h1 := iso.euclideanHausdorffMeasure_image (d:=2) (univ : Set A)
-  have h2 := (isometry_subtype_coe : Isometry ((↑) : A → Plane)).euclideanHausdorffMeasure_image
-    (d:=2) (univ : Set A)
-  rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume] at h2
-  have im : (fun x : A => g x.val) '' univ = g '' A := by ext y; simp
-  rw [im] at h1
-  simpa using h1.trans h2.symm
+namespace CubeSheet
 
-private theorem panels_bound (g : Plane → Space) (P : Finset (Set Plane))
-    (hp : ∀ C ∈ P, IsClosed C ∧ ∀ x ∈ C, ∀ y ∈ C, dist (g x) (g y)=dist x y)
-    (A : Set Plane) (hA : A ⊆ ⋃ C ∈ P,C) : μHE[2] (g '' A) ≤ volume A := by
+/-- Assign the part in a new panel first, and give the remaining panels only
+the uncovered portion. Thus sheets with overlapping panels are allowed. -/
+private lemma fold_area (S : Set Plane) (g : Plane → Space) (h : Fold S g) :
+    μH[2] (g '' S) ≤ μH[2] S := by
   classical
-  induction P using Finset.induction_on generalizing A with
-  | empty =>
-    have he : A=∅ := by simpa using hA
-    simp [he]
-  | @insert C P hC ih =>
-    have hc := hp C (Finset.mem_insert_self _ _)
-    have hrest : A \ C ⊆ ⋃ D ∈ P,D := by
-      intro x hx
-      have := hA hx.1
-      simpa [Finset.mem_insert,hx.2] using this
-    have hr := ih (fun D hD => hp D (Finset.mem_insert_of_mem hD)) _ hrest
-    have hi := isoSubset g (A ∩ C) (fun x hx y hy => hc.2 x hx.2 y hy.2)
-    have he : A = A ∩ C ∪ (A \ C) := by ext; tauto_set
-    calc
-      _ = μHE[2] (g '' (A ∩ C) ∪ g '' (A \ C)) := by conv_lhs => rw [he,Set.image_union]
-      _ ≤ _ := measure_union_le _ _
-      _ ≤ volume (A ∩ C)+volume (A \ C) := add_le_add hi.le hr
-      _ = _ := measure_inter_add_sdiff A hc.1.measurableSet
+  obtain ⟨_,panels,hs,hp⟩ := h
+  have cut (t : Finset (Set Plane)) (ht : t ⊆ panels) (A : Set Plane)
+      (ha : A ⊆ ⋃ C ∈ t, C) : μH[2] (g '' A) ≤ μH[2] A := by
+    induction t using Finset.induction_on generalizing A with
+    | empty => have e : A = ∅ := by simpa using ha
+               simp [e]
+    | @insert C t hC ih =>
+      have hC' := hp C (ht (Finset.mem_insert_self _ _))
+      have lip : LipschitzOnWith 1 g (A ∩ C) := LipschitzOnWith.of_dist_le_mul fun x hx y hy => by
+        simp [hC'.2.2 x hx.2 y hy.2]
+      have left : μH[2] (g '' (A ∩ C)) ≤ μH[2] (A ∩ C) := by
+        simpa using lip.hausdorffMeasure_image_le (show (0:ℝ) ≤ 2 by norm_num)
+      have sub : A \ C ⊆ ⋃ D ∈ t, D := by
+        intro x hx
+        have hx' := ha hx.1
+        simpa [hx.2] using hx'
+      have right := ih (fun _ hy => ht (Finset.mem_insert_of_mem hy)) (A \ C) sub
+      calc
+        μH[2] (g '' A) ≤ μH[2] (g '' (A ∩ C)) + μH[2] (g '' (A \ C)) := by
+          have eq : A ∩ C ∪ (A \ C) = A := by ext; simp only [mem_union,mem_inter_iff,mem_sdiff]; tauto
+          simpa only [← image_union,eq] using (measure_union_le (μ := μH[2]) (g '' (A ∩ C)) (g '' (A \ C)))
+        _ ≤ _ := (add_le_add left right).trans_eq (measure_inter_add_sdiff _ hC'.1.measurableSet)
+  exact cut panels (fun _ h => h) S hs.le
 
-private theorem folded_area (S : Set Plane) (g : Plane → Space) (hg : Fold S g) :
-    μHE[2] (g '' S) ≤ volume S := by
-  obtain ⟨_,P,hp,hg⟩ := hg
-  exact panels_bound g P (fun C hC => ⟨(hg C hC).1,(hg C hC).2.2⟩) _ hp.subset
+private def square : Set Plane := WithLp.ofLp ⁻¹' (univ.pi fun _ : Fin 2 => Ioo (0:ℝ) 1)
 
-private def openSquare : Set Plane := WithLp.ofLp ⁻¹' Set.univ.pi (fun _ : Fin 2 => Ioo (0:ℝ) 1)
+private lemma square_volume : volume square = 1 := by
+  rw [square,(PiLp.volume_preserving_ofLp (Fin 2)).measure_preimage
+    (MeasurableSet.univ_pi fun _ => measurableSet_Ioo).nullMeasurableSet,volume_pi_pi]
+  simp [Real.volume_Ioo]
 
-private theorem sqMem (x : Plane) : x ∈ openSquare ↔ ∀ i, 0 < x i ∧ x i < 1 := by
-  simp [openSquare,Set.mem_pi]
+private def emb (p : Fin 3 × Bool) (x : Plane) : Space :=
+  WithLp.toLp 2 (p.1.insertNth (if p.2 then (1:ℝ) else 0) (WithLp.ofLp x))
 
-private theorem square_meas : MeasurableSet openSquare :=
-  (MeasurableSet.univ_pi (fun _ => measurableSet_Ioo)).preimage
-    (PiLp.volume_preserving_ofLp (Fin 2)).measurable
-
-private theorem square_area : volume openSquare=1 := by
-  unfold openSquare
-  rw [(PiLp.volume_preserving_ofLp (Fin 2)).measure_preimage
-    ((MeasurableSet.univ_pi (fun _ => measurableSet_Ioo)).nullMeasurableSet)]
-  simp [MeasureTheory.volume_pi_pi,Real.volume_Ioo]
-
-private def faceMap (i : Fin 3) (t : ℝ) (p : Plane) : Space :=
-  WithLp.toLp 2 (i.insertNth t (WithLp.ofLp p))
-
-private theorem faceIso (i : Fin 3) (t : ℝ) : Isometry (faceMap i t) := by
+private lemma emb_iso (p : Fin 3 × Bool) : Isometry (emb p) := by
   apply Isometry.of_dist_eq
   intro x y
-  rw [EuclideanSpace.dist_eq,EuclideanSpace.dist_eq]
-  congr 1
-  rw [Fin.sum_univ_succAbove _ i]
-  simp [faceMap,Fin.insertNth_apply_same,Fin.insertNth_apply_succAbove]
+  rw [EuclideanSpace.dist_eq,EuclideanSpace.dist_eq,Fin.sum_univ_succAbove _ p.1]
+  simp [emb]
 
-private def face (a : Fin 3 × Bool) : Set Space :=
-  faceMap a.1 (if a.2 then 1 else 0) '' openSquare
+private lemma common (p : Fin 3 × Bool) {x : Plane} (hx : x ∈ square) :
+    ∀ i, i ≠ p.1 → 0 < emb p x i ∧ emb p x i < 1 := by
+  intro i hi
+  obtain ⟨j,rfl⟩ := Fin.exists_succAbove_eq hi
+  simpa [emb] using (mem_univ_pi.mp hx j)
 
-private theorem face_area (a : Fin 3 × Bool) : μHE[2] (face a)=1 := by
-  unfold face
-  rw [(faceIso a.1 (if a.2 then 1 else 0)).euclideanHausdorffMeasure_image,EuclideanSpace.euclideanHausdorffMeasure_eq_volume,square_area]
+private lemma disjoint_faces : Pairwise (Disjoint on fun p : Fin 3 × Bool => emb p '' square) := by
+  intro p q h
+  apply Set.disjoint_left.mpr
+  rintro y ⟨x,hx,rfl⟩ ⟨z,hz,eq⟩
+  have e := congrArg (fun w : Space => w p.1) eq
+  by_cases axes : p.1 = q.1
+  · have flags : p.2 ≠ q.2 := fun ee => h (Prod.ext axes ee)
+    simp only [axes,emb,WithLp.ofLp_toLp,Fin.insertNth_apply_same] at e
+    cases ep : p.2 <;> cases eqf : q.2 <;> simp_all
+  · have v := common q hz p.1 axes
+    rw [e] at v
+    simp [emb] at v
+    split at v <;> norm_num at v
 
-private theorem face_meas (a : Fin 3 × Bool) : MeasurableSet (face a) :=
-  (faceIso a.1 _).isClosedEmbedding.measurableEmbedding.measurableSet_image.mpr square_meas
-
-private theorem face_coord (a : Fin 3 × Bool) {y : Space} (hy : y ∈ face a) :
-    y a.1=(if a.2 then 1 else 0) ∧ ∀ j, j ≠ a.1 → 0 < y j ∧ y j < 1 := by
-  obtain ⟨x,hx,rfl⟩ := hy
+private lemma on_surface (p : Fin 3 × Bool) : emb p '' square ⊆ surface := by
+  rintro _ ⟨x,hx,rfl⟩
   constructor
-  · simp [faceMap]
-  · intro j hj
-    obtain ⟨l,rfl⟩ := Fin.exists_succAbove_eq hj
-    simpa [faceMap] using (sqMem x).mp hx l
+  · intro i
+    by_cases h : i = p.1
+    · subst i
+      simp [emb]
+      split <;> norm_num
+    · exact ⟨(common p hx i h).1.le,(common p hx i h).2.le⟩
+  · exact ⟨p.1,by simp [emb]⟩
 
-private theorem disj_faces : Pairwise (fun a b => Disjoint (face a) (face b)) := by
-  intro a b hab
-  refine Set.disjoint_left.mpr (fun y ha hb => ?_)
-  obtain ⟨a,u⟩ := a
-  obtain ⟨b,v⟩ := b
-  obtain ⟨ha,hA⟩ := face_coord _ ha
-  obtain ⟨hb,hB⟩ := face_coord _ hb
-  dsimp only at *
-  by_cases h : a=b
-  · subst b;cases u <;> cases v <;> simp_all
-  · have hY := hB a h
-    cases u <;> simp_all
-
-private theorem surface_area_lower : 6 ≤ μHE[2] surface := by
-  have sub : (⋃ a, face a) ⊆ surface := by
+private lemma area_comparison (n : ℕ) (S : Set Plane) (g : Fin n → Plane → Space)
+    (h : ∀ j, Fold S (g j)) (cov : ∀ y ∈ surface, ∃ j, ∃ x ∈ S, g j x=y) :
+    6 * μH[2] square ≤ n * μH[2] S := by
+  classical
+  have meas : MeasurableSet square := (MeasurableSet.univ_pi fun _ : Fin 2 =>
+    measurableSet_Ioo (a := (0:ℝ)) (b := 1)).preimage (PiLp.volume_preserving_ofLp (Fin 2)).measurable
+  have fm (p : Fin 3 × Bool) : MeasurableSet (emb p '' square) :=
+    (emb_iso p).isClosedEmbedding.measurableEmbedding.measurableSet_image' meas
+  have sub : (⋃ p, emb p '' square) ⊆ ⋃ j, g j '' S := by
     intro y hy
-    obtain ⟨a,ha⟩ := Set.mem_iUnion.mp hy
-    obtain ⟨ht,ho⟩ := face_coord _ ha
-    constructor
-    · intro j
-      by_cases eq : j=a.1
-      · rw [eq,ht];split <;> norm_num
-      · exact ⟨(ho j eq).1.le,(ho j eq).2.le⟩
-    · exact ⟨a.1,by rw [ht];split <;> simp⟩
-  have h := measure_mono (μ:=μHE[2]) sub
-  rw [measure_iUnion disj_faces face_meas] at h
-  simpa [face_area] using h
+    obtain ⟨p,hp⟩ := mem_iUnion.mp hy
+    obtain ⟨j,x,hx,eq⟩ := cov y (on_surface p hp)
+    exact mem_iUnion.mpr ⟨j,x,hx,eq⟩
+  have ineq := (measure_mono (μ := μH[2]) sub).trans (measure_iUnion_le _)
+  rw [measure_iUnion disjoint_faces fm] at ineq
+  simp only [tsum_fintype] at ineq
+  have ff (p : Fin 3 × Bool) := (emb_iso p).hausdorffMeasure_image (Or.inl (show (0:ℝ) ≤ 2 by norm_num)) square
+  simp_rw [ff] at ineq
+  have endb := ineq.trans (Finset.sum_le_sum (s := Finset.univ) (fun j _ => fold_area S (g j) (h j)))
+  simpa [nsmul_eq_mul] using endb
 
-theorem lower_bound (n : ℕ) (hn : 0 < n) (a : ℝ) (ha : a ∈ feasible n) :
-    6/(n:ℝ) ≤ a := by
-  obtain ⟨S,hS,_,_,rfl,g,hg,hcover⟩ := ha
-  have sub : surface ⊆ ⋃ j, g j '' S := by
-    intro y hy
-    obtain ⟨j,x,hx,rfl⟩ := hcover y hy
-    exact Set.mem_iUnion.mpr ⟨j,x,hx,rfl⟩
-  have bound : (6:ℝ≥0∞) ≤ (n:ℝ≥0∞)*volume S := calc
-    _ ≤ μHE[2] surface := surface_area_lower
-    _ ≤ _ := measure_mono sub
-    _ ≤ _ := measure_iUnion_le _
-    _ ≤ ∑' _ : Fin n, volume S := ENNReal.tsum_le_tsum (fun j => folded_area S (g j) (hg j))
-    _ = _ := by simp
-  have hfinite : (n:ℝ≥0∞)*volume S ≠ ⊤ := ENNReal.mul_ne_top (by simp) hS.measure_ne_top
-  have hr := ENNReal.toReal_mono hfinite bound
-  apply (div_le_iff₀ (by exact_mod_cast hn : (0:ℝ) < n)).mpr
-  simpa [ENNReal.toReal_mul,mul_comm] using hr
+end CubeSheet
 
-end
-end CubeAreaProof
-
-theorem OMA.solution : OMA.R_mo_494950_R1.H1 := CubeAreaProof.lower_bound
+theorem OMA.solution : OMA.R_mo_494950_R1.H1 := by
+  intro n hn a ha
+  obtain ⟨S,compact,_,_,rfl,g,hg,cov⟩ := ha
+  have ar := CubeSheet.area_comparison n S g hg cov
+  have normalized : 6 * μHE[2] CubeSheet.square ≤ n * μHE[2] S := by
+    simp only [Measure.euclideanHausdorffMeasure_def,Measure.smul_apply,ENNReal.smul_def,smul_eq_mul]
+    simpa only [Nat.cast_ofNat,mul_left_comm (6 : ℝ≥0∞),mul_left_comm (n : ℝ≥0∞)] using
+      (mul_le_mul_right ar (Measure.addHaarScalarFactor (volume : Measure Plane) μH[(2 : ℕ)] : ℝ≥0∞))
+  rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume,CubeSheet.square_volume,mul_one] at normalized
+  have realAr := ENNReal.toReal_mono (ENNReal.mul_ne_top (by simp) compact.measure_ne_top) normalized
+  apply (div_le_iff₀ (show (0:ℝ) < n by exact_mod_cast hn)).mpr
+  simpa [ENNReal.toReal_mul,mul_comm] using realAr

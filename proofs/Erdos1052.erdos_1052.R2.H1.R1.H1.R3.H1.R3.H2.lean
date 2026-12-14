@@ -9,9 +9,7 @@ Deduce `< 2` on both the odd abundancy product and the simple-prime subproduct o
 Credit: @DPS0340
 -/
 
-namespace ProofR2H1R1H1R3H1R3H2
-
-theorem h2 : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R3_H1_R3.H2 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R3_H1_R3.H2 := by
   intro n _ _ hrat
   have hpos_inv : (0 : ℚ) < ((2 : ℚ) ^ n.factorization 2)⁻¹ := by positivity
   have hrest_pos : (0 : ℚ) < ∏ p ∈ n.primeFactors.erase 2, (1 + ((p : ℚ) ^ n.factorization p)⁻¹) :=
@@ -38,8 +36,3 @@ theorem h2 : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R3_H1_R3.H2 := by
     nlinarith only [hge1_rest, hS_nn]
   rw [← hSeq] at hSle
   exact ⟨hlt2, hSle.trans_lt hlt2⟩
-
-end ProofR2H1R1H1R3H1R3H2
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R3_H1_R3.H2 :=
-  ProofR2H1R1H1R3H1R3H2.h2

@@ -530,19 +530,19 @@ lemma AB0 (n : ℕ) : AB n 0 = (1, 0) := rfl
 
 lemma AB1 (n : ℕ) : AB n 1 = (0, 1) := by
   rw [AB_succ, AB0]
-  refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
+  ext <;> dsimp only <;> ring
 
 lemma AB2 (n : ℕ) : AB n 2 = ((n : ℤ), -1 + (n : ℤ)) := by
   rw [AB_succ, AB1]
-  refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
+  ext <;> dsimp only <;> ring
 
 lemma AB3 (n : ℕ) : AB n 3 = (-(n : ℤ) + (n : ℤ) ^ 2, 1 - (n : ℤ) + (n : ℤ) ^ 2) := by
   rw [AB_succ, AB2]
-  refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
+  ext <;> dsimp only <;> ring
 
 lemma AB4 (n : ℕ) : AB n 4 = ((n : ℤ) - (n : ℤ) ^ 2 + (n : ℤ) ^ 3, -1 + (n : ℤ) - (n : ℤ) ^ 2 + (n : ℤ) ^ 3) := by
   rw [AB_succ, AB3]
-  refine Prod.ext ?_ ?_ <;> dsimp only <;> ring
+  ext <;> dsimp only <;> ring
 
 lemma H0 (n : ℕ) (w : Fin (n + 1)) : H n 0 w = (1) * E n 0 w := by
   simp [H_zero, E_zero]
@@ -641,15 +641,15 @@ lemma a_poly (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = -1 + 5 * (n : ℚ) + 42 * 
 theorem gf :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 8 =
       X * (128 + 865 * X + 2418 * X ^ 2 + 1919 * X ^ 3 - 116 * X ^ 4 - 129 * X ^ 5 - 46 * X ^ 6 + X ^ 7) := by
-  have v1 : (a 1 : ℚ) = 128 := by rw [a_poly 1 (by norm_num)]; norm_num
-  have v2 : (a 2 : ℚ) = 1889 := by rw [a_poly 2 (by norm_num)]; norm_num
-  have v3 : (a 3 : ℚ) = 13946 := by rw [a_poly 3 (by norm_num)]; norm_num
-  have v4 : (a 4 : ℚ) = 67763 := by rw [a_poly 4 (by norm_num)]; norm_num
-  have v5 : (a 5 : ℚ) = 248324 := by rw [a_poly 5 (by norm_num)]; norm_num
-  have v6 : (a 6 : ℚ) = 745013 := by rw [a_poly 6 (by norm_num)]; norm_num
-  have v7 : (a 7 : ℚ) = 1927694 := by rw [a_poly 7 (by norm_num)]; norm_num
-  have v8 : (a 8 : ℚ) = 4453031 := by rw [a_poly 8 (by norm_num)]; norm_num
-  have v9 : (a 9 : ℚ) = 9406088 := by rw [a_poly 9 (by norm_num)]; norm_num
+  have v1 : (a 1 : ℚ) = 128 := by norm_num [a_poly]
+  have v2 : (a 2 : ℚ) = 1889 := by norm_num [a_poly]
+  have v3 : (a 3 : ℚ) = 13946 := by norm_num [a_poly]
+  have v4 : (a 4 : ℚ) = 67763 := by norm_num [a_poly]
+  have v5 : (a 5 : ℚ) = 248324 := by norm_num [a_poly]
+  have v6 : (a 6 : ℚ) = 745013 := by norm_num [a_poly]
+  have v7 : (a 7 : ℚ) = 1927694 := by norm_num [a_poly]
+  have v8 : (a 8 : ℚ) = 4453031 := by norm_num [a_poly]
+  have v9 : (a 9 : ℚ) = 9406088 := by norm_num [a_poly]
   set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
   have e1 : A * (1 - X) ^ 8 = A - C (8 : ℚ) * (A * X ^ 1) + C (28 : ℚ) * (A * X ^ 2) - C (56 : ℚ) * (A * X ^ 3) + C (70 : ℚ) * (A * X ^ 4) - C (56 : ℚ) * (A * X ^ 5) + C (28 : ℚ) * (A * X ^ 6) - C (8 : ℚ) * (A * X ^ 7) + A * X ^ 8 := by
     simp only [map_ofNat]
@@ -663,33 +663,15 @@ theorem gf :
     coeff_C_mul]
   rcases n with _ | _ | _ | _ | _ | _ | _ | _ | _ | _ | m
   · simp
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6, v7]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6, v7, v8]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6, v7, v8, v9]
-    all_goals norm_num
+  · simp [v1] <;> norm_num
+  · simp [v1, v2] <;> norm_num
+  · simp [v1, v2, v3] <;> norm_num
+  · simp [v1, v2, v3, v4] <;> norm_num
+  · simp [v1, v2, v3, v4, v5] <;> norm_num
+  · simp [v1, v2, v3, v4, v5, v6] <;> norm_num
+  · simp [v1, v2, v3, v4, v5, v6, v7] <;> norm_num
+  · simp [v1, v2, v3, v4, v5, v6, v7, v8] <;> norm_num
+  · simp [v1, v2, v3, v4, v5, v6, v7, v8, v9] <;> norm_num
   · simp only [show ¬ (m + 10 = 0) by omega,
       show 1 ≤ m + 10 by omega,
       show m + 10 - 1 = m + 9 by omega,

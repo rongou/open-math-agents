@@ -44,23 +44,21 @@ theorem exists_val_intCast (m : ℕ) (z : ℤ) : ∃ t : ℤ,
   push_cast
   ring
 
-theorem wc_intCast (m f : ℕ) (z : ℤ) : wc m f (z : ZMod (2 * m + 1)) = Real.cos (th m f * z) := by
+private theorem angle_intCast (m f : ℕ) (z : ℤ) :
+    ∃ t : ℤ, th m f * (((z : ZMod (2 * m + 1)).val : ℝ)) = th m f * z + (t : ℝ) * (2 * Real.pi) := by
   obtain ⟨t, ht⟩ := exists_val_intCast m z
-  have h2 : th m f * ((z : ℝ) + ((2 * m + 1 : ℕ) : ℝ) * t) =
-      th m f * z + (((f : ℤ) * t : ℤ) : ℝ) * (2 * Real.pi) := by
-    have h := th_mul_N m f
-    rw [Int.cast_mul, Int.cast_natCast]
-    linear_combination (t : ℝ) * h
-  rw [wc, ht, h2, Real.cos_add_int_mul_two_pi]
+  refine ⟨(f : ℤ) * t, ?_⟩
+  have h := th_mul_N m f
+  rw [ht, Int.cast_mul, Int.cast_natCast]
+  linear_combination (t : ℝ) * h
+
+theorem wc_intCast (m f : ℕ) (z : ℤ) : wc m f (z : ZMod (2 * m + 1)) = Real.cos (th m f * z) := by
+  obtain ⟨t, ht⟩ := angle_intCast m f z
+  rw [wc, ht, Real.cos_add_int_mul_two_pi]
 
 theorem ws_intCast (m f : ℕ) (z : ℤ) : ws m f (z : ZMod (2 * m + 1)) = Real.sin (th m f * z) := by
-  obtain ⟨t, ht⟩ := exists_val_intCast m z
-  have h2 : th m f * ((z : ℝ) + ((2 * m + 1 : ℕ) : ℝ) * t) =
-      th m f * z + (((f : ℤ) * t : ℤ) : ℝ) * (2 * Real.pi) := by
-    have h := th_mul_N m f
-    rw [Int.cast_mul, Int.cast_natCast]
-    linear_combination (t : ℝ) * h
-  rw [ws, ht, h2, Real.sin_add_int_mul_two_pi]
+  obtain ⟨t, ht⟩ := angle_intCast m f z
+  rw [ws, ht, Real.sin_add_int_mul_two_pi]
 
 theorem cast_val_add_one (m : ℕ) (k : ZMod (2 * m + 1)) :
     ((((k.val : ℤ) + 1 : ℤ)) : ZMod (2 * m + 1)) = k + 1 := by simp
@@ -156,19 +154,17 @@ noncomputable def bv (m n : ℕ) (j : Jx m n) : Sp m n := fun k r => if r = j.1 
 
 /-! ## Bilinear forms -/
 
-noncomputable def ip (m n : ℕ) : Sp m n →ₗ[ℝ] Sp m n →ₗ[ℝ] ℝ :=
-  LinearMap.mk₂ ℝ (fun x y => ∑ k, ∑ r, x k r * y k r)
+private noncomputable def shiftPairing (m n : ℕ)
+    (σ : ZMod (2 * m + 1) → ZMod (2 * m + 1)) : Sp m n →ₗ[ℝ] Sp m n →ₗ[ℝ] ℝ :=
+  LinearMap.mk₂ ℝ (fun x y => ∑ k, ∑ r, x k r * y (σ k) r)
     (fun x x' y => by simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib])
     (fun a x y => by simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, Finset.mul_sum])
     (fun x y y' => by simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib])
     (fun a x y => by simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_left_comm])
 
-noncomputable def sh (m n : ℕ) : Sp m n →ₗ[ℝ] Sp m n →ₗ[ℝ] ℝ :=
-  LinearMap.mk₂ ℝ (fun x y => ∑ k, ∑ r, x k r * y (k + 1) r)
-    (fun x x' y => by simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib])
-    (fun a x y => by simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, Finset.mul_sum])
-    (fun x y y' => by simp only [Pi.add_apply, mul_add, Finset.sum_add_distrib])
-    (fun a x y => by simp only [Pi.smul_apply, smul_eq_mul, Finset.mul_sum, mul_left_comm])
+noncomputable def ip (m n : ℕ) := shiftPairing m n id
+
+noncomputable def sh (m n : ℕ) := shiftPairing m n (· + 1)
 
 noncomputable def Bf (m n : ℕ) : Sp m n →ₗ[ℝ] Sp m n →ₗ[ℝ] ℝ := (1 / 2 : ℝ) • (sh m n + (sh m n).flip)
 
@@ -219,26 +215,14 @@ theorem two_S_sub_T (m n : ℕ) (q : Sp m n) :
   unfold Sf Tf
   ring
 
-theorem two_S_add_T (m n : ℕ) (q : Sp m n) :
-    2 * (Sf m n q + Tf m n q) = ∑ k, ∑ r, (q k r + q (k + 1) r) ^ 2 := by
-  have h1 : ∀ k r, (q k r + q (k + 1) r) ^ 2 =
-      q k r ^ 2 + q (k + 1) r ^ 2 + 2 * (q k r * q (k + 1) r) := fun k r => by ring
-  simp only [h1, Finset.sum_add_distrib, ← Finset.mul_sum]
-  rw [sum_shift_sq]
-  unfold Sf Tf
-  ring
+theorem Sf_nonneg (m n : ℕ) (q : Sp m n) : 0 ≤ Sf m n q := by
+  unfold Sf
+  positivity
 
-theorem Sf_nonneg (m n : ℕ) (q : Sp m n) : 0 ≤ Sf m n q :=
-  Finset.sum_nonneg (fun k _ => Finset.sum_nonneg (fun r _ => sq_nonneg _))
-
-theorem abs_Tf_le (m n : ℕ) (q : Sp m n) : |Tf m n q| ≤ Sf m n q := by
-  have h1 := two_S_sub_T m n q
-  have h2 := two_S_add_T m n q
-  have p1 : 0 ≤ ∑ k, ∑ r, (q k r - q (k + 1) r) ^ 2 :=
-    Finset.sum_nonneg (fun k _ => Finset.sum_nonneg (fun r _ => sq_nonneg _))
-  have p2 : 0 ≤ ∑ k, ∑ r, (q k r + q (k + 1) r) ^ 2 :=
-    Finset.sum_nonneg (fun k _ => Finset.sum_nonneg (fun r _ => sq_nonneg _))
-  rw [abs_le]; constructor <;> linarith
+theorem Tf_le_Sf (m n : ℕ) (q : Sp m n) : Tf m n q ≤ Sf m n q := by
+  have h : 0 ≤ ∑ k, ∑ r, (q k r - q (k + 1) r) ^ 2 := by positivity
+  rw [← two_S_sub_T] at h
+  linarith
 
 theorem sq_le_Sf (m n : ℕ) (q : Sp m n) (k : ZMod (2 * m + 1)) (r : Fin n) : q k r ^ 2 ≤ Sf m n q := by
   unfold Sf
@@ -285,37 +269,33 @@ theorem Omega_eq (m n : ℕ) (a : ℝ) (q : Sp m n) :
   unfold Omega Sf Tf
   simp only [Finset.sum_sub_distrib, Finset.mul_sum]
 
-theorem memW (m n : ℕ) {c : ℝ} (hc0 : 0 < c) (hcπ : c < Real.pi) (p : ℝ × Sp m n) :
+theorem memW (m n : ℕ) {c : ℝ} (_hc0 : 0 < c) (hcπ : c < Real.pi) (p : ℝ × Sp m n) :
     p ∈ WPrime m n c ↔ -c ≤ p.1 ∧ p.1 ≤ 0 ∧ Real.cos p.1 * Sf m n p.2 ≤ Tf m n p.2 := by
   obtain ⟨a, q⟩ := p
   simp only [WPrime, Set.mem_ofPred_eq]
-  have hform : ∀ a : ℝ, (Real.tan a)⁻¹ * Sf m n q - (Real.sin a)⁻¹ * Tf m n q =
-      (Real.cos a * Sf m n q - Tf m n q) / Real.sin a := by
-    intro a
-    rw [Real.tan_eq_sin_div_cos, inv_div]
-    ring
+  have hneg (ha : a < 0) (hca : -c ≤ a) :
+      0 ≤ Omega m n a q ↔ Real.cos a * Sf m n q ≤ Tf m n q := by
+    have hs := Real.sin_neg_of_neg_of_neg_pi_lt ha (by linarith)
+    have hform : (Real.tan a)⁻¹ * Sf m n q - (Real.sin a)⁻¹ * Tf m n q =
+        (Real.cos a * Sf m n q - Tf m n q) / Real.sin a := by
+      rw [Real.tan_eq_sin_div_cos, inv_div]
+      ring
+    rw [Omega_eq, hform]
+    constructor
+    · intro h
+      rcases div_nonneg_iff.mp h with ⟨_, hb⟩ | ⟨hb, _⟩ <;> linarith
+    · intro h
+      exact div_nonneg_of_nonpos (sub_nonpos.mpr h) hs.le
   constructor
-  · rintro ⟨h1, h2, h3, h4⟩
-    refine ⟨h1, h2, ?_⟩
-    rcases eq_or_lt_of_le h2 with ha | ha
-    · subst ha
-      rw [Real.cos_zero, one_mul]
-      exact (diag_iff m n q).mpr (h3 rfl)
-    · have hs : Real.sin a < 0 := Real.sin_neg_of_neg_of_neg_pi_lt ha (by linarith)
-      have h5 := h4 ha.ne
-      rw [Omega_eq, hform] at h5
-      rcases div_nonneg_iff.mp h5 with ⟨_, hb⟩ | ⟨hb, _⟩
-      · linarith
-      · linarith
-  · rintro ⟨h1, h2, h3⟩
-    refine ⟨h1, h2, fun ha => ?_, fun ha => ?_⟩
-    · subst ha
-      rw [Real.cos_zero, one_mul] at h3
-      exact (diag_iff m n q).mp h3
-    · have ha' : a < 0 := lt_of_le_of_ne h2 ha
-      have hs : Real.sin a < 0 := Real.sin_neg_of_neg_of_neg_pi_lt ha' (by linarith)
-      rw [Omega_eq, hform]
-      exact div_nonneg_of_nonpos (by linarith) hs.le
+  · rintro ⟨hl, hu, hd, hq⟩
+    refine ⟨hl, hu, ?_⟩
+    rcases eq_or_lt_of_le hu with rfl | ha
+    · simpa only [Real.cos_zero, one_mul] using (diag_iff m n q).mpr (hd rfl)
+    · exact (hneg ha hl).mp (hq ha.ne)
+  · rintro ⟨hl, hu, hq⟩
+    refine ⟨hl, hu, ?_, fun ha => (hneg (lt_of_le_of_ne hu ha) hl).mpr hq⟩
+    rintro rfl
+    exact (diag_iff m n q).mp (by simpa only [Real.cos_zero, one_mul] using hq)
 
 theorem W_closed (m n : ℕ) {c : ℝ} (hc0 : 0 < c) (hcπ : c < Real.pi) : IsClosed (WPrime m n c) := by
   have : WPrime m n c = {p : ℝ × Sp m n | -c ≤ p.1} ∩ {p | p.1 ≤ 0} ∩
@@ -413,26 +393,18 @@ theorem ip_bv_eq (m n : ℕ) (i j : Jx m n) :
 theorem Sj_pos (m n : ℕ) (j : Jx m n) : 0 < ip m n (bv m n j) (bv m n j) := by
   rw [ip_bv, if_pos rfl]
   obtain ⟨r, s⟩ := j
-  cases s with
-  | inl l =>
-    have h0 : wave m (Sum.inl l) 0 = 1 := by simp [wave, wc]
-    calc (0 : ℝ) < wave m (Sum.inl l) 0 * wave m (Sum.inl l) 0 := by rw [h0]; norm_num
-      _ ≤ ∑ k, wave m (Sum.inl l) k * wave m (Sum.inl l) k :=
-        Finset.single_le_sum (f := fun k => wave m (Sum.inl l) k * wave m (Sum.inl l) k)
-          (fun k _ => mul_self_nonneg _) (Finset.mem_univ 0)
-  | inr l =>
-    have hm : 1 ≤ m := by have := l.isLt; omega
-    have hv : ((1 : ZMod (2 * m + 1)).val) = 1 := ZMod.val_one'' (by omega)
-    have h1 : 0 < wave m (Sum.inr l) 1 := by
+  obtain ⟨k, hk⟩ : ∃ k, 0 < wave m s k := by
+    cases s with
+    | inl l => exact ⟨0, by simp [wave, wc]⟩
+    | inr l =>
+      refine ⟨1, ?_⟩
+      have hv : ((1 : ZMod (2 * m + 1)).val) = 1 := ZMod.val_one'' (by have := l.isLt; omega)
       show 0 < Real.sin (th m (l.val + 1) * (((1 : ZMod (2 * m + 1)).val : ℕ) : ℝ))
       rw [hv, Nat.cast_one, mul_one]
-      apply Real.sin_pos_of_pos_of_lt_pi
-      · unfold th; positivity
-      · exact th_lt_pi m _ (by have := l.isLt; omega)
-    calc (0 : ℝ) < wave m (Sum.inr l) 1 * wave m (Sum.inr l) 1 := mul_pos h1 h1
-      _ ≤ ∑ k, wave m (Sum.inr l) k * wave m (Sum.inr l) k :=
-        Finset.single_le_sum (f := fun k => wave m (Sum.inr l) k * wave m (Sum.inr l) k)
-          (fun k _ => mul_self_nonneg _) (Finset.mem_univ 1)
+      exact Real.sin_pos_of_pos_of_lt_pi (by unfold th; positivity) (th_lt_pi m _ (Nat.succ_le_of_lt l.isLt))
+  exact (mul_pos hk hk).trans_le
+    (Finset.single_le_sum (f := fun k => wave m s k * wave m s k)
+      (fun _ _ => mul_self_nonneg _) (Finset.mem_univ k))
 
 theorem ip_comb_bv (m n : ℕ) (s : Finset (Jx m n)) (c : Jx m n → ℝ) (j : Jx m n) :
     ip m n (∑ i ∈ s, c i • bv m n i) (bv m n j) =
@@ -581,7 +553,7 @@ theorem topo_core (m n : ℕ) {c : ℝ} (hc0 : 0 < c) (hcπ : c < Real.pi) (D : 
           rw [← Real.cos_neg a]
           exact Real.cos_le_cos_of_nonneg_of_le_pi (by linarith) hcπ.le (by linarith)
         have hTPle : Tf m n (Lg (Fam q)) ≤ Sf m n (Lg (Fam q)) :=
-          (abs_le.mp (abs_Tf_le m n (Lg (Fam q)))).2
+          Tf_le_Sf m n (Lg (Fam q))
         have hcos1 := Real.neg_one_le_cos a
         have hn := hneg q
         have h3' := h3
@@ -698,10 +670,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_350213.main := by
   have hNR : 0 < ((2 * m + 1 : ℕ) : ℝ) * R ^ 2 := mul_pos (N_pos m) hR2
   have hc0 : 0 < c := div_pos (by linarith) hNR
   have hcπ : c < Real.pi := by
-    have h : c = 2 * (T / (((2 * m + 1 : ℕ) : ℝ) * R ^ 2)) := by
-      show 2 * T / (((2 * m + 1 : ℕ) : ℝ) * R ^ 2) = _
-      ring
-    rw [h]; linarith
+    dsimp [c]
+    rw [mul_div_assoc]
+    linarith
   have hmu : ∀ s : Fin (m + 1) ⊕ Fin m, mu m s ≠ Real.cos c := by
     intro s
     by_cases h0 : freq m s = 0
@@ -739,7 +710,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_350213.main := by
     funext i
     show β.coord (e i : Jx m n) (∑ i', v i' • bv m n (e i' : Jx m n)) = v i
     rw [Module.Basis.coord_apply, ← hβ]
-    simp only [map_sum, map_smul, Module.Basis.repr_self, Finsupp.coe_finset_sum, Finset.sum_apply,
+    simp only [map_sum, map_smul, Module.Basis.repr_self, Finsupp.coe_finsetSum, Finset.sum_apply,
       Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
     have hinj : ∀ i', ((e i' : Jx m n) = (e i : Jx m n)) ↔ i' = i :=
       fun i' => ⟨fun h => e.injective (Subtype.ext h), fun h => h ▸ rfl⟩
@@ -760,17 +731,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_350213.main := by
         ((Jp m n c)ᶜ).exists_min_image (fun j => Real.cos c - mu m j.2) hne
       exact ⟨Real.cos c - mu m j0.2, by linarith [hJc j0 hj0], fun j hj => by linarith [hmin j hj]⟩
     · exact ⟨1, one_pos, fun j hj => absurd ⟨j, hj⟩ hne⟩
-  have hSc : ∀ (s : Finset (Jx m n)) (r : Jx m n → ℝ),
-      Sf m n (∑ j ∈ s, r j • bv m n j) = ∑ j ∈ s, r j * r j * ip m n (bv m n j) (bv m n j) := by
-    intro s r
-    rw [Sf_eq, ip_comb]
-    exact Finset.sum_congr rfl (fun j hj => if_pos hj)
-  have hTc : ∀ (s : Finset (Jx m n)) (r : Jx m n → ℝ),
-      Tf m n (∑ j ∈ s, r j • bv m n j) =
-        ∑ j ∈ s, r j * r j * mu m j.2 * ip m n (bv m n j) (bv m n j) := by
-    intro s r
-    rw [Tf_eq, Bf_comb]
-    exact Finset.sum_congr rfl (fun j hj => if_pos hj)
+  have gap (s : Finset (Jx m n)) (r : Jx m n → ℝ) (a : ℝ) :
+      Tf m n (∑ j ∈ s, r j • bv m n j) - a * Sf m n (∑ j ∈ s, r j • bv m n j) =
+        ∑ j ∈ s, (mu m j.2 - a) * (r j ^ 2 * ip m n (bv m n j) (bv m n j)) := by
+    rw [Sf_eq, Tf_eq, ip_comb, Bf_comb, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl (fun j hj => ?_)
+    simp only [if_pos hj]
+    ring
   have hipPM : ∀ (r : Jx m n → ℝ),
       ip m n (∑ j ∈ Jp m n c, r j • bv m n j) (∑ j ∈ (Jp m n c)ᶜ, r j • bv m n j) = 0 := by
     intro r
@@ -785,12 +752,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_350213.main := by
   · intro v
     have hv : Lg v = ∑ j ∈ Jp m n c, β.repr (Lg v) j • bv m n j := by
       rw [← hLF, hFL]
-    rw [hv, hSc, hTc, Finset.mul_sum]
-    apply Finset.sum_le_sum
-    intro j hj
-    have hj' : Real.cos c < mu m j.2 := (Finset.mem_filter.mp hj).2
-    nlinarith [mul_nonneg (sub_nonneg.mpr hj'.le)
-      (mul_nonneg (mul_self_nonneg (β.repr (Lg v) j)) (Sj_pos m n j).le)]
+    rw [hv, ← sub_nonneg, gap]
+    exact Finset.sum_nonneg fun j hj => mul_nonneg
+      (sub_nonneg.mpr ((Finset.mem_filter.mp hj).2.le))
+      (mul_nonneg (sq_nonneg _) (Sj_pos m n j).le)
   · intro q t
     rw [hdec, hLF]
     simp only [Sf_eq, map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
@@ -802,12 +767,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_350213.main := by
     rw [Bf_comm m n (∑ j ∈ (Jp m n c)ᶜ, β.repr q j • bv m n j), hBPM]
     ring
   · intro q
-    rw [hdec, hSc, hTc]
-    have h : ∑ j ∈ (Jp m n c)ᶜ, β.repr q j * β.repr q j * mu m j.2 * ip m n (bv m n j) (bv m n j) ≤
-        ∑ j ∈ (Jp m n c)ᶜ, (Real.cos c - δ) *
-          (β.repr q j * β.repr q j * ip m n (bv m n j) (bv m n j)) :=
-      Finset.sum_le_sum (fun j hj => by
-        nlinarith [mul_nonneg (sub_nonneg.mpr (hδJ j hj))
-          (mul_nonneg (mul_self_nonneg (β.repr q j)) (Sj_pos m n j).le)])
-    rw [← Finset.mul_sum] at h
-    linarith
+    rw [hdec]
+    let v := ∑ j ∈ (Jp m n c)ᶜ, β.repr q j • bv m n j
+    change Tf m n v - Real.cos c * Sf m n v ≤ -(δ * Sf m n v)
+    have hgap : Tf m n v - (Real.cos c - δ) * Sf m n v ≤ 0 := by
+      dsimp only [v]
+      rw [gap]
+      exact Finset.sum_nonpos fun j hj => mul_nonpos_of_nonpos_of_nonneg
+        (sub_nonpos.mpr (hδJ j hj)) (mul_nonneg (sq_nonneg _) (Sj_pos m n j).le)
+    nlinarith only [hgap]

@@ -1,329 +1,276 @@
 import OMAStatements.S_mo_343913
 
--- Adapted from the Apache-2.0 open batch PR #192093 by xor2k.
+open Set MeasureTheory TopologicalSpace
+namespace OMA343913
 
-open Set
+abbrev B := ℕ → ℕ
+abbrev X := Bool × (ℕ × B)
 
-namespace OMA.ParametrisedInverse
+def tail (z : B) (n : ℕ) : B := fun m => z (Nat.pair n m + 1)
 
-private abbrev Code := List ℕ → ℕ
-private abbrev Label := List ℕ → Bool
+def pack (k : ℕ) (g : ℕ → B) : B
+  | 0 => k
+  | m+1 => g (Nat.unpair m).1 (Nat.unpair m).2
 
-/-- A node tests a coordinate, takes a complement or a countable union, or is false. -/
-private def rule (x : Code) (v : ℕ → Bool) : ℕ → Prop
-  | 0 => v 0 = false
-  | 1 => ∃ n, v n = true
-  | 2 => False
-  | k + 3 => x (Denumerable.ofNat (List ℕ) k.unpair.1) = k.unpair.2
+@[simp] lemma head_pack (k : ℕ) (g : ℕ → B) : pack k g 0 = k := rfl
+@[simp] lemma tail_pack (k : ℕ) (g : ℕ → B) (n : ℕ) : tail (pack k g) n = g n := by
+  funext m
+  simp [tail, pack]
 
-private def evaluates (c x : Code) (v : Label) : Prop :=
-  ∀ p, v p = true ↔ rule x (fun n => v (p ++ [n])) (c p)
-
-private def Represents (c : Code) (s : Set Code) : Prop :=
-  ∀ x, ∃ v, (∀ w, evaluates c x w ↔ w = v) ∧ (v [] = true ↔ x ∈ s)
-
-private noncomputable def truth (P : Prop) : Bool :=
-  @decide P (Classical.propDecidable P)
-
-@[simp] private lemma truth_true (P : Prop) : truth P = true ↔ P := by
-  classical
-  simp [truth]
-
-@[simp] private lemma truth_false (P : Prop) : truth P = false ↔ ¬ P := by
-  classical
-  simp [truth]
-
-private lemma bool_ext (a b : Bool) (h : a = true ↔ b = true) : a = b := by
-  cases a <;> cases b <;> simp_all
-
-private lemma represents_const (k : ℕ) (s : Set Code)
-    (hk : ∀ x v, rule x v k ↔ x ∈ s) : Represents (fun _ => k) s := by
-  intro x
-  refine ⟨fun _ => truth (x ∈ s), ?_, truth_true _⟩
-  intro w
+lemma pack_spec (z : B) (k : ℕ) (g : ℕ → B) :
+    z = pack k g ↔ z 0 = k ∧ ∀ n, tail z n = g n := by
   constructor
-  · intro hw
-    funext p
-    exact bool_ext _ _ ((hw p).trans ((hk _ _).trans (truth_true _).symm))
-  · rintro rfl p
-    exact (truth_true _).trans (hk _ _).symm
-
-private def graft {A : Type} (a : A) (f : ℕ → List ℕ → A) : List ℕ → A
-  | [] => a
-  | n :: p => f n p
-
-private lemma evaluates_graft (x : Code) (k : ℕ) (c : ℕ → Code) (v : Label) :
-    evaluates (graft k c) x v ↔
-      (v [] = true ↔ rule x (fun n => v [n]) k) ∧
-      ∀ n, evaluates (c n) x (fun p => v (n :: p)) := by
-  constructor
-  · intro h
-    exact ⟨h [], fun n p => h (n :: p)⟩
-  · rintro ⟨h₀, h⟩ (_ | ⟨n, p⟩)
-    · exact h₀
-    · exact h n p
-
-private lemma represents_graft (k : ℕ) (c : ℕ → Code) (s : ℕ → Set Code) (t : Set Code)
-    (hc : ∀ n, Represents (c n) (s n))
-    (hk : ∀ x, rule x (fun n => truth (x ∈ s n)) k ↔ x ∈ t) :
-    Represents (graft k c) t := by
-  intro x
-  choose v hv hr using fun n => hc n x
-  have hroot (w : Label) (hw : ∀ n p, w (n :: p) = v n p) :
-      rule x (fun n => w [n]) k ↔ x ∈ t := by
-    have he : (fun n => w [n]) = fun n => truth (x ∈ s n) := by
-      funext n
-      rw [hw n []]
-      exact bool_ext _ _ ((hr n).trans (truth_true _).symm)
-    rw [he]
-    exact hk x
-  refine ⟨graft (truth (x ∈ t)) v, ?_, truth_true _⟩
-  intro w
-  rw [evaluates_graft]
-  constructor
-  · rintro ⟨hw₀, hw⟩
-    have hs (n : ℕ) : (fun p => w (n :: p)) = v n := (hv n _).mp (hw n)
-    have he (n : ℕ) (p : List ℕ) := congrFun (hs n) p
-    funext p
-    cases p with
-    | nil => exact bool_ext _ _ (hw₀.trans ((hroot w he).trans (truth_true _).symm))
-    | cons n p => exact he n p
   · rintro rfl
-    exact ⟨(truth_true _).trans (hroot _ (fun _ _ => rfl)).symm,
-      fun n => (hv n _).mpr rfl⟩
+    simp
+  · rintro ⟨h, hg⟩
+    funext m
+    cases m with
+    | zero => exact h
+    | succ m =>
+      have he := congrFun (hg (Nat.unpair m).1) (Nat.unpair m).2
+      simpa [tail, pack] using he
 
--- adapted from `represented_compl` in proofs/mo-136792.lean
-private lemma represents_compl {c : Code} {s : Set Code} (hc : Represents c s) :
-    Represents (graft 0 (fun _ => c)) sᶜ := by
-  refine represents_graft 0 (fun _ => c) (fun _ => s) sᶜ (fun _ => hc) ?_
-  intro x
-  simp [rule]
+lemma cont_tail (n : ℕ) : Continuous (fun z : B => tail z n) := by
+  apply continuous_pi
+  intro m
+  exact continuous_apply _
 
--- adapted from `represented_iUnion` in proofs/mo-136792.lean
-private lemma represents_iUnion {c : ℕ → Code} {s : ℕ → Set Code}
-    (hc : ∀ n, Represents (c n) (s n)) : Represents (graft 1 c) (⋃ n, s n) := by
-  refine represents_graft 1 c s (⋃ n, s n) hc ?_
-  intro x
-  simp [rule]
+def Coded (s : Set B) : Prop :=
+  ∃ f : B → B, IsGδ {p : B × B | p.2 = f p.1} ∧ ∀ x, x ∈ s ↔ f x 0 ≠ 0
 
-private lemma exists_code {s : Set Code} (hs : MeasurableSet s) : ∃ c, Represents c s := by
+lemma bundle (f : ℕ → B → B) (hf : ∀ n, IsGδ {p : B × B | p.2 = f n p.1})
+    (q : B → (ℕ → B) → Prop)
+    (hq : IsGδ {p : B × B | q p.1 (tail p.2)})
+    (hnq : IsGδ {p : B × B | ¬ q p.1 (tail p.2)}) :
+    Coded {x | q x (fun n => f n x)} := by
   classical
-  let C : Set (Set Code) := {s | ∃ (p : List ℕ) (k : ℕ), s = {x : Code | x p = k}}
-  have hgen : (inferInstance : MeasurableSpace Code) = MeasurableSpace.generateFrom C := by
-    apply le_antisymm
-    · rw [MeasurableSpace.pi_eq_generateFrom_projections]
-      apply MeasurableSpace.generateFrom_le
-      rintro _ ⟨p, A, _, rfl⟩
-      have he : Function.eval p ⁻¹' A = ⋃ k : A, {x : Code | x p = k.1} := by
-        ext x
-        simp only [mem_preimage, Function.eval, mem_iUnion, mem_ofPred_eq, Subtype.exists]
-        exact ⟨fun h => ⟨x p, h, rfl⟩, fun ⟨k, hk, he⟩ => he ▸ hk⟩
-      rw [he]
-      exact MeasurableSet.iUnion fun k =>
-        MeasurableSpace.measurableSet_generateFrom ⟨p, k.1, rfl⟩
-    · apply MeasurableSpace.generateFrom_le
-      rintro _ ⟨p, k, rfl⟩
-      exact ((measurable_pi_apply p : Measurable (fun x : Code => x p)).eq_const k).setOf
-  have hs' : @MeasurableSet Code (MeasurableSpace.generateFrom C) s := hgen ▸ hs
-  refine MeasurableSpace.generateFrom_induction C (fun s _ => ∃ c, Represents c s)
-    ?_ ?_ ?_ ?_ s hs'
-  · rintro _ ⟨p, k, rfl⟩ _
-    refine ⟨_, represents_const (Nat.pair (Encodable.encode p) k + 3) _ ?_⟩
-    intro x v
-    simp [rule, Nat.unpair_pair, Denumerable.ofNat_encode]
-  · exact ⟨_, represents_const 2 ∅ (fun _ _ => Iff.rfl)⟩
-  · rintro s _ ⟨c, hc⟩
-    exact ⟨_, represents_compl hc⟩
-  · intro s _ h
-    choose c hc using h
-    exact ⟨_, represents_iUnion hc⟩
-
-private lemma measurable_self_evaluation :
-    Measurable (fun q : Code × Label => evaluates q.1 q.1 q.2) := by
-  unfold evaluates
-  refine Measurable.forall fun p => ?_
-  have h : (fun q : Code × Label =>
-      q.2 p = true ↔ rule q.1 (fun n => q.2 (p ++ [n])) (q.1 p)) =
-      (fun q => ∃ k, q.1 p = k ∧
-        (q.2 p = true ↔ rule q.1 (fun n => q.2 (p ++ [n])) k)) := by
-    funext q
-    exact propext ⟨fun h => ⟨q.1 p, rfl, h⟩, fun ⟨k, hk, h⟩ => hk ▸ h⟩
-  rw [h]
-  have hCode (p : List ℕ) : Measurable (fun q : Code × Label => q.1 p) :=
-    measurable_fst.eval
-  have hLabel (p : List ℕ) : Measurable (fun q : Code × Label => q.2 p) :=
-    measurable_snd.eval
-  refine Measurable.exists fun k =>
-    ((hCode p).eq_const k).and (((hLabel p).eq_const true).iff ?_)
-  match k with
-  | 0 => exact (hLabel (p ++ [0])).eq_const false
-  | 1 => exact Measurable.exists fun n => (hLabel (p ++ [n])).eq_const true
-  | 2 => exact measurable_const
-  | k + 3 => exact (hCode (Denumerable.ofNat (List ℕ) k.unpair.1)).eq_const _
-
-private abbrev Parameter := {c : Code // ∃! v : Label, evaluates c c v}
-
-private noncomputable def label (c : Parameter) : Label := c.2.exists.choose
-
-private lemma evaluates_iff_label (c : Parameter) (v : Label) :
-    evaluates c.1 c.1 v ↔ v = label c :=
-  ⟨fun h => c.2.unique h c.2.exists.choose_spec,
-    fun h => h.symm ▸ c.2.exists.choose_spec⟩
-
-private lemma measurable_label_graph :
-    Measurable (fun q : Parameter × Label => q.2 = label q.1) := by
-  simp_rw [← evaluates_iff_label]
-  exact measurable_self_evaluation.comp
-    ((measurable_subtype_coe.comp measurable_fst).prodMk measurable_snd)
-
-/-- A measurable root value would give a code that accepts its own code precisely when it rejects it. -/
-private lemma not_measurable_label : ¬ Measurable label := by
-  intro hm
-  have h : MeasurableSet {c : Parameter | label c [] ≠ true} :=
-    ((hm.eval (a := [])).eq_const true).not.setOf
-  obtain ⟨s, hs, he⟩ := MeasurableSpace.measurableSet_comap.mp h
-  obtain ⟨c, hc⟩ := exists_code hs
-  obtain ⟨v, hv, hr⟩ := hc c
-  let q : Parameter := ⟨c, ⟨v, (hv v).mpr rfl, fun w hw => (hv w).mp hw⟩⟩
-  have hq : v = label q := (evaluates_iff_label q v).mp ((hv v).mpr rfl)
-  have hd : c ∈ s ↔ label q [] ≠ true := by
-    change q ∈ (Subtype.val ⁻¹' s) ↔ q ∈ {c : Parameter | label c [] ≠ true}
+  let g : B → B := fun x => pack (if q x (fun n => f n x) then 1 else 0) (fun n => f n x)
+  refine ⟨g, ?_, ?_⟩
+  · let A : Set (B × B) := ⋂ n, {p | tail p.2 n = f n p.1}
+    let Q : Set (B × B) := {p | q p.1 (tail p.2)}
+    let L : ℕ → Set (B × B) := fun k => {p | p.2 0 = k}
+    have hA : IsGδ A := IsGδ.iInter fun n =>
+      (hf n).preimage (continuous_fst.prodMk ((cont_tail n).comp continuous_snd))
+    have hL (k : ℕ) : IsGδ (L k) :=
+      (isClosed_eq ((continuous_apply (0 : ℕ)).comp (continuous_snd : Continuous (Prod.snd : B × B → B))) continuous_const).isGδ
+    have he : {p : B × B | p.2 = g p.1} = A ∩ ((Q ∩ L 1) ∪ (Qᶜ ∩ L 0)) := by
+      ext p
+      simp only [g, pack_spec, A, Q, L, mem_inter_iff, mem_union, mem_compl_iff, mem_iInter, mem_ofPred_eq]
+      by_cases h : ∀ n, tail p.2 n = f n p.1
+      · have e : tail p.2 = fun n => f n p.1 := funext h
+        rw [e]
+        by_cases hh : q p.1 (fun n => f n p.1) <;> simp [hh]
+      · simp [h]
     rw [he]
-  rw [hq] at hr
-  by_cases h : label q [] = true
-  · exact hd.mp (hr.mp h) h
-  · exact h (hr.mpr (hd.mpr h))
+    exact hA.inter ((hq.inter (hL 1)).union (hnq.inter (hL 0)))
+  · intro x
+    change q x (fun n => f n x) ↔ g x 0 ≠ 0
+    by_cases h : q x (fun n => f n x) <;> simp [g, h]
 
-private abbrev Carrier := Label × ℤ
+lemma coded_open {s : Set B} (hs : IsOpen s) : Coded s := by
+  let f : ℕ → B → B := fun _ _ _ => 0
+  have hf (n : ℕ) : IsGδ {p : B × B | p.2 = f n p.1} :=
+    (isClosed_eq continuous_snd (continuous_const : Continuous (fun _ : B × B => (fun _ : ℕ => (0 : ℕ))))).isGδ
+  exact bundle f hf (fun x _ => x ∈ s)
+    (hs.isGδ.preimage continuous_fst) (hs.isClosed_compl.isGδ.preimage continuous_fst)
 
-private def zeroLabel : Label := fun _ => false
+lemma coded_compl {s : Set B} (hs : Coded s) : Coded sᶜ := by
+  obtain ⟨f, hf, h⟩ := hs
+  have hq : IsClopen {p : B × B | tail p.2 0 0 = 0} :=
+    (isClopen_discrete ({0} : Set ℕ)).preimage ((continuous_apply (0 : ℕ)).comp ((cont_tail 0).comp continuous_snd))
+  convert bundle (fun _ => f) (fun _ => hf) (fun _ g => g 0 0 = 0)
+    hq.1.isGδ hq.2.isClosed_compl.isGδ using 1
+  ext x
+  simp [h]
 
-private def lane (v : Label) (n : ℤ) : Label := if n < 0 then zeroLabel else v
+lemma coded_union {s : ℕ → Set B} (hs : ∀ n, Coded (s n)) : Coded (⋃ n, s n) := by
+  choose f hf h using hs
+  have ho : IsOpen {p : B × B | ∃ n, tail p.2 n 0 ≠ 0} := by
+    have he : {p : B × B | ∃ n, tail p.2 n 0 ≠ 0} = ⋃ n : ℕ, {p : B × B | tail p.2 n 0 ≠ 0} := by
+      ext p
+      simp
+    rw [he]
+    apply isOpen_iUnion
+    intro n
+    exact (isClosed_eq ((continuous_apply (0 : ℕ)).comp ((cont_tail n).comp (continuous_snd : Continuous (Prod.snd : B × B → B)))) continuous_const).isOpen_compl
+  convert bundle f hf (fun _ g => ∃ n, g n 0 ≠ 0) ho.isGδ ho.isClosed_compl.isGδ using 1
+  ext x
+  simp [h]
 
-/-- Shift down by one along the sequence whose negative part is fixed and whose nonnegative
-part has label `v`, fixing every other point. -/
-private noncomputable def shift (v : Label) : Carrier ≃ Carrier := by
+lemma coded_measurable {s : Set B} (hs : MeasurableSet s) : Coded s := by
+  have ht : MeasurableSet[MeasurableSpace.generateFrom {t : Set B | IsOpen t}] s := by
+    change MeasurableSet[borel B] s
+    rwa [← BorelSpace.measurable_eq (α := B)]
+  exact MeasurableSpace.generateFrom_induction _ (fun t _ => Coded t)
+    (fun t ho _ => coded_open ho) (coded_open isOpen_empty)
+    (fun _ _ => coded_compl) (fun _ _ => coded_union) s ht
+
+def rel (b : ℕ → Set (B × B)) (c : B) (p : B × B) : Prop :=
+  ∀ n, ∃ m, c (Nat.pair n m) ≠ 0 ∧ p ∈ b m
+
+lemma meas_rel (b : ℕ → Set (B × B)) (hb : IsTopologicalBasis (range b)) :
+    MeasurableSet {p : B × B | rel b p.1 p} := by
+  have he : {p : B × B | rel b p.1 p} = ⋂ n : ℕ, ⋃ m : ℕ,
+      ({p : B × B | p.1 (Nat.pair n m) ≠ 0} ∩ b m) := by
+    ext p
+    simp [rel]
+  rw [he]
+  apply MeasurableSet.iInter
+  intro n
+  apply MeasurableSet.iUnion
+  intro m
+  have hm : Measurable (fun p : B × B => p.1 (Nat.pair n m)) := by fun_prop
+  have hz : MeasurableSet {p : B × B | p.1 (Nat.pair n m) ≠ 0} := (hm (measurableSet_singleton 0)).compl
+  exact hz.inter (hb.isOpen (mem_range_self m)).measurableSet
+
+lemma universal (b : ℕ → Set (B × B)) (hb : IsTopologicalBasis (range b))
+    {s : Set (B × B)} (hs : IsGδ s) : ∃ c : B, ∀ p, rel b c p ↔ p ∈ s := by
   classical
-  exact
-    { toFun := fun q => if q.1 = lane v q.2 then (lane v (q.2 - 1), q.2 - 1) else q
-      invFun := fun q => if q.1 = lane v q.2 then (lane v (q.2 + 1), q.2 + 1) else q
-      left_inv := by
-        rintro ⟨w, n⟩
-        dsimp
-        by_cases h : w = lane v n <;> simp [h]
-      right_inv := by
-        rintro ⟨w, n⟩
-        dsimp
-        by_cases h : w = lane v n <;> simp [h] }
+  obtain ⟨u, hu, rfl⟩ := isGδ_iff_eq_iInter_nat.mp hs
+  let c : B := fun i => if b (Nat.unpair i).2 ⊆ u (Nat.unpair i).1 then 1 else 0
+  refine ⟨c, ?_⟩
+  intro p
+  simp only [rel, c, Nat.unpair_pair, ne_eq, ite_eq_right_iff, one_ne_zero, imp_false,
+    not_not, mem_iInter]
+  constructor
+  · intro h n
+    obtain ⟨m, hm, hp⟩ := h n
+    exact hm hp
+  · intro h n
+    obtain ⟨v, ⟨m, rfl⟩, hp, hv⟩ := hb.exists_subset_of_mem_open (h n) (hu n)
+    exact ⟨m, hv, hp⟩
 
-private lemma measurable_shift :
-    Measurable (fun q : Parameter × Carrier => shift (label q.1) q.2) := by
-  classical
-  have hV : Measurable (fun q : Parameter × Carrier => q.2.1) :=
-    measurable_fst.comp measurable_snd
-  have hN : Measurable (fun q : Parameter × Carrier => q.2.2) :=
-    measurable_snd.comp measurable_snd
-  have hGraph : Measurable (fun q : Parameter × Carrier => q.2.1 = label q.1) :=
-    measurable_label_graph.comp (measurable_fst.prodMk hV)
-  have hNeg : Measurable (fun q : Parameter × Carrier => q.2.2 < 0) :=
-    hN.lt measurable_const
-  have hLane : MeasurableSet {q : Parameter × Carrier | q.2.1 = lane (label q.1) q.2.2} := by
-    convert ((hNeg.and (hV.eq_const zeroLabel)).or (hNeg.not.and hGraph)).setOf using 1
-    ext q
-    by_cases hn : q.2.2 < 0
-    · simp [lane, hn, not_le.mpr hn]
-    · simp [lane, hn, not_lt.mp hn]
-  have hShift : Measurable (fun q : Parameter × Carrier =>
-      if q.2.1 = lane (label q.1) q.2.2 then
-        (if q.2.2 = 0 then zeroLabel else q.2.1, q.2.2 - 1)
-      else q.2) :=
-    Measurable.ite hLane
-      ((Measurable.ite (hN.eq_const 0).setOf measurable_const hV).prodMk
-        (hN.sub measurable_const)) measurable_snd
-  convert hShift using 1
-  funext q
-  change (if q.2.1 = lane (label q.1) q.2.2 then _ else _) = _
-  split_ifs with h hzero
-  · simp [hzero, lane]
-  · rw [h]
-    have hsign : q.2.2 - 1 < 0 ↔ q.2.2 < 0 := by omega
-    simp [lane, hsign]
-  · rfl
+abbrev Params (b : ℕ → Set (B × B)) := {x : B // ∃! y : B, rel b x (x,y)}
 
-private lemma not_countable_label : ¬ Countable Label := by
-  intro h
-  obtain ⟨f, hf⟩ := exists_surjective_nat Label
-  let v : Label := fun
-    | [n] => !(f n [n])
-    | _ => false
-  obtain ⟨n, hn⟩ := hf v
-  have he := congrFun hn [n]
-  change f n [n] = !(f n [n]) at he
-  cases h : f n [n] <;> simp [h] at he
+noncomputable def witness {b : ℕ → Set (B × B)} (p : Params b) : B := p.2.exists.choose
 
-private abbrev Interval := Set.Icc (0 : ℝ) 1
-
-private noncomputable def intervalEquiv : Interval ≃ᵐ Carrier := by
-  letI : StandardBorelSpace Interval := measurableSet_Icc.standardBorel
-  refine PolishSpace.measurableEquivOfNotCountable ?_ ?_
+lemma witness_spec {b : ℕ → Set (B × B)} (p : Params b) (y : B) :
+    rel b p.1 (p.1,y) ↔ y = witness p := by
+  constructor
   · intro h
-    have hz := (countable_coe_iff.mp h).measure_zero MeasureTheory.volume
-    rw [Real.volume_Icc] at hz
-    norm_num at hz
-  · intro h
-    have hfst : Function.Surjective (Prod.fst : Carrier → Label) :=
-      fun v => ⟨(v, 0), rfl⟩
-    exact not_countable_label hfst.countable
+    obtain ⟨z,hz,huniq⟩ := p.2
+    exact (huniq y h).trans (huniq (witness p) p.2.exists.choose_spec).symm
+  · rintro rfl
+    exact p.2.exists.choose_spec
 
-private lemma shift_inverse_marker (v : Label) :
-    (shift v).symm (zeroLabel, -1) = (v, 0) := by
+lemma meas_wit_rel (b : ℕ → Set (B × B)) (hb : IsTopologicalBasis (range b)) :
+    MeasurableSet {p : Params b × B | p.2 = witness p.1} := by
+  have hm : Measurable (fun p : Params b × B => ((p.1 : B), p.2)) :=
+    (measurable_subtype_coe.comp measurable_fst).prodMk measurable_snd
+  convert hm (meas_rel b hb) using 1
+  ext p
+  exact (witness_spec p.1 p.2).symm
+
+lemma nonmeasurable_witness (b : ℕ → Set (B × B)) (hb : IsTopologicalBasis (range b)) :
+    ¬ Measurable (witness (b := b)) := by
+  intro hm
+  have h0 : Measurable (fun p : Params b => witness p 0) := by fun_prop
+  have ht : MeasurableSet {p : Params b | witness p 0 = 0} := h0 (measurableSet_singleton 0)
+  obtain ⟨s, hs, he⟩ := MeasurableSpace.measurableSet_comap.mp ht
+  obtain ⟨f, hf, hfs⟩ := coded_measurable hs
+  obtain ⟨c, hc⟩ := universal b hb hf
+  have hcf (y : B) : rel b c (c,y) ↔ y = f c := hc (c,y)
+  let cp : Params b := ⟨c, ⟨f c, (hcf _).2 rfl, fun y hy => (hcf y).1 hy⟩⟩
+  have heq : f c = witness cp := (witness_spec cp (f c)).1 ((hcf _).2 rfl)
+  have hmem : c ∈ s ↔ witness cp 0 = 0 := Iff.of_eq (congrArg (fun t : Set (Params b) => cp ∈ t) he)
+  rw [← heq, hfs] at hmem
+  exact not_iff_self hmem
+
+lemma interval : ¬ Countable unitInterval := by
+  change ¬ (Set.Icc (0 : ℝ) 1).Countable
+  rw [Cardinal.Real.Icc_countable_iff]
+  norm_num
+
+lemma wide : ¬ Countable X := by
+  intro hc
+  obtain ⟨g, hg⟩ := exists_surjective_nat X
+  let z : B := fun n => (g n).2.2 n + 1
+  obtain ⟨n, hn⟩ := hg ((true, 0, z) : X)
+  have he := congrArg (fun x : X => x.2.2 n) hn
+  change (g n).2.2 n = (g n).2.2 n + 1 at he
+  omega
+
+def zeroB : B := fun _ => 0
+
+noncomputable def zap (w : B) (x : X) : X := by
   classical
-  change (if zeroLabel = lane v (-1) then (lane v ((-1 : ℤ) + 1), (-1 : ℤ) + 1)
-    else (zeroLabel, -1)) = (v, 0)
-  norm_num [lane]
+  exact if x.1 = true ∧ x.2.2 = w then
+    if x.2.1 = 0 then (false, 0, zeroB) else (true, x.2.1 - 1, x.2.2)
+  else if x.1 = false ∧ x.2.2 = zeroB then (false, x.2.1 + 1, x.2.2) else x
 
-private noncomputable def family (e : Interval ≃ᵐ Carrier) (c : Parameter) :
-    Interval ≃ Interval :=
-  e.toEquiv.trans ((shift (label c)).trans e.symm.toEquiv)
+noncomputable def unzap (w : B) (x : X) : X := by
+  classical
+  exact if x.1 = false ∧ x.2.2 = zeroB then
+    if x.2.1 = 0 then (true, 0, w) else (false, x.2.1 - 1, x.2.2)
+  else if x.1 = true ∧ x.2.2 = w then (true, x.2.1 + 1, x.2.2) else x
 
-private lemma measurable_family (e : Interval ≃ᵐ Carrier) :
-    Measurable (fun q : Parameter × Interval => family e q.1 q.2) := by
-  have he : Measurable (fun q : Parameter × Interval => (q.1, e q.2)) :=
-    measurable_fst.prodMk (e.measurable.comp measurable_snd)
-  exact e.symm.measurable.comp (measurable_shift.comp he)
+noncomputable def perm (w : B) : X ≃ X where
+  toFun := zap w
+  invFun := unzap w
+  left_inv := by
+    classical
+    rintro ⟨t,n,b⟩
+    cases t <;> cases n <;> by_cases hw : b = w <;> by_cases hz : b = zeroB <;>
+      simp_all [zap, unzap]
+  right_inv := by
+    classical
+    rintro ⟨t,n,b⟩
+    cases t <;> cases n <;> by_cases hw : b = w <;> by_cases hz : b = zeroB <;>
+      simp_all [zap, unzap]
 
-private lemma family_inverse_marker (e : Interval ≃ᵐ Carrier) (c : Parameter) :
-    e ((family e c).symm (e.symm (zeroLabel, -1))) = (label c, 0) := by
-  rw [← shift_inverse_marker]
-  apply (shift (label c)).injective
-  rw [Equiv.apply_symm_apply]
-  have h := (family e c).apply_symm_apply (e.symm (zeroLabel, -1))
-  change e.symm (shift (label c) (e ((family e c).symm (e.symm (zeroLabel, -1))))) =
-    e.symm (zeroLabel, -1) at h
-  exact e.symm.injective h
+lemma meas_perm {Ω : Type*} [MeasurableSpace Ω] (w : Ω → B)
+    (hw : MeasurableSet {p : Ω × B | p.2 = w p.1}) :
+    Measurable (fun p : Ω × X => perm (w p.1) p.2) := by
+  classical
+  change Measurable (fun p : Ω × X => zap (w p.1) p.2)
+  unfold zap
+  have ht : Measurable (fun p : Ω × X => p.2.1) := by fun_prop
+  have hn : Measurable (fun p : Ω × X => p.2.2.1) := by fun_prop
+  have hb : Measurable (fun p : Ω × X => p.2.2.2) := by fun_prop
+  have ha : MeasurableSet {p : Ω × X | p.2.2.2 = w p.1} := (measurable_fst.prodMk hb) hw
+  have hz : MeasurableSet {p : Ω × X | p.2.2.2 = zeroB} := hb (measurableSet_singleton _)
+  have h1 : MeasurableSet {p : Ω × X | p.2.1 = true} := ht (measurableSet_singleton _)
+  have h0 : MeasurableSet {p : Ω × X | p.2.1 = false} := ht (measurableSet_singleton _)
+  have h2 : MeasurableSet {p : Ω × X | p.2.2.1 = 0} := hn (measurableSet_singleton _)
+  have hpred : Measurable (fun p : Ω × X => p.2.2.1 - 1) :=
+    (measurable_from_nat (f := fun n : ℕ => n - 1)).comp hn
+  have hsucc : Measurable (fun p : Ω × X => p.2.2.1 + 1) :=
+    (measurable_from_nat (f := Nat.succ)).comp hn
+  exact Measurable.ite (h1.inter ha)
+    (Measurable.ite h2 measurable_const (measurable_const.prodMk (hpred.prodMk hb)))
+    (Measurable.ite (h0.inter hz) (measurable_const.prodMk (hsucc.prodMk hb)) measurable_snd)
 
-private lemma counterexample : type_of% @OMA.S_mo_343913.main := by
-  intro h
-  let e := intervalEquiv
-  let y : Interval := e.symm (zeroLabel, -1)
-  have hi : Measurable (fun q : Parameter × Interval => (family e q.1).symm q.2) :=
-    h Parameter (family e) (measurable_family e)
-  have hy : Measurable (fun c : Parameter => (c, y)) :=
-    measurable_id.prodMk measurable_const
-  apply not_measurable_label
-  intro s hs
-  have hfst : MeasurableSet ((Prod.fst : Carrier → Label) ⁻¹' s) :=
-    measurable_fst hs
-  have hMeas := hy (hi (e.measurable hfst))
-  have he : (fun c : Parameter => (c, y)) ⁻¹'
-      ((fun q : Parameter × Interval => (family e q.1).symm q.2) ⁻¹'
-        (e ⁻¹' ((Prod.fst : Carrier → Label) ⁻¹' s))) = label ⁻¹' s := by
-    ext c
-    change (e ((family e c).symm y)).1 ∈ s ↔ label c ∈ s
-    exact Iff.of_eq (congrArg (fun q : Carrier => q.1 ∈ s) (family_inverse_marker e c))
-  exact he ▸ hMeas
+lemma inv_witness {Ω : Type*} [MeasurableSpace Ω] (w : Ω → B)
+    (h : Measurable (fun p : Ω × X => (perm (w p.1)).symm p.2)) : Measurable w := by
+  have harg : Measurable (fun p : Ω => ((p, (false, 0, zeroB)) : Ω × X)) := measurable_id.prodMk measurable_const
+  have hproj : Measurable (fun x : X => x.2.2) := by fun_prop
+  have hc := hproj.comp (h.comp harg)
+  convert hc using 1
+  funext p
+  change w p = (unzap (w p) (false, 0, zeroB)).2.2
+  simp [unzap]
 
-end OMA.ParametrisedInverse
+lemma transfer {Ω : Type*} [MeasurableSpace Ω] (w : Ω → B)
+    (hw : MeasurableSet {p : Ω × B | p.2 = w p.1})
+    (h : ∀ f : Ω → unitInterval ≃ unitInterval,
+      Measurable (fun p : Ω × unitInterval => f p.1 p.2) →
+      Measurable (fun p : Ω × unitInterval => (f p.1).symm p.2)) : Measurable w := by
+  let e : X ≃ᵐ unitInterval := PolishSpace.measurableEquivOfNotCountable wide interval
+  let f : Ω → unitInterval ≃ unitInterval := fun p => (e.symm.toEquiv.trans (perm (w p))).trans e.toEquiv
+  have hf : Measurable (fun p : Ω × unitInterval => f p.1 p.2) :=
+    e.measurable.comp ((meas_perm w hw).comp (measurable_fst.prodMk (e.symm.measurable.comp measurable_snd)))
+  apply inv_witness
+  have hinv := e.symm.measurable.comp ((h f hf).comp (measurable_fst.prodMk (e.measurable.comp measurable_snd)))
+  convert hinv using 1
+  funext p
+  change (perm (w p.1)).symm p.2 = e.symm (e ((perm (w p.1)).symm (e.symm (e p.2))))
+  simp
+
+end OMA343913
+
+open OMA343913
 
 theorem OMA.solution : type_of% @OMA.S_mo_343913.main := by
-  exact OMA.ParametrisedInverse.counterexample
+  intro h
+  obtain ⟨b, hb⟩ := exists_seq_basis (B × B)
+  exact nonmeasurable_witness b hb (transfer witness (meas_wit_rel b hb) (h (Params b)))

@@ -152,54 +152,36 @@ lemma coef_ge (q : K) (hq : ∀ n : ℕ, q ^ (n + 1) ≠ 1) (b d : ℕ) :
         q ^ (p.1 ^ 2 + p.1 * p.2.1 + p.2.1 ^ 2 + p.2.1 * p.2.2 + p.2.2 ^ 2) /
           (poch q p.1 * poch q p.2.1 * poch q p.2.2)
       = q ^ ((b + d) ^ 2 + b ^ 2 - (b + d) * b) / (poch q (b + d) * poch q b) := by
-  have hbij : Set.BijOn (fun x : ℕ × ℕ => ((d + x.1, x.2, x.1) : ℕ × ℕ × ℕ))
-      (↑(antidiagonal b) : Set (ℕ × ℕ))
-      {p : ℕ × ℕ × ℕ | p.1 + p.2.1 = b + d ∧ p.2.1 + p.2.2 = b} := by
-    refine ⟨?_, ?_, ?_⟩
-    · intro x hx
-      have hx' : x.1 + x.2 = b := mem_antidiagonal.mp (Finset.mem_coe.mp hx)
-      simp only [Set.mem_ofPred_eq]
+  let swap (p : ℕ × ℕ × ℕ) := (p.2.2, p.2.1, p.1)
+  have hswap : Set.BijOn swap
+      {p | p.1 + p.2.1 = b ∧ p.2.1 + p.2.2 = b + d}
+      {p | p.1 + p.2.1 = b + d ∧ p.2.1 + p.2.2 = b} := by
+    have involutive : Function.Involutive swap := fun _ => rfl
+    refine ⟨?_, involutive.injective.injOn, ?_⟩
+    · rintro ⟨r, s, t⟩ ⟨hrs, hst⟩
+      change r + s = b at hrs
+      change s + t = b + d at hst
+      change t + s = b + d ∧ s + r = b
       omega
-    · intro x _ y _ hxy
-      simp only [Prod.mk.injEq] at hxy
-      exact Prod.ext hxy.2.2 hxy.2.1
-    · rintro ⟨r, s, t⟩ ⟨h1, h2⟩
-      simp only at h1 h2
-      refine ⟨(t, s), Finset.mem_coe.mpr (mem_antidiagonal.mpr (by omega)), ?_⟩
-      have : d + t = r := by omega
-      simp only [this]
-  have hE : ∀ r s : ℕ, (r + s + d) ^ 2 + (r + s) ^ 2 - (r + s + d) * (r + s)
-      = (r + s) ^ 2 + (r + s + d) * d := by
-    intro r s
-    apply Nat.sub_eq_of_eq_add
-    ring
-  calc ∑ᶠ (p : ℕ × ℕ × ℕ) (_ : p.1 + p.2.1 = b + d ∧ p.2.1 + p.2.2 = b),
+    · rintro ⟨r, s, t⟩ ⟨hrs, hst⟩
+      change r + s = b + d at hrs
+      change s + t = b at hst
+      refine ⟨(t, s, r), ?_, rfl⟩
+      change t + s = b ∧ s + r = b + d
+      omega
+  calc
+    _ = ∑ᶠ p ∈ {p : ℕ × ℕ × ℕ | p.1 + p.2.1 = b ∧ p.2.1 + p.2.2 = b + d},
         q ^ (p.1 ^ 2 + p.1 * p.2.1 + p.2.1 ^ 2 + p.2.1 * p.2.2 + p.2.2 ^ 2) /
-          (poch q p.1 * poch q p.2.1 * poch q p.2.2)
-      = ∑ᶠ p ∈ {p : ℕ × ℕ × ℕ | p.1 + p.2.1 = b + d ∧ p.2.1 + p.2.2 = b},
-        q ^ (p.1 ^ 2 + p.1 * p.2.1 + p.2.1 ^ 2 + p.2.1 * p.2.2 + p.2.2 ^ 2) /
-          (poch q p.1 * poch q p.2.1 * poch q p.2.2) := rfl
-    _ = ∑ᶠ x ∈ (↑(antidiagonal b) : Set (ℕ × ℕ)),
-        q ^ ((d + x.1) ^ 2 + (d + x.1) * x.2 + x.2 ^ 2 + x.2 * x.1 + x.1 ^ 2) /
-          (poch q (d + x.1) * poch q x.2 * poch q x.1) :=
-        (finsum_mem_eq_of_bijOn _ hbij (fun x _ => rfl)).symm
-    _ = ∑ x ∈ antidiagonal b,
-        q ^ ((d + x.1) ^ 2 + (d + x.1) * x.2 + x.2 ^ 2 + x.2 * x.1 + x.1 ^ 2) /
-          (poch q (d + x.1) * poch q x.2 * poch q x.1) := finsum_mem_coe_finset _ _
-    _ = ∑ x ∈ antidiagonal b,
-        q ^ ((b + d) ^ 2 + b ^ 2 - (b + d) * b) * h q d x := by
-        apply Finset.sum_congr rfl
-        intro x hx
-        have hx' := mem_antidiagonal.mp hx
-        rw [← hx', hE]
-        simp only [h]
-        rw [mul_div_assoc', ← pow_add]
+          (poch q p.1 * poch q p.2.1 * poch q p.2.2) :=
+      (finsum_mem_eq_of_bijOn _ hswap (by
+        intro p _
+        dsimp [swap]
         congr 1
         · congr 1
           ring
-        · ring
-    _ = q ^ ((b + d) ^ 2 + b ^ 2 - (b + d) * b) / (poch q (b + d) * poch q b) := by
-        rw [← Finset.mul_sum, key q hq b d, mul_one_div, mul_comm (poch q b)]
+        · ring)).symm
+    _ = _ := (coef_le q hq b d).trans (by
+      rw [Nat.add_comm (b ^ 2), Nat.mul_comm b (b + d), mul_comm (poch q b)])
 
 lemma X_pow_ne_one (n : ℕ) : (RatFunc.X : RatFunc ℚ) ^ (n + 1) ≠ 1 := by
   intro hX

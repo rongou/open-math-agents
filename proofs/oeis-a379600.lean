@@ -46,24 +46,7 @@ private lemma prev_fits_outer :
   refine ⟨((8570969 : ℝ) / 65870, (1 : ℝ) / 14),
     ((367156889 : ℝ) / 65870, (1479803 : ℝ) / 13174),
     ((1 : ℝ) / 14, (415424353 : ℝ) / 65870), ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold inside
-    dsimp
-    norm_num
-  · unfold inside
-    dsimp
-    norm_num
-  · unfold inside
-    dsimp
-    norm_num
-  · unfold sqDist
-    dsimp
-    norm_num
-  · unfold sqDist
-    dsimp
-    norm_num
-  · unfold sqDist
-    dsimp
-    norm_num
+  all_goals first | (unfold inside; dsimp; norm_num; done) | (unfold sqDist; dsimp; norm_num; done)
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a379600.main) := by
   intro hmain

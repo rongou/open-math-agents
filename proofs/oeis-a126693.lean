@@ -1,209 +1,154 @@
 import OMAStatements.S_oeis_a126693
-import Mathlib.Data.Nat.Nth
 
--- Problem: A126693: Prime numbers p such that 10000-p is also a prime
--- Credit: @Luckylamb666
+/-!
+Proof idea: for `p ≤ 10000`, primality is trial division by `m ≤ 100`. With this fast predicate
+`Q` the kernel counts `253` terms below `9941` in chunks of `500` (`decide +kernel`), so
+`Nat.nth_count` gives `a(254) = 9941`; the range `9942..10000` contains no term, and for
+`p > 10000` we get `10000 - p = 0`, which is not prime.
+-/
 
-open OMA.S_oeis_a126693
+namespace OMA.P_oeis_a126693
 
-namespace OMA_A126693_Proof
+/-- Trial division up to `100`, enough for numbers at most `10000`. -/
+def FP (p : ℕ) : Prop := 2 ≤ p ∧ ∀ m < 101, 2 ≤ m → m * m ≤ p → p % m ≠ 0
 
-def smallPrimes : List ℕ :=
-  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97]
+instance : DecidablePred FP := fun p =>
+  inferInstanceAs (Decidable (2 ≤ p ∧ ∀ m < 101, 2 ≤ m → m * m ≤ p → p % m ≠ 0))
 
-def fastPrime (n : ℕ) : Bool :=
-  2 ≤ n && smallPrimes.all (fun p => n == p || n % p != 0)
+open OMA.S_oeis_a126693 in
+instance : DecidablePred IsTerm := fun p =>
+  inferInstanceAs (Decidable (p.Prime ∧ (10000 - p).Prime))
 
-def fastIsTerm (p : ℕ) : Bool :=
-  fastPrime p && fastPrime (10000 - p)
+/-- Fast decidable version of the A126693 predicate. -/
+def Q (p : ℕ) : Prop := FP p ∧ FP (10000 - p)
 
-lemma smallPrimes_prime : ∀ p ∈ smallPrimes, p.Prime := by
-  decide
+instance : DecidablePred Q := fun p => inferInstanceAs (Decidable (FP p ∧ FP (10000 - p)))
 
-lemma prime_le_100_mem_smallPrimes : ∀ p < 101, p.Prime → p ∈ smallPrimes := by
-  decide
-
-lemma fastPrime_iff {n : ℕ} (hn : n ≤ 10000) : fastPrime n = true ↔ n.Prime := by
-  unfold fastPrime
-  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, Bool.or_eq_true,
-    beq_iff_eq, bne_iff_ne, ne_eq]
+lemma prime_iff_FP {p : ℕ} (hp : p ≤ 10000) : p.Prime ↔ FP p := by
+  rw [Nat.prime_def_le_sqrt]
+  unfold FP
   constructor
-  · rintro ⟨h2, hall⟩
-    by_contra hnp
-    have hmf_prime : n.minFac.Prime := Nat.minFac_prime (by omega)
-    have hmf_sq : n.minFac ^ 2 ≤ n := Nat.minFac_sq_le_self (by omega) hnp
-    have hmf_lt : n.minFac < 101 := by nlinarith
-    have hmem : n.minFac ∈ smallPrimes := prime_le_100_mem_smallPrimes n.minFac hmf_lt hmf_prime
-    have hcases := hall n.minFac hmem
-    have hdvd : n.minFac ∣ n := Nat.minFac_dvd n
-    have hmod : n % n.minFac = 0 := Nat.mod_eq_zero_of_dvd hdvd
-    rcases hcases with heq | hne
-    · rw [heq] at hnp
-      exact hnp hmf_prime
-    · exact hne hmod
-  · intro hp
-    refine ⟨hp.two_le, ?_⟩
-    intro q hq
-    by_cases hmod : n % q = 0
-    · left
-      have hdvd : q ∣ n := Nat.dvd_of_mod_eq_zero hmod
-      have hqp : q.Prime := smallPrimes_prime q hq
-      rcases hp.eq_one_or_self_of_dvd q hdvd with h1 | hself
-      · exact absurd h1 hqp.ne_one
-      · exact hself.symm
-    · right
-      exact hmod
+  · rintro ⟨h2, h⟩
+    refine ⟨h2, fun m _ hm hmm => ?_⟩
+    have := h m hm (Nat.le_sqrt.mpr hmm)
+    rwa [Nat.dvd_iff_mod_eq_zero] at this
+  · rintro ⟨h2, h⟩
+    refine ⟨h2, fun m hm hms => ?_⟩
+    have hmm : m * m ≤ p := Nat.le_sqrt.mp hms
+    have hm101 : m < 101 := by nlinarith
+    rw [Nat.dvd_iff_mod_eq_zero]
+    exact h m hm101 hm hmm
 
-lemma fastIsTerm_iff (p : ℕ) : fastIsTerm p = true ↔ IsTerm p := by
-  unfold fastIsTerm IsTerm
-  simp only [Bool.and_eq_true]
-  constructor
-  · rintro ⟨h1, h2⟩
-    have hge2 : 2 ≤ 10000 - p := by
-      unfold fastPrime at h2
-      simp only [Bool.and_eq_true, decide_eq_true_eq] at h2
-      exact h2.1
-    have hp_le : p ≤ 10000 := by omega
-    have hsub_le : 10000 - p ≤ 10000 := by omega
-    exact ⟨(fastPrime_iff hp_le).mp h1, (fastPrime_iff hsub_le).mp h2⟩
-  · rintro ⟨h1, h2⟩
-    have hge2 : 2 ≤ 10000 - p := h2.two_le
-    have hp_le : p ≤ 10000 := by omega
-    have hsub_le : 10000 - p ≤ 10000 := by omega
-    exact ⟨(fastPrime_iff hp_le).mpr h1, (fastPrime_iff hsub_le).mpr h2⟩
+open OMA.S_oeis_a126693 in
+lemma isTerm_iff_Q {p : ℕ} (hp : p ≤ 10000) : IsTerm p ↔ Q p := by
+  unfold IsTerm Q
+  rw [prime_iff_FP hp, prime_iff_FP (by omega)]
 
-def countRange : ℕ → ℕ → ℕ → ℕ
-  | _, 0, acc => acc
-  | start, len + 1, acc => countRange (start + 1) len (if fastIsTerm start then acc + 1 else acc)
+open OMA.S_oeis_a126693 in
+lemma count_eq (n : ℕ) (hn : n ≤ 10001) : Nat.count IsTerm n = Nat.count Q n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Nat.count_succ, Nat.count_succ, ih (by omega)]
+    by_cases h : Q n
+    · rw [if_pos h, if_pos ((isTerm_iff_Q (by omega)).mpr h)]
+    · rw [if_neg h, if_neg (fun h' => h ((isTerm_iff_Q (by omega)).mp h'))]
 
-open scoped Classical in
-lemma countRange_eq (start len acc : ℕ) :
-    countRange start len acc + Nat.count IsTerm start = acc + Nat.count IsTerm (start + len) := by
-  induction len generalizing start acc with
-  | zero =>
-    simp [countRange]
-  | succ len ih =>
-    unfold countRange
-    have hstep : start + (len + 1) = (start + 1) + len := by omega
-    rw [hstep]
-    have hrec := ih (start + 1) (if fastIsTerm start then acc + 1 else acc)
-    have hcnt : Nat.count IsTerm (start + 1) = Nat.count IsTerm start + if IsTerm start then 1 else 0 := by
-      rw [Nat.count_succ]
-    have hiff : fastIsTerm start = true ↔ IsTerm start := fastIsTerm_iff start
-    by_cases h : fastIsTerm start = true
-    · have ht : IsTerm start := hiff.mp h
-      simp only [h, ↓reduceIte] at hrec ⊢
-      simp only [ht, ↓reduceIte] at hcnt
-      omega
-    · have hf : ¬ IsTerm start := fun ht => h (hiff.mpr ht)
-      simp only [h, Bool.false_eq_true, ↓reduceIte] at hrec ⊢
-      simp only [hf, ↓reduceIte] at hcnt
-      omega
+lemma c500 : Nat.count Q 500 = 15 := by
+  decide +kernel
 
-def allFalseRange : ℕ → ℕ → Bool
-  | 0, _ => true
-  | len + 1, start => !fastIsTerm start && allFalseRange len (start + 1)
+lemma c1000 : Nat.count Q 1000 = 33 := by
+  rw [show (1000 : ℕ) = 500 + 500 from rfl, Nat.count_add, c500]
+  decide +kernel
 
-lemma allFalseRange_sound (len start : ℕ) (h : allFalseRange len start = true) :
-    ∀ p, start ≤ p → p < start + len → fastIsTerm p = false := by
-  induction len generalizing start with
-  | zero =>
-    intro p h1 h2; omega
-  | succ len ih =>
-    unfold allFalseRange at h
-    simp only [Bool.and_eq_true, Bool.not_eq_true'] at h
-    intro p h1 h2
-    rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
-    · exact h.1
-    · exact ih (start + 1) h.2 p (by omega) (by omega)
+lemma c1500 : Nat.count Q 1500 = 48 := by
+  rw [show (1500 : ℕ) = 1000 + 500 from rfl, Nat.count_add, c1000]
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma chunk0 : countRange 0 1000 0 = 33 := by decide
+lemma c2000 : Nat.count Q 2000 = 58 := by
+  rw [show (2000 : ℕ) = 1500 + 500 from rfl, Nat.count_add, c1500]
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma chunk1 : countRange 1000 1000 0 = 25 := by decide
+lemma c2500 : Nat.count Q 2500 = 75 := by
+  rw [show (2500 : ℕ) = 2000 + 500 from rfl, Nat.count_add, c2000]
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma chunk2 : countRange 2000 1000 0 = 26 := by decide
+lemma c3000 : Nat.count Q 3000 = 84 := by
+  rw [show (3000 : ℕ) = 2500 + 500 from rfl, Nat.count_add, c2500]
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma chunk3 : countRange 3000 1000 0 = 21 := by decide
+lemma c3500 : Nat.count Q 3500 = 95 := by
+  rw [show (3500 : ℕ) = 3000 + 500 from rfl, Nat.count_add, c3000]
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma chunk4 : countRange 4000 1000 0 = 22 := by decide
+lemma c4000 : Nat.count Q 4000 = 105 := by
+  rw [show (4000 : ℕ) = 3500 + 500 from rfl, Nat.count_add, c3500]
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma chunk5 : countRange 5000 1000 0 = 22 := by decide
+lemma c4500 : Nat.count Q 4500 = 119 := by
+  rw [show (4500 : ℕ) = 4000 + 500 from rfl, Nat.count_add, c4000]
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma chunk6 : countRange 6000 1000 0 = 21 := by decide
+lemma c5000 : Nat.count Q 5000 = 127 := by
+  rw [show (5000 : ℕ) = 4500 + 500 from rfl, Nat.count_add, c4500]
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma chunk7 : countRange 7000 1000 0 = 26 := by decide
+lemma c5500 : Nat.count Q 5500 = 135 := by
+  rw [show (5500 : ℕ) = 5000 + 500 from rfl, Nat.count_add, c5000]
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma chunk8 : countRange 8000 1000 0 = 25 := by decide
+lemma c6000 : Nat.count Q 6000 = 149 := by
+  rw [show (6000 : ℕ) = 5500 + 500 from rfl, Nat.count_add, c5500]
+  decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-lemma chunk9 : countRange 9000 941 0 = 32 := by decide
+lemma c6500 : Nat.count Q 6500 = 159 := by
+  rw [show (6500 : ℕ) = 6000 + 500 from rfl, Nat.count_add, c6000]
+  decide +kernel
 
-lemma isTerm_9941 : fastIsTerm 9941 = true := by
-  decide
+lemma c7000 : Nat.count Q 7000 = 170 := by
+  rw [show (7000 : ℕ) = 6500 + 500 from rfl, Nat.count_add, c6500]
+  decide +kernel
 
-lemma no_term_above_9941 : allFalseRange 60 9942 = true := by
-  decide
+lemma c7500 : Nat.count Q 7500 = 179 := by
+  rw [show (7500 : ℕ) = 7000 + 500 from rfl, Nat.count_add, c7000]
+  decide +kernel
 
-open scoped Classical in
-lemma count_eq_253 : Nat.count IsTerm 9941 = 253 := by
-  have h0 := countRange_eq 0 1000 0
-  have h1 := countRange_eq 1000 1000 0
-  have h2 := countRange_eq 2000 1000 0
-  have h3 := countRange_eq 3000 1000 0
-  have h4 := countRange_eq 4000 1000 0
-  have h5 := countRange_eq 5000 1000 0
-  have h6 := countRange_eq 6000 1000 0
-  have h7 := countRange_eq 7000 1000 0
-  have h8 := countRange_eq 8000 1000 0
-  have h9 := countRange_eq 9000 941 0
-  have hz : Nat.count IsTerm 0 = 0 := Nat.count_zero IsTerm
-  rw [chunk0, hz, show (0 + 1000 : ℕ) = 1000 from rfl] at h0
-  rw [chunk1, show (1000 + 1000 : ℕ) = 2000 from rfl] at h1
-  rw [chunk2, show (2000 + 1000 : ℕ) = 3000 from rfl] at h2
-  rw [chunk3, show (3000 + 1000 : ℕ) = 4000 from rfl] at h3
-  rw [chunk4, show (4000 + 1000 : ℕ) = 5000 from rfl] at h4
-  rw [chunk5, show (5000 + 1000 : ℕ) = 6000 from rfl] at h5
-  rw [chunk6, show (6000 + 1000 : ℕ) = 7000 from rfl] at h6
-  rw [chunk7, show (7000 + 1000 : ℕ) = 8000 from rfl] at h7
-  rw [chunk8, show (8000 + 1000 : ℕ) = 9000 from rfl] at h8
-  rw [chunk9, show (9000 + 941 : ℕ) = 9941 from rfl] at h9
-  omega
+lemma c8000 : Nat.count Q 8000 = 196 := by
+  rw [show (8000 : ℕ) = 7500 + 500 from rfl, Nat.count_add, c7500]
+  decide +kernel
 
-lemma le_9941 (p : ℕ) (hp : IsTerm p) : p ≤ 9941 := by
-  have hge2 : 2 ≤ 10000 - p := hp.2.two_le
-  have hp_le : p ≤ 9998 := by omega
-  by_contra hgt
-  have hfalse : fastIsTerm p = false :=
-    allFalseRange_sound 60 9942 no_term_above_9941 p (by omega) (by omega)
-  have htrue : fastIsTerm p = true := (fastIsTerm_iff p).mpr hp
-  rw [hfalse] at htrue
-  exact Bool.false_ne_true htrue
+lemma c8500 : Nat.count Q 8500 = 206 := by
+  rw [show (8500 : ℕ) = 8000 + 500 from rfl, Nat.count_add, c8000]
+  decide +kernel
 
-end OMA_A126693_Proof
+lemma c9000 : Nat.count Q 9000 = 221 := by
+  rw [show (9000 : ℕ) = 8500 + 500 from rfl, Nat.count_add, c8500]
+  decide +kernel
 
-open scoped Classical in
+lemma c9500 : Nat.count Q 9500 = 239 := by
+  rw [show (9500 : ℕ) = 9000 + 500 from rfl, Nat.count_add, c9000]
+  decide +kernel
+
+lemma c9941 : Nat.count Q 9941 = 253 := by
+  rw [show (9941 : ℕ) = 9500 + 441 from rfl, Nat.count_add, c9500]
+  decide +kernel
+
+end OMA.P_oeis_a126693
+
+open OMA.S_oeis_a126693 OMA.P_oeis_a126693 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a126693.main := by
-  refine ⟨?_, OMA_A126693_Proof.le_9941⟩
-  have h9941 : IsTerm 9941 := (OMA_A126693_Proof.fastIsTerm_iff 9941).mp OMA_A126693_Proof.isTerm_9941
-  have hcnt : Nat.count IsTerm 9941 = 253 := OMA_A126693_Proof.count_eq_253
-  rw [← hcnt]
-  exact Nat.nth_count h9941
+  have h9941 : IsTerm 9941 := ⟨by norm_num, by norm_num⟩
+  refine ⟨?_, ?_⟩
+  · have hc : Nat.count IsTerm 9941 = 253 := by rw [count_eq 9941 (by norm_num), c9941]
+    rw [← hc]
+    exact Nat.nth_count h9941
+  · intro p hp
+    by_contra hlt
+    rcases Nat.lt_or_ge 10000 p with h | h
+    · have : 10000 - p = 0 := by omega
+      exact Nat.not_prime_zero (this ▸ hp.2)
+    · have hq := (isTerm_iff_Q h).mp hp
+      have hall : ∀ k < 59, ¬ Q (9942 + k) := by decide +kernel
+      have := hall (p - 9942) (by omega)
+      rw [show 9942 + (p - 9942) = p by omega] at this
+      exact this hq

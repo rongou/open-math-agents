@@ -13,7 +13,6 @@ theorem OMA.solution : OMA.R_oeis_a064224_R1.H1 := by
   simp only [Finset.prod_range_succ, Finset.prod_range_zero, one_mul, add_zero] at h
   have hZ : (y ^ 2 + 3 * y + 1) ^ 2 = x ^ 2 + x + 1 := by nlinarith [h]
   rcases Nat.lt_or_ge x (y ^ 2 + 3 * y + 1) with hlt | hge
-  · have h2 : x + 1 ≤ y ^ 2 + 3 * y + 1 := hlt
-    nlinarith [Nat.mul_le_mul h2 h2]
+  · nlinarith [Nat.mul_le_mul hlt hlt]
   · nlinarith [Nat.mul_le_mul hge hge]
 

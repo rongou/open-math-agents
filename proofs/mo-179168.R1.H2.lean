@@ -1,72 +1,43 @@
 import OMAReductions.R_mo_179168_R1
 
--- Step mo-179168.R1.H2: Compactness (Tychonoff) reduction for simultaneous nonzero linear functional over a finite field
--- Credit: @PhantasticUniverse
+-- Step mo-179168.R1.H2: hypothesis H2 of reduction mo-179168.R1
+-- Credit: @ryanchard
+-- Proof: choose a basis b of V indexed by J; linear functionals correspond to
+-- coefficient vectors c : J → K via b.constr. Give K the discrete topology, so
+-- J → K is compact (Tychonoff). Each avoidance set {c | (b.constr K c) (v i) ≠ 0}
+-- is closed, and the finite intersection property is the hypothesis.
 
-namespace Mo179168H2
-
-private theorem solve_H2 : OMA.R_mo_179168_R1.H2 := by
-  classical
+theorem OMA.solution : OMA.R_mo_179168_R1.H2 := by
   intro K V ι _ _ _ _ v hfin
+  classical
   letI : TopologicalSpace K := ⊥
   haveI : DiscreteTopology K := ⟨rfl⟩
-  haveI : CompactSpace K := Finite.compactSpace
-  let Lin : Set (V → K) :=
-    {f | (∀ x y : V, f (x + y) = f x + f y) ∧ (∀ (c : K) (x : V), f (c • x) = c * f x)}
-  have hLin_closed : IsClosed Lin := by
-    have h1 : IsClosed {f : V → K | ∀ x y : V, f (x + y) = f x + f y} := by
-      have : {f : V → K | ∀ x y : V, f (x + y) = f x + f y} =
-          ⋂ x : V, ⋂ y : V, {f : V → K | f (x + y) = f x + f y} := by
-        ext f; simp
-      rw [this]
-      refine isClosed_iInter fun x => isClosed_iInter fun y => ?_
-      exact isClosed_eq (continuous_apply (x + y)) ((continuous_apply x).add (continuous_apply y))
-    have h2 : IsClosed {f : V → K | ∀ (c : K) (x : V), f (c • x) = c * f x} := by
-      have : {f : V → K | ∀ (c : K) (x : V), f (c • x) = c * f x} =
-          ⋂ c : K, ⋂ x : V, {f : V → K | f (c • x) = c * f x} := by
-        ext f; simp
-      rw [this]
-      refine isClosed_iInter fun c => isClosed_iInter fun x => ?_
-      exact isClosed_eq (continuous_apply (c • x)) (continuous_const.mul (continuous_apply x))
-    exact h1.inter h2
-  let F : Finset ι → Set (V → K) := fun s => Lin ∩ ⋂ i ∈ s, {f : V → K | f (v i) ≠ 0}
-  have hF_closed : ∀ s : Finset ι, IsClosed (F s) := by
-    intro s
-    refine hLin_closed.inter (isClosed_biInter fun i _ => ?_)
-    show IsClosed ((fun f : V → K => f (v i)) ⁻¹' ({0}ᶜ : Set K))
-    exact (isClosed_discrete ({0}ᶜ : Set K)).preimage (continuous_apply (v i))
-  have hF_compact : ∀ s : Finset ι, IsCompact (F s) := fun s => (hF_closed s).isCompact
-  have hF_ne : ∀ s : Finset ι, (F s).Nonempty := by
-    intro s
-    obtain ⟨f, hf⟩ := hfin s
-    refine ⟨f, ⟨fun x y => f.map_add x y, fun c x => f.map_smul c x⟩, ?_⟩
-    simp only [Set.mem_iInter, Set.mem_setOf_eq]
-    exact hf
-  have hF_dir : Directed (· ⊇ ·) F := by
-    intro s₁ s₂
-    refine ⟨s₁ ∪ s₂, ?_, ?_⟩
-    · intro f ⟨hfL, hfI⟩
-      refine ⟨hfL, ?_⟩
-      simp only [Set.mem_iInter, Set.mem_setOf_eq] at hfI ⊢
-      exact fun i hi => hfI i (Finset.mem_union_left s₂ hi)
-    · intro f ⟨hfL, hfI⟩
-      refine ⟨hfL, ?_⟩
-      simp only [Set.mem_iInter, Set.mem_setOf_eq] at hfI ⊢
-      exact fun i hi => hfI i (Finset.mem_union_right s₁ hi)
-  obtain ⟨f, hf⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
-    F hF_dir hF_ne hF_compact hF_closed
-  have hf_empty : f ∈ F ∅ := Set.mem_iInter.mp hf ∅
-  let g : V →ₗ[K] K :=
-    { toFun := f
-      map_add' := hf_empty.1.1
-      map_smul' := hf_empty.1.2 }
-  refine ⟨g, fun i => ?_⟩
-  have hfi : f ∈ F {i} := Set.mem_iInter.mp hf {i}
-  have := hfi.2
-  simp only [Finset.mem_singleton, Set.iInter_iInter_eq_left, Set.mem_setOf_eq] at this
-  exact this
-
-end Mo179168H2
-
-theorem OMA.solution : OMA.R_mo_179168_R1.H2 :=
-  Mo179168H2.solve_H2
+  haveI : ContinuousAdd K := ⟨continuous_of_discreteTopology⟩
+  let J := Module.Free.ChooseBasisIndex K V
+  let b : Module.Basis J K V := Module.Free.chooseBasis K V
+  let t : ι → Set (J → K) := fun i => {c | (b.constr K c) (v i) ≠ 0}
+  have hcont : ∀ i, Continuous fun c : J → K => (b.constr K c) (v i) := by
+    intro i
+    have : (fun c : J → K => (b.constr K c) (v i)) =
+        fun c => ∑ j ∈ (b.repr (v i)).support, (b.repr (v i)) j • c j := by
+      funext c
+      rw [Module.Basis.constr_apply]
+      rfl
+    rw [this]
+    refine continuous_finset_sum _ fun j _ => ?_
+    exact (continuous_of_discreteTopology (f := fun x : K => (b.repr (v i)) j • x)).comp
+      (continuous_apply j)
+  have hclosed : ∀ i, IsClosed (t i) := fun i =>
+    (isClosed_discrete ({0}ᶜ : Set K)).preimage (hcont i)
+  have hne := isCompact_univ.inter_iInter_nonempty t hclosed (by
+    intro u
+    obtain ⟨f, hf⟩ := hfin u
+    refine ⟨fun j => f (b j), Set.mem_univ _, ?_⟩
+    simp only [Set.mem_iInter]
+    intro i hi
+    show (b.constr K fun j => f (b j)) (v i) ≠ 0
+    rw [Module.Basis.constr_self]
+    exact hf i hi)
+  obtain ⟨c, -, hc⟩ := hne
+  refine ⟨b.constr K c, fun i => ?_⟩
+  exact Set.mem_iInter.mp hc i

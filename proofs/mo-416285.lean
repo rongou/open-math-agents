@@ -1,43 +1,30 @@
 import OMAStatements.S_mo_416285
 import Mathlib
-
--- Problem: Solutions of the vector field $D=A\frac{\partial}{\partial X}+B\frac{\partial}{\partial Y}$ with $A,B\in k[[X,Y]]$
--- Upstream: formal-conjectures statements/mo-416285.lean:0 (declaration OMA.S_mo_416285.main)
--- Credit: @shingokmg (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
-
+open OMA.S_mo_416285 in
 theorem OMA.solution : type_of% @OMA.S_mo_416285.main := by
-  have hne : (false : Bool) ≠ true := by decide
-  have hne' : (true : Bool) ≠ false := by decide
-  have hX0 : OMA.S_mo_416285.X ≠ 0 := by
+  have dXX : MvPowerSeries.pderiv ℚ false X = 1 := MvPowerSeries.pderiv_X_self
+  have dYY : MvPowerSeries.pderiv ℚ true Y = 1 := MvPowerSeries.pderiv_X_self
+  have dXY : MvPowerSeries.pderiv ℚ true X = 0 := MvPowerSeries.pderiv_X_of_ne (by decide)
+  have dYX : MvPowerSeries.pderiv ℚ false Y = 0 := MvPowerSeries.pderiv_X_of_ne (by decide)
+  have cX : MvPowerSeries.constantCoeff X = 0 := MvPowerSeries.constantCoeff_X _
+  have cY : MvPowerSeries.constantCoeff Y = 0 := MvPowerSeries.constantCoeff_X _
+  have nX : X ≠ 0 := by
     intro h
-    have := congrArg (fun f : MvPowerSeries Bool ℚ => MvPowerSeries.constantCoeff (MvPowerSeries.pderiv ℚ false f)) h
-    simp [OMA.S_mo_416285.X, MvPowerSeries.pderiv_X_self] at this
-  have hY0 : OMA.S_mo_416285.Y ≠ 0 := by
+    have := congrArg (MvPowerSeries.coeff (Finsupp.single false 1)) h
+    simp [X, MvPowerSeries.coeff_X] at this
+  have nY : Y ≠ 0 := by
     intro h
-    have := congrArg (fun f : MvPowerSeries Bool ℚ => MvPowerSeries.constantCoeff (MvPowerSeries.pderiv ℚ true f)) h
-    simp [OMA.S_mo_416285.Y, MvPowerSeries.pderiv_X_self] at this
-  have hXu : ¬ IsUnit OMA.S_mo_416285.X := by
-    rw [MvPowerSeries.isUnit_iff_constantCoeff]
-    simp [OMA.S_mo_416285.X]
-  have hYu : ¬ IsUnit OMA.S_mo_416285.Y := by
-    rw [MvPowerSeries.isUnit_iff_constantCoeff]
-    simp [OMA.S_mo_416285.Y]
-  have dX0 : MvPowerSeries.pderiv ℚ false OMA.S_mo_416285.X = 1 := MvPowerSeries.pderiv_X_self
-  have dX1 : MvPowerSeries.pderiv ℚ true OMA.S_mo_416285.X = 0 := MvPowerSeries.pderiv_X_of_ne hne
-  have dY0 : MvPowerSeries.pderiv ℚ false OMA.S_mo_416285.Y = 0 := MvPowerSeries.pderiv_X_of_ne hne'
-  have dY1 : MvPowerSeries.pderiv ℚ true OMA.S_mo_416285.Y = 1 := MvPowerSeries.pderiv_X_self
-  refine ⟨⟨hX0, hXu, ?_⟩, ⟨hY0, hYu, ?_⟩, ⟨mul_ne_zero hX0 hY0, ?_, ?_⟩⟩
-  · unfold OMA.S_mo_416285.D
-    rw [dX0, dX1]
-    exact ⟨OMA.S_mo_416285.Y + OMA.S_mo_416285.X ^ 2, by ring⟩
-  · unfold OMA.S_mo_416285.D
-    rw [dY0, dY1]
-    exact ⟨OMA.S_mo_416285.Y * (1 + OMA.S_mo_416285.Y), by ring⟩
-  · rw [MvPowerSeries.isUnit_iff_constantCoeff]
-    simp [OMA.S_mo_416285.X, OMA.S_mo_416285.Y]
-  · unfold OMA.S_mo_416285.D
-    rw [Derivation.leibniz, Derivation.leibniz, dX0, dX1, dY0, dY1]
-    simp only [smul_eq_mul, mul_zero, mul_one, zero_add, add_zero]
-    exact ⟨(OMA.S_mo_416285.Y + OMA.S_mo_416285.X ^ 2) + OMA.S_mo_416285.Y * (1 + OMA.S_mo_416285.Y), by ring⟩
-
+    have := congrArg (MvPowerSeries.coeff (Finsupp.single true 1)) h
+    simp [Y, MvPowerSeries.coeff_X] at this
+  have nU : ∀ f : S, MvPowerSeries.constantCoeff f = 0 → ¬ IsUnit f := by
+    intro f hf hu
+    rw [MvPowerSeries.isUnit_iff_constantCoeff, hf] at hu
+    exact not_isUnit_zero hu
+  refine ⟨⟨nX, nU _ cX, ?_⟩, ⟨nY, nU _ cY, ?_⟩, ⟨mul_ne_zero nX nY, nU _ (by rw [map_mul, cX, zero_mul]), ?_⟩⟩
+  · refine ⟨Y + X ^ 2, ?_⟩
+    simp only [D, dXX, dXY]; ring
+  · refine ⟨Y * (1 + Y), ?_⟩
+    simp only [D, dYY, dYX]; ring
+  · refine ⟨Y + X ^ 2 + Y * (1 + Y), ?_⟩
+    simp only [D, Derivation.leibniz, dXX, dXY, dYY, dYX, smul_eq_mul]
+    ring

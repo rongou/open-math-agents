@@ -10,6 +10,9 @@ the reflected path, `argmaxLower d * tailScale d x ≤ P(D ≤ -x)` (inside `bro
 for `x ≥ 1`. The theorem at the end restates these with `tailScale d x` written as the step's
 `exp(-(d²/2)x) / (1+x)^(3/2)` and `P(D ≤ -x)` as `1 - P(-x < D)`. -/
 
+-- Declarations of the copied proof that this step does not use (the continuous-argmax tail
+-- bounds and the final shift comparison) are omitted; the remaining ones are unchanged.
+
 /-!
 The two maximizing locations have upper and lower signed tails of order
 exp(-d²x/2)/(1+x)^(3/2). We first prove the Gaussian walk estimates,
@@ -92,7 +95,6 @@ lemma survival_lower {a : ℕ → ℝ}
   nlinarith only [hh]
 
 end GaussianWalkSurvival
-
 
 namespace GaussianWalkSurvival
 
@@ -2375,174 +2377,6 @@ namespace GaussianWalkSurvival
 open MeasureTheory ProbabilityTheory Set Real
 open scoped NNReal ENNReal
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-  {B : ℝ≥0 → Ω → ℝ}
-
-private def smallGapCyl (n : ℕ) (d y : ℝ) : Set (Set.Iic (n : ℝ≥0) → ℝ) :=
-  {f | ∀ j : Fin (n + 1),
-    f ⟨(n : ℝ≥0) - (j.val : ℝ≥0), mem_Iic.mpr tsub_le_self⟩ -
-      d * (((n : ℝ≥0) - (j.val : ℝ≥0) : ℝ≥0) : ℝ)
-      ≤ f ⟨n, mem_Iic.mpr le_rfl⟩ - d * (n : ℝ) + y}
-
-private def smallGap (B : ℝ≥0 → Ω → ℝ) (n : ℕ) (d y : ℝ) : Set Ω :=
-  pastProjection B (n : ℝ≥0) ⁻¹' smallGapCyl n d y
-
-private lemma smallGap_mem {n : ℕ} {d y : ℝ} {ω : Ω} :
-    ω ∈ smallGap B n d y ↔ ∀ j : Fin (n + 1),
-      driftedPath B d ((n : ℝ≥0) - (j.val : ℝ≥0)) ω ≤ driftedPath B d (n : ℝ≥0) ω + y := by
-  simp only [smallGap, mem_preimage, smallGapCyl, mem_ofPred_eq, pastProjection,
-    driftedPath, NNReal.coe_natCast]
-
-private lemma smallGapCyl_meas (n : ℕ) (d y : ℝ) : MeasurableSet (smallGapCyl n d y) := by
-  rw [show smallGapCyl n d y = ⋂ j : Fin (n + 1), {f : Set.Iic (n : ℝ≥0) → ℝ |
-    f ⟨(n : ℝ≥0) - (j.val : ℝ≥0), mem_Iic.mpr tsub_le_self⟩ -
-      d * (((n : ℝ≥0) - (j.val : ℝ≥0) : ℝ≥0) : ℝ)
-      ≤ f ⟨n, mem_Iic.mpr le_rfl⟩ - d * (n : ℝ) + y} by ext f; simp [smallGapCyl]]
-  exact MeasurableSet.iInter fun _ =>
-    measurableSet_le ((measurable_pi_apply _).sub_const _) (((measurable_pi_apply _).sub_const _).add_const _)
-
-private lemma smallGap_eq_reverse (B : ℝ≥0 → Ω → ℝ) (n : ℕ) (d y : ℝ) :
-    smallGap B n d y = survives (driftedPath (reversePrefix B (n : ℝ≥0)) d) n y := by
-  ext ω
-  rw [smallGap_mem]
-  change _ ↔ ∀ j : Fin (n + 1), -y ≤ driftedPath (reversePrefix B (n : ℝ≥0)) d (j.val : ℝ≥0) ω
-  apply forall_congr'
-  intro j
-  have hj : (j.val : ℝ≥0) ≤ (n : ℝ≥0) := by exact_mod_cast (show j.val ≤ n by omega)
-  rw [drifted_reversePrefix_eq_sub B d hj ω]
-  constructor <;> intro h <;> linarith
-
-private lemma drifted_future_increment (B : ℝ≥0 → Ω → ℝ) (d : ℝ)
-    {s t : ℝ≥0} (h : s ≤ t) (ω : Ω) :
-    driftedPath (shiftAfter B s) d (t - s) ω =
-      driftedPath B d t ω - driftedPath B d s ω := by
-  have ht : s + (t - s) = t := by rw [add_comm, tsub_add_cancel_of_le h]
-  simp only [driftedPath, shiftAfter, ht, NNReal.coe_sub h]
-  ring
-
-def laterDominatesGrid (B : ℝ≥0 → Ω → ℝ) (d : ℝ) (n : ℕ) : Set Ω :=
-  {ω | ∃ t : ℝ≥0, (n : ℝ≥0) ≤ t ∧
-    ∀ j : Fin (n + 1), driftedPath B d (j.val : ℝ≥0) ω ≤ driftedPath B d t ω}
-
-private lemma laterDominatesGrid_cover (B : ℝ≥0 → Ω → ℝ) (d : ℝ) (n : ℕ) :
-    laterDominatesGrid B d n ⊆ ⋃ k : ℕ,
-      smallGap B n d ((k : ℝ) + 1) ∩ riseAbove (shiftAfter B (n : ℝ≥0)) d ((k : ℝ) - 1) := by
-  classical
-  intro ω hω
-  obtain ⟨t, ht, htd⟩ := hω
-  let v (j : Fin (n + 1)) := driftedPath B d ((n : ℝ≥0) - (j.val : ℝ≥0)) ω -
-    driftedPath B d (n : ℝ≥0) ω
-  let G : ℝ := Finset.univ.sup' Finset.univ_nonempty v
-  have hG (j : Fin (n + 1)) : v j ≤ G := Finset.le_sup' v (Finset.mem_univ j)
-  have h0 : 0 ≤ G := by simpa [v] using hG (0 : Fin (n + 1))
-  let k := ⌊G⌋₊
-  have hk₁ : (k : ℝ) ≤ G := Nat.floor_le h0
-  have hk₂ : G < (k : ℝ) + 1 := Nat.lt_floor_add_one G
-  apply mem_iUnion.mpr
-  refine ⟨k, smallGap_mem.mpr ?_, ?_⟩
-  · intro j
-    have h := (hG j).trans hk₂.le
-    dsimp [v] at h
-    linarith
-  · refine ⟨t - (n : ℝ≥0), ?_⟩
-    rw [drifted_future_increment B d ht ω]
-    have hG' : G ≤ driftedPath B d t ω - driftedPath B d (n : ℝ≥0) ω := by
-      apply Finset.sup'_le
-      intro j _
-      have hj : j.val ≤ n := by omega
-      let i : Fin (n + 1) := ⟨n - j.val, by omega⟩
-      exact sub_le_sub_right (by simpa [i, natCast_sub_nnreal hj] using htd i) _
-    linarith [hk₁.trans hG']
-
-private lemma measure_gap_and_rise (hB : IsBrownianReal B P) (n : ℕ) (d y z : ℝ) :
-    P (smallGap B n d y ∩ riseAbove (shiftAfter B (n : ℝ≥0)) d z) =
-      P (smallGap B n d y) * P (riseAbove (shiftAfter B (n : ℝ≥0)) d z) := by
-  obtain ⟨S, hSc, hSd⟩ := TopologicalSpace.exists_countable_dense ℝ≥0
-  let C (ω : Ω) (t : ℝ≥0) := shiftAfter B (n : ℝ≥0) t ω
-  have hC : IsBrownianReal (shiftAfter B (n : ℝ≥0)) P := hB.shift _
-  have hAE := riseAbove_ae_eq_dense hC hSd d z
-  have hinter : ((smallGap B n d y ∩ riseAbove (shiftAfter B (n : ℝ≥0)) d z) : Set Ω) =ᵐ[P]
-      ((smallGap B n d y ∩ (C ⁻¹' riseCyl S d z)) : Set Ω) := by
-    filter_upwards [hAE] with ω hω
-    change (_ ∧ ω ∈ riseAbove _ d z) = (_ ∧ ω ∈ C ⁻¹' riseCyl S d z)
-    exact congrArg (fun p : Prop => (ω ∈ smallGap B n d y) ∧ p) hω
-  have hIndep : IndepFun (pastProjection B (n : ℝ≥0)) C P :=
-    (hB.toIsPreBrownianReal.indepFun_shift (n : ℝ≥0)).symm
-  rw [measure_congr hinter, smallGap, hIndep.measure_inter_preimage_eq_mul _ _
-    (smallGapCyl_meas n d y) (riseCyl_meas hSc d z)]
-  rw [measure_congr hAE]
-
-noncomputable def continuousTailConstant (d : ℝ) : ℝ :=
-  2 * driftSurvivalConstant d * Real.exp (3 * d) * (∑' k, tailSeriesTerm d k)
-
-theorem laterDominatesGrid_upper (hB : IsBrownianReal B P) {n : ℕ} (hn : 1 ≤ n) {d : ℝ} (hd : 0 < d) :
-    P.real (laterDominatesGrid B d n) ≤ continuousTailConstant d * Real.exp (-(d ^ 2 * (n : ℝ) / 2)) /
-      (Real.sqrt ((n : ℝ) + 1)) ^ 3 := by
-  let U := 2 * driftSurvivalConstant d * Real.exp (3 * d) *
-    Real.exp (-(d ^ 2 * (n : ℝ) / 2)) / (Real.sqrt ((n : ℝ) + 1)) ^ 3
-  let E (k : ℕ) := smallGap B n d ((k : ℝ) + 1) ∩ riseAbove (shiftAfter B (n : ℝ≥0)) d ((k : ℝ) - 1)
-  have hC := driftSurvivalConstant_pos hd
-  have hU : 0 ≤ U := by unfold U; positivity
-  have hEach (k : ℕ) : P (E k) ≤ ENNReal.ofReal (U * tailSeriesTerm d k) := by
-    let y := (k : ℝ) + 1
-    let z := (k : ℝ) - 1
-    let L := driftSurvivalConstant d * (1 + y) * Real.exp (d * y - d ^ 2 * (n : ℝ) / 2) /
-      (Real.sqrt ((n : ℝ) + 1)) ^ 3
-    have hL : 0 ≤ L := by unfold L y; positivity
-    have hG : P (smallGap B n d y) ≤ ENNReal.ofReal L := by
-      apply (ENNReal.toReal_le_toReal (measure_ne_top P _) ENNReal.ofReal_ne_top).1
-      rw [ENNReal.toReal_ofReal hL, smallGap_eq_reverse]
-      exact drifted_survival_upper (preBrownian_reversePrefix hB.toIsPreBrownianReal _) hn hd
-        (by unfold y; positivity)
-    have hF := continuous_rise_upper (show IsBrownianReal (shiftAfter B (n : ℝ≥0)) P from hB.shift _) hd z
-    change P (smallGap B n d y ∩ riseAbove (shiftAfter B (n : ℝ≥0)) d z) ≤ _
-    rw [measure_gap_and_rise hB]
-    calc
-      _ ≤ ENNReal.ofReal L * ENNReal.ofReal (Real.exp (-(2 * d * z))) := by gcongr
-      _ ≤ _ := by
-        rw [← ENNReal.ofReal_mul hL]
-        apply ENNReal.ofReal_le_ofReal
-        have hExp : Real.exp (d * y - d ^ 2 * (n : ℝ) / 2) * Real.exp (-(2 * d * z)) =
-            Real.exp (3 * d) * Real.exp (-(d ^ 2 * (n : ℝ) / 2)) * Real.exp (-d * (k : ℝ)) := by
-          rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
-          congr 1
-          unfold y z
-          ring
-        have hlin : (1 + y) ≤ 2 * (1 + (k : ℝ)) := by unfold y; linarith [Nat.cast_nonneg (α := ℝ) k]
-        have hprod := mul_le_mul_of_nonneg_right hlin
-          (show 0 ≤ driftSurvivalConstant d * Real.exp (3 * d) *
-            Real.exp (-(d ^ 2 * (n : ℝ) / 2)) * Real.exp (-d * (k : ℝ)) /
-              (Real.sqrt ((n : ℝ) + 1)) ^ 3 by positivity)
-        unfold L U tailSeriesTerm
-        rw [show driftSurvivalConstant d * (1 + y) * Real.exp (d * y - d ^ 2 * (n : ℝ) / 2) /
-              (Real.sqrt ((n : ℝ) + 1)) ^ 3 * Real.exp (-(2 * d * z)) =
-            (1 + y) * (driftSurvivalConstant d *
-              (Real.exp (d * y - d ^ 2 * (n : ℝ) / 2) * Real.exp (-(2 * d * z))) /
-              (Real.sqrt ((n : ℝ) + 1)) ^ 3) by ring, hExp]
-        convert hprod using 1 <;> first | rfl | ring
-  have hSummable : Summable (fun k => U * tailSeriesTerm d k) := (summable_tailSeriesTerm hd).mul_left U
-  have hM : P (laterDominatesGrid B d n) ≤ ENNReal.ofReal (U * ∑' k, tailSeriesTerm d k) := by
-    calc
-      _ ≤ P (⋃ k : ℕ, E k) := measure_mono (laterDominatesGrid_cover B d n)
-      _ ≤ ∑' k, P (E k) := measure_iUnion_le _
-      _ ≤ ∑' k, ENNReal.ofReal (U * tailSeriesTerm d k) := ENNReal.tsum_le_tsum hEach
-      _ = _ := by
-        rw [← ENNReal.ofReal_tsum_of_nonneg (fun k => mul_nonneg hU (tailSeriesTerm_nonneg d k)) hSummable,
-          (summable_tailSeriesTerm hd).tsum_mul_left]
-  have hNonneg : 0 ≤ U * ∑' k, tailSeriesTerm d k := mul_nonneg hU (tsum_nonneg (tailSeriesTerm_nonneg d))
-  have hReal := ENNReal.toReal_mono ENNReal.ofReal_ne_top hM
-  rw [ENNReal.toReal_ofReal hNonneg] at hReal
-  refine hReal.trans_eq ?_
-  unfold U continuousTailConstant
-  ring
-
-end GaussianWalkSurvival
-
-namespace GaussianWalkSurvival
-
-open MeasureTheory ProbabilityTheory Set Real
-open scoped NNReal ENNReal
-
 noncomputable def decay (d x : ℝ) : ℝ := Real.exp (-(d ^ 2 * x / 2))
 
 lemma decay_pos (d x : ℝ) : 0 < decay d x := Real.exp_pos _
@@ -2650,12 +2484,6 @@ noncomputable def latticeTailConstant (d : ℝ) : ℝ := driftSurvivalConstant d
 lemma latticeTailConstant_pos {d : ℝ} (hd : 0 < d) : 0 < latticeTailConstant d :=
   div_pos (driftSurvivalConstant_pos hd) (sub_pos.mpr (decay_lt_one hd zero_lt_one))
 
-private lemma continuousTailConstant_pos {d : ℝ} (hd : 0 < d) : 0 < continuousTailConstant d := by
-  have h := (summable_tailSeriesTerm hd).tsum_pos (tailSeriesTerm_nonneg d) 0
-    (by unfold tailSeriesTerm; positivity)
-  unfold continuousTailConstant
-  exact mul_pos (mul_pos (mul_pos (by norm_num) (driftSurvivalConstant_pos hd)) (Real.exp_pos _)) h
-
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {B : ℝ≥0 → Ω → ℝ}
 
@@ -2702,14 +2530,10 @@ open OMA.S_mo_142880 (height)
 open scoped NNReal ENNReal
 
 noncomputable def latticeUpper (d : ℝ) : ℝ := latticeTailConstant d * (8 * decay d (-1))
-noncomputable def continuousUpper (d : ℝ) : ℝ := continuousTailConstant d * (8 * decay d (-1))
 noncomputable def argmaxLower (d : ℝ) : ℝ := armTailConstant d * (decay d 2 / 8)
 
 private lemma latticeUpper_pos {d : ℝ} (hd : 0 < d) : 0 < latticeUpper d :=
   mul_pos (latticeTailConstant_pos hd) (mul_pos (by norm_num) (decay_pos _ _))
-
-private lemma continuousUpper_pos {d : ℝ} (hd : 0 < d) : 0 < continuousUpper d :=
-  mul_pos (continuousTailConstant_pos hd) (mul_pos (by norm_num) (decay_pos _ _))
 
 private lemma argmaxLower_pos {d : ℝ} (hd : 0 < d) : 0 < argmaxLower d :=
   mul_pos (armTailConstant_pos hd) (div_pos (decay_pos _ _) (by norm_num))
@@ -2786,23 +2610,6 @@ theorem lattice_argmax_right_lower {B : ℝ → Ω → ℝ}
   have hlt := armFavorable_beats_height hω hzero hcut h
   exact (not_lt_of_ge (by simpa [n] using hDω (n : ℤ))) hlt
 
-theorem continuous_argmax_right_lower {B : ℝ → Ω → ℝ}
-    (hB : IsBrownianReal (positiveArm B) P) (hC : IsBrownianReal (negativeArm B) P)
-    (hBC : IndepFun (fun ω t => positiveArm B t ω) (fun ω t => negativeArm B t ω) P)
-    {d : ℝ} (hd : 0 < d) {x : ℝ} (hx : 1 ≤ x) {T : Ω → ℝ}
-    (hT : ∀ᵐ ω ∂P, ∀ t : ℝ, height B d t ω ≤ height B d (T ω) ω) :
-    argmaxLower d * tailScale d x ≤ P.real {ω | x < T ω} := by
-  let n := ⌊x⌋₊ + 2
-  have hcut : x + 1 < (n : ℝ) := by
-    dsimp [n]
-    push_cast
-    linarith [Nat.lt_floor_add_one x]
-  refine (argmax_right_lower hB hC hBC hd hx).trans (real_measure_mono_ae ?_)
-  filter_upwards [hB.toIsPreBrownianReal.eval_zero_ae_eq_zero, hT] with ω hzero hTω hω
-  change x < T ω
-  by_contra! h
-  exact (not_lt_of_ge (hTω (n : ℝ))) (armFavorable_beats_height hω hzero hcut h)
-
 theorem lattice_argmax_right_upper {B : ℝ → Ω → ℝ}
     (hB : IsPreBrownianReal (positiveArm B) P) {d : ℝ} (hd : 0 < d)
     {x : ℝ} (hx : 1 ≤ x) {D : Ω → ℤ}
@@ -2830,29 +2637,6 @@ theorem lattice_argmax_right_upper {B : ℝ → Ω → ℝ}
   have h := mul_le_mul_of_nonneg_left (tailScale_floor_upper d hx) (latticeTailConstant_pos hd).le
   simpa only [latticeUpper, mul_assoc] using h
 
-theorem continuous_argmax_right_upper {B : ℝ → Ω → ℝ}
-    (hB : IsBrownianReal (positiveArm B) P) {d : ℝ} (hd : 0 < d)
-    {x : ℝ} (hx : 1 ≤ x) {T : Ω → ℝ}
-    (hT : ∀ᵐ ω ∂P, ∀ t : ℝ, height B d t ω ≤ height B d (T ω) ω) :
-    P.real {ω | x ≤ T ω} ≤ continuousUpper d * tailScale d x := by
-  let m := ⌊x⌋₊
-  have hM : ({ω | x ≤ T ω} : Set Ω) ≤ᵐ[P] (laterDominatesGrid (positiveArm B) d m : Set Ω) := by
-    filter_upwards [hT] with ω hTω hω
-    change x ≤ T ω at hω
-    let t : ℝ≥0 := ⟨T ω, by linarith⟩
-    have ht : (m : ℝ≥0) ≤ t := by exact_mod_cast (show (m : ℝ) ≤ T ω from
-      (Nat.floor_le (by linarith)).trans hω)
-    refine ⟨t, ht, ?_⟩
-    intro j
-    rw [← height_positive, ← height_positive, NNReal.coe_natCast]
-    exact hTω _
-  have hb : P.real (laterDominatesGrid (positiveArm B) d m) ≤
-      continuousTailConstant d * tailScale d m := by
-    simpa only [tailScale, decay, mul_div_assoc] using laterDominatesGrid_upper hB (floor_at_least_one hx) hd
-  refine (real_measure_mono_ae hM).trans (hb.trans ?_)
-  have h := mul_le_mul_of_nonneg_left (tailScale_floor_upper d hx) (continuousTailConstant_pos hd).le
-  simpa only [continuousUpper, mul_assoc] using h
-
 end GaussianWalkSurvival
 
 namespace GaussianWalkSurvival
@@ -2861,162 +2645,10 @@ open MeasureTheory ProbabilityTheory Set Real
 open OMA.S_mo_142880 (height)
 open scoped NNReal ENNReal
 
-private lemma tailScale_shift_le_of_le (d : ℝ) {w r y : ℝ} (hw : 0 ≤ w) (hr : 0 ≤ r)
-    (hy : w + r ≤ y) : tailScale d y ≤ decay d r * tailScale d w := by
-  have h := tailScale_shift_le d hw (show 0 ≤ y - w by linarith)
-  rw [show w + (y - w) = y by ring] at h
-  exact h.trans (mul_le_mul_of_nonneg_right (decay_antitone d (by linarith)) (tailScale_pos d hw).le)
-
-private lemma exists_decay_le {d U L : ℝ} (hd : 0 < d) (hU : 0 < U) (hL : 0 < L) :
-    ∃ r : ℝ, 0 ≤ r ∧ U * decay d r ≤ L := by
-  let r := 2 * (U / L) / d ^ 2
-  refine ⟨r, by unfold r; positivity, ?_⟩
-  have hfactor : d ^ 2 * r / 2 = U / L := by
-    unfold r
-    have hd0 : d ≠ 0 := hd.ne'
-    field_simp
-  have hle : U / L ≤ Real.exp (U / L) := by
-    linarith [Real.add_one_le_exp (U / L)]
-  have hmul := (div_le_iff₀ hL).mp hle
-  rw [decay, hfactor, Real.exp_neg, ← div_eq_mul_inv, div_le_iff₀ (Real.exp_pos _)]
-  linarith
-
-private lemma tailUpper_shift {d U L r w y : ℝ} (hU : 0 ≤ U) (hr : 0 ≤ r)
-    (hdecay : U * decay d r ≤ L) (hw : 0 ≤ w) (hy : w + r ≤ y) :
-    U * tailScale d y ≤ L * tailScale d w := calc
-  _ ≤ U * (decay d r * tailScale d w) :=
-    mul_le_mul_of_nonneg_left (tailScale_shift_le_of_le d hw hr hy) hU
-  _ = (U * decay d r) * tailScale d w := (mul_assoc ..).symm
-  _ ≤ _ := mul_le_mul_of_nonneg_right hdecay (tailScale_pos d hw).le
-
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
-
-/-- Upper and lower tail estimates at the same rate give a uniform additive shift. -/
-private lemma compare_from_tails {d U V L r : ℝ} (hU : 0 ≤ U) (hV : 0 ≤ V) (hr : 0 ≤ r)
-    (hUdecay : U * decay d r ≤ L) (hVdecay : V * decay d r ≤ L)
-    {D T : Ω → ℝ} (hDM : AEMeasurable D P) (hTM : AEMeasurable T P)
-    (hDR : ∀ y ≥ 1, P.real {ω | y ≤ D ω} ≤ U * tailScale d y)
-    (hTR : ∀ y ≥ 1, L * tailScale d y ≤ P.real {ω | y < T ω})
-    (hDL : ∀ y ≥ 1, L * tailScale d y ≤ P.real {ω | D ω ≤ -y})
-    (hTL : ∀ y ≥ 1, P.real {ω | T ω ≤ -y} ≤ V * tailScale d y)
-    (x : ℝ) : P {ω | x < D ω} ≤ P {ω | x < T ω + (2 * r + 2)} := by
-  let b := 2 * r + 2
-  change P {ω | x < D ω} ≤ P {ω | x < T ω + b}
-  have hShift : {ω | x < T ω + b} = {ω | x - b < T ω} := by
-    ext ω
-    change (x < T ω + b) ↔ x - b < T ω
-    exact sub_lt_iff_lt_add.symm
-  rw [hShift]
-  apply (ENNReal.toReal_le_toReal (measure_ne_top P _) (measure_ne_top P _)).mp
-  change P.real {ω | x < D ω} ≤ P.real {ω | x - b < T ω}
-  by_cases hx : x ≤ r + 1
-  · let w := max 1 (-x)
-    have hw : 1 ≤ w := le_max_left _ _
-    have hwx : -x ≤ w := le_max_right _ _
-    have hwy : w + r ≤ b - x := by
-      have h : w ≤ b - x - r := max_le (by dsimp [b]; linarith) (by dsimp [b]; linarith)
-      linarith
-    have hy : 1 ≤ b - x := by linarith
-    have hLeft : P.real {ω | T ω ≤ x - b} ≤ P.real {ω | D ω ≤ x} := calc
-      _ ≤ V * tailScale d (b - x) := by
-        simpa only [neg_sub] using hTL (b - x) hy
-      _ ≤ L * tailScale d w := tailUpper_shift hV hr hVdecay (by linarith) hwy
-      _ ≤ P.real {ω | D ω ≤ -w} := hDL w hw
-      _ ≤ _ := measureReal_mono (by
-        intro ω hω
-        change D ω ≤ -w at hω
-        change D ω ≤ x
-        linarith)
-    have hDc : ({ω | x < D ω} : Set Ω)ᶜ = {ω | D ω ≤ x} := by ext ω; simp
-    have hTc : ({ω | x - b < T ω} : Set Ω)ᶜ = {ω | T ω ≤ x - b} := by ext ω; simp
-    have hDn : NullMeasurableSet {ω | x < D ω} P :=
-      hDM.nullMeasurableSet_preimage measurableSet_Ioi
-    have hTn : NullMeasurableSet {ω | x - b < T ω} P :=
-      hTM.nullMeasurableSet_preimage measurableSet_Ioi
-    rw [← hDc, ← hTc, measureReal_compl₀ hTn, measureReal_compl₀ hDn] at hLeft
-    linarith
-  · let w := max 1 (x - b)
-    have hw : 1 ≤ w := le_max_left _ _
-    have hwx : x - b ≤ w := le_max_right _ _
-    have hwy : w + r ≤ x := by
-      have h : w ≤ x - r := max_le (by linarith) (by dsimp [b]; linarith)
-      linarith
-    have hy : 1 ≤ x := by linarith
-    calc
-      _ ≤ P.real {ω | x ≤ D ω} := measureReal_mono (by
-        intro ω hω
-        change x < D ω at hω
-        exact hω.le)
-      _ ≤ U * tailScale d x := hDR x hy
-      _ ≤ L * tailScale d w := tailUpper_shift hU hr hUdecay (by linarith) hwy
-      _ ≤ P.real {ω | w < T ω} := hTR w hw
-      _ ≤ _ := measureReal_mono (by
-        intro ω hω
-        change w < T ω at hω
-        exact lt_of_le_of_lt hwx hω)
 
 private lemma height_reflect (B : ℝ → Ω → ℝ) (d t : ℝ) (ω : Ω) :
     height (fun s => B (-s)) d t ω = height B d (-t) ω := by simp [height]
-
-theorem brownianArgmaxShift (d : ℝ) (hd : 0 < d) :
-    ∃ b : ℝ, ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
-        (B : ℝ → Ω → ℝ),
-      IsBrownianReal (positiveArm B) P → IsBrownianReal (negativeArm B) P →
-      IndepFun (fun ω t => positiveArm B t ω) (fun ω t => negativeArm B t ω) P →
-      ∀ (D : Ω → ℤ) (T : Ω → ℝ), AEMeasurable D P → AEMeasurable T P →
-      (∀ᵐ ω ∂P, ∀ n : ℤ, height B d n ω ≤ height B d (D ω) ω) →
-      (∀ᵐ ω ∂P, ∀ t : ℝ, height B d t ω ≤ height B d (T ω) ω) →
-      ∀ x : ℝ, P {ω | x < (D ω : ℝ)} ≤ P {ω | x < T ω + b} := by
-  let U := latticeUpper d
-  let V := continuousUpper d
-  let L := argmaxLower d
-  have hU : 0 < U := latticeUpper_pos hd
-  have hV : 0 < V := continuousUpper_pos hd
-  have hL : 0 < L := argmaxLower_pos hd
-  obtain ⟨r, hr, hdecay⟩ := exists_decay_le hd (add_pos hU hV) hL
-  refine ⟨2 * r + 2, ?_⟩
-  intro Ω mΩ P hP B hB hC hBC D T hDM hTM hD hT x
-  have hDR : ∀ y ≥ 1, P.real {ω | y ≤ (D ω : ℝ)} ≤ U * tailScale d y :=
-    fun _ hy => lattice_argmax_right_upper hB.toIsPreBrownianReal hd hy hD
-  have hTR : ∀ y ≥ 1, L * tailScale d y ≤ P.real {ω | y < T ω} :=
-    fun _ hy => continuous_argmax_right_lower hB hC hBC hd hy hT
-  let Br (s : ℝ) := B (-s)
-  have hBrev : IsBrownianReal (positiveArm Br) P := hC
-  have hCrev : IsBrownianReal (negativeArm Br) P := by
-    change IsBrownianReal (fun t : ℝ≥0 => B (- -(t : ℝ))) P
-    simpa only [neg_neg] using hB
-  have hBCrev : IndepFun (fun ω t => positiveArm Br t ω) (fun ω t => negativeArm Br t ω) P := by
-    simpa only [Br, positiveArm, negativeArm, neg_neg] using hBC.symm
-  have hDrev : ∀ᵐ ω ∂P, ∀ n : ℤ, height Br d n ω ≤ height Br d (-D ω : ℤ) ω := by
-    filter_upwards [hD] with ω hω n
-    simpa only [Br, height_reflect, Int.cast_neg, neg_neg] using hω (-n)
-  have hTrev : ∀ᵐ ω ∂P, ∀ t : ℝ, height Br d t ω ≤ height Br d (-T ω) ω := by
-    filter_upwards [hT] with ω hω t
-    simpa only [Br, height_reflect, neg_neg] using hω (-t)
-  have hDL : ∀ y ≥ 1, L * tailScale d y ≤ P.real {ω | (D ω : ℝ) ≤ -y} := by
-    intro y hy
-    refine (lattice_argmax_right_lower hBrev hCrev hBCrev hd hy
-      (D := fun ω => -D ω) hDrev).trans (measureReal_mono ?_)
-    intro ω hω
-    change y < ((-D ω : ℤ) : ℝ) at hω
-    rw [Int.cast_neg] at hω
-    change (D ω : ℝ) ≤ -y
-    linarith
-  have hTL : ∀ y ≥ 1, P.real {ω | T ω ≤ -y} ≤ V * tailScale d y := by
-    intro y hy
-    refine (measureReal_mono ?_).trans
-      (continuous_argmax_right_upper hBrev hd hy (T := fun ω => -T ω) hTrev)
-    intro ω hω
-    change T ω ≤ -y at hω
-    change y ≤ -T ω
-    linarith
-  have hUdecay : U * decay d r ≤ L :=
-    (mul_le_mul_of_nonneg_right (by linarith : U ≤ U + V) (decay_pos _ _).le).trans hdecay
-  have hVdecay : V * decay d r ≤ L :=
-    (mul_le_mul_of_nonneg_right (by linarith : V ≤ U + V) (decay_pos _ _).le).trans hdecay
-  have hCast : Measurable (fun n : ℤ => (n : ℝ)) := measurable_of_countable _
-  have hDC : AEMeasurable (fun ω => (D ω : ℝ)) P := hCast.comp_aemeasurable hDM
-  exact compare_from_tails hU.le hV.le hr hUdecay hVdecay hDC hTM hDR hTR hDL hTL x
 
 end GaussianWalkSurvival
 

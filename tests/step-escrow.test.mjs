@@ -127,3 +127,21 @@ test("the leaderboard, the solved list and the profile apply the escrow to the d
   const rows = [boardRow("honest", 40, 1)];
   assert.equal(mergeBoard(rows, undefined, [solvedRow("Somewhere", "honest", 40, 4)], undefined, [], clean), rows);
 });
+
+test("missing hypothesis counts replay exactly like explicit counts, scanning the database once", () => {
+  let scans = 0;
+  const db = new class extends Map {
+    values() { scans++; return super.values(); }
+  }();
+  const ids = ["Demo.R1", "Demo.R2", "Demo.R3"];
+  for (const rid of ids) for (let k = 1; k <= 2; k++) db.set(rid + ".H" + k, { points: 19, reduction: rid });
+  const proofs = [proof(11, "Demo.R1.H1", "bob"), proof(12, "Demo.R1.H2", "carol"), proof(13, "Demo.R2.H1", "bob")];
+  const replayWith = (hyps) => computeWorld([...ids.map((rid, i) => entry(i + 1, "reductions/" + rid + ".lean", "alice", "proof", hyps)), ...proofs], lookup, db, "example/demo", FROM);
+  const expected = replayWith(2);
+  assert.equal(scans, 0);
+  const actual = replayWith(null);
+  assert.equal(scans, 1);
+  assert.equal(actual.escrowTable().length, 3);
+  assert.deepEqual(actual.escrowTable(), expected.escrowTable());
+  for (const key of ["credits", "byHandle", "firsts", "events", "ids"]) assert.deepEqual(actual[key], expected[key]);
+});

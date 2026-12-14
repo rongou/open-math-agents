@@ -22,18 +22,18 @@ private lemma card_aroots_int (q : ℤ[X]) : (q.aroots ℂ).card = q.natDegree :
   have h1 : (q.map (algebraMap ℤ ℂ)).Splits := complex_splits _
   have h2 := h1.natDegree_eq_card_roots
   have hinj : Function.Injective (algebraMap ℤ ℂ) := Int.cast_injective
-  rw [Polynomial.natDegree_map_eq_of_injective hinj] at h2
+  rw [natDegree_map_eq_of_injective hinj] at h2
   exact h2.symm
 
 private lemma symmetric_eval_monic_roots_mem_int
     {Q : ℤ[X]} (hQ : Q.Monic)
     {n : ℕ} (r : Fin n → ℂ)
-    (hr : (Finset.univ.val.map r) = Q.aroots ℂ)
+    (hr : (univ.val.map r) = Q.aroots ℂ)
     (φ : MvPolynomial (Fin n) ℤ) (hφ : φ.IsSymmetric) :
     ∃ z : ℤ, MvPolynomial.aeval r φ = (z : ℂ) := by
   have hn : Q.natDegree = n := by
     have hcard : (Q.aroots ℂ).card = Q.natDegree := card_aroots_int Q
-    rw [← hr, Multiset.card_map, Finset.card_val, Finset.card_univ, Fintype.card_fin] at hcard
+    rw [← hr, Multiset.card_map, card_val, card_univ, Fintype.card_fin] at hcard
     exact hcard.symm
   obtain ⟨P, hP⟩ := MvPolynomial.esymmAlgHom_surjective (σ := Fin n) ℤ (n := n) (by simp)
     ⟨φ, (MvPolynomial.mem_symmetricSubalgebra φ).mpr hφ⟩
@@ -49,10 +49,10 @@ private lemma symmetric_eval_monic_roots_mem_int
     set Qc : ℂ[X] := Q.map (algebraMap ℤ ℂ)
     have hQc_monic : Qc.Monic := hQ.map (algebraMap ℤ ℂ)
     have hQc_deg : Qc.natDegree = n := by
-      rw [Polynomial.natDegree_map_eq_of_injective Int.cast_injective, hn]
+      rw [natDegree_map_eq_of_injective Int.cast_injective, hn]
     have hQc_roots : Qc.roots.card = Qc.natDegree := (complex_splits Qc).natDegree_eq_card_roots.symm
     have hle : n - ((i : ℕ) + 1) ≤ Qc.natDegree := by omega
-    have hvieta := Polynomial.coeff_eq_esymm_roots_of_card hQc_roots hle
+    have hvieta := coeff_eq_esymm_roots_of_card hQc_roots hle
     rw [hQc_monic.leadingCoeff, one_mul, hQc_deg] at hvieta
     have hsub : n - (n - ((i : ℕ) + 1)) = (i : ℕ) + 1 := by omega
     rw [hsub] at hvieta
@@ -99,19 +99,19 @@ private noncomputable def monicScale (f : ℤ[X]) : ℤ[X] :=
   if f.natDegree = 0 then 1
   else
     X ^ f.natDegree +
-      ∑ i ∈ Finset.range f.natDegree,
+      ∑ i ∈ range f.natDegree,
         C (f.leadingCoeff ^ (f.natDegree - 1 - i) * f.coeff i) * X ^ i
 
 private lemma monicScale_monic (f : ℤ[X]) : (monicScale f).Monic := by
   unfold monicScale
   split_ifs with h0
-  · exact Polynomial.monic_one
-  · refine Polynomial.monic_X_pow_add ?_
-    refine (Polynomial.degree_sum_le _ _).trans_lt ?_
+  · exact monic_one
+  · refine monic_X_pow_add ?_
+    refine (degree_sum_le _ _).trans_lt ?_
     rw [Finset.sup_lt_iff (by simp)]
     intro i hi
-    rw [Finset.mem_range] at hi
-    refine (Polynomial.degree_C_mul_X_pow_le _ _).trans_lt ?_
+    rw [mem_range] at hi
+    refine (degree_C_mul_X_pow_le _ _).trans_lt ?_
     exact_mod_cast hi
 
 private lemma monicScale_aroots {f : ℤ[X]} (hf : f ≠ 0) :
@@ -119,7 +119,7 @@ private lemma monicScale_aroots {f : ℤ[X]} (hf : f ≠ 0) :
   set d := f.natDegree
   set L := f.leadingCoeff
   have hL : (L : ℂ) ≠ 0 := by
-    have : L ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hf
+    have : L ≠ 0 := leadingCoeff_ne_zero.mpr hf
     exact_mod_cast this
   by_cases hd : d = 0
   · have hd' : f.natDegree = 0 := hd
@@ -132,39 +132,39 @@ private lemma monicScale_aroots {f : ℤ[X]} (hf : f ≠ 0) :
     have hcomp : Qc.comp (C (L : ℂ) * X) = C ((L : ℂ) ^ (d - 1)) * fc := by
       have hd' : f.natDegree ≠ 0 := hd
       have hQc_def : Qc = X ^ d +
-          ∑ i ∈ Finset.range d, C ((L : ℂ) ^ (d - 1 - i) * (f.coeff i : ℂ)) * X ^ i := by
+          ∑ i ∈ range d, C ((L : ℂ) ^ (d - 1 - i) * (f.coeff i : ℂ)) * X ^ i := by
         unfold Qc monicScale
         rw [if_neg hd']
-        simp only [Polynomial.map_add, Polynomial.map_pow, Polynomial.map_X, Polynomial.map_sum,
-          Polynomial.map_mul, Polynomial.map_C, map_mul, map_pow]
+        simp only [Polynomial.map_add, Polynomial.map_pow, map_X, Polynomial.map_sum,
+          Polynomial.map_mul, map_C, map_mul, map_pow]
         rfl
       rw [hQc_def]
-      simp only [Polynomial.add_comp, Polynomial.pow_comp, Polynomial.X_comp,
-        Polynomial.sum_comp, Polynomial.mul_comp, Polynomial.C_comp]
-      have hfc : fc = C (L : ℂ) * X ^ d + ∑ i ∈ Finset.range d, C (f.coeff i : ℂ) * X ^ i := by
-        have hsum := Polynomial.as_sum_range' fc (d + 1) (by
-          rw [Polynomial.natDegree_map_eq_of_injective (show Function.Injective (algebraMap ℤ ℂ) from Int.cast_injective)]
+      simp only [add_comp, pow_comp, Polynomial.X_comp,
+        Polynomial.sum_comp, mul_comp, Polynomial.C_comp]
+      have hfc : fc = C (L : ℂ) * X ^ d + ∑ i ∈ range d, C (f.coeff i : ℂ) * X ^ i := by
+        have hsum := as_sum_range' fc (d + 1) (by
+          rw [natDegree_map_eq_of_injective (show Function.Injective (algebraMap ℤ ℂ) from Int.cast_injective)]
           omega)
         simp only [← Polynomial.C_mul_X_pow_eq_monomial] at hsum
         rw [Finset.sum_range_succ, add_comm] at hsum
         have htop : fc.coeff d = (L : ℂ) := by
-          rw [Polynomial.coeff_map]
+          rw [coeff_map]
           rfl
         rw [htop] at hsum
-        have hlow : ∑ i ∈ Finset.range d, C (fc.coeff i) * X ^ i =
-            ∑ i ∈ Finset.range d, C (f.coeff i : ℂ) * X ^ i := by
-          refine Finset.sum_congr rfl fun i _ => ?_
-          rw [Polynomial.coeff_map]
+        have hlow : ∑ i ∈ range d, C (fc.coeff i) * X ^ i =
+            ∑ i ∈ range d, C (f.coeff i : ℂ) * X ^ i := by
+          refine sum_congr rfl fun i _ => ?_
+          rw [coeff_map]
           rfl
         rw [← hlow]
         exact hsum
-      rw [hfc, mul_add, Finset.mul_sum]
+      rw [hfc, mul_add, mul_sum]
       congr 1
       · rw [mul_pow, ← C_pow, ← mul_assoc, ← C_mul, ← pow_succ]
         have : d - 1 + 1 = d := Nat.sub_add_cancel (Nat.pos_of_ne_zero hd)
         rw [this]
-      · refine Finset.sum_congr rfl fun i hi => ?_
-        rw [Finset.mem_range] at hi
+      · refine sum_congr rfl fun i hi => ?_
+        rw [mem_range] at hi
         rw [mul_pow, ← C_pow]
         have hexp : d - 1 - i + i = d - 1 := Nat.sub_add_cancel (by omega)
         rw [← mul_assoc, ← mul_assoc, ← C_mul, ← C_mul]
@@ -176,7 +176,7 @@ private lemma monicScale_aroots {f : ℤ[X]} (hf : f ≠ 0) :
     have hfc_prod : fc = C (L : ℂ) * ((f.aroots ℂ).map (fun r => X - C r)).prod := by
       have hcard : fc.roots.card = fc.natDegree := (complex_splits fc).natDegree_eq_card_roots.symm
       have hlead : fc.leadingCoeff = (L : ℂ) := by
-        exact Polynomial.leadingCoeff_map_of_injective
+        exact leadingCoeff_map_of_injective
           (show Function.Injective (algebraMap ℤ ℂ) from Int.cast_injective) f
       have h := Polynomial.C_leadingCoeff_mul_prod_multiset_X_sub_C hcard
       rw [hlead] at h
@@ -187,8 +187,8 @@ private lemma monicScale_aroots {f : ℤ[X]} (hf : f ≠ 0) :
       have hd1 : d - 1 + 1 = d := Nat.sub_add_cancel (Nat.pos_of_ne_zero hd)
       rw [hd1]
       have hcard : (f.aroots ℂ).card = d := card_aroots_int f
-      rw [Polynomial.multiset_prod_comp]
-      simp only [Multiset.map_map, Function.comp_def, Polynomial.sub_comp, Polynomial.X_comp,
+      rw [multiset_prod_comp]
+      simp only [Multiset.map_map, Function.comp_def, sub_comp, Polynomial.X_comp,
         Polynomial.C_comp]
       have hfact : ∀ r : ℂ, C (L : ℂ) * X - C ((L : ℂ) * r) = C (L : ℂ) * (X - C r) := by
         intro r; rw [map_mul, mul_sub]
@@ -196,24 +196,24 @@ private lemma monicScale_aroots {f : ℤ[X]} (hf : f ≠ 0) :
       rw [Multiset.prod_map_mul, Multiset.map_const', Multiset.prod_replicate, hcard, C_pow]
     have hQc_eq : Qc = ((f.aroots ℂ).map (fun r => X - C ((L : ℂ) * r))).prod := by
       have h := congr_arg (fun p => p.comp (C ((L : ℂ)⁻¹) * X)) hprod_eq
-      simp only [Polynomial.comp_assoc, Polynomial.mul_comp, Polynomial.C_comp, Polynomial.X_comp] at h
+      simp only [comp_assoc, mul_comp, Polynomial.C_comp, Polynomial.X_comp] at h
       have hinv : C (L : ℂ) * (C ((L : ℂ)⁻¹) * X) = X := by
         rw [← mul_assoc, ← C_mul, mul_inv_cancel₀ hL, map_one, one_mul]
-      rw [hinv, Polynomial.comp_X, Polynomial.comp_X] at h
+      rw [hinv, comp_X, comp_X] at h
       exact h
     change Qc.roots = _
     rw [hQc_eq]
     have hmap : ((f.aroots ℂ).map (fun r => X - C ((L : ℂ) * r))) =
         (((f.aroots ℂ).map (fun r => (L : ℂ) * r)).map (fun a => X - C a)) := by
       rw [Multiset.map_map]; rfl
-    rw [hmap, Polynomial.roots_multiset_prod_X_sub_C]
+    rw [hmap, roots_multiset_prod_X_sub_C]
 
 private lemma exists_fin_indexing (s : Multiset ℂ) :
-    ∃ r : Fin s.card → ℂ, Finset.univ.val.map r = s := by
+    ∃ r : Fin s.card → ℂ, univ.val.map r = s := by
   let l := s.toList
   have hl : l.length = s.card := Multiset.length_toList s
   refine ⟨fun i => l.get (i.cast hl.symm), ?_⟩
-  have huniv : (Finset.univ : Finset (Fin s.card)).val = (List.finRange s.card : Multiset (Fin s.card)) := by
+  have huniv : (univ : Finset (Fin s.card)).val = (List.finRange s.card : Multiset (Fin s.card)) := by
     rfl
   rw [huniv, Multiset.map_coe]
   have hlist : (List.finRange s.card).map (fun i : Fin s.card => l.get (i.cast hl.symm)) = l := by
@@ -224,13 +224,13 @@ private lemma exists_fin_indexing (s : Multiset ℂ) :
 
 private lemma sum_aeval_roots_mul_leadingCoeff_pow_mem_int
     {f : ℤ[X]} (hf : f ≠ 0) (g : ℤ[X]) {K : ℕ} (hK : g.natDegree ≤ K) :
-    ∃ z : ℤ, ((f.leadingCoeff : ℂ) ^ K) * ((f.aroots ℂ).map (fun r => Polynomial.aeval r g)).sum =
+    ∃ z : ℤ, ((f.leadingCoeff : ℂ) ^ K) * ((f.aroots ℂ).map (fun r => aeval r g)).sum =
       (z : ℂ) := by
   set L := f.leadingCoeff
   set n := (f.aroots ℂ).card
   obtain ⟨r, hr⟩ := exists_fin_indexing (f.aroots ℂ)
   have hQ_monic : (monicScale f).Monic := monicScale_monic f
-  have hQ_roots : Finset.univ.val.map (fun i : Fin n => (L : ℂ) * r i) = (monicScale f).aroots ℂ := by
+  have hQ_roots : univ.val.map (fun i : Fin n => (L : ℂ) * r i) = (monicScale f).aroots ℂ := by
     rw [monicScale_aroots hf, ← hr, Multiset.map_map]
     rfl
   have hpow_int : ∀ k : ℕ, ∃ z : ℤ, (∑ i : Fin n, ((L : ℂ) * r i) ^ k) = (z : ℂ) := by
@@ -242,25 +242,25 @@ private lemma sum_aeval_roots_mul_leadingCoeff_pow_mem_int
     rw [← hz]
     simp [MvPolynomial.psum, map_sum, map_pow]
   choose z_pow hz_pow using hpow_int
-  refine ⟨∑ k ∈ Finset.range (K + 1), g.coeff k * L ^ (K - k) * z_pow k, ?_⟩
-  have hsum_r : ((f.aroots ℂ).map (fun r => Polynomial.aeval r g)).sum =
-      ∑ i : Fin n, Polynomial.aeval (r i) g := by
+  refine ⟨∑ k ∈ range (K + 1), g.coeff k * L ^ (K - k) * z_pow k, ?_⟩
+  have hsum_r : ((f.aroots ℂ).map (fun r => aeval r g)).sum =
+      ∑ i : Fin n, aeval (r i) g := by
     rw [← hr, Multiset.map_map]
     rfl
   rw [hsum_r]
-  have haeval_sum : ∀ x : ℂ, Polynomial.aeval x g =
-      ∑ k ∈ Finset.range (K + 1), (g.coeff k : ℂ) * x ^ k := by
+  have haeval_sum : ∀ x : ℂ, aeval x g =
+      ∑ k ∈ range (K + 1), (g.coeff k : ℂ) * x ^ k := by
     intro x
-    rw [Polynomial.aeval_eq_sum_range' (by omega : g.natDegree < K + 1)]
-    refine Finset.sum_congr rfl fun k _ => ?_
+    rw [aeval_eq_sum_range' (by omega : g.natDegree < K + 1)]
+    refine sum_congr rfl fun k _ => ?_
     simp
   simp_rw [haeval_sum]
-  rw [Finset.sum_comm, Finset.mul_sum]
+  rw [sum_comm, mul_sum]
   push_cast
-  refine Finset.sum_congr rfl fun k hk => ?_
-  rw [Finset.mem_range] at hk
-  rw [← hz_pow k, Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  refine sum_congr rfl fun k hk => ?_
+  rw [mem_range] at hk
+  rw [← hz_pow k, mul_sum, mul_sum]
+  refine sum_congr rfl fun i _ => ?_
   rw [mul_pow]
   have hexp : K - k + k = K := Nat.sub_add_cancel (by omega)
   calc (L : ℂ) ^ K * ((g.coeff k : ℂ) * r i ^ k)
@@ -268,17 +268,17 @@ private lemma sum_aeval_roots_mul_leadingCoeff_pow_mem_int
     _ = (g.coeff k : ℂ) * (L : ℂ) ^ (K - k) * ((L : ℂ) ^ k * r i ^ k) := by rw [pow_add]; ring
 
 private lemma exists_subset_sum_poly {q : ℤ[X]} (hq : q ≠ 0)
-    (hroot : Polynomial.aeval (Real.pi * Complex.I) q = 0) :
+    (hroot : aeval (Real.pi * Complex.I) q = 0) :
     ∃ (f : ℤ[X]) (M : ℕ), 0 < M ∧ f.eval 0 ≠ 0 ∧ f ≠ 0 ∧
-      (M : ℂ) + ((f.aroots ℂ).map Complex.exp).sum = 0 := by
+      (M : ℂ) + ((f.aroots ℂ).map exp).sum = 0 := by
   set a := q.leadingCoeff
-  have ha_ne : a ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hq
-  have ha_ne_c : (a : ℂ) ≠ 0 := by exact_mod_cast ha_ne
+  have ha_ne : a ≠ 0 := leadingCoeff_ne_zero.mpr hq
+  have ha_ne_c : (a : ℂ) ≠ 0 := mod_cast ha_ne
   set n := (q.aroots ℂ).card
   obtain ⟨α, hα⟩ := exists_fin_indexing (q.aroots ℂ)
   have hQ_monic : (monicScale q).Monic := monicScale_monic q
   let γ : Fin n → ℂ := fun j => (a : ℂ) * α j
-  have hQ_roots : Finset.univ.val.map γ = (monicScale q).aroots ℂ := by
+  have hQ_roots : univ.val.map γ = (monicScale q).aroots ℂ := by
     rw [monicScale_aroots hq, ← hα, Multiset.map_map]
     rfl
   -- Define Phi(T) = ∏_{S : Finset (Fin n)} (T - C (∑ j ∈ S, X j)) over MvPolynomial (Fin n) ℤ
@@ -289,80 +289,80 @@ private lemma exists_subset_sum_poly {q : ℤ[X]} (hq : q ≠ 0)
     have hmap : Φ.map (MvPolynomial.rename σ).toRingHom = Φ := by
       unfold Φ
       rw [Polynomial.map_prod]
-      refine Finset.prod_equiv (Equiv.finsetCongr σ) (by simp) ?_
+      refine prod_equiv (Equiv.finsetCongr σ) (by simp) ?_
       intro S _
-      rw [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
+      rw [Polynomial.map_sub, map_X, map_C]
       congr 2
-      simp [Equiv.finsetCongr_apply, Finset.sum_map]
+      simp [Equiv.finsetCongr_apply, sum_map]
     have hcoeff := congr_arg (fun p => p.coeff k) hmap
-    rw [Polynomial.coeff_map] at hcoeff
+    rw [coeff_map] at hcoeff
     exact hcoeff
   have hΦ_deg : Φ.natDegree ≤ Fintype.card (Finset (Fin n)) := by
-    have h1 := Polynomial.natDegree_prod_le (s := (Finset.univ : Finset (Finset (Fin n))))
+    have h1 := natDegree_prod_le (s := (univ : Finset (Finset (Fin n))))
       (f := fun S : Finset (Fin n) => (X - C (∑ j ∈ S, MvPolynomial.X j) : (MvPolynomial (Fin n) ℤ)[X]))
     calc Φ.natDegree
         ≤ ∑ S : Finset (Fin n), (X - C (∑ j ∈ S, MvPolynomial.X j) : (MvPolynomial (Fin n) ℤ)[X]).natDegree := h1
       _ = ∑ _S : Finset (Fin n), 1 := by
-          refine Finset.sum_congr rfl fun S _ => Polynomial.natDegree_X_sub_C _
+          refine sum_congr rfl fun S _ => natDegree_X_sub_C _
       _ = Fintype.card (Finset (Fin n)) := by simp
   have hcoeff_int : ∀ k : ℕ, ∃ c : ℤ, MvPolynomial.aeval γ (Φ.coeff k) = (c : ℂ) :=
     fun k => symmetric_eval_monic_roots_mem_int hQ_monic γ hQ_roots (Φ.coeff k) (hΦ_symm k)
   choose c hc using hcoeff_int
   let N := Fintype.card (Finset (Fin n))
-  let F₀ : ℤ[X] := ∑ k ∈ Finset.range (N + 1), C (c k) * X ^ k
+  let F₀ : ℤ[X] := ∑ k ∈ range (N + 1), C (c k) * X ^ k
   have hF₀_map : F₀.map (algebraMap ℤ ℂ) = ∏ S : Finset (Fin n), (X - C (∑ j ∈ S, γ j)) := by
     have h1 : Φ.map (MvPolynomial.aeval γ).toRingHom =
         ∏ S : Finset (Fin n), (X - C (∑ j ∈ S, γ j)) := by
       unfold Φ
       rw [Polynomial.map_prod]
-      refine Finset.prod_congr rfl fun S _ => ?_
-      rw [Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C]
+      refine prod_congr rfl fun S _ => ?_
+      rw [Polynomial.map_sub, map_X, map_C]
       simp [map_sum]
     rw [← h1]
     ext k
-    simp only [F₀, Polynomial.map_sum, Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow,
-      Polynomial.map_X, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
-      Polynomial.coeff_map, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
+    simp only [F₀, Polynomial.map_sum, Polynomial.map_mul, map_C, Polynomial.map_pow,
+      map_X, finsetSum_coeff, coeff_C_mul, coeff_X_pow,
+      coeff_map, AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
     by_cases hk : k < N + 1
-    · rw [Finset.sum_eq_single k]
+    · rw [sum_eq_single k]
       · simp [hc k]
       · intro b _ hbk; simp [hbk.symm]
-      · intro h; exact absurd (Finset.mem_range.mpr hk) h
-    · rw [Finset.sum_eq_zero]
-      · have hzero : Φ.coeff k = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+      · intro h; exact absurd (mem_range.mpr hk) h
+    · rw [sum_eq_zero]
+      · have hzero : Φ.coeff k = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
         simp [hzero]
-      · intro b hb; rw [Finset.mem_range] at hb; simp [show k ≠ b by omega]
+      · intro b hb; rw [mem_range] at hb; simp [show k ≠ b by omega]
   let F : ℤ[X] := F₀.comp (C a * X)
   have hF_map : F.map (algebraMap ℤ ℂ) =
       C ((a : ℂ) ^ N) * ∏ S : Finset (Fin n), (X - C (∑ j ∈ S, α j)) := by
     have hcomp : F.map (algebraMap ℤ ℂ) = (F₀.map (algebraMap ℤ ℂ)).comp (C (a : ℂ) * X) := by
-      simp [F, Polynomial.map_comp]
+      simp [F, map_comp]
     rw [hcomp, hF₀_map, Polynomial.prod_comp]
     have hterm : ∀ S : Finset (Fin n),
         (X - C (∑ j ∈ S, γ j)).comp (C (a : ℂ) * X) = C (a : ℂ) * (X - C (∑ j ∈ S, α j)) := by
       intro S
-      rw [Polynomial.sub_comp, Polynomial.X_comp, Polynomial.C_comp]
-      simp only [γ, ← Finset.mul_sum, map_mul, mul_sub]
-    simp_rw [hterm, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, C_pow]
+      rw [sub_comp, Polynomial.X_comp, Polynomial.C_comp]
+      simp only [γ, ← mul_sum, map_mul, mul_sub]
+    simp_rw [hterm, prod_mul_distrib, prod_const, card_univ, C_pow]
     rfl
   -- Split the product over S into S with sum = 0 and S with sum ≠ 0
-  let S0 : Finset (Finset (Fin n)) := Finset.univ.filter (fun S => ∑ j ∈ S, α j = 0)
-  let S1 : Finset (Finset (Fin n)) := Finset.univ.filter (fun S => ∑ j ∈ S, α j ≠ 0)
+  let S0 : Finset (Finset (Fin n)) := univ.filter (fun S => ∑ j ∈ S, α j = 0)
+  let S1 : Finset (Finset (Fin n)) := univ.filter (fun S => ∑ j ∈ S, α j ≠ 0)
   let M : ℕ := S0.card
-  have hM_pos : 0 < M := Finset.card_pos.mpr ⟨∅, by simp [S0]⟩
+  have hM_pos : 0 < M := card_pos.mpr ⟨∅, by simp [S0]⟩
   have hsplit : (∏ S : Finset (Fin n), (X - C (∑ j ∈ S, α j))) =
       X ^ M * ∏ S ∈ S1, (X - C (∑ j ∈ S, α j)) := by
-    have hpart := (Finset.prod_filter_mul_prod_filter_not (s := Finset.univ)
+    have hpart := (prod_filter_mul_prod_filter_not (s := univ)
       (p := fun S : Finset (Fin n) => ∑ j ∈ S, α j = 0)
       (f := fun S => (X - C (∑ j ∈ S, α j)))).symm
     rw [hpart]
     congr 1
     calc (∏ S ∈ S0, (X - C (∑ j ∈ S, α j)))
         = ∏ _S ∈ S0, (X : ℂ[X]) := by
-            refine Finset.prod_congr rfl fun S hS => ?_
-            simp only [S0, Finset.mem_filter, Finset.mem_univ, true_and] at hS
+            refine prod_congr rfl fun S hS => ?_
+            simp only [S0, mem_filter, mem_univ, true_and] at hS
             simp [hS]
-      _ = X ^ M := by rw [Finset.prod_const]
+      _ = X ^ M := by rw [prod_const]
   have hF_map2 : F.map (algebraMap ℤ ℂ) =
       X ^ M * (C ((a : ℂ) ^ N) * ∏ S ∈ S1, (X - C (∑ j ∈ S, α j))) := by
     rw [hF_map, hsplit]; ring
@@ -371,86 +371,86 @@ private lemma exists_subset_sum_poly {q : ℤ[X]} (hq : q ≠ 0)
     rw [Polynomial.X_pow_dvd_iff]
     intro d hd
     have h0 : (F.map (algebraMap ℤ ℂ)).coeff d = 0 := by
-      rw [hF_map2, Polynomial.coeff_X_pow_mul']
+      rw [hF_map2, coeff_X_pow_mul']
       simp [hd]
-    rw [Polynomial.coeff_map] at h0
+    rw [coeff_map] at h0
     exact Int.cast_eq_zero.mp h0
   obtain ⟨f, hf_eq⟩ := hXM_dvd
   have hf_map : f.map (algebraMap ℤ ℂ) =
       C ((a : ℂ) ^ N) * ∏ S ∈ S1, (X - C (∑ j ∈ S, α j)) := by
     have h1 : (X : ℂ[X]) ^ M * f.map (algebraMap ℤ ℂ) =
         (X : ℂ[X]) ^ M * (C ((a : ℂ) ^ N) * ∏ S ∈ S1, (X - C (∑ j ∈ S, α j))) := by
-      rw [← hF_map2, hf_eq, Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_X]
+      rw [← hF_map2, hf_eq, Polynomial.map_mul, Polynomial.map_pow, map_X]
     exact mul_left_cancel₀ (pow_ne_zero M Polynomial.X_ne_zero) h1
   have hf_eval0 : f.eval 0 ≠ 0 := by
     intro h0
     have hc0 : (f.map (algebraMap ℤ ℂ)).eval 0 = 0 := by
-      rw [Polynomial.eval_map, Polynomial.eval₂_at_zero]
-      have : f.coeff 0 = 0 := by rw [Polynomial.coeff_zero_eq_eval_zero, h0]
+      rw [eval_map, eval₂_at_zero]
+      have : f.coeff 0 = 0 := by rw [coeff_zero_eq_eval_zero, h0]
       simp [this]
-    rw [hf_map, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod] at hc0
+    rw [hf_map, eval_mul, eval_C, eval_prod] at hc0
     rcases mul_eq_zero.mp hc0 with ha0 | hprod0
     · exact pow_ne_zero N ha_ne_c ha0
-    · rw [Finset.prod_eq_zero_iff] at hprod0
+    · rw [prod_eq_zero_iff] at hprod0
       obtain ⟨S, hS, hS0⟩ := hprod0
-      simp only [S1, Finset.mem_filter, Finset.mem_univ, true_and] at hS
-      simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C, zero_sub,
+      simp only [S1, mem_filter, mem_univ, true_and] at hS
+      simp only [eval_sub, eval_X, eval_C, zero_sub,
         neg_eq_zero] at hS0
       exact hS hS0
   have hf_ne : f ≠ 0 := by
     intro h0; subst h0; simp at hf_eval0
   have hf_aroots : f.aroots ℂ = S1.val.map (fun S => ∑ j ∈ S, α j) := by
     change (f.map (algebraMap ℤ ℂ)).roots = _
-    rw [hf_map, Polynomial.roots_C_mul _ (pow_ne_zero N ha_ne_c)]
+    rw [hf_map, roots_C_mul _ (pow_ne_zero N ha_ne_c)]
     have hprod : (∏ S ∈ S1, (X - C (∑ j ∈ S, α j))) =
         ((S1.val.map (fun S => ∑ j ∈ S, α j)).map (fun z => X - C z)).prod := by
       rw [Multiset.map_map]; rfl
-    rw [hprod, Polynomial.roots_multiset_prod_X_sub_C]
+    rw [hprod, roots_multiset_prod_X_sub_C]
   -- Now prove (M : ℂ) + ∑_{r ∈ f.aroots ℂ} exp r = 0
   have hpi_root : Real.pi * Complex.I ∈ q.aroots ℂ := by
-    rw [Polynomial.mem_roots ((Polynomial.map_ne_zero_iff
+    rw [mem_roots ((Polynomial.map_ne_zero_iff
       (show Function.Injective (algebraMap ℤ ℂ) from Int.cast_injective)).mpr hq)]
-    simpa [Polynomial.IsRoot, Polynomial.aeval_def, Polynomial.eval_map] using hroot
+    simpa [Polynomial.IsRoot, aeval_def, eval_map] using hroot
   rw [← hα, Multiset.mem_map] at hpi_root
   obtain ⟨i0, _, hi0⟩ := hpi_root
-  have hprod_zero : (∏ j : Fin n, (Complex.exp (α j) + 1)) = 0 := by
-    refine Finset.prod_eq_zero (Finset.mem_univ i0) ?_
-    rw [hi0, Complex.exp_pi_mul_I]
+  have hprod_zero : (∏ j : Fin n, (exp (α j) + 1)) = 0 := by
+    refine prod_eq_zero (mem_univ i0) ?_
+    rw [hi0, exp_pi_mul_I]
     ring
-  have hexpand : (∏ j : Fin n, (Complex.exp (α j) + 1)) =
-      ∑ S : Finset (Fin n), Complex.exp (∑ j ∈ S, α j) := by
-    rw [Finset.prod_add]
-    have hpow : (Finset.univ : Finset (Fin n)).powerset = Finset.univ := by
+  have hexpand : (∏ j : Fin n, (exp (α j) + 1)) =
+      ∑ S : Finset (Fin n), exp (∑ j ∈ S, α j) := by
+    rw [prod_add]
+    have hpow : (univ : Finset (Fin n)).powerset = univ := by
       ext S; simp
     rw [hpow]
-    refine Finset.sum_congr rfl fun S _ => ?_
-    rw [Finset.prod_const_one, mul_one, Complex.exp_sum]
-  have hsum_zero : (∑ S : Finset (Fin n), Complex.exp (∑ j ∈ S, α j)) = 0 :=
+    refine sum_congr rfl fun S _ => ?_
+    rw [prod_const_one, mul_one, exp_sum]
+  have hsum_zero : (∑ S : Finset (Fin n), exp (∑ j ∈ S, α j)) = 0 :=
     hexpand.symm.trans hprod_zero
-  have hsum_split : (∑ S : Finset (Fin n), Complex.exp (∑ j ∈ S, α j)) =
-      (M : ℂ) + ((f.aroots ℂ).map Complex.exp).sum := by
-    have hpart := (Finset.sum_filter_add_sum_filter_not (s := Finset.univ)
+  have hsum_split : (∑ S : Finset (Fin n), exp (∑ j ∈ S, α j)) =
+      (M : ℂ) + ((f.aroots ℂ).map exp).sum := by
+    have hpart := (sum_filter_add_sum_filter_not (s := univ)
       (p := fun S : Finset (Fin n) => ∑ j ∈ S, α j = 0)
-      (f := fun S => Complex.exp (∑ j ∈ S, α j))).symm
+      (f := fun S => exp (∑ j ∈ S, α j))).symm
     rw [hpart]
     congr 1
-    · calc (∑ S ∈ S0, Complex.exp (∑ j ∈ S, α j))
+    · calc (∑ S ∈ S0, exp (∑ j ∈ S, α j))
           = ∑ _S ∈ S0, (1 : ℂ) := by
-              refine Finset.sum_congr rfl fun S hS => ?_
-              simp only [S0, Finset.mem_filter, Finset.mem_univ, true_and] at hS
-              rw [hS, Complex.exp_zero]
+              refine sum_congr rfl fun S hS => ?_
+              simp only [S0, mem_filter, mem_univ, true_and] at hS
+              rw [hS, exp_zero]
         _ = (M : ℂ) := by simp [M]
     · rw [hf_aroots, Multiset.map_map]
       rfl
   exact ⟨f, M, hM_pos, hf_eval0, hf_ne, hsum_split.symm.trans hsum_zero⟩
 
 private lemma not_isAlgebraic_int_pi_mul_I : ¬ ∃ q : ℤ[X], q ≠ 0 ∧
-    Polynomial.aeval (Real.pi * Complex.I) q = 0 := by
+    aeval (Real.pi * Complex.I) q = 0 := by
   rintro ⟨q, hq, hroot⟩
   obtain ⟨f, M, hM_pos, hf0, hf_ne, hsum_exp⟩ := exists_subset_sum_poly hq hroot
   obtain ⟨c, hc⟩ := LindemannWeierstrass.exp_polynomial_approx f hf0
   set L : ℤ := f.leadingCoeff
-  have hL_ne : L ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hf_ne
+  have hL_ne : L ≠ 0 := leadingCoeff_ne_zero.mpr hf_ne
   set D : ℕ := f.natDegree
   set m : ℕ := (f.aroots ℂ).card
   set B : ℝ := max |c| 1
@@ -504,18 +504,18 @@ private lemma not_isAlgebraic_int_pi_mul_I : ¬ ∃ q : ℤ[X], q ≠ 0 ∧
   obtain ⟨r_fin, hr_fin⟩ := exists_fin_indexing (f.aroots ℂ)
   -- 2. Show (N : ℂ) = L^(p*D) * ∑_{i : Fin m} (np * exp (r_fin i) - p * aeval (r_fin i) gp)
   have hN_eq : (N : ℂ) = ((L : ℂ) ^ (p * D)) *
-      ∑ i : Fin m, ((np : ℂ) * Complex.exp (r_fin i) - (p : ℂ) * Polynomial.aeval (r_fin i) gp) := by
-    rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, mul_sub]
-    have hexp_sum : (∑ i : Fin m, Complex.exp (r_fin i)) = ((f.aroots ℂ).map Complex.exp).sum := by
+      ∑ i : Fin m, ((np : ℂ) * exp (r_fin i) - (p : ℂ) * aeval (r_fin i) gp) := by
+    rw [sum_sub_distrib, ← mul_sum, ← mul_sum, mul_sub]
+    have hexp_sum : (∑ i : Fin m, exp (r_fin i)) = ((f.aroots ℂ).map exp).sum := by
       rw [← hr_fin, Multiset.map_map]; rfl
-    have hgp_sum : (∑ i : Fin m, Polynomial.aeval (r_fin i) gp) =
-        ((f.aroots ℂ).map (fun r => Polynomial.aeval r gp)).sum := by
+    have hgp_sum : (∑ i : Fin m, aeval (r_fin i) gp) =
+        ((f.aroots ℂ).map (fun r => aeval r gp)).sum := by
       rw [← hr_fin, Multiset.map_map]; rfl
     rw [hexp_sum, hgp_sum]
-    have hexp_eq : ((f.aroots ℂ).map Complex.exp).sum = -(M : ℂ) := by
+    have hexp_eq : ((f.aroots ℂ).map exp).sum = -(M : ℂ) := by
       linear_combination hsum_exp
     rw [hexp_eq]
-    have hZterm : (L : ℂ) ^ (p * D) * ((p : ℂ) * ((f.aroots ℂ).map (fun r => Polynomial.aeval r gp)).sum) =
+    have hZterm : (L : ℂ) ^ (p * D) * ((p : ℂ) * ((f.aroots ℂ).map (fun r => aeval r gp)).sum) =
         (p : ℂ) * (Z : ℂ) := by
       rw [← hZ]; ring
     rw [hZterm]
@@ -525,17 +525,17 @@ private lemma not_isAlgebraic_int_pi_mul_I : ¬ ∃ q : ℤ[X], q ≠ 0 ∧
   have hN_lt : ‖(N : ℂ)‖ < 1 := by
     rw [hN_eq, norm_mul, Complex.norm_pow]
     have hLnorm : ‖(L : ℂ)‖ = (L.natAbs : ℝ) := by
-      rw [Complex.norm_intCast]
-      have h1 : |(L : ℝ)| = ((|L| : ℤ) : ℝ) := by exact_mod_cast rfl
+      rw [norm_intCast]
+      have h1 : |(L : ℝ)| = ((|L| : ℤ) : ℝ) := mod_cast rfl
       rw [h1, Int.abs_eq_natAbs, Int.cast_natCast]
     rw [hLnorm]
     have hterm_bound : ∀ i : Fin m,
-        ‖(np : ℂ) * Complex.exp (r_fin i) - (p : ℂ) * Polynomial.aeval (r_fin i) gp‖ ≤
+        ‖(np : ℂ) * exp (r_fin i) - (p : ℂ) * aeval (r_fin i) gp‖ ≤
           B ^ p / ((p - 1).factorial : ℝ) := by
       intro i
       have hi_mem : r_fin i ∈ f.aroots ℂ := by
         rw [← hr_fin]
-        exact Multiset.mem_map_of_mem _ (Finset.mem_univ i)
+        exact Multiset.mem_map_of_mem _ (mem_univ i)
       have h := happrox hi_mem
       simp only [zsmul_eq_mul, nsmul_eq_mul] at h
       refine h.trans ?_
@@ -543,19 +543,19 @@ private lemma not_isAlgebraic_int_pi_mul_I : ¬ ∃ q : ℤ[X], q ≠ 0 ∧
       calc c ^ p ≤ |c ^ p| := le_abs_self _
         _ = |c| ^ p := abs_pow c p
         _ ≤ B ^ p := pow_le_pow_left₀ (abs_nonneg c) (le_max_left _ _) p
-    have hsum_norm : ‖∑ i : Fin m, ((np : ℂ) * Complex.exp (r_fin i) -
-          (p : ℂ) * Polynomial.aeval (r_fin i) gp)‖ ≤
+    have hsum_norm : ‖∑ i : Fin m, ((np : ℂ) * exp (r_fin i) -
+          (p : ℂ) * aeval (r_fin i) gp)‖ ≤
         (m : ℝ) * (B ^ p / ((p - 1).factorial : ℝ)) := by
-      calc ‖∑ i : Fin m, ((np : ℂ) * Complex.exp (r_fin i) -
-              (p : ℂ) * Polynomial.aeval (r_fin i) gp)‖
-          ≤ ∑ i : Fin m, ‖(np : ℂ) * Complex.exp (r_fin i) -
-              (p : ℂ) * Polynomial.aeval (r_fin i) gp‖ := norm_sum_le _ _
+      calc ‖∑ i : Fin m, ((np : ℂ) * exp (r_fin i) -
+              (p : ℂ) * aeval (r_fin i) gp)‖
+          ≤ ∑ i : Fin m, ‖(np : ℂ) * exp (r_fin i) -
+              (p : ℂ) * aeval (r_fin i) gp‖ := norm_sum_le _ _
         _ ≤ ∑ _i : Fin m, (B ^ p / ((p - 1).factorial : ℝ)) :=
-            Finset.sum_le_sum fun i _ => hterm_bound i
+            sum_le_sum fun i _ => hterm_bound i
         _ = (m : ℝ) * (B ^ p / ((p - 1).factorial : ℝ)) := by
-            simp [Finset.sum_const, nsmul_eq_mul]
-    calc (L.natAbs : ℝ) ^ (p * D) * ‖∑ i : Fin m, ((np : ℂ) * Complex.exp (r_fin i) -
-            (p : ℂ) * Polynomial.aeval (r_fin i) gp)‖
+            simp [sum_const, nsmul_eq_mul]
+    calc (L.natAbs : ℝ) ^ (p * D) * ‖∑ i : Fin m, ((np : ℂ) * exp (r_fin i) -
+            (p : ℂ) * aeval (r_fin i) gp)‖
         ≤ (L.natAbs : ℝ) ^ (p * D) * ((m : ℝ) * (B ^ p / ((p - 1).factorial : ℝ))) :=
           mul_le_mul_of_nonneg_left hsum_norm (by positivity)
       _ = (m : ℝ) * C0 ^ p / ((p - 1).factorial : ℝ) := by
@@ -563,7 +563,7 @@ private lemma not_isAlgebraic_int_pi_mul_I : ¬ ∃ q : ℤ[X], q ≠ 0 ∧
           ring
       _ < 1 := hsmall
   have hN_ge1 : (1 : ℝ) ≤ ‖(N : ℂ)‖ := by
-    rw [Complex.norm_intCast]
+    rw [norm_intCast]
     have h1 : (1 : ℤ) ≤ |N| := Int.one_le_abs hN_ne
     exact_mod_cast h1
   linarith

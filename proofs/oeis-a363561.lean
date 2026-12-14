@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a363561
 import Mathlib.Data.Nat.Prime.Basic
 import Mathlib.Tactic
+open PowerSeries
 
 namespace OeisA363561Proof
 
@@ -19,21 +20,21 @@ private lemma hockey_stick (d : ℕ) :
     linarith
 
 private lemma coeff_posTerm (c : ℝ) (n N : ℕ) (hn : 1 ≤ n) :
-    PowerSeries.coeff N (posTerm c n) =
+    coeff N (posTerm c n) =
       if n ∣ N ∧ 1 ≤ N / n ∧ N / n - 1 ≤ 2 * n then
         c ^ (2 * n - (N / n - 1)) * (Nat.choose (2 * n) (N / n - 1) : ℝ)
       else 0 := by
   unfold posTerm
-  rw [add_comm (PowerSeries.C c) (PowerSeries.X ^ n), add_pow, Finset.mul_sum, map_sum]
+  rw [add_comm (C c) (X ^ n), add_pow, Finset.mul_sum, map_sum]
   have hterm : ∀ k ∈ Finset.range (2 * n + 1),
-      PowerSeries.coeff N (PowerSeries.X ^ n * ((PowerSeries.X ^ n) ^ k * PowerSeries.C c ^ (2 * n - k) * (((2 * n).choose k : ℕ) : PowerSeries ℝ))) =
+      coeff N (X ^ n * ((X ^ n) ^ k * C c ^ (2 * n - k) * (((2 * n).choose k : ℕ) : PowerSeries ℝ))) =
       if N = n * (k + 1) then c ^ (2 * n - k) * ((2 * n).choose k : ℝ) else 0 := by
     intro k _
-    have heq : PowerSeries.X ^ n * ((PowerSeries.X ^ n) ^ k * PowerSeries.C c ^ (2 * n - k) * (((2 * n).choose k : ℕ) : PowerSeries ℝ)) =
-        PowerSeries.C (c ^ (2 * n - k) * ((2 * n).choose k : ℝ)) * PowerSeries.X ^ (n * (k + 1)) := by
+    have heq : X ^ n * ((X ^ n) ^ k * C c ^ (2 * n - k) * (((2 * n).choose k : ℕ) : PowerSeries ℝ)) =
+        C (c ^ (2 * n - k) * ((2 * n).choose k : ℝ)) * X ^ (n * (k + 1)) := by
       rw [← pow_mul, map_mul, map_pow, map_natCast, mul_add, mul_one, pow_add]
       ring
-    rw [heq, PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow]
+    rw [heq, coeff_C_mul, coeff_X_pow]
     split_ifs <;> simp
   rw [Finset.sum_congr rfl hterm]
   by_cases hcond : n ∣ N ∧ 1 ≤ N / n ∧ N / n - 1 ≤ 2 * n
@@ -61,7 +62,7 @@ private lemma coeff_posTerm (c : ℝ) (n N : ℕ) (hn : 1 ≤ n) :
     exact ⟨hdvd, by omega, by omega⟩
 
 private lemma coeff_invGeom_pow (c : ℝ) (j : ℕ) (hj : 1 ≤ j) :
-    ∀ d m : ℕ, PowerSeries.coeff m ((invGeom c j) ^ (d + 1)) =
+    ∀ d m : ℕ, coeff m ((invGeom c j) ^ (d + 1)) =
       if j ∣ m then (-c) ^ (m / j) * (Nat.choose (m / j + d) (m / j) : ℝ) else 0 := by
   intro d
   induction d with
@@ -69,19 +70,19 @@ private lemma coeff_invGeom_pow (c : ℝ) (j : ℕ) (hj : 1 ≤ j) :
     intro m
     simp only [Nat.zero_add, pow_one, add_zero, Nat.choose_self, Nat.cast_one, mul_one]
     unfold invGeom
-    rw [PowerSeries.coeff_mk]
+    rw [coeff_mk]
   | succ d ih =>
     intro m
-    rw [pow_succ, PowerSeries.coeff_mul,
+    rw [pow_succ, coeff_mul,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun i l => PowerSeries.coeff i ((invGeom c j) ^ (d + 1)) * PowerSeries.coeff l (invGeom c j))]
+        (fun i l => coeff i ((invGeom c j) ^ (d + 1)) * coeff l (invGeom c j))]
     by_cases hjm : j ∣ m
     · rw [if_pos hjm]
       have hsub :
           ∑ i ∈ Finset.range (m + 1),
-            PowerSeries.coeff i ((invGeom c j) ^ (d + 1)) * PowerSeries.coeff (m - i) (invGeom c j) =
+            coeff i ((invGeom c j) ^ (d + 1)) * coeff (m - i) (invGeom c j) =
           ∑ i ∈ (Finset.range (m / j + 1)).image (fun s => j * s),
-            PowerSeries.coeff i ((invGeom c j) ^ (d + 1)) * PowerSeries.coeff (m - i) (invGeom c j) := by
+            coeff i ((invGeom c j) ^ (d + 1)) * coeff (m - i) (invGeom c j) := by
         symm
         apply Finset.sum_subset
         · intro i hi
@@ -104,7 +105,7 @@ private lemma coeff_invGeom_pow (c : ℝ) (j : ℕ) (hj : 1 ≤ j) :
           · rw [ih i, if_neg hji, zero_mul]
       rw [hsub, Finset.sum_image (fun a _ b _ h => Nat.eq_of_mul_eq_mul_left (by omega) h)]
       have hterm : ∀ s ∈ Finset.range (m / j + 1),
-          PowerSeries.coeff (j * s) ((invGeom c j) ^ (d + 1)) * PowerSeries.coeff (m - j * s) (invGeom c j) =
+          coeff (j * s) ((invGeom c j) ^ (d + 1)) * coeff (m - j * s) (invGeom c j) =
           (-c) ^ (m / j) * (Nat.choose (s + d) s : ℝ) := by
         intro s hs
         rw [Finset.mem_range] at hs
@@ -114,7 +115,7 @@ private lemma coeff_invGeom_pow (c : ℝ) (j : ℕ) (hj : 1 ≤ j) :
           rw [← Nat.mul_sub_left_distrib]
         rw [ih (j * s), if_pos (dvd_mul_right j s), Nat.mul_div_cancel_left s (by omega)]
         unfold invGeom
-        rw [PowerSeries.coeff_mk, hsub_eq, if_pos (dvd_mul_right j _), Nat.mul_div_cancel_left _ (by omega)]
+        rw [coeff_mk, hsub_eq, if_pos (dvd_mul_right j _), Nat.mul_div_cancel_left _ (by omega)]
         rw [show (-c) ^ s * (Nat.choose (s + d) s : ℝ) * (-c) ^ (m / j - s) =
             ((-c) ^ s * (-c) ^ (m / j - s)) * (Nat.choose (s + d) s : ℝ) by ring,
           ← pow_add, show s + (m / j - s) = m / j by omega]
@@ -130,16 +131,16 @@ private lemma coeff_invGeom_pow (c : ℝ) (j : ℕ) (hj : 1 ≤ j) :
           have : i + (m - i) = m := by omega
           rw [← this]; exact dvd_add hji h
         unfold invGeom
-        rw [PowerSeries.coeff_mk, if_neg hnd, mul_zero]
+        rw [coeff_mk, if_neg hnd, mul_zero]
       · rw [ih i, if_neg hji, zero_mul]
 
 private lemma coeff_negTerm (c : ℝ) (j N : ℕ) (hj : 1 ≤ j) :
-    PowerSeries.coeff N (negTerm c j) =
+    coeff N (negTerm c j) =
       if j ∣ N ∧ 2 * j - 1 ≤ N / j then
         (-c) ^ (N / j - (2 * j - 1)) * (Nat.choose (N / j) (2 * j - 1) : ℝ)
       else 0 := by
   unfold negTerm
-  rw [PowerSeries.coeff_X_pow_mul']
+  rw [coeff_X_pow_mul']
   have hdeg : 2 * j ^ 2 - j = j * (2 * j - 1) := by
     have : 2 * j ^ 2 = j * (2 * j) := by ring
     rw [this, Nat.mul_sub_left_distrib, mul_one]
@@ -181,13 +182,13 @@ private lemma coeff_negTerm (c : ℝ) (j N : ℕ) (hj : 1 ≤ j) :
     · rw [if_neg hle]
 
 private lemma coeff_bilateral_prime (c : ℝ) (p : ℕ) (hp : p.Prime) (hp3 : 3 < p) :
-    PowerSeries.coeff p
-      (PowerSeries.mk fun N =>
+    coeff p
+      (mk fun N =>
         (if N = 0 then (1 : ℝ) else 0) +
-          ∑ n ∈ Finset.Icc 1 N, (PowerSeries.coeff N (posTerm c n) + PowerSeries.coeff N (negTerm c n))) =
+          ∑ n ∈ Finset.Icc 1 N, (coeff N (posTerm c n) + coeff N (negTerm c n))) =
     (p : ℝ) * (c ^ 2) ^ ((p - 1) / 2) + (c ^ 2) ^ p := by
-  rw [PowerSeries.coeff_mk, if_neg (by omega), zero_add, Finset.sum_add_distrib]
-  have hpos : ∑ n ∈ Finset.Icc 1 p, PowerSeries.coeff p (posTerm c n) = (c ^ 2) ^ p := by
+  rw [coeff_mk, if_neg (by omega), zero_add, Finset.sum_add_distrib]
+  have hpos : ∑ n ∈ Finset.Icc 1 p, coeff p (posTerm c n) = (c ^ 2) ^ p := by
     rw [Finset.sum_eq_single p]
     · rw [coeff_posTerm c p p (by omega), if_pos ⟨dvd_refl p, by simp [Nat.div_self (by omega : 0 < p)], by simp [Nat.div_self (by omega : 0 < p)]⟩]
       simp [Nat.div_self (by omega : 0 < p), pow_mul]
@@ -199,7 +200,7 @@ private lemma coeff_bilateral_prime (c : ℝ) (p : ℕ) (hp : p.Prime) (hp3 : 3 
       · rw [h1] at hle; simp at hle; omega
       · exact hne h2
     · intro h; exact absurd (Finset.mem_Icc.mpr ⟨by omega, le_refl p⟩) h
-  have hneg : ∑ j ∈ Finset.Icc 1 p, PowerSeries.coeff p (negTerm c j) =
+  have hneg : ∑ j ∈ Finset.Icc 1 p, coeff p (negTerm c j) =
       (p : ℝ) * (c ^ 2) ^ ((p - 1) / 2) := by
     rw [Finset.sum_eq_single 1]
     · rw [coeff_negTerm c 1 p (le_refl 1), if_pos ⟨one_dvd p, by simp; omega⟩]
@@ -219,19 +220,19 @@ private lemma coeff_bilateral_prime (c : ℝ) (p : ℕ) (hp : p.Prime) (hp3 : 3 
   rw [hpos, hneg, add_comm]
 
 private lemma coeff_bilateral_pow2 (c : ℝ) (m : ℕ) (hm : 0 < m) :
-    PowerSeries.coeff (2 ^ m)
-      (PowerSeries.mk fun N =>
+    coeff (2 ^ m)
+      (mk fun N =>
         (if N = 0 then (1 : ℝ) else 0) +
-          ∑ n ∈ Finset.Icc 1 N, (PowerSeries.coeff N (posTerm c n) + PowerSeries.coeff N (negTerm c n))) =
+          ∑ n ∈ Finset.Icc 1 N, (coeff N (posTerm c n) + coeff N (negTerm c n))) =
     (c ^ 2) ^ (2 ^ m) := by
   have h2m_pos : 0 < 2 ^ m := Nat.pos_of_ne_zero (by positivity)
-  rw [PowerSeries.coeff_mk, if_neg (by omega), zero_add, Finset.sum_add_distrib]
+  rw [coeff_mk, if_neg (by omega), zero_add, Finset.sum_add_distrib]
   have hpos_img :
-      ∑ n ∈ Finset.Icc 1 (2 ^ m), PowerSeries.coeff (2 ^ m) (posTerm c n) =
-      ∑ a ∈ Finset.range (m + 1), PowerSeries.coeff (2 ^ m) (posTerm c (2 ^ a)) := by
+      ∑ n ∈ Finset.Icc 1 (2 ^ m), coeff (2 ^ m) (posTerm c n) =
+      ∑ a ∈ Finset.range (m + 1), coeff (2 ^ m) (posTerm c (2 ^ a)) := by
     have hsub :
-        ∑ n ∈ Finset.Icc 1 (2 ^ m), PowerSeries.coeff (2 ^ m) (posTerm c n) =
-        ∑ n ∈ (Finset.range (m + 1)).image (fun a => 2 ^ a), PowerSeries.coeff (2 ^ m) (posTerm c n) := by
+        ∑ n ∈ Finset.Icc 1 (2 ^ m), coeff (2 ^ m) (posTerm c n) =
+        ∑ n ∈ (Finset.range (m + 1)).image (fun a => 2 ^ a), coeff (2 ^ m) (posTerm c n) := by
       symm
       apply Finset.sum_subset
       · intro n hn
@@ -246,11 +247,11 @@ private lemma coeff_bilateral_pow2 (c : ℝ) (m : ℕ) (hm : 0 < m) :
         exact hnot (Finset.mem_image.mpr ⟨a, Finset.mem_range.mpr (by omega), rfl⟩)
     rw [hsub, Finset.sum_image (fun a _ b _ h => Nat.pow_right_injective (by decide : 2 ≤ 2) h)]
   have hneg_img :
-      ∑ j ∈ Finset.Icc 1 (2 ^ m), PowerSeries.coeff (2 ^ m) (negTerm c j) =
-      ∑ u ∈ Finset.range (m + 1), PowerSeries.coeff (2 ^ m) (negTerm c (2 ^ u)) := by
+      ∑ j ∈ Finset.Icc 1 (2 ^ m), coeff (2 ^ m) (negTerm c j) =
+      ∑ u ∈ Finset.range (m + 1), coeff (2 ^ m) (negTerm c (2 ^ u)) := by
     have hsub :
-        ∑ j ∈ Finset.Icc 1 (2 ^ m), PowerSeries.coeff (2 ^ m) (negTerm c j) =
-        ∑ j ∈ (Finset.range (m + 1)).image (fun u => 2 ^ u), PowerSeries.coeff (2 ^ m) (negTerm c j) := by
+        ∑ j ∈ Finset.Icc 1 (2 ^ m), coeff (2 ^ m) (negTerm c j) =
+        ∑ j ∈ (Finset.range (m + 1)).image (fun u => 2 ^ u), coeff (2 ^ m) (negTerm c j) := by
       symm
       apply Finset.sum_subset
       · intro j hj
@@ -265,11 +266,11 @@ private lemma coeff_bilateral_pow2 (c : ℝ) (m : ℕ) (hm : 0 < m) :
         exact hnot (Finset.mem_image.mpr ⟨u, Finset.mem_range.mpr (by omega), rfl⟩)
     rw [hsub, Finset.sum_image (fun a _ b _ h => Nat.pow_right_injective (by decide : 2 ≤ 2) h)]
   rw [hpos_img, hneg_img, Finset.sum_range_succ, Finset.sum_range_succ]
-  have htop_pos : PowerSeries.coeff (2 ^ m) (posTerm c (2 ^ m)) = (c ^ 2) ^ (2 ^ m) := by
+  have htop_pos : coeff (2 ^ m) (posTerm c (2 ^ m)) = (c ^ 2) ^ (2 ^ m) := by
     rw [coeff_posTerm c (2 ^ m) (2 ^ m) (by omega),
       if_pos ⟨dvd_refl _, by simp [Nat.div_self h2m_pos], by simp [Nat.div_self h2m_pos]⟩]
     simp [Nat.div_self h2m_pos, pow_mul]
-  have htop_neg : PowerSeries.coeff (2 ^ m) (negTerm c (2 ^ m)) = 0 := by
+  have htop_neg : coeff (2 ^ m) (negTerm c (2 ^ m)) = 0 := by
     rw [coeff_negTerm c (2 ^ m) (2 ^ m) (by omega), if_neg]
     rintro ⟨_, hle⟩
     rw [Nat.div_self h2m_pos] at hle
@@ -277,9 +278,9 @@ private lemma coeff_bilateral_pow2 (c : ℝ) (m : ℕ) (hm : 0 < m) :
     omega
   rw [htop_pos, htop_neg, add_zero]
   have hcancel :
-      ∑ a ∈ Finset.range m, PowerSeries.coeff (2 ^ m) (posTerm c (2 ^ a)) +
-      ∑ u ∈ Finset.range m, PowerSeries.coeff (2 ^ m) (negTerm c (2 ^ u)) = 0 := by
-    rw [← Finset.sum_range_reflect (fun u => PowerSeries.coeff (2 ^ m) (negTerm c (2 ^ u))) m,
+      ∑ a ∈ Finset.range m, coeff (2 ^ m) (posTerm c (2 ^ a)) +
+      ∑ u ∈ Finset.range m, coeff (2 ^ m) (negTerm c (2 ^ u)) = 0 := by
+    rw [← Finset.sum_range_reflect (fun u => coeff (2 ^ m) (negTerm c (2 ^ u))) m,
       ← Finset.sum_add_distrib]
     apply Finset.sum_eq_zero
     intro a ha
@@ -318,22 +319,22 @@ private lemma coeff_bilateral_pow2 (c : ℝ) (m : ℕ) (hm : 0 < m) :
       rw [neg_eq_neg_one_mul c, mul_pow, hodd.neg_one_pow]
       ring
     · rw [if_neg (by tauto), if_neg (by tauto), add_zero]
-  calc ∑ a ∈ Finset.range m, PowerSeries.coeff (2 ^ m) (posTerm c (2 ^ a)) + (c ^ 2) ^ (2 ^ m) +
-        ∑ u ∈ Finset.range m, PowerSeries.coeff (2 ^ m) (negTerm c (2 ^ u))
-      = (∑ a ∈ Finset.range m, PowerSeries.coeff (2 ^ m) (posTerm c (2 ^ a)) +
-          ∑ u ∈ Finset.range m, PowerSeries.coeff (2 ^ m) (negTerm c (2 ^ u))) + (c ^ 2) ^ (2 ^ m) := by ring
+  calc ∑ a ∈ Finset.range m, coeff (2 ^ m) (posTerm c (2 ^ a)) + (c ^ 2) ^ (2 ^ m) +
+        ∑ u ∈ Finset.range m, coeff (2 ^ m) (negTerm c (2 ^ u))
+      = (∑ a ∈ Finset.range m, coeff (2 ^ m) (posTerm c (2 ^ a)) +
+          ∑ u ∈ Finset.range m, coeff (2 ^ m) (negTerm c (2 ^ u))) + (c ^ 2) ^ (2 ^ m) := by ring
     _ = (c ^ 2) ^ (2 ^ m) := by rw [hcancel, zero_add]
 
 private lemma prove_main :
-    (∀ m : ℕ, 0 < m → PowerSeries.coeff (2 ^ m) A = (2 : ℝ) ^ (2 ^ m)) ∧
-    (∀ p : ℕ, Nat.Prime p → 3 < p → PowerSeries.coeff p A = (p : ℝ) * (2 : ℝ) ^ ((p - 1) / 2) + (2 : ℝ) ^ p) := by
+    (∀ m : ℕ, 0 < m → coeff (2 ^ m) A = (2 : ℝ) ^ (2 ^ m)) ∧
+    (∀ p : ℕ, Nat.Prime p → 3 < p → coeff p A = (p : ℝ) * (2 : ℝ) ^ ((p - 1) / 2) + (2 : ℝ) ^ p) := by
   constructor
   · intro m hm
-    have h : PowerSeries.coeff (2 ^ m) A = (Real.sqrt 2 ^ 2) ^ (2 ^ m) := by
+    have h : coeff (2 ^ m) A = (Real.sqrt 2 ^ 2) ^ (2 ^ m) := by
       simpa [A] using coeff_bilateral_pow2 (Real.sqrt 2) m hm
     rw [h, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
   · intro p hp hp3
-    have h : PowerSeries.coeff p A = (p : ℝ) * (Real.sqrt 2 ^ 2) ^ ((p - 1) / 2) + (Real.sqrt 2 ^ 2) ^ p := by
+    have h : coeff p A = (p : ℝ) * (Real.sqrt 2 ^ 2) ^ ((p - 1) / 2) + (Real.sqrt 2 ^ 2) ^ p := by
       simpa [A] using coeff_bilateral_prime (Real.sqrt 2) p hp hp3
     rw [h, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)]
 

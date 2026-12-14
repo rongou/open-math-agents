@@ -1,95 +1,63 @@
 import OMAStatements.S_mo_163062
 import Mathlib
 
-open OMA.S_mo_163062
-
-lemma OMA.aux_lin (b v : ℝ × ℝ) (t : ℝ) :
-    linearTerm b (t • v) = t * linearTerm b v := by
-  simp only [linearTerm, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
-  ring
-
-lemma OMA.aux_quad (q₁₁ q₁₂ q₂₂ : ℝ) (v : ℝ × ℝ) (t : ℝ) :
-    quadraticTerm q₁₁ q₁₂ q₂₂ (t • v) = t ^ 2 * quadraticTerm q₁₁ q₁₂ q₂₂ v := by
-  simp only [quadraticTerm, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
-  ring
-
-lemma OMA.aux_sqrt (v : ℝ × ℝ) (t : ℝ) (ht : 0 ≤ t) :
-    Real.sqrt (squaredLength (t • v)) = t * Real.sqrt (squaredLength v) := by
-  have h : squaredLength (t • v) = t ^ 2 * squaredLength v := by
-    simp only [squaredLength, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
-    ring
-  rw [h, Real.sqrt_mul (sq_nonneg t), Real.sqrt_sq ht]
-
-lemma OMA.aux_fwd (a d qv : ℝ)
-    (h : ∀ t : ℝ, 0 ≤ t → t ≤ 1 → 0 ≤ a - t * d + t ^ 2 * qv) :
-    0 ≤ a ∧ d ≤ a + qv ∧ (0 < d → d < 2 * qv → d ^ 2 ≤ 4 * qv * a) := by
-  refine ⟨?_, ?_, ?_⟩
-  · have h0 := h 0 le_rfl zero_le_one
-    linarith
-  · have h1 := h 1 zero_le_one le_rfl
-    linarith
-  · intro hd hlt
-    have hqpos : 0 < qv := by linarith
-    have hne : (2 * qv) ≠ 0 := by
-      have : 0 < 2 * qv := by linarith
-      exact this.ne'
-    obtain ⟨t, rfl⟩ : ∃ t, d = t * (2 * qv) :=
-      ⟨d / (2 * qv), (div_mul_cancel₀ d hne).symm⟩
-    have ht0 : 0 ≤ t := by
-      rcases le_or_gt 0 t with h0 | h0
-      · exact h0
-      · nlinarith [mul_pos (neg_pos.2 h0) hqpos]
-    have ht1 : t ≤ 1 := by
-      rcases le_or_gt t 1 with h1 | h1
-      · exact h1
-      · nlinarith [mul_pos (sub_pos.2 h1) hqpos]
-    have h2 := h t ht0 ht1
-    nlinarith [mul_nonneg hqpos.le h2]
-
-lemma OMA.aux_bwd (a d qv t : ℝ) (hq : 0 ≤ qv) (ha : 0 ≤ a) (ht0 : 0 ≤ t) (ht1 : t ≤ 1)
-    (hd1 : d ≤ a + qv) (hd2 : 0 < d → d < 2 * qv → d ^ 2 ≤ 4 * qv * a) :
-    0 ≤ a - t * d + t ^ 2 * qv := by
-  rcases le_or_gt d 0 with hd | hd
-  · nlinarith [mul_nonneg ht0 (neg_nonneg.2 hd), mul_nonneg (sq_nonneg t) hq]
-  · rcases le_or_gt (2 * qv) d with hge | hlt
-    · have h1 : 0 ≤ d - qv * (1 + t) := by
-        nlinarith [mul_nonneg hq (sub_nonneg.2 ht1)]
-      nlinarith [mul_nonneg (sub_nonneg.2 ht1) h1]
-    · have hqpos : 0 < qv := by linarith
-      have h3 := hd2 hd hlt
-      have h4 : 0 ≤ 4 * qv * (a - t * d + t ^ 2 * qv) := by
-        nlinarith [sq_nonneg (2 * qv * t - d)]
-      rcases le_or_gt 0 (a - t * d + t ^ 2 * qv) with h5 | h5
-      · exact h5
-      · nlinarith [mul_pos hqpos (neg_pos.2 h5)]
-
+open OMA.S_mo_163062 in
 theorem OMA.solution : type_of% @OMA.S_mo_163062.main := by
   intro ι _ _ p q a b q₁₁ q₁₂ q₂₂ Q hQ C
-  have key : ∀ (v : ℝ × ℝ) (t : ℝ), 0 ≤ t →
-      a + linearTerm b (t • v) + Q (t • v) - Real.sqrt (squaredLength (t • v))
-        = a - t * (Real.sqrt (squaredLength v) - linearTerm b v) + t ^ 2 * Q v := by
-    intro v t ht
-    show a + linearTerm b (t • v) + quadraticTerm q₁₁ q₁₂ q₂₂ (t • v)
-        - Real.sqrt (squaredLength (t • v))
-      = a - t * (Real.sqrt (squaredLength v) - linearTerm b v)
-        + t ^ 2 * quadraticTerm q₁₁ q₁₂ q₂₂ v
-    rw [OMA.aux_lin, OMA.aux_quad, OMA.aux_sqrt v t ht]
-    ring
+  have hlin : ∀ (t : ℝ) (v : ℝ × ℝ), linearTerm b (t • v) = t * linearTerm b v := by
+    intro t v; simp only [linearTerm, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
+  have hquad : ∀ (t : ℝ) (v : ℝ × ℝ), Q (t • v) = t ^ 2 * Q v := by
+    intro t v; simp only [Q, quadraticTerm, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
+  have hsq : ∀ (t : ℝ) (v : ℝ × ℝ), 0 ≤ t →
+      Real.sqrt (squaredLength (t • v)) = t * Real.sqrt (squaredLength v) := by
+    intro t v ht
+    have : squaredLength (t • v) = t ^ 2 * squaredLength v := by
+      simp only [squaredLength, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]; ring
+    rw [this, Real.sqrt_mul (sq_nonneg t), Real.sqrt_sq ht]
+  have key : ∀ (t : ℝ) (v : ℝ × ℝ), 0 ≤ t →
+      a + linearTerm b (t • v) + Q (t • v) - Real.sqrt (squaredLength (t • v)) =
+        a - t * (Real.sqrt (squaredLength v) - linearTerm b v) + t ^ 2 * Q v := by
+    intro t v ht; rw [hlin, hquad, hsq t v ht]; ring
   constructor
   · intro h
-    have hall : ∀ i u, u ∈ Set.Icc (0 : ℝ) 1 → ∀ t : ℝ, 0 ≤ t → t ≤ 1 →
-        0 ≤ a - t * (Real.sqrt (squaredLength (edgePoint (p i) (q i) u))
-            - linearTerm b (edgePoint (p i) (q i) u))
-          + t ^ 2 * Q (edgePoint (p i) (q i) u) := by
-      intro i u hu t ht0 ht1
-      rw [← key _ t ht0]
-      exact h _ ⟨i, u, t, hu, ⟨ht0, ht1⟩, rfl⟩
-    refine ⟨?_, ?_⟩
-    · obtain ⟨i⟩ := ‹Nonempty ι›
-      exact (OMA.aux_fwd a _ _ (hall i 0 ⟨le_rfl, zero_le_one⟩)).1
-    · intro i u hu v s d
-      exact (OMA.aux_fwd a _ _ (hall i u hu)).2
-  · rintro ⟨ha, h⟩ x ⟨i, u, t, hu, ⟨ht0, ht1⟩, rfl⟩
-    rw [key _ t ht0]
-    obtain ⟨hd1, hd2⟩ := h i u hu
-    exact OMA.aux_bwd a _ _ t (hQ _) ha ht0 ht1 hd1 hd2
+    obtain ⟨i0⟩ := ‹Nonempty ι›
+    have ha : 0 ≤ a := by
+      have h0 := h ((0 : ℝ) • edgePoint (p i0) (q i0) 0)
+        ⟨i0, 0, 0, ⟨le_refl _, zero_le_one⟩, ⟨le_refl _, zero_le_one⟩, rfl⟩
+      rw [key 0 _ (le_refl _)] at h0
+      simpa using h0
+    refine ⟨ha, fun i u hu => ?_⟩
+    intro v s d
+    have hA : 0 ≤ Q v := hQ v
+    have g : ∀ t ∈ Set.Icc (0 : ℝ) 1, 0 ≤ a - t * d + t ^ 2 * Q v := by
+      intro t ht
+      have h1 := h (t • v) ⟨i, u, t, hu, ht, rfl⟩
+      rw [key t v ht.1] at h1; exact h1
+    constructor
+    · have := g 1 ⟨zero_le_one, le_refl _⟩; linarith
+    · intro hd1 hd2
+      have hApos : 0 < Q v := by linarith
+      have h2 := g (d / (2 * Q v)) ⟨by positivity, by rw [div_le_one (by positivity)]; linarith⟩
+      have e : a - d / (2 * Q v) * d + (d / (2 * Q v)) ^ 2 * Q v = a - d ^ 2 / (4 * Q v) := by
+        field_simp; ring
+      rw [e] at h2
+      have h3 : d ^ 2 / (4 * Q v) ≤ a := by linarith
+      rw [div_le_iff₀ (by positivity)] at h3; linarith
+  · rintro ⟨ha, hcond⟩ x ⟨i, u, t, hu, ht, rfl⟩
+    rw [key t _ ht.1]
+    have hc := hcond i u hu
+    simp only at hc
+    obtain ⟨c1, c2⟩ := hc
+    have hA : 0 ≤ Q (edgePoint (p i) (q i) u) := hQ _
+    set v := edgePoint (p i) (q i) u
+    set d := Real.sqrt (squaredLength v) - linearTerm b v
+    set A := Q v
+    rcases le_or_gt d 0 with hd | hd
+    · nlinarith [mul_nonneg ht.1 (neg_nonneg.2 hd), mul_nonneg (sq_nonneg t) hA]
+    rcases le_or_gt (2 * A) d with hd2 | hd2
+    · have h5 : 0 ≤ d - (1 + t) * A := by nlinarith [mul_nonneg (sub_nonneg.2 ht.2) hA]
+      have h6 : 0 ≤ (1 - t) * (d - (1 + t) * A) := mul_nonneg (by linarith [ht.2]) h5
+      nlinarith
+    · have hApos : 0 < A := by linarith
+      have h4 := c2 hd hd2
+      nlinarith [sq_nonneg (2 * A * t - d)]

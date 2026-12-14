@@ -1,406 +1,376 @@
 import OMAStatements.S_mo_139394
+open OMA.S_mo_139394
+open Set
+open scoped ENNReal Topology
 
-namespace OMA.S_mo_139394
-
-open Filter Set
-open scoped ENNReal Topology Pointwise
-
-variable {V : Type*} [AddCommGroup V] [Module ℝ V]
-
-
-structure Cone (K : Set V) : Prop where
-  zero_mem : (0 : V) ∈ K
-  add_mem {x y : V} : x ∈ K → y ∈ K → x + y ∈ K
-  smul_mem {r : ℝ} {x : V} : 0 ≤ r → x ∈ K → r • x ∈ K
-
-theorem cone_of_pointed (K : PointedCone ℝ V) : Cone (K : Set V) where
-  zero_mem := K.zero_mem
-  add_mem := K.add_mem
-  smul_mem := K.smul_mem
-
-theorem box_mink_iff {K L : Set V} (hK : Cone K) (hL : Cone L)
-    {x y : V} {a b : ℝ} (ha : 0 < a) (hab : a < b) :
-    box (mink K L) x y a b ↔ ∃ x₁ x₂ y₁ y₂ : V,
-      x₁+x₂=x ∧ y₁+y₂=y ∧ x₁∈K ∧ x₂∈L ∧ y₁∈K ∧ y₂∈L ∧
-      box K x₁ y₁ a b ∧ box L x₂ y₂ a b := by
-  constructor
-  · rintro ⟨⟨u₁, hu₁, u₂, hu₂, hu⟩, ⟨v₁, hv₁, v₂, hv₂, hv⟩⟩
-    let d := b-a
-    have hd : 0 < d := sub_pos.mpr hab
-    let Y := fun (u v : V) => d⁻¹ • (u+v)
-    let X := fun (u v : V) => u + a • Y u v
-    have hY (u v : V) : d • Y u v = u+v := by simp [Y, smul_smul, hd.ne']
-    have piece {A : Set V} (hA : Cone A) {u v : V} (hu' : u ∈ A) (hv' : v ∈ A) :
-        X u v ∈ A ∧ Y u v ∈ A ∧ box A (X u v) (Y u v) a b := by
-      have hy : Y u v ∈ A := hA.smul_mem (inv_nonneg.mpr hd.le) (hA.add_mem hu' hv')
-      refine ⟨hA.add_mem hu' (hA.smul_mem ha.le hy), hy, ?_, ?_⟩
-      · simpa [X] using hu'
-      · have e : b • Y u v - X u v = d • Y u v - u := by
-          dsimp only [d, X]
-          rw [sub_smul]
-          abel
-        simpa [e,hY] using hv'
-    have hy : Y u₁ v₁ + Y u₂ v₂ = y := by
-      change d⁻¹ • (u₁+v₁) + d⁻¹ • (u₂+v₂) = y
-      rw [← smul_add, show (u₁+v₁)+(u₂+v₂) = (u₁+u₂)+(v₁+v₂) by abel, hu, hv,
-        show (x - a • y) + (b • y - x) = d • y by dsimp only [d]; rw [sub_smul]; abel,
-        smul_smul, inv_mul_cancel₀ hd.ne', one_smul]
-    have hx : X u₁ v₁ + X u₂ v₂ = x := by
-      calc
-        _ = (u₁+u₂) + a • (Y u₁ v₁ + Y u₂ v₂) := by dsimp only [X]; rw [smul_add]; abel
-        _ = x := by rw [hy, hu, sub_add_cancel]
-    obtain ⟨hx₁,hy₁,hw₁⟩ := piece hK hu₁ hv₁
-    obtain ⟨hx₂,hy₂,hw₂⟩ := piece hL hu₂ hv₂
-    exact ⟨_,_,_,_,hx,hy,hx₁,hx₂,hy₁,hy₂,hw₁,hw₂⟩
-  · rintro ⟨x₁,x₂,y₁,y₂,rfl,rfl,_,_,_,_,⟨hp₁,hq₁⟩,⟨hp₂,hq₂⟩⟩
-    constructor
-    · refine ⟨_,hp₁,_,hp₂,?_⟩
-      rw [smul_add]
-      abel
-    · refine ⟨_,hq₁,_,hq₂,?_⟩
-      rw [smul_add]
-      abel
-
-theorem dist_finite_iff {K : Set V} {x y : V} :
-    hilbertDist K x y ≠ ⊤ ↔ ∃ a b : ℝ, 0 < a ∧ a < b ∧ box K x y a b := by
-  constructor
-  · intro hn
-    by_contra h
-    apply hn
-    apply top_unique
-    apply le_sInf
-    rintro r ⟨a,b,ha,hab,hw,rfl⟩
-    exact (h ⟨a,b,ha,hab,hw⟩).elim
-  · rintro ⟨a,b,ha,hab,hw⟩
-    apply ne_top_of_le_ne_top (ENNReal.ofReal_ne_top (r := Real.log (b/a)))
-    exact sInf_le ⟨a,b,ha,hab,hw,rfl⟩
-
-theorem dist_at_extrema {K : Set V} {x y : V} {m M : ℝ} (hm : 0 < m) (hmM : m ≤ M)
-    (hends : ∀ a b : ℝ, box K x y a b ↔ a ≤ m ∧ M ≤ b) :
-    hilbertDist K x y = ENNReal.ofReal (Real.log (M/m)) := by
-  have hM := hm.trans_le hmM
-  apply le_antisymm
-  · have hdiv : ContinuousAt (fun t : ℝ => t/m) M := continuousAt_id.div_const m
-    have hlog : ContinuousAt (fun t : ℝ => Real.log (t/m)) M := hdiv.log (div_pos hM hm).ne'
-    have cont : ContinuousAt (fun t : ℝ => ENNReal.ofReal (Real.log (t/m))) M :=
-      ENNReal.continuous_ofReal.continuousAt.comp hlog
-    apply ge_of_tendsto (cont.continuousWithinAt (s := Ioi M))
-    filter_upwards [self_mem_nhdsWithin (a := M) (s := Ioi M)] with b hb
-    exact sInf_le ⟨m,b,hm,hmM.trans_lt hb,(hends m b).2 ⟨le_rfl, le_of_lt hb⟩,rfl⟩
-  · apply le_sInf
-    rintro _ ⟨a,b,ha,hab,hw,rfl⟩
-    obtain ⟨ham,hMb⟩ := (hends a b).1 hw
-    exact ENNReal.ofReal_le_ofReal (Real.log_le_log (div_pos hM hm)
-      (div_le_div₀ (ha.trans hab).le hMb ha ham))
-
-theorem exp_dist_at_extrema {K : Set V} {x y : V} {m M : ℝ} (hm : 0 < m) (hmM : m ≤ M)
-    (hends : ∀ a b : ℝ, box K x y a b ↔ a ≤ m ∧ M ≤ b) :
-    Real.exp (hilbertDist K x y).toReal = M/m := by
-  rw [dist_at_extrema hm hmM hends, ENNReal.toReal_ofReal (Real.log_nonneg ((one_le_div hm).2 hmM)),
-    Real.exp_log (div_pos (hm.trans_le hmM) hm)]
-
+section
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+lemma oma_sal (K : PointedCone ℝ E) (h : K.toConvexCone.Salient) {z : E}
+    (hz : z ∈ K) (hn : -z ∈ K) : z = 0 := by
+  by_contra hnz
+  exact h z hz hnz hn
 
-def lowSet (K : PointedCone ℝ E) (x y : E) : Set ℝ := {s | x - s • y ∈ K}
-def highSet (K : PointedCone ℝ E) (x y : E) : Set ℝ := {t | t • y - x ∈ K}
-noncomputable def low (K : PointedCone ℝ E) (x y : E) : ℝ := sSup (lowSet K x y)
-noncomputable def high (K : PointedCone ℝ E) (x y : E) : ℝ := sInf (highSet K x y)
+lemma oma_smul (K : PointedCone ℝ E) {z : E} (hz : z ∈ K) {t : ℝ} (ht : 0 ≤ t) :
+    t • z ∈ K := by
+  exact K.smul_mem ht hz
 
-lemma order_bounds {K : PointedCone ℝ E} (hK : K.toConvexCone.Salient) {x y : E}
-    (hy : y ∈ K) (hy0 : y ≠ 0) {s t : ℝ} (hs : s ∈ lowSet K x y) (ht : t ∈ highSet K x y) :
-    s ≤ t := by
-  by_contra! h
-  have hmem := K.add_mem hs ht
-  have hab : (s-t) • (-y) ∈ K := by
-    convert hmem using 1
-    module
-  exact hK y hy hy0 ((K.smul_mem_iff (sub_pos.mpr h)).mp hab)
+lemma oma_bound (K : PointedCone ℝ E) (h : K.toConvexCone.Salient) {x y : E}
+    (hy : y ∈ K) (hy0 : y ≠ 0) {a b : ℝ}
+    (ha : x - a • y ∈ K) (hb : b • y - x ∈ K) : a ≤ b := by
+  by_contra! hh
+  have he : (b-a) • y = (x - a • y) + (b • y - x) := by module
+  have hm : (b-a) • y ∈ K := he ▸ K.add_mem ha hb
+  have ht := K.smul_mem (inv_nonneg.mpr (sub_nonneg.mpr hh.le)) hm
+  rw [smul_smul, show (a-b)⁻¹ * (b-a) = -1 by
+    field_simp [sub_ne_zero.mpr hh.ne]; ring, neg_one_smul] at ht
+  exact hy0 (oma_sal K h hy ht)
 
-theorem extrema {K : PointedCone ℝ E} (hK : K.toConvexCone.Salient)
-    (hc : IsClosed (K : Set E)) {x y : E} (hy : y ∈ K) (hy0 : y ≠ 0)
-    {s t : ℝ} (hs : s ∈ lowSet K x y) (ht : t ∈ highSet K x y) :
-    IsGreatest (lowSet K x y) (low K x y) ∧ IsLeast (highSet K x y) (high K x y) := by
-  have cl : IsClosed (lowSet K x y) := hc.preimage (by fun_prop : Continuous (fun r : ℝ => x - r • y))
-  have ch : IsClosed (highSet K x y) := hc.preimage (by fun_prop : Continuous (fun r : ℝ => r • y - x))
-  have bl : BddAbove (lowSet K x y) := ⟨t, fun _ h => order_bounds hK hy hy0 h ht⟩
-  have bh : BddBelow (highSet K x y) := ⟨s, fun _ h => order_bounds hK hy hy0 hs h⟩
-  exact ⟨⟨cl.csSup_mem ⟨s,hs⟩ bl, fun _ h => le_csSup bl h⟩,
-    ⟨ch.csInf_mem ⟨t,ht⟩ bh, fun _ h => csInf_le bh h⟩⟩
+lemma oma_metric (K : Set E) {x y : E} {a b : ℝ} (ha : 0 < a) (hab : a < b)
+    (hbox : box K x y a b)
+    (hmin : ∀ t : ℝ, x - t • y ∈ K → t ≤ a)
+    (hmax : ∀ t : ℝ, t • y - x ∈ K → b ≤ t) :
+    hilbertDist K x y = ENNReal.ofReal (Real.log (b/a)) := by
+  apply le_antisymm
+  · apply sInf_le
+    exact ⟨a,b,ha,hab,hbox,rfl⟩
+  · apply le_sInf
+    rintro r ⟨u,v,hu,huv,hv,rfl⟩
+    apply ENNReal.ofReal_le_ofReal
+    apply Real.log_le_log (div_pos (ha.trans hab) ha)
+    apply (div_le_div_iff₀ ha hu).2
+    exact (mul_le_mul_of_nonneg_left (hmin u hv.1) (le_of_lt (ha.trans hab))).trans
+      (mul_le_mul_of_nonneg_right (hmax v hv.2) ha.le)
 
-theorem sharp_box {K : PointedCone ℝ E} (hK : K.toConvexCone.Salient)
-    (hc : IsClosed (K : Set E)) {x y : E} (hy : y ∈ K) (hy0 : y ≠ 0)
-    {s t : ℝ} (hpos : 0 < s) (hs : s ∈ lowSet K x y) (ht : t ∈ highSet K x y) :
-    0 < low K x y ∧ low K x y ≤ high K x y ∧
-    ∀ a b : ℝ, (a ∈ lowSet K x y ∧ b ∈ highSet K x y) ↔ a ≤ low K x y ∧ high K x y ≤ b := by
-  obtain ⟨hl,hh⟩ := extrema hK hc hy hy0 hs ht
-  refine ⟨hpos.trans_le (hl.2 hs), order_bounds hK hy hy0 hl.1 hh.1, fun a b => ?_⟩
-  constructor
-  · exact fun h => ⟨hl.2 h.1, hh.2 h.2⟩
-  · rintro ⟨ha,hb⟩
-    constructor
-    · have h := K.add_mem hl.1 (K.smul_mem (sub_nonneg.mpr ha) hy)
-      change x - a • y ∈ K
-      convert h using 1
-      module
-    · have h := K.add_mem hh.1 (K.smul_mem (sub_nonneg.mpr hb) hy)
-      change b • y - x ∈ K
-      convert h using 1
-      module
+lemma oma_exp {a b : ℝ} (ha : 0 < a) (hab : a < b) :
+    Real.exp (ENNReal.ofReal (Real.log (b/a))).toReal = b/a := by
+  rw [ENNReal.toReal_ofReal, Real.exp_log (div_pos (ha.trans hab) ha)]
+  exact Real.log_nonneg ((le_div_iff₀ ha).2 (by simpa using hab.le))
 
-theorem ratio_recover {m M : ℝ} (hm : 0 < m) (h : m < M) :
-    let R := M/m
-    let S := (M+1)/(m+1)
-    S < R ∧ (S-1)/(R-S)=m ∧ R*((S-1)/(R-S))=M := by
-  dsimp only
-  have hm1 : 0 < m+1 := by linarith
-  have hs : (M+1)/(m+1) < M/m := (div_lt_div_iff₀ hm1 hm).2 (by nlinarith)
-  have hd := sub_ne_zero.mpr hs.ne'
-  have he : ((M+1)/(m+1)-1)/(M/m-(M+1)/(m+1)) = m := by
-    apply (div_eq_iff hd).2
-    field_simp
-    ring
-  exact ⟨hs, he, by rw [he, div_mul_cancel₀ _ hm.ne']⟩
+lemma oma_endpoints (K : PointedCone ℝ E) (h : K.toConvexCone.Salient)
+    (hc : IsClosed (K : Set E)) {x y : E} (hy : y ∈ K)
+    (hn : ¬ ∃ c : ℝ, x = c • y) {a b : ℝ} (ha : 0 < a)
+    (hab : a < b) (hb : box (K : Set E) x y a b) :
+    ∃ p q : ℝ, 0 < p ∧ p < q ∧ box (K : Set E) x y p q ∧
+      (∀ t : ℝ, x - t • y ∈ K → t ≤ p) ∧ (∀ t : ℝ, t • y - x ∈ K → q ≤ t) := by
+  have hy0 : y ≠ 0 := by
+    intro hyz
+    have hx : x ∈ K := by simpa [hyz] using hb.1
+    have hnx : -x ∈ K := by simpa [hyz] using hb.2
+    exact hn ⟨0, by simpa using oma_sal K h hx hnx⟩
+  let A : Set ℝ := {t | x - t • y ∈ K}
+  let B : Set ℝ := {t | t • y - x ∈ K}
+  have hA : BddAbove A := ⟨b, fun t ht => oma_bound K h hy hy0 ht hb.2⟩
+  have hB : BddBelow B := ⟨a, fun t ht => oma_bound K h hy hy0 hb.1 ht⟩
+  have hAc : IsClosed A := hc.preimage (by fun_prop)
+  have hBc : IsClosed B := hc.preimage (by fun_prop)
+  have hp : sSup A ∈ A := hAc.csSup_mem ⟨a,hb.1⟩ hA
+  have hq : sInf B ∈ B := hBc.csInf_mem ⟨b,hb.2⟩ hB
+  refine ⟨sSup A, sInf B, ha.trans_le (le_csSup hA hb.1), ?_, ⟨hp,hq⟩,
+    fun t ht => le_csSup hA ht, fun t ht => csInf_le hB ht⟩
+  refine (oma_bound K h hy hy0 hp hq).lt_of_ne ?_
+  intro he
+  rw [← he] at hq
+  have hneg : -(x - sSup A • y) ∈ K := by
+    rw [neg_sub]
+    exact hq
+  exact hn ⟨_, sub_eq_zero.mp (oma_sal K h hp hneg)⟩
 
-theorem proportional_of_equal {K : PointedCone ℝ E} (hK : K.toConvexCone.Salient)
-    {x y : E} {m : ℝ} (hlo : x - m • y ∈ K) (hhi : m • y - x ∈ K) :
-    x = m • y := by
-  apply sub_eq_zero.mp
-  by_contra hn
-  have hneg : -(x - m • y) ∈ K := by rwa [neg_sub]
-  exact hK _ hlo hn hneg
-
-theorem box_smul {K : PointedCone ℝ E} {y : E} (hy : y ∈ K) {a b c : ℝ}
-    (ha : a ≤ c) (hb : c ≤ b) :
-    c • y - a • y ∈ K ∧ b • y - c • y ∈ K := by
-  simp only [← sub_smul]
-  exact ⟨K.smul_mem (sub_nonneg.mpr ha) hy, K.smul_mem (sub_nonneg.mpr hb) hy⟩
-
-theorem measuredBox_iff {K : PointedCone ℝ E} (hK : K.toConvexCone.Salient)
+lemma oma_measured (K : PointedCone ℝ E) (h : K.toConvexCone.Salient)
     (hc : IsClosed (K : Set E)) {x y : E} (hy : y ∈ K) {a b : ℝ}
     (ha : 0 < a) (hab : a < b) :
-    box (K : Set E) x y a b ↔ measuredBox (hilbertDist (K : Set E)) x y a b := by
-  have hprop : (∃ c : ℝ, x = c • y ∧ a ≤ c ∧ c ≤ b) → box (K : Set E) x y a b := by
-    rintro ⟨c,rfl,ha',hb'⟩
-    exact box_smul hy ha' hb'
-  by_cases hf : hilbertDist (K : Set E) x y ≠ ⊤
-  · obtain ⟨s,t,hs,_,hb⟩ := dist_finite_iff.mp hf
-    by_cases hy0 : y = 0
-    · have hz : x = 0 := by
-        apply sub_eq_zero.mp
-        have hlo : x - (0:E) ∈ K := by simpa [hy0] using hb.1
-        have hhi : (0:E) - x ∈ K := by simpa [hy0] using hb.2
-        have : x = (0:ℝ) • y := proportional_of_equal hK (by simpa using hlo) (by simpa using hhi)
-        simpa [hy0] using this
-      have hp : ∃ c : ℝ, x = c • y ∧ a ≤ c ∧ c ≤ b :=
-        ⟨a, by simp [hz,hy0], le_rfl, hab.le⟩
-      exact ⟨fun _ => Or.inl hp, fun _ => hprop hp⟩
-    obtain ⟨hm,hmM,hcrit⟩ := sharp_box hK hc hy hy0 hs hb.1 hb.2
-    let m := low K x y
-    let M := high K x y
-    have hends (u v : ℝ) : box (K : Set E) x y u v ↔ u ≤ m ∧ M ≤ v := hcrit u v
-    have hshift (u v : ℝ) : box (K : Set E) (x+y) y u v ↔ u ≤ m+1 ∧ M+1 ≤ v := by
-      have hl : x+y-u • y = x-(u-1) • y := by module
-      have hh : v • y-(x+y) = (v-1) • y-x := by module
-      change (x+y-u • y ∈ K ∧ v • y-(x+y) ∈ K) ↔ _
-      rw [hl,hh]
-      change box (K : Set E) x y (u-1) (v-1) ↔ _
-      rw [hends]
-      constructor <;> rintro ⟨h₁,h₂⟩ <;> constructor <;> linarith
-    have hr := exp_dist_at_extrema hm hmM hends
-    have hs' := exp_dist_at_extrema (show 0 < m+1 by dsimp [m]; linarith)
-      (show m+1 ≤ M+1 by dsimp [m,M]; linarith) hshift
-    change Real.exp (hilbertDist (K : Set E) x y).toReal = M/m at hr
-    change Real.exp (hilbertDist (K : Set E) (x+y) y).toReal = (M+1)/(m+1) at hs'
-    unfold measuredBox
-    dsimp only
-    rw [hr,hs']
-    rcases (show m ≤ M from hmM).eq_or_lt with he | hlt
-    · have bm := (hends m m).2 ⟨le_rfl, he.ge⟩
-      have eqP := proportional_of_equal hK bm.1 bm.2
-      have hz : M/m = 1 := by rw [← he, div_self hm.ne']
-      have hz' : (M+1)/(m+1) = 1 := by
-        rw [← he, div_self]
-        dsimp [m]
+    measuredBox (hilbertDist (K : Set E)) x y a b ↔ box (K : Set E) x y a b := by
+  by_cases hn : ∃ c : ℝ, x = c • y
+  · obtain ⟨c,rfl⟩ := hn
+    by_cases hz : y = 0
+    · subst y
+      have hh : measuredBox (hilbertDist (K : Set E)) (c • (0 : E)) 0 a b :=
+        Or.inl ⟨a, by simp, le_rfl, hab.le⟩
+      exact ⟨fun _ => by simpa [box] using K.zero_mem, fun _ => hh⟩
+    have hray : ∀ t : ℝ, t • y ∈ K → 0 ≤ t := by
+      intro t ht
+      have hh : (0 : ℝ) ≤ t :=
+        oma_bound K h hy hz (x := (0 : E))
+          (by simpa using K.zero_mem) (by simpa using ht)
+      exact hh
+    have hdist : hilbertDist (K : Set E) (c • y) y = ⊤ ∨
+        Real.exp (hilbertDist (K : Set E) (c • y) y).toReal = 1 := by
+      by_cases hp : 0 < c
+      · right
+        have hlim : Filter.Tendsto
+            (fun t : ℝ => ENNReal.ofReal (Real.log ((c+t)/c))) (𝓝[>] 0) (𝓝 0) := by
+          have ht : ContinuousAt (fun t : ℝ => ENNReal.ofReal (Real.log ((c+t)/c))) 0 := by
+            refine ENNReal.continuous_ofReal.continuousAt.comp (Real.continuousAt_log ?_) |>.comp ?_
+            · simpa [hp.ne'] using (one_ne_zero : (1 : ℝ) ≠ 0)
+            · fun_prop
+          simpa [hp.ne'] using ht.tendsto.mono_left nhdsWithin_le_nhds
+        have hzero : hilbertDist (K : Set E) (c • y) y = 0 := by
+          apply le_antisymm _ bot_le
+          apply ge_of_tendsto hlim
+          filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+          apply sInf_le
+          refine ⟨c,c+t,hp,by linarith,?_,rfl⟩
+          exact ⟨by simpa using K.zero_mem, by
+            rw [add_smul, add_sub_cancel_left]
+            exact K.smul_mem ht.le hy⟩
+        simp [hzero]
+      · left
+        unfold hilbertDist
+        apply top_unique
+        apply le_sInf
+        rintro r ⟨u,v,hu,huv,hbox,rfl⟩
+        have hh := hray (c-u) (by simpa [sub_smul] using hbox.1)
         linarith
-      rw [hz,hz']
-      constructor
-      · intro h
-        obtain ⟨h₁,h₂⟩ := (hends a b).1 h
-        exact Or.inl ⟨m,eqP,h₁, he ▸ h₂⟩
-      · rintro (hp | ⟨_, hfalse, _⟩)
-        · exact hprop hp
-        · exact False.elim ((lt_irrefl _ ) hfalse)
-    · obtain ⟨hSR,hlo,hhi⟩ := ratio_recover (show 0 < m from hm) hlt
-      constructor
-      · intro h
-        obtain ⟨h₁,h₂⟩ := (hends a b).1 h
-        exact Or.inr ⟨hf,hSR,hlo.symm ▸ h₁,hhi.symm ▸ h₂⟩
-      · rintro (hp | ⟨_, _, h₁, h₂⟩)
-        · exact hprop hp
-        · exact (hends a b).2 ⟨h₁.trans_eq hlo, hhi.symm.trans_le h₂⟩
-  · constructor
-    · exact fun h => False.elim (hf (dist_finite_iff.mpr ⟨a,b,ha,hab,h⟩))
-    · rintro (hp | ⟨hft,_⟩)
-      · exact hprop hp
-      · exact False.elim (hf hft)
+    constructor
+    · rintro (⟨t,ht,hat,htb⟩ | ⟨hf,hs⟩)
+      · rw [ht]
+        exact ⟨by rw [← sub_smul]; exact K.smul_mem (sub_nonneg.mpr hat) hy,
+          by rw [← sub_smul]; exact K.smul_mem (sub_nonneg.mpr htb) hy⟩
+      · rcases hdist with ht | ht
+        · exact (hf ht).elim
+        · dsimp at hs
+          rw [ht] at hs
+          exact (not_lt_of_ge (Real.one_le_exp (ENNReal.toReal_nonneg)) hs.1).elim
+    · intro hb
+      exact Or.inl ⟨c,rfl,sub_nonneg.mp (hray _ (by simpa [sub_smul] using hb.1)),
+        sub_nonneg.mp (hray _ (by simpa [sub_smul] using hb.2))⟩
+  have recover : ∀ u v : ℝ, 0 < u → u < v → box (K : Set E) x y u v →
+      ∃ p q : ℝ, box (K : Set E) x y p q ∧
+        (∀ t : ℝ, x - t • y ∈ K → t ≤ p) ∧ (∀ t : ℝ, t • y - x ∈ K → q ≤ t) ∧
+        hilbertDist (K : Set E) x y ≠ ⊤ ∧
+        Real.exp (hilbertDist (K : Set E) (x+y) y).toReal <
+          Real.exp (hilbertDist (K : Set E) x y).toReal ∧
+        (Real.exp (hilbertDist (K : Set E) (x+y) y).toReal - 1) /
+          (Real.exp (hilbertDist (K : Set E) x y).toReal -
+            Real.exp (hilbertDist (K : Set E) (x+y) y).toReal) = p ∧
+        Real.exp (hilbertDist (K : Set E) x y).toReal * p = q := by
+    intro u v hu huv hb
+    obtain ⟨p,q,hp,hpq,hbox,hlo,hhi⟩ := oma_endpoints K h hc hy hn hu huv hb
+    have he₁ (t : ℝ) : x + y - (t+1) • y = x - t • y := by module
+    have he₂ (t : ℝ) : (t+1) • y - (x+y) = t • y - x := by module
+    have hs : box (K : Set E) (x+y) y (p+1) (q+1) :=
+      ⟨by rw [he₁]; exact hbox.1, by rw [he₂]; exact hbox.2⟩
+    have hpos : 0 < p+1 := by linarith
+    have hlt : p+1 < q+1 := by linarith
+    have hd := oma_metric _ hp hpq hbox hlo hhi
+    have hd' := oma_metric _ hpos hlt hs (fun t ht => by
+      have he := he₁ (t-1)
+      rw [sub_add_cancel] at he
+      rw [he] at ht
+      linarith [hlo _ ht]) (fun t ht => by
+      have he := he₂ (t-1)
+      rw [sub_add_cancel] at he
+      rw [he] at ht
+      linarith [hhi _ ht])
+    refine ⟨p,q,hbox,hlo,hhi,by rw [hd]; exact ENNReal.ofReal_ne_top, ?_⟩
+    rw [hd, hd', oma_exp hp hpq, oma_exp hpos hlt]
+    have hlt' : (q+1)/(p+1) < q/p := by
+      apply (div_lt_div_iff₀ hpos hp).2
+      nlinarith
+    refine ⟨hlt', ?_, ?_⟩
+    · apply (div_eq_iff (sub_ne_zero.mpr hlt'.ne')).2
+      field_simp [hp.ne', hpos.ne']
+      <;> ring
+    · field_simp
+  constructor
+  · rintro (⟨c,hc',_,_⟩ | ⟨hf,hs⟩)
+    · exact (hn ⟨c,hc'⟩).elim
+    have hex : ∃ u v : ℝ, 0 < u ∧ u < v ∧ box (K : Set E) x y u v := by
+      by_contra he
+      apply hf
+      apply top_unique
+      apply le_sInf
+      rintro r ⟨u,v,hu,huv,hb,rfl⟩
+      exact (he ⟨u,v,hu,huv,hb⟩).elim
+    obtain ⟨u,v,hu,huv,hb⟩ := hex
+    obtain ⟨p,q,hpq,_,_,_,_,he₁,he₂⟩ := recover u v hu huv hb
+    dsimp at hs
+    rw [he₁, he₂] at hs
+    exact ⟨by
+      have he : x - a • y = (x - p • y) + (p-a) • y := by module
+      rw [he]
+      exact K.add_mem hpq.1 (K.smul_mem (sub_nonneg.mpr hs.2.1) hy), by
+      have he : b • y - x = (q • y - x) + (b-q) • y := by module
+      rw [he]
+      exact K.add_mem hpq.2 (K.smul_mem (sub_nonneg.mpr hs.2.2) hy)⟩
+  · intro hb
+    obtain ⟨p,q,_,hlo,hhi,hf,hlt,he₁,he₂⟩ := recover a b ha hab hb
+    refine Or.inr ⟨hf, hlt, ?_, ?_⟩
+    · rw [he₁]
+      exact hlo _ hb.1
+    · rw [he₁,he₂]
+      exact hhi _ hb.2
 
-private theorem add_cone_interior {K : Set E} (hK : Cone K) {x y : E}
-    (hx : x ∈ K) (hy : y ∈ interior K) : x+y ∈ interior K := by
-  have hs : K+K ⊆ K := by
-    rintro _ ⟨u,hu,v,hv,rfl⟩
-    exact hK.add_mem hu hv
-  exact interior_mono hs (subset_interior_add_right (add_mem_add hx hy))
+lemma oma_join {K L : Set E} {x₁ x₂ y₁ y₂ : E} {a b : ℝ}
+    (h₁ : box K x₁ y₁ a b) (h₂ : box L x₂ y₂ a b) :
+    box (mink K L) (x₁+x₂) (y₁+y₂) a b := by
+  exact ⟨⟨_,h₁.1,_,h₂.1,by module⟩,⟨_,h₁.2,_,h₂.2,by module⟩⟩
 
-private theorem smul_cone_interior {K : Set E} (hK : Cone K) {a : ℝ} (ha : 0 < a)
-    {x : E} (hx : x ∈ interior K) : a • x ∈ interior K := by
-  have hs : a • K ⊆ K := by
-    rintro _ ⟨u,hu,rfl⟩
-    exact hK.smul_mem ha.le hu
-  apply interior_mono hs
-  rw [interior_smul₀ ha.ne']
-  exact smul_mem_smul_set hx
+lemma oma_splitvectors {x y u₁ u₂ v₁ v₂ : E} {a b : ℝ} (hab : a < b)
+    (hu : u₁+u₂ = x-a • y) (hv : v₁+v₂ = b • y-x) :
+    ∃ x₁ x₂ y₁ y₂ : E, x₁+x₂=x ∧ y₁+y₂=y ∧
+      y₁=(b-a)⁻¹ • (u₁+v₁) ∧ y₂=(b-a)⁻¹ • (u₂+v₂) ∧
+      x₁=a • y₁+u₁ ∧ x₂=a • y₂+u₂ ∧
+      x₁-a • y₁=u₁ ∧ x₂-a • y₂=u₂ ∧ b • y₁-x₁=v₁ ∧ b • y₂-x₂=v₂ := by
+  have hn : b-a ≠ 0 := sub_ne_zero.mpr hab.ne'
+  have hsum : (u₁+v₁)+(u₂+v₂) = (b-a) • y := by
+    calc
+      _ = (u₁+u₂)+(v₁+v₂) := by abel
+      _ = _ := by rw [hu,hv]; module
+  let y₁ := (b-a)⁻¹ • (u₁+v₁)
+  let y₂ := (b-a)⁻¹ • (u₂+v₂)
+  have hy : y₁+y₂=y := by
+    dsimp [y₁,y₂]
+    rw [← smul_add, hsum, smul_smul, inv_mul_cancel₀ hn, one_smul]
+  have hh (u v : E) : b • ((b-a)⁻¹ • (u+v)) - (a • ((b-a)⁻¹ • (u+v))+u)=v := by
+    let w := (b-a)⁻¹ • (u+v)
+    change b • w - (a • w+u)=v
+    calc
+      _ = (b-a) • w - u := by module
+      _ = _ := by dsimp [w]; rw [smul_smul, mul_inv_cancel₀ hn, one_smul]; abel
+  refine ⟨a • y₁+u₁,a • y₂+u₂,y₁,y₂,?_,hy,rfl,rfl,rfl,rfl,?_,?_,hh _ _,hh _ _⟩
+  · calc
+      _ = a • (y₁+y₂)+(u₁+u₂) := by module
+      _ = _ := by rw [hy,hu]; abel
+  · abel
+  · abel
 
-theorem interior_mink_decomp {K L : Set E} (hK : Cone K) (hL : Cone L)
-    (hKi : (interior K).Nonempty) (hLi : (interior L).Nonempty)
-    {y : E} (hy : y ∈ interior (mink K L)) :
-    ∃ y₁ ∈ interior K, ∃ y₂ ∈ interior L, y₁+y₂=y := by
-  obtain ⟨k,hk⟩ := hKi
-  obtain ⟨l,hl⟩ := hLi
-  have hc : Continuous (fun t : ℝ => y-t • (k+l)) := by fun_prop
-  have hlim : Tendsto (fun t : ℝ => y-t • (k+l)) (𝓝[>] 0) (𝓝 y) := by
-    simpa only [zero_smul, sub_zero] using ((hc.continuousAt (x:=0)).continuousWithinAt (s:=Ioi 0)).tendsto
-  have hev := hlim.eventually (mem_interior_iff_mem_nhds.mp hy)
-  have hpos : ∀ᶠ t : ℝ in 𝓝[>] (0:ℝ), 0<t := self_mem_nhdsWithin
-  obtain ⟨t,ht,htK⟩ := (hpos.and hev).exists
-  obtain ⟨u,hu,v,hv,hs⟩ := htK
-  refine ⟨u+t•k,add_cone_interior hK hu (smul_cone_interior hK ht hk),
-    v+t•l,add_cone_interior hL hv (smul_cone_interior hL ht hl), ?_⟩
+lemma oma_int_add (K : PointedCone ℝ E) {u v : E}
+    (hu : u ∈ interior (K : Set E)) (hv : v ∈ K) :
+    u+v ∈ interior (K : Set E) := by
+  have hs : (fun w : E => w+v) '' interior (K : Set E) ⊆ (K : Set E) := by
+    rintro z ⟨w,hw,rfl⟩
+    exact K.add_mem (interior_subset hw) hv
+  exact interior_maximal hs (isOpenMap_add_right v _ isOpen_interior) ⟨u,hu,rfl⟩
+
+lemma oma_int_smul (K : PointedCone ℝ E) {u : E}
+    (hu : u ∈ interior (K : Set E)) {t : ℝ} (ht : 0 < t) :
+    t • u ∈ interior (K : Set E) := by
+  have hs : (fun w : E => t • w) '' interior (K : Set E) ⊆ (K : Set E) := by
+    rintro z ⟨w,hw,rfl⟩
+    exact K.smul_mem ht.le (interior_subset hw)
+  exact interior_maximal hs (isOpenMap_smul₀ ht.ne' _ isOpen_interior) ⟨u,hu,rfl⟩
+
+lemma oma_int_decomp (K L : PointedCone ℝ E)
+    (hK : (interior (K : Set E)).Nonempty) (hL : (interior (L : Set E)).Nonempty)
+    {y : E} (hy : y ∈ interior (mink (K : Set E) (L : Set E))) :
+    y ∈ mink (interior (K : Set E)) (interior (L : Set E)) := by
+  obtain ⟨u,hu⟩ := hK
+  obtain ⟨v,hv⟩ := hL
+  have ht : ContinuousAt (fun t : ℝ => y - t • (u+v)) 0 := by fun_prop
+  have hm : ∀ᶠ t : ℝ in 𝓝[>] 0, y - t • (u+v) ∈ mink (K : Set E) (L : Set E) := by
+    apply Filter.Eventually.filter_mono nhdsWithin_le_nhds
+    apply ht.preimage_mem_nhds
+    simpa [mem_interior_iff_mem_nhds] using hy
+  have he : ∃ t : ℝ, 0 < t ∧ y - t • (u+v) ∈ mink (K : Set E) (L : Set E) :=
+    (hm.and self_mem_nhdsWithin).exists.imp (fun t ht => ⟨ht.2,ht.1⟩)
+  obtain ⟨t,ht,p,hp,q,hq,heq⟩ := he
+  refine ⟨t • u+p, oma_int_add K (oma_int_smul K hu ht) hp,
+    t • v+q, oma_int_add L (oma_int_smul L hv ht) hq, ?_⟩
   calc
-    _ = (u+v)+t•(k+l) := by rw [smul_add]; abel
-    _ = y := by rw [hs, sub_add_cancel]
+    _ = t • (u+v) + (p+q) := by module
+    _ = _ := by rw [heq]; abel
 
-def interiorDecomp (K L : Set E) (x y : E) (a b : ℝ) : Prop :=
-  ∃ x₁ x₂ y₁ y₂ : E, x₁+x₂=x ∧ y₁+y₂=y ∧ x₁ ∈ interior K ∧ x₂ ∈ interior L ∧
-    y₁ ∈ interior K ∧ y₂ ∈ interior L ∧ box K x₁ y₁ a b ∧ box L x₂ y₂ a b
-
-theorem interiorDecomp_implies_box {K L : Set E} (hK : Cone K) (hL : Cone L)
-    {x y : E} {a b : ℝ} (ha : 0 < a) (hab : a < b) (h : interiorDecomp K L x y a b) :
-    box (mink K L) x y a b := by
-  obtain ⟨u,v,w,z,hx,hy,hu,hv,hw,hz,hw₁,hw₂⟩ := h
-  exact (box_mink_iff hK hL ha hab).2 ⟨u,v,w,z,hx,hy,interior_subset hu,interior_subset hv,
-    interior_subset hw,interior_subset hz,hw₁,hw₂⟩
-
-theorem interior_split_upper {K L : Set E} (hK : Cone K) (hL : Cone L)
-    (hKi : (interior K).Nonempty) (hLi : (interior L).Nonempty)
-    {x y : E} (hy : y ∈ interior (mink K L)) {a b b' : ℝ}
-    (ha : 0 < a) (hab : a < b) (hbb : b < b') (hw : box (mink K L) x y a b) :
-    interiorDecomp K L x y a b' := by
-  obtain ⟨x₁,x₂,y₁,y₂,hx,hy',_,_,hy₁,hy₂,hw₁,hw₂⟩ := (box_mink_iff hK hL ha hab).1 hw
-  obtain ⟨z₁,hz₁,z₂,hz₂,hz⟩ := interior_mink_decomp hK hL hKi hLi hy
-  let Y := fun (v z : E) => (b'-a)⁻¹ • ((b-a) • v + (b'-b) • z)
-  let X := fun (u v z : E) => (u-a•v) + a • Y v z
-  have hd : 0 < b'-a := sub_pos.mpr (hab.trans hbb)
-  have hY (v z : E) : (b'-a) • Y v z = (b-a) • v + (b'-b) • z := by simp [Y,smul_smul,hd.ne']
-  have piece {A : Set E} (hA : Cone A) {u v z : E} (hv : v ∈ A)
-      (hz : z ∈ interior A) (h : box A u v a b) :
-      X u v z ∈ interior A ∧ Y v z ∈ interior A ∧ box A (X u v z) (Y v z) a b' := by
-    have hI : Y v z ∈ interior A := smul_cone_interior hA (inv_pos.mpr hd)
-      (add_cone_interior hA (hA.smul_mem (sub_nonneg.mpr hab.le) hv)
-        (smul_cone_interior hA (sub_pos.mpr hbb) hz))
-    refine ⟨add_cone_interior hA h.1 (smul_cone_interior hA ha hI), hI, ?_, ?_⟩
-    · simpa [X] using h.1
-    · have he : b' • Y v z-X u v z = (b'-a) • Y v z-(u-a•v) := by
-        dsimp only [X]
-        rw [sub_smul]
-        abel
-      rw [he,hY,show (b-a) • v + (b'-b) • z - (u-a•v) = (b•v-u)+(b'-b)•z by module]
-      exact hA.add_mem h.2 (hA.smul_mem (sub_nonneg.mpr hbb.le) (interior_subset hz))
-  have hys : Y y₁ z₁ + Y y₂ z₂ = y := by
-    dsimp only [Y]
-    rw [← smul_add, show (b-a) • y₁ + (b'-b) • z₁ + ((b-a) • y₂ + (b'-b) • z₂) =
-      (b-a) • (y₁+y₂) + (b'-b) • (z₁+z₂) by module,hy',hz,← add_smul,
-      show b-a+(b'-b)=b'-a by ring, smul_smul,inv_mul_cancel₀ hd.ne',one_smul]
-  have hxs : X x₁ y₁ z₁ + X x₂ y₂ z₂ = x := by
-    dsimp only [X]
-    rw [show x₁ - a • y₁ + a • Y y₁ z₁ + (x₂ - a • y₂ + a • Y y₂ z₂) =
-      (x₁+x₂) - a • (y₁+y₂) + a • (Y y₁ z₁ + Y y₂ z₂) by module, hx,hy',hys,sub_add_cancel]
-  obtain ⟨hx₁',hy₁',hw₁'⟩ := piece hK hy₁ hz₁ hw₁
-  obtain ⟨hx₂',hy₂',hw₂'⟩ := piece hL hy₂ hz₂ hw₂
-  exact ⟨_,_,_,_,hxs,hys,hx₁',hx₂',hy₁',hy₂',hw₁',hw₂'⟩
-
-noncomputable def interiorHilbert (K L : Set E) (x y : E) : ℝ≥0∞ :=
-  sInf {r | ∃ a b : ℝ, 0<a ∧ a<b ∧ interiorDecomp K L x y a b ∧ r=ENNReal.ofReal (Real.log (b/a))}
-
-theorem hilbertDist_eq_interiorHilbert {K L : Set E} (hK : Cone K) (hL : Cone L)
-    (hKi : (interior K).Nonempty) (hLi : (interior L).Nonempty)
-    {x y : E} (hy : y ∈ interior (mink K L)) :
-    hilbertDist (mink K L) x y = interiorHilbert K L x y := by
-  apply le_antisymm
-  · apply le_sInf
-    rintro _ ⟨a,b,ha,hab,hw,rfl⟩
-    exact sInf_le ⟨a,b,ha,hab,interiorDecomp_implies_box hK hL ha hab hw,rfl⟩
-  · apply le_sInf
-    rintro _ ⟨a,b,ha,hab,hw,rfl⟩
-    have hd : ContinuousAt (fun t : ℝ => t/a) b := continuousAt_id.div_const a
-    have hl := hd.log (div_pos (ha.trans hab) ha).ne'
-    have hc : ContinuousAt (fun t : ℝ => ENNReal.ofReal (Real.log (t/a))) b :=
-      ENNReal.continuous_ofReal.continuousAt.comp hl
-    apply ge_of_tendsto (hc.continuousWithinAt (s:=Ioi b))
-    filter_upwards [self_mem_nhdsWithin (a:=b) (s:=Ioi b)] with t ht
-    exact sInf_le ⟨a,t,ha,hab.trans ht,interior_split_upper hK hL hKi hLi hy ha hab ht hw,rfl⟩
-
-private theorem decomposition_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {A B K L : Set E} {d₁ d₂ : E → E → ℝ≥0∞} {x y : E} {a b : ℝ}
-    (h₁ : ∀ u ∈ A, ∀ v ∈ A, box K u v a b ↔ measuredBox d₁ u v a b)
-    (h₂ : ∀ u ∈ B, ∀ v ∈ B, box L u v a b ↔ measuredBox d₂ u v a b) :
-    (∃ u v w z : E, u+v=x ∧ w+z=y ∧ u∈A ∧ v∈B ∧ w∈A ∧ z∈B ∧ box K u w a b ∧ box L v z a b)
-      ↔ splitTest A B d₁ d₂ x y a b := by
-  constructor
-  · rintro ⟨u,v,w,z,hx,hy,hu,hv,hw,hz,hp,hq⟩
-    exact ⟨u,v,w,z,hx,hy,hu,hv,hw,hz,(h₁ u hu w hw).1 hp,(h₂ v hv z hz).1 hq⟩
-  · rintro ⟨u,v,w,z,hx,hy,hu,hv,hw,hz,hp,hq⟩
-    exact ⟨u,v,w,z,hx,hy,hu,hv,hw,hz,(h₁ u hu w hw).2 hp,(h₂ v hv z hz).2 hq⟩
-
-private theorem inf_congr_boxes (P Q : ℝ → ℝ → Prop)
-    (h : ∀ a b : ℝ, 0 < a → a < b → (P a b ↔ Q a b)) :
-    sInf {r : ℝ≥0∞ | ∃ a b : ℝ, 0<a ∧ a<b ∧ P a b ∧ r=ENNReal.ofReal (Real.log (b/a))} =
-    sInf {r : ℝ≥0∞ | ∃ a b : ℝ, 0<a ∧ a<b ∧ Q a b ∧ r=ENNReal.ofReal (Real.log (b/a))} := by
-  congr 1
-  ext r
-  constructor
-  · rintro ⟨a,b,ha,hab,hw,rfl⟩
-    exact ⟨a,b,ha,hab,(h a b ha hab).1 hw,rfl⟩
-  · rintro ⟨a,b,ha,hab,hw,rfl⟩
-    exact ⟨a,b,ha,hab,(h a b ha hab).2 hw,rfl⟩
-
-private theorem interior_measured {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {K : PointedCone ℝ E} (hK : K.toConvexCone.Salient) (hc : IsClosed (K : Set E))
-    {d : E → E → ℝ≥0∞}
-    (hd : ∀ u ∈ interior (K : Set E), ∀ v ∈ interior (K : Set E), d u v = hilbertDist (K : Set E) u v)
+lemma oma_int_measured (K : PointedCone ℝ E) (h : K.toConvexCone.Salient)
+    (hc : IsClosed (K : Set E)) {d : E → E → ℝ≥0∞}
+    (hd : ∀ u ∈ interior (K : Set E), ∀ v ∈ interior (K : Set E),
+      d u v = hilbertDist (K : Set E) u v)
+    {x y : E} (hx : x ∈ interior (K : Set E)) (hy : y ∈ interior (K : Set E))
     {a b : ℝ} (ha : 0 < a) (hab : a < b) :
-    ∀ u ∈ interior (K : Set E), ∀ v ∈ interior (K : Set E), box (K : Set E) u v a b ↔ measuredBox d u v a b := by
-  intro u hu v hv
-  rw [measuredBox_iff hK hc (interior_subset hv) ha hab]
-  have huv := add_cone_interior (cone_of_pointed K) (interior_subset hu) hv
-  simp only [measuredBox,hd u hu v hv,hd (u+v) huv v hv]
+    measuredBox d x y a b ↔ box (K : Set E) x y a b := by
+  have he := oma_measured K h hc (interior_subset hy) ha hab (x := x)
+  unfold measuredBox at *
+  rw [hd x hx y hy, hd (x+y) (oma_int_add K hx (interior_subset hy)) y hy]
+  exact he
 
-end OMA.S_mo_139394
+lemma oma_int_widen (K L : PointedCone ℝ E) {x y : E} {a b t : ℝ} (ht : 0 < t)
+    (hy : y ∈ mink (interior (K : Set E)) (interior (L : Set E)))
+    (hb : box (mink (K : Set E) (L : Set E)) x y a b) :
+    box (mink (interior (K : Set E)) (interior (L : Set E))) x y (a-t) (b+t) := by
+  obtain ⟨y₁,hy₁,y₂,hy₂,hey⟩ := hy
+  obtain ⟨u₁,hu₁,u₂,hu₂,heu⟩ := hb.1
+  obtain ⟨v₁,hv₁,v₂,hv₂,hev⟩ := hb.2
+  refine ⟨⟨_,oma_int_add K (oma_int_smul K hy₁ ht) hu₁,
+    _,oma_int_add L (oma_int_smul L hy₂ ht) hu₂,?_⟩,
+    ⟨_,oma_int_add K (oma_int_smul K hy₁ ht) hv₁,
+    _,oma_int_add L (oma_int_smul L hy₂ ht) hv₂,?_⟩⟩
+  · calc
+      _ = t • (y₁+y₂) + (u₁+u₂) := by module
+      _ = _ := by rw [hey,heu]; module
+  · calc
+      _ = t • (y₁+y₂) + (v₁+v₂) := by module
+      _ = _ := by rw [hey,hev]; module
 
-open OMA.S_mo_139394 Set
+end
 
 theorem OMA.solution : type_of% @OMA.S_mo_139394.main := by
-  intro E _ _ _ K L hK hL hKc hLc x y _ _
-  have hck := cone_of_pointed K
-  have hcl := cone_of_pointed L
+  intro E _ _ _ K L hK hL hKc hLc x y hx hy
   constructor
-  · apply inf_congr_boxes
-    intro a b ha hab
-    apply (box_mink_iff hck hcl ha hab).trans
-    exact decomposition_iff (fun _ _ _ hv => measuredBox_iff hK hKc hv ha hab)
-      (fun _ _ _ hv => measuredBox_iff hL hLc hv ha hab)
-  · intro hKi hLi hy d₁ d₂ hd₁ hd₂
-    rw [hilbertDist_eq_interiorHilbert hck hcl hKi hLi hy]
-    apply inf_congr_boxes
-    intro a b ha hab
-    exact decomposition_iff (interior_measured hK hKc hd₁ ha hab) (interior_measured hL hLc hd₂ ha hab)
+  · apply le_antisymm
+    · apply le_sInf
+      rintro r ⟨a,b,ha,hab,hs,rfl⟩
+      obtain ⟨x₁,x₂,y₁,y₂,hx',hy',_,_,hy₁,hy₂,hm₁,hm₂⟩ := hs
+      have hb := oma_join ((oma_measured K hK hKc hy₁ ha hab).1 hm₁)
+        ((oma_measured L hL hLc hy₂ ha hab).1 hm₂)
+      rw [hx',hy'] at hb
+      exact sInf_le ⟨a,b,ha,hab,hb,rfl⟩
+    · apply le_sInf
+      rintro r ⟨a,b,ha,hab,hb,rfl⟩
+      obtain ⟨u₁,hu₁,u₂,hu₂,heu⟩ := hb.1
+      obtain ⟨v₁,hv₁,v₂,hv₂,hev⟩ := hb.2
+      obtain ⟨x₁,x₂,y₁,y₂,hx',hy',ey₁,ey₂,ex₁,ex₂,el₁,el₂,eh₁,eh₂⟩ :=
+        oma_splitvectors hab heu hev
+      have hiy₁ : y₁ ∈ K := ey₁ ▸ K.smul_mem (inv_nonneg.mpr (sub_nonneg.mpr hab.le)) (K.add_mem hu₁ hv₁)
+      have hiy₂ : y₂ ∈ L := ey₂ ▸ L.smul_mem (inv_nonneg.mpr (sub_nonneg.mpr hab.le)) (L.add_mem hu₂ hv₂)
+      have hix₁ : x₁ ∈ K := ex₁ ▸ K.add_mem (K.smul_mem ha.le hiy₁) hu₁
+      have hix₂ : x₂ ∈ L := ex₂ ▸ L.add_mem (L.smul_mem ha.le hiy₂) hu₂
+      apply sInf_le
+      exact ⟨a,b,ha,hab,⟨x₁,x₂,y₁,y₂,hx',hy',hix₁,hix₂,hiy₁,hiy₂,
+        (oma_measured K hK hKc hiy₁ ha hab).2 ⟨el₁ ▸ hu₁,eh₁ ▸ hv₁⟩,
+        (oma_measured L hL hLc hiy₂ ha hab).2 ⟨el₂ ▸ hu₂,eh₂ ▸ hv₂⟩⟩,rfl⟩
+  · intro hKi hLi hyi d₁ d₂ hd₁ hd₂
+    apply le_antisymm
+    · apply le_sInf
+      rintro r ⟨a,b,ha,hab,hs,rfl⟩
+      obtain ⟨x₁,x₂,y₁,y₂,hx',hy',hx₁,hx₂,hy₁,hy₂,hm₁,hm₂⟩ := hs
+      have hb := oma_join ((oma_int_measured K hK hKc hd₁ hx₁ hy₁ ha hab).1 hm₁)
+        ((oma_int_measured L hL hLc hd₂ hx₂ hy₂ ha hab).1 hm₂)
+      rw [hx',hy'] at hb
+      exact sInf_le ⟨a,b,ha,hab,hb,rfl⟩
+    · apply le_sInf
+      rintro r ⟨a,b,ha,hab,hb,rfl⟩
+      have hlim : Filter.Tendsto
+          (fun t : ℝ => ENNReal.ofReal (Real.log ((b+t)/(a-t)))) (𝓝[>] 0)
+          (𝓝 (ENNReal.ofReal (Real.log (b/a)))) := by
+        have hc : ContinuousAt (fun t : ℝ => ENNReal.ofReal (Real.log ((b+t)/(a-t)))) 0 := by
+          refine ENNReal.continuous_ofReal.continuousAt.comp (Real.continuousAt_log ?_) |>.comp ?_
+          · simpa using (div_ne_zero (ha.trans hab).ne' ha.ne')
+          · have hn : a - (0 : ℝ) ≠ 0 := by simpa using ha.ne'
+            fun_prop
+        simpa using hc.tendsto.mono_left nhdsWithin_le_nhds
+      apply ge_of_tendsto hlim
+      have hsmall : ∀ᶠ t : ℝ in 𝓝[>] 0, t < a :=
+        (gt_mem_nhds ha).filter_mono nhdsWithin_le_nhds
+      filter_upwards [self_mem_nhdsWithin, hsmall] with t (ht : 0 < t) hta
+      have hap : 0 < a-t := sub_pos.mpr hta
+      have habp : a-t < b+t := by linarith
+      have hw := oma_int_widen K L ht (oma_int_decomp K L hKi hLi hyi) hb
+      obtain ⟨u₁,hu₁,u₂,hu₂,heu⟩ := hw.1
+      obtain ⟨v₁,hv₁,v₂,hv₂,hev⟩ := hw.2
+      obtain ⟨x₁,x₂,y₁,y₂,hx',hy',ey₁,ey₂,ex₁,ex₂,el₁,el₂,eh₁,eh₂⟩ :=
+        oma_splitvectors habp heu hev
+      have hs : 0 < ((b+t)-(a-t))⁻¹ := inv_pos.mpr (sub_pos.mpr habp)
+      have hiy₁ : y₁ ∈ interior (K : Set E) :=
+        ey₁ ▸ oma_int_smul K (oma_int_add K hu₁ (interior_subset hv₁)) hs
+      have hiy₂ : y₂ ∈ interior (L : Set E) :=
+        ey₂ ▸ oma_int_smul L (oma_int_add L hu₂ (interior_subset hv₂)) hs
+      have hix₁ : x₁ ∈ interior (K : Set E) :=
+        ex₁ ▸ oma_int_add K (oma_int_smul K hiy₁ hap) (interior_subset hu₁)
+      have hix₂ : x₂ ∈ interior (L : Set E) :=
+        ex₂ ▸ oma_int_add L (oma_int_smul L hiy₂ hap) (interior_subset hu₂)
+      apply sInf_le
+      exact ⟨a-t,b+t,hap,habp,⟨x₁,x₂,y₁,y₂,hx',hy',hix₁,hix₂,hiy₁,hiy₂,
+        (oma_int_measured K hK hKc hd₁ hix₁ hiy₁ hap habp).2
+          ⟨el₁ ▸ interior_subset hu₁,eh₁ ▸ interior_subset hv₁⟩,
+        (oma_int_measured L hL hLc hd₂ hix₂ hiy₂ hap habp).2
+          ⟨el₂ ▸ interior_subset hu₂,eh₂ ▸ interior_subset hv₂⟩⟩,rfl⟩

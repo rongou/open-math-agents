@@ -33,49 +33,25 @@ theorem crit (m p : ℕ) (V : List ℕ) (hm : 0 < m) (hpm : p ∣ m)
 
 def V_five : List ℕ := [0, 1, 7, 18, 24]
 
-theorem case_five : ∀ x₁ x₂ x₃ y : ℕ, ¬ ((5 ∣ x₁ ↔ 5 ∣ x₂) ↔ (5 ∣ x₃ ↔ 5 ∣ y)) →
-    x₁ ^ 5 + x₂ ^ 5 + x₃ ^ 5 ≠ y ^ 5 :=
-  crit 25 5 V_five (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
-
 def V_eleven : List ℕ := [0, 1, 10]
-
-theorem case_eleven : ∀ x₁ x₂ x₃ y : ℕ, ¬ ((11 ∣ x₁ ↔ 11 ∣ x₂) ↔ (11 ∣ x₃ ↔ 11 ∣ y)) →
-    x₁ ^ 5 + x₂ ^ 5 + x₃ ^ 5 ≠ y ^ 5 :=
-  crit 11 11 V_eleven (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 def V_fortyone : List ℕ := [0, 1, 3, 9, 14, 27, 32, 38, 40]
 
-theorem case_fortyone : ∀ x₁ x₂ x₃ y : ℕ, ¬ ((41 ∣ x₁ ↔ 41 ∣ x₂) ↔ (41 ∣ x₃ ↔ 41 ∣ y)) →
-    x₁ ^ 5 + x₂ ^ 5 + x₃ ^ 5 ≠ y ^ 5 :=
-  crit 41 41 V_fortyone (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
-
 def V_seventyone : List ℕ := [0, 1, 20, 23, 26, 30, 32, 34, 37, 39, 41, 45, 48, 51, 70]
-
-theorem case_seventyone : ∀ x₁ x₂ x₃ y : ℕ, ¬ ((71 ∣ x₁ ↔ 71 ∣ x₂) ↔ (71 ∣ x₃ ↔ 71 ∣ y)) →
-    x₁ ^ 5 + x₂ ^ 5 + x₃ ^ 5 ≠ y ^ 5 :=
-  crit 71 71 V_seventyone (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
 
 def V_onehundredone : List ℕ := [0, 1, 6, 10, 14, 17, 32, 36, 39, 41, 44, 57, 60, 62, 65, 69, 84, 87, 91, 95, 100]
 
-theorem case_onehundredone : ∀ x₁ x₂ x₃ y : ℕ, ¬ ((101 ∣ x₁ ↔ 101 ∣ x₂) ↔ (101 ∣ x₃ ↔ 101 ∣ y)) →
-    x₁ ^ 5 + x₂ ^ 5 + x₃ ^ 5 ≠ y ^ 5 :=
-  crit 101 101 V_onehundredone (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-    (by decide +kernel)
-
 end OMA.Step_LPS_five_three_R1_H1
 
+set_option maxHeartbeats 4000000 in
 open OMA.Step_LPS_five_three_R1_H1 in
 theorem OMA.solution :
     OMA.R_LanderParkinSelfridge_lander_parkin_selfridge_variants_five_three_R1.H1 := by
   intro p hp
   simp only [Finset.mem_insert, Finset.mem_singleton] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl
-  · exact case_five
-  · exact case_eleven
-  · exact case_fortyone
-  · exact case_seventyone
-  · exact case_onehundredone
+  · exact (crit 25 5 V_five (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel))
+  · exact (crit 11 11 V_eleven (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel))
+  · exact (crit 41 41 V_fortyone (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel))
+  · exact (crit 71 71 V_seventyone (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel))
+  · exact (crit 101 101 V_onehundredone (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel) (by decide +kernel))

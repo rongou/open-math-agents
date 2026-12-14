@@ -2,6 +2,23 @@ import OMAReductions.R_arxiv_2607_27702_R2
 
 -- Credit: @JohannesDav
 
+open PowerSeries OMA.S_arxiv_2607_27702
+
+abbrev PS := PowerSeries ℚ
+
+noncomputable abbrev Qbig :=
+  Algebra.adjoin ℚ ({eisenstein 1 (-24),eisenstein 3 240,eisenstein 5 (-504)} : Set PS)
+
+private lemma Icc_filter_dvd (n : ℕ) :
+    (Finset.Icc 1 n).filter (fun i => i ∣ n) = n.divisors := by
+  ext i
+  simp only [Finset.mem_filter,Finset.mem_Icc,Nat.mem_divisors]
+  constructor
+  · rintro ⟨⟨h,h'⟩,hd⟩
+    exact ⟨hd,by omega⟩
+  · rintro ⟨hd,hn⟩
+    exact ⟨⟨Nat.pos_of_dvd_of_pos hd (by omega),Nat.le_of_dvd (by omega) hd⟩,hd⟩
+
 section
 namespace SchurCoefficients
 open PowerSeries OMA.S_arxiv_2607_27702
@@ -11,16 +28,7 @@ theorem coeff_first_mac (n : ℕ) :
   classical
   simp only [macMahon,coeff_mk,Finset.powersetCard_one,Finset.sum_map,Function.Embedding.coeFn_mk,
     Finset.prod_singleton,map_sum,macMahonVariable]
-  rw [← Finset.sum_filter]
-  have hs : (Finset.Icc 1 n).filter (fun i => i ∣ n) = n.divisors := by
-    ext i
-    simp only [Finset.mem_filter,Finset.mem_Icc,Nat.mem_divisors]
-    constructor
-    · rintro ⟨⟨h,h'⟩,hd⟩
-      exact ⟨hd,by omega⟩
-    · rintro ⟨hd,hn⟩
-      exact ⟨⟨Nat.pos_of_dvd_of_pos hd (by omega),Nat.le_of_dvd (by omega) hd⟩,hd⟩
-  rw [hs,Nat.sum_div_divisors]
+  rw [← Finset.sum_filter,Icc_filter_dvd,Nat.sum_div_divisors]
 
 theorem mac_one_eisen : C (24:ℚ)*macMahon 1 = 1-eisenstein 1 (-24) := by
   ext n
@@ -30,9 +38,8 @@ theorem mac_one_eisen : C (24:ℚ)*macMahon 1 = 1-eisenstein 1 (-24) := by
     simp [eisenstein]
   · simp [eisenstein,hn,coeff_one]
 
-theorem mac_one_quasi : macMahon 1 ∈
-    Algebra.adjoin ℚ {eisenstein 1 (-24),eisenstein 3 240,eisenstein 5 (-504)} := by
-  let M := Algebra.adjoin ℚ {eisenstein 1 (-24),eisenstein 3 240,eisenstein 5 (-504)}
+theorem mac_one_quasi : macMahon 1 ∈ Qbig := by
+  let M := Qbig
   have he : eisenstein 1 (-24) ∈ M := Algebra.subset_adjoin (by simp)
   have h := M.smul_mem (M.sub_mem M.one_mem he) (1/24:ℚ)
   change (1/24:ℚ) • (1-eisenstein 1 (-24)) ∈ M at h
@@ -49,7 +56,7 @@ section
 open PowerSeries Finset OMA.S_arxiv_2607_27702
 namespace SchurKernel
 
-noncomputable def v : PowerSeries ℚ := X * (invOneSubPow ℚ 2).val
+noncomputable def v : PS := X * (invOneSubPow ℚ 2).val
 
 theorem coeff_v (n : ℕ) : coeff n v = n := by
   cases n with
@@ -87,7 +94,7 @@ section
 open PowerSeries Finset OMA.S_arxiv_2607_27702
 namespace SchurNewton
 
-noncomputable def elem (s : Finset ℕ) (r : ℕ) : PowerSeries ℚ :=
+noncomputable def elem (s : Finset ℕ) (r : ℕ) : PS :=
   ∑ t ∈ s.powersetCard r, ∏ i ∈ t, macMahonVariable i
 
 theorem elem_zero (s : Finset ℕ) : elem s 0 = 1 := by simp [elem]
@@ -116,8 +123,8 @@ theorem trunc_elem {j n : ℕ} (h : j≤n) (r : ℕ) :
     have hi := mem_Icc.mp (hs hit)
     exact prod_high hit (by simp only [mem_Icc,not_and] at hij; exact lt_of_not_ge (hij hi.1))
 
-def same (n : ℕ) (a b : PowerSeries ℚ) : Prop := ∀ j≤n, coeff j a = coeff j b
-theorem same_mul {n} {a b c d : PowerSeries ℚ} (ha : same n a b) (hc : same n c d) :
+def same (n : ℕ) (a b : PS) : Prop := ∀ j≤n, coeff j a = coeff j b
+theorem same_mul {n} {a b c d : PS} (ha : same n a b) (hc : same n c d) :
     same n (a*c) (b*d) := by
   intro j hj
   simp only [coeff_mul]
@@ -126,8 +133,21 @@ theorem same_mul {n} {a b c d : PowerSeries ℚ} (ha : same n a b) (hc : same n 
   have he := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
   rw [ha _ (by omega),hc _ (by omega)]
 
-noncomputable def ps (k : ℕ) : PowerSeries ℚ :=
+noncomputable def ps (k : ℕ) : PS :=
   PowerSeries.mk fun n => coeff n (∑ i ∈ Icc 1 n, (macMahonVariable i)^k)
+
+theorem ps_coeff (r n : ℕ) :
+    coeff n (ps (r+1)) = ∑ d ∈ n.divisors, ((d+r).choose (2*r+1):ℚ) := by
+  simp only [ps,coeff_mk,map_sum]
+  calc
+    _ = ∑ m ∈ Icc 1 n, if m ∣ n then (((n/m+r).choose (2*r+1)):ℚ) else 0 := by
+      apply sum_congr rfl
+      intro i hi
+      have hn : i ≠ 0 := by have := (mem_Icc.mp hi).1; omega
+      rw [SchurKernel.var_expand i hn,← map_pow,coeff_expand,SchurKernel.coeff_pow_generic]
+    _ = _ := by
+      rw [← sum_filter,Icc_filter_dvd]
+      exact Nat.sum_div_divisors n (fun d => ((d+r).choose (2*r+1):ℚ))
 
 end SchurNewton
 end
@@ -286,10 +306,10 @@ open PowerSeries
 namespace SchurDescent
 noncomputable section
 
-private def retract (L : ℂ →ₗ[ℚ] ℚ) (s : PowerSeries ℂ) : PowerSeries ℚ :=
+private def retract (L : ℂ →ₗ[ℚ] ℚ) (s : PowerSeries ℂ) : PS :=
   PowerSeries.mk fun n => L (coeff n s)
 
-private lemma retract_mul (L : ℂ →ₗ[ℚ] ℚ) (s : PowerSeries ℂ) (h : PowerSeries ℚ) :
+private lemma retract_mul (L : ℂ →ₗ[ℚ] ℚ) (s : PowerSeries ℂ) (h : PS) :
     retract L (s * map (algebraMap ℚ ℂ) h) = retract L s * h := by
   ext n
   simp only [retract,coeff_mk,coeff_mul,map_sum,coeff_map]
@@ -298,7 +318,7 @@ private lemma retract_mul (L : ℂ →ₗ[ℚ] ℚ) (s : PowerSeries ℂ) (h : P
   rw [mul_comm,← Algebra.smul_def,L.map_smul]
   simp [mul_comm]
 
-theorem descend {f a b : PowerSeries ℚ} (P : MvPolynomial (Fin 2) ℂ)
+theorem descend {f a b : PS} (P : MvPolynomial (Fin 2) ℂ)
     (hP : (MvPolynomial.aeval ![map (algebraMap ℚ ℂ) a,map (algebraMap ℚ ℂ) b]) P =
       map (algebraMap ℚ ℂ) f) : f ∈ Algebra.adjoin ℚ {a,b} := by
   let I := Algebra.linearMap ℚ ℂ
@@ -371,7 +391,7 @@ private theorem qHom_eval : qHom.comp evalE₄E₆ =
   ext i : 1
   fin_cases i <;> simp [map_eis4,map_eis6,qHom,evalE₄E₆]
 
-theorem rational_qexp {k : ℤ} (F : ModularForm 𝒮ℒ k) (g : PowerSeries ℚ)
+theorem rational_qexp {k : ℤ} (F : ModularForm 𝒮ℒ k) (g : PS)
     (hg : map (algebraMap ℚ ℂ) g = qExpansion 1 F) :
     g ∈ Algebra.adjoin ℚ {eisenstein 3 240,eisenstein 5 (-504)} := by
   obtain ⟨P,hP⟩ := evalE₄E₆_surjective (DirectSum.of _ k F)
@@ -379,45 +399,47 @@ theorem rational_qexp {k : ℤ} (F : ModularForm 𝒮ℒ k) (g : PowerSeries ℚ
   rw [← qHom_eval,AlgHom.comp_apply,hP,hg]
   exact qExpansionRingHom_apply one_pos one_mem_strictPeriods_SL k F
 
-noncomputable def moment (j : ℕ) : PowerSeries ℚ :=
+noncomputable def moment (j : ℕ) : PS :=
   PowerSeries.mk fun m => ∑ d ∈ m.divisors, (d:ℚ)^j
 
-theorem odd_moment_mem (j : ℕ) : moment (2*j+1) ∈
-    Algebra.adjoin ℚ {eisenstein 1 (-24),eisenstein 3 240,eisenstein 5 (-504)} := by
-  let M := Algebra.adjoin ℚ {eisenstein 1 (-24),eisenstein 3 240,eisenstein 5 (-504)}
+theorem moment_mem_aux (j : ℕ) : moment (2*(j+1)+1) ∈
+    Algebra.adjoin ℚ ({eisenstein 3 240,eisenstein 5 (-504)} : Set PS) := by
+  let M := Algebra.adjoin ℚ ({eisenstein 3 240,eisenstein 5 (-504)} : Set PS)
+  let k := 2*(j+1)+2
+  let c := -(2*(k:ℚ)/bernoulli k)
+  have hk : 3≤k := by dsimp [k]; omega
+  have hev : Even k := ⟨j+2, by dsimp [k]; omega⟩
+  have hbn : bernoulli k ≠ 0 := by
+    intro hzero
+    have he : 2*(j+2) = k := by dsimp [k]; omega
+    have hz := riemannZeta_two_mul_nat (k:=j+2) (by omega)
+    have hn : riemannZeta (2*((j+2:ℕ):ℂ)) ≠ 0 := riemannZeta_ne_zero_of_one_lt_re (by simp; nlinarith [Nat.cast_nonneg (α:=ℝ) j])
+    apply hn
+    simpa [he,hzero] using hz
+  have hc : c ≠ 0 := by dsimp [c]; exact neg_ne_zero.mpr (div_ne_zero (by positivity) hbn)
+  have hq : map (algebraMap ℚ ℂ) (1+C c*moment (k-1)) = qExpansion 1 (E hk) := by
+    ext m
+    rw [coeff_map,map_add,coeff_C_mul,moment,coeff_mk,E_qExpansion_coeff hk hev m]
+    by_cases hm : m=0
+    · simp [hm]
+    · simp [hm,coeff_one,c,ArithmeticFunction.sigma_apply]
+  have h := M.smul_mem (M.sub_mem (rational_qexp (E hk) _ hq) M.one_mem) c⁻¹
+  change _ ∈ M
+  have he : 2*(j+1)+1 = k-1 := by dsimp [k]
+  rw [he]
+  convert h using 1
+  simp only [add_sub_cancel_left, Algebra.smul_def]
+  change moment (k-1) = C c⁻¹ * (C c * moment (k-1))
+  rw [← mul_assoc,← map_mul,inv_mul_cancel₀ hc,map_one,one_mul]
+
+theorem odd_moment_mem (j : ℕ) : moment (2*j+1) ∈ Qbig := by
   cases j with
   | zero =>
     have he : moment 1 = macMahon 1 := by ext n; simp [moment,coeff_first_mac]
     simpa [he] using mac_one_quasi
   | succ j =>
-    let k := 2*(j+1)+2
-    let c := -(2*(k:ℚ)/bernoulli k)
-    have hk : 3≤k := by dsimp [k]; omega
-    have hev : Even k := ⟨j+2, by dsimp [k]; omega⟩
-    have hbn : bernoulli k ≠ 0 := by
-      intro hzero
-      have he : 2*(j+2) = k := by dsimp [k]; omega
-      have hz := riemannZeta_two_mul_nat (k:=j+2) (by omega)
-      have hn : riemannZeta (2*((j+2:ℕ):ℂ)) ≠ 0 := riemannZeta_ne_zero_of_one_lt_re (by simp; nlinarith [Nat.cast_nonneg (α:=ℝ) j])
-      apply hn
-      simpa [he,hzero] using hz
-    have hc : c ≠ 0 := by dsimp [c]; exact neg_ne_zero.mpr (div_ne_zero (by positivity) hbn)
-    have hq : map (algebraMap ℚ ℂ) (1+C c*moment (k-1)) = qExpansion 1 (E hk) := by
-      ext m
-      rw [coeff_map,map_add,coeff_C_mul,moment,coeff_mk,E_qExpansion_coeff hk hev m]
-      by_cases hm : m=0
-      · simp [hm]
-      · simp [hm,coeff_one,c,ArithmeticFunction.sigma_apply]
-    have hsub : Algebra.adjoin ℚ {eisenstein 3 240,eisenstein 5 (-504)} ≤ M :=
-      Algebra.adjoin_mono (by intro s h; simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at h ⊢; tauto)
-    have h := M.smul_mem (M.sub_mem (hsub (rational_qexp (E hk) _ hq)) M.one_mem) c⁻¹
-    change _ ∈ M
-    have he : 2*(j+1)+1 = k-1 := by dsimp [k]
-    rw [he]
-    convert h using 1
-    simp only [add_sub_cancel_left, Algebra.smul_def]
-    change moment (k-1) = C c⁻¹ * (C c * moment (k-1))
-    rw [← mul_assoc,← map_mul,inv_mul_cancel₀ hc,map_one,one_mul]
+    exact Algebra.adjoin_mono
+      (by intro s h; simp only [Set.mem_insert_iff,Set.mem_singleton_iff] at h ⊢; tauto) (moment_mem_aux j)
 end
 end SchurModular
 end
@@ -431,7 +453,7 @@ open PowerSeries Finset OMA.S_arxiv_2607_27702
 /-- Newton's identities for elementary symmetric functions of a finite set of
 MacMahon variables. -/
 theorem finite_newton (s : Finset ℕ) (k : ℕ) :
-    (k:(PowerSeries ℚ))*elem s k = (-1)^(k+1) *
+    (k:(PS))*elem s k = (-1)^(k+1) *
       ∑ a ∈ (antidiagonal k).filter (fun a => a.1 < k),
         (-1)^a.1 * elem s a.1 * ∑ i ∈ s, (macMahonVariable i)^a.2 := by
   classical
@@ -467,9 +489,9 @@ private theorem trunc_ps {n j : ℕ} (hj : j ≤ n) (k : ℕ) (hk : 0 < k) :
   have hp' : p.2 < i := by omega
   simp [macMahonVariable, Nat.div_eq_of_lt hp']
 
-private theorem same_refl (n : ℕ) (f : (PowerSeries ℚ)) : same n f f := fun _ _ => rfl
+private theorem same_refl (n : ℕ) (f : (PS)) : same n f f := fun _ _ => rfl
 
-private theorem same_sum {α : Type*} (s : Finset α) (n : ℕ) (a b : α → (PowerSeries ℚ))
+private theorem same_sum {α : Type*} (s : Finset α) (n : ℕ) (a b : α → (PS))
     (h : ∀ i ∈ s, same n (a i) (b i)) :
     same n (∑ i ∈ s, a i) (∑ i ∈ s, b i) := by
   intro j hj
@@ -479,13 +501,13 @@ private theorem same_sum {α : Type*} (s : Finset α) (n : ℕ) (a b : α → (P
 /-- Each coefficient of the infinite-variable identity already occurs in the
 ordinary identity for the variables of index at most its degree. -/
 theorem infinite_newton (k : ℕ) :
-    (k:(PowerSeries ℚ))*macMahon k = (-1)^(k+1) *
+    (k:(PS))*macMahon k = (-1)^(k+1) *
       ∑ a ∈ (antidiagonal k).filter (fun a => a.1 < k),
         (-1)^a.1 * macMahon a.1 * ps a.2 := by
   ext n
   let s := Icc 1 n
   have he (r : ℕ) : same n (elem s r) (macMahon r) := fun _ hj => trunc_elem hj r
-  rw [← (same_mul (same_refl n (k:(PowerSeries ℚ))) (he k)) n le_rfl, finite_newton]
+  rw [← (same_mul (same_refl n (k:(PS))) (he k)) n le_rfl, finite_newton]
   refine same_mul (same_refl n _) (same_sum _ _ _ _ ?_) n le_rfl
   rintro ⟨i,j⟩ h
   have hm := Finset.mem_filter.mp h
@@ -497,7 +519,7 @@ theorem infinite_newton (k : ℕ) :
 
 /-- A rational subalgebra containing all positive MacMahon power sums contains
 every elementary MacMahon series. -/
-theorem macMahon_mem_of_ps_mem (M : Subalgebra ℚ (PowerSeries ℚ)) (hp : ∀ k : ℕ, 0 < k → ps k ∈ M)
+theorem macMahon_mem_of_ps_mem (M : Subalgebra ℚ (PS)) (hp : ∀ k : ℕ, 0 < k → ps k ∈ M)
     (r : ℕ) : macMahon r ∈ M := by
   induction r using Nat.strong_induction_on with
   | h k ih =>
@@ -508,7 +530,7 @@ theorem macMahon_mem_of_ps_mem (M : Subalgebra ℚ (PowerSeries ℚ)) (hp : ∀ 
         rw [← trunc_elem (le_refl n), elem_zero]
       rw [hz]
       exact M.one_mem
-    have hmem : (k:(PowerSeries ℚ))*macMahon k ∈ M := by
+    have hmem : (k:(PS))*macMahon k ∈ M := by
       rw [infinite_newton]
       apply M.mul_mem (M.pow_mem (M.neg_mem M.one_mem) _)
       apply M.sum_mem
@@ -519,7 +541,7 @@ theorem macMahon_mem_of_ps_mem (M : Subalgebra ℚ (PowerSeries ℚ)) (hp : ∀ 
       change i+j=k at hsum
       exact M.mul_mem (M.mul_mem (M.pow_mem (M.neg_mem M.one_mem) _) (ih i hi)) (hp j (by omega))
     have h := M.mul_mem (M.algebraMap_mem (k:ℚ)⁻¹) hmem
-    rw [← mul_assoc, ← map_natCast (algebraMap ℚ (PowerSeries ℚ)) k, ← map_mul,
+    rw [← mul_assoc, ← map_natCast (algebraMap ℚ (PS)) k, ← map_mul,
       inv_mul_cancel₀ (by exact_mod_cast hk), map_one, one_mul] at h
     exact h
 
@@ -536,29 +558,13 @@ private theorem ps_as_moment (r : ℕ) :
   obtain ⟨s,a,ha⟩ := SchurKernel.binom_into_moments r
   refine ⟨s,a,?_⟩
   ext n
-  simp only [SchurNewton.ps,coeff_mk,map_sum,coeff_C_mul,SchurModular.moment]
-  have hs : (Icc 1 n).filter (fun m => m∣n) = n.divisors := by
-    ext m
-    simp only [mem_filter,mem_Icc,Nat.mem_divisors]
-    constructor
-    · rintro ⟨⟨h,h'⟩,hd⟩
-      exact ⟨hd,by omega⟩
-    · rintro ⟨hd,hn⟩
-      exact ⟨⟨Nat.pos_of_dvd_of_pos hd (by omega),Nat.le_of_dvd (by omega) hd⟩,hd⟩
-  calc
-    _ = ∑ m ∈ Icc 1 n, if m ∣ n then (((n/m+r).choose (2*r+1)):ℚ) else 0 := by
-      apply sum_congr rfl
-      intro i hi
-      have hn : i ≠ 0 := by have := (mem_Icc.mp hi).1; omega
-      rw [SchurKernel.var_expand i hn,← map_pow,coeff_expand,SchurKernel.coeff_pow_generic]
-    _ = ∑ d ∈ n.divisors, ((d+r).choose (2*r+1):ℚ) := by
-      rw [← sum_filter,hs]
-      exact Nat.sum_div_divisors n (fun d => ((d+r).choose (2*r+1):ℚ))
-    _ = _ := by simp_rw [ha,Finset.mul_sum]; rw [Finset.sum_comm]
+  rw [SchurNewton.ps_coeff r n]
+  simp only [coeff_mk,map_sum,coeff_C_mul,SchurModular.moment]
+  simp_rw [ha,Finset.mul_sum]
+  rw [Finset.sum_comm]
 
-theorem all_mac_quasi (r : ℕ) : macMahon r ∈
-    Algebra.adjoin ℚ {eisenstein 1 (-24),eisenstein 3 240,eisenstein 5 (-504)} := by
-  let M := Algebra.adjoin ℚ {eisenstein 1 (-24),eisenstein 3 240,eisenstein 5 (-504)}
+theorem all_mac_quasi (r : ℕ) : macMahon r ∈ Qbig := by
+  let M := Qbig
   apply SchurNewton.macMahon_mem_of_ps_mem M _ r
   intro k hk
   obtain ⟨s,a,hs⟩ := ps_as_moment (k-1)
@@ -615,7 +621,7 @@ theorem ps_mem (k : ℕ) (hk : 0<k) : ps k ∈ G := by
   induction k using Nat.strong_induction_on with
   | h k ih =>
     let t := (antidiagonal k).filter (fun a => a.1 < k)
-    let F (a : ℕ × ℕ) := (-1:PowerSeries ℚ)^a.1 * macMahon a.1 * ps a.2
+    let F (a : ℕ × ℕ) := (-1:PS)^a.1 * macMahon a.1 * ps a.2
     have hsum : ∑ a ∈ t, F a ∈ G := by
       have hmem := G.mul_mem (G.pow_mem (G.neg_mem G.one_mem) (k+1))
         (G.mul_mem (natCast_mem G k) (am k))
@@ -637,40 +643,23 @@ theorem ps_mem (k : ℕ) (hk : 0<k) : ps k ∈ G := by
     rw [sum_erase_eq_sub pairmem,sub_sub_cancel] at hg
     simpa [F,a0] using hg
 
-def lambert (f : ℕ → ℚ) : PowerSeries ℚ := PowerSeries.mk fun n => ∑ d ∈ n.divisors, f d
+def lambert (f : ℕ → ℚ) : PS := PowerSeries.mk fun n => ∑ d ∈ n.divisors, f d
 
 theorem ps_lambert (r : ℕ) : ps (r+1) =
     lambert fun d => ((d+r).choose (2*r+1):ℚ) := by
   ext n
-  simp only [ps,lambert,coeff_mk,map_sum]
-  have hs : (Icc 1 n).filter (fun m => m∣n) = n.divisors := by
-    ext m
-    simp only [mem_filter,mem_Icc,Nat.mem_divisors]
-    constructor
-    · rintro ⟨⟨h,h'⟩,hd⟩
-      exact ⟨hd,by omega⟩
-    · rintro ⟨hd,hn⟩
-      exact ⟨⟨Nat.pos_of_dvd_of_pos hd (by omega),Nat.le_of_dvd (by omega) hd⟩,hd⟩
-  calc
-    _ = ∑ m ∈ Icc 1 n, if m ∣ n then (((n/m+r).choose (2*r+1)):ℚ) else 0 := by
-      apply sum_congr rfl
-      intro i hi
-      have hn : i ≠ 0 := by have := (mem_Icc.mp hi).1; omega
-      rw [SchurKernel.var_expand i hn,← map_pow,coeff_expand,SchurKernel.coeff_pow_generic]
-    _ = _ := by
-      rw [← sum_filter,hs]
-      exact Nat.sum_div_divisors n (fun d => ((d+r).choose (2*r+1):ℚ))
+  simp only [ps_coeff,lambert,coeff_mk]
 
 end
 end SchurLambert
 
 open SchurLambert SchurNewton
 namespace SchurNewton
-private theorem coeff_nat_mul (n k : ℕ) (f : PowerSeries ℚ) :
-    coeff n ((k:PowerSeries ℚ)*f) = (k:ℚ)*coeff n f := by
+private theorem coeff_nat_mul (n k : ℕ) (f : PS) :
+    coeff n ((k:PS)*f) = (k:ℚ)*coeff n f := by
   rw [← map_natCast C k,coeff_C_mul]
 
-private theorem coeff_num_mul (n k : ℕ) [k.AtLeastTwo] (f : PowerSeries ℚ) :
+private theorem coeff_num_mul (n k : ℕ) [k.AtLeastTwo] (f : PS) :
     coeff n (ofNat(k)*f) = (ofNat(k):ℚ)*coeff n f := by
   simpa only [Nat.cast_ofNat] using coeff_nat_mul n (ofNat(k)) f
 
@@ -694,11 +683,11 @@ theorem eisen_six : eisenstein 5 (-504) = 1-504*(macMahon 1+30*ps 2+120*ps 3) :=
 end SchurNewton
 
 private theorem eisen_in_ring :
-    ({eisenstein 1 (-24),eisenstein 3 240,eisenstein 5 (-504)} : Set (PowerSeries ℚ)) ⊆ G := by
+    ({eisenstein 1 (-24),eisenstein 3 240,eisenstein 5 (-504)} : Set (PS)) ⊆ G := by
   have g1 : macMahon 1 ∈ G := Subring.subset_closure ⟨0,rfl⟩
   have gP2 := ps_mem 2 (by decide)
   have gP3 := ps_mem 3 (by decide)
-  have h24 : (C (24:ℚ) : PowerSeries ℚ)=24 := by norm_cast
+  have h24 : (C (24:ℚ) : PS)=24 := by norm_cast
   have hE2 : eisenstein 1 (-24) = 1-24*macMahon 1 := by rw [← h24,mac_one_eisen]; ring
   rintro f (rfl|rfl|rfl)
   · rw [hE2]
@@ -712,16 +701,16 @@ private theorem eisen_in_ring :
 open PowerSeries
 namespace SchurBridge
 
-private theorem clear_closure {S : Set (PowerSeries ℚ)} {f : PowerSeries ℚ}
+private theorem clear_closure {S : Set (PS)} {f : PS}
     (hf : f ∈ Algebra.adjoin ℚ S) :
-    ∃ n : ℕ, 0 < n ∧ (n : PowerSeries ℚ) * f ∈ Subring.closure S := by
+    ∃ n : ℕ, 0 < n ∧ (n : PS) * f ∈ Subring.closure S := by
   let G := Subring.closure S
   induction hf using Algebra.adjoin_induction with
   | mem x hx => exact ⟨1, by decide, by simpa using Subring.subset_closure hx⟩
   | algebraMap q =>
     refine ⟨q.den, q.den_pos, ?_⟩
     have h : (q.den : ℚ) * q = q.num := by rw [mul_comm, Rat.mul_den_eq_num]
-    have e := congrArg (algebraMap ℚ (PowerSeries ℚ)) h
+    have e := congrArg (algebraMap ℚ (PS)) h
     rw [map_mul, map_natCast, map_intCast] at e
     rw [e]
     exact intCast_mem G _
@@ -740,11 +729,11 @@ private theorem clear_closure {S : Set (PowerSeries ℚ)} {f : PowerSeries ℚ}
     push_cast
     ring
 
-private theorem approximate_closure (M : Subalgebra ℚ (PowerSeries ℚ))
-    (G : Subring (PowerSeries ℚ)) (n : ℕ) {S : Set (PowerSeries ℚ)}
-    (approx : ∀ x ∈ S, ∃ y ∈ M, y ∈ G ∧ ∃ g ∈ G, x = y + (n : PowerSeries ℚ)*g)
-    {f : PowerSeries ℚ} (hf : f ∈ Subring.closure S) :
-    ∃ y ∈ M, y ∈ G ∧ ∃ g ∈ G, f = y + (n : PowerSeries ℚ)*g := by
+private theorem approximate_closure (M : Subalgebra ℚ (PS))
+    (G : Subring (PS)) (n : ℕ) {S : Set (PS)}
+    (approx : ∀ x ∈ S, ∃ y ∈ M, y ∈ G ∧ ∃ g ∈ G, x = y + (n : PS)*g)
+    {f : PS} (hf : f ∈ Subring.closure S) :
+    ∃ y ∈ M, y ∈ G ∧ ∃ g ∈ G, f = y + (n : PS)*g := by
   induction hf using Subring.closure_induction with
   | mem x hx => exact approx x hx
   | zero => exact ⟨0, M.zero_mem, G.zero_mem, 0, G.zero_mem, by simp⟩
@@ -759,24 +748,24 @@ private theorem approximate_closure (M : Subalgebra ℚ (PowerSeries ℚ))
   | mul x y hx hy ix iy =>
     obtain ⟨a, ha, ga, b, hb, rfl⟩ := ix
     obtain ⟨c, hc, gc, d, hd, rfl⟩ := iy
-    refine ⟨a*c, M.mul_mem ha hc, G.mul_mem ga gc, a*d+b*c+(n : PowerSeries ℚ)*b*d, ?_, by ring⟩
+    refine ⟨a*c, M.mul_mem ha hc, G.mul_mem ga gc, a*d+b*c+(n : PS)*b*d, ?_, by ring⟩
     exact G.add_mem (G.add_mem (G.mul_mem ga hd) (G.mul_mem hb gc))
       (G.mul_mem (G.mul_mem (natCast_mem G n) hb) hd)
 
-theorem decompose_mixed (M : Subalgebra ℚ (PowerSeries ℚ))
-    (G : Subring (PowerSeries ℚ)) (S : Set (PowerSeries ℚ))
+theorem decompose_mixed (M : Subalgebra ℚ (PS))
+    (G : Subring (PS)) (S : Set (PS))
     (approx : ∀ n : ℕ, 0 < n → ∀ x ∈ S, ∃ y ∈ M, y ∈ G ∧
-      ∃ g ∈ G, x = y + (n : PowerSeries ℚ)*g)
-    {f : PowerSeries ℚ} (hQ : f ∈ Algebra.adjoin ℚ S) :
+      ∃ g ∈ G, x = y + (n : PS)*g)
+    {f : PS} (hQ : f ∈ Algebra.adjoin ℚ S) :
     ∃ y ∈ M, ∃ g ∈ G, f = y + g := by
   obtain ⟨n, hn, hnf⟩ := clear_closure hQ
   obtain ⟨y, hM, _, g, hg, he⟩ := approximate_closure M G n (approx n hn) hnf
-  have hdiff : (n : PowerSeries ℚ)*(f-g) = y := by rw [mul_sub, he]; ring
+  have hdiff : (n : PS)*(f-g) = y := by rw [mul_sub, he]; ring
   have hM' := M.smul_mem hM (1/(n : ℚ))
   have hscale : (1/(n : ℚ)) • y = f - g := by
     rw [← hdiff, Algebra.smul_def, ← mul_assoc]
-    have heq : algebraMap ℚ (PowerSeries ℚ) (1/(n : ℚ)) * (n : PowerSeries ℚ) = 1 := by
-      rw [← map_natCast (algebraMap ℚ (PowerSeries ℚ)), ← map_mul]
+    have heq : algebraMap ℚ (PS) (1/(n : ℚ)) * (n : PS) = 1 := by
+      rw [← map_natCast (algebraMap ℚ (PS)), ← map_mul]
       simp [Nat.ne_of_gt hn]
     rw [heq, one_mul]
   rw [hscale] at hM'
@@ -846,36 +835,10 @@ open SchurModular SchurLambert SchurNewton
 namespace SchurApprox
 noncomputable section
 
-abbrev Modular := Algebra.adjoin ℚ ({eisenstein 3 240,eisenstein 5 (-504)} : Set (PowerSeries ℚ))
+abbrev Modular := Algebra.adjoin ℚ ({eisenstein 3 240,eisenstein 5 (-504)} : Set (PS))
 
-theorem higher_moment_mem (j : ℕ) : moment (2*(j+1)+1) ∈ Modular := by
-  let M := Modular
-  let k := 2*(j+1)+2
-  let c := -(2*(k:ℚ)/bernoulli k)
-  have hk : 3≤k := by dsimp [k]; omega
-  have hev : Even k := ⟨j+2, by dsimp [k]; omega⟩
-  have hbn : bernoulli k ≠ 0 := by
-    intro hzero
-    have he : 2*(j+2) = k := by dsimp [k]; omega
-    have hz := riemannZeta_two_mul_nat (k:=j+2) (by omega)
-    have hn : riemannZeta (2*((j+2:ℕ):ℂ)) ≠ 0 := riemannZeta_ne_zero_of_one_lt_re (by simp; nlinarith [Nat.cast_nonneg (α:=ℝ) j])
-    apply hn
-    simpa [he,hzero] using hz
-  have hc : c ≠ 0 := by dsimp [c]; exact neg_ne_zero.mpr (div_ne_zero (by positivity) hbn)
-  have hq : map (algebraMap ℚ ℂ) (1+C c*moment (k-1)) = qExpansion 1 (E hk) := by
-    ext m
-    rw [coeff_map,map_add,coeff_C_mul,moment,coeff_mk,E_qExpansion_coeff hk hev m]
-    by_cases hm : m=0
-    · simp [hm]
-    · simp [hm,coeff_one,c,ArithmeticFunction.sigma_apply]
-  have h := M.smul_mem (M.sub_mem (rational_qexp (E hk) _ hq) M.one_mem) c⁻¹
-  change _ ∈ M
-  have he : 2*(j+1)+1 = k-1 := by dsimp [k]
-  rw [he]
-  convert h using 1
-  simp only [add_sub_cancel_left, Algebra.smul_def]
-  change moment (k-1) = C c⁻¹ * (C c * moment (k-1))
-  rw [← mul_assoc,← map_mul,inv_mul_cancel₀ hc,map_one,one_mul]
+theorem higher_moment_mem (j : ℕ) : moment (2*(j+1)+1) ∈ Modular :=
+  SchurModular.moment_mem_aux j
 
 theorem cubic_lambert_mem (P : Polynomial ℚ) :
     lambert (fun d => (d:ℚ)^3 * P.eval ((d:ℚ)^2)) ∈ Modular := by
@@ -903,19 +866,19 @@ namespace SchurApprox
 noncomputable section
 
 theorem adjust_eisenstein (r : ℕ) :
-    eisenstein 1 (-24) + 24*(multiplier r:PowerSeries ℚ)*ps (r+1) ∈ Modular := by
+    eisenstein 1 (-24) + 24*(multiplier r:PS)*ps (r+1) ∈ Modular := by
   obtain ⟨P,hP⟩ := adjusted_kernel r
   let L := lambert (fun d => (d:ℚ)^3 * P.eval ((d:ℚ)^2))
   have hL : L ∈ Modular := cubic_lambert_mem P
-  have h : (multiplier r : PowerSeries ℚ)*ps (r+1) = macMahon 1 + L := by
-    rw [ps_lambert, ← map_intCast (C : ℚ →+* PowerSeries ℚ)]
+  have h : (multiplier r : PS)*ps (r+1) = macMahon 1 + L := by
+    rw [ps_lambert, ← map_intCast (C : ℚ →+* PS)]
     ext n
     simp only [coeff_C_mul,map_add,coeff_first_mac,L,lambert,coeff_mk]
     rw [Finset.mul_sum,← Finset.sum_add_distrib]
     exact sum_congr rfl fun d _ => hP d
   have he := mac_one_eisen
-  rw [show C (24:ℚ) = (24:PowerSeries ℚ) by norm_cast] at he
-  have eq : eisenstein 1 (-24) + 24*(multiplier r:PowerSeries ℚ)*ps (r+1) = 1+24*L := by
+  rw [show C (24:ℚ) = (24:PS) by norm_cast] at he
+  have eq : eisenstein 1 (-24) + 24*(multiplier r:PS)*ps (r+1) = 1+24*L := by
     rw [mul_assoc, h]
     linear_combination he
   rw [eq]
@@ -923,14 +886,14 @@ theorem adjust_eisenstein (r : ℕ) :
 
 theorem approximate_eisenstein (m : ℕ) (hm : 0 < m) :
     ∃ y ∈ Modular, y ∈ G ∧ ∃ g ∈ G,
-      eisenstein 1 (-24) = y + (m:PowerSeries ℚ)*g := by
+      eisenstein 1 (-24) = y + (m:PS)*g := by
   obtain ⟨r,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
   let b : ℤ := (-1)^r * ((2*r+1).choose r:ℤ)
   have hp := ps_mem (r+1) (by omega)
   have he : eisenstein 1 (-24) ∈ G := eisen_in_ring (by simp)
-  have hL : (multiplier r:PowerSeries ℚ) = (b:PowerSeries ℚ)*(r+1) := by simp [multiplier,b]
+  have hL : (multiplier r:PS) = (b:PS)*(r+1) := by simp [multiplier,b]
   refine ⟨_, adjust_eisenstein r, G.add_mem he (G.mul_mem (G.mul_mem (ofNat_mem ..)
-    (intCast_mem G _)) hp), -(24:PowerSeries ℚ)*(b:PowerSeries ℚ)*ps (r+1), ?_, ?_⟩
+    (intCast_mem G _)) hp), -(24:PS)*(b:PS)*ps (r+1), ?_, ?_⟩
   · exact G.mul_mem (G.mul_mem (G.neg_mem (ofNat_mem ..)) (intCast_mem G _)) hp
   · rw [hL]
     push_cast
@@ -943,10 +906,9 @@ open PowerSeries OMA.S_arxiv_2607_27702 SchurLambert
 namespace SchurApprox
 noncomputable section
 
-theorem additive_decomposition (f : PowerSeries ℚ) :
-    f ∈ Algebra.adjoin ℚ {eisenstein 1 (-24),eisenstein 3 240,eisenstein 5 (-504)} ↔
-      ∃ y ∈ Modular, ∃ g ∈ G, f = y + g := by
-  let S : Set (PowerSeries ℚ) := {eisenstein 1 (-24),eisenstein 3 240,eisenstein 5 (-504)}
+theorem additive_decomposition (f : PS) :
+    f ∈ Qbig ↔ ∃ y ∈ Modular, ∃ g ∈ G, f = y + g := by
+  let S : Set (PS) := {eisenstein 1 (-24),eisenstein 3 240,eisenstein 5 (-504)}
   let Q := Algebra.adjoin ℚ S
   have hMQ : Modular ≤ Q := Algebra.adjoin_mono (by
     intro x hx

@@ -71,19 +71,12 @@ private theorem selector_identity {Ω E : Type} [mΩ : MeasurableSpace Ω] [mE :
     apply (integrable_map_measure hg.aestronglyMeasurable hZ.aemeasurable).2
     rw [← hgC]
     exact integrable_condExp
-  refine ⟨g,hg.measurable,hGI,hgC.symm,?_,?_⟩
-  · intro A hA
-    rw [← integral_indicator hA, integral_map hZ.aemeasurable (hg.measurable.indicator hA).aestronglyMeasurable]
-    have H : (fun a ↦ A.indicator g (Z a)) = (Z ⁻¹' A).indicator (μ[Y | mE.comap Z]) := by
-      funext a
-      by_cases ha : Z a ∈ A <;>
-        simp [Set.indicator, Set.mem_preimage, ha, hgC, Function.comp_apply]
-    rw [H, integral_indicator (hZ hA)]
-    exact setIntegral_condExp hZ.comap_le hY ⟨A,hA,rfl⟩
-  · rw [integral_map hZ.aemeasurable hg.aestronglyMeasurable]
-    change (∫ ω, (g ∘ Z) ω ∂μ) = _
-    rw [← hgC]
-    exact integral_condExp hZ.comap_le
+  refine ⟨g,hg.measurable,hGI,hgC.symm,(and_iff_left_of_imp fun h => by simpa using h _ .univ).2 ?_⟩
+  intro A hA
+  rw [setIntegral_map hA hg.aestronglyMeasurable hZ.aemeasurable]
+  have h := setIntegral_condExp hZ.comap_le hY ⟨A,hA,rfl⟩
+  rw [hgC] at h
+  exact h
 
 theorem OMA.solution : type_of% @OMA.S_mo_160264.main := by
   have hp : expectation payoff = 1/2 := by norm_num [expectation,payoff]

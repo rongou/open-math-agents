@@ -1,5 +1,5 @@
 import OMAStatements.S_oeis_a093894
-import Mathlib
+open Finset
 
 /-- A number divisible by 2, 5 or 7 and different from that prime is not prime. -/
 theorem OMA.np (n : ℕ)
@@ -24,30 +24,30 @@ theorem OMA.key (q t : ℕ) (ht : 1 ≤ t) (hqt : q = 70 * t + 1) (hq : q.Prime)
     OMA.S_oeis_a093894.IsTerm (3 * q) := by
   refine ⟨by omega, Nat.not_prime_mul (by norm_num) (by omega), ?_⟩
   intro s hs hcard
-  rw [Finset.mem_powerset] at hs
+  rw [mem_powerset] at hs
   have hsD : s ⊆ ({1, 3, q, 3 * q} : Finset ℕ) := by
     intro d hds
     have h1 := OMA.dvd_three_mul q d hq (Nat.dvd_of_mem_divisors (hs hds))
-    simp only [Finset.mem_insert, Finset.mem_singleton]
+    simp only [mem_insert, mem_singleton]
     exact h1
-  have hinter : ({1, 3, q, 3 * q} : Finset ℕ) ∩ s = s := Finset.inter_eq_right.mpr hsD
+  have hinter : ({1, 3, q, 3 * q} : Finset ℕ) ∩ s = s := inter_eq_right.mpr hsD
   have e1 : (1:ℕ) ∉ ({3, q, 3 * q} : Finset ℕ) := by
-    simp only [Finset.mem_insert, Finset.mem_singleton]; omega
+    simp only [mem_insert, mem_singleton]; omega
   have e2 : (3:ℕ) ∉ ({q, 3 * q} : Finset ℕ) := by
-    simp only [Finset.mem_insert, Finset.mem_singleton]; omega
+    simp only [mem_insert, mem_singleton]; omega
   have e3 : q ∉ ({3 * q} : Finset ℕ) := by
-    simp only [Finset.mem_singleton]; omega
+    simp only [mem_singleton]; omega
   have hsum : ∑ d ∈ s, d = (if 1 ∈ s then 1 else 0) + ((if 3 ∈ s then 3 else 0) +
       ((if q ∈ s then q else 0) + (if 3 * q ∈ s then 3 * q else 0))) := by
     conv_lhs => rw [← hinter]
-    rw [← Finset.sum_ite_mem, Finset.sum_insert e1, Finset.sum_insert e2, Finset.sum_insert e3,
-      Finset.sum_singleton]
+    rw [← sum_ite_mem, sum_insert e1, sum_insert e2, sum_insert e3,
+      sum_singleton]
   have hcard' : s.card = (if 1 ∈ s then 1 else 0) + ((if 3 ∈ s then 1 else 0) +
       ((if q ∈ s then 1 else 0) + (if 3 * q ∈ s then 1 else 0))) := by
-    rw [Finset.card_eq_sum_ones]
+    rw [card_eq_sum_ones]
     conv_lhs => rw [← hinter]
-    rw [← Finset.sum_ite_mem, Finset.sum_insert e1, Finset.sum_insert e2, Finset.sum_insert e3,
-      Finset.sum_singleton]
+    rw [← sum_ite_mem, sum_insert e1, sum_insert e2, sum_insert e3,
+      sum_singleton]
   rw [hsum]
   apply OMA.np
   split_ifs at hcard' ⊢ <;> omega

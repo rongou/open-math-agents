@@ -76,14 +76,13 @@ theorem main_bound (m : ℕ) [NeZero m] (D : Finset (ZMod m)) (A : Finset ℕ) (
     (hA : IsSidon (A : Set ℕ)) (hx : x ∉ D) (hxA : x.val ∈ A) :
     (m : ℤ) * D.card ≤ 16 * m * ((D.filter (fun d => d.val ∉ A)).card : ℤ) +
       4 * (∑ d ∈ D, pf m x d) + 2 * (∑ d ∈ D, gf m d) := by
-  classical
   -- the representation of `x - d`
   have hex : ∀ d ∈ D, ∃ q : ZMod m × ZMod m, q.1 ∈ D ∧ q.2 ∈ D ∧ q.1 - q.2 = x - d := by
     intro d hd
     have hz : x - d ≠ 0 := by
       intro h
       apply hx
-      rw [sub_eq_zero.mp h]
+      rw [sub_eq_zero.1 h]
       exact hd
     obtain ⟨b, hb, c, hc, h⟩ := hfull (x - d) hz
     exact ⟨(b, c), hb, hc, h⟩
@@ -96,7 +95,7 @@ theorem main_bound (m : ℕ) [NeZero m] (D : Finset (ZMod m)) (A : Finset ℕ) (
     linear_combination h
   have hDs : ∀ i₁ ∈ D, ∀ j₁ ∈ D, ∀ i₂ ∈ D, ∀ j₂ ∈ D, i₁ + i₂ = j₁ + j₂ →
       (i₁ = j₁ ∧ i₂ = j₂) ∨ (i₁ = j₂ ∧ i₂ = j₁) := fun i₁ h₁ j₁ h₂ i₂ h₃ j₂ h₄ h =>
-    hD i₁ (mem_coe.mpr h₁) j₁ (mem_coe.mpr h₂) i₂ (mem_coe.mpr h₃) j₂ (mem_coe.mpr h₄) h
+    hD i₁ (mem_coe.2 h₁) j₁ (mem_coe.2 h₂) i₂ (mem_coe.2 h₃) j₂ (mem_coe.2 h₄) h
   -- `b` is injective on `D`
   have hbinj : ∀ d₁ ∈ D, ∀ d₂ ∈ D, (f d₁).1 = (f d₂).1 → d₁ = d₂ := by
     intro d₁ h₁ d₂ h₂ he
@@ -116,8 +115,8 @@ theorem main_bound (m : ℕ) [NeZero m] (D : Finset (ZMod m)) (A : Finset ℕ) (
     intro y
     by_contra hlt
     rw [not_le] at hlt
-    obtain ⟨d₁, h₁, d₂, h₂, d₃, h₃, n12, n13, n23⟩ := Finset.two_lt_card.mp hlt
-    rw [Finset.mem_filter] at h₁ h₂ h₃
+    obtain ⟨d₁, h₁, d₂, h₂, d₃, h₃, n12, n13, n23⟩ := two_lt_card.1 hlt
+    rw [mem_filter] at h₁ h₂ h₃
     have pair : ∀ u v : ZMod m, u ∈ D → v ∈ D → (f u).2 = y → (f v).2 = y → u ≠ v →
         u = (f v).1 := by
       intro u v hu hv hcu hcv huv
@@ -160,45 +159,45 @@ theorem main_bound (m : ℕ) [NeZero m] (D : Finset (ZMod m)) (A : Finset ℕ) (
   have hinj : Set.InjOn (fun d => (f d).1) (D : Set (ZMod m)) :=
     fun d₁ h₁ d₂ h₂ he => hbinj d₁ h₁ d₂ h₂ he
   have himg : D.image (fun d => (f d).1) = D := by
-    apply Finset.eq_of_subset_of_card_le
+    apply eq_of_subset_of_card_le
     · intro y hy
-      obtain ⟨d, hd, rfl⟩ := Finset.mem_image.mp hy
+      obtain ⟨d, hd, rfl⟩ := mem_image.1 hy
       exact hbD d hd
-    · exact (Finset.card_image_of_injOn hinj).ge
+    · exact (card_image_of_injOn hinj).ge
   have hperm : ∑ d ∈ D, pf m x (f d).1 = ∑ d ∈ D, pf m x d := by
     calc ∑ d ∈ D, pf m x (f d).1 = ∑ y ∈ D.image (fun d => (f d).1), pf m x y :=
-          (Finset.sum_image hinj).symm
+          (sum_image hinj).symm
       _ = ∑ y ∈ D, pf m x y := by rw [himg]
   -- `Σ g (c d) ≤ 2 Σ g`
   have hgsum : ∑ d ∈ D, gf m (f d).2 ≤ 2 * ∑ y ∈ D, gf m y := by
     calc ∑ d ∈ D, gf m (f d).2
         = ∑ y ∈ D, ∑ d ∈ D.filter (fun d => (f d).2 = y), gf m y :=
-          (Finset.sum_fiberwise_of_maps_to' hcD (fun y => gf m y)).symm
+          (sum_fiberwise_of_maps_to' hcD (fun y => gf m y)).symm
       _ ≤ ∑ y ∈ D, 2 * gf m y := by
-          apply Finset.sum_le_sum
+          apply sum_le_sum
           intro y _
-          rw [Finset.sum_const, nsmul_eq_mul]
+          rw [sum_const, nsmul_eq_mul]
           exact mul_le_mul_of_nonneg_right (by exact_mod_cast hcfib y) (gf_nonneg m y)
-      _ = 2 * ∑ y ∈ D, gf m y := by rw [Finset.mul_sum]
+      _ = 2 * ∑ y ∈ D, gf m y := by rw [mul_sum]
   -- at most `4 ℓ` points without wrap-around
   set L := D.filter (fun d => d.val ∉ A) with hL
   set NW := D.filter (fun d => (f d).1.val + d.val = x.val + (f d).2.val) with hNW
   have hcover : NW ⊆ L ∪ (D.filter (fun d => (f d).1 ∈ L) ∪ D.filter (fun d => (f d).2 ∈ L)) := by
     intro d hd
-    obtain ⟨hdD, heq⟩ := Finset.mem_filter.mp hd
+    obtain ⟨hdD, heq⟩ := mem_filter.1 hd
     by_contra hnot
     have hdA : d.val ∈ A := by
       by_contra h
-      exact hnot (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hdD, h⟩))
+      exact hnot (mem_union_left _ (mem_filter.2 ⟨hdD, h⟩))
     have hbA : (f d).1.val ∈ A := by
       by_contra h
-      exact hnot (Finset.mem_union_right _ (Finset.mem_union_left _
-        (Finset.mem_filter.mpr ⟨hdD, Finset.mem_filter.mpr ⟨hbD d hdD, h⟩⟩)))
+      exact hnot (mem_union_right _ (mem_union_left _
+        (mem_filter.2 ⟨hdD, mem_filter.2 ⟨hbD d hdD, h⟩⟩)))
     have hcA : (f d).2.val ∈ A := by
       by_contra h
-      exact hnot (Finset.mem_union_right _ (Finset.mem_union_right _
-        (Finset.mem_filter.mpr ⟨hdD, Finset.mem_filter.mpr ⟨hcD d hdD, h⟩⟩)))
-    rcases hA _ (mem_coe.mpr hbA) _ (mem_coe.mpr hxA) _ (mem_coe.mpr hdA) _ (mem_coe.mpr hcA)
+      exact hnot (mem_union_right _ (mem_union_right _
+        (mem_filter.2 ⟨hdD, mem_filter.2 ⟨hcD d hdD, h⟩⟩)))
+    rcases hA _ (mem_coe.2 hbA) _ (mem_coe.2 hxA) _ (mem_coe.2 hdA) _ (mem_coe.2 hcA)
       heq with ⟨e1, -⟩ | ⟨-, e2⟩
     · apply hx
       rw [← ZMod.val_injective m e1]
@@ -207,42 +206,42 @@ theorem main_bound (m : ℕ) [NeZero m] (D : Finset (ZMod m)) (A : Finset ℕ) (
       rw [← ZMod.val_injective m e2]
       exact hdD
   have hc1 : (D.filter (fun d => (f d).1 ∈ L)).card ≤ L.card :=
-    Finset.card_le_card_of_injOn (fun d => (f d).1) (fun d hd => (Finset.mem_filter.mp hd).2)
+    card_le_card_of_injOn (fun d => (f d).1) (fun d hd => (mem_filter.1 hd).2)
       (fun d₁ h₁ d₂ h₂ he =>
-        hbinj d₁ (Finset.mem_filter.mp h₁).1 d₂ (Finset.mem_filter.mp h₂).1 he)
+        hbinj d₁ (mem_filter.1 h₁).1 d₂ (mem_filter.1 h₂).1 he)
   have hc2 : (D.filter (fun d => (f d).2 ∈ L)).card ≤ 2 * L.card := by
-    rw [Finset.card_eq_sum_card_fiberwise (f := fun d => (f d).2)
+    rw [card_eq_sum_card_fiberwise (f := fun d => (f d).2)
       (s := D.filter (fun d => (f d).2 ∈ L)) (t := L)
-      (fun d hd => (Finset.mem_filter.mp hd).2)]
+      (fun d hd => (mem_filter.1 hd).2)]
     calc ∑ y ∈ L, ((D.filter (fun d => (f d).2 ∈ L)).filter (fun d => (f d).2 = y)).card
         ≤ ∑ y ∈ L, 2 := by
-          apply Finset.sum_le_sum
+          apply sum_le_sum
           intro y _
-          refine le_trans (Finset.card_le_card ?_) (hcfib y)
+          refine le_trans (card_le_card ?_) (hcfib y)
           intro d hd
-          rw [Finset.mem_filter, Finset.mem_filter] at hd
-          exact Finset.mem_filter.mpr ⟨hd.1.1, hd.2⟩
-      _ = 2 * L.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+          rw [mem_filter, mem_filter] at hd
+          exact mem_filter.2 ⟨hd.1.1, hd.2⟩
+      _ = 2 * L.card := by rw [sum_const, smul_eq_mul, mul_comm]
   have hN : NW.card ≤ 4 * L.card := by
-    have h1 := Finset.card_le_card hcover
-    have h2 := Finset.card_union_le L (D.filter (fun d => (f d).1 ∈ L) ∪
+    have h1 := card_le_card hcover
+    have h2 := card_union_le L (D.filter (fun d => (f d).1 ∈ L) ∪
       D.filter (fun d => (f d).2 ∈ L))
-    have h3 := Finset.card_union_le (D.filter (fun d => (f d).1 ∈ L))
+    have h3 := card_union_le (D.filter (fun d => (f d).1 ∈ L))
       (D.filter (fun d => (f d).2 ∈ L))
     omega
   -- summing the pointwise inequality
   have F1 : ∑ d ∈ D, (m : ℤ) ≤ ∑ d ∈ D, (4 * m *
       (if (f d).1.val + d.val = x.val + (f d).2.val then (1 : ℤ) else 0) +
-        2 * (pf m x d + pf m x (f d).1) + gf m (f d).2) := Finset.sum_le_sum hper
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib] at F1
+        2 * (pf m x d + pf m x (f d).1) + gf m (f d).2) := sum_le_sum hper
+  rw [sum_add_distrib, sum_add_distrib] at F1
   have e0 : ∑ d ∈ D, (m : ℤ) = (m : ℤ) * D.card := by
-    rw [Finset.sum_const, nsmul_eq_mul, mul_comm]
+    rw [sum_const, nsmul_eq_mul, mul_comm]
   have eX : ∑ d ∈ D, 4 * (m : ℤ) *
       (if (f d).1.val + d.val = x.val + (f d).2.val then (1 : ℤ) else 0) =
         4 * (m : ℤ) * (NW.card : ℤ) := by
-    simp only [← Finset.mul_sum, Finset.sum_boole, hNW]
+    simp only [← mul_sum, sum_boole, hNW]
   have eY : ∑ d ∈ D, 2 * (pf m x d + pf m x (f d).1) = 4 * ∑ d ∈ D, pf m x d := by
-    rw [← Finset.mul_sum, Finset.sum_add_distrib, hperm]
+    rw [← mul_sum, sum_add_distrib, hperm]
     ring
   have h4 : (NW.card : ℤ) ≤ 4 * L.card := by exact_mod_cast hN
   have key : 4 * (m : ℤ) * (NW.card : ℤ) ≤ 16 * m * (L.card : ℤ) := by

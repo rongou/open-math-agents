@@ -1,15 +1,15 @@
 import OMAStatements.S_oeis_a299272
 
 
-open PowerSeries
+open PowerSeries OMA.S_oeis_a299272
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a299272.main := by
   have hD : constantCoeff ((1 - X ^ 3) ^ 3 : ℚ⟦X⟧) ≠ 0 := by simp
-  have hmk : PowerSeries.mk OMA.S_oeis_a299272.a = ((X ^ 2 + 1) * (X ^ 4 + 3 * X ^ 3 + 5 * X ^ 2 + 3 * X + 1) * (X + 1) ^ 3 : ℚ⟦X⟧) *
+  have hmk : PowerSeries.mk a = ((X ^ 2 + 1) * (X ^ 4 + 3 * X ^ 3 + 5 * X ^ 2 + 3 * X + 1) * (X + 1) ^ 3 : ℚ⟦X⟧) *
       ((1 - X ^ 3) ^ 3)⁻¹ := by
     ext n
-    simp [OMA.S_oeis_a299272.a]
-  have h1 : PowerSeries.mk OMA.S_oeis_a299272.a * ((1 - X ^ 3) ^ 3 : ℚ⟦X⟧) =
+    simp [a]
+  have h1 : PowerSeries.mk a * ((1 - X ^ 3) ^ 3 : ℚ⟦X⟧) =
       (X ^ 2 + 1) * (X ^ 4 + 3 * X ^ 3 + 5 * X ^ 2 + 3 * X + 1) * (X + 1) ^ 3 := by
     rw [hmk, mul_assoc, PowerSeries.inv_mul_cancel _ hD, mul_one]
   refine ⟨?_, ?_⟩
@@ -22,9 +22,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a299272.main := by
     have e18 : (18 : ℚ⟦X⟧) = C (18 : ℚ) := (map_ofNat C 18).symm
     have e34 : (34 : ℚ⟦X⟧) = C (34 : ℚ) := (map_ofNat C 34).symm
     have e45 : (45 : ℚ⟦X⟧) = C (45 : ℚ) := (map_ofNat C 45).symm
-    have eL : PowerSeries.mk OMA.S_oeis_a299272.a * ((1 - X ^ 3) ^ 3 : ℚ⟦X⟧) =
-        PowerSeries.mk OMA.S_oeis_a299272.a - C (3 : ℚ) * (PowerSeries.mk OMA.S_oeis_a299272.a * X ^ 3)
-          + C (3 : ℚ) * (PowerSeries.mk OMA.S_oeis_a299272.a * X ^ 6) - PowerSeries.mk OMA.S_oeis_a299272.a * X ^ 9 := by
+    have eL : PowerSeries.mk a * ((1 - X ^ 3) ^ 3 : ℚ⟦X⟧) =
+        PowerSeries.mk a - C (3 : ℚ) * (PowerSeries.mk a * X ^ 3)
+          + C (3 : ℚ) * (PowerSeries.mk a * X ^ 6) - PowerSeries.mk a * X ^ 9 := by
       rw [← e3]
       ring
     have eN : ((X ^ 2 + 1) * (X ^ 4 + 3 * X ^ 3 + 5 * X ^ 2 + 3 * X + 1) * (X + 1) ^ 3 : ℚ⟦X⟧) =
@@ -37,3 +37,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a299272.main := by
     simp (disch := omega) only [map_add, map_sub, coeff_C_mul, coeff_mk, coeff_mul_X_pow', coeff_one,
       coeff_X_pow, coeff_C, if_pos, if_neg] at h2
     linear_combination h2
+

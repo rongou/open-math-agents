@@ -1,309 +1,189 @@
--- Credit: @longvvy
 import OMAReductions.R_OpenQuantumProblem35_ame_12_6_open_R1
-import Mathlib
+import Mathlib.Analysis.Fourier.ZMod
 
 /-!
-# Proof of `OpenQuantumProblem35.ame_12_6_open.R1.H2`
+# Weyl moment criterion for a maximally mixed marginal
 
-Proves the qudit Heisenberg–Weyl character criterion (Scott 2004, Prop. 2;
-Huber–Grassl 2020, Thm. 1) via discrete Fourier inversion on `(Fin m → Fin d)`.
+Credit: @connoranderson. The reduction and its formulation of the criterion are due to @webtrading111.
+For each shift, the Weyl moments are precisely the Fourier coefficients of one translated
+diagonal of the reduced density matrix. Finite character orthogonality recovers all its entries.
+See A. J. Scott, Phys. Rev. A 69, 052330 (2004), https://arxiv.org/abs/quant-ph/0310137.
 -/
 
 open scoped BigOperators
 open OpenQuantumProblem35
 
-namespace OMA_OQP35_R1_H2
+namespace WeylCriterion
 
-/-- Equivalence splitting an `n`-qudit configuration into the first `m` and last `n - m` qudits. -/
-private def splitEquiv {n d : ℕ} (m : ℕ) (hm : m ≤ n) :
-    Config m d × Config (n - m) d ≃ Config n d where
-  toFun p := combineFirst (n := n) (d := d) m hm p.1 p.2
-  invFun x := (fun i => x (leftIndex hm i), fun i => x (rightIndex hm i))
-  left_inv p :=
-    Prod.ext
-      (funext fun i => combineFirst_leftIndex (n := n) (d := d) hm p.1 p.2 i)
-      (funext fun i => combineFirst_rightIndex (n := n) (d := d) hm p.1 p.2 i)
-  right_inv x := funext fun j => by
-    unfold combineFirst leftIndex rightIndex
-    by_cases hj : j.1 < m
-    · simp [hj]
-    · simp only [hj, ↓reduceDIte]
+private noncomputable def phase {m d : ℕ} [NeZero d] (b u : Fin m → ZMod d) : ℂ :=
+  ∏ i, ZMod.stdAddChar (u i * b i)
+
+private lemma phase_add {m d : ℕ} [NeZero d] (b u v : Fin m → ZMod d) :
+    phase b (u + v) = phase b u * phase b v := by
+  simp [phase, add_mul, AddChar.map_add_eq_mul, Finset.prod_mul_distrib]
+
+private lemma orthogonality {m d : ℕ} [NeZero d] (u : Fin m → ZMod d) :
+    ∑ b, phase b u = if u = 0 then (d : ℂ)^m else 0 := by
+  classical
+  have h (t : ZMod d) : ∑ i, ZMod.stdAddChar (t * i) = if t = 0 then (d : ℂ) else 0 := by
+    by_cases ht : t = 0
+    · simp [ht, ZMod.card]
+    · simpa [ht] using AddChar.sum_eq_zero_of_ne_one (ZMod.isPrimitive_stdAddChar d ht)
+  unfold phase
+  rw [← Fintype.prod_sum (fun (i : Fin m) (j : ZMod d) => ZMod.stdAddChar (u i * j))]
+  simp_rw [h]
+  by_cases hu : u = 0
+  · simp [hu]
+  · obtain ⟨i, hi⟩ : ∃ i, u i ≠ 0 := by simpa [funext_iff] using hu
+    simp only [if_neg hu]
+    exact Finset.prod_eq_zero (Finset.mem_univ i) (if_neg hi)
+
+private lemma inversion {m d : ℕ} [NeZero d] (f : (Fin m → ZMod d) → ℂ) (v : Fin m → ZMod d) :
+    ∑ b, phase b (-v) * (∑ u, phase b u * f u) = (d : ℂ)^m * f v := by
+  classical
+  simp_rw [Finset.mul_sum, ← mul_assoc, ← phase_add]
+  rw [Finset.sum_comm]
+  simp_rw [← Finset.sum_mul, orthogonality]
+  have he (u : Fin m → ZMod d) : -v + u = 0 ↔ u = v := by
+    rw [add_comm, ← sub_eq_add_neg, sub_eq_zero]
+  simp_rw [he]
+  simp
+
+private def configEquiv {m n d : ℕ} (hm : m ≤ n) :
+    Config m d × Config (n-m) d ≃ Config n d where
+  toFun u := combineFirst m hm u.1 u.2
+  invFun x := (fun i => x (leftIndex hm i), fun j => x (rightIndex hm j))
+  left_inv u := by ext <;> simp
+  right_inv x := by
+    funext j
+    by_cases hj : j.val < m
+    · simp [combineFirst, hj, leftIndex]
+    · simp only [combineFirst, dif_neg hj]
       congr 1
-      exact Fin.ext (Nat.add_sub_of_le (Nat.le_of_not_gt hj))
+      apply Fin.ext
+      simp [rightIndex]
+      omega
 
-/-- Coordinatewise addition modulo `d` on `Config m d`. -/
-private def addConfig {m d : ℕ} (hd : 0 < d) (u a : Config m d) : Config m d :=
-  fun i => ⟨((u i).1 + (a i).1) % d, Nat.mod_lt _ hd⟩
+private lemma sum_split {m n d : ℕ} (hm : m ≤ n) (f : Config n d → ℂ) :
+    ∑ x, f x = ∑ u : Config m d, ∑ z : Config (n-m) d, f (combineFirst m hm u z) := by
+  rw [← Fintype.sum_prod_type (fun p : Config m d × Config (n-m) d => f (combineFirst m hm p.1 p.2))]
+  exact ((configEquiv hm).sum_comp f).symm
 
-/-- Coordinatewise difference `x - y` modulo `d` on `Config m d`. -/
-private def subConfig {m d : ℕ} (hd : 0 < d) (x y : Config m d) : Config m d :=
-  fun i => ⟨((x i).1 + (d - (y i).1)) % d, Nat.mod_lt _ hd⟩
-
-private lemma addConfig_subConfig {m d : ℕ} (hd : 0 < d) (x y : Config m d) :
-    addConfig hd y (subConfig hd x y) = x := by
-  ext i
-  simp only [addConfig, subConfig, Nat.add_mod_mod]
-  have hy : (y i).1 < d := (y i).2
-  have hx : (x i).1 < d := (x i).2
-  have heq : (y i).1 + ((x i).1 + (d - (y i).1)) = (x i).1 + d := by omega
-  rw [heq, Nat.add_mod_right, Nat.mod_eq_of_lt hx]
-
-private lemma addConfig_zero {m d : ℕ} (hd : 0 < d) (u : Config m d) :
-    addConfig hd u (fun _ => ⟨0, hd⟩) = u := by
-  ext i
-  simp only [addConfig, add_zero]
-  exact Nat.mod_eq_of_lt (u i).2
-
-private lemma combineFirst_shift {n d m : ℕ} (hd : 0 < d) (hm : m ≤ n)
-    (a u : Config m d) (z : Config (n - m) d) :
-    (fun j : Fin n =>
-      if hj : j.1 < m then
-        ⟨((combineFirst (n := n) (d := d) m hm u z j).1 + (a ⟨j.1, hj⟩).1) % d, Nat.mod_lt _ hd⟩
-      else combineFirst (n := n) (d := d) m hm u z j) =
-    combineFirst (n := n) (d := d) m hm (addConfig hd u a) z := by
-  ext j
-  by_cases hj : j.1 < m
-  · simp [combineFirst, addConfig, hj]
-  · simp [combineFirst, hj]
-
-/-- One-dimensional Weyl character `exp(2πi * b * u / d)`. -/
-private noncomputable def char1 (d : ℕ) (b u : Fin d) : ℂ :=
-  Complex.exp (2 * Real.pi * Complex.I * (((b.1 * u.1 : ℕ) : ℂ)) / (d : ℂ))
-
-/-- Multi-qudit Weyl character `∏ i, exp(2πi * b_i * u_i / d)`. -/
-private noncomputable def charM {m d : ℕ} (b u : Config m d) : ℂ :=
-  ∏ i : Fin m, char1 d (b i) (u i)
-
-private lemma char1_mul_inv (d : ℕ) (b u v : Fin d) :
-    char1 d b u * (char1 d b v)⁻¹ =
-      (Complex.exp (2 * Real.pi * Complex.I * ((u.1 : ℂ) - (v.1 : ℂ)) / (d : ℂ))) ^ b.1 := by
-  unfold char1
-  rw [← Complex.exp_neg, ← Complex.exp_add, ← Complex.exp_nat_mul]
-  congr 1
+private lemma coord_phase {q : ℕ} (b x : Fin (q+1)) :
+    Complex.exp (2 * Real.pi * Complex.I * (((b.val * x.val : ℕ) : ℂ)) / ((q+1 : ℕ) : ℂ))
+       = ZMod.stdAddChar (N := q+1) (x * b) := by
+  have e := ZMod.stdAddChar_coe (N := q+1) (b.val * x.val : ℕ)
+  push_cast at e
+  have hb : (b.val : ZMod (q+1)) = b := ZMod.natCast_zmod_val (n := q+1) b
+  have hx : (x.val : ZMod (q+1)) = x := ZMod.natCast_zmod_val (n := q+1) x
+  rw [hb, hx] at e
   push_cast
+  exact e.symm.trans (congrArg (ZMod.stdAddChar (N := q+1)) (mul_comm (b : ZMod (q+1)) x))
+
+private def shift {q m n : ℕ} (_hm : m ≤ n) (a : Config m (q+1)) (x : Config n (q+1)) :
+    Config n (q+1) := fun j => if h : j.val < m then x j + a ⟨j.val, h⟩ else x j
+
+private lemma shift_combine {q m n : ℕ} (hm : m ≤ n) (a u : Config m (q+1))
+    (z : Config (n-m) (q+1)) :
+    shift hm a (combineFirst m hm u z) = combineFirst m hm (u + a) z := by
+  funext j
+  by_cases hj : j.val < m <;> simp [shift, combineFirst, hj]
+
+private noncomputable def moment {q m n : ℕ} (hm : m ≤ n) (ψ : StateVector n (q+1))
+    (a b : Config m (q+1)) : ℂ :=
+  ∑ x, star (ψ x) * phase (d := q+1) b (fun i => x (leftIndex hm i)) * ψ (shift hm a x)
+
+private lemma moment_fourier {q m n : ℕ} (hm : m ≤ n) (ψ : StateVector n (q+1))
+    (a b : Config m (q+1)) :
+    moment hm ψ a b = ∑ u : Config m (q+1), phase (d := q+1) b u * reducedDensityFirst m hm ψ (u+a) u := by
+  unfold moment
+  rw [sum_split hm]
+  apply Finset.sum_congr rfl
+  intro u _
+  simp only [combineFirst_leftIndex, shift_combine, reducedDensityFirst, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro z _
   ring
 
-private lemma sum_char1_mul_inv {d : ℕ} (hd : 2 ≤ d) (u v : Fin d) :
-    ∑ b : Fin d, char1 d b u * (char1 d b v)⁻¹ = if u = v then (d : ℂ) else 0 := by
-  let ζ : ℂ := Complex.exp (2 * Real.pi * Complex.I * ((u.1 : ℂ) - (v.1 : ℂ)) / (d : ℂ))
-  have hterm : ∀ b : Fin d, char1 d b u * (char1 d b v)⁻¹ = ζ ^ b.1 :=
-    fun b => char1_mul_inv d b u v
-  simp_rw [hterm]
-  rw [Fin.sum_univ_eq_sum_range (fun k => ζ ^ k) d]
-  by_cases huv : u = v
-  · subst huv
-    have hζ : ζ = 1 := by simp [ζ]
-    simp [hζ]
-  · simp only [huv, ↓reduceIte]
-    have hd_ne : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    have hζ_pow : ζ ^ d = 1 := by
-      dsimp only [ζ]
-      rw [← Complex.exp_nat_mul]
-      have harg : (d : ℂ) * (2 * Real.pi * Complex.I * ((u.1 : ℂ) - (v.1 : ℂ)) / (d : ℂ)) =
-          (((u.1 : ℤ) - (v.1 : ℤ) : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
-        push_cast
-        field_simp [hd_ne]
-      rw [harg]
-      exact Complex.exp_int_mul_two_pi_mul_I ((u.1 : ℤ) - (v.1 : ℤ))
-    have hζ_ne : ζ ≠ 1 := by
-      intro h1
-      rw [Complex.exp_eq_one_iff] at h1
-      obtain ⟨k, hk⟩ := h1
-      have h2piI : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
-        refine mul_ne_zero (mul_ne_zero two_ne_zero ?_) Complex.I_ne_zero
-        exact Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
-      have hratio : ((u.1 : ℂ) - (v.1 : ℂ)) / (d : ℂ) = (k : ℂ) := by
-        apply mul_left_cancel₀ h2piI
-        calc (2 * Real.pi * Complex.I) * (((u.1 : ℂ) - (v.1 : ℂ)) / (d : ℂ))
-            = 2 * Real.pi * Complex.I * ((u.1 : ℂ) - (v.1 : ℂ)) / (d : ℂ) := by ring
-          _ = (k : ℂ) * (2 * Real.pi * Complex.I) := hk
-          _ = (2 * Real.pi * Complex.I) * (k : ℂ) := by ring
-      have hC : ((u.1 : ℂ) - (v.1 : ℂ)) = (k : ℂ) * (d : ℂ) := (div_eq_iff hd_ne).mp hratio
-      have hZ : (u.1 : ℤ) - (v.1 : ℤ) = k * (d : ℤ) := by
-        exact_mod_cast hC
-      have hu : (u.1 : ℤ) < d := by exact_mod_cast u.2
-      have hv : (v.1 : ℤ) < d := by exact_mod_cast v.2
-      have hne_val : (u.1 : ℤ) ≠ (v.1 : ℤ) := fun h => huv (Fin.ext (by omega))
-      have hk0 : k ≠ 0 := by
-        intro hk0
-        rw [hk0, zero_mul] at hZ
-        omega
-      rcases lt_or_gt_of_ne hk0 with hkneg | hkpos
-      · have : k ≤ -1 := by omega
-        nlinarith
-      · have : 1 ≤ k := by omega
-        nlinarith
-    have hgeom : (∑ k ∈ Finset.range d, ζ ^ k) * (ζ - 1) = ζ ^ d - 1 := geom_sum_mul ζ d
-    rw [hζ_pow, sub_self] at hgeom
-    exact (mul_eq_zero.mp hgeom).resolve_right (sub_ne_zero.mpr hζ_ne)
+private lemma normalized_moment {q m n : ℕ} (hm : m ≤ n) (ψ : StateVector n (q+1))
+    (hψ : IsNormalized ψ) : moment hm ψ 0 0 = 1 := by
+  have hn := (isNormalized_iff_norm_sq_eq_one ψ).mp hψ
+  rw [EuclideanSpace.norm_sq_eq] at hn
+  have h : ∀ x : Config n (q+1), shift hm 0 x = x := by
+    intro x
+    funext j
+    by_cases hj : j.val < m <;> simp [shift, hj]
+  have hphase (u : Fin m → ZMod (q+1)) :
+      phase (d := q+1) (0 : Config m (q+1)) u = 1 := by
+    change (∏ i, ZMod.stdAddChar (N := q+1) (u i * 0)) = 1
+    simp [AddChar.map_zero_eq_one]
+  have hc := congrArg Complex.ofReal hn
+  push_cast at hc
+  calc moment hm ψ 0 0 = ∑ x, star (ψ x) * ψ x := by
+        unfold moment
+        apply Finset.sum_congr rfl
+        intro x _
+        rw [h x, hphase (fun i => x (leftIndex hm i)), mul_one]
+       _ = 1 := by simpa [← Complex.conj_mul'] using hc
 
-private lemma sum_charM_mul_inv {m d : ℕ} (hd : 2 ≤ d) (u y : Config m d) :
-    ∑ b : Config m d, charM b u * (charM b y)⁻¹ =
-      if u = y then (d : ℂ) ^ m else 0 := by
-  have hfact : ∀ b : Config m d,
-      charM b u * (charM b y)⁻¹ = ∏ i : Fin m, (char1 d (b i) (u i) * (char1 d (b i) (y i))⁻¹) := by
-    intro b
-    unfold charM
-    rw [← Finset.prod_inv_distrib, ← Finset.prod_mul_distrib]
-  simp_rw [hfact]
-  rw [← Fintype.prod_sum (fun i b => char1 d b (u i) * (char1 d b (y i))⁻¹)]
-  simp_rw [sum_char1_mul_inv hd]
-  by_cases huy : u = y
-  · subst huy
-    simp
-  · simp only [huy, ↓reduceIte]
-    have hex : ∃ i : Fin m, u i ≠ y i := by
-      by_contra h
-      push Not at h
-      exact huy (funext h)
-    obtain ⟨i, hi⟩ := hex
-    exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+private lemma mask {d m : ℕ} [NeZero d] (u : Fin m → ZMod d) (p : Prop) [Decidable p] :
+    (∑ b, phase b u * (if p ∧ b = 0 then 1 else 0)) = if p then 1 else 0 := by
+  classical
+  by_cases hp : p <;> simp [hp, mul_ite, phase, AddChar.map_zero_eq_one]
 
-private lemma weyl_eq_reduced_sum {n d m : ℕ} (hd : 2 ≤ d) (hm : m ≤ n)
-    (ψ : StateVector n d) (a b : Config m d) :
-    (∑ x : Config n d,
-      star (ψ x) *
-        (∏ i : Fin m,
-          Complex.exp (2 * Real.pi * Complex.I *
-            (((b i).1 * (x (leftIndex hm i)).1 : ℕ) : ℂ) / (d : ℂ))) *
-        ψ (fun j =>
-          if hj : j.1 < m then
-            ⟨((x j).1 + (a ⟨j.1, hj⟩).1) % d, Nat.mod_lt _ (by omega)⟩
-          else x j)) =
-    ∑ u : Config m d,
-      charM b u * reducedDensityFirst (n := n) (d := d) m hm ψ (addConfig (by omega) u a) u := by
-  have hdpos : 0 < d := by omega
-  rw [← Equiv.sum_comp (splitEquiv (n := n) (d := d) m hm)]
-  rw [Fintype.sum_prod_type]
-  refine Finset.sum_congr rfl fun u _ => ?_
-  unfold reducedDensityFirst
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun z _ => ?_
-  simp only [splitEquiv, Equiv.coe_fn_mk, combineFirst_leftIndex]
-  rw [combineFirst_shift hdpos hm a u z]
-  unfold charM char1
-  ring
-
-private lemma trace_reduced_eq_one {n d m : ℕ} (hm : m ≤ n)
-    (ψ : StateVector n d) (hψ : IsNormalized ψ) :
-    ∑ u : Config m d, reducedDensityFirst (n := n) (d := d) m hm ψ u u = 1 := by
-  rw [isNormalized_iff_norm_sq_eq_one] at hψ
-  rw [EuclideanSpace.norm_sq_eq] at hψ
-  have hsum : (∑ x : Config n d, ψ x * star (ψ x)) = 1 := by
-    have hterm : ∀ x : Config n d, ψ x * star (ψ x) = ((‖ψ x‖ ^ 2 : ℝ) : ℂ) := by
-      intro x
-      rw [Complex.star_def, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    simp_rw [hterm, ← Complex.ofReal_sum, hψ, Complex.ofReal_one]
-  rw [← hsum, ← Equiv.sum_comp (splitEquiv (n := n) (d := d) m hm), Fintype.sum_prod_type]
-  rfl
-
-end OMA_OQP35_R1_H2
-
-theorem OMA.solution : OMA.R_OpenQuantumProblem35_ame_12_6_open_R1.H2 := by
-  intro n d m hd hm ψ hnorm hWeyl
-  have hdpos : 0 < d := by omega
-  unfold HasMaximallyMixedFirstReduction
-  ext x y
+private lemma recovery {q m n : ℕ} (hm : m ≤ n) (ψ : StateVector n (q+1))
+    (hc : ∀ a b : Config m (q+1), moment hm ψ a b = if a = 0 ∧ b = 0 then 1 else 0) :
+    HasMaximallyMixedFirstReduction m hm ψ := by
+  classical
+  ext v u
   rw [maximallyMixed_apply, card_config]
-  let a : Config m d := OMA_OQP35_R1_H2.subConfig hdpos x y
-  let zeroCfg : Config m d := fun _ => ⟨0, hdpos⟩
-  have hinv_sum :
-      (∑ b : Config m d,
-        (OMA_OQP35_R1_H2.charM b y)⁻¹ *
-          (∑ u : Config m d,
-            OMA_OQP35_R1_H2.charM b u *
-              reducedDensityFirst (n := n) (d := d) m hm ψ (OMA_OQP35_R1_H2.addConfig hdpos u a) u)) =
-      (d : ℂ) ^ m * reducedDensityFirst (n := n) (d := d) m hm ψ x y := by
-    have hswap :
-        (∑ b : Config m d,
-          (OMA_OQP35_R1_H2.charM b y)⁻¹ *
-            (∑ u : Config m d,
-              OMA_OQP35_R1_H2.charM b u *
-                reducedDensityFirst (n := n) (d := d) m hm ψ (OMA_OQP35_R1_H2.addConfig hdpos u a) u)) =
-        ∑ u : Config m d,
-          reducedDensityFirst (n := n) (d := d) m hm ψ (OMA_OQP35_R1_H2.addConfig hdpos u a) u *
-            (∑ b : Config m d, OMA_OQP35_R1_H2.charM b u * (OMA_OQP35_R1_H2.charM b y)⁻¹) := by
-      simp_rw [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun u _ => ?_
-      refine Finset.sum_congr rfl fun b _ => ?_
-      ring
-    rw [hswap]
-    simp_rw [OMA_OQP35_R1_H2.sum_charM_mul_inv hd]
-    rw [Finset.sum_eq_single y]
-    · have hax : OMA_OQP35_R1_H2.addConfig hdpos y a = x :=
-        OMA_OQP35_R1_H2.addConfig_subConfig hdpos x y
-      simp only [↓reduceIte]
-      rw [hax]
-      ring
-    · intro u _ huy
-      simp [huy]
-    · intro hy; exact (hy (Finset.mem_univ y)).elim
-  have hdm_ne : ((d : ℂ) ^ m) ≠ 0 := pow_ne_zero m (Nat.cast_ne_zero.mpr (by omega))
-  by_cases hxy : x = y
-  · subst hxy
-    simp only [↓reduceIte, Nat.cast_pow]
-    have ha0 : a = zeroCfg := by
-      ext i
-      simp only [a, OMA_OQP35_R1_H2.subConfig, zeroCfg]
-      have hx : (x i).1 < d := (x i).2
-      have heq : (x i).1 + (d - (x i).1) = d := by omega
-      rw [heq, Nat.mod_self]
-    have hlhs :
-        (∑ b : Config m d,
-          (OMA_OQP35_R1_H2.charM b x)⁻¹ *
-            (∑ u : Config m d,
-              OMA_OQP35_R1_H2.charM b u *
-                reducedDensityFirst (n := n) (d := d) m hm ψ (OMA_OQP35_R1_H2.addConfig hdpos u a) u)) = 1 := by
-      rw [Finset.sum_eq_single zeroCfg]
-      · have hchar0 : ∀ u : Config m d, OMA_OQP35_R1_H2.charM zeroCfg u = 1 := by
-          intro u
-          simp [OMA_OQP35_R1_H2.charM, OMA_OQP35_R1_H2.char1, zeroCfg]
-        have hterm0 : ∀ u : Config m d,
-            (OMA_OQP35_R1_H2.charM zeroCfg x)⁻¹ *
-              (OMA_OQP35_R1_H2.charM zeroCfg u *
-                reducedDensityFirst (n := n) (d := d) m hm ψ (OMA_OQP35_R1_H2.addConfig hdpos u a) u) =
-            reducedDensityFirst (n := n) (d := d) m hm ψ u u := by
-          intro u
-          rw [hchar0 x, hchar0 u, inv_one, one_mul, one_mul, ha0, OMA_OQP35_R1_H2.addConfig_zero]
-        rw [Finset.mul_sum]
-        simp_rw [hterm0]
-        exact OMA_OQP35_R1_H2.trace_reduced_eq_one hm ψ hnorm
-      · intro b _ hb0
-        have hex : ∃ i : Fin m, (a i).1 ≠ 0 ∨ (b i).1 ≠ 0 := by
-          by_contra h
-          push Not at h
-          apply hb0
-          ext i
-          exact (h i).2
-        have hw := hWeyl a b hex
-        rw [OMA_OQP35_R1_H2.weyl_eq_reduced_sum hd hm ψ a b] at hw
-        rw [hw, mul_zero]
-      · intro hnot; exact (hnot (Finset.mem_univ zeroCfg)).elim
-    rw [hlhs] at hinv_sum
-    apply mul_left_cancel₀ hdm_ne
-    rw [← hinv_sum, mul_inv_cancel₀ hdm_ne]
-  · simp only [hxy, ↓reduceIte]
-    have ha_nz : ∃ i : Fin m, (a i).1 ≠ 0 := by
-      by_contra h
-      push Not at h
-      have ha0 : a = zeroCfg := by ext i; exact h i
-      have hxeqy : x = y := by
-        have h1 := OMA_OQP35_R1_H2.addConfig_subConfig hdpos x y
-        change OMA_OQP35_R1_H2.addConfig hdpos y a = x at h1
-        rw [ha0, OMA_OQP35_R1_H2.addConfig_zero] at h1
-        exact h1.symm
-      exact hxy hxeqy
-    have hlhs :
-        (∑ b : Config m d,
-          (OMA_OQP35_R1_H2.charM b y)⁻¹ *
-            (∑ u : Config m d,
-              OMA_OQP35_R1_H2.charM b u *
-                reducedDensityFirst (n := n) (d := d) m hm ψ (OMA_OQP35_R1_H2.addConfig hdpos u a) u)) = 0 := by
-      refine Finset.sum_eq_zero fun b _ => ?_
-      obtain ⟨i, hi⟩ := ha_nz
-      have hw := hWeyl a b ⟨i, Or.inl hi⟩
-      rw [OMA_OQP35_R1_H2.weyl_eq_reduced_sum hd hm ψ a b] at hw
-      rw [hw, mul_zero]
-    rw [hlhs] at hinv_sum
-    exact (mul_eq_zero.mp hinv_sum.symm).resolve_left hdm_ne
+  let a : Config m (q+1) := v - u
+  have hrec (b : Fin m → ZMod (q+1)) :
+      ∑ k : Config m (q+1), phase (d := q+1) b k * reducedDensityFirst m hm ψ (k+a) k =
+        if a = 0 ∧ b = 0 then 1 else 0 := (moment_fourier hm ψ a b).symm.trans (hc a b)
+  have he : (∑ b : Fin m → ZMod (q+1), phase b (-u) *
+        (if a = 0 ∧ b = 0 then 1 else 0)) =
+      ((q+1 : ℕ) : ℂ)^m * reducedDensityFirst m hm ψ (u+a) u := by
+    calc _ = ∑ b : Fin m → ZMod (q+1), phase b (-u) *
+           (∑ k : Config m (q+1), phase (d := q+1) b k * reducedDensityFirst m hm ψ (k+a) k) := by
+            apply Finset.sum_congr rfl
+            intro b _
+            rw [hrec]
+         _ = _ := inversion (d := q+1) (m := m)
+           (fun k : Config m (q+1) => reducedDensityFirst m hm ψ (k+a) k) u
+  have hua : u+a = v := by dsimp [a]; abel
+  rw [hua] at he
+  have hval := (mask (d := q+1) (-u) (a = 0)).symm.trans he
+  have hd : ((q+1 : ℕ) : ℂ)^m ≠ 0 := pow_ne_zero _ (Nat.cast_ne_zero.mpr (Nat.succ_ne_zero q))
+  by_cases hv : v = u
+  · have ha : a = 0 := sub_eq_zero.mpr hv
+    rw [if_pos ha] at hval
+    rw [if_pos hv, Nat.cast_pow]
+    first | exact eq_inv_of_mul_eq_one_left hval.symm | exact eq_inv_of_mul_eq_one_right hval.symm
+  · have ha : a ≠ 0 := sub_ne_zero.mpr hv
+    rw [if_neg ha] at hval
+    rw [if_neg hv]
+    exact (mul_eq_zero.mp hval.symm).resolve_left hd
+
+end WeylCriterion
+
+open WeylCriterion in
+theorem OMA.solution : OMA.R_OpenQuantumProblem35_ame_12_6_open_R1.H2 := by
+  classical
+  intro n d m hd hm ψ hψ h
+  cases d with
+  | zero => omega
+  | succ q =>
+    apply recovery hm ψ
+    intro a b
+    by_cases hab : a = 0 ∧ b = 0
+    · rw [if_pos hab, hab.1, hab.2]
+      exact normalized_moment hm ψ hψ
+    · rw [if_neg hab]
+      have hne : ∃ i : Fin m, (a i).val ≠ 0 ∨ (b i).val ≠ 0 := by
+        by_contra! he
+        apply hab
+        exact ⟨funext (fun i => Fin.ext (he i).1), funext (fun i => Fin.ext (he i).2)⟩
+      have hz := h a b hne
+      simp only [coord_phase] at hz
+      exact hz

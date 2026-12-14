@@ -1,37 +1,40 @@
 import OMAReductions.R_mo_281938_R1_H3_R1
+import Mathlib
 
 -- Step mo-281938.R1.H3.R1.H1: hypothesis H1 of reduction mo-281938.R1.H3.R1
--- Credit: @sonyafarmer54-art
--- H1 := (∀ p q a b : ℕ, p.Prime → q.Prime → p ≠ q → 0 < a → 0 < b →     ¬ (p = 2 ∧ a = 1) → ¬ (q = 2 ∧ b = 1) →     Real.log (((a : ℝ) + 1) / (a : ℝ)) * Real.log (q : ℝ) ≠       Real.log (((b : ℝ) + 1) / (b : ℝ)) * Real.log (p : ℝ)) →   (∀ p q a b : ℕ, p.Prime → q.Prime → p ≠ q →     0 < a → 0 < b → ∀ ε : ℝ, 0 < ε → Irrational ε →     (p : ℝ) ^ ε = ((a : ℝ) + 1) / (a : ℝ) →     (q : ℝ) ^ ε ≠ ((b : ℝ) + 1) / (b : ℝ))
 
-/-- The excluded pair: `2 ^ ε = (1 + 1) / 1` forces `ε = 1`, which is rational. -/
-theorem OMA.mo_two_one (ε : ℝ) (hirr : Irrational ε)
-    (h : ((2 : ℕ) : ℝ) ^ ε = (((1 : ℕ) : ℝ) + 1) / ((1 : ℕ) : ℝ)) : False := by
-  have h2 : (0 : ℝ) < ((2 : ℕ) : ℝ) := by norm_num
-  have hval : (((1 : ℕ) : ℝ) + 1) / ((1 : ℕ) : ℝ) = ((2 : ℕ) : ℝ) := by norm_num
-  have e : ε * Real.log ((2 : ℕ) : ℝ) = Real.log ((2 : ℕ) : ℝ) := by
-    rw [← Real.log_rpow h2, h, hval]
-  have hl : Real.log ((2 : ℕ) : ℝ) ≠ 0 := by
-    have h1 : (1 : ℝ) < ((2 : ℕ) : ℝ) := by norm_num
-    exact (Real.log_pos h1).ne'
-  have hε : ε = 1 := mul_right_cancel₀ hl (by rw [e, one_mul])
-  rw [hε] at hirr
-  exact not_irrational_one hirr
+/-!
+Bridge. If `p ^ ε = (a + 1) / a` with `p = 2` and `a = 1`, then `2 ^ ε = 2` forces `ε = 1`, which
+is rational; similarly for `q`. Otherwise both equalities give, after taking logarithms,
+`ε log p = log ((a + 1) / a)` and `ε log q = log ((b + 1) / b)`, hence
+`log ((a + 1) / a) log q = log ((b + 1) / b) log p`, which the hypothesis excludes.
+-/
 
 theorem OMA.solution : OMA.R_mo_281938_R1_H3_R1.H1 := by
-  intro hlog p q a b hp hq hpq ha hb ε hε hirr hpe hqe
-  have hp0 : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hp.pos
-  have hq0 : (0 : ℝ) < (q : ℝ) := by exact_mod_cast hq.pos
-  have e1 : ε * Real.log (p : ℝ) = Real.log (((a : ℝ) + 1) / (a : ℝ)) := by
-    rw [← Real.log_rpow hp0, hpe]
-  have e2 : ε * Real.log (q : ℝ) = Real.log (((b : ℝ) + 1) / (b : ℝ)) := by
-    rw [← Real.log_rpow hq0, hqe]
-  have k1 : ¬ (p = 2 ∧ a = 1) := by
+  unfold OMA.R_mo_281938_R1_H3_R1.H1
+  intro h p q a b hp hq hpq ha hb ε hε hirr hpε hqε
+  have hp1 : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
+  have hq1 : (1 : ℝ) < q := by exact_mod_cast hq.one_lt
+  have two_case : ∀ (r : ℕ), r = 2 → (r : ℝ) ^ ε = ((1 : ℕ) + 1) / ((1 : ℕ) : ℝ) → False := by
+    intro r hr hrε
+    subst hr
+    norm_num at hrε
+    have : ε = 1 := by
+      have h2 := congrArg Real.log hrε
+      rw [Real.log_rpow (by norm_num)] at h2
+      have hl : Real.log 2 ≠ 0 := by positivity
+      field_simp at h2
+      linarith
+    exact hirr ⟨1, by rw [this]; norm_num⟩
+  have hpa : ¬ (p = 2 ∧ a = 1) := by
     rintro ⟨rfl, rfl⟩
-    exact OMA.mo_two_one ε hirr hpe
-  have k2 : ¬ (q = 2 ∧ b = 1) := by
+    exact two_case 2 rfl (by exact_mod_cast hpε)
+  have hqb : ¬ (q = 2 ∧ b = 1) := by
     rintro ⟨rfl, rfl⟩
-    exact OMA.mo_two_one ε hirr hqe
-  apply hlog p q a b hp hq hpq ha hb k1 k2
-  rw [← e1, ← e2]
+    exact two_case 2 rfl (by exact_mod_cast hqε)
+  apply h p q a b hp hq hpq ha hb hpa hqb
+  have h1 := congrArg Real.log hpε
+  have h2 := congrArg Real.log hqε
+  rw [Real.log_rpow (by linarith)] at h1 h2
+  rw [← h1, ← h2]
   ring

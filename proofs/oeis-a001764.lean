@@ -86,21 +86,10 @@ theorem cubicToTernary {R : Type*} [CommRing R] [IsDomain R] {t F J : R}
   have ht' := (mul_eq_zero.mp hfactored).resolve_left (pow_ne_zero 2 ht)
   linear_combination -ht'
 
-/-- A series satisfying the ternary-tree equation is unique. -/
-theorem ternarySeriesUnique {u v : PowerSeries ℤ}
-    (hu : u = 1 + PowerSeries.X*u^3) (hv : v = 1 + PowerSeries.X*v^3) : u = v := by
-  have hz : (u - v) * (1 - PowerSeries.X*(u^2 + u*v + v^2)) = 0 := by
-    linear_combination hu - hv
-  have hf : 1 - PowerSeries.X*(u^2 + u*v + v^2) ≠ 0 := by
-    intro he
-    have hh := congrArg (PowerSeries.constantCoeff (R := ℤ)) he
-    simp at hh
-  exact sub_eq_zero.mp ((mul_eq_zero.mp hz).resolve_right hf)
-
 def reversePermutation {n : ℕ} (σ : Equiv.Perm (Fin n)) : Equiv.Perm (Fin n) :=
   Fin.revPerm.trans σ
 
-theorem reversePermutation_involutive (n : ℕ) :
+theorem zz09 (n : ℕ) :
     Function.Involutive (@reversePermutation n) := by
   intro σ
   ext i
@@ -125,7 +114,7 @@ theorem reverseAvoids {n k : ℕ} (σ : Equiv.Perm (Fin n)) (pattern : Fin k →
   · intro h
     by_contra! hh
     have hr := backwards hh
-    rw [reversePermutation_involutive n σ] at hr
+    rw [zz09 n σ] at hr
     exact (show ¬ Avoids σ pattern by simpa only [Fin.rev_rev] using hr) h
 
 /-- Position reversal transfers the exact second total-avoidance class
@@ -134,8 +123,8 @@ theorem secondClassReverse (n : ℕ) :
     Nat.card {σ : Equiv.Perm (Fin n) // Avoids σ ![2,4,3,1] ∧ Avoids σ ![4,5,2,3,1]} =
     Nat.card {σ : Equiv.Perm (Fin n) // Avoids σ ![1,3,4,2] ∧ Avoids σ ![1,3,2,5,4]} := by
   let rev : Equiv.Perm (Fin n) ≃ Equiv.Perm (Fin n) :=
-    ⟨reversePermutation, reversePermutation, reversePermutation_involutive n,
-      reversePermutation_involutive n⟩
+    ⟨reversePermutation, reversePermutation, zz09 n,
+      zz09 n⟩
   have h4 : (fun i : Fin 4 => (![2,4,3,1] : Fin 4 → ℕ) i.rev) = ![1,3,4,2] := by
     funext i
     fin_cases i <;> decide
@@ -195,42 +184,6 @@ theorem occurrenceOneSide {n k : ℕ} {σ : Equiv.Perm (Fin n)}
     have hi : (pos 0).val ≤ (pos i).val := hpos.monotone (Fin.zero_le i)
     omega
 
-/-- Inverting the first-block recurrence makes total Wilf equivalence
-equivalent to equality on the sum-indecomposables. -/
-theorem firstBlockUnique {totalA totalB indecA indecB : ℕ → ℕ}
-    (hA0 : totalA 0 = 1) (hB0 : totalB 0 = 1)
-    (hA : ∀ n, totalA (n+1) = indecA (n+1) +
-      ∑ i ∈ Finset.range n, indecA (i+1) * totalA (n-i))
-    (hB : ∀ n, totalB (n+1) = indecB (n+1) +
-      ∑ i ∈ Finset.range n, indecB (i+1) * totalB (n-i)) :
-    (∀ n, totalA n = totalB n) ↔ (∀ n, 0 < n → indecA n = indecB n) := by
-  constructor
-  · intro htot n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro hn
-      obtain ⟨m, rfl⟩ : ∃ m, n = m+1 := ⟨n-1, by omega⟩
-      have hs : (∑ i ∈ Finset.range m, indecA (i+1) * totalA (m-i)) =
-          ∑ i ∈ Finset.range m, indecB (i+1) * totalB (m-i) := by
-        apply Finset.sum_congr rfl
-        intro i hi
-        have hi' := Finset.mem_range.mp hi
-        rw [ih (i+1) (by omega) (by omega), htot]
-      have hb := htot (m+1)
-      rw [hA, hB, hs] at hb
-      exact Nat.add_right_cancel hb
-  · intro hind n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      cases n with
-      | zero => rw [hA0, hB0]
-      | succ m =>
-        rw [hA, hB, hind _ (by omega)]
-        congr 1
-        apply Finset.sum_congr rfl
-        intro i hi
-        rw [hind _ (by omega), ih (m-i) (by omega)]
-
 theorem exactPatternEnds :
     (![4, 2, 3, 1] : Fin 4 → ℕ) (Fin.last 3) < (![4, 2, 3, 1] : Fin 4 → ℕ) 0 ∧
     (![4, 2, 5, 1, 3] : Fin 5 → ℕ) (Fin.last 4) < (![4, 2, 5, 1, 3] : Fin 5 → ℕ) 0 ∧
@@ -255,12 +208,12 @@ def directSum {m n : ℕ} (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n)) :
     Equiv.Perm (Fin (m+n)) :=
   finSumFinEquiv.symm.trans ((Equiv.sumCongr σ τ).trans finSumFinEquiv)
 
-@[simp] theorem directSum_left {m n : ℕ}
+@[simp] theorem zz0c {m n : ℕ}
     (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n)) (i : Fin m) :
     directSum σ τ (Fin.castAdd n i) = Fin.castAdd n (σ i) := by
   simp [directSum]
 
-@[simp] theorem directSum_right {m n : ℕ}
+@[simp] theorem zz0a {m n : ℕ}
     (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n)) (i : Fin n) :
     directSum σ τ (Fin.natAdd m i) = Fin.natAdd m (τ i) := by
   simp [directSum]
@@ -270,7 +223,7 @@ theorem directSum_cut {m n : ℕ} (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fi
   intro i hi
   let left : Fin m := ⟨i.val, hi⟩
   have hi' : i = Fin.castAdd n left := Fin.ext rfl
-  rw [hi', directSum_left]
+  rw [hi', zz0c]
   exact (σ left).isLt
 
 theorem directSum_small_cut {m n k : ℕ} (hk : k ≤ m)
@@ -282,7 +235,7 @@ theorem directSum_small_cut {m n k : ℕ} (hk : k ≤ m)
   · intro h i hi
     let left : Fin m := ⟨i.val, by omega⟩
     have hi' : i = Fin.castAdd n left := Fin.ext rfl
-    rw [hi', directSum_left]
+    rw [hi', zz0c]
     exact h left hi
 
 noncomputable def leftBlock {m n : ℕ} {σ : Equiv.Perm (Fin (m+n))}
@@ -335,7 +288,7 @@ noncomputable def rightBlock {m n : ℕ} {σ : Equiv.Perm (Fin (m+n))}
   have hl := rightOfSumCut h (Fin.natAdd m i) (by simp)
   omega
 
-theorem split_directSum {m n : ℕ} {σ : Equiv.Perm (Fin (m+n))} (h : SumCut σ m) :
+theorem zz0e {m n : ℕ} {σ : Equiv.Perm (Fin (m+n))} (h : SumCut σ m) :
     directSum (leftBlock h) (rightBlock h) = σ := by
   ext i
   obtain ⟨x, rfl⟩ := finSumFinEquiv.surjective i
@@ -355,7 +308,7 @@ theorem directSum_injective {m n : ℕ}
     simpa using hi
 
 /-- An end-inverted pattern occurs in a direct sum exactly when it occurs in a block. -/
-theorem directSum_avoids {m n k : ℕ} {p : Fin (k+1) → ℕ}
+theorem zz0h {m n k : ℕ} {p : Fin (k+1) → ℕ}
     (hend : p (Fin.last k) < p 0)
     (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n)) :
     Avoids (directSum σ τ) p ↔ Avoids σ p ∧ Avoids τ p := by
@@ -370,7 +323,7 @@ theorem directSum_avoids {m n k : ℕ} {p : Fin (k+1) → ℕ}
       · intro i j
         change directSum σ τ (Fin.castAdd n (pos i)) <
           directSum σ τ (Fin.castAdd n (pos j)) ↔ _
-        rw [directSum_left, directSum_left]
+        rw [zz0c, zz0c]
         exact hpat i j
     · rintro ⟨pos, hpos, hpat⟩
       apply h
@@ -381,7 +334,7 @@ theorem directSum_avoids {m n k : ℕ} {p : Fin (k+1) → ℕ}
       · intro i j
         change directSum σ τ (Fin.natAdd m (pos i)) <
           directSum σ τ (Fin.natAdd m (pos j)) ↔ _
-        rw [directSum_right, directSum_right]
+        rw [zz0a, zz0a]
         change m + (τ (pos i)).val < m + (τ (pos j)).val ↔ _
         rw [Nat.add_lt_add_iff_left]
         exact hpat i j
@@ -395,7 +348,7 @@ theorem directSum_avoids {m n k : ℕ} {p : Fin (k+1) → ℕ}
         exact hpos hij
       · intro i j
         have h := hpat i j
-        rw [hf i, hf j, directSum_left, directSum_left] at h
+        rw [hf i, hf j, zz0c, zz0c] at h
         exact h
     · let f (i : Fin (k+1)) : Fin n :=
         ⟨(pos i).val - m, by have := (pos i).isLt; have := hright i; omega⟩
@@ -413,7 +366,7 @@ theorem directSum_avoids {m n k : ℕ} {p : Fin (k+1) → ℕ}
         exact Nat.lt_of_add_lt_add_left h
       · intro i j
         have h := hpat i j
-        rw [hf i, hf j, directSum_right, directSum_right] at h
+        rw [hf i, hf j, zz0a, zz0a] at h
         change m + (τ (f i)).val < m + (τ (f j)).val ↔ _ at h
         rwa [Nat.add_lt_add_iff_left] at h
 
@@ -465,8 +418,8 @@ noncomputable def blocksAtCut {k l m n : ℕ} {p : Fin (k+1) → ℕ} {q : Fin (
     FirstCutAvoider p q (m+n) m ≃ IndecAvoider p q m × Avoider p q n := by
   refine (Equiv.ofBijective (fun x : IndecAvoider p q m × Avoider p q n =>
     (⟨directSum x.1.val x.2.val,
-      (directSum_avoids hp _ _).mpr ⟨x.1.property.1, x.2.property.1⟩,
-      (directSum_avoids hq _ _).mpr ⟨x.1.property.2.1, x.2.property.2⟩,
+      (zz0h hp _ _).mpr ⟨x.1.property.1, x.2.property.1⟩,
+      (zz0h hq _ _).mpr ⟨x.1.property.2.1, x.2.property.2⟩,
       (directSum_firstCut hm _ _).mpr x.1.property.2.2⟩ :
         FirstCutAvoider p q (m+n) m)) ?_).symm
   constructor
@@ -476,9 +429,9 @@ noncomputable def blocksAtCut {k l m n : ℕ} {p : Fin (k+1) → ℕ} {q : Fin (
   · intro x
     obtain ⟨σ, hpσ, hqσ, hf⟩ := x
     let hcut := hf.2.2.1
-    have glue := split_directSum hcut
-    have hp' := (directSum_avoids hp _ _).mp (glue ▸ hpσ)
-    have hq' := (directSum_avoids hq _ _).mp (glue ▸ hqσ)
+    have glue := zz0e hcut
+    have hp' := (zz0h hp _ _).mp (glue ▸ hpσ)
+    have hq' := (zz0h hq _ _).mp (glue ▸ hqσ)
     have hi := (directSum_firstCut hm _ _).mp (glue ▸ hf)
     exact ⟨(⟨leftBlock hcut, hp'.1, hq'.1, hi⟩, ⟨rightBlock hcut, hp'.2, hq'.2⟩),
       Subtype.ext glue⟩
@@ -780,11 +733,6 @@ theorem exact_first_conjunct_of_queue (h : JumpQueueIdentities) :
   simp only [ascentSeries, coeff_mk] at hh
   exact_mod_cast hh
 
-theorem exact_a001764_of_class_specifications
-    (hqueue : JumpQueueIdentities) (hpermpal : PermPalCubic) :
-    type_of% @OMA.S_oeis_a001764.main :=
-  ⟨exact_first_conjunct_of_queue hqueue, exact_second_conjunct_of_permPalCubic hpermpal⟩
-
 end A001764
 
 end
@@ -979,7 +927,7 @@ private theorem leftIndex_eval {m n : ℕ} (σ : Equiv.Perm (Fin m)) (τ : Equiv
       congrArg (fun t => (directSum σ τ t).val) hi.symm
     _ = _ := by simp
 
-private theorem rightIndex_eval {m n : ℕ} (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n))
+private theorem zz0f {m n : ℕ} (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n))
     (i : Fin (m+n)) (h : m ≤ i.val) :
     (directSum σ τ i).val = m + (τ (rightIndex i h)).val := by
   have hi : Fin.natAdd m (rightIndex i h) = i := Fin.ext (by simp [rightIndex]; omega)
@@ -1013,7 +961,7 @@ private theorem low231_directSum {m n q : ℕ}
     by_cases hi : i.val < m
     · have hk : k.val < m := by
         by_contra! hk
-        rw [leftIndex_eval σ τ i hi,rightIndex_eval σ τ k hk] at hki
+        rw [leftIndex_eval σ τ i hi,zz0f σ τ k hk] at hki
         have := (σ (leftIndex i hi)).isLt
         omega
       have hlj : j.val < m := by omega
@@ -1022,7 +970,7 @@ private theorem low231_directSum {m n q : ℕ}
     · have hi' : m ≤ i.val := by omega
       have hj' : m ≤ j.val := by omega
       have hk' : m ≤ k.val := by omega
-      simp only [rightIndex_eval σ τ i hi',rightIndex_eval σ τ j hj',rightIndex_eval σ τ k hk'] at hki hiv hj
+      simp only [zz0f σ τ i hi',zz0f σ τ j hj',zz0f σ τ k hk'] at hki hiv hj
       exact hr ⟨rightIndex i hi',rightIndex j hj',rightIndex k hk',
         by change i.val-m < j.val-m; omega, by change j.val-m < k.val-m; omega,by omega,by omega,by omega⟩
 
@@ -1048,7 +996,7 @@ private theorem cross2413_directSum {m n q : ℕ}
       by_contra! hi
       have hk : k.val < m := by
         by_contra! hk
-        rw [leftIndex_eval σ τ i hi,rightIndex_eval σ τ k hk] at hki
+        rw [leftIndex_eval σ τ i hi,zz0f σ τ k hk] at hki
         have := (σ (leftIndex i hi)).isLt
         omega
       have hlj : j.val < m := by omega
@@ -1058,8 +1006,8 @@ private theorem cross2413_directSum {m n q : ℕ}
     have hj' : m ≤ j.val := by omega
     have hk' : m ≤ k.val := by omega
     have hl' : m ≤ l.val := by omega
-    simp only [rightIndex_eval σ τ i hi,rightIndex_eval σ τ j hj',
-      rightIndex_eval σ τ k hk',rightIndex_eval σ τ l hl'] at hki hil hl hj
+    simp only [zz0f σ τ i hi,zz0f σ τ j hj',
+      zz0f σ τ k hk',zz0f σ τ l hl'] at hki hil hl hj
     exact h ⟨rightIndex i hi,rightIndex j hj',rightIndex k hk',rightIndex l hl',
       by change i.val-m < j.val-m; omega, by change j.val-m < k.val-m; omega,
       by change k.val-m < l.val-m; omega,by omega,by omega,by omega,by omega⟩
@@ -1069,10 +1017,10 @@ theorem queueState_directSum {m n q : ℕ}
     QueueState q (directSum σ τ) ↔ Low231 σ m ∧ QueueState (q-m) τ := by
   have h4 : No4231 (directSum σ τ) ↔ No4231 σ ∧ No4231 τ := by
     simp only [pattern4231]
-    exact directSum_avoids (by decide) σ τ
+    exact zz0h (by decide) σ τ
   have h5 : No42513 (directSum σ τ) ↔ No42513 σ ∧ No42513 τ := by
     simp only [pattern42513]
-    exact directSum_avoids (by decide) σ τ
+    exact zz0h (by decide) σ τ
   simp only [QueueState, h4, h5, low231_directSum hq, cross2413_directSum hq]
   constructor
   · rintro ⟨⟨_,h4⟩,⟨_,h5⟩,⟨hl,hr⟩,hc⟩
@@ -1089,17 +1037,17 @@ def frontInsert {n : ℕ} (r : Fin (n+1)) (τ : Equiv.Perm (Fin n)) :
     Equiv.Perm (Fin (n+1)) :=
   (finSuccEquiv n).trans ((Equiv.optionCongr τ).trans (finSuccEquiv' r).symm)
 
-@[simp] theorem frontInsert_zero {n : ℕ} (r : Fin (n+1)) (τ : Equiv.Perm (Fin n)) :
+@[simp] theorem zz0g {n : ℕ} (r : Fin (n+1)) (τ : Equiv.Perm (Fin n)) :
     frontInsert r τ 0 = r := by simp [frontInsert]
 
-@[simp] theorem frontInsert_succ {n : ℕ} (r : Fin (n+1)) (τ : Equiv.Perm (Fin n)) (i : Fin n) :
+@[simp] theorem zz04 {n : ℕ} (r : Fin (n+1)) (τ : Equiv.Perm (Fin n)) (i : Fin n) :
     frontInsert r τ i.succ = r.succAbove (τ i) := by simp [frontInsert]
 
 private theorem succ_of_lt {n : ℕ} {i j : Fin (n+1)} (h : i < j) :
     ∃ k : Fin n, k.succ = j :=
   Fin.exists_succ_eq_of_ne_zero (fun he => by rw [he] at h; exact (Fin.not_lt_zero i) h)
 
-private theorem value_above_compare {n : ℕ} (r : Fin (n+1)) (a b : Fin n) :
+private theorem zz0b {n : ℕ} (r : Fin (n+1)) (a b : Fin n) :
     (r.succAbove a).val < (r.succAbove b).val ↔ a.val < b.val :=
   Fin.succAbove_lt_succAbove_iff
 
@@ -1119,25 +1067,25 @@ private theorem avoiding4231_front {n : ℕ} (r : Fin (n+1))
     · rintro ⟨i,j,k,l,hi,hj,hk,ha,hb,hc⟩
       apply h
       refine ⟨i.succ,j.succ,k.succ,l.succ, by simpa only [Fin.succ_lt_succ_iff] using hi, by simpa only [Fin.succ_lt_succ_iff] using hj, by simpa only [Fin.succ_lt_succ_iff] using hk, ?_,?_,?_⟩
-      all_goals simp only [frontInsert_succ, value_above_compare]
+      all_goals simp only [zz04, zz0b]
       all_goals assumption
     · rintro ⟨i,j,k,hi,hj,ha,hb,hc⟩
       apply h
       refine ⟨0,i.succ,j.succ,k.succ,Fin.succ_pos _,by simpa only [Fin.succ_lt_succ_iff] using hi,by simpa only [Fin.succ_lt_succ_iff] using hj,?_,?_,?_⟩
-      all_goals simp only [frontInsert_zero,frontInsert_succ,value_above_compare,value_below_inserted]
+      all_goals simp only [zz0g,zz04,zz0b,value_below_inserted]
       all_goals assumption
   · rintro ⟨ho,hl⟩ ⟨i,j,k,l,hi,hj,hk,ha,hb,hc⟩
     obtain ⟨j,rfl⟩ := succ_of_lt hi
     obtain ⟨k,rfl⟩ := succ_of_lt hj
     obtain ⟨l,rfl⟩ := succ_of_lt hk
-    simp only [frontInsert_succ,value_above_compare] at ha hb
+    simp only [zz04,zz0b] at ha hb
     by_cases h : i = 0
     · subst i
       apply hl
-      simp only [frontInsert_zero,frontInsert_succ,value_below_inserted] at hc
+      simp only [zz0g,zz04,value_below_inserted] at hc
       exact ⟨j,k,l,by simpa only [Fin.succ_lt_succ_iff] using hj,by simpa only [Fin.succ_lt_succ_iff] using hk,ha,hb,hc⟩
     · obtain ⟨i,rfl⟩ := Fin.exists_succ_eq_of_ne_zero h
-      simp only [frontInsert_succ,value_above_compare] at hc
+      simp only [zz04,zz0b] at hc
       exact ho ⟨i,j,k,l,by simpa only [Fin.succ_lt_succ_iff] using hi,by simpa only [Fin.succ_lt_succ_iff] using hj,by simpa only [Fin.succ_lt_succ_iff] using hk,ha,hb,hc⟩
 
 private theorem avoiding42513_front {n : ℕ} (r : Fin (n+1))
@@ -1148,25 +1096,25 @@ private theorem avoiding42513_front {n : ℕ} (r : Fin (n+1))
     · rintro ⟨i,j,k,l,m,hi,hj,hk,hl,ha,hb,hc,hd⟩
       apply h
       refine ⟨i.succ,j.succ,k.succ,l.succ,m.succ,by simpa only [Fin.succ_lt_succ_iff] using hi,by simpa only [Fin.succ_lt_succ_iff] using hj,by simpa only [Fin.succ_lt_succ_iff] using hk,by simpa only [Fin.succ_lt_succ_iff] using hl,?_,?_,?_,?_⟩
-      all_goals simp only [frontInsert_succ,value_above_compare]
+      all_goals simp only [zz04,zz0b]
       all_goals assumption
     · rintro ⟨i,j,k,l,hi,hj,hk,ha,hb,hc,hd⟩
       apply h
       refine ⟨0,i.succ,j.succ,k.succ,l.succ,Fin.succ_pos _,by simpa only [Fin.succ_lt_succ_iff] using hi,by simpa only [Fin.succ_lt_succ_iff] using hj,by simpa only [Fin.succ_lt_succ_iff] using hk,?_,?_,?_,?_⟩
-      all_goals simp only [frontInsert_zero,frontInsert_succ,value_above_compare,value_below_inserted,inserted_below_value]
+      all_goals simp only [zz0g,zz04,zz0b,value_below_inserted,inserted_below_value]
       all_goals assumption
   · rintro ⟨ho,hl⟩ ⟨i,j,k,l,m,hi,hj,hk,hll,ha,hb,hc,hd⟩
     obtain ⟨j,rfl⟩ := succ_of_lt hi
     obtain ⟨k,rfl⟩ := succ_of_lt hj
     obtain ⟨l,rfl⟩ := succ_of_lt hk
     obtain ⟨m,rfl⟩ := succ_of_lt hll
-    simp only [frontInsert_succ,value_above_compare] at ha hb
+    simp only [zz04,zz0b] at ha hb
     by_cases h : i = 0
     · subst i
-      simp only [frontInsert_zero,frontInsert_succ,value_below_inserted,inserted_below_value] at hc hd
+      simp only [zz0g,zz04,value_below_inserted,inserted_below_value] at hc hd
       exact hl ⟨j,k,l,m,by simpa only [Fin.succ_lt_succ_iff] using hj,by simpa only [Fin.succ_lt_succ_iff] using hk,by simpa only [Fin.succ_lt_succ_iff] using hll,ha,hb,hc,hd⟩
     · obtain ⟨i,rfl⟩ := Fin.exists_succ_eq_of_ne_zero h
-      simp only [frontInsert_succ,value_above_compare] at hc hd
+      simp only [zz04,zz0b] at hc hd
       exact ho ⟨i,j,k,l,m,by simpa only [Fin.succ_lt_succ_iff] using hi,by simpa only [Fin.succ_lt_succ_iff] using hj,by simpa only [Fin.succ_lt_succ_iff] using hk,by simpa only [Fin.succ_lt_succ_iff] using hll,ha,hb,hc,hd⟩
 
 /-- Exact rear output equivalence. The head may itself be the next fresh input
@@ -1220,10 +1168,10 @@ theorem lastRise_frontInsert {n : ℕ} (r : Fin (n+2))
     obtain ⟨i,rfl⟩ := Fin.exists_succ_eq_of_ne_zero hiz
     obtain ⟨j,rfl⟩ := Fin.exists_succ_eq_of_ne_zero hjz
     refine ⟨i,j,by simp at hi; omega,by simp at hj; omega,?_⟩
-    simpa only [frontInsert_succ,Fin.succAbove_lt_succAbove_iff] using hv
+    simpa only [zz04,Fin.succAbove_lt_succAbove_iff] using hv
   · rintro ⟨i,j,hi,hj,hv⟩
     refine ⟨i.succ,j.succ,by simp; omega,by simp; omega,?_⟩
-    simpa only [frontInsert_succ,Fin.succAbove_lt_succAbove_iff] using hv
+    simpa only [zz04,Fin.succAbove_lt_succAbove_iff] using hv
 
 theorem lastRise_directSum {m n : ℕ} (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n))
     (hn : 1 < n) : LastRise (directSum σ τ) ↔ LastRise τ := by
@@ -1233,20 +1181,20 @@ theorem lastRise_directSum {m n : ℕ} (σ : Equiv.Perm (Fin m)) (τ : Equiv.Per
     let j' : Fin n := ⟨j.val - m, by have := j.isLt; omega⟩
     have hii : Fin.natAdd m i' = i := Fin.ext (by simp [i']; omega)
     have hjj : Fin.natAdd m j' = j := Fin.ext (by simp [j']; omega)
-    rw [← hii,← hjj,directSum_right,directSum_right] at hv
+    rw [← hii,← hjj,zz0a,zz0a] at hv
     refine ⟨i',j',by simp [i']; simp [j']; omega,by simp [j']; omega,?_⟩
     change m + (τ i').val < m + (τ j').val at hv
     exact Nat.lt_of_add_lt_add_left hv
   · rintro ⟨i,j,hi,hj,hv⟩
     refine ⟨Fin.natAdd m i,Fin.natAdd m j,by simp; omega,by simp; omega,?_⟩
-    rw [directSum_right,directSum_right]
+    rw [zz0a,zz0a]
     exact Nat.add_lt_add_left hv m
 
 theorem lastRise_directSum_one {m : ℕ} (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin 1))
     (hm : 0 < m) : LastRise (directSum σ τ) := by
   let i : Fin m := ⟨m-1,by omega⟩
   refine ⟨Fin.castAdd 1 i,Fin.natAdd m 0,by simp [i]; omega,by simp,?_⟩
-  rw [directSum_left,directSum_right]
+  rw [zz0c,zz0a]
   change (σ i).val < m + (τ 0).val
   have := (σ i).isLt
   omega
@@ -1262,13 +1210,13 @@ theorem eraseHead_spec {n : ℕ} (σ : Equiv.Perm (Fin (n+1))) (i : Fin n) :
       ⟨σ i.succ,fun h => i.succ_ne_zero (σ.injective h)⟩)).val = _
   rw [Equiv.apply_symm_apply]
 
-theorem frontInsert_eraseHead {n : ℕ} (σ : Equiv.Perm (Fin (n+1))) :
+theorem zz0d {n : ℕ} (σ : Equiv.Perm (Fin (n+1))) :
     frontInsert (σ 0) (eraseHead σ) = σ := by
   apply Equiv.ext
   intro i
   refine Fin.cases ?_ (fun j => ?_) i
   · simp
-  · rw [frontInsert_succ,eraseHead_spec]
+  · rw [zz04,eraseHead_spec]
 
 theorem frontInsert_injective {n : ℕ} (r : Fin (n+1)) :
     Function.Injective (frontInsert r) := by
@@ -1276,7 +1224,7 @@ theorem frontInsert_injective {n : ℕ} (r : Fin (n+1)) :
   apply Equiv.ext
   intro i
   have hi := DFunLike.congr_fun h i.succ
-  simp only [frontInsert_succ] at hi
+  simp only [zz04] at hi
   exact (Fin.strictMono_succAbove _).injective hi
 
 /-- Bijection on actual terminal-ascent permutations with a fixed rear output rank. -/
@@ -1289,24 +1237,24 @@ def riseRearEquiv {n q : ℕ} (r : Fin (n+2)) (hq : q ≤ r.val+1) (hn : 0 < n) 
         calc
           _ = frontInsert (σ.val 0) (eraseHead σ.val) :=
             congrArg (fun x => frontInsert x (eraseHead σ.val)) σ.property.2.2.symm
-          _ = _ := frontInsert_eraseHead _
+          _ = _ := zz0d _
       exact ⟨(queueState_frontInsert r _ hq).mp (by rw [hform]; exact σ.property.1),
         (lastRise_frontInsert r _ hn).mp (by rw [hform]; exact σ.property.2.1)⟩⟩
   invFun τ := ⟨frontInsert r τ.val, (queueState_frontInsert r _ hq).mpr τ.property.1,
-    (lastRise_frontInsert r _ hn).mpr τ.property.2, frontInsert_zero r _⟩
+    (lastRise_frontInsert r _ hn).mpr τ.property.2, zz0g r _⟩
   left_inv σ := by
     apply Subtype.ext
     change frontInsert r (eraseHead σ.val) = σ.val
     calc
       _ = frontInsert (σ.val 0) (eraseHead σ.val) :=
         congrArg (fun x => frontInsert x (eraseHead σ.val)) σ.property.2.2.symm
-      _ = _ := frontInsert_eraseHead _
+      _ = _ := zz0d _
   right_inv τ := by
     apply Subtype.ext
     apply frontInsert_injective r
     change frontInsert r (eraseHead (frontInsert r τ.val)) = _
-    nth_rw 1 [← frontInsert_zero r τ.val]
-    exact frontInsert_eraseHead _
+    nth_rw 1 [← zz0g r τ.val]
+    exact zz0d _
 
 abbrev Rising (q n : ℕ) :=
   {σ : Equiv.Perm (Fin n) // QueueState q σ ∧ LastRise σ}
@@ -1371,7 +1319,7 @@ private theorem directSum_zero_val {m n : ℕ} [NeZero (m+1+n)]
     (σ : Equiv.Perm (Fin (m+1))) (τ : Equiv.Perm (Fin n)) :
     (directSum σ τ 0).val = (σ 0).val := by
   have hz : Fin.castAdd n (0 : Fin (m+1)) = (0 : Fin (m+1+n)) := by ext; simp
-  rw [← hz,directSum_left]
+  rw [← hz,zz0c]
   simp
 
 private theorem lastRise_positiveSuffix {m n : ℕ} (hn : 0 < n)
@@ -1392,11 +1340,11 @@ theorem low231_frontMaximum {m : ℕ} (τ : Equiv.Perm (Fin m)) :
     apply h
     refine ⟨i.succ,j.succ,k.succ,by simpa using hij,by simpa using hjk,?_,?_,(frontInsert _ _ _).isLt⟩
     · change (frontInsert (Fin.last m) τ k.succ) < (frontInsert (Fin.last m) τ i.succ)
-      rw [frontInsert_succ,frontInsert_succ]
+      rw [zz04,zz04]
       apply (Fin.succAbove_lt_succAbove_iff).mpr
       exact ha
     · change (frontInsert (Fin.last m) τ i.succ) < (frontInsert (Fin.last m) τ j.succ)
-      rw [frontInsert_succ,frontInsert_succ]
+      rw [zz04,zz04]
       apply (Fin.succAbove_lt_succAbove_iff).mpr
       exact hb
   · rintro h ⟨i,j,k,hij,hjk,ha,hb,_⟩
@@ -1405,7 +1353,7 @@ theorem low231_frontMaximum {m : ℕ} (τ : Equiv.Perm (Fin m)) :
     obtain ⟨j,rfl⟩ := Fin.exists_succ_eq_of_ne_zero hij0
     obtain ⟨k,rfl⟩ := Fin.exists_succ_eq_of_ne_zero hjk0
     have hi0 : i ≠ 0 := fun he => by
-      rw [he,frontInsert_zero] at hb
+      rw [he,zz0g] at hb
       have := (frontInsert (Fin.last m) τ j.succ).isLt
       simp only [Fin.val_last] at hb
       omega
@@ -1413,10 +1361,10 @@ theorem low231_frontMaximum {m : ℕ} (τ : Equiv.Perm (Fin m)) :
     apply h
     refine ⟨i,j,k,by simpa using hij,by simpa using hjk,?_,?_,(τ j).isLt⟩
     · change frontInsert (Fin.last m) τ k.succ < frontInsert (Fin.last m) τ i.succ at ha
-      rw [frontInsert_succ,frontInsert_succ] at ha
+      rw [zz04,zz04] at ha
       exact (Fin.succAbove_lt_succAbove_iff).mp ha
     · change frontInsert (Fin.last m) τ i.succ < frontInsert (Fin.last m) τ j.succ at hb
-      rw [frontInsert_succ,frontInsert_succ] at hb
+      rw [zz04,zz04] at hb
       exact (Fin.succAbove_lt_succAbove_iff).mp hb
 
 abbrev EarlyRising (q m n : ℕ) :=
@@ -1434,7 +1382,7 @@ private theorem earlyLeftHead {m n q : ℕ} (hn : 0 < n) (hq : q ≤ m+1+n)
     (hmq : m+1 < q) (σ : EarlyRising q m n) :
     leftBlock (earlyCut hn hq hmq σ) 0 = Fin.last m := by
   let cut := earlyCut hn hq hmq σ
-  have h := congrArg (fun x => (x 0).val) (split_directSum cut)
+  have h := congrArg (fun x => (x 0).val) (zz0e cut)
   rw [directSum_zero_val] at h
   change (leftBlock cut 0).val = (σ.val 0).val at h
   exact Fin.ext (h.trans σ.property.2.2)
@@ -1448,7 +1396,7 @@ noncomputable def riseEarlyEquiv {m n q : ℕ}
     let cut := earlyCut hn hq hmq σ
     let lhs := leftBlock cut
     let rhs := rightBlock cut
-    have heq : directSum lhs rhs = σ.val := split_directSum cut
+    have heq : directSum lhs rhs = σ.val := zz0e cut
     have h := (queueState_directSum (by omega : m+1 ≤ q) lhs rhs).mp (by
       rw [heq]; exact σ.property.1)
     have hhead : lhs 0 = Fin.last m := earlyLeftHead hn hq hmq σ
@@ -1456,7 +1404,7 @@ noncomputable def riseEarlyEquiv {m n q : ℕ}
       calc
         _ = frontInsert (lhs 0) (eraseHead lhs) :=
           congrArg (fun x => frontInsert x (eraseHead lhs)) hhead.symm
-        _ = lhs := frontInsert_eraseHead _
+        _ = lhs := zz0d _
     exact ⟨⟨eraseHead lhs,(low231_frontMaximum _).mp (by rw [hleft]; exact h.1)⟩,
       ⟨rhs,h.2,(lastRise_positiveSuffix hn lhs rhs).mp (by rw [heq]; exact σ.property.2.1)⟩⟩
   invFun x := by
@@ -1477,15 +1425,15 @@ noncomputable def riseEarlyEquiv {m n q : ℕ}
       calc
         _ = frontInsert (lhs 0) (eraseHead lhs) :=
           congrArg (fun x => frontInsert x (eraseHead lhs)) hhead.symm
-        _ = lhs := frontInsert_eraseHead _
+        _ = lhs := zz0d _
     change directSum (frontInsert (Fin.last m) (eraseHead lhs)) rhs = σ.val
     rw [hleft]
-    exact split_directSum cut
+    exact zz0e cut
   right_inv x := by
     let lhs := frontInsert (Fin.last m) x.1.val
     let rhs := x.2.val
     have hc : SumCut (directSum lhs rhs) (m+1) := directSum_cut lhs rhs
-    have hparts := directSum_injective (split_directSum hc)
+    have hparts := directSum_injective (zz0e hc)
     apply Prod.ext
     · apply Subtype.ext
       change eraseHead (leftBlock hc) = x.1.val
@@ -1494,8 +1442,8 @@ noncomputable def riseEarlyEquiv {m n q : ℕ}
       change frontInsert (Fin.last m) (eraseHead lhs) = lhs
       calc
         _ = frontInsert (lhs 0) (eraseHead lhs) :=
-          congrArg (fun y => frontInsert y (eraseHead lhs)) (frontInsert_zero _ _).symm
-        _ = lhs := frontInsert_eraseHead _
+          congrArg (fun y => frontInsert y (eraseHead lhs)) (zz0g _ _).symm
+        _ = lhs := zz0d _
     · apply Subtype.ext
       exact hparts.2
 
@@ -1523,7 +1471,7 @@ def placeMaximum {n : ℕ} (c : Fin (n+1)) (τ : Equiv.Perm (Fin n)) :
 @[simp] theorem placeMaximum_at {n : ℕ} (c : Fin (n+1)) (τ : Equiv.Perm (Fin n)) :
     placeMaximum c τ c = Fin.last n := by simp [placeMaximum]
 
-@[simp] theorem placeMaximum_away {n : ℕ} (c : Fin (n+1)) (τ : Equiv.Perm (Fin n))
+@[simp] theorem zz05 {n : ℕ} (c : Fin (n+1)) (τ : Equiv.Perm (Fin n))
     (i : Fin n) : placeMaximum c τ (c.succAbove i) = (τ i).castSucc := by
   rw [show placeMaximum c τ (c.succAbove i) = (Fin.last n).succAbove (τ i) by simp [placeMaximum]]
   exact Fin.succAbove_of_castSucc_lt _ _ (Fin.castSucc_lt_last _)
@@ -1540,13 +1488,13 @@ theorem deleteMaximum_spec {n : ℕ} (σ : Equiv.Perm (Fin (n+1))) (i : Fin n) :
     ⟨σ ((σ.symm (Fin.last n)).succAbove i),?_⟩)).val = _
   rw [Equiv.apply_symm_apply]
 
-theorem placeMaximum_deleteMaximum {n : ℕ} (σ : Equiv.Perm (Fin (n+1))) :
+theorem zz07 {n : ℕ} (σ : Equiv.Perm (Fin (n+1))) :
     placeMaximum (σ.symm (Fin.last n)) (deleteMaximum σ) = σ := by
   apply Equiv.ext
   intro i
   refine Fin.succAboveCases (σ.symm (Fin.last n)) ?_ (fun j => ?_) i
   · simp
-  · rw [placeMaximum_away,deleteMaximum_spec]
+  · rw [zz05,deleteMaximum_spec]
 
 theorem placeMaximum_injective {n : ℕ} (c : Fin (n+1)) :
     Function.Injective (placeMaximum c) := by
@@ -1554,7 +1502,7 @@ theorem placeMaximum_injective {n : ℕ} (c : Fin (n+1)) :
   apply Equiv.ext
   intro i
   have hi := DFunLike.congr_fun h (c.succAbove i)
-  simp only [placeMaximum_away,Fin.castSucc_inj] at hi
+  simp only [zz05,Fin.castSucc_inj] at hi
   exact hi
 
 /-- Occurrence after dropping the marked point of a pattern and its plot. The
@@ -1592,7 +1540,7 @@ theorem avoid_placeMaximum_iff {n k : ℕ} (τ : Equiv.Perm (Fin n)) (cut : Fin 
       intro i j
       change placeMaximum cut τ (cut.succAbove (f i)) <
         placeMaximum cut τ (cut.succAbove (f j)) ↔ _
-      simpa only [placeMaximum_away,Fin.castSucc_lt_castSucc_iff] using hr i j
+      simpa only [zz05,Fin.castSucc_lt_castSucc_iff] using hr i j
     · rintro ⟨f,hf,hr,hcut⟩
       apply h
       refine ⟨insertOccurrence cut peak f, ?_, ?_⟩
@@ -1621,7 +1569,7 @@ theorem avoid_placeMaximum_iff {n k : ℕ} (τ : Equiv.Perm (Fin n)) (cut : Fin 
           have hb := hp (peak.succAbove b) (peak.succAbove_ne b)
           simp [not_lt_of_gt hb,Fin.le_last]
         · refine Fin.succAboveCases peak (by simp [hp _ (peak.succAbove_ne a)]) (fun b => ?_) j
-          simpa only [insertOccurrence_away,placeMaximum_away,Fin.castSucc_lt_castSucc_iff] using hr a b
+          simpa only [insertOccurrence_away,zz05,Fin.castSucc_lt_castSucc_iff] using hr a b
   · rintro ⟨ha,hp'⟩ ⟨g,hg,hr⟩
     by_cases hmark : g peak = cut
     · apply hp'
@@ -1639,7 +1587,7 @@ theorem avoid_placeMaximum_iff {n k : ℕ} (τ : Equiv.Perm (Fin n)) (cut : Fin 
       · intro i j
         -- Use the selected indices only, avoiding rewriting the function g.
         have hh := hr (peak.succAbove i) (peak.succAbove j)
-        rw [← hf i,← hf j,placeMaximum_away,placeMaximum_away] at hh
+        rw [← hf i,← hf j,zz05,zz05] at hh
         exact (Fin.castSucc_lt_castSucc_iff).symm.trans hh
       · intro i
         change ((f i).castSucc < cut) ↔ i.castSucc < peak
@@ -1662,7 +1610,7 @@ theorem avoid_placeMaximum_iff {n k : ℕ} (τ : Equiv.Perm (Fin n)) (cut : Fin 
         exact hg hij
       · intro i j
         have hh := hr i j
-        rw [← hf i,← hf j,placeMaximum_away,placeMaximum_away] at hh
+        rw [← hf i,← hf j,zz05,zz05] at hh
         exact (Fin.castSucc_lt_castSucc_iff).symm.trans hh
 
 
@@ -1692,7 +1640,7 @@ theorem permPal_place_pred {n : ℕ} (cut : Fin (n+1)) (τ : Equiv.Perm (Fin n))
       avoid_placeMaximum_iff τ cut _ 3 (by exact peak13254)]
   tauto
 
-@[simp] theorem inverse_placeMaximum_peak {n : ℕ} (cut : Fin (n+1)) (τ : Equiv.Perm (Fin n)) :
+@[simp] theorem zz06 {n : ℕ} (cut : Fin (n+1)) (τ : Equiv.Perm (Fin n)) :
     (placeMaximum cut τ).symm (Fin.last n) = cut := by
   apply (placeMaximum cut τ).injective
   simp
@@ -1700,24 +1648,24 @@ theorem permPal_place_pred {n : ℕ} (cut : Fin (n+1)) (τ : Equiv.Perm (Fin n))
 @[simp] theorem deleteMaximum_placeMaximum {n : ℕ} (cut : Fin (n+1)) (τ : Equiv.Perm (Fin n)) :
     deleteMaximum (placeMaximum cut τ) = τ := by
   apply placeMaximum_injective cut
-  have h := placeMaximum_deleteMaximum (placeMaximum cut τ)
-  simpa only [inverse_placeMaximum_peak] using h
+  have h := zz07 (placeMaximum cut τ)
+  simpa only [zz06] using h
 
 /-- Exact dependent equivalence for the first maximum-placement and singleton
     factor rules of the actual (1342,13254)-avoidance class. -/
 def permPalPlacedRootEquiv (n : ℕ) : PermPalRoot (n+1) ≃ (Σ cut : Fin (n+1), PermPalPlaced cut) where
   toFun σ :=
     ⟨σ.val.symm (Fin.last n),⟨deleteMaximum σ.val,(permPal_place_pred _ _).mp
-      (by rw [placeMaximum_deleteMaximum]; exact σ.property)⟩⟩
+      (by rw [zz07]; exact σ.property)⟩⟩
   invFun x := ⟨placeMaximum x.1 x.2.val,(permPal_place_pred _ _).mpr x.2.property⟩
   left_inv σ := by
     apply Subtype.ext
-    exact placeMaximum_deleteMaximum _
+    exact zz07 _
   right_inv x := by
     rcases x with ⟨cut,τ⟩
-    apply Sigma.ext (inverse_placeMaximum_peak cut τ.val)
+    apply Sigma.ext (zz06 cut τ.val)
     dsimp only
-    exact (Subtype.heq_iff_coe_eq (fun _ => by rw [inverse_placeMaximum_peak])).mpr
+    exact (Subtype.heq_iff_coe_eq (fun _ => by rw [zz06])).mpr
       (deleteMaximum_placeMaximum cut τ.val)
 
 theorem permPalRoot_card_placed (n : ℕ) :
@@ -1746,23 +1694,6 @@ theorem permPalRoot_card_split (n : ℕ) :
       ∑ c : Fin n, Nat.card (PermPalPlaced c.castSucc) := by
   rw [permPalRoot_card_placed,Fin.sum_univ_castSucc,Nat.card_congr (permPalPlacedLastEquiv n),add_comm]
 
-
-/-- The row/column separation at the second maximum placement. Points
-    left of the global maximum and above the right-hand maximum come first. -/
-theorem highLeft_precedes_lowLeft {n : ℕ} {σ : Equiv.Perm (Fin n)}
-    (h : Avoids σ ![1,3,4,2]) {high low global right : Fin n}
-    (hh : high < global) (hl : low < global) (hg : global < right)
-    (hv : σ low < σ right) (hw : σ right < σ high) (hz : σ high < σ global) :
-    high < low := by
-  by_contra! he
-  have hne : low ≠ high := fun e => by subst low; exact (not_lt_of_ge hw.le) hv
-  have hlt : low < high := lt_of_le_of_ne he hne
-  apply h
-  refine ⟨![low,high,global,right],?_,?_⟩
-  · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all <;> omega
-  · intro i j
-    fin_cases i <;> fin_cases j <;> simp_all <;> omega
 
 end A001764.Round4
 
@@ -1856,21 +1787,21 @@ private abbrev CatPlaced (n : ℕ) (c : Fin (n+1)) :=
 
 private def catPlacedEquiv (n : ℕ) : CatalanBlock (n+1) ≃ (Σ c : Fin (n+1), CatPlaced n c) where
   toFun σ := ⟨σ.val.symm (Fin.last n),⟨deleteMaximum σ.val,(low231_placeMaximum _ _).mp
-    (by rw [placeMaximum_deleteMaximum]; exact σ.property)⟩⟩
+    (by rw [zz07]; exact σ.property)⟩⟩
   invFun x := ⟨placeMaximum x.1 x.2.val,(low231_placeMaximum _ _).mpr x.2.property⟩
-  left_inv σ := by apply Subtype.ext; exact placeMaximum_deleteMaximum _
+  left_inv σ := by apply Subtype.ext; exact zz07 _
   right_inv x := by
     rcases x with ⟨c,τ⟩
-    apply Sigma.ext (inverse_placeMaximum_peak c τ.val)
+    apply Sigma.ext (zz06 c τ.val)
     dsimp only
-    exact (Subtype.heq_iff_coe_eq (fun _ => by rw [inverse_placeMaximum_peak])).mpr
+    exact (Subtype.heq_iff_coe_eq (fun _ => by rw [zz06])).mpr
       (deleteMaximum_placeMaximum c τ.val)
 
 private theorem low231_directSum_unrestricted {a b : ℕ}
     (σ : Equiv.Perm (Fin a)) (τ : Equiv.Perm (Fin b)) :
     Low231 (directSum σ τ) (a+b) ↔ Low231 σ a ∧ Low231 τ b := by
   simp only [low231_exact]
-  exact directSum_avoids (by decide) σ τ
+  exact zz0h (by decide) σ τ
 
 private noncomputable def catCutProduct (a b : ℕ) :
     {τ : Equiv.Perm (Fin (a+b)) // Low231 τ (a+b) ∧ SumCut τ a} ≃
@@ -1878,14 +1809,14 @@ private noncomputable def catCutProduct (a b : ℕ) :
   toFun τ := by
     let h := τ.property.2
     have hb := (low231_directSum_unrestricted (leftBlock h) (rightBlock h)).mp
-      (by rw [split_directSum h]; exact τ.property.1)
+      (by rw [zz0e h]; exact τ.property.1)
     exact ⟨⟨leftBlock h,hb.1⟩,⟨rightBlock h,hb.2⟩⟩
   invFun x := ⟨directSum x.1.val x.2.val,
     (low231_directSum_unrestricted _ _).mpr ⟨x.1.property,x.2.property⟩,
     directSum_cut _ _⟩
-  left_inv τ := by apply Subtype.ext; exact split_directSum τ.property.2
+  left_inv τ := by apply Subtype.ext; exact zz0e τ.property.2
   right_inv x := by
-    have hh := directSum_injective (split_directSum (directSum_cut x.1.val x.2.val))
+    have hh := directSum_injective (zz0e (directSum_cut x.1.val x.2.val))
     exact Prod.ext (Subtype.ext hh.1) (Subtype.ext hh.2)
 
 private theorem card_catPlaced (n : ℕ) (c : Fin (n+1)) :
@@ -2564,12 +2495,6 @@ theorem permPalCubic_of_kernel {k cat : PowerSeries ℤ}
       _ = 0 := by rw [hF]; linear_combination hI
   exact (mul_eq_zero.mp hres).resolve_right (pow_ne_zero _ hIne)
 
-theorem exact_a001764_of_permPal_kernel {k cat : PowerSeries ℤ}
-    (hf : A001764.permPalTotal * (1-X*k) = 1)
-    (hc : cat = 1 + X*k*cat^2)
-    (hk : k-1 = X*k*(k+(k-1)*cat)) : type_of% @OMA.S_oeis_a001764.main :=
-  exact_a001764_of_permPal_only (permPalCubic_of_kernel hf hc hk)
-
 end A001764.Round4
 
 end
@@ -2746,7 +2671,7 @@ theorem skewSum_avoids {m n k : ℕ} {p : Fin (k+1) → ℕ}
     omega
   unfold skewSum
   rw [← he]
-  rw [avoid_valueComplement _ c bound hc,directSum_avoids hcend]
+  rw [avoid_valueComplement _ c bound hc,zz0h hcend]
   rw [avoid_valueComplement σ p bound hp,avoid_valueComplement τ p bound hp,he]
 
 theorem permPal_skewSum {m n : ℕ}
@@ -2769,17 +2694,7 @@ theorem skewSplit_of_complementCut {m n : ℕ} {σ : Equiv.Perm (Fin (m+n))}
     intro i
     simp [Fin.revPerm_apply]
   unfold skewSum
-  rw [involution,involution,split_directSum h,involution]
-
-theorem high_split_components_avoid {m n : ℕ} {σ : Equiv.Perm (Fin (m+n))}
-    (ha : Avoids σ ![1,3,4,2] ∧ Avoids σ ![1,3,2,5,4])
-    (h : SumCut (σ.trans Fin.revPerm) m) :
-    (Avoids ((leftBlock h).trans Fin.revPerm) ![1,3,4,2] ∧
-       Avoids ((leftBlock h).trans Fin.revPerm) ![1,3,2,5,4]) ∧
-    (Avoids ((rightBlock h).trans Fin.revPerm) ![1,3,4,2] ∧
-       Avoids ((rightBlock h).trans Fin.revPerm) ![1,3,2,5,4]) := by
-  apply (permPal_skewSum _ _).mp
-  rwa [skewSplit_of_complementCut h]
+  rw [involution,involution,zz0e h,involution]
 
 end A001764.Round4
 
@@ -2793,7 +2708,7 @@ private theorem skewSum_left_val {m n : ℕ}
     (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n)) (i : Fin m) :
     (skewSum σ τ (Fin.castAdd n i)).val = n+(σ i).val := by
   unfold skewSum
-  simp only [Equiv.trans_apply,directSum_left,Fin.revPerm_apply,Fin.val_rev,Fin.val_castAdd]
+  simp only [Equiv.trans_apply,zz0c,Fin.revPerm_apply,Fin.val_rev,Fin.val_castAdd]
   have := (σ i).isLt
   omega
 
@@ -2801,7 +2716,7 @@ private theorem skewSum_right_val {m n : ℕ}
     (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n)) (i : Fin n) :
     (skewSum σ τ (Fin.natAdd m i)).val = (τ i).val := by
   unfold skewSum
-  simp only [Equiv.trans_apply,directSum_right,Fin.revPerm_apply,Fin.val_rev,Fin.val_natAdd]
+  simp only [Equiv.trans_apply,zz0a,Fin.revPerm_apply,Fin.val_rev,Fin.val_natAdd]
   have := (τ i).isLt
   omega
 
@@ -3082,7 +2997,7 @@ def splitBasis : List GridPattern := [
 def GridPattern.code (p : GridPattern) : List (ℕ × ℕ) :=
   List.ofFn (fun i : Fin p.size => (p.rank i, p.column i))
 
-theorem GridPattern.code_injective : Function.Injective code := by
+theorem GridPattern.zz03 : Function.Injective code := by
   intro p q hp
   rcases p with ⟨m,r,c⟩
   rcases q with ⟨n,r',c'⟩
@@ -3109,7 +3024,7 @@ theorem rule9_avoidance_iff {n d a b : ℕ} (σ : Equiv.Perm (Fin n)) (hda : d �
   have hin (L : List GridPattern) (p : GridPattern) :
       p.code ∈ (L.map GridPattern.code).toFinset ↔ p ∈ L := by
     simp only [List.mem_toFinset, List.mem_map]
-    exact ⟨fun ⟨q,hq,he⟩ => GridPattern.code_injective he ▸ hq,
+    exact ⟨fun ⟨q,hq,he⟩ => GridPattern.zz03 he ▸ hq,
       fun hp => ⟨p,hp,rfl⟩⟩
   have hm (p : GridPattern) : p ∈ splitBasis ↔ p ∈ expandFusion trackedBasis := by
     rw [← hin, certificate_splitBasis, hin]
@@ -3156,9 +3071,6 @@ def rule9Equiv (n : ℕ) :
   left_inv s := by cases s; rfl
   right_inv s := by cases s; rfl
 
-theorem rule9_tracker {n : ℕ} (s : Rule9Source n) :
-    (rule9Equiv n s).2.val = s.2.val.val := rfl
-
 /-- Per-size polynomial form of F21 = (k F8(k) − F8(1))/(k−1).
     Written without division so it also holds at k = 1. -/
 theorem rule9_weighted_sum {R : Type*} [CommRing R] (k : R) (n : ℕ) :
@@ -3198,7 +3110,7 @@ private theorem highVal {m n : ℕ} (σ : Equiv.Perm (Fin m))
     (τ : Equiv.Perm (Fin n)) (i : Fin m) :
     (skewSum σ τ (Fin.castAdd n i)).val = n+(σ i).val := by
   unfold skewSum
-  simp only [Equiv.trans_apply,directSum_left,Fin.revPerm_apply,Fin.val_rev,Fin.val_castAdd]
+  simp only [Equiv.trans_apply,zz0c,Fin.revPerm_apply,Fin.val_rev,Fin.val_castAdd]
   have := (σ i).isLt
   omega
 
@@ -3206,7 +3118,7 @@ private theorem lowVal {m n : ℕ} (σ : Equiv.Perm (Fin m))
     (τ : Equiv.Perm (Fin n)) (i : Fin n) :
     (skewSum σ τ (Fin.natAdd m i)).val = (τ i).val := by
   unfold skewSum
-  simp only [Equiv.trans_apply,directSum_right,Fin.revPerm_apply,Fin.val_rev,Fin.val_natAdd]
+  simp only [Equiv.trans_apply,zz0a,Fin.revPerm_apply,Fin.val_rev,Fin.val_natAdd]
   have := (τ i).isLt
   omega
 
@@ -3612,7 +3524,7 @@ def Subpattern (p q : GridPattern) : Prop :=
       (∀ i k, q.rank (j i) < q.rank (j k) ↔ p.rank i < p.rank k) ∧
       ∀ i, q.column (j i) = p.column i
 
-theorem gridOccurs_of_subpattern {n : ℕ} {σ : Equiv.Perm (Fin n)}
+theorem zz00 {n : ℕ} {σ : Equiv.Perm (Fin n)}
     {col : Fin n → ℕ} {p q : GridPattern} (hp : Subpattern p q) :
     gridOccurs σ col q → gridOccurs σ col p := by
   rintro ⟨e,he,hr,hc⟩
@@ -3640,7 +3552,7 @@ private def fastProjectPattern {k : ℕ} (p : Fin k → ℕ) (s : Fin k → Fin 
 
 private theorem projectPattern_eq_fast {k : ℕ} (p : Fin k → ℕ) (s : Fin k → Fin 5) :
     projectPattern p s = fastProjectPattern p s := by
-  apply GridPattern.code_injective
+  apply GridPattern.zz03
   apply List.ext_getElem
   · simp [GridPattern.code, projectPattern, fastProjectPattern,
       ← selectedList_eq_sort s, Finset.length_sort]
@@ -3850,18 +3762,18 @@ theorem root_of_twoMax_iff {n : ℕ} {a b : Fin (n+1)} (hab : a ≤ b)
   constructor
   · rintro ⟨h4,h5⟩ p hp hocc
     obtain ⟨s,hs,hl⟩ | ⟨s,hs,hl⟩ := basis_lifts p hp
-    · exact h4 s hs (by rw [projectPattern_eq_fast]; exact gridOccurs_of_subpattern hl hocc)
-    · exact h5 s hs (by rw [projectPattern_eq_fast]; exact gridOccurs_of_subpattern hl hocc)
+    · exact h4 s hs (by rw [projectPattern_eq_fast]; exact zz00 hl hocc)
+    · exact h5 s hs (by rw [projectPattern_eq_fast]; exact zz00 hl hocc)
   · intro h
     constructor
     · intro s hs hocc
       obtain ⟨p,hp,hsub⟩ := cover4 s hs
       rw [projectPattern_eq_fast] at hocc
-      exact h p hp (gridOccurs_of_subpattern hsub hocc)
+      exact h p hp (zz00 hsub hocc)
     · intro s hs hocc
       obtain ⟨p,hp,hsub⟩ := cover5 s hs
       rw [projectPattern_eq_fast] at hocc
-      exact h p hp (gridOccurs_of_subpattern hsub hocc)
+      exact h p hp (zz00 hsub hocc)
 
 end A001764.Round5
 
@@ -3877,7 +3789,7 @@ private def attachRightMaximum {n : ℕ} (x : Rule9Target n) : LowPlaced n := by
   have hi := (root_of_twoMax_iff hab τ).mpr ht
   have hp : PermPalPlacementCondition (placeMaximum b τ) a.castSucc :=
     (permPal_place_pred _ _).mp hi
-  exact ⟨a.castSucc,⟨placeMaximum b τ,hp⟩,by simpa only [inverse_placeMaximum_peak,Fin.val_castSucc] using (show a.val ≤ b.val from hab)⟩
+  exact ⟨a.castSucc,⟨placeMaximum b τ,hp⟩,by simpa only [zz06,Fin.val_castSucc] using (show a.val ≤ b.val from hab)⟩
 
 /-- F8 is the actual low-component placement class, with its remaining
     maximum inserted and no additional restrictions. -/
@@ -3890,7 +3802,7 @@ noncomputable def lowPlacedEquiv (n : ℕ) : LowPlaced n ≃ Rule9Target n := by
       congrArg (fun x : LowPlaced n => x.2.val.val) he
     have ha : a=a' := Fin.castSucc_inj.mp h1
     have hb : b=b' := by
-      simpa only [inverse_placeMaximum_peak] using
+      simpa only [zz06] using
         congrArg (fun σ : Equiv.Perm (Fin (n+1)) => σ.symm (Fin.last n)) h2
     subst a'
     subst b'
@@ -3902,7 +3814,7 @@ noncomputable def lowPlacedEquiv (n : ℕ) : LowPlaced n ≃ Rule9Target n := by
     let a : Fin (n+1) := ⟨cut.val,lt_of_le_of_lt hplaced b.isLt⟩
     have ha : a.castSucc = cut := Fin.ext rfl
     let τ := deleteMaximum placed.val
-    have hh : placeMaximum b τ = placed.val := placeMaximum_deleteMaximum _
+    have hh : placeMaximum b τ = placed.val := zz07 _
     have hab : a ≤ b := hplaced
     have hp : PermPalAvoids (twoMax a b τ) := by
       unfold twoMax
@@ -4110,7 +4022,7 @@ private theorem suffixCell_infer {c : ℕ} (hc : c ≤ 2) (l r : Prop)
 
 /-- When the maximum is in the third column, the projected forbidden
     occurrences are precisely the unmarked and marked lifts below. -/
-theorem suffixPlacement_occurs_iff {n k : ℕ} {a b c : Fin (n+1)} (hab : a ≤ b)
+theorem zz01 {n k : ℕ} {a b c : Fin (n+1)} (hab : a ≤ b)
     (hbc : b ≤ c) (σ : Equiv.Perm (Fin n)) (r col : Fin (k+1) → ℕ)
     (peak : Fin (k+1)) (hpeak : ∀ i ≠ peak, r i < r peak)
     (hm : Monotone col) (hcol : ∀ i, col i ≤ 2) :
@@ -4141,7 +4053,7 @@ theorem suffixPlacement_occurs_iff {n k : ℕ} {a b c : Fin (n+1)} (hab : a ≤ 
         exact hg ((Fin.strictMono_succAbove _) hij)
       · intro i j
         have hh := hr (peak.succAbove i) (peak.succAbove j)
-        rw [← hf i,← hf j,placeMaximum_away,placeMaximum_away] at hh
+        rw [← hf i,← hf j,zz05,zz05] at hh
         exact (Fin.castSucc_lt_castSucc_iff).symm.trans hh
       · intro i
         have hc := hgrid (peak.succAbove i)
@@ -4173,7 +4085,7 @@ theorem suffixPlacement_occurs_iff {n k : ℕ} {a b c : Fin (n+1)} (hab : a ≤ 
       refine ⟨t,ht,f,hm',?_,?_⟩
       · intro i j
         have hh := hr i j
-        rw [← hf i,← hf j,placeMaximum_away,placeMaximum_away] at hh
+        rw [← hf i,← hf j,zz05,zz05] at hh
         exact (Fin.castSucc_lt_castSucc_iff).symm.trans hh
       · intro i
         have hc := hgrid i
@@ -4187,7 +4099,7 @@ theorem suffixPlacement_occurs_iff {n k : ℕ} {a b c : Fin (n+1)} (hab : a ≤ 
       · intro i j
         change placeMaximum c σ (c.succAbove (f i)) <
           placeMaximum c σ (c.succAbove (f j)) ↔ _
-        simpa only [placeMaximum_away,Fin.castSucc_lt_castSucc_iff,splitRight] using hr i j
+        simpa only [zz05,Fin.castSucc_lt_castSucc_iff,splitRight] using hr i j
       · intro i
         change cols3 a.val b.val (c.succAbove (f i)) = col i
         rw [suffixCols_insert hbc hab]
@@ -4250,7 +4162,7 @@ theorem suffixPlacement_occurs_iff {n k : ℕ} {a b c : Fin (n+1)} (hab : a ≤ 
           have hb' := hpeak (peak.succAbove b') (peak.succAbove_ne b')
           simp [gPeak,gAway,not_lt_of_gt hb',Fin.le_last]
         · refine Fin.succAboveCases peak (by simp [gPeak,gAway,hpeak _ (peak.succAbove_ne a')]) (fun b' => ?_) j
-          simpa only [gAway,placeMaximum_away,Fin.castSucc_lt_castSucc_iff,dropRight] using hr a' b'
+          simpa only [gAway,zz05,Fin.castSucc_lt_castSucc_iff,dropRight] using hr a' b'
       · intro i
         change cols3 a.val b.val (g i) = col i
         refine Fin.succAboveCases peak ?_ (fun a' => ?_) i
@@ -4281,498 +4193,498 @@ theorem maximumRight_avoids_iff {n : ℕ} {a b c : Fin (n+1)}
     simp only [splitBasis,List.mem_cons,List.not_mem_nil,or_false] at hp
     rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
     · apply hg _ (List.get_mem trackedBasis ⟨0, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![0, 0, 0]⟩ = trackedBasis.get ⟨0, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 0]⟩ = trackedBasis.get ⟨0, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 0] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 0] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨1, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![0, 0, 1]⟩ = trackedBasis.get ⟨1, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 1]⟩ = trackedBasis.get ⟨1, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 1] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 1] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨2, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![0, 0, 2]⟩ = trackedBasis.get ⟨2, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 2]⟩ = trackedBasis.get ⟨2, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨3,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨2, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![0, 0, 2]⟩ = trackedBasis.get ⟨2, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 2]⟩ = trackedBasis.get ⟨2, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨5, by decide⟩)
-      have ge : ⟨4,![0, 2, 1, 3],![0, 1, 1, 2]⟩ = trackedBasis.get ⟨5, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 1, 3],![0, 1, 1, 2]⟩ = trackedBasis.get ⟨5, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 1, 3] ![0, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 3) hab hbc σ ![0, 2, 1, 3] ![0, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨3, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![0, 1, 2]⟩ = trackedBasis.get ⟨3, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 1, 2]⟩ = trackedBasis.get ⟨3, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![0, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![0, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨3,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨3, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![0, 1, 2]⟩ = trackedBasis.get ⟨3, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 1, 2]⟩ = trackedBasis.get ⟨3, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![0, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![0, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨8, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![0, 2, 2, 2]⟩ = trackedBasis.get ⟨8, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![0, 2, 2, 2]⟩ = trackedBasis.get ⟨8, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![0, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![0, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨6, by decide⟩)
-      have ge : ⟨4,![0, 2, 1, 3],![1, 1, 1, 2]⟩ = trackedBasis.get ⟨6, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 1, 3],![1, 1, 1, 2]⟩ = trackedBasis.get ⟨6, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 1, 3] ![1, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 3) hab hbc σ ![0, 2, 1, 3] ![1, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨4, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![1, 1, 2]⟩ = trackedBasis.get ⟨4, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![1, 1, 2]⟩ = trackedBasis.get ⟨4, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![1, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![1, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨3,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨4, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![1, 1, 2]⟩ = trackedBasis.get ⟨4, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![1, 1, 2]⟩ = trackedBasis.get ⟨4, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![1, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![1, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨10, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![1, 2, 2, 2]⟩ = trackedBasis.get ⟨10, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![1, 2, 2, 2]⟩ = trackedBasis.get ⟨10, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![1, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![1, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨11, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨13, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨13, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨13, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![0, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![0, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨15, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨15, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨15, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![1, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![1, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨16, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨8, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![0, 2, 2, 2]⟩ = trackedBasis.get ⟨8, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![0, 2, 2, 2]⟩ = trackedBasis.get ⟨8, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![0, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![0, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨4,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨8, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![0, 2, 2, 2]⟩ = trackedBasis.get ⟨8, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![0, 2, 2, 2]⟩ = trackedBasis.get ⟨8, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![0, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![0, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨10, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![1, 2, 2, 2]⟩ = trackedBasis.get ⟨10, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![1, 2, 2, 2]⟩ = trackedBasis.get ⟨10, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![1, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![1, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨4,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨10, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![1, 2, 2, 2]⟩ = trackedBasis.get ⟨10, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![1, 2, 2, 2]⟩ = trackedBasis.get ⟨10, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![1, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![1, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨11, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨4,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨11, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨1,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨11, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨13, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨13, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨13, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![0, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![0, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨5,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨13, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨13, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨13, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![0, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![0, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨15, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨15, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨15, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![1, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![1, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨5,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨15, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨15, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨15, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![1, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![1, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨16, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨5,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨16, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨1,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨16, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
+      apply (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
   · intro hs p hp ho
     simp only [trackedBasis,List.mem_cons,List.not_mem_nil,or_false] at hp
     rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
     · change gridOccurs _ _ (trackedBasis.get ⟨0, by decide⟩) at ho
-      have ge : ⟨3,![0, 2, 1],![0, 0, 0]⟩ = trackedBasis.get ⟨0, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 0]⟩ = trackedBasis.get ⟨0, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 0] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 0] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![0, 0, 0] (1 : Fin 3) ≠ 2) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨1, by decide⟩) at ho
-      have ge : ⟨3,![0, 2, 1],![0, 0, 1]⟩ = trackedBasis.get ⟨1, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 1]⟩ = trackedBasis.get ⟨1, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 1] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 1] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![0, 0, 1] (1 : Fin 3) ≠ 2) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨2, by decide⟩) at ho
-      have ge : ⟨3,![0, 2, 1],![0, 0, 2]⟩ = trackedBasis.get ⟨2, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 2]⟩ = trackedBasis.get ⟨2, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![0, 0, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨3, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨3, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨3, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨2, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![0, 0, 2] (1 : Fin 3) ≠ 2) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨3, by decide⟩) at ho
-      have ge : ⟨3,![0, 2, 1],![0, 1, 2]⟩ = trackedBasis.get ⟨3, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 1, 2]⟩ = trackedBasis.get ⟨3, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![0, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![0, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨6, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨6, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨6, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨5, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![0, 1, 2] (1 : Fin 3) ≠ 2) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨4, by decide⟩) at ho
-      have ge : ⟨3,![0, 2, 1],![1, 1, 2]⟩ = trackedBasis.get ⟨4, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![1, 1, 2]⟩ = trackedBasis.get ⟨4, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 2) hab hbc σ ![0, 2, 1] ![1, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 2) hab hbc σ ![0, 2, 1] ![1, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨10, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨10, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨10, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨9, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![1, 1, 2] (1 : Fin 3) ≠ 2) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨5, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 1, 3],![0, 1, 1, 2]⟩ = trackedBasis.get ⟨5, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 1, 3],![0, 1, 1, 2]⟩ = trackedBasis.get ⟨5, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 1, 3] ![0, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 3) hab hbc σ ![0, 2, 1, 3] ![0, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨6, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 1, 3],![1, 1, 1, 2]⟩ = trackedBasis.get ⟨6, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 1, 3],![1, 1, 1, 2]⟩ = trackedBasis.get ⟨6, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 1, 3] ![1, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 3) hab hbc σ ![0, 2, 1, 3] ![1, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨7, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 3, 1],![0, 1, 1, 1]⟩ = trackedBasis.get ⟨7, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![0, 1, 1, 1]⟩ = trackedBasis.get ⟨7, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![0, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![0, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![0, 1, 1, 1] (2 : Fin 4) ≠ 2) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨8, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 3, 1],![0, 2, 2, 2]⟩ = trackedBasis.get ⟨8, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![0, 2, 2, 2]⟩ = trackedBasis.get ⟨8, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![0, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![0, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨17, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨17, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨7, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨7, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨16, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem splitBasis ⟨7, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨9, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 3, 1],![1, 1, 1, 1]⟩ = trackedBasis.get ⟨9, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![1, 1, 1, 1]⟩ = trackedBasis.get ⟨9, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![1, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![1, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![1, 1, 1, 1] (2 : Fin 4) ≠ 2) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨10, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 3, 1],![1, 2, 2, 2]⟩ = trackedBasis.get ⟨10, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![1, 2, 2, 2]⟩ = trackedBasis.get ⟨10, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![1, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![1, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨19, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨19, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨11, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨11, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨18, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem splitBasis ⟨11, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨11, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 3) hab hbc σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 3) hab hbc σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨22, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨21, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨12, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨12, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨20, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem splitBasis ⟨12, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨12, by decide⟩) at ho
-      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨12, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨12, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![0, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![0, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![0, 1, 1, 1, 1] (3 : Fin 5) ≠ 2) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨13, by decide⟩) at ho
-      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨13, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨13, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![0, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![0, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨24, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨24, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨7, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨13, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨7, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨23, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem splitBasis ⟨13, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨14, by decide⟩) at ho
-      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨14, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨14, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![1, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![1, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![1, 1, 1, 1, 1] (3 : Fin 5) ≠ 2) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨15, by decide⟩) at ho
-      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨15, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨15, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![1, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![1, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨26, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨26, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨11, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨14, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨11, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨25, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem splitBasis ⟨14, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨16, by decide⟩) at ho
-      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (suffixPlacement_occurs_iff (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz01 (k := 4) hab hbc σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel) (by decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem splitBasis ⟨29, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨28, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨12, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨15, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨12, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem splitBasis ⟨27, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem splitBasis ⟨15, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
 
 end A001764.Round5
 
@@ -4799,7 +4711,7 @@ private def insertRightMaximum {n : ℕ} (s : Rule9Source n) : RightMaximum n :=
     (maximumRight_avoids_iff hca hab σ).mpr hs
   refine ⟨⟨⟨placeMaximum b σ,⟨⟨c.castSucc,a.castSucc⟩,hca⟩⟩,h⟩,?_⟩
   change a.val ≤ ((placeMaximum b σ).symm (Fin.last n)).val
-  rwa [inverse_placeMaximum_peak]
+  rwa [zz06]
 
 /-- Deleting the maximum in the rightmost-column branch yields exactly
     the pre-fusion class. The two old cuts and the maximum position are
@@ -4815,7 +4727,7 @@ noncomputable def rightMaximumEquiv (n : ℕ) : Rule9Source n ≃ RightMaximum n
     have hd : d.val=d'.val :=
       congrArg (fun z : RightMaximum n => z.val.val.first) he
     have hbb' : b=b' := by
-      simpa only [inverse_placeMaximum_peak] using
+      simpa only [zz06] using
         congrArg (fun p : Equiv.Perm (Fin (n+1)) => p.symm (Fin.last n)) hσ
     have haa' : a=a' := Fin.ext ha
     subst b'
@@ -4832,7 +4744,7 @@ noncomputable def rightMaximumEquiv (n : ℕ) : Rule9Source n ≃ RightMaximum n
     let d : Fin (a.val+1) := ⟨left.val, Nat.lt_succ_of_le hla⟩
     let c : Fin (n+1) := ⟨left.val, lt_of_le_of_lt hla a.isLt⟩
     let π := deleteMaximum σ
-    have hσ : placeMaximum b π = σ := placeMaximum_deleteMaximum _
+    have hσ : placeMaximum b π = σ := zz07 _
     have hca : c ≤ a := hcut
     have hab : a ≤ b := hp
     have hh : avoidsGrid π (cols4 d.val a.val b.val) splitBasis := by
@@ -4866,14 +4778,14 @@ open A001764.Round4 OMA.S_oeis_a001764
 theorem skewValHigh {m n : ℕ} (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n))
     (i : Fin m) : (skewSum σ τ (Fin.castAdd n i)).val = n+(σ i).val := by
   unfold skewSum
-  simp only [Equiv.trans_apply,directSum_left,Fin.revPerm_apply,Fin.val_rev,Fin.val_castAdd]
+  simp only [Equiv.trans_apply,zz0c,Fin.revPerm_apply,Fin.val_rev,Fin.val_castAdd]
   have := (σ i).isLt
   omega
 
 theorem skewValLow {m n : ℕ} (σ : Equiv.Perm (Fin m)) (τ : Equiv.Perm (Fin n))
     (i : Fin n) : (skewSum σ τ (Fin.natAdd m i)).val = (τ i).val := by
   unfold skewSum
-  simp only [Equiv.trans_apply,directSum_right,Fin.revPerm_apply,Fin.val_rev,Fin.val_natAdd]
+  simp only [Equiv.trans_apply,zz0a,Fin.revPerm_apply,Fin.val_rev,Fin.val_natAdd]
   have := (τ i).isLt
   omega
 
@@ -5272,7 +5184,7 @@ noncomputable def leftSliceEquiv (m n : ℕ) :
       rw [Equiv.apply_symm_apply,hmLast]
     let hs := deleteMaximum high
     have heq : placeMaximum (Fin.last m) hs = high := by
-      have h := placeMaximum_deleteMaximum high
+      have h := zz07 high
       rwa [pos] at h
     let ca : Fin (n+1) := ⟨c.val.1.val-(m+1),by have := c.val.1.isLt; omega⟩
     let cb : Fin (n+1) := ⟨c.val.2.val-(m+1),by have := c.val.2.isLt; omega⟩
@@ -5377,7 +5289,7 @@ theorem placeColumn_occurs_iff {n k : ℕ} (c : Fin (n+1)) (pivot : ℕ)
         exact hg ((Fin.strictMono_succAbove _) hij)
       · intro i j
         have hh := hr (peak.succAbove i) (peak.succAbove j)
-        rw [← hf i,← hf j,placeMaximum_away,placeMaximum_away] at hh
+        rw [← hf i,← hf j,zz05,zz05] at hh
         exact (Fin.castSucc_lt_castSucc_iff).symm.trans hh
       · intro i
         have hc := hgrid (peak.succAbove i)
@@ -5409,7 +5321,7 @@ theorem placeColumn_occurs_iff {n k : ℕ} (c : Fin (n+1)) (pivot : ℕ)
       refine ⟨t,ht,f,hm',?_,?_⟩
       · intro i j
         have hh := hr i j
-        rw [← hf i,← hf j,placeMaximum_away,placeMaximum_away] at hh
+        rw [← hf i,← hf j,zz05,zz05] at hh
         exact (Fin.castSucc_lt_castSucc_iff).symm.trans hh
       · intro i
         have hc := hgrid i
@@ -5423,7 +5335,7 @@ theorem placeColumn_occurs_iff {n k : ℕ} (c : Fin (n+1)) (pivot : ℕ)
       · intro i j
         change placeMaximum c σ (c.succAbove (f i)) <
           placeMaximum c σ (c.succAbove (f j)) ↔ _
-        simpa only [placeMaximum_away,Fin.castSucc_lt_castSucc_iff,splitAtColumn] using hr i j
+        simpa only [zz05,Fin.castSucc_lt_castSucc_iff,splitAtColumn] using hr i j
       · intro i
         change largeCol (c.succAbove (f i)) = col i
         rw [keepCol]
@@ -5484,7 +5396,7 @@ theorem placeColumn_occurs_iff {n k : ℕ} (c : Fin (n+1)) (pivot : ℕ)
           have hb' := hpeak (peak.succAbove b') (peak.succAbove_ne b')
           simp [gPeak,gAway,not_lt_of_gt hb',Fin.le_last]
         · refine Fin.succAboveCases peak (by simp [gPeak,gAway,hpeak _ (peak.succAbove_ne a')]) (fun b' => ?_) j
-          simpa only [gAway,placeMaximum_away,Fin.castSucc_lt_castSucc_iff,dropAtColumn] using hr a' b'
+          simpa only [gAway,zz05,Fin.castSucc_lt_castSucc_iff,dropAtColumn] using hr a' b'
       · intro i
         change largeCol (g i) = col i
         refine Fin.succAboveCases peak ?_ (fun a' => ?_) i
@@ -5499,7 +5411,7 @@ section
 namespace A001764.Round5
 open A001764.Round4
 
-theorem middlePlacement_occurs_iff {n k : ℕ} {a b c : Fin (n+1)} (hac : a ≤ c)
+theorem zz02 {n k : ℕ} {a b c : Fin (n+1)} (hac : a ≤ c)
     (hcb : c ≤ b) (σ : Equiv.Perm (Fin n)) (r col : Fin (k+1) → ℕ)
     (peak : Fin (k+1)) (hpeak : ∀ i ≠ peak, r i < r peak) (hm : Monotone col) :
     gridOccurs (placeMaximum c σ) (cols3 a.val (b.val+1)) ⟨k+1,r,col⟩ ↔
@@ -5580,460 +5492,460 @@ theorem maximumMiddle_avoids_iff {n : ℕ} {a b c : Fin (n+1)}
     simp only [middleBasis,List.mem_cons,List.not_mem_nil,or_false] at hp
     rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
     · apply hg _ (List.get_mem trackedBasis ⟨3, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![0, 1, 2]⟩ = trackedBasis.get ⟨3, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 1, 2]⟩ = trackedBasis.get ⟨3, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 2) hac hcb σ ![0, 2, 1] ![0, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 2) hac hcb σ ![0, 2, 1] ![0, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨4, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![1, 1, 2]⟩ = trackedBasis.get ⟨4, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![1, 1, 2]⟩ = trackedBasis.get ⟨4, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 2) hac hcb σ ![0, 2, 1] ![1, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 2) hac hcb σ ![0, 2, 1] ![1, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨0, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![0, 0, 0]⟩ = trackedBasis.get ⟨0, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 0]⟩ = trackedBasis.get ⟨0, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 2) hac hcb σ ![0, 2, 1] ![0, 0, 0] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 2) hac hcb σ ![0, 2, 1] ![0, 0, 0] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨1, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![0, 0, 1]⟩ = trackedBasis.get ⟨1, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 1]⟩ = trackedBasis.get ⟨1, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 2) hac hcb σ ![0, 2, 1] ![0, 0, 1] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 2) hac hcb σ ![0, 2, 1] ![0, 0, 1] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨3,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨1, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![0, 0, 1]⟩ = trackedBasis.get ⟨1, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 1]⟩ = trackedBasis.get ⟨1, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 2) hac hcb σ ![0, 2, 1] ![0, 0, 1] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 2) hac hcb σ ![0, 2, 1] ![0, 0, 1] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨7, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![0, 1, 1, 1]⟩ = trackedBasis.get ⟨7, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![0, 1, 1, 1]⟩ = trackedBasis.get ⟨7, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![0, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![0, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨9, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![1, 1, 1, 1]⟩ = trackedBasis.get ⟨9, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![1, 1, 1, 1]⟩ = trackedBasis.get ⟨9, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨4, by decide⟩)
-      have ge : ⟨3,![0, 2, 1],![1, 1, 2]⟩ = trackedBasis.get ⟨4, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![1, 1, 2]⟩ = trackedBasis.get ⟨4, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 2) hac hcb σ ![0, 2, 1] ![1, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 2) hac hcb σ ![0, 2, 1] ![1, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨12, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨12, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨12, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![0, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![0, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨14, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨14, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨14, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       right; refine ⟨by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨6, by decide⟩)
-      have ge : ⟨4,![0, 2, 1, 3],![1, 1, 1, 2]⟩ = trackedBasis.get ⟨6, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 1, 3],![1, 1, 1, 2]⟩ = trackedBasis.get ⟨6, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 1, 3] ![1, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 3) hac hcb σ ![0, 2, 1, 3] ![1, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨7, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![0, 1, 1, 1]⟩ = trackedBasis.get ⟨7, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![0, 1, 1, 1]⟩ = trackedBasis.get ⟨7, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![0, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![0, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨4,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨7, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![0, 1, 1, 1]⟩ = trackedBasis.get ⟨7, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![0, 1, 1, 1]⟩ = trackedBasis.get ⟨7, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![0, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![0, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨9, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![1, 1, 1, 1]⟩ = trackedBasis.get ⟨9, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![1, 1, 1, 1]⟩ = trackedBasis.get ⟨9, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨4,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨9, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![1, 1, 1, 1]⟩ = trackedBasis.get ⟨9, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![1, 1, 1, 1]⟩ = trackedBasis.get ⟨9, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨1,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨9, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![1, 1, 1, 1]⟩ = trackedBasis.get ⟨9, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![1, 1, 1, 1]⟩ = trackedBasis.get ⟨9, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨10, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![1, 2, 2, 2]⟩ = trackedBasis.get ⟨10, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![1, 2, 2, 2]⟩ = trackedBasis.get ⟨10, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨11, by decide⟩)
-      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨12, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨12, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨12, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![0, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![0, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨5,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨12, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨12, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨12, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![0, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![0, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨14, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨14, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨14, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨5,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨14, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨14, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨14, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨1,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨14, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨14, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨14, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨15, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨15, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨15, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
     · apply hg _ (List.get_mem trackedBasis ⟨16, by decide⟩)
-      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge]
-      apply (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
+      apply (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mpr
       left; refine ⟨0,by decide,?_⟩
-      apply gridOccurs_of_subpattern _ ho
+      apply zz00 _ ho
       exact ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩
   · intro hs p hp ho
     simp only [trackedBasis,List.mem_cons,List.not_mem_nil,or_false] at hp
     rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
     · change gridOccurs _ _ (trackedBasis.get ⟨0, by decide⟩) at ho
-      have ge : ⟨3,![0, 2, 1],![0, 0, 0]⟩ = trackedBasis.get ⟨0, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 0]⟩ = trackedBasis.get ⟨0, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 2) hac hcb σ ![0, 2, 1] ![0, 0, 0] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 2) hac hcb σ ![0, 2, 1] ![0, 0, 0] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨2, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨2, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨2, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨2, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![0, 0, 0] (1 : Fin 3) ≠ 1) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨1, by decide⟩) at ho
-      have ge : ⟨3,![0, 2, 1],![0, 0, 1]⟩ = trackedBasis.get ⟨1, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 1]⟩ = trackedBasis.get ⟨1, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 2) hac hcb σ ![0, 2, 1] ![0, 0, 1] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 2) hac hcb σ ![0, 2, 1] ![0, 0, 1] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨4, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨3, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![0, 0, 1] (1 : Fin 3) ≠ 1) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨2, by decide⟩) at ho
-      have ge : ⟨3,![0, 2, 1],![0, 0, 2]⟩ = trackedBasis.get ⟨2, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 0, 2]⟩ = trackedBasis.get ⟨2, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 2) hac hcb σ ![0, 2, 1] ![0, 0, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 2) hac hcb σ ![0, 2, 1] ![0, 0, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![0, 0, 2] (1 : Fin 3) ≠ 1) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨3, by decide⟩) at ho
-      have ge : ⟨3,![0, 2, 1],![0, 1, 2]⟩ = trackedBasis.get ⟨3, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![0, 1, 2]⟩ = trackedBasis.get ⟨3, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 2) hac hcb σ ![0, 2, 1] ![0, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 2) hac hcb σ ![0, 2, 1] ![0, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨4, by decide⟩) at ho
-      have ge : ⟨3,![0, 2, 1],![1, 1, 2]⟩ = trackedBasis.get ⟨4, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨3,![0, 2, 1],![1, 1, 2]⟩ = trackedBasis.get ⟨4, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 2) hac hcb σ ![0, 2, 1] ![1, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 2) hac hcb σ ![0, 2, 1] ![1, 1, 2] 1 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨7, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨5, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 1, 3],![0, 1, 1, 2]⟩ = trackedBasis.get ⟨5, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 1, 3],![0, 1, 1, 2]⟩ = trackedBasis.get ⟨5, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 1, 3] ![0, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 3) hac hcb σ ![0, 2, 1, 3] ![0, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![0, 1, 1, 2] (3 : Fin 4) ≠ 1) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨6, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 1, 3],![1, 1, 1, 2]⟩ = trackedBasis.get ⟨6, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 1, 3],![1, 1, 1, 2]⟩ = trackedBasis.get ⟨6, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 1, 3] ![1, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 3) hac hcb σ ![0, 2, 1, 3] ![1, 1, 1, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨10, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![1, 1, 1, 2] (3 : Fin 4) ≠ 1) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨7, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 3, 1],![0, 1, 1, 1]⟩ = trackedBasis.get ⟨7, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![0, 1, 1, 1]⟩ = trackedBasis.get ⟨7, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![0, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![0, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨12, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨12, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨5, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨5, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨11, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem middleBasis ⟨5, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨8, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 3, 1],![0, 2, 2, 2]⟩ = trackedBasis.get ⟨8, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![0, 2, 2, 2]⟩ = trackedBasis.get ⟨8, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![0, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![0, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![0, 2, 2, 2] (2 : Fin 4) ≠ 1) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨9, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 3, 1],![1, 1, 1, 1]⟩ = trackedBasis.get ⟨9, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![1, 1, 1, 1]⟩ = trackedBasis.get ⟨9, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 1, 1, 1] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨15, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨14, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨6, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨6, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨13, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem middleBasis ⟨6, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨10, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 3, 1],![1, 2, 2, 2]⟩ = trackedBasis.get ⟨10, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![1, 2, 2, 2]⟩ = trackedBasis.get ⟨10, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![1, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨16, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![1, 2, 2, 2] (2 : Fin 4) ≠ 1) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨11, by decide⟩) at ho
-      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨4,![0, 2, 3, 1],![2, 2, 2, 2]⟩ = trackedBasis.get ⟨11, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 3) hac hcb σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 3) hac hcb σ ![0, 2, 3, 1] ![2, 2, 2, 2] 2 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨17, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨17, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨17, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨17, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨17, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![2, 2, 2, 2] (2 : Fin 4) ≠ 1) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨12, by decide⟩) at ho
-      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨12, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨12, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![0, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![0, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨19, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨19, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨5, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨8, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨5, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨18, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem middleBasis ⟨8, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨13, by decide⟩) at ho
-      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨13, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![0, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨13, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![0, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![0, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨0, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![0, 2, 2, 2, 2] (3 : Fin 5) ≠ 1) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨14, by decide⟩) at ho
-      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨14, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 1, 1, 1, 1]⟩ = trackedBasis.get ⟨14, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 1, 1, 1, 1] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨22, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨21, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨6, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨9, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨6, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨20, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
       · exact hs _ (List.get_mem middleBasis ⟨9, by decide⟩)
-          (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
+          (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩], by decide⟩ hp)
     · change gridOccurs _ _ (trackedBasis.get ⟨15, by decide⟩) at ho
-      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨15, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![1, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨15, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![1, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨23, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨1, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![1, 2, 2, 2, 2] (3 : Fin 5) ≠ 1) hb
     · change gridOccurs _ _ (trackedBasis.get ⟨16, by decide⟩) at ho
-      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.code_injective (by decide +kernel)
+      have ge : ⟨5,![0, 2, 1, 4, 3],![2, 2, 2, 2, 2]⟩ = trackedBasis.get ⟨16, by decide⟩ := GridPattern.zz03 (by decide +kernel)
       rw [← ge] at ho
-      rcases (middlePlacement_occurs_iff (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
+      rcases (zz02 (k := 4) hac hcb σ ![0, 2, 1, 4, 3] ![2, 2, 2, 2, 2] 3 (by decide +kernel) (by unfold Monotone; decide +kernel)).mp ho with (⟨t,ht,hp⟩ | ⟨hb,hp⟩)
       · interval_cases t
         · exact hs _ (List.get_mem middleBasis ⟨24, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨24, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨24, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨24, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨24, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
         · exact hs _ (List.get_mem middleBasis ⟨24, by decide⟩)
-            (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
+            (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩], by decide⟩ hp)
       · exact (by decide : ![2, 2, 2, 2, 2] (3 : Fin 5) ≠ 1) hb
 
 end A001764.Round5
@@ -6219,7 +6131,7 @@ theorem avoids_code_equiv {p q : List GridPattern}
   have hin (L : List GridPattern) (p : GridPattern) :
       p.code ∈ (L.map GridPattern.code).toFinset ↔ p ∈ L := by
     simp only [List.mem_toFinset, List.mem_map]
-    exact ⟨fun ⟨q,hq,he⟩ => GridPattern.code_injective he ▸ hq,
+    exact ⟨fun ⟨q,hq,he⟩ => GridPattern.zz03 he ▸ hq,
       fun hp => ⟨p,hp,rfl⟩⟩
   unfold avoidsGrid
   have hm (r : GridPattern) : r ∈ p ↔ r ∈ q := by rw [← hin,h,hin]
@@ -6340,7 +6252,7 @@ theorem middle_low_avoids_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) (b : ℕ) :
     exact h (downTwo p) (List.mem_map.mpr ⟨p,hp,rfl⟩)
       ((gridOccurs_down _ _ p hp').mp ho)
 
-private theorem oneMark_occurs_iff {n k : ℕ} (c : Fin (n+1))
+private theorem zz08 {n k : ℕ} (c : Fin (n+1))
     (σ : Equiv.Perm (Fin n)) (r : Fin (k+1) → ℕ)
     (peak : Fin (k+1)) (hpeak : ∀ i ≠ peak, r i < r peak) :
     ¬ Avoids (placeMaximum c σ) r ↔
@@ -6368,51 +6280,51 @@ theorem middleLow_placement_iff {n : ℕ} (σ : Equiv.Perm (Fin n)) (c : Fin (n+
   · intro rhs
     constructor
     · by_contra hn
-      obtain ⟨t,ht,h₀⟩ | h₀ := (oneMark_occurs_iff c σ ![1, 3, 4, 2] 2 (by decide)).mp hn
+      obtain ⟨t,ht,h₀⟩ | h₀ := (zz08 c σ ![1, 3, 4, 2] 2 (by decide)).mp hn
       · interval_cases t
-        · exact rhs _ (List.get_mem middleLowBasis ⟨4,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
-        · exact rhs _ (List.get_mem middleLowBasis ⟨3,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
-        · exact rhs _ (List.get_mem middleLowBasis ⟨0,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
-        · exact rhs _ (List.get_mem middleLowBasis ⟨0,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
-        · exact rhs _ (List.get_mem middleLowBasis ⟨2,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
-      · exact rhs _ (List.get_mem middleLowBasis ⟨0,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩ h₀)
+        · exact rhs _ (List.get_mem middleLowBasis ⟨4,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
+        · exact rhs _ (List.get_mem middleLowBasis ⟨3,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
+        · exact rhs _ (List.get_mem middleLowBasis ⟨0,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
+        · exact rhs _ (List.get_mem middleLowBasis ⟨0,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
+        · exact rhs _ (List.get_mem middleLowBasis ⟨2,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
+      · exact rhs _ (List.get_mem middleLowBasis ⟨0,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩ h₀)
     · by_contra hn
-      obtain ⟨t,ht,h₀⟩ | h₀ := (oneMark_occurs_iff c σ ![1, 3, 2, 5, 4] 3 (by decide)).mp hn
+      obtain ⟨t,ht,h₀⟩ | h₀ := (zz08 c σ ![1, 3, 2, 5, 4] 3 (by decide)).mp hn
       · interval_cases t
-        · exact rhs _ (List.get_mem middleLowBasis ⟨7,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ h₀)
-        · exact rhs _ (List.get_mem middleLowBasis ⟨6,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ h₀)
-        · exact rhs _ (List.get_mem middleLowBasis ⟨0,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩ h₀)
-        · exact rhs _ (List.get_mem middleLowBasis ⟨1,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
-        · exact rhs _ (List.get_mem middleLowBasis ⟨0,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ h₀)
-        · exact rhs _ (List.get_mem middleLowBasis ⟨5,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ h₀)
-      · exact rhs _ (List.get_mem middleLowBasis ⟨1,by decide⟩) (gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
+        · exact rhs _ (List.get_mem middleLowBasis ⟨7,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ h₀)
+        · exact rhs _ (List.get_mem middleLowBasis ⟨6,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ h₀)
+        · exact rhs _ (List.get_mem middleLowBasis ⟨0,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩ h₀)
+        · exact rhs _ (List.get_mem middleLowBasis ⟨1,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
+        · exact rhs _ (List.get_mem middleLowBasis ⟨0,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ h₀)
+        · exact rhs _ (List.get_mem middleLowBasis ⟨5,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ h₀)
+      · exact rhs _ (List.get_mem middleLowBasis ⟨1,by decide⟩) (zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ h₀)
   · rintro ⟨h4,h5⟩ p hp ho
     simp only [middleLowBasis,List.mem_cons,List.not_mem_nil,or_false] at hp
     rcases hp with (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl)
-    · apply (oneMark_occurs_iff c σ ![1, 3, 4, 2] 2 (by decide)).mpr ?_ h4
+    · apply (zz08 c σ ![1, 3, 4, 2] 2 (by decide)).mpr ?_ h4
       right
-      exact gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩ ho
-    · apply (oneMark_occurs_iff c σ ![1, 3, 2, 5, 4] 3 (by decide)).mpr ?_ h5
+      exact zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩],by decide⟩ ho
+    · apply (zz08 c σ ![1, 3, 2, 5, 4] 3 (by decide)).mpr ?_ h5
       right
-      exact gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ ho
-    · apply (oneMark_occurs_iff c σ ![1, 3, 4, 2] 2 (by decide)).mpr ?_ h4
+      exact zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ ho
+    · apply (zz08 c σ ![1, 3, 4, 2] 2 (by decide)).mpr ?_ h4
       left; refine ⟨4,by decide,?_⟩
-      exact gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ ho
-    · apply (oneMark_occurs_iff c σ ![1, 3, 4, 2] 2 (by decide)).mpr ?_ h4
+      exact zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ ho
+    · apply (zz08 c σ ![1, 3, 4, 2] 2 (by decide)).mpr ?_ h4
       left; refine ⟨1,by decide,?_⟩
-      exact gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ ho
-    · apply (oneMark_occurs_iff c σ ![1, 3, 4, 2] 2 (by decide)).mpr ?_ h4
+      exact zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ ho
+    · apply (zz08 c σ ![1, 3, 4, 2] 2 (by decide)).mpr ?_ h4
       left; refine ⟨0,by decide,?_⟩
-      exact gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ ho
-    · apply (oneMark_occurs_iff c σ ![1, 3, 2, 5, 4] 3 (by decide)).mpr ?_ h5
+      exact zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩],by decide⟩ ho
+    · apply (zz08 c σ ![1, 3, 2, 5, 4] 3 (by decide)).mpr ?_ h5
       left; refine ⟨5,by decide,?_⟩
-      exact gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ ho
-    · apply (oneMark_occurs_iff c σ ![1, 3, 2, 5, 4] 3 (by decide)).mpr ?_ h5
+      exact zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ ho
+    · apply (zz08 c σ ![1, 3, 2, 5, 4] 3 (by decide)).mpr ?_ h5
       left; refine ⟨1,by decide,?_⟩
-      exact gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ ho
-    · apply (oneMark_occurs_iff c σ ![1, 3, 2, 5, 4] 3 (by decide)).mpr ?_ h5
+      exact zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ ho
+    · apply (zz08 c σ ![1, 3, 2, 5, 4] 3 (by decide)).mpr ?_ h5
       left; refine ⟨0,by decide,?_⟩
-      exact gridOccurs_of_subpattern ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ ho
+      exact zz00 ⟨![⟨0, by decide⟩, ⟨1, by decide⟩, ⟨2, by decide⟩, ⟨3, by decide⟩, ⟨4, by decide⟩],by decide⟩ ho
 
 end A001764.Round5
 
@@ -6595,7 +6507,7 @@ private def insertMiddleMaximum {n : ℕ} (s : MiddleClass n) : MiddleMaximum n 
   refine ⟨⟨⟨placeMaximum c σ,⟨⟨a.castSucc,b.succ⟩,hcut⟩⟩,h⟩,?_⟩
   change a.val ≤ ((placeMaximum c σ).symm (Fin.last n)).val ∧
     ((placeMaximum c σ).symm (Fin.last n)).val < b.val+1
-  rw [inverse_placeMaximum_peak]
+  rw [zz06]
   exact ⟨hac,Nat.lt_succ_of_le hcb⟩
 
 /-- Deleting a middle-column maximum is exactly PermPAL's remaining
@@ -6611,7 +6523,7 @@ noncomputable def middleMaximumEquiv (n : ℕ) : MiddleClass n ≃ MiddleMaximum
     have hb : b.val+1=b'.val+1 :=
       congrArg (fun z : MiddleMaximum n => z.val.val.second) he
     have hcc : c=c' := by
-      simpa only [inverse_placeMaximum_peak] using
+      simpa only [zz06] using
         congrArg (fun p : Equiv.Perm (Fin (n+1)) => p.symm (Fin.last n)) hσ
     have haa : a=a' := Fin.ext ha
     have hbb : b=b' := Fin.ext (by omega)
@@ -6628,7 +6540,7 @@ noncomputable def middleMaximumEquiv (n : ℕ) : MiddleClass n ≃ MiddleMaximum
       change right.val-1+1 = right.val
       omega
     let π := deleteMaximum σ
-    have hσ : placeMaximum c π = σ := placeMaximum_deleteMaximum _
+    have hσ : placeMaximum c π = σ := zz07 _
     have hac : a ≤ c := hl
     have hcb : c ≤ b := by
       change c.val ≤ right.val-1
@@ -6720,8 +6632,8 @@ private noncomputable instance (m : ℕ) : Fintype (CatalanPlot m) := Fintype.of
 private theorem catalanPlot_card (n : ℕ) : Nat.card (CatalanPlot n) = catalan n := by
   rw [← catalanBlock_card n]
   let rev : Equiv.Perm (Fin n) ≃ Equiv.Perm (Fin n) :=
-    ⟨reversePermutation,reversePermutation,reversePermutation_involutive n,
-      reversePermutation_involutive n⟩
+    ⟨reversePermutation,reversePermutation,zz09 n,
+      zz09 n⟩
   refine Nat.card_congr (Equiv.subtypeEquiv rev (fun σ => ?_))
   change Avoids σ ![0,2,1] ↔ Low231 (reversePermutation σ) n
   rw [low231_exact,← reverseAvoids σ (![0,2,1] : Fin 3 → ℕ)]

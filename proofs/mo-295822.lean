@@ -1,57 +1,46 @@
 import OMAStatements.S_mo_295822
 import Mathlib
 
-theorem OMA.helper295822 {K : Type*} [Field K] [Algebra ℚ K] (z w : K)
-    (h : OMA.S_mo_295822.ProportionalToRational ![1, z, w]) :
-    ∃ q : ℚ, z = algebraMap ℚ K q := by
-  obtain ⟨c, r, hr⟩ := h
-  have h0 : (1 : K) = c * algebraMap ℚ K (r 0) := hr 0
-  have h1 : z = c * algebraMap ℚ K (r 1) := hr 1
-  have hr0 : algebraMap ℚ K (r 0) ≠ 0 := by
-    intro h
-    rw [h, mul_zero] at h0
-    exact one_ne_zero h0
-  refine ⟨r 1 / r 0, ?_⟩
-  rw [h1, map_div₀, eq_div_iff hr0]
-  linear_combination (-(algebraMap ℚ K (r 1))) * h0
+open OMA.S_mo_295822
+
+private lemma not_rat {K : Type*} [Field K] [Algebra ℚ K] (s : K ≃ₐ[ℚ] K)
+    (v : Fin 3 → K) (h0 : v 0 = 1) (h1 : s (v 1) ≠ v 1) : ¬ ProportionalToRational v := by
+  rintro ⟨c,r,hr⟩
+  have e := hr 0
+  rw [h0] at e
+  have hn : algebraMap ℚ K (r 0) ≠ 0 := by
+    intro hz
+    simp [hz] at e
+  have f := congrArg s e
+  simp only [map_one, map_mul, AlgEquiv.commutes] at f
+  have hc : s c = c := mul_right_cancel₀ hn (f.symm.trans e)
+  apply h1
+  rw [hr 1, map_mul, hc, AlgEquiv.commutes]
 
 theorem OMA.solution : type_of% @OMA.S_mo_295822.main := by
-  intro K _ _ _ _ hK
-  have hcard : Nat.card (K ≃ₐ[ℚ] K) = 3 := by rw [IsGalois.card_aut_eq_finrank, hK]
-  haveI : Nontrivial (K ≃ₐ[ℚ] K) := Finite.one_lt_card_iff_nontrivial.mp (by omega)
-  obtain ⟨σ, hσ⟩ := exists_ne (1 : K ≃ₐ[ℚ] K)
-  have h3 : ∀ z, σ (σ (σ z)) = z := by
-    intro z
-    have hp : σ ^ 3 = 1 := by rw [← hcard]; exact pow_card_eq_one'
-    have := congrArg (fun f : K ≃ₐ[ℚ] K => f z) hp
-    simpa [pow_succ, AlgEquiv.mul_apply] using this
-  obtain ⟨s, hs⟩ : ∃ s, σ s ≠ s := by
-    by_contra h
-    push Not at h
-    exact hσ (AlgEquiv.ext h)
-  obtain ⟨q, hq⟩ : ∃ q : K, q = s * σ s / 2 := ⟨_, rfl⟩
-  obtain ⟨t, htd⟩ : ∃ t : K, t = (q - σ q + σ (σ q)) / 2 := ⟨_, rfl⟩
-  have ht : σ t = (σ q - σ (σ q) + q) / 2 := by
-    rw [htd, map_div₀, map_add, map_sub, h3]
-    congr 1
-    exact map_ofNat σ 2
-  refine ⟨σ, hσ, ![1, σ s, σ t], ![1, s, t], ?_, ?_, ?_, ?_⟩
-  · intro i
-    fin_cases i <;> simp
-  · show 2 * σ t * 1 - σ s * s + 2 * 1 * t = 0
-    have h2 : (2 : K) ≠ 0 := by
-      have := (algebraMap ℚ K).injective.ne (show (2 : ℚ) ≠ 0 by norm_num)
-      simpa using this
-    have hq' : 2 * q = s * σ s := by rw [hq]; field_simp
-    have htd' : 2 * t = q - σ q + σ (σ q) := by rw [htd]; field_simp
-    have ht' : 2 * σ t = σ q - σ (σ q) + q := by rw [ht]; field_simp
-    linear_combination ht' + htd' + hq'
-  · intro h
-    obtain ⟨r, hr⟩ := OMA.helper295822 _ _ h
-    apply hs
-    apply σ.injective
-    rw [hr, AlgEquiv.commutes]
-  · intro h
-    obtain ⟨r, hr⟩ := OMA.helper295822 _ _ h
-    apply hs
-    rw [hr, AlgEquiv.commutes]
+  classical
+  intro K _ _ _ _ hd
+  letI := Fintype.ofFinite (K ≃ₐ[ℚ] K)
+  have hc : Fintype.card (K ≃ₐ[ℚ] K) = 3 := by
+    rw [← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank, hd]
+  haveI : Nontrivial (K ≃ₐ[ℚ] K) := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+  obtain ⟨s,hs⟩ := exists_ne (1 : K ≃ₐ[ℚ] K)
+  have hp : s ^ 3 = 1 := hc ▸ (pow_card_eq_one (x := s))
+  have h3 (t : K) : s (s (s t)) = t := by
+    have h := congrArg (fun g : K ≃ₐ[ℚ] K => g t) hp
+    simpa [pow_succ, AlgEquiv.mul_apply] using h
+  obtain ⟨a,ha⟩ : ∃ a : K, s a ≠ a := by
+    by_contra! h
+    exact hs (AlgEquiv.ext h)
+  let t := s a * a
+  let b := (t - s t + s (s t)) / 4
+  let y : Fin 3 → K := ![1,a,b]
+  refine ⟨s, hs, fun i => s (y i), y, fun _ => rfl, ?_, ?_, ?_⟩
+  · change 2 * s b * 1 - s a * a + 2 * s 1 * b = 0
+    change 2 * s b * 1 - t + 2 * s 1 * b = 0
+    simp only [b, map_div₀, map_add, map_sub, map_ofNat, h3, map_one]
+    have hq : (4 : K) ≠ 0 := by
+      simpa using (map_ne_zero (algebraMap ℚ K)).mpr (by norm_num : (4 : ℚ) ≠ 0)
+    field_simp [hq] <;> ring
+  · exact not_rat s _ (map_one s) (fun h => ha (s.injective h))
+  · exact not_rat s y rfl ha

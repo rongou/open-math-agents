@@ -50,13 +50,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_495959.main := by
       have f : (r-1)*(t*r^2+(t-1)*r+t)=0 := by linarith only [e]
       have g := (mul_eq_zero.mp f).resolve_left (by linarith)
       by_contra! hn
-      nlinarith [mul_nonneg (show 0 ≤ 3*t-1 by linarith) (show 0 ≤ r by linarith),
-        mul_pos ht (sq_pos_of_pos (show 0 < r-1 by linarith))]
+      nlinarith
     · intro h
       let D := (1-t)^2-4*t^2
       have hd : 0 < D := by
         dsimp [D]
-        nlinarith [mul_pos (show 0 < 1-3*t by linarith) (show 0 < 1+t by linarith)]
+        nlinarith
       let r := (1-t+Real.sqrt D)/(2*t)
       have hr : 1 < r := by
         dsimp [r]

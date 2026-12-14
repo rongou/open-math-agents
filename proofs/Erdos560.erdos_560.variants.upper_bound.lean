@@ -1,92 +1,81 @@
 import FormalConjectures.ErdosProblems.«560»
 
--- Problem: Erdős Problem 560 — upper bound
--- Upstream: formal-conjectures FormalConjectures/ErdosProblems/560.lean:80 (declaration Erdos560.erdos_560.variants.upper_bound)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+/-!
+Erdős Problem 560, upper bound (EFRS78b, Nešetřil–Rödl).
+The host graph is `K_{2h,b}`. Pigeonhole on triples (right vertex, colour, injection from `Fin n`
+into its neighbours in that colour), sorted by (colour, injection), gives a monochromatic `K_{n,n}`;
+Mathlib's Jensen inequality for `descFactorial` over the two colours bounds the number of triples.
 
+Reused from the incumbent proof: the host graph `K_{2h,b}` transported to `Fin` and its edge count by
+`encard_edgeSet_completeBipartiteGraph`; the double count of stars with both colours, balanced degrees
+being the worst case; the reduction to `(n-1)(2h)_n < b (h)_n` and `4hb < 3n^3 2^n`;
+`h = n^2/4 + n` with `b = p/d + 1`; the kernel check for `n < 39`; for `n ≥ 39` the induction on `k`
+bounding `(2h)_k / (h)_k` by `2^k` times an exponential through `add_one_le_exp`, the numerical
+bound `exp_one_lt_d9`, and the final comparison by `nlinarith`.
+New: Jensen in place of the convexity lemma, injections and one two-coloured pigeonhole in place of
+subsets and one argument per colour, the exponent `k^2/n^2`, and one choice of `b` for all `n`.
+-/
 open Finset SimpleGraph Nat Real
-open scoped Nat
-
-private lemma choose_convex {n h x y : ℕ} (hxy : x + y = 2 * h) :
-    2 * h.choose n ≤ x.choose n + y.choose n := by
-  wlog hx : x ≤ h
-  · rw [add_comm]; exact this (by omega) (by omega)
-  obtain ⟨d, rfl⟩ := le_iff_exists_add.1 hx
-  obtain rfl : y = x + 2 * d := by omega
-  clear hxy hx; induction d with
-  | zero => simp; omega
-  | succ d ih => cases n with
-    | zero => simp
-    | succ k =>
-      rw [← add_assoc, show x + 2 * (d + 1) = x + 2 * d + 1 + 1 by omega]
-      simp only [choose_succ_succ']
-      linarith [choose_le_choose k (by omega : x + d ≤ x + 2 * d),
-        choose_le_choose k (by omega : x + d ≤ x + 2 * d + 1)]
 
 theorem OMA.solution : type_of% @Erdos560.erdos_560.variants.upper_bound := by
+  classical
   intro n hn
-  suffices ∃ h b, (n - 1) * (2 * h).descFactorial n < b * h.descFactorial n ∧
-      4 * h * b < 3 * n ^ 3 * 2 ^ n by
-    classical
-    obtain ⟨h, b, H, hab⟩ := this
-    let K := completeBipartiteGraph (Fin n) (Fin n)
-    suffices sizeRamsey K K ≤ 2 * h * b by rify at this hab; linarith
-    simp only [descFactorial_eq_factorial_mul_choose, mul_left_comm _ (n !)] at H
-    replace H := Nat.lt_of_mul_lt_mul_left H
-    let e := finSumFinEquiv (m := 2 * h) (n := b)
-    let F := (completeBipartiteGraph _ _).comap e.symm
-    let N (G : SimpleGraph _) v := univ.filter fun u => G.Adj (e (.inl u)) (e (.inr v))
-    let U := (univ : Finset (Fin (2 * h))).powersetCard n
-    have mono {G} (hlt : (n - 1) * (2 * h).choose n < ∑ v, (#(N G v)).choose n) : K ⊑ G := by
-      let P S := univ.filter (S ⊆ N G ·)
-      have hsum : ∑ v, (#(N G v)).choose n = ∑ S ∈ U, #(P S) := by
-        simp_rw [← card_powersetCard, P, card_filter]; rw [sum_comm]
-        congr; ext v; rw [← card_filter]; congr 1; ext; simp [U, and_comm]
-      obtain ⟨S, hS, hSc⟩ := exists_lt_of_sum_lt
-        (show ∑ _ ∈ U, (n - 1) < ∑ S ∈ U, #(P S) by simpa [hsum, U, mul_comm] using hlt)
-      obtain ⟨T, hT, hc⟩ := exists_subset_card_eq (show n ≤ #(P S) by omega)
-      exact ⟨.completeBipartiteGraph (S.map (.trans .inl e.toEmbedding)) (T.map (.trans .inr e.toEmbedding))
-        (by simp_all [U]) (by simp [hc]) fun _ hx _ hy => by
-          rcases mem_map.1 hx with ⟨u, hu, rfl⟩; rcases mem_map.1 hy with ⟨v, hv, rfl⟩
-          exact (mem_filter.1 ((mem_filter.1 (hT hv)).2 hu)).2⟩
-    refine Nat.sInf_le ⟨2 * h + b, F, by
-      rw [← card_coe_set_eq, card_congr (Iso.comap e.symm _).mapEdgeSet,
-        card_coe_set_eq, Set.ncard_def, encard_edgeSet_completeBipartiteGraph]; simp, fun R _ => ?_⟩
-    have htot := sum_le_sum (s := univ) fun (v : Fin b) _ => choose_convex (n := n) <| by
-      simpa using card_filter_add_card_filter_not (s := univ) fun u => R.Adj (e (.inl u)) (e (.inr v))
-    exact (lt_or_ge _ _).imp mono fun _ => mono (by simp [N, F, sum_add_distrib] at *; nlinarith)
-  let m := n ^ 2 / 4
-  let h := m + n
-  by_cases hn39 : n < 39
-  · exact ⟨h, _, (by decide +kernel : ∀ n < 39, 1 ≤ n →
-      let h := n ^ 2 / 4 + n; let p := (n - 1) * (2 * h).descFactorial n; let d := h.descFactorial n
-      p < (p / d + 1) * d ∧ 4 * h * (p / d + 1) < 3 * n ^ 3 * 2 ^ n) n hn39 hn⟩
-  have hpow : 2 ^ n = 2 ^ 5 * 2 ^ (n - 5) := by rw [← pow_add, Nat.add_sub_of_le (by omega)]
-  have hm : 4 * m ≤ n ^ 2 ∧ n ^ 2 ≤ 4 * m + 3 := by dsimp [m]; omega
-  refine ⟨h, 87 * n * 2 ^ (n - 5), ?_, ?_⟩
-  · have hge : 39 ≤ n := by omega
-    have hhR : (h : ℝ) = m + n := by simp [h]
-    have hd := descFactorial_pos.mpr (show n ≤ h by omega)
-    rify at hm hge hpow hd ⊢
-    have hm0 : (0 : ℝ) < 2 * m := by nlinarith
-    have hbind : ∀ k ≤ n, ((2 * h).descFactorial k : ℝ) ≤
-        2 ^ k * (h.descFactorial k : ℝ) * exp ((k : ℝ) * (k - 1) / (4 * m)) := by
-      intro k hk; induction k with
+  obtain ⟨h, b, hh, hp, hb⟩ : ∃ h b, n ≤ h ∧ (n - 1) * (2 * h).descFactorial n <
+      h.descFactorial n * b ∧ 4 * h * b < 3 * n ^ 3 * 2 ^ n := by
+    have hd := descFactorial_pos.2 (by omega : n ≤ n ^ 2 / 4 + n)
+    refine ⟨n ^ 2 / 4 + n, _, by omega, Nat.lt_mul_div_succ _ hd, ?_⟩
+    by_cases hs : n < 39
+    · clear hd; interval_cases n <;> decide +kernel
+    generalize hh : n ^ 2 / 4 + n = h at *
+    have hm : 4 * h ≤ n ^ 2 + 4 * n := by omega
+    obtain ⟨x, hx, x0⟩ : ∃ x : ℝ, n ^ 2 * x = 1 ∧ 0 < x :=
+      ⟨_, mul_inv_cancel₀ (by positivity), by positivity⟩
+    have hb k (hk : k ≤ n) : (2 * h).descFactorial k ≤
+        2 ^ k * h.descFactorial k * exp (k ^ 2 * x) := by
+      induction k with
       | zero => simp
       | succ k ih =>
-        simp only [descFactorial_succ, cast_mul]
-        grw [ih (by omega)]
-        rw [cast_sub (by omega), cast_sub (by omega)]; push_cast; rify at hk
-        grw [show 2 * (h : ℝ) - k ≤ 2 * (h - k) * exp (k / (2 * m)) by
-          nlinarith [add_one_le_exp ((k : ℝ) / (2 * m)),
-            mul_div_cancel₀ (k : ℝ) hm0.ne', div_nonneg (cast_nonneg k) hm0.le]]
-        rw [show ((k : ℝ) + 1) * (k + 1 - 1) / (4 * m) =
-          k / (2 * m) + k * (k - 1) / (4 * m) by ring, exp_add, pow_succ]
-        exact le_of_eq (by ring)
-    grw [show ((n - 1 : ℕ) : ℝ) ≤ n by exact_mod_cast sub_le n 1, hbind n le_rfl,
-      (exp_le_exp.mpr <| (div_le_one (by linarith)).mpr (by nlinarith)).trans_lt
-        (by linarith [exp_one_lt_d9] : exp 1 < 87 / 32)]
-    exact le_of_eq (by rw [hpow]; ring)
-  · rw [hpow]
-    linarith [mul_lt_mul_of_pos_right
-      (show 4 * h * (87 * n) < 3 * n ^ 3 * 2 ^ 5 by dsimp [h]; nlinarith) (Nat.two_pow_pos (n - 5))]
+        obtain ⟨r, rfl⟩ := le.dest (by omega : k ≤ h)
+        have hq : n ^ 2 ≤ 4 * r := by omega
+        rify at hq
+        push_cast [descFactorial_succ, show 2 * (k + r) - k = k + 2 * r by omega,
+          Nat.add_sub_cancel_left]
+        grw [ih (by omega), show (k + 1 : ℝ) ^ 2 * x = k ^ 2 * x + (2 * k + 1) * x by ring, exp_add,
+          ← add_one_le_exp ((2 * k + 1) * x), show (k + 2 * r : ℝ) ≤ 2 * r * ((2 * k + 1) * x + 1) by
+          nlinarith [mul_le_mul_of_nonneg_right hq x0.le]]
+        apply le_of_eq
+        ring
+    refine lt_of_mul_lt_mul_right ?_ hd.le
+    grw [mul_assoc, Nat.add_one_mul (_ / _), Nat.div_mul_le_self]
+    nth_grw 1 [descFactorial_le n (by omega : h ≤ 2 * h), ← Nat.add_one_mul, Nat.sub_add_cancel hn]
+    rify at hm hs hd ⊢
+    grw [hb n le_rfl, hx, exp_one_lt_d9.le]
+    nlinarith [mul_lt_mul_of_pos_right (by nlinarith : 4 * h * 2.7182818286 < 3 * (n : ℝ) ^ 2)
+      (by positivity : 0 < (n : ℝ) * 2 ^ n * h.descFactorial n)]
+  let e := (completeBipartiteGraph (Fin (2 * h)) (Fin b)).overFinIso rfl
+  refine lt_of_le_of_lt (b := ((2 * h * b : ℕ) : ℝ)) (cast_le.2 (Nat.sInf_le ⟨_, _, (Set.ncard_congr' e.mapEdgeSet).symm.trans
+    (by simp [Set.ncard, encard_edgeSet_completeBipartiteGraph]), fun R _ => ?_⟩))
+    (by rify at *; linarith)
+  let f v u := R.Adj (e (.inl u)) (e (.inr v))
+  obtain ⟨⟨c, g⟩, hy⟩ := Fintype.exists_lt_card_fiber_of_mul_lt_card (n := n - 1)
+    (fun x : Σ i : Fin b × Prop, Fin n ↪ {u // f i.1 u = i.2} => (x.1.2, x.2.trans (.subtype _))) (by
+      simp only [Fintype.card_sigma, Fintype.sum_prod_type, Fintype.card_embedding_eq, Fintype.card_fin]
+      refine (card_nsmul_le_sum _ _ (2 * h.descFactorial n) fun v _ => ?_).trans_lt' (by simp; linarith)
+      have J := descPochhammer_eval_le_sum_descFactorial (by omega : n ≠ 0) (t := univ) (fun c => Fintype.card {u // f v u = c}) (fun _ => 1 / 2) (by simp) (by simp)
+      rw [← mul_sum, ← mul_sum, ← cast_sum, ← Fintype.card_sigma, Fintype.card_congr (Equiv.sigmaFiberEquiv _), Fintype.card_fin, show 1 / 2 * ((2 * h : ℕ) : ℝ) = h by simp, descPochhammer_eval_eq_descFactorial] at J
+      rify at hh ⊢
+      linarith [J (by linarith)])
+  obtain ⟨t, ht⟩ := Function.Embedding.exists_of_card_le_finset ((Fintype.card_fin n).trans_le (le_of_pred_lt hy))
+  have k j := (mem_filter.1 (ht ⟨j, rfl⟩)).2
+  have hk i j : R.Adj (e (.inl (g i))) (e (.inr (t j).1.1)) = c := by
+    cases k j
+    exact ((t j).2 i).2
+  have I j l (hl : (t j).1.1 = (t l).1.1) : j = l :=
+    t.injective (match t j, t l, hl, (k j).trans (k l).symm with
+    | ⟨⟨v, c⟩, a⟩, ⟨⟨_, i⟩, d⟩, rfl, h => by
+      obtain ⟨rfl, h⟩ := Prod.mk.inj h
+      congr
+      simpa [DFunLike.ext_iff, Subtype.ext_iff] using h)
+  refine (em c).imp ?_ ?_ <;> refine fun hc => ⟨⟨⟨e ∘ Sum.map g fun j => (t j).1.1, ?_⟩,
+    e.injective.comp (g.injective.sumMap I)⟩⟩ <;> rintro (i | i) (j | j) <;>
+    simp [hk, hc, e.map_adj_iff, R.adj_comm (e (.inr _)) (e (.inl _))]

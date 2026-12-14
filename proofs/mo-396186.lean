@@ -1,385 +1,271 @@
 import OMAStatements.S_mo_396186
 import Mathlib
 
-open Filter Set
-open scoped Topology BigOperators
+open Filter Topology
 
-namespace CarlsonCounterexample
+noncomputable def OMA.F396 (z : ℂ) : ℂ :=
+  2 * Real.pi * Complex.I / (Complex.exp (2 * Real.pi * Complex.I * z) - 1) + 1 / (z + 1)
 
-noncomputable section
+theorem OMA.F396_nebot (x : ℝ) : (𝓝[OMA.S_mo_396186.upper] (x : ℂ)).NeBot := by
+  rw [← mem_closure_iff_nhdsWithin_neBot]
+  have : OMA.S_mo_396186.upper = {z : ℂ | 0 < z.im} := rfl
+  rw [this, Complex.closure_setOfPred_lt_im]
+  simp
 
-private def term (j : ℕ) (z : ℂ) : ℂ := 1 / (z - (j : ℂ)) ^ 2
+theorem OMA.F396_upper_ne (x : ℝ) : OMA.S_mo_396186.upper ⊆ {(x : ℂ)}ᶜ := by
+  intro z hz h
+  have h2 : (0:ℝ) < z.im := hz
+  rw [Set.mem_singleton_iff.mp h, Complex.ofReal_im] at h2
+  exact lt_irrefl _ h2
 
-private def series (s : Set ℕ) (z : ℂ) : ℂ := by
-  classical
-  exact ∑' j : ℕ, if j ∈ s then term j z else 0
-
-private def f (z : ℂ) : ℂ := ∑' j : ℕ, term j z
-
-private def remainder (m : ℕ) (z : ℂ) : ℂ := series {j | j ≠ m} z
-
-private lemma tail_distance {z : ℂ} {j : ℕ} (h : 2 * ‖z‖ ≤ j) :
-    (j : ℝ) / 2 ≤ ‖z - (j : ℂ)‖ := by
-  have ht := norm_add_le ((j : ℂ) - z) z
-  rw [sub_add_cancel, norm_sub_rev, Complex.norm_natCast] at ht
-  linarith
-
-private lemma summable_envelope (a : ℝ) (N p : ℕ) (hp : 1 < p) :
-    Summable (fun j : ℕ => if j < N then a else (2 : ℝ) ^ p * (1 / (j : ℝ) ^ p)) := by
-  apply Summable.congr_atTop
-    ((Real.summable_one_div_nat_pow.mpr hp).mul_left ((2 : ℝ) ^ p))
-  filter_upwards [eventually_ge_atTop N] with j hj
-  simp [not_lt.mpr hj]
-
-private lemma reciprocal_pow_bound_pos {z : ℂ} {j : ℕ} {a : ℝ} (p : ℕ)
-    (ha : 0 < a) (h : a ≤ ‖z - (j : ℂ)‖) :
-    ‖(1 : ℂ) / (z - (j : ℂ)) ^ p‖ ≤ 1 / a ^ p := by
-  rw [norm_div, norm_one, norm_pow]
-  exact one_div_le_one_div_of_le (pow_pos ha _) (pow_le_pow_left₀ ha.le h _)
-
-private lemma tail_bound {z : ℂ} {j : ℕ} (p : ℕ)
-    (hj : 0 < j) (h : 2 * ‖z‖ ≤ j) :
-    ‖(1 : ℂ) / (z - (j : ℂ)) ^ p‖ ≤ (2 : ℝ) ^ p * (1 / (j : ℝ) ^ p) := by
-  calc
-    _ ≤ 1 / ((j : ℝ) / 2) ^ p :=
-      reciprocal_pow_bound_pos p (by positivity) (tail_distance h)
-    _ = _ := by rw [div_pow, one_div_div]; ring
-
-private lemma summable_terms (z : ℂ) : Summable (fun j : ℕ => ‖term j z‖) := by
-  obtain ⟨N, hN⟩ := exists_nat_gt (2 * ‖z‖)
-  apply Summable.of_nonneg_of_le (fun _ => norm_nonneg _)
-    (f := fun j => if j < N then ‖term j z‖ else (2 : ℝ)^2 * (1 / (j : ℝ)^2))
-  · intro j
-    split_ifs with hj
-    · exact le_rfl
-    · have hNj : (N : ℝ) ≤ (j : ℝ) := by exact_mod_cast (le_of_not_gt hj)
-      exact tail_bound 2 (by
-        have : (0 : ℝ) ≤ 2 * ‖z‖ := by positivity
-        exact_mod_cast (show (0 : ℝ) < (j : ℝ) by linarith)) (by linarith)
-  · apply Summable.congr_atTop
-      ((Real.summable_one_div_nat_pow.mpr (by decide : 1 < (2 : ℕ))).mul_left (2^2))
-    filter_upwards [eventually_ge_atTop N] with j hj
-    simp [not_lt.mpr hj]
-
-private lemma poles_closed (s : Set ℕ) : IsClosed ((fun j : ℕ => (j : ℂ)) '' s) := by
-  have h := Complex.isClosedEmbedding_intCast.isClosedMap
-    ((fun j : ℕ => (j : ℤ)) '' s) (isClosed_discrete _)
-  simpa [Set.image_image, Function.comp_def] using h
-
-private lemma local_series (s : Set ℕ) (c : ℂ) (hc : ∀ j ∈ s, c ≠ (j : ℂ)) :
-    DifferentiableAt ℂ (series s) c := by
-  classical
-  have hn : c ∈ (((fun j : ℕ => (j : ℂ)) '' s)ᶜ) := by
-    rintro ⟨j, hj, h⟩
-    exact hc j hj h.symm
-  obtain ⟨ε, hε, hball⟩ :=
-    Metric.isOpen_iff.mp (poles_closed s).isOpen_compl c hn
-  -- A smaller ball is uniformly separated from the selected poles.
-  let r : ℝ := min (ε / 2) 1
-  have hr : 0 < r := lt_min (by linarith) zero_lt_one
-  have hrε : r ≤ ε / 2 := min_le_left _ _
-  have hr1 : r ≤ 1 := min_le_right _ _
-  have hdist (z : ℂ) (hz : z ∈ Metric.ball c r) (j : ℕ) (hj : j ∈ s) :
-      r ≤ ‖z - (j : ℂ)‖ := by
-    have hnball : (j : ℂ) ∉ Metric.ball c ε :=
-      fun h => hball h ⟨j, hj, rfl⟩
-    rw [Metric.mem_ball, dist_eq_norm, not_lt] at hnball
-    rw [Metric.mem_ball, dist_eq_norm] at hz
-    have ht := norm_add_le ((j : ℂ) - z) (z - c)
-    rw [sub_add_sub_cancel, norm_sub_rev (j : ℂ) z] at ht
-    linarith
-  obtain ⟨N, hN⟩ := exists_nat_gt (2 * (‖c‖ + 1))
-  have hsmall (z : ℂ) (hz : z ∈ Metric.ball c r) : ‖z‖ ≤ ‖c‖ + 1 := by
-    rw [Metric.mem_ball, dist_eq_norm] at hz
-    have ht := norm_add_le (z - c) c
-    rw [sub_add_cancel] at ht
-    linarith
-  let g' (j : ℕ) (z : ℂ) : ℂ := if j ∈ s then -2 / (z - (j : ℂ)) ^ 3 else 0
-  have hg (j : ℕ) (z : ℂ) (hz : z ∈ Metric.ball c r) :
-      HasDerivAt (fun y => if j ∈ s then term j y else 0) (g' j z) z := by
-    by_cases hj : j ∈ s
-    · have hne : z - (j : ℂ) ≠ 0 := norm_pos_iff.mp (hr.trans_le (hdist z hz j hj))
-      have hd := (hasDerivAt_zpow (-2 : ℤ) (z - (j : ℂ)) (Or.inl hne)).comp z
-        ((hasDerivAt_id z).sub_const (j : ℂ))
-      norm_num [g', hj, term, zpow_neg, one_div, Function.comp_def, id] at hd ⊢
-      simpa [div_eq_mul_inv, zpow_neg] using hd
-    · simpa [g', hj] using (hasDerivAt_const z (0 : ℂ))
-  have hbound (j : ℕ) (z : ℂ) (hz : z ∈ Metric.ball c r) :
-      ‖g' j z‖ ≤ 2 * (if j < N then 1 / r ^ 3 else (2 : ℝ)^3 * (1 / (j : ℝ)^3)) := by
-    by_cases hj : j ∈ s
-    · have he : g' j z = (-2 : ℂ) * (1 / (z - (j : ℂ)) ^ 3) := by
-        change (if j ∈ s then -2 / (z - (j : ℂ)) ^ 3 else 0) = _
-        rw [if_pos hj, mul_one_div]
-      rw [he, norm_mul, norm_neg, Complex.norm_ofNat]
-      apply mul_le_mul_of_nonneg_left _ (by norm_num)
-      split_ifs with hjN
-      · exact reciprocal_pow_bound_pos 3 hr (hdist z hz j hj)
-      · have hNj : (N : ℝ) ≤ (j : ℝ) := by exact_mod_cast (le_of_not_gt hjN)
-        exact tail_bound 3 (by
-          have := norm_nonneg c
-          exact_mod_cast (show (0 : ℝ) < (j : ℝ) by linarith)) (by linarith [hsmall z hz])
-    · simp only [g', hj, if_false, norm_zero]
-      split_ifs <;> positivity
-  have hs : Summable (fun j : ℕ => if j ∈ s then term j c else 0) :=
-    Summable.of_norm_bounded (summable_terms c) (fun j => by
-      split_ifs <;> simp)
-  have hcball := Metric.mem_ball_self hr (x := c)
-  exact (hasDerivAt_tsum_of_isPreconnected
-    ((summable_envelope (1 / r^3) N 3 (by decide)).mul_left 2)
-    Metric.isOpen_ball (convex_ball c r).isPreconnected hg hbound hcball hs hcball).differentiableAt
-
-private lemma f_diff {z : ℂ} (hz : ∀ j : ℕ, z ≠ (j : ℂ)) : DifferentiableAt ℂ f z := by
-  have h : series univ = f := by
-    funext w
-    unfold series f
-    exact tsum_congr (fun j => if_pos (mem_univ j))
-  rw [← h]
-  exact local_series univ z (fun j _ => hz j)
-
-private lemma remainder_cont (m : ℕ) : ContinuousAt (remainder m) (m : ℂ) :=
-  (local_series {j | j ≠ m} (m : ℂ) (fun j hj h => hj (by exact_mod_cast h.symm))).continuousAt
-
-private lemma split_pole (m : ℕ) (z : ℂ) : f z = term m z + remainder m z := by
-  rw [f, (summable_terms z).of_norm.tsum_eq_add_tsum_ite m]
-  congr 1
-  apply tsum_congr
-  intro j
-  by_cases h : j = m <;> simp [h]
-
-open OMA.S_mo_396186 (upper hasOrder poleData)
-
-private lemma upper_ne_real {z : ℂ} (hz : z ∈ upper) (x : ℝ) : z ≠ (x : ℂ) := by
-  rintro rfl
-  simp [upper] at hz
-
-private lemma upper_filter (x : ℝ) : (𝓝[upper] (x : ℂ)).NeBot := by
-  have h : Tendsto (fun t : ℝ => (x : ℂ) + (t : ℂ) * Complex.I)
-      (𝓝[>] (0 : ℝ)) (𝓝[upper] (x : ℂ)) := by
-    apply tendsto_nhdsWithin_iff.mpr
-    constructor
-    · have hcont : ContinuousAt (fun t : ℝ => (x : ℂ) + (t : ℂ) * Complex.I) 0 := by
-        fun_prop
-      simpa using (hcont.continuousWithinAt (s := Ioi 0)).tendsto
-    · filter_upwards [self_mem_nhdsWithin] with t ht
-      simpa [upper, Complex.mul_im] using ht
-  exact h.neBot
-
-private lemma sub_tendsto (x : ℝ) :
-    Tendsto (fun z : ℂ => z - (x : ℂ)) (𝓝[upper] (x : ℂ)) (𝓝 0) := by
-  simpa using (tendsto_id.mono_left nhdsWithin_le_nhds :
-    Tendsto (id : ℂ → ℂ) (𝓝[upper] (x : ℂ)) (𝓝 (x : ℂ))).sub_const (x : ℂ)
-
-private lemma no_order_lt {g : ℂ → ℂ} {x a b : ℝ}
-    (ha : hasOrder g x a) (hb : hasOrder g x b) : ¬ a < b := by
-  intro hab
-  let := upper_filter x
-  obtain ⟨u, hu, hau⟩ := ha
-  obtain ⟨v, _, hbv⟩ := hb
-  have hre : 0 < (((b : ℂ) - (a : ℂ))).re := by
-    simpa using sub_pos.mpr hab
-  have he : (b : ℂ) - (a : ℂ) ≠ 0 := by
-    intro h
-    rw [h, Complex.zero_re] at hre
-    exact (lt_irrefl 0) hre
-  have hpower : Tendsto (fun z : ℂ => (z - (x : ℂ)) ^ ((b : ℂ) - (a : ℂ)))
-      (𝓝[upper] (x : ℂ)) (𝓝 0) := by
-    have hc := Complex.continuousAt_cpow_const_of_re_pos (z := 0) (Or.inl (by simp)) hre
-    simpa [Function.comp_def, Complex.zero_cpow he] using hc.tendsto.comp (sub_tendsto x)
-  have hzero : Tendsto (fun z : ℂ => g z / (z - (x : ℂ)) ^ (a : ℂ))
-      (𝓝[upper] (x : ℂ)) (𝓝 0) := by
-    apply (show Tendsto _ _ (𝓝 (v * 0)) from hbv.mul hpower).congr' ?_ |>.trans (by simp)
-    filter_upwards [self_mem_nhdsWithin] with z hz
-    have hn : z - (x : ℂ) ≠ 0 := sub_ne_zero.mpr (upper_ne_real hz x)
-    rw [Complex.cpow_sub _ _ hn]
-    have hpow : (z - (x : ℂ)) ^ (b : ℂ) ≠ 0 := Complex.cpow_ne_zero_iff.mpr (Or.inl hn)
-    rw [div_mul_div_comm, mul_comm ((z - (x : ℂ)) ^ (b : ℂ)) ((z - (x : ℂ)) ^ (a : ℂ)),
-      mul_div_mul_right _ _ hpow]
-  exact hu (tendsto_nhds_unique hau hzero)
-
-private lemma unique_order {x a b : ℝ} (ha : hasOrder f x a) (hb : hasOrder f x b) :
-    b = a := le_antisymm (le_of_not_gt (no_order_lt ha hb)) (le_of_not_gt (no_order_lt hb ha))
-
-private lemma nonpole_ne_zero (x : ℝ) (hx : ∀ j : ℕ, (x : ℂ) ≠ (j : ℂ)) :
-    f (x : ℂ) ≠ 0 := by
-  have hre (j : ℕ) : (term j (x : ℂ)).re = 1 / (x - (j : ℝ)) ^ 2 := by
-    unfold term
-    rw [show (j : ℂ) = ((j : ℝ) : ℂ) by norm_cast]
-    norm_cast
-  have hsum := Complex.re_tsum ((summable_terms (x : ℂ)).of_norm)
-  have hpos : 0 < (f (x : ℂ)).re := by
-    rw [f, hsum]
-    have hne : x ≠ 0 := by
-      intro h
-      exact hx 0 (by simp [h])
-    have h₀ : 0 < (term 0 (x : ℂ)).re := by
-      rw [hre]
-      simp only [Nat.cast_zero, sub_zero]
-      exact one_div_pos.mpr (sq_pos_of_ne_zero hne)
-    refine h₀.trans_le ?_
-    exact (Complex.reCLM.summable ((summable_terms (x : ℂ)).of_norm)).le_tsum 0
-      (fun j _ => by change 0 ≤ (term j (x : ℂ)).re; rw [hre]; positivity)
-  intro h
-  rw [h, Complex.zero_re] at hpos
-  exact (lt_irrefl 0) hpos
-
-private lemma nonpole_order (x : ℝ) (hx : ∀ j : ℕ, (x : ℂ) ≠ (j : ℂ)) :
-    hasOrder f x 0 := by
-  refine ⟨f (x : ℂ), nonpole_ne_zero x hx, ?_⟩
-  simpa using ((f_diff hx).continuousAt.continuousWithinAt (s := upper)).tendsto
-
-private lemma double_pole_limit (m : ℕ) :
-    Tendsto (fun z : ℂ => (z - (m : ℂ)) ^ 2 * f z)
-      (𝓝[upper] (m : ℂ)) (𝓝 1) := by
-  have hm := sub_tendsto (m : ℝ)
-  push_cast at hm
-  have hlim := ((hm.pow 2).mul ((remainder_cont m).continuousWithinAt (s := upper)).tendsto).const_add 1
-  simp only [zero_pow (by decide : 2 ≠ 0), zero_mul, add_zero] at hlim
-  apply hlim.congr'
+theorem OMA.F396_ne (x : ℝ) : ∀ᶠ z : ℂ in 𝓝[OMA.S_mo_396186.upper] (x : ℂ), z - x ≠ 0 := by
   filter_upwards [self_mem_nhdsWithin] with z hz
-  have hn : z - (m : ℂ) ≠ 0 := sub_ne_zero.mpr (upper_ne_real hz (m : ℝ))
-  rw [split_pole m z, term, mul_add, mul_one_div_cancel (pow_ne_zero _ hn)]
+  exact sub_ne_zero.mpr (Set.mem_compl_singleton_iff.mp (OMA.F396_upper_ne x hz))
 
-private lemma pole_order (m : ℕ) : hasOrder f (m : ℝ) (-2) := by
-  refine ⟨1, one_ne_zero, ?_⟩
-  simpa [Complex.cpow_neg, Complex.cpow_ofNat, div_inv_eq_mul, mul_comm] using double_pole_limit m
+theorem OMA.F396_unique_aux (g : ℂ → ℂ) (x s1 s2 : ℝ) (h1 : OMA.S_mo_396186.hasOrder g x s1)
+    (h2 : OMA.S_mo_396186.hasOrder g x s2) (hlt : s1 < s2) : False := by
+  obtain ⟨b1, hb1, t1⟩ := h1
+  obtain ⟨b2, hb2, t2⟩ := h2
+  have := OMA.F396_nebot x
+  have hw : Tendsto (fun z : ℂ => ‖z - x‖ ^ (s2 - s1)) (𝓝[OMA.S_mo_396186.upper] (x : ℂ)) (𝓝 0) := by
+    have hc : Tendsto (fun z : ℂ => ‖z - x‖) (𝓝[OMA.S_mo_396186.upper] (x : ℂ)) (𝓝 0) := by
+      have : Tendsto (fun z : ℂ => ‖z - x‖) (𝓝 (x : ℂ)) (𝓝 ‖(x:ℂ) - x‖) :=
+        ((continuous_id.sub continuous_const).norm).tendsto _
+      simpa using this.mono_left nhdsWithin_le_nhds
+    have := (Real.continuousAt_rpow_const 0 (s2 - s1) (Or.inr (by linarith))).tendsto.comp hc
+    rw [Real.zero_rpow (by linarith : s2 - s1 ≠ 0)] at this
+    exact this
+  have hprod := (t2.norm).mul hw
+  rw [mul_zero] at hprod
+  have heq : (fun z : ℂ => ‖g z / (z - x) ^ (s2 : ℂ)‖ * ‖z - x‖ ^ (s2 - s1))
+      =ᶠ[𝓝[OMA.S_mo_396186.upper] (x : ℂ)] (fun z => ‖g z / (z - x) ^ (s1 : ℂ)‖) := by
+    filter_upwards [OMA.F396_ne x] with z hz
+    have hp : 0 < ‖z - x‖ := norm_pos_iff.mpr hz
+    rw [norm_div, norm_div, Complex.norm_cpow_real, Complex.norm_cpow_real, Real.rpow_sub hp]
+    have : 0 < ‖z - x‖ ^ s2 := Real.rpow_pos_of_pos hp _
+    have : 0 < ‖z - x‖ ^ s1 := Real.rpow_pos_of_pos hp _
+    field_simp
+  have := tendsto_nhds_unique (hprod.congr' heq) t1.norm
+  exact hb1 (norm_eq_zero.mp this.symm)
 
-private lemma simple_poleData (x : ℝ) :
-    poleData f x 1 0 ↔ ∃ c : ℂ, c ≠ 0 ∧
-      Tendsto (fun z : ℂ => (z - (x : ℂ)) * f z - c / (z - (x : ℂ)))
-        (𝓝[upper] (x : ℂ)) (𝓝 0) := by
-  constructor
-  · rintro ⟨b, hb, hb1, h⟩
-    exact ⟨b 0, hb, by simpa [Finset.sum_range_succ, hb1] using h⟩
-  · rintro ⟨c, hc, h⟩
-    refine ⟨fun j => if j = 0 then c else 0, by simpa, by simp, ?_⟩
-    simpa [Finset.sum_range_succ] using h
-
-private lemma natural_poleData (m : ℕ) : poleData f (m : ℝ) 1 0 := by
-  refine (simple_poleData _).mpr ⟨1, one_ne_zero, ?_⟩
-  have hm := sub_tendsto (m : ℝ)
-  push_cast at hm ⊢
-  have hlim := hm.mul ((remainder_cont m).continuousWithinAt (s := upper)).tendsto
-  rw [zero_mul] at hlim
-  apply hlim.congr'
+theorem OMA.F396_pole (n : ℤ) : Tendsto (fun z : ℂ => (z - ((n:ℝ):ℂ)) *
+    (2 * Real.pi * Complex.I / (Complex.exp (2 * Real.pi * Complex.I * z) - 1)))
+    (𝓝[≠] ((n:ℝ):ℂ)) (𝓝 1) := by
+  set c : ℂ := 2 * Real.pi * Complex.I with hcdef
+  have hc : c ≠ 0 := by simp [c, Real.pi_ne_zero, Complex.I_ne_zero]
+  have hE : Complex.exp (c * ((n:ℝ):ℂ)) = 1 := by
+    rw [Complex.exp_eq_one_iff]; exact ⟨n, by rw [hcdef]; push_cast; ring⟩
+  have hd : HasDerivAt (fun z : ℂ => Complex.exp (c * z)) c ((n:ℝ):ℂ) := by
+    have := ((hasDerivAt_id' ((n:ℝ):ℂ)).const_mul c).cexp
+    rw [hE, one_mul, mul_one] at this
+    exact this
+  have hs := hasDerivAt_iff_tendsto_slope.mp hd
+  have := (tendsto_const_nhds (x := c)).div hs hc
+  rw [div_self hc] at this
+  refine this.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with z hz
-  have hn : z - (m : ℂ) ≠ 0 := sub_ne_zero.mpr (upper_ne_real hz (m : ℝ))
-  rw [split_pole m z, term, mul_add, sq]
-  field_simp [hn]
+  rw [Pi.div_apply, slope_def_field, hE, div_div_eq_mul_div]
   ring
 
-private lemma negative_nonpole : ∀ j : ℕ, ((-1 : ℝ) : ℂ) ≠ (j : ℂ) := by
-  intro j h
-  have he := congrArg Complex.re h
-  simp at he
-  linarith [Nat.cast_nonneg (α := ℝ) j]
+theorem OMA.F396_lim (n : ℤ) (hn : n ≠ -1) : Tendsto (fun z : ℂ => (z - ((n:ℝ):ℂ)) * OMA.F396 z)
+    (𝓝[OMA.S_mo_396186.upper] ((n:ℝ):ℂ)) (𝓝 1) := by
+  have h1 := (OMA.F396_pole n).mono_left (nhdsWithin_mono _ (OMA.F396_upper_ne (n:ℝ)))
+  have hne : ((n:ℝ):ℂ) + 1 ≠ 0 := by
+    intro h
+    have : ((n:ℝ):ℂ) = ((-1:ℤ):ℝ) := by push_cast; linear_combination h
+    exact hn (by exact_mod_cast this)
+  have h2 : Tendsto (fun z : ℂ => (z - ((n:ℝ):ℂ)) * (1 / (z + 1))) (𝓝[OMA.S_mo_396186.upper] ((n:ℝ):ℂ))
+      (𝓝 ((((n:ℝ):ℂ) - ((n:ℝ):ℂ)) * (1 / (((n:ℝ):ℂ) + 1)))) := by
+    apply Tendsto.mono_left _ nhdsWithin_le_nhds
+    apply ContinuousAt.tendsto
+    exact (continuousAt_id.sub continuousAt_const).mul (continuousAt_const.div
+      (continuousAt_id.add continuousAt_const) hne)
+  rw [sub_self, zero_mul] at h2
+  have := h1.add h2
+  rw [add_zero] at this
+  refine this.congr' (Eventually.of_forall fun z => ?_)
+  simp only [OMA.F396]; ring
 
-private lemma negative_no_poleData : ¬ poleData f (-1) 1 0 := by
+theorem OMA.F396_lim_neg : Tendsto (fun z : ℂ => (z - (((-1:ℤ):ℝ):ℂ)) * OMA.F396 z)
+    (𝓝[OMA.S_mo_396186.upper] (((-1:ℤ):ℝ):ℂ)) (𝓝 2) := by
+  have h1 := (OMA.F396_pole (-1)).mono_left (nhdsWithin_mono _ (OMA.F396_upper_ne _))
+  have h2 : Tendsto (fun z : ℂ => (z - (((-1:ℤ):ℝ):ℂ)) * (1 / (z + 1)))
+      (𝓝[OMA.S_mo_396186.upper] (((-1:ℤ):ℝ):ℂ)) (𝓝 1) := by
+    apply tendsto_const_nhds.congr'
+    filter_upwards [OMA.F396_ne (((-1:ℤ):ℝ))] with z hz
+    have : z + 1 ≠ 0 := by push_cast at hz; simpa using hz
+    field_simp
+    push_cast; ring
+  have := h1.add h2
+  rw [show (1:ℂ) + 1 = 2 by norm_num] at this
+  refine this.congr' (Eventually.of_forall fun z => ?_)
+  simp only [OMA.F396]; push_cast; ring
+
+theorem OMA.F396_expne (x : ℝ) (hx : ¬ ∃ n : ℤ, x = n) :
+    Complex.exp (2 * Real.pi * Complex.I * (x:ℂ)) - 1 ≠ 0 := by
   intro h
-  let := upper_filter (-1)
-  obtain ⟨c, hc, h⟩ := (simple_poleData _).mp h
-  have hd := sub_tendsto (-1)
-  have hzero : Tendsto (fun z : ℂ => (z - ((-1 : ℝ) : ℂ)) ^ 2 * f z)
-      (𝓝[upper] ((-1 : ℝ) : ℂ)) (𝓝 0) := by
-    simpa using (hd.pow 2).mul ((f_diff negative_nonpole).continuousAt.continuousWithinAt
-      (s := upper)).tendsto
-  have hcLim : Tendsto (fun z : ℂ => (z - ((-1 : ℝ) : ℂ)) ^ 2 * f z)
-      (𝓝[upper] ((-1 : ℝ) : ℂ)) (𝓝 c) := by
-    have hlim := (hd.mul h).add_const c
-    simp only [zero_mul, zero_add] at hlim
-    apply hlim.congr'
-    filter_upwards [self_mem_nhdsWithin] with z hz
-    have hn : z - ((-1 : ℝ) : ℂ) ≠ 0 := sub_ne_zero.mpr (upper_ne_real hz (-1))
-    have hcancel : (z - ((-1 : ℝ) : ℂ)) * (c / (z - ((-1 : ℝ) : ℂ))) = c := by
-      field_simp
-    rw [mul_sub, hcancel]
-    ring
-  exact hc (tendsto_nhds_unique hcLim hzero)
+  rw [sub_eq_zero, Complex.exp_eq_one_iff] at h
+  obtain ⟨n, hn⟩ := h
+  apply hx; refine ⟨n, ?_⟩
+  have hc : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, Complex.I_ne_zero]
+  have : (x:ℂ) = (n:ℂ) := by
+    apply mul_left_cancel₀ hc; rw [hn]; ring
+  exact_mod_cast this
 
--- Translate by the floor of the real part to use a fixed summable bound.
-private def latticeBound (n : ℤ) : ℝ := if n = 0 then 1 else 4 * (1 / (n : ℝ)^2)
+theorem OMA.F396_addne (x : ℝ) (hx : ¬ ∃ n : ℤ, x = n) : (x:ℂ) + 1 ≠ 0 := by
+  intro h; apply hx; refine ⟨-1, ?_⟩
+  have : (x:ℂ) = -1 := by linear_combination h
+  exact_mod_cast this
 
-private lemma latticeBound_nonneg (n : ℤ) : 0 ≤ latticeBound n := by
-  unfold latticeBound
-  split_ifs <;> positivity
+theorem OMA.F396_val_ne (x : ℝ) (hx : ¬ ∃ n : ℤ, x = n) : OMA.F396 x ≠ 0 := by
+  have h1 := OMA.F396_expne x hx
+  have h2 := OMA.F396_addne x hx
+  intro h
+  simp only [OMA.F396] at h
+  rw [div_add_div _ _ h1 h2, div_eq_zero_iff] at h
+  rcases h with h | h
+  · have hq : Complex.exp (2 * Real.pi * Complex.I * (x:ℂ)) =
+        1 - 2 * Real.pi * Complex.I * ((x:ℂ) + 1) := by linear_combination h
+    have hn : ‖Complex.exp (2 * Real.pi * Complex.I * (x:ℂ))‖ = 1 := by
+      have : 2 * Real.pi * Complex.I * (x:ℂ) = ((2 * Real.pi * x : ℝ) : ℂ) * Complex.I := by
+        push_cast; ring
+      rw [this, Complex.norm_exp_ofReal_mul_I]
+    rw [hq] at hn
+    have hre : (1 - 2 * Real.pi * Complex.I * ((x:ℂ) + 1)).re = 1 := by simp
+    have him : (1 - 2 * Real.pi * Complex.I * ((x:ℂ) + 1)).im = -(2 * Real.pi * (x + 1)) := by
+      simp
+    have hsq := congrArg (· ^ 2) hn
+    simp only [Complex.sq_norm, Complex.normSq_apply, hre, him] at hsq
+    have hx1 : x + 1 = 0 := by
+      have hp := Real.pi_pos
+      have : (2 * Real.pi * (x + 1)) ^ 2 = 0 := by nlinarith
+      have := pow_eq_zero_iff (n := 2) (by norm_num) |>.mp this
+      rcases mul_eq_zero.mp this with h | h
+      · nlinarith
+      · exact h
+    apply h2; exact_mod_cast hx1
+  · exact mul_ne_zero h1 h2 h
 
-private lemma latticeBound_summable : Summable latticeBound := by
-  have hs := (Real.summable_one_div_int_pow.mpr (by decide : 1 < (2 : ℕ))).mul_left (4 : ℝ)
-  have hsingle : Summable (fun n : ℤ => if n = 0 then (1 : ℝ) else 0) :=
-    summable_of_ne_finset_zero (s := {0}) (by simp)
-  apply (hs.add hsingle).congr
-  intro n
-  by_cases h : n = 0 <;> simp [latticeBound, h]
+theorem OMA.F396_cont (x : ℝ) (hx : ¬ ∃ n : ℤ, x = n) : ContinuousAt OMA.F396 (x:ℂ) := by
+  have h1 := OMA.F396_expne x hx
+  have h2 := OMA.F396_addne x hx
+  have c1 : ContinuousAt (fun z : ℂ => Complex.exp (2 * Real.pi * Complex.I * z) - 1) (x:ℂ) := by
+    fun_prop
+  have c2 : ContinuousAt (fun z : ℂ => z + 1) (x:ℂ) := by fun_prop
+  exact (continuousAt_const.div c1 h1).add (continuousAt_const.div c2 h2)
 
-private lemma term_le_latticeBound (z : ℂ) (hz : 1 ≤ z.im) (j : ℕ) :
-    ‖term j z‖ ≤ latticeBound ((j : ℤ) - ⌊z.re⌋) := by
-  have hnorm : 1 ≤ ‖z - (j : ℂ)‖ := by
-    have habs := Complex.abs_im_le_norm (z - (j : ℂ))
-    exact hz.trans (by simpa [abs_of_nonneg (zero_le_one.trans hz)] using habs)
-  unfold latticeBound
-  split_ifs with hj
-  · simpa [term] using reciprocal_pow_bound_pos 2 zero_lt_one hnorm
-  · have hdist : |(((j : ℤ) - ⌊z.re⌋ : ℤ) : ℝ)| / 2 ≤ ‖z - (j : ℂ)‖ := by
-      have h₁ : |z.re - (j : ℝ)| ≤ ‖z - (j : ℂ)‖ := by
-        simpa using Complex.abs_re_le_norm (z - (j : ℂ))
-      have h₂ : |z.re - (⌊z.re⌋ : ℝ)| ≤ 1 := by
-        rw [abs_of_nonneg (sub_nonneg.mpr (Int.floor_le _))]
-        linarith [Int.lt_floor_add_one z.re]
-      push_cast
-      have h₃ := abs_sub_le (j : ℝ) z.re (⌊z.re⌋ : ℝ)
-      rw [abs_sub_comm (j : ℝ) z.re] at h₃
-      linarith
-    have ha : 0 < |(((j : ℤ) - ⌊z.re⌋ : ℤ) : ℝ)| / 2 := by
-      have hn : (((j : ℤ) - ⌊z.re⌋ : ℤ) : ℝ) ≠ 0 := by exact_mod_cast hj
-      positivity
-    calc
-      _ ≤ 1 / (|(((j : ℤ) - ⌊z.re⌋ : ℤ) : ℝ)| / 2) ^ 2 :=
-        reciprocal_pow_bound_pos 2 ha hdist
-      _ = _ := by rw [div_pow, sq_abs, one_div_div]; ring
+theorem OMA.F396_expnorm (z : ℂ) :
+    ‖Complex.exp (2 * Real.pi * Complex.I * z)‖ = Real.exp (-(2 * Real.pi * z.im)) := by
+  rw [Complex.norm_exp]; congr 1; simp [Complex.mul_re, Complex.mul_im]
 
-private lemma f_bounded (z : ℂ) (hz : 1 ≤ z.im) : ‖f z‖ ≤ ∑' n : ℤ, latticeBound n := by
-  have hinj : Function.Injective (fun j : ℕ => (j : ℤ) - ⌊z.re⌋) := by
-    intro a b h
-    exact_mod_cast (show (a : ℤ) = (b : ℤ) from sub_left_injective h)
-  exact (norm_tsum_le_tsum_norm (summable_terms z)).trans
-    ((summable_terms z).tsum_le_tsum_of_inj _ hinj (fun _ _ => latticeBound_nonneg _)
-      (term_le_latticeBound z hz) latticeBound_summable)
+theorem OMA.F396_diff : DifferentiableOn ℂ OMA.F396 OMA.S_mo_396186.upper := by
+  intro z hz
+  have hz' : (0:ℝ) < z.im := hz
+  have h1 : Complex.exp (2 * Real.pi * Complex.I * z) - 1 ≠ 0 := by
+    intro h
+    have := OMA.F396_expnorm z
+    rw [sub_eq_zero.mp h, norm_one] at this
+    have h3 : Real.exp (-(2 * Real.pi * z.im)) < 1 :=
+      Real.exp_lt_one_iff.mpr (by nlinarith [Real.pi_pos])
+    linarith
+  have h2 : z + 1 ≠ 0 := by
+    intro h; have := congrArg Complex.im h; simp at this; linarith
+  apply DifferentiableAt.differentiableWithinAt
+  have c1 : DifferentiableAt ℂ (fun z : ℂ => Complex.exp (2 * Real.pi * Complex.I * z) - 1) z := by
+    fun_prop
+  have c2 : DifferentiableAt ℂ (fun z : ℂ => z + 1) z := by fun_prop
+  exact (DifferentiableAt.div (differentiableAt_const _) c1 h1).add
+    (DifferentiableAt.div (differentiableAt_const _) c2 h2)
 
-private lemma decay :
-    Tendsto (fun z : ℂ => f z / z ^ ((1 : ℝ) : ℂ))
-      (comap (fun z : ℂ => ‖z‖) atTop ⊓ principal {z : ℂ | 1 ≤ z.im}) (𝓝 0) := by
-  let l := comap (fun z : ℂ => ‖z‖) atTop ⊓ principal {z : ℂ | 1 ≤ z.im}
-  let M := ∑' n : ℤ, latticeBound n
-  have hnorm : Tendsto (fun z : ℂ => ‖z‖) l atTop :=
-    (tendsto_comap : Tendsto (fun z : ℂ => ‖z‖) _ _).mono_left inf_le_left
-  have hdecay : Tendsto (fun z : ℂ => M / ‖z‖) l (𝓝 0) := by
-    simpa [div_eq_mul_inv] using (tendsto_inv_atTop_zero.comp hnorm).const_mul M
-  apply tendsto_zero_iff_norm_tendsto_zero.mpr
-  refine squeeze_zero' (Eventually.of_forall fun z => norm_nonneg _) ?_ hdecay
-  have hh : ∀ᶠ z : ℂ in l, 1 ≤ z.im :=
-    (show l ≤ principal {z : ℂ | 1 ≤ z.im} from inf_le_right) (by simp)
-  filter_upwards [hh] with z hz
-  simp only [Complex.ofReal_one, Complex.cpow_one, norm_div]
-  exact div_le_div_of_nonneg_right (f_bounded z hz) (norm_nonneg z)
+theorem OMA.F396_bound (z : ℂ) (hz : 1 ≤ z.im) : ‖OMA.F396 z‖ ≤ 4 * Real.pi + 1 := by
+  have hp := Real.pi_pos
+  have hq : ‖Complex.exp (2 * Real.pi * Complex.I * z)‖ ≤ 1/2 := by
+    rw [OMA.F396_expnorm]
+    have h3 : Real.exp (-(2 * Real.pi * z.im)) ≤ Real.exp (-2) :=
+      Real.exp_le_exp.mpr (by nlinarith [Real.pi_gt_three])
+    have h4 : Real.exp (-2) ≤ 1/2 := by
+      have := Real.add_one_le_exp 2
+      rw [Real.exp_neg, ← one_div]
+      exact one_div_le_one_div_of_le (by norm_num) (by linarith)
+    linarith
+  have hd : 1/2 ≤ ‖Complex.exp (2 * Real.pi * Complex.I * z) - 1‖ := by
+    have := norm_sub_norm_le (1:ℂ) (Complex.exp (2 * Real.pi * Complex.I * z))
+    rw [norm_sub_rev, norm_one] at this
+    linarith
+  have hz1 : 1 ≤ ‖z + 1‖ := by
+    have := Complex.abs_im_le_norm (z + 1)
+    rw [Complex.add_im, Complex.one_im, add_zero, abs_of_pos (by linarith)] at this
+    linarith
+  unfold OMA.F396
+  have hA : ‖2 * (Real.pi:ℂ) * Complex.I / (Complex.exp (2 * Real.pi * Complex.I * z) - 1)‖
+      ≤ 4 * Real.pi := by
+    rw [norm_div]
+    have : ‖2 * (Real.pi:ℂ) * Complex.I‖ = 2 * Real.pi := by
+      simp [abs_of_pos hp]
+    rw [this, div_le_iff₀ (by linarith)]
+    nlinarith
+  have hB : ‖1 / (z + 1)‖ ≤ 1 := by
+    rw [norm_div, norm_one, div_le_iff₀ (by linarith)]
+    linarith
+  calc _ ≤ _ := norm_add_le _ _
+    _ ≤ _ := add_le_add hA hB
 
-end
-end CarlsonCounterexample
+theorem OMA.F396_growth : Tendsto (fun z : ℂ => OMA.F396 z / z ^ (((1:ℝ)) : ℂ))
+    (Filter.comap (fun z : ℂ => ‖z‖) atTop ⊓ Filter.principal {z : ℂ | 1 ≤ z.im}) (𝓝 0) := by
+  have hn : Tendsto (fun z : ℂ => ‖z‖)
+      (Filter.comap (fun z : ℂ => ‖z‖) atTop ⊓ Filter.principal {z : ℂ | 1 ≤ z.im}) atTop :=
+    tendsto_comap.mono_left inf_le_left
+  have hK := (tendsto_const_nhds (x := 4 * Real.pi + 1)).div_atTop hn
+  apply squeeze_zero_norm' _ hK
+  filter_upwards [mem_inf_of_right (mem_principal_self _)] with z hz
+  rw [Complex.ofReal_one, Complex.cpow_one, norm_div]
+  exact div_le_div_of_nonneg_right (OMA.F396_bound z hz) (norm_nonneg _)
 
-open CarlsonCounterexample in
+theorem OMA.F396_order (x : ℝ) : ∃ m : ℤ, OMA.S_mo_396186.hasOrder OMA.F396 x (m : ℝ) ∧
+    ∀ t : ℝ, OMA.S_mo_396186.hasOrder OMA.F396 x t → t = (m : ℝ) := by
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, OMA.S_mo_396186.hasOrder OMA.F396 x (m : ℝ) := by
+    have hinv : ∀ (n : ℤ) (z : ℂ), OMA.F396 z / (z - ((n:ℝ):ℂ)) ^ ((((-1:ℤ):ℝ)) : ℂ)
+        = (z - ((n:ℝ):ℂ)) * OMA.F396 z := by
+      intro n z
+      have : ((((-1:ℤ):ℝ)) : ℂ) = -1 := by push_cast; ring
+      rw [this, Complex.cpow_neg_one, div_inv_eq_mul, mul_comm]
+    by_cases hx : ∃ n : ℤ, x = n
+    · obtain ⟨n, rfl⟩ := hx
+      refine ⟨-1, ?_⟩
+      by_cases hn : n = -1
+      · subst hn
+        refine ⟨2, two_ne_zero, ?_⟩
+        simp only [hinv]
+        exact OMA.F396_lim_neg
+      · refine ⟨1, one_ne_zero, ?_⟩
+        simp only [hinv]
+        exact OMA.F396_lim n hn
+    · refine ⟨0, OMA.F396 x, ?_, ?_⟩
+      · exact OMA.F396_val_ne x hx
+      · simp only [Int.cast_zero, Complex.ofReal_zero, Complex.cpow_zero, div_one]
+        exact (OMA.F396_cont x hx).tendsto.mono_left nhdsWithin_le_nhds
+  refine ⟨m, hm, fun t ht => ?_⟩
+  rcases lt_trichotomy t m with h | h | h
+  · exact (OMA.F396_unique_aux _ x t m ht hm h).elim
+  · exact h
+  · exact (OMA.F396_unique_aux _ x m t hm ht h).elim
+
 theorem OMA.solution : type_of% @OMA.S_mo_396186.main := by
-  intro h
-  have hdiff : DifferentiableOn ℂ f OMA.S_mo_396186.upper := by
-    intro z hz
-    exact (f_diff (fun j => by simpa using upper_ne_real hz (j : ℝ))).differentiableWithinAt
-  have hord : ∀ x : ℝ, ∃ m : ℤ, OMA.S_mo_396186.hasOrder f x (m : ℝ) ∧
-      ∀ t : ℝ, OMA.S_mo_396186.hasOrder f x t → t = (m : ℝ) := by
-    intro x
-    by_cases hx : ∃ j : ℕ, (x : ℂ) = (j : ℂ)
-    · obtain ⟨j, hj⟩ := hx
-      have he : x = (j : ℝ) := by exact_mod_cast hj
-      subst x
-      have h := pole_order j
-      exact ⟨-2, by simpa using h, fun t ht => by simpa using unique_order h ht⟩
-    · have h := nonpole_order x (fun j hj => hx ⟨j, hj⟩)
-      exact ⟨0, by simpa using h, fun t ht => by simpa using unique_order h ht⟩
-  exact negative_no_poleData (by
-    simpa using h f hdiff hord ⟨1, zero_lt_one, decay⟩ 1 0 natural_poleData (-1) (by decide))
+  intro H
+  have hpole : ∀ n : ℕ, OMA.S_mo_396186.poleData OMA.F396 (n : ℝ) 0 1 := by
+    intro n
+    refine ⟨fun _ => 1, one_ne_zero, rfl, ?_⟩
+    have := (OMA.F396_lim (n : ℤ) (by omega)).sub_const 1
+    rw [sub_self] at this
+    simpa using this
+  have := H OMA.F396 OMA.F396_diff OMA.F396_order ⟨1, one_pos, OMA.F396_growth⟩ 0 1 hpole (-1)
+    (by norm_num)
+  obtain ⟨b, _, hb, ht⟩ := this
+  have h2 := OMA.F396_lim_neg.sub_const 1
+  have := OMA.F396_nebot (((-1:ℤ):ℝ))
+  have ht' : Tendsto (fun z : ℂ => (z - (((-1:ℤ):ℝ):ℂ)) * OMA.F396 z - 1)
+      (𝓝[OMA.S_mo_396186.upper] (((-1:ℤ):ℝ):ℂ)) (𝓝 0) := by
+    refine ht.congr (fun z => ?_)
+    simp [hb]
+  have := tendsto_nhds_unique ht' h2
+  norm_num at this

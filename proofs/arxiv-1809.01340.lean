@@ -1,5 +1,8 @@
 import OMAStatements.S_arxiv_1809_01340
 
+-- Original formalization on Left to Solve: pmaster, PR 143556.
+-- External proof and source credit: https://itsdavis.com/solved-conjectures/results/defant-engen-miller-lassalle/
+
 -- Module: EarlyKernelCertificates
 namespace LassalleRefinement
 
@@ -296,32 +299,10 @@ def treeOkU (u : BoxSplit) (T Z : ℕ) : Prop :=
   checkTreeU ugrid_row ugrid_down ugrid_curvature u T Z = true
 
 def coverageChunk00 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
-def coverageChunk01 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
-def coverageChunk02 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
-def coverageChunk03 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
-def coverageChunk04 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
-def coverageChunk05 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
-def coverageChunk06 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
-def coverageChunk07 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
-def coverageChunk08 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
 def coverageChunk09 : BoxSplit := (.second (.first (.second .leaf .leaf) .leaf) (.first (.second .leaf .leaf) .leaf))
-def coverageChunk10 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
-def coverageChunk11 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
 def coverageChunk12 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
 def coverageChunk13 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first (.second .leaf .leaf) .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
-def coverageChunk14 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
-def coverageChunk15 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
-def coverageChunk16 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
-def coverageChunk17 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
-def coverageChunk18 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
-def coverageChunk19 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
-def coverageChunk20 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
-def coverageChunk21 : BoxSplit := (.second (.first (.second .leaf .leaf) (.second .leaf .leaf)) (.first (.second .leaf .leaf) (.second .leaf .leaf)))
-def coverageChunk22 : BoxSplit := (.second (.first (.second .leaf .leaf) .leaf) (.first (.second .leaf .leaf) .leaf))
-def coverageChunk23 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
-def coverageChunk24 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
-def coverageChunk25 : BoxSplit := (.first (.second (.first .leaf .leaf) (.first .leaf .leaf)) (.second (.first .leaf .leaf) (.first .leaf .leaf)))
-def lassalleBoxTree : BoxSplit := (.first (.first (.first (.first (.second (.first coverageChunk00 coverageChunk01) (.first coverageChunk02 coverageChunk03)) (.second (.first coverageChunk04 coverageChunk05) (.first coverageChunk06 coverageChunk07))) (.first (.second (.first coverageChunk08 coverageChunk09) (.first coverageChunk10 coverageChunk11)) (.second coverageChunk12 coverageChunk13))) (.first (.first (.second coverageChunk14 coverageChunk15) (.second coverageChunk16 coverageChunk17)) (.first (.second coverageChunk18 coverageChunk19) coverageChunk20))) (.first (.first (.first coverageChunk21 coverageChunk22) coverageChunk23) (.first coverageChunk24 coverageChunk25)))
+def lassalleBoxTree : BoxSplit := (.first (.first (.first (.first (.second (.first coverageChunk00 coverageChunk00) (.first coverageChunk00 coverageChunk00)) (.second (.first coverageChunk00 coverageChunk00) (.first coverageChunk00 coverageChunk00))) (.first (.second (.first coverageChunk00 coverageChunk09) (.first coverageChunk00 coverageChunk00)) (.second coverageChunk12 coverageChunk13))) (.first (.first (.second coverageChunk12 coverageChunk12) (.second coverageChunk12 coverageChunk12)) (.first (.second coverageChunk12 coverageChunk12) coverageChunk00))) (.first (.first (.first coverageChunk00 coverageChunk09) coverageChunk12) (.first coverageChunk12 coverageChunk12)))
 
 noncomputable def intBle (a b : ℤ) : Bool :=
   match a, b with
@@ -512,140 +493,6 @@ noncomputable def fastRowsSliceN (start count : ℕ) : Bool :=
         (checkedSubN (dotParityDecN ah true wa vcol) (dotParityDecN ah false wa vcol))
         0
     rowTriplesN rowHalf) start
-
-set_option maxRecDepth 64000 in
-set_option maxHeartbeats 20000000 in
-theorem certStream0 :
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 17592186044416 2606249784358 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 17592186044416 48076822764212733361537369991244 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 324518553658426726818340392665088 2606249784358 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 324518553658426726818340392665088 48076822764212733361537369991244 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 17592186044416 96153645528425466720468490198130 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 17592186044416 144230468292638200079399610405016 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 324518553658426726818340392665088 96153645528425466720468490198130 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 324518553658426726818340392665088 144230468292638200079399610405016 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 649037107316853453619088599285760 2606249784358 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-
-set_option maxRecDepth 64000 in
-set_option maxHeartbeats 20000000 in
-theorem certStream1 :
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 649037107316853453619088599285760 48076822764212733361537369991244 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 973555660975280180419836805906432 2606249784358 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 973555660975280180419836805906432 48076822764212733361537369991244 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 649037107316853453619088599285760 96153645528425466720468490198130 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 649037107316853453619088599285760 144230468292638200079399610405016 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 973555660975280180419836805906432 96153645528425466720468490198130 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 973555660975280180419836805906432 144230468292638200079399610405016 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 1298074214633706907220585012527104 2606249784358 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 1298074214633706907220585012527104 48076822764212733361537369991244 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-
-set_option maxRecDepth 64000 in
-set_option maxHeartbeats 20000000 in
-theorem certStream2 :
-    treeOkU (.first (.second .leaf .leaf) .leaf) 1622592768292133634021333219147776 2606249784358 ∧
-    treeOkU (.first (.second .leaf .leaf) .leaf) 1622592768292133634021333219147776 48076822764212733361537369991244 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 1298074214633706907220585012527104 96153645528425466720468490198130 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 1298074214633706907220585012527104 144230468292638200079399610405016 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 1622592768292133634021333219147776 96153645528425466720468490198130 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 1622592768292133634021333219147776 144230468292638200079399610405016 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 1947111321950560360822081425768448 5212499568716 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 2271629875608987087622829632389120 5212499568716 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first (.second .leaf .leaf) .leaf)) 1947111321950560360822081425768448 96153645528425466723074739982488 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-
-set_option maxRecDepth 64000 in
-set_option maxHeartbeats 20000000 in
-theorem certStream3 :
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 2271629875608987087622829632389120 96153645528425466723074739982488 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 2596148429267413814423577839009792 5212499568716 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 2920666982925840541224326045630464 5212499568716 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 2596148429267413814423577839009792 96153645528425466723074739982488 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 2920666982925840541224326045630464 96153645528425466723074739982488 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 3245185536584267268025074252251136 5212499568716 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 3569704090242693994825822458871808 5212499568716 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 3245185536584267268025074252251136 96153645528425466723074739982488 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 3569704090242693994825822458871808 96153645528425466723074739982488 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-
-set_option maxRecDepth 64000 in
-set_option maxHeartbeats 20000000 in
-theorem certStream4 :
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 3894222643901120721626570665492480 5212499568716 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 4218741197559547448427318872113152 5212499568716 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 3894222643901120721626570665492480 96153645528425466723074739982488 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 4218741197559547448427318872113152 96153645528425466723074739982488 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 4543259751217974175245659264778240 5212499568716 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 4543259751217974175245659264778240 96153645528425466723074739982488 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 5192296858534827628847155678019584 5212499568716 ∧
-    treeOkU (.first (.second .leaf .leaf) (.second .leaf .leaf)) 5192296858534827628847155678019584 96153645528425466723074739982488 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-
-set_option maxRecDepth 64000 in
-set_option maxHeartbeats 20000000 in
-theorem certStream5 :
-    treeOkU (.first (.second .leaf .leaf) .leaf) 5841333965851681082448652091260928 5212499568716 ∧
-    treeOkU (.first (.second .leaf .leaf) .leaf) 5841333965851681082448652091260928 96153645528425466723074739982488 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 6490371073168534536050148504502272 10424999137432 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 7139408180485387989651644917743616 10424999137432 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 7788445287802241443253141330984960 10424999137432 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 8437482395119094896854637744226304 10424999137432 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 9086519502435948350456134157467648 10424999137432 ∧
-    treeOkU (.second (.first .leaf .leaf) (.first .leaf .leaf)) 9735556609752801804057630570708992 10424999137432 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
-  · unfold treeOkU; decide +kernel
 
 set_option maxRecDepth 64000 in
 set_option maxHeartbeats 20000000 in
@@ -6510,31 +6357,22 @@ def uRootZ : ℕ := 10424999137432
 private theorem uRootT_eq : uToIv uRootT = certificateRootT := by decide +kernel
 private theorem uRootZ_eq : uToIv uRootZ = certificateRootZ := by decide +kernel
 
-private theorem split_step_first {a b : BoxSplit} (T Z TL TH : ℕ)
-    (hlo : uSplitLo T = TL) (hhi : uSplitHi T = TH)
-    (ha : treeOkU a TL Z) (hb : treeOkU b TH Z) :
-    treeOkU (.first a b) T Z := by
-  unfold treeOkU at ha hb ⊢
-  change (checkTreeU _ _ _ a (uSplitLo T) Z && checkTreeU _ _ _ b (uSplitHi T) Z) = true
-  rw [hlo, hhi, ha, hb]; rfl
+/-- Split the certificate along its recorded axis. Both child intervals are
+computed from the parent, so shared endpoints need no separate tables. -/
+private theorem treeFirst {a b : BoxSplit} {t z : ℕ}
+    (lo : treeOkU a (uSplitLo t) z) (hi : treeOkU b (uSplitHi t) z) :
+    treeOkU (.first a b) t z := Bool.and_eq_true_iff.mpr ⟨lo, hi⟩
 
-private theorem split_step_second {a b : BoxSplit} (T Z ZL ZH : ℕ)
-    (hlo : uSplitLo Z = ZL) (hhi : uSplitHi Z = ZH)
-    (ha : treeOkU a T ZL) (hb : treeOkU b T ZH) :
-    treeOkU (.second a b) T Z := by
-  unfold treeOkU at ha hb ⊢
-  change (checkTreeU _ _ _ a T (uSplitLo Z) && checkTreeU _ _ _ b T (uSplitHi Z)) = true
-  rw [hlo, hhi, ha, hb]; rfl
+private theorem treeSecond {a b : BoxSplit} {t z : ℕ}
+    (lo : treeOkU a t (uSplitLo z)) (hi : treeOkU b t (uSplitHi z)) :
+    treeOkU (.second a b) t z := Bool.and_eq_true_iff.mpr ⟨lo, hi⟩
 
+set_option maxRecDepth 64000 in
+set_option maxHeartbeats 20000000 in
 theorem lassalleBoxTree_u_checked : treeOkU lassalleBoxTree uRootT uRootZ := by
-  rcases certStream0 with ⟨hc00a, hc00b, hc01a, hc01b, hc02a, hc02b, hc03a, hc03b, hc04a⟩
-  rcases certStream1 with ⟨hc04b, hc05a, hc05b, hc06a, hc06b, hc07a, hc07b, hc08a, hc08b⟩
-  rcases certStream2 with ⟨hc09a, hc09b, hc10a, hc10b, hc11a, hc11b, hc12a, hc12b, hc13a⟩
-  rcases certStream3 with ⟨hc13b, hc14a, hc14b, hc15a, hc15b, hc16a, hc16b, hc17a, hc17b⟩
-  rcases certStream4 with ⟨hc18a, hc18b, hc19a, hc19b, hc20a, hc20b, hc21a, hc21b⟩
-  rcases certStream5 with ⟨hc22a, hc22b, hc23a, hc23b, hc24a, hc24b, hc25a, hc25b⟩
-  exact (split_step_first 562949953421312 10424999137432 281474976710656 5192296858534827629093446282641408 (by decide +kernel) (by decide +kernel) (split_step_first 281474976710656 10424999137432 140737488355328 2596148429267413814546723141320704 (by decide +kernel) (by decide +kernel) (split_step_first 140737488355328 10424999137432 70368744177664 1298074214633706907273361570660352 (by decide +kernel) (by decide +kernel) (split_step_first 70368744177664 10424999137432 35184372088832 649037107316853453636680785330176 (by decide +kernel) (by decide +kernel) (split_step_second 35184372088832 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 35184372088832 5212499568716 17592186044416 324518553658426726818340392665088 (by decide +kernel) (by decide +kernel) (split_step_second 17592186044416 5212499568716 2606249784358 48076822764212733361537369991244 (by decide +kernel) (by decide +kernel) hc00a hc00b) (split_step_second 324518553658426726818340392665088 5212499568716 2606249784358 48076822764212733361537369991244 (by decide +kernel) (by decide +kernel) hc01a hc01b)) (split_step_first 35184372088832 96153645528425466723074739982488 17592186044416 324518553658426726818340392665088 (by decide +kernel) (by decide +kernel) (split_step_second 17592186044416 96153645528425466723074739982488 96153645528425466720468490198130 144230468292638200079399610405016 (by decide +kernel) (by decide +kernel) hc02a hc02b) (split_step_second 324518553658426726818340392665088 96153645528425466723074739982488 96153645528425466720468490198130 144230468292638200079399610405016 (by decide +kernel) (by decide +kernel) hc03a hc03b))) (split_step_second 649037107316853453636680785330176 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 649037107316853453636680785330176 5212499568716 649037107316853453619088599285760 973555660975280180419836805906432 (by decide +kernel) (by decide +kernel) (split_step_second 649037107316853453619088599285760 5212499568716 2606249784358 48076822764212733361537369991244 (by decide +kernel) (by decide +kernel) hc04a hc04b) (split_step_second 973555660975280180419836805906432 5212499568716 2606249784358 48076822764212733361537369991244 (by decide +kernel) (by decide +kernel) hc05a hc05b)) (split_step_first 649037107316853453636680785330176 96153645528425466723074739982488 649037107316853453619088599285760 973555660975280180419836805906432 (by decide +kernel) (by decide +kernel) (split_step_second 649037107316853453619088599285760 96153645528425466723074739982488 96153645528425466720468490198130 144230468292638200079399610405016 (by decide +kernel) (by decide +kernel) hc06a hc06b) (split_step_second 973555660975280180419836805906432 96153645528425466723074739982488 96153645528425466720468490198130 144230468292638200079399610405016 (by decide +kernel) (by decide +kernel) hc07a hc07b)))) (split_step_first 1298074214633706907273361570660352 10424999137432 1298074214633706907238177198571520 1947111321950560360839673611812864 (by decide +kernel) (by decide +kernel) (split_step_second 1298074214633706907238177198571520 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 1298074214633706907238177198571520 5212499568716 1298074214633706907220585012527104 1622592768292133634021333219147776 (by decide +kernel) (by decide +kernel) (split_step_second 1298074214633706907220585012527104 5212499568716 2606249784358 48076822764212733361537369991244 (by decide +kernel) (by decide +kernel) hc08a hc08b) (split_step_second 1622592768292133634021333219147776 5212499568716 2606249784358 48076822764212733361537369991244 (by decide +kernel) (by decide +kernel) hc09a hc09b)) (split_step_first 1298074214633706907238177198571520 96153645528425466723074739982488 1298074214633706907220585012527104 1622592768292133634021333219147776 (by decide +kernel) (by decide +kernel) (split_step_second 1298074214633706907220585012527104 96153645528425466723074739982488 96153645528425466720468490198130 144230468292638200079399610405016 (by decide +kernel) (by decide +kernel) hc10a hc10b) (split_step_second 1622592768292133634021333219147776 96153645528425466723074739982488 96153645528425466720468490198130 144230468292638200079399610405016 (by decide +kernel) (by decide +kernel) hc11a hc11b))) (split_step_second 1947111321950560360839673611812864 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 1947111321950560360839673611812864 5212499568716 1947111321950560360822081425768448 2271629875608987087622829632389120 (by decide +kernel) (by decide +kernel) hc12a hc12b) (split_step_first 1947111321950560360839673611812864 96153645528425466723074739982488 1947111321950560360822081425768448 2271629875608987087622829632389120 (by decide +kernel) (by decide +kernel) hc13a hc13b)))) (split_step_first 2596148429267413814546723141320704 10424999137432 2596148429267413814476354397143040 3894222643901120721679347223625728 (by decide +kernel) (by decide +kernel) (split_step_first 2596148429267413814476354397143040 10424999137432 2596148429267413814441170025054208 3245185536584267268042666438295552 (by decide +kernel) (by decide +kernel) (split_step_second 2596148429267413814441170025054208 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 2596148429267413814441170025054208 5212499568716 2596148429267413814423577839009792 2920666982925840541224326045630464 (by decide +kernel) (by decide +kernel) hc14a hc14b) (split_step_first 2596148429267413814441170025054208 96153645528425466723074739982488 2596148429267413814423577839009792 2920666982925840541224326045630464 (by decide +kernel) (by decide +kernel) hc15a hc15b)) (split_step_second 3245185536584267268042666438295552 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 3245185536584267268042666438295552 5212499568716 3245185536584267268025074252251136 3569704090242693994825822458871808 (by decide +kernel) (by decide +kernel) hc16a hc16b) (split_step_first 3245185536584267268042666438295552 96153645528425466723074739982488 3245185536584267268025074252251136 3569704090242693994825822458871808 (by decide +kernel) (by decide +kernel) hc17a hc17b))) (split_step_first 3894222643901120721679347223625728 10424999137432 3894222643901120721644162851536896 4543259751217974175245659264778240 (by decide +kernel) (by decide +kernel) (split_step_second 3894222643901120721644162851536896 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) (split_step_first 3894222643901120721644162851536896 5212499568716 3894222643901120721626570665492480 4218741197559547448427318872113152 (by decide +kernel) (by decide +kernel) hc18a hc18b) (split_step_first 3894222643901120721644162851536896 96153645528425466723074739982488 3894222643901120721626570665492480 4218741197559547448427318872113152 (by decide +kernel) (by decide +kernel) hc19a hc19b)) (split_step_second 4543259751217974175245659264778240 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) hc20a hc20b)))) (split_step_first 5192296858534827629093446282641408 10424999137432 5192296858534827628952708794286080 7788445287802241443358694447251456 (by decide +kernel) (by decide +kernel) (split_step_first 5192296858534827628952708794286080 10424999137432 5192296858534827628882340050108416 6490371073168534536085332876591104 (by decide +kernel) (by decide +kernel) (split_step_first 5192296858534827628882340050108416 10424999137432 5192296858534827628847155678019584 5841333965851681082448652091260928 (by decide +kernel) (by decide +kernel) (split_step_second 5192296858534827628847155678019584 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) hc21a hc21b) (split_step_second 5841333965851681082448652091260928 10424999137432 5212499568716 96153645528425466723074739982488 (by decide +kernel) (by decide +kernel) hc22a hc22b)) (split_step_first 6490371073168534536085332876591104 10424999137432 6490371073168534536050148504502272 7139408180485387989651644917743616 (by decide +kernel) (by decide +kernel) hc23a hc23b)) (split_step_first 7788445287802241443358694447251456 10424999137432 7788445287802241443288325703073792 9086519502435948350491318529556480 (by decide +kernel) (by decide +kernel) (split_step_first 7788445287802241443288325703073792 10424999137432 7788445287802241443253141330984960 8437482395119094896854637744226304 (by decide +kernel) (by decide +kernel) hc24a hc24b) (split_step_first 9086519502435948350491318529556480 10424999137432 9086519502435948350456134157467648 9735556609752801804057630570708992 (by decide +kernel) (by decide +kernel) hc25a hc25b))))
-
+  unfold lassalleBoxTree
+  refine (treeFirst (treeFirst (treeFirst (treeFirst (treeSecond (treeFirst ?_ ?_) (treeFirst ?_ ?_)) (treeSecond (treeFirst ?_ ?_) (treeFirst ?_ ?_))) (treeFirst (treeSecond (treeFirst ?_ ?_) (treeFirst ?_ ?_)) (treeSecond ?_ ?_))) (treeFirst (treeFirst (treeSecond ?_ ?_) (treeSecond ?_ ?_)) (treeFirst (treeSecond ?_ ?_) ?_))) (treeFirst (treeFirst (treeFirst ?_ ?_) ?_) (treeFirst ?_ ?_)))
+  all_goals unfold treeOkU <;> decide +kernel
 
 theorem lassalle_eventual_from_uniform_estimate (hest : UniformLassalleEstimate)
     (k a : ℕ) (hk : 54 ≤ k) (ha : 0 < a) (hi : a < 2 * k) :

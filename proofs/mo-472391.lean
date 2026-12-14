@@ -1,1375 +1,697 @@
 import OMAStatements.S_mo_472391
 
-open MeasureTheory Filter Topology Set
-open scoped NNReal ENNReal
+open Set Filter MeasureTheory Metric
+open scoped Topology ENNReal NNReal
 
-namespace MO472391
+namespace CantorCounterexample
 
-/-! ### Section 1: Parameterized Cantor map and Cantor sets -/
+-- The two-branch Cantor construction with contraction ratio c.
+private noncomputable def shift (c : ℝ) (b : Bool) : ℝ := if b then 1 - c else 0
 
-noncomputable def cantorTerm (r : ℝ) (b : ℕ → Bool) (m : ℕ) : ℝ :=
-  (if b m then 1 - r else 0) * r ^ m
+private noncomputable def left (c : ℝ) : (n : ℕ) → (Fin n → Bool) → ℝ
+  | 0, _ => 0
+  | n + 1, w => shift c (w 0) + c * left c n (Fin.tail w)
 
-noncomputable def cantorMap (r : ℝ) (b : ℕ → Bool) : ℝ :=
-  ∑' m, cantorTerm r b m
+private noncomputable def cell (c : ℝ) (n : ℕ) (w : Fin n → Bool) : Set ℝ :=
+  Icc (left c n w) (left c n w + c ^ n)
 
-def cantorSet (r : ℝ) : Set ℝ :=
-  Set.range (cantorMap r)
+private noncomputable def level (c : ℝ) (n : ℕ) : Set ℝ := ⋃ w, cell c n w
 
-lemma cantorTerm_nonneg {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (b : ℕ → Bool) (m : ℕ) :
-    0 ≤ cantorTerm r b m := by
-  unfold cantorTerm
-  split_ifs
-  · exact mul_nonneg (sub_nonneg.mpr hr1) (pow_nonneg hr0 m)
-  · simp
+private noncomputable def cantor (c : ℝ) : Set ℝ := ⋂ n, level c n
 
-lemma cantorTerm_le {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r ≤ 1) (b : ℕ → Bool) (m : ℕ) :
-    cantorTerm r b m ≤ (1 - r) * r ^ m := by
-  unfold cantorTerm
-  split_ifs
-  · exact le_rfl
-  · rw [zero_mul]
-    exact mul_nonneg (sub_nonneg.mpr hr1) (pow_nonneg hr0 m)
+private lemma level_zero (c : ℝ) : level c 0 = Icc 0 1 := by
+  ext x
+  simp [level, cell, left]
 
-lemma summable_cantorTerm {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (b : ℕ → Bool) :
-    Summable (cantorTerm r b) := by
-  have hgeom : Summable (fun m : ℕ => (1 - r) * r ^ m) :=
-    (summable_geometric_of_lt_one hr0 hr1).mul_left (1 - r)
-  exact Summable.of_nonneg_of_le (cantorTerm_nonneg hr0 hr1.le b) (cantorTerm_le hr0 hr1.le b) hgeom
-
-lemma tsum_geom_scaled {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
-    (∑' m : ℕ, (1 - r) * r ^ m) = 1 := by
-  rw [tsum_mul_left, tsum_geometric_of_lt_one hr0 hr1]
-  have hne : 1 - r ≠ 0 := sub_ne_zero.mpr hr1.ne'
-  exact mul_inv_cancel₀ hne
-
-lemma cantorMap_nonneg {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (b : ℕ → Bool) :
-    0 ≤ cantorMap r b :=
-  tsum_nonneg (cantorTerm_nonneg hr0 hr1.le b)
-
-lemma cantorMap_le_one {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (b : ℕ → Bool) :
-    cantorMap r b ≤ 1 := by
-  calc
-    cantorMap r b ≤ ∑' m : ℕ, (1 - r) * r ^ m :=
-      (summable_cantorTerm hr0 hr1 b).tsum_le_tsum (cantorTerm_le hr0 hr1.le b)
-        ((summable_geometric_of_lt_one hr0 hr1).mul_left (1 - r))
-    _ = 1 := tsum_geom_scaled hr0 hr1
-
-lemma cantorMap_false {r : ℝ} : cantorMap r (fun _ => false) = 0 := by
-  simp [cantorMap, cantorTerm]
-
-lemma cantorMap_true {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
-    cantorMap r (fun _ => true) = 1 := by
-  simpa [cantorMap, cantorTerm] using tsum_geom_scaled hr0 hr1
-
-lemma cantorMap_tail_nonneg {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (b : ℕ → Bool) (N : ℕ) :
-    0 ≤ ∑' m, cantorTerm r b (m + N) :=
-  tsum_nonneg fun m => cantorTerm_nonneg hr0 hr1.le b (m + N)
-
-lemma cantorMap_tail_le {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (b : ℕ → Bool) (N : ℕ) :
-    (∑' m, cantorTerm r b (m + N)) ≤ r ^ N := by
-  have hsum : Summable (fun m => cantorTerm r b (m + N)) :=
-    (summable_cantorTerm hr0 hr1 b).comp_injective (add_left_injective N)
-  have hdom : Summable (fun m : ℕ => ((1 - r) * r ^ N) * r ^ m) :=
-    (summable_geometric_of_lt_one hr0 hr1).mul_left _
-  calc
-    (∑' m, cantorTerm r b (m + N)) ≤ ∑' m : ℕ, ((1 - r) * r ^ N) * r ^ m := by
-      refine hsum.tsum_le_tsum (fun m => ?_) hdom
-      have := cantorTerm_le hr0 hr1.le b (m + N)
-      rw [pow_add] at this
+private lemma level_succ {c : ℝ} (hc : 0 < c) (n : ℕ) (x : ℝ) :
+    x ∈ level c (n+1) ↔ ∃ b : Bool, (x - shift c b) / c ∈ level c n := by
+  simp only [level, mem_iUnion, cell, mem_Icc, left, pow_succ]
+  constructor
+  · rintro ⟨w, h₁, h₂⟩
+    exact ⟨w 0, Fin.tail w, (le_div_iff₀ hc).2 (by linarith),
+      (div_le_iff₀ hc).2 (by linarith)⟩
+  · rintro ⟨b, w, h₁, h₂⟩
+    refine ⟨Fin.cons b w, ?_, ?_⟩
+    · simp only [Fin.cons_zero, Fin.tail_cons]
+      have := (le_div_iff₀ hc).1 h₁
       linarith
-    _ = ((1 - r) * r ^ N) * (1 - r)⁻¹ := by
-      rw [tsum_mul_left, tsum_geometric_of_lt_one hr0 hr1]
-    _ = r ^ N := by
-      have hne : 1 - r ≠ 0 := sub_ne_zero.mpr hr1.ne'
-      field_simp [hne]
-
-lemma cantorMap_eq_sum_add_tail {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (b : ℕ → Bool) (N : ℕ) :
-    cantorMap r b = (∑ i ∈ Finset.range N, cantorTerm r b i) + ∑' m, cantorTerm r b (m + N) :=
-  ((summable_cantorTerm hr0 hr1 b).sum_add_tsum_nat_add N).symm
-
-lemma continuous_cantorMap {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
-    Continuous (cantorMap r) := by
-  rw [continuous_iff_continuousAt]
-  intro b
-  rw [ContinuousAt, Metric.tendsto_nhds]
-  intro ε hε
-  have htend : Tendsto (fun N : ℕ => r ^ N) atTop (𝓝 0) :=
-    tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1
-  obtain ⟨N, hN⟩ := (htend.eventually (gt_mem_nhds hε)).exists
-  have hopen : IsOpen { b' : ℕ → Bool | ∀ i < N, b' i = b i } := by
-    have : { b' : ℕ → Bool | ∀ i < N, b' i = b i } =
-        ⋂ i ∈ Finset.range N, { b' : ℕ → Bool | b' i = b i } := by
-      ext b'
-      simp [Finset.mem_range]
-    rw [this]
-    refine isOpen_biInter_finset fun i _ => ?_
-    exact (isOpen_discrete ({b i} : Set Bool)).preimage (continuous_apply (A := fun _ : ℕ => Bool) i)
-  filter_upwards [hopen.mem_nhds (fun _ _ => rfl)] with b' hb'
-  rw [Real.dist_eq, cantorMap_eq_sum_add_tail hr0 hr1 b' N, cantorMap_eq_sum_add_tail hr0 hr1 b N]
-  have hsum_eq : ∑ i ∈ Finset.range N, cantorTerm r b' i = ∑ i ∈ Finset.range N, cantorTerm r b i := by
-    refine Finset.sum_congr rfl fun i hi => ?_
-    simp [cantorTerm, hb' i (Finset.mem_range.mp hi)]
-  rw [hsum_eq, add_sub_add_left_eq_sub]
-  have h1 := cantorMap_tail_nonneg hr0 hr1 b' N
-  have h2 := cantorMap_tail_le hr0 hr1 b' N
-  have h3 := cantorMap_tail_nonneg hr0 hr1 b N
-  have h4 := cantorMap_tail_le hr0 hr1 b N
-  rw [abs_lt]
-  constructor <;> linarith
-
-lemma isCompact_cantorSet {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
-    IsCompact (cantorSet r) := by
-  simpa [cantorSet] using isCompact_range (continuous_cantorMap hr0 hr1)
-
-lemma isClosed_cantorSet {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) :
-    IsClosed (cantorSet r) :=
-  (isCompact_cantorSet hr0 hr1).isClosed
-
-lemma exists_first_diff {b b' : ℕ → Bool} (hne : b ≠ b') :
-    ∃ m : ℕ, (∀ i < m, b i = b' i) ∧ b m ≠ b' m := by
-  classical
-  have hex : ∃ n : ℕ, b n ≠ b' n := by
-    by_contra hall
-    push Not at hall
-    exact hne (funext hall)
-  refine ⟨Nat.find hex, ?_, Nat.find_spec hex⟩
-  intro i hi
-  by_contra h
-  exact Nat.find_min hex hi h
-
-lemma cantorMap_diff_bounds {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) {b b' : ℕ → Bool} {m : ℕ}
-    (hpre : ∀ i < m, b i = b' i) (hbm : b m = false) (hb'm : b' m = true) :
-    (1 - 2 * r) * r ^ m ≤ cantorMap r b' - cantorMap r b ∧
-      cantorMap r b' - cantorMap r b ≤ r ^ m := by
-  rw [cantorMap_eq_sum_add_tail hr0 hr1 b' (m + 1), cantorMap_eq_sum_add_tail hr0 hr1 b (m + 1)]
-  rw [Finset.sum_range_succ, Finset.sum_range_succ]
-  have hsum_eq : ∑ i ∈ Finset.range m, cantorTerm r b' i = ∑ i ∈ Finset.range m, cantorTerm r b i := by
-    refine Finset.sum_congr rfl fun i hi => ?_
-    simp [cantorTerm, (hpre i (Finset.mem_range.mp hi)).symm]
-  rw [hsum_eq]
-  have htm : cantorTerm r b m = 0 := by simp [cantorTerm, hbm]
-  have ht'm : cantorTerm r b' m = (1 - r) * r ^ m := by simp [cantorTerm, hb'm]
-  rw [htm, ht'm]
-  have h1 := cantorMap_tail_nonneg hr0 hr1 b' (m + 1)
-  have h2 := cantorMap_tail_le hr0 hr1 b' (m + 1)
-  have h3 := cantorMap_tail_nonneg hr0 hr1 b (m + 1)
-  have h4 := cantorMap_tail_le hr0 hr1 b (m + 1)
-  rw [pow_succ'] at h2 h4
-  constructor <;> linarith
-
-lemma cantorMap_injective {r : ℝ} (hr0 : 0 < r) (hrhalf : r < 1 / 2) :
-    Function.Injective (cantorMap r) := by
-  intro b b' hEq
-  by_contra hne
-  obtain ⟨m, hpre, hdiff⟩ := exists_first_diff hne
-  have hr1 : r < 1 := by linarith
-  have hpos : 0 < (1 - 2 * r) * r ^ m := mul_pos (by linarith) (pow_pos hr0 m)
-  cases hbm : b m <;> cases hb'm : b' m
-  · exact hdiff (by rw [hbm, hb'm])
-  · have ⟨hlo, _⟩ := cantorMap_diff_bounds hr0.le hr1 hpre hbm hb'm
-    linarith
-  · have ⟨hlo, _⟩ := cantorMap_diff_bounds hr0.le hr1 (fun i hi => (hpre i hi).symm) hb'm hbm
-    linarith
-  · exact hdiff (by rw [hbm, hb'm])
-
-lemma cantorMap_half_le_of_le {r : ℝ} (hr0 : 0 < r) (hrhalf : r < 1 / 2) {b b' : ℕ → Bool}
-    (hle : cantorMap r b ≤ cantorMap r b') :
-    cantorMap (1 / 2) b ≤ cantorMap (1 / 2) b' := by
-  by_cases hEq : b = b'
-  · rw [hEq]
-  · obtain ⟨m, hpre, hdiff⟩ := exists_first_diff hEq
-    have hr1 : r < 1 := by linarith
-    cases hbm : b m <;> cases hb'm : b' m
-    · exact False.elim (hdiff (by rw [hbm, hb'm]))
-    · have ⟨hlo, _⟩ := cantorMap_diff_bounds (by norm_num : (0 : ℝ) ≤ 1 / 2)
-        (by norm_num : (1 / 2 : ℝ) < 1) hpre hbm hb'm
+    · simp only [Fin.cons_zero, Fin.tail_cons]
+      have := (div_le_iff₀ hc).1 h₂
       linarith
-    · have ⟨hlo, _⟩ := cantorMap_diff_bounds hr0.le hr1 (fun i hi => (hpre i hi).symm) hb'm hbm
-      have hpos : 0 < (1 - 2 * r) * r ^ m := mul_pos (by linarith) (pow_pos hr0 m)
-      linarith
-    · exact False.elim (hdiff (by rw [hbm, hb'm]))
 
-noncomputable def binRem (y : ℝ) : ℕ → ℝ
-  | 0 => y
-  | n + 1 => if (1 / 2 : ℝ) ≤ binRem y n then 2 * binRem y n - 1 else 2 * binRem y n
+private lemma level_unit {c : ℝ} (hc : 0 < c) (hc' : c ≤ 1) (n : ℕ) :
+    level c n ⊆ Icc 0 1 := by
+  induction n with
+  | zero => rw [level_zero]
+  | succ n ih =>
+    intro x hx
+    obtain ⟨b, hb⟩ := (level_succ hc n x).1 hx
+    obtain ⟨h₁, h₂⟩ := ih hb
+    have h₁' := (le_div_iff₀ hc).1 h₁
+    have h₂' := (div_le_iff₀ hc).1 h₂
+    cases b <;> simp [shift] at h₁' h₂' <;> constructor <;> linarith
 
-noncomputable def binDigits (y : ℝ) (n : ℕ) : Bool :=
-  if (1 / 2 : ℝ) ≤ binRem y n then true else false
-
-lemma binRem_spec {y : ℝ} (hy0 : 0 ≤ y) (hy1 : y ≤ 1) :
-    ∀ n : ℕ, 0 ≤ binRem y n ∧ binRem y n ≤ 1 ∧
-      (∑ i ∈ Finset.range n, cantorTerm (1 / 2) (binDigits y) i) +
-        binRem y n * (1 / 2 : ℝ) ^ n = y := by
+private lemma endpoints_mem {c : ℝ} (hc : 0 < c) : 0 ∈ cantor c ∧ 1 ∈ cantor c := by
+  simp only [cantor, mem_iInter, ← forall_and]
   intro n
   induction n with
-  | zero =>
-    simp [binRem, hy0, hy1]
+  | zero => simp [level_zero]
   | succ n ih =>
-    rcases ih with ⟨h0, h1, hsum⟩
-    rw [Finset.sum_range_succ]
-    by_cases hhalf : (1 / 2 : ℝ) ≤ binRem y n
-    · have hrem : binRem y (n + 1) = 2 * binRem y n - 1 := by simp only [binRem, if_pos hhalf]
-      have hterm : cantorTerm (1 / 2) (binDigits y) n = (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ n := by
-        simp only [cantorTerm, binDigits, if_pos hhalf, ↓reduceIte]
-        ring
-      rw [hrem, hterm, pow_succ']
-      exact ⟨by linarith, by linarith, by linarith⟩
-    · have hrem : binRem y (n + 1) = 2 * binRem y n := by simp only [binRem, if_neg hhalf]
-      have hterm : cantorTerm (1 / 2) (binDigits y) n = 0 := by
-        simp only [cantorTerm, binDigits, if_neg hhalf, Bool.false_eq_true, ↓reduceIte, zero_mul]
-      rw [hrem, hterm, pow_succ']
-      exact ⟨by linarith, by linarith, by linarith⟩
+    constructor
+    · exact (level_succ hc n 0).2 ⟨false, by simpa [shift] using ih.1⟩
+    · refine (level_succ hc n 1).2 ⟨true, ?_⟩
+      convert ih.2 using 1
+      simp [shift, hc.ne']
 
-lemma Icc_subset_range_cantorMap_half :
-    Set.Icc (0 : ℝ) 1 ⊆ Set.range (cantorMap (1 / 2)) := by
-  intro y hy
-  refine ⟨binDigits y, ?_⟩
-  have hsum : HasSum (cantorTerm (1 / 2) (binDigits y)) (cantorMap (1 / 2) (binDigits y)) :=
-    (summable_cantorTerm (by norm_num) (by norm_num) _).hasSum
-  have ht1 : Tendsto (fun n => ∑ i ∈ Finset.range n, cantorTerm (1 / 2) (binDigits y) i)
-      atTop (𝓝 (cantorMap (1 / 2) (binDigits y))) := hsum.tendsto_sum_nat
-  have ht2 : Tendsto (fun n => ∑ i ∈ Finset.range n, cantorTerm (1 / 2) (binDigits y) i)
-      atTop (𝓝 y) := by
-    have hrem_tend : Tendsto (fun n : ℕ => binRem y n * (1 / 2 : ℝ) ^ n) atTop (𝓝 0) := by
-      refine squeeze_zero (fun n => ?_) (fun n => ?_)
-        (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num))
-      · have ⟨h0, _, _⟩ := binRem_spec hy.1 hy.2 n
-        exact mul_nonneg h0 (by positivity)
-      · have ⟨_, h1, _⟩ := binRem_spec hy.1 hy.2 n
-        calc
-          binRem y n * (1 / 2 : ℝ) ^ n ≤ 1 * (1 / 2 : ℝ) ^ n := by gcongr
-          _ = (1 / 2 : ℝ) ^ n := one_mul _
-    have hsub : Tendsto (fun n : ℕ => y - binRem y n * (1 / 2 : ℝ) ^ n) atTop (𝓝 (y - 0)) :=
-      tendsto_const_nhds.sub hrem_tend
-    rw [sub_zero] at hsub
-    refine hsub.congr fun n => ?_
-    have ⟨_, _, hs⟩ := binRem_spec hy.1 hy.2 n
-    linarith
-  exact tendsto_nhds_unique ht1 ht2
+private lemma cantor_closed (c : ℝ) : IsClosed (cantor c) :=
+  isClosed_iInter fun _ => isClosed_iUnion_of_finite fun _ => isClosed_Icc
 
-lemma ediam_Icc_le (u v : ℝ) :
-    Metric.ediam (Set.Icc u v) ≤ ENNReal.ofReal (v - u) := by
-  refine Metric.ediam_le fun x hx y hy => ?_
-  rw [edist_dist, Real.dist_eq]
-  refine ENNReal.ofReal_le_ofReal ?_
-  rw [abs_le]
-  constructor <;> linarith [hx.1, hx.2, hy.1, hy.2]
-
-lemma hausdorffMeasure_cantorSet_eq_zero {r d : ℝ} (hr0 : 0 < r) (hr1 : r < 1) (hd0 : 0 < d)
-    (hdim : 2 * r ^ d < 1) :
-    Measure.hausdorffMeasure d (cantorSet r) = 0 := by
-  let p : ∀ n : ℕ, (Fin n → Bool) → ℝ :=
-    fun n w => ∑ i : Fin n, (if w i then 1 - r else 0) * r ^ (i : ℕ)
-  let t : ∀ n : ℕ, (Fin n → Bool) → Set ℝ :=
-    fun n w => Set.Icc (p n w) (p n w + r ^ n)
-  let rad : ℕ → ℝ≥0∞ := fun n => ENNReal.ofReal (r ^ n)
-  have hrad : Tendsto rad atTop (𝓝 0) := by
-    have h1 : Tendsto (fun n : ℕ => r ^ n) atTop (𝓝 0) :=
-      tendsto_pow_atTop_nhds_zero_of_lt_one hr0.le hr1
-    simpa [rad, Function.comp_def, ENNReal.ofReal_zero] using
-      (ENNReal.continuous_ofReal.tendsto 0).comp h1
-  have ht : ∀ᶠ n in atTop, ∀ w : Fin n → Bool, Metric.ediam (t n w) ≤ rad n := by
-    refine Eventually.of_forall fun n w => ?_
-    have h := ediam_Icc_le (p n w) (p n w + r ^ n)
-    simp only [add_sub_cancel_left] at h
-    exact h
-  have hst : ∀ᶠ n in atTop, cantorSet r ⊆ ⋃ w : Fin n → Bool, t n w := by
-    refine Eventually.of_forall fun n x hx => ?_
-    rcases hx with ⟨b, rfl⟩
-    refine Set.mem_iUnion.mpr ⟨fun i : Fin n => b i, ?_⟩
-    rw [cantorMap_eq_sum_add_tail hr0.le hr1 b n]
-    have hpeq : p n (fun i : Fin n => b i) = ∑ i ∈ Finset.range n, cantorTerm r b i := by
-      simpa [p, cantorTerm] using Fin.sum_univ_eq_sum_range (fun i => cantorTerm r b i) n
-    change _ ∈ Set.Icc (p n (fun i : Fin n => b i)) (p n (fun i : Fin n => b i) + r ^ n)
-    rw [hpeq]
-    exact ⟨by linarith [cantorMap_tail_nonneg hr0.le hr1 b n],
-      by linarith [cantorMap_tail_le hr0.le hr1 b n]⟩
-  have hbound := Measure.hausdorffMeasure_le_liminf_sum d (cantorSet r) rad hrad t ht hst
-  have hsum_le : ∀ n : ℕ,
-      (∑ w : Fin n → Bool, Metric.ediam (t n w) ^ d) ≤ ENNReal.ofReal ((2 * r ^ d) ^ n) := by
-    intro n
-    have hterm : ∀ w : Fin n → Bool,
-        Metric.ediam (t n w) ^ d ≤ ENNReal.ofReal ((r ^ d) ^ n) := by
-      intro w
-      have h1 : Metric.ediam (t n w) ≤ ENNReal.ofReal (r ^ n) := by
-        have h := ediam_Icc_le (p n w) (p n w + r ^ n)
-        simp only [add_sub_cancel_left] at h
-        exact h
-      calc
-        Metric.ediam (t n w) ^ d ≤ (ENNReal.ofReal (r ^ n)) ^ d :=
-          ENNReal.rpow_le_rpow h1 hd0.le
-        _ = ENNReal.ofReal ((r ^ n) ^ d) := ENNReal.ofReal_rpow_of_pos (pow_pos hr0 n)
-        _ = ENNReal.ofReal ((r ^ d) ^ n) := by
-          congr 1
-          rw [← Real.rpow_natCast r n, ← Real.rpow_mul hr0.le, mul_comm,
-            Real.rpow_mul hr0.le, Real.rpow_natCast]
-    calc
-      (∑ w : Fin n → Bool, Metric.ediam (t n w) ^ d)
-          ≤ ∑ _w : Fin n → Bool, ENNReal.ofReal ((r ^ d) ^ n) :=
-        Finset.sum_le_sum fun w _ => hterm w
-      _ = (Fintype.card (Fin n → Bool) : ℝ≥0∞) * ENNReal.ofReal ((r ^ d) ^ n) := by
-        simp [Finset.sum_const, nsmul_eq_mul]
-      _ = ENNReal.ofReal ((2 : ℝ) ^ n) * ENNReal.ofReal ((r ^ d) ^ n) := by
-        simp [Fintype.card_bool, Fintype.card_fin]
-      _ = ENNReal.ofReal ((2 * r ^ d) ^ n) := by
-        rw [← ENNReal.ofReal_mul (by positivity), ← mul_pow]
-  have htend0 : Tendsto (fun n : ℕ => ENNReal.ofReal ((2 * r ^ d) ^ n)) atTop (𝓝 0) := by
-    have h0 : 0 ≤ 2 * r ^ d := by positivity
-    have h1 : Tendsto (fun n : ℕ => (2 * r ^ d) ^ n) atTop (𝓝 0) :=
-      tendsto_pow_atTop_nhds_zero_of_lt_one h0 hdim
-    simpa [Function.comp_def, ENNReal.ofReal_zero] using
-      (ENNReal.continuous_ofReal.tendsto 0).comp h1
-  have hlim0 : liminf (fun n => ∑ w : Fin n → Bool, Metric.ediam (t n w) ^ d) atTop = 0 := by
-    refine le_antisymm ?_ bot_le
-    calc
-      liminf (fun n => ∑ w : Fin n → Bool, Metric.ediam (t n w) ^ d) atTop
-          ≤ liminf (fun n => ENNReal.ofReal ((2 * r ^ d) ^ n)) atTop :=
-        liminf_le_liminf (Eventually.of_forall hsum_le)
-      _ = 0 := htend0.liminf_eq
-  exact le_antisymm (hbound.trans hlim0.le) bot_le
-
-open Classical in
-noncomputable def cantorProj (x : ℝ) : ℝ :=
-  if h : x ∈ cantorSet (1 / 3) then cantorMap (1 / 2) h.choose else 0
-
-lemma cantorProj_cantorMap (b : ℕ → Bool) :
-    cantorProj (cantorMap (1 / 3) b) = cantorMap (1 / 2) b := by
-  have hmem : cantorMap (1 / 3) b ∈ cantorSet (1 / 3) := ⟨b, rfl⟩
-  simp only [cantorProj, hmem, ↓reduceDIte]
-  have hinj := cantorMap_injective (by norm_num : (0 : ℝ) < 1 / 3) (by norm_num : (1 / 3 : ℝ) < 1 / 2)
-  rw [hinj hmem.choose_spec]
-
-lemma holderOnWith_cantorProj :
-    HolderOnWith (2 : ℝ≥0) (1 / 2 : ℝ≥0) cantorProj (cantorSet (1 / 3)) := by
-  intro x hx y hy
-  rcases hx with ⟨b, rfl⟩
-  rcases hy with ⟨b', rfl⟩
-  rw [cantorProj_cantorMap, cantorProj_cantorMap]
-  by_cases hEq : b = b'
-  · subst hEq
-    simp
-  · obtain ⟨m, hpre, hdiff⟩ := exists_first_diff hEq
-    have hbound : dist (cantorMap (1 / 2) b) (cantorMap (1 / 2) b') ≤
-        2 * (dist (cantorMap (1 / 3) b) (cantorMap (1 / 3) b')) ^ ((1 / 2 : ℝ≥0) : ℝ) := by
-      have hdist_le : ∀ {u v : ℕ → Bool}, (∀ i < m, u i = v i) → u m = false → v m = true →
-          |cantorMap (1 / 2) v - cantorMap (1 / 2) u| ≤
-            2 * |cantorMap (1 / 3) v - cantorMap (1 / 3) u| ^ (1 / 2 : ℝ) := by
-        intro u v hp hu hv
-        have ⟨hlo2, hhi2⟩ := cantorMap_diff_bounds (by norm_num : (0 : ℝ) ≤ 1 / 2)
-          (by norm_num : (1 / 2 : ℝ) < 1) hp hu hv
-        have ⟨hlo3, _⟩ := cantorMap_diff_bounds (by norm_num : (0 : ℝ) ≤ 1 / 3)
-          (by norm_num : (1 / 3 : ℝ) < 1) hp hu hv
-        have habs2 : |cantorMap (1 / 2) v - cantorMap (1 / 2) u| ≤ (1 / 2 : ℝ) ^ m := by
-          rw [abs_of_nonneg (by linarith)]
-          exact hhi2
-        have h3pos : (0 : ℝ) ≤ (1 / 3 : ℝ) * (1 / 3 : ℝ) ^ m := by positivity
-        have habs3 : (1 / 3 : ℝ) * (1 / 3 : ℝ) ^ m ≤ |cantorMap (1 / 3) v - cantorMap (1 / 3) u| := by
-          rw [abs_of_nonneg (by linarith)]
-          linarith
-        have hsq : ((1 / 2 : ℝ) ^ m) ^ 2 ≤ 4 * |cantorMap (1 / 3) v - cantorMap (1 / 3) u| := by
-          have hpow : ((1 / 2 : ℝ) ^ m) ^ 2 = (1 / 4 : ℝ) ^ m := by
-            rw [← pow_mul, mul_comm, pow_mul]
-            norm_num
-          have hpow_le : (1 / 4 : ℝ) ^ m ≤ (1 / 3 : ℝ) ^ m :=
-            pow_le_pow_left₀ (by norm_num) (by norm_num) m
-          calc
-            ((1 / 2 : ℝ) ^ m) ^ 2 = (1 / 4 : ℝ) ^ m := hpow
-            _ ≤ (1 / 3 : ℝ) ^ m := hpow_le
-            _ ≤ 4 * ((1 / 3 : ℝ) * (1 / 3 : ℝ) ^ m) := by nlinarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 3) m]
-            _ ≤ 4 * |cantorMap (1 / 3) v - cantorMap (1 / 3) u| := by linarith
-        have hsqrt : (1 / 2 : ℝ) ^ m ≤ 2 * |cantorMap (1 / 3) v - cantorMap (1 / 3) u| ^ (1 / 2 : ℝ) := by
-          rw [← Real.sqrt_eq_rpow]
-          have hle_sqrt := Real.sqrt_le_sqrt hsq
-          rw [Real.sqrt_sq (by positivity), Real.sqrt_mul (by norm_num)] at hle_sqrt
-          have hsqrt4 : Real.sqrt 4 = 2 := by norm_num
-          rwa [hsqrt4] at hle_sqrt
-        exact habs2.trans hsqrt
-      rw [Real.dist_eq, Real.dist_eq]
-      have hhalf_coe : ((1 / 2 : ℝ≥0) : ℝ) = 1 / 2 := by norm_num
-      rw [hhalf_coe]
-      cases hbm : b m <;> cases hb'm : b' m
-      · exact False.elim (hdiff (by rw [hbm, hb'm]))
-      · rw [abs_sub_comm (cantorMap (1 / 2) b), abs_sub_comm (cantorMap (1 / 3) b)]
-        exact hdist_le hpre hbm hb'm
-      · exact hdist_le (fun i hi => (hpre i hi).symm) hb'm hbm
-      · exact False.elim (hdiff (by rw [hbm, hb'm]))
-    rw [edist_dist, edist_dist]
-    have hcoe : ((2 : ℝ≥0) : ℝ≥0∞) = ENNReal.ofReal 2 := by norm_num
-    have hhalf_nn : (0 : ℝ) ≤ ((1 / 2 : ℝ≥0) : ℝ) := NNReal.coe_nonneg _
-    rw [hcoe, ENNReal.ofReal_rpow_of_nonneg dist_nonneg hhalf_nn,
-      ← ENNReal.ofReal_mul (by norm_num)]
-    exact ENNReal.ofReal_le_ofReal hbound
-
-lemma hausdorffMeasure_half_cantorSet_third_ne_zero :
-    Measure.hausdorffMeasure (1 / 2 : ℝ) (cantorSet (1 / 3)) ≠ 0 := by
-  have himg : Set.Icc (0 : ℝ) 1 ⊆ cantorProj '' cantorSet (1 / 3) := by
-    intro y hy
-    obtain ⟨b, rfl⟩ := Icc_subset_range_cantorMap_half hy
-    exact ⟨cantorMap (1 / 3) b, ⟨b, rfl⟩, cantorProj_cantorMap b⟩
-  have h1 : (1 : ℝ≥0∞) ≤ Measure.hausdorffMeasure 1 (cantorProj '' cantorSet (1 / 3)) := by
-    calc
-      (1 : ℝ≥0∞) = volume (Set.Icc (0 : ℝ) 1) := by simp [Real.volume_Icc]
-      _ = Measure.hausdorffMeasure 1 (Set.Icc (0 : ℝ) 1) := by rw [hausdorffMeasure_real]
-      _ ≤ Measure.hausdorffMeasure 1 (cantorProj '' cantorSet (1 / 3)) := measure_mono himg
-  have h2 := holderOnWith_cantorProj.hausdorffMeasure_image_le
-    (by norm_num : (0 : ℝ≥0) < 1 / 2) (by norm_num : (0 : ℝ) ≤ 1)
-  have h3 : (1 : ℝ≥0∞) ≤ ((2 : ℝ≥0) : ℝ≥0∞) ^ (1 : ℝ) *
-      Measure.hausdorffMeasure (1 / 2 : ℝ) (cantorSet (1 / 3)) := by
-    have := h1.trans h2
-    simpa using this
-  intro hzero
-  rw [hzero, mul_zero] at h3
-  exact one_ne_zero (le_antisymm h3 bot_le)
-
-/-! ### Section 2: Devil's staircase `g` for `cantorSet (1 / 9)` -/
-
-noncomputable def g (x : ℝ) : ℝ :=
-  if x < 0 then 0 else sSup (cantorMap (1 / 2) '' { b | cantorMap (1 / 9) b ≤ x })
-
-lemma g_set_nonempty {x : ℝ} (hx : 0 ≤ x) :
-    (cantorMap (1 / 2) '' { b | cantorMap (1 / 9) b ≤ x }).Nonempty :=
-  ⟨cantorMap (1 / 2) (fun _ => false), fun _ => false, by simpa [cantorMap_false] using hx, rfl⟩
-
-lemma g_set_bddAbove (x : ℝ) :
-    BddAbove (cantorMap (1 / 2) '' { b | cantorMap (1 / 9) b ≤ x }) := by
-  refine ⟨1, ?_⟩
-  rintro _ ⟨b, _, rfl⟩
-  exact cantorMap_le_one (by norm_num) (by norm_num) b
-
-lemma g_nonneg (x : ℝ) : 0 ≤ g x := by
-  unfold g
-  split_ifs with h
-  · exact le_rfl
-  · push Not at h
-    refine le_csSup_of_le (g_set_bddAbove x) ?_ (le_refl 0)
-    exact ⟨fun _ => false, by simpa [cantorMap_false] using h, cantorMap_false⟩
-
-lemma g_le_one (x : ℝ) : g x ≤ 1 := by
-  unfold g
-  split_ifs with h
-  · norm_num
-  · push Not at h
-    refine csSup_le (g_set_nonempty h) ?_
-    rintro _ ⟨b, _, rfl⟩
-    exact cantorMap_le_one (by norm_num) (by norm_num) b
-
-lemma g_mono : Monotone g := by
-  intro x y hxy
-  unfold g
-  split_ifs with hx hy hy
-  · exact le_rfl
-  · push Not at hy
-    refine le_csSup_of_le (g_set_bddAbove y) ?_ (le_refl 0)
-    exact ⟨fun _ => false, by simpa [cantorMap_false] using hy, cantorMap_false⟩
-  · linarith
-  · push Not at hx hy
-    refine csSup_le_csSup (g_set_bddAbove y) (g_set_nonempty hx) ?_
-    refine Set.image_mono fun b hb => hb.trans hxy
-
-lemma g_cantorMap (b : ℕ → Bool) :
-    g (cantorMap (1 / 9) b) = cantorMap (1 / 2) b := by
-  have h0 : 0 ≤ cantorMap (1 / 9) b := cantorMap_nonneg (by norm_num) (by norm_num) b
-  unfold g
-  rw [if_neg (not_lt.mpr h0)]
-  refine le_antisymm ?_ ?_
-  · refine csSup_le (g_set_nonempty h0) ?_
-    rintro _ ⟨b', hb', rfl⟩
-    exact cantorMap_half_le_of_le (by norm_num) (by norm_num) hb'
-  · exact le_csSup (g_set_bddAbove _)
-      ⟨b, (le_rfl : cantorMap (1 / 9) b ≤ cantorMap (1 / 9) b), rfl⟩
-
-lemma g_zero : g 0 = 0 := by
-  simpa [cantorMap_false] using g_cantorMap (fun _ => false)
-
-lemma g_one : g 1 = 1 := by
-  have h9 : cantorMap (1 / 9) (fun _ => true) = 1 := cantorMap_true (by norm_num) (by norm_num)
-  have h2 : cantorMap (1 / 2) (fun _ => true) = 1 := cantorMap_true (by norm_num) (by norm_num)
-  have h := g_cantorMap (fun _ => true)
-  rw [h9, h2] at h
-  exact h
-
-lemma Icc_subset_range_g : Set.Icc (0 : ℝ) 1 ⊆ Set.range g := by
-  intro y hy
-  obtain ⟨b, rfl⟩ := Icc_subset_range_cantorMap_half hy
-  exact ⟨cantorMap (1 / 9) b, g_cantorMap b⟩
-
-lemma continuous_g : Continuous g := by
-  rw [continuous_iff_continuousAt]
-  intro x
-  rw [Metric.continuousAt_iff]
-  intro ε hε
-  have hup : ∃ δ₂ > 0, ∀ t, t < x + δ₂ → g t < g x + ε := by
-    by_cases htop : 1 < g x + ε
-    · exact ⟨1, one_pos, fun t _ => (g_le_one t).trans_lt htop⟩
-    · push Not at htop
-      have hmem : g x + ε / 2 ∈ Set.Icc (0 : ℝ) 1 := ⟨by linarith [g_nonneg x], by linarith⟩
-      obtain ⟨t₂, ht₂⟩ := Icc_subset_range_g hmem
-      have hxt₂ : x < t₂ := by
-        by_contra hle
-        push Not at hle
-        have := g_mono hle
-        linarith
-      refine ⟨t₂ - x, sub_pos.mpr hxt₂, fun t ht => ?_⟩
-      have hle : g t ≤ g t₂ := g_mono (by linarith)
-      linarith
-  have hlo : ∃ δ₁ > 0, ∀ t, x - δ₁ < t → g x - ε < g t := by
-    by_cases hbot : g x - ε < 0
-    · exact ⟨1, one_pos, fun t _ => hbot.trans_le (g_nonneg t)⟩
-    · push Not at hbot
-      have hmem : g x - ε / 2 ∈ Set.Icc (0 : ℝ) 1 := ⟨by linarith, by linarith [g_le_one x]⟩
-      obtain ⟨t₁, ht₁⟩ := Icc_subset_range_g hmem
-      have ht₁x : t₁ < x := by
-        by_contra hle
-        push Not at hle
-        have := g_mono hle
-        linarith
-      refine ⟨x - t₁, sub_pos.mpr ht₁x, fun t ht => ?_⟩
-      have hle : g t₁ ≤ g t := g_mono (by linarith)
-      linarith
-  rcases hlo with ⟨δ₁, hδ₁, hlo⟩
-  rcases hup with ⟨δ₂, hδ₂, hup⟩
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun t ht => ?_⟩
-  rw [Real.dist_eq] at ht ⊢
-  rw [abs_lt] at ht ⊢
-  constructor
-  · have := hlo t (by linarith [min_le_left δ₁ δ₂])
-    linarith
-  · have := hup t (by linarith [min_le_right δ₁ δ₂])
-    linarith
-
-lemma hasDerivAt_g_zero {x : ℝ} (hx0 : 0 < x) (hxC : x ∉ cantorSet (1 / 9)) :
-    HasDerivAt g 0 x := by
-  have hopen : IsOpen ((cantorSet (1 / 9))ᶜ ∩ Set.Ioi 0) :=
-    (isClosed_cantorSet (by norm_num) (by norm_num)).isOpen_compl.inter isOpen_Ioi
-  obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.mp hopen x ⟨hxC, hx0⟩
-  have hconst : g =ᶠ[𝓝 x] fun _ => g x := by
-    filter_upwards [Metric.ball_mem_nhds x hδ] with y hy
-    have hysub := hball hy
-    have hy0 : 0 < y := hysub.2
-    unfold g
-    rw [if_neg (not_lt.mpr hy0.le), if_neg (not_lt.mpr hx0.le)]
-    congr 2
-    ext b
-    change cantorMap (1 / 9) b ≤ y ↔ cantorMap (1 / 9) b ≤ x
-    constructor <;> intro hb
-    · by_contra hgt
-      have hgt' : x < cantorMap (1 / 9) b := not_le.mp hgt
-      have hdist : dist (cantorMap (1 / 9) b) x < δ := by
-        rw [Real.dist_eq, abs_lt]
-        have hyb := Metric.mem_ball.mp hy
-        rw [Real.dist_eq, abs_lt] at hyb
-        constructor <;> linarith
-      exact (hball hdist).1 ⟨b, rfl⟩
-    · by_contra hgt
-      have hgt' : y < cantorMap (1 / 9) b := not_le.mp hgt
-      have hdist : dist (cantorMap (1 / 9) b) x < δ := by
-        rw [Real.dist_eq, abs_lt]
-        have hyb := Metric.mem_ball.mp hy
-        rw [Real.dist_eq, abs_lt] at hyb
-        constructor <;> linarith
-      exact (hball hdist).1 ⟨b, rfl⟩
-  exact (hasDerivAt_const x (g x)).congr_of_eventuallyEq hconst
-
-/-! ### Section 3: Piecewise rescaling `gapFn a b` on an open interval `(a, b)` -/
-
-noncomputable def gapN (a b : ℝ) : ℕ :=
-  Nat.ceil (2 / (b - a)) + 1
-
-noncomputable def gapPt (a b : ℝ) (r : ℕ) : ℝ :=
-  ((b - a) * (gapN a b : ℝ)) / (2 * ((gapN a b : ℝ) + (r : ℝ)))
-
-noncomputable def subFn (u v x : ℝ) : ℝ :=
-  u + (v - u) * g ((x - u) / (v - u))
-
-noncomputable def gapIdx (a b t : ℝ) : ℕ :=
-  Nat.floor (((b - a) * (gapN a b : ℝ)) / (2 * t) - (gapN a b : ℝ))
-
-noncomputable def gapFn (a b x : ℝ) : ℝ :=
-  if x ≤ (a + b) / 2 then
-    let r := gapIdx a b (x - a)
-    subFn (a + gapPt a b (r + 1)) (a + gapPt a b r) x
-  else
-    let r := gapIdx a b (b - x)
-    subFn (b - gapPt a b r) (b - gapPt a b (r + 1)) x
-
-def badGap (a b : ℝ) : Set ℝ :=
-  {(a + b) / 2} ∪
-    ⋃ r : ℕ, {a + gapPt a b r, b - gapPt a b r} ∪
-      ((fun t => (a + gapPt a b (r + 1)) + (gapPt a b r - gapPt a b (r + 1)) * t) '' cantorSet (1 / 9)) ∪
-      ((fun t => (b - gapPt a b r) + (gapPt a b r - gapPt a b (r + 1)) * t) '' cantorSet (1 / 9))
-
-lemma gapN_pos (a b : ℝ) : (0 : ℝ) < (gapN a b : ℝ) := by
-  unfold gapN
-  positivity
-
-lemma two_le_len_mul_gapN {a b : ℝ} (hab : a < b) :
-    2 ≤ (b - a) * (gapN a b : ℝ) := by
-  have hL : 0 < b - a := sub_pos.mpr hab
-  have hceil : 2 / (b - a) ≤ (gapN a b : ℝ) := by
-    unfold gapN
-    push_cast
-    linarith [Nat.le_ceil (2 / (b - a))]
-  calc
-    (2 : ℝ) = (b - a) * (2 / (b - a)) := by field_simp [hL.ne']
-    _ ≤ (b - a) * (gapN a b : ℝ) := mul_le_mul_of_nonneg_left hceil hL.le
-
-lemma gapPt_pos {a b : ℝ} (hab : a < b) (r : ℕ) : 0 < gapPt a b r := by
-  unfold gapPt
-  have hL : 0 < b - a := sub_pos.mpr hab
-  have hN : (0 : ℝ) < (gapN a b : ℝ) := gapN_pos a b
-  positivity
-
-lemma gapPt_zero {a b : ℝ} : gapPt a b 0 = (b - a) / 2 := by
-  unfold gapPt
-  have hN : (gapN a b : ℝ) ≠ 0 := (gapN_pos a b).ne'
-  simp only [Nat.cast_zero, add_zero]
-  field_simp [hN]
-
-lemma gapPt_strictAnti {a b : ℝ} (hab : a < b) : StrictAnti (gapPt a b) := by
-  intro r s hrs
-  unfold gapPt
-  have hL : 0 < b - a := sub_pos.mpr hab
-  have hN : (0 : ℝ) < (gapN a b : ℝ) := gapN_pos a b
-  have hnum : 0 < (b - a) * (gapN a b : ℝ) := mul_pos hL hN
-  have hden1 : 0 < 2 * ((gapN a b : ℝ) + (r : ℝ)) := by positivity
-  have hden2 : 2 * ((gapN a b : ℝ) + (r : ℝ)) < 2 * ((gapN a b : ℝ) + (s : ℝ)) := by
-    have : (r : ℝ) < (s : ℝ) := Nat.cast_lt.mpr hrs
-    linarith
-  exact div_lt_div_of_pos_left hnum hden1 hden2
-
-lemma gapPt_diff_le_two_mul_sq {a b : ℝ} (hab : a < b) (r : ℕ) :
-    gapPt a b r - gapPt a b (r + 1) ≤ 2 * (gapPt a b (r + 1)) ^ 2 := by
-  unfold gapPt
-  have hL : 0 < b - a := sub_pos.mpr hab
-  have hN1 : (1 : ℝ) ≤ (gapN a b : ℝ) := by
-    unfold gapN
-    push_cast
-    linarith
-  have hN : (0 : ℝ) < (gapN a b : ℝ) := by linarith
-  have hLN : 2 ≤ (b - a) * (gapN a b : ℝ) := two_le_len_mul_gapN hab
-  have hd1 : 0 < (gapN a b : ℝ) + (r : ℝ) := by positivity
-  have hd2 : 0 < (gapN a b : ℝ) + ((r + 1 : ℕ) : ℝ) := by positivity
-  have hcast : ((r + 1 : ℕ) : ℝ) = (r : ℝ) + 1 := by push_cast; ring
-  rw [hcast] at hd2 ⊢
-  set M := (b - a) * (gapN a b : ℝ)
-  set D1 := (gapN a b : ℝ) + (r : ℝ)
-  have hD2 : 0 < D1 + 1 := by linarith
-  have h1 : M / (2 * D1) - M / (2 * (D1 + 1)) = M / (2 * D1 * (D1 + 1)) := by
-    field_simp [hd1.ne', hD2.ne']
+private lemma cantor_null {c d : ℝ} (hc : 0 < c) (hc' : c < 1) (hd : 0 ≤ d)
+    (h : 2 * c ^ d < 1) : (Measure.hausdorffMeasure d) (cantor c) = 0 := by
+  have hr (a : ℝ) (ha : 0 < a) (ha' : a < 1) :
+      Tendsto (fun n : ℕ => ENNReal.ofReal (a ^ n)) atTop (𝓝 0) := by
+    simpa [Function.comp_def] using (ENNReal.continuous_ofReal.tendsto 0).comp
+      (tendsto_pow_atTop_nhds_zero_of_lt_one ha.le ha')
+  have hdiam (n : ℕ) (w : Fin n → Bool) : ediam (cell c n w) = ENNReal.ofReal (c ^ n) := by
+    rw [cell, Real.ediam_Icc]
+    congr 1
     ring
-  have h2 : 2 * (M / (2 * (D1 + 1))) ^ 2 = M ^ 2 / (2 * (D1 + 1) ^ 2) := by
-    field_simp [hD2.ne']
-  rw [show (gapN a b : ℝ) + ((r : ℝ) + 1) = D1 + 1 by ring]
-  rw [h1, h2, div_le_div_iff₀ (by positivity) (by positivity)]
-  have hr0 : (0 : ℝ) ≤ (r : ℝ) := Nat.cast_nonneg r
-  have hD1 : 1 ≤ D1 := by linarith
-  have hstep : D1 + 1 ≤ M * D1 := by nlinarith
-  have hpos : 0 ≤ 2 * M * (D1 + 1) := by positivity
-  nlinarith [mul_le_mul_of_nonneg_left hstep hpos]
-
-lemma gapIdx_spec {a b t : ℝ} (hab : a < b) (ht0 : 0 < t) (ht1 : t ≤ (b - a) / 2) :
-    gapPt a b (gapIdx a b t + 1) < t ∧ t ≤ gapPt a b (gapIdx a b t) := by
-  have hL : 0 < b - a := sub_pos.mpr hab
-  have hN : (0 : ℝ) < (gapN a b : ℝ) := gapN_pos a b
-  have hnonneg : 0 ≤ ((b - a) * (gapN a b : ℝ)) / (2 * t) - (gapN a b : ℝ) := by
-    rw [sub_nonneg, le_div_iff₀ (by positivity)]
-    nlinarith
-  have hfl1 : (gapIdx a b t : ℝ) ≤ ((b - a) * (gapN a b : ℝ)) / (2 * t) - (gapN a b : ℝ) :=
-    Nat.floor_le hnonneg
-  have hfl2 : ((b - a) * (gapN a b : ℝ)) / (2 * t) - (gapN a b : ℝ) < (gapIdx a b t : ℝ) + 1 :=
-    Nat.lt_floor_add_one _
-  constructor
-  · unfold gapPt
-    have hden : 0 < 2 * ((gapN a b : ℝ) + ((gapIdx a b t + 1 : ℕ) : ℝ)) := by positivity
-    rw [div_lt_iff₀ hden]
-    have hlt : ((b - a) * (gapN a b : ℝ)) / (2 * t) <
-        (gapN a b : ℝ) + ((gapIdx a b t + 1 : ℕ) : ℝ) := by
-      push_cast; linarith
-    rw [div_lt_iff₀ (by positivity)] at hlt
-    linarith
-  · unfold gapPt
-    have hden : 0 < 2 * ((gapN a b : ℝ) + (gapIdx a b t : ℝ)) := by positivity
-    rw [le_div_iff₀ hden]
-    have hle : (gapN a b : ℝ) + (gapIdx a b t : ℝ) ≤ ((b - a) * (gapN a b : ℝ)) / (2 * t) := by
-      linarith
-    rw [le_div_iff₀ (by positivity)] at hle
-    linarith
-
-lemma gapIdx_eq_of_mem {a b t : ℝ} (hab : a < b) (r : ℕ)
-    (hlo : gapPt a b (r + 1) < t) (hhi : t ≤ gapPt a b r) :
-    gapIdx a b t = r := by
-  have ht0 : 0 < t := (gapPt_pos hab (r + 1)).trans hlo
-  have ht1 : t ≤ (b - a) / 2 := by
-    calc
-      t ≤ gapPt a b r := hhi
-      _ ≤ gapPt a b 0 := (gapPt_strictAnti hab).antitone (Nat.zero_le r)
-      _ = (b - a) / 2 := gapPt_zero
-  have ⟨h1, h2⟩ := gapIdx_spec hab ht0 ht1
-  by_contra hne
-  rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
-  · have hle : gapIdx a b t + 1 ≤ r := hlt
-    have := (gapPt_strictAnti hab).antitone hle
-    linarith
-  · have hle : r + 1 ≤ gapIdx a b t := hgt
-    have := (gapPt_strictAnti hab).antitone hle
-    linarith
-
-lemma subFn_left (u v : ℝ) : subFn u v u = u := by
-  unfold subFn
-  simp [g_zero]
-
-lemma subFn_right {u v : ℝ} (huv : u < v) : subFn u v v = v := by
-  unfold subFn
-  have hne : v - u ≠ 0 := sub_ne_zero.mpr huv.ne'
-  rw [div_self hne, g_one]
-  ring
-
-lemma subFn_sub_self_le {u v x : ℝ} (huv : u < v) (hux : u ≤ x) (hxv : x ≤ v) :
-    |subFn u v x - x| ≤ v - u := by
-  unfold subFn
-  have h0 : 0 ≤ g ((x - u) / (v - u)) := g_nonneg _
-  have h1 : g ((x - u) / (v - u)) ≤ 1 := g_le_one _
-  have hvu : 0 < v - u := sub_pos.mpr huv
-  rw [abs_le]
-  constructor <;> nlinarith
-
-lemma continuous_subFn {u v : ℝ} : Continuous (subFn u v) := by
-  unfold subFn
-  exact continuous_const.add (continuous_const.mul
-    (continuous_g.comp ((continuous_id.sub continuous_const).div_const _)))
-
-lemma hasDerivAt_subFn_zero {u v x : ℝ} (huv : u < v) (hux : u < x)
-    (hnot : (x - u) / (v - u) ∉ cantorSet (1 / 9)) :
-    HasDerivAt (subFn u v) 0 x := by
-  have hvu : 0 < v - u := sub_pos.mpr huv
-  have ht0 : 0 < (x - u) / (v - u) := div_pos (sub_pos.mpr hux) hvu
-  have hg : HasDerivAt g 0 ((x - u) / (v - u)) := hasDerivAt_g_zero ht0 hnot
-  have hlin : HasDerivAt (fun y : ℝ => (y - u) / (v - u)) (1 / (v - u)) x :=
-    ((hasDerivAt_id x).sub_const u).div_const (v - u)
-  have hcomp : HasDerivAt (g ∘ fun y : ℝ => (y - u) / (v - u)) (0 * (1 / (v - u))) x :=
-    HasDerivAt.comp x hg hlin
-  have hmul : HasDerivAt (fun y : ℝ => u + (v - u) * g ((y - u) / (v - u)))
-      ((v - u) * (0 * (1 / (v - u)))) x :=
-    (hcomp.const_mul (v - u)).const_add u
-  have hzero : (v - u) * (0 * (1 / (v - u))) = 0 := by ring
-  rw [hzero] at hmul
-  exact hmul
-
-lemma gapFn_sub_self_le {a b x : ℝ} (hab : a < b) (hx : x ∈ Set.Ioo a b) :
-    |gapFn a b x - x| ≤ 2 * (min (x - a) (b - x)) ^ 2 := by
-  unfold gapFn
-  split_ifs with hmid
-  · have hmin : min (x - a) (b - x) = x - a := min_eq_left (by linarith)
-    rw [hmin]
-    have ht0 : 0 < x - a := sub_pos.mpr hx.1
-    have ht1 : x - a ≤ (b - a) / 2 := by linarith
-    set r := gapIdx a b (x - a) with hr_def
-    have ⟨hlo, hhi⟩ := gapIdx_spec hab ht0 ht1
-    rw [← hr_def] at hlo hhi
-    have huv : a + gapPt a b (r + 1) < a + gapPt a b r := by
-      linarith [gapPt_strictAnti hab (Nat.lt_succ_self r)]
-    have h1 := subFn_sub_self_le (x := x) huv (by linarith) (by linarith)
-    have h2 := gapPt_diff_le_two_mul_sq hab r
-    have h3 : (gapPt a b (r + 1)) ^ 2 ≤ (x - a) ^ 2 :=
-      pow_le_pow_left₀ (gapPt_pos hab (r + 1)).le hlo.le 2
-    linarith
-  · push Not at hmid
-    have hmin : min (x - a) (b - x) = b - x := min_eq_right (by linarith)
-    rw [hmin]
-    have ht0 : 0 < b - x := sub_pos.mpr hx.2
-    have ht1 : b - x ≤ (b - a) / 2 := by linarith
-    set r := gapIdx a b (b - x) with hr_def
-    have ⟨hlo, hhi⟩ := gapIdx_spec hab ht0 ht1
-    rw [← hr_def] at hlo hhi
-    have huv : b - gapPt a b r < b - gapPt a b (r + 1) := by
-      linarith [gapPt_strictAnti hab (Nat.lt_succ_self r)]
-    have h1 := subFn_sub_self_le (x := x) huv (by linarith) (by linarith)
-    have h2 := gapPt_diff_le_two_mul_sq hab r
-    have h3 : (gapPt a b (r + 1)) ^ 2 ≤ (b - x) ^ 2 :=
-      pow_le_pow_left₀ (gapPt_pos hab (r + 1)).le hlo.le 2
-    linarith
-
-lemma gapFn_eq_left {a b x : ℝ} (hab : a < b) (r : ℕ)
-    (hlo : a + gapPt a b (r + 1) < x) (hhi : x ≤ a + gapPt a b r) :
-    gapFn a b x = subFn (a + gapPt a b (r + 1)) (a + gapPt a b r) x := by
-  have hmid : x ≤ (a + b) / 2 := by
-    have h0 : gapPt a b r ≤ gapPt a b 0 := (gapPt_strictAnti hab).antitone (Nat.zero_le r)
-    rw [gapPt_zero] at h0
-    linarith
-  unfold gapFn
-  rw [if_pos hmid]
-  have hidx : gapIdx a b (x - a) = r := gapIdx_eq_of_mem hab r (by linarith) (by linarith)
-  simp [hidx]
-
-lemma gapFn_eq_right {a b x : ℝ} (hab : a < b) (r : ℕ)
-    (hlo : b - gapPt a b r ≤ x) (hhi : x < b - gapPt a b (r + 1))
-    (hgt : (a + b) / 2 < x) :
-    gapFn a b x = subFn (b - gapPt a b r) (b - gapPt a b (r + 1)) x := by
-  unfold gapFn
-  rw [if_neg (not_le.mpr hgt)]
-  have hidx : gapIdx a b (b - x) = r := gapIdx_eq_of_mem hab r (by linarith) (by linarith)
-  simp [hidx]
-
-lemma continuousOn_gapFn {a b : ℝ} (hab : a < b) :
-    ContinuousOn (gapFn a b) (Set.Ioo a b) := by
-  intro x hx
-  refine ContinuousAt.continuousWithinAt ?_
-  by_cases hmid : x < (a + b) / 2
-  · have ht0 : 0 < x - a := sub_pos.mpr hx.1
-    have ht1 : x - a ≤ (b - a) / 2 := by linarith
-    set r := gapIdx a b (x - a) with hr_def
-    have ⟨hlo, hhi⟩ := gapIdx_spec hab ht0 ht1
-    rw [← hr_def] at hlo hhi
-    rcases lt_or_eq_of_le hhi with hlt | heq
-    · have hev : gapFn a b =ᶠ[𝓝 x] subFn (a + gapPt a b (r + 1)) (a + gapPt a b r) := by
-        filter_upwards [Ioo_mem_nhds (by linarith : a + gapPt a b (r + 1) < x)
-          (by linarith : x < a + gapPt a b r)] with y hy
-        exact gapFn_eq_left hab r hy.1 hy.2.le
-      exact continuous_subFn.continuousAt.congr hev.symm
-    · have hrpos : 0 < r := by
-        by_contra hr0
-        have hr0' : r = 0 := Nat.eq_zero_of_not_pos hr0
-        rw [hr0', gapPt_zero] at heq
-        linarith
-      obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hrpos.ne'
-      have hxval : x = a + gapPt a b (k + 1) := by rw [hk] at heq; linarith
-      have hlt_k : a + gapPt a b (k + 1) < a + gapPt a b k := by
-        linarith [gapPt_strictAnti hab (Nat.lt_succ_self k)]
-      have hlt_k1 : a + gapPt a b (k + 2) < a + gapPt a b (k + 1) := by
-        linarith [gapPt_strictAnti hab (Nat.lt_succ_self (k + 1))]
-      have hleft : ContinuousWithinAt (gapFn a b) (Set.Iic x) x := by
-        have hsub : ContinuousWithinAt (subFn (a + gapPt a b (k + 2)) (a + gapPt a b (k + 1)))
-            (Set.Iic x) x := continuous_subFn.continuousWithinAt
-        refine hsub.congr_of_eventuallyEq ?_ ?_
-        · have hmem : Set.Ioc (a + gapPt a b (k + 2)) x ∈ 𝓝[≤] x :=
-            Ioc_mem_nhdsLE (hxval ▸ hlt_k1)
-          filter_upwards [hmem] with y hy
-          exact gapFn_eq_left hab (k + 1) hy.1 (hxval ▸ hy.2)
-        · exact gapFn_eq_left hab (k + 1) (hxval ▸ hlt_k1) (hxval ▸ le_rfl)
-      have hright : ContinuousWithinAt (gapFn a b) (Set.Ici x) x := by
-        have hsub : ContinuousWithinAt (subFn (a + gapPt a b (k + 1)) (a + gapPt a b k))
-            (Set.Ici x) x := continuous_subFn.continuousWithinAt
-        have hval : gapFn a b x = subFn (a + gapPt a b (k + 1)) (a + gapPt a b k) x := by
-          rw [gapFn_eq_left hab (k + 1) (hxval ▸ hlt_k1) (hxval ▸ le_rfl), hxval,
-            subFn_right hlt_k1, subFn_left]
-        refine hsub.congr_of_eventuallyEq ?_ hval
-        have hmem : Set.Ico x (a + gapPt a b k) ∈ 𝓝[≥] x := Ico_mem_nhdsGE (hxval ▸ hlt_k)
-        filter_upwards [hmem] with y hy
-        rcases eq_or_lt_of_le hy.1 with rfl | hxy
-        · exact hval
-        · exact gapFn_eq_left hab k (hxval ▸ hxy) hy.2.le
-      exact continuousAt_iff_continuous_left_right.mpr ⟨hleft, hright⟩
-  · push Not at hmid
-    rcases eq_or_lt_of_le hmid with hxmid | hgt
-    · have hxval : x = (a + b) / 2 := hxmid.symm
-      have h0l : a + gapPt a b 0 = (a + b) / 2 := by rw [gapPt_zero]; ring
-      have h0r : b - gapPt a b 0 = (a + b) / 2 := by rw [gapPt_zero]; ring
-      have hlt_l : a + gapPt a b 1 < a + gapPt a b 0 := by
-        linarith [gapPt_strictAnti hab zero_lt_one]
-      have hlt_r : b - gapPt a b 0 < b - gapPt a b 1 := by
-        linarith [gapPt_strictAnti hab zero_lt_one]
-      have hleft : ContinuousWithinAt (gapFn a b) (Set.Iic x) x := by
-        have hsub : ContinuousWithinAt (subFn (a + gapPt a b 1) (a + gapPt a b 0))
-            (Set.Iic x) x := continuous_subFn.continuousWithinAt
-        refine hsub.congr_of_eventuallyEq ?_ ?_
-        · have hmem : Set.Ioc (a + gapPt a b 1) x ∈ 𝓝[≤] x :=
-            Ioc_mem_nhdsLE (by linarith)
-          filter_upwards [hmem] with y hy
-          exact gapFn_eq_left hab 0 hy.1 (by linarith [hy.2])
-        · exact gapFn_eq_left hab 0 (by linarith) (by linarith)
-      have hright : ContinuousWithinAt (gapFn a b) (Set.Ici x) x := by
-        have hsub : ContinuousWithinAt (subFn (b - gapPt a b 0) (b - gapPt a b 1))
-            (Set.Ici x) x := continuous_subFn.continuousWithinAt
-        have hval : gapFn a b x = subFn (b - gapPt a b 0) (b - gapPt a b 1) x := by
-          rw [gapFn_eq_left hab 0 (by linarith) (by linarith), hxval, ← h0l, subFn_right hlt_l,
-            h0l, ← h0r, subFn_left]
-        refine hsub.congr_of_eventuallyEq ?_ hval
-        have hmem : Set.Ico x (b - gapPt a b 1) ∈ 𝓝[≥] x := Ico_mem_nhdsGE (by linarith)
-        filter_upwards [hmem] with y hy
-        rcases eq_or_lt_of_le hy.1 with rfl | hxy
-        · exact hval
-        · exact gapFn_eq_right hab 0 (by linarith) hy.2 (by linarith)
-      exact continuousAt_iff_continuous_left_right.mpr ⟨hleft, hright⟩
-    · have ht0 : 0 < b - x := sub_pos.mpr hx.2
-      have ht1 : b - x ≤ (b - a) / 2 := by linarith
-      set r := gapIdx a b (b - x) with hr_def
-      have ⟨hlo, hhi⟩ := gapIdx_spec hab ht0 ht1
-      rw [← hr_def] at hlo hhi
-      rcases lt_or_eq_of_le hhi with hlt | heq
-      · have hev : gapFn a b =ᶠ[𝓝 x] subFn (b - gapPt a b r) (b - gapPt a b (r + 1)) := by
-          have h1 : max ((a + b) / 2) (b - gapPt a b r) < x := max_lt hgt (by linarith)
-          filter_upwards [Ioo_mem_nhds h1 (by linarith : x < b - gapPt a b (r + 1))] with y hy
-          exact gapFn_eq_right hab r ((le_max_right _ _).trans hy.1.le) hy.2
-            ((le_max_left _ _).trans_lt hy.1)
-        exact continuous_subFn.continuousAt.congr hev.symm
-      · have hrpos : 0 < r := by
-          by_contra hr0
-          have hr0' : r = 0 := Nat.eq_zero_of_not_pos hr0
-          rw [hr0', gapPt_zero] at heq
-          linarith
-        obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero hrpos.ne'
-        have hxval : x = b - gapPt a b (k + 1) := by rw [hk] at heq; linarith
-        have hlt_k : b - gapPt a b k < b - gapPt a b (k + 1) := by
-          linarith [gapPt_strictAnti hab (Nat.lt_succ_self k)]
-        have hlt_k1 : b - gapPt a b (k + 1) < b - gapPt a b (k + 2) := by
-          linarith [gapPt_strictAnti hab (Nat.lt_succ_self (k + 1))]
-        have hleft : ContinuousWithinAt (gapFn a b) (Set.Iic x) x := by
-          have hsub : ContinuousWithinAt (subFn (b - gapPt a b k) (b - gapPt a b (k + 1)))
-              (Set.Iic x) x := continuous_subFn.continuousWithinAt
-          have hval : gapFn a b x = subFn (b - gapPt a b k) (b - gapPt a b (k + 1)) x := by
-            rw [gapFn_eq_right hab (k + 1) (hxval ▸ le_rfl) (hxval ▸ hlt_k1) hgt, hxval,
-              subFn_left, subFn_right hlt_k]
-          refine hsub.congr_of_eventuallyEq ?_ hval
-          have h1 : max ((a + b) / 2) (b - gapPt a b k) < x := max_lt hgt (hxval ▸ hlt_k)
-          have hmem : Set.Ioc (max ((a + b) / 2) (b - gapPt a b k)) x ∈ 𝓝[≤] x :=
-            Ioc_mem_nhdsLE h1
-          filter_upwards [hmem] with y hy
-          rcases eq_or_lt_of_le hy.2 with rfl | hyx
-          · exact hval
-          · exact gapFn_eq_right hab k ((le_max_right _ _).trans hy.1.le) (hxval ▸ hyx)
-              ((le_max_left _ _).trans_lt hy.1)
-        have hright : ContinuousWithinAt (gapFn a b) (Set.Ici x) x := by
-          have hsub : ContinuousWithinAt (subFn (b - gapPt a b (k + 1)) (b - gapPt a b (k + 2)))
-              (Set.Ici x) x := continuous_subFn.continuousWithinAt
-          refine hsub.congr_of_eventuallyEq ?_ ?_
-          · have hmem : Set.Ico x (b - gapPt a b (k + 2)) ∈ 𝓝[≥] x :=
-              Ico_mem_nhdsGE (hxval ▸ hlt_k1)
-            filter_upwards [hmem] with y hy
-            exact gapFn_eq_right hab (k + 1) (hxval ▸ hy.1) hy.2 (hgt.trans_le hy.1)
-          · exact gapFn_eq_right hab (k + 1) (hxval ▸ le_rfl) (hxval ▸ hlt_k1) hgt
-        exact continuousAt_iff_continuous_left_right.mpr ⟨hleft, hright⟩
-
-lemma hasDerivAt_gapFn_zero {a b x : ℝ} (hab : a < b) (hx : x ∈ Set.Ioo a b)
-    (hnot : x ∉ badGap a b) :
-    HasDerivAt (gapFn a b) 0 x := by
-  have hne_mid : x ≠ (a + b) / 2 := fun h => hnot (Or.inl h)
-  have hnot_r : ∀ r : ℕ, x ∉ ({a + gapPt a b r, b - gapPt a b r} : Set ℝ) ∧
-      x ∉ (fun t => (a + gapPt a b (r + 1)) + (gapPt a b r - gapPt a b (r + 1)) * t) '' cantorSet (1 / 9) ∧
-      x ∉ (fun t => (b - gapPt a b r) + (gapPt a b r - gapPt a b (r + 1)) * t) '' cantorSet (1 / 9) := by
-    intro r
-    have hr : x ∉ (({a + gapPt a b r, b - gapPt a b r} : Set ℝ) ∪
-        ((fun t => (a + gapPt a b (r + 1)) + (gapPt a b r - gapPt a b (r + 1)) * t) '' cantorSet (1 / 9)) ∪
-        ((fun t => (b - gapPt a b r) + (gapPt a b r - gapPt a b (r + 1)) * t) '' cantorSet (1 / 9))) :=
-      fun h => hnot (Or.inr (Set.mem_iUnion.mpr ⟨r, h⟩))
-    exact ⟨fun h => hr (Or.inl (Or.inl h)),
-      fun h => hr (Or.inl (Or.inr h)),
-      fun h => hr (Or.inr h)⟩
-  rcases lt_or_gt_of_ne hne_mid with hlt | hgt
-  · have ht0 : 0 < x - a := sub_pos.mpr hx.1
-    have ht1 : x - a ≤ (b - a) / 2 := by linarith
-    set r := gapIdx a b (x - a) with hr_def
-    have ⟨hlo, hhi⟩ := gapIdx_spec hab ht0 ht1
-    rw [← hr_def] at hlo hhi
-    have hne_end : x ≠ a + gapPt a b r := fun h => (hnot_r r).1 (Or.inl h)
-    have hhi' : x < a + gapPt a b r := lt_of_le_of_ne (by linarith) hne_end
-    have hlo' : a + gapPt a b (r + 1) < x := by linarith
-    have huv : a + gapPt a b (r + 1) < a + gapPt a b r := hlo'.trans hhi'
-    have hev : gapFn a b =ᶠ[𝓝 x] subFn (a + gapPt a b (r + 1)) (a + gapPt a b r) := by
-      filter_upwards [Ioo_mem_nhds hlo' hhi'] with y hy
-      exact gapFn_eq_left hab r hy.1 hy.2.le
-    have hnotC : (x - (a + gapPt a b (r + 1))) /
-        ((a + gapPt a b r) - (a + gapPt a b (r + 1))) ∉ cantorSet (1 / 9) := by
-      intro hmem
-      apply (hnot_r r).2.1
-      refine ⟨(x - (a + gapPt a b (r + 1))) / ((a + gapPt a b r) - (a + gapPt a b (r + 1))), hmem, ?_⟩
-      have hdiff_ne : gapPt a b r - gapPt a b (r + 1) ≠ 0 := by linarith
-      have : (a + gapPt a b r) - (a + gapPt a b (r + 1)) = gapPt a b r - gapPt a b (r + 1) := by ring
-      rw [this]
-      field_simp [hdiff_ne]
-      ring
-    exact (hasDerivAt_subFn_zero huv hlo' hnotC).congr_of_eventuallyEq hev
-  · have ht0 : 0 < b - x := sub_pos.mpr hx.2
-    have ht1 : b - x ≤ (b - a) / 2 := by linarith
-    set r := gapIdx a b (b - x) with hr_def
-    have ⟨hlo, hhi⟩ := gapIdx_spec hab ht0 ht1
-    rw [← hr_def] at hlo hhi
-    have hne_end : x ≠ b - gapPt a b r := fun h => (hnot_r r).1 (Or.inr h)
-    have hlo' : b - gapPt a b r < x := lt_of_le_of_ne (by linarith) hne_end.symm
-    have hhi' : x < b - gapPt a b (r + 1) := by linarith
-    have huv : b - gapPt a b r < b - gapPt a b (r + 1) := hlo'.trans hhi'
-    have hev : gapFn a b =ᶠ[𝓝 x] subFn (b - gapPt a b r) (b - gapPt a b (r + 1)) := by
-      have h1 : max ((a + b) / 2) (b - gapPt a b r) < x := max_lt hgt hlo'
-      filter_upwards [Ioo_mem_nhds h1 hhi'] with y hy
-      exact gapFn_eq_right hab r ((le_max_right _ _).trans hy.1.le) hy.2
-        ((le_max_left _ _).trans_lt hy.1)
-    have hnotC : (x - (b - gapPt a b r)) /
-        ((b - gapPt a b (r + 1)) - (b - gapPt a b r)) ∉ cantorSet (1 / 9) := by
-      intro hmem
-      apply (hnot_r r).2.2
-      refine ⟨(x - (b - gapPt a b r)) / ((b - gapPt a b (r + 1)) - (b - gapPt a b r)), hmem, ?_⟩
-      have hdiff_ne : gapPt a b r - gapPt a b (r + 1) ≠ 0 := by linarith
-      have : (b - gapPt a b (r + 1)) - (b - gapPt a b r) = gapPt a b r - gapPt a b (r + 1) := by ring
-      rw [this]
-      field_simp [hdiff_ne]
-      ring
-    exact (hasDerivAt_subFn_zero huv hlo' hnotC).congr_of_eventuallyEq hev
-
-lemma hausdorffMeasure_affine_image_eq_zero {d : ℝ} (hd : 0 ≤ d) {s : Set ℝ}
-    (hs : Measure.hausdorffMeasure d s = 0) (u c : ℝ) :
-    Measure.hausdorffMeasure d ((fun t : ℝ => u + c * t) '' s) = 0 := by
-  have hlip : LipschitzWith ‖c‖₊ (fun t : ℝ => u + c * t) := by
-    refine LipschitzWith.of_dist_le_mul fun x y => ?_
-    simp [Real.dist_eq, ← mul_sub, abs_mul]
-  have hle := hlip.hausdorffMeasure_image_le hd s
-  rw [hs, mul_zero] at hle
-  exact le_antisymm hle bot_le
-
-lemma hausdorffMeasure_half_cantorSet_ninth_eq_zero :
-    Measure.hausdorffMeasure (1 / 2 : ℝ) (cantorSet (1 / 9)) = 0 := by
-  refine hausdorffMeasure_cantorSet_eq_zero (by norm_num) (by norm_num) (by norm_num) ?_
-  have hsqrt : (1 / 9 : ℝ) ^ (1 / 2 : ℝ) = 1 / 3 := by
-    rw [← Real.sqrt_eq_rpow]
-    norm_num
-  rw [hsqrt]
+  apply le_antisymm _ bot_le
+  refine (Measure.hausdorffMeasure_le_liminf_sum d (cantor c) _ (hr c hc hc') (cell c)
+    (.of_forall fun n w => (hdiam n w).le) (.of_forall fun n => iInter_subset _ n)).trans ?_
+  suffices hs : Tendsto (fun n : ℕ => ∑ w : Fin n → Bool, ediam (cell c n w) ^ d) atTop (𝓝 0) by
+    rw [hs.liminf_eq]
+    exact le_rfl
+  convert hr (2 * c ^ d) (by positivity) h using 1
+  ext n
+  simp only [hdiam, Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_fin,
+    Fintype.card_bool, nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
+  rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) hd, ← Real.rpow_natCast_mul (by positivity),
+    mul_comm (n : ℝ) d, Real.rpow_mul (by positivity), Real.rpow_natCast, mul_pow,
+    ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow (by positivity),
+    ENNReal.ofReal_pow (by positivity)]
   norm_num
 
-lemma hausdorffMeasure_half_badGap (a b : ℝ) :
-    Measure.hausdorffMeasure (1 / 2 : ℝ) (badGap a b) = 0 := by
-  have : NullSingletonClass (Measure.hausdorffMeasure (1 / 2 : ℝ) : Measure ℝ) :=
-    Measure.nullSingletonClass_hausdorff ℝ (by norm_num)
-  unfold badGap
-  refine measure_union_null (measure_singleton _) (measure_iUnion_null fun r => ?_)
-  refine measure_union_null (measure_union_null ?_ ?_) ?_
-  · have hpair : ({a + gapPt a b r, b - gapPt a b r} : Set ℝ) =
-        {a + gapPt a b r} ∪ {b - gapPt a b r} := by
-      ext z; simp [or_comm]
-    rw [hpair]
-    exact measure_union_null (measure_singleton _) (measure_singleton _)
-  · exact hausdorffMeasure_affine_image_eq_zero (by norm_num)
-      hausdorffMeasure_half_cantorSet_ninth_eq_zero _ _
-  · exact hausdorffMeasure_affine_image_eq_zero (by norm_num)
-      hausdorffMeasure_half_cantorSet_ninth_eq_zero _ _
+-- Start with the clipped identity and average its two rescaled copies.
+private noncomputable def approx (c : ℝ) : ℕ → ℝ → ℝ
+  | 0, x => max 0 (min 1 x)
+  | n+1, x => (approx c n (x / c) + approx c n ((x - (1 - c)) / c)) / 2
 
-/-! ### Section 4: The compact set `K`, complement `U`, and global function `F` -/
+private lemma approx_bounds {c : ℝ} (hc : 0 < c) (hc' : c ≤ 1) (n : ℕ) (x : ℝ) :
+    approx c n x ∈ Icc 0 1 ∧ (x ≤ 0 → approx c n x = 0) ∧
+      (1 ≤ x → approx c n x = 1) := by
+  induction n generalizing x with
+  | zero =>
+    refine ⟨⟨le_max_left .., max_le (by norm_num) (min_le_left ..)⟩, ?_, ?_⟩
+    · intro hx
+      simp [approx, min_eq_right (show x ≤ 1 by linarith), max_eq_left hx]
+    · intro hx
+      simp [approx, min_eq_left hx]
+  | succ n ih =>
+    have h₁ := ih (x / c)
+    have h₂ := ih ((x - (1 - c)) / c)
+    refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
+    · exact div_nonneg (add_nonneg h₁.1.1 h₂.1.1) (by norm_num)
+    · change (_ + _) / 2 ≤ (1 : ℝ)
+      linarith [h₁.1.2, h₂.1.2]
+    · intro hx
+      simp [approx, h₁.2.1 (div_nonpos_of_nonpos_of_nonneg hx hc.le),
+        h₂.2.1 (div_nonpos_of_nonpos_of_nonneg (by linarith) hc.le)]
+    · intro hx
+      norm_num [approx, h₁.2.2 ((le_div_iff₀ hc).2 (by linarith)),
+        h₂.2.2 ((le_div_iff₀ hc).2 (by linarith))]
 
-def K : Set ℝ :=
-  (fun t : ℝ => (1 / 4 : ℝ) + t / 2) '' cantorSet (1 / 3)
+private lemma approx_mono {c : ℝ} (hc : 0 < c) (n : ℕ) : Monotone (approx c n) := by
+  induction n with
+  | zero => exact fun _ _ h => max_le_max_left _ (min_le_min_left _ h)
+  | succ n ih =>
+    intro x y h
+    exact div_le_div_of_nonneg_right (add_le_add
+      (ih (div_le_div_of_nonneg_right h hc.le))
+      (ih (div_le_div_of_nonneg_right (sub_le_sub_right h _) hc.le))) (by norm_num)
 
-def U : Set ℝ :=
-  Set.Ioo (0 : ℝ) 1 \ K
+private lemma approx_cont (c : ℝ) (n : ℕ) : Continuous (approx c n) := by
+  induction n with
+  | zero => exact continuous_const.max (continuous_const.min continuous_id)
+  | succ n ih =>
+    exact ((ih.comp (continuous_id.div_const _)).add
+      (ih.comp ((continuous_id.sub continuous_const).div_const _))).div_const _
 
-lemma K_subset_Icc : K ⊆ Set.Icc (1 / 4 : ℝ) (3 / 4) := by
-  rintro _ ⟨_, ⟨b, rfl⟩, rfl⟩
-  have h0 := cantorMap_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 3) (by norm_num : (1 / 3 : ℝ) < 1) b
-  have h1 := cantorMap_le_one (by norm_num : (0 : ℝ) ≤ 1 / 3) (by norm_num : (1 / 3 : ℝ) < 1) b
-  exact ⟨by linarith, by linarith⟩
+private lemma approx_close {c : ℝ} (hc : 0 < c) (hc' : c ≤ 1/2) (n m : ℕ) (hm : n ≤ m)
+    (x : ℝ) : |approx c m x - approx c n x| ≤ (1/2 : ℝ) ^ n := by
+  induction n generalizing m x with
+  | zero =>
+    simp only [pow_zero, abs_le]
+    have h₁ := (approx_bounds hc (by linarith) m x).1
+    have h₂ := (approx_bounds hc (by linarith) 0 x).1
+    exact ⟨by linarith [h₁.1, h₂.2], by linarith [h₂.1, h₁.2]⟩
+  | succ n ih =>
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
+    simp only [approx, pow_succ]
+    rcases le_or_gt x (1 - c) with h | h
+    · have hs (k : ℕ) : approx c k ((x - (1 - c)) / c) = 0 :=
+        (approx_bounds hc (by linarith) k _).2.1
+          (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.2 h) hc.le)
+      rw [hs, hs, add_zero, add_zero, ← sub_div, abs_div]
+      norm_num
+      linarith [ih m (by omega) (x / c)]
+    · have hs (k : ℕ) : approx c k (x / c) = 1 :=
+        (approx_bounds hc (by linarith) k _).2.2 ((le_div_iff₀ hc).2 (by linarith))
+      rw [hs, hs, ← sub_div, add_sub_add_left_eq_sub, abs_div]
+      norm_num
+      linarith [ih m (by omega) ((x - (1 - c)) / c)]
 
-lemma K_subset_Ioo : K ⊆ Set.Ioo (0 : ℝ) 1 :=
-  K_subset_Icc.trans fun _ hx => ⟨by linarith [hx.1], by linarith [hx.2]⟩
+private theorem staircase_exists {c : ℝ} (hc : 0 < c) (hc' : c ≤ 1/2) :
+    ∃ S : ℝ → ℝ, Continuous S ∧ Monotone S ∧
+      (∀ x, S x ∈ Icc 0 1 ∧ (x ≤ 0 → S x = 0) ∧ (1 ≤ x → S x = 1)) ∧
+      (∀ x, S x = (S (x/c) + S ((x-(1-c))/c))/2) ∧
+      ∀ x, Tendsto (fun n => approx c n x) atTop (𝓝 (S x)) := by
+  have hsmall : Tendsto (fun n : ℕ => (1/2 : ℝ)^n) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  have hcau : UniformCauchySeqOn (approx c) atTop (univ : Set ℝ) := by
+    rw [Metric.uniformCauchySeqOn_iff]
+    intro ε hε
+    obtain ⟨N, hN⟩ := eventually_atTop.1 (hsmall (gt_mem_nhds hε))
+    refine ⟨N, fun n hn m hm x _ => ?_⟩
+    rw [Real.dist_eq]
+    rcases le_total n m with h | h
+    · rw [abs_sub_comm]
+      exact (approx_close hc hc' n m h x).trans_lt (hN n hn)
+    · exact (approx_close hc hc' m n h x).trans_lt (hN m hm)
+  have hpoint (x : ℝ) : ∃ y, Tendsto (fun n => approx c n x) atTop (𝓝 y) := by
+    apply cauchySeq_tendsto_of_complete
+    rw [Metric.cauchySeq_iff]
+    intro ε hε
+    obtain ⟨N, hN⟩ := eventually_atTop.1 (hsmall (gt_mem_nhds hε))
+    refine ⟨N, fun n hn m hm => ?_⟩
+    rw [Real.dist_eq]
+    rcases le_total n m with h | h
+    · rw [abs_sub_comm]
+      exact (approx_close hc hc' n m h x).trans_lt (hN n hn)
+    · exact (approx_close hc hc' m n h x).trans_lt (hN m hm)
+  choose S hS using hpoint
+  have hu := hcau.tendstoUniformlyOn_of_tendsto (f := S) (fun x _ => hS x)
+  refine ⟨S, continuousOn_univ.1 (hu.continuousOn (.of_forall fun n => (approx_cont c n).continuousOn)),
+    fun x y h => le_of_tendsto_of_tendsto (hS x) (hS y) (.of_forall fun n => approx_mono hc n h),
+    ?_, ?_, hS⟩
+  · intro x
+    refine ⟨isClosed_Icc.mem_of_tendsto (hS x) (.of_forall fun n =>
+      (approx_bounds hc (by linarith) n x).1), ?_, ?_⟩
+    · intro hx
+      exact tendsto_nhds_unique (hS x) (by
+        simp only [(approx_bounds hc (by linarith) _ x).2.1 hx, tendsto_const_nhds])
+    · intro hx
+      exact tendsto_nhds_unique (hS x) (by
+        simp only [(approx_bounds hc (by linarith) _ x).2.2 hx, tendsto_const_nhds])
+  · intro x
+    apply tendsto_nhds_unique ((hS x).comp (tendsto_add_atTop_nat 1))
+    exact ((hS (x/c)).add (hS ((x-(1-c))/c))).div_const 2
 
-lemma isClosed_K : IsClosed K := by
-  have hcomp : IsCompact K :=
-    (isCompact_cantorSet (by norm_num) (by norm_num)).image
-      (continuous_const.add (continuous_id.div_const 2))
-  exact hcomp.isClosed
 
-lemma isOpen_U : IsOpen U :=
-  isOpen_Ioo.sdiff isClosed_K
+private lemma staircase_locally_constant {c : ℝ} (hc : 0 < c)
+    {S : ℝ → ℝ}
+    (hb : ∀ x, S x ∈ Icc 0 1 ∧ (x ≤ 0 → S x = 0) ∧ (1 ≤ x → S x = 1))
+    (hs : ∀ x, S x = (S (x/c) + S ((x-(1-c))/c))/2)
+    {x : ℝ} (hx : x ∉ cantor c) : S =ᶠ[𝓝 x] fun _ => S x := by
+  simp only [cantor, mem_iInter, not_forall] at hx
+  obtain ⟨n, hn⟩ := hx
+  induction n generalizing x with
+  | zero =>
+    rw [level_zero] at hn
+    by_cases h : x < 0
+    · filter_upwards [Iio_mem_nhds h] with y hy
+      exact ((hb y).2.1 hy.le).trans ((hb x).2.1 h.le).symm
+    · have h' : 1 < x := lt_of_not_ge fun hh => hn ⟨le_of_not_gt h, hh⟩
+      filter_upwards [Ioi_mem_nhds h'] with y hy
+      exact ((hb y).2.2 hy.le).trans ((hb x).2.2 h'.le).symm
+  | succ n ih =>
+    have hn' (b : Bool) : (x - shift c b) / c ∉ level c n :=
+      fun h => hn ((level_succ hc n x).2 ⟨b, h⟩)
+    have h₀ := ih (by simpa [shift] using hn' false)
+    have h₁ := ih (by simpa [shift] using hn' true)
+    have h₀' := (continuous_id.div_const c).continuousAt.preimage_mem_nhds h₀
+    have h₁' := ((continuous_id.sub continuous_const).div_const c).continuousAt.preimage_mem_nhds h₁
+    filter_upwards [h₀', h₁'] with y hy₀ hy₁
+    change S (y/c) = S (x/c) at hy₀
+    change S ((y-(1-c))/c) = S ((x-(1-c))/c) at hy₁
+    exact (hs y).trans (by rw [hy₀, hy₁, ← hs x])
 
-lemma hausdorffMeasure_one_K_eq_zero :
-    Measure.hausdorffMeasure (1 : ℝ) K = 0 := by
-  have hc3 : Measure.hausdorffMeasure (1 : ℝ) (cantorSet (1 / 3)) = 0 :=
-    hausdorffMeasure_cantorSet_eq_zero (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-  have hK : K = (fun t : ℝ => (1 / 4 : ℝ) + (1 / 2) * t) '' cantorSet (1 / 3) := by
-    ext x
-    simp [K, div_eq_mul_inv, mul_comm]
-  rw [hK]
-  exact hausdorffMeasure_affine_image_eq_zero (by norm_num) hc3 (1 / 4) (1 / 2)
+-- For c = 1/4, dividing the vertical oscillation by two preserves the square-root bound.
+private lemma approx_holder (n : ℕ) {x y : ℝ} (hx : x ∈ level (1/4) n)
+    (hy : y ∈ level (1/4) n) :
+    |approx (1/4) n x - approx (1/4) n y| ≤ 2 * √|x-y| := by
+  induction n generalizing x y with
+  | zero =>
+    rw [level_zero] at hx hy
+    have h₁ : |x-y| ≤ 1 := abs_le.2 ⟨by linarith [hx.1, hy.2], by linarith [hx.2, hy.1]⟩
+    have h₂ : |x-y| ≤ √|x-y| := Real.le_sqrt_of_sq_le (by nlinarith [abs_nonneg (x-y)])
+    simpa [approx, min_eq_right hx.2, min_eq_right hy.2, max_eq_right hx.1, max_eq_right hy.1]
+      using h₂.trans (show √|x-y| ≤ 2 * √|x-y| by linarith [Real.sqrt_nonneg |x-y|])
+  | succ n ih =>
+    have hq : (0 : ℝ) < 1/4 := by norm_num
+    obtain ⟨a, ha⟩ := (level_succ hq n x).1 hx
+    obtain ⟨b, hb⟩ := (level_succ hq n y).1 hy
+    have hzero (z : ℝ) (hz : z ≤ 1/4) : approx (1/4) n ((z-(1-1/4))/(1/4)) = 0 :=
+      (approx_bounds hq (by norm_num) n _).2.1 (div_nonpos_of_nonpos_of_nonneg (by linarith) hq.le)
+    have hone (z : ℝ) (hz : 3/4 ≤ z) : approx (1/4) n (z/(1/4)) = 1 :=
+      (approx_bounds hq (by norm_num) n _).2.2 ((le_div_iff₀ hq).2 (by linarith))
+    have hl (z : ℝ) (hz : (z - shift (1/4) false) / (1/4) ∈ level (1/4) n) : z ≤ 1/4 := by
+      have h := (level_unit hq (by norm_num) n hz).2
+      have h' := (div_le_iff₀ hq).1 h
+      simpa [shift] using h'
+    have hr (z : ℝ) (hz : (z - shift (1/4) true) / (1/4) ∈ level (1/4) n) : 3/4 ≤ z := by
+      have h := (level_unit hq (by norm_num) n hz).1
+      have h' := (le_div_iff₀ hq).1 h
+      simp [shift] at h'
+      linarith
+    have hs (t : ℝ) : √|((x-t)/(1/4) - (y-t)/(1/4))| = 2 * √|x-y| := by
+      rw [show (x-t)/(1/4) - (y-t)/(1/4) = 4*(x-y) by ring, abs_mul, abs_of_pos (by norm_num),
+        Real.sqrt_mul (by norm_num : (0:ℝ) ≤ 4)]
+      rw [show √(4 : ℝ) = 2 by rw [show (4 : ℝ) = 2^2 by norm_num, Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 2)]]
+    have hsep (h : (1/4 : ℝ) ≤ |x-y|) : 1 ≤ 2 * √|x-y| := by
+      have ht := Real.sqrt_le_sqrt h
+      have hq' : √(1 / 4 : ℝ) = 1 / 2 := by rw [Real.sqrt_div (by norm_num)]; norm_num
+      linarith
+    cases a <;> cases b
+    · have h := ih ha hb
+      rw [hs (shift (1/4) false)] at h
+      simp only [shift, Bool.false_eq_true, ↓reduceIte, sub_zero] at h
+      simp only [approx, hzero x (hl x ha), hzero y (hl y hb), add_zero, ← sub_div, abs_div]
+      norm_num
+      linarith
+    · exact (abs_le.2 ⟨by linarith [(approx_bounds hq (by norm_num) (n+1) x).1.1,
+          (approx_bounds hq (by norm_num) (n+1) y).1.2],
+        by linarith [(approx_bounds hq (by norm_num) (n+1) x).1.2,
+          (approx_bounds hq (by norm_num) (n+1) y).1.1]⟩).trans
+        (hsep ((le_abs.2 (Or.inr (by linarith [hl x ha, hr y hb])))))
+    · exact (abs_le.2 ⟨by linarith [(approx_bounds hq (by norm_num) (n+1) x).1.1,
+          (approx_bounds hq (by norm_num) (n+1) y).1.2],
+        by linarith [(approx_bounds hq (by norm_num) (n+1) x).1.2,
+          (approx_bounds hq (by norm_num) (n+1) y).1.1]⟩).trans
+        (hsep ((le_abs.2 (Or.inl (by linarith [hr x ha, hl y hb])))))
+    · have h := ih ha hb
+      rw [hs (shift (1/4) true)] at h
+      simp only [shift, ↓reduceIte] at h
+      simp only [approx, hone x (hr x ha), hone y (hr y hb), ← sub_div, add_sub_add_left_eq_sub,
+        abs_div]
+      norm_num
+      linarith
 
-lemma hausdorffMeasure_half_K_ne_zero :
-    Measure.hausdorffMeasure (1 / 2 : ℝ) K ≠ 0 := by
+private lemma cantor_quarter_positive : (Measure.hausdorffMeasure (1/2)) (cantor (1/4)) ≠ 0 := by
+  have hc : (0 : ℝ) < 1/4 := by norm_num
+  obtain ⟨S, hcont, _, hb, hs, ht⟩ := staircase_exists hc (by norm_num)
+  have him : Icc 0 1 ⊆ S '' cantor (1/4) := by
+    intro y hy
+    let A := Icc (0 : ℝ) 1 ∩ S ⁻¹' {y}
+    have hA : IsCompact A := isCompact_Icc.inter_right (isClosed_singleton.preimage hcont)
+    have hsurj := intermediate_value_Icc (f := S) (by norm_num : (0 : ℝ) ≤ 1) hcont.continuousOn
+    rw [(hb 0).2.1 le_rfl, (hb 1).2.2 le_rfl] at hsurj
+    obtain ⟨x, hx, hxy⟩ := hsurj hy
+    have hne : A.Nonempty := ⟨x, hx, hxy⟩
+    have hmin := hA.sInf_mem hne
+    refine ⟨sInf A, ?_, hmin.2⟩
+    by_contra hnot
+    have hlocal := staircase_locally_constant hc hb hs hnot
+    have h0 : (0 : ℝ) < sInf A := lt_of_le_of_ne hmin.1.1 fun he =>
+      hnot (he ▸ (endpoints_mem hc).1)
+    obtain ⟨l, r, ⟨hl, hr⟩, hsub⟩ := mem_nhds_iff_exists_Ioo_subset.1 hlocal
+    obtain ⟨z, hz₁, hz₂⟩ := exists_between (max_lt hl h0)
+    have hzA : z ∈ A := ⟨⟨(le_max_right l 0).trans hz₁.le, hz₂.le.trans hmin.1.2⟩,
+      (hsub ⟨(le_max_left l 0).trans_lt hz₁, hz₂.trans hr⟩).trans hmin.2⟩
+    exact hz₂.not_ge (csInf_le hA.bddBelow hzA)
+  have hHolder : HolderOnWith 2 (1/2) S (cantor (1/4)) := by
+    intro x hx y hy
+    have hxy : |S x - S y| ≤ 2 * √|x-y| :=
+      le_of_tendsto ((ht x).sub (ht y)).abs
+        (.of_forall fun n => approx_holder n ((mem_iInter.1 hx) n) ((mem_iInter.1 hy) n))
+    rw [edist_dist, edist_dist, Real.dist_eq, Real.dist_eq]
+    norm_num only [ENNReal.coe_ofNat, NNReal.coe_div, NNReal.coe_one, NNReal.coe_two]
+    rw [ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) (by norm_num), ← Real.sqrt_eq_rpow,
+      ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num)]
+    exact ENNReal.ofReal_le_ofReal hxy
   intro hzero
-  have hpre : cantorSet (1 / 3) = (fun s : ℝ => (-1 / 2 : ℝ) + 2 * s) '' K := by
-    ext t
-    simp only [K, Set.mem_image]
-    constructor
-    · intro ht
-      exact ⟨(1 / 4 : ℝ) + t / 2, ⟨t, ht, rfl⟩, by ring⟩
-    · rintro ⟨_, ⟨u, hu, rfl⟩, rfl⟩
-      convert hu using 1
-      ring
-  have hc0 : Measure.hausdorffMeasure (1 / 2 : ℝ) (cantorSet (1 / 3)) = 0 := by
-    rw [hpre]
-    exact hausdorffMeasure_affine_image_eq_zero (by norm_num) hzero (-1 / 2) 2
-  exact hausdorffMeasure_half_cantorSet_third_ne_zero hc0
+  have h := hHolder.hausdorffMeasure_image_le (by norm_num) (by norm_num : (0:ℝ) ≤ 1)
+  norm_num [hzero] at h
+  have hm := (measure_mono (μ := (volume : Measure ℝ)) him).trans_eq h
+  rw [Real.volume_Icc] at hm
+  norm_num at hm
 
-lemma isOpen_connectedComponentIn_U (x : ℝ) : IsOpen (connectedComponentIn U x) := by
-  rw [Metric.isOpen_iff]
-  intro z hz
-  have hzU : z ∈ U := connectedComponentIn_subset U x hz
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_U z hzU
-  refine ⟨ε, hε, ?_⟩
-  have hball_eq : Metric.ball z ε = Set.Ioo (z - ε) (z + ε) := Real.ball_eq_Ioo z ε
-  have hpre : IsPreconnected (Metric.ball z ε) := by
-    rw [hball_eq]
-    exact isPreconnected_Ioo
-  have hsub : Metric.ball z ε ⊆ connectedComponentIn U z :=
-    hpre.subset_connectedComponentIn (Metric.mem_ball_self hε) hball
-  rwa [connectedComponentIn_eq hz]
 
-lemma connectedComponentIn_U_eq_Ioo {x : ℝ} (hx : x ∈ U) :
-    connectedComponentIn U x = Set.Ioo (sInf (connectedComponentIn U x)) (sSup (connectedComponentIn U x)) := by
-  set C := connectedComponentIn U x
-  have hne : C.Nonempty := ⟨x, mem_connectedComponentIn hx⟩
-  have hsub : C ⊆ Set.Ioo 0 1 := (connectedComponentIn_subset U x).trans Set.sdiff_subset
-  have hbb : BddBelow C := ⟨0, fun z hz => (hsub hz).1.le⟩
-  have hba : BddAbove C := ⟨1, fun z hz => (hsub hz).2.le⟩
-  have hopen : IsOpen C := isOpen_connectedComponentIn_U x
-  have hord : C.OrdConnected := isPreconnected_connectedComponentIn.ordConnected
-  ext z
-  constructor
-  · intro hz
-    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hopen z hz
-    rw [Real.ball_eq_Ioo] at hball
-    have h1 : z - ε / 2 ∈ C := hball ⟨by linarith, by linarith⟩
-    have h2 : z + ε / 2 ∈ C := hball ⟨by linarith, by linarith⟩
-    exact ⟨lt_of_le_of_lt (csInf_le hbb h1) (by linarith),
-      lt_of_lt_of_le (by linarith) (le_csSup hba h2)⟩
-  · intro hz
-    obtain ⟨y₁, hy₁C, hy₁z⟩ := exists_lt_of_csInf_lt hne hz.1
-    obtain ⟨y₂, hy₂C, hzy₂⟩ := exists_lt_of_lt_csSup hne hz.2
-    exact hord.out hy₁C hy₂C ⟨hy₁z.le, hzy₂.le⟩
+-- Use maximal dyadic intervals whose width is bounded by squared distance to K.
+private abbrev Grid := ℕ × ℤ
 
-open Classical in
-noncomputable def F (x : ℝ) : ℝ :=
-  if x ∈ U then
-    gapFn (sInf (connectedComponentIn U x)) (sSup (connectedComponentIn U x)) x
-  else
-    x
+private noncomputable def grid (n : ℕ) (j : ℤ) : ℝ := j / (2 : ℝ)^n
+private noncomputable def lo (i : Grid) : ℝ := grid i.1 i.2
+private noncomputable def hi (i : Grid) : ℝ := grid i.1 (i.2+1)
+private noncomputable def inside (i : Grid) : Set ℝ := Ioo (lo i) (hi i)
+private noncomputable def closedCell (i : Grid) : Set ℝ := Icc (lo i) (hi i)
 
-lemma F_eq_gapFn_on_comp {x z : ℝ} (hz : z ∈ connectedComponentIn U x) :
-    F z = gapFn (sInf (connectedComponentIn U x)) (sSup (connectedComponentIn U x)) z := by
-  have hzU : z ∈ U := connectedComponentIn_subset U x hz
-  unfold F
-  rw [if_pos hzU, ← connectedComponentIn_eq hz]
+private lemma width (i : Grid) : hi i - lo i = (1/2 : ℝ)^i.1 := by
+  simp only [hi, lo, grid, Int.cast_add, Int.cast_one, ← sub_div, add_sub_cancel_left, div_pow, one_pow]
 
-lemma F_sub_self_le {x y : ℝ} (hy : y ∈ K) :
-    |F x - x| ≤ 2 * |x - y| ^ 2 := by
-  by_cases hxU : x ∈ U
-  · set C := connectedComponentIn U x
-    set a := sInf C
-    set b := sSup C
-    have hC : C = Set.Ioo a b := connectedComponentIn_U_eq_Ioo hxU
-    have hxC : x ∈ Set.Ioo a b := hC ▸ mem_connectedComponentIn hxU
-    have hab : a < b := hxC.1.trans hxC.2
-    have hFx : F x = gapFn a b x := by simp [F, hxU, C, a, b]
-    rw [hFx]
-    have h1 := gapFn_sub_self_le hab hxC
-    have hy_not : y ∉ Set.Ioo a b := by
-      intro hmem
-      have hyC : y ∈ C := hC.symm ▸ hmem
-      exact (connectedComponentIn_subset U x hyC).2 hy
-    have hmin_le : min (x - a) (b - x) ≤ |x - y| := by
-      by_cases hya : y ≤ a
-      · exact (min_le_left _ _).trans (by rw [abs_of_nonneg (by linarith [hxC.1])]; linarith [hxC.1])
-      · push Not at hya
-        have hby : b ≤ y := by
-          by_contra hyb
-          push Not at hyb
-          exact hy_not ⟨hya, hyb⟩
-        exact (min_le_right _ _).trans (by rw [abs_of_nonpos (by linarith [hxC.2])]; linarith [hxC.2])
-    have hmin_nn : 0 ≤ min (x - a) (b - x) := le_min (by linarith [hxC.1]) (by linarith [hxC.2])
-    have hsq : (min (x - a) (b - x)) ^ 2 ≤ |x - y| ^ 2 := pow_le_pow_left₀ hmin_nn hmin_le 2
-    linarith
-  · have hFx : F x = x := by simp [F, hxU]
-    rw [hFx, sub_self, abs_zero]
+private lemma lo_lt_hi (i : Grid) : lo i < hi i := by
+  have h : 0 < (1/2 : ℝ)^i.1 := by positivity
+  linarith [width i]
+
+private lemma grid_refine {n m : ℕ} (hn : n ≤ m) (j : ℤ) :
+    grid n j = grid m (j * (2 : ℤ)^(m-n)) := by
+  have hn' : m = n + (m-n) := by omega
+  simp only [grid, Int.cast_mul, Int.cast_pow, Int.cast_ofNat]
+  conv_rhs => rw [show (2 : ℝ)^m = 2^n * 2^(m-n) by nth_rw 1 [hn']; rw [pow_add]]
+  field_simp
+
+private lemma not_grid_inside {n : ℕ} (j k : ℤ) : grid n j ∉ inside (n,k) := by
+  rintro ⟨h₁, h₂⟩
+  have h : 0 < (2 : ℝ)^n := by positivity
+  have h₁' : k < j := by exact_mod_cast (div_lt_div_iff_of_pos_right h).1 h₁
+  have h₂' : j < k+1 := by exact_mod_cast (div_lt_div_iff_of_pos_right h).1 h₂
+  omega
+
+private lemma grid_nested {i j : Grid} (hn : i.1 ≤ j.1) {x : ℝ}
+    (hx : x ∈ inside i) (hy : x ∈ inside j) : closedCell j ⊆ closedCell i := by
+  have h₁ : lo i ∉ inside j := by
+    rw [lo, grid_refine hn]
+    exact not_grid_inside _ _
+  have h₂ : hi i ∉ inside j := by
+    rw [hi, grid_refine hn]
+    exact not_grid_inside _ _
+  apply Icc_subset_Icc
+  · exact le_of_not_gt fun h => h₁ ⟨h, hx.1.trans hy.2⟩
+  · exact le_of_not_gt fun h => h₂ ⟨hy.1.trans hx.2, h⟩
+
+private def admissible (K : Set ℝ) (i : Grid) : Prop :=
+  ∀ y ∈ closedCell i, ∀ u ∈ K, hi i - lo i ≤ |y-u|^2
+
+private def selected (K : Set ℝ) (i : Grid) : Prop :=
+  admissible K i ∧ ∀ j : Grid, j.1 < i.1 → closedCell i ⊆ closedCell j → ¬ admissible K j
+
+private lemma selected_unique {K : Set ℝ} {i j : Grid} (hi' : selected K i) (hj' : selected K j)
+    {x : ℝ} (hxi : x ∈ inside i) (hxj : x ∈ inside j) : i = j := by
+  have heq : i.1 = j.1 := by
+    rcases lt_trichotomy i.1 j.1 with h | h | h
+    · exact (hj'.2 i h (grid_nested h.le hxi hxj) hi'.1).elim
+    · exact h
+    · exact (hi'.2 j h (grid_nested h.le hxj hxi) hj'.1).elim
+  have hlo := (grid_nested heq.le hxi hxj) (left_mem_Icc.2 (lo_lt_hi j).le)
+  have hlo' := (grid_nested heq.ge hxj hxi) (left_mem_Icc.2 (lo_lt_hi i).le)
+  have h : lo i = lo j := le_antisymm hlo.1 hlo'.1
+  simp only [lo, grid, heq] at h
+  exact Prod.ext heq (by exact_mod_cast (div_left_inj' (by positivity : (2 : ℝ)^j.1 ≠ 0)).1 h)
+
+private noncomputable def gridPoints : Set ℝ := range fun i : Grid => lo i
+
+private lemma covered_by_selected {K : Set ℝ} (hK : IsClosed K) {x : ℝ}
+    (hx : x ∉ K) (hgrid : x ∉ gridPoints) :
+    ∃ i : Grid, selected K i ∧ x ∈ inside i := by
+  classical
+  obtain ⟨δ, hd, hball⟩ := Metric.isOpen_iff.1 hK.isOpen_compl x hx
+  have hdist (u : ℝ) (hu : u ∈ K) : δ ≤ dist u x := le_of_not_gt fun h => hball h hu
+  have hpow : Tendsto (fun n : ℕ => (1/2 : ℝ)^n) atTop (𝓝 0) :=
+    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+  have hsmall : ∀ᶠ n : ℕ in atTop, (1/2 : ℝ)^n < min (δ/2) ((δ/2)^2) :=
+    hpow (gt_mem_nhds (by positivity))
+  obtain ⟨n, hn⟩ := hsmall.exists
+  let k : ℤ := ⌊x*(2:ℝ)^n⌋
+  have hpos : 0 < (2:ℝ)^n := by positivity
+  have hl : lo (n,k) ≤ x := (div_le_iff₀ hpos).2 (Int.floor_le _)
+  have hr : x < hi (n,k) := by
+    apply (lt_div_iff₀ hpos).2
+    simp [k, Int.lt_floor_add_one]
+  have hx' : x ∈ inside (n,k) :=
+    ⟨lt_of_le_of_ne hl fun h => hgrid ⟨(n,k), h⟩, hr⟩
+  have ha : admissible K (n,k) := by
+    intro y hy u hu
+    have hw := width (n,k)
+    have hyx := Real.dist_le_of_mem_Icc hy (Ioo_subset_Icc_self hx')
+    have ht := dist_triangle u y x
+    rw [dist_comm u y, Real.dist_eq y u] at ht
+    have h₁ : δ/2 ≤ |y-u| := by
+      linarith [min_le_left (δ/2) ((δ/2)^2), hdist u hu]
+    have h₂ : (δ/2)^2 ≤ |y-u|^2 := by gcongr
+    exact hw.le.trans ((hn.trans_le (min_le_right _ _)).le.trans h₂)
+  let P (m : ℕ) := ∃ j : ℤ, admissible K (m,j) ∧ x ∈ inside (m,j)
+  have hex : ∃ m, P m := ⟨n, k, ha, hx'⟩
+  obtain ⟨j, hj, hxj⟩ := Nat.find_spec hex
+  refine ⟨(Nat.find hex,j), ⟨hj, ?_⟩, hxj⟩
+  intro i hn' hsub hi'
+  have hxI := hsub (Ioo_subset_Icc_self hxj)
+  have hl' : lo i < x := lt_of_le_of_ne hxI.1 fun h => hgrid ⟨i, h⟩
+  have hr' : x < hi i := lt_of_le_of_ne hxI.2 fun h => hgrid ⟨(i.1,i.2+1), h.symm⟩
+  exact Nat.find_min hex hn' ⟨i.2, hi', hl', hr'⟩
+
+private lemma selected_order {K : Set ℝ} {i j : Grid} (hi' : selected K i) (hj' : selected K j)
+    (hne : i ≠ j) : hi i ≤ lo j ∨ hi j ≤ lo i := by
+  by_contra! h
+  obtain ⟨x, hl, hr⟩ := exists_between
+    (show max (lo i) (lo j) < min (hi i) (hi j) by
+      exact lt_min (max_lt (lo_lt_hi i) h.1) (max_lt h.2 (lo_lt_hi j)))
+  exact hne (selected_unique hi' hj' ⟨(le_max_left ..).trans_lt hl, hr.trans_le (min_le_left ..)⟩
+    ⟨(le_max_right ..).trans_lt hl, hr.trans_le (min_le_right ..)⟩)
+
+
+-- Put a rescaled thin staircase on every selected interval and fix the remaining points.
+private noncomputable def into (i : Grid) (x : ℝ) : ℝ := (x - lo i)/(hi i - lo i)
+private noncomputable def outOf (i : Grid) (x : ℝ) : ℝ := lo i + (hi i - lo i)*x
+private noncomputable def piece (S : ℝ → ℝ) (i : Grid) : ℝ → ℝ := outOf i ∘ S ∘ into i
+
+private lemma into_mono (i : Grid) : Monotone (into i) := by
+  intro x y h
+  exact div_le_div_of_nonneg_right (sub_le_sub_right h _) (sub_nonneg.2 (lo_lt_hi i).le)
+
+private lemma out_mono (i : Grid) : Monotone (outOf i) := by
+  intro x y h
+  exact add_le_add_right (mul_le_mul_of_nonneg_left h (sub_nonneg.2 (lo_lt_hi i).le)) _
+
+private lemma out_into (i : Grid) (x : ℝ) : outOf i (into i x) = x := by
+  dsimp [outOf, into]
+  field_simp [(sub_pos.2 (lo_lt_hi i)).ne']
+  ring
+
+private lemma piece_bounds {S : ℝ → ℝ} (hb : ∀ x, S x ∈ Icc 0 1)
+    (i : Grid) (x : ℝ) : piece S i x ∈ closedCell i := by
+  have h := hb (into i x)
+  exact ⟨by simpa [outOf, piece] using out_mono i h.1,
+    by simpa [outOf, piece] using out_mono i h.2⟩
+
+private noncomputable def patch (K : Set ℝ) (S : ℝ → ℝ) (x : ℝ) : ℝ := by
+  classical
+  exact if h : ∃ i : Grid, selected K i ∧ x ∈ inside i then piece S h.choose x else x
+
+private lemma patch_inside {K : Set ℝ} {S : ℝ → ℝ} {i : Grid} (hi' : selected K i)
+    {x : ℝ} (hx : x ∈ inside i) : patch K S x = piece S i x := by
+  classical
+  unfold patch
+  have h : ∃ j : Grid, selected K j ∧ x ∈ inside j := ⟨i, hi', hx⟩
+  rw [dif_pos h, selected_unique h.choose_spec.1 hi' h.choose_spec.2 hx]
+
+private lemma patch_outside {K : Set ℝ} {S : ℝ → ℝ} {x : ℝ}
+    (h : ¬ ∃ i : Grid, selected K i ∧ x ∈ inside i) : patch K S x = x := by
+  classical
+  simp [patch, h]
+
+private lemma patch_closed {K : Set ℝ} {S : ℝ → ℝ} (h₀ : S 0 = 0) (h₁ : S 1 = 1)
+    {i : Grid} (hi' : selected K i) {x : ℝ} (hx : x ∈ closedCell i) :
+    patch K S x = piece S i x := by
+  rcases eq_or_lt_of_le hx.1 with h | hl
+  · rw [← h]
+    rw [patch_outside, show piece S i (lo i) = lo i by simp [piece, into, outOf, h₀]]
+    rintro ⟨j, hj, hjx⟩
+    have hne : i ≠ j := fun he => lt_irrefl _ (he ▸ hjx.1)
+    rcases selected_order hi' hj hne with hh | hh
+    · exact (lo_lt_hi i).not_ge (hh.trans hjx.1.le)
+    · exact hjx.2.not_ge hh
+  · rcases eq_or_lt_of_le hx.2 with h | hr
+    · rw [h]
+      rw [patch_outside, show piece S i (hi i) = hi i by
+        simp [piece, into, outOf, h₁, (sub_pos.2 (lo_lt_hi i)).ne']]
+      rintro ⟨j, hj, hjx⟩
+      have hne : i ≠ j := fun he => lt_irrefl _ (he ▸ hjx.2)
+      rcases selected_order hi' hj hne with hh | hh
+      · exact hjx.1.not_ge hh
+      · exact (lo_lt_hi i).not_ge (hjx.2.le.trans hh)
+    · exact patch_inside hi' ⟨hl, hr⟩
+
+private lemma patch_monotone (K : Set ℝ) {S : ℝ → ℝ}
+    (hb : ∀ x, S x ∈ Icc 0 1) (hs : Monotone S) : Monotone (patch K S) := by
+  intro x y hxy
+  by_cases hx : ∃ i : Grid, selected K i ∧ x ∈ inside i
+  · obtain ⟨i, hi', hxi⟩ := hx
+    rw [patch_inside hi' hxi]
+    by_cases hy : ∃ j : Grid, selected K j ∧ y ∈ inside j
+    · obtain ⟨j, hj', hyj⟩ := hy
+      rw [patch_inside hj' hyj]
+      by_cases he : i = j
+      · subst j
+        exact (out_mono i).comp (hs.comp (into_mono i)) hxy
+      · have ho := (selected_order hi' hj' he).resolve_right (fun h =>
+          (hyj.2.trans_le (h.trans (hxi.1.le.trans hxy))).false)
+        exact (piece_bounds hb i x).2.trans (ho.trans (piece_bounds hb j y).1)
+    · rw [patch_outside hy]
+      have h : hi i ≤ y := le_of_not_gt fun h => hy ⟨i, hi', hxi.1.trans_le hxy, h⟩
+      exact (piece_bounds hb i x).2.trans h
+  · rw [patch_outside hx]
+    by_cases hy : ∃ j : Grid, selected K j ∧ y ∈ inside j
+    · obtain ⟨j, hj', hyj⟩ := hy
+      rw [patch_inside hj' hyj]
+      have h : x ≤ lo j := le_of_not_gt fun h => hx ⟨j, hj', h, hxy.trans_lt hyj.2⟩
+      exact h.trans (piece_bounds hb j y).1
+    · rwa [patch_outside hy]
+
+private lemma patch_surjective (K : Set ℝ) {S : ℝ → ℝ}
+    (hS : Continuous S) (h₀ : S 0 = 0) (h₁ : S 1 = 1) : Function.Surjective (patch K S) := by
+  intro y
+  by_cases hy : ∃ i : Grid, selected K i ∧ y ∈ inside i
+  · obtain ⟨i, hi', hyi⟩ := hy
+    have hc : Continuous (piece S i) := by
+      unfold piece outOf into
+      fun_prop
+    have hsur := intermediate_value_Icc (lo_lt_hi i).le hc.continuousOn
+    have hleft : piece S i (lo i) = lo i := by simp [piece, into, outOf, h₀]
+    have hright : piece S i (hi i) = hi i := by
+      simp [piece, into, outOf, h₁, (sub_pos.2 (lo_lt_hi i)).ne']
+    rw [hleft, hright] at hsur
+    obtain ⟨x, hx, hxy⟩ := hsur (Ioo_subset_Icc_self hyi)
+    exact ⟨x, (patch_closed h₀ h₁ hi' hx).trans hxy⟩
+  · exact ⟨y, patch_outside hy⟩
+
+private lemma patch_error {K : Set ℝ} {S : ℝ → ℝ} (hb : ∀ x, S x ∈ Icc 0 1)
+    (y : ℝ) {u : ℝ} (hu : u ∈ K) : |patch K S y - y| ≤ |y-u|^2 := by
+  by_cases hy : ∃ i : Grid, selected K i ∧ y ∈ inside i
+  · obtain ⟨i, hi', hyi⟩ := hy
+    rw [patch_inside hi' hyi]
+    exact (show |piece S i y - y| ≤ hi i - lo i by
+      rw [← Real.dist_eq]
+      exact Real.dist_le_of_mem_Icc (piece_bounds hb i y) (Ioo_subset_Icc_self hyi)).trans
+        (hi'.1 y (Ioo_subset_Icc_self hyi) u hu)
+  · rw [patch_outside hy, sub_self, abs_zero]
     positivity
 
-lemma hasDerivAt_F_one_on_K {y : ℝ} (hy : y ∈ K) : HasDerivAt F 1 y := by
-  have hy_notU : y ∉ U := fun h => h.2 hy
-  have hFy : F y = y := by simp [F, hy_notU]
-  rw [hasDerivAt_iff_isLittleO_nhds_zero]
-  rw [Asymptotics.isLittleO_iff]
-  intro c hc
-  filter_upwards [Metric.ball_mem_nhds (0 : ℝ) (half_pos hc)] with h hh
-  rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] at hh
-  have h1 := F_sub_self_le (x := y + h) hy
-  rw [hFy]
-  have hsimp : F (y + h) - y - (h • (1 : ℝ)) = F (y + h) - (y + h) := by
-    simp [smul_eq_mul]
-    ring
-  rw [hsimp, Real.norm_eq_abs, Real.norm_eq_abs]
-  have hdiff : y + h - y = h := by ring
-  rw [hdiff] at h1
-  calc
-    |F (y + h) - (y + h)| ≤ 2 * |h| ^ 2 := h1
-    _ = (2 * |h|) * |h| := by ring
-    _ ≤ c * |h| := mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg h)
+private lemma patch_deriv_one {K : Set ℝ} {S : ℝ → ℝ} (hb : ∀ x, S x ∈ Icc 0 1)
+    {u : ℝ} (hu : u ∈ K) : HasDerivAt (patch K S) 1 u := by
+  have h := patch_error hb u hu
+  have hfix : patch K S u = u := sub_eq_zero.1 (by simpa using h)
+  apply HasDerivAt.of_isLittleO
+  apply Asymptotics.IsLittleO.of_bound
+  intro ε hε
+  filter_upwards [Metric.ball_mem_nhds u hε] with y hy
+  have hsmall : |y-u| ≤ ε := (show dist y u < ε from hy).le.trans_eq rfl
+  rw [hfix, smul_eq_mul, mul_one, sub_sub_sub_cancel_right, Real.norm_eq_abs, Real.norm_eq_abs]
+  refine (patch_error hb y hu).trans ?_
+  rw [pow_two]
+  exact mul_le_mul_of_nonneg_right hsmall (abs_nonneg (y-u))
 
-lemma continuousOn_F : ContinuousOn F (Set.Ioo (0 : ℝ) 1) := by
-  intro x hx
-  refine ContinuousAt.continuousWithinAt ?_
-  by_cases hxK : x ∈ K
-  · exact (hasDerivAt_F_one_on_K hxK).continuousAt
-  · have hxU : x ∈ U := ⟨hx, hxK⟩
-    set C := connectedComponentIn U x
-    set a := sInf C
-    set b := sSup C
-    have hC : C = Set.Ioo a b := connectedComponentIn_U_eq_Ioo hxU
-    have hxC : x ∈ C := mem_connectedComponentIn hxU
-    have hxIoo : x ∈ Set.Ioo a b := hC ▸ hxC
-    have hab : a < b := hxIoo.1.trans hxIoo.2
-    have hev : F =ᶠ[𝓝 x] gapFn a b := by
-      filter_upwards [(isOpen_connectedComponentIn_U x).mem_nhds hxC] with z hz
-      exact F_eq_gapFn_on_comp hz
-    exact ((continuousOn_gapFn hab).continuousAt (Ioo_mem_nhds hxIoo.1 hxIoo.2)).congr hev.symm
+private theorem real_counterexample :
+    ∃ (f : ℝ → ℝ) (K E : Set ℝ), Continuous f ∧ IsClosed K ∧ μH[1/2] K ≠ 0 ∧
+      μH[1] K = 0 ∧ μH[1/2] E = 0 ∧
+      (∀ x ∈ K, HasDerivAt f 1 x) ∧ (∀ x, x ∉ K → x ∉ E → HasDerivAt f 0 x) := by
+  let K := cantor (1/4)
+  let T := cantor (1/16)
+  have hT : μH[1/2] T = 0 := by
+    apply cantor_null (by norm_num) (by norm_num) (by norm_num)
+    rw [← Real.sqrt_eq_rpow, Real.sqrt_div (by norm_num)]
+    norm_num [show √(16 : ℝ) = 4 by rw [show (16 : ℝ) = 4^2 by norm_num, Real.sqrt_sq (by norm_num : (0 : ℝ) ≤ 4)]]
+  let E := gridPoints ∪ ⋃ i : Grid, outOf i '' T
+  have hE : μH[1/2] E = 0 := by
+    let := Measure.nullSingletonClass_hausdorff ℝ (d := 1/2) (by norm_num)
+    apply measure_union_null ((countable_range _).measure_zero _)
+    apply measure_iUnion_null
+    intro i
+    have hLip : LipschitzWith ‖hi i - lo i‖₊ (outOf i) :=
+      (isometry_add_left (lo i)).lipschitz.comp (lipschitzWith_smul (hi i - lo i)) |>.weaken (by simp)
+    have hh := hLip.hausdorffMeasure_image_le (by norm_num : (0:ℝ) ≤ 1/2) T
+    rw [hT, mul_zero] at hh
+    exact le_antisymm hh bot_le
+  have ht : (0 : ℝ) < 1/16 := by norm_num
+  obtain ⟨S, hcont, hmono, hb, hs, _⟩ := staircase_exists ht (by norm_num)
+  have h₀ := (hb 0).2.1 le_rfl
+  have h₁ := (hb 1).2.2 le_rfl
+  have hbound (x : ℝ) := (hb x).1
+  refine ⟨patch K S, K, E, (patch_monotone K hbound hmono).continuous_of_surjective
+    (patch_surjective K hcont h₀ h₁), cantor_closed _, cantor_quarter_positive, ?_, hE,
+    fun x hx => patch_deriv_one hbound hx, ?_⟩
+  · apply cantor_null (by norm_num) (by norm_num) (by norm_num)
+    norm_num
+  · intro x hxK hxE
+    obtain ⟨i, hi', hx⟩ := covered_by_selected (cantor_closed _) hxK (fun h => hxE (Or.inl h))
+    have hnot : into i x ∉ T := fun h =>
+      hxE (Or.inr (mem_iUnion.2 ⟨i, into i x, h, out_into i x⟩))
+    have hconstant := staircase_locally_constant ht hb hs hnot
+    have hci : Continuous (into i) := by unfold into; fun_prop
+    have he := hci.continuousAt.preimage_mem_nhds hconstant
+    have hin : inside i ∈ 𝓝 x := isOpen_Ioo.mem_nhds hx
+    refine (hasDerivAt_const x (patch K S x)).congr_of_eventuallyEq ?_
+    filter_upwards [hin, he] with y hy hy'
+    change S (into i y) = S (into i x) at hy'
+    rw [patch_inside hi' hy, patch_inside hi' hx]
+    change outOf i (S (into i y)) = outOf i (S (into i x))
+    rw [hy']
 
-def badTotal : Set ℝ :=
-  ⋃ q : ℚ, badGap (sInf (connectedComponentIn U (q : ℝ))) (sSup (connectedComponentIn U (q : ℝ)))
+private noncomputable def coordinate : EuclideanSpace ℝ (Fin 1) ≃ₗᵢ[ℝ] ℝ where
+  toLinearEquiv := (PiLp.equivOfUnique 2 ℝ (fun _ : Fin 1 => ℝ)).toLinearEquiv
+  norm_map' := by
+    intro x
+    change ‖x.ofLp default‖ = ‖x‖
+    rw [PiLp.norm_eq_of_L2, Fintype.sum_unique, Real.sqrt_sq (norm_nonneg _)]
 
-lemma hausdorffMeasure_half_badTotal :
-    Measure.hausdorffMeasure (1 / 2 : ℝ) badTotal = 0 :=
-  measure_iUnion_null fun _ => hausdorffMeasure_half_badGap _ _
+private lemma coordinate_measure (d : ℝ) (A : Set ℝ) :
+    μH[d] (coordinate ⁻¹' A) = μH[d] A := by
+  have himage : coordinate.symm '' A = coordinate ⁻¹' A := by
+    ext x
+    constructor
+    · rintro ⟨y, hy, rfl⟩
+      change coordinate (coordinate.symm y) ∈ A
+      simpa using hy
+    · intro hx
+      exact ⟨coordinate x, hx, coordinate.symm_apply_apply x⟩
+  rw [← himage]
+  exact coordinate.symm.toIsometryEquiv.hausdorffMeasure_image d A
 
-lemma hasDerivAt_F_zero_off_bad {x : ℝ} (hx : x ∈ Set.Ioo (0 : ℝ) 1)
-    (hxK : x ∉ K) (hxB : x ∉ badTotal) :
-    HasDerivAt F 0 x := by
-  have hxU : x ∈ U := ⟨hx, hxK⟩
-  set C := connectedComponentIn U x
-  set a := sInf C
-  set b := sSup C
-  have hC : C = Set.Ioo a b := connectedComponentIn_U_eq_Ioo hxU
-  have hxC : x ∈ C := mem_connectedComponentIn hxU
-  have hxIoo : x ∈ Set.Ioo a b := hC ▸ hxC
-  have hab : a < b := hxIoo.1.trans hxIoo.2
-  obtain ⟨q, hqa, hqb⟩ := exists_rat_btwn hab
-  have hqC : (q : ℝ) ∈ C := hC.symm ▸ ⟨hqa, hqb⟩
-  have hCeq : connectedComponentIn U (q : ℝ) = C := (connectedComponentIn_eq hqC).symm
-  have hx_not_bad : x ∉ badGap a b := by
-    intro hmem
-    apply hxB
-    refine Set.mem_iUnion.mpr ⟨q, ?_⟩
-    simpa [hCeq, a, b] using hmem
-  have hderiv : HasDerivAt (gapFn a b) 0 x := hasDerivAt_gapFn_zero hab hxIoo hx_not_bad
-  have hev : F =ᶠ[𝓝 x] gapFn a b := by
-    filter_upwards [(isOpen_connectedComponentIn_U x).mem_nhds hxC] with z hz
-    exact F_eq_gapFn_on_comp hz
-  exact hderiv.congr_of_eventuallyEq hev
+end CantorCounterexample
 
-/-! ### Section 5: Lift to `Euclidean 1` and refute `OMA.S_mo_472391.main` -/
+open CantorCounterexample
 
-noncomputable def e1 : OMA.S_mo_472391.Euclidean 1 ≃ₗᵢ[ℝ] ℝ where
-  toFun x := x 0
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  invFun t := (WithLp.equiv 2 (Fin 1 → ℝ)).symm (fun _ => t)
-  left_inv x := by
-    ext i
-    fin_cases i
-    rfl
-  right_inv _ := rfl
-  norm_map' x := by
-    rw [EuclideanSpace.norm_eq]
-    change |x 0| = Real.sqrt (∑ i : Fin 1, ‖x i‖ ^ 2)
-    simp [Real.sqrt_sq_eq_abs]
-
-def Ω1 : Set (OMA.S_mo_472391.Euclidean 1) :=
-  e1 ⁻¹' Set.Ioo (0 : ℝ) 1
-
-noncomputable def f1 (p : OMA.S_mo_472391.Euclidean 1) : ℝ :=
-  F (e1 p)
-
-lemma isOpen_Ω1 : IsOpen Ω1 :=
-  isOpen_Ioo.preimage e1.continuous
-
-lemma continuousOn_f1 : ContinuousOn f1 Ω1 :=
-  continuousOn_F.comp e1.continuous.continuousOn (fun _ hp => hp)
-
-lemma hasFDerivAt_f1_of_hasDerivAt {p : OMA.S_mo_472391.Euclidean 1} {c : ℝ}
-    (hF : HasDerivAt F c (e1 p)) :
-    HasFDerivAt f1 ((ContinuousLinearMap.smulRight (1 : ℝ →L[ℝ] ℝ) c).comp e1.toContinuousLinearMap) p :=
-  hF.hasFDerivAt.comp p e1.toContinuousLinearMap.hasFDerivAt
-
-lemma ae_differentiableAt_f1_half :
-    ∀ᵐ p ∂((Measure.hausdorffMeasure (1 / 2 : ℝ)).restrict Ω1), DifferentiableAt ℝ f1 p := by
-  have hnull_pre : Measure.hausdorffMeasure (1 / 2 : ℝ) (e1 ⁻¹' badTotal) = 0 := by
-    rw [e1.isometry.hausdorffMeasure_preimage (Or.inr e1.surjective),
-      e1.surjective.range_eq, Set.inter_univ]
-    exact hausdorffMeasure_half_badTotal
-  have hnull_res : ((Measure.hausdorffMeasure (1 / 2 : ℝ)).restrict Ω1) (e1 ⁻¹' badTotal) = 0 := by
-    rw [Measure.restrict_apply' isOpen_Ω1.measurableSet]
-    exact measure_mono_null Set.inter_subset_left hnull_pre
-  have hae_not_bad : ∀ᵐ p ∂((Measure.hausdorffMeasure (1 / 2 : ℝ)).restrict Ω1),
-      p ∉ e1 ⁻¹' badTotal :=
-    compl_mem_ae_iff.mpr (by simpa using hnull_res)
-  have hae_Ω : ∀ᵐ p ∂((Measure.hausdorffMeasure (1 / 2 : ℝ)).restrict Ω1), p ∈ Ω1 :=
-    ae_restrict_mem isOpen_Ω1.measurableSet
-  filter_upwards [hae_Ω, hae_not_bad] with p hpΩ hpB
-  by_cases hpK : e1 p ∈ K
-  · exact (hasFDerivAt_f1_of_hasDerivAt (hasDerivAt_F_one_on_K hpK)).differentiableAt
-  · exact (hasFDerivAt_f1_of_hasDerivAt (hasDerivAt_F_zero_off_bad hpΩ hpK hpB)).differentiableAt
-
-lemma eLpNormEssSup_fderiv_one_eq_zero :
-    eLpNormEssSup (fderiv ℝ f1) ((Measure.hausdorffMeasure ((1 : ℕ) : ℝ)).restrict Ω1) = 0 := by
-  have hbad1 : Measure.hausdorffMeasure (1 : ℝ) badTotal = 0 := by
-    have hle := Measure.hausdorffMeasure_mono (by norm_num : (1 / 2 : ℝ) ≤ 1) badTotal
-    rw [hausdorffMeasure_half_badTotal] at hle
-    exact le_antisymm hle bot_le
-  have hunion : Measure.hausdorffMeasure (1 : ℝ) (K ∪ badTotal) = 0 :=
-    measure_union_null hausdorffMeasure_one_K_eq_zero hbad1
-  have hnull_pre : Measure.hausdorffMeasure ((1 : ℕ) : ℝ) (e1 ⁻¹' (K ∪ badTotal)) = 0 := by
-    rw [Nat.cast_one, e1.isometry.hausdorffMeasure_preimage (Or.inr e1.surjective),
-      e1.surjective.range_eq, Set.inter_univ]
-    exact hunion
-  have hnull_res : ((Measure.hausdorffMeasure ((1 : ℕ) : ℝ)).restrict Ω1)
-      (e1 ⁻¹' (K ∪ badTotal)) = 0 := by
-    rw [Measure.restrict_apply' isOpen_Ω1.measurableSet]
-    exact measure_mono_null Set.inter_subset_left hnull_pre
-  have hae_off : ∀ᵐ p ∂((Measure.hausdorffMeasure ((1 : ℕ) : ℝ)).restrict Ω1),
-      p ∉ e1 ⁻¹' (K ∪ badTotal) :=
-    compl_mem_ae_iff.mpr (by simpa using hnull_res)
-  have hae_Ω : ∀ᵐ p ∂((Measure.hausdorffMeasure ((1 : ℕ) : ℝ)).restrict Ω1), p ∈ Ω1 :=
-    ae_restrict_mem isOpen_Ω1.measurableSet
-  have hae_zero : ∀ᵐ p ∂((Measure.hausdorffMeasure ((1 : ℕ) : ℝ)).restrict Ω1),
-      ‖fderiv ℝ f1 p‖ₑ ≤ 0 := by
-    filter_upwards [hae_Ω, hae_off] with p hpΩ hpOff
-    have hpK : e1 p ∉ K := fun h => hpOff (Or.inl h)
-    have hpB : e1 p ∉ badTotal := fun h => hpOff (Or.inr h)
-    have hfd := hasFDerivAt_f1_of_hasDerivAt (hasDerivAt_F_zero_off_bad hpΩ hpK hpB)
-    have hzero : fderiv ℝ f1 p = 0 := by
-      rw [hfd.fderiv]
-      ext v
-      simp
-    rw [hzero, ← ofReal_norm, norm_zero, ENNReal.ofReal_zero]
-  exact le_antisymm (eLpNormEssSup_le_of_ae_enorm_bound hae_zero) bot_le
-
-end MO472391
-
+set_option maxHeartbeats 1000000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_472391.main) := by
-  intro hmain
-  have heq := hmain 1 (1 / 2 : ℝ) (by norm_num) (by norm_num)
-    MO472391.Ω1 MO472391.f1 MO472391.isOpen_Ω1 MO472391.continuousOn_f1
-    MO472391.ae_differentiableAt_f1_half
-  rw [MO472391.eLpNormEssSup_fderiv_one_eq_zero] at heq
-  have hae_le : ∀ᵐ p ∂((Measure.hausdorffMeasure (1 / 2 : ℝ)).restrict MO472391.Ω1),
-      ‖fderiv ℝ MO472391.f1 p‖ₑ ≤ 0 := by
-    have h := enorm_ae_le_eLpNormEssSup (fderiv ℝ MO472391.f1)
-      ((Measure.hausdorffMeasure (1 / 2 : ℝ)).restrict MO472391.Ω1)
-    rwa [heq] at h
-  have hae_zero : ∀ᵐ p ∂((Measure.hausdorffMeasure (1 / 2 : ℝ)).restrict MO472391.Ω1),
-      fderiv ℝ MO472391.f1 p = 0 := by
-    filter_upwards [hae_le] with p hp
-    have hp0 : ‖fderiv ℝ MO472391.f1 p‖ₑ = 0 := le_antisymm hp bot_le
-    rw [← ofReal_norm, ENNReal.ofReal_eq_zero] at hp0
-    exact norm_eq_zero.mp (le_antisymm hp0 (norm_nonneg _))
-  have hnull : ((Measure.hausdorffMeasure (1 / 2 : ℝ)).restrict MO472391.Ω1)
-      {p | fderiv ℝ MO472391.f1 p ≠ 0} = 0 := by
-    simpa [ae_iff] using hae_zero
-  have hsub : MO472391.e1 ⁻¹' MO472391.K ⊆ {p | fderiv ℝ MO472391.f1 p ≠ 0} := by
-    intro p hpK
-    have hfd := MO472391.hasFDerivAt_f1_of_hasDerivAt (MO472391.hasDerivAt_F_one_on_K hpK)
-    intro hzero
-    have heval : fderiv ℝ MO472391.f1 p (MO472391.e1.symm 1) = 0 := by simp [hzero]
-    rw [hfd.fderiv] at heval
-    simp at heval
-  have hK_null : ((Measure.hausdorffMeasure (1 / 2 : ℝ)).restrict MO472391.Ω1)
-      (MO472391.e1 ⁻¹' MO472391.K) = 0 :=
-    measure_mono_null hsub hnull
-  have hK_sub_Ω : MO472391.e1 ⁻¹' MO472391.K ⊆ MO472391.Ω1 :=
-    fun _ hp => MO472391.K_subset_Ioo hp
-  rw [Measure.restrict_apply' MO472391.isOpen_Ω1.measurableSet,
-    Set.inter_eq_left.mpr hK_sub_Ω,
-    MO472391.e1.isometry.hausdorffMeasure_preimage (Or.inr MO472391.e1.surjective),
-    MO472391.e1.surjective.range_eq, Set.inter_univ] at hK_null
-  exact MO472391.hausdorffMeasure_half_K_ne_zero hK_null
+  intro h
+  obtain ⟨f, K, E, hcont, _, hKpos, hKnull, hEnull, hone, hzero⟩ := real_counterexample
+  let F : EuclideanSpace ℝ (Fin 1) → ℝ := f ∘ coordinate
+  let L := coordinate.toLinearIsometry.toContinuousLinearMap
+  have hd (x : EuclideanSpace ℝ (Fin 1)) (a : ℝ) (ha : HasDerivAt f a (coordinate x)) :
+      HasFDerivAt F (a • L) x :=
+    ha.comp_hasFDerivAt x L.hasFDerivAt
+  have ae_avoid (d : ℝ) (A : Set ℝ) (hA : μH[d] A = 0) :
+      ∀ᵐ x ∂(μH[d] : Measure (EuclideanSpace ℝ (Fin 1))), coordinate x ∉ A := by
+    rw [ae_iff, show {x | ¬ coordinate x ∉ A} = coordinate ⁻¹' A by ext x; simp]
+    exact (coordinate_measure d A).trans hA
+  have aeE := ae_avoid (1/2) E hEnull
+  have hDiff : ∀ᵐ x ∂(μH[1/2] : Measure (EuclideanSpace ℝ (Fin 1))), DifferentiableAt ℝ F x := by
+    filter_upwards [aeE] with x hx
+    by_cases hmem : coordinate x ∈ K
+    · exact (hd x 1 (hone _ hmem)).differentiableAt
+    · exact (hd x 0 (hzero _ hmem hx)).differentiableAt
+  have hcon := h 1 (1/2) (by norm_num) (by norm_num) univ F isOpen_univ
+    (hcont.comp coordinate.continuous).continuousOn (by simpa using hDiff)
+  simp only [Measure.restrict_univ, Nat.cast_one] at hcon
+  have hEnull' : μH[1] E = 0 :=
+    le_antisymm ((Measure.hausdorffMeasure_mono (by norm_num : (1/2 : ℝ) ≤ 1) E).trans_eq hEnull)
+      bot_le
+  have aeZero : ∀ᵐ x ∂(μH[1] : Measure (EuclideanSpace ℝ (Fin 1))),
+      coordinate x ∉ K ∧ coordinate x ∉ E := by
+    filter_upwards [ae_avoid 1 K hKnull, ae_avoid 1 E hEnull'] with x hx hy
+    exact ⟨hx, hy⟩
+  have hzeroAE : fderiv ℝ F =ᵐ[μH[1]] 0 := by
+    filter_upwards [aeZero] with x hx
+    change fderiv ℝ F x = 0
+    rw [(hd x 0 (hzero _ hx.1 hx.2)).fderiv, zero_smul]
+  have hnormZero := (eLpNormEssSup_eq_zero_iff (f := fderiv ℝ F) (μ := μH[1])).2 hzeroAE
+  rw [hnormZero] at hcon
+  have hae := enorm_ae_le_eLpNormEssSup (fderiv ℝ F) μH[1/2]
+  rw [hcon, ae_iff] at hae
+  apply hKpos
+  rw [← coordinate_measure (1/2) K]
+  apply measure_mono_null _ hae
+  intro x hx
+  have hx' : coordinate x ∈ K := hx
+  change ¬ ‖fderiv ℝ F x‖ₑ ≤ 0
+  rw [(hd x 1 (hone _ hx')).fderiv, one_smul]
+  simp [L]

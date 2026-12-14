@@ -1,11 +1,8 @@
 import OMAStatements.S_oeis_a002822
 
--- Problem: OEIS A002822, B. Selcoe's conjecture that 6j in the sequence forces j in it.
--- Disproof: j = 63. Here 6 * 378 - 1 = 2267 and 6 * 378 + 1 = 2269 are twin primes, so
--- 378 = 6 * 63 is a term, but 6 * 63 - 1 = 377 = 13 * 29 is composite, so 63 is not
--- (J. Kimberley, OEIS A002822, Oct 13 2015; the counterexamples form A263282).
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a002822.main) := by
-  intro h
-  have := h 63
-  norm_num [OMA.S_oeis_a002822.InSeq] at this
+-- Jason Kimberley's counterexample (OEIS A263282) is j = 63.
+-- The numbers 2267 and 2269 are prime, whereas 377 = 13 * 29.
+-- First Lean disproof by @JamesSlash (#13811).
+-- Expand both membership predicates into the positivity and primality conditions.
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a002822.main) :=
+  (by change ¬ (_ → _ ∧ _ → _ ∧ _); norm_num) ∘ (· 63)

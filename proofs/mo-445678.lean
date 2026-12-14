@@ -379,46 +379,6 @@ theorem finiteFlatSpec (k : Type u) [Field k] :
     apply (@RingHom.flat_algebraMap_iff (baseRing k) (totalRing k) _ _ _).mpr
     exact Module.Flat.of_linearEquiv (dualCoordinates (baseRing k))
 
-/-- The dual numbers have the original field as their residue field. -/
-def dualResidue (k : Type u) [Field k] : IsLocalRing.ResidueField (baseRing k) ≃+* k := by
-  let p : baseRing k →+* k := (TrivSqZeroExt.fstHom k k k).toRingHom
-  have hp : Function.Surjective p := fun x => ⟨TrivSqZeroExt.inl x, rfl⟩
-  exact (Ideal.quotEquivOfEq (IsLocalRing.ker_eq_maximalIdeal p hp).symm).trans
-    (RingHom.quotientKerEquivOfSurjective hp)
-
-/-- Give a map from the dual numbers by specifying the image of the infinitesimal. -/
-def sendEps {R C : Type u} [CommRing R] [CommRing C] [Algebra R C]
-    (z : C) (hz : z * z = 0) : DualNumber R →ₐ[R] C :=
-  DualNumber.lift (R := R) (A := R) (B := C)
-    ⟨(Algebra.ofId R C, z), hz, fun _ => Commute.all _ _⟩
-
-theorem sendEps_eps {R C : Type u} [CommRing R] [CommRing C] [Algebra R C]
-    (z : C) (hz : z * z = 0) : sendEps (R := R) z hz ε = z := by
-  exact DualNumber.lift_apply_eps (R := R) (A := R) (B := C) _
-
-/-- Extending scalars on the dual numbers gives dual numbers over the new base. -/
-def dualBaseChange (k A : Type u) [CommRing k] [CommRing A] [Algebra k A] :
-    (A ⊗[k] DualNumber k) ≃ₐ[A] DualNumber A := by
-  let T := A ⊗[k] DualNumber k
-  let i : DualNumber k →ₐ[k] T := Algebra.TensorProduct.includeRight
-  have hi : i (ε : DualNumber k) * i ε = 0 := by rw [← map_mul]; simp
-  let g : DualNumber A →ₐ[A] T := sendEps (i ε) hi
-  let j : DualNumber k →ₐ[k] DualNumber A := sendEps ε (by simp)
-  let f : T →ₐ[A] DualNumber A := AlgHom.liftEquiv k A _ _ j
-  have hf : f (i ε) = ε := by
-    change (AlgHom.liftEquiv k A _ _ j) (1 ⊗ₜ[k] ε) = ε
-    rw [AlgHom.liftEquiv_tmul, one_smul]
-    exact sendEps_eps _ _
-  have hg : g ε = i ε := sendEps_eps _ _
-  refine AlgEquiv.ofAlgHom f g ?_ ?_
-  · apply DualNumber.algHom_ext
-    change f (g ε) = ε
-    rw [hg, hf]
-  · apply Algebra.TensorProduct.ext (Subsingleton.elim _ _)
-    apply DualNumber.algHom_ext
-    change g (f (i ε)) = i ε
-    rw [hf, hg]
-
 end FlatShift
 
 end

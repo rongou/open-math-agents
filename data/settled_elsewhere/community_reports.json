@@ -8843,6 +8843,17 @@
     "jswiergo",
     "jwiedeman"
    ]
+  },
+  "opg-d-urers-conjecture": {
+   "reason": "Community review (issue 185740): [Left to Solve’s statement](https://github.com/lefttosolve2/open-math-agents/blob/e5ad944dde513530fe8069e0c707dbb81997e6cd/statements/opg-d-urers-conjecture.lean#L38-L54) asserts `∀ S : Finset E3, (interior (convexHull ℝ (S : Set E3))).Nonempty → HasNonOverlappingEdgeUnfolding (convexHull ℝ (S : Set E3))`. Barish refutes it with a full-dimensional convex polyhedron with 276 vertices and 548 triangular facets. Take the member of the family in `FlatDurer.fixedAxisClosed` with vertical squeeze factor $2^{-32768}$. For this witness, each facet is the convex hull of one of Barish’s vertex triples. If the Left to Solve unfolding existed, restrict each facet isometry to those three vertices to obtain Barish’s development. The spanning tree of uncut dual edges supplies the required hinge connectivity. On each triangular facet the restricted vertex positions determine the whole planar isometry, since distances to three noncollinear points determine a planar point. The intrinsic interior therefore maps to the interior of the planar triangle. Disjoint intrinsic-interior images would give a Barish net, which the theorem rules out. - [Palomar registry record, version 2](https://palomar-registry…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/blob/e5ad944dde513530fe8069e0c707dbb81997e6cd/statements/opg-d-urers-conjecture.lean#L38-L54",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185740",
+   "date": "2026-12-14",
+   "reporter": "rpinho",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
   }
  }
 }

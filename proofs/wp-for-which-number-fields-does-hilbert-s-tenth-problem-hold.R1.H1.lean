@@ -71,67 +71,6 @@ Adapted from hilbert10 v2.4.0 for Lean 4.33.1.
 -- Hilbert10.Computability
 section
 namespace Hilbert10
-/-- **Recursive enumerability transfers backwards along a many-one reduction.** -/
-theorem REPred.of_manyOneReducible {α β : Type*} [Primcodable α] [Primcodable β] {p : α → Prop}
-    {q : β → Prop} (h : p ≤₀ q) (hq : REPred q) : REPred p := by
-  obtain ⟨f, hf, hfp⟩ := h
-  refine (Partrec.comp hq hf).of_eq fun a => ?_
-  rw [propext (hfp a)]
-/-- Projecting a decidable predicate along an existential over a `Primcodable` type yields a
-recursively enumerable predicate.
-
-The search runs over encodings of witnesses: at stage `n` it decodes `n`, and succeeds if it
-decodes to a witness satisfying `P`. Completeness comes from `Encodable.encodek`, since the
-witness `b` is found at stage `encode b`. -/
-theorem ComputablePred.rePred_exists {α β : Type*} [Primcodable α] [Primcodable β]
-    {P : α × β → Prop} (hP : ComputablePred P) : REPred fun a => ∃ b, P (a, b) := by
-  obtain ⟨_inst, hPc⟩ := hP
-  classical
-  have hg : Computable₂ fun (a : α) (n : ℕ) =>
-      (Encodable.decode (α := β) n).bind fun b => if P (a, b) then some b else none := by
-    refine Computable.option_bind (Computable.decode.comp Computable.snd) ?_
-    have hdec : Computable fun z : (α × ℕ) × β => decide (P (z.1.1, z.2)) :=
-      hPc.comp ((Computable.fst.comp Computable.fst).pair Computable.snd)
-    exact (Computable.cond hdec (Computable.option_some.comp Computable.snd)
-      (Computable.const none)).of_eq fun z => by by_cases h : P (z.1.1, z.2) <;> simp [h]
-  refine ((Partrec.rfindOpt hg).dom_re).of_eq fun a => ?_
-  simp only [Nat.rfindOpt_dom]
-  constructor
-  · rintro ⟨n, b, hb⟩
-    cases hd : Encodable.decode (α := β) n with
-    | none =>
-      rw [hd] at hb
-      simp at hb
-    | some c =>
-      rw [hd] at hb
-      by_cases hP : P (a, c)
-      · exact ⟨c, hP⟩
-      · simp only [Option.bind, if_neg hP] at hb
-        simp at hb
-  · rintro ⟨b, hb⟩
-    exact ⟨Encodable.encode b, b, by simp [Encodable.encodek, hb]⟩
-/-- A recursively enumerable predicate stays recursively enumerable along a computable map. -/
-theorem REPred.comp_computable {α β : Type*} [Primcodable α] [Primcodable β] {p : β → Prop}
-    {g : α → β} (hp : REPred p) (hg : Computable g) : REPred fun a => p (g a) :=
-  Partrec.comp hp hg
-/-- **Membership in a partial recursive function is recursively enumerable**: `y ∈ f x` holds
-exactly when some stage of the step-indexed evaluator of a code for `f` returns `y` on `x`. -/
-theorem Partrec.rePred_mem {α β : Type*} [Primcodable α] [Primcodable β] {f : α →. β}
-    (hf : Partrec f) : REPred fun q : α × β => q.2 ∈ f q.1 := by
-  obtain ⟨c, hc⟩ := Nat.Partrec.Code.exists_code.mp hf
-  have hP : ComputablePred fun z : (α × β) × ℕ =>
-      Nat.Partrec.Code.evaln z.2 c (Encodable.encode z.1.1) = some (Encodable.encode z.1.2) := by
-    refine PrimrecPred.computablePred (PrimrecRel.comp Primrec.eq ?_ ?_)
-    · exact Nat.Partrec.Code.primrec_evaln.comp
-        ((Primrec.snd.pair (Primrec.const c)).pair
-          (Primrec.encode.comp (Primrec.fst.comp Primrec.fst)))
-    · exact Primrec.option_some.comp (Primrec.encode.comp (Primrec.snd.comp Primrec.fst))
-  refine (ComputablePred.rePred_exists hP).of_eq fun q => ?_
-  have hmem : Encodable.encode q.2 ∈ c.eval (Encodable.encode q.1) ↔ q.2 ∈ f q.1 := by
-    simp only [hc, Encodable.encodek, Part.coe_some, Part.bind_some, Part.mem_map_iff,
-      Encodable.encode_inj, exists_eq_right]
-  rw [← hmem, Nat.Partrec.Code.evaln_complete]
-  simp only [Option.mem_def]
 end Hilbert10
 end
 
@@ -203,8 +142,6 @@ theorem halted_run_of_le {P : Program k} {c : Config k} {n m : ℕ} (h : Halted 
   exact h
 /-- `P` halts from `c` when some run reaches an out-of-range program counter. -/
 def Halts (P : Program k) (c : Config k) : Prop := ∃ n, Halted P (run P c n)
-theorem Halts.of_halted {P : Program k} {c : Config k} (h : Halted P c) : Halts P c :=
-  ⟨0, h⟩
 theorem halts_iff_step {P : Program k} {c : Config k} :
     Halts P c ↔ Halted P c ∨ Halts P (step P c) := by
   constructor
@@ -215,22 +152,6 @@ theorem halts_iff_step {P : Program k} {c : Config k} :
   · rintro (h | ⟨n, hn⟩)
     · exact ⟨0, h⟩
     · exact ⟨n + 1, by rwa [run_succ']⟩
-/-- Decrement register `0` until it is zero. -/
-def decLoop : Program 1 := [.dec 0 0 1]
-theorem step_decLoop_succ (n : ℕ) : step decLoop ⟨0, fun _ => n + 1⟩ = ⟨0, fun _ => n⟩ := by
-  rw [step_of_getElem? (i := .dec 0 0 1) rfl]
-  simp only [Instr.exec, Nat.succ_ne_zero, if_false, Config.mk.injEq, true_and]
-  funext i
-  obtain rfl : i = 0 := Subsingleton.elim i 0
-  simp
-theorem run_decLoop (n : ℕ) : run decLoop ⟨0, fun _ => n⟩ n = ⟨0, fun _ => 0⟩ := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [run_succ', step_decLoop_succ, ih]
-theorem halts_decLoop (n : ℕ) : Halts decLoop ⟨0, fun _ => n⟩ := by
-  refine ⟨n + 1, ?_⟩
-  rw [run_succ, run_decLoop, step_of_getElem? (i := .dec 0 0 1) rfl]
-  simp [Instr.exec, Halted, decLoop]
 end RegisterMachine
 end Hilbert10
 end
@@ -435,17 +356,11 @@ def Realises (P : Program k) (F : (Fin k → ℕ) → Fin k → ℕ) : Prop :=
   ∀ regs : Fin k → ℕ, ∃ n,
     (∀ m < n, (run P ⟨0, regs⟩ m).pc < P.length) ∧
       run P ⟨0, regs⟩ n = ⟨P.length, F regs⟩
-theorem Realises.halts {P : Program k} {F} (h : Realises P F) (regs : Fin k → ℕ) :
-    Halts P ⟨0, regs⟩ := by
-  obtain ⟨n, _, hn⟩ := h regs
-  exact ⟨n, by rw [hn]; exact Nat.le_refl _⟩
 theorem Realises.congr {P : Program k} {F G : (Fin k → ℕ) → Fin k → ℕ} (h : Realises P F)
     (hFG : ∀ regs, F regs = G regs) : Realises P G := by
   intro regs
   obtain ⟨n, hin, hex⟩ := h regs
   exact ⟨n, hin, by rw [hex, hFG]⟩
-/-- The empty program realises the identity. It is the unit for `Realises.append`. -/
-theorem realises_nil : Realises ([] : Program k) id := fun _ => ⟨0, by omega, rfl⟩
 theorem length_append_shiftJumps (P Q : Program k) :
     (P ++ shiftJumps P.length Q).length = P.length + Q.length := by simp
 /-- Once the prefix has exited into the join, the rest of the concatenation's run is `Q`'s,
@@ -729,23 +644,6 @@ theorem realises_clear (r : Fin k) :
     exact Nat.zero_lt_one
   · rw [run_succ, run_clear r regs _ (Nat.le_refl _), step_of_getElem? (i := .dec r 0 1) rfl]
     simp [Instr.exec, clear]
-/-- A machine that never halts: increment and jump back to the start. Needed to exercise the
-partial contract, since a diverging component is not otherwise constructible here. -/
-def loopMachine (r : Fin k) : Program k := [.inc r 0]
-theorem pc_run_loopMachine (r : Fin k) (regs : Fin k → ℕ) :
-    ∀ n, (run (loopMachine r) ⟨0, regs⟩ n).pc = 0 := by
-  intro n
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [run_succ, step_of_getElem? (i := .inc r 0) (by rw [ih]; rfl)]
-    rfl
-theorem not_halts_loopMachine (r : Fin k) (regs : Fin k → ℕ) :
-    ¬ Halts (loopMachine r) ⟨0, regs⟩ := by
-  rintro ⟨n, hn⟩
-  rw [Halted, pc_run_loopMachine] at hn
-  simp [loopMachine] at hn
-/-- `P` computes the unary function `f` in register `0`, leaving every other register alone. -/
 def ComputesUnary (P : Program (k + 1)) (f : ℕ → ℕ) : Prop :=
   Realises P fun regs => Function.update regs 0 (f (regs 0))
 /-- The machine for `Nat.Partrec.Code.zero`. -/
@@ -808,10 +706,6 @@ theorem PartComputesUnary.renameRegs {k' : ℕ} {P : Program (k + 1)} {f : ℕ �
   · have hd : (f ((regs' ∘ σ) 0)).Dom := h.dom ((halts_renameRegs_iff hσ hren).mp hh)
     rw [h0] at hd
     exact hd
-/-- The diverging machine computes the everywhere-undefined function. -/
-theorem partComputesUnary_loopMachine (r : Fin (k + 1)) :
-    PartComputesUnary (loopMachine r) fun _ => Part.none := fun regs =>
-  ⟨fun _ hout => absurd hout (by simp), fun hh => absurd hh (not_halts_loopMachine r regs)⟩
 example (r : Fin k) :
     Realises (clear r ++ shiftJumps (clear r).length (incr r))
       fun regs => Function.update regs r 1 := by
@@ -1535,11 +1429,6 @@ variable {k' : ℕ} {σ : Fin (k + 1) → Fin (k' + 1)}
 @[simp] theorem callState_apply (hσ : Function.Injective σ) (regs : Fin (k' + 1) → ℕ) (y : ℕ)
     (i : Fin (k + 1)) : callState σ regs y (σ i) = unaryConfig k y i :=
   hσ.extend_apply _ _ _
-theorem callState_zero (hσ : Function.Injective σ) (regs : Fin (k' + 1) → ℕ) (y : ℕ) :
-    callState σ regs y (σ 0) = y := by rw [callState_apply hσ, unaryConfig_zero]
-theorem callState_of_ne (hσ : Function.Injective σ) (regs : Fin (k' + 1) → ℕ) (y : ℕ)
-    {i : Fin (k + 1)} (hi : i ≠ 0) : callState σ regs y (σ i) = 0 := by
-  rw [callState_apply hσ, unaryConfig_of_ne hi]
 theorem callState_of_not_mem (regs : Fin (k' + 1) → ℕ) (y : ℕ) {r : Fin (k' + 1)}
     (hr : ∀ i, r ≠ σ i) : callState σ regs y r = regs r :=
   Function.extend_apply' _ _ _ (by rintro ⟨i, rfl⟩; exact hr i rfl)
@@ -1820,14 +1709,6 @@ theorem realises_pairAdvance : Realises pairAdvance fun regs i =>
     have h7 : r ≠ 7 := by simpa [pairAdvanceIdx] using hr 3
     have h8 : r ≠ 8 := by simpa [pairAdvanceIdx] using hr 4
     simp [h3, h4, h6, h7, h8]
-/-- The distance is zero exactly when the candidate is the target. -/
-theorem measure_eq_zero_iff (regs : Fin 9 → ℕ) :
-    ((regs 0 - regs 3) + (regs 3 - regs 0)) + ((regs 1 - regs 4) + (regs 4 - regs 1)) = 0 ↔
-      (regs 3, regs 4) = (regs 0, regs 1) := by
-  rw [Prod.mk.injEq]
-  omega
-/-- The header state after `q` turns: the targets, the count, the `q`th pair of the enumeration,
-and clean scratch. -/
 def pairState (a b q : ℕ) : Fin 9 → ℕ :=
   fun i => if i = 0 then a else if i = 1 then b else if i = 2 then q
     else if i = 3 then (Nat.pairNext^[q] (0, 0)).1
@@ -2777,23 +2658,6 @@ def precState5 (a idx rem acc acc' : ℕ) : Fin (k + k' + 32) → ℕ :=
   fun r => if r = rA k k' then a else if r = rK k k' then idx
     else if r = rR k k' then rem else if r = rAcc k k' then acc
     else if r = embedStep k k' 0 then acc' else 0
-/-- The separation facts every body transition needs, in context. -/
-theorem precFacts (k k' : ℕ) :
-    ((0 : Fin (k + k' + 32)) ≠ rA k k' ∧ (0 : Fin (k + k' + 32)) ≠ rK k k' ∧
-      (0 : Fin (k + k' + 32)) ≠ rR k k' ∧ (0 : Fin (k + k' + 32)) ≠ rAcc k k' ∧
-      (0 : Fin (k + k' + 32)) ≠ rTmp k k') ∧
-    (rA k k' ≠ rK k k' ∧ rA k k' ≠ rR k k' ∧ rA k k' ≠ rAcc k k' ∧ rA k k' ≠ rTmp k k') ∧
-    (rK k k' ≠ rR k k' ∧ rK k k' ≠ rAcc k k' ∧ rK k k' ≠ rTmp k k') ∧
-    (rR k k' ≠ rAcc k k' ∧ rR k k' ≠ rTmp k k') ∧ rAcc k k' ≠ rTmp k k' :=
-  ⟨⟨precFixed_ne.1, precFixed_ne.2.1, precFixed_ne.2.2.1, precFixed_ne.2.2.2.1,
-      precFixed_ne.2.2.2.2.1⟩,
-    ⟨precFixed_ne.2.2.2.2.2.1, precFixed_ne.2.2.2.2.2.2.1, precFixed_ne.2.2.2.2.2.2.2.1,
-      precFixed_ne.2.2.2.2.2.2.2.2.1⟩,
-    ⟨precFixed_ne.2.2.2.2.2.2.2.2.2.1, precFixed_ne.2.2.2.2.2.2.2.2.2.2.1,
-      precFixed_ne.2.2.2.2.2.2.2.2.2.2.2.1⟩,
-    ⟨precFixed_ne.2.2.2.2.2.2.2.2.2.2.2.2.1, precFixed_ne.2.2.2.2.2.2.2.2.2.2.2.2.2.1⟩,
-    precFixed_ne.2.2.2.2.2.2.2.2.2.2.2.2.2.2⟩
-/-- After copying the index into the inner block's first target. -/
 def precInnerA (a idx rem acc : ℕ) : Fin (k + k' + 32) → ℕ :=
   fun r => if r = rA k k' then a else if r = rK k k' then idx
     else if r = rR k k' then rem else if r = rAcc k k' then acc
@@ -4438,47 +4302,6 @@ theorem dioph_iff_exists_fin_mvPolynomial (R : (Fin n → ℕ) → Prop) :
     change R x ↔ _
     rw [hp x]
     exact exists_congr fun y => by rw [toDiophPoly_apply, ← sum_elim_cast]
-/-- **The normal form at any finite input type.** Transport of `dioph_iff_exists_fin_mvPolynomial`
-along an equivalence `α ≃ Fin n`, on both the `Dioph` side (by reindexing) and the polynomial side
-(by renaming). -/
-theorem dioph_iff_exists_finite_mvPolynomial {α : Type} [Finite α] (R : (α → ℕ) → Prop) :
-    Dioph {x : α → ℕ | R x} ↔
-      ∃ (m : ℕ) (p : MvPolynomial (α ⊕ Fin m) ℤ), RepresentsNat p R := by
-  obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin α
-  have hcomp : ∀ x : α → ℕ, (x ∘ e.symm) ∘ e = x := fun x => funext fun a => by simp
-  constructor
-  · intro hD
-    have hFin : Dioph {v : Fin n → ℕ | R (v ∘ e)} :=
-      Dioph.reindex_dioph (S := {x : α → ℕ | R x}) (Fin n) e hD
-    obtain ⟨m, q, hq⟩ := (dioph_iff_exists_fin_mvPolynomial _).mp hFin
-    refine ⟨m, rename (Sum.map e.symm id) q, fun x => ?_⟩
-    have hx := hq (x ∘ e.symm)
-    dsimp only at hx
-    rw [hcomp] at hx
-    refine hx.trans (exists_congr fun y => ?_)
-    rw [eval_rename]
-    have hfun : (Sum.elim (fun i : α => ((x i : ℕ) : ℤ)) fun j : Fin m => ((y j : ℕ) : ℤ))
-        ∘ Sum.map e.symm id
-        = Sum.elim (fun i : Fin n => (((x ∘ e.symm) i : ℕ) : ℤ))
-            fun j : Fin m => ((y j : ℕ) : ℤ) := by
-      funext i
-      cases i <;> rfl
-    rw [hfun]
-  · rintro ⟨m, p, hp⟩
-    have hFin : Dioph {v : Fin n → ℕ | R (v ∘ e)} := by
-      refine (dioph_iff_exists_fin_mvPolynomial _).mpr ⟨m, rename (Sum.map e id) p, fun v => ?_⟩
-      refine (hp (v ∘ e)).trans (exists_congr fun y => ?_)
-      rw [eval_rename]
-      have hfun : (Sum.elim (fun i : Fin n => ((v i : ℕ) : ℤ)) fun j : Fin m => ((y j : ℕ) : ℤ))
-          ∘ Sum.map e id
-          = Sum.elim (fun i : α => (((v ∘ e) i : ℕ) : ℤ)) fun j : Fin m => ((y j : ℕ) : ℤ) := by
-        funext i
-        cases i <;> rfl
-      rw [hfun]
-    have hback := Dioph.reindex_dioph (S := {v : Fin n → ℕ | R (v ∘ e)}) α e.symm hFin
-    refine Dioph.ext hback fun x => ?_
-    simp only [Set.mem_setOf_eq]
-    rw [hcomp]
 end Hilbert10
 end
 
@@ -4695,10 +4518,6 @@ def denote (p : PolynomialCode) : MvPolynomial ℕ ℤ :=
 theorem denote_singleton (c : ℤ) (e : MonomialCode) :
     (⟨[(c, e)]⟩ : PolynomialCode).denote = C c * denoteMonomial e := by
   simp [denote]
-theorem denote_cons (t : ℤ × MonomialCode) (ts : List (ℤ × MonomialCode)) :
-    (⟨t :: ts⟩ : PolynomialCode).denote =
-      C t.1 * denoteMonomial t.2 + (⟨ts⟩ : PolynomialCode).denote := by
-  simp [denote]
 theorem denote_append (s t : List (ℤ × MonomialCode)) :
     (⟨s ++ t⟩ : PolynomialCode).denote =
       (⟨s⟩ : PolynomialCode).denote + (⟨t⟩ : PolynomialCode).denote := by
@@ -4797,72 +4616,9 @@ theorem eval_denote (p : PolynomialCode) (x : List ℕ) :
     rw [List.getD_eq_getElem?_getD, List.getD_eq_getElem?_getD, List.getElem?_map]
     cases x[i]? <;> simp
   rw [← evalInt_map_natCast, ← evalInt_denote, hx]
-/-- Codes with the same denotation take the same integer values. -/
-theorem evalInt_eq_of_denote_eq {p q : PolynomialCode} (h : p.denote = q.denote) (x : List ℤ) :
-    p.evalInt x = q.evalInt x := by
-  rw [← evalInt_denote, ← evalInt_denote, h]
-/-- Codes with the same denotation take the same natural values. -/
 theorem eval_eq_of_denote_eq {p q : PolynomialCode} (h : p.denote = q.denote) (x : List ℕ) :
     p.eval x = q.eval x := by
   rw [← eval_denote, ← eval_denote, h]
-theorem totalDegree_denoteMonomialFrom_le (e : MonomialCode) (i : ℕ) :
-    (denoteMonomialFrom i e).totalDegree ≤ e.sum := by
-  induction e generalizing i with
-  | nil => simp [denoteMonomialFrom]
-  | cons a es ih =>
-    simp only [denoteMonomialFrom, List.sum_cons]
-    refine (totalDegree_mul _ _).trans ?_
-    rw [totalDegree_X_pow]
-    exact Nat.add_le_add_left (ih (i + 1)) a
-/-- The total degree of a monomial's denotation is at most the sum of its exponents. -/
-theorem totalDegree_denoteMonomial_le (e : MonomialCode) :
-    (denoteMonomial e).totalDegree ≤ e.sum :=
-  totalDegree_denoteMonomialFrom_le e 0
-theorem vars_denoteMonomialFrom (e : MonomialCode) (i : ℕ) :
-    (denoteMonomialFrom i e).vars ⊆ Finset.range (i + e.length) := by
-  induction e generalizing i with
-  | nil => simp [denoteMonomialFrom]
-  | cons a es ih =>
-    classical
-    refine (vars_mul _ _).trans ?_
-    refine Finset.union_subset ?_ ?_
-    · refine (vars_pow _ _).trans ?_
-      rw [vars_X]
-      intro j hj
-      simp only [Finset.mem_singleton] at hj
-      simp [hj]
-    · refine (ih (i + 1)).trans ?_
-      simp only [List.length_cons]
-      intro j hj
-      simp only [Finset.mem_range] at hj ⊢
-      omega
-theorem vars_denoteMonomial (e : MonomialCode) :
-    (denoteMonomial e).vars ⊆ Finset.range e.length := by
-  have h := vars_denoteMonomialFrom e 0
-  simpa [denoteMonomial] using h
-theorem vars_sum_subset_of_le (n : ℕ) :
-    ∀ ts : List (ℤ × MonomialCode), (∀ t ∈ ts, t.2.length ≤ n) →
-      (ts.map fun t : ℤ × MonomialCode => C t.1 * denoteMonomial t.2).sum.vars ⊆
-        Finset.range n := by
-  classical
-  intro ts
-  induction ts with
-  | nil => intro _; simp
-  | cons t ts ih =>
-    intro hts
-    simp only [List.map_cons, List.sum_cons]
-    refine (vars_add_subset _ _).trans (Finset.union_subset ?_ ?_)
-    · refine (vars_mul _ _).trans (Finset.union_subset ?_ ?_)
-      · simp only [vars_C]
-        exact Finset.empty_subset _
-      · exact (vars_denoteMonomial t.2).trans
-          (Finset.range_mono (hts t (List.mem_cons_self ..)))
-    · exact ih fun s hs => hts s (List.mem_cons_of_mem _ hs)
-/-- The variables of a denotation are bounded by the arity. This is an **upper bound only**:
-`arity` counts trailing zero exponents, which contribute no variables. -/
-theorem vars_denote_subset (p : PolynomialCode) :
-    p.denote.vars ⊆ Finset.range p.arity :=
-  vars_sum_subset_of_le p.arity p.terms fun _ ht => length_le_arity ht
 end
 end PolynomialCode
 end Hilbert10
@@ -4886,12 +4642,6 @@ theorem varIndex_eq (n m : ℕ) : varIndex n m = fun v => ((finSumFinEquiv v : F
 theorem varIndex_lt (v : Fin n ⊕ Fin m) : varIndex n m v < n + m := by
   rw [varIndex_eq]
   exact (finSumFinEquiv v).isLt
-theorem varIndex_injective : Function.Injective (varIndex n m) := by
-  rw [varIndex_eq]
-  exact Fin.val_injective.comp finSumFinEquiv.injective
-/-- Multiply a code by the variable `k`, by incrementing the exponent at index `k` in every
-term. Sound only when every exponent vector is long enough to reach `k`; see
-`denote_mulX`. -/
 def mulX (k : ℕ) (q : PolynomialCode) : PolynomialCode :=
   ⟨q.terms.map fun t => (t.1, t.2.set k (t.2.getD k 0 + 1))⟩
 theorem denote_mulX_aux (k : ℕ) :
@@ -5081,19 +4831,6 @@ theorem int_toNat : Primrec Int.toNat := by
     (g := fun _ (m : ℕ) => m) (h := fun _ (_ : ℕ) => 0)
     Primrec.snd (Primrec.const 0)
   exact h.of_eq fun z => by cases z <;> rfl
-/-- Nonnegativity of an integer is a primitive recursive predicate. -/
-theorem int_nonneg : PrimrecPred fun z : ℤ => 0 ≤ z := by
-  refine primrecPred_iff_primrec_decide.mpr ?_
-  have h := Primrec.sumCasesOn intEquivNatSumNat
-    (g := fun _ (_ : ℕ) => true) (h := fun _ (_ : ℕ) => false)
-    (Primrec.const true) (Primrec.const false)
-  exact h.of_eq fun z => by cases z <;> rfl
-/-- The cast `ℕ → ℤ` is primitive recursive. -/
-theorem int_natCast : Primrec ((↑) : ℕ → ℤ) := by
-  have h := intEquivNatSumNat_symm.comp (Primrec.sumInl (β := ℕ) (α := ℕ))
-  exact h.of_eq fun n => rfl
-/-- The difference of two natural numbers, valued in `ℤ`, is primitive recursive. Note the
-result is a genuine integer difference, not truncated subtraction. -/
 theorem int_subNat : Primrec₂ fun a b : ℕ => ((a : ℤ) - b) := by
   have h : Primrec fun q : ℕ × ℕ =>
       if q.2 ≤ q.1 then Equiv.intEquivNatSumNat.symm (Sum.inl (q.1 - q.2))
@@ -5296,9 +5033,6 @@ assignment jointly. -/
 theorem primrec₂_eval : Primrec₂ eval := by
   have h := Primrec.int_subNat.comp primrec₂_evalPos primrec₂_evalNeg
   exact h.of_eq fun a => (eval_eq_sub a.1 a.2).symm
-/-- Evaluation of an encoded polynomial is computable in the code and the assignment
-jointly. -/
-theorem computable₂_eval : Computable₂ eval := primrec₂_eval.to_comp
 end PolynomialCode
 end Hilbert10
 end
@@ -5433,8 +5167,6 @@ end PolynomialCode
 /-- **Hilbert's tenth problem over the naturals**: does an encoded polynomial have a natural
 root? Definitionally `PolynomialCode.HasNatRoot`, so no second semantics exists to drift. -/
 def NatSolvable : PolynomialCode → Prop := PolynomialCode.HasNatRoot
-theorem natSolvable_iff (p : PolynomialCode) :
-    NatSolvable p ↔ ∃ x : List ℕ, p.eval x = 0 := Iff.rfl
 theorem natSolvable_iff_arity (p : PolynomialCode) :
     NatSolvable p ↔ ∃ x : List ℕ, x.length = p.arity ∧ p.eval x = 0 :=
   PolynomialCode.hasNatRoot_iff p
@@ -5520,30 +5252,6 @@ theorem representsNat_manyOneReducible_natSolvable {R : ℕ → Prop}
   have hconst : Primrec fun a : ℕ => (fun _ : Fin 1 => a) :=
     Primrec.fin_curry.mpr (show Primrec₂ fun (a : ℕ) (_ : Fin 1) => a from Primrec.fst)
   exact ⟨fun a => f fun _ => a, hf.comp hconst.to_comp, fun a => hfR fun _ => a⟩
-/-- Being a sum of two squares is represented by `x₀ - y₀² - y₁²`. -/
-theorem representsNat_sumTwoSquares :
-    RepresentsNat (X (Sum.inl 0) - X (Sum.inr 0) ^ 2 - X (Sum.inr 1) ^ 2 :
-        MvPolynomial (Fin 1 ⊕ Fin 2) ℤ)
-      (fun v : Fin 1 → ℕ => ∃ a b : ℕ, v 0 = a ^ 2 + b ^ 2) := by
-  intro v
-  simp only [map_sub, map_pow, eval_X]
-  constructor
-  · rintro ⟨a, b, hab⟩
-    refine ⟨![a, b], ?_⟩
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Sum.elim_inl,
-      Sum.elim_inr, hab]
-    push_cast
-    ring
-  · rintro ⟨y, hy⟩
-    refine ⟨y 0, y 1, ?_⟩
-    simp only [Sum.elim_inl, Sum.elim_inr] at hy
-    have : ((v 0 : ℕ) : ℤ) = ((y 0 ^ 2 + y 1 ^ 2 : ℕ) : ℤ) := by push_cast; linarith
-    exact_mod_cast this
-/-- The compiled reduction: "is a sum of two squares" many-one reduces to Hilbert's tenth
-problem over the naturals. -/
-theorem sumTwoSquares_manyOneReducible_natSolvable :
-    (fun n : ℕ => ∃ a b : ℕ, n = a ^ 2 + b ^ 2) ≤₀ NatSolvable :=
-  representsNat_manyOneReducible_natSolvable ⟨2, _, representsNat_sumTwoSquares⟩
 end Hilbert10
 end
 
@@ -5551,29 +5259,6 @@ end
 section
 namespace Hilbert10
 open MvPolynomial PolynomialCode
-/-- Evaluating a fixed code at a pair of `Fin`-indexed tuples is a computable predicate. -/
-theorem computablePred_eval_ofFn (q : PolynomialCode) (n m : ℕ) :
-    ComputablePred fun z : (Fin n → ℕ) × (Fin m → ℕ) =>
-      q.eval (List.ofFn z.1 ++ List.ofFn z.2) = 0 := by
-  have hlist : Primrec fun z : (Fin n → ℕ) × (Fin m → ℕ) => List.ofFn z.1 ++ List.ofFn z.2 :=
-    Primrec.list_append.comp (primrec_ofFn.comp Primrec.fst) (primrec_ofFn.comp Primrec.snd)
-  exact PrimrecPred.computablePred
-    (PrimrecRel.comp Primrec.eq (primrec₂_eval.comp (Primrec.const q) hlist) (Primrec.const 0))
-/-- **Diophantine implies recursively enumerable.** -/
-theorem Dioph.rePred {n : ℕ} {R : (Fin n → ℕ) → Prop} (h : Dioph {x : Fin n → ℕ | R x}) :
-    REPred R := by
-  obtain ⟨m, p, hp⟩ := (dioph_iff_exists_fin_mvPolynomial R).mp h
-  obtain ⟨q, _, hq⟩ := exists_code_representsNat hp
-  refine (ComputablePred.rePred_exists (computablePred_eval_ofFn q n m)).of_eq fun x => ?_
-  exact (hq x).symm
-/-- Evaluating a code at an assignment is a computable predicate, jointly in both. -/
-theorem computablePred_eval : ComputablePred fun z : PolynomialCode × List ℕ =>
-    z.1.eval z.2 = 0 :=
-  PrimrecPred.computablePred
-    (PrimrecRel.comp Primrec.eq (primrec₂_eval.comp Primrec.fst Primrec.snd) (Primrec.const 0))
-/-- **Hilbert's tenth problem over the naturals is recursively enumerable.** -/
-theorem rePred_natSolvable : REPred NatSolvable :=
-  (ComputablePred.rePred_exists computablePred_eval).of_eq fun _ => Iff.rfl
 end Hilbert10
 end
 
@@ -5659,11 +5344,6 @@ theorem dioph {S : Set (α → ℕ)} (h : ExpDioph S) : Dioph S := by
   have heq : Dioph {z : α ⊕ β → ℕ | s.eval z = t.eval z} :=
     Dioph.eq_dioph s.diophFn t.diophFn
   exact (Dioph.ex_dioph heq).ext fun v => (hst v).symm
-/-- Two natural numbers are equal iff their two truncated differences both vanish. This is
-the ℕ substitute for the sum-of-squares trick that combines a system of equations over `ℤ`. -/
-theorem eq_iff_sub_add_sub {a b : ℕ} : a = b ↔ (a - b) + (b - a) = 0 := by omega
-/-- `ExpDioph` is closed under conjunction, with the two witness blocks combined. This is
-what makes a *system* of constraints expressible, which every arithmetisation needs. -/
 theorem and {S T : Set (α → ℕ)} (hS : ExpDioph S) (hT : ExpDioph T) : ExpDioph (S ∩ T) := by
   obtain ⟨β, s₁, t₁, h₁⟩ := hS
   obtain ⟨γ, s₂, t₂, h₂⟩ := hT
@@ -5726,10 +5406,6 @@ theorem or {S T : Set (α → ℕ)} (hS : ExpDioph S) (hT : ExpDioph T) : ExpDio
     rcases Nat.mul_eq_zero.mp hw with h | h
     · exact Or.inl ((h₁ v).mpr ⟨w ∘ Sum.inl, by omega⟩)
     · exact Or.inr ((h₂ v).mpr ⟨w ∘ Sum.inr, by omega⟩)
-/-- The empty relation. The base case of a finite disjunction. -/
-theorem of_false : ExpDioph (∅ : Set (α → ℕ)) :=
-  ⟨Empty, .const 0, .const 1, fun v => by simp [ExpTerm.eval]⟩
-/-- `ExpDioph` respects extensional equality of relations. -/
 theorem congr {S T : Set (α → ℕ)} (h : ExpDioph S) (hST : ∀ v, v ∈ S ↔ v ∈ T) :
     ExpDioph T := by
   obtain ⟨β, s, t, hst⟩ := h
@@ -5791,17 +5467,6 @@ theorem of_lt {s t : ExpTerm α} : ExpDioph {v | s.eval v < t.eval v} := by
   · rintro ⟨w, hw⟩
     simp only [Sum.elim_inr] at hw
     omega
-/-- Divisibility between exponential terms, via a cofactor witness. -/
-theorem of_dvd {s t : ExpTerm α} : ExpDioph {v | s.eval v ∣ t.eval v} := by
-  refine ⟨Unit, .mul (s.map Sum.inl) (.var (Sum.inr ())), t.map Sum.inl, fun v => ?_⟩
-  simp only [Set.mem_setOf_eq, ExpTerm.eval, ExpTerm.eval_map, Sum.elim_comp_inl]
-  constructor
-  · rintro ⟨c, hc⟩
-    exact ⟨fun _ => c, by simp [Sum.elim_inr, hc]⟩
-  · rintro ⟨w, hw⟩
-    simp only [Sum.elim_inr] at hw
-    exact ⟨w (), hw.symm⟩
-/-- Any equation between exponential terms with no witnesses is exponential Diophantine. -/
 theorem of_eq {s t : ExpTerm α} : ExpDioph {v | s.eval v = t.eval v} := by
   refine ⟨PEmpty, s.map Sum.inl, t.map Sum.inl, fun v => ?_⟩
   simp only [Set.mem_setOf_eq, ExpTerm.eval_map]
@@ -5847,20 +5512,6 @@ theorem eval_foldr_add (v : α → ℕ) :
   rw [sumTerm, eval_foldr_add, List.map_map]
   exact Finset.sum_map_toList Finset.univ fun i => (t i).eval v
 end ExpTerm
-/-- A nested power: `2 ^ (2 ^ x₀) = x₁` is exponential Diophantine, and hence Diophantine. -/
-theorem expDioph_two_pow_two_pow {α : Type} (i j : α) :
-    ExpDioph {v : α → ℕ | 2 ^ (2 ^ v i) = v j} :=
-  ExpDioph.of_eq (s := .pow (.const 2) (.pow (.const 2) (.var i))) (t := .var j)
-theorem dioph_two_pow_two_pow {α : Type} (i j : α) :
-    Dioph {v : α → ℕ | 2 ^ (2 ^ v i) = v j} :=
-  (expDioph_two_pow_two_pow i j).dioph
-/-- A term mixing every constructor, to check the induction covers them together. -/
-theorem dioph_mixed {α : Type} (i j : α) :
-    Dioph {v : α → ℕ | (v i ^ v j + v i * v j) / (v j % 3 + 1) = v i} :=
-  (ExpDioph.of_eq
-    (s := .div (.add (.pow (.var i) (.var j)) (.mul (.var i) (.var j)))
-      (.add (.mod (.var j) (.const 3)) (.const 1)))
-    (t := .var i)).dioph
 end Hilbert10
 end
 
@@ -6373,32 +6024,10 @@ theorem encodedStep_iff {P : Program k} {w : ℕ} {c : Config k} {z : ℕ}
     exact (instr_encodedStep_iff hc hpc).mp hstep
   · intro h
     exact ⟨c.pc, hpc, (instr_encodedStep_iff hc hpc).mpr h⟩
-/-- Widening the field width preserves fitting. #46 chooses one width large enough for every
-configuration of a run; this is what lets a per-configuration bound be promoted to it. -/
-theorem FitsConfig.mono {w w' : ℕ} {c : Config k} (h : FitsConfig w c) (hw : w ≤ w') :
-    FitsConfig w' c :=
-  ⟨lt_of_lt_of_le h.1 (Nat.pow_le_pow_right (by norm_num) hw),
-    fun r => lt_of_lt_of_le (h.2 r) (Nat.pow_le_pow_right (by norm_num) hw)⟩
-/-- Soundness, in the form #48 uses: a related successor code *is* the code of the real
-successor, and the real successor fits. No fit hypothesis about the successor is needed. -/
-theorem eq_configCode_step_of_encodedStep {P : Program k} {w : ℕ} {c : Config k} {z : ℕ}
-    (hc : FitsConfig w c) (hpc : c.pc < P.length) (h : EncodedStep P w (configCode w c) z) :
-    FitsConfig w (step P c) ∧ z = configCode w (step P c) :=
-  (encodedStep_iff hc hpc).mp h
-/-- Completeness, in the form #47 uses: the intended successor is related. -/
 theorem encodedStep_configCode {P : Program k} {w : ℕ} {c : Config k} (hc : FitsConfig w c)
     (hs : FitsConfig w (step P c)) (hpc : c.pc < P.length) :
     EncodedStep P w (configCode w c) (configCode w (step P c)) :=
   (encodedStep_iff hc hpc).mpr ⟨hs, rfl⟩
-/-- Determinism. -/
-theorem encodedStep_unique {P : Program k} {w : ℕ} {c : Config k} {z₁ z₂ : ℕ}
-    (hc : FitsConfig w c) (hpc : c.pc < P.length)
-    (h₁ : EncodedStep P w (configCode w c) z₁) (h₂ : EncodedStep P w (configCode w c) z₂) :
-    z₁ = z₂ :=
-  ((encodedStep_iff hc hpc).mp h₁).2.trans ((encodedStep_iff hc hpc).mp h₂).2.symm
-/-- Nothing at all is related when the real successor overflows the width. This is the whole
-content of the correction: an overflowing step is *unrepresentable* at that width rather than
-represented wrongly, and #46's job is to choose a width where it never happens. -/
 theorem not_encodedStep_of_not_fits {P : Program k} {w : ℕ} {c : Config k}
     (hc : FitsConfig w c) (hpc : c.pc < P.length) (hs : ¬ FitsConfig w (step P c)) (z : ℕ) :
     ¬ EncodedStep P w (configCode w c) z :=
@@ -6457,60 +6086,6 @@ def setFieldTerm (W t : ExpTerm α) (i : ℕ) (u : ExpTerm α) : ExpTerm α :=
     (.mul (.div t (.pow (widthTerm W) (.const (i + 1)))) (.pow (widthTerm W) (.const (i + 1))))
 @[simp] theorem eval_setFieldTerm (W t : ExpTerm α) (i : ℕ) (u : ExpTerm α) (v : α → ℕ) :
     (setFieldTerm W t i u).eval v = setField (W.eval v) (t.eval v) i (u.eval v) := rfl
-/-- A single instruction's encoded effect is exponential Diophantine. -/
-theorem expDioph_instrEncodedStep (W b a : ExpTerm α) (p : ℕ) (I : Instr k) :
-    ExpDioph {v : α → ℕ | I.EncodedStep (W.eval v) p (b.eval v) (a.eval v)} := by
-  cases I with
-  | inc r j =>
-    refine ExpDioph.congr
-      (ExpDioph.and (ExpDioph.of_eq (s := fieldTerm W b 0) (t := .const p))
-        (ExpDioph.and (ExpDioph.of_lt (s := .const j) (t := widthTerm W))
-          (ExpDioph.and
-            (ExpDioph.of_lt (s := .add (fieldTerm W b ((r : ℕ) + 1)) (.const 1))
-              (t := widthTerm W))
-            (ExpDioph.of_eq (s := a)
-              (t := setFieldTerm W (setFieldTerm W b 0 (.const j)) ((r : ℕ) + 1)
-                (.add (fieldTerm W b ((r : ℕ) + 1)) (.const 1))))))) ?_
-    intro v
-    simp [Instr.EncodedStep, ExpTerm.eval, widthTerm]
-  | dec r jpos jzero =>
-    refine ExpDioph.congr
-      (ExpDioph.and (ExpDioph.of_eq (s := fieldTerm W b 0) (t := .const p))
-        (ExpDioph.or
-          (ExpDioph.and (ExpDioph.of_eq (s := fieldTerm W b ((r : ℕ) + 1)) (t := .const 0))
-            (ExpDioph.and (ExpDioph.of_lt (s := .const jzero) (t := widthTerm W))
-              (ExpDioph.of_eq (s := a) (t := setFieldTerm W b 0 (.const jzero)))))
-          (ExpDioph.and (ExpDioph.of_lt (s := .const 0) (t := fieldTerm W b ((r : ℕ) + 1)))
-            (ExpDioph.and (ExpDioph.of_lt (s := .const jpos) (t := widthTerm W))
-              (ExpDioph.of_eq (s := a)
-                (t := setFieldTerm W (setFieldTerm W b 0 (.const jpos)) ((r : ℕ) + 1)
-                  (.sub (fieldTerm W b ((r : ℕ) + 1)) (.const 1)))))))) ?_
-    intro v
-    simp [Instr.EncodedStep, ExpTerm.eval, widthTerm]
-/-- The disjunction over a suffix of the program. Recursion on the instruction list; each `::`
-is one use of `ExpDioph.or`. -/
-theorem expDioph_encodedStepFrom (W b a : ExpTerm α) : ∀ (L : Program k) (p : ℕ),
-    ExpDioph {v : α → ℕ | encodedStepFrom (W.eval v) p L (b.eval v) (a.eval v)} := by
-  intro L
-  induction L with
-  | nil =>
-    intro p
-    exact ExpDioph.congr ExpDioph.of_false fun v => by simp [encodedStepFrom]
-  | cons I rest ih =>
-    intro p
-    refine ExpDioph.congr (ExpDioph.or (expDioph_instrEncodedStep W b a p I) (ih (p + 1))) ?_
-    intro v
-    simp [encodedStepFrom]
-/-- **The step relation is exponential Diophantine**, hence Diophantine by `ExpDioph.dioph`.
-
-The program is a fixed finite list, so this is a finite disjunction assembled nonuniformly —
-no instruction is ever encoded, and no lookup is ever computed. -/
-theorem expDioph_encodedStep (P : Program k) (W b a : ExpTerm α) :
-    ExpDioph {v : α → ℕ | EncodedStep P (W.eval v) (b.eval v) (a.eval v)} :=
-  expDioph_encodedStepFrom W b a P 0
-theorem dioph_encodedStep (P : Program k) (W b a : ExpTerm α) :
-    Dioph {v : α → ℕ | EncodedStep P (W.eval v) (b.eval v) (a.eval v)} :=
-  (expDioph_encodedStep P W b a).dioph
 end RegisterMachine
 end Hilbert10
 end
@@ -6582,7 +6157,6 @@ def IsBinarySubmask (a b : ℕ) : Prop := ∀ i, a.testBit i = true → b.testBi
     simpa using h i (by simpa using hc)
   · rintro rfl i hi
     simp at hi
-theorem isBinarySubmask_refl (a : ℕ) : IsBinarySubmask a a := fun _ h => h
 theorem IsBinarySubmask.trans {a b c : ℕ} (hab : IsBinarySubmask a b)
     (hbc : IsBinarySubmask b c) : IsBinarySubmask a c := fun i h => hbc i (hab i h)
 /-- A number is a submask of `2 ^ k - 1` exactly when it fits in `k` bits, since `2 ^ k - 1`
@@ -6711,13 +6285,6 @@ def chooseTerm (n k : ExpTerm α) : ExpTerm α :=
   exact (Nat.choose_eq_baseDigit (n.eval v) (k.eval v)).symm
 end ExpTerm
 namespace ExpDioph
-/-- **#33.** The graph of `Nat.choose` is exponential Diophantine, with no witnesses. -/
-theorem of_choose (n k r : ExpTerm α) :
-    ExpDioph {v : α → ℕ | (n.eval v).choose (k.eval v) = r.eval v} := by
-  refine (of_eq (s := ExpTerm.chooseTerm n k) (t := r)).congr fun v => ?_
-  simp [Set.mem_setOf_eq]
-/-- **#34.** The binary submask relation is exponential Diophantine — the consumer lemma the
-route spike's `Guarded.mask` needs, in exactly the shape it was stated in. -/
 theorem of_isBinarySubmask (a b : ExpTerm α) :
     ExpDioph {v : α → ℕ | Nat.IsBinarySubmask (a.eval v) (b.eval v)} := by
   refine (of_eq (s := .mod (ExpTerm.chooseTerm b a) (.const 2)) (t := .const 1)).congr fun v => ?_
@@ -6768,12 +6335,6 @@ theorem geom_unique {b t G : ℕ} (hb : 2 ≤ b) (h : G * b + 1 = G + b ^ t) :
 def dataBound (k : ℕ) : ℕ := 2 ^ k
 /-- The packing base: one guard bit above the data field. -/
 def blockBase (k : ℕ) : ℕ := 2 ^ (k + 1)
-theorem blockBase_eq (k : ℕ) : blockBase k = 2 * dataBound k := by
-  simp [blockBase, dataBound, pow_succ, mul_comm]
-theorem two_le_blockBase (k : ℕ) : 2 ≤ blockBase k := by
-  simpa [blockBase] using Nat.pow_le_pow_right (by norm_num) (Nat.succ_le_succ (Nat.zero_le k))
-/-- `guardMask k t` is the number whose set bits are the low `k` bits of each of the first
-`t` blocks of width `k + 1`. -/
 def guardMask (k t : ℕ) : ℕ := (dataBound k - 1) * geom (blockBase k) t
 theorem guardMask_zero (k : ℕ) : guardMask k 0 = 0 := by simp [guardMask, geom]
 /-- One more block, prepended below the rest. -/
@@ -6787,14 +6348,6 @@ theorem isBinarySubmask_split {k x a b : ℕ} (ha : a < blockBase k) :
     Nat.IsBinarySubmask x (a + blockBase k * b) ↔
       Nat.IsBinarySubmask (x % blockBase k) a ∧ Nat.IsBinarySubmask (x / blockBase k) b :=
   Nat.isBinarySubmask_add_mul_two_pow_iff ha
-/-- The API bridge: `Guarded.mask` is stated with the closed form `(dataBound k - 1) * G`, and
-after `geo_unique` that *is* `guardMask k t`. Definitional, but named so the rewrite step is
-explicit. -/
-theorem guardMask_eq (k t : ℕ) :
-    guardMask k t = (dataBound k - 1) * geom (blockBase k) t := rfl
-/-- Fitting in the data field, specialised from
-`Nat.isBinarySubmask_two_pow_sub_one_iff`. This is where the guard bit does its work:
-`dataBound k - 1` permits precisely the low `k` bits. -/
 theorem isBinarySubmask_dataBound_sub_one_iff {k x : ℕ} :
     Nat.IsBinarySubmask x (dataBound k - 1) ↔ x < dataBound k :=
   Nat.isBinarySubmask_two_pow_sub_one_iff
@@ -6862,10 +6415,6 @@ theorem regs_le_configWeight (c : Config k) (r : Fin k) : c.regs r ≤ configWei
     (Nat.le_add_left _ _)
 theorem length_le_programWeight (P : Program k) : P.length ≤ programWeight P :=
   Nat.le_add_right _ _
-theorem jumpWeight_le_programWeight {P : Program k} {I : Instr k} (hI : I ∈ P) :
-    I.jumpWeight ≤ programWeight P :=
-  le_trans (List.single_le_sum (fun _ _ => Nat.zero_le _) _ (List.mem_map_of_mem hI))
-    (Nat.le_add_left _ _)
 theorem programWeight_le_runWidth (P : Program k) (c : Config k) (n : ℕ) :
     programWeight P ≤ runWidth P c n := Nat.le_add_right _ _
 theorem configWeight_le_runWidth {P : Program k} {c : Config k} {i n : ℕ} (hi : i ≤ n) :
@@ -6876,13 +6425,6 @@ theorem configWeight_le_runWidth {P : Program k} {c : Config k} {i n : ℕ} (hi 
 theorem lt_two_pow_runWidth {P : Program k} {c : Config k} {n m : ℕ} (h : m ≤ runWidth P c n) :
     m < 2 ^ runWidth P c n :=
   lt_of_le_of_lt h Nat.lt_two_pow_self
-theorem runWidth_mono {P : Program k} {c : Config k} {m n : ℕ} (h : m ≤ n) :
-    runWidth P c m ≤ runWidth P c n := by
-  refine Nat.add_le_add_left (Finset.sum_le_sum_of_subset ?_) _
-  intro x hx
-  simp only [Finset.mem_range] at hx ⊢
-  omega
-/-- **Every configuration of the prefix fits.** -/
 theorem fits_runWidth {P : Program k} {c : Config k} {i n : ℕ} (hi : i ≤ n) :
     FitsConfig (runWidth P c n) (run P c i) :=
   ⟨lt_two_pow_runWidth (le_trans (pc_le_configWeight _) (configWeight_le_runWidth hi)),
@@ -6891,31 +6433,6 @@ theorem fits_runWidth {P : Program k} {c : Config k} {i n : ℕ} (hi : i ≤ n) 
 theorem length_lt_two_pow_runWidth (P : Program k) (c : Config k) (n : ℕ) :
     P.length < 2 ^ runWidth P c n :=
   lt_two_pow_runWidth (le_trans (length_le_programWeight P) (programWeight_le_runWidth P c n))
-theorem jumpWeight_lt_two_pow_runWidth {P : Program k} {I : Instr k} (hI : I ∈ P) (c : Config k)
-    (n : ℕ) : I.jumpWeight < 2 ^ runWidth P c n :=
-  lt_two_pow_runWidth (le_trans (jumpWeight_le_programWeight hI) (programWeight_le_runWidth P c n))
-/-- **The packaged form.** One width under which the whole prefix of the run is representable and
-every constant of the program fits.
-
-The jump targets are listed separately because that is the shape #45's `EncodedStep` asks for:
-each disjunct bounds the target it selects. -/
-theorem exists_width (P : Program k) (c : Config k) (n : ℕ) :
-    ∃ w, P.length < 2 ^ w
-      ∧ (∀ (r : Fin k) (j : ℕ), Instr.inc r j ∈ P → j < 2 ^ w)
-      ∧ (∀ (r : Fin k) (jpos jzero : ℕ), Instr.dec r jpos jzero ∈ P →
-          jpos < 2 ^ w ∧ jzero < 2 ^ w)
-      ∧ ∀ i ≤ n, FitsConfig w (run P c i) := by
-  refine ⟨runWidth P c n, length_lt_two_pow_runWidth P c n, ?_, ?_, fun i hi => fits_runWidth hi⟩
-  · intro r j hI
-    have := jumpWeight_lt_two_pow_runWidth hI c n
-    simpa [Instr.jumpWeight] using this
-  · intro r jpos jzero hI
-    have := jumpWeight_lt_two_pow_runWidth hI c n
-    simp only [Instr.jumpWeight] at this
-    omega
-/-- The handoff to #47: at `runWidth`, consecutive configurations of the run are related by the
-encoded step. This is where #45's local statement and #46's width meet, and it is the only place
-the two files need to be read together. -/
 theorem encodedStep_run {P : Program k} {c : Config k} {i n : ℕ} (hi : i < n)
     (hpc : (run P c i).pc < P.length) :
     EncodedStep P (runWidth P c n) (configCode (runWidth P c n) (run P c i))
@@ -7154,15 +6671,6 @@ theorem expDioph_runBody_of_bundle {P : Program (k + 1)}
   intro u
   simp only [Set.mem_inter_iff, Set.mem_setOf_eq, runBody, StepBundle, widthTerm, ExpTerm.eval,
     eval_blockTerm]
-theorem expDioph_runBody (hagg : Aggregation (k + 1)) (P : Program (k + 1)) (X Y : ExpTerm α) :
-    ExpDioph (runBody P X Y) :=
-  expDioph_runBody_of_bundle (fun {β} N W R => hagg (α := β) P N W R) X Y
-/-- **The endpoint, for a single program.**
-
-Every conjunct of `accepts_iff_exists_encodedRun` other than the bundle is discharged here:
-the input and output bounds, and the two endpoint equalities. Only `StepBundle` for the one
-program in hand is assumed, so a program whose aggregation is provable is representable
-outright, without waiting for `Aggregation`. -/
 theorem expDioph_accepts_of_bundle {P : Program (k + 1)}
     (hP : ∀ {β : Type} (N W R : ExpTerm β), ExpDioph (StepBundle P N W R)) (X Y : ExpTerm α) :
     ExpDioph {v : α → ℕ | Accepts P (X.eval v) (Y.eval v)} := by
@@ -7210,26 +6718,6 @@ theorem fieldsCode_injective {n : ℕ} {a c : Fin n → ℕ} (ha : ∀ i, a i < 
     (hc : ∀ i, c i < 2 ^ W) (h : fieldsCode W a = fieldsCode W c) : a = c := by
   funext i
   rw [← field_fieldsCode ha i, ← field_fieldsCode hc i, h]
-/-- **The primitive the probe turns on.** A single equation between packed numbers *is* the
-family of equations between their blocks, provided nothing overflows a block. Proved by
-induction; nothing here is a Diophantine condition. -/
-theorem fieldsCode_add_eq_iff {n : ℕ} {a c d : Fin n → ℕ} (h : ∀ i, a i + c i < 2 ^ W)
-    (hd : ∀ i, d i < 2 ^ W) :
-    fieldsCode W a + fieldsCode W c = fieldsCode W d ↔ ∀ i, a i + c i = d i := by
-  rw [fieldsCode_add]
-  constructor
-  · intro heq i
-    exact congrFun (fieldsCode_injective h hd heq) i
-  · intro heq
-    exact congrArg _ (funext heq)
-/-- The same for a sum of scalar multiples, which is the shape of the selector conditions
-`Xpc % Bⁿ = ∑ₚ p · Sₚ` and the jump equation. -/
-theorem fieldsCode_smul_add_eq_iff {n m₁ m₂ : ℕ} {a c d : Fin n → ℕ}
-    (h : ∀ i, m₁ * a i + m₂ * c i < 2 ^ W) (hd : ∀ i, d i < 2 ^ W) :
-    m₁ * fieldsCode W a + m₂ * fieldsCode W c = fieldsCode W d ↔
-      ∀ i, m₁ * a i + m₂ * c i = d i := by
-  rw [fieldsCode_smul, fieldsCode_smul]
-  exact fieldsCode_add_eq_iff h hd
 theorem fieldsCode_sum {ι : Type} (W : ℕ) {n : ℕ} (s : Finset ι) (g : ι → Fin n → ℕ) :
     ∑ p ∈ s, fieldsCode W (g p) = fieldsCode W fun i => ∑ p ∈ s, g p i := by
   classical
@@ -7238,11 +6726,6 @@ theorem fieldsCode_sum {ι : Type} (W : ℕ) {n : ℕ} (s : Finset ι) (g : ι �
   | insert p s hp ih =>
     rw [Finset.sum_insert hp, ih, fieldsCode_add]
     exact congrArg _ (funext fun i => (Finset.sum_insert (f := fun q => g q i) hp).symm)
-/-- Three scaled packings added, which is the shape every selector equation takes. -/
-theorem fieldsCode_three (W : ℕ) {n : ℕ} (a b c : ℕ) (f g h : Fin n → ℕ) :
-    a * fieldsCode W f + b * fieldsCode W g + c * fieldsCode W h
-      = fieldsCode W fun i => a * f i + b * g i + c * h i := by
-  rw [fieldsCode_smul, fieldsCode_smul, fieldsCode_smul, fieldsCode_add, fieldsCode_add]
 theorem fieldsCode_sum_smul {ι : Type} (W : ℕ) {n : ℕ} (s : Finset ι)
     (m : ι → ℕ) (g : ι → Fin n → ℕ) :
     ∑ p ∈ s, m p * fieldsCode W (g p) = fieldsCode W fun i => ∑ p ∈ s, m p * g p i := by
@@ -7396,38 +6879,10 @@ theorem fieldsCode_mod_pow {W n : ℕ} {f : Fin (n + 1) → ℕ} (hf : ∀ i, f 
     fieldsCode W f % (2 ^ W) ^ n = fieldsCode W (Fin.init f) := by
   rw [fieldsCode_snoc, Nat.add_mul_mod_self_left]
   exact Nat.mod_eq_of_lt (fieldsCode_lt fun i => hf _)
-theorem fieldsCode_mod_base (W : ℕ) {n : ℕ} (f : Fin (n + 1) → ℕ) (h0 : f 0 < 2 ^ W) :
-    fieldsCode W f % 2 ^ W = f 0 := by
-  rw [fieldsCode_succ, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h0]
 theorem fieldsCode_div (W : ℕ) {n : ℕ} (f : Fin (n + 1) → ℕ) (h0 : f 0 < 2 ^ W) :
     fieldsCode W f / 2 ^ W = fieldsCode W (f ∘ Fin.succ) := by
   rw [fieldsCode_succ, Nat.add_mul_div_left _ _ (Nat.two_pow_pos W), Nat.div_eq_of_lt h0,
     Nat.zero_add]
-/-- **A submask condition is blockwise too.** This is the lemma that decides the probe: every
-selector is constrained by a mask rather than an equation, so if selector validity were to
-recreate a bounded universal, it would have to happen here. It does not — the peeling step is
-`Nat.isBinarySubmask_add_mul_two_pow_iff`, and the recursion is on the number of blocks. -/
-theorem isBinarySubmask_fieldsCode_iff : ∀ {n : ℕ} {a c : Fin n → ℕ}, (∀ i, a i < 2 ^ W) →
-    (∀ i, c i < 2 ^ W) →
-      (Nat.IsBinarySubmask (fieldsCode W a) (fieldsCode W c) ↔
-        ∀ i, Nat.IsBinarySubmask (a i) (c i)) := by
-  intro n
-  induction n with
-  | zero =>
-    intro a c _ _
-    exact ⟨fun _ i => i.elim0, fun _ => Nat.isBinarySubmask_refl 0⟩
-  | succ n ih =>
-    intro a c ha hc
-    rw [show fieldsCode W c = c 0 + 2 ^ W * fieldsCode W (c ∘ Fin.succ) from fieldsCode_succ W n c,
-      Nat.isBinarySubmask_add_mul_two_pow_iff (hc 0), fieldsCode_mod_base W a (ha 0),
-      fieldsCode_div W a (ha 0),
-      ih (a := a ∘ Fin.succ) (c := c ∘ Fin.succ) (fun i => ha i.succ) (fun i => hc i.succ)]
-    constructor
-    · rintro ⟨h0, hs⟩ i
-      exact Fin.cases h0 (fun j => hs j) i
-    · intro h
-      exact ⟨h 0, fun j => h j.succ⟩
-/-- A sum against an index indicator collapses to one term. -/
 theorem sum_indicator {L m : ℕ} (h : m < L) (f : Fin L → ℕ) :
     ∑ p : Fin L, (if (p : ℕ) = m then f p else 0) = f ⟨m, h⟩ := by
   rw [Finset.sum_congr rfl (g := fun p : Fin L => if p = ⟨m, h⟩ then f p else 0) fun p _ => ?_]
@@ -8739,9 +8194,6 @@ theorem aggregation_succ (k : ℕ) : Aggregation (k + 1) :=
 theorem expDioph_accepts_regs (P : Program (k + 1)) (X Y : ExpTerm α) :
     ExpDioph {v : α → ℕ | Accepts P (X.eval v) (Y.eval v)} :=
   expDioph_accepts (aggregation_succ k) P X Y
-theorem dioph_accepts_regs (P : Program (k + 1)) (X Y : ExpTerm α) :
-    Dioph {v : α → ℕ | Accepts P (X.eval v) (Y.eval v)} :=
-  (expDioph_accepts_regs P X Y).dioph
 end RegisterMachine
 end Hilbert10
 end
@@ -8751,25 +8203,6 @@ section
 namespace Hilbert10
 open Nat.Partrec (Code)
 open RegisterMachine
-/-- The graph of a `Nat.Partrec.Code` is Diophantine: compile it, then arithmetise the
-machine's accepted relation. -/
-theorem dioph_code_graph (c : Code) :
-    Dioph {v : Fin 2 → ℕ | v 1 ∈ c.eval (v 0)} := by
-  obtain ⟨k, P, hP⟩ := exists_machine_graph c
-  have hset : {v : Fin 2 → ℕ | v 1 ∈ c.eval (v 0)} = {v : Fin 2 → ℕ | Accepts P (v 0) (v 1)} :=
-    Set.ext fun v => (hP (v 0) (v 1)).symm
-  rw [hset]
-  exact dioph_accepts_regs P (.var 0) (.var 1)
-/-- **The graph of a partial recursive function is Diophantine.** -/
-theorem Nat.Partrec.graph_dioph {f : ℕ →. ℕ} (hf : _root_.Nat.Partrec f) :
-    Dioph {v : Fin 2 → ℕ | v 1 ∈ f (v 0)} := by
-  obtain ⟨c, hc⟩ := Code.exists_code.mp hf
-  have hset : {v : Fin 2 → ℕ | v 1 ∈ f (v 0)} = {v : Fin 2 → ℕ | v 1 ∈ c.eval (v 0)} := by
-    rw [hc]
-  rw [hset]
-  exact dioph_code_graph c
-/-- **The domain of a partial recursive function is Diophantine.** The output is projected out
-as a witness, which is one `ExpDioph.ex` rather than a second arithmetisation. -/
 theorem Nat.Partrec.dom_dioph {f : ℕ →. ℕ} (hf : _root_.Nat.Partrec f) :
     Dioph {v : Fin 1 → ℕ | (f (v 0)).Dom} := by
   obtain ⟨c, hc⟩ := Code.exists_code.mp hf
@@ -8820,11 +8253,6 @@ theorem REPred.dioph {n : ℕ} {R : (Fin n → ℕ) → Prop} (h : REPred R) :
     rwa [tupleDecode_tupleCode] at hR
   · intro hv
     exact ⟨fun _ => tupleCode v, rfl, by rwa [tupleDecode_tupleCode]⟩
-/-- **The characterisation.** Over the naturals, Diophantine and recursively enumerable coincide
-for predicates on tuples. -/
-theorem dioph_iff_rePred {n : ℕ} (R : (Fin n → ℕ) → Prop) :
-    Dioph {x : Fin n → ℕ | R x} ↔ REPred R :=
-  ⟨Dioph.rePred, REPred.dioph⟩
 end Hilbert10
 end
 
@@ -9040,102 +8468,10 @@ def diffList (u v : List ℕ) : List ℤ :=
   simp [diffList]
 @[simp] theorem diffList_cons (a b : ℕ) (u v : List ℕ) :
     diffList (a :: u) (b :: v) = ((a : ℤ) - (b : ℤ)) :: diffList u v := rfl
-/-- Peeling one component off the difference assignment. Proved by induction on the index
-rather than through `getElem` on a `zipWith`, which simp normalises into an unhelpful shape. -/
-theorem drop_diffList : ∀ (i : ℕ) (u v : List ℕ), i < u.length → i < v.length →
-    (diffList u v).drop i
-      = ((u.getD i 0 : ℤ) - (v.getD i 0 : ℤ)) :: (diffList u v).drop (i + 1)
-  | 0, a :: u, b :: v, _, _ => by simp [List.getD]
-  | i + 1, a :: u, b :: v, hu, hv => by
-    have ih := drop_diffList i u v (by simpa using hu) (by simpa using hv)
-    simpa [List.getD] using ih
-/-- Every integer assignment is a difference of two natural ones, componentwise. -/
-theorem diffList_toNat (y : List ℤ) :
-    diffList (y.map Int.toNat) (y.map fun z => (-z).toNat) = y := by
-  induction y with
-  | nil => rfl
-  | cons a as ih =>
-    simp only [List.map_cons, diffList_cons, ih]
-    congr 1
-    omega
-/-- The variable `xᵢ` after substitution: `uᵢ - vᵢ`, at the frozen block layout. -/
 def diffVar (n i : ℕ) : PolynomialCode := add (X i) (neg (X (n + i)))
-/-- The substitution applied to one exponent vector, carrying the index of the variable being
-substituted for. -/
-def subUVMonomialFrom (n : ℕ) : ℕ → MonomialCode → PolynomialCode
-  | _, [] => one
-  | i, e :: es => mul (npow (diffVar n i) e) (subUVMonomialFrom n (i + 1) es)
-/-- **The difference substitution.** Each term's coefficient is kept and its monomial is
-substituted; the results are appended, which is what `add` does on this representation. -/
-def subUV (p : PolynomialCode) : PolynomialCode :=
-  ⟨p.terms.flatMap fun t => (mul (const t.1) (subUVMonomialFrom p.arity 0 t.2)).terms⟩
 @[simp] theorem arity_diffVar (n i : ℕ) : (diffVar n i).arity = n + i + 1 := by
   simp only [diffVar, arity_add, arity_neg, arity_X]
   omega
-theorem arity_subUVMonomialFrom (n : ℕ) : ∀ (i : ℕ) (es : MonomialCode),
-    (subUVMonomialFrom n i es).arity ≤ n + i + es.length
-  | _, [] => by simp [subUVMonomialFrom]
-  | i, e :: es => by
-    refine le_trans (arity_mul_le _ _) ?_
-    have h1 : (npow (diffVar n i) e).arity ≤ n + i + 1 := by
-      refine le_trans (arity_npow_le _ e) ?_
-      simp
-    have h2 := arity_subUVMonomialFrom n (i + 1) es
-    simp only [List.length_cons, max_le_iff]
-    omega
-/-- **The frozen arity bound.** Every exponent vector of `p` has length at most `p.arity`, so at
-`i = 0` the helper bound is `2 * p.arity`. -/
-theorem arity_subUV_le (p : PolynomialCode) : (subUV p).arity ≤ 2 * p.arity := by
-  refine arity_le_of_forall_term_length_le fun t ht => ?_
-  simp only [subUV, List.mem_flatMap] at ht
-  obtain ⟨s, hs, hts⟩ := ht
-  have hlen : s.2.length ≤ p.arity := length_le_arity hs
-  have hb : (mul (const s.1) (subUVMonomialFrom p.arity 0 s.2)).arity ≤ 2 * p.arity := by
-    refine le_trans (arity_mul_le _ _) ?_
-    have := arity_subUVMonomialFrom p.arity 0 s.2
-    simp only [arity_const, max_le_iff]
-    omega
-  exact le_trans (length_le_arity hts) hb
-theorem eval_diffVar {n i : ℕ} {u v : List ℕ} (hu : u.length = n) (hi : i < n) :
-    eval (diffVar n i) (u ++ v) = (u.getD i 0 : ℤ) - (v.getD i 0 : ℤ) := by
-  have h1 : (u ++ v).getD i 0 = u.getD i 0 := by
-    simp [List.getD_eq_getElem?_getD, List.getElem?_append_left (hu ▸ hi)]
-  have h2 : (u ++ v).getD (n + i) 0 = v.getD i 0 := by
-    simp [List.getD_eq_getElem?_getD, List.getElem?_append_right (by omega : u.length ≤ n + i), hu]
-  simp only [diffVar, eval_add, eval_neg, eval_X, h1, h2]
-  ring
-theorem eval_subUVMonomialFrom {n : ℕ} {u v : List ℕ} (hu : u.length = n) (hv : v.length = n) :
-    ∀ (i : ℕ) (es : MonomialCode), i + es.length ≤ n →
-      eval (subUVMonomialFrom n i es) (u ++ v)
-        = evalMonomialInt es ((diffList u v).drop i)
-  | _, [], _ => by
-    rw [show subUVMonomialFrom n _ [] = one from rfl, eval_one]
-    rfl
-  | i, e :: es, hle => by
-    have hi : i < n := by simp only [List.length_cons] at hle; omega
-    have hrec := eval_subUVMonomialFrom (u := u) (v := v) hu hv (i + 1) es
-      (by simp only [List.length_cons] at hle; omega)
-    have hdrop := drop_diffList i u v (by omega) (by omega)
-    rw [show subUVMonomialFrom n i (e :: es)
-        = mul (npow (diffVar n i) e) (subUVMonomialFrom n (i + 1) es) from rfl,
-      eval_mul, eval_npow, eval_diffVar hu hi, hrec, hdrop, evalMonomialInt]
-/-- **The frozen correctness statement.** At the two-block layout, the substituted code evaluates
-over `ℕ` to what the original evaluates to over `ℤ` at the difference assignment. -/
-theorem eval_subUV (p : PolynomialCode) {u v : List ℕ}
-    (hu : u.length = p.arity) (hv : v.length = p.arity) :
-    eval (subUV p) (u ++ v) = evalInt p (diffList u v) := by
-  simp only [subUV, eval, evalInt, List.flatMap_def, List.map_flatten, List.sum_flatten,
-    List.map_map, Function.comp_def]
-  congr 1
-  refine List.map_congr_left fun t ht => ?_
-  have hlen : t.2.length ≤ p.arity := length_le_arity ht
-  have h := eval_subUVMonomialFrom (u := u) (v := v) hu hv 0 t.2 (by omega)
-  simp only [List.drop_zero] at h
-  have := eval_mul (const t.1) (subUVMonomialFrom p.arity 0 t.2) (u ++ v)
-  simp only [eval_const] at this
-  rw [show ((mul (const t.1) (subUVMonomialFrom p.arity 0 t.2)).terms.map
-      fun s => s.1 * evalMonomial s.2 (u ++ v)).sum
-      = eval (mul (const t.1) (subUVMonomialFrom p.arity 0 t.2)) (u ++ v) from rfl, this, h]
 end PolynomialCode
 end Hilbert10
 end
@@ -9157,12 +8493,6 @@ theorem primrec₂_addExponents : Primrec₂ addExponents := by
       (Primrec₂.comp (f := fun (l : MonomialCode) (n : ℕ) => l.getD n 0) (Primrec.list_getD 0)
         (Primrec.snd.comp Primrec.fst) Primrec.snd)
   exact h.of_eq fun q => (addExponents_eq_range q.1 q.2).symm
-theorem primrec_const : Primrec const := by
-  have h : Primrec fun c : ℤ => mk [(c, ([] : MonomialCode))] :=
-    primrec_mk.comp (Primrec.list_cons.comp
-      (Primrec.id.pair (Primrec.const ([] : MonomialCode)))
-      (Primrec.const []))
-  exact h.of_eq fun c => rfl
 theorem primrec_X : Primrec X := by
   have h : Primrec fun i : ℕ => mk [((1 : ℤ), List.replicate i 0 ++ [1])] := by
     have hexp : Primrec fun i : ℕ => List.replicate i (0 : ℕ) ++ [1] :=
@@ -9212,59 +8542,6 @@ section
 namespace Hilbert10
 namespace PolynomialCode
 open Primrec
-theorem subUVMonomialFrom_eq_foldr (n : ℕ) : ∀ (i : ℕ) (es : MonomialCode),
-    subUVMonomialFrom n i es
-      = (((List.range es.length).map fun j => npow (diffVar n (i + j)) (es.getD j 0)).foldr
-          mul one)
-  | _, [] => by simp [subUVMonomialFrom]
-  | i, e :: es => by
-    have ih := subUVMonomialFrom_eq_foldr n (i + 1) es
-    rw [show subUVMonomialFrom n i (e :: es)
-        = mul (npow (diffVar n i) e) (subUVMonomialFrom n (i + 1) es) from rfl, ih]
-    simp only [List.length_cons, List.range_succ_eq_map, List.map_cons, List.map_map,
-      List.foldr_cons, Function.comp_def]
-    congr 2
-    exact List.map_congr_left fun a _ => by
-      rw [show i + 1 + a = i + (a + 1) from by omega]
-      simp
-theorem primrec_diffVar : Primrec fun q : ℕ × ℕ => diffVar q.1 q.2 := by
-  have h : Primrec fun q : ℕ × ℕ => add (X q.2) (neg (X (q.1 + q.2))) :=
-    Primrec₂.comp primrec₂_add (primrec_X.comp Primrec.snd)
-      (primrec_neg.comp (primrec_X.comp
-        (Primrec₂.comp Primrec.nat_add Primrec.fst Primrec.snd)))
-  exact h.of_eq fun q => rfl
-theorem primrec_subUVMonomialFrom :
-    Primrec fun q : (ℕ × ℕ) × MonomialCode => subUVMonomialFrom q.1.1 q.1.2 q.2 := by
-  have hfactors : Primrec fun q : (ℕ × ℕ) × MonomialCode =>
-      (List.range q.2.length).map fun j => npow (diffVar q.1.1 (q.1.2 + j)) (q.2.getD j 0) := by
-    refine Primrec.list_map (Primrec.list_range.comp (Primrec.list_length.comp Primrec.snd)) ?_
-    refine Primrec₂.comp primrec₂_npow ?_ ?_
-    · exact primrec_diffVar.comp
-        ((Primrec.fst.comp (Primrec.fst.comp Primrec.fst)).pair
-          (Primrec₂.comp Primrec.nat_add
-            (Primrec.snd.comp (Primrec.fst.comp Primrec.fst)) Primrec.snd))
-    · exact Primrec₂.comp (f := fun (l : MonomialCode) (n : ℕ) => l.getD n 0)
-        (Primrec.list_getD 0) (Primrec.snd.comp Primrec.fst) Primrec.snd
-  have h : Primrec fun q : (ℕ × ℕ) × MonomialCode =>
-      ((List.range q.2.length).map fun j =>
-        npow (diffVar q.1.1 (q.1.2 + j)) (q.2.getD j 0)).foldr mul one := by
-    refine Primrec.list_foldr (h := fun _ (r : PolynomialCode × PolynomialCode) => mul r.1 r.2)
-      hfactors (Primrec.const one) ?_
-    exact Primrec₂.comp primrec₂_mul (Primrec.fst.comp Primrec.snd) (Primrec.snd.comp Primrec.snd)
-  exact h.of_eq fun q => (subUVMonomialFrom_eq_foldr q.1.1 q.1.2 q.2).symm
-/-- **The difference substitution is primitive recursive**, hence computable — which is what the
-many-one reduction consumes. -/
-theorem primrec_subUV : Primrec subUV := by
-  have h : Primrec fun p : PolynomialCode =>
-      mk (p.terms.flatMap fun t => (mul (const t.1) (subUVMonomialFrom p.arity 0 t.2)).terms) := by
-    refine primrec_mk.comp (Primrec.list_flatMap primrec_terms ?_)
-    refine primrec_terms.comp (Primrec₂.comp primrec₂_mul
-      (primrec_const.comp (Primrec.fst.comp Primrec.snd)) ?_)
-    exact primrec_subUVMonomialFrom.comp
-      (((primrec_arity.comp Primrec.fst).pair (Primrec.const 0)).pair
-        (Primrec.snd.comp Primrec.snd))
-  exact h.of_eq fun p => rfl
-theorem computable_subUV : Computable subUV := primrec_subUV.to_comp
 end PolynomialCode
 end Hilbert10
 end
@@ -9460,63 +8737,6 @@ namespace Hilbert10
 open PolynomialCode
 /-- **Hilbert's tenth problem over the integers**, for the encoded wire format. -/
 def IntSolvable (p : PolynomialCode) : Prop := ∃ x : List ℤ, p.evalInt x = 0
-theorem intSolvable_iff (p : PolynomialCode) :
-    IntSolvable p ↔ ∃ x : List ℤ, p.evalInt x = 0 := Iff.rfl
-/-- An integer root may always be taken to have length exactly `arity`, matching
-`natSolvable_iff_arity`. -/
-theorem intSolvable_iff_arity (p : PolynomialCode) :
-    IntSolvable p ↔ ∃ x : List ℤ, x.length = p.arity ∧ p.evalInt x = 0 := by
-  constructor
-  · rintro ⟨x, hx⟩
-    obtain ⟨y, hy, hyx⟩ := p.exists_length_eq_evalInt_eq x (m := p.arity) le_rfl
-    exact ⟨y, hy, hyx.trans hx⟩
-  · rintro ⟨x, _, hx⟩
-    exact ⟨x, hx⟩
-/-- **Integer solvability depends only on the denoted polynomial**, as
-`natSolvable_iff_of_denote_eq` says for the natural version. -/
-theorem intSolvable_iff_of_denote_eq {p q : PolynomialCode} (h : p.denote = q.denote) :
-    IntSolvable p ↔ IntSolvable q :=
-  exists_congr fun x => by rw [PolynomialCode.evalInt_eq_of_denote_eq h]
-/-- **The reduction, as an equivalence of codes.** An integer root of `p` is exactly a natural
-root of the difference-substituted code. -/
-theorem intSolvable_iff_natSolvable_subUV (p : PolynomialCode) :
-    IntSolvable p ↔ NatSolvable (subUV p) := by
-  constructor
-  · rintro ⟨x, hx⟩
-    obtain ⟨y, hylen, hy⟩ := exists_length_eq_arity_evalInt_eq p x
-    refine ⟨y.map Int.toNat ++ y.map fun z => (-z).toNat, ?_⟩
-    rw [eval_subUV p (by simpa using hylen) (by simpa using hylen), diffList_toNat, hy, hx]
-  · rintro ⟨w, hw⟩
-    set n := p.arity with hn
-    set w' := (w ++ List.replicate (2 * n) 0).take (2 * n) with hw'
-    have hw'len : w'.length = 2 * n := by
-      simp only [hw', List.length_take, List.length_append, List.length_replicate]
-      omega
-    have hw'eval : eval (subUV p) w' = 0 := by
-      have hsplit : (w ++ List.replicate (2 * n) 0)
-          = w' ++ (w ++ List.replicate (2 * n) 0).drop (2 * n) := by
-        simp [hw']
-      have hlen : (subUV p).arity ≤ w'.length := by
-        rw [hw'len]; exact arity_subUV_le p
-      calc eval (subUV p) w'
-          = eval (subUV p) (w' ++ (w ++ List.replicate (2 * n) 0).drop (2 * n)) :=
-            (eval_append_of_arity_le hlen _).symm
-        _ = eval (subUV p) (w ++ List.replicate (2 * n) 0) := by rw [← hsplit]
-        _ = eval (subUV p) w := eval_append_replicate_zero _ _ _
-        _ = 0 := hw
-    refine ⟨diffList (w'.take n) (w'.drop n), ?_⟩
-    have hu : (w'.take n).length = n := by
-      simp only [List.length_take, hw'len]
-      omega
-    have hv : (w'.drop n).length = n := by
-      simp only [List.length_drop, hw'len]
-      omega
-    rw [← eval_subUV p hu hv, List.take_append_drop, hw'eval]
-/-- **Integer solvability reduces to natural solvability.** The computable map is the difference
-substitution; the equivalence above is its correctness. -/
-theorem intSolvable_manyOneReducible_natSolvable : IntSolvable ≤₀ NatSolvable :=
-  ⟨subUV, computable_subUV, intSolvable_iff_natSolvable_subUV⟩
-/-- **The four-square equivalence.** -/
 theorem natSolvable_iff_intSolvable_fourSquares (p : PolynomialCode) :
     NatSolvable p ↔ IntSolvable (fourSquares p) := by
   set n := p.arity with hn
@@ -9617,10 +8837,6 @@ transformation; the equivalence above is its correctness. With
 the wire format are many-one equivalent. -/
 theorem natSolvable_manyOneReducible_intSolvable : NatSolvable ≤₀ IntSolvable :=
   ⟨fourSquares, computable_fourSquares, natSolvable_iff_intSolvable_fourSquares⟩
-/-- **The two formulations have the same many-one degree.** Packaged with mathlib's
-`ManyOneEquiv`, so that downstream results can transport reducibility facts along it. -/
-theorem natSolvable_manyOneEquiv_intSolvable : ManyOneEquiv NatSolvable IntSolvable :=
-  ⟨natSolvable_manyOneReducible_intSolvable, intSolvable_manyOneReducible_natSolvable⟩
 example : IntSolvable (fourSquares (const 0)) :=
   (natSolvable_iff_intSolvable_fourSquares _).mp ⟨[], by simp⟩
 example : ¬ IntSolvable (fourSquares (const 1)) := by
@@ -9664,27 +8880,6 @@ theorem REPred.manyOneReducible_natSolvable' {α : Type*} [Primcodable α] {R : 
 theorem natSolvable_re_complete {α : Type*} [Primcodable α] {R : α → Prop} (hR : REPred R) :
     R ≤₀ NatSolvable :=
   REPred.manyOneReducible_natSolvable' hR
-/-- **The halting problem reduces to `NatSolvable`.** An instance of completeness, and the one
-that makes the undecidability corollary immediate. -/
-theorem halting_manyOneReducible_natSolvable :
-    (fun c : Nat.Partrec.Code => (Nat.Partrec.Code.eval c 0).Dom) ≤₀ NatSolvable :=
-  natSolvable_re_complete (ComputablePred.halting_problem_re 0)
-/-- **Hilbert's tenth problem over the naturals is undecidable.** -/
-theorem not_computablePred_natSolvable : ¬ ComputablePred NatSolvable := fun h =>
-  ComputablePred.halting_problem 0
-    (ComputablePred.computable_of_manyOneReducible halting_manyOneReducible_natSolvable h)
-/-- **Insolubility is not recursively enumerable.** Solvability is (`rePred_natSolvable`), so if
-its complement were too the problem would be decidable. This is the precise sense in which a
-search for roots cannot be complemented by a search for certificates that none exist. -/
-theorem not_rePred_not_natSolvable : ¬ REPred fun p => ¬ NatSolvable p := fun h =>
-  not_computablePred_natSolvable
-    (ComputablePred.computable_iff_re_compl_re'.2 ⟨rePred_natSolvable, h⟩)
-/-- **Integer solvability is recursively enumerable.** Obtained from the reduction rather than
-from computability of `evalInt`, which nothing needs. -/
-theorem rePred_intSolvable : REPred IntSolvable :=
-  REPred.of_manyOneReducible intSolvable_manyOneReducible_natSolvable rePred_natSolvable
-/-- **`IntSolvable` is many-one complete among recursively enumerable predicates.** Completeness
-travels along the four-square reduction; `rePred_intSolvable` is the other half. -/
 theorem intSolvable_re_complete {α : Type*} [Primcodable α] {R : α → Prop} (hR : REPred R) :
     R ≤₀ IntSolvable :=
   (natSolvable_re_complete hR).trans natSolvable_manyOneReducible_intSolvable
@@ -9697,11 +8892,6 @@ decides whether an encoded polynomial has an integer root. -/
 theorem not_computablePred_intSolvable : ¬ ComputablePred IntSolvable := fun h =>
   ComputablePred.halting_problem 0
     (ComputablePred.computable_of_manyOneReducible halting_manyOneReducible_intSolvable h)
-/-- **Integer insolubility is not recursively enumerable**, for the same reason as the natural
-version. -/
-theorem not_rePred_not_intSolvable : ¬ REPred fun p => ¬ IntSolvable p := fun h =>
-  not_computablePred_intSolvable
-    (ComputablePred.computable_iff_re_compl_re'.2 ⟨rePred_intSolvable, h⟩)
 end Hilbert10
 end
 

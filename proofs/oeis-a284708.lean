@@ -1,8 +1,8 @@
 import OMAStatements.S_oeis_a284708
 
-namespace OMA.S_oeis_a284708
 
-theorem solution : ∀ n : ℕ, 4 ≤ n → ∀ p d : ℕ, IsAP n p d → primorial n < p := by
+open OMA.S_oeis_a284708 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a284708.main := by
   rintro n hn p d ⟨hp, hd, hdp, h⟩
   have D : ∀ m ≤ n, m < p → primorial m ∣ d := fun m hm hmp =>
     Finset.prod_primes_dvd _ (by simp +contextual [Nat.prime_iff]) fun q hq => by_contra fun hqd => by
@@ -16,8 +16,3 @@ theorem solution : ∀ n : ℕ, 4 ≤ n → ∀ p d : ℕ, IsAP n p d → primor
   · nlinarith [(Nat.prime_dvd_prime_iff_eq hp (h p hpn)).1 ⟨1 + d, by ring⟩]
   have := (lt_primorial_self (by omega)).trans_le (Nat.le_of_dvd hd (D (n - 1) (by omega) (by omega)))
   omega
-
-end OMA.S_oeis_a284708
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a284708.main :=
-  OMA.S_oeis_a284708.solution

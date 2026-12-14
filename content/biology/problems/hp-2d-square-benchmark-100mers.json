@@ -1,0 +1,20 @@
+{
+  "id": "hp-2d-square-benchmark-100mers",
+  "title": "Lowest-energy folds of the standard 2D HP benchmark 100-mers",
+  "statement": "In Dill's HP model on the square lattice $\\mathbb{Z}^2$, a sequence $s\\in\\{H,P\\}^n$ is folded as a self-avoiding walk $c:\\{1,\\dots,n\\}\\to\\mathbb{Z}^2$ ($|c(i+1)-c(i)|_1=1$, $c$ injective). Its energy is $E(c)=-\\#\\{(i,j): j\\ge i+2,\\ s_i=s_j=H,\\ |c(i)-c(j)|_1=1\\}$. Consider the standard benchmarks (Lesh–Mitzenmacher–Whitesides 2003, Table 1), with run-length encodings expanded:\n\nS100a = PPPPPPHPHHPPPPPHHHPHHHHHPHHPPPPHHPPHHPHHHHHPHHHHHHHHHHPHHPHHHHHHHPPPPPPPPPPPHHHHHHHPPHPHHHPPPPPPHPHH (best known $E=-48$),\n\nS100b = PPPHHPPHHHHPPHHHPHHPHHPHHHHPPPPPPPPHHHHHHPPHHHHHHPPPPPPPPPHPHHPHHHHHHHHHHHPPHHHPHHPHPPHPHHHPPPPPPHHH (best known $E=-50$),\n\nS85 = HHHHPPPPHHHHHHHHHHHHPPPPPPHHHHHHHHHHHHPPPHHHHHHHHHHHHPPPHHHHHHHHHHHHPPPHPPHHPPHHPPHPH (best known $E=-53$).\n\n**Question.** Exhibit a fold of S100a with $E\\le-49$, or of S100b with $E\\le-51$, or of S85 with $E\\le-54$ (any one counts). Alternatively (harder), give a certified proof that $-48$, $-50$ or $-53$ is optimal, i.e. a certified lower bound on $E$ matching the best known fold.",
+  "why_open": "The 85-mer and the two 100-mers are the longest classical 2D square-lattice HP benchmarks (S85 from Unger–Moult; S100a/S100b from Ramakrishnan et al.). Lesh, Mitzenmacher and Whitesides (RECOMB 2003) found −53, −48 and −50 with pull-move tabu search, improving −52/−47/−49; the same values appear as 'optimal or best known' in the Shmygelska–Hoos ACO benchmark table (Seq. 9–11). No optimality proof is known for these values; they are best known, not proven optimal. The trivial parity bound (contacts join opposite-parity residues; ≤2 non-bonded contacts per internal residue, 3 per end) gives only $E\\ge-55$ for S100a, $-56$ for S100b and $-58$ for S85 (our computation). Searches for 2023–2026 work (deep RL, variational annealing arXiv:2502.20632 which treats ≤60 beads, 2025–2026 reviews) found no fold beating −48/−50/−53 and no optimality proof. Confidence is moderate because heuristic records are scattered across many venues.",
+  "references": [
+    "https://www.cs.mcgill.ca/~sue/papers/hp-model.pdf",
+    "https://www.cs.ubc.ca/~hoos/Publ/ShmHoo03.pdf",
+    "https://arxiv.org/abs/2502.20632"
+  ],
+  "fields": [
+    "Protein Folding",
+    "Combinatorial Optimization"
+  ],
+  "verify": "certified",
+  "verify_note": "Submission outputs the target sequence name and a fold as a string of n−1 moves in {U,D,L,R} (or absolute coordinates). The checker expands the sequence exactly as given in the statement, rebuilds coordinates, verifies self-avoidance, counts H–H topological contacts exactly and accepts iff the contact count is ≥ 49 (S100a), ≥ 51 (S100b) or ≥ 54 (S85). An optimality claim must come with a certificate (e.g. a branch-and-bound/H-core enumeration certificate or Lean proof) checkable in ~10 minutes.",
+  "quantity": "Integer number of H–H contacts C of an explicit fold (energy E = −C); target C ≥ 49 for S100a, C ≥ 51 for S100b, or C ≥ 54 for S85.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Find a better fold than the best known one for any of three classic benchmark chains of the simplest protein-folding model (the 2D HP model), or prove that the best known folds cannot be beaten."
+}

@@ -1,885 +1,707 @@
 import OMAStatements.S_mo_102086
-import Mathlib.Tactic
+import Mathlib
 
-/-!
-# Proof of MathOverflow 102086
-
-We prove the exact rational mean and variance formulas for the coverage size of `draws`
-independent uniformly chosen Hamming balls of radius `radius` in `(Fin q)^length` (`0 < q`):
-1. `shellCard` and `ballCard` count Hamming shells and balls by induction on `length`, and transfer
-   to any finite coordinate type via `Fintype.equivFinOfCardEq`.
-2. `intersectionCard` counts the intersection of two Hamming balls whose centers are at distance `d`
-   by splitting coordinates into the `d` differing positions (counted via `interSCard` by
-   induction on `d`) and the `length - d` agreeing positions (counted via `ballCard_fintype`).
-3. Swapping sums over centers and words (`Finset.sum_comm`), counting avoiding sample tuples via
-   `Fintype.card_piFinset`, and applying inclusion-exclusion on pairs of balls yields both
-   exact rational formulas.
--/
-
-namespace OMA.S_mo_102086_proof
-
+open Finset
+open scoped BigOperators
 open OMA.S_mo_102086
 
-private def splitFin (n : ℕ) (α : Type*) : (Fin (n + 1) → α) ≃ α × (Fin n → α) where
-  toFun f := (f 0, fun i : Fin n => f i.succ)
-  invFun p := Fin.cases p.1 p.2
-  left_inv f := by
-    ext i
-    refine Fin.cases rfl (fun _ => rfl) i
-  right_inv p := by
-    rcases p with ⟨a, g⟩
-    ext <;> simp
+namespace Mo102086Proof
 
-private lemma hammingDist_eq_card {ι : Type*} [Fintype ι] {α : Type*} [DecidableEq α]
-    (x y : ι → α) : hammingDist x y = (Finset.univ.filter fun i => x i ≠ y i).card := by
-  simp [hammingDist]
+private lemma card_ne_fin {q : ℕ} (a : Fin q) :
+    Fintype.card {x : Fin q // x ≠ a} = q - 1 := by
+  have h1 : Fintype.card {x : Fin q // x ≠ a} = (Finset.univ.filter (fun x : Fin q => x ≠ a)).card :=
+    Fintype.card_subtype _
+  have h2 : Finset.univ.filter (fun x : Fin q => x ≠ a) = Finset.univ.erase a := by
+    ext x; simp [Finset.mem_erase]
+  rw [h1, h2, Finset.card_erase_of_mem (Finset.mem_univ a), Finset.card_fin]
 
-private lemma hammingDist_splitFin {n q : ℕ} (w u : Fin (n + 1) → Fin q) :
-    hammingDist w u =
-      (if w 0 ≠ u 0 then 1 else 0) +
-        hammingDist (fun i : Fin n => w i.succ) (fun i : Fin n => u i.succ) := by
-  simp only [hammingDist_eq_card, Finset.card_filter, Fin.sum_univ_succ]
+private lemma card_ne_two_fin {q : ℕ} {a b : Fin q} (hab : a ≠ b) :
+    Fintype.card {x : Fin q // x ≠ a ∧ x ≠ b} = q - 2 := by
+  have h1 : Fintype.card {x : Fin q // x ≠ a ∧ x ≠ b} =
+      (Finset.univ.filter (fun x : Fin q => x ≠ a ∧ x ≠ b)).card :=
+    Fintype.card_subtype _
+  have h2 : Finset.univ.filter (fun x : Fin q => x ≠ a ∧ x ≠ b) = (Finset.univ.erase a).erase b := by
+    ext x; simp [Finset.mem_erase, and_comm]
+  have hb_mem : b ∈ Finset.univ.erase a := Finset.mem_erase.mpr ⟨hab.symm, Finset.mem_univ b⟩
+  rw [h1, h2, Finset.card_erase_of_mem hb_mem, Finset.card_erase_of_mem (Finset.mem_univ a),
+      Finset.card_fin]
+  omega
 
-private lemma hammingDist_congr_equiv {ι κ : Type*} [Fintype ι] [Fintype κ]
-    {α : Type*} [DecidableEq α] (e : ι ≃ κ) (w u : κ → α) :
-    hammingDist (fun i => w (e i)) (fun i => u (e i)) = hammingDist w u := by
-  simp only [hammingDist_eq_card]
-  refine Finset.card_equiv e ?_
-  intro i
-  simp
-
-private lemma shellCard (q n d : ℕ) (_hq : 0 < q) (w : Fin n → Fin q) :
-    (Finset.univ.filter fun u : Fin n → Fin q => hammingDist w u = d).card =
-      shellSize q n d := by
-  induction n generalizing d with
-  | zero =>
-    have h0 : ∀ u : Fin 0 → Fin q, hammingDist w u = 0 := fun u => by
-      simp [hammingDist_eq_card]
-    cases d with
-    | zero => simp [shellSize, h0]
-    | succ k => simp [shellSize, h0]
-  | succ n ih =>
-    have hEq : (Finset.univ.filter fun u : Fin (n + 1) → Fin q => hammingDist w u = d).card =
-        (Finset.univ.filter fun p : Fin q × (Fin n → Fin q) =>
-          (if w 0 ≠ p.1 then 1 else 0) +
-            hammingDist (fun i : Fin n => w i.succ) p.2 = d).card := by
-      refine Finset.card_equiv (splitFin n (Fin q)) ?_
-      intro u
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, splitFin, Equiv.coe_fn_mk]
-      rw [hammingDist_splitFin w u]
-    rw [hEq, Finset.card_filter, Fintype.sum_prod_type]
-    simp_rw [← Finset.card_filter]
-    rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (w 0))]
-    simp only [ne_eq, not_true_eq_false, ↓reduceIte, zero_add]
-    rw [ih d (fun i : Fin n => w i.succ)]
-    cases d with
-    | zero =>
-      have hzero : ∀ u₀ ∈ Finset.univ.erase (w 0),
-          (Finset.univ.filter fun u' : Fin n → Fin q =>
-            (if ¬ w 0 = u₀ then 1 else 0) +
-              hammingDist (fun i : Fin n => w i.succ) u' = 0).card = 0 := by
-        intro u₀ hu₀
-        have hne : w 0 ≠ u₀ := (Finset.mem_erase.mp hu₀).1.symm
-        simp [hne]
-      rw [Finset.sum_eq_zero hzero, add_zero]
-      simp [shellSize]
-    | succ k =>
-      have hconst : ∀ u₀ ∈ Finset.univ.erase (w 0),
-          (Finset.univ.filter fun u' : Fin n → Fin q =>
-            (if ¬ w 0 = u₀ then 1 else 0) +
-              hammingDist (fun i : Fin n => w i.succ) u' = k + 1).card =
-            shellSize q n k := by
-        intro u₀ hu₀
-        have hne : w 0 ≠ u₀ := (Finset.mem_erase.mp hu₀).1.symm
-        simp only [hne, not_false_eq_true, ↓reduceIte]
-        have hEq' : (Finset.univ.filter fun u' : Fin n → Fin q =>
-            1 + hammingDist (fun i : Fin n => w i.succ) u' = k + 1) =
-            Finset.univ.filter fun u' : Fin n → Fin q =>
-              hammingDist (fun i : Fin n => w i.succ) u' = k := by
-          ext u'
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          omega
-        rw [hEq']
-        exact ih k (fun i : Fin n => w i.succ)
-      rw [Finset.sum_congr rfl hconst, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
-        Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-      simp only [shellSize]
-      rw [pow_succ' (q - 1) k]
-      calc
-        n.choose (k + 1) * ((q - 1) * (q - 1) ^ k) + (q - 1) * (n.choose k * (q - 1) ^ k)
-            = (n.choose (k + 1) + n.choose k) * ((q - 1) * (q - 1) ^ k) := by ring
-        _ = (n + 1).choose (k + 1) * ((q - 1) * (q - 1) ^ k) := by
-          rw [Nat.choose_succ_succ, add_comm (n.choose k)]
-
-private lemma shellCard_fintype {ι : Type*} [Fintype ι] [DecidableEq ι] (q n d : ℕ) (hq : 0 < q)
-    (hcard : Fintype.card ι = n) (w : ι → Fin q) :
-    (Finset.univ.filter fun u : ι → Fin q => hammingDist w u = d).card = shellSize q n d := by
-  let e : ι ≃ Fin n := Fintype.equivFinOfCardEq hcard
-  let pe : (ι → Fin q) ≃ (Fin n → Fin q) := Equiv.piCongrLeft' (fun _ => Fin q) e
-  have heq : (Finset.univ.filter fun u : ι → Fin q => hammingDist w u = d).card =
-      (Finset.univ.filter fun u' : Fin n → Fin q =>
-        hammingDist (fun j => w (e.symm j)) u' = d).card := by
-    refine Finset.card_equiv pe ?_
-    intro u
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, pe]
-    have hhd := hammingDist_congr_equiv e.symm w u
-    rw [← hhd]
-    rfl
-  rw [heq]
-  exact shellCard q n d hq (fun j => w (e.symm j))
-
-private lemma ballCard_fintype {ι : Type*} [Fintype ι] [DecidableEq ι] (q n radius : ℕ) (hq : 0 < q)
-    (hcard : Fintype.card ι = n) (w : ι → Fin q) :
-    (Finset.univ.filter fun u : ι → Fin q => hammingDist w u ≤ radius).card =
-      ballVolume q n radius := by
-  have hle : ∀ u : ι → Fin q, hammingDist w u ≤ n := fun u => by
-    rw [hammingDist_eq_card, ← hcard]
-    exact Finset.card_filter_le Finset.univ _
-  have hmaps : ∀ u ∈ Finset.univ.filter (fun u : ι → Fin q => hammingDist w u ≤ radius),
-      hammingDist w u ∈ Finset.range (min n radius + 1) := by
-    intro u hu
-    rw [Finset.mem_filter] at hu
-    have h1 := hle u
-    rw [Finset.mem_range]
-    omega
-  rw [Finset.card_eq_sum_card_fiberwise hmaps, ballVolume]
-  refine Finset.sum_congr rfl fun d hd => ?_
-  rw [Finset.mem_range] at hd
-  have hfilt : ((Finset.univ.filter fun u : ι → Fin q => hammingDist w u ≤ radius).filter
-      fun u => hammingDist w u = d) =
-      Finset.univ.filter fun u : ι → Fin q => hammingDist w u = d := by
-    ext u
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    constructor
-    · exact fun h => h.2
-    · intro h; exact ⟨by omega, h⟩
-  rw [hfilt]
-  exact shellCard_fintype q n d hq hcard w
-
-private lemma ballCard (q length radius : ℕ) (hq : 0 < q) (w : Word q length) :
-    (Finset.univ.filter fun u : Word q length => hammingDist w u ≤ radius).card =
-      ballVolume q length radius :=
-  ballCard_fintype q length radius hq (Fintype.card_fin length) w
-
-private def interCoeff (q d i j : ℕ) : ℕ :=
-  if i + j ≤ d then d.choose i * (d - i).choose j * (q - 2) ^ (d - i - j) else 0
-
-private lemma interCoeff_succ (q d i j : ℕ) :
-    (if 0 < i then interCoeff q d (i - 1) j else 0) +
-    (if 0 < j then interCoeff q d i (j - 1) else 0) +
-    (q - 2) * interCoeff q d i j = interCoeff q (d + 1) i j := by
-  by_cases hsum : i + j ≤ d + 1
-  · cases i with
-    | zero =>
-      cases j with
-      | zero =>
-        simp [interCoeff, pow_succ']
-      | succ j' =>
-        simp only [lt_self_iff_false, ↓reduceIte, zero_add, Nat.zero_lt_succ, Nat.add_one_sub_one]
-        by_cases hj : j' + 1 ≤ d
-        · have hj' : j' ≤ d := by omega
-          have h0j : 0 + (j' + 1) ≤ d := by omega
-          have h1j : 0 + (j' + 1) ≤ d + 1 := by omega
-          have h0j' : 0 + j' ≤ d := by omega
-          simp only [interCoeff, zero_add] at *
-          rw [if_pos hj', if_pos hj, if_pos h1j]
-          simp only [Nat.choose_zero_right, one_mul, Nat.sub_zero]
-          have hpow : d - j' = (d - (j' + 1)) + 1 := by omega
-          have hpow' : d + 1 - (j' + 1) = (d - (j' + 1)) + 1 := by omega
-          rw [hpow, hpow', pow_succ' (q - 2) (d - (j' + 1))]
-          have hchoose : (d + 1).choose (j' + 1) = d.choose j' + d.choose (j' + 1) := by
-            rw [Nat.choose_succ_succ, add_comm]
-          rw [hchoose]
-          ring
-        · have hj_eq : j' = d := by omega
-          subst hj_eq
-          simp [interCoeff]
-    | succ i' =>
-      cases j with
-      | zero =>
-        simp only [Nat.zero_lt_succ, ↓reduceIte, Nat.add_one_sub_one, lt_self_iff_false, add_zero]
-        by_cases hi : i' + 1 ≤ d
-        · have hi' : i' ≤ d := by omega
-          have h1i : i' + 1 ≤ d + 1 := by omega
-          simp only [interCoeff, add_zero]
-          rw [if_pos hi', if_pos hi, if_pos h1i]
-          simp only [Nat.choose_zero_right, mul_one, Nat.sub_zero]
-          have hpow : d - i' = (d - (i' + 1)) + 1 := by omega
-          have hpow' : d + 1 - (i' + 1) = (d - (i' + 1)) + 1 := by omega
-          rw [hpow, hpow', pow_succ' (q - 2) (d - (i' + 1))]
-          have hchoose : (d + 1).choose (i' + 1) = d.choose i' + d.choose (i' + 1) := by
-            rw [Nat.choose_succ_succ, add_comm]
-          rw [hchoose]
-          ring
-        · have hi_eq : i' = d := by omega
-          subst hi_eq
-          simp [interCoeff]
-      | succ j' =>
-        simp only [Nat.zero_lt_succ, ↓reduceIte, Nat.add_one_sub_one]
-        by_cases hij : (i' + 1) + (j' + 1) ≤ d
-        · have hij1 : i' + (j' + 1) ≤ d := by omega
-          have hij2 : (i' + 1) + j' ≤ d := by omega
-          simp only [interCoeff]
-          rw [if_pos hij1, if_pos hij2, if_pos hij, if_pos hsum]
-          have hd1 : d - i' = (d - (i' + 1)) + 1 := by omega
-          have hp1 : d - i' - (j' + 1) = (d - (i' + 1) - (j' + 1)) + 1 := by omega
-          have hp2 : d - (i' + 1) - j' = (d - (i' + 1) - (j' + 1)) + 1 := by omega
-          have hp3 : d + 1 - (i' + 1) - (j' + 1) = (d - (i' + 1) - (j' + 1)) + 1 := by omega
-          have hd2 : d + 1 - (i' + 1) = (d - (i' + 1)) + 1 := by omega
-          rw [hp1, hp2, hp3, pow_succ' (q - 2) (d - (i' + 1) - (j' + 1))]
-          rw [hd1, hd2]
-          have hch1 : ((d - (i' + 1)) + 1).choose (j' + 1) =
-              (d - (i' + 1)).choose j' + (d - (i' + 1)).choose (j' + 1) := by
-            rw [Nat.choose_succ_succ, add_comm]
-          have hch2 : (d + 1).choose (i' + 1) = d.choose i' + d.choose (i' + 1) := by
-            rw [Nat.choose_succ_succ, add_comm]
-          rw [hch1, hch2]
-          ring
-        · have hij_eq : i' + j' + 1 = d := by omega
-          have hij1 : i' + (j' + 1) ≤ d := by omega
-          have hij2 : (i' + 1) + j' ≤ d := by omega
-          simp only [interCoeff]
-          rw [if_pos hij1, if_pos hij2, if_neg hij, if_pos hsum]
-          have hz1 : d - i' - (j' + 1) = 0 := by omega
-          have hz2 : d - (i' + 1) - j' = 0 := by omega
-          have hz3 : d + 1 - (i' + 1) - (j' + 1) = 0 := by omega
-          have h1 : d - i' = j' + 1 := by omega
-          have h2 : d - (i' + 1) = j' := by omega
-          have h3 : d + 1 - (i' + 1) = j' + 1 := by omega
-          rw [hz1, hz2, hz3, h1, h2, h3]
-          simp only [Nat.choose_self, pow_zero, mul_one, mul_zero, add_zero]
-          rw [Nat.choose_succ_succ, add_comm]
-  · by_cases hi : 0 < i <;> by_cases hj : 0 < j <;> simp [interCoeff, hi, hj] <;>
-      split_ifs <;> omega
-
-private lemma interSCard (q d i j : ℕ) (hq : 0 < q) (w₁ w₂ : Fin d → Fin q)
-    (hne : ∀ k, w₁ k ≠ w₂ k) :
-    (Finset.univ.filter fun z : Fin d → Fin q =>
-      (Finset.univ.filter fun k => z k = w₁ k).card = i ∧
-      (Finset.univ.filter fun k => z k = w₂ k).card = j).card = interCoeff q d i j := by
-  induction d generalizing i j with
-  | zero =>
-    have h0 : ∀ z : Fin 0 → Fin q,
-        (Finset.univ.filter fun k => z k = w₁ k).card = 0 ∧
-        (Finset.univ.filter fun k => z k = w₂ k).card = 0 := by simp
-    cases i <;> cases j <;> simp [interCoeff]
-  | succ d ih =>
-    have hEq : (Finset.univ.filter fun z : Fin (d + 1) → Fin q =>
-        (Finset.univ.filter fun k => z k = w₁ k).card = i ∧
-        (Finset.univ.filter fun k => z k = w₂ k).card = j).card =
-        (Finset.univ.filter fun p : Fin q × (Fin d → Fin q) =>
-          (if p.1 = w₁ 0 then 1 else 0) +
-            (Finset.univ.filter fun k : Fin d => p.2 k = w₁ k.succ).card = i ∧
-          (if p.1 = w₂ 0 then 1 else 0) +
-            (Finset.univ.filter fun k : Fin d => p.2 k = w₂ k.succ).card = j).card := by
-      refine Finset.card_equiv (splitFin d (Fin q)) ?_
-      intro z
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, splitFin, Equiv.coe_fn_mk,
-        Finset.card_filter, Fin.sum_univ_succ]
-    rw [hEq, Finset.card_filter, Fintype.sum_prod_type]
-    simp_rw [← Finset.card_filter]
-    have hw0 : w₂ 0 ∈ Finset.univ.erase (w₁ 0) :=
-      Finset.mem_erase.mpr ⟨(hne 0).symm, Finset.mem_univ _⟩
-    rw [← Finset.add_sum_erase Finset.univ _ (Finset.mem_univ (w₁ 0))]
-    rw [← Finset.add_sum_erase (Finset.univ.erase (w₁ 0)) _ hw0]
-    have t1 : (Finset.univ.filter fun z' : Fin d → Fin q =>
-        (if w₁ 0 = w₁ 0 then 1 else 0) +
-          (Finset.univ.filter fun k : Fin d => z' k = w₁ k.succ).card = i ∧
-        (if w₁ 0 = w₂ 0 then 1 else 0) +
-          (Finset.univ.filter fun k : Fin d => z' k = w₂ k.succ).card = j).card =
-        if 0 < i then interCoeff q d (i - 1) j else 0 := by
-      simp only [↓reduceIte, hne 0, zero_add]
-      cases i with
-      | zero => simp
-      | succ i' =>
-        simp only [Nat.zero_lt_succ, ↓reduceIte, Nat.add_one_sub_one]
-        have hfl : (Finset.univ.filter fun z' : Fin d → Fin q =>
-            1 + (Finset.univ.filter fun k : Fin d => z' k = w₁ k.succ).card = i' + 1 ∧
-            (Finset.univ.filter fun k : Fin d => z' k = w₂ k.succ).card = j) =
-            Finset.univ.filter fun z' : Fin d → Fin q =>
-              (Finset.univ.filter fun k : Fin d => z' k = w₁ k.succ).card = i' ∧
-              (Finset.univ.filter fun k : Fin d => z' k = w₂ k.succ).card = j := by
-          ext z'
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨by omega, h2⟩
-        rw [hfl]
-        exact ih i' j (fun k => w₁ k.succ) (fun k => w₂ k.succ) (fun k => hne k.succ)
-    have t2 : (Finset.univ.filter fun z' : Fin d → Fin q =>
-        (if w₂ 0 = w₁ 0 then 1 else 0) +
-          (Finset.univ.filter fun k : Fin d => z' k = w₁ k.succ).card = i ∧
-        (if w₂ 0 = w₂ 0 then 1 else 0) +
-          (Finset.univ.filter fun k : Fin d => z' k = w₂ k.succ).card = j).card =
-        if 0 < j then interCoeff q d i (j - 1) else 0 := by
-      simp only [(hne 0).symm, ↓reduceIte, zero_add]
-      cases j with
-      | zero => simp
-      | succ j' =>
-        simp only [Nat.zero_lt_succ, ↓reduceIte, Nat.add_one_sub_one]
-        have hfl : (Finset.univ.filter fun z' : Fin d → Fin q =>
-            (Finset.univ.filter fun k : Fin d => z' k = w₁ k.succ).card = i ∧
-            1 + (Finset.univ.filter fun k : Fin d => z' k = w₂ k.succ).card = j' + 1) =
-            Finset.univ.filter fun z' : Fin d → Fin q =>
-              (Finset.univ.filter fun k : Fin d => z' k = w₁ k.succ).card = i ∧
-              (Finset.univ.filter fun k : Fin d => z' k = w₂ k.succ).card = j' := by
-          ext z'
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-          constructor <;> rintro ⟨h1, h2⟩ <;> exact ⟨h1, by omega⟩
-        rw [hfl]
-        exact ih i j' (fun k => w₁ k.succ) (fun k => w₂ k.succ) (fun k => hne k.succ)
-    have t3 : ∀ z₀ ∈ (Finset.univ.erase (w₁ 0)).erase (w₂ 0),
-        (Finset.univ.filter fun z' : Fin d → Fin q =>
-          (if z₀ = w₁ 0 then 1 else 0) +
-            (Finset.univ.filter fun k : Fin d => z' k = w₁ k.succ).card = i ∧
-          (if z₀ = w₂ 0 then 1 else 0) +
-            (Finset.univ.filter fun k : Fin d => z' k = w₂ k.succ).card = j).card =
-          interCoeff q d i j := by
-      intro z₀ hz₀
-      have hz2 : z₀ ≠ w₂ 0 := (Finset.mem_erase.mp hz₀).1
-      have hz1 : z₀ ≠ w₁ 0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hz₀).2).1
-      simp only [hz1, hz2, ↓reduceIte, zero_add]
-      exact ih i j (fun k => w₁ k.succ) (fun k => w₂ k.succ) (fun k => hne k.succ)
-    rw [t1, t2, Finset.sum_congr rfl t3, Finset.sum_const,
-      Finset.card_erase_of_mem hw0, Finset.card_erase_of_mem (Finset.mem_univ _),
-      Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-    have hq2 : q - 1 - 1 = q - 2 := by omega
-    rw [hq2, ← interCoeff_succ q d i j]
-    ring
-
-private lemma interSCard_fintype {ι : Type*} [Fintype ι] [DecidableEq ι] (q d i j : ℕ)
-    (hq : 0 < q) (hcard : Fintype.card ι = d) (w₁ w₂ : ι → Fin q) (hne : ∀ k, w₁ k ≠ w₂ k) :
-    (Finset.univ.filter fun z : ι → Fin q =>
-      (Finset.univ.filter fun k => z k = w₁ k).card = i ∧
-      (Finset.univ.filter fun k => z k = w₂ k).card = j).card = interCoeff q d i j := by
-  let e : ι ≃ Fin d := Fintype.equivFinOfCardEq hcard
-  let pe : (ι → Fin q) ≃ (Fin d → Fin q) := Equiv.piCongrLeft' (fun _ => Fin q) e
-  have heq : (Finset.univ.filter fun z : ι → Fin q =>
-      (Finset.univ.filter fun k => z k = w₁ k).card = i ∧
-      (Finset.univ.filter fun k => z k = w₂ k).card = j).card =
-      (Finset.univ.filter fun z' : Fin d → Fin q =>
-        (Finset.univ.filter fun k => z' k = w₁ (e.symm k)).card = i ∧
-        (Finset.univ.filter fun k => z' k = w₂ (e.symm k)).card = j).card := by
-    refine Finset.card_equiv pe ?_
-    intro z
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, pe]
-    have hc1 : (Finset.univ.filter fun k : ι => z k = w₁ k).card =
-        (Finset.univ.filter fun k : Fin d => z (e.symm k) = w₁ (e.symm k)).card :=
-      Finset.card_equiv e (by intro k; simp)
-    have hc2 : (Finset.univ.filter fun k : ι => z k = w₂ k).card =
-        (Finset.univ.filter fun k : Fin d => z (e.symm k) = w₂ (e.symm k)).card :=
-      Finset.card_equiv e (by intro k; simp)
-    rw [hc1, hc2]
-    rfl
-  rw [heq]
-  exact interSCard q d i j hq (fun k => w₁ (e.symm k)) (fun k => w₂ (e.symm k))
-    (fun k => hne (e.symm k))
-
-private def splitSubset {n : ℕ} (S : Finset (Fin n)) (α : Type*) :
-    (Fin n → α) ≃ (S → α) × ({k : Fin n // k ∉ S} → α) where
-  toFun z := (fun k => z k.1, fun k => z k.1)
-  invFun p k := if hk : k ∈ S then p.1 ⟨k, hk⟩ else p.2 ⟨k, hk⟩
-  left_inv z := by
-    ext k
-    by_cases hk : k ∈ S <;> simp [hk]
-  right_inv p := by
-    rcases p with ⟨p1, p2⟩
-    ext k
-    · simp [k.2]
-    · simp [k.2]
-
-private lemma hammingDist_splitSubset {n q : ℕ} (S : Finset (Fin n)) (w z : Fin n → Fin q) :
-    hammingDist w z =
-      hammingDist (fun k : S => w k.1) (fun k : S => z k.1) +
-      hammingDist (fun k : {k : Fin n // k ∉ S} => w k.1)
-        (fun k : {k : Fin n // k ∉ S} => z k.1) := by
-  simp only [hammingDist_eq_card]
-  rw [← Finset.card_inter_add_card_sdiff (Finset.univ.filter fun k => w k ≠ z k) S]
-  congr 1
-  · refine Finset.card_bij (fun k hk => ⟨k, (Finset.mem_inter.mp hk).2⟩)
-      (fun k hk => by simp [(Finset.mem_filter.mp (Finset.mem_inter.mp hk).1).2])
-      (fun a _ b _ h => congrArg Subtype.val h)
-      (fun ⟨k, hk⟩ hkf => ⟨k, Finset.mem_inter.mpr ⟨Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, (Finset.mem_filter.mp hkf).2⟩, hk⟩, rfl⟩)
-  · refine Finset.card_bij (fun k hk => ⟨k, (Finset.mem_sdiff.mp hk).2⟩)
-      (fun k hk => by simp [(Finset.mem_filter.mp (Finset.mem_sdiff.mp hk).1).2])
-      (fun a _ b _ h => congrArg Subtype.val h)
-      (fun ⟨k, hk⟩ hkf => ⟨k, Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr
-        ⟨Finset.mem_univ _, (Finset.mem_filter.mp hkf).2⟩, hk⟩, rfl⟩)
-
-private lemma intersectionCard (q length radius d : ℕ) (hq : 0 < q) (w₁ w₂ : Word q length)
-    (hd : hammingDist w₁ w₂ = d) :
-    (Finset.univ.filter fun z : Word q length =>
-      hammingDist w₁ z ≤ radius ∧ hammingDist w₂ z ≤ radius).card =
-      intersectionVolume q length radius d := by
-  let S : Finset (Fin length) := Finset.univ.filter fun k => w₁ k ≠ w₂ k
-  have hS_card : S.card = d := by simpa [S, hammingDist_eq_card] using hd
-  have hS_fintype : Fintype.card S = d := by simp [hS_card]
-  have hSc_fintype : Fintype.card {k : Fin length // k ∉ S} = length - d := by
-    rw [Fintype.card_subtype_compl, Fintype.card_fin, hS_fintype]
-  have hneS : ∀ k : S, w₁ k.1 ≠ w₂ k.1 := fun k => (Finset.mem_filter.mp k.2).2
-  have heqSc : ∀ k : {k : Fin length // k ∉ S}, w₁ k.1 = w₂ k.1 := fun k => by
-    have hk := k.2
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hk
-    exact hk
-  let m₁ : (S → Fin q) → ℕ := fun z₁ => (Finset.univ.filter fun k : S => z₁ k = w₁ k.1).card
-  let m₂ : (S → Fin q) → ℕ := fun z₁ => (Finset.univ.filter fun k : S => z₁ k = w₂ k.1).card
-  have hdisj : ∀ z₁ : S → Fin q, m₁ z₁ + m₂ z₁ ≤ d := fun z₁ => by
-    have hdis : Disjoint (Finset.univ.filter fun k : S => z₁ k = w₁ k.1)
-        (Finset.univ.filter fun k : S => z₁ k = w₂ k.1) := by
-      rw [Finset.disjoint_left]
-      intro k hk1 hk2
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hk1 hk2
-      exact hneS k (hk1.symm.trans hk2)
-    have hsub := Finset.card_le_univ
-      ((Finset.univ.filter fun k : S => z₁ k = w₁ k.1) ∪
-        (Finset.univ.filter fun k : S => z₁ k = w₂ k.1))
-    rw [Finset.card_union_of_disjoint hdis, hS_fintype] at hsub
-    exact hsub
-  have hd1 : ∀ z₁ : S → Fin q,
-      hammingDist (fun k : S => w₁ k.1) z₁ = d - m₁ z₁ := fun z₁ => by
-    rw [hammingDist_eq_card]
-    have hpart := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset S))
-      (p := fun k => w₁ k.1 ≠ z₁ k)
-    have hsw : (Finset.univ.filter fun k : S => ¬ w₁ k.1 ≠ z₁ k).card = m₁ z₁ :=
-      Finset.card_bij (fun k _ => k)
-        (fun k hk => by simpa [m₁, eq_comm] using hk)
-        (fun _ _ _ _ h => h)
-        (fun k hk => ⟨k, by simpa [m₁, eq_comm] using hk, rfl⟩)
-    have hm1 : m₁ z₁ ≤ d := by have := hdisj z₁; omega
-    rw [hsw, Finset.card_univ, hS_fintype] at hpart
-    omega
-  have hd2 : ∀ z₁ : S → Fin q,
-      hammingDist (fun k : S => w₂ k.1) z₁ = d - m₂ z₁ := fun z₁ => by
-    rw [hammingDist_eq_card]
-    have hpart := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset S))
-      (p := fun k => w₂ k.1 ≠ z₁ k)
-    have hsw : (Finset.univ.filter fun k : S => ¬ w₂ k.1 ≠ z₁ k).card = m₂ z₁ :=
-      Finset.card_bij (fun k _ => k)
-        (fun k hk => by simpa [m₂, eq_comm] using hk)
-        (fun _ _ _ _ h => h)
-        (fun k hk => ⟨k, by simpa [m₂, eq_comm] using hk, rfl⟩)
-    have hm2 : m₂ z₁ ≤ d := by have := hdisj z₁; omega
-    rw [hsw, Finset.card_univ, hS_fintype] at hpart
-    omega
-  have hSc_eq : ∀ z₂ : {k : Fin length // k ∉ S} → Fin q,
-      hammingDist (fun k : {k : Fin length // k ∉ S} => w₂ k.1) z₂ =
-      hammingDist (fun k : {k : Fin length // k ∉ S} => w₁ k.1) z₂ := fun z₂ => by
-    simp only [hammingDist_eq_card]
-    congr 1; ext k; simp [heqSc k]
-  have hEquiv : (Finset.univ.filter fun z : Word q length =>
-      hammingDist w₁ z ≤ radius ∧ hammingDist w₂ z ≤ radius).card =
-      (Finset.univ.filter fun p : (S → Fin q) × ({k : Fin length // k ∉ S} → Fin q) =>
-        (d - min (m₁ p.1) (m₂ p.1)) ≤ radius ∧
-        hammingDist (fun k : {k : Fin length // k ∉ S} => w₁ k.1) p.2 ≤
-          radius - (d - min (m₁ p.1) (m₂ p.1))).card := by
-    refine Finset.card_equiv (splitSubset S (Fin q)) ?_
-    intro z
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, splitSubset, Equiv.coe_fn_mk]
-    rw [hammingDist_splitSubset S w₁ z, hammingDist_splitSubset S w₂ z, hd1, hd2, hSc_eq]
-    have hm1_le : m₁ (fun k : S => z k.1) ≤ d := by
-      have := hdisj (fun k : S => z k.1); omega
-    have hm2_le : m₂ (fun k : S => z k.1) ≤ d := by
-      have := hdisj (fun k : S => z k.1); omega
-    omega
-  rw [hEquiv]
-  have hprod : (Finset.univ.filter fun p : (S → Fin q) × ({k : Fin length // k ∉ S} → Fin q) =>
-      (d - min (m₁ p.1) (m₂ p.1)) ≤ radius ∧
-      hammingDist (fun k : {k : Fin length // k ∉ S} => w₁ k.1) p.2 ≤
-        radius - (d - min (m₁ p.1) (m₂ p.1))).card =
-      ∑ z₁ : S → Fin q,
-        if d - min (m₁ z₁) (m₂ z₁) ≤ radius then
-          ballVolume q (length - d) (radius - (d - min (m₁ z₁) (m₂ z₁)))
-        else 0 := by
-    rw [Finset.card_filter, Fintype.sum_prod_type]
-    refine Finset.sum_congr rfl fun z₁ _ => ?_
-    by_cases hr : d - min (m₁ z₁) (m₂ z₁) ≤ radius
-    · simp only [hr, true_and, ↓reduceIte, ← Finset.card_filter]
-      exact ballCard_fintype q (length - d) (radius - (d - min (m₁ z₁) (m₂ z₁))) hq hSc_fintype _
-    · simp [hr]
-  rw [hprod]
-  have hsum_ij : (∑ z₁ : S → Fin q,
-      if d - min (m₁ z₁) (m₂ z₁) ≤ radius then
-        ballVolume q (length - d) (radius - (d - min (m₁ z₁) (m₂ z₁)))
-      else 0) =
-      ∑ i ∈ Finset.range (d + 1),
-        ∑ j ∈ Finset.range (d - i + 1),
-          (Finset.univ.filter fun z₁ : S → Fin q => m₁ z₁ = i ∧ m₂ z₁ = j).card *
-            (if d - min i j ≤ radius then
-              ballVolume q (length - d) (radius - (d - min i j))
-            else 0) := by
-    have hsplit : ∀ z₁ : S → Fin q,
-        (if d - min (m₁ z₁) (m₂ z₁) ≤ radius then
-          ballVolume q (length - d) (radius - (d - min (m₁ z₁) (m₂ z₁)))
-        else 0) =
-        ∑ i ∈ Finset.range (d + 1),
-          ∑ j ∈ Finset.range (d - i + 1),
-            if m₁ z₁ = i ∧ m₂ z₁ = j then
-              (if d - min i j ≤ radius then
-                ballVolume q (length - d) (radius - (d - min i j))
-              else 0)
-            else 0 := by
-      intro z₁
-      have hbound := hdisj z₁
-      have hi_mem : m₁ z₁ ∈ Finset.range (d + 1) := by rw [Finset.mem_range]; omega
-      have hj_mem : m₂ z₁ ∈ Finset.range (d - m₁ z₁ + 1) := by rw [Finset.mem_range]; omega
-      symm
-      rw [Finset.sum_eq_single (m₁ z₁)
-        (fun i _ hi_ne => Finset.sum_eq_zero fun j _ => by simp [Ne.symm hi_ne])
-        (fun h => absurd hi_mem h)]
-      rw [Finset.sum_eq_single (m₂ z₁)
-        (fun j _ hj_ne => by simp [Ne.symm hj_ne])
-        (fun h => absurd hj_mem h)]
-      simp
-    simp_rw [hsplit]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
-  rw [hsum_ij, intersectionVolume]
-  refine Finset.sum_congr rfl fun i hi => Finset.sum_congr rfl fun j hj => ?_
-  rw [Finset.mem_range] at hi hj
-  have hij : i + j ≤ d := by omega
-  have hsc := interSCard_fintype q d i j hq hS_fintype (fun k => w₁ k.1) (fun k => w₂ k.1) hneS
-  have heq_f : (Finset.univ.filter fun z₁ : S → Fin q => m₁ z₁ = i ∧ m₂ z₁ = j) =
-      Finset.univ.filter fun z₁ : S → Fin q =>
-        (Finset.univ.filter fun k => z₁ k = w₁ k.1).card = i ∧
-        (Finset.univ.filter fun k => z₁ k = w₂ k.1).card = j := rfl
-  rw [heq_f, hsc]
-  simp only [interCoeff, hij, ↓reduceIte]
-  by_cases hcond : d - min i j ≤ radius <;> simp [hcond] <;> ring
-
-private lemma hammingDist_symm_word {q length : ℕ} (u v : Word q length) :
-    hammingDist u v = hammingDist v u := by
-  simp only [hammingDist_eq_card]
-  congr 1; ext k; simp [ne_comm]
-
-private lemma card_avoiding_single (q length radius draws : ℕ) (hq : 0 < q)
+private lemma card_words_with_diffSet {q length : ℕ} (S : Finset (Fin length))
     (w : Word q length) :
-    (Finset.univ.filter fun centers : Sample q length draws =>
-      ∀ i : Fin draws, ¬ hammingDist (centers i) w ≤ radius).card =
-      (q ^ length - ballVolume q length radius) ^ draws := by
-  let A : Finset (Word q length) :=
-    Finset.univ.filter fun c => ¬ hammingDist c w ≤ radius
-  have hA_card : A.card = q ^ length - ballVolume q length radius := by
-    have hsum := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset (Word q length)))
-      (p := fun c => hammingDist c w ≤ radius)
-    have hball : (Finset.univ.filter fun c : Word q length => hammingDist c w ≤ radius).card =
-        ballVolume q length radius := by
-      have heq : (Finset.univ.filter fun c : Word q length => hammingDist c w ≤ radius) =
-          Finset.univ.filter fun c => hammingDist w c ≤ radius := by
-        ext c; simp [hammingDist_symm_word]
-      rw [heq]
-      exact ballCard q length radius hq w
-    have huniv : (Finset.univ : Finset (Word q length)).card = q ^ length := by
-      simp [Word]
-    change (Finset.univ.filter fun c : Word q length => ¬ hammingDist c w ≤ radius).card = _
-    omega
-  have hpi : (Finset.univ.filter fun centers : Sample q length draws =>
-      ∀ i : Fin draws, ¬ hammingDist (centers i) w ≤ radius) =
-      Fintype.piFinset (fun _ : Fin draws => A) := by
-    ext centers
-    simp [A, Fintype.mem_piFinset]
-  rw [hpi, Fintype.card_piFinset]
-  simp [hA_card]
+    (Finset.univ.filter fun c : Word q length => Finset.univ.filter (fun k => c k ≠ w k) = S).card =
+      (q - 1) ^ S.card := by
+  rw [← Fintype.card_subtype]
+  let e : {c : Word q length // Finset.univ.filter (fun k => c k ≠ w k) = S} ≃
+      (∀ k : S, {a : Fin q // a ≠ w k.1}) :=
+    { toFun := fun c k =>
+        ⟨c.1 k.1, by
+          have hk : k.1 ∈ Finset.univ.filter (fun j => c.1 j ≠ w j) := c.2.symm ▸ k.2
+          exact (Finset.mem_filter.mp hk).2⟩
+      invFun := fun f =>
+        ⟨fun k => if hk : k ∈ S then (f ⟨k, hk⟩).1 else w k, by
+          ext k
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+          by_cases hk : k ∈ S
+          · simp [hk, (f ⟨k, hk⟩).2]
+          · simp [hk]⟩
+      left_inv := by
+        rintro ⟨c, hc⟩
+        apply Subtype.ext
+        funext k
+        by_cases hk : k ∈ S
+        · simp [hk]
+        · simp only [dif_neg hk]
+          have hnot : k ∉ Finset.univ.filter (fun j => c j ≠ w j) := hc ▸ hk
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hnot
+          exact hnot.symm
+      right_inv := by
+        intro f
+        funext k
+        apply Subtype.ext
+        simp [k.2] }
+  rw [Fintype.card_congr e, Fintype.card_pi]
+  simp_rw [card_ne_fin]
+  rw [Finset.prod_const, Finset.card_univ, Fintype.card_coe]
 
-private lemma card_avoiding_pair (q length radius draws : ℕ) (hq : 0 < q)
-    (w₁ w₂ : Word q length) :
-    (Finset.univ.filter fun centers : Sample q length draws =>
-      (∀ i : Fin draws, ¬ hammingDist (centers i) w₁ ≤ radius) ∧
-      (∀ i : Fin draws, ¬ hammingDist (centers i) w₂ ≤ radius)).card =
-      (q ^ length - (2 * ballVolume q length radius -
-        intersectionVolume q length radius (hammingDist w₁ w₂))) ^ draws := by
-  let B₁ : Finset (Word q length) := Finset.univ.filter fun c => hammingDist w₁ c ≤ radius
-  let B₂ : Finset (Word q length) := Finset.univ.filter fun c => hammingDist w₂ c ≤ radius
-  have hB1 : B₁.card = ballVolume q length radius := ballCard q length radius hq w₁
-  have hB2 : B₂.card = ballVolume q length radius := ballCard q length radius hq w₂
-  have hInt : (B₁ ∩ B₂).card = intersectionVolume q length radius (hammingDist w₁ w₂) := by
-    have heq : B₁ ∩ B₂ = Finset.univ.filter fun z : Word q length =>
-        hammingDist w₁ z ≤ radius ∧ hammingDist w₂ z ≤ radius := by
-      ext z; simp [B₁, B₂]
-    rw [heq]
-    exact intersectionCard q length radius (hammingDist w₁ w₂) hq w₁ w₂ rfl
-  have hUni : (B₁ ∪ B₂).card = 2 * ballVolume q length radius -
-      intersectionVolume q length radius (hammingDist w₁ w₂) := by
-    have hinc := Finset.card_union_add_card_inter B₁ B₂
-    rw [hB1, hB2, hInt] at hinc
-    omega
-  let A : Finset (Word q length) :=
-    Finset.univ.filter fun c => ¬ hammingDist c w₁ ≤ radius ∧ ¬ hammingDist c w₂ ≤ radius
-  have hA_card : A.card = q ^ length - (B₁ ∪ B₂).card := by
-    have hcomp : A = Finset.univ \ (B₁ ∪ B₂) := by
-      ext c
-      simp only [A, B₁, B₂, Finset.mem_filter, Finset.mem_sdiff, Finset.mem_union,
-        Finset.mem_univ, true_and]
-      simp only [hammingDist_symm_word c w₁, hammingDist_symm_word c w₂]
-      tauto
-    rw [hcomp, Finset.card_sdiff, Finset.inter_eq_left.mpr (Finset.subset_univ _),
-      Finset.card_univ]
-    simp [Word]
-  have hpi : (Finset.univ.filter fun centers : Sample q length draws =>
-      (∀ i : Fin draws, ¬ hammingDist (centers i) w₁ ≤ radius) ∧
-      (∀ i : Fin draws, ¬ hammingDist (centers i) w₂ ≤ radius)) =
-      Fintype.piFinset (fun _ : Fin draws => A) := by
-    ext centers
-    simp only [A, Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset]
-    constructor
-    · intro ⟨h1, h2⟩ i; exact ⟨h1 i, h2 i⟩
-    · intro h; exact ⟨fun i => (h i).1, fun i => (h i).2⟩
-  rw [hpi, Fintype.card_piFinset]
-  simp [hA_card, hUni]
-
-private lemma card_covered_single (q length radius draws : ℕ) (hq : 0 < q)
-    (w : Word q length) :
-    ((Finset.univ.filter fun centers : Sample q length draws =>
-        ∃ i : Fin draws, hammingDist (centers i) w ≤ radius).card : ℚ) =
-      ((q ^ length : ℕ) : ℚ) ^ draws *
-        (1 - (1 - (ballVolume q length radius : ℚ) / ((q ^ length : ℕ) : ℚ)) ^ draws) := by
-  have hNpos : (0 : ℚ) < ((q ^ length : ℕ) : ℚ) := by positivity
-  have hpart := Finset.card_filter_add_card_filter_not
-    (s := (Finset.univ : Finset (Sample q length draws)))
-    (p := fun centers => ∃ i : Fin draws, hammingDist (centers i) w ≤ radius)
-  have hnot : (Finset.univ.filter fun centers : Sample q length draws =>
-      ¬ ∃ i : Fin draws, hammingDist (centers i) w ≤ radius).card =
-      (q ^ length - ballVolume q length radius) ^ draws := by
-    simp_rw [not_exists]
-    exact card_avoiding_single q length radius draws hq w
-  have hVle : ballVolume q length radius ≤ q ^ length := by
-    rw [← ballCard q length radius hq w]
-    have := Finset.card_filter_le (Finset.univ : Finset (Word q length))
-      (fun u => hammingDist w u ≤ radius)
-    simpa [Word] using this
-  have htot : (Finset.univ : Finset (Sample q length draws)).card = (q ^ length) ^ draws := by
-    simp [Sample, Word]
-  rw [hnot, htot] at hpart
-  have hc : (Finset.univ.filter fun centers : Sample q length draws =>
-      ∃ i : Fin draws, hammingDist (centers i) w ≤ radius).card =
-      (q ^ length) ^ draws - (q ^ length - ballVolume q length radius) ^ draws := by omega
-  have hpow_le : (q ^ length - ballVolume q length radius) ^ draws ≤ (q ^ length) ^ draws :=
-    Nat.pow_le_pow_left (Nat.sub_le _ _) _
-  rw [hc, Nat.cast_sub hpow_le, Nat.cast_pow (q ^ length) draws,
-    Nat.cast_pow (q ^ length - ballVolume q length radius) draws, Nat.cast_sub hVle]
-  have hfrac : (1 - (ballVolume q length radius : ℚ) / ((q ^ length : ℕ) : ℚ)) =
-      (((q ^ length : ℕ) : ℚ) - (ballVolume q length radius : ℚ)) / ((q ^ length : ℕ) : ℚ) := by
-    field_simp
-  rw [hfrac, div_pow]
-  field_simp
-
-private lemma card_covered_pair (q length radius draws : ℕ) (hq : 0 < q)
-    (w₁ w₂ : Word q length) :
-    ((Finset.univ.filter fun centers : Sample q length draws =>
-        (∃ i : Fin draws, hammingDist (centers i) w₁ ≤ radius) ∧
-        (∃ i : Fin draws, hammingDist (centers i) w₂ ≤ radius)).card : ℚ) =
-      ((q ^ length : ℕ) : ℚ) ^ draws *
-        (1 - 2 * (1 - (ballVolume q length radius : ℚ) / ((q ^ length : ℕ) : ℚ)) ^ draws +
-          (1 - (2 * (ballVolume q length radius : ℚ) -
-            (intersectionVolume q length radius (hammingDist w₁ w₂) : ℚ)) /
-            ((q ^ length : ℕ) : ℚ)) ^ draws) := by
-  have hNpos : (0 : ℚ) < ((q ^ length : ℕ) : ℚ) := by positivity
-  let U : Finset (Sample q length draws) := Finset.univ
-  let P₁ : Sample q length draws → Prop := fun c => ∃ i : Fin draws, hammingDist (c i) w₁ ≤ radius
-  let P₂ : Sample q length draws → Prop := fun c => ∃ i : Fin draws, hammingDist (c i) w₂ ≤ radius
-  let A₁ := U.filter fun c => ¬ P₁ c
-  let A₂ := U.filter fun c => ¬ P₂ c
-  have hinc : (A₁ ∪ A₂).card + (A₁ ∩ A₂).card = A₁.card + A₂.card :=
-    Finset.card_union_add_card_inter A₁ A₂
-  have hcomp : U.filter (fun c => P₁ c ∧ P₂ c) = U \ (A₁ ∪ A₂) := by
+private lemma card_shell {q length : ℕ} (w : Word q length) (d : ℕ) :
+    (Finset.univ.filter fun c : Word q length => hammingDist c w = d).card =
+      shellSize q length d := by
+  have hpart : Finset.univ.filter (fun c : Word q length => hammingDist c w = d) =
+      (Finset.powersetCard d (Finset.univ : Finset (Fin length))).biUnion
+        (fun S => Finset.univ.filter fun c : Word q length =>
+          Finset.univ.filter (fun k => c k ≠ w k) = S) := by
     ext c
-    simp only [U, A₁, A₂, P₁, P₂, Finset.mem_filter, Finset.mem_sdiff, Finset.mem_union,
-      Finset.mem_univ, true_and]
-    tauto
-  have hcov : ((U.filter (fun c => P₁ c ∧ P₂ c)).card : ℚ) =
-      (U.card : ℚ) - (A₁.card : ℚ) - (A₂.card : ℚ) + ((A₁ ∩ A₂).card : ℚ) := by
-    rw [hcomp, Finset.card_sdiff, Finset.inter_eq_left.mpr (Finset.subset_univ _)]
-    have hle : (A₁ ∪ A₂).card ≤ U.card := Finset.card_le_univ _
-    have hincQ : ((A₁ ∪ A₂).card : ℚ) + ((A₁ ∩ A₂).card : ℚ) = (A₁.card : ℚ) + (A₂.card : ℚ) := by
-      exact_mod_cast hinc
-    rw [Nat.cast_sub hle]
-    linarith
-  have hA1 : A₁.card = (q ^ length - ballVolume q length radius) ^ draws := by
-    simp only [A₁, U, P₁, not_exists]
-    exact card_avoiding_single q length radius draws hq w₁
-  have hA2 : A₂.card = (q ^ length - ballVolume q length radius) ^ draws := by
-    simp only [A₂, U, P₂, not_exists]
-    exact card_avoiding_single q length radius draws hq w₂
-  have hA12 : (A₁ ∩ A₂).card =
-      (q ^ length - (2 * ballVolume q length radius -
-        intersectionVolume q length radius (hammingDist w₁ w₂))) ^ draws := by
-    have heq : A₁ ∩ A₂ = U.filter fun c => (∀ i, ¬ hammingDist (c i) w₁ ≤ radius) ∧
-        (∀ i, ¬ hammingDist (c i) w₂ ≤ radius) := by
-      ext c
-      simp only [A₁, A₂, U, P₁, P₂, Finset.mem_inter, Finset.mem_filter, Finset.mem_univ,
-        true_and, not_exists]
-    rw [heq]
-    exact card_avoiding_pair q length radius draws hq w₁ w₂
-  have hU : U.card = (q ^ length) ^ draws := by simp [U, Sample, Word]
-  have hVle : ballVolume q length radius ≤ q ^ length := by
-    rw [← ballCard q length radius hq w₁]
-    have := Finset.card_filter_le (Finset.univ : Finset (Word q length))
-      (fun u => hammingDist w₁ u ≤ radius)
-    simpa [Word] using this
-  let B₁ : Finset (Word q length) := Finset.univ.filter fun c => hammingDist w₁ c ≤ radius
-  let B₂ : Finset (Word q length) := Finset.univ.filter fun c => hammingDist w₂ c ≤ radius
-  have hB1 : B₁.card = ballVolume q length radius := ballCard q length radius hq w₁
-  have hB2 : B₂.card = ballVolume q length radius := ballCard q length radius hq w₂
-  have hInt : (B₁ ∩ B₂).card = intersectionVolume q length radius (hammingDist w₁ w₂) := by
-    have heq : B₁ ∩ B₂ = Finset.univ.filter fun z : Word q length =>
-        hammingDist w₁ z ≤ radius ∧ hammingDist w₂ z ≤ radius := by
-      ext z; simp [B₁, B₂]
-    rw [heq]
-    exact intersectionCard q length radius (hammingDist w₁ w₂) hq w₁ w₂ rfl
-  have hI_le : intersectionVolume q length radius (hammingDist w₁ w₂) ≤
-      2 * ballVolume q length radius := by
-    have h1 : (B₁ ∩ B₂).card ≤ B₁.card := Finset.card_le_card Finset.inter_subset_left
-    rw [hB1, hInt] at h1
-    omega
-  have hU_le : 2 * ballVolume q length radius -
-      intersectionVolume q length radius (hammingDist w₁ w₂) ≤ q ^ length := by
-    have hinc' := Finset.card_union_add_card_inter B₁ B₂
-    rw [hB1, hB2, hInt] at hinc'
-    have hle : (B₁ ∪ B₂).card ≤ q ^ length := by
-      have := Finset.card_le_univ (B₁ ∪ B₂)
-      simpa [Word] using this
-    omega
-  change ((U.filter (fun c => P₁ c ∧ P₂ c)).card : ℚ) = _
-  rw [hcov, hU, hA1, hA2, hA12, Nat.cast_pow (q ^ length) draws,
-    Nat.cast_pow (q ^ length - ballVolume q length radius) draws,
-    Nat.cast_pow (q ^ length - (2 * ballVolume q length radius -
-      intersectionVolume q length radius (hammingDist w₁ w₂))) draws,
-    Nat.cast_sub hVle, Nat.cast_sub hU_le, Nat.cast_sub hI_le, Nat.cast_mul, Nat.cast_ofNat]
-  have hfrac1 : (1 - (ballVolume q length radius : ℚ) / ((q ^ length : ℕ) : ℚ)) =
-      (((q ^ length : ℕ) : ℚ) - (ballVolume q length radius : ℚ)) / ((q ^ length : ℕ) : ℚ) := by
-    field_simp
-  have hfrac2 : (1 - (2 * (ballVolume q length radius : ℚ) -
-      (intersectionVolume q length radius (hammingDist w₁ w₂) : ℚ)) / ((q ^ length : ℕ) : ℚ)) =
-      (((q ^ length : ℕ) : ℚ) - (2 * (ballVolume q length radius : ℚ) -
-        (intersectionVolume q length radius (hammingDist w₁ w₂) : ℚ))) /
-        ((q ^ length : ℕ) : ℚ) := by
-    field_simp
-  rw [hfrac1, hfrac2, div_pow, div_pow]
-  field_simp
-  ring
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
+      Finset.mem_powersetCard, Finset.subset_univ]
+    constructor
+    · intro h
+      refine ⟨Finset.univ.filter (fun k => c k ≠ w k), h, rfl⟩
+    · rintro ⟨S, hSc, rfl⟩
+      exact hSc
+  rw [hpart, Finset.card_biUnion]
+  · simp_rw [card_words_with_diffSet]
+    have hcongr : ∑ S ∈ Finset.powersetCard d (Finset.univ : Finset (Fin length)), (q - 1) ^ S.card =
+        ∑ _S ∈ Finset.powersetCard d (Finset.univ : Finset (Fin length)), (q - 1) ^ d :=
+      Finset.sum_congr rfl fun S hS => by rw [(Finset.mem_powersetCard.mp hS).2]
+    rw [hcongr, Finset.sum_const, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin,
+        smul_eq_mul, shellSize]
+  · intro S₁ _ S₂ _ hne
+    change Disjoint _ _
+    rw [Finset.disjoint_left]
+    intro c hc1 hc2
+    have h1 := (Finset.mem_filter.mp hc1).2
+    have h2 := (Finset.mem_filter.mp hc2).2
+    exact hne (h1.symm.trans h2)
 
-private lemma main_proof : type_of% @OMA.S_mo_102086.main := by
+private lemma card_ball {q length : ℕ} (w : Word q length) (radius : ℕ) :
+    (Finset.univ.filter fun c : Word q length => hammingDist c w ≤ radius).card =
+      ballVolume q length radius := by
+  have hpart : Finset.univ.filter (fun c : Word q length => hammingDist c w ≤ radius) =
+      (Finset.range (min length radius + 1)).biUnion
+        (fun d => Finset.univ.filter fun c : Word q length => hammingDist c w = d) := by
+    ext c
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, Finset.mem_range]
+    constructor
+    · intro h
+      have hle : hammingDist c w ≤ length := by
+        simpa using hammingDist_le_card_fintype (x := c) (y := w)
+      exact ⟨hammingDist c w, by omega, rfl⟩
+    · rintro ⟨d, hd, hEq⟩
+      omega
+  rw [hpart, Finset.card_biUnion]
+  · simp_rw [card_shell]
+    rfl
+  · intro d₁ _ d₂ _ hne
+    change Disjoint _ _
+    rw [Finset.disjoint_left]
+    intro c hc1 hc2
+    exact hne ((Finset.mem_filter.mp hc1).2.symm.trans (Finset.mem_filter.mp hc2).2)
+
+private lemma card_ball_inter {q length : ℕ} (w₁ w₂ : Word q length) (radius : ℕ) :
+    (Finset.univ.filter fun c : Word q length =>
+      hammingDist c w₁ ≤ radius ∧ hammingDist c w₂ ≤ radius).card =
+      intersectionVolume q length radius (hammingDist w₁ w₂) := by
+  let D : Finset (Fin length) := Finset.univ.filter fun k => w₁ k ≠ w₂ k
+  let E : Finset (Fin length) := Dᶜ
+  have hD_card : D.card = hammingDist w₁ w₂ := rfl
+  let d : ℕ := hammingDist w₁ w₂
+  have hE_card : E.card = length - d := by
+    have h1 : E.card = length - D.card := by
+      rw [Finset.card_compl, Fintype.card_fin]
+    simpa [hD_card, d] using h1
+  have hDE_disj : Disjoint D E := disjoint_compl_right
+  have hDE_union : D ∪ E = Finset.univ := Finset.union_compl D
+  let σ : E ≃ Fin (length - d) := Fintype.equivFinOfCardEq (by rw [Fintype.card_coe, hE_card])
+  let wE : Word q (length - d) := fun m => w₁ (σ.symm m).1
+  have hE_eq : ∀ k ∈ E, w₁ k = w₂ k := by
+    intro k hk
+    have hnot : k ∉ D := Finset.mem_compl.mp hk
+    simp only [D, Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hnot
+    exact hnot
+  have hdist_split : ∀ c : Word q length,
+      let A := D.filter fun k => c k = w₁ k
+      let B := D.filter fun k => c k = w₂ k
+      let e := hammingDist (fun m : Fin (length - d) => c (σ.symm m).1) wE
+      hammingDist c w₁ = (d - A.card) + e ∧ hammingDist c w₂ = (d - B.card) + e := by
+    intro c A B e
+    have he_eq : e = (E.filter fun k => c k ≠ w₁ k).card := by
+      change (Finset.univ.filter fun m : Fin (length - d) => c (σ.symm m).1 ≠ w₁ (σ.symm m).1).card =
+        (E.filter fun k => c k ≠ w₁ k).card
+      rw [← Fintype.card_subtype, ← Fintype.card_coe]
+      refine Fintype.card_congr
+        { toFun := fun m => ⟨(σ.symm m.1).1, Finset.mem_filter.mpr ⟨(σ.symm m.1).2, m.2⟩⟩
+          invFun := fun k => ⟨σ ⟨k.1, (Finset.mem_filter.mp k.2).1⟩, by
+            simpa using (Finset.mem_filter.mp k.2).2⟩
+          left_inv := fun m => by apply Subtype.ext; simp
+          right_inv := fun k => by apply Subtype.ext; simp }
+    have h1 : hammingDist c w₁ = (D.filter fun k => c k ≠ w₁ k).card + (E.filter fun k => c k ≠ w₁ k).card := by
+      change (Finset.univ.filter fun k => c k ≠ w₁ k).card = _
+      rw [← hDE_union, Finset.filter_union, Finset.card_union_of_disjoint
+        (hDE_disj.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _))]
+    have h2 : hammingDist c w₂ = (D.filter fun k => c k ≠ w₂ k).card + (E.filter fun k => c k ≠ w₂ k).card := by
+      change (Finset.univ.filter fun k => c k ≠ w₂ k).card = _
+      rw [← hDE_union, Finset.filter_union, Finset.card_union_of_disjoint
+        (hDE_disj.mono (Finset.filter_subset _ _) (Finset.filter_subset _ _))]
+    have hDA : (D.filter fun k => c k ≠ w₁ k).card = d - A.card := by
+      have := Finset.card_filter_add_card_filter_not (s := D) (p := fun k => c k = w₁ k)
+      dsimp [A]; omega
+    have hDB : (D.filter fun k => c k ≠ w₂ k).card = d - B.card := by
+      have := Finset.card_filter_add_card_filter_not (s := D) (p := fun k => c k = w₂ k)
+      dsimp [B]; omega
+    have hE12 : (E.filter fun k => c k ≠ w₂ k) = (E.filter fun k => c k ≠ w₁ k) := by
+      ext k
+      simp only [Finset.mem_filter]
+      constructor <;> rintro ⟨hk, hne⟩ <;> refine ⟨hk, ?_⟩
+      · rwa [hE_eq k hk]
+      · rwa [← hE_eq k hk]
+    rw [h1, h2, hDA, hDB, hE12, he_eq]
+    exact ⟨rfl, rfl⟩
+  have hpart_ij :
+      (Finset.univ.filter fun c : Word q length => hammingDist c w₁ ≤ radius ∧ hammingDist c w₂ ≤ radius) =
+      (Finset.range (d + 1)).biUnion fun i =>
+        (Finset.range (d - i + 1)).biUnion fun j =>
+          Finset.univ.filter fun c : Word q length =>
+            (D.filter fun k => c k = w₁ k).card = i ∧
+            (D.filter fun k => c k = w₂ k).card = j ∧
+            hammingDist c w₁ ≤ radius ∧ hammingDist c w₂ ≤ radius := by
+    ext c
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion, Finset.mem_range]
+    constructor
+    · intro h
+      let A := D.filter fun k => c k = w₁ k
+      let B := D.filter fun k => c k = w₂ k
+      have hdisjAB : Disjoint A B := by
+        change Disjoint _ _
+        rw [Finset.disjoint_left]
+        intro k hkA hkB
+        have hkD : k ∈ D := (Finset.mem_filter.mp hkA).1
+        have hne : w₁ k ≠ w₂ k := (Finset.mem_filter.mp hkD).2
+        exact hne ((Finset.mem_filter.mp hkA).2.symm.trans (Finset.mem_filter.mp hkB).2)
+      have hABsub : A ∪ B ⊆ D := Finset.union_subset (Finset.filter_subset _ _) (Finset.filter_subset _ _)
+      have hsum_le : A.card + B.card ≤ d := by
+        rw [← Finset.card_union_of_disjoint hdisjAB]
+        exact Finset.card_le_card hABsub
+      exact ⟨A.card, by omega, B.card, by omega, rfl, rfl, h.1, h.2⟩
+    · rintro ⟨i, _, j, _, _, _, h1, h2⟩
+      exact ⟨h1, h2⟩
+  rw [hpart_ij, Finset.card_biUnion]
+  · unfold intersectionVolume
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [Finset.card_biUnion]
+    · refine Finset.sum_congr rfl fun j hj => ?_
+      have hi_le : i ≤ d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+      have hj_le : j ≤ d - i := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      split_ifs with hrad
+      · let r' := radius - (d - min i j)
+        have hpart_AB :
+            (Finset.univ.filter fun c : Word q length =>
+              (D.filter fun k => c k = w₁ k).card = i ∧
+              (D.filter fun k => c k = w₂ k).card = j ∧
+              hammingDist c w₁ ≤ radius ∧ hammingDist c w₂ ≤ radius) =
+            (D.powersetCard i).biUnion fun A =>
+              ((D \ A).powersetCard j).biUnion fun B =>
+                Finset.univ.filter fun c : Word q length =>
+                  (D.filter fun k => c k = w₁ k) = A ∧
+                  (D.filter fun k => c k = w₂ k) = B ∧
+                  hammingDist (fun m : Fin (length - d) => c (σ.symm m).1) wE ≤ r' := by
+          ext c
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
+            Finset.mem_powersetCard]
+          constructor
+          · rintro ⟨hAc, hBc, hd1, hd2⟩
+            let A := D.filter fun k => c k = w₁ k
+            let B := D.filter fun k => c k = w₂ k
+            have hAsub : A ⊆ D := Finset.filter_subset _ _
+            have hBsub : B ⊆ D \ A := by
+              intro k hk
+              rw [Finset.mem_sdiff]
+              refine ⟨(Finset.mem_filter.mp hk).1, ?_⟩
+              intro hkA
+              have hne : w₁ k ≠ w₂ k := (Finset.mem_filter.mp (Finset.mem_filter.mp hk).1).2
+              exact hne ((Finset.mem_filter.mp hkA).2.symm.trans (Finset.mem_filter.mp hk).2)
+            have hsp := hdist_split c
+            refine ⟨A, ⟨hAsub, hAc⟩, B, ⟨hBsub, hBc⟩, rfl, rfl, ?_⟩
+            dsimp [r']
+            omega
+          · rintro ⟨A, ⟨_, hAc⟩, B, ⟨_, hBc⟩, hAeq, hBeq, he_le⟩
+            have hsp := hdist_split c
+            refine ⟨hAeq ▸ hAc, hBeq ▸ hBc, ?_, ?_⟩
+            · dsimp [d, r'] at hsp he_le ⊢; rw [hAeq, hAc] at hsp; omega
+            · dsimp [d, r'] at hsp he_le ⊢; rw [hBeq, hBc] at hsp; omega
+        rw [hpart_AB, Finset.card_biUnion]
+        · have hinner : ∀ A ∈ D.powersetCard i,
+              (((D \ A).powersetCard j).biUnion fun B =>
+                Finset.univ.filter fun c : Word q length =>
+                  (D.filter fun k => c k = w₁ k) = A ∧
+                  (D.filter fun k => c k = w₂ k) = B ∧
+                  hammingDist (fun m : Fin (length - d) => c (σ.symm m).1) wE ≤ r').card =
+              (d - i).choose j * (q - 2) ^ (d - i - j) * ballVolume q (length - d) r' := by
+            intro A hA
+            have hAsub : A ⊆ D := (Finset.mem_powersetCard.mp hA).1
+            have hAc : A.card = i := (Finset.mem_powersetCard.mp hA).2
+            rw [Finset.card_biUnion]
+            · have hfix : ∀ B ∈ (D \ A).powersetCard j,
+                  (Finset.univ.filter fun c : Word q length =>
+                    (D.filter fun k => c k = w₁ k) = A ∧
+                    (D.filter fun k => c k = w₂ k) = B ∧
+                    hammingDist (fun m : Fin (length - d) => c (σ.symm m).1) wE ≤ r').card =
+                  (q - 2) ^ (d - i - j) * ballVolume q (length - d) r' := by
+                intro B hB
+                have hBsub : B ⊆ D \ A := (Finset.mem_powersetCard.mp hB).1
+                have hBc : B.card = j := (Finset.mem_powersetCard.mp hB).2
+                let R : Finset (Fin length) := (D \ A) \ B
+                have hR_card : R.card = d - i - j := by
+                  rw [Finset.card_sdiff_of_subset hBsub, Finset.card_sdiff_of_subset hAsub, hD_card, hAc, hBc]
+                rw [← Fintype.card_subtype]
+                let mkW : ((∀ k : R, {a : Fin q // a ≠ w₁ k.1 ∧ a ≠ w₂ k.1}) ×
+                    {cE : Word q (length - d) // hammingDist cE wE ≤ r'}) → Word q length :=
+                  fun ⟨fR, cE⟩ k =>
+                    if hkA : k ∈ A then w₁ k
+                    else if hkB : k ∈ B then w₂ k
+                    else if hkR : k ∈ R then (fR ⟨k, hkR⟩).1
+                    else cE.1 (σ ⟨k, by
+                      rw [Finset.mem_compl]
+                      intro hkD
+                      exact hkR (Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨hkD, hkA⟩, hkB⟩)⟩)
+                let eqv :
+                    {c : Word q length //
+                      (D.filter fun k => c k = w₁ k) = A ∧
+                      (D.filter fun k => c k = w₂ k) = B ∧
+                      hammingDist (fun m : Fin (length - d) => c (σ.symm m).1) wE ≤ r'} ≃
+                    ((∀ k : R, {a : Fin q // a ≠ w₁ k.1 ∧ a ≠ w₂ k.1}) ×
+                      {cE : Word q (length - d) // hammingDist cE wE ≤ r'}) :=
+                  { toFun := fun c =>
+                      (fun k => ⟨c.1 k.1, by
+                        have hkR : k.1 ∈ (D \ A) \ B := k.2
+                        have hkDA : k.1 ∈ D \ A := (Finset.mem_sdiff.mp hkR).1
+                        have hkD : k.1 ∈ D := (Finset.mem_sdiff.mp hkDA).1
+                        have hkA : k.1 ∉ A := (Finset.mem_sdiff.mp hkDA).2
+                        have hkB : k.1 ∉ B := (Finset.mem_sdiff.mp hkR).2
+                        refine ⟨?_, ?_⟩
+                        · intro h1; exact hkA (c.2.1 ▸ Finset.mem_filter.mpr ⟨hkD, h1⟩)
+                        · intro h2; exact hkB (c.2.2.1 ▸ Finset.mem_filter.mpr ⟨hkD, h2⟩)⟩,
+                       ⟨fun m => c.1 (σ.symm m).1, c.2.2.2⟩)
+                    invFun := fun p =>
+                      ⟨mkW p, by
+                        rcases p with ⟨fR, cE⟩
+                        have hAeq : (D.filter fun k => mkW (fR, cE) k = w₁ k) = A := by
+                          ext k
+                          simp only [Finset.mem_filter]
+                          constructor
+                          · rintro ⟨hkD, heq⟩
+                            by_cases hkA : k ∈ A
+                            · exact hkA
+                            · by_cases hkB : k ∈ B
+                              · simp only [mkW, dif_neg hkA, dif_pos hkB] at heq
+                                exact ((Finset.mem_filter.mp hkD).2 heq.symm).elim
+                              · have hkR : k ∈ R := Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨hkD, hkA⟩, hkB⟩
+                                simp only [mkW, dif_neg hkA, dif_neg hkB, dif_pos hkR] at heq
+                                exact ((fR ⟨k, hkR⟩).2.1 heq).elim
+                          · intro hkA
+                            refine ⟨hAsub hkA, ?_⟩
+                            simp [mkW, hkA]
+                        have hBeq : (D.filter fun k => mkW (fR, cE) k = w₂ k) = B := by
+                          ext k
+                          simp only [Finset.mem_filter]
+                          constructor
+                          · rintro ⟨hkD, heq⟩
+                            by_cases hkA : k ∈ A
+                            · simp only [mkW, dif_pos hkA] at heq
+                              exact ((Finset.mem_filter.mp hkD).2 heq).elim
+                            · by_cases hkB : k ∈ B
+                              · exact hkB
+                              · have hkR : k ∈ R := Finset.mem_sdiff.mpr ⟨Finset.mem_sdiff.mpr ⟨hkD, hkA⟩, hkB⟩
+                                simp only [mkW, dif_neg hkA, dif_neg hkB, dif_pos hkR] at heq
+                                exact ((fR ⟨k, hkR⟩).2.2 heq).elim
+                          · intro hkB
+                            have hkDA : k ∈ D \ A := hBsub hkB
+                            have hkD : k ∈ D := (Finset.mem_sdiff.mp hkDA).1
+                            have hkA : k ∉ A := (Finset.mem_sdiff.mp hkDA).2
+                            refine ⟨hkD, ?_⟩
+                            simp [mkW, hkA, hkB]
+                        have hEeq : (fun m : Fin (length - d) => mkW (fR, cE) (σ.symm m).1) = cE.1 := by
+                          funext m
+                          have hmE : (σ.symm m).1 ∈ E := (σ.symm m).2
+                          have hmD : (σ.symm m).1 ∉ D := Finset.mem_compl.mp hmE
+                          have hmA : (σ.symm m).1 ∉ A := fun h => hmD (hAsub h)
+                          have hmB : (σ.symm m).1 ∉ B := fun h => hmD (Finset.mem_sdiff.mp (hBsub h)).1
+                          have hmR : (σ.symm m).1 ∉ R := fun h => hmD (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp h).1).1
+                          simp only [mkW, dif_neg hmA, dif_neg hmB, dif_neg hmR]
+                          have hsub : (⟨(σ.symm m).1, hmE⟩ : E) = σ.symm m := Subtype.ext rfl
+                          simp
+                        refine ⟨hAeq, hBeq, ?_⟩
+                        rw [hEeq]
+                        exact cE.2⟩
+                    left_inv := by
+                      rintro ⟨c, hAeq, hBeq, _⟩
+                      apply Subtype.ext
+                      funext k
+                      dsimp only [mkW]
+                      by_cases hkA : k ∈ A
+                      · simp only [dif_pos hkA]
+                        have := (Finset.mem_filter.mp (hAeq.symm ▸ hkA)).2
+                        exact this.symm
+                      · by_cases hkB : k ∈ B
+                        · simp only [dif_neg hkA, dif_pos hkB]
+                          have := (Finset.mem_filter.mp (hBeq.symm ▸ hkB)).2
+                          exact this.symm
+                        · by_cases hkR : k ∈ R
+                          · simp [hkA, hkB, hkR]
+                          · simp only [dif_neg hkA, dif_neg hkB, dif_neg hkR, Equiv.symm_apply_apply]
+                    right_inv := by
+                      rintro ⟨fR, cE⟩
+                      apply Prod.ext
+                      · funext k
+                        apply Subtype.ext
+                        have hkR : k.1 ∈ R := k.2
+                        have hkDA : k.1 ∈ D \ A := (Finset.mem_sdiff.mp hkR).1
+                        have hkA : k.1 ∉ A := (Finset.mem_sdiff.mp hkDA).2
+                        have hkB : k.1 ∉ B := (Finset.mem_sdiff.mp hkR).2
+                        simp [mkW, hkA, hkB, hkR]
+                      · apply Subtype.ext
+                        funext m
+                        have hmE : (σ.symm m).1 ∈ E := (σ.symm m).2
+                        have hmD : (σ.symm m).1 ∉ D := Finset.mem_compl.mp hmE
+                        have hmA : (σ.symm m).1 ∉ A := fun h => hmD (hAsub h)
+                        have hmB : (σ.symm m).1 ∉ B := fun h => hmD (Finset.mem_sdiff.mp (hBsub h)).1
+                        have hmR : (σ.symm m).1 ∉ R := fun h => hmD (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp h).1).1
+                        simp [mkW, hmA, hmB, hmR] }
+                rw [Fintype.card_congr eqv, Fintype.card_prod, Fintype.card_pi]
+                have hprod : (∏ k : R, Fintype.card {a : Fin q // a ≠ w₁ k.1 ∧ a ≠ w₂ k.1}) =
+                    (q - 2) ^ (d - i - j) := by
+                  have hterm : ∀ k : R, Fintype.card {a : Fin q // a ≠ w₁ k.1 ∧ a ≠ w₂ k.1} = q - 2 := by
+                    intro k
+                    have hkD : k.1 ∈ D := (Finset.mem_sdiff.mp (Finset.mem_sdiff.mp k.2).1).1
+                    exact card_ne_two_fin (Finset.mem_filter.mp hkD).2
+                  simp_rw [hterm]
+                  rw [Finset.prod_const, Finset.card_univ, Fintype.card_coe, hR_card]
+                have hballE : Fintype.card {cE : Word q (length - d) // hammingDist cE wE ≤ r'} =
+                    ballVolume q (length - d) r' := by
+                  rw [Fintype.card_subtype]
+                  exact card_ball wE r'
+                rw [hprod, hballE]
+              rw [Finset.sum_congr rfl hfix, Finset.sum_const, Finset.card_powersetCard,
+                  Finset.card_sdiff_of_subset hAsub, hD_card, hAc, smul_eq_mul, mul_assoc]
+            · intro B₁ _ B₂ _ hne
+              change Disjoint _ _
+              rw [Finset.disjoint_left]
+              intro c hc1 hc2
+              exact hne ((Finset.mem_filter.mp hc1).2.2.1.symm.trans (Finset.mem_filter.mp hc2).2.2.1)
+          rw [Finset.sum_congr rfl hinner, Finset.sum_const, Finset.card_powersetCard,
+              hD_card, smul_eq_mul]
+          ring
+        · intro A₁ _ A₂ _ hne
+          change Disjoint _ _
+          rw [Finset.disjoint_left]
+          intro c hc1 hc2
+          rcases Finset.mem_biUnion.mp hc1 with ⟨_, _, hc1'⟩
+          rcases Finset.mem_biUnion.mp hc2 with ⟨_, _, hc2'⟩
+          exact hne ((Finset.mem_filter.mp hc1').2.1.symm.trans (Finset.mem_filter.mp hc2').2.1)
+      · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+        intro c _ h
+        have hsp := hdist_split c
+        rcases h with ⟨hAc, hBc, hd1, hd2⟩
+        dsimp [d] at hsp
+        rw [hAc, hBc] at hsp
+        omega
+    · intro j₁ _ j₂ _ hne
+      change Disjoint _ _
+      rw [Finset.disjoint_left]
+      intro c hc1 hc2
+      exact hne ((Finset.mem_filter.mp hc1).2.2.1.symm.trans (Finset.mem_filter.mp hc2).2.2.1)
+  · intro i₁ _ i₂ _ hne
+    change Disjoint _ _
+    rw [Finset.disjoint_left]
+    intro c hc1 hc2
+    rcases Finset.mem_biUnion.mp hc1 with ⟨_, _, hc1'⟩
+    rcases Finset.mem_biUnion.mp hc2 with ⟨_, _, hc2'⟩
+    exact hne ((Finset.mem_filter.mp hc1').2.1.symm.trans (Finset.mem_filter.mp hc2').2.1)
+
+private def missedSize {q length draws : ℕ} (radius : ℕ) (centers : Sample q length draws) : ℕ :=
+  (Finset.univ.filter fun word : Word q length =>
+    ∀ i : Fin draws, ¬ hammingDist (centers i) word ≤ radius).card
+
+private lemma covered_add_missed {q length draws : ℕ} (radius : ℕ)
+    (centers : Sample q length draws) :
+    coveredSize radius centers + missedSize radius centers = q ^ length := by
+  unfold coveredSize missedSize
+  have hnot : (Finset.univ.filter fun word : Word q length =>
+      ∀ i : Fin draws, ¬ hammingDist (centers i) word ≤ radius) =
+      (Finset.univ.filter fun word : Word q length =>
+      ¬ ∃ i : Fin draws, hammingDist (centers i) word ≤ radius) := by
+    ext word; simp
+  rw [hnot, Finset.card_filter_add_card_filter_not, Finset.card_univ]
+  simp [Word]
+
+private lemma card_sample (q length draws : ℕ) :
+    Fintype.card (Sample q length draws) = (q ^ length) ^ draws := by
+  simp [Sample, Word]
+
+private lemma card_word (q length : ℕ) :
+    Fintype.card (Word q length) = q ^ length := by
+  simp [Word]
+
+private lemma sum_missedSize (q length radius draws : ℕ) :
+    ∑ centers : Sample q length draws, (missedSize radius centers : ℚ) =
+      ((q ^ length : ℕ) : ℚ) *
+        (((q ^ length : ℕ) : ℚ) - (ballVolume q length radius : ℚ)) ^ draws := by
+  have h1 : ∀ centers : Sample q length draws,
+      (missedSize radius centers : ℚ) =
+        ∑ w : Word q length, if ∀ i : Fin draws, ¬ hammingDist (centers i) w ≤ radius then (1 : ℚ) else 0 := by
+    intro centers
+    unfold missedSize
+    rw [Finset.sum_boole]
+  simp_rw [h1]
+  rw [Finset.sum_comm]
+  have hterm : ∀ w : Word q length,
+      (∑ centers : Sample q length draws,
+        if ∀ i : Fin draws, ¬ hammingDist (centers i) w ≤ radius then (1 : ℚ) else 0) =
+      (((q ^ length : ℕ) : ℚ) - (ballVolume q length radius : ℚ)) ^ draws := by
+    intro w
+    rw [Finset.sum_boole]
+    let M : Finset (Word q length) := Finset.univ.filter fun c => ¬ hammingDist c w ≤ radius
+    have hM_card : (M.card : ℚ) = ((q ^ length : ℕ) : ℚ) - (ballVolume q length radius : ℚ) := by
+      have hadd := Finset.card_filter_add_card_filter_not
+        (s := (Finset.univ : Finset (Word q length))) (p := fun c => hammingDist c w ≤ radius)
+      rw [card_ball w radius, Finset.card_univ, card_word] at hadd
+      have haddQ : (ballVolume q length radius : ℚ) + (M.card : ℚ) = ((q ^ length : ℕ) : ℚ) := by
+        exact_mod_cast hadd
+      linarith
+    have hcnt : (Finset.univ.filter fun centers : Sample q length draws =>
+        ∀ i : Fin draws, ¬ hammingDist (centers i) w ≤ radius).card = M.card ^ draws := by
+      rw [← Fintype.card_subtype]
+      let e : {centers : Sample q length draws // ∀ i : Fin draws, ¬ hammingDist (centers i) w ≤ radius} ≃
+          (Fin draws → M) :=
+        { toFun := fun c i => ⟨c.1 i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.2 i⟩⟩
+          invFun := fun f => ⟨fun i => (f i).1, fun i => (Finset.mem_filter.mp (f i).2).2⟩
+          left_inv := fun _ => rfl
+          right_inv := fun _ => rfl }
+      rw [Fintype.card_congr e, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin]
+    rw [hcnt, Nat.cast_pow, hM_card]
+  simp_rw [hterm]
+  rw [Finset.sum_const, Finset.card_univ, card_word, nsmul_eq_mul]
+
+private lemma sum_missedSize_sq (q length radius draws : ℕ) :
+    ∑ centers : Sample q length draws, (missedSize radius centers : ℚ) ^ 2 =
+      ((q ^ length : ℕ) : ℚ) *
+        ∑ d ∈ Finset.range (length + 1),
+          (shellSize q length d : ℚ) *
+            (((q ^ length : ℕ) : ℚ) -
+              (2 * (ballVolume q length radius : ℚ) -
+                (intersectionVolume q length radius d : ℚ))) ^ draws := by
+  have h1 : ∀ centers : Sample q length draws,
+      (missedSize radius centers : ℚ) ^ 2 =
+        ∑ w₁ : Word q length, ∑ w₂ : Word q length,
+          if (∀ i : Fin draws, ¬ hammingDist (centers i) w₁ ≤ radius ∧ ¬ hammingDist (centers i) w₂ ≤ radius)
+          then (1 : ℚ) else 0 := by
+    intro centers
+    have hsq : (missedSize radius centers : ℚ) ^ 2 =
+        (∑ w₁ : Word q length, if ∀ i : Fin draws, ¬ hammingDist (centers i) w₁ ≤ radius then (1 : ℚ) else 0) *
+        (∑ w₂ : Word q length, if ∀ i : Fin draws, ¬ hammingDist (centers i) w₂ ≤ radius then (1 : ℚ) else 0) := by
+      unfold missedSize; rw [sq, Finset.sum_boole]
+    rw [hsq, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun w₁ _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun w₂ _ => ?_
+    simp only [forall_and]
+    split_ifs <;> simp_all
+  simp_rw [h1]
+  rw [Finset.sum_comm]
+  have hinner : ∀ w₁ : Word q length,
+      (∑ centers : Sample q length draws, ∑ w₂ : Word q length,
+        if (∀ i : Fin draws, ¬ hammingDist (centers i) w₁ ≤ radius ∧ ¬ hammingDist (centers i) w₂ ≤ radius)
+        then (1 : ℚ) else 0) =
+      ∑ d ∈ Finset.range (length + 1),
+        (shellSize q length d : ℚ) *
+          (((q ^ length : ℕ) : ℚ) -
+            (2 * (ballVolume q length radius : ℚ) -
+              (intersectionVolume q length radius d : ℚ))) ^ draws := by
+    intro w₁
+    rw [Finset.sum_comm]
+    have hpair : ∀ w₂ : Word q length,
+        (∑ centers : Sample q length draws,
+          if (∀ i : Fin draws, ¬ hammingDist (centers i) w₁ ≤ radius ∧ ¬ hammingDist (centers i) w₂ ≤ radius)
+          then (1 : ℚ) else 0) =
+        (((q ^ length : ℕ) : ℚ) -
+          (2 * (ballVolume q length radius : ℚ) -
+            (intersectionVolume q length radius (hammingDist w₁ w₂) : ℚ))) ^ draws := by
+      intro w₂
+      rw [Finset.sum_boole]
+      let M : Finset (Word q length) :=
+        Finset.univ.filter fun c => ¬ hammingDist c w₁ ≤ radius ∧ ¬ hammingDist c w₂ ≤ radius
+      have hM_card : (M.card : ℚ) =
+          ((q ^ length : ℕ) : ℚ) -
+            (2 * (ballVolume q length radius : ℚ) -
+              (intersectionVolume q length radius (hammingDist w₁ w₂) : ℚ)) := by
+        let B₁ : Finset (Word q length) := Finset.univ.filter fun c => hammingDist c w₁ ≤ radius
+        let B₂ : Finset (Word q length) := Finset.univ.filter fun c => hammingDist c w₂ ≤ radius
+        have hU : (B₁ ∪ B₂).card + (B₁ ∩ B₂).card = B₁.card + B₂.card :=
+          Finset.card_union_add_card_inter B₁ B₂
+        have hI : B₁ ∩ B₂ = Finset.univ.filter fun c => hammingDist c w₁ ≤ radius ∧ hammingDist c w₂ ≤ radius := by
+          ext c; simp [B₁, B₂]
+        have hcompl : M = (B₁ ∪ B₂)ᶜ := by
+          ext c; simp [M, B₁, B₂]
+        have hMadd : (B₁ ∪ B₂).card + M.card = q ^ length := by
+          rw [hcompl, Finset.card_add_card_compl, card_word]
+        have hB1 : B₁.card = ballVolume q length radius := card_ball w₁ radius
+        have hB2 : B₂.card = ballVolume q length radius := card_ball w₂ radius
+        have hBI : (B₁ ∩ B₂).card = intersectionVolume q length radius (hammingDist w₁ w₂) := by
+          rw [hI]; exact card_ball_inter w₁ w₂ radius
+        have hU_Q : ((B₁ ∪ B₂).card : ℚ) + ((B₁ ∩ B₂).card : ℚ) =
+            (B₁.card : ℚ) + (B₂.card : ℚ) := by
+          exact_mod_cast hU
+        rw [hB1, hB2, hBI] at hU_Q
+        have hM_Q : ((B₁ ∪ B₂).card : ℚ) + (M.card : ℚ) = ((q ^ length : ℕ) : ℚ) := by
+          exact_mod_cast hMadd
+        linarith
+      have hcnt : (Finset.univ.filter fun centers : Sample q length draws =>
+          ∀ i : Fin draws, ¬ hammingDist (centers i) w₁ ≤ radius ∧ ¬ hammingDist (centers i) w₂ ≤ radius).card =
+          M.card ^ draws := by
+        rw [← Fintype.card_subtype]
+        let e : {centers : Sample q length draws //
+            ∀ i : Fin draws, ¬ hammingDist (centers i) w₁ ≤ radius ∧ ¬ hammingDist (centers i) w₂ ≤ radius} ≃
+            (Fin draws → M) :=
+          { toFun := fun c i => ⟨c.1 i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, c.2 i⟩⟩
+            invFun := fun f => ⟨fun i => (f i).1, fun i => (Finset.mem_filter.mp (f i).2).2⟩
+            left_inv := fun _ => rfl
+            right_inv := fun _ => rfl }
+        rw [Fintype.card_congr e, Fintype.card_fun, Fintype.card_coe, Fintype.card_fin]
+      rw [hcnt, Nat.cast_pow, hM_card]
+    simp_rw [hpair]
+    have hpart_w2 : (Finset.univ : Finset (Word q length)) =
+        (Finset.range (length + 1)).biUnion fun d =>
+          Finset.univ.filter fun w₂ : Word q length => hammingDist w₂ w₁ = d := by
+      ext w₂
+      simp only [Finset.mem_univ, Finset.mem_biUnion, Finset.mem_range, Finset.mem_filter, true_and, true_iff]
+      have hle : hammingDist w₂ w₁ ≤ length := by
+        simpa using hammingDist_le_card_fintype (x := w₂) (y := w₁)
+      exact ⟨hammingDist w₂ w₁, by omega, rfl⟩
+    conv_lhs => rw [hpart_w2]
+    rw [Finset.sum_biUnion]
+    · refine Finset.sum_congr rfl fun d _ => ?_
+      have hcongr : ∑ w₂ ∈ Finset.univ.filter (fun w₂ : Word q length => hammingDist w₂ w₁ = d),
+          (((q ^ length : ℕ) : ℚ) -
+            (2 * (ballVolume q length radius : ℚ) -
+              (intersectionVolume q length radius (hammingDist w₁ w₂) : ℚ))) ^ draws =
+          ∑ _w₂ ∈ Finset.univ.filter (fun w₂ : Word q length => hammingDist w₂ w₁ = d),
+          (((q ^ length : ℕ) : ℚ) -
+            (2 * (ballVolume q length radius : ℚ) -
+              (intersectionVolume q length radius d : ℚ))) ^ draws :=
+        Finset.sum_congr rfl fun w₂ hw₂ => by
+          rw [hammingDist_comm, (Finset.mem_filter.mp hw₂).2]
+      rw [hcongr, Finset.sum_const, card_shell w₁ d, nsmul_eq_mul]
+    · intro d₁ _ d₂ _ hne
+      change Disjoint _ _
+      rw [Finset.disjoint_left]
+      intro w₂ h1' h2'
+      exact hne ((Finset.mem_filter.mp h1').2.symm.trans (Finset.mem_filter.mp h2').2)
+  simp_rw [hinner]
+  rw [Finset.sum_const, Finset.card_univ, card_word, nsmul_eq_mul]
+
+end Mo102086Proof
+
+theorem OMA.solution : type_of% @OMA.S_mo_102086.main := by
   intro q length radius draws hq
   dsimp only
-  have hNpos : (0 : ℚ) < ((q ^ length : ℕ) : ℚ) := by positivity
-  have hSamp_card : (Fintype.card (Sample q length draws) : ℚ) =
-      ((q ^ length : ℕ) : ℚ) ^ draws := by
-    simp [Sample, Word]
-  have hWord_card : (Finset.univ : Finset (Word q length)).card = q ^ length := by
-    simp [Word]
-  have hmean : meanCoverage q length radius draws =
-      ((q ^ length : ℕ) : ℚ) *
-        (1 - (1 - (ballVolume q length radius : ℚ) / ((q ^ length : ℕ) : ℚ)) ^ draws) := by
-    rw [meanCoverage, uniformAverage, hSamp_card]
-    have hsum : (∑ centers : Sample q length draws, (coveredSize radius centers : ℚ)) =
-        ∑ word : Word q length,
-          ((Finset.univ.filter fun centers : Sample q length draws =>
-            ∃ i : Fin draws, hammingDist (centers i) word ≤ radius).card : ℚ) := by
-      simp only [coveredSize, Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one,
-        Nat.cast_zero]
-      rw [Finset.sum_comm]
-    rw [hsum]
-    simp_rw [card_covered_single q length radius draws hq]
-    rw [Finset.sum_const, hWord_card, nsmul_eq_mul]
-    have hpow_ne : (((q ^ length : ℕ) : ℚ) ^ draws) ≠ 0 := by positivity
-    rw [← mul_assoc, mul_comm (((q ^ length : ℕ) : ℚ)), mul_assoc, mul_div_cancel_left₀ _ hpow_ne]
-  refine ⟨hmean, ?_⟩
-  rw [varianceCoverage, uniformAverage]
-  have hvar_split : (∑ x : Sample q length draws,
-        ((coveredSize radius x : ℚ) - meanCoverage q length radius draws) ^ 2) /
-      (Fintype.card (Sample q length draws) : ℚ) =
-      (∑ x : Sample q length draws, (coveredSize radius x : ℚ) ^ 2) /
-        (Fintype.card (Sample q length draws) : ℚ) -
-      (meanCoverage q length radius draws) ^ 2 := by
-    have hcard_ne : (Fintype.card (Sample q length draws) : ℚ) ≠ 0 := by
-      rw [hSamp_card]; positivity
-    have hμ : (∑ x : Sample q length draws, (coveredSize radius x : ℚ)) =
-        (Fintype.card (Sample q length draws) : ℚ) * meanCoverage q length radius draws := by
-      rw [meanCoverage, uniformAverage, mul_div_cancel₀ _ hcard_ne]
-    have hsum_sq : (∑ x : Sample q length draws,
-        ((coveredSize radius x : ℚ) - meanCoverage q length radius draws) ^ 2) =
-        (∑ x : Sample q length draws, (coveredSize radius x : ℚ) ^ 2) -
-        2 * meanCoverage q length radius draws *
-          (∑ x : Sample q length draws, (coveredSize radius x : ℚ)) +
-        (Fintype.card (Sample q length draws) : ℚ) * (meanCoverage q length radius draws) ^ 2 := by
-      simp_rw [sub_sq, Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.sum_mul,
-        ← Finset.mul_sum, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-      ring
-    rw [hsum_sq, hμ]
-    field_simp [hcard_ne]
+  let N : ℚ := ((q ^ length : ℕ) : ℚ)
+  let V : ℚ := ((ballVolume q length radius : ℕ) : ℚ)
+  let miss : ℚ := 1 - V / N
+  have hN_pos : (0 : ℚ) < N := by
+    have : 0 < q ^ length := pow_pos hq length
+    dsimp [N]
+    exact_mod_cast this
+  have hN_ne : N ≠ 0 := hN_pos.ne'
+  have hNd_ne : N ^ draws ≠ 0 := pow_ne_zero draws hN_ne
+  have hcardS : (Fintype.card (Sample q length draws) : ℚ) = N ^ draws := by
+    rw [Mo102086Proof.card_sample, Nat.cast_pow]
+  have hU_mean : uniformAverage (fun c : Sample q length draws => (Mo102086Proof.missedSize radius c : ℚ)) =
+      N * miss ^ draws := by
+    unfold uniformAverage
+    rw [hcardS, Mo102086Proof.sum_missedSize]
+    have hdiv : (N - V) / N = miss := by
+      dsimp [miss]; field_simp [hN_ne]
+    rw [mul_div_assoc, ← div_pow, hdiv]
+  have hcov_eq : ∀ c : Sample q length draws,
+      (coveredSize radius c : ℚ) = N - (Mo102086Proof.missedSize radius c : ℚ) := by
+    intro c
+    have hadd : (coveredSize radius c : ℚ) + (Mo102086Proof.missedSize radius c : ℚ) = N := by
+      dsimp [N]
+      exact_mod_cast Mo102086Proof.covered_add_missed radius c
+    linarith
+  have hmean : meanCoverage q length radius draws = N * (1 - miss ^ draws) := by
+    unfold meanCoverage uniformAverage
+    simp_rw [hcov_eq]
+    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+        sub_div, mul_div_cancel_left₀ _ (by rw [hcardS]; exact hNd_ne)]
+    have h2 : (∑ x : Sample q length draws, (Mo102086Proof.missedSize radius x : ℚ)) /
+        (Fintype.card (Sample q length draws) : ℚ) = N * miss ^ draws := hU_mean
+    rw [h2]
     ring
-  rw [hvar_split, hSamp_card]
-  have hsum2 : (∑ centers : Sample q length draws, (coveredSize radius centers : ℚ) ^ 2) =
-      ∑ w₁ : Word q length, ∑ w₂ : Word q length,
-        ((Finset.univ.filter fun centers : Sample q length draws =>
-          (∃ i : Fin draws, hammingDist (centers i) w₁ ≤ radius) ∧
-          (∃ i : Fin draws, hammingDist (centers i) w₂ ≤ radius)).card : ℚ) := by
-    have hsq : ∀ centers : Sample q length draws, (coveredSize radius centers : ℚ) ^ 2 =
-        ∑ w₁ : Word q length, ∑ w₂ : Word q length,
-          if (∃ i : Fin draws, hammingDist (centers i) w₁ ≤ radius) ∧
-             (∃ i : Fin draws, hammingDist (centers i) w₂ ≤ radius) then (1 : ℚ) else 0 := by
-      intro centers
-      rw [coveredSize, sq, Finset.card_filter, Nat.cast_sum]
-      simp only [Nat.cast_ite, Nat.cast_one, Nat.cast_zero, Finset.sum_mul, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun w₁ _ => Finset.sum_congr rfl fun w₂ _ => ?_
-      split_ifs <;> simp_all
-    simp_rw [hsq]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun w₁ _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun w₂ _ => ?_
-    simp only [Finset.card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
-  rw [hsum2]
-  simp_rw [card_covered_pair q length radius draws hq]
-  have hfiber : ∀ w₁ : Word q length,
-      (∑ w₂ : Word q length,
-        ((q ^ length : ℕ) : ℚ) ^ draws *
-          (1 - 2 * (1 - (ballVolume q length radius : ℚ) / ((q ^ length : ℕ) : ℚ)) ^ draws +
-            (1 - (2 * (ballVolume q length radius : ℚ) -
-              (intersectionVolume q length radius (hammingDist w₁ w₂) : ℚ)) /
-              ((q ^ length : ℕ) : ℚ)) ^ draws)) =
-      ((q ^ length : ℕ) : ℚ) ^ draws *
-        (((q ^ length : ℕ) : ℚ) *
-          (1 - 2 * (1 - (ballVolume q length radius : ℚ) / ((q ^ length : ℕ) : ℚ)) ^ draws) +
-          ∑ d ∈ Finset.range (length + 1),
-            (shellSize q length d : ℚ) *
-              (1 - (2 * (ballVolume q length radius : ℚ) -
-                (intersectionVolume q length radius d : ℚ)) / ((q ^ length : ℕ) : ℚ)) ^ draws) := by
-    intro w₁
-    rw [← Finset.mul_sum]
+  refine ⟨hmean, ?_⟩
+  unfold varianceCoverage uniformAverage
+  have hdiff : ∀ c : Sample q length draws,
+      ((coveredSize radius c : ℚ) - meanCoverage q length radius draws) ^ 2 =
+        ((Mo102086Proof.missedSize radius c : ℚ) - N * miss ^ draws) ^ 2 := by
+    intro c
+    rw [hcov_eq c, hmean]
+    ring
+  simp_rw [hdiff]
+  have hexp : ∑ c : Sample q length draws, ((Mo102086Proof.missedSize radius c : ℚ) - N * miss ^ draws) ^ 2 =
+      (∑ c : Sample q length draws, (Mo102086Proof.missedSize radius c : ℚ) ^ 2) -
+      2 * (N * miss ^ draws) * (∑ c : Sample q length draws, (Mo102086Proof.missedSize radius c : ℚ)) +
+      (Fintype.card (Sample q length draws) : ℚ) * (N * miss ^ draws) ^ 2 := by
+    have h1 : ∀ c : Sample q length draws,
+        ((Mo102086Proof.missedSize radius c : ℚ) - N * miss ^ draws) ^ 2 =
+          (Mo102086Proof.missedSize radius c : ℚ) ^ 2 -
+          2 * (N * miss ^ draws) * (Mo102086Proof.missedSize radius c : ℚ) +
+          (N * miss ^ draws) ^ 2 := fun c => by ring
+    simp_rw [h1]
+    rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum,
+        Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  rw [hexp, add_div, sub_div]
+  have h3 : (Fintype.card (Sample q length draws) : ℚ) * (N * miss ^ draws) ^ 2 /
+      (Fintype.card (Sample q length draws) : ℚ) = (N * miss ^ draws) ^ 2 :=
+    mul_div_cancel_left₀ _ (by rw [hcardS]; exact hNd_ne)
+  have h2 : 2 * (N * miss ^ draws) * (∑ c : Sample q length draws, (Mo102086Proof.missedSize radius c : ℚ)) /
+      (Fintype.card (Sample q length draws) : ℚ) = 2 * (N * miss ^ draws) ^ 2 := by
+    rw [mul_div_assoc]
+    have hm : (∑ c : Sample q length draws, (Mo102086Proof.missedSize radius c : ℚ)) /
+        (Fintype.card (Sample q length draws) : ℚ) = N * miss ^ draws := hU_mean
+    rw [hm]; ring
+  have h1 : (∑ c : Sample q length draws, (Mo102086Proof.missedSize radius c : ℚ) ^ 2) /
+      (Fintype.card (Sample q length draws) : ℚ) =
+      N * (∑ d ∈ Finset.range (length + 1),
+        (shellSize q length d : ℚ) *
+          (1 - (2 * V - (intersectionVolume q length radius d : ℚ)) / N) ^ draws) := by
+    rw [hcardS, Mo102086Proof.sum_missedSize_sq, mul_div_assoc, Finset.sum_div]
     congr 1
-    rw [Finset.sum_add_distrib, Finset.sum_const, hWord_card, nsmul_eq_mul]
-    congr 1
-    have hmaps : ∀ w₂ ∈ (Finset.univ : Finset (Word q length)),
-        hammingDist w₁ w₂ ∈ Finset.range (length + 1) := fun w₂ _ => by
-      have hle : hammingDist w₁ w₂ ≤ length := by
-        rw [hammingDist_eq_card]
-        simpa using Finset.card_filter_le (Finset.univ : Finset (Fin length)) _
-      rw [Finset.mem_range]; omega
-    rw [← Finset.sum_fiberwise_of_maps_to hmaps]
     refine Finset.sum_congr rfl fun d _ => ?_
-    have hconst : ∀ w₂ ∈ Finset.univ.filter (fun x : Word q length => hammingDist w₁ x = d),
-        (1 - (2 * (ballVolume q length radius : ℚ) -
-          (intersectionVolume q length radius (hammingDist w₁ w₂) : ℚ)) /
-          ((q ^ length : ℕ) : ℚ)) ^ draws =
-        (1 - (2 * (ballVolume q length radius : ℚ) -
-          (intersectionVolume q length radius d : ℚ)) /
-          ((q ^ length : ℕ) : ℚ)) ^ draws := by
-      intro w₂ hw₂
-      rw [(Finset.mem_filter.mp hw₂).2]
-    rw [Finset.sum_congr rfl hconst, Finset.sum_const, shellCard q length d hq w₁, nsmul_eq_mul]
-  simp_rw [hfiber]
-  rw [Finset.sum_const, hWord_card, nsmul_eq_mul, hmean]
-  have hpow_ne : (((q ^ length : ℕ) : ℚ) ^ draws) ≠ 0 := by positivity
-  rw [← mul_assoc, mul_comm (((q ^ length : ℕ) : ℚ)), mul_assoc, mul_div_cancel_left₀ _ hpow_ne]
-  have h2draws : (1 - (ballVolume q length radius : ℚ) / ((q ^ length : ℕ) : ℚ)) ^ (2 * draws) =
-      ((1 - (ballVolume q length radius : ℚ) / ((q ^ length : ℕ) : ℚ)) ^ draws) ^ 2 := by
-    rw [mul_comm, pow_mul]
-  rw [h2draws]
-  ring
-
-end OMA.S_mo_102086_proof
-
-open OMA.S_mo_102086_proof in
-theorem OMA.solution : type_of% @OMA.S_mo_102086.main := main_proof
+    rw [mul_div_assoc, ← div_pow]
+    congr 2
+    field_simp [hN_ne]
+    rfl
+  rw [h1, h2, h3]
+  have hpow : (N * miss ^ draws) ^ 2 = N ^ 2 * miss ^ (2 * draws) := by
+    rw [mul_pow, ← pow_mul, mul_comm draws 2]
+  linarith

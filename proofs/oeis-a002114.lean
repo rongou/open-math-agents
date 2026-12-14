@@ -39,10 +39,10 @@ private lemma dbl {n : ℕ} (hn : 0 < n) (k : ℕ) : ∑ j ∈ range (2 * k + 1)
 private lemma pad {n K : ℕ} (hn : 0 < n) (hK : n ≤ K) : glaisherHPrime n = ∑ k ∈ range (K + 1), R n k := by
   have h1 : glaisherHPrime n = ∑ k ∈ range (n + 1), R n k := by
     change (∑ k ∈ range (n + 1), (-1 : ℤ) ^ (n + k) * ∑ j ∈ range (2 * k + 1), T n k j) / 2 = _
-    simp_rw [dbl hn]
-    have : ∑ k ∈ range (n + 1), (-1 : ℤ) ^ (n + k) * (2 * ∑ j ∈ range k, T n k j) = 2 * ∑ k ∈ range (n + 1), R n k := by
-      rw [mul_sum]; exact sum_congr rfl fun k _ => by dsimp [R]; ring
-    rw [this]; omega
+    simp_rw [dbl hn, mul_left_comm _ (2 : ℤ)]
+    rw [← mul_sum]
+    dsimp [R]
+    omega
   rw [h1]
   refine sum_subset (range_mono (by omega)) fun k _ hk => ?_
   have hk' : n < k := by simp only [mem_range, not_lt] at hk; omega
@@ -64,9 +64,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a002114.main := by
   have hst (b : ZMod m) : b ^ (n + m.totient) = b ^ n := by
     simpa using (ZMod.natCast_eq_natCast_iff _ _ m).2 (pow_stab hm b.val n m.totient hn dvd_rfl)
   have hrp (a k : ℕ) : R a k = ∑ j ∈ range k, (-1 : ℤ) ^ (k + j) * ((2 * k).choose j : ℤ) * (-((k : ℤ) - j) ^ 2) ^ a := by
-    dsimp [R]; rw [mul_sum]; refine sum_congr rfl fun j _ => ?_
-    dsimp [T]; rw [show -((k : ℤ) - j) ^ 2 = -1 * ((k : ℤ) - j) ^ 2 by ring, mul_pow, pow_mul, pow_add, pow_add]; ring
+    rw [R, mul_sum]
+    refine sum_congr rfl fun j _ => ?_
+    rw [T, neg_pow (((k : ℤ) - j)^2), ← pow_mul, pow_add, pow_add]
+    ring
+  simp only [hrp]
   push_cast
-  refine sum_congr rfl fun k _ => ?_
-  rw [hrp, hrp]; push_cast
-  exact sum_congr rfl fun j _ => by rw [hst]
+  simp_rw [hst]

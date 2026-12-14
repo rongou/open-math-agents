@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_2628
 
-
 /-!
 # Moments of products of almost independent Gaussians
 
@@ -321,7 +320,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.FrameDatum
 
 /-!
@@ -384,7 +382,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.ScalarTargets
 
 /-!
@@ -434,37 +431,13 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
   [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [InnerProductSpace ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F] [InnerProductSpace ℝ F]
 
-/-- Polarization identifies the real inner product without changing its instance. -/
-theorem real_inner_eq_re_of_same_norm (x y : E) :
-    inner ℝ x y = RCLike.re (inner 𝕜 x y) := by
-  rw [real_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two,
-    re_inner_eq_norm_add_mul_self_sub_norm_mul_self_sub_norm_mul_self_div_two]
-
 variable [CompleteSpace E] [CompleteSpace F]
   [IsScalarTower ℝ 𝕜 E] [IsScalarTower ℝ 𝕜 F]
-
-theorem adjoint_restrictScalars (B : E →L[𝕜] F) :
-    (B.restrictScalars ℝ).adjoint = B.adjoint.restrictScalars ℝ := by
-  symm
-  apply (ContinuousLinearMap.eq_adjoint_iff _ _).mpr
-  intro x y
-  change inner ℝ (B.adjoint x) y = inner ℝ x (B y)
-  rw [real_inner_eq_re_of_same_norm (𝕜 := 𝕜),
-    real_inner_eq_re_of_same_norm (𝕜 := 𝕜), ContinuousLinearMap.adjoint_inner_left]
-
-theorem coisometry_restrictScalars (B : E →L[𝕜] F)
-    (hB : B.comp B.adjoint = ContinuousLinearMap.id 𝕜 F) :
-    (B.restrictScalars ℝ).comp (B.restrictScalars ℝ).adjoint =
-      ContinuousLinearMap.id ℝ F := by
-  rw [adjoint_restrictScalars]
-  ext x
-  exact congrArg (fun A : F →L[𝕜] F => A x) hB
 
 end RestrictScalars
 end GeometricBrascampLieb
 
 end
-
 
 -- Source module: GeometricBrascampLieb.GaussianBounds
 
@@ -558,7 +531,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.GaussianCompactBounds
 
 /-!
@@ -611,34 +583,11 @@ theorem gaussian_shift_le_uniform (x z : E) {R b : ℝ} (hR : ‖z‖ ≤ R) (hb
   have h := mul_le_mul_of_nonneg_left (half_norm_sq_sub_norm_sq_le x z) hb
   nlinarith [mul_le_mul_of_nonneg_left hz hb]
 
-theorem norm_sub_pow_mul_gaussian_le_uniform (x z : E) (n : ℕ) {R b : ℝ}
-    (hR : ‖z‖ ≤ R) (hb : 0 < b) :
-    ‖x - z‖ ^ n * Real.exp (-b * ‖x - z‖ ^ 2) ≤
-      ((1 + (n.factorial : ℝ) / (b / 2) ^ n) * Real.exp ((b / 2) * R ^ 2)) *
-        Real.exp (-(b / 4) * ‖x‖ ^ 2) := by
-  calc
-    _ ≤ (1 + (n.factorial : ℝ) / (b / 2) ^ n) * Real.exp (-(b / 2) * ‖x - z‖ ^ 2) :=
-      pow_mul_gaussian_le _ n hb
-    _ ≤ (1 + (n.factorial : ℝ) / (b / 2) ^ n) *
-        (Real.exp ((b / 2) * R ^ 2) * Real.exp (-((b / 2) / 2) * ‖x‖ ^ 2)) :=
-      mul_le_mul_of_nonneg_left (gaussian_shift_le_uniform x z hR (half_pos hb).le) (by positivity)
-    _ = _ := by rw [mul_assoc]; congr 3; ring
-
 variable [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-/-- One integrable function controls all centers in a fixed ball. -/
-theorem exists_integrable_gaussian_majorant (R : ℝ) (n : ℕ) {b : ℝ} (hb : 0 < b) :
-    ∃ g : E → ℝ, Integrable g ∧ ∀ x z, ‖z‖ ≤ R →
-      ‖x - z‖ ^ n * Real.exp (-b * ‖x - z‖ ^ 2) ≤ g x := by
-  refine ⟨fun x => ((1 + (n.factorial : ℝ) / (b / 2) ^ n) * Real.exp ((b / 2) * R ^ 2)) *
-    Real.exp (-(b / 4) * ‖x‖ ^ 2), ?_, ?_⟩
-  · exact (integrable_gaussian (E := E) (by positivity : 0 < b / 4)).const_mul _
-  · exact fun x z hz => norm_sub_pow_mul_gaussian_le_uniform x z n hz hb
 
 end GeometricBrascampLieb
 
 end
-
 
 -- Source module: GeometricBrascampLieb.GaussianKernel
 
@@ -776,7 +725,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.GaussianConvolution
 
 /-!
@@ -812,10 +760,6 @@ theorem gaussianConvolution_integrand_integrable {f : E → ℝ} (hf : Integrabl
       exact mul_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr hb.le) (sq_nonneg _)
     simpa only [mul_one] using mul_le_mul_of_nonneg_left hk (norm_nonneg (f z))
 
-theorem gaussianConvolution_integrable {f : E → ℝ} (hf : Integrable f) {b : ℝ} (hb : 0 < b) :
-    Integrable (gaussianConvolution b f) := by
-  exact hf.integrable_convolution (L := ContinuousLinearMap.mul ℝ ℝ) (integrable_gaussian hb)
-
 theorem gaussianConvolution_continuous {f : E → ℝ} (hf : Integrable f) {b : ℝ} (hb : 0 < b) :
     Continuous (gaussianConvolution b f) := by
   have hbound : BddAbove (range fun x : E => ‖Real.exp (-b * ‖x‖ ^ 2)‖) := by
@@ -828,10 +772,6 @@ theorem gaussianConvolution_continuous {f : E → ℝ} (hf : Integrable f) {b : 
   exact hbound.continuous_convolution_right_of_integrable
     (L := ContinuousLinearMap.mul ℝ ℝ) hf (by fun_prop)
 
-theorem gaussianConvolution_nonneg {f : E → ℝ} (hf : ∀ z, 0 ≤ f z) (b : ℝ) (x : E) :
-    0 ≤ gaussianConvolution b f x :=
-  integral_nonneg fun z => mul_nonneg (hf z) (Real.exp_pos _).le
-
 theorem gaussianConvolution_pos {f : E → ℝ} (hf : Integrable f) (hf0 : ∀ z, 0 ≤ f z)
     (hmass : 0 < ∫ z, f z) {b : ℝ} (hb : 0 < b) (x : E) :
     0 < gaussianConvolution b f x := by
@@ -843,15 +783,6 @@ theorem gaussianConvolution_pos {f : E → ℝ} (hf : Integrable f) (hf0 : ∀ z
     (fun z => mul_nonneg (hf0 z) (Real.exp_pos _).le)
     (gaussianConvolution_integrand_integrable hf hb x), hs]
   exact (integral_pos_iff_support_of_nonneg hf0 hf).mp hmass
-
-theorem integral_gaussianConvolution {f : E → ℝ} (hf : Integrable f) {b : ℝ} (hb : 0 < b) :
-    ∫ x, gaussianConvolution b f x =
-      (∫ z, f z) * (Real.pi / b) ^ (Module.finrank ℝ E / 2 : ℝ) := by
-  change (∫ x, (f ⋆[ContinuousLinearMap.mul ℝ ℝ]
-    (fun y : E => Real.exp (-b * ‖y‖ ^ 2))) x) = _
-  rw [integral_convolution _ hf (integrable_gaussian hb)]
-  change (∫ z, f z) * (∫ y : E, Real.exp (-b * ‖y‖ ^ 2)) = _
-  rw [GaussianFourier.integral_rexp_neg_mul_sq_norm hb]
 
 /-- Nonnegative data supported in a ball have an explicit Gaussian tail. -/
 theorem gaussianConvolution_le_of_support_bound {f : E → ℝ} (hf : Integrable f)
@@ -866,33 +797,9 @@ theorem gaussianConvolution_le_of_support_bound {f : E → ℝ} (hf : Integrable
   · simp only [hz, zero_mul, le_refl]
   · exact mul_le_mul_of_nonneg_left (gaussian_shift_le_uniform x z (hsupport z hz) hb.le) (hf0 z)
 
-/-- The Gaussian convolution normalized to have the same mass as its input. -/
-def gaussianRegularization (b : ℝ) (f : E → ℝ) (x : E) : ℝ :=
-  gaussianConvolution b f x / (Real.pi / b) ^ (Module.finrank ℝ E / 2 : ℝ)
-
-theorem gaussianRegularization_integrable {f : E → ℝ} (hf : Integrable f) {b : ℝ} (hb : 0 < b) :
-    Integrable (gaussianRegularization b f) :=
-  (gaussianConvolution_integrable hf hb).div_const _
-
-theorem gaussianRegularization_continuous {f : E → ℝ} (hf : Integrable f) {b : ℝ} (hb : 0 < b) :
-    Continuous (gaussianRegularization b f) :=
-  (gaussianConvolution_continuous hf hb).div_const _
-
-theorem gaussianRegularization_pos {f : E → ℝ} (hf : Integrable f) (hf0 : ∀ z, 0 ≤ f z)
-    (hmass : 0 < ∫ z, f z) {b : ℝ} (hb : 0 < b) (x : E) :
-    0 < gaussianRegularization b f x :=
-  div_pos (gaussianConvolution_pos hf hf0 hmass hb x)
-    (Real.rpow_pos_of_pos (div_pos Real.pi_pos hb) _)
-
-theorem integral_gaussianRegularization {f : E → ℝ} (hf : Integrable f) {b : ℝ} (hb : 0 < b) :
-    ∫ x, gaussianRegularization b f x = ∫ z, f z := by
-  simp only [gaussianRegularization, div_eq_mul_inv, integral_mul_const, integral_gaussianConvolution hf hb]
-  exact mul_inv_cancel_right₀ (Real.rpow_pos_of_pos (div_pos Real.pi_pos hb) _).ne' _
-
 end GeometricBrascampLieb
 
 end
-
 
 -- Source module: GeometricBrascampLieb.ConvolutionDifferentiation
 
@@ -948,7 +855,6 @@ theorem hasFDerivAt_convolution_of_bounded_kernel {f : E → ℝ} (hf : Integrab
 end GeometricBrascampLieb
 
 end
-
 
 -- Source module: GeometricBrascampLieb.GaussianConvolutionDerivatives
 
@@ -1016,7 +922,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.GaussianConvolutionWidth
 
 /-!
@@ -1079,7 +984,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.Trace
 
 noncomputable section
@@ -1122,7 +1026,6 @@ theorem dimension_identity :
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.LogHeat
 
@@ -1274,7 +1177,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.PositiveHeat
 
 /-!
@@ -1344,7 +1246,6 @@ def logHeatFlowOfPositiveSolution
 end GeometricBrascampLieb
 
 end
-
 
 -- Source module: GeometricBrascampLieb.HeatConvolution
 
@@ -1428,28 +1329,6 @@ theorem heatNormalization_hasDerivAt {t : ℝ} (ht : 0 < t) :
   simp only [heatNormalization, id_eq, mul_one]
   field_simp
 
-theorem heatConvolution_eq_gaussianRegularization {t : ℝ} (ht : 0 < t)
-    (f : E → ℝ) (x : E) :
-    heatConvolution f t x = gaussianRegularization (4*t)⁻¹ f x := by
-  have hp : 0 < 4*Real.pi*t := by positivity
-  have he : Real.pi / (4*t)⁻¹ = 4*Real.pi*t := by
-    rw [div_inv_eq_mul]
-    ring
-  simp only [heatConvolution, heatNormalization, gaussianRegularization, he,
-    Real.rpow_def_of_pos hp, div_eq_mul_inv, ← Real.exp_neg]
-  rw [mul_comm]
-  congr 2
-  ring
-
-theorem integral_heatConvolution {f : E → ℝ} (hf : Integrable f)
-    {t : ℝ} (ht : 0 < t) : ∫ x, heatConvolution f t x = ∫ x, f x := by
-  simp_rw [heatConvolution_eq_gaussianRegularization ht]
-  exact integral_gaussianRegularization hf (by positivity)
-
-theorem heatConvolution_integrable {f : E → ℝ} (hf : Integrable f)
-    {t : ℝ} (ht : 0 < t) : Integrable (heatConvolution f t) :=
-  (gaussianConvolution_integrable hf (by positivity : 0 < (4*t)⁻¹)).const_mul _
-
 theorem heatConvolution_continuous {f : E → ℝ} (hf : Integrable f)
     {t : ℝ} (ht : 0 < t) : Continuous (heatConvolution f t) :=
   continuous_const.mul (gaussianConvolution_continuous hf (by positivity : 0 < (4*t)⁻¹))
@@ -1500,7 +1379,6 @@ def convolutionLogHeatFlow {f : E → ℝ} (hf : Integrable f) (hf0 : ∀ x, 0 �
 end GeometricBrascampLieb
 
 end
-
 
 -- Source module: GeometricBrascampLieb.ConvolutionBounds
 
@@ -1656,7 +1534,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.ConvolutionTails
 
 /-! # Gaussian tails for the geometric product of heat convolutions -/
@@ -1672,11 +1549,6 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 def convolutionLogAmplitude (f : E → ℝ) (R t : ℝ) : ℝ :=
   -((Module.finrank ℝ E : ℝ)/2)*Real.log (4*Real.pi*t) + Real.log (∫ z, f z) + (4*t)⁻¹*R^2
-
-theorem convolutionLogAmplitude_continuousAt (f : E → ℝ) (R : ℝ) {t : ℝ} (ht : 0 < t) :
-    ContinuousAt (convolutionLogAmplitude f R) t := by
-  unfold convolutionLogAmplitude
-  fun_prop (disch := positivity)
 
 theorem convolutionLogHeatFlow_logValue_le {f : E → ℝ}
     (hf : Integrable f) (hf0 : ∀ z, 0 ≤ f z) (hmass : 0 < ∫ z, f z) {R : ℝ}
@@ -1726,7 +1598,6 @@ theorem heatProduct_le_of_logValue_le (t : ℝ) (a : ι → ℝ) (b : ℝ)
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.RescaledConvolution
 
@@ -1847,7 +1718,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.ConvolutionGrowth
 
 /-! # A common continuous quadratic growth coefficient -/
@@ -1861,11 +1731,6 @@ def convolutionGrowthCoefficient (R t : ℝ) : ℝ :=
 
 theorem convolutionGrowthCoefficient_nonneg (R : ℝ) {t : ℝ} (ht : 0 < t) :
     0 ≤ convolutionGrowthCoefficient R t := by unfold convolutionGrowthCoefficient; positivity
-
-theorem convolutionGrowthCoefficient_continuousAt (R : ℝ) {t : ℝ} (ht : 0 < t) :
-    ContinuousAt (convolutionGrowthCoefficient R) t := by
-  unfold convolutionGrowthCoefficient
-  fun_prop (disch := positivity)
 
 theorem shifted_sq_le (r R : ℝ) : (r+R)^2 ≤ 2*(1+R^2)*(1+r^2) := by
   nlinarith [sq_nonneg (r-R), mul_nonneg (sq_nonneg R) (sq_nonneg r)]
@@ -1913,7 +1778,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.ConvolutionRegularity
 
 /-! # Continuity of the Hessian of logarithmic Gaussian regularization -/
@@ -1925,10 +1789,6 @@ namespace GeometricBrascampLieb
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-
-theorem gaussianConvolutionGradient_continuous {f : E → ℝ} (hf : Integrable f)
-    {b : ℝ} (hb : 0 < b) : Continuous (gaussianConvolutionGradient b f) :=
-  continuous_iff_continuousAt.mpr fun x => (gaussianConvolutionGradient_hasFDerivAt hf hb x).continuousAt
 
 theorem gaussianConvolutionHessian_continuous {f : E → ℝ} (hf : Integrable f)
     {b : ℝ} (hb : 0 < b) : Continuous (gaussianConvolutionHessian b f) := by
@@ -1959,7 +1819,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.GaussianFlow
 
 /-!
@@ -1977,62 +1836,9 @@ namespace GeometricBrascampLieb
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E]
 
-def gaussianLog (a : ℝ) (z : E) (t : ℝ) (x : E) : ℝ :=
-  a - (Module.finrank ℝ E : ℝ) / 2 * Real.log t - (4 * t)⁻¹ * ‖x - z‖ ^ 2
-
-def gaussianScore (z : E) (t : ℝ) (x : E) : E := -(2 * t)⁻¹ • (x - z)
-
-def gaussianHessian (t : ℝ) : E →L[ℝ] E := -(2 * t)⁻¹ • ContinuousLinearMap.id ℝ E
-
-omit [FiniteDimensional ℝ E] in
-theorem gaussianLog_hasFDerivAt (a : ℝ) (z : E) (t : ℝ) (x : E) :
-    HasFDerivAt (gaussianLog a z t) (innerSL ℝ (gaussianScore z t x)) x := by
-  have h := ((((hasFDerivAt_id (𝕜 := ℝ) x).sub_const z).norm_sq).const_mul (4 * t)⁻¹).const_sub
-    (a - (Module.finrank ℝ E : ℝ) / 2 * Real.log t)
-  have he : -((4 * t)⁻¹ • (2 • (innerSL ℝ (x - z)).comp (ContinuousLinearMap.id ℝ E))) =
-      innerSL ℝ (gaussianScore z t x) := by
-    ext y
-    simp only [gaussianScore, innerSL_apply_apply, real_inner_smul_left,
-      neg_apply, smul_apply,
-      ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
-    field_simp
-    ring
-  rw [← he]
-  exact h
-
-omit [FiniteDimensional ℝ E] in
-theorem gaussianScore_hasFDerivAt (z : E) (t : ℝ) (x : E) :
-    HasFDerivAt (gaussianScore z t) (gaussianHessian t) x := by
-  exact ((hasFDerivAt_id x).sub_const z).fun_const_smul _
-
-theorem gaussianLog_hasDerivAt (a : ℝ) (z : E) {t : ℝ} (ht : 0 < t) (x : E) :
-    HasDerivAt (fun s => gaussianLog a z s x)
-      (LinearMap.trace ℝ E (gaussianHessian t).toLinearMap + ‖gaussianScore z t x‖ ^ 2) t := by
-  have hlog := ((Real.hasDerivAt_log ht.ne').const_mul
-    ((Module.finrank ℝ E : ℝ) / 2)).const_sub a
-  have hi := (((hasDerivAt_id t).const_mul 4).inv (mul_ne_zero (by norm_num) ht.ne')).mul_const
-    (‖x - z‖ ^ 2)
-  have h := hlog.sub hi
-  apply h.congr_deriv
-  simp only [gaussianHessian, gaussianScore, ContinuousLinearMap.toLinearMap_smul,
-    ContinuousLinearMap.coe_id, map_smul, LinearMap.trace_id, smul_eq_mul,
-    norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, id_eq]
-  field_simp
-  ring
-
-/-- `exp (gaussianLog a z t x)` solves the heat equation `∂t u = Δu`. -/
-def gaussianLogHeatFlow (a : ℝ) (z : E) : LogHeatFlow E where
-  logValue := gaussianLog a z
-  gradient := gaussianScore z
-  hessian := fun t _ => gaussianHessian t
-  space_deriv := fun t _ => gaussianLog_hasFDerivAt a z t
-  gradient_deriv := fun t _ => gaussianScore_hasFDerivAt z t
-  time_deriv := fun _ ht => gaussianLog_hasDerivAt a z ht
-
 end GeometricBrascampLieb
 
 end
-
 
 -- Source module: GeometricBrascampLieb.GaussianGeometry
 
@@ -2053,108 +1859,11 @@ variable {ι E : Type*} {F : ι → Type*} [Fintype ι]
   [∀ i, NormedAddCommGroup (F i)] [∀ i, InnerProductSpace ℝ (F i)]
   [∀ i, CompleteSpace (F i)] (D : Datum ι E F)
 
-theorem synthesis_sub (v w : ∀ i, F i) :
-    D.synthesis (fun i => v i - w i) = D.synthesis v - D.synthesis w := by
-  simp only [synthesis, map_sub, smul_sub, Finset.sum_sub_distrib]
-
-theorem synthesis_smul (c : ℝ) (v : ∀ i, F i) :
-    D.synthesis (fun i => c • v i) = c • D.synthesis v := by
-  simp only [synthesis, map_smul, Finset.smul_sum, smul_smul, mul_comm]
-
-/-- The constant left after completing the square. -/
-def gaussianDefect (z : ∀ i, F i) : ℝ :=
-  (∑ i, D.weight i * ‖z i‖ ^ 2) - ‖D.synthesis z‖ ^ 2
-
-theorem gaussianDefect_nonneg (z : ∀ i, F i) : 0 ≤ D.gaussianDefect z := D.defect_nonneg z
-
-theorem sum_weight_norm_sub_sq (z : ∀ i, F i) (x : E) :
-    ∑ i, D.weight i * ‖D.map i x - z i‖ ^ 2 =
-      ‖x - D.synthesis z‖ ^ 2 + D.gaussianDefect z := by
-  have hcross : (∑ i, D.weight i * (2 * inner ℝ (D.map i x) (z i))) =
-      2 * inner ℝ x (D.synthesis z) := by
-    calc
-      _ = 2 * ∑ i, D.weight i * inner ℝ (z i) (D.map i x) := by
-        rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [real_inner_comm (D.map i x)]
-        ring
-      _ = _ := by rw [← D.synthesis_inner, real_inner_comm (D.synthesis z)]
-  simp only [norm_sub_sq_real, mul_add, mul_sub, Finset.sum_add_distrib,
-    Finset.sum_sub_distrib, D.sum_weight_norm_sq, hcross, gaussianDefect]
-  ring
-
 variable [FiniteDimensional ℝ E] [∀ i, FiniteDimensional ℝ (F i)]
-
-theorem gaussian_logProduct (a : ι → ℝ) (z : ∀ i, F i) (t : ℝ) (x : E) :
-    D.logProduct (fun i => gaussianLogHeatFlow (a i) (z i)) t x =
-      gaussianLog (∑ i, D.weight i * a i) (D.synthesis z) t x -
-        (4 * t)⁻¹ * D.gaussianDefect z := by
-  have hdim : (∑ i, D.weight i * ((Module.finrank ℝ (F i) : ℝ) / 2 * Real.log t)) =
-      (Module.finrank ℝ E : ℝ) / 2 * Real.log t := by
-    calc
-      _ = (∑ i, D.weight i * (Module.finrank ℝ (F i) : ℝ)) * (Real.log t / 2) := by
-        rw [Finset.sum_mul]
-        apply Finset.sum_congr rfl
-        intro i _
-        ring
-      _ = _ := by rw [D.dimension_identity]; ring
-  have hquad : (∑ i, D.weight i * ((4 * t)⁻¹ * ‖D.map i x - z i‖ ^ 2)) =
-      (4 * t)⁻¹ * ∑ i, D.weight i * ‖D.map i x - z i‖ ^ 2 := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
-  simp only [logProduct, gaussianLogHeatFlow, gaussianLog, mul_sub, Finset.sum_sub_distrib]
-  rw [hdim, hquad, D.sum_weight_norm_sub_sq]
-  ring
-
-theorem gaussian_heatProduct (a : ι → ℝ) (z : ∀ i, F i) (t : ℝ) (x : E) :
-    D.heatProduct (fun i => gaussianLogHeatFlow (a i) (z i)) t x =
-      Real.exp ((∑ i, D.weight i * a i) - (Module.finrank ℝ E : ℝ) / 2 * Real.log t -
-        (4 * t)⁻¹ * D.gaussianDefect z) * Real.exp (-(4 * t)⁻¹ * ‖x - D.synthesis z‖ ^ 2) := by
-  rw [heatProduct, D.gaussian_logProduct, gaussianLog, ← Real.exp_add]
-  congr 1
-  ring
-
-omit [FiniteDimensional ℝ E] in
-theorem gaussian_score (a : ι → ℝ) (z : ∀ i, F i) (t : ℝ) (x : E) :
-    D.score (fun i => gaussianLogHeatFlow (a i) (z i)) t x =
-      -(2 * t)⁻¹ • (x - D.synthesis z) := by
-  simp only [score, gaussianLogHeatFlow, gaussianScore, D.synthesis_smul, D.synthesis_sub]
-  rw [show D.synthesis (fun i => D.map i x) = x from D.resolution_apply x]
-
-theorem gaussian_timeRate (a : ι → ℝ) (z : ∀ i, F i) (t : ℝ) (x : E) :
-    D.timeRate (fun i => gaussianLogHeatFlow (a i) (z i)) t x =
-      -(2 * t)⁻¹ * (Module.finrank ℝ E : ℝ) + (2 * t)⁻¹ ^ 2 *
-        (‖x - D.synthesis z‖ ^ 2 + D.gaussianDefect z) := by
-  simp only [timeRate, gaussianLogHeatFlow, gaussianHessian, gaussianScore,
-    ContinuousLinearMap.toLinearMap_smul, ContinuousLinearMap.coe_id,
-    map_smul, LinearMap.trace_id, smul_eq_mul, norm_smul, Real.norm_eq_abs,
-    mul_pow, sq_abs, neg_sq, mul_add, Finset.sum_add_distrib]
-  have hs (f : ι → ℝ) (c : ℝ) : (∑ i, D.weight i * (c * f i)) =
-      c * ∑ i, D.weight i * f i := by
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    ring
-  rw [hs, hs, D.dimension_identity, D.sum_weight_norm_sub_sq]
-  ring
-
-omit [FiniteDimensional ℝ E] in
-theorem gaussian_scoreDerivative (a : ι → ℝ) (z : ∀ i, F i) (t : ℝ) (x : E) :
-    D.scoreDerivative (fun i => gaussianLogHeatFlow (a i) (z i)) t x =
-      -(2 * t)⁻¹ • ContinuousLinearMap.id ℝ E := by
-  simp only [scoreDerivative, gaussianLogHeatFlow, gaussianHessian,
-    ContinuousLinearMap.smul_comp, ContinuousLinearMap.id_comp, ContinuousLinearMap.comp_smul,
-    smul_smul]
-  simp_rw [mul_comm (D.weight _) (-(2 * t)⁻¹), ← smul_smul]
-  rw [← Finset.smul_sum, D.resolution]
 
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.GaussianDomination
 
@@ -2236,7 +1945,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.Integration
 
 /-!
@@ -2307,7 +2015,6 @@ theorem monotoneOn_integral_of_local_derivative
   · exact fun t ht => hpos t (interior_subset ht)
 
 end GeometricBrascampLieb
-
 
 -- Source module: GeometricBrascampLieb.Divergence
 
@@ -2393,7 +2100,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.Monotonicity
 
 /-!
@@ -2462,7 +2168,6 @@ end GeometricBrascampLieb.Datum
 
 end
 
-
 -- Source module: GeometricBrascampLieb.GaussianIntegrability
 
 /-!
@@ -2486,59 +2191,6 @@ variable {ι E : Type*} {F : ι → Type*} [Fintype ι]
   [MeasurableSpace E] [BorelSpace E]
   (D : Datum ι E F)
 
-def gaussianAmplitude (a : ι → ℝ) (z : ∀ i, F i) (t : ℝ) : ℝ :=
-  Real.exp ((∑ i, D.weight i * a i) - (Module.finrank ℝ E : ℝ) / 2 * Real.log t -
-    (4 * t)⁻¹ * D.gaussianDefect z)
-
-omit [FiniteDimensional ℝ E] [∀ i, FiniteDimensional ℝ (F i)] [MeasurableSpace E] [BorelSpace E] in
-theorem gaussianAmplitude_pos (a : ι → ℝ) (z : ∀ i, F i) (t : ℝ) :
-    0 < D.gaussianAmplitude a z t := Real.exp_pos _
-
-omit [FiniteDimensional ℝ E] [∀ i, FiniteDimensional ℝ (F i)] [MeasurableSpace E] [BorelSpace E] in
-theorem gaussianAmplitude_continuousAt (a : ι → ℝ) (z : ∀ i, F i) {t : ℝ} (ht : 0 < t) :
-    ContinuousAt (D.gaussianAmplitude a z) t := by
-  unfold gaussianAmplitude
-  fun_prop (disch := positivity)
-
-omit [MeasurableSpace E] [BorelSpace E] in
-theorem gaussian_timeDerivative (a : ι → ℝ) (z : ∀ i, F i) (t : ℝ) (x : E) :
-    D.heatProduct (fun i => gaussianLogHeatFlow (a i) (z i)) t x *
-      D.timeRate (fun i => gaussianLogHeatFlow (a i) (z i)) t x =
-    D.gaussianAmplitude a z t *
-      (-(2 * t)⁻¹ * (Module.finrank ℝ E : ℝ) + (2 * t)⁻¹ ^ 2 * D.gaussianDefect z +
-        (2 * t)⁻¹ ^ 2 * ‖x - D.synthesis z‖ ^ 2) *
-      Real.exp (-(4 * t)⁻¹ * ‖x - D.synthesis z‖ ^ 2) := by
-  rw [D.gaussian_heatProduct, D.gaussian_timeRate, gaussianAmplitude]
-  ring
-
-theorem gaussian_heatProduct_integrable (a : ι → ℝ) (z : ∀ i, F i) {t : ℝ} (ht : 0 < t) :
-    Integrable (D.heatProduct (fun i => gaussianLogHeatFlow (a i) (z i)) t) := by
-  change Integrable (fun x => D.heatProduct (fun i => gaussianLogHeatFlow (a i) (z i)) t x)
-  simp_rw [D.gaussian_heatProduct]
-  exact (integrable_gaussian_shift (D.synthesis z) (by positivity : 0 < (4 * t)⁻¹)).const_mul _
-
-theorem gaussian_timeDerivative_integrable (a : ι → ℝ) (z : ∀ i, F i) {t : ℝ} (ht : 0 < t) :
-    Integrable (fun x => D.heatProduct (fun i => gaussianLogHeatFlow (a i) (z i)) t x *
-      D.timeRate (fun i => gaussianLogHeatFlow (a i) (z i)) t x) := by
-  simp_rw [D.gaussian_timeDerivative]
-  exact integrable_quadratic_mul_gaussian (D.synthesis z) _ _ _ (by positivity)
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem gaussian_score_norm (a : ι → ℝ) (z : ∀ i, F i) {t : ℝ} (ht : 0 < t) (x : E) :
-    ‖D.score (fun i => gaussianLogHeatFlow (a i) (z i)) t x‖ =
-      (2 * t)⁻¹ * ‖x - D.synthesis z‖ := by
-  rw [D.gaussian_score, norm_smul, Real.norm_eq_abs, abs_neg,
-    abs_of_pos (by positivity : 0 < (2 * t)⁻¹)]
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem gaussian_scoreDerivative_norm_le (a : ι → ℝ) (z : ∀ i, F i)
-    {t : ℝ} (ht : 0 < t) (x : E) :
-    ‖D.scoreDerivative (fun i => gaussianLogHeatFlow (a i) (z i)) t x‖ ≤ (2 * t)⁻¹ := by
-  rw [D.gaussian_scoreDerivative, norm_smul, Real.norm_eq_abs, abs_neg,
-    abs_of_pos (by positivity : 0 < (2 * t)⁻¹)]
-  simpa only [mul_one] using mul_le_mul_of_nonneg_left
-    (ContinuousLinearMap.norm_id_le (𝕜 := ℝ) (E := E)) (by positivity : 0 ≤ (2 * t)⁻¹)
-
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 theorem norm_fluxDerivative_le (U : ∀ i, LogHeatFlow (F i)) (t : ℝ) (x : E) :
     ‖D.fluxDerivative U t x‖ ≤ D.heatProduct U t x *
@@ -2552,89 +2204,9 @@ theorem norm_fluxDerivative_le (U : ∀ i, LogHeatFlow (F i)) (t : ℝ) (x : E) 
     _ ≤ _ := h
     _ = _ := by ring
 
-theorem gaussian_flux_integrable (a : ι → ℝ) (z : ∀ i, F i) {t : ℝ} (ht : 0 < t) :
-    Integrable (D.flux (fun i => gaussianLogHeatFlow (a i) (z i)) t) := by
-  let U := fun i => gaussianLogHeatFlow (a i) (z i)
-  have hm : AEStronglyMeasurable (D.flux U t) :=
-    (continuous_iff_continuousAt.mpr fun x => (D.flux_hasFDerivAt U ht x).continuousAt).aestronglyMeasurable
-  apply integrable_of_polynomial_gaussian_bound hm (D.synthesis z) 1
-    (D.gaussianAmplitude a z t * (2 * t)⁻¹) (by positivity : 0 < (4 * t)⁻¹)
-  intro x
-  have h := mul_le_mul_of_nonneg_right
-    (show ‖x - D.synthesis z‖ ≤ 1 + ‖x - D.synthesis z‖ by linarith)
-    (show 0 ≤ D.gaussianAmplitude a z t * (2 * t)⁻¹ *
-      Real.exp (-(4 * t)⁻¹ * ‖x - D.synthesis z‖ ^ 2) by
-        exact mul_nonneg (mul_nonneg (D.gaussianAmplitude_pos a z t).le (by positivity)) (Real.exp_pos _).le)
-  simp only [flux, norm_smul, Real.norm_eq_abs, abs_of_pos (D.heatProduct_pos U t x)]
-  rw [D.gaussian_score_norm a z ht, D.gaussian_heatProduct]
-  simpa only [gaussianAmplitude, pow_one, mul_assoc, mul_comm, mul_left_comm] using h
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-theorem gaussian_fluxDerivative_continuous (a : ι → ℝ) (z : ∀ i, F i) {t : ℝ} (ht : 0 < t) :
-    Continuous (D.fluxDerivative (fun i => gaussianLogHeatFlow (a i) (z i)) t) := by
-  let U := fun i => gaussianLogHeatFlow (a i) (z i)
-  have hQ : Continuous (D.heatProduct U t) :=
-    continuous_iff_continuousAt.mpr fun x => (D.heatProduct_hasFDerivAt U ht x).continuousAt
-  have hS : Continuous (D.score U t) :=
-    continuous_iff_continuousAt.mpr fun x => (D.score_hasFDerivAt U ht x).continuousAt
-  have hA : Continuous (D.scoreDerivative U t) := by
-    change Continuous (fun x : E => D.scoreDerivative (fun i => gaussianLogHeatFlow (a i) (z i)) t x)
-    simp_rw [D.gaussian_scoreDerivative]
-    exact continuous_const
-  have hT := ((ContinuousLinearMap.smulRightL ℝ E E).continuous.comp
-    (hQ.smul ((innerSL ℝ).continuous.comp hS))).clm_apply hS
-  exact hT.add (hQ.smul hA)
-
-theorem gaussian_fluxDerivative_integrable (a : ι → ℝ) (z : ∀ i, F i) {t : ℝ} (ht : 0 < t) :
-    Integrable (D.fluxDerivative (fun i => gaussianLogHeatFlow (a i) (z i)) t) := by
-  let U := fun i => gaussianLogHeatFlow (a i) (z i)
-  let k := (2 * t)⁻¹
-  have hk : 0 ≤ k := by dsimp [k]; positivity
-  apply integrable_of_polynomial_gaussian_bound
-    (D.gaussian_fluxDerivative_continuous a z ht).aestronglyMeasurable (D.synthesis z) 2
-    (D.gaussianAmplitude a z t * (k ^ 2 + k)) (by positivity : 0 < (4 * t)⁻¹)
-  intro x
-  have hp : (k * ‖x - D.synthesis z‖) ^ 2 + k ≤
-      (k ^ 2 + k) * (1 + ‖x - D.synthesis z‖ ^ 2) := by
-    nlinarith [sq_nonneg k, mul_nonneg hk (sq_nonneg ‖x - D.synthesis z‖)]
-  calc
-    _ ≤ D.heatProduct U t x * (‖D.score U t x‖ ^ 2 + ‖D.scoreDerivative U t x‖) :=
-      D.norm_fluxDerivative_le U t x
-    _ ≤ D.heatProduct U t x * ((k * ‖x - D.synthesis z‖) ^ 2 + k) := by
-      rw [D.gaussian_score_norm a z ht]
-      exact mul_le_mul_of_nonneg_left (add_le_add le_rfl
-        (D.gaussian_scoreDerivative_norm_le a z ht x)) (D.heatProduct_pos U t x).le
-    _ ≤ D.heatProduct U t x * ((k ^ 2 + k) * (1 + ‖x - D.synthesis z‖ ^ 2)) :=
-      mul_le_mul_of_nonneg_left hp (D.heatProduct_pos U t x).le
-    _ = _ := by rw [D.gaussian_heatProduct, gaussianAmplitude]; ring
-
-/-- The analytic hypotheses are now proved for concrete geometric Gaussian flows. -/
-theorem gaussian_heatIntegrability (a : ι → ℝ) (z : ∀ i, F i) :
-    D.HeatIntegrability (fun i => gaussianLogHeatFlow (a i) (z i)) where
-  product_integrable := fun _ ht => D.gaussian_heatProduct_integrable a z ht
-  time_integrable := fun _ ht => D.gaussian_timeDerivative_integrable a z ht
-  flux_integrable := fun _ ht => D.gaussian_flux_integrable a z ht
-  fluxDerivative_integrable := fun _ ht => D.gaussian_fluxDerivative_integrable a z ht
-  local_time_bound := by
-    intro t ht
-    have h4 : ContinuousAt (fun s : ℝ => (4 * s)⁻¹) t := by fun_prop (disch := positivity)
-    have hP : ContinuousAt (fun s : ℝ => -(2 * s)⁻¹ * (Module.finrank ℝ E : ℝ) +
-        (2 * s)⁻¹ ^ 2 * D.gaussianDefect z) t := by fun_prop (disch := positivity)
-    have hR : ContinuousAt (fun s : ℝ => (2 * s)⁻¹ ^ 2) t := by fun_prop (disch := positivity)
-    have h := exists_local_quadratic_gaussian_bound (D.synthesis z) ht
-      (by positivity : 0 < (4 * t)⁻¹) (D.gaussianAmplitude_continuousAt a z ht) h4
-      hP hR
-    simpa only [D.gaussian_timeDerivative] using h
-
-/-- Monotonicity with no unproved heat-integrability hypothesis remaining. -/
-theorem gaussian_heat_integral_monotoneOn (a : ι → ℝ) (z : ∀ i, F i) :
-    MonotoneOn (fun t => ∫ x, D.heatProduct (fun i => gaussianLogHeatFlow (a i) (z i)) t x)
-      (Ioi 0) := D.heat_integral_monotoneOn _ (D.gaussian_heatIntegrability a z)
-
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.HeatRegularity
 
@@ -2712,7 +2284,6 @@ end Datum
 end GeometricBrascampLieb
 
 end
-
 
 -- Source module: GeometricBrascampLieb.GeometricGrowth
 
@@ -2833,7 +2404,6 @@ end GeometricBrascampLieb.Datum
 
 end
 
-
 -- Source module: GeometricBrascampLieb.PolynomialHeatBounds
 
 /-!
@@ -2940,7 +2510,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.ConvolutionIntegrability
 
 /-!
@@ -3030,7 +2599,6 @@ theorem convolution_heat_integral_monotoneOn :
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.RescaledProduct
 
@@ -3170,7 +2738,6 @@ end GeometricBrascampLieb.Datum
 
 end
 
-
 -- Source module: GeometricBrascampLieb.ConvolutionMonotonicity
 
 /-! # The heat monotonicity theorem in the usual product notation -/
@@ -3223,7 +2790,6 @@ theorem integral_prod_heatConvolution_monotoneOn {R : ι → ℝ}
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.HeatScaling
 
@@ -3332,7 +2898,6 @@ end GeometricBrascampLieb.Datum
 
 end
 
-
 -- Source module: GeometricBrascampLieb.SmallTimeEndpoint
 
 /-! # Recovery of bounded continuous initial data at small heat times -/
@@ -3421,7 +2986,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.LargeTimeEndpoint
 
 /-!
@@ -3483,7 +3047,6 @@ theorem integral_prod_heatConvolution_le {t : ℝ} (ht : 0 < t) :
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.CompactSupportInequality
 
@@ -3563,81 +3126,9 @@ theorem lintegral_ofReal_prod_le_of_bounded_support
   exact ((heatConvolution_tendsto_zero (hfc i) (hbound i) (D.map i x)).comp hτ).rpow_const
     (Or.inr (D.weight_nonneg i))
 
-/-- The original product is integrable; its real integral is not using the default value for a nonintegrable function. -/
-theorem integrable_prod_of_bounded_support
-    (hf : ∀ i, Integrable (f i)) (hfc : ∀ i, Continuous (f i))
-    (hf0 : ∀ i y, 0 ≤ f i y) (hmass : ∀ i, 0 < ∫ y, f i y)
-    {C R : ι → ℝ} (hbound : ∀ i y, ‖f i y‖ ≤ C i)
-    (hsupport : ∀ i y, f i y ≠ 0 → ‖y‖ ≤ R i) :
-    Integrable (fun x => ∏ i, (f i (D.map i x))^D.weight i) := by
-  have hc : Continuous (fun x => ∏ i, (f i (D.map i x))^D.weight i) :=
-    continuous_finsetProd _ fun i _ =>
-      ((hfc i).comp (D.map i).continuous).rpow_const (fun _ => Or.inr (D.weight_nonneg i))
-  have h0 (x : E) : 0 ≤ ∏ i, (f i (D.map i x))^D.weight i :=
-    Finset.prod_nonneg fun i _ => Real.rpow_nonneg (hf0 i _) _
-  apply (lintegral_ofReal_ne_top_iff_integrable hc.aestronglyMeasurable
-    (Eventually.of_forall h0)).mp
-  exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top
-    (D.lintegral_ofReal_prod_le_of_bounded_support hf hfc hf0 hmass hbound hsupport)
-
-/-- The extended nonnegative formulation, for real-valued bounded-support inputs. -/
-theorem lintegral_prod_le_of_bounded_support
-    (hf : ∀ i, Integrable (f i)) (hfc : ∀ i, Continuous (f i))
-    (hf0 : ∀ i y, 0 ≤ f i y) (hmass : ∀ i, 0 < ∫ y, f i y)
-    {C R : ι → ℝ} (hbound : ∀ i y, ‖f i y‖ ≤ C i)
-    (hsupport : ∀ i y, f i y ≠ 0 → ‖y‖ ≤ R i) :
-    (∫⁻ x, ∏ i, (ENNReal.ofReal (f i (D.map i x)))^D.weight i) ≤
-      ∏ i, (∫⁻ y, ENNReal.ofReal (f i y))^D.weight i := by
-  have hp (x : E) : ENNReal.ofReal (∏ i, (f i (D.map i x))^D.weight i) =
-      ∏ i, (ENNReal.ofReal (f i (D.map i x)))^D.weight i := by
-    rw [ENNReal.ofReal_prod_of_nonneg (fun i _ => Real.rpow_nonneg (hf0 i _) _)]
-    exact Finset.prod_congr rfl fun i _ =>
-      (ENNReal.ofReal_rpow_of_nonneg (hf0 i _) (D.weight_nonneg i)).symm
-  have hm : ENNReal.ofReal (∏ i, (∫ y, f i y)^D.weight i) =
-      ∏ i, (∫⁻ y, ENNReal.ofReal (f i y))^D.weight i := by
-    rw [ENNReal.ofReal_prod_of_nonneg (fun i _ => Real.rpow_nonneg (hmass i).le _)]
-    apply Finset.prod_congr rfl
-    intro i _
-    rw [← ENNReal.ofReal_rpow_of_nonneg (hmass i).le (D.weight_nonneg i),
-      ofReal_integral_eq_lintegral_ofReal (hf i) (Eventually.of_forall (hf0 i))]
-  simpa only [hp, hm] using
-    D.lintegral_ofReal_prod_le_of_bounded_support hf hfc hf0 hmass hbound hsupport
-
-/-- Geometric BL in the ordinary real integral notation for bounded-support data. -/
-theorem integral_prod_le_of_bounded_support
-    (hf : ∀ i, Integrable (f i)) (hfc : ∀ i, Continuous (f i))
-    (hf0 : ∀ i y, 0 ≤ f i y) (hmass : ∀ i, 0 < ∫ y, f i y)
-    {C R : ι → ℝ} (hbound : ∀ i y, ‖f i y‖ ≤ C i)
-    (hsupport : ∀ i y, f i y ≠ 0 → ‖y‖ ≤ R i) :
-    (∫ x, ∏ i, (f i (D.map i x))^D.weight i) ≤ ∏ i, (∫ y, f i y)^D.weight i := by
-  have hc : Continuous (fun x => ∏ i, (f i (D.map i x))^D.weight i) :=
-    continuous_finsetProd _ fun i _ =>
-      ((hfc i).comp (D.map i).continuous).rpow_const (fun _ => Or.inr (D.weight_nonneg i))
-  have h0 (x : E) : 0 ≤ ∏ i, (f i (D.map i x))^D.weight i :=
-    Finset.prod_nonneg fun i _ => Real.rpow_nonneg (hf0 i _) _
-  rw [integral_eq_lintegral_of_nonneg_ae (Eventually.of_forall h0) hc.aestronglyMeasurable]
-  have h := ENNReal.toReal_mono ENNReal.ofReal_ne_top
-    (D.lintegral_ofReal_prod_le_of_bounded_support hf hfc hf0 hmass hbound hsupport)
-  simpa only [ENNReal.toReal_ofReal (Finset.prod_nonneg
-    (fun i _ => Real.rpow_nonneg (hmass i).le (D.weight i)))] using h
-
-/-- The sharp inequality for continuous compactly supported nonnegative inputs of positive mass. -/
-theorem integral_prod_le_of_hasCompactSupport
-    (hfc : ∀ i, Continuous (f i)) (hcompact : ∀ i, HasCompactSupport (f i))
-    (hf0 : ∀ i y, 0 ≤ f i y) (hmass : ∀ i, 0 < ∫ y, f i y) :
-    (∫ x, ∏ i, (f i (D.map i x))^D.weight i) ≤ ∏ i, (∫ y, f i y)^D.weight i := by
-  have hf (i : ι) : Integrable (f i) := (hfc i).integrable_of_hasCompactSupport (hcompact i)
-  choose C hC using fun i => (hcompact i).exists_bound_of_continuous (hfc i)
-  have hs (i : ι) : ∃ R : ℝ, ∀ y, f i y ≠ 0 → ‖y‖ ≤ R := by
-    obtain ⟨R, hR⟩ := (hcompact i).isBounded.exists_norm_le
-    exact ⟨R, fun y hy => hR y (subset_tsupport (f i) hy)⟩
-  choose R hR using hs
-  exact D.integral_prod_le_of_bounded_support hf hfc hf0 hmass hC hR
-
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.CompactPerturbation
 
@@ -3703,7 +3194,6 @@ theorem integral_compactPerturbation_pos {f : E → ℝ} (hf : Integrable f)
 end GeometricBrascampLieb
 
 end
-
 
 -- Source module: GeometricBrascampLieb.ContinuousCompact
 
@@ -3806,31 +3296,9 @@ theorem integral_prod_le_continuous_compact
   rw [← ofReal_integral_eq_lintegral_ofReal hi (Eventually.of_forall h0)] at h
   exact (ENNReal.ofReal_le_ofReal_iff hb0).mp h
 
-/-- The extended nonnegative integral version, with arbitrary nonnegative weights. -/
-theorem lintegral_prod_le_continuous_compact
-    (hfc : ∀ i, Continuous (f i)) (hcompact : ∀ i, HasCompactSupport (f i))
-    (hf0 : ∀ i y, 0 ≤ f i y) :
-    (∫⁻ x, ∏ i, (ENNReal.ofReal (f i (D.map i x)))^D.weight i) ≤
-      ∏ i, (∫⁻ y, ENNReal.ofReal (f i y))^D.weight i := by
-  have hf (i : ι) : Integrable (f i) := (hfc i).integrable_of_hasCompactSupport (hcompact i)
-  have hp (x : E) : ENNReal.ofReal (∏ i, (f i (D.map i x))^D.weight i) =
-      ∏ i, (ENNReal.ofReal (f i (D.map i x)))^D.weight i := by
-    rw [ENNReal.ofReal_prod_of_nonneg (fun i _ => Real.rpow_nonneg (hf0 i _) _)]
-    exact Finset.prod_congr rfl fun i _ =>
-      (ENNReal.ofReal_rpow_of_nonneg (hf0 i _) (D.weight_nonneg i)).symm
-  have hm : ENNReal.ofReal (∏ i, (∫ y, f i y)^D.weight i) =
-      ∏ i, (∫⁻ y, ENNReal.ofReal (f i y))^D.weight i := by
-    rw [ENNReal.ofReal_prod_of_nonneg (fun i _ => Real.rpow_nonneg (integral_nonneg (hf0 i)) _)]
-    apply Finset.prod_congr rfl
-    intro i _
-    rw [← ENNReal.ofReal_rpow_of_nonneg (integral_nonneg (hf0 i)) (D.weight_nonneg i),
-      ofReal_integral_eq_lintegral_ofReal (hf i) (Eventually.of_forall (hf0 i))]
-  simpa only [hp, hm] using D.lintegral_ofReal_prod_le_continuous_compact hfc hcompact hf0
-
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.L1Approximation
 
@@ -3892,7 +3360,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.NullSetPullback
 
 /-! # Pulling back null sets under the geometric maps -/
@@ -3924,7 +3391,6 @@ theorem map_quasiMeasurePreserving (i : ι) :
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.IntegrableInequality
 
@@ -3997,36 +3463,6 @@ theorem lintegral_ofReal_prod_le_integrable
   filter_upwards [ae_all_iff.mpr hp] with x hx
   exact tendsto_finsetProd _ fun i _ => (hx i).rpow_const (Or.inr (D.weight_nonneg i))
 
-theorem aestronglyMeasurable_prod_of_integrable (hf : ∀ i, Integrable (f i)) :
-    AEStronglyMeasurable (fun x => ∏ i, (f i (D.map i x))^D.weight i) := by
-  apply Finset.aestronglyMeasurable_fun_prod
-  intro i _
-  exact (Real.continuous_rpow_const (D.weight_nonneg i)).comp_aestronglyMeasurable
-    ((hf i).aestronglyMeasurable.comp_quasiMeasurePreserving (D.map_quasiMeasurePreserving i))
-
-/-- Geometric products of nonnegative `L¹` inputs are integrable. -/
-theorem integrable_prod_of_integrable (hf : ∀ i, Integrable (f i))
-    (hf0 : ∀ i y, 0 ≤ f i y) :
-    Integrable (fun x => ∏ i, (f i (D.map i x))^D.weight i) := by
-  have h0 (x : E) : 0 ≤ ∏ i, (f i (D.map i x))^D.weight i :=
-    Finset.prod_nonneg fun i _ => Real.rpow_nonneg (hf0 i _) _
-  apply (lintegral_ofReal_ne_top_iff_integrable (D.aestronglyMeasurable_prod_of_integrable hf)
-    (Eventually.of_forall h0)).mp
-  exact ne_top_of_le_ne_top ENNReal.ofReal_ne_top (D.lintegral_ofReal_prod_le_integrable hf hf0)
-
-/-- The sharp geometric BL inequality for arbitrary nonnegative integrable real functions. -/
-theorem integral_prod_le_integrable (hf : ∀ i, Integrable (f i))
-    (hf0 : ∀ i y, 0 ≤ f i y) :
-    (∫ x, ∏ i, (f i (D.map i x))^D.weight i) ≤ ∏ i, (∫ y, f i y)^D.weight i := by
-  have hi := D.integrable_prod_of_integrable hf hf0
-  have h0 (x : E) : 0 ≤ ∏ i, (f i (D.map i x))^D.weight i :=
-    Finset.prod_nonneg fun i _ => Real.rpow_nonneg (hf0 i _) _
-  have hb0 : 0 ≤ ∏ i, (∫ y, f i y)^D.weight i :=
-    Finset.prod_nonneg fun i _ => Real.rpow_nonneg (integral_nonneg (hf0 i)) _
-  have h := D.lintegral_ofReal_prod_le_integrable hf hf0
-  rw [← ofReal_integral_eq_lintegral_ofReal hi (Eventually.of_forall h0)] at h
-  exact (ENNReal.ofReal_le_ofReal_iff hb0).mp h
-
 /-- The extended nonnegative integral version for arbitrary nonnegative `L¹` real inputs. -/
 theorem lintegral_prod_le_integrable (hf : ∀ i, Integrable (f i))
     (hf0 : ∀ i y, 0 ≤ f i y) :
@@ -4049,7 +3485,6 @@ theorem lintegral_prod_le_integrable (hf : ∀ i, Integrable (f i))
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.Statement
 
@@ -4076,17 +3511,9 @@ variable {ι E : Type*} {F : ι → Type*} [Fintype ι]
   [MeasurableSpace E] [BorelSpace E]
   [∀ i, MeasurableSpace (F i)] [∀ i, BorelSpace (F i)]
 
-/-- Geometric Brascamp–Lieb with sharp constant one for arbitrary nonnegative
-measurable functions. See `Datum.integralInequality` for the proof. -/
-def IntegralInequality (D : Datum ι E F) : Prop :=
-  ∀ f : ∀ i, F i → ℝ≥0∞, (∀ i, Measurable (f i)) →
-    (∫⁻ x, ∏ i, (f i (D.map i x)) ^ D.weight i) ≤
-      ∏ i, (∫⁻ y, f i y) ^ D.weight i
-
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.MonotoneProducts
 
@@ -4128,7 +3555,6 @@ theorem prod_iSup_ennreal_of_monotone {ι : Type*} (s : Finset ι)
 end GeometricBrascampLieb
 
 end
-
 
 -- Source module: GeometricBrascampLieb.MeasurableTruncation
 
@@ -4226,7 +3652,6 @@ end GeometricBrascampLieb
 
 end
 
-
 -- Source module: GeometricBrascampLieb.MeasurableInequality
 
 /-!
@@ -4286,13 +3711,9 @@ theorem lintegral_prod_le (f : ∀ i, F i → ℝ≥0∞) (hf : ∀ i, Measurabl
       (fun m n h x => Finset.prod_le_prod' fun i _ => hmono i x h)
     _ ≤ _ := iSup_le hbound
 
-/-- The original project goal, now proved from the two geometric identities. -/
-theorem integralInequality : D.IntegralInequality := D.lintegral_prod_le
-
 end GeometricBrascampLieb.Datum
 
 end
-
 
 -- Source module: GeometricBrascampLieb.RankOneInequality
 
@@ -4333,17 +3754,6 @@ variable {ι E : Type*} [Fintype ι]
   [NormedAddCommGroup E] [InnerProductSpace ℂ E] [InnerProductSpace ℝ E]
   [IsScalarTower ℝ ℂ E] [CompleteSpace E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
-
-/-- Complex scalar targets with their ordinary two-dimensional Lebesgue measure. -/
-theorem complex_lintegral_prod_le_of_norm_sq
-    (B : ι → (E →L[ℂ] ℂ)) (c : ι → ℝ) (hc : ∀ i, 0 ≤ c i)
-    (hB : ∀ i, ‖B i‖ = 1)
-    (hframe : ∀ x, ∑ i, c i * ‖B i x‖ ^ 2 = ‖x‖ ^ 2)
-    (f : ι → ℂ → ℝ≥0∞) (hf : ∀ i, Measurable (f i)) :
-    (∫⁻ x, ∏ i, (f i (B i x)) ^ c i) ≤ ∏ i, (∫⁻ y, f i y) ^ c i :=
-  (Datum.ofNormSq (fun i => (B i).restrictScalars ℝ) c hc
-    (fun i => coisometry_restrictScalars (B i)
-      (scalar_coisometry_of_norm_one (B i) (hB i))) hframe).lintegral_prod_le f hf
 
 end Complex
 end GeometricBrascampLieb

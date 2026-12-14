@@ -2,7 +2,7 @@ import OMAStatements.S_arxiv_2608_07768
 
 open Matrix OMA.S_arxiv_2608_07768
 
-private theorem fullRank_det {h : ℕ} (M : Matrix (Fin h) (Fin h) ℝ) (hM : M.rank = h) :
+private theorem q1 {h : ℕ} (M : Matrix (Fin h) (Fin h) ℝ) (hM : M.rank = h) :
     IsUnit M.det := by
   apply (Matrix.isUnit_iff_isUnit_det M).mp
   apply Matrix.mulVec_surjective_iff_isUnit.mp
@@ -11,18 +11,18 @@ private theorem fullRank_det {h : ℕ} (M : Matrix (Fin h) (Fin h) ℝ) (hM : M.
   apply Submodule.eq_top_of_finrank_eq
   simpa [Matrix.rank, Module.finrank_pi] using hM
 
-private theorem frobenius_sum {a b : ℕ} (K : Matrix (Fin a) (Fin b) ℝ) :
+private theorem q2 {a b : ℕ} (K : Matrix (Fin a) (Fin b) ℝ) :
     frobeniusSq K = ∑ j, ∑ i, K i j ^ 2 := by
   simp [frobeniusSq, trace, diag, Matrix.mul_apply, pow_two]
 
-private theorem frobenius_nonneg {a b : ℕ} (K : Matrix (Fin a) (Fin b) ℝ) :
+private theorem q3 {a b : ℕ} (K : Matrix (Fin a) (Fin b) ℝ) :
     0 ≤ frobeniusSq K := by
-  rw [frobenius_sum]
+  rw [q2]
   exact Finset.sum_nonneg fun j _ => Finset.sum_nonneg fun i _ => sq_nonneg (K i j)
 
-private theorem frobenius_eq_zero {a b : ℕ} (K : Matrix (Fin a) (Fin b) ℝ)
+private theorem q4 {a b : ℕ} (K : Matrix (Fin a) (Fin b) ℝ)
     (hz : frobeniusSq K = 0) : K = 0 := by
-  rw [frobenius_sum] at hz
+  rw [q2] at hz
   ext i j
   have hj := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ =>
     Finset.sum_nonneg fun i _ => sq_nonneg (K i j))).mp hz j (Finset.mem_univ j)
@@ -32,51 +32,51 @@ private theorem frobenius_eq_zero {a b : ℕ} (K : Matrix (Fin a) (Fin b) ℝ)
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2608_07768.main := by
   intro e h a b H C S κ A B hA hB _ T Q Kmin
-  have hdA : IsUnit (A * Aᵀ).det :=
-    fullRank_det _ ((rank_self_mul_transpose A).trans hA)
-  have hdB : IsUnit (Bᵀ * B).det :=
-    fullRank_det _ ((rank_transpose_mul_self B).trans hB)
+  have z9 : IsUnit (A * Aᵀ).det :=
+    q1 _ ((rank_self_mul_transpose A).trans hA)
+  have z10 : IsUnit (Bᵀ * B).det :=
+    q1 _ ((rank_transpose_mul_self B).trans hB)
   let R := Aᵀ * (A * Aᵀ)⁻¹
   let L := (Bᵀ * B)⁻¹ * Bᵀ
   have hR : A * R = 1 := by
     dsimp [R]
-    rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hdA]
+    rw [← Matrix.mul_assoc, Matrix.mul_nonsing_inv _ z9]
   have hL : L * B = 1 := by
     dsimp [L]
-    rw [Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hdB]
-  have hcomp (R : Matrix (Fin a) (Fin h) ℝ) (L : Matrix (Fin h) (Fin b) ℝ)
+    rw [Matrix.mul_assoc, Matrix.nonsing_inv_mul _ z10]
+  have z0 (R : Matrix (Fin a) (Fin h) ℝ) (L : Matrix (Fin h) (Fin b) ℝ)
       (hR : A * R = 1) (hL : L * B = 1) (P : Matrix (Fin h) (Fin h) ℝ) :
       T (R * P * L) = P := by
     change A * (R * P * L) * B = P
     calc
       _ = (A * R) * P * (L * B) := by simp only [Matrix.mul_assoc]
       _ = P := by rw [hR, hL, one_mul, mul_one]
-  have hmin : T Kmin = Q := by
-    convert hcomp R L hR hL Q using 1
+  have z4 : T Kmin = Q := by
+    convert z0 R L hR hL Q using 1
     simp only [Kmin, R, L, Matrix.mul_assoc]
-  refine ⟨hmin, ?_, ?_, ?_⟩
+  refine ⟨z4, ?_, ?_, ?_⟩
   · intro R L hR hL K
-    have hbase := hcomp R L hR hL Q
+    have z2 := z0 R L hR hL Q
     constructor
     · intro hk
       refine ⟨K - R * Q * L, ?_, by abel⟩
-      rw [LinearMap.mem_ker, map_sub, hk, hbase, sub_self]
+      rw [LinearMap.mem_ker, map_sub, hk, z2, sub_self]
     · rintro ⟨Z, hZ, rfl⟩
-      rw [map_add, hbase, LinearMap.mem_ker.mp hZ, add_zero]
-  · have hsurj : Function.Surjective T := fun P => ⟨R * P * L, hcomp R L hR hL P⟩
+      rw [map_add, z2, LinearMap.mem_ker.mp hZ, add_zero]
+  · have z7 : Function.Surjective T := fun P => ⟨R * P * L, z0 R L hR hL P⟩
     have hd := T.finrank_range_add_finrank_ker
-    rw [LinearMap.range_eq_top.mpr hsurj, finrank_top] at hd
+    rw [LinearMap.range_eq_top.mpr z7, finrank_top] at hd
     simp [Module.finrank_matrix] at hd
     omega
   · intro K hK
     let Z := K - Kmin
     have hZ : A * Z * B = 0 := by
       change T (K - Kmin) = 0
-      rw [map_sub, hK, hmin, sub_self]
+      rw [map_sub, hK, z4, sub_self]
     let D := (A * Aᵀ)⁻¹ * Q * (Bᵀ * B)⁻¹
-    have hform : Kmin = Aᵀ * D * Bᵀ := by simp only [Kmin, D, Matrix.mul_assoc]
-    have cross : trace (Kminᵀ * Z) = 0 := by
-      rw [hform]
+    have z6 : Kmin = Aᵀ * D * Bᵀ := by simp only [Kmin, D, Matrix.mul_assoc]
+    have z1 : trace (Kminᵀ * Z) = 0 := by
+      rw [z6]
       calc
         _ = trace (B * (Dᵀ * (A * Z))) := by
           simp only [Matrix.transpose_mul, transpose_transpose, Matrix.mul_assoc]
@@ -84,15 +84,15 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2608_07768.main := by
           rw [trace_mul_comm B]
           simp only [Matrix.mul_assoc]
         _ = 0 := by rw [hZ, mul_zero, trace_zero]
-    have cross' : trace (Zᵀ * Kmin) = 0 := by
-      rw [← trace_transpose (Zᵀ * Kmin), transpose_mul, transpose_transpose, cross]
-    have hsum : Kmin + Z = K := by dsimp [Z]; abel
-    have hpyth : frobeniusSq K = frobeniusSq Kmin + frobeniusSq Z := by
-      rw [← hsum]
-      simp only [frobeniusSq, transpose_add, Matrix.add_mul, Matrix.mul_add, trace_add, cross, cross', add_zero,
+    have z3 : trace (Zᵀ * Kmin) = 0 := by
+      rw [← trace_transpose (Zᵀ * Kmin), transpose_mul, transpose_transpose, z1]
+    have z5 : Kmin + Z = K := by dsimp [Z]; abel
+    have z11 : frobeniusSq K = frobeniusSq Kmin + frobeniusSq Z := by
+      rw [← z5]
+      simp only [frobeniusSq, transpose_add, Matrix.add_mul, Matrix.mul_add, trace_add, z1, z3, add_zero,
         zero_add]
     constructor
-    · linarith [frobenius_nonneg Z]
+    · linarith [q3 Z]
     · intro he
-      have hzero := frobenius_eq_zero Z (by linarith)
-      simpa [hzero] using hsum.symm
+      have z8 := q4 Z (by linarith)
+      simpa [z8] using z5.symm

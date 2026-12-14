@@ -24,14 +24,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a257388.main := by
   have hG : (1 - (X + X) - (X + X)) * ((X + X) * X * mk a - 1) ^ 2 = 1 - (X + X) - (X + X) - (X + X) ^ 2 := by
     linear_combination (-4 * X ^ 2 * (1 - 4 * X)) * hW + (-4 * X ^ 2) * hD
   have h := congrArg (d⁄dX ℤ) hG
-  simp [Derivation.leibniz, Derivation.leibniz_pow] at h
+  simp at h
   have hX : ∀ j, coeff j (X * d⁄dX ℤ (mk a)) = j * a j := fun j => by
     cases j <;> simp [coeff_derivative, mul_comm]
   have E : X * (8 • mk a + 4 • (X * d⁄dX ℤ (mk a)) + X * (X * (112 • mk a + 48 • (X * d⁄dX ℤ (mk a)) + X * (96 • mk a + 64 • (X * d⁄dX ℤ (mk a)))) - 64 • mk a - 32 • (X * d⁄dX ℤ (mk a)))) = 8 • X - 16 • X ^ 2 := by
-    simp only [nsmul_eq_mul, Nat.cast_ofNat]
+    simp
     linear_combination ((1 - 4 * X) * (2 * X ^ 2 * mk a - 1)) * h + (4 * (2 * X ^ 2 * mk a - 1) - 2 * (1 - 4 * X) * (4 * X * mk a + 2 * X * (X * d⁄dX ℤ (mk a)))) * hG
   have E2 := congrArg (coeff (m + 4)) E
   simp [hX, coeff_X, -nsmul_eq_mul] at E2
-  simp only [Nat.reduceSubDiff, Nat.add_sub_cancel]
+  simp
   push_cast [nsmul_eq_mul] at E2 ⊢
   linarith

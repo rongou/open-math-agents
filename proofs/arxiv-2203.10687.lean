@@ -1,106 +1,90 @@
 import OMAStatements.S_arxiv_2203_10687
 import Mathlib
 
-namespace OMA.P_arxiv_2203_10687
-
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-
-lemma normalize_bound (x y : V) (r : ℝ) (hr : 0 < r) (hx : r ≤ ‖x‖) (hy : r ≤ ‖y‖) :
-    ‖‖x‖⁻¹ • x - ‖y‖⁻¹ • y‖ ≤ 2 * r⁻¹ * ‖x - y‖ := by
-  have hxp : 0 < ‖x‖ := lt_of_lt_of_le hr hx
-  have hyp : 0 < ‖y‖ := lt_of_lt_of_le hr hy
-  have e : ‖x‖⁻¹ • x - ‖y‖⁻¹ • y = ‖x‖⁻¹ • (x - y) + (‖x‖⁻¹ - ‖y‖⁻¹) • y := by
+theorem OMA.a2203_unit {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] {r : ℝ} (hr : 0 < r)
+    {x x' : V} (hx : r ≤ ‖x‖) (hx' : r ≤ ‖x'‖) :
+    ‖‖x‖⁻¹ • x - ‖x'‖⁻¹ • x'‖ ≤ 2 / r * ‖x - x'‖ := by
+  have h0 : 0 < ‖x‖ := lt_of_lt_of_le hr hx
+  have h0' : 0 < ‖x'‖ := lt_of_lt_of_le hr hx'
+  have e : ‖x‖⁻¹ • x - ‖x'‖⁻¹ • x' = ‖x‖⁻¹ • (x - x') + (‖x‖⁻¹ - ‖x'‖⁻¹) • x' := by
     rw [smul_sub, sub_smul]; abel
-  have e2 : (‖x‖⁻¹ - ‖y‖⁻¹) * ‖y‖ = ‖x‖⁻¹ * (‖y‖ - ‖x‖) := by
+  have h1 : (‖x‖⁻¹ - ‖x'‖⁻¹) * ‖x'‖ = (‖x'‖ - ‖x‖) / ‖x‖ := by field_simp
+  have h2 : ‖(‖x‖⁻¹ - ‖x'‖⁻¹) • x'‖ = |‖x'‖ - ‖x‖| / ‖x‖ := by
+    rw [norm_smul, Real.norm_eq_abs]
+    rw [show |‖x‖⁻¹ - ‖x'‖⁻¹| * ‖x'‖ = |(‖x‖⁻¹ - ‖x'‖⁻¹) * ‖x'‖| by rw [abs_mul, abs_norm],
+      h1, abs_div, abs_norm]
+  have h3 : ‖‖x‖⁻¹ • (x - x')‖ = ‖x‖⁻¹ * ‖x - x'‖ := by
+    rw [norm_smul, Real.norm_eq_abs, abs_inv, abs_norm]
+  have he : |‖x'‖ - ‖x‖| ≤ ‖x - x'‖ := by
+    rw [norm_sub_rev]; exact abs_norm_sub_norm_le x' x
+  have hi : ‖x‖⁻¹ ≤ r⁻¹ := inv_anti₀ hr hx
+  have hi0 : 0 ≤ ‖x‖⁻¹ := inv_nonneg.2 h0.le
+  have hd := norm_nonneg (x - x')
+  rw [e]
+  refine (norm_add_le _ _).trans ?_
+  rw [h2, h3, div_eq_inv_mul, div_eq_mul_inv]
+  nlinarith [mul_le_mul_of_nonneg_left he hi0, mul_le_mul_of_nonneg_right hi hd]
+
+open OMA.S_arxiv_2203_10687 in
+theorem OMA.a2203_lip (m : ℕ) {r : ℝ} (hr : 0 < r) :
+    UniformContinuousOn (fun p : EuclideanSpace ℝ (Fin m) × EuclideanSpace ℝ (Fin m) =>
+      inner ℝ p.1 p.2 / (‖p.1‖ * ‖p.2‖)) (angleDomain m r) := by
+  refine (LipschitzOnWith.of_dist_le_mul (K := Real.toNNReal (4 / r)) ?_).uniformContinuousOn
+  rintro ⟨x, y⟩ ⟨hx, hy⟩ ⟨x', y'⟩ ⟨hx', hy'⟩
+  simp only at hx hy hx' hy'
+  have hx0 : x ≠ 0 := norm_pos_iff.1 (lt_of_lt_of_le hr hx)
+  have hy0 : y ≠ 0 := norm_pos_iff.1 (lt_of_lt_of_le hr hy)
+  have hx0' : x' ≠ 0 := norm_pos_iff.1 (lt_of_lt_of_le hr hx')
+  have hy0' : y' ≠ 0 := norm_pos_iff.1 (lt_of_lt_of_le hr hy')
+  have key : ∀ a b : EuclideanSpace ℝ (Fin m), a ≠ 0 → b ≠ 0 →
+      inner ℝ a b / (‖a‖ * ‖b‖) = inner ℝ (‖a‖⁻¹ • a) (‖b‖⁻¹ • b) := by
+    intro a b ha hb
+    have := norm_pos_iff.2 ha
+    have := norm_pos_iff.2 hb
+    rw [real_inner_smul_left, real_inner_smul_right]
     field_simp
-  rw [e]
-  calc ‖‖x‖⁻¹ • (x - y) + (‖x‖⁻¹ - ‖y‖⁻¹) • y‖
-      ≤ ‖‖x‖⁻¹ • (x - y)‖ + ‖(‖x‖⁻¹ - ‖y‖⁻¹) • y‖ := norm_add_le _ _
-    _ = ‖x‖⁻¹ * ‖x - y‖ + |(‖x‖⁻¹ - ‖y‖⁻¹) * ‖y‖| := by
-        rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs, abs_inv, abs_norm,
-          abs_mul, abs_norm]
-    _ = ‖x‖⁻¹ * ‖x - y‖ + ‖x‖⁻¹ * |‖y‖ - ‖x‖| := by
-        rw [e2, abs_mul, abs_of_pos (inv_pos.mpr hxp)]
-    _ ≤ ‖x‖⁻¹ * ‖x - y‖ + ‖x‖⁻¹ * ‖x - y‖ := by
-        gcongr
-        rw [abs_sub_comm]
-        exact abs_norm_sub_norm_le x y
-    _ = 2 * ‖x‖⁻¹ * ‖x - y‖ := by ring
-    _ ≤ 2 * r⁻¹ * ‖x - y‖ := by
-        gcongr
-
-noncomputable def cosF (p : V × V) : ℝ := inner ℝ p.1 p.2 / (‖p.1‖ * ‖p.2‖)
-
-lemma cosF_eq (x y : V) (hx : x ≠ 0) (hy : y ≠ 0) :
-    cosF (x, y) = inner ℝ (‖x‖⁻¹ • x) (‖y‖⁻¹ • y) := by
-  unfold cosF
-  rw [real_inner_smul_left, real_inner_smul_right]
-  have : ‖x‖ ≠ 0 := norm_ne_zero_iff.mpr hx
-  have : ‖y‖ ≠ 0 := norm_ne_zero_iff.mpr hy
-  field_simp
-
-lemma cosF_bound (r : ℝ) (hr : 0 < r) (p q : V × V)
-    (hp : r ≤ ‖p.1‖ ∧ r ≤ ‖p.2‖) (hq : r ≤ ‖q.1‖ ∧ r ≤ ‖q.2‖) :
-    |cosF p - cosF q| ≤ 2 * r⁻¹ * (‖p.1 - q.1‖ + ‖p.2 - q.2‖) := by
-  have h1 : p.1 ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le hr hp.1)
-  have h2 : p.2 ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le hr hp.2)
-  have h3 : q.1 ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le hr hq.1)
-  have h4 : q.2 ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le hr hq.2)
-  have ep : cosF p = cosF (p.1, p.2) := rfl
-  have eq' : cosF q = cosF (q.1, q.2) := rfl
-  rw [ep, eq', cosF_eq _ _ h1 h2, cosF_eq _ _ h3 h4]
-  set u := ‖p.1‖⁻¹ • p.1
-  set v := ‖p.2‖⁻¹ • p.2
-  set u' := ‖q.1‖⁻¹ • q.1
-  set v' := ‖q.2‖⁻¹ • q.2
-  have nv : ‖v‖ = 1 := norm_smul_inv_norm h2
-  have nu' : ‖u'‖ = 1 := norm_smul_inv_norm h3
-  have e : inner ℝ u v - inner ℝ u' v' = inner ℝ (u - u') v + inner ℝ u' (v - v') := by
+  simp only
+  rw [key x y hx0 hy0, key x' y' hx0' hy0', Real.dist_eq]
+  set ux := ‖x‖⁻¹ • x
+  set uy := ‖y‖⁻¹ • y
+  set ux' := ‖x'‖⁻¹ • x'
+  set uy' := ‖y'‖⁻¹ • y'
+  have n1 : ‖uy‖ = 1 := norm_smul_inv_norm hy0
+  have n2 : ‖ux'‖ = 1 := norm_smul_inv_norm hx0'
+  have hdecomp : inner ℝ ux uy - inner ℝ ux' uy' = inner ℝ (ux - ux') uy + inner ℝ ux' (uy - uy') := by
     rw [inner_sub_left, inner_sub_right]; ring
-  rw [e]
-  calc |inner ℝ (u - u') v + inner ℝ u' (v - v')|
-      ≤ |inner ℝ (u - u') v| + |inner ℝ u' (v - v')| := abs_add_le _ _
-    _ ≤ ‖u - u'‖ * ‖v‖ + ‖u'‖ * ‖v - v'‖ :=
-        add_le_add (abs_real_inner_le_norm _ _) (abs_real_inner_le_norm _ _)
-    _ = ‖u - u'‖ + ‖v - v'‖ := by rw [nv, nu']; ring
-    _ ≤ 2 * r⁻¹ * ‖p.1 - q.1‖ + 2 * r⁻¹ * ‖p.2 - q.2‖ :=
-        add_le_add (normalize_bound _ _ r hr hp.1 hq.1) (normalize_bound _ _ r hr hp.2 hq.2)
-    _ = 2 * r⁻¹ * (‖p.1 - q.1‖ + ‖p.2 - q.2‖) := by ring
+  rw [hdecomp]
+  have a1 := abs_real_inner_le_norm (ux - ux') uy
+  have a2 := abs_real_inner_le_norm ux' (uy - uy')
+  have b1 := OMA.a2203_unit hr hx hx'
+  have b2 := OMA.a2203_unit hr hy hy'
+  rw [n1] at a1
+  rw [n2] at a2
+  have c1 : ‖x - x'‖ ≤ dist (x, y) (x', y') := by
+    rw [Prod.dist_eq, ← dist_eq_norm]; exact le_max_left _ _
+  have c2 : ‖y - y'‖ ≤ dist (x, y) (x', y') := by
+    rw [Prod.dist_eq, ← dist_eq_norm]; exact le_max_right _ _
+  rw [Real.coe_toNNReal _ (by positivity)]
+  have hr2 : 0 ≤ 2 / r := by positivity
+  calc |inner ℝ (ux - ux') uy + inner ℝ ux' (uy - uy')|
+      ≤ |inner ℝ (ux - ux') uy| + |inner ℝ ux' (uy - uy')| := abs_add_le _ _
+    _ ≤ 2 / r * ‖x - x'‖ + 2 / r * ‖y - y'‖ := by linarith
+    _ ≤ 2 / r * dist (x, y) (x', y') + 2 / r * dist (x, y) (x', y') := by
+        gcongr
+    _ = 4 / r * dist (x, y) (x', y') := by ring
 
-lemma cosF_uc (r : ℝ) (hr : 0 < r) :
-    UniformContinuousOn (cosF (V := V)) {p : V × V | r ≤ ‖p.1‖ ∧ r ≤ ‖p.2‖} := by
-  rw [Metric.uniformContinuousOn_iff]
-  intro ε hε
-  refine ⟨ε * r / 4, by positivity, ?_⟩
-  intro p hp q hq hd
-  rw [Real.dist_eq]
-  have d1 : ‖p.1 - q.1‖ < ε * r / 4 := by
-    rw [← dist_eq_norm]; exact lt_of_le_of_lt (by rw [Prod.dist_eq]; exact le_max_left _ _) hd
-  have d2 : ‖p.2 - q.2‖ < ε * r / 4 := by
-    rw [← dist_eq_norm]; exact lt_of_le_of_lt (by rw [Prod.dist_eq]; exact le_max_right _ _) hd
-  calc |cosF p - cosF q| ≤ 2 * r⁻¹ * (‖p.1 - q.1‖ + ‖p.2 - q.2‖) := cosF_bound r hr p q hp hq
-    _ < 2 * r⁻¹ * (ε * r / 4 + ε * r / 4) := by gcongr
-    _ = ε := by field_simp; ring
-
-lemma comp_uc (g : ℝ → ℝ) (hg : Continuous g) (r : ℝ) (hr : 0 < r) :
-    UniformContinuousOn (fun p : V × V => g (cosF p)) {p : V × V | r ≤ ‖p.1‖ ∧ r ≤ ‖p.2‖} := by
-  have hg' : UniformContinuousOn g (Set.Icc (-1 : ℝ) 1) :=
-    isCompact_Icc.uniformContinuousOn_of_continuous hg.continuousOn
-  have hm : Set.MapsTo (cosF (V := V)) {p : V × V | r ≤ ‖p.1‖ ∧ r ≤ ‖p.2‖}
-      (Set.Icc (-1 : ℝ) 1) := by
-    intro p _
-    exact abs_le.mp (abs_real_inner_div_norm_mul_norm_le_one p.1 p.2)
-  exact hg'.comp (cosF_uc r hr) hm
-
-theorem solution_main : type_of% @OMA.S_arxiv_2203_10687.main := by
+open OMA.S_arxiv_2203_10687 in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2203_10687.main := by
   intro m _ r hr
+  have hF := OMA.a2203_lip m hr
+  have hmaps : Set.MapsTo (fun p : EuclideanSpace ℝ (Fin m) × EuclideanSpace ℝ (Fin m) =>
+      inner ℝ p.1 p.2 / (‖p.1‖ * ‖p.2‖)) (angleDomain m r) (Set.Icc (-1) 1) := by
+    intro p _
+    exact abs_le.1 (abs_real_inner_div_norm_mul_norm_le_one p.1 p.2)
   constructor
-  · exact comp_uc (fun t => Real.cos (Real.arccos t))
-      (Real.continuous_cos.comp Real.continuous_arccos) r hr
-  · exact comp_uc (fun t => Real.sin (Real.arccos t))
-      (Real.continuous_sin.comp Real.continuous_arccos) r hr
-
-end OMA.P_arxiv_2203_10687
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2203_10687.main :=
-  OMA.P_arxiv_2203_10687.solution_main
+  · have hg : UniformContinuousOn (fun t => Real.cos (Real.arccos t)) (Set.Icc (-1) 1) :=
+      isCompact_Icc.uniformContinuousOn_of_continuous (by fun_prop)
+    exact hg.comp hF hmaps
+  · have hg : UniformContinuousOn (fun t => Real.sin (Real.arccos t)) (Set.Icc (-1) 1) :=
+      isCompact_Icc.uniformContinuousOn_of_continuous (by fun_prop)
+    exact hg.comp hF hmaps

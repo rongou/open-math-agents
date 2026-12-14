@@ -136,33 +136,6 @@ lemma prefix_shift_of_floor_stable (theta x : ℝ) (q j : ℕ) (p : ℤ)
     ring]
   rw [Int.floor_add_intCast, hs]
 
-lemma color_shift_of_floor_stable {A : Type*} (theta x : ℝ)
-    (zero one : ℤ → A) (q L : ℕ) (p : ℤ)
-    (hzero : Function.Periodic zero ((q : ℤ) - p))
-    (hone : Function.Periodic one p)
-    (hs : ∀ j ≤ L,
-      ⌊x + (j : ℝ) * theta + ((q : ℝ) * theta - (p : ℝ))⌋ =
-        ⌊x + (j : ℝ) * theta⌋) :
-    ∀ j < L, color theta x zero one (q + j) = color theta x zero one j := by
-  intro j hj
-  have h0 := prefix_shift_of_floor_stable theta x q j p (hs j (by omega))
-  have h1 := prefix_shift_of_floor_stable theta x q (j + 1) p
-    (hs (j + 1) (by omega))
-  have hstep : step theta x (q + j) = step theta x j := by
-    unfold step
-    rw [show q + j + 1 = q + (j + 1) by omega, h1, h0]
-    ring
-  unfold color
-  rw [hstep]
-  split_ifs
-  · rw [h0, hone]
-  · rw [h0]
-    have hz : ((q + j : ℕ) : ℤ) - (prefixOnes theta x j + p) =
-        ((j : ℤ) - prefixOnes theta x j) + ((q : ℤ) - p) := by
-      simp only [Nat.cast_add]
-      ring
-    rw [hz, hzero]
-
 /-- At a CF digit at least six, the base bispecial rectangle already has
 normalized area strictly larger than eight thirds. -/
 lemma base_area_gt_eight_thirds {a x y : ℝ}
@@ -190,14 +163,6 @@ lemma floor_shift_integrable (t a b : ℝ) :
   intro x y hxy
   apply Int.cast_le.mpr
   exact Int.floor_mono (show x + t ≤ y + t by linarith)
-
-lemma fract_integrable (a b : ℝ) :
-    IntervalIntegrable (Int.fract : ℝ → ℝ) volume a b := by
-  have hi : IntervalIntegrable (fun x : ℝ => x) volume a b :=
-    continuous_id.intervalIntegrable a b
-  have hf : IntervalIntegrable (fun x : ℝ => (⌊x⌋ : ℝ)) volume a b := by
-    simpa only [add_zero] using floor_shift_integrable 0 a b
-  exact hi.sub hf
 
 lemma integral_fract_shift_unit (t : ℝ) :
     (∫ x in (0 : ℝ)..1, Int.fract (x + t)) =
@@ -306,20 +271,6 @@ lemma floor_const_right (z : ℝ) :
     · linarith [Int.floor_le z]
     · linarith
 
-lemma exists_colored_near_return {A : Type*} (theta : ℝ)
-    (zero one : ℤ → A) (q L : ℕ) (p : ℤ)
-    (hzero : Function.Periodic zero ((q : ℤ) - p))
-    (hone : Function.Periodic one p)
-    (hsize : ((L + 1 : ℕ) : ℝ) * |(q : ℝ) * theta - (p : ℝ)| < 1) :
-    ∃ x ∈ Ioo (0 : ℝ) 1, ∀ j < L,
-      color theta x zero one (q + j) = color theta x zero one j := by
-  obtain ⟨x, hx, hs⟩ := exists_floor_stable (L + 1)
-    (fun i : Fin (L + 1) => (i.val : ℝ) * theta)
-    ((q : ℝ) * theta - (p : ℝ)) hsize
-  refine ⟨x, hx, color_shift_of_floor_stable theta x zero one q L p hzero hone ?_⟩
-  intro j hj
-  exact hs ⟨j, by omega⟩
-
 lemma finite_floors_const_right (s : Finset ℝ) (x : ℝ) :
     ∃ eta : ℝ, 0 < eta ∧ ∀ t ∈ s, ∀ u, 0 ≤ u → u < eta →
       ⌊x + t + u⌋ = ⌊x + t⌋ := by
@@ -360,22 +311,6 @@ lemma exists_open_interval_floor_stable (N : ℕ) (t : Fin N → ℝ) (delta : �
   have hi : ⌊x + (t i + delta)⌋ = ⌊x + t i⌋ := by
     simpa only [add_assoc] using hstable i
   exact h1.trans (hi.trans h0.symm)
-
-lemma exists_open_colored_near_return {A : Type*} (theta : ℝ)
-    (zero one : ℤ → A) (q L : ℕ) (p : ℤ)
-    (hzero : Function.Periodic zero ((q : ℤ) - p))
-    (hone : Function.Periodic one p)
-    (hsize : ((L + 1 : ℕ) : ℝ) * |(q : ℝ) * theta - (p : ℝ)| < 1) :
-    ∃ a b : ℝ, 0 < a ∧ a < b ∧ b < 1 ∧ ∀ x ∈ Ioo a b, ∀ j < L,
-      color theta x zero one (q + j) = color theta x zero one j := by
-  obtain ⟨a, b, ha, hab, hb, hs⟩ := exists_open_interval_floor_stable (L + 1)
-    (fun i : Fin (L + 1) => (i.val : ℝ) * theta)
-    ((q : ℝ) * theta - (p : ℝ)) hsize
-  refine ⟨a, b, ha, hab, hb, fun x hx =>
-    color_shift_of_floor_stable theta x zero one q L p hzero hone ?_⟩
-  intro j hj
-  exact hs x hx ⟨j, by omega⟩
-
 
 end BalancedReturn
 
@@ -663,24 +598,6 @@ lemma transformed_denominator_tendsto_atTop (P P' theta : ℝ)
   funext n
   exact transformed_denominator_identity P P' theta (u n) (v n) hP' (ne_of_lt htheta)
 
-lemma transformed_error_tendsto (P P' theta C : ℝ)
-    (hP' : 0 < P') (htheta : theta < 1) (u v : ℕ → ℝ)
-    (he : Tendsto (fun n => u n - transformedSlope P P' theta * v n) atTop (𝓝 0))
-    (hC : Tendsto (fun n => v n * |u n - transformedSlope P P' theta * v n|)
-      atTop (𝓝 C)) :
-    Tendsto (fun n => (P' * u n + P * v n) *
-      |(P' * u n + P * v n) * theta - P' * u n|)
-      atTop (𝓝 ((P * P') * C)) := by
-  have hsmall : Tendsto (fun n =>
-      P' ^ 2 * (1 - theta) * ((u n - transformedSlope P P' theta * v n) *
-        |u n - transformedSlope P P' theta * v n|)) atTop (𝓝 0) := by
-    simpa only [abs_zero, mul_zero] using (he.mul he.abs).const_mul (P' ^ 2 * (1 - theta))
-  have hh := (hC.const_mul (P * P')).add hsmall
-  simp only [add_zero] at hh
-  convert hh using 1
-  funext n
-  exact transformed_absolute_error_identity P P' theta (u n) (v n) hP' htheta
-
 end BalancedReturn
 
 namespace BalancedReturn
@@ -703,70 +620,6 @@ lemma ofReal_one_add_le_of_forall_lt (B : ℝ) (hB : 0 < B) (E : ℝ≥0∞)
     have hlow := le_max_right 0 (E.toReal - 1)
     dsimp [R] at hh
     linarith
-
-/-- Own congruence-Lagrange transfer. A sequence attaining any finite
-Diophantine constant at the transformed slope forces the corresponding
-product-scaled lower bound for every fixed coloured mechanical word. -/
-lemma colored_lagrange_sequence_lower_bound {A : Type*}
-    (P P' : ℕ) (hP : 0 < P) (hP' : 0 < P')
-    (theta x mu : ℝ) (hirr : Irrational theta) (htheta : theta < 1) (hmu : 0 < mu)
-    (zero one : ℤ → A)
-    (hz : Function.Periodic zero (P : ℤ))
-    (ho : Function.Periodic one (P' : ℤ))
-    (u : ℕ → ℤ) (v : ℕ → ℕ)
-    (hv : Tendsto (fun n => (v n : ℝ)) atTop atTop)
-    (he : Tendsto (fun n => (u n : ℝ) - transformedSlope P P' theta * (v n : ℝ))
-      atTop (𝓝 0))
-    (hc : Tendsto (fun n => (v n : ℝ) *
-      |(u n : ℝ) - transformedSlope P P' theta * (v n : ℝ)|)
-      atTop (𝓝 (1 / mu))) :
-    ENNReal.ofReal (1 + mu / ((P : ℝ) * (P' : ℝ))) ≤
-      asymptoticExponent (color theta x zero one) := by
-  have hPR : (0 : ℝ) < P := Nat.cast_pos.mpr hP
-  have hP'R : (0 : ℝ) < P' := Nat.cast_pos.mpr hP'
-  have hprod : 0 < (P : ℝ) * (P' : ℝ) := mul_pos hPR hP'R
-  apply ofReal_one_add_le_of_forall_lt _ (div_pos hmu hprod)
-  intro R hR hRB
-  apply le_asymptoticExponent_of_approximation_constant theta x R hirr hR zero one
-  intro Q
-  have hq := transformed_denominator_tendsto_atTop P P' theta hPR hP'R.ne' htheta
-    (fun n => (u n : ℝ)) (fun n => (v n : ℝ)) hv he
-  have herr := transformed_error_tendsto P P' theta (1 / mu) hP'R htheta
-    (fun n => (u n : ℝ)) (fun n => (v n : ℝ)) he hc
-  have hlim : (P : ℝ) * (P' : ℝ) * (1 / mu) < 1 / R := by
-    have hh := (lt_div_iff₀ hprod).mp hRB
-    rw [mul_one_div]
-    apply (div_lt_div_iff₀ hmu hR).mpr
-    nlinarith
-  obtain ⟨i, hqi, hei⟩ := ((hq.eventually_ge_atTop (max (Q : ℝ) 1)).and
-    (herr.eventually (isOpen_Iio.mem_nhds hlim))).exists
-  let qi : ℤ := (P' : ℤ) * u i + (P : ℤ) * (v i : ℤ)
-  let pi : ℤ := (P' : ℤ) * u i
-  have hqireal : (qi : ℝ) = (P' : ℝ) * (u i : ℝ) + (P : ℝ) * (v i : ℝ) := by
-    simp only [qi, Int.cast_add, Int.cast_mul, Int.cast_natCast]
-  have hqiposR : (0 : ℝ) < qi := by
-    rw [hqireal]
-    have hh := (le_max_right (Q : ℝ) 1).trans hqi
-    linarith
-  have hqipos : 0 < qi := by exact_mod_cast hqiposR
-  have hqcast : (qi.toNat : ℤ) = qi := Int.toNat_of_nonneg hqipos.le
-  have hqcastR : (qi.toNat : ℝ) =
-      (P' : ℝ) * (u i : ℝ) + (P : ℝ) * (v i : ℝ) := by
-    have hh := congrArg (fun z : ℤ => (z : ℝ)) hqcast
-    simpa only [Int.cast_natCast, hqireal] using hh
-  refine ⟨qi.toNat, pi, ?_, ?_, ?_, ?_, ?_⟩
-  · have hh : (Q : ℝ) ≤ (qi.toNat : ℝ) := by
-      rw [hqcastR]
-      exact (le_max_left _ _).trans hqi
-    exact_mod_cast hh
-  · have hh : (0 : ℤ) < (qi.toNat : ℤ) := by rw [hqcast]; exact hqipos
-    exact_mod_cast hh
-  · rw [show (qi.toNat : ℤ) - pi = (v i : ℤ) * (P : ℤ) by
-      rw [hqcast]; dsimp [qi, pi]; ring]
-    exact hz.int_mul _
-  · simpa only [Function.Periodic, pi, mul_comm, Int.cast_id] using ho.int_mul (u i)
-  · rw [hqcastR]
-    simpa only [pi, Int.cast_mul, Int.cast_natCast] using hei
 
 end BalancedReturn
 
@@ -1375,85 +1228,6 @@ lemma fib_three_two_pow_odd_factor (r : ℕ) :
     ring
 
 
-lemma pow_two_dvd_pow_two_mul_odd_iff (r s u : ℕ) (hu : Odd u) :
-    2 ^ r ∣ 2 ^ s * u ↔ r ≤ s := by
-  constructor
-  · intro h
-    by_contra hno
-    have hrs : s + 1 ≤ r := by omega
-    have hh : 2 ^ (s + 1) ∣ 2 ^ s * u := (pow_dvd_pow 2 hrs).trans h
-    rw [pow_succ, mul_comm (2 ^ s) 2] at hh
-    have htwo : 2 ∣ u := (Nat.mul_dvd_mul_iff_left (pow_pos (by decide : 0 < 2) s)).mp
-      (by simpa only [mul_comm, mul_left_comm, mul_assoc] using hh)
-    exact (Nat.not_even_iff_odd.mpr hu) (even_iff_two_dvd.mpr htwo)
-  · intro hrs
-    exact dvd_mul_of_dvd_left (pow_dvd_pow 2 hrs) u
-
-lemma two_dvd_fib_iff_three_dvd (n : ℕ) : 2 ∣ Nat.fib n ↔ 3 ∣ n := by
-  constructor
-  · intro h
-    have hh : 2 ∣ Nat.fib (Nat.gcd n 3) := by
-      rw [Nat.fib_gcd]
-      exact Nat.dvd_gcd h (by norm_num [Nat.fib])
-    obtain hg | hg := (Nat.dvd_prime (by decide : Nat.Prime 3)).mp (Nat.gcd_dvd_right n 3)
-    · rw [hg] at hh
-      norm_num at hh
-    · rw [← hg]
-      exact Nat.gcd_dvd_left n 3
-  · intro h
-    have hh := Nat.fib_dvd 3 n h
-    norm_num [Nat.fib] at hh ⊢
-    exact hh
-
-/-- The exact rank of apparition at every dyadic level at least eight. -/
-lemma pow_two_dvd_fib_iff (r n : ℕ) :
-    2 ^ (r + 3) ∣ Nat.fib n ↔ 3 * 2 ^ (r + 1) ∣ n := by
-  let T := 3 * 2 ^ (r + 1)
-  obtain ⟨u, hu, hT⟩ := fib_three_two_pow_odd_factor r
-  constructor
-  · intro h
-    let g := Nat.gcd n T
-    have hFg : 2 ^ (r + 3) ∣ Nat.fib g := by
-      rw [show g = Nat.gcd n T from rfl, Nat.fib_gcd]
-      apply Nat.dvd_gcd h
-      change 2 ^ (r + 3) ∣ Nat.fib (3 * 2 ^ (r + 1))
-      rw [hT]
-      exact dvd_mul_right _ _
-    have htwo : 2 ∣ 2 ^ (r + 3) := by
-      refine ⟨2 ^ (r + 2), ?_⟩
-      rw [show r + 3 = r + 2 + 1 by omega, pow_succ]
-      ring
-    have hthree : 3 ∣ g := (two_dvd_fib_iff_three_dvd g).mp (htwo.trans hFg)
-    obtain ⟨c, hgc⟩ := hthree
-    have hc : c ∣ 2 ^ (r + 1) := by
-      apply (Nat.mul_dvd_mul_iff_left (by decide : 0 < 3)).mp
-      rw [← hgc]
-      exact Nat.gcd_dvd_right n T
-    obtain ⟨s, hs, hcs⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hc
-    rw [hcs] at hgc
-    cases s with
-    | zero =>
-      have h8 : 8 ∣ Nat.fib g :=
-        (pow_dvd_pow 2 (show 3 ≤ r + 3 by omega)).trans hFg
-      rw [hgc] at h8
-      norm_num [Nat.fib] at h8
-    | succ s =>
-      obtain ⟨v, hv, hsv⟩ := fib_three_two_pow_odd_factor s
-      have hgv : Nat.fib g = 2 ^ (s + 3) * v := by
-        rw [hgc]
-        exact hsv
-      rw [hgv] at hFg
-      have hle : r + 3 ≤ s + 3 := (pow_two_dvd_pow_two_mul_odd_iff _ _ _ hv).mp hFg
-      have hsr : s = r := by omega
-      have hgT : g = T := by simpa only [hsr] using hgc
-      change T ∣ n
-      rw [← hgT]
-      exact Nat.gcd_dvd_left n T
-  · intro h
-    have hh := Nat.fib_dvd (3 * 2 ^ (r + 1)) n h
-    rw [hT] at hh
-    exact (dvd_mul_right _ _).trans hh
-
 end BalancedFib
 
 /-! Own algebraic ingredient for the proposed dyadic-projective argument.
@@ -1488,34 +1262,6 @@ lemma rowIter_eq_fibRow (a b : ℤ) (n : ℕ) : rowIter a b n = fibRow a b n := 
   | zero => exact (fibRow_zero a b).symm
   | succ n ih => rw [rowIter, ih, fibRow_succ]
 
-lemma wedge_rowIter (a b : ℤ) (n : ℕ) :
-    wedge a b (rowIter a b n) = (Nat.fib n : ℤ) * quadratic a b := by
-  rw [rowIter_eq_fibRow]
-  simp only [wedge, fibRow, quadratic]
-  ring
-
-lemma quadratic_step (a b : ℤ) : quadratic b (a + b) = -quadratic a b := by
-  simp only [quadratic]
-  ring
-
-lemma quadratic_odd_of_primitive (a b : ℤ) (h : Odd a ∨ Odd b) :
-    Odd (quadratic a b) := by
-  simp only [Int.odd_iff] at h ⊢
-  have ha0 : 0 ≤ a % 2 := Int.emod_nonneg a (by decide)
-  have ha2 : a % 2 < 2 := Int.emod_lt_of_pos a (by decide)
-  have hb0 : 0 ≤ b % 2 := Int.emod_nonneg b (by decide)
-  have hb2 : b % 2 < 2 := Int.emod_lt_of_pos b (by decide)
-  interval_cases ha : a % 2 <;> interval_cases hb : b % 2
-  all_goals first | omega |
-    norm_num [quadratic, pow_two, Int.add_emod, Int.sub_emod, Int.mul_emod, ha, hb]
-
-lemma pow_two_dvd_wedge_iff (a b : ℤ) (h : Odd a ∨ Odd b) (k n : ℕ) :
-    (2 : ℤ) ^ k ∣ wedge a b (rowIter a b n) ↔ (2 : ℤ) ^ k ∣ (Nat.fib n : ℤ) := by
-  have hc : IsCoprime ((2 : ℤ) ^ k) (quadratic a b) :=
-    (Int.isCoprime_two_left.mpr (quadratic_odd_of_primitive a b h)).pow_left
-  rw [wedge_rowIter]
-  exact ⟨hc.dvd_of_dvd_mul_right, fun hd => dvd_mul_of_dvd_left hd _⟩
-
 end BalancedFib
 
 namespace BalancedFib
@@ -1523,41 +1269,6 @@ namespace BalancedFib
 def ProjectivelyFixedMod (N a b : ℤ) (n : ℕ) : Prop :=
   ∃ t : ℤ, Odd t ∧ N ∣ (rowIter a b n).1 - t * a ∧
     N ∣ (rowIter a b n).2 - t * b
-
-lemma projectivelyFixedMod_iff_fib_dvd (a b : ℤ) (h : Odd a ∨ Odd b)
-    (k n : ℕ) (hk : 1 ≤ k) :
-    ProjectivelyFixedMod ((2 : ℤ) ^ k) a b n ↔ (2 : ℤ) ^ k ∣ (Nat.fib n : ℤ) := by
-  constructor
-  · rintro ⟨t, ht, ha, hb⟩
-    apply (pow_two_dvd_wedge_iff a b h k n).mp
-    have hh := dvd_sub (dvd_mul_of_dvd_right hb a) (dvd_mul_of_dvd_right ha b)
-    have he : wedge a b (rowIter a b n) =
-        a * ((rowIter a b n).2 - t * b) - b * ((rowIter a b n).1 - t * a) := by
-      unfold wedge
-      ring
-    rw [he]
-    exact hh
-  · intro hd
-    have hdNat : 2 ^ k ∣ Nat.fib n := by exact_mod_cast hd
-    have htwo : 2 ∣ Nat.fib n := by
-      exact (show 2 ^ 1 ∣ 2 ^ k from pow_dvd_pow 2 hk).trans hdNat
-    have hodd : Odd (Nat.fib (n + 1)) := next_odd_of_two_dvd htwo
-    refine ⟨(Nat.fib (n + 1) : ℤ), by exact_mod_cast hodd, ?_, ?_⟩
-    · rw [rowIter_eq_fibRow]
-      have he : (fibRow a b n).1 - (Nat.fib (n + 1) : ℤ) * a =
-          (Nat.fib n : ℤ) * (b - a) := by simp only [fibRow]; ring
-      rw [he]
-      exact dvd_mul_of_dvd_left hd _
-    · rw [rowIter_eq_fibRow]
-      have he : (fibRow a b n).2 - (Nat.fib (n + 1) : ℤ) * b =
-          (Nat.fib n : ℤ) * a := by simp only [fibRow]; ring
-      rw [he]
-      exact dvd_mul_of_dvd_left hd _
-
-lemma projectivelyFixedMod_dyadic_iff (a b : ℤ) (h : Odd a ∨ Odd b) (r n : ℕ) :
-    ProjectivelyFixedMod ((2 : ℤ) ^ (r + 3)) a b n ↔ 3 * 2 ^ (r + 1) ∣ n := by
-  rw [projectivelyFixedMod_iff_fib_dvd a b h (r + 3) n (by omega)]
-  exact_mod_cast pow_two_dvd_fib_iff r n
 
 end BalancedFib
 
@@ -2172,103 +1883,6 @@ namespace BalancedFib
 
 noncomputable def evalConj (p : ℤ × ℤ) : ℝ := (p.1 : ℝ) + (p.2 : ℝ) * Real.goldenConj
 
-lemma evalConj_step (p : ℤ × ℤ) : evalConj (rowStep p) = Real.goldenConj * evalConj p := by
-  simp only [evalConj, rowStep, Int.cast_add]
-  calc
-    _ = (p.1 : ℝ) * Real.goldenConj + (p.2 : ℝ) * (Real.goldenConj + 1) := by ring
-    _ = _ := by rw [← Real.goldenConj_sq]; ring
-
-lemma evalConj_iter (a b : ℤ) (n : ℕ) :
-    evalConj (rowIter a b n) = Real.goldenConj ^ n * evalConj (a, b) := by
-  induction n with
-  | zero => simp only [rowIter, pow_zero, one_mul]
-  | succ n ih => rw [rowIter, evalConj_step, ih, pow_succ]; ring
-
-lemma golden_rectangle_empty (a b : ℤ)
-    (hx : 0 < evalGolden (a, b)) (hx1 : evalGolden (a, b) < 1)
-    (hy : |evalConj (a, b)| < Real.goldenRatio) : False := by
-  have hphi := Real.one_lt_goldenRatio
-  have hphi2 := Real.goldenRatio_lt_two
-  have hconj := Real.goldenRatio_add_goldenConj
-  have hylo := (abs_lt.mp hy).1
-  have hyhi := (abs_lt.mp hy).2
-  simp only [evalGolden, evalConj] at hx hx1 hylo hyhi
-  rw [← Real.one_sub_goldenConj] at hylo hyhi
-  have hb0 : 0 ≤ b := by
-    by_contra hno
-    have hb : (b : ℝ) + 1 ≤ 0 := by
-      have hh : b ≤ -1 := by omega
-      have hhR : (b : ℝ) ≤ -1 := by exact_mod_cast hh
-      linarith
-    have hh := mul_nonpos_of_nonpos_of_nonneg hb
-      (show 0 ≤ 2 * Real.goldenRatio - 1 by linarith)
-    nlinarith
-  have hb1 : b ≤ 1 := by
-    by_contra hno
-    have hb : 0 ≤ (b : ℝ) - 2 := by
-      have hh : 2 ≤ b := by omega
-      have hhR : (2 : ℝ) ≤ b := by exact_mod_cast hh
-      linarith
-    have hh := mul_nonneg hb (show 0 ≤ 2 * Real.goldenRatio - 1 by linarith)
-    nlinarith
-  have hbcase : b = 0 ∨ b = 1 := by omega
-  rcases hbcase with rfl | rfl
-  · norm_num at hx hx1
-    have ha0 : 0 < a := by exact_mod_cast hx
-    have ha1 : a < 1 := by exact_mod_cast hx1
-    omega
-  · norm_num at hx hx1 hylo hyhi
-    have ha0 : (-2 : ℝ) < a := by linarith
-    have ha1 : (a : ℝ) < 0 := by linarith
-    have hza0 : (-2 : ℤ) < a := by exact_mod_cast ha0
-    have hza1 : a < 0 := by exact_mod_cast ha1
-    have ha : a = -1 := by omega
-    rw [ha] at hylo
-    norm_num at hylo
-
-lemma abs_goldenConj_pow (n : ℕ) : |Real.goldenConj ^ n| = 1 / Real.goldenRatio ^ n := by
-  rw [abs_pow, abs_of_neg Real.goldenConj_neg, ← Real.inv_goldenRatio,
-    inv_pow, one_div]
-
-lemma scaled_golden_rectangle_empty (a b : ℤ) (n : ℕ)
-    (hx : 0 < evalGolden (a, b)) (hx1 : evalGolden (a, b) < Real.goldenRatio ^ n)
-    (hy : |evalConj (a, b)| < Real.goldenRatio / Real.goldenRatio ^ n) : False := by
-  obtain ⟨p, hp⟩ := rowIter_surjective n (a, b)
-  change rowIter p.1 p.2 n = (a, b) at hp
-  have hx' : evalGolden (a, b) = Real.goldenRatio ^ n * evalGolden p := by
-    rw [← hp, evalGolden_iter]
-  have hy' : evalConj (a, b) = Real.goldenConj ^ n * evalConj p := by
-    rw [← hp, evalConj_iter]
-  have hpow : 0 < Real.goldenRatio ^ n := pow_pos Real.goldenRatio_pos _
-  have hp0 : 0 < evalGolden p := by rw [hx'] at hx; exact pos_of_mul_pos_right hx hpow.le
-  have hp1 : evalGolden p < 1 := by
-    rw [hx'] at hx1
-    exact (mul_lt_iff_lt_one_right hpow).mp hx1
-  have hpconj : |evalConj p| < Real.goldenRatio := by
-    rw [hy', abs_mul, abs_goldenConj_pow, one_div_mul_eq_div] at hy
-    exact (div_lt_div_iff_of_pos_right hpow).mp hy
-  exact golden_rectangle_empty p.1 p.2 hp0 hp1 hpconj
-
-/-- Exact minimum in a golden-lattice strip. The word/formula bridge is
-still required before this can give the Fibonacci threshold. -/
-lemma golden_strip_minimum (n : ℕ) (W : ℝ)
-    (hlo : 1 / Real.goldenRatio ^ n < W)
-    (hhi : W ≤ Real.goldenRatio / Real.goldenRatio ^ n) :
-    (∃ a b : ℤ, evalGolden (a, b) = Real.goldenRatio ^ n ∧ |evalConj (a, b)| < W) ∧
-      ∀ a b : ℤ, 0 < evalGolden (a, b) → |evalConj (a, b)| < W →
-        Real.goldenRatio ^ n ≤ evalGolden (a, b) := by
-  constructor
-  · refine ⟨(rowIter 1 0 n).1, (rowIter 1 0 n).2, ?_, ?_⟩
-    · simpa only [evalGolden_iter, evalGolden, Int.cast_one, Int.cast_zero, zero_mul,
-        add_zero, mul_one] using evalGolden_iter 1 0 n
-    · change |evalConj (rowIter 1 0 n)| < W
-      rw [evalConj_iter]
-      simpa only [evalConj, Int.cast_one, Int.cast_zero, zero_mul,
-        add_zero, mul_one, abs_goldenConj_pow] using hlo
-  · intro a b hx hy
-    by_contra hno
-    exact scaled_golden_rectangle_empty a b n hx (lt_of_not_ge hno) (hy.trans_le hhi)
-
 end BalancedFib
 
 
@@ -2481,14 +2095,6 @@ def HPlane.mem {ι : Type*} {S : ι → Type*} (H : HPlane ι S) (x : (i : ι) �
 /-- The set of coordinates fixed by a hyperplane `H`. -/
 def HPlane.fixed {ι : Type*} [Fintype ι] {S : ι → Type*} (H : HPlane ι S) : Finset ι :=
   Finset.univ.filter fun i => (H i).isSome
-
-lemma mem_fixed_iff {ι : Type*} [Fintype ι] {S : ι → Type*} {H : HPlane ι S} {i : ι} :
-    i ∈ H.fixed ↔ (H i).isSome := by
-  simp [HPlane.fixed]
-
-lemma notMem_fixed_iff {ι : Type*} [Fintype ι] {S : ι → Type*} {H : HPlane ι S} {i : ι} :
-    i ∉ H.fixed ↔ H i = none := by
-  simp [HPlane.fixed, Option.isSome_iff_ne_none]
 
 /-- Coverage of the slice `{ x | ∀ i ∈ D, x i = z i }` by a family of hyperplanes `A`. -/
 def CoversOn {ι : Type*} {S : ι → Type*} (D : Finset ι) (z : (i : ι) → S i)
@@ -3858,63 +3464,6 @@ lemma exists_nonzero_rectangle_point (b : Module.Basis (Fin 2) ℝ Plane)
   have hle := covolume_bound_of_empty_rectangle b T W hT hW hempty
   linarith
 
-lemma exists_positive_strip_point (b : Module.Basis (Fin 2) ℝ Plane)
-    (W epsilon : ℝ) (hW : 0 < W) (heps : 0 < epsilon)
-    (hvertical : ∀ z ∈ Submodule.span ℤ (Set.range b), z 0 = 0 → z = 0) :
-    ∃ z ∈ Submodule.span ℤ (Set.range b),
-      0 < z 0 ∧ z 0 < |(Matrix.of b).det| / W + epsilon ∧ |z 1| < W := by
-  let T := |(Matrix.of b).det| / W + epsilon
-  have hT : 0 < T := add_pos_of_nonneg_of_pos (div_nonneg (abs_nonneg _) hW.le) heps
-  have harea : |(Matrix.of b).det| < T * W := by
-    dsimp [T]
-    rw [add_mul, div_mul_cancel₀ _ hW.ne']
-    have := mul_pos heps hW
-    linarith
-  obtain ⟨z, hz, hnz, hx, hy⟩ := exists_nonzero_rectangle_point b T W hT hW harea
-  have hx0 : z 0 ≠ 0 := fun h => hnz (hvertical z hz h)
-  rcases lt_or_gt_of_ne hx0 with hneg | hpos
-  · refine ⟨-z, Submodule.neg_mem _ hz, by simpa using neg_pos.mpr hneg, ?_, ?_⟩
-    · change -z 0 < T
-      rw [abs_of_neg hneg] at hx
-      exact hx
-    · simpa using hy
-  · exact ⟨z, hz, hpos, (lt_of_le_of_lt (le_abs_self _) hx), hy⟩
-
-/-- Points in the open error strip cannot have mixed-sign integral
-coefficients. This is the eligibility step for the return rectangle. -/
-lemma nonnegative_coefficients_of_strip (u v : ℝ) (hu : 0 < u) (hv : 0 < v)
-    (l k : ℤ) (hx : 0 < u * (l : ℝ) + (k : ℝ))
-    (hy : |v * (l : ℝ) - (k : ℝ)| < v + 1) :
-    0 ≤ l ∧ 0 ≤ k := by
-  have hylow := (abs_lt.mp hy).1
-  have hyhigh := (abs_lt.mp hy).2
-  have hl : 0 ≤ l := by
-    by_contra hn
-    have hlint : l ≤ -1 := by omega
-    have hlreal : (l : ℝ) ≤ -1 := by exact_mod_cast hlint
-    have hprod : u * (l : ℝ) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hu.le (by linarith)
-    have hkreal : 0 < (k : ℝ) := by linarith
-    have hkint : 1 ≤ k := by
-      have hkpos : (0 : ℤ) < k := by exact_mod_cast hkreal
-      omega
-    have hkreal1 : (1 : ℝ) ≤ k := by exact_mod_cast hkint
-    have hvl := mul_le_mul_of_nonneg_left hlreal hv.le
-    linarith
-  have hk : 0 ≤ k := by
-    by_contra hn
-    have hkint : k ≤ -1 := by omega
-    have hkreal : (k : ℝ) ≤ -1 := by exact_mod_cast hkint
-    have hlpos : 0 < l := by
-      by_contra hnp
-      have hlzero : l = 0 := by omega
-      simp only [hlzero, Int.cast_zero, mul_zero, zero_add] at hx
-      linarith
-    have hlint : 1 ≤ l := by omega
-    have hlreal : (1 : ℝ) ≤ l := by exact_mod_cast hlint
-    have hvl := mul_le_mul_of_nonneg_left hlreal hv.le
-    linarith
-  exact ⟨hl, hk⟩
-
 end BalancedRectangle
 
 
@@ -3940,11 +3489,6 @@ namespace BalancedRepetitionThreshold
 /-- The contiguous factor of length `L` starting at position `i` in an infinite sequence `w`. -/
 def factor {α : Type*} (w : ℕ → α) (i L : ℕ) : List α :=
   (List.range L).map (fun j => w (i + j))
-
-/-- The length of `factor w i L` is `L`. -/
-theorem length_factor {α : Type*} (w : ℕ → α) (i L : ℕ) :
-    (factor w i L).length = L := by
-  simp [factor]
 
 /-- Letter count in `factor w i L` expressed via `Finset.filter` on `Finset.range L`. -/
 theorem count_factor_eq_card_filter {α : Type*} [DecidableEq α]
@@ -3979,21 +3523,6 @@ the counts of `a` in `factor w i L` and `factor w j L` differ by at most `1`. -/
 def IsBalanced {d : ℕ} (w : ℕ → Fin d) : Prop :=
   ∀ (a : Fin d) (L i j : ℕ),
     |((factor w i L).count a : ℤ) - ((factor w j L).count a : ℤ)| ≤ 1
-
-/-- Every prefix of a balanced infinite sequence is a balanced finite word. -/
-theorem isBalancedList_prefix_of_isBalanced {d : ℕ} {w : ℕ → Fin d} (hw : IsBalanced w) (n : ℕ) :
-    IsBalancedList (factor w 0 n) := by
-  intro a L i j hi hj
-  rw [length_factor] at hi hj
-  have hslice : ∀ s, s + L ≤ n → ((factor w 0 n).drop s).take L = factor w s L := by
-    intro s hs
-    apply List.ext_getElem
-    · simp [factor]; omega
-    · intro k hk1 hk2
-      simp only [List.getElem_take, List.getElem_drop, factor, List.getElem_map,
-        List.getElem_range, zero_add]
-  rw [hslice i hi, hslice j hj]
-  exact hw a L i j
 
 /-- A sequence `w : ℕ → Fin d` uses all `d` letters of its alphabet. -/
 def UsesAllLetters {d : ℕ} (w : ℕ → Fin d) : Prop :=
@@ -4690,63 +4219,6 @@ theorem exists_true_in_block {α : ℝ} (hα0 : 0 < α) (hα1 : α < 1) {K i r :
   simp only [Finset.mem_filter, Finset.mem_range] at hk
   exact ⟨k, lt_of_lt_of_le hk.1 hKr, hk.2⟩
 
-/-- Any block of length `K` with `1 ≤ K - ⌊K α⌋ - 1` contains a `false` letter of `sturmian α`. -/
-theorem exists_false_in_block {α : ℝ} (hα0 : 0 < α) (hα1 : α < 1) {K i r : ℕ}
-    (hK : 1 ≤ (K : ℤ) - ⌊(K : ℝ) * α⌋ - 1) (hKr : K ≤ r) :
-    ∃ k < r, sturmian α (i + k) = false := by
-  have hb := (sturmian_interval_countFalse_bounds hα0 hα1 i K).1
-  have hpos : 0 < ((Finset.range K).filter (fun j => sturmian α (i + j) = false)).card := by omega
-  obtain ⟨k, hk⟩ := Finset.card_pos.mp hpos
-  simp only [Finset.mem_filter, Finset.mem_range] at hk
-  exact ⟨k, lt_of_lt_of_le hk.1 hKr, hk.2⟩
-
-/-- Any block of length `K` with `2 ≤ K - ⌊K α⌋ - 1` contains two `false` letters whose
-`countFalse` indices are consecutive (`s` and `s + 1`). -/
-theorem exists_two_consec_false_in_block {α : ℝ} (hα0 : 0 < α) (hα1 : α < 1) {K i r : ℕ}
-    (hK : 2 ≤ (K : ℤ) - ⌊(K : ℝ) * α⌋ - 1) (hKr : K ≤ r) :
-    ∃ k₁ < r, ∃ k₂ < r,
-      sturmian α (i + k₁) = false ∧
-      sturmian α (i + k₂) = false ∧
-      countFalse (sturmian α) (i + k₂) = countFalse (sturmian α) (i + k₁) + 1 := by
-  have hb := (sturmian_interval_countFalse_bounds hα0 hα1 i K).1
-  have hint := countFalse_interval (sturmian α) i K
-  set s := countFalse (sturmian α) i
-  have hge2 : s + 2 ≤ countFalse (sturmian α) (i + K) := by omega
-  -- Helper: for any target t with s ≤ t < countFalse u (i + K), find k < K with u (i + k) = false
-  -- and countFalse u (i + k) = t.
-  have hfind : ∀ t : ℕ, s ≤ t → t < countFalse (sturmian α) (i + K) →
-      ∃ k < K, sturmian α (i + k) = false ∧ countFalse (sturmian α) (i + k) = t := by
-    intro t ht1 ht2
-    classical
-    have hex : ∃ m : ℕ, t < countFalse (sturmian α) (i + m) := ⟨K, ht2⟩
-    let m := Nat.find hex
-    have hm_spec : t < countFalse (sturmian α) (i + m) := Nat.find_spec hex
-    have hm_le : m ≤ K := Nat.find_min' hex ht2
-    have hm_pos : 0 < m := by
-      by_contra h0
-      have hm0 : m = 0 := by omega
-      rw [hm0, add_zero] at hm_spec
-      omega
-    let k := m - 1
-    have hk_lt : k < m := by omega
-    have hk_le : countFalse (sturmian α) (i + k) ≤ t := by
-      have := Nat.find_min hex hk_lt
-      omega
-    have hstep : countFalse (sturmian α) (i + m) = countFalse (sturmian α) (i + k) +
-        (if sturmian α (i + k) = false then 1 else 0) := by
-      have heq : i + m = i + k + 1 := by omega
-      rw [heq, countFalse_succ]
-    refine ⟨k, by omega, ?_, ?_⟩
-    · by_contra hne
-      simp [hne] at hstep
-      omega
-    · by_cases hf : sturmian α (i + k) = false
-      · simp [hf] at hstep; omega
-      · simp [hf] at hstep; omega
-  obtain ⟨k₁, hk1, hf1, hc1⟩ := hfind s (le_refl s) (by omega)
-  obtain ⟨k₂, hk2, hf2, hc2⟩ := hfind (s + 1) (by omega) (by omega)
-  exact ⟨k₁, lt_of_lt_of_le hk1 hKr, k₂, lt_of_lt_of_le hk2 hKr, hf1, hf2, by omega⟩
-
 /-- When `α ≤ |p α - m| ≤ 1/2` and `1 ≤ K α`, every match run of `sturmian α` at period `p` has
 length strictly less than `K`. -/
 theorem sturmian_run_lt_of_large_dist {α : ℝ} (hα0 : 0 < α) (hα2 : α < 1 / 2)
@@ -5145,58 +4617,6 @@ end BalancedRepetitionThreshold
 
 
 namespace BalancedReturn
-
-/-- The structural conclusion for every periodically coloured mechanical word
-below the8/3 budget: either equal periods, or one of two explicit golden
-lattices. This theorem does not assert the missing Hubert representation. -/
-lemma small_colored_lattice_structure {A : Type*} (P Q d e δ : ℕ)
-    (hP : 0 < P) (hQ : 0 < Q) (hd : 1 ≤ d) (he : 1 ≤ e)
-    (hδ : 1 ≤ δ) (hde : d + e ≤ 2 * δ)
-    (hPB : P = 2 ^ (d - 1) ∨ 4 * P ≤ 3 * 2 ^ (d - 1))
-    (hQB : Q = 2 ^ (e - 1) ∨ 4 * Q ≤ 3 * 2 ^ (e - 1))
-    (theta x : ℝ) (hirr : Irrational theta) (htheta : theta < 1)
-    (zero one : ℤ → A) (hz : Function.Periodic zero (P : ℤ))
-    (ho : Function.Periodic one (Q : ℤ))
-    (hE : asymptoticExponent (color theta x zero one) <
-      ENNReal.ofReal (1 + ((8 : ℝ) / 3) / ((2 : ℝ) ^ (δ - 1)) ^ 2)) :
-    P = Q ∨ ∃ s : ℕ, 0 < s ∧ (Q = P * 4 ^ s ∨ P = Q * 4 ^ s) ∧
-      ∃ S : ℝ, S ≠ 0 ∧ ∃ v : Bool, ∃ n : ℕ, (s = 1 → v = false) ∧
-        ∀ z : ℝ, (z ∈ BalancedFib.frequencyLattice theta ↔
-          Real.goldenRatio ^ n * (S * z) ∈
-            BalancedFib.representativeLattice ((4 : ℤ) ^ s) v) := by
-  obtain ⟨hp, hq, hde', hgold⟩ := small_colored_forces_maximal_periods P Q d e δ
-    hP hQ hd he hδ hde hPB hQB theta x hirr htheta zero one hz ho hE
-  rcases BalancedPeriodGap.maximal_alphabet_period_ratio P Q d e δ hd he hde' hp hq with
-    heq | ⟨s, hs, hratio⟩
-  · exact Or.inl heq
-  right
-  refine ⟨s, hs, hratio, ?_⟩
-  have ht : theta ≠ 1 := by simpa using hirr.ne_int 1
-  have hrealP : (P : ℝ) ≠ 0 := by positivity
-  have hrealQ : (Q : ℝ) ≠ 0 := by positivity
-  have hrealJ : (↑((4 : ℤ) ^ s) : ℝ) ≠ 0 := by positivity
-  apply BalancedFib.golden_dyadic_ratio_lattice_forms theta ht s hs
-  rcases hratio with hratio | hratio
-  · left
-    have hQR : (Q : ℝ) = (P : ℝ) * (↑((4 : ℤ) ^ s) : ℝ) := by
-      exact_mod_cast hratio
-    have htrans : transformedSlope (P : ℝ) (Q : ℝ) theta =
-        theta / ((↑((4 : ℤ) ^ s) : ℝ) * (1 - theta)) := by
-      unfold transformedSlope
-      rw [hQR]
-      field_simp [hrealP, hrealJ, sub_ne_zero.mpr ht.symm] <;> ring
-    rw [← htrans]
-    exact hgold
-  · right
-    have hPR : (P : ℝ) = (Q : ℝ) * (↑((4 : ℤ) ^ s) : ℝ) := by
-      exact_mod_cast hratio
-    have htrans : transformedSlope (P : ℝ) (Q : ℝ) theta =
-        (↑((4 : ℤ) ^ s) : ℝ) * theta / (1 - theta) := by
-      unfold transformedSlope
-      rw [hPR]
-      field_simp [hrealQ, sub_ne_zero.mpr ht.symm] <;> ring
-    rw [← htrans]
-    exact hgold
 
 end BalancedReturn
 
@@ -6089,78 +5509,8 @@ end BalancedKronecker
 namespace BalancedFrequency
 variable {A : Type*} [DecidableEq A]
 
-/-- Distinct irrational mechanical letter tails cannot have frequencies
-which, together with1, are rationally independent. This is the first
-necessary joint condition in the Graham/Hubert classification. -/
-lemma distinct_irrational_letter_frequencies_dependent
-    (w : ℕ → A) (a b : A) (hab : a ≠ b) (alpha beta : ℝ)
-    (ha : 0 < alpha) (ha1 : alpha < 1) (hb : 0 < beta) (hb1 : beta < 1)
-    (hia : Irrational alpha) (hib : Irrational beta)
-    (hca : ∀ i n, |(count w a i n : ℝ) - (n : ℝ) * alpha| ≤ 1)
-    (hcb : ∀ i n, |(count w b i n : ℝ) - (n : ℝ) * beta| ≤ 1) :
-    ¬ LinearIndependent ℚ (Fin.cons 1 ![alpha, beta]) := by
-  intro hli
-  obtain ⟨x, Na, hA⟩ := balanced_irrational_letter_mechanical_tail w a alpha hia hca
-  obtain ⟨y, Nb, hB⟩ := balanced_irrational_letter_mechanical_tail w b beta hib hcb
-  obtain ⟨n, hn, hJA, hJB⟩ := BalancedKronecker.independent_mechanical_tails_intersect
-    alpha beta x y ha ha1 hb hb1 hli (max Na Nb)
-  have hIA := hA n ((le_max_left Na Nb).trans hn)
-  have hIB := hB n ((le_max_right Na Nb).trans hn)
-  rw [hJA] at hIA
-  rw [hJB] at hIB
-  have hwa : w n = a := by by_contra h; simp [h] at hIA
-  have hwb : w n = b := by by_contra h; simp [h] at hIB
-  exact hab (hwa.symm.trans hwb)
-
 end BalancedFrequency
 namespace BalancedRectangle
-
-lemma nonnegative_coefficients_of_closed_horizontal_strip
-    (u v : ℝ) (hu : 0 < u) (hv : 0 < v) (l k : ℤ)
-    (hx : 0 ≤ u * (l : ℝ) + (k : ℝ))
-    (hy : |v * (l : ℝ) - (k : ℝ)| < v + 1) : 0 ≤ l ∧ 0 ≤ k := by
-  have hylow := (abs_lt.mp hy).1
-  have hyhigh := (abs_lt.mp hy).2
-  have hl : 0 ≤ l := by
-    by_contra hn
-    have hlint : l ≤ -1 := by omega
-    have hlreal : (l : ℝ) ≤ -1 := by exact_mod_cast hlint
-    have hprod : u * (l : ℝ) < 0 := mul_neg_of_pos_of_neg hu (by linarith)
-    have hkreal : 0 < (k : ℝ) := by linarith
-    have hkpos : (0 : ℤ) < k := by exact_mod_cast hkreal
-    have hkint : 1 ≤ k := by omega
-    have hkreal1 : (1 : ℝ) ≤ k := by exact_mod_cast hkint
-    have hvl := mul_le_mul_of_nonneg_left hlreal hv.le
-    linarith
-  have hk : 0 ≤ k := by
-    by_contra hn
-    have hkint : k ≤ -1 := by omega
-    have hkreal : (k : ℝ) ≤ -1 := by exact_mod_cast hkint
-    have hlpos : 0 < l := by
-      by_contra hnp
-      have hlzero : l = 0 := by omega
-      simp only [hlzero, Int.cast_zero, mul_zero, zero_add] at hx
-      linarith
-    have hlint : 1 ≤ l := by omega
-    have hlreal : (1 : ℝ) ≤ l := by exact_mod_cast hlint
-    have hvl := mul_le_mul_of_nonneg_left hlreal hv.le
-    linarith
-  exact ⟨hl, hk⟩
-
-lemma coefficients_zero_of_vertical_in_strip
-    (u v : ℝ) (hu : 0 < u) (hv : 0 < v) (l k : ℤ)
-    (hx : u * (l : ℝ) + (k : ℝ) = 0)
-    (hy : |v * (l : ℝ) - (k : ℝ)| < v + 1) : l = 0 ∧ k = 0 := by
-  have hnonneg := nonnegative_coefficients_of_closed_horizontal_strip u v hu hv l k hx.ge hy
-  have hlreal : (0 : ℝ) ≤ l := by exact_mod_cast hnonneg.1
-  have hkreal : (0 : ℝ) ≤ k := by exact_mod_cast hnonneg.2
-  have hprod : u * (l : ℝ) = 0 := by nlinarith
-  have hl : l = 0 := by
-    have hr : (l : ℝ) = 0 := (mul_eq_zero.mp hprod).resolve_left hu.ne'
-    exact_mod_cast hr
-  refine ⟨hl, ?_⟩
-  rw [hl, Int.cast_zero, mul_zero, zero_add] at hx
-  exact_mod_cast hx
 
 lemma exists_positive_strip_point_of_no_vertical_in_strip
     (b : Module.Basis (Fin 2) ℝ Plane) (W epsilon : ℝ) (hW : 0 < W) (heps : 0 < epsilon)
@@ -6327,22 +5677,6 @@ lemma periodic_indicator_incompatible_with_irrational_mechanical
     simp only [hn, ↓reduceIte] at hh
     omega
   exact hab ((hpa k).symm.trans hwb)
-
-/-- Own formal version of Graham1973 Fact2 for balanced letter tails.
-A positive rational-frequency letter cannot coexist with an irrational one. -/
-lemma rational_irrational_letters_incompatible
-    (w : ℕ → A) (hw : OneBalanced w) (a b : A) (hab : a ≠ b)
-    (alpha beta : ℝ) (p : ℤ) (q : ℕ) (hq : 0 < q)
-    (ha : 0 < alpha) (hbeta : 0 < beta) (hbeta1 : beta < 1)
-    (hbI : Irrational beta) (hqa : (q : ℝ) * alpha = p)
-    (hca : ∀ i n, |(count w a i n : ℝ) - (n : ℝ) * alpha| ≤ 1)
-    (hcb : ∀ i n, |(count w b i n : ℝ) - (n : ℝ) * beta| ≤ 1) : False := by
-  obtain ⟨P, hP⟩ := balanced_rational_letter_periodic_tail w hw a alpha p q hq hqa hca
-  obtain ⟨x, M, hM⟩ := balanced_irrational_letter_mechanical_tail w b beta hbI hcb
-  obtain ⟨r, hr, hra⟩ := positive_frequency_occurs_after w a alpha ha hca (max P M)
-  exact periodic_indicator_incompatible_with_irrational_mechanical w a b hab
-    beta x hbeta hbeta1 hbI q P M r hq hP hM
-    ((le_max_left P M).trans hr) ((le_max_right P M).trans hr) hra
 
 end BalancedFrequency
 
@@ -8340,8 +7674,6 @@ lemma TailEquivalent.trans {x y z : ℝ} (hxy : TailEquivalent x y) (hyz : TailE
     _ = tail y (k + m) := by rw [Nat.add_comm m k]
     _ = tail (tail y k) m := tail_add y k m
     _ = tail z (l + m) := by rw [hkl, tail_add]
-
-lemma tailEquivalent_tail (x : ℝ) (n : ℕ) : TailEquivalent x (tail x n) := ⟨n, 0, rfl⟩
 
 lemma tailEquivalent_add_int (x : ℝ) (z : ℤ) : TailEquivalent x (x + z) := by
   refine ⟨1, 1, ?_⟩

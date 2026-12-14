@@ -1,5 +1,11 @@
 import OMAStatements.S_oeis_a183984
 
+private abbrev uf {α : Type*} [Fintype α] (p : α → Prop) [DecidablePred p] : Finset α :=
+  Finset.univ.filter p
+private lemma mf {α : Type*} {p : α → Prop} [DecidablePred p] {s : Finset α} {a : α} :
+    a ∈ s.filter p ↔ a ∈ s ∧ p a := Finset.mem_filter
+private lemma mu {α : Type*} [Fintype α] (a : α) : a ∈ (Finset.univ : Finset α) := Finset.mem_univ a
+
 -- Problem: OEIS-A183984: 1/4 the number of (n+1) X 8 binary arrays with all 2 X 2 subblock sums the same.
 -- Credit: @ceejcake
 -- Proof via exact partition by constant 2x2 subblock sum s in {0, 1, 2, 3, 4}.
@@ -24,7 +30,7 @@ private lemma toNat_not (b : Bool) : (!b).toNat = 1 - b.toNat := by cases b <;> 
 
 -- Helper: Finset of arrays with constant sum s
 private noncomputable def S (n m s : ℕ) : Finset (Fin (n + 1) → Fin (m + 1) → Bool) :=
-  Finset.univ.filter (hasConstSum s)
+  uf (hasConstSum s)
 
 -- Helper: every valid array has s ∈ {0,1,2,3,4}
 private lemma subblockSum_le_four {n m : ℕ} (A : Fin (n + 1) → Fin (m + 1) → Bool)
@@ -37,20 +43,21 @@ private lemma subblockSum_le_four {n m : ℕ} (A : Fin (n + 1) → Fin (m + 1) �
   omega
 
 -- 1. |S 0| = 1 and |S 4| = 1
-private lemma card_S_zero {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
-    (S n m 0).card = 1 := by
-  have hset : S n m 0 = {fun _ _ => false} := by
+private lemma card_S_const {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) (b : Bool) :
+    (S n m (if b then 4 else 0)).card = 1 := by
+  have hset : S n m (if b then 4 else 0) = {fun _ _ => b} := by
     ext A
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [S, mf, mu, true_and, Finset.mem_singleton]
     constructor
     · intro hA
       ext r c
       have hsub : ∀ (i : Fin n) (j : Fin m),
-          A i.castSucc j.castSucc = false ∧ A i.castSucc j.succ = false ∧
-          A i.succ j.castSucc = false ∧ A i.succ j.succ = false := by
+          A i.castSucc j.castSucc = b ∧ A i.castSucc j.succ = b ∧
+          A i.succ j.castSucc = b ∧ A i.succ j.succ = b := by
         intro i j
         have hs := hA i j
         unfold subblockSum at hs
+        cases b <;> simp only [if_true, if_false, Bool.false_eq_true] at hs <;>
         cases h1 : A i.castSucc j.castSucc <;> cases h2 : A i.castSucc j.succ <;>
         cases h3 : A i.succ j.castSucc <;> cases h4 : A i.succ j.succ <;>
         simp_all
@@ -70,50 +77,22 @@ private lemma card_S_zero {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
           have hce : (⟨m - 1, by omega⟩ : Fin m).succ = c := by ext; simp; omega
           have h := (hsub ⟨n - 1, by omega⟩ ⟨m - 1, by omega⟩).2.2.2
           rw [hre, hce] at h; exact h
-    · rintro rfl i j; simp [subblockSum]
+    · rintro rfl i j; cases b <;> simp [subblockSum]
   rw [hset, Finset.card_singleton]
 
+private lemma card_S_zero {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
+    (S n m 0).card = 1 :=
+  card_S_const hn hm false
+
 private lemma card_S_four {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
-    (S n m 4).card = 1 := by
-  have hset : S n m 4 = {fun _ _ => true} := by
-    ext A
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    constructor
-    · intro hA
-      ext r c
-      have hsub : ∀ (i : Fin n) (j : Fin m),
-          A i.castSucc j.castSucc = true ∧ A i.castSucc j.succ = true ∧
-          A i.succ j.castSucc = true ∧ A i.succ j.succ = true := by
-        intro i j
-        have hs := hA i j
-        unfold subblockSum at hs
-        cases h1 : A i.castSucc j.castSucc <;> cases h2 : A i.castSucc j.succ <;>
-        cases h3 : A i.succ j.castSucc <;> cases h4 : A i.succ j.succ <;>
-        simp_all
-      by_cases hr : r.val < n
-      · by_cases hc : c.val < m
-        · exact (hsub ⟨r.val, hr⟩ ⟨c.val, hc⟩).1
-        · have hc' : c.val = m := by omega
-          have h := (hsub ⟨r.val, hr⟩ ⟨m - 1, by omega⟩).2.1
-          have hce : (⟨m - 1, by omega⟩ : Fin m).succ = c := by ext; simp; omega
-          rw [hce] at h; exact h
-      · have hr' : r.val = n := by omega
-        have hre : (⟨n - 1, by omega⟩ : Fin n).succ = r := by ext; simp; omega
-        by_cases hc : c.val < m
-        · have h := (hsub ⟨n - 1, by omega⟩ ⟨c.val, hc⟩).2.2.1
-          rw [hre] at h; exact h
-        · have hc' : c.val = m := by omega
-          have hce : (⟨m - 1, by omega⟩ : Fin m).succ = c := by ext; simp; omega
-          have h := (hsub ⟨n - 1, by omega⟩ ⟨m - 1, by omega⟩).2.2.2
-          rw [hre, hce] at h; exact h
-    · rintro rfl i j; simp [subblockSum]
-  rw [hset, Finset.card_singleton]
+    (S n m 4).card = 1 :=
+  card_S_const hn hm true
 
 -- 2. |S 3| = |S 1| via complementation
 private lemma card_S_three {n m : ℕ} : (S n m 3).card = (S n m 1).card := by
   refine Finset.card_bij (fun A _ => fun r c => !(A r c)) ?_ ?_ ?_
   · intro A hA
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hA ⊢
+    simp only [S, mf, mu, true_and] at hA ⊢
     intro i j
     have hs := hA i j
     unfold subblockSum at hs ⊢
@@ -126,7 +105,7 @@ private lemma card_S_three {n m : ℕ} : (S n m 3).card = (S n m 1).card := by
     cases hA : A r c <;> cases hB : B r c <;> simp_all
   · intro B hB
     refine ⟨fun r c => !(B r c), ?_, ?_⟩
-    · simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at hB ⊢
+    · simp only [S, mf, mu, true_and] at hB ⊢
       intro i j
       have hs := hB i j
       unfold subblockSum at hs ⊢
@@ -141,6 +120,9 @@ private def rowAlt {n m : ℕ} (A : Fin (n + 1) → Fin (m + 1) → Bool) : Prop
 
 private def colAlt {n m : ℕ} (A : Fin (n + 1) → Fin (m + 1) → Bool) : Prop :=
   ∀ (i : Fin n) (c : Fin (m + 1)), A i.succ c = !(A i.castSucc c)
+
+private noncomputable abbrev RA (n m : ℕ) := uf (rowAlt (n := n) (m := m))
+private noncomputable abbrev CA (n m : ℕ) := uf (colAlt (n := n) (m := m))
 
 private lemma S2_iff {n m : ℕ} (A : Fin (n + 1) → Fin (m + 1) → Bool) :
     hasConstSum 2 A ↔ rowAlt A ∨ colAlt A := by
@@ -257,20 +239,20 @@ private lemma S2_iff {n m : ℕ} (A : Fin (n + 1) → Fin (m + 1) → Bool) :
       cases A i.castSucc j.castSucc <;> cases A i.castSucc j.succ <;> decide
 
 private lemma card_rowAlt {n m : ℕ} :
-    (Finset.univ.filter (rowAlt (n := n) (m := m))).card = 2 ^ (n + 1) := by
-  have hbij : (Finset.univ.filter (rowAlt (n := n) (m := m))).card =
+    (RA n m).card = 2 ^ (n + 1) := by
+  have hbij : (RA n m).card =
       Fintype.card (Fin (n + 1) → Bool) := by
     rw [← Finset.card_univ]
-    refine Finset.card_bij (fun A _ r => A r 0) (fun _ _ => Finset.mem_univ _) ?_ ?_
+    refine Finset.card_bij (fun A _ r => A r 0) (fun _ _ => mu _) ?_ ?_
     · intro A hA B hB h
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hA hB
+      simp only [mf, mu, true_and] at hA hB
       ext r c
       induction c using Fin.induction with
       | zero => exact congr_fun h r
       | succ j ih => rw [hA r j, hB r j, ih]
     · intro f _
       refine ⟨fun r c => xor (f r) (decide (c.val % 2 = 1)), ?_, ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      · simp only [mf, mu, true_and]
         intro r j
         simp only [Fin.val_succ, Fin.val_castSucc]
         have : (j.val + 1) % 2 = 1 ↔ ¬ (j.val % 2 = 1) := by omega
@@ -279,36 +261,28 @@ private lemma card_rowAlt {n m : ℕ} :
   rw [hbij, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
 
 private lemma card_colAlt {n m : ℕ} :
-    (Finset.univ.filter (colAlt (n := n) (m := m))).card = 2 ^ (m + 1) := by
-  have hbij : (Finset.univ.filter (colAlt (n := n) (m := m))).card =
-      Fintype.card (Fin (m + 1) → Bool) := by
-    rw [← Finset.card_univ]
-    refine Finset.card_bij (fun A _ c => A 0 c) (fun _ _ => Finset.mem_univ _) ?_ ?_
-    · intro A hA B hB h
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hA hB
-      ext r c
-      induction r using Fin.induction with
-      | zero => exact congr_fun h c
-      | succ i ih => rw [hA i c, hB i c, ih]
-    · intro g _
-      refine ⟨fun r c => xor (g c) (decide (r.val % 2 = 1)), ?_, ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        intro i c
-        simp only [Fin.val_succ, Fin.val_castSucc]
-        have : (i.val + 1) % 2 = 1 ↔ ¬ (i.val % 2 = 1) := by omega
-        cases g c <;> by_cases hi : i.val % 2 = 1 <;> simp_all
-      · ext c; simp
-  rw [hbij, Fintype.card_fun, Fintype.card_bool, Fintype.card_fin]
+    (CA n m).card = 2 ^ (m + 1) := by
+  have heq : (CA n m).card = (RA m n).card := by
+    refine Finset.card_bij (fun A _ => fun c r => A r c) ?_ ?_ ?_
+    · intro A hA
+      simp only [mf, mu, true_and] at hA ⊢
+      exact fun r j => hA j r
+    · intro A _ B _ h; ext r c; exact congr_fun (congr_fun h c) r
+    · intro B hB
+      refine ⟨fun c r => B r c, ?_, by ext r c; rfl⟩
+      simp only [mf, mu, true_and] at hB ⊢
+      exact fun i c => hB c i
+  rw [heq, card_rowAlt]
 
 private lemma card_rowAlt_inter_colAlt {n m : ℕ} :
-    (Finset.univ.filter (rowAlt (n := n) (m := m)) ∩
-      Finset.univ.filter (colAlt (n := n) (m := m))).card = 2 := by
-  have hbij : (Finset.univ.filter (rowAlt (n := n) (m := m)) ∩
-      Finset.univ.filter (colAlt (n := n) (m := m))).card = Fintype.card Bool := by
+    (RA n m ∩
+      CA n m).card = 2 := by
+  have hbij : (RA n m ∩
+      CA n m).card = Fintype.card Bool := by
     rw [← Finset.card_univ]
-    refine Finset.card_bij (fun A _ => A 0 0) (fun _ _ => Finset.mem_univ _) ?_ ?_
+    refine Finset.card_bij (fun A _ => A 0 0) (fun _ _ => mu _) ?_ ?_
     · intro A hA B hB h
-      simp only [Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and] at hA hB
+      simp only [Finset.mem_inter, mf, mu, true_and] at hA hB
       ext r c
       induction r using Fin.induction with
       | zero =>
@@ -318,7 +292,7 @@ private lemma card_rowAlt_inter_colAlt {n m : ℕ} :
       | succ i ih => rw [hA.2 i c, hB.2 i c, ih]
     · intro b _
       refine ⟨fun r c => xor b (decide ((r.val + c.val) % 2 = 1)), ?_, ?_⟩
-      · simp only [Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and]
+      · simp only [Finset.mem_inter, mf, mu, true_and]
         constructor
         · intro r j
           simp only [Fin.val_succ, Fin.val_castSucc]
@@ -333,15 +307,15 @@ private lemma card_rowAlt_inter_colAlt {n m : ℕ} :
 
 private lemma card_S_two {n m : ℕ} :
     (S n m 2).card = 2 ^ (n + 1) + 2 ^ (m + 1) - 2 := by
-  have hunion : S n m 2 = Finset.univ.filter (rowAlt (n := n) (m := m)) ∪
-      Finset.univ.filter (colAlt (n := n) (m := m)) := by
+  have hunion : S n m 2 = RA n m ∪
+      CA n m := by
     ext A
-    simp only [S, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [S, Finset.mem_union, mf, mu, true_and]
     exact S2_iff A
   rw [hunion]
   have hcu := Finset.card_union_add_card_inter
-    (Finset.univ.filter (rowAlt (n := n) (m := m)))
-    (Finset.univ.filter (colAlt (n := n) (m := m)))
+    (RA n m)
+    (CA n m)
   rw [card_rowAlt, card_colAlt, card_rowAlt_inter_colAlt] at hcu
   omega
 
@@ -619,11 +593,11 @@ private lemma S1_exists_zero_row_or_col {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m
         rw [this] at ht0; rw [ht0] at hff; cases hff.2
       by_cases hlt : c0.val < j1.val
       · -- Find the largest t < j1.val with A r0 ⟨t, _⟩ = true (exists since c0 works)
-        let S_t := Finset.univ.filter (fun c : Fin (m + 1) => c.val < j1.val ∧ A r0 c = true)
+        let S_t := uf (fun c : Fin (m + 1) => c.val < j1.val ∧ A r0 c = true)
         have hneS : S_t.Nonempty := ⟨c0, by simp [S_t, hlt, ht0]⟩
         let c_t := S_t.max' hneS
         have hct_mem : c_t ∈ S_t := Finset.max'_mem S_t hneS
-        simp only [S_t, Finset.mem_filter, Finset.mem_univ, true_and] at hct_mem
+        simp only [S_t, mf, mu, true_and] at hct_mem
         have hct_max : ∀ c : Fin (m + 1), c.val < j1.val → A r0 c = true → c ≤ c_t :=
           fun c h1 h2 => Finset.le_max' S_t c (by simp [S_t, h1, h2])
         refine ⟨⟨c_t.val + 1, by omega⟩, c_t, ⟨c_t.val + 2, by omega⟩, hct_mem.2, ?_, ?_, Or.inl ⟨rfl, rfl⟩⟩
@@ -642,11 +616,11 @@ private lemma S1_exists_zero_row_or_col {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m
                 have : c_t.val + 2 ≤ c_t.val := hle
                 omega
       · -- c0.val > j1.val + 1: find the smallest t > j1.val + 1 with A r0 ⟨t, _⟩ = true
-        let S_t := Finset.univ.filter (fun c : Fin (m + 1) => j1.val + 1 < c.val ∧ A r0 c = true)
+        let S_t := uf (fun c : Fin (m + 1) => j1.val + 1 < c.val ∧ A r0 c = true)
         have hneS : S_t.Nonempty := ⟨c0, by simp [S_t, ht0]; omega⟩
         let c_t := S_t.min' hneS
         have hct_mem : c_t ∈ S_t := Finset.min'_mem S_t hneS
-        simp only [S_t, Finset.mem_filter, Finset.mem_univ, true_and] at hct_mem
+        simp only [S_t, mf, mu, true_and] at hct_mem
         have hct_min : ∀ c : Fin (m + 1), j1.val + 1 < c.val → A r0 c = true → c_t ≤ c :=
           fun c h1 h2 => Finset.min'_le S_t c (by simp [S_t, h1, h2])
         refine ⟨⟨c_t.val - 1, by omega⟩, c_t, ⟨c_t.val - 2, by omega⟩, hct_mem.2, ?_, ?_, Or.inr ⟨by simp; omega, by simp; omega⟩⟩
@@ -814,15 +788,15 @@ private lemma S1_iff {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m)
 
 -- Count rowStripe p: bijection with ({r : Fin (n+1) // r.val % 2 = p} → Bool)
 private lemma card_rowStripe {n m : ℕ} (p : ℕ) (_hp : p < 2) :
-    (Finset.univ.filter (rowStripe (n := n) (m := m) p)).card =
-      2 ^ (Finset.univ.filter (fun r : Fin (n + 1) => r.val % 2 = p)).card := by
-  let R := Finset.univ.filter (fun r : Fin (n + 1) => r.val % 2 = p)
-  have hbij : (Finset.univ.filter (rowStripe (n := n) (m := m) p)).card =
+    (uf (rowStripe (n := n) (m := m) p)).card =
+      2 ^ (uf (fun r : Fin (n + 1) => r.val % 2 = p)).card := by
+  let R := uf (fun r : Fin (n + 1) => r.val % 2 = p)
+  have hbij : (uf (rowStripe (n := n) (m := m) p)).card =
       Fintype.card ({r : Fin (n + 1) // r ∈ R} → Bool) := by
     rw [← Finset.card_univ]
-    refine Finset.card_bij (fun A _ r => A r.1 0) (fun _ _ => Finset.mem_univ _) ?_ ?_
+    refine Finset.card_bij (fun A _ r => A r.1 0) (fun _ _ => mu _) ?_ ?_
     · intro A hA B hB h
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hA hB
+      simp only [mf, mu, true_and] at hA hB
       ext r c
       by_cases hr : r.val % 2 = p
       · induction c using Fin.induction with
@@ -831,7 +805,7 @@ private lemma card_rowStripe {n m : ℕ} (p : ℕ) (_hp : p < 2) :
       · rw [hA.1 r c hr, hB.1 r c hr]
     · intro f _
       refine ⟨fun r c => if hr : r.val % 2 = p then xor (f ⟨r, by simp [R, hr]⟩) (decide (c.val % 2 = 1)) else false, ?_, ?_⟩
-      · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+      · simp only [mf, mu, true_and]
         refine ⟨fun r c hr => by simp [hr], fun r j hr => ?_⟩
         simp only [hr, ↓reduceDIte, Fin.val_succ, Fin.val_castSucc]
         have : (j.val + 1) % 2 = 1 ↔ ¬ (j.val % 2 = 1) := by omega
@@ -842,38 +816,38 @@ private lemma card_rowStripe {n m : ℕ} (p : ℕ) (_hp : p < 2) :
   rw [hbij, Fintype.card_fun, Fintype.card_bool, Fintype.card_coe]
 
 private lemma card_colStripe {n m : ℕ} (p : ℕ) (hp : p < 2) :
-    (Finset.univ.filter (colStripe (n := n) (m := m) p)).card =
-      2 ^ (Finset.univ.filter (fun c : Fin (m + 1) => c.val % 2 = p)).card := by
-  have heq : (Finset.univ.filter (colStripe (n := n) (m := m) p)).card =
-      (Finset.univ.filter (rowStripe (n := m) (m := n) p)).card := by
+    (uf (colStripe (n := n) (m := m) p)).card =
+      2 ^ (uf (fun c : Fin (m + 1) => c.val % 2 = p)).card := by
+  have heq : (uf (colStripe (n := n) (m := m) p)).card =
+      (uf (rowStripe (n := m) (m := n) p)).card := by
     refine Finset.card_bij (fun A _ => transpose A) ?_ ?_ ?_
     · intro A hA
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hA ⊢
+      simp only [mf, mu, true_and] at hA ⊢
       exact ⟨fun c r h => hA.1 r c h, fun c i h => hA.2 i c h⟩
     · intro A _ B _ h; ext r c; exact congr_fun (congr_fun h c) r
     · intro B hB
       refine ⟨transpose B, ?_, by ext r c; rfl⟩
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hB ⊢
+      simp only [mf, mu, true_and] at hB ⊢
       exact ⟨fun r c h => hB.1 c r h, fun i c h => hB.2 c i h⟩
   rw [heq, card_rowStripe p hp]
 
 private lemma card_mod2_eq {k : ℕ} :
-    (Finset.univ.filter (fun r : Fin (k + 1) => r.val % 2 = 0)).card = (k + 2) / 2 ∧
-    (Finset.univ.filter (fun r : Fin (k + 1) => r.val % 2 = 1)).card = (k + 1) / 2 := by
+    (uf (fun r : Fin (k + 1) => r.val % 2 = 0)).card = (k + 2) / 2 ∧
+    (uf (fun r : Fin (k + 1) => r.val % 2 = 1)).card = (k + 1) / 2 := by
   induction k with
   | zero => decide
   | succ k ih =>
-    have hsplit : ∀ p : ℕ, (Finset.univ.filter (fun r : Fin (k + 2) => r.val % 2 = p)).card =
-        (Finset.univ.filter (fun r : Fin (k + 1) => r.val % 2 = p)).card +
+    have hsplit : ∀ p : ℕ, (uf (fun r : Fin (k + 2) => r.val % 2 = p)).card =
+        (uf (fun r : Fin (k + 1) => r.val % 2 = p)).card +
         (if (k + 1) % 2 = p then 1 else 0) := by
       intro p
-      have hcard : (Finset.univ.filter (fun r : Fin (k + 2) => r.val % 2 = p)).card =
-          ((Finset.univ.filter (fun r : Fin (k + 1) => r.val % 2 = p)).map
+      have hcard : (uf (fun r : Fin (k + 2) => r.val % 2 = p)).card =
+          ((uf (fun r : Fin (k + 1) => r.val % 2 = p)).map
             ⟨Fin.castSucc, Fin.castSucc_injective _⟩ ∪
           (if (k + 1) % 2 = p then {Fin.last (k + 1)} else ∅)).card := by
         congr 1
         ext r
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union,
+        simp only [mf, mu, true_and, Finset.mem_union,
           Finset.mem_map, Function.Embedding.coeFn_mk]
         split_ifs with hp
         · simp only [Finset.mem_singleton]
@@ -895,8 +869,8 @@ private lemma card_mod2_eq {k : ℕ} :
       rw [hcard, Finset.card_union_of_disjoint, Finset.card_map]
       · split_ifs <;> simp
       · split_ifs
-        · simp only [Finset.disjoint_singleton_right, Finset.mem_map, Finset.mem_filter,
-            Finset.mem_univ, true_and, Function.Embedding.coeFn_mk, not_exists, not_and]
+        · simp only [Finset.disjoint_singleton_right, Finset.mem_map, mf,
+            mu, true_and, Function.Embedding.coeFn_mk, not_exists, not_and]
           intro x _ hx
           have := congr_arg Fin.val hx
           simp at this
@@ -906,14 +880,14 @@ private lemma card_mod2_eq {k : ℕ} :
     constructor <;> split_ifs <;> omega
 
 private lemma card_rowStripe_inter_colStripe {n m : ℕ} (hm : 1 ≤ m) (pr pc : ℕ) (hpr : pr < 2) (hpc : pc < 2) :
-    (Finset.univ.filter (rowStripe (n := n) (m := m) pr) ∩
-      Finset.univ.filter (colStripe (n := n) (m := m) pc)).card = 1 := by
+    (uf (rowStripe (n := n) (m := m) pr) ∩
+      uf (colStripe (n := n) (m := m) pc)).card = 1 := by
   let B : Fin (n + 1) → Fin (m + 1) → Bool :=
     fun r c => decide (r.val % 2 = pr ∧ c.val % 2 = pc)
-  have hset : Finset.univ.filter (rowStripe (n := n) (m := m) pr) ∩
-      Finset.univ.filter (colStripe (n := n) (m := m) pc) = {B} := by
+  have hset : uf (rowStripe (n := n) (m := m) pr) ∩
+      uf (colStripe (n := n) (m := m) pc) = {B} := by
     ext A
-    simp only [Finset.mem_inter, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+    simp only [Finset.mem_inter, mf, mu, true_and, Finset.mem_singleton]
     constructor
     · rintro ⟨⟨hr0, hr1⟩, ⟨hc0, hc1⟩⟩
       ext r c
@@ -956,18 +930,18 @@ private lemma card_rowStripe_inter_colStripe {n m : ℕ} (hm : 1 ≤ m) (pr pc :
 private lemma card_S_one {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
     (S n m 1).card = 2 ^ ((n + 2) / 2) + 2 ^ ((n + 1) / 2) +
       2 ^ ((m + 2) / 2) + 2 ^ ((m + 1) / 2) - 4 := by
-  let R0 := Finset.univ.filter (rowStripe (n := n) (m := m) 0)
-  let R1 := Finset.univ.filter (rowStripe (n := n) (m := m) 1)
-  let C0 := Finset.univ.filter (colStripe (n := n) (m := m) 0)
-  let C1 := Finset.univ.filter (colStripe (n := n) (m := m) 1)
+  let R0 := uf (rowStripe (n := n) (m := m) 0)
+  let R1 := uf (rowStripe (n := n) (m := m) 1)
+  let C0 := uf (colStripe (n := n) (m := m) 0)
+  let C1 := uf (colStripe (n := n) (m := m) 1)
   have hunion : S n m 1 = (R0 ∪ R1) ∪ (C0 ∪ C1) := by
     ext A
-    simp only [S, R0, R1, C0, C1, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and]
+    simp only [S, R0, R1, C0, C1, Finset.mem_union, mf, mu, true_and]
     exact S1_iff hn hm A
   have hdisjR : Disjoint R0 R1 := by
     rw [Finset.disjoint_left]
     intro A h0 h1
-    simp only [R0, R1, Finset.mem_filter, Finset.mem_univ, true_and] at h0 h1
+    simp only [R0, R1, mf, mu, true_and] at h0 h1
     have ha := h0.2 0 ⟨0, by omega⟩ (by simp)
     have hf0 := h1.1 0 (⟨0, by omega⟩ : Fin m).castSucc (by simp)
     have hf1 := h1.1 0 (⟨0, by omega⟩ : Fin m).succ (by simp)
@@ -976,7 +950,7 @@ private lemma card_S_one {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
   have hdisjC : Disjoint C0 C1 := by
     rw [Finset.disjoint_left]
     intro A h0 h1
-    simp only [C0, C1, Finset.mem_filter, Finset.mem_univ, true_and] at h0 h1
+    simp only [C0, C1, mf, mu, true_and] at h0 h1
     have ha := h0.2 ⟨0, by omega⟩ 0 (by simp)
     have hf0 := h1.1 (⟨0, by omega⟩ : Fin n).castSucc 0 (by simp)
     have hf1 := h1.1 (⟨0, by omega⟩ : Fin n).succ 0 (by simp)
@@ -1023,7 +997,7 @@ theorem card_valid {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
   have hunion : Finset.univ.filter (isValid n m) =
       (Finset.range 5).biUnion (S n m) := by
     ext A
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_biUnion,
+    simp only [mf, mu, true_and, Finset.mem_biUnion,
       Finset.mem_range, S, isValid]
     constructor
     · rintro ⟨s, hs⟩
@@ -1050,7 +1024,7 @@ theorem card_valid {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) :
     dsimp only [Function.onFun]
     rw [Finset.disjoint_left]
     intro A h1 h2
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at h1 h2
+    simp only [S, mf, mu, true_and] at h1 h2
     have e1 := h1 ⟨0, by omega⟩ ⟨0, by omega⟩
     have e2 := h2 ⟨0, by omega⟩ ⟨0, by omega⟩
     exact hne (e1.symm.trans e2)

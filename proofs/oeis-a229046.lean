@@ -4,37 +4,37 @@ open Finset Nat
 
 namespace OMA.S_oeis_a229046.Proof
 
-private def stirling2 : ℕ → ℕ → ℕ
+private def q1 : ℕ → ℕ → ℕ
   | 0, 0 => 1
   | 0, _ + 1 => 0
   | _ + 1, 0 => 0
-  | n + 1, k + 1 => (k + 1) * stirling2 n (k + 1) + stirling2 n k
+  | n + 1, k + 1 => (k + 1) * q1 n (k + 1) + q1 n k
 
-private lemma stirling2_eq_zero_of_lt : ∀ n k : ℕ, n < k → stirling2 n k = 0
+private lemma q2 : ∀ n k : ℕ, n < k → q1 n k = 0
   | 0, 0, h => by omega
   | 0, _ + 1, _ => rfl
   | _ + 1, 0, h => by omega
   | n + 1, k + 1, h => by
-    simp only [stirling2]
-    rw [stirling2_eq_zero_of_lt n (k + 1) (by omega), stirling2_eq_zero_of_lt n k (by omega)]
+    simp only [q1]
+    rw [q2 n (k + 1) (by omega), q2 n k (by omega)]
     ring
 
-private lemma stirling2_self : ∀ n : ℕ, stirling2 n n = 1
+private lemma q17 : ∀ n : ℕ, q1 n n = 1
   | 0 => rfl
   | n + 1 => by
-    simp only [stirling2, stirling2_eq_zero_of_lt n (n + 1) (by omega), stirling2_self n]
+    simp only [q1, q2 n (n + 1) (by omega), q17 n]
     ring
 
-private lemma stirling2_one : ∀ n : ℕ, 1 ≤ n → stirling2 n 1 = 1
+private lemma q22 : ∀ n : ℕ, 1 ≤ n → q1 n 1 = 1
   | 0, h => by omega
   | 1, _ => rfl
   | n + 2, _ => by
-    have ih := stirling2_one (n + 1) (by omega)
-    have h0 : stirling2 (n + 1) 0 = 0 := rfl
-    show 1 * stirling2 (n + 1) 1 + stirling2 (n + 1) 0 = 1
+    have ih := q22 (n + 1) (by omega)
+    have h0 : q1 (n + 1) 0 = 0 := rfl
+    show 1 * q1 (n + 1) 1 + q1 (n + 1) 0 = 1
     omega
 
-private lemma powerSeries_inv_eq_of_mul_eq_one {u v : PowerSeries ℚ} (h : u * v = 1) :
+private lemma q5 {u v : PowerSeries ℚ} (h : u * v = 1) :
     u⁻¹ = v := by
   have hc : PowerSeries.constantCoeff u ≠ 0 := by
     intro h0
@@ -47,9 +47,9 @@ private lemma powerSeries_inv_eq_of_mul_eq_one {u v : PowerSeries ℚ} (h : u * 
     _ = 1 * v := by rw [PowerSeries.inv_mul_cancel u hc]
     _ = v := one_mul v
 
-private lemma inv_one_add_smul_X (c : ℚ) :
+private lemma q10 (c : ℚ) :
     (1 + c • PowerSeries.X : PowerSeries ℚ)⁻¹ = PowerSeries.mk (fun n => (-c) ^ n) := by
-  apply powerSeries_inv_eq_of_mul_eq_one
+  apply q5
   ext n
   rw [PowerSeries.coeff_mul, PowerSeries.coeff_one]
   cases n with
@@ -74,18 +74,18 @@ private lemma inv_one_add_smul_X (c : ℚ) :
       Nat.sub_zero, Nat.add_sub_cancel, PowerSeries.coeff_mk, Nat.succ_ne_zero]
     rw [pow_succ]; ring
 
-private lemma inv_one_add_X_pow (m : ℕ) :
+private lemma q24 (m : ℕ) :
     ((1 + PowerSeries.X : PowerSeries ℚ)⁻¹) ^ (m + 1) =
       PowerSeries.mk (fun r => (-1 : ℚ) ^ r * (choose (m + r) m : ℚ)) := by
   induction m with
   | zero =>
     rw [pow_one]
-    have h1 := inv_one_add_smul_X 1
+    have h1 := q10 1
     simpa using h1
   | succ m ih =>
     rw [pow_succ, ih]
     have h1 : (1 + PowerSeries.X : PowerSeries ℚ)⁻¹ = PowerSeries.mk (fun r => (-1 : ℚ) ^ r) := by
-      simpa using inv_one_add_smul_X 1
+      simpa using q10 1
     rw [h1]
     ext r
     rw [PowerSeries.coeff_mul, PowerSeries.coeff_mk, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
@@ -112,30 +112,30 @@ private lemma inv_one_add_X_pow (m : ℕ) :
       have h2' : m + (r + 1) = m + 1 + r := by omega
       rw [h1', h2', choose_succ_succ, add_comm]
 
-private lemma inv_prod_one_add_kx (m : ℕ) :
+private lemma q20 (m : ℕ) :
     (∏ k ∈ Finset.Icc 1 m, (1 + (k : ℚ) • PowerSeries.X : PowerSeries ℚ))⁻¹ =
-      PowerSeries.mk (fun r => (-1 : ℚ) ^ r * (stirling2 (r + m) m : ℚ)) := by
-  apply powerSeries_inv_eq_of_mul_eq_one
+      PowerSeries.mk (fun r => (-1 : ℚ) ^ r * (q1 (r + m) m : ℚ)) := by
+  apply q5
   induction m with
   | zero =>
     ext r
     simp only [Finset.Icc_eq_empty (by decide : ¬ (1 ≤ 0)), prod_empty, one_mul,
       PowerSeries.coeff_mk, PowerSeries.coeff_one]
     cases r with
-    | zero => simp [stirling2]
-    | succ r => simp [stirling2]
+    | zero => simp [q1]
+    | succ r => simp [q1]
   | succ m ih =>
     have hIcc : Finset.Icc 1 (m + 1) = insert (m + 1) (Finset.Icc 1 m) := by
       ext x; simp only [mem_Icc, mem_insert]; omega
     rw [hIcc, prod_insert (by simp), mul_comm (1 + ((m + 1 : ℕ) : ℚ) • PowerSeries.X), mul_assoc]
     have hstep : (1 + ((m + 1 : ℕ) : ℚ) • PowerSeries.X : PowerSeries ℚ) *
-        PowerSeries.mk (fun r => (-1 : ℚ) ^ r * (stirling2 (r + (m + 1)) (m + 1) : ℚ)) =
-        PowerSeries.mk (fun r => (-1 : ℚ) ^ r * (stirling2 (r + m) m : ℚ)) := by
+        PowerSeries.mk (fun r => (-1 : ℚ) ^ r * (q1 (r + (m + 1)) (m + 1) : ℚ)) =
+        PowerSeries.mk (fun r => (-1 : ℚ) ^ r * (q1 (r + m) m : ℚ)) := by
       ext r
       rw [PowerSeries.coeff_mul, PowerSeries.coeff_mk]
       cases r with
       | zero =>
-        simp [PowerSeries.coeff_X, stirling2_self]
+        simp [PowerSeries.coeff_X, q17]
       | succ r =>
         rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
         rw [← add_sum_erase _ _ (mem_range.mpr (zero_lt_succ _))]
@@ -144,7 +144,7 @@ private lemma inv_prod_one_add_kx (m : ℕ) :
         have hrest : ∑ x ∈ ((range (r + 2)).erase 0).erase 1,
             PowerSeries.coeff x (1 + ((m + 1 : ℕ) : ℚ) • PowerSeries.X : PowerSeries ℚ) *
               PowerSeries.coeff (r + 1 - x)
-                (PowerSeries.mk (fun t => (-1 : ℚ) ^ t * (stirling2 (t + (m + 1)) (m + 1) : ℚ))) = 0 := by
+                (PowerSeries.mk (fun t => (-1 : ℚ) ^ t * (q1 (t + (m + 1)) (m + 1) : ℚ))) = 0 := by
           apply sum_eq_zero
           intro x hx
           have hx0 : x ≠ 0 := (mem_erase.mp (mem_erase.mp hx).2).1
@@ -154,8 +154,8 @@ private lemma inv_prod_one_add_kx (m : ℕ) :
         simp only [map_add, PowerSeries.coeff_one, PowerSeries.coeff_X, map_smul, smul_eq_mul,
           ↓reduceIte, zero_ne_one, one_ne_zero, mul_zero, add_zero, zero_add, mul_one,
           Nat.sub_zero, Nat.add_sub_cancel, PowerSeries.coeff_mk]
-        have hst : stirling2 (r + 1 + (m + 1)) (m + 1) =
-            (m + 1) * stirling2 (r + (m + 1)) (m + 1) + stirling2 (r + (m + 1)) m := by
+        have hst : q1 (r + 1 + (m + 1)) (m + 1) =
+            (m + 1) * q1 (r + (m + 1)) (m + 1) + q1 (r + (m + 1)) m := by
           rw [show r + 1 + (m + 1) = (r + (m + 1)) + 1 by omega]
           rfl
         rw [hst]
@@ -165,24 +165,24 @@ private lemma inv_prod_one_add_kx (m : ℕ) :
         ring
     rw [hstep, ih]
 
-private lemma sum_stirling2_eq : ∀ P k : ℕ,
+private lemma q9 : ∀ P k : ℕ,
     (∑ m ∈ Finset.Icc k P, (-1 : ℚ) ^ (P - m) * (choose m k : ℚ) *
-      (m.factorial : ℚ) * (stirling2 P m : ℚ)) =
-    (k.factorial : ℚ) * (stirling2 (P + 1) (k + 1) : ℚ)
+      (m.factorial : ℚ) * (q1 P m : ℚ)) =
+    (k.factorial : ℚ) * (q1 (P + 1) (k + 1) : ℚ)
   | 0, k => by
     cases k with
-    | zero => simp [stirling2]
+    | zero => simp [q1]
     | succ k =>
       rw [Finset.Icc_eq_empty (by omega), sum_empty,
-        stirling2_eq_zero_of_lt (0 + 1) (k + 1 + 1) (by omega)]
+        q2 (0 + 1) (k + 1 + 1) (by omega)]
       simp
   | P + 1, k => by
     -- Extend sum to Finset.range (P + 2) using choose m k = 0 for m < k
     have ext_sum : ∀ Q,
         ∑ m ∈ Finset.Icc k Q, (-1 : ℚ) ^ (Q - m) * (choose m k : ℚ) *
-          (m.factorial : ℚ) * (stirling2 Q m : ℚ) =
+          (m.factorial : ℚ) * (q1 Q m : ℚ) =
         ∑ m ∈ range (Q + 1), (-1 : ℚ) ^ (Q - m) * (choose m k : ℚ) *
-          (m.factorial : ℚ) * (stirling2 Q m : ℚ) := by
+          (m.factorial : ℚ) * (q1 Q m : ℚ) := by
       intro Q
       apply sum_subset
       · intro m hm; simp only [mem_Icc] at hm; simp only [mem_range]; omega
@@ -194,38 +194,38 @@ private lemma sum_stirling2_eq : ∀ P k : ℕ,
         simp
     rw [ext_sum (P + 1)]
     rw [sum_range_succ']
-    have hs0 : stirling2 (P + 1) 0 = 0 := rfl
+    have hs0 : q1 (P + 1) 0 = 0 := rfl
     simp only [hs0, cast_zero, mul_zero, add_zero]
-    -- Expand stirling2 (P + 1) (m + 1) = (m + 1) * stirling2 P (m + 1) + stirling2 P m
+    -- Expand q1 (P + 1) (m + 1) = (m + 1) * q1 P (m + 1) + q1 P m
     have hsplit : ∑ m ∈ range (P + 1),
         (-1 : ℚ) ^ (P + 1 - (m + 1)) * (choose (m + 1) k : ℚ) *
-          ((m + 1).factorial : ℚ) * (stirling2 (P + 1) (m + 1) : ℚ) =
+          ((m + 1).factorial : ℚ) * (q1 (P + 1) (m + 1) : ℚ) =
       (∑ m ∈ range (P + 1),
         (-1 : ℚ) ^ (P - m) * (choose (m + 1) k : ℚ) * ((m + 1).factorial : ℚ) *
-          (((m + 1 : ℕ) : ℚ) * (stirling2 P (m + 1) : ℚ))) +
+          (((m + 1 : ℕ) : ℚ) * (q1 P (m + 1) : ℚ))) +
       (∑ m ∈ range (P + 1),
         (-1 : ℚ) ^ (P - m) * (choose (m + 1) k : ℚ) * ((m + 1).factorial : ℚ) *
-          (stirling2 P m : ℚ)) := by
+          (q1 P m : ℚ)) := by
       rw [← sum_add_distrib]
       apply sum_congr rfl
       intro m _
-      simp only [Nat.add_sub_add_right, stirling2]
+      simp only [Nat.add_sub_add_right, q1]
       push_cast; ring
     rw [hsplit]
-    -- Reindex the first sum by j = m + 1 over Finset.range (P + 1) (since stirling2 P (P+1) = 0 and j=0 has factor 0)
+    -- Reindex the first sum by j = m + 1 over Finset.range (P + 1) (since q1 P (P+1) = 0 and j=0 has factor 0)
     have hfirst : ∑ m ∈ range (P + 1),
         (-1 : ℚ) ^ (P - m) * (choose (m + 1) k : ℚ) * ((m + 1).factorial : ℚ) *
-          (((m + 1 : ℕ) : ℚ) * (stirling2 P (m + 1) : ℚ)) =
+          (((m + 1 : ℕ) : ℚ) * (q1 P (m + 1) : ℚ)) =
       ∑ m ∈ range (P + 1),
         -((-1 : ℚ) ^ (P - m) * (choose m k : ℚ) * (m.factorial : ℚ) *
-          ((m : ℚ) * (stirling2 P m : ℚ))) := by
+          ((m : ℚ) * (q1 P m : ℚ))) := by
       have h1 : ∑ m ∈ range (P + 1),
           (-1 : ℚ) ^ (P - m) * (choose (m + 1) k : ℚ) * ((m + 1).factorial : ℚ) *
-            (((m + 1 : ℕ) : ℚ) * (stirling2 P (m + 1) : ℚ)) =
+            (((m + 1 : ℕ) : ℚ) * (q1 P (m + 1) : ℚ)) =
         ∑ m ∈ range P,
           (-1 : ℚ) ^ (P - m) * (choose (m + 1) k : ℚ) * ((m + 1).factorial : ℚ) *
-            (((m + 1 : ℕ) : ℚ) * (stirling2 P (m + 1) : ℚ)) := by
-        rw [sum_range_succ, stirling2_eq_zero_of_lt P (P + 1) (by omega)]
+            (((m + 1 : ℕ) : ℚ) * (q1 P (m + 1) : ℚ)) := by
+        rw [sum_range_succ, q2 P (P + 1) (by omega)]
         simp
       rw [h1]
       symm
@@ -241,25 +241,25 @@ private lemma sum_stirling2_eq : ∀ P k : ℕ,
     cases k with
     | zero =>
       have hcomb : ∀ m ∈ range (P + 1),
-          -((-1 : ℚ) ^ (P - m) * (choose m 0 : ℚ) * (m.factorial : ℚ) * ((m : ℚ) * (stirling2 P m : ℚ))) +
-          (-1 : ℚ) ^ (P - m) * (choose (m + 1) 0 : ℚ) * ((m + 1).factorial : ℚ) * (stirling2 P m : ℚ) =
-          (-1 : ℚ) ^ (P - m) * (choose m 0 : ℚ) * (m.factorial : ℚ) * (stirling2 P m : ℚ) := by
+          -((-1 : ℚ) ^ (P - m) * (choose m 0 : ℚ) * (m.factorial : ℚ) * ((m : ℚ) * (q1 P m : ℚ))) +
+          (-1 : ℚ) ^ (P - m) * (choose (m + 1) 0 : ℚ) * ((m + 1).factorial : ℚ) * (q1 P m : ℚ) =
+          (-1 : ℚ) ^ (P - m) * (choose m 0 : ℚ) * (m.factorial : ℚ) * (q1 P m : ℚ) := by
         intro m _
         simp only [choose_zero_right, factorial_succ]
         push_cast; ring
-      rw [sum_congr rfl hcomb, ← ext_sum P, sum_stirling2_eq P 0]
-      simp only [factorial_zero, cast_one, one_mul, stirling2]
+      rw [sum_congr rfl hcomb, ← ext_sum P, q9 P 0]
+      simp only [factorial_zero, cast_one, one_mul, q1]
       push_cast; ring
     | succ k =>
       have hcomb : ∀ m ∈ range (P + 1),
           -((-1 : ℚ) ^ (P - m) * (choose m (k + 1) : ℚ) * (m.factorial : ℚ) *
-              ((m : ℚ) * (stirling2 P m : ℚ))) +
+              ((m : ℚ) * (q1 P m : ℚ))) +
           (-1 : ℚ) ^ (P - m) * (choose (m + 1) (k + 1) : ℚ) * ((m + 1).factorial : ℚ) *
-              (stirling2 P m : ℚ) =
+              (q1 P m : ℚ) =
           ((k + 2 : ℕ) : ℚ) * ((-1 : ℚ) ^ (P - m) * (choose m (k + 1) : ℚ) * (m.factorial : ℚ) *
-              (stirling2 P m : ℚ)) +
+              (q1 P m : ℚ)) +
           ((k + 1 : ℕ) : ℚ) * ((-1 : ℚ) ^ (P - m) * (choose m k : ℚ) * (m.factorial : ℚ) *
-              (stirling2 P m : ℚ)) := by
+              (q1 P m : ℚ)) := by
         intro m _
         have hch1 : (choose (m + 1) (k + 1) : ℚ) = (choose m (k + 1) : ℚ) + (choose m k : ℚ) := by
           have h := choose_succ_succ m k
@@ -278,25 +278,25 @@ private lemma sum_stirling2_eq : ∀ P k : ℕ,
           linear_combination ((m : ℚ) + 1 + (k : ℚ) + 1) * hch1 + hch2
         calc
           -((-1 : ℚ) ^ (P - m) * (choose m (k + 1) : ℚ) * (m.factorial : ℚ) *
-              ((m : ℚ) * (stirling2 P m : ℚ))) +
+              ((m : ℚ) * (q1 P m : ℚ))) +
             (-1 : ℚ) ^ (P - m) * (choose (m + 1) (k + 1) : ℚ) *
-              (((m : ℚ) + 1) * (m.factorial : ℚ)) * (stirling2 P m : ℚ)
-              = (-1 : ℚ) ^ (P - m) * (m.factorial : ℚ) * (stirling2 P m : ℚ) *
+              (((m : ℚ) + 1) * (m.factorial : ℚ)) * (q1 P m : ℚ)
+              = (-1 : ℚ) ^ (P - m) * (m.factorial : ℚ) * (q1 P m : ℚ) *
                   (((m : ℚ) + 1) * (choose (m + 1) (k + 1) : ℚ) -
                     (m : ℚ) * (choose m (k + 1) : ℚ)) := by ring
-          _ = (-1 : ℚ) ^ (P - m) * (m.factorial : ℚ) * (stirling2 P m : ℚ) *
+          _ = (-1 : ℚ) ^ (P - m) * (m.factorial : ℚ) * (q1 P m : ℚ) *
                   (((k : ℚ) + 2) * (choose m (k + 1) : ℚ) +
                     ((k : ℚ) + 1) * (choose m k : ℚ)) := by rw [hident]
           _ = ((k : ℚ) + 2) * ((-1 : ℚ) ^ (P - m) * (choose m (k + 1) : ℚ) *
-                (m.factorial : ℚ) * (stirling2 P m : ℚ)) +
+                (m.factorial : ℚ) * (q1 P m : ℚ)) +
               ((k : ℚ) + 1) * ((-1 : ℚ) ^ (P - m) * (choose m k : ℚ) *
-                (m.factorial : ℚ) * (stirling2 P m : ℚ)) := by ring
+                (m.factorial : ℚ) * (q1 P m : ℚ)) := by ring
       rw [sum_congr rfl hcomb, sum_add_distrib, ← mul_sum, ← mul_sum]
       have ext_sum' : ∀ j,
           ∑ m ∈ range (P + 1), (-1 : ℚ) ^ (P - m) * (choose m j : ℚ) *
-            (m.factorial : ℚ) * (stirling2 P m : ℚ) =
+            (m.factorial : ℚ) * (q1 P m : ℚ) =
           ∑ m ∈ Finset.Icc j P, (-1 : ℚ) ^ (P - m) * (choose m j : ℚ) *
-            (m.factorial : ℚ) * (stirling2 P m : ℚ) := by
+            (m.factorial : ℚ) * (q1 P m : ℚ) := by
         intro j
         symm
         apply sum_subset
@@ -305,11 +305,11 @@ private lemma sum_stirling2_eq : ∀ P k : ℕ,
           simp only [mem_range] at hm
           simp only [mem_Icc, not_and_or, not_le] at hnot
           rw [choose_eq_zero_of_lt (by omega)]; simp
-      rw [ext_sum' (k + 1), ext_sum' k, sum_stirling2_eq P (k + 1), sum_stirling2_eq P k]
-      simp only [stirling2, factorial_succ]
+      rw [ext_sum' (k + 1), ext_sum' k, q9 P (k + 1), q9 P k]
+      simp only [q1, factorial_succ]
       push_cast; ring
 
-private lemma coeff_one_add_X_pow (m t : ℕ) :
+private lemma q21 (m t : ℕ) :
     PowerSeries.coeff t ((1 + PowerSeries.X : PowerSeries ℚ) ^ m) = (choose m t : ℚ) := by
   rw [add_comm, add_pow]
   simp only [one_pow, mul_one, map_sum]
@@ -323,26 +323,26 @@ private lemma coeff_one_add_X_pow (m t : ℕ) :
     have hlt : m < t := by simp only [mem_range] at ht; omega
     rw [choose_eq_zero_of_lt hlt]; simp
 
-private lemma a_eq_stirling2 (n : ℕ) :
+private lemma q19 (n : ℕ) :
     a n = ∑ k ∈ range (n / 2 + 1),
-      ((k.factorial * stirling2 (n - k + 1) (k + 1) : ℕ) : ℚ) := by
+      ((k.factorial * q1 (n - k + 1) (k + 1) : ℕ) : ℚ) := by
   unfold a
   have hterm : ∀ m ∈ range (n + 1),
       PowerSeries.coeff n (termGF m) =
         ∑ j ∈ range (n - m + 1),
           (-1 : ℚ) ^ (n - m - j) * (choose m j : ℚ) * (m.factorial : ℚ) *
-            (stirling2 (n - j) m : ℚ) := by
+            (q1 (n - j) m : ℚ) := by
     intro m hm
     have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
     unfold termGF
-    rw [inv_prod_one_add_kx m, smul_mul_assoc, map_smul, smul_eq_mul, mul_assoc,
+    rw [q20 m, smul_mul_assoc, map_smul, smul_eq_mul, mul_assoc,
       PowerSeries.coeff_X_pow_mul']
     rw [if_pos hmn, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
     rw [mul_sum]
     apply sum_congr rfl
     intro j hj
     have hjn : j ≤ n - m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-    rw [coeff_one_add_X_pow m j, PowerSeries.coeff_mk]
+    rw [q21 m j, PowerSeries.coeff_mk]
     have hidx : n - m - j + m = n - j := by omega
     rw [hidx]
     ring
@@ -350,10 +350,10 @@ private lemma a_eq_stirling2 (n : ℕ) :
   -- Swap sums over m and j (both inside range (n + 1))
   have hpad : ∀ m ∈ range (n + 1),
       ∑ j ∈ range (n - m + 1),
-        (-1 : ℚ) ^ (n - m - j) * (choose m j : ℚ) * (m.factorial : ℚ) * (stirling2 (n - j) m : ℚ) =
+        (-1 : ℚ) ^ (n - m - j) * (choose m j : ℚ) * (m.factorial : ℚ) * (q1 (n - j) m : ℚ) =
       ∑ j ∈ range (n / 2 + 1),
         if j ≤ m ∧ m ≤ n - j then
-          (-1 : ℚ) ^ (n - j - m) * (choose m j : ℚ) * (m.factorial : ℚ) * (stirling2 (n - j) m : ℚ)
+          (-1 : ℚ) ^ (n - j - m) * (choose m j : ℚ) * (m.factorial : ℚ) * (q1 (n - j) m : ℚ)
         else 0 := by
     intro m hm
     have hmn : m ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
@@ -365,13 +365,13 @@ private lemma a_eq_stirling2 (n : ℕ) :
       omega
     rw [hfilt]
     have hsub : ∑ j ∈ (range (n - m + 1)).filter (fun j => j ≤ m),
-        (-1 : ℚ) ^ (n - j - m) * (choose m j : ℚ) * (m.factorial : ℚ) * (stirling2 (n - j) m : ℚ) =
+        (-1 : ℚ) ^ (n - j - m) * (choose m j : ℚ) * (m.factorial : ℚ) * (q1 (n - j) m : ℚ) =
       ∑ j ∈ range (n - m + 1),
-        (-1 : ℚ) ^ (n - m - j) * (choose m j : ℚ) * (m.factorial : ℚ) * (stirling2 (n - j) m : ℚ) := by
+        (-1 : ℚ) ^ (n - m - j) * (choose m j : ℚ) * (m.factorial : ℚ) * (q1 (n - j) m : ℚ) := by
       have hcongr : ∑ j ∈ (range (n - m + 1)).filter (fun j => j ≤ m),
-          (-1 : ℚ) ^ (n - j - m) * (choose m j : ℚ) * (m.factorial : ℚ) * (stirling2 (n - j) m : ℚ) =
+          (-1 : ℚ) ^ (n - j - m) * (choose m j : ℚ) * (m.factorial : ℚ) * (q1 (n - j) m : ℚ) =
         ∑ j ∈ (range (n - m + 1)).filter (fun j => j ≤ m),
-          (-1 : ℚ) ^ (n - m - j) * (choose m j : ℚ) * (m.factorial : ℚ) * (stirling2 (n - j) m : ℚ) := by
+          (-1 : ℚ) ^ (n - m - j) * (choose m j : ℚ) * (m.factorial : ℚ) * (q1 (n - j) m : ℚ) := by
         apply sum_congr rfl
         intro j _
         rw [show n - j - m = n - m - j by omega]
@@ -388,21 +388,21 @@ private lemma a_eq_stirling2 (n : ℕ) :
   rw [← sum_filter]
   have hIcc : (range (n + 1)).filter (fun m => j ≤ m ∧ m ≤ n - j) = Finset.Icc j (n - j) := by
     ext m; simp only [mem_filter, mem_range, mem_Icc]; omega
-  rw [hIcc, sum_stirling2_eq (n - j) j]
+  rw [hIcc, q9 (n - j) j]
   push_cast; rfl
 
-private lemma sum_bala_inner : ∀ N k : ℕ,
+private lemma q13 : ∀ N k : ℕ,
     (∑ m ∈ range (k + 1), (-1 : ℚ) ^ (k - m) * (choose k m : ℚ) * ((m + 1 : ℚ) ^ N)) =
-      (k.factorial : ℚ) * (stirling2 (N + 1) (k + 1) : ℚ)
+      (k.factorial : ℚ) * (q1 (N + 1) (k + 1) : ℚ)
   | 0, k => by
     cases k with
-    | zero => simp [stirling2]
+    | zero => simp [q1]
     | succ k =>
       have hbin : ∑ m ∈ range (k + 2), (-1 : ℚ) ^ (k + 1 - m) * (choose (k + 1) m : ℚ) = 0 := by
         have h := add_pow (1 : ℚ) (-1 : ℚ) (k + 1)
         simp only [add_neg_cancel, zero_pow (succ_ne_zero k), one_pow, one_mul] at h
         exact h.symm
-      simp only [pow_zero, mul_one, stirling2_eq_zero_of_lt (0 + 1) (k + 1 + 1) (by omega),
+      simp only [pow_zero, mul_one, q2 (0 + 1) (k + 1 + 1) (by omega),
         cast_zero, mul_zero]
       exact hbin
   | N + 1, k => by
@@ -410,7 +410,7 @@ private lemma sum_bala_inner : ∀ N k : ℕ,
     | zero =>
       simp only [sum_range_one, sub_self, pow_zero, choose_self, cast_one,
         one_mul, cast_zero, zero_add, one_pow, factorial_zero]
-      rw [stirling2_one (N + 2) (by omega)]
+      rw [q22 (N + 2) (by omega)]
       norm_num
     | succ k =>
       have hdecomp : ∀ m ∈ range (k + 2),
@@ -453,12 +453,12 @@ private lemma sum_bala_inner : ∀ N k : ℕ,
         apply sum_congr rfl
         intro m hm
         rw [if_pos (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm))]
-      rw [h2, sum_bala_inner N (k + 1), sum_bala_inner N k]
-      simp only [stirling2, factorial_succ]
+      rw [h2, q13 N (k + 1), q13 N k]
+      simp only [q1, factorial_succ]
       push_cast; ring
 
-private lemma a_eq_aBala (n : ℕ) : a n = aBala n := by
-  rw [a_eq_stirling2]
+private lemma q28 (n : ℕ) : a n = aBala n := by
+  rw [q19]
   unfold aBala
   have hterm : ∀ m ∈ range (n + 1),
       PowerSeries.coeff n (balaTermGF m) =
@@ -477,8 +477,8 @@ private lemma a_eq_aBala (n : ℕ) : a n = aBala n := by
           1 + (-((m + 1 : ℕ) : ℚ)) • PowerSeries.X := by
         rw [neg_smul, sub_eq_add_neg]
       rw [hneg]; ring
-    rw [hrew, PowerSeries.coeff_X_pow_mul', if_pos hmn, inv_one_add_X_pow m,
-      inv_one_add_smul_X (-((m + 1 : ℕ) : ℚ)), PowerSeries.coeff_mul,
+    rw [hrew, PowerSeries.coeff_X_pow_mul', if_pos hmn, q24 m,
+      q10 (-((m + 1 : ℕ) : ℚ)), PowerSeries.coeff_mul,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
     apply sum_congr rfl
     intro r _
@@ -512,55 +512,55 @@ private lemma a_eq_aBala (n : ℕ) : a n = aBala n := by
   have hinner : ∀ k ∈ range (n + 1),
       ∑ m ∈ range (k + 1),
         (-1 : ℚ) ^ (k - m) * (choose k m : ℚ) * ((m + 1 : ℚ) ^ (n - k)) =
-      (k.factorial : ℚ) * (stirling2 (n - k + 1) (k + 1) : ℚ) := by
+      (k.factorial : ℚ) * (q1 (n - k + 1) (k + 1) : ℚ) := by
     intro k _
-    exact sum_bala_inner (n - k) k
+    exact q13 (n - k) k
   rw [sum_congr rfl hinner]
   simp only [cast_mul]
   apply sum_subset
   · intro k hk; simp only [mem_range] at hk ⊢; omega
   · intro k hk hnot
     simp only [mem_range] at hk hnot
-    rw [stirling2_eq_zero_of_lt (n - k + 1) (k + 1) (by omega)]
+    rw [q2 (n - k + 1) (k + 1) (by omega)]
     simp
 
 -- Now Part 1: Combinatorial proof for avoidingInvSeqCount n!
-private def adjPairs (n : ℕ) (e : Fin n → Fin n) : ℕ :=
+private def q3 (n : ℕ) (e : Fin n → Fin n) : ℕ :=
   ((range (n - 1)).filter (fun i =>
     ∃ h1 : i < n, ∃ h2 : i + 1 < n, e ⟨i, h1⟩ = e ⟨i + 1, h2⟩)).card
 
-private def endsWithPair (n : ℕ) (e : Fin n → Fin n) : Prop :=
+private def q4 (n : ℕ) (e : Fin n → Fin n) : Prop :=
   ∃ h : 2 ≤ n, e ⟨n - 2, by omega⟩ = e ⟨n - 1, by omega⟩
 
-private instance (n : ℕ) (e : Fin n → Fin n) : Decidable (endsWithPair n e) := by
-  unfold endsWithPair; infer_instance
+private instance (n : ℕ) (e : Fin n → Fin n) : Decidable (q4 n e) := by
+  unfold q4; infer_instance
 
-private def invSet (n : ℕ) : Finset (Fin n → Fin n) :=
+private def q12 (n : ℕ) : Finset (Fin n → Fin n) :=
   univ.filter (isAvoidingInvSeq n)
 
-private def setA (n k : ℕ) : Finset (Fin n → Fin n) :=
-  (invSet n).filter (fun e => adjPairs n e = k ∧ ¬ endsWithPair n e)
+private def q15 (n k : ℕ) : Finset (Fin n → Fin n) :=
+  (q12 n).filter (fun e => q3 n e = k ∧ ¬ q4 n e)
 
-private def setB (n k : ℕ) : Finset (Fin n → Fin n) :=
-  (invSet n).filter (fun e => adjPairs n e = k ∧ endsWithPair n e)
+private def q23 (n k : ℕ) : Finset (Fin n → Fin n) :=
+  (q12 n).filter (fun e => q3 n e = k ∧ q4 n e)
 
-private def initSeq {n : ℕ} (e : Fin (n + 1) → Fin (n + 1)) (he : isAvoidingInvSeq (n + 1) e) :
+private def q6 {n : ℕ} (e : Fin (n + 1) → Fin (n + 1)) (he : isAvoidingInvSeq (n + 1) e) :
     Fin n → Fin n :=
   fun i => ⟨(e i.castSucc).val, lt_of_le_of_lt (he.1 i.castSucc) i.isLt⟩
 
-private lemma initSeq_mem {n : ℕ} {e : Fin (n + 1) → Fin (n + 1)} (he : isAvoidingInvSeq (n + 1) e) :
-    isAvoidingInvSeq n (initSeq e he) := by
+private lemma q16 {n : ℕ} {e : Fin (n + 1) → Fin (n + 1)} (he : isAvoidingInvSeq (n + 1) e) :
+    isAvoidingInvSeq n (q6 e he) := by
   refine ⟨fun i => he.1 i.castSucc, fun i j k hij hjk hEq => ?_⟩
   apply he.2 i.castSucc j.castSucc k.castSucc (Fin.castSucc_lt_castSucc_iff.mpr hij)
     (Fin.castSucc_lt_castSucc_iff.mpr hjk)
   have hv := congrArg Fin.val hEq
   exact Fin.ext hv
 
-private lemma adjPairs_step {n : ℕ} (hn : 1 ≤ n) {e : Fin (n + 1) → Fin (n + 1)}
+private lemma q8 {n : ℕ} (hn : 1 ≤ n) {e : Fin (n + 1) → Fin (n + 1)}
     (he : isAvoidingInvSeq (n + 1) e) :
-    adjPairs (n + 1) e = adjPairs n (initSeq e he) +
+    q3 (n + 1) e = q3 n (q6 e he) +
       if e ⟨n - 1, by omega⟩ = e ⟨n, by omega⟩ then 1 else 0 := by
-  unfold adjPairs
+  unfold q3
   have hr : n + 1 - 1 = (n - 1) + 1 := by omega
   rw [hr, range_add_one, filter_insert]
   have hnot : n - 1 ∉ (range (n - 1)).filter
@@ -568,7 +568,7 @@ private lemma adjPairs_step {n : ℕ} (hn : 1 ≤ n) {e : Fin (n + 1) → Fin (n
   have hsame : (range (n - 1)).filter (fun i =>
       ∃ h1 : i < n + 1, ∃ h2 : i + 1 < n + 1, e ⟨i, h1⟩ = e ⟨i + 1, h2⟩) =
     (range (n - 1)).filter (fun i =>
-      ∃ h1 : i < n, ∃ h2 : i + 1 < n, initSeq e he ⟨i, h1⟩ = initSeq e he ⟨i + 1, h2⟩) := by
+      ∃ h1 : i < n, ∃ h2 : i + 1 < n, q6 e he ⟨i, h1⟩ = q6 e he ⟨i + 1, h2⟩) := by
     ext i
     simp only [mem_filter, mem_range]
     constructor
@@ -592,21 +592,21 @@ private lemma adjPairs_step {n : ℕ} (hn : 1 ≤ n) {e : Fin (n + 1) → Fin (n
       convert hEq using 2; ext; dsimp only; omega
     rw [if_neg hcond, if_neg hlast, hsame, add_zero]
 
-private lemma image_card_add_adjPairs : ∀ (n : ℕ) (e : Fin n → Fin n),
-    isAvoidingInvSeq n e → (univ.image (fun i : Fin n => (e i).val)).card + adjPairs n e = n
-  | 0, e, _ => by simp [adjPairs]
+private lemma q7 : ∀ (n : ℕ) (e : Fin n → Fin n),
+    isAvoidingInvSeq n e → (univ.image (fun i : Fin n => (e i).val)).card + q3 n e = n
+  | 0, e, _ => by simp [q3]
   | 1, e, _ => by
     have h1 : (univ.image (fun i : Fin 1 => (e i).val)).card = 1 := by
       have : univ.image (fun i : Fin 1 => (e i).val) = {(e 0).val} := by
         ext x; simp [Fin.eq_zero]
       rw [this, card_singleton]
-    rw [h1]; simp [adjPairs]
+    rw [h1]; simp [q3]
   | n + 2, e, he => by
-    have ih := image_card_add_adjPairs (n + 1) (initSeq e he) (initSeq_mem he)
-    have hstep := adjPairs_step (n := n + 1) (by omega) he
+    have ih := q7 (n + 1) (q6 e he) (q16 he)
+    have hstep := q8 (n := n + 1) (by omega) he
     have himg : univ.image (fun i : Fin (n + 2) => (e i).val) =
         insert (e ⟨n + 1, by omega⟩).val
-          (univ.image (fun i : Fin (n + 1) => (initSeq e he i).val)) := by
+          (univ.image (fun i : Fin (n + 1) => (q6 e he i).val)) := by
       ext x
       simp only [mem_image, mem_univ, true_and, mem_insert]
       constructor
@@ -622,7 +622,7 @@ private lemma image_card_add_adjPairs : ∀ (n : ℕ) (e : Fin n → Fin n),
     · have hlast' : e ⟨n + 1 - 1, by omega⟩ = e ⟨n + 1, by omega⟩ := hlast
       rw [if_pos hlast']
       have hmem : (e ⟨n + 1, by omega⟩).val ∈
-          univ.image (fun i : Fin (n + 1) => (initSeq e he i).val) := by
+          univ.image (fun i : Fin (n + 1) => (q6 e he i).val) := by
         rw [mem_image]
         refine ⟨⟨n, by omega⟩, mem_univ _, ?_⟩
         exact congrArg Fin.val hlast
@@ -631,7 +631,7 @@ private lemma image_card_add_adjPairs : ∀ (n : ℕ) (e : Fin n → Fin n),
     · have hlast' : e ⟨n + 1 - 1, by omega⟩ ≠ e ⟨n + 1, by omega⟩ := hlast
       rw [if_neg hlast', add_zero]
       have hnotmem : (e ⟨n + 1, by omega⟩).val ∉
-          univ.image (fun i : Fin (n + 1) => (initSeq e he i).val) := by
+          univ.image (fun i : Fin (n + 1) => (q6 e he i).val) := by
         rw [mem_image]
         rintro ⟨i, _, hval⟩
         have hEq : e i.castSucc = e ⟨n + 1, by omega⟩ := Fin.ext hval
@@ -643,22 +643,22 @@ private lemma image_card_add_adjPairs : ∀ (n : ℕ) (e : Fin n → Fin n),
       rw [card_insert_of_notMem hnotmem]
       omega
 
-private lemma card_setB_succ (n k : ℕ) (hn : 1 ≤ n) :
-    (setB (n + 1) (k + 1)).card = (setA n k).card := by
+private lemma q25 (n k : ℕ) (hn : 1 ≤ n) :
+    (q23 (n + 1) (k + 1)).card = (q15 n k).card := by
   apply card_bij (fun e he =>
-    initSeq e (mem_filter.mp (mem_filter.mp he).1).2)
+    q6 e (mem_filter.mp (mem_filter.mp he).1).2)
   · intro e he
     have he_inv : isAvoidingInvSeq (n + 1) e :=
       (mem_filter.mp (mem_filter.mp he).1).2
-    have he_adj : adjPairs (n + 1) e = k + 1 := (mem_filter.mp he).2.1
-    have he_end : endsWithPair (n + 1) e := (mem_filter.mp he).2.2
+    have he_adj : q3 (n + 1) e = k + 1 := (mem_filter.mp he).2.1
+    have he_end : q4 (n + 1) e := (mem_filter.mp he).2.2
     rcases he_end with ⟨_, hlast⟩
     have hlast' : e ⟨n - 1, by omega⟩ = e ⟨n, by omega⟩ := by
       convert hlast using 2 <;> (ext; dsimp only; omega)
-    have hstep := adjPairs_step hn he_inv
+    have hstep := q8 hn he_inv
     rw [if_pos hlast'] at hstep
-    simp only [setA, invSet, mem_filter, mem_univ, true_and]
-    refine ⟨initSeq_mem he_inv, by omega, ?_⟩
+    simp only [q15, q12, mem_filter, mem_univ, true_and]
+    refine ⟨q16 he_inv, by omega, ?_⟩
     rintro ⟨hn2, hprev⟩
     have hEq1 : e ⟨n - 2, by omega⟩ = e ⟨n - 1, by omega⟩ := by
       have hv := congrArg Fin.val hprev
@@ -689,8 +689,8 @@ private lemma card_setB_succ (n k : ℕ) (hn : 1 ≤ n) :
   · intro e0 he0
     have he0_inv : isAvoidingInvSeq n e0 :=
       (mem_filter.mp (mem_filter.mp he0).1).2
-    have he0_adj : adjPairs n e0 = k := (mem_filter.mp he0).2.1
-    have he0_nend : ¬ endsWithPair n e0 := (mem_filter.mp he0).2.2
+    have he0_adj : q3 n e0 = k := (mem_filter.mp he0).2.1
+    have he0_nend : ¬ q4 n e0 := (mem_filter.mp he0).2.2
     let e : Fin (n + 1) → Fin (n + 1) := fun i =>
       if h : i.val < n then (e0 ⟨i.val, h⟩).castSucc else (e0 ⟨n - 1, by omega⟩).castSucc
     have he_inv : isAvoidingInvSeq (n + 1) e := by
@@ -718,66 +718,66 @@ private lemma card_setB_succ (n k : ℕ) (hn : 1 ≤ n) :
             convert hEq0 using 2; ext; exact hin.symm
           · exact he0_inv.2 ⟨i.val, hi⟩ ⟨n - 2, by omega⟩ ⟨n - 1, by omega⟩
               (by show i.val < n - 2; omega) (by show n - 2 < n - 1; omega) hEq0
-    have hinit : initSeq e he_inv = e0 := by
-      funext i; ext; dsimp only [initSeq, e]; rw [dif_pos (show i.castSucc.val < n from i.isLt)]; rfl
+    have hinit : q6 e he_inv = e0 := by
+      funext i; ext; dsimp only [q6, e]; rw [dif_pos (show i.castSucc.val < n from i.isLt)]; rfl
     refine ⟨e, ?_, hinit⟩
-    simp only [setB, invSet, mem_filter, mem_univ, true_and]
+    simp only [q23, q12, mem_filter, mem_univ, true_and]
     have hlast : e ⟨n - 1, by omega⟩ = e ⟨n, by omega⟩ := by
       dsimp only [e]; rw [dif_pos (by omega), dif_neg (by omega)]
-    have hstep := adjPairs_step hn he_inv
+    have hstep := q8 hn he_inv
     rw [if_pos hlast, hinit, he0_adj] at hstep
     exact ⟨he_inv, hstep, ⟨by omega, by convert hlast using 2 <;> (ext; dsimp only; omega)⟩⟩
 
-private lemma card_setB_zero (n : ℕ) : (setB (n + 1) 0).card = 0 := by
+private lemma q18 (n : ℕ) : (q23 (n + 1) 0).card = 0 := by
   rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
   intro e he
   have he_inv : isAvoidingInvSeq (n + 1) e :=
     (mem_filter.mp (mem_filter.mp he).1).2
-  have he_adj : adjPairs (n + 1) e = 0 := (mem_filter.mp he).2.1
+  have he_adj : q3 (n + 1) e = 0 := (mem_filter.mp he).2.1
   rcases (mem_filter.mp he).2.2 with ⟨hn2, hlast⟩
-  have hstep := adjPairs_step (by omega : 1 ≤ n) he_inv
+  have hstep := q8 (by omega : 1 ≤ n) he_inv
   have hlast' : e ⟨n - 1, by omega⟩ = e ⟨n, by omega⟩ := by
     convert hlast using 2 <;> (ext; dsimp only; omega)
   rw [if_pos hlast'] at hstep
   omega
 
-private lemma card_setA_succ (n k : ℕ) (hn : 1 ≤ n) :
-    (setA (n + 1) k).card = (k + 1) * ((setA n k).card + (setB n k).card) := by
-  let setT : Finset (Fin n → Fin n) := (invSet n).filter (fun e => adjPairs n e = k)
-  have hT_card : setT.card = (setA n k).card + (setB n k).card := by
-    have hunion : setT = setA n k ∪ setB n k := by
-      ext e; simp only [setT, setA, setB, mem_union, mem_filter]; tauto
-    have hdisj : Disjoint (setA n k) (setB n k) := by
+private lemma q26 (n k : ℕ) (hn : 1 ≤ n) :
+    (q15 (n + 1) k).card = (k + 1) * ((q15 n k).card + (q23 n k).card) := by
+  let setT : Finset (Fin n → Fin n) := (q12 n).filter (fun e => q3 n e = k)
+  have hT_card : setT.card = (q15 n k).card + (q23 n k).card := by
+    have hunion : setT = q15 n k ∪ q23 n k := by
+      ext e; simp only [setT, q15, q23, mem_union, mem_filter]; tauto
+    have hdisj : Disjoint (q15 n k) (q23 n k) := by
       rw [disjoint_left]
       intro e heA heB
       exact (mem_filter.mp heA).2.2 (mem_filter.mp heB).2.2
     rw [hunion, card_union_of_disjoint hdisj]
   rw [← hT_card]
-  -- Partition setA (n + 1) k by initSeq into fibers over setT
+  -- Partition q15 (n + 1) k by q6 into fibers over setT
   let f : (Fin (n + 1) → Fin (n + 1)) → (Fin n → Fin n) := fun e i =>
     if h : (e i.castSucc).val < n then ⟨(e i.castSucc).val, h⟩ else ⟨0, hn⟩
-  have hf_eq : ∀ e (he : isAvoidingInvSeq (n + 1) e), f e = initSeq e he := by
-    intro e he; funext i; dsimp only [f, initSeq]
+  have hf_eq : ∀ e (he : isAvoidingInvSeq (n + 1) e), f e = q6 e he := by
+    intro e he; funext i; dsimp only [f, q6]
     rw [dif_pos (lt_of_le_of_lt (he.1 i.castSucc) i.isLt)]
-  have hmaps : ∀ e ∈ setA (n + 1) k, f e ∈ setT := by
+  have hmaps : ∀ e ∈ q15 (n + 1) k, f e ∈ setT := by
     intro e he
     have he_inv : isAvoidingInvSeq (n + 1) e :=
       (mem_filter.mp (mem_filter.mp he).1).2
-    have he_adj : adjPairs (n + 1) e = k := (mem_filter.mp he).2.1
-    have he_nend : ¬ endsWithPair (n + 1) e := (mem_filter.mp he).2.2
+    have he_adj : q3 (n + 1) e = k := (mem_filter.mp he).2.1
+    have he_nend : ¬ q4 (n + 1) e := (mem_filter.mp he).2.2
     have hne : e ⟨n - 1, by omega⟩ ≠ e ⟨n, by omega⟩ :=
       fun h => he_nend ⟨by omega, by convert h using 2 <;> (ext; dsimp only; omega)⟩
-    have hstep := adjPairs_step hn he_inv
+    have hstep := q8 hn he_inv
     rw [if_neg hne, add_zero] at hstep
     rw [hf_eq e he_inv]
-    simp only [setT, invSet, mem_filter, mem_univ, true_and]
-    exact ⟨initSeq_mem he_inv, by omega⟩
+    simp only [setT, q12, mem_filter, mem_univ, true_and]
+    exact ⟨q16 he_inv, by omega⟩
   rw [card_eq_sum_card_fiberwise hmaps]
-  have hfiber : ∀ e0 ∈ setT, ((setA (n + 1) k).filter (fun e => f e = e0)).card = k + 1 := by
+  have hfiber : ∀ e0 ∈ setT, ((q15 (n + 1) k).filter (fun e => f e = e0)).card = k + 1 := by
     intro e0 he0
     have he0_inv : isAvoidingInvSeq n e0 :=
       (mem_filter.mp (mem_filter.mp he0).1).2
-    have he0_adj : adjPairs n e0 = k := (mem_filter.mp he0).2
+    have he0_adj : q3 n e0 = k := (mem_filter.mp he0).2
     let used : Finset ℕ := univ.image (fun i : Fin n => (e0 i).val)
     let avail : Finset (Fin (n + 1)) := univ.filter (fun v : Fin (n + 1) => v.val ∉ used)
     have havail_card : avail.card = k + 1 := by
@@ -786,7 +786,7 @@ private lemma card_setA_succ (n k : ℕ) (hn : 1 ≤ n) :
         rcases mem_image.mp hx with ⟨i, _, rfl⟩
         simp only [mem_range]
         omega
-      have hcard_used : used.card + adjPairs n e0 = n := image_card_add_adjPairs n e0 he0_inv
+      have hcard_used : used.card + q3 n e0 = n := q7 n e0 he0_inv
       have hbij : avail.card = ((range (n + 1)) \ used).card := by
         apply card_bij (fun v _ => v.val)
         · intro v hv
@@ -806,7 +806,7 @@ private lemma card_setA_succ (n k : ℕ) (hn : 1 ≤ n) :
       have hfe : f e = e0 := (mem_filter.mp he).2
       have he_inv : isAvoidingInvSeq (n + 1) e :=
         (mem_filter.mp (mem_filter.mp heA).1).2
-      have he_nend : ¬ endsWithPair (n + 1) e := (mem_filter.mp heA).2.2
+      have he_nend : ¬ q4 (n + 1) e := (mem_filter.mp heA).2.2
       rw [hf_eq e he_inv] at hfe
       simp only [avail, mem_filter, mem_univ, true_and]
       intro hmem
@@ -857,80 +857,80 @@ private lemma card_setA_succ (n k : ℕ) (hn : 1 ≤ n) :
             rw [dif_pos hi, dif_neg hr] at hEq
             apply hv_unused
             exact mem_image.mpr ⟨⟨i.val, hi⟩, mem_univ _, congrArg Fin.val hEq⟩
-      have hinit : initSeq e he_inv = e0 := by
-        funext i; ext; dsimp only [initSeq, e]; rw [dif_pos (show i.castSucc.val < n from i.isLt)]; rfl
+      have hinit : q6 e he_inv = e0 := by
+        funext i; ext; dsimp only [q6, e]; rw [dif_pos (show i.castSucc.val < n from i.isLt)]; rfl
       have hne_last : e ⟨n - 1, by omega⟩ ≠ e ⟨n, by omega⟩ := by
         intro hEq
         dsimp only [e] at hEq
         rw [dif_pos (by omega), dif_neg (by omega)] at hEq
         apply hv_unused
         exact mem_image.mpr ⟨⟨n - 1, by omega⟩, mem_univ _, congrArg Fin.val hEq⟩
-      have hstep := adjPairs_step hn he_inv
+      have hstep := q8 hn he_inv
       rw [if_neg hne_last, add_zero, hinit, he0_adj] at hstep
       refine ⟨e, ?_, ?_⟩
-      · simp only [mem_filter, setA, invSet, mem_univ, true_and]
+      · simp only [mem_filter, q15, q12, mem_univ, true_and]
         refine ⟨⟨he_inv, hstep, ?_⟩, ?_⟩
         · rintro ⟨_, hEq⟩; exact hne_last (by convert hEq using 2 <;> (ext; dsimp only; omega))
         · rw [hf_eq e he_inv]; exact hinit
       · dsimp only [e]; rw [dif_neg (by omega)]
   rw [sum_congr rfl hfiber, sum_const, smul_eq_mul, mul_comm]
 
-private lemma card_setA_setB : ∀ n : ℕ, 1 ≤ n → ∀ k : ℕ,
-    (setA n k).card = (k + 1).factorial * stirling2 (n - k) (k + 1) ∧
-    (setB n k).card = k.factorial * stirling2 (n - k) k
+private lemma q14 : ∀ n : ℕ, 1 ≤ n → ∀ k : ℕ,
+    (q15 n k).card = (k + 1).factorial * q1 (n - k) (k + 1) ∧
+    (q23 n k).card = k.factorial * q1 (n - k) k
   | 0, hn, _ => by omega
   | 1, _, k => by
     cases k with
     | zero =>
-      have hA : (setA 1 0).card = 1 := by
-        have : setA 1 0 = {fun _ : Fin 1 => (0 : Fin 1)} := by
+      have hA : (q15 1 0).card = 1 := by
+        have : q15 1 0 = {fun _ : Fin 1 => (0 : Fin 1)} := by
           ext e
-          simp only [setA, invSet, mem_filter, mem_univ, true_and, mem_singleton]
+          simp only [q15, q12, mem_filter, mem_univ, true_and, mem_singleton]
           constructor
           · intro _; funext i; exact Fin.eq_zero (e i)
           · rintro rfl
-            refine ⟨⟨fun i => by simp, fun i j r hij hjr => by omega⟩, by simp [adjPairs], ?_⟩
+            refine ⟨⟨fun i => by simp, fun i j r hij hjr => by omega⟩, by simp [q3], ?_⟩
             rintro ⟨h2, _⟩; omega
         rw [this, card_singleton]
-      have hB : (setB 1 0).card = 0 := card_setB_zero 0
-      simp [hA, hB, stirling2]
+      have hB : (q23 1 0).card = 0 := q18 0
+      simp [hA, hB, q1]
     | succ k =>
-      have hA : (setA 1 (k + 1)).card = 0 := by
+      have hA : (q15 1 (k + 1)).card = 0 := by
         rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
         intro e he
         have hadj := (mem_filter.mp he).2.1
-        simp [adjPairs] at hadj
-      have hB : (setB 1 (k + 1)).card = 0 := by
+        simp [q3] at hadj
+      have hB : (q23 1 (k + 1)).card = 0 := by
         rw [Finset.card_eq_zero, Finset.eq_empty_iff_forall_notMem]
         intro e he
         rcases (mem_filter.mp he).2.2 with ⟨h2, _⟩; omega
-      rw [hA, hB, stirling2_eq_zero_of_lt (1 - (k + 1)) (k + 2) (by omega),
-        stirling2_eq_zero_of_lt (1 - (k + 1)) (k + 1) (by omega)]
+      rw [hA, hB, q2 (1 - (k + 1)) (k + 2) (by omega),
+        q2 (1 - (k + 1)) (k + 1) (by omega)]
       simp
   | n + 2, _, k => by
-    have ih := card_setA_setB (n + 1) (by omega)
+    have ih := q14 (n + 1) (by omega)
     constructor
-    · rw [card_setA_succ (n + 1) k (by omega), (ih k).1, (ih k).2]
+    · rw [q26 (n + 1) k (by omega), (ih k).1, (ih k).2]
       by_cases hkn : k ≤ n + 1
       · have hsub : n + 2 - k = (n + 1 - k) + 1 := by omega
-        rw [hsub, stirling2, factorial_succ]
+        rw [hsub, q1, factorial_succ]
         ring
-      · rw [stirling2_eq_zero_of_lt (n + 1 - k) (k + 1) (by omega),
-          stirling2_eq_zero_of_lt (n + 1 - k) k (by omega),
-          stirling2_eq_zero_of_lt (n + 2 - k) (k + 1) (by omega)]
+      · rw [q2 (n + 1 - k) (k + 1) (by omega),
+          q2 (n + 1 - k) k (by omega),
+          q2 (n + 2 - k) (k + 1) (by omega)]
         simp
     · cases k with
       | zero =>
-        rw [card_setB_zero (n + 1)]
+        rw [q18 (n + 1)]
         rfl
       | succ k =>
-        rw [card_setB_succ (n + 1) k (by omega), (ih k).1]
+        rw [q25 (n + 1) k (by omega), (ih k).1]
         have hsub : n + 2 - (k + 1) = n + 1 - k := by omega
         rw [hsub]
 
-private lemma avoidingInvSeqCount_eq_stirling2 (n : ℕ) :
+private lemma q11 (n : ℕ) :
     avoidingInvSeqCount n = ∑ k ∈ range (n / 2 + 1),
-      k.factorial * stirling2 (n - k + 1) (k + 1) := by
+      k.factorial * q1 (n - k + 1) (k + 1) := by
   cases n with
   | zero =>
     unfold avoidingInvSeqCount
@@ -940,15 +940,15 @@ private lemma avoidingInvSeqCount_eq_stirling2 (n : ℕ) :
     decide
   | succ n =>
     unfold avoidingInvSeqCount
-    change (invSet (n + 1)).card = _
-    have hmaps : ∀ e ∈ invSet (n + 1), adjPairs (n + 1) e ∈ range ((n + 1) / 2 + 1) := by
+    change (q12 (n + 1)).card = _
+    have hmaps : ∀ e ∈ q12 (n + 1), q3 (n + 1) e ∈ range ((n + 1) / 2 + 1) := by
       intro e he
       have he_inv := (mem_filter.mp he).2
-      have himg := image_card_add_adjPairs (n + 1) e he_inv
+      have himg := q7 (n + 1) e he_inv
       -- Also every adjacent pair uses a distinct value (no triple i < j < k with e i = e k),
-      -- so adjPairs ≤ card(image)!
-      have hle_img : adjPairs (n + 1) e ≤ (univ.image (fun i : Fin (n + 1) => (e i).val)).card := by
-        unfold adjPairs
+      -- so q3 ≤ card(image)!
+      have hle_img : q3 (n + 1) e ≤ (univ.image (fun i : Fin (n + 1) => (e i).val)).card := by
+        unfold q3
         apply card_le_card_of_injOn (fun i => if h : i < n + 1 then (e ⟨i, h⟩).val else 0)
         · intro i hi
           simp only [mem_coe, mem_filter, mem_range] at hi
@@ -976,26 +976,26 @@ private lemma avoidingInvSeqCount_eq_stirling2 (n : ℕ) :
     apply sum_congr rfl
     intro k hk
     have hkn : k ≤ (n + 1) / 2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    have hunion : (invSet (n + 1)).filter (fun e => adjPairs (n + 1) e = k) =
-        setA (n + 1) k ∪ setB (n + 1) k := by
-      ext e; simp only [setA, setB, mem_union, mem_filter]; tauto
-    have hdisj : Disjoint (setA (n + 1) k) (setB (n + 1) k) := by
+    have hunion : (q12 (n + 1)).filter (fun e => q3 (n + 1) e = k) =
+        q15 (n + 1) k ∪ q23 (n + 1) k := by
+      ext e; simp only [q15, q23, mem_union, mem_filter]; tauto
+    have hdisj : Disjoint (q15 (n + 1) k) (q23 (n + 1) k) := by
       rw [disjoint_left]
       intro e heA heB
       exact (mem_filter.mp heA).2.2 (mem_filter.mp heB).2.2
     rw [hunion, card_union_of_disjoint hdisj,
-      (card_setA_setB (n + 1) (by omega) k).1, (card_setA_setB (n + 1) (by omega) k).2]
-    rw [stirling2, factorial_succ]
+      (q14 (n + 1) (by omega) k).1, (q14 (n + 1) (by omega) k).2]
+    rw [q1, factorial_succ]
     ring
 
-private lemma main_proof :
+private lemma q27 :
     (∀ n : ℕ, a n = (avoidingInvSeqCount n : ℚ)) ∧
     (∀ n : ℕ, a n = aBala n) := by
-  refine ⟨fun n => ?_, a_eq_aBala⟩
-  rw [a_eq_stirling2, avoidingInvSeqCount_eq_stirling2]
+  refine ⟨fun n => ?_, q28⟩
+  rw [q19, q11]
   push_cast; rfl
 
 end OMA.S_oeis_a229046.Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a229046.main :=
-  OMA.S_oeis_a229046.Proof.main_proof
+  OMA.S_oeis_a229046.Proof.q27

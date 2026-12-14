@@ -1,98 +1,77 @@
 import OMAStatements.S_arxiv_2010_02981
 import Mathlib
 
-namespace OMA.P_arxiv_2010_02981
-
 open MeasureTheory Set
 
-theorem realBeta (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
-    ∫ x in Ioo (0 : ℝ) 1, x ^ (a - 1) * (1 - x) ^ (b - 1) =
-      Real.Gamma a * Real.Gamma b / Real.Gamma (a + b) := by
-  have h1 := Complex.betaIntegral_eq_Gamma_mul_div (a : ℂ) (b : ℂ) (by simpa) (by simpa)
-  have h2 : Complex.betaIntegral (a : ℂ) (b : ℂ) =
-      ((∫ x in (0 : ℝ)..1, x ^ (a - 1) * (1 - x) ^ (b - 1) : ℝ) : ℂ) := by
-    rw [← intervalIntegral.integral_ofReal, Complex.betaIntegral]
-    refine intervalIntegral.integral_congr_ae ?_
-    refine Filter.Eventually.of_forall (fun x hx => ?_)
-    rw [uIoc_of_le zero_le_one] at hx
-    push_cast
-    rw [Complex.ofReal_cpow hx.1.le, Complex.ofReal_cpow (by linarith [hx.2])]
-    push_cast
-    rfl
-  rw [h2, ← Complex.ofReal_add, Complex.Gamma_ofReal, Complex.Gamma_ofReal,
-    Complex.Gamma_ofReal] at h1
-  have h3 : (∫ x in (0 : ℝ)..1, x ^ (a - 1) * (1 - x) ^ (b - 1)) =
-      Real.Gamma a * Real.Gamma b / Real.Gamma (a + b) := by
-    exact_mod_cast h1
-  rw [← h3, intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo]
+private lemma beta_eval (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
+    (∫ x in Ioo (0:ℝ) 1, x ^ (a-1) * (1-x) ^ (b-1)) = Real.Gamma a * Real.Gamma b / Real.Gamma (a+b) := by
+  have h := Complex.betaIntegral_eq_Gamma_mul_div (a : ℂ) (b : ℂ) ha hb
+  unfold Complex.betaIntegral at h
+  rw [intervalIntegral.integral_of_le (by norm_num), integral_Ioc_eq_integral_Ioo] at h
+  apply Complex.ofReal_injective
+  push_cast
+  rw [← integral_complex_ofReal]
+  rw [← Complex.Gamma_ofReal, ← Complex.Gamma_ofReal, ← Complex.Gamma_ofReal, Complex.ofReal_add, ← h]
+  apply setIntegral_congr_fun measurableSet_Ioo
+  intro x hx
+  push_cast
+  rw [Complex.ofReal_cpow, Complex.ofReal_cpow]
+  · norm_num [hx.1.le, hx.2.le]
+  · exact sub_nonneg.mpr hx.2.le
+  · exact hx.1.le
 
-theorem radialPart (d : ℕ) (γ : ℝ) (hd : 0 < d) (hγ : 0 ≤ γ) :
-    ∫ y in Ioi (0 : ℝ), y ^ (d - 1) • OMA.S_arxiv_2010_02981.negativeMoment γ (y ^ 2) =
-      (1 / 2) * (Real.Gamma ((d : ℝ) / 2) * Real.Gamma (γ + 1) /
-        Real.Gamma ((d : ℝ) / 2 + (γ + 1))) := by
-  set g : ℝ → ℝ := fun u => u ^ ((d : ℝ) / 2 - 1) * OMA.S_arxiv_2010_02981.negativeMoment γ u
-    with hg
-  have hsub := integral_comp_rpow_Ioi_of_pos (g := g) (p := 2) two_pos
-  have hleft : ∫ x in Ioi (0 : ℝ), ((2 : ℝ) * x ^ ((2 : ℝ) - 1)) • g (x ^ (2 : ℝ)) =
-      2 * ∫ y in Ioi (0 : ℝ), y ^ (d - 1) • OMA.S_arxiv_2010_02981.negativeMoment γ (y ^ 2) := by
-    rw [← integral_const_mul]
-    refine setIntegral_congr_fun measurableSet_Ioi (fun x hx => ?_)
-    have hx0 : 0 < x := hx
-    simp only [hg, smul_eq_mul]
-    rw [Real.rpow_two]
-    have e1 : (x ^ 2) ^ ((d : ℝ) / 2 - 1) = x ^ ((d : ℝ) - 2) := by
-      rw [← Real.rpow_natCast, ← Real.rpow_mul hx0.le]
-      congr 1
-      push_cast
-      ring
-    have e2 : x ^ (d - 1) = x ^ ((2 : ℝ) - 1) * x ^ ((d : ℝ) - 2) := by
-      rw [← Real.rpow_add hx0, ← Real.rpow_natCast]
-      congr 1
-      rw [Nat.cast_sub (by omega)]
-      push_cast
-      ring
-    rw [e1, e2]
+private lemma rad_eval (d : ℕ) (γ : ℝ) (hd : 0 < d) (hg : 0 ≤ γ) :
+    (∫ y in Ioi (0:ℝ), y ^ (d-1) * OMA.S_arxiv_2010_02981.negativeMoment γ (y^2)) =
+    (Real.Gamma (d/2 : ℝ) * Real.Gamma (γ+1) / Real.Gamma ((d:ℝ)/2 + (γ+1))) / 2 := by
+  let a := (d : ℝ)/2
+  let g := fun x : ℝ => x ^ (a-1) * OMA.S_arxiv_2010_02981.negativeMoment γ x
+  have hs := integral_comp_rpow_Ioi_of_pos (g := g) (p := (2:ℝ)) (by norm_num)
+  have hpow (y : ℝ) (hy : 0 < y) : y * (y ^ (2:ℝ)) ^ (a-1) = y ^ (d-1) := by
+    calc
+      y * (y ^ (2:ℝ)) ^ (a-1) = y ^ (1:ℝ) * (y ^ (2:ℝ)) ^ (a-1) := by rw [Real.rpow_one]
+      _ = y ^ (1 + 2 * (a-1)) := by
+        rw [← Real.rpow_mul hy.le, ← Real.rpow_add hy]
+      _ = y ^ ((d:ℝ)-1) := by
+        congr 1
+        dsimp [a]
+        ring
+      _ = y ^ (d-1) := by rw [← Real.rpow_natCast, Nat.cast_sub (by omega : 1 ≤ d), Nat.cast_one]
+  have ht : 2 * (∫ y in Ioi (0:ℝ), y ^ (d-1) * OMA.S_arxiv_2010_02981.negativeMoment γ (y^2)) = ∫ x in Ioi 0, g x := by
+    rw [← hs, ← integral_const_mul]
+    apply setIntegral_congr_fun measurableSet_Ioi
+    intro y hy
+    simp only [smul_eq_mul, g, show (2:ℝ)-1 = 1 by norm_num, Real.rpow_one]
+    rw [← hpow y hy, Real.rpow_two]
     ring
-  have hright : ∫ y in Ioi (0 : ℝ), g y =
-      ∫ x in Ioo (0 : ℝ) 1, x ^ ((d : ℝ) / 2 - 1) * (1 - x) ^ ((γ + 1) - 1) := by
-    have : g = (Iio (1 : ℝ)).indicator
-        (fun x => x ^ ((d : ℝ) / 2 - 1) * (1 - x) ^ ((γ + 1) - 1)) := by
+  have ht' : (∫ x in Ioi 0, g x) = ∫ x in Ioo (0:ℝ) 1, x ^ (a-1) * (1-x) ^ ((γ+1)-1) := by
+    have hfun : g = (Iio 1).indicator (fun x : ℝ => x ^ (a-1) * (1-x) ^ ((γ+1)-1)) := by
       funext x
-      simp only [hg, OMA.S_arxiv_2010_02981.negativeMoment, indicator, mem_Iio]
-      split_ifs <;> simp
-    rw [this, setIntegral_indicator measurableSet_Iio, Ioi_inter_Iio]
-  rw [hleft, hright, realBeta _ _ (by positivity) (by linarith)] at hsub
+      by_cases hh : x < 1 <;> simp [g, OMA.S_arxiv_2010_02981.negativeMoment, hh, Set.indicator, Set.mem_Iio]
+    rw [hfun, integral_indicator measurableSet_Iio, Measure.restrict_restrict measurableSet_Iio]
+    rw [inter_comm, Ioi_inter_Iio]
+  rw [ht', beta_eval _ _ (by dsimp [a]; positivity) (by positivity)] at ht
   linarith
 
-theorem solution_main : type_of% @OMA.S_arxiv_2010_02981.main := by
-  intro d γ hd hγ _ _
-  have : Nonempty (Fin d) := Fin.pos_iff_nonempty.mp hd
-  rw [integral_fun_norm_addHaar volume
-    (fun t => OMA.S_arxiv_2010_02981.negativeMoment γ (t ^ 2))]
-  rw [finrank_euclideanSpace_fin, radialPart d γ hd hγ]
-  have hvol : (volume : Measure (EuclideanSpace ℝ (Fin d))).real (Metric.ball 0 1) =
-      Real.sqrt Real.pi ^ d / Real.Gamma ((d : ℝ) / 2 + 1) := by
-    rw [measureReal_def, EuclideanSpace.volume_ball, Fintype.card_fin]
-    rw [ENNReal.ofReal_one, one_pow, one_mul, ENNReal.toReal_ofReal (by positivity)]
-  rw [hvol]
-  have hpi : Real.pi ^ ((d : ℝ) / 2) = Real.sqrt Real.pi ^ d := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul Real.pi_pos.le]
+theorem OMA.solution : type_of% @OMA.S_arxiv_2010_02981.main := by
+  intro d γ hd hγ h1 h2
+  haveI : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  let f : ℝ → ℝ := fun r => OMA.S_arxiv_2010_02981.negativeMoment γ (r ^ 2)
+  have hr := MeasureTheory.integral_fun_norm_addHaar (μ := (volume : Measure (EuclideanSpace ℝ (Fin d)))) f
+  rw [hr]
+  simp only [finrank_euclideanSpace_fin, nsmul_eq_mul, smul_eq_mul, f]
+  rw [rad_eval d γ hd hγ, Measure.real, EuclideanSpace.volume_ball]
+  simp only [Fintype.card_fin, ENNReal.ofReal_one, one_pow, one_mul]
+  have ha : 0 < (d:ℝ)/2 := by positivity
+  have hga : 0 < Real.Gamma ((d:ℝ)/2 + 1) := Real.Gamma_pos_of_pos (by positivity)
+  rw [ENNReal.toReal_ofReal (by positivity)]
+  rw [show (d:ℝ)/2 + (γ+1) = γ+(d:ℝ)/2+1 by ring]
+  have hsqrt : (Real.sqrt Real.pi)^d = Real.pi ^ ((d:ℝ)/2) := by
+    rw [← Real.rpow_natCast, Real.sqrt_eq_rpow, ← Real.rpow_mul Real.pi_pos.le]
     congr 1
     ring
-  have hpi2 : Real.pi ^ d = (Real.sqrt Real.pi ^ d) ^ 2 := by
-    rw [← pow_mul, mul_comm, pow_mul, Real.sq_sqrt Real.pi_pos.le]
-  have hd2 : (0 : ℝ) < (d : ℝ) / 2 := by positivity
-  have hG : Real.Gamma ((d : ℝ) / 2 + 1) = (d : ℝ) / 2 * Real.Gamma ((d : ℝ) / 2) :=
-    Real.Gamma_add_one hd2.ne'
-  have hS : (0 : ℝ) < Real.sqrt Real.pi ^ d := by positivity
-  have hGd : 0 < Real.Gamma ((d : ℝ) / 2) := Real.Gamma_pos_of_pos hd2
-  have hGg : 0 < Real.Gamma (γ + (d : ℝ) / 2 + 1) := Real.Gamma_pos_of_pos (by positivity)
-  have harg : (d : ℝ) / 2 + (γ + 1) = γ + (d : ℝ) / 2 + 1 := by ring
-  rw [hpi, mul_pow, hpi2, hG, harg, nsmul_eq_mul, smul_eq_mul]
-  have hdpos : (0 : ℝ) < d := by exact_mod_cast hd
+  have hp : Real.pi ^ d = (Real.sqrt Real.pi ^ d)^2 := by rw [pow_right_comm, Real.sq_sqrt Real.pi_pos.le]
+  rw [← hsqrt, mul_pow, hp, Real.Gamma_add_one ha.ne']
+  have hG := Real.Gamma_pos_of_pos ha
+  have hD := Real.Gamma_pos_of_pos (show 0 < γ+(d:ℝ)/2+1 by positivity)
+  have hP : 0 < Real.sqrt Real.pi ^ d := by positivity
   field_simp
-
-end OMA.P_arxiv_2010_02981
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2010_02981.main :=
-  OMA.P_arxiv_2010_02981.solution_main

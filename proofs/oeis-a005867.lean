@@ -1,30 +1,18 @@
 import OMAStatements.S_oeis_a005867
 
-open OMA.S_oeis_a005867
+open OMA.S_oeis_a005867 PowerSeries
 
-private theorem nth_pos (k : ℕ) : Nat.nth (fun m => 0 < m) k = k + 1 := by
-  have hc (n : ℕ) : Nat.count (fun m => 0 < m) (n + 1) = n := by
-    induction n with
-    | zero => simp [Nat.count_succ]
-    | succ n ih =>
-      rw [Nat.count_succ]
-      simp [ih]
-  rw [← Nat.nth_count (p := fun m => 0 < m) (n := k + 1) (by omega), hc]
-
+/-- At n = 0, the first two coefficients of the proposed numerator are 1 and 0. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a005867.main) := by
   intro h
   obtain ⟨P, _, hsym, hp⟩ := h 0
-  have hS : roughSeries 0 = (PowerSeries.invOneSubPow ℤ 2).val := by
-    ext k
-    rw [roughSeries, PowerSeries.invOneSubPow_val_succ_eq_mk_add_choose]
-    simp [primePrefix, nth_pos, Nat.choose_one_right, Nat.add_comm]
-  have hI : (1 - PowerSeries.X : PowerSeries ℤ) ^ 2 * (PowerSeries.invOneSubPow ℤ 2).val = 1 := by
-    rw [← PowerSeries.invOneSubPow_inv_eq_one_sub_pow]
-    exact (PowerSeries.invOneSubPow ℤ 2).inv_val
-  simp only [period, Finset.range_zero, Finset.prod_empty, pow_one, ← pow_two, hS, hI] at hp
-  have hc0 : P.coeff 0 = 1 := by
-    simpa using (congrArg (PowerSeries.coeff 0) hp).symm
-  have hc1 : P.coeff 1 = 0 := by
-    simpa using (congrArg (PowerSeries.coeff 1) hp).symm
-  have hs := hsym 0 (by simp [period])
-  simp [period, hc0, hc1] at hs
+  have first : Nat.nth (fun m => 0 < m) 0 = 1 := by
+    simpa [Nat.count_succ] using Nat.nth_count (p := fun m => 0 < m) (n := 1) (by decide)
+  have second : Nat.nth (fun m => 0 < m) 1 = 2 := by
+    simpa [Nat.count_succ] using Nat.nth_count (p := fun m => 0 < m) (n := 2) (by decide)
+  have eq := hsym 0 (by simp [period])
+  simp only [period, Finset.range_zero, Finset.prod_empty, Nat.sub_zero] at eq
+  rw [← Polynomial.coeff_coe, ← Polynomial.coeff_coe, ← hp] at eq
+  have pairs : Finset.antidiagonal 1 = {((0, 1) : ℕ × ℕ), (1, 0)} := by decide
+  norm_num [period, coeff_mul, pairs, coeff_X,
+    roughSeries, primePrefix, first, second] at eq

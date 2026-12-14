@@ -8,7 +8,6 @@ import Mathlib
 -- Credit: @t1c1
 -- Author: Thomas Ciszek
 
-namespace OMA.P_mo_280014
 open OMA.S_mo_280014
 
 /-- For a family G of finite nonempty sets and any set Y, some subset V of Y contains no member
@@ -30,11 +29,7 @@ lemma maxfree {S : Type} (G : Set (Set S)) (hfin : ∀ A ∈ G, A.Finite)
   have hmem : insert y V ∈ F := ⟨Set.insert_subset hy hV.1.1, hcon⟩
   exact hyV (hV.2 hmem (Set.subset_insert y V) (Set.mem_insert y V))
 
-theorem solution : ∀ (S : Type) (L : Set (Set S)),
-    (∀ A ∈ L, A.Nonempty) →
-    (∀ A ∈ L, ∀ B ∈ L, A ≠ B → (A ∩ B).Subsingleton) →
-    {A ∈ L | A.Infinite}.Countable →
-    ∃ M : Set S, (∀ A ∈ L, (A ∩ M).Nonempty) ∧ ∀ m ∈ M, ∃ A ∈ L, A ∩ (M \ {m}) = ∅ := by
+theorem OMA.solution : type_of% @OMA.S_mo_280014.main := by
   intro S L hne hlin hcount
   let I : Set (Set S) := {A ∈ L | A.Infinite}
   have : Countable I := hcount.to_subtype
@@ -132,6 +127,3 @@ theorem solution : ∀ (S : Type) (L : Set (Set S)),
       · exact hxm hxe
       · exact hxM (Or.inl hxT)
 
-end OMA.P_mo_280014
-
-theorem OMA.solution : type_of% @OMA.S_mo_280014.main := OMA.P_mo_280014.solution

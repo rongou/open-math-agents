@@ -17,10 +17,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_153349.main := by
         simp [ih b hb t ht j, ih b hb s hs j]
       by_cases hi : i ∈ s
       · have e := other (s \ {i}) (hs.sdiff (Set.finite_singleton i))
-            (by intro j hj; simp [hj])
+            (by grind)
         simpa using e.mpr hi
       · have e := other (insert i s) (hs.mono (Set.subset_insert i s))
-            (by intro j hj; simp [hj])
-        exact hi (e.mp (Set.mem_insert i s))
+            (by grind)
+        exact hi (e.mp (by simp))
   rintro ⟨d, i, h⟩
-  exact silent d Set.univ Set.infinite_univ i h
+  exact silent d _ Set.infinite_univ i h
+

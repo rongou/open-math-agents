@@ -12,9 +12,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_232628.main := by
   unfold OMA.S_mo_232628.dual
   apply le_csInf (Set.range_nonempty _)
   rintro _ ⟨x, rfl⟩
-  have hs : sInf (Set.range (fun x => f x + s * h x)) ≤ f x + s * h x :=
-    csInf_le (hb s) ⟨x, rfl⟩
-  have ht : sInf (Set.range (fun x => f x + t * h x)) ≤ f x + t * h x :=
-    csInf_le (hb t) ⟨x, rfl⟩
-  have h1' : 0 ≤ 1 - θ := by linarith
-  nlinarith [mul_le_mul_of_nonneg_left hs h1', mul_le_mul_of_nonneg_left ht h0]
+  nlinarith [mul_le_mul_of_nonneg_left (csInf_le (hb s) ⟨x, rfl⟩) (sub_nonneg.2 h1), mul_le_mul_of_nonneg_left (csInf_le (hb t) ⟨x, rfl⟩) h0]

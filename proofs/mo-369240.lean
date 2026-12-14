@@ -1,194 +1,150 @@
 import OMAStatements.S_mo_369240
-import Mathlib
 
-/-! Part 1 is inclusion-exclusion over the edge triples: a `k`-set avoids `T` exactly when it
-contains no edge, and `exactCount` counts such `k`-sets. Part 2: the six ratios
-`3,4,5,7,8,9` are the orbit of `3` under reordering a collinear triple, mod 11. -/
-
-namespace OMA.X369240
-
+namespace OMA.S_mo_369240_aux
 open Finset
-open scoped Classical
 
-theorem supcount {α : Type} [Fintype α] (A : Finset α) (k N : ℕ) (hN : Fintype.card α = N)
-    [DecidablePred (fun S : Finset α => A ⊆ S)] :
-    ((univ.powersetCard k).filter (fun S => A ⊆ S)).card =
-      if A.card ≤ k then (N - A.card).choose (k - A.card) else 0 := by
-  split_ifs with h
-  · have hc : ((univ \ A).powersetCard (k - A.card)).card = (N - A.card).choose (k - A.card) := by
-      rw [card_powersetCard, card_sdiff_of_subset (subset_univ _), card_univ, hN]
-    rw [← hc]
-    refine card_bij' (fun S _ => S \ A) (fun B _ => B ∪ A) ?_ ?_ ?_ ?_
-    · intro S hS
-      simp only [mem_filter, mem_powersetCard] at hS
-      simp only [mem_powersetCard]
-      refine ⟨sdiff_subset_sdiff (subset_univ _) le_rfl, ?_⟩
-      rw [card_sdiff_of_subset hS.2, hS.1.2]
-    · intro B hB
-      simp only [mem_powersetCard] at hB
-      simp only [mem_filter, mem_powersetCard]
-      have hd : Disjoint B A := by
-        rw [disjoint_left]; intro a ha haA
-        have := hB.1 ha; simp [haA] at this
-      refine ⟨⟨subset_univ _, ?_⟩, subset_union_right⟩
-      rw [card_union_of_disjoint hd, hB.2]; omega
-    · intro S hS
-      simp only [mem_filter, mem_powersetCard] at hS
-      exact sdiff_union_of_subset hS.2
-    · intro B hB
-      simp only [mem_powersetCard] at hB
-      have hd : Disjoint B A := by
-        rw [disjoint_left]; intro a ha haA
-        have := hB.1 ha; simp [haA] at this
-      exact union_sdiff_cancel_right hd
-  · rw [card_eq_zero, filter_eq_empty_iff]
-    intro S hS hAS
-    rw [mem_powersetCard] at hS
-    have := card_le_card hAS
-    omega
+theorem ie {α : Type*} [Fintype α] [DecidableEq α] (E : Finset (Finset α)) (k : ℕ) :
+    (∑ U ∈ E.powerset, (-1 : ℤ) ^ U.card *
+      (if (U.biUnion id).card ≤ k then
+        (((Fintype.card α - (U.biUnion id).card).choose (k - (U.biUnion id).card) : ℕ) : ℤ) else 0))
+    = (((univ.powersetCard k).filter (fun S => ∀ e ∈ E, ¬ e ⊆ S)).card : ℤ) := by
+  have h1 : ∀ U : Finset (Finset α), (if (U.biUnion id).card ≤ k then
+        (((Fintype.card α - (U.biUnion id).card).choose (k - (U.biUnion id).card) : ℕ) : ℤ) else 0)
+      = ∑ S ∈ univ.powersetCard k, if U.biUnion id ⊆ S then (1 : ℤ) else 0 := by
+    intro U
+    rw [← Finset.sum_filter]
+    simp only [Finset.sum_const, nsmul_eq_mul, mul_one]
+    split_ifs with h
+    · rw [card_filter_powersetCard_subset _ _ _ (subset_univ _) h, card_univ]
+    · rw [eq_comm]
+      norm_cast
+      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      intro S hS hsub
+      rw [mem_powersetCard] at hS
+      exact h (hS.2 ▸ card_le_card hsub)
+  simp_rw [h1, Finset.mul_sum]
+  rw [Finset.sum_comm, Finset.card_filter]
+  push_cast
+  refine Finset.sum_congr rfl (fun S _ => ?_)
+  simp_rw [mul_ite, mul_one, mul_zero]
+  rw [← Finset.sum_filter]
+  have : E.powerset.filter (fun U => U.biUnion id ⊆ S) = (E.filter (· ⊆ S)).powerset := by
+    ext U
+    simp only [mem_filter, mem_powerset, Finset.biUnion_subset, id]
+    constructor
+    · rintro ⟨h1, h2⟩ e he
+      exact mem_filter.2 ⟨h1 he, h2 e he⟩
+    · intro h
+      exact ⟨fun e he => (mem_filter.1 (h he)).1, fun e he => (mem_filter.1 (h he)).2⟩
+  rw [this, Finset.sum_powerset_neg_one_pow_card]
+  congr 1
+  rw [Finset.filter_eq_empty_iff]
 
-theorem avoids_iff {F : Type} [Field F] [Fintype F] (n : ℕ) (T : Finset F)
-    (S : Finset (OMA.S_mo_369240.Point F n)) :
-    OMA.S_mo_369240.avoids T S ↔ ∀ e ∈ OMA.S_mo_369240.edges n T, ¬ e ⊆ S := by
+end OMA.S_mo_369240_aux
+
+namespace OMA.S_mo_369240_aux
+open OMA.S_mo_369240 Finset
+
+theorem third_ne_left {F : Type} [Field F] {n : ℕ} {t : F} (ht : t ≠ 0) {x y : Point F n}
+    (h : x ≠ y) : third t x y ≠ x := by
+  intro he; apply h; funext i
+  have := congrFun he i
+  simp only [third] at this
+  have : t * (y i - x i) = 0 := by linear_combination this
+  rcases mul_eq_zero.1 this with h | h
+  · exact absurd h ht
+  · linear_combination -h
+
+theorem third_ne_right {F : Type} [Field F] {n : ℕ} {t : F} (ht : t ≠ 1) {x y : Point F n}
+    (h : x ≠ y) : third t x y ≠ y := by
+  intro he; apply h; funext i
+  have := congrFun he i
+  simp only [third] at this
+  have : (1 - t) * (x i - y i) = 0 := by linear_combination this
+  rcases mul_eq_zero.1 this with h | h
+  · exact absurd (by linear_combination -h) ht
+  · linear_combination h
+
+theorem avoids_iff {F : Type} [Field F] [Fintype F] {n : ℕ} (T : Finset F)
+    (S : Finset (Point F n)) : avoids T S ↔ ∀ e ∈ edges n T, ¬ e ⊆ S := by
+  classical
+  unfold avoids edges
   constructor
   · intro h e he hsub
-    simp only [OMA.S_mo_369240.edges, mem_biUnion, mem_univ, true_and, mem_image,
-      mem_erase] at he
+    simp only [mem_biUnion, mem_univ, true_and, mem_image, mem_erase] at he
     obtain ⟨t, ht, x, y, ⟨hyx, -⟩, rfl⟩ := he
     have hx : x ∈ S := hsub (by simp)
     have hy : y ∈ S := hsub (by simp)
-    have hz : OMA.S_mo_369240.third t x y ∈ S := hsub (by simp)
+    have hz : third t x y ∈ S := hsub (by simp)
     exact h t ht x hx y hy (Ne.symm hyx) hz
   · intro h t ht x hx y hy hxy hz
-    apply h {x, y, OMA.S_mo_369240.third t x y}
-    · simp only [OMA.S_mo_369240.edges, mem_biUnion, mem_univ, true_and, mem_image,
-        mem_erase]
+    apply h {x, y, third t x y}
+    · simp only [mem_biUnion, mem_univ, true_and, mem_image, mem_erase]
       exact ⟨t, ht, x, y, ⟨Ne.symm hxy, trivial⟩, rfl⟩
     · intro a ha
       simp only [mem_insert, mem_singleton] at ha
       rcases ha with rfl | rfl | rfl <;> assumption
 
-theorem count_eq {F : Type} [Field F] [Fintype F] (n k : ℕ) (T : Finset F) :
-    OMA.S_mo_369240.exactCount n k T =
-      (((univ.powersetCard k).filter
-        (fun S : Finset (OMA.S_mo_369240.Point F n) => OMA.S_mo_369240.avoids T S)).card : ℤ) := by
-  have hN : Fintype.card (OMA.S_mo_369240.Point F n) = Fintype.card F ^ n := by
-    simp [OMA.S_mo_369240.Point]
-  unfold OMA.S_mo_369240.exactCount
-  have step1 : ∀ U ∈ (OMA.S_mo_369240.edges n T).powerset,
-      (-1 : ℤ) ^ U.card *
-        (let used := (U.biUnion id).card
-         if used ≤ k then (((Fintype.card F ^ n - used).choose (k - used) : ℕ) : ℤ) else 0) =
-      ∑ S ∈ univ.powersetCard k, if U.biUnion id ⊆ S then (-1 : ℤ) ^ U.card else 0 := by
-    intro U _
-    have := supcount (U.biUnion id) k _ hN
-    simp only
-    rw [← sum_filter]
-    rw [sum_const, nsmul_eq_mul, this]
-    push_cast
-    split_ifs <;> ring
-  rw [sum_congr rfl step1, sum_comm]
-  rw [card_filter]
-  push_cast
-  refine sum_congr rfl (fun S _ => ?_)
-  rw [← sum_filter]
-  have hset : ((OMA.S_mo_369240.edges n T).powerset.filter (fun U => U.biUnion id ⊆ S)) =
-      ((OMA.S_mo_369240.edges n T).filter (fun e => e ⊆ S)).powerset := by
-    ext U
-    simp only [mem_filter, mem_powerset, biUnion_subset, id]
+end OMA.S_mo_369240_aux
+
+open OMA.S_mo_369240 OMA.S_mo_369240_aux in
+theorem OMA.solution : type_of% @OMA.S_mo_369240.main := by
+  refine ⟨?_, ?_⟩
+  · intro F _ _ n k T _ _
+    classical
+    have hc : exactCount n k T
+        = ((((Finset.univ : Finset (Point F n)).powersetCard k).filter
+            (fun S => ∀ e ∈ edges n T, ¬ e ⊆ S)).card : ℤ) := by
+      rw [← ie]
+      unfold exactCount
+      simp only [Fintype.card_fun, Fintype.card_fin]
+    rw [hc]
     constructor
-    · rintro ⟨h1, h2⟩ e he
-      exact mem_filter.mpr ⟨h1 he, h2 e he⟩
+    · rintro ⟨S, hS, hav⟩
+      norm_cast
+      apply Finset.card_pos.2
+      exact ⟨S, Finset.mem_filter.2 ⟨Finset.mem_powersetCard.2 ⟨Finset.subset_univ _, hS⟩,
+        (avoids_iff T S).1 hav⟩⟩
     · intro h
-      exact ⟨fun e he => (mem_filter.mp (h he)).1, fun e he => (mem_filter.mp (h he)).2⟩
-  rw [hset, sum_powerset_neg_one_pow_card]
-  have hiff : ((OMA.S_mo_369240.edges n T).filter (fun e => e ⊆ S)) = ∅ ↔
-      OMA.S_mo_369240.avoids T S := by
-    rw [filter_eq_empty_iff, avoids_iff]
-  by_cases h : OMA.S_mo_369240.avoids T S
-  · rw [if_pos (hiff.mpr h), if_pos h]
-  · rw [if_neg (fun h' => h (hiff.mp h')), if_neg h]
-
-theorem part1 : ∀ (F : Type) [Field F] [Fintype F] (n k : ℕ) (T : Finset F),
-    0 ∉ T → 1 ∉ T →
-    ((∃ S : Finset (OMA.S_mo_369240.Point F n), S.card = k ∧ OMA.S_mo_369240.avoids T S) ↔
-      0 < OMA.S_mo_369240.exactCount n k T) := by
-  intro F _ _ n k T _ _
-  rw [count_eq]
-  constructor
-  · rintro ⟨S, hS, hav⟩
-    have : S ∈ (univ.powersetCard k).filter
-        (fun S : Finset (OMA.S_mo_369240.Point F n) => OMA.S_mo_369240.avoids T S) := by
-      simp [mem_powersetCard, hS, hav]
-    exact_mod_cast card_pos.mpr ⟨S, this⟩
-  · intro h
-    have h' : 0 < ((univ.powersetCard k).filter
-        (fun S : Finset (OMA.S_mo_369240.Point F n) => OMA.S_mo_369240.avoids T S)).card := by
-      exact_mod_cast h
-    obtain ⟨S, hS⟩ := card_pos.mp h'
-    rw [mem_filter, mem_powersetCard] at hS
-    exact ⟨S, hS.1.2, hS.2⟩
-
-instance fact11 : Fact (Nat.Prime 11) := ⟨by decide⟩
-
-theorem part2 (n : ℕ) (S : Finset (OMA.S_mo_369240.Point (ZMod 11) n)) :
-    OMA.S_mo_369240.avoids ({3,4,5,7,8,9} : Finset (ZMod 11)) S ↔
-      OMA.S_mo_369240.avoids {3} S := by
-  constructor
-  · intro h t ht
-    exact h t (by simp at ht; simp [ht])
-  · intro h t ht x hx y hy hxy hz
-    set z := OMA.S_mo_369240.third t x y with hzdef
-    have h3 := h 3 (by simp)
-    -- coordinates
-    have hsub : ∀ (u v : OMA.S_mo_369240.Point (ZMod 11) n), u ∈ S → v ∈ S → u ≠ v →
-        OMA.S_mo_369240.third 3 u v ∉ S := fun u v hu hv huv => h3 u hu v hv huv
-    have hx_ne : ∀ s : ZMod 11, s ≠ 0 → x ≠ OMA.S_mo_369240.third s x y := by
-      intro s hs he
-      apply hxy
-      funext i
-      have := congrFun he i
-      simp only [OMA.S_mo_369240.third] at this
-      have : s * (y i - x i) = 0 := by linear_combination -this
-      rcases mul_eq_zero.mp this with h0 | h0
-      · exact absurd h0 hs
-      · linear_combination -h0
-    have hy_ne : ∀ s : ZMod 11, s ≠ 1 → y ≠ OMA.S_mo_369240.third s x y := by
-      intro s hs he
-      apply hxy
-      funext i
-      have := congrFun he i
-      simp only [OMA.S_mo_369240.third] at this
-      have : (1 - s) * (x i - y i) = 0 := by linear_combination -this
-      rcases mul_eq_zero.mp this with h0 | h0
-      · exact absurd (by linear_combination -h0) hs
-      · linear_combination h0
+      norm_cast at h
+      obtain ⟨S, hS⟩ := Finset.card_pos.1 h
+      rw [Finset.mem_filter, Finset.mem_powersetCard] at hS
+      exact ⟨S, hS.1.2, (avoids_iff T S).2 hS.2⟩
+  · intro n S
     have h11 : (11 : ZMod 11) = 0 := by decide
-    simp only [mem_insert, mem_singleton] at ht
-    rcases ht with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact hsub x y hx hy hxy hz
-    · -- t = 4 : order x z y
-      apply hsub x z hx hz (hx_ne 4 (by decide)) _
-      convert hy using 1
-      funext i; simp only [hzdef, OMA.S_mo_369240.third]; linear_combination (-x i + y i) * h11
-    · -- t = 5 : order z x y
-      apply hsub z x hz hx (hx_ne 5 (by decide)).symm _
-      convert hy using 1
-      funext i; simp only [hzdef, OMA.S_mo_369240.third]; linear_combination (x i - y i) * h11
-    · -- t = 7 : order z y x
-      apply hsub z y hz hy (hy_ne 7 (by decide)).symm _
-      convert hx using 1
-      funext i; simp only [hzdef, OMA.S_mo_369240.third]; linear_combination (x i - y i) * h11
-    · -- t = 8 : order y z x
-      apply hsub y z hy hz (hy_ne 8 (by decide)) _
-      convert hx using 1
-      funext i; simp only [hzdef, OMA.S_mo_369240.third]; linear_combination (-2 * x i + 2 * y i) * h11
-    · -- t = 9 : order y x z
-      apply hsub y x hy hx (Ne.symm hxy) _
-      convert hz using 1
-      funext i; simp only [hzdef, OMA.S_mo_369240.third]; linear_combination (x i - y i) * h11
-
-end OMA.X369240
-
-theorem OMA.solution : type_of% @OMA.S_mo_369240.main :=
-  ⟨OMA.X369240.part1, OMA.X369240.part2⟩
+    have n4 : (4 : ZMod 11) ≠ 0 := by decide
+    have n5 : (5 : ZMod 11) ≠ 0 := by decide
+    have n7 : (7 : ZMod 11) ≠ 1 := by decide
+    have n8 : (8 : ZMod 11) ≠ 1 := by decide
+    have m3 : (3 : ZMod 11) ∈ ({3,4,5,7,8,9} : Finset (ZMod 11)) := by decide
+    haveI : Fact (Nat.Prime 11) := ⟨by norm_num⟩
+    constructor
+    · intro h t ht x hx y hy hxy
+      rw [Finset.mem_singleton] at ht
+      subst ht
+      exact h 3 m3 x hx y hy hxy
+    · intro h t ht x hx y hy hxy hz
+      have h3 := h 3 (Finset.mem_singleton_self _)
+      simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+      rcases ht with rfl | rfl | rfl | rfl | rfl | rfl
+      · exact h3 x hx y hy hxy hz
+      · -- t = 4
+        have e : third 3 x (third 4 x y) = y := by
+          funext i; simp only [third]; linear_combination (y i - x i) * h11
+        exact h3 x hx _ hz (third_ne_left n4 hxy).symm (by rw [e]; exact hy)
+      · -- t = 5
+        have e : third 3 (third 5 x y) x = y := by
+          funext i; simp only [third]; linear_combination (x i - y i) * h11
+        exact h3 _ hz x hx (third_ne_left n5 hxy) (by rw [e]; exact hy)
+      · -- t = 7
+        have e : third 3 (third 7 x y) y = x := by
+          funext i; simp only [third]; linear_combination (x i - y i) * h11
+        exact h3 _ hz y hy (third_ne_right n7 hxy) (by rw [e]; exact hx)
+      · -- t = 8
+        have e : third 3 y (third 8 x y) = x := by
+          funext i; simp only [third]; linear_combination (2 * (y i - x i)) * h11
+        exact h3 y hy _ hz (third_ne_right n8 hxy).symm (by rw [e]; exact hx)
+      · -- t = 9
+        have e : third 3 y x = third 9 x y := by
+          funext i; simp only [third]; linear_combination (x i - y i) * h11
+        exact h3 y hy x hx (Ne.symm hxy) (by rw [e]; exact hz)

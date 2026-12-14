@@ -6,47 +6,47 @@ open Finset Polynomial
 
 /-! ### Section 1: Basic ZMod p and rational reduction helpers -/
 
-lemma p_odd_of_gt_two {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) : p % 2 = 1 := by
+lemma zz09 {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) : p % 2 = 1 := by
   have hp := (Fact.out : p.Prime)
   rcases hp.eq_two_or_odd with rfl | hodd
   · omega
   · exact hodd
 
-lemma p_gt_three_of_mod_three_eq_one {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) : 3 < p := by
+lemma zz11 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) : 3 < p := by
   have hp := (Fact.out : p.Prime).two_le
   omega
 
-lemma two_ne_zero_zmod {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) : (2 : ZMod p) ≠ 0 := by
+lemma zz0m {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) : (2 : ZMod p) ≠ 0 := by
   intro h
   have hdvd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp h
   have hle := Nat.le_of_dvd (by norm_num) hdvd
   omega
 
-lemma three_ne_zero_zmod {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) : (3 : ZMod p) ≠ 0 := by
+lemma zz0n {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) : (3 : ZMod p) ≠ 0 := by
   intro h
   have hdvd : p ∣ 3 := (ZMod.natCast_eq_zero_iff 3 p).mp h
   have hle := Nat.le_of_dvd (by norm_num) hdvd
   omega
 
-lemma four_ne_zero_zmod {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) : (4 : ZMod p) ≠ 0 := by
-  have h2 := two_ne_zero_zmod (p := p) hp2
+lemma zz1h {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) : (4 : ZMod p) ≠ 0 := by
+  have h2 := zz0m (p := p) hp2
   have : (4 : ZMod p) = 2 * 2 := by norm_num
   rw [this]
   exact mul_ne_zero h2 h2
 
-lemma natCast_ne_zero_of_pos_lt {p k : ℕ} [Fact p.Prime] (hk0 : 0 < k) (hkp : k < p) :
+lemma zz01 {p k : ℕ} [Fact p.Prime] (hk0 : 0 < k) (hkp : k < p) :
     (k : ZMod p) ≠ 0 := by
   intro h
   have hdvd : p ∣ k := (ZMod.natCast_eq_zero_iff k p).mp h
   have hle := Nat.le_of_dvd hk0 hdvd
   omega
 
-lemma choose_two_mul_eq_zmod {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) :
+lemma zz0f {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) :
     ∀ k ≤ (p - 1) / 2,
       ((2 * k).choose k : ZMod p) = (-4 : ZMod p) ^ k * (((p - 1) / 2).choose k : ZMod p) := by
   set n := (p - 1) / 2
   have h2n : 2 * n + 1 = p := by
-    have hodd := p_odd_of_gt_two hp2
+    have hodd := zz09 hp2
     omega
   intro k hk
   induction k with
@@ -54,7 +54,7 @@ lemma choose_two_mul_eq_zmod {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) :
   | succ k ih =>
     have hk_le : k ≤ n := by omega
     have ih' := ih hk_le
-    have hk1_ne : ((k + 1 : ℕ) : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+    have hk1_ne : ((k + 1 : ℕ) : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
     have h1 : (k + 1) * (2 * (k + 1)).choose (k + 1) = 2 * (2 * k + 1) * (2 * k).choose k := by
       have hmul : (2 * k + 2) * (2 * k + 1).choose k = (k + 1) * (2 * k + 2).choose (k + 1) := by
         have := Nat.add_one_mul_choose_eq (2 * k + 1) k
@@ -106,7 +106,7 @@ lemma choose_two_mul_eq_zmod {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) :
 
 def pInt (p : ℕ) (q : ℚ) : Prop := ¬ (p ∣ q.den)
 
-lemma reduceRat_eq_of_div {p : ℕ} [Fact p.Prime] {a : ℤ} {b : ℕ} (hb : ¬ (p ∣ b)) :
+lemma zz1k {p : ℕ} [Fact p.Prime] {a : ℤ} {b : ℕ} (hb : ¬ (p ∣ b)) :
     reduceRat p ((a : ℚ) / (b : ℚ)) = (a : ZMod p) / (b : ZMod p) := by
   have hb0 : b ≠ 0 := by
     rintro rfl
@@ -170,34 +170,34 @@ lemma pInt_of_div {p : ℕ} [Fact p.Prime] {a : ℤ} {b : ℕ} (hb : ¬ (p ∣ b
     exact (Fact.out : p.Prime).not_dvd_one hdvd1
   · exact hb (Int.natCast_dvd_natCast.mp hpb)
 
-lemma pInt_natCast (p : ℕ) [Fact p.Prime] (n : ℕ) : pInt p (n : ℚ) := by
+lemma zz00 (p : ℕ) [Fact p.Prime] (n : ℕ) : pInt p (n : ℚ) := by
   unfold pInt
   simp [(Fact.out : p.Prime).not_dvd_one]
 
-lemma pInt_intCast (p : ℕ) [Fact p.Prime] (n : ℤ) : pInt p (n : ℚ) := by
+lemma zz1m (p : ℕ) [Fact p.Prime] (n : ℤ) : pInt p (n : ℚ) := by
   unfold pInt
   simp [(Fact.out : p.Prime).not_dvd_one]
 
 lemma pInt_zero (p : ℕ) [Fact p.Prime] : pInt p 0 := by
-  simpa using pInt_intCast p 0
+  simpa using zz1m p 0
 
 lemma pInt_one (p : ℕ) [Fact p.Prime] : pInt p 1 := by
-  simpa using pInt_intCast p 1
+  simpa using zz1m p 1
 
-lemma pInt_neg_one (p : ℕ) [Fact p.Prime] : pInt p (-1 : ℚ) := by
-  simpa using pInt_intCast p (-1)
+lemma zz08 (p : ℕ) [Fact p.Prime] : pInt p (-1 : ℚ) := by
+  simpa using zz1m p (-1)
 
 lemma pInt_three (p : ℕ) [Fact p.Prime] : pInt p (3 : ℚ) := by
-  simpa using pInt_natCast p 3
+  simpa using zz00 p 3
 
-lemma pInt_neg_three (p : ℕ) [Fact p.Prime] : pInt p (-3 : ℚ) := by
-  simpa using pInt_intCast p (-3)
+lemma zz12 (p : ℕ) [Fact p.Prime] : pInt p (-3 : ℚ) := by
+  simpa using zz1m p (-3)
 
 lemma pInt_four (p : ℕ) [Fact p.Prime] : pInt p (4 : ℚ) := by
-  simpa using pInt_natCast p 4
+  simpa using zz00 p 4
 
-lemma pInt_neg_four (p : ℕ) [Fact p.Prime] : pInt p (-4 : ℚ) := by
-  simpa using pInt_intCast p (-4)
+lemma zz02 (p : ℕ) [Fact p.Prime] : pInt p (-4 : ℚ) := by
+  simpa using zz1m p (-4)
 
 lemma pInt_add {p : ℕ} [Fact p.Prime] {x y : ℚ} (hx : pInt p x) (hy : pInt p y) :
     pInt p (x + y) := by
@@ -234,7 +234,7 @@ lemma pInt_pow {p : ℕ} [Fact p.Prime] {x : ℚ} (hx : pInt p x) (n : ℕ) : pI
   | zero => simpa using pInt_one p
   | succ n ih => rw [pow_succ]; exact pInt_mul ih hx
 
-lemma pInt_div_nat {p : ℕ} [Fact p.Prime] {x : ℚ} {n : ℕ} (hx : pInt p x) (hn : ¬ (p ∣ n)) :
+lemma zz06 {p : ℕ} [Fact p.Prime] {x : ℚ} {n : ℕ} (hx : pInt p x) (hn : ¬ (p ∣ n)) :
     pInt p (x / (n : ℚ)) := by
   have hxn : x / (n : ℚ) = (x.num : ℚ) / ((x.den * n : ℕ) : ℚ) := by
     conv_lhs => rw [← Rat.num_div_den x]
@@ -253,36 +253,36 @@ lemma pInt_sum {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finset ι) (f : ι →
     exact pInt_add (hf a (mem_insert_self a s))
       (ih (fun i hi => hf i (mem_insert_of_mem hi)))
 
-lemma reduceRat_intCast {p : ℕ} [Fact p.Prime] (n : ℤ) : reduceRat p (n : ℚ) = (n : ZMod p) := by
+lemma zz15 {p : ℕ} [Fact p.Prime] (n : ℤ) : reduceRat p (n : ℚ) = (n : ZMod p) := by
   unfold reduceRat
   simp
 
-lemma reduceRat_natCast {p : ℕ} [Fact p.Prime] (n : ℕ) : reduceRat p (n : ℚ) = (n : ZMod p) := by
+lemma zz03 {p : ℕ} [Fact p.Prime] (n : ℕ) : reduceRat p (n : ℚ) = (n : ZMod p) := by
   unfold reduceRat
   simp
 
-lemma reduceRat_zero {p : ℕ} [Fact p.Prime] : reduceRat p 0 = 0 := by
-  simpa using reduceRat_intCast (p := p) 0
+lemma zz1c {p : ℕ} [Fact p.Prime] : reduceRat p 0 = 0 := by
+  simpa using zz15 (p := p) 0
 
-lemma reduceRat_one {p : ℕ} [Fact p.Prime] : reduceRat p 1 = 1 := by
-  simpa using reduceRat_intCast (p := p) 1
+lemma zz0e {p : ℕ} [Fact p.Prime] : reduceRat p 1 = 1 := by
+  simpa using zz15 (p := p) 1
 
-lemma reduceRat_neg_one {p : ℕ} [Fact p.Prime] : reduceRat p (-1 : ℚ) = (-1 : ZMod p) := by
-  simpa using reduceRat_intCast (p := p) (-1)
+lemma zz0z {p : ℕ} [Fact p.Prime] : reduceRat p (-1 : ℚ) = (-1 : ZMod p) := by
+  simpa using zz15 (p := p) (-1)
 
-lemma reduceRat_three {p : ℕ} [Fact p.Prime] : reduceRat p (3 : ℚ) = (3 : ZMod p) := by
-  simpa using reduceRat_natCast (p := p) 3
+lemma zz0r {p : ℕ} [Fact p.Prime] : reduceRat p (3 : ℚ) = (3 : ZMod p) := by
+  simpa using zz03 (p := p) 3
 
-lemma reduceRat_neg_three {p : ℕ} [Fact p.Prime] : reduceRat p (-3 : ℚ) = (-3 : ZMod p) := by
-  simpa using reduceRat_intCast (p := p) (-3)
+lemma zz17 {p : ℕ} [Fact p.Prime] : reduceRat p (-3 : ℚ) = (-3 : ZMod p) := by
+  simpa using zz15 (p := p) (-3)
 
 lemma reduceRat_four {p : ℕ} [Fact p.Prime] : reduceRat p (4 : ℚ) = (4 : ZMod p) := by
-  simpa using reduceRat_natCast (p := p) 4
+  simpa using zz03 (p := p) 4
 
-lemma reduceRat_neg_four {p : ℕ} [Fact p.Prime] : reduceRat p (-4 : ℚ) = (-4 : ZMod p) := by
-  simpa using reduceRat_intCast (p := p) (-4)
+lemma zz0j {p : ℕ} [Fact p.Prime] : reduceRat p (-4 : ℚ) = (-4 : ZMod p) := by
+  simpa using zz15 (p := p) (-4)
 
-lemma reduceRat_add {p : ℕ} [Fact p.Prime] {x y : ℚ} (hx : pInt p x) (hy : pInt p y) :
+lemma zz0h {p : ℕ} [Fact p.Prime] {x y : ℚ} (hx : pInt p x) (hy : pInt p y) :
     reduceRat p (x + y) = reduceRat p x + reduceRat p y := by
   have hxy : x + y = ((x.num * (y.den : ℤ) + y.num * (x.den : ℤ) : ℤ) : ℚ) /
       ((x.den * y.den : ℕ) : ℚ) := by
@@ -291,60 +291,60 @@ lemma reduceRat_add {p : ℕ} [Fact p.Prime] {x y : ℚ} (hx : pInt p x) (hy : p
     conv_lhs => rw [← Rat.num_div_den x, ← Rat.num_div_den y]
     push_cast
     field_simp [hd1, hd2]
-  rw [hxy, reduceRat_eq_of_div (fun h => ((Fact.out : p.Prime).dvd_mul.mp h).elim hx hy)]
+  rw [hxy, zz1k (fun h => ((Fact.out : p.Prime).dvd_mul.mp h).elim hx hy)]
   unfold reduceRat
   have hxd : (x.den : ZMod p) ≠ 0 := fun h => hx ((ZMod.natCast_eq_zero_iff x.den p).mp h)
   have hyd : (y.den : ZMod p) ≠ 0 := fun h => hy ((ZMod.natCast_eq_zero_iff y.den p).mp h)
   push_cast
   field_simp [hxd, hyd]
 
-lemma reduceRat_neg {p : ℕ} [Fact p.Prime] (x : ℚ) :
+lemma zz1n {p : ℕ} [Fact p.Prime] (x : ℚ) :
     reduceRat p (-x) = -reduceRat p x := by
   unfold reduceRat
   simp [neg_div]
 
-lemma reduceRat_sub {p : ℕ} [Fact p.Prime] {x y : ℚ} (hx : pInt p x) (hy : pInt p y) :
+lemma zz0v {p : ℕ} [Fact p.Prime] {x y : ℚ} (hx : pInt p x) (hy : pInt p y) :
     reduceRat p (x - y) = reduceRat p x - reduceRat p y := by
-  rw [sub_eq_add_neg, reduceRat_add hx (pInt_neg hy), reduceRat_neg, ← sub_eq_add_neg]
+  rw [sub_eq_add_neg, zz0h hx (pInt_neg hy), zz1n, ← sub_eq_add_neg]
 
-lemma reduceRat_mul {p : ℕ} [Fact p.Prime] {x y : ℚ} (hx : pInt p x) (hy : pInt p y) :
+lemma zz04 {p : ℕ} [Fact p.Prime] {x y : ℚ} (hx : pInt p x) (hy : pInt p y) :
     reduceRat p (x * y) = reduceRat p x * reduceRat p y := by
   have hxy : x * y = ((x.num * y.num : ℤ) : ℚ) / ((x.den * y.den : ℕ) : ℚ) := by
     conv_lhs => rw [← Rat.num_div_den x, ← Rat.num_div_den y]
     push_cast
     ring
-  rw [hxy, reduceRat_eq_of_div (fun h => ((Fact.out : p.Prime).dvd_mul.mp h).elim hx hy)]
+  rw [hxy, zz1k (fun h => ((Fact.out : p.Prime).dvd_mul.mp h).elim hx hy)]
   unfold reduceRat
   push_cast
   ring
 
-lemma reduceRat_pow {p : ℕ} [Fact p.Prime] {x : ℚ} (hx : pInt p x) (n : ℕ) :
+lemma zz07 {p : ℕ} [Fact p.Prime] {x : ℚ} (hx : pInt p x) (n : ℕ) :
     reduceRat p (x ^ n) = (reduceRat p x) ^ n := by
   induction n with
-  | zero => simpa using reduceRat_one (p := p)
-  | succ n ih => rw [pow_succ, pow_succ, reduceRat_mul (pInt_pow hx n) hx, ih]
+  | zero => simpa using zz0e (p := p)
+  | succ n ih => rw [pow_succ, pow_succ, zz04 (pInt_pow hx n) hx, ih]
 
-lemma reduceRat_div_nat {p : ℕ} [Fact p.Prime] {x : ℚ} {n : ℕ}
+lemma zz05 {p : ℕ} [Fact p.Prime] {x : ℚ} {n : ℕ}
     (hx : pInt p x) (hn : ¬ (p ∣ n)) :
     reduceRat p (x / (n : ℚ)) = reduceRat p x / (n : ZMod p) := by
   have hxn : x / (n : ℚ) = (x.num : ℚ) / ((x.den * n : ℕ) : ℚ) := by
     conv_lhs => rw [← Rat.num_div_den x]
     push_cast
     ring
-  rw [hxn, reduceRat_eq_of_div (fun h => ((Fact.out : p.Prime).dvd_mul.mp h).elim hx hn)]
+  rw [hxn, zz1k (fun h => ((Fact.out : p.Prime).dvd_mul.mp h).elim hx hn)]
   unfold reduceRat
   push_cast
   ring
 
-lemma reduceRat_sum {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finset ι) (f : ι → ℚ)
+lemma zz0a {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finset ι) (f : ι → ℚ)
     (hf : ∀ i ∈ s, pInt p (f i)) :
     reduceRat p (∑ i ∈ s, f i) = ∑ i ∈ s, reduceRat p (f i) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using reduceRat_zero (p := p)
+  | empty => simpa using zz1c (p := p)
   | insert a s ha ih =>
     rw [sum_insert ha, sum_insert ha]
-    rw [reduceRat_add (hf a (mem_insert_self a s))
+    rw [zz0h (hf a (mem_insert_self a s))
       (pInt_sum s f (fun i hi => hf i (mem_insert_of_mem hi)))]
     rw [ih (fun i hi => hf i (mem_insert_of_mem hi))]
 
@@ -358,15 +358,15 @@ lemma pInt_prod {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finset ι) (f : ι �
     exact pInt_mul (hf a (mem_insert_self a s))
       (ih (fun i hi => hf i (mem_insert_of_mem hi)))
 
-lemma reduceRat_prod {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finset ι) (f : ι → ℚ)
+lemma zz16 {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finset ι) (f : ι → ℚ)
     (hf : ∀ i ∈ s, pInt p (f i)) :
     reduceRat p (∏ i ∈ s, f i) = ∏ i ∈ s, reduceRat p (f i) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simpa using reduceRat_one (p := p)
+  | empty => simpa using zz0e (p := p)
   | insert a s ha ih =>
     rw [prod_insert ha, prod_insert ha]
-    rw [reduceRat_mul (hf a (mem_insert_self a s))
+    rw [zz04 (hf a (mem_insert_self a s))
       (pInt_prod s f (fun i hi => hf i (mem_insert_of_mem hi)))]
     rw [ih (fun i hi => hf i (mem_insert_of_mem hi))]
 
@@ -374,27 +374,27 @@ lemma pInt_div_three {p : ℕ} [Fact p.Prime] {x : ℚ} (hx : pInt p x) (h3 : ¬
     pInt p (x / 3) := by
   have : x / 3 = x / ((3 : ℕ) : ℚ) := by norm_num
   rw [this]
-  exact pInt_div_nat hx h3
+  exact zz06 hx h3
 
 lemma reduceRat_div_three {p : ℕ} [Fact p.Prime] {x : ℚ} (hx : pInt p x) (h3 : ¬ (p ∣ 3)) :
     reduceRat p (x / 3) = reduceRat p x / (3 : ZMod p) := by
   have : x / 3 = x / ((3 : ℕ) : ℚ) := by norm_num
-  rw [this, reduceRat_div_nat hx h3]
+  rw [this, zz05 hx h3]
   norm_num
 
 lemma pInt_div_four {p : ℕ} [Fact p.Prime] {x : ℚ} (hx : pInt p x) (h4 : ¬ (p ∣ 4)) :
     pInt p (x / 4) := by
   have : x / 4 = x / ((4 : ℕ) : ℚ) := by norm_num
   rw [this]
-  exact pInt_div_nat hx h4
+  exact zz06 hx h4
 
 lemma reduceRat_div_four {p : ℕ} [Fact p.Prime] {x : ℚ} (hx : pInt p x) (h4 : ¬ (p ∣ 4)) :
     reduceRat p (x / 4) = reduceRat p x / (4 : ZMod p) := by
   have : x / 4 = x / ((4 : ℕ) : ℚ) := by norm_num
-  rw [this, reduceRat_div_nat hx h4]
+  rw [this, zz05 hx h4]
   norm_num
 
-lemma prod_Icc_eq_factorial {R : Type*} [CommSemiring R] (k : ℕ) :
+lemma zz0i {R : Type*} [CommSemiring R] (k : ℕ) :
     (∏ j ∈ Icc 1 k, (j : R)) = (k.factorial : R) := by
   induction k with
   | zero => simp
@@ -434,18 +434,18 @@ lemma pInt_bernoulli {p : ℕ} [Fact p.Prime] : ∀ k ≤ p - 2, pInt p (_root_.
         field_simp [hk1]
         linarith
       rw [hsol]
-      apply pInt_div_nat
+      apply zz06
       · apply pInt_neg
         apply pInt_sum
         intro j hj
         have hjk : j < k := mem_range.mp hj
-        exact pInt_mul (pInt_natCast p _) (ih j hjk (by omega))
+        exact pInt_mul (zz00 p _) (ih j hjk (by omega))
       · intro hdvd
         have hle := Nat.le_of_dvd (by omega) hdvd
         have hp2 := (Fact.out : p.Prime).two_le
         omega
 
-lemma reduceRat_bernoulli_eval_congr {p : ℕ} [Fact p.Prime] {n : ℕ} (hn : n ≤ p - 2)
+lemma zz10 {p : ℕ} [Fact p.Prime] {n : ℕ} (hn : n ≤ p - 2)
     {x y : ℚ} (hx : pInt p x) (hy : pInt p y) (hxy : reduceRat p x = reduceRat p y) :
     reduceRat p ((Polynomial.bernoulli n).eval x) =
       reduceRat p ((Polynomial.bernoulli n).eval y) := by
@@ -454,23 +454,23 @@ lemma reduceRat_bernoulli_eval_congr {p : ℕ} [Fact p.Prime] {n : ℕ} (hn : n 
         ∑ i ∈ range (n + 1),
           reduceRat p (_root_.bernoulli i) * (n.choose i : ZMod p) * (reduceRat p z) ^ (n - i) := by
     rw [Polynomial.bernoulli, eval_finsetSum]
-    rw [reduceRat_sum]
+    rw [zz0a]
     · apply sum_congr rfl
       intro i hi
       have hin : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
       rw [eval_monomial]
       have hbi : pInt p (_root_.bernoulli i) := pInt_bernoulli i (by omega)
-      rw [reduceRat_mul (pInt_mul hbi (pInt_natCast p _)) (pInt_pow hz _)]
-      rw [reduceRat_mul hbi (pInt_natCast p _), reduceRat_natCast, reduceRat_pow hz]
+      rw [zz04 (pInt_mul hbi (zz00 p _)) (pInt_pow hz _)]
+      rw [zz04 hbi (zz00 p _), zz03, zz07 hz]
     · intro i hi
       have hin : i ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hi)
       rw [eval_monomial]
-      exact pInt_mul (pInt_mul (pInt_bernoulli i (by omega)) (pInt_natCast p _)) (pInt_pow hz _)
+      exact pInt_mul (pInt_mul (pInt_bernoulli i (by omega)) (zz00 p _)) (pInt_pow hz _)
   rw [heval x hx, heval y hy, hxy]
 
 /-! ### Section 3: Harmonic sums in ZMod p -/
 
-lemma sum_Icc_inv_eq_zero {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) :
+lemma zz0s {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) :
     (∑ k ∈ Icc 1 (p - 1), (k : ZMod p)⁻¹) = 0 := by
   have h1 : (∑ k ∈ Icc 1 (p - 1), (k : ZMod p)⁻¹) =
       ∑ k ∈ Icc 1 (p - 1), ((p - k : ℕ) : ZMod p)⁻¹ := by
@@ -484,17 +484,17 @@ lemma sum_Icc_inv_eq_zero {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) :
     rw [mem_Icc] at hk
     rw [Nat.cast_sub (by omega), ZMod.natCast_self, zero_sub, inv_neg]
   rw [sum_congr rfl h2, sum_neg_distrib] at h1
-  have h2ne := two_ne_zero_zmod (p := p) hp2
+  have h2ne := zz0m (p := p) hp2
   have : (2 : ZMod p) * (∑ k ∈ Icc 1 (p - 1), (k : ZMod p)⁻¹) = 0 := by
     linear_combination h1
   exact (mul_eq_zero.mp this).resolve_left h2ne
 
-lemma sum_Icc_inv_sq_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
+lemma zz0x {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     (∑ k ∈ Icc 1 (p - 1), ((k : ZMod p) ^ 2)⁻¹) = 0 := by
   have hpow : ∀ k ∈ Icc 1 (p - 1), ((k : ZMod p) ^ 2)⁻¹ = (k : ZMod p) ^ (p - 3) := by
     intro k hk
     rw [mem_Icc] at hk
-    have hk0 : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+    have hk0 : (k : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
     have hflt : (k : ZMod p) ^ (p - 1) = 1 := ZMod.pow_card_sub_one_eq_one hk0
     have hmul : (k : ZMod p) ^ 2 * (k : ZMod p) ^ (p - 3) = 1 := by
       rw [← pow_add]
@@ -504,7 +504,7 @@ lemma sum_Icc_inv_sq_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
   rw [sum_congr rfl hpow]
   have hfaul := Polynomial.sum_range_pow_eq_bernoulli_sub p (p - 3)
   have hodd : Odd (p - 2) := by
-    have := p_odd_of_gt_two (by omega : 2 < p)
+    have := zz09 (by omega : 2 < p)
     exact Nat.odd_iff.mpr (by omega)
   have hb0 : _root_.bernoulli (p - 2) = 0 := bernoulli_eq_zero_of_odd hodd (by omega)
   have hsucc : (p - 3).succ = p - 2 := by omega
@@ -515,32 +515,32 @@ lemma sum_Icc_inv_sq_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
   rw [hp_cast] at hfaul
   have hred := congr_arg (reduceRat p) hfaul
   have hsum_int : pInt p (∑ k ∈ range p, (k : ℚ) ^ (p - 3)) :=
-    pInt_sum _ _ (fun k _ => pInt_pow (pInt_natCast p k) _)
-  rw [reduceRat_mul (pInt_natCast p _) hsum_int, reduceRat_natCast,
-    reduceRat_sum _ _ (fun k _ => pInt_pow (pInt_natCast p k) _)] at hred
+    pInt_sum _ _ (fun k _ => pInt_pow (zz00 p k) _)
+  rw [zz04 (zz00 p _) hsum_int, zz03,
+    zz0a _ _ (fun k _ => pInt_pow (zz00 p k) _)] at hred
   have hrhs : reduceRat p ((Polynomial.bernoulli (p - 2)).eval (p : ℚ)) = 0 := by
-    rw [reduceRat_bernoulli_eval_congr (le_refl _) (pInt_natCast p p) (pInt_zero p)
-      (by rw [reduceRat_natCast, reduceRat_zero, ZMod.natCast_self])]
-    rw [Polynomial.bernoulli_eval_zero, hb0, reduceRat_zero]
+    rw [zz10 (le_refl _) (zz00 p p) (pInt_zero p)
+      (by rw [zz03, zz1c, ZMod.natCast_self])]
+    rw [Polynomial.bernoulli_eval_zero, hb0, zz1c]
   rw [hrhs] at hred
-  have hpm2_ne : ((p - 2 : ℕ) : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+  have hpm2_ne : ((p - 2 : ℕ) : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
   have hsum0 : (∑ k ∈ range p, reduceRat p ((k : ℚ) ^ (p - 3))) = 0 :=
     (mul_eq_zero.mp hred).resolve_left hpm2_ne
   have hsplit : range p = insert 0 (Icc 1 (p - 1)) := by
     ext k; simp only [mem_range, mem_insert, mem_Icc]; omega
   rw [hsplit, sum_insert (by simp)] at hsum0
   have h0 : reduceRat p (((0 : ℕ) : ℚ) ^ (p - 3)) = 0 := by
-    simp [zero_pow (by omega : p - 3 ≠ 0), reduceRat_zero]
+    simp [zero_pow (by omega : p - 3 ≠ 0), zz1c]
   rw [h0, zero_add] at hsum0
   convert hsum0 using 2 with k
-  rw [reduceRat_pow (pInt_natCast p k), reduceRat_natCast]
+  rw [zz07 (zz00 p k), zz03]
 
-lemma sum_Icc_half_inv_sq_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
+lemma zz0w {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     (∑ k ∈ Icc 1 ((p - 1) / 2), ((k : ZMod p) ^ 2)⁻¹) = 0 := by
-  have hall := sum_Icc_inv_sq_eq_zero (p := p) hp3
+  have hall := zz0x (p := p) hp3
   set n := (p - 1) / 2
   have h2n : 2 * n = p - 1 := by
-    have := p_odd_of_gt_two (by omega : 2 < p); omega
+    have := zz09 (by omega : 2 < p); omega
   have hsplit : Icc 1 (p - 1) = Icc 1 n ∪ Icc (n + 1) (p - 1) := by
     ext k; simp only [mem_Icc, mem_union]; omega
   have hdisj : Disjoint (Icc 1 n) (Icc (n + 1) (p - 1)) := by
@@ -556,11 +556,11 @@ lemma sum_Icc_half_inv_sq_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       rw [mem_Icc] at hk
       rw [Nat.cast_sub (by omega), ZMod.natCast_self, zero_sub, neg_sq]
   rw [hsymm, ← two_mul] at hall
-  exact (mul_eq_zero.mp hall).resolve_left (two_ne_zero_zmod (by omega))
+  exact (mul_eq_zero.mp hall).resolve_left (zz0m (by omega))
 
 /-! ### Section 4: Polynomial derivative uniqueness and tildeP machinery in (ZMod p)[X] -/
 
-lemma poly_eq_of_derivative_eq_lt {p : ℕ} [Fact p.Prime] {A B : (ZMod p)[X]}
+lemma zz1d {p : ℕ} [Fact p.Prime] {A B : (ZMod p)[X]}
     (hA : A.natDegree < p) (hB : B.natDegree < p)
     (hder : Polynomial.derivative A = Polynomial.derivative B)
     (h0 : A.eval 0 = B.eval 0) : A = B := by
@@ -576,12 +576,12 @@ lemma poly_eq_of_derivative_eq_lt {p : ℕ} [Fact p.Prime] {A B : (ZMod p)[X]}
         have := congr_arg (Nat.cast (R := ZMod p)) hk1
         simpa using this
       rw [hk1, hk1z] at hc
-      have hkne : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) hkp
+      have hkne : (k : ZMod p) ≠ 0 := zz01 (by omega) hkp
       exact mul_right_cancel₀ hkne hc
     · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega),
           Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
 
-lemma poly_eq_add_C_mul_X_pow_of_derivative_eq {p : ℕ} [Fact p.Prime] {A B : (ZMod p)[X]}
+lemma zz0g {p : ℕ} [Fact p.Prime] {A B : (ZMod p)[X]}
     (hA : A.natDegree ≤ p) (hB : B.natDegree < p)
     (hder : Polynomial.derivative A = Polynomial.derivative B)
     (h0 : A.eval 0 = B.eval 0) :
@@ -599,7 +599,7 @@ lemma poly_eq_add_C_mul_X_pow_of_derivative_eq {p : ℕ} [Fact p.Prime] {A B : (
         have := congr_arg (Nat.cast (R := ZMod p)) hk1
         simpa using this
       rw [hk1, hk1z] at hc
-      have hkne : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) hkp
+      have hkne : (k : ZMod p) ≠ 0 := zz01 (by omega) hkp
       have heq : A.coeff k = B.coeff k := mul_right_cancel₀ hkne hc
       simp [heq, Nat.ne_of_lt hkp]
     · by_cases hkeq : k = p
@@ -613,7 +613,7 @@ lemma poly_eq_add_C_mul_X_pow_of_derivative_eq {p : ℕ} [Fact p.Prime] {A B : (
 noncomputable def tildeP (p : ℕ) (P : (ZMod p)[X]) : (ZMod p)[X] :=
   ∑ k ∈ Icc 1 ((p - 1) / 2), C (P.coeff k) * X ^ k * (1 + X) ^ (p - 1 - 2 * k)
 
-lemma natDegree_tildeP_le {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) (P : (ZMod p)[X]) :
+lemma zz1b {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) (P : (ZMod p)[X]) :
     (tildeP p P).natDegree ≤ p - 1 := by
   unfold tildeP
   refine (Polynomial.natDegree_sum_le _ _).trans ?_
@@ -639,7 +639,7 @@ lemma natDegree_tildeP_le {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) (P : (ZMod p)[X
   change (C (P.coeff k) * X ^ k * (1 + X) ^ (p - 1 - 2 * k)).natDegree ≤ p - 1
   omega
 
-lemma eval_zero_tildeP {p : ℕ} [Fact p.Prime] (P : (ZMod p)[X]) :
+lemma zz1j {p : ℕ} [Fact p.Prime] (P : (ZMod p)[X]) :
     (tildeP p P).eval 0 = 0 := by
   unfold tildeP
   simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, eval_add, eval_one]
@@ -655,7 +655,7 @@ lemma aeval_tildeP {p : ℕ} [Fact p.Prime] (hp2 : 2 < p)
     (t u : R) (hu : (1 + t) * u = 1) :
     aeval t (tildeP p P) = (1 + t) ^ (p - 1) * aeval (t * u ^ 2) P := by
   have h2n : 2 * ((p - 1) / 2) = p - 1 := by
-    have := p_odd_of_gt_two hp2; omega
+    have := zz09 hp2; omega
   rw [tildeP, map_sum]
   have hP_eq : P = ∑ k ∈ Icc 1 ((p - 1) / 2), C (P.coeff k) * X ^ k := by
     conv_lhs => rw [P.as_sum_range_C_mul_X_pow]
@@ -685,7 +685,7 @@ lemma aeval_tildeP {p : ℕ} [Fact p.Prime] (hp2 : 2 < p)
     _ = (1 + t) ^ (p - 1) * (algebraMap (ZMod p) R (P.coeff k) * (t * u ^ 2) ^ k) := by
         rw [← hexp]
 
-lemma derivative_one_add_X_mul_tildeP {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) (P : (ZMod p)[X]) :
+lemma zz0p {p : ℕ} [Fact p.Prime] (hp2 : 2 < p) (P : (ZMod p)[X]) :
     X * Polynomial.derivative ((1 + X) * tildeP p P) =
       (1 - X) * ∑ k ∈ Icc 1 ((p - 1) / 2),
         C ((k : ZMod p) * P.coeff k) * X ^ k * (1 + X) ^ (p - 1 - 2 * k) := by
@@ -739,19 +739,19 @@ abbrev OmegaRing (p : ℕ) := AdjoinRoot (X ^ 2 + X + 1 : (ZMod p)[X])
 
 noncomputable def om (p : ℕ) : OmegaRing p := AdjoinRoot.root (X ^ 2 + X + 1 : (ZMod p)[X])
 
-lemma om_sq_add_om_add_one (p : ℕ) : (om p) ^ 2 + om p + 1 = 0 := by
+lemma zz0l (p : ℕ) : (om p) ^ 2 + om p + 1 = 0 := by
   have h := AdjoinRoot.eval₂_root (X ^ 2 + X + 1 : (ZMod p)[X])
   simpa [om] using h
 
 lemma om_cube (p : ℕ) : (om p) ^ 3 = 1 := by
-  have h := om_sq_add_om_add_one p
+  have h := zz0l p
   linear_combination (om p - 1) * h
 
 lemma one_add_om (p : ℕ) : 1 + om p = -(om p) ^ 2 := by
-  have h := om_sq_add_om_add_one p
+  have h := zz0l p
   linear_combination h
 
-lemma one_add_om_mul_neg_om (p : ℕ) : (1 + om p) * (-om p) = 1 := by
+lemma zz18 (p : ℕ) : (1 + om p) * (-om p) = 1 := by
   rw [one_add_om]
   linear_combination om_cube p
 
@@ -759,10 +759,10 @@ lemma om_mul_neg_om_sq (p : ℕ) : om p * (-om p) ^ 2 = 1 := by
   linear_combination om_cube p
 
 lemma one_add_om_sq (p : ℕ) : 1 + (om p) ^ 2 = -om p := by
-  have h := om_sq_add_om_add_one p
+  have h := zz0l p
   linear_combination h
 
-lemma one_add_om_sq_mul_neg_om_sq (p : ℕ) : (1 + (om p) ^ 2) * (-(om p) ^ 2) = 1 := by
+lemma zz1f (p : ℕ) : (1 + (om p) ^ 2) * (-(om p) ^ 2) = 1 := by
   rw [one_add_om_sq]
   linear_combination om_cube p
 
@@ -771,7 +771,7 @@ lemma om_sq_mul_neg_om_sq_sq (p : ℕ) : (om p) ^ 2 * (-(om p) ^ 2) ^ 2 = 1 := b
   calc (om p) ^ 2 * (-(om p) ^ 2) ^ 2 = ((om p) ^ 3) ^ 2 := by ring
     _ = 1 := by rw [h3, one_pow]
 
-lemma algebraMap_injective_omegaRing {p : ℕ} [Fact p.Prime] :
+lemma zz0c {p : ℕ} [Fact p.Prime] :
     Function.Injective (algebraMap (ZMod p) (OmegaRing p)) := by
   intro a b hab
   have hsub : AdjoinRoot.of (X ^ 2 + X + 1 : (ZMod p)[X]) (a - b) = 0 := by
@@ -788,20 +788,20 @@ lemma algebraMap_injective_omegaRing {p : ℕ} [Fact p.Prime] :
 
 lemma neg_three_pow_half {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     (-3 : ZMod p) ^ ((p - 1) / 2) = if p % 3 = 1 then 1 else -1 := by
-  apply algebraMap_injective_omegaRing
+  apply zz0c
   set w := om p
   set d : OmegaRing p := 2 * w + 1
   have hdsq : d ^ 2 = algebraMap (ZMod p) (OmegaRing p) (-3) := by
-    have h := om_sq_add_om_add_one p
+    have h := zz0l p
     have : algebraMap (ZMod p) (OmegaRing p) (-3) = (-3 : OmegaRing p) := by
       rw [map_neg, map_ofNat]
     rw [this]
     linear_combination 4 * h
   have h2n : 2 * ((p - 1) / 2) = p - 1 := by
-    have := p_odd_of_gt_two (by omega : 2 < p); omega
+    have := zz09 (by omega : 2 < p); omega
   have hpow : algebraMap (ZMod p) (OmegaRing p) ((-3 : ZMod p) ^ ((p - 1) / 2)) = d ^ (p - 1) := by
     rw [map_pow, ← hdsq, ← pow_mul, h2n]
-  have hchar : CharP (OmegaRing p) p := charP_of_injective_algebraMap algebraMap_injective_omegaRing p
+  have hchar : CharP (OmegaRing p) p := charP_of_injective_algebraMap zz0c p
   have hdp : d ^ p = 2 * w ^ p + 1 := by
     calc (2 * w + 1) ^ p = (2 * w) ^ p + 1 ^ p := add_pow_char _ _ p
       _ = 2 ^ p * w ^ p + 1 := by rw [mul_pow, one_pow]
@@ -831,7 +831,7 @@ lemma neg_three_pow_half {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     rcases hp_mod with h1 | h2
     · simp [h1]
     · simp [h2]
-  have hneg3_ne : (-3 : ZMod p) ≠ 0 := neg_ne_zero.mpr (three_ne_zero_zmod hp3)
+  have hneg3_ne : (-3 : ZMod p) ≠ 0 := neg_ne_zero.mpr (zz0n hp3)
   have hmul_eq : algebraMap (ZMod p) (OmegaRing p) (-3) *
       algebraMap (ZMod p) (OmegaRing p) ((-3 : ZMod p) ^ ((p - 1) / 2)) =
       algebraMap (ZMod p) (OmegaRing p) (-3) *
@@ -839,20 +839,20 @@ lemma neg_three_pow_half {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     rw [hpow, ← hd_mul_d, mul_assoc, hd_mul, hdp, hwp]
     split_ifs with h1
     · simp [d]
-    · have h := om_sq_add_om_add_one p
+    · have h := zz0l p
       simp only [map_neg, map_one, mul_neg, mul_one]
       have : 2 * w ^ 2 + 1 = -d := by
         dsimp [d]; linear_combination 2 * h
       rw [this, mul_neg]
   have hmul_eq' : (-3 : ZMod p) * (-3 : ZMod p) ^ ((p - 1) / 2) =
       (-3 : ZMod p) * (if p % 3 = 1 then 1 else -1) := by
-    apply algebraMap_injective_omegaRing
+    apply zz0c
     rw [map_mul, map_mul]
     exact hmul_eq
   have hfin := mul_left_cancel₀ hneg3_ne hmul_eq'
   exact congr_arg (algebraMap (ZMod p) (OmegaRing p)) hfin
 
-lemma om_pow_add_om_sq_pow (p k : ℕ) :
+lemma zz1i (p k : ℕ) :
     (om p) ^ k + (om p) ^ (2 * k) = if 3 ∣ k then 2 else -1 := by
   have hdiv : k = 3 * (k / 3) + k % 3 := (Nat.div_add_mod k 3).symm
   have h1 : (om p) ^ k = (om p) ^ (k % 3) := by
@@ -867,14 +867,14 @@ lemma om_pow_add_om_sq_pow (p k : ℕ) :
     simp [h0, hd]; ring
   · have hnd : ¬ (3 ∣ k) := by omega
     simp only [h1', hnd, ↓reduceIte, pow_one, mul_one]
-    linear_combination om_sq_add_om_add_one p
+    linear_combination zz0l p
   · have hnd : ¬ (3 ∣ k) := by omega
     simp only [h2', hnd, ↓reduceIte]
     have h4 : (om p) ^ 4 = om p := by
       calc (om p) ^ 4 = (om p) ^ 3 * om p := by ring
         _ = om p := by rw [om_cube, one_mul]
     rw [show 2 * 2 = 4 from rfl, h4]
-    linear_combination om_sq_add_om_add_one p
+    linear_combination zz0l p
 
 lemma om_sub_om_sq_mul_cancel {p : ℕ} [Fact p.Prime] (hp3 : 3 < p)
     {a b : ZMod p}
@@ -884,7 +884,7 @@ lemma om_sub_om_sq_mul_cancel {p : ℕ} [Fact p.Prime] (hp3 : 3 < p)
   have hsub : algebraMap (ZMod p) (OmegaRing p) b * (om p - (om p) ^ 2) = 0 := by
     linear_combination h1 - h2
   have hsq : (om p - (om p) ^ 2) ^ 2 = algebraMap (ZMod p) (OmegaRing p) (-3) := by
-    have h := om_sq_add_om_add_one p
+    have h := zz0l p
     have h3 := om_cube p
     have : algebraMap (ZMod p) (OmegaRing p) (-3) = (-3 : OmegaRing p) := by
       rw [map_neg, map_ofNat]
@@ -894,17 +894,17 @@ lemma om_sub_om_sq_mul_cancel {p : ℕ} [Fact p.Prime] (hp3 : 3 < p)
     rw [map_mul, ← hsq]
     linear_combination (om p - (om p) ^ 2) * hsub
   have hb3' : b * (-3) = 0 := by
-    apply algebraMap_injective_omegaRing
+    apply zz0c
     simpa using hb3
-  have hb : b = 0 := (mul_eq_zero.mp hb3').resolve_right (neg_ne_zero.mpr (three_ne_zero_zmod hp3))
+  have hb : b = 0 := (mul_eq_zero.mp hb3').resolve_right (neg_ne_zero.mpr (zz0n hp3))
   have ha : a = 0 := by
-    apply algebraMap_injective_omegaRing
+    apply zz0c
     simpa [hb] using h1
   exact ⟨ha, hb⟩
 
 /-! ### Section 6: Finite polylogarithms L1, L2 and Lemma A (sum C(2k,k)/k = 0) -/
 
-lemma choose_sub_one_zmod {p : ℕ} [Fact p.Prime] :
+lemma zz1l {p : ℕ} [Fact p.Prime] :
     ∀ j ≤ p - 1, ((p - 1).choose j : ZMod p) = (-1 : ZMod p) ^ j := by
   intro j hj
   induction j with
@@ -952,8 +952,8 @@ lemma sum_Icc_choose_p_div_p {p : ℕ} [Fact p.Prime] (hp2 : 2 < p)
         _ = p * (p - 1).choose (k - 1) := hmul
     exact Nat.eq_of_mul_eq_mul_left hp0 this
   have hpm1 : ((p - 1).choose (k - 1) : ZMod p) = (-1 : ZMod p) ^ (k - 1) :=
-    choose_sub_one_zmod (p := p) (k - 1) (by omega)
-  have hk_ne : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+    zz1l (p := p) (k - 1) (by omega)
+  have hk_ne : (k : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
   have hdivz : (k : ZMod p) * ((p.choose k / p : ℕ) : ZMod p) = (-1 : ZMod p) ^ (k - 1) := by
     have h := congr_arg (Nat.cast (R := ZMod p)) hdiv
     push_cast at h
@@ -972,7 +972,7 @@ lemma L1_neg_om_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     simpa [wZ, fZ] using h
   have hwZ_cube : wZ ^ 3 = 1 := by linear_combination (wZ - 1) * hwZ_sq
   have h1wZ : 1 + wZ = -wZ ^ 2 := by linear_combination hwZ_sq
-  have hp_odd : Odd p := Nat.odd_iff.mpr (p_odd_of_gt_two (by omega))
+  have hp_odd : Odd p := Nat.odd_iff.mpr (zz09 (by omega))
   have hpowZ : (1 + wZ) ^ p = -wZ ^ (2 * p) := by
     rw [h1wZ, neg_pow, hp_odd.neg_one_pow, neg_one_mul, ← pow_mul]
   have hwp_sum : 1 + wZ ^ p + wZ ^ (2 * p) = 0 := by
@@ -1069,7 +1069,7 @@ lemma L1_neg_om_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
   -- Map hsumZ_zero from RZ to OmegaRing p via AdjoinRoot.lift
   let φ : RZ →+* OmegaRing p :=
     AdjoinRoot.lift (Int.castRingHom (OmegaRing p)) (om p) (by
-      have h := om_sq_add_om_add_one p
+      have h := zz0l p
       simpa [fZ] using h)
   have hφ_wZ : φ wZ = om p := AdjoinRoot.lift_root _
   have hmapped := congr_arg φ hsumZ_zero
@@ -1094,11 +1094,11 @@ lemma L1_neg_om_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
   rw [sum_congr rfl hterm, sum_neg_distrib, neg_eq_zero] at hmapped
   exact hmapped
 
-lemma sum_choose_div_k_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
+lemma zz0u {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     (∑ k ∈ Icc 1 ((p - 1) / 2), ((2 * k).choose k : ZMod p) / (k : ZMod p)) = 0 := by
   set n := (p - 1) / 2
   have h2n : 2 * n = p - 1 := by
-    have := p_odd_of_gt_two (by omega : 2 < p); omega
+    have := zz09 (by omega : 2 < p); omega
   -- Define F(w) = sum_{k=1}^n C(2k,k)/k * w^k in (ZMod p)[X]
   set F : (ZMod p)[X] := ∑ k ∈ Icc 1 n, C (((2 * k).choose k : ZMod p) / (k : ZMod p)) * X ^ k
   have hFdeg : F.natDegree ≤ n := by
@@ -1135,7 +1135,7 @@ lemma sum_choose_div_k_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     apply sum_eq_zero; intro m hm; rw [mem_Icc] at hm; rw [zero_pow (by omega), mul_zero]
   have hder : Polynomial.derivative ((1 + X) * tildeP p F) = Polynomial.derivative S := by
     apply mul_left_cancel₀ (Polynomial.X_ne_zero : (X : (ZMod p)[X]) ≠ 0)
-    rw [derivative_one_add_X_mul_tildeP (by omega) F]
+    rw [zz0p (by omega) F]
     have hsum1 : ∑ k ∈ Icc 1 n, C ((k : ZMod p) * F.coeff k) * X ^ k * (1 + X) ^ (p - 1 - 2 * k) =
         (1 - X) ^ (p - 1) - (1 + X) ^ (p - 1) := by
       have hterm : ∀ k ∈ Icc 1 n,
@@ -1143,9 +1143,9 @@ lemma sum_choose_div_k_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
             C ((n.choose k : ZMod p)) * ((-4 * X) ^ k * ((1 + X) ^ 2) ^ (n - k)) := by
         intro k hk
         rw [mem_Icc] at hk
-        have hk_ne : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+        have hk_ne : (k : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
         rw [hFcoeff k (mem_Icc.mpr hk), mul_div_cancel₀ _ hk_ne,
-          choose_two_mul_eq_zmod (by omega) k hk.2]
+          zz0f (by omega) k hk.2]
         have hexp : p - 1 - 2 * k = 2 * (n - k) := by omega
         rw [hexp, pow_mul, mul_pow, map_mul, map_pow, map_neg, map_ofNat]
         ring
@@ -1179,7 +1179,7 @@ lemma sum_choose_div_k_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       intro j hj
       have hj_le : j ≤ p - 1 := by have := mem_range.mp hj; omega
       have hch : ((p - 1).choose j : (ZMod p)[X]) = (-1 : (ZMod p)[X]) ^ j := by
-        have := choose_sub_one_zmod (p := p) j hj_le
+        have := zz1l (p := p) j hj_le
         have hmap := congr_arg C this
         simpa using hmap
       rw [one_pow, mul_one, hch]; ring
@@ -1190,7 +1190,7 @@ lemma sum_choose_div_k_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       apply sum_congr rfl
       intro m hm
       rw [mem_Icc] at hm
-      have hm_ne : (m : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+      have hm_ne : (m : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
       have hxm : (X : (ZMod p)[X]) * X ^ (m - 1) = X ^ m := by
         cases m with
         | zero => omega
@@ -1217,7 +1217,7 @@ lemma sum_choose_div_k_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
           X ^ p + ∑ m ∈ Icc 1 (p - 1), (-1 : (ZMod p)[X]) ^ (m - 1) * X ^ m := by
         rw [show range p = insert (p - 1) (range (p - 1)) by ext k; simp only [mem_range, mem_insert]; omega,
           sum_insert (by simp)]
-        have heven : Even (p - 1) := Nat.even_iff.mpr (by have := p_odd_of_gt_two (by omega : 2 < p); omega)
+        have heven : Even (p - 1) := Nat.even_iff.mpr (by have := zz09 (by omega : 2 < p); omega)
         rw [heven.neg_one_pow, one_mul, show p - 1 + 1 = p by omega]
         congr 1
         refine sum_bij (fun j _ => j + 1) ?_ ?_ ?_ ?_
@@ -1241,11 +1241,11 @@ lemma sum_choose_div_k_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
   have hdeg_lhs : ((1 + X) * tildeP p F).natDegree ≤ p := by
     calc ((1 + X) * tildeP p F).natDegree
         ≤ (1 + X : (ZMod p)[X]).natDegree + (tildeP p F).natDegree := Polynomial.natDegree_mul_le
-      _ ≤ 1 + (p - 1) := Nat.add_le_add (by compute_degree!) (natDegree_tildeP_le (by omega) F)
+      _ ≤ 1 + (p - 1) := Nat.add_le_add (by compute_degree!) (zz1b (by omega) F)
       _ = p := by omega
   have heval0 : ((1 + X) * tildeP p F).eval 0 = S.eval 0 := by
-    simp [eval_zero_tildeP, hS0]
-  have hpoly := poly_eq_add_C_mul_X_pow_of_derivative_eq hdeg_lhs hSdeg hder heval0
+    simp [zz1j, hS0]
+  have hpoly := zz0g hdeg_lhs hSdeg hder heval0
   -- Show coeff p = 0 by evaluating at X = -1
   have hc0 : ((1 + X) * tildeP p F).coeff p = 0 := by
     have hev := congr_arg (Polynomial.eval (-1 : ZMod p)) hpoly
@@ -1265,14 +1265,14 @@ lemma sum_choose_div_k_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
             = 2 * ((-1 : ZMod p) ^ (m - 1) * (-1 : ZMod p) ^ m) * (m : ZMod p)⁻¹ := by
               rw [div_eq_mul_inv]; ring
           _ = (-2 : ZMod p) * (m : ZMod p)⁻¹ := by rw [hpow]; ring
-      rw [sum_congr rfl hterm, ← mul_sum, sum_Icc_inv_eq_zero (by omega), mul_zero]
-    have hp_odd : Odd p := Nat.odd_iff.mpr (p_odd_of_gt_two (by omega))
+      rw [sum_congr rfl hterm, ← mul_sum, zz0s (by omega), mul_zero]
+    have hp_odd : Odd p := Nat.odd_iff.mpr (zz09 (by omega))
     rw [hSm1, zero_add, hp_odd.neg_one_pow, mul_neg_one] at hev
     exact neg_eq_zero.mp hev.symm
   rw [hc0, map_zero, zero_mul, add_zero] at hpoly
   -- Evaluate hpoly at om p in OmegaRing p
   have hev := congr_arg (aeval (om p)) hpoly
-  rw [map_mul, aeval_tildeP (by omega) F hFdeg hF0 (om p) (-om p) (one_add_om_mul_neg_om p)] at hev
+  rw [map_mul, aeval_tildeP (by omega) F hFdeg hF0 (om p) (-om p) (zz18 p)] at hev
   rw [om_mul_neg_om_sq] at hev
   have hlhs : aeval (om p) (1 + X : (ZMod p)[X]) * ((1 + om p) ^ (p - 1) * aeval 1 F) =
       (1 + om p) ^ p * algebraMap (ZMod p) (OmegaRing p) (F.eval 1) := by
@@ -1301,14 +1301,14 @@ lemma sum_choose_div_k_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
   rw [hrhs] at hev
   -- (1 + om p)^p is a unit, so F.eval 1 = 0
   have hunit : (-om p) ^ p * (1 + om p) ^ p = 1 := by
-    rw [← mul_pow, mul_comm, one_add_om_mul_neg_om, one_pow]
+    rw [← mul_pow, mul_comm, zz18, one_pow]
   have hF1 : algebraMap (ZMod p) (OmegaRing p) (F.eval 1) = 0 := by
     calc algebraMap (ZMod p) (OmegaRing p) (F.eval 1)
         = ((-om p) ^ p * (1 + om p) ^ p) * algebraMap (ZMod p) (OmegaRing p) (F.eval 1) := by
           rw [hunit, one_mul]
       _ = (-om p) ^ p * ((1 + om p) ^ p * algebraMap (ZMod p) (OmegaRing p) (F.eval 1)) := by ring
       _ = 0 := by rw [hev, mul_zero]
-  have hF1' : F.eval 1 = 0 := algebraMap_injective_omegaRing (by simpa using hF1)
+  have hF1' : F.eval 1 = 0 := zz0c (by simpa using hF1)
   simpa [F, eval_finsetSum] using hF1'
 
 /-! ### Section 7: Exact rational polynomial integration helpers -/
@@ -1316,7 +1316,7 @@ lemma sum_choose_div_k_eq_zero {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
 noncomputable def polyIntQ (P : ℚ[X]) : ℚ[X] :=
   ∑ i ∈ range (P.natDegree + 1), C (P.coeff i / ((i + 1 : ℕ) : ℚ)) * X ^ (i + 1)
 
-lemma derivative_polyIntQ (P : ℚ[X]) : Polynomial.derivative (polyIntQ P) = P := by
+lemma zz0t (P : ℚ[X]) : Polynomial.derivative (polyIntQ P) = P := by
   unfold polyIntQ
   rw [map_sum]
   conv_rhs => rw [P.as_sum_range_C_mul_X_pow]
@@ -1328,11 +1328,11 @@ lemma derivative_polyIntQ (P : ℚ[X]) : Polynomial.derivative (polyIntQ P) = P 
   have hi : ((i + 1 : ℕ) : ℚ) ≠ 0 := by positivity
   rw [div_mul_cancel₀ _ hi]
 
-lemma eval_zero_polyIntQ (P : ℚ[X]) : (polyIntQ P).eval 0 = 0 := by
+lemma zz0k (P : ℚ[X]) : (polyIntQ P).eval 0 = 0 := by
   unfold polyIntQ
   simp [eval_finsetSum]
 
-lemma polyQ_eq_of_derivative_eq {A B : ℚ[X]}
+lemma zz0b {A B : ℚ[X]}
     (hder : Polynomial.derivative A = Polynomial.derivative B)
     (h0 : A.eval 0 = B.eval 0) : A = B := by
   ext k
@@ -1345,45 +1345,45 @@ lemma polyQ_eq_of_derivative_eq {A B : ℚ[X]}
     exact mul_right_cancel₀ (by exact_mod_cast hk) hc
 
 lemma polyIntQ_add (P Q : ℚ[X]) : polyIntQ (P + Q) = polyIntQ P + polyIntQ Q := by
-  apply polyQ_eq_of_derivative_eq
-  · simp [derivative_polyIntQ]
-  · simp [eval_zero_polyIntQ]
+  apply zz0b
+  · simp [zz0t]
+  · simp [zz0k]
 
 lemma polyIntQ_sub (P Q : ℚ[X]) : polyIntQ (P - Q) = polyIntQ P - polyIntQ Q := by
-  apply polyQ_eq_of_derivative_eq
-  · simp [derivative_polyIntQ]
-  · simp [eval_zero_polyIntQ]
+  apply zz0b
+  · simp [zz0t]
+  · simp [zz0k]
 
-lemma polyIntQ_smul (c : ℚ) (P : ℚ[X]) : polyIntQ (C c * P) = C c * polyIntQ P := by
-  apply polyQ_eq_of_derivative_eq
-  · simp [derivative_polyIntQ]
-  · simp [eval_zero_polyIntQ]
+lemma zz0o (c : ℚ) (P : ℚ[X]) : polyIntQ (C c * P) = C c * polyIntQ P := by
+  apply zz0b
+  · simp [zz0t]
+  · simp [zz0k]
 
-lemma polyIntQ_sum {ι : Type*} (s : Finset ι) (f : ι → ℚ[X]) :
+lemma zz0y {ι : Type*} (s : Finset ι) (f : ι → ℚ[X]) :
     polyIntQ (∑ i ∈ s, f i) = ∑ i ∈ s, polyIntQ (f i) := by
-  apply polyQ_eq_of_derivative_eq
-  · simp [derivative_polyIntQ]
-  · simp [eval_zero_polyIntQ, eval_finsetSum]
+  apply zz0b
+  · simp [zz0t]
+  · simp [zz0k, eval_finsetSum]
 
-lemma polyIntQ_X_pow (k : ℕ) : polyIntQ (X ^ k : ℚ[X]) = C (1 / ((k + 1 : ℕ) : ℚ)) * X ^ (k + 1) := by
-  apply polyQ_eq_of_derivative_eq
-  · simp only [derivative_polyIntQ, Polynomial.derivative_mul, Polynomial.derivative_C, zero_mul,
+lemma zz19 (k : ℕ) : polyIntQ (X ^ k : ℚ[X]) = C (1 / ((k + 1 : ℕ) : ℚ)) * X ^ (k + 1) := by
+  apply zz0b
+  · simp only [zz0t, Polynomial.derivative_mul, Polynomial.derivative_C, zero_mul,
       zero_add, Polynomial.derivative_pow, Polynomial.derivative_X, mul_one, Nat.add_sub_cancel]
     rw [← mul_assoc, ← map_mul]
     have hk : ((k + 1 : ℕ) : ℚ) ≠ 0 := by positivity
     rw [one_div_mul_cancel hk, map_one, one_mul]
-  · simp [eval_zero_polyIntQ]
+  · simp [zz0k]
 
 lemma polyIntQ_comp_affine (P : ℚ[X]) (a b : ℚ) (ha : a ≠ 0) :
     (polyIntQ P).comp (C a * X + C b) - C ((polyIntQ P).eval b) =
       C a * polyIntQ (P.comp (C a * X + C b)) := by
-  apply polyQ_eq_of_derivative_eq
+  apply zz0b
   · simp only [Polynomial.derivative_sub, Polynomial.derivative_comp, Polynomial.derivative_C,
       Polynomial.derivative_add, Polynomial.derivative_mul, Polynomial.derivative_X,
-      derivative_polyIntQ, zero_mul, zero_add, mul_one, add_zero, sub_zero]
-  · simp [eval_zero_polyIntQ]
+      zz0t, zero_mul, zero_add, mul_one, add_zero, sub_zero]
+  · simp [zz0k]
 
-lemma polyIntQ_eval_sub_comp_affine (P : ℚ[X]) (a b x0 x1 : ℚ) (ha : a ≠ 0) :
+lemma zz0q (P : ℚ[X]) (a b x0 x1 : ℚ) (ha : a ≠ 0) :
     (polyIntQ P).eval (a * x1 + b) - (polyIntQ P).eval (a * x0 + b) =
       a * ((polyIntQ (P.comp (C a * X + C b))).eval x1 -
            (polyIntQ (P.comp (C a * X + C b))).eval x0) := by
@@ -1395,13 +1395,13 @@ lemma polyIntQ_eval_sub_comp_affine (P : ℚ[X]) (a b x0 x1 : ℚ) (ha : a ≠ 0
 
 /-! ### Section 8: Part 1 Proof -/
 
-lemma sum_choose_mul_pow_div_k_Q (n : ℕ) (x : ℚ) :
+lemma zz0d (n : ℕ) (x : ℚ) :
     (∑ k ∈ Icc 1 n, (n.choose k : ℚ) * x ^ k / (k : ℚ)) =
       ∑ j ∈ Icc 1 n, ((1 + x) ^ j - 1) / (j : ℚ) := by
   set A : ℚ[X] := ∑ k ∈ Icc 1 n, C ((n.choose k : ℚ) / (k : ℚ)) * X ^ k
   set B : ℚ[X] := ∑ j ∈ Icc 1 n, C (1 / (j : ℚ)) * ((1 + X) ^ j - 1)
   have hAB : A = B := by
-    apply polyQ_eq_of_derivative_eq
+    apply zz0b
     · apply mul_left_cancel₀ (Polynomial.X_ne_zero : (X : ℚ[X]) ≠ 0)
       have hA : X * Polynomial.derivative A = (1 + X) ^ n - 1 := by
         simp only [A, map_sum, Polynomial.derivative_mul, Polynomial.derivative_C, zero_mul,
@@ -1471,7 +1471,7 @@ lemma sum_choose_mul_pow_div_k_Q (n : ℕ) (x : ℚ) :
   · ring
   · ring
 
-lemma sum_choose_mul_pow_H_Q (r : ℕ) :
+lemma zz1o (r : ℕ) :
     (∑ i ∈ range (r + 1), (r.choose i : ℚ) * 3 ^ i * (∑ j ∈ Icc 1 (r - i), (1 : ℚ) / (j : ℚ))) =
       4 ^ r * (∑ j ∈ Icc 1 r, (1 : ℚ) / (j : ℚ)) -
       4 ^ r * (∑ j ∈ Icc 1 r, ((3 / 4 : ℚ) ^ j) / (j : ℚ)) := by
@@ -1480,14 +1480,14 @@ lemma sum_choose_mul_pow_H_Q (r : ℕ) :
       (∑ j ∈ Icc 1 k, (1 : ℚ) / (j : ℚ)) =
         (polyIntQ (∑ j ∈ range k, X ^ j)).eval 1 := by
     intro k _
-    rw [polyIntQ_sum, eval_finsetSum]
+    rw [zz0y, eval_finsetSum]
     refine sum_bij (fun j _ => j - 1) ?_ ?_ ?_ ?_
     · intro j hj; rw [mem_Icc] at hj; rw [mem_range]; omega
     · intro a ha b hb hab; rw [mem_Icc] at ha hb; omega
     · intro b hb; rw [mem_range] at hb; exact ⟨b + 1, mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
     · intro j hj
       rw [mem_Icc] at hj
-      rw [polyIntQ_X_pow]
+      rw [zz19]
       have hj1 : j - 1 + 1 = j := by omega
       rw [hj1]
       simp
@@ -1508,10 +1508,10 @@ lemma sum_choose_mul_pow_H_Q (r : ℕ) :
       (∑ j ∈ Icc 1 k, (1 : ℚ) / (j : ℚ))) =
       (polyIntQ (∑ k ∈ range (r + 1), C ((r.choose k : ℚ) * 3 ^ (r - k)) *
         (∑ j ∈ range k, X ^ j))).eval 1 := by
-    rw [polyIntQ_sum, eval_finsetSum]
+    rw [zz0y, eval_finsetSum]
     apply sum_congr rfl
     intro k hk
-    rw [polyIntQ_smul, eval_mul, eval_C, ← h1 k hk]
+    rw [zz0o, eval_mul, eval_C, ← h1 k hk]
   rw [hL]
   -- Simplify the integrand polynomial: (1 - X) * P = 4^r - (3 + X)^r
   set P : ℚ[X] := ∑ k ∈ range (r + 1), C ((r.choose k : ℚ) * 3 ^ (r - k)) * (∑ j ∈ range k, X ^ j)
@@ -1574,16 +1574,16 @@ lemma sum_choose_mul_pow_H_Q (r : ℕ) :
   -- Evaluate (polyIntQ Q).eval 1
   have hQ_eval : (polyIntQ Q).eval 1 =
       ∑ j ∈ range r, (4 : ℚ) ^ (r - 1 - j) * ((4 : ℚ) ^ (j + 1) - 3 ^ (j + 1)) / ((j + 1 : ℕ) : ℚ) := by
-    rw [polyIntQ_sum, eval_finsetSum]
+    rw [zz0y, eval_finsetSum]
     apply sum_congr rfl
     intro j _
-    rw [polyIntQ_smul, eval_mul, eval_C]
-    have hcomp := polyIntQ_eval_sub_comp_affine (X ^ j : ℚ[X]) 1 3 0 1 one_ne_zero
-    simp only [one_mul, zero_add, polyIntQ_X_pow, eval_mul, eval_C, eval_pow, eval_X] at hcomp
+    rw [zz0o, eval_mul, eval_C]
+    have hcomp := zz0q (X ^ j : ℚ[X]) 1 3 0 1 one_ne_zero
+    simp only [one_mul, zero_add, zz19, eval_mul, eval_C, eval_pow, eval_X] at hcomp
     have hcomp_eq : (X ^ j : ℚ[X]).comp (C 1 * X + C 3) = (3 + X) ^ j := by
       simp only [Polynomial.pow_comp, Polynomial.X_comp, map_one, one_mul, map_ofNat]
       rw [add_comm]
-    rw [hcomp_eq, eval_zero_polyIntQ, sub_zero] at hcomp
+    rw [hcomp_eq, zz0k, sub_zero] at hcomp
     rw [← hcomp]
     have h4 : (1 + 3 : ℚ) = 4 := by norm_num
     rw [h4]; ring
@@ -1606,16 +1606,16 @@ lemma sum_choose_mul_pow_H_Q (r : ℕ) :
       field_simp
   rw [hreidx, sum_sub_distrib, ← mul_sum, ← mul_sum]
 
-lemma beta_integral_Q (a b : ℕ) :
+lemma zz1g (a b : ℕ) :
     (polyIntQ (X ^ a * (1 - X) ^ b : ℚ[X])).eval 1 =
       1 / (((a + b + 1) * (a + b).choose b : ℕ) : ℚ) := by
   induction a generalizing b with
   | zero =>
     simp only [pow_zero, one_mul, zero_add, Nat.choose_self, mul_one]
-    have h := polyIntQ_eval_sub_comp_affine (X ^ b : ℚ[X]) (-1) 1 0 1 (by norm_num)
+    have h := zz0q (X ^ b : ℚ[X]) (-1) 1 0 1 (by norm_num)
     have hcomp : (X ^ b : ℚ[X]).comp (C (-1) * X + C 1) = (1 - X) ^ b := by
       simp [sub_eq_add_neg, add_comm]
-    rw [hcomp, eval_zero_polyIntQ, sub_zero, polyIntQ_X_pow] at h
+    rw [hcomp, zz0k, sub_zero, zz19] at h
     simp only [mul_one, mul_zero, zero_add, neg_add_cancel, eval_mul, eval_C, eval_pow, eval_X,
       zero_pow (by omega : b + 1 ≠ 0), mul_zero, one_pow, mul_one] at h
     linarith
@@ -1631,9 +1631,9 @@ lemma beta_integral_Q (a b : ℕ) :
     have heq : X ^ (a + 1) * (1 - X) ^ (b + 1) =
         C ((a + 1 : ℕ) : ℚ) * polyIntQ (X ^ a * (1 - X) ^ (b + 1)) -
         C ((b + 1 : ℕ) : ℚ) * polyIntQ (X ^ (a + 1) * (1 - X) ^ b) := by
-      apply polyQ_eq_of_derivative_eq
-      · rw [hder]; simp [derivative_polyIntQ]
-      · simp [eval_zero_polyIntQ]
+      apply zz0b
+      · rw [hder]; simp [zz0t]
+      · simp [zz0k]
     have hev := congr_arg (Polynomial.eval 1) heq
     simp only [eval_mul, eval_pow, eval_X, eval_sub, eval_one, sub_self,
       zero_pow (by omega : b + 1 ≠ 0), mul_zero, eval_C] at hev
@@ -1672,7 +1672,7 @@ lemma beta_integral_Q (a b : ℕ) :
     rw [hev', mul_one_div, div_eq_div_iff hden1 hden2]
     exact hch_q
 
-lemma part1_rational_identity (m : ℕ) :
+lemma zz14 (m : ℕ) :
     let r := 2 * m
     (∑ i ∈ range (r + 1), (r.choose i : ℚ) * 3 ^ i * (∑ j ∈ Icc 1 (r - i), (1 : ℚ) / (j : ℚ))) +
     (∑ s ∈ Icc 1 m, ((-1 : ℚ) ^ s * 3 ^ (r + s)) / ((s * (r + s).choose r : ℕ) : ℚ)) -
@@ -1683,9 +1683,9 @@ lemma part1_rational_identity (m : ℕ) :
          (polyIntQ (∑ k ∈ Icc 1 (3 * m),
           C (-(((1 - X) ^ r * (1 - 4 * X) ^ m : ℚ[X]).coeff k)) * X ^ (k - 1))).eval (1 / 4)) := by
   intro r
-  -- Rewrite LHS using sum_choose_mul_pow_H_Q:
+  -- Rewrite LHS using zz1o:
   -- LHS = -4^r * sum_{j=1}^r (3/4)^j / j + sum_{s=1}^m (-1)^s 3^{r+s} / (s C(r+s, r))
-  rw [sum_choose_mul_pow_H_Q r]
+  rw [zz1o r]
   have hlhs_simp : (4 : ℚ) ^ r * (∑ j ∈ Icc 1 r, (1 : ℚ) / (j : ℚ)) -
       4 ^ r * (∑ j ∈ Icc 1 r, ((3 / 4 : ℚ) ^ j) / (j : ℚ)) +
       (∑ s ∈ Icc 1 m, ((-1 : ℚ) ^ s * 3 ^ (r + s)) / ((s * (r + s).choose r : ℕ) : ℚ)) -
@@ -1704,11 +1704,11 @@ lemma part1_rational_identity (m : ℕ) :
       (polyIntQ Bpoly).eval 1 := by
     have hBexp : Bpoly = ∑ s ∈ Icc 1 m, C ((-3 : ℚ) ^ s) * (X ^ (s - 1) * (1 - X) ^ r) := by
       dsimp only [Bpoly]; rw [mul_sum]; apply sum_congr rfl; intro s _; ring
-    rw [hBexp, polyIntQ_sum, eval_finsetSum]
+    rw [hBexp, zz0y, eval_finsetSum]
     apply sum_congr rfl
     intro s hs
     rw [mem_Icc] at hs
-    rw [polyIntQ_smul, eval_mul, eval_C, beta_integral_Q (s - 1) r]
+    rw [zz0o, eval_mul, eval_C, zz1g (s - 1) r]
     have h1 : s - 1 + r + 1 = r + s := by omega
     have h2 : s - 1 + r = r + s - 1 := by omega
     have hch : (r + s) * (r + s - 1).choose r = s * (r + s).choose r := by
@@ -1763,10 +1763,10 @@ lemma part1_rational_identity (m : ℕ) :
       rw [mem_Icc] at hk hnot
       rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), map_zero, zero_mul]
     linear_combination hGsum
-  have hsubst := polyIntQ_eval_sub_comp_affine Rpoly (3 / 4) (1 / 4) 0 1 (by norm_num)
+  have hsubst := zz0q Rpoly (3 / 4) (1 / 4) 0 1 (by norm_num)
   have h1 : (3 / 4 : ℚ) * 1 + 1 / 4 = 1 := by norm_num
   have h0 : (3 / 4 : ℚ) * 0 + 1 / 4 = 1 / 4 := by norm_num
-  rw [h1, h0, eval_zero_polyIntQ, sub_zero] at hsubst
+  rw [h1, h0, zz0k, sub_zero] at hsubst
   rw [hsubst]
   have hpoly_id : C ((4 : ℚ) ^ r * (3 / 4)) * Rpoly.comp (C (3 / 4) * X + C (1 / 4)) =
       C ((4 : ℚ) ^ r * (3 / 4)) * (∑ j ∈ range r, (C (3 / 4) * (1 - X)) ^ j) -
@@ -1877,24 +1877,24 @@ lemma part1_rational_identity (m : ℕ) :
     ring
   -- Integrate both sides of hpoly_id from 0 to 1
   have hint := congr_arg (fun P => (polyIntQ P).eval 1) hpoly_id
-  simp only [polyIntQ_smul, polyIntQ_sub, eval_mul, eval_sub, eval_C] at hint
+  simp only [zz0o, polyIntQ_sub, eval_mul, eval_sub, eval_C] at hint
   -- Compute (polyIntQ (sum_{j=0}^{r-1} (C(3/4)*(1-X))^j)).eval 1 = (4/3) * sum_{j=1}^r (3/4)^j / j
   have hlog : (4 : ℚ) ^ r * (3 / 4) *
       (polyIntQ (∑ j ∈ range r, (C (3 / 4) * (1 - X)) ^ j)).eval 1 =
       (4 : ℚ) ^ r * (∑ j ∈ Icc 1 r, ((3 / 4 : ℚ) ^ j) / (j : ℚ)) := by
-    rw [polyIntQ_sum, eval_finsetSum]
+    rw [zz0y, eval_finsetSum]
     have hterm : ∀ j ∈ range r,
         (polyIntQ ((C (3 / 4 : ℚ) * (1 - X)) ^ j)).eval 1 =
           (4 / 3 : ℚ) * ((3 / 4 : ℚ) ^ (j + 1) / ((j + 1 : ℕ) : ℚ)) := by
       intro j _
-      have hc := polyIntQ_eval_sub_comp_affine (X ^ j : ℚ[X]) (-3 / 4) (3 / 4) 0 1 (by norm_num)
+      have hc := zz0q (X ^ j : ℚ[X]) (-3 / 4) (3 / 4) 0 1 (by norm_num)
       have hcomp : (X ^ j : ℚ[X]).comp (C (-3 / 4 : ℚ) * X + C (3 / 4)) =
           (C (3 / 4) * (1 - X)) ^ j := by
         simp only [Polynomial.pow_comp, Polynomial.X_comp]
         congr 1
         rw [show (-3 / 4 : ℚ) = -(3 / 4) by norm_num, map_neg]
         ring
-      rw [hcomp, eval_zero_polyIntQ, sub_zero, polyIntQ_X_pow] at hc
+      rw [hcomp, zz0k, sub_zero, zz19] at hc
       simp only [mul_one, mul_zero, zero_add, eval_mul, eval_C, eval_pow, eval_X] at hc
       have hz : (-3 / 4 : ℚ) + 3 / 4 = 0 := by norm_num
       rw [hz, zero_pow (by omega : j + 1 ≠ 0), mul_zero] at hc
@@ -1920,12 +1920,12 @@ lemma H_3m_add_H_2m_sub_H_m {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
     (∑ j ∈ Icc 1 (2 * m), (j : ZMod p)⁻¹) -
     (∑ j ∈ Icc 1 m, (j : ZMod p)⁻¹) = 0 := by
   intro m
-  have hp3 := p_gt_three_of_mod_three_eq_one h3
+  have hp3 := zz11 h3
   have hp : p = 6 * m + 1 := by
-    have hodd := p_odd_of_gt_two (p := p) (by omega)
+    have hodd := zz09 (p := p) (by omega)
     omega
-  have h2ne := two_ne_zero_zmod (p := p) (by omega)
-  have h3ne := three_ne_zero_zmod hp3
+  have h2ne := zz0m (p := p) (by omega)
+  have h3ne := zz0n hp3
   -- Split Icc 1 (3m) by j mod 3: 3k, 3k+1, 3k+2
   have hsplit : ∑ j ∈ Icc 1 (3 * m), (j : ZMod p)⁻¹ =
       (∑ k ∈ Icc 1 m, ((3 * k : ℕ) : ZMod p)⁻¹) +
@@ -2095,15 +2095,15 @@ lemma homog_pow {p : ℕ} (A : (ZMod p)[X]) (d n : ℕ) (hA : A.natDegree ≤ d)
     rw [pow_succ, pow_succ, hmul, homog_mul (A ^ n) A (n * d) d hdeg hA, ih]
 
 set_option maxHeartbeats 2000000 in
-lemma part1_Q_eval_one_eq_quarter {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
+lemma zz1e {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
     let m := (p - 1) / 6
     let D : (ZMod p)[X] := (1 - 4 * X) ^ (3 * m) - (1 - X) ^ (2 * m) * (1 - 4 * X) ^ m
     let Q : (ZMod p)[X] := ∑ k ∈ Icc 1 (3 * m), C (D.coeff k / (k : ZMod p)) * X ^ k
     Q.eval 1 = Q.eval ((4 : ZMod p)⁻¹) := by
   intro m D Q
-  have hp3 := p_gt_three_of_mod_three_eq_one h3
+  have hp3 := zz11 h3
   have hp : p = 6 * m + 1 := by
-    have := p_odd_of_gt_two (by omega : 2 < p); omega
+    have := zz09 (by omega : 2 < p); omega
   have h3m : 3 * m = (p - 1) / 2 := by omega
   have hQdeg : Q.natDegree ≤ (p - 1) / 2 := by
     refine (Polynomial.natDegree_sum_le _ _).trans ?_
@@ -2156,7 +2156,7 @@ lemma part1_Q_eval_one_eq_quarter {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
     rw [sum_eq_zero ha, sum_eq_zero hb]; ring
   have hder : Polynomial.derivative ((1 + X) * tildeP p Q) = Polynomial.derivative S := by
     apply mul_left_cancel₀ (Polynomial.X_ne_zero : (X : (ZMod p)[X]) ≠ 0)
-    rw [derivative_one_add_X_mul_tildeP (by omega) Q]
+    rw [zz0p (by omega) Q]
     have hD0 : D.coeff 0 = 0 := by
       rw [Polynomial.coeff_zero_eq_eval_zero]; simp [D]
     have hclear : ∑ k ∈ Icc 1 ((p - 1) / 2), C ((k : ZMod p) * Q.coeff k) * X ^ k * (1 + X) ^ (p - 1 - 2 * k) =
@@ -2167,7 +2167,7 @@ lemma part1_Q_eval_one_eq_quarter {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
             C (D.coeff k) * X ^ k * ((1 + X) ^ 2) ^ (3 * m - k) := by
         intro k hk
         rw [mem_Icc] at hk
-        have hk_ne : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+        have hk_ne : (k : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
         rw [hQcoeff k (mem_Icc.mpr hk), mul_div_cancel₀ _ hk_ne]
         have hexp : p - 1 - 2 * k = 2 * (3 * m - k) := by omega
         rw [hexp, pow_mul]
@@ -2224,7 +2224,7 @@ lemma part1_Q_eval_one_eq_quarter {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
         apply sum_congr rfl
         intro k hk
         rw [mem_Icc] at hk
-        have h3k_ne : ((3 * k : ℕ) : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+        have h3k_ne : ((3 * k : ℕ) : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
         have hxk : (X : (ZMod p)[X]) * X ^ (3 * k - 1) = X ^ (3 * k) := by
           have : 3 * k = (3 * k - 1) + 1 := by omega
           conv_rhs => rw [this, pow_succ']
@@ -2238,7 +2238,7 @@ lemma part1_Q_eval_one_eq_quarter {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
       · apply sum_congr rfl
         intro k hk
         rw [mem_Icc] at hk
-        have h3k1_ne : ((3 * k + 1 : ℕ) : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+        have h3k1_ne : ((3 * k + 1 : ℕ) : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
         simp only [Nat.add_sub_cancel]
         calc X * (C ((-1 : ZMod p) ^ (k - 1) * ((2 * m).choose k : ZMod p) / ((3 * k + 1 : ℕ) : ZMod p)) *
               (↑(3 * k + 1) * X ^ (3 * k)))
@@ -2288,18 +2288,18 @@ lemma part1_Q_eval_one_eq_quarter {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
   have hdeg_lhs : ((1 + X) * tildeP p Q).natDegree ≤ p := by
     calc ((1 + X) * tildeP p Q).natDegree
         ≤ (1 + X : (ZMod p)[X]).natDegree + (tildeP p Q).natDegree := Polynomial.natDegree_mul_le
-      _ ≤ 1 + (p - 1) := Nat.add_le_add (by compute_degree!) (natDegree_tildeP_le (by omega) Q)
+      _ ≤ 1 + (p - 1) := Nat.add_le_add (by compute_degree!) (zz1b (by omega) Q)
       _ = p := by omega
   have heval0 : ((1 + X) * tildeP p Q).eval 0 = S.eval 0 := by
-    simp [eval_zero_tildeP, hS0]
-  have hpoly := poly_eq_add_C_mul_X_pow_of_derivative_eq hdeg_lhs hSdeg hder heval0
+    simp [zz1j, hS0]
+  have hpoly := zz0g hdeg_lhs hSdeg hder heval0
   set c : ZMod p := ((1 + X) * tildeP p Q).coeff p
   set U : ZMod p := ∑ k ∈ Icc 1 (2 * m), (-1 : ZMod p) ^ (k - 1) * ((2 * m).choose k : ZMod p) / ((3 * k : ℕ) : ZMod p)
   set V : ZMod p := 1 - ∑ k ∈ Icc 1 (2 * m - 1), (-1 : ZMod p) ^ (k - 1) * ((2 * m).choose k : ZMod p) / ((3 * k + 1 : ℕ) : ZMod p)
   -- Evaluate hpoly at 1 in ZMod p
   have hev1 : (2 : ZMod p) * Q.eval ((4 : ZMod p)⁻¹) = U + (V + c) := by
     have h := congr_arg (aeval (1 : ZMod p)) hpoly
-    have h2ne := two_ne_zero_zmod (p := p) (by omega)
+    have h2ne := zz0m (p := p) (by omega)
     have hu : (1 + (1 : ZMod p)) * (2 : ZMod p)⁻¹ = 1 := by
       rw [show (1 : ZMod p) + 1 = 2 by ring, mul_inv_cancel₀ h2ne]
     rw [map_mul, aeval_tildeP (by omega) Q hQdeg hQ0 1 ((2 : ZMod p)⁻¹) hu] at h
@@ -2333,7 +2333,7 @@ lemma part1_Q_eval_one_eq_quarter {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
         _ = z := by rw [hz3, one_pow, one_mul]
     have h1zp : (1 + z) * (1 + z) ^ (p - 1) = 1 + z := by
       rw [← pow_succ', Nat.sub_add_cancel (by omega), hz1, neg_pow]
-      have hp_odd : Odd p := Nat.odd_iff.mpr (p_odd_of_gt_two (by omega))
+      have hp_odd : Odd p := Nat.odd_iff.mpr (zz09 (by omega))
       rw [hp_odd.neg_one_pow, neg_one_mul, ← pow_mul, show 2 * p = p * 2 by ring, pow_mul, hzp, ← hz1]
     have hlhs : aeval z (1 + X : (ZMod p)[X]) * ((1 + z) ^ (p - 1) * aeval 1 Q) =
         (1 + z) * algebraMap (ZMod p) (OmegaRing p) (Q.eval 1) := by
@@ -2369,23 +2369,23 @@ lemma part1_Q_eval_one_eq_quarter {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
     rw [hrhs] at h
     simp only [map_sub]
     linear_combination h
-  have h1 := hev_om (om p) (om_cube p) (one_add_om p) (-om p) (one_add_om_mul_neg_om p) (om_mul_neg_om_sq p)
+  have h1 := hev_om (om p) (om_cube p) (one_add_om p) (-om p) (zz18 p) (om_mul_neg_om_sq p)
   have h2 := hev_om ((om p) ^ 2)
     (by rw [← pow_mul, mul_comm, pow_mul, om_cube, one_pow])
     (by
       have h4 : ((om p) ^ 2) ^ 2 = om p := by
         rw [← pow_mul, show 2 * 2 = 3 + 1 from rfl, pow_succ, om_cube, one_mul]
       rw [h4, one_add_om_sq])
-    (-(om p) ^ 2) (one_add_om_sq_mul_neg_om_sq p) (om_sq_mul_neg_om_sq_sq p)
+    (-(om p) ^ 2) (zz1f p) (om_sq_mul_neg_om_sq_sq p)
   rcases om_sub_om_sq_mul_cancel hp3 h1 h2 with ⟨hQU, hQVc⟩
   have hQU' : Q.eval 1 = U := sub_eq_zero.mp hQU
   have hQVc' : Q.eval 1 = V + c := sub_eq_zero.mp hQVc
   rw [← hQU', ← hQVc'] at hev1
   have h2eq : (2 : ZMod p) * Q.eval ((4 : ZMod p)⁻¹) = 2 * Q.eval 1 := by
     linear_combination hev1
-  exact (mul_left_cancel₀ (two_ne_zero_zmod (by omega)) h2eq).symm
+  exact (mul_left_cancel₀ (zz0m (by omega)) h2eq).symm
 
-lemma prod_add_p_mul_sub_div_p {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finset ι)
+lemma zz13 {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finset ι)
     (c d : ι → ℚ) (hc_int : ∀ i ∈ s, pInt p (c i)) (hd_int : ∀ i ∈ s, pInt p (d i))
     (hc_ne : ∀ i ∈ s, reduceRat p (c i) ≠ 0) :
     pInt p (((∏ i ∈ s, (c i + (p : ℚ) * d i)) - ∏ i ∈ s, c i) / (p : ℚ)) ∧
@@ -2394,7 +2394,7 @@ lemma prod_add_p_mul_sub_div_p {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finset
   classical
   induction s using Finset.induction_on with
   | empty =>
-    simp [pInt_zero, reduceRat_zero]
+    simp [pInt_zero, zz1c]
   | insert a s ha ih =>
     have hci_s : ∀ i ∈ s, pInt p (c i) := fun i hi => hc_int i (mem_insert_of_mem hi)
     have hdi_s : ∀ i ∈ s, pInt p (d i) := fun i hi => hd_int i (mem_insert_of_mem hi)
@@ -2411,17 +2411,17 @@ lemma prod_add_p_mul_sub_div_p {p : ℕ} [Fact p.Prime] {ι : Type*} (s : Finset
       field_simp [hp0]; ring
     rw [prod_insert ha, prod_insert ha, hsplit]
     have hP1_int : pInt p P1 :=
-      pInt_prod s _ (fun i hi => pInt_add (hci_s i hi) (pInt_mul (pInt_natCast p p) (hdi_s i hi)))
+      pInt_prod s _ (fun i hi => pInt_add (hci_s i hi) (pInt_mul (zz00 p p) (hdi_s i hi)))
     have hP1_red : reduceRat p P1 = ∏ i ∈ s, reduceRat p (c i) := by
-      rw [reduceRat_prod s _ (fun i hi => pInt_add (hci_s i hi) (pInt_mul (pInt_natCast p p) (hdi_s i hi)))]
+      rw [zz16 s _ (fun i hi => pInt_add (hci_s i hi) (pInt_mul (zz00 p p) (hdi_s i hi)))]
       apply prod_congr rfl
       intro i hi
-      rw [reduceRat_add (hci_s i hi) (pInt_mul (pInt_natCast p p) (hdi_s i hi)),
-        reduceRat_mul (pInt_natCast p p) (hdi_s i hi), reduceRat_natCast, ZMod.natCast_self,
+      rw [zz0h (hci_s i hi) (pInt_mul (zz00 p p) (hdi_s i hi)),
+        zz04 (zz00 p p) (hdi_s i hi), zz03, ZMod.natCast_self,
         zero_mul, add_zero]
     refine ⟨pInt_add (pInt_mul hca ih_int) (pInt_mul hda hP1_int), ?_⟩
-    rw [reduceRat_add (pInt_mul hca ih_int) (pInt_mul hda hP1_int),
-      reduceRat_mul hca ih_int, reduceRat_mul hda hP1_int, ih_val, hP1_red,
+    rw [zz0h (pInt_mul hca ih_int) (pInt_mul hda hP1_int),
+      zz04 hca ih_int, zz04 hda hP1_int, ih_val, hP1_red,
       prod_insert ha, sum_insert ha]
     field_simp [hcan]
     ring
@@ -2430,10 +2430,10 @@ set_option maxHeartbeats 800000 in
 lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
     (∑ k ∈ (range ((p - 1) / 2 + 1)).erase ((p - 1) / 3),
       ((2 * k).choose k : ZMod p) / ((3 * k + 1 : ℕ) : ZMod p)) = 0 := by
-  have hp3 := p_gt_three_of_mod_three_eq_one h3
+  have hp3 := zz11 h3
   set m := (p - 1) / 6
   have hp : p = 6 * m + 1 := by
-    have := p_odd_of_gt_two (by omega : 2 < p); omega
+    have := zz09 (by omega : 2 < p); omega
   set n := (p - 1) / 2
   set r := (p - 1) / 3
   have hn : n = 3 * m := by omega
@@ -2446,7 +2446,7 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
     apply sum_congr rfl
     intro k hk
     have hk_le : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp (mem_of_mem_erase hk))
-    rw [choose_two_mul_eq_zmod (by omega) k hk_le]
+    rw [zz0f (by omega) k hk_le]
   rw [hS1_eq]
   -- Step 2: Rational recurrence for I_k = sum_{j=0}^k C(k,j) (-4)^j / (3j+1)
   let I : ℕ → ℚ := fun k => ∑ j ∈ range (k + 1), (k.choose j : ℚ) * (-4 : ℚ) ^ j / ((3 * j + 1 : ℕ) : ℚ)
@@ -2522,17 +2522,17 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
     subst hq1; omega
   have hS1Q_int : pInt p S1Q :=
     pInt_sum _ _ (fun k hk =>
-      pInt_div_nat (pInt_mul (pInt_natCast p _) (pInt_pow (pInt_neg_four p) k)) (hk_ndvd k hk))
+      zz06 (pInt_mul (zz00 p _) (pInt_pow (zz02 p) k)) (hk_ndvd k hk))
   have hS1Q_red : reduceRat p S1Q =
       ∑ k ∈ (range (n + 1)).erase r,
         ((-4 : ZMod p) ^ k * (n.choose k : ZMod p)) / ((3 * k + 1 : ℕ) : ZMod p) := by
-    rw [reduceRat_sum _ _ (fun k hk =>
-      pInt_div_nat (pInt_mul (pInt_natCast p _) (pInt_pow (pInt_neg_four p) k)) (hk_ndvd k hk))]
+    rw [zz0a _ _ (fun k hk =>
+      zz06 (pInt_mul (zz00 p _) (pInt_pow (zz02 p) k)) (hk_ndvd k hk))]
     apply sum_congr rfl
     intro k hk
-    rw [reduceRat_div_nat (pInt_mul (pInt_natCast p _) (pInt_pow (pInt_neg_four p) k)) (hk_ndvd k hk),
-      reduceRat_mul (pInt_natCast p _) (pInt_pow (pInt_neg_four p) k),
-      reduceRat_natCast, reduceRat_pow (pInt_neg_four p), reduceRat_neg_four]
+    rw [zz05 (pInt_mul (zz00 p _) (pInt_pow (zz02 p) k)) (hk_ndvd k hk),
+      zz04 (zz00 p _) (pInt_pow (zz02 p) k),
+      zz03, zz07 (zz02 p), zz0j]
     ring
   rw [← hS1Q_red]
   have hIn_split : I n = (n.choose r : ℚ) * (-4 : ℚ) ^ r / (p : ℚ) + S1Q := by
@@ -2554,7 +2554,7 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
       have hden : (∏ j ∈ Icc 1 n, ((3 * j : ℕ) : ℚ)) = (3 : ℚ) ^ n * (n.factorial : ℚ) := by
         have h1 : ∀ j ∈ Icc 1 n, ((3 * j : ℕ) : ℚ) = 3 * (j : ℚ) := by intro j _; push_cast; ring
         rw [prod_congr rfl h1, prod_mul_distrib, prod_const, Nat.card_Icc,
-          show n + 1 - 1 = n by omega, prod_Icc_eq_factorial]
+          show n + 1 - 1 = n by omega, zz0i]
       rw [hden, show 3 * (n + 1) - 2 = 3 * n + 1 by omega]
       ring
     -- Split prod_{j=1}^{n+1} (3j - 2) into j in 1..r, j = r+1 (= p), and j in r+2..n+1
@@ -2607,44 +2607,44 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
         (∏ j ∈ Icc 1 m, ((p : ℚ) + 3 * (j : ℚ)))) := by
       apply pInt_mul
       · apply pInt_prod
-        intro j _; exact pInt_sub (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j))
+        intro j _; exact pInt_sub (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j))
       · apply pInt_prod
-        intro j _; exact pInt_add (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j))
+        intro j _; exact pInt_add (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j))
     have : ((3 : ℚ) ^ n * (n.factorial : ℚ)) = ((3 ^ n * n.factorial : ℕ) : ℚ) := by push_cast; rfl
     rw [this]
-    exact pInt_div_nat hnum_int hden_ndvd
+    exact zz06 hnum_int hden_ndvd
   -- Reduce Cn mod p: Cn = (-1)^r / C(n, r) != 0 in ZMod p!
   have hCn_red : reduceRat p Cn = (-1 : ZMod p) ^ r / (n.choose r : ZMod p) := by
     rw [hCn_prod]
     have hnum_int1 : pInt p (∏ j ∈ Icc 1 r, ((p : ℚ) - 3 * (j : ℚ))) :=
       pInt_prod _ _
-        (fun j _ => pInt_sub (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j)))
+        (fun j _ => pInt_sub (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j)))
     have hnum_int2 : pInt p (∏ j ∈ Icc 1 m, ((p : ℚ) + 3 * (j : ℚ))) :=
       pInt_prod _ _
-        (fun j _ => pInt_add (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j)))
+        (fun j _ => pInt_add (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j)))
     have hden_cast : ((3 : ℚ) ^ n * (n.factorial : ℚ)) = ((3 ^ n * n.factorial : ℕ) : ℚ) := by
       push_cast; rfl
-    rw [hden_cast, reduceRat_div_nat (pInt_mul hnum_int1 hnum_int2) hden_ndvd,
-      reduceRat_mul hnum_int1 hnum_int2,
-      reduceRat_prod _ _ (fun j _ => pInt_sub (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j))),
-      reduceRat_prod _ _ (fun j _ => pInt_add (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j)))]
+    rw [hden_cast, zz05 (pInt_mul hnum_int1 hnum_int2) hden_ndvd,
+      zz04 hnum_int1 hnum_int2,
+      zz16 _ _ (fun j _ => pInt_sub (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j))),
+      zz16 _ _ (fun j _ => pInt_add (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j)))]
     have hp1 : ∏ j ∈ Icc 1 r, reduceRat p ((p : ℚ) - 3 * (j : ℚ)) = (-3 : ZMod p) ^ r * (r.factorial : ZMod p) := by
       have hterm : ∀ j ∈ Icc 1 r, reduceRat p ((p : ℚ) - 3 * (j : ℚ)) = (-3 : ZMod p) * (j : ZMod p) := by
         intro j _
-        rw [reduceRat_sub (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j)),
-          reduceRat_natCast, ZMod.natCast_self, zero_sub,
-          reduceRat_mul (pInt_three p) (pInt_natCast p j), reduceRat_three, reduceRat_natCast]
+        rw [zz0v (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j)),
+          zz03, ZMod.natCast_self, zero_sub,
+          zz04 (pInt_three p) (zz00 p j), zz0r, zz03]
         ring
       rw [prod_congr rfl hterm, prod_mul_distrib, prod_const, Nat.card_Icc, show r + 1 - 1 = r by omega,
-        prod_Icc_eq_factorial]
+        zz0i]
     have hp2 : ∏ j ∈ Icc 1 m, reduceRat p ((p : ℚ) + 3 * (j : ℚ)) = (3 : ZMod p) ^ m * (m.factorial : ZMod p) := by
       have hterm : ∀ j ∈ Icc 1 m, reduceRat p ((p : ℚ) + 3 * (j : ℚ)) = (3 : ZMod p) * (j : ZMod p) := by
         intro j _
-        rw [reduceRat_add (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j)),
-          reduceRat_natCast, ZMod.natCast_self, zero_add,
-          reduceRat_mul (pInt_three p) (pInt_natCast p j), reduceRat_three, reduceRat_natCast]
+        rw [zz0h (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j)),
+          zz03, ZMod.natCast_self, zero_add,
+          zz04 (pInt_three p) (zz00 p j), zz0r, zz03]
       rw [prod_congr rfl hterm, prod_mul_distrib, prod_const, Nat.card_Icc, show m + 1 - 1 = m by omega,
-        prod_Icc_eq_factorial]
+        zz0i]
     rw [hp1, hp2]
     have hch_fac : n.choose r * r.factorial * m.factorial = n.factorial := by
       have := Nat.choose_mul_factorial_mul_factorial (by omega : r ≤ n)
@@ -2684,7 +2684,7 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
       omega
   -- Step 5: Compute reduceRat p (Cn * S1Q) = 0!
   apply mul_left_cancel₀ hCn_ne
-  rw [mul_zero, ← reduceRat_mul hCn_int hS1Q_int]
+  rw [mul_zero, ← zz04 hCn_int hS1Q_int]
   have hCn_S1Q : Cn * S1Q =
       ((∑ i ∈ range (r + 1), a i * (-3 : ℚ) ^ i) - (4 : ℚ) ^ r) / (p : ℚ) +
       (∑ i ∈ Icc (r + 1) n, a i * (-3 : ℚ) ^ i / (p : ℚ)) -
@@ -2734,7 +2734,7 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
         have hden : ∏ j ∈ Icc 1 i, ((3 * j : ℕ) : ℚ) = (3 : ℚ) ^ i * (i.factorial : ℚ) := by
           have h1 : ∀ j ∈ Icc 1 i, ((3 * j : ℕ) : ℚ) = 3 * (j : ℚ) := by intro j _; push_cast; ring
           rw [prod_congr rfl h1, prod_mul_distrib, prod_const, Nat.card_Icc, show i + 1 - 1 = i by omega,
-            prod_Icc_eq_factorial]
+            zz0i]
         have hnum : ∏ j ∈ Icc 1 i, ((3 * j - 2 : ℕ) : ℚ) =
             ∏ j ∈ Icc 1 i, (-3 * ((r + 1 - j : ℕ) : ℚ) + (p : ℚ) * 1) := by
           apply prod_congr rfl; intro j hj; rw [mem_Icc] at hj
@@ -2759,27 +2759,27 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
         field_simp [hif, hp0_q]
         linear_combination (r.choose i : ℚ) * (i.factorial : ℚ) * hneg
       rw [hdiff_eq]
-      have hprod_lem := prod_add_p_mul_sub_div_p (p := p) (Icc 1 i)
+      have hprod_lem := zz13 (p := p) (Icc 1 i)
         (fun j => -3 * ((r + 1 - j : ℕ) : ℚ)) (fun _ => 1)
-        (fun j _ => pInt_mul (pInt_neg_three p) (pInt_natCast p _))
+        (fun j _ => pInt_mul (zz12 p) (zz00 p _))
         (fun _ _ => pInt_one p)
         (fun j hj => by
           rw [mem_Icc] at hj
-          rw [reduceRat_mul (pInt_neg_three p) (pInt_natCast p _), reduceRat_neg_three, reduceRat_natCast]
-          exact mul_ne_zero (neg_ne_zero.mpr (three_ne_zero_zmod hp3))
-            (natCast_ne_zero_of_pos_lt (by omega) (by omega)))
+          rw [zz04 (zz12 p) (zz00 p _), zz17, zz03]
+          exact mul_ne_zero (neg_ne_zero.mpr (zz0n hp3))
+            (zz01 (by omega) (by omega)))
       have hif_ndvd : ¬ (p ∣ i.factorial) := by
         intro h; have := (Fact.out : p.Prime).dvd_factorial.mp h; omega
-      refine ⟨pInt_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) i) hprod_lem.1) hif_ndvd, ?_⟩
-      rw [reduceRat_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) i) hprod_lem.1) hif_ndvd,
-        reduceRat_mul (pInt_pow (pInt_neg_one p) i) hprod_lem.1,
-        reduceRat_pow (pInt_neg_one p), reduceRat_neg_one, hprod_lem.2]
+      refine ⟨zz06 (pInt_mul (pInt_pow (zz08 p) i) hprod_lem.1) hif_ndvd, ?_⟩
+      rw [zz05 (pInt_mul (pInt_pow (zz08 p) i) hprod_lem.1) hif_ndvd,
+        zz04 (pInt_pow (zz08 p) i) hprod_lem.1,
+        zz07 (zz08 p), zz0z, hprod_lem.2]
       have hprod_z : ∏ j ∈ Icc 1 i, reduceRat p (-3 * ((r + 1 - j : ℕ) : ℚ)) =
           (-3 : ZMod p) ^ i * ((r.choose i : ZMod p) * (i.factorial : ZMod p)) := by
         have ht : ∀ j ∈ Icc 1 i, reduceRat p (-3 * ((r + 1 - j : ℕ) : ℚ)) =
             (-3 : ZMod p) * ((r + 1 - j : ℕ) : ZMod p) := by
           intro j _
-          rw [reduceRat_mul (pInt_neg_three p) (pInt_natCast p _), reduceRat_neg_three, reduceRat_natCast]
+          rw [zz04 (zz12 p) (zz00 p _), zz17, zz03]
         rw [prod_congr rfl ht, prod_mul_distrib, prod_const, Nat.card_Icc, show i + 1 - 1 = i by omega,
           prod_descFactorial r i hi_le, Nat.descFactorial_eq_factorial_mul_choose]
         push_cast; ring
@@ -2788,8 +2788,8 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
         have ht : ∀ j ∈ Icc 1 i, reduceRat p 1 / reduceRat p (-3 * ((r + 1 - j : ℕ) : ℚ)) =
             -(3 : ZMod p)⁻¹ * ((r + 1 - j : ℕ) : ZMod p)⁻¹ := by
           intro j _
-          rw [reduceRat_one, reduceRat_mul (pInt_neg_three p) (pInt_natCast p _),
-            reduceRat_neg_three, reduceRat_natCast, one_div, mul_inv, inv_neg]
+          rw [zz0e, zz04 (zz12 p) (zz00 p _),
+            zz17, zz03, one_div, mul_inv, inv_neg]
         rw [sum_congr rfl ht, ← mul_sum]
         congr 1
         have hbij : ∑ j ∈ Icc 1 i, ((r + 1 - j : ℕ) : ZMod p)⁻¹ =
@@ -2813,7 +2813,7 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
       linear_combination -(3 : ZMod p)⁻¹ * (r.choose i : ZMod p) * (i.factorial : ZMod p) *
         ((∑ j ∈ Icc 1 r, (j : ZMod p)⁻¹) - ∑ j ∈ Icc 1 (r - i), (j : ZMod p)⁻¹) * hneg
     refine ⟨pInt_sum _ _ (fun i hi => (hterm i hi).1), ?_⟩
-    rw [reduceRat_sum _ _ (fun i hi => (hterm i hi).1), sum_congr rfl (fun i hi => (hterm i hi).2),
+    rw [zz0a _ _ (fun i hi => (hterm i hi).1), sum_congr rfl (fun i hi => (hterm i hi).2),
       ← mul_sum]
   -- Piece 2: sum_{i=r+1}^n a_i * (-3)^i / p
   have hP2 : pInt p (∑ i ∈ Icc (r + 1) n, a i * (-3 : ℚ) ^ i / (p : ℚ)) ∧
@@ -2839,7 +2839,7 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
         have hden : ∏ j ∈ Icc 1 i, ((3 * j : ℕ) : ℚ) = (3 : ℚ) ^ i * (i.factorial : ℚ) := by
           have h1 : ∀ j ∈ Icc 1 i, ((3 * j : ℕ) : ℚ) = 3 * (j : ℚ) := by intro j _; push_cast; ring
           rw [prod_congr rfl h1, prod_mul_distrib, prod_const, Nat.card_Icc, show i + 1 - 1 = i by omega,
-            prod_Icc_eq_factorial]
+            zz0i]
         have hnum : ∏ j ∈ Icc 1 i, ((3 * j - 2 : ℕ) : ℚ) =
             (p : ℚ) * ((∏ j ∈ Icc 1 r, ((p : ℚ) - 3 * (j : ℚ))) *
               (∏ j ∈ Icc 1 (s - 1), ((p : ℚ) + 3 * (j : ℚ)))) := by
@@ -2878,40 +2878,40 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
         intro h; have := (Fact.out : p.Prime).dvd_factorial.mp h; omega
       have hnum_int1 : pInt p (∏ j ∈ Icc 1 r, ((p : ℚ) - 3 * (j : ℚ))) :=
         pInt_prod _ _
-          (fun j _ => pInt_sub (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j)))
+          (fun j _ => pInt_sub (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j)))
       have hnum_int2 : pInt p (∏ j ∈ Icc 1 (s - 1), ((p : ℚ) + 3 * (j : ℚ))) :=
         pInt_prod _ _
-          (fun j _ => pInt_add (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j)))
-      refine ⟨pInt_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) i) (pInt_mul hnum_int1 hnum_int2)) hif_ndvd, ?_⟩
-      rw [reduceRat_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) i) (pInt_mul hnum_int1 hnum_int2)) hif_ndvd,
-        reduceRat_mul (pInt_pow (pInt_neg_one p) i) (pInt_mul hnum_int1 hnum_int2),
-        reduceRat_mul hnum_int1 hnum_int2, reduceRat_pow (pInt_neg_one p), reduceRat_neg_one,
-        reduceRat_prod _ _ (fun j _ => pInt_sub (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j))),
-        reduceRat_prod _ _ (fun j _ => pInt_add (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j)))]
+          (fun j _ => pInt_add (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j)))
+      refine ⟨zz06 (pInt_mul (pInt_pow (zz08 p) i) (pInt_mul hnum_int1 hnum_int2)) hif_ndvd, ?_⟩
+      rw [zz05 (pInt_mul (pInt_pow (zz08 p) i) (pInt_mul hnum_int1 hnum_int2)) hif_ndvd,
+        zz04 (pInt_pow (zz08 p) i) (pInt_mul hnum_int1 hnum_int2),
+        zz04 hnum_int1 hnum_int2, zz07 (zz08 p), zz0z,
+        zz16 _ _ (fun j _ => pInt_sub (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j))),
+        zz16 _ _ (fun j _ => pInt_add (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j)))]
       have hp1 : ∏ j ∈ Icc 1 r, reduceRat p ((p : ℚ) - 3 * (j : ℚ)) = (-3 : ZMod p) ^ r * (r.factorial : ZMod p) := by
         have ht : ∀ j ∈ Icc 1 r, reduceRat p ((p : ℚ) - 3 * (j : ℚ)) = (-3 : ZMod p) * (j : ZMod p) := by
           intro j _
-          rw [reduceRat_sub (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j)),
-            reduceRat_natCast, ZMod.natCast_self, zero_sub,
-            reduceRat_mul (pInt_three p) (pInt_natCast p j), reduceRat_three, reduceRat_natCast]; ring
+          rw [zz0v (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j)),
+            zz03, ZMod.natCast_self, zero_sub,
+            zz04 (pInt_three p) (zz00 p j), zz0r, zz03]; ring
         rw [prod_congr rfl ht, prod_mul_distrib, prod_const, Nat.card_Icc, show r + 1 - 1 = r by omega,
-          prod_Icc_eq_factorial]
+          zz0i]
       have hp2 : ∏ j ∈ Icc 1 (s - 1), reduceRat p ((p : ℚ) + 3 * (j : ℚ)) =
           (3 : ZMod p) ^ (s - 1) * ((s - 1).factorial : ZMod p) := by
         have ht : ∀ j ∈ Icc 1 (s - 1), reduceRat p ((p : ℚ) + 3 * (j : ℚ)) = (3 : ZMod p) * (j : ZMod p) := by
           intro j _
-          rw [reduceRat_add (pInt_natCast p p) (pInt_mul (pInt_three p) (pInt_natCast p j)),
-            reduceRat_natCast, ZMod.natCast_self, zero_add,
-            reduceRat_mul (pInt_three p) (pInt_natCast p j), reduceRat_three, reduceRat_natCast]
+          rw [zz0h (zz00 p p) (pInt_mul (pInt_three p) (zz00 p j)),
+            zz03, ZMod.natCast_self, zero_add,
+            zz04 (pInt_three p) (zz00 p j), zz0r, zz03]
         rw [prod_congr rfl ht, prod_mul_distrib, prod_const, Nat.card_Icc, show s - 1 + 1 - 1 = s - 1 by omega,
-          prod_Icc_eq_factorial]
+          zz0i]
       rw [hp1, hp2]
       have hfac_rel : i.choose r * r.factorial * (s * (s - 1).factorial) = i.factorial := by
         have h1 : s * (s - 1).factorial = s.factorial := Nat.mul_factorial_pred (by omega)
         rw [h1]
         exact Nat.choose_mul_factorial_mul_factorial (by omega : r ≤ i)
       have hif_ne : (i.factorial : ZMod p) ≠ 0 := fun h => hif_ndvd ((ZMod.natCast_eq_zero_iff _ _).mp h)
-      have h3ne := three_ne_zero_zmod hp3
+      have h3ne := zz0n hp3
       have hden_ne : (((s * i.choose r : ℕ) : ZMod p)) ≠ 0 := by
         intro h0
         have hdvd : p ∣ s * i.choose r := (ZMod.natCast_eq_zero_iff _ _).mp h0
@@ -2946,7 +2946,7 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
             ((i.choose r : ZMod p) * (r.factorial : ZMod p) * ((s : ZMod p) * ((s - 1).factorial : ZMod p))) := by ring
         _ = (-1 : ZMod p) ^ s * (3 : ZMod p) ^ i * (i.factorial : ZMod p) := by rw [hneg, h3exp, hfac_z]
     refine ⟨pInt_sum _ _ (fun i hi => (hterm i hi).1), ?_⟩
-    rw [reduceRat_sum _ _ (fun i hi => (hterm i hi).1), sum_congr rfl (fun i hi => (hterm i hi).2),
+    rw [zz0a _ _ (fun i hi => (hterm i hi).1), sum_congr rfl (fun i hi => (hterm i hi).2),
       ← mul_sum]
     congr 1
     refine sum_bij (fun i _ => i - r) ?_ ?_ ?_ ?_
@@ -2964,7 +2964,7 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
     have hch_fac : n.choose r * r.factorial * m.factorial = n.factorial := by
       have := Nat.choose_mul_factorial_mul_factorial (by omega : r ≤ n)
       rwa [show n - r = m by omega] at this
-    -- Rewrite Cn * C(n,r) * (-4)^r - 4^r via prod_add_p_mul_sub_div_p on Icc 1 r ⊕ Icc 1 m
+    -- Rewrite Cn * C(n,r) * (-4)^r - 4^r via zz13 on Icc 1 r ⊕ Icc 1 m
     set P1 := ∏ j ∈ Icc 1 r, (-3 * (j : ℚ) + (p : ℚ) * 1)
     set P2 := ∏ j ∈ Icc 1 m, (3 * (j : ℚ) + (p : ℚ) * 1)
     set Q1 := ∏ j ∈ Icc 1 r, (-3 * (j : ℚ))
@@ -2972,11 +2972,11 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
     have hQ1 : Q1 = (-3 : ℚ) ^ r * (r.factorial : ℚ) := by
       dsimp only [Q1]
       rw [prod_mul_distrib, prod_const, Nat.card_Icc, show r + 1 - 1 = r by omega,
-        prod_Icc_eq_factorial]
+        zz0i]
     have hQ2 : Q2 = (3 : ℚ) ^ m * (m.factorial : ℚ) := by
       dsimp only [Q2]
       rw [prod_mul_distrib, prod_const, Nat.card_Icc, show m + 1 - 1 = m by omega,
-        prod_Icc_eq_factorial]
+        zz0i]
     have hQ12 : Q1 * Q2 * (n.choose r : ℚ) * (-4 : ℚ) ^ r =
         (4 : ℚ) ^ r * ((3 : ℚ) ^ n * (n.factorial : ℚ)) := by
       rw [hQ1, hQ2]
@@ -3009,52 +3009,52 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
       field_simp [hden0, hp0_q]
       linear_combination hQ12
     rw [hP1P2]
-    have hl1 := prod_add_p_mul_sub_div_p (p := p) (Icc 1 r)
+    have hl1 := zz13 (p := p) (Icc 1 r)
       (fun j => -3 * (j : ℚ)) (fun _ => 1)
-      (fun j _ => pInt_mul (pInt_neg_three p) (pInt_natCast p j))
+      (fun j _ => pInt_mul (zz12 p) (zz00 p j))
       (fun _ _ => pInt_one p)
       (fun j hj => by
         rw [mem_Icc] at hj
-        rw [reduceRat_mul (pInt_neg_three p) (pInt_natCast p j), reduceRat_neg_three, reduceRat_natCast]
-        exact mul_ne_zero (neg_ne_zero.mpr (three_ne_zero_zmod hp3))
-          (natCast_ne_zero_of_pos_lt (by omega) (by omega)))
-    have hl2 := prod_add_p_mul_sub_div_p (p := p) (Icc 1 m)
+        rw [zz04 (zz12 p) (zz00 p j), zz17, zz03]
+        exact mul_ne_zero (neg_ne_zero.mpr (zz0n hp3))
+          (zz01 (by omega) (by omega)))
+    have hl2 := zz13 (p := p) (Icc 1 m)
       (fun j => 3 * (j : ℚ)) (fun _ => 1)
-      (fun j _ => pInt_mul (pInt_three p) (pInt_natCast p j))
+      (fun j _ => pInt_mul (pInt_three p) (zz00 p j))
       (fun _ _ => pInt_one p)
       (fun j hj => by
         rw [mem_Icc] at hj
-        rw [reduceRat_mul (pInt_three p) (pInt_natCast p j), reduceRat_three, reduceRat_natCast]
-        exact mul_ne_zero (three_ne_zero_zmod hp3) (natCast_ne_zero_of_pos_lt (by omega) (by omega)))
+        rw [zz04 (pInt_three p) (zz00 p j), zz0r, zz03]
+        exact mul_ne_zero (zz0n hp3) (zz01 (by omega) (by omega)))
     have hP2_int : pInt p P2 :=
       pInt_prod _ _
-        (fun j _ => pInt_add (pInt_mul (pInt_three p) (pInt_natCast p j))
-          (pInt_mul (pInt_natCast p p) (pInt_one p)))
+        (fun j _ => pInt_add (pInt_mul (pInt_three p) (zz00 p j))
+          (pInt_mul (zz00 p p) (pInt_one p)))
     have hQ1_int : pInt p Q1 :=
       pInt_prod _ _
-        (fun j _ => pInt_mul (pInt_neg_three p) (pInt_natCast p j))
+        (fun j _ => pInt_mul (zz12 p) (zz00 p j))
     have hnum_int : pInt p (((P1 - Q1) / (p : ℚ) * P2 + Q1 * ((P2 - Q2) / (p : ℚ))) *
         (n.choose r : ℚ) * (-4 : ℚ) ^ r) :=
       pInt_mul (pInt_mul (pInt_add (pInt_mul hl1.1 hP2_int) (pInt_mul hQ1_int hl2.1))
-        (pInt_natCast p _)) (pInt_pow (pInt_neg_four p) r)
-    refine ⟨pInt_div_nat hnum_int hden_ndvd, ?_⟩
-    rw [reduceRat_div_nat hnum_int hden_ndvd,
-      reduceRat_mul (pInt_mul (pInt_add (pInt_mul hl1.1 hP2_int) (pInt_mul hQ1_int hl2.1))
-        (pInt_natCast p _)) (pInt_pow (pInt_neg_four p) r),
-      reduceRat_mul (pInt_add (pInt_mul hl1.1 hP2_int) (pInt_mul hQ1_int hl2.1)) (pInt_natCast p _),
-      reduceRat_add (pInt_mul hl1.1 hP2_int) (pInt_mul hQ1_int hl2.1),
-      reduceRat_mul hl1.1 hP2_int, reduceRat_mul hQ1_int hl2.1,
-      hl1.2, hl2.2, reduceRat_natCast, reduceRat_pow (pInt_neg_four p), reduceRat_neg_four]
+        (zz00 p _)) (pInt_pow (zz02 p) r)
+    refine ⟨zz06 hnum_int hden_ndvd, ?_⟩
+    rw [zz05 hnum_int hden_ndvd,
+      zz04 (pInt_mul (pInt_add (pInt_mul hl1.1 hP2_int) (pInt_mul hQ1_int hl2.1))
+        (zz00 p _)) (pInt_pow (zz02 p) r),
+      zz04 (pInt_add (pInt_mul hl1.1 hP2_int) (pInt_mul hQ1_int hl2.1)) (zz00 p _),
+      zz0h (pInt_mul hl1.1 hP2_int) (pInt_mul hQ1_int hl2.1),
+      zz04 hl1.1 hP2_int, zz04 hQ1_int hl2.1,
+      hl1.2, hl2.2, zz03, zz07 (zz02 p), zz0j]
     have hP2_red : reduceRat p P2 = ∏ j ∈ Icc 1 m, reduceRat p (3 * (j : ℚ)) := by
-      rw [reduceRat_prod _ _ (fun j _ => pInt_add (pInt_mul (pInt_three p) (pInt_natCast p j))
-        (pInt_mul (pInt_natCast p p) (pInt_one p)))]
+      rw [zz16 _ _ (fun j _ => pInt_add (pInt_mul (pInt_three p) (zz00 p j))
+        (pInt_mul (zz00 p p) (pInt_one p)))]
       apply prod_congr rfl; intro j _
-      rw [reduceRat_add (pInt_mul (pInt_three p) (pInt_natCast p j))
-        (pInt_mul (pInt_natCast p p) (pInt_one p)),
-        reduceRat_mul (pInt_natCast p p) (pInt_one p), reduceRat_natCast, ZMod.natCast_self,
+      rw [zz0h (pInt_mul (pInt_three p) (zz00 p j))
+        (pInt_mul (zz00 p p) (pInt_one p)),
+        zz04 (zz00 p p) (pInt_one p), zz03, ZMod.natCast_self,
         zero_mul, add_zero]
     have hQ1_red : reduceRat p Q1 = ∏ j ∈ Icc 1 r, reduceRat p (-3 * (j : ℚ)) :=
-      reduceRat_prod _ _ (fun j _ => pInt_mul (pInt_neg_three p) (pInt_natCast p j))
+      zz16 _ _ (fun j _ => pInt_mul (zz12 p) (zz00 p j))
     have hQ12_red : (∏ j ∈ Icc 1 r, reduceRat p (-3 * (j : ℚ))) *
         (∏ j ∈ Icc 1 m, reduceRat p (3 * (j : ℚ))) *
         (n.choose r : ZMod p) * (-4 : ZMod p) ^ r =
@@ -3062,31 +3062,31 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
       have hQ12_eq := congr_arg (reduceRat p) hQ12
       have hQ2_int : pInt p Q2 :=
         pInt_prod _ _
-          (fun j _ => pInt_mul (pInt_three p) (pInt_natCast p j))
+          (fun j _ => pInt_mul (pInt_three p) (zz00 p j))
       have hQ2_red : reduceRat p Q2 = ∏ j ∈ Icc 1 m, reduceRat p (3 * (j : ℚ)) :=
-        reduceRat_prod _ _ (fun j _ => pInt_mul (pInt_three p) (pInt_natCast p j))
-      rw [reduceRat_mul (pInt_mul (pInt_mul hQ1_int hQ2_int) (pInt_natCast p _)) (pInt_pow (pInt_neg_four p) r),
-        reduceRat_mul (pInt_mul hQ1_int hQ2_int) (pInt_natCast p _),
-        reduceRat_mul hQ1_int hQ2_int, hQ1_red, hQ2_red, reduceRat_natCast,
-        reduceRat_pow (pInt_neg_four p), reduceRat_neg_four,
-        reduceRat_mul (pInt_pow (pInt_four p) r) (pInt_mul (pInt_pow (pInt_three p) n) (pInt_natCast p _)),
-        reduceRat_pow (pInt_four p), reduceRat_four,
-        reduceRat_mul (pInt_pow (pInt_three p) n) (pInt_natCast p _),
-        reduceRat_pow (pInt_three p), reduceRat_three, reduceRat_natCast] at hQ12_eq
+        zz16 _ _ (fun j _ => pInt_mul (pInt_three p) (zz00 p j))
+      rw [zz04 (pInt_mul (pInt_mul hQ1_int hQ2_int) (zz00 p _)) (pInt_pow (zz02 p) r),
+        zz04 (pInt_mul hQ1_int hQ2_int) (zz00 p _),
+        zz04 hQ1_int hQ2_int, hQ1_red, hQ2_red, zz03,
+        zz07 (zz02 p), zz0j,
+        zz04 (pInt_pow (pInt_four p) r) (pInt_mul (pInt_pow (pInt_three p) n) (zz00 p _)),
+        zz07 (pInt_four p), reduceRat_four,
+        zz04 (pInt_pow (pInt_three p) n) (zz00 p _),
+        zz07 (pInt_three p), zz0r, zz03] at hQ12_eq
       push_cast at hQ12_eq ⊢
       exact hQ12_eq
     have hs1 : ∑ j ∈ Icc 1 r, reduceRat p 1 / reduceRat p (-3 * (j : ℚ)) =
         -(3 : ZMod p)⁻¹ * ∑ j ∈ Icc 1 r, (j : ZMod p)⁻¹ := by
       rw [mul_sum]
       apply sum_congr rfl; intro j _
-      rw [reduceRat_one, reduceRat_mul (pInt_neg_three p) (pInt_natCast p j),
-        reduceRat_neg_three, reduceRat_natCast, one_div, mul_inv, inv_neg]
+      rw [zz0e, zz04 (zz12 p) (zz00 p j),
+        zz17, zz03, one_div, mul_inv, inv_neg]
     have hs2 : ∑ j ∈ Icc 1 m, reduceRat p 1 / reduceRat p (3 * (j : ℚ)) =
         (3 : ZMod p)⁻¹ * ∑ j ∈ Icc 1 m, (j : ZMod p)⁻¹ := by
       rw [mul_sum]
       apply sum_congr rfl; intro j _
-      rw [reduceRat_one, reduceRat_mul (pInt_three p) (pInt_natCast p j),
-        reduceRat_three, reduceRat_natCast, one_div, mul_inv]
+      rw [zz0e, zz04 (pInt_three p) (zz00 p j),
+        zz0r, zz03, one_div, mul_inv]
     rw [hP2_red, hQ1_red, hs1, hs2]
     have hden_ne : ((3 ^ n * n.factorial : ℕ) : ZMod p) ≠ 0 :=
       fun h => hden_ndvd ((ZMod.natCast_eq_zero_iff _ _).mp h)
@@ -3103,8 +3103,8 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
           ((∑ j ∈ Icc 1 m, (j : ZMod p)⁻¹) - ∑ j ∈ Icc 1 r, (j : ZMod p)⁻¹) *
           ((3 ^ n * n.factorial : ℕ) : ZMod p) := by rw [hQ12_red]; ring
   -- Combine Pieces 1, 2, 3!
-  rw [reduceRat_sub (pInt_add hP1.1 hP2.1) hP3.1, reduceRat_add hP1.1 hP2.1, hP1.2, hP2.2, hP3.2]
-  -- Simplify using part1_rational_identity m!
+  rw [zz0v (pInt_add hP1.1 hP2.1) hP3.1, zz0h hP1.1 hP2.1, hP1.2, hP2.2, hP3.2]
+  -- Simplify using zz14 m!
   have h4r_z : (4 : ZMod p) ^ r = ∑ i ∈ range (r + 1), (r.choose i : ZMod p) * (3 : ZMod p) ^ i := by
     have h := add_pow (3 : ZMod p) 1 r
     rw [show (3 : ZMod p) + 1 = 4 by ring] at h
@@ -3117,29 +3117,29 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
         (4 : ZMod p) ^ r * (∑ j ∈ Icc 1 r, (j : ZMod p)⁻¹)) := by
     simp_rw [mul_sub, sum_sub_distrib, ← sum_mul, ← h4r_z]; ring
   rw [hP1_simp]
-  -- Reduce part1_rational_identity m mod p!
-  have hrat := congr_arg (reduceRat p) (part1_rational_identity m)
+  -- Reduce zz14 m mod p!
+  have hrat := congr_arg (reduceRat p) (zz14 m)
   rw [← hr] at hrat
-  -- Check pInt of both sides of part1_rational_identity m
+  -- Check pInt of both sides of zz14 m
   have hH_int : ∀ k ≤ r, pInt p (∑ j ∈ Icc 1 k, (1 : ℚ) / (j : ℚ)) := fun k hk =>
-    pInt_sum _ _ (fun j hj => pInt_div_nat (pInt_one p) (by
+    pInt_sum _ _ (fun j hj => zz06 (pInt_one p) (by
       rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega))
   have hH_red : ∀ k ≤ r, reduceRat p (∑ j ∈ Icc 1 k, (1 : ℚ) / (j : ℚ)) =
       ∑ j ∈ Icc 1 k, (j : ZMod p)⁻¹ := fun k hk => by
-    rw [reduceRat_sum _ _ (fun j hj => pInt_div_nat (pInt_one p) (by
+    rw [zz0a _ _ (fun j hj => zz06 (pInt_one p) (by
       rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega))]
     apply sum_congr rfl; intro j hj
-    rw [reduceRat_div_nat (pInt_one p) (by
+    rw [zz05 (pInt_one p) (by
       rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega),
-      reduceRat_one, one_div]
+      zz0e, one_div]
   have hL1_int : pInt p (∑ i ∈ range (r + 1), (r.choose i : ℚ) * 3 ^ i *
       (∑ j ∈ Icc 1 (r - i), (1 : ℚ) / (j : ℚ))) :=
-    pInt_sum _ _ (fun i _ => pInt_mul (pInt_mul (pInt_natCast p _) (pInt_pow (pInt_three p) i))
+    pInt_sum _ _ (fun i _ => pInt_mul (pInt_mul (zz00 p _) (pInt_pow (pInt_three p) i))
       (hH_int _ (by omega)))
   have hL2_int : pInt p (∑ s ∈ Icc 1 m, ((-1 : ℚ) ^ s * 3 ^ (r + s)) / ((s * (r + s).choose r : ℕ) : ℚ)) :=
     pInt_sum _ _ (fun s hs => by
       rw [mem_Icc] at hs
-      apply pInt_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) s) (pInt_pow (pInt_three p) _))
+      apply zz06 (pInt_mul (pInt_pow (zz08 p) s) (pInt_pow (pInt_three p) _))
       intro hdvd
       have hfac : (r + s).choose r * r.factorial * s.factorial = (r + s).factorial := by
         have := Nat.choose_mul_factorial_mul_factorial (by omega : r ≤ r + s)
@@ -3151,22 +3151,22 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
       have := (Fact.out : p.Prime).dvd_factorial.mp hfd; omega)
   have hL3_int : pInt p (4 ^ r * (∑ j ∈ Icc 1 r, (1 : ℚ) / (j : ℚ))) :=
     pInt_mul (pInt_pow (pInt_four p) r) (hH_int r (le_refl r))
-  rw [reduceRat_sub (pInt_add hL1_int hL2_int) hL3_int, reduceRat_add hL1_int hL2_int,
-    reduceRat_mul (pInt_pow (pInt_four p) r) (hH_int r (le_refl r)),
-    reduceRat_pow (pInt_four p), reduceRat_four, hH_red r (le_refl r)] at hrat
+  rw [zz0v (pInt_add hL1_int hL2_int) hL3_int, zz0h hL1_int hL2_int,
+    zz04 (pInt_pow (pInt_four p) r) (hH_int r (le_refl r)),
+    zz07 (pInt_four p), reduceRat_four, hH_red r (le_refl r)] at hrat
   have hL1_red : reduceRat p (∑ i ∈ range (r + 1), (r.choose i : ℚ) * 3 ^ i *
       (∑ j ∈ Icc 1 (r - i), (1 : ℚ) / (j : ℚ))) =
       ∑ i ∈ range (r + 1), (r.choose i : ZMod p) * (3 : ZMod p) ^ i *
         (∑ j ∈ Icc 1 (r - i), (j : ZMod p)⁻¹) := by
-    rw [reduceRat_sum _ _ (fun i _ => pInt_mul (pInt_mul (pInt_natCast p _) (pInt_pow (pInt_three p) i))
+    rw [zz0a _ _ (fun i _ => pInt_mul (pInt_mul (zz00 p _) (pInt_pow (pInt_three p) i))
       (hH_int _ (by omega)))]
     apply sum_congr rfl; intro i _
-    rw [reduceRat_mul (pInt_mul (pInt_natCast p _) (pInt_pow (pInt_three p) i)) (hH_int _ (by omega)),
-      reduceRat_mul (pInt_natCast p _) (pInt_pow (pInt_three p) i),
-      reduceRat_natCast, reduceRat_pow (pInt_three p), reduceRat_three, hH_red _ (by omega)]
+    rw [zz04 (pInt_mul (zz00 p _) (pInt_pow (pInt_three p) i)) (hH_int _ (by omega)),
+      zz04 (zz00 p _) (pInt_pow (pInt_three p) i),
+      zz03, zz07 (pInt_three p), zz0r, hH_red _ (by omega)]
   have hL2_red : reduceRat p (∑ s ∈ Icc 1 m, ((-1 : ℚ) ^ s * 3 ^ (r + s)) / ((s * (r + s).choose r : ℕ) : ℚ)) =
       ∑ s ∈ Icc 1 m, ((-1 : ZMod p) ^ s * (3 : ZMod p) ^ (r + s)) / ((s * (r + s).choose r : ℕ) : ZMod p) := by
-    rw [reduceRat_sum]
+    rw [zz0a]
     · apply sum_congr rfl; intro s hs
       rw [mem_Icc] at hs
       have hnd : ¬ (p ∣ s * (r + s).choose r) := by
@@ -3178,13 +3178,13 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
         · have := Nat.le_of_dvd (by omega) hsd; omega
         · have := (Fact.out : p.Prime).dvd_factorial.mp (hfac ▸ dvd_mul_of_dvd_left (dvd_mul_of_dvd_left hcd _) _)
           omega
-      rw [reduceRat_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) s) (pInt_pow (pInt_three p) _)) hnd,
-        reduceRat_mul (pInt_pow (pInt_neg_one p) s) (pInt_pow (pInt_three p) _),
-        reduceRat_pow (pInt_neg_one p), reduceRat_neg_one,
-        reduceRat_pow (pInt_three p), reduceRat_three]
+      rw [zz05 (pInt_mul (pInt_pow (zz08 p) s) (pInt_pow (pInt_three p) _)) hnd,
+        zz04 (pInt_pow (zz08 p) s) (pInt_pow (pInt_three p) _),
+        zz07 (zz08 p), zz0z,
+        zz07 (pInt_three p), zz0r]
     · intro s hs
       rw [mem_Icc] at hs
-      apply pInt_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) s) (pInt_pow (pInt_three p) _))
+      apply zz06 (pInt_mul (pInt_pow (zz08 p) s) (pInt_pow (pInt_three p) _))
       intro hdvd
       have hfac : (r + s).choose r * r.factorial * s.factorial = (r + s).factorial := by
         have := Nat.choose_mul_factorial_mul_factorial (by omega : r ≤ r + s)
@@ -3200,10 +3200,10 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
   have hRintQ_eq : RintQ = ∑ k ∈ Icc 1 (3 * m),
       C (-(((1 - X) ^ r * (1 - 4 * X) ^ m : ℚ[X]).coeff k) / (k : ℚ)) * X ^ k := by
     dsimp only [RintQ]
-    rw [polyIntQ_sum]
+    rw [zz0y]
     apply sum_congr rfl; intro k hk
     rw [mem_Icc] at hk
-    rw [polyIntQ_smul, polyIntQ_X_pow, show k - 1 + 1 = k by omega, ← mul_assoc, ← map_mul]
+    rw [zz0o, zz19, show k - 1 + 1 = k by omega, ← mul_assoc, ← map_mul]
     congr 2; ring
   have hcoeff_map : ∀ k, reduceRat p (((1 - X) ^ r * (1 - 4 * X) ^ m : ℚ[X]).coeff k) =
       (((1 - X) ^ r * (1 - 4 * X) ^ m : (ZMod p)[X]).coeff k) ∧
@@ -3215,7 +3215,7 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
     have hGF : ((1 - X) ^ r * (1 - 4 * X) ^ m : (ZMod p)[X]) = GZ.map (Int.castRingHom (ZMod p)) := by
       simp [GZ]
     rw [hGQ, hGF, Polynomial.coeff_map, Polynomial.coeff_map]
-    exact ⟨reduceRat_intCast _, pInt_intCast p _⟩
+    exact ⟨zz15 _, zz1m p _⟩
   set P1poly : (ZMod p)[X] := ∑ k ∈ Icc 1 (3 * m),
     C (-(((1 - X) ^ r * (1 - 4 * X) ^ m : (ZMod p)[X]).coeff k) / (k : ZMod p)) * X ^ k
   have hRint_eval (x : ℚ) (hx : pInt p x) :
@@ -3230,27 +3230,27 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
       rw [mem_Icc] at hk
       have hnd : ¬ (p ∣ k) := by intro h; have := Nat.le_of_dvd (by omega) h; omega
       have hc := hcoeff_map k
-      refine ⟨pInt_mul (pInt_div_nat (pInt_neg hc.2) hnd) (pInt_pow hx k), ?_⟩
-      rw [reduceRat_mul (pInt_div_nat (pInt_neg hc.2) hnd) (pInt_pow hx k),
-        reduceRat_div_nat (pInt_neg hc.2) hnd, reduceRat_neg, hc.1, reduceRat_pow hx k]
+      refine ⟨pInt_mul (zz06 (pInt_neg hc.2) hnd) (pInt_pow hx k), ?_⟩
+      rw [zz04 (zz06 (pInt_neg hc.2) hnd) (pInt_pow hx k),
+        zz05 (pInt_neg hc.2) hnd, zz1n, hc.1, zz07 hx k]
     refine ⟨pInt_sum _ _ (fun k hk => by simpa [eval_mul, eval_C, eval_pow, eval_X] using (ht k hk).1), ?_⟩
-    rw [reduceRat_sum _ _ (fun k hk => by simpa [eval_mul, eval_C, eval_pow, eval_X] using (ht k hk).1)]
+    rw [zz0a _ _ (fun k hk => by simpa [eval_mul, eval_C, eval_pow, eval_X] using (ht k hk).1)]
     simp only [P1poly, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X]
     exact sum_congr rfl (fun k hk => (ht k hk).2)
   have h1_int := hRint_eval 1 (pInt_one p)
   have h4ndvd : ¬ (p ∣ 4) := by intro h; have := Nat.le_of_dvd (by norm_num) h; omega
   have hq_int := hRint_eval (1 / 4) (pInt_div_four (pInt_one p) h4ndvd)
   have hq_red : reduceRat p (1 / 4 : ℚ) = (4 : ZMod p)⁻¹ := by
-    rw [reduceRat_div_four (pInt_one p) h4ndvd, reduceRat_one, one_div]
-  rw [reduceRat_mul (pInt_neg (pInt_pow (pInt_four p) r)) (pInt_sub h1_int.1 hq_int.1),
-    reduceRat_neg, reduceRat_pow (pInt_four p), reduceRat_four,
-    reduceRat_sub h1_int.1 hq_int.1, h1_int.2, hq_int.2, reduceRat_one, hq_red] at hrat
-  -- Now relate P1poly.eval 1 - P1poly.eval (4⁻¹) to H_{3m} via part1_Q_eval_one_eq_quarter!
+    rw [reduceRat_div_four (pInt_one p) h4ndvd, zz0e, one_div]
+  rw [zz04 (pInt_neg (pInt_pow (pInt_four p) r)) (pInt_sub h1_int.1 hq_int.1),
+    zz1n, zz07 (pInt_four p), reduceRat_four,
+    zz0v h1_int.1 hq_int.1, h1_int.2, hq_int.2, zz0e, hq_red] at hrat
+  -- Now relate P1poly.eval 1 - P1poly.eval (4⁻¹) to H_{3m} via zz1e!
   set P0poly : (ZMod p)[X] := ∑ k ∈ Icc 1 (3 * m),
     C (-(((1 - 4 * X) ^ (3 * m) : (ZMod p)[X]).coeff k) / (k : ZMod p)) * X ^ k
   have hQdiff : P1poly.eval 1 - P1poly.eval ((4 : ZMod p)⁻¹) =
       P0poly.eval 1 - P0poly.eval ((4 : ZMod p)⁻¹) := by
-    have hQ := part1_Q_eval_one_eq_quarter (p := p) h3
+    have hQ := zz1e (p := p) h3
     dsimp only at hQ
     have hsub : P1poly - P0poly =
         ∑ k ∈ Icc 1 (3 * m),
@@ -3269,7 +3269,7 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
   have hP0_eval : P0poly.eval 1 - P0poly.eval ((4 : ZMod p)⁻¹) =
       -(∑ j ∈ Icc 1 (3 * m), (j : ZMod p)⁻¹) := by
     -- Over Q: sum_{k=1}^n -C(n,k)*(-4)^k / k * (1 - 4^{-k}) = -sum_{k=1}^n C(n,k)*(-4)^k/k + sum_{k=1}^n C(n,k)*(-1)^k/k
-    -- By sum_choose_mul_pow_div_k_Q at x = -4 and x = -1:
+    -- By zz0d at x = -4 and x = -1:
     --   sum C(n,k)*(-4)^k/k = sum ((-3)^j - 1)/j
     --   sum C(n,k)*(-1)^k/k = sum (0^j - 1)/j = -H_n
     -- Wait: at x = -4, sum C(n,k)*(-4)^k/k = sum C(2k,k)/k = 0 mod p (Lemma A)!
@@ -3301,8 +3301,8 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
             -(((2 * k).choose k : ZMod p) / (k : ZMod p)) := by
         intro k hk
         rw [hcoeff0 k hk, ← hn, mul_comm ((n.choose k : ZMod p)),
-          ← choose_two_mul_eq_zmod (by omega) k (by have := (mem_Icc.mp hk).2; omega), neg_div]
-      rw [sum_congr rfl ht, sum_neg_distrib, ← hn, sum_choose_div_k_eq_zero hp3, neg_zero]
+          ← zz0f (by omega) k (by have := (mem_Icc.mp hk).2; omega), neg_div]
+      rw [sum_congr rfl ht, sum_neg_distrib, ← hn, zz0u hp3, neg_zero]
     have hq : P0poly.eval ((4 : ZMod p)⁻¹) = ∑ j ∈ Icc 1 (3 * m), (j : ZMod p)⁻¹ := by
       simp only [P0poly, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X]
       have ht : ∀ k ∈ Icc 1 (3 * m),
@@ -3312,31 +3312,31 @@ lemma part1 {p : ℕ} [Fact p.Prime] (h3 : p % 3 = 1) :
         rw [hcoeff0 k hk]
         have h4 : (-4 : ZMod p) ^ k * ((4 : ZMod p)⁻¹) ^ k = (-1 : ZMod p) ^ k := by
           rw [← mul_pow, show (-4 : ZMod p) * (4 : ZMod p)⁻¹ = -1 by
-            rw [neg_mul, mul_inv_cancel₀ (four_ne_zero_zmod (by omega))]]
+            rw [neg_mul, mul_inv_cancel₀ (zz1h (by omega))]]
         calc -(((3 * m).choose k : ZMod p) * (-4 : ZMod p) ^ k) / (k : ZMod p) * ((4 : ZMod p)⁻¹) ^ k
             = -(((3 * m).choose k : ZMod p) * ((-4 : ZMod p) ^ k * ((4 : ZMod p)⁻¹) ^ k) / (k : ZMod p)) := by ring
           _ = -(((3 * m).choose k : ZMod p) * (-1 : ZMod p) ^ k / (k : ZMod p)) := by rw [h4]
       rw [sum_congr rfl ht, sum_neg_distrib]
-      have hQid := congr_arg (reduceRat p) (sum_choose_mul_pow_div_k_Q (3 * m) (-1))
-      rw [reduceRat_sum _ _ (fun k hk => pInt_div_nat (pInt_mul (pInt_natCast p _) (pInt_pow (pInt_neg_one p) k))
+      have hQid := congr_arg (reduceRat p) (zz0d (3 * m) (-1))
+      rw [zz0a _ _ (fun k hk => zz06 (pInt_mul (zz00 p _) (pInt_pow (zz08 p) k))
             (by rw [mem_Icc] at hk; intro h; have := Nat.le_of_dvd (by omega) h; omega)),
-          reduceRat_sum _ _ (fun j hj => pInt_div_nat (pInt_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_one p)) j) (pInt_one p))
+          zz0a _ _ (fun j hj => zz06 (pInt_sub (pInt_pow (pInt_add (pInt_one p) (zz08 p)) j) (pInt_one p))
             (by rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega))] at hQid
       have hL_eq : ∑ k ∈ Icc 1 (3 * m), reduceRat p (((3 * m).choose k : ℚ) * (-1 : ℚ) ^ k / (k : ℚ)) =
           ∑ k ∈ Icc 1 (3 * m), ((3 * m).choose k : ZMod p) * (-1 : ZMod p) ^ k / (k : ZMod p) := by
         apply sum_congr rfl; intro k hk
         have hnd : ¬ (p ∣ k) := by rw [mem_Icc] at hk; intro h; have := Nat.le_of_dvd (by omega) h; omega
-        rw [reduceRat_div_nat (pInt_mul (pInt_natCast p _) (pInt_pow (pInt_neg_one p) k)) hnd,
-          reduceRat_mul (pInt_natCast p _) (pInt_pow (pInt_neg_one p) k),
-          reduceRat_natCast, reduceRat_pow (pInt_neg_one p), reduceRat_neg_one]
+        rw [zz05 (pInt_mul (zz00 p _) (pInt_pow (zz08 p) k)) hnd,
+          zz04 (zz00 p _) (pInt_pow (zz08 p) k),
+          zz03, zz07 (zz08 p), zz0z]
       have hR_eq : ∑ j ∈ Icc 1 (3 * m), reduceRat p (((1 + (-1 : ℚ)) ^ j - 1) / (j : ℚ)) =
           -(∑ j ∈ Icc 1 (3 * m), (j : ZMod p)⁻¹) := by
         rw [← sum_neg_distrib]
         apply sum_congr rfl; intro j hj
         rw [mem_Icc] at hj
         have hnd : ¬ (p ∣ j) := by intro h; have := Nat.le_of_dvd (by omega) h; omega
-        rw [add_neg_cancel, zero_pow (by omega), zero_sub, reduceRat_div_nat (pInt_neg (pInt_one p)) hnd,
-          reduceRat_neg, reduceRat_one, neg_div, one_div]
+        rw [add_neg_cancel, zero_pow (by omega), zero_sub, zz05 (pInt_neg (pInt_one p)) hnd,
+          zz1n, zz0e, neg_div, one_div]
       rw [hL_eq, hR_eq] at hQid
       rw [hQid, neg_neg]
     rw [h1, hq, zero_sub]
@@ -3358,7 +3358,7 @@ lemma sum_choose_div_k_sq_eq_double_Q (n : ℕ) (x : ℚ) :
   set B : ℚ[X] := ∑ j ∈ Icc 1 n, C (1 / (j : ℚ)) *
     ∑ r ∈ Icc 1 j, C (1 / (r : ℚ)) * ((1 + X) ^ r - 1)
   have hAB : A = B := by
-    apply polyQ_eq_of_derivative_eq
+    apply zz0b
     · apply mul_left_cancel₀ (Polynomial.X_ne_zero : (X : ℚ[X]) ≠ 0)
       have hA : X * Polynomial.derivative A =
           ∑ k ∈ Icc 1 n, C ((n.choose k : ℚ) / (k : ℚ)) * X ^ k := by
@@ -3409,11 +3409,11 @@ lemma sum_choose_div_k_sq_eq_double_Q (n : ℕ) (x : ℚ) :
             = C (1 / (j : ℚ)) * (X * ∑ r ∈ Icc 1 j, C (1 / (r : ℚ)) * (C (r : ℚ) * (1 + X) ^ (r - 1))) := by ring
           _ = C (1 / (j : ℚ)) * ((1 + X) ^ j - 1) := by rw [hinner]
       rw [hA, hB]
-      -- Equal by sum_choose_mul_pow_div_k_Q (evaluate at every rational point, or polynomial equality)
+      -- Equal by zz0d (evaluate at every rational point, or polynomial equality)
       apply Polynomial.funext
       intro t
       simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, eval_sub, eval_add, eval_one]
-      have h := sum_choose_mul_pow_div_k_Q n t
+      have h := zz0d n t
       convert h using 2 with k
       · ring
       · ring
@@ -3429,7 +3429,7 @@ lemma sum_choose_div_k_sq_eq_double_Q (n : ℕ) (x : ℚ) :
   · ring
   · congr 1; apply sum_congr rfl; intro r _; ring
 
-lemma part2_rational_identity (n : ℕ) (x : ℚ) (hx0 : x ≠ 0) (hx1 : 1 + x ≠ 0) :
+lemma zz1a (n : ℕ) (x : ℚ) (hx0 : x ≠ 0) (hx1 : 1 + x ≠ 0) :
     let c := 1 + x
     let a := c / x
     let H : ℕ → ℚ := fun k => ∑ j ∈ Icc 1 k, (1 : ℚ) / (j : ℚ)
@@ -3440,13 +3440,13 @@ lemma part2_rational_identity (n : ℕ) (x : ℚ) (hx0 : x ≠ 0) (hx1 : 1 + x �
       ((H (n + 1) - H (n + 1 - m)) - (c ^ m - 1) / (((n + 1 : ℕ) : ℚ) * x ^ (n + 1)) +
         (c ^ m * (L1 (n + 1 - m) c + L1 (n + 1) a) - (L1 (n + 1) c + L1 (n + 1) a)) / c ^ (n + 1)) := by
   intro c a H L1
-  -- Express LHS via beta_integral_Q: 1 / (k * C(n, k)) = (polyIntQ (X^{k-1} * (1-X)^{n-k})).eval 1
+  -- Express LHS via zz1g: 1 / (k * C(n, k)) = (polyIntQ (X^{k-1} * (1-X)^{n-k})).eval 1
   have hbeta : ∀ k ∈ Icc 1 n,
       (1 : ℚ) / ((k : ℚ) * (n.choose k : ℚ)) =
         (polyIntQ (X ^ (k - 1) * (1 - X) ^ (n - k) : ℚ[X])).eval 1 := by
     intro k hk
     rw [mem_Icc] at hk
-    rw [beta_integral_Q (k - 1) (n - k)]
+    rw [zz1g (k - 1) (n - k)]
     have h1 : k - 1 + (n - k) + 1 = n := by omega
     have h2 : k - 1 + (n - k) = n - 1 := by omega
     rw [h1, h2]
@@ -3469,17 +3469,17 @@ lemma part2_rational_identity (n : ℕ) (x : ℚ) (hx0 : x ≠ 0) (hx1 : 1 + x �
   have hLHS_int : (∑ k ∈ Icc 1 n, (∑ j ∈ Icc 1 k, x ^ j * (n.choose j : ℚ) / (j : ℚ)) /
       (x ^ k * (k : ℚ) * (n.choose k : ℚ))) = (polyIntQ Integrand).eval 1 := by
     dsimp only [Integrand]
-    rw [polyIntQ_sum, eval_finsetSum]
+    rw [zz0y, eval_finsetSum]
     have hR : ∑ j ∈ Icc 1 n, (polyIntQ (C (x ^ j * (n.choose j : ℚ) / (j : ℚ)) *
         ∑ k ∈ Icc j n, C (x⁻¹ ^ k) * (X ^ (k - 1) * (1 - X) ^ (n - k)))).eval 1 =
         ∑ j ∈ Icc 1 n, ∑ k ∈ Icc j n,
           (x ^ j * (n.choose j : ℚ) / (j : ℚ)) / (x ^ k * (k : ℚ) * (n.choose k : ℚ)) := by
       apply sum_congr rfl; intro j hj
       rw [mem_Icc] at hj
-      rw [polyIntQ_smul, polyIntQ_sum, eval_mul, eval_C, eval_finsetSum, mul_sum]
+      rw [zz0o, zz0y, eval_mul, eval_C, eval_finsetSum, mul_sum]
       apply sum_congr rfl; intro k hk
       rw [mem_Icc] at hk
-      rw [polyIntQ_smul, eval_mul, eval_C, ← hbeta k (mem_Icc.mpr ⟨by omega, hk.2⟩), inv_pow]
+      rw [zz0o, eval_mul, eval_C, ← hbeta k (mem_Icc.mpr ⟨by omega, hk.2⟩), inv_pow]
       ring
     rw [hR]
     -- Swap sums over 1 <= j <= k <= n
@@ -3607,7 +3607,7 @@ lemma part2_rational_identity (n : ℕ) (x : ℚ) (hx0 : x ≠ 0) (hx1 : 1 + x �
               · rw [← mul_assoc, ← map_mul]
                 congr 2; rw [inv_pow]; field_simp [hx0]
       rw [sum_congr rfl ht, sum_sub_distrib]
-      -- Simplify first sum using sum_choose_mul_pow_div_k_Q!
+      -- Simplify first sum using zz0d!
       have hfirst : ∑ j ∈ Icc 1 n, C ((n.choose j : ℚ) / (j : ℚ)) * X ^ j * (1 - X) ^ (n + 1 - j) =
           ∑ m ∈ Icc 1 n, C (1 / (m : ℚ)) * ((1 - X) ^ (n + 1 - m) - (1 - X) ^ (n + 1)) := by
         apply Polynomial.funext; intro t
@@ -3622,7 +3622,7 @@ lemma part2_rational_identity (n : ℕ) (x : ℚ) (hx0 : x ≠ 0) (hx1 : 1 + x �
             intro m hm; rw [mem_Icc] at hm; rw [zero_pow (by omega), zero_pow (by omega)]; ring
           rw [sum_eq_zero h1, sum_eq_zero h2]
         · simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, eval_sub, eval_one]
-          have hid := sum_choose_mul_pow_div_k_Q n (t / (1 - t))
+          have hid := zz0d n (t / (1 - t))
           have h1p : 1 + t / (1 - t) = (1 - t)⁻¹ := by field_simp [ht1]; ring
           rw [h1p] at hid
           have hmul := congr_arg (fun v => (1 - t) ^ (n + 1) * v) hid
@@ -3646,7 +3646,7 @@ lemma part2_rational_identity (n : ℕ) (x : ℚ) (hx0 : x ≠ 0) (hx1 : 1 + x �
           rw [hL_eq, hmul, hR_eq]
       have hsecond : ∑ j ∈ Icc 1 n, C ((n.choose j : ℚ) * x ^ j / (j : ℚ) / x ^ (n + 1)) * X ^ (n + 1) =
           ∑ m ∈ Icc 1 n, C (1 / (m : ℚ)) * (C ((c ^ m - 1) / x ^ (n + 1)) * X ^ (n + 1)) := by
-        rw [← sum_mul, ← map_sum, ← sum_div, sum_choose_mul_pow_div_k_Q n x]
+        rw [← sum_mul, ← map_sum, ← sum_div, zz0d n x]
         rw [sum_div, map_sum, sum_mul]
         apply sum_congr rfl; intro m _
         rw [← mul_assoc, ← map_mul]; congr 2; dsimp only [c]; ring
@@ -3742,23 +3742,23 @@ lemma part2_rational_identity (n : ℕ) (x : ℚ) (hx0 : x ≠ 0) (hx1 : 1 + x �
           = C (1 / (m : ℚ)) * (X * (1 - C a * X) * (P1 m + Q2 m)) := by ring
         _ = C (1 / (m : ℚ)) * Nm := by rw [hcomb]
     rw [hL, hR]
-  rw [hP_eq, polyIntQ_sum, eval_finsetSum]
+  rw [hP_eq, zz0y, eval_finsetSum]
   apply sum_congr rfl; intro m hm
   rw [mem_Icc] at hm
-  rw [polyIntQ_smul, polyIntQ_add, eval_mul, eval_add, eval_C]
+  rw [zz0o, polyIntQ_add, eval_mul, eval_add, eval_C]
   congr 1
   -- Evaluate (polyIntQ (P1 m)).eval 1 and (polyIntQ (Q2 m)).eval 1!
   have hP1_ev : (polyIntQ (P1 m)).eval 1 =
       (H (n + 1) - H (n + 1 - m)) - (c ^ m - 1) / (((n + 1 : ℕ) : ℚ) * x ^ (n + 1)) := by
     dsimp only [P1]
-    rw [polyIntQ_sub, polyIntQ_sum, polyIntQ_smul, polyIntQ_X_pow, eval_sub, eval_finsetSum,
+    rw [polyIntQ_sub, zz0y, zz0o, zz19, eval_sub, eval_finsetSum,
       eval_mul, eval_mul, eval_C, eval_C, eval_pow, eval_X, one_pow, mul_one]
     congr 1
     · have ht : ∀ r ∈ Icc (n + 2 - m) (n + 1),
           (polyIntQ ((1 - X : ℚ[X]) ^ (r - 1))).eval 1 = 1 / (r : ℚ) := by
         intro r hr
         rw [mem_Icc] at hr
-        have h := beta_integral_Q 0 (r - 1)
+        have h := zz1g 0 (r - 1)
         simp only [pow_zero, one_mul, zero_add, Nat.choose_self, mul_one,
           show r - 1 + 1 = r by omega] at h
         exact h
@@ -3776,12 +3776,12 @@ lemma part2_rational_identity (n : ℕ) (x : ℚ) (hx0 : x ≠ 0) (hx1 : 1 + x �
     have hint_c : ∀ k, (polyIntQ (C x * ∑ r ∈ range k, (C c * (1 - X)) ^ r)).eval 1 =
         (x / c) * L1 k c := by
       intro k
-      rw [polyIntQ_smul, polyIntQ_sum, eval_mul, eval_C, eval_finsetSum]
+      rw [zz0o, zz0y, eval_mul, eval_C, eval_finsetSum]
       have ht : ∀ r ∈ range k, (polyIntQ ((C c * (1 - X)) ^ r)).eval 1 =
           c ^ r / ((r + 1 : ℕ) : ℚ) := by
         intro r _
-        rw [mul_pow, ← map_pow, polyIntQ_smul, eval_mul, eval_C]
-        have h := beta_integral_Q 0 r
+        rw [mul_pow, ← map_pow, zz0o, eval_mul, eval_C]
+        have h := zz1g 0 r
         simp only [pow_zero, one_mul, zero_add, Nat.choose_self, mul_one] at h
         rw [h]; ring
       rw [sum_congr rfl ht]
@@ -3800,11 +3800,11 @@ lemma part2_rational_identity (n : ℕ) (x : ℚ) (hx0 : x ≠ 0) (hx1 : 1 + x �
     have hint_a : ∀ k, (polyIntQ (∑ r ∈ range k, (C a * X) ^ r)).eval 1 =
         (1 / a) * L1 k a := by
       intro k
-      rw [polyIntQ_sum, eval_finsetSum]
+      rw [zz0y, eval_finsetSum]
       have ht : ∀ r ∈ range k, (polyIntQ ((C a * X) ^ r)).eval 1 =
           a ^ r / ((r + 1 : ℕ) : ℚ) := by
         intro r _
-        rw [mul_pow, ← map_pow, polyIntQ_smul, polyIntQ_X_pow, eval_mul, eval_mul, eval_C, eval_C,
+        rw [mul_pow, ← map_pow, zz0o, zz19, eval_mul, eval_mul, eval_C, eval_C,
           eval_pow, eval_X, one_pow, mul_one]; ring
       rw [sum_congr rfl ht]
       dsimp only [L1]
@@ -3816,7 +3816,7 @@ lemma part2_rational_identity (n : ℕ) (x : ℚ) (hx0 : x ≠ 0) (hx1 : 1 + x �
       · intro b hb; rw [mem_Icc] at hb; exact ⟨b - 1, mem_range.mpr (by omega), by omega⟩
       · intro r _
         rw [pow_succ]; field_simp [ha0]
-    rw [polyIntQ_smul, polyIntQ_sub, polyIntQ_smul, polyIntQ_add, polyIntQ_add,
+    rw [zz0o, polyIntQ_sub, zz0o, polyIntQ_add, polyIntQ_add,
       eval_mul, eval_sub, eval_mul, eval_add, eval_add, eval_C, eval_C,
       hint_c, hint_c, hint_a]
     have ha_xc : a * (x / c) = 1 := by dsimp only [a, c]; field_simp [hx0, hx1]
@@ -3856,7 +3856,7 @@ lemma poly_G_add_G_one_sub {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
         have hsplit : range (p + 1) = insert 0 (insert p (Icc 1 (p - 1))) := by
           ext k; simp only [mem_range, mem_insert, mem_Icc]; omega
         rw [hsplit, sum_insert (by simp; omega), sum_insert (by simp; omega)]
-        have hp_odd : Odd p := Nat.odd_iff.mpr (p_odd_of_gt_two (by omega))
+        have hp_odd : Odd p := Nat.odd_iff.mpr (zz09 (by omega))
         simp only [pow_zero, one_pow, one_mul, mul_one, Nat.choose_zero_right, Nat.choose_self,
           Nat.cast_one]
         rw [neg_pow, hp_odd.neg_one_pow, neg_one_mul]
@@ -3906,7 +3906,7 @@ lemma poly_G_add_G_one_sub {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
         Polynomial.derivative_pow, Polynomial.derivative_X, mul_one]
       apply sum_congr rfl; intro k hk
       rw [mem_Icc] at hk
-      have hk_ne : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+      have hk_ne : (k : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
       calc C (H (k - 1) / (k : ZMod p)) * (↑k * X ^ (k - 1))
           = C (H (k - 1) / (k : ZMod p) * (k : ZMod p)) * X ^ (k - 1) := by
             rw [map_mul, map_natCast]; ring
@@ -3933,7 +3933,7 @@ lemma poly_G_add_G_one_sub {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       calc X * (C (H (k - 1)) * X ^ (k - 1)) = C (H (k - 1)) * (X * X ^ (k - 1)) := by ring
         _ = C (H (k - 1)) * X ^ k := by rw [hxk]
     rw [hshift, hshift2]
-    have hHp1 : H (p - 1) = 0 := sum_Icc_inv_eq_zero (by omega)
+    have hHp1 : H (p - 1) = 0 := zz0s (by omega)
     have hadd_top : ∑ k ∈ Icc 1 (p - 2), C (H k) * X ^ k = ∑ k ∈ Icc 1 (p - 1), C (H k) * X ^ k := by
       rw [show Icc 1 (p - 1) = insert (p - 1) (Icc 1 (p - 2)) by ext k; simp only [mem_Icc, mem_insert]; omega,
         sum_insert (by simp; omega), hHp1, map_zero, zero_mul, zero_add]
@@ -3951,14 +3951,14 @@ lemma poly_G_add_G_one_sub {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       zero_add, Polynomial.derivative_pow, Polynomial.derivative_X, mul_one, mul_sum]
     apply sum_congr rfl; intro k hk
     rw [mem_Icc] at hk
-    have hk_ne : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+    have hk_ne : (k : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
     have hxk : (X : (ZMod p)[X]) * X ^ (k - 1) = X ^ k := by
       cases k with | zero => omega | succ k' => simp [pow_succ']
     calc X * (C (((k : ZMod p) ^ 2)⁻¹) * (↑k * X ^ (k - 1)))
         = C (((k : ZMod p) ^ 2)⁻¹ * (k : ZMod p)) * (X * X ^ (k - 1)) := by
           rw [map_mul, map_natCast]; ring
       _ = C ((k : ZMod p)⁻¹) * X ^ k := by rw [hxk]; congr 2; field_simp [hk_ne]
-  -- Apply poly_eq_of_derivative_eq_lt!
+  -- Apply zz1d!
   have hGdeg : G.natDegree < p := by
     refine (Polynomial.natDegree_sum_le _ _).trans_lt ?_
     rw [Finset.fold_max_lt]
@@ -3980,7 +3980,7 @@ lemma poly_G_add_G_one_sub {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
           Polynomial.natDegree_comp_le
       _ ≤ P.natDegree * 1 := Nat.mul_le_mul_left _ (by compute_degree!)
       _ < p := by omega
-  apply poly_eq_of_derivative_eq_lt
+  apply zz1d
   · exact (Polynomial.natDegree_add_le _ _).trans_lt (max_lt hGdeg (hdeg_comp G hGdeg))
   · rw [Polynomial.natDegree_neg]
     exact (Polynomial.natDegree_add_le _ _).trans_lt (max_lt hL2deg (hdeg_comp L2 hL2deg))
@@ -4012,7 +4012,7 @@ lemma poly_G_add_G_one_sub {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       apply sum_eq_zero; intro k hk; rw [mem_Icc] at hk; rw [zero_pow (by omega), mul_zero]
     have hL21 : L2.eval 1 = 0 := by
       simp only [L2, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, one_pow, mul_one]
-      exact sum_Icc_inv_sq_eq_zero hp3
+      exact zz0x hp3
     have hG1 : G.eval 1 = 0 := by
       simp only [G, eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, one_pow, mul_one]
       have h2G : 2 * ∑ k ∈ Icc 1 (p - 1), H (k - 1) / (k : ZMod p) =
@@ -4029,23 +4029,23 @@ lemma poly_G_add_G_one_sub {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
             rw [hHN, Nat.add_sub_cancel, div_eq_mul_inv, ← inv_pow]; ring
         exact hstep (p - 1)
       dsimp only [H] at h2G
-      rw [sum_Icc_inv_eq_zero (by omega), sum_Icc_inv_sq_eq_zero hp3] at h2G
+      rw [zz0s (by omega), zz0x hp3] at h2G
       have : 2 * ∑ k ∈ Icc 1 (p - 1), H (k - 1) / (k : ZMod p) = 0 := by simpa using h2G
-      exact (mul_eq_zero.mp this).resolve_left (two_ne_zero_zmod (by omega))
+      exact (mul_eq_zero.mp this).resolve_left (zz0m (by omega))
     rw [hG0, hG1, hL20, hL21]; ring
 
 lemma H2_sixth_eq_five_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     (∑ j ∈ Icc 1 (p / 6), ((j : ZMod p) ^ 2)⁻¹) =
       5 * (∑ j ∈ Icc 1 (p / 3), ((j : ZMod p) ^ 2)⁻¹) := by
-  have hp_odd := p_odd_of_gt_two (by omega : 2 < p)
+  have hp_odd := zz09 (by omega : 2 < p)
   have h3ndvd : ¬ (3 ∣ p) := by
     intro hd; rcases (Fact.out : p.Prime).eq_one_or_self_of_dvd 3 hd with h | h <;> omega
   set a := p / 3
   set b := p / 6
   set n := (p - 1) / 2
   have ha_eq : a = 2 * b ∨ a = 2 * b + 1 := by omega
-  have h2_ne := two_ne_zero_zmod (p := p) (by omega)
-  have h4_ne := four_ne_zero_zmod (p := p) (by omega)
+  have h2_ne := zz0m (p := p) (by omega)
+  have h4_ne := zz1h (p := p) (by omega)
   -- Split Icc 1 a into even (2*j for j in 1..b) and odd (2*j+1 for j in 0..a-b-1)
   have hsplit : ∑ k ∈ Icc 1 a, ((k : ZMod p) ^ 2)⁻¹ =
       (4 : ZMod p)⁻¹ * (∑ j ∈ Icc 1 b, ((j : ZMod p) ^ 2)⁻¹) +
@@ -4087,7 +4087,7 @@ lemma H2_sixth_eq_five_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     have hU : Icc 1 n = Icc 1 a ∪ Icc (a + 1) n := by ext k; simp only [mem_Icc, mem_union]; omega
     have hdisj : Disjoint (Icc 1 a) (Icc (a + 1) n) := by
       rw [disjoint_left]; intro k h1 h2; rw [mem_Icc] at h1 h2; omega
-    have hall := sum_Icc_half_inv_sq_eq_zero (p := p) hp3
+    have hall := zz0w (p := p) hp3
     rw [show (p - 1) / 2 = n from rfl, hU, sum_union hdisj] at hall
     linear_combination hall
   rw [hodd, htail] at hsplit
@@ -4105,7 +4105,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       ∑ j ∈ Icc 1 (p / 3), ((j : ZMod p) ^ 2)⁻¹ := by
   set n := (p - 1) / 2
   have h2n : 2 * n = p - 1 := by
-    have := p_odd_of_gt_two (by omega : 2 < p); omega
+    have := zz09 (by omega : 2 < p); omega
   set H : ℕ → ZMod p := fun k => ∑ j ∈ Icc 1 k, (j : ZMod p)⁻¹
   set F : (ZMod p)[X] := ∑ k ∈ Icc 1 n, C (((2 * k).choose k : ZMod p) / (k : ZMod p)) * X ^ k
   set F2 : (ZMod p)[X] := ∑ k ∈ Icc 1 n, C (((2 * k).choose k : ZMod p) / ((k : ZMod p) ^ 2)) * X ^ k
@@ -4121,7 +4121,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     set S : (ZMod p)[X] := ∑ m ∈ Icc 1 (p - 1), C (2 * (-1 : ZMod p) ^ (m - 1) / (m : ZMod p)) * X ^ m
     have hTF_S : (1 + X) * TF = S := by
       rw [add_mul, one_mul, mul_sum]
-      have hHp1 : H (p - 1) = 0 := sum_Icc_inv_eq_zero (by omega)
+      have hHp1 : H (p - 1) = 0 := zz0s (by omega)
       have hXTF : ∑ k ∈ Icc 1 (p - 1), X * (C (2 * (-1 : ZMod p) ^ (k - 1) * H k) * X ^ k) =
           ∑ k ∈ Icc 1 (p - 1), C (2 * (-1 : ZMod p) ^ (k - 2) * H (k - 1)) * X ^ k := by
         have htop : Icc 1 (p - 1) = insert (p - 1) (Icc 1 (p - 2)) := by
@@ -4158,7 +4158,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
         rw [hneg, div_eq_mul_inv]
         linear_combination 2 * (-1 : ZMod p) ^ (k - 1) * hHdiff
     rw [hTF_S]
-    -- Show (1 + X) * tildeP p F = S (exact same argument as sum_choose_div_k_eq_zero)
+    -- Show (1 + X) * tildeP p F = S (exact same argument as zz0u)
     have hFcoeff : ∀ k ∈ Icc 1 n, F.coeff k = ((2 * k).choose k : ZMod p) / (k : ZMod p) := by
       intro k hk
       simp only [F, finsetSum_coeff, coeff_C_mul, coeff_X_pow]
@@ -4179,7 +4179,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       apply sum_eq_zero; intro m hm; rw [mem_Icc] at hm; rw [zero_pow (by omega), mul_zero]
     have hder : Polynomial.derivative ((1 + X) * tildeP p F) = Polynomial.derivative S := by
       apply mul_left_cancel₀ (Polynomial.X_ne_zero : (X : (ZMod p)[X]) ≠ 0)
-      rw [derivative_one_add_X_mul_tildeP (by omega) F]
+      rw [zz0p (by omega) F]
       have hsum1 : ∑ k ∈ Icc 1 n, C ((k : ZMod p) * F.coeff k) * X ^ k * (1 + X) ^ (p - 1 - 2 * k) =
           (1 - X) ^ (p - 1) - (1 + X) ^ (p - 1) := by
         have hterm : ∀ k ∈ Icc 1 n,
@@ -4187,9 +4187,9 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
               C ((n.choose k : ZMod p)) * ((-4 * X) ^ k * ((1 + X) ^ 2) ^ (n - k)) := by
           intro k hk
           rw [mem_Icc] at hk
-          have hk_ne : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+          have hk_ne : (k : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
           rw [hFcoeff k (mem_Icc.mpr hk), mul_div_cancel₀ _ hk_ne,
-            choose_two_mul_eq_zmod (by omega) k hk.2]
+            zz0f (by omega) k hk.2]
           have hexp : p - 1 - 2 * k = 2 * (n - k) := by omega
           rw [hexp, pow_mul, mul_pow, map_mul, map_pow, map_neg, map_ofNat]; ring
         rw [sum_congr rfl hterm]
@@ -4212,7 +4212,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
         apply sum_congr rfl; intro j hj
         have hj_le : j ≤ p - 1 := by have := mem_range.mp hj; omega
         have hch : ((p - 1).choose j : (ZMod p)[X]) = (-1 : (ZMod p)[X]) ^ j := by
-          have := congr_arg C (choose_sub_one_zmod (p := p) j hj_le)
+          have := congr_arg C (zz1l (p := p) j hj_le)
           simpa using this
         rw [one_pow, mul_one, hch]; ring
       have hrhs : X * Polynomial.derivative S =
@@ -4221,7 +4221,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
           Polynomial.derivative_pow, Polynomial.derivative_X, mul_one, mul_sum]
         apply sum_congr rfl; intro m hm
         rw [mem_Icc] at hm
-        have hm_ne : (m : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+        have hm_ne : (m : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
         have hxm : (X : (ZMod p)[X]) * X ^ (m - 1) = X ^ m := by
           cases m with | zero => omega | succ m' => simp [pow_succ']
         calc X * (C (2 * (-1 : ZMod p) ^ (m - 1) / (m : ZMod p)) * (↑m * X ^ (m - 1)))
@@ -4229,7 +4229,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
               rw [map_mul, map_natCast]; ring
           _ = C (2 * (-1 : ZMod p) ^ (m - 1)) * X ^ m := by rw [div_mul_cancel₀ _ hm_ne, hxm]
       rw [hrhs, mul_sub, h1mX, h1pX]
-      -- Same coefficient check as sum_choose_div_k_eq_zero:
+      -- Same coefficient check as zz0u:
       have htel : (1 - X) * ∑ j ∈ range p, (-1 : (ZMod p)[X]) ^ j * X ^ j =
           1 - X ^ p - ∑ m ∈ Icc 1 (p - 1), C (2 * (-1 : ZMod p) ^ (m - 1)) * X ^ m := by
         have h1 : (1 - X) * ∑ j ∈ range p, (-1 : (ZMod p)[X]) ^ j * X ^ j =
@@ -4246,7 +4246,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
             X ^ p + ∑ m ∈ Icc 1 (p - 1), (-1 : (ZMod p)[X]) ^ (m - 1) * X ^ m := by
           rw [show range p = insert (p - 1) (range (p - 1)) by ext k; simp only [mem_range, mem_insert]; omega,
             sum_insert (by simp)]
-          have heven : Even (p - 1) := Nat.even_iff.mpr (by have := p_odd_of_gt_two (by omega : 2 < p); omega)
+          have heven : Even (p - 1) := Nat.even_iff.mpr (by have := zz09 (by omega : 2 < p); omega)
           rw [heven.neg_one_pow, one_mul, show p - 1 + 1 = p by omega]
           congr 1
           refine sum_bij (fun j _ => j + 1) ?_ ?_ ?_ ?_
@@ -4269,10 +4269,10 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     have hdeg_lhs : ((1 + X) * tildeP p F).natDegree ≤ p := by
       calc ((1 + X) * tildeP p F).natDegree
           ≤ (1 + X : (ZMod p)[X]).natDegree + (tildeP p F).natDegree := Polynomial.natDegree_mul_le
-        _ ≤ 1 + (p - 1) := Nat.add_le_add (by compute_degree!) (natDegree_tildeP_le (by omega) F)
+        _ ≤ 1 + (p - 1) := Nat.add_le_add (by compute_degree!) (zz1b (by omega) F)
         _ = p := by omega
-    have hpoly := poly_eq_add_C_mul_X_pow_of_derivative_eq hdeg_lhs hSdeg hder
-      (by simp [eval_zero_tildeP, hS0])
+    have hpoly := zz0g hdeg_lhs hSdeg hder
+      (by simp [zz1j, hS0])
     have hc0 : ((1 + X) * tildeP p F).coeff p = 0 := by
       have hev := congr_arg (Polynomial.eval (-1 : ZMod p)) hpoly
       simp only [eval_mul, eval_add, eval_one, eval_X, add_neg_cancel, zero_mul, eval_C, eval_pow] at hev
@@ -4286,8 +4286,8 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
           calc 2 * (-1 : ZMod p) ^ (m - 1) / (m : ZMod p) * (-1 : ZMod p) ^ m
               = 2 * ((-1 : ZMod p) ^ (m - 1) * (-1 : ZMod p) ^ m) * (m : ZMod p)⁻¹ := by rw [div_eq_mul_inv]; ring
             _ = (-2 : ZMod p) * (m : ZMod p)⁻¹ := by rw [hpow]; ring
-        rw [sum_congr rfl ht, ← mul_sum, sum_Icc_inv_eq_zero (by omega), mul_zero]
-      have hp_odd : Odd p := Nat.odd_iff.mpr (p_odd_of_gt_two (by omega))
+        rw [sum_congr rfl ht, ← mul_sum, zz0s (by omega), mul_zero]
+      have hp_odd : Odd p := Nat.odd_iff.mpr (zz09 (by omega))
       rw [hSm1, zero_add, hp_odd.neg_one_pow, mul_neg_one] at hev
       exact neg_eq_zero.mp hev.symm
     rw [hc0, map_zero, zero_mul, add_zero] at hpoly
@@ -4325,13 +4325,13 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       apply sum_eq_zero; intro k hk; rw [mem_Icc] at hk; rw [zero_pow (by omega), mul_zero]
     have hder : Polynomial.derivative ((1 + X) * tildeP p F2) = Polynomial.derivative S2 := by
       apply mul_left_cancel₀ (Polynomial.X_ne_zero : (X : (ZMod p)[X]) ≠ 0)
-      rw [derivative_one_add_X_mul_tildeP (by omega) F2]
+      rw [zz0p (by omega) F2]
       have hsum_F : ∑ k ∈ Icc 1 n, C ((k : ZMod p) * F2.coeff k) * X ^ k * (1 + X) ^ (p - 1 - 2 * k) =
           tildeP p F := by
         unfold tildeP
         apply sum_congr rfl; intro k hk
         rw [mem_Icc] at hk
-        have hk_ne : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+        have hk_ne : (k : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
         rw [hF2coeff k (mem_Icc.mpr hk), hFcoeff k (mem_Icc.mpr hk)]
         congr 2; field_simp [hk_ne]
       rw [hsum_F, hTF_eq]
@@ -4343,7 +4343,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
           zero_add, Polynomial.derivative_pow, Polynomial.derivative_X, mul_one, mul_sum]
         apply sum_congr rfl; intro k hk
         rw [mem_Icc] at hk
-        have hk_ne : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+        have hk_ne : (k : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
         have hxk : (X : (ZMod p)[X]) * X ^ (k - 1) = X ^ k := by
           cases k with | zero => omega | succ k' => simp [pow_succ']
         calc X * (C ((-1 : ZMod p) ^ (k - 1) * (2 * ((k : ZMod p) ^ 2)⁻¹ + 4 * H (k - 1) / (k : ZMod p))) *
@@ -4354,7 +4354,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
           _ = C ((-1 : ZMod p) ^ (k - 1) * (2 * (k : ZMod p)⁻¹ + 4 * H (k - 1))) * X ^ k := by
               rw [hxk]; congr 2; field_simp [hk_ne]
       rw [hXS2', sub_mul, one_mul, mul_sum]
-      have hHp1 : H (p - 1) = 0 := sum_Icc_inv_eq_zero (by omega)
+      have hHp1 : H (p - 1) = 0 := zz0s (by omega)
       have hXTF : ∑ k ∈ Icc 1 (p - 1), X * (C (2 * (-1 : ZMod p) ^ (k - 1) * H k) * X ^ k) =
           ∑ k ∈ Icc 1 (p - 1), C (2 * (-1 : ZMod p) ^ (k - 2) * H (k - 1)) * X ^ k := by
         have htop : Icc 1 (p - 1) = insert (p - 1) (Icc 1 (p - 2)) := by
@@ -4390,10 +4390,10 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     have hdeg_lhs : ((1 + X) * tildeP p F2).natDegree ≤ p := by
       calc ((1 + X) * tildeP p F2).natDegree
           ≤ (1 + X : (ZMod p)[X]).natDegree + (tildeP p F2).natDegree := Polynomial.natDegree_mul_le
-        _ ≤ 1 + (p - 1) := Nat.add_le_add (by compute_degree!) (natDegree_tildeP_le (by omega) F2)
+        _ ≤ 1 + (p - 1) := Nat.add_le_add (by compute_degree!) (zz1b (by omega) F2)
         _ = p := by omega
-    have hpoly := poly_eq_add_C_mul_X_pow_of_derivative_eq hdeg_lhs hS2deg hder
-      (by simp [eval_zero_tildeP, hS20])
+    have hpoly := zz0g hdeg_lhs hS2deg hder
+      (by simp [zz1j, hS20])
     have hc0 : ((1 + X) * tildeP p F2).coeff p = 0 := by
       have hev := congr_arg (Polynomial.eval (-1 : ZMod p)) hpoly
       simp only [eval_mul, eval_add, eval_one, eval_X, add_neg_cancel, zero_mul, eval_C, eval_pow] at hev
@@ -4424,10 +4424,10 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
             rw [hHN, Nat.add_sub_cancel, div_eq_mul_inv, ← inv_pow]; ring
         have h4G := congr_arg (fun v => (2 : ZMod p) * v) (hstep (p - 1))
         dsimp only [H] at h4G
-        rw [sum_Icc_inv_eq_zero (by omega)] at h4G
-        rw [sum_Icc_inv_sq_eq_zero hp3] at h4G ⊢
+        rw [zz0s (by omega)] at h4G
+        rw [zz0x hp3] at h4G ⊢
         linear_combination -h4G
-      have hp_odd : Odd p := Nat.odd_iff.mpr (p_odd_of_gt_two (by omega))
+      have hp_odd : Odd p := Nat.odd_iff.mpr (zz09 (by omega))
       rw [hS2m1, zero_add, hp_odd.neg_one_pow, mul_neg_one] at hev
       exact neg_eq_zero.mp hev.symm
     rw [hc0, map_zero, zero_mul, add_zero] at hpoly
@@ -4462,20 +4462,20 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     apply sum_eq_zero; intro k hk; rw [mem_Icc] at hk; rw [zero_pow (by omega), mul_zero]
   have hev1 := congr_arg (aeval (om p)) hS2_eq
   have hev2 := congr_arg (aeval ((om p) ^ 2)) hS2_eq
-  rw [map_mul, aeval_tildeP (by omega) F2 hF2deg hF20 (om p) (-om p) (one_add_om_mul_neg_om p),
+  rw [map_mul, aeval_tildeP (by omega) F2 hF2deg hF20 (om p) (-om p) (zz18 p),
     om_mul_neg_om_sq] at hev1
   rw [map_mul, aeval_tildeP (by omega) F2 hF2deg hF20 ((om p) ^ 2) (-(om p) ^ 2)
-    (one_add_om_sq_mul_neg_om_sq p), om_sq_mul_neg_om_sq_sq] at hev2
+    (zz1f p), om_sq_mul_neg_om_sq_sq] at hev2
   have hlhs1 : aeval (om p) (1 + X : (ZMod p)[X]) * ((1 + om p) ^ (p - 1) * aeval 1 F2) =
       -(om p) ^ (2 * p) * algebraMap (ZMod p) (OmegaRing p) (F2.eval 1) := by
     rw [map_add, map_one, aeval_X, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel (by omega), one_add_om, neg_pow]
-    have hp_odd : Odd p := Nat.odd_iff.mpr (p_odd_of_gt_two (by omega))
+    have hp_odd : Odd p := Nat.odd_iff.mpr (zz09 (by omega))
     rw [hp_odd.neg_one_pow, neg_one_mul, ← pow_mul]
     rw [Polynomial.aeval_def, ← map_one (algebraMap (ZMod p) (OmegaRing p)), Polynomial.eval₂_at_apply]
   have hlhs2 : aeval ((om p) ^ 2) (1 + X : (ZMod p)[X]) * ((1 + (om p) ^ 2) ^ (p - 1) * aeval 1 F2) =
       -(om p) ^ p * algebraMap (ZMod p) (OmegaRing p) (F2.eval 1) := by
     rw [map_add, map_one, aeval_X, ← mul_assoc, ← pow_succ', Nat.sub_add_cancel (by omega), one_add_om_sq, neg_pow]
-    have hp_odd : Odd p := Nat.odd_iff.mpr (p_odd_of_gt_two (by omega))
+    have hp_odd : Odd p := Nat.odd_iff.mpr (zz09 (by omega))
     rw [hp_odd.neg_one_pow, neg_one_mul]
     rw [Polynomial.aeval_def, ← map_one (algebraMap (ZMod p) (OmegaRing p)), Polynomial.eval₂_at_apply]
   rw [hlhs1] at hev1
@@ -4483,7 +4483,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
   have hsum_lhs : (-(om p) ^ (2 * p) + -(om p) ^ p) = 1 := by
     have h3ndvd : ¬ (3 ∣ p) := by
       intro hd; rcases (Fact.out : p.Prime).eq_one_or_self_of_dvd 3 hd with h | h <;> omega
-    have h := om_pow_add_om_sq_pow p p
+    have h := zz1i p p
     rw [if_neg h3ndvd] at h
     linear_combination -h
   have hadd : algebraMap (ZMod p) (OmegaRing p) (F2.eval 1) =
@@ -4503,7 +4503,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
   have hF2_L2 : algebraMap (ZMod p) (OmegaRing p) (F2.eval 1) =
       2 * (aeval (-om p) L2 + aeval (-(om p) ^ 2) L2) := by
     linear_combination hadd - 4 * hG_sym
-  -- Evaluate 2 * (L2(-om p) + L2(-(om p)^2)) explicitly using om_pow_add_om_sq_pow!
+  -- Evaluate 2 * (L2(-om p) + L2(-(om p)^2)) explicitly using zz1i!
   have hL2_eval : 2 * (aeval (-om p) L2 + aeval (-(om p) ^ 2) L2) =
       algebraMap (ZMod p) (OmegaRing p) (∑ j ∈ Icc 1 (p / 3), ((j : ZMod p) ^ 2)⁻¹) := by
     simp only [L2, map_sum, map_mul, map_pow, aeval_C, aeval_X, ← sum_add_distrib]
@@ -4523,7 +4523,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
               ((om p) ^ k + (om p) ^ (2 * k)) := by ring
         _ = algebraMap (ZMod p) (OmegaRing p)
               (((k : ZMod p) ^ 2)⁻¹ * (-1 : ZMod p) ^ k * (if 3 ∣ k then 2 else -1)) := by
-            rw [om_pow_add_om_sq_pow p k]
+            rw [zz1i p k]
             split_ifs <;> simp only [map_mul, map_pow, map_neg, map_one, map_ofNat]
     rw [sum_congr rfl ht, ← map_sum,
       show (2 : OmegaRing p) = algebraMap (ZMod p) (OmegaRing p) 2 by rw [map_ofNat],
@@ -4553,7 +4553,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
         · have hodd : Odd k := Nat.odd_iff.mpr (by omega)
           simp [h2, hodd.neg_one_pow]
       rw [sum_congr rfl hite, sum_sub_distrib, ← Finset.sum_filter, ← mul_sum,
-        sum_Icc_inv_sq_eq_zero hp3, sub_zero]
+        zz0x hp3, sub_zero]
       have hbij : ∑ k ∈ (Icc 1 (p - 1)).filter (2 ∣ ·), ((k : ZMod p) ^ 2)⁻¹ =
           (4 : ZMod p)⁻¹ * ∑ j ∈ Icc 1 ((p - 1) / 2), ((j : ZMod p) ^ 2)⁻¹ := by
         rw [mul_sum]
@@ -4567,7 +4567,7 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
           rcases hk.2 with ⟨j, rfl⟩
           rw [Nat.mul_div_cancel_left j (by norm_num)]
           push_cast; rw [mul_pow, mul_inv, show (2 : ZMod p) ^ 2 = 4 by norm_num]
-      rw [hbij, sum_Icc_half_inv_sq_eq_zero hp3, mul_zero, mul_zero]
+      rw [hbij, zz0w hp3, mul_zero, mul_zero]
     rw [halt_all, sub_zero]
     -- Reindex k = 3*j for j in Icc 1 (p/3)!
     have hbij3 : ∑ k ∈ (Icc 1 (p - 1)).filter (3 ∣ ·), ((k : ZMod p) ^ 2)⁻¹ * (-1 : ZMod p) ^ k =
@@ -4617,30 +4617,30 @@ lemma sum_choose_div_k_sq_eq_H2_third {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
           push_cast; rw [mul_pow, mul_inv, show (2 : ZMod p) ^ 2 = 4 by norm_num]
       rw [hbij2, ← mul_assoc]
       congr 1
-      have h2ne := two_ne_zero_zmod (p := p) (by omega)
-      have h4ne := four_ne_zero_zmod (p := p) (by omega)
+      have h2ne := zz0m (p := p) (by omega)
+      have h4ne := zz1h (p := p) (by omega)
       field_simp [h2ne, h4ne]; ring
     rw [halt3, H2_sixth_eq_five_H2_third hp3]
-    have h2ne := two_ne_zero_zmod (p := p) (by omega)
-    have h3ne := three_ne_zero_zmod hp3
+    have h2ne := zz0m (p := p) (by omega)
+    have h3ne := zz0n hp3
     have h9ne : (9 : ZMod p) ≠ 0 := by
       rw [show (9 : ZMod p) = 3 * 3 by norm_num]; exact mul_ne_zero h3ne h3ne
     field_simp [h2ne, h3ne, h9ne]
     ring
   rw [hL2_eval] at hF2_L2
-  have hF2_eq := algebraMap_injective_omegaRing hF2_L2
+  have hF2_eq := zz0c hF2_L2
   simpa [F2, eval_finsetSum] using hF2_eq
 
 lemma bernoulli_eval_one_third_eq {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     reduceRat p (((Polynomial.bernoulli (p - 2)).eval (1 / 3)) / 3) =
       (2 : ZMod p) / 3 * (if p % 3 = 1 then 1 else -1) *
         (∑ j ∈ Icc 1 (p / 3), ((j : ZMod p) ^ 2)⁻¹) := by
-  have hp_odd : Odd (p - 2) := Nat.odd_iff.mpr (by have := p_odd_of_gt_two (by omega : 2 < p); omega)
+  have hp_odd : Odd (p - 2) := Nat.odd_iff.mpr (by have := zz09 (by omega : 2 < p); omega)
   have hb0 : _root_.bernoulli (p - 2) = 0 := bernoulli_eq_zero_of_odd hp_odd (by omega)
   have h3ndvd : ¬ (3 ∣ p) := by
     intro hd; rcases (Fact.out : p.Prime).eq_one_or_self_of_dvd 3 hd with h | h <;> omega
-  have h3ne := three_ne_zero_zmod hp3
-  have h2ne := two_ne_zero_zmod (p := p) (by omega)
+  have h3ne := zz0n hp3
+  have h2ne := zz0m (p := p) (by omega)
   -- pInt of (bernoulli (p - 2)).eval (1 / 3)
   have h3ndvd_p : ¬ (p ∣ 3) := by intro h; have := Nat.le_of_dvd (by norm_num) h; omega
   have h13_int : pInt p (1 / 3 : ℚ) := pInt_div_three (pInt_one p) h3ndvd_p
@@ -4649,7 +4649,7 @@ lemma bernoulli_eval_one_third_eq {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     apply pInt_sum; intro i hi
     have hi_le : i ≤ p - 2 := Nat.lt_succ_iff.mp (mem_range.mp hi)
     rw [eval_monomial]
-    exact pInt_mul (pInt_mul (pInt_bernoulli i hi_le) (pInt_natCast p _)) (pInt_pow h13_int _)
+    exact pInt_mul (pInt_mul (pInt_bernoulli i hi_le) (zz00 p _)) (pInt_pow h13_int _)
   rw [reduceRat_div_three hb13_int h3ndvd_p]
   -- Use sum_range_pow_eq_bernoulli_sub (p / 3 + 1) (p - 3)
   set N := p / 3 + 1
@@ -4661,9 +4661,9 @@ lemma bernoulli_eval_one_third_eq {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
   rw [hpm2_cast] at hfaul
   have hred := congr_arg (reduceRat p) hfaul
   have hsum_int : pInt p (∑ k ∈ range N, (k : ℚ) ^ (p - 3)) :=
-    pInt_sum _ _ (fun k _ => pInt_pow (pInt_natCast p k) _)
-  rw [reduceRat_mul (pInt_natCast p _) hsum_int, reduceRat_natCast,
-    reduceRat_sum _ _ (fun k _ => pInt_pow (pInt_natCast p k) _)] at hred
+    pInt_sum _ _ (fun k _ => pInt_pow (zz00 p k) _)
+  rw [zz04 (zz00 p _) hsum_int, zz03,
+    zz0a _ _ (fun k _ => pInt_pow (zz00 p k) _)] at hred
   have hpm2_z : ((p - 2 : ℕ) : ZMod p) = -2 := by
     rw [Nat.cast_sub (by omega), ZMod.natCast_self, zero_sub]; norm_num
   rw [hpm2_z] at hred
@@ -4671,11 +4671,11 @@ lemma bernoulli_eval_one_third_eq {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       ∑ j ∈ Icc 1 (p / 3), ((j : ZMod p) ^ 2)⁻¹ := by
     have hsplit : range N = insert 0 (Icc 1 (p / 3)) := by
       ext k; simp only [mem_range, mem_insert, mem_Icc]; omega
-    rw [hsplit, sum_insert (by simp), Nat.cast_zero, zero_pow (by omega), reduceRat_zero, zero_add]
+    rw [hsplit, sum_insert (by simp), Nat.cast_zero, zero_pow (by omega), zz1c, zero_add]
     apply sum_congr rfl; intro j hj
     rw [mem_Icc] at hj
-    rw [reduceRat_pow (pInt_natCast p j), reduceRat_natCast]
-    have hj0 : (j : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+    rw [zz07 (zz00 p j), zz03]
+    have hj0 : (j : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
     have hflt : (j : ZMod p) ^ (p - 1) = 1 := ZMod.pow_card_sub_one_eq_one hj0
     have hmul : (j : ZMod p) ^ 2 * (j : ZMod p) ^ (p - 3) = 1 := by
       rw [← pow_add, show 2 + (p - 3) = p - 1 by omega, hflt]
@@ -4683,12 +4683,12 @@ lemma bernoulli_eval_one_third_eq {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
   rw [hsum_inv] at hred
   -- Now compare (N : ZMod p) with 1/3 or 2/3 depending on p % 3!
   have h13_red : reduceRat p (1 / 3 : ℚ) = (3 : ZMod p)⁻¹ := by
-    rw [reduceRat_div_three (pInt_one p) h3ndvd_p, reduceRat_one, one_div]
+    rw [reduceRat_div_three (pInt_one p) h3ndvd_p, zz0e, one_div]
   have hmod : p % 3 = 1 ∨ p % 3 = 2 := by omega
   rcases hmod with h1 | h2
   · simp only [h1, ↓reduceIte, mul_one]
     have hN_red : reduceRat p (N : ℚ) = reduceRat p (1 - 1 / 3 : ℚ) := by
-      rw [reduceRat_natCast, reduceRat_sub (pInt_one p) h13_int, reduceRat_one, h13_red]
+      rw [zz03, zz0v (pInt_one p) h13_int, zz0e, h13_red]
       have h3N : (3 : ZMod p) * (N : ZMod p) = 2 := by
         have : 3 * N = p + 2 := by omega
         have hz := congr_arg (Nat.cast (R := ZMod p)) this
@@ -4697,9 +4697,9 @@ lemma bernoulli_eval_one_third_eq {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       rw [h3N, mul_sub, mul_one, mul_inv_cancel₀ h3ne]; ring
     have hB_eq : reduceRat p ((Polynomial.bernoulli (p - 2)).eval (N : ℚ)) =
         -reduceRat p ((Polynomial.bernoulli (p - 2)).eval (1 / 3)) := by
-      rw [reduceRat_bernoulli_eval_congr (le_refl _) (pInt_natCast p N)
+      rw [zz10 (le_refl _) (zz00 p N)
         (pInt_sub (pInt_one p) h13_int) hN_red,
-        Polynomial.bernoulli_eval_one_sub, hp_odd.neg_one_pow, neg_one_mul, reduceRat_neg]
+        Polynomial.bernoulli_eval_one_sub, hp_odd.neg_one_pow, neg_one_mul, zz1n]
     rw [hB_eq] at hred
     have : reduceRat p ((Polynomial.bernoulli (p - 2)).eval (1 / 3)) =
         2 * ∑ j ∈ Icc 1 (p / 3), ((j : ZMod p) ^ 2)⁻¹ := by linear_combination hred
@@ -4707,7 +4707,7 @@ lemma bernoulli_eval_one_third_eq {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
   · have hne1 : p % 3 ≠ 1 := by omega
     simp only [hne1, ↓reduceIte]
     have hN_red : reduceRat p (N : ℚ) = reduceRat p (1 / 3 : ℚ) := by
-      rw [reduceRat_natCast, h13_red]
+      rw [zz03, h13_red]
       have h3N : (3 : ZMod p) * (N : ZMod p) = 1 := by
         have : 3 * N = p + 1 := by omega
         have hz := congr_arg (Nat.cast (R := ZMod p)) this
@@ -4716,7 +4716,7 @@ lemma bernoulli_eval_one_third_eq {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       rw [h3N, mul_inv_cancel₀ h3ne]
     have hB_eq : reduceRat p ((Polynomial.bernoulli (p - 2)).eval (N : ℚ)) =
         reduceRat p ((Polynomial.bernoulli (p - 2)).eval (1 / 3)) :=
-      reduceRat_bernoulli_eval_congr (le_refl _) (pInt_natCast p N) h13_int hN_red
+      zz10 (le_refl _) (zz00 p N) h13_int hN_red
     rw [hB_eq] at hred
     rw [← hred]; ring
 
@@ -4726,12 +4726,12 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
         ((k * (2 * k).choose k : ℕ) : ZMod p)) =
       reduceRat p (((Polynomial.bernoulli (p - 2)).eval (1 / 3)) / 3) := by
   set n := (p - 1) / 2
-  have hp_odd := p_odd_of_gt_two (by omega : 2 < p)
+  have hp_odd := zz09 (by omega : 2 < p)
   have h2n : 2 * n + 1 = p := by omega
-  have h3ne := three_ne_zero_zmod hp3
-  have h2ne := two_ne_zero_zmod (p := p) (by omega)
-  have h4ne := four_ne_zero_zmod (p := p) (by omega)
-  -- Step 1: Replace C(2k,k) by (-4)^k C(n,k) and apply part2_rational_identity n (-4)
+  have h3ne := zz0n hp3
+  have h2ne := zz0m (p := p) (by omega)
+  have h4ne := zz1h (p := p) (by omega)
+  -- Step 1: Replace C(2k,k) by (-4)^k C(n,k) and apply zz1a n (-4)
   have hLHS_rat : (∑ k ∈ Icc 1 n,
       (∑ j ∈ Icc 1 k, ((2 * j).choose j : ZMod p) / (j : ZMod p)) /
         ((k * (2 * k).choose k : ℕ) : ZMod p)) =
@@ -4756,7 +4756,7 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       rw [mem_Icc] at hk
       have hkpos : 0 < k := hk.1
       have hinner_int : pInt p (∑ j ∈ Icc 1 k, (-4 : ℚ) ^ j * (n.choose j : ℚ) / (j : ℚ)) :=
-        pInt_sum _ _ (fun j hj => pInt_div_nat (pInt_mul (pInt_pow (pInt_neg_four p) j) (pInt_natCast p _))
+        pInt_sum _ _ (fun j hj => zz06 (pInt_mul (pInt_pow (zz02 p) j) (zz00 p _))
           (by rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega))
       have heq : (∑ j ∈ Icc 1 k, (-4 : ℚ) ^ j * (n.choose j : ℚ) / (j : ℚ)) /
           ((-4 : ℚ) ^ k * (k : ℚ) * (n.choose k : ℚ)) =
@@ -4783,13 +4783,13 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
           _ = (-1 : ℚ) ^ k * (∑ j ∈ Icc 1 k, (-4 : ℚ) ^ j * (n.choose j : ℚ) / (j : ℚ)) *
               ((-1 : ℚ) ^ k * (4 : ℚ) ^ k * (k : ℚ) * (n.choose k : ℚ)) := by ring
       rw [heq]
-      exact pInt_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) k) hinner_int) (hnd_den k (mem_Icc.mpr hk))
-    rw [reduceRat_sum _ _ hterm_int]
+      exact zz06 (pInt_mul (pInt_pow (zz08 p) k) hinner_int) (hnd_den k (mem_Icc.mpr hk))
+    rw [zz0a _ _ hterm_int]
     apply sum_congr rfl; intro k hk
     rw [mem_Icc] at hk
     have hkpos : 0 < k := hk.1
     have hinner_int : pInt p (∑ j ∈ Icc 1 k, (-4 : ℚ) ^ j * (n.choose j : ℚ) / (j : ℚ)) :=
-      pInt_sum _ _ (fun j hj => pInt_div_nat (pInt_mul (pInt_pow (pInt_neg_four p) j) (pInt_natCast p _))
+      pInt_sum _ _ (fun j hj => zz06 (pInt_mul (pInt_pow (zz02 p) j) (zz00 p _))
         (by rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega))
     have heq : (∑ j ∈ Icc 1 k, (-4 : ℚ) ^ j * (n.choose j : ℚ) / (j : ℚ)) /
         ((-4 : ℚ) ^ k * (k : ℚ) * (n.choose k : ℚ)) =
@@ -4815,34 +4815,34 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
               ((4 : ℚ) ^ k * (k : ℚ) * (n.choose k : ℚ))) := by rw [hsq, one_mul]
         _ = (-1 : ℚ) ^ k * (∑ j ∈ Icc 1 k, (-4 : ℚ) ^ j * (n.choose j : ℚ) / (j : ℚ)) *
             ((-1 : ℚ) ^ k * (4 : ℚ) ^ k * (k : ℚ) * (n.choose k : ℚ)) := by ring
-    rw [heq, reduceRat_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) k) hinner_int) (hnd_den k (mem_Icc.mpr hk)),
-      reduceRat_mul (pInt_pow (pInt_neg_one p) k) hinner_int,
-      reduceRat_pow (pInt_neg_one p), reduceRat_neg_one,
-      reduceRat_sum _ _ (fun j hj => pInt_div_nat (pInt_mul (pInt_pow (pInt_neg_four p) j) (pInt_natCast p _))
+    rw [heq, zz05 (pInt_mul (pInt_pow (zz08 p) k) hinner_int) (hnd_den k (mem_Icc.mpr hk)),
+      zz04 (pInt_pow (zz08 p) k) hinner_int,
+      zz07 (zz08 p), zz0z,
+      zz0a _ _ (fun j hj => zz06 (pInt_mul (pInt_pow (zz02 p) j) (zz00 p _))
         (by rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega))]
     have hinner_red : ∑ j ∈ Icc 1 k, reduceRat p ((-4 : ℚ) ^ j * (n.choose j : ℚ) / (j : ℚ)) =
         ∑ j ∈ Icc 1 k, ((2 * j).choose j : ZMod p) / (j : ZMod p) := by
       apply sum_congr rfl; intro j hj
       rw [mem_Icc] at hj
       have hnd : ¬ (p ∣ j) := by intro h; have := Nat.le_of_dvd (by omega) h; omega
-      rw [reduceRat_div_nat (pInt_mul (pInt_pow (pInt_neg_four p) j) (pInt_natCast p _)) hnd,
-        reduceRat_mul (pInt_pow (pInt_neg_four p) j) (pInt_natCast p _),
-        reduceRat_pow (pInt_neg_four p), reduceRat_neg_four, reduceRat_natCast,
-        ← choose_two_mul_eq_zmod (by omega) j (by omega)]
+      rw [zz05 (pInt_mul (pInt_pow (zz02 p) j) (zz00 p _)) hnd,
+        zz04 (pInt_pow (zz02 p) j) (zz00 p _),
+        zz07 (zz02 p), zz0j, zz03,
+        ← zz0f (by omega) j (by omega)]
     rw [hinner_red]
     have hden_ne : ((4 ^ k * k * n.choose k : ℕ) : ZMod p) ≠ 0 :=
       fun h => hnd_den k (mem_Icc.mpr hk) ((ZMod.natCast_eq_zero_iff _ _).mp h)
     have hden_ne2 : ((k * (2 * k).choose k : ℕ) : ZMod p) ≠ 0 := by
       push_cast
-      rw [choose_two_mul_eq_zmod (by omega) k hk.2, show (-4 : ZMod p) = (-1) * 4 by ring, mul_pow]
+      rw [zz0f (by omega) k hk.2, show (-4 : ZMod p) = (-1) * 4 by ring, mul_pow]
       have hden_ne' : (4 : ZMod p) ^ k * (k : ZMod p) * (n.choose k : ZMod p) ≠ 0 := by
         simpa only [Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat] using hden_ne
-      exact mul_ne_zero (natCast_ne_zero_of_pos_lt (by omega) (by omega))
+      exact mul_ne_zero (zz01 (by omega) (by omega))
         (mul_ne_zero (mul_ne_zero (pow_ne_zero k (by norm_num)) (pow_ne_zero k h4ne))
           (fun h => hden_ne' (by simp [show (n.choose k : ZMod p) = 0 from h])))
     rw [div_eq_div_iff hden_ne2 hden_ne]
     push_cast
-    rw [choose_two_mul_eq_zmod (by omega) k hk.2, show (-4 : ZMod p) = (-1) * 4 by ring, mul_pow]
+    rw [zz0f (by omega) k hk.2, show (-4 : ZMod p) = (-1) * 4 by ring, mul_pow]
     have hsq : (-1 : ZMod p) ^ k * (-1 : ZMod p) ^ k = 1 := by rw [← mul_pow]; norm_num
     calc (∑ j ∈ Icc 1 k, ((2 * j).choose j : ZMod p) / (j : ZMod p)) *
           ((4 : ZMod p) ^ k * (k : ZMod p) * (n.choose k : ZMod p))
@@ -4851,31 +4851,31 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
             ((4 : ZMod p) ^ k * (k : ZMod p) * (n.choose k : ZMod p))) := by rw [hsq, one_mul]
       _ = (-1 : ZMod p) ^ k * (∑ j ∈ Icc 1 k, ((2 * j).choose j : ZMod p) / (j : ZMod p)) *
           ((k : ZMod p) * ((-1 : ZMod p) ^ k * (4 : ZMod p) ^ k * (n.choose k : ZMod p))) := by ring
-  rw [hLHS_rat, part2_rational_identity n (-4) (by norm_num) (by norm_num)]
-  -- Reduce the RHS of part2_rational_identity mod p!
+  rw [hLHS_rat, zz1a n (-4) (by norm_num) (by norm_num)]
+  -- Reduce the RHS of zz1a mod p!
   set H : ℕ → ZMod p := fun k => ∑ j ∈ Icc 1 k, (j : ZMod p)⁻¹
   set L1c : ℕ → ZMod p := fun k => ∑ r ∈ Icc 1 k, (-3 : ZMod p) ^ r / (r : ZMod p)
   set L1a : ℕ → ZMod p := fun k => ∑ r ∈ Icc 1 k, ((3 : ZMod p) / 4) ^ r / (r : ZMod p)
   have hH_int : ∀ k ≤ n + 1, pInt p (∑ j ∈ Icc 1 k, (1 : ℚ) / (j : ℚ)) := fun k hk =>
-    pInt_sum _ _ (fun j hj => pInt_div_nat (pInt_one p) (by
+    pInt_sum _ _ (fun j hj => zz06 (pInt_one p) (by
       rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega))
   have hH_red : ∀ k ≤ n + 1, reduceRat p (∑ j ∈ Icc 1 k, (1 : ℚ) / (j : ℚ)) = H k := fun k hk => by
-    rw [reduceRat_sum _ _ (fun j hj => pInt_div_nat (pInt_one p) (by
+    rw [zz0a _ _ (fun j hj => zz06 (pInt_one p) (by
       rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega))]
     apply sum_congr rfl; intro j hj
-    rw [reduceRat_div_nat (pInt_one p) (by
-      rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega), reduceRat_one, one_div]
+    rw [zz05 (pInt_one p) (by
+      rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega), zz0e, one_div]
   have hL1c_int : ∀ k ≤ n + 1, pInt p (∑ r ∈ Icc 1 k, (1 + (-4 : ℚ)) ^ r / (r : ℚ)) := fun k hk =>
-    pInt_sum _ _ (fun r hr => pInt_div_nat (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) r)
+    pInt_sum _ _ (fun r hr => zz06 (pInt_pow (pInt_add (pInt_one p) (zz02 p)) r)
       (by rw [mem_Icc] at hr; intro h; have := Nat.le_of_dvd (by omega) h; omega))
   have hL1c_red : ∀ k ≤ n + 1, reduceRat p (∑ r ∈ Icc 1 k, (1 + (-4 : ℚ)) ^ r / (r : ℚ)) = L1c k := fun k hk => by
-    rw [reduceRat_sum _ _ (fun r hr => pInt_div_nat (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) r)
+    rw [zz0a _ _ (fun r hr => zz06 (pInt_pow (pInt_add (pInt_one p) (zz02 p)) r)
       (by rw [mem_Icc] at hr; intro h; have := Nat.le_of_dvd (by omega) h; omega))]
     apply sum_congr rfl; intro r hr
-    rw [reduceRat_div_nat (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) r)
+    rw [zz05 (pInt_pow (pInt_add (pInt_one p) (zz02 p)) r)
       (by rw [mem_Icc] at hr; intro h; have := Nat.le_of_dvd (by omega) h; omega),
-      reduceRat_pow (pInt_add (pInt_one p) (pInt_neg_four p)),
-      reduceRat_add (pInt_one p) (pInt_neg_four p), reduceRat_one, reduceRat_neg_four]
+      zz07 (pInt_add (pInt_one p) (zz02 p)),
+      zz0h (pInt_one p) (zz02 p), zz0e, zz0j]
     rw [show (1 : ZMod p) + -4 = -3 by ring]
   have h4ndvd_p : ¬ (p ∣ 4) := by intro h; have := Nat.le_of_dvd (by norm_num) h; omega
   have h34_int : pInt p ((1 + (-4 : ℚ)) / (-4 : ℚ)) := by
@@ -4883,16 +4883,16 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     rw [this]; exact pInt_div_four (pInt_three p) h4ndvd_p
   have h34_red : reduceRat p ((1 + (-4 : ℚ)) / (-4 : ℚ)) = (3 : ZMod p) / 4 := by
     have : (1 + (-4 : ℚ)) / (-4 : ℚ) = (3 : ℚ) / 4 := by norm_num
-    rw [this, reduceRat_div_four (pInt_three p) h4ndvd_p, reduceRat_three]
+    rw [this, reduceRat_div_four (pInt_three p) h4ndvd_p, zz0r]
   have hL1a_int : ∀ k ≤ n + 1, pInt p (∑ r ∈ Icc 1 k, ((1 + (-4 : ℚ)) / (-4 : ℚ)) ^ r / (r : ℚ)) := fun k hk =>
-    pInt_sum _ _ (fun r hr => pInt_div_nat (pInt_pow h34_int r)
+    pInt_sum _ _ (fun r hr => zz06 (pInt_pow h34_int r)
       (by rw [mem_Icc] at hr; intro h; have := Nat.le_of_dvd (by omega) h; omega))
   have hL1a_red : ∀ k ≤ n + 1, reduceRat p (∑ r ∈ Icc 1 k, ((1 + (-4 : ℚ)) / (-4 : ℚ)) ^ r / (r : ℚ)) = L1a k := fun k hk => by
-    rw [reduceRat_sum _ _ (fun r hr => pInt_div_nat (pInt_pow h34_int r)
+    rw [zz0a _ _ (fun r hr => zz06 (pInt_pow h34_int r)
       (by rw [mem_Icc] at hr; intro h; have := Nat.le_of_dvd (by omega) h; omega))]
     apply sum_congr rfl; intro r hr
-    rw [reduceRat_div_nat (pInt_pow h34_int r) (by rw [mem_Icc] at hr; intro h; have := Nat.le_of_dvd (by omega) h; omega),
-      reduceRat_pow h34_int, h34_red]
+    rw [zz05 (pInt_pow h34_int r) (by rw [mem_Icc] at hr; intro h; have := Nat.le_of_dvd (by omega) h; omega),
+      zz07 h34_int, h34_red]
   have hnd_n1x : ¬ (p ∣ (n + 1) * 4 ^ (n + 1)) := by
     intro hdvd
     rcases (Fact.out : p.Prime).dvd_mul.mp hdvd with h1 | h4
@@ -4915,7 +4915,7 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     intro m hm
     rw [mem_Icc] at hm
     have hm_nd : ¬ (p ∣ m) := by intro h; have := Nat.le_of_dvd (by omega) h; omega
-    apply pInt_mul (pInt_div_nat (pInt_one p) hm_nd)
+    apply pInt_mul (zz06 (pInt_one p) hm_nd)
     apply pInt_add
     · apply pInt_sub (pInt_sub (hH_int _ (le_refl _)) (hH_int _ (by omega)))
       have heq : ((1 + (-4 : ℚ)) ^ m - 1) / (((n + 1 : ℕ) : ℚ) * (-4 : ℚ) ^ (n + 1)) =
@@ -4927,14 +4927,14 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
         field_simp [hne1]
         linear_combination -((1 + (-4 : ℚ)) ^ m - 1) * hneg
       rw [heq]
-      exact pInt_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) _)
-        (pInt_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) m) (pInt_one p))) hnd_n1x
+      exact zz06 (pInt_mul (pInt_pow (zz08 p) _)
+        (pInt_sub (pInt_pow (pInt_add (pInt_one p) (zz02 p)) m) (pInt_one p))) hnd_n1x
     · set numQ := (1 + (-4 : ℚ)) ^ m * ((∑ r ∈ Icc 1 (n + 1 - m), (1 + (-4 : ℚ)) ^ r / (r : ℚ)) +
             ∑ r ∈ Icc 1 (n + 1), ((1 + (-4 : ℚ)) / (-4 : ℚ)) ^ r / (r : ℚ)) -
             ((∑ r ∈ Icc 1 (n + 1), (1 + (-4 : ℚ)) ^ r / (r : ℚ)) +
               ∑ r ∈ Icc 1 (n + 1), ((1 + (-4 : ℚ)) / (-4 : ℚ)) ^ r / (r : ℚ))
       have hnum_int : pInt p numQ := pInt_sub
-        (pInt_mul (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) m)
+        (pInt_mul (pInt_pow (pInt_add (pInt_one p) (zz02 p)) m)
           (pInt_add (hL1c_int _ (by omega)) (hL1a_int _ (le_refl _))))
         (pInt_add (hL1c_int _ (le_refl _)) (hL1a_int _ (le_refl _)))
       have heq : numQ / (1 + (-4 : ℚ)) ^ (n + 1) =
@@ -4945,8 +4945,8 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
         push_cast; field_simp [hne1]
         linear_combination -numQ * hneg
       rw [heq]
-      exact pInt_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) _) hnum_int) hnd_3n1
-  rw [reduceRat_sum _ _ hm_int]
+      exact zz06 (pInt_mul (pInt_pow (zz08 p) _) hnum_int) hnd_3n1
+  rw [zz0a _ _ hm_int]
   have hm_red : ∀ m ∈ Icc 1 n,
       reduceRat p ((1 / (m : ℚ)) *
         (((∑ j ∈ Icc 1 (n + 1), (1 : ℚ) / (j : ℚ)) - ∑ j ∈ Icc 1 (n + 1 - m), (1 : ℚ) / (j : ℚ)) -
@@ -4981,10 +4981,10 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       linear_combination -((1 + (-4 : ℚ)) ^ m - 1) * hneg
     have ht2_int : pInt p t2Q := by
       rw [ht2_eq]
-      exact pInt_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) _)
-        (pInt_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) m) (pInt_one p))) hnd_n1x
+      exact zz06 (pInt_mul (pInt_pow (zz08 p) _)
+        (pInt_sub (pInt_pow (pInt_add (pInt_one p) (zz02 p)) m) (pInt_one p))) hnd_n1x
     have hnum_int : pInt p numQ := pInt_sub
-      (pInt_mul (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) m)
+      (pInt_mul (pInt_pow (pInt_add (pInt_one p) (zz02 p)) m)
         (pInt_add (hL1c_int _ (by omega)) (hL1a_int _ (le_refl _))))
       (pInt_add (hL1c_int _ (le_refl _)) (hL1a_int _ (le_refl _)))
     have ht3_eq : t3Q = ((-1 : ℚ) ^ (n + 1) * numQ) / ((3 ^ (n + 1) : ℕ) : ℚ) := by
@@ -4994,26 +4994,26 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       have hne1 : (-1 : ℚ) ^ (n + 1) ≠ 0 := pow_ne_zero _ (by norm_num)
       push_cast; field_simp [hne1]; linear_combination -numQ * hneg
     have ht3_int : pInt p t3Q := by
-      rw [ht3_eq]; exact pInt_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) _) hnum_int) hnd_3n1
-    rw [reduceRat_mul (pInt_div_nat (pInt_one p) hm_nd) (pInt_add (pInt_sub ht1_int ht2_int) ht3_int),
-      reduceRat_div_nat (pInt_one p) hm_nd, reduceRat_one, one_div,
-      reduceRat_add (pInt_sub ht1_int ht2_int) ht3_int, reduceRat_sub ht1_int ht2_int]
+      rw [ht3_eq]; exact zz06 (pInt_mul (pInt_pow (zz08 p) _) hnum_int) hnd_3n1
+    rw [zz04 (zz06 (pInt_one p) hm_nd) (pInt_add (pInt_sub ht1_int ht2_int) ht3_int),
+      zz05 (pInt_one p) hm_nd, zz0e, one_div,
+      zz0h (pInt_sub ht1_int ht2_int) ht3_int, zz0v ht1_int ht2_int]
     congr 1
     have ht1_red : reduceRat p t1Q = H (n + 1) - H (n + 1 - m) := by
       dsimp only [t1Q]
-      rw [reduceRat_sub (hH_int _ (le_refl _)) (hH_int _ (by omega)), hH_red _ (le_refl _), hH_red _ (by omega)]
+      rw [zz0v (hH_int _ (le_refl _)) (hH_int _ (by omega)), hH_red _ (le_refl _), hH_red _ (by omega)]
     have ht2_red : reduceRat p t2Q =
         ((-3 : ZMod p) ^ m - 1) / (((n + 1 : ℕ) : ZMod p) * (-4 : ZMod p) ^ (n + 1)) := by
-      rw [ht2_eq, reduceRat_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) _)
-          (pInt_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) m) (pInt_one p))) hnd_n1x,
-        reduceRat_mul (pInt_pow (pInt_neg_one p) _)
-          (pInt_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) m) (pInt_one p)),
-        reduceRat_pow (pInt_neg_one p), reduceRat_neg_one,
-        reduceRat_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) m) (pInt_one p),
-        reduceRat_pow (pInt_add (pInt_one p) (pInt_neg_four p)),
-        reduceRat_add (pInt_one p) (pInt_neg_four p), reduceRat_one, reduceRat_neg_four]
+      rw [ht2_eq, zz05 (pInt_mul (pInt_pow (zz08 p) _)
+          (pInt_sub (pInt_pow (pInt_add (pInt_one p) (zz02 p)) m) (pInt_one p))) hnd_n1x,
+        zz04 (pInt_pow (zz08 p) _)
+          (pInt_sub (pInt_pow (pInt_add (pInt_one p) (zz02 p)) m) (pInt_one p)),
+        zz07 (zz08 p), zz0z,
+        zz0v (pInt_pow (pInt_add (pInt_one p) (zz02 p)) m) (pInt_one p),
+        zz07 (pInt_add (pInt_one p) (zz02 p)),
+        zz0h (pInt_one p) (zz02 p), zz0e, zz0j]
       have hden1 : ((n + 1 : ℕ) : ZMod p) * (-4 : ZMod p) ^ (n + 1) ≠ 0 :=
-        mul_ne_zero (natCast_ne_zero_of_pos_lt (by omega) (by omega))
+        mul_ne_zero (zz01 (by omega) (by omega))
           (pow_ne_zero _ (neg_ne_zero.mpr h4ne))
       have hden2 : (((n + 1) * 4 ^ (n + 1) : ℕ) : ZMod p) ≠ 0 :=
         fun h => hnd_n1x ((ZMod.natCast_eq_zero_iff _ _).mp h)
@@ -5029,22 +5029,22 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
     have ht3_red : reduceRat p t3Q =
         ((-3 : ZMod p) ^ m * (L1c (n + 1 - m) + L1a (n + 1)) - (L1c (n + 1) + L1a (n + 1))) /
           (-3 : ZMod p) ^ (n + 1) := by
-      rw [ht3_eq, reduceRat_div_nat (pInt_mul (pInt_pow (pInt_neg_one p) _) hnum_int) hnd_3n1,
-        reduceRat_mul (pInt_pow (pInt_neg_one p) _) hnum_int,
-        reduceRat_pow (pInt_neg_one p), reduceRat_neg_one]
+      rw [ht3_eq, zz05 (pInt_mul (pInt_pow (zz08 p) _) hnum_int) hnd_3n1,
+        zz04 (pInt_pow (zz08 p) _) hnum_int,
+        zz07 (zz08 p), zz0z]
       have hnum_red : reduceRat p numQ =
           (-3 : ZMod p) ^ m * (L1c (n + 1 - m) + L1a (n + 1)) - (L1c (n + 1) + L1a (n + 1)) := by
         dsimp only [numQ]
-        rw [reduceRat_sub
-            (pInt_mul (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) m)
+        rw [zz0v
+            (pInt_mul (pInt_pow (pInt_add (pInt_one p) (zz02 p)) m)
               (pInt_add (hL1c_int _ (by omega)) (hL1a_int _ (le_refl _))))
             (pInt_add (hL1c_int _ (le_refl _)) (hL1a_int _ (le_refl _))),
-          reduceRat_mul (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) m)
+          zz04 (pInt_pow (pInt_add (pInt_one p) (zz02 p)) m)
             (pInt_add (hL1c_int _ (by omega)) (hL1a_int _ (le_refl _))),
-          reduceRat_pow (pInt_add (pInt_one p) (pInt_neg_four p)),
-          reduceRat_add (pInt_one p) (pInt_neg_four p), reduceRat_one, reduceRat_neg_four,
-          reduceRat_add (hL1c_int _ (by omega)) (hL1a_int _ (le_refl _)),
-          reduceRat_add (hL1c_int _ (le_refl _)) (hL1a_int _ (le_refl _)),
+          zz07 (pInt_add (pInt_one p) (zz02 p)),
+          zz0h (pInt_one p) (zz02 p), zz0e, zz0j,
+          zz0h (hL1c_int _ (by omega)) (hL1a_int _ (le_refl _)),
+          zz0h (hL1c_int _ (le_refl _)) (hL1a_int _ (le_refl _)),
           hL1c_red _ (by omega), hL1a_red _ (le_refl _), hL1c_red _ (le_refl _)]
         rw [show (1 : ZMod p) + -4 = -3 by ring]
       rw [hnum_red]
@@ -5066,33 +5066,33 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
             (3 : ZMod p) ^ (n + 1) := by rw [hsq, one_mul]
     rw [ht1_red, ht2_red, ht3_red]
   rw [sum_congr rfl hm_red]
-  -- Now simplify using L1c n = H n (from sum_choose_div_k_eq_zero)!
+  -- Now simplify using L1c n = H n (from zz0u)!
   have hL1c_eq_Hn : L1c n = H n := by
-    have hid := congr_arg (reduceRat p) (sum_choose_mul_pow_div_k_Q n (-4))
-    rw [reduceRat_sum _ _ (fun k hk => pInt_div_nat (pInt_mul (pInt_natCast p _) (pInt_pow (pInt_neg_four p) k))
+    have hid := congr_arg (reduceRat p) (zz0d n (-4))
+    rw [zz0a _ _ (fun k hk => zz06 (pInt_mul (zz00 p _) (pInt_pow (zz02 p) k))
           (by rw [mem_Icc] at hk; intro h; have := Nat.le_of_dvd (by omega) h; omega)),
-        reduceRat_sum _ _ (fun j hj => pInt_div_nat (pInt_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) j) (pInt_one p))
+        zz0a _ _ (fun j hj => zz06 (pInt_sub (pInt_pow (pInt_add (pInt_one p) (zz02 p)) j) (pInt_one p))
           (by rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega))] at hid
     have hL_eq : ∑ k ∈ Icc 1 n, reduceRat p ((n.choose k : ℚ) * (-4 : ℚ) ^ k / (k : ℚ)) = 0 := by
       have ht : ∀ k ∈ Icc 1 n, reduceRat p ((n.choose k : ℚ) * (-4 : ℚ) ^ k / (k : ℚ)) =
           ((2 * k).choose k : ZMod p) / (k : ZMod p) := by
         intro k hk
         have hnd : ¬ (p ∣ k) := by rw [mem_Icc] at hk; intro h; have := Nat.le_of_dvd (by omega) h; omega
-        rw [reduceRat_div_nat (pInt_mul (pInt_natCast p _) (pInt_pow (pInt_neg_four p) k)) hnd,
-          reduceRat_mul (pInt_natCast p _) (pInt_pow (pInt_neg_four p) k),
-          reduceRat_natCast, reduceRat_pow (pInt_neg_four p), reduceRat_neg_four,
-          mul_comm (n.choose k : ZMod p), ← choose_two_mul_eq_zmod (by omega) k (mem_Icc.mp hk).2]
+        rw [zz05 (pInt_mul (zz00 p _) (pInt_pow (zz02 p) k)) hnd,
+          zz04 (zz00 p _) (pInt_pow (zz02 p) k),
+          zz03, zz07 (zz02 p), zz0j,
+          mul_comm (n.choose k : ZMod p), ← zz0f (by omega) k (mem_Icc.mp hk).2]
       rw [sum_congr rfl ht]
-      exact sum_choose_div_k_eq_zero hp3
+      exact zz0u hp3
     have hR_eq : ∑ j ∈ Icc 1 n, reduceRat p (((1 + (-4 : ℚ)) ^ j - 1) / (j : ℚ)) = L1c n - H n := by
       dsimp only [L1c, H]
       rw [← sum_sub_distrib]
       apply sum_congr rfl; intro j hj
       have hnd : ¬ (p ∣ j) := by rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega
-      rw [reduceRat_div_nat (pInt_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) j) (pInt_one p)) hnd,
-        reduceRat_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) j) (pInt_one p),
-        reduceRat_pow (pInt_add (pInt_one p) (pInt_neg_four p)),
-        reduceRat_add (pInt_one p) (pInt_neg_four p), reduceRat_one, reduceRat_neg_four]
+      rw [zz05 (pInt_sub (pInt_pow (pInt_add (pInt_one p) (zz02 p)) j) (pInt_one p)) hnd,
+        zz0v (pInt_pow (pInt_add (pInt_one p) (zz02 p)) j) (pInt_one p),
+        zz07 (pInt_add (pInt_one p) (zz02 p)),
+        zz0h (pInt_one p) (zz02 p), zz0e, zz0j]
       rw [show (1 : ZMod p) + -4 = -3 by ring, sub_div, one_div]
     rw [hL_eq, hR_eq] at hid
     exact (sub_eq_zero.mp hid.symm)
@@ -5152,9 +5152,9 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
             a ^ k / ((m : ZMod p) * ((k - m : ℕ) : ZMod p)) =
               (a ^ k / (k : ZMod p)) * ((m : ZMod p)⁻¹ + ((k - m : ℕ) : ZMod p)⁻¹) := by
           intro m hm; rw [mem_Icc] at hm
-          have hm0 : (m : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
-          have hkm0 : ((k - m : ℕ) : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
-          have hk0 : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+          have hm0 : (m : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
+          have hkm0 : ((k - m : ℕ) : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
+          have hk0 : (k : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
           have hadd : (m : ZMod p) + ((k - m : ℕ) : ZMod p) = (k : ZMod p) := by
             have h := congr_arg (Nat.cast (R := ZMod p)) (show m + (k - m) = k by omega)
             push_cast at h; exact h
@@ -5207,7 +5207,7 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
           have hHN : H (N' + 1) = H N' + ((N' + 1 : ℕ) : ZMod p)⁻¹ := by
             dsimp only [H]; rw [Finset.sum_Icc_succ_top (by omega)]
           rw [hHN, Nat.add_sub_cancel, div_eq_mul_inv, ← inv_pow]; ring
-    rw [h2H (n + 1), Finset.sum_Icc_succ_top (by omega), sum_Icc_half_inv_sq_eq_zero hp3, zero_add,
+    rw [h2H (n + 1), Finset.sum_Icc_succ_top (by omega), zz0w hp3, zero_add,
       hH_succ, ← inv_pow, div_eq_mul_inv]
     ring
   -- Piece C: sum_{m=1}^n (-3)^m/m * L1c(n+1-m) = 2 * sum_{k=2}^{n+1} (-3)^k * H(k-1) / k
@@ -5227,9 +5227,9 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
           (-3 : ZMod p) ^ k / ((m : ZMod p) * ((k - m : ℕ) : ZMod p)) =
             ((-3 : ZMod p) ^ k / (k : ZMod p)) * ((m : ZMod p)⁻¹ + ((k - m : ℕ) : ZMod p)⁻¹) := by
         intro m hm; rw [mem_Icc] at hm
-        have hm0 : (m : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
-        have hkm0 : ((k - m : ℕ) : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
-        have hk0 : (k : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+        have hm0 : (m : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
+        have hkm0 : ((k - m : ℕ) : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
+        have hk0 : (k : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
         have hadd : (m : ZMod p) + ((k - m : ℕ) : ZMod p) = (k : ZMod p) := by
           have h := congr_arg (Nat.cast (R := ZMod p)) (show m + (k - m) = k by omega)
           push_cast at h; exact h
@@ -5274,18 +5274,18 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
   have hEuler : 2 * (∑ k ∈ Icc 2 n, (-3 : ZMod p) ^ k * H (k - 1) / (k : ZMod p)) - (H n) ^ 2 =
       -2 * ∑ k ∈ Icc 1 n, ((2 * k).choose k : ZMod p) / ((k : ZMod p) ^ 2) := by
     have hid := congr_arg (reduceRat p) (sum_choose_div_k_sq_eq_double_Q n (-4))
-    rw [reduceRat_sum _ _ (fun k hk => by
+    rw [zz0a _ _ (fun k hk => by
           rw [mem_Icc] at hk
           have : (k : ℚ) ^ 2 = ((k * k : ℕ) : ℚ) := by push_cast; ring
           rw [this]
-          exact pInt_div_nat (pInt_mul (pInt_natCast p _) (pInt_pow (pInt_neg_four p) k))
+          exact zz06 (pInt_mul (zz00 p _) (pInt_pow (zz02 p) k))
             (fun h => by
               rcases (Fact.out : p.Prime).dvd_mul.mp h with h1 | h1 <;>
               · have := Nat.le_of_dvd (by omega) h1; omega)),
-        reduceRat_sum _ _ (fun j hj => pInt_mul (pInt_div_nat (pInt_one p) (by
+        zz0a _ _ (fun j hj => pInt_mul (zz06 (pInt_one p) (by
           rw [mem_Icc] at hj; intro h; have := Nat.le_of_dvd (by omega) h; omega))
-          (pInt_sum _ _ (fun r hr => pInt_div_nat
-            (pInt_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) r) (pInt_one p))
+          (pInt_sum _ _ (fun r hr => zz06
+            (pInt_sub (pInt_pow (pInt_add (pInt_one p) (zz02 p)) r) (pInt_one p))
             (by rw [mem_Icc] at hj hr; intro h; have := Nat.le_of_dvd (by omega) h; omega))))] at hid
     have hL_eq : ∑ k ∈ Icc 1 n, reduceRat p ((n.choose k : ℚ) * (-4 : ℚ) ^ k / (k : ℚ) ^ 2) =
         ∑ k ∈ Icc 1 n, ((2 * k).choose k : ZMod p) / ((k : ZMod p) ^ 2) := by
@@ -5295,10 +5295,10 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       have hnd : ¬ (p ∣ k * k) := fun h => by
         rcases (Fact.out : p.Prime).dvd_mul.mp h with h1 | h1 <;>
         · have := Nat.le_of_dvd (by omega) h1; omega
-      rw [hkk, reduceRat_div_nat (pInt_mul (pInt_natCast p _) (pInt_pow (pInt_neg_four p) k)) hnd,
-        reduceRat_mul (pInt_natCast p _) (pInt_pow (pInt_neg_four p) k),
-        reduceRat_natCast, reduceRat_pow (pInt_neg_four p), reduceRat_neg_four,
-        mul_comm (n.choose k : ZMod p), ← choose_two_mul_eq_zmod (by omega) k hk.2]
+      rw [hkk, zz05 (pInt_mul (zz00 p _) (pInt_pow (zz02 p) k)) hnd,
+        zz04 (zz00 p _) (pInt_pow (zz02 p) k),
+        zz03, zz07 (zz02 p), zz0j,
+        mul_comm (n.choose k : ZMod p), ← zz0f (by omega) k hk.2]
       push_cast; rw [sq]
     have hR_eq : ∑ j ∈ Icc 1 n, reduceRat p ((1 / (j : ℚ)) * ∑ r ∈ Icc 1 j, ((1 + (-4 : ℚ)) ^ r - 1) / (r : ℚ)) =
         ∑ j ∈ Icc 1 n, (j : ZMod p)⁻¹ * ∑ r ∈ Icc 1 j, ((-3 : ZMod p) ^ r - 1) / (r : ZMod p) := by
@@ -5306,21 +5306,21 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
       rw [mem_Icc] at hj
       have hj_nd : ¬ (p ∣ j) := by intro h; have := Nat.le_of_dvd (by omega) h; omega
       have hinner_int : pInt p (∑ r ∈ Icc 1 j, ((1 + (-4 : ℚ)) ^ r - 1) / (r : ℚ)) :=
-        pInt_sum _ _ (fun r hr => pInt_div_nat
-          (pInt_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) r) (pInt_one p))
+        pInt_sum _ _ (fun r hr => zz06
+          (pInt_sub (pInt_pow (pInt_add (pInt_one p) (zz02 p)) r) (pInt_one p))
           (by rw [mem_Icc] at hr; intro h; have := Nat.le_of_dvd (by omega) h; omega))
-      rw [reduceRat_mul (pInt_div_nat (pInt_one p) hj_nd) hinner_int,
-        reduceRat_div_nat (pInt_one p) hj_nd, reduceRat_one, one_div,
-        reduceRat_sum _ _ (fun r hr => pInt_div_nat
-          (pInt_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) r) (pInt_one p))
+      rw [zz04 (zz06 (pInt_one p) hj_nd) hinner_int,
+        zz05 (pInt_one p) hj_nd, zz0e, one_div,
+        zz0a _ _ (fun r hr => zz06
+          (pInt_sub (pInt_pow (pInt_add (pInt_one p) (zz02 p)) r) (pInt_one p))
           (by rw [mem_Icc] at hr; intro h; have := Nat.le_of_dvd (by omega) h; omega))]
       congr 1; apply sum_congr rfl; intro r hr
       rw [mem_Icc] at hr
       have hr_nd : ¬ (p ∣ r) := by intro h; have := Nat.le_of_dvd (by omega) h; omega
-      rw [reduceRat_div_nat (pInt_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) r) (pInt_one p)) hr_nd,
-        reduceRat_sub (pInt_pow (pInt_add (pInt_one p) (pInt_neg_four p)) r) (pInt_one p),
-        reduceRat_pow (pInt_add (pInt_one p) (pInt_neg_four p)),
-        reduceRat_add (pInt_one p) (pInt_neg_four p), reduceRat_one, reduceRat_neg_four]
+      rw [zz05 (pInt_sub (pInt_pow (pInt_add (pInt_one p) (zz02 p)) r) (pInt_one p)) hr_nd,
+        zz0v (pInt_pow (pInt_add (pInt_one p) (zz02 p)) r) (pInt_one p),
+        zz07 (pInt_add (pInt_one p) (zz02 p)),
+        zz0h (pInt_one p) (zz02 p), zz0e, zz0j]
       rw [show (1 : ZMod p) + -4 = -3 by ring]
     rw [hL_eq, hR_eq] at hid
     -- Swap sums in hid: sum_{1 <= r <= j <= n} ((-3)^r - 1)/(r*j) = sum_{r=1}^n ((-3)^r - 1)/r * (H n - H(r-1))
@@ -5374,7 +5374,7 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
           have hHN : H (N' + 1) = H N' + ((N' + 1 : ℕ) : ZMod p)⁻¹ := by
             dsimp only [H]; rw [Finset.sum_Icc_succ_top (by omega)]
           rw [hHN, Nat.add_sub_cancel, div_eq_mul_inv, ← inv_pow]; ring
-      rw [hstep n, sum_Icc_half_inv_sq_eq_zero hp3, sub_zero]
+      rw [hstep n, zz0w hp3, sub_zero]
     rw [hsum_drop1] at hid
     linear_combination 2 * hid + h2H
   -- Final assembly!
@@ -5386,7 +5386,7 @@ lemma part2 {p : ℕ} [Fact p.Prime] (hp3 : 3 < p) :
         (-3 : ZMod p) ^ (n + 1) =
       (2 * (∑ k ∈ Icc 2 n, (-3 : ZMod p) ^ k * H (k - 1) / (k : ZMod p)) - (H n) ^ 2) /
         (-3 : ZMod p) ^ (n + 1) := by
-    have hn1_ne : ((n + 1 : ℕ) : ZMod p) ≠ 0 := natCast_ne_zero_of_pos_lt (by omega) (by omega)
+    have hn1_ne : ((n + 1 : ℕ) : ZMod p) ≠ 0 := zz01 (by omega) (by omega)
     field_simp [hc3_ne, hn1_ne]; ring
   rw [hclean, hEuler, sum_choose_div_k_sq_eq_H2_third hp3, bernoulli_eval_one_third_eq hp3]
   rw [pow_succ, neg_three_pow_half hp3]

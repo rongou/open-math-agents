@@ -1,167 +1,157 @@
 import OMAStatements.S_oeis_a225855
 import Mathlib
 
-open Polynomial
+open Finset
 
-namespace OMA.W232
+namespace OMA.P225855
 
-lemma dsum_double (m : ℕ) : (Nat.digits 2 (2*m)).sum = (Nat.digits 2 m).sum := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp
-  · rw [Nat.digits_def' (by norm_num) (by omega)]
-    simp [Nat.mul_mod_right]
+private def weight (m : ℕ) : ℤ := (-1) ^ (Nat.digits 2 m).sum
 
-lemma dsum_double_add_one (m : ℕ) : (Nat.digits 2 (2*m+1)).sum = (Nat.digits 2 m).sum + 1 := by
-  rw [Nat.digits_def' (by norm_num) (by omega)]
-  have h1 : (2*m+1) % 2 = 1 := by omega
-  have h2 : (2*m+1) / 2 = m := by omega
-  rw [h1, h2, List.sum_cons]; ring
+private lemma weight_shift (i m : ℕ) : weight (2 ^ i * m) = weight m := by
+  by_cases hm : m = 0
+  · simp [hm]
+  · simp [weight, Nat.digits_base_pow_mul (by decide : 1 < 2) (Nat.pos_of_ne_zero hm)]
 
-lemma sum_range_two_mul {M : Type*} [AddCommMonoid M] (f : ℕ → M) (j : ℕ) :
-    ∑ m ∈ Finset.range (2*j), f m = ∑ m ∈ Finset.range j, (f (2*m) + f (2*m+1)) := by
-  induction j with
+private lemma weight_high_bit {l m : ℕ} (hm : m < 2 ^ l) :
+    weight (2 ^ l + m) = -weight m := by
+  have hlen := (Nat.digits_length_le_iff (by decide : 1 < 2) m).2 hm
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hlen
+  have h := Nat.digits_append_zeroes_append_digits
+    (b := 2) (k := k) (m := 1) (n := m) (by decide) (by decide)
+  rw [← hk, mul_one, add_comm m] at h
+  rw [weight, ← h]
+  simp [weight, pow_succ]
+
+/-- Adding a leading binary digit multiplies the generating sum by \(1-x^{2^l}\). -/
+private lemma binary_sum_dvd {R : Type*} [CommRing R] (x : R) (l : ℕ) :
+    (x - 1) ^ l ∣ ∑ m ∈ range (2 ^ l), weight m • x ^ m := by
+  induction l with
   | zero => simp
-  | succ j ih =>
-    rw [show 2*(j+1) = 2*j+1+1 by ring, Finset.sum_range_succ, Finset.sum_range_succ, ih,
-      Finset.sum_range_succ]
-    abel
+  | succ l ih =>
+    rw [pow_succ, show (2 : ℕ) ^ (l + 1) = 2 ^ l + 2 ^ l by ring, sum_range_add]
+    have h : (∑ m ∈ range (2 ^ l), weight (2 ^ l + m) • x ^ (2 ^ l + m)) =
+        -(∑ m ∈ range (2 ^ l), weight m • x ^ m) * x ^ (2 ^ l) := by
+      rw [neg_mul, sum_mul, ← sum_neg_distrib]
+      apply sum_congr rfl
+      intro m hm
+      rw [weight_high_bit (mem_range.mp hm), neg_smul, pow_add, mul_comm (x ^ (2 ^ l)),
+        smul_mul_assoc]
+    rw [h, show ∀ y : R, y + -y * x ^ (2 ^ l) = y * (1 - x ^ (2 ^ l)) by
+      intro y
+      ring]
+    have hd : x - 1 ∣ 1 - x ^ (2 ^ l) := by
+      rw [← neg_sub (x ^ (2 ^ l)) 1, dvd_neg]
+      simpa only [one_pow] using sub_dvd_pow_sub_pow x 1 (2 ^ l)
+    exact mul_dvd_mul ih hd
 
-lemma R_eq (k : ℕ) : ∀ Z : ℤ[X], ∑ m ∈ Finset.range (2^k), C ((-1:ℤ)^(Nat.digits 2 m).sum) * Z^m
-    = ∏ j ∈ Finset.range k, (1 - Z^(2^j)) := by
-  induction k with
-  | zero => intro Z; simp
-  | succ k ih =>
-    intro Z
-    rw [pow_succ, mul_comm, sum_range_two_mul, Finset.prod_range_succ']
-    have e := ih (Z^2)
-    calc _ = (∑ m ∈ Finset.range (2^k), C ((-1:ℤ)^(Nat.digits 2 m).sum) * (Z^2)^m) * (1 - Z) := by
-          rw [Finset.sum_mul]
-          refine Finset.sum_congr rfl (fun m _ => ?_)
-          rw [dsum_double, dsum_double_add_one, pow_succ, map_mul]
-          simp only [map_neg, map_one]
-          ring
-      _ = _ := by
-          rw [e]
-          simp only [pow_zero, pow_one]
-          congr 1
-          refine Finset.prod_congr rfl (fun j _ => ?_)
-          rw [← pow_mul, pow_succ, mul_comm]
-
-noncomputable def L (d : ℕ) : ℤ[X] →ₗ[ℤ] ℤ :=
-  Polynomial.lsum (fun e => if d ∣ e then LinearMap.id else 0)
-
-lemma L_monomial (d e : ℕ) (c : ℤ) : L d (monomial e c) = if d ∣ e then c else 0 := by
-  simp only [L, Polynomial.lsum_apply]
-  rw [Polynomial.sum_monomial_index]
-  · split_ifs <;> simp
-  · split_ifs <;> simp
-
-lemma L_mul_sub (d : ℕ) (r : ℤ[X]) : L d ((X^d - 1) * r) = 0 := by
-  induction r using Polynomial.induction_on' with
-  | add p q hp hq => rw [mul_add, map_add, hp, hq, add_zero]
-  | monomial e c =>
-    rw [sub_mul, one_mul, X_pow_mul_monomial, map_sub, L_monomial, L_monomial]
-    by_cases h : d ∣ e
-    · rw [if_pos h, if_pos ((Nat.dvd_add_right h).2 (dvd_refl d))]; simp
-    · rw [if_neg h, if_neg (fun h' => h ((Nat.dvd_add_left (dvd_refl d)).1 h'))]; simp
-
-lemma key (p : ℕ) (hp : p.Prime) : ∃ h : ℤ[X], (1 - X)^p = (1 - X^p) + (p:ℤ[X]) * ((X - 1) * h) := by
-  have := Fact.mk hp
-  set f : ℤ[X] := (1 - X)^p - (1 - X^p) with hf
-  have hmap : f.map (Int.castRingHom (ZMod p)) = 0 := by
-    rw [hf, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_sub, Polynomial.map_sub,
-      Polynomial.map_pow, Polynomial.map_one, Polynomial.map_X, sub_pow_char, one_pow, sub_self]
-  have hdvd : C (p:ℤ) ∣ f := by
-    rw [Polynomial.C_dvd_iff_dvd_coeff]
-    intro i
-    have := congrArg (fun g => Polynomial.coeff g i) hmap
-    simp only [Polynomial.coeff_map, Polynomial.coeff_zero, eq_intCast] at this
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).1 this
-  obtain ⟨g, hg⟩ := hdvd
-  have hg1 : g.IsRoot 1 := by
-    have h0 : eval 1 f = 0 := by rw [hf]; simp [hp.ne_zero]
-    rw [hg, eval_mul, eval_C] at h0
-    rcases mul_eq_zero.1 h0 with h | h
-    · exact absurd h (by exact_mod_cast hp.ne_zero)
-    · exact h
-  have : X - C 1 ∣ g := Polynomial.dvd_iff_isRoot.2 hg1
-  obtain ⟨h, hh⟩ := this
-  refine ⟨h, ?_⟩
-  have e2 : (p:ℤ[X]) = C (p:ℤ) := by simp
-  rw [show (X - 1 : ℤ[X]) = X - C 1 by simp, ← hh, e2, ← hg, hf]
+/-- The nonconstant terms below degree \(p\) in the binomial expansion
+of \((1+(x-1))^p\) are multiples of \(p(x-1)\). -/
+private lemma prime_step {R : Type*} [CommRing R] {p : ℕ} (hp : p.Prime)
+    (x : R) (hx : x ^ p = 1) : (p : R) * (x - 1) ∣ (x - 1) ^ p := by
+  let t := x - 1
+  change (p : R) * t ∣ t ^ p
+  have h : (t + 1) ^ p = 1 := by simpa [t] using hx
+  obtain ⟨q, hq⟩ := Nat.exists_eq_succ_of_ne_zero hp.ne_zero
+  have hsplit : (t + 1) ^ p = (∑ j ∈ range q, t ^ (j + 1) * (p.choose (j + 1) : R))
+      + 1 + t ^ p := by
+    rw [add_pow, sum_range_succ]
+    simp only [one_pow, mul_one, Nat.choose_self, Nat.cast_one]
+    conv_lhs =>
+      arg 1
+      rw [show range p = range (q + 1) by rw [hq], sum_range_succ']
+    simp
+  have hz : t ^ p = -(∑ j ∈ range q, t ^ (j + 1) * (p.choose (j + 1) : R)) := by
+    rw [h] at hsplit
+    linear_combination -hsplit
+  rw [hz, dvd_neg]
+  apply Finset.dvd_sum
+  intro j hj
+  have hjp : j + 1 < p := by
+    have := mem_range.mp hj
+    omega
+  obtain ⟨c, hc⟩ := hp.dvd_choose_self (Nat.succ_ne_zero j) hjp
+  refine ⟨t ^ j * (c : R), ?_⟩
+  rw [hc, Nat.cast_mul, pow_succ]
   ring
 
-lemma key' (p : ℕ) (hp : p.Prime) (Y : ℤ[X]) :
-    ∃ h : ℤ[X], (1 - Y)^p = (1 - Y^p) + (p:ℤ[X]) * ((Y - 1) * h) := by
-  obtain ⟨h, hh⟩ := key p hp
-  refine ⟨aeval Y h, ?_⟩
-  have := congrArg (aeval Y) hh
-  simpa using this
-
-lemma fleck (p : ℕ) (hp : p.Prime) (Y : ℤ[X]) (k : ℕ) :
-    ∃ q r : ℤ[X], (1 - Y)^(1 + k*(p-1)) = (p:ℤ[X])^k * ((1 - Y) * q) + (Y^p - 1) * r := by
-  obtain ⟨h, hh⟩ := key' p hp Y
-  obtain ⟨p', rfl⟩ : ∃ p', p = p' + 1 := ⟨p - 1, by have := hp.pos; omega⟩
-  simp only [Nat.add_sub_cancel] at *
+private lemma repeated_prime_step {R : Type*} [CommRing R] {p : ℕ} (hp : p.Prime)
+    (x : R) (hx : x ^ p = 1) (k : ℕ) :
+    (p : R) ^ k * (x - 1) ∣ (x - 1) ^ (k * (p - 1) + 1) := by
+  let t := x - 1
+  change (p : R) ^ k * t ∣ t ^ (k * (p - 1) + 1)
+  obtain ⟨c, hc⟩ : (p : R) * t ∣ t ^ p := prime_step hp x hx
   induction k with
-  | zero => exact ⟨1, 0, by simp⟩
+  | zero => simp
   | succ k ih =>
-    obtain ⟨q, r, e⟩ := ih
-    refine ⟨-(q*h), r*(1-Y)^p' - (((p'+1:ℕ):ℤ[X]))^k*q, ?_⟩
-    rw [show 1 + (k+1)*p' = (1 + k*p') + p' by ring, pow_add, e]
-    linear_combination ((((p'+1:ℕ):ℤ[X]))^k*q) * hh
+    have he : (k + 1) * (p - 1) + 1 = p + k * (p - 1) := by
+      rw [Nat.add_mul, one_mul]
+      have := hp.pos
+      omega
+    rw [he, pow_add t p, hc]
+    calc
+      (p : R) ^ (k + 1) * t = (p : R) * ((p : R) ^ k * t) := by ring
+      _ ∣ ((p : R) * c) * t ^ (k * (p - 1) + 1) :=
+        mul_dvd_mul (dvd_mul_right _ _) ih
+      _ = ((p : R) * t * c) * t ^ (k * (p - 1)) := by rw [pow_succ]; ring
 
-lemma fleck' (p : ℕ) (hp : p.Prime) (Y : ℤ[X]) (t k : ℕ) (ht : 1 + k*(p-1) ≤ t) :
-    ∃ q r : ℤ[X], (1 - Y)^t = (p:ℤ[X])^k * q + (Y^p - 1) * r := by
-  obtain ⟨q, r, e⟩ := fleck p hp Y k
-  refine ⟨(1-Y)^(t - (1 + k*(p-1))) * ((1 - Y) * q), (1-Y)^(t - (1 + k*(p-1))) * r, ?_⟩
-  rw [show t = (t - (1 + k*(p-1))) + (1 + k*(p-1)) by omega, pow_add, e]
-  simp only [Nat.add_sub_cancel]
-  ring
+private lemma reduce_count {i p l : ℕ} (hl : i + l = 2 ^ i * p) :
+    OMA.S_oeis_a225855.a (2 ^ i * p) =
+      ∑ m ∈ (range (2 ^ l)).filter (fun m => p ∣ m), weight m := by
+  have hb : (2 : ℕ) ^ (2 ^ i * p) = 2 ^ i * 2 ^ l := by rw [← pow_add, hl]
+  have hi : 0 < (2 : ℕ) ^ i := by positivity
+  unfold OMA.S_oeis_a225855.a
+  rw [hb]
+  symm
+  refine sum_bij (fun m _ => 2 ^ i * m) ?_ ?_ ?_ ?_
+  · intro m hm
+    simp only [mem_filter, mem_range] at hm ⊢
+    exact ⟨(Nat.mul_lt_mul_left hi).2 hm.1, (Nat.mul_dvd_mul_iff_left hi).2 hm.2⟩
+  · intro m _ n _ he
+    exact Nat.eq_of_mul_eq_mul_left hi he
+  · intro b hb'
+    simp only [mem_filter, mem_range] at hb'
+    obtain ⟨m, hm⟩ := (dvd_mul_right (2 ^ i) p).trans hb'.2
+    refine ⟨m, ?_, hm.symm⟩
+    rw [hm] at hb'
+    exact mem_filter.mpr ⟨mem_range.mpr ((Nat.mul_lt_mul_left hi).1 hb'.1),
+      (Nat.mul_dvd_mul_iff_left hi).1 hb'.2⟩
+  · intro m _
+    exact (weight_shift i m).symm
 
-theorem aux (a : ℕ → ℤ)
-    (ha : ∀ n, a n = ∑ m ∈ (Finset.range (2 ^ n)).filter (fun m => n ∣ m), (-1 : ℤ) ^ (Nat.digits 2 m).sum) :
-    ∀ i p : ℕ, 0 < i → p.Prime → (p : ℤ) ^ (2 ^ i) ∣ a (2 ^ i * p) := by
-  intro i p hi hp
-  set n := 2^i * p with hn
-  have hLa : a n = L n (∏ j ∈ Finset.range n, (1 - X^(2^j))) := by
-    rw [ha, ← R_eq, map_sum, Finset.sum_filter]
-    refine Finset.sum_congr rfl (fun m _ => ?_)
-    rw [Polynomial.C_mul_X_pow_eq_monomial, L_monomial]
-  set Y : ℤ[X] := X^(2^i) with hY
-  have hin : i ≤ n := by
-    have := Nat.lt_two_pow_self (n := i)
-    have : 2^i ≤ n := Nat.le_mul_of_pos_right _ hp.pos
-    omega
-  have hdiv : (1 - Y)^(n - i) ∣ ∏ j ∈ Finset.range n, (1 - X^(2^j)) := by
-    rw [← Finset.prod_range_mul_prod_Ico _ hin]
-    apply Dvd.dvd.mul_left
-    have : (1 - Y)^(n - i) = ∏ j ∈ Finset.Ico i n, (1 - Y) := by
-      rw [Finset.prod_const, Nat.card_Ico]
-    rw [this]
-    apply Finset.prod_dvd_prod_of_dvd
-    intro j hj
-    rw [Finset.mem_Ico] at hj
-    have : X^(2^j) = Y^(2^(j-i)) := by
-      rw [hY, ← pow_mul, ← pow_add, Nat.add_sub_cancel' hj.1]
-    rw [this]
-    have := sub_dvd_pow_sub_pow (1:ℤ[X]) Y (2^(j-i))
-    rwa [one_pow] at this
-  obtain ⟨g, hg⟩ := hdiv
-  have ht : 1 + 2^i*(p-1) ≤ n - i := by
-    have h1 := Nat.lt_two_pow_self (n := i)
-    obtain ⟨p', rfl⟩ : ∃ p', p = p' + 1 := ⟨p - 1, by have := hp.pos; omega⟩
-    rw [hn, Nat.add_sub_cancel, mul_add, mul_one]
-    omega
-  obtain ⟨q, r, e⟩ := fleck' p hp Y (n - i) (2^i) ht
-  have hYp : Y^p = X^n := by rw [hY, ← pow_mul]
-  rw [hLa, hg, e, hYp, add_mul, map_add, mul_assoc (X^n - 1), L_mul_sub, add_zero]
-  have : (p:ℤ[X])^(2^i) * q * g = ((p:ℤ)^(2^i)) • (q * g) := by
-    rw [Polynomial.smul_eq_C_mul]; simp [mul_assoc]
-  rw [this, LinearMap.map_smul, smul_eq_mul]
-  exact Dvd.intro _ rfl
+/-- The coefficient of the identity in the cyclic group algebra counts the
+signed multiples of \(p\). -/
+private lemma count_dvd {p : ℕ} (hp : p.Prime) {k l : ℕ}
+    (hl : k * (p - 1) + 1 ≤ l) :
+    (p : ℤ) ^ k ∣ ∑ m ∈ (range (2 ^ l)).filter (fun m => p ∣ m), weight m := by
+  let x : AddMonoidAlgebra ℤ (ZMod p) := AddMonoidAlgebra.single 1 1
+  have hxpow (m : ℕ) : x ^ m = AddMonoidAlgebra.single (m : ZMod p) 1 := by
+    simp [x, AddMonoidAlgebra.single_pow, nsmul_eq_mul]
+  have hx : x ^ p = 1 := by
+    rw [hxpow, (ZMod.natCast_eq_zero_iff p p).2 (dvd_refl p), AddMonoidAlgebra.one_def]
+  have hd : (p : AddMonoidAlgebra ℤ (ZMod p)) ^ k ∣
+      ∑ m ∈ range (2 ^ l), weight m • x ^ m :=
+    (dvd_mul_right _ _).trans <| (repeated_prime_step hp x hx k).trans <|
+      (pow_dvd_pow _ hl).trans (binary_sum_dvd x l)
+  obtain ⟨f, hf⟩ := hd
+  refine ⟨f.coeff 0, ?_⟩
+  have he := congrArg (fun g : AddMonoidAlgebra ℤ (ZMod p) => g.coeff 0) hf
+  simpa only [hxpow, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+    AddMonoidAlgebra.coeff_smul_apply, AddMonoidAlgebra.coeff_single, Finsupp.single_apply,
+    ZMod.natCast_eq_zero_iff, zsmul_eq_mul (α := ℤ), Int.cast_id, mul_ite, mul_one, mul_zero,
+    AddMonoidAlgebra.natCast_def, AddMonoidAlgebra.single_pow, nsmul_zero,
+    AddMonoidAlgebra.coeff_single_zero_mul, sum_filter] using he
 
-end OMA.W232
+private theorem solve : type_of% @OMA.S_oeis_a225855.main := by
+  intro i p _ hp
+  have hi : i < 2 ^ i := Nat.lt_pow_self (by decide : 1 < 2)
+  have he : 2 ^ i * (p - 1) + 2 ^ i = 2 ^ i * p := by
+    calc
+      2 ^ i * (p - 1) + 2 ^ i = 2 ^ i * (p - 1 + 1) := by rw [Nat.mul_add, mul_one]
+      _ = 2 ^ i * p := by rw [Nat.sub_add_cancel hp.one_le]
+  have hil : i ≤ 2 ^ i * p := by omega
+  rw [reduce_count (Nat.add_sub_of_le hil)]
+  exact count_dvd hp (by omega)
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a225855.main :=
-  OMA.W232.aux OMA.S_oeis_a225855.a (fun _ => rfl)
+end OMA.P225855
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a225855.main := OMA.P225855.solve

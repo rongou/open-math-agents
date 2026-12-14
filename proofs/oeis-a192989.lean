@@ -7,7 +7,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192989.main := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have h : derivative ℚ egf = (3 + 6*X + 3*X^2) * egf := by
     rw [egf, derivative_subst (HasSubst.of_constantCoeff_zero' (by simp)), derivative_exp]
-    simp [Derivation.leibniz, pow_succ]
+    simp
     ring
   simp only [← map_ofNat (C (R := ℚ))] at h
   have c := congrArg (coeff (k+2)) h

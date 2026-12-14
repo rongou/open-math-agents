@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a000918
 
--- First proof: @oh-meh. Statement: @rabdelaal.
+-- Statement by @rabdelaal. First proof by @oh-meh (PR 20112).
+-- The valuation argument follows @vavo's version (commit 8a1aaebd5c).
 open Nat
 
 private theorem val (m : ℕ) : (catalan m).factorization 2 + 1 = (digits 2 (m+1)).sum := by
@@ -18,39 +19,31 @@ private theorem val (m : ℕ) : (catalan m).factorization 2 + 1 = (digits 2 (m+1
   simp only [Nat.reduceSub, one_mul] at h
   omega
 
--- A bit list of weight s represents at least 2^s-1, even with leading zeros.
-private theorem minBits (L : List ℕ) (h : ∀ d ∈ L, d < 2) : 2^L.sum ≤ ofDigits 2 L + 1 := by
-  induction L with
-  | nil => simp
-  | cons d L ih =>
-    have hb := h d (by simp)
-    have ht := ih (fun x hx => h x (by simp [hx]))
-    rcases (show d=0 ∨ d=1 by omega) with rfl | rfl <;>
-      simp [ofDigits_cons, pow_add] <;> omega
-
-private theorem witness (n : ℕ) : (digits 2 (2^n-1)).sum = n := by
-  have e : ofDigits 2 (List.replicate n 1) + 1 = 2^n := by
-    induction n with
-    | zero => simp
-    | succ n ih => simp [List.replicate_succ, ofDigits_cons, pow_succ]; omega
-  have h := sum_digits_ofDigits_eq_sum (by decide : 1 < 2)
-    (L := List.replicate n 1) (l := n) (by simp)
-  rw [show ofDigits 2 (List.replicate n 1) = 2^n-1 by omega] at h
-  simpa using h
+-- An n-bit word has weight at most n, with equality precisely for all ones.
+private lemma maxWeight (n m : ℕ) (h : m < 2^n) :
+    (digits 2 m).sum ≤ n ∧ ((digits 2 m).sum = n ↔ m+1 = 2^n) := by
+  induction n generalizing m with
+  | zero => simp [show m = 0 by simpa using h]
+  | succ n ih =>
+    rw [pow_succ] at h ⊢
+    rcases m with _ | m
+    · simp only [digits_zero, List.sum_nil]; omega
+    rw [digits_eq_cons_digits_div (by decide) (by omega), List.sum_cons]
+    have := ih ((m+1)/2) (by omega)
+    omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a000918.main := by
   intro n hn
-  have hp : 2 ≤ 2^n := by simpa using Nat.pow_le_pow_right (by decide : 0 < 2) hn
+  have hp : 2 ≤ 2^n := Nat.pow_le_pow_right (by decide : 0 < 2) hn
   symm
   apply IsLeast.csInf_eq
   constructor
-  · have h := val (2^n-2)
-    rw [show 2^n-2+1=2^n-1 by omega, witness] at h
+  · have := maxWeight n (2^n-2+1) (by omega)
+    have := val (2^n-2)
     exact show (catalan (2^n-2)).factorization 2 = n-1 by omega
   · intro m hm
-    have h := val m
     change (catalan m).factorization 2 = n-1 at hm
-    have s : (digits 2 (m+1)).sum = n := by omega
-    have b := minBits (digits 2 (m+1)) (fun _ => digits_lt_base (by decide))
-    rw [s, ofDigits_digits] at b
+    by_contra! h
+    have := maxWeight n (m+1) (by omega)
+    have := val m
     omega

@@ -5,11 +5,10 @@ open OMA.S_mo_93231
 
 theorem OMA.solution : type_of% @OMA.S_mo_93231.main := by
   refine ⟨?_, ?_, ?_⟩
-  · intro a b G H _ _ label
+  · intro a b G H _ _ l
     constructor
     · simp
-    · unfold Feasible
-      simp [List.all_eq_true, Finset.mem_toList, Bool.or_eq_true, Bool.not_eq_true', Prod.forall]
+    · simp [Feasible, List.all_eq_true, Finset.mem_toList, Bool.or_eq_true, Prod.forall]
       constructor <;> rintro ⟨f, hf⟩ <;> refine ⟨f, ?_⟩
       · intro i j
         constructor <;> tauto
@@ -18,15 +17,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_93231.main := by
     simp [Feasible, SimpleGraph.top_adj]
   · intro a H
     constructor
-    · rintro ⟨f, he, hl⟩
-      have hi : Function.Injective f := fun _ _ h => Fin.ext (hl _ _ h)
-      let e := Equiv.ofBijective f ⟨hi, Finite.injective_iff_surjective.mp hi⟩
-      refine ⟨e, ?_⟩
+    · rintro ⟨f, g, l⟩
+      have h : Function.Injective f := fun _ _ h => Fin.ext (l _ _ h)
+      refine ⟨Equiv.ofBijective f ⟨h, Finite.injective_iff_surjective.mp h⟩, ?_⟩
       intro i j h
-      exact he i j (SimpleGraph.pathGraph_adj.mpr (Or.inl h))
-    · rintro ⟨e, he⟩
-      refine ⟨e, ?_, fun i j h => congrArg Fin.val (e.injective h)⟩
+      exact g i j (by simp [SimpleGraph.pathGraph_adj, h])
+    · rintro ⟨e, g⟩
+      refine ⟨e, ?_, fun _ _ h => congrArg Fin.val (e.injective h)⟩
       intro i j h
       rcases SimpleGraph.pathGraph_adj.mp h with h | h
-      · exact he i j h
-      · exact (he j i h).symm
+      · exact g i j h
+      · exact (g j i h).symm
+

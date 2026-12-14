@@ -23,12 +23,12 @@ OEIS conjecture:
 namespace OMA.S_oeis_a395156
 
 /-- OEIS A003056(`j`): largest `c` with `c * (c + 1) <= 2 * j`. -/
-def srsRowLen (j : ℕ) : ℕ :=
+def q0 (j : ℕ) : ℕ :=
   (Nat.sqrt (8 * j + 1) - 1) / 2
 
-/-- OEIS A235791(`j`, `k`) = `ceil((j + 1) / k - (k + 1) / 2)` for `1 <= k <= srsRowLen j`,
+/-- OEIS A235791(`j`, `k`) = `ceil((j + 1) / k - (k + 1) / 2)` for `1 <= k <= q0 j`,
 and `0` otherwise. -/
-def srsLegTail (j k : ℕ) : ℕ :=
+def q1 (j k : ℕ) : ℕ :=
   if 1 ≤ k ∧ k * (k + 1) ≤ 2 * j then
     (2 * (j + 1) - k * (k + 1) + 2 * k - 1) / (2 * k)
   else
@@ -36,68 +36,68 @@ def srsLegTail (j k : ℕ) : ℕ :=
 
 /-- OEIS A237048(`j`, `i`): `1` if `i` is odd and `i | j`, or `i` is even and `i | (j - i / 2)`;
 otherwise `0`. -/
-def a237048 (j i : ℕ) : ℤ :=
+def q2 (j i : ℕ) : ℤ :=
   if i % 2 = 1 then
     if i ∣ j then 1 else 0
   else
     if i ∣ (j - i / 2) then 1 else 0
 
 /-- OEIS A249223(`j`, `k`): width of the `k`-th leg of `SRS(j)`. -/
-def srsLegWidth (j k : ℕ) : ℤ :=
-  ∑ i ∈ Finset.Icc 1 k, (if i % 2 = 1 then a237048 j i else -a237048 j i)
+def q3 (j k : ℕ) : ℤ :=
+  ∑ i ∈ Finset.Icc 1 k, (if i % 2 = 1 then q2 j i else -q2 j i)
 
 /-- The left half (length `j`) of the full width list of `SRS(j)` (OEIS A249351),
-repeating each leg width `srsLegWidth j k` by its leg length `srsLegTail j k - srsLegTail j (k + 1)`. -/
-def srsWidthsHalf (j : ℕ) : List ℤ :=
-  ((List.range (srsRowLen j)).map fun idx =>
+repeating each leg width `q3 j k` by its leg length `q1 j k - q1 j (k + 1)`. -/
+def q4 (j : ℕ) : List ℤ :=
+  ((List.range (q0 j)).map fun idx =>
     let k := idx + 1
-    List.replicate (srsLegTail j k - srsLegTail j (k + 1)) (srsLegWidth j k)).flatten
+    List.replicate (q1 j k - q1 j (k + 1)) (q3 j k)).flatten
 
 /-- The full palindromic width list (length `2 * j - 1`) of `SRS(j)` (OEIS A249351). -/
-def srsWidthsFull (j : ℕ) : List ℤ :=
-  let h := srsWidthsHalf j
+def q5 (j : ℕ) : List ℤ :=
+  let h := q4 j
   h ++ h.reverse.tail
 
 /-- Count the number of maximal contiguous runs of strictly positive entries in a list. -/
-def countPosRunsAux (inRun : Bool) : List ℤ → ℕ
+def q6 (inRun : Bool) : List ℤ → ℕ
   | [] => 0
   | x :: xs =>
       if 0 < x then
-        (if inRun then 0 else 1) + countPosRunsAux true xs
+        (if inRun then 0 else 1) + q6 true xs
       else
-        countPosRunsAux false xs
+        q6 false xs
 
 /-- Number of parts in the symmetric representation of `sigma(j)` (OEIS A237271). -/
-def srsNumParts (j : ℕ) : ℕ :=
-  countPosRunsAux false (srsWidthsFull j)
+def q7 (j : ℕ) : ℕ :=
+  q6 false (q5 j)
 
 /-- Two parts of `SRS(j)` meet at the center of the Dyck paths iff the center width
 (at index `j - 1`) is `0` and its immediate neighbor (at index `j - 2`) is positive. -/
-def srsPartsMeetCenter (j : ℕ) : Prop :=
-  2 ≤ j ∧ (srsWidthsFull j)[j - 1]? = some 0 ∧
-    ∃ w : ℤ, (srsWidthsFull j)[j - 2]? = some w ∧ 0 < w
+def q8 (j : ℕ) : Prop :=
+  2 ≤ j ∧ (q5 j)[j - 1]? = some 0 ∧
+    ∃ w : ℤ, (q5 j)[j - 2]? = some w ∧ 0 < w
 
 /-- Sorted list of positive divisors of `j`. -/
-def sortedDivisors (j : ℕ) : List ℕ :=
+def q9 (j : ℕ) : List ℕ :=
   (List.range (j + 1)).filter fun d => 1 ≤ d ∧ d ∣ j
 
 /-- Number of maximal 2-dense sublists of the sorted divisors of `j` (OEIS A174973):
 `1` plus the number of consecutive divisor pairs `(d_i, d_{i+1})` with `d_{i+1} > 2 * d_i`. -/
-def countDenseGaps : List ℕ → ℕ
+def q10 : List ℕ → ℕ
   | [] => 0
   | [_] => 0
-  | a :: b :: rest => (if 2 * a < b then 1 else 0) + countDenseGaps (b :: rest)
+  | a :: b :: rest => (if 2 * a < b then 1 else 0) + q10 (b :: rest)
 
-def numTwoDenseSublists (j : ℕ) : ℕ :=
-  if j = 0 then 0 else 1 + countDenseGaps (sortedDivisors j)
+def q11 (j : ℕ) : ℕ :=
+  if j = 0 then 0 else 1 + q10 (q9 j)
 
 /-- OEIS A033676(`j`): largest divisor of `j` not exceeding `sqrt(j)`. -/
-def a033676 (j : ℕ) : ℕ :=
-  ((sortedDivisors j).filter fun d => d * d ≤ j).getLastD 0
+def q12 (j : ℕ) : ℕ :=
+  ((q9 j).filter fun d => d * d ≤ j).getLastD 0
 
-/-- OEIS A033677(`j`): smallest divisor of `j` at least `sqrt(j)` (`j / a033676 j`). -/
-def a033677 (j : ℕ) : ℕ :=
-  j / a033676 j
+/-- OEIS A033677(`j`): smallest divisor of `j` at least `sqrt(j)` (`j / q12 j`). -/
+def q13 (j : ℕ) : ℕ :=
+  j / q12 j
 
 end OMA.S_oeis_a395156
 
@@ -113,7 +113,7 @@ namespace OMA.P_oeis_a395156
 
 open OMA.S_oeis_a395156
 
-private lemma exists_two_pow_mul_odd (j : ℕ) (hj : 1 ≤ j) :
+private lemma q14 (j : ℕ) (hj : 1 ≤ j) :
     ∃ a m : ℕ, Odd m ∧ j = 2 ^ a * m := by
   induction j using Nat.strongRecOn with
   | ind n ih =>
@@ -126,10 +126,10 @@ private lemma exists_two_pow_mul_odd (j : ℕ) (hj : 1 ≤ j) :
       omega
     · refine ⟨0, n, Nat.odd_iff.mpr (by omega), by simp⟩
 
-private lemma srsRowLen_spec {j : ℕ} (hj : 1 ≤ j) :
-    let R := srsRowLen j
+private lemma q15 {j : ℕ} (hj : 1 ≤ j) :
+    let R := q0 j
     1 ≤ R ∧ R * (R + 1) ≤ 2 * j ∧ 2 * j < (R + 1) * (R + 2) := by
-  dsimp only [srsRowLen]
+  dsimp only [q0]
   set s := Nat.sqrt (8 * j + 1)
   have hs_le : s * s ≤ 8 * j + 1 := Nat.sqrt_le (8 * j + 1)
   have hs_lt : 8 * j + 1 < (s + 1) * (s + 1) := Nat.lt_succ_sqrt (8 * j + 1)
@@ -146,37 +146,37 @@ private lemma srsRowLen_spec {j : ℕ} (hj : 1 ≤ j) :
     lt_of_lt_of_le hs_lt (Nat.mul_le_mul h2 h2)
   refine ⟨hR1, ?_, ?_⟩ <;> nlinarith
 
-private lemma srsLegTail_one {j : ℕ} (hj : 1 ≤ j) : srsLegTail j 1 = j := by
-  rw [srsLegTail, if_pos ⟨le_rfl, by omega⟩]
+private lemma q16 {j : ℕ} (hj : 1 ≤ j) : q1 j 1 = j := by
+  rw [q1, if_pos ⟨le_rfl, by omega⟩]
   omega
 
-private lemma srsLegTail_succ_rowLen (j : ℕ) (hj : 1 ≤ j) :
-    srsLegTail j (srsRowLen j + 1) = 0 := by
-  have hlt := (srsRowLen_spec hj).2.2
-  rw [srsLegTail, if_neg]
+private lemma q17 (j : ℕ) (hj : 1 ≤ j) :
+    q1 j (q0 j + 1) = 0 := by
+  have hlt := (q15 hj).2.2
+  rw [q1, if_neg]
   intro h
-  have h2 : (srsRowLen j + 1) * (srsRowLen j + 2) ≤ 2 * j := by
+  have h2 : (q0 j + 1) * (q0 j + 2) ≤ 2 * j := by
     simpa [Nat.add_assoc] using h.2
   omega
 
-private lemma srsLegTail_pos {j k : ℕ} (hk1 : 1 ≤ k) (hk2 : k * (k + 1) ≤ 2 * j) :
-    1 ≤ srsLegTail j k := by
-  rw [srsLegTail, if_pos ⟨hk1, hk2⟩]
+private lemma q18 {j k : ℕ} (hk1 : 1 ≤ k) (hk2 : k * (k + 1) ≤ 2 * j) :
+    1 ≤ q1 j k := by
+  rw [q1, if_pos ⟨hk1, hk2⟩]
   exact Nat.div_pos (by omega) (by omega)
 
-private lemma srsLegTail_gt_of_lt {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkR : k ≤ srsRowLen j) :
-    srsLegTail j (k + 1) < srsLegTail j k := by
-  have hR := srsRowLen_spec hj
-  by_cases hkr : k = srsRowLen j
+private lemma q19 {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkR : k ≤ q0 j) :
+    q1 j (k + 1) < q1 j k := by
+  have hR := q15 hj
+  by_cases hkr : k = q0 j
   · subst hkr
-    rw [srsLegTail_succ_rowLen j hj]
-    exact srsLegTail_pos hk1 hR.2.1
-  · have hk_lt : k < srsRowLen j := lt_of_le_of_ne hkR hkr
+    rw [q17 j hj]
+    exact q18 hk1 hR.2.1
+  · have hk_lt : k < q0 j := lt_of_le_of_ne hkR hkr
     have hk2 : k * (k + 1) ≤ 2 * j := le_trans (Nat.mul_le_mul hkR (by omega)) hR.2.1
-    have hk1_le : k + 1 ≤ srsRowLen j := hk_lt
+    have hk1_le : k + 1 ≤ q0 j := hk_lt
     have hk3 : (k + 1) * (k + 2) ≤ 2 * j :=
       le_trans (Nat.mul_le_mul hk1_le (by omega)) hR.2.1
-    rw [srsLegTail, if_pos ⟨by omega, hk3⟩, srsLegTail, if_pos ⟨hk1, hk2⟩]
+    rw [q1, if_pos ⟨by omega, hk3⟩, q1, if_pos ⟨hk1, hk2⟩]
     set A := 2 * (j + 1) - k * (k + 1)
     set B := 2 * (j + 1) - (k + 1) * (k + 2)
     have hk_diff : (k + 1) * (k + 2) = k * (k + 1) + 2 * (k + 1) := by ring
@@ -199,43 +199,43 @@ private lemma srsLegTail_gt_of_lt {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hk
       linarith
     exact (Nat.div_lt_iff_lt_mul (by omega)).mpr hB_lt
 
-private lemma srsLegTail_antitone {j a b : ℕ} (hj : 1 ≤ j) (ha : 1 ≤ a) (hab : a ≤ b)
-    (hb : b ≤ srsRowLen j + 1) : srsLegTail j b ≤ srsLegTail j a := by
+private lemma q20 {j a b : ℕ} (hj : 1 ≤ j) (ha : 1 ≤ a) (hab : a ≤ b)
+    (hb : b ≤ q0 j + 1) : q1 j b ≤ q1 j a := by
   induction b, hab using Nat.le_induction with
   | base => exact le_rfl
   | succ c hca ih =>
-    exact le_trans (srsLegTail_gt_of_lt hj (by omega) (by omega)).le (ih (by omega))
+    exact le_trans (q19 hj (by omega) (by omega)).le (ih (by omega))
 
-private lemma srsWidthsHalf_prefix_length {j n : ℕ} (hj : 1 ≤ j) (hn : n ≤ srsRowLen j) :
+private lemma q21 {j n : ℕ} (hj : 1 ≤ j) (hn : n ≤ q0 j) :
     (((List.range n).map fun idx =>
-      List.replicate (srsLegTail j (idx + 1) - srsLegTail j (idx + 2))
-        (srsLegWidth j (idx + 1))).flatten).length =
-    srsLegTail j 1 - srsLegTail j (n + 1) := by
+      List.replicate (q1 j (idx + 1) - q1 j (idx + 2))
+        (q3 j (idx + 1))).flatten).length =
+    q1 j 1 - q1 j (n + 1) := by
   induction n with
   | zero => simp
   | succ n ih =>
     rw [List.range_succ, List.map_append, List.flatten_append, List.length_append,
       ih (by omega), List.map_singleton, List.flatten_singleton, List.length_replicate]
-    have hdec : srsLegTail j (n + 2) < srsLegTail j (n + 1) :=
-      srsLegTail_gt_of_lt hj (by omega) (by omega)
-    have hle1 : srsLegTail j (n + 1) ≤ srsLegTail j 1 :=
-      srsLegTail_antitone hj le_rfl (by omega) (by omega)
-    have hle : srsLegTail j (n + 1 + 1) ≤ srsLegTail j (n + 1) := by
+    have hdec : q1 j (n + 2) < q1 j (n + 1) :=
+      q19 hj (by omega) (by omega)
+    have hle1 : q1 j (n + 1) ≤ q1 j 1 :=
+      q20 hj le_rfl (by omega) (by omega)
+    have hle : q1 j (n + 1 + 1) ≤ q1 j (n + 1) := by
       simpa [Nat.add_assoc] using hdec.le
     rw [show n + 1 + 1 = n + 2 by omega] at hle ⊢
     omega
 
-private lemma srsWidthsHalf_length {j : ℕ} (hj : 1 ≤ j) : (srsWidthsHalf j).length = j := by
-  rw [srsWidthsHalf, srsWidthsHalf_prefix_length hj le_rfl, srsLegTail_one hj,
-    srsLegTail_succ_rowLen j hj, Nat.sub_zero]
+private lemma q22 {j : ℕ} (hj : 1 ≤ j) : (q4 j).length = j := by
+  rw [q4, q21 hj le_rfl, q16 hj,
+    q17 j hj, Nat.sub_zero]
 
-private lemma srsWidthsHalf_ne_nil {j : ℕ} (hj : 1 ≤ j) : srsWidthsHalf j ≠ [] := by
+private lemma q23 {j : ℕ} (hj : 1 ≤ j) : q4 j ≠ [] := by
   intro h
-  have hl := srsWidthsHalf_length hj
+  have hl := q22 hj
   rw [h, List.length_nil] at hl
   omega
 
-private lemma a237048_even_iff {j s : ℕ} (_hs1 : 1 ≤ s) (hsj : s < j) :
+private lemma q24 {j s : ℕ} (_hs1 : 1 ≤ s) (hsj : s < j) :
     2 * s ∣ (j - s) ↔ ∃ q : ℕ, j = s * (2 * q + 1) := by
   constructor
   · rintro ⟨q, hq⟩
@@ -249,12 +249,12 @@ private lemma a237048_even_iff {j s : ℕ} (_hs1 : 1 ≤ s) (hsj : s < j) :
         _ = 2 * s * q := Nat.add_sub_cancel _ _
     rw [this]
 
-private lemma srsLegWidth_eq_card {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkR : k ≤ srsRowLen j) :
-    srsLegWidth j k =
+private lemma q25 {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkR : k ≤ q0 j) :
+    q3 j k =
       ((j.divisors.filter fun d => d ≤ k ∧ k < 2 * d).card : ℤ) := by
-  obtain ⟨a, m, hm_odd, hj_eq⟩ := exists_two_pow_mul_odd j hj
+  obtain ⟨a, m, hm_odd, hj_eq⟩ := q14 j hj
   have hm_pos : 1 ≤ m := hm_odd.pos
-  have hR := srsRowLen_spec hj
+  have hR := q15 hj
   have hk2j : k * (k + 1) ≤ 2 * j := le_trans (Nat.mul_le_mul hkR (by omega)) hR.2.1
   have hi_half_lt : ∀ i ∈ Finset.Icc 1 k, i / 2 < j := by
     intro i hi
@@ -268,17 +268,17 @@ private lemma srsLegWidth_eq_card {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hk
         subst h2k
         nlinarith
     · nlinarith
-  have hsplit : srsLegWidth j k =
+  have hsplit : q3 j k =
       (∑ i ∈ (Finset.Icc 1 k).filter (fun i => i % 2 = 1), if i ∣ j then (1 : ℤ) else 0) -
       (∑ i ∈ (Finset.Icc 1 k).filter (fun i => i % 2 = 0),
         if i ∣ (j - i / 2) then (1 : ℤ) else 0) := by
-    rw [srsLegWidth]
+    rw [q3]
     have h1 : ∀ i ∈ Finset.Icc 1 k,
-        (if i % 2 = 1 then a237048 j i else -a237048 j i) =
+        (if i % 2 = 1 then q2 j i else -q2 j i) =
         (if i % 2 = 1 then (if i ∣ j then (1 : ℤ) else 0) else 0) -
         (if i % 2 = 0 then (if i ∣ (j - i / 2) then (1 : ℤ) else 0) else 0) := by
       intro i _
-      rw [a237048]
+      rw [q2]
       by_cases h : i % 2 = 1
       · simp [h]
       · have h0 : i % 2 = 0 := by omega
@@ -327,7 +327,7 @@ private lemma srsLegWidth_eq_card {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hk
       have hs1 : 1 ≤ i / 2 := by omega
       have h2s : 2 * (i / 2) = i := by omega
       have hdvd_s : 2 * (i / 2) ∣ j - i / 2 := by rw [h2s]; exact hi.2
-      obtain ⟨q, hq⟩ := (a237048_even_iff hs1 hs_lt).mp hdvd_s
+      obtain ⟨q, hq⟩ := (q24 hs1 hs_lt).mp hdvd_s
       set d0 := 2 * q + 1
       have hd0_odd : Odd d0 := ⟨q, rfl⟩
       have hd0_dvd_j : d0 ∣ j := ⟨i / 2, by rw [hq, mul_comm]⟩
@@ -372,7 +372,7 @@ private lemma srsLegWidth_eq_card {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hk
         have hmul : 2 * (2 ^ a * d) = 2 ^ (a + 1) * d := by rw [pow_succ']; ring
         have hpos_ad : 1 ≤ 2 ^ a * d := Nat.mul_pos (by positivity) hd_pos
         rw [← hmul]
-        exact (a237048_even_iff hpos_ad hhalf_lt).mpr ⟨q, hj_prod⟩
+        exact (q24 hpos_ad hhalf_lt).mpr ⟨q, hj_prod⟩
       exact ⟨⟨⟨hi1, hd.2⟩, hmod⟩, hdvd⟩
     · intro i hi
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_Icc] at hi
@@ -381,7 +381,7 @@ private lemma srsLegWidth_eq_card {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hk
       have hs1 : 1 ≤ i / 2 := by omega
       have h2s : 2 * (i / 2) = i := by omega
       have hdvd_s : 2 * (i / 2) ∣ j - i / 2 := by rw [h2s]; exact hi.2
-      obtain ⟨q, hq⟩ := (a237048_even_iff hs1 hs_lt).mp hdvd_s
+      obtain ⟨q, hq⟩ := (q24 hs1 hs_lt).mp hdvd_s
       set d0 := 2 * q + 1
       have hd0_odd : Odd d0 := ⟨q, rfl⟩
       have hd0_dvd_j : d0 ∣ j := ⟨i / 2, by rw [hq, mul_comm]⟩
@@ -517,119 +517,119 @@ private lemma srsLegWidth_eq_card {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hk
     rw [hlhs, hdiv_bij]
   exact hsum_eq
 
-private lemma srsLegWidth_nonneg {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkR : k ≤ srsRowLen j) :
-    0 ≤ srsLegWidth j k := by
-  rw [srsLegWidth_eq_card hj hk1 hkR]
+private lemma q26 {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkR : k ≤ q0 j) :
+    0 ≤ q3 j k := by
+  rw [q25 hj hk1 hkR]
   exact Nat.cast_nonneg _
 
-private lemma srsLegWidth_pos_iff {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkR : k ≤ srsRowLen j) :
-    0 < srsLegWidth j k ↔ ∃ d ∈ j.divisors, d ≤ k ∧ k < 2 * d := by
-  rw [srsLegWidth_eq_card hj hk1 hkR, Nat.cast_pos, Finset.card_pos]
+private lemma q27 {j k : ℕ} (hj : 1 ≤ j) (hk1 : 1 ≤ k) (hkR : k ≤ q0 j) :
+    0 < q3 j k ↔ ∃ d ∈ j.divisors, d ≤ k ∧ k < 2 * d := by
+  rw [q25 hj hk1 hkR, Nat.cast_pos, Finset.card_pos]
   simp only [Finset.Nonempty, Finset.mem_filter]
 
-private def endsPos (b : Bool) : List ℤ → Bool
+private def q28 (b : Bool) : List ℤ → Bool
   | [] => b
-  | x :: xs => endsPos (decide (0 < x)) xs
+  | x :: xs => q28 (decide (0 < x)) xs
 
-private lemma endsPos_eq_getLast (b : Bool) (l : List ℤ) (hl : l ≠ []) :
-    endsPos b l = decide (0 < l.getLast hl) := by
+private lemma q29 (b : Bool) (l : List ℤ) (hl : l ≠ []) :
+    q28 b l = decide (0 < l.getLast hl) := by
   induction l generalizing b with
   | nil => exact absurd rfl hl
   | cons x xs ih =>
     cases xs with
     | nil => rfl
     | cons y ys =>
-      simp only [endsPos, List.getLast_cons (List.cons_ne_nil y ys)]
+      simp only [q28, List.getLast_cons (List.cons_ne_nil y ys)]
       exact ih (decide (0 < x)) (List.cons_ne_nil y ys)
 
-private lemma countPosRunsAux_append (b : Bool) (l1 l2 : List ℤ) :
-    countPosRunsAux b (l1 ++ l2) =
-      countPosRunsAux b l1 + countPosRunsAux (endsPos b l1) l2 := by
+private lemma q30 (b : Bool) (l1 l2 : List ℤ) :
+    q6 b (l1 ++ l2) =
+      q6 b l1 + q6 (q28 b l1) l2 := by
   induction l1 generalizing b with
-  | nil => simp [countPosRunsAux, endsPos]
+  | nil => simp [q6, q28]
   | cons x xs ih =>
-    simp only [List.cons_append, countPosRunsAux, endsPos]
+    simp only [List.cons_append, q6, q28]
     by_cases hx : 0 < x
     · simp only [hx, decide_true, ↓reduceIte]
       rw [ih true, add_assoc]
     · simp only [hx, decide_false, ↓reduceIte]
       exact ih false
 
-private lemma countPosRunsAux_true_eq (l : List ℤ) :
-    countPosRunsAux false l =
+private lemma q31 (l : List ℤ) :
+    q6 false l =
       (match l with | [] => 0 | x :: _ => if 0 < x then 1 else 0) +
-        countPosRunsAux true l := by
+        q6 true l := by
   cases l with
-  | nil => simp [countPosRunsAux]
+  | nil => simp [q6]
   | cons x xs =>
     by_cases hx : 0 < x
-    · simp [countPosRunsAux, hx]
-    · simp [countPosRunsAux, hx]
+    · simp [q6, hx]
+    · simp [q6, hx]
 
-private lemma countPosRunsAux_replicate (b : Bool) (m : ℕ) (x : ℤ) (xs : List ℤ) :
-    countPosRunsAux b (List.replicate (m + 1) x ++ xs) =
-      countPosRunsAux b (x :: xs) := by
+private lemma q32 (b : Bool) (m : ℕ) (x : ℤ) (xs : List ℤ) :
+    q6 b (List.replicate (m + 1) x ++ xs) =
+      q6 b (x :: xs) := by
   induction m with
   | zero => rfl
   | succ m _ =>
-    change countPosRunsAux b (x :: (List.replicate (m + 1) x ++ xs)) = countPosRunsAux b (x :: xs)
+    change q6 b (x :: (List.replicate (m + 1) x ++ xs)) = q6 b (x :: xs)
     by_cases hx : 0 < x
-    · simp only [countPosRunsAux, hx, ↓reduceIte]
-      have iht := countPosRunsAux_append true (List.replicate (m + 1) x) xs
-      have hrep : ∀ k : ℕ, countPosRunsAux true (List.replicate k x) = 0 ∧
-          endsPos true (List.replicate k x) = true := by
+    · simp only [q6, hx, ↓reduceIte]
+      have iht := q30 true (List.replicate (m + 1) x) xs
+      have hrep : ∀ k : ℕ, q6 true (List.replicate k x) = 0 ∧
+          q28 true (List.replicate k x) = true := by
         intro k
         induction k with
-        | zero => simp [countPosRunsAux, endsPos]
+        | zero => simp [q6, q28]
         | succ k ihk =>
-          simp only [List.replicate_succ, countPosRunsAux, endsPos, hx, decide_true, ↓reduceIte]
+          simp only [List.replicate_succ, q6, q28, hx, decide_true, ↓reduceIte]
           exact ⟨by simp [ihk.1], ihk.2⟩
       rw [iht, (hrep (m + 1)).1, (hrep (m + 1)).2, zero_add]
-    · simp only [countPosRunsAux, hx, ↓reduceIte]
-      have iht := countPosRunsAux_append false (List.replicate (m + 1) x) xs
-      have hrep : ∀ k : ℕ, countPosRunsAux false (List.replicate k x) = 0 ∧
-          endsPos false (List.replicate k x) = false := by
+    · simp only [q6, hx, ↓reduceIte]
+      have iht := q30 false (List.replicate (m + 1) x) xs
+      have hrep : ∀ k : ℕ, q6 false (List.replicate k x) = 0 ∧
+          q28 false (List.replicate k x) = false := by
         intro k
         induction k with
-        | zero => simp [countPosRunsAux, endsPos]
+        | zero => simp [q6, q28]
         | succ k ihk =>
-          simp only [List.replicate_succ, countPosRunsAux, endsPos, hx, decide_false, ↓reduceIte]
+          simp only [List.replicate_succ, q6, q28, hx, decide_false, ↓reduceIte]
           exact ⟨ihk.1, ihk.2⟩
       rw [iht, (hrep (m + 1)).1, (hrep (m + 1)).2, zero_add]
 
-private lemma countPosRunsAux_flatten_replicate (b : Bool) (ps : List (ℕ × ℤ))
+private lemma q33 (b : Bool) (ps : List (ℕ × ℤ))
     (hps : ∀ p ∈ ps, 1 ≤ p.1) :
-    countPosRunsAux b (ps.map fun p => List.replicate p.1 p.2).flatten =
-      countPosRunsAux b (ps.map Prod.snd) := by
+    q6 b (ps.map fun p => List.replicate p.1 p.2).flatten =
+      q6 b (ps.map Prod.snd) := by
   induction ps generalizing b with
-  | nil => simp [countPosRunsAux]
+  | nil => simp [q6]
   | cons p ps ih =>
     have hp1 : 1 ≤ p.1 := hps p (by simp)
     obtain ⟨m, hm⟩ := Nat.exists_eq_add_of_le' hp1
     simp only [List.map_cons, List.flatten_cons, hm]
-    rw [countPosRunsAux_replicate]
+    rw [q32]
     cases ps with
-    | nil => simp [countPosRunsAux]
+    | nil => simp [q6]
     | cons q qs =>
       by_cases hx : 0 < p.2
-      · simp only [countPosRunsAux, hx, ↓reduceIte]
+      · simp only [q6, hx, ↓reduceIte]
         congr 1
         exact ih true fun r hr => hps r (by simp [hr])
-      · simp only [countPosRunsAux, hx, ↓reduceIte]
+      · simp only [q6, hx, ↓reduceIte]
         exact ih false fun r hr => hps r (by simp [hr])
 
-private lemma countPosRunsAux_reverse (l : List ℤ) :
-    countPosRunsAux false l.reverse = countPosRunsAux false l := by
+private lemma q34 (l : List ℤ) :
+    q6 false l.reverse = q6 false l := by
   induction l using List.reverseRecOn with
   | nil => simp
   | append_singleton l x ih =>
     rw [List.reverse_append, List.reverse_singleton]
-    conv_lhs => rw [countPosRunsAux_append]
-    conv_rhs => rw [countPosRunsAux_append]
-    have hendx : endsPos false [x] = decide (0 < x) := rfl
+    conv_lhs => rw [q30]
+    conv_rhs => rw [q30]
+    have hendx : q28 false [x] = decide (0 < x) := rfl
     rw [hendx]
     cases l with
-    | nil => simp [countPosRunsAux, endsPos]
+    | nil => simp [q6, q28]
     | cons a as =>
       have hne : a :: as ≠ [] := List.cons_ne_nil a as
       have hne_rev : (a :: as).reverse ≠ [] := by simp
@@ -637,26 +637,26 @@ private lemma countPosRunsAux_reverse (l : List ℤ) :
       have hhead : y = (a :: as).getLast hne := by
         rw [← List.head_reverse hne_rev]
         simp [hy]
-      rw [endsPos_eq_getLast false (a :: as) hne]
+      rw [q29 false (a :: as) hne]
       by_cases hx : 0 < x
-      · have htrue := countPosRunsAux_true_eq (a :: as).reverse
+      · have htrue := q31 (a :: as).reverse
         rw [ih] at htrue
         rw [hy] at htrue ⊢
         rw [← hhead]
-        rw [show countPosRunsAux false [x] = 1 from by simp [countPosRunsAux, hx],
+        rw [show q6 false [x] = 1 from by simp [q6, hx],
           show decide (0 < x) = true from decide_eq_true hx,
-          show countPosRunsAux (decide (0 < y)) [x] = if 0 < y then 0 else 1 from by
-            simp only [countPosRunsAux, hx, ↓reduceIte, add_zero]
+          show q6 (decide (0 < y)) [x] = if 0 < y then 0 else 1 from by
+            simp only [q6, hx, ↓reduceIte, add_zero]
             by_cases hy' : 0 < y <;> simp [hy']]
         rw [htrue]
         by_cases hlast : 0 < y
-        · simp [countPosRunsAux, hlast]
-        · simp [countPosRunsAux, hlast]; omega
-      · simp only [countPosRunsAux, hx, ↓reduceIte, decide_false, zero_add, add_zero, ih]
+        · simp [q6, hlast]
+        · simp [q6, hlast]; omega
+      · simp only [q6, hx, ↓reduceIte, decide_false, zero_add, add_zero, ih]
 
-private lemma countPosRunsAux_pal {h : List ℤ} (hne : h ≠ []) :
-    countPosRunsAux false (h ++ h.reverse.tail) =
-      2 * countPosRunsAux false h - if 0 < h.getLast hne then 1 else 0 := by
+private lemma q35 {h : List ℤ} (hne : h ≠ []) :
+    q6 false (h ++ h.reverse.tail) =
+      2 * q6 false h - if 0 < h.getLast hne then 1 else 0 := by
   set u := h.dropLast
   set y := h.getLast hne
   have heq : h = u ++ [y] := (List.dropLast_append_getLast hne).symm
@@ -665,14 +665,14 @@ private lemma countPosRunsAux_pal {h : List ℤ} (hne : h ≠ []) :
     rw [List.reverse_append, List.reverse_singleton, List.singleton_append, List.tail_cons]
   conv_lhs => rw [heq, hrev]
   conv_rhs => rw [heq]
-  rw [countPosRunsAux_append, endsPos_eq_getLast false (u ++ [y]) hne',
-    List.getLast_append_singleton, countPosRunsAux_append]
+  rw [q30, q29 false (u ++ [y]) hne',
+    List.getLast_append_singleton, q30]
   by_cases hy : 0 < y
-  · simp only [countPosRunsAux, hy, ↓reduceIte, decide_true]
-    have htrue := countPosRunsAux_true_eq u.reverse
-    rw [countPosRunsAux_reverse] at htrue
+  · simp only [q6, hy, ↓reduceIte, decide_true]
+    have htrue := q31 u.reverse
+    rw [q34] at htrue
     cases hu : u with
-    | nil => simp [countPosRunsAux, endsPos]
+    | nil => simp [q6, q28]
     | cons a as =>
       have hne_u : u ≠ [] := by rw [hu]; exact List.cons_ne_nil a as
       have hne_rev : u.reverse ≠ [] := by simp [hu]
@@ -682,75 +682,75 @@ private lemma countPosRunsAux_pal {h : List ℤ} (hne : h ≠ []) :
         simp [hz]
       rw [← hu]
       rw [hz] at htrue ⊢
-      rw [endsPos_eq_getLast false u hne_u, ← hhead]
+      rw [q29 false u hne_u, ← hhead]
       by_cases hzpos : 0 < z
-      · simp [countPosRunsAux, hzpos] at htrue ⊢; omega
-      · simp [countPosRunsAux, hzpos] at htrue ⊢; omega
-  · simp only [countPosRunsAux, hy, ↓reduceIte, decide_false, add_zero]
-    rw [countPosRunsAux_reverse]
+      · simp [q6, hzpos] at htrue ⊢; omega
+      · simp [q6, hzpos] at htrue ⊢; omega
+  · simp only [q6, hy, ↓reduceIte, decide_false, add_zero]
+    rw [q34]
     omega
 
-private lemma countPosRunsAux_range_map (n : ℕ) (g : ℕ → ℤ) :
-    countPosRunsAux false ((List.range n).map g) =
+private lemma q36 (n : ℕ) (g : ℕ → ℤ) :
+    q6 false ((List.range n).map g) =
       ((Finset.range n).filter fun i => 0 < g i ∧ (i = 0 ∨ g (i - 1) ≤ 0)).card := by
   induction n with
-  | zero => simp [countPosRunsAux]
+  | zero => simp [q6]
   | succ n ih =>
-    rw [List.range_succ, List.map_append, countPosRunsAux_append, ih, List.map_singleton]
-    have hends : endsPos false ((List.range n).map g) = false ↔ n = 0 ∨ g (n - 1) ≤ 0 := by
+    rw [List.range_succ, List.map_append, q30, ih, List.map_singleton]
+    have hends : q28 false ((List.range n).map g) = false ↔ n = 0 ∨ g (n - 1) ≤ 0 := by
       cases n with
-      | zero => simp [endsPos]
+      | zero => simp [q28]
       | succ m =>
         have hmap : (List.range (m + 1)).map g = (List.range m).map g ++ [g m] := by
           rw [List.range_succ, List.map_append, List.map_singleton]
-        rw [hmap, endsPos_eq_getLast false _ (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)),
+        rw [hmap, q29 false _ (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)),
           List.getLast_append_singleton]
         simp [not_lt]
     rw [Finset.range_add_one, Finset.filter_insert]
     by_cases hlast : 0 < g n ∧ (n = 0 ∨ g (n - 1) ≤ 0)
     · rw [if_pos hlast, Finset.card_insert_of_notMem (by simp)]
-      have he : endsPos false ((List.range n).map g) = false := hends.mpr hlast.2
+      have he : q28 false ((List.range n).map g) = false := hends.mpr hlast.2
       rw [he]
-      simp [countPosRunsAux, hlast.1]
+      simp [q6, hlast.1]
     · rw [if_neg hlast]
       by_cases hgn : 0 < g n
       · have hnot : ¬ (n = 0 ∨ g (n - 1) ≤ 0) := fun h => hlast ⟨hgn, h⟩
-        have he : endsPos false ((List.range n).map g) = true := by
-          cases hb : endsPos false ((List.range n).map g)
+        have he : q28 false ((List.range n).map g) = true := by
+          cases hb : q28 false ((List.range n).map g)
           · exact absurd (hends.mp hb) hnot
           · rfl
         rw [he]
-        simp [countPosRunsAux, hgn]
-      · simp [countPosRunsAux, hgn]
+        simp [q6, hgn]
+      · simp [q6, hgn]
 
-private lemma sortedDivisors_spec (j : ℕ) (hj : 1 ≤ j) :
-    (sortedDivisors j).Pairwise (· < ·) ∧ (sortedDivisors j).toFinset = j.divisors ∧
-      sortedDivisors j ≠ [] := by
+private lemma q37 (j : ℕ) (hj : 1 ≤ j) :
+    (q9 j).Pairwise (· < ·) ∧ (q9 j).toFinset = j.divisors ∧
+      q9 j ≠ [] := by
   refine ⟨?_, ?_, ?_⟩
   · exact (List.pairwise_lt_range).filter _
   · ext d
-    simp only [List.mem_toFinset, sortedDivisors, List.mem_filter, List.mem_range,
+    simp only [List.mem_toFinset, q9, List.mem_filter, List.mem_range,
       Nat.mem_divisors, decide_eq_true_eq]
     constructor
     · rintro ⟨_, hd1, hdj⟩; exact ⟨hdj, by omega⟩
     · rintro ⟨hdj, _⟩
       exact ⟨Nat.lt_succ_of_le (Nat.le_of_dvd hj hdj), Nat.pos_of_dvd_of_pos hdj hj, hdj⟩
   · intro h
-    have h1 : 1 ∈ sortedDivisors j := by
-      simp only [sortedDivisors, List.mem_filter, List.mem_range, decide_eq_true_eq]
+    have h1 : 1 ∈ q9 j := by
+      simp only [q9, List.mem_filter, List.mem_range, decide_eq_true_eq]
       exact ⟨by omega, le_rfl, one_dvd j⟩
     rw [h] at h1
     simp at h1
 
-private lemma countDenseGaps_eq_left {l : List ℕ} (hpw : l.Pairwise (· < ·)) (hne : l ≠ []) :
-    countDenseGaps l =
+private lemma q38 {l : List ℕ} (hpw : l.Pairwise (· < ·)) (hne : l ≠ []) :
+    q10 l =
       (l.toFinset.filter fun a => a < l.getLast hne ∧ ∀ x ∈ l.toFinset, a < x → 2 * a < x).card := by
   induction l with
   | nil => exact absurd rfl hne
   | cons a rest ih =>
     cases rest with
     | nil =>
-      simp [countDenseGaps, Finset.filter_singleton]
+      simp [q10, Finset.filter_singleton]
     | cons b tail =>
       have hpw' : (b :: tail).Pairwise (· < ·) := List.Pairwise.of_cons hpw
       have hne' : b :: tail ≠ [] := List.cons_ne_nil b tail
@@ -796,7 +796,7 @@ private lemma countDenseGaps_eq_left {l : List ℕ} (hpw : l.Pairwise (· < ·))
           rcases hx with rfl | hx'
           · omega
           · exact hall x (List.mem_toFinset.mpr hx') hux
-      rw [countDenseGaps, ih hpw' hne']
+      rw [q10, ih hpw' hne']
       conv_rhs =>
         rw [List.toFinset_cons, Finset.filter_insert]
         simp only [← List.toFinset_cons]
@@ -812,15 +812,15 @@ private lemma countDenseGaps_eq_left {l : List ℕ} (hpw : l.Pairwise (· < ·))
           fun ⟨_, h⟩ => h2ab (ha_iff.mp h)
         rw [if_neg h2ab, if_neg hnPa, zero_add]
 
-private lemma countDenseGaps_eq_right {l : List ℕ} (hpw : l.Pairwise (· < ·)) (hne : l ≠ []) :
-    countDenseGaps l =
+private lemma q39 {l : List ℕ} (hpw : l.Pairwise (· < ·)) (hne : l ≠ []) :
+    q10 l =
       (l.toFinset.filter fun b => l.head hne < b ∧ ∀ d ∈ l.toFinset, d < b → 2 * d < b).card := by
   induction l with
   | nil => exact absurd rfl hne
   | cons a rest ih =>
     cases rest with
     | nil =>
-      simp [countDenseGaps, Finset.filter_singleton]
+      simp [q10, Finset.filter_singleton]
     | cons b tail =>
       have hpw' : (b :: tail).Pairwise (· < ·) := List.Pairwise.of_cons hpw
       have hne' : b :: tail ≠ [] := List.cons_ne_nil b tail
@@ -861,7 +861,7 @@ private lemma countDenseGaps_eq_right {l : List ℕ} (hpw : l.Pairwise (· < ·)
             · have h2b : 2 * b < u := hall b (by simp) hbu
               omega
             · exact hall d hd' hdu
-      rw [countDenseGaps, ih hpw' hne']
+      rw [q10, ih hpw' hne']
       conv_rhs =>
         rw [List.toFinset_cons, Finset.filter_insert, if_neg (by simp [List.head_cons]),
           List.toFinset_cons, Finset.filter_insert]
@@ -881,7 +881,7 @@ private lemma countDenseGaps_eq_right {l : List ℕ} (hpw : l.Pairwise (· < ·)
           exact fun ⟨_, h⟩ => h2ab (hb_iff.mp h)
         rw [if_neg h2ab, if_neg hnPb, zero_add]
 
-private lemma le_getLast_of_pairwise {l : List ℕ} (hpw : l.Pairwise (· < ·)) (hne : l ≠ [])
+private lemma q40 {l : List ℕ} (hpw : l.Pairwise (· < ·)) (hne : l ≠ [])
     {x : ℕ} (hx : x ∈ l) : x ≤ l.getLast hne := by
   have he := List.dropLast_append_getLast hne
   rw [← he] at hpw hx
@@ -890,7 +890,7 @@ private lemma le_getLast_of_pairwise {l : List ℕ} (hpw : l.Pairwise (· < ·))
   · exact (hpw.2.2 x h _ (by simp)).le
   · simp at h; omega
 
-private lemma head_le_of_pairwise {l : List ℕ} (hpw : l.Pairwise (· < ·)) (hne : l ≠ [])
+private lemma q41 {l : List ℕ} (hpw : l.Pairwise (· < ·)) (hne : l ≠ [])
     {x : ℕ} (hx : x ∈ l) : l.head hne ≤ x := by
   obtain ⟨y, t, rfl⟩ := List.exists_cons_of_ne_nil hne
   simp only [List.head_cons]
@@ -898,7 +898,7 @@ private lemma head_le_of_pairwise {l : List ℕ} (hpw : l.Pairwise (· < ·)) (h
   · exact le_rfl
   · exact (List.rel_of_pairwise_cons hpw h).le
 
-private lemma getLastD_eq_getLast {l : List ℕ} (hne : l ≠ []) (d : ℕ) :
+private lemma q42 {l : List ℕ} (hne : l ≠ []) (d : ℕ) :
     l.getLastD d = l.getLast hne := by
   induction l with
   | nil => exact absurd rfl hne
@@ -908,15 +908,15 @@ private lemma getLastD_eq_getLast {l : List ℕ} (hne : l ≠ []) (d : ℕ) :
     | cons y ys =>
       simp only [List.getLastD, List.getLast_cons (List.cons_ne_nil y ys)]
 
-private lemma a033676_spec {j : ℕ} (hj : 1 ≤ j) :
-    let d_lo := a033676 j
-    let d_hi := a033677 j
+private lemma q43 {j : ℕ} (hj : 1 ≤ j) :
+    let d_lo := q12 j
+    let d_hi := q13 j
     d_lo ∈ j.divisors ∧ d_lo * d_lo ≤ j ∧ 1 ≤ d_lo ∧
       (∀ d ∈ j.divisors, d * d ≤ j → d ≤ d_lo) ∧
       d_lo * d_hi = j ∧ d_hi ∈ j.divisors ∧ d_lo ≤ d_hi ∧
       (∀ d ∈ j.divisors, d ≤ d_lo ∨ d_hi ≤ d) := by
-  have hsd := sortedDivisors_spec j hj
-  set fl := (sortedDivisors j).filter fun d => decide (d * d ≤ j)
+  have hsd := q37 j hj
+  set fl := (q9 j).filter fun d => decide (d * d ≤ j)
   have h1_mem : 1 ∈ fl := by
     simp only [fl, List.mem_filter, decide_eq_true_eq]
     refine ⟨?_, by omega⟩
@@ -925,33 +925,33 @@ private lemma a033676_spec {j : ℕ} (hj : 1 ≤ j) :
   have hfl_ne : fl ≠ [] := by
     intro h; rw [h] at h1_mem; simp at h1_mem
   have hfl_pw : fl.Pairwise (· < ·) := hsd.1.filter _
-  have hdlo_eq : a033676 j = fl.getLast hfl_ne := by
-    rw [a033676]
-    exact getLastD_eq_getLast hfl_ne 0
-  have hdlo_mem : a033676 j ∈ fl := hdlo_eq ▸ List.getLast_mem hfl_ne
-  have hdlo_div : a033676 j ∈ j.divisors := by
+  have hdlo_eq : q12 j = fl.getLast hfl_ne := by
+    rw [q12]
+    exact q42 hfl_ne 0
+  have hdlo_mem : q12 j ∈ fl := hdlo_eq ▸ List.getLast_mem hfl_ne
+  have hdlo_div : q12 j ∈ j.divisors := by
     rw [← hsd.2.1, List.mem_toFinset]
     exact (List.mem_filter.mp hdlo_mem).1
-  have hdlo_sq : a033676 j * a033676 j ≤ j := by
+  have hdlo_sq : q12 j * q12 j ≤ j := by
     simpa using (List.mem_filter.mp hdlo_mem).2
-  have hdlo_pos : 1 ≤ a033676 j := Nat.pos_of_dvd_of_pos (Nat.dvd_of_mem_divisors hdlo_div) hj
-  have hdlo_max : ∀ d ∈ j.divisors, d * d ≤ j → d ≤ a033676 j := by
+  have hdlo_pos : 1 ≤ q12 j := Nat.pos_of_dvd_of_pos (Nat.dvd_of_mem_divisors hdlo_div) hj
+  have hdlo_max : ∀ d ∈ j.divisors, d * d ≤ j → d ≤ q12 j := by
     intro d hd hdsq
     have hd_fl : d ∈ fl := by
       rw [List.mem_filter]
       exact ⟨by rw [← List.mem_toFinset, hsd.2.1]; exact hd, by simpa using hdsq⟩
     rw [hdlo_eq]
-    exact le_getLast_of_pairwise hfl_pw hfl_ne hd_fl
-  have hprod : a033676 j * a033677 j = j := by
-    rw [a033677]
+    exact q40 hfl_pw hfl_ne hd_fl
+  have hprod : q12 j * q13 j = j := by
+    rw [q13]
     exact Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hdlo_div)
-  have hdhi_div : a033677 j ∈ j.divisors :=
-    Nat.mem_divisors.mpr ⟨⟨a033676 j, by rw [mul_comm, hprod]⟩, by omega⟩
-  have hd_le : a033676 j ≤ a033677 j := by
+  have hdhi_div : q13 j ∈ j.divisors :=
+    Nat.mem_divisors.mpr ⟨⟨q12 j, by rw [mul_comm, hprod]⟩, by omega⟩
+  have hd_le : q12 j ≤ q13 j := by
     nlinarith
-  have hd_dich : ∀ d ∈ j.divisors, d ≤ a033676 j ∨ a033677 j ≤ d := by
+  have hd_dich : ∀ d ∈ j.divisors, d ≤ q12 j ∨ q13 j ≤ d := by
     intro d hd
-    by_cases hle : d ≤ a033676 j
+    by_cases hle : d ≤ q12 j
     · exact Or.inl hle
     · right
       have hsq : j < d * d := by
@@ -963,32 +963,32 @@ private lemma a033676_spec {j : ℕ} (hj : 1 ≤ j) :
       have hqd_sq : (j / d) * (j / d) ≤ j := by nlinarith
       have hqd_div : j / d ∈ j.divisors :=
         Nat.mem_divisors.mpr ⟨Nat.div_dvd_of_dvd hd_dvd, by omega⟩
-      have hqd_le : j / d ≤ a033676 j := hdlo_max (j / d) hqd_div hqd_sq
-      have hmul_le : a033676 j * a033677 j ≤ a033676 j * d := by
+      have hqd_le : j / d ≤ q12 j := hdlo_max (j / d) hqd_div hqd_sq
+      have hmul_le : q12 j * q13 j ≤ q12 j * d := by
         conv_lhs => rw [hprod, ← hqd_mul, mul_comm d (j / d)]
         exact Nat.mul_le_mul_right d hqd_le
       exact Nat.le_of_mul_le_mul_left hmul_le hdlo_pos
   exact ⟨hdlo_div, hdlo_sq, hdlo_pos, hdlo_max, hprod, hdhi_div, hd_le, hd_dich⟩
 
-private lemma a033676_le_rowLen {j : ℕ} (hj : 1 ≤ j) : a033676 j ≤ srsRowLen j := by
-  have hspec := a033676_spec hj
-  have hR := srsRowLen_spec hj
-  set d_lo := a033676 j
+private lemma q44 {j : ℕ} (hj : 1 ≤ j) : q12 j ≤ q0 j := by
+  have hspec := q43 hj
+  have hR := q15 hj
+  set d_lo := q12 j
   have h1 : d_lo * (d_lo + 1) ≤ 2 * j := by nlinarith [hspec.2.1, hspec.2.2.1]
   by_contra hlt
-  have hge : srsRowLen j + 1 ≤ d_lo := by omega
-  have h2 : (srsRowLen j + 1) * (srsRowLen j + 2) ≤ d_lo * (d_lo + 1) :=
+  have hge : q0 j + 1 ≤ d_lo := by omega
+  have h2 : (q0 j + 1) * (q0 j + 2) ≤ d_lo * (d_lo + 1) :=
     Nat.mul_le_mul hge (by omega)
   omega
 
-private lemma srsLegWidth_rowLen_zero_iff {j : ℕ} (hj : 1 ≤ j) :
-    srsLegWidth j (srsRowLen j) = 0 ↔ 2 * a033676 j < a033677 j := by
-  have hR := srsRowLen_spec hj
-  have hspec := a033676_spec hj
-  set R := srsRowLen j
-  set d_lo := a033676 j
-  set d_hi := a033677 j
-  have hw_nonneg : 0 ≤ srsLegWidth j R := srsLegWidth_nonneg hj hR.1 le_rfl
+private lemma q45 {j : ℕ} (hj : 1 ≤ j) :
+    q3 j (q0 j) = 0 ↔ 2 * q12 j < q13 j := by
+  have hR := q15 hj
+  have hspec := q43 hj
+  set R := q0 j
+  set d_lo := q12 j
+  set d_hi := q13 j
+  have hw_nonneg : 0 ≤ q3 j R := q26 hj hR.1 le_rfl
   constructor
   · intro hw0
     by_contra hle
@@ -998,8 +998,8 @@ private lemma srsLegWidth_rowLen_zero_iff {j : ℕ} (hj : 1 ≤ j) :
       have h2le : 2 * d_lo ≤ R := by omega
       have : 2 * d_lo * (2 * d_lo + 1) ≤ R * (R + 1) := Nat.mul_le_mul h2le (by omega)
       nlinarith [hR.2.1, hspec.2.2.2.2.1, hspec.2.2.1]
-    have hpos : 0 < srsLegWidth j R :=
-      (srsLegWidth_pos_iff hj hR.1 le_rfl).mpr ⟨d_lo, hspec.1, a033676_le_rowLen hj, hRlt⟩
+    have hpos : 0 < q3 j R :=
+      (q27 hj hR.1 le_rfl).mpr ⟨d_lo, hspec.1, q44 hj, hRlt⟩
     omega
   · intro hlt
     have h2le : 2 * d_lo ≤ R := by
@@ -1012,81 +1012,81 @@ private lemma srsLegWidth_rowLen_zero_iff {j : ℕ} (hj : 1 ≤ j) :
       have hdle : d_hi ≤ R := by omega
       have : d_hi * (d_hi + 1) ≤ R * (R + 1) := Nat.mul_le_mul hdle (by omega)
       nlinarith [hR.2.1, hspec.2.2.2.2.1]
-    have hnpos : ¬ 0 < srsLegWidth j R := by
-      rw [srsLegWidth_pos_iff hj hR.1 le_rfl]
+    have hnpos : ¬ 0 < q3 j R := by
+      rw [q27 hj hR.1 le_rfl]
       rintro ⟨d, hd, hdR, hR2d⟩
       rcases hspec.2.2.2.2.2.2.2 d hd with hdl | hdh
       · omega
       · omega
     omega
 
-private lemma srsWidthsHalf_getElem_last {j : ℕ} (hj : 1 ≤ j) :
-    (srsWidthsHalf j).getLast (srsWidthsHalf_ne_nil hj) = srsLegWidth j (srsRowLen j) := by
-  have hR := srsRowLen_spec hj
-  set R := srsRowLen j
+private lemma q46 {j : ℕ} (hj : 1 ≤ j) :
+    (q4 j).getLast (q23 hj) = q3 j (q0 j) := by
+  have hR := q15 hj
+  set R := q0 j
   have hrange : List.range R = List.range (R - 1) ++ [R - 1] := by
     have : R = (R - 1) + 1 := by omega
     conv_lhs => rw [this]
     rw [List.range_succ]
-  have htail : srsLegTail j R - srsLegTail j (R + 1) = srsLegTail j R := by
-    rw [srsLegTail_succ_rowLen j hj, Nat.sub_zero]
-  have hpos : 1 ≤ srsLegTail j R := srsLegTail_pos hR.1 hR.2.1
-  have hsplit : srsWidthsHalf j =
+  have htail : q1 j R - q1 j (R + 1) = q1 j R := by
+    rw [q17 j hj, Nat.sub_zero]
+  have hpos : 1 ≤ q1 j R := q18 hR.1 hR.2.1
+  have hsplit : q4 j =
       ((List.range (R - 1)).map fun idx =>
-        List.replicate (srsLegTail j (idx + 1) - srsLegTail j (idx + 2))
-          (srsLegWidth j (idx + 1))).flatten ++
-      List.replicate (srsLegTail j R) (srsLegWidth j R) := by
-    rw [srsWidthsHalf, hrange, List.map_append, List.flatten_append, List.map_singleton,
+        List.replicate (q1 j (idx + 1) - q1 j (idx + 2))
+          (q3 j (idx + 1))).flatten ++
+      List.replicate (q1 j R) (q3 j R) := by
+    rw [q4, hrange, List.map_append, List.flatten_append, List.map_singleton,
       List.flatten_singleton]
     dsimp only
     rw [show R - 1 + 1 = R by omega, show R + 1 = R + 1 from rfl, htail]
-  have hrep_ne : List.replicate (srsLegTail j R) (srsLegWidth j R) ≠ [] := by
+  have hrep_ne : List.replicate (q1 j R) (q3 j R) ≠ [] := by
     intro h
-    have hl := List.length_replicate (n := srsLegTail j R) (a := srsLegWidth j R)
+    have hl := List.length_replicate (n := q1 j R) (a := q3 j R)
     rw [h, List.length_nil] at hl
     omega
   conv_lhs =>
     simp only [hsplit]
     rw [List.getLast_append_right hrep_ne, List.getLast_replicate]
 
-private lemma srsNumParts_eq_numTwoDenseSublists (j : ℕ) (hj : 1 ≤ j) :
-    srsNumParts j = numTwoDenseSublists j := by
-  have hR := srsRowLen_spec hj
-  have hspec := a033676_spec hj
-  have hsd := sortedDivisors_spec j hj
-  set R := srsRowLen j
-  set d_lo := a033676 j
-  set d_hi := a033677 j
+private lemma q47 (j : ℕ) (hj : 1 ≤ j) :
+    q7 j = q11 j := by
+  have hR := q15 hj
+  have hspec := q43 hj
+  have hsd := q37 j hj
+  set R := q0 j
+  set d_lo := q12 j
+  set d_hi := q13 j
   have hhalf_runs :
-      countPosRunsAux false (srsWidthsHalf j) =
+      q6 false (q4 j) =
         1 + (j.divisors.filter fun b =>
           2 ≤ b ∧ b ≤ d_lo ∧ ∀ d ∈ j.divisors, d < b → 2 * d < b).card := by
-    rw [srsWidthsHalf]
+    rw [q4]
     have hps : ∀ p ∈ (List.range R).map (fun idx =>
-        (srsLegTail j (idx + 1) - srsLegTail j (idx + 2), srsLegWidth j (idx + 1))), 1 ≤ p.1 := by
+        (q1 j (idx + 1) - q1 j (idx + 2), q3 j (idx + 1))), 1 ≤ p.1 := by
       intro p hp
       rw [List.mem_map] at hp
       obtain ⟨idx, hidx, rfl⟩ := hp
       rw [List.mem_range] at hidx
-      have hgt := srsLegTail_gt_of_lt hj (by omega : 1 ≤ idx + 1) (by omega : idx + 1 ≤ R)
+      have hgt := q19 hj (by omega : 1 ≤ idx + 1) (by omega : idx + 1 ≤ R)
       rw [show idx + 1 + 1 = idx + 2 by omega] at hgt
       omega
     have heq_map :
         ((List.range R).map fun idx =>
-          List.replicate (srsLegTail j (idx + 1) - srsLegTail j (idx + 2))
-            (srsLegWidth j (idx + 1))) =
+          List.replicate (q1 j (idx + 1) - q1 j (idx + 2))
+            (q3 j (idx + 1))) =
         ((List.range R).map fun idx =>
-          (srsLegTail j (idx + 1) - srsLegTail j (idx + 2),
-            srsLegWidth j (idx + 1))).map (fun p => List.replicate p.1 p.2) := by
+          (q1 j (idx + 1) - q1 j (idx + 2),
+            q3 j (idx + 1))).map (fun p => List.replicate p.1 p.2) := by
       rw [List.map_map]; rfl
-    rw [heq_map, countPosRunsAux_flatten_replicate false _ hps, List.map_map]
-    change countPosRunsAux false ((List.range R).map fun idx => srsLegWidth j (idx + 1)) = _
-    rw [countPosRunsAux_range_map]
+    rw [heq_map, q33 false _ hps, List.map_map]
+    change q6 false ((List.range R).map fun idx => q3 j (idx + 1)) = _
+    rw [q36]
     have h0_in : 0 ∈ (Finset.range R).filter fun i =>
-        0 < srsLegWidth j (i + 1) ∧ (i = 0 ∨ srsLegWidth j (i - 1 + 1) ≤ 0) := by
+        0 < q3 j (i + 1) ∧ (i = 0 ∨ q3 j (i - 1 + 1) ≤ 0) := by
       rw [Finset.mem_filter, Finset.mem_range]
       refine ⟨hR.1, ?_, Or.inl rfl⟩
-      exact (srsLegWidth_pos_iff hj le_rfl hR.1).mpr
+      exact (q27 hj le_rfl hR.1).mpr
         ⟨1, Nat.mem_divisors.mpr ⟨one_dvd j, by omega⟩, le_rfl, by omega⟩
     have hsplit0 := Finset.card_erase_add_one h0_in
     rw [← hsplit0, add_comm]
@@ -1102,9 +1102,9 @@ private lemma srsNumParts_eq_numTwoDenseSublists (j : ℕ) (hj : 1 ≤ j) :
       have h1i : 1 ≤ i := by omega
       have hiR' : i ≤ R := by omega
       have hpos : ∃ d ∈ j.divisors, d ≤ i + 1 ∧ i + 1 < 2 * d :=
-        (srsLegWidth_pos_iff hj hk1 hkR).mp hwi
+        (q27 hj hk1 hkR).mp hwi
       have hnpos : ¬ ∃ d ∈ j.divisors, d ≤ i ∧ i < 2 * d := by
-        rw [← srsLegWidth_pos_iff hj h1i hiR']
+        rw [← q27 hj h1i hiR']
         omega
       obtain ⟨d, hd, hdi, hid2⟩ := hpos
       have hd_eq : d = i + 1 := by
@@ -1137,13 +1137,13 @@ private lemma srsNumParts_eq_numTwoDenseSublists (j : ℕ) (hj : 1 ≤ j) :
     · intro b hb
       simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_erase, Finset.mem_range] at hb ⊢
       obtain ⟨hb_div, hb2, hbdlo, hgap⟩ := hb
-      have hbR : b ≤ R := le_trans hbdlo (a033676_le_rowLen hj)
-      have hbpos : 0 < srsLegWidth j b :=
-        (srsLegWidth_pos_iff hj (by omega) hbR).mpr ⟨b, hb_div, le_rfl, by omega⟩
-      have hprev : srsLegWidth j (b - 1) ≤ 0 := by
+      have hbR : b ≤ R := le_trans hbdlo (q44 hj)
+      have hbpos : 0 < q3 j b :=
+        (q27 hj (by omega) hbR).mpr ⟨b, hb_div, le_rfl, by omega⟩
+      have hprev : q3 j (b - 1) ≤ 0 := by
         by_contra hgt
-        have hpos' : 0 < srsLegWidth j (b - 1) := by omega
-        obtain ⟨d, hd, hdb, hbd⟩ := (srsLegWidth_pos_iff hj (by omega) (by omega)).mp hpos'
+        have hpos' : 0 < q3 j (b - 1) := by omega
+        obtain ⟨d, hd, hdb, hbd⟩ := (q27 hj (by omega) (by omega)).mp hpos'
         have h2d := hgap d hd (by omega)
         omega
       refine ⟨by omega, by omega, ?_, Or.inr ?_⟩
@@ -1158,26 +1158,26 @@ private lemma srsNumParts_eq_numTwoDenseSublists (j : ℕ) (hj : 1 ≤ j) :
       have hb2 : 2 ≤ b := hb.2.1
       dsimp only
       omega
-  rw [srsNumParts, srsWidthsFull, countPosRunsAux_pal (srsWidthsHalf_ne_nil hj),
-    srsWidthsHalf_getElem_last hj, hhalf_runs]
-  have hwpos_iff : 0 < srsLegWidth j R ↔ ¬ 2 * d_lo < d_hi := by
-    have hnn := srsLegWidth_nonneg hj hR.1 le_rfl
-    have hz := srsLegWidth_rowLen_zero_iff hj
+  rw [q7, q5, q35 (q23 hj),
+    q46 hj, hhalf_runs]
+  have hwpos_iff : 0 < q3 j R ↔ ¬ 2 * d_lo < d_hi := by
+    have hnn := q26 hj hR.1 le_rfl
+    have hz := q45 hj
     dsimp only [R, d_lo, d_hi] at hnn hz ⊢
     omega
-  have hfin : (sortedDivisors j).toFinset = j.divisors := hsd.2.1
-  have hlast_eq : (sortedDivisors j).getLast hsd.2.2 = j := by
-    have hm : j ∈ sortedDivisors j := by
+  have hfin : (q9 j).toFinset = j.divisors := hsd.2.1
+  have hlast_eq : (q9 j).getLast hsd.2.2 = j := by
+    have hm : j ∈ q9 j := by
       rw [← List.mem_toFinset, hsd.2.1, Nat.mem_divisors]
       exact ⟨dvd_rfl, by omega⟩
-    have hle : j ≤ (sortedDivisors j).getLast hsd.2.2 :=
-      le_getLast_of_pairwise hsd.1 hsd.2.2 hm
-    have hmem : (sortedDivisors j).getLast hsd.2.2 ∈ j.divisors :=
+    have hle : j ≤ (q9 j).getLast hsd.2.2 :=
+      q40 hsd.1 hsd.2.2 hm
+    have hmem : (q9 j).getLast hsd.2.2 ∈ j.divisors :=
       (Finset.ext_iff.mp hsd.2.1 _).mp (List.mem_toFinset.mpr (List.getLast_mem hsd.2.2))
     rw [Nat.mem_divisors] at hmem
     exact le_antisymm (Nat.le_of_dvd hj hmem.1) hle
   conv_rhs =>
-    rw [numTwoDenseSublists, if_neg (Nat.ne_of_gt hj), countDenseGaps_eq_left hsd.1 hsd.2.2,
+    rw [q11, if_neg (Nat.ne_of_gt hj), q38 hsd.1 hsd.2.2,
       hlast_eq, hfin]
   set G := j.divisors.filter fun a => a < j ∧ ∀ x ∈ j.divisors, a < x → 2 * a < x
   set G_lt := G.filter (· < d_lo)
@@ -1276,7 +1276,7 @@ private lemma srsNumParts_eq_numTwoDenseSublists (j : ℕ) (hj : 1 ≤ j) :
       simp only [Finset.mem_coe, H_lo, Finset.mem_filter, Nat.mem_divisors] at hb
       exact Nat.div_div_self hb.1.1 (by omega)
   have hG_lt_card : G_lt.card = H_lo.card := by
-    set l_lo := (sortedDivisors j).filter fun d => decide (d ≤ d_lo)
+    set l_lo := (q9 j).filter fun d => decide (d ≤ d_lo)
     set D_lo := j.divisors.filter (· ≤ d_lo)
     have hmemD : ∀ {u : ℕ}, u ∈ D_lo ↔ u ∈ j.divisors ∧ u ≤ d_lo := fun {_} => Finset.mem_filter
     have hl_pw : l_lo.Pairwise (· < ·) := hsd.1.filter _
@@ -1296,18 +1296,18 @@ private lemma srsNumParts_eq_numTwoDenseSublists (j : ℕ) (hj : 1 ≤ j) :
       have hm : d_lo ∈ l_lo := by
         rw [← List.mem_toFinset, hl_fin, hmemD]
         exact ⟨hspec.1, le_rfl⟩
-      have h1 : d_lo ≤ l_lo.getLast hl_ne := le_getLast_of_pairwise hl_pw hl_ne hm
+      have h1 : d_lo ≤ l_lo.getLast hl_ne := q40 hl_pw hl_ne hm
       have h2 := List.getLast_mem hl_ne
       rw [← List.mem_toFinset, hl_fin, hmemD] at h2
       exact le_antisymm h2.2 h1
     have hl_head : l_lo.head hl_ne = 1 := by
-      have h1 : l_lo.head hl_ne ≤ 1 := head_le_of_pairwise hl_pw hl_ne hl_1
+      have h1 : l_lo.head hl_ne ≤ 1 := q41 hl_pw hl_ne hl_1
       have h2 := List.head_mem hl_ne
       rw [← List.mem_toFinset, hl_fin, hmemD, Nat.mem_divisors] at h2
       have := Nat.pos_of_dvd_of_pos h2.1.1 hj
       omega
-    have hL := countDenseGaps_eq_left hl_pw hl_ne
-    have hR' := countDenseGaps_eq_right hl_pw hl_ne
+    have hL := q38 hl_pw hl_ne
+    have hR' := q39 hl_pw hl_ne
     rw [hl_last, hl_fin] at hL
     rw [hl_head, hl_fin] at hR'
     have hGlt_eq : G_lt = D_lo.filter
@@ -1342,97 +1342,97 @@ private lemma srsNumParts_eq_numTwoDenseSublists (j : ℕ) (hj : 1 ≤ j) :
     exact hL.symm.trans hR'
   rw [hG_card, hG_lt_card, hG_mid_card, hG_gt_card]
   dsimp only [R, d_lo, d_hi] at hwpos_iff ⊢
-  by_cases h2 : 2 * a033676 j < a033677 j
-  · have hnw : ¬ 0 < srsLegWidth j (srsRowLen j) := by rw [hwpos_iff]; simp [h2]
+  by_cases h2 : 2 * q12 j < q13 j
+  · have hnw : ¬ 0 < q3 j (q0 j) := by rw [hwpos_iff]; simp [h2]
     rw [if_neg hnw, if_pos h2]
     omega
-  · have hw : 0 < srsLegWidth j (srsRowLen j) := hwpos_iff.mpr h2
+  · have hw : 0 < q3 j (q0 j) := hwpos_iff.mpr h2
     rw [if_pos hw, if_neg h2]
     omega
 
-private lemma srsWidthsFull_getElem_last {j : ℕ} (hj : 1 ≤ j) :
-    (srsWidthsFull j)[j - 1]? = some (srsLegWidth j (srsRowLen j)) := by
-  have hhalf_len : (srsWidthsHalf j).length = j := srsWidthsHalf_length hj
-  rw [srsWidthsFull, List.getElem?_append_left (by omega)]
-  have hlast : (srsWidthsHalf j)[j - 1]? =
-      some ((srsWidthsHalf j).getLast (srsWidthsHalf_ne_nil hj)) := by
+private lemma q48 {j : ℕ} (hj : 1 ≤ j) :
+    (q5 j)[j - 1]? = some (q3 j (q0 j)) := by
+  have hhalf_len : (q4 j).length = j := q22 hj
+  rw [q5, List.getElem?_append_left (by omega)]
+  have hlast : (q4 j)[j - 1]? =
+      some ((q4 j).getLast (q23 hj)) := by
     rw [List.getLast_eq_getElem, List.getElem?_eq_getElem (by omega)]
     simp [hhalf_len]
-  rw [hlast, srsWidthsHalf_getElem_last hj]
+  rw [hlast, q46 hj]
 
-private lemma srsWidthsHalf_getElem_penultimate {j : ℕ} (hj2 : 2 ≤ j)
-    (htR1 : srsLegTail j (srsRowLen j) = 1) :
-    2 ≤ srsRowLen j ∧
-      (srsWidthsFull j)[j - 2]? = some (srsLegWidth j (srsRowLen j - 1)) := by
+private lemma q49 {j : ℕ} (hj2 : 2 ≤ j)
+    (htR1 : q1 j (q0 j) = 1) :
+    2 ≤ q0 j ∧
+      (q5 j)[j - 2]? = some (q3 j (q0 j - 1)) := by
   have hj : 1 ≤ j := by omega
-  have hR := srsRowLen_spec hj
-  set R := srsRowLen j
+  have hR := q15 hj
+  set R := q0 j
   have hR2 : 2 ≤ R := by
     by_contra hR1
     have hReq1 : R = 1 := by omega
-    rw [hReq1, srsLegTail_one hj] at htR1
+    rw [hReq1, q16 hj] at htR1
     omega
   refine ⟨hR2, ?_⟩
-  have hhalf_len : (srsWidthsHalf j).length = j := srsWidthsHalf_length hj
+  have hhalf_len : (q4 j).length = j := q22 hj
   have hrange1 : List.range R = List.range (R - 2) ++ [R - 2, R - 1] := by
     have : R = (R - 2) + 1 + 1 := by omega
     conv_lhs => rw [this]
     rw [List.range_succ, List.range_succ, List.append_assoc, List.singleton_append,
       show R - 2 + 1 = R - 1 by omega]
-  have hsplit2 : srsWidthsHalf j =
+  have hsplit2 : q4 j =
       ((List.range (R - 2)).map fun idx =>
-        List.replicate (srsLegTail j (idx + 1) - srsLegTail j (idx + 2))
-          (srsLegWidth j (idx + 1))).flatten ++
-      List.replicate (srsLegTail j (R - 1) - 1) (srsLegWidth j (R - 1)) ++
-      [srsLegWidth j R] := by
-    rw [srsWidthsHalf, hrange1, List.map_append, List.flatten_append, List.map_cons,
+        List.replicate (q1 j (idx + 1) - q1 j (idx + 2))
+          (q3 j (idx + 1))).flatten ++
+      List.replicate (q1 j (R - 1) - 1) (q3 j (R - 1)) ++
+      [q3 j R] := by
+    rw [q4, hrange1, List.map_append, List.flatten_append, List.map_cons,
       List.map_singleton, List.flatten_cons, List.flatten_singleton]
     dsimp only
     rw [show R - 2 + 1 = R - 1 by omega, show R - 1 + 1 = R by omega,
-      srsLegTail_succ_rowLen j hj, Nat.sub_zero, htR1, List.replicate_one, List.append_assoc]
+      q17 j hj, Nat.sub_zero, htR1, List.replicate_one, List.append_assoc]
   have hlen1 : (((List.range (R - 2)).map fun idx =>
-      List.replicate (srsLegTail j (idx + 1) - srsLegTail j (idx + 2))
-        (srsLegWidth j (idx + 1))).flatten ++
-      List.replicate (srsLegTail j (R - 1) - 1) (srsLegWidth j (R - 1))).length = j - 1 := by
-    have hlen_full := srsWidthsHalf_length hj
+      List.replicate (q1 j (idx + 1) - q1 j (idx + 2))
+        (q3 j (idx + 1))).flatten ++
+      List.replicate (q1 j (R - 1) - 1) (q3 j (R - 1))).length = j - 1 := by
+    have hlen_full := q22 hj
     rw [hsplit2, List.length_append, List.length_singleton] at hlen_full
     omega
-  have hrep1_ne : List.replicate (srsLegTail j (R - 1) - 1) (srsLegWidth j (R - 1)) ≠ [] := by
-    have hgt := srsLegTail_gt_of_lt hj (by omega : 1 ≤ R - 1) (by omega)
+  have hrep1_ne : List.replicate (q1 j (R - 1) - 1) (q3 j (R - 1)) ≠ [] := by
+    have hgt := q19 hj (by omega : 1 ≤ R - 1) (by omega)
     rw [show R - 1 + 1 = R by omega, htR1] at hgt
     intro h
-    have hl := List.length_replicate (n := srsLegTail j (R - 1) - 1) (a := srsLegWidth j (R - 1))
+    have hl := List.length_replicate (n := q1 j (R - 1) - 1) (a := q3 j (R - 1))
     rw [h, List.length_nil] at hl
     omega
-  rw [srsWidthsFull, List.getElem?_append_left (by omega), hsplit2,
+  rw [q5, List.getElem?_append_left (by omega), hsplit2,
     List.getElem?_append_left (by omega)]
   have hlast_p : (((List.range (R - 2)).map fun idx =>
-      List.replicate (srsLegTail j (idx + 1) - srsLegTail j (idx + 2))
-        (srsLegWidth j (idx + 1))).flatten ++
-      List.replicate (srsLegTail j (R - 1) - 1) (srsLegWidth j (R - 1))).getLast
-        (List.append_ne_nil_of_right_ne_nil _ hrep1_ne) = srsLegWidth j (R - 1) := by
+      List.replicate (q1 j (idx + 1) - q1 j (idx + 2))
+        (q3 j (idx + 1))).flatten ++
+      List.replicate (q1 j (R - 1) - 1) (q3 j (R - 1))).getLast
+        (List.append_ne_nil_of_right_ne_nil _ hrep1_ne) = q3 j (R - 1) := by
     rw [List.getLast_append_right hrep1_ne, List.getLast_replicate]
   rw [List.getLast_eq_getElem] at hlast_p
   rw [List.getElem?_eq_getElem (by omega)]
   have hidx : j - 2 = (((List.range (R - 2)).map fun idx =>
-      List.replicate (srsLegTail j (idx + 1) - srsLegTail j (idx + 2))
-        (srsLegWidth j (idx + 1))).flatten ++
-      List.replicate (srsLegTail j (R - 1) - 1) (srsLegWidth j (R - 1))).length - 1 := by omega
+      List.replicate (q1 j (idx + 1) - q1 j (idx + 2))
+        (q3 j (idx + 1))).flatten ++
+      List.replicate (q1 j (R - 1) - 1) (q3 j (R - 1))).length - 1 := by omega
   simp_rw [hidx]
   rw [hlast_p]
 
-private lemma srsPartsMeetCenter_iff (j : ℕ) (hj : 1 ≤ j) :
-    srsPartsMeetCenter j ↔ 2 * a033676 j = a033677 j - 1 := by
-  have hspec := a033676_spec hj
-  have hR := srsRowLen_spec hj
-  set R := srsRowLen j
-  set d_lo := a033676 j
-  set d_hi := a033677 j
-  have hhalf_len : (srsWidthsHalf j).length = j := srsWidthsHalf_length hj
+private lemma q50 (j : ℕ) (hj : 1 ≤ j) :
+    q8 j ↔ 2 * q12 j = q13 j - 1 := by
+  have hspec := q43 hj
+  have hR := q15 hj
+  set R := q0 j
+  set d_lo := q12 j
+  set d_hi := q13 j
+  have hhalf_len : (q4 j).length = j := q22 hj
   constructor
   · rintro ⟨hj2, hj1, w, hj2w, hwpos⟩
-    rw [srsWidthsFull_getElem_last hj, Option.some.injEq] at hj1
-    have h2lt : 2 * d_lo < d_hi := (srsLegWidth_rowLen_zero_iff hj).mp hj1
+    rw [q48 hj, Option.some.injEq] at hj1
+    have h2lt : 2 * d_lo < d_hi := (q45 hj).mp hj1
     have h2le : 2 * d_lo ≤ R := by
       by_contra hlt
       have : R + 1 ≤ 2 * d_lo := by omega
@@ -1443,55 +1443,55 @@ private lemma srsPartsMeetCenter_iff (j : ℕ) (hj : 1 ≤ j) :
       have : d_hi ≤ R := by omega
       have : d_hi * (d_hi + 1) ≤ R * (R + 1) := Nat.mul_le_mul this (by omega)
       nlinarith [hR.2.1, hspec.2.2.2.2.1]
-    have htR1 : srsLegTail j R = 1 := by
+    have htR1 : q1 j R = 1 := by
       by_contra hne
-      have hpos : 1 ≤ srsLegTail j R := srsLegTail_pos hR.1 hR.2.1
-      have h2t : 2 ≤ srsLegTail j R := by omega
+      have hpos : 1 ≤ q1 j R := q18 hR.1 hR.2.1
+      have h2t : 2 ≤ q1 j R := by omega
       have hrange : List.range R = List.range (R - 1) ++ [R - 1] := by
         have : R = (R - 1) + 1 := by omega
         conv_lhs => rw [this]
         rw [List.range_succ]
-      have htail : srsLegTail j R - srsLegTail j (R + 1) = srsLegTail j R := by
-        rw [srsLegTail_succ_rowLen j hj, Nat.sub_zero]
-      have hsplit : srsWidthsHalf j =
+      have htail : q1 j R - q1 j (R + 1) = q1 j R := by
+        rw [q17 j hj, Nat.sub_zero]
+      have hsplit : q4 j =
           ((List.range (R - 1)).map fun idx =>
-            List.replicate (srsLegTail j (idx + 1) - srsLegTail j (idx + 2))
-              (srsLegWidth j (idx + 1))).flatten ++
-          List.replicate (srsLegTail j R) (srsLegWidth j R) := by
-        rw [srsWidthsHalf, hrange, List.map_append, List.flatten_append, List.map_singleton,
+            List.replicate (q1 j (idx + 1) - q1 j (idx + 2))
+              (q3 j (idx + 1))).flatten ++
+          List.replicate (q1 j R) (q3 j R) := by
+        rw [q4, hrange, List.map_append, List.flatten_append, List.map_singleton,
           List.flatten_singleton]
         dsimp only
         rw [show R - 1 + 1 = R by omega, show R + 1 = R + 1 from rfl, htail]
       have hpref_len : (((List.range (R - 1)).map fun idx =>
-          List.replicate (srsLegTail j (idx + 1) - srsLegTail j (idx + 2))
-            (srsLegWidth j (idx + 1))).flatten).length = j - srsLegTail j R := by
-        rw [srsWidthsHalf_prefix_length hj (by omega), srsLegTail_one hj,
+          List.replicate (q1 j (idx + 1) - q1 j (idx + 2))
+            (q3 j (idx + 1))).flatten).length = j - q1 j R := by
+        rw [q21 hj (by omega), q16 hj,
           show R - 1 + 1 = R by omega]
-      have ht_le : srsLegTail j R ≤ j :=
-        le_trans (srsLegTail_antitone hj le_rfl hR.1 (by omega)) (srsLegTail_one hj).le
-      have hget2 : (srsWidthsFull j)[j - 2]? = some (srsLegWidth j R) := by
-        rw [srsWidthsFull, List.getElem?_append_left (by omega), hsplit,
+      have ht_le : q1 j R ≤ j :=
+        le_trans (q20 hj le_rfl hR.1 (by omega)) (q16 hj).le
+      have hget2 : (q5 j)[j - 2]? = some (q3 j R) := by
+        rw [q5, List.getElem?_append_left (by omega), hsplit,
           List.getElem?_append_right (by omega), hpref_len]
-        have : j - 2 - (j - srsLegTail j R) < srsLegTail j R := by omega
+        have : j - 2 - (j - q1 j R) < q1 j R := by omega
         simp [this]
       rw [hget2, Option.some.injEq] at hj2w
       subst hj2w
       rw [hj1] at hwpos
       exact absurd hwpos (lt_irrefl 0)
-    obtain ⟨hR2, hget2⟩ := srsWidthsHalf_getElem_penultimate hj2 htR1
+    obtain ⟨hR2, hget2⟩ := q49 hj2 htR1
     rw [hget2, Option.some.injEq] at hj2w
     subst hj2w
     have hReq : R = 2 * d_lo := by
       by_contra hne
       have h2le' : 2 * d_lo ≤ R - 1 := by omega
-      have hnpos : ¬ 0 < srsLegWidth j (R - 1) := by
-        rw [srsLegWidth_pos_iff hj (by omega) (by omega)]
+      have hnpos : ¬ 0 < q3 j (R - 1) := by
+        rw [q27 hj (by omega) (by omega)]
         rintro ⟨d, hd, hdr, hrd⟩
         rcases hspec.2.2.2.2.2.2.2 d hd with hdl | hdh
         · omega
         · omega
       exact hnpos hwpos
-    rw [hReq, srsLegTail, if_pos ⟨by omega, by rw [← hReq]; exact hR.2.1⟩] at htR1
+    rw [hReq, q1, if_pos ⟨by omega, by rw [← hReq]; exact hR.2.1⟩] at htR1
     have hnum_lt : 2 * (j + 1) - 2 * d_lo * (2 * d_lo + 1) + 2 * (2 * d_lo) - 1 <
         2 * (2 * (2 * d_lo)) := by
       have : (2 * (j + 1) - 2 * d_lo * (2 * d_lo + 1) + 2 * (2 * d_lo) - 1) /
@@ -1522,66 +1522,66 @@ private lemma srsPartsMeetCenter_iff (j : ℕ) (hj : 1 ≤ j) :
       have hhi : 2 * j < (2 * d_lo + 1) * (2 * d_lo + 2) := by nlinarith [hj_eq, hspec.2.2.1]
       nlinarith [hR.2.1, hR.2.2]
     have h2lt : 2 * d_lo < d_hi := by omega
-    have hwR0 : srsLegWidth j R = 0 := (srsLegWidth_rowLen_zero_iff hj).mpr h2lt
-    have htR1 : srsLegTail j R = 1 := by
-      rw [hReq, srsLegTail, if_pos ⟨by omega, by rw [← hReq]; exact hR.2.1⟩]
+    have hwR0 : q3 j R = 0 := (q45 hj).mpr h2lt
+    have htR1 : q1 j R = 1 := by
+      rw [hReq, q1, if_pos ⟨by omega, by rw [← hReq]; exact hR.2.1⟩]
       have h2j_eq : 2 * (j + 1) = 2 * d_lo * (2 * d_lo + 1) + 2 := by rw [hj_eq]; ring
       rw [h2j_eq, Nat.add_sub_cancel_left, show 2 + 2 * (2 * d_lo) - 1 = 4 * d_lo + 1 by omega,
         show 2 * (2 * d_lo) = 4 * d_lo by omega]
       exact Nat.div_eq_of_lt_le (by omega) (by omega)
-    obtain ⟨hR2, hget2⟩ := srsWidthsHalf_getElem_penultimate hj2 htR1
-    have hwRm1 : 0 < srsLegWidth j (R - 1) := by
-      rw [srsLegWidth_pos_iff hj (by omega) (by omega)]
+    obtain ⟨hR2, hget2⟩ := q49 hj2 htR1
+    have hwRm1 : 0 < q3 j (R - 1) := by
+      rw [q27 hj (by omega) (by omega)]
       refine ⟨d_lo, hspec.1, by omega, by omega⟩
-    have hget1 : (srsWidthsFull j)[j - 1]? = some 0 := by
-      rw [srsWidthsFull_getElem_last hj, hwR0]
-    exact ⟨hj2, hget1, srsLegWidth j (R - 1), hget2, hwRm1⟩
+    have hget1 : (q5 j)[j - 1]? = some 0 := by
+      rw [q48 hj, hwR0]
+    exact ⟨hj2, hget1, q3 j (R - 1), hget2, hwRm1⟩
 
-private theorem main_aux :
+private theorem q51 :
     ∀ k : ℕ, 1 ≤ k → ∀ j : ℕ, 1 ≤ j →
-      ((srsNumParts j = 2 * k ∧ srsPartsMeetCenter j) ↔
-       (numTwoDenseSublists j = 2 * k ∧ 2 * a033676 j = a033677 j - 1)) := by
+      ((q7 j = 2 * k ∧ q8 j) ↔
+       (q11 j = 2 * k ∧ 2 * q12 j = q13 j - 1)) := by
   intro k _ j hj
-  rw [srsNumParts_eq_numTwoDenseSublists j hj, srsPartsMeetCenter_iff j hj]
+  rw [q47 j hj, q50 j hj]
 
 end OMA.P_oeis_a395156
 
 open OMA.S_oeis_a395156 in
 theorem OMA.transfer_source_A395156 :
     ∀ k : ℕ, 1 ≤ k → ∀ j : ℕ, 1 ≤ j →
-      ((srsNumParts j = 2 * k ∧ srsPartsMeetCenter j) ↔
-       (numTwoDenseSublists j = 2 * k ∧ 2 * a033676 j = a033677 j - 1)) :=
-  OMA.P_oeis_a395156.main_aux
+      ((q7 j = 2 * k ∧ q8 j) ↔
+       (q11 j = 2 * k ∧ 2 * q12 j = q13 j - 1)) :=
+  OMA.P_oeis_a395156.q51
 
 namespace OMA.P_oeis_a395156
 
 open OMA.S_oeis_a395156
 
-private theorem centerPresentation (j : ℕ) (hj : 1 ≤ j) :
-    OMA.S_oeis_a394791.srsMeetAtCenter j ↔ srsPartsMeetCenter j := by
-  change (2 ≤ j ∧ (srsWidthsHalf j).getD (j - 1) 0 = 0 ∧
-    0 < (srsWidthsHalf j).getD (j - 2) 0) ↔ srsPartsMeetCenter j
-  have len := srsWidthsHalf_length hj
+private theorem q52 (j : ℕ) (hj : 1 ≤ j) :
+    OMA.S_oeis_a394791.srsMeetAtCenter j ↔ q8 j := by
+  change (2 ≤ j ∧ (q4 j).getD (j - 1) 0 = 0 ∧
+    0 < (q4 j).getD (j - 2) 0) ↔ q8 j
+  have len := q22 hj
   have full (i : ℕ) (hi : i < j) :
-      (srsWidthsFull j)[i]? = some ((srsWidthsHalf j).getD i 0) := by
-    have ih : i < (srsWidthsHalf j).length := by omega
-    rw [srsWidthsFull, List.getElem?_append_left ih, List.getElem?_eq_getElem ih, List.getD_eq_getElem _ _ ih]
-  unfold srsPartsMeetCenter
+      (q5 j)[i]? = some ((q4 j).getD i 0) := by
+    have ih : i < (q4 j).length := by omega
+    rw [q5, List.getElem?_append_left ih, List.getElem?_eq_getElem ih, List.getD_eq_getElem _ _ ih]
+  unfold q8
   by_cases hj2 : 2 ≤ j
   · simp [hj2, full (j - 1) (by omega), full (j - 2) (by omega)]
   · simp [hj2]
 
-private theorem divisorPresentations (j : ℕ) (hj : 1 ≤ j) :
-    OMA.S_oeis_a394791.a033676 j = a033676 j ∧
-    OMA.S_oeis_a394791.a033677 j = a033677 j := by
-  obtain ⟨hlo, hlosq, hlopos, hlomax, hprod, hhi, hlohi, hsplit⟩ := a033676_spec hj
-  have lo_mem : a033676 j ∈ j.divisors.filter (fun d => d * d ≤ j) :=
+private theorem q53 (j : ℕ) (hj : 1 ≤ j) :
+    OMA.S_oeis_a394791.a033676 j = q12 j ∧
+    OMA.S_oeis_a394791.a033677 j = q13 j := by
+  obtain ⟨hlo, hlosq, hlopos, hlomax, hprod, hhi, hlohi, hsplit⟩ := q43 hj
+  have lo_mem : q12 j ∈ j.divisors.filter (fun d => d * d ≤ j) :=
     Finset.mem_filter.mpr ⟨hlo, hlosq⟩
-  have hi_mem : a033677 j ∈ j.divisors.filter (fun d => j ≤ d * d) := by
+  have hi_mem : q13 j ∈ j.divisors.filter (fun d => j ≤ d * d) := by
     refine Finset.mem_filter.mpr ⟨hhi, ?_⟩
     calc
-      j = a033676 j * a033677 j := hprod.symm
-      _ ≤ a033677 j * a033677 j := Nat.mul_le_mul_right _ hlohi
+      j = q12 j * q13 j := hprod.symm
+      _ ≤ q13 j * q13 j := Nat.mul_le_mul_right _ hlohi
   have lo_nonempty : (j.divisors.filter fun d => d * d ≤ j).Nonempty := ⟨_, lo_mem⟩
   have hi_nonempty : (j.divisors.filter fun d => j ≤ d * d).Nonempty := ⟨_, hi_mem⟩
   constructor
@@ -1597,37 +1597,37 @@ private theorem divisorPresentations (j : ℕ) (hj : 1 ≤ j) :
       intro d hd
       obtain ⟨hdiv, hsq⟩ := Finset.mem_filter.mp hd
       rcases hsplit d hdiv with hle | hge
-      · have hdlo2 : d * d ≤ a033676 j * a033676 j := Nat.mul_le_mul hle hle
-        have hprodbound : a033676 j * a033677 j ≤ a033676 j * a033676 j :=
+      · have hdlo2 : d * d ≤ q12 j * q12 j := Nat.mul_le_mul hle hle
+        have hprodbound : q12 j * q13 j ≤ q12 j * q12 j :=
           hprod.trans_le (hsq.trans hdlo2)
-        have heq : a033677 j = a033676 j :=
+        have heq : q13 j = q12 j :=
           le_antisymm (Nat.le_of_mul_le_mul_left hprodbound hlopos) hlohi
         rw [heq]
-        have hsqlo : a033676 j * a033676 j ≤ d * d := by simpa [heq] using hprod.le.trans hsq
+        have hsqlo : q12 j * q12 j ≤ d * d := by simpa [heq] using hprod.le.trans hsq
         nlinarith
       · exact hge
 
-private theorem runPresentation (xs : List ℤ) (b : Bool) :
-    OMA.S_oeis_a394791.countPosRunsAux b xs = countPosRunsAux b xs := by
+private theorem q54 (xs : List ℤ) (b : Bool) :
+    OMA.S_oeis_a394791.countPosRunsAux b xs = q6 b xs := by
   induction xs generalizing b with
   | nil => rfl
-  | cons x xs ih => simp [OMA.S_oeis_a394791.countPosRunsAux, countPosRunsAux, ih]
+  | cons x xs ih => simp [OMA.S_oeis_a394791.countPosRunsAux, q6, ih]
 
-private theorem gapPresentation : ∀ xs : List ℕ,
-    OMA.S_oeis_a394791.countDenseGaps xs = countDenseGaps xs
+private theorem q55 : ∀ xs : List ℕ,
+    OMA.S_oeis_a394791.countDenseGaps xs = q10 xs
   | [] => rfl
   | [_] => rfl
   | a :: b :: rest => by
-    rw [OMA.S_oeis_a394791.countDenseGaps, countDenseGaps, gapPresentation (b :: rest)]
+    rw [OMA.S_oeis_a394791.countDenseGaps, q10, q55 (b :: rest)]
 
-private theorem partsPresentation (j : ℕ) :
-    OMA.S_oeis_a394791.srsNumParts j = srsNumParts j := by
-  exact runPresentation (srsWidthsFull j) false
+private theorem q56 (j : ℕ) :
+    OMA.S_oeis_a394791.srsNumParts j = q7 j := by
+  exact q54 (q5 j) false
 
-private theorem densePresentation (j : ℕ) :
-    OMA.S_oeis_a394791.numTwoDenseSublists j = numTwoDenseSublists j := by
-  simp [OMA.S_oeis_a394791.numTwoDenseSublists, numTwoDenseSublists, gapPresentation,
-    show OMA.S_oeis_a394791.sortedDivisors j = sortedDivisors j from rfl]
+private theorem q57 (j : ℕ) :
+    OMA.S_oeis_a394791.numTwoDenseSublists j = q11 j := by
+  simp [OMA.S_oeis_a394791.numTwoDenseSublists, q11, q55,
+    show OMA.S_oeis_a394791.sortedDivisors j = q9 j from rfl]
 
 end OMA.P_oeis_a395156
 
@@ -1639,20 +1639,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a394791.main := by
   simp only [Set.mem_ofPred_eq]
   by_cases hj : 1 ≤ j
   · have hp := OMA.transfer_source_A395156 n hn j hj
-    obtain ⟨hlo, hhi⟩ := OMA.P_oeis_a395156.divisorPresentations j hj
-    have hapos : 0 < OMA.S_oeis_a395156.a033677 j := by
-      obtain ⟨_, _, hpos, _, hprod, _⟩ := OMA.P_oeis_a395156.a033676_spec hj
+    obtain ⟨hlo, hhi⟩ := OMA.P_oeis_a395156.q53 j hj
+    have hapos : 0 < OMA.S_oeis_a395156.q13 j := by
+      obtain ⟨_, _, hpos, _, hprod, _⟩ := OMA.P_oeis_a395156.q43 hj
       by_contra! hz
-      simp [show OMA.S_oeis_a395156.a033677 j = 0 by omega] at hprod
+      simp [show OMA.S_oeis_a395156.q13 j = 0 by omega] at hprod
       omega
-    rw [OMA.P_oeis_a395156.partsPresentation, OMA.P_oeis_a395156.densePresentation,
-      OMA.P_oeis_a395156.centerPresentation j hj, hlo, hhi]
-    change ((1 ≤ j ∧ OMA.S_oeis_a395156.srsNumParts j = 2 * n ∧
-      OMA.S_oeis_a395156.srsPartsMeetCenter j) ↔
-      (1 ≤ j ∧ OMA.S_oeis_a395156.numTwoDenseSublists j = 2 * n ∧
-       2 * OMA.S_oeis_a395156.a033676 j + 1 = OMA.S_oeis_a395156.a033677 j))
-    have he : (2 * OMA.S_oeis_a395156.a033676 j + 1 = OMA.S_oeis_a395156.a033677 j) ↔
-      (2 * OMA.S_oeis_a395156.a033676 j = OMA.S_oeis_a395156.a033677 j - 1) := by omega
+    rw [OMA.P_oeis_a395156.q56, OMA.P_oeis_a395156.q57,
+      OMA.P_oeis_a395156.q52 j hj, hlo, hhi]
+    change ((1 ≤ j ∧ OMA.S_oeis_a395156.q7 j = 2 * n ∧
+      OMA.S_oeis_a395156.q8 j) ↔
+      (1 ≤ j ∧ OMA.S_oeis_a395156.q11 j = 2 * n ∧
+       2 * OMA.S_oeis_a395156.q12 j + 1 = OMA.S_oeis_a395156.q13 j))
+    have he : (2 * OMA.S_oeis_a395156.q12 j + 1 = OMA.S_oeis_a395156.q13 j) ↔
+      (2 * OMA.S_oeis_a395156.q12 j = OMA.S_oeis_a395156.q13 j - 1) := by omega
     simpa [hj, he] using hp
   · simp [hj]
 

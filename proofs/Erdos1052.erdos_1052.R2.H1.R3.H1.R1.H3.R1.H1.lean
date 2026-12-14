@@ -18,12 +18,6 @@ private lemma prod_eq_2n {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
   rw [OMA.R_Erdos1052_erdos_1052_R2.sum_udiv_eq_prod hpos.ne'] at hsum
   exact hsum
 
-private lemma prod_pf_pow {n : ℕ} (hn0 : n ≠ 0) :
-    ∏ p ∈ n.primeFactors, p ^ n.factorization p = n := by
-  have h := Nat.factorization_prod_pow_eq_self hn0
-  rw [Finsupp.prod, Nat.support_factorization] at h
-  exact h
-
 private lemma odd_count_le {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) :
     (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)).card +
     (n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1)).card ≤

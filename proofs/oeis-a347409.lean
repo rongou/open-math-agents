@@ -13,7 +13,6 @@ of them. A finite set of starting values could not give unbounded trace
 lengths, since the trajectory up to the first visit to 1 is unique.
 -/
 
-namespace CollatzHalvingRuns
 
 open OMA.S_oeis_a347409
 
@@ -100,8 +99,8 @@ private theorem stepCount_eq {n : ℕ} {s : List Bool} (hs : Trace n s) :
   rw [stepCount, dif_pos (show ∃ t, Trace n t from ⟨s, hs⟩)]
   exact congrArg List.length (unique_trace (Classical.choose_spec _) hs)
 
-theorem infinite_starts (k : ℕ) (hk : 4 ≤ k) :
-    Set.Infinite {n : ℕ | ∃ s : List Bool, Trace n s ∧ (runStats s).2 = k} := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a347409.main := by
+  intro k hk
   classical
   intro hfin
   let bound := hfin.toFinset.sup stepCount
@@ -116,6 +115,3 @@ theorem infinite_starts (k : ℕ) (hk : 4 ≤ k) :
   rw [stepCount_eq htrace, List.length_append, List.length_replicate] at hbound
   omega
 
-end CollatzHalvingRuns
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a347409.main := CollatzHalvingRuns.infinite_starts

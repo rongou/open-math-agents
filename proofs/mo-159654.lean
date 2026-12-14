@@ -1,185 +1,142 @@
 import OMAStatements.S_mo_159654
 import Mathlib
 
-namespace MO159654P
+open MeasureTheory ProbabilityTheory in
+theorem OMA.W240.pdf_meas (α β : ℝ) : Measurable (betaPDF α β) :=
+  (measurable_betaPDFReal α β).ennreal_ofReal
 
-open MeasureTheory ProbabilityTheory Real
+open MeasureTheory ProbabilityTheory in
+theorem OMA.W240.pdf_nonneg {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (x : ℝ) :
+    0 ≤ betaPDFReal α β x := by
+  by_cases hx : 0 < x ∧ x < 1
+  · exact (betaPDFReal_pos hx.1 hx.2 hα hβ).le
+  · rw [betaPDFReal, if_neg hx]
 
-theorem pdf_nonneg {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (x : ℝ) : 0 ≤ betaPDFReal α β x := by
-  unfold betaPDFReal
-  split_ifs with h
-  · have hb := beta_pos hα hβ
-    exact mul_nonneg (mul_nonneg (by positivity) (rpow_nonneg h.1.le _))
-      (rpow_nonneg (by linarith [h.2]) _)
-  · exact le_rfl
-
-theorem integral_beta {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (g : ℝ → ℝ) :
+open MeasureTheory ProbabilityTheory in
+theorem OMA.W240.int_eq {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (g : ℝ → ℝ) :
     ∫ x, g x ∂betaMeasure α β = ∫ x, betaPDFReal α β x * g x := by
-  rw [betaMeasure, integral_withDensity_eq_integral_toReal_smul]
-  · congr 1
-    ext x
-    rw [betaPDF, ENNReal.toReal_ofReal (pdf_nonneg hα hβ x), smul_eq_mul]
-  · exact (measurable_betaPDFReal α β).ennreal_ofReal
-  · exact Filter.Eventually.of_forall fun x => ENNReal.ofReal_lt_top
+  unfold betaMeasure
+  rw [integral_withDensity_eq_integral_toReal_smul (OMA.W240.pdf_meas α β)
+    (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
+  congr 1
+  ext x
+  rw [smul_eq_mul, betaPDF, ENNReal.toReal_ofReal (OMA.W240.pdf_nonneg hα hβ x)]
 
-theorem integral_pdf {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) : ∫ x, betaPDFReal α β x = 1 := by
-  have h := lintegral_betaPDF_eq_one hα hβ
-  rw [integral_eq_lintegral_of_nonneg_ae (Filter.Eventually.of_forall (pdf_nonneg hα hβ))
-    (measurable_betaPDFReal α β).aestronglyMeasurable]
-  have e : (fun x => ENNReal.ofReal (betaPDFReal α β x)) = betaPDF α β := rfl
-  rw [e, h]
-  simp
+open MeasureTheory ProbabilityTheory in
+theorem OMA.W240.hae (α β : ℝ) : ∀ᵐ x ∂betaMeasure α β, 0 < x ∧ x < 1 := by
+  unfold betaMeasure
+  rw [ae_withDensity_iff (OMA.W240.pdf_meas α β)]
+  refine ae_of_all _ fun x hx => ?_
+  by_contra hc
+  rw [not_and_or, not_lt, not_lt] at hc
+  rcases hc with h | h
+  · exact hx (betaPDF_eq_zero_of_nonpos h)
+  · exact hx (betaPDF_eq_zero_of_one_le h)
 
-theorem integrable_pdf {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) : Integrable (betaPDFReal α β) := by
-  apply Integrable.of_integral_ne_zero
-  rw [integral_pdf hα hβ]
-  exact one_ne_zero
+open MeasureTheory ProbabilityTheory in
+theorem OMA.W240.mom {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (m : ℕ) :
+    ∫ x, (1 - x) ^ m ∂betaMeasure α β = beta α (β + m) / beta α β := by
+  have hβm : 0 < β + m := by positivity
+  have hp : ∀ x, betaPDFReal α β x * (1 - x) ^ m =
+      (beta α (β + m) / beta α β) * betaPDFReal α (β + m) x := by
+    intro x
+    unfold betaPDFReal
+    split_ifs with hx
+    · have h1 : 0 < 1 - x := by linarith [hx.2]
+      have hb1 := (beta_pos hα hβ).ne'
+      have hb2 := (beta_pos hα hβm).ne'
+      rw [show β + m - 1 = (β - 1) + m by ring, Real.rpow_add h1, Real.rpow_natCast]
+      field_simp
+    · simp
+  have h1 : ∫ x, betaPDFReal α (β + m) x = 1 := by
+    have := isProbabilityMeasureBeta hα hβm
+    have h2 := OMA.W240.int_eq hα hβm (fun _ => (1 : ℝ))
+    simpa using h2.symm
+  rw [OMA.W240.int_eq hα hβ]
+  simp_rw [hp]
+  rw [integral_const_mul, h1, mul_one]
 
-theorem pdf_mul_pow {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (k : ℕ) (x : ℝ) :
-    betaPDFReal α β x * (1 - x) ^ k =
-      (beta α (β + k) / beta α β) * betaPDFReal α (β + k) x := by
-  unfold betaPDFReal
-  split_ifs with h
-  · have hb := beta_pos hα hβ
-    have hb' := beta_pos hα (show 0 < β + k by positivity)
-    have h1 : 0 < 1 - x := by linarith [h.2]
-    have e : (1 - x) ^ (β + (k : ℝ) - 1) = (1 - x) ^ (β - 1) * (1 - x) ^ k := by
-      rw [show β + (k : ℝ) - 1 = (β - 1) + (k : ℝ) by ring, rpow_add h1, rpow_natCast]
-    rw [e]
-    field_simp
-  · simp
-
-theorem moment {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (k : ℕ) :
-    ∫ x, betaPDFReal α β x * (1 - x) ^ k = beta α (β + k) / beta α β := by
-  simp_rw [pdf_mul_pow hα hβ k]
-  rw [integral_const_mul, integral_pdf hα (by positivity), mul_one]
-
-theorem integrable_moment {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (k : ℕ) :
-    Integrable (fun x => betaPDFReal α β x * (1 - x) ^ k) := by
-  have e : (fun x => betaPDFReal α β x * (1 - x) ^ k) =
-      fun x => (beta α (β + k) / beta α β) * betaPDFReal α (β + k) x :=
-    funext (pdf_mul_pow hα hβ k)
-  rw [e]
-  exact (integrable_pdf hα (by positivity)).const_mul _
-
-theorem moment_le_one {α β : ℝ} (hα : 0 < α) (hβ : 0 < β) (k : ℕ) :
-    beta α (β + k) / beta α β ≤ 1 := by
-  have key := integral_mono (integrable_moment hα hβ k) (integrable_pdf hα hβ) ?_
-  · rw [moment hα hβ k, integral_pdf hα hβ] at key
-    exact key
-  intro x
-  by_cases h : 0 < x ∧ x < 1
-  · have h0 := pdf_nonneg hα hβ x
-    have h1 : (1 - x) ^ k ≤ 1 := pow_le_one₀ (by linarith [h.2]) (by linarith [h.1])
-    simp only
-    nlinarith
-  · simp [betaPDFReal, h]
-
-end MO159654P
-
-open MeasureTheory ProbabilityTheory Real MO159654P in
+open MeasureTheory ProbabilityTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_159654.main := by
   intro α β a hα hβ ha
-  have ha1 : 0 < a + 1 := by linarith
-  set r : ℝ := 1 / (a + 1) with hr
-  have hr0 : 0 ≤ r := by positivity
-  have hr1 : r < 1 := by rw [hr, div_lt_one ha1]; linarith
-  let F : ℕ → ℝ → ℝ := fun n x => betaPDFReal α β x * (((1 - x) / (a + 1)) ^ (n + 1) / (n + 1))
-  let S : ℝ → ℝ := fun x => betaPDFReal α β x * (log (a + 1) - log (x + a))
-  have hFeq : ∀ n, F n = fun x => (r ^ (n + 1) / (n + 1)) * (betaPDFReal α β x * (1 - x) ^ (n + 1)) := by
+  have hP := isProbabilityMeasureBeta hα hβ
+  have hae := OMA.W240.hae α β
+  set s : ℝ := 1 / (a + 1) with hs
+  have hs0 : 0 < s := by positivity
+  have hs1 : s < 1 := by rw [hs, div_lt_one (by linarith)]; linarith
+  set f : ℕ → ℝ → ℝ := fun n x => (s * (1 - x)) ^ (n + 1) / ((n : ℝ) + 1) with hf
+  set h : ℝ → ℝ := fun x => -Real.log (1 - s * (1 - x)) with hh
+  have ht : ∀ x, 0 < x → x < 1 → 0 < s * (1 - x) ∧ s * (1 - x) < 1 := by
+    intro x h0 h1
+    refine ⟨by apply mul_pos hs0; linarith, ?_⟩
+    nlinarith
+  have hsum : ∀ x, 0 < x → x < 1 → HasSum (fun n => f n x) (h x) := by
+    intro x h0 h1
+    obtain ⟨t0, t1⟩ := ht x h0 h1
+    exact Real.hasSum_pow_div_log_of_abs_lt_one (by rw [abs_lt]; constructor <;> linarith)
+  have hlog : ∀ x, 0 < x → x < 1 → Real.log (x + a) = Real.log (a + 1) - h x := by
+    intro x h0 h1
+    obtain ⟨t0, t1⟩ := ht x h0 h1
+    have : x + a = (a + 1) * (1 - s * (1 - x)) := by
+      rw [hs]; field_simp; ring
+    rw [this, Real.log_mul (by linarith) (by linarith)]
+    simp [hh]
+  have hbound : ∀ n, ∀ᵐ x ∂betaMeasure α β, ‖f n x‖ ≤ s ^ (n + 1) := by
     intro n
-    funext x
-    simp only [F, hr, div_pow]
-    field_simp
-    simp
-  have hFint : ∀ n, ∫ x, F n x = beta α (β + n + 1) / beta α β / (n + 1) * r ^ (n + 1) := by
+    filter_upwards [hae] with x hx
+    obtain ⟨t0, t1⟩ := ht x hx.1 hx.2
+    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
+    have hn : (1 : ℝ) ≤ (n : ℝ) + 1 := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+    rw [div_le_iff₀ (by linarith)]
+    have : (s * (1 - x)) ^ (n + 1) ≤ s ^ (n + 1) := by
+      apply pow_le_pow_left₀ t0.le
+      nlinarith
+    nlinarith [pow_pos hs0 (n + 1)]
+  have hfint : ∀ n, Integrable (f n) (betaMeasure α β) := by
     intro n
-    rw [hFeq n, integral_const_mul, moment hα hβ (n + 1)]
+    refine Integrable.of_bound ?_ _ (hbound n)
+    exact (by fun_prop : Continuous (f n)).aestronglyMeasurable
+  have hmom : ∀ n, ∫ x, f n x ∂betaMeasure α β =
+      beta α (β + (n : ℝ) + 1) / beta α β / ((n : ℝ) + 1) * (1 / (a + 1)) ^ (n + 1) := by
+    intro n
+    have := OMA.W240.mom hα hβ (n + 1)
+    simp only [hf, mul_pow, div_eq_mul_inv]
+    rw [integral_mul_const, integral_const_mul]
+    simp only [div_eq_mul_inv] at this
+    rw [this]
     push_cast
-    rw [← add_assoc]
-    ring
-  have hFi : ∀ n, Integrable (F n) := by
-    intro n
-    rw [hFeq n]
-    exact (integrable_moment hα hβ (n + 1)).const_mul _
-  have hFnn : ∀ n x, 0 ≤ F n x := by
-    intro n x
-    by_cases h : 0 < x ∧ x < 1
-    · have h1 : 0 ≤ 1 - x := by linarith [h.2]
-      exact mul_nonneg (pdf_nonneg hα hβ x) (by positivity)
-    · simp [F, betaPDFReal, h]
-  have hsum : ∀ x, HasSum (fun n => F n x) (S x) := by
-    intro x
-    by_cases h : 0 < x ∧ x < 1
-    · have hu0 : 0 ≤ (1 - x) / (a + 1) := div_nonneg (by linarith [h.2]) ha1.le
-      have hu1 : (1 - x) / (a + 1) < 1 := by rw [div_lt_one ha1]; linarith [h.1]
-      have hh := hasSum_pow_div_log_of_abs_lt_one (x := (1 - x) / (a + 1))
-        (by rw [abs_of_nonneg hu0]; exact hu1)
-      have e : -log (1 - (1 - x) / (a + 1)) = log (a + 1) - log (x + a) := by
-        have : 1 - (1 - x) / (a + 1) = (x + a) / (a + 1) := by field_simp; ring
-        rw [this, log_div (by linarith [h.1]) ha1.ne']
-        ring
-      rw [e] at hh
-      exact hh.mul_left (betaPDFReal α β x)
-    · have : ∀ n, F n x = 0 := by intro n; simp [F, betaPDFReal, h]
-      simp only [this, S, betaPDFReal, if_neg h, zero_mul]
-      exact hasSum_zero
-  have hSumm : Summable fun n => ∫ x, ‖F n x‖ := by
-    have e : ∀ n, (∫ x, ‖F n x‖) = ∫ x, F n x := by
-      intro n
-      congr 1
-      funext x
-      rw [Real.norm_eq_abs, abs_of_nonneg (hFnn n x)]
-    simp_rw [e, hFint]
-    refine Summable.of_nonneg_of_le (fun n => ?_) (fun n => ?_)
-      ((summable_geometric_of_lt_one hr0 hr1).mul_left r)
-    · have hb := beta_pos hα hβ
-      have hb' := beta_pos hα (show 0 < β + n + 1 by positivity)
-      positivity
-    · have hm := moment_le_one hα hβ (n + 1)
-      push_cast at hm
-      rw [← add_assoc] at hm
-      have hb := beta_pos hα hβ
-      have hb' := beta_pos hα (show 0 < β + n + 1 by positivity)
-      have h1 : beta α (β + n + 1) / beta α β / (n + 1) ≤ 1 := by
-        rw [div_le_one (by positivity)]
-        have : (1 : ℝ) ≤ n + 1 := by have := n.cast_nonneg (α := ℝ); linarith
-        linarith
-      rw [pow_succ', mul_comm r]
-      have hp : 0 ≤ r ^ n * r := by positivity
-      calc beta α (β + n + 1) / beta α β / (n + 1) * (r ^ n * r)
-          ≤ 1 * (r ^ n * r) := mul_le_mul_of_nonneg_right h1 hp
-        _ = r * r ^ n := by ring
-        _ ≤ r ^ n * r := le_of_eq (mul_comm _ _)
-  have hIS : ∫ x, S x = ∑' n, ∫ x, F n x := by
-    rw [integral_tsum_of_summable_integral_norm hFi hSumm]
-    congr 1
-    funext x
-    exact (hsum x).tsum_eq.symm
-  have hSi : Integrable S := by
-    refine Integrable.mono' ((integrable_pdf hα hβ).mul_const (log (a + 1) - log a)) ?_ ?_
-    · have : Measurable S := by
-        simp only [S]
-        exact (measurable_betaPDFReal α β).mul
-          (measurable_const.sub ((measurable_id.add_const a).log))
-      exact this.aestronglyMeasurable
-    · refine Filter.Eventually.of_forall fun x => ?_
-      by_cases h : 0 < x ∧ x < 1
-      · have h0 := pdf_nonneg hα hβ x
-        have l1 : log (x + a) ≤ log (a + 1) := log_le_log (by linarith [h.1]) (by linarith [h.2])
-        have l2 : log a ≤ log (x + a) := log_le_log ha (by linarith [h.1])
-        simp only [S, Real.norm_eq_abs]
-        rw [abs_of_nonneg (mul_nonneg h0 (by linarith))]
-        exact mul_le_mul_of_nonneg_left (by linarith) h0
-      · simp [S, betaPDFReal, h]
-  rw [integral_beta hα hβ]
-  have e : (fun x => betaPDFReal α β x * log (x + a)) =
-      fun x => betaPDFReal α β x * log (a + 1) - S x := by
-    funext x
-    simp only [S]
-    ring
-  rw [e, integral_sub ((integrable_pdf hα hβ).mul_const _) hSi, integral_mul_const,
-    integral_pdf hα hβ, one_mul, hIS]
+    rw [hs]
+    ring_nf
+  have hnorm : Summable fun n => ∫ x, ‖f n x‖ ∂betaMeasure α β := by
+    refine Summable.of_nonneg_of_le (fun n => integral_nonneg fun x => norm_nonneg _) (fun n => ?_)
+      ((summable_geometric_of_lt_one hs0.le hs1).mul_left s)
+    have := norm_integral_le_of_norm_le_const (μ := betaMeasure α β)
+      (f := fun x => ‖f n x‖) (by simpa using hbound n)
+    simp only [probReal_univ, mul_one, Real.norm_eq_abs] at this
+    rw [pow_succ'] at this
+    exact (le_abs_self _).trans this
+  have hswap := integral_tsum_of_summable_integral_norm hfint hnorm
+  have hG : ∫ x, (∑' n, f n x) ∂betaMeasure α β = ∫ x, h x ∂betaMeasure α β := by
+    apply integral_congr_ae
+    filter_upwards [hae] with x hx
+    exact (hsum x hx.1 hx.2).tsum_eq
+  have hhint : Integrable h (betaMeasure α β) := by
+    refine Integrable.of_bound ?_ (-Real.log (1 - s)) ?_
+    · exact (by fun_prop : Measurable h).aestronglyMeasurable
+    · filter_upwards [hae] with x hx
+      obtain ⟨t0, t1⟩ := ht x hx.1 hx.2
+      have l1 : Real.log (1 - s * (1 - x)) ≤ 0 := Real.log_nonpos (by linarith) (by linarith)
+      have l2 : Real.log (1 - s) ≤ Real.log (1 - s * (1 - x)) :=
+        Real.log_le_log (by linarith) (by nlinarith)
+      rw [Real.norm_eq_abs, abs_of_nonneg (by simp [hh]; linarith)]
+      simp only [hh]
+      linarith
+  have hL : ∫ x, Real.log (x + a) ∂betaMeasure α β =
+      ∫ x, (Real.log (a + 1) - h x) ∂betaMeasure α β := by
+    apply integral_congr_ae
+    filter_upwards [hae] with x hx
+    exact hlog x hx.1 hx.2
+  rw [hL, integral_sub (integrable_const _) hhint, integral_const, probReal_univ, one_smul,
+    ← hG, ← hswap]
   congr 1
-  refine tsum_congr fun n => ?_
-  rw [hFint n]
+  exact tsum_congr hmom

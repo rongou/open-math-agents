@@ -1,62 +1,59 @@
 import OMAStatements.S_arxiv_2512_19421
 import Mathlib
-open Set
-theorem OMA.key (c₁ c₂ α β q L U : ℝ) (h0 : 0 < c₁) (h1 : c₁ ≤ β) (h2 : β ≤ α) (h3 : α ≤ c₂)
-    (hL : ∀ x, c₁ ≤ x → x ≤ c₂ → L ≤ q * x ^ (q - 1))
-    (hU : ∀ x, c₁ ≤ x → x ≤ c₂ → q * x ^ (q - 1) ≤ U) :
-    L * (α - β) ≤ α ^ q - β ^ q ∧ α ^ q - β ^ q ≤ U * (α - β) := by
-  have hpos : ∀ x ∈ Icc β α, x ≠ 0 := fun x hx => (lt_of_lt_of_le h0 (h1.trans hx.1)).ne'
-  have hc : ContinuousOn (fun x : ℝ => x ^ q) (Icc β α) := fun x hx =>
-    (Real.continuousAt_rpow_const x q (Or.inl (hpos x hx))).continuousWithinAt
-  have hint : interior (Icc β α) = Ioo β α := interior_Icc
-  have hd : DifferentiableOn ℝ (fun x : ℝ => x ^ q) (interior (Icc β α)) := by
-    rw [hint]; intro x hx
-    exact (Real.hasDerivAt_rpow_const (Or.inl (hpos x (Ioo_subset_Icc_self hx)))).differentiableAt.differentiableWithinAt
-  have hder : ∀ x ∈ interior (Icc β α), deriv (fun x : ℝ => x ^ q) x = q * x ^ (q - 1) := by
-    rw [hint]; intro x hx
-    exact (Real.hasDerivAt_rpow_const (Or.inl (hpos x (Ioo_subset_Icc_self hx)))).deriv
-  have hrange : ∀ x ∈ interior (Icc β α), c₁ ≤ x ∧ x ≤ c₂ := by
-    rw [hint]; intro x hx; exact ⟨h1.trans hx.1.le, hx.2.le.trans h3⟩
-  constructor
-  · exact (convex_Icc β α).mul_sub_le_image_sub_of_le_deriv hc hd
-      (fun x hx => by rw [hder x hx]; exact hL x (hrange x hx).1 (hrange x hx).2)
-      β (left_mem_Icc.2 h2) α (right_mem_Icc.2 h2) h2
-  · exact (convex_Icc β α).image_sub_le_mul_sub_of_deriv_le hc hd
-      (fun x hx => by rw [hder x hx]; exact hU x (hrange x hx).1 (hrange x hx).2)
-      β (left_mem_Icc.2 h2) α (right_mem_Icc.2 h2) h2
 
+theorem OMA.mvt_2512 (β α q : ℝ) (hβ : 0 < β) (h : β ≤ α) :
+    ∃ ξ, β ≤ ξ ∧ ξ ≤ α ∧ α ^ q - β ^ q = q * ξ ^ (q - 1) * (α - β) := by
+  rcases h.eq_or_lt with h | h
+  · exact ⟨β, le_rfl, h.le, by subst h; ring⟩
+  · obtain ⟨ξ, hξ, hd⟩ := exists_hasDerivAt_eq_slope (fun x : ℝ => x ^ q)
+      (fun x => q * x ^ (q - 1)) h
+      (fun x hx => (Real.continuousAt_rpow_const x q
+        (Or.inl (ne_of_gt (lt_of_lt_of_le hβ hx.1)))).continuousWithinAt)
+      (fun x hx => Real.hasDerivAt_rpow_const (Or.inl (ne_of_gt (lt_trans hβ hx.1))))
+    refine ⟨ξ, hξ.1.le, hξ.2.le, ?_⟩
+    rw [hd]
+    field_simp [sub_ne_zero.mpr h.ne']
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2512_19421.main := by
-  intro c₁ c₂ α β q h0 h1 h2 h3
+  intro c₁ c₂ α β q hc1 hβ hβα hα
   have hc2 : 0 < c₂ := by linarith
-  have h12 : c₁ ≤ c₂ := by linarith
-  refine ⟨fun hq => ?_, fun hq0 hq1 => ?_⟩
-  · apply OMA.key c₁ c₂ α β q _ _ h0 h1 h2 h3
-    · intro x hx1 hx2
-      have hx : 0 < x := by linarith
-      apply mul_le_mul_of_nonneg_left _ (by linarith)
-      calc c₁ ^ q / c₂ ≤ c₁ ^ q / c₁ := div_le_div_of_nonneg_left (by positivity) h0 h12
-        _ = c₁ ^ (q - 1) := (Real.rpow_sub_one h0.ne' q).symm
-        _ ≤ x ^ (q - 1) := Real.rpow_le_rpow h0.le hx1 (by linarith)
-    · intro x hx1 hx2
-      have hx : 0 < x := by linarith
-      apply mul_le_mul_of_nonneg_left _ (by linarith)
-      calc x ^ (q - 1) ≤ c₂ ^ (q - 1) := Real.rpow_le_rpow hx.le hx2 (by linarith)
-        _ = c₂ ^ q / c₂ := Real.rpow_sub_one hc2.ne' q
-        _ ≤ c₂ ^ q / c₁ := div_le_div_of_nonneg_left (by positivity) h0 h12
-  · have e : ∀ c : ℝ, 0 < c → c ^ (q - 1) = c / c ^ (2 - q) := by
-      intro c hc
-      rw [show q - 1 = 1 - (2 - q) by ring, Real.rpow_sub hc, Real.rpow_one]
-    apply OMA.key c₁ c₂ α β q _ _ h0 h1 h2 h3
-    · intro x hx1 hx2
-      have hx : 0 < x := by linarith
-      apply mul_le_mul_of_nonneg_left _ (by linarith)
-      calc c₁ / c₂ ^ (2 - q) ≤ c₂ / c₂ ^ (2 - q) := div_le_div_of_nonneg_right h12 (by positivity)
-        _ = c₂ ^ (q - 1) := (e c₂ hc2).symm
-        _ ≤ x ^ (q - 1) := Real.rpow_le_rpow_of_nonpos hx hx2 (by linarith)
-    · intro x hx1 hx2
-      have hx : 0 < x := by linarith
-      apply mul_le_mul_of_nonneg_left _ (by linarith)
-      calc x ^ (q - 1) ≤ c₁ ^ (q - 1) := Real.rpow_le_rpow_of_nonpos h0 hx1 (by linarith)
-        _ = c₁ / c₁ ^ (2 - q) := e c₁ h0
-        _ ≤ c₂ / c₁ ^ (2 - q) := div_le_div_of_nonneg_right h12 (by positivity)
+  have hc12 : c₁ ≤ c₂ := by linarith
+  have hab : 0 ≤ α - β := by linarith
+  obtain ⟨ξ, h1, h2, hξ⟩ := OMA.mvt_2512 β α q (by linarith) hβα
+  have hξ0 : 0 < ξ := by linarith
+  have hc1q : c₁ ^ q = c₁ ^ (q - 1) * c₁ := by
+    rw [Real.rpow_sub_one hc1.ne']; field_simp
+  have hc2q : c₂ ^ q = c₂ ^ (q - 1) * c₂ := by
+    rw [Real.rpow_sub_one hc2.ne']; field_simp
+  have hc1q2 : c₁ ^ (2 - q) = c₁ / c₁ ^ (q - 1) := by
+    rw [show (2 : ℝ) - q = 1 - (q - 1) by ring, Real.rpow_sub hc1, Real.rpow_one]
+  have hc2q2 : c₂ ^ (2 - q) = c₂ / c₂ ^ (q - 1) := by
+    rw [show (2 : ℝ) - q = 1 - (q - 1) by ring, Real.rpow_sub hc2, Real.rpow_one]
+  have p1 : 0 < c₁ ^ (q - 1) := Real.rpow_pos_of_pos hc1 _
+  have p2 : 0 < c₂ ^ (q - 1) := Real.rpow_pos_of_pos hc2 _
+  rw [hξ]
+  refine ⟨fun hq => ⟨?_, ?_⟩, fun hq0 hq1 => ⟨?_, ?_⟩⟩
+  · have e1 : c₁ ^ (q - 1) ≤ ξ ^ (q - 1) := Real.rpow_le_rpow hc1.le (by linarith) (by linarith)
+    have e2 : c₁ ^ q / c₂ ≤ c₁ ^ (q - 1) := by
+      rw [hc1q, div_le_iff₀ hc2]; nlinarith
+    have : c₁ ^ q / c₂ ≤ ξ ^ (q - 1) := e2.trans e1
+    have hq' : 0 ≤ q := by linarith
+    gcongr
+  · have e1 : ξ ^ (q - 1) ≤ c₂ ^ (q - 1) := Real.rpow_le_rpow hξ0.le (by linarith) (by linarith)
+    have e2 : c₂ ^ (q - 1) ≤ c₂ ^ q / c₁ := by
+      rw [hc2q, le_div_iff₀ hc1]; nlinarith
+    have : ξ ^ (q - 1) ≤ c₂ ^ q / c₁ := e1.trans e2
+    have hq' : 0 ≤ q := by linarith
+    gcongr
+  · have e1 : c₂ ^ (q - 1) ≤ ξ ^ (q - 1) :=
+      Real.rpow_le_rpow_of_nonpos hξ0 (by linarith) (by linarith)
+    have e2 : c₁ / c₂ ^ (2 - q) ≤ c₂ ^ (q - 1) := by
+      rw [hc2q2, div_div_eq_mul_div, div_le_iff₀ hc2]; nlinarith
+    have : c₁ / c₂ ^ (2 - q) ≤ ξ ^ (q - 1) := e2.trans e1
+    gcongr
+  · have e1 : ξ ^ (q - 1) ≤ c₁ ^ (q - 1) :=
+      Real.rpow_le_rpow_of_nonpos hc1 (by linarith) (by linarith)
+    have e2 : c₁ ^ (q - 1) ≤ c₂ / c₁ ^ (2 - q) := by
+      rw [hc1q2, div_div_eq_mul_div, le_div_iff₀ hc1]; nlinarith
+    have : ξ ^ (q - 1) ≤ c₂ / c₁ ^ (2 - q) := e1.trans e2
+    gcongr

@@ -9,12 +9,8 @@ private lemma expand_count {n : ℕ} (A : Finset (Edge n)) :
   let T := (trees n).filter (· ⊆ A)
   have h : T.powerset = (trees n).powerset.filter (fun F => F.biUnion id ⊆ A) := by
     ext F
-    simp only [T, mem_powerset, mem_filter, biUnion_subset_iff_forall_subset, id_eq]
-    constructor
-    · intro h
-      exact ⟨fun i hi => (mem_filter.mp (h hi)).1, fun i hi => (mem_filter.mp (h hi)).2⟩
-    · rintro ⟨h₁,h₂⟩ i hi
-      exact mem_filter.mpr ⟨h₁ hi,h₂ i hi⟩
+    simp [T, mem_powerset, mem_filter, biUnion_subset_iff_forall_subset, id_eq, subset_iff]
+    first | grind | aesop | tauto
   calc
     _ = ∏ _i ∈ T, (1 + ((X : ℤ[X])-1)) := by simp [T,count]
     _ = ∑ F ∈ T.powerset, (X-1)^F.card := by rw [prod_one_add]; simp

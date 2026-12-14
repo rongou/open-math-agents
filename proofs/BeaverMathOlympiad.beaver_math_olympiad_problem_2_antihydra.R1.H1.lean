@@ -6,8 +6,6 @@ import Mathlib
 
 /-! Step BeaverMathOlympiad.beaver_math_olympiad_problem_2_antihydra.R1.H1. -/
 
-namespace P8Antihydra
-
 /-- One step of the Antihydra counter, with the counter kept as a natural number;
 `none` signals that the counter would go negative. -/
 def step (s : ℕ × ℕ) : Option (ℕ × ℕ) :=
@@ -86,17 +84,10 @@ theorem run_spec (a : ℕ → ℕ) (b : ℕ → ℤ) (ha : ∀ n, a (n + 1) = (3
 
 theorem run_ok : (run 17 (8, 0)).isSome = true := by decide +kernel
 
-theorem antihydra_h1 : ∀ (a : ℕ → ℕ) (b : ℕ → ℤ), a 0 = 8 → (∀ n, a (n + 1) = (3 * a n) / 2) →
-    b 0 = 0 → (∀ n, b (n + 1) = if a n % 2 = 0 then b n + 2 else b n - 1) →
-    ∀ n, n ≤ 100000 → b n ≥ 0 := by
+theorem OMA.solution : OMA.R_BeaverMathOlympiad_beaver_math_olympiad_problem_2_antihydra_R1.H1 := by
   intro a b ha0 ha hb0 hb n hn
   obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp run_ok
   have h0 : (a 0, (b 0).toNat) = (8, 0) := by rw [ha0, hb0]; rfl
   have := (run_spec a b ha hb 17 0 s (by rw [hb0]) (by rw [h0]; exact hs)).1 n
     (by norm_num; omega)
   simpa using this
-
-end P8Antihydra
-
-theorem OMA.solution : OMA.R_BeaverMathOlympiad_beaver_math_olympiad_problem_2_antihydra_R1.H1 :=
-  P8Antihydra.antihydra_h1

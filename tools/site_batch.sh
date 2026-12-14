@@ -128,6 +128,11 @@ queue_api() {  # $1: a JSON object (the action and its fields); prints the answe
       # (401: the site refused a valid token while it had no GitHub keys (lib/ghoidc.ts, up to 60 s before its fix):
       # tried again 30 s, then 60 s later, never at once)
       [[ $code == 401 ]] && m=$(( 30 * t ))
+      # The desk returns Retry-After: 60 on this response. Back off acquisition only.
+      # Never delay a lease renewal, give-back or report behind the claim cooldown.
+      if [[ $code == 503 && -n ${QA_MARK:-} ]] && jq -e '.error == "desk_unavailable"' "$ao" >/dev/null 2>&1; then
+        m=$(( 60 + RANDOM % 6 ))
+      fi
     else m=5; code="000 (no OIDC token)"; rm -f "$ao"; fi
     (( t == 3 )) && break   # (the tries spent: no pause after the last one)
     # (its pause would reach land_until: cut there)
@@ -847,7 +852,7 @@ held_due() {
 # other failure is owed, sent again by the sweep. not_formalized_yet is owed, not refused: the Worker answers it from its
 # build-time catalogue, so a statement formalized after the last deploy is credited once a later deploy has it
 credit_one() {
-  local seq=$1 p=$2 c=$3 st=$4 due rc fr out
+  local seq=$1 p=$2 c=$3 st=$4 due rc fr out at
   due=$(held_due "$c" "$p"); rc=$?
   if (( rc == 2 )); then echo owed; return; fi   # the history could not be read: tried again by the sweep
   if (( rc == 0 )); then
@@ -856,8 +861,13 @@ credit_one() {
     if (( fr == 0 )); then echo withheld; return; fi
     if (( fr == 2 )); then echo "held $(( $(date -u +%s) + 7200 ))"; return; fi   # the flags could not be read: later
   fi
+  # mergedAt: the landing commit's time (the site scores the credit at that time, lib/points.ts pointsAtMerge; without
+  # it, when the site recorded the landing)
+  at=$("${G[@]}" log -1 --format=%ct "$c" 2>/dev/null) || at=""
+  if [[ $at =~ ^[0-9]+$ ]]; then at=$(date -u -d "@$at" +%Y-%m-%dT%H:%M:%SZ); else at=""; fi
   out=$(curl -sS -m 30 -H 'Content-Type: application/json' --data-binary \
-    "$(jq -nc --arg o "$(token)" --argjson r "$seq" --arg c "$c" --arg s "$st" '{oidc: $o, receipt: $r, mergeSha: $c, status: $s}')" \
+    "$(jq -nc --arg o "$(token)" --argjson r "$seq" --arg c "$c" --arg s "$st" --arg at "$at" \
+      '{oidc: $o, receipt: $r, mergeSha: $c, status: $s} + (if $at == "" then {} else {mergedAt: $at} end)')" \
     "$SITE/api/verdict" 2>/dev/null) || out=""
   if jq -e '.ok == true' <<< "$out" > /dev/null 2>&1; then echo ok
   elif jq -e '.error | IN("unknown_problem", "unknown_step", "unknown_target", "bad_reduction", "too_many_reductions",
@@ -1109,6 +1119,9 @@ ans=$(QA_MARK="$BC/claim.retried" queue_api "$(jq -nc --arg c "$CLAIM" --argjson
   '{action: "claim", claim: $c, n: $n} + (if ($m | test("^[0-9a-f]{40}$")) then {main: $m} else {} end) + (if $nl == 1 then {noLocal: true} else {} end)
    + (if $lo == 1 then {needsLocalOnly: true} else {} end)')") || die "cannot claim from the site's queue"
 SPLIT_AT=$(date +%s)
+# Bounded diagnostic from the server. Keep source files and credentials out of Actions logs.
+claim_diag=$(jq -r 'select((.claimState | IN("assigned","empty","unconfirmed")) and (.claimMs | type == "number")) | "state=\(.claimState) elapsed_ms=\(.claimMs | floor)"' <<< "$ans" 2>/dev/null) || claim_diag=""
+[[ -z $claim_diag ]] || log "queue claim: $claim_diag"
 # (its receipts, and those the site stores needsLocal for: a give-back keeps that mark)
 split_acquired "$(jq -r '[.files[]?.seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2>/dev/null)" \
   "$(jq -r '[.files[]? | select(.needsLocal == true) | .seq | numbers | floor | tostring] | join(" ")' <<< "$ans" 2>/dev/null)"
@@ -1119,7 +1132,8 @@ jq -e '.files | length > 0' <<< "$ans" > /dev/null || {
   why=$(jq -r '.note // empty | strings | gsub("[[:cntrl:]]"; " ") | .[0:300]' <<< "$ans" 2> /dev/null) || why=""
   [[ -z $why ]] || log "the site's claim answer: $why"
   # (split claim: an answer that may stand for a lost first answer's repeat (the site's reason, or not live) is marked,
-  # so the claim step neither tries again nor reports the claim empty: such a repeat can hide files this claim holds)
+  # so the claim step never reports the claim empty (such a repeat can hide files this claim holds): it tries again
+  # with a fresh claim id if there is time, leaving this one as it is, else leaves the lane to the loop (batch-pr.yml))
   # (also an answer that came after a retry of the claim request: the first may still be taking files on the site; and
   # anything but a plain empty answer, live with an empty list of files: the claim step tries again only after that)
   if [[ $SPLIT == claim ]] && { [[ -n $why || -e $BC/claim.retried ]] ||
@@ -1436,13 +1450,14 @@ rm -f "$BC/open-paths.missing" "$BC/open-paths.nohead" "$BC/open-paths.partial"
 # received before that list began are checked (every batch opened before such a receipt is on it; one closed since only
 # holds more); the others wait for the next list.
 latest=0; for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || (( AT[i] <= latest )) || latest=${AT[i]}; done
+OPEN_FROM_LOOP=0   # (open_listed: 1 when the list is the loop's list of this pass)
 open_listed() {
   local i late=0 at from skew
   if [[ -n ${SITE_OPEN_QUEUE:-} && -r ${SITE_OPEN_QUEUE:-} && ${SITE_OPEN_QUEUE_AT:-x} =~ ^[0-9]+$ ]] &&
      (( $(date +%s) - SITE_OPEN_QUEUE_AT < 7200 && SITE_OPEN_QUEUE_AT <= $(date +%s) + 60 )) &&
      cp -f "$SITE_OPEN_QUEUE" "$BC/open-queue"; then
     [[ -f $SITE_OPEN_QUEUE.paths ]] && cp -f "$SITE_OPEN_QUEUE.paths" "$BC/open-queue.paths"
-    at=$SITE_OPEN_QUEUE_AT; from="the loop's list"
+    at=$SITE_OPEN_QUEUE_AT; from="the loop's list"; OPEN_FROM_LOOP=1
   else
     # none handed over: the list every job shares (tools/batch_lib.sh shared_open_batches: listed by one job for all;
     # each claim listing ~8,000 batches itself was refused by GitHub's search limits, 7 Dec), once more after
@@ -1471,7 +1486,22 @@ open_listed() {
 }
 # (the batches that may hold this claim's files are read first: tools/batch_lib.sh build_open_paths, $3)
 for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || printf '%s\n' "${PATHS[$i]}"; done | sort -u > "$BC/needed-paths"
-open_listed && build_open_paths "$BC/open-queue" "$BC/open-paths" "$BC/needed-paths" || {
+# The loop's own map of this pass (tools/batch_pr.sh: BATCH_OPEN_PATHS, built from the same list, SITE_OPEN_QUEUE, at
+# BATCH_OPEN_PATHS_AT) is used as it is when it is whole (no .partial: every head read) and at most SITE_MAP_REUSE_SECONDS
+# old (default 0: never, built again here as before). Off by default: the loop's map does not see a head pushed again
+# since it was read (a file added to an earlier open batch), which a map built here would. A partial map is always built
+# again, with this claim's batches first.
+reuse_open_paths() {
+  local max=${SITE_MAP_REUSE_SECONDS:-0} m=${BATCH_OPEN_PATHS:-} at=${BATCH_OPEN_PATHS_AT:-0} x
+  [[ $max =~ ^[0-9]{1,6}$ ]] || max=0
+  (( 10#$max > 0 )) && (( OPEN_FROM_LOOP )) && [[ $at =~ ^[0-9]+$ && -n $m && $m != unavailable ]] || return 1
+  (( at > 0 && $(date +%s) - at <= 10#$max && at <= $(date +%s) + 60 )) || return 1
+  [[ -f $m && -r $m && -f $m.missing && -f $m.nohead && ! -e $m.partial ]] || return 1
+  for x in "" .missing .nohead; do cp -f "$m$x" "$BC/open-paths$x" || return 1; done
+  rm -f "$BC/open-paths.partial"
+  log "the open batches' files: the loop's map from $(date -u -d "@$at" +%H:%M:%S), whole (not read again)"
+}
+open_listed && { reuse_open_paths || build_open_paths "$BC/open-queue" "$BC/open-paths" "$BC/needed-paths"; } || {
   for (( i = 0; i < N; i++ )); do [[ -n ${VERDICT[$i]} ]] || keep_place "$i" "the open batches could not be read (filing order)"; done
   report; die "cannot read the open batches (filing order): the claim's files return to the queue" 4
 }
@@ -1992,7 +2022,7 @@ took_late() {  # $1 the main just fetched: every remembered push that is on it, 
     done
     unset "TRIED_C[$k]" "TRIED_I[$k]"
     (( n )) || continue
-    MERGED=$c; any_landed=1; github_up=1; gap_waits=0; yield_waits=0   # (a push: its gap and turn again, as after one answered)
+    MERGED=$c; any_landed=1; github_up=1; gap_waits=0; yield_waits=0; yield_t0=0   # (a push: its gap and turn again, as after one answered)
     [[ -z ${BATCH_PUSH_STAMP:-} ]] || date +%s > "$BATCH_PUSH_STAMP"
     log "landed $n files in $c (found on main: the push's answer was lost)"
   done
@@ -2021,6 +2051,13 @@ lu_cap() {  # $1 seconds: cut at land_until (none set: $1); 0 once it has passed
 }
 lu_over() { (( land_until > 0 && $(date +%s) >= land_until )); }
 lu_sleep() { local w; w=$(lu_cap "$1"); (( w > 0 )) && sleep "$w"; return 0; }
+yield_capped() {  # 0 while this landing may still wait for the merger's turn: SITE_LAND_YIELD_CAP (600) s from its first real wait (0: no cap of its own)
+  local y=${SITE_LAND_YIELD_CAP:-600}
+  [[ $y =~ ^[0-9]{1,5}$ ]] || y=600
+  (( 10#$y > 0 && ${yield_t0:-0} > 0 )) || return 0   # (no wait yet: nothing used; an opening, a push gap or a starved merger use none of it)
+  (( $(date +%s) - yield_t0 < 10#$y ))
+}
+yield_stamp() { (( ${yield_t0:-0} > 0 )) || yield_t0=$(date +%s); }   # (the landing's first wait for the merger's turn)
 lu_fetch() {  # main fetched into refs/batch/main, cut at land_until (none set: as before, no limit of its own)
   local w
   merger_t0=$(date +%s)   # (the look's start: tools/batch_lib.sh merger_yield_for)
@@ -2090,7 +2127,7 @@ if (( has_accepted )); then
   # (the push gap's 40 waits, and the merger's turn's 90, are per landing (one wave), not per claim, and the gap's start
   # again after each push: once used up, every later push of the claim went with no gap at all, 9 Dec
   # 11:48:23-11:49:21Z: 7 single-file pushes in 58 s)
-  ttries=0; races=0; yield_waits=0; gap_waits=0; Q=(); S=(); PENDING=(); KEPT_BEFORE=()
+  ttries=0; races=0; yield_waits=0; yield_t0=0; gap_waits=0; Q=(); S=(); PENDING=(); KEPT_BEFORE=()
   g0=""
   for (( i = 0; i < N; i++ )); do
     [[ ${VERDICT[$i]} == accepted && -z ${LANDED_AT[$i]:-} ]] || continue
@@ -2115,7 +2152,12 @@ if (( has_accepted )); then
     if (( ${#TRIED_C[@]} )) && took_late "$LIVE"; then continue; fi   # a push whose answer was lost, on main after all
     # the merger's turn (tools/batch_lib.sh merger_yield_for): waits of their own, in slices
     w=$(merger_yield_for "$LIVE")
-    if (( w > 0 && ${yield_waits:-0} < 90 )); then
+    # The merger's turn is waited for SITE_LAND_YIELD_CAP (600 s) per landing at most, then the landing pushes as
+    # outside any turn. merger_yield_for counts its 600 s from the newest group seen, so with groups ~3-5 min apart it
+    # never ran out, and only the 90-wait cap ended it: 12 Dec 00-07Z, 7 of 11 landings missed 5-11 openings in a row
+    # (this lane's fetch of main takes 38-195 s, past the 45 s opening) and waited 34-39 min each (~37% of lane time).
+    if (( w > 0 && ${yield_waits:-0} < 90 )) && yield_capped; then
+      yield_stamp
       if (( land_until > 0 && $(date +%s) + w >= land_until )); then log "wave: the merger's turn runs into the time kept for the checks here: the rest lands after them"; return 0; fi
       (( ${yield_waits:-0} % 6 )) || log "the merger's turn: no opening after its newest group on main: waiting for its next"
       yield_waits=$(( ${yield_waits:-0} + 1 )); sleep "$w"; continue
@@ -2159,17 +2201,17 @@ if (( has_accepted )); then
     w=$(lu_cap 150); (( w >= 1 )) || { lu_stop "no time for a push"; return 0; }
     # (the merger's turn, again after the push was prepared: its opening may have passed meanwhile)
     merger_push_s=150
-    if (( ${yield_waits:-0} < 90 )) && ! merger_push_ok "$LIVE"; then yield_waits=$(( ${yield_waits:-0} + 1 )); log "the merger's turn: its opening passed while the push was prepared: not pushed"; continue; fi
+    if (( ${yield_waits:-0} < 90 )) && yield_capped && ! merger_push_ok "$LIVE"; then yield_stamp; yield_waits=$(( ${yield_waits:-0} + 1 )); log "the merger's turn: its opening passed while the push was prepared: not pushed"; continue; fi
     (( w <= merger_push_s )) || w=$merger_push_s   # (inside an opening: the push ends before the merger reads main)
     pushes=$(( pushes + 1 ))
     out=$(timeout -k 5 "$w" "${G[@]}" "${auth[@]}" push -q origin "$C:refs/heads/main" 2>&1); rc=$?
-    if (( rc == 0 )) || { w=$(lu_cap 15); (( w >= 1 )) && [[ $(timeout "$w" "${G[@]}" ls-remote --refs origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; }; then
+    if (( rc == 0 )) || { w=$(lu_cap 15); (( w >= 1 )) && [[ $(timeout "$w" "${G[@]}" ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) == "$C" ]]; }; then
       MERGED=$C; any_landed=1; github_up=1
       for i in "${LANDED[@]}"; do LANDED_AT[$i]=$C; printf '%s\n' "${PATHS[$i]}" >> "$BC/own-landed"; done
       drop_head; requeue_postponed
       [[ -z ${BATCH_PUSH_STAMP:-} ]] || date +%s > "$BATCH_PUSH_STAMP"
       log "landed ${#LANDED[@]} files in $C"
-      gap_waits=0; yield_waits=0   # (the next landing waits its gap and turn again: past a cap, one push, never a burst)
+      gap_waits=0; yield_waits=0; yield_t0=0   # (the next landing waits its gap and turn again: past a cap, one push, never a burst)
       continue
     fi
     if lu_over; then   # (cut at the time kept: not a refusal, nothing counted; it may still land: found on main later)

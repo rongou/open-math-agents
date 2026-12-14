@@ -26,8 +26,8 @@ lemma choose_pred (p : ℕ) [hp : Fact p.Prime] :
   | j + 1, hj => by
     have h := Nat.choose_succ_succ' (p - 1) j
     rw [Nat.sub_add_cancel hp.out.one_le] at h
-    have hdvd := Nat.Prime.dvd_choose_self hp.out (Nat.succ_ne_zero j) hj
-    have hz : ((p.choose (j + 1) : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hdvd
+    have hz : (p.choose (j + 1) : ZMod p) = 0 :=
+      (ZMod.natCast_eq_zero_iff _ _).2 (hp.out.dvd_choose_self (by omega) hj)
     rw [h, Nat.cast_add, choose_pred p j (by omega)] at hz
     rw [pow_succ, mul_neg_one, eq_neg_iff_add_eq_zero, add_comm, hz]
 
@@ -35,8 +35,8 @@ lemma choose_pred (p : ℕ) [hp : Fact p.Prime] :
 lemma quot_sq (p : ℕ) [hp : Fact p.Prime] (h5 : 5 ≤ p) (i : ℕ) (hi : i ∈ Ico 1 p) :
     (((p.choose i / p : ℕ) : ZMod p)) ^ 2 = (i : ZMod p) ^ (p - 3) := by
   obtain ⟨hi1, hip⟩ := mem_Ico.mp hi
-  obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
-  have hdvd := Nat.Prime.dvd_choose_self hp.out (Nat.succ_ne_zero j) hip
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : i ≠ 0)
+  have hdvd := hp.out.dvd_choose_self (Nat.succ_ne_zero j) hip
   have hmul := Nat.add_one_mul_choose_eq (p - 1) j
   rw [Nat.sub_add_cancel hp.out.one_le, ← Nat.mul_div_cancel' hdvd, mul_assoc] at hmul
   have hc := Nat.eq_of_mul_eq_mul_left hp.out.pos hmul
@@ -48,9 +48,10 @@ lemma quot_sq (p : ℕ) [hp : Fact p.Prime] (h5 : 5 ≤ p) (i : ℕ) (hi : i ∈
   rw [show p - 1 = 2 + (p - 3) by omega, pow_add] at hf
   have hsq : ((-1 : ZMod p) ^ j) ^ 2 = 1 := by
     rw [← pow_mul, mul_comm, pow_mul, neg_one_sq, one_pow]
-  set c := ((p.choose (j + 1) / p : ℕ) : ZMod p)
+  set c := (↑(p.choose (j + 1) / p) : ZMod p)
   set x := ((j + 1 : ℕ) : ZMod p)
-  linear_combination (-c ^ 2) * hf + x ^ (p - 3) * (c * x + (-1) ^ j) * hc' + x ^ (p - 3) * hsq
+  linear_combination (-c ^ 2) * hf +
+    x ^ (p - 3) * (c * x + (-1) ^ j) * hc' + x ^ (p - 3) * hsq
 
 /-- Wolstenholme: `p ^ 3 ∣ C(2p, p) - 2` for primes `p ≥ 5`. -/
 lemma wolstenholme (p : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) : p ^ 3 ∣ (2 * p).choose p - 2 := by
@@ -59,7 +60,7 @@ lemma wolstenholme (p : ℕ) (hp : p.Prime) (h5 : 5 ≤ p) : p ^ 3 ∣ (2 * p).c
     rw [← Nat.sum_range_choose_sq, sum_range_succ, range_eq_Ico,
       sum_eq_sum_Ico_succ_bot hp.pos]
     rw [sum_congr rfl fun i hi => (show p.choose i ^ 2 = p ^ 2 * (p.choose i / p) ^ 2 by
-      rw [← mul_pow, Nat.mul_div_cancel' (Nat.Prime.dvd_choose_self hp (by
+      rw [← mul_pow, Nat.mul_div_cancel' (hp.dvd_choose_self (by
         have := (mem_Ico.mp hi).1; omega) (mem_Ico.mp hi).2)])]
     simp; ring
   rw [hsplit, Nat.add_sub_cancel, ← mul_sum, pow_succ]
@@ -90,23 +91,15 @@ open OMA.S_oeis_a034602 OMA.A034602Proof in
 /-- The three claims for `p = prime n`, `n ≥ 3` (so `p ≥ 5`). -/
 theorem OMA.solution : type_of% @OMA.S_oeis_a034602.main := by
   intro n hn
-  have hp : (prime n).Prime := Nat.prime_nth_prime (n - 1)
-  have h5 : 5 ≤ prime n := by
-    rw [← Nat.nth_prime_two_eq_five]
-    exact (Nat.nth_le_nth Nat.infinite_setOfPred_prime).mpr (by omega)
-  have hc := choose_two_mul (prime n) (by omega)
-  have hX : 1 ≤ (2 * prime n - 1).choose (prime n) := Nat.choose_pos (by omega)
-  have h2 : (2 * prime n).choose (prime n) - 2 = 2 * ((2 * prime n - 1).choose (prime n) - 1) := by
-    omega
-  have hw := wolstenholme (prime n) hp h5
-  rw [h2] at hw
-  have hodd : (prime n ^ 3).Coprime 2 :=
-    Nat.Coprime.pow_left 3 (Nat.coprime_two_right.mpr (hp.odd_of_ne_two (by omega)))
-  have h1 := hodd.dvd_of_dvd_mul_left hw
-  refine ⟨h1, ?_, ?_⟩
-  · simp only [one_mul, mul_one, Nat.choose_one_right]
-    rw [h2]
-    exact mul_dvd_mul_left 2 h1
-  · unfold a general
-    simp only [one_mul, mul_one, Nat.choose_one_right]
-    rw [h2, Nat.mul_div_mul_left _ _ two_pos]
+  simp only [a, general, one_mul, mul_one, Nat.choose_one_right]
+  set p := prime n
+  have hp : p.Prime := Nat.prime_nth_prime _
+  have h5 : 5 ≤ p := Nat.nth_prime_two_eq_five ▸
+    (Nat.nth_le_nth Nat.infinite_setOfPred_prime).2 (by omega : 2 ≤ n - 1)
+  have h2 : (2 * p).choose p - 2 = 2 * ((2 * p - 1).choose p - 1) := by
+    rw [choose_two_mul p (by omega), Nat.mul_sub_left_distrib, mul_one]
+  have hw := wolstenholme p hp h5
+  rw [h2] at hw ⊢
+  have hc := Nat.Coprime.pow_left 3 (Nat.coprime_two_right.2 (hp.odd_of_ne_two (by omega)))
+  exact ⟨hc.dvd_of_dvd_mul_left hw, mul_dvd_mul_left 2 (hc.dvd_of_dvd_mul_left hw),
+    (Nat.mul_div_mul_left _ _ two_pos).symm⟩

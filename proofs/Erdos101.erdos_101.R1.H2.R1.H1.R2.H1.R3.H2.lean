@@ -1,41 +1,36 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H2_R1_H1_R2_H1_R3
-open Finset
 
--- Step Erdos101.erdos_101.R1.H2.R1.H1.R2.H1.R3.H2: hypothesis H2 of reduction Erdos101.erdos_101.R1.H2.R1.H1.R2.H1.R3
--- Credit: @davidtorcivia
--- Points sharing a first coordinate lie on a vertical line, so each point has at most 4 such partners.
+open EuclideanGeometry
+open scoped BigOperators Classical
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R2_H1_R3.H2 := by
-  classical
-  intro S hS
-  have hfib : ∀ a ∈ S, (S.filter (fun b => a 0 = b 0)).card ≤ 4 := by
-    intro a _
-    by_contra hcon
-    rw [not_le] at hcon
-    obtain ⟨A, hA, hcard⟩ := exists_subset_card_eq (show 5 ≤ _ from hcon)
-    have hAS : (A : Set (EuclideanSpace ℝ (Fin 2))) ⊆ (S : Set (EuclideanSpace ℝ (Fin 2))) := fun x hx =>
-      mem_coe.mpr (mem_filter.mp (hA (mem_coe.mp hx))).1
-    refine hS (A : Set (EuclideanSpace ℝ (Fin 2))) hAS A.finite_toSet (by rw [Set.ncard_coe_finset]; exact hcard) ?_
-    have hne : A.Nonempty := by rw [← card_pos]; omega
-    obtain ⟨p0, hp0⟩ := hne
-    rw [collinear_iff_of_mem (p₀ := p0) (mem_coe.mpr hp0)]
-    refine ⟨EuclideanSpace.single (1 : Fin 2) (1 : ℝ), fun p hp => ⟨p 1 - p0 1, ?_⟩⟩
-    have h1 : a 0 = p 0 := (mem_filter.mp (hA (mem_coe.mp hp))).2
-    have h2 : a 0 = p0 0 := (mem_filter.mp (hA hp0)).2
-    ext i
-    fin_cases i
-    · simp
-      linarith
-    · simp
-  have hsub : (S ×ˢ S).filter (fun v => v.1 0 = v.2 0) ⊆
-      S.biUnion (fun a => (S.filter (fun b => a 0 = b 0)).image (fun b => (a, b))) := by
-    rintro ⟨a, b⟩ hv
-    rcases mem_filter.mp hv with ⟨hv1, h⟩
-    rw [mem_product] at hv1
-    exact mem_biUnion.mpr ⟨a, hv1.1, mem_image.mpr ⟨b, mem_filter.mpr ⟨hv1.2, h⟩, rfl⟩⟩
-  refine (card_le_card hsub).trans ?_
-  refine card_biUnion_le.trans ?_
-  have hsum : ∀ a ∈ S, ((S.filter (fun b => a 0 = b 0)).image (fun b => (a, b))).card ≤ 4 :=
-    fun a ha => card_image_le.trans (hfib a ha)
-  have := sum_le_card_nsmul S _ 4 hsum
-  simpa [mul_comm] using this
+  intro S hcap
+  have hcard_le : ∀ p ∈ S, (S.filter (fun q => p 0 = q 0)).card ≤ 4 := by
+    intro p hp
+    by_contra hgt
+    have h5 : 5 ≤ (S.filter (fun q => p 0 = q 0)).card := by omega
+    obtain ⟨A, hAS, hAcard⟩ := Finset.exists_subset_card_eq h5
+    apply hcap (A : Set ℝ²)
+    · intro q hq
+      exact Finset.mem_coe.mpr (Finset.filter_subset _ _ (hAS hq))
+    · exact A.finite_toSet
+    · rw [Set.ncard_coe_finset, hAcard]
+    · rw [collinear_iff_exists_forall_eq_smul_vadd]
+      let v : ℝ² := !₂[0, 1]
+      refine ⟨p, v, fun q hq => ⟨q 1 - p 1, ?_⟩⟩
+      have hq0 : p 0 = q 0 := (Finset.mem_filter.mp (hAS hq)).2
+      ext i
+      fin_cases i
+      · simp [v, hq0]
+      · simp [v]
+  calc
+    ((S ×ˢ S).filter (fun v => v.1 0 = v.2 0)).card
+      = ∑ v ∈ S ×ˢ S, if v.1 0 = v.2 0 then 1 else 0 := by
+          rw [Finset.card_filter]
+    _ = ∑ p ∈ S, ∑ q ∈ S, if p 0 = q 0 then 1 else 0 := by
+          rw [Finset.sum_product]
+    _ = ∑ p ∈ S, (S.filter (fun q => p 0 = q 0)).card := by
+          refine Finset.sum_congr rfl fun p _ => ?_
+          rw [Finset.card_filter]
+    _ ≤ ∑ _p ∈ S, 4 := Finset.sum_le_sum hcard_le
+    _ = 4 * S.card := by simp [mul_comm]

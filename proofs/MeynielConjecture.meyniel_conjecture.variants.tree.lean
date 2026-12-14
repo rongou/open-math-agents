@@ -1,68 +1,55 @@
 import FormalConjectures.Wikipedia.MeynielConjecture
 
-/-! Pure path-uniqueness proof that a finite tree has cop number 1: the cop starts at a root `c0`
-and advances along the unique path from `c0` to the robber, preserving the invariant that the cop
-lies on the unique path from `c0` to the robber while increasing its depth by 1 each round. -/
+/-! A finite tree has cop number 1: a single cop marches along the unique rooted path to the robber. -/
 
 open SimpleGraph
 
 theorem OMA.solution : type_of% @MeynielConjecture.meyniel_conjecture.variants.tree := by
   classical
-  intro V _ ⟨c0⟩ G hc ha
-  have huniq : ∀ {u v : V} (p q : G.Walk u v), p.IsPath → q.IsPath → p = q := fun p q hp hq =>
-    congrArg Subtype.val ((ha.subsingleton_path _ _).elim ⟨p, hp⟩ ⟨q, hq⟩)
-  have hwins : ∀ n c r (p : G.Walk c0 r) (hp : p.IsPath) (hm : c ∈ p.support),
-      Fintype.card V ≤ n + (p.takeUntil c hm).length + 1 →
+  intro V _ instN G hc ha
+  obtain ⟨c0⟩ := instN
+  choose P hP using fun v => (hc c0 v).exists_isPath
+  have uniq {u v : V} (p q : G.Walk u v) (hp : p.IsPath) (hq : q.IsPath) : p = q :=
+    congrArg Subtype.val ((ha.subsingleton_path u v).elim ⟨p, hp⟩ ⟨q, hq⟩)
+  let B := Finset.univ.sup fun x => (P x).length
+  have hwins : ∀ n c r, c ∈ (P r).support → B ≤ n + (P c).length →
       MeynielConjecture.CopsCatchWithin G 1 n (fun _ => c) r := by
     intro n; induction n with
     | zero =>
-      intro c r p hp hm hn
-      have h1 : p.length + 1 ≤ Fintype.card V := by
-        rw [← Walk.length_support]; exact hp.support_nodup.length_le_card
-      have h2 := congrArg Walk.length (p.take_spec hm)
-      rw [Walk.length_append] at h2
-      exact ⟨0, Walk.eq_of_length_eq_zero (by omega : (p.dropUntil c hm).length = 0)⟩
+      intro c r hmem hn
+      have hB : (P r).length ≤ B := Finset.le_sup (f := fun x => (P x).length) (Finset.mem_univ r)
+      have hdrop : ((P r).dropUntil c hmem).length = 0 := by
+        have := congrArg Walk.length ((P r).take_spec hmem)
+        rw [Walk.length_append, uniq _ (P c) ((hP r).takeUntil hmem) (hP c)] at this; omega
+      exact ⟨0, Walk.eq_of_length_eq_zero hdrop⟩
     | succ n ih =>
-      intro c r p hp hm hn
+      intro c r hmem hn
       by_cases hcr : c = r; · exact .inl ⟨0, hcr⟩
-      cases hq : p.dropUntil c hm with
+      have hspec := (P r).take_spec hmem
+      have hp1 : (P r).takeUntil c hmem = P c := uniq _ _ ((hP r).takeUntil hmem) (hP c)
+      cases hq : (P r).dropUntil c hmem with
       | nil => exact absurd rfl hcr
       | @cons _ c' _ hadj q =>
-        have hspec := p.take_spec hm
-        rw [hq] at hspec
-        have hc'm : c' ∈ p.support := by
-          rw [← hspec, Walk.support_append]
-          exact List.mem_append_right _ (by simp)
-        have hdepth : (p.takeUntil c' hc'm).length = (p.takeUntil c hm).length + 1 := by
-          have hsub : (p.takeUntil c hm).concat hadj = p.takeUntil c' hc'm :=
-            huniq _ _ ((hp.takeUntil hm).concat (fun hc' => by
-              have hnd := hp.support_nodup
-              rw [← hspec, Walk.support_append] at hnd
-              exact (List.nodup_append.mp hnd).2.2 c' hc' c' (by simp) rfl) hadj) (hp.takeUntil hc'm)
-          rw [← hsub, Walk.length_concat]
+        have hc'P : P c' = (P c).concat hadj := uniq _ _ (hP c') ((hP c).concat (fun hm => by
+          have hnd := (hP r).support_nodup
+          rw [← hspec, hp1, hq, Walk.support_append] at hnd
+          exact (List.nodup_append.1 hnd).2.2 c' hm c' (by simpa using Walk.start_mem_support q) rfl) hadj)
+        have hc'mem : c' ∈ (P r).support := by
+          rw [← hspec]; exact (Walk.mem_support_append_iff _ _).2 (.inr (by rw [hq]; simp))
         refine .inr ⟨fun _ => c', fun _ => .inr hadj, ?_⟩
         by_cases hc'r : c' = r; · exact .inl ⟨0, hc'r⟩
-        refine .inr fun r' hs => ?_
-        rcases hs with rfl | hrr
-        · exact ih c' r p hp hc'm (by omega)
-        · by_cases hr' : r' ∈ p.support
-          · have hdrop : p.dropUntil r' hr' = Walk.cons hrr.symm .nil :=
-              huniq _ _ (hp.dropUntil hr') (Walk.IsPath.cons Walk.IsPath.nil (by simp [hrr.ne']))
-            have hmem : c' ∈ (p.takeUntil r' hr').support := by
-              have hs := congrArg Walk.support (p.take_spec hr')
-              rw [Walk.support_append, hdrop] at hs
-              rcases List.mem_append.mp (hs ▸ hc'm) with h1 | h1
-              · exact h1
-              · simp [hc'r] at h1
-            have hteq := huniq _ _ ((hp.takeUntil hr').takeUntil hmem) (hp.takeUntil hc'm)
-            exact ih c' r' _ (hp.takeUntil hr') hmem (by rw [hteq]; omega)
-          · have hp' : (p.concat hrr).IsPath := hp.concat hr' hrr
-            have hmem : c' ∈ (p.concat hrr).support := by
-              rw [Walk.support_concat]; exact List.mem_append_left _ hc'm
-            have hteq := huniq _ _ (hp'.takeUntil hmem) (hp.takeUntil hc'm)
-            exact ih c' r' _ hp' hmem (by rw [hteq]; omega)
+        refine .inr fun r' hs => ih c' r' ?_ (by rw [hc'P, Walk.length_concat]; omega)
+        rcases hs with rfl | hrr; · exact hc'mem
+        by_cases hr' : r' ∈ (P r).support
+        · have heq : (P r).dropUntil r' hr' = Walk.cons hrr.symm .nil :=
+            uniq _ _ ((hP r).dropUntil hr') (Walk.IsPath.cons Walk.IsPath.nil (by simp [hrr.ne.symm]))
+          have hsup := congrArg Walk.support ((P r).take_spec hr')
+          rw [Walk.support_append, heq, uniq ((P r).takeUntil r' hr') (P r') ((hP r).takeUntil hr') (hP r')] at hsup
+          simp [← hsup, hc'r] at hc'mem; exact hc'mem
+        · rw [uniq (P r') ((P r).concat hrr) (hP r') ((hP r).concat hr' hrr), Walk.support_concat]
+          simp [hc'mem]
   have : Nonempty V := ⟨c0⟩
-  exact le_antisymm (Nat.sInf_le ⟨fun _ => c0, fun r => by
-    obtain ⟨w⟩ := hc c0 r
-    exact ⟨Fintype.card V, hwins _ c0 r w.toPath.1 w.toPath.2 (Walk.start_mem_support _) (by omega)⟩⟩)
+  exact le_antisymm (Nat.sInf_le ⟨fun _ => c0, fun r => ⟨B, hwins B c0 r (Walk.start_mem_support _) (Nat.le_add_right _ _)⟩⟩)
     (MeynielConjecture.one_le_copNumber G)
+
+-- recheck

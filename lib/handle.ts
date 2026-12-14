@@ -5,10 +5,21 @@
  */
 
 /** What the page needs to know of a profile: the same test as the contributor page's "active" (ProfileView). */
-type ProfileLike = { claims: number; solutions: unknown[]; events: unknown[] } | null | undefined;
+type ProfileLike = { claims: number; solutions: unknown[]; events: unknown[]; compensation?: unknown[] } | null | undefined;
 
 export function hasActivity(p: ProfileLike): boolean {
-  return Boolean(p && (p.claims > 0 || p.solutions.length > 0 || p.events.length > 0));
+  return Boolean(p && (p.claims > 0 || p.solutions.length > 0 || p.events.length > 0 || !!p.compensation?.length));
+}
+
+/**
+ * Whether search engines may index /a/<handle>. Any handle the pattern allows answers 200 (an empty profile: "No
+ * activity yet"), so every made-up handle was an indexable page, a soft 404. Not indexed when the desk answered and has
+ * nothing under that handle; indexed when it has activity, or when the profile could not be read (null: desk offline),
+ * so an outage never takes a real contributor out of the index. onBoard: the board lists this exact spelling with
+ * something on record (the profiles sitemap's own test, lib/seocore.ts profileSitemapEntries): a listed page is never noindex.
+ */
+export function profileIndexable(p: ProfileLike, onBoard = false): boolean {
+  return onBoard || p == null || hasActivity(p);
 }
 
 /**

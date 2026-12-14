@@ -1,8 +1,8 @@
 import OMAStatements.S_oeis_a273420
-import Mathlib
+
+open OMA.S_oeis_a273420 PowerSeries
 
 namespace A273420Aux
-open OMA.S_oeis_a273420 in
 lemma step_gen (code t : ℕ) (f g : ℤ → ℤ → Bool)
     (hf : ∀ i j, cell code t i j = f i j)
     (h : ∀ (i j : ℤ), g i j = code.testBit ((f i j).toNat + 2 * ((f (i + 1) j).toNat +
@@ -173,28 +173,22 @@ lemma tr_4_3 (i j : ℤ) : p3 i j =
       far4 i (j + 1) (by omega), far4 i (j - 1) (by omega)]
     decide
 
-open OMA.S_oeis_a273420 in
 lemma c0 : ∀ i j, cell 705 0 i j = p0 i j := by
   intro i j
   rfl
 
-open OMA.S_oeis_a273420 in
 lemma c1 : ∀ i j, cell 705 1 i j = p1 i j :=
   step_gen 705 0 p0 p1 c0 tr_0_1
 
-open OMA.S_oeis_a273420 in
 lemma c2 : ∀ i j, cell 705 2 i j = p2 i j :=
   step_gen 705 1 p1 p2 c1 tr_1_2
 
-open OMA.S_oeis_a273420 in
 lemma c3 : ∀ i j, cell 705 3 i j = p3 i j :=
   step_gen 705 2 p2 p3 c2 tr_2_3
 
-open OMA.S_oeis_a273420 in
 lemma c4 : ∀ i j, cell 705 4 i j = p4 i j :=
   step_gen 705 3 p3 p4 c3 tr_3_4
 
-open OMA.S_oeis_a273420 in
 lemma cPer (n : ℕ) : (∀ i j, cell 705 (2 * n + 3) i j = p3 i j) ∧
     (∀ i j, cell 705 (2 * n + 3 + 1) i j = p4 i j) := by
   induction n with
@@ -204,29 +198,24 @@ lemma cPer (n : ℕ) : (∀ i j, cell 705 (2 * n + 3) i j = p3 i j) ∧
       step_gen 705 (2 * k + 3 + 1) p4 p3 ih.2 tr_4_3
     exact ⟨h1, step_gen 705 (2 * (k + 1) + 3) p3 p4 h1 tr_3_4⟩
 
-open OMA.S_oeis_a273420 in
 lemma cA (t : ℕ) (ht : 3 ≤ t) (hp : t % 2 = 1) : ∀ i j, cell 705 t i j = p3 i j := by
   obtain ⟨n, rfl⟩ : ∃ n, t = 2 * n + 3 := ⟨(t - 3) / 2, by omega⟩
   exact (cPer n).1
 
-open OMA.S_oeis_a273420 in
 lemma cB (t : ℕ) (ht : 3 ≤ t) (hp : t % 2 = 0) : ∀ i j, cell 705 t i j = p4 i j := by
   obtain ⟨n, rfl⟩ : ∃ n, t = 2 * n + 3 + 1 := ⟨(t - 3 - 1) / 2, by omega⟩
   exact (cPer n).2
 
-open OMA.S_oeis_a273420 in
 lemma on0 : onCount 705 0 = 1 := by
   unfold onCount
   simp only [c0]
   decide
 
-open OMA.S_oeis_a273420 in
 lemma on1 : onCount 705 1 = 4 := by
   unfold onCount
   simp only [c1]
   decide
 
-open OMA.S_oeis_a273420 in
 lemma on2 : onCount 705 2 = 21 := by
   unfold onCount
   simp only [c2]
@@ -268,19 +257,16 @@ lemma cnt4 (t : ℕ) (ht : 1 ≤ t) : ((∑ i ∈ Finset.range (2 * t + 1), ∑ 
   push_cast at h3 ⊢
   linarith
 
-open OMA.S_oeis_a273420 in
 lemma onA (t : ℕ) (ht : 3 ≤ t) (hp : t % 2 = 1) : (onCount 705 t : ℤ) = (2 * (t : ℤ) + 1) ^ 2 - 8 := by
   unfold onCount
   simp only [cA t ht hp]
   exact cnt3 t (by omega)
 
-open OMA.S_oeis_a273420 in
 lemma onB (t : ℕ) (ht : 3 ≤ t) (hp : t % 2 = 0) : (onCount 705 t : ℤ) = (2 * (t : ℤ) + 1) ^ 2 - 9 := by
   unfold onCount
   simp only [cB t ht hp]
   exact cnt4 t (by omega)
 
-open OMA.S_oeis_a273420 in
 lemma onQ (t : ℕ) (ht : 3 ≤ t) : (onCount 705 t : ℚ) = (1 + (-1 : ℚ) ^ t) / 2 * ((2 * (t : ℚ) + 1) ^ 2 - 9) + (1 - (-1 : ℚ) ^ t) / 2 * ((2 * (t : ℚ) + 1) ^ 2 - 8) := by
   rcases Nat.even_or_odd t with h | h
   · have h1 := onB t ht (Nat.even_iff.mp h)
@@ -294,84 +280,66 @@ lemma onQ (t : ℕ) (ht : 3 ≤ t) : (onCount 705 t : ℚ) = (1 + (-1 : ℚ) ^ t
     have h3 : (onCount 705 t : ℚ) = (2 * (t : ℚ) + 1) ^ 2 - 8 := by exact_mod_cast h2
     rw [h3]; ring
 
-open PowerSeries in
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
   split_ifs <;> simp [coeff_mk]
 
-open OMA.S_oeis_a273420 in
 lemma oq0 : (onCount 705 0 : ℚ) = 1 := by
   rw [on0]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma oq1 : (onCount 705 1 : ℚ) = 4 := by
   rw [on1]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma oq2 : (onCount 705 2 : ℚ) = 21 := by
   rw [on2]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma oq3 : (onCount 705 3 : ℚ) = 41 := by
   rw [onQ 3 (by norm_num)]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma oq4 : (onCount 705 4 : ℚ) = 72 := by
   rw [onQ 4 (by norm_num)]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma oq5 : (onCount 705 5 : ℚ) = 113 := by
   rw [onQ 5 (by norm_num)]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma oq6 : (onCount 705 6 : ℚ) = 160 := by
   rw [onQ 6 (by norm_num)]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma oq7 : (onCount 705 7 : ℚ) = 217 := by
   rw [onQ 7 (by norm_num)]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma oq8 : (onCount 705 8 : ℚ) = 280 := by
   rw [onQ 8 (by norm_num)]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma e0 : (a 0 : ℚ) = 3 := by
   unfold a; push_cast; rw [oq1, oq0]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma e1 : (a 1 : ℚ) = 17 := by
   unfold a; push_cast; rw [oq2, oq1]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma e2 : (a 2 : ℚ) = 20 := by
   unfold a; push_cast; rw [oq3, oq2]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma e3 : (a 3 : ℚ) = 31 := by
   unfold a; push_cast; rw [oq4, oq3]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma e4 : (a 4 : ℚ) = 41 := by
   unfold a; push_cast; rw [oq5, oq4]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma e5 : (a 5 : ℚ) = 47 := by
   unfold a; push_cast; rw [oq6, oq5]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma e6 : (a 6 : ℚ) = 57 := by
   unfold a; push_cast; rw [oq7, oq6]; norm_num
 
-open OMA.S_oeis_a273420 in
 lemma aQ (n : ℕ) (hn : 3 ≤ n) : (a n : ℚ) = ((1 + (-(-1 : ℚ) ^ n)) / 2 * ((2 * ((n : ℚ) + 1) + 1) ^ 2 - 9) + (1 - (-(-1 : ℚ) ^ n)) / 2 * ((2 * ((n : ℚ) + 1) + 1) ^ 2 - 8)) - ((1 + (-1 : ℚ) ^ n) / 2 * ((2 * (n : ℚ) + 1) ^ 2 - 9) + (1 - (-1 : ℚ) ^ n) / 2 * ((2 * (n : ℚ) + 1) ^ 2 - 8)) := by
   unfold a; push_cast; rw [onQ (n + 1) (by omega), onQ n (by omega)]; push_cast; ring
 
 end A273420Aux
+open A273420Aux
 
 set_option maxHeartbeats 1600000 in
-open OMA.S_oeis_a273420 A273420Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a273420.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro n hn
@@ -392,14 +360,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a273420.main := by
     push_cast
     ring
   · have hD : ((1 - X) ^ 2 * (1 + X) : PowerSeries ℚ) =
-        PowerSeries.C 1 * PowerSeries.X ^ 0 + PowerSeries.C (-1) * PowerSeries.X ^ 1 + PowerSeries.C (-1) * PowerSeries.X ^ 2 + PowerSeries.C 1 * PowerSeries.X ^ 3 := by
+        C 1 * X ^ 0 + C (-1) * X ^ 1 + C (-1) * X ^ 2 + C 1 * X ^ 3 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     have hN : (3 + 14 * X - 3 * X ^ 3 + 7 * X ^ 4 - 5 * X ^ 5 : PowerSeries ℚ) =
-        PowerSeries.C 3 * PowerSeries.X ^ 0 + PowerSeries.C 14 * PowerSeries.X ^ 1 + PowerSeries.C (-3) * PowerSeries.X ^ 3 + PowerSeries.C 7 * PowerSeries.X ^ 4 + PowerSeries.C (-5) * PowerSeries.X ^ 5 := by
+        C 3 * X ^ 0 + C 14 * X ^ 1 + C (-3) * X ^ 3 + C 7 * X ^ 4 + C (-5) * X ^ 5 := by
       simp only [map_one, map_ofNat, map_neg]; ring
     rw [hD, hN]
     ext n
-    simp only [mul_add, map_add, coeff_term, PowerSeries.coeff_C_mul_X_pow]
+    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
     rcases n with _ | _ | _ | _ | _ | _ | n
     · norm_num [e0]
     · norm_num [e0, e1]

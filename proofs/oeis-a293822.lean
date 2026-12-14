@@ -439,103 +439,87 @@ lemma F_val (p c : ℕ) (hc : 5 ≤ c) : F (10 * p + c) =
   unfold F
   rw [if_neg (by omega), show (10 * p + c) / 2 = 5 * p + c / 2 by omega]
 
+lemma ite_ten (p c : ℕ) : (if 5 ∣ 10*p+c then (1:ℚ) else 0) = (if 5 ∣ c then 1 else 0) := by
+  have h : (5 ∣ 10*p+c) ↔ 5 ∣ c := by omega
+  simp only [h]
+
 end OMA.P293822
 
 namespace OMA.P293822
 
-lemma F0 : OMA.P293822.F 0 = 0 := by norm_num [OMA.P293822.F]
-lemma F1 : OMA.P293822.F 1 = 0 := by norm_num [OMA.P293822.F]
-lemma F2 : OMA.P293822.F 2 = 0 := by norm_num [OMA.P293822.F]
-lemma F3 : OMA.P293822.F 3 = 0 := by norm_num [OMA.P293822.F]
-lemma F4 : OMA.P293822.F 4 = 0 := by norm_num [OMA.P293822.F]
-lemma F5 : OMA.P293822.F 5 = 1 := by norm_num [OMA.P293822.F]
-lemma F6 : OMA.P293822.F 6 = 1 := by norm_num [OMA.P293822.F]
-lemma F7 : OMA.P293822.F 7 = 3 := by norm_num [OMA.P293822.F]
-lemma F8 : OMA.P293822.F 8 = 6 := by norm_num [OMA.P293822.F]
-lemma F9 : OMA.P293822.F 9 = 13 := by norm_num [OMA.P293822.F]
-lemma F10 : OMA.P293822.F 10 = 21 := by norm_num [OMA.P293822.F]
-lemma F11 : OMA.P293822.F 11 = 37 := by norm_num [OMA.P293822.F]
-lemma F12 : OMA.P293822.F 12 = 51 := by norm_num [OMA.P293822.F]
-lemma F13 : OMA.P293822.F 13 = 84 := by norm_num [OMA.P293822.F]
-lemma F14 : OMA.P293822.F 14 = 108 := by norm_num [OMA.P293822.F]
-lemma F15 : OMA.P293822.F 15 = 166 := by norm_num [OMA.P293822.F]
-lemma F16 : OMA.P293822.F 16 = 203 := by norm_num [OMA.P293822.F]
-lemma F17 : OMA.P293822.F 17 = 294 := by norm_num [OMA.P293822.F]
-lemma F18 : OMA.P293822.F 18 = 350 := by norm_num [OMA.P293822.F]
-lemma F19 : OMA.P293822.F 19 = 486 := by norm_num [OMA.P293822.F]
-lemma F20 : OMA.P293822.F 20 = 566 := by norm_num [OMA.P293822.F]
-lemma F21 : OMA.P293822.F 21 = 759 := by norm_num [OMA.P293822.F]
-lemma F22 : OMA.P293822.F 22 = 867 := by norm_num [OMA.P293822.F]
+lemma F0 : F 0 = 0 := by norm_num [F]
+lemma F1 : F 1 = 0 := by norm_num [F]
+lemma F2 : F 2 = 0 := by norm_num [F]
+lemma F3 : F 3 = 0 := by norm_num [F]
+lemma F4 : F 4 = 0 := by norm_num [F]
+lemma F5 : F 5 = 1 := by norm_num [F]
+lemma F6 : F 6 = 1 := by norm_num [F]
+lemma F7 : F 7 = 3 := by norm_num [F]
+lemma F8 : F 8 = 6 := by norm_num [F]
+lemma F9 : F 9 = 13 := by norm_num [F]
+lemma F10 : F 10 = 21 := by norm_num [F]
+lemma F11 : F 11 = 37 := by norm_num [F]
+lemma F12 : F 12 = 51 := by norm_num [F]
+lemma F13 : F 13 = 84 := by norm_num [F]
+lemma F14 : F 14 = 108 := by norm_num [F]
+lemma F15 : F 15 = 166 := by norm_num [F]
+lemma F16 : F 16 = 203 := by norm_num [F]
+lemma F17 : F 17 = 294 := by norm_num [F]
+lemma F18 : F 18 = 350 := by norm_num [F]
+lemma F19 : F 19 = 486 := by norm_num [F]
+lemma F20 : F 20 = 566 := by norm_num [F]
+lemma F21 : F 21 = 759 := by norm_num [F]
+lemma F22 : F 22 = 867 := by norm_num [F]
 
-lemma rec0 (p : ℕ) : OMA.P293822.F (10 * p + 23) - 4 * OMA.P293822.F (10 * p + 21) + 6 * OMA.P293822.F (10 * p + 19) - OMA.P293822.F (10 * p + 18) - 4 * OMA.P293822.F (10 * p + 17) + 4 * OMA.P293822.F (10 * p + 16) + OMA.P293822.F (10 * p + 15) - 6 * OMA.P293822.F (10 * p + 14) + 4 * OMA.P293822.F (10 * p + 12) - OMA.P293822.F (10 * p + 10) = 0 := by
-  rw [OMA.P293822.F_val p 23 (by norm_num), OMA.P293822.F_val p 21 (by norm_num), OMA.P293822.F_val p 19 (by norm_num), OMA.P293822.F_val p 18 (by norm_num), OMA.P293822.F_val p 17 (by norm_num), OMA.P293822.F_val p 16 (by norm_num), OMA.P293822.F_val p 15 (by norm_num), OMA.P293822.F_val p 14 (by norm_num), OMA.P293822.F_val p 12 (by norm_num), OMA.P293822.F_val p 10 (by norm_num)]
-  rw [if_neg (show ¬ 5 ∣ 10 * p + 23 by omega), if_neg (show ¬ 5 ∣ 10 * p + 21 by omega), if_neg (show ¬ 5 ∣ 10 * p + 19 by omega), if_neg (show ¬ 5 ∣ 10 * p + 18 by omega), if_neg (show ¬ 5 ∣ 10 * p + 17 by omega), if_neg (show ¬ 5 ∣ 10 * p + 16 by omega), if_pos (show 5 ∣ 10 * p + 15 by omega), if_neg (show ¬ 5 ∣ 10 * p + 14 by omega), if_neg (show ¬ 5 ∣ 10 * p + 12 by omega), if_pos (show 5 ∣ 10 * p + 10 by omega)]
-  simp only [Nat.reduceDiv]
-  push_cast
-  ring
+lemma rec0 (p : ℕ) : F (10 * p + 23) - 4 * F (10 * p + 21) + 6 * F (10 * p + 19) - F (10 * p + 18) - 4 * F (10 * p + 17) + 4 * F (10 * p + 16) + F (10 * p + 15) - 6 * F (10 * p + 14) + 4 * F (10 * p + 12) - F (10 * p + 10) = 0 := by
+  rw [F_val p 23 (by norm_num), F_val p 21 (by norm_num), F_val p 19 (by norm_num), F_val p 18 (by norm_num), F_val p 17 (by norm_num), F_val p 16 (by norm_num), F_val p 15 (by norm_num), F_val p 14 (by norm_num), F_val p 12 (by norm_num), F_val p 10 (by norm_num)]
+  simp only [ite_ten, Nat.reduceDiv]
+  norm_num <;> push_cast <;> ring
 
-lemma rec1 (p : ℕ) : OMA.P293822.F (10 * p + 24) - 4 * OMA.P293822.F (10 * p + 22) + 6 * OMA.P293822.F (10 * p + 20) - OMA.P293822.F (10 * p + 19) - 4 * OMA.P293822.F (10 * p + 18) + 4 * OMA.P293822.F (10 * p + 17) + OMA.P293822.F (10 * p + 16) - 6 * OMA.P293822.F (10 * p + 15) + 4 * OMA.P293822.F (10 * p + 13) - OMA.P293822.F (10 * p + 11) = 0 := by
-  rw [OMA.P293822.F_val p 24 (by norm_num), OMA.P293822.F_val p 22 (by norm_num), OMA.P293822.F_val p 20 (by norm_num), OMA.P293822.F_val p 19 (by norm_num), OMA.P293822.F_val p 18 (by norm_num), OMA.P293822.F_val p 17 (by norm_num), OMA.P293822.F_val p 16 (by norm_num), OMA.P293822.F_val p 15 (by norm_num), OMA.P293822.F_val p 13 (by norm_num), OMA.P293822.F_val p 11 (by norm_num)]
-  rw [if_neg (show ¬ 5 ∣ 10 * p + 24 by omega), if_neg (show ¬ 5 ∣ 10 * p + 22 by omega), if_pos (show 5 ∣ 10 * p + 20 by omega), if_neg (show ¬ 5 ∣ 10 * p + 19 by omega), if_neg (show ¬ 5 ∣ 10 * p + 18 by omega), if_neg (show ¬ 5 ∣ 10 * p + 17 by omega), if_neg (show ¬ 5 ∣ 10 * p + 16 by omega), if_pos (show 5 ∣ 10 * p + 15 by omega), if_neg (show ¬ 5 ∣ 10 * p + 13 by omega), if_neg (show ¬ 5 ∣ 10 * p + 11 by omega)]
-  simp only [Nat.reduceDiv]
-  push_cast
-  ring
+lemma rec1 (p : ℕ) : F (10 * p + 24) - 4 * F (10 * p + 22) + 6 * F (10 * p + 20) - F (10 * p + 19) - 4 * F (10 * p + 18) + 4 * F (10 * p + 17) + F (10 * p + 16) - 6 * F (10 * p + 15) + 4 * F (10 * p + 13) - F (10 * p + 11) = 0 := by
+  rw [F_val p 24 (by norm_num), F_val p 22 (by norm_num), F_val p 20 (by norm_num), F_val p 19 (by norm_num), F_val p 18 (by norm_num), F_val p 17 (by norm_num), F_val p 16 (by norm_num), F_val p 15 (by norm_num), F_val p 13 (by norm_num), F_val p 11 (by norm_num)]
+  simp only [ite_ten, Nat.reduceDiv]
+  norm_num <;> push_cast <;> ring
 
-lemma rec2 (p : ℕ) : OMA.P293822.F (10 * p + 25) - 4 * OMA.P293822.F (10 * p + 23) + 6 * OMA.P293822.F (10 * p + 21) - OMA.P293822.F (10 * p + 20) - 4 * OMA.P293822.F (10 * p + 19) + 4 * OMA.P293822.F (10 * p + 18) + OMA.P293822.F (10 * p + 17) - 6 * OMA.P293822.F (10 * p + 16) + 4 * OMA.P293822.F (10 * p + 14) - OMA.P293822.F (10 * p + 12) = 0 := by
-  rw [OMA.P293822.F_val p 25 (by norm_num), OMA.P293822.F_val p 23 (by norm_num), OMA.P293822.F_val p 21 (by norm_num), OMA.P293822.F_val p 20 (by norm_num), OMA.P293822.F_val p 19 (by norm_num), OMA.P293822.F_val p 18 (by norm_num), OMA.P293822.F_val p 17 (by norm_num), OMA.P293822.F_val p 16 (by norm_num), OMA.P293822.F_val p 14 (by norm_num), OMA.P293822.F_val p 12 (by norm_num)]
-  rw [if_pos (show 5 ∣ 10 * p + 25 by omega), if_neg (show ¬ 5 ∣ 10 * p + 23 by omega), if_neg (show ¬ 5 ∣ 10 * p + 21 by omega), if_pos (show 5 ∣ 10 * p + 20 by omega), if_neg (show ¬ 5 ∣ 10 * p + 19 by omega), if_neg (show ¬ 5 ∣ 10 * p + 18 by omega), if_neg (show ¬ 5 ∣ 10 * p + 17 by omega), if_neg (show ¬ 5 ∣ 10 * p + 16 by omega), if_neg (show ¬ 5 ∣ 10 * p + 14 by omega), if_neg (show ¬ 5 ∣ 10 * p + 12 by omega)]
-  simp only [Nat.reduceDiv]
-  push_cast
-  ring
+lemma rec2 (p : ℕ) : F (10 * p + 25) - 4 * F (10 * p + 23) + 6 * F (10 * p + 21) - F (10 * p + 20) - 4 * F (10 * p + 19) + 4 * F (10 * p + 18) + F (10 * p + 17) - 6 * F (10 * p + 16) + 4 * F (10 * p + 14) - F (10 * p + 12) = 0 := by
+  rw [F_val p 25 (by norm_num), F_val p 23 (by norm_num), F_val p 21 (by norm_num), F_val p 20 (by norm_num), F_val p 19 (by norm_num), F_val p 18 (by norm_num), F_val p 17 (by norm_num), F_val p 16 (by norm_num), F_val p 14 (by norm_num), F_val p 12 (by norm_num)]
+  simp only [ite_ten, Nat.reduceDiv]
+  norm_num <;> push_cast <;> ring
 
-lemma rec3 (p : ℕ) : OMA.P293822.F (10 * p + 26) - 4 * OMA.P293822.F (10 * p + 24) + 6 * OMA.P293822.F (10 * p + 22) - OMA.P293822.F (10 * p + 21) - 4 * OMA.P293822.F (10 * p + 20) + 4 * OMA.P293822.F (10 * p + 19) + OMA.P293822.F (10 * p + 18) - 6 * OMA.P293822.F (10 * p + 17) + 4 * OMA.P293822.F (10 * p + 15) - OMA.P293822.F (10 * p + 13) = 0 := by
-  rw [OMA.P293822.F_val p 26 (by norm_num), OMA.P293822.F_val p 24 (by norm_num), OMA.P293822.F_val p 22 (by norm_num), OMA.P293822.F_val p 21 (by norm_num), OMA.P293822.F_val p 20 (by norm_num), OMA.P293822.F_val p 19 (by norm_num), OMA.P293822.F_val p 18 (by norm_num), OMA.P293822.F_val p 17 (by norm_num), OMA.P293822.F_val p 15 (by norm_num), OMA.P293822.F_val p 13 (by norm_num)]
-  rw [if_neg (show ¬ 5 ∣ 10 * p + 26 by omega), if_neg (show ¬ 5 ∣ 10 * p + 24 by omega), if_neg (show ¬ 5 ∣ 10 * p + 22 by omega), if_neg (show ¬ 5 ∣ 10 * p + 21 by omega), if_pos (show 5 ∣ 10 * p + 20 by omega), if_neg (show ¬ 5 ∣ 10 * p + 19 by omega), if_neg (show ¬ 5 ∣ 10 * p + 18 by omega), if_neg (show ¬ 5 ∣ 10 * p + 17 by omega), if_pos (show 5 ∣ 10 * p + 15 by omega), if_neg (show ¬ 5 ∣ 10 * p + 13 by omega)]
-  simp only [Nat.reduceDiv]
-  push_cast
-  ring
+lemma rec3 (p : ℕ) : F (10 * p + 26) - 4 * F (10 * p + 24) + 6 * F (10 * p + 22) - F (10 * p + 21) - 4 * F (10 * p + 20) + 4 * F (10 * p + 19) + F (10 * p + 18) - 6 * F (10 * p + 17) + 4 * F (10 * p + 15) - F (10 * p + 13) = 0 := by
+  rw [F_val p 26 (by norm_num), F_val p 24 (by norm_num), F_val p 22 (by norm_num), F_val p 21 (by norm_num), F_val p 20 (by norm_num), F_val p 19 (by norm_num), F_val p 18 (by norm_num), F_val p 17 (by norm_num), F_val p 15 (by norm_num), F_val p 13 (by norm_num)]
+  simp only [ite_ten, Nat.reduceDiv]
+  norm_num <;> push_cast <;> ring
 
-lemma rec4 (p : ℕ) : OMA.P293822.F (10 * p + 27) - 4 * OMA.P293822.F (10 * p + 25) + 6 * OMA.P293822.F (10 * p + 23) - OMA.P293822.F (10 * p + 22) - 4 * OMA.P293822.F (10 * p + 21) + 4 * OMA.P293822.F (10 * p + 20) + OMA.P293822.F (10 * p + 19) - 6 * OMA.P293822.F (10 * p + 18) + 4 * OMA.P293822.F (10 * p + 16) - OMA.P293822.F (10 * p + 14) = 0 := by
-  rw [OMA.P293822.F_val p 27 (by norm_num), OMA.P293822.F_val p 25 (by norm_num), OMA.P293822.F_val p 23 (by norm_num), OMA.P293822.F_val p 22 (by norm_num), OMA.P293822.F_val p 21 (by norm_num), OMA.P293822.F_val p 20 (by norm_num), OMA.P293822.F_val p 19 (by norm_num), OMA.P293822.F_val p 18 (by norm_num), OMA.P293822.F_val p 16 (by norm_num), OMA.P293822.F_val p 14 (by norm_num)]
-  rw [if_neg (show ¬ 5 ∣ 10 * p + 27 by omega), if_pos (show 5 ∣ 10 * p + 25 by omega), if_neg (show ¬ 5 ∣ 10 * p + 23 by omega), if_neg (show ¬ 5 ∣ 10 * p + 22 by omega), if_neg (show ¬ 5 ∣ 10 * p + 21 by omega), if_pos (show 5 ∣ 10 * p + 20 by omega), if_neg (show ¬ 5 ∣ 10 * p + 19 by omega), if_neg (show ¬ 5 ∣ 10 * p + 18 by omega), if_neg (show ¬ 5 ∣ 10 * p + 16 by omega), if_neg (show ¬ 5 ∣ 10 * p + 14 by omega)]
-  simp only [Nat.reduceDiv]
-  push_cast
-  ring
+lemma rec4 (p : ℕ) : F (10 * p + 27) - 4 * F (10 * p + 25) + 6 * F (10 * p + 23) - F (10 * p + 22) - 4 * F (10 * p + 21) + 4 * F (10 * p + 20) + F (10 * p + 19) - 6 * F (10 * p + 18) + 4 * F (10 * p + 16) - F (10 * p + 14) = 0 := by
+  rw [F_val p 27 (by norm_num), F_val p 25 (by norm_num), F_val p 23 (by norm_num), F_val p 22 (by norm_num), F_val p 21 (by norm_num), F_val p 20 (by norm_num), F_val p 19 (by norm_num), F_val p 18 (by norm_num), F_val p 16 (by norm_num), F_val p 14 (by norm_num)]
+  simp only [ite_ten, Nat.reduceDiv]
+  norm_num <;> push_cast <;> ring
 
-lemma rec5 (p : ℕ) : OMA.P293822.F (10 * p + 28) - 4 * OMA.P293822.F (10 * p + 26) + 6 * OMA.P293822.F (10 * p + 24) - OMA.P293822.F (10 * p + 23) - 4 * OMA.P293822.F (10 * p + 22) + 4 * OMA.P293822.F (10 * p + 21) + OMA.P293822.F (10 * p + 20) - 6 * OMA.P293822.F (10 * p + 19) + 4 * OMA.P293822.F (10 * p + 17) - OMA.P293822.F (10 * p + 15) = 0 := by
-  rw [OMA.P293822.F_val p 28 (by norm_num), OMA.P293822.F_val p 26 (by norm_num), OMA.P293822.F_val p 24 (by norm_num), OMA.P293822.F_val p 23 (by norm_num), OMA.P293822.F_val p 22 (by norm_num), OMA.P293822.F_val p 21 (by norm_num), OMA.P293822.F_val p 20 (by norm_num), OMA.P293822.F_val p 19 (by norm_num), OMA.P293822.F_val p 17 (by norm_num), OMA.P293822.F_val p 15 (by norm_num)]
-  rw [if_neg (show ¬ 5 ∣ 10 * p + 28 by omega), if_neg (show ¬ 5 ∣ 10 * p + 26 by omega), if_neg (show ¬ 5 ∣ 10 * p + 24 by omega), if_neg (show ¬ 5 ∣ 10 * p + 23 by omega), if_neg (show ¬ 5 ∣ 10 * p + 22 by omega), if_neg (show ¬ 5 ∣ 10 * p + 21 by omega), if_pos (show 5 ∣ 10 * p + 20 by omega), if_neg (show ¬ 5 ∣ 10 * p + 19 by omega), if_neg (show ¬ 5 ∣ 10 * p + 17 by omega), if_pos (show 5 ∣ 10 * p + 15 by omega)]
-  simp only [Nat.reduceDiv]
-  push_cast
-  ring
+lemma rec5 (p : ℕ) : F (10 * p + 28) - 4 * F (10 * p + 26) + 6 * F (10 * p + 24) - F (10 * p + 23) - 4 * F (10 * p + 22) + 4 * F (10 * p + 21) + F (10 * p + 20) - 6 * F (10 * p + 19) + 4 * F (10 * p + 17) - F (10 * p + 15) = 0 := by
+  rw [F_val p 28 (by norm_num), F_val p 26 (by norm_num), F_val p 24 (by norm_num), F_val p 23 (by norm_num), F_val p 22 (by norm_num), F_val p 21 (by norm_num), F_val p 20 (by norm_num), F_val p 19 (by norm_num), F_val p 17 (by norm_num), F_val p 15 (by norm_num)]
+  simp only [ite_ten, Nat.reduceDiv]
+  norm_num <;> push_cast <;> ring
 
-lemma rec6 (p : ℕ) : OMA.P293822.F (10 * p + 29) - 4 * OMA.P293822.F (10 * p + 27) + 6 * OMA.P293822.F (10 * p + 25) - OMA.P293822.F (10 * p + 24) - 4 * OMA.P293822.F (10 * p + 23) + 4 * OMA.P293822.F (10 * p + 22) + OMA.P293822.F (10 * p + 21) - 6 * OMA.P293822.F (10 * p + 20) + 4 * OMA.P293822.F (10 * p + 18) - OMA.P293822.F (10 * p + 16) = 0 := by
-  rw [OMA.P293822.F_val p 29 (by norm_num), OMA.P293822.F_val p 27 (by norm_num), OMA.P293822.F_val p 25 (by norm_num), OMA.P293822.F_val p 24 (by norm_num), OMA.P293822.F_val p 23 (by norm_num), OMA.P293822.F_val p 22 (by norm_num), OMA.P293822.F_val p 21 (by norm_num), OMA.P293822.F_val p 20 (by norm_num), OMA.P293822.F_val p 18 (by norm_num), OMA.P293822.F_val p 16 (by norm_num)]
-  rw [if_neg (show ¬ 5 ∣ 10 * p + 29 by omega), if_neg (show ¬ 5 ∣ 10 * p + 27 by omega), if_pos (show 5 ∣ 10 * p + 25 by omega), if_neg (show ¬ 5 ∣ 10 * p + 24 by omega), if_neg (show ¬ 5 ∣ 10 * p + 23 by omega), if_neg (show ¬ 5 ∣ 10 * p + 22 by omega), if_neg (show ¬ 5 ∣ 10 * p + 21 by omega), if_pos (show 5 ∣ 10 * p + 20 by omega), if_neg (show ¬ 5 ∣ 10 * p + 18 by omega), if_neg (show ¬ 5 ∣ 10 * p + 16 by omega)]
-  simp only [Nat.reduceDiv]
-  push_cast
-  ring
+lemma rec6 (p : ℕ) : F (10 * p + 29) - 4 * F (10 * p + 27) + 6 * F (10 * p + 25) - F (10 * p + 24) - 4 * F (10 * p + 23) + 4 * F (10 * p + 22) + F (10 * p + 21) - 6 * F (10 * p + 20) + 4 * F (10 * p + 18) - F (10 * p + 16) = 0 := by
+  rw [F_val p 29 (by norm_num), F_val p 27 (by norm_num), F_val p 25 (by norm_num), F_val p 24 (by norm_num), F_val p 23 (by norm_num), F_val p 22 (by norm_num), F_val p 21 (by norm_num), F_val p 20 (by norm_num), F_val p 18 (by norm_num), F_val p 16 (by norm_num)]
+  simp only [ite_ten, Nat.reduceDiv]
+  norm_num <;> push_cast <;> ring
 
-lemma rec7 (p : ℕ) : OMA.P293822.F (10 * p + 30) - 4 * OMA.P293822.F (10 * p + 28) + 6 * OMA.P293822.F (10 * p + 26) - OMA.P293822.F (10 * p + 25) - 4 * OMA.P293822.F (10 * p + 24) + 4 * OMA.P293822.F (10 * p + 23) + OMA.P293822.F (10 * p + 22) - 6 * OMA.P293822.F (10 * p + 21) + 4 * OMA.P293822.F (10 * p + 19) - OMA.P293822.F (10 * p + 17) = 0 := by
-  rw [OMA.P293822.F_val p 30 (by norm_num), OMA.P293822.F_val p 28 (by norm_num), OMA.P293822.F_val p 26 (by norm_num), OMA.P293822.F_val p 25 (by norm_num), OMA.P293822.F_val p 24 (by norm_num), OMA.P293822.F_val p 23 (by norm_num), OMA.P293822.F_val p 22 (by norm_num), OMA.P293822.F_val p 21 (by norm_num), OMA.P293822.F_val p 19 (by norm_num), OMA.P293822.F_val p 17 (by norm_num)]
-  rw [if_pos (show 5 ∣ 10 * p + 30 by omega), if_neg (show ¬ 5 ∣ 10 * p + 28 by omega), if_neg (show ¬ 5 ∣ 10 * p + 26 by omega), if_pos (show 5 ∣ 10 * p + 25 by omega), if_neg (show ¬ 5 ∣ 10 * p + 24 by omega), if_neg (show ¬ 5 ∣ 10 * p + 23 by omega), if_neg (show ¬ 5 ∣ 10 * p + 22 by omega), if_neg (show ¬ 5 ∣ 10 * p + 21 by omega), if_neg (show ¬ 5 ∣ 10 * p + 19 by omega), if_neg (show ¬ 5 ∣ 10 * p + 17 by omega)]
-  simp only [Nat.reduceDiv]
-  push_cast
-  ring
+lemma rec7 (p : ℕ) : F (10 * p + 30) - 4 * F (10 * p + 28) + 6 * F (10 * p + 26) - F (10 * p + 25) - 4 * F (10 * p + 24) + 4 * F (10 * p + 23) + F (10 * p + 22) - 6 * F (10 * p + 21) + 4 * F (10 * p + 19) - F (10 * p + 17) = 0 := by
+  rw [F_val p 30 (by norm_num), F_val p 28 (by norm_num), F_val p 26 (by norm_num), F_val p 25 (by norm_num), F_val p 24 (by norm_num), F_val p 23 (by norm_num), F_val p 22 (by norm_num), F_val p 21 (by norm_num), F_val p 19 (by norm_num), F_val p 17 (by norm_num)]
+  simp only [ite_ten, Nat.reduceDiv]
+  norm_num <;> push_cast <;> ring
 
-lemma rec8 (p : ℕ) : OMA.P293822.F (10 * p + 31) - 4 * OMA.P293822.F (10 * p + 29) + 6 * OMA.P293822.F (10 * p + 27) - OMA.P293822.F (10 * p + 26) - 4 * OMA.P293822.F (10 * p + 25) + 4 * OMA.P293822.F (10 * p + 24) + OMA.P293822.F (10 * p + 23) - 6 * OMA.P293822.F (10 * p + 22) + 4 * OMA.P293822.F (10 * p + 20) - OMA.P293822.F (10 * p + 18) = 0 := by
-  rw [OMA.P293822.F_val p 31 (by norm_num), OMA.P293822.F_val p 29 (by norm_num), OMA.P293822.F_val p 27 (by norm_num), OMA.P293822.F_val p 26 (by norm_num), OMA.P293822.F_val p 25 (by norm_num), OMA.P293822.F_val p 24 (by norm_num), OMA.P293822.F_val p 23 (by norm_num), OMA.P293822.F_val p 22 (by norm_num), OMA.P293822.F_val p 20 (by norm_num), OMA.P293822.F_val p 18 (by norm_num)]
-  rw [if_neg (show ¬ 5 ∣ 10 * p + 31 by omega), if_neg (show ¬ 5 ∣ 10 * p + 29 by omega), if_neg (show ¬ 5 ∣ 10 * p + 27 by omega), if_neg (show ¬ 5 ∣ 10 * p + 26 by omega), if_pos (show 5 ∣ 10 * p + 25 by omega), if_neg (show ¬ 5 ∣ 10 * p + 24 by omega), if_neg (show ¬ 5 ∣ 10 * p + 23 by omega), if_neg (show ¬ 5 ∣ 10 * p + 22 by omega), if_pos (show 5 ∣ 10 * p + 20 by omega), if_neg (show ¬ 5 ∣ 10 * p + 18 by omega)]
-  simp only [Nat.reduceDiv]
-  push_cast
-  ring
+lemma rec8 (p : ℕ) : F (10 * p + 31) - 4 * F (10 * p + 29) + 6 * F (10 * p + 27) - F (10 * p + 26) - 4 * F (10 * p + 25) + 4 * F (10 * p + 24) + F (10 * p + 23) - 6 * F (10 * p + 22) + 4 * F (10 * p + 20) - F (10 * p + 18) = 0 := by
+  rw [F_val p 31 (by norm_num), F_val p 29 (by norm_num), F_val p 27 (by norm_num), F_val p 26 (by norm_num), F_val p 25 (by norm_num), F_val p 24 (by norm_num), F_val p 23 (by norm_num), F_val p 22 (by norm_num), F_val p 20 (by norm_num), F_val p 18 (by norm_num)]
+  simp only [ite_ten, Nat.reduceDiv]
+  norm_num <;> push_cast <;> ring
 
-lemma rec9 (p : ℕ) : OMA.P293822.F (10 * p + 32) - 4 * OMA.P293822.F (10 * p + 30) + 6 * OMA.P293822.F (10 * p + 28) - OMA.P293822.F (10 * p + 27) - 4 * OMA.P293822.F (10 * p + 26) + 4 * OMA.P293822.F (10 * p + 25) + OMA.P293822.F (10 * p + 24) - 6 * OMA.P293822.F (10 * p + 23) + 4 * OMA.P293822.F (10 * p + 21) - OMA.P293822.F (10 * p + 19) = 0 := by
-  rw [OMA.P293822.F_val p 32 (by norm_num), OMA.P293822.F_val p 30 (by norm_num), OMA.P293822.F_val p 28 (by norm_num), OMA.P293822.F_val p 27 (by norm_num), OMA.P293822.F_val p 26 (by norm_num), OMA.P293822.F_val p 25 (by norm_num), OMA.P293822.F_val p 24 (by norm_num), OMA.P293822.F_val p 23 (by norm_num), OMA.P293822.F_val p 21 (by norm_num), OMA.P293822.F_val p 19 (by norm_num)]
-  rw [if_neg (show ¬ 5 ∣ 10 * p + 32 by omega), if_pos (show 5 ∣ 10 * p + 30 by omega), if_neg (show ¬ 5 ∣ 10 * p + 28 by omega), if_neg (show ¬ 5 ∣ 10 * p + 27 by omega), if_neg (show ¬ 5 ∣ 10 * p + 26 by omega), if_pos (show 5 ∣ 10 * p + 25 by omega), if_neg (show ¬ 5 ∣ 10 * p + 24 by omega), if_neg (show ¬ 5 ∣ 10 * p + 23 by omega), if_neg (show ¬ 5 ∣ 10 * p + 21 by omega), if_neg (show ¬ 5 ∣ 10 * p + 19 by omega)]
-  simp only [Nat.reduceDiv]
-  push_cast
-  ring
+lemma rec9 (p : ℕ) : F (10 * p + 32) - 4 * F (10 * p + 30) + 6 * F (10 * p + 28) - F (10 * p + 27) - 4 * F (10 * p + 26) + 4 * F (10 * p + 25) + F (10 * p + 24) - 6 * F (10 * p + 23) + 4 * F (10 * p + 21) - F (10 * p + 19) = 0 := by
+  rw [F_val p 32 (by norm_num), F_val p 30 (by norm_num), F_val p 28 (by norm_num), F_val p 27 (by norm_num), F_val p 26 (by norm_num), F_val p 25 (by norm_num), F_val p 24 (by norm_num), F_val p 23 (by norm_num), F_val p 21 (by norm_num), F_val p 19 (by norm_num)]
+  simp only [ite_ten, Nat.reduceDiv]
+  norm_num <;> push_cast <;> ring
 
 end OMA.P293822
 

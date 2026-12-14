@@ -11,45 +11,10 @@ namespace OMA.O11
 def mlist : List ℕ := [2, 3, 5, 7, 11, 19, 41, 61, 89, 409, 449, 499, 881, 991, 6469, 6949, 9001,
   9049, 9649, 9949, 60649, 666649, 946669, 60000049, 66000049, 66600049]
 
-/-- Their little-endian digit lists. -/
-def pats : List (List ℕ) := [[2], [3], [5], [7], [1, 1], [9, 1], [1, 4], [1, 6], [9, 8], [9, 0, 4],
-  [9, 4, 4], [9, 9, 4], [1, 8, 8], [1, 9, 9], [9, 6, 4, 6], [9, 4, 9, 6], [1, 0, 0, 9],
-  [9, 4, 0, 9], [9, 4, 6, 9], [9, 4, 9, 9], [9, 4, 6, 0, 6], [9, 4, 6, 6, 6, 6],
-  [9, 6, 6, 6, 4, 9], [9, 4, 0, 0, 0, 0, 0, 6], [9, 4, 0, 0, 0, 0, 6, 6], [9, 4, 0, 0, 0, 6, 6, 6]]
+/-- Compute the certificate patterns from the candidate primes. -/
+def pats : List (List ℕ) := mlist.map (Nat.digits 10)
 
-/-- Little-endian value. -/
-def lval : List ℕ → ℕ
-  | [] => 0
-  | h :: t => h + 10 * lval t
-
-theorem lval_eq (L : List ℕ) : lval L = Nat.ofDigits 10 L := by
-  induction L with
-  | nil => rfl
-  | cons h t ih => simp [lval, Nat.ofDigits_cons, ih]
-
-def isSub : List ℕ → List ℕ → Bool
-  | [], _ => true
-  | _ :: _, [] => false
-  | a :: as, b :: bs => if a = b then isSub as bs else isSub (a :: as) bs
-
-theorem isSub_sound : ∀ (b a : List ℕ), isSub a b = true → a.Sublist b := by
-  intro b
-  induction b with
-  | nil =>
-    intro a h
-    cases a with
-    | nil => exact List.Sublist.slnil
-    | cons x xs => simp [isSub] at h
-  | cons y ys ih =>
-    intro a h
-    cases a with
-    | nil => exact List.nil_sublist _
-    | cons x xs =>
-      simp only [isSub] at h
-      split_ifs at h with hxy
-      · subst hxy
-        exact (ih xs h).cons₂ x
-      · exact (ih (x :: xs) h).cons y
+abbrev lval := Nat.ofDigits 10
 
 def hasFactor (n : ℕ) : Bool := (List.range' 2 298).any (fun d => n % d == 0 && decide (d < n))
 
@@ -60,13 +25,13 @@ theorem hasFactor_sound (n : ℕ) (h : hasFactor n = true) : ¬ n.Prime := by
   exact Nat.not_prime_of_dvd_of_lt (Nat.dvd_of_mod_eq_zero hmod) (by omega) hlt
 
 def chk (L : List ℕ) : Bool :=
-  pats.any (fun P => isSub P L) || decide (lval L < 2) || hasFactor (lval L)
+  pats.any (fun P => P.isSublist L) || decide (lval L < 2) || hasFactor (lval L)
 
 theorem chk_sound (L : List ℕ) (hp : (lval L).Prime) (hav : ∀ P ∈ pats, ¬ P.Sublist L)
     (h : chk L = true) : False := by
   simp only [chk, Bool.or_eq_true, List.any_eq_true, decide_eq_true_eq] at h
   rcases h with (⟨P, hP, hs⟩ | h2) | hf
-  · exact hav P hP (isSub_sound _ _ hs)
+  · exact hav P hP (List.isSublist_iff_sublist.mp hs)
   · exact absurd hp (by intro h; have := h.two_le; omega)
   · exact hasFactor_sound _ hf hp
 
@@ -102,18 +67,9 @@ theorem mlist_prime : ∀ q ∈ mlist, q.Prime := by
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
 
-theorem pats_ok : pats.all (fun P => P.all (fun x => decide (x < 10)) &&
-    (P.getLast? != some 0) && (P != [])) = true := by decide
-
 theorem pats_digits (P : List ℕ) (hP : P ∈ pats) : Nat.digits 10 (lval P) = P := by
-  have h := pats_ok
-  simp only [List.all_eq_true, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq] at h
-  obtain ⟨⟨h1, h2⟩, _⟩ := h P hP
-  rw [lval_eq]
-  apply Nat.digits_ofDigits 10 (by norm_num) P h1
-  intro hne hl
-  apply h2
-  rw [List.getLast?_eq_getLast hne, hl]
+  obtain ⟨q, _, rfl⟩ := List.mem_map.mp hP
+  rw [lval, Nat.ofDigits_digits]
 
 theorem pats_mem (P : List ℕ) (hP : P ∈ pats) : lval P ∈ mlist := by
   rw [← pats_val]; exact List.mem_map_of_mem hP
@@ -165,7 +121,9 @@ theorem seven_lemma (a : ℕ) : lval (List.replicate a 6 ++ [4]) % 7 = 4 ∧
   induction a with
   | zero => simp [lval]
   | succ n ih =>
-    rw [List.replicate_succ, List.cons_append, lval]
+    rw [List.replicate_succ, List.cons_append]
+    change (6 + 10 * lval (List.replicate n 6 ++ [4])) % 7 = 4 ∧
+      4 ≤ 6 + 10 * lval (List.replicate n 6 ++ [4])
     omega
 
 theorem enum1 : (allL [0, 9] 2).all (fun w => chk (1 :: w)) = true := by decide +kernel
@@ -193,7 +151,6 @@ theorem classify (L : List ℕ) (hp : (lval L).Prime) (hnot : lval L ∉ mlist)
     intro h
     apply h3
     have hd : Nat.digits 10 (lval L) = L := by
-      rw [lval_eq]
       exact Nat.digits_ofDigits 10 (by norm_num) L hlt hlast
     rw [Nat.three_dvd_iff, hd]
     exact h
@@ -444,7 +401,7 @@ theorem OMA.solution : type_of% @MinimalPrime.base_ten_minimal_primes_card := by
     constructor
     · rintro ⟨-, hp, hmin⟩
       by_contra hnot
-      have hval : lval (Nat.digits 10 p) = p := by rw [lval_eq, Nat.ofDigits_digits]
+      have hval : lval (Nat.digits 10 p) = p := by exact Nat.ofDigits_digits _ _
       apply classify (Nat.digits 10 p) (by rw [hval]; exact hp) (by rw [hval]; exact hnot)
       · intro P hP hsub
         apply hmin
@@ -464,7 +421,7 @@ theorem OMA.solution : type_of% @MinimalPrime.base_ten_minimal_primes_card := by
       simp only [List.all_eq_true, List.mem_sublists] at hm
       have h := hm P hP _ hsub
       have hq0 : q ≠ 0 := hq.ne_zero
-      have hlq : lval (Nat.digits 10 q) = q := by rw [lval_eq, Nat.ofDigits_digits]
+      have hlq : lval (Nat.digits 10 q) = q := by exact Nat.ofDigits_digits _ _
       rw [hlq] at h
       simp only [Bool.or_eq_true, List.isEmpty_iff, beq_iff_eq, decide_eq_true_eq] at h
       rcases h with (((h | h) | h) | h) | h

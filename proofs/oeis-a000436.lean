@@ -44,41 +44,17 @@ private def Δ (g : ℤ → ℤ) (j : ℕ) (x : ℤ) : ℤ :=
 private lemma Δ_zero (g : ℤ → ℤ) (x : ℤ) : Δ g 0 x = g x := by
   simp [Δ]
 
+private lemma Δ_eq_iter (g : ℤ → ℤ) (j : ℕ) (x : ℤ) :
+    Δ g j x = ((fwdDiff (1 : ℤ))^[j] g) x := by
+  simpa [Δ, nsmul_eq_mul, zsmul_eq_mul] using (fwdDiff_iter_eq_sum_shift (1 : ℤ) g j x).symm
+
 private lemma Δ_succ (g : ℤ → ℤ) (j : ℕ) (x : ℤ) :
     Δ g (j + 1) x = Δ g j (x + 1) - Δ g j x := by
-  unfold Δ
-  rw [sum_range_succ (f := fun r => (-1 : ℤ) ^ (j + 1 - r) * (Nat.choose (j + 1) r : ℤ) * g (x + r))]
-  rw [sum_range_succ' (f := fun r => (-1 : ℤ) ^ (j + 1 - r) * (Nat.choose (j + 1) r : ℤ) * g (x + r))]
-  rw [sum_range_succ (f := fun r => (-1 : ℤ) ^ (j - r) * (Nat.choose j r : ℤ) * g (x + 1 + r))]
-  rw [sum_range_succ' (f := fun r => (-1 : ℤ) ^ (j - r) * (Nat.choose j r : ℤ) * g (x + r))]
-  simp only [Nat.sub_self, pow_zero, Nat.choose_self, Nat.cast_one, one_mul, Nat.sub_zero,
-             Nat.choose_zero_right, Nat.cast_zero, add_zero, Nat.cast_add]
-  have hlast : x + ((j : ℤ) + 1) = x + 1 + (j : ℤ) := by ring
-  rw [hlast]
-  have hmid : ∑ r ∈ range j,
-      (-1 : ℤ) ^ (j + 1 - (r + 1)) * (Nat.choose (j + 1) (r + 1) : ℤ) * g (x + ((r : ℤ) + 1)) =
-      (∑ r ∈ range j, (-1 : ℤ) ^ (j - r) * (Nat.choose j r : ℤ) * g (x + 1 + (r : ℤ))) -
-      (∑ r ∈ range j, (-1 : ℤ) ^ (j - (r + 1)) * (Nat.choose j (r + 1) : ℤ) * g (x + ((r : ℤ) + 1))) := by
-    rw [← sum_sub_distrib]
-    apply sum_congr rfl
-    intro r hr
-    have hrj : r < j := mem_range.mp hr
-    have h1 : j + 1 - (r + 1) = j - r := by omega
-    have h2 : j - r = (j - (r + 1)) + 1 := by omega
-    have harg : x + ((r : ℤ) + 1) = x + 1 + (r : ℤ) := by ring
-    rw [h1, Nat.choose_succ_succ, Nat.succ_eq_add_one, Nat.cast_add, harg, h2, pow_succ]
-    ring
-  rw [hmid, pow_succ]
-  ring
+  simp only [Δ_eq_iter, Function.iterate_succ_apply', fwdDiff]
 
 private lemma Δ_shift (g : ℤ → ℤ) (j : ℕ) (x : ℤ) :
     Δ (fun y => g (y + 1)) j x = Δ g j x + Δ g (j + 1) x := by
-  have h1 : Δ (fun y => g (y + 1)) j x = Δ g j (x + 1) := by
-    unfold Δ
-    apply sum_congr rfl
-    intro r _
-    congr 1; ring
-  rw [h1, Δ_succ]
+  rw [Δ_eq_iter, fwdDiff_iter_comp_add, ← Δ_eq_iter, Δ_succ]
   ring
 
 private lemma Δ_add (g₁ g₂ : ℤ → ℤ) (j : ℕ) (x : ℤ) :

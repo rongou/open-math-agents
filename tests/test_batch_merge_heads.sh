@@ -100,6 +100,33 @@ shard() {  # $1 name
   sort "$BC/meta.tsv" | cut -f1,2,4- > "$T/$1-meta.txt"   # (the head time column is the same commit either way)
 }
 census on; shard on
+# The long-running worker reads the raw parents and trees in its commits-only
+# store. It can leave out #207 (stale) and #211 (empty) without a verdict.
+(
+  export WS="$T/fast-ws" BC="$T/fast-bc"; clone "$WS"
+  source <(sed '/^case "\$CMD" in/,$d' "$repo/tools/batch_check.sh") worker
+  declare -a LANE_ITEM=()
+  touch "$BC/meta.tsv"
+  load_worker_routes; read_open_refs; describe
+  [[ $(cut -d' ' -f1 "$BC/merge_ineligible.txt" | sort -n | tr '\n' ' ') == "207 211 " ]]
+  for pr in 207 211; do
+    ! git -C "$WS" rev-parse -q --verify "refs/oma/m/$pr" >/dev/null || exit 1
+  done
+  n=0
+  while pick=$(pick "$n") && [[ -n $pick ]]; do
+    read -r P H M <<< "$pick"; echo "$pick" >> "$T/fast-picks.txt"
+    printf '%s\t%s\t1\n' "$P" "$H" >> "$BC/done.tsv"
+    n=$(( n + 1 ))
+  done
+  cmp "$T/fast-picks.txt" "$T/on-picks.txt"
+  # A current merge ref for the same PR must be considered on the next pass.
+  old=$(M 207)
+  updated=$(g commit-tree "$(H 207)^{tree}" -p "$BASE" -p "$(H 207)" -m "updated merge")
+  g update-ref refs/pull/207/merge "$updated"
+  read_open_refs; describe
+  [[ $(pick 2) == "207 $(H 207) $updated" ]]
+  g update-ref refs/pull/207/merge "$old"
+)
 g rm -q .github/batch-head-routes; g commit -qm "head routes off"
 census off; shard off
 

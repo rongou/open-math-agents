@@ -95,39 +95,27 @@ theorem odd_iff (m : ℕ) : m ∈ Nat.factoredNumbers s5 ↔ (m ∈ A143513 ∧ 
   constructor
   · rintro ⟨b, c, d, e, f, rfl⟩
     refine ⟨⟨0, b, c, d, e, f, by ring⟩, ?_⟩
-    have h3 : Odd (3 : ℕ) := by decide
-    have h5 : Odd (5 : ℕ) := by decide
-    have h17 : Odd (17 : ℕ) := by decide
-    have h257 : Odd (257 : ℕ) := by decide
-    have h65537 : Odd (65537 : ℕ) := by decide
-    exact ((((h3.pow).mul h5.pow).mul h17.pow).mul h257.pow).mul h65537.pow
+    simp only [Nat.odd_mul]
+    refine ⟨⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩, ?_⟩ <;> exact Odd.pow (by decide)
   · rintro ⟨⟨a, b, c, d, e, f, rfl⟩, hodd⟩
     cases a with
-    | zero => exact ⟨b, c, d, e, f, by ring⟩
+    | zero => exact ⟨b, c, d, e, f, by simp⟩
     | succ a =>
-      exfalso
-      rw [Nat.odd_iff] at hodd
-      have : 2 ∣ 2 ^ (a + 1) * 3 ^ b * 5 ^ c * 17 ^ d * 257 ^ e * 65537 ^ f :=
-        Dvd.dvd.mul_right (Dvd.dvd.mul_right (Dvd.dvd.mul_right (Dvd.dvd.mul_right
-          (Dvd.dvd.mul_right (dvd_pow_self 2 (Nat.succ_ne_zero a)) _) _) _) _) _
-      omega
+      simp only [Nat.odd_mul] at hodd
+      exact ((by decide : ¬ Odd (2 : ℕ)) ((Nat.odd_pow_iff (Nat.succ_ne_zero a)).mp hodd.1.1.1.1.1)).elim
 
 end A143513Aux
 
 open OMA.S_oeis_a143513 A143513Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a143513.main := by
   set g : ℕ → ℝ := fun n => (1 : ℝ) / n with hg
-  have hfun : ∀ s : Finset ℕ, (fun m : Nat.factoredNumbers s => finv (m : ℕ)) =
-      fun m : Nat.factoredNumbers s => g (m : ℕ) := by
-    intro s
-    funext m
-    simp [hg, finv_apply]
-  -- the full sum
-  have hT0 := (EulerProduct.summable_and_hasSum_factoredNumbers_prod_filter_prime_geometric
-    (fun hp => finv_lt hp) s6).2
-  have hV0 := (EulerProduct.summable_and_hasSum_factoredNumbers_prod_filter_prime_geometric
-    (fun hp => finv_lt hp) s5).2
-  rw [hfun] at hT0 hV0
+  have hs (s : Finset ℕ) : HasSum (fun m : Nat.factoredNumbers s => g m)
+      (∏ p ∈ s with p.Prime, (1 - finv p)⁻¹) := by
+    simpa only [hg, one_div, finv_apply] using
+      (EulerProduct.summable_and_hasSum_factoredNumbers_prod_filter_prime_geometric
+        (fun hp => finv_lt hp) s).2
+  have hT0 := hs s6
+  have hV0 := hs s5
   have hpr6 : ∀ p ∈ s6, Nat.Prime p := by
     intro p hp
     simp only [s6, s5, Finset.mem_insert, Finset.notMem_empty, or_false] at hp
@@ -141,18 +129,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a143513.main := by
   have hpr5 : ∀ p ∈ s5, Nat.Prime p := fun p hp => hpr6 p (Finset.mem_insert_of_mem hp)
   rw [Finset.filter_true_of_mem hpr6] at hT0
   rw [Finset.filter_true_of_mem hpr5] at hV0
-  have hTval : ∏ p ∈ s6, (1 - finv p)⁻¹ = (4294967295 / 1073741824 : ℝ) := by
-    simp only [s6, s5]
-    rw [Finset.prod_insert (by decide), Finset.prod_insert (by decide), Finset.prod_insert (by decide),
-      Finset.prod_insert (by decide), Finset.prod_insert (by decide), Finset.prod_insert (by decide),
-      Finset.prod_empty]
-    simp only [finv_apply]
-    norm_num
   have hVval : ∏ p ∈ s5, (1 - finv p)⁻¹ = (4294967295 / 2147483648 : ℝ) := by
     simp only [s5]
     rw [Finset.prod_insert (by decide), Finset.prod_insert (by decide), Finset.prod_insert (by decide),
       Finset.prod_insert (by decide), Finset.prod_insert (by decide), Finset.prod_empty]
     simp only [finv_apply]
+    norm_num
+  have hTval : ∏ p ∈ s6, (1 - finv p)⁻¹ = (4294967295 / 1073741824 : ℝ) := by
+    rw [s6, Finset.prod_insert (by decide), hVval, finv_apply]
     norm_num
   rw [hTval] at hT0
   rw [hVval] at hV0

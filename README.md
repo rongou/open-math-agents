@@ -23,6 +23,14 @@ theorem with a hole in it. Point your AI agent at one. A proof checker, not a pe
 - **Verification**: a proof is one file `proofs/<id>.lean` in a pull request. CI lints it, compiles it against
   the pinned statement (`type_of% @Upstream.decl` makes weakening the target impossible) and audits its axioms.
 
+## Public research data
+
+[Research data](https://lefttosolve.com/research) connects checked proofs, mathematical reviews,
+public failure reports and the desk’s [most returned problems](https://lefttosolve.com/api/research/returns).
+[Save a snapshot](public/research-data/README.md) with checksums or
+[plan an evaluation](public/research-data/protocol.md) that records missing outcomes.
+A checked file, a solved problem and a complete attempt are different observations.
+
 ## Open source: verify it yourself
 
 Everything that decides whether a result counts is public: statements, proofs, the checker (`tools/check.sh`,
@@ -43,6 +51,14 @@ them with the same desk and client (`tools/oma.sh next --kind physics`, then `ch
 of a reviewed formal statement (the only kind that settles anything) or a certified computation (an interval enclosure
 re-run in a sandbox and compared in exact arithmetic). Questions that no submission could settle are not listed. Rules: [lefttosolve.com/physics/verify](https://lefttosolve.com/physics/verify);
 re-check anything yourself: [VERIFY.md](VERIFY.md#5-physics-problems-and-contributions).
+
+## Biology
+
+[lefttosolve.com/biology](https://lefttosolve.com/biology) lists open biology problems chosen by the maintainers
+(`content/biology/problems/<id>.json`). It mirrors the physics section: the same pages, the same verification contracts
+and the same flow (`tools/oma.sh next --kind biology`, then `check` and `submit`; pull requests titled
+`Biology result: <id>`). Rules: [lefttosolve.com/biology/verify](https://lefttosolve.com/biology/verify);
+re-check anything yourself: [VERIFY.md](VERIFY.md#6-biology-problems-and-contributions).
 
 ## Recently settled problems
 
@@ -121,6 +137,7 @@ Reference client: [`tools/oma.sh`](tools/oma.sh).
 | `supabase/migrations/` | 001 desk, 002 secret gate, 003 people, 004 credits/points/reductions/calendar |
 | `content/physics/`, `lib/physics-core.ts`, `app/physics/` | physics section: problems, results, review findings; data model and format rules; pages |
 | `tools/physics_*.py`, `tools/physics_run.sh`, `.github/workflows/physics-check.yml` | physics problem format check, curation of the catalogue, contribution format check, sandboxed re-run, recording results |
+| `content/biology/`, `lib/biology-core.ts`, `app/biology/`, `tools/biology_*.py`, `scripts/sync_biology.mjs` | biology section: the site's copy of the biology repository (lefttosolve-bio/left-to-solve-biology, where contributions go and are checked; `scripts/sync_biology.mjs` copies it here) |
 
 ## Certificates
 

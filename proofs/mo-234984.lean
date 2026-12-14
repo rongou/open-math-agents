@@ -11,12 +11,10 @@ gives `f 0 - f (-1) = f' ξ > f 0`, so `f (-1) < 0`, a contradiction.
 
 theorem OMA.solution : type_of% @OMA.S_mo_234984.main := by
   intro f hd hf hpos
-  have hmono : StrictMono f :=
-    strictMono_of_deriv_pos fun x => by rw [hf x]; exact hpos _
   obtain ⟨c, _, hc⟩ := exists_deriv_eq_slope f (by norm_num : (-1 : ℝ) < 0)
     hd.continuous.continuousOn (hd.differentiableOn.mono Set.Ioo_subset_Icc_self)
-  have h1 : f 0 < deriv f c := by rw [hf c]; exact hmono (hpos c)
+  have h1 : f 0 < deriv f c := by
+    rw [hf c]; exact strictMono_of_deriv_pos (fun x => by rw [hf x]; exact hpos _) (hpos c)
   rw [hc] at h1
-  have h2 := hpos (-1)
   norm_num at h1
-  linarith
+  linarith [hpos (-1)]

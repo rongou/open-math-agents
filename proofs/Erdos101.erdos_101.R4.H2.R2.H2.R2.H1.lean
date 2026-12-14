@@ -1,79 +1,62 @@
 import OMAReductions.R_Erdos101_erdos_101_R4_H2_R2_H2_R2
+import Mathlib.Algebra.MvPolynomial.Nilpotent
 
-namespace OMA.S101fc
+/-! A degree-bounded cover of a polynomial zero set by irreducible factors. -/
 
-theorem one_le_totalDegree_of_irreducible {q : MvPolynomial (Fin 2) ℝ} (hq : Irreducible q) :
-    1 ≤ q.totalDegree := by
-  by_contra h
-  have h0 : q.totalDegree = 0 := by omega
-  have hC := (MvPolynomial.totalDegree_eq_zero_iff_eq_C (p := q)).mp h0
-  have hne : q.coeff 0 ≠ 0 := by
-    intro hz
-    apply hq.ne_zero
-    rw [hC, hz, MvPolynomial.C_0]
-  apply hq.not_isUnit
-  rw [hC]
-  exact (isUnit_iff_ne_zero.mpr hne).map MvPolynomial.C
+open MvPolynomial
 
-theorem card_le_totalDegree_prod (f : Multiset (MvPolynomial (Fin 2) ℝ))
-    (hf : ∀ q ∈ f, Irreducible q) : f.card ≤ f.prod.totalDegree := by
-  induction f using Multiset.induction_on with
-  | empty => simp
-  | cons a s ih =>
-    have ha : Irreducible a := hf a (Multiset.mem_cons_self a s)
-    have hs : ∀ q ∈ s, Irreducible q := fun q hq => hf q (Multiset.mem_cons_of_mem hq)
-    have hsne : s.prod ≠ 0 := by
-      rw [Ne, Multiset.prod_eq_zero_iff]
-      intro hz
-      exact (hs 0 hz).ne_zero rfl
-    rw [Multiset.prod_cons, Multiset.card_cons,
-      MvPolynomial.totalDegree_mul_of_isDomain ha.ne_zero hsne]
-    have h1 := one_le_totalDegree_of_irreducible ha
-    have h2 := ih hs
-    omega
-
-end OMA.S101fc
+private lemma factor_cover (F : MvPolynomial (Fin 2) ℝ) (hn : F ≠ 0)
+    (hp : 0 < F.totalDegree) :
+    ∃ s : Finset (MvPolynomial (Fin 2) ℝ), s.Nonempty ∧ s.card ≤ F.totalDegree ∧
+      (∀ g ∈ s, Irreducible g ∧ g.totalDegree ≤ F.totalDegree) ∧
+      ∀ x : Fin 2 → ℝ, eval x F = 0 → ∃ g ∈ s, eval x g = 0 := by
+  classical
+  have nu : ¬ IsUnit F := fun h =>
+    (Nat.ne_of_gt hp) (isUnit_iff_totalDegree_of_isReduced.mp h).2
+  rcases irreducible_or_factor nu with hi | ⟨a, b, ha, hb, hab⟩
+  · exact ⟨{F}, by simp, by simp only [Finset.card_singleton]; omega, by simpa using hi,
+      fun x hx => ⟨F, by simp, hx⟩⟩
+  have nz := mul_ne_zero_iff.mp (hab ▸ hn : a * b ≠ 0)
+  have pos (g : MvPolynomial (Fin 2) ℝ) (hg : g ≠ 0) (hu : ¬ IsUnit g) :
+      0 < g.totalDegree := by
+    by_contra! hz
+    have he := totalDegree_eq_zero_iff_eq_C.mp (Nat.eq_zero_of_le_zero hz)
+    have hc : g.coeff 0 ≠ 0 := fun h => hg (by simpa [h] using he)
+    exact hu (isUnit_iff_totalDegree_of_isReduced.mpr
+      ⟨isUnit_iff_ne_zero.mpr hc, Nat.eq_zero_of_le_zero hz⟩)
+  have da := pos a nz.1 ha
+  have db := pos b nz.2 hb
+  have deg : F.totalDegree = a.totalDegree + b.totalDegree := by
+    rw [hab, totalDegree_mul_of_isDomain nz.1 nz.2]
+  obtain ⟨s, hs, cs, gs, rs⟩ := factor_cover a nz.1 da
+  obtain ⟨t, ht, ct, gt, rt⟩ := factor_cover b nz.2 db
+  refine ⟨s ∪ t, hs.mono Finset.subset_union_left, ?_, ?_, ?_⟩
+  · exact (Finset.card_union_le _ _).trans (deg ▸ Nat.add_le_add cs ct)
+  · intro g hg
+    rcases Finset.mem_union.mp hg with h | h
+    · exact ⟨(gs g h).1, (gs g h).2.trans (by omega)⟩
+    · exact ⟨(gt g h).1, (gt g h).2.trans (by omega)⟩
+  · intro x hx
+    rw [hab, map_mul, mul_eq_zero] at hx
+    rcases hx with h | h
+    · obtain ⟨g, hg, hr⟩ := rs x h
+      exact ⟨g, Finset.mem_union_left _ hg, hr⟩
+    · obtain ⟨g, hg, hr⟩ := rt x h
+      exact ⟨g, Finset.mem_union_right _ hg, hr⟩
+termination_by F.totalDegree
+decreasing_by all_goals omega
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R4_H2_R2_H2_R2.H1 := by
-  intro d F hF0 hFpos hFd
-  obtain ⟨f, hfirr, hfassoc⟩ := WfDvdMonoid.exists_factors F hF0
-  have hdvd : f.prod ∣ F := hfassoc.dvd
-  have hcard : f.card ≤ d :=
-    ((OMA.S101fc.card_le_totalDegree_prod f hfirr).trans
-      (MvPolynomial.totalDegree_le_of_dvd_of_isDomain hdvd hF0)).trans hFd
-  have hne : f ≠ 0 := by
-    rintro rfl
-    rw [Multiset.prod_zero] at hfassoc
-    have hu : IsUnit F := hfassoc.isUnit isUnit_one
-    have hz := (MvPolynomial.isUnit_iff_totalDegree_of_isReduced.mp hu).2
-    omega
-  obtain ⟨q0, hq0⟩ := Multiset.exists_mem_of_ne_zero hne
-  have hdeg : ∀ q ∈ f, q.totalDegree ≤ d := fun q hq =>
-    (MvPolynomial.totalDegree_le_of_dvd_of_isDomain
-      ((Multiset.dvd_prod hq).trans hdvd) hF0).trans hFd
-  have hlen : f.toList.length = f.card := Multiset.length_toList f
-  refine ⟨fun i => f.toList.getD i.val q0, ?_, ?_⟩
-  · intro i
-    have hmem : f.toList.getD i.val q0 ∈ f := by
-      by_cases hi : i.val < f.toList.length
-      · rw [List.getD_eq_getElem _ _ hi]
-        exact Multiset.mem_toList.mp (List.getElem_mem hi)
-      · rw [List.getD_eq_default _ _ (by omega)]
-        exact hq0
-    exact ⟨hfirr _ hmem, hdeg _ hmem⟩
-  · intro p hp
-    obtain ⟨u, hu⟩ := hfassoc
-    rw [← hu, map_mul] at hp
-    have hune : MvPolynomial.eval (fun i => p i) (u : MvPolynomial (Fin 2) ℝ) ≠ 0 :=
-      (u.isUnit.map (MvPolynomial.eval (fun i => p i))).ne_zero
-    have hprod : MvPolynomial.eval (fun i => p i) f.prod = 0 := by
-      rcases mul_eq_zero.mp hp with h | h
-      · exact h
-      · exact absurd h hune
-    rw [map_multiset_prod, Multiset.prod_eq_zero_iff, Multiset.mem_map] at hprod
-    obtain ⟨q, hq, hqz⟩ := hprod
-    obtain ⟨k, hk, hkq⟩ := List.mem_iff_getElem.mp (Multiset.mem_toList.mpr hq)
-    refine ⟨⟨k, by omega⟩, ?_⟩
-    show MvPolynomial.eval (fun i => p i) (f.toList.getD k q0) = 0
-    rw [List.getD_eq_getElem _ _ hk, hkq]
-    exact hqz
+  classical
+  intro d F hn hp hd
+  obtain ⟨s, ⟨g, hg⟩, hc, hs, hr⟩ := factor_cover F hn hp
+  let e := s.equivFin
+  let pick (i : Fin (d + 1)) : ↥s :=
+    if h : i.val < s.card then e.symm ⟨i.val, h⟩ else ⟨g, hg⟩
+  refine ⟨fun i => (pick i).val, fun i =>
+    ⟨(hs _ (pick i).property).1, (hs _ (pick i).property).2.trans hd⟩, ?_⟩
+  intro p h
+  obtain ⟨q, hq, hz⟩ := hr _ h
+  let j := e ⟨q, hq⟩
+  refine ⟨⟨j.val, by have := j.isLt; omega⟩, ?_⟩
+  simpa [pick, j.isLt, j] using hz

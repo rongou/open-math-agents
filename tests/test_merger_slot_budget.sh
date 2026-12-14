@@ -73,3 +73,24 @@ for s in {1..6}; do
 done
 [[ $(review_slot_budget "$B" 4300 100) == 18 ]]
 echo "slot budget: observed links, independent limits, reserve, failed links and warm restart passed."
+
+# Cold runner at production scale. Price 1920 MiB of sparse data, of
+# which 960 is immutable. 960 private + 256 growth costs 1216 vs 1440.
+rm -rf "$ROOT"/base_*
+du() { printf '1900\t%s\n' "${!#}"; }
+review_linkable_pack_mib() { echo 960; }
+echo "use 54 $(( NOW + 3600 )) budget" > "$shares"
+[[ $(review_slot_budget "$B" 83194 5557) == 51 ]]
+# Exactly 50 prices must fit after the three full copies, 3 GiB and retired pack.
+boundary=$(( 3072 + 3 * 5557 + 960 + 50 * 1216 ))
+[[ $(review_slot_budget "$B" "$boundary" 5557) == 50 ]]
+[[ $(review_slot_budget "$B" "$(( boundary - 1 ))" 5557) == 49 ]]
+# A larger private tree still gets the full 25 percent growth allowance.
+review_linkable_pack_mib() { echo 640; }
+[[ $(review_slot_budget "$B" 83194 5557) == 39 ]]
+# Inconsistent du and pack measurements cannot authorize extra slots.
+review_linkable_pack_mib() { echo 2300; }
+[[ $(review_slot_budget "$B" 83194 5557) == 26 ]]
+review_linkable_pack_mib() { return 1; }
+[[ $(review_slot_budget "$B" 83194 5557) == 26 ]]
+echo "slot budget: shared pack growth, cold reserve boundary and link failure passed."

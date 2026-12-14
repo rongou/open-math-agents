@@ -1,66 +1,21 @@
 import OMAStatements.S_oeis_a398812
 
--- Problem: A398812, a(n)/n^2 -> 1 (A138808(n) <= n tau(n) <= 2 n sqrt n).
--- Credit: @bnb9001
-
-namespace OMA_A398812_Proof
-
-open Filter Topology OMA.S_oeis_a398812
-
-lemma B_le (n : ℕ) : B n ≤ 2 * n * Nat.sqrt n := by
-  let s := Finset.Icc 1 n
-  let t := Finset.Icc 1 (Nat.sqrt n)
-  unfold B
-  calc
-    _ ≤ (t ×ˢ s ∪ s ×ˢ t).card := by
-      apply Finset.card_le_card
-      rintro ⟨x, y⟩ h
-      simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc] at h
-      obtain ⟨⟨hx, hy⟩, p, hp, hxp, hyp⟩ := h
-      have hxy : x * y ≤ n :=
-        (Nat.mul_le_mul hxp hyp).trans_eq (Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hp))
-      simp only [s, t, Finset.mem_union, Finset.mem_product, Finset.mem_Icc]
-      rcases le_total x y with h | h
-      · exact Or.inl ⟨⟨hx.1, Nat.le_sqrt.2 ((Nat.mul_le_mul_left x h).trans hxy)⟩, hy⟩
-      · exact Or.inr ⟨hx, hy.1, Nat.le_sqrt.2 ((Nat.mul_le_mul_right y h).trans hxy)⟩
-    _ ≤ (t ×ˢ s).card + (s ×ˢ t).card := Finset.card_union_le _ _
-    _ = _ := by simp [s, t, Finset.card_product, Nat.card_Icc]; ring
-
-lemma B_le_sq (n : ℕ) : B n ≤ n ^ 2 := by
-  unfold B
-  calc _ ≤ (Finset.Icc 1 n ×ˢ Finset.Icc 1 n).card := Finset.card_filter_le _ _
-    _ = n ^ 2 := by simp [sq]
-
-end OMA_A398812_Proof
-
-open Filter Topology OMA_A398812_Proof OMA.S_oeis_a398812 in
+open Filter Finset OMA.S_oeis_a398812 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a398812.main := by
-  have hsq : Tendsto (fun n : ℕ => Real.sqrt n) atTop atTop :=
-    Real.tendsto_sqrt_atTop.comp tendsto_natCast_atTop_atTop
-  have hlim : Tendsto (fun n : ℕ => 2 / Real.sqrt n) atTop (𝓝 0) := by
-    have := (tendsto_inv_atTop_zero.comp hsq).const_mul 2
-    simpa [div_eq_mul_inv] using this
-  have hB : Tendsto (fun n : ℕ => (B n : ℝ) / (n : ℝ) ^ 2) atTop (𝓝 0) := by
-    refine squeeze_zero_norm' ?_ hlim
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-    have hs0 : 0 < Real.sqrt n := Real.sqrt_pos.2 hn0
-    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    have h1 : (B n : ℝ) ≤ n * (2 * Real.sqrt n) := by
-      have hb : (B n : ℝ) ≤ 2 * n * (Nat.sqrt n : ℝ) := by exact_mod_cast B_le n
-      calc
-        _ ≤ 2 * n * (Nat.sqrt n : ℝ) := hb
-        _ ≤ 2 * n * Real.sqrt n := by gcongr; exact Real.nat_sqrt_le_real_sqrt
-        _ = _ := by ring
-    have hsqn : Real.sqrt n * Real.sqrt n = n := Real.mul_self_sqrt hn0.le
-    rw [div_le_div_iff₀ (by positivity) hs0]
-    nlinarith
-  have := hB.const_sub 1
-  simp only [sub_zero] at this
-  refine this.congr' ?_
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast hn
-  unfold a
-  rw [Nat.cast_sub (B_le_sq n)]
-  push_cast
-  field_simp
+  refine (sub_zero (1 : ℝ) ▸ ((tendsto_const_div_atTop_nhds_zero_nat 2).comp
+    (tendsto_atTop_atTop.2 fun b => ⟨b * b, fun n => Nat.le_sqrt.2⟩)).const_sub 1).squeeze' tendsto_const_nhds ?_
+    (.of_forall fun n => div_le_one_of_le₀ (mod_cast Nat.sub_le _ _) (by positivity))
+  filter_upwards [eventually_gt_atTop 0] with n _
+  have h : B n ≤ 2 * n * n.sqrt := by
+    refine (card_le_card ?_).trans ((card_union_le (Icc 1 n.sqrt ×ˢ Icc 1 n) (Icc 1 n ×ˢ Icc 1 n.sqrt)).trans
+      (by simp; linarith))
+    rintro ⟨x, y⟩ h
+    simp only [mem_filter, mem_product, mem_Icc, mem_union, Nat.le_sqrt] at h ⊢
+    obtain ⟨⟨hx, hy⟩, p, -, h1, h2⟩ := h
+    exact (le_total x y).imp (fun h => ⟨⟨hx.1, by nlinarith [Nat.mul_div_le n p]⟩, hy⟩)
+      fun h => ⟨hx, hy.1, by nlinarith [Nat.mul_div_le n p]⟩
+  have : n ^ 2 ≤ a n + B n := le_tsub_add
+  dsimp
+  rw [sub_le_iff_le_add, div_add_div _ _ (by positivity) (by positivity), one_le_div (by positivity)]
+  norm_cast
+  nlinarith [Nat.sqrt_le n]

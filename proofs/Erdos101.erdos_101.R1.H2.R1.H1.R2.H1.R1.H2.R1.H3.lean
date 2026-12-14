@@ -1,21 +1,14 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H2_R1_H1_R2_H1_R1_H2_R1
-import Mathlib
 
-open EuclideanGeometry
-open scoped Classical BigOperators
+-- Step Erdos101.erdos_101.R1.H1.R2.H2.R1.H2.R3.H3.R1.H3: hypothesis H3 of reduction Erdos101.erdos_101.R1.H1.R2.H2.R1.H2.R3.H3.R1
+-- Credit: @eltociear
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R1_H1_R2_H1_R1_H2_R1.H3 := by
-  intro c S hS
-  rcases S.eq_empty_or_nonempty with rfl | ⟨p0, hp0⟩
-  · exact collinear_empty ℝ _
-  · rw [collinear_iff_of_mem (p₀ := p0) hp0]
-    refine ⟨EuclideanSpace.single (0 : Fin 2) (1 : ℝ) + EuclideanSpace.single (1 : Fin 2) (1 : ℝ),
-      fun p hp => ⟨p 0 - p0 0, ?_⟩⟩
-    have h1 : p 0 - p 1 = c := hS p hp
-    have h2 : p0 0 - p0 1 = c := hS p0 hp0
-    have hd : p 0 - p0 0 = p 1 - p0 1 := by linarith
-    ext i
-    fin_cases i
-    · simp
-    · simp
-      linarith
+  intro c S h
+  rw [collinear_iff_exists_forall_eq_smul_vadd]
+  refine ⟨!₂[c, 0], !₂[1, 1], fun p hp => ⟨p 1, ?_⟩⟩
+  have := h p hp
+  ext i
+  fin_cases i
+  · simp; linarith
+  · simp

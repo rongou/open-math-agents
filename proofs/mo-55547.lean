@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_55547
+import Mathlib.Algebra.Ring.Periodic
 import Mathlib.Analysis.Fourier.AddCircle
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.MeanValue
@@ -39,25 +40,12 @@ private lemma vectorField_lipschitz {E : Type*} [NormedAddCommGroup E] [InnerPro
     rw [hgrad_eq]
     exact (InnerProductSpace.toDual ℝ E).symm.toContinuousLinearMap.differentiable.comp
       hdiff_fderiv
-  have hX_eq' : X = (-J) ∘ gradient h := by
-    rw [hX_eq]; rfl
-  have hdiff_X : Differentiable ℝ X := by
-    rw [hX_eq']
-    exact (-J).differentiable.comp hdiff_grad
-  have hbound : ∀ x : E, ‖fderiv ℝ X x‖ ≤ L := by
-    intro x
-    have hfd : fderiv ℝ X x = (-J).comp (fderiv ℝ (gradient h) x) := by
-      rw [hX_eq']
-      exact ((-J).hasFDerivAt.comp x (hdiff_grad x).hasFDerivAt).fderiv
-    rw [hfd]
-    refine ContinuousLinearMap.opNorm_le_bound _ (le_trans (norm_nonneg _) (hb x)) fun v => ?_
-    simp only [ContinuousLinearMap.comp_apply, neg_apply, norm_neg]
-    rw [norm_symp_eq J hJ_skew hJ_sq]
-    exact le_trans ((fderiv ℝ (gradient h) x).le_opNorm v)
-      (mul_le_mul_of_nonneg_right (hb x) (norm_nonneg v))
   intro x y
-  exact Convex.norm_image_sub_le_of_norm_fderiv_le (fun z _ => hdiff_X z) (fun z _ => hbound z)
-    convex_univ (Set.mem_univ x) (Set.mem_univ y)
+  rw [hX_eq]
+  change ‖-J (gradient h y) - -J (gradient h x)‖ ≤ L * ‖y - x‖
+  rw [neg_sub_neg, ← map_sub, norm_symp_eq J hJ_skew hJ_sq, norm_sub_rev]
+  exact Convex.norm_image_sub_le_of_norm_fderiv_le (fun z _ => hdiff_grad z)
+    (fun z _ => hb z) convex_univ (Set.mem_univ x) (Set.mem_univ y)
 
 private lemma continuous_memLp_Ioc {g : ℝ → ℂ} (hg : Continuous g) :
     MemLp g 2 (volume.restrict (Set.Ioc 0 1)) := by
@@ -128,20 +116,6 @@ private lemma coord_wirtinger {f f' : ℝ → ℝ} (hf : ∀ t, HasDerivAt f (f'
         mul_le_mul_of_nonneg_left htsum hpi2.le
     _ = ∫ x in (0 : ℝ)..1, f' x ^ 2 := by field_simp
 
-private lemma periodic_eq_fract {E : Type*} (γ : ℝ → E) (hper : ∀ t : ℝ, γ (t + 1) = γ t)
-    (t : ℝ) : γ t = γ (Int.fract t) := by
-  have hshift : ∀ (n : ℤ) (s : ℝ), γ (s + n) = γ s := by
-    intro n s
-    induction n using Int.induction_on with
-    | zero => simp
-    | succ k ih =>
-      rw [Int.cast_add, Int.cast_one, ← add_assoc, hper, ih]
-    | pred k ih =>
-      have hk : s + ↑(-k - 1 : ℤ) + 1 = s + ↑(-k : ℤ) := by push_cast; ring
-      rw [← hper, hk, ih]
-  calc γ t = γ (Int.fract t + ⌊t⌋) := by rw [Int.fract_add_floor]
-    _ = γ (Int.fract t) := hshift ⌊t⌋ (Int.fract t)
-
 theorem OMA.solution : type_of% @OMA.S_mo_55547.main := by
   intro E _ _ _ J hJ_skew hJ_sq h hh L hL hb X hX γ hγ hper
   have hL0 : 0 ≤ L := le_trans (norm_nonneg _) (hb 0)
@@ -180,24 +154,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_55547.main := by
     rw [hcomm, intervalIntegral.integral_sub (hγ_cont.intervalIntegrable 0 1)
       intervalIntegrable_const, intervalIntegral.integral_const, sub_zero, one_smul, sub_self,
       inner_zero_right]
+  have integral_norm_sq (g : ℝ → E) (hg : Continuous g) :
+      (∑ i, ∫ t in (0 : ℝ)..1, ⟪b i, g t⟫_ℝ ^ 2) =
+        ∫ t in (0 : ℝ)..1, ‖g t‖ ^ 2 := by
+    rw [← intervalIntegral.integral_finsetSum]
+    · exact intervalIntegral.integral_congr fun t _ => b.sum_sq_inner_right (g t)
+    · exact fun i _ => (((innerSL ℝ (b i)).continuous.comp hg).pow 2).intervalIntegrable 0 1
   have hwirt : (2 * Real.pi) ^ 2 * ∫ t in (0 : ℝ)..1, ‖γ t - γbar‖ ^ 2 ≤
       ∫ t in (0 : ℝ)..1, ‖X (γ t)‖ ^ 2 := by
-    have hsum1 : ∑ i, ∫ t in (0 : ℝ)..1, ⟪b i, γ t - γbar⟫_ℝ ^ 2 =
-        ∫ t in (0 : ℝ)..1, ‖γ t - γbar‖ ^ 2 := by
-      rw [← intervalIntegral.integral_finsetSum]
-      · refine intervalIntegral.integral_congr fun t _ => ?_
-        exact b.sum_sq_inner_right (γ t - γbar)
-      · intro i _
-        exact (((innerSL ℝ (b i)).continuous.comp
-          (hγ_cont.sub continuous_const)).pow 2).intervalIntegrable 0 1
-    have hsum2 : ∑ i, ∫ t in (0 : ℝ)..1, ⟪b i, X (γ t)⟫_ℝ ^ 2 =
-        ∫ t in (0 : ℝ)..1, ‖X (γ t)‖ ^ 2 := by
-      rw [← intervalIntegral.integral_finsetSum]
-      · refine intervalIntegral.integral_congr fun t _ => ?_
-        exact b.sum_sq_inner_right (X (γ t))
-      · intro i _
-        exact (((innerSL ℝ (b i)).continuous.comp hγ'_cont).pow 2).intervalIntegrable 0 1
-    rw [← hsum1, ← hsum2, Finset.mul_sum]
+    have hsum1 := integral_norm_sq (fun t => γ t - γbar) (hγ_cont.sub continuous_const)
+    rw [← hsum1, ← integral_norm_sq _ hγ'_cont, Finset.mul_sum]
     exact Finset.sum_le_sum fun i _ => hwirt_coord i
   have hlip_int : ∫ t in (0 : ℝ)..1, ‖X (γ t)‖ ^ 2 ≤
       L ^ 2 * ∫ t in (0 : ℝ)..1, ‖γ t - γbar‖ ^ 2 := by
@@ -258,5 +224,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_55547.main := by
     linarith
   have h0_eq : γ 0 = γbar := h_eq_Icc 0 (Set.left_mem_Icc.mpr zero_le_one)
   intro t
-  rw [periodic_eq_fract γ hper t, h_eq_Icc (Int.fract t)
-    ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩, h0_eq]
+  have hfract : γ t = γ (Int.fract t) := by
+    calc
+      γ t = γ (Int.fract t + ⌊t⌋) := by rw [Int.fract_add_floor]
+      _ = γ (Int.fract t) := by
+        simpa only [mul_one] using (show Function.Periodic γ 1 from hper).int_mul ⌊t⌋ (Int.fract t)
+  rw [hfract, h_eq_Icc (Int.fract t) ⟨Int.fract_nonneg t, (Int.fract_lt_one t).le⟩, h0_eq]

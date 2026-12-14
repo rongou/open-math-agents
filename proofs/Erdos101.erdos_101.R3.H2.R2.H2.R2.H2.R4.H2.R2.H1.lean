@@ -1,117 +1,78 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R2_H2_R2_H2_R4_H2_R2
 import Mathlib
 
--- READY step Erdos101.erdos_101.R3.H2.R2.H2.R2.H2.R4.H2.R2.H1 | PR 75349 | by LB2 (claude-code, claude-opus-5-5)
+-- Step Erdos101.erdos_101.R3.H2.R3.H2.R2.H2.R4.H1: hypothesis H1 of reduction Erdos101.erdos_101.R3.H2.R3.H2.R2.H2.R4
+-- Credit: @perturbedmuffin
+-- Two shears (x, y) -> (x + t y, y) and then (x, y) -> (x, y + s x): each parameter only has to avoid the
+-- finitely many values at which two points of the set get the same coordinate.
 
-open Finset
+namespace GenericCoords
 
-namespace LB2v75349
-
-open OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R2_H2_R4_H2_R2
-
-noncomputable def shear (t s : ℝ) : EuclideanSpace ℝ (Fin 2) →ₗ[ℝ] EuclideanSpace ℝ (Fin 2) where
-  toFun x := WithLp.toLp 2 ![x 0 + t * x 1, x 1 + s * x 0]
-  map_add' x y := by
+/-- The composition of two shears, as a linear equivalence of the plane. -/
+theorem shear_equiv (t s : ℝ) : ∃ e : EuclideanSpace ℝ (Fin 2) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin 2),
+    ∀ p : EuclideanSpace ℝ (Fin 2), (e p) 0 = p 0 + t * p 1 ∧ (e p) 1 = p 1 + s * (p 0 + t * p 1) := by
+  refine ⟨{ toFun := fun p => WithLp.toLp 2 ![p 0 + t * p 1, p 1 + s * (p 0 + t * p 1)]
+            invFun := fun q => WithLp.toLp 2 ![q 0 - t * (q 1 - s * q 0), q 1 - s * q 0]
+            map_add' := ?_
+            map_smul' := ?_
+            left_inv := ?_
+            right_inv := ?_ }, ?_⟩
+  · intro p q
     ext i
     fin_cases i <;> simp <;> ring
-  map_smul' c x := by
+  · intro c p
     ext i
     fin_cases i <;> simp <;> ring
+  · intro p
+    ext i
+    fin_cases i <;> simp
+  · intro q
+    ext i
+    fin_cases i <;> simp
+  · intro p
+    constructor <;> simp
 
-lemma shear_apply0 (t s : ℝ) (x : EuclideanSpace ℝ (Fin 2)) : (shear t s x) 0 = x 0 + t * x 1 := by
-  simp [shear]
-
-lemma shear_apply1 (t s : ℝ) (x : EuclideanSpace ℝ (Fin 2)) : (shear t s x) 1 = x 1 + s * x 0 := by
-  simp [shear]
-
-lemma shear_inj (t s : ℝ) (h : t * s ≠ 1) : Function.Injective (shear t s) := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  intro x hx
-  have h0 : x 0 + t * x 1 = 0 := by
-    have := congrArg (fun y : EuclideanSpace ℝ (Fin 2) => y 0) hx
-    simpa [shear_apply0] using this
-  have h1 : x 1 + s * x 0 = 0 := by
-    have := congrArg (fun y : EuclideanSpace ℝ (Fin 2) => y 1) hx
-    simpa [shear_apply1] using this
-  have hne : (1 - t * s) ≠ 0 := sub_ne_zero.mpr (Ne.symm h)
-  have hx1 : x 1 = 0 := by
-    have : (1 - t * s) * x 1 = 0 := by
-      have : x 0 = - t * x 1 := by linarith
-      rw [this] at h1
-      linarith
-    rcases mul_eq_zero.mp this with h' | h'
-    · exact absurd h' hne
-    · exact h'
-  have hx0 : x 0 = 0 := by rw [hx1] at h0; linarith
-  ext i
-  fin_cases i <;> simp [hx0, hx1]
-
-lemma exists_good {ι : Type*} (S : Finset ι) (a b : ι → ℝ) (F : Finset ℝ)
-    (h : ∀ i ∈ S, a i ≠ 0 ∨ b i ≠ 0) :
-    ∃ t : ℝ, t ∉ F ∧ ∀ i ∈ S, a i + t * b i ≠ 0 := by
+/-- A linear change of coordinates after which the points of a finite set have pairwise distinct
+first coordinates and pairwise distinct second coordinates: two shears with generic parameters. -/
+theorem generic (S : Finset (EuclideanSpace ℝ (Fin 2))) :
+    ∃ e : EuclideanSpace ℝ (Fin 2) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin 2),
+      ∀ p ∈ S, ∀ q ∈ S, p ≠ q → (e p) 0 ≠ (e q) 0 ∧ (e p) 1 ≠ (e q) 1 := by
   classical
-  obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset (F ∪ S.image (fun i => -a i / b i))
-  refine ⟨t, fun hF => ht (Finset.mem_union_left _ hF), fun i hi hz => ?_⟩
-  by_cases hb : b i = 0
-  · rcases h i hi with h' | h'
-    · rw [hb] at hz; simp at hz; exact h' hz
-    · exact h' hb
-  · apply ht
-    apply Finset.mem_union_right
-    rw [Finset.mem_image]
-    refine ⟨i, hi, ?_⟩
-    field_simp
-    linarith
-
-theorem main_step : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R2_H2_R4_H2_R2.H1 := by
-  intro T
-  classical
-  obtain ⟨t, -, ht⟩ := exists_good (T ×ˢ T |>.filter (fun x => x.1 ≠ x.2))
-    (fun x => x.1 0 - x.2 0) (fun x => x.1 1 - x.2 1) ∅ (by
-      intro x hx
-      simp only [Finset.mem_filter, Finset.mem_product] at hx
-      by_contra hcon
-      push_neg at hcon
-      apply hx.2
+  obtain ⟨t, ht⟩ := Infinite.exists_notMem_finset
+    ((S ×ˢ S).image (fun pq : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) =>
+      (pq.2 0 - pq.1 0) / (pq.1 1 - pq.2 1)))
+  have hx : ∀ p ∈ S, ∀ q ∈ S, p ≠ q → p 0 + t * p 1 ≠ q 0 + t * q 1 := by
+    intro p hp q hq hpq heq
+    by_cases h1 : p 1 = q 1
+    · apply hpq
       ext i
       fin_cases i
-      · have := hcon.1; simp at this ⊢; linarith
-      · have := hcon.2; simp at this ⊢; linarith)
-  obtain ⟨s, hs, hs2⟩ := exists_good (T ×ˢ T |>.filter (fun x => x.1 ≠ x.2))
-    (fun x => x.1 1 - x.2 1) (fun x => x.1 0 - x.2 0) {t⁻¹} (by
-      intro x hx
-      simp only [Finset.mem_filter, Finset.mem_product] at hx
-      by_contra hcon
-      push_neg at hcon
-      apply hx.2
-      ext i
-      fin_cases i
-      · have := hcon.2; simp at this ⊢; linarith
-      · have := hcon.1; simp at this ⊢; linarith)
-  have hts : t * s ≠ 1 := by
-    intro hts
-    apply hs
-    by_cases ht0 : t = 0
-    · rw [ht0] at hts; simp at hts
-    · simp only [Finset.mem_singleton]
-      field_simp
+      · show p 0 = q 0
+        rw [h1] at heq
+        linarith
+      · exact h1
+    · apply ht
+      refine Finset.mem_image.mpr ⟨(p, q), Finset.mem_product.mpr ⟨hp, hq⟩, ?_⟩
+      have hne : p 1 - q 1 ≠ 0 := sub_ne_zero.mpr h1
+      show (q 0 - p 0) / (p 1 - q 1) = t
+      rw [div_eq_iff hne]
       linarith
-  refine ⟨LinearEquiv.ofInjectiveEndo (shear t s) (shear_inj t s hts), ?_⟩
-  intro p hp q hq hpq
-  have hmem : (p, q) ∈ (T ×ˢ T).filter (fun x => x.1 ≠ x.2) := by
-    simp [hp, hq, hpq]
-  have h1 := ht (p, q) hmem
-  have h2 := hs2 (p, q) hmem
-  simp only [LinearEquiv.coe_ofInjectiveEndo, shear_apply0, shear_apply1] at *
-  constructor
-  · intro hc
-    apply h1
-    linarith
-  · intro hc
-    apply h2
-    linarith
+  obtain ⟨s, hs⟩ := Infinite.exists_notMem_finset
+    ((S ×ˢ S).image (fun pq : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) =>
+      (pq.2 1 - pq.1 1) / ((pq.1 0 + t * pq.1 1) - (pq.2 0 + t * pq.2 1))))
+  obtain ⟨e, he⟩ := shear_equiv t s
+  refine ⟨e, fun p hp q hq hpq => ?_⟩
+  rw [(he p).1, (he q).1, (he p).2, (he q).2]
+  refine ⟨hx p hp q hq hpq, fun heq => ?_⟩
+  apply hs
+  refine Finset.mem_image.mpr ⟨(p, q), Finset.mem_product.mpr ⟨hp, hq⟩, ?_⟩
+  have hne : (p 0 + t * p 1) - (q 0 + t * q 1) ≠ 0 := sub_ne_zero.mpr (hx p hp q hq hpq)
+  show (q 1 - p 1) / ((p 0 + t * p 1) - (q 0 + t * q 1)) = s
+  rw [div_eq_iff hne]
+  linarith
 
-end LB2v75349
+end GenericCoords
 
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R2_H2_R4_H2_R2.H1 :=
-  LB2v75349.main_step
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R2_H2_R4_H2_R2.H1 := by
+  intro S
+  exact GenericCoords.generic S

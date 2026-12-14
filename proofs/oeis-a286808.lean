@@ -14,23 +14,20 @@ lemma tendsto_log_div (K C : ℝ) :
     Tendsto (fun n : ℕ => (K * Real.logb 2 (8 * n + 8) + C) / (n : ℝ)) atTop (𝓝 0) := by
   have hlog : Tendsto (fun x : ℝ => Real.log x / x) atTop (𝓝 0) := by
     have := Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
-    simpa using this
+    grind
   have h1 : Tendsto (fun n : ℕ => Real.log (n : ℝ) / n) atTop (𝓝 0) :=
     hlog.comp tendsto_natCast_atTop_atTop
   have h2 : Tendsto (fun n : ℕ => (1 : ℝ) / n) atTop (𝓝 0) :=
     tendsto_const_div_atTop_nhds_zero_nat 1
-  have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hb : ∀ᶠ n : ℕ in atTop, (K * Real.logb 2 (8 * n + 8) + C) / (n : ℝ) =
       (K / Real.log 2) * (Real.log (n : ℝ) / n) + (K * Real.log 8 / Real.log 2 + C) * (1 / n) +
       (K * Real.log (1 + 1 / (n : ℝ)) / Real.log 2) * (1 / n) := by
     filter_upwards [eventually_ge_atTop 1] with n hn
     have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    have hnpos : (0 : ℝ) < n := by linarith
     have hsplit : Real.log (8 * n + 8) = Real.log 8 + Real.log n + Real.log (1 + 1 / n) := by
       rw [← Real.log_mul (by norm_num) (by linarith), ← Real.log_mul (by positivity)
         (by positivity)]
-      congr 1
-      field_simp
+      grind
     unfold Real.logb
     rw [hsplit]
     field_simp
@@ -56,7 +53,6 @@ lemma lim_of_bound {f : ℕ → ℕ} {p q K C : ℝ} (hq : 0 < q)
   have hb : ∀ᶠ n : ℕ in atTop, ‖(f n : ℝ) / n - p / q‖ ≤
       (1 / q) * ((K * Real.logb 2 (8 * n + 8) + C) / (n : ℝ)) := by
     filter_upwards [eventually_ge_atTop 1] with n hn
-    have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
     rw [Real.norm_eq_abs, show (f n : ℝ) / n - p / q = (q * f n - p * n) / (q * n) by
       field_simp, abs_div, abs_of_pos (by positivity : (0 : ℝ) < q * n),
       div_le_iff₀ (by positivity)]
@@ -104,9 +100,7 @@ lemma step_C (k n : ℕ) : step (C k n) = C (k + 1) n := by
     rw [show C k (n + 1) = alt (2 ^ k - 1) ++ C (k + 1) n from rfl, step_alt, ih,
       show C (k + 1) (n + 1) = alt (2 ^ (k + 1) - 1) ++ C (k + 1 + 1) n from rfl]
     have := Nat.one_le_two_pow (n := k)
-    have h : 2 * (2 ^ k - 1) + 1 = 2 ^ (k + 1) - 1 := by
-      rw [pow_succ]
-      omega
+    have h : 2 * (2 ^ k - 1) + 1 = 2 ^ (k + 1) - 1 := by omega
     rw [h]
 
 lemma iter_eq (n : ℕ) : iter n = [0, 0] ++ C 0 n := by
@@ -134,21 +128,17 @@ lemma C_length (k n : ℕ) : (C k n).length + n + 2 ^ (k + 1) = 2 ^ (k + n + 1) 
       rw [show C k (n + 1) = alt (2 ^ k - 1) ++ C (k + 1) n from rfl, List.length_append,
         alt_length]
     have h2 := Nat.one_le_two_pow (n := k)
-    have e1 : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
-    have e2 : 2 ^ (k + 1 + 1) = 4 * 2 ^ k := by ring
     have e3 : 2 ^ (k + (n + 1) + 1) = 2 ^ (k + 1 + n + 1) := by ring_nf
     omega
 
 lemma iter_length (n : ℕ) : (iter n).length + n = 2 ^ (n + 1) := by
   have h := C_length 0 n
   rw [iter_eq, List.length_append]
-  simp only [List.length_cons, List.length_nil, zero_add] at h ⊢
-  omega
+  grind
 
 lemma lt_iter_length (i : ℕ) : i < (iter (i + 1)).length := by
   have h1 := iter_length (i + 1)
   have h2 : i < 2 ^ i := Nat.lt_two_pow_self
-  have h3 : 2 ^ (i + 1 + 1) = 4 * 2 ^ i := by ring
   omega
 
 lemma C_prefix (k n : ℕ) : C k n <+: C k (n + 1) := by
@@ -200,8 +190,7 @@ def dl (L : List ℕ) : ℤ := (L.length : ℤ) - 2 * (L.count 0 : ℤ)
 
 lemma dl_append (l₁ l₂ : List ℕ) : dl (l₁ ++ l₂) = dl l₁ + dl l₂ := by
   simp only [dl, List.length_append, List.count_append]
-  push_cast
-  ring
+  omega
 
 lemma dl_cons_one (l : List ℕ) : dl (1 :: l) = dl l + 1 := by
   rw [show 1 :: l = [1] ++ l from rfl, dl_append]
@@ -266,8 +255,7 @@ lemma Z_bound_gen (n N : ℕ) (hN : N ≤ (iter n).length) :
   have hC := C_take 0 n _ hlen
   have h00 : -2 ≤ dl (List.take N [0, 0]) ∧ dl (List.take N [0, 0]) ≤ 0 := by
     rcases (show N = 0 ∨ N = 1 ∨ 2 ≤ N by omega) with h | h | h
-    · subst h
-      norm_num [dl]
+    · grind
     · subst h
       norm_num [dl]
     · rw [List.take_of_length_le (by simpa using h)]
@@ -278,17 +266,11 @@ lemma Z_bound (N : ℕ) : -2 ≤ (N : ℤ) - 2 * Z N ∧ (N : ℤ) - 2 * Z N ≤
   have hlen : N ≤ (iter (Nat.log 2 N + 1)).length := by
     have h1 := iter_length (Nat.log 2 N + 1)
     have h2 := Nat.lt_pow_succ_log_self (b := 2) (by norm_num) N
-    have h3 : 2 ^ (Nat.log 2 N + 1 + 1) = 2 * 2 ^ (Nat.log 2 N).succ := by
-      rw [Nat.succ_eq_add_one]
-      ring
+    have h3 : 2 ^ (Nat.log 2 N + 1 + 1) = 2 * 2 ^ (Nat.log 2 N).succ := by omega
     have h4 : Nat.log 2 N < 2 ^ Nat.log 2 N := Nat.lt_two_pow_self
-    rcases Nat.eq_zero_or_pos N with h0 | h0
-    · omega
-    · have h5 := Nat.pow_log_le_self 2 (show N ≠ 0 by omega)
-      omega
+    omega
   have h := Z_bound_gen (Nat.log 2 N + 1) N hlen
-  push_cast at h
-  exact h
+  omega
 
 lemma zeros_infinite : (setOf (fun i => W i = 0)).Infinite := by
   apply Set.infinite_of_not_bddAbove
@@ -308,10 +290,7 @@ lemma zeros_infinite : (setOf (fun i => W i = 0)).Infinite := by
   have h3 : 2 ^ (m + 1 + 1) = 4 * 2 ^ m := by ring
   have hb := Z_bound_gen (m + 1) (iter (m + 1)).length le_rfl
   have hc := hconst ((iter (m + 1)).length - (B + 1))
-  rw [show B + 1 + ((iter (m + 1)).length - (B + 1)) = (iter (m + 1)).length by omega] at hc
-  rw [hc] at hb
-  push_cast at hb
-  omega
+  grind
 
 /-! ### The bounds -/
 
@@ -354,10 +333,7 @@ lemma a_bound {n : ℕ} (hn : 1 ≤ n) :
   have hb := Z_bound (p + 1)
   rw [hZ1] at hb
   have hlog : Nat.log 2 (p + 1) ≤ Nat.log 2 (8 * n + 8) := Nat.log_mono_right (by omega)
-  have hint : |((p + 1 : ℕ) : ℤ) - 2 * n| ≤ Nat.log 2 (8 * n + 8) + 2 := by
-    rw [abs_le]
-    push_cast at hb ⊢
-    constructor <;> omega
+  have hint : |((p + 1 : ℕ) : ℤ) - 2 * n| ≤ Nat.log 2 (8 * n + 8) + 2 := by grind
   have hlogR : (Nat.log 2 (8 * n + 8) : ℝ) ≤ Real.logb 2 (8 * n + 8) := by
     calc (Nat.log 2 (8 * n + 8) : ℝ) ≤ Real.logb 2 ((8 * n + 8 : ℕ) : ℝ) :=
           Real.natLog_le_logb _ _
@@ -383,10 +359,9 @@ theorem conjecture : Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 2) ∧
     have hpos : 1 ≤ a n := by unfold a; omega
     have hn' : (0 : ℝ) < n := by exact_mod_cast hn
     have hlt' : (a n : ℝ) < 3 * n := by exact_mod_cast hlt
-    have hpos' : (1 : ℝ) ≤ a n := by exact_mod_cast hpos
     have h3 : (a n : ℝ) / n < 3 := by
       rw [div_lt_iff₀ hn']
-      linarith
+      omega
     have h0 : 0 < (a n : ℝ) / n := by positivity
     constructor <;> linarith
 

@@ -1,225 +1,202 @@
 import OMAReductions.R_oeis_a319178_R1
 
-private def checkOddDivs (m d fuel : ℕ) : Bool :=
-  match fuel with
-  | 0 => false
-  | fuel' + 1 =>
-    if m < d * d then true
-    else if m % d == 0 then false
-    else checkOddDivs m (d + 2) fuel'
+-- Step oeis-a319178.R1.H1: hypothesis H1 of reduction oeis-a319178.R1
+-- Credit: @Stewasev
+-- H1 := for 8 ≤ n ≤ 3000, a n > 0. A Bool search finds a counted decomposition with smaller
+-- prime p < 200 for every such n (kernel check in chunks of 100), and a soundness lemma turns
+-- it into a member of the filtered Finset.
 
-private lemma checkOddDivs_sound (m d fuel : ℕ) (hm : 2 ≤ m) (hd : 3 ≤ d) (hd_odd : d % 2 = 1)
-    (hdiv : ∀ k, 2 ≤ k → k < d → ¬ k ∣ m)
-    (hres : checkOddDivs m d fuel = true) : m.Prime := by
-  induction fuel generalizing d with
-  | zero => simp [checkOddDivs] at hres
-  | succ fuel ih =>
-    unfold checkOddDivs at hres
-    by_cases hlt : m < d * d
-    · by_contra hnp
-      have hmf_prime : m.minFac.Prime := Nat.minFac_prime (by omega)
-      have hmf_sq : m.minFac ^ 2 ≤ m := Nat.minFac_sq_le_self (by omega) hnp
-      have hmf_lt : m.minFac < d := by nlinarith
-      exact hdiv m.minFac hmf_prime.two_le hmf_lt (Nat.minFac_dvd m)
-    · simp only [hlt, ↓reduceIte] at hres
-      by_cases hmod : (m % d == 0) = true
-      · simp [hmod] at hres
-      · simp only [hmod, ↓reduceIte] at hres
-        apply ih (d + 2) (by omega) (by omega)
-        · intro k hk2 hkd hkm
-          by_cases hkd_lt : k < d
-          · exact hdiv k hk2 hkd_lt hkm
-          · have hk_eq : k = d ∨ k = d + 1 := by omega
-            rcases hk_eq with rfl | rfl
-            · exact hmod (beq_iff_eq.mpr (Nat.mod_eq_zero_of_dvd hkm))
-            · have h2d : 2 ∣ d + 1 := ⟨(d + 1) / 2, by omega⟩
-              exact hdiv 2 (le_refl 2) (by omega) (dvd_trans h2d hkm)
-        · exact hres
+namespace OMA.Sol_oeis_a319178_R1_H1
+open OMA.S_oeis_a319178
 
-private def isPrimeFast (m : ℕ) : Bool :=
-  if m < 2 then false
-  else if m == 2 then true
-  else if m % 2 == 0 then false
-  else checkOddDivs m 3 45
+def isP (x : ℕ) : Bool := decide (2 ≤ x) && (Nat.minFac x == x)
 
-private lemma isPrimeFast_sound {m : ℕ} (h : isPrimeFast m = true) : m.Prime := by
-  unfold isPrimeFast at h
-  by_cases hm2 : m < 2
-  · simp [hm2] at h
-  · by_cases heq2 : m = 2
-    · subst heq2; exact Nat.prime_two
-    · have hbeq2 : (m == 2) = false := beq_false_of_ne heq2
-      by_cases heven : m % 2 = 0
-      · simp [hm2, hbeq2, heven] at h
-      · have hmod2 : (m % 2 == 0) = false := beq_false_of_ne heven
-        simp only [hm2, ↓reduceIte, hbeq2, Bool.false_eq_true, hmod2] at h
-        refine checkOddDivs_sound m 3 45 (by omega) (le_refl 3) rfl ?_ h
-        intro k hk2 hk3 hkm
-        have hk_eq : k = 2 := by omega
-        subst hk_eq
-        exact heven (Nat.mod_eq_zero_of_dvd hkm)
+def ok (n p : ℕ) : Bool :=
+  decide (5 ≤ p) && decide (p ≤ n) && isP p && decide (3 < p) && isP (2 * n - p) &&
+    decide (3 < 2 * n - p) && (isP (p - 6) || isP (2 * n - p - 6))
 
-private def checkChunk (n : ℕ) : List ℕ → Bool
-  | [] => true
-  | p :: ps =>
-    Nat.ble 5 p && Nat.ble p n && isPrimeFast p && isPrimeFast (2 * n - p) &&
-      Nat.ble 4 (2 * n - p) && (isPrimeFast (p - 6) || isPrimeFast (2 * n - p - 6)) &&
-      checkChunk (n + 1) ps
+def Q (n : ℕ) : Bool := (List.range 200).any (ok n)
 
-private lemma checkChunk_sound (n : ℕ) (ps : List ℕ) (len : ℕ) (hlen : ps.length = len)
-    (h : checkChunk n ps = true) :
-    ∀ k, n ≤ k → k < n + len → 0 < OMA.S_oeis_a319178.a k := by
-  subst hlen
-  induction ps generalizing n with
-  | nil =>
-    intro k hnk hkn
-    simp at hkn
-    omega
-  | cons p ps ih =>
-    intro k hnk hkn
-    unfold checkChunk at h
-    simp only [Bool.and_eq_true, Bool.or_eq_true, Nat.ble_eq] at h
-    rcases h with ⟨⟨⟨⟨⟨⟨hp5, hpn⟩, hpp⟩, hqp⟩, hq4⟩, h6⟩, hrest⟩
-    by_cases hkn_eq : k = n
-    · subst hkn_eq
-      unfold OMA.S_oeis_a319178.a
-      classical
-      rw [Finset.card_pos]
-      refine ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hp5, hpn⟩, ?_⟩⟩
-      refine ⟨isPrimeFast_sound hpp, by omega, isPrimeFast_sound hqp, by omega, ?_⟩
-      rcases h6 with hp6 | hq6
-      · exact Or.inl (isPrimeFast_sound hp6)
-      · exact Or.inr (isPrimeFast_sound hq6)
-    · exact ih (n + 1) hrest k (by omega) (by simp only [List.length_cons] at hkn; omega)
+theorem pr (x : ℕ) (hx : isP x = true) : x.Prime := by
+  simp only [isP, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hx
+  exact Nat.prime_def_minFac.mpr hx
 
-private lemma range_split {P : ℕ → Prop} (a b c : ℕ)
-    (hab : ∀ n, a ≤ n → n < b → P n)
-    (hbc : ∀ n, b ≤ n → n < c → P n) :
-    ∀ n, a ≤ n → n < c → P n := by
-  intro n han hnc
-  by_cases hnb : n < b
-  · exact hab n han hnb
-  · exact hbc n (Nat.le_of_not_lt hnb) hnc
+theorem sound (n : ℕ) (h : Q n = true) : ∃ p, 5 ≤ p ∧ p ≤ n ∧ IsCounted n p := by
+  simp only [Q, List.any_eq_true] at h
+  obtain ⟨p, -, hp⟩ := h
+  simp only [ok, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hp
+  obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩ := hp
+  exact ⟨p, h1, h2, pr _ h3, h4, pr _ h5, h6, h7.elim (fun h => Or.inl (pr _ h)) (fun h => Or.inr (pr _ h))⟩
 
-private lemma chunk_0 : ∀ n, 8 ≤ n → n < 108 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 8 [5, 5, 7, 11, 11, 13, 11, 11, 13, 11, 13, 19, 11, 11, 13, 17, 11, 13, 11, 11, 13, 11, 13, 19, 11, 13, 31, 11, 11, 13, 17, 11, 13, 11, 11, 13, 17, 11, 13, 11, 13, 19, 11, 13, 37, 17, 11, 13, 11, 11, 13, 11, 11, 13, 11, 13, 19, 17, 19, 37, 23, 11, 13, 11, 13, 19, 11, 11, 13, 17, 17, 19, 11, 11, 13, 17, 11, 13, 23, 11, 13, 11, 13, 19, 11, 13, 37, 11, 11, 13, 17, 17, 19, 11, 11, 13, 11, 11, 13, 17] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c0 : ∀ i < 100, 8 ≤ 0 + i → 0 + i ≤ 3000 → Q (0 + i) = true := by
+  decide +kernel
 
-private lemma chunk_1 : ∀ n, 108 ≤ n → n < 208 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 108 [17, 19, 23, 11, 13, 29, 17, 19, 53, 11, 13, 11, 11, 13, 11, 13, 19, 11, 11, 13, 17, 17, 19, 11, 13, 37, 11, 13, 43, 11, 13, 37, 11, 11, 13, 17, 11, 13, 11, 11, 13, 17, 17, 19, 11, 13, 37, 17, 19, 37, 23, 11, 13, 11, 11, 13, 11, 13, 19, 17, 19, 67, 23, 11, 13, 29, 11, 13, 59, 17, 19, 11, 11, 13, 11, 13, 19, 11, 13, 37, 17, 11, 13, 23, 11, 13, 29, 11, 13, 11, 13, 19, 11, 13, 37, 17, 11, 13, 11, 13] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c1 : ∀ i < 100, 8 ≤ 100 + i → 100 + i ≤ 3000 → Q (100 + i) = true := by
+  decide +kernel
 
-private lemma chunk_2 : ∀ n, 208 ≤ n → n < 308 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 208 [19, 17, 11, 13, 23, 17, 19, 11, 11, 13, 17, 17, 19, 11, 11, 13, 17, 11, 13, 11, 13, 19, 11, 13, 43, 17, 11, 13, 11, 11, 13, 11, 13, 19, 17, 19, 67, 11, 13, 37, 17, 11, 13, 11, 13, 19, 17, 11, 13, 11, 13, 19, 11, 13, 37, 17, 19, 43, 11, 11, 13, 17, 17, 19, 23, 23, 109, 29, 11, 13, 47, 11, 13, 53, 17, 19, 11, 13, 73, 11, 13, 37, 11, 11, 13, 17, 11, 13, 23, 17, 19, 11, 13, 79, 11, 13, 37, 11, 11, 13] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c2 : ∀ i < 100, 8 ≤ 200 + i → 200 + i ≤ 3000 → Q (200 + i) = true := by
+  decide +kernel
 
-private lemma chunk_3 : ∀ n, 308 ≤ n → n < 408 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 308 [17, 11, 13, 23, 11, 13, 11, 11, 13, 17, 17, 19, 23, 11, 13, 29, 17, 19, 11, 11, 13, 11, 13, 19, 11, 13, 37, 11, 11, 13, 17, 17, 19, 23, 11, 13, 11, 13, 19, 11, 13, 37, 17, 11, 13, 23, 17, 19, 11, 13, 43, 17, 11, 13, 23, 17, 19, 11, 13, 43, 17, 11, 13, 23, 11, 13, 29, 11, 13, 11, 13, 19, 17, 11, 13, 23, 11, 13, 11, 13, 19, 17, 11, 13, 11, 13, 19, 17, 19, 37, 23, 11, 13, 29, 17, 19, 11, 13, 43, 17] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c3 : ∀ i < 100, 8 ≤ 300 + i → 300 + i ≤ 3000 → Q (300 + i) = true := by
+  decide +kernel
 
-private lemma chunk_4 : ∀ n, 408 ≤ n → n < 508 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 408 [19, 67, 11, 11, 13, 17, 17, 19, 11, 11, 13, 11, 11, 13, 17, 17, 19, 11, 13, 43, 17, 19, 37, 23, 11, 13, 11, 11, 13, 11, 13, 19, 17, 19, 73, 23, 11, 13, 11, 11, 13, 11, 13, 19, 17, 19, 79, 23, 29, 37, 29, 11, 13, 11, 13, 19, 17, 11, 13, 23, 17, 19, 11, 13, 37, 17, 11, 13, 11, 13, 19, 11, 13, 43, 11, 13, 109, 17, 19, 37, 23, 11, 13, 11, 13, 19, 11, 13, 73, 11, 13, 79, 17, 11, 13, 23, 11, 13, 29, 17] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c4 : ∀ i < 100, 8 ≤ 400 + i → 400 + i ≤ 3000 → Q (400 + i) = true := by
+  decide +kernel
 
-private lemma chunk_5 : ∀ n, 508 ≤ n → n < 608 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 508 [19, 47, 11, 13, 11, 13, 19, 11, 11, 13, 17, 17, 19, 11, 11, 13, 17, 11, 13, 23, 17, 19, 11, 11, 13, 17, 17, 19, 11, 11, 13, 17, 11, 13, 23, 17, 19, 29, 23, 43, 47, 11, 13, 11, 11, 13, 11, 13, 19, 11, 13, 67, 11, 13, 37, 17, 11, 13, 23, 11, 13, 29, 11, 13, 47, 17, 19, 47, 23, 37, 47, 29, 37, 11, 11, 13, 17, 17, 19, 11, 13, 109, 17, 11, 13, 23, 17, 19, 11, 13, 43, 11, 13, 73, 11, 13, 37, 17, 11, 13] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c5 : ∀ i < 100, 8 ≤ 500 + i → 500 + i ≤ 3000 → Q (500 + i) = true := by
+  decide +kernel
 
-private lemma chunk_6 : ∀ n, 608 ≤ n → n < 708 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 608 [23, 17, 19, 29, 11, 13, 11, 13, 19, 11, 13, 37, 11, 11, 13, 17, 11, 13, 23, 17, 19, 29, 11, 13, 47, 17, 19, 11, 13, 37, 17, 19, 43, 23, 47, 37, 11, 11, 13, 11, 13, 19, 11, 11, 13, 17, 11, 13, 11, 11, 13, 11, 13, 19, 17, 19, 37, 11, 11, 13, 17, 11, 13, 23, 17, 19, 29, 23, 73, 47, 29, 37, 53, 43, 37, 47, 47, 43, 11, 13, 73, 11, 13, 79, 11, 13, 67, 17, 11, 13, 23, 17, 19, 29, 23, 79, 47, 11, 13, 47] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c6 : ∀ i < 100, 8 ≤ 600 + i → 600 + i ≤ 3000 → Q (600 + i) = true := by
+  decide +kernel
 
-private lemma chunk_7 : ∀ n, 708 ≤ n → n < 808 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 708 [17, 19, 11, 13, 43, 17, 19, 103, 23, 11, 13, 11, 11, 13, 11, 13, 19, 11, 13, 73, 17, 11, 13, 11, 11, 13, 17, 11, 13, 23, 17, 19, 29, 11, 13, 47, 17, 19, 11, 11, 13, 11, 11, 13, 11, 13, 19, 11, 13, 43, 17, 19, 37, 11, 13, 37, 17, 19, 43, 11, 13, 67, 17, 11, 13, 23, 17, 19, 29, 11, 13, 47, 11, 13, 11, 13, 19, 11, 13, 43, 17, 11, 13, 11, 13, 19, 17, 11, 13, 11, 13, 19, 17, 19, 37, 23, 11, 13, 11, 13] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c7 : ∀ i < 100, 8 ≤ 700 + i → 700 + i ≤ 3000 → Q (700 + i) = true := by
+  decide +kernel
 
-private lemma chunk_8 : ∀ n, 808 ≤ n → n < 908 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 808 [19, 11, 11, 13, 11, 13, 19, 11, 11, 13, 17, 11, 13, 23, 17, 19, 11, 13, 43, 17, 19, 37, 23, 43, 37, 29, 11, 13, 53, 11, 13, 11, 11, 13, 17, 17, 19, 23, 23, 37, 29, 29, 37, 89, 11, 13, 11, 11, 13, 17, 17, 19, 11, 13, 67, 17, 19, 37, 11, 11, 13, 17, 17, 19, 11, 13, 79, 17, 11, 13, 23, 11, 13, 29, 11, 13, 47, 11, 13, 53, 17, 19, 47, 23, 37, 53, 11, 13, 59, 11, 13, 11, 11, 13, 17, 17, 19, 23, 11, 13] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c8 : ∀ i < 100, 8 ≤ 800 + i → 800 + i ≤ 3000 → Q (800 + i) = true := by
+  decide +kernel
 
-private lemma chunk_9 : ∀ n, 908 ≤ n → n < 1008 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 908 [29, 17, 19, 11, 13, 37, 17, 19, 43, 11, 13, 37, 17, 11, 13, 23, 17, 19, 29, 23, 67, 11, 13, 73, 17, 19, 37, 23, 11, 13, 29, 11, 13, 11, 11, 13, 11, 11, 13, 17, 17, 19, 11, 13, 37, 17, 19, 37, 11, 13, 37, 11, 13, 43, 11, 13, 67, 17, 19, 67, 23, 37, 67, 11, 11, 13, 17, 17, 19, 23, 23, 79, 11, 11, 13, 17, 17, 19, 23, 23, 43, 29, 29, 103, 11, 13, 37, 11, 13, 43, 17, 11, 13, 23, 11, 13, 11, 11, 13, 11] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c9 : ∀ i < 100, 8 ≤ 900 + i → 900 + i ≤ 3000 → Q (900 + i) = true := by
+  decide +kernel
 
-private lemma chunk_10 : ∀ n, 1008 ≤ n → n < 1108 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 1008 [13, 19, 17, 11, 13, 23, 11, 13, 29, 17, 19, 11, 11, 13, 17, 17, 19, 11, 13, 37, 17, 19, 43, 23, 11, 13, 29, 17, 19, 11, 13, 67, 11, 13, 67, 17, 19, 37, 11, 11, 13, 11, 11, 13, 17, 17, 19, 11, 13, 103, 17, 19, 37, 11, 11, 13, 17, 17, 19, 23, 23, 109, 11, 11, 13, 17, 11, 13, 11, 11, 13, 17, 17, 19, 11, 13, 37, 17, 11, 13, 23, 17, 19, 29, 23, 43, 47, 11, 13, 53, 17, 19, 47, 23, 43, 53, 29, 67, 59, 11] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c10 : ∀ i < 100, 8 ≤ 1000 + i → 1000 + i ≤ 3000 → Q (1000 + i) = true := by
+  decide +kernel
 
-private lemma chunk_11 : ∀ n, 1108 ≤ n → n < 1208 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 1108 [13, 11, 13, 19, 11, 13, 67, 17, 11, 13, 23, 17, 19, 29, 23, 43, 11, 11, 13, 11, 13, 19, 17, 11, 13, 23, 17, 19, 29, 23, 37, 11, 11, 13, 11, 13, 19, 17, 11, 13, 23, 11, 13, 29, 11, 13, 11, 13, 19, 17, 19, 37, 11, 11, 13, 17, 17, 19, 23, 23, 43, 29, 29, 73, 11, 13, 37, 11, 11, 13, 17, 11, 13, 11, 13, 19, 11, 13, 79, 17, 19, 37, 23, 11, 13, 29, 11, 13, 11, 11, 13, 17, 11, 13, 11, 13, 19, 11, 13, 37] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c11 : ∀ i < 100, 8 ≤ 1100 + i → 1100 + i ≤ 3000 → Q (1100 + i) = true := by
+  decide +kernel
 
-private lemma chunk_12 : ∀ n, 1208 ≤ n → n < 1308 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 1208 [17, 19, 37, 11, 13, 37, 11, 13, 43, 11, 13, 67, 17, 19, 67, 23, 11, 13, 11, 13, 19, 11, 13, 73, 17, 19, 79, 11, 13, 37, 17, 11, 13, 23, 11, 13, 11, 13, 19, 17, 19, 109, 23, 29, 37, 29, 67, 37, 53, 11, 13, 59, 17, 19, 47, 23, 157, 53, 11, 13, 59, 17, 19, 11, 13, 43, 17, 11, 13, 11, 13, 19, 11, 11, 13, 17, 11, 13, 23, 17, 19, 29, 23, 43, 53, 29, 37, 11, 13, 37, 17, 19, 43, 11, 11, 13, 17, 17, 19, 23] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c12 : ∀ i < 100, 8 ≤ 1200 + i → 1200 + i ≤ 3000 → Q (1200 + i) = true := by
+  decide +kernel
 
-private lemma chunk_13 : ∀ n, 1308 ≤ n → n < 1408 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 1308 [23, 67, 11, 13, 67, 17, 11, 13, 11, 13, 19, 17, 19, 103, 11, 13, 109, 17, 19, 37, 23, 11, 13, 29, 17, 19, 11, 11, 13, 11, 13, 19, 17, 11, 13, 23, 11, 13, 29, 11, 13, 11, 11, 13, 11, 13, 19, 11, 13, 37, 17, 11, 13, 11, 11, 13, 17, 11, 13, 23, 17, 19, 11, 11, 13, 17, 17, 19, 11, 13, 37, 17, 11, 13, 11, 13, 19, 17, 19, 43, 23, 11, 13, 29, 17, 19, 11, 13, 43, 17, 19, 67, 11, 11, 13, 17, 11, 13, 11, 11] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c13 : ∀ i < 100, 8 ≤ 1300 + i → 1300 + i ≤ 3000 → Q (1300 + i) = true := by
+  decide +kernel
 
-private lemma chunk_14 : ∀ n, 1408 ≤ n → n < 1508 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 1408 [13, 17, 17, 19, 23, 23, 37, 11, 13, 37, 17, 19, 37, 23, 11, 13, 11, 13, 19, 11, 13, 67, 17, 11, 13, 23, 11, 13, 11, 13, 19, 17, 19, 79, 23, 29, 37, 11, 13, 37, 17, 11, 13, 23, 17, 19, 11, 13, 79, 11, 13, 67, 11, 13, 37, 17, 11, 13, 23, 17, 19, 11, 13, 109, 17, 19, 157, 11, 13, 37, 17, 19, 43, 23, 11, 13, 11, 13, 19, 11, 13, 229, 11, 11, 13, 17, 17, 19, 23, 23, 43, 29, 29, 199, 47, 37, 37, 11, 11, 13] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c14 : ∀ i < 100, 8 ≤ 1400 + i → 1400 + i ≤ 3000 → Q (1400 + i) = true := by
+  decide +kernel
 
-private lemma chunk_15 : ∀ n, 1508 ≤ n → n < 1608 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 1508 [17, 17, 19, 11, 13, 73, 17, 11, 13, 11, 13, 19, 17, 19, 43, 23, 11, 13, 11, 13, 19, 17, 11, 13, 23, 17, 19, 29, 11, 13, 53, 11, 13, 59, 17, 19, 47, 11, 13, 11, 13, 19, 11, 13, 37, 17, 19, 43, 23, 47, 37, 29, 11, 13, 113, 17, 19, 11, 11, 13, 17, 17, 19, 23, 23, 37, 11, 13, 43, 17, 19, 37, 23, 43, 43, 29, 47, 103, 53, 11, 13, 11, 11, 13, 17, 17, 19, 23, 11, 13, 29, 11, 13, 11, 13, 19, 17, 19, 43, 11] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c15 : ∀ i < 100, 8 ≤ 1500 + i → 1500 + i ≤ 3000 → Q (1500 + i) = true := by
+  decide +kernel
 
-private lemma chunk_16 : ∀ n, 1608 ≤ n → n < 1708 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 1608 [13, 37, 11, 13, 37, 17, 11, 13, 11, 13, 19, 17, 11, 13, 23, 17, 19, 29, 23, 37, 47, 29, 43, 11, 11, 13, 11, 11, 13, 17, 17, 19, 23, 11, 13, 29, 17, 19, 89, 23, 37, 47, 29, 43, 47, 47, 37, 11, 11, 13, 17, 11, 13, 23, 11, 13, 29, 11, 13, 11, 13, 19, 11, 11, 13, 17, 17, 19, 23, 11, 13, 11, 13, 19, 17, 19, 37, 11, 11, 13, 17, 17, 19, 11, 11, 13, 17, 17, 19, 23, 23, 37, 11, 11, 13, 17, 17, 19, 23, 23] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c16 : ∀ i < 100, 8 ≤ 1600 + i → 1600 + i ≤ 3000 → Q (1600 + i) = true := by
+  decide +kernel
 
-private lemma chunk_17 : ∀ n, 1708 ≤ n → n < 1808 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 1708 [43, 11, 13, 79, 11, 13, 37, 17, 19, 43, 23, 47, 67, 29, 11, 13, 59, 17, 19, 47, 23, 67, 11, 13, 73, 17, 11, 13, 11, 11, 13, 11, 11, 13, 17, 17, 19, 23, 23, 37, 29, 29, 37, 11, 13, 37, 17, 11, 13, 23, 17, 19, 29, 11, 13, 59, 11, 13, 173, 17, 19, 11, 11, 13, 11, 13, 19, 11, 11, 13, 17, 11, 13, 23, 17, 19, 11, 11, 13, 17, 17, 19, 23, 11, 13, 29, 17, 19, 11, 11, 13, 17, 17, 19, 11, 13, 37, 17, 19, 43] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c17 : ∀ i < 100, 8 ≤ 1700 + i → 1700 + i ≤ 3000 → Q (1700 + i) = true := by
+  decide +kernel
 
-private lemma chunk_18 : ∀ n, 1808 ≤ n → n < 1908 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 1808 [23, 11, 13, 29, 11, 13, 11, 13, 19, 11, 13, 67, 17, 11, 13, 23, 11, 13, 29, 11, 13, 197, 17, 19, 47, 23, 37, 11, 13, 37, 17, 19, 37, 11, 11, 13, 11, 13, 19, 17, 19, 67, 23, 11, 13, 29, 11, 13, 11, 13, 19, 17, 11, 13, 23, 17, 19, 11, 13, 37, 17, 11, 13, 23, 11, 13, 29, 11, 13, 53, 17, 19, 59, 23, 37, 47, 29, 37, 11, 13, 37, 11, 11, 13, 17, 17, 19, 11, 13, 67, 17, 19, 67, 23, 11, 13, 11, 13, 19, 11] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c18 : ∀ i < 100, 8 ≤ 1800 + i → 1800 + i ≤ 3000 → Q (1800 + i) = true := by
+  decide +kernel
 
-private lemma chunk_19 : ∀ n, 1908 ≤ n → n < 2008 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 1908 [13, 79, 17, 19, 277, 23, 59, 37, 11, 11, 13, 17, 17, 19, 11, 13, 79, 17, 19, 157, 23, 11, 13, 11, 11, 13, 17, 17, 19, 11, 13, 109, 17, 19, 37, 23, 11, 13, 11, 13, 19, 17, 11, 13, 23, 17, 19, 29, 23, 37, 53, 11, 13, 11, 13, 19, 11, 11, 13, 11, 13, 19, 11, 11, 13, 17, 17, 19, 23, 11, 13, 11, 13, 19, 17, 19, 37, 23, 29, 43, 29, 11, 13, 53, 17, 19, 59, 23, 73, 47, 29, 67, 11, 13, 37, 17, 19, 43, 11, 11] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c19 : ∀ i < 100, 8 ≤ 1900 + i → 1900 + i ≤ 3000 → Q (1900 + i) = true := by
+  decide +kernel
 
-private lemma chunk_20 : ∀ n, 2008 ≤ n → n < 2108 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 2008 [13, 11, 13, 19, 11, 13, 109, 11, 11, 13, 17, 11, 13, 23, 17, 19, 29, 23, 109, 47, 29, 37, 11, 11, 13, 17, 11, 13, 23, 17, 19, 29, 23, 79, 11, 13, 37, 11, 13, 37, 17, 19, 43, 11, 11, 13, 17, 11, 13, 23, 17, 19, 29, 11, 13, 47, 17, 19, 53, 23, 37, 11, 11, 13, 11, 13, 19, 11, 13, 43, 17, 19, 67, 23, 11, 13, 11, 11, 13, 17, 17, 19, 23, 23, 73, 29, 11, 13, 53, 17, 19, 59, 23, 43, 47, 29, 79, 53, 11, 13] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c20 : ∀ i < 100, 8 ≤ 2000 + i → 2000 + i ≤ 3000 → Q (2000 + i) = true := by
+  decide +kernel
 
-private lemma chunk_21 : ∀ n, 2108 ≤ n → n < 2208 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 2108 [59, 17, 19, 11, 13, 67, 11, 11, 13, 17, 17, 19, 11, 11, 13, 17, 17, 19, 11, 11, 13, 17, 17, 19, 11, 13, 37, 11, 11, 13, 17, 17, 19, 11, 11, 13, 17, 17, 19, 11, 13, 37, 11, 13, 43, 17, 11, 13, 23, 17, 19, 29, 23, 79, 53, 29, 67, 47, 43, 37, 47, 11, 13, 53, 17, 19, 11, 11, 13, 17, 17, 19, 11, 13, 37, 17, 11, 13, 23, 11, 13, 29, 17, 19, 11, 13, 157, 17, 19, 37, 23, 59, 37, 11, 13, 43, 11, 13, 73, 17] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c21 : ∀ i < 100, 8 ≤ 2100 + i → 2100 + i ≤ 3000 → Q (2100 + i) = true := by
+  decide +kernel
 
-private lemma chunk_22 : ∀ n, 2208 ≤ n → n < 2308 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 2208 [19, 79, 11, 13, 67, 17, 19, 67, 11, 11, 13, 17, 17, 19, 23, 23, 109, 29, 11, 13, 47, 11, 13, 11, 13, 19, 11, 13, 109, 11, 13, 37, 17, 19, 37, 23, 37, 43, 11, 11, 13, 17, 17, 19, 11, 13, 67, 17, 19, 67, 23, 11, 13, 29, 11, 13, 11, 11, 13, 11, 13, 19, 17, 19, 37, 23, 29, 37, 29, 37, 37, 11, 11, 13, 17, 17, 19, 23, 11, 13, 29, 11, 13, 59, 17, 19, 107, 23, 43, 11, 13, 37, 17, 11, 13, 23, 11, 13, 29, 11] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c22 : ∀ i < 100, 8 ≤ 2200 + i → 2200 + i ≤ 3000 → Q (2200 + i) = true := by
+  decide +kernel
 
-private lemma chunk_23 : ∀ n, 2308 ≤ n → n < 2408 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 2308 [13, 137, 17, 19, 107, 23, 37, 47, 11, 13, 53, 17, 19, 59, 23, 43, 11, 11, 13, 11, 13, 19, 11, 11, 13, 17, 11, 13, 23, 11, 13, 29, 17, 19, 11, 13, 37, 11, 13, 37, 17, 19, 37, 11, 13, 43, 17, 19, 73, 11, 13, 67, 17, 19, 67, 23, 37, 67, 11, 11, 13, 17, 11, 13, 11, 13, 19, 17, 19, 103, 23, 29, 37, 11, 13, 37, 17, 11, 13, 23, 17, 19, 29, 23, 163, 53, 29, 67, 59, 11, 13, 11, 11, 13, 11, 13, 19, 11, 11, 13] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c23 : ∀ i < 100, 8 ≤ 2300 + i → 2300 + i ≤ 3000 → Q (2300 + i) = true := by
+  decide +kernel
 
-private lemma chunk_24 : ∀ n, 2408 ≤ n → n < 2508 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 2408 [17, 17, 19, 23, 11, 13, 11, 13, 19, 17, 19, 37, 23, 11, 13, 29, 17, 19, 53, 23, 43, 59, 29, 73, 47, 53, 37, 53, 11, 13, 59, 17, 19, 11, 13, 73, 11, 13, 79, 17, 19, 37, 11, 13, 43, 17, 19, 79, 23, 11, 13, 29, 11, 13, 47, 17, 19, 11, 13, 73, 17, 19, 37, 11, 11, 13, 11, 13, 19, 11, 13, 157, 17, 11, 13, 23, 11, 13, 29, 17, 19, 11, 11, 13, 11, 13, 19, 17, 19, 37, 23, 11, 13, 29, 11, 13, 89, 11, 13, 11] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c24 : ∀ i < 100, 8 ≤ 2400 + i → 2400 + i ≤ 3000 → Q (2400 + i) = true := by
+  decide +kernel
 
-private lemma chunk_25 : ∀ n, 2508 ≤ n → n < 2608 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 2508 [13, 19, 11, 11, 13, 17, 17, 19, 11, 11, 13, 17, 17, 19, 23, 23, 37, 11, 13, 43, 17, 19, 37, 11, 13, 43, 17, 11, 13, 23, 17, 19, 29, 23, 73, 47, 11, 13, 11, 13, 19, 11, 13, 43, 17, 19, 109, 11, 11, 13, 17, 11, 13, 23, 11, 13, 29, 11, 13, 47, 17, 19, 53, 23, 37, 47, 29, 37, 53, 47, 37, 11, 13, 43, 11, 13, 67, 17, 19, 67, 23, 11, 13, 11, 13, 19, 17, 11, 13, 23, 17, 19, 11, 13, 37, 17, 11, 13, 23, 17] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c25 : ∀ i < 100, 8 ≤ 2500 + i → 2500 + i ≤ 3000 → Q (2500 + i) = true := by
+  decide +kernel
 
-private lemma chunk_26 : ∀ n, 2608 ≤ n → n < 2708 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 2608 [19, 29, 11, 13, 53, 17, 19, 59, 23, 37, 47, 11, 13, 11, 11, 13, 11, 13, 19, 17, 19, 79, 23, 29, 37, 29, 37, 37, 11, 13, 43, 17, 19, 73, 11, 13, 79, 11, 11, 13, 17, 17, 19, 23, 23, 73, 11, 13, 79, 11, 13, 37, 11, 13, 43, 17, 19, 103, 23, 11, 13, 29, 17, 19, 11, 13, 67, 17, 19, 73, 23, 11, 13, 11, 13, 19, 17, 19, 163, 23, 29, 199, 29, 59, 37, 53, 37, 43, 11, 13, 73, 11, 13, 79, 11, 13, 199, 11, 13, 67] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c26 : ∀ i < 100, 8 ≤ 2600 + i → 2600 + i ≤ 3000 → Q (2600 + i) = true := by
+  decide +kernel
 
-private lemma chunk_27 : ∀ n, 2708 ≤ n → n < 2808 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 2708 [17, 11, 13, 23, 11, 13, 11, 11, 13, 17, 17, 19, 23, 11, 13, 29, 11, 13, 11, 11, 13, 17, 11, 13, 23, 17, 19, 29, 23, 37, 59, 29, 37, 11, 13, 37, 11, 11, 13, 11, 13, 19, 17, 19, 67, 23, 29, 67, 11, 11, 13, 11, 13, 19, 17, 19, 79, 11, 11, 13, 17, 11, 13, 11, 13, 19, 17, 19, 73, 23, 29, 37, 29, 43, 37, 47, 11, 13, 53, 11, 13, 47, 11, 13, 11, 13, 19, 17, 11, 13, 23, 17, 19, 11, 13, 37, 17, 19, 43, 23] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c27 : ∀ i < 100, 8 ≤ 2700 + i → 2700 + i ≤ 3000 → Q (2700 + i) = true := by
+  decide +kernel
 
-private lemma chunk_28 : ∀ n, 2808 ≤ n → n < 2908 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 2808 [43, 37, 29, 53, 43, 53, 37, 67, 59, 11, 13, 47, 17, 19, 53, 23, 67, 11, 11, 13, 17, 11, 13, 11, 11, 13, 11, 11, 13, 17, 17, 19, 11, 13, 37, 17, 19, 37, 23, 11, 13, 29, 11, 13, 11, 13, 19, 17, 11, 13, 23, 17, 19, 11, 13, 37, 11, 13, 43, 17, 19, 37, 23, 53, 43, 29, 11, 13, 11, 11, 13, 17, 11, 13, 23, 17, 19, 29, 23, 37, 59, 29, 37, 89, 43, 37, 47, 11, 13, 11, 13, 19, 17, 11, 13, 23, 17, 19, 11, 13] 100 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c28 : ∀ i < 100, 8 ≤ 2800 + i → 2800 + i ≤ 3000 → Q (2800 + i) = true := by
+  decide +kernel
 
-private lemma chunk_29 : ∀ n, 2908 ≤ n → n < 3001 → 0 < OMA.S_oeis_a319178.a n :=
-  checkChunk_sound 2908 [37, 11, 13, 43, 11, 13, 37, 17, 11, 13, 23, 11, 13, 29, 17, 19, 47, 11, 13, 11, 13, 19, 11, 11, 13, 17, 11, 13, 11, 13, 19, 11, 11, 13, 17, 17, 19, 11, 11, 13, 17, 17, 19, 23, 23, 37, 11, 13, 43, 11, 13, 37, 17, 19, 43, 23, 47, 73, 29, 11, 13, 11, 13, 19, 17, 19, 67, 11, 13, 73, 17, 19, 37, 23, 11, 13, 29, 17, 19, 47, 23, 109, 53, 29, 103, 47, 107, 37, 11, 13, 43, 11, 13] 93 rfl rfl
+set_option maxRecDepth 100000 in
+theorem c29 : ∀ i < 100, 8 ≤ 2900 + i → 2900 + i ≤ 3000 → Q (2900 + i) = true := by
+  decide +kernel
+
+set_option maxRecDepth 100000 in
+theorem c30 : ∀ i < 100, 8 ≤ 3000 + i → 3000 + i ≤ 3000 → Q (3000 + i) = true := by
+  decide +kernel
+
+set_option maxHeartbeats 4000000 in
+theorem key (n : ℕ) (h1 : 8 ≤ n) (h2 : n ≤ 3000) : Q n = true := by
+  obtain ⟨c, i, hi, rfl⟩ : ∃ c i, i < 100 ∧ n = 100 * c + i :=
+    ⟨n / 100, n % 100, Nat.mod_lt _ (by norm_num), (Nat.div_add_mod n 100).symm⟩
+  have hc : c ≤ 30 := by omega
+  interval_cases c
+  · exact c0 i hi (by omega) (by omega)
+  · exact c1 i hi (by omega) (by omega)
+  · exact c2 i hi (by omega) (by omega)
+  · exact c3 i hi (by omega) (by omega)
+  · exact c4 i hi (by omega) (by omega)
+  · exact c5 i hi (by omega) (by omega)
+  · exact c6 i hi (by omega) (by omega)
+  · exact c7 i hi (by omega) (by omega)
+  · exact c8 i hi (by omega) (by omega)
+  · exact c9 i hi (by omega) (by omega)
+  · exact c10 i hi (by omega) (by omega)
+  · exact c11 i hi (by omega) (by omega)
+  · exact c12 i hi (by omega) (by omega)
+  · exact c13 i hi (by omega) (by omega)
+  · exact c14 i hi (by omega) (by omega)
+  · exact c15 i hi (by omega) (by omega)
+  · exact c16 i hi (by omega) (by omega)
+  · exact c17 i hi (by omega) (by omega)
+  · exact c18 i hi (by omega) (by omega)
+  · exact c19 i hi (by omega) (by omega)
+  · exact c20 i hi (by omega) (by omega)
+  · exact c21 i hi (by omega) (by omega)
+  · exact c22 i hi (by omega) (by omega)
+  · exact c23 i hi (by omega) (by omega)
+  · exact c24 i hi (by omega) (by omega)
+  · exact c25 i hi (by omega) (by omega)
+  · exact c26 i hi (by omega) (by omega)
+  · exact c27 i hi (by omega) (by omega)
+  · exact c28 i hi (by omega) (by omega)
+  · exact c29 i hi (by omega) (by omega)
+  · exact c30 i hi (by omega) (by omega)
+
+end OMA.Sol_oeis_a319178_R1_H1
 
 theorem OMA.solution : OMA.R_oeis_a319178_R1.H1 := by
-  intro n hn1 hn2
-  have h_2808 := range_split 2808 2908 3001 chunk_28 chunk_29
-  have h_2708 := range_split 2708 2808 3001 chunk_27 h_2808
-  have h_2608 := range_split 2608 2708 3001 chunk_26 h_2708
-  have h_2508 := range_split 2508 2608 3001 chunk_25 h_2608
-  have h_2408 := range_split 2408 2508 3001 chunk_24 h_2508
-  have h_2308 := range_split 2308 2408 3001 chunk_23 h_2408
-  have h_2208 := range_split 2208 2308 3001 chunk_22 h_2308
-  have h_2108 := range_split 2108 2208 3001 chunk_21 h_2208
-  have h_2008 := range_split 2008 2108 3001 chunk_20 h_2108
-  have h_1908 := range_split 1908 2008 3001 chunk_19 h_2008
-  have h_1808 := range_split 1808 1908 3001 chunk_18 h_1908
-  have h_1708 := range_split 1708 1808 3001 chunk_17 h_1808
-  have h_1608 := range_split 1608 1708 3001 chunk_16 h_1708
-  have h_1508 := range_split 1508 1608 3001 chunk_15 h_1608
-  have h_1408 := range_split 1408 1508 3001 chunk_14 h_1508
-  have h_1308 := range_split 1308 1408 3001 chunk_13 h_1408
-  have h_1208 := range_split 1208 1308 3001 chunk_12 h_1308
-  have h_1108 := range_split 1108 1208 3001 chunk_11 h_1208
-  have h_1008 := range_split 1008 1108 3001 chunk_10 h_1108
-  have h_908 := range_split 908 1008 3001 chunk_9 h_1008
-  have h_808 := range_split 808 908 3001 chunk_8 h_908
-  have h_708 := range_split 708 808 3001 chunk_7 h_808
-  have h_608 := range_split 608 708 3001 chunk_6 h_708
-  have h_508 := range_split 508 608 3001 chunk_5 h_608
-  have h_408 := range_split 408 508 3001 chunk_4 h_508
-  have h_308 := range_split 308 408 3001 chunk_3 h_408
-  have h_208 := range_split 208 308 3001 chunk_2 h_308
-  have h_108 := range_split 108 208 3001 chunk_1 h_208
-  have h_8 := range_split 8 108 3001 chunk_0 h_108
-  exact h_8 n hn1 (Nat.lt_succ_of_le hn2)
+  unfold OMA.R_oeis_a319178_R1.H1
+  intro n h1 h2
+  obtain ⟨p, h5, hpn, hc⟩ := OMA.Sol_oeis_a319178_R1_H1.sound n (OMA.Sol_oeis_a319178_R1_H1.key n h1 h2)
+  classical
+  unfold OMA.S_oeis_a319178.a
+  apply Finset.card_pos.mpr
+  exact ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨h5, hpn⟩, hc⟩⟩

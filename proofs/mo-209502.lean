@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_209502
+open Polynomial
 
 private lemma isPrimitiveRoot_sq_div_gcd {ζ : ℂ} {k : ℕ} (hk : 0 < k)
     (hζ : IsPrimitiveRoot ζ k) :
@@ -49,16 +50,16 @@ private lemma minpoly_natDegree_primitiveRoot {ξ : ℂ} {m : ℕ} (hm : 0 < m)
     (hξ : IsPrimitiveRoot ξ m) :
     (minpoly ℚ ξ).natDegree = m.totient := by
   have : NeZero m := ⟨hm.ne'⟩
-  have hroot : (Polynomial.cyclotomic m ℚ).aeval ξ = 0 := by
-    have h1 : (Polynomial.cyclotomic m ℂ).IsRoot ξ :=
-      (Polynomial.isRoot_cyclotomic_iff).2 hξ
-    simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map] using h1
-  have hirr : Irreducible (Polynomial.cyclotomic m ℚ) :=
-    Polynomial.cyclotomic.irreducible_rat hm
-  have hmon : (Polynomial.cyclotomic m ℚ).Monic := Polynomial.cyclotomic.monic m ℚ
-  have hmin : minpoly ℚ ξ = Polynomial.cyclotomic m ℚ :=
+  have hroot : (cyclotomic m ℚ).aeval ξ = 0 := by
+    have h1 : (cyclotomic m ℂ).IsRoot ξ :=
+      (isRoot_cyclotomic_iff).2 hξ
+    simpa [aeval_def, eval₂_eq_eval_map] using h1
+  have hirr : Irreducible (cyclotomic m ℚ) :=
+    cyclotomic.irreducible_rat hm
+  have hmon : (cyclotomic m ℚ).Monic := cyclotomic.monic m ℚ
+  have hmin : minpoly ℚ ξ = cyclotomic m ℚ :=
     (minpoly.eq_of_irreducible_of_monic hirr hroot hmon).symm
-  rw [hmin, Polynomial.natDegree_cyclotomic]
+  rw [hmin, natDegree_cyclotomic]
 
 theorem OMA.solution : type_of% @OMA.S_mo_209502.main := by
   intro p hp k hk ζ hζ r hr hroot
@@ -91,20 +92,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_209502.main := by
       have hdvd : k ∣ 2 := hζ.dvd_of_pow_eq_one 2 hsq
       have hle : k ≤ 2 := Nat.le_of_dvd (by norm_num) hdvd
       omega
-    have hroot_β : Polynomial.aeval β p = 0 := by
-      have hconj : Polynomial.aeval (star α) p = star (Polynomial.aeval α p) := by
-        simp [Polynomial.aeval_def, Polynomial.eval₂_eq_sum_range, star_sum, star_pow]
+    have hroot_β : aeval β p = 0 := by
+      have hconj : aeval (star α) p = star (aeval α p) := by
+        simp [aeval_def, eval₂_eq_sum_range, star_sum, star_pow]
       rw [show β = star α from rfl, hconj, hroot, star_zero]
     have hd2 : 2 ≤ p.natDegree := by
       let pC : Polynomial ℂ := p.map (algebraMap ℤ ℂ)
       have hpC_mon : pC.Monic := hp.map (algebraMap ℤ ℂ)
       have hpC_ne : pC ≠ 0 := hpC_mon.ne_zero
-      have hαC : α ∈ pC.roots := (Polynomial.mem_roots hpC_ne).2 (by
-        rw [Polynomial.IsRoot, Polynomial.eval_map]
-        simpa [Polynomial.aeval_def] using hroot)
-      have hβC : β ∈ pC.roots := (Polynomial.mem_roots hpC_ne).2 (by
-        rw [Polynomial.IsRoot, Polynomial.eval_map]
-        simpa [Polynomial.aeval_def] using hroot_β)
+      have hαC : α ∈ pC.roots := (mem_roots hpC_ne).2 (by
+        rw [IsRoot, eval_map]
+        simpa [aeval_def] using hroot)
+      have hβC : β ∈ pC.roots := (mem_roots hpC_ne).2 (by
+        rw [IsRoot, eval_map]
+        simpa [aeval_def] using hroot_β)
       have hsub : ({α, β} : Finset ℂ).val ≤ pC.roots := by
         rw [Multiset.le_iff_subset (by simp [hα_ne_β])]
         intro x hx
@@ -116,23 +117,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_209502.main := by
           rw [Finset.card_val, Finset.card_pair hα_ne_β]
         exact h2 ▸ h1
       have hdeg : pC.natDegree = p.natDegree := hp.natDegree_map (algebraMap ℤ ℂ)
-      exact hdeg ▸ hcard.trans (Polynomial.card_roots' pC)
+      exact hdeg ▸ hcard.trans (card_roots' pC)
     refine ⟨hd2, ?_⟩
     let K₁ := IntermediateField.adjoin ℚ ({α} : Set ℂ)
     let K₂ := IntermediateField.adjoin K₁ ({β} : Set ℂ)
     let pQ : Polynomial ℚ := p.map (algebraMap ℤ ℚ)
     have hpQ_mon : pQ.Monic := hp.map (algebraMap ℤ ℚ)
-    have hpQ_root : Polynomial.aeval α pQ = 0 := by
+    have hpQ_root : aeval α pQ = 0 := by
       have hcomp : (algebraMap ℚ ℂ).comp (algebraMap ℤ ℚ) = algebraMap ℤ ℂ :=
         Subsingleton.elim _ _
-      rw [Polynomial.aeval_def, Polynomial.eval₂_map, hcomp]
+      rw [aeval_def, eval₂_map, hcomp]
       exact hroot
     have hα_int : IsIntegral ℚ α := ⟨pQ, hpQ_mon, hpQ_root⟩
     have hα_min_dvd : minpoly ℚ α ∣ pQ := minpoly.dvd ℚ α hpQ_root
     have hfin₁ : Module.finrank ℚ K₁ ≤ p.natDegree := by
       rw [IntermediateField.adjoin.finrank hα_int]
       calc (minpoly ℚ α).natDegree ≤ pQ.natDegree :=
-            Polynomial.natDegree_le_of_dvd hα_min_dvd hpQ_mon.ne_zero
+            natDegree_le_of_dvd hα_min_dvd hpQ_mon.ne_zero
         _ = p.natDegree := hp.natDegree_map (algebraMap ℤ ℚ)
     let α₁ : K₁ := ⟨α, IntermediateField.subset_adjoin ℚ ({α} : Set ℂ) rfl⟩
     let p₁ : Polynomial K₁ := p.map (algebraMap ℤ K₁)
@@ -142,36 +143,36 @@ theorem OMA.solution : type_of% @OMA.S_mo_209502.main := by
       have hcoe : algebraMap K₁ ℂ (p₁.eval α₁) = 0 := by
         have hcomp : (algebraMap K₁ ℂ).comp (algebraMap ℤ K₁) = algebraMap ℤ ℂ :=
           Subsingleton.elim _ _
-        rw [Polynomial.eval_map, Polynomial.hom_eval₂, hcomp]
+        rw [eval_map, hom_eval₂, hcomp]
         exact hroot
       exact (FaithfulSMul.algebraMap_eq_zero_iff K₁ ℂ).mp hcoe
-    obtain ⟨q, hq⟩ := Polynomial.dvd_iff_isRoot.mpr hα₁_root
+    obtain ⟨q, hq⟩ := dvd_iff_isRoot.mpr hα₁_root
     have hq_ne : q ≠ 0 := by
       intro hq0
       rw [hq0, mul_zero] at hq
       exact hp₁_mon.ne_zero hq
     have hq_deg : q.natDegree = p.natDegree - 1 := by
-      have hdeg := congrArg Polynomial.natDegree hq
-      rw [hp₁_deg, Polynomial.natDegree_mul (Polynomial.X_sub_C_ne_zero α₁) hq_ne,
-        Polynomial.natDegree_X_sub_C] at hdeg
+      have hdeg := congrArg natDegree hq
+      rw [hp₁_deg, natDegree_mul (X_sub_C_ne_zero α₁) hq_ne,
+        natDegree_X_sub_C] at hdeg
       omega
     have hq_mon : q.Monic := by
-      have hmon : ((Polynomial.X - Polynomial.C α₁) * q).Monic := hq ▸ hp₁_mon
-      exact (Polynomial.monic_X_sub_C α₁).of_mul_monic_left hmon
-    have hq_root_β : Polynomial.aeval β q = 0 := by
-      have hprod : Polynomial.aeval β p₁ = 0 := by
+      have hmon : ((X - C α₁) * q).Monic := hq ▸ hp₁_mon
+      exact (monic_X_sub_C α₁).of_mul_monic_left hmon
+    have hq_root_β : aeval β q = 0 := by
+      have hprod : aeval β p₁ = 0 := by
         have hcomp : (algebraMap K₁ ℂ).comp (algebraMap ℤ K₁) = algebraMap ℤ ℂ :=
           Subsingleton.elim _ _
-        rw [Polynomial.aeval_def, Polynomial.eval₂_map, hcomp]
+        rw [aeval_def, eval₂_map, hcomp]
         exact hroot_β
-      rw [hq, map_mul, Polynomial.aeval_sub, Polynomial.aeval_X, Polynomial.aeval_C] at hprod
+      rw [hq, map_mul, aeval_sub, aeval_X, aeval_C] at hprod
       have hsub_ne : β - (algebraMap K₁ ℂ) α₁ ≠ 0 := sub_ne_zero.mpr hα_ne_β.symm
       exact (mul_eq_zero.mp hprod).resolve_left hsub_ne
     have hβ_int : IsIntegral K₁ β := ⟨q, hq_mon, hq_root_β⟩
     have hβ_min_dvd : minpoly K₁ β ∣ q := minpoly.dvd K₁ β hq_root_β
     have hfin₂ : Module.finrank K₁ K₂ ≤ p.natDegree - 1 := by
       rw [IntermediateField.adjoin.finrank hβ_int, ← hq_deg]
-      exact Polynomial.natDegree_le_of_dvd hβ_min_dvd hq_ne
+      exact natDegree_le_of_dvd hβ_min_dvd hq_ne
     have : FiniteDimensional ℚ K₁ := IntermediateField.adjoin.finiteDimensional hα_int
     have : FiniteDimensional K₁ K₂ := IntermediateField.adjoin.finiteDimensional hβ_int
     have : FiniteDimensional ℚ K₂ := Module.Finite.trans K₁ K₂

@@ -1,940 +1,604 @@
 import OMAStatements.S_mo_140006
+/- References:
+A. B. Olde Daalhuis, NIST Digital Library of Mathematical Functions, Euler integral and transformation (2010), https://dlmf.nist.gov/15.6.E1 and https://dlmf.nist.gov/15.8.E1
+Carlo Beenakker and Ira Gessel, MathOverflow 140006 answer and comments (2013), https://mathoverflow.net/a/140017
+Repository adaptations: proofs/mse-2306090.lean, proofs/Transcendental.transcendental_gamma_one_div_three.R1.H2.lean, proofs/Erdos230.erdos_230.variants.ultraflat.R1.H1.lean
+-/
 
-open MeasureTheory Filter Topology Real
+open MeasureTheory Filter Topology Set
+open OMA.S_mo_140006
+open scoped BigOperators
+
+namespace OMA.P_mo_140006.Euler
+
+private lemma beta_real (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
+    ∫ t in (0 : ℝ)..1, t ^ (a - 1) * (1 - t) ^ (b - 1) =
+      Real.Gamma a * Real.Gamma b / Real.Gamma (a + b) := by
+  have hc := Complex.Gamma_mul_Gamma_eq_betaIntegral (s := (a : ℂ)) (t := (b : ℂ))
+    (by simpa using ha) (by simpa using hb)
+  have hB : Complex.betaIntegral (a : ℂ) (b : ℂ) =
+      ((∫ t in (0 : ℝ)..1, t ^ (a - 1) * (1 - t) ^ (b - 1) : ℝ) : ℂ) := by
+    unfold Complex.betaIntegral
+    rw [← intervalIntegral.integral_ofReal]
+    apply intervalIntegral.integral_congr
+    intro t ht
+    rw [Set.uIcc_of_le zero_le_one] at ht
+    obtain ⟨h0, h1⟩ := ht
+    have e1 : (t : ℂ) ^ ((a : ℂ) - 1) = ((t ^ (a - 1) : ℝ) : ℂ) := by
+      rw [Complex.ofReal_cpow h0, Complex.ofReal_sub, Complex.ofReal_one]
+    have e2 : (1 - (t : ℂ)) ^ ((b : ℂ) - 1) = (((1 - t) ^ (b - 1) : ℝ) : ℂ) := by
+      rw [Complex.ofReal_cpow (sub_nonneg.mpr h1), Complex.ofReal_sub, Complex.ofReal_sub,
+        Complex.ofReal_one]
+    simp only
+    rw [e1, e2, Complex.ofReal_mul]
+  have hsum : (a : ℂ) + (b : ℂ) = ((a + b : ℝ) : ℂ) := by push_cast; ring
+  rw [hB, hsum, Complex.Gamma_ofReal, Complex.Gamma_ofReal, Complex.Gamma_ofReal] at hc
+  have hpos : Real.Gamma (a + b) ≠ 0 := (Real.Gamma_pos_of_pos (by linarith)).ne'
+  rw [eq_div_iff hpos]
+  have key : ((∫ t in (0 : ℝ)..1, t ^ (a - 1) * (1 - t) ^ (b - 1) : ℝ) : ℂ) *
+      ((Real.Gamma (a + b) : ℝ) : ℂ) = ((Real.Gamma a * Real.Gamma b : ℝ) : ℂ) := by
+    push_cast
+    linear_combination -hc
+  exact_mod_cast key
+
+private lemma descPochhammer_smeval_eq_prod (b : ℝ) (n : ℕ) :
+    (descPochhammer ℤ n).smeval (b + (n : ℝ) - 1) = ∏ k ∈ Finset.range n, (b + (k : ℝ)) := by
+  induction n generalizing b with
+  | zero => simp [descPochhammer_zero]
+  | succ n ih =>
+    rw [descPochhammer_succ_left, Polynomial.smeval_mul, Polynomial.smeval_X]
+    have hcomp : ((descPochhammer ℤ n).comp (Polynomial.X - 1)).smeval (b + ((n + 1 : ℕ) : ℝ) - 1) =
+        (descPochhammer ℤ n).smeval (b + (n : ℝ) - 1) := by
+      rw [Polynomial.smeval_comp]
+      simp only [Polynomial.smeval_sub, Polynomial.smeval_X, Polynomial.smeval_one]
+      congr 1; push_cast; ring
+    rw [hcomp, ih b, Finset.prod_range_succ]
+    have : b + ((n + 1 : ℕ) : ℝ) - 1 = b + (n : ℝ) := by push_cast; ring
+    rw [this, pow_one, mul_comm]
+
+private lemma ring_choose_eq_prod_div_fact (b : ℝ) (n : ℕ) :
+    Ring.choose (b + (n : ℝ) - 1) n =
+      (∏ k ∈ Finset.range n, (b + (k : ℝ))) / (n.factorial : ℝ) := by
+  rw [Ring.choose_eq_smul, descPochhammer_smeval_eq_prod, smul_eq_mul, div_eq_inv_mul]
+
+private lemma hasSum_one_sub_rpow_neg (b y : ℝ) (hy : |y| < 1) :
+    HasSum (fun n : ℕ => ((∏ k ∈ Finset.range n, (b + (k : ℝ))) / (n.factorial : ℝ)) * y ^ n)
+      ((1 - y) ^ (-b)) := by
+  have hfps := Real.one_div_one_sub_rpow_hasFPowerSeriesOnBall_zero b
+  have hy_ball : y ∈ Metric.eball (0 : ℝ) 1 := by
+    rw [Metric.mem_eball, edist_zero_right, Real.enorm_eq_ofReal_abs]
+    exact ENNReal.ofReal_lt_one.mpr hy
+  have hsum := hfps.hasSum hy_ball
+  have h1y : 0 < 1 - y := by linarith [(abs_lt.mp hy).2]
+  have hrpow : 1 / (1 - y) ^ b = (1 - y) ^ (-b) := by
+    rw [Real.rpow_neg (le_of_lt h1y), one_div]
+  rw [zero_add, hrpow] at hsum
+  refine hsum.congr_fun (fun n => ?_)
+  simp only [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul, ring_choose_eq_prod_div_fact]
+
+private lemma summable_norm_poch_div_fact (b z : ℝ) (hz : |z| < 1) :
+    Summable (fun n : ℕ => |((∏ k ∈ Finset.range n, (b + (k : ℝ))) / (n.factorial : ℝ)) * z ^ n|) := by
+  set r : ℝ := (|z| + 1) / 2
+  have hr_pos : 0 < r := by simp only [r]; linarith [abs_nonneg z]
+  have hzr : |z| < r := by simp only [r]; linarith
+  have hr1 : |r| < 1 := by rw [abs_of_pos hr_pos]; simp only [r]; linarith
+  have hs_r := (hasSum_one_sub_rpow_neg b r hr1).summable
+  have ht0 : Tendsto (fun n : ℕ => ((∏ k ∈ Finset.range n, (b + (k : ℝ))) / (n.factorial : ℝ)) * r ^ n)
+      atTop (nhds 0) := hs_r.tendsto_atTop_zero
+  obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.mp ht0) 1 one_pos
+  have hratio_lt : |z| / r < 1 := (div_lt_one hr_pos).mpr hzr
+  have hgeom : Summable (fun n : ℕ => (|z| / r) ^ n) :=
+    summable_geometric_of_lt_one (div_nonneg (abs_nonneg z) (le_of_lt hr_pos)) hratio_lt
+  apply Summable.of_norm_bounded_eventually (g := fun n : ℕ => (|z| / r) ^ n) hgeom
+  rw [Nat.cofinite_eq_atTop]
+  filter_upwards [eventually_ge_atTop N] with n hn
+  have hbd : |((∏ k ∈ Finset.range n, (b + (k : ℝ))) / (n.factorial : ℝ)) * r ^ n| < 1 := by
+    have h := hN n hn
+    rw [Real.dist_eq, sub_zero] at h
+    exact h
+  rw [Real.norm_eq_abs, abs_abs, abs_mul, abs_pow]
+  rw [abs_mul, abs_pow, abs_of_pos hr_pos] at hbd
+  have hrne : r ^ n ≠ 0 := pow_ne_zero n (ne_of_gt hr_pos)
+  calc |(∏ k ∈ Finset.range n, (b + (k : ℝ))) / (n.factorial : ℝ)| * |z| ^ n
+      = (|(∏ k ∈ Finset.range n, (b + (k : ℝ))) / (n.factorial : ℝ)| * r ^ n) * (|z| / r) ^ n := by
+        rw [show (|z| / r) ^ n = |z| ^ n / r ^ n from div_pow |z| r n, mul_assoc,
+            mul_div_cancel₀ _ hrne]
+    _ ≤ 1 * (|z| / r) ^ n := mul_le_mul_of_nonneg_right (le_of_lt hbd) (by positivity)
+    _ = (|z| / r) ^ n := one_mul _
+
+private noncomputable def beta (a d : ℝ) : ℝ :=
+  Real.Gamma a * Real.Gamma d / Real.Gamma (a + d)
+
+private noncomputable def weight (a d t : ℝ) : ℝ :=
+  t ^ (a - 1) * (1 - t) ^ (d - 1)
+
+private lemma beta_pos {a d : ℝ} (ha : 0 < a) (hd : 0 < d) : 0 < beta a d :=
+  div_pos (mul_pos (Real.Gamma_pos_of_pos ha) (Real.Gamma_pos_of_pos hd))
+    (Real.Gamma_pos_of_pos (add_pos ha hd))
+
+private lemma weight_integral {a d : ℝ} (ha : 0 < a) (hd : 0 < d) :
+    (∫ t in Ioo (0 : ℝ) 1, weight a d t) = beta a d := by
+  have h := beta_real a d ha hd
+  rwa [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo] at h
+
+private lemma weight_nonneg (a d : ℝ) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
+    0 ≤ weight a d t :=
+  mul_nonneg (Real.rpow_nonneg ht.1.le _) (Real.rpow_nonneg (sub_nonneg.mpr ht.2.le) _)
+
+private lemma weight_integrable {a d : ℝ} (ha : 0 < a) (hd : 0 < d) :
+    IntegrableOn (weight a d) (Ioo (0 : ℝ) 1) := by
+  have h := Complex.betaIntegral_convergent (u := (a : ℂ)) (v := (d : ℂ))
+    (by simpa using ha) (by simpa using hd)
+  have hi := (intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp h.norm
+  refine (hi.mono_set Ioo_subset_Ioc_self).congr ?_
+  change ∀ᵐ t : ℝ ∂volume.restrict (Ioo 0 1), _
+  rw [ae_restrict_iff' measurableSet_Ioo]
+  filter_upwards with t ht
+  have ht' : 0 < 1 - t := sub_pos.mpr ht.2
+  change ‖(t : ℂ) ^ ((a : ℂ) - 1) * (1 - (t : ℂ)) ^ ((d : ℂ) - 1)‖ = weight a d t
+  rw [norm_mul,
+    show (a : ℂ) - 1 = ((a - 1 : ℝ) : ℂ) by push_cast; rfl,
+    show (d : ℂ) - 1 = ((d - 1 : ℝ) : ℂ) by push_cast; rfl,
+    show (1 : ℂ) - (t : ℂ) = ((1 - t : ℝ) : ℂ) by push_cast; rfl,
+    Complex.norm_cpow_eq_rpow_re_of_pos ht.1,
+    Complex.norm_cpow_eq_rpow_re_of_pos ht']
+  simp [weight]
+
+private lemma gamma_shift {a : ℝ} (ha : 0 < a) (n : ℕ) :
+    Real.Gamma (a + n) = pochhammerReal a n * Real.Gamma a := by
+  induction n with
+  | zero => simp [pochhammerReal]
+  | succ n ih =>
+    have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    rw [Nat.cast_succ, ← add_assoc, Real.Gamma_add_one (by linarith : a + n ≠ 0),
+      ih]
+    simp only [pochhammerReal, Finset.prod_range_succ]
+    ring
+
+private lemma beta_shift {a d : ℝ} (ha : 0 < a) (hd : 0 < d) (n : ℕ) :
+    beta (a + n) d = beta a d * (pochhammerReal a n / pochhammerReal (a + d) n) := by
+  have hg := Real.Gamma_pos_of_pos (add_pos ha hd)
+  have hp : 0 < pochhammerReal (a + d) n :=
+    Finset.prod_pos fun k _ => add_pos_of_pos_of_nonneg (add_pos ha hd) (Nat.cast_nonneg k)
+  unfold beta
+  rw [show a + (n : ℝ) + d = a + d + n by ring, gamma_shift ha, gamma_shift (add_pos ha hd)]
+  field_simp [hg.ne', hp.ne']
+
+private lemma euler_integral {a d x : ℝ} (b : ℝ) (ha : 0 < a) (hd : 0 < d)
+    (hx : x ∈ Ioo (0 : ℝ) 1) :
+    (∫ t in Ioo (0 : ℝ) 1, weight a d t * (1 - x * t) ^ (-b)) =
+      beta a d * hypergeometric2F1 a b (a + d) x := by
+  let μ := volume.restrict (Ioo (0 : ℝ) 1)
+  let k : ℕ → ℝ := fun n => pochhammerReal b n / (n.factorial : ℝ) * x ^ n
+  let f : ℕ → ℝ → ℝ := fun n t => (k n * t ^ n) * weight a d t
+  have hw : Integrable (weight a d) μ := weight_integrable ha hd
+  have hxabs : |x| < 1 := by simpa [abs_of_pos hx.1] using hx.2
+  have hk : Summable fun n => ‖k n‖ := by
+    simpa only [k, pochhammerReal, Real.norm_eq_abs] using summable_norm_poch_div_fact b x hxabs
+  have hmeas (n : ℕ) : AEStronglyMeasurable (f n) μ := by
+    exact ((continuous_const.mul (continuous_id.pow n)).aestronglyMeasurable).mul hw.1
+  have hbound (n : ℕ) :
+      ∀ᵐ t ∂μ, ‖f n t‖ ≤ ‖k n‖ * weight a d t := by
+    have ht : ∀ᵐ t ∂μ, t ∈ Ioo (0 : ℝ) 1 := ae_restrict_mem measurableSet_Ioo
+    filter_upwards [ht] with t ht
+    simp only [f, norm_mul, Real.norm_of_nonneg (weight_nonneg a d ht),
+      Real.norm_of_nonneg (pow_nonneg ht.1.le _)]
+    have hw0 := weight_nonneg a d ht
+    have hle := pow_le_one₀ ht.1.le ht.2.le (n := n)
+    calc
+      _ ≤ ‖k n‖ * 1 * weight a d t := by gcongr
+      _ = _ := by rw [mul_one]
+  have hf (n : ℕ) : Integrable (f n) μ :=
+    (hw.const_mul ‖k n‖).mono' (hmeas n) (hbound n)
+  have hsum : Summable (fun n => ∫ t, ‖f n t‖ ∂μ) := by
+    refine (hk.mul_right (∫ t, weight a d t ∂μ)).of_nonneg_of_le
+      (fun n => integral_nonneg fun _ => norm_nonneg _) fun n => ?_
+    rw [← integral_const_mul]
+    exact integral_mono_ae (hf n).norm (hw.const_mul _) (hbound n)
+  calc
+    _ = ∫ t, ∑' n : ℕ, f n t ∂μ := by
+      apply setIntegral_congr_fun measurableSet_Ioo
+      intro t ht
+      have hxt : |x * t| < 1 := by
+        rw [abs_of_pos (mul_pos hx.1 ht.1)]
+        exact (mul_le_of_le_one_right hx.1.le ht.2.le).trans_lt hx.2
+      have h := (hasSum_one_sub_rpow_neg b (x * t) hxt).mul_right (weight a d t)
+      have hh : HasSum (fun n => f n t) ((1 - x * t) ^ (-b) * weight a d t) := by
+        simpa [f, k, pochhammerReal, mul_pow, mul_assoc] using h
+      exact (mul_comm _ _).trans hh.tsum_eq.symm
+    _ = ∑' n : ℕ, ∫ t, f n t ∂μ :=
+      (integral_tsum_of_summable_integral_norm hf hsum).symm
+    _ = _ := by
+      unfold hypergeometric2F1
+      rw [← tsum_mul_left]
+      apply tsum_congr
+      intro n
+      have hh : (∫ t, f n t ∂μ) = k n * (∫ t, weight (a + n) d t ∂μ) := by
+        rw [← integral_const_mul]
+        apply setIntegral_congr_fun measurableSet_Ioo
+        intro t ht
+        have hp : t ^ (a + (n : ℝ) - 1) = t ^ (a - 1) * t ^ n := by
+          rw [show a + (n : ℝ) - 1 = (a - 1) + (n : ℝ) by ring,
+            Real.rpow_add ht.1, Real.rpow_natCast]
+        simp only [f, weight, hp]
+        ring
+      rw [hh, weight_integral (by positivity) hd, beta_shift ha hd]
+      simp only [k]
+      ring
+
+
+private lemma euler_change (a d x : ℝ) (hx : x ∈ Ioo (0 : ℝ) 1) :
+    (∫ t in Ioo (0 : ℝ) 1, weight a d t * (1 - x * t) ^ (-(a + d - 1))) =
+      (1 - x) ^ (1 - a) * (∫ t in Ioo (0 : ℝ) 1, weight d a t * (1 - x * t) ^ (-(1 : ℝ))) := by
+  let g : ℝ → ℝ := fun t => (1 - t) / (1 - x * t)
+  have hx' : 0 < 1 - x := sub_pos.mpr hx.2
+  have hbase {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) : 0 < 1 - x * t := by
+    have hxt := mul_lt_mul_of_pos_left ht.2 hx.1
+    linarith
+  have hg {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) : g t ∈ Ioo (0 : ℝ) 1 := by
+    refine ⟨div_pos (sub_pos.mpr ht.2) (hbase ht), (div_lt_one (hbase ht)).2 ?_⟩
+    have hm := mul_pos hx' ht.1
+    linarith
+  have hid {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) : 1 - x * g t = (1 - x) / (1 - x * t) := by
+    dsimp [g]
+    field_simp [(hbase ht).ne']
+    ring
+  have hleft {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) : 1 - g t = (t * (1 - x)) / (1 - x * t) := by
+    apply (eq_div_iff (hbase ht).ne').2
+    change (1 - (1 - t) / (1 - x * t)) * (1 - x * t) = _
+    rw [sub_mul, one_mul, div_mul_cancel₀ _ (hbase ht).ne']
+    ring
+  have hinv {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) : g (g t) = t := by
+    change (1 - g t) / (1 - x * g t) = t
+    rw [hid ht, hleft ht, mul_div_assoc]
+    exact mul_div_cancel_right₀ t (div_pos hx' (hbase ht)).ne'
+  have himage : g '' Ioo (0 : ℝ) 1 = Ioo (0 : ℝ) 1 := by
+    ext t
+    constructor
+    · rintro ⟨u, hu, rfl⟩
+      exact hg hu
+    · intro ht
+      exact ⟨g t, hg ht, hinv ht⟩
+  have hinj : InjOn g (Ioo (0 : ℝ) 1) := by
+    intro t ht u hu htu
+    rw [← hinv ht, ← hinv hu, htu]
+  have hderiv (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) :
+      HasDerivWithinAt g (-(1 - x) / (1 - x * t) ^ 2) (Ioo (0 : ℝ) 1) t := by
+    have h₁ : HasDerivAt (fun t : ℝ => 1 - t) (-1) t := by
+      simpa using (hasDerivAt_id t).const_sub (1 : ℝ)
+    have h₂ : HasDerivAt (fun t : ℝ => 1 - x * t) (-x) t := by
+      simpa using ((hasDerivAt_id t).const_mul x).const_sub (1 : ℝ)
+    have hh := h₁.div h₂ (hbase ht).ne'
+    convert hh.hasDerivWithinAt using 1 <;> first | rfl | ring
+  let f : ℝ → ℝ := fun t => weight a d t * (1 - x * t) ^ (-(a + d - 1))
+  rw [← integral_const_mul]
+  change (∫ t in Ioo (0 : ℝ) 1, f t) =
+    ∫ t in Ioo (0 : ℝ) 1, (1 - x) ^ (1 - a) * (weight d a t * (1 - x * t) ^ (-(1 : ℝ)))
+  calc
+    _ = ∫ t in Ioo (0 : ℝ) 1, |-(1 - x) / (1 - x * t) ^ 2| • f (g t) := by
+      have h := integral_image_eq_integral_abs_deriv_smul measurableSet_Ioo hderiv hinj f
+      rwa [himage] at h
+    _ = _ := by
+      apply setIntegral_congr_fun measurableSet_Ioo
+      intro t ht
+      have h1t := sub_pos.mpr ht.2
+      have hden := hbase ht
+      have hg' : g t = (1 - t) / (1 - x * t) := rfl
+      have hnum : (1 - x) * (1 - x) ^ (d - 1) * (1 - x) ^ (-(a + d - 1)) =
+          (1 - x) ^ (1 - a) := by
+        conv_lhs => enter [1, 1]; rw [← Real.rpow_one (1 - x)]
+        rw [← Real.rpow_add hx', ← Real.rpow_add hx']
+        congr 1
+        ring
+      have hdenom : (1 - x * t) ^ 2 * (1 - x * t) ^ (a - 1) *
+          (1 - x * t) ^ (d - 1) * (1 - x * t) ^ (-(a + d - 1)) = (1 - x * t) := by
+        rw [← Real.rpow_two, ← Real.rpow_add hden, ← Real.rpow_add hden, ← Real.rpow_add hden]
+        rw [show (2 : ℝ) + (a - 1) + (d - 1) + -(a + d - 1) = 1 by ring, Real.rpow_one]
+      simp only [f, weight, smul_eq_mul, abs_div, abs_neg,
+        abs_of_pos hx', abs_of_pos (pow_pos hden _), Real.rpow_neg_one]
+      rw [hleft ht, hid ht, hg']
+      rw [Real.div_rpow h1t.le hden.le, Real.div_rpow (mul_pos ht.1 hx').le hden.le,
+        Real.mul_rpow ht.1.le hx'.le, Real.div_rpow hx'.le hden.le]
+      calc
+        _ = ((1 - x) * (1 - x) ^ (d - 1) * (1 - x) ^ (-(a + d - 1))) *
+            (t ^ (d - 1) * (1 - t) ^ (a - 1)) /
+            ((1 - x * t) ^ 2 * (1 - x * t) ^ (a - 1) *
+              (1 - x * t) ^ (d - 1) * (1 - x * t) ^ (-(a + d - 1))) := by
+          simp only [div_eq_mul_inv, mul_inv_rev]
+          ring
+        _ = _ := by rw [hnum, hdenom]; ring
+
+lemma pointwise_euler (α A x : ℝ) (hα : 1 < α) (hA : A < 1)
+    (hx : x ∈ Ioo (0 : ℝ) 1) :
+    (1 - x) ^ (-A) * hypergeometric2F1 (1 - A) (α - 1 - A) (α - A) x =
+      hypergeometric2F1 (α - 1) 1 (α - A) x := by
+  let a := 1 - A
+  let d := α - 1
+  have ha : 0 < a := sub_pos.mpr hA
+  have hd : 0 < d := sub_pos.mpr hα
+  have hh := euler_change a d x hx
+  rw [euler_integral (a + d - 1) ha hd hx, euler_integral 1 hd ha hx] at hh
+  have hB : beta d a = beta a d := by simp only [beta, mul_comm, add_comm]
+  have hsum : a + d = α - A := by dsimp [a, d]; ring
+  have hsum' : d + a = α - A := by rw [add_comm, hsum]
+  have hb : a + d - 1 = α - 1 - A := by dsimp [a, d]; ring
+  have hexp : 1 - a = A := by dsimp [a]; ring
+  rw [hB, hb, hsum, hsum', hexp] at hh
+  have hBpos := beta_pos ha hd
+  have heq :
+      hypergeometric2F1 a (α - 1 - A) (α - A) x =
+        (1 - x) ^ A * hypergeometric2F1 d 1 (α - A) x := by
+    apply mul_left_cancel₀ hBpos.ne'
+    linarith only [hh, show
+      beta a d * ((1 - x) ^ A * hypergeometric2F1 d 1 (α - A) x) =
+      (1 - x) ^ A * (beta a d * hypergeometric2F1 d 1 (α - A) x) by ring]
+  change (1 - x) ^ (-A) * hypergeometric2F1 a (α - 1 - A) (α - A) x = _
+  rw [heq, ← mul_assoc, ← Real.rpow_add (sub_pos.mpr hx.2), neg_add_cancel, Real.rpow_zero, one_mul]
+
+end OMA.P_mo_140006.Euler
 
 namespace OMA.P_mo_140006
 
-open OMA.S_mo_140006
+lemma poch_succ (r : ℝ) (n : ℕ) :
+    pochhammerReal r (n + 1) = pochhammerReal r n * (r + n) :=
+  Finset.prod_range_succ _ _
 
-private lemma pochhammerReal_zero (r : ℝ) : pochhammerReal r 0 = 1 := rfl
+lemma poch_pos {r : ℝ} (hr : 0 < r) (n : ℕ) : 0 < pochhammerReal r n := by
+  exact Finset.prod_pos fun k _ => add_pos_of_pos_of_nonneg hr (Nat.cast_nonneg k)
 
-private lemma pochhammerReal_succ (r : ℝ) (n : ℕ) :
-    pochhammerReal r (n + 1) = pochhammerReal r n * (r + (n : ℝ)) := by
-  simp [pochhammerReal, Finset.prod_range_succ]
+noncomputable def ratio (d c : ℝ) (n : ℕ) : ℝ :=
+  pochhammerReal d n / pochhammerReal c n
 
-private lemma pochhammerReal_one (n : ℕ) : pochhammerReal 1 n = (n.factorial : ℝ) := by
-  induction n with
-  | zero => simp [pochhammerReal_zero]
-  | succ n ih =>
-    rw [pochhammerReal_succ, ih, Nat.factorial_succ]
-    push_cast
-    ring
+lemma ratio_nonneg {d c : ℝ} (hd : 0 < d) (hc : 0 < c) (n : ℕ) :
+    0 ≤ ratio d c n :=
+  div_nonneg (poch_pos hd n).le (poch_pos hc n).le
 
-private lemma pochhammerReal_pos {r : ℝ} (hr : 0 < r) (n : ℕ) : 0 < pochhammerReal r n := by
-  unfold pochhammerReal
-  exact Finset.prod_pos fun k _ => by positivity
+lemma ratio_step {d c : ℝ} (hc : 0 < c) (n : ℕ) :
+    ratio d c n - ratio d c (n + 1) =
+      (c - d) * (ratio d c n / (c + n)) := by
+  have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+  unfold ratio
+  simp only [poch_succ]
+  field_simp [(poch_pos hc n).ne', (add_pos_of_pos_of_nonneg hc hn).ne']
+  ring
 
-private lemma pochhammerReal_shift (r : ℝ) (n : ℕ) :
-    pochhammerReal r n * (r + (n : ℝ)) = r * pochhammerReal (r + 1) n := by
-  induction n with
-  | zero => simp [pochhammerReal_zero]
-  | succ n ih =>
-    rw [pochhammerReal_succ, pochhammerReal_succ]
-    push_cast
-    calc pochhammerReal r n * (r + (n : ℝ)) * (r + ((n : ℝ) + 1))
-        = (r * pochhammerReal (r + 1) n) * (r + 1 + (n : ℝ)) := by
-          rw [ih]; ring
-      _ = r * (pochhammerReal (r + 1) n * (r + 1 + (n : ℝ))) := by ring
-
-private lemma pochhammerReal_ratio_le_one {r s : ℝ} (hr : 0 < r) (hrs : r ≤ s) (n : ℕ) :
-    pochhammerReal r n / pochhammerReal s n ≤ 1 := by
-  have hs : 0 < pochhammerReal s n := pochhammerReal_pos (lt_of_lt_of_le hr hrs) n
-  rw [div_le_one hs]
-  unfold pochhammerReal
-  exact Finset.prod_le_prod (fun k _ => by positivity) (fun k _ => by linarith)
-
-private lemma summable_poch_div_fact_mul_pow {s r : ℝ} (hs : 0 < s) (hr0 : 0 < r) (hr1 : r < 1) :
-    Summable (fun n : ℕ => pochhammerReal s n / (n.factorial : ℝ) * ((n : ℝ) + 1) * r ^ n) := by
-  let f : ℕ → ℝ := fun n => pochhammerReal s n / (n.factorial : ℝ) * ((n : ℝ) + 1) * r ^ n
-  have hf_pos : ∀ n : ℕ, 0 < f n := fun n => by
-    have hp : 0 < pochhammerReal s n := pochhammerReal_pos hs n
-    have hfac : (0 : ℝ) < (n.factorial : ℝ) := by positivity
-    positivity
-  change Summable f
-  refine summable_of_ratio_test_tendsto_lt_one hr1
-    (Filter.Eventually.of_forall fun n => (hf_pos n).ne') ?_
-  have hratio : ∀ n : ℕ, ‖f (n + 1)‖ / ‖f n‖ =
-      ((s + (n : ℝ)) / ((n : ℝ) + 1)) * (((n : ℝ) + 2) / ((n : ℝ) + 1)) * r := by
-    intro n
-    rw [Real.norm_of_nonneg (hf_pos (n + 1)).le, Real.norm_of_nonneg (hf_pos n).le]
-    dsimp [f]
-    rw [pochhammerReal_succ, Nat.factorial_succ, pow_succ]
-    have hp : pochhammerReal s n ≠ 0 := (pochhammerReal_pos hs n).ne'
-    have hfac : (n.factorial : ℝ) ≠ 0 := by positivity
-    have hn1 : ((n : ℝ) + 1) ≠ 0 := by positivity
-    have hrn : r ^ n ≠ 0 := pow_ne_zero n hr0.ne'
-    push_cast
-    field_simp
-    ring
-  simp_rw [hratio]
-  have h1 : Tendsto (fun n : ℕ => (s + (n : ℝ)) / ((n : ℝ) + 1)) atTop (𝓝 1) := by
-    have hrew : (fun n : ℕ => (s + (n : ℝ)) / ((n : ℝ) + 1)) =
-        fun n : ℕ => 1 + (s - 1) / ((n : ℝ) + 1) := by
-      ext n
-      have hn1 : ((n : ℝ) + 1) ≠ 0 := by positivity
-      field_simp
-      ring
-    rw [hrew]
-    have hdiv : Tendsto (fun n : ℕ => (s - 1) / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop
-        (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-    simpa only [add_zero] using (tendsto_const_nhds (x := (1 : ℝ))).add hdiv
-  have h2 : Tendsto (fun n : ℕ => ((n : ℝ) + 2) / ((n : ℝ) + 1)) atTop (𝓝 1) := by
-    have hrew : (fun n : ℕ => ((n : ℝ) + 2) / ((n : ℝ) + 1)) =
-        fun n : ℕ => 1 + 1 / ((n : ℝ) + 1) := by
-      ext n
-      have hn1 : ((n : ℝ) + 1) ≠ 0 := by positivity
-      field_simp
-      ring
-    rw [hrew]
-    have hdiv : Tendsto (fun n : ℕ => (1 : ℝ) / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop
-        (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-    simpa only [add_zero] using (tendsto_const_nhds (x := (1 : ℝ))).add hdiv
-  simpa using (h1.mul h2).mul (tendsto_const_nhds (x := r))
-
-private lemma hasDerivAt_powerSeries {c : ℕ → ℝ}
-    (hsum : ∀ r : ℝ, 0 < r → r < 1 → Summable fun n : ℕ => |c n| * (n : ℝ) * r ^ (n - 1))
-    {x : ℝ} (hx : |x| < 1) :
-    HasDerivAt (fun y : ℝ => ∑' n : ℕ, c n * y ^ n)
-      (∑' n : ℕ, c n * (n : ℝ) * x ^ (n - 1)) x := by
-  let r : ℝ := (|x| + 1) / 2
-  have hr0 : 0 < r := by
-    have : 0 ≤ |x| := abs_nonneg x
-    dsimp [r]; linarith
-  have hr1 : r < 1 := by dsimp [r]; linarith
-  have hxr : |x| < r := by dsimp [r]; linarith
-  have hmem_x : x ∈ Set.Ioo (-r) r := abs_lt.mp hxr
-  have hmem_0 : (0 : ℝ) ∈ Set.Ioo (-r) r := ⟨by linarith, hr0⟩
-  refine hasDerivAt_tsum_of_isPreconnected (g := fun n y => c n * y ^ n)
-    (g' := fun n y => c n * (n : ℝ) * y ^ (n - 1))
-    (hsum r hr0 hr1) isOpen_Ioo isPreconnected_Ioo
-    (fun n y _ => ?_) (fun n y hy => ?_) hmem_0 ?_ hmem_x
-  · simpa [mul_assoc] using (hasDerivAt_pow n y).const_mul (c n)
-  · rw [Real.norm_eq_abs, abs_mul, abs_mul, Nat.abs_cast n, abs_pow]
-    have hyr : |y| ≤ r := (abs_lt.mpr hy).le
-    gcongr
-  · refine summable_of_ne_finset_zero (s := {0}) ?_
-    intro n hn
-    simp only [Finset.mem_singleton] at hn
-    rw [zero_pow hn, mul_zero]
-
-private lemma summable_powerSeries_of_deriv_bound {c : ℕ → ℝ}
-    (hsum : ∀ r : ℝ, 0 < r → r < 1 → Summable fun n : ℕ => |c n| * (n : ℝ) * r ^ (n - 1))
-    {x : ℝ} (hx : |x| < 1) :
-    Summable (fun n : ℕ => c n * x ^ n) := by
-  let r : ℝ := (|x| + 1) / 2
-  have hr0 : 0 < r := by
-    have : 0 ≤ |x| := abs_nonneg x
-    dsimp [r]; linarith
-  have hr1 : r < 1 := by dsimp [r]; linarith
-  have hxr : |x| ≤ r := by dsimp [r]; linarith
-  refine (summable_nat_add_iff 1).mp ?_
-  refine Summable.of_norm_bounded ((summable_nat_add_iff 1).mpr (hsum r hr0 hr1)) fun n => ?_
-  rw [Real.norm_eq_abs, abs_mul, abs_pow]
-  simp only [Nat.add_sub_cancel]
-  have h1 : (1 : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by exact_mod_cast Nat.succ_pos n
-  have hpow : |x| ^ (n + 1) ≤ r ^ n := by
-    rw [pow_succ]
-    calc |x| ^ n * |x| ≤ r ^ n * 1 := by gcongr
-      _ = r ^ n := mul_one _
-  calc |c (n + 1)| * |x| ^ (n + 1)
-      = |c (n + 1)| * 1 * |x| ^ (n + 1) := by ring
-    _ ≤ |c (n + 1)| * ((n + 1 : ℕ) : ℝ) * r ^ n := by gcongr
-
-private lemma tsum_powerSeries_at_zero (c : ℕ → ℝ) :
-    (∑' n : ℕ, c n * (0 : ℝ) ^ n) = c 0 := by
-  rw [tsum_eq_single 0]
-  · simp
-  · intro n hn
-    rw [zero_pow hn, mul_zero]
-
-private lemma x_mul_deriv_powerSeries (c : ℕ → ℝ) (x : ℝ) :
-    x * (∑' n : ℕ, c n * (n : ℝ) * x ^ (n - 1)) = ∑' n : ℕ, (n : ℝ) * c n * x ^ n := by
-  rw [← tsum_mul_left]
-  congr 1
-  ext n
-  cases n with
+lemma sum_range_diff (f : ℕ → ℝ) (N : ℕ) :
+    (∑ n ∈ Finset.range N, (f n - f (n + 1))) = f 0 - f N := by
+  induction N with
   | zero => simp
-  | succ n =>
-    simp only [Nat.add_sub_cancel]
-    rw [pow_succ]
+  | succ n ih => rw [Finset.sum_range_succ, ih]; ring
+
+lemma summable_ratio_div {α A : ℝ} (hα : 1 < α) (hA : A < 1) :
+    Summable (fun n : ℕ => ratio (α - 1) (α - A) n / (α + n)) := by
+  have hd : 0 < α - 1 := sub_pos.mpr hα
+  have ha : 0 < 1 - A := sub_pos.mpr hA
+  have hc : 0 < α - A := by linarith
+  let C := (1 + |A|) / (1 - A)
+  have hC : 0 ≤ C := by dsimp [C]; positivity
+  have hnonneg := ratio_nonneg hd hc
+  have hterm (n : ℕ) : 0 ≤ ratio (α - 1) (α - A) n / (α + n) :=
+    div_nonneg (hnonneg n) (by have := Nat.cast_nonneg (α := ℝ) n; linarith)
+  refine summable_of_sum_range_le (c := C) hterm fun N => ?_
+  calc
+    _ ≤ ∑ n ∈ Finset.range N,
+        C * (ratio (α - 1) (α - A) n - ratio (α - 1) (α - A) (n + 1)) := by
+      apply Finset.sum_le_sum
+      intro n _
+      have hn := Nat.cast_nonneg (α := ℝ) n
+      have hp : 0 < α + (n : ℝ) := by linarith
+      have hq : 0 < α - A + (n : ℝ) := by linarith
+      have hb : α - A + (n : ℝ) ≤ (1 + |A|) * (α + n) := by
+        have hmul := mul_nonneg (abs_nonneg A) (show 0 ≤ α + (n : ℝ) - 1 by linarith)
+        nlinarith [neg_abs_le A]
+      rw [ratio_step hc, show α - A - (α - 1) = 1 - A by ring]
+      have heq : C * ((1 - A) * (ratio (α - 1) (α - A) n / (α - A + n))) =
+          (1 + |A|) * ratio (α - 1) (α - A) n / (α - A + n) := by
+        dsimp [C]
+        field_simp [ha.ne', hq.ne']
+      rw [heq, div_le_div_iff₀ hp hq]
+      nlinarith only [mul_le_mul_of_nonneg_right hb (hnonneg n)]
+    _ = C * (1 - ratio (α - 1) (α - A) N) := by
+      rw [← Finset.mul_sum, sum_range_diff]
+      simp [ratio, pochhammerReal]
+    _ ≤ C := by nlinarith [mul_nonneg hC (hnonneg N)]
+
+lemma poch_one (n : ℕ) : pochhammerReal 1 n = (n.factorial : ℝ) := by
+  induction n with
+  | zero => simp [pochhammerReal]
+  | succ n ih => rw [poch_succ, ih, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]; ring
+
+lemma poch_shift (r : ℝ) (n : ℕ) :
+    r * pochhammerReal (r + 1) n = (r + n) * pochhammerReal r n := by
+  induction n with
+  | zero => simp [pochhammerReal]
+  | succ n ih =>
+    rw [poch_succ, poch_succ, ← mul_assoc, ih, Nat.cast_succ]
     ring
 
-private lemma deriv_powerSeries_shift {c : ℕ → ℝ}
-    (hsum : ∀ r : ℝ, 0 < r → r < 1 → Summable fun n : ℕ => |c n| * (n : ℝ) * r ^ (n - 1))
-    {x : ℝ} (hx : |x| < 1) :
-    (∑' n : ℕ, c n * (n : ℝ) * x ^ (n - 1)) =
-      ∑' n : ℕ, c (n + 1) * ((n : ℝ) + 1) * x ^ n := by
-  have hs : Summable fun n : ℕ => c n * (n : ℝ) * x ^ (n - 1) := by
-    let r : ℝ := (|x| + 1) / 2
-    have hr0 : 0 < r := by have := abs_nonneg x; dsimp [r]; linarith
-    have hr1 : r < 1 := by dsimp [r]; linarith
-    have hxr : |x| ≤ r := by dsimp [r]; linarith
-    refine Summable.of_norm_bounded (hsum r hr0 hr1) fun n => ?_
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, Nat.abs_cast n, abs_pow]
-    gcongr
-  rw [hs.tsum_eq_zero_add]
-  simp
+lemma reciprocal_diff (a : ℝ) (ha : 0 < a) :
+    HasSum (fun n : ℕ => 1 / (a + (n : ℝ)) - 1 / (a + ((n + 1 : ℕ) : ℝ))) (1 / a) := by
+  rw [hasSum_iff_tendsto_nat_of_nonneg]
+  · simp_rw [sum_range_diff]
+    have ht : Tendsto (fun n : ℕ => 1 / (a + (n : ℝ))) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop
+        (tendsto_atTop_add_const_left atTop a tendsto_natCast_atTop_atTop)
+    simpa using tendsto_const_nhds.sub ht
+  · intro n
+    have hn : 0 ≤ (n : ℝ) := Nat.cast_nonneg n
+    rw [Nat.cast_succ]
+    exact sub_nonneg.mpr (one_div_le_one_div_of_le (by linarith) (by linarith))
 
-private lemma summable_u_deriv {A : ℝ} (hA : A < 1) :
-    ∀ r : ℝ, 0 < r → r < 1 →
-      Summable fun n : ℕ =>
-        |pochhammerReal (1 - A) n / (n.factorial : ℝ)| * (n : ℝ) * r ^ (n - 1) := by
-  intro r hr0 hr1
-  have hs : 0 < 1 - A := by linarith
-  have hbase := (summable_poch_div_fact_mul_pow hs hr0 hr1).mul_left (1 / r)
-  refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_) hbase
-  have hpos : 0 < pochhammerReal (1 - A) n / (n.factorial : ℝ) :=
-    div_pos (pochhammerReal_pos hs n) (by positivity)
-  rw [abs_of_pos hpos]
-  cases n with
-  | zero =>
-    simp only [Nat.cast_zero, mul_zero, zero_mul]
-    positivity
-  | succ n =>
-    simp only [Nat.add_sub_cancel]
-    have hrne : r ≠ 0 := hr0.ne'
-    have hpow : 1 / r * (pochhammerReal (1 - A) (n + 1) / ((n + 1).factorial : ℝ) *
-        (((n + 1 : ℕ) : ℝ) + 1) * r ^ (n + 1)) =
-        pochhammerReal (1 - A) (n + 1) / ((n + 1).factorial : ℝ) *
-        (((n + 1 : ℕ) : ℝ) + 1) * r ^ n := by
-      rw [pow_succ]
-      field_simp
-    rw [hpow]
-    have hle : ((n + 1 : ℕ) : ℝ) ≤ ((n + 1 : ℕ) : ℝ) + 1 := by linarith
-    gcongr
+lemma hasSum_at_zero {α : ℝ} (hα : 1 < α) :
+    HasSum (fun n : ℕ => ratio (α - 1) α n / (α + n)) 1 := by
+  have hd : 0 < α - 1 := sub_pos.mpr hα
+  have hbase := (reciprocal_diff (α - 1) hd).mul_left (α - 1)
+  have hvalue : (α - 1) * (1 / (α - 1)) = 1 := by field_simp [hd.ne']
+  rw [hvalue] at hbase
+  refine hbase.congr_fun fun n => ?_
+  have hn := Nat.cast_nonneg (α := ℝ) n
+  have hp : 0 < α + (n : ℝ) := by linarith
+  have hq : 0 < α - 1 + (n : ℝ) := by linarith
+  have hs := poch_shift (α - 1) n
+  rw [show α - 1 + 1 = α by ring] at hs
+  have hr : ratio (α - 1) α n = (α - 1) / (α - 1 + n) := by
+    unfold ratio
+    apply (div_eq_div_iff (poch_pos (show 0 < α by linarith) n).ne' hq.ne').2
+    linarith only [hs]
+  rw [hr, Nat.cast_add, Nat.cast_one]
+  have heq : α - 1 + ((n : ℝ) + 1) = α + n := by ring
+  rw [heq]
+  field_simp [hp.ne', hq.ne']
+  ring
 
-private lemma binomial_series_eq {A x : ℝ} (hA : A < 1) (hx : |x| < 1) :
-    (1 - x) ^ (A - 1) = ∑' n : ℕ, pochhammerReal (1 - A) n / (n.factorial : ℝ) * x ^ n := by
-  let u : ℝ → ℝ := fun y => ∑' n : ℕ, pochhammerReal (1 - A) n / (n.factorial : ℝ) * y ^ n
-  let φ : ℝ → ℝ := fun y => (1 - y) ^ (1 - A) * u y
-  have hsum_u := summable_u_deriv hA
-  have hderiv_φ : ∀ y ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt φ 0 y := by
-    intro y hy
-    have hy_abs : |y| < 1 := abs_lt.mpr hy
-    have h1y : 0 < 1 - y := by linarith [hy.2]
-    have hdu : HasDerivAt u
-        (∑' n : ℕ, pochhammerReal (1 - A) n / (n.factorial : ℝ) * (n : ℝ) * y ^ (n - 1)) y :=
-      hasDerivAt_powerSeries hsum_u hy_abs
-    have hdp : HasDerivAt (fun z : ℝ => (1 - z) ^ (1 - A))
-        ((1 - A) * (1 - y) ^ ((1 - A) - 1) * (-1)) y := by
-      have h1 : HasDerivAt (fun z : ℝ => 1 - z) (-1) y := by
-        simpa using (hasDerivAt_id y).const_sub (1 : ℝ)
-      exact (h1.rpow_const (Or.inl h1y.ne')).congr_deriv (by ring)
-    have hode : (1 - y) *
-        (∑' n : ℕ, pochhammerReal (1 - A) n / (n.factorial : ℝ) * (n : ℝ) * y ^ (n - 1)) =
-        (1 - A) * u y := by
-      rw [sub_mul, one_mul, x_mul_deriv_powerSeries _ y,
-        deriv_powerSeries_shift hsum_u hy_abs]
-      have hs1 : Summable fun n : ℕ =>
-          pochhammerReal (1 - A) (n + 1) / ((n + 1).factorial : ℝ) * ((n : ℝ) + 1) * y ^ n := by
-        have hs0 : Summable fun n : ℕ =>
-            pochhammerReal (1 - A) n / (n.factorial : ℝ) * (n : ℝ) * y ^ (n - 1) := by
-          let r : ℝ := (|y| + 1) / 2
-          have hr0 : 0 < r := by have := abs_nonneg y; dsimp [r]; linarith
-          have hr1 : r < 1 := by dsimp [r]; linarith
-          have hyr : |y| ≤ r := by dsimp [r]; linarith
-          refine Summable.of_norm_bounded (hsum_u r hr0 hr1) fun n => ?_
-          rw [Real.norm_eq_abs, abs_mul, abs_mul, Nat.abs_cast n, abs_pow]
-          gcongr
-        simpa using (summable_nat_add_iff 1).mpr hs0
-      have hs2 : Summable fun n : ℕ =>
-          (n : ℝ) * (pochhammerReal (1 - A) n / (n.factorial : ℝ)) * y ^ n := by
-        have hs0 : Summable fun n : ℕ =>
-            pochhammerReal (1 - A) n / (n.factorial : ℝ) * (n : ℝ) * y ^ (n - 1) := by
-          let r : ℝ := (|y| + 1) / 2
-          have hr0 : 0 < r := by have := abs_nonneg y; dsimp [r]; linarith
-          have hr1 : r < 1 := by dsimp [r]; linarith
-          have hyr : |y| ≤ r := by dsimp [r]; linarith
-          refine Summable.of_norm_bounded (hsum_u r hr0 hr1) fun n => ?_
-          rw [Real.norm_eq_abs, abs_mul, abs_mul, Nat.abs_cast n, abs_pow]
-          gcongr
-        have hmul := hs0.mul_left y
-        refine hmul.congr fun n => ?_
-        cases n with
-        | zero => simp
-        | succ n =>
-          simp only [Nat.add_sub_cancel]
-          rw [pow_succ]
-          ring
-      rw [← hs1.tsum_sub hs2, ← tsum_mul_left]
-      congr 1
-      ext n
-      rw [pochhammerReal_succ, Nat.factorial_succ]
-      have hfac : (n.factorial : ℝ) ≠ 0 := by positivity
-      have hn1 : ((n : ℝ) + 1) ≠ 0 := by positivity
-      push_cast
-      field_simp
-      ring
-    have hprod : HasDerivAt φ
-        ((1 - A) * (1 - y) ^ ((1 - A) - 1) * (-1) * u y +
-          (1 - y) ^ (1 - A) *
-            (∑' n : ℕ, pochhammerReal (1 - A) n / (n.factorial : ℝ) * (n : ℝ) * y ^ (n - 1))) y :=
-      hdp.mul hdu
-    refine hprod.congr_deriv ?_
-    have hpow : (1 - y) ^ (1 - A) = (1 - y) ^ (-A) * (1 - y) := by
-      have : (1 - A : ℝ) = -A + 1 := by ring
-      rw [this, Real.rpow_add h1y, Real.rpow_one]
-    have hpow2 : (1 - A : ℝ) - 1 = -A := by ring
-    rw [hpow2, hpow]
-    calc (1 - A) * (1 - y) ^ (-A) * (-1) * u y +
-            (1 - y) ^ (-A) * (1 - y) *
-            (∑' n : ℕ, pochhammerReal (1 - A) n / (n.factorial : ℝ) * (n : ℝ) * y ^ (n - 1))
-        = (1 - y) ^ (-A) * ((1 - y) *
-            (∑' n : ℕ, pochhammerReal (1 - A) n / (n.factorial : ℝ) * (n : ℝ) * y ^ (n - 1)) -
-            (1 - A) * u y) := by ring
-      _ = 0 := by rw [hode, sub_self, mul_zero]
-  have hx_mem : x ∈ Set.Ioo (-1 : ℝ) 1 := abs_lt.mp hx
-  have h0_mem : (0 : ℝ) ∈ Set.Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
-  have hφeq : φ x = φ 0 :=
-    isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
-      (fun y hy => (hderiv_φ y hy).differentiableAt.differentiableWithinAt)
-      (fun y hy => (hderiv_φ y hy).deriv) hx_mem h0_mem
-  have hφ0 : φ 0 = 1 := by
-    dsimp [φ, u]
-    rw [tsum_powerSeries_at_zero]
-    simp [pochhammerReal_zero]
-  rw [hφ0] at hφeq
-  dsimp only [φ] at hφeq
-  have h1x : 0 < 1 - x := by linarith [hx_mem.2]
-  have hmul : (1 - x) ^ (A - 1) * (1 - x) ^ (1 - A) = 1 := by
-    rw [← Real.rpow_add h1x]
-    simp
-  calc (1 - x) ^ (A - 1)
-      = (1 - x) ^ (A - 1) * ((1 - x) ^ (1 - A) * u x) := by rw [hφeq, mul_one]
-    _ = ((1 - x) ^ (A - 1) * (1 - x) ^ (1 - A)) * u x := by ring
-    _ = u x := by rw [hmul, one_mul]
+lemma hasSum_square_shift {α : ℝ} (hα : 1 < α) :
+    Summable (fun n : ℕ => 1 / (α + (n : ℝ)) ^ 2) := by
+  have h := (hasSum_nat_add_iff' 1).mpr hasSum_zeta_two
+  refine h.summable.of_nonneg_of_le (fun n => by positivity) fun n => ?_
+  simp only [Nat.cast_add, Nat.cast_one]
+  apply one_div_le_one_div_of_le (by positivity)
+  have hn := Nat.cast_nonneg (α := ℝ) n
+  exact pow_le_pow_left₀ (by positivity) (by linarith) _
 
-private lemma summable_g_deriv {α A : ℝ} (hα : 1 < α) (hA : A < 1) :
-    ∀ r : ℝ, 0 < r → r < 1 →
-      Summable fun n : ℕ =>
-        |(pochhammerReal (1 - A) n * pochhammerReal (α - 1 - A) n) /
-          (pochhammerReal (α - A) n * (n.factorial : ℝ))| * (n : ℝ) * r ^ (n - 1) := by
-  intro r hr0 hr1
-  have hαA : 0 < α - A := by linarith
-  let C : ℝ := |α - 1 - A| / (α - A)
-  have hbase := (summable_u_deriv hA r hr0 hr1).mul_left C
-  refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_) hbase
-  cases n with
-  | zero =>
-    simp only [Nat.cast_zero, mul_zero, zero_mul, le_refl]
-  | succ n =>
-    have hsh := pochhammerReal_shift (α - 1 - A) (n + 1)
-    have hshift_eq : (α - 1 - A) + 1 = α - A := by ring
-    rw [hshift_eq] at hsh
-    have hden_pos : 0 < α - 1 - A + ((n + 1 : ℕ) : ℝ) := by
-      push_cast; linarith
-    have hp_pos : 0 < pochhammerReal (α - A) (n + 1) := pochhammerReal_pos hαA (n + 1)
-    have hratio : pochhammerReal (α - 1 - A) (n + 1) / pochhammerReal (α - A) (n + 1) =
-        (α - 1 - A) / (α - 1 - A + ((n + 1 : ℕ) : ℝ)) := by
-      rw [div_eq_div_iff hp_pos.ne' hden_pos.ne']
-      exact hsh
-    have hrew : (pochhammerReal (1 - A) (n + 1) * pochhammerReal (α - 1 - A) (n + 1)) /
-        (pochhammerReal (α - A) (n + 1) * ((n + 1).factorial : ℝ)) =
-        (pochhammerReal (α - 1 - A) (n + 1) / pochhammerReal (α - A) (n + 1)) *
-        (pochhammerReal (1 - A) (n + 1) / ((n + 1).factorial : ℝ)) := by
-      ring
-    rw [hrew, hratio, abs_mul, abs_div, abs_of_pos hden_pos]
-    have hleC : |α - 1 - A| / (α - 1 - A + ((n + 1 : ℕ) : ℝ)) ≤ C := by
-      dsimp [C]
-      gcongr
-      push_cast
-      linarith
-    have hnonneg : 0 ≤ |pochhammerReal (1 - A) (n + 1) / ((n + 1).factorial : ℝ)| *
-        ((n + 1 : ℕ) : ℝ) * r ^ (n + 1 - 1) := by positivity
-    calc |α - 1 - A| / (α - 1 - A + ((n + 1 : ℕ) : ℝ)) *
-            |pochhammerReal (1 - A) (n + 1) / ((n + 1).factorial : ℝ)| *
-            ((n + 1 : ℕ) : ℝ) * r ^ (n + 1 - 1)
-        = (|α - 1 - A| / (α - 1 - A + ((n + 1 : ℕ) : ℝ))) *
-            (|pochhammerReal (1 - A) (n + 1) / ((n + 1).factorial : ℝ)| *
-            ((n + 1 : ℕ) : ℝ) * r ^ (n + 1 - 1)) := by ring
-      _ ≤ C * (|pochhammerReal (1 - A) (n + 1) / ((n + 1).factorial : ℝ)| *
-            ((n + 1 : ℕ) : ℝ) * r ^ (n + 1 - 1)) :=
-          mul_le_mul_of_nonneg_right hleC hnonneg
-
-private lemma summable_h_deriv {α A : ℝ} (hα : 1 < α) (hA : A < 1) :
-    ∀ r : ℝ, 0 < r → r < 1 →
-      Summable fun n : ℕ =>
-        |pochhammerReal (α - 1) n / pochhammerReal (α - A) n| * (n : ℝ) * r ^ (n - 1) := by
-  intro r hr0 hr1
-  have hbase := (summable_poch_div_fact_mul_pow (s := 1) zero_lt_one hr0 hr1).mul_left (1 / r)
-  refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_) hbase
-  have hpos : 0 < pochhammerReal (α - 1) n / pochhammerReal (α - A) n :=
-    div_pos (pochhammerReal_pos (by linarith) n) (pochhammerReal_pos (by linarith) n)
-  rw [abs_of_pos hpos]
-  have hle1 : pochhammerReal (α - 1) n / pochhammerReal (α - A) n ≤ 1 :=
-    pochhammerReal_ratio_le_one (by linarith) (by linarith) n
-  have hp1 : pochhammerReal 1 n / (n.factorial : ℝ) = 1 := by
-    rw [pochhammerReal_one]
-    have : (n.factorial : ℝ) ≠ 0 := by positivity
-    exact div_self this
-  rw [hp1, one_mul]
-  cases n with
-  | zero =>
-    simp only [Nat.cast_zero, mul_zero, zero_mul]
-    positivity
-  | succ n =>
-    simp only [Nat.add_sub_cancel]
-    have hrne : r ≠ 0 := hr0.ne'
-    have hpow : 1 / r * ((((n + 1 : ℕ) : ℝ) + 1) * r ^ (n + 1)) =
-        (((n + 1 : ℕ) : ℝ) + 1) * r ^ n := by
-      rw [pow_succ]; field_simp
-    rw [hpow]
-    calc pochhammerReal (α - 1) (n + 1) / pochhammerReal (α - A) (n + 1) *
-            ((n + 1 : ℕ) : ℝ) * r ^ n
-        ≤ 1 * ((n + 1 : ℕ) : ℝ) * r ^ n := by gcongr
-      _ ≤ 1 * (((n + 1 : ℕ) : ℝ) + 1) * r ^ n := by
-          have : ((n + 1 : ℕ) : ℝ) ≤ ((n + 1 : ℕ) : ℝ) + 1 := by linarith
-          gcongr
-      _ = (((n + 1 : ℕ) : ℝ) + 1) * r ^ n := by ring
-
-private lemma euler_transform_Ioo {α A x : ℝ} (hα : 1 < α) (hA : A < 1)
-    (hx : x ∈ Set.Ioo (0 : ℝ) 1) :
-    (1 - x) ^ (-A) * hypergeometric2F1 (1 - A) (α - 1 - A) (α - A) x =
-      ∑' n : ℕ, pochhammerReal (α - 1) n / pochhammerReal (α - A) n * x ^ n := by
-  let a : ℕ → ℝ := fun n =>
-    (pochhammerReal (1 - A) n * pochhammerReal (α - 1 - A) n) /
-      (pochhammerReal (α - A) n * (n.factorial : ℝ))
-  let b : ℕ → ℝ := fun n => pochhammerReal (α - 1) n / pochhammerReal (α - A) n
-  let g : ℝ → ℝ := fun y => ∑' n : ℕ, a n * y ^ n
-  let h : ℝ → ℝ := fun y => ∑' n : ℕ, b n * y ^ n
-  let D : ℝ → ℝ := fun y => g y - (1 - y) ^ A * h y
-  have hsum_g := summable_g_deriv hα hA
-  have hsum_h := summable_h_deriv hα hA
-  have hαA : 0 < α - A := by linarith
-  have hD0 : D 0 = 0 := by
-    dsimp [D, g, h, a, b]
-    rw [tsum_powerSeries_at_zero, tsum_powerSeries_at_zero]
-    simp [pochhammerReal_zero]
-  have hderiv_g_eq : ∀ y ∈ Set.Ioo (-1 : ℝ) 1,
-      y * (∑' n : ℕ, a n * (n : ℝ) * y ^ (n - 1)) + (α - 1 - A) * g y =
-        (α - 1 - A) * (1 - y) ^ (A - 1) := by
-    intro y hy
-    have hy_abs : |y| < 1 := abs_lt.mpr hy
-    rw [x_mul_deriv_powerSeries a y]
-    have hs1 : Summable fun n : ℕ => (n : ℝ) * a n * y ^ n := by
-      have hs0 : Summable fun n : ℕ => a n * (n : ℝ) * y ^ (n - 1) := by
-        let r : ℝ := (|y| + 1) / 2
-        have hr0 : 0 < r := by have := abs_nonneg y; dsimp [r]; linarith
-        have hr1 : r < 1 := by dsimp [r]; linarith
-        have hyr : |y| ≤ r := by dsimp [r]; linarith
-        refine Summable.of_norm_bounded (hsum_g r hr0 hr1) fun n => ?_
-        rw [Real.norm_eq_abs, abs_mul, abs_mul, Nat.abs_cast n, abs_pow]
-        gcongr
-      refine (hs0.mul_left y).congr fun n => ?_
-      cases n with
-      | zero => simp
-      | succ n => simp only [Nat.add_sub_cancel]; rw [pow_succ]; ring
-    have hs2 : Summable fun n : ℕ => (α - 1 - A) * (a n * y ^ n) :=
-      (summable_powerSeries_of_deriv_bound hsum_g hy_abs).mul_left (α - 1 - A)
-    rw [binomial_series_eq hA hy_abs]
-    dsimp [g]
-    rw [← tsum_mul_left, ← tsum_mul_left, ← hs1.tsum_add hs2]
-    congr 1
-    ext n
-    dsimp [a]
-    have hsh := pochhammerReal_shift (α - 1 - A) n
-    have hshift_eq : (α - 1 - A) + 1 = α - A := by ring
-    rw [hshift_eq] at hsh
-    have hp : pochhammerReal (α - A) n ≠ 0 := (pochhammerReal_pos hαA n).ne'
-    have hfac : (n.factorial : ℝ) ≠ 0 := by positivity
-    field_simp
-    linear_combination pochhammerReal (1 - A) n * y ^ n * hsh
-  have hderiv_h_eq : ∀ y ∈ Set.Ioo (-1 : ℝ) 1,
-      y * (1 - y) * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1)) +
-        ((α - 1 - A) - (α - 1) * y) * h y = α - 1 - A := by
-    intro y hy
-    have hy_abs : |y| < 1 := abs_lt.mpr hy
-    have hs_dh : Summable fun n : ℕ => (n : ℝ) * b n * y ^ n := by
-      have hs0 : Summable fun n : ℕ => b n * (n : ℝ) * y ^ (n - 1) := by
-        let r : ℝ := (|y| + 1) / 2
-        have hr0 : 0 < r := by have := abs_nonneg y; dsimp [r]; linarith
-        have hr1 : r < 1 := by dsimp [r]; linarith
-        have hyr : |y| ≤ r := by dsimp [r]; linarith
-        refine Summable.of_norm_bounded (hsum_h r hr0 hr1) fun n => ?_
-        rw [Real.norm_eq_abs, abs_mul, abs_mul, Nat.abs_cast n, abs_pow]
-        gcongr
-      refine (hs0.mul_left y).congr fun n => ?_
-      cases n with
-      | zero => simp
-      | succ n => simp only [Nat.add_sub_cancel]; rw [pow_succ]; ring
-    have hs_h : Summable fun n : ℕ => b n * y ^ n :=
-      summable_powerSeries_of_deriv_bound hsum_h hy_abs
-    have hpart1 : y * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1)) + (α - 1 - A) * h y =
-        (α - 1 - A) + ∑' n : ℕ, ((n : ℝ) + α - A) * b (n + 1) * y ^ (n + 1) := by
-      rw [x_mul_deriv_powerSeries b y]
-      dsimp [h]
-      rw [← tsum_mul_left, ← hs_dh.tsum_add (hs_h.mul_left (α - 1 - A))]
-      have htot : Summable fun n : ℕ => (n : ℝ) * b n * y ^ n + (α - 1 - A) * (b n * y ^ n) :=
-        hs_dh.add (hs_h.mul_left (α - 1 - A))
-      rw [htot.tsum_eq_zero_add]
-      congr 1
-      · simp [b, pochhammerReal_zero]
-      · congr 1
-        ext n
-        push_cast
-        ring
-    have hpart2 : y * (y * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1)) + (α - 1) * h y) =
-        ∑' n : ℕ, ((n : ℝ) + α - 1) * b n * y ^ (n + 1) := by
-      rw [x_mul_deriv_powerSeries b y]
-      dsimp [h]
-      rw [← tsum_mul_left, ← hs_dh.tsum_add (hs_h.mul_left (α - 1)), ← tsum_mul_left]
-      congr 1
-      ext n
-      rw [pow_succ]
-      ring
-    have hcoeff : ∀ n : ℕ, ((n : ℝ) + α - A) * b (n + 1) = ((n : ℝ) + α - 1) * b n := by
-      intro n
-      dsimp [b]
-      rw [pochhammerReal_succ, pochhammerReal_succ]
-      have hp1 : pochhammerReal (α - A) n ≠ 0 := (pochhammerReal_pos hαA n).ne'
-      have hp2 : α - A + (n : ℝ) ≠ 0 := by linarith
-      field_simp
-      ring
-    have hsum_eq : (∑' n : ℕ, ((n : ℝ) + α - A) * b (n + 1) * y ^ (n + 1)) =
-        ∑' n : ℕ, ((n : ℝ) + α - 1) * b n * y ^ (n + 1) := by
-      congr 1
-      ext n
-      rw [hcoeff n]
-    calc y * (1 - y) * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1)) +
-            ((α - 1 - A) - (α - 1) * y) * h y
-        = (y * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1)) + (α - 1 - A) * h y) -
-            y * (y * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1)) + (α - 1) * h y) := by ring
-      _ = ((α - 1 - A) + ∑' n : ℕ, ((n : ℝ) + α - A) * b (n + 1) * y ^ (n + 1)) -
-            ∑' n : ℕ, ((n : ℝ) + α - 1) * b n * y ^ (n + 1) := by rw [hpart1, hpart2]
-      _ = α - 1 - A := by rw [hsum_eq, add_sub_cancel_right]
-  have hderiv_D_at : ∀ y ∈ Set.Ioo (-1 : ℝ) 1,
-      HasDerivAt D
-        ((∑' n : ℕ, a n * (n : ℝ) * y ^ (n - 1)) -
-          (A * (1 - y) ^ (A - 1) * (-1) * h y +
-            (1 - y) ^ A * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1)))) y := by
-    intro y hy
-    have hy_abs : |y| < 1 := abs_lt.mpr hy
-    have h1y : 0 < 1 - y := by linarith [hy.2]
-    have hdg := hasDerivAt_powerSeries hsum_g hy_abs
-    have hdh := hasDerivAt_powerSeries hsum_h hy_abs
-    have hdp : HasDerivAt (fun z : ℝ => (1 - z) ^ A) (A * (1 - y) ^ (A - 1) * (-1)) y := by
-      have h1 : HasDerivAt (fun z : ℝ => 1 - z) (-1) y := by
-        simpa using (hasDerivAt_id y).const_sub (1 : ℝ)
-      exact (h1.rpow_const (Or.inl h1y.ne')).congr_deriv (by ring)
-    exact hdg.sub (hdp.mul hdh)
-  let F : ℝ → ℝ := fun y => y ^ (α - 1 - A) * D y
-  have hderiv_F : ∀ y ∈ Set.Ioo (0 : ℝ) 1, HasDerivAt F 0 y := by
-    intro y hy
-    have hy_mem : y ∈ Set.Ioo (-1 : ℝ) 1 := ⟨by linarith [hy.1], hy.2⟩
-    have h1y : 0 < 1 - y := by linarith [hy.2]
-    have hdp : HasDerivAt (fun z : ℝ => z ^ (α - 1 - A))
-        ((α - 1 - A) * y ^ ((α - 1 - A) - 1)) y :=
-      Real.hasDerivAt_rpow_const (Or.inl hy.1.ne')
-    have hdD := hderiv_D_at y hy_mem
-    have hprod : HasDerivAt F
-        ((α - 1 - A) * y ^ ((α - 1 - A) - 1) * D y +
-          y ^ (α - 1 - A) *
-            ((∑' n : ℕ, a n * (n : ℝ) * y ^ (n - 1)) -
-              (A * (1 - y) ^ (A - 1) * (-1) * h y +
-                (1 - y) ^ A * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1))))) y :=
-      hdp.mul hdD
-    refine hprod.congr_deriv ?_
-    have hpow_y : y ^ (α - 1 - A) = y ^ ((α - 1 - A) - 1) * y := by
-      have : α - 1 - A = (α - 1 - A - 1) + 1 := by ring
-      conv_lhs => rw [this]
-      rw [Real.rpow_add hy.1, Real.rpow_one]
-    have hpow_1y : (1 - y) ^ A = (1 - y) ^ (A - 1) * (1 - y) := by
-      have : A = (A - 1) + 1 := by ring
-      conv_lhs => rw [this]
-      rw [Real.rpow_add h1y, Real.rpow_one]
-    have hg_ode := hderiv_g_eq y hy_mem
-    have hh_ode := hderiv_h_eq y hy_mem
-    have hD_ode : y * ((∑' n : ℕ, a n * (n : ℝ) * y ^ (n - 1)) -
-          (A * (1 - y) ^ (A - 1) * (-1) * h y +
-            (1 - y) ^ A * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1)))) +
-        (α - 1 - A) * D y = 0 := by
-      dsimp [D]
-      rw [hpow_1y]
-      calc y * ((∑' n : ℕ, a n * (n : ℝ) * y ^ (n - 1)) -
-              (A * (1 - y) ^ (A - 1) * (-1) * h y +
-                (1 - y) ^ (A - 1) * (1 - y) * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1)))) +
-            (α - 1 - A) * (g y - (1 - y) ^ (A - 1) * (1 - y) * h y)
-          = (y * (∑' n : ℕ, a n * (n : ℝ) * y ^ (n - 1)) + (α - 1 - A) * g y) -
-              (1 - y) ^ (A - 1) *
-                (y * (1 - y) * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1)) +
-                  ((α - 1 - A) - (α - 1) * y) * h y) := by ring
-        _ = (α - 1 - A) * (1 - y) ^ (A - 1) - (1 - y) ^ (A - 1) * (α - 1 - A) := by
-            rw [hg_ode, hh_ode]
-        _ = 0 := by ring
-    rw [hpow_y]
-    calc (α - 1 - A) * y ^ (α - 1 - A - 1) * D y +
-            y ^ (α - 1 - A - 1) * y *
-              ((∑' n : ℕ, a n * (n : ℝ) * y ^ (n - 1)) -
-                (A * (1 - y) ^ (A - 1) * (-1) * h y +
-                  (1 - y) ^ A * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1))))
-        = y ^ (α - 1 - A - 1) *
-            (y * ((∑' n : ℕ, a n * (n : ℝ) * y ^ (n - 1)) -
-              (A * (1 - y) ^ (A - 1) * (-1) * h y +
-                (1 - y) ^ A * (∑' n : ℕ, b n * (n : ℝ) * y ^ (n - 1)))) +
-              (α - 1 - A) * D y) := by ring
-      _ = 0 := by rw [hD_ode, mul_zero]
-  have hFx_const : ∀ y ∈ Set.Ioo (0 : ℝ) 1, F y = F x := fun y hy =>
-    isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
-      (fun z hz => (hderiv_F z hz).differentiableAt.differentiableWithinAt)
-      (fun z hz => (hderiv_F z hz).deriv) hy hx
-  have hFx_zero : F x = 0 := by
-    have h0_mem : (0 : ℝ) ∈ Set.Ioo (-1 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
-    obtain ⟨D0', hD0'⟩ : ∃ D0' : ℝ, HasDerivAt D D0' 0 := ⟨_, hderiv_D_at 0 h0_mem⟩
-    have hslope : Tendsto (fun y : ℝ => D y / y) (𝓝[>] 0) (𝓝 D0') := by
-      have hs := (hasDerivAt_iff_tendsto_slope.mp hD0').mono_left
-        (nhdsWithin_mono (0 : ℝ) (fun y hy => ne_of_gt hy))
-      refine hs.congr' (Eventually.of_forall fun y => ?_)
-      simp [slope_def_field, hD0]
-    have hrpow : Tendsto (fun y : ℝ => y ^ (α - A)) (𝓝[>] 0) (𝓝 0) := by
-      have hc := (Real.continuousAt_rpow_const (0 : ℝ) (α - A) (Or.inr hαA.le)).tendsto
-      rw [Real.zero_rpow hαA.ne'] at hc
-      exact hc.mono_left nhdsWithin_le_nhds
-    have hF_to_0 : Tendsto F (𝓝[>] 0) (𝓝 0) := by
-      have hmul := hrpow.mul hslope
-      rw [zero_mul] at hmul
-      refine hmul.congr' ?_
-      filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with y hy
-      dsimp [F]
-      have hpow : y ^ (α - A) / y = y ^ (α - 1 - A) := by
-        have : α - A = (α - 1 - A) + 1 := by ring
-        rw [this, Real.rpow_add hy.1, Real.rpow_one, mul_div_cancel_right₀ _ hy.1.ne']
-      rw [← mul_div_assoc, mul_div_right_comm, hpow]
-    have hF_to_Fx : Tendsto F (𝓝[>] 0) (𝓝 (F x)) := by
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [Ioo_mem_nhdsGT zero_lt_one] with y hy
-      exact (hFx_const y hy).symm
-    exact tendsto_nhds_unique hF_to_Fx hF_to_0
-  have hDx : D x = 0 := by
-    have hpos : 0 < x ^ (α - 1 - A) := Real.rpow_pos_of_pos hx.1 _
-    exact (mul_eq_zero.mp hFx_zero).resolve_left hpos.ne'
-  have hgx : g x = (1 - x) ^ A * h x := sub_eq_zero.mp hDx
-  have h1x : 0 < 1 - x := by linarith [hx.2]
-  have hinv : (1 - x) ^ (-A) * (1 - x) ^ A = 1 := by
-    rw [← Real.rpow_add h1x]
-    simp
-  change (1 - x) ^ (-A) * g x = h x
-  rw [hgx, ← mul_assoc, hinv, one_mul]
-
-private lemma summable_main_series {α A : ℝ} (hα : 1 < α) (hA : A < 1) :
-    Summable (fun n : ℕ =>
-      pochhammerReal (α - 1) n / (pochhammerReal (α - A) n * (α + (n : ℝ)))) := by
-  have hαA : 0 < α - A := by linarith
-  have h1A : 0 < 1 - A := by linarith
-  have hbound : ∀ n : ℕ, pochhammerReal (α - 1) n / pochhammerReal (α - A) n ≤
-      (α - A) ^ (1 - A) * (α - A + (n : ℝ)) ^ (A - 1) := by
-    intro n
-    have hprod_le : pochhammerReal (α - 1) n / pochhammerReal (α - A) n ≤
-        Real.exp (-(1 - A) * ∑ k ∈ Finset.range n, (1 / (α - A + (k : ℝ)))) := by
-      rw [pochhammerReal, pochhammerReal, ← Finset.prod_div_distrib,
-        Finset.mul_sum, Real.exp_sum]
-      refine Finset.prod_le_prod (fun k _ => by positivity) fun k _ => ?_
-      have hk : 0 < α - A + (k : ℝ) := by positivity
-      have hrew : (α - 1 + (k : ℝ)) / (α - A + (k : ℝ)) =
-          -(1 - A) * (1 / (α - A + (k : ℝ))) + 1 := by
-        field_simp
-        ring
-      rw [hrew]
-      exact Real.add_one_le_exp _
-    have hlog_le : Real.log ((α - A + (n : ℝ)) / (α - A)) ≤
-        ∑ k ∈ Finset.range n, (1 / (α - A + (k : ℝ))) := by
-      have htelesc : ∑ k ∈ Finset.range n,
-          (Real.log (α - A + ((k + 1 : ℕ) : ℝ)) - Real.log (α - A + (k : ℝ))) =
-          Real.log (α - A + (n : ℝ)) - Real.log (α - A) := by
-        simpa using Finset.sum_range_sub (fun k : ℕ => Real.log (α - A + (k : ℝ))) n
-      rw [Real.log_div (by positivity) hαA.ne', ← htelesc]
-      refine Finset.sum_le_sum fun k _ => ?_
-      have hk : 0 < α - A + (k : ℝ) := by positivity
-      have hk1 : 0 < α - A + ((k + 1 : ℕ) : ℝ) := by positivity
-      rw [← Real.log_div hk1.ne' hk.ne']
-      have hdiv : (α - A + ((k + 1 : ℕ) : ℝ)) / (α - A + (k : ℝ)) - 1 =
-          1 / (α - A + (k : ℝ)) := by
-        push_cast
-        field_simp
-        ring
-      rw [← hdiv]
-      exact Real.log_le_sub_one_of_pos (div_pos hk1 hk)
-    have hexp_le : Real.exp (-(1 - A) * ∑ k ∈ Finset.range n, (1 / (α - A + (k : ℝ)))) ≤
-        Real.exp (-(1 - A) * Real.log ((α - A + (n : ℝ)) / (α - A))) := by
-      apply Real.exp_le_exp.mpr
-      nlinarith
-    refine hprod_le.trans (hexp_le.trans ?_)
-    have hpos_frac : 0 < (α - A + (n : ℝ)) / (α - A) := div_pos (by positivity) hαA
-    have hexp_eq : Real.exp (-(1 - A) * Real.log ((α - A + (n : ℝ)) / (α - A))) =
-        ((α - A + (n : ℝ)) / (α - A)) ^ (A - 1) := by
-      rw [Real.rpow_def_of_pos hpos_frac]
-      congr 1
-      ring
-    rw [hexp_eq, Real.div_rpow (by positivity) hαA.le]
-    have hinv : (α - A) ^ (A - 1) = ((α - A) ^ (1 - A))⁻¹ := by
-      rw [← Real.rpow_neg hαA.le]
-      congr 1; ring
-    rw [hinv, div_inv_eq_mul, mul_comm]
-  have hcomp : Summable (fun n : ℕ => (α - A) ^ (1 - A) * (1 / ((n : ℝ) ^ (2 - A)))) :=
-    (Real.summable_one_div_nat_rpow.mpr (by linarith)).mul_left _
-  refine (summable_nat_add_iff 1).mp ?_
-  refine Summable.of_nonneg_of_le (fun n => by
-    have hp1 := pochhammerReal_pos (r := α - 1) (by linarith) (n + 1)
-    have hp2 := pochhammerReal_pos (r := α - A) (by linarith) (n + 1)
-    positivity) (fun n => ?_) ((summable_nat_add_iff 1).mpr hcomp)
-  have hm : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
-  have h1 : pochhammerReal (α - 1) (n + 1) / (pochhammerReal (α - A) (n + 1) * (α + ((n + 1 : ℕ) : ℝ))) =
-      (pochhammerReal (α - 1) (n + 1) / pochhammerReal (α - A) (n + 1)) *
-        (1 / (α + ((n + 1 : ℕ) : ℝ))) := by
-    rw [mul_one_div, div_div]
-  rw [h1]
-  have hle1 := hbound (n + 1)
-  have hle2 : (α - A + ((n + 1 : ℕ) : ℝ)) ^ (A - 1) ≤ ((n + 1 : ℕ) : ℝ) ^ (A - 1) :=
-    Real.rpow_le_rpow_of_nonpos hm (by linarith) (by linarith)
-  have hle3 : 1 / (α + ((n + 1 : ℕ) : ℝ)) ≤ 1 / ((n + 1 : ℕ) : ℝ) :=
-    one_div_le_one_div_of_le hm (by linarith)
-  have hprod_eq : ((n + 1 : ℕ) : ℝ) ^ (A - 1) * (1 / ((n + 1 : ℕ) : ℝ)) =
-      1 / ((n + 1 : ℕ) : ℝ) ^ (2 - A) := by
-    have hpow1 : 1 / ((n + 1 : ℕ) : ℝ) = ((n + 1 : ℕ) : ℝ) ^ (-1 : ℝ) := by
-      rw [Real.rpow_neg_one, one_div]
-    rw [hpow1, ← Real.rpow_add hm, one_div, ← Real.rpow_neg hm.le]
-    congr 1; ring
-  calc (pochhammerReal (α - 1) (n + 1) / pochhammerReal (α - A) (n + 1)) *
-          (1 / (α + ((n + 1 : ℕ) : ℝ)))
-      ≤ ((α - A) ^ (1 - A) * (α - A + ((n + 1 : ℕ) : ℝ)) ^ (A - 1)) *
-          (1 / (α + ((n + 1 : ℕ) : ℝ))) := by gcongr
-    _ ≤ ((α - A) ^ (1 - A) * ((n + 1 : ℕ) : ℝ) ^ (A - 1)) *
-          (1 / ((n + 1 : ℕ) : ℝ)) := by gcongr
-    _ = (α - A) ^ (1 - A) * (((n + 1 : ℕ) : ℝ) ^ (A - 1) * (1 / ((n + 1 : ℕ) : ℝ))) := by ring
-    _ = (α - A) ^ (1 - A) * (1 / ((n + 1 : ℕ) : ℝ) ^ (2 - A)) := by rw [hprod_eq]
-
-private lemma integral_rpow_Ioo (r : ℝ) (hr : -1 < r) :
-    ∫ x in Set.Ioo (0 : ℝ) 1, x ^ r = 1 / (r + 1) := by
-  rw [← MeasureTheory.integral_Ioc_eq_integral_Ioo,
-    ← intervalIntegral.integral_of_le zero_le_one, integral_rpow (Or.inl hr)]
-  rw [Real.zero_rpow (by linarith), Real.one_rpow, sub_zero]
-
-private lemma part1 (α A : ℝ) (hα : 1 < α) (hA : A < 1) :
-    Summable (fun n : ℕ =>
-      pochhammerReal (α - 1) n / (pochhammerReal (α - A) n * (α + (n : ℝ)))) ∧
-    (∫ x in Set.Ioo (0 : ℝ) 1,
-        x ^ (α - 1) * (1 - x) ^ (-A) * hypergeometric2F1 (1 - A) (α - 1 - A) (α - A) x) =
-      (∑' n : ℕ, pochhammerReal (α - 1) n / (pochhammerReal (α - A) n * (α + (n : ℝ)))) ∧
-    (∫ x in Set.Ioo (0 : ℝ) 1,
-        x ^ (α - 1) * (1 - x) ^ (-A) * hypergeometric2F1 (1 - A) (α - 1 - A) (α - A) x) =
-      (1 / α) * hypergeometric3F2 1 (α - 1) α (α - A) (α + 1) 1 := by
-  have hsum := summable_main_series hα hA
-  let c : ℕ → ℝ := fun n => pochhammerReal (α - 1) n / pochhammerReal (α - A) n
-  let F : ℕ → ℝ → ℝ := fun n x => c n * x ^ (α - 1 + (n : ℝ))
-  have hc_pos : ∀ n : ℕ, 0 < c n := fun n =>
-    div_pos (pochhammerReal_pos (by linarith) n) (pochhammerReal_pos (by linarith) n)
-  have hF_int : ∀ n : ℕ, IntegrableOn (F n) (Set.Ioo (0 : ℝ) 1) := by
-    intro n
-    have hint : IntervalIntegrable (fun x : ℝ => x ^ (α - 1 + (n : ℝ))) volume 0 1 :=
-      intervalIntegral.intervalIntegrable_rpow' (by linarith)
-    exact ((intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).mp hint).const_mul (c n)
-  have hF_eval : ∀ n : ℕ, ∫ x in Set.Ioo (0 : ℝ) 1, F n x = c n / (α + (n : ℝ)) := by
-    intro n
-    dsimp [F]
-    rw [integral_const_mul, integral_rpow_Ioo (α - 1 + (n : ℝ)) (by linarith)]
-    have : α - 1 + (n : ℝ) + 1 = α + (n : ℝ) := by ring
-    rw [this, mul_one_div]
-  have hF_norm : ∀ n : ℕ, ∫ x in Set.Ioo (0 : ℝ) 1, ‖F n x‖ = c n / (α + (n : ℝ)) := by
-    intro n
-    rw [← hF_eval n]
-    refine setIntegral_congr_fun measurableSet_Ioo fun x hx => ?_
-    exact abs_of_nonneg (mul_nonneg (hc_pos n).le (Real.rpow_nonneg hx.1.le _))
-  have hF_sum : Summable fun n : ℕ => ∫ x in Set.Ioo (0 : ℝ) 1, ‖F n x‖ := by
-    simp_rw [hF_norm]
-    refine hsum.congr fun n => ?_
-    dsimp [c]
-    rw [div_div]
-  have htsum_int := integral_tsum_of_summable_integral_norm hF_int hF_sum
-  have hcongr : (∫ x in Set.Ioo (0 : ℝ) 1,
-        x ^ (α - 1) * (1 - x) ^ (-A) * hypergeometric2F1 (1 - A) (α - 1 - A) (α - A) x) =
-      ∫ x in Set.Ioo (0 : ℝ) 1, ∑' n : ℕ, F n x := by
-    refine setIntegral_congr_fun measurableSet_Ioo fun x hx => ?_
-    rw [mul_assoc, euler_transform_Ioo hα hA hx, ← tsum_mul_left]
-    congr 1
-    ext n
-    dsimp [F, c]
-    rw [← Real.rpow_natCast x n, mul_left_comm, ← Real.rpow_add hx.1]
-  have hmain : (∫ x in Set.Ioo (0 : ℝ) 1,
-        x ^ (α - 1) * (1 - x) ^ (-A) * hypergeometric2F1 (1 - A) (α - 1 - A) (α - A) x) =
-      ∑' n : ℕ, pochhammerReal (α - 1) n / (pochhammerReal (α - A) n * (α + (n : ℝ))) := by
-    rw [hcongr, ← htsum_int]
-    congr 1
-    ext n
-    rw [hF_eval n]
-    dsimp [c]
-    rw [div_div]
-  have h3F2 : (∑' n : ℕ, pochhammerReal (α - 1) n / (pochhammerReal (α - A) n * (α + (n : ℝ)))) =
-      (1 / α) * hypergeometric3F2 1 (α - 1) α (α - A) (α + 1) 1 := by
-    unfold hypergeometric3F2
-    rw [← tsum_mul_left]
-    congr 1
-    ext n
-    rw [pochhammerReal_one, one_pow, mul_one]
-    have hsh := pochhammerReal_shift α n
-    have hα0 : α ≠ 0 := by linarith
-    have hp1 : pochhammerReal (α - A) n ≠ 0 := (pochhammerReal_pos (by linarith) n).ne'
-    have hp2 : pochhammerReal (α + 1) n ≠ 0 := (pochhammerReal_pos (by linarith) n).ne'
-    have hfac : (n.factorial : ℝ) ≠ 0 := by positivity
-    have hαn : α + (n : ℝ) ≠ 0 := by positivity
-    field_simp
-    linear_combination -pochhammerReal (α - 1) n * hsh
-  exact ⟨hsum, hmain, hmain.trans h3F2⟩
-
-private lemma tsum_telescoping_A0 {α : ℝ} (hα : 1 < α) :
-    (∑' n : ℕ, pochhammerReal (α - 1) n / (pochhammerReal α n * (α + (n : ℝ)))) = 1 := by
-  have hterm : ∀ n : ℕ, pochhammerReal (α - 1) n / (pochhammerReal α n * (α + (n : ℝ))) =
-      (α - 1) * (1 / (α - 1 + (n : ℝ)) - 1 / (α + (n : ℝ))) := by
-    intro n
-    have hsh := pochhammerReal_shift (α - 1) n
-    have hsh_eq : α - 1 + 1 = α := by ring
-    rw [hsh_eq] at hsh
-    have hp : pochhammerReal α n ≠ 0 := (pochhammerReal_pos (by linarith) n).ne'
-    have h1 : α - 1 + (n : ℝ) ≠ 0 := by linarith
-    have h2 : α + (n : ℝ) ≠ 0 := by linarith
-    field_simp
-    linear_combination hsh
-  simp_rw [hterm]
-  have hhasSum : HasSum (fun n : ℕ =>
-      (α - 1) * (1 / (α - 1 + (n : ℝ)) - 1 / (α + (n : ℝ)))) 1 := by
-    rw [hasSum_iff_tendsto_nat_of_nonneg]
-    · have hpart : ∀ N : ℕ,
-          ∑ n ∈ Finset.range N, (α - 1) * (1 / (α - 1 + (n : ℝ)) - 1 / (α + (n : ℝ))) =
-            1 - (α - 1) / (α - 1 + (N : ℝ)) := by
-        intro N
-        rw [← Finset.mul_sum]
-        have htel : ∑ n ∈ Finset.range N,
-            (1 / (α - 1 + (n : ℝ)) - 1 / (α - 1 + ((n + 1 : ℕ) : ℝ))) =
-            1 / (α - 1 + (0 : ℕ)) - 1 / (α - 1 + (N : ℝ)) := by
-          simpa using Finset.sum_range_sub' (fun k : ℕ => 1 / (α - 1 + (k : ℝ))) N
-        have hcongr : ∑ n ∈ Finset.range N, (1 / (α - 1 + (n : ℝ)) - 1 / (α + (n : ℝ))) =
-            ∑ n ∈ Finset.range N,
-              (1 / (α - 1 + (n : ℝ)) - 1 / (α - 1 + ((n + 1 : ℕ) : ℝ))) := by
-          refine Finset.sum_congr rfl fun n _ => ?_
-          push_cast; ring
-        rw [hcongr, htel]
-        simp only [Nat.cast_zero, add_zero]
-        have hα1 : α - 1 ≠ 0 := by linarith
-        have hN : α - 1 + (N : ℝ) ≠ 0 := by linarith
-        field_simp
-      simp_rw [hpart]
-      have hlim : Tendsto (fun N : ℕ => (α - 1) / (α - 1 + (N : ℝ))) atTop (𝓝 0) :=
-        tendsto_const_nhds.div_atTop
-          (by
-            have hadd : Tendsto (fun N : ℕ => (N : ℝ) + (α - 1)) atTop atTop :=
-              tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds
-            simpa [add_comm] using hadd)
-      simpa using tendsto_const_nhds.sub hlim
-    · intro n
-      have h1 : 0 < α - 1 + (n : ℝ) := by linarith
-      have h2 : α - 1 + (n : ℝ) ≤ α + (n : ℝ) := by linarith
-      have hsub : 0 ≤ 1 / (α - 1 + (n : ℝ)) - 1 / (α + (n : ℝ)) :=
-        sub_nonneg.mpr (one_div_le_one_div_of_le h1 h2)
-      exact mul_nonneg (by linarith) hsub
-  exact hhasSum.tsum_eq
-
-private lemma part2 (α : ℝ) (hα : 1 < α) :
-    (∫ x in Set.Ioo (0 : ℝ) 1,
-        x ^ (α - 1) * hypergeometric2F1 1 (α - 1) α x) = 1 := by
-  have h1 := (part1 α 0 hα zero_lt_one).2.1
-  have hcongr : (∫ x in Set.Ioo (0 : ℝ) 1,
-        x ^ (α - 1) * hypergeometric2F1 1 (α - 1) α x) =
-      ∫ x in Set.Ioo (0 : ℝ) 1,
-        x ^ (α - 1) * (1 - x) ^ (-(0 : ℝ)) *
-          hypergeometric2F1 (1 - 0) (α - 1 - 0) (α - 0) x := by
-    refine setIntegral_congr_fun measurableSet_Ioo fun x _ => ?_
-    simp
-  rw [hcongr, h1]
-  simpa using tsum_telescoping_A0 hα
-
-private lemma part3 (α : ℝ) (hα : 1 < α) :
-    (∫ x in Set.Ioo (0 : ℝ) 1,
-        x ^ (α - 1) * (1 - x) * hypergeometric2F1 2 α (α + 1) x) =
+lemma hasSum_at_neg_one {α : ℝ} (hα : 1 < α) :
+    HasSum (fun n : ℕ => ratio (α - 1) (α + 1) n / (α + n))
+      (α * (1 - (α - 1) * ∑' n : ℕ, 1 / (α + (n : ℝ)) ^ 2)) := by
+  have hd : 0 < α - 1 := sub_pos.mpr hα
+  have ha : 0 < α := by linarith
+  have hbase := ((reciprocal_diff (α - 1) hd).sub (hasSum_square_shift hα).hasSum).mul_left
+    (α * (α - 1))
+  have hvalue : α * (α - 1) * ((1 / (α - 1)) - ∑' n : ℕ, 1 / (α + (n : ℝ)) ^ 2) =
       α * (1 - (α - 1) * ∑' n : ℕ, 1 / (α + (n : ℝ)) ^ 2) := by
-  have h1 := (part1 α (-1) hα (by norm_num)).2.1
-  have hcongr : (∫ x in Set.Ioo (0 : ℝ) 1,
-        x ^ (α - 1) * (1 - x) * hypergeometric2F1 2 α (α + 1) x) =
-      ∫ x in Set.Ioo (0 : ℝ) 1,
-        x ^ (α - 1) * (1 - x) ^ (-(-1 : ℝ)) *
-          hypergeometric2F1 (1 - (-1)) (α - 1 - (-1)) (α - (-1)) x := by
-    refine setIntegral_congr_fun measurableSet_Ioo fun x _ => ?_
-    have h11 : (1 - (-1 : ℝ)) = 2 := by norm_num
-    have h12 : α - 1 - (-1 : ℝ) = α := by ring
-    have h13 : α - (-1 : ℝ) = α + 1 := by ring
-    have h14 : -(-1 : ℝ) = 1 := by norm_num
-    rw [h11, h12, h13, h14, Real.rpow_one]
-  rw [hcongr, h1]
-  have hα_sub : α - (-1 : ℝ) = α + 1 := by ring
-  rw [hα_sub]
-  have hterm : ∀ n : ℕ,
-      pochhammerReal (α - 1) n / (pochhammerReal (α + 1) n * (α + (n : ℝ))) =
-        α * (pochhammerReal (α - 1) n / (pochhammerReal α n * (α + (n : ℝ)))) -
-        α * ((α - 1) * (1 / (α + (n : ℝ)) ^ 2)) := by
-    intro n
-    have hsh1 := pochhammerReal_shift (α - 1) n
-    have hsh1_eq : α - 1 + 1 = α := by ring
-    rw [hsh1_eq] at hsh1
-    have hsh2 := pochhammerReal_shift α n
-    have hp1 : pochhammerReal α n ≠ 0 := (pochhammerReal_pos (by linarith) n).ne'
-    have hp2 : pochhammerReal (α + 1) n ≠ 0 := (pochhammerReal_pos (by linarith) n).ne'
-    have hαn : α + (n : ℝ) ≠ 0 := by linarith
-    have hαn1 : α - 1 + (n : ℝ) ≠ 0 := by linarith
-    field_simp
-    linear_combination
-      pochhammerReal (α - 1) n * hsh2 - α * pochhammerReal (α + 1) n * hsh1
-  simp_rw [hterm]
-  have hs1 : Summable fun n : ℕ =>
-      pochhammerReal (α - 1) n / (pochhammerReal α n * (α + (n : ℝ))) := by
-    simpa using (part1 α 0 hα zero_lt_one).1
-  have hs2 : Summable fun n : ℕ => 1 / (α + (n : ℝ)) ^ 2 := by
-    have hzeta : Summable fun n : ℕ => (1 : ℝ) / ((n + 1 : ℕ) : ℝ) ^ 2 :=
-      (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr one_lt_two)
-    refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_) hzeta
-    refine one_div_le_one_div_of_le (by positivity) ?_
-    have hle : ((n + 1 : ℕ) : ℝ) ≤ α + (n : ℝ) := by push_cast; linarith
-    nlinarith
-  rw [(hs1.mul_left α).tsum_sub ((hs2.mul_left (α - 1)).mul_left α),
-    tsum_mul_left, tsum_mul_left, tsum_mul_left, tsum_telescoping_A0 hα]
+    field_simp [hd.ne']
+  rw [hvalue] at hbase
+  refine hbase.congr_fun fun n => ?_
+  have hn := Nat.cast_nonneg (α := ℝ) n
+  have hp : 0 < α + (n : ℝ) := by linarith
+  have hq : 0 < α - 1 + (n : ℝ) := by linarith
+  have hs₁ := poch_shift (α - 1) n
+  rw [show α - 1 + 1 = α by ring] at hs₁
+  have hs₂ := poch_shift α n
+  have hr : ratio (α - 1) (α + 1) n = (α * (α - 1)) / ((α - 1 + n) * (α + n)) := by
+    unfold ratio
+    apply (div_eq_div_iff (poch_pos (show 0 < α + 1 by linarith) n).ne'
+      (mul_pos hq hp).ne').2
+    calc
+      _ = (α + n) * ((α - 1 + n) * pochhammerReal (α - 1) n) := by ring
+      _ = (α + n) * ((α - 1) * pochhammerReal α n) := by rw [← hs₁]
+      _ = (α - 1) * ((α + n) * pochhammerReal α n) := by ring
+      _ = _ := by rw [← hs₂]; ring
+  rw [hr, Nat.cast_add, Nat.cast_one]
+  have heq : α - 1 + ((n : ℝ) + 1) = α + n := by ring
+  rw [heq]
+  field_simp [hp.ne', hq.ne']
   ring
 
-private lemma part4 :
-    (∫ x in Set.Ioo (0 : ℝ) 1,
-        x * (1 - x) * hypergeometric2F1 2 2 3 x) = 4 - Real.pi ^ 2 / 3 := by
-  have h3 := part3 2 (by norm_num)
-  have hcongr : (∫ x in Set.Ioo (0 : ℝ) 1,
-        x * (1 - x) * hypergeometric2F1 2 2 3 x) =
-      ∫ x in Set.Ioo (0 : ℝ) 1,
-        x ^ ((2 : ℝ) - 1) * (1 - x) * hypergeometric2F1 2 2 (2 + 1) x := by
-    refine setIntegral_congr_fun measurableSet_Ioo fun x _ => ?_
-    norm_num
-  rw [hcongr, h3]
-  have hzeta := hasSum_zeta_two
-  have hshift1 : HasSum (fun n : ℕ => (1 : ℝ) / ((n + 1 : ℕ) : ℝ) ^ 2) (Real.pi ^ 2 / 6) := by
-    have h0 := hzeta.tsum_eq
-    have hs := hzeta.summable
-    rw [hs.tsum_eq_zero_add] at h0
-    simp only [Nat.cast_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-      div_zero, zero_add] at h0
-    have hs1 : Summable (fun n : ℕ => (1 : ℝ) / ((n + 1 : ℕ) : ℝ) ^ 2) :=
-      (summable_nat_add_iff 1).mpr hs
-    rw [← h0]
-    exact hs1.hasSum
-  have hshift2 : (∑' n : ℕ, (1 : ℝ) / ((2 : ℝ) + (n : ℝ)) ^ 2) = Real.pi ^ 2 / 6 - 1 := by
-    have h1 := hshift1.tsum_eq
-    rw [hshift1.summable.tsum_eq_zero_add] at h1
-    have heq : (∑' n : ℕ, (1 : ℝ) / ((2 : ℝ) + (n : ℝ)) ^ 2) =
-        ∑' n : ℕ, (1 : ℝ) / (((n + 1 + 1 : ℕ) : ℝ) ^ 2) := by
-      congr 1
-      ext n
-      push_cast
-      ring
-    rw [heq]
-    simp only [zero_add, Nat.cast_one, one_pow, div_one] at h1
-    linarith
-  rw [hshift2]
-  ring
+lemma square_tail_two :
+    (∑' n : ℕ, 1 / ((2 : ℝ) + n) ^ 2) = Real.pi ^ 2 / 6 - 1 := by
+  have h := (hasSum_nat_add_iff' 2).mpr hasSum_zeta_two
+  norm_num [Finset.sum_range_succ] at h
+  exact (h.congr_fun fun n => by ring).tsum_eq
+
+
+noncomputable def integrand (α A x : ℝ) : ℝ :=
+  x ^ (α - 1) * (1 - x) ^ (-A) * hypergeometric2F1 (1 - A) (α - 1 - A) (α - A) x
+
+lemma integral_eq_series {α A : ℝ} (hα : 1 < α) (hA : A < 1) :
+    (∫ x in Ioo (0 : ℝ) 1, integrand α A x) =
+      ∑' n : ℕ, ratio (α - 1) (α - A) n / (α + n) := by
+  let μ := volume.restrict (Ioo (0 : ℝ) 1)
+  let r := ratio (α - 1) (α - A)
+  let F : ℕ → ℝ → ℝ := fun n x => r n * x ^ (α + (n : ℝ) - 1)
+  have hr := ratio_nonneg (show 0 < α - 1 by linarith) (show 0 < α - A by linarith)
+  have hpow (n : ℕ) : IntegrableOn (fun x : ℝ => x ^ (α + (n : ℝ) - 1)) (Ioo 0 1) := by
+    have hn := Nat.cast_nonneg (α := ℝ) n
+    have h : IntervalIntegrable (fun x : ℝ => x ^ (α + (n : ℝ) - 1)) volume 0 1 :=
+      intervalIntegral.intervalIntegrable_rpow' (by linarith)
+    exact ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).mp h).mono_set Ioo_subset_Ioc_self
+  have hF (n : ℕ) : Integrable (F n) μ := (hpow n).const_mul (r n)
+  have hFi (n : ℕ) : (∫ x, F n x ∂μ) = r n / (α + n) := by
+    have hn := Nat.cast_nonneg (α := ℝ) n
+    dsimp [F, μ]
+    rw [integral_const_mul, ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one,
+      integral_rpow (Or.inl (by linarith : -1 < α + (n : ℝ) - 1)), sub_add_cancel,
+      Real.one_rpow, Real.zero_rpow (by linarith : α + (n : ℝ) ≠ 0), sub_zero, div_eq_mul_inv, one_mul]
+    rw [div_eq_mul_inv]
+  have hnorm (n : ℕ) : (∫ x, ‖F n x‖ ∂μ) = r n / (α + n) := by
+    rw [← hFi n]
+    apply setIntegral_congr_fun measurableSet_Ioo
+    intro x hx
+    exact Real.norm_of_nonneg (mul_nonneg (hr n) (Real.rpow_nonneg hx.1.le _))
+  have hs : Summable (fun n : ℕ => ∫ x, ‖F n x‖ ∂μ) := by
+    simpa only [hnorm] using summable_ratio_div hα hA
+  calc
+    _ = ∫ x, ∑' n, F n x ∂μ := by
+      apply setIntegral_congr_fun measurableSet_Ioo
+      intro x hx
+      change integrand α A x = ∑' n, F n x
+      unfold integrand
+      rw [mul_assoc, OMA.P_mo_140006.Euler.pointwise_euler α A x hα hA hx, hypergeometric2F1, ← tsum_mul_left]
+      apply tsum_congr
+      intro n
+      dsimp [F, r, ratio]
+      have hfact : (n.factorial : ℝ) ≠ 0 := by positivity
+      rw [poch_one, show α + (n : ℝ) - 1 = (α - 1) + (n : ℝ) by ring,
+        Real.rpow_add hx.1, Real.rpow_natCast]
+      field_simp [hfact]
+    _ = ∑' n, ∫ x, F n x ∂μ := (integral_tsum_of_summable_integral_norm hF hs).symm
+    _ = _ := tsum_congr hFi
+
+lemma series_eq_three {α A : ℝ} (hα : 1 < α) :
+    (∑' n : ℕ, ratio (α - 1) (α - A) n / (α + n)) =
+      (1 / α) * hypergeometric3F2 1 (α - 1) α (α - A) (α + 1) 1 := by
+  have ha : 0 < α := by linarith
+  unfold hypergeometric3F2
+  rw [← tsum_mul_left]
+  apply tsum_congr
+  intro n
+  have hn := Nat.cast_nonneg (α := ℝ) n
+  have hpos : 0 < α + (n : ℝ) := by linarith
+  have hpf := poch_pos (show 0 < α + 1 by linarith) n
+  have hfact : (n.factorial : ℝ) ≠ 0 := by positivity
+  have h := poch_shift α n
+  have heq : pochhammerReal α n / pochhammerReal (α + 1) n = α / (α + n) := by
+    apply (div_eq_div_iff hpf.ne' hpos.ne').2
+    linarith only [h]
+  simp only [poch_one, one_pow, mul_one]
+  unfold ratio
+  rw [show (n.factorial : ℝ) * pochhammerReal (α - 1) n * pochhammerReal α n /
+      (pochhammerReal (α - A) n * pochhammerReal (α + 1) n * (n.factorial : ℝ)) =
+      (pochhammerReal (α - 1) n / pochhammerReal (α - A) n) *
+      (pochhammerReal α n / pochhammerReal (α + 1) n) by
+    field_simp [hfact]]
+  rw [heq]
+  field_simp [ha.ne', hpos.ne']
 
 end OMA.P_mo_140006
 
-theorem OMA.solution : type_of% @OMA.S_mo_140006.main :=
-  ⟨OMA.P_mo_140006.part1, OMA.P_mo_140006.part2, OMA.P_mo_140006.part3, OMA.P_mo_140006.part4⟩
+open OMA.P_mo_140006
+
+theorem OMA.solution : type_of% @OMA.S_mo_140006.main := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro α A hα hA
+    have h := integral_eq_series hα hA
+    refine ⟨?_, ?_, h.trans (series_eq_three hα)⟩
+    · simpa [ratio, div_div] using summable_ratio_div hα hA
+    · simpa [ratio, div_div, integrand] using h
+  · intro α hα
+    have h := (integral_eq_series hα (by norm_num : (0 : ℝ) < 1)).trans
+      (by simpa using (hasSum_at_zero hα).tsum_eq)
+    simpa [integrand, Real.rpow_zero] using h
+  · intro α hα
+    have h := (integral_eq_series hα (by norm_num : (-1 : ℝ) < 1)).trans
+      (by simpa using (hasSum_at_neg_one hα).tsum_eq)
+    have hb : α - 1 - (-1) = α := by ring
+    norm_num [integrand, hb, sub_neg_eq_add, Real.rpow_one] at h
+    simpa only [one_div] using h
+  · have h := (integral_eq_series (by norm_num : (1 : ℝ) < 2)
+      (by norm_num : (-1 : ℝ) < 1)).trans
+      (by simpa using (hasSum_at_neg_one (by norm_num : (1 : ℝ) < 2)).tsum_eq)
+    have htail := square_tail_two
+    simp only [one_div] at htail
+    rw [htail] at h
+    convert h using 1
+    · norm_num [integrand, Real.rpow_one]
+    · ring

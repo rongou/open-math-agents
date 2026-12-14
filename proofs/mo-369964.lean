@@ -20,46 +20,50 @@ open scoped Topology NNReal Nat Real
 
 private def M (N : ℕ) : ℕ := N + 1
 
+private def I (N : ℕ) : Finset ℕ := Finset.range (2 * M N + 1)
+
 private noncomputable def c (k : ℕ) : ℝ := (-1 : ℝ) ^ k / (k ! : ℝ)
 
-private noncomputable def polyEven (n : ℕ) (z : ℝ) : ℝ :=
+private noncomputable def pe (n : ℕ) (z : ℝ) : ℝ :=
   ∑ k ∈ Finset.range (n + 1), c k * z ^ k
 
-private noncomputable def Z (m : ℕ) : ℝ := polyEven (2 * m) 1
+private noncomputable def pv (N : ℕ) (lam : ℂ) : ℂ := ∑ k ∈ I N, (c k : ℂ) * (Complex.exp lam) ^ k
 
-private noncomputable def muShift (m : ℕ) : ℝ :=
+private noncomputable def Z (m : ℕ) : ℝ := pe (2 * m) 1
+
+private noncomputable def ms (m : ℕ) : ℝ :=
   -(∑ k ∈ Finset.range (2 * m + 1), c k * (k : ℝ)) / Z m
 
-private noncomputable def aSeq (N : ℕ) : ℝ :=
+private noncomputable def as (N : ℕ) : ℝ :=
   2 * ((M N : ℝ) + 1) * Real.exp (4 * (M N : ℝ))
 
-private noncomputable def vSeq (N : ℕ) : ℝ≥0 :=
-  ⟨(aSeq N) ^ 2, sq_nonneg (aSeq N)⟩
+private noncomputable def vs (N : ℕ) : ℝ≥0 :=
+  ⟨(as N) ^ 2, sq_nonneg (as N)⟩
 
-private lemma aSeq_pos (N : ℕ) : 0 < aSeq N := by
-  unfold aSeq
+private lemma asp (N : ℕ) : 0 < as N := by
+  unfold as
   positivity
 
-private lemma vSeq_ne_zero (N : ℕ) : vSeq N ≠ 0 := by
+private lemma vsn (N : ℕ) : vs N ≠ 0 := by
   intro h
-  have h1 : (vSeq N : ℝ) = 0 := congrArg NNReal.toReal h
-  have h2 : 0 < (vSeq N : ℝ) := by
-    change 0 < (aSeq N) ^ 2
-    exact sq_pos_of_pos (aSeq_pos N)
+  have h1 : (vs N : ℝ) = 0 := congrArg NNReal.toReal h
+  have h2 : 0 < (vs N : ℝ) := by
+    change 0 < (as N) ^ 2
+    exact sq_pos_of_pos (asp N)
   linarith
 
-private lemma hasDerivAt_polyEven (m : ℕ) (z : ℝ) :
-    HasDerivAt (fun t => Real.exp t * polyEven (2 * m) t)
+private lemma hdp (m : ℕ) (z : ℝ) :
+    HasDerivAt (fun t => Real.exp t * pe (2 * m) t)
       (Real.exp z * (z ^ (2 * m) / ((2 * m)! : ℝ))) z := by
-  have hpoly : HasDerivAt (polyEven (2 * m))
+  have hpoly : HasDerivAt (pe (2 * m))
       (∑ k ∈ Finset.range (2 * m + 1), c k * ((k : ℝ) * z ^ (k - 1))) z := by
-    unfold polyEven
+    unfold pe
     simpa using HasDerivAt.fun_sum (u := Finset.range (2 * m + 1)) fun k _ =>
       (hasDerivAt_pow k z).const_mul (c k)
   have hmul := (Real.hasDerivAt_exp z).mul hpoly
   refine hmul.congr_deriv ?_
   have hderiv_eq : (∑ k ∈ Finset.range (2 * m + 1), c k * ((k : ℝ) * z ^ (k - 1))) +
-      polyEven (2 * m) z = z ^ (2 * m) / ((2 * m)! : ℝ) := by
+      pe (2 * m) z = z ^ (2 * m) / ((2 * m)! : ℝ) := by
     have hshift : ∑ k ∈ Finset.range (2 * m + 1), c k * ((k : ℝ) * z ^ (k - 1)) =
         ∑ k ∈ Finset.range (2 * m), -(c k * z ^ k) := by
       rw [Finset.sum_range_succ']
@@ -69,7 +73,7 @@ private lemma hasDerivAt_polyEven (m : ℕ) (z : ℝ) :
       simp only [Nat.add_sub_cancel, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add,
         Nat.cast_one, pow_succ]
       field_simp
-    rw [hshift, polyEven, Finset.sum_range_succ (f := fun k => c k * z ^ k) (2 * m)]
+    rw [hshift, pe, Finset.sum_range_succ (f := fun k => c k * z ^ k) (2 * m)]
     have hcancel : (∑ k ∈ Finset.range (2 * m), -(c k * z ^ k)) +
         ∑ k ∈ Finset.range (2 * m), c k * z ^ k = 0 := by
       rw [← Finset.sum_add_distrib]
@@ -78,15 +82,15 @@ private lemma hasDerivAt_polyEven (m : ℕ) (z : ℝ) :
     unfold c
     simp [pow_mul, div_eq_inv_mul]
   calc
-    Real.exp z * polyEven (2 * m) z +
+    Real.exp z * pe (2 * m) z +
         Real.exp z * ∑ k ∈ Finset.range (2 * m + 1), c k * ((k : ℝ) * z ^ (k - 1))
       = Real.exp z * ((∑ k ∈ Finset.range (2 * m + 1), c k * ((k : ℝ) * z ^ (k - 1))) +
-          polyEven (2 * m) z) := by ring
+          pe (2 * m) z) := by ring
     _ = Real.exp z * (z ^ (2 * m) / ((2 * m)! : ℝ)) := by rw [hderiv_eq]
 
-private lemma exp_neg_le_polyEven (m : ℕ) {z : ℝ} (hz : 0 ≤ z) :
-    Real.exp (-z) ≤ polyEven (2 * m) z := by
-  let h : ℝ → ℝ := fun t => Real.exp t * polyEven (2 * m) t
+private lemma epl (m : ℕ) {z : ℝ} (hz : 0 ≤ z) :
+    Real.exp (-z) ≤ pe (2 * m) z := by
+  let h : ℝ → ℝ := fun t => Real.exp t * pe (2 * m) t
   have hmono : MonotoneOn h (Set.Ici 0) := by
     refine monotoneOn_of_deriv_nonneg (convex_Ici 0) ?_ ?_ ?_
     · exact (Real.continuous_exp.mul (continuous_finsetSum _ fun k _ =>
@@ -95,39 +99,39 @@ private lemma exp_neg_le_polyEven (m : ℕ) {z : ℝ} (hz : 0 ≤ z) :
         (differentiable_pow k).const_mul (c k))).differentiableOn
     · intro x hx
       rw [interior_Ici] at hx
-      rw [(hasDerivAt_polyEven m x).deriv]
+      rw [(hdp m x).deriv]
       have hx0 : 0 ≤ x := le_of_lt hx
       positivity
   have h0 : h 0 ≤ h z := hmono (Set.mem_Ici.mpr le_rfl) (Set.mem_Ici.mpr hz) hz
   have h0val : h 0 = 1 := by
-    simp only [h, Real.exp_zero, one_mul, polyEven]
+    simp only [h, Real.exp_zero, one_mul, pe]
     rw [Finset.sum_range_succ']
     simp [c]
   rw [h0val] at h0
-  have he : 1 * Real.exp (-z) ≤ (Real.exp z * polyEven (2 * m) z) * Real.exp (-z) :=
+  have he : 1 * Real.exp (-z) ≤ (Real.exp z * pe (2 * m) z) * Real.exp (-z) :=
     mul_le_mul_of_nonneg_right h0 (Real.exp_pos (-z)).le
   calc Real.exp (-z) = 1 * Real.exp (-z) := (one_mul _).symm
-    _ ≤ (Real.exp z * polyEven (2 * m) z) * Real.exp (-z) := he
-    _ = (Real.exp z * Real.exp (-z)) * polyEven (2 * m) z := by ring
-    _ = polyEven (2 * m) z := by simp [← Real.exp_add]
+    _ ≤ (Real.exp z * pe (2 * m) z) * Real.exp (-z) := he
+    _ = (Real.exp z * Real.exp (-z)) * pe (2 * m) z := by ring
+    _ = pe (2 * m) z := by simp [← Real.exp_add]
 
-private lemma Z_pos (m : ℕ) : 0 < Z m := by
-  have h := exp_neg_le_polyEven m (z := 1) zero_le_one
+private lemma Zp (m : ℕ) : 0 < Z m := by
+  have h := epl m (z := 1) zero_le_one
   exact lt_of_lt_of_le (Real.exp_pos (-1)) h
 
-private noncomputable def pDens (N : ℕ) (x : ℝ) : ℝ :=
-  (Z (M N))⁻¹ * ∑ k ∈ Finset.range (2 * M N + 1),
-    c k * gaussianPDFReal (muShift (M N) + (k : ℝ)) (vSeq N) x
+private noncomputable def pd (N : ℕ) (x : ℝ) : ℝ :=
+  (Z (M N))⁻¹ * ∑ k ∈ I N,
+    c k * gaussianPDFReal (ms (M N) + (k : ℝ)) (vs N) x
 
-private lemma Q_nonneg (N : ℕ) {z : ℝ} (hz : 0 < z) :
+private lemma Qn (N : ℕ) {z : ℝ} (hz : 0 < z) :
     0 ≤ ∑ k ∈ Finset.range (2 * M N + 1),
-      c k * Real.exp (-((k : ℝ) ^ 2) / (2 * (vSeq N : ℝ))) * z ^ k := by
+      c k * Real.exp (-((k : ℝ) ^ 2) / (2 * (vs N : ℝ))) * z ^ k := by
   let m := M N
-  let w : ℝ := (vSeq N : ℝ)
+  let w : ℝ := (vs N : ℝ)
   have hm1 : 1 ≤ m := Nat.succ_le_succ (Nat.zero_le N)
   have hw_eq : w = 4 * ((m : ℝ) + 1) ^ 2 * Real.exp (8 * (m : ℝ)) := by
-    change (aSeq N) ^ 2 = 4 * ((M N : ℝ) + 1) ^ 2 * Real.exp (8 * (M N : ℝ))
-    unfold aSeq
+    change (as N) ^ 2 = 4 * ((M N : ℝ) + 1) ^ 2 * Real.exp (8 * (M N : ℝ))
+    unfold as
     rw [mul_pow, mul_pow, ← Real.exp_nat_mul]
     ring_nf
   have hw_pos : 0 < w := by
@@ -225,17 +229,17 @@ private lemma Q_nonneg (N : ℕ) {z : ℝ} (hz : 0 < z) :
       positivity
     linarith [Finset.sum_nonneg hpair]
   · push Not at hbig
-    have hpoly : Real.exp (-4 * (m : ℝ)) ≤ polyEven (2 * m) z := by
-      have h1 := exp_neg_le_polyEven m hz.le
+    have hpoly : Real.exp (-4 * (m : ℝ)) ≤ pe (2 * m) z := by
+      have h1 := epl m hz.le
       have h2 : Real.exp (-4 * (m : ℝ)) ≤ Real.exp (-z) := by
         apply Real.exp_le_exp.mpr
         linarith
       exact h2.trans h1
     have hdiff :
         |∑ k ∈ Finset.range (2 * m + 1), c k * Real.exp (-((k : ℝ) ^ 2) / (2 * w)) * z ^ k -
-            polyEven (2 * m) z| ≤
+            pe (2 * m) z| ≤
           (2 * (m : ℝ) ^ 2 / w) * Real.exp (4 * (m : ℝ)) := by
-      unfold polyEven
+      unfold pe
       rw [← Finset.sum_sub_distrib]
       have htri := Finset.abs_sum_le_sum_abs
         (fun k => c k * Real.exp (-((k : ℝ) ^ 2) / (2 * w)) * z ^ k - c k * z ^ k)
@@ -311,18 +315,18 @@ private lemma Q_nonneg (N : ℕ) {z : ℝ} (hz : 0 < z) :
     have hexp_pos : 0 < Real.exp (-4 * (M N : ℝ)) := Real.exp_pos _
     linarith
 
-private lemma pDens_nonneg (N : ℕ) (x : ℝ) : 0 ≤ pDens N x := by
-  unfold pDens
-  refine mul_nonneg (inv_nonneg.mpr (Z_pos (M N)).le) ?_
-  let μ := muShift (M N)
-  let w : ℝ := (vSeq N : ℝ)
+private lemma pdn (N : ℕ) (x : ℝ) : 0 ≤ pd N x := by
+  unfold pd
+  refine mul_nonneg (inv_nonneg.mpr (Zp (M N)).le) ?_
+  let μ := ms (M N)
+  let w : ℝ := (vs N : ℝ)
   have hw_pos : 0 < w := by
-    change 0 < (aSeq N) ^ 2
-    exact sq_pos_of_pos (aSeq_pos N)
+    change 0 < (as N) ^ 2
+    exact sq_pos_of_pos (asp N)
   have hfactor :
-      ∑ k ∈ Finset.range (2 * M N + 1), c k * gaussianPDFReal (μ + (k : ℝ)) (vSeq N) x =
+      ∑ k ∈ I N, c k * gaussianPDFReal (μ + (k : ℝ)) (vs N) x =
         ((√(2 * π * w))⁻¹ * Real.exp (-(x - μ) ^ 2 / (2 * w))) *
-          ∑ k ∈ Finset.range (2 * M N + 1),
+          ∑ k ∈ I N,
             c k * Real.exp (-((k : ℝ) ^ 2) / (2 * w)) * (Real.exp ((x - μ) / w)) ^ k := by
     rw [Finset.mul_sum]
     refine Finset.sum_congr rfl fun k _ => ?_
@@ -339,172 +343,166 @@ private lemma pDens_nonneg (N : ℕ) (x : ℝ) : 0 ≤ pDens N x := by
     rw [hexp_eq, Real.exp_add, Real.exp_add]
     ring
   rw [hfactor]
-  refine mul_nonneg (by positivity) (Q_nonneg N (Real.exp_pos _))
+  refine mul_nonneg (by positivity) (Qn N (Real.exp_pos _))
 
-private lemma measurable_pDens (N : ℕ) : Measurable (pDens N) := by
-  unfold pDens
+private lemma mpd (N : ℕ) : Measurable (pd N) := by
+  unfold pd
   refine Measurable.const_mul ?_ _
   exact Finset.measurable_sum _ fun k _ =>
     (measurable_gaussianPDFReal _ _).const_mul _
 
-private lemma integrable_pDens (N : ℕ) : Integrable (pDens N) volume := by
-  unfold pDens
+private lemma ipd (N : ℕ) : Integrable (pd N) volume := by
+  unfold pd
   refine Integrable.const_mul ?_ _
   exact integrable_finsetSum _ fun k _ =>
     (integrable_gaussianPDFReal _ _).const_mul _
 
-private lemma integral_gaussianPDFReal_eq_one (μ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
+private lemma igau (μ : ℝ) {v : ℝ≥0} (hv : v ≠ 0) :
     ∫ x, gaussianPDFReal μ v x = 1 := by
   have h := integral_gaussianReal_eq_integral_smul (μ := μ) (v := v) hv (f := fun _ => (1 : ℝ))
   simp only [smul_eq_mul, mul_one, integral_const] at h
   rw [← h, measureReal_def]
   simp
 
-private lemma integral_pDens_eq_one (N : ℕ) : ∫ x, pDens N x = 1 := by
-  unfold pDens
+private lemma ipd1 (N : ℕ) : ∫ x, pd N x = 1 := by
+  unfold pd
   rw [integral_const_mul, integral_finsetSum]
-  · simp_rw [integral_const_mul, integral_gaussianPDFReal_eq_one _ (vSeq_ne_zero N), mul_one]
-    have hZdef : ∑ k ∈ Finset.range (2 * M N + 1), c k = Z (M N) := by
-      simp [Z, polyEven]
+  · simp_rw [integral_const_mul, igau _ (vsn N), mul_one]
+    have hZdef : ∑ k ∈ I N, c k = Z (M N) := by
+      simp [Z, pe, I]
     rw [hZdef]
-    exact inv_mul_cancel₀ (Z_pos (M N)).ne'
+    exact inv_mul_cancel₀ (Zp (M N)).ne'
   · intro k _
     exact (integrable_gaussianPDFReal _ _).const_mul _
 
 private noncomputable def μY (N : ℕ) : Measure ℝ :=
-  volume.withDensity (fun x => ENNReal.ofReal (pDens N x))
+  volume.withDensity (fun x => ENNReal.ofReal (pd N x))
 
-private lemma isProbabilityMeasure_μY (N : ℕ) : IsProbabilityMeasure (μY N) := by
+private lemma ispm (N : ℕ) : IsProbabilityMeasure (μY N) := by
   constructor
   unfold μY
   rw [withDensity_apply _ MeasurableSet.univ, setLIntegral_univ]
-  rw [← ofReal_integral_eq_lintegral_ofReal (integrable_pDens N)
-    (ae_of_all _ (pDens_nonneg N))]
-  rw [integral_pDens_eq_one N, ENNReal.ofReal_one]
+  rw [← ofReal_integral_eq_lintegral_ofReal (ipd N)
+    (ae_of_all _ (pdn N))]
+  rw [ipd1 N, ENNReal.ofReal_one]
 
-private lemma integrable_μY_of_forall {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (N : ℕ) {g : ℝ → E}
-    (hg : ∀ k ∈ Finset.range (2 * M N + 1),
-      Integrable g (gaussianReal (muShift (M N) + (k : ℝ)) (vSeq N))) :
-    Integrable g (μY N) := by
-  unfold μY
-  rw [integrable_withDensity_iff_integrable_smul' (measurable_pDens N).ennreal_ofReal
-    (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
-  have hfun : (fun x => (ENNReal.ofReal (pDens N x)).toReal • g x) =
-      fun x => (Z (M N))⁻¹ • ∑ k ∈ Finset.range (2 * M N + 1),
-        c k • (gaussianPDFReal (muShift (M N) + (k : ℝ)) (vSeq N) x • g x) := by
-    ext x
-    rw [ENNReal.toReal_ofReal (pDens_nonneg N x)]
-    unfold pDens
-    rw [mul_smul, Finset.sum_smul]
-    congr 1
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [mul_smul]
-  rw [hfun]
-  refine Integrable.smul _ (integrable_finsetSum _ fun k hk => ?_)
-  refine Integrable.smul _ ?_
-  have hgk := hg k hk
-  rw [gaussianReal_of_var_ne_zero _ (vSeq_ne_zero N)] at hgk
-  have hgpdf : Measurable (fun x => ENNReal.ofReal (gaussianPDFReal (muShift (M N) + (k : ℝ)) (vSeq N) x)) :=
+private lemma integrable_withDensity_gaussian {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (N k : ℕ) {g : ℝ → E}
+    (hgk : Integrable g (gaussianReal (ms (M N) + (k : ℝ)) (vs N))) :
+    Integrable (fun x => gaussianPDFReal (ms (M N) + (k : ℝ)) (vs N) x • g x) volume := by
+  rw [gaussianReal_of_var_ne_zero _ (vsn N)] at hgk
+  have hgpdf : Measurable (fun x => ENNReal.ofReal (gaussianPDFReal (ms (M N) + (k : ℝ)) (vs N) x)) :=
     (measurable_gaussianPDFReal _ _).ennreal_ofReal
   have hgk' : Integrable g (volume.withDensity
-      (fun x => ENNReal.ofReal (gaussianPDFReal (muShift (M N) + (k : ℝ)) (vSeq N) x))) := hgk
+      (fun x => ENNReal.ofReal (gaussianPDFReal (ms (M N) + (k : ℝ)) (vs N) x))) := hgk
   rw [integrable_withDensity_iff_integrable_smul' hgpdf
     (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)] at hgk'
   simpa [ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _)] using hgk'
 
-private lemma integral_μY_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+private lemma pd_smul_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (N : ℕ) (g : ℝ → E) :
+    (fun x => (ENNReal.ofReal (pd N x)).toReal • g x) =
+      fun x => (Z (M N))⁻¹ • ∑ k ∈ I N,
+        c k • (gaussianPDFReal (ms (M N) + (k : ℝ)) (vs N) x • g x) := by
+  ext x
+  rw [ENNReal.toReal_ofReal (pdn N x)]
+  unfold pd
+  rw [mul_smul, Finset.sum_smul]
+  congr 1
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [mul_smul]
+
+private lemma iμf {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (N : ℕ) {g : ℝ → E}
-    (hg : ∀ k ∈ Finset.range (2 * M N + 1),
-      Integrable g (gaussianReal (muShift (M N) + (k : ℝ)) (vSeq N))) :
-    ∫ x, g x ∂(μY N) = (Z (M N))⁻¹ • ∑ k ∈ Finset.range (2 * M N + 1),
-      c k • ∫ x, g x ∂(gaussianReal (muShift (M N) + (k : ℝ)) (vSeq N)) := by
+    (hg : ∀ k ∈ I N,
+      Integrable g (gaussianReal (ms (M N) + (k : ℝ)) (vs N))) :
+    Integrable g (μY N) := by
   unfold μY
-  rw [integral_withDensity_eq_integral_toReal_smul (measurable_pDens N).ennreal_ofReal
+  rw [integrable_withDensity_iff_integrable_smul' (mpd N).ennreal_ofReal
     (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
-  have hfun : (fun x => (ENNReal.ofReal (pDens N x)).toReal • g x) =
-      fun x => (Z (M N))⁻¹ • ∑ k ∈ Finset.range (2 * M N + 1),
-        c k • (gaussianPDFReal (muShift (M N) + (k : ℝ)) (vSeq N) x • g x) := by
-    ext x
-    rw [ENNReal.toReal_ofReal (pDens_nonneg N x)]
-    unfold pDens
-    rw [mul_smul, Finset.sum_smul]
-    congr 1
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [mul_smul]
+  have hfun := pd_smul_eq N g
+  rw [hfun]
+  refine Integrable.smul _ (integrable_finsetSum _ fun k hk => ?_)
+  refine Integrable.smul _ ?_
+  exact integrable_withDensity_gaussian N k (hg k hk)
+
+private lemma iμe {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (N : ℕ) {g : ℝ → E}
+    (hg : ∀ k ∈ I N,
+      Integrable g (gaussianReal (ms (M N) + (k : ℝ)) (vs N))) :
+    ∫ x, g x ∂(μY N) = (Z (M N))⁻¹ • ∑ k ∈ I N,
+      c k • ∫ x, g x ∂(gaussianReal (ms (M N) + (k : ℝ)) (vs N)) := by
+  unfold μY
+  rw [integral_withDensity_eq_integral_toReal_smul (mpd N).ennreal_ofReal
+    (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
+  have hfun := pd_smul_eq N g
   rw [hfun, integral_smul, integral_finsetSum]
   · congr 1
     refine Finset.sum_congr rfl fun k hk => ?_
-    rw [integral_smul, ← integral_gaussianReal_eq_integral_smul (vSeq_ne_zero N)]
+    rw [integral_smul, ← integral_gaussianReal_eq_integral_smul (vsn N)]
   · intro k hk
-    have hgk := hg k hk
-    rw [gaussianReal_of_var_ne_zero _ (vSeq_ne_zero N)] at hgk
-    have hgpdf : Measurable (fun x => ENNReal.ofReal (gaussianPDFReal (muShift (M N) + (k : ℝ)) (vSeq N) x)) :=
-      (measurable_gaussianPDFReal _ _).ennreal_ofReal
-    have hgk' : Integrable g (volume.withDensity
-        (fun x => ENNReal.ofReal (gaussianPDFReal (muShift (M N) + (k : ℝ)) (vSeq N) x))) := hgk
-    rw [integrable_withDensity_iff_integrable_smul' hgpdf
-      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)] at hgk'
     refine Integrable.smul _ ?_
-    simpa [ENNReal.toReal_ofReal (gaussianPDFReal_nonneg _ _ _)] using hgk'
+    exact integrable_withDensity_gaussian N k (hg k hk)
 
-private lemma integral_id_μY (N : ℕ) :
+private lemma iid (N : ℕ) :
     Integrable id (μY N) ∧ ∫ x, x ∂(μY N) = 0 := by
-  have hg : ∀ k ∈ Finset.range (2 * M N + 1),
-      Integrable (id : ℝ → ℝ) (gaussianReal (muShift (M N) + (k : ℝ)) (vSeq N)) :=
+  have hg : ∀ k ∈ I N,
+      Integrable (id : ℝ → ℝ) (gaussianReal (ms (M N) + (k : ℝ)) (vs N)) :=
     fun k _ => (memLp_id_gaussianReal 1).integrable le_rfl
-  refine ⟨integrable_μY_of_forall N hg, ?_⟩
+  refine ⟨iμf N hg, ?_⟩
   change ∫ x, id x ∂(μY N) = 0
-  rw [integral_μY_eq N hg]
+  rw [iμe N hg]
   simp only [id_eq, smul_eq_mul, integral_id_gaussianReal, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul]
-  have hZdef : ∑ k ∈ Finset.range (2 * M N + 1), c k = Z (M N) := by
-    simp [Z, polyEven]
+  have hZdef : ∑ k ∈ I N, c k = Z (M N) := by
+    simp [Z, pe, I]
   rw [hZdef]
-  unfold muShift
-  have hZ : Z (M N) ≠ 0 := (Z_pos (M N)).ne'
+  unfold ms
+  simp only [I]
+  have hZ : Z (M N) ≠ 0 := (Zp (M N)).ne'
   field_simp
   ring
 
-private lemma integrable_cexp_gaussianReal (μ : ℝ) (v : ℝ≥0) (z : ℂ) :
+private lemma icg (μ : ℝ) (v : ℝ≥0) (z : ℂ) :
     Integrable (fun x : ℝ => Complex.exp (z * (x : ℂ))) (gaussianReal μ v) := by
   rw [← integrable_norm_iff (by fun_prop)]
   simpa [Complex.norm_exp] using integrable_exp_mul_gaussianReal (μ := μ) (v := v) z.re
 
-private lemma integral_cexp_μY (N : ℕ) (lam : ℂ) :
+private lemma icμ (N : ℕ) (lam : ℂ) :
     Integrable (fun x : ℝ => Complex.exp (lam * (x : ℂ))) (μY N) ∧
       ∫ x, Complex.exp (lam * (x : ℂ)) ∂(μY N) =
         ((Z (M N) : ℂ)⁻¹) *
-          Complex.exp ((vSeq N : ℂ) * lam ^ 2 / 2 + (muShift (M N) : ℂ) * lam) *
-          ∑ k ∈ Finset.range (2 * M N + 1), (c k : ℂ) * (Complex.exp lam) ^ k := by
-  have hg : ∀ k ∈ Finset.range (2 * M N + 1),
+          Complex.exp ((vs N : ℂ) * lam ^ 2 / 2 + (ms (M N) : ℂ) * lam) *
+          pv N lam := by
+  have hg : ∀ k ∈ I N,
       Integrable (fun x : ℝ => Complex.exp (lam * (x : ℂ)))
-        (gaussianReal (muShift (M N) + (k : ℝ)) (vSeq N)) :=
-    fun k _ => integrable_cexp_gaussianReal _ _ lam
-  refine ⟨integrable_μY_of_forall N hg, ?_⟩
-  rw [integral_μY_eq N hg]
-  have hterm : ∀ k ∈ Finset.range (2 * M N + 1),
-      c k • ∫ x, Complex.exp (lam * (x : ℂ)) ∂(gaussianReal (muShift (M N) + (k : ℝ)) (vSeq N)) =
+        (gaussianReal (ms (M N) + (k : ℝ)) (vs N)) :=
+    fun k _ => icg _ _ lam
+  refine ⟨iμf N hg, ?_⟩
+  rw [iμe N hg]
+  have hterm : ∀ k ∈ I N,
+      c k • ∫ x, Complex.exp (lam * (x : ℂ)) ∂(gaussianReal (ms (M N) + (k : ℝ)) (vs N)) =
         ((c k : ℂ) * (Complex.exp lam) ^ k) *
-          Complex.exp ((vSeq N : ℂ) * lam ^ 2 / 2 + (muShift (M N) : ℂ) * lam) := by
+          Complex.exp ((vs N : ℂ) * lam ^ 2 / 2 + (ms (M N) : ℂ) * lam) := by
     intro k _
-    have hcm := complexMGF_id_gaussianReal (μ := muShift (M N) + (k : ℝ)) (v := vSeq N) lam
-    change c k • complexMGF id (gaussianReal (muShift (M N) + (k : ℝ)) (vSeq N)) lam = _
+    have hcm := complexMGF_id_gaussianReal (μ := ms (M N) + (k : ℝ)) (v := vs N) lam
+    change c k • complexMGF id (gaussianReal (ms (M N) + (k : ℝ)) (vs N)) lam = _
     rw [hcm, Complex.real_smul, ← Complex.exp_nat_mul]
-    have hexp : lam * ((muShift (M N) + (k : ℝ) : ℝ) : ℂ) + (vSeq N : ℂ) * lam ^ 2 / 2 =
-        ((vSeq N : ℂ) * lam ^ 2 / 2 + (muShift (M N) : ℂ) * lam) + (k : ℂ) * lam := by
+    have hexp : lam * ((ms (M N) + (k : ℝ) : ℝ) : ℂ) + (vs N : ℂ) * lam ^ 2 / 2 =
+        ((vs N : ℂ) * lam ^ 2 / 2 + (ms (M N) : ℂ) * lam) + (k : ℂ) * lam := by
       push_cast
       ring
     rw [hexp, Complex.exp_add]
     ring
   rw [Finset.sum_congr rfl hterm, ← Finset.sum_mul, Complex.real_smul, Complex.ofReal_inv]
+  unfold pv
   ring
 
-private lemma tsum_one_div_fact : ∑' k : ℕ, (1 : ℝ) / (k ! : ℝ) = Real.exp 1 := by
+private lemma ts1 : ∑' k : ℕ, (1 : ℝ) / (k ! : ℝ) = Real.exp 1 := by
   have h := congrFun (NormedSpace.exp_eq_tsum (𝕂 := ℝ) (𝔸 := ℝ)) (1 : ℝ)
   rw [← Real.exp_eq_exp_ℝ] at h
   simpa [one_div] using h.symm
 
-private lemma tsum_nat_div_fact : ∑' k : ℕ, (k : ℝ) / (k ! : ℝ) = Real.exp 1 := by
+private lemma tsn : ∑' k : ℕ, (k : ℝ) / (k ! : ℝ) = Real.exp 1 := by
   have hs : Summable (fun k : ℕ => (k : ℝ) / (k ! : ℝ)) := by
     have hdom : ∀ k : ℕ, ‖(k : ℝ) / (k ! : ℝ)‖ ≤ (2 : ℝ) ^ k / (k ! : ℝ) := by
       intro k
@@ -524,9 +522,9 @@ private lemma tsum_nat_div_fact : ∑' k : ℕ, (k : ℝ) / (k ! : ℝ) = Real.e
     ext k
     rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
     field_simp
-  rw [hshift, tsum_one_div_fact]
+  rw [hshift, ts1]
 
-private lemma tsum_sq_div_fact : ∑' k : ℕ, ((k : ℝ) ^ 2) / (k ! : ℝ) = 2 * Real.exp 1 := by
+private lemma tq : ∑' k : ℕ, ((k : ℝ) ^ 2) / (k ! : ℝ) = 2 * Real.exp 1 := by
   have hs : Summable (fun k : ℕ => ((k : ℝ) ^ 2) / (k ! : ℝ)) := by
     have hdom : ∀ k : ℕ, ‖((k : ℝ) ^ 2) / (k ! : ℝ)‖ ≤ (3 : ℝ) ^ k / (k ! : ℝ) := by
       intro k
@@ -552,7 +550,7 @@ private lemma tsum_sq_div_fact : ∑' k : ℕ, ((k : ℝ) ^ 2) / (k ! : ℝ) = 2
     rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
     field_simp
   rw [hshift, Summable.tsum_add]
-  · rw [tsum_nat_div_fact, tsum_one_div_fact]
+  · rw [tsn, ts1]
     ring
   · have hdom : ∀ k : ℕ, ‖(k : ℝ) / (k ! : ℝ)‖ ≤ (2 : ℝ) ^ k / (k ! : ℝ) := by
       intro k
@@ -567,7 +565,7 @@ private lemma tsum_sq_div_fact : ∑' k : ℕ, ((k : ℝ) ^ 2) / (k ! : ℝ) = 2
     exact Summable.of_norm_bounded (Real.summable_pow_div_factorial 2) hdom
   · simpa using Real.summable_pow_div_factorial 1
 
-private lemma poisson_moments :
+private lemma pmm :
     Integrable (fun m : ℕ => (m : ℝ) - 1) (poissonMeasure 1) ∧
     ∫ m : ℕ, ((m : ℝ) - 1) ∂(poissonMeasure 1) = 0 ∧
     Integrable (fun m : ℕ => ((m : ℝ) - 1) ^ 2) (poissonMeasure 1) ∧
@@ -628,7 +626,7 @@ private lemma poisson_moments :
       ext m
       simp only [NNReal.coe_one, one_pow, mul_one, smul_eq_mul]
       ring
-    rw [hcoef, tsum_mul_left, tsum_nat_div_fact, ← Real.exp_add]
+    rw [hcoef, tsum_mul_left, tsn, ← Real.exp_add]
     simp
   have hex2 : ∫ m : ℕ, (m : ℝ) ^ 2 ∂(poissonMeasure 1) = 2 := by
     rw [integral_poissonMeasure' hint2]
@@ -638,7 +636,7 @@ private lemma poisson_moments :
       ext m
       simp only [NNReal.coe_one, one_pow, mul_one, smul_eq_mul]
       ring
-    rw [hcoef, tsum_mul_left, tsum_sq_div_fact, mul_left_comm, ← Real.exp_add]
+    rw [hcoef, tsum_mul_left, tq, mul_left_comm, ← Real.exp_add]
     simp
   have hc1 : ∫ _ : ℕ, (1 : ℝ) ∂(poissonMeasure 1) = 1 := by simp
   refine ⟨hint_sub, ?_, hint_sq, ?_⟩
@@ -652,7 +650,7 @@ private lemma poisson_moments :
       hex2, hex1, hc1]
     norm_num
 
-private lemma poisson_cexp (lam : ℂ) :
+private lemma pcx (lam : ℂ) :
     Integrable (fun m : ℕ => Complex.exp (lam * (((m : ℝ) - 1) : ℂ))) (poissonMeasure 1) ∧
       ∫ m : ℕ, Complex.exp (lam * (((m : ℝ) - 1) : ℂ)) ∂(poissonMeasure 1) =
         Complex.exp (Complex.exp lam - 1 - lam) := by
@@ -700,9 +698,9 @@ private lemma poisson_cexp (lam : ℂ) :
   congr 1
   ring
 
-private lemma infinitePi_map_eval (N : ℕ) :
+private lemma ime (N : ℕ) :
     (Measure.infinitePi μY).map (fun y : ℕ → ℝ => y N) = μY N := by
-  have : ∀ i, IsProbabilityMeasure (μY i) := isProbabilityMeasure_μY
+  have : ∀ i, IsProbabilityMeasure (μY i) := ispm
   ext s hs
   rw [Measure.map_apply (measurable_pi_apply N) hs]
   have hpre : (fun y : ℕ → ℝ => y N) ⁻¹' s = Set.pi (({N} : Finset ℕ) : Set ℕ) (fun _ => s) := by
@@ -711,18 +709,21 @@ private lemma infinitePi_map_eval (N : ℕ) :
   rw [hpre, Measure.infinitePi_pi μY (fun _ _ => hs)]
   simp
 
-private lemma muShift_tendsto :
-    Tendsto (fun N => muShift (M N)) atTop (𝓝 1) := by
-  have hZ_lim : Tendsto (fun N => Z (M N)) atTop (𝓝 (Real.exp (-1))) := by
-    have hs : HasSum (fun k : ℕ => (-1 : ℝ) ^ k / (k ! : ℝ)) (Real.exp (-1)) := by
-      have h := NormedSpace.expSeries_div_hasSum_exp (-1 : ℝ)
-      rwa [← Real.exp_eq_exp_ℝ] at h
-    have ht := hs.tendsto_sum_nat
-    have hsub : Tendsto (fun N => 2 * M N + 1) atTop atTop :=
-      tendsto_atTop_atTop.mpr fun b => ⟨b, by intro n hn; unfold M; omega⟩
-    convert ht.comp hsub using 1
-    ext N
-    simp [Z, polyEven, c]
+private lemma hsl : HasSum (fun k : ℕ => (-1 : ℝ) ^ k / (k ! : ℝ)) (Real.exp (-1)) := by
+  have h := NormedSpace.expSeries_div_hasSum_exp (-1 : ℝ)
+  rwa [← Real.exp_eq_exp_ℝ] at h
+
+private lemma hsubS : Tendsto (fun N => 2 * M N + 1) atTop atTop :=
+  tendsto_atTop_atTop.mpr fun b => ⟨b, by intro n hn; unfold M; omega⟩
+
+private lemma Zt : Tendsto (fun N => Z (M N)) atTop (𝓝 (Real.exp (-1))) := by
+  convert hsl.tendsto_sum_nat.comp hsubS using 1
+  ext N
+  simp [Z, pe, c]
+
+private lemma mst :
+    Tendsto (fun N => ms (M N)) atTop (𝓝 1) := by
+  have hZ_lim := Zt
   have hnum_lim : Tendsto (fun N => -(∑ k ∈ Finset.range (2 * M N + 1), c k * (k : ℝ)))
       atTop (𝓝 (Real.exp (-1))) := by
     have heq : ∀ m : ℕ, -(∑ k ∈ Finset.range (2 * m + 1), c k * (k : ℝ)) =
@@ -735,34 +736,18 @@ private lemma muShift_tendsto :
       rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, pow_succ]
       field_simp
     simp_rw [heq]
-    have hs : HasSum (fun j : ℕ => (-1 : ℝ) ^ j / (j ! : ℝ)) (Real.exp (-1)) := by
-      have h := NormedSpace.expSeries_div_hasSum_exp (-1 : ℝ)
-      rwa [← Real.exp_eq_exp_ℝ] at h
-    have ht := hs.tendsto_sum_nat
     have hsub : Tendsto (fun N => 2 * M N) atTop atTop :=
       tendsto_atTop_atTop.mpr fun b => ⟨b, by intro n hn; unfold M; omega⟩
-    exact ht.comp hsub
+    exact hsl.tendsto_sum_nat.comp hsub
   have hdiv : Tendsto (fun N => -(∑ k ∈ Finset.range (2 * M N + 1), c k * (k : ℝ)) / Z (M N))
       atTop (𝓝 (Real.exp (-1) / Real.exp (-1))) :=
     hnum_lim.div hZ_lim (Real.exp_pos (-1)).ne'
   rw [div_self (Real.exp_pos (-1)).ne'] at hdiv
   exact hdiv
 
-private lemma Z_tendsto :
-    Tendsto (fun N => Z (M N)) atTop (𝓝 (Real.exp (-1))) := by
-  have hs : HasSum (fun k : ℕ => (-1 : ℝ) ^ k / (k ! : ℝ)) (Real.exp (-1)) := by
-    have h := NormedSpace.expSeries_div_hasSum_exp (-1 : ℝ)
-    rwa [← Real.exp_eq_exp_ℝ] at h
-  have ht := hs.tendsto_sum_nat
-  have hsub : Tendsto (fun N => 2 * M N + 1) atTop atTop :=
-    tendsto_atTop_atTop.mpr fun b => ⟨b, by intro n hn; unfold M; omega⟩
-  convert ht.comp hsub using 1
-  ext N
-  simp [Z, polyEven, c]
-
-private lemma tendstoUniformlyOn_poly_exp (K : Set ℂ) (hK : IsCompact K) :
+private lemma tup (K : Set ℂ) (hK : IsCompact K) :
     TendstoUniformlyOn
-      (fun N (lam : ℂ) => ∑ k ∈ Finset.range (2 * M N + 1), (c k : ℂ) * (Complex.exp lam) ^ k)
+      (fun N (lam : ℂ) => pv N lam)
       (fun lam => Complex.exp (-Complex.exp lam)) atTop K := by
   obtain ⟨R0, hR0⟩ := hK.isBounded.subset_closedBall (0 : ℂ)
   let R : ℝ := max R0 0
@@ -783,9 +768,7 @@ private lemma tendstoUniformlyOn_poly_exp (K : Set ℂ) (hK : IsCompact K) :
         linarith
       simp_rw [hcomp]
       simpa using (tendsto_const_nhds (x := ∑' k : ℕ, B ^ k / (k ! : ℝ)).sub hts)
-    have hsub : Tendsto (fun N => 2 * M N + 1) atTop atTop :=
-      tendsto_atTop_atTop.mpr fun b => ⟨b, by intro n hn; unfold M; omega⟩
-    exact ht.comp hsub
+    exact ht.comp hsubS
   rw [Metric.tendstoUniformlyOn_iff]
   intro ε hε
   filter_upwards [htail.eventually (gt_mem_nhds hε)] with N hN lam hlam
@@ -801,8 +784,8 @@ private lemma tendstoUniformlyOn_poly_exp (K : Set ℂ) (hK : IsCompact K) :
     have h := congrFun (NormedSpace.exp_eq_tsum (𝕂 := ℂ) (𝔸 := ℂ)) (-Complex.exp lam)
     rw [← Complex.exp_eq_exp_ℂ] at h
     simpa [div_eq_mul_inv, mul_comm] using h
-  have hpart_eq : ∑ k ∈ Finset.range (2 * M N + 1), (c k : ℂ) * (Complex.exp lam) ^ k =
-      ∑ k ∈ Finset.range (2 * M N + 1), (-Complex.exp lam) ^ k / (k ! : ℂ) := by
+  have hpart_eq : pv N lam =
+      ∑ k ∈ I N, (-Complex.exp lam) ^ k / (k ! : ℂ) := by
     refine Finset.sum_congr rfl fun k _ => ?_
     unfold c
     push_cast
@@ -811,9 +794,10 @@ private lemma tendstoUniformlyOn_poly_exp (K : Set ℂ) (hK : IsCompact K) :
   rw [Complex.dist_eq, hexp_eq, hpart_eq]
   have hsub := hts.sum_add_tsum_nat_add (2 * M N + 1)
   have hdiff_eq : (∑' k : ℕ, (-Complex.exp lam) ^ k / (k ! : ℂ)) -
-      ∑ k ∈ Finset.range (2 * M N + 1), (-Complex.exp lam) ^ k / (k ! : ℂ) =
+      ∑ k ∈ I N, (-Complex.exp lam) ^ k / (k ! : ℂ) =
       ∑' k : ℕ, (-Complex.exp lam) ^ (k + (2 * M N + 1)) / ((k + (2 * M N + 1))! : ℂ) := by
     rw [← hsub]
+    simp only [I]
     ring
   rw [hdiff_eq]
   have hs_shift : Summable (fun k : ℕ => ‖(-Complex.exp lam) ^ (k + (2 * M N + 1)) / ((k + (2 * M N + 1))! : ℂ)‖) := by
@@ -836,7 +820,7 @@ open MeasureTheory ProbabilityTheory Filter in
 open scoped Topology in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369964.main) := by
   intro hmain
-  have : ∀ N, IsProbabilityMeasure (μY N) := isProbabilityMeasure_μY
+  have : ∀ N, IsProbabilityMeasure (μY N) := ispm
   let Ω : Type := ℕ × (ℕ → ℝ)
   let P : Measure Ω := (poissonMeasure 1).prod (Measure.infinitePi μY)
   have : IsProbabilityMeasure P := inferInstance
@@ -856,8 +840,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369964.main) := by
     change ((poissonMeasure 1).prod (Measure.infinitePi μY)).map
       ((fun y : ℕ → ℝ => y N) ∘ Prod.snd) = _
     rw [← Measure.map_map (measurable_pi_apply N) measurable_snd, Measure.map_snd_prod,
-      measure_univ, one_smul, infinitePi_map_eval N]
-  have hpm := poisson_moments
+      measure_univ, one_smul, ime N]
+  have hpm := pmm
   have hXi : ∀ N, Integrable (X N) P := by
     intro N
     change Integrable ((fun m : ℕ => (m : ℝ) - 1) ∘ Prod.fst) P
@@ -894,12 +878,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369964.main) := by
     intro N
     change Integrable (id ∘ Y N) P
     rw [← integrable_map_measure (by fun_prop) (hYm N).aemeasurable, hmapY N]
-    exact (integral_id_μY N).1
+    exact (iid N).1
   have hEY : ∀ N, ∫ ω, Y N ω ∂P = 0 := by
     intro N
     change ∫ ω, id (Y N ω) ∂P = 0
     rw [← integral_map (hYm N).aemeasurable (by fun_prop), hmapY N]
-    exact (integral_id_μY N).2
+    exact (iid N).2
   have hXexp : ∀ N (lam : ℂ), Integrable (fun ω => Complex.exp (lam * (X N ω : ℂ))) P := by
     intro N lam
     have hfun : (fun ω : Ω => Complex.exp (lam * (X N ω : ℂ))) =
@@ -907,12 +891,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369964.main) := by
       ext ω; simp [X]
     rw [hfun, ← integrable_map_measure (Measurable.of_discrete.aestronglyMeasurable)
       measurable_fst.aemeasurable, Measure.map_fst_prod, measure_univ, one_smul]
-    exact (poisson_cexp lam).1
+    exact (pcx lam).1
   have hYexp : ∀ N (lam : ℂ), Integrable (fun ω => Complex.exp (lam * (Y N ω : ℂ))) P := by
     intro N lam
     change Integrable ((fun x : ℝ => Complex.exp (lam * (x : ℂ))) ∘ Y N) P
     rw [← integrable_map_measure (by fun_prop) (hYm N).aemeasurable, hmapY N]
-    exact (integral_cexp_μY N lam).1
+    exact (icμ N lam).1
   have hMGF_X : ∀ N (lam : ℂ),
       complexMGF (X N) P lam = Complex.exp (Complex.exp lam - 1 - lam) := by
     intro N lam
@@ -921,53 +905,53 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369964.main) := by
         fun ω => (fun m : ℕ => Complex.exp (lam * (((m : ℝ) - 1) : ℂ))) ω.1 := by
       ext ω; simp [X]
     rw [hfun, hfst_int (fun m : ℕ => Complex.exp (lam * (((m : ℝ) - 1) : ℂ)))]
-    exact (poisson_cexp lam).2
+    exact (pcx lam).2
   have hMGF_Y : ∀ N (lam : ℂ),
       complexMGF (Y N) P lam =
         ((Z (M N) : ℂ)⁻¹) *
-          Complex.exp ((vSeq N : ℂ) * lam ^ 2 / 2 + (muShift (M N) : ℂ) * lam) *
-          ∑ k ∈ Finset.range (2 * M N + 1), (c k : ℂ) * (Complex.exp lam) ^ k := by
+          Complex.exp ((vs N : ℂ) * lam ^ 2 / 2 + (ms (M N) : ℂ) * lam) *
+          pv N lam := by
     intro N lam
     unfold complexMGF
     have hg_meas : AEStronglyMeasurable (fun x : ℝ => Complex.exp (lam * (x : ℂ))) (P.map (Y N)) :=
       Continuous.aestronglyMeasurable (by fun_prop)
     change ∫ ω, (fun x : ℝ => Complex.exp (lam * (x : ℂ))) (Y N ω) ∂P = _
     rw [← integral_map (hYm N).aemeasurable hg_meas, hmapY N]
-    exact (integral_cexp_μY N lam).2
+    exact (icμ N lam).2
   have hconv : ∀ K : Set ℂ, IsCompact K →
       TendstoUniformlyOn
         (fun N (lam : ℂ) =>
           complexMGF (X N) P lam * complexMGF (Y N) P lam *
-            Complex.exp (-((aSeq N : ℂ) ^ 2 * lam ^ 2 / 2)))
+            Complex.exp (-((as N : ℂ) ^ 2 * lam ^ 2 / 2)))
         (fun _ => (1 : ℂ)) atTop K := by
     intro K hK
     have hprod_eq : ∀ N (lam : ℂ),
         complexMGF (X N) P lam * complexMGF (Y N) P lam *
-          Complex.exp (-((aSeq N : ℂ) ^ 2 * lam ^ 2 / 2)) =
+          Complex.exp (-((as N : ℂ) ^ 2 * lam ^ 2 / 2)) =
         (Complex.exp (Complex.exp lam - 1) * (Z (M N) : ℂ)⁻¹) *
-          Complex.exp (lam * ((muShift (M N) : ℂ) - 1)) *
-          (∑ k ∈ Finset.range (2 * M N + 1), (c k : ℂ) * (Complex.exp lam) ^ k) := by
+          Complex.exp (lam * ((ms (M N) : ℂ) - 1)) *
+          (pv N lam) := by
       intro N lam
       rw [hMGF_X N, hMGF_Y N]
-      have hv_real : (vSeq N : ℝ) = (aSeq N) ^ 2 := rfl
-      have hv : (vSeq N : ℂ) = (aSeq N : ℂ) ^ 2 := by
+      have hv_real : (vs N : ℝ) = (as N) ^ 2 := rfl
+      have hv : (vs N : ℂ) = (as N : ℂ) ^ 2 := by
         rw [hv_real, Complex.ofReal_pow]
       rw [hv]
       have h1 : Complex.exp (Complex.exp lam - 1 - lam) *
           (((Z (M N) : ℂ)⁻¹) *
-            Complex.exp ((aSeq N : ℂ) ^ 2 * lam ^ 2 / 2 + (muShift (M N) : ℂ) * lam) *
-            ∑ k ∈ Finset.range (2 * M N + 1), (c k : ℂ) * (Complex.exp lam) ^ k) *
-          Complex.exp (-((aSeq N : ℂ) ^ 2 * lam ^ 2 / 2)) =
+            Complex.exp ((as N : ℂ) ^ 2 * lam ^ 2 / 2 + (ms (M N) : ℂ) * lam) *
+            pv N lam) *
+          Complex.exp (-((as N : ℂ) ^ 2 * lam ^ 2 / 2)) =
           (Z (M N) : ℂ)⁻¹ *
             (Complex.exp (Complex.exp lam - 1 - lam) *
-              Complex.exp ((aSeq N : ℂ) ^ 2 * lam ^ 2 / 2 + (muShift (M N) : ℂ) * lam) *
-              Complex.exp (-((aSeq N : ℂ) ^ 2 * lam ^ 2 / 2))) *
-            ∑ k ∈ Finset.range (2 * M N + 1), (c k : ℂ) * (Complex.exp lam) ^ k := by ring
+              Complex.exp ((as N : ℂ) ^ 2 * lam ^ 2 / 2 + (ms (M N) : ℂ) * lam) *
+              Complex.exp (-((as N : ℂ) ^ 2 * lam ^ 2 / 2))) *
+            pv N lam := by ring
       rw [h1, ← Complex.exp_add, ← Complex.exp_add]
       have hexp : (Complex.exp lam - 1 - lam) +
-          ((aSeq N : ℂ) ^ 2 * lam ^ 2 / 2 + (muShift (M N) : ℂ) * lam) +
-          (-((aSeq N : ℂ) ^ 2 * lam ^ 2 / 2)) =
-          (Complex.exp lam - 1) + lam * ((muShift (M N) : ℂ) - 1) := by ring
+          ((as N : ℂ) ^ 2 * lam ^ 2 / 2 + (ms (M N) : ℂ) * lam) +
+          (-((as N : ℂ) ^ 2 * lam ^ 2 / 2)) =
+          (Complex.exp lam - 1) + lam * ((ms (M N) : ℂ) - 1) := by ring
       rw [hexp, Complex.exp_add]
       ring
     simp_rw [hprod_eq]
@@ -976,19 +960,19 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369964.main) := by
     have hR : K ⊆ Metric.closedBall 0 R :=
       hR0.trans (Metric.closedBall_subset_closedBall (le_max_left _ _))
     have hR_nonneg : 0 ≤ R := le_max_right _ _
-    have hpoly := tendstoUniformlyOn_poly_exp K hK
+    have hpoly := tup K hK
     have hZ_inv : Tendsto (fun N => (Z (M N) : ℂ)⁻¹) atTop (𝓝 (Real.exp 1 : ℂ)) := by
       have hc : Tendsto (fun N => ((Z (M N) : ℝ) : ℂ)) atTop (𝓝 ((Real.exp (-1) : ℝ) : ℂ)) :=
-        Complex.continuous_ofReal.continuousAt.tendsto.comp Z_tendsto
+        Complex.continuous_ofReal.continuousAt.tendsto.comp Zt
       have hne : ((Real.exp (-1) : ℝ) : ℂ) ≠ 0 := by
         exact_mod_cast (Real.exp_pos (-1)).ne'
       have hinv := hc.inv₀ hne
       have heq : ((Real.exp (-1) : ℝ) : ℂ)⁻¹ = (Real.exp 1 : ℂ) := by
         rw [← Complex.ofReal_inv, ← Real.exp_neg, neg_neg]
       rwa [heq] at hinv
-    have hmu_sub : Tendsto (fun N => ((muShift (M N) : ℂ) - 1)) atTop (𝓝 0) := by
-      have hc : Tendsto (fun N => ((muShift (M N) : ℝ) : ℂ)) atTop (𝓝 ((1 : ℝ) : ℂ)) :=
-        Complex.continuous_ofReal.continuousAt.tendsto.comp muShift_tendsto
+    have hmu_sub : Tendsto (fun N => ((ms (M N) : ℂ) - 1)) atTop (𝓝 0) := by
+      have hc : Tendsto (fun N => ((ms (M N) : ℝ) : ℂ)) atTop (𝓝 ((1 : ℝ) : ℂ)) :=
+        Complex.continuous_ofReal.continuousAt.tendsto.comp mst
       simpa using hc.sub_const (1 : ℂ)
     rw [Metric.tendstoUniformlyOn_iff] at hpoly ⊢
     intro ε hε
@@ -1012,8 +996,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369964.main) := by
         rw [Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos 1).le]
       linarith
     have hev_mu : ∀ᶠ N in atTop,
-        R * ‖(muShift (M N) : ℂ) - 1‖ < min 1 (ε / (8 * M1 * M2 * M3 + 1)) := by
-      have ht : Tendsto (fun N => R * ‖(muShift (M N) : ℂ) - 1‖) atTop (𝓝 0) := by
+        R * ‖(ms (M N) : ℂ) - 1‖ < min 1 (ε / (8 * M1 * M2 * M3 + 1)) := by
+      have ht : Tendsto (fun N => R * ‖(ms (M N) : ℂ) - 1‖) atTop (𝓝 0) := by
         simpa using (tendsto_const_nhds (x := R)).mul hmu_sub.norm
       exact ht.eventually (gt_mem_nhds (by positivity))
     have hev_poly := hpoly (ε / (4 * M1 * M3 * 3 + 1)) (by positivity)
@@ -1045,22 +1029,22 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369964.main) := by
           exact Real.exp_le_exp.mpr ((Complex.re_le_norm lam).trans hnorm_lam)
         linarith
       exact hre
-    have hmu_norm : ‖lam * ((muShift (M N) : ℂ) - 1)‖ ≤ min 1 (ε / (8 * M1 * M2 * M3 + 1)) := by
+    have hmu_norm : ‖lam * ((ms (M N) : ℂ) - 1)‖ ≤ min 1 (ε / (8 * M1 * M2 * M3 + 1)) := by
       rw [norm_mul]
       exact (mul_le_mul_of_nonneg_right hnorm_lam (norm_nonneg _)).trans hmuN.le
-    have hexp_mu_diff : ‖Complex.exp (lam * ((muShift (M N) : ℂ) - 1)) - 1‖ ≤
+    have hexp_mu_diff : ‖Complex.exp (lam * ((ms (M N) : ℂ) - 1)) - 1‖ ≤
         2 * (ε / (8 * M1 * M2 * M3 + 1)) := by
-      have h1 := Complex.norm_exp_sub_one_le (x := lam * ((muShift (M N) : ℂ) - 1))
+      have h1 := Complex.norm_exp_sub_one_le (x := lam * ((ms (M N) : ℂ) - 1))
         (hmu_norm.trans (min_le_left _ _))
       have h2 := hmu_norm.trans (min_le_right _ _)
       linarith
-    have hexp_mu_bd : ‖Complex.exp (lam * ((muShift (M N) : ℂ) - 1))‖ ≤ 3 := by
-      have h1 := Complex.norm_exp_sub_one_le (x := lam * ((muShift (M N) : ℂ) - 1))
+    have hexp_mu_bd : ‖Complex.exp (lam * ((ms (M N) : ℂ) - 1))‖ ≤ 3 := by
+      have h1 := Complex.norm_exp_sub_one_le (x := lam * ((ms (M N) : ℂ) - 1))
         (hmu_norm.trans (min_le_left _ _))
-      have h3 : ‖Complex.exp (lam * ((muShift (M N) : ℂ) - 1))‖ ≤
-          1 + ‖Complex.exp (lam * ((muShift (M N) : ℂ) - 1)) - 1‖ := by
-        simpa using norm_le_norm_add_norm_sub' (Complex.exp (lam * ((muShift (M N) : ℂ) - 1))) 1
-      have h4 : 2 * ‖lam * ((muShift (M N) : ℂ) - 1)‖ ≤ 2 := by
+      have h3 : ‖Complex.exp (lam * ((ms (M N) : ℂ) - 1))‖ ≤
+          1 + ‖Complex.exp (lam * ((ms (M N) : ℂ) - 1)) - 1‖ := by
+        simpa using norm_le_norm_add_norm_sub' (Complex.exp (lam * ((ms (M N) : ℂ) - 1))) 1
+      have h4 : 2 * ‖lam * ((ms (M N) : ℂ) - 1)‖ ≤ 2 := by
         have := hmu_norm.trans (min_le_left _ _)
         linarith
       linarith
@@ -1071,8 +1055,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369964.main) := by
     let A := Complex.exp (Complex.exp lam - 1)
     let zN := (Z (M N) : ℂ)⁻¹
     let z0 := (Real.exp 1 : ℂ)
-    let eN := Complex.exp (lam * ((muShift (M N) : ℂ) - 1))
-    let pN := ∑ k ∈ Finset.range (2 * M N + 1), (c k : ℂ) * (Complex.exp lam) ^ k
+    let eN := Complex.exp (lam * ((ms (M N) : ℂ) - 1))
+    let pN := pv N lam
     let p0 := Complex.exp (-Complex.exp lam)
     have hsplit_id : A * zN * eN * pN - 1 =
         A * zN * eN * (pN - p0) + A * zN * (eN - 1) * p0 + A * (zN - z0) * p0 := by
@@ -1083,8 +1067,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369964.main) := by
     rw [dist_comm, Complex.dist_eq] at hpoly_lam
     rw [dist_comm, Complex.dist_eq]
     have h_eq : Complex.exp (Complex.exp lam - 1) * (Z (M N) : ℂ)⁻¹ *
-        Complex.exp (lam * ((muShift (M N) : ℂ) - 1)) *
-        ∑ k ∈ Finset.range (2 * M N + 1), (c k : ℂ) * (Complex.exp lam) ^ k = A * zN * eN * pN := rfl
+        Complex.exp (lam * ((ms (M N) : ℂ) - 1)) *
+        pv N lam = A * zN * eN * pN := rfl
     rw [h_eq, hsplit_id]
     have ht1 : ‖A * zN * eN * (pN - p0)‖ < ε / 3 := by
       rw [norm_mul, norm_mul, norm_mul]
@@ -1120,7 +1104,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369964.main) := by
           linarith [norm_add_le (A * zN * eN * (pN - p0)) (A * zN * (eN - 1) * p0)]
       _ < ε / 3 + ε / 3 + ε / 3 := by linarith
       _ = ε := by ring
-  have hdis := hmain Ω P X Y aSeq hXm hYm hXi hYi hX2i hXexp hYexp hEX hEY hEX2 hconv
+  have hdis := hmain Ω P X Y as hXm hYm hXi hYi hX2i hXexp hYexp hEX hEY hEX2 hconv
   let f : BoundedContinuousFunction ℝ ℝ :=
     ⟨⟨fun x => Real.cos (2 * Real.pi * x), by fun_prop⟩, 2, fun x y => by
       have hx : |Real.cos (2 * Real.pi * x)| ≤ 1 := Real.abs_cos_le_one _

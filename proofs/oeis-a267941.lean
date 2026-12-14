@@ -19,7 +19,6 @@ theorem st (k : ℕ) (x : ℤ) : state 253 (k + 2) x := by
 theorem ae (k : ℕ) : (a (k + 2) : ℤ) + 1 = 2 ^ (2 * (k + 2) + 1) := by
   unfold a rowValue
   rw [funext (st k)]
-  push_cast
   simpa using geom_sum_mul_add (1 : ℤ) (2 * (k + 2) + 1)
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a267941.main := by
@@ -33,9 +32,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267941.main := by
   ext n
   simp only [A, map_add, map_sub, coeff_C_mul, coeff_mk, coeff_X_pow_mul', coeff_X_pow, coeff_one]
   rcases lt_or_ge n 4 with h | h
-  · interval_cases n <;> simp [show a 0 = 1 by decide, show a 1 = 3 by decide, show a 2 = 31 by decide, show a 3 = 127 by decide] <;> norm_num
+  · interval_cases n <;> simp [show a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 31 ∧ a 3 = 127 by decide] <;> norm_num
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
-  have := congrArg (Int.cast : ℤ → ℚ) (r m)
-  push_cast at this
+  have := r m
   simp
+  qify at this
   linarith

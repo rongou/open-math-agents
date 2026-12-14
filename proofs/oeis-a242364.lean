@@ -9,9 +9,9 @@ and its children are `{0, 2, 4} ∪ {0, 1, -1} ∪ {1, 2, 0}`, so the shell at d
 (and for `2 * Nat.fib 0 = 0` odd elements, while `-1` is odd). The kernel evaluates the shell.
 
 The original submission found the counterexample by exact computation of the shells.
+
+This shortens the earlier proof, whose first version came in #51014.
 -/
 
-open OMA.S_oeis_a242364 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a242364.main) := by
-  intro h
-  exact (by decide : (evens (shell 2)).card ≠ 2 * Nat.fib (2 - 1)) (h.2 2 le_rfl).1
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a242364.main) :=
+  fun h => absurd (h.2 2) (by decide +kernel)

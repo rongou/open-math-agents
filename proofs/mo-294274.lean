@@ -141,6 +141,23 @@ noncomputable def poInf (r : ℝ≥0) : Measure (ℕ → ℤ) :=
 instance (r : ℝ≥0) : IsProbabilityMeasure (poInf r) := by
   unfold poInf; infer_instance
 
+lemma hasSum_poisson_mean (r : ℝ≥0) :
+    HasSum (fun n : ℕ => Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ) * (n : ℝ)) (r : ℝ) := by
+  have h1 := ((NormedSpace.expSeries_div_hasSum_exp (r : ℝ)).mul_left (Real.exp (-r) * (r : ℝ)))
+  have hexp : NormedSpace.exp (r : ℝ) = Real.exp (r : ℝ) := by
+    rw [← Real.exp_eq_exp_ℝ]
+  have heq : Real.exp (-r) * (r : ℝ) * NormedSpace.exp (r : ℝ) = (r : ℝ) := by
+    rw [hexp, mul_right_comm, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
+  rw [heq] at h1
+  have hshift : HasSum (fun n : ℕ =>
+      if n = 0 then (0 : ℝ) else Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ) * (n : ℝ)) (r : ℝ) := by
+    rw [← hasSum_nat_add_iff' 1]
+    · simp only [Finset.sum_range_one, ↓reduceIte, sub_zero]
+      refine h1.congr_fun fun n => ?_
+      simp [Nat.factorial_succ, pow_succ]
+      field_simp
+  exact hshift.congr_fun fun n => by cases n <;> simp
+
 lemma poInf_strong_law (r : ℝ≥0) :
     ∀ᵐ x ∂(poInf r), Tendsto (cesaro x) atTop (𝓝 (r : ℝ)) := by
   let X : ℕ → (ℕ → ℤ) → ℝ := fun k x => (x k : ℝ)
@@ -159,14 +176,7 @@ lemma poInf_strong_law (r : ℝ≥0) :
       Measure.infinitePi_map_eval _ 0
     have hintZ : Integrable (fun z : ℤ => (z : ℝ)) Po(ℤ, r) := by
       rw [integrable_map_cast_poissonMeasure_iff, integrable_poissonMeasure_iff]
-      have hs : Summable (fun n : ℕ => Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ) * (n : ℝ)) := by
-        have h1 := (NormedSpace.expSeries_div_hasSum_exp (r : ℝ)).summable.mul_left (Real.exp (-r) * (r : ℝ))
-        rw [← summable_nat_add_iff 1]
-        refine h1.congr fun n => ?_
-        simp [Nat.factorial_succ, pow_succ]
-        field_simp
-      refine hs.congr fun n => ?_
-      simp
+      simpa using (hasSum_poisson_mean r).summable
     rw [← heval] at hintZ
     exact (integrable_map_measure (measurable_from_top.aestronglyMeasurable)
       (measurable_pi_apply (X := fun _ : ℕ => ℤ) 0).aemeasurable).1 hintZ
@@ -176,8 +186,6 @@ lemma poInf_strong_law (r : ℝ≥0) :
         (P := fun _ : ℕ => Po(ℤ, r))
         (X := fun _ (z : ℤ) => (z : ℝ)) (fun _ => by fun_prop)
     exact fun i j hij => h.indepFun hij
-  have hident : ∀ i, IdentDistrib (X i) (X 0) (poInf r) (poInf r) :=
-    fun i => (hlaw i).identDistrib (hlaw 0)
   have hE : (poInf r)[X 0] = (r : ℝ) := by
     have heval : (poInf r).map (fun x : ℕ → ℤ => x 0) = Po(ℤ, r) :=
       Measure.infinitePi_map_eval _ 0
@@ -186,23 +194,8 @@ lemma poInf_strong_law (r : ℝ≥0) :
         (Measurable.of_discrete.aestronglyMeasurable), heval,
       integral_map_cast_poissonMeasure]
     simp only [smul_eq_mul]
-    have hs : HasSum (fun n : ℕ => Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ) * (n : ℝ)) (r : ℝ) := by
-      have h1 := ((NormedSpace.expSeries_div_hasSum_exp (r : ℝ)).mul_left (Real.exp (-r) * (r : ℝ)))
-      have hexp : NormedSpace.exp (r : ℝ) = Real.exp (r : ℝ) := by
-        rw [← Real.exp_eq_exp_ℝ]
-      have heq : Real.exp (-r) * (r : ℝ) * NormedSpace.exp (r : ℝ) = (r : ℝ) := by
-        rw [hexp, mul_right_comm, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul]
-      rw [heq] at h1
-      have hshift : HasSum (fun n : ℕ =>
-          if n = 0 then (0 : ℝ) else Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ) * (n : ℝ)) (r : ℝ) := by
-        rw [← hasSum_nat_add_iff' 1]
-        · simp only [Finset.sum_range_one, ↓reduceIte, sub_zero]
-          refine h1.congr_fun fun n => ?_
-          simp [Nat.factorial_succ, pow_succ]
-          field_simp
-      exact hshift.congr_fun fun n => by cases n <;> simp
-    exact hs.tsum_eq
-  have hsl := strong_law_ae_real X hint hindep hident
+    exact (hasSum_poisson_mean r).tsum_eq
+  have hsl := strong_law_ae_real X hint hindep (fun i => (hlaw i).identDistrib (hlaw 0))
   rw [hE] at hsl
   filter_upwards [hsl] with x hx
   change Tendsto (fun M => cesaro x M) atTop (𝓝 (r : ℝ))
@@ -225,17 +218,12 @@ lemma map_mu (q : ℚ) (hq : 0 ≤ q) :
     (mu q hq).map Subtype.val = poInf (nnq q hq) := by
   unfold mu
   rw [measurableEmbedding_val.map_comap]
-  refine Measure.restrict_eq_self_of_ae_mem ?_
-  have hrange : Set.range (Subtype.val : G → ℕ → ℤ) = seqSet := by
-    ext x; simp [seqSet]
-  rw [hrange]
-  exact poInf_mem_seqSet_ae q hq
+  exact Measure.restrict_eq_self_of_ae_mem (by simpa [seqSet] using poInf_mem_seqSet_ae q hq)
 
-instance (q : ℚ) (hq : 0 ≤ q) : IsProbabilityMeasure (mu q hq) := by
-  constructor
-  have h1 : (mu q hq) Set.univ = ((mu q hq).map Subtype.val) Set.univ := by
-    rw [Measure.map_apply measurable_subtype_coe MeasurableSet.univ, Set.preimage_univ]
-  rw [h1, map_mu, measure_univ]
+instance (q : ℚ) (hq : 0 ≤ q) : IsProbabilityMeasure (mu q hq) :=
+  ⟨by
+    change (mu q hq) (Subtype.val ⁻¹' Set.univ) = 1
+    rw [← Measure.map_apply measurable_subtype_coe MeasurableSet.univ, map_mu, measure_univ]⟩
 
 /-! ### Section 3: Convolution, `addConvPow`, and proof that `mu 1` is SID -/
 
@@ -494,29 +482,16 @@ lemma root_of_poInf_one {ν : Measure G} [IsProbabilityMeasure ν] {n : ℕ} (hn
       rw [this]
       exact Finset.finite_toSet _
     have hconst : q 1 = q 0 := by
+      by_contra hne
       have hconn : IsPreconnected (q '' Set.univ) :=
         isPreconnected_univ.image q hq_cont.continuousOn
       have hsub_fin : (q '' Set.univ).Finite := by
         refine hfin.subset ?_
         rintro z ⟨t, -, rfl⟩
         exact hq_pow t
-      have hsub := (isPreconnected_iff_subset_of_disjoint_closed.1 hconn)
-        {q 0} ((q '' Set.univ) \ {q 0}) isClosed_singleton
-        (hsub_fin.subset Set.sdiff_subset).isClosed
-        (fun z hz => by
-          by_cases h0 : z = q 0
-          · exact Or.inl h0
-          · exact Or.inr ⟨hz, h0⟩)
-        (by
-          ext z
-          simp only [Set.mem_inter_iff, Set.mem_singleton_iff, Set.mem_sdiff,
-            Set.mem_empty_iff_false, iff_false]
-          rintro ⟨_, h0, _, hne⟩
-          exact hne h0)
-      rcases hsub with hU | hV
-      · exact hU ⟨1, Set.mem_univ _, rfl⟩
-      · exfalso
-        exact (hV ⟨0, Set.mem_univ _, rfl⟩).2 rfl
+      have hnt : (q '' Set.univ).Nontrivial :=
+        ⟨q 1, ⟨1, Set.mem_univ _, rfl⟩, q 0, ⟨0, Set.mem_univ _, rfl⟩, hne⟩
+      exact hsub_fin.not_infinite (hconn.infinite_of_nontrivial hnt)
     have hq0 : q 0 = 1 := by
       simp [q, g, charFunDual_apply]
     have hq1 : q 1 = charFunDual (ν.map φ) L / g L := by
@@ -575,8 +550,7 @@ lemma additive_nonneg_eq_mul (h : ℝ → ℝ)
     induction n with
     | zero =>
       have := hadd 0 0 le_rfl le_rfl
-      simp only [add_zero] at this
-      simp only [Nat.cast_zero, zero_mul]
+      simp only [add_zero, Nat.cast_zero, zero_mul] at this ⊢
       linarith
     | succ k ih =>
       push_cast
@@ -649,30 +623,23 @@ lemma additive_nonneg_eq_mul (h : ℝ → ℝ)
 
 lemma int_measure_exists_pos_singleton (μ : Measure ℤ) [IsProbabilityMeasure μ] :
     ∃ a : ℤ, 0 < μ {a} := by
-  by_contra h
-  push Not at h
-  have h0 : ∀ a : ℤ, μ {a} = 0 := fun a => le_antisymm (h a) zero_le
-  have huniv : μ Set.univ = 0 := by
-    rw [← Set.iUnion_of_singleton (α := ℤ), measure_iUnion]
-    · simp [h0]
-    · exact fun a b hab => Set.disjoint_singleton.2 hab
-    · exact fun a => measurableSet_singleton a
-  have h1 : μ Set.univ = 1 := measure_univ
-  rw [h1] at huniv
-  exact one_ne_zero huniv
+  have hcover : ⋃ z : ℤ, ({z} : Set ℤ) = Set.univ := by
+    ext z; simp
+  have hne : μ ≠ 0 := by
+    intro h
+    have h0 : μ Set.univ = 0 := by rw [h]; simp
+    rw [measure_univ] at h0
+    exact one_ne_zero h0
+  simpa using exists_pos_measure_of_cover (μ := μ) (U := fun z : ℤ => ({z} : Set ℤ)) hcover hne
 
 lemma conv_singleton_ge_mul (μ ν : Measure ℤ) [SFinite μ] [SFinite ν] (a b : ℤ) :
     μ {a} * ν {b} ≤ (μ ∗ ν) {a + b} := by
   unfold Measure.conv
   rw [Measure.map_apply (by fun_prop) (measurableSet_singleton _)]
-  have hsub : ({a} : Set ℤ) ×ˢ ({b} : Set ℤ) ⊆
-      (fun p : ℤ × ℤ => p.1 + p.2) ⁻¹' {a + b} := by
-    rintro ⟨x, y⟩ ⟨hx, hy⟩
-    simp only [Set.mem_singleton_iff] at hx hy
-    simp [hx, hy]
   calc μ {a} * ν {b}
       = (μ.prod ν) ({a} ×ˢ {b}) := (Measure.prod_prod _ _).symm
-    _ ≤ (μ.prod ν) ((fun p : ℤ × ℤ => p.1 + p.2) ⁻¹' {a + b}) := measure_mono hsub
+    _ ≤ (μ.prod ν) ((fun p : ℤ × ℤ => p.1 + p.2) ⁻¹' {a + b}) :=
+        measure_mono (by rintro ⟨x, y⟩ ⟨rfl, rfl⟩; simp)
 
 lemma conv_eq_zero_of_lt (μ ν : Measure ℤ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     {a₀ b₀ c : ℤ} (hμ : ∀ a : ℤ, a < a₀ → μ {a} = 0) (hν : ∀ b : ℤ, b < b₀ → ν {b} = 0)
@@ -688,22 +655,17 @@ lemma conv_eq_zero_of_lt (μ ν : Measure ℤ) [IsProbabilityMeasure μ] [IsProb
     simp only [Set.mem_union, Set.mem_prod, Set.mem_ofPred_eq, Set.mem_univ, and_true,
       true_and, not_or, not_lt] at hnot
     omega
-  have hμ0 : μ {a : ℤ | a < a₀} = 0 := by
-    have : {a : ℤ | a < a₀} = ⋃ a : {a : ℤ // a < a₀}, {a.1} := by
-      ext a; simp
+  have hbelow : ∀ (ρ : Measure ℤ) (a₀ : ℤ), (∀ a : ℤ, a < a₀ → ρ {a} = 0) →
+      ρ {a : ℤ | a < a₀} = 0 := by
+    intro ρ a₀ hρ
+    have : {a : ℤ | a < a₀} = ⋃ a : {a : ℤ // a < a₀}, {a.1} := by ext a; simp
     rw [this, measure_iUnion]
     · simp only [ENNReal.tsum_eq_zero, Subtype.forall]
-      exact hμ
+      exact hρ
     · exact fun x y hxy => Set.disjoint_singleton.2 (Subtype.coe_ne_coe.2 hxy)
     · exact fun _ => measurableSet_singleton _
-  have hν0 : ν {b : ℤ | b < b₀} = 0 := by
-    have : {b : ℤ | b < b₀} = ⋃ b : {b : ℤ // b < b₀}, {b.1} := by
-      ext b; simp
-    rw [this, measure_iUnion]
-    · simp only [ENNReal.tsum_eq_zero, Subtype.forall]
-      exact hν
-    · exact fun x y hxy => Set.disjoint_singleton.2 (Subtype.coe_ne_coe.2 hxy)
-    · exact fun _ => measurableSet_singleton _
+  have hμ0 := hbelow μ a₀ hμ
+  have hν0 := hbelow ν b₀ hν
   refine le_antisymm ?_ zero_le
   calc (μ.prod ν) ((fun p : ℤ × ℤ => p.1 + p.2) ⁻¹' {c})
       ≤ (μ.prod ν) (({a : ℤ | a < a₀} ×ˢ Set.univ) ∪ (Set.univ ×ˢ {b : ℤ | b < b₀})) :=
@@ -753,64 +715,32 @@ lemma lintegral_sum_smul_dirac {α : Type*} [MeasurableSpace α] [MeasurableSing
   refine tsum_congr fun a => ?_
   rw [lintegral_smul_measure, lintegral_dirac, smul_eq_mul]
 
+lemma nat_sq_le_four_pow (n : ℕ) : (n : ℝ) ^ 2 ≤ 4 ^ n := by
+  have h1 : n < 2 ^ n := Nat.lt_two_pow_self
+  have h2 : (n : ℝ) ≤ (2 : ℝ) ^ n := by exact_mod_cast h1.le
+  calc (n : ℝ) ^ 2 ≤ ((2 : ℝ) ^ n) ^ 2 := by gcongr
+    _ = 4 ^ n := by
+      rw [show (4:ℝ) = 2 ^ 2 by norm_num, ← pow_mul, ← pow_mul, mul_comm]
+
 lemma lintegral_sq_poisson (r : ℝ≥0) :
     ∫⁻ n : ℕ, ‖(n : ℝ)‖ₑ ^ 2 ∂Po(r) < ⊤ := by
   rw [poissonMeasure, lintegral_sum_smul_dirac]
-  have hsum : Summable (fun n : ℕ => (Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ)) * (n : ℝ) ^ 2) := by
-    have h2 := (NormedSpace.expSeries_div_hasSum_exp (r : ℝ)).summable.mul_left
-      (2 * Real.exp (-r) * ((r : ℝ) ^ 2 + r + 1))
-    rw [← summable_nat_add_iff 2]
-    have h_bound : ∀ n : ℕ,
-        Real.exp (-r) * (r : ℝ) ^ (n + 2) / (Nat.factorial (n + 2) : ℝ) * ((n + 2 : ℕ) : ℝ) ^ 2 ≤
-        2 * Real.exp (-r) * ((r : ℝ) ^ 2 + r + 1) * ((r : ℝ) ^ n / (Nat.factorial n : ℝ)) := by
-      intro n
-      have hfac : (Nat.factorial (n + 2) : ℝ) = ((n + 2 : ℕ) : ℝ) * ((n + 1 : ℕ) : ℝ) * (Nat.factorial n : ℝ) := by
-        rw [Nat.factorial_succ, Nat.factorial_succ]; push_cast; ring
-      rw [hfac, pow_add]
-      have hn1 : (1 : ℝ) ≤ (n + 1 : ℕ) := by exact_mod_cast Nat.succ_pos n
-      have hn2 : ((n + 2 : ℕ) : ℝ) ≤ 2 * ((n + 1 : ℕ) : ℝ) := by
-        push_cast; linarith
-      have hr2 : (r : ℝ) ^ 2 ≤ (r : ℝ) ^ 2 + r + 1 := by linarith [show (0 : ℝ) ≤ r by positivity]
-      have hpos : 0 < ((n + 2 : ℕ) : ℝ) * ((n + 1 : ℕ) : ℝ) * (Nat.factorial n : ℝ) := by positivity
-      calc Real.exp (-r) * ((r : ℝ) ^ n * (r : ℝ) ^ 2) /
-            (((n + 2 : ℕ) : ℝ) * ((n + 1 : ℕ) : ℝ) * (Nat.factorial n : ℝ)) * ((n + 2 : ℕ) : ℝ) ^ 2
-          = Real.exp (-r) * (r : ℝ) ^ 2 * ((r : ℝ) ^ n / (Nat.factorial n : ℝ)) *
-              (((n + 2 : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ)) := by
-            have hn20 : ((n + 2 : ℕ) : ℝ) ≠ 0 := by positivity
-            have hn10 : ((n + 1 : ℕ) : ℝ) ≠ 0 := by positivity
-            have hnf0 : (Nat.factorial n : ℝ) ≠ 0 := by positivity
-            field_simp
-        _ ≤ Real.exp (-r) * ((r : ℝ) ^ 2 + r + 1) * ((r : ℝ) ^ n / (Nat.factorial n : ℝ)) * 2 := by
-            gcongr
-            exact (div_le_iff₀ (by positivity)).2 (by linarith)
-        _ = 2 * Real.exp (-r) * ((r : ℝ) ^ 2 + r + 1) * ((r : ℝ) ^ n / (Nat.factorial n : ℝ)) := by ring
-    exact Summable.of_nonneg_of_le (fun _ => by positivity) h_bound h2
-  have htsum_lt : ∑' n : ℕ, ENNReal.ofReal (Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ)) * ‖(n : ℝ)‖ₑ ^ 2 < ⊤ := by
-    have h_eq : (fun n : ℕ => ENNReal.ofReal (Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ)) * ‖(n : ℝ)‖ₑ ^ 2) =
-        fun n : ℕ => ENNReal.ofReal (Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ) * (n : ℝ) ^ 2) := by
-      ext n
-      rw [Real.enorm_eq_ofReal_abs, abs_of_nonneg (Nat.cast_nonneg n), ← ENNReal.ofReal_pow (Nat.cast_nonneg n),
-        ← ENNReal.ofReal_mul (by positivity)]
-    rw [h_eq]
-    exact hsum.tsum_ofReal_lt_top
-  exact htsum_lt
-
-lemma hasSum_po1_mean :
-    HasSum (fun n : ℕ => Real.exp (-1) / (Nat.factorial n : ℝ) * (n : ℝ)) 1 := by
-  have h1 := (NormedSpace.expSeries_div_hasSum_exp (1 : ℝ)).mul_left (Real.exp (-1))
-  rw [← Real.exp_eq_exp_ℝ, show Real.exp (-1) * Real.exp (1 : ℝ) = 1 from by rw [← Real.exp_add]; simp] at h1
-  have hshift : HasSum (fun n : ℕ =>
-      if n = 0 then (0 : ℝ) else Real.exp (-1) / (Nat.factorial n : ℝ) * (n : ℝ)) 1 := by
-    rw [← hasSum_nat_add_iff' 1]
-    simp only [Finset.sum_range_one, ↓reduceIte, sub_zero]
-    refine h1.congr_fun fun n => ?_
-    rw [if_neg (Nat.succ_ne_zero n), Nat.factorial_succ]
-    push_cast
-    have hnf : (Nat.factorial n : ℝ) ≠ 0 := by positivity
-    have hn1 : (n : ℝ) + 1 ≠ 0 := by positivity
-    field_simp
-    simp
-  exact hshift.congr_fun fun n => by cases n <;> simp
+  have h4 : Summable (fun n : ℕ => Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ) * (4 : ℝ) ^ n) := by
+    have := (Real.summable_pow_div_factorial (4 * (r : ℝ))).mul_left (Real.exp (-r))
+    refine this.congr fun n => ?_
+    rw [mul_pow]
+    ring
+  have hsum : Summable (fun n : ℕ =>
+      Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ) * (n : ℝ) ^ 2) := by
+    refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_) h4
+    exact mul_le_mul_of_nonneg_left (nat_sq_le_four_pow n) (by positivity)
+  have h_eq : (fun n : ℕ => ENNReal.ofReal (Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ)) * ‖(n : ℝ)‖ₑ ^ 2) =
+      fun n : ℕ => ENNReal.ofReal (Real.exp (-r) * (r : ℝ) ^ n / (Nat.factorial n : ℝ) * (n : ℝ) ^ 2) := by
+    ext n
+    rw [Real.enorm_eq_ofReal_abs, abs_of_nonneg (Nat.cast_nonneg n), ← ENNReal.ofReal_pow (Nat.cast_nonneg n),
+      ← ENNReal.ofReal_mul (by positivity)]
+  rw [h_eq]
+  exact hsum.tsum_ofReal_lt_top
 
 lemma hasSum_po1_sq :
     HasSum (fun n : ℕ => Real.exp (-1) / (Nat.factorial n : ℝ) * (n : ℝ) ^ 2) 2 := by
@@ -832,7 +762,7 @@ lemma hasSum_po1_sq :
       field_simp
       ring
     exact hshift.congr_fun fun n => by rcases n with _ | _ | n <;> simp
-  have hs3 := hs2.add hasSum_po1_mean
+  have hs3 := hs2.add (by simpa using hasSum_poisson_mean 1)
   rw [show (1 : ℝ) + 1 = 2 by norm_num] at hs3
   exact hs3.congr_fun fun n => by ring
 
@@ -1179,8 +1109,7 @@ lemma mu_one_not_isSSID : ¬ OMA.S_mo_294274.IsSSID G (mu 1 zero_le_one) := by
     intro k
     rw [(hX_law_one k).integral_eq, integral_map (by fun_prop) (by fun_prop),
       integral_poissonMeasure 1]
-    simp only [smul_eq_mul, NNReal.coe_one, one_pow, mul_one]
-    exact hasSum_po1_mean.tsum_eq
+    simpa using (hasSum_poisson_mean 1).tsum_eq
   have hX_var_one : ∀ k : ℕ, Var[coordRV k; f 1] = 1 := by
     intro k
     have := hf_semi.1 1 zero_le_one

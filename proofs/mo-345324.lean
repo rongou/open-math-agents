@@ -1,246 +1,218 @@
 import OMAStatements.S_mo_345324
+import Mathlib
 
-namespace OMA.S_mo_345324.Proof
+namespace OMA.W262
 
-open OMA.S_mo_345324 Finset Filter
-open scoped BigOperators Topology
+open OMA.S_mo_345324
 
--- Each edge (x, y) in a cube subgraph crosses at most one coordinate cut A i
-private lemma sum_boundary_le_sum_degree {n : ℕ} (V : Finset (Vertex n))
-    (E : Vertex n → Vertex n → Bool) (hE : IsCubeSubgraph V E)
-    (minBit : Fin n → Bool) :
-    ∑ i : Fin n, boundary V E (V.filter fun x => x i = minBit i) ≤ ∑ x ∈ V, degree V E x := by
-  -- Express LHS as ∑ x ∈ V, ∑ y ∈ V, if E x y = true then #{i | x i = minBit i ∧ y i ≠ minBit i} else 0
-  have hlhs : ∑ i : Fin n, boundary V E (V.filter fun x => x i = minBit i) =
-      ∑ x ∈ V, ∑ y ∈ V,
-        if E x y = true then (Finset.univ.filter fun i : Fin n => x i = minBit i ∧ y i ≠ minBit i).card else 0 := by
-    simp only [boundary]
-    -- Rewrite each boundary as a double sum over x ∈ V, y ∈ V
-    have h1 : ∀ i : Fin n,
-        ∑ x ∈ V.filter (fun x => x i = minBit i),
-          ((V \ V.filter (fun x => x i = minBit i)).filter fun y => E x y = true).card =
-        ∑ x ∈ V, ∑ y ∈ V,
-          if E x y = true ∧ x i = minBit i ∧ y i ≠ minBit i then 1 else 0 := by
-      intro i
-      rw [Finset.sum_filter]
-      refine Finset.sum_congr rfl fun x hx => ?_
-      by_cases hxi : x i = minBit i
-      · rw [if_pos hxi, Finset.card_eq_sum_ones, ← Finset.sum_filter]
-        have hfilt : (V \ V.filter (fun z => z i = minBit i)).filter (fun y => E x y = true) =
-            V.filter (fun y => E x y = true ∧ x i = minBit i ∧ y i ≠ minBit i) := by
-          ext y
-          simp only [Finset.mem_filter, Finset.mem_sdiff, hxi, true_and]
-          tauto
-        rw [hfilt, Finset.sum_filter]
-      · rw [if_neg hxi]
-        symm
-        refine Finset.sum_eq_zero fun y _ => by simp [hxi]
-    simp_rw [h1]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun x _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun y _ => ?_
-    by_cases hxy : E x y = true
-    · simp only [hxy, ↓reduceIte, true_and, Finset.card_eq_sum_ones, Finset.sum_filter]
-    · simp [hxy]
-  rw [hlhs]
-  refine Finset.sum_le_sum fun x _ => ?_
-  have hdeg_eq : degree V E x = ∑ y ∈ V, if E x y = true then 1 else 0 := by
-    simp only [degree, Finset.card_eq_sum_ones, Finset.sum_filter]
-  rw [hdeg_eq]
-  refine Finset.sum_le_sum fun y _ => ?_
-  split_ifs with hxy
-  · have hdist : hammingDist x y = 1 := (hE.2 x y hxy).2.2
-    have hsub : (Finset.univ.filter fun i : Fin n => x i = minBit i ∧ y i ≠ minBit i) ⊆
-        (Finset.univ.filter fun i : Fin n => x i ≠ y i) := by
-      intro i hi
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-      intro heq; exact hi.2 (heq ▸ hi.1)
-    exact le_trans (Finset.card_le_card hsub) hdist.le
-  · exact le_rfl
+theorem stepA {n : ℕ} (V : Finset (Vertex n)) (E : Vertex n → Vertex n → Bool)
+    (hsub : IsCubeSubgraph V E) (x : Vertex n) :
+    ∑ i : Fin n, (V.filter (fun y => E x y = true ∧ x i ≠ y i)).card = degree V E x := by
+  simp only [Finset.card_filter]
+  rw [Finset.sum_comm]
+  unfold degree
+  rw [Finset.card_filter]
+  apply Finset.sum_congr rfl
+  intro y _
+  by_cases hE : E x y = true
+  · have hd := (hsub.2 x y hE).2.2
+    unfold S_mo_345324.hammingDist at hd
+    rw [Finset.card_filter] at hd
+    simp only [hE, true_and, if_true]
+    exact hd
+  · simp [hE]
 
--- Double counting: ∑ i, #{x ∈ V | x i = minBit i} = ∑ x ∈ V, #{i | x i = minBit i}
-private lemma sum_cut_card_eq_sum_wt {n : ℕ} (V : Finset (Vertex n)) (minBit : Fin n → Bool) :
-    ∑ i : Fin n, (V.filter fun x => x i = minBit i).card =
-      ∑ x ∈ V, (Finset.univ.filter fun i : Fin n => x i = minBit i).card := by
-  simp only [Finset.card_eq_sum_ones, Finset.sum_filter]
-  exact Finset.sum_comm
+theorem stepB {n : ℕ} (V : Finset (Vertex n)) (E : Vertex n → Vertex n → Bool)
+    (b : Vertex n) (i : Fin n) :
+    boundary V E (V.filter (fun x => x i ≠ b i)) ≤
+      ∑ x ∈ V, (V.filter (fun y => E x y = true ∧ x i ≠ y i)).card := by
+  unfold boundary
+  calc _ ≤ ∑ x ∈ V.filter (fun x => x i ≠ b i),
+        (V.filter (fun y => E x y = true ∧ x i ≠ y i)).card := by
+        apply Finset.sum_le_sum
+        intro x hx
+        apply Finset.card_le_card
+        intro y hy
+        simp only [Finset.mem_filter, Finset.mem_sdiff] at hx hy ⊢
+        refine ⟨hy.1.1, hy.2, ?_⟩
+        have : y i = b i := by
+          by_contra hne
+          exact hy.1.2 ⟨hy.1.1, hne⟩
+        rw [this]; exact hx.2
+    _ ≤ _ := Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
 
--- Cardinality bound: #{x ∈ V | wt(x) ≤ M} ≤ (n + 1) ^ M
-private lemma card_wt_le_bound {n M : ℕ} (V : Finset (Vertex n)) (minBit : Fin n → Bool) :
-    (V.filter fun x => (Finset.univ.filter fun i : Fin n => x i = minBit i).card ≤ M).card ≤
-      (n + 1) ^ M := by
-  let Vsmall := V.filter fun x => (Finset.univ.filter fun i : Fin n => x i = minBit i).card ≤ M
-  let encode : Vsmall → (Fin M → Option (Fin n)) := fun x k =>
-    ((Finset.univ.filter fun i : Fin n => x.1 i = minBit i).toList)[k.val]?
-  have hinj : Function.Injective encode := by
-    intro x y hxy
-    apply Subtype.ext
+theorem stepC {n : ℕ} (V : Finset (Vertex n)) (b : Vertex n) :
+    ∑ i : Fin n, (V.filter (fun x => x i ≠ b i)).card = ∑ x ∈ V, S_mo_345324.hammingDist x b := by
+  unfold S_mo_345324.hammingDist
+  simp only [Finset.card_filter]
+  rw [Finset.sum_comm]
+
+theorem key {n : ℕ} (V : Finset (Vertex n)) (E : Vertex n → Vertex n → Bool) (D : ℕ) (h : ℚ)
+    (hsub : IsCubeSubgraph V E) (hdeg : ∀ x ∈ V, degree V E x ≤ D) (hexp : Expands V E h) :
+    ∃ b : Vertex n, h * (∑ x ∈ V, S_mo_345324.hammingDist x b : ℕ) ≤ (D * V.card : ℕ) := by
+  classical
+  let b : Vertex n := fun i => decide (V.card < 2 * (V.filter (fun x => x i = true)).card)
+  refine ⟨b, ?_⟩
+  have hD : ∀ i : Fin n, h * ((V.filter (fun x => x i ≠ b i)).card : ℚ) ≤
+      (boundary V E (V.filter (fun x => x i ≠ b i)) : ℚ) := by
+    intro i
+    rcases Nat.eq_zero_or_pos (V.filter (fun x => x i ≠ b i)).card with h0 | hpos
+    · rw [h0]; simp
+    apply hexp _ (Finset.mem_powerset.mpr (Finset.filter_subset _ _)) hpos
+    have hsplit := Finset.card_filter_add_card_filter_not
+      (s := V) (fun x : Vertex n => x i = true)
+    by_cases hb : b i = true
+    · have hlt : V.card < 2 * (V.filter (fun x => x i = true)).card := by
+        simpa [b] using hb
+      have : V.filter (fun x => x i ≠ b i) = V.filter (fun x => ¬ (x i = true)) := by
+        ext x; simp [hb]
+      rw [this]; omega
+    · have hlt : ¬ V.card < 2 * (V.filter (fun x => x i = true)).card := by
+        simpa [b] using hb
+      have hb' : b i = false := by simpa using hb
+      have : V.filter (fun x => x i ≠ b i) = V.filter (fun x => x i = true) := by
+        ext x; simp [hb']
+      rw [this]; omega
+  have hnat : ∑ i : Fin n, boundary V E (V.filter (fun x => x i ≠ b i)) ≤ D * V.card := by
+    calc _ ≤ ∑ i : Fin n, ∑ x ∈ V, (V.filter (fun y => E x y = true ∧ x i ≠ y i)).card :=
+          Finset.sum_le_sum (fun i _ => stepB V E b i)
+      _ = ∑ x ∈ V, ∑ i : Fin n, (V.filter (fun y => E x y = true ∧ x i ≠ y i)).card :=
+          Finset.sum_comm
+      _ = ∑ x ∈ V, degree V E x := Finset.sum_congr rfl (fun x _ => stepA V E hsub x)
+      _ ≤ ∑ x ∈ V, D := Finset.sum_le_sum hdeg
+      _ = D * V.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+  rw [← stepC V b]
+  push_cast
+  rw [Finset.mul_sum]
+  calc _ ≤ ∑ i : Fin n, (boundary V E (V.filter (fun x => x i ≠ b i)) : ℚ) :=
+        Finset.sum_le_sum (fun i _ => hD i)
+    _ ≤ _ := by exact_mod_cast hnat
+
+end OMA.W262
+
+namespace OMA.W262
+
+open OMA.S_mo_345324
+
+theorem ball {n : ℕ} (b : Vertex n) (R : ℕ) :
+    (Finset.univ.filter (fun x : Vertex n => S_mo_345324.hammingDist x b ≤ R)).card ≤ (n + 1) ^ R := by
+  classical
+  let g : (Fin R → Option (Fin n)) → Vertex n :=
+    fun f i => xor (b i) (decide (∃ j, f j = some i))
+  have hsub : Finset.univ.filter (fun x : Vertex n => S_mo_345324.hammingDist x b ≤ R) ⊆
+      Finset.univ.image g := by
+    intro x hx
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx
+    let Dset := Finset.univ.filter (fun i => x i ≠ b i)
+    have hD : Dset.card ≤ R := hx
+    let l := Dset.toList
+    have hl : l.length ≤ R := by simp [l, hD]
+    refine Finset.mem_image.mpr ⟨fun j => l[j.val]?, Finset.mem_univ _, ?_⟩
     funext i
-    have hx_le : ((Finset.univ.filter fun j : Fin n => x.1 j = minBit j).toList).length ≤ M := by
-      rw [Finset.length_toList]; exact (Finset.mem_filter.mp x.2).2
-    have hy_le : ((Finset.univ.filter fun j : Fin n => y.1 j = minBit j).toList).length ≤ M := by
-      rw [Finset.length_toList]; exact (Finset.mem_filter.mp y.2).2
-    have hiff : x.1 i = minBit i ↔ y.1 i = minBit i := by
-      have hx_mem : x.1 i = minBit i ↔ ∃ k : Fin M, encode x k = some i := by
-        rw [show (x.1 i = minBit i) ↔ i ∈ (Finset.univ.filter fun j : Fin n => x.1 j = minBit j).toList by
-          simp [Finset.mem_toList]]
-        rw [List.mem_iff_getElem?]
-        constructor
-        · rintro ⟨m, hm⟩
-          have hmlt : m < ((Finset.univ.filter fun j : Fin n => x.1 j = minBit j).toList).length := by
-            by_contra hge
-            rw [List.getElem?_eq_none (not_lt.mp hge)] at hm
-            cases hm
-          exact ⟨⟨m, lt_of_lt_of_le hmlt hx_le⟩, hm⟩
-        · rintro ⟨k, hk⟩
-          exact ⟨k.val, hk⟩
-      have hy_mem : y.1 i = minBit i ↔ ∃ k : Fin M, encode y k = some i := by
-        rw [show (y.1 i = minBit i) ↔ i ∈ (Finset.univ.filter fun j : Fin n => y.1 j = minBit j).toList by
-          simp [Finset.mem_toList]]
-        rw [List.mem_iff_getElem?]
-        constructor
-        · rintro ⟨m, hm⟩
-          have hmlt : m < ((Finset.univ.filter fun j : Fin n => y.1 j = minBit j).toList).length := by
-            by_contra hge
-            rw [List.getElem?_eq_none (not_lt.mp hge)] at hm
-            cases hm
-          exact ⟨⟨m, lt_of_lt_of_le hmlt hy_le⟩, hm⟩
-        · rintro ⟨k, hk⟩
-          exact ⟨k.val, hk⟩
-      rw [hx_mem, hy_mem, hxy]
-    cases hx : x.1 i <;> cases hy : y.1 i <;> cases hm : minBit i <;> simp_all
-  have hcard : Fintype.card Vsmall ≤ Fintype.card (Fin M → Option (Fin n)) :=
-    Fintype.card_le_of_injective encode hinj
-  rw [Fintype.card_coe, Fintype.card_fun, Fintype.card_option, Fintype.card_fin, Fintype.card_fin] at hcard
-  exact hcard
+    have hiff : (∃ j : Fin R, l[j.val]? = some i) ↔ x i ≠ b i := by
+      constructor
+      · rintro ⟨j, hj⟩
+        have : i ∈ l := List.mem_iff_getElem?.mpr ⟨j.val, hj⟩
+        simpa [l, Dset] using this
+      · intro hne
+        have : i ∈ l := by simpa [l, Dset] using hne
+        obtain ⟨k, hk⟩ := List.mem_iff_getElem?.mp this
+        have hk2 : k < l.length := by
+          rcases (List.getElem?_eq_some_iff.mp hk) with ⟨h1, _⟩
+          exact h1
+        exact ⟨⟨k, by omega⟩, hk⟩
+    show xor (b i) (decide (∃ j : Fin R, l[j.val]? = some i)) = x i
+    rw [decide_eq_decide.mpr hiff]
+    have hbool : ∀ u w : Bool, xor u (decide (w ≠ u)) = w := by decide
+    exact hbool (b i) (x i)
+  calc _ ≤ (Finset.univ.image g).card := Finset.card_le_card hsub
+    _ ≤ (Finset.univ : Finset (Fin R → Option (Fin n))).card := Finset.card_image_le
+    _ = (n + 1) ^ R := by simp
 
--- Main disproof
-private lemma disproof_proof : ¬ type_of% @OMA.S_mo_345324.main := by
-  rintro ⟨D, h, c, hh_pos, hc_gt1, N, hN⟩
-  let M : ℕ := Nat.ceil (2 * (D : ℚ) / h)
-  -- For every n ≥ N, c ^ n ≤ 2 * (n + 1) ^ M
-  have hbound : ∀ n : ℕ, N ≤ n → (c : ℝ) ^ n ≤ 2 * ((n : ℝ) + 1) ^ M := by
-    intro n hn
-    obtain ⟨V, E, hE, hVcard, hdeg, hexp⟩ := hN n hn
-    -- Choose minority bit for each coordinate i
-    let minBit : Fin n → Bool := fun i =>
-      if (V.filter fun x => x i = false).card ≤ (V.filter fun x => x i = true).card
-      then false else true
-    have hA_half : ∀ i : Fin n, 2 * (V.filter fun x => x i = minBit i).card ≤ V.card := by
-      intro i
-      have hsplit : (V.filter fun x => x i = false).card + (V.filter fun x => x i = true).card = V.card := by
-        have h1 := Finset.sum_filter_add_sum_filter_not V (fun x => x i = false) (fun _ => (1 : ℕ))
-        simp only [Finset.sum_const, smul_eq_mul, mul_one] at h1
-        have heq : V.filter (fun x => ¬ x i = false) = V.filter (fun x => x i = true) := by
-          ext x; simp only [Finset.mem_filter]; cases x i <;> simp
-        rw [heq] at h1; exact h1
-      dsimp only [minBit]
-      split_ifs with hle <;> omega
-    -- Apply Expands to each coordinate cut A i
-    have hcut_exp : ∀ i : Fin n,
-        h * ((V.filter fun x => x i = minBit i).card : ℚ) ≤
-          (boundary V E (V.filter fun x => x i = minBit i) : ℚ) := by
-      intro i
-      by_cases hpos : 0 < (V.filter fun x => x i = minBit i).card
-      · exact hexp _ (Finset.mem_powerset.mpr (Finset.filter_subset _ _)) hpos (hA_half i)
-      · have h0 : (V.filter fun x => x i = minBit i).card = 0 := by omega
-        rw [h0]; simp
-    -- Sum over i : Fin n
-    have hsum_exp : h * (∑ x ∈ V, (Finset.univ.filter fun i : Fin n => x i = minBit i).card : ℚ) ≤
-        (D : ℚ) * (V.card : ℚ) := by
-      have h1 : h * (∑ i : Fin n, ((V.filter fun x => x i = minBit i).card : ℚ)) ≤
-          ∑ i : Fin n, (boundary V E (V.filter fun x => x i = minBit i) : ℚ) := by
-        rw [Finset.mul_sum]; exact Finset.sum_le_sum fun i _ => hcut_exp i
-      have h2 : ∑ i : Fin n, boundary V E (V.filter fun x => x i = minBit i) ≤ D * V.card := by
-        calc ∑ i : Fin n, boundary V E (V.filter fun x => x i = minBit i)
-            ≤ ∑ x ∈ V, degree V E x := sum_boundary_le_sum_degree V E hE minBit
-          _ ≤ ∑ _x ∈ V, D := Finset.sum_le_sum fun x hx => hdeg x hx
-          _ = D * V.card := by simp [mul_comm]
-      have h2q : (∑ i : Fin n, (boundary V E (V.filter fun x => x i = minBit i) : ℚ)) ≤
-          (D : ℚ) * (V.card : ℚ) := by
-        exact_mod_cast h2
-      have h3 : (∑ i : Fin n, ((V.filter fun x => x i = minBit i).card : ℚ)) =
-          (∑ x ∈ V, ((Finset.univ.filter fun i : Fin n => x i = minBit i).card : ℚ)) := by
-        exact_mod_cast sum_cut_card_eq_sum_wt V minBit
-      rw [← h3]
-      exact le_trans h1 h2q
-    -- Markov inequality: at least half of V has wt ≤ M
-    let Vsmall := V.filter fun x => (Finset.univ.filter fun i : Fin n => x i = minBit i).card ≤ M
-    let Vbig := V.filter fun x => ¬ (Finset.univ.filter fun i : Fin n => x i = minBit i).card ≤ M
-    have hVsplit : Vsmall.card + Vbig.card = V.card := by
-      have h1 := Finset.sum_filter_add_sum_filter_not V
-        (fun x => (Finset.univ.filter fun i : Fin n => x i = minBit i).card ≤ M) (fun _ => (1 : ℕ))
-      simpa [Vsmall, Vbig] using h1
-    have hbig_le : ((M : ℚ) + 1) * (Vbig.card : ℚ) ≤
-        (∑ x ∈ V, ((Finset.univ.filter fun i : Fin n => x i = minBit i).card : ℚ)) := by
-      have h1 : (M + 1) * Vbig.card ≤ ∑ x ∈ Vbig, (Finset.univ.filter fun i : Fin n => x i = minBit i).card := by
-        calc (M + 1) * Vbig.card
-            = ∑ _x ∈ Vbig, (M + 1) := by simp [mul_comm]
-          _ ≤ ∑ x ∈ Vbig, (Finset.univ.filter fun i : Fin n => x i = minBit i).card := by
-              refine Finset.sum_le_sum fun x hx => ?_
-              have hgt := (Finset.mem_filter.mp hx).2
-              omega
-      have h2 : ∑ x ∈ Vbig, (Finset.univ.filter fun i : Fin n => x i = minBit i).card ≤
-          ∑ x ∈ V, (Finset.univ.filter fun i : Fin n => x i = minBit i).card :=
-        Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-      exact_mod_cast le_trans h1 h2
-    have hM_ge : 2 * (D : ℚ) / h ≤ (M : ℚ) := Nat.le_ceil _
-    have hbig_half : 2 * (Vbig.card : ℚ) ≤ (V.card : ℚ) := by
-      have h1 : h * ((M : ℚ) + 1) * (Vbig.card : ℚ) ≤ (D : ℚ) * (V.card : ℚ) := by
-        have := mul_le_mul_of_nonneg_left hbig_le hh_pos.le
-        linarith
-      have h2 : 2 * (D : ℚ) ≤ h * (M : ℚ) := by
-        have := mul_le_mul_of_nonneg_left hM_ge hh_pos.le
-        rwa [mul_div_cancel₀ _ hh_pos.ne'] at this
-      have h3 : 2 * (D : ℚ) + h ≤ h * ((M : ℚ) + 1) := by linarith
-      have hVbig_nn : (0 : ℚ) ≤ (Vbig.card : ℚ) := Nat.cast_nonneg _
-      have hD_nn : (0 : ℚ) ≤ (D : ℚ) := Nat.cast_nonneg _
-      have hV_nn : (0 : ℚ) ≤ (V.card : ℚ) := Nat.cast_nonneg _
-      by_cases hD0 : D = 0
-      · subst hD0
-        simp only [Nat.cast_zero, zero_mul] at h1
-        have hM1_pos : 0 < h * ((M : ℚ) + 1) := by positivity
-        have hVb0 : (Vbig.card : ℚ) = 0 := by nlinarith
-        linarith
-      · have hD_pos : (0 : ℚ) < (D : ℚ) := by exact_mod_cast Nat.pos_of_ne_zero hD0
-        have : 2 * (D : ℚ) * (Vbig.card : ℚ) ≤ (D : ℚ) * (V.card : ℚ) := by nlinarith
-        nlinarith
-    have hV_le_2small : (V.card : ℚ) ≤ 2 * (Vsmall.card : ℚ) := by
-      have hsplit_q : (Vsmall.card : ℚ) + (Vbig.card : ℚ) = (V.card : ℚ) := by exact_mod_cast hVsplit
+end OMA.W262
+
+namespace OMA.W262
+
+open OMA.S_mo_345324
+
+theorem sizeBound {n : ℕ} (V : Finset (Vertex n)) (E : Vertex n → Vertex n → Bool) (D : ℕ)
+    (h : ℚ) (hh : 0 < h)
+    (hsub : IsCubeSubgraph V E) (hdeg : ∀ x ∈ V, degree V E x ≤ D) (hexp : Expands V E h) :
+    V.card ≤ 2 * (n + 1) ^ (⌈2 * (D : ℚ) / h⌉₊) := by
+  classical
+  obtain ⟨b, hb⟩ := key V E D h hsub hdeg hexp
+  set R := ⌈2 * (D : ℚ) / h⌉₊ with hR
+  have hRge : 2 * (D : ℚ) / h ≤ R := Nat.le_ceil _
+  have hRh : 2 * (D : ℚ) ≤ h * R := by
+    rw [div_le_iff₀ hh] at hRge; linarith
+  set B := V.filter (fun x => S_mo_345324.hammingDist x b ≤ R)
+  set C := V.filter (fun x => ¬ S_mo_345324.hammingDist x b ≤ R)
+  have hsplit : B.card + C.card = V.card :=
+    Finset.card_filter_add_card_filter_not _
+  have hB : B.card ≤ (n + 1) ^ R := by
+    refine le_trans (Finset.card_le_card ?_) (ball b R)
+    intro x hx
+    simp only [B, Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+    exact hx.2
+  have hC : (R + 1) * C.card ≤ ∑ x ∈ V, S_mo_345324.hammingDist x b := by
+    calc (R + 1) * C.card = ∑ x ∈ C, (R + 1) := by
+          rw [Finset.sum_const, smul_eq_mul, mul_comm]
+      _ ≤ ∑ x ∈ C, S_mo_345324.hammingDist x b := by
+          apply Finset.sum_le_sum
+          intro x hx
+          simp only [C, Finset.mem_filter] at hx
+          omega
+      _ ≤ _ := Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
+  have hCq : ((R : ℚ) + 1) * C.card ≤ ((∑ x ∈ V, S_mo_345324.hammingDist x b : ℕ) : ℚ) := by
+    exact_mod_cast hC
+  have hbq : h * ((∑ x ∈ V, S_mo_345324.hammingDist x b : ℕ) : ℚ) ≤ (D : ℚ) * V.card := by
+    exact_mod_cast hb
+  have h2C : 2 * C.card ≤ V.card := by
+    by_contra hcon
+    push Not at hcon
+    have hc1 : (V.card : ℚ) + 1 ≤ 2 * C.card := by exact_mod_cast hcon
+    have hsplitq : (B.card : ℚ) + C.card = V.card := by exact_mod_cast hsplit
+    have hC0 : (1 : ℚ) ≤ C.card := by
+      have : 1 ≤ C.card := by omega
+      exact_mod_cast this
+    have hD0 : (0 : ℚ) ≤ D := Nat.cast_nonneg D
+    have e1 : h * (((R : ℚ) + 1) * C.card) ≤ (D : ℚ) * V.card := by
+      have := mul_le_mul_of_nonneg_left hCq hh.le
       linarith
-    have hsmall_q : (Vsmall.card : ℚ) ≤ ((n + 1 : ℚ) ^ M) := by
-      exact_mod_cast card_wt_le_bound V minBit
-    have hq_bound : c ^ n ≤ 2 * ((n + 1 : ℚ) ^ M) := by linarith
-    exact_mod_cast hq_bound
-  -- Contradiction: (2 * (n + 1)^M) / c^n → 0 as n → ∞ since c > 1
-  have hc_real : (1 : ℝ) < (c : ℝ) := by exact_mod_cast hc_gt1
-  have htend : Tendsto (fun n : ℕ => 2 * ((n : ℝ) + 1) ^ M / (c : ℝ) ^ n) atTop (𝓝 0) := by
-    have h1 : Tendsto (fun n : ℕ => ((n : ℝ) ^ M) / (c : ℝ) ^ n) atTop (𝓝 0) :=
-      tendsto_pow_const_div_const_pow_of_one_lt M hc_real
-    have hshift : Tendsto (fun n : ℕ => (((n + 1 : ℕ) : ℝ) ^ M) / (c : ℝ) ^ (n + 1)) atTop (𝓝 0) :=
-      h1.comp (tendsto_add_atTop_nat 1)
-    have hmul : Tendsto (fun n : ℕ => (2 * (c : ℝ)) * ((((n + 1 : ℕ) : ℝ) ^ M) / (c : ℝ) ^ (n + 1)))
-        atTop (𝓝 ((2 * (c : ℝ)) * 0)) := hshift.const_mul (2 * (c : ℝ))
-    rw [mul_zero] at hmul
-    refine hmul.congr fun n => ?_
-    have hc0 : (c : ℝ) ≠ 0 := by linarith
-    push_cast
-    rw [pow_succ]
-    field_simp [hc0]
-  have hev : ∀ᶠ n : ℕ in atTop, 2 * ((n : ℝ) + 1) ^ M / (c : ℝ) ^ n < 1 :=
-    htend.eventually (gt_mem_nhds zero_lt_one)
-  rw [Filter.eventually_atTop] at hev
-  obtain ⟨N2, hN2⟩ := hev
-  let n0 := max N N2
-  have h1 := hbound n0 (le_max_left N N2)
-  have h2 := hN2 n0 (le_max_right N N2)
-  have hc_pow_pos : 0 < (c : ℝ) ^ n0 := pow_pos (by linarith) n0
-  have hge1 : 1 ≤ 2 * ((n0 : ℝ) + 1) ^ M / (c : ℝ) ^ n0 := by
-    rw [one_le_div hc_pow_pos]; exact h1
+    nlinarith
+  omega
+
+theorem disproof_core : ¬ (type_of% @OMA.S_mo_345324.main) := by
+  rintro ⟨D, h, c, hh, hc, N0, H⟩
+  set R := ⌈2 * (D : ℚ) / h⌉₊
+  have hcr : (1 : ℝ) < (c : ℝ) := by exact_mod_cast hc
+  have hlim := tendsto_pow_const_div_const_pow_of_one_lt R hcr
+  have hev : ∀ᶠ m : ℕ in Filter.atTop,
+      (m : ℝ) ^ R / (c : ℝ) ^ m < 1 / 2 ^ (R + 1) ∧ N0 + 1 ≤ m := by
+    refine (hlim.eventually (gt_mem_nhds (by positivity))).and (Filter.eventually_ge_atTop _)
+  obtain ⟨m, hm1, hm2⟩ := hev.exists
+  obtain ⟨V, E, hsub, hcard, hdeg, hexp⟩ := H m (by omega)
+  have hb : V.card ≤ 2 * (m + 1) ^ R := sizeBound V E D h hh hsub hdeg hexp
+  have hbr : ((V.card : ℕ) : ℝ) ≤ 2 * ((m : ℝ) + 1) ^ R := by exact_mod_cast hb
+  have hcardr : (c : ℝ) ^ m ≤ ((V.card : ℕ) : ℝ) := by exact_mod_cast hcard
+  have hm0 : (1 : ℝ) ≤ m := by
+    have : 1 ≤ m := by omega
+    exact_mod_cast this
+  have hpow : ((m : ℝ) + 1) ^ R ≤ 2 ^ R * (m : ℝ) ^ R := by
+    rw [← mul_pow]
+    exact pow_le_pow_left₀ (by positivity) (by linarith) R
+  have hcpos : 0 < (c : ℝ) ^ m := by positivity
+  rw [div_lt_iff₀ hcpos] at hm1
+  have h2 : (2 : ℝ) ^ (R + 1) * (1 / 2 ^ (R + 1) * (c : ℝ) ^ m) = (c : ℝ) ^ m := by
+    field_simp
+  have h3 : (2 : ℝ) ^ (R + 1) = 2 * 2 ^ R := by rw [pow_succ]; ring
+  have h4 : (0 : ℝ) < 2 ^ R := by positivity
+  have h5 : 2 * 2 ^ R * (m : ℝ) ^ R < 2 * 2 ^ R * (1 / 2 ^ (R + 1) * (c : ℝ) ^ m) :=
+    mul_lt_mul_of_pos_left hm1 (by positivity)
+  rw [← h3, h2] at h5
+  rw [h3] at h5
   linarith
 
-end OMA.S_mo_345324.Proof
+end OMA.W262
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_345324.main) :=
-  OMA.S_mo_345324.Proof.disproof_proof
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_345324.main) := OMA.W262.disproof_core

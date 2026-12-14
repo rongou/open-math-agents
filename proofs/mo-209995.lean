@@ -1,67 +1,64 @@
 import OMAStatements.S_mo_209995
-import Mathlib
 
-/-!
-Markov's inequality applied to the counting function of the events (a finite sum of indicators),
-and to the number of ordered pairs of distinct events containing a point, which equals c(c-1)
-when c events contain it.
--/
+open MeasureTheory Finset OMA.S_mo_209995
+open scoped ENNReal BigOperators
 
-open MeasureTheory in
-open scoped ENNReal in
+lemma OMA.card_bound_measure {Ω ι : Type*} [MeasurableSpace Ω] (μ : Measure Ω)
+    (I : Finset ι) (E : ι → Set Ω) (hE : ∀ i ∈ I, MeasurableSet (E i))
+    (S : Set Ω) (m : ℕ) (c : ℝ≥0∞)
+    (hd : ∀ x ∈ S, ∃ J : Finset ι, J ⊆ I ∧ m ≤ J.card ∧ ∀ i ∈ J, x ∈ E i)
+    (hc : ∀ i ∈ I, μ (E i) ≤ c) :
+    (m : ℝ≥0∞) * μ S ≤ (I.card : ℝ≥0∞) * c := by
+  let f (i : ι) := (E i).indicator (1 : Ω → ℝ≥0∞)
+  have hf : ∀ i ∈ I, Measurable (f i) :=
+    fun i hi => measurable_const.indicator (hE i hi)
+  have hsub : S ⊆ {x | (m : ℝ≥0∞) ≤ ∑ i ∈ I, f i x} := by
+    intro x hx
+    obtain ⟨J, hJI, hm, hJ⟩ := hd x hx
+    change (m : ℝ≥0∞) ≤ ∑ i ∈ I, f i x
+    calc
+      (m : ℝ≥0∞) ≤ (J.card : ℝ≥0∞) := by exact_mod_cast hm
+      _ = ∑ i ∈ J, f i x := by
+        rw [show (∑ i ∈ J, f i x) = ∑ _ ∈ J, (1 : ℝ≥0∞) from
+          sum_congr rfl (fun i hi => Set.indicator_of_mem (hJ i hi) _)]
+        simp
+      _ ≤ _ := sum_le_sum_of_subset_of_nonneg hJI (fun _ _ _ => zero_le)
+  calc
+    (m : ℝ≥0∞) * μ S ≤ (m : ℝ≥0∞) * μ {x | (m : ℝ≥0∞) ≤ ∑ i ∈ I, f i x} := by
+      gcongr <;> first | exact measure_mono hsub | exact hsub
+    _ ≤ ∫⁻ x, ∑ i ∈ I, f i x ∂μ := mul_meas_ge_le_lintegral (I.measurable_fun_sum hf) _
+    _ = ∑ i ∈ I, μ (E i) := by
+      rw [lintegral_finsetSum I hf]
+      exact sum_congr rfl (fun i hi => lintegral_indicator_one (hE i hi))
+    _ ≤ ∑ _ ∈ I, c := sum_le_sum hc
+    _ = _ := by rw [sum_const, nsmul_eq_mul]
+
 theorem OMA.solution : type_of% @OMA.S_mo_209995.main := by
-  intro Ω _ μ _ n k A hA α hα hα2 S
   classical
-  have markov : ∀ (ι : Type) (T : Finset ι) (B : ι → Set Ω), (∀ i, MeasurableSet (B i)) →
-      ∀ ε : ℝ≥0∞, ε * μ {x | ε ≤ ((T.filter (fun i => x ∈ B i)).card : ℝ≥0∞)} ≤
-        ∑ i ∈ T, μ (B i) := by
-    intro ι T B hB ε
-    have hfun : (fun x => ((T.filter (fun i => x ∈ B i)).card : ℝ≥0∞)) =
-        fun x => ∑ i ∈ T, (B i).indicator (1 : Ω → ℝ≥0∞) x := by
-      funext x
-      rw [Finset.natCast_card_filter]
-      simp only [Set.indicator_apply, Pi.one_apply]
-    have hm : Measurable (fun x => ∑ i ∈ T, (B i).indicator (1 : Ω → ℝ≥0∞) x) :=
-      Finset.measurable_fun_sum _ (fun i _ => measurable_one.indicator (hB i))
-    calc ε * μ {x | ε ≤ ((T.filter (fun i => x ∈ B i)).card : ℝ≥0∞)}
-        ≤ ∫⁻ x, ((T.filter (fun i => x ∈ B i)).card : ℝ≥0∞) ∂μ :=
-          mul_meas_ge_le_lintegral₀ (by rw [hfun]; exact hm.aemeasurable) ε
-      _ = ∑ i ∈ T, μ (B i) := by
-          rw [hfun, lintegral_finsetSum _ (fun i _ => measurable_one.indicator (hB i))]
-          exact Finset.sum_congr rfl (fun i _ => lintegral_indicator_one (hB i))
+  intro Ω inst μ prob n k A hA α ha hb
+  dsimp only
+  have hh (x : Ω) (i : Fin n) : i ∈ hits A x ↔ x ∈ A i := by simp [hits]
   constructor
-  · have h1 := markov (Fin n) Finset.univ A hA (k : ℝ≥0∞)
-    refine le_trans (le_trans ?_ h1) ?_
-    · gcongr
-      intro x hx
-      have hx' : k ≤ (OMA.S_mo_209995.hits A x).card := hx
-      show (k : ℝ≥0∞) ≤ _
-      rw [Nat.cast_le]
-      refine le_trans hx' (Finset.card_le_card ?_)
-      intro i hi
-      simp only [OMA.S_mo_209995.hits, Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
-      exact hi
-    · calc ∑ i, μ (A i) ≤ ∑ _i : Fin n, α := Finset.sum_le_sum (fun i _ => hα i)
-        _ = n * α := by simp
+  · simpa using OMA.card_bound_measure μ (univ : Finset (Fin n)) A (fun i _ => hA i)
+      {x | k ≤ (hits A x).card} k α
+      (fun x hx => ⟨hits A x, subset_univ _, hx, fun i hi => (hh x i).mp hi⟩)
+      (fun i _ => ha i)
   · intro _
-    have h2 := markov (Fin n × Fin n) (Finset.univ : Finset (Fin n)).offDiag
-      (fun p => A p.1 ∩ A p.2) (fun p => (hA p.1).inter (hA p.2)) ((k * (k - 1) : ℕ) : ℝ≥0∞)
-    refine le_trans (le_trans ?_ h2) ?_
-    · gcongr
-      intro x hx
-      have hx' : k ≤ (OMA.S_mo_209995.hits A x).card := hx
-      show ((k * (k - 1) : ℕ) : ℝ≥0∞) ≤ _
-      rw [Nat.cast_le]
-      refine le_trans ?_ (Finset.card_le_card (s := (OMA.S_mo_209995.hits A x).offDiag) ?_)
-      · rw [Finset.offDiag_card, ← Nat.mul_sub_one]
-        exact Nat.mul_le_mul hx' (Nat.sub_le_sub_right hx' 1)
-      · intro p hp
-        simp only [OMA.S_mo_209995.hits, Finset.mem_filter, Finset.mem_offDiag, Finset.mem_univ,
-          true_and, Set.mem_inter_iff] at hp ⊢
-        tauto
-    · calc ∑ p ∈ (Finset.univ : Finset (Fin n)).offDiag, μ (A p.1 ∩ A p.2)
-          ≤ ∑ _p ∈ (Finset.univ : Finset (Fin n)).offDiag, α ^ 2 :=
-            Finset.sum_le_sum (fun p hp => hα2 p.1 p.2 (Finset.mem_offDiag.1 hp).2.2)
-        _ = ((n * (n - 1) : ℕ) : ℝ≥0∞) * α ^ 2 := by
-          rw [Finset.sum_const, nsmul_eq_mul, Finset.offDiag_card, Finset.card_univ,
-            Fintype.card_fin, Nat.mul_sub_one]
+    let I := (univ : Finset (Fin n)).offDiag
+    have hI : I.card = n * (n - 1) := by
+      simp [I, offDiag_card, Nat.mul_sub_one]
+    rw [← hI]
+    apply OMA.card_bound_measure μ I (fun i => A i.1 ∩ A i.2)
+      (fun i _ => (hA i.1).inter (hA i.2))
+    · intro x hx
+      refine ⟨(hits A x).offDiag, ?_, ?_, ?_⟩
+      · intro i hi
+        simp only [I, mem_offDiag, mem_univ, true_and]
+        exact (mem_offDiag.mp hi).2.2
+      · rw [offDiag_card, ← Nat.mul_sub_one]
+        exact Nat.mul_le_mul hx (Nat.sub_le_sub_right hx 1)
+      · intro i hi
+        obtain ⟨h₁, h₂, _⟩ := mem_offDiag.mp hi
+        exact ⟨(hh x _).mp h₁, (hh x _).mp h₂⟩
+    · intro i hi
+      exact hb i.1 i.2 (mem_offDiag.mp hi).2.2

@@ -25,28 +25,23 @@ theorem lift (a b : ℕ → ℤ) (ha : a 0 = 1) (hb : b 0 = 1)
   have key : (∑ k ∈ range (n+1), a k * a (n-k)) - (∑ k ∈ range (n+1), b k * b (n-k))
       = ∑ k ∈ range (n+1), (a k - b k) * (a (n-k) + b (n-k)) := by
     have hr : ∑ k ∈ range (n+1), a k * b (n-k) = ∑ k ∈ range (n+1), b k * a (n-k) := by
-      rw [← Finset.sum_range_reflect]
-      apply Finset.sum_congr rfl
-      intro k hk
-      have : k < n+1 := mem_range.mp hk
-      rw [show n + 1 - 1 - k = n - k by omega, show n - (n - k) = k by omega, mul_comm]
-    simp only [sub_mul, mul_add, Finset.sum_add_distrib, Finset.sum_sub_distrib]
+      rw [← sum_range_reflect]
+      refine sum_congr rfl fun k hk => ?_
+      rw [show n + 1 - 1 - k = n - k by omega, show n - (n - k) = k by have := mem_range.mp hk; omega, mul_comm]
+    simp only [sub_mul, mul_add, sum_add_distrib, sum_sub_distrib]
     rw [hr]; ring
   have h8 : (8:ℤ) ∣ ∑ k ∈ range (n+1), (a k - b k) * (a (n-k) + b (n-k)) := by
     rw [← key]; exact (h n).symm.dvd
-  rw [Finset.sum_range_succ, Nat.sub_self, ha, hb] at h8
+  rw [sum_range_succ, Nat.sub_self, ha, hb] at h8
   have hsum : (8:ℤ) ∣ ∑ k ∈ range n, (a k - b k) * (a (n-k) + b (n-k)) := by
-    apply Finset.dvd_sum
+    apply dvd_sum
     intro k hk
-    have hk' : k < n := mem_range.mp hk
     rcases Nat.eq_zero_or_pos k with rfl | hkpos
     · simp [ha, hb]
-    have h1 : (4:ℤ) ∣ a k - b k := ih k hk'
+    have h1 : (4:ℤ) ∣ a k - b k := ih k (mem_range.mp hk)
     have h2 : (4:ℤ) ∣ a (n-k) - b (n-k) := ih (n-k) (by omega)
     have h3 : (2:ℤ) ∣ a (n-k) + b (n-k) := by omega
-    have := mul_dvd_mul h1 h3
-    norm_num at this
-    exact this
+    exact mul_dvd_mul h1 h3
   have := (dvd_add_right hsum).mp h8
   omega
 
@@ -55,3 +50,4 @@ end OMAProof.OeisA183161Lift
 open OMAProof.OeisA183161Lift in
 theorem OMA.solution : OMA.R_oeis_a183161_R1.H2 :=
   fun a b ha hb h => lift a b ha hb h
+

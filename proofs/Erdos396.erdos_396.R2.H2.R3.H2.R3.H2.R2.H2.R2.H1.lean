@@ -1,25 +1,26 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R2_H2_R2
+import Mathlib
 
--- Step Erdos396.erdos_396.R2.H2.R3.H2.R3.H2.R2.H2.R2.H1: hypothesis H1 of reduction Erdos396.erdos_396.R2.H2.R3.H2.R3.H2.R2.H2.R2
--- Credit: @dogaozden
+/-!
+# Step Erdos396.erdos_396.R2.H2.R3.H2.R3.H2.R3.H2.R2.H1
+
+Kummer: `v_p (centralBinom n)` counts the indices `i ≥ 1` (below any bound past `log_p (2n)`) with
+`p ^ i ≤ n % p ^ i + n % p ^ i`. The hypothesis gives such an index `j`, so the valuation is
+positive and `p ∣ centralBinom n`.
+-/
+
+-- The proof body is adapted from SulkBash's merged proofs/Erdos396.erdos_396.R2.H2.R2.H1.lean
+-- (same Kummer argument; here the carry index comes packed in an existential).
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R2_H2_R2.H1 := by
-  intro p n hp hcarry
-  obtain ⟨j, hj1, hj⟩ := hcarry
-  haveI := Fact.mk hp
-  have hq : 0 < p ^ j := pow_pos hp.pos j
-  have hmodle : n % p ^ j ≤ n := Nat.mod_le _ _
-  have hn : 0 < n := by
-    rcases Nat.eq_zero_or_pos n with h | h
-    · subst h
-      rw [Nat.zero_mod] at hj
-      omega
-    · exact h
-  have hjle : j ≤ Nat.log p (2 * n) := Nat.le_log_of_pow_le hp.one_lt (by omega)
-  have hv : 1 ≤ padicValNat p (Nat.choose (2 * n) n) := by
-    rw [padicValNat_choose (by omega : n ≤ 2 * n) (Nat.lt_add_one (Nat.log p (2 * n)))]
-    simp only [show 2 * n - n = n by omega]
-    apply Finset.card_pos.mpr
-    exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨hj1, by omega⟩, by omega⟩⟩
-  rw [Nat.centralBinom_eq_two_mul_choose]
-  exact dvd_of_one_le_padicValNat hv
+  intro p n hp ⟨j, hj, hc⟩
+  have hne : n.centralBinom ≠ 0 := (Nat.centralBinom_pos n).ne'
+  have hcb : n.centralBinom = (n + n).choose n := by
+    rw [Nat.centralBinom_eq_two_mul_choose, two_mul]
+  rw [hp.dvd_iff_one_le_factorization hne, hcb,
+    Nat.factorization_choose' hp (by omega : Nat.log p (n + n) < j + 1 + Nat.log p (n + n))]
+  apply Finset.card_pos.mpr
+  refine ⟨j, ?_⟩
+  rw [Finset.mem_filter, Finset.mem_Ico]
+  refine ⟨⟨hj, by omega⟩, ?_⟩
+  omega

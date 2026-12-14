@@ -6,20 +6,20 @@ open OMA.S_mo_157312
 
 variable (R : Cell → Cell → Prop) [DecidableRel R]
 
-lemma option_iff {S T : Finset Cell} : T ∈ options R S ↔
+lemma q0 {S T : Finset Cell} : T ∈ options R S ↔
     T ⊆ S ∧ ∀ a ∈ T, ∀ b ∈ S, R a b → b ∈ T := by
   simp only [options,Finset.mem_sort,Finset.mem_filter,Finset.mem_powerset]
 
-def outputs : ℕ → Finset Cell → List Filling
+def q1 : ℕ → Finset Cell → List Filling
   | 0, _ => [fun _ => 0]
-  | k+1, S => (options R S).flatMap (fun T => (outputs k T).map (raiseOn T))
+  | k+1, S => (options R S).flatMap (fun T => (q1 k T).map (raiseOn T))
 
-lemma length_outputs (k : ℕ) (S : Finset Cell) : (outputs R k S).length = ways R k S := by
+lemma q2 (k : ℕ) (S : Finset Cell) : (q1 R k S).length = ways R k S := by
   induction k generalizing S with
   | zero => rfl
-  | succ k ih => simp [outputs,ways,List.length_flatMap,Function.comp_def,ih]
+  | succ k ih => simp [q1,ways,List.length_flatMap,Function.comp_def,ih]
 
-lemma lookup {α β : Type*} (F : α → List β) (s : List α) (i : ℕ) :
+lemma q3 {α β : Type*} (F : α → List β) (s : List α) (i : ℕ) :
     (s.flatMap F)[i]? = (block (fun a => (F a).length) s i).bind (fun (a,j) => (F a)[j]?) := by
   induction s generalizing i with
   | nil => rfl
@@ -28,15 +28,15 @@ lemma lookup {α β : Type*} (F : α → List β) (s : List α) (i : ℕ) :
     · simp [block,h,List.getElem?_append_left h]
     · simp [block,h,List.getElem?_append_right (Nat.le_of_not_gt h),ih]
 
-lemma lookup_outputs (k : ℕ) (S : Finset Cell) (i : ℕ) :
-    draw R k S i = (outputs R k S)[i]? := by
+lemma q4 (k : ℕ) (S : Finset Cell) (i : ℕ) :
+    draw R k S i = (q1 R k S)[i]? := by
   induction k generalizing S i with
   | zero => cases i <;> rfl
   | succ k ih =>
-    rw [outputs,lookup]
-    simp only [List.length_map,length_outputs,List.getElem?_map,draw,ih]
+    rw [q1,q3]
+    simp only [List.length_map,q2,List.getElem?_map,draw,ih]
 
-lemma valid_zero {S : Finset Cell} {f : Filling} : valid R S 0 f ↔ f = (fun _ => 0) := by
+lemma q5 {S : Finset Cell} {f : Filling} : valid R S 0 f ↔ f = (fun _ => 0) := by
   constructor
   · rintro ⟨hs,hb,_⟩
     funext a
@@ -46,9 +46,9 @@ lemma valid_zero {S : Finset Cell} {f : Filling} : valid R S 0 f ↔ f = (fun _ 
   · rintro rfl
     exact ⟨fun _ _ => rfl,fun _ _ => le_rfl,fun _ _ _ _ _ => le_rfl⟩
 
-lemma valid_raise {S T : Finset Cell} {k : ℕ} {f : Filling}
+lemma q6 {S T : Finset Cell} {k : ℕ} {f : Filling}
     (hT : T ∈ options R S) (hf : valid R T k f) : valid R S (k+1) (raiseOn T f) := by
-  obtain ⟨hTS,hu⟩ := (option_iff R).mp hT
+  obtain ⟨hTS,hu⟩ := (q0 R).mp hT
   obtain ⟨hz,hb,hm⟩ := hf
   refine ⟨?_,?_,?_⟩
   · intro a ha
@@ -64,12 +64,12 @@ lemma valid_raise {S T : Finset Cell} {k : ℕ} {f : Filling}
       simpa [raiseOn,ha,hbT] using Nat.add_le_add_right (hm a ha b hbT hab) 1
     · simp [raiseOn,ha,hz a ha]
 
-lemma split {S : Finset Cell} {k : ℕ} {f : Filling} (hf : valid R S (k+1) f) :
+lemma q7 {S : Finset Cell} {k : ℕ} {f : Filling} (hf : valid R S (k+1) f) :
     ∃ T ∈ options R S, ∃ g, valid R T k g ∧ raiseOn T g = f := by
   obtain ⟨hz,hb,hm⟩ := hf
   let T := S.filter (fun a => 0 < f a)
   have ht {a} : a ∈ T ↔ a ∈ S ∧ 0 < f a := Finset.mem_filter
-  have hop : T ∈ options R S := (option_iff R).mpr
+  have hop : T ∈ options R S := (q0 R).mpr
     ⟨fun _ h => (ht.mp h).1,fun a ha b hbs hab =>
       ht.mpr ⟨hbs,lt_of_lt_of_le (ht.mp ha).2 (hm a (ht.mp ha).1 b hbs hab)⟩⟩
   have hz' {a} (ha : a ∉ T) : f a = 0 := by
@@ -92,28 +92,28 @@ lemma split {S : Finset Cell} {k : ℕ} {f : Filling} (hf : valid R S (k+1) f) :
       omega
     · simp [raiseOn,ha,hz' ha]
 
-lemma mem_outputs (k : ℕ) (S : Finset Cell) (f : Filling) :
-    f ∈ outputs R k S ↔ valid R S k f := by
+lemma q8 (k : ℕ) (S : Finset Cell) (f : Filling) :
+    f ∈ q1 R k S ↔ valid R S k f := by
   induction k generalizing S f with
-  | zero => simp [outputs,valid_zero]
+  | zero => simp [q1,q5]
   | succ k ih =>
-    simp only [outputs,List.mem_flatMap,List.mem_map,ih]
+    simp only [q1,List.mem_flatMap,List.mem_map,ih]
     constructor
     · rintro ⟨T,hT,g,hg,rfl⟩
-      exact valid_raise R hT hg
-    · exact split R
+      exact q6 R hT hg
+    · exact q7 R
 
-lemma positive_set {S : Finset Cell} {k : ℕ} {f : Filling} (hf : valid R S k f) (a : Cell) :
+lemma q9 {S : Finset Cell} {k : ℕ} {f : Filling} (hf : valid R S k f) (a : Cell) :
     0 < raiseOn S f a ↔ a ∈ S := by
   by_cases ha : a ∈ S
   · simp [raiseOn,ha]
   · simp [raiseOn,ha,hf.1 a ha]
 
-lemma outputs_nodup (k : ℕ) (S : Finset Cell) : (outputs R k S).Nodup := by
+lemma q10 (k : ℕ) (S : Finset Cell) : (q1 R k S).Nodup := by
   induction k generalizing S with
-  | zero => simp [outputs]
+  | zero => simp [q1]
   | succ k ih =>
-    rw [outputs,List.nodup_flatMap]
+    rw [q1,List.nodup_flatMap]
     constructor
     · intro T _
       apply (ih T).map
@@ -127,8 +127,8 @@ lemma outputs_nodup (k : ℕ) (S : Finset Cell) : (outputs R k S).Nodup := by
       obtain ⟨b,hb,he⟩ := List.mem_map.mp hg
       apply hne
       ext x
-      rw [← positive_set R ((mem_outputs R _ _ _).mp ha) x,
-        ← positive_set R ((mem_outputs R _ _ _).mp hb) x,he]
+      rw [← q9 R ((q8 R _ _ _).mp ha) x,
+        ← q9 R ((q8 R _ _ _).mp hb) x,he]
 
 end OMA.X_mo_157312
 
@@ -137,26 +137,26 @@ open OMA.X_mo_157312 OMA.S_mo_157312
 theorem OMA.solution : type_of% @OMA.S_mo_157312.main := by
   intro D k R _
   let S := D.cells
-  let l := outputs R k S
-  have hl : l.length = ways R k S := length_outputs R k S
-  have hz : (fun _ : Cell => (0:ℕ)) ∈ l := (mem_outputs R k S _).mpr
+  let l := q1 R k S
+  have hl : l.length = ways R k S := q2 R k S
+  have hz : (fun _ : Cell => (0:ℕ)) ∈ l := (q8 R k S _).mpr
     ⟨fun _ _ => rfl,fun _ _ => Nat.zero_le _,fun _ _ _ _ _ => le_rfl⟩
   have hpos := List.length_pos_of_mem hz
   refine ⟨hl ▸ hpos,?_,?_⟩
   · intro i
     have hi : i.val < l.length := hl.symm ▸ i.isLt
-    refine ⟨l[i.val],?_,(mem_outputs R _ _ _).mp (List.getElem_mem hi)⟩
-    exact (lookup_outputs R k S _).trans (List.getElem?_eq_getElem hi)
+    refine ⟨l[i.val],?_,(q8 R _ _ _).mp (List.getElem_mem hi)⟩
+    exact (q4 R k S _).trans (List.getElem?_eq_getElem hi)
   · intro f
     constructor
     · intro hf
-      obtain ⟨i,hi,hif⟩ := List.mem_iff_getElem.mp ((mem_outputs R k S f).mpr hf)
-      refine ⟨⟨i,hl ▸ hi⟩,(lookup_outputs R k S i).trans ((List.getElem?_eq_getElem hi).trans (congrArg some hif)),?_⟩
+      obtain ⟨i,hi,hif⟩ := List.mem_iff_getElem.mp ((q8 R k S f).mpr hf)
+      refine ⟨⟨i,hl ▸ hi⟩,(q4 R k S i).trans ((List.getElem?_eq_getElem hi).trans (congrArg some hif)),?_⟩
       intro j hj
       have hj' : j.val < l.length := hl.symm ▸ j.isLt
       have hval : l[j.val] = f := Option.some.inj ((List.getElem?_eq_getElem hj').symm.trans
-        ((lookup_outputs R k S j.val).symm.trans hj))
-      exact Fin.ext ((outputs_nodup R k S).getElem_inj_iff.mp (hval.trans hif.symm))
+        ((q4 R k S j.val).symm.trans hj))
+      exact Fin.ext ((q10 R k S).getElem_inj_iff.mp (hval.trans hif.symm))
     · rintro ⟨i,hi,_⟩
-      apply (mem_outputs R k S f).mp
-      exact List.mem_iff_getElem?.mpr ⟨i.val,(lookup_outputs R k S _).symm.trans hi⟩
+      apply (q8 R k S f).mp
+      exact List.mem_iff_getElem?.mpr ⟨i.val,(q4 R k S _).symm.trans hi⟩

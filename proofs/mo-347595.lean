@@ -24,6 +24,12 @@ open OMA.S_mo_347595
 open MeasureTheory Filter
 open scoped ContDiff ENNReal Topology
 
+private noncomputable abbrev Bvol (n : ℕ) : Measure (Space n) := volume.restrict (unitBall n)
+private abbrev Fn (n : ℕ) : Type := Space n → ℝ
+private abbrev qof (p : ℝ) : ℝ≥0∞ := ENNReal.ofReal p
+private abbrev AESM {α : Type*} {m : MeasurableSpace α} (f : α → ℝ) (μ : Measure α) : Prop :=
+  AEStronglyMeasurable f μ
+
 private lemma isOpen_unitBall (n : ℕ) : IsOpen (unitBall n) :=
   isOpen_lt (continuous_finsetSum _ fun _ _ => (continuous_apply _).pow 2) continuous_const
 
@@ -37,20 +43,20 @@ private lemma unitBall_subset_pi_Icc (n : ℕ) :
   exact abs_le.mp habs.le
 
 private instance finiteMeasure_unitBall (n : ℕ) :
-    IsFiniteMeasure (volume.restrict (unitBall n)) := by
+    IsFiniteMeasure (Bvol n) := by
   refine ⟨?_⟩
   rw [Measure.restrict_apply_univ]
   have hK : IsCompact (Set.pi Set.univ fun _ : Fin n => Set.Icc (-1 : ℝ) 1) :=
     isCompact_univ_pi fun _ => isCompact_Icc
   exact lt_of_le_of_lt (measure_mono (unitBall_subset_pi_Icc n)) hK.measure_lt_top
 
-private lemma integrable_of_memLp {n : ℕ} {p : ℝ} (hp : 1 ≤ p) {u : Space n → ℝ}
-    (hu : MemLp u (ENNReal.ofReal p) (volume.restrict (unitBall n))) :
-    Integrable u (volume.restrict (unitBall n)) := by
-  have hp1 : (1 : ℝ≥0∞) ≤ ENNReal.ofReal p := by simpa using ENNReal.ofReal_le_ofReal hp
+private lemma integrable_of_memLp {n : ℕ} {p : ℝ} (hp : 1 ≤ p) {u : Fn n}
+    (hu : MemLp u (qof p) (Bvol n)) :
+    Integrable u (Bvol n) := by
+  have hp1 : (1 : ℝ≥0∞) ≤ qof p := by simpa using ENNReal.ofReal_le_ofReal hp
   exact memLp_one_iff_integrable.mp (hu.mono_exponent hp1)
 
-private lemma continuousOn_partialDeriv {n : ℕ} (i : Fin n) {u : Space n → ℝ}
+private lemma continuousOn_partialDeriv {n : ℕ} (i : Fin n) {u : Fn n}
     (hu : ContDiffOn ℝ ∞ u (unitBall n)) :
     ContinuousOn (partialDeriv i u) (unitBall n) := by
   intro y hy
@@ -59,13 +65,13 @@ private lemma continuousOn_partialDeriv {n : ℕ} (i : Fin n) {u : Space n → �
   exact ((ContinuousLinearMap.apply ℝ ℝ (Pi.single i (1 : ℝ))).continuous.continuousAt.comp
     hfderiv).continuousWithinAt
 
-private lemma continuous_partialDeriv_test {n : ℕ} (i : Fin n) {φ : Space n → ℝ}
+private lemma continuous_partialDeriv_test {n : ℕ} (i : Fin n) {φ : Fn n}
     (hφ : ContDiff ℝ ∞ φ) : Continuous (partialDeriv i φ) := by
   show Continuous (fun y => fderiv ℝ φ y (Pi.single i (1 : ℝ)))
   exact (ContinuousLinearMap.apply ℝ ℝ (Pi.single i (1 : ℝ))).continuous.comp
     (hφ.continuous_fderiv (by simp))
 
-private lemma fderiv_eq_zero_of_notMem_tsupport {n : ℕ} {φ : Space n → ℝ} {x : Space n}
+private lemma fderiv_eq_zero_of_notMem_tsupport {n : ℕ} {φ : Fn n} {x : Space n}
     (hx : x ∉ tsupport φ) : fderiv ℝ φ x = 0 := by
   have h_ev : φ =ᶠ[𝓝 x] 0 := by
     filter_upwards [(isClosed_tsupport φ).isOpen_compl.mem_nhds hx] with y hy
@@ -73,7 +79,7 @@ private lemma fderiv_eq_zero_of_notMem_tsupport {n : ℕ} {φ : Space n → ℝ}
   rw [h_ev.fderiv_eq]
   simp
 
-private lemma exists_bound_smoothTest {n : ℕ} {φ : Space n → ℝ}
+private lemma exists_bound_smoothTest {n : ℕ} {φ : Fn n}
     (hφ : IsSmoothTest (unitBall n) φ) : ∃ C : ℝ, 0 ≤ C ∧ ∀ x, ‖φ x‖ ≤ C := by
   obtain ⟨C, hC⟩ := hφ.2.1.bddAbove_image hφ.1.continuous.norm.continuousOn
   refine ⟨max C 0, le_max_right _ _, fun x => ?_⟩
@@ -81,26 +87,34 @@ private lemma exists_bound_smoothTest {n : ℕ} {φ : Space n → ℝ}
   · exact (hC ⟨x, hx, rfl⟩).trans (le_max_left _ _)
   · simp [image_eq_zero_of_notMem_tsupport hx]
 
-private lemma integrableOn_norm_partialDeriv_test {n : ℕ} (i : Fin n) {φ : Space n → ℝ}
+private lemma indicator_tsupport_eq {n : ℕ} {φ F : Fn n}
+    (hF : ∀ x ∉ tsupport φ, F x = 0) :
+    (tsupport φ).indicator F = F := by
+  ext x
+  by_cases hxK : x ∈ tsupport φ
+  · simp [Set.indicator_of_mem hxK]
+  · simp [Set.indicator_of_notMem hxK, hF x hxK]
+
+private lemma integrableOn_of_integrableOn_tsupport {n : ℕ} {φ F : Fn n}
+    (hφ : IsSmoothTest (unitBall n) φ) (hK : IntegrableOn F (tsupport φ))
+    (hF : ∀ x ∉ tsupport φ, F x = 0) : IntegrableOn F (unitBall n) := by
+  rw [← indicator_tsupport_eq hF]
+  exact (hK.integrable_indicator hφ.2.1.measurableSet).integrableOn
+
+private lemma integrableOn_norm_partialDeriv_test {n : ℕ} (i : Fin n) {φ : Fn n}
     (hφ : IsSmoothTest (unitBall n) φ) :
-    Integrable (fun x => ‖partialDeriv i φ x‖) (volume.restrict (unitBall n)) := by
+    Integrable (fun x => ‖partialDeriv i φ x‖) (Bvol n) := by
   have hdφ : Continuous (fun y => ‖partialDeriv i φ y‖) :=
     continuous_norm.comp (continuous_partialDeriv_test i hφ.1)
   have hK_int : IntegrableOn (fun x => ‖partialDeriv i φ x‖) (tsupport φ) :=
     hdφ.continuousOn.integrableOn_compact hφ.2.1
-  have h_eq : (tsupport φ).indicator (fun x => ‖partialDeriv i φ x‖) =
-      (fun x => ‖partialDeriv i φ x‖) := by
-    ext x
-    by_cases hxK : x ∈ tsupport φ
-    · simp [Set.indicator_of_mem hxK]
-    · simp [Set.indicator_of_notMem hxK, partialDeriv, fderiv_eq_zero_of_notMem_tsupport hxK]
-  rw [← h_eq]
-  exact (hK_int.integrable_indicator hφ.2.1.measurableSet).integrableOn
+  exact integrableOn_of_integrableOn_tsupport hφ hK_int fun x hx => by
+    simp [partialDeriv, fderiv_eq_zero_of_notMem_tsupport hx]
 
-private lemma integrable_mul_smoothTest {n : ℕ} {h : Space n → ℝ}
-    (hh : Integrable h (volume.restrict (unitBall n)))
-    {φ : Space n → ℝ} (hφ : IsSmoothTest (unitBall n) φ) :
-    Integrable (fun x => h x * φ x) (volume.restrict (unitBall n)) := by
+private lemma integrable_mul_smoothTest {n : ℕ} {h : Fn n}
+    (hh : Integrable h (Bvol n))
+    {φ : Fn n} (hφ : IsSmoothTest (unitBall n) φ) :
+    Integrable (fun x => h x * φ x) (Bvol n) := by
   obtain ⟨C, _, hC⟩ := exists_bound_smoothTest hφ
   refine Integrable.mono' (hh.norm.const_mul C) ?_ ?_
   · exact hh.aestronglyMeasurable.mul hφ.1.continuous.aestronglyMeasurable
@@ -109,9 +123,9 @@ private lemma integrable_mul_smoothTest {n : ℕ} {h : Space n → ℝ}
     exact mul_le_mul_of_nonneg_right (hC x) (norm_nonneg (h x))
 
 private lemma integral_comp_mul_partialDeriv {n : ℕ} (i : Fin n)
-    {u : Space n → ℝ} (hu : ContDiffOn ℝ ∞ u (unitBall n))
+    {u : Fn n} (hu : ContDiffOn ℝ ∞ u (unitBall n))
     {F F' : ℝ → ℝ} (hF : ∀ t, HasDerivAt F (F' t) t) (hF' : Continuous F')
-    {φ : Space n → ℝ} (hφ : IsSmoothTest (unitBall n) φ) :
+    {φ : Fn n} (hφ : IsSmoothTest (unitBall n) φ) :
     (∫ x in unitBall n, F (u x) * partialDeriv i φ x) =
       -(∫ x in unitBall n, F' (u x) * partialDeriv i u x * φ x) := by
   cases n with
@@ -291,21 +305,15 @@ private lemma integral_comp_mul_partialDeriv {n : ℕ} (i : Fin n)
         (((hF'.comp_continuousOn hu.continuousOn).mono hφ_sub |>.mul
           ((continuousOn_partialDeriv i hu).mono hφ_sub)).mul
           hφ_diff.continuous.continuousOn).integrableOn_compact hφ.2.1
-      have h_eq : (tsupport φ).indicator (fun x => F' (u x) * partialDeriv i u x * φ x) =
-          (fun x => F' (u x) * partialDeriv i u x * φ x) := by
-        ext x
-        by_cases hxK : x ∈ tsupport φ
-        · simp [Set.indicator_of_mem hxK]
-        · simp [Set.indicator_of_notMem hxK, image_eq_zero_of_notMem_tsupport hxK]
-      rw [← h_eq]
-      exact (hK_int.integrable_indicator hφ.2.1.measurableSet).integrableOn
+      exact integrableOn_of_integrableOn_tsupport hφ hK_int fun x hx => by
+        simp [image_eq_zero_of_notMem_tsupport hx]
     rw [integral_add h_int1 h_int2] at hB_int
     exact eq_neg_of_add_eq_zero_left hB_int
 
 private lemma weakGrad_eq_partialDeriv_ae {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
-    {u : Space n → ℝ} (hu : ContDiffOn ℝ ∞ u (unitBall n))
-    {g : Fin n → Space n → ℝ} (hg : HasWeakGradient (unitBall n) p u g) (i : Fin n) :
-    g i =ᵐ[volume.restrict (unitBall n)] partialDeriv i u := by
+    {u : Fn n} (hu : ContDiffOn ℝ ∞ u (unitBall n))
+    {g : Fin n → Fn n} (hg : HasWeakGradient (unitBall n) p u g) (i : Fin n) :
+    g i =ᵐ[Bvol n] partialDeriv i u := by
   have hBo : IsOpen (unitBall n) := isOpen_unitBall n
   have h_loc_g : LocallyIntegrableOn (g i) (unitBall n) volume :=
     fun _ _ => ⟨unitBall n, self_mem_nhdsWithin, integrable_of_memLp hp (hg.2.1 i)⟩
@@ -332,14 +340,8 @@ private lemma weakGrad_eq_partialDeriv_ae {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
       have hK_int : IntegrableOn (fun x => partialDeriv i u x * φ x) (tsupport φ) :=
         (((continuousOn_partialDeriv i hu).mono hφ_sub).mul
           hφ_diff.continuous.continuousOn).integrableOn_compact hφ_supp
-      have h_eq : (tsupport φ).indicator (fun x => partialDeriv i u x * φ x) =
-          (fun x => partialDeriv i u x * φ x) := by
-        ext x
-        by_cases hxK : x ∈ tsupport φ
-        · simp [Set.indicator_of_mem hxK]
-        · simp [Set.indicator_of_notMem hxK, image_eq_zero_of_notMem_tsupport hxK]
-      rw [← h_eq]
-      exact (hK_int.integrable_indicator hφ_supp.measurableSet).integrableOn
+      exact integrableOn_of_integrableOn_tsupport hφ hK_int fun x hx => by
+        simp [image_eq_zero_of_notMem_tsupport hx]
     rw [h_eq1, integral_sub h_int_g h_int_du]
     have h_weak := hg.2.2 i φ hφ
     have h_du_eq : (∫ x in unitBall n, partialDeriv i u x * φ x) =
@@ -348,7 +350,7 @@ private lemma weakGrad_eq_partialDeriv_ae {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
       simp only [id_eq, one_mul] at this
       linarith
     linarith
-  change ∀ᵐ x ∂volume.restrict (unitBall n), g i x = partialDeriv i u x
+  change ∀ᵐ x ∂Bvol n, g i x = partialDeriv i u x
   rw [ae_restrict_iff' hBo.measurableSet]
   filter_upwards [h_ae] with x hx hxb
   exact sub_eq_zero.mp (hx hxb)
@@ -459,8 +461,8 @@ private lemma tendsto_psiDeriv (t : ℝ) :
   · simp [ht, psiDeriv, max_eq_right (not_lt.mp ht)]
 
 private lemma hasWeakGradient_pos {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
-    {u : Space n → ℝ} (hu : ContDiffOn ℝ ∞ u (unitBall n))
-    {g : Fin n → Space n → ℝ} (hg : HasWeakGradient (unitBall n) p u g) :
+    {u : Fn n} (hu : ContDiffOn ℝ ∞ u (unitBall n))
+    {g : Fin n → Fn n} (hg : HasWeakGradient (unitBall n) p u g) :
     HasWeakGradient (unitBall n) p (fun x => max (u x) 0)
       (fun i x => if 0 < u x then g i x else 0) := by
   let B := unitBall n
@@ -482,7 +484,7 @@ private lemma hasWeakGradient_pos {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
       by_cases hux : 0 < u x
       · simp [Set.indicator, hxB, hux]
       · simp [Set.indicator, hux]
-    have h_meas : AEStronglyMeasurable (fun x => if 0 < u x then g i x else 0) μ :=
+    have h_meas : AESM (fun x => if 0 < u x then g i x else 0) μ :=
       ((hg.2.1 i).1.indicator h_pos_meas).congr h_eq
     refine (hg.2.1 i).mono h_meas (ae_of_all _ fun x => ?_)
     dsimp only
@@ -504,8 +506,8 @@ private lemma hasWeakGradient_pos {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
         have hδ : 0 < (1 / ((m : ℝ) + 1) : ℝ) := by positivity
         have hψ_cont : Continuous (psi (1 / ((m : ℝ) + 1))) :=
           continuous_iff_continuousAt.mpr fun t => (hasDerivAt_psi hδ t).continuousAt
-        have hψu_meas : AEStronglyMeasurable (fun x => psi (1 / ((m : ℝ) + 1)) (u x)) μ := by
-          have hu_meas : AEStronglyMeasurable u μ := hg.1.aestronglyMeasurable
+        have hψu_meas : AESM (fun x => psi (1 / ((m : ℝ) + 1)) (u x)) μ := by
+          have hu_meas : AESM u μ := hg.1.aestronglyMeasurable
           exact (hψ_cont.measurable.comp_aemeasurable hu_meas.aemeasurable).aestronglyMeasurable
         have hdφ_cont : Continuous (partialDeriv i φ) :=
           continuous_partialDeriv_test i hφ.1
@@ -559,24 +561,18 @@ private lemma hasWeakGradient_pos {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
         (fun x => ‖partialDeriv i u x * φ x‖) ?_ ?_ ?_ ?_
       · intro m
         have hδ : 0 < (1 / ((m : ℝ) + 1) : ℝ) := by positivity
-        have hψd_meas : AEStronglyMeasurable (fun x => psiDeriv (1 / ((m : ℝ) + 1)) (u x)) μ :=
+        have hψd_meas : AESM (fun x => psiDeriv (1 / ((m : ℝ) + 1)) (u x)) μ :=
           ((continuous_psiDeriv hδ).measurable.comp_aemeasurable
             hg.1.aestronglyMeasurable.aemeasurable).aestronglyMeasurable
-        have hdu_meas : AEStronglyMeasurable (partialDeriv i u) μ :=
+        have hdu_meas : AESM (partialDeriv i u) μ :=
           ((continuousOn_partialDeriv i hu).aestronglyMeasurable hBo.measurableSet)
         exact (hψd_meas.mul hdu_meas).mul hφ.1.continuous.aestronglyMeasurable
       · have hdu_loc : IntegrableOn (fun x => partialDeriv i u x * φ x) B := by
           have hK_int : IntegrableOn (fun x => partialDeriv i u x * φ x) (tsupport φ) :=
             (((continuousOn_partialDeriv i hu).mono hφ.2.2).mul
               hφ.1.continuous.continuousOn).integrableOn_compact hφ.2.1
-          have h_eq : (tsupport φ).indicator (fun x => partialDeriv i u x * φ x) =
-              (fun x => partialDeriv i u x * φ x) := by
-            ext x
-            by_cases hxK : x ∈ tsupport φ
-            · simp [Set.indicator_of_mem hxK]
-            · simp [Set.indicator_of_notMem hxK, image_eq_zero_of_notMem_tsupport hxK]
-          rw [← h_eq]
-          exact (hK_int.integrable_indicator hφ.2.1.measurableSet).integrableOn
+          exact integrableOn_of_integrableOn_tsupport hφ hK_int fun x hx => by
+            simp [image_eq_zero_of_notMem_tsupport hx]
         exact hdu_loc.norm
       · intro m
         filter_upwards with x
@@ -610,6 +606,22 @@ private lemma continuous_etaDeriv (ε : ℝ) : Continuous (etaDeriv ε) := by
   unfold etaDeriv
   exact continuous_const.div (continuous_const.add ((continuous_id.div_const ε).pow 2))
     (fun t => by positivity)
+
+private lemma continuous_eta (ε : ℝ) : Continuous (eta ε) := by
+  unfold eta
+  exact continuous_const.mul (Real.continuous_arctan.comp (continuous_id.div_const ε))
+
+private lemma measurable_ite_pos :
+    Measurable (fun z : ℝ × ℝ => if 0 < z.1 then z.2 else 0) :=
+  Measurable.ite (measurableSet_lt measurable_const measurable_fst) measurable_snd measurable_const
+
+private lemma measurable_ite_abs_le (d : ℕ) :
+    Measurable (fun z : ℝ × ℝ =>
+      if 0 < |z.1| ∧ |z.1| ≤ 1 / ((d : ℝ) + 1) then z.2 else 0) :=
+  Measurable.ite
+    ((measurableSet_lt measurable_const (measurable_abs.comp measurable_fst)).inter
+      (measurableSet_le (measurable_abs.comp measurable_fst) measurable_const))
+    measurable_snd measurable_const
 
 private lemma abs_eta_le {ε : ℝ} (hε : 0 < ε) (t : ℝ) : |eta ε t| ≤ ε * (Real.pi / 2) := by
   simp only [eta, abs_mul, abs_of_pos hε]
@@ -645,16 +657,16 @@ private lemma tendsto_etaDeriv (t : ℝ) :
       nlinarith [le_max_left b 0]
     exact tendsto_const_nhds.div_atTop h_at
 
-private lemma cauchy_eLpNorm_limit {n : ℕ} {p : ℝ} (hp : 1 ≤ p) {u : ℕ → Space n → ℝ}
-    (hu : ∀ k, MemLp (u k) (ENNReal.ofReal p) (volume.restrict (unitBall n)))
+private lemma cauchy_eLpNorm_limit {n : ℕ} {p : ℝ} (hp : 1 ≤ p) {u : ℕ → Fn n}
+    (hu : ∀ k, MemLp (u k) (qof p) (Bvol n))
     (hcau : ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ j k, N ≤ j → N ≤ k →
-      eLpNorm (fun x => u j x - u k x) (ENNReal.ofReal p) (volume.restrict (unitBall n)) <
+      eLpNorm (fun x => u j x - u k x) (qof p) (Bvol n) <
         ENNReal.ofReal ε) :
-    ∃ u_lim : Space n → ℝ, MemLp u_lim (ENNReal.ofReal p) (volume.restrict (unitBall n)) ∧
-      Tendsto (fun k => eLpNorm (fun x => u k x - u_lim x) (ENNReal.ofReal p)
-        (volume.restrict (unitBall n))) atTop (𝓝 0) := by
-  let μ := volume.restrict (unitBall n)
-  let q := ENNReal.ofReal p
+    ∃ u_lim : Fn n, MemLp u_lim (qof p) (Bvol n) ∧
+      Tendsto (fun k => eLpNorm (fun x => u k x - u_lim x) (qof p)
+        (Bvol n)) atTop (𝓝 0) := by
+  let μ := Bvol n
+  let q := qof p
   have hq1 : (1 : ℝ≥0∞) ≤ q := by simpa [q] using ENNReal.ofReal_le_ofReal hp
   have h_sub_exists : ∀ m : ℕ, ∃ N : ℕ, ∀ j k, N ≤ j → N ≤ k →
       eLpNorm (fun x => u j x - u k x) q μ < ENNReal.ofReal ((1 / 2 : ℝ) ^ m) :=
@@ -720,12 +732,12 @@ private lemma cauchy_eLpNorm_limit {n : ℕ} {p : ℝ} (hp : 1 ≤ p) {u : ℕ �
   exact h_le'
 
 private lemma tendsto_integral_norm_zero_of_tendsto_eLpNorm {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
-    {h : ℕ → Space n → ℝ} (h_meas : ∀ k, AEStronglyMeasurable (h k) (volume.restrict (unitBall n)))
-    (h_tend : Tendsto (fun k => eLpNorm (h k) (ENNReal.ofReal p) (volume.restrict (unitBall n)))
+    {h : ℕ → Fn n} (h_meas : ∀ k, AESM (h k) (Bvol n))
+    (h_tend : Tendsto (fun k => eLpNorm (h k) (qof p) (Bvol n))
       atTop (𝓝 0)) :
     Tendsto (fun k => ∫ x in unitBall n, ‖h k x‖) atTop (𝓝 0) := by
-  let μ := volume.restrict (unitBall n)
-  let q := ENNReal.ofReal p
+  let μ := Bvol n
+  let q := qof p
   have hq1 : (1 : ℝ≥0∞) ≤ q := by simpa [q] using ENNReal.ofReal_le_ofReal hp
   have hC_top : μ Set.univ ^ (1 / (1 : ℝ≥0∞).toReal - 1 / q.toReal) ≠ ⊤ := by
     have h_univ : μ Set.univ ≠ ⊤ := measure_ne_top μ Set.univ
@@ -751,19 +763,19 @@ private lemma tendsto_integral_norm_zero_of_tendsto_eLpNorm {n : ℕ} {p : ℝ} 
   rw [toReal_eLpNorm (h_meas k), lpNorm_one_eq_integral_norm (h_meas k)]
 
 private lemma limit_weakGrad_vanishes_on_zero_set {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
-    {f : ℕ → Space n → ℝ} (hf_smooth : ∀ k, ContDiffOn ℝ ∞ (f k) (unitBall n))
-    {g : ℕ → Fin n → Space n → ℝ} (hg : ∀ k, HasWeakGradient (unitBall n) p (f k) (g k))
-    {f_lim : Space n → ℝ} (hf_lim : MemLp f_lim (ENNReal.ofReal p) (volume.restrict (unitBall n)))
-    (hf_tend : Tendsto (fun k => eLpNorm (fun x => f k x - f_lim x) (ENNReal.ofReal p)
-      (volume.restrict (unitBall n))) atTop (𝓝 0))
-    (i : Fin n) {g_lim : Space n → ℝ}
-    (hg_lim : MemLp g_lim (ENNReal.ofReal p) (volume.restrict (unitBall n)))
-    (hg_tend : Tendsto (fun k => eLpNorm (fun x => g k i x - g_lim x) (ENNReal.ofReal p)
-      (volume.restrict (unitBall n))) atTop (𝓝 0)) :
-    ∀ᵐ x ∂(volume.restrict (unitBall n)), f_lim x = 0 → g_lim x = 0 := by
+    {f : ℕ → Fn n} (hf_smooth : ∀ k, ContDiffOn ℝ ∞ (f k) (unitBall n))
+    {g : ℕ → Fin n → Fn n} (hg : ∀ k, HasWeakGradient (unitBall n) p (f k) (g k))
+    {f_lim : Fn n} (hf_lim : MemLp f_lim (qof p) (Bvol n))
+    (hf_tend : Tendsto (fun k => eLpNorm (fun x => f k x - f_lim x) (qof p)
+      (Bvol n)) atTop (𝓝 0))
+    (i : Fin n) {g_lim : Fn n}
+    (hg_lim : MemLp g_lim (qof p) (Bvol n))
+    (hg_tend : Tendsto (fun k => eLpNorm (fun x => g k i x - g_lim x) (qof p)
+      (Bvol n)) atTop (𝓝 0)) :
+    ∀ᵐ x ∂(Bvol n), f_lim x = 0 → g_lim x = 0 := by
   let B := unitBall n
   let μ := volume.restrict B
-  let q := ENNReal.ofReal p
+  let q := qof p
   have hBo : IsOpen B := isOpen_unitBall n
   have hq0 : q ≠ 0 := (ENNReal.ofReal_pos.mpr (by linarith)).ne'
   have h_inMeas : TendstoInMeasure μ f atTop f_lim :=
@@ -772,7 +784,7 @@ private lemma limit_weakGrad_vanishes_on_zero_set {n : ℕ} {p : ℝ} (hp : 1 �
   have h_g_int : Integrable g_lim μ := integrable_of_memLp hp hg_lim
   have h_ae : ∀ᵐ x ∂volume, x ∈ B → (if f_lim x = 0 then g_lim x else 0) = 0 := by
     have h_loc : LocallyIntegrableOn (fun x => if f_lim x = 0 then g_lim x else 0) B volume := by
-      have h_meas : AEStronglyMeasurable (fun x => if f_lim x = 0 then g_lim x else 0) μ := by
+      have h_meas : AESM (fun x => if f_lim x = 0 then g_lim x else 0) μ := by
         have h_bor : Measurable (fun z : ℝ × ℝ => if z.1 = 0 then z.2 else 0) :=
           Measurable.ite ((measurableSet_singleton (0 : ℝ)).preimage measurable_fst)
             measurable_snd measurable_const
@@ -784,12 +796,21 @@ private lemma limit_weakGrad_vanishes_on_zero_set {n : ℕ} {p : ℝ} (hp : 1 �
     intro φ hφ_diff hφ_supp hφ_sub
     have hφ : IsSmoothTest B φ := ⟨hφ_diff, hφ_supp, hφ_sub⟩
     obtain ⟨C, hC0, hC⟩ := exists_bound_smoothTest hφ
+    have htriple : ∀ (x : Space n) (a b : ℝ), ‖a‖ ≤ 1 → ‖a‖ * ‖b‖ * ‖φ x‖ ≤ C * ‖b‖ := by
+      intro x a b ha
+      calc ‖a‖ * ‖b‖ * ‖φ x‖ ≤ 1 * ‖b‖ * C := by
+            gcongr
+            exact hC x
+        _ = C * ‖b‖ := by ring
     have h_fixed_eps : ∀ m : ℕ,
         (∫ x in B, eta (1 / ((m : ℝ) + 1)) (f_lim x) * partialDeriv i φ x) =
           -(∫ x in B, etaDeriv (1 / ((m : ℝ) + 1)) (f_lim x) * g_lim x * φ x) := by
       intro m
       let ε : ℝ := 1 / ((m : ℝ) + 1)
       have hε : 0 < ε := by positivity
+      have hmη : ∀ r, AESM (fun x => etaDeriv ε (f (σ r) x)) μ := fun r =>
+        (continuous_etaDeriv ε).measurable.comp_aemeasurable (hg (σ r)).1.1.aemeasurable
+          |>.aestronglyMeasurable
       have h_seq : ∀ r : ℕ,
           (∫ x in B, eta ε (f (σ r) x) * partialDeriv i φ x) =
             -(∫ x in B, etaDeriv ε (f (σ r) x) * g (σ r) i x * φ x) := by
@@ -805,12 +826,8 @@ private lemma limit_weakGrad_vanishes_on_zero_set {n : ℕ} {p : ℝ} (hp : 1 �
         refine tendsto_integral_of_dominated_convergence
           (fun x => (ε * (Real.pi / 2)) * ‖partialDeriv i φ x‖) ?_ ?_ ?_ ?_
         · intro r
-          have hη_cont : Continuous (eta ε) :=
-            continuous_iff_continuousAt.mpr fun t => (hasDerivAt_eta hε.ne' t).continuousAt
-          have hdφ_cont : Continuous (partialDeriv i φ) := by
-            show Continuous (fun x => fderiv ℝ φ x (Pi.single i (1 : ℝ)))
-            exact (ContinuousLinearMap.apply ℝ ℝ (Pi.single i (1 : ℝ))).continuous.comp
-              (hφ_diff.continuous_fderiv (by simp))
+          have hη_cont : Continuous (eta ε) := continuous_eta ε
+          have hdφ_cont : Continuous (partialDeriv i φ) := continuous_partialDeriv_test i hφ_diff
           exact (hη_cont.measurable.comp_aemeasurable
             (hg (σ r)).1.1.aemeasurable).aestronglyMeasurable.mul hdφ_cont.aestronglyMeasurable
         · exact (integrableOn_norm_partialDeriv_test i hφ).const_mul (ε * (Real.pi / 2))
@@ -819,8 +836,7 @@ private lemma limit_weakGrad_vanishes_on_zero_set {n : ℕ} {p : ℝ} (hp : 1 �
           rw [norm_mul, Real.norm_eq_abs]
           exact mul_le_mul_of_nonneg_right (abs_eta_le hε _) (norm_nonneg _)
         · filter_upwards [hσ_ae] with x hx
-          have hη_cont : Continuous (eta ε) :=
-            continuous_iff_continuousAt.mpr fun t => (hasDerivAt_eta hε.ne' t).continuousAt
+          have hη_cont : Continuous (eta ε) := continuous_eta ε
           exact ((hη_cont.continuousAt.tendsto.comp hx).mul tendsto_const_nhds)
       have h_R1 : Tendsto (fun r : ℕ =>
           ∫ x in B, etaDeriv ε (f (σ r) x) * (g (σ r) i x - g_lim x) * φ x) atTop (𝓝 0) := by
@@ -833,49 +849,32 @@ private lemma limit_weakGrad_vanishes_on_zero_set {n : ℕ} {p : ℝ} (hp : 1 �
           (integrable_of_memLp hp ((hg (σ r)).2.1 i)).sub h_g_int |>.norm
         have h_int_prod : Integrable (fun x =>
             ‖etaDeriv ε (f (σ r) x) * (g (σ r) i x - g_lim x) * φ x‖) μ := by
-          have h_meas : AEStronglyMeasurable (fun x =>
+          have h_meas : AESM (fun x =>
               etaDeriv ε (f (σ r) x) * (g (σ r) i x - g_lim x) * φ x) μ :=
-            (((continuous_etaDeriv ε).measurable.comp_aemeasurable
-              (hg (σ r)).1.1.aemeasurable).aestronglyMeasurable.mul
+            ((hmη r).mul
               ((hg (σ r)).2.1 i |>.1.sub hg_lim.1)).mul
               hφ_diff.continuous.aestronglyMeasurable
           refine (Integrable.mono' (h_int_sub.const_mul C) h_meas (ae_of_all _ fun x => ?_)).norm
           rw [norm_mul, norm_mul]
-          have h1 : ‖etaDeriv ε (f (σ r) x)‖ ≤ 1 := by
-            simpa [Real.norm_eq_abs] using abs_etaDeriv_le_one ε _
-          have hCx := hC x
-          calc ‖etaDeriv ε (f (σ r) x)‖ * ‖g (σ r) i x - g_lim x‖ * ‖φ x‖
-              ≤ 1 * ‖g (σ r) i x - g_lim x‖ * C := by gcongr
-            _ = C * ‖g (σ r) i x - g_lim x‖ := by ring
+          exact htriple x _ _ (by simpa [Real.norm_eq_abs] using abs_etaDeriv_le_one ε _)
         calc ∫ x in B, ‖etaDeriv ε (f (σ r) x) * (g (σ r) i x - g_lim x) * φ x‖
             ≤ ∫ x in B, C * ‖g (σ r) i x - g_lim x‖ := by
               refine integral_mono h_int_prod (h_int_sub.const_mul C) fun x => ?_
               rw [norm_mul, norm_mul]
-              have h1 : ‖etaDeriv ε (f (σ r) x)‖ ≤ 1 := by
-                simpa [Real.norm_eq_abs] using abs_etaDeriv_le_one ε _
-              have hCx := hC x
-              calc ‖etaDeriv ε (f (σ r) x)‖ * ‖g (σ r) i x - g_lim x‖ * ‖φ x‖
-                  ≤ 1 * ‖g (σ r) i x - g_lim x‖ * C := by gcongr
-                _ = C * ‖g (σ r) i x - g_lim x‖ := by ring
+              exact htriple x _ _ (by simpa [Real.norm_eq_abs] using abs_etaDeriv_le_one ε _)
           _ = C * ∫ x in B, ‖g (σ r) i x - g_lim x‖ := integral_const_mul _ _
       have h_R2 : Tendsto (fun r : ℕ =>
           ∫ x in B, etaDeriv ε (f (σ r) x) * g_lim x * φ x) atTop
           (𝓝 (∫ x in B, etaDeriv ε (f_lim x) * g_lim x * φ x)) := by
         refine tendsto_integral_of_dominated_convergence (fun x => C * ‖g_lim x‖) ?_ ?_ ?_ ?_
         · intro r
-          exact (((continuous_etaDeriv ε).measurable.comp_aemeasurable
-            (hg (σ r)).1.1.aemeasurable).aestronglyMeasurable.mul hg_lim.1).mul
+          exact ((hmη r).mul hg_lim.1).mul
             hφ_diff.continuous.aestronglyMeasurable
         · exact h_g_int.norm.const_mul C
         · intro r
           filter_upwards with x
           rw [norm_mul, norm_mul]
-          have h1 : ‖etaDeriv ε (f (σ r) x)‖ ≤ 1 := by
-            simpa [Real.norm_eq_abs] using abs_etaDeriv_le_one ε _
-          have hCx := hC x
-          calc ‖etaDeriv ε (f (σ r) x)‖ * ‖g_lim x‖ * ‖φ x‖
-              ≤ 1 * ‖g_lim x‖ * C := by gcongr
-            _ = C * ‖g_lim x‖ := by ring
+          exact htriple x _ _ (by simpa [Real.norm_eq_abs] using abs_etaDeriv_le_one ε _)
         · filter_upwards [hσ_ae] with x hx
           exact (((continuous_etaDeriv ε).continuousAt.tendsto.comp hx).mul
             tendsto_const_nhds).mul tendsto_const_nhds
@@ -892,10 +891,9 @@ private lemma limit_weakGrad_vanishes_on_zero_set {n : ℕ} {p : ℝ} (hp : 1 �
         have hi1 : Integrable (fun x =>
             etaDeriv ε (f (σ r) x) * (g (σ r) i x - g_lim x) * φ x) μ := by
           refine integrable_mul_smoothTest ?_ hφ
-          have h_meas : AEStronglyMeasurable
+          have h_meas : AESM
               (fun x => etaDeriv ε (f (σ r) x) * (g (σ r) i x - g_lim x)) μ :=
-            ((continuous_etaDeriv ε).measurable.comp_aemeasurable
-              (hg (σ r)).1.1.aemeasurable).aestronglyMeasurable.mul
+            (hmη r).mul
               ((hg (σ r)).2.1 i |>.1.sub hg_lim.1)
           exact ((integrable_of_memLp hp ((hg (σ r)).2.1 i)).sub h_g_int).mono h_meas
             (ae_of_all _ fun x => by
@@ -904,9 +902,8 @@ private lemma limit_weakGrad_vanishes_on_zero_set {n : ℕ} {p : ℝ} (hp : 1 �
                 (by simpa [Real.norm_eq_abs] using abs_etaDeriv_le_one ε (f (σ r) x)))
         have hi2 : Integrable (fun x => etaDeriv ε (f (σ r) x) * g_lim x * φ x) μ := by
           refine integrable_mul_smoothTest ?_ hφ
-          have h_meas : AEStronglyMeasurable (fun x => etaDeriv ε (f (σ r) x) * g_lim x) μ :=
-            ((continuous_etaDeriv ε).measurable.comp_aemeasurable
-              (hg (σ r)).1.1.aemeasurable).aestronglyMeasurable.mul hg_lim.1
+          have h_meas : AESM (fun x => etaDeriv ε (f (σ r) x) * g_lim x) μ :=
+            (hmη r).mul hg_lim.1
           exact h_g_int.mono h_meas (ae_of_all _ fun x => by
             rw [norm_mul]
             exact mul_le_of_le_one_left (norm_nonneg _)
@@ -929,14 +926,11 @@ private lemma limit_weakGrad_vanishes_on_zero_set {n : ℕ} {p : ℝ} (hp : 1 �
         _ ≤ ∫ x in B, (1 / ((m : ℝ) + 1) * (Real.pi / 2)) * ‖partialDeriv i φ x‖ := by
             refine integral_mono ?_ ((integrableOn_norm_partialDeriv_test i hφ).const_mul _)
               fun x => ?_
-            · have hdφ_cont : Continuous (partialDeriv i φ) := by
-                show Continuous (fun x => fderiv ℝ φ x (Pi.single i (1 : ℝ)))
-                exact (ContinuousLinearMap.apply ℝ ℝ (Pi.single i (1 : ℝ))).continuous.comp
-                  (hφ_diff.continuous_fderiv (by simp))
-              have h_meas : AEStronglyMeasurable
+            · have hdφ_cont : Continuous (partialDeriv i φ) :=
+                continuous_partialDeriv_test i hφ_diff
+              have h_meas : AESM
                   (fun x => eta (1 / ((m : ℝ) + 1)) (f_lim x) * partialDeriv i φ x) μ :=
-                ((continuous_iff_continuousAt.mpr fun t =>
-                  (hasDerivAt_eta hε.ne' t).continuousAt).measurable.comp_aemeasurable
+                ((continuous_eta _).measurable.comp_aemeasurable
                   hf_lim.1.aemeasurable).aestronglyMeasurable.mul hdφ_cont.aestronglyMeasurable
               exact (Integrable.mono' ((integrableOn_norm_partialDeriv_test i hφ).const_mul
                   (1 / ((m : ℝ) + 1) * (Real.pi / 2)))
@@ -960,12 +954,7 @@ private lemma limit_weakGrad_vanishes_on_zero_set {n : ℕ} {p : ℝ} (hp : 1 �
       · intro m
         filter_upwards with x
         rw [norm_mul, norm_mul]
-        have h1 : ‖etaDeriv (1 / ((m : ℝ) + 1)) (f_lim x)‖ ≤ 1 := by
-          simpa [Real.norm_eq_abs] using abs_etaDeriv_le_one _ _
-        have hCx := hC x
-        calc ‖etaDeriv (1 / ((m : ℝ) + 1)) (f_lim x)‖ * ‖g_lim x‖ * ‖φ x‖
-            ≤ 1 * ‖g_lim x‖ * C := by gcongr
-          _ = C * ‖g_lim x‖ := by ring
+        exact htriple x _ _ (by simpa [Real.norm_eq_abs] using abs_etaDeriv_le_one _ _)
       · filter_upwards with x
         have h_lim : Tendsto (fun m : ℕ =>
             etaDeriv (1 / ((m : ℝ) + 1)) (f_lim x) * g_lim x * φ x) atTop
@@ -987,34 +976,36 @@ private lemma limit_weakGrad_vanishes_on_zero_set {n : ℕ} {p : ℝ} (hp : 1 �
   simpa [hfz] using this
 
 private lemma tendsto_eLpNorm_posGrad {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
-    {f : ℕ → Space n → ℝ} (hf_meas : ∀ k, AEStronglyMeasurable (f k) (volume.restrict (unitBall n)))
-    {f_lim : Space n → ℝ} (hf_lim : MemLp f_lim (ENNReal.ofReal p) (volume.restrict (unitBall n)))
-    (hf_tend : Tendsto (fun k => eLpNorm (fun x => f k x - f_lim x) (ENNReal.ofReal p)
-      (volume.restrict (unitBall n))) atTop (𝓝 0))
-    {g_lim : Space n → ℝ} (hg_lim : MemLp g_lim (ENNReal.ofReal p) (volume.restrict (unitBall n)))
-    (h_zero : ∀ᵐ x ∂(volume.restrict (unitBall n)), f_lim x = 0 → g_lim x = 0) :
+    {f : ℕ → Fn n} (hf_meas : ∀ k, AESM (f k) (Bvol n))
+    {f_lim : Fn n} (hf_lim : MemLp f_lim (qof p) (Bvol n))
+    (hf_tend : Tendsto (fun k => eLpNorm (fun x => f k x - f_lim x) (qof p)
+      (Bvol n)) atTop (𝓝 0))
+    {g_lim : Fn n} (hg_lim : MemLp g_lim (qof p) (Bvol n))
+    (h_zero : ∀ᵐ x ∂(Bvol n), f_lim x = 0 → g_lim x = 0) :
     Tendsto (fun k => eLpNorm
       (fun x => (if 0 < f k x then g_lim x else 0) - (if 0 < f_lim x then g_lim x else 0))
-      (ENNReal.ofReal p) (volume.restrict (unitBall n))) atTop (𝓝 0) := by
-  let μ := volume.restrict (unitBall n)
-  let q := ENNReal.ofReal p
+      (qof p) (Bvol n)) atTop (𝓝 0) := by
+  let μ := Bvol n
+  let q := qof p
   have hp0 : 0 < p := by linarith
   have hq0 : q ≠ 0 := (ENNReal.ofReal_pos.mpr hp0).ne'
   have hq_top : q ≠ ⊤ := ENNReal.ofReal_ne_top
   have hq_toReal : q.toReal = p := ENNReal.toReal_ofReal hp0.le
-  let h : ℕ → Space n → ℝ := fun k x =>
+  let h : ℕ → Fn n := fun k x =>
     (if 0 < f k x then g_lim x else 0) - (if 0 < f_lim x then g_lim x else 0)
-  have hh_meas : ∀ k, AEStronglyMeasurable (h k) μ := by
+  have hh_meas : ∀ k, AESM (h k) μ := by
     intro k
-    have h_bor : Measurable (fun z : ℝ × ℝ => if 0 < z.1 then z.2 else 0) :=
-      Measurable.ite (measurableSet_lt measurable_const measurable_fst) measurable_snd measurable_const
+    have h_bor := measurable_ite_pos
     have ha1 := (h_bor.comp_aemeasurable ((hf_meas k).aemeasurable.prodMk
       hg_lim.1.aemeasurable)).aestronglyMeasurable
     have ha2 := (h_bor.comp_aemeasurable (hf_lim.1.aemeasurable.prodMk
       hg_lim.1.aemeasurable)).aestronglyMeasurable
     exact ha1.sub ha2
-  let G : Space n → ℝ := fun x => ‖g_lim x‖ ^ p
-  have hG_meas : AEStronglyMeasurable G μ :=
+  have h_norm_le : ∀ (k : ℕ) (x : Space n), ‖h k x‖ ≤ ‖g_lim x‖ := fun k x => by
+    dsimp [h]
+    by_cases hkpos : 0 < f k x <;> by_cases hlpos : 0 < f_lim x <;> simp [hkpos, hlpos]
+  let G : Fn n := fun x => ‖g_lim x‖ ^ p
+  have hG_meas : AESM G μ :=
     (hg_lim.1.norm.aemeasurable.pow_const p).aestronglyMeasurable
   have hG_fin : HasFiniteIntegral G μ := by
     have h_lt := lintegral_rpow_enorm_lt_top_of_eLpNorm_lt_top hq0 hq_top hg_lim.2
@@ -1027,7 +1018,7 @@ private lemma tendsto_eLpNorm_posGrad {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
   have h_int_tend : Tendsto (fun k => ∫ x, ‖h k x‖ ^ p ∂μ) atTop (𝓝 0) := by
     rw [Metric.tendsto_atTop]
     intro η hη
-    let T1 : ℕ → Space n → ℝ := fun m x => if (m : ℝ) < G x then G x else 0
+    let T1 : ℕ → Fn n := fun m x => if (m : ℝ) < G x then G x else 0
     have hT1_tend : Tendsto (fun m : ℕ => ∫ x, T1 m x ∂μ) atTop (𝓝 0) := by
       have h_zero_int : (∫ _ : Space n, (0 : ℝ) ∂μ) = 0 := integral_zero _ _
       rw [← h_zero_int]
@@ -1046,19 +1037,14 @@ private lemma tendsto_eLpNorm_posGrad {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
         refine tendsto_const_nhds.congr' (eventually_atTop.mpr ⟨m0, fun m hm => ?_⟩)
         have hle : G x ≤ (m : ℝ) := le_trans hm0.le (Nat.cast_le.mpr hm)
         simp [T1, not_lt.mpr hle]
-    let T2 : ℕ → Space n → ℝ := fun d x =>
+    let T2 : ℕ → Fn n := fun d x =>
       if 0 < |f_lim x| ∧ |f_lim x| ≤ 1 / ((d : ℝ) + 1) then G x else 0
     have hT2_tend : Tendsto (fun d : ℕ => ∫ x, T2 d x ∂μ) atTop (𝓝 0) := by
       have h_zero_int : (∫ _ : Space n, (0 : ℝ) ∂μ) = 0 := integral_zero _ _
       rw [← h_zero_int]
       refine tendsto_integral_of_dominated_convergence G ?_ hG_int ?_ ?_
       · intro d
-        have h_bor : Measurable (fun z : ℝ × ℝ =>
-            if 0 < |z.1| ∧ |z.1| ≤ 1 / ((d : ℝ) + 1) then z.2 else 0) :=
-          Measurable.ite
-            ((measurableSet_lt measurable_const (measurable_abs.comp measurable_fst)).inter
-              (measurableSet_le (measurable_abs.comp measurable_fst) measurable_const))
-            measurable_snd measurable_const
+        have h_bor := measurable_ite_abs_le d
         exact (h_bor.comp_aemeasurable (hf_lim.1.aemeasurable.prodMk
           hG_meas.aemeasurable)).aestronglyMeasurable
       · intro d
@@ -1098,8 +1084,8 @@ private lemma tendsto_eLpNorm_posGrad {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
     refine ⟨N, fun k hk => ?_⟩
     have h3 : (M : ℝ) * (μ {x | ENNReal.ofReal δ ≤ ‖f k x - f_lim x‖ₑ}).toReal < η / 3 :=
       lt_of_le_of_lt (le_abs_self _) (by simpa [Real.dist_eq] using hN k hk)
-    let fk_m : Space n → ℝ := (hf_meas k).mk (f k)
-    let fl_m : Space n → ℝ := hf_lim.1.mk f_lim
+    let fk_m : Fn n := (hf_meas k).mk (f k)
+    let fl_m : Fn n := hf_lim.1.mk f_lim
     let E_k : Set (Space n) := {x | ENNReal.ofReal δ ≤ ‖fk_m x - fl_m x‖ₑ}
     have hE_meas : MeasurableSet E_k :=
       measurableSet_le measurable_const
@@ -1110,40 +1096,32 @@ private lemma tendsto_eLpNorm_posGrad {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
       change (ENNReal.ofReal δ ≤ ‖(hf_meas k).mk (f k) x - hf_lim.1.mk f_lim x‖ₑ) =
         (ENNReal.ofReal δ ≤ ‖f k x - f_lim x‖ₑ)
       rw [← hxk, ← hxl]
-    let T3 : Space n → ℝ := E_k.indicator (fun _ => (M : ℝ))
+    let T3 : Fn n := E_k.indicator (fun _ => (M : ℝ))
     have h_ae_bound : ∀ᵐ x ∂μ, ‖h k x‖ ^ p ≤ T1 M x + T2 d x + T3 x := by
       filter_upwards [h_zero, (hf_meas k).ae_eq_mk, hf_lim.1.ae_eq_mk] with x hzx hfk_mk hfl_mk
+      have h1 : 0 ≤ T1 M x := by dsimp [T1]; split_ifs <;> positivity
+      have h2 : 0 ≤ T2 d x := by dsimp [T2]; split_ifs <;> positivity
+      have h3 : 0 ≤ T3 x := Set.indicator_nonneg (fun _ _ => by positivity) _
       by_cases hf0 : f_lim x = 0
       · have hgx : g_lim x = 0 := hzx hf0
         have hx0 : ‖h k x‖ ^ p = 0 := by
           simp [h, hgx, Real.zero_rpow hp0.ne']
         rw [hx0]
-        have h1 : 0 ≤ T1 M x := by dsimp [T1]; split_ifs <;> positivity
-        have h2 : 0 ≤ T2 d x := by dsimp [T2]; split_ifs <;> positivity
-        have h3 : 0 ≤ T3 x := Set.indicator_nonneg (fun _ _ => by positivity) _
         linarith
-      · have h_h_le_G : ‖h k x‖ ^ p ≤ G x := by
-          have h1 : ‖h k x‖ ≤ ‖g_lim x‖ := by
-            dsimp [h]
-            by_cases hkpos : 0 < f k x <;> by_cases hlpos : 0 < f_lim x <;> simp [hkpos, hlpos]
-          exact Real.rpow_le_rpow (norm_nonneg _) h1 hp0.le
+      · have h_h_le_G : ‖h k x‖ ^ p ≤ G x :=
+          Real.rpow_le_rpow (norm_nonneg _) (h_norm_le k x) hp0.le
         by_cases hsmall : |f_lim x| ≤ δ
         · have hT2eq : T2 d x = G x :=
             if_pos ⟨abs_pos.mpr hf0, hsmall⟩
-          have h1 : 0 ≤ T1 M x := by dsimp [T1]; split_ifs <;> positivity
-          have h3 : 0 ≤ T3 x := Set.indicator_nonneg (fun _ _ => by positivity) _
           linarith
         · have hbig : δ < |f_lim x| := not_le.mp hsmall
           by_cases hxEk : x ∈ E_k
           · have hT3eq : T3 x = (M : ℝ) := Set.indicator_of_mem hxEk _
             by_cases hMG : (M : ℝ) < G x
             · have hT1eq : T1 M x = G x := if_pos hMG
-              have h2 : 0 ≤ T2 d x := by dsimp [T2]; split_ifs <;> positivity
-              have h3 : 0 ≤ T3 x := Set.indicator_nonneg (fun _ _ => by positivity) _
               linarith
             · have hGM : G x ≤ (M : ℝ) := not_lt.mp hMG
-              have h1 : 0 ≤ T1 M x := by dsimp [T1]; rw [if_neg hMG]
-              have h2 : 0 ≤ T2 d x := by dsimp [T2]; split_ifs <;> positivity
+              have hT1eq : T1 M x = 0 := if_neg hMG
               linarith
           · have hlt_d : |f k x - f_lim x| < δ := by
               have hxn : ¬ ENNReal.ofReal δ ≤ ‖f k x - f_lim x‖ₑ := by
@@ -1171,10 +1149,8 @@ private lemma tendsto_eLpNorm_posGrad {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
               · have hkl : ¬ 0 < f k x := mt hsame.mp hl
                 simp [hl, hkl]
             rw [hh0, norm_zero, Real.zero_rpow hp0.ne']
-            have h1 : 0 ≤ T1 M x := by dsimp [T1]; split_ifs <;> positivity
-            have h2 : 0 ≤ T2 d x := by dsimp [T2]; split_ifs <;> positivity
-            have h3 : 0 ≤ T3 x := Set.indicator_nonneg (fun _ _ => by positivity) _
             linarith
+
     have hiT1 : Integrable (T1 M) μ := by
       refine hG_int.mono' ((Measurable.ite (measurableSet_lt measurable_const measurable_id)
         measurable_id measurable_const).comp_aemeasurable hG_meas.aemeasurable).aestronglyMeasurable
@@ -1185,12 +1161,7 @@ private lemma tendsto_eLpNorm_posGrad {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
       · simp
         exact Real.rpow_nonneg (norm_nonneg _) _
     have hiT2 : Integrable (T2 d) μ := by
-      have h_bor : Measurable (fun z : ℝ × ℝ =>
-          if 0 < |z.1| ∧ |z.1| ≤ 1 / ((d : ℝ) + 1) then z.2 else 0) :=
-        Measurable.ite
-          ((measurableSet_lt measurable_const (measurable_abs.comp measurable_fst)).inter
-            (measurableSet_le (measurable_abs.comp measurable_fst) measurable_const))
-          measurable_snd measurable_const
+      have h_bor := measurable_ite_abs_le d
       refine hG_int.mono' (h_bor.comp_aemeasurable (hf_lim.1.aemeasurable.prodMk
         hG_meas.aemeasurable)).aestronglyMeasurable (ae_of_all _ fun x => ?_)
       dsimp [T2]
@@ -1205,10 +1176,7 @@ private lemma tendsto_eLpNorm_posGrad {n : ℕ} {p : ℝ} (hp : 1 ≤ p)
       refine hG_int.mono' (((hh_meas k).norm.aemeasurable.pow_const p).aestronglyMeasurable)
         (ae_of_all _ fun x => ?_)
       rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
-      have h1 : ‖h k x‖ ≤ ‖g_lim x‖ := by
-        dsimp [h]
-        by_cases hkpos : 0 < f k x <;> by_cases hlpos : 0 < f_lim x <;> simp [hkpos, hlpos]
-      exact Real.rpow_le_rpow (norm_nonneg _) h1 hp0.le
+      exact Real.rpow_le_rpow (norm_nonneg _) (h_norm_le k x) hp0.le
     have hT3_eq : ∫ x, T3 x ∂μ = (M : ℝ) * (μ {x | ENNReal.ofReal δ ≤ ‖f k x - f_lim x‖ₑ}).toReal := by
       rw [integral_indicator hE_meas, setIntegral_const, smul_eq_mul, mul_comm, Measure.real_def,
         hE_eq]
@@ -1249,7 +1217,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_347595.main := by
   rcases hcau with ⟨g, hg_weak, hcau_norm⟩
   let B := unitBall n
   let μ := volume.restrict B
-  let q := ENNReal.ofReal p
+  let q := qof p
   have hq1 : (1 : ℝ≥0∞) ≤ q := by simpa [q] using ENNReal.ofReal_le_ofReal hp
   have hf_cau : ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ j k, N ≤ j → N ≤ k →
       eLpNorm (fun x => f j x - f k x) q μ < ENNReal.ofReal ε := by
@@ -1258,7 +1226,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_347595.main := by
     exact ⟨N, fun j k hj hk => (hN j k hj hk).1⟩
   obtain ⟨f_lim, hf_lim, hf_tend⟩ :=
     cauchy_eLpNorm_limit hp (fun k => (hg_weak k).1) hf_cau
-  let posGrad : ℕ → Fin n → Space n → ℝ := fun k i x => if 0 < f k x then g k i x else 0
+  let posGrad : ℕ → Fin n → Fn n := fun k i x => if 0 < f k x then g k i x else 0
   have h_pos_weak : ∀ k, HasWeakGradient B p (fun x => max (f k x) 0) (posGrad k) :=
     fun k => hasWeakGradient_pos hp (hf_smooth k) (hg_weak k)
   refine ⟨posGrad, h_pos_weak, ?_⟩
@@ -1276,8 +1244,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_347595.main := by
       rw [abs_of_nonneg hl, abs_of_nonpos (by linarith)]
       linarith
     · simp [max_eq_right (le_of_not_ge hk), max_eq_right (le_of_not_ge hl)]
-  have h_posGrad_tend : ∀ i : Fin n, ∃ g_pos_lim : Space n → ℝ,
-      AEStronglyMeasurable g_pos_lim μ ∧
+  have h_posGrad_tend : ∀ i : Fin n, ∃ g_pos_lim : Fn n,
+      AESM g_pos_lim μ ∧
       Tendsto (fun k => eLpNorm (fun x => posGrad k i x - g_pos_lim x) q μ) atTop (𝓝 0) := by
     intro i
     have hg_cau : ∀ ε : ℝ, 0 < ε → ∃ N : ℕ, ∀ j k, N ≤ j → N ≤ k →
@@ -1291,10 +1259,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_347595.main := by
       i hg_lim hg_tend
     have h_jump := tendsto_eLpNorm_posGrad hp (fun k => (hg_weak k).1.1) hf_lim hf_tend
       hg_lim h_zero
-    let g_pos_lim : Space n → ℝ := fun x => if 0 < f_lim x then g_lim x else 0
-    have h_gpos_meas : AEStronglyMeasurable g_pos_lim μ := by
-      have h_bor : Measurable (fun z : ℝ × ℝ => if 0 < z.1 then z.2 else 0) :=
-        Measurable.ite (measurableSet_lt measurable_const measurable_fst) measurable_snd measurable_const
+    let g_pos_lim : Fn n := fun x => if 0 < f_lim x then g_lim x else 0
+    have h_gpos_meas : AESM g_pos_lim μ := by
+      have h_bor := measurable_ite_pos
       exact (h_bor.comp_aemeasurable (hf_lim.1.aemeasurable.prodMk
         hg_lim.1.aemeasurable)).aestronglyMeasurable
     refine ⟨g_pos_lim, h_gpos_meas, ?_⟩
@@ -1316,18 +1283,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_347595.main := by
         (fun x => (if 0 < f k x then g_lim x else 0) - g_pos_lim x) := by
       ext x; dsimp [posGrad, g_pos_lim]; ring
     rw [h_eq]
-    have ha1 : AEStronglyMeasurable
+    have ha1 : AESM
         (fun x => (if 0 < f k x then g k i x else 0) - (if 0 < f k x then g_lim x else 0)) μ := by
-      have h_bor : Measurable (fun z : ℝ × ℝ => if 0 < z.1 then z.2 else 0) :=
-        Measurable.ite (measurableSet_lt measurable_const measurable_fst) measurable_snd measurable_const
+      have h_bor := measurable_ite_pos
       exact (h_bor.comp_aemeasurable ((hg_weak k).1.1.aemeasurable.prodMk
         ((hg_weak k).2.1 i).1.aemeasurable)).aestronglyMeasurable.sub
         (h_bor.comp_aemeasurable ((hg_weak k).1.1.aemeasurable.prodMk
           hg_lim.1.aemeasurable)).aestronglyMeasurable
-    have ha2 : AEStronglyMeasurable
+    have ha2 : AESM
         (fun x => (if 0 < f k x then g_lim x else 0) - g_pos_lim x) μ := by
-      have h_bor : Measurable (fun z : ℝ × ℝ => if 0 < z.1 then z.2 else 0) :=
-        Measurable.ite (measurableSet_lt measurable_const measurable_fst) measurable_snd measurable_const
+      have h_bor := measurable_ite_pos
       exact (h_bor.comp_aemeasurable ((hg_weak k).1.1.aemeasurable.prodMk
         hg_lim.1.aemeasurable)).aestronglyMeasurable.sub
         (h_bor.comp_aemeasurable (hf_lim.1.aemeasurable.prodMk
@@ -1356,10 +1321,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_347595.main := by
           -(fun x => max (f k x) 0 - max (f_lim x) 0) := by
         ext x; dsimp; ring
       rw [h_eq]
-      have ha1 : AEStronglyMeasurable (fun x => max (f j x) 0 - max (f_lim x) 0) μ :=
+      have ha1 : AESM (fun x => max (f j x) 0 - max (f_lim x) 0) μ :=
         (h_pos_weak j).1.1.sub
           (hf_lim.1.aemeasurable.sup aemeasurable_const).aestronglyMeasurable
-      have ha2 : AEStronglyMeasurable (-(fun x => max (f k x) 0 - max (f_lim x) 0)) μ :=
+      have ha2 : AESM (-(fun x => max (f k x) 0 - max (f_lim x) 0)) μ :=
         ((h_pos_weak k).1.1.sub
           (hf_lim.1.aemeasurable.sup aemeasurable_const).aestronglyMeasurable).neg
       exact (eLpNorm_add_le ha1 ha2 hq1).trans_eq (by rw [eLpNorm_neg])
@@ -1376,9 +1341,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_347595.main := by
           -(fun x => posGrad k i x - g_pos_lim i x) := by
         ext x; dsimp; ring
       rw [h_eq]
-      have ha1 : AEStronglyMeasurable (fun x => posGrad j i x - g_pos_lim i x) μ :=
+      have ha1 : AESM (fun x => posGrad j i x - g_pos_lim i x) μ :=
         ((h_pos_weak j).2.1 i).1.sub (hg_pos_meas i)
-      have ha2 : AEStronglyMeasurable (-(fun x => posGrad k i x - g_pos_lim i x)) μ :=
+      have ha2 : AESM (-(fun x => posGrad k i x - g_pos_lim i x)) μ :=
         (((h_pos_weak k).2.1 i).1.sub (hg_pos_meas i)).neg
       exact (eLpNorm_add_le ha1 ha2 hq1).trans_eq (by rw [eLpNorm_neg])
     exact (h_tri.trans (add_le_add (hNi i j hji) (hNi i k hki))).trans_lt h_half_lt

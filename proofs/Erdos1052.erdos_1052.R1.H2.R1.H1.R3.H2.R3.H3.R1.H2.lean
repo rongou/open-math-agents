@@ -1,86 +1,58 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R3_H2_R3_H3_R1
 
--- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R3.H2.R3.H3.R1.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R3.H2.R3.H3.R1
--- Credit: @tsik2011-dev
+/-! A quadratic witness bound from Bernoulli's inequality on the inverse factors. -/
+
+open Finset
+open scoped BigOperators
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R3_H2_R3_H3_R1.H2 := by
   intro K
-  obtain ⟨M, hM⟩ : ∃ M : ℕ, M = 131 + K + 1049 * (K + 3) * (K + 1) := ⟨_, rfl⟩
-  refine ⟨M, ?_⟩
-  intro S _hne hcard hnot
-  by_contra hcon
-  have hbig : ∀ w ∈ S, M < w := fun w hw => Nat.lt_of_not_le (fun h => hcon ⟨w, hw, h⟩)
-  obtain ⟨c, hc_def⟩ : ∃ c : ℚ, c = 1049 * ((K : ℚ) + 1) := ⟨_, rfl⟩
-  have hK0 : (0 : ℚ) ≤ (K : ℚ) := Nat.cast_nonneg K
-  have hc : 0 < c := by
-    rw [hc_def]
-    positivity
-  obtain ⟨δ, hδ_def⟩ : ∃ δ : ℚ, δ = 1 / c := ⟨_, rfl⟩
-  have hδ0 : 0 ≤ δ := by
-    rw [hδ_def]
-    positivity
-  have hδc : δ * c = 1 := by
-    rw [hδ_def]
-    exact one_div_mul_cancel hc.ne'
-  have hsK : (S.card : ℚ) ≤ (K : ℚ) := by exact_mod_cast hcard
-  have hMq : (M : ℚ) = 131 + (K : ℚ) + 1049 * ((K : ℚ) + 3) * ((K : ℚ) + 1) := by
-    rw [hM]
-    push_cast
-    ring
-  have h2Kδ : 2 * (K : ℚ) * δ ≤ 4 / 2097 := by
-    have e : 2 * (K : ℚ) * δ * c = 2 * (K : ℚ) := by rw [mul_assoc, hδc, mul_one]
-    have h : 2 * (K : ℚ) * δ * c ≤ 4 / 2097 * c := by
-      rw [e, hc_def]
-      linarith
-    exact le_of_mul_le_mul_right h hc
-  have hpow : ∀ n : ℕ, n ≤ K → (1 + δ) ^ n ≤ 1 + 2 * (n : ℚ) * δ := by
-    intro n
-    induction n with
-    | zero =>
-      intro _
-      simp
-    | succ n ih =>
-      intro hn
-      have ih' := ih (by omega)
-      have hn' : (n : ℚ) ≤ (K : ℚ) := by exact_mod_cast (by omega : n ≤ K)
-      have h1 : 2 * (n : ℚ) * δ ≤ 1 := by nlinarith [mul_nonneg (sub_nonneg.mpr hn') hδ0]
-      have h2 : δ * (2 * (n : ℚ) * δ) ≤ δ * 1 := mul_le_mul_of_nonneg_left h1 hδ0
-      calc (1 + δ) ^ (n + 1) = (1 + δ) ^ n * (1 + δ) := pow_succ _ _
-        _ ≤ (1 + 2 * (n : ℚ) * δ) * (1 + δ) := mul_le_mul_of_nonneg_right ih' (by linarith)
-        _ ≤ 1 + 2 * ((n + 1 : ℕ) : ℚ) * δ := by
-          push_cast
-          nlinarith [h2]
-  apply hnot
+  let D := 526 * (K + 1)
+  refine ⟨max 127 ((K + 3) * D), ?_⟩
+  intro S _ hcard hbad
+  by_contra! hlarge
+  have hD : (0 : ℚ) < D := by dsimp [D]; positivity
+  let delta : ℚ := 1 / D
+  have hdelta : delta ≤ 1 := by
+    apply (div_le_iff₀ hD).mpr
+    have h : 1 ≤ D := by dsimp [D]; omega
+    simpa only [one_mul] using (show (1 : ℚ) ≤ D by exact_mod_cast h)
+  have hbound (z : ℕ) (hz : z ∈ S) : (S.card + 3) * D ≤ z :=
+    (Nat.mul_le_mul_right D (Nat.add_le_add_right hcard 3)).trans
+      ((le_max_right 127 _).trans (hlarge z hz).le)
+  let f : ℕ → ℚ := fun z => ((z : ℚ) - 2 - (S.card : ℚ)) / ((z : ℚ) + 1)
+  have hfactor (z : ℕ) (hz : z ∈ S) : 1 - delta ≤ f z := by
+    have h : ((S.card : ℚ) + 3) * (D : ℚ) ≤ (z : ℚ) + 1 := by
+      exact_mod_cast ((hbound z hz).trans (by omega : z ≤ z + 1))
+    apply (le_div_iff₀ (show (0 : ℚ) < (z : ℚ) + 1 by positivity)).mpr
+    rw [sub_mul, one_mul, one_div_mul_eq_div]
+    linarith [(le_div_iff₀ hD).mpr h]
+  have hscaled : (S.card : ℚ) * delta ≤ 1 / 526 := by
+    dsimp [delta]
+    rw [mul_one_div]
+    apply (div_le_div_iff₀ hD (by norm_num : (0 : ℚ) < 526)).mpr
+    have h : (S.card : ℚ) ≤ K := by exact_mod_cast hcard
+    simp only [D, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_add, Nat.cast_one, one_mul]
+    linarith
+  have hlower : (2097 / 2101 : ℚ) ≤ ∏ z ∈ S, f z := by
+    calc
+      _ ≤ 1 - (S.card : ℚ) * delta := by linarith
+      _ ≤ (1 - delta) ^ S.card := by
+        simpa only [mul_neg, ← sub_eq_add_neg] using
+          one_add_mul_le_pow (a := -delta) (by linarith) S.card
+      _ = ∏ _z ∈ S, (1 - delta) := (Finset.prod_const _).symm
+      _ ≤ _ := Finset.prod_le_prod (fun _ _ => sub_nonneg.mpr hdelta) hfactor
+  apply hbad
   refine ⟨fun z hz => ?_, ?_⟩
-  · have h := hbig z hz
-    rw [hM] at h
-    constructor <;> omega
-  · have hfac : ∀ z ∈ S, (0 : ℚ) ≤ ((z : ℚ) + 1) / ((z : ℚ) - 2 - (S.card : ℚ)) ∧
-        ((z : ℚ) + 1) / ((z : ℚ) - 2 - (S.card : ℚ)) ≤ 1 + δ := by
-      intro z hz
-      have hz1 : (M : ℚ) + 1 ≤ (z : ℚ) := by exact_mod_cast Nat.succ_le_of_lt (hbig z hz)
-      have hNn : (0 : ℚ) ≤ 1049 * ((K : ℚ) + 3) * ((K : ℚ) + 1) := by positivity
-      have hD : (0 : ℚ) < (z : ℚ) - 2 - (S.card : ℚ) := by linarith
-      have h3 : (3 + (S.card : ℚ)) * c ≤ (3 + (K : ℚ)) * c :=
-        mul_le_mul_of_nonneg_right (by linarith) hc.le
-      have hN : (3 + (K : ℚ)) * c = 1049 * ((K : ℚ) + 3) * ((K : ℚ) + 1) := by
-        rw [hc_def]
-        ring
-      have hDc : (3 + (S.card : ℚ)) * c ≤ (z : ℚ) - 2 - (S.card : ℚ) := by linarith
-      refine ⟨div_nonneg (by positivity) hD.le, ?_⟩
-      rw [div_le_iff₀ hD]
-      have h1 : δ * ((3 + (S.card : ℚ)) * c) ≤ δ * ((z : ℚ) - 2 - (S.card : ℚ)) :=
-        mul_le_mul_of_nonneg_left hDc hδ0
-      have h2 : δ * ((3 + (S.card : ℚ)) * c) = 3 + (S.card : ℚ) := by
-        rw [mul_comm (3 + (S.card : ℚ)) c, ← mul_assoc, hδc, one_mul]
-      have hexp : (1 + δ) * ((z : ℚ) - 2 - (S.card : ℚ)) =
-          ((z : ℚ) - 2 - (S.card : ℚ)) + δ * ((z : ℚ) - 2 - (S.card : ℚ)) := by ring
-      rw [hexp]
-      linarith
-    calc ∏ z ∈ S, (((z : ℚ) + 1) / ((z : ℚ) - 2 - (S.card : ℚ)))
-        ≤ ∏ _z ∈ S, (1 + δ) :=
-          Finset.prod_le_prod (fun z hz => (hfac z hz).1) (fun z hz => (hfac z hz).2)
-      _ = (1 + δ) ^ S.card := Finset.prod_const _
-      _ ≤ 1 + 2 * (S.card : ℚ) * δ := hpow S.card hcard
-      _ ≤ 1 + 2 * (K : ℚ) * δ := by nlinarith [mul_nonneg (sub_nonneg.mpr hsK) hδ0]
-      _ ≤ 2101 / 2097 := by linarith
+  · have h := (le_max_left 127 ((K + 3) * D)).trans_lt (hlarge z hz)
+    have hd : 1 ≤ D := by dsimp [D]; omega
+    have hb := (Nat.mul_le_mul_left (S.card + 3) hd).trans (hbound z hz)
+    simp only [Nat.mul_one] at hb
+    exact ⟨by omega, hb⟩
+  · have hpos : 0 < ∏ z ∈ S, f z := lt_of_lt_of_le (by norm_num) hlower
+    calc
+      _ = (∏ z ∈ S, f z)⁻¹ := by simp only [← Finset.prod_inv_distrib, f, inv_div]
+      _ ≤ _ := by
+        rw [inv_eq_one_div]
+        apply (div_le_iff₀ hpos).mpr
+        linarith

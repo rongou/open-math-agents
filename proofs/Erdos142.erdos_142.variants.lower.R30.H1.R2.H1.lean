@@ -134,85 +134,6 @@ lemma cast_injOn (N : ℕ) : Set.InjOn (fun a : ℕ => (a : ZMod N)) (Finset.Icc
     have := Nat.le_of_dvd (by omega) hd
     omega
 
-/-- `(1 - m/N)^q ≤ 1/2` when `N ≤ q m` and `m ≤ N`. -/
-lemma decay {N m : ℝ} (q : ℕ) (hN : 0 < N) (hm : m ≤ N) (hq : N ≤ q * m) :
-    (1 - m / N) ^ q ≤ 1 / 2 := by
-  have h0 : 0 ≤ 1 - m / N := by
-    rw [sub_nonneg, div_le_one hN]
-    exact hm
-  have h1 : (1 - m / N) ^ q ≤ Real.exp (-(m / N)) ^ q :=
-    pow_le_pow_left₀ h0 (Real.one_sub_le_exp_neg _) q
-  have h2 : Real.exp (-(m / N)) ^ q = Real.exp (q * (-(m / N))) := (Real.exp_nat_mul _ q).symm
-  have h3 : (q : ℝ) * (-(m / N)) ≤ -1 := by
-    have h : 1 ≤ q * m / N := by
-      rw [le_div_iff₀ hN]
-      linarith
-    have e : (q : ℝ) * (-(m / N)) = -(q * m / N) := by ring
-    rw [e]
-    linarith
-  have h4 : Real.exp (q * (-(m / N))) ≤ Real.exp (-1) := Real.exp_le_exp.2 h3
-  have h5 : Real.exp (-1) ≤ 1 / 2 := by
-    have hp := Real.exp_pos (-1)
-    have he : Real.exp (-1) * Real.exp 1 = 1 := by
-      rw [← Real.exp_add]
-      simp
-    have h2' : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
-    nlinarith
-  linarith
-
-/-- `q` translates of `A ⊆ {1, …, N}` by amounts in `[0, N]` cover at least `N / 4` integers when `N ≤ q |A|`. -/
-theorem cover : ∀ (N q : ℕ) (A : Finset ℕ), 0 < N → A ⊆ Finset.Icc 1 N → N ≤ q * A.card →
-    ∃ t : Fin q → ℕ, (∀ i, t i ≤ N) ∧
-      N ≤ 4 * (Finset.univ.biUnion (fun i => A.map (addLeftEmbedding (t i)))).card := by
-  intro N q A hN hA hq
-  have : NeZero N := ⟨hN.ne'⟩
-  obtain ⟨A', hA'⟩ : ∃ A' : Finset (ZMod N), A' = A.image (fun a : ℕ => (a : ZMod N)) := ⟨_, rfl⟩
-  have hcardA : A'.card = A.card := by
-    rw [hA']
-    exact Finset.card_image_of_injOn ((cast_injOn N).mono (by exact_mod_cast hA))
-  obtain ⟨t', ht'⟩ := greedy A' q
-  refine ⟨fun i => (t' i).val, fun i => (ZMod.val_lt (t' i)).le, ?_⟩
-  obtain ⟨V, hV⟩ : ∃ V : Finset ℕ,
-      V = Finset.univ.biUnion (fun i => A.map (addLeftEmbedding ((t' i).val))) := ⟨_, rfl⟩
-  rw [← hV]
-  have hsub : (Finset.univ : Finset (ZMod N)) ⊆ unc A' t' ∪ V.image (fun v : ℕ => (v : ZMod N)) := by
-    intro x _
-    by_cases hx : x ∈ unc A' t'
-    · exact Finset.mem_union_left _ hx
-    · refine Finset.mem_union_right _ ?_
-      simp only [unc, mem_filter, mem_univ, true_and, not_forall, not_not] at hx
-      obtain ⟨i, hi⟩ := hx
-      rw [hA'] at hi
-      obtain ⟨a, ha, hax⟩ := Finset.mem_image.1 hi
-      refine Finset.mem_image.2 ⟨(t' i).val + a, ?_, ?_⟩
-      · rw [hV]
-        simp only [mem_biUnion, mem_univ, true_and, mem_map, addLeftEmbedding_apply]
-        exact ⟨i, a, ha, rfl⟩
-      · push_cast
-        rw [ZMod.natCast_zmod_val, hax]
-        ring
-  have h1 : N ≤ (unc A' t').card + V.card := by
-    calc N = (Finset.univ : Finset (ZMod N)).card := by rw [Finset.card_univ, ZMod.card]
-      _ ≤ (unc A' t' ∪ V.image (fun v : ℕ => (v : ZMod N))).card := Finset.card_le_card hsub
-      _ ≤ (unc A' t').card + (V.image (fun v : ℕ => (v : ZMod N))).card := Finset.card_union_le _ _
-      _ ≤ (unc A' t').card + V.card := Nat.add_le_add_left Finset.card_image_le _
-  have hNr : (0 : ℝ) < N := by exact_mod_cast hN
-  have hmr : (A'.card : ℝ) ≤ N := by
-    have h := Finset.card_le_univ A'
-    rw [ZMod.card] at h
-    exact_mod_cast h
-  have hqr : (N : ℝ) ≤ q * (A'.card : ℝ) := by
-    rw [hcardA]
-    exact_mod_cast hq
-  have hd := decay q hNr hmr hqr
-  have h2 : ((unc A' t').card : ℝ) ≤ N * (1 / 2) :=
-    le_trans ht' (mul_le_mul_of_nonneg_left hd hNr.le)
-  have h3 : 2 * (unc A' t').card ≤ N := by
-    have : (2 : ℝ) * (unc A' t').card ≤ N := by linarith
-    exact_mod_cast this
-  omega
-
-
 /-- With `q m > N log N` the greedy bound is below one. -/
 lemma decay_lt {N m : ℝ} (q : ℕ) (hN : 0 < N) (hm : m ≤ N) (hq : N * Real.log N < q * m) :
     N * (1 - m / N) ^ q < 1 := by
@@ -236,7 +157,6 @@ lemma decay_lt {N m : ℝ} (q : ℕ) (hN : 0 < N) (hm : m ≤ N) (hq : N * Real.
     exact lt_of_le_of_lt (h1.trans_eq h2) h4
   calc N * (1 - m / N) ^ q < N * N⁻¹ := mul_lt_mul_of_pos_left h6 hN
     _ = 1 := mul_inv_cancel₀ hN.ne'
-
 
 /-- A number `q₀` of cyclic translates that suffices: `N log N < q₀ |A| ≤ N log N + |A|`. -/
 lemma q0_spec (N : ℕ) (A : Finset ℕ) (hN : 0 < N) (hne : A.Nonempty) :
@@ -342,103 +262,6 @@ lemma one_le_log {N : ℕ} (hN : 3 ≤ N) : (1 : ℝ) ≤ Real.log (N : ℝ) := 
   have := Real.exp_one_lt_d9
   linarith
 
-/-- `4 N log N / |A|` shifts `t j` with `x + N = b + t j`, for `N ≥ 3`. -/
-theorem cov_i : ∀ N : ℕ, 3 ≤ N → ∀ A : Finset ℕ, A ⊆ Finset.Icc 1 N → A.Nonempty →
-    ∃ q : ℕ, 0 < q ∧ (q : ℝ) * A.card ≤ 4 * (N : ℝ) * Real.log (N : ℝ) ∧
-      ∃ t : Fin q → ℕ, ∀ x ∈ Finset.Icc 1 N, ∃ j : Fin q,
-        ∃ b ∈ A, x + N = b + t j := by
-  intro N hN A hA hne
-  obtain ⟨q₀, hq0, hq1, hq2⟩ := q0_spec N A (by omega) hne
-  obtain ⟨τ, hτ, hcov⟩ := nf1 N A q₀ (by omega) hA hq1
-  have hL := one_le_log hN
-  have hmN := card_le_N hA
-  have hNr : (0 : ℝ) ≤ N := Nat.cast_nonneg _
-  have h3 := mul_le_mul_of_nonneg_left hL hNr
-  refine ⟨2 * q₀, by omega, ?_,
-    fun j => if j.val % 2 = 0 then τ (j.val / 2) + N else τ (j.val / 2), ?_⟩
-  · push_cast
-    linarith
-  · intro x hx
-    obtain ⟨j, hj, y, hy, h⟩ := hcov x hx
-    refine ⟨⟨j, hj⟩, y, hy, ?_⟩
-    show x + N = y + (if j % 2 = 0 then τ (j / 2) + N else τ (j / 2))
-    rcases h with ⟨h0, h1⟩ | ⟨h0, h1⟩
-    · rw [if_pos h0]
-      omega
-    · rw [if_neg (by omega)]
-      omega
-
-/-- A colouring form: `q` shifts with `2 N (1 + log N) ≤ q |A|`. -/
-theorem cov_ii : ∀ N q : ℕ, 0 < N → ∀ A : Finset ℕ, A ⊆ Finset.Icc 1 N →
-    2 * (N : ℝ) * (1 + Real.log (N : ℝ)) ≤ (q : ℝ) * A.card →
-    ∃ (c : ℕ → Fin q) (s : Fin q → ℕ), ∀ x ∈ Finset.Icc 1 N,
-      ∃ y ∈ A, y + N = x + s (c x) := by
-  intro N q hN A hA hq
-  have hNr : (1 : ℝ) ≤ N := by exact_mod_cast hN
-  have hL : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg hNr
-  have hmN := card_le_N hA
-  have hm0 : (0 : ℝ) ≤ A.card := Nat.cast_nonneg _
-  have hNL : 0 ≤ (N : ℝ) * Real.log N := mul_nonneg (by linarith) hL
-  have h2 : (q : ℝ) ≤ 2 * ((q / 2 : ℕ) : ℝ) + 1 := by
-    have : q ≤ 2 * (q / 2) + 1 := by omega
-    exact_mod_cast this
-  have h2' := mul_le_mul_of_nonneg_right h2 hm0
-  have hq1 : (N : ℝ) * Real.log N < ((q / 2 : ℕ) : ℝ) * A.card := by
-    nlinarith
-  have hqpos : 0 < q := by
-    by_contra h
-    have h0 : q = 0 := by omega
-    rw [h0] at hq1
-    norm_num at hq1
-    linarith
-  obtain ⟨τ, hτ, hcov⟩ := nf1 N A (q / 2) hN hA hq1
-  choose! jf hjf using hcov
-  refine ⟨fun x => ⟨jf x % q, Nat.mod_lt _ hqpos⟩,
-    fun j => if j.val % 2 = 0 then N - τ (j.val / 2) else 2 * N - τ (j.val / 2), ?_⟩
-  intro x hx
-  obtain ⟨hj, y, hy, h⟩ := hjf x hx
-  have hjq : jf x % q = jf x := Nat.mod_eq_of_lt (by omega)
-  have hτj := hτ (jf x / 2)
-  refine ⟨y, hy, ?_⟩
-  show y + N = x + (if (jf x % q) % 2 = 0 then N - τ ((jf x % q) / 2)
-    else 2 * N - τ ((jf x % q) / 2))
-  rw [hjq]
-  rcases h with ⟨h0, h1⟩ | ⟨h0, h1⟩
-  · rw [if_pos h0]
-    omega
-  · rw [if_neg (by omega)]
-    omega
-
-/-- `4 N (1 + log N) / |A|` shifts with `x + shift j = N + b` for `x < N`, every `N`. -/
-theorem cov_iii : ∀ (N : ℕ) (A : Finset ℕ), A ⊆ Finset.Icc 1 N → A.Nonempty →
-    ∃ m : ℕ, 0 < m ∧ (m : ℝ) * A.card ≤ 4 * N * (1 + Real.log (N : ℝ)) ∧
-      ∃ shift : Fin m → ℕ, ∀ x < N, ∃ j : Fin m, ∃ b ∈ A, x + shift j = N + b := by
-  intro N A hA hne
-  have hN : 0 < N := by
-    obtain ⟨a, ha⟩ := hne
-    have := Finset.mem_Icc.1 (hA ha)
-    omega
-  obtain ⟨q₀, hq0, hq1, hq2⟩ := q0_spec N A hN hne
-  obtain ⟨τ, hτ, hcov⟩ := nf1 N A q₀ hN hA hq1
-  have hNr : (1 : ℝ) ≤ N := by exact_mod_cast hN
-  have hL : 0 ≤ Real.log (N : ℝ) := Real.log_nonneg hNr
-  have hmN := card_le_N hA
-  have hNL : 0 ≤ (N : ℝ) * Real.log N := mul_nonneg (by linarith) hL
-  refine ⟨2 * q₀, by omega, ?_,
-    fun j => if j.val % 2 = 0 then N + 1 - τ (j.val / 2) else 2 * N + 1 - τ (j.val / 2), ?_⟩
-  · push_cast
-    linarith
-  · intro x hx
-    obtain ⟨j, hj, y, hy, h⟩ := hcov (x + 1) (Finset.mem_Icc.2 ⟨by omega, by omega⟩)
-    have hτj := hτ (j / 2)
-    refine ⟨⟨j, hj⟩, y, hy, ?_⟩
-    show x + (if j % 2 = 0 then N + 1 - τ (j / 2) else 2 * N + 1 - τ (j / 2)) = N + y
-    rcases h with ⟨h0, h1⟩ | ⟨h0, h1⟩
-    · rw [if_pos h0]
-      omega
-    · rw [if_neg (by omega)]
-      omega
-
 /-- A set `T` of at most `4 N log N / |A|` integer shifts with `x + t ∈ A`, for `N ≥ 3`. -/
 theorem cov_iv : ∀ᶠ N : ℕ in Filter.atTop, ∀ A : Finset ℕ, A ⊆ Finset.Icc 1 N → A.Nonempty →
     ∃ T : Finset ℤ, (T.card : ℝ) * A.card ≤ 4 * N * Real.log (N : ℝ) ∧
@@ -470,31 +293,6 @@ theorem cov_iv : ∀ᶠ N : ℕ in Filter.atTop, ∀ A : Finset ℕ, A ⊆ Finse
         omega
       · rw [if_neg (by omega)]
         omega
-
-/-- One translate: some `t` leaves at most the share `1 - |E| / p` of `U` outside `E - t`. -/
-theorem pig : ∀ p : ℕ, 0 < p → ∀ E U : Finset (ZMod p), ∃ t : ZMod p,
-    ((U.filter (fun x => x + t ∉ E)).card : ℝ) ≤
-      (U.card : ℝ) * (1 - (E.card : ℝ) / p) := by
-  intro p hp E U
-  have : NeZero p := ⟨by omega⟩
-  obtain ⟨s, hs⟩ := pigeon E U
-  refine ⟨-s, ?_⟩
-  have hpr : (0 : ℝ) < p := by exact_mod_cast hp
-  have hsplit := Finset.card_filter_add_card_filter_not (s := U) (fun x => x + -s ∈ E)
-  have heq : U.filter (fun x => x + -s ∈ E) = U.filter (fun x => x - s ∈ E) := by
-    refine Finset.filter_congr (fun x _ => ?_)
-    rw [sub_eq_add_neg]
-  rw [heq] at hsplit
-  have hs' : (E.card : ℝ) * U.card ≤ p * ((U.filter (fun x => x - s ∈ E)).card : ℝ) := by
-    exact_mod_cast hs
-  have hsp : ((U.filter (fun x => x - s ∈ E)).card : ℝ) +
-      ((U.filter (fun x => ¬ (x + -s ∈ E))).card : ℝ) = U.card := by exact_mod_cast hsplit
-  have h3 : (p : ℝ) * (((U.filter (fun x => x - s ∈ E)).card : ℝ) +
-      ((U.filter (fun x => ¬ (x + -s ∈ E))).card : ℝ)) = p * U.card := by rw [hsp]
-  have e : (U.card : ℝ) * (1 - (E.card : ℝ) / p) = (p * U.card - E.card * U.card) / p := by
-    field_simp
-  rw [e, le_div_iff₀ hpr]
-  nlinarith
 
 end E142Cov
 

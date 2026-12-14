@@ -15,8 +15,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_118432.main := by
   intro V _ _ Dx Dy hxy M k q P A
   have h1 : Commute Dx P :=
     Algebra.commute_of_mem_adjoin_of_forall_mem_commute M.2 (by
-      intro b hb
-      rcases hb with rfl | hb
+      rintro b (rfl | hb)
       · exact Commute.refl _
       · rw [Set.mem_singleton_iff] at hb
         subst hb
@@ -24,13 +23,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_118432.main := by
   have hcomm : Commute P A :=
     (h1.add_left ((Commute.one_left P).smul_left _)).symm
   have hPA : ∀ v, P (A v) = A (P v) := fun v => by
-    have := LinearMap.congr_fun hcomm.eq v
-    simpa using this
+    simpa using LinearMap.congr_fun hcomm.eq v
   have hcalc : ∀ (v : V) (t : ℂ),
-      (OMA.S_mo_118432.liftL P * OMA.S_mo_118432.liftB A q -
-        OMA.S_mo_118432.liftB A q * OMA.S_mo_118432.liftL P) (v, t) = (-(t • P q), 0) := by
+      (liftL P * liftB A q - liftB A q * liftL P) (v, t) = (-(t • P q), 0) := by
     intro v t
-    simp [OMA.S_mo_118432.liftL, OMA.S_mo_118432.liftB, map_sub, map_smul, hPA]
+    simp [liftL, liftB, map_sub, map_smul, hPA]
   refine ⟨hcomm, ⟨fun h => ?_, fun h => ?_⟩, fun μ => ?_, fun μ hμ1 hμ2 => ?_⟩
   · have h2 := hcalc 0 1
     rw [h] at h2
@@ -40,5 +37,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_118432.main := by
     rintro ⟨v, t⟩
     rw [hcalc, h, smul_zero, neg_zero]
     rfl
-  · simp [OMA.S_mo_118432.liftL, OMA.S_mo_118432.liftB, sub_eq_zero]
+  · simp [liftL, liftB, sub_eq_zero]
   · rw [← hμ2, hPA, hμ1, map_zero]

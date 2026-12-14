@@ -29,31 +29,31 @@ section NumberFieldEulerProduct
 
 variable (L : Type*) [Field L] [NumberField L]
 
-abbrev NonzeroIdeal : Type _ := {I : Ideal (𝓞 L) // I ≠ ⊥}
+abbrev z2 : Type _ := {I : Ideal (𝓞 L) // I ≠ ⊥}
 
-noncomputable def idealNormMultiplicity (n : ℕ) : ℕ :=
-  Nat.card {I : NonzeroIdeal L // absNorm I.1 = n}
+noncomputable def z3 (n : ℕ) : ℕ :=
+  Nat.card {I : z2 L // absNorm I.1 = n}
 
-lemma idealNormMultiplicity_zero : idealNormMultiplicity L 0 = 0 := by
-  unfold idealNormMultiplicity
+lemma z25 : z3 L 0 = 0 := by
+  unfold z3
   rw [Nat.card_eq_zero]
   exact Or.inl ⟨fun ⟨⟨I, hI⟩, hnorm⟩ ↦ hI (absNorm_eq_zero_iff.mp hnorm)⟩
 
-lemma dedekindZeta_eq_tsum_idealNormMultiplicity {s : ℂ} (hs : 1 < s.re) :
+lemma z21 {s : ℂ} (hs : 1 < s.re) :
     NumberField.dedekindZeta L s =
-      ∑' n : ℕ, (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s) := by
+      ∑' n : ℕ, (z3 L n : ℂ) * (n : ℂ) ^ (-s) := by
   unfold NumberField.dedekindZeta LSeries
   refine tsum_congr fun n ↦ ?_
   unfold LSeries.term
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · have hs0 : s ≠ 0 := by rintro rfl; norm_num at hs
-    simp [idealNormMultiplicity_zero, Complex.zero_cpow (neg_ne_zero.mpr hs0)]
+    simp [z25, Complex.zero_cpow (neg_ne_zero.mpr hs0)]
   · simp only [hn.ne', ↓reduceIte]
     rw [Complex.cpow_neg, div_eq_mul_inv]
     congr 1
-    unfold idealNormMultiplicity
+    unfold z3
     have hequiv : {I : Ideal (𝓞 L) // absNorm I = n} ≃
-        {I : NonzeroIdeal L // absNorm I.1 = n} := by
+        {I : z2 L // absNorm I.1 = n} := by
       refine {
         toFun := fun ⟨I, hI⟩ ↦ ⟨⟨I, ?_⟩, hI⟩
         invFun := fun ⟨⟨I, _⟩, hI⟩ ↦ ⟨I, hI⟩
@@ -65,25 +65,25 @@ lemma dedekindZeta_eq_tsum_idealNormMultiplicity {s : ℂ} (hs : 1 < s.re) :
     exact_mod_cast Nat.card_congr hequiv
 
 lemma sum_idealNormMultiplicity_isBigO :
-    (fun n : ℕ ↦ ∑ k ∈ Finset.Icc 1 n, (idealNormMultiplicity L k : ℝ))
+    (fun n : ℕ ↦ ∑ k ∈ Finset.Icc 1 n, (z3 L k : ℝ))
       =O[Filter.atTop] (fun n : ℕ ↦ (n : ℝ) ^ (1 : ℝ)) := by
   classical
-  have h_finite : ∀ (b : ℕ), {I : NonzeroIdeal L | absNorm I.1 = b}.Finite := fun b ↦
-    Set.Finite.preimage (f := fun I : NonzeroIdeal L ↦ I.1) (fun _ _ _ _ ↦ Subtype.ext)
+  have h_finite : ∀ (b : ℕ), {I : z2 L | absNorm I.1 = b}.Finite := fun b ↦
+    Set.Finite.preimage (f := fun I : z2 L ↦ I.1) (fun _ _ _ _ ↦ Subtype.ext)
       (finite_setOfPred_absNorm_eq (S := 𝓞 L) b)
-  have h_sum_card : ∀ n : ℕ, ∑ k ∈ Finset.Icc 1 n, idealNormMultiplicity L k =
-      Nat.card {I : NonzeroIdeal L // absNorm I.1 ≤ n} := fun n ↦ by
-    have key := card_preimage_eq_sum_card_image_eq (f := fun I : NonzeroIdeal L ↦
+  have h_sum_card : ∀ n : ℕ, ∑ k ∈ Finset.Icc 1 n, z3 L k =
+      Nat.card {I : z2 L // absNorm I.1 ≤ n} := fun n ↦ by
+    have key := card_preimage_eq_sum_card_image_eq (f := fun I : z2 L ↦
       absNorm I.1) (s := Finset.Icc 1 n) (fun b _ ↦ h_finite b)
-    rw [show ((fun I : NonzeroIdeal L ↦ absNorm I.1) ⁻¹' ↑(Finset.Icc 1 n)) =
-        {I : NonzeroIdeal L | absNorm I.1 ≤ n} by
+    rw [show ((fun I : z2 L ↦ absNorm I.1) ⁻¹' ↑(Finset.Icc 1 n)) =
+        {I : z2 L | absNorm I.1 ≤ n} by
       ext ⟨I, hI⟩
       simp only [Set.mem_preimage, Finset.coe_Icc, Set.mem_Icc, Set.mem_ofPred_eq]
       exact ⟨fun h ↦ h.2, fun h ↦
         ⟨Nat.one_le_iff_ne_zero.mpr (mt absNorm_eq_zero_iff.mp hI), h⟩⟩] at key
     exact key.symm
   have h_card_bridge : ∀ n : ℕ,
-      Nat.card {I : NonzeroIdeal L // absNorm I.1 ≤ n} =
+      Nat.card {I : z2 L // absNorm I.1 ≤ n} =
       Nat.card {I : (Ideal (𝓞 L))⁰ // ((absNorm I.1 : ℕ) : ℝ) ≤ (n : ℝ)} :=
     fun n ↦ Nat.card_congr
       { toFun := fun ⟨⟨I, hI⟩, hn⟩ ↦
@@ -101,44 +101,44 @@ lemma sum_idealNormMultiplicity_isBigO :
   push_cast
   rfl
 
-lemma summable_idealNormMultiplicity_mul_cpow_neg {s : ℂ} (hs : 1 < s.re) :
-    Summable fun n : ℕ ↦ ‖(idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s)‖ := by
+lemma z18 {s : ℂ} (hs : 1 < s.re) :
+    Summable fun n : ℕ ↦ ‖(z3 L n : ℂ) * (n : ℂ) ^ (-s)‖ := by
   classical
-  have h_lss : LSeriesSummable (fun n : ℕ ↦ ((idealNormMultiplicity L n : ℝ) : ℂ)) s :=
+  have h_lss : LSeriesSummable (fun n : ℕ ↦ ((z3 L n : ℝ) : ℂ)) s :=
     LSeriesSummable_of_sum_norm_bigO_and_nonneg
-      (f := fun n ↦ (idealNormMultiplicity L n : ℝ))
+      (f := fun n ↦ (z3 L n : ℝ))
       (sum_idealNormMultiplicity_isBigO L) (fun _ ↦ Nat.cast_nonneg _) zero_le_one
       (by exact_mod_cast hs)
-  have h_term_eq : LSeries.term (fun n : ℕ ↦ ((idealNormMultiplicity L n : ℝ) : ℂ)) s =
-      fun n ↦ (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s) := by
+  have h_term_eq : LSeries.term (fun n : ℕ ↦ ((z3 L n : ℝ) : ℂ)) s =
+      fun n ↦ (z3 L n : ℂ) * (n : ℂ) ^ (-s) := by
     funext n
     simp only [LSeries.term]
     split_ifs with hn
     · subst hn
-      simp [idealNormMultiplicity_zero]
+      simp [z25]
     · simp [Complex.cpow_neg, div_eq_mul_inv]
   exact (h_term_eq ▸ h_lss :
-    Summable fun n ↦ (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s)).norm
+    Summable fun n ↦ (z3 L n : ℂ) * (n : ℂ) ^ (-s)).norm
 
-private noncomputable def insertPiEquiv {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
+private noncomputable def z11 {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
     (ha : a ∉ s) : ({i // i ∈ insert a s} → ℕ) ≃ ℕ × ({i // i ∈ s} → ℕ) :=
   ((subtypeInsertEquivOption ha).arrowCongr (Equiv.refl ℕ)).trans Equiv.piOptionEquivProd
 
 @[simp] private lemma insertPiEquiv_fst {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
     (ha : a ∉ s) (e : {i // i ∈ insert a s} → ℕ) :
-    (insertPiEquiv a s ha e).1 = e ⟨a, Finset.mem_insert_self a s⟩ := rfl
+    (z11 a s ha e).1 = e ⟨a, Finset.mem_insert_self a s⟩ := rfl
 
 @[simp] private lemma insertPiEquiv_snd {ι : Type*} [DecidableEq ι] (a : ι) (s : Finset ι)
     (ha : a ∉ s) (e : {i // i ∈ insert a s} → ℕ) (i : {i // i ∈ s}) :
-    (insertPiEquiv a s ha e).2 i = e ⟨i.1, Finset.mem_insert_of_mem i.2⟩ := rfl
+    (z11 a s ha e).2 i = e ⟨i.1, Finset.mem_insert_of_mem i.2⟩ := rfl
 
 private lemma prodInsertAttach {ι : Type*} [DecidableEq ι] (g : ι → ℂ) (a : ι) (s : Finset ι)
     (ha : a ∉ s) (e : {i // i ∈ insert a s} → ℕ) :
     ∏ i ∈ (insert a s).attach, g i.1 ^ e i =
-      g a ^ (insertPiEquiv a s ha e).1 *
-        ∏ i ∈ s.attach, g i.1 ^ (insertPiEquiv a s ha e).2 i := by
+      g a ^ (z11 a s ha e).1 *
+        ∏ i ∈ s.attach, g i.1 ^ (z11 a s ha e).2 i := by
   rw [insertPiEquiv_fst]
-  conv_rhs => rw [show (∏ i ∈ s.attach, g i.1 ^ (insertPiEquiv a s ha e).2 i)
+  conv_rhs => rw [show (∏ i ∈ s.attach, g i.1 ^ (z11 a s ha e).2 i)
     = ∏ i ∈ s.attach, g i.1 ^ e ⟨i.1, Finset.mem_insert_of_mem i.2⟩ from
     prod_congr rfl fun i _ ↦ by rw [insertPiEquiv_snd]]
   rw [attach_insert, prod_insert, prod_image]
@@ -146,7 +146,7 @@ private lemma prodInsertAttach {ι : Type*} [DecidableEq ι] (g : ι → ℂ) (a
   · simpa only [Finset.mem_image, mem_attach, Subtype.mk.injEq, true_and,
       Subtype.exists, exists_prop, exists_eq_right] using ha
 
-private lemma finsetGeometricProd_summable_and_hasSum {ι : Type*} (g : ι → ℂ)
+private lemma z22 {ι : Type*} (g : ι → ℂ)
     (hg : ∀ i, ‖g i‖ < 1) (s : Finset ι) :
     (Summable fun e : {i // i ∈ s} → ℕ ↦ ‖∏ i ∈ s.attach, g i.1 ^ e i‖) ∧
       HasSum (fun e : {i // i ∈ s} → ℕ ↦ ∏ i ∈ s.attach, g i.1 ^ e i)
@@ -191,18 +191,18 @@ private lemma finsetGeometricProd_summable_and_hasSum {ι : Type*} (g : ι → �
     refine ⟨?_, ?_⟩
     · have heq : (fun e : {i // i ∈ insert a s} → ℕ ↦ ‖∏ i ∈ (insert a s).attach, g i.1 ^ e i‖)
           = (fun x : ℕ × ({i // i ∈ s} → ℕ) ↦
-              ‖g a ^ x.1 * ∏ i ∈ s.attach, g i.1 ^ x.2 i‖) ∘ insertPiEquiv a s ha := by
+              ‖g a ^ x.1 * ∏ i ∈ s.attach, g i.1 ^ x.2 i‖) ∘ z11 a s ha := by
         funext e
         rw [Function.comp_apply, prodInsertAttach g a s ha e]
       rw [heq]
-      exact (insertPiEquiv a s ha).summable_iff.mpr hHsum
+      exact (z11 a s ha).summable_iff.mpr hHsum
     · have heq : (fun e : {i // i ∈ insert a s} → ℕ ↦ ∏ i ∈ (insert a s).attach, g i.1 ^ e i)
           = (fun x : ℕ × ({i // i ∈ s} → ℕ) ↦
-              g a ^ x.1 * ∏ i ∈ s.attach, g i.1 ^ x.2 i) ∘ insertPiEquiv a s ha := by
+              g a ^ x.1 * ∏ i ∈ s.attach, g i.1 ^ x.2 i) ∘ z11 a s ha := by
         funext e
         rw [Function.comp_apply, prodInsertAttach g a s ha e]
       rw [heq]
-      exact (insertPiEquiv a s ha).hasSum_iff.mpr hHhas
+      exact (z11 a s ha).hasSum_iff.mpr hHhas
 
 private lemma prod_natCast_cpow {ι : Type*} (S : Finset ι) (m : ι → ℕ) (z : ℂ) :
     (∏ i ∈ S, (m i : ℂ) ^ z) = ((∏ i ∈ S, m i : ℕ) : ℂ) ^ z := by
@@ -229,7 +229,7 @@ theorem absNorm_prod_pow_of_primeIdeal
   rw [map_prod]
   exact prod_congr rfl fun 𝔭 _ ↦ map_pow absNorm 𝔭.1.1 (e 𝔭)
 
-theorem prod_absNorm_cpow_eq_absNorm_prod_pow_cpow {s : ℂ}
+theorem z20 {s : ℂ}
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (e : S → ℕ) :
     (∏ 𝔭 ∈ S.attach, (absNorm 𝔭.1.1 : ℂ) ^ (-(e 𝔭 : ℂ) * s)) =
       (absNorm (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ e 𝔭) : ℂ) ^ (-s) := by
@@ -241,42 +241,42 @@ theorem prod_absNorm_cpow_eq_absNorm_prod_pow_cpow {s : ℂ}
   rw [prod_congr rfl hinner, prod_natCast_cpow, absNorm_prod_pow_of_primeIdeal]
 
 private instance instFiniteAbsNormFiber (n : ℕ) :
-    Finite {I : NonzeroIdeal L // absNorm I.1 = n} :=
-  Set.Finite.to_subtype <| Set.Finite.of_finite_image (f := fun I : NonzeroIdeal L ↦ I.1)
+    Finite {I : z2 L // absNorm I.1 = n} :=
+  Set.Finite.to_subtype <| Set.Finite.of_finite_image (f := fun I : z2 L ↦ I.1)
     ((finite_setOfPred_absNorm_eq (S := 𝓞 L) n).subset (by rintro _ ⟨⟨I, _⟩, rfl, rfl⟩; rfl))
     (fun _ _ _ _ ↦ Subtype.ext)
 
 private lemma tsum_absNormFiber {M : Type*} [AddCommGroup M] [TopologicalSpace M] [T2Space M]
     [IsTopologicalAddGroup M] (n : ℕ) (g : ℕ → M) :
-    (∑' y : {I : NonzeroIdeal L // absNorm I.1 = n}, g (absNorm y.1.1))
-      = idealNormMultiplicity L n • g n :=
-  (tsum_congr fun y : {I : NonzeroIdeal L // absNorm I.1 = n} ↦ by rw [y.2]).trans
+    (∑' y : {I : z2 L // absNorm I.1 = n}, g (absNorm y.1.1))
+      = z3 L n • g n :=
+  (tsum_congr fun y : {I : z2 L // absNorm I.1 = n} ↦ by rw [y.2]).trans
     (tsum_const (g n))
 
-theorem hasSum_nonzeroIdeal_absNorm_cpow {s : ℂ} (hs : 1 < s.re) :
-    HasSum (fun I : NonzeroIdeal L ↦ (absNorm I.1 : ℂ) ^ (-s))
+theorem z17 {s : ℂ} (hs : 1 < s.re) :
+    HasSum (fun I : z2 L ↦ (absNorm I.1 : ℂ) ^ (-s))
       (NumberField.dedekindZeta L s) := by
   classical
-  set e := Equiv.sigmaFiberEquiv (fun I : NonzeroIdeal L ↦ absNorm I.1)
-  have hval : ∀ n : ℕ, (∑' y : {I : NonzeroIdeal L // absNorm I.1 = n},
-      (absNorm (y.1).1 : ℂ) ^ (-s)) = (idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s) :=
+  set e := Equiv.sigmaFiberEquiv (fun I : z2 L ↦ absNorm I.1)
+  have hval : ∀ n : ℕ, (∑' y : {I : z2 L // absNorm I.1 = n},
+      (absNorm (y.1).1 : ℂ) ^ (-s)) = (z3 L n : ℂ) * (n : ℂ) ^ (-s) :=
     fun n ↦ by rw [tsum_absNormFiber L n fun k ↦ (k : ℂ) ^ (-s), nsmul_eq_mul]
-  have hnorm : ∀ n : ℕ, (∑' y : {I : NonzeroIdeal L // absNorm I.1 = n},
-      ‖(absNorm (y.1).1 : ℂ) ^ (-s)‖) = ‖(idealNormMultiplicity L n : ℂ) * (n : ℂ) ^ (-s)‖ :=
+  have hnorm : ∀ n : ℕ, (∑' y : {I : z2 L // absNorm I.1 = n},
+      ‖(absNorm (y.1).1 : ℂ) ^ (-s)‖) = ‖(z3 L n : ℂ) * (n : ℂ) ^ (-s)‖ :=
     fun n ↦ by
       rw [tsum_absNormFiber L n fun k ↦ ‖(k : ℂ) ^ (-s)‖, nsmul_eq_mul, norm_mul,
         Complex.norm_natCast]
-  have hsummable : Summable fun I : NonzeroIdeal L ↦ ‖(absNorm I.1 : ℂ) ^ (-s)‖ := by
+  have hsummable : Summable fun I : z2 L ↦ ‖(absNorm I.1 : ℂ) ^ (-s)‖ := by
     rw [← e.summable_iff]
     refine (summable_sigma_of_nonneg (fun _ ↦ norm_nonneg _)).mpr ⟨fun _ ↦ Summable.of_finite, ?_⟩
-    exact (summable_idealNormMultiplicity_mul_cpow_neg L hs).congr fun n ↦ (hnorm n).symm
-  have hsummable_sigma : Summable fun p : Σ n, {I : NonzeroIdeal L // absNorm I.1 = n} ↦
+    exact (z18 L hs).congr fun n ↦ (hnorm n).symm
+  have hsummable_sigma : Summable fun p : Σ n, {I : z2 L // absNorm I.1 = n} ↦
       (absNorm (e p).1 : ℂ) ^ (-s) :=
-    (e.summable_iff (f := fun I : NonzeroIdeal L ↦ (absNorm I.1 : ℂ) ^ (-s))).mpr
+    (e.summable_iff (f := fun I : z2 L ↦ (absNorm I.1 : ℂ) ^ (-s))).mpr
       hsummable.of_norm
-  have hval_sum : (∑' I : NonzeroIdeal L, (absNorm I.1 : ℂ) ^ (-s))
+  have hval_sum : (∑' I : z2 L, (absNorm I.1 : ℂ) ^ (-s))
       = NumberField.dedekindZeta L s := by
-    rw [dedekindZeta_eq_tsum_idealNormMultiplicity L hs,
+    rw [z21 L hs,
       ← e.tsum_eq (fun I ↦ (absNorm I.1 : ℂ) ^ (-s)), hsummable_sigma.tsum_sigma]
     exact tsum_congr hval
   exact hval_sum ▸ hsummable.of_norm.hasSum
@@ -335,7 +335,7 @@ private theorem factorization_prod_primePow_eq
 
 open UniqueFactorizationMonoid in
 
-private noncomputable def primeFactorsOf (𝔞 : NonzeroIdeal L) :
+private noncomputable def primeFactorsOf (𝔞 : z2 L) :
     Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} :=
   (normalizedFactors 𝔞.1).toFinset.attach.map
     (⟨fun p : {x // x ∈ (normalizedFactors 𝔞.1).toFinset} ↦ (⟨p.1, by
@@ -350,7 +350,7 @@ private noncomputable def primeFactorsOf (𝔞 : NonzeroIdeal L) :
 
 open UniqueFactorizationMonoid in
 
-private theorem mem_primeFactorsOf (𝔞 : NonzeroIdeal L) (p : Ideal (𝓞 L))
+private theorem mem_primeFactorsOf (𝔞 : z2 L) (p : Ideal (𝓞 L))
     (hp : p ∈ normalizedFactors 𝔞.1) :
     ∃ 𝔭 ∈ primeFactorsOf L 𝔞, 𝔭.1 = p := by
   refine ⟨⟨p, ⟨isPrime_of_prime (prime_of_normalized_factor p hp),
@@ -359,7 +359,7 @@ private theorem mem_primeFactorsOf (𝔞 : NonzeroIdeal L) (p : Ideal (𝓞 L))
   exact ⟨⟨p, by rwa [Multiset.mem_toFinset]⟩, mem_attach _ _, rfl⟩
 
 open UniqueFactorizationMonoid in
-private theorem factorization_idealOfExp_eq
+private theorem z23
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}) (f : S →₀ ℕ) (𝔮 : S) :
     factorization (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ f 𝔭) 𝔮.1.1 = f 𝔮 := by
   classical
@@ -371,7 +371,7 @@ private theorem factorization_idealOfExp_eq
 
 open UniqueFactorizationMonoid in
 private theorem prod_primePow_count_eq (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥})
-    (𝔞 : NonzeroIdeal L) (hsupp : ∀ p ∈ normalizedFactors 𝔞.1, ∃ 𝔭 ∈ S, 𝔭.1 = p) :
+    (𝔞 : z2 L) (hsupp : ∀ p ∈ normalizedFactors 𝔞.1, ∃ 𝔭 ∈ S, 𝔭.1 = p) :
     (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ (normalizedFactors 𝔞.1).count 𝔭.1.1) = 𝔞.1 := by
   classical
   rw [show (∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ (normalizedFactors 𝔞.1).count 𝔭.1.1)
@@ -419,12 +419,12 @@ private theorem weight_prod_primePow (w : Ideal (𝓞 L) → ℂ) (hw_one : w �
         wpow a.1.1 a.1.2.2, ih]
   exact key S.attach
 
-private theorem weighted_prod_eulerFactor_eq_tsum {s : ℂ} (hs : 1 < s.re)
+private theorem z29 {s : ℂ} (hs : 1 < s.re)
     (w : Ideal (𝓞 L) → ℂ) (hw_one : w ⊤ = 1)
     (hw_mul : ∀ {𝔞 𝔟 : Ideal (𝓞 L)}, 𝔞 ≠ ⊥ → 𝔟 ≠ ⊥ → w (𝔞 * 𝔟) = w 𝔞 * w 𝔟)
     (hw_norm : ∀ 𝔞, ‖w 𝔞‖ ≤ 1)
     (S : Finset {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥})
-    (idealOfExp : (S →₀ ℕ) → NonzeroIdeal L)
+    (idealOfExp : (S →₀ ℕ) → z2 L)
     (hidealOfExp : ∀ e : S →₀ ℕ,
       (idealOfExp e).1 = ∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ e 𝔭)
     (hinj : Function.Injective idealOfExp) :
@@ -436,7 +436,7 @@ private theorem weighted_prod_eulerFactor_eq_tsum {s : ℂ} (hs : 1 < s.re)
       ‖w 𝔭.1 * (absNorm 𝔭.1 : ℂ) ^ (-s)‖ < 1 := fun 𝔭 ↦
     ((norm_mul_le_of_le (hw_norm _) le_rfl).trans_eq (one_mul _)).trans_lt
       (norm_absNorm_cpow_neg_lt_one L hs 𝔭)
-  have hHS := (finsetGeometricProd_summable_and_hasSum
+  have hHS := (z22
     (fun 𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦
       w 𝔭.1 * (absNorm 𝔭.1 : ℂ) ^ (-s)) hg S).2
   have hsummand : ∀ e : S →₀ ℕ,
@@ -449,7 +449,7 @@ private theorem weighted_prod_eulerFactor_eq_tsum {s : ℂ} (hs : 1 < s.re)
       prod_congr rfl fun 𝔭 _ ↦ by
         rw [← Complex.cpow_nat_mul]
         ring_nf,
-      prod_absNorm_cpow_eq_absNorm_prod_pow_cpow L S (fun 𝔭 ↦ e 𝔭),
+      z20 L S (fun 𝔭 ↦ e 𝔭),
       ← weight_prod_primePow L w hw_one hw_mul S (fun 𝔭 ↦ e 𝔭), hidealOfExp e]
   have hHS' : HasSum
       (fun e : S →₀ ℕ ↦ w (idealOfExp e).1 * (absNorm (idealOfExp e).1 : ℂ) ^ (-s))
@@ -460,7 +460,7 @@ private theorem weighted_prod_eulerFactor_eq_tsum {s : ℂ} (hs : 1 < s.re)
     exact (hsummand e).symm
   rw [← hHS'.tsum_eq]
   exact (tsum_range
-    (fun 𝔞 : NonzeroIdeal L ↦ w 𝔞.1 * (absNorm 𝔞.1 : ℂ) ^ (-s)) hinj).symm
+    (fun 𝔞 : z2 L ↦ w 𝔞.1 * (absNorm 𝔞.1 : ℂ) ^ (-s)) hinj).symm
 
 open UniqueFactorizationMonoid in
 
@@ -470,15 +470,15 @@ theorem weighted_eulerProduct_hasProd {s : ℂ} (hs : 1 < s.re)
     (hw_norm : ∀ 𝔞, ‖w 𝔞‖ ≤ 1) :
     HasProd (fun 𝔭 : {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥} ↦
         (1 - w 𝔭.1 * (absNorm 𝔭.1 : ℂ) ^ (-s))⁻¹)
-      (∑' 𝔞 : NonzeroIdeal L, w 𝔞.1 * (absNorm 𝔞.1 : ℂ) ^ (-s)) := by
+      (∑' 𝔞 : z2 L, w 𝔞.1 * (absNorm 𝔞.1 : ℂ) ^ (-s)) := by
   classical
   set P := {𝔭 : Ideal (𝓞 L) // 𝔭.IsPrime ∧ 𝔭 ≠ ⊥}
-  set Dw : NonzeroIdeal L → ℂ := fun 𝔞 ↦ w 𝔞.1 * (absNorm 𝔞.1 : ℂ) ^ (-s) with hDw
-  set idealOfExp : (S : Finset P) → (S →₀ ℕ) → NonzeroIdeal L :=
+  set Dw : z2 L → ℂ := fun 𝔞 ↦ w 𝔞.1 * (absNorm 𝔞.1 : ℂ) ^ (-s) with hDw
+  set idealOfExp : (S : Finset P) → (S →₀ ℕ) → z2 L :=
     fun S e ↦ ⟨∏ 𝔭 ∈ S.attach, 𝔭.1.1 ^ e 𝔭,
       prod_ne_zero_iff.mpr (fun 𝔭 _ ↦ pow_ne_zero _ 𝔭.1.2.2)⟩ with hidealOfExp
-  have hnormD : Summable fun 𝔞 : NonzeroIdeal L ↦ ‖Dw 𝔞‖ := by
-    refine ((hasSum_nonzeroIdeal_absNorm_cpow L hs).summable.norm).of_nonneg_of_le
+  have hnormD : Summable fun 𝔞 : z2 L ↦ ‖Dw 𝔞‖ := by
+    refine ((z17 L hs).summable.norm).of_nonneg_of_le
       (fun _ ↦ norm_nonneg _) (fun 𝔞 ↦ ?_)
     rw [hDw]
     exact (norm_mul_le_of_le (hw_norm _) le_rfl).trans_eq (one_mul _)
@@ -486,8 +486,8 @@ theorem weighted_eulerProduct_hasProd {s : ℂ} (hs : 1 < s.re)
     intro S e e' h
     rw [hidealOfExp, Subtype.mk.injEq] at h
     ext 𝔮
-    rw [← factorization_idealOfExp_eq L S e 𝔮, ← factorization_idealOfExp_eq L S e' 𝔮, h]
-  have hmem : ∀ (S : Finset P) (𝔞 : NonzeroIdeal L),
+    rw [← z23 L S e 𝔮, ← z23 L S e' 𝔮, h]
+  have hmem : ∀ (S : Finset P) (𝔞 : z2 L),
       (∀ p ∈ normalizedFactors 𝔞.1, ∃ 𝔭 ∈ S, 𝔭.1 = p) →
       𝔞 ∈ Set.range (idealOfExp S) := by
     intro S 𝔞 hsupp
@@ -499,7 +499,7 @@ theorem weighted_eulerProduct_hasProd {s : ℂ} (hs : 1 < s.re)
       (∏ 𝔭 ∈ S, (1 - w 𝔭.1 * (absNorm 𝔭.1 : ℂ) ^ (-s))⁻¹)
         = ∑' 𝔞 : Set.range (idealOfExp S), Dw 𝔞.1 := by
     intro S
-    exact weighted_prod_eulerFactor_eq_tsum L hs w hw_one hw_mul hw_norm S (idealOfExp S)
+    exact z29 L hs w hw_one hw_mul hw_norm S (idealOfExp S)
       (fun e ↦ rfl) (hinj S)
   rw [HasProd, SummationFilter.unconditional, Metric.tendsto_atTop]
   intro ε hε
@@ -512,7 +512,7 @@ theorem weighted_eulerProduct_hasProd {s : ℂ} (hs : 1 < s.re)
     obtain ⟨𝔭, h𝔭, rfl⟩ := mem_primeFactorsOf L 𝔞 p hp
     exact ⟨𝔭, hS (Finset.mem_biUnion.mpr ⟨𝔞, h𝔞F, h𝔭⟩), rfl⟩
   rw [dist_eq_norm, hpartial S]
-  have hsplit : ∑' 𝔞 : NonzeroIdeal L, Dw 𝔞 =
+  have hsplit : ∑' 𝔞 : z2 L, Dw 𝔞 =
       (∑' 𝔞 : Set.range (idealOfExp S), Dw 𝔞.1) +
         ∑' 𝔞 : ↥(Set.range (idealOfExp S))ᶜ, Dw 𝔞.1 :=
     (hnormD.of_norm.tsum_subtype_add_tsum_subtype_compl _).symm
@@ -522,7 +522,7 @@ theorem weighted_eulerProduct_hasProd {s : ℂ} (hs : 1 < s.re)
   refine (hnormD.subtype _).tsum_le_tsum_of_inj
     (fun 𝔞 : ↥(Set.range (idealOfExp S))ᶜ ↦
       (⟨𝔞.1, fun h ↦ 𝔞.2 (hF_sub 𝔞.1 h)⟩ : {x // x ∉ F}))
-    (fun x y h ↦ Subtype.ext (congrArg (fun z : {x // x ∉ F} ↦ (z : NonzeroIdeal L)) h))
+    (fun x y h ↦ Subtype.ext (congrArg (fun z : {x // x ∉ F} ↦ (z : z2 L)) h))
     (fun _ _ ↦ norm_nonneg _) (fun _ ↦ le_rfl) (hnormD.subtype _)
 
 open UniqueFactorizationMonoid in
@@ -530,7 +530,7 @@ open UniqueFactorizationMonoid in
 theorem dedekindZeta_hasProd_primeIdeal {s : ℂ} (hs : 1 < s.re) :
     HasProd (fun P : {I : Ideal (𝓞 L) // I.IsPrime ∧ I ≠ ⊥} ↦
       (1 - (absNorm P.1 : ℂ) ^ (-s))⁻¹) (NumberField.dedekindZeta L s) := by
-  simpa only [one_mul, (hasSum_nonzeroIdeal_absNorm_cpow L hs).tsum_eq] using
+  simpa only [one_mul, (z17 L hs).tsum_eq] using
     weighted_eulerProduct_hasProd L hs (fun _ ↦ 1) (by simp) (by simp) (by simp)
 
 end NumberFieldEulerProduct
@@ -545,7 +545,7 @@ open Complex Filter Set NumberField
 open scoped Topology NumberField
 
 /-- The extra Euler factors of an induced character have no zeros on the open right half-plane. -/
-theorem changeLevelFactor_ne_zero {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
+theorem z16 {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     {p : ℕ} (hp : p.Prime) {s : ℂ} (hs : 0 < s.re) :
     1 - χ p * (p : ℂ) ^ (-s) ≠ 0 := by
   have hp' : 0 < (p : ℝ) := by exact_mod_cast hp.pos
@@ -560,7 +560,7 @@ theorem changeLevelFactor_ne_zero {q : ℕ} [NeZero q] (χ : DirichletCharacter 
   rw [← sub_eq_zero.mp h, norm_one] at hlt
   exact hlt.false
 
-theorem lFunction_zero_iff_primitive_zero {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
+theorem z31 {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
     [NeZero χ.conductor] {s : ℂ} (hpos : 0 < s.re) (hs : s ≠ 1) :
     χ.LFunction s = 0 ↔ χ.primitiveCharacter.LFunction s = 0 := by
   have h := DirichletCharacter.LFunction_changeLevel χ.conductor_dvd_level χ.primitiveCharacter
@@ -568,10 +568,10 @@ theorem lFunction_zero_iff_primitive_zero {q : ℕ} [NeZero q] (χ : DirichletCh
   rw [χ.changeLevel_primitiveCharacter] at h
   rw [h, mul_eq_zero]
   exact or_iff_left (prod_ne_zero_iff.mpr fun p hp =>
-    changeLevelFactor_ne_zero χ.primitiveCharacter (Nat.prime_of_mem_primeFactors hp) hpos)
+    z16 χ.primitiveCharacter (Nat.prime_of_mem_primeFactors hp) hpos)
 
 /-- Agreement on the half-plane of convergence determines both functions off the pole. -/
-theorem eqOffOne_of_halfPlane {Z W : ℂ → ℂ}
+theorem z24 {Z W : ℂ → ℂ}
     (hZ : DifferentiableOn ℂ Z ({1}ᶜ : Set ℂ)) (hW : DifferentiableOn ℂ W ({1}ᶜ : Set ℂ))
     (heq : ∀ s : ℂ, 1 < s.re → Z s = W s) : EqOn Z W ({1}ᶜ : Set ℂ) := by
   apply (hZ.analyticOnNhd isOpen_compl_singleton).eqOn_of_preconnected_of_eventuallyEq
@@ -587,7 +587,7 @@ theorem eqOffOne_of_halfPlane {Z W : ℂ → ℂ}
 theorem continuation_unique {K : Type*} [Field K] [NumberField K] {Z W : ℂ → ℂ}
     (hZ : ERH.IsDedekindZeta K Z) (hW : ERH.IsDedekindZeta K W) :
     EqOn Z W ({1}ᶜ : Set ℂ) :=
-  eqOffOne_of_halfPlane hZ.1 hW.1 fun z hz => (hZ.2 z hz).trans (hW.2 z hz).symm
+  z24 hZ.1 hW.1 fun z hz => (hZ.2 z hz).trans (hW.2 z hz).symm
 
 end OMA.AbelianERH
 
@@ -602,18 +602,18 @@ namespace OMA.AbelianERH
 open NumberField
 open scoped NumberField
 
-noncomputable abbrev primeIdealsAbove (K : Type*) [Field K] [NumberField K] (p : Nat.Primes) :=
+noncomputable abbrev z5 (K : Type*) [Field K] [NumberField K] (p : Nat.Primes) :=
   IsDedekindDomain.primesOverFinset (span {(p.val : ℤ)}) (𝓞 K)
 
 private theorem above_spec {K : Type*} [Field K] [NumberField K] (p : Nat.Primes)
-    {P : Ideal (𝓞 K)} : P ∈ primeIdealsAbove K p ↔
+    {P : Ideal (𝓞 K)} : P ∈ z5 K p ↔
       P.IsPrime ∧ P.LiesOver (span {(p.val : ℤ)}) := by
   let : Fact p.val.Prime := ⟨p.property⟩
   let := Int.ideal_span_isMaximal_of_prime p.val
   exact IsDedekindDomain.mem_primesOverFinset_iff (by simp [p.property.ne_zero]) _
 
 private def fromAbove (K : Type*) [Field K] [NumberField K]
-    (x : Σ p : Nat.Primes, primeIdealsAbove K p) :
+    (x : Σ p : Nat.Primes, z5 K p) :
     {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} := by
   refine ⟨x.2.val, ?_⟩
   obtain ⟨hP, hLie⟩ := (above_spec x.1).mp x.2.property
@@ -621,13 +621,13 @@ private def fromAbove (K : Type*) [Field K] [NumberField K]
     (p := span {(x.1.val : ℤ)}) (by simp [x.1.property.ne_zero]) x.2.val⟩
 
 private theorem under_absNorm {K : Type*} [Field K] [NumberField K] (p : Nat.Primes)
-    (P : primeIdealsAbove K p) : (P.val.under ℤ).absNorm = p.val := by
+    (P : z5 K p) : (P.val.under ℤ).absNorm = p.val := by
   have := ((above_spec p).mp P.property).2
   rw [← P.val.over_def (span {(p.val : ℤ)})]
   simp
 
 private noncomputable def primesAboveEquiv (K : Type*) [Field K] [NumberField K] :
-    (Σ p : Nat.Primes, primeIdealsAbove K p) ≃ {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} :=
+    (Σ p : Nat.Primes, z5 K p) ≃ {P : Ideal (𝓞 K) // P.IsPrime ∧ P ≠ ⊥} :=
   Equiv.ofBijective (fromAbove K) <| by
     constructor
     · rintro ⟨p, P⟩ ⟨q, Q⟩ h
@@ -642,11 +642,11 @@ private noncomputable def primesAboveEquiv (K : Type*) [Field K] [NumberField K]
       let p : Nat.Primes := ⟨(P.under ℤ).absNorm, Nat.absNorm_under_prime P⟩
       exact ⟨⟨p, ⟨P, (above_spec p).mpr ⟨hP, Int.liesOver_span_absNorm P⟩⟩⟩, rfl⟩
 
-noncomputable def localPolynomial (K : Type*) [Field K] [NumberField K] (p : Nat.Primes)
-    (s : ℂ) : ℂ := ∏ P ∈ primeIdealsAbove K p, (1 - (P.absNorm : ℂ) ^ (-s))
+noncomputable def z1 (K : Type*) [Field K] [NumberField K] (p : Nat.Primes)
+    (s : ℂ) : ℂ := ∏ P ∈ z5 K p, (1 - (P.absNorm : ℂ) ^ (-s))
 
 private theorem one_lt_ideal_norm {K : Type*} [Field K] [NumberField K] {p : Nat.Primes}
-    {P : Ideal (𝓞 K)} (hP : P ∈ primeIdealsAbove K p) : 1 < P.absNorm := by
+    {P : Ideal (𝓞 K)} (hP : P ∈ z5 K p) : 1 < P.absNorm := by
   obtain ⟨hprime, hlies⟩ := (above_spec p).mp hP
   have hne := ne_bot_of_liesOver_of_ne_bot (p := span {(p.val : ℤ)})
     (by simp [p.property.ne_zero]) P
@@ -654,16 +654,16 @@ private theorem one_lt_ideal_norm {K : Type*} [Field K] [NumberField K] {p : Nat
   have ho := mt absNorm_eq_one_iff.mp hprime.ne_top
   omega
 
-theorem localPolynomial_differentiable (K : Type*) [Field K] [NumberField K] (p : Nat.Primes) :
-    Differentiable ℂ (localPolynomial K p) := by
+theorem z7 (K : Type*) [Field K] [NumberField K] (p : Nat.Primes) :
+    Differentiable ℂ (z1 K p) := by
   apply Differentiable.fun_finsetProd
   intro P hP
   have hn : 0 < P.absNorm := lt_trans zero_lt_one (one_lt_ideal_norm hP)
   let : NeZero (P.absNorm : ℂ) := ⟨Nat.cast_ne_zero.mpr hn.ne'⟩
   fun_prop
 
-theorem localPolynomial_ne_zero (K : Type*) [Field K] [NumberField K] (p : Nat.Primes)
-    {s : ℂ} (hs : 0 < s.re) : localPolynomial K p s ≠ 0 := by
+theorem z10 (K : Type*) [Field K] [NumberField K] (p : Nat.Primes)
+    {s : ℂ} (hs : 0 < s.re) : z1 K p s ≠ 0 := by
   apply prod_ne_zero_iff.mpr
   intro P hP hzero
   have hn : 1 < (P.absNorm : ℝ) := by exact_mod_cast one_lt_ideal_norm hP
@@ -674,26 +674,26 @@ theorem localPolynomial_ne_zero (K : Type*) [Field K] [NumberField K] (p : Nat.P
   rw [← sub_eq_zero.mp hzero, norm_one] at hn'
   exact hn'.false
 
-theorem dedekindZeta_hasProd_rationalPrimes (K : Type*) [Field K] [NumberField K]
+theorem z14 (K : Type*) [Field K] [NumberField K]
     {s : ℂ} (hs : 1 < s.re) :
-    HasProd (fun p : Nat.Primes => (localPolynomial K p s)⁻¹) (dedekindZeta K s) := by
+    HasProd (fun p : Nat.Primes => (z1 K p s)⁻¹) (dedekindZeta K s) := by
   classical
   have h := (primesAboveEquiv K).hasProd_iff.mpr
     (Chebotarev.dedekindZeta_hasProd_primeIdeal K hs)
   refine h.sigma fun p => ?_
-  change HasProd (fun P : primeIdealsAbove K p => (1 - (P.val.absNorm : ℂ) ^ (-s))⁻¹) _
-  rw [localPolynomial, ← prod_inv_distrib, ← prod_attach,
+  change HasProd (fun P : z5 K p => (1 - (P.val.absNorm : ℂ) ^ (-s))⁻¹) _
+  rw [z1, ← prod_inv_distrib, ← prod_attach,
     ← prod_coe_sort_eq_attach]
   exact hasProd_fintype _
 
 /-- When all primes above a rational prime have degree `f`, their common norm is `p ^ f`. -/
-theorem localPolynomial_of_uniform_inertia {K : Type*} [Field K] [NumberField K]
+theorem z28 {K : Type*} [Field K] [NumberField K]
     (p : Nat.Primes) {f : ℕ}
     (hf : ∀ (P : Ideal (𝓞 K)) [P.IsPrime] [P.LiesOver (span {(p.val : ℤ)})],
       P.inertiaDeg ℤ = f) (s : ℂ) :
-    localPolynomial K p s = (1 - ((p.val : ℂ) ^ (-s)) ^ f) ^ (primeIdealsAbove K p).card := by
+    z1 K p s = (1 - ((p.val : ℂ) ^ (-s)) ^ f) ^ (z5 K p).card := by
   classical
-  unfold localPolynomial
+  unfold z1
   rw [← prod_const]
   apply prod_congr rfl
   intro P hP
@@ -711,7 +711,7 @@ open NumberField
 open scoped NumberField
 
 theorem card_primeIdealsAbove (K : Type*) [Field K] [NumberField K] (p : Nat.Primes) :
-    (primeIdealsAbove K p).card = (primesOver (span {(p.val : ℤ)}) (𝓞 K)).ncard := by
+    (z5 K p).card = (primesOver (span {(p.val : ℤ)}) (𝓞 K)).ncard := by
   let : Fact p.val.Prime := ⟨p.property⟩
   let := Int.ideal_span_isMaximal_of_prime p.val
   rw [← IsDedekindDomain.coe_primesOverFinset (p := span {(p.val : ℤ)})
@@ -719,7 +719,7 @@ theorem card_primeIdealsAbove (K : Type*) [Field K] [NumberField K] (p : Nat.Pri
 
 theorem cyclotomic_unramified_count (n : ℕ) [NeZero n] (K : Type*) [Field K] [NumberField K]
     [IsCyclotomicExtension {n} ℚ K] (p : Nat.Primes) (hp : ¬ p.val ∣ n) :
-    (primeIdealsAbove K p).card * orderOf (p.val : ZMod n) = n.totient := by
+    (z5 K p).card * orderOf (p.val : ZMod n) = n.totient := by
   let : Fact p.val.Prime := ⟨p.property⟩
   let := Int.ideal_span_isMaximal_of_prime p.val
   let : IsGalois ℚ K := IsCyclotomicExtension.isGalois {n} ℚ K
@@ -732,10 +732,10 @@ theorem cyclotomic_unramified_count (n : ℕ) [NeZero n] (K : Type*) [Field K] [
 
 theorem cyclotomic_unramified_polynomial (n : ℕ) [NeZero n] (K : Type*) [Field K] [NumberField K]
     [IsCyclotomicExtension {n} ℚ K] (p : Nat.Primes) (hp : ¬ p.val ∣ n) (s : ℂ) :
-    localPolynomial K p s = (1 - ((p.val : ℂ) ^ (-s)) ^ orderOf (p.val : ZMod n)) ^
-      (primeIdealsAbove K p).card := by
+    z1 K p s = (1 - ((p.val : ℂ) ^ (-s)) ^ orderOf (p.val : ZMod n)) ^
+      (z5 K p).card := by
   let : Fact p.val.Prime := ⟨p.property⟩
-  exact localPolynomial_of_uniform_inertia p
+  exact z28 p
     (fun P _ _ => IsCyclotomicExtension.Rat.inertiaDeg_eq_of_not_dvd p.val K P hp) s
 
 end OMA.AbelianERH
@@ -840,18 +840,18 @@ namespace OMA.AbelianERH
 open NumberField Complex Set
 open scoped NumberField
 
-noncomputable def characterPolynomial (n : ℕ) (p : Nat.Primes) (s : ℂ) : ℂ :=
+noncomputable def z19 (n : ℕ) (p : Nat.Primes) (s : ℂ) : ℂ :=
   ∏ χ : DirichletCharacter ℂ n, (1 - χ p.val * (p.val : ℂ) ^ (-s))
 
 private theorem characterPolynomial_of_dvd (n : ℕ) [NeZero n] (p : Nat.Primes) (hp : p.val ∣ n)
-    (s : ℂ) : characterPolynomial n p s = 1 := by
+    (s : ℂ) : z19 n p s = 1 := by
   have hu : ¬ IsUnit (p.val : ZMod n) := by
     rwa [ZMod.isUnit_iff_coprime, p.property.coprime_iff_not_dvd, not_not]
   exact prod_eq_one fun χ _ => by rw [χ.map_nonunit hu, zero_mul, sub_zero]
 
 theorem cyclotomic_good_localPolynomial (n : ℕ) [NeZero n] (K : Type*) [Field K] [NumberField K]
     [IsCyclotomicExtension {n} ℚ K] (p : Nat.Primes) (hp : ¬ p.val ∣ n) (s : ℂ) :
-    localPolynomial K p s = characterPolynomial n p s := by
+    z1 K p s = z19 n p s := by
   let u := ZMod.unitOfCoprime p.val (p.property.coprime_iff_not_dvd.mpr hp)
   have ho : orderOf (p.val : ZMod n) = orderOf u :=
     orderOf_injective (Units.coeHom (ZMod n)) Units.coeHom_injective u
@@ -861,46 +861,46 @@ theorem cyclotomic_good_localPolynomial (n : ℕ) [NeZero n] (K : Type*) [Field 
   change _ = ∏ χ : DirichletCharacter ℂ n, (1 - χ u * (p.val : ℂ) ^ (-s))
   rw [character_product_at_unit, ← hcount, Nat.mul_div_cancel _ (orderOf_pos u)]
 
-noncomputable def excludedPrimes (n : ℕ) : Finset Nat.Primes := n.primeFactors.subtype Nat.Prime
+noncomputable def z15 (n : ℕ) : Finset Nat.Primes := n.primeFactors.subtype Nat.Prime
 
-noncomputable def ramifiedFactors (n : ℕ) (K : Type*) [Field K] [NumberField K] (s : ℂ) : ℂ :=
-  ∏ p ∈ excludedPrimes n, localPolynomial K p s
+noncomputable def z12 (n : ℕ) (K : Type*) [Field K] [NumberField K] (s : ℂ) : ℂ :=
+  ∏ p ∈ z15 n, z1 K p s
 
 theorem ramifiedFactors_ne_zero (n : ℕ) (K : Type*) [Field K] [NumberField K]
-    {s : ℂ} (hs : 0 < s.re) : ramifiedFactors n K s ≠ 0 :=
-  prod_ne_zero_iff.mpr fun p _ => localPolynomial_ne_zero K p hs
+    {s : ℂ} (hs : 0 < s.re) : z12 n K s ≠ 0 :=
+  prod_ne_zero_iff.mpr fun p _ => z10 K p hs
 
 theorem ramifiedFactors_differentiable (n : ℕ) (K : Type*) [Field K] [NumberField K] :
-    Differentiable ℂ (ramifiedFactors n K) :=
-  Differentiable.fun_finsetProd fun p _ => localPolynomial_differentiable K p
+    Differentiable ℂ (z12 n K) :=
+  Differentiable.fun_finsetProd fun p _ => z7 K p
 
 /-- The product of all characters of level n omits exactly the primes over the divisors of n. -/
 theorem cyclotomic_LProduct (n : ℕ) [NeZero n] (K : Type*) [Field K] [NumberField K]
     [IsCyclotomicExtension {n} ℚ K] {s : ℂ} (hs : 1 < s.re) :
     (∏ χ : DirichletCharacter ℂ n, χ.LFunction s) =
-      dedekindZeta K s * ramifiedFactors n K s := by
+      dedekindZeta K s * z12 n K s := by
   classical
-  have hchar : HasProd (fun p => (characterPolynomial n p s)⁻¹)
+  have hchar : HasProd (fun p => (z19 n p s)⁻¹)
       (∏ χ : DirichletCharacter ℂ n, χ.LFunction s) := by
-    simp only [DirichletCharacter.LFunction_eq_LSeries _ hs, characterPolynomial, ← prod_inv_distrib]
+    simp only [DirichletCharacter.LFunction_eq_LSeries _ hs, z19, ← prod_inv_distrib]
     exact hasProd_prod fun χ _ => χ.LSeries_eulerProduct_hasProd hs
-  let c (p : Nat.Primes) := if p ∈ excludedPrimes n then localPolynomial K p s else 1
-  have hcorr : HasProd c (ramifiedFactors n K s) := by
-    have h : HasProd c (∏ p ∈ excludedPrimes n, c p) :=
-      hasProd_prod_of_ne_finset_one (s := excludedPrimes n) (f := c)
+  let c (p : Nat.Primes) := if p ∈ z15 n then z1 K p s else 1
+  have hcorr : HasProd c (z12 n K s) := by
+    have h : HasProd c (∏ p ∈ z15 n, c p) :=
+      hasProd_prod_of_ne_finset_one (s := z15 n) (f := c)
       (fun p hp => if_neg hp)
     convert h using 1
     exact prod_congr rfl fun p hp => (if_pos hp).symm
   apply hchar.unique
-  apply ((dedekindZeta_hasProd_rationalPrimes K hs).mul hcorr).congr_fun
+  apply ((z14 K hs).mul hcorr).congr_fun
   intro p
-  have hmem : p ∈ excludedPrimes n ↔ p.val ∣ n := by
-    have he : p ∈ excludedPrimes n ↔ p.val ∈ n.primeFactors := mem_subtype
+  have hmem : p ∈ z15 n ↔ p.val ∣ n := by
+    have he : p ∈ z15 n ↔ p.val ∈ n.primeFactors := mem_subtype
     rw [he, Nat.mem_primeFactors]
     simp [p.property, NeZero.ne n]
   by_cases hp : p.val ∣ n
   · simp [c, hmem.mpr hp, characterPolynomial_of_dvd n p hp,
-      localPolynomial_ne_zero K p (lt_trans zero_lt_one hs)]
+      z10 K p (lt_trans zero_lt_one hs)]
   · simp [c, mt hmem.mp hp, cyclotomic_good_localPolynomial n K p hp]
 
 /-- The cross-multiplied identity continues across the critical strip, including fields
@@ -908,9 +908,9 @@ whose conductor has several ramified primes. -/
 theorem cyclotomic_continuation_product (n : ℕ) [NeZero n] (K : Type*) [Field K] [NumberField K]
     [IsCyclotomicExtension {n} ℚ K] {Z : ℂ → ℂ} (hZ : ERH.IsDedekindZeta K Z)
     {s : ℂ} (hs : s ≠ 1) :
-    (∏ χ : DirichletCharacter ℂ n, χ.LFunction s) = Z s * ramifiedFactors n K s := by
-  refine eqOffOne_of_halfPlane (Z := fun w => ∏ χ : DirichletCharacter ℂ n, χ.LFunction w)
-    (W := fun w => Z w * ramifiedFactors n K w) ?_ ?_ ?_ hs
+    (∏ χ : DirichletCharacter ℂ n, χ.LFunction s) = Z s * z12 n K s := by
+  refine z24 (Z := fun w => ∏ χ : DirichletCharacter ℂ n, χ.LFunction w)
+    (W := fun w => Z w * z12 n K w) ?_ ?_ ?_ hs
   · exact DifferentiableOn.fun_finsetProd fun χ _ w hw =>
       (χ.differentiableAt_LFunction w (Or.inl hw)).differentiableWithinAt
   · exact hZ.1.mul (ramifiedFactors_differentiable n K).differentiableOn
@@ -926,7 +926,7 @@ theorem cyclotomic_zero_iff (n : ℕ) [NeZero n] (K : Type*) [Field K] [NumberFi
       letI : NeZero χ.conductor := ⟨χ.conductor_ne_zero⟩
       χ.primitiveCharacter.LFunction s = 0 := by
   classical
-  have hmul : Z s * ramifiedFactors n K s = 0 ↔ Z s = 0 :=
+  have hmul : Z s * z12 n K s = 0 ↔ Z s = 0 :=
     mul_eq_zero.trans (or_iff_left (ramifiedFactors_ne_zero n K hpos))
   rw [← hmul,
     ← cyclotomic_continuation_product n K hZ hs, prod_eq_zero_iff]
@@ -934,7 +934,7 @@ theorem cyclotomic_zero_iff (n : ℕ) [NeZero n] (K : Type*) [Field K] [NumberFi
   apply exists_congr
   intro χ
   let : NeZero χ.conductor := ⟨χ.conductor_ne_zero⟩
-  exact lFunction_zero_iff_primitive_zero χ hpos hs
+  exact z31 χ hpos hs
 
 end OMA.AbelianERH
 
@@ -1006,7 +1006,7 @@ private theorem odd_val_of_unit {D : ℤ} (hD : D ≠ 0) {u : ZMod (4 * D.natAbs
   have hcop := (ZMod.isUnit_iff_coprime u.val (4 * D.natAbs)).mp (by simpa using hu)
   exact Nat.coprime_two_right.mp (hcop.coprime_dvd_right (by omega : 2 ∣ 4 * D.natAbs))
 
-noncomputable def discriminantChar (D : ℤ) (hD : D ≠ 0) : DirichletCharacter ℂ (4 * D.natAbs) := by
+noncomputable def z8 (D : ℤ) (hD : D ≠ 0) : DirichletCharacter ℂ (4 * D.natAbs) := by
   classical
   let : NeZero (4 * D.natAbs) := ⟨Nat.mul_ne_zero (by decide) (Int.natAbs_ne_zero.mpr hD)⟩
   have hN : 1 < 4 * D.natAbs := by
@@ -1027,22 +1027,22 @@ noncomputable def discriminantChar (D : ℤ) (hD : D ≠ 0) : DirichletCharacter
 
 theorem discriminantChar_prime {D : ℤ} (hD : D ≠ 0) (p : Nat.Primes) [Fact p.val.Prime]
     (hp : ¬ p.val ∣ 4 * D.natAbs) :
-    discriminantChar D hD p.val = (legendreSym p.val D : ℂ) := by
+    z8 D hD p.val = (legendreSym p.val D : ℂ) := by
   let : NeZero (4 * D.natAbs) := ⟨Nat.mul_ne_zero (by decide) (Int.natAbs_ne_zero.mpr hD)⟩
   have hu := (ZMod.isUnit_iff_coprime p.val (4 * D.natAbs)).mpr
     (p.property.coprime_iff_not_dvd.mpr hp)
   have hodd : Odd p.val := Nat.coprime_two_right.mp <|
     (p.property.coprime_iff_not_dvd.mpr hp).coprime_dvd_right (by omega : 2 ∣ 4 * D.natAbs)
-  simp only [discriminantChar, MulChar.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, hu, if_true,
+  simp only [z8, MulChar.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, hu, if_true,
     ZMod.val_natCast, ← jacobiSym.mod_right D hodd, jacobiSym.legendreSym.to_jacobiSym]
 
 theorem discriminantChar_isQuadratic (D : ℤ) (hD : D ≠ 0) :
-    (discriminantChar D hD).IsQuadratic := by
+    (z8 D hD).IsQuadratic := by
   intro u
   by_cases hu : IsUnit u
-  · simp only [discriminantChar, MulChar.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, hu, if_true]
+  · simp only [z8, MulChar.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, hu, if_true]
     rcases jacobiSym.trichotomy D u.val with h | h | h <;> simp [h]
-  · exact Or.inl ((discriminantChar D hD).map_nonunit hu)
+  · exact Or.inl ((z8 D hD).map_nonunit hu)
 
 theorem primitiveCharacter_isQuadratic {m : ℕ} [NeZero m] (χ : DirichletCharacter ℂ m)
     (hχ : χ.IsQuadratic) : χ.primitiveCharacter.IsQuadratic := by
@@ -1143,12 +1143,12 @@ open scoped NumberField
 
 theorem localPolynomial_kummerDedekind {K : Type*} [Field K] [NumberField K]
     (θ : 𝓞 K) (p : Nat.Primes) [Fact p.val.Prime] (hp : ¬ p.val ∣ exponent θ) (s : ℂ) :
-    localPolynomial K p s = ∏ Q ∈ monicFactorsMod θ p.val,
+    z1 K p s = ∏ Q ∈ monicFactorsMod θ p.val,
       (1 - ((p.val : ℂ) ^ (-s)) ^ Q.natDegree) := by
   classical
   let := Int.ideal_span_isMaximal_of_prime p.val
   have hp₀ : (span {(p.val : ℤ)} : Ideal ℤ) ≠ ⊥ := by simp [p.property.ne_zero]
-  let e₁ : ↥(primeIdealsAbove K p) ≃ (span {(p.val : ℤ)}).primesOver (𝓞 K) :=
+  let e₁ : ↥(z5 K p) ≃ (span {(p.val : ℤ)}).primesOver (𝓞 K) :=
     Equiv.subtypeEquivRight fun _ => IsDedekindDomain.mem_primesOverFinset_iff hp₀ _
   let e₂ := NumberField.Ideal.primesOverSpanEquivMonicFactorsMod hp
   let F (P : Ideal (𝓞 K)) := 1 - (P.absNorm : ℂ) ^ (-s)
@@ -1163,7 +1163,7 @@ theorem localPolynomial_kummerDedekind {K : Type*} [Field K] [NumberField K]
     rw [← pow_inertiaDeg p.val P, hf, Nat.cast_pow,
       ← Complex.natCast_cpow_natCast_mul, Complex.cpow_nat_mul]
   calc
-    localPolynomial K p s = ∏ P : primeIdealsAbove K p, F P.val := by
+    z1 K p s = ∏ P : z5 K p, F P.val := by
       rw [prod_coe_sort_eq_attach, prod_attach _ F]
       rfl
     _ = ∏ Q : monicFactorsMod θ p.val, G Q.val := by
@@ -1175,8 +1175,8 @@ theorem localPolynomial_kummerDedekind {K : Type*} [Field K] [NumberField K]
 theorem squareRoot_localPolynomial {K : Type*} [Field K] [NumberField K]
     {D : ℤ} (hD : D ≠ 0) (θ : 𝓞 K) (hθ : minpoly ℤ θ = X ^ 2 - C D)
     (p : Nat.Primes) (hp : ¬ p.val ∣ 4 * D.natAbs) (hindex : ¬ p.val ∣ exponent θ) (s : ℂ) :
-    localPolynomial K p s = (1 - (p.val : ℂ) ^ (-s)) *
-      (1 - discriminantChar D hD p.val * (p.val : ℂ) ^ (-s)) := by
+    z1 K p s = (1 - (p.val : ℂ) ^ (-s)) *
+      (1 - z8 D hD p.val * (p.val : ℂ) ^ (-s)) := by
   classical
   let : Fact p.val.Prime := ⟨p.property⟩
   let x := (p.val : ℂ) ^ (-s)
@@ -1285,90 +1285,90 @@ private theorem omit_euler_factors {ι : Type*} [DecidableEq ι] {F : ι → ℂ
   intro p
   by_cases hp : p ∈ B <;> simp [hp, g, hne]
 
-private noncomputable def quadraticEulerFactor {q : ℕ} (χ : DirichletCharacter ℂ q)
+private noncomputable def z4 {q : ℕ} (χ : DirichletCharacter ℂ q)
     (p : Nat.Primes) (s : ℂ) : ℂ :=
   (1 - (p.val : ℂ) ^ (-s)) * (1 - χ p.val * (p.val : ℂ) ^ (-s))
 
-private theorem quadraticEulerFactor_differentiable {q : ℕ} (χ : DirichletCharacter ℂ q)
-    (p : Nat.Primes) : Differentiable ℂ (quadraticEulerFactor χ p) := by
+private theorem z13 {q : ℕ} (χ : DirichletCharacter ℂ q)
+    (p : Nat.Primes) : Differentiable ℂ (z4 χ p) := by
   let : NeZero (p.val : ℂ) := ⟨Nat.cast_ne_zero.mpr p.property.ne_zero⟩
-  unfold quadraticEulerFactor
+  unfold z4
   fun_prop
 
-private theorem quadraticEulerFactor_ne_zero {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
-    (p : Nat.Primes) {s : ℂ} (hpos : 0 < s.re) : quadraticEulerFactor χ p s ≠ 0 := by
-  apply mul_ne_zero _ (changeLevelFactor_ne_zero χ p.property hpos)
-  have h := changeLevelFactor_ne_zero (1 : DirichletCharacter ℂ 1) p.property hpos
+private theorem z9 {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q)
+    (p : Nat.Primes) {s : ℂ} (hpos : 0 < s.re) : z4 χ p s ≠ 0 := by
+  apply mul_ne_zero _ (z16 χ p.property hpos)
+  have h := z16 (1 : DirichletCharacter ℂ 1) p.property hpos
   simpa [Subsingleton.elim (p.val : ZMod 1) 1] using h
 
 /-- Removing the finitely many unmatched local factors makes the Euler products agree on
 the half-plane of convergence. -/
-theorem quadratic_product_halfPlane_away_from_finite {K : Type*} [Field K] [NumberField K]
+theorem z6 {K : Type*} [Field K] [NumberField K]
     {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (B : Finset Nat.Primes)
-    (hgood : ∀ p ∉ B, ∀ w : ℂ, 1 < w.re → localPolynomial K p w =
+    (hgood : ∀ p ∉ B, ∀ w : ℂ, 1 < w.re → z1 K p w =
       (1 - (p.val : ℂ) ^ (-w)) * (1 - χ p.val * (p.val : ℂ) ^ (-w)))
     {w : ℂ} (hw : 1 < w.re) :
-    dedekindZeta K w * (∏ p ∈ B, localPolynomial K p w) =
+    dedekindZeta K w * (∏ p ∈ B, z1 K p w) =
       (riemannZeta w * χ.LFunction w) * ∏ p ∈ B,
         ((1 - (p.val : ℂ) ^ (-w)) * (1 - χ p.val * (p.val : ℂ) ^ (-w))) := by
   classical
   have hpos := lt_trans zero_lt_one hw
-  have hchar : HasProd (fun p => (quadraticEulerFactor χ p w)⁻¹)
+  have hchar : HasProd (fun p => (z4 χ p w)⁻¹)
       (riemannZeta w * χ.LFunction w) := by
     rw [χ.LFunction_eq_LSeries hw]
     apply ((riemannZeta_eulerProduct_hasProd hw).mul (χ.LSeries_eulerProduct_hasProd hw)).congr_fun
     intro p
-    simp [quadraticEulerFactor, mul_comm]
-  apply (omit_euler_factors (dedekindZeta_hasProd_rationalPrimes K hw) B
-    (fun p _ => localPolynomial_ne_zero K p hpos)).unique
-  apply (omit_euler_factors hchar B (fun p _ => quadraticEulerFactor_ne_zero χ p hpos)).congr_fun
+    simp [z4, mul_comm]
+  apply (omit_euler_factors (z14 K hw) B
+    (fun p _ => z10 K p hpos)).unique
+  apply (omit_euler_factors hchar B (fun p _ => z9 χ p hpos)).congr_fun
   intro p
   by_cases hp : p ∈ B
   · simp [hp]
-  · simp [hp, hgood p hp w hw, quadraticEulerFactor]
+  · simp [hp, hgood p hp w hw, z4]
 
-theorem quadratic_product_away_from_finite {K : Type*} [Field K] [NumberField K]
+theorem z26 {K : Type*} [Field K] [NumberField K]
     {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (B : Finset Nat.Primes)
-    (hgood : ∀ p ∉ B, ∀ w : ℂ, 1 < w.re → localPolynomial K p w =
+    (hgood : ∀ p ∉ B, ∀ w : ℂ, 1 < w.re → z1 K p w =
       (1 - (p.val : ℂ) ^ (-w)) * (1 - χ p.val * (p.val : ℂ) ^ (-w)))
     {Z : ℂ → ℂ} (hZ : ERH.IsDedekindZeta K Z) {s : ℂ} (hs : s ≠ 1) :
-    Z s * (∏ p ∈ B, localPolynomial K p s) =
+    Z s * (∏ p ∈ B, z1 K p s) =
       (riemannZeta s * χ.LFunction s) * ∏ p ∈ B,
         ((1 - (p.val : ℂ) ^ (-s)) * (1 - χ p.val * (p.val : ℂ) ^ (-s))) := by
   classical
-  apply eqOffOne_of_halfPlane (Z := fun w => Z w * ∏ p ∈ B, localPolynomial K p w)
-    (W := fun w => (riemannZeta w * χ.LFunction w) * ∏ p ∈ B, quadraticEulerFactor χ p w) _ _ _ hs
+  apply z24 (Z := fun w => Z w * ∏ p ∈ B, z1 K p w)
+    (W := fun w => (riemannZeta w * χ.LFunction w) * ∏ p ∈ B, z4 χ p w) _ _ _ hs
   · exact hZ.1.mul (DifferentiableOn.fun_finsetProd fun p _ =>
-      (localPolynomial_differentiable K p).differentiableOn)
+      (z7 K p).differentiableOn)
   · exact (analyticOn_riemannZeta.differentiableOn.mul (fun w hw =>
       (χ.differentiableAt_LFunction w (Or.inl hw)).differentiableWithinAt)).mul
-        (DifferentiableOn.fun_finsetProd fun p _ => (quadraticEulerFactor_differentiable χ p).differentiableOn)
+        (DifferentiableOn.fun_finsetProd fun p _ => (z13 χ p).differentiableOn)
   · intro w hw
     rw [hZ.2 w hw]
-    exact quadratic_product_halfPlane_away_from_finite χ B hgood hw
+    exact z6 χ B hgood hw
 
-theorem quadratic_zero_iff_of_good_primes {K : Type*} [Field K] [NumberField K]
+theorem z30 {K : Type*} [Field K] [NumberField K]
     {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (B : Finset Nat.Primes)
-    (hgood : ∀ p ∉ B, ∀ w : ℂ, 1 < w.re → localPolynomial K p w =
+    (hgood : ∀ p ∉ B, ∀ w : ℂ, 1 < w.re → z1 K p w =
       (1 - (p.val : ℂ) ^ (-w)) * (1 - χ p.val * (p.val : ℂ) ^ (-w)))
     {Z : ℂ → ℂ} (hZ : ERH.IsDedekindZeta K Z) {s : ℂ} (hpos : 0 < s.re) (hs : s ≠ 1) :
     Z s = 0 ↔ riemannZeta s = 0 ∨ χ.LFunction s = 0 := by
-  have heq := quadratic_product_away_from_finite χ B hgood hZ hs
-  have hleft : (∏ p ∈ B, localPolynomial K p s) ≠ 0 :=
-    prod_ne_zero_iff.mpr fun p _ => localPolynomial_ne_zero K p hpos
-  have hright : (∏ p ∈ B, quadraticEulerFactor χ p s) ≠ 0 :=
-    prod_ne_zero_iff.mpr fun p _ => quadraticEulerFactor_ne_zero χ p hpos
+  have heq := z26 χ B hgood hZ hs
+  have hleft : (∏ p ∈ B, z1 K p s) ≠ 0 :=
+    prod_ne_zero_iff.mpr fun p _ => z10 K p hpos
+  have hright : (∏ p ∈ B, z4 χ p s) ≠ 0 :=
+    prod_ne_zero_iff.mpr fun p _ => z9 χ p hpos
   calc
-    Z s = 0 ↔ Z s * (∏ p ∈ B, localPolynomial K p s) = 0 :=
+    Z s = 0 ↔ Z s * (∏ p ∈ B, z1 K p s) = 0 :=
       (mul_eq_zero.trans (or_iff_left hleft)).symm
-    _ ↔ (riemannZeta s * χ.LFunction s) * (∏ p ∈ B, quadraticEulerFactor χ p s) = 0 := by
+    _ ↔ (riemannZeta s * χ.LFunction s) * (∏ p ∈ B, z4 χ p s) = 0 := by
       rw [heq]
       rfl
     _ ↔ _ := (mul_eq_zero.trans (or_iff_left hright)).trans mul_eq_zero
 
 private theorem primitive_ne_one_of_good_factors {K : Type*} [Field K] [NumberField K]
     {q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (hχ : χ.IsPrimitive) (B : Finset Nat.Primes)
-    (hgood : ∀ p ∉ B, ∀ s : ℂ, localPolynomial K p s =
+    (hgood : ∀ p ∉ B, ∀ s : ℂ, z1 K p s =
       (1 - (p.val : ℂ) ^ (-s)) * (1 - χ p.val * (p.val : ℂ) ^ (-s))) : χ ≠ 1 := by
   rintro rfl
   have hq : q = 1 := ((DirichletCharacter.isPrimitive_def _).mp hχ).symm.trans
@@ -1376,30 +1376,30 @@ private theorem primitive_ne_one_of_good_factors {K : Type*} [Field K] [NumberFi
   subst q
   let χ : DirichletCharacter ℂ 1 := 1
   apply dedekind_no_double_riemann_pole K
-    (A := fun s => ∏ p ∈ B, localPolynomial K p s)
-    (B := fun s => ∏ p ∈ B, quadraticEulerFactor χ p s)
-  · exact (Differentiable.fun_finsetProd fun p _ => localPolynomial_differentiable K p).continuous.continuousAt
-  · exact (Differentiable.fun_finsetProd fun p _ => quadraticEulerFactor_differentiable χ p).continuous.continuousAt
-  · exact prod_ne_zero_iff.mpr fun p _ => quadraticEulerFactor_ne_zero χ p (by norm_num)
+    (A := fun s => ∏ p ∈ B, z1 K p s)
+    (B := fun s => ∏ p ∈ B, z4 χ p s)
+  · exact (Differentiable.fun_finsetProd fun p _ => z7 K p).continuous.continuousAt
+  · exact (Differentiable.fun_finsetProd fun p _ => z13 χ p).continuous.continuousAt
+  · exact prod_ne_zero_iff.mpr fun p _ => z9 χ p (by norm_num)
   · intro s hs
-    simpa only [DirichletCharacter.LFunction_modOne_eq, quadraticEulerFactor, χ] using
-      (quadratic_product_halfPlane_away_from_finite χ B (fun p hp w _ => hgood p hp w) hs)
+    simpa only [DirichletCharacter.LFunction_modOne_eq, z4, χ] using
+      (z6 χ B (fun p hp w _ => hgood p hp w) hs)
 
 /-- The primitive quadratic character agrees with the splitting law at every prime outside a
 finite set. The construction uses a square-root generator and its finite order index. -/
 theorem quadratic_good_local_factors (K : Type*) [Field K] [NumberField K]
     (hd : Module.finrank ℚ K = 2) :
     ∃ (q : ℕ) (_ : NeZero q) (χ : DirichletCharacter ℂ q), χ.IsPrimitive ∧ χ.IsQuadratic ∧ χ ≠ 1 ∧
-      ∃ B : Finset Nat.Primes, ∀ p ∉ B, ∀ s : ℂ, localPolynomial K p s =
+      ∃ B : Finset Nat.Primes, ∀ p ∉ B, ∀ s : ℂ, z1 K p s =
         (1 - (p.val : ℂ) ^ (-s)) * (1 - χ p.val * (p.val : ℂ) ^ (-s)) := by
   classical
   obtain ⟨D, θ, hD, hθ, hindex⟩ := quadratic_generator K hd
   let m := 4 * D.natAbs
   let : NeZero m := ⟨Nat.mul_ne_zero (by decide) (Int.natAbs_ne_zero.mpr hD)⟩
-  let χ : DirichletCharacter ℂ m := discriminantChar D hD
+  let χ : DirichletCharacter ℂ m := z8 D hD
   let : NeZero χ.conductor := ⟨χ.conductor_ne_zero⟩
-  let B := excludedPrimes (m * RingOfIntegers.exponent θ)
-  have hgood (p : Nat.Primes) (hp : p ∉ B) (w : ℂ) : localPolynomial K p w =
+  let B := z15 (m * RingOfIntegers.exponent θ)
+  have hgood (p : Nat.Primes) (hp : p ∉ B) (w : ℂ) : z1 K p w =
       (1 - (p.val : ℂ) ^ (-w)) * (1 - χ.primitiveCharacter p.val * (p.val : ℂ) ^ (-w)) := by
     have hp' : ¬ p.val ∣ m * RingOfIntegers.exponent θ := by
       intro h
@@ -1419,14 +1419,14 @@ theorem quadratic_good_local_factors (K : Type*) [Field K] [NumberField K]
 
 /-- Every quadratic number field has one primitive quadratic character whose zeros, together
 with the Riemann zeros, are precisely the Dedekind zeros in the positive half-plane off 1. -/
-theorem quadratic_primitive_zero_criterion (K : Type*) [Field K] [NumberField K]
+theorem z27 (K : Type*) [Field K] [NumberField K]
     (hd : Module.finrank ℚ K = 2) :
     ∃ (q : ℕ) (_ : NeZero q) (χ : DirichletCharacter ℂ q), χ.IsPrimitive ∧ χ.IsQuadratic ∧ χ ≠ 1 ∧
       ∀ Z : ℂ → ℂ, ERH.IsDedekindZeta K Z → ∀ s : ℂ, 0 < s.re → s ≠ 1 →
         (Z s = 0 ↔ riemannZeta s = 0 ∨ χ.LFunction s = 0) := by
   obtain ⟨q, hq, χ, hχ, hquad, hnon, B, hgood⟩ := quadratic_good_local_factors K hd
   exact ⟨q, hq, χ, hχ, hquad, hnon, fun _ hZ _ hpos hs =>
-    quadratic_zero_iff_of_good_primes χ B (fun p hp s _ => hgood p hp s) hZ hpos hs⟩
+    z30 χ B (fun p hp s _ => hgood p hp s) hZ hpos hs⟩
 
 end OMA.AbelianERH
 
@@ -1454,7 +1454,7 @@ theorem covered_field_zero_transfer (K : Type*) [Field K] [NumberField K]
   · have hposdeg : 0 < Module.finrank ℚ K := Module.finrank_pos
     rcases (show Module.finrank ℚ K = 1 ∨ Module.finrank ℚ K = 2 by omega) with hd | hd
     · exact hr ((continuation_unique hZ (degree_one_continuation K hd) hs).symm.trans hz)
-    · obtain ⟨q, hq, χ, hχ, _, _, hcrit⟩ := quadratic_primitive_zero_criterion K hd
+    · obtain ⟨q, hq, χ, hχ, _, _, hcrit⟩ := z27 K hd
       rcases (hcrit Z hZ s hpos hs).mp hz with h | h
       · exact hr h
       · exact ⟨q, hq, χ, hχ, h⟩

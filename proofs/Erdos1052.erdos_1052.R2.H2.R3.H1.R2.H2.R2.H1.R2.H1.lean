@@ -2,12 +2,10 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R2_H2_R2_H1_R2
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R2_H2_R2_H1_R2.H1 := by
   intro c a S hcodd ha hS heq
-  have hc0 : c ≠ 0 := by rintro rfl; exact Nat.not_odd_zero hcodd
-  have h2notc : ¬ 2 ∣ c := by
-    intro h2; obtain ⟨k, rfl⟩ := hcodd; omega
-  have hb_ne : 2 ^ a * c ≠ 0 := by positivity
+  have hc0 : c ≠ 0 := hcodd.pos.ne'
+  have h2notc : ¬ 2 ∣ c := hcodd.not_two_dvd_nat
   have h2mem : 2 ∈ (2 ^ a * c).primeFactors :=
-    Nat.mem_primeFactors.mpr ⟨Nat.prime_two, dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) c, hb_ne⟩
+    Nat.mem_primeFactors.mpr ⟨Nat.prime_two, dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) c, by positivity⟩
   have hb_fac2 : (2 ^ a * c).factorization 2 = a := by
     rw [Nat.factorization_mul (by positivity) hc0, Finsupp.add_apply,
         Nat.Prime.factorization_pow Nat.prime_two, Finsupp.single_eq_same,
@@ -20,9 +18,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H1_R2_H2_R2_H1_R2.H1 
       rw [pow_succ']; ring
     rw [hrw, ← heq, add_comm]
     exact dvd_mul_of_dvd_left hdvd_u _
-  have hodd : Odd (2 ^ a + 1) := by
+  have hcop : Nat.Coprime (2 ^ a + 1) (2 ^ (a + 1)) := by
     obtain ⟨k, hk⟩ := dvd_pow_self (2 : ℕ) (by omega : a ≠ 0)
-    exact ⟨k, by omega⟩
-  have hcop : Nat.Coprime (2 ^ a + 1) (2 ^ (a + 1)) :=
-    (Nat.coprime_two_right.mpr hodd).pow_right _
+    exact (Nat.coprime_two_right.mpr ⟨k, by omega⟩).pow_right _
   exact hcop.dvd_of_dvd_mul_left hdvd_rhs

@@ -10,11 +10,9 @@ contributes `0`, leaving the exact sum over `n.primeFactors.erase 2`.
 Credit: @DPS0340
 -/
 
-namespace ProofR1H2R1H2R3H2R2H1
-
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1
 
-theorem h1 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R3_H2_R2.H1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R3_H2_R2.H1 := by
   intro n hn ha4
   have hn0 : n ≠ 0 := hn.2.ne'
   have haeq : n.factorization 2 = padicValNat 2 n := Nat.factorization_def n Nat.prime_two
@@ -42,8 +40,3 @@ theorem h1 : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R3_H2_R2.H1 := by
     omega
   rw [hodd2, zero_add] at hv2eq
   exact ⟨by omega, hge1⟩
-
-end ProofR1H2R1H2R3H2R2H1
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R3_H2_R2.H1 :=
-  ProofR1H2R1H2R3H2R2H1.h1

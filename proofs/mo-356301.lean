@@ -6,30 +6,9 @@ open PowerSeries
 private theorem leading (f : PowerSeries ℂ) (k : ℕ)
     (h : ∀ j < k, coeff j f = 0) (n : ℕ) :
     (∀ j < n*k, coeff j (f^n) = 0) ∧ coeff (n*k) (f^n) = (coeff k f)^n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ, Nat.succ_mul]
-    constructor
-    · intro j hj
-      rw [coeff_mul]
-      apply Finset.sum_eq_zero
-      intro a ha
-      have ha' := Finset.HasAntidiagonal.mem_antidiagonal.mp ha
-      by_cases hl : a.1 < n*k
-      · rw [ih.1 _ hl, zero_mul]
-      · rw [h _ (by omega), mul_zero]
-    · rw [coeff_mul, Finset.sum_eq_single (n*k,k), ih.2, pow_succ]
-      · intro a ha hne
-        have ha' := Finset.HasAntidiagonal.mem_antidiagonal.mp ha
-        by_cases hl : a.1 < n*k
-        · rw [ih.1 _ hl, zero_mul]
-        · have hr : a.2 < k := by
-            by_contra! hh
-            apply hne
-            exact Prod.ext (by omega) (by omega)
-          rw [h _ hr, mul_zero]
-      · simp
+  obtain ⟨g, rfl⟩ := X_pow_dvd_iff.2 h
+  rw [mul_pow, ← pow_mul, mul_comm k]
+  exact ⟨X_pow_dvd_iff.1 (dvd_mul_right _ _), by simp [coeff_X_pow_mul']⟩
 
 theorem OMA.solution : type_of% @OMA.S_mo_356301.main := by
   constructor

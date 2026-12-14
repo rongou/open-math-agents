@@ -19,29 +19,30 @@ theorem lloyd_eq (n : ℕ) (x : ℤ) :
 
 end OMA.Sol134715
 
+open OMA.Sol134715
+
 theorem OMA.solution : type_of% @OMA.S_mo_134715.main := by
   intro n
   constructor
   · rintro ⟨x, hx⟩
-    have h := OMA.Sol134715.lloyd_eq n x
+    have h := lloyd_eq n x
     rw [hx] at h
-    have hsq : ((n : ℤ) + 1 - 2 * x) ^ 2 = (n : ℤ) - 1 := by linarith
     obtain ⟨k, hk⟩ : ∃ k : ℕ, (k : ℤ) ^ 2 = (n : ℤ) - 1 :=
-      ⟨((n : ℤ) + 1 - 2 * x).natAbs, by rw [Int.natAbs_sq]; exact hsq⟩
+      ⟨((n : ℤ) + 1 - 2 * x).natAbs, by rw [Int.natAbs_sq]; linarith⟩
     refine ⟨k, ?_⟩
-    have h3 : ((k ^ 2 + 1 : ℕ) : ℤ) = (n : ℤ) := by push_cast; linarith
+    have h3 : ((k ^ 2 + 1) : ℤ) = (n : ℤ) := by push_cast; linarith
     exact_mod_cast h3.symm
   · rintro ⟨l, rfl⟩
     rcases Nat.even_or_odd l with ⟨a, ha⟩ | ⟨a, ha⟩
     · refine ⟨2 * (a : ℤ) ^ 2 - a + 1, ?_⟩
-      have h := OMA.Sol134715.lloyd_eq (l ^ 2 + 1) (2 * (a : ℤ) ^ 2 - a + 1)
-      have hl : (l : ℤ) = a + a := by exact_mod_cast ha
+      have h := lloyd_eq (l ^ 2 + 1) (2 * (a : ℤ) ^ 2 - a + 1)
+      have hl : (l : ℤ) = a + a := mod_cast ha
       push_cast at h
       rw [hl] at h
-      nlinarith [h]
+      nlinarith
     · refine ⟨2 * (a : ℤ) ^ 2 + a + 1, ?_⟩
-      have h := OMA.Sol134715.lloyd_eq (l ^ 2 + 1) (2 * (a : ℤ) ^ 2 + a + 1)
-      have hl : (l : ℤ) = 2 * a + 1 := by exact_mod_cast ha
+      have h := lloyd_eq (l ^ 2 + 1) (2 * (a : ℤ) ^ 2 + a + 1)
+      have hl : (l : ℤ) = 2 * a + 1 := mod_cast ha
       push_cast at h
       rw [hl] at h
-      nlinarith [h]
+      nlinarith

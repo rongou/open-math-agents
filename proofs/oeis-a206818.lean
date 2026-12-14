@@ -1,258 +1,243 @@
 import OMAStatements.S_oeis_a206818
-
 open OMA.S_oeis_a206818
 
-open Real
+namespace A206818Proof
 
-private noncomputable def gg (x : ℝ) : ℝ := x / Real.log x
+lemma prime_step (n : ℕ) : Nat.primeCounting (n + 1) ≤ Nat.primeCounting n + 1 := by
+  change Nat.count Nat.Prime (n + 1 + 1) ≤ Nat.count Nat.Prime (n + 1) + 1
+  rw [Nat.count_succ]
+  split <;> omega
 
-private lemma f2_eq (k : ℕ) : f2 k = (k : ℝ) + gg ((k : ℝ) + 1) := rfl
-
-private lemma gg_one : gg 1 = 0 := by simp [gg]
-
-private lemma gg_pos {x : ℝ} (hx : 1 < x) : 0 < gg x :=
-  div_pos (by linarith) (Real.log_pos hx)
-
-private lemma gg_mono {x y : ℝ} (hx : exp 1 ≤ x) (hxy : x ≤ y) : gg x ≤ gg y := by
-  have h := Real.log_div_self_antitoneOn (Set.mem_Ici.mpr hx)
-    (Set.mem_Ici.mpr (hx.trans hxy)) hxy
-  have hx1 : 1 < x := lt_of_lt_of_le (by linarith [Real.add_one_le_exp (1 : ℝ)]) hx
-  have hy1 : 1 < y := lt_of_lt_of_le hx1 hxy
-  have hpy : 0 < Real.log y / y := div_pos (Real.log_pos hy1) (by linarith)
-  have h2 := one_div_le_one_div_of_le hpy h
-  simp only [gg]
-  rw [one_div_div, one_div_div] at h2
-  exact h2
-
-private lemma gg_ge_e {x : ℝ} (hx : 1 < x) : exp 1 ≤ gg x := by
-  have hl : Real.log x ≤ x / exp 1 := by
-    have := Real.log_le_sub_one_of_pos (x := x / exp 1) (by positivity)
-    rw [Real.log_div (by linarith) (Real.exp_ne_zero 1), Real.log_exp] at this
-    linarith
-  have hlp : 0 < Real.log x := Real.log_pos hx
-  simp only [gg]
-  rw [le_div_iff₀ hlp]
-  have := (le_div_iff₀' (Real.exp_pos 1)).mp hl
+lemma f1_growth {i j : ℕ} (h : i ≤ j) :
+    f1 i + ((j : ℝ) - i) ≤ f1 j := by
+  have hc : (Nat.primeCounting i : ℝ) ≤ Nat.primeCounting j := by
+    exact_mod_cast Nat.monotone_primeCounting h
+  unfold f1
   linarith
 
-private lemma gg_two_lt : gg 2 < exp 1 + 1 := by
-  have h1 := Real.log_two_gt_d9
-  have h2 := Real.exp_one_gt_d9
-  simp only [gg]
-  rw [div_lt_iff₀ (by linarith)]
-  nlinarith
-
-private lemma gg_two_ge : 2 ≤ gg 2 := by
-  have h1 := Real.log_two_lt_d9
-  have h0 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  simp only [gg]
-  rw [le_div_iff₀ h0]
+lemma f1_strict : StrictMono f1 := by
+  intro i j h
+  have hg := f1_growth h.le
+  have hc : (i : ℝ) < j := by exact_mod_cast h
   linarith
 
-private lemma gg_three_le : gg 3 ≤ 3 := by
-  have h2 := Real.exp_one_lt_d9
-  have h1 : 1 ≤ Real.log 3 := by
-    rw [← Real.log_exp 1]
-    exact Real.log_le_log (Real.exp_pos 1) (by linarith)
-  simp only [gg]
-  rw [div_le_iff₀ (by linarith)]
-  linarith
-
-private lemma gg_four : gg 4 = gg 2 := by
-  simp only [gg]
-  have : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; norm_num
-  rw [this]
-  have h0 : Real.log 2 ≠ 0 := (Real.log_pos (by norm_num)).ne'
-  field_simp
-  ring
-
-private lemma gg_succ_le {x : ℝ} (hx : exp 1 ≤ x) : gg (x + 1) ≤ gg x + 1 := by
-  have hx1 : 1 < x := lt_of_lt_of_le (by linarith [Real.add_one_le_exp (1 : ℝ)]) hx
-  have hL : 1 ≤ Real.log x := by
-    rw [← Real.log_exp 1]; exact Real.log_le_log (Real.exp_pos 1) hx
-  have hL2 : Real.log x ≤ Real.log (x + 1) := Real.log_le_log (by linarith) (by linarith)
-  simp only [gg]
-  have hlp : 0 < Real.log x := by linarith
-  have h1 : (x + 1) / Real.log (x + 1) ≤ (x + 1) / Real.log x :=
-    div_le_div_of_nonneg_left (by linarith) hlp hL2
-  have h2 : (x + 1) / Real.log x = x / Real.log x + 1 / Real.log x := by ring
-  have h3 : 1 / Real.log x ≤ 1 := by rw [div_le_one hlp]; exact hL
-  linarith
-
-private lemma e_le_of_two_le {k : ℕ} (hk : 2 ≤ k) : exp 1 ≤ (k : ℝ) + 1 := by
-  have : (2 : ℝ) ≤ k := by exact_mod_cast hk
-  linarith [Real.exp_one_lt_d9]
-
-private lemma f2_lt (k : ℕ) : f2 k < f2 (k + 1) := by
-  rw [f2_eq, f2_eq]
+lemma f1_upper (n : ℕ) : f1 (n + 1) ≤ f1 n + 2 := by
+  have h : (Nat.primeCounting (n + 1) : ℝ) ≤ (Nat.primeCounting n : ℝ) + 1 := by
+    exact_mod_cast prime_step n
+  unfold f1
   push_cast
-  rcases Nat.lt_or_ge k 2 with hk | hk
-  · interval_cases k
-    · norm_num [gg_one]; linarith [gg_pos (x := 2) (by norm_num)]
-    · norm_num
-      have := gg_ge_e (x := 3) (by norm_num)
-      linarith [gg_two_lt]
-  · have := gg_mono (e_le_of_two_le hk) (by linarith : (k : ℝ) + 1 ≤ (k : ℝ) + 1 + 1)
+  linarith
+
+lemma f1_sep (n : ℕ) : f1 n + 2 ≤ f1 (n + 2) := by
+  have h := f1_growth (show n ≤ n + 2 by omega)
+  push_cast at h
+  linarith
+
+lemma log_three_le {x : ℝ} (hx : 3 ≤ x) : 1 ≤ Real.log x := by
+  rw [← Real.log_exp 1]
+  exact (Real.log_lt_log (Real.exp_pos 1) (Real.exp_one_lt_three.trans_le hx)).le
+
+lemma log_ratio_mono {x y : ℝ} (hx : 3 ≤ x) (hxy : x ≤ y) :
+    x / Real.log x ≤ y / Real.log y := by
+  have hx0 : 0 < x := by linarith
+  have hy0 : 0 < y := hx0.trans_le hxy
+  have hlogx := log_three_le hx
+  have hlogy := log_three_le (hx.trans hxy)
+  have h := Real.log_le_sub_one_of_pos (div_pos hy0 hx0)
+  rw [Real.log_div hy0.ne' hx0.ne'] at h
+  have hdiv : y / x - 1 = (y - x) / x := by rw [sub_div, div_self hx0.ne']
+  rw [hdiv, le_div_iff₀ hx0] at h
+  apply (div_le_div_iff₀ (by linarith : 0 < Real.log x) (by linarith : 0 < Real.log y)).2
+  nlinarith [mul_nonneg (sub_nonneg.mpr hxy) (sub_nonneg.mpr hlogx)]
+
+lemma log_four : Real.log 4 = 2 * Real.log 2 := by
+  calc
+    Real.log 4 = Real.log (2 * 2) := by norm_num
+    _ = _ := by rw [Real.log_mul (by norm_num) (by norm_num)]; ring
+
+lemma f2_first : f2 1 < f2 2 := by
+  have htwo : (1 / 2 : ℝ) < Real.log 2 := by
+    linarith [Real.log_two_gt_d9]
+  have htwo0 : 0 < Real.log 2 := by linarith
+  have hthree : 1 ≤ Real.log 3 := log_three_le le_rfl
+  have hthree0 : 0 < Real.log 3 := by linarith
+  have h34 : Real.log 3 < 2 * Real.log 2 := by
+    rw [← log_four]
+    exact Real.log_lt_log (by norm_num) (by norm_num)
+  have hlower : (3 : ℝ) / (2 * Real.log 2) < 3 / Real.log 3 := by
+    apply (div_lt_div_iff₀ (by positivity) hthree0).2
+    linarith
+  have hhalf : (1 : ℝ) / (2 * Real.log 2) < 1 := by
+    apply (div_lt_iff₀ (by positivity : 0 < 2 * Real.log 2)).2
+    linarith
+  have hbalance : (3 : ℝ) / (2 * Real.log 2) + 1 / (2 * Real.log 2) = 2 / Real.log 2 := by
+    field_simp
+    ring
+  norm_num [f2]
+  linarith
+
+lemma f2_step (n : ℕ) (hn : 1 ≤ n) : f2 n < f2 (n + 1) := by
+  by_cases h : n = 1
+  · subst n
+    exact f2_first
+  · have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast (show 2 ≤ n by omega)
+    have hmono := log_ratio_mono (x := (n : ℝ) + 1) (y := (n : ℝ) + 1 + 1)
+      (by linarith) (by linarith)
+    unfold f2
+    push_cast
     linarith
 
-private lemma f2_two (k : ℕ) : f2 k + 2 ≤ f2 (k + 2) := by
-  rw [f2_eq, f2_eq]
-  push_cast
-  rcases Nat.lt_or_ge k 2 with hk | hk
-  · interval_cases k
-    · norm_num [gg_one]; linarith [gg_pos (x := 3) (by norm_num)]
-    · norm_num [gg_four] <;> linarith
-  · have := gg_mono (e_le_of_two_le hk) (by linarith : (k : ℝ) + 1 ≤ (k : ℝ) + 2 + 1)
-    linarith
+lemma f2_order {i j : ℕ} (hi : 1 ≤ i) (hij : i < j) : f2 i < f2 j := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le (show 1 ≤ i from hi)
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le hij.le
+  have hm : StrictMono (fun k : ℕ => f2 (1 + k)) := by
+    apply strictMono_nat_of_lt_succ
+    intro k
+    simpa [Nat.add_assoc] using f2_step (1 + k) (by omega)
+  simpa [Nat.add_assoc] using hm (show k < k + l by omega)
 
-private lemma f2_gap (k : ℕ) (hk1 : 1 ≤ k) : f2 (k + 1) ≤ f2 k + 2 := by
-  rw [f2_eq, f2_eq]
-  push_cast
-  rcases Nat.lt_or_ge k 2 with hk | hk
-  · interval_cases k
-    norm_num
-    linarith [gg_three_le, gg_two_ge]
-  · have := gg_succ_le (e_le_of_two_le hk)
+lemma f2_upper (n : ℕ) (hn : 1 ≤ n) : f2 (n + 1) ≤ f2 n + 2 := by
+  let x : ℝ := (n : ℝ) + 1
+  have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  have hx : 1 < x := by dsimp [x]; linarith
+  have hp := Real.log_pos hx
+  have hq : 1 ≤ Real.log (x + 1) := log_three_le (by dsimp [x]; linarith)
+  have hpq : Real.log x ≤ Real.log (x + 1) :=
+    (Real.log_lt_log (by linarith) (by linarith)).le
+  have hb : x / Real.log (x + 1) ≤ x / Real.log x :=
+    div_le_div_of_nonneg_left (by linarith) hp hpq
+  have hc : 1 / Real.log (x + 1) ≤ 1 := by
+    apply (div_le_iff₀ (by linarith : 0 < Real.log (x + 1))).2
     linarith
-
-private lemma f2_ge (k : ℕ) : (k : ℝ) ≤ f2 k := by
-  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-  have : 0 ≤ ((k : ℝ) + 1) / Real.log ((k : ℝ) + 1) :=
-    div_nonneg (by linarith) (Real.log_nonneg (by linarith))
-  simp only [f2]
+  have hd : (x + 1) / Real.log (x + 1) ≤ x / Real.log x + 1 := by
+    rw [add_div]
+    linarith
+  unfold f2
+  push_cast
+  change (n : ℝ) + 1 + (x + 1) / Real.log (x + 1) ≤ (n : ℝ) + x / Real.log x + 2
   linarith
 
-private lemma pc_succ (j : ℕ) : (Nat.primeCounting j : ℝ) ≤ Nat.primeCounting (j + 1) ∧
-    (Nat.primeCounting (j + 1) : ℝ) ≤ Nat.primeCounting j + 1 := by
-  have h : Nat.primeCounting (j + 1) =
-      Nat.primeCounting j + if Nat.Prime (j + 1) then 1 else 0 := by
-    simp only [Nat.primeCounting, Nat.primeCounting', Nat.count_succ]
-  rw [h]
-  split_ifs <;> push_cast <;> constructor <;> linarith
+lemma f2_sep (n : ℕ) (hn : 1 ≤ n) : f2 n + 2 ≤ f2 (n + 2) := by
+  by_cases h : n = 1
+  · subst n
+    have hp : Real.log 2 ≠ 0 := (Real.log_pos (by norm_num)).ne'
+    norm_num [f2, log_four]
+    field_simp
+    ring_nf
+    exact le_rfl
+  · have hn2 : (2 : ℝ) ≤ n := by exact_mod_cast (show 2 ≤ n by omega)
+    have hmono := log_ratio_mono (x := (n : ℝ) + 1) (y := (n : ℝ) + 2 + 1)
+      (by linarith) (by linarith)
+    unfold f2
+    push_cast
+    linarith
 
-private lemma f1_succ (j : ℕ) : f1 j + 1 ≤ f1 (j + 1) ∧ f1 (j + 1) ≤ f1 j + 2 := by
-  obtain ⟨h1, h2⟩ := pc_succ j
-  simp only [f1]
-  push_cast
-  constructor <;> linarith
+lemma cut_finite (v : ℝ) : {x ∈ U | x ≤ v}.Finite := by
+  obtain ⟨m, hm⟩ := exists_nat_gt v
+  have hfin : (Set.Iio m).Finite := Set.finite_Iio m
+  apply ((hfin.image f1).union (hfin.image f2)).subset
+  intro x hx
+  rcases hx.1 with ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩
+  · have hjx : (j : ℝ) ≤ f1 j := by
+      unfold f1
+      linarith [Nat.cast_nonneg (α := ℝ) (Nat.primeCounting j)]
+    have hjm : j < m := by exact_mod_cast ((hjx.trans hx.2).trans_lt hm)
+    exact Or.inl ⟨j, hjm, rfl⟩
+  · have hjR : (1 : ℝ) ≤ j := by exact_mod_cast hj
+    have hl : 0 < Real.log ((j : ℝ) + 1) := Real.log_pos (by linarith)
+    have hjx : (j : ℝ) ≤ f2 j := by
+      unfold f2
+      linarith [div_nonneg (show 0 ≤ (j : ℝ) + 1 by linarith) hl.le]
+    have hjm : j < m := by exact_mod_cast ((hjx.trans hx.2).trans_lt hm)
+    exact Or.inr ⟨j, hjm, rfl⟩
 
-private lemma f1_ge (j : ℕ) : (j : ℝ) ≤ f1 j := by
-  have : (0 : ℝ) ≤ Nat.primeCounting j := Nat.cast_nonneg _
-  simp only [f1]
-  linarith
+lemma mono_positive {f : ℕ → ℝ}
+    (hf : ∀ ⦃i j : ℕ⦄, 1 ≤ i → i < j → f i < f j)
+    {i j : ℕ} (hi : 1 ≤ i) (hij : i ≤ j) : f i ≤ f j := by
+  rcases eq_or_lt_of_le hij with rfl | hij
+  · exact le_rfl
+  · exact (hf hi hij).le
 
-private lemma f1_mono : StrictMono f1 :=
-  strictMono_nat_of_lt_succ (fun j => by linarith [(f1_succ j).1])
-
-private lemma f2_mono : StrictMono f2 := strictMono_nat_of_lt_succ f2_lt
-
-private lemma f1_two (j : ℕ) : f1 j + 2 ≤ f1 (j + 2) := by
-  linarith [(f1_succ j).1, (f1_succ (j + 1)).1]
-
-private lemma U_fin (v : ℝ) : {x ∈ U | x ≤ v}.Finite := by
-  apply Set.Finite.subset (((Set.finite_Iic ⌈v⌉₊).image f1).union ((Set.finite_Iic ⌈v⌉₊).image f2))
-  rintro x ⟨⟨j, -, rfl⟩ | ⟨k, -, rfl⟩, hx⟩
-  · left
-    refine ⟨j, Set.mem_Iic.mpr ?_, rfl⟩
-    have : (j : ℝ) ≤ ⌈v⌉₊ := ((f1_ge j).trans hx).trans (Nat.le_ceil v)
-    exact_mod_cast this
-  · right
-    refine ⟨k, Set.mem_Iic.mpr ?_, rfl⟩
-    have : (k : ℝ) ≤ ⌈v⌉₊ := ((f2_ge k).trans hx).trans (Nat.le_ceil v)
-    exact_mod_cast this
-
-private lemma pos_sub {v w : ℝ} (hvw : v ≤ w) :
-    (pos w : ℤ) - (pos v : ℤ) = ({x ∈ U | v < x ∧ x ≤ w}.ncard : ℤ) := by
-  have hfinT : {x ∈ U | v < x ∧ x ≤ w}.Finite :=
-    (U_fin w).subset (fun x hx => ⟨hx.1, hx.2.2⟩)
-  have hunion : {x ∈ U | x ≤ w} = {x ∈ U | x ≤ v} ∪ {x ∈ U | v < x ∧ x ≤ w} := by
-    ext x
-    constructor
-    · rintro ⟨hU, hx⟩
-      rcases le_or_gt x v with h | h
-      · exact Or.inl ⟨hU, h⟩
-      · exact Or.inr ⟨hU, h, hx⟩
-    · rintro (⟨hU, h⟩ | ⟨hU, _, h⟩)
-      · exact ⟨hU, h.trans hvw⟩
-      · exact ⟨hU, h⟩
-  have hdisj : Disjoint {x ∈ U | x ≤ v} {x ∈ U | v < x ∧ x ≤ w} :=
-    Set.disjoint_left.mpr (fun x hx hT => (not_lt.mpr hx.2) hT.2.1)
-  unfold pos
-  rw [hunion, Set.ncard_union_eq hdisj (U_fin v) hfinT]
-  push_cast
-  ring
-
-private lemma count13 (a b : ℕ → ℝ) (ha : StrictMono a) (hb : StrictMono b)
-    (hb2 : ∀ k, b k + 2 ≤ b (k + 2)) (hbu : ∀ v : ℝ, ∃ k, v < b k) (n : ℕ)
-    (hgap : a (n + 1) ≤ a n + 2) (T : Set ℝ)
-    (hT : ∀ x ∈ T, a n < x ∧ x ≤ a (n + 1) ∧ ((∃ j, a j = x) ∨ (∃ k, b k = x)))
-    (hmem : a (n + 1) ∈ T) : 1 ≤ T.ncard ∧ T.ncard ≤ 3 := by
+lemma pair_cover (b : ℕ → ℝ)
+    (hb : ∀ ⦃i j : ℕ⦄, 1 ≤ i → i < j → b i < b j)
+    (hsep : ∀ i, 1 ≤ i → b i + 2 ≤ b (i + 2))
+    {v w : ℝ} (hw : w ≤ v + 2) :
+    ∃ x y : ℝ, ∀ j, 1 ≤ j → v < b j → b j ≤ w → b j = x ∨ b j = y := by
   classical
-  have hex := hbu (a n)
-  have hk0 := Nat.find_spec hex
-  have hmin : ∀ k, a n < b k → Nat.find hex ≤ k := fun k hk => Nat.find_min' hex hk
-  have hsub : T ⊆ {a (n + 1), b (Nat.find hex), b (Nat.find hex + 1)} := by
+  by_cases h : ∃ j, 1 ≤ j ∧ v < b j ∧ b j ≤ w
+  · let k := Nat.find h
+    have hk : 1 ≤ k ∧ v < b k ∧ b k ≤ w := Nat.find_spec h
+    refine ⟨b k, b (k + 1), ?_⟩
+    intro j hj hv hwj
+    have hkj : k ≤ j := Nat.find_min' h ⟨hj, hv, hwj⟩
+    have hjk : j < k + 2 := by
+      by_contra! hge
+      have hmono : b (k + 2) ≤ b j := mono_positive hb (by omega) hge
+      linarith [hsep k hk.1, hk.2.1]
+    rcases (show j = k ∨ j = k + 1 by omega) with rfl | rfl <;> simp
+  · exact ⟨0, 0, fun j hj hv hwj => (h ⟨j, hj, hv, hwj⟩).elim⟩
+
+lemma rank_jump (a b : ℕ → ℝ)
+    (ha : ∀ ⦃i j : ℕ⦄, 1 ≤ i → i < j → a i < a j)
+    (hb : ∀ ⦃i j : ℕ⦄, 1 ≤ i → i < j → b i < b j)
+    (hsep : ∀ i, 1 ≤ i → b i + 2 ≤ b (i + 2))
+    (hU : ∀ x ∈ U, (∃ i, 1 ≤ i ∧ a i = x) ∨ (∃ i, 1 ≤ i ∧ b i = x))
+    (haU : ∀ i, 1 ≤ i → a i ∈ U) (n : ℕ) (hn : 1 ≤ n)
+    (hgap : a (n + 1) ≤ a n + 2) :
+    (pos (a (n + 1)) : ℤ) - (pos (a n) : ℤ) = 1 ∨
+    (pos (a (n + 1)) : ℤ) - (pos (a n) : ℤ) = 2 ∨
+    (pos (a (n + 1)) : ℤ) - (pos (a n) : ℤ) = 3 := by
+  let lo : Set ℝ := {x ∈ U | x ≤ a n}
+  let hi : Set ℝ := {x ∈ U | x ≤ a (n + 1)}
+  let s := hi \ lo
+  have hstep : a n < a (n + 1) := ha hn (by omega)
+  have hsub : lo ⊆ hi := by
     intro x hx
-    obtain ⟨h1, h2, h3 | h3⟩ := hT x hx
-    · obtain ⟨j, rfl⟩ := h3
-      have hj1 : n < j := ha.lt_iff_lt.mp h1
-      have hj2 : j ≤ n + 1 := ha.le_iff_le.mp h2
-      have : j = n + 1 := by omega
-      subst this
-      exact Or.inl rfl
-    · obtain ⟨k, rfl⟩ := h3
-      have hk := hmin k h1
-      by_contra hne
-      have hne1 : k ≠ Nat.find hex := fun h => hne (Or.inr (Or.inl (by rw [h])))
-      have hne2 : k ≠ Nat.find hex + 1 := fun h => hne (Or.inr (Or.inr (by rw [h]; exact Set.mem_singleton _)))
-      have hk2 : Nat.find hex + 2 ≤ k := by omega
-      have := hb.monotone hk2
-      have := hb2 (Nat.find hex)
-      linarith
-  have hfin : ({a (n + 1), b (Nat.find hex), b (Nat.find hex + 1)} : Set ℝ).Finite :=
-    Set.toFinite _
-  constructor
-  · have hne : T.Nonempty := ⟨_, hmem⟩
-    exact Nat.one_le_iff_ne_zero.mpr ((Set.ncard_pos (hfin.subset hsub)).mpr hne).ne'
-  · calc T.ncard ≤ ({a (n + 1), b (Nat.find hex), b (Nat.find hex + 1)} : Set ℝ).ncard :=
-          Set.ncard_le_ncard hsub hfin
-      _ ≤ ({b (Nat.find hex), b (Nat.find hex + 1)} : Set ℝ).ncard + 1 := Set.ncard_insert_le _ _
-      _ ≤ (({b (Nat.find hex + 1)} : Set ℝ).ncard + 1) + 1 := by
-          gcongr; exact Set.ncard_insert_le _ _
-      _ = 3 := by rw [Set.ncard_singleton]
+    exact ⟨hx.1, hx.2.trans hstep.le⟩
+  have hfinite : hi.Finite := cut_finite _
+  have hsfin : s.Finite := hfinite.subset Set.sdiff_subset
+  have hcard : s.ncard + lo.ncard = hi.ncard :=
+    Set.ncard_sdiff_add_ncard_of_subset hsub hfinite
+  have hpositive : 0 < s.ncard := (Set.ncard_pos hsfin).2
+    ⟨a (n + 1), ⟨haU _ (by omega), le_rfl⟩, fun h => (not_le_of_gt hstep) h.2⟩
+  obtain ⟨x, y, hxy⟩ := pair_cover b hb hsep hgap
+  have hs : s ⊆ ({a (n + 1), x, y} : Set ℝ) := by
+    intro z hz
+    have hzlo : a n < z := lt_of_not_ge (fun h => hz.2 ⟨hz.1.1, h⟩)
+    have hzhi : z ≤ a (n + 1) := hz.1.2
+    rcases hU z hz.1.1 with ⟨i, hi', rfl⟩ | ⟨i, hi', rfl⟩
+    · have hni : n < i := by
+        by_contra! h
+        exact (not_le_of_gt hzlo) (mono_positive ha hi' h)
+      have hin : i ≤ n + 1 := by
+        by_contra! h
+        exact (not_le_of_gt (ha (by omega) h)) hzhi
+      have he : i = n + 1 := by omega
+      simp [he]
+    · rcases hxy i hi' hzlo hzhi with h | h <;> simp [h]
+  have hupper : s.ncard ≤ 3 := by
+    have hA := Set.ncard_le_ncard hs (by simp)
+    have hB := Set.ncard_insert_le (a (n + 1)) ({x, y} : Set ℝ)
+    have hC := Set.ncard_insert_le x ({y} : Set ℝ)
+    have hD : ({y} : Set ℝ).ncard = 1 := Set.ncard_singleton y
+    omega
+  change (hi.ncard : ℤ) - (lo.ncard : ℤ) = 1 ∨
+    (hi.ncard : ℤ) - (lo.ncard : ℤ) = 2 ∨
+    (hi.ncard : ℤ) - (lo.ncard : ℤ) = 3
+  omega
+
+end A206818Proof
+
+open A206818Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a206818.main := by
   constructor
   · intro n hn
-    have hvw : f1 n ≤ f1 (n + 1) := f1_mono.monotone (Nat.le_succ n)
-    have hd : d1 n = ({x ∈ U | f1 n < x ∧ x ≤ f1 (n + 1)}.ncard : ℤ) := pos_sub hvw
-    obtain ⟨h1, h3⟩ := count13 f1 f2 f1_mono f2_mono f2_two
-      (fun v => ⟨⌈v⌉₊ + 1, by
-        have := f2_ge (⌈v⌉₊ + 1); push_cast at this; linarith [Nat.le_ceil v]⟩)
-      n (f1_succ n).2 {x ∈ U | f1 n < x ∧ x ≤ f1 (n + 1)}
-      (fun x hx => by
-        obtain ⟨hU, h1, h2⟩ := hx
-        refine ⟨h1, h2, ?_⟩
-        rcases hU with ⟨j, -, hj⟩ | ⟨k, -, hk⟩
-        · exact Or.inl ⟨j, hj⟩
-        · exact Or.inr ⟨k, hk⟩)
-      ⟨Or.inl ⟨n + 1, by omega, rfl⟩, f1_mono (Nat.lt_succ_self n), le_refl _⟩
-    rw [hd]
-    omega
+    unfold d1 p1
+    exact rank_jump f1 f2 (fun {i j} _ h => f1_strict h) (fun {i j} hi h => f2_order hi h) f2_sep
+      (fun _ hx => hx) (fun i hi => Or.inl ⟨i, hi, rfl⟩) n hn (f1_upper n)
   · intro n hn
-    have hvw : f2 n ≤ f2 (n + 1) := f2_mono.monotone (Nat.le_succ n)
-    have hd : d2 n = ({x ∈ U | f2 n < x ∧ x ≤ f2 (n + 1)}.ncard : ℤ) := pos_sub hvw
-    obtain ⟨h1, h3⟩ := count13 f2 f1 f2_mono f1_mono f1_two
-      (fun v => ⟨⌈v⌉₊ + 1, by
-        have := f1_ge (⌈v⌉₊ + 1); push_cast at this; linarith [Nat.le_ceil v]⟩)
-      n (f2_gap n hn) {x ∈ U | f2 n < x ∧ x ≤ f2 (n + 1)}
-      (fun x hx => by
-        obtain ⟨hU, h1, h2⟩ := hx
-        refine ⟨h1, h2, ?_⟩
-        rcases hU with ⟨j, -, hj⟩ | ⟨k, -, hk⟩
-        · exact Or.inr ⟨j, hj⟩
-        · exact Or.inl ⟨k, hk⟩)
-      ⟨Or.inr ⟨n + 1, by omega, rfl⟩, f2_mono (Nat.lt_succ_self n), le_refl _⟩
-    rw [hd]
-    omega
+    unfold d2 p2
+    exact rank_jump f2 f1 (fun {i j} hi h => f2_order hi h) (fun {i j} _ h => f1_strict h)
+      (fun i _ => f1_sep i)
+      (fun _ hx => Or.comm.mp hx) (fun i hi => Or.inr ⟨i, hi, rfl⟩) n hn (f2_upper n hn)

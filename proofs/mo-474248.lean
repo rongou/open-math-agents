@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_474248
-import Mathlib
 open scoped BigOperators Matrix
 open Matrix
 
@@ -9,20 +8,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_474248.main := by
     intro x hx
     by_contra h
     simpa [hx] using hneg x h
-  have hinj : Function.Injective M.mulVec := by
-    intro x y h
-    have hxy := hker (x-y) (by rw [Matrix.mulVec_sub, h, sub_self])
-    exact sub_eq_zero.mp hxy
+  have hinj : Function.Injective M.mulVec := fun x y h => sub_eq_zero.mp (hker (x-y) (by rw [Matrix.mulVec_sub, h, sub_self]))
   have hM : IsUnit M := (Matrix.mulVec_injective_iff_isUnit).mp hinj
   have hd : IsUnit M.det := (Matrix.isUnit_iff_isUnit_det M).mp hM
   let a := M⁻¹.mulVec b
-  have ha : M.mulVec a = b := by simp [a, Matrix.mulVec_mulVec, Matrix.mul_nonsing_inv _ hd]
+  have ha : M.mulVec a = b := by simp [a, Matrix.mul_nonsing_inv _ hd]
   have calcI (x : Fin n → ℚ) (i : Fin n) : I (E i) (K - ∑ j, x j • E j) = b i - M.mulVec x i := by
     simp [M,b,Matrix.mulVec,dotProduct,mul_comm]
   have ho : ∀ i, I (E i) (K - ∑ j, a j • E j) = 0 := by simp [calcI,ha]
   refine ⟨a, ⟨ho, ?_⟩, ?_⟩
   · let P := K - ∑ j, a j • E j
-    have hz : I (∑ j, a j • E j) P = 0 := by simp [map_sum, P, ho]
+    have hz : I (∑ j, a j • E j) P = 0 := by simp [P, ho]
     have hp : I P P = I K P := by change I (K - _) P = _; rw [map_sub I K, LinearMap.sub_apply, hz, sub_zero]
     change I P P - I K K = _
     rw [hp]
@@ -32,3 +28,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_474248.main := by
     rw [ha]
     funext i
     exact (sub_eq_zero.mp ((calcI y i).symm.trans (hy.1 i))).symm
+

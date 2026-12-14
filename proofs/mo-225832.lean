@@ -7,18 +7,13 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_225832.main) := by
   let e1 : EuclideanSpace ℝ (Fin 1) := EuclideanSpace.single (0 : Fin 1) 1
   let A : Set (EuclideanSpace ℝ (Fin 1)) := {e1, -e1}
   let g : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) := (ContinuousLinearMap.id ℝ ℝ).smulRight e1
-  have hdiff : DifferentiableAt ℝ
-      (fun y : EuclideanSpace ℝ (Fin 1) => sInf {t : ℝ | 0 ≤ t ∧ y ∈ t • convexHull ℝ A})
-      (g 0) := by
+  let M := fun y : EuclideanSpace ℝ (Fin 1) => sInf {t : ℝ | 0 ≤ t ∧ y ∈ t • convexHull ℝ A}
+  have hdiff : DifferentiableAt ℝ M (g 0) := by
     rw [map_zero]
     exact hmain 1 le_rfl A 0
-  have hcomp : DifferentiableAt ℝ
-      ((fun y : EuclideanSpace ℝ (Fin 1) => sInf {t : ℝ | 0 ≤ t ∧ y ∈ t • convexHull ℝ A}) ∘ g)
-      0 :=
+  have hcomp : DifferentiableAt ℝ (M ∘ g) 0 :=
     hdiff.comp (0 : ℝ) g.differentiableAt
-  have heq :
-      ((fun y : EuclideanSpace ℝ (Fin 1) => sInf {t : ℝ | 0 ≤ t ∧ y ∈ t • convexHull ℝ A}) ∘ g) =
-      (abs : ℝ → ℝ) := by
+  have heq : M ∘ g = (abs : ℝ → ℝ) := by
     funext r
     change sInf {t : ℝ | 0 ≤ t ∧ r • e1 ∈ t • convexHull ℝ A} = |r|
     have hmem : |r| ∈ {t : ℝ | 0 ≤ t ∧ r • e1 ∈ t • convexHull ℝ A} := by

@@ -20,8 +20,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_369929.main) := by
   obtain ⟨e, he, hmax⟩ := h 2 q hq (segment ℝ a b) (segment_eq_image ℝ a b ▸ isCompact_Icc.image (by fun_prop)) ⟨a, left_mem_segment ℝ a b⟩
   obtain ⟨⟨u, v, hu, hv, huv, rfl⟩, hext⟩ := mem_extremePoints.1 he
   have h1 := hmax ![1 / 2, 1 / 2] ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by funext i; fin_cases i <;> norm_num [a, b]⟩
-  simp only [q, a, b, Pi.add_apply, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero, Matrix.cons_val_one,
-    mul_one, mul_zero, add_zero, zero_add, abs_of_nonneg hu, abs_of_nonneg hv] at h1
+  simp [q, a, b, Pi.smul_apply, abs_of_nonneg hu, abs_of_nonneg hv] at h1
   norm_num at h1
   have := congrFun (hext a (left_mem_segment ℝ a b) b (right_mem_segment ℝ a b)
     ⟨u, v, by linarith [min_le_left u v], by linarith [min_le_right u v], huv, rfl⟩).1 0

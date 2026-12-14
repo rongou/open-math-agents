@@ -2,47 +2,31 @@ import OMAStatements.S_mo_460068
 import Mathlib
 
 open MeasureTheory
-
 theorem OMA.solution : type_of% @OMA.S_mo_460068.main := by
-  intro K H ψ φ hψ hψc hφ hφc
-  have key : ∀ y : EuclideanSpace ℝ (Fin 3),
-      ∫ x, ψ x ^ 2 / ‖x - y‖ ^ 2 ≤ K * ∫ x, ‖fderiv ℝ ψ x‖ ^ 2 := by
+  intro K hK ψ φ hψ hψc hφ hφc
+  set A := ∫ x, ‖fderiv ℝ ψ x‖ ^ 2 with hA
+  have key : ∀ y, ∫ x, ψ x ^ 2 * φ y ^ 2 / ‖x - y‖ ^ 2 ≤ K * A * φ y ^ 2 := by
     intro y
-    have h1 := H (fun z => ψ (z + y)) (hψ.comp (contDiff_id.add contDiff_const))
+    have h1 : ∫ x, ψ x ^ 2 * φ y ^ 2 / ‖x - y‖ ^ 2 = φ y ^ 2 * ∫ x, ψ (x + y) ^ 2 / ‖x‖ ^ 2 := by
+      rw [← integral_add_right_eq_self (μ := volume) (fun x => ψ x ^ 2 * φ y ^ 2 / ‖x - y‖ ^ 2) y,
+        ← integral_const_mul]
+      congr 1; ext x; simp only [add_sub_cancel_right]; ring
+    have h2 := hK (fun x => ψ (x + y)) (hψ.comp (contDiff_id.add contDiff_const))
       (hψc.comp_homeomorph (Homeomorph.addRight y))
-    have h2 : ∫ z, ψ (z + y) ^ 2 / ‖z‖ ^ 2 = ∫ x, ψ x ^ 2 / ‖x - y‖ ^ 2 := by
-      have h := integral_add_right_eq_self (μ := volume)
-        (fun x : EuclideanSpace ℝ (Fin 3) => ψ x ^ 2 / ‖x - y‖ ^ 2) y
-      simpa using h
-    have h3 : ∫ z, ‖fderiv ℝ (fun z => ψ (z + y)) z‖ ^ 2 = ∫ x, ‖fderiv ℝ ψ x‖ ^ 2 := by
-      have h := integral_add_right_eq_self (μ := volume)
-        (fun x : EuclideanSpace ℝ (Fin 3) => ‖fderiv ℝ ψ x‖ ^ 2) y
-      rw [← h]
-      congr 1
-      ext z
-      rw [fderiv_comp_add_right]
-    rw [h2, h3] at h1
-    exact h1
-  have e1 : ∀ y : EuclideanSpace ℝ (Fin 3), ∫ x, ψ x ^ 2 * φ y ^ 2 / ‖x - y‖ ^ 2
-      = (∫ x, ψ x ^ 2 / ‖x - y‖ ^ 2) * φ y ^ 2 := by
-    intro y
-    rw [← integral_mul_const]
-    congr 1
-    ext x
-    ring
-  have e2 : ∀ y : EuclideanSpace ℝ (Fin 3), ∫ x, ‖fderiv ℝ ψ x‖ ^ 2 * φ y ^ 2
-      = (∫ x, ‖fderiv ℝ ψ x‖ ^ 2) * φ y ^ 2 := fun y => integral_mul_const _ _
-  simp_rw [e1, e2]
-  rw [← integral_const_mul]
-  have hint : Integrable (fun y : EuclideanSpace ℝ (Fin 3) => φ y ^ 2) := by
-    apply (hφ.continuous.pow 2).integrable_of_hasCompactSupport
-    have h := hφc.mul_left (f := φ)
-    rw [pow_two]
-    exact h
+    simp_rw [fderiv_comp_add_right] at h2
+    rw [integral_add_right_eq_self (μ := volume) (fun x => ‖fderiv ℝ ψ x‖ ^ 2) y] at h2
+    rw [h1]
+    have := mul_le_mul_of_nonneg_left h2 (sq_nonneg (φ y))
+    linarith
+  have hR : K * ∫ y, ∫ x, ‖fderiv ℝ ψ x‖ ^ 2 * φ y ^ 2 = ∫ y, K * A * φ y ^ 2 := by
+    simp_rw [integral_mul_const, integral_const_mul]
+    rw [← hA]; ring
+  rw [hR]
   apply integral_mono_of_nonneg
-  · exact Filter.Eventually.of_forall
-      (fun y => mul_nonneg (integral_nonneg (fun x => by positivity)) (sq_nonneg _))
-  · exact (hint.const_mul _).const_mul _
-  · refine Filter.Eventually.of_forall (fun y => ?_)
-    have h := mul_le_mul_of_nonneg_right (key y) (sq_nonneg (φ y))
-    simpa [mul_assoc] using h
+  · exact Filter.Eventually.of_forall (fun y => integral_nonneg (fun x => by positivity))
+  · have hc : HasCompactSupport (fun y => φ y ^ 2) := by
+      have := hφc.comp_left (g := fun t : ℝ => t ^ 2) (by norm_num)
+      exact this
+    have hcont : Continuous (fun y => φ y ^ 2) := hφ.continuous.pow 2
+    exact (hcont.integrable_of_hasCompactSupport hc).const_mul _
+  · exact Filter.Eventually.of_forall key

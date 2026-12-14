@@ -1,0 +1,3543 @@
+import OMAStatements.S_mo_382334
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.FinCases
+
+/-!
+# Largest drawing with two slope signs
+
+The general upper bound comes from a sweep, without a planar Euler formula.
+For each sign the potential is the sum of truncated distances between the
+tails of successive edges intersected by a vertical line. The charge lost
+at an event controls the extrema. Equality at 4n-10 forces the second and
+penultimate vertices to be the vertical extrema. They then have degree at
+most one in the same layer, contradicting the bound after deleting both.
+The exceptional small sizes use certificates checked in the kernel.
+For the proposed formula and finite cases see @elviskam518, PR 171295.
+-/
+
+/-!
+Sharp upper bounds on admissible straight-line drawings with six, seven and eight vertices.
+The ordering and the two height comparisons adapt @marksbuild's six-vertex geometry.
+The resolution calculus, both finite certificates, reversal and degree arguments are
+independent of the pending reduction's proof. The checker recomputes every inference.
+In a putative counterexample at six vertices, any three distinct unordered pairs contain an edge. On eight vertices
+a counterexample would have minimum degree five and two units of degree surplus.
+Reversal puts a universal vertex, or the centre of a pair of vertices of degree at
+least six, into the left half.
+-/
+
+namespace Eight
+/- Clauses are natural numbers. The opposite of literal i is i xor 128.
+Every inference deletes only one complementary pair, even on invalid input. -/
+def Sat (v : Nat → Bool) (x : Nat) : Prop :=
+  ∃ i : Nat, x.testBit i = true ∧ v i = true
+
+def cut (x i : Nat) : Nat := x ^^^ (x &&& (1 <<< i))
+
+def resolve (x y i : Nat) : Nat :=
+  cut x i ||| cut y (i ^^^ 128)
+
+theorem kept {x a i : Nat} (h : x.testBit a = true) (hne : a ≠ i) :
+    (cut x i).testBit a = true := by
+  simp [cut, Nat.testBit_xor, Nat.testBit_and, Nat.one_shiftLeft, h, Ne.symm hne]
+
+theorem sound {v : Nat → Bool} (hv : ∀ i, v (i ^^^ 128) = !v i)
+    {x y : Nat} (hx : Sat v x) (hy : Sat v y) (i : Nat) : Sat v (resolve x y i) := by
+  obtain ⟨a, ha, hva⟩ := hx
+  obtain ⟨b, hb, hvb⟩ := hy
+  by_cases h : a = i
+  · subst a
+    have hn : b ≠ i ^^^ 128 := by
+      intro he
+      rw [he, hv, hva] at hvb
+      contradiction
+    exact ⟨b, by simp [resolve, Nat.testBit_or, kept hb hn], hvb⟩
+  · exact ⟨a, by simp [resolve, Nat.testBit_or, kept ha h], hva⟩
+
+inductive DB where
+  | leaf (val : Nat)
+  | fork (l r : DB)
+
+def fetch : Nat → DB → Nat → Nat
+  | 0, .leaf v, _ => v
+  | 0, .fork _ _, _ => 1 ||| (1 <<< 128)
+  | _+1, .leaf v, _ => v
+  | n+1, .fork l r, i => fetch n (if i % 2 = 0 then l else r) (i / 2)
+
+def put : Nat → DB → Nat → Nat → DB
+  | 0, _, _, v => .leaf v
+  | n+1, .leaf a, i, v =>
+    if i % 2 = 0 then .fork (put n (.leaf a) (i / 2) v) (.leaf a)
+    else .fork (.leaf a) (put n (.leaf a) (i / 2) v)
+  | n+1, .fork l r, i, v =>
+    if i % 2 = 0 then .fork (put n l (i / 2) v) r
+    else .fork l (put n r (i / 2) v)
+
+def Good (v : Nat → Bool) : DB → Prop
+  | .leaf x => Sat v x
+  | .fork l r => Good v l ∧ Good v r
+
+theorem put_ok {v : Nat → Bool} (n : Nat) {d : DB} (hd : Good v d)
+    (i : Nat) {x : Nat} (hx : Sat v x) : Good v (put n d i x) := by
+  induction n generalizing d i with
+  | zero => simpa [put, Good] using hx
+  | succ n ih =>
+    cases d with
+    | leaf a =>
+      simp only [put]
+      split
+      · exact ⟨ih hd _, hd⟩
+      · exact ⟨hd, ih hd _⟩
+    | fork l r =>
+      rw [Good] at hd
+      simp only [put]
+      split
+      · exact ⟨ih hd.1 _, hd.2⟩
+      · exact ⟨hd.1, ih hd.2 _⟩
+
+def taut : Nat := 1 ||| (1 <<< 128)
+theorem taut_ok {v : Nat → Bool} (hv : ∀ i, v (i ^^^ 128) = !v i) : Sat v taut := by
+  cases h : v 0 with
+  | false => exact ⟨128, by decide, by simpa [h] using hv 0⟩
+  | true => exact ⟨0, by decide, h⟩
+
+theorem fetch_ok {v : Nat → Bool} (hv : ∀ i, v (i ^^^ 128) = !v i)
+    (n : Nat) {d : DB} (hd : Good v d) (i : Nat) : Sat v (fetch n d i) := by
+  induction n generalizing d i with
+  | zero =>
+    cases d with
+    | leaf x => exact hd
+    | fork l r => exact taut_ok hv
+  | succ n ih =>
+    cases d with
+    | leaf x => exact hd
+    | fork l r =>
+      rw [Good] at hd
+      rw [fetch]
+      split
+      · exact ih hd.1 _
+      · exact ih hd.2 _
+
+/- Each step contains an 11-bit destination, an 8-bit chain length,
+and 11-bit premise numbers. Resolution is sound for every chosen pivot. -/
+def meet (x y : Nat) := x &&& (y >>> 128)
+def tryCut (x y s : Nat) : Nat :=
+  if s ≠ 0 ∧ s &&& (s-1) = 0 ∧ s < 2 ^ 128 then
+    (x ^^^ (x &&& s)) ||| (y ^^^ (y &&& (s <<< 128)))
+  else x
+
+theorem tryCut_ok {v : Nat → Bool} (hv : ∀ i, v (i ^^^ 128) = !v i)
+    {x y : Nat} (hx : Sat v x) (hy : Sat v y) (s : Nat) :
+    Sat v (tryCut x y s) := by
+  unfold tryCut
+  split
+  · rename_i h
+    obtain ⟨i,hi⟩ := (Nat.and_sub_one_eq_zero_iff_isPowerOfTwo h.1).mp h.2.1
+    have hl : i < 128 := by
+      apply Nat.lt_of_not_ge
+      intro ht
+      have hh := Nat.pow_le_pow_right (n := 2) (by decide) ht
+      omega
+    have hx₀ : ∀ a : Fin 128, a.val ^^^ 128 = a.val + 128 := by decide +kernel
+    have he : i ^^^ 128 = i + 128 := hx₀ ⟨i,hl⟩
+    have hres := sound hv hx hy i
+    rw [resolve,cut,cut,he,Nat.one_shiftLeft,Nat.one_shiftLeft,Nat.pow_add] at hres
+    rw [hi,Nat.shiftLeft_eq]
+    exact hres
+  · exact hx
+
+def combine (x y : Nat) :=
+  if meet x y = 0 then tryCut y x (meet y x) else tryCut x y (meet x y)
+
+theorem combine_ok {v : Nat → Bool} (hv : ∀ i, v (i ^^^ 128) = !v i)
+    {x y : Nat} (hx : Sat v x) (hy : Sat v y) : Sat v (combine x y) := by
+  unfold combine
+  split
+  · exact tryCut_ok hv hy hx _
+  · exact tryCut_ok hv hx hy _
+
+def chain (d : DB) : Nat → Nat → Nat → Nat
+  | 0, _, x => x
+  | k+1, w, x => chain d k (w / 2048) (combine x (fetch 11 d (w % 2048)))
+
+theorem chain_ok {v : Nat → Bool} (hv : ∀ i, v (i ^^^ 128) = !v i)
+    {d : DB} (hd : Good v d) (k w : Nat) {x : Nat} (hx : Sat v x) :
+    Sat v (chain d k w x) := by
+  induction k generalizing w x with
+  | zero => exact hx
+  | succ k ih => exact ih _ (combine_ok hv hx (fetch_ok hv _ hd _))
+
+def step (d : DB) (w : Nat) : DB :=
+  put 11 d (w % 2048) (chain d (w / 2048 % 256) (w / 1073741824)
+    (fetch 11 d (w / 524288 % 2048)))
+
+theorem step_ok {v : Nat → Bool} (hv : ∀ i, v (i ^^^ 128) = !v i)
+    {d : DB} (hd : Good v d) (w : Nat) : Good v (step d w) :=
+  put_ok _ hd _ (chain_ok hv hd _ _ (fetch_ok hv _ hd _))
+
+def run (d : DB) (ws : List Nat) : DB := ws.foldl step d
+
+theorem run_ok {v : Nat → Bool} (hv : ∀ i, v (i ^^^ 128) = !v i)
+    {d : DB} (hd : Good v d) (ws : List Nat) : Good v (run d ws) := by
+  induction ws generalizing d with
+  | nil => exact hd
+  | cons w ws ih => exact ih (step_ok hv hd w)
+
+theorem refute {v : Nat → Bool} (hv : ∀ i, v (i ^^^ 128) = !v i)
+    {d : DB} (hd : Good v d) (ws : List Nat) (i : Nat)
+    (h : fetch 11 (run d ws) i = 0) : False := by
+  have H := fetch_ok hv 11 (run_ok hv hd ws) i
+  rw [h] at H
+  obtain ⟨a, ha, _⟩ := H
+  simp at ha
+
+end Eight
+
+namespace Eight
+
+def load (d : DB) (ps : List Nat) : DB :=
+  ps.foldl (fun t p => put 11 t (p % 2048) (p / 2048)) d
+
+def expand : Nat → Nat → Nat
+  | 0, _ => 0
+  | k+1, w => (1 <<< (w % 256)) ||| expand k (w / 256)
+def unpack (w : Nat) := expand (w / 2048 % 32) (w / 65536) * 2048 + w % 2048
+
+def check (d : DB) (ps : List Nat) : Bool :=
+  ps.all (fun p => fetch 11 d (p % 2048) == p / 2048)
+
+theorem load_ok {v : Nat → Bool} {d : DB} (hd : Good v d)
+    {ps : List Nat} (h : ∀ p ∈ ps, Sat v (p / 2048)) : Good v (load d ps) := by
+  induction ps generalizing d with
+  | nil => exact hd
+  | cons p ps ih =>
+    exact ih (put_ok _ hd _ (h p (by simp))) (fun q hq => h q (by simp [hq]))
+
+theorem advance {v : Nat → Bool} (hv : ∀ i, v (i ^^^ 128) = !v i)
+    {d : DB} (hd : Good v d) (ws ps : List Nat)
+    (h : check (run d ws) ps = true) : Good v (load d ps) := by
+  apply load_ok hd
+  intro p hp
+  have he := beq_iff_eq.mp (List.all_eq_true.mp h p hp)
+  rw [← he]
+  exact fetch_ok hv _ (run_ok hv hd ws) _
+
+end Eight
+
+namespace Eight
+def seed (xs : List Nat) : DB :=
+  load (.leaf taut) ((xs.zipIdx 1).map (fun p => p.1 * 2048 + p.2))
+
+theorem seed_ok {v : Nat → Bool} (hv : ∀ i, v (i ^^^ 128) = !v i)
+    {xs : List Nat} (hlen : xs.length < 2048) (hs : ∀ x ∈ xs, Sat v x) :
+    Good v (seed xs) := by
+  refine load_ok (d := .leaf taut) (taut_ok hv) ?_
+  intro x hx
+  obtain ⟨⟨a,i⟩,hp,rfl⟩ := List.mem_map.mp hx
+  obtain ⟨_,hi,he⟩ := List.mem_zipIdx hp
+  change Sat v ((a * 2048 + i) / 2048)
+  rw [show (a * 2048 + i) / 2048 = a by omega]
+  apply hs
+  rw [he]
+  exact List.getElem_mem _
+end Eight
+
+namespace Eight
+abbrev I := Fin 8
+structure Data where
+  edge : I → I → Bool
+  up : I → I → Bool
+  high : I → I → I → Bool
+  six : I → Bool
+  seven : I → Bool
+
+structure Rules (m : Data) : Prop where
+  first : m.up 0 1 = true
+  trans : ∀ a b c, a < b → b < c → m.up a b = m.up b c → m.up a c = m.up a b
+  peak : ∀ a b c, a < b → b < c → m.up a b ≠ m.up b c → m.high a b c = m.up a b
+  triangle : ∀ a b c, a < b → b < c → m.edge a b → m.edge b c → m.edge a c →
+    m.up a b ≠ m.up b c
+  cross : ∀ a b c d, a < b → b < c → c < d → m.edge a c → m.edge b d →
+    m.up a c = m.up b d → m.high a b c ≠ m.high b c d
+  nested : ∀ a b c d, a < b → b < c → c < d → m.edge a d → m.edge b c →
+    m.up a d = m.up b c → m.high a b d = m.high a c d
+  symmetric : ∀ i j, m.edge i j = m.edge j i
+  five : ∀ i a b c, a < b → b < c → i ≠ a → i ≠ b → i ≠ c →
+    m.edge i a ∨ m.edge i b ∨ m.edge i c
+  six : ∀ i a b, a < b → i ≠ a → i ≠ b → m.six i → m.edge i a ∨ m.edge i b
+  seven : ∀ i a, i ≠ a → m.seven i → m.edge i a
+  bonus : (∃ i : I, i.val < 4 ∧ m.seven i) ∨
+    (∃ a b : I, a ≠ b ∧ a.val+b.val ≤ 7 ∧ m.six a ∧ m.six b)
+
+def pair (i j : I) := i.val * (15-i.val)/2 + (j.val-i.val-1)
+def triple (i j k : I) := 56 - (8-i.val)*(7-i.val)*(6-i.val)/6 +
+  (j.val-i.val-1)*(14-i.val-j.val)/2 + (k.val-j.val-1)
+def E (i j : I) := pair (if i < j then i else j) (if i < j then j else i)
+def Y (i j : I) := 28 + pair i j
+def T (i j k : I) := 56 + triple i j k
+def S (i : I) := 112 + i.val
+def U (i : I) := 120 + i.val
+
+def verts := List.finRange 8
+def pairs := verts.flatMap fun i => (verts.filter fun j => i < j).map fun j => (i,j)
+def triples := pairs.flatMap fun (i,j) => (verts.filter fun k => j < k).map fun k => (i,j,k)
+def quads := triples.flatMap fun (i,j,k) =>
+  (verts.filter fun l => k < l).map fun l => (i,j,k,l)
+
+def value (m : Data) (n : Nat) : Bool :=
+  if n < 28 then let p := pairs[n]?.getD (0,0); m.edge p.1 p.2
+  else if n < 56 then let p := pairs[n-28]?.getD (0,0); m.up p.1 p.2
+  else if n < 112 then let t := triples[n-56]?.getD (0,0,0); m.high t.1 t.2.1 t.2.2
+  else if n < 120 then m.six (Fin.ofNat 8 (n-112))
+  else m.seven (Fin.ofNat 8 (n-120))
+def V (m : Data) (i : Nat) := value m (i &&& 127) ^^ i.testBit 7
+
+theorem flipV (m : Data) (i : Nat) : V m (i ^^^ 128) = !V m i := by
+  simp only [V, Nat.testBit_xor, Nat.and_xor_distrib_right,
+    show 128 &&& 127 = 0 by decide, show Nat.testBit 128 7 = true by decide,
+    Nat.xor_zero, Bool.xor_true]
+  cases i.testBit 7 <;> simp
+
+inductive Atom where
+  | edge (a b : I)
+  | up (a b : I)
+  | high (a b c : I)
+  | six (a : I)
+  | seven (a : I)
+deriving DecidableEq
+
+def readAtom (n : Nat) : Atom :=
+  if n < 28 then let p := pairs[n]?.getD (0,0); .edge p.1 p.2
+  else if n < 56 then let p := pairs[n-28]?.getD (0,0); .up p.1 p.2
+  else if n < 112 then let t := triples[n-56]?.getD (0,0,0); .high t.1 t.2.1 t.2.2
+  else if n < 120 then .six (Fin.ofNat 8 (n-112))
+  else .seven (Fin.ofNat 8 (n-120))
+
+def valA (m : Data) : Atom → Bool
+  | .edge a b => m.edge a b
+  | .up a b => m.up a b
+  | .high a b c => m.high a b c
+  | .six a => m.six a
+  | .seven a => m.seven a
+
+def enc (n : Nat) (a : Atom) : Prop :=
+  readAtom (n &&& 127) = a ∧ n.testBit 7 = false
+instance (n : Nat) (a : Atom) : Decidable (enc n a) := by unfold enc; infer_instance
+
+theorem decoded (m : Data) {n : Nat} {a : Atom} (h : enc n a) : V m n = valA m a := by
+  simp only [V, value, h.2, Bool.xor_false]
+  rw [← h.1]
+  unfold readAtom
+  split <;> first | rfl | split <;> first | rfl | split <;> first | rfl | split <;> rfl
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem e_ok : ∀ i j : I, i ≠ j → enc (E i j) (.edge (if i < j then i else j) (if i < j then j else i)) := by decide +kernel
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem y_ok : ∀ i j : I, i < j → enc (Y i j) (.up i j) := by decide +kernel
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem t_ok : ∀ i j k : I, i < j → j < k → enc (T i j k) (.high i j k) := by decide +kernel
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem s_ok : ∀ i : I, enc (S i) (.six i) := by decide +kernel
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem u_ok : ∀ i : I, enc (U i) (.seven i) := by decide +kernel
+end Eight
+
+
+namespace Eight
+def lit (i : Nat) (s : Bool) : Nat := 1 <<< (if s then i else i ^^^ 128)
+def P (i : Nat) := lit i true
+def N (i : Nat) := lit i false
+
+theorem sat_or (v : Nat → Bool) (x y : Nat) :
+    Sat v (x ||| y) ↔ Sat v x ∨ Sat v y := by
+  simp only [Sat, Nat.testBit_or, Bool.or_eq_true, or_and_right, exists_or]
+
+theorem sat_lit (m : Data) (i : Nat) (s : Bool) :
+    Sat (V m) (lit i s) ↔ V m i = s := by
+  cases s <;> simp [Sat,lit,Nat.one_shiftLeft,Nat.testBit_two_pow,flipV]
+
+theorem edge_val {m : Data} (h : Rules m) {a b : I} (hne : a ≠ b) :
+    V m (E a b) = m.edge a b := by
+  rw [decoded m (e_ok a b hne)]
+  rw [valA]
+  split
+  · rfl
+  · exact h.symmetric _ _
+
+theorem up_val (m : Data) {a b : I} (hab : a < b) : V m (Y a b) = m.up a b :=
+  decoded m (y_ok a b hab)
+theorem high_val (m : Data) {a b c : I} (hab : a < b) (hbc : b < c) :
+    V m (T a b c) = m.high a b c := decoded m (t_ok a b c hab hbc)
+theorem six_val (m : Data) (i : I) : V m (S i) = m.six i := decoded m (s_ok i)
+theorem seven_val (m : Data) (i : I) : V m (U i) = m.seven i := decoded m (u_ok i)
+
+def tri (a b c : I) (s : Bool) : List Nat :=
+  [lit (Y a b) (!s) ||| lit (Y b c) (!s) ||| lit (Y a c) s,
+   lit (Y a b) (!s) ||| lit (Y b c) s ||| lit (T a b c) s,
+   lit (Y a b) (!s) ||| lit (Y b c) (!s) ||| N (E a b) ||| N (E b c) ||| N (E a c)]
+
+def quad (a b c d : I) (s t : Bool) : List Nat :=
+  [N (E a c) ||| N (E b d) ||| lit (Y a c) (!s) ||| lit (Y b d) (!s) |||
+      lit (T a b c) t ||| lit (T b c d) t,
+   N (E a d) ||| N (E b c) ||| lit (Y a d) (!s) ||| lit (Y b c) (!s) |||
+      lit (T a b d) t ||| lit (T a c d) (!t)]
+
+theorem tri_ok {m : Data} (h : Rules m) {a b c : I} (hab : a < b) (hbc : b < c)
+    (s : Bool) : ∀ x ∈ tri a b c s, Sat (V m) x := by
+  have hac := Fin.lt_trans hab hbc
+  have e1 := edge_val h (Fin.ne_of_lt hab)
+  have e2 := edge_val h (Fin.ne_of_lt hbc)
+  have e3 := edge_val h (Fin.ne_of_lt hac)
+  have h1 := h.trans a b c hab hbc
+  have h2 := h.peak a b c hab hbc
+  have h3 := h.triangle a b c hab hbc
+  simp only [tri,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true,N,
+    sat_or, sat_lit,e1,e2,e3,up_val m hab,up_val m hbc,up_val m hac,high_val m hab hbc]
+  cases s <;> grind
+
+theorem quad_ok {m : Data} (h : Rules m) {a b c d : I} (hab : a < b) (hbc : b < c)
+    (hcd : c < d) (s t : Bool) : ∀ x ∈ quad a b c d s t, Sat (V m) x := by
+  have hac := Fin.lt_trans hab hbc
+  have hbd := Fin.lt_trans hbc hcd
+  have had := Fin.lt_trans hab hbd
+  have e1 := edge_val h (Fin.ne_of_lt hac)
+  have e2 := edge_val h (Fin.ne_of_lt hbd)
+  have e3 := edge_val h (Fin.ne_of_lt had)
+  have e4 := edge_val h (Fin.ne_of_lt hbc)
+  have h1 := h.cross a b c d hab hbc hcd
+  have h2 := h.nested a b c d hab hbc hcd
+  simp only [quad,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true,N,
+    sat_or,sat_lit,e1,e2,e3,e4,up_val m hac,up_val m hbd,up_val m had,up_val m hbc,
+    high_val m hab hbc,high_val m hbc hcd,high_val m hab hbd,high_val m hac hcd]
+  cases s <;> cases t <;> grind
+
+end Eight
+namespace Eight
+
+def minClauses (i : I) := triples.flatMap fun (a,b,c) =>
+  if i ≠ a ∧ i ≠ b ∧ i ≠ c then [P (E i a) ||| P (E i b) ||| P (E i c)] else []
+def sixClauses (i : I) := pairs.flatMap fun (a,b) =>
+  if i ≠ a ∧ i ≠ b then [N (S i) ||| P (E i a) ||| P (E i b)] else []
+def sevenClauses (i : I) := verts.flatMap fun a =>
+  if i ≠ a then [N (U i) ||| P (E i a)] else []
+def disj (l : List Nat) := l.foldr (fun a b => P a ||| b) 0
+def lefts := verts.filter fun i => i.val < 4
+def extra (i : I) := disj (((verts.filter fun j => j ≠ i ∧ i.val+j.val ≤ 7).map S) ++ lefts.map U)
+def atLeft := disj (lefts.map S ++ lefts.map U)
+def rest (i : I) := if i.val < 4 then sevenClauses i else []
+def input : List Nat :=
+  (triples.flatMap fun (a,b,c) => [true,false].flatMap fun s => tri a b c s) ++
+  (quads.flatMap fun (a,b,c,d) => [true,false].flatMap fun s =>
+    [true,false].flatMap fun t => quad a b c d s t) ++
+  (verts.flatMap minClauses) ++ [P (Y 0 1)] ++
+  (verts.flatMap fun i => sixClauses i ++ rest i) ++ lefts.map extra ++ [atLeft]
+
+theorem disj_ok (m : Data) {l : List Nat} {n : Nat} (hn : n ∈ l)
+    (ht : V m n = true) : Sat (V m) (disj l) := by
+  induction l with
+  | nil => simp at hn
+  | cons a l ih =>
+    change Sat _ (P a ||| disj l)
+    rw [sat_or]
+    rcases List.mem_cons.mp hn with h | h
+    · exact .inl ((sat_lit m a true).2 (h ▸ ht))
+    · exact .inr (ih h)
+
+
+theorem left_mem {i : I} (h : i.val < 4) : i ∈ lefts :=
+  List.mem_filter.mpr ⟨List.mem_finRange i,decide_eq_true h⟩
+
+theorem seven_left {m : Data} {i : I} (hi : i.val < 4) (hu : m.seven i)
+    (xs : List Nat) : Sat (V m) (disj (xs ++ lefts.map U)) :=
+  disj_ok m (List.mem_append.mpr (.inr (List.mem_map.mpr ⟨i,left_mem hi,rfl⟩)))
+    ((seven_val m i).trans hu)
+
+theorem extra_ok {m : Data} (h : Rules m) (i : I) (hi : i ∈ lefts) : Sat (V m) (extra i) := by
+  have hh : i.val < 4 := of_decide_eq_true (List.mem_filter.mp hi).2
+  rcases h.bonus with ⟨j,hj,hv⟩ | ⟨a,b,hab,hs,ha,hb⟩
+  · exact seven_left hj hv _
+  have hx : ∃ j : I, (j ≠ i ∧ i.val+j.val ≤ 7) ∧ m.six j := by
+    by_cases hai : a = i
+    · subst a
+      exact ⟨b,⟨Ne.symm hab,hs⟩,hb⟩
+    by_cases hbi : b = i
+    · subst b
+      exact ⟨a,⟨hab,by omega⟩,ha⟩
+    by_cases hl : a.val < 4
+    · exact ⟨a,⟨hai,by omega⟩,ha⟩
+    · exact ⟨b,⟨hbi,by omega⟩,hb⟩
+  obtain ⟨j,hj,hv⟩ := hx
+  apply disj_ok m (n := S j)
+  · exact List.mem_append.mpr (.inl (List.mem_map.mpr ⟨j,
+      List.mem_filter.mpr ⟨List.mem_finRange j,decide_eq_true hj⟩,rfl⟩))
+  · exact (six_val m j).trans hv
+
+theorem left_ok {m : Data} (h : Rules m) : Sat (V m) atLeft := by
+  rcases h.bonus with ⟨j,hj,hv⟩ | ⟨a,b,_,hs,ha,hb⟩
+  · exact seven_left hj hv _
+  have hx : ∃ j : I, j.val < 4 ∧ m.six j := by
+    by_cases hl : a.val < 4
+    · exact ⟨a,hl,ha⟩
+    · exact ⟨b,by omega,hb⟩
+  obtain ⟨j,hj,hv⟩ := hx
+  exact disj_ok m (List.mem_append.mpr (.inl (List.mem_map.mpr ⟨j,left_mem hj,rfl⟩)))
+    ((six_val m j).trans hv)
+
+theorem pair_lt {a b : I} (h : (a,b) ∈ pairs) : a < b := by
+  obtain ⟨i,_,hi⟩ := List.mem_flatMap.mp h
+  obtain ⟨j,hj,hij⟩ := List.mem_map.mp hi
+  cases hij
+  exact of_decide_eq_true (List.mem_filter.mp hj).2
+
+theorem triple_lt {a b c : I} (h : (a,b,c) ∈ triples) : a < b ∧ b < c := by
+  obtain ⟨⟨i,j⟩,hij,hi⟩ := List.mem_flatMap.mp h
+  obtain ⟨k,hk,hijk⟩ := List.mem_map.mp hi
+  cases hijk
+  exact ⟨pair_lt hij, of_decide_eq_true (List.mem_filter.mp hk).2⟩
+
+theorem quad_lt {a b c d : I} (h : (a,b,c,d) ∈ quads) : a < b ∧ b < c ∧ c < d := by
+  obtain ⟨⟨i,j,k⟩,hijk,hi⟩ := List.mem_flatMap.mp h
+  obtain ⟨l,hl,hijkl⟩ := List.mem_map.mp hi
+  cases hijkl
+  exact ⟨(triple_lt hijk).1,(triple_lt hijk).2,of_decide_eq_true (List.mem_filter.mp hl).2⟩
+
+theorem min_ok {m : Data} (h : Rules m) (i : I) {x : Nat} (hx : x ∈ minClauses i) :
+    Sat (V m) x := by
+  obtain ⟨⟨a,b,c⟩,ht,hx⟩ := List.mem_flatMap.mp hx
+  obtain ⟨hab,hbc⟩ := triple_lt ht
+  by_cases hn : i ≠ a ∧ i ≠ b ∧ i ≠ c
+  · simp [hn] at hx
+    subst x
+    simp only [sat_or,P,sat_lit,edge_val h hn.1,edge_val h hn.2.1,edge_val h hn.2.2]
+    exact or_assoc.mpr (h.five i a b c hab hbc hn.1 hn.2.1 hn.2.2)
+  · simp [hn] at hx
+
+theorem six_ok {m : Data} (h : Rules m) (i : I) {x : Nat} (hx : x ∈ sixClauses i) :
+    Sat (V m) x := by
+  obtain ⟨⟨a,b⟩,ht,hx⟩ := List.mem_flatMap.mp hx
+  have hab := pair_lt ht
+  by_cases hn : i ≠ a ∧ i ≠ b
+  · simp [hn] at hx
+    subst x
+    simp only [sat_or,P,N,sat_lit,edge_val h hn.1,edge_val h hn.2,six_val]
+    have := h.six i a b hab hn.1 hn.2
+    grind
+  · simp [hn] at hx
+
+theorem seven_ok {m : Data} (h : Rules m) (i : I) {x : Nat} (hx : x ∈ sevenClauses i) :
+    Sat (V m) x := by
+  obtain ⟨a,_,hx⟩ := List.mem_flatMap.mp hx
+  by_cases hn : i ≠ a
+  · simp [hn] at hx
+    subst x
+    simp only [sat_or,P,N,sat_lit,edge_val h hn,seven_val]
+    have := h.seven i a hn
+    grind
+  · simp [hn] at hx
+
+theorem input_ok {m : Data} (h : Rules m) {x : Nat} (hx : x ∈ input) : Sat (V m) x := by
+  simp only [input,List.mem_append,List.mem_singleton] at hx
+  rcases hx with (((((ht | hq) | hm) | hf) | he) | hl) | hl
+  · obtain ⟨⟨a,b,c⟩,habc,hs⟩ := List.mem_flatMap.mp ht
+    obtain ⟨s,_,hx⟩ := List.mem_flatMap.mp hs
+    exact tri_ok h (triple_lt habc).1 (triple_lt habc).2 s x hx
+  · obtain ⟨⟨a,b,c,d⟩,habcd,hs⟩ := List.mem_flatMap.mp hq
+    obtain ⟨s,_,ht⟩ := List.mem_flatMap.mp hs
+    obtain ⟨t,_,hx⟩ := List.mem_flatMap.mp ht
+    obtain ⟨hab,hbc,hcd⟩ := quad_lt habcd
+    exact quad_ok h hab hbc hcd s t x hx
+  · obtain ⟨i,_,hx⟩ := List.mem_flatMap.mp hm
+    exact min_ok h i hx
+  · subst x
+    exact (sat_lit m _ true).mpr ((up_val m (show (0:I) < 1 by decide)).trans h.first)
+  · obtain ⟨i,_,hx⟩ := List.mem_flatMap.mp he
+    simp only [List.mem_append] at hx
+
+    rcases hx with h₆ | h₇
+    · exact six_ok h i h₆
+    · unfold rest at h₇
+      split at h₇
+      · exact seven_ok h i h₇
+      · simp at h₇
+  · obtain ⟨i,hi,rfl⟩ := List.mem_map.mp hl
+    exact extra_ok h i hi
+  · subst x
+    exact left_ok h
+end Eight
+
+namespace Eight
+def base0 := seed input
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b0_0 : List Nat := [121047780712803606831933583841604871175959307810389083725654691171,93251588666600748352426051911012,121047479387329783188252807178915815232979804360768085707995516261,28860435439048493551968335479084322748879083417135025782116,114849600771430,14099848952306004678976426983819392306604751485440914791,1236405381502308,5300792166506831205,1640512390043223493439220599337153519308791144,4361205982737315020858297368897168829445816053188071440552886111282578827656607081,163268403582221677802477270225382821224,71630655512367735852622053078167705861201162244205628629217515082184435043,1042966506378602,5300792192276634987,6048420881346276537783535715042307889816851083660322970666562965578085140844688786718832163778452165744031246582149911650070116089431951564021676128255735671275363179029035063284236038254568440640736577219849580,5300778963774217571,247905854899528577855040283990209972752495591536485434960470467450217,30833734017631310961439454224209023999966301797984322029449636808282264337250534205134409864270680684073983793999472433707348476377877360099983903285142887,106432564585,11631088782796734787184692531085891524595688879101605229,2130715501183757350584259206798768958274549504522238948498684748029866498108775,537089008473454,582708392295499402441344104679127546636379815964015,239738678467546456301482908272885902168585661244535022887123607000715691421846445433805363886403231412911050816351526006248880811376,3856040678558202698831770991,76106120792028051905441214402228356287831473895407551375366042374880835441802022528179790447820509792717796696022031908400080241,10855967465715684353391,190980696834928549211876121868518768,3244003980663070066,387458755204467,23758271582510058829109694639641649435093780453901537388657241066984666736203955419824639990073838561558658884693894698356,59139235196525813506858409165480849802834618483778018867709297,5174885227820631575784387468501963110753249736768140526683398548779595712892548461,659046813847623153147876726828901445502191078887575139635487244958263297365647712197161991523256775535985,106451438951,782006545681836756203372192999526364693094740819994721609309022789321083761127092407231924735072330116469,45533227762181394913071478125,6880946978167205268255220843291786724010961809206646,37111442553179310537581695650579676115282665601635709113058177062051191,40024508268471286230398166484622954409093825483259464635491300069999875386316788612966310331346351739226318371851886057902081669191588996146780539093977108404402770657710029614802853279096,3672833235344998047053692499550926637239303169399,63124002373711383171274942048965332337146207516617701791527680111791172980724741340470029864811017738499777045954344271797681495758011374354182057447728442741,264761255652067149280811174535743489282967712129953120850128389232028504419060984699523586733283041941528793916961771355527057275163021959453627874762291738278722932,171430453384210841881670206037181813,189233377891477206866734736751760236831017096702108359281022755444082,555022829644761823465023755929640182309050440893614947525885696215129452,45533114370585928766962808180,391126486808748189967114184308725665145,43729681174510089690048787775583116507052778457933715050725864410381525219268355141605502235855820693914317635768300388692644058385874035082887028986633706181165045926249343332920428967290,1882831939138536830152059,7348830839739486878611713669040651060518732948343546454525280044837254064857685175339845667701347710813693505615349228544635429017372578029712790908,59107446887297163621669574967113181357518413753508405129020795,444838921059823485521620543995865781810257274,8935052802096841967791931013157662988360798873242565449588635024252469171487431507321,2130282593273363537554877764822740705984676707056087377514311130090168935034234,190979723739330839518855480651826553,646073514670756996475,801025250553395850977483279973492374132093,99650057257552366434394244947708404126832432392937093106288629073827025937556633616764040450957078695373719998700705902763779454,676050961584102783,10858091770521947222923687771520,243750518647142522989426239731541574036588137317258112958804265293238168907006664332953539029914994184208441152899454215643866934657,59139676178887274041786660838306403660132894746233668569171322,3590271634722473089962933813350543114410440231056650806824363330335469443872101224313189905756127539581805241842104959253786598807485325565316481,127076935547767733087098043908037198971679966019417765038747848058,76021561784871114924187757110001935972335672056378902498327312182743277324635082027154442158869051017227343682408998773271373182,296870359790982815903297082503161287725148748170937106072562375366010,200492063645633362533290803373032830,4361319903203826368611048017131884188738497926223686476660177209053125300339127680,10855940430587813176698,145084124545,7351338099439934538523634708367637758080938320412743119819908096822311998068665309238873225529201223526561669990665126350507951637565002336170497404,3675687730730409966815474009871541145242444522882,14091820344525698925360596975649423015129231387792012675,1753059731341121458763894631109531322315980296371945035120824158322168857202327682716263923130639767957399942571201027832086805625174763324802,10705045116574985049418115727909344133488623336191657155211445894650110848220646129027,74204581228,16762445677178692579513119873530607054429622443387155840,87095774595,2567442546634352335958313201751999032010960037244,382823815976320,615895184446852,4270105636199471053999860633893283617610047314843063078752279129306338954314372775600945580416371121144886476620898573317688107440856354856717701,106401107334,7755479672447958831326594187831752224100452060392839,138927551871333898302916458220040653807050120,3289569724181307940785512175593494448834194225363797175933088979594638909116601325883780269192382815650408627593,13978486827236491382548042509304585020880947601262629458247181120254126522627454559372680,2903918580656554968421397889520139394531648903627899452558532031867183943790907061406224384113060885919306939785,24934242998571782691768390149645290885,794584981760891161191897012900813141081233050632550695041384581766786360714,16886660165688789507162057509991241484492145255425537413,184925816826578611317845493819228203855666570,805744149386658588041,259666877243839058564506921045357121413078408,387226227896317639245578756770700301031412803022199893997094908167495036,793039314731658405306596573077082127609112410628547873497898739171783124363,1350513690965907334654990370033739135644719617788652734785804390113203055778706786472868638806592934524286332,3998043556391389224177260594432263304354493130123,48647115173307465062363529502628703228654893700562509305263245916455270741308357011771830391786739958693541258506141900021132,21764701862744335131487990464234427986889666456891795956112833456652762312967208859387260,1017892717069433550955570686410596784747114434462393794597814225005373691147239773307998035281701587680970546422972223892291838849857961356,93509913980,6325329952961994125,23052394033356553561773450976125062039203751531983596787127061902,310463434127,6370442940832030096,682924472434295842193,1386948844755614886209840356784665960804372091868926355714006471045722168702317929889228573453533038903883150,5817285088018301325803116067463004754838015545473415395278308564604732964287982471369995085446883734611953389733266,222971824973203425549860701964663924064968694047375409562019867730096371342788584733421442791841162316528195503033216384095156776339,34872712944045869297101190546,1237180064364584673710850805959718555710876575276228729170857783827343910286,218510133826963,13292461125312947887287692,7121675166205629497196164500,112897035669,6817842044728060279962197853376466486009679317738000058642274575518137670957782842774,112846704023,58581158205917579909708000904559140601472296241761826030178351151635832894377141118375713363352,672531484054,386511484410211548038015895189207493668113168359423212145524950270408579256087545010232449788739642772,502892893574542,14072463439357919070658994997830387891362436714690238324077285555077040235763157301095552084459326860169228542164929930,2109285681758742783385]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b0_125 : List Nat := [1359142472652186,10727848731856602594259439276092240239384039350404771299249300407379956623287832853915,26228000378923610990456202,2815718626467268535700,11475263215919175352459678657780299655581099420901794292141084248353937369454694621067166051267073637173065920405043259797129031614459185957681571126680,60634709431004992230021800087622828575838867349183204564698507,14803618399831352409599346,145820577004099949074773271285089682,353383549506951,3110955969418652,28596108469836290767778448804487401261101188756516745106318248237290376585994420473432690077,22035782571419960035331489165649324099926500686172964027794,3371543451910390337306506804784578084085140889328224851680662757779547431803960918487726123631208214915506568562,608406051352916113002287625953948786801493392798579422777352378377608594,6407221573006663026,9544668520379821468680763762673404690590398204267240611396323179601212926329946426685957998629810117368622649963890030240561286485994621524982905619284618440634794794960256780313998,793922737419713658201586194920196050854268565959589254156622538877282854299,155347586461,22035782571419961409484010702202992104560766405260614335896,189285930972027850518323558713464200916887390423622398777880549037445,1036900905444909015041069549038274249365612560472619330653544564375857034682051458277415631617162375734392330955088944090104864718789885323,4026092127997091166226617483534317344839023224197,1513634663819,18352840766425635286173253406313018160242982996776970632211933992338,391128590250462515323627713511388892571,3756041711325482277133104526,1040403772443194087229147193947827159286725418037811096282044958582121211294,23464461843817222810124369418541514410955346308992767004037146170657344294399273343194251342666631864315837848377497344568717555142184518087268248453815186139577420421724443382169316747,8825026709542533915570585793911099020432947078127019976084416433205519340818219022362500845462761086929918750367950506785360856551764669778779788702,92424770998593410576844644629607714887871105900418990463320100242,3359768999063229368063913895349652882530296685983,5629809229319244363083168,155735431052855590153714795853450685880254254754890955501985656513865752230541465496458424502732937723848506716837682001817376468385,34658338190562863472118013504711661951338168218751582895519,9513938421503244117409,2608132741774773713382814,15058730856960308629623938164172201126630914336598168012500699652426955288335560282336385366746270308277614743198855408342885369605860086860568089157026,5258124475893620515439083044138123106746581201743262,45533227762771981824610022818,659438050451110797810922194831561612155352393672387182836583649623963275153862292750408265113212633017746,986633738244857207,121119073434352638713670029988372964410739848968259704388587130251,147568295155063,855999529541800522466607351203276517139718689081926978807678618247155350416521307711159228955283920116974629384737038176706671529848552837,204073388887340667768827102271304501364439778796150912751783769873126855862194884099526980518815295922108575639630144535713172499831,2513535608159007364099467,22232972251997889860480408,71340218965452373573142432464258,16989906045959574504615327,19522361628674924570750338,2130759259805275964315402799381954399902088801872202504746332723881017446804899,542554158641398400984325587649543228304938696933839214937615045948917207456814855630437186324506383539263386885416530727820297766382559535096178651503326344873947268511,1136686755112490139967573970641958798456764248134378994320617900752172524963,1350529127487898850377293148292733358784368070331220508981577568484716764576071332851131603858058399157122442,46195543459,13309628067621000717727,1223941870033733428599,204040620495268664498702637563953971098255156915361436717608749974666815187523517297051581303023834961957480869317833781780105211300,659290256214735263015115814229756573923964112089166867128936155206981721202396987450987253219812984286629,30838711406180852884301022041865656617140064707648901949984845753887048201450827779220343398056981339369770210801909814555639861696646898562530589898532262,76751487354600716267609481493681270387485170747289302191806043859831369604044607055635990238631,15055527952096032502233254326861721116576423983860602582758478142418364850564376463673678427553030625755897879743746533062590048397451232870141232504230,15058782375761428642644821479819451839207627990982453375073530571628781610148453678923179961376941555928685822379854063319217507341381649680153204317607,461400557035327520646406294661505240486,29606791714357410223121817310756231108639106870893863271799,151808642469,1350529127486209993876208643904669897008500057277710396317391202445387200831385288485265933788018584526583204,45533227762451797471773341047,190979726444188061219195478113011111,6048328280343373150286242580220301729114863514815036785002268244392886126049340525337481039314970731925145813788215023644169492602184368172825074633319922245883403302765653637499468460318321303143945626686451082,120021422435648578092120290951268302572859123808251973320014188341881494494838331024830325226366844017171770971063054462821672338,159823452181893,3590332194457811796263739835977462921963644949245710020428951520252994156194219153352027697595167903581138744546438591501159705849547345955999144,311614095496617,321991326006361873548320255913714444150322715094234779469041956100395836403418001444302287993041905066,167912426261810477324515790199971791933539429704946804949159407044577049830289235508333610083111424819667442238381438093635076761000379730755981952031095898646385499407364965462197075741721609640,6325332313046523282,264920390403709922741847825492896623697113320059424003319032582611888701980222283418517195232174990067934950646199440116652135326839465502090565575763095055346793866,204040620494910970673757982505486182729708801204096418751294710036044024891087541050871060624399413051736022780000984530932177382774,5663260750563936890443687936243534190169891570392196636582410294038387146617651503741302365466992649307550777410980,6264820015212010870,3330004461197169385541561324296038749776258497827190219580259608638235171359864202,63147494168601607720763094869265003457363702807689189108928104802413151740475804396275313554737370460909267085519370962363762231708091983479553794850592222628,3590340785142855842197706628138636357124651601700017354230255875244778010695389692248488709950440326999457216910471567680579341035359318212431242,10963241659555420808774576280727239728010798621504544775370856038374553561628554608040,7352338483698178728933613198864804980471052714087249911896522439602363066521056363832517899477761475444738931179308076148055304345323646494471968138,1350444401140565638960047193541451947878110932371868555169321165381509479084390544097444559612210389120513448,199764741540,36227417655122136657657083306,4047733633289697950467254470811938888944206243230,129346841334111658748323373590665184498568067703275193199435058258797237292473934887802072903732017416912383970543480742756677441311493558009417368872504113329576,45533794722887489116640392568,55103196542,5300765897750224299,6980689817715612342885443811427756,8936978031858178307442850271455755803645420460099923376318502032584172061385660349869,203193006572445096,55361351078484712568171017646,78868029301696242487151984247229754243699416049297556580182276554854863881708821291308728159126708083107424189184610340783596975,507718562588592100987453812120197515805945443944994558285599415910047150,19543472743859437884854287255693426707105510755763909807765536027883256065526187024392216908616314454284445845287729550078852902918290801320014225923538799962971154662360013659517857200,1039807616181446442342682709367103388812631587434413702634557313713694090673,11594076182503546797306468828077092685071925842756903155682092687140822379647495407078797427899740319841543191386459570,48657536604818097724301876166047807181241030750380963649479225537098700046334758188980900743223421221437033900099931655970225,566221082034,310604898985956499478705635724616027565,66619063569002665559529421250964821819160908947341604116530608,9769934211067432802662852906436270316221214008841366028617506342037003299614193401267,8937122601974328206639740732845943943202078043201848836807165723341606647550663769520,1565548613043,310604892486141946880741840566750825902,2129495078742487250025135628450717570436225158902348701616294078120415584628147,248125590958,19522365510982322188987824,115412472212127088507179871255985,484206910403489488194051050404529589676,19522361822534228446293406,482537135967020289267467542213270457773,3205521012168108,3196739948385716,479912700910091380149,1752698503697325605437427605588835313448139475737516736298591206103218278644983494523631623236019748792949501312247915936891347671513289016758,554448602333709346231,5663342414880789023275042786545785887243655762821048199545885450278762142985913115499238170176907902740664117429688,7351450953450392914617137329724038341451707200090291114678613127202805584378041466742696140487155439161634227413730884823800563955625497440883398070]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b0_250 : List Nat := [19522356060617333125164472,13503356431817433949619,992997791676833646947946911565208514745775,990277752876172821890093351577344969037241,37462978707774942940143814464884609902376581372403107025211417396048168408958944824079207866,1551236074939,886979692074428,28571508958753291150899990476899773,633800684405972805054,321801192654660550420596536721178414048592632112129902245561426963164007682485762175302118285463053759,3040627669341632,11600862831169450812749247152104054485432068004464009626507553385945743608637438653123114435453241706860234322278944189,45533341155047605957417776575,3361791356328959658040636264174535043935840527809,5056919179715399741768480194,8562212433678337108887524569551860818793565583756067988342211,2044764261113867395461627889340960515047316840,19547773923724375407990762851489848828292919071246741737269615701819037720730833189029978640079688401060963748609773547338838163855608767058026269472873131751486564739443189752566754756,40033840995787520835565082319851210400343898257913327077928172957325389252056746371133397896122240571102138317427700860573570198896540275006395408792341419515447234369013463191553830925765,11598525265675856317474181321022036815836674674767392972396330761294693899914328097446076420710286650337220082596908484,2197981703711116931437007139924130559166500457633398103883649076864185429173430573653043753681509582730631584857973358164312079382291360073157,2730321574892998,7520637981540577257158048535316398622244409453866439,101936028931904282851692339805640,4226446229550572661546137826304351387760579864009,37476856382709073757524867922864121159481289870657141838889152556528646414519547237693443530,6296133925932113353,1025745202118069697226297854752755646103490684359,4363839201860736063908637144579713952040458967771410480504950046683155935697876421,5348448920041510199812612565333668898555661968935540702518852918518616888132496429831862917062087,1640529211037821910996817166099795288369683914,1073861428456400628913553980477533062516539656615367203723429995957582503908663752637483268750588407889293399187962982635774424227792371133,38690649080668658422661108753536189901336898069930533505619897293522222603568477289861551369636662031071495497053837819190727,3590293361752026547815620452746259479648011485253036445694267536867577627418964063118662419620103708279860921469925491885524387227001014448115140,154645564871,418604692587204429602748709210663439805,4049385461327243297740109724137517271811818546629,161091161533,4767747764576170832169752306921813170388508760807982596055829478228847388739024310,746333179953028549,228444410160482834741168978451286681109540831260107,22245952779058492118937029,27630019179092951453674956,1263794654667,1263795178957,1263795703246,1263797800399,1263798324688,1263798848977,1263800946130,1263801470419,1263801994708,1263804091861,1263804616150,1263805140439,1263807237592,1263807761881,1263808286170,1263810383323,1263810907612,1263811431901,34769726006759254586591524352754803538593818689977510821342,180427951583,1252711401881054866908179748620312781571013644619941774097187356128788915680,565391762221429206148351504850879010938081794436134369,24133642089132757210901986,448095325667,93194064575272229543843097692723381716867044068059884495806756676006604809614977535515903876082249446134971876,78447530829663903863762737195045751176829142921589120216551014581399949353124197751950682736330488095378373881150777609455281836833636190718159084448251997667,15069079206132991621393881461910713342511661982262785508,850440759694412688778969976363322498373090,4213860914953917274009027,3283589180429797,123768380365283796933114252021991305779726153708653670306559862701350936454895607362842204971272419466389856175678897269071488486,3595602948080527087624836541275511041449491719650,28215754368248893921045988,13975043239744706703842502264188636859295427759647413397980939086566729252411273559656693499665557701855424449101762019,195272073145392560485297731943021194289840736329785704869872944213006087152552054614132154110107111,74157079379923154424777101297326007578923141512785816264934883,329253681145322956,124935036135889244417566027541652812808240699163332137672747951589654774999397076180831445016621734363099667765812405020540347878,311037334671532127616084677494967656872591382154971979983278494488040,6812098158745099751,6688893096885372954333481807660520,14492364012043562932125572049245854802720776423076296163,390755508033001,265204885395877220821769358113899194276225777133424586347932966491626,40091129316019899443242415183072488247644827896904185087048387770053238546706623164461403619,433103834602,61011034009455241013966674107546600938392549857757035067105211137047392285336115820982453418512094622285503413765473302552043,7035417886827633198183550885329252008774571863284446269299729581168650435566770971421984594777600234217624406918636,98862117968014677097386522142531808025715730308677684718191661628593980530716446039917598397931,160660543139151671336163602329089722372095518875437730696358217469923512432930127823090306807423079071261841768847164943226874764919106937524500197438423211013601,23490110725917397743404086421879549156167436371162997292568442855557422384581508768253419,930158743009,167940984300,696373022812071779654052610076263499281878157024903649518441429111888009198253042560861137104569685652269742829477828458234622137619852180149361500714338689528025417192,2328001755776496039221597714156328229451861077214116531184772809027918699736555,6389312727840464360,765994732986,1755613004422701379467109158431703321163095527,396590180734438,36536959030957826099267515874,414336824304752775786164537911501305260346855013594969387513580194397506035898333261056406454571427303,1737854599528721786491013066020360345824445179878892584188807695282060116631232273493621572273525820474586600,62618136507787162202972442614833567887463783403295474444556865193290055056833260665326518244700019034765260130765256315706850,4767747595830264730605162516070982478731066159146124751504131549609791443178141160,836726427106,33440855434160013686818747879,247863866472204915565412645476353076949809993378179791754091869115811600123147777869333702645326079467,190570449989769298886639223622529304027487725,45041908127816508235922565421364659757777515986527400683834504931541940159387667171813936622,14056892420208323287417701308848095735127675307974743066488638959,1693420992999434788091770458326282202551901587447435732497724751305696769696286689414888788589484088830785006,45041908127816508235922565420964507194974719463705533674035357423487142505797416365898911213,47448249227604025663266340772721370309282138260037070256223096924669453307825614710218214896,15583738106999528246718926088617437002640143002477032941,172565786771943047396545539908060654,176836054511,84175529694548356330664624143752,211199033895277280853197632418366958,65358130094599436739436668409728334404422440628959332932814302,127975584104280523426883905961056958753513033380912358799265108494307210466630899145699528139282145065766436627169053858748507528,4870759745077124574,611123109311117922056932455010612047964148808867215920975815055582993904]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b0_375 : List Nat := [1814185887054022820212709308074310467693600235,320304912572687462899242244395548759482925457372252438123801535354349,14898318171319521073887393303714951541480800015424034023610880281335737141559693907368686337388165277599621718876425707,3327450910561773,5533706037901450738200194022029807371355083215652960370160,2177218302836738902422342119922269766148763272432129003902284091488808591953346551407251046001378397334385992452754890690015227076341192017288,22037982165471949755613162559373439215096891518649352802443725036375064242648055307355632,1343415446111981728611603591293715269055712680892478549422558715291449730539,37097137500123216400270672607812995624509571451662107645238672218719741903075155797987804560597987128591809781875677725177100722490622214513629006593091048,418241391808095785974705878034543562219,6875940911003693087628211696,1915358640591288576435589770935121126392808004660145361468264953420648272814713882383845193839557865609913584404473642547180875413368800888291,13953180101928251895707212468335796012571999642826705557117955074463458228307941497237980290472546561475029649738239470,97259366937798662714123248221667,313212300406898559469061136874152645320506760231671110013673261274603,61011031700166505870857971599824863864013949486181073845716313997991302735830239284956677699241436359615337977576991721332200,640043116284209574489761959953286301767147,3466607180703358611335953180832562542386419724708877043851550569927935874354593053212629061144182864102487555566,116995626709796441740315751628267,112402769347325316289545876553198,51978200385398876030766749125471022995624924341993057949915027250602277498495857571298357308010130326376403458755710503951752,17679879220999527872033660484256081490469649444895225326,4419670646866450258940722294935693054807688202003176545106842678610315539575695679320183278391474805106136816450529203592,29246926983661011111936904041296252338943925939320221548639248255366640333349332215869619103653355,18140735177486902378810129418720907245114427379932163231420051873558154203357366188344447469623756560333973002225416627293227615777070960086497028562312,536874477496013047796168840227347509293020862765272257438433294056103529280192850300797678011924803247301357061605630386353302386849259,1653645330490669687636683451023427800363005962168595848,54006646941208054277735986614,12882411800456793695727,4620405932729878638706167841874258112661262601530602184769611250874976082704035193671922268956868446935421594016974972574365244951532133422288369,2198226861892478395446565358412776597158037302711756935304583732373497070259742053644089756287378892302309070118417652118288933396409883379183,1273922830796784150001,38431828442974212293606843199997614117459432831111958812372112020863326816199219443874712968,30638764662953579987913018982803089158110642964940064160254777798869360460264567953499790374223231120051702764349490796017,2620046603837154844487048,246429432335239054333416301581059567,6715020354038799857,1366091316138921174507,424501317106,4256149822717967121925308123427929665368939324915,48338896696833549923781247700559368663487650964140515998663597439533913410305136280139255284,18328062694716377200843876037475489390995925917096673964573991113493422607776792515556130609001719283,1175373053901555008127409181163431711175631595605143119445969580374656410797535035180529,7431262162443418188211303923,14970244462471065804627208786349520124458405102316846081312211268637729988348432750415527510922160330185415544765746677,97259342656156276738093331529203,850386863872501857103816860433040971580295308601432095672448538737918942184159699078487628224026968124913,871102942707,862508813813,462014506341876,91673120017392399706006109205138341580767708093502411501614895956739684432062808735805600937422694350478441974,38628978105157598125447722487,607805140013928105358976494922249311625513777631443891645368126726028896493268680885752,540014760256119247517914366122211253290699960899452350104664059703104837227350972585379151016697081933861531706348812200305860902729206,10492911384069874823613542629133783439429978934975756030998574029193626978742857940472,7309065511443717351945782987118801053261905197335232773503708761339215923132495374288855564841824058901878247327225,2426703884850678,1236550969223526546460261739890241031544403554914053401452647120386435622385,1753885076830722065328157965121735803427318983503294939860249660072125820613939057341789759353410363296118266,3253933244945915,17198688706962681818602131176956,31780323826947271690192933634586943112853869983345716587521850652794365,802812370266404417736247093869896150308350,23593468943233706648073592651699153032135013401613219284808233461658911564245842905318911,6663020740840791543,18330125385786416164872192164855557777364513818307917373020628927576214179514416881518080,1755382830430075969457477201113545843981484132524656762569037459376491010887121696008920744338176297284466177,99782203255121818234352298363209484939887611556347295500844557171564576620528408708798590014975,659738211789511432233605487905083897402829196020004457564371881504054786,13715496857799922558463,62784394671771269683553304823655537333888200632566600346163671644287013593929005457149692300781662157707391753915506491465217,34230646913414173272003705853338985961313825525511090634242,58616724248247956398989499599242626994489389746028489908431703817238664182963577127749532260020043337484695479098539514076598,143573743115683067315319720451303794162021833024655782196816154105,956836119307473700505367739390661887510982339190978543098,29610934088876733566919798704247987483380238722253099924985,18140735177487847319325498267758115755692224823671305642343966296137448096919423623405361786917946307497200817669650582110283845090677709230544612056579,1099504231906652492032406075658269589603740126576948116129028412975735494473062639550321231214342895801291377341538736728936697185945337337,148303777283,1495375810042,551262621040,18882691892539907231255002833349702428550476182609121222319817191743602129917362718365374741385260035966902281623887196408403092425564688147767253097910,3591998106794098003509571843165093693654063687914819013193696754104516431121158219295794881618523262228288830970,116999935913099688566039616437686,54662561747854093948311279173958506681567618869159083670799866,5471859132947360770180737091159353145913716033911272855670473358711300886049109440,1073356764350460595669004445780527821711466097859639185182047988440529035371858781039728765643325768937796075571857294977394163705236766202,6697209123614236096,594965588563467702,235891854845,319135188225128736965490595213548751728569270025502524907436385181002114125281233076268727222174600281110190225320938551779407455818481807442404121037968957278617089,2566823062835264636490271587043940904504489771389448043713341331328421459963318,6617986943590342080,8857021285371543511576757563189468986126144218681999893330659001918099824329762311505911519719599019287311586533247096767369358459218555078800659951,1034088025183282413009564116410014140749238,2065925552725302723,65154321921,1441194247415612843514,4022117024236794668611024112617809032423052118942706681266081273,3449545411186044657401597803038016977103813633534,245856420642311399142093936030117752775099146686054746618270176031769874616990643240753147459797803795471988580149362789462314135016,1034088025183282413009564116500171259926014,30653241267624245494937159658774384716313558028035322989813393393399975422147709463019873299605049680180461555743246587318,1742434875505027752943578887928563964266673425373229120858530050339055798704459624147261485127403604766946818,420701797956328435200814816401899522694266064742924381036630243361172006670132245956249011396928398774]
+def b0 : List Nat := [b0_0,b0_125,b0_250,b0_375].flatten
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def c0_0 : List Nat := [14171034232165315942,62109374654959444394452014436,38427128838040933,61184546384508353422727599466,38708616716430699,38426025031380323,2943953693520274537833,13811308120992003438,3902822396063270255983,11862072959943914867,13901753022592218927418952864184110300431729,2943954823818228153703,10558833921261188461,197808264871708683655007605,186399468692852,3785651472038297760233052123850105,3739190045798985252219,12963569723873156404940761881981,1065752753209034445899135,3828675130677255880058,3017668330763345608065,2925146097418303520108,2925290775564922731907,2759267725580001361280,193120355624324,2943952280647832518022,65512439076608232389886760329,2925361701765790317948,191673984741836635596017037,749072358799,192882910633508863120395664,232166385986901148752084219147462538641,66422727106078391521650300307,1115423476682837383861220527708728716,2944027162891537759637,2944024619721142123927,999547387882756608247190,49074608464472563058635003289,15179846046338725274,18600259045082577831354986093972,12224332383891174791,192882910633508863120657820,191692948354749804800265586,904915373764313815926173,286753288484717390536262251557859784091,262790858684219264267736540575410713998,3583303362752201930041168076105120,192911152309514785396706721,10270889422494840226,49156474234285451,3810228111008363068824,191678614657198822558616962,823192919459,53953643365215647,49075803056595006514104718758,1046660372810171495105957,191901338641783,3927707554156505815716392733664679,999842534936002873476485,68627864451368225366003897769,13438632850226742769769526812050,255884131298035027813551478,16782730,2943879941574522912164,753392924698031587083690,744077778428294957319544,744059331400405514274174,3533815175657620979115,3295814573378431827368,909379123791389257647538,3128204960401597939118,212362709485462899424447920,212362709486417344236834225,204976909787453102267780510,211153783666805343884103085,204976909788126076398423468,204976909788127605708770740,212320319227412557672041909,54050556600897570082110920119,191673984740603606016740792,212310744935741564467039663,191673984886799547135708601,49378025140841469898559673787,66146043857339675016767165884,4334947143589576759403225076819390,3035897764771759406527,3765288272335250877825550847731137,265246122952376542051060361073804146024,68313390095216070,31545048847887816,65537878390488010461946926537,4763785571169695542700407090469241112383163850,2906482048069781372359,2906554387143090978237,205057208320113939948195269,2736592331,941823437,179802388571598,2753435087,958666192,180906211943889,2770277842,975508947,182010035316180,2787120597,992351702,183113858688471,2803963352,1009194457,184217682060762,2820806107,1026037212,185321505433053,2925217023619171106271,38707512909770213,17160194957365366153473888902628,942991407838551019963852,824727884780801377846761,1009288135136041753331178,843857879252531931268577,1079993928146889816098284,1042197996331165564421562,68293001499336678622047262182,1042161101151969160152546,18452606785824329891595405254119]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def c0_125 : List Nat := [3146217665223121452510,54049385565558926974372500973,72061067032693597797173531487805302275568,880532017698677005386379959862324707,204981650456388309092617608,57769297461665810057067976171,1004565768370597569381874,1046920433464258574173683,1046901986719085352994293,2592599079039295241716,66926196874172735668586802298359127113208,49444544400731638,3563259861054725914562635756365297,190460318036654890228272635,232176994479094799319974404728591054332,190465040403419234850196983,880714004473632237363604672087092736,9765000463242900991,3294369491868987899395,843765645526665707668848,205000558657861595517111805,190465058850164408071376320,155620137248239,3609332664735258328515,55282470900262296920579200513,55282470919214291733916636666,912091288585633958243663332730564089,49413710996844034,10197418543411115446]
+def c0 : List Nat := [c0_0,c0_125].flatten
+def next0 := c0.map unpack
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem block0 : check (run base0 b0) next0 = true := by decide +kernel
+def base1 := load base0 next0
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b1_0 : List Nat := [13074179580739492783584,3613800927181660530856783134442716215448649654318015468172030941479842928658656144690806225175471145191592230338,117214099372555475868245442012446358196707509668013018945654138377194218934,102667578802558723760515741659258780800106386456106547830412218691583211144422590493119964745304967310371054188130075800540332781417649386007495471651656871727656395584786750784743028404895230,1302821717894575457085960649841756863849358926763141351493452350665130550760,7308301568070182629692724026035285554291851249154627180316398676917764941979222210853135715905930532556375945971198,157808124135933700089004004556296445257684095700402978697494695400,419525953139635457992741897655607324748216427286798942693106715088911806627995448350740238341847442882,235946905064,128569000854182205307535974286204834931835095631231099188810130031287433735503069782598312093884639572925543503882824320110110193,157821986533999128284865568004237228817254931310456741313310658024,13647985231650827019761,4149698961725639958212067,13975319498194953536551098872415283001573784538220785973593116406361958849795980034090849344254946272182926875390709250,48728033217959562766226830848,3331975817248908514745373373101518030291269275623287043131940198168984677463666978930114318732199728613974146483,328308838506857994827276730114452936025167584462137104695478121001266025978708206910456310064585993536264171918586761163738521359348417231699649417095793011727629826,148199968232,17475570350082349332472011232662673488864736491726730690,993371165241248339297755936961604682274302,399035686555906693559715680005102571778095422881607917324947097954600127729161037009519883970370659823,448893320175820286,330714898240964,95137507466085304880993079320616145058903204426164749190768654729745078990293256118423099332078,186365116945924,1775002407058314261205300210292226755148144133,307075087138396213195116851595904218244112057438668282517341057850598784753259846121232236693785238138214481414,585852166569729541,17474073118167230333833183493255968638864963573164045831,420693794265628412908615109807313067754526819304993342962249515494813175583368733752607195327319565829,35786903178278092308116538377363078063479265262157411941895,49734785083709378768288101893,4166857482781547478970570397088036340284477433282,3296774733174274,22506046487777848821958135447045638,35737665929394698628791866774675979417863978875993396163499596479372992438170844945826250088134534639,2673111724844336838095502097697086325726703543746,1694748755168961352978987853294313625847813542457284156096803708113625192902151,254836397365718486528362958818270384428162406729357339461081203600373854377921920983947742592699000328,1502421192201,14963540557055946560000886244541678767388147336001869365198441973210717195716007996540417822181213761748587745313885706,2034514573393344205779136538380546922933411336,115648764130523466667746366864907,8533373382970890618535527459486442679185353893506572,1330368331339617805835,3094090405647880,500264848022687983117,1045928278701907470,368627420687,1366440533613950115025587798749248156827358054391086427197419269389368731152,670341684076308080145,3283529050887698,3632622023710068997934128364260338848084894207459286294948982102885305947350412460041748887105697014265546341907,2632378766112896591376,7005754766504322305180321696455552843510612171396447482648877019278566932254672976248622612,6893767278721841721365025883961265811920320238848524419485013390661931149334803955216,7306416287624973897293535773980735283038074653785314750933179163074516179204971096820976240820764015968791227860500,719861834076443625776172589592550483942697163978236323032344907610296419150635665689139626920118269832720,236848688939700794570928222665459219,611017396464448448010,5365855469754637796607276565,2588296923265843681308182,8520527696254738642564797781095058521447898526217901759366485194768318965442579115395240744471,2693102745538697650024068232147310874216269112854,2173989193582355706136576243814440589969612308,78326215376999869440854748284330937474594454198931016073119214,553501199109319374874121612297415458955139753063022937820208607591872909377879000486845293158947631893546097071035322759186477923513876,6617980446329806318,28620866313135851745039633395869281126351927498552419566402504609073009951872138975662023068800946215649073111003104876015,2640951151586389330833250164542980085197817865582210443524367288727209583881752,197240842466602871464270087413063860252225378664772185295365979805167,21989003563489905300772757399986849037060092300935667099987207573544729062284059410949987969326538,680653131987470811659309561761261169242311503671630354496315091213746774702800610913811810563669203834869448560311961930395979583802916335,2072628620858945242836519054821925819652791754,227013177826849268206483615044355591,231087213464745807946949228633277972,4632908768785886442973280006791069266530769924995727781320905777061667583818278784381773597660658112405069036938321572405371218375744199224020503,251994391468987947277166909660349972,2073634491229277950165161118710091037417168232,117861587231314388655157670329876,5255958568526505238056843170750438365218781346287189998671091606325278760959522329,3770261147966755561988652457949018484838835869978065295148564,3143889903949160,1094776472843853338,3503114053291439004036348129355753916226365103961577984394651,6713642953182027290,3098075721067175622993786272,58335727034343460243235953265714455536734470926661930851815466649135392142,261067115936,49443764017225583647999812631932230014988377104382828242044315,2749542207580323553408205578847290891709521608864347661238004433082087384329748,9113181570580990792840490707420094291306773846227063129877829030778747819197177631874993963650186034946443085293049369754414313535126846307815740814,1662969187860,386126597443363513745719620375102975960440342,18662123032437142656679807606912759667812816136187514156134976081098178827187912040144051041273388946198280202154128586876304852519931073748832394763788,10716007640892544946650764978177558,1134373322187118612872214045107946633720206411669328636731953887044022244095720087082056999112652887832724614189196522605002049584572743149,38121236514106213660445231392222267155303626038768106503692,4267581653677298761851226169218277228924961165903912271367,3276923389613514,87782067695,2749063205018451035432440621924554901692185499648236918755607872501729326349229384216489852343548597624666274905242804783371760394122985090996946146163629097884160075024143879,19956106527738044378000671021647416147412458496743027045522115688277231145454996430913210624310039364142675980329732113089612030881786307794440468651503,299668254032342932268089047820172903558325404503983751169782982940167,1398831133869039895993482657755051523082859079151,5775668736775742422590575118813985656220352789834329997320321385133817898871168804346833603551571037388019256296811533079033592949773648530832575294537193949834110932657151516185,299668256124677487356814290383702693624951659290554105179473660384751,60126719845074187510784996889,8882703020919213744063069732570775739773020820079324769889913334894818776555259147056026200479898031472476874541451044375910131273906745516453090823,479209207400192399828563956020495273495,6176115824732816650183080693939914193942869332174991069679665401607765384007427828267706842326515589726304659272915521141283635585964535917734807161822791648903731977320019369499,1668851699223,15373625254060913352989589292990408682805237091788704595572081785924682619037438006587635696548641732788970426894192135,10935604522168681952811365187099,14014900703282157096462117911824681240954913344542562024642175899699776466269441914006261752768424853428235199227956717,197064827611367921557254016284582606001812825607,8270353809845732233436223489187119746459751854140911,422841037624860,124982100114866983599940167402747883939003767278989617680780805024227060657693,1791884476562748223841177111102559935992454639,941254107375925835255279522175250653533703,796634456424374135609032018181492891646691743256784047605647744637503020569664042066547996855762488978974,2566775376633702778411322901402679171611903710629125340474336973801765099580935,637166685726,54087855194120567817557020064839912943]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b1_125 : List Nat := [23115547813368235420629490437901536797,5271818465957003224998672298489505691359498923416716365651307146203389103947429407,9578681651384485309108314812082638548506059755446698759491718685,128105382808643854229676059787941389843772351144167165899134504431,15392170450094435010878893393876157607447902192037033501,1631548789721690753444453213329663439127903417581237473727469641135097292729366523079672725051297938011649543,2167020908439103109733749390578816432215711261,796654865415552459838714116041203859008228758105720097125370079871281464761788407648414030010964183150111,2323064843820765634617685511,11569293905374378650944740970747523418602736693775474912337942630670314365771039383643100902479331329978902341373444896706340384,1340826718554947875091763502345011303883107136029130328475405393547387512353,267512712736,19951571972491395152903511279535148575,4771449472615932459401885013861036053681493163632370921124447663901871613179745057556137464849940299325630073865762,207817218241242572512371920747003416587708371023183463965865294559608663486306961171822381506813471,86274983710615291283841885376685048258111736373113056027420275936576244332069160868196055045657,1134419686262318959701535,65608010889577036350789601738787080347407428901868877156667528690691253795,655449605902093387335514003011646525625889683264423053089697244489770568282460075245341939524232257780595084349424209886251036307445958125398720914845422639632122218020,3450022310054161820860652316210826319937392895523,100005842463,23587026363007106477637680588118418908020660821347423892104332708938492706064149888681497,100979969571,4485499600847390541174821371549999120100322469412,15392170450094529362135754109169174447810386588945380897,2323196620377797641875364823537707563415326541639469815594315234127417265362947075313007778525062722455131481680989934491635121107994336642594,95155126073986441312673014113223492659846706781565837843002959213202662330141952525202983802401,3290134712161828,28948907981998075823649900140289368175995464503064098536997,105279131174,1379415696469377972412854893143616687219958837913878741308592929713429194279,11850101995781113721431678001111191216696014005952101939978257590528852929157239193125,1716817643866623583783,9744305272674656011321170256993567105345348019688106536489083150629775584164787594210029040569595500219915846098760236945367760493623611295550494241,873510775003269824396720821140807653217016880146737035090985405245779381645753621491280434449470736363045,38482620575360336775701590817821064179229369057872519921131,36072641734853575566222177829,574964820591559638270311012005121271513610287678780827,17474002617690985369191458457226716307065466508205913625,7019936152847665937678918837595186465280102041895130732666102231080601433279365307349908030481376521458037087602157,817228367137322367548095854442440271589908159382938671869931696371707810896492528313481196705122559782425,7506740050239626520161631446967533813203018953180262896879630271716492434953438541335313996326252397133596117763565,2129134400716485109870188365081514512979567210161004497896815182960735245880793224482548384335207397104938450457,46716408605664383417098188294,28615411716068229271720837562927252342994193205437749523415467838522440785563374696410063764272631058557000673914450417038,2326068275527943131967272473,54310992794108699016048900410606827681776879219101707929159202,245851370008888650147754877581727161471795786342324643410352440844160468937858366477948799587905058354997059476817639793536360066600,65138392202619949977894004645009195785302985349652732616338528755729352840908592755691141532036399363667172265787121775222306,5299854361711307380851487044147053204408668742774158,2640950869722372292172842720387215473561633839123913070904378085351535362485741,429095575676619097054108018257553354474248074244549567588619206341149465077678628723016035469197633065,2034622779863000608774167508676609144851029485,2172963940488126792418436699324709417837923655073931065004531309362067028343296688346650450345305336285351493540825060336135362350622539597331,14913429367430957151970274847889608799333044774252344866,14913429367430957319140969236654380770429247477857678888,4839249896442175010,2111926905849847683404344210852148483749980298945580890302800392330057271018663418563489392013366573138546620562221495273668790027486771103211,4166500651792553723773075873620430769633926604328,1807782930833051845379301485770066564719527456162681471092029399986065914489963367782097080212475896358041067,2641090568657599315258279231968377933332450005252266334458817079346058027904508,3010677121895102173162987,252966219968170352191018318055619265368670509307917578098285945048670897350258756169497265520561797109570149294685187845610024807977,559481718103727023429237849819956421292334585425307820761443888323517486602493892584674989033338729170844943597439920819243042499278332,60120638254928288814044034601,155814366251389763544093213726722339248304552114795630543181511785567456861931857836237889116451371015541790216484917110220591819992825498299966585120662097589793,99986968060,230356813306574414885965105145595432,78813044732010699296745559490697497385131288825098405200037396,3270359604270506,80650177971,2566905208400439108994163621219824590274593928048734128003453128203355501407763,26171765698460395766820372,5816256045040873841556993767006606220685879164171050855365793802941023638157047277,117815219222400643387249223286291,6502473514913069168845665816,2696001940763475122592828818163577789363343554816927265009025713684107547422250,3921871160831465210645593812904955866800149140915644447183729744804894025324493284907277045648264599302362754387117178945585201278357406026911275,153553477393247231424463622786319316029090758714748932423121669674,108853791559212076685530704296217740803752644727603509080605542752151723848054855711519126301525420332997524387096207765425694189,34788052543920264754539397891210194797980256392827584413226,209552708479982525379394161005693018938393973433842520709493865666525921248514624477494532198424107,1074032890579013158268194136772878285454303931827492527945874017113165590079957180721847773048551176793028138,4325226719883820252572110016092458629422733211599403296512109560899539779411547050789002701343082119221513690822493691134342701658127354294783531,508762970572609042284306387624517652506847723756637004720487183291030905,23509966510042012399447533,18330123981505189327144246591095050746578700529287970311891893365935768103760637701703208,38489531745237841035256687992869206599303713766199556865401,15548595628472634950512763871830870101778228155601346561914088756957528802185011787055081392622703833417551334279286312,241298879878428827929360147310724473,209514925611,3332033462435416635283798724335839000505841879124898287715283151027500781912443716911559426637532568186496548396,6609827996686622253,31806190710910618630663666545523909392552545007715041740000530688582208988971941417676805207083064163946891449501628831278,4937634222536386946604,38690645907489267861846873550485712938639110754533166581526278129145348016449216627487442196907632717164054769190190834589231,125016219460286106232098433886840135836761149269033132132738739194850026011743356361460009341083184,264236437039,555026689719247995496973972647866085228983074562294521663452616885575214,244899647016,1475598537845008773965191304130561991893954040059639587372631844316225459809030235371337218959618956267681322,878927763392791999433468451320088961762779881466973185743255160354398942105643839943239267566483700510254,29720560244045256165877771093702965764493523246379293331205374329944200709708662288286797354,24452658659294524070954950525473011157213523149537195622362187814749752344126461394121495879420665839843416539170518553995181072149781150004022164267820593,60912641922228814872951542834154586986015714155521036138637259504860416105298126868834975536682,36462068264073005109944754579464424595038608260560988438065,2307149660904496686,6713642651591122480,1108294026638925293,727188337902257055359714652730524181245714824167289598211721314762986455709510228813872820085870825021018616299828793914470433828916726695609313160706363106382724564530,14607711473509704148529,15284516375079037301392505413111273324952811518667290163,53657033385440308458369354327401067519523630945529394818210069547572507922648846735942773964327916861072837915007089551762807377361098127336414889629303818616734305267209072733100425983540,424230463000370126921908024422358863413,59045345886602034479394546806869741107,17955138566637732635754539241363029834958966840186402358,3033129536987793520347929813716139538636619395742249504334249897413801679006477853762392816721855491574487002383731557024156453498376951413577315377390591327345922082434815543,3370440838354486,3693953854809030109575530073608142066806571675569097820711578160550405683075895470104954254136997650475395435074926675061710593271548031566323586365030650222462240885204461919796,2594005362153015,7534470013348944324888125091533333109977897938918405382721629305833130335101944192165900852779980875542888525693856432202131037838529144965375808962,2350113649665089519164036084831056700949045227241324802434770896368824839747192605435393694823305378314405502267886223767599652189866222503468,50223333278024985575507235506188789293297431138967115166751034964497028011478611724427901995582352425550966528231137011469169712543271296762950594158014328258,289971637804,8693487666134240658435725975126514372011165062032951]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b1_250 : List Nat := [6700125479908154930,118345291675391778868868022812202,31667349951315347040740335892179618086691840474981095643479626064883338353568544570702968465173642374686359055825639642679,74859514689946888162587438666722561863039506156407568963503653,611977831691821372346289726146716171214292946428141700296641001059556880,611977831691821372349814866790823002690946930151955387533862564875771397,298817300630772154467683040425206535845127277644167170706175552951860,22048825078130326801438972626171823162567944790438484964401773412876775730834489467258405,1083268471471463381020081853033890828539445,495167231536361617014655944936792280613,2194862864355591664262130107811097632433617137092857739382596005038727009285661032192779579534687921249496972105331840787381854200773935711796,313845719075572640971531237040221477608624203065422385974027662431781,92479475220502343786937608458485674836663428031167732992917343279535216401195436640993253840437,636030317092955748757686790022692059023476179168916272828138938628087351,31667349950042376677804669303226036710460942347372102376791343707672103415112129358284309356368132469852316270644484445749,28147555560643515519086135,102322728939047581093547919268981775553454014500546795269492644540004449569544218322859270919696,857352647429003857734787068191028484265514,1136759799850041786404765444342023575331621584965538550314372974212270302658,1799355322982752331316,38619676779441784946734201048013717033804901647539542473583661970491448357352617446597531553257017205402349547546360714778911697267564271926443511524189640,255563583160148757953856057618125904352855769229051252647895829899714717828375232010658814254847486460499692675354748027745228369413,101934906918713950396652865994296,24303175667842213376699961,61054072272299531867137407410376298042,31667349947944102177351812384365964786600066634950148470439934975640076597551469161050072836772080161724104382590601991739,8656489866430722187766235288453474438809236488089146,6771181918025162299,257743654460,29751516780833336286462850125754029025187786076803144950740253017387078710914242148923813166475296444439105927726525126205,3047162849007162,4767642961502436634794932037741636067193304903785755942344509791906232306508019205,33696714799521604114256240277194415151081883718276150590596757468740619874742302362261241589116182909755643547666652793539378971318534857741159466177488328,5485622666372526019478570162870128688206070574131646763722490864268946668385777157,254742356303711789389188721354230944742601018902310750249109590414906,15462573216769581141285118769518321720214716688471843524923154021163335385868449936444621100491850087560912484031860285,3370470788830658,222986153511143629078692911710962930866368700523026632732693336701162234220790504792520054675205905581935028771375715162553041104400,13749984006497701996093,5816372375801346451516992459870087624944068901159385400832032822312911700009989690,1482123377280575612471,74827542755136888197712412328682180784897608907935573860189701,64856858488155624395163414806224603586797249599437399395099886776065763170154241663731452657471409791074722937614563634912823,209556948867169446079829345161198332480961841175671123725654689190118726669673337383236552052760069,15405968057395210277075513884058569274845236733013423671,3686564831371415629833248280600258256080822548717968525372344296948665866552943367013269350157676690653057711674,2187876631588942872462825059025510148703018551,503522660569515805518641144815553597459199582150695882573304866098025540693805692028963312429396166841313459531307818156685658724316677,8715087739536175683904063423230933125827483057286711,638864102743530134772810254075007324935696,1253371683789354696698836439471939393876174074536575990590739978012600608298,203069328901,170813033928,520848606684284228613398772912306918503403318233973488092278822734962238,30884727045390080629838918412164343134855171951109403606591,15415666527196288558821069842669731780871381076460729918,40094366644798993748248448129297987153791472231914534802778493560739397544846018011657195072,45157473984563752829681874165250338523374503418051988117085837527513598501006080804189687358,3598458967373348610038869541660191418012101797440,34788052543903279746643857948832515694898050163505805950527,92482506720386565795188478290432711448272463213038481978781620525633628447827718120239324517953,15439611770022318072232919014968955361865428273291359807,132626696209815957022229289848457180141774240352803876873950498368,2566905208400598418839218116652555894287088556604016485342308565761991168798271,1012495154605655097211006497018228612552256,10224493143446737921601,24862532792907973476927697772565980635625072624473145193004261226245364482113513019459114,407564851664599322557837890590229275066015634837298185065810420209537802559971931294205638577727530560,2081903848760791499667044540872698202701717034,1316341062806134056779334123383785576147475529189209666848911183712215934527,4879315538575182864818442768211860960117974999056641472050311592212511423985862812722159081286722694779018034739578743103139941372190398277570064,307169691964797,896188726792896050097741973085254431546337741469883504766357410065310079975535578185176273718759648718394,65876653440716212844099560236903423127486682024425619684542234607910181495760264206074512929757609349479263538688560942620176,2895740505887240008798080187879834911371098734356039212467337635301930925338154,4263739082262101112669165494682837692214417057296,341555285562,31849761851935525346047973467691632568985697349171332485744349384695487070884464088632754476875836289349317655733089146430,1800044059222214343585182043949391406631775480149510367155617459541041933104097925097822111305731468068189712,17811991154073932861744361321256923205524540623371138622,3499409553847318615787313479199280949087075941838330198855681357892956462711492060904758923504285136561267867178,209556899905252952455365083083925856187598296581864700043736516310764210867257669753527290446798352,883837883449075568634659382651962778933813088152633327600016188338857613157185639384966195716756871376421,332462860502339205266295390838751304763987111654917781329952167728656,198610338081791208669754907805375859977093098281216831850418919431155174860282296934242848526622245,50949066787938266062698162215316143521346838745574843004345272102644735908094051043958115903,298827095935190910841801199746663699621814225522980674212670245213733,12146503560780364930340743432040443797228072646361053796585778691652215816728104975888,64613610706202074753885992503985976522058825777681655800563237,337133213756248633666390559332813806401765278356139289808794577049130,7609327156097312172519075325829820065964088545013264,132320636334609411096468434965282873790550025737371505380728278590,1414039121100255862150893480521678435333075631459417663990556191543323043344,5927745536284729630397874604323030049350075178800782279917865928892899894073275946,38489531745201441091134836817858004147869833837341319396880,170807791165,9772280687239399001458071165630847022937690236469252101925277901240070497012153892418,38489531745201441091134836817850847193671659174709646360131,78826561014172551354644145727316054424255915718839608457332292,209556943422971931935225253402642103044556689552617971780737293605491140027796061629676028167249474,681021683597772356444197913080814654334484700724482233740133074896199236,15462573216769581141403798918202839926705354947038829443253677487916687082327883426237335436532148085354440441742298690,28621949500661441916047628320606169123120295490766014770449846004080926591729348774078058869326277094973246920543290594884,1601075277133393849770321271642952382623689985096709674,3768508001315985874907916050617911725562209975188871880108913190484399504014716319593823330156139876389734121023,6824004531064377287876040535117666512279580948535445873849752378036335930130091576904132737008334647905623291266602,5890695960421696932102705685710062660481546426937158925433581060906778516026078783,117553263516568268449459743044517458401480597165488697067391405597400802858,121607435912000336244986754562195679883424778000212220001298451897,804730451473974330403316264611992761292344,251345243716,4846583524333760539224096927580669379272425034489449223415741838812910121080083389292466876106300530673064411779696113198312980157250885277797952,3306640028735043,19576325774634422344548095107243587594839285776637241706165732360744588064470309528978960,32273412222130572978483756573086702749685192282982882855281098213409099838414129439588370076532567766500726978749183628869,112406260206220340588598871473728,3733672134995285191227880162291346710283636410126647881668549270116789459385101622601678487537529253131861950008,65683454827688947755077023334934220867680092938873186790035766247595000634751627961132577475558656238204327861380304531955242,434656643191734933204469290430878807845979416633825878479450747405781042508967681638538748682085393990,85789325563589282952720863592821086121483256845705689793366283034621526637997993168993134795444037085920124735268783423911404596464526159947667505486799400490,720512591253355788627421492229293820243440253918046803606163015814824556654345713347649969787115275349574,1167732231239968554760029122223898247988019389273529638174477749817719068891544326284833425750949653258294850630500216246161951102071815722,54885869241318547529750558272,439252045150620211145421759538207279430998561109997139951487746344624148016086230363765364615991060031,2960639252850637509867577311876704824303925442415561307777910156250779669112346009062867058668093710302298832448]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b1_375 : List Nat := [190178135594,1167732231239968554760029122223898247988019389273529638174477749817719112054071594176355368248537836340850853799969692549321524062331158032,103630219266828282643270260462518889260066459272850142890505071502752913582541780335471380452928,132423480369441986474103120455449721294909312280302853068544314896,257954306175744494026686899169543750,12147497165301615757817684041805745832817677241801227077229098553702202030830463270462,241960538559225198533469613261342278,172410020330035130112997651939749716551680430369935486993756531611590561139027150137264559358696081412521746879254081446449662267280923058088321682563648692254271,92482506720386547310767203431911659371504823541103541444176039817719510078036272071341517100481,896327085377770031483034618595833658966685742916367138388697286257642805165349924202347911028061266046527,485064941426132496107946635812121628097,24395148691011574849747030925736875119899483997788255620528826621826139445654231617422885,719438775588408,1315436132188560965,172419834870804853675648763643666209216839900005976836757528298174969973008994968800077826907340874270686572178640544600452973316862377546767928722626403055531449,132827409193594232365774955371883890030549064820598779970667198484873172411801051838841907650379191257039232431631725010852324901,41019745565784880985470328829156972093140828970216666493330661226506846458432552012305452481,209564700509240983721768432727034800045993825573756656498349101669994616608521760823341682062319167,31748893288016110322748848636860353926568405143951673876381008089849565773425283309675711951885884814096957218305285887425,1031214408846368724379345985037206833948103767555203663163812530589996295592704864828492218258322642105272689660628143102339064066291088959,272720916712446205114668619433938800467231778105013407682946349747083904351079987105979817041874402359188011054627874275731058536007,272030534028480987885107108485380365389721365823696762656817593232643417817246360108313359683726707165803497434785766972236128923199,37153414619356735193007551573439875896864864390563651362416482165623907695362546390323399174915570936843249172134649024955175946134926746809907032235796039,31668522165678556529468287304670126804816695608163341257830131531313295053589674971007941481240437663075947909772504798757,3675713032867245613033261217817688124610267604551,213701030106012828703650145195921339742342250905151334318862206573672408893095995543541427282697791,110308339083881476061591160548081661924926,529530309196169014010309114239993294476307640768992125438965851008048569,174614801967374292803224699189177231404156647012276220225321698859542510700124959305242287573936153412211950555492218554587299495645211016470507234637145758070288,492817400849280244417159721444224028089,172409953238621342823149456713094743839893914839887234634081766691274823297615719244487015358530866148237364975407605902150447403076338294604486141705951037191743,15847142789644991245992255332426121456590212758064100935,35035950996592976878005930964784816679367175621595545553151114804208513519970294240932056613,1651713773127,34922524993687030254965634624,170515069828076125196392209238809245421930602180393057196516430897553407986261355888195529919660980673678498750690555428645312080084729034199423095958577590924837,60724566361468760726158980672,353102677124109014207631092680837930682674717527884330629342375480960728919031200590336332192798215535505846413958834327409320969963060313488782180870112023884168770,4244868914378178623361759333612246162234010002981,30914143775170013792493330514981969652669774463243636997695,1734199315454944251317339496789970882063555365642815176229,9693762417200617614515403204216303173236671931331626342620192735444126836050749806872334444826406720022499423628377862702013605139367726814642394561,1164843084510237770328319348672336122822295776130327643542737165640524440414911654088406600557811839828052640866657493834534490542425849381,170515069827743671462777757372380526268533063468100982896167042127360109339725241665963722386378298414886934559919169093532209965957795586040519309933169060443585,1651717967423,31029869328308822904687283009896096032347805818244660493896,40653960663734357705778540938458914474295662492558665772690365417501858126694977005001869128332531536770221917516772183275569196210001736094373990596437577,3779889563046924072507300489798186985956621695121579647783318034864366424272810600704232793599785519100823404104,32471601721164330559313382465299717364093688062468666830828537280420949800172315104236324741221248802440473498475806922177,1314320510516778905161902880188642839598672481183297159942873363091800761928,131389190945451330452186118240471856696503878858605927703957890300670807569266754004482155032483437904890301420624343136976577985,869343477423642540579971358483928895175363047920207730044762194598901076678728999693874636025879429443145,354496810433,791651290696,527959463040549,856149200450,4309548168734069404216887,687573306954,7159670220466953803,306342910760524,29651256693646265697185357,3482749812348494,1757265623335229827450345641183097550626381391,396607243163216,63312166451548187373295613323805329043344605168665737503475281,63261949631246122115840848976210949045061393240773877196949074,2215810606655478664309722880570422538477788755,685760167363011389327745472835387892519866458882102976112032493268934228,685760167363011389327744772644312098813833642872845438228099675303485011,5890634983447240954476389314194597294632207159321690485567231541497745575284618834,2215810606655478664309720548174629511710137939,1101572704129133994238051030317171456628308,340920239156330680787933614328635746632229335995278306427969518212691,242633441505801959967775908916381269,417249199117046037108586946496423808598,117815152384544179927426084126295,144068927104733201799441923121579977075963065950154593618376576962472224344,227300688500119594079038319091896136226594393,293173464143448,36659246184966649813166422358012513883634057007902546755162,2186223419357128042073,10630410509661445289440935590502627833341166350565405072781146488566595105374102877529215915611,470244443860027267711600829612138450524,867939389021,5539781364153832870002973184815752607509580329737744855071556229132671924380939870,6719769787306614364,4120236709176263739128851608434891735985435778248283,1549606694950490,800438057315606111,249770352406778737198710296864424703289787404283843480755717995151269340768,129247185898586166526403232798041322599109598717712646791197920865,129408341911024784121653547248805927152485858306261539469402412300527898151308931387169655810176080473698,198877750522123532670639498988780841679960534987373652514231561784209252382968192203256207187172961,153760022909739508430795991738350978797155209836334223680387190370,126712040293498845850136984353222217300312587937802690538173927009,3595527721177696456405476161743776828365846636128,48677968266219801920959510600192933245539585978864712459252253365859,7862196575815585321641557773314670985595393053208098918334755755196812829405833591595598087342077998425922144372320,3498694387280148468909605496777126956442292979974660764681175274538825693369161456447260800969353847505001447011,242590539422734393178964420136552032,36414050934150788235748124300942144089328401726070887317091,28165957273340009202593378,57526937594829254026013455966,328626343509,6322976939583897539576195243894248972867768271262749336947060267539618980028594022497580826215411986901454166672375559702846517848797432219828311649]
+def b1 : List Nat := [b1_0,b1_125,b1_250,b1_375].flatten
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def c1_0 : List Nat := [4702007802846944372726964119823840,11611116589972210501170178645430,48759055121054664573000570353,54055458454489355248963507683,8894625817011697152,2906409708996471766504,912133760464807891956387800053739006,54354001704132006380277290436,59777598125821964332800194419523441294852,38428232644701698,3222095718425454132745,54043303027605760911943620107,906696168558289791123199725661941256,54043303027172287248785561101,824876106411688315143694,871581600241233726096911,207418428381852457982840337,38144532858023442,54043303064209890584280520202,906432178149556767955956954674589205,190465058850164408071310830,295731515527379947143187816,3921269421611973295642,3146796669603152805280,906920309374969430604466271500987926,3828287417121729710871444568627598630772182540,38143429051362762,3683191980103422918167,182016800696938397454650907,69532126889574523427010991644,1061142873148387173549598,49390147436795023642694014447,298638414470899432508935201767104804381,3520865364032562118939013164131847,3146869008676462411296,2943882484744918547999,688389234211,38145636664684068,692701044262,184467782905546403641904679,3541701431424284700026188753364379,74805428184597070613871351302,207451503899509117733916185,753557650887957020689806,174763116362015798083210786,4577381287864190315870122353911275,15038297462507845784492345682578519781246505,587208225,2943881354446964932092,59260937170726314,2925218436491613126067,3236435948717751453082092232140308,215947152244073233431547411,55289724529977747694640453144,3542102846813355871412464666961273,3054706497061711920683,325160158574391222101619961176754124333,3054561818915092708911,3035898900959740902952,4031342654841477666859068047386158,3865641240472506547760,1078836788019318528601118139385998829,51241003533295731616546182705,1223610249067203869687457976474889779,19381053319602791622261862653494,2962616892954898021932,3847122156225958919730,117446197,1104309196867247872831069587979595316,8823237842718176825,191669243928327117752913467,2925363114638232337980,12646350020898587190839197982146,3054634157988402314757,3220367182818937093576,12579273020423878209,3017018391434035608957,3073226996371135020602,46323015575809597,3035971240033050508868,191673966295091462374837827,3036043579106360114730,1109724040984704436029414524813471302,3388847145114511162936,1037513027460315530741317,963791310667878532785607550249627198,39839173925940752,58380999777884292736024991161,3757340652851536608839,234147078377106873824333376,3775859735994260799039,39839172248219209,3257838834913912241601,933583349926468752000584,2758763322391672864293,994455797111399643432514,284936683881976323059109431,1028603101161452363925066,10921385816290768459,11785227889675744844,153176653178445,200160151532569624694640206,51234925476599716213621282383,60860501948368844853023626832,3359237422087754639980597482645073,3035682160818786418258,3035464860517563121236,3035464860534742990419,333333320607867440753730322173899470422,16848872380354220461480811126359,16186939304996845144,4211897117394168374550648030914137,1052194468370974545167965,781912700164063806506588,4296272011952334387034687287748187,16764052931109059514825833864794,198970188820617245062286943,50933945838220702867488003680,18525531102386942635732438466719104530286179,260578015718135609435508322,282677171281638131693793655141706462814,2962618023252851637845,968489617179300487588507765271301617068196140641]
+def c1 : List Nat := [c1_0].flatten
+def next1 := c1.map unpack
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem block1 : check (run base1 b1) next1 = true := by decide +kernel
+def base2 := load base1 next1
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b2_0 : List Nat := [313302845187604661398689627513236344074026507087134198946467741210212,467359120245894983065173102815604423316105356897,2248175618975092014808973695772226236358555136392207474143733515478799594073686,5433998146767290820282309123064689074509045708683410038968447166758085518665077103227620965,313787921152763754695128432085310233383432691857105612229485951227478,153216746522896764117833660618765637744985437006367641163393961573,54407718378902717595994205886069886550,16954963139484298218888821230701923940,76800321047313014014662679345255960166,6809734790934651521972532876103310697930317279760205905849615929633094818584957739023192020162475822254188800312932,92289115722717825102026600201554322065120315772893884304785451545046712599997090162342764795494,93854718161465724619599975038564,916952571234598901440040160701567446746901808737294469546236200436222072735905394379247803202744031964775,659709118669479721146827779807556621120112715366,1112761696232226685183155344424389932831463576495719973482890013675477313128,348095234141015639119326458017416236649,407319977802647163555895463774765323196999333964093563491102759953716650524638052011358148096661972586,335178894953,2767509473610100123240,31161846709716143965071478208087655,322287701605,75100189652574784585987121642667038987493555219281193815541355,313787896948274596396441059745545515151122717995237065188082123314796,2147306185954922,24856559595905278065589616892289875776886474018137236340333,409606608827493249545671014720400805486,5539788602614580003436250984761345033775350571106508729617106078582601680767465071,242695881117137559848626825368979054,6746808621800627821,198739758700,17903189300854374581647285709682628442056653910872979040,148378478830544891724128506208601712,547885108260181279074457077995498131057,24246266237360881063177840,41899096907523058830870062996784316404580979695110400133735727218535255085493290216479992256994287690975869243486898936684146,126450966548612520534077805347632417625712,527997029876537334274114626475927504198191064209005911192242790824229267944829267090306777568993725674371500316130844355215204752111219,5519966442883295695061311317283243174835434836987802678262983013112055464684205680,1412604970123228429821219527193636076766387827,449790498867526171775778407422843407602820588437337413337146519365131887,15136001856041036293747,2448892409171184261572910352065957677357911157908913242430409337431300465215523751758790376467277682526172282471,7374803048226889330,180696366144123398743033238678420332078517890738529367103090729320306187004517792758433306437918785897102910740074727384793380105824,2076052848675853464655066242036073234055585396,1771819421905554502069856,82873418457921110269255696885252338394456703483633797341828721844723317,144641937350370899420264868885574670173807459563297465482825467078563112566,953385892175968295907394899943437445375544808468085,198523922709073988098084673603365379643595624532686732637994374199916420984362177752632852558175863,1612808367412129520093689821338400248827116108093747322269468000821974123609767772887638899635369026436760307702500981,117998925421905040713489659215479,835467912474063096596786341922197595094128719819262169268593317162104766082918358632884490469437817286262,38908520372491659514884165554995655451703737325612237906408503809653,11335215673743740578498846051001921048310213976917605102393421057570147598383623749240,57722430858645905793923167861,1016578117196243483308228656770013409597048,48728468192193647709286053493,139268722297,1608854802042,198846268258528608286604931854452279108580558266931984622917527910790716335064679791792931682180731,57978861215347694516096218742,8707596767307727367609846465866340646690842998238836,241684360508398565780192198414321270,1708217756038968096525985295674550969743366506967813088565045007739499665811395355649923339085487562204706420,711139305780741556372708081316029840612348276941336147373488563677077115,3385444591446595758758183596147299704328650745440663156,2694794654087391287865028453082680017779001367864570459111056730204722934886012,2138024524116049012349,57964834028069779009231140476,10930682854842800733785962110,152540465222152586881943658698073739646560,835831354047877306309923626750495074029624787364877669943748103151101649805648330255542594062108381474430,302960348768,4710114386471194019757790404464080223993014377613406797437,108147252296350441456053821763795080388774443922637043803613509887712502876209129052563417650815,152932832573152031913038283596968087974719410282163291711541382784,45881329733367681848039487334008449,339339004876418,2700720980490209294709898829084105314102499692346347952738299687800583891758723,8434340444930930386560,171516016370567889964031106395307899822035490191592117141513473652,303879099848345798090469785295573241472,11284451598710729610147520563387612811535282769652033125919169153873071984706730901119,314405302108522656332760551889885929269952586885504853316290813138560,1905299853687699629581863456716590910603896688475666047,23153702957042897548526469929397582260386048325206645457576250899122646000210846406461059,30023821753243637848955371792478717631824791586963760119421,43696645299298894415150462563,74482649034254192813449606989017009780,30853307965677437261792622384405379847631566351157692603733623929871307956643326499365708486991459,2072626365037353587697731808472978916684881524,3001689238733852362860710092972527970461253007087225950646265260911578292727423,23810598104566813446666393763444,11285028338452999990601614638669479280788856585012136835581539,1708441146231906628731569059570820282699652555542136271873669740912532620210750650275504473881039138120595075,1016581061650927566764887697329691232851555,450772526531509560748896088730546766770955568447883938634034067549386011810338966441660844704153003636,93072426280265657727096541183544413795,15163713966078181037138750848050925045819344840152348291,2079697978886967630801931664862759803147017855,12512052634752016563920610894160946141641283142804699046538976189242314598857041821315,22858374953480319382211912547967,200889863779,2438131226885548296646272,5519413483681089334492730006330166878094511773222441398320659377299703332251678333,7979858741398233870846921611703298879434345035756743087633509872858795486161286546980522837094691145391043022751358,418242047540344022542749401258709241469,153526613583002966396136626774483502885113413221111756596821134979,30847633888018497764333927154342815415059723129398012444285,1456413298238958723305477693258388621317880248545720430319692580588379743860,23150113245229205956449778028133843600309016774418569749509089916913542669923880682964611,50094805142865942892965052184986144382,314405096089882859041520234483551906094497756926208096365145596925563,23153611887027828318874769710514063675238751421690467705654213836439704589798982133794430,198888011678122738541255930520357798826710605691755242183767105259449754331248749845044266084130427,71061624449818132517630940185401007694747980375274776172201598,198888011581528914288011707145390676779341094896073404309361707361666661249976575787454438781804163,495072655643320274594933559936080694910,88224100396263385566728071691907,5531082484096220772547390696612691264147392305466937099677421991677400844394870388,22424542001451531727518705405696589815265821580825423019651,1298274721293222249034271008604209692621652860634518266397047760712033277568532135535,833033051128623713678809234548980512216065005870954746000568874709571212059728885801486892540791687278211,2083836866307462285521368970310335690011860591]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b2_125 : List Nat := [193896074851933402335726623896013728823304412177001410477206251901925498920221715329579014885552837279413891,63272448102306074332737058420,644916427086926376525482554839272979756111959304777999390312257178607217,924801568387,212972342269432352443038976644577124139534522250424635825416241190511,83500791475912702983844719746692536184132829983833064266565218,28014268417684766064127599,398767957918996544001737098055356155224273383229745421977339000943844989,709041287861872,6484867332763775673979,17461452750552069047282694637244555391157062172036402655945100318585700161098728332117636,130258275851157976548598412754565,930958631227995302787590037551837359508476577668222092022441057173318932788528144500056776917482105532038,720683498976996902530766090558154018596419490861954436613641781394841221,2694869424575036963926835635985396452773882360695365775322970834104631318064743,8726920546999785746631988207780404767186812765499013,9034137478876759074407,25841048292877092127580983184151642236451342544237021537274400952485516472833008324888184,5445360146661493759054013871639045223789971176787860066310914575998066512793420834260700805,5114035495993089660,6160986016482309111358528405331714547606121220819453863443062195060660841742382711,242103322890514141262409277782378108,15275448676058526880466003836549,47645818452330952848667850349,408086679848753333922480094200360775138599860937977582571044744446802265699992234627239014688880125534,16458335390963966576231406215123138255950091494649616341719714069103382707659226074090017940467617272021056423070862980,714645015001578646540682805659264716932556286114750399635052298977713758,294347869828,592899336772347590153932156466187103731523286912695538591603321213503080342938011782160557744614395529342392790365531035493927402157687,315533015054270379678505131407971907755024860834659742004391549376094,1069042561229379961624191838839756923844028940668427659755497797206106322893321846,1050921848639289901860691139001517875910928325741076457582869755062317000312,1316131789642957149418219590222326063060258249296403568797979094340043581046,14240851175182969484444526558406594057733932814737897080,16377597440217760386377025707846587386868641191490876100362320491524212138705133825174184122090122757560253752351985246,2153906476947062,2101132114531959,27551363177148982576611564045138716442402733862367537067609727473286,269804065055729146047609210011666039,470596146038581503582,23737008207688503957401214,3493442276544975190551356779693314160647837113427289587406689798882495678118729431592736592734695326383430762117,5512545642806997022340733666438037643357302114945991897302971510523569029186107005,2217209981313343509944443974698387439858324739707725970494746972937420444824899924419102756736755702307486720360673835115145429539868546516578,3679776927160015061171820579612376769248525133758561549949,927101687699381092010620147027126748079895633772899347370302109742019980704723931552995416904120298172006,1278420994600936972965198592463895996741027566743165,37539556082660670461847287044785762,226962660293878273374580570922174077,7236383374114022584499136985981837260048605106834152841838072678553863672478011276886,374081770231409,47586432936103914113893426674570026528371123698317383851688788331007065141507721808882749025,5441625546195806319579260010097,1394628864513661,3511258173620183510048003248823401899175848450681736989534439206201637666135192349394124510680202936565184396886,40136622574384700251888432737,1320788527173723556929578203306822990412393426261740327161894316805139768967,1691530455202290338318612489638750139593547350,127333365457155985690213084781460081538253012160175925533715648369975265222715747067835086788943473,2897540117141720093893458979395195788335451235926,102134326696947647895898275760187356763761,4139349189883211875888738,9726188467235835094664,1763736566508958193299081,5190632479460811601375042949709882415178004383143899084605655036433380902573901647239499402,30812184498772148996573537905597726436624972012212396785289,927142426253927081214683821226194268772355394973564708468170848570861158439534257058001011612573465374321,106825977365166278550183816269446443437384058396625634361406923659640763195914708848283547653769,29511919886596940251541105,117815168184216190697702361677447,152940684056034734949925968790169757973704499066236856591623687818,376035610247,553634550976611735284649777094466227851,4107937697426560572636221296968694994382699099534876102559640435754588966334641031240797836,118028276745653740373921627651722,209171101075361776309452354028258743363329661,221038267072996717221355421009280786838960997799039396138058786847399792731639153092877369158459021,1828492408956659744386685,494152609026410955888132523250485317258,4541804108208674430939065107752036371266191570038234532387925204837421978052387579187448838021377756544876125832152900744942121040320417099239052,228205973468694214800585933257032466859318922,25728818567437733532701739734914692041323018563396863012056997273942541836896860182201993,314900599911175511948173531306146769477816796405695154547271279875722,17780305789363195703388932955509975678677535499730056841,110986814947006788839389650725395940005463,1494299971183,16771853296269792477657015855772484075770028955625910242946616972,242590576089784606126880572046853719,408764250305514904425393067757913709697619249344145076994015915309257137295444723549587966623402747529,335182040716,2453131564160650,80455829452226517239017643196037,407323091396226241924522882262827773400897846485135835779168226274223036652396414485416854437313963622,5520289239141595804648634862006014956649924367888391306840291233441405173585983109,198889380486888941576702794339928463750997694135783977477645618646030015482085607640513825823317606,1583943385143282509445,109368198263631719915426781872137615730202363614918770515257397260064514452404886397804940940784,31473456278488579396648041035289055529598656643590600556134,873563690756583816394473691788076828350089,10337622962770492981301903882482337891117518743162479555054535016920537029213280422832193261734428160688340747821902323432538846344446764847072368266,326136272262793,117815144639866093929656607063654,1758907076182,13554623963684737601482272030310,26028786489381121602666151208037190543307373795427523677882712029200611225366908777842262,1792226102886,313724339414544652707294272389660267155829707900058509231713396233867,16308499634917784425359722919917716845956641065023143773620152162579748203168142308999021579379350194132552712970636937,2096732994278998,129564655791251424057188919197212986833469642923428918096412839562,1478023995086444555104883823561338520594444840827422520681816196220192335344,2180256149542538,153198317043025394500142103726514364613229922189590734426366054029,1478023995086444555104882389465141372130118438197254592407026805931133413006,192214464766100145636874243920119437,11304107620811555696876587932857351475894649170805009369318091387566622756541283483279,417576949295476643316699960716013620877,659922905208462,387325574744677336808791789689162452464,230990353842314248329655834641027359366995593,231839515547255,75228933108869721489660090082487713154704607697871047665682064,198889768864144019159172317460256764163562837894798061887936825130242203449447134250936512531717777,9301687126515899812029793364599673691207040672596236202674413825110848245823182170118217438773947846929413293349642952643469210304493416741211297424,1067491903986998930]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b2_250 : List Nat := [834204153105954704443976505113925569894290396242036239627388905662762620268569413668136293971541417848467,126061367439942987015901713507983800575690390183205296083718762799164235675379063546337159479967645078259300455846615245525165714,213781057171,258173680392934086710539286386196760727866738736462372062635528379912963347219323778343339139809839016396311195187438025591268388496,3518447760091305570470369811130939634951831185042,14757615635193817393498750345586291898266031708829152913,30853310693748113105467042288046696182214890475473541857010376053315418990664471097767065535176333,4372291019595428056280721,7354992300769960938496889787467417429406129312800708770650457979709184353380447007295458800,16977537835132955853437735779539642943053488924065637256004144785,58597743519956194866328253739342522655234562896258332765664561730736086973655756629472458705057216675023273093879645697726441855202957,11626999874326577030640,200574242450,24246267754790206472466057,53463513765666335980770554421018521386481441924861570469308667909299888060241459333299752596,2342592164871047450976281973683096142259183241,7206532201454349356763480976595679540627363921424020,3042784098915981,4377865349875191770525333,10492833200481360776812223928502353941769601315758270042918070727122609851005847912079091359389086778621595181813480195489684520418727240416679253654,2501686382408466524317781653488129763691164701193176144466993769709035602133770780164167139637704908419946763051188856023370841394227335218825,74817770857757122005922717078959705750,1753549627910081185398499470174540891791842961,2217695122966859633874707771897755138308554140476804104324478504852872233148978711178856611984817808937978805425392560780540803083726511228567,726024732621793774244612500241412969418579152140333656513890897555398289,154068955431485707333800474262490206773380539882870080985267998345,189305926788996547185238357279833832811644410865666144683664955255358681816466736893815268752813309881284240,673123490338441,30173765073886181762989219013209615433343475453465473351313,2376112083572322,224522145430,1376741104293528,16624961872441752621622852181968416117967255295321913726058791256018852475877032965744420370998289084137246103348252313,133715544782967692979737256279650,5542190818044944017,6223654233477294301241924788227952417725840377411490679431486531404237053703534224,8841691826586638296583235460265786412224560080255502917863010,598932478113780595536593238819871230405998690201428725600910898338475071718798821478336181987135157057647398336720489692053089749120651,3498905816188918240692148004009617562354766051339984229407461832716487729214049577129049319271602683786049945186,1316140379888491816840128679599059509637959301238123933718250031246859085456,945019671260169651775706158768780208988068902613778624847098275567507216620814785635241508402147651284578,1708450105757955079258018516783634012637177323967860631355969644591657076650304857319465215133241132063979152,4252684435241518300424463014219934069719305840226,36530281208773715817601950428510776366224030421121976794758,9556627386030022991679705964269745499166071456820887,313792725612593316578823536031488653437632669810262970812551238555234,4252621780870150647714041873996650011159576995479,2695458988298008019631758066946474001488853509285593451719512638328856914210438,254571187863,183505398703799332431458255376955242045455634229940006495444239806036530602373610334294694791734432409775920344883031861372021979080216461007955288559707039037026,935491095040634886328193509207732123310547879790651831931387879925775208380604026628964768957591117688464,31558823337258182216527458,8536639431934333691536,47519355485977705092040848888703855741044935025303266224314074568340,13768736720478290323087,11553339238624360146570,1475944530846974362001619892032621626836573623583418632296497473667253446230,1834215897187360339427253238420484495803572698688046827197360089686904215219855,99083640167559711348545867497046,838202738630356918864780276810761191839244,130045759110799033081213040610501001065861080995798027385098505814,1742964971378403558536898335727463270732287959395852,11424167406141597820555,9800012030863057364633,46485253281859818740302493338,86397452415060105340700848045723,222954998598119515545831212767614703393925621914042662815032713288540064427417617333185919243050652,97578636888694462616425382559386,252250158393367136631338936383325849,116266861620300419726991829397491112996176606284734893557728259002968154166923401556650268983526939633175272852480258678889030797467027474093739888173651469847910813066843482397205901869694476,8078572242763504529944122632130290907627617272713989181392021406132914572039244967955599203903748665757474822358681,101936186924771845867056778984972,2957792722872290574002870534173588706428279918498174690497660867139514548137620,17175215433279074641022867505318905582067561038677243825514993980940,37814708871386203991879726745,1668839116374,85819916818063,1716583447756522782319159768247089633457364634,2394295903983260,15402657072344561071173275,45314440327668781620023722467406616078234449914534587743861130448820812065072695655095919686017577805281934181628330871993455014917789,259393490834750371928267101923777498454342165778853603244680552158876,69000294922355650561693891831066841613394999393454233873456280697575144371211470872614420040116906585329892151048671825829534,1915169171005732868515324178958936221718557619194353608747022606574701544175773942215423808737428085398369948,30200753473948380138077964017168745560824433756940312018590,11866933725102456972957,138330205035619868131605243386571433244729461712343298302203325042329050397271583122271167121982818308176826446107738690109908639,10269770527799179749021,1070482939638193822,47647991608450499516641064604,7208117741941985591833421490507036730091196529393327004980368682614742704920599861279219022477442298964726475982348,19730223694677843489336980,3923734435862281898970263022078789573719293572089903426308322701063568334424437659905808824532900896065966374560,83897733245011994347634042762916501110054253766021782216148641,6188245558192661787303203199893164333201636939642663790386001080788438796266944160,61946794193720573634597435110812310591242285621642839164225036,3986953564817715497534096465019216341170769623340766582294114829841110467806628627938146137385503405259791859359,199881133580,2412715878659451465896240647719101417191659866242793362797519316101500352114336,443160689657095170299547120529991814813,141367419834381613033898971065119616799415375779578603776928980599806808220998646629328080204717576233251551775042644047037015691,160229175580839434027755201926547101,1544541441696,54033136218241051087605162986361090434584059420067086188941085328036444256360672885346979426,412609941149,732234432130181522435146563925598952851633428484301580070866464796614283,101224175743729543657168782245474,3885096907015276235775685288790933843634981377985538774787160481699032979285783966,41581606373802408766493528519590800901658242584908628262560,731505646211265838752650471345598417326399684881651126584492178542206366,10270637995023845566112,3090074224753607642317437943836648555956833117835,8409993739516672136276030040177992552512838279655066,4767250804346556855306195466808839717195391985250,18634127117030142521126554,759892594026093982,41901100703,1678967227334415863978819213775158478505008801,2747908071364258,126671139074596716800255044490506916876927327090292735877789028003,71493580800329459822814095917326903352214829749797455976608303761322373170070487159784886733160724360868,52005751211459097459923677314453590096288607232381334146025123,2079173638045906424031675788558670519456521892,206288981665,26412613562210733231587821904320843663154824013057946126018703965430722278641826192737957]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b2_375 : List Nat := [26052897347656220659051423823421030645775512325786928971428,31942576904395767854673574,691100255081320468072016005395028556904247355047,513991179102592680,265573422681311656423558043343125030511683593897,42803004224692621896005423490863191440563511004545755089624152435340584151641080172786613278829850074270561556636337960333576115784155474151401653859870378,28392417227333500318789289,855197573749120982632750234389220499674791,7556473277616920817639117658658383834614250499239593,3838706044477157296301321253157985980794867233076777411551574064846165858792685175190172450476465577359910174375,168132699920349919935855077828523927607699793567418930337588743850,95281024317568140583033326550631,770241465777,2433253126806856653843442202824893981293907257861551258723399534075157115480249106902708204581656045719198614187760090899184016013367059760805,8504084440104500472564430439,386234176516941831177376559152486807906573994,1716620192264949377579420886301888105754943143,1026686152166367847421893804968692890114420689058426634594065238168505717766534812,3419024030439079,17812983528871766786766900051626,5181720553915760780889879701509140268863125306270043773767001086586135943464379928406970022,7211693105416633010732142742850832843614710870339242,70225539343149317655906245475722374069213282711591349817832033004592796,2446530077267626,74820095654,1137108386136661412719315642485028973205161,1214424385492706244485761049438193607505758814807547109135768927842568613883022933664441879813617006462474183961139907878035185852163374748,340396889688514151,729216772152214337080473577180700507340437588688798123489635044226014883,358444173935116082880991281132482742834031811062517135501813066274475,72944876435143718146627462682802933411,20904099238906025740236731230889365225173365238022203107371847890963667577320918117712742624553312102090158414495666235901882769405121124452427347615388,199836451880397388070449673432221356,11359774517847104431789,176999937382549028790870228064843824703223258090385544923745273568985790850899589656082614029270703992494,2163313619920464877022875728412806557864088983195320247685746962376950934700501870564569625308584630773334743947742893,67544790168921442783883358678552376952445260386572440390409383894875878008103021476116493933153815060807035555188594508897966,20375192317210077560162354662907957593009200947050608301,446974178224777666573197972294187673785118926223348432681746067964826563317203456236534086742869862062,1247661643665514155,2533264146416690445327191835931010658707036028374805231874484241684994103690408819902050690830553053973563658491656411699513067066761100215980,34230715857778584636818733208344118694536929466239615532700,9006510291579554506409,1233709378931034234904402043342016258595702724128057931525632127671518930595,463912433125564868121910450242193477295,11811719809203091023536,437692214205835136032295062598135478266588708882880460273600547763297969,135459183859213743046473923060697053978146857998311413366504839482560382626933492100804766387461808,85857457862779192680264364089599751770638962552705548313005319051613578515630374364821026271105680040536281298095664230103590577,915321467340956568449605280251765390683602936540509908980881701794765383344,67544032363277876426383347595261467862487333041669245782730547821676058115190298706009426824695142255270025023755928565522097,228762581798332115758884150256694336610645327634725722597120339754291833846762707512908631311965872,129233810570780785113280269452188070268432569237851999094082932399,1187601414809421176153552243662830599234259553707179598656479118373988189859485506203277807270552469618357932,737124250678722517544623,103915765794605168258290129845680,178022859645343757691220092351895599583354542,40569367902349244813690302165885223822857553506780680371668663178925,11377838436029208471214,111380687264771892453019166883092428063130974786609435287436932535322084714864192350590884435621,1348309356205,16964179284364892598501159867163912662663732708343155002523925680961895245790377357211579669077424,22502391178671851751867495179372205,26370072811273330592067235,5789232766116073416034147229023851929778107394167686201091367448252478155696206786875269135225232310518658403731122,127678991131255754877891349370030169097626046156750854042571804080,54517343836529516141542023134466865876190842556151752693059829377835081597283474599989792421,23736500931512930677042608,399964673691161299386973298647362457266,3134552823283679376605038410524695457341653703583770640044,668258035800213337803070191674345145438682625473640097446923394122037110400399746145022836778692419579571,5804354510420713132,1310739118430363314,72141788249216270051955093176008593050,1214400875979408848722200054220034473842830624211508393558293730129131790853345472150453116582116575247352955904670875523940771072139935412,465287235570948440882115844891386477087586013554750891771834659502561074378101994379318309808963118746,23774280034840503079939764,33691550254126811289635159480110740484991288080090745915207765388053773823265625294306886840687458755286112772515878737332,2092295153260212,94969215387258762741374666091045933106093484,11854173851025430572354517149435546,2174024568843345032576148988150543202304803245299953885496173130209675532873132,3848054514830024208445751540118498808382146546641237040282093148289816971459475123,11110617079474255570348,469303921240988776577969425226842486616074015455192088079221855554765895661465310476431753209927231141,11119844957310834714288,8256081893845428620718179729278871832097210500879968730304401312810050207746186469034495887431027796309779115738801,11349168831359635433125,968513319337769935812232411432811174862249071569749354046536518659933007044831919714,180506594993,34567764396267555714530891448255024581126170400852134290628401598096456774753926897664246745630978175468207774193932113580,26053593259236791984598709,1513742694287810866398496401821498859984938413989791956102160827222079350454,30283903399140116199374107314773896927834807826401087903417003564371191873656613652679151285,9357078671330909365942,268567056044,3228266766334030826537398879267238368372835667647713764394844497033223912920960342897318814321300530952188818609439489422097073066014687369410846111806062566021334042375460535,267415195320,474123031049443242984831192488806375539423672986007225,2325728597797310355055064762,43751177282929347958715483907678304984383620892928060153253670101401929981037677591217852108710299440069163482776298227277801439190999209027567111517071035,844832089489265623573569501015079108474434550263481,3260536519661239,3252406959216310,543782879727634065546764189750407963861890009247406756485579714655198901]
+def b2 : List Nat := [b2_0,b2_125,b2_250,b2_375].flatten
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def c2_0 : List Nat := [32381747048033892,3313179067135040700009,14152312569615212555623911349864,3294587925294455144037,4311721814336551884857213268682347,179770403726954,4291439403523974395751018340181614,60401166766648940,932516073993611905182517995747634803,215909391905897546401861234,8318165047494981237,800709572096383556470393,4350303160434812862074,3349928157511271988832,61154228440190249649730115201,15396022127037724290,4760233993433778798738870198560383,926423653987,238959132930229428386090624,1017882846210601169143412,942547018179580061042307,17200852923587901040,4844233523840122570295742564755067,777171382537612606588540,8318166147006609005,744727453316,11134506028920763663772507332216,179770420569718,67658244497861285300146820702,8751462775823349374,255884150105919158426488417,192925578600129114230902408,65790439994579040789395494513,1023564614624417467549319,3094936315877759603128819774416509,255799165955122056088931951,3035897483644355231319,3350073120431436480140,217174930492016011363896965,198979652433519268355526246,4014010096406856941198,66732216856785302607056295543,935047143059,2277628925187354738160,185681505457615697585983122,192925578601069699805367949,16696860334675803265822239671238250454812309,4032529179553876098697,61531473326780054,15251904739905058456,583073150198336268486289,180927787443846,3128277299474907545239,212263650398393572719218320,149271504157489244373208714,237750151336059660481220249,3627779408813279624790,3553993002066578062991,298897663518333141018148977108956051099,60870215875321345955120305822,54030004769717929089240880788,3349928157472465698316,1099030893429823232755357,13992002970787652410997261819552,13996640400564372993016257076875,185662412353820607369203102,3127771759378552209055,4477994848764314926754,3146867878356949745313,3033768755503417370217435905025700,909878270193737984722600,1088903487069956960765361,241401057931324684283104935,2943087019558173687466,12585751744388150950,1249693823959535711363599504528076391,54055449084122369731440105131,4809875461961793615458622330882119335808306844,15582775264081973798660542979753,15189729268404437717191523393199,583109971343686657918638,15565765818014765252533857296013952263882413,3562942964149149896529105477527203,2277340694785365917104,54042122565907985363157276338,12217574786942907828,800690980845191072007860,15302368568374031919573206994092886684042906,3439498656468969400874340934903475,2277701265355779947948,2277701265360091692720,13435843834433779154239063416485,800690980950821648811618,3128132621328288333489,969256083116,3146867878331078885048,60770406518676852043455482482123060641466,3127699144340689862331,213571764504166974470966967,231582759373195797822918326,60115107541913117742136996095835867610805]
+def c2 : List Nat := [c2_0].flatten
+def next2 := c2.map unpack
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem block2 : check (run base2 b2) next2 = true := by decide +kernel
+def base3 := load base2 next2
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b3_0 : List Nat := [95086506364919419810454787179436068537,7753114003578035900,25965095565123801867983921727928784144324436416190637183157592922978128343305235822331577,289520490126661700680993793443044179360688031885495049212656992950785049525109434220931229455502845777973048961287467369944155500220,678456326256996656825,11004351246272980944433202988503286449816891910931451845576346,219199049401,108905484203677868567734188801923772331811180701304249036282309055118716847862379631373572953789,3419024042497690,14624209894057810291405905982552850074424128907785041596,418915092525049388225989380540332002997,27203432148955147460947600,2623676868914971625039537700681295347428319627099272694,14284655596308294002574223493138095258507021431186449085141846525271966255853843775110763828917,204548385021125919817955617623524854,1344609497176580173018845089686064118955007678,3116654615908446447796349986083544572308985558898914131644,202909361571529571098375055209402692818613,9339306262641504054371053725169783220003743353530587097612295518352015976001548893887,1915885836228838300023032333006933978526274667065679551661810708386578870961941466843863085066775691397756604,398821634007768543909760393574952103705599679,543782879727634065714082617122040923696887404930968646534683780652768922,1471952316818633479776005983635594722771958742587729687943178772454312509369033382118777763638419089191925437,544201188581923183849533138249246968141120870495589436988217485217537690,23831455537345902230384316,61346203206033694784578890395331687651374297723087885753157310,40854883155046002145822092537527626991368276512096598202915373640444834144012309644702174912,9558741037576571364999707293316531508547094003194423061352978132046026114098323832474,210136423887271256926883899592827366728031937,4122701229681035055400887019029304877949411453044256702146,53176610286217915977491793674754608177072396939727605324605454236183702437989550844850785987,3663992366671177236810640426920144606191292016322,25967150407034139598695176319400283763419357181781021080381439984262800816392750876903108,418582785526103025805347372535717056194,305441629018799726687123551486240826518953667,33704681410332476886113688129522074869823094748880674777662173239631305738553205282997483767485312055392760847285889865409,4048454759417407429121383976411977029934284712895929053149888303613605166706876288367207842868090389893967052484,9569381242900158359233,399384340240267918790624955244338040908308160,2286498477720477349,6974935765723559875563089977176856177404182884279942523596469525693251366839596614876188349,16723332230034619262512577931914310028086242259452327616,6998925169966194365,3987247846574094868837174524597528907729237206721,7863237237182303084675298949937772614621901220552331708650029865027424895765033156918320210097153590985861818812095,1543015763649,9172953793756618895583098522,379682495936543622095195408677017243177,611785073171857551659455423098593398859467885642060825362286616068428812410512816626364461103420942518344642192146741177259540225275589,555230774896450639917039239350496808602,3417334780270277,5105023910772481727,625544427467340158620821894280019272335097882310,110604055337496227327628703973063,8291380883555247468141505427073627037714120481721085084022371014027912744691995138989056176580565757653453052118728,12883436091745875011226,87581924005568,8322972462540873953550167692085034667540437722787799886555567409700751454023391617283811497673,12883392271271827875482,25329979898756011492285978552309146883690902979205343409074450442118368653835317782761817927646518744460125883250110961145,473106269223437370859161748901720990503144806544407912591219464431907682029450954,534718440059233367581655466319180179913934199353104821268435295567650507,33704680973713397859817535756341045732168767292928433847276625659672879375765025731679168610123604538851269960828396312268,135014900686659160982262787358411,141312600490247495951516897353959010654353688303703214570445523128596413185892122175365946789288135198476777785547150901707351754,38255407606538092279753205820235113835750541286631474903281526012600369521752373245261463002294194085620262026333301663957163615967332197215726370756323019,3985052688645382675048854866267406527607075268298,3694023802885833,55338277158947763336433876069232040534707261033173039069296350351901962594619530112309710535,8161387719270457452070211243909701248076880608259788,3135146274408631063649783740520136804357451477461990839488028013935089643204089,2195677308262087,464176741262676063077451371294716612298,45141770696490670845588754855337590164749017827829344390419336310787384796994245333729881834513099962497318574735128831753003545242857614174119528809719499,40056223111329512732872346160246532515715473045097443030452532235134294745867520158503010075372779659339389160279257207122471248184595714437930675285878472,111568830203185513106628215875744476633366554315,49982645225087414379566509899008462541,16062998530766559782606,3138620966714546874499294169771929747691702085325,141367678226894709632939887912071256602522599549723630600902249648797072760941177665572659319143118602013807184631132015109416654,253110255270948449506149351262782723488369772581454031355145936538890348077163381067509255833744835877266751123211212352414574259917,208927246412611698458905613470549710,4974325632768570406050822869015353696910660101832,3586923817822688809363363404199932931134182155769,2234557662365039561779533899392171792670240539796746154655588652487197764822868682407516623144428538526552882888,1329114078482516524522319211436474827019935225,519184250919864249409214478367285387122980916967490810957122064691535277,48767135047954354037807658489,3598379492321359792922266864240529473053736330952,1350809423880341147263090457089687545369001717540081092945400153714469676724,70564824526769319672503688660630311482559998882103395666725143337028455879650718013214179251912,306181155827701646708384569643600632589235372297726922545742336267956,55088792720962465853085942779711816582622171520455101744465019075075765,1099147312109262,11414663178021562186348115279556,14409233952624454074366763263266153295696949583857350331,1666900684054759701491622057648066045342948725400124974685290808687973881180108521561766397168662407741502969,990094246817178025920623374510563922040507,11839128604317436618421,231992725172,11626991045255721658056,1612239301946244081250,7503939834475831421752615585507307310488889584545170,642439463977030502913364735491227294833153435234,476223477846780769582776162021901978872089233163107090920185958835045892184804906557687125504681895611,876967342189788681840348979626758503421538,191994060367406952652692677031019954591122,251911252564917190775899333359735311367251343603066758375786753018864680131026569607815254424606298829109595985638820810588111843019,8498234069300044595114859504839240583631684123520402,787226223788432994,1541380853716623592011609807,592939027299910868105322502806090966927575482169908928880999334226368322729271022695263506841564754667756963201799170908002912411137744,1172020535630412916431,131838790208074709835188144192914,186873548491,195295410478650855657191465440265915,3923741342468293368315428486967704776701419421465948017465350168420439946074696875876936620286409578753045888505,1133505125694896488679188226211817907602400876873130595780580636977066976955,4565923957499764114,371284634506960,8377480439462227210612993663067509620162905131379481362953421000156576667289972517299466670906040781681820635301585,602224446901654699496705393953387640737974684817817136667136247152549266,381694412227939058668012786945220233650194807265832337260114458515047978102311411419693892549822965435,34137091919040914110517291266640721885494482551834175340416112091629365130028030073458708178,37873973978801197520996808082]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b3_125 : List Nat := [3922212568237770054503698764288533697883521481060275666762153198337036509875010682030901544539713414171842903680,154871158506017525890453070900381394,15103400496984461858014753752424571865475197421245462225,11666110299261921404409,53179781318539271663825337524245002697455588896284063690436184590300440583090213914633883345,8007456539823051518763602606314510694380166385963438997624639896482174479753965710879894369074052346217539965617657,7165761669013515897076373643225655420172989760097278321491393037690362308260611508925943213,91201192349748154299277267508420923219340429562734970637392556489422029588646314869054750381773,856599037927448444033483762325096408392244898955571535534729646477433653234543420014475473353987807833517,932190630098694437391321043721599353957466026687947544323084654218374913241665592020603136746666144100045,1185416431573711771425686352943479844787629,3923975282080325938510765256952762145617261916805342580333862656337221877379510694792205917127263165449431482065,535847103428435104643715650517915753840229471407343938857999225378140776032679341,12679047957861679876356977892888527694960155715583002855257736196506319761084752903885,302479903446847644911174083129114804712568991319723046200288594730290639741360341668057556343791281214602292979514823940980853517741,16397164193482311017342045110364524122656741392101207539721814818866864786432627112079391360942578306098823446021607117,3022151856583303705560065673240626140820203413471612162384428979366115316488131424451213221141993598636773146029,15251467521870039791185617,7970162226055820916755348589321799432910484901938397875659474439728124740387450732370712702137311756859380048922102,39448231289981081169270340353279608,229896944396719098108606426693296119848712888948472960297780763259276982005241,2523533481088632,27070165683612741975950588068333151322181849054672517974181362856705096448704351693227444,3923069990069537889521789946218282917946825420204097987409844909229154021700706148385467673604550133943405741128901065250270800143927806105570809,2592806762539833314041862708505701938332049630706483496132837698191294054021804852923549277987721886365362608087209112389943971424581084857780,113540330408549540033342609209416873548060249983316046814784816170556824298056849769802387478009,5424983865411771828,261016784546,14323090954949647315464889581046,288461957268554772886830040922500875712513256006450426715233971780564003922140780921445608217373883608490828857884485127400779755192,12630892310144959211866495809729148054276831440974911411880709409979953423796588297718,225625771704,3282445612357037,129429794592396971029768255310501740992022759824116461398126490930345639976720632333641437997224829650000266666013119936012035502,4123957069692000050947727473116645460463779341814,30473573471975502146170075706365837369865708873524981560103503173331,29090573810508063014871740591637964688307621208853765737816281093844,13261831592108563113494,14822600774221172548213148083595469712576448315574659255967452885,435134610477098941974416564077422638840928451990693096926174788467644162344535686346097769762752649634599250057783345256846533315868182,3526759699100753747521236,1734192600040852295044174023719052865532711608516114134,34741942138047633403186151867911783287499990842001908754668652231418122343616927241314637140692887255,199884279510,396336762792211837658179195823061023963547198998,10135114878167678818951584160333104031528404029828821,69000293141859049389329237744487539990552634914530879810619706652644664703886905828895571244622450002986746318569589219860184,7357208541540595644491633147455106856670658055790182861952820460058259001080359085208223364635964253851915820533270,11119845069406260438744,55436352017562544733799544241640030679398214766510219615229453093064111196355743926308097751,1734189240331545614706237149469889421989043774306678294,155604579924177023525658009695065493209,19336896745866844038575869924939105347100578971422602737409120759226700655344531153205905723023066,24397392678974744406011609,297380915918675478,531692874792493317913860654780833386964506988333050497390088518220947163,5756751341445805698832321128982249238292335979818272443107608125724288905640520082810782972868153757325925706633444827011548704936575102841642312744920796,5074676521080995619144504061855339148110915364604927059300849045340960723893983382709469497967813705717188835311859919949762243170877825657425627,1148182658587079148810752528957076149917404,1370301340916937009433607515368451458562100157042355097365621442214403923691626979922375104715755383931051638237223538466097801995943373900367877847,17861169336738581115669875496856549381957150717683970839265619464904549713507985141298800397679901819721517418860712593896967803504741420107986490711772,602494043902179568588316195502505746374286923100234715367986258560720599,74597531126628823133717829144756233986632092374258169865602534,875605890481436575251251898529303826027947,3282722644563374,2614856592466079773061309403453166473529874109080095268589171997588641288913556443665771008899260159917951420591756246853196011675629811484153,69000292578278092272772301578819420280121480297376374825581033572488454812380661305786948546053836345723730987884798439660971,15403821027467431495472215382423080033065346241547761126,82198136771878894324269846137466002958558091734819316702128666562753242839,43734131489851418085364940494422704878033314749724495369187619367882029712808704723128348883831905736422125692519945504388478243017334318027865345334273741,3672557122103555469691347236133587597496819934935,304233806340050726266380497351502714183699208610915937124886875441905479444864606875513507676499629685138895444108526481795981061836,17386732811553553803938825780951,155604579923248568477891398123187621581,974745785737788268428939742314671001520831062631750503357599677084174503904837591154461790507817055612331,10962428785806073945262919929673246584700414324769095375722917583860532423898823448873348647661264285136599345257832646915384477573799398941507802829,11838997762462722827691,8952991684313295029293037271,801887201584556144364539880937811848947530234138094652116007035299330612711453457519359681188425317751834292077776553509019971887627254261577686739586240526292283917817,37097824176156586979186961825485,638968014390948592389848303723975205751238452956,289544692901823238259736524111637597640990278953971540024703849603196076586434015942867319174606763031747454634898813856058799369933,20854598390986294962125547105752802815947219175646721756,17147229872607004458005253951385008408520915592038176080775512286895895047140935991545550330225851509500020733068250845,6081986659547400418078214373944143787562942302968047139536314092224591447378618063109961078590999054956592608380636,1576431254880343891289901963492264339260650603931983173361664310138610137627937477695701426890835619122876870743120866819976696605592913198498886706451930173287924985073357,17293689685405452466238089039991369489537466219226187308347433996246379132158371600697714885556779969588330822008639196,174060998349,412605746909,33581392269552838038533560672688919893185185638545579588036048956655812174131595123845944043963010094038876204275901994489,8421207669712816595420067549,12407955263974848187379211375378651726745412499458983588210587861397510591440952602180164277889109235470153703126798044,122970414574799374980604744819788505644912906571830316769447597247470000367391396722079954713631951744706,208273858491209363115829277514811059,3405772841781191721639999314485237696191441939915832067454545503977820691335590490719963,12806529069536633378912305156667576708384389082612018531332893972110559827208361787059,531635082393505098070075304352689349761741487991925779594495749158116788,5262726869989990067,2532312886023899,23793676605482942921191116,254377758783713554735476894779066071,718726650267532955440584764716694744941162374693136971281818091013421103480294606955815166737100547616174,50507626850191580741448390195595116712529187313244773164521470906168003256993495006806492870112976002556060888037289237749463,87114248152272370618899355418030,10599187428579328138915417654632376607727290565327508078335071984872647471500817382836,2527043178129731466425382764941686326367232980357512229757389150224191270727086,518713087214933348427682823702064000711696883705651810560178433130274230,93933517124203010964916195051787150486242926920467971749642999129120590803152892271902078719264602841038116300988334671559106689122511277786176722320063295170,382007099154137973023306451368084524462,281220768531534114616617111634593204,229902887908551113311690673840078272612959368188612036757267129056092360847061,574064835433908,46756589940962901721532684539807150,433857211040288661240774198931482784173811208945771781752986656753401309978264106861290481254982884874864588365101746954462404642682588,40854880297665644314777459975675505419204763846400963886359527481961933262564474915254226350,12771326839248699233367700942498469856109223852928759019369614799266425506886398567209962287356686567615222240116281045,1471173051847631148661877485719136731910397358,86479854678644892222886251506717583496906,590845871698821663268239695116379264176932476658633844758645971680484607739485176831789793674028207632357367557403067656813252657100259,3540316403020316349899985406451089470906874913213935512123694821491135587520536282520168413250199429319464386250,174092455342,4769108478402887619670433185458110364283932534485,80846429815980036751988807657586507980307055276719157285632936995496327170547699491335578416416958390541376157765780591865830990306507831090844869247425933002,27022308633938383789369659355037829658308688274276384347045256935177875228878607833155285,54149067307358649107097335516]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b3_250 : List Nat := [22608895588489246392624944342869071211410998303297578237433,99718688143784967197938499993308,7716898364365217474,27022307641929699542452831716037765371108457238419039939717873526953767275398972049508055,2244143498743034172464582370016088114164821146559888630866692416497464790492300966735662917252320268196913327103143377712851464620231437665986,2414769661570234725707479,467175908322506110153849303065779737305060397591590393,1984658385992038707215141964057193898437268478963054578333094975179348964190798344215219477155494887086421706,556275448226973866684514279945621874892144115729090128844680072726617593,1315716064965816516022376314920647407748596237889237,174838517470,6516314719108495330222669528214014316961267511123262260201844143693453547049367263,9763195063343718371194083516100829497244390270725845,212734578400,62296915751369346582852970598769195142317039275538664944729190745436936938932802094146160380074553936064021580815917723492065,64760331647132429226813646357490390928396232536431461260101333,1257926697086390612809765977080440203540608841514493818254798665540658223276376404092830731907867525530399117000625790693394129746516852447,127584083459086373601672528058105048683670455325871820112165627648496985258829354213997126074083760939709461575222599106836899541,17048085722607247039256898699660910569363580297182223309108696605522778592777602890951353381576140541609770742232714967,3061520286871550651753216623966580400203855587029,554993182604399570786655662043451172239264161976961348068464330252787423,3228311478970263070846218540677289797252603284087365571678535018099370220483079837758743898230462943865157081263572704972592236662436373480708945836045256618982315344557348345,4695050352412597983,592947172847545040435915116008702198130010616994734932559480497060996969778179563342816222753454342575651468285483932684339050078877397,2228214095405240244583015416666567740792622492145972729,110659585721673285476932203855585,4577429448049698769816951872712865453527499595646853742050,2604715777978089465059733539268647145855918944429541326005913639266802952995786773557484214959340276146349189178098837498106718122100784711393,346433593264847788037200774092257512930,146446532473105981344943003574958939518491882852546386037988938809115176696747968172310341616068619941497980782948557408165766878,5672779897828285922,317535052053941806973575033593403920833224383769618720093831205787330,4375169693933117150,3544510677720182220723088434771612477046397130183857408466334497469340434728793825,140871128879349803076689565149116987319374245806766789502302759785796837401365090833739048393435723385182311046460737087514683090,49812137602546227431936112353,203899686499911701311919701185021653,2727605327810675376622668070319434547112126714312233253949100999751868271865569,3601907130824036646385797646953029653293449111253,63349948596963466761961140225848220838299779325681352479114962,560622531568984656156092805619560500930,86053612257568197887719340577386560607830862607283082473539282,11414390409233167398940703735490,2176642361360694609106253492082686443138545941717078142147818240213900101463757,63252467679661854442571068651757554478688896485322352257697490,2021189134210919048917,111125717767591110702013767100180596840177046052776594985962737367,11894347004056360199893,99786192203800696461377215676055,31621903477669443889529843375633599652893856488101339233913,4778147041162105156229521967992726872320758138141570055406971166012068955928180426,2176642373432852827741110040997071470432982843355981345938036095829472238415481,102171672662976010050447683370698,21364151980970807734358278086185846951744870278826468380533541747829018150511290455965837702134827430870283582709363373499365118589126236077523547021007,27816130001502315725207363185856593106035222913754439408163357234890,379835666644840151030433849380961315343282759289,3153641847755939362883814567556798471696288728996070562896196860108974348349153,332748375987683,6191082891275772063237752527164164701265678689215903775017243539067043504500291200,42739824721629143906216375643921695225081361954730168843897,2594666498237100361144526067299998843690689638294883869465052305412055306827726228747256103509500953727848038099965427660168490926968504141440,148215665750401061363939393132840569,875616185980868479532855898202274162300618,8036485061824537266279532880816884401761044674895269487497721782546012013803023174083821630103221438657463236757169,9015642104978672723671,52990024961895455784085268264172821984522867758803061269900648060710188757399684190551199442,2429477307416184195245590794055882065527201457,222223080506721309625030163901986423082667828157305212483240431592326882748131854086025959871405793,489338622752295603646940242573115949762095677774623214874864743522282489975977682,42739824719479002759376058187948204940250260828222099324618,97736897524408570783290117603021,3321372120311602679893192410350313233990324086423,8383819622820719055396211331428119762077099131118501276226945819373903440844750701859594813096711695936651517822669,1618915888842,555040979883685413227203754363317172218112737944507541571928856481275602,223057268816302136399490276043053592778055319675174949322691115100351351070138531857226680442085089,13227335535069778200836949548808472579640577939849032834498253457673551672135717011154,1605980655329,4975570574543982198746594885453112682648421033593,35164289405740530404844841084610612415544477704485129800251545752066675639426977497713382878186555166925625809263417955968,47723738681250159313825052386,35179431737735488992890960674316921399583884605859348748767734100295103175236004762236670294090458539645287517458097313507,5417551597200255884394065324049145069860054338399970,18730262361167020406353536,257279869413498489,10882539875739921582282182709481624384201055081468347051078930647463269598265086091603589064982228223600489310112365074676499794937094697475182253778,54148650265702136735176603341,45666485607025987173026862661361290271681181595966765337336094311455674953843864759159232835191635548653280246804765425604259090258769127614882090257573527,2806477012559819805745150296955805298390173074599202690170998522294326440842523557545700,7270250133193616828081993101492798758315084484210405,46053395395948773633341011686,3398140794286938596756311728750025586674868709093,77796739254054102957728641415350079206,2890511899206124842921274916912648852726863652557,866452848236449462708152819816135113578508594285291968530802168266725303218976088844811068370589086245066934126311,1213884758179116440308350312239795142319515469774042942503159862068148392332792439086485999793701724352070597622831390254059838957483015912,223004057300017620602060744145687180375618027037909192150689773244076298195586234160963755187953383,22716537334513284998045199644704567771424912781324904857314,3497721223030540637617828363304399673526919478541580005,422493594397436623834845261238975115449282431748223514413018591109477248444355192737336275547948894170244307167400959908728119863883469,38718548333519611002903712631004508614219547549961203875086293984917094729547474380473814757,49656356288770350192020436706,5249244709943516903,1561318133480,2154566355187034336159370372106363558464877218164784952929656408507595090865892,250738534229447365929475771488656570472144891407711244700918408582807,130755434211635558491759783830794860429783860838603238772133033883986762272014861857222475278134629752242348073094613841095347947498082441950823067739230613632740,47508349872191294449407206869570677378944964042974854083379068551137379345633077000429686423,212753452772,219340496548789253292789311789671997203046606175260735062193480970636342876855006821505872359907460268030451137568668745386997919461,1015738831633271767747588017338515123099341,99007324493541,8726511255264744928109234131415282405511220015164941,242230659449930124302082218127804114,266361482576007974125967412446246321555531854439269498301365883016937,11328652819010057037107384539886339841262792169370067881321995795251732885127210516202,799665896248837306655473166205815712878326474445,3962444206254619544923944683,5060025362416148204,186339545752817555047319827318142455712699024166902155706702812942611914291058328717996005390323621128894189,4789661873821195981,206027993650926,318375576793505976838321267832757574160637679,7753127304069914352,1213884844353095624635816723796312607148692706344559425220739020825257088556826284277574418806773412414886035633677148379128110544752033521]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b3_375 : List Nat := [861340933162571892312508072458207004481263,1764026231116947245516224358061541218593562346,39260770128757920396973979190,755744055150293862239195540672631342651114,22505909401794040639270639,1015710824841798672444298919410714357552860,2795895768391973611247,577972473586,147545908021949626520417488079138194749688591441319190611081571864679895656998794202572554634889303096530437133949222188833384179,29214342374066440630513117545739086301463672113929879322332,3146902697154291,5001430224164888298,11954521707216749890907702,14871129112862197299552119486100712182649352793411179751716984446453373518129636943327674816239,1213884844353075782022474999610081301363103820047382862028238297292965255576104482729271742141748686033631386421877818210271817436372221494,2391516930643695,1365254921897647836,710179557105,1605296439179156938748240771355060614909210174823223430967884036500177135216400473958505575349530099282671348,20561900599312377548648181,397719199815414,3190808064094623704907227635390258783293191948330845681394205694074795593871092,205174120882263600712592156308555510,17371193455881241950367482393080255525254258875092485002045449641102695163548511746431626600214822755931551262489775849,536062444057194384053485294588506791138372837181315307079224203264696054,8117663755947433489140014530472058663918479926591275759406337843655825744859688361684978814735150580637745597187828,61671706506416751920683555697872529448680739689738976133265222836325079531431787864230485343628613256029111881852340080287478,208273854151543709546703291806664246,7753155971844677367,1797549972264696,46680691236775733847086890530854663693036782149080340343835360665362803782595600977782483007597958170072540800436905781634810121378646913356296512698672889,1321362039123625176842976123852851463209779828715302592639241332089019737654,61558230777,535788889873370273185092157008418590102250491111696839795536866717624407605632641955950199316672174978650144502,232786592684194189082695141880922714757289095677826938612228737835672233891194800216203895024180974,408913836997768408504132087317091133552216121218237058017206451707212796675278910004761297596921210614,31473457961995748499941435651802990586209100509374352228078,1711937478586122681706032866190585658336071867837246397421485070638193852837897273309202729252882792997516854,5352476989719267736793866557392579413867442693762798,70275772538096535245013894238767278385245735515617248899270390,121813257811136196227541514671530185085321376984964140932389703406,2221872996003103015256116930720580380837725650740089470151895970413666958168608112598048333526185678542087325050707530729945934621144875878134,3022768665463582554194114768492674783381170660713658629124086766840320350006884,350940782475376920618462287071242753732959202924658058353622644479910004331752987211923456057361360617,200955042536684402265751064607726959166702292727064695554521274816100,3529104746249234603847414,29803142148767268375659591509792371568426273314873124355638,2301306679072356,63323021838025469254153811693,19592542823593723011393257344208878024725198409658038004,344704164354570738118193284237914169016773489600304103539514952161005,302197427238085645306422330528474992172329481562276249783200228741260363221162471229897713678003702675808979229920577207724500135575,5537940217235658423130009979464689540274056173681335371697211477779544130173581037,517791444138347168617640069088621295536908880920505716383623423832831058847117028638728348588796474879732,1419758238433792360764481199549223137596792591831664830105325535823341903528332934710,29769505239500999985944953562473626395250075997587704413946,4734677629811808024525775567158268285226550206078896865019,97155256040805870904118689908798997939001287382755283264730244353171925018185023357856146577146,4155631942590845827129913916006653856817246056818212583760805224513248141079594135697047484105356130854375063291,2730322381772538,208273853807419661967074954315843316,1222577641662411830684017707699517030573064901552567167597430015339986271408205905559,784864705385602804,13345198411023021135392428408305344752709412947862731024211257176565152957072836325108639389238,6953540626835900816283935708800220792536950806441399,16618695992008315403528711688022184786448327351882361840004021784026482284933078885524568394962825148780135919307525884,398059570617472537309812015552380373445838713000923832902419646716458491533691614912373991825582393167406898994067829609887967468988005142666291158086613832662875575,46353926482178512747871847036544678918319235486221640954222031181564,4270156963851628997132186232401448587652987390505276440294,375820001742759079473957959735522658926679011716393378084924282513333304757293294419852255051601990427523565376211016196312634866918626259482456590929162896061070999,2625254687630318878297043543068922674685212098192944285232546307035409631257108569841693637764345471264140594538261065059881968387435894228710,208923007977965239307815333246027415,7527745843750027889981479226992147881351572986293687,7244829523111207768848376518064041538441284673909991600867545961428899371763005701865,20353950485056011214794167,1604836511871886338640326845209457408758299077056222759743099690133949584988931718474229023512913278038767356,551046714728478001296606322651519497748389774509137141972677641027231465,5186480497465486896367162995076728301788629781935605308033236077159718718601737837,875268260717458811053755121837609338296041,24303443276310472508845819,2940936706714212661488608593333726752323856465978226230,436301486102269,4767689678146459957067637806410793992439600495534419859007042041854759795693238014,618883110521151614651362081327377394247484199968231566232240710057660484251672762954984088797246703649492818661793142208093384069428790,70288742300263070538083272975214465709513731871434474936895230,30195497188171638805463061656258157,3037480614893308,4420908622744447590346473,171758581606836872023195133898485723742193698929489406281714274047,3506049388144243505468727904275014519173166146228475898555716025713347041426346976572065063323563103657570402025,9376620046275996533893117695,1496276368999119705678172891691933719993540352,294673361205556852052898141135164317293226747871431706280285260257023,242443179271898977634313954367401346567802419553494723710096902820580617592729641278197224239584501069986260510070149228059783933697,382507891956750548706486951414752799183099521946868760725889141516688045221652918250786600253817153279,1405395627251156040453863203760878054660241856524303728807224316274695776001,9809239416136044914431,30292261568925628308351742009952000,1084956165115470526655191300609113898183096006513328000974708969397203976438866544311413674182330071914865516228144240314798399114891575017,1096505608106417920,217127806699911769920439512020573245176,636614467083588589917588343232762778966351769747568172267801695741514882387865913482494810809452213944396039069055890225062050538796802,9406737230729111701086549737,1496276369934181492423346396021140903002922755,41142932120057679307534251753]
+def b3 : List Nat := [b3_0,b3_125,b3_250,b3_375].flatten
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def c3_0 : List Nat := [3239246845311055183545,68578222934901422258282976912,8751462818773022396,4941494635799714043328727595935667503184907966,212362913124004310545157827,63824096928149157,215899817249131158302838461,231658465172009999805927105,927486592248197559719761856248442409,48281222612266693,2961534046210666544831,228178702158314652838759707409765529286,3535545976513596833472,880470774329053461259716787343814298,880551983817027972224065857097264841,3535545684037288804039,63542617639694030,15180112268268809404142760189636,578350782867339431003829,2981134282849731952308,2277628362237451779784,3622834492374258674065131650967138,2925289362692480712395,55274008494322757515369273040,229518537377086669779068625846005954235,54364881980878947092429493650,298897643235614052356585149399430428369,2943159077152228458104,3146795539283640139426,3165531077791573229240,824505799893870551516589,225421328139255643309018411599611000310,247841953456279157900644410404107745815102233681619,63054664550339879060392728276,3368447240615189888726,2277700983885114982104,232166142040904410661265604420146788058,8897266843841017561,63054754183429058220844209686,63830499342432403180722278832918004216474578505147878,2259253958323493551531,13838827233609207686884004945629,2961606103804721315507,51424803428904667,8751462810183087820,17495598984055378345407350233184153543898376718258515382,3351227730759862926772,3294370622166958095790,3146940217430259351264,186885652774692683501489887,15302363241016290298786973075111346231477753,583091812267052098602466,13433364332448699076385498750686,15180421758001069289675168112322,2259253958353575100117,186425345582799,11785230097289065955,748893173515388836726487,46286811264748053818566006449,3017018959156486946506,772356708868306333746913,39839191198084835,13595862153475157946931993861760,17324851891331501913829462793849,8174058672692016866,2943302347936949354215,711077203212776241383144,3220728324023050911460,54056662658088291047454627557,15211837461123343301802141683861149586064909,3894231414892806315301008157414738931099340498,927832739161767369954643084780203755,3238886271053594312428,933045484312652558185709958280933069,212268391788656837499703024,1108717462409520110388978,215942244616104314896797427,3238886271053392592618,2942941496995197435631,61802326459526400564430919388,711021203419444243941105,180826727376860282776145653,13918958449617628702460581601015,744077850483561140209401,824228808804195169814254,958436357152548214264659215678467830,3220509607626228842084,73766430203697645613670124474138502528749,1260279730232076211879148370040155898,928546013493284774889204,10776420702723651302,13515377859718017095084259171991,220868226332856649964080567,8678841179766732539,71393924616548467592353109757,54032436825579873639991039542,232171415704464455025974386931735688958,232176791101334930103334082174513411693,245046817379459273861648124,54032436917886497148551321345,192882910632558399355899647,215994375477113809376071424,54032436825580156236012214018,60442108074158388331013733624729580109571,49378025121956363241404192489]
+def c3 : List Nat := [c3_0].flatten
+def next3 := c3.map unpack
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem block3 : check (run base3 b3) next3 = true := by decide +kernel
+def base4 := load base3 next3
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b4_0 : List Nat := [45120753400,33707758269362408365502212,44529788400315927090503428475379611965196875803485541794654173034375479862674422683980582661,10887506820034968376054493171264752644574186066160111153344565175274249774398641356740448682882628944341910136587193836466810772700306724000925570822,206453535555850385493188096733816680400376951296040612063949037320203905040008803444438972768108887537678085,2524571468506725438871703593482769092126185324285032195,4269551346552847373259618913994551253283518834434,9184557795334911726489229154314452528231453506957057,8035888056461311179102305563393788999013345200132254223793135697381498364058648502823371618411269075739636975863350,251630329905787220401926553112366702998347521,69001361820719220210960768419460313763761628004496499486536543730545714701103411312083361970118171948487148502243401155026690,13649400028956587349571738625305567297238909700233218821333064999918939368012691586817,7048024850355227112263398611300127421633880454098690,3924947782604342,3036890814728030292223384543281192994771021717638541093153628928005088580574732721010561832709,4992015588094648018,1999771694365324338447312692462935511257587724479113246668484657282470397563376328356281891951086883070605063,3008294413713921287941,20731923838698594773249800,8387650416763196091995104399130887039304626005747530383724057336177568784239612521002870600819168522577504981026569,16451116061007570622985605877496337912343776700868244263003364828770090149378491942420883655295885036956695669445824264,2328671380042044904307449101928439620859246988823385085833878968181886398541569,15416337338563351902734956344926658398657388808705177350,22716728138050754000203525,6553382891721960861181176081141892889481929277718409970008089624834324930172598023,372403480938729137218689517701646721435976520447858089431547179472634,1662259302154,1008367595714820145727418202700575743649053838330973934938704617591489668910098939398387863756209007423243,15421862246075374831342566973021020298340684663182882554,4834721314448088844,542469530326797,4228755976798793997779566540669663463429241047932708912650932946568971274713010651953212353174377548159644139278,671384135614836915949527371910439826380555,241780637887753612796115202186692367,118394510693555375798845927603984,64498893078966755755094414438946066193,5316309533130152205387565047845241726930433108767611801643762542604361109050276462608298696987850097242534696205646461414408069166353843831787282,9094475042145200252691,767054319371,3197641302742804,30415256900539926926872994081425173,411710074911826664700569047386523088462293433029522072527096694367624977,312027117017075667302322042653429058431516886381411875734253316251662156447915542641767077740796675538301835772547675407537623609109,33254595644521783384616721,67996487442,1460014466925372135847317261311899646590213902,14246118461226440601726397065481178899,10887792583492084494934438989342861514886861846720846224062872520227156934753955970074844494960223025782767793449363081674900393728844586853421111062,68355177445832255837311231878013280004503552231248545596151794733255961188284445476866173228823,1121522476538404630,249615007709454439517607267636102936,720407705867898388900609030470616724626654167770582062316489810395045657,8775380287433876927878459704317527327489834796740376,1094487676040519450,3155085324651159241179886597521322594253678598390040860945194260429565605228315,5078045457092976408,1030449062974221164410736531251402515863552931112825159452,162418737387273908072749649016414399782558601988514011100128031200224782109,83884341368526579539278156211573428456806675454728201787971672610329335923130810419023106332444,35583858305235937497775438183583414742852980075284690581611813719734444300985646106451676385803280377368741054542689408797,19058700052110528736772777240304301997959936835308686283615096666823349515855537775967398901286817983410291525974634928569445799809974498212464431816475,44157025538039182821273129792452097864610927192564216921885,27642798125638153129608361755,35644156243744739683387780843273664163674373597666281901236786433990819875167232678212669520313410686558811360930303645461,1651705384731,535121745553558820060098647705553821132939238599957499297377359625168527384783340411679688612357708771101,185716362391562275123265883784365822,819136951735171810992416967110888514934539,6731174549632883131537738325942187619755739157555214749250685722648663819048791854223699043628362799769155290072840,2064683544338909177959137047231450884034142586046654660189016355641333584970776933849823848936872229506447115,46561786764792367474324551422,3817390933084437701798832325692560225146624864156527893623556590691155359445563346568989,16008670870622327063488562209441876068116802635272419160377654678758201999980026145358054741613,17177456971305449647229760772267887078010269246410006489397680842923564766383320880139396687556026647869668381812657945,603736117016290765324408493764563425875149798011033944961251025972403979,165769909150340013721793704911502125542821274512989349090793447148253916072843651410438836743154971015468302649615715883013177421576,14677032531606334415192589551338794720307754067717336612086498760478,3955187611067812316793244152236159288282050628503449665311,3924880136345374,26086445064875831520726926105787539724764897927546168945550598627791941683804485237479088635277194358536,2022734455899055935977743521055590283280635619757904913574344440263343484188984344533751673909152052664137483,818456387001160916342784109325516053960479,9767154009529275270352075617862581712140953199723942973290946905898816035240109195033,4443280178221162272,286976418211070890390176567305193249,88814898491923751364889352284325365942871029783735795735627526,4095532456230218860522406753695308293059776146293371030630839396665617221785079999173561996359827743488181600033,536185309501190,2993312658662467857606304045210763356722170980130,493187109388889599091998165979482221196357651502779032339290696477546450369407501729853693423623661326,1084375504867827489,5524230453357161778242526593035225624425200426419015598220544673223431859596211958,180547489571,407414302572584499179382457217353312245857544530034209983780018682897394116860993290385662727211247396,807684017957,378990152390438,5145659790363991847,5538484148541400234673843055380472620712194798941870231862385342900383888143595304,412263022535529239892246522734418198853275733844077547524349668500741929,482257474814368942077265866644484991242382806776873961199675185785542476288897597059971223399155951399,9643160544430575331112,2022734455643806921183485223279258647522439721957508956975760548651529420634038240806678597718098423073797878,150695321808341201481807051878319912,249568615349752330468782002795988775,103566022584901332390970055134818167940697192043927188293005876912496420,8483963218168701966654152586457813640612498770214006995860860740953464055516821733704368535990286307411322430621479,5149113677440957471213441462562141300021690656548,5605211600270663463,404247835915856652022,257594775659349267634213945290136613772599188123283197242854626659668633358,14398202413056748066595521577626692764524217264380081910,219217923879,385661510710005552322089319208680181544,3577723166981103401,2026146922184661532021592052705776017897882625885404223708135795429194014067081841770017825813468960393328412,253398100153101764823875172182622520528316770828269632527704615065384,224571535398646,46046121742,22735617603982233654800164,6327026870080511755,241925826067840831232124433034573511243712560313493298412230866770484780659623313811328606040140839994183799466972598816151255927506485200661,5172705355168227112,81644752682,331947708203,5093842196182938573602962256479743201730155896365361880057655115066261223824714073650789660020138306983269626278941221846996845289045480706756396]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b4_125 : List Nat := [2941348404704845589,14315411267280378825537576517421,326575853358,4989904665889698780557103,4286707211995919304205684185386855373207378958005487387402443805778669777493997360,59891661499485877532827858737,17178178582354762614748295557857546554089121537484862654790906570754598662032528571215798299330609803819609067596877618,811187624447844145,628240066984458552432164531098280308988172068653,187793149744,1716307822137893201708,1286032330547,523923935919450482737080422126692476977131989842543290038037035338473268,206578456935053914778160955965424577629924783481967343604884634269734090077616882781477226926894669900609333,2635029825913182444304958734839102207577831061124577076,1082491533920202597349667825803064385299466722356979654584203330590818423978637101,258086093825266622087915766211857813499614535892324871028098381751226771244,1692889520388295229435830420962889844506255149,589400262298057352145936089320778391115574,7044902112718738518460379881156866959994194280083255,93081669446448572889291894536964427576,183525006579188657742828448357823830087902476305616890066800851221521926101697725939991418969909944238156850550209170639592521583467497346371151501964234042472249,11071117814488110509259343373285188648975306353653604399220536,628248397788962840938858415371580146351727470391,785388340576788269,1266894099255169675882557582901120771130420417196939175087410887265385029111796548273491777430829289325174951827060613127425773876101594932,1946861385600212589,112798994229,195299846054889359710760228169467698,28944717811660226605537624031733780663256109025906039603441762263465480626829021462832397052458545585341923846367965772063198543793416437040690885207789787597486380154797098133662313922,192931966228274,13233379001180448596743799525464480096000926276912839648725417740263847195470449393460,9768026343181796633042244462110568030459615114194370,16981337983432399529780,1648268491032463255310186289,351226826552,69034434710809627074738804221337222068063994411215127527038999640300943783009609012190364969469063493270616811333326159814457,95280863695963652835719782612788,245640972404180054266814609034200282346072049217324,35580984981161960287649820937490081148138398804851431620404693089417256336239477445485889155822915622219962538451276994323,12679623127141521231253372449715035634115458086984931541839138458496744956629006991148,41994325527447685671484929811,2977390404456423225,2134117581330225,1286578411131462382540289638267988675766157297872651,628339026484784849938422649853073415603080947505,1946878984231853506,3924153288184628265016126141967791610064318195705396232388240598448963352144597050800088960521250895230968856372,56798238465798282095481206411023552998875135405349843754402697147726223654937605297376328835056032724219841849450743636715350325372756263280178156388078073336240256793876963019378187679496,9149040594975075526943464373650588452700885013477932648646191558274006495181495910196,9768026346016796253918099849009852297418416133271307,251428436978274645506385926459990635727667524618119341955447778262178195695377873376219919959684717728202760212684985764362208246158070963177577436812509500510706316226351879234177625895679411977,118690131657080279818974304731072532796523694319657928165203308680210059057379515850614789166859,55478035995576420607070603493524393249520480653729395813134564138662276503423762054978260745,150148902805316199650461154648089153715386385905325904677511249839683461758105396,554981979567097075973158353386455191343,312066723110882975796054811358934565426415196185816936727222824432850236719916358467184027878258180333875617531670338754811064299316,13385075727759686590012255540655143959918445331445026148179354908851703823659327078191,306117087028,99007322920712,335979107631254933895338979510685883783559888071227996909928582607007758362175612128303607971593643820,8847637743072854284888203713625491116062747459980625234072634180561230281260433012322386380670439627856140322801436,14242471500899273374100530481642282761893796419813275436,28590332918639308775942794977262424579570932939575479516535740774159554411229316936418829,7240166674474476524163119129018431602606094529781293581538657424072450667961155370796,9767864743620694921982709686311517732722444670103191,1286931950145117996,1663813477802566372396235436368195984745902218090383236919367477427780011227361573439050391369844907724463075815332344824786204529300869754574369767013889240827073793199873,2888052040300748613420,914579942762409371287,318783109410002095886748394356302155485394861019728332530780700465791010636745167133558797092651397618864535653362983697295654072071,4711617833670715479181326009947378408259037490254115274497,3256468377924594853395486374383747905564544993901874947741389031411723789184796,1308235732816391700944907029278862824771502107618095228694487082632299991031861186295995129845246691466611402976218311880228018281014968065,580491463244986030666078710745933960040371866282088745911173808629090462976726159798252744879696338022172,2506897567077141509619979165689586986359236104750272312677513121998071302738345917466368,2237247444633502317446892512614803312077938213044909852,74364591729128533210690056370263049686361023473801043390369717934257310700373759641330657592709558437530713513190622414053114,40312998056633454736356559559977833242699725136372196474652,1563995148032,1337070787690337949313370829423581429917297680767572684649133127237931646063882645513828419505226396237758885358736846614636581232516873648,56132865391956725880097849253423868823300485984833435453407136944228967129579710624340430586,1708634969160358378346884027727196151954857152331711020807,757047064379006714,4724850182772512807380095357316161270424797061920942916756792176071728599443348466292307925706581414967126950491892670046169369042532236157603585,154810097253514788726753399204759303,11422968976246692622823916157483245490114541449758406431,175042556181246301084379044780230498142266938951841993456168111057851688711,32150243001811261170145599488542495,2173675305441056,565414912845456566561563695582428319949559719344,9126215998630184928035368391128669531950300563138932449771595064872600657174545874720,3955185108332188715165345058183761566373440317211288305439,45667086394534960434186910600269766689392603201423386788585608308631509713429911610604512592072060467414154801247256724043151753989370323850063681703995147,2595852097482633728655608529295686997383114012497753353193996586042775068347296905507226593986182360783161277021645310042610987839748847519519,239458818641029748643932988466700722393292203786362070790419943166862810761760592111505415499996960,562573589616415,1931242728677706435595852429773620581515615805045765552,9376064760311467560156607806525885424606226920009802173332764801687195920586424113286747060570809989316255671640337506528364162035427074788209284871,250687555107655977486740770675090866485830191443376,39849821974211534474266427017676439,4139132166723833813853938066603376975440599082416,592997639615889157979119277663768634234800057774182519949592669741291291115443650811868593805276916009688772708366933325373664010516256,1125508165837112726417467674783698851805232901331200664414678528370127537745328,548463252107694791922412551572265278022590424860,267804322312591509196725919301485455579045296,3023759007965257459,155676320616532420425337572369586445959427841067127626657843564931985715306817663937920780532397503349703231323562457505447093911,583476816910108,45130190624,98122554430572342131334718098391612074467716142402510048478662400,818467357694569783360137952192962949043979,8387733191530697014383862037236912312814341134280627542248159849405042873694546946229954739930429289261645458114305,1766473600779,34227634819247105961308694821992647518324928226517706036942623774464,123628175484568636140299343740531707559490618881835648802901495309,61836499592768418814179071898609536791,35180702876169968610218290078230926469190906497066681156490091655144952014990842559891823880098277947191251013376234559206,47950536969327367843420651309524477239291972544074561287653143,55873053584214802893545223935467474445,292360190690164862858511513884317234002902501086865979004619790665162840114258382357849240597035757996303098072066970492133135953664,463917476810852970991267600355172786368712566285,10528910318014431766295,200630341350,69751988646073738745174570753]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b4_250 : List Nat := [503029733101911263892156394880966919543102685246277253515123572202534198392694638705799884054204573449,4321035749765488757076316573769722205838520210936441174210747019217222464159265070906683628700504451542685384449,245622445036452542173439495824814205487071175764073487998064588952182224653518757908360432607354624,310680389081884682260567756273113426743290028090947943399928854816488566994313980938107142774275948344361558032770292912913570148097,6305143115914189528877151964167218670987245835016080294650139272002445768138652104140574359,1480972046125,3993535279478048465332877352601735718072117913351,57878054858596909049890562453594810093515175322810022562399781,403606899351897342294504833550768951098,3037496721020642,464908693044296290597165541556433210997,36659450716233667037718374855513240164436939267461908924248849040853863803299646871133964250677020599446862898630244948881894068543596200614643062523651847,286827482939,141380188779005463352621099054362350636114942012951508091318535744789154401614134480328630157138822830999978778169302521645442876,4321035750585015184990596082023508555495827115256236221386925316280717914430426933576721932888429108738998730503,175003091065752055909004102806859232354360131417633318427963863810036508476,155676320616532420425337572369586479314777545313791985255095057739463523653539426643821101545282709005668300454810981458354710316,841519496535482172,95518548188540659191418499120560,245622445083093169054861575174069785552367838748769497484733756298405894337530946374022326830816919,35840446787945024761806468924,7106173668715622425629854543605762518169700859408172,1228227023356492908038509842648633672633723735011079,1931240522722208465982391086227695931219748268207011341,2022399613515666541822468835873001887295573612298376756962670523526049436830332244446088436785060368564680455,820498081198179402914254025957975175222797,4141874408521637726148807460989687055648921484293141691018026781314204509407607317096466015264205397284884643628,9762934970483766732609041933,147553231831863111845205179600167243481108435993134250504168825549939135990433600753398454357334989363131704269042439619774326579,548519107955972180459252110908954099736588609037,35181104499290960000525468635485987644364304237149252500378196582034072094179742262511317531282844169913659007224366307116,3369520154933364220089511955993330146996009496074219867813211995730444046174002294032129482418091253392738040719650603869065436804192439920912907245043550606002989637842343437,1645273513151056748090582009762368235837895261754999873115920354762050670010185832521678682641396550391578800934211904095203292575630813745345829038704317240022320181514035,41387109023685560639391455787334680146295986079307963334407,19446203116489927318562731050418391307332066978577431436617680031685406242226977252593472361882773299,41568726970652955900338255676,5145697575123749493104513772664803836016912932863570272999495401845044958215311105603736472339867985783126914476495387111270107477165282188414722,5429728353529634620,33691893438734399819096530208190158252239778637181790977390972020026184798457895319110069101368116967542282846422784087859,5608263387012718454384607691474962627980767725627117586384433768744036805900456709911149651878327448853084170328493909467393355676923381117177607,2228701332772659,3889853638907650,1956226535063,36948297708015239010650175261,1931243271346803798933804952025217522059067694018229911,32725009575738734110196585663055645,1334319792511758500062802492230604375124006873052623965922406241768676400058441202528934361212955549941954338,347626357173198661585557174855401424787015552531083204535557025136875907624733,1502446358274,349005739184791699436104732112883588494375531836854058802364682998100769418903,58560923307439941013944220954030402193074323815415502395692311318665016963035555674291490558,3993535287649096548488608794710634441357699081879,123813966416889919853984017297938931763056720446291173275810696989,1254709443749366401136278906069720018999074,36128328095841923060149131770451639396604137198883426662176914187174872375350496910619608797651672605486182408084756436765,384667672987778266201597312510142730018,2150428897464593950359,128087421948160386821255857517665489539365488134360069740757475111483646020479817616707399859169161728513149246339661453082998319612203691615278882778061546224952353249487139109060228215848755,290330250903,36678105310968312559508117004481149561321122652689814787372419684130,76015704047595228599645290974977277308797047134934735152532279011192024260572219283982849478214592064126267449794672492355223,365787419776802,44549326983458567656519513907,392192885004039,3509819591586005732177566546532396186258600993127057763718610546772182882964696394228212367095492256811684789990,1338148638119435760,141426657258889314276643157615417345713794710262951016259473076190122125085,1432771758713216496,34047932169351643912079762519041641245340895405761901100399312120232315331778944978964698334878658667684551764312931768062,52588414038058299571829770448029469,341605617382,305594484235926298589150605303688980731030135351542452279136893639380108392973327234683817689420536761495719543852345011156849077998,286975933760934677552312652456733042806710451739848873926709796068719145023303660026364028727501317917,52709154561507037575717974673499233029671094091515137666615038,20042620270832745902537972870144432669813041969085094808020540419865427422398847366776601,8036353575704211259432598083331688052805650172640637251356134220873732333210041550438594532993561602244190329701808,945020427848551349420695784912625770570296680016951713949333620626027413651118580045006500795887854350105,238303589572291193044798751977197086863825399775453419211830169484926771997913742231627949071259793763026195746762471197785627037548224791984,20522520212864756382445294,43769456769223522854241221817839114483902888800098067548334564853082231005090329584274060501334419198,623705826841817204836757758050032884405680,78423527197,1965341806345,121399783038283350151094580903507375918867503509639141552467826108689779949660457903109113853475734636313960648786193523521000620118064874563688139481829917026649453093888240259235089069751821,13794586986184458435432192277426453165888114303499106262809139500507656210730994155308,1318468869503760611777466016348938076985921854514682186589704770327302678029,127662122434101526742948089606791839553183486,6193273211698791455663863553,2733965000018262181766390341089877635689587137275265560386806046037332999068732107127843740873045134438805916226738323275671841430914683455232,26054538817632092694963847312721665,371520010072915221548921988332654630335386459315754299697922056951550,939621560066002666984550574597934241346228451831553,171834257879728711457966210016042774489989059170232720484360294144,6735638176847879710064458103292059588603208067990453003739092578832993860905383681,255285341015426670641885431359894384811728640,5415951599535136556,79253108348819379752714534191872599297182900735249926128460526998560510,386327748563088322381126316259781660173,6817186393381381466869266310007093653941857395516675211009371514739357477464225594,1099566281237815145120282074063632352721499457089278,399719647837588769463682587870332735013,315012679165814868497421629193992107945870970349765633365401141386956686853319797777531015004243239632649313068450046557074207354685,16529873409798816195522646987918671697385118259075391197617884709,7086720032409394942,3941057853682373302304641375054890165319109874904479071781,7008126980489107475737360126,69034833037192425491016682407386127653878778299066872842196455473074244620895000601149365349211274339890948524103908563951418,1677493317853268944641,1337255391890975022643452224614545169213926445727871872967509155537955856131544822055480756926047695804820239733831379323530912310602317630,1410329134025940737,10887509204969821876354365853793469117214111561010222535213817698676463071694960690563529712333606786757135934993939559826628672227520466328901211962,58899262968206016053354265915336829606211416346520428357639196758034442652000762659008466750,16076935205003890534205,22845412634784660532095713575929235001756553502774083711608590105,8900604969817004288293665561706270282307779631017263004330536955342643025173060603896113124614801596700868638475927,7038028410855645249107647480841413866661905523306265,120625690558885920877269536394217508541410552456786547227607451640178865208403873642494499018543,7529093675649265692214875101441999404369000863919897,282828435148077201740354238936008343,541230822331941,4206271514681206608768831,11182458272226623328695756764396778174795488066150049074153219,4771054019040830651584177592628844673784247604703104064070466085134818980809193279,3575679868955930135543100416911422943893773908118969581366080821588241579434848319901377169185897758291624059783174122413442032137499436453761219888633240002914868034998474560,542058273497420377749986329528302667313205944256372450603413153115053425]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b4_375 : List Nat := [42033006580987585157761349441,5641428616191443560811766490093164516829382516803909000887473400948780908779758409465758785098738767644973735155303637875555252131851043930197826,334537121031244923053596137249906019075947964342179024442784158202333325995841,57615827434167721021668108590182685982875594489662417824226082395707442605972218154856948534905202033,3958309529851543,8902253562989802303750459628445101361368782169938443105687387242412059367387365055185412398978025125786817573488448,1527993030677873,16451203776250934207839855815628362921233917438793344592400006223504523068029691771954139496136201942660167033202741057,32925564952134437304282946,4879788288151396158,338335633219,1613871714116,387150878739370522081009920666191406263353903484229273273418715273029,8381564727242268486,25955423005817279206940146558504168994180693825917319738726257590842516426364921662457669,819122667096652211461702747008423176984390,866480644810662204682049,208913090047525438090649382832064327,1242051739199824102084705980359839354214216,1604354298505559733441364789789447048547227232016071758579237440773484079472748857408499528907981095433729865,91196957625991331589363153252643219999799108321309157897333208166842396437288796309358129502026,1645897846601,227148527110804388917109061853923075,24041531561388178518816930565474883762133957976067166748043309325072447793868624890884268061417291,46642201398582680916958656330,5871275351080089278278161196881921017991881859803073764304116056469057931963821394670702412,30322654706870948414483647523171512264810633451992172102868333117666725327038870918775492424,480882858540986953586109083653506017887527659340,3663992355112557182196742669096978068947915532097,1813358472435838621070042866672832143071252408230991557369135344791596413860029541777285453524659483142533913678778145,1635085440779725169161981130629653560053771530729953316324074983107495241537,17637341332694550238806660890440,163013038482397377722368592889023391392476981067,48626966792674388178843610472194293716599326272992419705819435141839658518832532768956373512856673600977153147977316006866199668387016108519377576918607619,6701750307796295499,28235890411948557064833674630497783166270573024009497078167943069212038244146928105407849844211266616409939464283854280513,30451360143510447912922566,160678634848634001237645816486905115897099443804462906263478705769867273243113868313452859286937377,23734305951274358861213509,232830312388429,6461767921090971930137606054983103369075245459837647206145788789330759233257912142,8902253563234240375895583451782313691954885444477023729917162340224743411671205645200161491521914152624124978595653,31620573089733856785245051467589176580085092882525084745550,404112255391599510801978654866999065237962623436122282984083497004852881154036231336848345472892987169,11119971231772772935498,2531224768355007728610800385057204433123378470317541619307500054446883656478543,1361302261578,4217763339013135284585713383654951033619831220961245689264166883560092271324409858938750489492196158777117441653,232697744781880646111712276973746065400189911820768758666464655775809315249718453861474933976129360,506034526951934508597555606102315031596338688381259838763103708952293287362067469680558706091538048834,2850353907934175056,48112207425613946561016506105681,31355202884845230411412758522026424750292564014970442823496369997651794,156610071685491910754352018765252605396758469711480952877580188362781732136993746498327752210209234250541534868796497915466032977,73976356504474659226283322139680460626,22159539838997824607871567618444805226433174099509409614,306801537656974611609618052030042895405309778,203956281326381361961189475941934520624721098855498083632537532044139906105966980585342606835400618929034309292861668013868837628051212570910120525830450096731985,11172127976145413415718118478062233511992609203294743665608530,541608668899663263896865171910801305508214492967553022690150811361648025,74824814418,15032659302383885817372280402642091275234019013885458254,3359605452356130574687246483967441681686297567515549064193399173783736621772610,193832324766739561402576961355663182,279181568626109833744372066111821729177,2332162692917652355968335865420051284377021009060314210234156457420731773923153,19579631023354055036513689,64760272790650894702624956988711986031462419807966623040046926,2581695420255242823065,37199852045168212067281760855101067072906518190306585465854292716915566417,1701924425768754136757945152077699687725480151117646,813737314760531573,402920297504117650988099521151243630460885704355917642282288642252705818521347,3663733145620193898431579208043324950674684798801,196738426515770462388425009641876777618066296559995571411966662980104398672,4345896017423862270876889652866219886431271815051717632050607149245809725714098352529756414208698606305932279633,251370762953996982791399153224386231712104678884008275259553494898512,14272353305856635017277964565936,40970512232151927997704161171282122549452062911046562643573,3155160315541188375403405942223888031985557146379044116339492728867354854338307,28764732639510471911340713941226362730086522243000827380692769792573812547810146169439861,456809273436174496586076143233521002791766599706758487493166380061462953109307033084752132466663810819,2487106252740730208980800000288039836134605792360331754745046591832613172811162030041393416761732381546988305154922581798754476007152624944975,16529873065117180552782454159609824146513575604880427487135305475,3681120750121722705412803968013822844307934570303,253324510123341963794410386639686235106665787948893858852658331817761,6856614932602740772361954393393209015460817746368418822973760047075249535167018755,268228994371758159563834395396163361,1328410697713218129743824264273850107735072581,1586543455957008065516737057987902497116993193720766951955974281713774274380,117066244354448162138251396327364639929779702419927418988518376322889095113365963537500178274117,1214407350001510204354180185835318580528100469954045694543272335135544639854915472926435395893079418510462539464705794795946202637364969292,16083858869306026108741,351922392279295012306953142609086456937359872281237209226854682105603,29044471260495031299134088779960181064116345650397414846403144008355203602508321723565904,512016359799711545953739790246404876501261186826098716249988934824388092184038326306410224860208359238,58910172444958669905169850998013356748492596549216487890355124562908963128504760434069393217,3176019592988525422194502,6531696568048582271282198352,68618492914508438850320257068630717083157104059220146211266877187675432780,30811464141777967129063864019721675682659372778295636033141,852692067484237874170954663899320679320606525578945260961479822434248971852813921217137097547385677536220599009800296213902360870100542316926270782242774995973617321775,247094582908749517622435212469323971675300542010431536427545973805247056380329725246803345941257845,2635614297095583108067034783958379954379106006007314223,10307643962989314320204]
+def b4 : List Nat := [b4_0,b4_125,b4_250,b4_375].flatten
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def c4_0 : List Nat := [3146218503452261695224,3459303838992754684950874639787780,13516001684830294280349130645046,829320906184188437546706,8895859438892693253,725318378150634967090954,182030967796569125467475724,48771163342647266244854896397,54050570805107529767866095375,4396821868640044503034519439697680,215994375765632283260374804,206237985347001348956573457,744096225451511476733714,17166086071848346870240321756950,17166086067107533642197455363866,184472560901241698490470168,3720374825635102867227,13515692199802026191206696312606,215994394500608936456441606,3368446392891708030755,1018769182868235798726437,15541543611943630630,3386966608535737483047,1070643159979265814120233,2795727462961479630582,45046434410136462281964607246,8895859438909470500,2961606103804771647272,844499918634,49710662643560235,214686150463972101067198229,761991143214,2870023724651214290736,237524714650444196473283333510507689782,922131400729175911221989029238304567,895821633056309743273581,56775037503614773,216027617088650494729539378,3313179067096234409784,15024440080420936197539339984659,214686168910998749265088313,3644621616853494509708560220776241,895840151857977507530178,3220655984949741305652,54056662658232408434553739016,56203686597754708727729247994,218412264658639862553333535,4190106272969549867726024825136883,13155448059190458140,3201774911754039017248,229330412934829812255903499,169908560582930785625394967,3683481337479060274989,218431153762587808589172450,3368447516618479976251,149276244970717274186207036,3240759761181285236482,15469484918377297698,200183707733046493393014579,15613602305509963527,54038500547854369041690023408,3239247693073326685926,48140085100884948368178239214,844751707933,1018529377173466681460489,13120491974075294035644959514368,149276244970717287037488940,782005294172423817872909,215970800246274633137278718,12869485009277499137,155621840135994,2611117407140441243453,3053655646905443276493880996161305,2796307019973070896677,54060289435691252322077857431,70518757250308933610287682929,183258857013774072995401534,3294587925255648853827,178404116477663710028255044,54043321972774184299725936457,776624995603725787565381811727265608,60108660618964811,13836323505661699241385085197766,54043331417651267426115475277,8750798670800172874,211125541773396891356516178,55299405436826008008859735449,15478293222844479475722088066721921429178190,211073651443173982761930160,14691213451550090054968701225077403979843391,3017595708016024371013,54048138693991013035320366851,10849890078424053569,46602369256457507778769213254,3094856466289447984899378481751888,2777210725446542769781,240053342935974663598250926652854335279,184472394517526934594015052]
+def c4 : List Nat := [c4_0].flatten
+def next4 := c4.map unpack
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem block4 : check (run base4 b4) next4 = true := by decide +kernel
+def base5 := load base4 next4
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b5_0 : List Nat := [21364085185701318974367992927324818062680849609733718345563794855385371140093124804386605917098133983169603790148281067926953793918234687460813819698977,131383959826965556060662123166670916768096629105473443914591538991,13273159529354337105446319441029295940301145737189462333389413854575955695971815190749059887386952282170349345066038128518266515272965732517230060068679,130478380121799356435837640884501244592283439,43485382502868770127071954874589433983759322351281276033871249378086531295553336091932348656036273547536846360004018614378319,9506262608587936170862176758285883153884904558006225883931372112189037876163548039787618800777947028864644834876924869829980992375223618474505369934057643929726862803848512979260160541804217745229390203808509767,505963785705112655796104105171654684430612155073963669229380115984342263060529580699838199369669601103,226443661127,28765596351122428441013027849470788775768558325566188501653469090206391770894439458850593,4721060659909713760864658542424732965951772321561,854507718133207312233030708195187619813153,282828435152572272826047058319263291,191068941558772925849211515881175613279448836434888533614143770401,3505507775551035,48611879715433958108469147417,2328312262970428791170276042262705548282001708875665458096090408441773465579125,260410158467116641824877489840452293650627397857580013765192560422013946706737369346640753152056419714,29219876047208912938628025843467953,289544960014149526859298254869923119873582008260212661200555816196971718557794609819269169444933665635733957879722258849389765799759,841093435953568533844927307728947076440308533769103579256651972798449034644719562802062003420450699430341470444264635383754855726570056360721426969535696229351484917122,195295429009101809836825568632915791,48573711004620466011758933621,316384194946564684710713126893822135232778432001734097545579144258952554597166253190682189178773211501436464887844357568754469645945,247053734270655474381606214516442213820896011307351180662204375079203913516173665517894935822524021,22154914141876156221334881146941689118354486770127107705,6202800602645410990874022202953837198668650318232334150958380555274402754389469417466027206882935684983409499768194,841589110923418537702488087167776279516961,172194132208762612361609671202987021447281835962415016268279669123033090229490500102970542077304641,92941648521940628391028751285359252857673727879717309037709089,28758722774993098216414149825864147821906182175794200273455562826821087080061698428159809,14042393275209161401626901541410377134969772999907780569049965070970812008814751038850,3348575789204891394790156930125571899469213380167299046641165900710120273260153,5282143149823226027779621662584556564684186609441,8901205672595942954563451901745770791844289731608423432674198172461338331110916951413526299798361772241375583077955,247081282379530460328458047228506134972825217707762445949630626020450869978810943964513897609748257,1036218465854169391282608908700490592752440160526715222745970706329154258329313798933287650770420475424323,42689817098675073671047427873,99405252642087001404359035563425625369239157,48468478615225738642315441258410312551323918711109769798271424846676206161790923716295091414281038639512511047882765046631131587404024990412596641193879329,61804754459461941583400250369887768935841647996861527966487579004552978269920299076524797465542249553421808916083455549841013,25305280022373010850602039073,5081638131765595148516697362280342559490178069304956567048529602417400854371417778460822707343933161687283549669194,42457302170742200391454701345,40854878768234281476960733036030323071771515302379343138131696827071764688888805679920893342,4769437940645659367931495681410175109527940130593,6857792846481565679380911759233355470439265127462712360841473654084420900248663454,28763668862620157223251850397097894991636927253301003851728138172432592332152914665588513,819128316314307590441444139629214151759262,44771028517013824270919579341891169107956718790986450370329,1303407234462,6203775710446875009859985749111123220990786320859453886848460652169215410434811118703033160395089652574562842903938,19202784839500103778152099349440308458241280731916563870,798352161245602844209523164869151939615788661517884935146499238031039874,798352159462772229613177037488148816906749808680366675947274342832316185,11636214234767203771778,1540605569115572896141229404054690725103718695387513272987394902847548073606,555106585121428842560827231829036125570,426881352715502257893149417033848887140182898956960469872411553115779638452651124088455014638582143542262749761265018728470024635365145,95280868059878364149854885658401,16454894709592687795742734106268218394507125810583385773929120220736871222589879278148518474679025762903346641810558531,456725625812109028274977003521176203487337391846635117566130755200439454982310902013159791694660036415,9827335825048433862211,8926130456913319669515641891062841775797895249570049568043619948746809292529368561278112422613639554995756723144205,935352818730443337129032417114505664871367489703741189481327930289818879527452833673852678735590449016387,214108098955010687540555548084250479458664530749241299522678497037995289042881362164131207792614925,328802099159849884633082092020726665233557096883025849421989322647384056681330991196567926288990397864,11027310393153222616895,195135233108691305193027416779409177,10328167878313774318890810,118687065317275473855745817067215,18693381439344256108195656502267359439342145419493675111488989892946279999445484091524922,3432793589930103673127201207848074318174471350041,53173017575239408889916830449596781113070629498659379456818554818627378384634177301563625249,195135233108710194658958895360263997,171797180381771764317931993912779422122420330456811116183858220863,25159779149729028780846755361050349377,135707124756522698833381153362068777679773253198193295993920795310299121668733439881016066334461350224519628976637872770005411653,417602909746010183155019960351874633537,7088073031754229943729711707167762910106827426918207,3053811384981313,3318833157773089,59258112211626029934667755658508743288980923195921270044115998955514040904025893973262912936,665413137568956214348264321960049961357618410420440991600456208249995974433964083431233,18123825301246968124157352,705919739063967557,302056543050149608115793948441593563,4937858926624483891893998764327688649660020286400892625090753604629641590953462069445584876884221057687064969021253,698197287201821305334353479360403065558747,7363553658666798246246370624259942256949352971398981,15080560925743795474332856166354060051031668716101203368,204379663432859968398048923157022489,15080560925743568833351863245495569775694258531473585978,127197513949645863434318157889758690301507,385997062767455214832195689317442539315,168460029453,48727917796925340971531515429,8036754348528404832039563143003040005918908391744882934739595539219941747686529713243511969481672213403160149559114,3918817333584292981290372083519791103053902634151772290582323,57838539442806664263338309434,1668842262083,20000278690901311373971895175984534852305402712072681285,59075908643059546918043531082,271292373017303817365092454806010220251,3129371550334266071051116786385358011897566394560409311770371895129238305610633563979298670719596562970287675336853482138876970033861407496818293,354509393627,5195222692379762506,57506741011712191317055387406,191056035840094319889494919226323950818026403847433633412349988611,1592039837454,637183463033,12676680443249173210460948476571082500672411420658617216949061735548099855774024514930,191476636082296192535869351095966656912664700188104091086694158083,1430171801043701691067762,4362947669656734212598006317080786738347291767574121429804356989692546446558878539486540650430780766100251541109,1328117258825244018,13549506385596852615524099,69452454961029945719398086469,456725296669178407041730039478623025261391250620787503277248325883233843538502426990205057978673456899,1680381450081189882380268189501450021342568261,628347386792871293406851234817801130253990520178,11793569054768117344382786,71889649339586044248577292113,61953768064087948833808973574498874399728711842611617933171624548162,46639954095426950533804471666,102013764603922556840831646722494427363222435269043574557717794211213651666070755819500600379624677345481722693739087409435977536]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b5_125 : List Nat := [108899640924005430719383000140019543802644130274326507755784421594961154142304347347690139997554,2106464289691458,5713047134731332685359052504901,795410881371649859399427,1915782743305201853506124754533366277297775326326491299352774003567731973726953085605551536934661090566534976,824863104515887532909621683406242518986204067490149030111150106193352614325827331,820498754922455997255989268673633843173184,2874826980131895808549479726550243619735690783732299589,34053100379082937772027250,2477299284317708,1119546697906299774349006719730217539573664419598634759560474970768747078512167611844225,332013713280586728534732165423193148786,19715014439295818318704278418155425922475852915992652332042394490716275177927704402103813190635808566,4942847980433579378,5888304114412426385639682935280148572550611303061136637569,49192204590160884610102736704,39001832926781614085932555728135870502659,269672653744843803865548771881926593629644313563677806632279164429841389167097681,68332822210753228846319585221644004077401383745856020847649383999166127899681113174405262348461067802810876570260420930117379,4243723792062793371208089833913998171537373947729,1030692540214,1602779877186,126495925556833640093773295751820708638908224,5204186758950952577,11598706982858775954930043493292350936785515814960030480455877101308546893287317153363340610136063544931216342506589470558997609767404020451746862805,16971033541861483133628295042351255169,7954987489007556511980875943253942478970786421324059385408687856650120329376174477767837969914564757990828600264512,7550787181311746689790113466228067282945636298682069,313131501992644571516920778511437565431785989602847506065010514237187,4056893514847756,5042070978145091514275215892409994293224133284206448261444376670843698893144140971920879090254690458770873366919870435144441274862974180695035729,31186600697659391727578101197911914533115504770928362780829488043927194587042143901105800850678361223300389642224631898345978882660843347,418569649100574395747503321240261119825,1457503210774574782968303044380698735438487253,496833171509497777229193350739970248104,95281946917652692152425748905812,242592016957281912413350720096454485,1363208645408055291854029872077102770452250002052404418169416731796888738151449552365758450352249637009089271285984316659221980356231642966,22716986397624840043376341,139234847154766350318995009098498228377425,76706759619459314791516488159951857144296101701662598230912066228076673961811126491513412836570450499677589017893273573859159,471114270994494138193,3188093797394542362731216498702434294907826752301883227990,15080557380537143396036189569363535536494719490829875025,195137427282870209608815006556112665,3094187126298241,2214313312994521524051,2437709343758083,1811142001240217182654225466629692409466381630982397651903330816541366303108592,321928783542784387880902981874242615819853891114719797799673365207392327734375484736479495035498191495695049361029416481228409876227,10432303589243671240407393496474035819380887125119095141633910855984118048528233103514028262872116754925121589089666352498472092364557898176273667568,61776726776739440842270324483,321928783542784387880902981874161524210678488945996682450472200722177660213251656184782398714158861333094848038141608644860952784665,810486981706414896636660908882252127202139124043560093348931350491078422,69035194185341971812163940517935324085423063535659276402052046940090739555132122845682698996558346694301880178798076359679768,11090995597720059127574,61747969569856021656898992954801616573397054859821140303972121,6190253414161369539523146202480608720822678231661325147271677876971238675427407619,3023036014825675754606951803392020413359554835122798499348159832560787625389849,57565006661070466862328854294,3978704030537496,816193400538641092048359699224133028430419853249104937068330664589113329724511990934685859164275341358399630225154182194827380445184735774887728913,3022287074417781947294656246302847752265059511800230842489845894406131272953624,3923152920531314947832740018341479864242453602938064063305520968271689819921875064313825946467137960324440850245,64507661201875683984724011070762645641729587888466547461884227980899783938745049456546906429208,223005490000353662728790436461822295744809603707102318403881615003596846388172783826475947266203461,132380491392796965220807688601368,484085892388677,456831120193525306978542532088465862726177895553924922686682730532198622941885373839272797300456482577,1604938486438441757251062289007988066812388518822302278687582798901929879345,49939056636503968096883168526097,293577129374417556715082787981903638,211219926488849,24937284805430182121272312725540196118,330363944048401,131197545077254972081229158663416726803207492616273715678570180497678105,55219147353870701198009972493,67403118457324188897099668239027672209238,7044653734752999308382730411965612496141072781045517,8374615256563457817,3997564310394711,35494033661385636075548429,215599509180689680890229325698717305263984078844600424359527279269719,14735358952361499790921704321177024805697588864556405605522702023016268244446055809234557432369156567821962422934114061,158911754991124493237738499094668502601696595862248510653769537691436402732480343,3432859380122924125433665254684615007544282736438,57828806254965643935032419165176892091630501609664028729927882424866080531138210253324209802,841554930483339062,16458973605077464363560436024058685284414035032511122908914040740149922178583033152227103711403299399413351234407566885,848411436451879185733109583302327266698726228112650700875247358213356893664526654461646459353846029707011037705305044225961151262045587683009013944187424519529401780055,418381429677434335597700732831792123429,53173871928826205054170535453805447057358666615190571596394940646381296609380668121316642442,1320875743644334041316454758028985792360635941,6465019899307635139706284845057690,530641371050241387208900401191803607606085835517445605864667879164144209447067685764115356142111249461079,513869153746353771303476229534468874836780141464048091965761506872904195297231178332171895123848259226,336457992045096250254450548862061954471157213682391779947134739134638545088693249663893217209556270333941054215437018564625201840805865753156142945979156727335583433,219180175002,12676400899656317736692695288258106736070652956604495721866034929943419955481578880855,10187573983211804960182,609191726629,75306475556325684314610948652849,787354226456,935353292686806430759022982103437764564711719233522837699743355775527731512892160909151263332755899477763,4786713076172332849,3143988461970457230057844355331885041149721158269780804500834042010903984516951,475606657684013821335297089876891024761975439825598257,594112243719658134745430444139740962389070387991439845383383405069291752483624795879897209974426927357454980352496214144858163423819523,9117140409379935758129,17990228070408875319727503191,15973403709562351003124,30252001832572247886268422600881240640586902966634015552504401379222831539500780660026035702,232071368180,258060407647198722228984796929769259515520545826309960249685182425408248774642819607184758343978307127146327,35646910529883140658870718270293809,15750671980599968802230,96299559266222811931976971020593723764491357096826130997502793697384793844267238607570638436474657037693874258619364576716553715444358144078695971218720910889,13759375935573156874515060046452630646227067136389196587445625053017700575611035771307881953178376227293209424062123446,6876696838960227646917884951978838865902154979278980481204380251633858945070428706695056565318137484149907331539008727377128721715099407594203127433696920868598339548556432613169,1790224643812776758072309939334609000506729269186921770360236048197867626606006,4085394280274808539613743945524446032815713683727049507800649257,6225171051437367043,83790663511,195137427278054282061303172470687222,305433965955785604337200326217088567870512909]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b5_250 : List Nat := [59132483452875755997728473394005525089265477423912711297003594306494028163042258203274210942482656885985985990346837225325015176989282747894,13769639177733631649321,2328336994859057516991700674559441549699604288,7751358048078143093,13976960107030554091510620137510358938501602794172030048150685793519839577326183563073,1273812160888399996736,794363778348470170169806598502184256993127970641920319779993159507418614,6823532898267344545012561476556133943123384984590808460968491526512247844491540137,4769091162841610791692948797535365087230818280950,457930213213296570294249560778417024928681121424202445577586398026744804424127962202364812194838275510,1271915357176602102,300515069609,74505765717963560687309495971308961112797739271614620520449520,223480233084938085631218280545328904907972832535416621662620896770604400797870156953397233516076881,512313674633546127433033475254846255363413994977682723517057537711286173595829010399803203442096793072,9662355270414769003311412889,11499989797125559311719008783759005831680166761220230321327556418215425727393428543847385628065791099130686871657923969193102982824049260543255598490,853914685081,1919680190502674266232041239862674800847991062988845739509669923328697295816669776801647367304403114528404976,1946749835086167036263157719627512198943759770,914957510170625692441338762685991039048802669622495825440880942286651876523819113938968407528077747839675189790211399178823378743984209745,141714812934928925106385317535718733345797328122497127329995506795960965041441762457267050689445880839330714133271391561486247322,41066363732949664814561326247639439516817365676939124703057,941033442607335841243916144415127062992282,22510044432336836325620413506799262,183956344502470553403208185849843568759995994367991979575800818054779756323601096517801573439021677810430634382415415063895549886371927853645329122473501085234609,9767609418013460229559146816667911227374713867103902,13769642502581605377457,6278610019289412336545704666961789652525319624314429278893928670215555449515193840,53932847399561377111395990723882531034347681662552548262148981002460615530454240930849934986,41066647866468185822946336731434328979738778726015284313584,69192899808976481152921905180138775807368055672370592112645252197420107018168308225719132564053745541397875782712817042398594,313686232560,710473158065,143389963627328292674359076207373394303006530582960371638600114488952317957911021661371820570850126866409959537012152305768802098,6190131954903745328408320768902818707652198634876710970219802998817824278427252098,1857310690726,1969524575882,1039483756588541051678351,3923166382741348652587843884100757296739219208686837219100102557085187772247047005338236336991700928278941990298,18151818507048869269468314022951313380019549067693153723530317328009796255217397716960220186025722168725193176580165263,9008584112727911835034,3872558209308057,133095375799127877588696702139778,143396361899528160548435024751206733360464968158835740127962008830135558299005403856402170188207182640728698748718673145707439953,72687765999637543207058803277619,45928492538287147408393622754938276342529161285187755605478,3104536043460199,1012426640907427247608142222301647116195476,14815859312638105380253357286964212336303804192628176698,2113149738619547142758066072199178642089577778068693649776313022485871457841243281793621513429093552201201144,171826294567964735110611861708775474178041276113754487829334888250,27568764891883501104148266,1632876629652,454720333989034967908773884486823529292640030322150,3545902381921498133078215639062530392854675310206334828369,6377070280165667883899601747141777456588026432450478191564706211345268051642725762,9615898168063367980078014502467135465278734733847696789846658897,40966580991065264042803738049643517694357225581472375668098,28354530633704249398144849,325513645542,59792019570507016046956613778117316622188263783615871825308374763347770,126569684818379378288346416539028247278419803017398454850900338714721681253689712167117951973377984565888793383368735440405342033,19530456187605928984582697504086924782341235222456425853218856340788423570733819040267157930546239451121856060366424971066,5165739964631268465752073800834068153015967020415078045653821936705976921227205486625803500429702287139852220052403800167159672427331496253148546,148459913397303150860863206342458,1491105484162,19371168181844391362571674,2271671162250993407360390424213658621878989321393667663438528208621549158706977,2738797029648605034351332909385071914079152530842,201759615812719943686775463224416938480918335,101005653262928769583066021469760540854214430,6251166666672729244254207491903,6931698028665146886025089515918670135809443354007723259758327,3880924819232154,7509782012159591576778985140637537766412121884618232,98577246512814631646895423341974153877298,297168133876759985407239745847649325040957359922012733446932557502262,2122535389235076630423475612182024107442510648046312078066123413417595633909430745529123356523157381745014578,17330115616983701465345846,1653520200722806217987042537787291960873844273855887155,17887938863519695473627554137296614596578309794087073527,37800311983853288535751497415680334694661331824776416147972664348566777844169227730533685568565129453777657339466095859192,2087894055393015,49695575469539013941557475123,463373368356551920629109280330918524426227644264465369524213952705917159002466421477739501640904402738,1514943811379,10432257072936201273743810151969620914915281825347642008087247937590543298814780195379163337324982084987730335194366544231012049501577553774095980342,213469629826,108913149028005311026882211246795512268875819139598510435153472692135935464025702429322300675576,14721862993127315694757940712394152350147463641758725942,69034886276270123456054801507228162877393011967260861835102912442914427333011960511762670691011659934306795715334853116895057,541608587964956587123086942741124111107742384753149692580919594512850742,11848348491081943361016,5984088479936495846707446647138414597132215694421811,64633192260079301689648625462,16692788762427900530792006910804077857900656913334066401053766693030256240792392497586506445550140640290211712355340083,343285240214896655547882807628143229528147287042580288230549963448189253058044370586765777127245670198,271912139024491895091438621976993313724403998344110892265726705583473481721018082638157993075019580366714705,47204292560324752686647913391207255592327047054348326963201487443762,203730515911247618296178390805268266,417240096586252370576179329824528551649,153201539503654101786398132174626701203258,1340165140156969327487949675638816967721989904681201262735781526919997257348450613321296599273299385830644986059145836387586111721704603361,36679368786679670121522340059888237869123231491806944329530,53168818938591659285104769669135625412365084138828033774881301901736670994390200209932603105,67045025805358486192372856626,539025454666257089261218735372959240017,30786883333055620503557321042741368098653079587293233708854,46768566878140598242607131492484534261534,8629730207028498262365583158,151797074484070160103204288253759065184033,60709311372603312183627203189591148254831170967057594489993155316661396889,2835558784869736910434081,89597490572252268184778912642609081065483391306471720699309225048759546964375737885693893993295747570012952591274098805310367538379646191155059516085297049394,3584065507133771492459405268590871122047977154227,18163375793607835633882391763728942156875691621939008851064851524660538575493297689884831884532752543895146357916765982,30653175203157398306434739,6268130407834197841,246159643688752982435181587788732630526693469335275611886936128033656545748246745618467830414499634,242714489955874801906444236909201075,2084792418151666822000415695238975120457359134,23342775351611581752010600890035,574756577787423599747050631504198494269294471765512979580631241487911536104890460115188790805323039436464,720571742931593603201563933819196061674827276545091514632592647797645086]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b5_375 : List Nat := [100294201008,2329904775960370,11018134941978119895445342797209,3115983439045678569322621265828139509954665415115427315425,16965027518806732069195409204321637450548838146196017217044089978914549961532452246281907525443378,3336085387779085514215167271195808155568890421649509334712083493587961073151713,4061250091226910,1068966529194270387,1339646071913317661552149454857329631176064553223149890278722776879259046826407251894052765077807546994855530858555619419616983293752327767,4969884532200185630,30929365497624169493367265358264342050965427299085878272587577675341845104957409420436321487871631,874253729711466796192703992011644509640513,2534535039817417,155520601783,206525069193295772008868375787226550,2483889834039089,29901319242964735947738274494005895994383801049352720383701,120648608770347977353808559199558501530861160012548369314418891068975013649840304717538947814838,1734192196889241620260938007774260517284062934481794773,263196022917538996055673122519009089,1542805931582677598613171,953393260290280962727665927096075182774007731690166123025309834675971905696647613050661696785129686494863,43197468290058762616316359810721877204911013502605726351061,951908843370333002816047686839603455612559,2503688575784374,155504873047,567153091890074374537059365057572392792,48085511738636344416172588652193402713,22526668030314970770213248655669174795218790437049338380269194282655646525253027860882112976854170384437281827196543401923124105885033009858705314373441,5147721607977107755855001433,842665037656,1059821710859050639,1032425763340553677678098596671746892139998488372447081923090693124849819449716694570522655477424658116309,106246899069433090766266647852922823530305,3597249615979171961232672831209289487389990830813428144194920503577302972179441409115873,550325724104166912405607636996948774714,12368777917074923991342883815032,15087958453299904401856041305478901448936703709038658791142026523770773370602443964097479890778,1796458756128530544786280983079360501741175618008020705,14740468297079556500844449314239560120389627793147398778303814795629781842782911559943990,873684758878307382749036833956406042890797082458,1750031865277535548118124753531704347066916472,21364681811608665859664504418925433345659919830760291673266820864588271998343916679011017218743194521043638416056182819286797298572550854241586040102746,5093737089202738222036219414510614121864579502246625893232281658996913808849213661530094630585372277356984578668671962557055794398485920518590072,58686237713297618856018741464579443090762107239753646499480135521950235967516680062029057857,61187654426352644239550347602217305283672356374711514497058424,3514401506681336522447205913775814785283565348330220133970779695663173700669716314,4330280030984290504142762927039372789252426178258798722455780746750543874627795860279360708087109163143866678904,599273584719306586,795351877202501992967143589756920283038641948200900720475147803794906945,293713583221249260350790818400398319511035799042960461453202604509694803441401111955561475104742956062265295348682115641931988020856,5835316261115806581160687373,61785928160618780300318234486657111287651428623613024393316099944159912957692979641741493183537120319593558234354933156617926,12876169267346446231309,3570861085300310,62766532004871848846401484549,3112374682785493,18371546844910399745594634550908,149085604415582582483829743766488801,33273974207125964619525756,10941553650631729552984913633,5829588775500980467567965865,53946663251920959885990744773876848926480221323135023482649808927992271992951663459194949345,12861836625773192735269130636986177044195083976904526745354731710467992437143101816489,836841024612759928515925493320807985207009,121933232817319522781122255112234780505201905730652441906322640508,110482335348381707022971403688414556817766458247899262945988115053474343199089574373525418989281,986898568491572860,964350164130154848660907158011583584347606331989500315275445930457163071090544131753,118509730275324271738426509246076,8326100629568627812178056449054604186140755638204951292054409893571775407549081099170890700185,246146997769786125163465214868217033341211752980422766851925220043317053770492575730525566437744284,836841024612759928516580609440603405047193,14721862994587381584862602004483330306160175447159633577,4274150213468864377526821493748567435373288908185,1340165261898015113086148726190876658528146018042854086660059377822176568404464945519053626179075214320331222402405774361750383255946346209,2838827174562927009226659022782358015748215520812365209,1084972794826538662409681059582069497201883186906308293650200676175099454427705269073901274757146750358615859801769219540707851829009005930,116320801087229240531344778010738977535472906338580880644504599407240042671587827971008995254024434652776451578243460736192945028074041541413410209034464604265110707805911469548315693099892121,266788735713249726808159996405606067057220970,268565483220,11951647758190046883783585578652,209227275852183237077893758654050819860094314,57089293501929704825871677048,322917102119735979276551839506968618344144705,226519901506511789339750349156664682,38461317066242509799342166087583553,572076530771515349808813723619045508632753874383086644101244740703846648307564955781266614349057534521025,2328335894259708876168576109748187490544541505,4785171510170492536,58686237804631758088670444078464384650242861151591914348321511691985685092364657811307155100,36677297913006339025817013014699801557050080101928057995073,11750857415263752227149849772842339093095721043413202588,3924009739004095007207678249543983628266135687294776818024824808521201644083233990360997293966270933121448345004,2151693631887004,1475943889421310320811160437280185432142677135571315112423334177845321180883,1318711381867919279560665505672319642496636386707129130320418443726718281372,456814856618188206014185087853481568664789625185687071099316117027083895776254912914737127195229611627,5365001774053002219478333084,149075212072770701193165001708746764658133428656967663060120824857346880786417362007934144327856474547485211114785511197222971149,246132461480685281733077208026591534151207020610513919484141381737577082316431615195626178073910940,1335910188288750135053,141380101976807430524826383131579529537191990972605568653507075933661037457462323846062896577098196406626255842524488925602981569,7123177627206116233640983361566100583483058918289052,1698298570117467444970697033984863416855060075]
+def b5 : List Nat := [b5_0,b5_125,b5_250,b5_375].flatten
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def c5_0 : List Nat := [828670136814377018139286192555257647,730003635254045761095495,201397540678008139067706939,51555338357865389781648955057,15301339740713236764376934385998708420675407,155617403938206,607880486534,59418597305221186486464867630816992394959,3216471688447768781775030741854013,175962689828012502896823821,2610755919228566519363,3350073120444371910363,668353388377298445879114,12577858331615377166,1089477360275998376412793,2905903891452139879794,2943879941574528876354,211059465896984609974078988,192949226895756943511539112,906493503538766489216028027576872788,782023669433202531911509,54050556601042817767163778689,3542258208307231571325354464470867,247042998347589,72067516883914254197483222916381520380963336269834006,59016880629012080365735728913,3559633810536644371398526645283824531983994710,215909391903354337201442585,3165458738718263623322,928323929959499898570277,928342376703577903089432,3184049880558849179124,928879570071908620519171,41522516601024343,2776994266805801336361,212263650470743779138555509,52484997627892783945422690112,715855056586092561057270,1042197994642315602511513,39833667769478814,999405002224,55282470900550492030754969009,13835090425029903795886716312998,14388614410637555338,191697689168259322642714215,843857879252531325847188,3239320032146636291558,3894318188241135317696597170343713094655446847,906940669774800298428496060365499802,212268391787982338151370487,71393872670516308280896476546,3460654124513179215054888872535544,39833667747000115,1000360494566715067297641241801617185,16764367266174664958686024261457,1065476340270592166741680,225488889083329885065824310075844556594,682594852948505764513566,2943159077152312606409,729929560047370476144311,2943738071218043698993,212170647640569072715759554076068574899,2943087019558257835446,725188746538952144668247,13440185134664892307206098476889,1046660372808688841607000,975935556593036407686799,943042883183558176216340045296398138,205080912964123690216542042,45050089633125759960778757718,65506356594214862177265997525,4352365236701184291058758382675580,3438941890523170162088436633265833,41250946864393953,39833667744771481,740365115092,682594780889812214892152,4980961791220126742668371990636301,39840273445957313,160197707866571404164026012,11450796077582724404535841873515]
+def c5 : List Nat := [c5_0].flatten
+def next5 := c5.map unpack
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem block5 : check (run base5 b5) next5 = true := by decide +kernel
+def base6 := load base5 next5
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b6_0 : List Nat := [61187654460358272417351090754985174627291973217818279154321107,1916039807153794245856236702674657839570455656500790800968147152746839730066995739482955737177455030296442537,713186348755,237510317651613186433774798748878409749257835,8204219736922971278724046386966053325899386601793084734263897744436816066164966190950324062077569205532488768226705,8036528355251416003558618878774644215535779462073695210229884242285445295013029496610920648166522041761121221805675,456814856618188207789817320054859603437694754561984461120321370109863494295411169694789668492341208465,247073717125191136071373633577299269363776780317155124345613478118162259824330493845843502887384900043784768358321619212802861379179,34957884685523468855508311699554030740490480285295850323734,2701294495444742252231926744381256034925098512108565582421827277194730449889602556704890879753507694821354760619127636992135750475910781421163,247060943789913495540423792133929705321588522364959184001394281899413531871953905885099921972892378501043498307875513392017301909270,644010189990938717964121940709106911763830143938216778551326216968889177006085672427945474974956415814759997184331183384985556882634347,6899720322393579350,3348300149916791340463860647619959822939554077209125311785146455720310157460380866606669420515807804504432770729,330615878569819016222465512325594146358574629280050844419801137846102,112406260206224190932978190270059,227683577721102582113588485419978618588132576774551477809313702125952446865164919931222900147806038,3076537429006102,5282686174430019105450366880950329933388622185527473752264356704053147020542653880,1679639283868881056592728888062291745833150602256629282689836805568670090608766820441490095457118085533202262,615013866558385423583277902018510933398795609043249622092234126237670777,17536252739470493964812643597323046256564028453853099689,1389958878205305,856578313467914278383873938629214324938582,718308647198353532798002897356640048142150,108553386977489154396842111054365514088073968760546901599571709633,13975561279619732054857642586568294463470356225445474593600557287677589393477558437658297011349023776281021213801254726,21810437741968201312870407001837189928782794015225211235296115708264077506647946892145649453748377994608860258095843645105004189196182355795979862630081,1634912182576558271709169051983735681620124415264060581057407601626168950327812749555574016282811997195663190,99258720230308284467722655952313439009130636452510020347624095399314563241444284350832531231220272719332656042858148977858510488381531177205450040616661390014877109863393293502226457801375425,315186589110855067228731704514376394334035379,3545000595429033,120641464827336755764434050986862895346940430999515698973524788560255997769902414911996060510140910954252846592616123422686127544,9144826296424176841823477549869045107909281231872365990171176897687507208492986187677217535627597152658036869637228454392838050243656833325320459673,71605019085866719756112186648099923633229798456395907383461299,505980812884622767680038722835643467747026430281740468233241914508994370385553033679488672344951433734738519272238953380442696714368409,812980472671054007653283413365113599860477905104307,193830085148741934667656198126532662120177494,178403412372128807776833752758740475964162922271902381523775809062287600274346215010187671579389897557264544671081861503444297264563,278237024086,3843294284486033,1016132020508710777211387352630741592200915,8732323430436827937917914556594350291251568361631458,38495576484350025362358602881119827087317092863979665000653182211340170481216670913491685075,55213181830149484047063074568862877679410731197396810851377994103252560010330309583955869586101049596481655492414694228905302774361588278411431219417792999138,59226544465152281955691411501246664698644468864306653967524836860786066904841312771110730623833075175658022175011230318665427,14271303588774243406321546833116723729197942888613990356938165986,22754774678309370315419059,173706125854851106983927893887829520,1048150688892969017237822440248979244454846608741981739225339551297221960546298449240699037969764433137808877823266850974881001973373025720,38488930828446372588407454263840673325679323583166345674256,121295580056805959592060488686744129963878046401149847326226111309185532578309963733422833323511335195571167133639739873378248120,22773664144240849970015760,253780820645663252458855659257765142180601439849646121672108114996521229113182157761680230486873012843491251437893738869763864604386,191370687832592438367352135605687204718568975081264260476958462583424377415849508252187767785709249,25243321884499649068354403932239343660065539425343382781666,7805313840412892897,3366628743798823556688152164353382362673972738450188127500762742102021300830681769228943213758929001653412101939,574232333391518,46600758768371079212040730268,1041921129839401519577313711475414283360434981189092389775132356213356479813019269979862907791801345608972581054601323186814660920109252012,2121986466410554037405497139,37539164896753398914891473247821331749811518728399540595366212562552206063383844061745340968975926693740974271293615008492191111780638843091176026594698643,4352251310120444239559400373974667707476956044499906640150081741593067689274011543924802918783386326575012078290046233459977706989396495026965932,508752143099079938225235977816620600401821670877153602400274857685151461371629442475312591574853475743875924662510659481546483604469473,111243326215140351988726945037740,2814584922625862543004,9366735071948805956871665043,180710460840840651990143930084666885238405228243,157490528777399297373423636049089822600443920549654466067091998349767004694962228781373899813780680683162890364205692360673643038995577998808541357879224597313217,2759217651206221997779,428342828472696065372525081915091327669969,4370147633020569819996098154666276845910200318122975433555855886324766930365597135181035166852252943062917696702427818724283833870784272538357164,1055994816542582427792187960554008902892679571397175021924498912334077770675976092272556000732182722247504203240041379150282266530545745601,2600520798705316,81575045251310799234042427883060,139639849084762294885633442725683,6018476935505783413214348517125700754036753935920692,2019447939407491973192884169199436813670106251196949835036264575546457004544504027237135374693650725900187443,14398291042285160797671892548576077282965246526543132353,10121411998812366859676046283963172776775390650281550596013157615841548076561669634693555441499815402697752378200886700,164430953817302051591176112213736132853312805232391165345206800444187202170160904721480794153999800,11857696943361661347244,1804216045363,102322917968006266742275772300539294420412351631361754511166998781560728012092584265563319097057,5424754021669848413100544632572648062550468129936425185220055761186566244189386354,435586742586275243982117645669586478907687479482318361158781127688968853328650879130969302655629742904561386162636796243315018514364939855542179553,59230673607495885785582459294891234011315512997911994209474390410157366014162633145583166308480372086221484130561926605381278,878947172607710673111436845851932742244614256252303218725170639570605287469397773371763262640235486965473,9141140583710039976029899733810567129041892855556095453547985064262813662566696402590,55727099506,394117172680881734275472095467494537361383219,17438950593355162685608302231154,35715010313253604356784804733667059,938240642674,1027262488484542448938651,7310364586839431161866008716347702588938421396381802987329,22271860775981481972307012894451,530806546634090,5171214957756052420645056584960330896074142864680825860459745668837981441495164669473639828,20071444847366952123268875250337111852109776247632463858278918396979780920170522225705600253086521936985906083570055629543766344111924864176121857531713,574232281487006,1623525953249,11909984232424742336322062741450583358397365251849042754460433493887225748012182060851,49734787310649318067307296473,322259390150,46598279658698494025573299714600234005974923035946425761839867022485354045964311827813289588,124366970052229760846525664083763,11888689555399244967849793,71851134391704727554517120773,1022466335673600686174017,1184015905244478834406335048812373486619087089168164863826349551217218466103866622272129319633671547867690757,1716631642394812937733381664644948146765455169,4563589675042851247332661374293171824241393600901092964514398106597363777757820677,7041732928627893785273102892712068951065572020242672182399672035188791322732090611084086814372739277439683598026561,2070302791046917,49734786477235785900574127732,1815799664346,71322108720783973321042434089419160479497278570199630929647892636304953327800593810421778536234,28871398958895404184503850614129445904523953118197110613902363966954687229781868230002486,11109896737611965848984029731925370446969273959148109496551679974353876117089721302826,2589276609536651693303575912015382005587402456,86716815652035109472568826937130,28871548307843593481899400614651705481254751915663210642294847076077709005729753071666998,3361090587899364450626720803427661819878202087743013278286016333508095917469482]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b6_125 : List Nat := [97584752400963530885977991560920,59128930934463679533997296205568776827478972822597404945628494271733470363497497423446593371,248004711534144749059530306639368550638298465913681587036102979311691505616263691200736363303460662,2228088338741038206269453841695670735087876163989883904799682684808338157383515,302104741439592128314012113724848213331987318468312,508827871166636529601702387927724188681105965778282901473283962554258300647520399766739850359401582203238642455456415416796034470327939,97584752400963535389217964179160,820138376255693247562992931167162316975323300469739216344812057063191034638673361944131042545188813729628,409278518512718517792079007692942757592,189914040563350051242985190352977993219822367095750184704875461801736358067558395226620762989756119153147606317598985354832172363395,429173424182641417930670498331748734884276999696347340112813906506811187674570813058705927874430428888,429173399810988348865509558700981982982867962981649745156455118478445607080739842761417913658114107011,2336642377606930426365275875842421502899286684452925909454329207629313043503419134097954520642680818690258024463541848915807881888117794359131,399632855759984078595014359161545182851,56936632118,2562346842951524405358732652716809741070336534302091690084344519929595488203097359098472693296983128828179709738,677116314955291060763252020320757403202019671111068293154122811937169243,1676181685445438816778212879411574788891631402,7200103841446295571304581303333995364373485808283352,167536758593,5632132783424937744412509,4055304998229854,1463311563794947935,2336641919470990298259969836412229818327386593511107293982874703268364254580402829728973144958441124537801423343646862600588015632140865193824,1369921255551690694575332465276918550107527694869099038569368525956895840080266396016993533547645810151476930517103620675864890886794592097,18565895017540309475746541600665353508999807150786474710475927663525750575411703303688938146556975773973045430814576019,34994544267711907236222755480388815809659640332630046354480825931617,251481297214448064600573424808274079108430642506792618667318509926735745733525237007345036850945887,818466028619241484229745876219689987233633,1030223780190744370781506814449446866810435885479954885483279638705874506858673555,159708633451252325221207567051968382654559905913820804743959645115770825966676091508258849151054233189991422964028821467722491745,429173424182735722849870787119806667442681558417340605153509441992872103958719554624119557629690307987,1676218426656199900378251062295537580558540641,16956969686530318462159977886198550298,7550098723541751633762759834891124286427775365220507128136065167948738329249423579856667481226112689969594505955025,7550099204793041823837713323195489923216808394098017590637598675073037258677863895533059444185254357975946028451610,14124515382994811667347693244296379039409512810744756642987442361006459100765174461710410863250380539921396458573074129,7837200356217494608484746665767275832192911323718035817900009278828564654827093147443,802885744218893653282376461308656970380185969846756592651360225134650484951121437180789170198396709433025,641809949660979,161409029022015785350891942531564793566736496362126115312746663777,60031908464248542377231371155744016384234499840971029768340883,49962362295273179180801296438666654176039124515446460431661903046020139504612207534141394785,1528391798163,1042205281741105736698873464033649805249475931537162121437412658072304479740189646467337035437798370636407557939354734083292913119441534657,206906810323709868644672565104491897552694869948143972243063779925024772786658515723882038032233784276072841693725100651977053552702640763464947775236912002987873,97579602837735921880347206237889,677199441527538703980422622960725570693647286929820567942420044779659034,29487700054600237981238392172811395062433323185720209211233,11488712417080154531675,60466662991622578243930961617,18690050336782694851072101465075273424702409019687621556438323017529610765880340109117279,29487700054601342997215890633649288795302456308313585909546,1664888688141842828924033721008561699393181239221174370935985927785209177951,209905793409916709442094937548015402,818448088596457030828685336556212969297690,38085720363275067101913577756378817096912708276801742583638899152983523227341656189791827347155004081610405631662894421856,439324384985927210810780407523205464120459662487322,4091315152993394530,35605190903889403459940195,35717136379516025394179940,46384714650977548165113784866878184900824000565326090108773,14303824285778943291374060341093169637926982849515158426280905372821940795509867855718,1057091091418579014468805267347099037407921548399199464060537747627071355486063541179064661857963697827685,2076903082039142,11934082921311904474980,2079103179036458,670017485834261323914652786317212565403299948149675012801306552701855411718539407483858586215762620073459836712493672194673158217348739,94805337741272658954338351241279766095176044955006332801419108,812933929756759193810997086918444000418443901261898851314993287408426627,35152449931435566757442510639531989627161797375100705603428,23048393137736371703707667994860957308503305936689364237311071420137476346970906935477891,517476168003819093468822760784290783410291228068030486142814950328592270001251117904402667201619879775,22653028233668613209795892900039448238780258819494671731,11228545936872259319513633799898,1059791192071821503434884504558045839028607402632252040193947737366499500788264015812319883857975674203996,835451573118526795960661760756710144235359,72732530275627214661885638275,327989487486935665813295017482582527254035192498354524666202279171960402033520901476734927467270288515660182861476034722330762096283,38183001741643024819558964428791137157059218026865934566770980481669233351570911189860808515753404826298639606162233825119,74473244711171134090170430798831069468146177277969521197483675,327989487394767635255863270442612634945841949221175962159463953508031795448388463220222579073437867239922470406546857990411205029724,20731525647260933988298591,2735057120464119020924609,272020921049522029933058529476602541837787961694972347630365675117124232650564542093599633991411905745314685482414149723416910966629,233398501317512599922873606562607812024,996580833784183400821031323645029084845923,42890539336223070826984583057229323195832,1800083801268451338202180619732308570788783804223304410374978216608741860112457752682410913947219514965948259,699461614058980756775397813183835826312632,117249868760542297399952352492914,408904373348013570212030052133301145445,64543130799977155016180905558,566776897214225,9800588880326972759163457028558000334252320056611025073625975812462887778340070229680640730606188322659018661594430414300680761751550310182516512551,816433462753652037275727530609972936536977974319960002722015753897287254,628957478697183441466772548266571091751,9772327845418237437795,3446021713041253,96867355293716930250840085867040883143793586727738799200453988569092098844037574452393078216323,2882430894817632310655541368989568311399701957360981912890757507234510024300564770409057043048642768070458316024690584395621,5745945093679954904395691201618253525975265231414571647689543812378051649728402281504529172069419054995932664478076008039226600329915989588790712,639715107202347655035601554340903208571798233814488277027243099625660261,4233279494417536125803705894519667659440567379581,60702183402239644016215175883106360403331738505642769299955078426724620117587059816987559828959731174020394609612029639967093563668325,3550878693332635,704592219999,13777797218462096435040,7618867250299674471,1999692786732745767792283,402679708740351642934761540461699907240756537192,5042037200795999899,197988491091856023282322414757170837771752335286269579126489658248158368881925555744621867355922281,27753719207360384431999646583768701,11619323839521941135056086418897962867873847698289248906716260890074100511709877084676710643326826,159418565226610336652126689623143540019386355918710936024277072759162278364747610396181340593644059274894940962366758776107247229,2420108724017002,3390390836139802,74473057044836976758041173673660683331178111134847437723174761,6239838715872026394,37550354099078404677887142542075825349104442866792739168519990551017075636783986014011292528767999080299086060075612969762546802991685426443601336533084008,5329090609613243966224048783462600516086094760537961,7084014460838236713086349470182581388754968271329893870503786,29712539073959796217643257704840462071451570449102898795659729606269,116407535486278908111062704853011249256040]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b6_250 : List Nat := [137307229848013466911215923990448128006785785172071660435442663840063566991434298092865340515115621165608075077343124317998229355,157497600399180949054080753512798713168894505249686894498577078468248557778085194171195995311026762082124815731657953290377411168549855229414534645840419391370856,251618251120889419958072138650206981210842148140143103328601386758384520692892312198912255286894443,488356943623169592658150216626713417684793452136,6437963886168645475,60245085198902930423404110938166468339581490143807355006884713419981522188547137545894416229,24077037293713101275803491,159482013530890124410595703020349137518396958815929594273583450948549810166471788441905850544012091068894687088781275614767818344,3143889773401957,121332009818884674595654676394336530486482600571876953938757631782121463786097097436457300903030687551635055018594080034445141432,492858025090531569368633381062984093288,13185024343869245368168,407610305719519727389298131617128433364492913504106,10878068615547161378610830852834344639534021392182644088736388632255915565435861385068,95476701448795129514285447254590995740706892695335170104855608058657529040561848843666950510445,9671620771199125627346559728517188297296308097929644577249453606217179904412213100398,67044545873477833421027471233752368779927124168441500609499932873545291764695422757492039031236554117912316712177488897318767,7805005319771444457326613950131276019613299768320468846665512012466172226192906447370648976083333049479578290030446,2170452594594670950644611912086254467219611591387780234802898861241247877654782469244014417054645612251772783,3521369325515358701301990862448920812266725074798,84186413532373673284157176547519675049959871431857669661111717568889716627817568680261072224858328162848202806871019057928958972500839470994732025570362224483,46213354711582327821611579073,520544703002318174551160756941056431754920213218970385390285066761989769160675331836641921033255839318,391259928042547012384366381378983010201607538394473836160884792741633891,2677072675905386591563630,157497600896736316102222013109516295974286826526270136706008957740753180831397190122527554698174586843412757356057718740988435822167809654491367577549805945190236,14504985833936671803309446173423226713525195918673475438,240652856962532080525771548625225222,3363896031895978868637448631886350858191431710185746581313187968819234587120547693,254154735711697191076545307798985586042561731091732293614379835935119871416133925392070330916331374,59231536821403381468212553287450872640339322843483108435945358943765459288964762209453502719226503981649298287871488247799661,177013264220,508752837292007824976184327348002924227742857076858874127833276212716750116164583993926893609213306459482109469826360908574162050692963,44883305107371604745008391698699538024,102109743010123344471323463691170027775831957285280063660892152465466742719046111099278073223720537183053917807780778141593817973397647681577922803159784320498,816433462753660223498017357774253933915193309708508808371976659275914856,7047371646580503891289741198282295398441371604381170,5423595343798004942909295,39033226377555403760704899912518593435490,34125813391203264265226339280730846898004197509757439702141866383203,138819808461048797792543616576617269224089029768353995965709891724653441604337348982305132843026914217538951364748118666265569122,2670742370642506301776082787,96284038764806655896103572675215620412825074,57377946005252927538708625097,1410857179701978570864852808108044201140070077687371304798045108703490778693,2697334326836631399415428594,22996126162462519924216958614521400,207891805479809517591267917928135705740243428755212860948187192760442975518330959844223296423474157775283043651721942613980562061425274036572904362564816315971248,11345795240783473242311673596888645,11857696831353169913203,14363106553769180736024879813385114964646152129396011968760474918056952894836734738121,641627550713519926140044440979369561183920,342096825170533101069750086481541615268,25232695545567450985240537055511208067164888518618565345123,8689856733979519541966051454293630583220519523872420,327995435717666077086971247521597164553237095937406056952798395999744876746058244311317975216766706525552600168575737254541498330979,23109105389870425903105512302429827046715431089660757048947,198441230512978291217066166693227054428811821528001148793103758757204567055271432897444046330978157,66897963126870064428345394346792915225261746919857640670542134797987784307,9103700322013758716965247993275791141899133231915359287750019026213816168995586469018487678860421774902531612280685,204562398986894106667939128495030102677107,316348555588488915874318693903499400016906973566401000081197356497165282077607873001412953859851652667936931683,1548195630359220629142441484412069788063528965197407225974734458455917018328856894231861316435641430324551285962511258560401693212925733037562514040128953783813568759697011,2259944948635491,312360877240159588586166467713972721314535416977875037248111487522209,147440061357731788165196418212175275787503358812333580704433606499,23062181797192180785738433527435895534087190273101811791716257009659197457948481615349161,3494377315302682397242157623125568216228574557811747039774563,582252439062935212068254373593314831888087234376118247640814952307201905016756663438669288039610961778010448334214527975331218146276796,1116755120976596553658029704397795787560803,29488346409283660498517689556711004957034990675195097808316,642484814284944740764071224214803753888250727554189185439989516616113577,5784293456758422299846356483007089452651877628088295144526337109445788761313147666981949246603135634521897198749116,31250739908105499189246530055620723574986268737310610193833,146315662900653630479685653118610,14363017562167023776389183105246814563404677948238646266009410595232623936754516278899,2228923106927587364303515075137962591746538891106,5770144712076978046327624525462807811146978114537998405204821175317579415277205945232885413956685639858003386310312238587543335485379279707000466,867382274563774346685623206521405626144610,192694425781882469189747685889869572757107,251819243371982668337642123539470545605403458362539805846900241372585,6140146428077569222508,93446353824033736796687523477060559120129466,5673962150561529055390927451965889831295552669016887811522278158363741117297770299407435634418811987087819959199858251054928821582987661845657135287286244708829089890048260283809,49308204809795776300172981690,327796674684147598826347469353801246344514703040361553278796438242069717758821697594406047296968441335690970751006083855091891777388,816433462753653775115964970009037953259773365758035706456366478085627322,5524134029732405002630990937964,6678934439648567139,8951402104826655634768554353535005643657873837532558728329839683892466801595239946920251599105490166145749923366700021339149306771848748595033495026,20807070922692302906863208,111926248079449578007529410949999377274273,1042080355988311541064825294464516881071675559756944791885798996797440972402220295178578843833889327128766659892082754393202589459225329256,78829165798104815167428515798578522297133680266520610455717281,88144957671468686545640796733292,802670299657739225614589251319582743341005383905039558412225833022539698592812335571136058453021652741618,460429929461139379259454214690338000748,105981017186922208031318714374309776895993474076595594794949447214,393303026507246497998779543610773503356709778458723192296913132056518508,802906034458464909511360929311385660084653098699824737133473707491463476593552119914184418290674380631743,448577798513574809893486440567119320653090157519747809289914236367249939638594967651700211039050721132,8951402097547671654265571311357339675992243326909129043385293272116291490384287875868888412677654572127845388457613619491157424785959740775657985727,199187187858560620842640876792989548,517476196344325626126823677649776257415582272659625264737852499309057977805305890441917672177737459304,11228557057412051300850974343020,303521861311,8702322870104770487786,407223264123217322117826364631488313413073499368711117435176104982565556531037006867893615481734096361,24201353312128422884867084643267086804239701485971393328991962100026970340635889327130346944246889353697977449765057669845896899322530702730191628230122,3551626930578267011487234033441158099251280325906420235753,413463792132591131314045135915756990817966777712,11462724560177992192936524660252,322888011368,18115422971095905639315336252526608373152173843004028340,1313420046027500968427171716301620311832044861650535119694822265746502493724,35155190255379443866384021803622551159701716799833409355188,5625575710614095197785632845420964403958539745074825610300788252,98966174508070907653570483163095978636758875321396021179236923865399490031081,28920989502053998545854063799687990654,202682725392529218874641559274524775619373370156902623026247627178381777665832378,643458468476408691140431530782091726450820952204372703950484181329419753,60243121250343666102360762078460080853761238908817465187074166781380689100734716582807260700,25000994536368557304868664677338441266149642867334532595177,2593995190014210288536484846438456554960097666851355791434556028755723568065972,242052952213363066584606714805896681]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b6_375 : List Nat := [4480918099053217725146900172557387849666105206300,29469252212761709183083995341913624751023322989314135874143235277600417334552032835514922666286786927121851010195172431230,5612537474578746698118021556658884056627446820175216617410541203595554389381133801,2738715174227739244559819708848048159168706601653608972844447689772128815590981,128167704019995804047011007410963399274611864632673304122085467865786196020289010634038904494493572505677997263815876538818176382,147426674836166585755871488039719325127011900887760688252115258949,28924012901795999881764610259665725097065743641409451751599403220485149468060071840815186766032237325114088820413519959529,39401180694098366526881543749,24947991390446922517751494541083679806881594767065067060606,10993971904378196706514965118533,29979733989523644919912090303592669657014919497399765082890847968751187808996360901941216410858215366276511965932032169396,57946378671910140226472785539,31698536649563847598753015660260474086901364308553222041638775330666,13073706703636466771587,331891481253257,18335132708564957637579569725259914891548745683806298721605946243134779393602842132751885313765439371643234658651551720718589523305710374666989623402346,30534847710958234376616100819371293689067013983530255131905023473140238445827747258671459131766468371852308424114190751113,262318736110228019930038410033861720933413252467863956194248446443591571192975550237707779280704987922132193607970739226779220258666,3168277665158657,3225806127502718,98729459961127251206955506356614340906709565120173646788244479580983286901768887279658558609258,19828965909920046187556222,340474929239007817033170303540103541913539681583393936144672751922893923613511690036612692571393536492601987873001979835606661588586371027837606228791448335038381540,152112880087812900387191391437473642,7063955704972320137,95281327943213743515587375545786,19843152890230902258690025335088935391312974110147254757011710636899202702511305475067818536759110699195505073450885649948,4055199149200952,1390122875474993489414,1141573529304125482316000119672872048321626593583233877360687348120990745693131786736082453439805020339500449,157477310633285223396647720531175674187374151717810834838001835570660395329505954551214870722647134089315918791624586546361526405989772352756924343519213844002523,8951548414629361134393549007500894867454990640512621384553133624053968783800766739442369602378017273413318974608689908117279186972682114322068493955,671722491855332666367796115939624432280213354974833764350633620915571312089312072450881172872619249254081329772328272499521453482391259,16193408191103519172227,50856863776214882511693118871428352339336661882566359473588747914490835659423703279935562119114700109335783385762945249124164,471376622469603774092675846484128714371,3513006429685647999278947386397861825280022177623,16193408191103332001411,67920359972463177568528381407,93964811422303526864495866110576230422340,3176489540270701906871159218549810926165328365848326881767761861780559801921137,119147848331456068618978696642076,6455917755774803569,3626264256583135,10264033453251813724918702417308380857198178508238364,876220223045849825532043929221830236707505478852960164539701455519358423712695129487736994167009610624442,253904224120948238182176912395224548,25030427107092562690449671789660190391615297884934849000428528645089102066680375874899291760083284901350537081356115043646468920608844756608207159925875837066370973667579692905223269818,2593792989906620047657495919294259520314713240978981633418933102605924628999652,117865626469289693666156059049402,1596336377311,15813358950227449117359937921862060965173536884921551614490198563148164577015532389189339,51095718527226734500968436059169095578730178620187419465516572,208890216948135932434296246572960087827139925992106037047169424311956334560046331851547572671930075,5541334776143292080967867027087851713656492339284173274386085422848201893596411670,3280561894856550,692476112899088307314214096720942966265501,1081938773674884573275214938402831236880150,152932598918885023067803689882297305743071756410968535932424720091,792094838518,39509207037036337216990592069701006869073192861366210974504155395929785885913876340800992888775893419072834482301269849184918661274134484764073459892971036,567619105593078,7419223355141213445939551790450395,716649859305333420312444011767165944354461,578088080767865393546037191306516764656180207797590539626506761698569907383738,628589334173,19290993535200895409149575787094629018337062157948057380088045098000563205830245003894002916209996593801758142269182148864833098212961305637228570566257,93462823251292994753915181756839701929238361001084244487334587910127730077487997976523702326915,14862082151065739879298412276967695878508914088924865303940978364980482571589131501112949320682435978970526321395961274,154386491672271289279461289468905294,844811560856768430727380079870709771427579772085074481892053979031212163766744077464409336781992970743166,535462941099914926092228855316515843235756850057179869780431709975051191364498050082023840994248550645201869400910372208195646986467150,161137823102,315116543258241788930272726760594541210787258,45636144167437642898453640844003181106038146593904905432939191329825886613343919968426708836,5590353561795469933383632729243472599075266255062527251151217373940259146596661070,127661133134211159136078701365730304386040159604307213104644018318871489500241385439426738097913315008433166976124929403454039838,22285117328526856209389986413412808392073724844553265510910556475461021098690357901182595,9339714835263328723691866731381195777852465656958228445691356389967307861523080199966,325453876867,132400449950335149502366660605907521489391824767398846708320195061564342158871582364728436101592596411553826012694667784622253924,3543203953003661415562906843408005856973547256092603459318522574231541700463802818263863040056224388499508887326,876152689471525109026594043310091326192357875989728189662885304186587746794406011760429980573582968811121,535449494757891277879647838944333876810628396034510675199121682674351619458547508000346934610905420436205221924646384735585174426302238,412495286308746243041911914108744233186728185409372390044910239257017555860419827353293968661663508081,876152689471525109026594043310091326192317824931305826044248535643504301503048447491239645620621226864414,18819306578613896112193766427776130959357772080454071921,28486041672837164808285866,14861274205624686350437887629229466852958696510857471761908128845026157736406061750932349019917205591162549902407962331,24318122223463553816707850655234638586952242275906331813361689487730851869801496582866602,1817945575131,9292111748350797275440135252184360967865547735199331,31566727406588946999773963466605329025351650061918235406129217175395988898076074144080291553720037319747358010251536831977,13715532705173813077603,6475516062655210201051528321653523623680420924124842,23525938354617150237796231300394624134372226053375743810709125431680315307307948218828303,2109841003607855411807731437458393306407919390,12774573036446426342927,98343664447169030812357579618435211643598108822616799197741312037276735880690087328243853612470,3456445664728862,5673617587564955793712384563251958435730544889067737630881249973523409340264014015669701263550187058506859942305444609891743306767011142202111812050836646825515728406404253982186,2109841003607855411807032527218928598916292001,340508542185735666142936815820215280061238800822356871552191486272069172115054623925404636211614353928395212269813159278937895130869245208080687283176628192753581546,160154226375377964675398160132035106528116851953232339887630819689671937316983283805851563602884272385541594658721970429595035041,627030351176299310664283737334500838890]
+def b6 : List Nat := [b6_0,b6_125,b6_250,b6_375].flatten
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def c6_0 : List Nat := [200124376476532086112950162249333372523,14955762027445433721,191702355472713095594397510,12656115002376599209,607813508505,977997143894,3847194214923803508113,8751462801643484595,8751462801660261904,2923963203817413492450,948092885029127210183506249319280284,942880305451503720991148043464437459,3018241015279568698932,2240734874081425964460,858081472702658768946802,55266735957344185055883581171,15974991971889132906,50557947785939446321744505409652541521300,3370398148141341556382,173549505214472042655731425,901463227652385071378047240724377305,3165459869037776289478,179774614480645,859620218311012313178194339825544820,54200994793074486,265298126732134123493014953326220506840,2906626726216400584513,3582507981483851903002364659132253,3220655984949744582494,3220728324023054253875,12580406892447217043,3335753861223298198650002496817500373949583201,75077374917984879388314654555,51241181462334187401965793345504929283793,179774648100650,16767780058948259547533315890906,2972605543715805341301711307367794,276488278081896081772465937,980971227517843759122271,51555343209431701718482442080,73023256124944246148317245285598929715047,2980704183216579755675,192906615059931550167748378,828649218099994841758034766661185385,67254469072856728035942010346849108590205,192925578601069699805040485,3318676333682458729558873369700200,13044056420777835680636750225244,14227822057326563821326069686127,2240734874115802742131,54037291584996478854388471411,16767780049503526583052433055587,16767780063670626030402977881964,4087580617360729128639,50896885348212952756014149459762484772208,207484726849262546747870824,198826403912558126431043962789087639109,50899564654838507791734065846506286710196,206219021806429469499674113,178404116165098422199865194,206223762619938987342777737,211054706132044912005434936,1224261904417694403880546624742845958,11421712551671576407,13814640736619734162449970457809397141833540,680827952612,2629347692564031946207,180779429550606715572932454,236060425928483426251888726033991497494,145700359644700,2814825822744625364726,1089458913530825155233437,40685809928252798,59409287476231175755078941736799477988794,1021372833234028451146100217897774926,3239319184384364789379,41241046956978020,1316985719894270274830013686974105750306215466609,71393872652069282732210214619,957156915803413689550435,3540750695901446793658189507552938,54043326695212725862920705551,71393872689325305057586140958,10633711772898571681,3541148704518613401257709294282218]
+def c6 : List Nat := [c6_0].flatten
+def next6 := c6.map unpack
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem block6 : check (run base6 b6) next6 = true := by decide +kernel
+def base7 := load base6 next6
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b7_0 : List Nat := [62334538954774497269984502006864133256418445465599550748284924513514480629432383921438302032501168638803800650720709254913513,3543307524385319651760522365754071825014035158088157773050635333240947768097983612581572715290882702772538507056,703651646953,143081940130770600926626541318964266665011865327,2245838451272272744950422829395473920230876035723391566651789793180306669681698352352996726377357276325872406820457335971732238876302145832425,1096600548383599963508304549528428378968996997864874533047895801722671714384452265871474974626364605172442900105274250456770100420904828655,10879733935928620186837254586237896065753841502175375734646709139177236496582442008041,330900873551701222870340106938809800676773910356136231760196702607087,84419267583412936139167609929520,26911573915631350047220302477770916585037601522112883883854,2594039738919110330788607250920460761294527372256363689524371944186208526577078,1644098908146522615923481927662563655904886386738032534231821012009803964453395649731221924856572548404541262,45888585058466617435163136869290402547339017004956604997383199504596084621217683587802910134,145907950678083874567928965366695958811572316382187901033326349801,29073206361632628603616558889824378311100789692236766297617582317044275425542158487176943,669450269890025,501360343268980180672633304766490365366,13715532705173804689193,1332805238223293058010163974681969547002466889387584843589132868075506411201,14195901543765827215542702611448620849006631827951858146974649402208407825589455077034,806943577559072037703498527733915629263575444486192044449595597190635201,43000700482443359649657272047,37739179514759687422227431808160630670184178196689137937636521784862249443832530963292496968812217934268190256870493591086,517493687488783769604879380801722367912907012829944731938932344933240753824737401111542644766247806703,2570355340948804908076049132698672015885753902,586529652520869395278114266447423229774,78953360606342888777896727952770,802873986143932349902753033821218128608231524982758373905576663536828012084374568146303022444359582281121,2594225764619186080752325797322479528344549067841926867572791373226285122760526,1016579920449511572436005196312203556312481,72182034101489882667967067694,2355467104819007,8655760140529036175041,1420973224405235777934159669981458687476129450,23123641618663489845079813668545,61689374590270563040332325067903858855123212298989071831420039486395806704297974391240733733511261640269767994626351381421614,98343663205460386107061905842351249577789599412908693960169240492787065859335678427469130553025,797889331975953190939922790190013215639945635374,1798267473742,4226491314769763978,1730100830442560971395325440969716705121844249327119629835717292495443602496568441107196177349134645150676650,155160808756880090469739664281009297362790842827479693623433400001,3269318087284394,535499534421023319193527859711798217772592140117859367490530508250550346697755317858198885176167393523443882797485289511986423516968353,248477463573012666611853339406526137117117306527244470936218534302520110663726171401878483387327672346472597370694088162302814138026,78574256633498405164978807108720512701224836189224065356039585,49286221482,535440244240410048854474630310861158187856676939068737513504839147928384790682512544369231663739623949271449682789143859222800320509633,744901743201883061038336969025991693850110,84673424773029863688637510598383,10939060315189555480282457875489765431077445726408443259358844683016499614290612895352,6246587883766937686107899340950189110896281013219177,1273474227077049677444520365287220219930006378359148405065086645472647489263,3124344361118630605794116935927898560746354140670,55054081743214063891644204365219902120656613548592246496631049413903733063113313900102733668,254928868543990375163190578594203134,15230089042672738080592060228323055,62333448352331797746734370292984649386727583410563715169139609933883411723454698207015309191327313414993842994950820945534462,3367114556735319902660844644216038851959990456709460197418682427450758824745476757269213244330093407852180340585,836085245573565386725137839773002562033391,79831115702419239158071048572897632532355616072193092106094383,802782668289022422471247826627740586271283713132603125617865892277348645842726093569124396400024645857124,5673576804485674478522933069310237608232515861200719390490821396877695911417934290038077900568503828439479919847881840030155473916129988686836024466633681897241016835605969084207,3328595607024436121112293385551235372221639276645488414025600808467737124319076,36539924040611111918126511527,2609003497563400708828911,4445154319358290653305845105129564393509786532138101505843803930971319894791334709587078849024350791878537445225,301973277283772219003564148195846899613053761541152616285962269923055,781000955491743442793,807160184175335194676673208638678473887708712882109834780247994119272870750805382496454414424128075394471,5341338044596547212328426544890421471660832391944785246838700512299849764495734511,6963188083365725522546082447553178677519783123282369973635435195314760729173712034842639635056382955339750583633331,59813330187905550391865774802973426721240970109009064046170071072948558204437099642716194025774198580652187514770798356274927,123388861388522664568889193854449564903535066250960649709796699233486658708267342474855322801587,248449201979833704876626171164303893703640439190657870699154601778675431136766588517157318952781444837854600258977515322463615528687,10418182176461328229799,412488159925009230027464666725229845609820890818538189515484472596113705967139032452738667373741008388,23447647002789884008681623843164336635889685102111451501348461290812985465881410037925615,200570669734286215484782901223367211939523685908971537210883401588437198340,98301691921750684483179686456822491906811907650627221383828602080367381682931321730646840235823,612820373060718231100888215256518119033,7253386558340920029784089198579303861849816057307823312640842289193585334266934969745578880815552841263319167862146,13776707158932886922756,301628133118,36976986729693074056211053576676476838807946532952311627169,622065692668599812,308557886999243397673498383503526848271244674,17489693013839687491546037249653597117428301460477460642415453614955674658193371734400561073788227460487477187051065051,35818782935924343150065792642697508500430211660855066054940175759475829144885621193941033755493192210644579751417634428290,13475267244137197048985861210317225434385397223525378093077168826714257208569959595739,1468210245343091938045314,121305939294326425104509923903333101669370243742599161050463289547076638400595687171718222042388004155782782425375942314895680929,241301959364629651132656686154139076,75728868822295754352481152598002540029284757041250929648109213,5113997495168409391,21915923707138978524460612242654748,715742253663203911318695560797526213809967,8816000635354497284521110119847911747645029338344988,8819762861849155470874247915514949671091714852941281,4267603340542840457360493236967928752089516197589623013167,94411899583810746729910452225664849302884,1332236349227433648010414158150452258384989419656112406912963649329900856702,1729341652765681441970724338761724338110961676964372651287941994706702105348584811699447595372475400528655777,1644098965636328441272361932581592914240378976820026935197826848336812787386401499535287616282935653893731684,8693510882654006409251480220246204720019582247005853,394974726639569203795433090371780695761510411272142939060978700909070584144916207902443244504204691358233035167195549390074738047501016551497815902274987585758134063,341319282570450465230268231717557391005,2036062640078692264344321628365300589575637768558682673523312032547028791860665664470467463616864652109084004,1247697792063249825,541237268452833,2518959228954037398246145886992256810557102550485253478853197926887797401567505074931123,261442302905654306208063483569047435969214528929302956874782512229987777009859599449406430624814475365451052185458518634217194729321,25439635593615643198956391587144055049102614838607747251681,6896008503668732108045365457513572471065890832000721012668315489371895075123295203607690239402135638540506892928356,1266389144941271178136917562025922748129376165260964511358527584969546049380,3543308233935413184904107279711993394452661064134513433919982226442939835728065934362912578533364732980642774738,10878989519678173273737910221035091216732337786917887619600171433467835285031022018404,59242934908014238680095669403717491587678853970120205401174681908268660513441096126067695578020924074983567151257675771747684,1980787854771,114456459798247893654447167790827236201874708483287175817354878766989254713670949682372775302625,8540965305164059548915100112783821905946790010716659992148234188167289968544207383360307671154315182117659791132004,602819005921,5587804248463949933468200628640431184915076644096879152597485116782496219343140571,4123421574420792934191854775240011836030711116637725383286169243083370310553013109661410215849233299415960190820,1321437509922315432324278096657216717053638224078377494297092078291466102183]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b7_125 : List Nat := [6641989533387463277380050482260384435723258395979061594304172102631318235108813538532378678588423507986344794195525,244693222675121011411325117665396510,844790333453367892842225927907947138079031985124297692687244891904663869325208778955943456923817946967621,1568769322053000174983465863690916663973332405239433764981862373161567823646,595535294505916883547124037416676937468018862396093548112124974453530023,1995499493136228,243333825407413202275630527037249434477035538844463024039326480200425906676738150563901496999075547,1730100783963411585708169595177921146747698909600716729271779471171728746753850852946713334784879163616589668,310560465941889563275597946848471617508841781997563814962743321396439413778652202439146315163580555161889417410707744158699553449029378077990007387606351258066189694,1644079307099121118616096975859990562898591764162515033323156530514442425305340963471989610741033623641192292,508817900504648817378995018782604178897352141694882642311407849852707412167609423992325342661188066697026562316894606468699128878675675,541230825477789,609264602910,71995181508319999819275401801014580178473660825789547062789701,10436639213890411439541,517476192432827268294700099667062034525094361459972570331492554411491005174247472532333966837960205828,476424146727196062150342884629826522549,6697021253112831492,95281138333116173951418882672878013370847748278376075137323896727565781935213324360204149642821,439414168698769521575196044954494790144662954588463590695617900899245854,802773099200600686552018175256831196333659888628244920472675390427761822588149741015601977727938653646555,1012027630911428970014710702859408273069924,121311640864457774714620661804367665166316372112346179605914491738357377789190834336223198745006768098307927955404422105750119862,5397213321730049355296612,191396021652364894521717590154845999797263118900079408075104836508591948108719517988885208557477595,5116591414789244244947210533466408259014161622555063820135491442410656941209597796,1483132112603,349090949128391842560034361310297214750,191402685469594646343121556004003297374307814370976294969604941633653953252784579236024061907754565,15815271348646323575886197358348427892386996509865395659931517869208871812866752152966471609476127415461541849022926622,62124847342829482485898295140,4445283703155148386068278266066529162480192575830522873384370337611408846543750598712170353201437655876540366622,4581561889248211447531293701082830204404403561828,1418413920859866154057950715795945289273422207403430497274197440703819720431,692526983277276321166743695620337772240032112900852881621768309590499102,757263399781408612,23283679724401795760401892,39367494067200602265814197083934826261415232973091248831897,30328692845342337605316319,11368614872769672258997,1718032323940174121387954770927075663803866494,7723922397787512609009851155888193731310114518078363349459958224169248366059560659998512711815356893067169326761398,24952083380269186784994468497825053297186096439842860289157071404349168195760717594937118,7230935822075174639,1386731566079250670768322822269397753747645349966866055066031944988351833926,237350234791551016554458729872901871,62123959537930702992598119822,9355043085910720040251969337258321252190195270236367903112507273488385868374711779055,472777902736328256028959088140239261362,899026680886326305478858319227406166771397579513386371764104286048952265575378033914000016620486766161319,2765103258423058020684020624383598280215353324403607784213983859169344942066934953384576930118059590172459538451599026,64854734539606104333543000128003656861836813253986013715300960679444796345064526302785721456914716418884673571007956673699484,3635525696223142277514377713774425875803095983975,10750328790990382202078209523426,135868876038489454410795709851030772911144368206847078667898002617248381247787581916354722324434138343656349821038239837457032590,507869396957219607698549470114438909529660395738168355330464320919653364838247,80349062975658477048008506608800978417012328652069384746007193299409184408541287238006151370126,31547685279874256753950321074647822806474269948188881878580,395833319471346535697128227795519775503458955610734296020693967617584970586819112977655901428110649010,3183341027067517574065550,19957186810393750184931175,200167622306218796064986180431660470,13012139282496059566169620445109961545796065420526469094507805637483212686340902141468,739679011848826673012036906662021673027461295334338433196746999969914294,72703102908210736561727721252475001356861339559654985167308444,1514257739863380877429542237462711291532251008400322156448603291901562496438,513832274587229104811071945651407665827757203468790311040012476654090702124161928967872784045787958984788115811549650183373833666901731,9763091242220396750235,9919974697914915104284,17512436261097880323581488281919243405864606860657587922,293314136852317081384354596498431427933867086987994878471781113082473048332823715063345464525447416343181073961383501667695230791395,6963573399521575632684676775467073618290371289912089075375915223159922371329826013474836419178587047992315872872146,692636383801801238388765317032807195446470195765443702803379080607604451,36572126391057794365706263851261737582647043173902540373714,127202924229088956709512648080807,9626063586245631065983961916993207208618022509717181565084201861393451538308141203100,12183640467243581706486377254957546156394023167706640330392017584061439503728481713874,153743443379962457530318749699688092,1334808920869271774898,60886087405529506052405727915454491772188139490619983734539828,60886083727890922571709880861663798249974584571317038534919648,11201339724064793782558075296171446,8329616012481448278217184299726716203800000883782283474623890276663735084271291116248537028399,248383893895731219094858000229129461325346361682964731211677425800208070309987302126988449220148090863348437313178621485567027604611629925765,1378293128874172207,2625275039445459347557768289310923394105393937921788473578301913719329162819401334886818616339006285929999050515808867540229496004549117298299,3352742404809174477726383293454318194719906433682404741,1768189923504679195537277322318101023435021880,812340609173115109207660221027948966729577,80641218269322685965268426115794363831700446497639932172994383,165153215015572860856869736685146857154482657780760693298520690046,5238559202830941980538429744318970803962112919564062220161571559948612001848145743,5948760760207309410088227062989460653560468429950057361692631866002342490503427454,1417924784636387165694917635507115318210334481844228350637236813833446139313,6008736438333456449023507,13706543868634173810410,2022618181176478552041919347395326197401214638891247652268574201607181117974349665372896248434129957849986558,3191128765014176708914968801083826024584233044011144032469723298289196449443347,76016463152939229833396243938814,3769490129252670905034129276666604762533622612905178996453420209951554996468412010108993318537056669485886406481,442567523424097901496430648854278827408907774,214270706308790915104156432897555715888277911563456215561706821808371092232579747485101841251884700,31371925219049185257484208584406670156252063867771097667215644972238933444319927696680591108473693173725290826678390560254,858139087155373156605902110306298141549445277340,14288765055785748872434367884489419340852672923000928081,1378293129238027932,101419049102933400820249554823875857403664582123496259000855413168641026960711457230528196433319,5528853940452285652728287870801,62107960268217341999387260414,750743195006,760824388038383210349775577355176646027281531731081029854159841287249743,318499860780414,14540178222761450617963239187952584716356215247014476359809802212862,807087654295060700874523635453626500663552764393658427908656024429043415,2238317198742596876616905733756379476846993233,3666885163886412301883100478875888381063076538071,3666885703925618215610932229300360840710554412542,4582742428181216781017869483277889543818835420998,235481065582664386116765665518977783812775865549897248034627598789506832796045594451645253310537127,371496299081416714597913978880941946985693791045912849001451517154814,208468109380160822508513246913775015,7721341780321597647822436246334542442537381037647588978364676114750312016130199830303,339450590811543350635783227506169498997,179402964851498783,4583142841994824216186088150963347629362178451279]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b7_250 : List Nat := [10605908786583104000771536751796439743622461346753031546627345652417160518053932351263,51103740820535606882014060536097880644999662243548271962305788663400225903215239779206614863,22552503559670920714479523078443068645920011162296145385111625076056101957457748925698898567637123178424637995771104743672699794029390481555581365739223,68231752300620410219166447439,43247006201373115883813998023919412315794744640157080125143,3169652106297454961825799932687149982927527293666527564043945185495557247381279,47761529787638540071867093238483887714071240273544333226714514131349363797958088215142574186248843458877967729432806489543311755295811369358047017328272757,2355093682298453334482954258564987292424363662,114951937371576843335423524147931542036409059378633639970318064403301549126544545581946503747225,2529071879575973344290263667945368502577362311816404829812095366850389884841614,33092275348461022290652825,15380034071656888934690030454615565090342925261257340558,87282029172085,11647096921951154996263627260762098071113907330902642283286666826643591129381645369119,43247006201373935493204879547178765651557256172848810065550,695196719387812304293817126275387283756831,267387664522900626783198030769839163256648569195111840605045914638183,371488954569522405123200834484206150332071619751827040412980304451359,39594699260376656473802946201,9387875125808020674259804991204789760025986816044903,14808382872281248442143,118883632566720274317037214777624113466937882862822132459945117177456264407231533941312298997390,91584619143110464715699053099749027756003830543898925362873854,7722293422616122272909494429682152095150816307055919580592797105681256089332636653610829051413145095048736915654354,1841138225225477760531781775875604651728271964481114185317498416914793183149603971199696436035969428714223072,58048648691443535969991283524702609823787173823137729430035210644855991725641250156751408850,1521197518304,4894584950241565592440668170149302299837902779708841605418298111461840213159853680825593652131332545521252081307005759506077251352545913368301198,1377457968541200032575369306697772963295312069748853422198173515307529240786843366817191599561850877541179061879573116309498084669204807378,22689737386142537229898392640439476224453965511663842958,1957288218210,17479540783084804777711,100509962165670559604049548689182,150149004590449626146765978222259,1289762480151047185613649778134391640315619,322227932647,6807327504885882583,155543146319,27593171612016657588346100453432850696030027635111434677608020093477458370494955663181649,194903395422392519055872272048245253905282976831696369573022961267,41800873165088946424140805967,1208320908356863202977017311480706568312339,1568894254081886441207557125326491440420270040262089530297361699430934292305,39493758188193550100074083859,119688782123120076552171801444706336797916301351933082169730406392307121,121937731606045113160787442548243,182599422355166611359942440424800244722524193186925778089300496233,147811437839999163174334037052610504079731079665970553623398282169513618137788956649799468747788479214970339506984453867820361540,1167248993973304705499380622647615939470363265869872755740533875688707519728214656965532829734609935951907640080371643675678672128370097540,42692775748,5704805927344252670568741476841027976421676760839975689333423310237316661443081868,1674207448135130201373718402048299573686224962833316400880565971063448577860,1290203549987406984153042873984558699140748,60318247009995111093162671362421399203568768518841429482930756060021291675978861223271780067,4583294611923189193751456195292166361069047539524,756294356659,3136961802331043585338757,165118867208031961429767963846210055312476654512015070416812412539,3268801811453764,3160521828759614388852165010558025042142028167916435133216410176018331105537820,949844251207278203,11078974443485731980941809742510345088966611927330531,194903357734256488858157578456524041484981927478057386911253171588,29464116595355467242902640871580464632109840722571230450979930475488784654068469097612726,165119037066840298013811726492147263411185177532644807329773030788,817793516110095409868481232995031788627067195215956575536444215258029834,13679786124959207662980,3052496051770806,35242170279805039747302606679370028185638884241056776980396381979220057817435271803383033324816368487513095617824836621751,2250706424698634,20316107597717770351422878,1598889660131,19994811434528352036728604,20089323327790002924433039,11580869496736687597195,516922609832115637651099784396656566340092454549,20410576606126265903099585,118299283257657694822953456778872,7040993200960881117813277510107784339101680306230398101687868282062116458124065873072554321037148579257816587503014,13500307754473764169232,874943658611994715505494844933764048508326,858990049183006219345216515590960945174817564087,9386212940151390329479957672226823820259197645254054,17479541364175675073975,2074691375732210,1841041643680162831389651723011761636045419061932816886619748713098026190625348619752233443264206289332401999,7510855551258829194145877188668482266389500263951858,12182991636097197410665780962617434236395899454902703300988475112470026174501951684023,338145945590274267602102457550028073392187171313942189818680135685618,125954265710930220727359867207095,102279962072572549709527611973384533872045505875378947296126871535580559006973746974555505743262,115917330973408448162523326725752,554976773754204326800104084421938244783356264872829032293194974656765342,7522547927627104109236431286547038304500955493199480,4452329400674943956350589321255394980388565164609675318309029179568746079199199454498743834938034686290145377694,7722276982291539722663844727589203564037553340349552100577252809794182239165606440591209312216512525246456071784056,163757038930237006269497773898606784137780547457361329639291598696308300929446085912322349633010981865550052850,827830427523562161219010596906316840180650680022759032,29824457733482625686570710427272290812372330971379323938489650924527120,30328692827708729780612728,22360646576627291348065232541222415220760036633707531096612848320317224062240611526297233,7722303229950246922216096582157415841560907924827001444897788912808440220074457180979439215220717283516830530471544,1418362425465658366979700119171300751441006230668132035064526284855591347698,149066092399,6920090594236212748941749364802924477472766475715924071397416068494466590372762622631846309913736749196982832662226,9947174739775495087554,6281688380800137117334304075238544718556198340161131,253085621291114086453958219921638114802306629656078289198828196662676146338701873075366231351025079,33924857435694209715214087449010088622153311085982438648684416953989467594680730709663824925968366048482074943565115496043,351289740727,7230299354087038674,338163333467226001256319709315986522202898678628667228784139897443960,109617126384498719004270010997900415297200299957315260723473936829585327915507484443883094464330,6692660154514546296,198063035260333274171344666836084135802839628365974178166593781364317322897890301631669613544136299,5331193690058576481947594497303317947052289017746896816862549212596055596695860885,97500374675203198284038590709578,408946211536607781195625939165199224465,1418410868595172509645842209340395216666338731670092522504764317642728187535,165111457096846554029094875353620209495930888495764350962560437858,60316436602721277866010075633524918431090227391693772351314876993633658371454511610214272655,1022144949205040246533283455458034186212962,9401514280877842364661512028,24284562921040022953012954,201544201381902725549672893890798518291422585]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b7_375 : List Nat := [1087303529794894638972235686833718923073860564975766160864105167274354190172,224950678266657587748756787302515048852353725674430695269156215623027567292938152114821383979065167,1768170898259973134504142530031845226280672633,40374636790379605292586795650832408233088238155956383503882205371583987021497870411395813007,101856839400581340950202130906489,260944432945,267198415071290334585654773566780287314474973309701925557672583665062,2846970203318459728670350,6763988238298258879,12663944385684276990288401596330435473767653909979852186839275380763895537165984684776743077262571251681830795088039356,208602822638984760502295067285800358,1876509099149503215034153111493842474823727020846380687,1684125935976020851940793106777740755423089056140384617189758551895015862642468539720095547984750884929206095,130457487468250820123904608796418210284060263996886053655212494352,10233763950669010052825,109839198372391400267929449044153956420032123318271828667191459762239362561194404552350253503913,201298853057758429029384545510114832,87873155066174464931032329167291567526,593012723535,633425050998204,1589813782461402603592804330395623488888740285275688947795563693639820163682342999026328411856443149347627377531144864905421983424524559208446917837767927310973769459273570,1092615969767183741017865662846700511319462,1790471749748410586790070019533377802274889129,4664027165714362548583618769497259477576791209963719390067382792048385843404519186,542987954780551383191364411728329177519381647999610927305379161533095570,13441941895319610735901800958690173784189697008555592948802162270,10919341546336887161322544083837552642222938966960930313233756304764146957687934992018,239159217758,692527644965489468013580765386446221365492522293504412178248931917995794,135845345775467860487344386163546630825344153459568167167553145718887619916916300611322135600541399119322043915023775860576036717,1690136664976130606338520525040842999699889938,1058736150760936780458584638157766932739827069948418803137379379235567535428609841441913790010240781053586,426942688727627416902681296626152656749,64508543241301618651150484210805163702700325757477398069151145,29010652273529647263723264187831537677000641353921850880218247258873486774101894616136108820118774362666698317321661388616,2279323643092541302652655342791077053759338235786755339527547237187548271914409,39095719358256876993836817165651414740415994948387700956427323902244831283982187440957636061145996521133,686605573488881423789763407573664948513165244013964365807797520065170132518087394754075107181039254466004572416577352,417576972276173786255882529033776287405,1009300689969427050278008550510861919213202,3527093922283195544609222346685013271106860640098,80634433911630678318186188992367216088975914665036138859759038,1491269062498,11848347296870385067730,19113989692704204003108694536326584873683206368487290764815825768707051072133950546203322809316337046,53558900106336912620212395581630018124722689766010619428678964282984079464509389031600606654,979271748274427259351074735391232011818645,61942283533793337001074889028037156928307159822548759964321174,409943322338467162755658673627233013576,30245255631735397249993652492369420754085263900367140716018,3348449652643693,7211030872281884491442143877555044424141041063456242,839554235474013254162435520927573846546285,2722830236554568784162198,2231705960330181519741814626633811837381196614962513804667666039516476254760721,8108772542830687923810716497527725256127079312257162937292654118811158491921885588561447953912781399339748875109782,2336497361491729,7375438327192758831297538824232147005326403938840050,19731302039905520761381263788154606192540178264747144951765289466280506393607248728344429,23982073585762175050329620,62108024670096215767693407908,3308954494965449,223026405976646161532639621230560721749377129639414817517161108364072413804704826405185949786496480,63353552702724009147340211985466792328690219609729854330668745,351873625013848119305880539245366518188333216321820326947941668394660,260499936305883238212123808587335533,3959361593179046837786517920880890070406942880546885124918975446654434068662777811925623889637245257824985480880,15044795973552636569593863311613885185230415932824778605,80620828665735105614254881174191119092554068919522625520174756,65212458053284938444907231085,14201582461496007861924,16782113844592188343201456,379145293169776313756339430207327442497567592065691118190805426949765374150971031726904777095517794184391929949031971180124819970420740108757523150968230033803017696,1088927176984620397444158531755353742639547150779101739949686079003768694448,39377179557368704030457570772775672184312777797987807559062,1868887253959431492996366188798564111855633494716741375,191468957811113221232106080297355054053958641518,66346726602103706679225072090178522597832217088929629852813230849105177243794116173567634755613696387055559728073172454022914,3049487861511192008444042298192633422423675459447211995045579775225904869977966,97671209380602647341610224336642,805208447263033352468043980092186402502364193828739083697330602810814292521924489673844399384680752803222,16782113844592274284490606,67411109592470481722875155335948608755376,4185975161313479927794224748966431362187585717562370152537821038,344502811067238554722294394858715575234454231350763648668695994574602604148410141457078520226167973552,1577753586240119567001073353,7230301557502254560,34006993038341766989460274915166717934293617214364615804870308816710054015337974476243100698726292809099522040877050042184,747456527433838634697,18397774593842466214987596775551234737282711458341002195277855102313833678723783758271645734350905170693658708220659660493718121245529030198120042028550,13300727300732772427465,15080952451265014128950393819740327958425025761152890531,3379384249898981713965457317365710132042065677716373604950126527199557553319022751195997302223614283019653283694,1226911198415177767664673947559307245541027,417576972276176164030579367331041398278,29556901899688922595858803128570455964770584413020759443140099063369825831459121605429064,1092612412747356666912585458135674060297734,1515838246559,3379045440732196905457341271502483920763433190474476629445934884453928528523214379447375319531261166040666144224,278464762899467335387256626912802524559473892082594429508720185146257635280475193939317104278029526687,439018030070783433110048686451543731533841382978052744956213648981269028699717157773501638522769040902,165111457096846553761095216674273195804839626405376930530033438367,6646068928871669506,43089148811093615160621282832,1045220254124201422167246311477023785363934234103815630381183479963422359380986713647910965114244469240022819748848633019348076647235010208]
+def b7 : List Nat := [b7_0,b7_125,b7_250,b7_375].flatten
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def c7_0 : List Nat := [14156648991271650926898197716784,16984676842888705513,947693735812125712860969,59781476548151246525182761813076496711487,237509076753570568598737691317600417326,12583218455347345230,824506450946576272082570,3554065060760144395946,3984836707338079241065600288877444522564226681,12655276049385273086,212273114156828549992828290,46914276988435828248613377476,14173552073712350625,211068910631079557976444339,843839432507358693311969,2796307019973071290013,12867497186658498052,3738893908773515312859,2223117893,3563256457952285236878016756475236,4308797419649564426084,8679404108194985444,13914009107311981730677638389145,191655002603539619192983263,583109971343682362951093,3317961102906594807427950692296418,211059446704232505371020686,212273132675813327310704027,212273132675813327327481372,236541262843973503260249778,13433363095169152959814054534708,49085512482252309081759307567,709336256416259525264952,54050556582523446768014874346,54042132010641232576484693660,236418444204908792032480638,3018246185187453124422,3439816808291640243631010919966119,3129429090638494580085,829153728253765938857625,174360676673383,38424083890056991,191711892366821660872756734,748911621673818667304687,31821000446390046,3073226148647669808615,201388059412125175077162711,823437036528580149919855772534009459,191721375223369922630995793,14149215296924562404577183554993,927283053238133096838416396116586003,3216550923939765775452747978336105,891099313733395290616709757579259532,701613437697083807516339,46880470769806725,52500713626365200898234210116,215918873529808223910579835,12963266302400345489737683721604,191711893160348003345059254,550109323018,10631459964439181027,215899910134653916299939612,2277628925152927497867,215899910134653916400602817,44636338866040222,715743941514519287908207,658908845104712307197378,3313179632296952937911,772578431779508656621176,772171498495863966418539,12480764598532414712853698273098,1019714953622407120764734887443909469280806737553,237420888992894102298547986211511039586,8751462801626707674,15565764431488883107921037883228106019931996,3195473432777123202432373547623801,3294369491843117039409,244885684274242345784004238,63032870700037779356951729599,50556613406688851604516249586280281374351,186899783484773724651343577,957564906756275511904079,3700271330840319770044,210778969628999121428698223248239064486,177176356605251839450828382,49075803056450307102549169938,60803658048843828432141870432037343559081,191711892366850243728723629,772671028035259008894610,748874582657609268021090,2259181899668699758290,197803783177026306407091646,2905903609977163104017,994782432987314565767006662003289586,2259182744072155053588,69329472284660458980570063814696861204132,54338262001160253499773245129,748873642808881990551203,11426920347585230304,2925287104272527080966,60561949106346085945287333634,748873787208216881743520]
+def c7 : List Nat := [c7_0].flatten
+def next7 := c7.map unpack
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem block7 : check (run base7 b7) next7 = true := by decide +kernel
+def base8 := load base7 next7
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b8_0 : List Nat := [5575633012328955820832057642805065982836826273468216514428378863009002180189926928,51497288299712190197851026660216407574945509053091177400665760,19282789461743801859758671829329988639501885668580014198019136540266746939003373478881067587346,6354351863402638552082221206043955723113946533649321633269601674375692579711410408476168138442267175569334291337092474334089172182930447111355701101434640036262351509647596297888,4843462241090434229034921935723935432167372908306,4295684968342777379761166050836178950850078074302,80627501770886826531977148082488290525878369755902986574923618,4239958906521001406,15392170875663656108573219850475426154712319409629722386,10918285920040643358174610811848915848589136094749593318283467001670215623099949301408,24711005193959162962599883669278296671273462052295144537508027860740571655112375998646349230550529857263814322706536082803627116279264,4763646356845515087962711361978174832247562560351486579205949006739755912641164946,2237774106757465894481916286094158214789619126,1357479322450504432913822206761267791591683682471145733625913198764872851445343811927407347776301531663000264345751343117538992265266091306648997731053699028471533052464656,392602156697648678222295436035070905782,3232741438002620,11894455127836181145234,1167247074400529116389861111306334724754218691994571557040376527112629305063010350045503722944071553912571450134345645151631027316838710752,19995745085891457918332257649082894375933965184517242002952693172659683545787148327765650,1045865127999831667981869739873871542030961115263599376808881563589633838609140483847266618854726477342269827871150859679264825710657224235,411455552053925541527372958172086439366124854509920817454983778227137167768446992922873343782707324562,1757149246807189360060379520212400004925513259,4894766813123091161694731636172190904411717228721643323685489222351374027697435609177081356710758564348853192572893165725993827376301960915930681,14810688347631747868203,2362785752159983,1658075300188785914043709702470019194323471837983534975881521818599912448241298,2094702459559011165664,225593789968,4292372808920570799970,15522616352428718774522309262750,569945784856496241171634252171872789240251189925529427288187838459658222767237571140573808299004379245664128201615873755018010251835234,12185527624810304065417409194808562457827973525745569778652491127918485848115690126750,417918335995508864454895170686037806946,3236565470418578,41721909282974803785375823403,628264289695855109661535864658552966528,12219425938393414701639985564565261383944534482596951698,273395576640280677755589481294951165395982678701235832193431682573489383505180032,411360967026945281357399251139376798731571062418,899133235110219874718750203515336093643161622024289075266318086106615546439374414833490831228598685855200,413386279767937966811586315322880280914169456274,943453461152878383325346221558131269019023077934297488975615280540812155573876775847424434911741134360963130843556285148128203541140672184393867550306,7509782822288227578793971104855762269447063656754834,2324165210512040649664301467377680678270338652666160000200582814763593871961568,559914140959294828043439522953693283420084949053794415180478321025118438861807074943,5219731211027863644602686130022010648212717439405141055487356740113723355930605202,303010264335333322902223493035629502205389334715256781739944461244031,1270911995614313350815371391056573530467614940452120658490070482634693715602,204950602044053892735863070680537435231616,338216333406749799938672999923028422437757223967151079110822646027744,11442586537065012799103,620565021358762645303753676246287146002256970858169622928767759144230503,218898949126782015563701049226459452219698194198474054475739550419940080272116480457999169257791103,72241707278590919404548698593504746023617776643552097266599392,817775880200235305237807883559886042899356462193305072952616017758559742,100054363215794078213931417237945507696246028080450327991488567448639837025310381738494161114592,38245785212235654590884118250142432911548189401002888974678188231650351698171420988731380812935873330866309856796245825385,123578797029018033089927395704687814432467780159223148152363527767132684287919505842601482835424,533611284190738108912709279720516636521,438992531334561740001286746472022974434236348493548969435063522833838497022944543584225660364717090272,47103444637491207300190320351,2767758177605247,408428806467479947420700248349902130590,278268259068601205566521421535364547008054241053103733000148563160774087313737691453438898946247099590457635103702483514222374891231,214370069025033482483544826669344288357032281489173880525425640159284433924395103632718429353467294,899133238179267174577617551814627159040197515157203028244333645178311720481995628642366828227012286541535,5331472153961430948786189831552883191452118515057869356563211615696988119797118627,3075189241039580685120703755327462582502391258773474473826348393376974331489664,4584107422536422083498500341067084125098449856223,118170324352,5506089825235639971,370632223798307559954046792704474524316385329723080242934827402696094,124366734509257747159005487185465,40755978139133628372623570791,56008358116674161832501245392433383793414284341932616768729618393808731482350980671795154749,508144934632064491590460673695076496818246400878582433222635739257927977971102,1661832007269,6520232220720787032791074516508724978616178173952656109896129049445544501487121821,68076105952435176153626981790,2840191514062605859833741189944189193911126689454144217120736773331187763555939,1259703586580340125,2619554183416517405114093178968235965336570874018217812046889772811530958118639384726897738645945456441137428134169605989275162769765922064115,3265918620669341,912957902685,38489637502410057511061557073231471147763388197482889510617,161881508687332241288126889974019443743165447965566583496371113789,368317042393,10987295946935965610453194456508888938194186691018083036002035219290495848015842410471544976359947166809782552849000746511602420556793497020099286842,7200103841858217060546504698106083403947192064962365,7550524147816448644488647959224389187051547938822454681550172141856588912944347261121873100633042470551808645859172,1819092193082,1906274786612894,3183787545951721131478261776452381309675362537933507574325509765900142281535193,569945221326376611059026170974944759712721039464941999382059813672500774919724868044796337749288330422602206478382614393602585400522554,1279005030859086555125759812867431281728231696057181871209278680081349995570138899558375116737760349194403009764293787037881406001758420497,226318841142505766793869016250983682125392069988899186992217894983482,1711102212708057,114705117423221438163607221411411418105440374112278847519732267799470775294509390235128253962084,165153041530328542071489701183501093196188305830512904780054564408,2811321959908240196037340639314213097949237525879381346024519461888103051997028,130417638936321957683050630686475870893126667034325811729121447480,4700654999655467728270164133382871921535763694333051417348382829807115376729830779,15380034226229055004483007291847306380806770913182250552,1554544218847711480965103724084098471482192881761396099192664986060995995003,1279322858332892964408,49077129963706358838323066682,47563918959465312737191016179,758776063751582514346927780576847709410746049677299943388774057781534522,4132687392755942249393533721096934428582738299633314058011492231320936040434384533862079391963096701524943896163,481174338321444942983200372467683626428197076384782964899934004779691299536253220746568241088875783994,3002025395143613172481760759797226615948192191872511598617289097919103156391322904237137878524607368738708171688352543048268927420125365465424818176171463213548294092564305507,39368774184377348695770045392992336124009415593633226719034,48060646198936785162845423252199198564,6520232252536810671979541798078628916479837635587213998657159775459122414168880650,2681920085301092,12023929568891776280378,360939261683,3880740862825851,1366449898007674337131280764849737205709351842086922990869340034393505310062,159798915568043791085297788864368649128258154292591514096837365115,2530108159039169,18433223111651662276248780766455495680284877095383364995,148895783013442344993552911526125905110054892300550294867760158578188306743841738842010918082799901760342321683584668839903307457,2448702482421123,6520502285944863171334603405981538607594886217182247335711365881825193903741515131]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b8_125 : List Nat := [1688173809027,481108222654773171236578295804412413982076488277231944527049566671318477141997250685589452312028440257,551467311038233234560422933000299465325965977112537331147855239417721159723470981814955782009766659839244770248892384740539967609582958,7363789131512573452217230233172705977625156713475777,66340229103217468261734882261839232106130645430748171547400700462788289019504251146036240031723458108471189869866287908330875,1602120322816,330580274221409652637984163913111521929272933472225298646168218670602,58069122198175384225270740673,1020324652387258105805556697390216757015789304927609772398807702850427883845654218042624895261336598804239822003527580540350795376391962211,439002810772073279396916022787134930359311004476259451091316674154126671139418421879238173320735680193,1663532700666737292161855396533286804975541859,3183891616620592108207385308877493047332341101451105363256265047614087464267307,8464235428622872896173445529585738758560318713835086190845181555116154651864402176777673331628606549196146447812195,46911244652278284735281641153,24953003455164317185935452370623128003529357359607047302922538951982030890625882463454574,531189939991360766605523012903740037124622149327,11986977774766062539175831264908450796226964236810747782117117459074768998972858088977,2080681445137777964572198128574783148540845775,7240666823567351150,884568434530914826289057440415266772788377288099031254517007091726123147130268315224231870660285070634595,40960067567298467242347974701185943249824038225895494811343,3710148923222071865968055574673550593001721414430885735462406880929263333050130329522087520058735886820100865851,9766372303532138652029268496279324088598126704750287,106628004175856350159376485739459957876636748749343324046466066346295240340070194577364219909972,69375963391154941193414238080588422430638459278987789124798159,3686779434505237547875281726752133815454565439025222547837169956981722507642518392372774193636204081897479405398,49454500442460367901736193457817681002869255932152382399024619920212404622095945128623001295,1714432189745872965181698775000764922525855033323401132891560805299530401099606,1924291628598,23234888809725667244038374749462319363490604927578808549204,12802013904303408607208170534884038218351508845359899779177267759988828860183673814457243426408569428354090869402211754350794070182443314667889083275717993119334130365713912379320150,203895008489127252333438418786207439,99558097780563373888774497386135,27122891281148994921936991872,4816048714558887572440826671750632454690600504178348701508937751768258965122100581620391062075140705030423867327174518052033632545200647999934051,2201873141328965270083148442489613101621599895,5023295501597490723561639060647225945969464993297,2018030984073370204980762834664466769493205030126840175107035477228082420912297562546310511679170425063536279,43148366869383658848898593650246222945537214483816204238604,1999899687130775,241249634071051702572263423374542435,424798535634655212247043659706257353944505735829938268343750280006312782008498270954576906794803717675,23078160988289601620601570744477758308199692798862757660314669216067279295073335773429675945745884208793071295487558804598163557831733335092792718876259,139419893716295116204148960280107,64761437632194302797653327142485478446395622334049601922828118,152718458743126233707417990764761016489039269340712995732460865385233989244948231751789932194855683512249380901016385589909989114,168221248648366226244532650124263842039512462504063475064473947990,2312909786369927020598799921772624705432045335901564946752425469691372590121806316972211159092389362905598441911626986427627130573900759516922,19227039255394567218651563695595157667291703043041555934,1841448458009862545925197432729564666078536103869154179918971329406507907710953293595802681843052180028847866,2238100980646698740374121283737405906391948766,54461380859151284696738522637261523984039487930751268033169146,874253727615101166418383380853541955982955,226225310575558348227680968299663040650749921014817890022490767398742,1012042222713903378281443901492080543815275,6695631033390866206,481129175313750484129116998813480337015511358814489743545136804705830806232147506021054008807681746682,56010807784478003639943665012962687049790320298035366263926148928392211677992625177462099798,43148366869383659052632513323678985651561743056104636579578,123109414735253073263177084452694,14257188395020601001296106552981592147855782788291276389206899262957365468079609921274,36412091107498810138661718404683713747521867445449498293851417616023542339107276903909211435153933340483915693953954420190,77623517007062807634827353714552351022905474201353755935539855828789557209450854230531135859230613768072794996625669453586217,23078904573641344858274400420195843661784330478474908526384562856681426671562396703811726635765675374944770260825196929231896652780440873134990765940190,10983338258591481153448975066566747798559268333973289,88367855977364199913560447035335896971350429064825863094699486,4844809214038122281,16907200870714115630934,200630491032319859430961778860043842812265149638963466497080589012483542799592079093693985192467985,36848933124843755228336706976475172483412654178973415669590,5362836953143767711241332178261003843662247388959,88367854571546704592293735161761938975162350601012140843763407,208749699889232208461517932668143297,29198061629673792891954221435587835120217408967538651921496989534145219084867140336535242,271054366160736422954973592526800577,29198061629673996207036162127238254641738356604689375610553963972063394467748008976500511,154555627601264661929233562055345886476472412534621877344263507649,38096207682078044831028193472015656138129727280300394839754,3530593867929375,28090185775952519576432171,214379520294297949688478764513585081345067429342896319786805953347714223118977480568113803220803279,1544196459961,12186064867267621355738267154523718365548156556755191405794573902019388723325821304348,214379520294293563812278433236542868833660246333628948495008105406262696153849527193865365239160527,1197607767899167612445615897913740214425116,243845784593063993793934453243397839,2718971354972904447180296589352517515037243576277775868532831896024649306779338,4758958297543352105,200617773871878319425725450814431992280407739941604729257645651474260084407284387164169955063160588,97949053811193569528144319573598692285267506408920875167516812193723177529862277885110818232105,1327622731912871671436806653551092654361455390902216780430616454225048676108,5890818473081441687677925076677305618641840322590239456069367200604023464890250654,24707884434423818301551424614691106925102143010992786394470251432198095165755834988283660,36850001377400778766426330209059120936110455507133694246428,21767921052184281656096470825,6517857170033825005953799711724399758349124881702827085960728386082339045320996559,695043623953448054645907528857094685480745,759054925468930680520439059359765022659662642673837505968324052808408593,94373913036750254207885307092121103895534704311836378289239424523981742920398461724340882108978221431608439114320578616858227807143461534168148472146055229225,2619402279434288168163222531959429675716322651640150447624900365519339135337293475832654298716542548249100173201066521751007542038486646343185,19956716134566505486495529,17334937000531975680713761388203570802343577306319496885801570541453976191938483794442638463941935581550888232790592923,97957893052120729745829695631530427049507466861568290313899418980114919402728848549182248638249,837125092649367344048792162198463500692341864810576640642305014039310280091,5364671372920248582574945723447800459595600943377869686558077669481634167718596115264442624629185521753661892856339093509678220253283054004555175,6369271898431823652,2646699312420369,5234641988764488179920523,92306986916121568838305223059284971300,135869420816292893045268938889904216316489683768454522648626678825417666111959684326873988156536301158987964528715657689308407435,9381655741801005911571565699353643962451036364184470695675640046414525329696416922521442071792816208450538305671919039679971389261979510752011179812,4127590236556369547,2017964680848475615028621542160766918569238518127285083236402597993598404790468036611668271631626256652498729,35500418485045582167572541545244319292006205466290616538136619296612192308209006763269858800403497170231100400640151066470,246656338443224660401430865293362985,13353773241919421433205099436617142838873627273218917388243975115231719098045838180127,2549057716235336943768734252052527077827567462,154524801091073242446630286072760704526287368376076625441462456095,97968397119619193908873576663646355241781829511267942326737827837897705082360987981518916343459,17993952714575591921150034050574243157592181060210292511,2097243044470017296447187445016302829352242034558842845147778979268820949042640149179372134844050563293312675,22205632141793888698142341742367,752977710720,481165794240811053620694889693218957483341377855951670497779224967384102273652909054701070557793281894,30317829338147975121680953125081686599613660666682468740982152525416221093291809358873952763620500810738050380190527854367]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b8_250 : List Nat := [10628868325543191902170982,838877056640,4133182700411425280589351825654905290244792949623293975255027458890270400494972842230474186881248554873292652171,2017965157679327587241698947022105471925307982867783292955721326555075333146865848069848614000547213598586243,3104759597766283,3315714920464137094589718516169510069939135032517478956517483598643739948750932928215718258786726927311473540510,1841374015306977321904037547571309815933559962163866486021343228210459468454680321066694982695384759944148594,13861051958217134843306,6520396803504112334081067032352717609985301768873258260960098536088957971436451442,267828871327584345858027952585328042,259869867969414244388668247448032455752172598516242714968304443757955,127207383966987209678016373866276,1316106106624864323907340,79829993327652322892789966786984122902429566647470253831278847271405002040957149412129920928738046370182500,1566565394006873057299715147188872243842472028037152482545911474402399970249339142440272238901256901916677973340131084,9650492367758020073718952162414673644388039330393444,12524934707740675260461724418004429407561338408196009440750012359827408346207155699468,86117131185338325210723663163194854068320591587512197068533078856038807237369876155376259352418391450021306550229793275309432765262867624729452378516808626019,2067124925433531270891065796681328007092133650,347661740505242950344950743713136628752269292580078995608958574040451,1841305395758768213558823867759587063319055946296346635635700343154050565945219308154653672192681779226801956,2362909296432515,22405503482502307756738641674002,51087571255861068625834598200082169088273154938705165762314745069527626377635069239654141795,1418490079381461613836801162017270104633469496301527071694807821015912064388,107596097174770320603696400388231231082057777928852141769165149221821777363283055785600435672931,1012482960012564397978686148641770199602980,74708056168152934238967585195417471707566503685055464224621924,4583128516606273887828023225259293417954989336356,74602172410849241743061731585875887302150239472209047246636441,6269989319331944029382240921786987595729714434043684,438960891700477116820795237238146977171144648038516764768427297910937572615963809464387502816291775966,40470246282963806260608243898462834217368390212426139729700,492987416047172307638550870983397363166,3317847434258595707753264816713434234161069564761611394569667079285437172963049339534063681558297540598306504547,54381410712536809773293647326,24956544814838605126058622889903666073864848897601115913308735471840236303410204388148752,33299510003289623111847075599250480977069171397887384589402778949090086017487127400485862446333885419258916354565155657508,347636338187823457684673926114009310518765752978398617993089027446288,260498291271255883626892900002973059,2328732889152909213661836863646319700374216547,500007131339511338942706821847964157217776458628643557393312637074379953474213866321927502994321499523,12678693188999584687493563123750584138705464839589736055374813155462645563659914887011,13133618468882386878264913182084,585904703964287369491903235575284046066347853109133897984141676040827112262328144488148241628053293537886472702542774325150536798647705,7230640318743846276,214373787786218060191670702964685151030782698457994946652423564251306316521573989749638024505908611,64622195106504627015621031495,6116727775560072267074580291491584978226493736304173456069830263021966403091608961,32395250855299372996818194831275609432145728789881606677169907007839851250377201208991373112952161618957952629571135280711,496402148890365,33296929171457132668853705330344556281684030461448338385577506787198930548794248876690223603905912881933144877076810110339,10797593956521570055794734845,40470119933560956092557429530047395947730064319251631603434,165147568210006483616354934562797571443769254030791782286315523837,107600365931474291805253430463069475528378255835439647848382447539652030054283127747302459496170,12183645580122315490963401251208747795911838787382328450373111415839189569089934769917,1418363141834316459810975034122705630964771507902099283970299067967562884764,15815243843363073369889906796579151218488203709432213798747670084526379612871580290399639661211360284490699426634993405,165118853051686238433967196017870320081264021130309540283651493246,19760802859208005434076447457956301059671455596428162813,451256964589167302024356813019648086199449793707755860036530235004393823929230281488550268681858377372,23013652513608114150159064960091901,182116833957434882979489650193382735868968712833741017674879635074,2830634669166051731197,1123354372553516796034478575468195228440220,4406719501518249599,3593255824603184663140925978411337085927850272126,108651001209634806311460465931659150231395025490505166250410750618551483328509448800346568185224,122455859275099370356340381079850225230582442844148739157664911039814739326,2171966877368065692,548472017661026170501782921934168673863,543411805397776447737078843738563171142611917615917743702757580564110718,611155622010242572804978357181937556322091419088596400273722563313573289,5249757657506900166333951410117564800788187395107021821807598645433144834054468990,1458256828920273096253138425560848875822785436790853461865579530073965897129,496331906880894,53052246684391995269268059011357328512580500322389643917879553518111062936948003292304166309,29091225174226810688069790773279585901528826208736949838226562765093681694877798661110700191086011239549247981888643092966989944755142057,9386258625790282666384045364304676590533816360660360,2614403618491898387228308385459671660172277294665691363233262419121942563958485,25653925434904987719879878220529904418550630527963864538537435193734914780443146462479752,3593255824603184663140922051930752742616871233237,21201189835257232536036741792956967455890959996715824553,107600362067325900954689692507543931712323266025532407257072434090266452510941131395802729076104,1578602135666054057501406847,25653925423490800384505913111434555686970975732887400424547126794725120074580162135508389,40474757703351838914380215374930200018854181059933946019602,12526330773369946449580180201814208636387886573092305395643246672063609123718270336421,6751969369290448585,41994269405587734042779858312,2839949389310191030981108601147361911544885703600784341597759887156181365468585,11913145179561565547979855066923049021700795967923248192532418033331421460895234572064,1800263530635663573529115854711994803283621898347234093791328585622804060982778924732569049655233975235966373,241724579264599456236148049351808683173552049332243131096158785363849154674488065392774406404628256,3269351060805029,143644985498643646740072229146407395495046528390547091746330283831,2300723603223092799646369893537156165905964453,16260280159164547317023258092334877704181758103760302541343395124114368003389586782175966094722268059171748601996054327,712080793130412933351407629927150671555057275128964977372830569200131939,260499698242111948535122999316072247,10026579103205966548000547476397809857362865429795017092347353486645885640942194409802551377790091341862700025324813812249164964622587867748842952101,1199955207078262579004660509081713078525423750657640197306624093489187164573609646249289136775198442747718652612736441365330907053102284444,110337734407471645173200013512018219460015012350487766702960478607978013383539380592280733275557,1892857994976689728960300906247633317227000582974334354279618339405115152358869542633179268041176971265242468,1219810169052002860812468742614748592023972444540511088467320553943615972773,712077446289088475854734487149911444407312382944904561854055565813128860,163503056715500297833067327405548851737148580643892818088236191587,30327605034059806402948521,528278889590921958544006313641508884119,17654648259592606873371470092671342584889685167684949308070504411107012467773629579862295878674181367391347203728619090920561908128844226900204138356486,1583404178927147194954094989954773156042484197815187778193071441590217549251575472831749772564091653991233175,356546567499352033449011902836718315085043597522714321248122615404294,377512962149235693977776723996987656258895452350658166322478610948217586284446507661073362676750018403,19760849628390635102220567616619485098970611099689842438,4442800164422211164861686677956683931979818832895355572946422317379179693365412272018139894966712180040908996367,9098854736736688465567736760704444785307020996672509411829223759412475960891285116307153256905461849782086141019799,4711695416154272792001156381023470197039436949263,1012266176319362330877344329169371140415856954434977223249931350393647009064304105183638842559649988800156,2169335944039479362178999863452648337288522479498044353280843339914232523192265695430380034520006310237894295,481841087780508,1073188879472399,104674705106042434701062153626728086803942426202664620868365032154263263232314732602310335190406,6116320483142522469514937505989923780756992622173881851639765307190794605549893391,25653009379503086745915872720454709252312996456210338963912385056913118965021441121633670]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b8_375 : List Nat := [107596097173046295972963273019524818951786632777414560281874295993220942557890313845942406665999,113871162766,152967793321353842259028825462758059371858191062981224552496963195460396918611937178691224954557575797080786437024634057251169943,66340714784949900791905460874932181854789985790983114680483898154971887281951408922210040613701525618323696767851621192900451,1892850559121292877407883749289212177682686524069294852840121625954857622135033209688831536999259906638935396,9648845324506083650061627121989476034644579817385827,220340706223323439854024029826004098970003467527738147436097613802100983630520053628895465239535255,1892850558026213963898288988500232714680064024850390498418941496140473797786292456886172291775368941099087715,38164966645794846152306256641159113828252195153098311428420393284572990759352271429223015263234847225663907139848607176343,130766410976216185819354401619598,278253125385374508325422579519621872185914230068035056565881569469396158763839693627908788804764802129290198088881067204265987616556,19224327134479384808280285274576452852759966435993220535,2047589269208535985974644483102990574320901941,1892714236153271583444947510156564857759652776979881504263649630630222124508314655513575933721293234030310756,10737851461317737218837239235177895552015944503029519,10025125374401988295139689900627870013928172498787615486805214123435407478211741237779185353409049060481978032049191210534193983450873973455164888420,26092743274099450198143533897090436126204853785388898832594162633494272618736044966725391,130766410976214982788706870508900,1115856045258886937554500211514168388891260485930610283707988364289393456323278652,239295662410068387463246170536029497199055155825666018722580275973537435692976346028281640219837640349160036034127292301475375558479,1059290617605314237312415421886610917508236664241604943995437358673382851264856014924381456118421953507132,9099236840487730706966822095192614185659616065702468184383720079648912163611191263958625835612983626512494982924111,5950467625729856695417637645219753257999471220842175191062094854848171294904071996,1892713373777205615988829950112781084637011052252126541456585194596403213299693791085352238725774197739550122,7939190671524675200873168223080122599821295070368534914873681976877668785319876124475476018782889583703417694521129,2105726507645426479583793507089966054916104739280867003519227457055818518991170047642873779712993924759212751897532500889622296577380487611818,12184999103403515961561053483393888910010248428050523724918279263149801248984290869033,28498586185759570031104175730576597438436575859449174865990947864910193783748362097968516,6795765660426194048518903980237148734222430082111138845106633602408581842199084656705602323164477290292157934011870,3407009172877309522131656342864129302953786486531739933836701377295110055180949198855907048490861324441222708612,92216760859141683408743302010019567139692111779277047592433683687296984291228268872501908002270,1054418194550559309362064345999497934569504747465852449230589423257990781055287408203184282009570004288733908267340802813124543301439536937,159339172507951554336299605922954106293387867455789830284558069970001832984700763074637150074723836749322229907494401663827727566994959965825223492207373271004638,6978155919240690189444649766591342051911976095820685045698208583947117627665402680338460922690516058038173811410729,6116135449801500769839043150637465518874748463352985013035226796899216177360844384,97954270750877134507209042409413788758606313760358227035490488958578141148803869556178950870588,347635926156336930010903601061939105668288130021545928412582231709280,9649540841675830958117214591999279160605633868230397,24817577898087863882378338282118688425473420654291952642614597583616473706302534546671200,23343630672657724042593905990568606733738322215731771164513480664989367869215734052210089,34690293025510658009817312415225058087603536343257454771808,13936287857184817175973668467321817203915155191879950349752007436446156317447447341758118945692342681861936710414831017,2094469744526083773403141125823008675050577545,260420244014242245992691238097113966829526592500895304783524786759207918415975462320436275209576324912542015060224926550864655625641,11008640369229446393207075177089297411288478874395421636251318912877374990723238117196,26723087132783522343824809,1556481576780,1556524567978,4137449962207045844973478502885768041133319939462,5370861353329295050675401221756036930666766295461018356600640029407445483545212553,305289922282433445486082567050611063737381463792955523721892447950214,1280886782845901013829490766609787215173693448705695008226938268619894728329,625251606203781566462751273652958257440423227894635709014601375527509470,17354189000719958516012450677535662362841512188038379122,149067379199801377191833999791967793824867699999554924079398031080,72809983910828893014705077210352721857112903224731532962334174,59898543004850348603294532223840494516084046839471662097653388546164526412219237069070113262967130300372396065036767318843227,5372428556869684932401759236672272660178942363328076086576658366093240697715996038,5371887635859539160892892195543560651803803928605111300983868853189190339822401371,37969038504679992584927053225679143103496804981426371357838996127585755567935397834064436292881017998455512767180800270083803766726977375237344675046188708,193534903885034574373000714020195506580797886638672945151953670430251639644201848314094103579647835,986473095148700376843893313466632630720164,4137568054318238550683049929292094955349349000563,396299619360971342583524484821587433013362268714013034302757769968746257956325264199482319845565458159,2142940011133022128017330081347307741089815454317041214278614164404422724185619766552802532883927760741398312,114873899634342692402784174620264,122658298661985940833519277982019028486199587924185767007557929788591104615492006135458830705876014985394911950394038257002292947,811862521566577673867821050795678492181411323906871639818723274445961524710409624748487109906714689859368,1053626763019004501579960281713117183482496195627533362873453584583209454876045723164238028110523797703816170948667030473127910790417432275,59887206151658950563701867045989579076415819204137266137471682324828555868226423554129854834643013129864459140722051882491667,14280926667257838045786064700307429959590251003452924101699667724455494742626530137420769948807935031162617564854554147,1280757695914917420158246100205072209521055177082719177016076854065563739923,17353740261637789887897740747763567356468271621857113896,251258020233258419075380248368415694061155131379597408265570129175392782805693044737469655202795706728749751273578780127372602060635,149093845605205825837089505646537644797626066042760312547764637416,46135425460470128589853547273833298447058232582418044786913950928487913390552250042288754523,4417496034128375204195312727446555758029281994773209687857568864394783667130650848197204390656815998646742144030039166779150071945815912242826920,8471500144336027483366841887104433582459265219063535,94499464785920785907599494477475985901235841261723189200304237632175616433820680900154324735436,93840579588086131135968187042204791498172279936005366205155055,23894579580284110713598704396318015192673238893616211575308079167013974951735387210877063610071207430593929301407460366405116765053815523375688807177623,420357889468804815606169526366751567017454583664111334004273778650151972440018336973638779934700131821318010130187821651327292933866778613011722576009186628484562671,625231588024016899440286743083037269071488836137208093236174449944337815,10999524051621287839041390029513024912747104621390506256381904523168383106905488276916,94499464787612683649125026690972741723334767192793238244728300856564321222164236001260441490839,6973810979438319670890775418634669297909554137962558349794318704423131267694626454303440569337276179331887564129759,3404838270018416212388060543090330646702405610617789806475379701427385201805833812128195202559604163954813762967,17356698231797968113366407579721172489406285432072205791,481675505057514457734105834677122125431,249471051055086580448301417512839914162576694559396305959371132919986442744278472147159397982330387,14278198544652559588645871114302629220561669474108151659304815738090386657202104848420450631622159788772117915120504287,2622887040548869257053747485914785481017958367938096841391584223927363274583408,251258020240037750049052546690084837770558400429749932516531341409917888264426294791747037918518992125748061348347440949497782939241,2020883014009573680702053535100352360888163696,1982902832607,1688183246355,331430846010775,22533596944323870910581001250210127998028427589536024970921261959652061132235655972701620,193562137968903415798810365841579732608516403781845947478370981688833756342233674959639296207805808,5372428556386921619979287900319528385872620272911872959502275675967918304965736175,4138351700108670920655457898439444374385955726983,3404193543893443887290765642847099712365722402359337222264351658330939456618919931780997991646723413115755626075,46148809904180913435634222981119141937442888883475251067727353579265794837004588657183084167,811858449574276504371581980065899449441074778886650784885065560466543275761989303662470836566456033930843,22533598586149145699700133323318455388553474769840899739552400097136298273553996741396103]
+def b8 : List Nat := [b8_0,b8_125,b8_250,b8_375].flatten
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def c8_0 : List Nat := [692734729600,1254885166980377676064760557149711929,13835098897010424936208141999975,54043303027605760856109045349,857951264622471177914205,232103875279861683906891506729307764541,12586314728058533593,13831058638439717297039803113016,292095034068681876736331620,295731293153981858583170874,3257839400062889049843,10847633850359756544,3238811107455693765998,824469413344368096462390,3221517567724312477470,14949249772830744905521685618534,923583404691349095532160,52500718459846194002584819070,2610756484377543327433,697012854158,776624916694776599114555479607045941,8523177,16256844,16453034,207380538670316862803496585,13835410809187781190356520754802,10896201367358963627662462574046,236180296717836172466994469025541355172,60463500826379537225803181149109929999731,133526456444520,3984748598177759140924079249431257536476712659,54045687730372702947047135016,906961746644480252080592301903343336,19132508712465223296265355689571956800235265382201274203,654223327190679496246903,3128923559396899634793,3552118090649615678943,3701638724181444214291,3570637173796634836375,211158837712872416796167604,639993869086185882928496,54056662583722495039049586311]
+def c8 : List Nat := [c8_0].flatten
+def next8 := c8.map unpack
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem block8 : check (run base8 b8) next8 = true := by decide +kernel
+def base9 := load base8 next8
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b9_0 : List Nat := [17357505081287890149154821709543253194698872890396276315,1358249595720773953839398855517992755242002786371481782072757447539304543700811872041957260151576880435345805687321044920769246347745902244,305199651635726121311671362055873435601529895097058928678515302766319,10996613615264519484162047986859846133140402523057925219591961099320634801274022837795,251258020240042553318026063140624300766535468797631288253037318379880534433159509266891556014417023608220391739369580292643452169606,9047491373009914819793471388007837771788963180866822941150134629982162412144634278126700959277526836547548117412426142747662212042096092055564015313,323831938647683621052619709874423095230574302434507058945509963708799227755679357787573337286857747669655426682811839836362390973830,8988141859891548754717609711984666831909968339615454993933886102238583973251507078510413862818168035055815665190522,193534903885233427617242535496109016707778636134997026143390810304891779368020756298790739920870790,625251606167476993253465181867748646839445382980681333228939916209069777,35531106566724557486023555826614426579799333940897587953316,293304536448,11944950378091106216763981839862,11667272423999640189071494697909916801981018495586476252434837222316373335009239702674157868714221682506651469526206992521182103454644701791100950180,8476197709192397364821852220836129155305932851277302,625432999438551575706374477724714240101639368430045164908470681888398704,3380963194034763964179474343124686536454681571127642574528136739996602706996945,5372428557077594362994446062198268730273831327141998054145730263150600431967712624,396415258581198556739170156080828852073995506835706948519703192107885003918461097914790960765108545167,72809983910916488566174625026915814717656680862335952764831448,811858449562764829607908324240408276490361088384291806032492536516793951333780393015135722015103773109684,396415258577724969494636760632787181806208382104662852361097864186665109019578801398827014619506206424,625347058632388419278052576306557407544656871344857977754317121355554490,192185506997657328183224763867233607635500314800126242223458651864,18535586594134188655698431273715513508154318498485919177193540771695949124804605523532581233382533477323609118278808587200337380222935102733705529614010,8886456551932911691480,22527063213120179947641710698923477524067113419899461553841100662907626018871700099221201,4109333087917784,3190590191703738,3190590192228004,3190590192752233,1556379340494,1556383010609,1556384059070,1556384583311,1556516179677,1556381437427,1556378291599,1556380388812,1556383534760,1556515131155,1556381961902,1556325862981,1556326387392,1556330057155,1556331630176,1556335824444,1556336348532,1556337397375,1556380913062,1556470042365,1556472663675,1556475285179,1556475809479,1556476333871,1556476858034,1556514082401,1556324814633,1556325338683,1556377243005,1556379864461,1556513558016,1556514606840,1556515655334,1556378815876,1556382485896,1556377767531,1556337921549,1556331106123,1556336872880,1556330581554,1556335300139,1556723273393,3190590380447358,1556612648648,1557773421995,3188391347230289,1556728516277,1556714884744,1556700204654,1556701253202,1556700728916,1556764167763,1557772373708,1556755779151,1556781469372,2006510996905,2006615854508,2006540357236,1557691633124,2006728052138,2006721236810,542861386857396201190590673830590566220,19558643515884511769433636095151207666456429287755511262,15160206487117423806263397576099083148903437457217397561391579584338297690164838534268748,18793769297306766953407558731699539201574508825954776893,498939323137887018435307054679831766447391742285661149017196089237686979550200023820173305917927333182774741267643943869710357203858869,97751521760691688238432455769932,1541630149279403297955135212467329144815638685799368316808231642713436497645,287823952527407196791701534419207605,630589330142454374673225542870749890955218183299210852802113256714444241,17502368367488037156178496122993112543748193183253165436,2472388926330093918995043358999074699298233709,336307245463690011326594484880976432349784641279408587457957003071382759817866833844846940342833440209,1187599040637755979690805538815064554886581,4605425869235624370741231542606868387885493181070440635534328813435058917945652153815715281,624847608831024493,1098167335821078484778588837902778814402798993834135978764026152216091027312748313980,54380148282263016285955175889,46523806824650913621547987455745941956964955898193682453040432451960273929299131167989616424,13113098479633702069713,200607414659404102815046930095475951361836634691771760543801086079532858014309597680238602263518588,24550741952605052739050310903290898755839642748889977539092415238515763731607441064379857,295871393710015424787474482404461250272628747840759355558059168536036,412484292438621806698647807745086893375635962899006991998366648336826750161087542121018465952640591313,2024827522792,647596534504690302970787412148762560669987934118229485197936652930129065776831155938416075895154928525430087929104624736640184675889556314337629903985087696774080071517,14308094930993206165587825849083990237680717661562967266404918390370622963570799853009,1055751608176672412881891896825211941840955083180975784842495927574591541059647788241981462446135963610681,24771680464864204951100187858752192142459523561911663040346221822551512994524076139660753,19079587727454479846891751053854953615598548526663497448,22717204002981427700223735814657454503794541590211800088416407845440737462335115646519116,1612014122677561121497694867195230547970688497134701915872697388559795555789168701409683935444604007003780840,56295835548791272954296617027645397886667130675465491542225695854993072630366993804114841078,806086761504526203592520032077163133007571156150170904176466358685441460]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b9_125 : List Nat := [45820713893386907981146447604590888914676811250221306117622,203815046408027314283551729019407172553432727028354264525957843204619017295591596341666928083918192,494371189239930657088986718550724464250,2543289549372283316602397527436294531704078752886564979504921121790761767054702,307875515927309869598693169033008156012608919802866183720314461525360,575910535255407727230905263475819826542,779696939760019205486187423988794523972001412309776005408944239061227964014324991903576473913218508057971,494192237434545626192813667455275680376620062142405786466376251645517168889857467138277129542504610231295589478297051208593007527409469,613257431668040561321134244208101773906869985568332470331245442378014067,3509145826236221,168005955755206563292349995306744837769992175149412365440032738875,58945536607262355616752481648,16830212615468779474996585346833085841009582078339085749,317795414698064974535892674418632511584118676024650657515354869273348308467806429405069257906197262312319456949821574703985241173851,34467513787446250932774825403033002157733941601702643268976,44966455419257006027189285958027557471376111205539322035771,3408062376568297682338357940514308498238939733350862751364409958106957896265197,251498509778907076639922079479333579293993361830702679041665197285423694628187285033246461782449520,2543254155936632496117679509602167719704255427386778506506259907389731830279661,1248008740556621937837060573986495529506429,90980611914010692257060767220887202374910758620217502727331192010748704767688092371667897079355,1187363319165496735272122399467705615099650355645273939016836013700241915269718574892687864937732634739054096669912104293022885837165117053,4254986024863517973523366417882404687048829886538326176519296262515864368985729187669729471146418697504350457982863155058505590621917424017034798,230681803908488626865865753322079869,10978251542452107291473387390510534620036951808182548564590326317489608279313024073139,2077629894952889635509456258731642913598061437753148893776162045248759847924973426949819652841567278714399677817527190945640291867017253307820,1767708076686692386187785651,11313144739320512393529402799148891060135545949129306027272665347753840878742062825263405978704318693988223320648447846219551488941012213644637518568907581560449494872952647022389095,29461626438640229660677833062028952011153697501640614274568626767647940983154511872837036,3429392266699034894984095234333744567488510313676292004840155627841601528704773,472436340508463816219187565217120800172,18179388466780709153317956479636820610294881155421325467085933743930184220486223462424431739249020948996154253012918937512967766180989780285640355175984,562406387535656597744297052423743579772202668263080943795458714866922165735914360198641392330616080104649797699042348262951732163720620,103297739283521015790787263346149114939172890641097163704750153176227731009584119352387760608621,1817418919990294140316458743124330950155568785174029977661187034455623249116648520254509919611182330502772140,6761127831533460919332902484077948356042427250846660756304395663471093918262767680949899028586688902051067157611885,397150447358997743858691885685651862284357545223339098478768304981550599727332024302288299633378125166,211575408465039933578803354739036703637354773289135803659026321185123961619247744005028498166046061,1937062031577264360481812050862082761666616686,44229174312453458539913429724740388306969144860636769967850091020041161798084519860324323055,778087863095586365239378294124356607510506471857857708750007066764132514291605459518991255327324816076142,1151926092395970378705284338074365920654671476528739025516406554653490013963721386220141863472768712757238233136548056393636086376561196783,433306421152902948772080421541487458262960411753142642857054624368070198828471377199135085946455778670,73361022748670244055133522261431800288103756000846125501533479245602820694053187170030543607182346695505981925918270704131456,5872397275508129775334540672942664221484783398210162313283789350708882694402520430,257468368122415856667600304539190656,2277425027023838093590772513666651908546608432863151159157725505547307367050808,2276166151560850607918684682435690180261444549753329790209382213875648317927226,7358805887958879359485894669595204639109523431780079,3421297623892964310179600115858655607121815571841124091181630485197290092738666722693527705253980277097119153712,6775906489870653637243493777542796682140167672710545928914842056948747471508897829927885087710969213184163077228226,9800862884860927933669915219764643899740402239499811515119957784875664755717056807922224192581212270240797697827690447289909900478457880118326023728,1010862957087838008458154583209768124677903883064155792068656864418870207056955389292390072839382157199371129488055342279707904378268106434,40607909913236221864023438896,514467998945049211426603573007648359442698446327636358819642861500204166153287268,233988864476826077428740774315968027,9702109624749074495226177514529187122037768710025060,805697120929408784630574275131856872536856966572151698192353248140107256,3130132873060892430898417058392468817260088969908527851538117704851703148883812,946506640807353107478363412353246384117240,869562060179220213018446,225664768411482121103770185144223259,4445426524015757343406291129359470131898789031466849683530929874203303604178657396976496865124012416474232192612,1015872031407622427876280040679916998514510,26688000411894034985397752,1800085469290892596656463971856966429774694059088746699704621119153723855688507228529056683950696841223927143,209550889253545768526792916786545665426671801986287063834036528582518141854761318579449612455173945,172426701658329618508046884116802081229174796757123837394383190428088178112586361313002708881362039180143330297621161466921269796929064289965101497976350994167265,177263529086701829385476355713118941868636332347351581059600387897,3595748135833998782863538191104334643147196360240,230123183867109344834532512938666050823892668548816133449606433746059737343607592717929281983929956,19843615872825803797966384,2754523257378336,2798819213888038558886596284217794692784680104206248424424100266705819971253621689969721225036594325467149152623478773129,723210004472338555172275165078961152432863738030023919280733423230695265773757848825816320012365798998444077657319750423130469261354704654912136136067911570617886934576,4239866544447120961712857237121193825045999825600878475422336032574379920440567774172053182214005415871855501330363103744469266220965053074591251,121742033101379556455434969169456,2098841684387778901556251231893224278394953417,128515457386102142812418724240933687748041486334821644089593728531,3567020495257093316878211976700493945129230952277,57460906481730790747980720701714498472793936314094610690084605330869532558672573043963181562551797858020740173218956132818344,31666435067374977076595339041731513467630098593962479236778305484950290700277629862693443271034240431852740133341077509724,3969936589602327937805629640652538463991638812072,55862365703,1594860534740978426400709070772487327436982433103066403210386650582726776164905253170925772218372757819291017,4032394175714728,1175212913899654048089783044876653593909033,5082825756595121750833094066448220360677993348485884936252423378757146411774671357050146540,141064229509436318424888863116638171733674223679920565852366967461132674857,10758343718844380863634571624805393654707273209685741250006935433205519327859622592092,5253097518966982930262903588042491772866270020171993084791500114919903217404917484,141064229464803733542302777641854979397626852694281433284769579079041590876,155645938472037613280481987563495184055226578398153250545945936154278373668073569203959719439850409089802377909995555581815917528151245306736804778553817680148111,283573227121,21346167508028686565264992005838063357702757609843736345697110546957393646816358349631748033797779,4111671586985627,4321997953756445498482892545303423024833736127048084050714803472914498760103247409156496573989315615747591693231483185670434813148736924607401414,28600583318729510124357098621600381958804958915971838591315328824747224776755389712486131184288280363535432380606202320539,611541038258814127648880489468780185946589431832615902403342829797023174,189177156152265816685207142034975068550488895399469462120929488532823955212365974180308813044833947,783689977286,774463033074,503152742195937387534127194898031511168001008243726216144712474641225996953420922699234609157773933033819886306055339009727202327607020,5404197711819147823258595636094241897641565859433375963012970011934963571226519875802505235808006076944789835333876494226673483343027330437697179,1625774191707952479048599744252407969670966521200244967741266140296350178295256344673016011314024981735732783,74967373164013858385782629085968326153074082418845702578275995,276270156747773625098980543246649036,1031913943540593144607226393538951044541311855966835038016263501092513795855270320982771824684440388520016029703212660657254914967416159980,136050793303769609205102571558888876547742699851541128238405816012,13985041742559940658181748033695264129435521574194619123534465220402952168233884005852942711649672155435141788064091563,2568646542195755124702297990424875988900593626262378874417482563316331720519372,462409586073744040686236787596150045677583702826060882076489243791457884482874403696436849505537479951928782699126432293237363403156760900101202554408902766384402717273681519033251719510239579590059,1055205016671378958081395179454348165396414377259088749290299227890684408207822342378460404120604428290265711306216159967040097970061131468,137918268900875362122216104804118,3149345434315031916951652415551283535855575883628441208391759913035471162224176,54655152453933001153545516822,34761390104648189416709104151960326460984375657160239513412,3593243266490144047647696519212739169927287564054,631895732506398298371679019474666968016879495159827422040562314432705728892880819108356888796893226191283485221462734014183565964079421069572157526560800988761273857609981074992,13699012966178328216135487101550719577307292669651716776911145249629704638468360278316819706840879201180937764982558505,276574228415945498790925166229603782,3918673396811714971904295543232759714630328287860560002864,1337593581187468854905679493053359198361437204777754097837846357589339847139976450074187523353393844445264369093366200147521937257102972858172546254132447483863333308829534,1312105155624081670760612863753896903850026626529880698107359489463756505791829948417259409766902471447832550533068587307723708945395937777337075944778119858691074240384816,3674109124810590]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b9_250 : List Nat := [1041868915324965252821559571603758564318160124370869871992418805758680750036176336685528824569079514852948,35228098607696031271192760939988830,20723245098919564010622690106411792359174020048326092899299158302606641273371357779730003463948259268546856928296957805917045149770906693465704960712544,194250923641579412305186708484915523201880184014530859940608773982,204363883580673036726287844990670465318946993715283550310335516314118072786373034737765008514381964942471581477745703578905274576129736006913455383585247402751358,12467031684871081964394359952880950466700047644363926226760984139211610032557595344734,449149217363313795044579036386247835360260261556183676918822948527683542048791171169443665730162714369,5152997476288024163432099505348817275963575831380888287767345448135267796883912542,16506141869672564795137,90652490286140245346516240013009205054366994059371449295417428100083235911152949194105707615718,318186152878603835301813785044927671779163226968678084902861857658625,97594235039333579028806211485523,30474611687291603902409030484514313166951508304397542584834321635201623463254302602615295091926059936240113833647942997633,2248629450181334767864055925472432496412222247944238824991434784012162829026495301656273467449948633203886569403079337059598074263278186481491,185666202423953423885526072954511192216398755416807538650942425620898850898396528403339255727316609,76113693038537607440461867794091,3393680933828261273734232456525910216887683566610049217222234363057728296890085,856559682687277722344948383701182476998273,30479874187596956246428673922385516888759719204028036144474361451787205854392154210283349708198098398270514602575900775876,21615877471403338734659808844542567828062172318918298068702815195121965189978588452537985,98468781107050954316206205128292929660854331507679468727500592336839970540956769789733520856516,27216729736225975365021313,11206297633908018258846648242190812593567675207394445530820591716595473759433805315813,8469329488162204186273508991755753872684595920531073,16460042546804023109466,93075286866743360461240413018300370429,346228020761704128708413775251785268945137093553303070284973981341332,197143277911397293930682064327206526777082192598216531959785323656679981880291522216224879134957402,1010862957088719277482896699281390047391039234329812858241952833201202991162679291808801956649167339678967013907763534560676237571639557629,5669177838818303600,2733057911922143739598799621430824297884295081657745455055224323946601925619079,61010470204142948810787506381537319682974291248799928735140480231313672795743551344742968680245135404739008427171440148159997,188997611038761884960697758522239208455299454155345959706616677828560644013218338890509396868652391,48419346161861676998844757743,77782101550142064436920932684467106695897647184910581078759869366220759150131192018051657729976025683527048656808031549463997,271114780185145724815871916655527271,73813957561891855082951963078637112060792818533678183344014845,501983458742842512168049498811426426215,324256759818479804347634150836858950268858216518712997910991918908377503037361874765809204917251493161012362749,292929617028999651932495699508381798006237639871849138884263507695361,14880911870035130335183750590886741251845696197528046483420624788912977864598481731818558459945679194385969926098193917,4261401793594201703721864898315599476163414615809,47502991267442713433166945627784327123328150696969720962880566625671583480484276740024749739,2683158746511009113403324218898401531123720917447965131930294089908826858368769,99974948271968330083391318393584172423158996443428854118296985254706712135206727625398978401963,1594827378501188579782494226334357601088601181258662314036027906675661181579321981281021387154158122825217793,8627264945045888109548179789202169119996186327359061355479810548104915314653043612223049524702582088648622858634923,16651120917664863776493765782254986011555914579512424153,184469194317873090859798185409357628973799576141056530127091961371,143032039563589850598124646845875117379710279259697484434349526837,117689189220853365620340384014817195871046617694231629934599385562844750598489312442721345954396703587786996136014921898881263047,85764082181637789839029189215475878538727684821852266402187061,490403234894409281775961511609091851067283126415877156064422604418024755678610715370065994131731179131,599967025201529889099164734534724271097745976680264167521178556574506805,6645913519931148089655401409194609684787164131826980089988658061120796315291792773,3898289045071519930165384055379914759710807017092679933415471994047009904304218036032945438051984489677785202485,74104412009727152269295586233611641776947487584333474870015857005507673944536631620647903601812372617015340504905586196422383,16543768723290370090805,69806762421748401633065688677766360265101073233771601425630597,15409767314031336498811,1568701768512390875390422711101761080454146463354093138416885320008368957109,43540629582578412164594754543308700556951347022223910141563,986073790513104243801234814042112747656885,1568850489879678665013559156384909652672873362789595207031260196786777663282,16543768135871987983995,56518434155850512571168422733208592869789270272126658854141182188413378338007473715028217340,68580419133821063991359071795403553134030625199430534653590210042856602964749510991779367866649477019648105224113060175224598,1004419407774433600509284686792997675327488065805885378465159147059617035965589143548466183346679003540988,551596333541110592675550537670972165910,6727502130222472816,143044342685169576876840606000388478960693859875642041563485343474,16350860391364307507732722139363588788994422975235023529482098480611808558720333914569537311343846984706388094741450408,2516246250361133514085668037385221100040986408849201140582781827008814940466930,27876196491798127671006310563666575144277501710928865721024101526118401446108368751609456,246417137665309951030538701752585911937265444370310479457597807931202233626473932099353714712698500,2326108895422910317606785883400750096948158064,135053528995334757362947058581019,13699747677261976057694599041914049139867982176073867870890058621243685281434339010236169289179239454563534399823482610,54261879978964640116769225835832552835367624122905469346722117052846967255340164736632802843,11866272239953922036776334803767139349631789742827908220799174243932233505583179284210,292951104706516401401808419330998861765527618779328643911929295312467,24302126365502688210780592804456324005800197015269069333394681166343550086952989074442010,1954766234308683364871497801756294198165012100288676488379445183974687795327952691164131870312814575883449939,1010942378861539372113615228463677990594743306245118364434239138000501664971620199369428081943762182629063525787958591182145644818739576602,1952706465363,1952721145512,1952895733371,3290685157600902680541334616931253717784140604784413050444902008684814185049653,91334860754936159291293038422719291991275157786318685278340722,1129116944613846838863940989640622843385397,5060136174782805569411649468274034406205776306406678113809711224205499289284255513795352085715576937712357619044809860792624370273290852176580423,3084395423202981201279724674530287629816694819888857958795640559010222444162613,4938193016620634919691398586525050959888085127931534823522458774211001875361595281016066034222626837640067571361961625694797973022560582888410951,453797365373462576929186478045465554795309728513660287916754167448131531511848736907269630629209237045,170709593655504660521071925539821294442981442676550488804686335602,7474598358887177781,216246321585313024431660470668321872694553630108731324869853064362750102532224193195220525552033387,604403408612955714521934881971411897972,1018417778660666712499488222737540715251871907339216482318395483797961736752713563178884993852631952191036,497264965600332843795910417287482565666385727315948651186175925367185883484861489438266220241543030422,12596144244427927727269366494646699233163674161376648400517967523282233181798886063676,13801875354100490156899489674018986095909360492043246887992292855917076467831564451478,57889727587283463484316789822789932769822155864825046956835733452815026591686735770400378428,242807115978253380933634627041366018990324548045218844968779079175044015497509746359128150079757974,3003154862557589943953973265721810571659017423057862132733594508077504792669756,89016632178114303428554557821295383945717713305535273777090291068769581434928091009321826939142638569728881395767687957515363558746158690531431567701723147645,221580744807703179603111466802157238622032175625325002963975572653202459478980526579128313892625980,65684607196172376628321453192277223805578901070646088348498001893302030917424981566627782867419035787079243052955226277486000,108193723052373247516088834298183000297248308509865403839141751368540784092853518470029370250841,1466384186016583982258725623996417683011971974464580179533706267990199674288,4938125864774171600705791690137090180016191075635068757584596510110008027434882801148252574186378468398106274326021250267019666079526426398248485,5544793795898625463841255379188843190834132441953915999647961682347836974706673274896045651216588179231073263669929730709679976359665171957894745,929377004284848786533829554282918196999679408266797391309022717792242437438775510651587236408382277611068,4271605383275001003672223833043174525611528358240314276791071273748412971762315896470622917874360053815374315097,3294114245593950189327585537967646514484147679812722785878820339121114018985101794734185583847024435115445031825553807148062791881236759315872938824614905187889859306772338236,12936892061060226721465564086852286517466022874562584424338906986157614709464618810803,3071941098330961775538991366112781396397029432317536420693180945370691198589979419167191795192351555097903920694378486637282097713230330464340212601502062581436830129976874736,212241339559054317356269351711836851587923309606876317683414372080034978110530502243038476386753971,466100647767033960516119250026115309362956254194478535289643565594792551459186999977961902974493582768,2707389812898426614320698499677819751770836499604622439747485075087946671735240184457585906934244679120991854536027516704925276483566422279871,3799665740354992,3799665744025011,3799665876145904,3799665743501134,3799665741928136]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b9_375 : List Nat := [3203560073336576,1925058662022,1924950658766,1924891414016,1924885646735,3942602234140036,3942602234664432,3942602372028183,3942602233091819,3942602233616057,34300769052066933341957888,1925048700695,1925054992059,1925043982023,1925109518002,8177683405637426944,7763352186233822676,569868833201495267845162090367106436567,1924927065778,32392424752489847517097427,20003167754135194021633159434021337090622975194208695986,15815420731437200975616,66337192485037198875261679304,16535806904766040647127,16534844044802753308083,242690418282916263386497107200853760,28255162420897100398603760,115655393090917072136142935571927,3344439653701043,3289464069166576,13464424192772852950487,14027279297600930457011,6736091672778644976]
+def b9 : List Nat := [b9_0,b9_125,b9_250,b9_375].flatten
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem lastBlock : fetch 11 (run base9 b9) 1520 = 0 := by decide +kernel
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem impossible {m : Data} (h : Rules m) : False := by
+  have hv := flipV m
+  have h0 : Good (V m) base0 := seed_ok hv (xs := input) (by decide +kernel) (fun _ hx => input_ok h hx)
+  have h1 : Good (V m) base1 := advance hv h0 b0 next0 block0
+  have h2 : Good (V m) base2 := advance hv h1 b1 next1 block1
+  have h3 : Good (V m) base3 := advance hv h2 b2 next2 block2
+  have h4 : Good (V m) base4 := advance hv h3 b3 next3 block3
+  have h5 : Good (V m) base5 := advance hv h4 b4 next4 block4
+  have h6 : Good (V m) base6 := advance hv h5 b5 next5 block5
+  have h7 : Good (V m) base7 := advance hv h6 b6 next6 block6
+  have h8 : Good (V m) base8 := advance hv h7 b7 next7 block7
+  have h9 : Good (V m) base9 := advance hv h8 b8 next8 block8
+  exact refute hv h9 b9 1520 lastBlock
+
+end Eight
+
+namespace Six
+open Eight (DB Sat Good fetch run refute taut seed seed_ok advance unpack check load)
+abbrev I := Fin 6
+structure Data where
+  edge : I → I → Bool
+  up : I → I → Bool
+  high : I → I → I → Bool
+  six : I → Bool
+  seven : I → Bool
+
+structure Rules (m : Data) : Prop where
+  first : m.up 0 1 = true
+  trans : ∀ a b c, a < b → b < c → m.up a b = m.up b c → m.up a c = m.up a b
+  peak : ∀ a b c, a < b → b < c → m.up a b ≠ m.up b c → m.high a b c = m.up a b
+  triangle : ∀ a b c, a < b → b < c → m.edge a b → m.edge b c → m.edge a c →
+    m.up a b ≠ m.up b c
+  cross : ∀ a b c d, a < b → b < c → c < d → m.edge a c → m.edge b d →
+    m.up a c = m.up b d → m.high a b c ≠ m.high b c d
+  nested : ∀ a b c d, a < b → b < c → c < d → m.edge a d → m.edge b c →
+    m.up a d = m.up b c → m.high a b d = m.high a c d
+  symmetric : ∀ i j, m.edge i j = m.edge j i
+  dense : ∀ a b c d e f, a < b → c < d → e < f →
+    (a,b) ≠ (c,d) → (a,b) ≠ (e,f) → (c,d) ≠ (e,f) →
+    m.edge a b ∨ m.edge c d ∨ m.edge e f
+
+def pair (i j : I) := i.val * (11-i.val)/2 + (j.val-i.val-1)
+def triple (i j k : I) := 20 - (6-i.val)*(5-i.val)*(4-i.val)/6 +
+  (j.val-i.val-1)*(10-i.val-j.val)/2 + (k.val-j.val-1)
+def E (i j : I) := pair (if i < j then i else j) (if i < j then j else i)
+def Y (i j : I) := 28 + pair i j
+def T (i j k : I) := 56 + triple i j k
+def S (i : I) := 112 + i.val
+def U (i : I) := 120 + i.val
+
+def verts := List.finRange 6
+def pairs := verts.flatMap fun i => (verts.filter fun j => i < j).map fun j => (i,j)
+def triples := pairs.flatMap fun (i,j) => (verts.filter fun k => j < k).map fun k => (i,j,k)
+def quads := triples.flatMap fun (i,j,k) =>
+  (verts.filter fun l => k < l).map fun l => (i,j,k,l)
+
+def value (m : Data) (n : Nat) : Bool :=
+  if n < 28 then let p := pairs[n]?.getD (0,0); m.edge p.1 p.2
+  else if n < 56 then let p := pairs[n-28]?.getD (0,0); m.up p.1 p.2
+  else if n < 112 then let t := triples[n-56]?.getD (0,0,0); m.high t.1 t.2.1 t.2.2
+  else if n < 120 then m.six (Fin.ofNat 6 (n-112))
+  else m.seven (Fin.ofNat 6 (n-120))
+def V (m : Data) (i : Nat) := value m (i &&& 127) ^^ i.testBit 7
+
+theorem flipV (m : Data) (i : Nat) : V m (i ^^^ 128) = !V m i := by
+  simp only [V, Nat.testBit_xor, Nat.and_xor_distrib_right,
+    show 128 &&& 127 = 0 by decide, show Nat.testBit 128 7 = true by decide,
+    Nat.xor_zero, Bool.xor_true]
+  cases i.testBit 7 <;> simp
+
+inductive Atom where
+  | edge (a b : I)
+  | up (a b : I)
+  | high (a b c : I)
+  | six (a : I)
+  | seven (a : I)
+deriving DecidableEq
+
+def readAtom (n : Nat) : Atom :=
+  if n < 28 then let p := pairs[n]?.getD (0,0); .edge p.1 p.2
+  else if n < 56 then let p := pairs[n-28]?.getD (0,0); .up p.1 p.2
+  else if n < 112 then let t := triples[n-56]?.getD (0,0,0); .high t.1 t.2.1 t.2.2
+  else if n < 120 then .six (Fin.ofNat 6 (n-112))
+  else .seven (Fin.ofNat 6 (n-120))
+
+def valA (m : Data) : Atom → Bool
+  | .edge a b => m.edge a b
+  | .up a b => m.up a b
+  | .high a b c => m.high a b c
+  | .six a => m.six a
+  | .seven a => m.seven a
+
+def enc (n : Nat) (a : Atom) : Prop :=
+  readAtom (n &&& 127) = a ∧ n.testBit 7 = false
+instance (n : Nat) (a : Atom) : Decidable (enc n a) := by unfold enc; infer_instance
+
+theorem decoded (m : Data) {n : Nat} {a : Atom} (h : enc n a) : V m n = valA m a := by
+  simp only [V, value, h.2, Bool.xor_false]
+  rw [← h.1]
+  unfold readAtom
+  split <;> first | rfl | split <;> first | rfl | split <;> first | rfl | split <;> rfl
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem e_ok : ∀ i j : I, i ≠ j → enc (E i j) (.edge (if i < j then i else j) (if i < j then j else i)) := by decide +kernel
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem y_ok : ∀ i j : I, i < j → enc (Y i j) (.up i j) := by decide +kernel
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem t_ok : ∀ i j k : I, i < j → j < k → enc (T i j k) (.high i j k) := by decide +kernel
+
+def lit (i : Nat) (s : Bool) : Nat := 1 <<< (if s then i else i ^^^ 128)
+def P (i : Nat) := lit i true
+def N (i : Nat) := lit i false
+
+theorem sat_or (v : Nat → Bool) (x y : Nat) :
+    Sat v (x ||| y) ↔ Sat v x ∨ Sat v y := by
+  simp only [Sat, Nat.testBit_or, Bool.or_eq_true, or_and_right, exists_or]
+
+theorem sat_lit (m : Data) (i : Nat) (s : Bool) :
+    Sat (V m) (lit i s) ↔ V m i = s := by
+  cases s <;> simp [Sat,lit,Nat.one_shiftLeft,Nat.testBit_two_pow,flipV]
+
+theorem edge_val {m : Data} (h : Rules m) {a b : I} (hne : a ≠ b) :
+    V m (E a b) = m.edge a b := by
+  rw [decoded m (e_ok a b hne)]
+  rw [valA]
+  split
+  · rfl
+  · exact h.symmetric _ _
+
+theorem up_val (m : Data) {a b : I} (hab : a < b) : V m (Y a b) = m.up a b :=
+  decoded m (y_ok a b hab)
+theorem high_val (m : Data) {a b c : I} (hab : a < b) (hbc : b < c) :
+    V m (T a b c) = m.high a b c := decoded m (t_ok a b c hab hbc)
+
+def tri (a b c : I) (s : Bool) : List Nat :=
+  [lit (Y a b) (!s) ||| lit (Y b c) (!s) ||| lit (Y a c) s,
+   lit (Y a b) (!s) ||| lit (Y b c) s ||| lit (T a b c) s,
+   lit (Y a b) (!s) ||| lit (Y b c) (!s) ||| N (E a b) ||| N (E b c) ||| N (E a c)]
+
+def quad (a b c d : I) (s t : Bool) : List Nat :=
+  [N (E a c) ||| N (E b d) ||| lit (Y a c) (!s) ||| lit (Y b d) (!s) |||
+      lit (T a b c) t ||| lit (T b c d) t,
+   N (E a d) ||| N (E b c) ||| lit (Y a d) (!s) ||| lit (Y b c) (!s) |||
+      lit (T a b d) t ||| lit (T a c d) (!t)]
+
+theorem tri_ok {m : Data} (h : Rules m) {a b c : I} (hab : a < b) (hbc : b < c)
+    (s : Bool) : ∀ x ∈ tri a b c s, Sat (V m) x := by
+  have hac := Fin.lt_trans hab hbc
+  have e1 := edge_val h (Fin.ne_of_lt hab)
+  have e2 := edge_val h (Fin.ne_of_lt hbc)
+  have e3 := edge_val h (Fin.ne_of_lt hac)
+  have h1 := h.trans a b c hab hbc
+  have h2 := h.peak a b c hab hbc
+  have h3 := h.triangle a b c hab hbc
+  simp only [tri,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true,N,
+    sat_or, sat_lit,e1,e2,e3,up_val m hab,up_val m hbc,up_val m hac,high_val m hab hbc]
+  cases s <;> grind
+
+theorem quad_ok {m : Data} (h : Rules m) {a b c d : I} (hab : a < b) (hbc : b < c)
+    (hcd : c < d) (s t : Bool) : ∀ x ∈ quad a b c d s t, Sat (V m) x := by
+  have hac := Fin.lt_trans hab hbc
+  have hbd := Fin.lt_trans hbc hcd
+  have had := Fin.lt_trans hab hbd
+  have e1 := edge_val h (Fin.ne_of_lt hac)
+  have e2 := edge_val h (Fin.ne_of_lt hbd)
+  have e3 := edge_val h (Fin.ne_of_lt had)
+  have e4 := edge_val h (Fin.ne_of_lt hbc)
+  have h1 := h.cross a b c d hab hbc hcd
+  have h2 := h.nested a b c d hab hbc hcd
+  simp only [quad,List.forall_mem_cons,List.not_mem_nil,false_implies,implies_true,and_true,N,
+    sat_or,sat_lit,e1,e2,e3,e4,up_val m hac,up_val m hbd,up_val m had,up_val m hbc,
+    high_val m hab hbc,high_val m hbc hcd,high_val m hab hbd,high_val m hac hcd]
+  cases s <;> cases t <;> grind
+
+theorem pair_lt {a b : I} (h : (a,b) ∈ pairs) : a < b := by
+  obtain ⟨i,_,hi⟩ := List.mem_flatMap.mp h
+  obtain ⟨j,hj,hij⟩ := List.mem_map.mp hi
+  cases hij
+  exact of_decide_eq_true (List.mem_filter.mp hj).2
+
+theorem triple_lt {a b c : I} (h : (a,b,c) ∈ triples) : a < b ∧ b < c := by
+  obtain ⟨⟨i,j⟩,hij,hi⟩ := List.mem_flatMap.mp h
+  obtain ⟨k,hk,hijk⟩ := List.mem_map.mp hi
+  cases hijk
+  exact ⟨pair_lt hij, of_decide_eq_true (List.mem_filter.mp hk).2⟩
+
+theorem quad_lt {a b c d : I} (h : (a,b,c,d) ∈ quads) : a < b ∧ b < c ∧ c < d := by
+  obtain ⟨⟨i,j,k⟩,hijk,hi⟩ := List.mem_flatMap.mp h
+  obtain ⟨l,hl,hijkl⟩ := List.mem_map.mp hi
+  cases hijkl
+  exact ⟨(triple_lt hijk).1,(triple_lt hijk).2,of_decide_eq_true (List.mem_filter.mp hl).2⟩
+
+def denseClauses := pairs.flatMap fun p => pairs.flatMap fun q => pairs.flatMap fun r =>
+  if E p.1 p.2 < E q.1 q.2 ∧ E q.1 q.2 < E r.1 r.2 then
+    [P (E p.1 p.2) ||| P (E q.1 q.2) ||| P (E r.1 r.2)] else []
+
+def input : List Nat :=
+  (triples.flatMap fun (a,b,c) => [true,false].flatMap fun s => tri a b c s) ++
+  (quads.flatMap fun (a,b,c,d) => [true,false].flatMap fun s =>
+    [true,false].flatMap fun t => quad a b c d s t) ++
+  [P (Y 0 1)] ++ denseClauses
+
+theorem dense_ok {m : Data} (h : Rules m) {x : Nat} (hx : x ∈ denseClauses) :
+    Sat (V m) x := by
+  obtain ⟨⟨a,b⟩,hp,hq⟩ := List.mem_flatMap.mp hx
+  obtain ⟨⟨c,d⟩,hq,hr⟩ := List.mem_flatMap.mp hq
+  obtain ⟨⟨e,f⟩,hr,hx⟩ := List.mem_flatMap.mp hr
+  have hab := pair_lt hp
+  have hcd := pair_lt hq
+  have hef := pair_lt hr
+  change x ∈ (if E a b < E c d ∧ E c d < E e f then
+    [P (E a b) ||| P (E c d) ||| P (E e f)] else []) at hx
+  split at hx
+  · rename_i hn
+    obtain ⟨h₁,h₂⟩ := hn
+    have neq {a b c d : I} (h : E a b < E c d) : (a,b) ≠ (c,d) := by
+      intro he
+      cases he
+      exact Nat.lt_irrefl _ h
+    obtain rfl := List.mem_singleton.mp hx
+    simp only [sat_or,P,sat_lit,edge_val h (Fin.ne_of_lt hab),edge_val h (Fin.ne_of_lt hcd),
+      edge_val h (Fin.ne_of_lt hef)]
+    exact or_assoc.mpr (h.dense a b c d e f hab hcd hef (neq h₁) (neq (Nat.lt_trans h₁ h₂)) (neq h₂))
+  · simp at hx
+
+theorem input_ok {m : Data} (h : Rules m) {x : Nat} (hx : x ∈ input) : Sat (V m) x := by
+  simp only [input,List.mem_append,List.mem_singleton] at hx
+  rcases hx with ((ht | hq) | hf) | he
+  · obtain ⟨⟨a,b,c⟩,habc,hs⟩ := List.mem_flatMap.mp ht
+    obtain ⟨s,_,hx⟩ := List.mem_flatMap.mp hs
+    exact tri_ok h (triple_lt habc).1 (triple_lt habc).2 s x hx
+  · obtain ⟨⟨a,b,c,d⟩,habcd,hs⟩ := List.mem_flatMap.mp hq
+    obtain ⟨s,_,ht⟩ := List.mem_flatMap.mp hs
+    obtain ⟨t,_,hx⟩ := List.mem_flatMap.mp ht
+    obtain ⟨hab,hbc,hcd⟩ := quad_lt habcd
+    exact quad_ok h hab hbc hcd s t x hx
+  · subst x
+    exact (sat_lit m _ true).mpr ((up_val m (show (0:I) < 1 by decide)).trans h.first)
+  · exact dense_ok h he
+
+def base0 := seed input
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b0_0 : List Nat := [1022834095523109561,2224297582723473089210,271343000329982255301737940231854676253741703867,151412376181651120665216532254328005714284929724,89163565757,1085400636389333694,847284369101503,9336477504215945486860825280,687982219106868864445768032500520868813934715583,4558826905132767834024638,19094503320911040042342085573313,19105987044625759663412061682366,80124822596219460882484542025442020034,1551050246460099,1085396853430688449,1551070651749056,39160277247310601166915235975545537,758431353536,1546033976840897,2224567837894829941439,11433690545960373324360386,6142056757349716185328323,164249827287215413159014142136387137196740,4554696348184172064942787,1337663329145538,80104215887844339370846386879298816709,19094261801461242624475993225926,688916016066328975099671644373015784792543224519,2224013352120431944385,164018760503559432659371043087445041107656,69826775753,688924382695992134265887103959384986640919847626,1537869249254087,1085950619654036156,6457437232585324896971,6596689036822357484236,805464222208715,4558956041471804397071053,80086153865948378259595582330494274254,335905663767537896550362599971108710520478403,9323274410320854223356441294,2226007705226228802240,1468888509036108493,2226007719166724809420,164254697499410326500475635500840641909440,485270908307580372534013571850149141435075,1554836205605561,238886608576191171,5917771648360137906251646750131225204300717010507552815823,335909753140338847206552488253623821028317891,80202544710781856001151729573103684294,1546662939464387,17638329573416972273475435429135383855728876217852135766727,5910368994427426954684093401501013152438297532426942446287,1410940950644026052673949700625202290938284925807299,253771715039992519,1563633370272458,9336824072424412852899558087,94681509663434,1544453176693443,335905680717577604752536101848836981642517184,80086155108635344620318283748280912590,319914024920685248,39160130968169665194408718739456710,164249494604597986269120504365045686751941,4014140380345211560646,688921752334465427216111768471988377390891426491,2224000026053471380165,2825317889227334915413521081,1532839527453392,13569083842657949757483705,6009697912859627913142090090431184,127835572929,1551071977673403,1001220533778013605403849899746098804518050504,1734878310751017659,6447727084816552698576,1085917642901428921,27054500678039856530870776515,27286576749157971169275556560,233959384941291416880472244833471711939,590031055065979579,1085924243192421060,55778999594625133888252411394769,12119914939370044996201957250324565677191792403722278669419204,4552923956348829092555473,2225432062819617481403,80200398474496507524922027965700131523,488882085757530225913299954659710903800518,1559858411737795,4552444421698090845612740,164050340970830633395558892068202874426064,838211212939972,164050340970827629391414043258792531481288,100981541572,2030535875201891708283104668883676795211234697936,29592741617185685820487293425613818563,8769003159854921535728328,2971151478782196982479,1085400505469901510,4552429061215182216768199,288452550567402182,763536345806,684228081619666,2599925647714294483,4559020605630385829718740,1951046485465373394,335909764207606645385138058969413072962738901,3248047991620639446,1595042786448081,73049574101,6065853554939576154335959,2626971456209165016,530745219617497,2013409333209395293267103500399687276965754069722,113750337944899218978901469965599441,4135140067146728476831234989444235884566278335130331,773477370586,765946619890086453979,6478064879973846491856,3261967988173052611,85196278484,13676742167762737049905884,104106686324439544135634234729949170553000316408690078287403934276426459,3190156117785713372]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b0_125 : List Nat := [1535610910151387,19094259577468566230519047011002,1113406944318149,99062611710672,4552429096362488365591261,3302128573784529630,2222865800647091430109,4558884259509954375330526,58022134913241444893427468614339,28253868446083209616470586042,3909275970812824912442962627,1012061848998597,730415073596127,80200436430976241074596939579617463008,1408122251907809,234395863687898206568976658893771918050,1993423695482342812238669913648564079838651507424,80100434560070790308536178295178808034,1086062954529954499,2222901139005201982138,13187292779074565545929422,76272372441,80201410852061342235253255899935427261,2889718126766737222665994624029019663457802532170527449,28563315953615295005826495165,13242502996319491063818969,156916666864317,28215069483059952611394859740,1606077634319037,114945952476,1388321378931424,48357664972247790660981264867265667945178,202826747623758847512100388845503224516952744640,99007233918768295301578344419851610050550490,55724453214945075582019497900736,981293379284593770252459182117694093605231318,17907980887217568873026560273799646519920493980202604985049,6605250089527671268054,2224805884656548848346,233955167254703090294538782195028871886,6690178445480682857152,6503555190765983376078,352752628366580433,700465548002,479831819147158048071467549896440947954400,541826839373421282,3113424022008765137,3325095365931178702,181094451253986,756696430740995318478,213223431628697698550511322039326236467094749537522499443718480360179278561,1361889079595716,894264766433128621404368904569621068384911514094168367921114151405562238717702883,211203204322017,941264713717453572423378791400468477750827748,55884406115856302246518285941477,55859040760059838187427040606950,19119487233365184469579135990499,9337196069615121143816532711,1165227941607349600007330029031826969138512971578766049,19097391885654450072242939771594,39111540426791245956587635590316769,3320563188673026792,4208160210920640881377,28513180804306719591921365737,4558210259535007816624874,335965792171476974743973871826809810541107947,9335520402403497630831751912,39163435310984741216427425742209772,3370164381921319661,802477837036,1687668261469344357165803,3070017008696084497473483500,2224292856982762169025,1085387317731400430,688389330954355858234641934787941000029287768815,1085401301114166000,2885869718968261296372655653283197155741653946204713710,3176691655286725359,666626292191937,50832654877990493893456839023318725013317534025572642371733561053914,1914597157129297392577262,1098099703239310058219,339825789001991523514038091687197185135569560256,1436669904949995,1520242377888475,2330818624991458849434915373847124333739850612899788651225,2226080469258444743387,502966037322332578005313263594975007888064,28602492475578687423730692797,1410998027972835704181165160513301888808256390851264,235292834398016524709770397399854893757,28592736289643098090165401568465668804,1423468181066426,114286628568135020062751244760400582,9329343373457164495570350788,2886027577414903158030034811443821823416192797077172977,6807305065130542244594,336418140753366634212183890285921816305752819,6955500536470500811494,3343249931047017203,6496453125638444294886,1606070123369203,1579007538107110,6871858221835420181209,156360997241872796285030169587432603103245364331806994470064454931162,497057947624605796888442289166417912681190,92730821338,57840699949980023048637494344421,8481400238521097359112069462746,24815047920667928145925931037547052780777646787608145377192086251,3158380827672320753,19097623999430231291129074563773,9325011718422291126289445605,2885941709297290347314490057449101534439069665349104346,1738701021296215158434533,688099318452059099426102685293154226561193894618,1500470505378542,6917976415268538688193,480027539393794330701152443956363706520303,1496075676947133,12120773564367644991722737004117816936974506578388739414328038,2178754694330703881448175,12104834007628173775011031057227377507436737213656133978325722,3289134790186900197]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b0_250 : List Nat := [103981853448699882430074719352847261300716087888673954688378699315190515,24820832175021014344205348868661703094470129191491166471372966629,811063577281,1098090432146545582821,793887902451,6964118984189982810861,19121002977496250511446756571887,7708042271804202864954082605757,7703166827044779389134351907540,104116652976865646862320927873718444941018640069183957949026631581473489,34284444615884461170175804352930269908,12120765857676293332904499876475365006227358452363141796889277,19119107079597442921826937748180,336419033991608437497274340465060113526315729,6650488261531300537021,57927166325005704366053625707210,9336723141281514210613801673,117048759622314943848744607770755786,1353058631553737,1411043727816478827843586780433798072028260022643389,4558173361541061746895561,2044168974154416813779658,4559077270202295011257075,1568670628713176,9337063582748540163480629977,47960361861484488018667613207276,498209060153054019539435866789479782044354,14135844435815146260540121,28513350818930543761839633091,3224735056040202210088858337,164259366947836465662127090098738537452249,1209657615682709816355553,1086040894501034698,39162880018416148893894385533993671,3296871005854112481,688910512348740031871640267235372873483034321607,80205953716997146901657745534909696737,3325233293768530621,258772306658,258773355212,258775452365,258775976665,258776500923,258778598083,258779122387,258779646658,258782268136,258782792425,1614833988408029,1432317969044208,1593331504169789448268527,765902981853,806764415689,807827671773,56335790309459299179202639051504,1632471292580573,25074316315855196568716063461,58711795583921368279152958913254,14003939800041406445136609,120259647905511822832728928401507046,120286905183733479379882187019535047,6207738791818707199168252230383,59528913326269683523797276703442,2004006782069041165104420092173441803626645316335,14191415032365047100746450,50486968164022617915353145528566511,13641729589972202857441999,806757075666,49538580915775767964588597328591,47005403892357788645350764460783,3239740367378062024,240041212837779186246313697090340408047,433878357584648904,7634618845691387941235385,433912027031804623,6633326402362465067757,1685107226132355791,29066550126359158076279894736,117157380233997340545149848045241039,2631173210159192772,116455851040242123346040763383976155161839583483450536552880469854926354295538,2669209121684458161211967355151414777112885820368175221309878902985793415049949920,8648625067377758749602014037834713623274645719147901682,5518455490258806099159776,74147957444,232046725840,1464391232671193839,196494800982726,6882005295760531268312,5892066627314451404116027521770,974360917235997423,513385854723252050582707669764065902744272,29182569224057098613690479343,122400726520097661061456133229658832,240048053789717859679551958115881601775,1414992938288552656,76259922741896822275538480545062269768434,677622401471213,2747034712984550266530729497830354608085233379813452446432,2721258692846033645,6810222439165839549170,119756248340937130983163403633705680,1842836898972703474,13815157243723400687397576,28563806925390913054381716210,1652219211420360,3244180236471900911,9317995935983520721152720,59528294526289763612464218913469,8430560359251407174904520,13248445577074866149927631,22758371269823942477370897106,18422863506251694840453310567215440432313507474805489695469,524003839649520338,1399262826992337,6061881848607895200463,57151322410848654095182938520253,661731827348728117855990154109648246403622543309764015991029233894512698065,260273265447663,157764295661792740499614666287886390548133866305173773648196275311345,28977618545493514650530624209,1091665185240604746481,4378973906299806826833880377412229191425949200575211,4648003288441782463931364081,1355228285392742903642306991789737897191621735010641786212029711533170079345361]
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+def b0_375 : List Nat := [11169062797008201961712351,2138173223992081039208889258796231008522117079749,323111602161570289845039832784789140123581320085463904408495475077454545,77066390939210870504408108755816347466773280306958523979257121477,6779529867166659650256,988679087203246881194754141550058557322320607,3401797111649934032,13601525091072608176712398,3194638421149620944,2288662348410335011534,6623714856538285286111,780749245134,27441357164460724305425085143,121589325836844538925861101928727246,6911539454217234162391,118021231041433055622733240105714382,151240005884994763753953170028983016416065673592924442558139016975047,116511038586735157076183889499144934,1568232518980302,1592889929896647,780983077582,216072606021133253300133066953395817159,5448758301765404212947229103598628297622511920104346667298635502837804170744255527626,238698698196198666891037760305953262295,27519213667584586351779525350,238672058761779884037836986213159946954,115423947962804701706695181678428884,488861243550093033551351794582044255736550,13569483542952964509936327,13569483542781356944141001,13569483542336937350671077,46825643967762234718943185344595973733512336640726069281623814929372859258779408735625152090845,13569483542889161697012453,27789962442620634479110664905,797090253541,8597027042626971170852372402536726314592249261234090697,1001250476205725173225509922305414720536992486,4199548046599783829787953162314453698680739121359581,28674912245298923080348873446,56890360926073598114495052921556,58727495298865810550314157226695,36058549740532429199968113441887243139487188211116776398815946,116554238973880845171204516820828871,4199548878735351789200994183005678917560184853785278,48822044444760708471669587983060,1033289421614672636909176609630268083040967398,1033287390204340266225194698240796572263668436,90560793318,11164315916710623758015672185773964301611227462037718892119105860119278487607819555619527,4199500341158664328466268090574651839996697369406184,800059296455,2116180502168673869246997285488974415804160303802,3337398314979039949,56913842415473009784491207047871,27784254935197812548429689530,246356044952774596990015074475615734493,504535855703089665432231773408710837686985,2603908186201135837,46826534751446116148827026589056054474733931597468214657311220780643573740597689041188991062714,4199548893089834120112689128414169903469703409986269,2464414666732346042,56915040352584126710071093639881,2050523350452804463496606261400720829738031014643,488891834258182068885282024320486573363913,1629505242272442,6837662730677674582749,8875912055884623415820788289856574646575231804051583700,5451326113157132635170381240148197958177005327458987732192058482913259966110708054723,1001250490259532389374495843688773284512422612,6965033539999336768195,2050560976161991859814880853349132018986993607358,2050560967981520173373172535104806118762355385027,1856216090057644756,114772954523558807308342392032084681,13361330437395323500374740,3235177390925159155,27364004736934218206031131348,8875888520561819412881825752840813055179348924416160499,4333769544933191172231306707464031380125440736258772,1579655736332995,6837779431344304562881,41991801529,319788433820195507527850875515915572096611180245120493047624932354726590,634617892479180476926443456148864033554463114742630200113644907932618367681,654942666220863290458390430475174699890704358381603670284695314021396554430,48325061807251094113401190157288752531991634578241121005313770637490346529077149966138196677313,850164187084336035955674445073999440959625564562587371271800670920922284248897523887478642639638896570331843,10993186579846749945432465515097023479060318151645071998122476136947000895283614958797505,13361689355969582262659774,114776044073310500624716978819973844,1629592223224505,14003617926597361983826645,4135242794572611820504946686273404078431372553251571,8600477417339167926674357803926505075646777022630884061,2050560970020628807328003666454318468723335783155,120290162553489354723382752064848574,27364741314244816891763765960,27364741313997094723002577619,985918711318245448072418773680342148244855509,27364741259810516322772595411,1629589022446280,13361477903503084687993534,481397980946710415504074525507472838382323,8600477417367030245777403908900915476064390230953718462,481397980945068983115692920735683990541043,2019161529634758237091732150331470946298497098430,1544473803231987,1544473804804821,1544473806901953,1544473622876859,1544473784357594,1544473663771336,1544473698374355,1544473727210205,1544473769677506,6966822520625517044414,3208100810380548801,13267169217409355659356859,13323523957466779157015230]
+def b0 : List Nat := [b0_0,b0_125,b0_250,b0_375].flatten
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem lastBlock : fetch 11 (run base0 b0) 702 = 0 := by decide +kernel
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 1000000000 in
+theorem impossible {m : Data} (h : Rules m) : False := by
+  have hv := flipV m
+  have h0 : Good (V m) base0 := seed_ok hv (xs := input) (by decide +kernel) (fun _ hx => input_ok h hx)
+  exact refute hv h0 b0 702 lastBlock
+
+end Six
+
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/254265
+-- Adapted from @marksbuild, SixSlopeGeometry, to arbitrary nonempty orders.
+namespace EightPlane
+
+open OMA.S_mo_382334
+
+noncomputable def displacement (a b : ℝ) : ℝ :=
+  if a = 0 then 1 else min 1 (|a| / (|b| + 1))
+
+theorem displacement_pos (a b : ℝ) : 0 < displacement a b := by
+  unfold displacement
+  split_ifs with h
+  · norm_num
+  · exact lt_min (by norm_num) (div_pos (abs_pos.mpr h) (by positivity))
+
+theorem displacement_le_one (a b : ℝ) : displacement a b ≤ 1 := by
+  unfold displacement
+  split_ifs
+  · exact le_rfl
+  · exact min_le_left _ _
+
+theorem bounded_sign {a b e : ℝ} (ha : a ≠ 0) (he₁ : 0 < e)
+    (he₂ : e < displacement a b) : 0 < a * (a + e*b) := by
+  rw [displacement, if_neg ha] at he₂
+  have h := (lt_div_iff₀ (by positivity : 0 < |b| + 1)).mp (he₂.trans_le (min_le_right _ _))
+  have ht : |e*b| < |a| := by
+    rw [abs_mul, abs_of_pos he₁]
+    rw [mul_add,mul_one] at h
+    linarith
+  rcases lt_or_gt_of_ne ha with hn | hp
+  · have hh : a + e*b < 0 := by
+      rw [abs_of_neg hn] at ht
+      linarith [le_abs_self (e*b)]
+    exact mul_pos_of_neg_of_neg hn hh
+  · have hh : 0 < a + e*b := by
+      rw [abs_of_pos hp] at ht
+      linarith [neg_abs_le (e*b)]
+    exact mul_pos hp hh
+
+def shear (e : ℝ) : Point →ₗ[ℝ] Point where
+  toFun p := (p.1+e*p.2,p.2+e*p.1)
+  map_add' p q := by ext <;> simp <;> ring
+  map_smul' c p := by ext <;> simp <;> ring
+
+theorem shear_injective {e : ℝ} (h₁ : 0 < e) (h₂ : e < 1) :
+    Function.Injective (shear e) := by
+  intro p q hpq
+  have hx : p.1 + e*p.2 = q.1 + e*q.2 := congrArg Prod.fst hpq
+  have hy : p.2 + e*p.1 = q.2 + e*q.1 := congrArg Prod.snd hpq
+  have hcoef : 1 - e*e ≠ 0 := by
+    have := mul_pos h₁ (sub_pos.mpr h₂)
+    nlinarith
+  have hpx : (1-e*e)*(p.1-q.1) = 0 := by
+    linear_combination hx - e*hy
+  have hpy : (1-e*e)*(p.2-q.2) = 0 := by
+    linear_combination hy - e*hx
+  exact Prod.ext (sub_eq_zero.mp ((mul_eq_zero.mp hpx).resolve_left hcoef))
+    (sub_eq_zero.mp ((mul_eq_zero.mp hpy).resolve_left hcoef))
+
+theorem sign_compare {a b : ℝ} (h : 0 < a*b) : (0 < a ↔ 0 < b) := by
+  rcases mul_pos_iff.mp h with h | h <;> constructor <;> intro hh <;> linarith [h.1,h.2]
+
+theorem multiply_signs {a b x y : ℝ} (hx : 0 < a*x) (hy : 0 < b*y) :
+    0 < (a*b) * (x*y) := by
+  calc
+    0 < (a*x)*(b*y) := mul_pos hx hy
+    _ = _ := by ring
+
+theorem affine_admissible {n : ℕ} {G : SimpleGraph (Fin n)} {p : Fin n → Point}
+    (hp : admissible G p) (L : Point →ₗ[ℝ] Point) (hL : Function.Injective L)
+    (hsgn : ∀ i j, G.Adj i j →
+      0 < slopeProduct (p i) (p j) * slopeProduct (L (p i)) (L (p j))) :
+    admissible G (L ∘ p) := by
+  obtain ⟨hi,hnozero,hoff,hd,ht⟩ := hp
+  have sign_iff {i j k l : Fin n} (hij : G.Adj i j) (hkl : G.Adj k l) :
+      sameSlopeSign ((L ∘ p) i) ((L ∘ p) j) ((L ∘ p) k) ((L ∘ p) l) ↔
+        sameSlopeSign (p i) (p j) (p k) (p l) :=
+    (sign_compare (multiply_signs (hsgn i j hij) (hsgn k l hkl))).symm
+  have image_seg (a b : Point) : L '' openSegment ℝ a b = openSegment ℝ (L a) (L b) :=
+    image_openSegment ℝ L.toAffineMap a b
+  refine ⟨hL.comp hi, ?_, ?_, ?_, ?_⟩
+  · intro i j h e
+    have H := hsgn i j h
+    change slopeProduct (L (p i)) (L (p j)) = 0 at e
+    simp [e] at H
+  · intro i j k hij hki hkj hk
+    change L (p k) ∈ openSegment ℝ (L (p i)) (L (p j)) at hk
+    rw [← image_seg] at hk
+    obtain ⟨r,hr,he⟩ := hk
+    exact hoff i j k hij hki hkj (hL he ▸ hr)
+  · intro i j k l hij hkl h₁ h₂ hs
+    have he := hd i j k l hij hkl h₁ h₂ ((sign_iff hij hkl).mp hs)
+    change Disjoint (openSegment ℝ (L (p i)) (L (p j))) (openSegment ℝ (L (p k)) (L (p l)))
+    rw [← image_seg, ← image_seg]
+    exact Set.disjoint_image_of_injective hL he
+  · intro i j k hij hjk hki hs
+    exact ht i j k hij hjk hki
+      ⟨(sign_iff hij hjk).mp hs.1, (sign_iff hij hki).mp hs.2⟩
+
+theorem generic_coordinates {n : ℕ} [NeZero n] (G : SimpleGraph (Fin n)) (p : Fin n → Point)
+    (hp : admissible G p) :
+    ∃ q : Fin n → Point, admissible G q ∧ Function.Injective (fun i => (q i).1) ∧
+      Function.Injective (fun i => (q i).2) := by
+  let dx (i j : Fin n) := (p j).1-(p i).1
+  let dy (i j : Fin n) := (p j).2-(p i).2
+  let threshold (ij : Fin n × Fin n) :=
+    min (displacement (dx ij.1 ij.2) (dy ij.1 ij.2)) (displacement (dy ij.1 ij.2) (dx ij.1 ij.2))
+  obtain ⟨ij,_,hmin⟩ := Finset.exists_min_image Finset.univ threshold Finset.univ_nonempty
+  let e := threshold ij / 2
+  have hpos : 0 < threshold ij := lt_min (displacement_pos _ _) (displacement_pos _ _)
+  have he₁ : 0 < e := by dsimp [e]; positivity
+  have he₀ : e < threshold ij := by dsimp [e]; linarith
+  have he₂ : e < 1 := he₀.trans_le ((min_le_left _ _).trans (displacement_le_one _ _))
+  have hxbound (i j : Fin n) : e < displacement (dx i j) (dy i j) :=
+    he₀.trans_le ((hmin (i,j) (Finset.mem_univ _)).trans (min_le_left _ _))
+  have hybound (i j : Fin n) : e < displacement (dy i j) (dx i j) :=
+    he₀.trans_le ((hmin (i,j) (Finset.mem_univ _)).trans (min_le_right _ _))
+  let q := shear e ∘ p
+  have hxshape (i j : Fin n) : (q j).1 - (q i).1 = dx i j + e * dy i j := by
+    change (p j).1 + e*(p j).2 - ((p i).1 + e*(p i).2) = _
+    dsimp [dx,dy]; ring
+  have hyshape (i j : Fin n) : (q j).2 - (q i).2 = dy i j + e * dx i j := by
+    change (p j).2 + e*(p j).1 - ((p i).2 + e*(p i).1) = _
+    dsimp [dx,dy]; ring
+  have hnotboth (i j : Fin n) (hne : i ≠ j) : ¬ (dx i j = 0 ∧ dy i j = 0) := by
+    rintro ⟨hx,hy⟩
+    exact hne (hp.1 (Prod.ext (sub_eq_zero.mp hx).symm (sub_eq_zero.mp hy).symm))
+  refine ⟨q, affine_admissible hp (shear e) (shear_injective he₁ he₂) ?_, ?_, ?_⟩
+  · intro i j h
+    have hne := hp.2.1 i j h
+    change dx i j * dy i j ≠ 0 at hne
+    change 0 < (dx i j * dy i j) * (((q j).1 - (q i).1) * ((q j).2 - (q i).2))
+    rw [hxshape,hyshape]
+    obtain ⟨hx,hy⟩ := mul_ne_zero_iff.mp hne
+    exact multiply_signs (bounded_sign hx he₁ (hxbound i j)) (bounded_sign hy he₁ (hybound i j))
+  · intro i j h
+    by_contra hn
+    have hz : (q j).1 - (q i).1 = 0 := sub_eq_zero.mpr h.symm
+    rw [hxshape] at hz
+    by_cases hx : dx i j = 0
+    · have hy : dy i j ≠ 0 := fun hy => hnotboth i j hn ⟨hx,hy⟩
+      exact (mul_ne_zero he₁.ne' hy) (by simpa [hx] using hz)
+    · have hh := bounded_sign hx he₁ (hxbound i j)
+      simp [hz] at hh
+  · intro i j h
+    by_contra hn
+    have hz : (q j).2 - (q i).2 = 0 := sub_eq_zero.mpr h.symm
+    rw [hyshape] at hz
+    by_cases hy : dy i j = 0
+    · have hx : dx i j ≠ 0 := fun hx => hnotboth i j hn ⟨hx,hy⟩
+      exact (mul_ne_zero he₁.ne' hx) (by simpa [hy] using hz)
+    · have hh := bounded_sign hy he₁ (hybound i j)
+      simp [hz] at hh
+
+theorem rank_coordinates {n : ℕ} (u : Fin n → ℝ) (hu : Function.Injective u) :
+    ∃ e : Equiv.Perm (Fin n), ∀ i j : Fin n, i < j ↔ u (e i) < u (e j) := by
+  classical
+  let ord := LinearOrder.lift' u hu
+  let e := @Fintype.orderIsoFinOfCardEq (Fin n) ord _ n (by simp)
+  refine ⟨e.toEquiv, fun i j => ?_⟩
+  change i < j ↔ @LT.lt (Fin n) ord.toLT (e i) (e j)
+  exact (@OrderIso.lt_iff_lt (Fin n) (Fin n) inferInstance ord.toPreorder e i j).symm
+
+noncomputable def height (a b : Point) (x : ℝ) : ℝ :=
+  a.2 + ((x - a.1) / (b.1 - a.1)) * (b.2 - a.2)
+
+theorem height_left (a b : Point) : height a b a.1 = a.2 := by simp [height]
+
+theorem height_right {a b : Point} (hab : a.1 < b.1) : height a b b.1 = b.2 := by
+  rw [height, div_self (sub_ne_zero.mpr hab.ne'), one_mul, add_sub_cancel]
+
+theorem height_affine (a b : Point) (x y t : ℝ) :
+    height a b ((1-t)*x+t*y) = (1-t)*height a b x+t*height a b y := by
+  unfold height
+  simp only [div_eq_mul_inv]
+  ring
+
+theorem height_in_segment {a b : Point} {x : ℝ} (ha : a.1 < x) (hb : x < b.1) :
+    (x,height a b x) ∈ openSegment ℝ a b := by
+  let t := (x-a.1)/(b.1-a.1)
+  have hn := sub_pos.mpr (ha.trans hb)
+  have ht₀ : 0 < t := div_pos (sub_pos.mpr ha) hn
+  have ht₁ : t < 1 := (div_lt_one hn).2 (by linarith)
+  refine ⟨1-t,t,by linarith,ht₀,by ring,?_⟩
+  apply Prod.ext
+  · change (1-t)*a.1 + t*b.1 = x
+    have hcancel : t*(b.1-a.1) = x-a.1 := div_mul_cancel₀ _ hn.ne'
+    linarith only [hcancel]
+  · change (1-t)*a.2 + t*b.2 = height a b x
+    change (1-t)*a.2 + t*b.2 = a.2 + t*(b.2-a.2)
+    ring
+
+theorem nonzero_height_difference {a b w : Point}
+    (ha : a.1 < w.1) (hb : w.1 < b.1) (h : w ∉ openSegment ℝ a b) :
+    height a b w.1 - w.2 ≠ 0 := by
+  intro he
+  have hz : w = (w.1,height a b w.1) := Prod.ext rfl (sub_eq_zero.mp he).symm
+  exact h (hz ▸ height_in_segment ha hb)
+
+theorem overlap_same_side {a b c d : Point} {l r : ℝ}
+    (hal : a.1 ≤ l) (hbr : r ≤ b.1) (hcl : c.1 ≤ l) (hdr : r ≤ d.1) (hlr : l < r)
+    (hL : height a b l - height c d l ≠ 0) (hR : height a b r - height c d r ≠ 0)
+    (hdisj : Disjoint (openSegment ℝ a b) (openSegment ℝ c d)) :
+    0 < (height a b l - height c d l) * (height a b r - height c d r) := by
+  let A := height a b l - height c d l
+  let B := height a b r - height c d r
+  change 0 < A*B
+  by_contra hneg
+  have hh : A*B < 0 := lt_of_le_of_ne (le_of_not_gt hneg) (mul_ne_zero hL hR)
+  let t := |A|/(|A|+|B|)
+  have hden : 0 < |A|+|B| := add_pos (abs_pos.mpr hL) (abs_pos.mpr hR)
+  have ht₀ : 0 < t := div_pos (abs_pos.mpr hL) hden
+  have ht₁ : t < 1 := (div_lt_one hden).2 (by linarith [abs_pos.mpr hR])
+  have ht : t*(|A|+|B|) = |A| := div_mul_cancel₀ _ hden.ne'
+  have hbalance : |B| * A + |A| * B = 0 := by
+    rcases mul_neg_iff.mp hh with hh | hh
+    · rw [abs_of_pos hh.1, abs_of_neg hh.2]; ring
+    · rw [abs_of_neg hh.1, abs_of_pos hh.2]; ring
+  have hzero : (1-t)*A+t*B = 0 := by
+    have heq : ((1-t)*A+t*B)*(|A|+|B|) = 0 := by
+      calc
+        _ = A*(|A|+|B|) - (t*(|A|+|B|))*A + (t*(|A|+|B|))*B := by ring
+        _ = 0 := by rw [ht]; nlinarith only [hbalance]
+    exact (mul_eq_zero.mp heq).resolve_right hden.ne'
+  let x := (1-t)*l + t*r
+  have hxl : l < x := by dsimp [x]; nlinarith only [mul_pos ht₀ (sub_pos.mpr hlr)]
+  have hxr : x < r := by
+    dsimp [x]
+    nlinarith only [mul_pos (sub_pos.mpr ht₁) (sub_pos.mpr hlr)]
+  have hev : height a b x = height c d x := by
+    change height a b ((1-t)*l+t*r) = height c d ((1-t)*l+t*r)
+    rw [height_affine,height_affine]
+    dsimp [A,B] at hzero
+    linarith only [hzero]
+  have ha := height_in_segment (hal.trans_lt hxl) (hxr.trans_le hbr)
+  have hc := height_in_segment (hcl.trans_lt hxl) (hxr.trans_le hdr)
+  rw [← hev] at hc
+  exact Set.disjoint_left.mp hdisj ha hc
+
+theorem above_height {a b w : Point} (ha : a.1 < w.1) (hb : w.1 < b.1)
+    (ha' : a.2 < w.2) (hb' : b.2 < w.2) : height a b w.1 < w.2 := by
+  let t := (w.1-a.1)/(b.1-a.1)
+  have ht₀ : 0 < t := div_pos (sub_pos.mpr ha) (sub_pos.mpr (ha.trans hb))
+  have ht₁ : t < 1 := (div_lt_one (sub_pos.mpr (ha.trans hb))).2 (by linarith)
+  have : 0 < (1-t)*(w.2-a.2)+t*(w.2-b.2) :=
+    add_pos (mul_pos (sub_pos.mpr ht₁) (sub_pos.mpr ha')) (mul_pos ht₀ (sub_pos.mpr hb'))
+  change a.2+t*(b.2-a.2) < w.2
+  linarith only [this]
+
+theorem below_height {a b w : Point} (ha : a.1 < w.1) (hb : w.1 < b.1)
+    (ha' : w.2 < a.2) (hb' : w.2 < b.2) : w.2 < height a b w.1 := by
+  let t := (w.1-a.1)/(b.1-a.1)
+  have ht₀ : 0 < t := div_pos (sub_pos.mpr ha) (sub_pos.mpr (ha.trans hb))
+  have ht₁ : t < 1 := (div_lt_one (sub_pos.mpr (ha.trans hb))).2 (by linarith)
+  have : 0 < (1-t)*(a.2-w.2)+t*(b.2-w.2) :=
+    add_pos (mul_pos (sub_pos.mpr ht₁) (sub_pos.mpr ha')) (mul_pos ht₀ (sub_pos.mpr hb'))
+  change w.2 < a.2+t*(b.2-a.2)
+  linarith only [this]
+
+noncomputable def high (a b c : Point) : Bool :=
+  decide (height a c b.1 < b.2)
+
+theorem cross_pair {a b c d : Point}
+    (hab : a.1 < b.1) (hbc : b.1 < c.1) (hcd : c.1 < d.1)
+    (hb : b ∉ openSegment ℝ a c) (hc : c ∉ openSegment ℝ b d)
+    (hd : Disjoint (openSegment ℝ a c) (openSegment ℝ b d)) :
+    high a b c = !high b c d := by
+  have hL : height a c b.1 - height b d b.1 ≠ 0 := by
+    rw [height_left]
+    exact nonzero_height_difference hab hbc hb
+  have hR : height a c c.1 - height b d c.1 ≠ 0 := by
+    rw [height_right (hab.trans hbc)]
+    exact neg_ne_zero.mpr (nonzero_height_difference hbc hcd hc) ∘
+      fun h => by simpa only [neg_sub] using h
+  have h := overlap_same_side hab.le le_rfl le_rfl hcd.le hbc hL hR hd
+  rw [height_left, height_right (hab.trans hbc)] at h
+  rcases mul_pos_iff.mp h with h | h
+  · simp [high,not_lt_of_ge (sub_pos.mp h.1).le,sub_pos.mp h.2]
+  · simp [high,sub_neg.mp h.1,not_lt_of_ge (sub_neg.mp h.2).le]
+
+theorem nested_pair {a b c d : Point}
+    (hab : a.1 < b.1) (hbc : b.1 < c.1) (hcd : c.1 < d.1)
+    (hb : b ∉ openSegment ℝ a d) (hc : c ∉ openSegment ℝ a d)
+    (hd : Disjoint (openSegment ℝ a d) (openSegment ℝ b c)) :
+    high a b d = high a c d := by
+  have hL : height a d b.1 - height b c b.1 ≠ 0 := by
+    rw [height_left]
+    exact nonzero_height_difference hab (hbc.trans hcd) hb
+  have hR : height a d c.1 - height b c c.1 ≠ 0 := by
+    rw [height_right hbc]
+    exact nonzero_height_difference (hab.trans hbc) hcd hc
+  have h := overlap_same_side hab.le hcd.le le_rfl le_rfl hbc hL hR hd
+  rw [height_left, height_right hbc] at h
+  rcases mul_pos_iff.mp h with h | h
+  · simp [high,not_lt_of_ge (sub_pos.mp h.1).le,not_lt_of_ge (sub_pos.mp h.2).le]
+  · simp [high,sub_neg.mp h.1,sub_neg.mp h.2]
+
+theorem same_sign_of_comparison {p q r s : Point}
+    (hpq : p.1 < q.1) (hrs : r.1 < s.1) (hq : p.2 ≠ q.2) (hs : r.2 ≠ s.2)
+    (h : p.2 < q.2 ↔ r.2 < s.2) : sameSlopeSign p q r s := by
+  unfold sameSlopeSign slopeProduct
+  rcases lt_or_gt_of_ne hq with hpos | hneg
+  · exact mul_pos (mul_pos (sub_pos.mpr hpq) (sub_pos.mpr hpos))
+      (mul_pos (sub_pos.mpr hrs) (sub_pos.mpr (h.mp hpos)))
+  · have hneg' : s.2 < r.2 := lt_of_le_of_ne (le_of_not_gt (fun H => hneg.not_gt (h.mpr H))) hs.symm
+    exact mul_pos_of_neg_of_neg (mul_neg_of_pos_of_neg (sub_pos.mpr hpq) (sub_neg.mpr hneg))
+      (mul_neg_of_pos_of_neg (sub_pos.mpr hrs) (sub_neg.mpr hneg'))
+
+theorem slopeProduct_comm (a b : Point) : slopeProduct a b = slopeProduct b a := by
+  unfold slopeProduct
+  ring
+
+theorem restrict_admissible {n m : ℕ} {G : SimpleGraph (Fin n)} {p : Fin n → Point}
+    (hp : admissible G p) (e : Fin m ↪ Fin n) : admissible (G.comap e) (p ∘ e) := by
+  obtain ⟨hi,hs,hoff,hd,ht⟩ := hp
+  refine ⟨hi.comp e.injective, ?_, ?_, ?_, ?_⟩
+  · intro i j h
+    exact hs (e i) (e j) h
+  · intro i j k h hki hkj
+    exact hoff (e i) (e j) (e k) h (fun he => hki (e.injective he)) (fun he => hkj (e.injective he))
+  · intro i j k l hij hkl h₁ h₂ h
+    exact hd (e i) (e j) (e k) (e l) hij hkl
+      (h₁.imp (fun hn he => hn (e.injective he)) (fun hn he => hn (e.injective he)))
+      (h₂.imp (fun hn he => hn (e.injective he)) (fun hn he => hn (e.injective he))) h
+  · intro i j k hij hjk hki
+    exact ht (e i) (e j) (e k) hij hjk hki
+
+theorem comap_count {V W : Type} (G : SimpleGraph V) (e : W ≃ V) :
+    (G.comap e).edgeSet.ncard = G.edgeSet.ncard := by
+  have h := Nat.card_congr (SimpleGraph.Iso.comap e G).mapEdgeSet
+  simpa only [Nat.card_coe_set_eq] using h
+
+
+end EightPlane
+
+namespace EightPlane
+open OMA.S_mo_382334
+
+structure Ordered {n : ℕ} (G : SimpleGraph (Fin n)) (u : Fin n → Fin n → Bool)
+    (t : Fin n → Fin n → Fin n → Bool) : Prop where
+  trans : ∀ a b c, a < b → b < c → u a b = u b c → u a c = u a b
+  peak : ∀ a b c, a < b → b < c → u a b ≠ u b c → t a b c = u a b
+  triangle : ∀ a b c, a < b → b < c → G.Adj a b → G.Adj b c → G.Adj a c → u a b ≠ u b c
+  cross : ∀ a b c d, a < b → b < c → c < d → G.Adj a c → G.Adj b d →
+    u a c = u b d → t a b c ≠ t b c d
+  nested : ∀ a b c d, a < b → b < c → c < d → G.Adj a d → G.Adj b c →
+    u a d = u b c → t a b d = t a c d
+
+theorem ordered {n : ℕ} (G : SimpleGraph (Fin n)) (p : Fin n → Point)
+    (hp : admissible G p) (hx : StrictMono fun i => (p i).1)
+    (hy : Function.Injective fun i => (p i).2) :
+    Ordered G (fun a b => decide ((p a).2 < (p b).2)) (fun a b c => high (p a) (p b) (p c)) := by
+  let u := fun a b => decide ((p a).2 < (p b).2)
+  have neq {a b : Fin n} (h : a < b) : (p a).2 ≠ (p b).2 := fun hh => h.ne (hy hh)
+  have pos {a b : Fin n} (h : u a b = true) : (p a).2 < (p b).2 := of_decide_eq_true h
+  have neg {a b : Fin n} (hab : a < b) (h : u a b = false) : (p b).2 < (p a).2 :=
+    lt_of_le_of_ne (le_of_not_gt (of_decide_eq_false h)) (neq hab).symm
+  have sign_eq {a b c d : Fin n} (hab : a < b) (hcd : c < d)
+      (h : u a b = u c d) : sameSlopeSign (p a) (p b) (p c) (p d) :=
+    same_sign_of_comparison (hx hab) (hx hcd) (neq hab) (neq hcd)
+      (by simpa [u] using (Bool.eq_iff_iff.mp h))
+  have trans : ∀ a b c, a < b → b < c → u a b = u b c → u a c = u a b := by
+    intro a b c hab hbc he
+    cases hv : u a b with
+    | true => exact decide_eq_true ((pos hv).trans (pos (he.symm.trans hv)))
+    | false => exact decide_eq_false ((neg hbc (he.symm.trans hv)).trans (neg hab hv)).not_gt
+  refine ⟨trans, ?_, ?_, ?_, ?_⟩
+  · intro a b c hab hbc he
+    change u a b ≠ u b c at he
+    change high _ _ _ = u a b
+    cases hv : u a b with
+    | true =>
+      have hw : u b c = false := by cases hw : u b c <;> first | rfl | exact False.elim (he (hv.trans hw.symm))
+      exact decide_eq_true (above_height (hx hab) (hx hbc) (pos hv) (neg hbc hw))
+    | false =>
+      have hw : u b c = true := by cases hw : u b c <;> first | rfl | exact False.elim (he (hv.trans hw.symm))
+      exact decide_eq_false (below_height (hx hab) (hx hbc) (neg hab hv) (pos hw)).not_gt
+  · intro a b c hab hbc e f g he
+    have han := sign_eq hab (hab.trans hbc) (trans a b c hab hbc he).symm
+    unfold sameSlopeSign at han
+    rw [slopeProduct_comm (p a) (p c)] at han
+    exact hp.2.2.2.2 a b c e f g.symm ⟨sign_eq hab hbc he, han⟩
+  · intro a b c d hab hbc hcd e f he
+    have hac := hab.trans hbc
+    have hbd := hbc.trans hcd
+    have ho := cross_pair (hx hab) (hx hbc) (hx hcd)
+      (hp.2.2.1 a c b e hab.ne' hbc.ne) (hp.2.2.1 b d c f hbc.ne' hcd.ne)
+      (hp.2.2.2.1 a c b d e f (.inl hab.ne) (.inl (hac.trans hcd).ne)
+        (sign_eq hac hbd he))
+    rw [ho]
+    simp
+  · intro a b c d hab hbc hcd e f he
+    have had := hab.trans (hbc.trans hcd)
+    exact nested_pair (hx hab) (hx hbc) (hx hcd)
+      (hp.2.2.1 a d b e hab.ne' (hbc.trans hcd).ne)
+      (hp.2.2.1 a d c e (hab.trans hbc).ne' hcd.ne)
+      (hp.2.2.2.1 a d b c e f (.inl hab.ne) (.inl (hab.trans hbc).ne)
+        (sign_eq had hbc he))
+
+theorem normalise {n : ℕ} {G : SimpleGraph (Fin n)} {u : Fin n → Fin n → Bool}
+    {t : Fin n → Fin n → Fin n → Bool} (h : Ordered G u t) (i j : Fin n) :
+    ∃ u' t', Ordered G u' t' ∧ u' i j = true := by
+  cases hs : u i j with
+  | true => exact ⟨u,t,h,hs⟩
+  | false =>
+    refine ⟨fun a b => !u a b, fun a b c => !t a b c, ⟨?_,?_,?_,?_,?_⟩,by simp [hs]⟩
+    · simpa using h.trans
+    · simpa using h.peak
+    · simpa using h.triangle
+    · simpa using h.cross
+    · simpa using h.nested
+
+theorem sort_drawing {n : ℕ} [NeZero n] {G : SimpleGraph (Fin n)} {p : Fin n → Point}
+    (hp : admissible G p) :
+    ∃ A : SimpleGraph (Fin n), ∃ q u t, admissible A q ∧
+      A.edgeSet.ncard = G.edgeSet.ncard ∧ Ordered A u t ∧ u 0 1 = true := by
+  obtain ⟨z,hz,hx,hy⟩ := generic_coordinates G p hp
+  obtain ⟨e,he⟩ := rank_coordinates (fun i => (z i).1) hx
+  let A := G.comap e
+  have ha : admissible A (z ∘ e) := restrict_admissible hz e.toEmbedding
+  have ho := ordered A (z ∘ e) ha (fun i j h => (he i j).mp h) (hy.comp e.injective)
+  obtain ⟨u,t,hr,hu⟩ := normalise ho 0 1
+  exact ⟨A,z ∘ e,u,t,ha,comap_count G e,hr,hu⟩
+end EightPlane
+
+namespace EightPlane
+open OMA.S_mo_382334
+
+theorem three_mem {α : Type} {s : Finset α} {x y z : α} (hx : x ∈ s) (hy : y ∈ s)
+    (hz : z ∈ s) (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) : 3 ≤ s.card := by
+  classical
+  have hh : ({x,y,z} : Finset α) ⊆ s := by
+    intro u hu
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hu
+    rcases hu with rfl | rfl | rfl <;> assumption
+  have hc := Finset.card_le_card hh
+  simpa [hxy,hxz,hyz] using hc
+
+theorem diff_edges {n : ℕ} {a b c d : Fin n} (hab : a < b) (hcd : c < d)
+    (h : (a,b) ≠ (c,d)) : s(a,b) ≠ s(c,d) := by
+  intro he
+  rcases Sym2.eq_iff.mp he with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+  · exact h rfl
+  · exact hab.not_gt hcd
+
+theorem dense6 (G : SimpleGraph (Fin 6)) (h : 13 ≤ G.edgeSet.ncard)
+    (a b c d e f : Fin 6) (hab : a < b) (hcd : c < d) (hef : e < f)
+    (hpq : (a,b) ≠ (c,d)) (hpr : (a,b) ≠ (e,f)) (hqr : (c,d) ≠ (e,f)) :
+    G.Adj a b ∨ G.Adj c d ∨ G.Adj e f := by
+  classical
+  by_contra! hno
+  let D := (⊤ : SimpleGraph (Fin 6)).edgeFinset \ G.edgeFinset
+  have hd : D.card ≤ 2 := by
+    rw [Set.ncard_eq_toFinset_card', ← SimpleGraph.edgeFinset] at h
+    unfold D
+    rw [Finset.card_sdiff_of_subset (SimpleGraph.edgeFinset_mono le_top),
+      SimpleGraph.card_edgeFinset_top_eq_card_choose_two, Fintype.card_fin,
+      show Nat.choose 6 2 = 15 by decide]
+    omega
+  have hmem {u v : Fin 6} (huv : u < v) (hn : ¬ G.Adj u v) : s(u,v) ∈ D := by
+    exact Finset.mem_sdiff.mpr ⟨SimpleGraph.mem_edgeFinset.mpr (show (⊤ : SimpleGraph (Fin 6)).Adj u v from
+      (SimpleGraph.top_adj u v).mpr huv.ne), fun he => hn (SimpleGraph.mem_edgeFinset.mp he)⟩
+  have ht := three_mem (hmem hab hno.1) (hmem hcd hno.2.1) (hmem hef hno.2.2)
+    (diff_edges hab hcd hpq) (diff_edges hab hef hpr) (diff_edges hcd hef hqr)
+  omega
+
+theorem neigh8 (G : SimpleGraph (Fin 8)) [DecidableRel G.Adj] (i : Fin 8) :
+    (Gᶜ.neighborFinset i).card = 7 - G.degree i := by
+  rw [SimpleGraph.card_neighborFinset_eq_degree, SimpleGraph.degree_compl, Fintype.card_fin]
+
+theorem deg5 (G : SimpleGraph (Fin 8)) [DecidableRel G.Adj] (i a b c : Fin 8)
+    (hab : a < b) (hbc : b < c) (hia : i ≠ a) (hib : i ≠ b) (hic : i ≠ c) (hd : 5 ≤ G.degree i) :
+    G.Adj i a ∨ G.Adj i b ∨ G.Adj i c := by
+  by_contra! h
+  have hm {x : Fin 8} (hne : i ≠ x) (hn : ¬ G.Adj i x) : x ∈ Gᶜ.neighborFinset i :=
+    (Gᶜ.mem_neighborFinset i x).mpr ((G.compl_adj i x).mpr ⟨hne,hn⟩)
+  have ht := three_mem (hm hia h.1) (hm hib h.2.1) (hm hic h.2.2)
+    hab.ne (hab.trans hbc).ne hbc.ne
+  rw [neigh8] at ht
+  omega
+
+theorem deg6 (G : SimpleGraph (Fin 8)) [DecidableRel G.Adj] (i a b : Fin 8)
+    (hab : a < b) (hia : i ≠ a) (hib : i ≠ b) (hd : 6 ≤ G.degree i) : G.Adj i a ∨ G.Adj i b := by
+  by_contra! h
+  have hm {x : Fin 8} (hne : i ≠ x) (hn : ¬ G.Adj i x) : x ∈ Gᶜ.neighborFinset i :=
+    (Gᶜ.mem_neighborFinset i x).mpr ((G.compl_adj i x).mpr ⟨hne,hn⟩)
+  have ht : (Gᶜ.neighborFinset i).card ≤ 1 := by rw [neigh8]; omega
+  exact hab.ne (Finset.card_le_one.mp ht a (hm hia h.1) b (hm hib h.2))
+
+theorem deg7 (G : SimpleGraph (Fin 8)) [DecidableRel G.Adj] (i a : Fin 8)
+    (hia : i ≠ a) (hd : 7 ≤ G.degree i) : G.Adj i a := by
+  by_contra hn
+  have hm : a ∈ Gᶜ.neighborFinset i :=
+    (Gᶜ.mem_neighborFinset i a).mpr ((G.compl_adj i a).mpr ⟨hia,hn⟩)
+  have ht := Finset.card_pos.mpr ⟨a,hm⟩
+  rw [neigh8] at ht
+  omega
+
+theorem extras8 (G : SimpleGraph (Fin 8)) [DecidableRel G.Adj] (h : 21 ≤ G.edgeFinset.card)
+    (i : Fin 8) : (∃ j, j ≠ i ∧ 6 ≤ G.degree j) ∨ ∃ j, 7 ≤ G.degree j := by
+  by_contra! hf
+  have hb : ∀ j ∈ Finset.univ.erase i, G.degree j ≤ 5 :=
+    fun j hj => Nat.le_of_lt_succ (hf.1 j (Finset.mem_erase.mp hj).1)
+  have h₁ := Finset.sum_le_card_nsmul _ _ _ hb
+  have h₂ := Finset.sum_erase_add Finset.univ (fun j => G.degree j) (Finset.mem_univ i)
+  rw [Finset.card_erase_of_mem (Finset.mem_univ i),Finset.card_univ,Fintype.card_fin,smul_eq_mul] at h₁
+  rw [G.sum_degrees_eq_twice_card_edges] at h₂
+  have := hf.2 i
+  omega
+end EightPlane
+
+namespace EightPlane
+open OMA.S_mo_382334
+
+theorem rev_order {G : SimpleGraph (Fin 8)} {u : Fin 8 → Fin 8 → Bool}
+    {t : Fin 8 → Fin 8 → Fin 8 → Bool} (h : Ordered G u t) :
+    Ordered (G.comap Fin.revPerm) (fun a b => !u b.rev a.rev)
+      (fun a b c => t c.rev b.rev a.rev) := by
+  constructor
+  · intro a b c hab hbc he
+    have e : u b.rev a.rev = u c.rev b.rev := by simpa using he
+    rw [h.trans _ _ _ (Fin.rev_lt_rev.mpr hbc) (Fin.rev_lt_rev.mpr hab) e.symm, e]
+  · intro a b c hab hbc he
+    have e : u b.rev a.rev ≠ u c.rev b.rev := by simpa using he
+    rw [h.peak _ _ _ (Fin.rev_lt_rev.mpr hbc) (Fin.rev_lt_rev.mpr hab) (Ne.symm e)]
+    cases h₁ : u b.rev a.rev <;> cases h₂ : u c.rev b.rev <;> simp_all
+  · intro a b c hab hbc e f g he
+    have hn := h.triangle _ _ _ (Fin.rev_lt_rev.mpr hbc) (Fin.rev_lt_rev.mpr hab)
+      (show G.Adj b.rev c.rev from f).symm (show G.Adj a.rev b.rev from e).symm
+      (show G.Adj a.rev c.rev from g).symm
+    exact hn (by simpa using he.symm)
+  · intro a b c d hab hbc hcd e f he
+    exact Ne.symm (h.cross _ _ _ _ (Fin.rev_lt_rev.mpr hcd) (Fin.rev_lt_rev.mpr hbc)
+      (Fin.rev_lt_rev.mpr hab) (show G.Adj b.rev d.rev from f).symm
+      (show G.Adj a.rev c.rev from e).symm (by simpa using he.symm))
+  · intro a b c d hab hbc hcd e f he
+    exact (h.nested _ _ _ _ (Fin.rev_lt_rev.mpr hcd) (Fin.rev_lt_rev.mpr hbc)
+      (Fin.rev_lt_rev.mpr hab) (show G.Adj a.rev d.rev from e).symm
+      (show G.Adj b.rev c.rev from f).symm (by simpa using he)).symm
+
+def Bonus (A : SimpleGraph (Fin 8)) [DecidableRel A.Adj] : Prop :=
+  (∃ i : Fin 8, i.val < 4 ∧ 7 ≤ A.degree i) ∨
+    ∃ a b : Fin 8, a ≠ b ∧ a.val + b.val ≤ 7 ∧ 6 ≤ A.degree a ∧ 6 ≤ A.degree b
+
+theorem left_or_right (A : SimpleGraph (Fin 8)) [DecidableRel A.Adj] (h : 21 ≤ A.edgeFinset.card) :
+    Bonus A ∨ Bonus (A.comap Fin.revPerm) := by
+  have hd (i : Fin 8) : (A.comap Fin.revPerm).degree i.rev = A.degree i := by
+    rw [← (SimpleGraph.Iso.comap Fin.revPerm A).degree_eq, SimpleGraph.Iso.comap_apply,
+      Fin.revPerm_apply, Fin.rev_rev]
+  by_cases hu : ∃ i, 7 ≤ A.degree i
+  · obtain ⟨i,hi⟩ := hu
+    by_cases hl : i.val < 4
+    · exact .inl (.inl ⟨i,hl,hi⟩)
+    · exact .inr (.inl ⟨i.rev,by rw [Fin.val_rev]; omega,by rw [hd]; exact hi⟩)
+  obtain ⟨a,_,ha⟩ := (extras8 A h 0).resolve_right hu
+  obtain ⟨b,hb,hb'⟩ := (extras8 A h a).resolve_right hu
+  by_cases hl : a.val+b.val ≤ 7
+  · exact .inl (.inr ⟨a,b,Ne.symm hb,hl,ha,hb'⟩)
+  · exact .inr (.inr ⟨a.rev,b.rev,fun he => hb (Fin.rev_injective he.symm),
+      by rw [Fin.val_rev,Fin.val_rev]; omega,by rw [hd]; exact ha,by rw [hd]; exact hb'⟩)
+end EightPlane
+
+namespace EightPlane
+open OMA.S_mo_382334
+
+def Upper (n k : ℕ) : Prop :=
+  ∀ (G : SimpleGraph (Fin n)) (p : Fin n → Point), admissible G p → G.edgeSet.ncard ≤ k
+
+theorem upper6 : Upper 6 12 := by
+  classical
+  intro G p hp
+  by_contra! h
+  obtain ⟨A,q,u,t,_,he,ho,hu⟩ := sort_drawing hp
+  let m : Six.Data := ⟨fun i j => decide (A.Adj i j),u,t,fun _ => false,fun _ => false⟩
+  apply Six.impossible (m := m)
+  refine ⟨hu,ho.trans,ho.peak,?_,?_,?_,?_,?_⟩
+  · simpa only [m,decide_eq_true_eq] using ho.triangle
+  · simpa only [m,decide_eq_true_eq] using ho.cross
+  · simpa only [m,decide_eq_true_eq] using ho.nested
+  · intro i j
+    exact Bool.eq_iff_iff.mpr (by simp only [m,decide_eq_true_eq]; exact A.adj_comm i j)
+  · simpa only [m,decide_eq_true_eq] using dense6 A (by omega)
+
+theorem deletion {n k : ℕ} (prev : Upper n k) {G : SimpleGraph (Fin (n+1))}
+    [DecidableRel G.Adj] {p : Fin (n+1) → Point} (hp : admissible G p) (i : Fin (n+1)) :
+    G.edgeFinset.card - G.degree i ≤ k := by
+  classical
+  let s := ({i} : Set (Fin (n+1)))ᶜ
+  have hs : Fintype.card s = n := by
+    change Fintype.card (({i} : Set (Fin (n+1)))ᶜ : Set (Fin (n+1))) = n
+    rw [Fintype.card_compl_set, @Fintype.card_unique ({i} : Set (Fin (n+1))), Fintype.card_fin]
+    omega
+  let e : Fin n ≃ s := Fintype.equivOfCardEq (by simpa using hs.symm)
+  let f : Fin n ↪ Fin (n+1) := e.toEmbedding.trans (Function.Embedding.subtype _)
+  have H := prev (G.comap f) (p ∘ f) (restrict_admissible hp f)
+  change ((G.induce s).comap e).edgeSet.ncard ≤ k at H
+  rwa [comap_count, Set.ncard_eq_toFinset_card', ← SimpleGraph.edgeFinset,
+    G.card_edgeFinset_induce_compl_singleton i, G.card_edgeFinset_deleteIncidenceSet] at H
+
+theorem del_sum {n k : ℕ} (prev : Upper n k) {G : SimpleGraph (Fin (n+1))}
+    [DecidableRel G.Adj] {p : Fin (n+1) → Point} (hp : admissible G p) :
+    (n+1) * (G.edgeFinset.card - k) ≤ 2 * G.edgeFinset.card := by
+  have h (i : Fin (n+1)) : G.edgeFinset.card - k ≤ G.degree i := by
+    have := deletion prev hp i
+    omega
+  have hs : (∑ _i : Fin (n+1), (G.edgeFinset.card - k)) ≤ ∑ i : Fin (n+1), G.degree i :=
+    Finset.sum_le_sum (fun i _ => h i)
+  simpa only [G.sum_degrees_eq_twice_card_edges, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, smul_eq_mul] using hs
+
+theorem upper7 : Upper 7 16 := by
+  classical
+  intro G p hp
+  have h := del_sum upper6 hp
+  rw [Set.ncard_eq_toFinset_card', ← SimpleGraph.edgeFinset]
+  omega
+
+theorem obstruction (A : SimpleGraph (Fin 8)) [DecidableRel A.Adj]
+    (q : Fin 8 → Point) (hq : admissible A q) (u : Fin 8 → Fin 8 → Bool)
+    (t : Fin 8 → Fin 8 → Fin 8 → Bool) (ho : Ordered A u t)
+    (hu : u 0 1 = true) (hm : 21 ≤ A.edgeFinset.card) (hb : Bonus A) : False := by
+  have hd (i : Fin 8) : 5 ≤ A.degree i := by
+    have := deletion upper7 hq i
+    omega
+  let m : Eight.Data := ⟨fun i j => decide (A.Adj i j),u,t,
+    fun i => decide (6 ≤ A.degree i),fun i => decide (7 ≤ A.degree i)⟩
+  apply Eight.impossible (m := m)
+  refine ⟨hu,ho.trans,ho.peak,?_,?_,?_,?_,?_,?_,?_,?_⟩
+  · simpa only [m,decide_eq_true_eq] using ho.triangle
+  · simpa only [m,decide_eq_true_eq] using ho.cross
+  · simpa only [m,decide_eq_true_eq] using ho.nested
+  · intro i j
+    exact Bool.eq_iff_iff.mpr (by simp only [m,decide_eq_true_eq]; exact A.adj_comm i j)
+  · intro i a b c hab hbc hia hib hic
+    simpa only [m,decide_eq_true_eq] using deg5 A i a b c hab hbc hia hib hic (hd i)
+  · simpa only [m,decide_eq_true_eq] using deg6 A
+  · simpa only [m,decide_eq_true_eq] using deg7 A
+  · simpa only [m,decide_eq_true_eq,Bonus] using hb
+
+theorem upper8 : Upper 8 20 := by
+  classical
+  intro G p hp
+  by_contra! h
+  obtain ⟨A,q,u,t,hq,he,ho,hu⟩ := sort_drawing hp
+  have hm : 21 ≤ A.edgeFinset.card := by
+    rw [Set.ncard_eq_toFinset_card', ← SimpleGraph.edgeFinset] at he
+    omega
+  rcases left_or_right A hm with hb | hb
+  · exact obstruction A q hq u t ho hu hm hb
+  · let B := A.comap Fin.revPerm
+    obtain ⟨v,w,hr,hv⟩ := normalise (rev_order ho) 0 1
+    have hc : 21 ≤ B.edgeFinset.card := by
+      have hh := comap_count A Fin.revPerm
+      rw [Set.ncard_eq_toFinset_card', ← SimpleGraph.edgeFinset,
+        Set.ncard_eq_toFinset_card', ← SimpleGraph.edgeFinset] at hh
+      exact hm.trans_eq hh.symm
+    exact obstruction B (q ∘ Fin.revPerm) (restrict_admissible hq Fin.revPerm.toEmbedding)
+      v w hr hv hc hb
+
+end EightPlane
+
+/-!
+A vertical sweep for a triangle-free layer.
+The potential of a cut is the sum of the truncated graph distances
+between the tails of successive edges in vertical order.
+-/
+namespace SlopeSweep
+variable {V : Type} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+def dist (a b : V) : Nat := if a = b then 0 else if G.Adj a b then 1 else 2
+
+def gap : Option V → Option V → Nat
+  | some a, some b => dist G a b
+  | _, _ => 0
+
+def wt (a : Option V) : List V → Option V → Nat
+  | [], b => gap G a b
+  | x :: xs, b => gap G a (some x) + wt (some x) xs b
+
+theorem dist_self (x : V) : dist G x x = 0 := by simp [dist]
+theorem dist_le (x y : V) : dist G x y ≤ 2 := by unfold dist; split_ifs <;> omega
+theorem dist_symm (x y : V) : dist G x y = dist G y x := by
+  simp [dist, eq_comm (a:=x) (b:=y), G.adj_comm (u:=x) (v:=y)]
+
+theorem tri (a b : Option V) (x : V) :
+    gap G a b ≤ gap G a (some x) + gap G (some x) b := by
+  cases a with
+  | none => simp [gap]
+  | some a =>
+    cases b with
+    | none => simp [gap]
+    | some b =>
+      simp only [gap]
+      by_cases h : a = x
+      · subst a; simp [dist_self]
+      by_cases j : x = b
+      · subst b; simp [dist_self]
+      have := dist_le G a b
+      have l : 1 ≤ dist G a x := by unfold dist; split_ifs <;> omega
+      have r : 1 ≤ dist G x b := by unfold dist; split_ifs <;> omega
+      omega
+
+def emptyCost : Option V → Nat
+  | none => 1
+  | some _ => 0
+
+theorem end_le (a : Option V) (v : V) :
+    gap G a (some v) + 2 * emptyCost a ≤ 2 := by
+  cases a with
+  | none => simp [gap,emptyCost]
+  | some a => simpa [gap,emptyCost] using dist_le G a v
+
+theorem side_le (a : Option V) {v x : V} (hx : G.Adj x v) :
+    gap G a (some v) + emptyCost a ≤ gap G a (some x) + 1 := by
+  cases a with
+  | none => simp [gap,emptyCost]
+  | some a =>
+    have h := tri G (some a) (some v) x
+    have d : dist G x v = 1 := by simp [dist,hx.ne,hx]
+    simpa [gap,d,emptyCost] using h
+
+theorem gsymm (a b : Option V) : gap G a b = gap G b a := by
+  cases a <;> cases b <;> simp [gap,dist_symm G]
+
+theorem ending (x : V) (xs : List V) (b : Option V)
+    (hs : (x::xs).Pairwise (fun i j => dist G i j = 2)) :
+    wt G (some x) xs b = 2*xs.length + gap G (some (xs.getLast?.getD x)) b := by
+  induction xs generalizing x with
+  | nil => simp [wt]
+  | cons y ys ih =>
+    obtain ⟨hl,hr⟩ := List.pairwise_cons.mp hs
+    have d := hl y (by simp)
+    rw [wt,ih y hr]
+    have h : (y::ys).getLast?.getD x = ys.getLast?.getD y := by
+      cases ys <;> simp
+      rw [List.getLast?_eq_some_getLast (by simp)]
+      rfl
+    rw [h, List.length_cons]
+    simp only [gap,d]
+    omega
+
+theorem constant (v : V) (xs : List V) (b : Option V) (hs : ∀ i ∈ xs, i = v) :
+    wt G (some v) xs b = gap G (some v) b := by
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    obtain ⟨rfl,hh⟩ := List.forall_mem_cons.mp hs
+    simp [wt, ih hh, gap, dist_self]
+
+def loss (a b : Option V) (src sink : Bool) : Nat :=
+  if src then 2 * (emptyCost a + emptyCost b)
+  else if sink then (if a.isNone || b.isNone then 2 else 0)
+  else emptyCost a + emptyCost b
+
+theorem replace_block (v : V) (a b : Option V) (ins outs : List V)
+    (hi : ∀ x ∈ ins, G.Adj x v)
+    (hd : ins.Pairwise (fun i j => dist G i j = 2))
+    (ho : ∀ x ∈ outs, x = v) :
+    wt G a outs b + 2 * ins.length + loss a b ins.isEmpty outs.isEmpty ≤
+      wt G a ins b + 4 := by
+  have ub : wt G a outs b ≤ gap G a (some v) + gap G (some v) b := by
+    cases outs with
+    | nil => exact tri G a b v
+    | cons x xs =>
+      obtain ⟨h,hh⟩ := List.forall_mem_cons.mp ho
+      rw [wt,h,constant G v xs b hh]
+  cases ins with
+  | nil =>
+    have h := end_le G a v
+    have j := end_le G b v
+    rw [gsymm G b] at j
+    simp only [loss,List.isEmpty_nil,if_true,List.length_nil,wt]
+    omega
+  | cons x xs =>
+    have hx := hi x (by simp)
+    have hy := hi (xs.getLast?.getD x) (by
+      cases xs with
+      | nil => simp
+      | cons y ys =>
+        rw [List.getLast?_eq_some_getLast (by simp),Option.getD_some]
+        exact List.mem_cons_of_mem _ (List.getLast_mem _))
+    have hw : wt G a (x::xs) b = gap G a (some x) + wt G (some x) xs b := rfl
+    rw [hw, ending G x xs b hd,List.length_cons]
+    have h := side_le G a hx
+    have j := side_le G b hy
+    rw [gsymm G b,gsymm G b] at j
+    cases outs with
+    | cons y ys =>
+      simp only [loss,List.isEmpty_cons,Bool.false_eq_true,if_false]
+      omega
+    | nil =>
+      simp only [loss,List.isEmpty_cons,List.isEmpty_nil,Bool.false_eq_true,if_true,if_false,wt]
+      split
+      · rename_i e
+        have hg : gap G a b = 0 := by cases a <;> cases b <;> simp_all only [gap, Option.isNone, Bool.or_self, Bool.false_eq_true]
+        omega
+      · rw [wt] at ub
+        omega
+
+theorem suffix (a : Option V) (xs ys : List V) :
+    wt G a (xs ++ ys) none = wt G a xs ys.head? + wt G none ys none := by
+  induction xs generalizing a with
+  | nil => cases ys <;> simp [wt,gap]
+  | cons x xs ih => simp only [List.cons_append,wt,ih,Nat.add_assoc]
+
+def endOf (a : Option V) : List V → Option V
+  | [] => a
+  | x :: xs => endOf (some x) xs
+
+theorem prefix_cut (a : Option V) (xs ys : List V) :
+    wt G a (xs ++ ys) none = wt G a xs none + wt G (endOf a xs) ys none := by
+  induction xs generalizing a with
+  | nil => cases a <;> simp [wt,gap,endOf]
+  | cons x xs ih => simp only [List.cons_append,wt,ih,Nat.add_assoc,endOf]
+
+theorem update (v : V) (low high ins outs : List V)
+    (hi : ∀ x ∈ ins, G.Adj x v)
+    (hd : ins.Pairwise (fun i j => dist G i j = 2))
+    (ho : ∀ x ∈ outs, x = v) :
+    wt G none (low ++ outs ++ high) none + 2 * ins.length +
+      loss (endOf none low) high.head? ins.isEmpty outs.isEmpty ≤
+      wt G none (low ++ ins ++ high) none + 4 := by
+  rw [List.append_assoc,List.append_assoc,prefix_cut,prefix_cut G none low (ins++high),
+    suffix G _ outs, suffix G _ ins]
+  have := replace_block G v (endOf none low) high.head? ins outs hi hd ho
+  omega
+
+end SlopeSweep
+
+namespace SlopeSweep
+open OMA.S_mo_382334 EightPlane
+noncomputable section
+variable {n : ℕ}
+abbrev E (n : ℕ) := Fin n × Fin n
+
+def valAt (p : Fin n → Point) (t : ℝ) (e : E n) := height (p e.1) (p e.2) t
+
+structure Layer (p : Fin n → Point) (A : Finset (E n)) : Prop where
+  mono : StrictMono fun i => (p i).1
+  dir : ∀ e ∈ A, e.1 < e.2
+  free : ∀ e ∈ A, ∀ i, e.1 < i → i < e.2 → valAt p (p i).1 e ≠ (p i).2
+  plane : ∀ e ∈ A, ∀ f ∈ A, e ≠ f →
+    Disjoint (openSegment ℝ (p e.1) (p e.2)) (openSegment ℝ (p f.1) (p f.2))
+  triangle : ∀ a b c, (a,c) ∈ A → (b,c) ∈ A → (a,b) ∉ A
+
+def sorted (p : Fin n → Point) (t : ℝ) (A : Finset (E n)) :=
+  A.toList.mergeSort (fun a b => decide (valAt p t a ≤ valAt p t b))
+
+variable {p : Fin n → Point} {A : Finset (E n)}
+@[simp] theorem mem_sorted {e : E n} {t : ℝ} : e ∈ sorted p t A ↔ e ∈ A := by
+  simp [sorted]
+
+theorem sorted_nodup (p : Fin n → Point) (t : ℝ) (A : Finset (E n)) :
+    (sorted p t A).Nodup :=
+  (List.mergeSort_perm _ _).nodup_iff.mpr (Finset.nodup_toList _)
+
+theorem sorted_le (p : Fin n → Point) (t : ℝ) (A : Finset (E n)) :
+    (sorted p t A).Pairwise (fun a b => valAt p t a ≤ valAt p t b) := by
+  unfold sorted
+  apply List.Pairwise.imp (fun h => of_decide_eq_true h)
+  apply List.pairwise_mergeSort
+  · intro a b c ab bc
+    exact decide_eq_true (le_trans (of_decide_eq_true ab) (of_decide_eq_true bc))
+  · intro a b
+    simpa using le_total (valAt p t a) (valAt p t b)
+
+def live (p : Fin n → Point) (x : ℝ) (e : E n) :=
+  (p e.1).1 < x ∧ x < (p e.2).1
+
+theorem distinct (h : Layer p A) {e f : E n} {x : ℝ} (he : e ∈ A) (hf : f ∈ A)
+    (hle : live p x e) (hlf : live p x f) (hn : e ≠ f) :
+    valAt p x e ≠ valAt p x f := by
+  intro eq
+  have a : (x,valAt p x e) ∈ openSegment ℝ (p e.1) (p e.2) := height_in_segment hle.1 hle.2
+  rw [eq] at a
+  exact Set.disjoint_left.mp (h.plane e he f hf hn) a (height_in_segment hlf.1 hlf.2)
+
+theorem preserve (h : Layer p A) {e f : E n} {x t : ℝ} (he : e ∈ A) (hf : f ∈ A)
+    (hle : live p x e) (hlf : live p x f)
+    (hte : (p e.1).1 ≤ t ∧ t ≤ (p e.2).1) (htf : (p f.1).1 ≤ t ∧ t ≤ (p f.2).1)
+    (ht : valAt p t e < valAt p t f) : valAt p x e < valAt p x f := by
+  have hn : e ≠ f := by rintro rfl; exact lt_irrefl _ ht
+  have ne := sub_ne_zero.mpr (distinct h he hf hle hlf hn)
+  have nt := sub_ne_zero.mpr ht.ne
+  have hd := h.plane e he f hf hn
+  rcases lt_trichotomy t x with r | rfl | r
+  · have eq := overlap_same_side hte.1 hle.2.le htf.1 hlf.2.le r nt ne hd
+    exact sub_neg.mp ((mul_pos_iff.mp eq).resolve_left (fun H => (sub_neg.mpr ht).not_ge H.1.le)).2
+  · exact ht
+  · have eq := overlap_same_side hle.1.le hte.2 hlf.1.le htf.2 r ne nt hd
+    exact sub_neg.mp ((mul_pos_iff.mp eq).resolve_left (fun H => (sub_neg.mpr ht).not_ge H.2.le)).1
+
+open Classical in
+def active (p : Fin n → Point) (x : ℝ) (A : Finset (E n)) := A.filter (live p x)
+
+@[simp] theorem mem_active {e : E n} {x : ℝ} :
+    e ∈ active p x A ↔ e ∈ A ∧ live p x e := by simp [active]
+
+def below (p : Fin n → Point) (v : Fin n) (A : Finset (E n)) :=
+  A.filter fun e => e.1 < v ∧ v < e.2 ∧ valAt p (p v).1 e < (p v).2
+
+def above (p : Fin n → Point) (v : Fin n) (A : Finset (E n)) :=
+  A.filter fun e => e.1 < v ∧ v < e.2 ∧ (p v).2 < valAt p (p v).1 e
+
+def incoming (v : Fin n) (A : Finset (E n)) := A.filter fun e => e.2 = v
+def outgoing (v : Fin n) (A : Finset (E n)) := A.filter fun e => e.1 = v
+
+theorem split_cut (h : Layer p A) (v : Fin n) (x : ℝ) (M : Finset (E n))
+    (union : ∀ e, e ∈ active p x A ↔ e ∈ below p v A ∨ e ∈ M ∨ e ∈ above p v A)
+    (mid : ∀ e ∈ M, (p e.1).1 ≤ (p v).1 ∧ (p v).1 ≤ (p e.2).1 ∧
+        valAt p (p v).1 e = (p v).2) :
+    sorted p x (active p x A) =
+      sorted p (p v).1 (below p v A) ++ sorted p x M ++ sorted p (p v).1 (above p v A) := by
+  let L := sorted p (p v).1 (below p v A)
+  let R := sorted p (p v).1 (above p v A)
+  let B := sorted p x M
+  let t := (p v).1
+  let y := (p v).2
+  have eq (e : E n) : e ∈ sorted p x (active p x A) ↔ e ∈ L ++ B ++ R := by
+    simp only [L,B,R,List.mem_append,mem_sorted]
+    rw [union, or_assoc]
+  have ok {e : E n} (he : e ∈ L ++ B ++ R) : e ∈ A ∧ live p x e :=
+    mem_active.mp (mem_sorted.mp ((eq e).mpr he))
+  have small {e : E n} (he : e ∈ L) :
+      e ∈ A ∧ live p t e ∧ valAt p t e < y := by
+    obtain ⟨a,b,c,d⟩ := Finset.mem_filter.mp (mem_sorted.mp he)
+    exact ⟨a,⟨h.mono b,h.mono c⟩,d⟩
+  have large {e : E n} (he : e ∈ R) :
+      e ∈ A ∧ live p t e ∧ y < valAt p t e := by
+    obtain ⟨a,b,c,d⟩ := Finset.mem_filter.mp (mem_sorted.mp he)
+    exact ⟨a,⟨h.mono b,h.mono c⟩,d⟩
+  have core {e : E n} (he : e ∈ B) : (p e.1).1 ≤ t ∧ t ≤ (p e.2).1 ∧ valAt p t e = y := mid e (mem_sorted.mp he)
+  have incl {e : E n} (he : e ∈ L ++ B ++ R) :
+      (p e.1).1 ≤ t ∧ t ≤ (p e.2).1 := by
+    simp only [List.mem_append] at he
+    rcases he with (l|m)|r
+    · exact ⟨(small l).2.1.1.le,(small l).2.1.2.le⟩
+    · exact ⟨(core m).1,(core m).2.1⟩
+    · exact ⟨(large r).2.1.1.le,(large r).2.1.2.le⟩
+  have inc {e f : E n} (he : e ∈ L ++ B ++ R) (hf : f ∈ L ++ B ++ R)
+      (lt : valAt p t e < valAt p t f) : valAt p x e < valAt p x f :=
+    preserve h (ok he).1 (ok hf).1 (ok he).2 (ok hf).2 (incl he) (incl hf) lt
+  have through (S : Finset (E n))
+      (hs : ∀ e ∈ sorted p t S, e ∈ L ++ B ++ R)
+      (ht : ∀ e ∈ sorted p t S, live p t e) :
+      (sorted p t S).Pairwise (fun e f => valAt p x e ≤ valAt p x f) := by
+    apply (sorted_le p t S).imp_of_mem
+    intro e f he hf ef
+    by_cases ne : e = f
+    · subst f; exact le_rfl
+    exact (inc (hs e he) (hs f hf)
+      (lt_of_le_of_ne ef (distinct h (ok (hs e he)).1 (ok (hs f hf)).1 (ht e he) (ht f hf) ne))).le
+  have il {a} (ha : a ∈ L) : a ∈ L ++ B ++ R := by simp [ha]
+  have ib {a} (ha : a ∈ B) : a ∈ L ++ B ++ R := by simp [ha]
+  have ir {a} (ha : a ∈ R) : a ∈ L ++ B ++ R := by simp [ha]
+  have lb {a b} (ha : a ∈ L) (hb : b ∈ B) : valAt p x a < valAt p x b :=
+    inc (il ha) (ib hb) (lt_of_lt_of_eq (small ha).2.2 (core hb).2.2.symm)
+  have lr {a b} (ha : a ∈ L ++ B) (hb : b ∈ R) : valAt p x a < valAt p x b := by
+    rcases List.mem_append.mp ha with i|i
+    · exact inc (il i) (ir hb) ((small i).2.2.trans (large hb).2.2)
+    · exact inc (ib i) (ir hb) (lt_of_eq_of_lt (core i).2.2 (large hb).2.2)
+  have nd : (L ++ B ++ R).Nodup := by
+    rw [List.nodup_append,List.nodup_append]
+    exact ⟨⟨sorted_nodup _ _ _,sorted_nodup _ _ _,fun _ ha _ hb => ne_of_apply_ne _ (lb ha hb).ne⟩,
+      sorted_nodup _ _ _,fun _ ha _ hb => ne_of_apply_ne _ (lr ha hb).ne⟩
+  have pw : (L ++ B ++ R).Pairwise (fun e f => valAt p x e ≤ valAt p x f) := by
+    rw [List.pairwise_append,List.pairwise_append]
+    exact ⟨⟨through (below p v A) (fun _ ha => il ha) (fun _ ha => (small ha).2.1),
+      sorted_le _ _ _,fun _ ha _ hb => (lb ha hb).le⟩,
+      through (above p v A) (fun _ ha => ir ha) (fun _ ha => (large ha).2.1),
+      fun _ ha _ hb => (lr ha hb).le⟩
+  refine List.Perm.eq_of_pairwise ?_ (sorted_le _ _ _) pw
+    ((List.perm_ext_iff_of_nodup (sorted_nodup _ _ _) nd).mpr eq)
+  intro e f he hf ef fe
+  have he' := ok ((eq e).mp he)
+  exact of_not_not fun n => distinct h he'.1 (ok hf).1 he'.2 (ok hf).2 n (le_antisymm ef fe)
+
+def GoodCut (p : Fin n → Point) (k : ℕ) (x : ℝ) :=
+  ∀ i : Fin n, (i.val < k → (p i).1 < x) ∧ (k ≤ i.val → x < (p i).1)
+
+theorem cuts (hp : StrictMono fun i => (p i).1) (k : ℕ) :
+    ∃ x, GoodCut p k x := by
+  by_cases hn : n = 0
+  · exact ⟨0,fun i => by omega⟩
+  by_cases hk : k = 0
+  · let a : Fin n := ⟨0,by omega⟩
+    refine ⟨(p a).1 - 1, fun i => ⟨fun h => by omega,fun _ => ?_⟩⟩
+    exact lt_of_lt_of_le (sub_lt_self _ zero_lt_one) (hp.monotone (show a ≤ i by exact Nat.zero_le _))
+  by_cases ht : k < n
+  · let a : Fin n := ⟨k-1,by omega⟩
+    let b : Fin n := ⟨k,ht⟩
+    have hh : (p a).1 < (p b).1 := hp (show a < b by simp [a,b];omega)
+    obtain ⟨x,h₁,h₂⟩ := exists_between hh
+    refine ⟨x, fun i => ⟨fun hi => ?_,fun hi => ?_⟩⟩
+    · exact lt_of_le_of_lt (hp.monotone (show i ≤ a by change i.val ≤ k-1; omega)) h₁
+    · exact lt_of_lt_of_le h₂ (hp.monotone (show b ≤ i from hi))
+  · let b : Fin n := ⟨n-1,by omega⟩
+    refine ⟨(p b).1 + 1, fun i => ⟨fun _ => ?_,fun h => by omega⟩⟩
+    exact lt_of_le_of_lt (hp.monotone (show i ≤ b by change i.val ≤ n-1; omega)) (lt_add_one _)
+
+theorem live_iff {k : ℕ} {x : ℝ} (hc : GoodCut p k x) (e : E n) :
+    live p x e ↔ e.1.val < k ∧ k ≤ e.2.val := by
+  constructor
+  · intro l
+    exact ⟨lt_of_not_ge (fun g => (hc e.1).2 g |>.not_ge l.1.le),
+           le_of_not_gt (fun g => (hc e.2).1 g |>.not_ge l.2.le)⟩
+  · exact fun g => ⟨(hc e.1).1 g.1,(hc e.2).2 g.2⟩
+
+theorem before (h : Layer p A) (v : Fin n) (x : ℝ) (hc : GoodCut p v.val x) :
+    sorted p x (active p x A) =
+      sorted p (p v).1 (below p v A) ++ sorted p x (incoming v A) ++ sorted p (p v).1 (above p v A) := by
+  apply split_cut h
+  · intro e
+    simp only [mem_active,live_iff hc,below,above,incoming,Finset.mem_filter]
+    constructor
+    · rintro ⟨ha,hb,hc'⟩
+      rcases eq_or_lt_of_le (show v ≤ e.2 from hc') with rfl|hgt
+      · exact .inr (.inl ⟨ha,rfl⟩)
+      rcases lt_or_gt_of_ne (h.free e ha v hb hgt) with lo|up
+      · exact .inl ⟨ha,hb,hgt,lo⟩
+      · exact .inr (.inr ⟨ha,hb,hgt,up⟩)
+    · rintro (⟨he,h₁,h₂,_⟩|⟨he,rfl⟩|⟨he,h₁,h₂,_⟩)
+      · exact ⟨he,h₁,Fin.le_def.mp h₂.le⟩
+      · exact ⟨he,h.dir e he,le_rfl⟩
+      · exact ⟨he,h₁,Fin.le_def.mp h₂.le⟩
+  · intro e he
+    obtain ⟨ha,rfl⟩ := Finset.mem_filter.mp he
+    exact ⟨(h.mono (h.dir e ha)).le,le_rfl,height_right (h.mono (h.dir e ha))⟩
+
+theorem after (h : Layer p A) (v : Fin n) (x : ℝ) (hc : GoodCut p (v.val+1) x) :
+    sorted p x (active p x A) =
+      sorted p (p v).1 (below p v A) ++ sorted p x (outgoing v A) ++ sorted p (p v).1 (above p v A) := by
+  apply split_cut h
+  · intro e
+    simp only [mem_active,live_iff hc,below,above,outgoing,Finset.mem_filter]
+    constructor
+    · rintro ⟨ha,hb,hc'⟩
+      rcases eq_or_lt_of_le (show e.1 ≤ v from Nat.le_of_lt_succ hb) with rfl|hlt
+      · exact .inr (.inl ⟨ha,rfl⟩)
+      rcases lt_or_gt_of_ne (h.free e ha v hlt hc') with lo|up
+      · exact .inl ⟨ha,hlt,hc',lo⟩
+      · exact .inr (.inr ⟨ha,hlt,hc',up⟩)
+    · rintro (⟨he,h₁,h₂,_⟩|⟨he,rfl⟩|⟨he,h₁,h₂,_⟩)
+      · exact ⟨he,by omega,by omega⟩
+      · exact ⟨he,by omega,h.dir e he⟩
+      · exact ⟨he,by omega,by omega⟩
+  · intro e he
+    obtain ⟨ha,rfl⟩ := Finset.mem_filter.mp he
+    exact ⟨le_rfl,(h.mono (h.dir e ha)).le,height_left _ _⟩
+
+end
+end SlopeSweep
+
+namespace SlopeSweep
+open OMA.S_mo_382334 EightPlane
+noncomputable section
+variable {n : ℕ}
+
+def graph (A : Finset (E n)) : SimpleGraph (Fin n) where
+  Adj i j := i ≠ j ∧ ((i,j) ∈ A ∨ (j,i) ∈ A)
+  symm := ⟨fun _ _ e => ⟨e.1.symm,e.2.symm⟩⟩
+  loopless := ⟨fun _ e => e.1 rfl⟩
+
+instance graph_dec (A : Finset (E n)) : DecidableRel (graph A).Adj :=
+  fun i j => inferInstanceAs (Decidable (i ≠ j ∧ ((i,j) ∈ A ∨ (j,i) ∈ A)))
+
+def tails (p : Fin n → Point) (t : ℝ) (A : Finset (E n)) := (sorted p t A).map Prod.fst
+
+theorem tails_length (p : Fin n → Point) (t : ℝ) (A : Finset (E n)) :
+    (tails p t A).length = A.card := by simp [tails,sorted]
+
+def pot (p : Fin n → Point) (A : Finset (E n)) (x : ℝ) :=
+  wt (graph A) none (tails p x (active p x A)) none
+
+def charge (p : Fin n → Point) (A : Finset (E n)) (v : Fin n) :=
+  loss (endOf none (tails p (p v).1 (below p v A))) (tails p (p v).1 (above p v A)).head?
+    (decide ((incoming v A).card = 0)) (decide ((outgoing v A).card = 0))
+
+variable {p : Fin n → Point} {A : Finset (E n)}
+
+theorem step (h : Layer p A) (v : Fin n) (x y : ℝ) (hx : GoodCut p v.val x)
+    (hy : GoodCut p (v.val+1) y) :
+    pot p A y + 2*(incoming v A).card + charge p A v ≤ pot p A x + 4 := by
+  let I := tails p x (incoming v A)
+  let O := tails p y (outgoing v A)
+  have ih : ∀ a ∈ I, (graph A).Adj a v := by
+    intro a ha
+    obtain ⟨⟨b,c⟩,he,rfl⟩ := List.mem_map.mp ha
+    obtain ⟨he,hc⟩ := Finset.mem_filter.mp (mem_sorted.mp he)
+    change c = v at hc
+    subst c
+    exact ⟨(h.dir _ he).ne,.inl he⟩
+  have oh : ∀ a ∈ O, a = v := by
+    intro a ha
+    obtain ⟨e,he,rfl⟩ := List.mem_map.mp ha
+    exact (Finset.mem_filter.mp (mem_sorted.mp he)).2
+  have sep : I.Pairwise (fun i j => dist (graph A) i j = 2) := by
+    apply List.pairwise_map.mpr
+    apply (sorted_nodup _ _ _).pairwise_of_forall_ne
+    rintro ⟨a,b⟩ ha ⟨c,d⟩ hc ne
+    obtain ⟨ha,hb⟩ := Finset.mem_filter.mp (mem_sorted.mp ha)
+    obtain ⟨hc,hd⟩ := Finset.mem_filter.mp (mem_sorted.mp hc)
+    change b = v at hb
+    change d = v at hd
+    subst b d
+    have ne' : a ≠ c := by rintro rfl; exact ne rfl
+    have na : ¬ (graph A).Adj a c :=
+      fun hen => hen.2.elim (h.triangle _ _ _ ha hc) (h.triangle _ _ _ hc ha)
+    exact (show dist (graph A) a c = 2 by simp [dist,ne',na])
+  have emp (t : ℝ) (S : Finset (E n)) :
+      (tails p t S).isEmpty = decide (S.card = 0) := by
+    rw [← tails_length p t S]
+    cases tails p t S <;> simp
+  have hh := update (graph A) v (tails p (p v).1 (below p v A))
+    (tails p (p v).1 (above p v A)) I O ih sep oh
+  unfold I O at hh
+  rw [emp,emp,tails_length] at hh
+  simp only [pot,charge,tails,before h v x hx,after h v y hy,List.map_append]
+  exact hh
+
+theorem total (h : Layer p A) :
+    2*A.card + ∑ v, charge p A v ≤ 4*n := by
+  choose x hx using cuts h.mono
+  have ss := Finset.sum_le_sum (s := Finset.univ) (fun v _ =>
+    step h v (x v.val) (x (v.val+1)) (hx _) (hx _))
+  simp only [Finset.sum_add_distrib, Finset.sum_const,Finset.card_univ,Fintype.card_fin,
+    smul_eq_mul,← Finset.mul_sum] at ss
+  have count : ∑ v, (incoming v A).card = A.card := by
+    simpa [incoming] using Finset.sum_card_fiberwise_eq_card_filter A Finset.univ Prod.snd
+  rw [count] at ss
+  let f (k : ℕ) := pot p A (x k)
+  have left : f 0 = 0 := by
+    have em : active p (x 0) A = ∅ := by
+      ext e
+      simp [live_iff (hx 0)]
+    simp [f,pot,em,tails,sorted,wt,gap]
+  have cancel : ∑ v : Fin n, f v.val ≤ ∑ v : Fin n, f (v.val+1) := by
+    rw [Fin.sum_univ_eq_sum_range f,Fin.sum_univ_eq_sum_range (fun i => f (i+1))]
+    have q := Finset.sum_range_succ' f n
+    rw [Finset.sum_range_succ,left] at q
+    omega
+  unfold f at cancel
+  omega
+end
+end SlopeSweep
+
+namespace SlopeSweep
+open OMA.S_mo_382334 EightPlane
+noncomputable section
+variable {n : ℕ} {p : Fin n → Point} {A : Finset (E n)} {v : Fin n}
+
+def exposed (p : Fin n → Point) (A : Finset (E n)) (v : Fin n) :=
+  below p v A = ∅ ∨ above p v A = ∅
+
+theorem vis (h : exposed p A v) :
+    1 ≤ charge p A v ∧ (incoming v A = ∅ ∨ outgoing v A = ∅ → 2 ≤ charge p A v) := by
+  have hh : endOf none (tails p (p v).1 (below p v A)) = none ∨
+      (tails p (p v).1 (above p v A)).head? = none := by
+    rcases h with h | h
+    · left; simp [h,tails,sorted,endOf]
+    · right; simp [h,tails,sorted]
+  unfold charge
+  generalize endOf none (tails p (p v).1 (below p v A)) = a at *
+  generalize (tails p (p v).1 (above p v A)).head? = b at *
+  cases a <;> cases b <;> simp [loss,emptyCost] at * <;> split_ifs <;> simp_all
+
+theorem first_charge (h : ∀ e ∈ A, v ≤ e.1) (hl : Layer p A) :
+    charge p A v = 4 := by
+  have lo : below p v A = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun e he =>
+    (not_lt.mpr (h e (Finset.mem_filter.mp he).1)) (Finset.mem_filter.mp he).2.1
+  have hi : above p v A = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun e he =>
+    (not_lt.mpr (h e (Finset.mem_filter.mp he).1)) (Finset.mem_filter.mp he).2.1
+  have inc : incoming v A = ∅ := by
+    apply Finset.eq_empty_iff_forall_notMem.mpr
+    intro e he
+    obtain ⟨he,hv⟩ := Finset.mem_filter.mp he
+    have := h e he
+    have := hl.dir e he
+    omega
+  simp [charge,lo,hi,inc,tails,sorted,endOf,loss,emptyCost]
+
+theorem last_charge (h : ∀ e ∈ A, e.2 ≤ v) (hl : Layer p A) :
+    2 ≤ charge p A v ∧ (incoming v A = ∅ → charge p A v = 4) := by
+  have lo : below p v A = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun e he =>
+    (not_lt.mpr (h e (Finset.mem_filter.mp he).1)) (Finset.mem_filter.mp he).2.2.1
+  have hi : above p v A = ∅ := Finset.eq_empty_iff_forall_notMem.mpr fun e he =>
+    (not_lt.mpr (h e (Finset.mem_filter.mp he).1)) (Finset.mem_filter.mp he).2.2.1
+  have out : outgoing v A = ∅ := by
+    apply Finset.eq_empty_iff_forall_notMem.mpr
+    intro e he
+    obtain ⟨he,hv⟩ := Finset.mem_filter.mp he
+    have := h e he
+    have := hl.dir e he
+    omega
+  by_cases hi' : incoming v A = ∅ <;>
+    simp [charge,lo,hi,hi',out,tails,sorted,endOf,loss,emptyCost]
+
+theorem vertical (h : Layer p A) (hy : Function.Injective fun i => (p i).2)
+    (ext : (∀ i, (p i).2 ≤ (p v).2) ∨ (∀ i, (p v).2 ≤ (p i).2))
+    (mon : (∀ e ∈ A, (p e.1).2 < (p e.2).2) ∨ (∀ e ∈ A, (p e.2).2 < (p e.1).2)) :
+    2 ≤ charge p A v := by
+  have air : exposed p A v := by
+    rcases ext with ext | ext
+    · right
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro e he
+      obtain ⟨_,ha,hb,hc⟩ := Finset.mem_filter.mp he
+      exact (above_height (h.mono ha) (h.mono hb)
+        (lt_of_le_of_ne (ext _) (hy.ne ha.ne))
+        (lt_of_le_of_ne (ext _) (hy.ne hb.ne'))).not_ge hc.le
+    · left
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro e he
+      obtain ⟨_,ha,hb,hc⟩ := Finset.mem_filter.mp he
+      exact (below_height (h.mono ha) (h.mono hb)
+        (lt_of_le_of_ne (ext _) (hy.ne ha.ne'))
+        (lt_of_le_of_ne (ext _) (hy.ne hb.ne))).not_ge hc.le
+  apply (vis air).2
+  by_contra! hh
+  obtain ⟨e,he⟩ := hh.1
+  obtain ⟨f,hf⟩ := hh.2
+  obtain ⟨he,he'⟩ := Finset.mem_filter.mp he
+  obtain ⟨hf,hf'⟩ := Finset.mem_filter.mp hf
+  rcases mon with mon|mon <;> have x := mon e he <;> have y := mon f hf <;>
+    rw [he'] at x <;> rw [hf'] at y <;> rcases ext with g|g <;>
+    first | exact x.not_ge (g _) | exact y.not_ge (g _)
+
+theorem deviation (a b z : Point) (f : ℝ → ℝ)
+    (aff : ∀ x y t, f ((1-t)*x+t*y) = (1-t)*f x+t*f y)
+    (ha : a.1 < z.1) (hb : z.1 < b.1) :
+    min (a.2-f a.1) (b.2-f b.1) ≤ height a b z.1 - f z.1 ∧
+    height a b z.1 - f z.1 ≤ max (a.2-f a.1) (b.2-f b.1) := by
+  let t := (z.1-a.1)/(b.1-a.1)
+  have ht₀ : 0 < t := div_pos (sub_pos.mpr ha) (sub_pos.mpr (ha.trans hb))
+  have ht₁ : t < 1 := (div_lt_one (sub_pos.mpr (ha.trans hb))).mpr (by linarith)
+  have hz : (1-t)*a.1+t*b.1 = z.1 := by
+    have hh : t*(b.1-a.1) = z.1-a.1 := div_mul_cancel₀ _ (sub_ne_zero.mpr (ha.trans hb).ne')
+    linarith only [hh]
+  rw [← hz,aff,height_affine,height_left,height_right (ha.trans hb)]
+  rcases le_total (a.2-f a.1) (b.2-f b.1) with le|le
+  · rw [min_eq_left le,max_eq_right le]
+    constructor <;> linarith only [mul_le_mul_of_nonneg_left le ht₀.le,
+      mul_le_mul_of_nonneg_left le (sub_nonneg.mpr ht₁.le)]
+  · rw [min_eq_right le,max_eq_left le]
+    constructor <;> linarith only [mul_le_mul_of_nonneg_left le ht₀.le,
+      mul_le_mul_of_nonneg_left le (sub_nonneg.mpr ht₁.le)]
+
+theorem visible_between (h : Layer p A) (a b : Fin n)
+    (bounds : ∀ e ∈ A, a ≤ e.1 ∧ e.2 ≤ b) (wide : a.val+2 ≤ b.val) :
+    ∃ i : Fin n, a < i ∧ i < b ∧ exposed p A i := by
+  let S := Finset.univ.filter fun i : Fin n => a < i ∧ i < b
+  let m : Fin n := ⟨a.val+1,by omega⟩
+  have sm : m ∈ S := Finset.mem_filter.mpr ⟨Finset.mem_univ _,by
+    change a.val < a.val+1 ∧ a.val+1 < b.val; omega⟩
+  let f := height (p a) (p b)
+  let d (i : Fin n) := (p i).2 - f (p i).1
+  have da : d a = 0 := by simp [d,f,height_left]
+  have db : d b = 0 := by simp [d,f,height_right (h.mono (show a < b by omega))]
+  have alt (i : Fin n) (ha : a ≤ i) (hb : i ≤ b) : d i = 0 ∨ i ∈ S := by
+    rcases ha.eq_or_lt with rfl|ha
+    · exact .inl da
+    rcases hb.eq_or_lt with rfl|hb
+    · exact .inl db
+    exact .inr (Finset.mem_filter.mpr ⟨Finset.mem_univ _,ha,hb⟩)
+  rcases le_total 0 (d m) with pos|neg
+  · obtain ⟨i,hi,top⟩ := Finset.exists_max_image S d ⟨m,sm⟩
+    obtain ⟨ai,ib⟩ := (Finset.mem_filter.mp hi).2
+    refine ⟨i,ai,ib,Or.inr (Finset.eq_empty_iff_forall_notMem.mpr ?_)⟩
+    intro e he
+    obtain ⟨he,l,r,ab⟩ := Finset.mem_filter.mp he
+    have upper (j : Fin n) (ha : a ≤ j) (hb : j ≤ b) : d j ≤ d i :=
+      (alt j ha hb).elim (fun eq => eq.trans_le (pos.trans (top m sm))) (top j)
+    obtain ⟨u,w⟩ := bounds e he
+    have hi' := (deviation _ _ _ f (height_affine _ _) (h.mono l) (h.mono r)).2
+    have lt := lt_of_lt_of_le (sub_lt_sub_right ab (f (p i).1)) hi'
+    exact lt.not_ge (max_le (upper _ u (l.trans ib).le) (upper _ (ai.trans r).le w))
+  · obtain ⟨i,hi,bot⟩ := Finset.exists_min_image S d ⟨m,sm⟩
+    obtain ⟨ai,ib⟩ := (Finset.mem_filter.mp hi).2
+    refine ⟨i,ai,ib,Or.inl (Finset.eq_empty_iff_forall_notMem.mpr ?_)⟩
+    intro e he
+    obtain ⟨he,l,r,ab⟩ := Finset.mem_filter.mp he
+    have lower (j : Fin n) (ha : a ≤ j) (hb : j ≤ b) : d i ≤ d j :=
+      (alt j ha hb).elim (fun eq => (bot m sm).trans (neg.trans_eq eq.symm)) (bot j)
+    obtain ⟨u,w⟩ := bounds e he
+    have lo' := (deviation _ _ _ f (height_affine _ _) (h.mono l) (h.mono r)).1
+    have lt := lt_of_le_of_lt lo' (sub_lt_sub_right ab (f (p i).1))
+    exact lt.not_ge (le_min (lower _ u (l.trans ib).le) (lower _ (ai.trans r).le w))
+
+theorem pay3 (h : Layer p A) {a b c : Fin n} (ab : a < b) (bc : b < c) :
+    2*A.card + charge p A a + charge p A b + charge p A c ≤ 4*n := by
+  have hh := Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.subset_univ ({a,b,c} : Finset (Fin n))) (f := charge p A) (by intros;omega)
+  simp [ab.ne,bc.ne,(ab.trans bc).ne] at hh
+  have := total h
+  omega
+
+theorem pay4 (h : Layer p A) {a b c d : Fin n} (ab : a < b) (bc : b < c) (cd : c < d) :
+    2*A.card + charge p A a + charge p A b + charge p A c + charge p A d ≤ 4*n := by
+  have hh := Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.subset_univ ({a,b,c,d} : Finset (Fin n))) (f := charge p A) (by intros;omega)
+  simp [ab.ne,bc.ne,cd.ne,(ab.trans bc).ne,(bc.trans cd).ne,((ab.trans bc).trans cd).ne] at hh
+  have := total h
+  omega
+
+theorem base (h : Layer p A) (hn : 3 ≤ n) : A.card + 4 ≤ 2*n := by
+  let a : Fin n := ⟨0,by omega⟩
+  let b : Fin n := ⟨n-1,by omega⟩
+  have aa : ∀ i : Fin n, a ≤ i := fun i => Nat.zero_le _
+  have bb : ∀ i : Fin n, i ≤ b := fun i => by change i.val ≤ n-1; omega
+  have l := first_charge (fun e _ => aa e.1) h
+  have r := (last_charge (fun e _ => bb e.2) h).1
+  obtain ⟨i,u,v,t⟩ := visible_between h a b (fun e _ => ⟨aa _,bb _⟩)
+    (show 0 + 2 ≤ n-1 by omega)
+  have := pay3 h u v
+  have := (vis t).1
+  omega
+
+theorem two_vertical (h : Layer p A) {b t : Fin n}
+    (hy : Function.Injective fun i => (p i).2)
+    (bot : ∀ i, (p b).2 ≤ (p i).2) (top : ∀ i, (p i).2 ≤ (p t).2)
+    (mon : (∀ e ∈ A, (p e.1).2 < (p e.2).2) ∨ (∀ e ∈ A, (p e.2).2 < (p e.1).2))
+    (hne : b ≠ t)
+    (inside : 0 < b.val ∧ b.val+1 < n ∧ 0 < t.val ∧ t.val+1 < n) :
+    A.card + 5 ≤ 2*n := by
+  let l : Fin n := ⟨0,by omega⟩
+  let r : Fin n := ⟨n-1,by omega⟩
+  have el : l.val = 0 := rfl
+  have er : r.val = n-1 := rfl
+  have := first_charge (v:=l) (fun e _ => by omega) h
+  have := (last_charge (v:=r) (fun e _ => by omega) h).1
+  have := vertical h hy (Or.inr bot) mon
+  have := vertical h hy (Or.inl top) mon
+  rcases lt_or_gt_of_ne hne with lt|lt
+  · have := pay4 h (show l < b by omega) lt (show t < r by omega)
+    omega
+  · have := pay4 h (show l < t by omega) lt (show b < r by omega)
+    omega
+
+end
+end SlopeSweep
+
+namespace SlopeSweep
+open OMA.S_mo_382334 EightPlane
+noncomputable section
+variable {n : ℕ} {p : Fin n → Point} {G : SimpleGraph (Fin n)} {A B : Finset (E n)}
+
+theorem mono_layer (hp : admissible G p) (hx : StrictMono fun i => (p i).1)
+    (hy : Function.Injective fun i => (p i).2)
+    (hed : ∀ e ∈ A, e.1 < e.2 ∧ G.Adj e.1 e.2)
+    (mon : (∀ e ∈ A, (p e.1).2 < (p e.2).2) ∨ (∀ e ∈ A, (p e.2).2 < (p e.1).2)) :
+    Layer p A := by
+  have sign (e : E n) (he : e ∈ A) (f : E n) (hf : f ∈ A) :
+      sameSlopeSign (p e.1) (p e.2) (p f.1) (p f.2) := by
+    have le := (hed e he).1
+    have lf := (hed f hf).1
+    apply same_sign_of_comparison (hx le) (hx lf) (hy.ne le.ne) (hy.ne lf.ne)
+    rcases mon with m|m
+    · exact iff_of_true (m _ he) (m _ hf)
+    · exact iff_of_false (m _ he).not_gt (m _ hf).not_gt
+  refine ⟨hx,fun e he => (hed e he).1,?_,?_,?_⟩
+  · intro e he i a b
+    exact sub_ne_zero.mp (nonzero_height_difference (hx a) (hx b)
+      (hp.2.2.1 _ _ _ (hed _ he).2 a.ne.symm b.ne))
+  · intro e he f hf ne
+    exact hp.2.2.2.1 _ _ _ _ (hed _ he).2 (hed _ hf).2
+      (or_iff_not_imp_left.mpr fun hn hh => ne (Prod.ext (not_not.mp hn) hh))
+      (by have := (hed _ he).1; have := (hed _ hf).1;omega) (sign _ he _ hf)
+  · intro i j k ik jk ij
+    have z := sign _ ij _ ik
+    unfold sameSlopeSign at z
+    rw [slopeProduct_comm (p i) (p k)] at z
+    exact hp.2.2.2.2 i j k (hed _ ij).2 (hed _ jk).2 (hed _ ik).2.symm
+      ⟨sign _ ij _ jk,z⟩
+
+theorem oriented [DecidableRel G.Adj] :
+    (Finset.univ.filter fun e : E n => e.1 < e.2 ∧ G.Adj e.1 e.2).card = G.edgeSet.ncard := by
+  rw [Set.ncard_eq_toFinset_card',← SimpleGraph.edgeFinset]
+  apply Finset.card_bij (fun e _ => s(e.1,e.2))
+  · intro e he
+    exact SimpleGraph.mem_edgeFinset.mpr (Finset.mem_filter.mp he).2.2
+  · rintro ⟨a,b⟩ hab ⟨c,d⟩ hcd eq
+    have h₁ : a < b := (Finset.mem_filter.mp hab).2.1
+    have h₂ : c < d := (Finset.mem_filter.mp hcd).2.1
+    rcases Sym2.eq_iff.mp eq with ⟨u,v⟩|⟨u,v⟩
+    · exact Prod.ext u v
+    · change a = d at u
+      change b = c at v
+      omega
+  · intro e he
+    induction e using Sym2.ind with
+    | h a b =>
+      have h : G.Adj a b := SimpleGraph.mem_edgeFinset.mp he
+      rcases lt_or_gt_of_ne h.ne with lt|lt
+      · exact ⟨(a,b),by simp [lt,h],rfl⟩
+      · exact ⟨(b,a),by simp [lt,h.symm],Sym2.eq_swap⟩
+
+theorem decompose (hp : admissible G p) (hx : StrictMono fun i => (p i).1)
+    (hy : Function.Injective fun i => (p i).2) :
+    ∃ A B, Layer p A ∧ Layer p B ∧
+      (∀ e ∈ A, (p e.1).2 < (p e.2).2) ∧ (∀ e ∈ B, (p e.2).2 < (p e.1).2) ∧
+      A.card + B.card = G.edgeSet.ncard := by
+  classical
+  let S := Finset.univ.filter fun e : E n => e.1 < e.2 ∧ G.Adj e.1 e.2
+  let pos := fun e : E n => (p e.1).2 < (p e.2).2
+  let P := S.filter pos
+  let N := S.filter fun e => ¬ pos e
+  have ed (e : E n) (he : e ∈ S) : e.1 < e.2 ∧ G.Adj e.1 e.2 := (Finset.mem_filter.mp he).2
+  have up (e : E n) (he : e ∈ P) : (p e.1).2 < (p e.2).2 := (Finset.mem_filter.mp he).2
+  have dn (e : E n) (he : e ∈ N) : (p e.2).2 < (p e.1).2 :=
+    lt_of_le_of_ne (le_of_not_gt (Finset.mem_filter.mp he).2)
+      (hy.ne (ed e (Finset.mem_filter.mp he).1).1.ne.symm)
+  exact ⟨P,N,mono_layer hp hx hy (fun e he => ed e (Finset.mem_filter.mp he).1) (Or.inl up),
+    mono_layer hp hx hy (fun e he => ed e (Finset.mem_filter.mp he).1) (Or.inr dn),up,dn,
+    (Finset.card_filter_add_card_filter_not (s:=S) pos).trans oriented⟩
+
+end
+end SlopeSweep
+
+namespace SlopeSweep
+open OMA.S_mo_382334 EightPlane
+noncomputable section
+variable {n : ℕ} {p : Fin n → Point} {A : Finset (E n)} {v : Fin n}
+
+def Supports (A : Finset (E n)) (S : Finset (Fin n)) :=
+  ∀ e ∈ A, e.1 ∈ S ∧ e.2 ∈ S
+
+theorem budget (h : Layer p A) {S : Finset (Fin n)} (hs : Supports A S) :
+    2*A.card + ∑ v ∈ S, charge p A v ≤ 4*S.card := by
+  choose x hx using cuts h.mono
+  have aux (v : Fin n) : pot p A (x (v.val+1)) + 2*(incoming v A).card +
+      (if v ∈ S then charge p A v else 0) ≤ pot p A (x v.val) + (if v ∈ S then 4 else 0) := by
+    by_cases hv : v ∈ S
+    · simpa only [if_pos hv] using step h v _ _ (hx _) (hx _)
+    have nil : incoming v A = ∅ := by
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro e he
+      obtain ⟨he,hv'⟩ := Finset.mem_filter.mp he
+      exact hv (hv' ▸ (hs e he).2)
+    have out : outgoing v A = ∅ := by
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro e he
+      obtain ⟨he,hv'⟩ := Finset.mem_filter.mp he
+      exact hv (hv' ▸ (hs e he).1)
+    simp [pot,tails,before h v _ (hx _),after h v _ (hx _),nil,out,hv,show ∀ z, sorted p z ∅ = [] from by simp [sorted]]
+  have ss := Finset.sum_le_sum (s := Finset.univ) (fun v _ => aux v)
+  simp only [Finset.sum_add_distrib,← Finset.mul_sum,← Finset.sum_filter,Finset.filter_mem_eq_inter,
+    Finset.univ_inter,Finset.sum_const,smul_eq_mul] at ss
+  have count : ∑ v, (incoming v A).card = A.card := by
+    simpa [incoming] using Finset.sum_card_fiberwise_eq_card_filter A Finset.univ Prod.snd
+  rw [count] at ss
+  let f (k : ℕ) := pot p A (x k)
+  have left : f 0 = 0 := by
+    have em : active p (x 0) A = ∅ := by
+      ext e
+      simp [live_iff (hx 0)]
+    simp [f,pot,em,tails,sorted,wt,gap]
+  have cancel : ∑ v : Fin n, f v.val ≤ ∑ v : Fin n, f (v.val+1) := by
+    rw [Fin.sum_univ_eq_sum_range f,Fin.sum_univ_eq_sum_range (fun i => f (i+1))]
+    have q := Finset.sum_range_succ' f n
+    rw [Finset.sum_range_succ,left] at q
+    omega
+  unfold f at cancel
+  omega
+theorem verticalOn (h : Layer p A) {S : Finset (Fin n)} (hs : Supports A S) (hy : Function.Injective fun i => (p i).2)
+    (ext : (∀ i ∈ S, (p i).2 ≤ (p v).2) ∨ (∀ i ∈ S, (p v).2 ≤ (p i).2))
+    (mon : (∀ e ∈ A, (p e.1).2 < (p e.2).2) ∨ (∀ e ∈ A, (p e.2).2 < (p e.1).2)) :
+    2 ≤ charge p A v := by
+  have air : exposed p A v := by
+    rcases ext with ext | ext
+    · right
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro e he
+      obtain ⟨he,ha,hb,hc⟩ := Finset.mem_filter.mp he
+      exact (above_height (h.mono ha) (h.mono hb)
+        (lt_of_le_of_ne (ext _ (hs e he).1) (hy.ne ha.ne))
+        (lt_of_le_of_ne (ext _ (hs e he).2) (hy.ne hb.ne'))).not_ge hc.le
+    · left
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro e he
+      obtain ⟨he,ha,hb,hc⟩ := Finset.mem_filter.mp he
+      exact (below_height (h.mono ha) (h.mono hb)
+        (lt_of_le_of_ne (ext _ (hs e he).1) (hy.ne ha.ne'))
+        (lt_of_le_of_ne (ext _ (hs e he).2) (hy.ne hb.ne))).not_ge hc.le
+  apply (vis air).2
+  by_contra! hh
+  obtain ⟨e,he⟩ := hh.1
+  obtain ⟨f,hf⟩ := hh.2
+  obtain ⟨he,he'⟩ := Finset.mem_filter.mp he
+  obtain ⟨hf,hf'⟩ := Finset.mem_filter.mp hf
+  rcases mon with mon|mon <;> have x := mon e he <;> have y := mon f hf <;>
+    rw [he'] at x <;> rw [hf'] at y <;> rcases ext with g|g <;>
+    first | exact x.not_ge (g _ (hs e he).1) | exact y.not_ge (g _ (hs f hf).2)
+
+theorem visibleOn (h : Layer p A) {U : Finset (Fin n)} (hs : Supports A U) (a b : Fin n)
+    (bounds : ∀ e ∈ A, a ≤ e.1 ∧ e.2 ≤ b) (wide : ∃ i ∈ U, a < i ∧ i < b) :
+    ∃ i ∈ U, a < i ∧ i < b ∧ exposed p A i := by
+  let S := U.filter fun i : Fin n => a < i ∧ i < b
+  obtain ⟨m,hm,hu,hv⟩ := wide
+  have sm : m ∈ S := Finset.mem_filter.mpr ⟨hm,hu,hv⟩
+  let f := height (p a) (p b)
+  let d (i : Fin n) := (p i).2 - f (p i).1
+  have da : d a = 0 := by simp [d,f,height_left]
+  have db : d b = 0 := by simp [d,f,height_right (h.mono (show a < b by omega))]
+  have alt (i : Fin n) (ii : i ∈ U) (ha : a ≤ i) (hb : i ≤ b) : d i = 0 ∨ i ∈ S := by
+    rcases ha.eq_or_lt with rfl|ha
+    · exact .inl da
+    rcases hb.eq_or_lt with rfl|hb
+    · exact .inl db
+    exact .inr (Finset.mem_filter.mpr ⟨ii,ha,hb⟩)
+  rcases le_total 0 (d m) with pos|neg
+  · obtain ⟨i,hi,top⟩ := Finset.exists_max_image S d ⟨m,sm⟩
+    obtain ⟨ai,ib⟩ := (Finset.mem_filter.mp hi).2
+    refine ⟨i,(Finset.mem_filter.mp hi).1,ai,ib,Or.inr (Finset.eq_empty_iff_forall_notMem.mpr ?_)⟩
+    intro e he
+    obtain ⟨he,l,r,ab⟩ := Finset.mem_filter.mp he
+    have upper (j : Fin n) (jj : j ∈ U) (ha : a ≤ j) (hb : j ≤ b) : d j ≤ d i :=
+      (alt j jj ha hb).elim (fun eq => eq.trans_le (pos.trans (top m sm))) (top j)
+    obtain ⟨u,w⟩ := bounds e he
+    have hi' := (deviation _ _ _ f (height_affine _ _) (h.mono l) (h.mono r)).2
+    have lt := lt_of_lt_of_le (sub_lt_sub_right ab (f (p i).1)) hi'
+    exact lt.not_ge (max_le (upper _ (hs e he).1 u (l.trans ib).le) (upper _ (hs e he).2 (ai.trans r).le w))
+  · obtain ⟨i,hi,bot⟩ := Finset.exists_min_image S d ⟨m,sm⟩
+    obtain ⟨ai,ib⟩ := (Finset.mem_filter.mp hi).2
+    refine ⟨i,(Finset.mem_filter.mp hi).1,ai,ib,Or.inl (Finset.eq_empty_iff_forall_notMem.mpr ?_)⟩
+    intro e he
+    obtain ⟨he,l,r,ab⟩ := Finset.mem_filter.mp he
+    have lower (j : Fin n) (jj : j ∈ U) (ha : a ≤ j) (hb : j ≤ b) : d i ≤ d j :=
+      (alt j jj ha hb).elim (fun eq => (bot m sm).trans (neg.trans_eq eq.symm)) (bot j)
+    obtain ⟨u,w⟩ := bounds e he
+    have lo' := (deviation _ _ _ f (height_affine _ _) (h.mono l) (h.mono r)).1
+    have lt := lt_of_le_of_lt lo' (sub_lt_sub_right ab (f (p i).1))
+    exact lt.not_ge (le_min (lower _ (hs e he).1 u (l.trans ib).le) (lower _ (hs e he).2 (ai.trans r).le w))
+
+
+variable {S : Finset (Fin n)}
+theorem restrictLayer (h : Layer p A) {B : Finset (E n)} (hs : B ⊆ A) : Layer p B :=
+  ⟨h.mono,fun _ he => h.dir _ (hs he), fun _ he => h.free _ (hs he),
+    fun _ he _ hf => h.plane _ (hs he) _ (hs hf),
+    fun _ _ _ ac bc ab => h.triangle _ _ _ (hs ac) (hs bc) (hs ab)⟩
+
+theorem ends (hn : 3 ≤ S.card) :
+    ∃ a ∈ S, ∃ b ∈ S, (∀ i ∈ S, a ≤ i ∧ i ≤ b) ∧ ∃ i ∈ S, a < i ∧ i < b := by
+  have pos := Finset.card_pos.mp (show 0 < S.card by omega)
+  obtain ⟨a,ha,la⟩ := Finset.exists_min_image S id pos
+  obtain ⟨b,hb,lb⟩ := Finset.exists_max_image S id pos
+  refine ⟨a,ha,b,hb,fun i hi => ⟨la i hi,lb i hi⟩,?_⟩
+  by_contra! h
+  have sb : S ⊆ {a,b} := by
+    intro i hi
+    have d : a ≤ i := la i hi
+    have f : i ≤ b := lb i hi
+    have := h i hi
+    simp; omega
+  have hcard := Finset.card_le_card sb
+  have := Finset.card_le_two (a:=a) (b:=b)
+  omega
+
+theorem onSet (h : Layer p A) (hs : Supports A S) (hn : 3 ≤ S.card) :
+    A.card + 4 ≤ 2*S.card := by
+  obtain ⟨a,ha,b,hb,bds,wide⟩ := ends hn
+  obtain ⟨i,hi,ai,ib,ex⟩ := visibleOn h hs a b
+    (fun e he => ⟨(bds _ (hs e he).1).1,(bds _ (hs e he).2).2⟩) wide
+  have hh := Finset.sum_le_sum_of_subset_of_nonneg
+    (show ({a,i,b} : Finset (Fin n)) ⊆ S by simp [Finset.subset_iff,ha,hi,hb]) (f := charge p A) (by intros;omega)
+  simp [ai.ne,ib.ne,(ai.trans ib).ne] at hh
+  have := first_charge (fun e he => (bds _ (hs e he).1).1) h
+  have := (last_charge (fun e he => (bds _ (hs e he).2).2) h).1
+  have := budget h hs
+  have := (vis ex).1
+  omega
+
+def incident (A : Finset (E n)) (v : Fin n) :=
+  A.filter fun e => e.1 = v ∨ e.2 = v
+
+theorem drop (h : Layer p A) (hs : Supports A S) (hn : 4 ≤ S.card) (hv : v ∈ S) :
+    A.card + 6 ≤ 2*S.card + (incident A v).card := by
+  let B := A.filter fun e => ¬ (e.1 = v ∨ e.2 = v)
+  have hc : (incident A v).card + B.card = A.card :=
+    Finset.card_filter_add_card_filter_not (s:=A) _
+  have sup : Supports B (S.erase v) := by
+    intro e he
+    obtain ⟨he,hn⟩ := Finset.mem_filter.mp he
+    exact ⟨Finset.mem_erase.mpr ⟨fun eq => hn (.inl eq),(hs e he).1⟩,
+      Finset.mem_erase.mpr ⟨fun eq => hn (.inr eq),(hs e he).2⟩⟩
+  have eq := Finset.card_erase_of_mem hv
+  have := onSet (restrictLayer (B:=B) h (Finset.filter_subset _ _)) sup (by omega)
+  omega
+
+theorem many (h : Layer p A) (hs : Supports A S) (hn : 4 ≤ S.card)
+    (ht : 2*S.card ≤ A.card + 4) (hv : v ∈ S) :
+    ∃ a ∈ incident A v, ∃ b ∈ incident A v, a ≠ b := by
+  have := drop h hs hn hv
+  exact Finset.one_lt_card.mp (by omega)
+
+theorem internal (h : Layer p A) (hs : Supports A S)
+    (hy : Function.Injective fun i => (p i).2)
+    (mon : (∀ e ∈ A, (p e.1).2 < (p e.2).2) ∨ (∀ e ∈ A, (p e.2).2 < (p e.1).2))
+    {l r b t : Fin n} (hl : l ∈ S) (hr : r ∈ S) (hb : b ∈ S) (ht : t ∈ S)
+    (bd : ∀ i ∈ S, l ≤ i ∧ i ≤ r)
+    (lo : ∀ i ∈ S, (p b).2 ≤ (p i).2) (hi : ∀ i ∈ S, (p i).2 ≤ (p t).2)
+    (inside : l < b ∧ b < r ∧ l < t ∧ t < r) :
+    10 ≤ ∑ v ∈ S, charge p A v := by
+  obtain ⟨lb,br,lt,tr⟩ := inside
+  have bt : b ≠ t := by
+    intro eq
+    exact lb.ne (hy (le_antisymm ((hi _ hl).trans_eq (by rw [eq])) (lo _ hl)))
+  have hh := Finset.sum_le_sum_of_subset_of_nonneg
+    (show ({l,b,t,r} : Finset (Fin n)) ⊆ S by simp [Finset.subset_iff,hl,hb,ht,hr])
+    (f := charge p A) (by intros;omega)
+  simp [lb.ne,br.ne,lt.ne,tr.ne,bt,(lb.trans br).ne] at hh
+  have := first_charge (fun e he => (bd _ (hs e he).1).1) h
+  have := (last_charge (fun e he => (bd _ (hs e he).2).2) h).1
+  have := verticalOn h hs hy (Or.inr lo) mon
+  have := verticalOn h hs hy (Or.inl hi) mon
+  omega
+end
+end SlopeSweep
+
+namespace SlopeSweep
+open OMA.S_mo_382334 EightPlane
+noncomputable section
+variable {n : ℕ} {p : Fin n → Point} {A B : Finset (E n)} {S : Finset (Fin n)}
+
+def rich (A : Finset (E n)) (S : Finset (Fin n)) :=
+  ∀ i ∈ S, ∃ e ∈ incident A i, e.1 ∈ S ∧ e.2 ∈ S
+
+theorem internal_of_rich (ha : Layer p A) (hb : Layer p B)
+    (up : ∀ e ∈ A, (p e.1).2 < (p e.2).2) (dn : ∀ e ∈ B, (p e.2).2 < (p e.1).2)
+    (ra : rich A S) (rb : rich B S)
+    {l r b t : Fin n} (hl : l ∈ S) (hr : r ∈ S)
+    (bd : ∀ i ∈ S, l ≤ i ∧ i ≤ r)
+    (lo : ∀ i ∈ S, (p b).2 ≤ (p i).2) (hi : ∀ i ∈ S, (p i).2 ≤ (p t).2)
+    (ib : b ∈ S) (it : t ∈ S) : l < b ∧ b < r ∧ l < t ∧ t < r := by
+  obtain ⟨e,he,ei,ej⟩ := ra l hl
+  obtain ⟨f,hf,fi,fj⟩ := ra r hr
+  obtain ⟨g,hg,gi,gj⟩ := rb l hl
+  obtain ⟨j,hj,ji,jj⟩ := rb r hr
+  obtain ⟨he,u⟩ := Finset.mem_filter.mp he
+  obtain ⟨hf,v⟩ := Finset.mem_filter.mp hf
+  obtain ⟨hg,x⟩ := Finset.mem_filter.mp hg
+  obtain ⟨hj,y⟩ := Finset.mem_filter.mp hj
+  have e₁ := up e he
+  have f₁ := up f hf
+  have g₁ := dn g hg
+  have j₁ := dn j hj
+  have el : e.1 = l := by have := ha.dir _ he;have := bd _ ei;omega
+  have fr : f.2 = r := by have := ha.dir _ hf;have := bd _ fj;omega
+  have gl : g.1 = l := by have := hb.dir _ hg;have := bd _ gi;omega
+  have jr : j.2 = r := by have := hb.dir _ hj;have := bd _ jj;omega
+  rw [el] at e₁
+  rw [fr] at f₁
+  rw [gl] at g₁
+  rw [jr] at j₁
+  have tl : t ≠ l := fun eq => e₁.not_ge ((hi _ ej).trans_eq (by rw [eq]))
+  have br : b ≠ r := fun eq => f₁.not_ge (eq ▸ lo _ fi)
+  have bl : b ≠ l := fun eq => g₁.not_ge (eq ▸ lo _ gj)
+  have tr : t ≠ r := fun eq => j₁.not_ge ((hi _ ji).trans_eq (by rw [eq]))
+  have := bd b ib
+  have := bd t it
+  omega
+
+theorem univSup (A : Finset (E n)) : Supports A Finset.univ :=
+  fun _ _ => ⟨Finset.mem_univ _,Finset.mem_univ _⟩
+
+theorem eraseRich (ha : Layer p A) (hn : 5 ≤ n) (ht : 2*n ≤ A.card+4) (v : Fin n) :
+    rich A (Finset.univ.erase v) := by
+  intro i hi
+  have ne := (Finset.mem_erase.mp hi).1
+  obtain ⟨a,ma,b,mb,diff⟩ := many ha (univSup A) (by simp;omega) (by simpa using ht) (Finset.mem_univ i)
+  by_contra! h
+  have bad (e : E n) (he : e ∈ incident A i) : e.1 = v ∨ e.2 = v := by
+    by_cases q : e.1 = v
+    · exact .inl q
+    exact .inr (by simpa using h e he (by simp [q]))
+  have ax := bad a ma
+  have bx := bad b mb
+  obtain ⟨m₁,m₂⟩ := Finset.mem_filter.mp ma
+  obtain ⟨m₃,m₄⟩ := Finset.mem_filter.mp mb
+  have := ha.dir a m₁
+  have := ha.dir b m₃
+  apply diff
+  exact Prod.ext (by omega) (by omega)
+
+theorem no_isolate (ha : Layer p A) (hb : Layer p B)
+    (hy : Function.Injective fun i => (p i).2)
+    (up : ∀ e ∈ A, (p e.1).2 < (p e.2).2) (dn : ∀ e ∈ B, (p e.2).2 < (p e.1).2)
+    (hn : 5 ≤ n) (full : 4*n ≤ A.card+B.card+10) :
+    rich A Finset.univ ∧ rich B Finset.univ := by
+  have ca := base ha (by omega)
+  have cb := base hb (by omega)
+  have both (v : Fin n) (s : Finset (Fin n)) (eq : s = Finset.univ.erase v)
+      (isolate : Supports A s ∨ Supports B s) : False := by
+    have cs : s.card = n-1 := by rw [eq,Finset.card_erase_of_mem (Finset.mem_univ _),Finset.card_univ,Fintype.card_fin]
+    have big : 4 ≤ s.card := by omega
+    obtain ⟨l,hl,r,hr,bd,_⟩ := ends (S:=s) (by omega)
+    have pos := Finset.card_pos.mp (show 0 < s.card by omega)
+    obtain ⟨b,ib,lo⟩ := Finset.exists_min_image s (fun i => (p i).2) pos
+    obtain ⟨t,it,hi⟩ := Finset.exists_max_image s (fun i => (p i).2) pos
+    have rich_of {D : Finset (E n)} (hd : Layer p D) (hs : Supports D s)
+        (eq : 2*s.card ≤ D.card + 4) : rich D s := by
+      intro i ii
+      obtain ⟨e,he,_⟩ := many hd hs big eq ii
+      exact ⟨e,he,hs e (Finset.mem_filter.mp he).1⟩
+    rcases isolate with sa|sb
+    · have := onSet ha sa (by omega)
+      have ra := rich_of ha sa (by omega)
+      have rb : rich B s := eq.symm ▸ eraseRich hb hn (by omega) v
+      have inside := internal_of_rich ha hb up dn ra rb hl hr bd lo hi ib it
+      have := internal ha sa hy (Or.inl up) hl hr ib it bd lo hi inside
+      have := budget ha sa
+      omega
+    · have := onSet hb sb (by omega)
+      have rb := rich_of hb sb (by omega)
+      have ra : rich A s := eq.symm ▸ eraseRich ha hn (by omega) v
+      have inside := internal_of_rich ha hb up dn ra rb hl hr bd lo hi ib it
+      have := internal hb sb hy (Or.inr dn) hl hr ib it bd lo hi inside
+      have := budget hb sb
+      omega
+  have get {D : Finset (E n)} (q : ∀ i : Fin n, ¬ Supports D (Finset.univ.erase i)) :
+      rich D Finset.univ := by
+    intro i _
+    by_contra! h
+    apply q i
+    intro e he
+    have ne : ¬ (e.1 = i ∨ e.2 = i) := fun d =>
+      h e (Finset.mem_filter.mpr ⟨he,d⟩) (Finset.mem_univ _) (Finset.mem_univ _)
+    simpa only [Finset.mem_erase,Finset.mem_univ,and_true] using not_or.mp ne
+  exact ⟨get (fun i h => both i _ rfl (.inl h)),get (fun i h => both i _ rfl (.inr h))⟩
+end
+end SlopeSweep
+
+namespace SlopeSweep
+open OMA.S_mo_382334 EightPlane
+noncomputable section
+variable {n : ℕ} {p : Fin n → Point} {A B : Finset (E n)} {l r b t i : Fin n}
+
+theorem side (ha : Layer p A) (hb : Layer p B)
+    (hy : Function.Injective fun i => (p i).2)
+    (up : ∀ e ∈ A, (p e.1).2 < (p e.2).2) (dn : ∀ e ∈ B, (p e.2).2 < (p e.1).2)
+    (el : l.val = 0) (er : r.val+1 = n) (pos : i.val = 1 ∨ i.val+2 = n) (_hn : 5 ≤ n) :
+    exposed p A i ∨ exposed p B i := by
+  rcases pos with a|a
+  · rcases lt_or_gt_of_ne (hy.ne (show i ≠ l by omega)) with lt|lt
+    · left;left
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro e he
+      obtain ⟨he,u,v,bad⟩ := Finset.mem_filter.mp he
+      have q : e.1 = l := by omega
+      have h : (p i).2 < (p e.1).2 := by rw [q];exact lt
+      exact (below_height (ha.mono u) (ha.mono v) h (h.trans (up e he))).not_ge bad.le
+    · right;right
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro e he
+      obtain ⟨he,u,v,bad⟩ := Finset.mem_filter.mp he
+      have q : e.1 = l := by omega
+      have h : (p e.1).2 < (p i).2 := by rw [q];exact lt
+      exact (above_height (hb.mono u) (hb.mono v) h ((dn e he).trans h)).not_ge bad.le
+  · rcases lt_or_gt_of_ne (hy.ne (show i ≠ r by omega)) with lt|lt
+    · right;left
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro e he
+      obtain ⟨he,u,v,bad⟩ := Finset.mem_filter.mp he
+      have q : e.2 = r := by omega
+      have h : (p i).2 < (p e.2).2 := by rw [q];exact lt
+      exact (below_height (hb.mono u) (hb.mono v) (h.trans (dn e he)) h).not_ge bad.le
+    · left;right
+      apply Finset.eq_empty_iff_forall_notMem.mpr
+      intro e he
+      obtain ⟨he,u,v,bad⟩ := Finset.mem_filter.mp he
+      have q : e.2 = r := by omega
+      have h : (p e.2).2 < (p i).2 := by rw [q];exact lt
+      exact (above_height (ha.mono u) (ha.mono v) ((up e he).trans h) h).not_ge bad.le
+
+theorem cost (h : Layer p A) (hy : Function.Injective fun i => (p i).2)
+    (mon : (∀ e ∈ A, (p e.1).2 < (p e.2).2) ∨ (∀ e ∈ A, (p e.2).2 < (p e.1).2))
+    (el : l.val = 0) (er : r.val+1 = n)
+    (lo : ∀ i, (p b).2 ≤ (p i).2) (hi : ∀ i, (p i).2 ≤ (p t).2)
+    (inside : l < b ∧ b < r ∧ l < t ∧ t < r) :
+    A.card + 5 ≤ 2*n ∧ (∀ i, l < i → i < r → exposed p A i → 2*n ≤ A.card + 5 → i = b ∨ i = t) := by
+  obtain ⟨lb,br,lt,tr⟩ := inside
+  have bt : b ≠ t := by
+    intro eq
+    exact lb.ne (hy (le_antisymm ((hi _).trans_eq (by rw [eq])) (lo _)))
+  have hh := total h
+  have cl := first_charge (v:=l) (fun e _ => by omega) h
+  have cr := (last_charge (v:=r) (fun e _ => by omega) h).1
+  have cb := vertical h hy (Or.inr lo) mon
+  have ct := vertical h hy (Or.inl hi) mon
+  have small := two_vertical h hy lo hi mon bt (by omega)
+  refine ⟨small,?_⟩
+  intro i li ir ex eq
+  by_contra! hne
+  have cc := Finset.sum_le_sum_of_subset_of_nonneg
+    (Finset.subset_univ ({i,l,b,t,r} : Finset (Fin n))) (f := charge p A) (by intros;omega)
+  simp [lb.ne,br.ne,lt.ne,tr.ne,bt,(lb.trans br).ne,hne.1,hne.2,li.ne.symm,ir.ne] at cc
+  have := (vis ex).1
+  omega
+
+theorem double_drop (h : Layer p A) (hn : 5 ≤ n) (ne : b ≠ t)
+    (hb : (incident A b).card ≤ 1) (ht : (incident A t).card ≤ 1) :
+    A.card + 6 ≤ 2*n := by
+  let S := Finset.univ.erase b
+  let C := A.filter fun e => ¬ (e.1 = b ∨ e.2 = b)
+  have hc : (incident A b).card + C.card = A.card :=
+    Finset.card_filter_add_card_filter_not (s:=A) _
+  have sup : Supports C S := by
+    intro e he
+    obtain ⟨_,q⟩ := Finset.mem_filter.mp he
+    exact ⟨Finset.mem_erase.mpr ⟨fun eq => q (.inl eq),Finset.mem_univ _⟩,
+      Finset.mem_erase.mpr ⟨fun eq => q (.inr eq),Finset.mem_univ _⟩⟩
+  have cs : S.card = n-1 := by simp [S]
+  have sub : incident C t ⊆ incident A t := fun e he =>
+    Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp (Finset.mem_filter.mp he).1).1,
+      (Finset.mem_filter.mp he).2⟩
+  have := Finset.card_le_card sub
+  have := drop (restrictLayer (B:=C) h (Finset.filter_subset _ _)) sup (by omega)
+    (show t ∈ S by simp [S,ne.symm])
+  omega
+
+theorem thin (ha : Layer p A) (hb : Layer p B)
+    (up : ∀ e ∈ A, (p e.1).2 < (p e.2).2) (dn : ∀ e ∈ B, (p e.2).2 < (p e.1).2)
+    (lo : ∀ i, (p b).2 ≤ (p i).2) (hi : ∀ i, (p i).2 ≤ (p t).2)
+    (pos : (b.val = 1 ∧ t.val+2 = n) ∨ (t.val = 1 ∧ b.val+2 = n))
+    (hn : 5 ≤ n) : A.card + 6 ≤ 2*n ∨ B.card + 6 ≤ 2*n := by
+  have one {D : Finset (E n)} (h : Layer p D) (v : Fin n)
+      (ho : (v.val = 1 ∧ ∀ e ∈ incident D v, e.2 = v) ∨
+            (v.val+2 = n ∧ ∀ e ∈ incident D v, e.1 = v)) :
+      (incident D v).card ≤ 1 := by
+    by_contra! big
+    obtain ⟨e,he,f,hf,ne⟩ := Finset.one_lt_card.mp big
+    have := h.dir _ (Finset.mem_filter.mp he).1
+    have := h.dir _ (Finset.mem_filter.mp hf).1
+    rcases ho with ⟨_,w⟩|⟨_,w⟩ <;> have := w e he <;> have := w f hf <;>
+      exact ne (Prod.ext (by omega) (by omega))
+  rcases pos with ⟨x,y⟩|⟨x,y⟩
+  · right
+    apply double_drop hb hn (show b ≠ t by omega)
+    · apply one hb;left;refine ⟨x,?_⟩
+      intro e he
+      obtain ⟨he,q⟩ := Finset.mem_filter.mp he
+      exact q.resolve_left fun eq => (dn _ he).not_ge (by rw [eq];exact lo _)
+    · apply one hb;right;refine ⟨y,?_⟩
+      intro e he
+      obtain ⟨he,q⟩ := Finset.mem_filter.mp he
+      exact q.resolve_right fun eq => (dn _ he).not_ge (by rw [eq];exact hi _)
+  · left
+    apply double_drop ha hn (show b ≠ t by omega)
+    · apply one ha;right;refine ⟨y,?_⟩
+      intro e he
+      obtain ⟨he,q⟩ := Finset.mem_filter.mp he
+      exact q.resolve_right fun eq => (up _ he).not_ge (by rw [eq];exact lo _)
+    · apply one ha;left;refine ⟨x,?_⟩
+      intro e he
+      obtain ⟨he,q⟩ := Finset.mem_filter.mp he
+      exact q.resolve_left fun eq => (up _ he).not_ge (by rw [eq];exact hi _)
+
+theorem sharp_layers (ha : Layer p A) (hb : Layer p B)
+    (up : ∀ e ∈ A, (p e.1).2 < (p e.2).2) (dn : ∀ e ∈ B, (p e.2).2 < (p e.1).2)
+    (hy : Function.Injective fun i => (p i).2) (hn : 5 ≤ n) :
+    A.card + B.card + 11 ≤ 4*n := by
+  by_contra! h
+  obtain ⟨ra,rb⟩ := no_isolate ha hb hy up dn hn (by omega)
+  let a : Fin n := ⟨0,by omega⟩
+  let z : Fin n := ⟨n-1,by omega⟩
+  have ea : a.val = 0 := rfl
+  have ez : z.val+1 = n := by change n-1+1 = n; omega
+  have bd : ∀ j ∈ (Finset.univ : Finset (Fin n)), a ≤ j ∧ j ≤ z := by intros;omega
+  have : NeZero n := ⟨by omega⟩
+  obtain ⟨u,iu,lo⟩ := Finset.exists_min_image Finset.univ (fun j => (p j).2) Finset.univ_nonempty
+  obtain ⟨w,iw,hi⟩ := Finset.exists_max_image Finset.univ (fun j => (p j).2) Finset.univ_nonempty
+  have inner := internal_of_rich ha hb up dn ra rb (Finset.mem_univ _) (Finset.mem_univ _) bd lo hi iu iw
+  have bot (j : Fin n) : (p u).2 ≤ (p j).2 := lo j (Finset.mem_univ _)
+  have top (j : Fin n) : (p j).2 ≤ (p w).2 := hi j (Finset.mem_univ _)
+  obtain ⟨ca,xa⟩ := cost ha hy (Or.inl up) ea ez bot top inner
+  obtain ⟨cb,xb⟩ := cost hb hy (Or.inr dn) ea ez bot top inner
+  have atSide (j : Fin n) (pos : j.val = 1 ∨ j.val+2 = n) : j = u ∨ j = w := by
+    rcases side ha hb hy up dn ea ez pos hn with ex|ex
+    · exact xa j (by omega) (by omega) ex (by omega)
+    · exact xb j (by omega) (by omega) ex (by omega)
+  have q₁ := atSide ⟨1,by omega⟩ (Or.inl rfl)
+  have q₂ := atSide ⟨n-2,by omega⟩ (Or.inr (show n-2+2 = n by omega))
+  have p₁ : u.val = 1 ∨ w.val = 1 := q₁.imp (fun e => congrArg Fin.val e.symm) (fun e => congrArg Fin.val e.symm)
+  have p₂ : u.val = n-2 ∨ w.val = n-2 := q₂.imp (fun e => congrArg Fin.val e.symm) (fun e => congrArg Fin.val e.symm)
+  have := thin ha hb up dn bot top (by omega) hn
+  omega
+
+theorem sharp {G : SimpleGraph (Fin n)} (hn : 5 ≤ n) (hp : admissible G p) :
+    G.edgeSet.ncard + 11 ≤ 4*n := by
+  have : NeZero n := ⟨by omega⟩
+  obtain ⟨z,hz,hx,hy⟩ := generic_coordinates G p hp
+  obtain ⟨e,he⟩ := rank_coordinates (fun i => (z i).1) hx
+  have a : admissible (G.comap e) (z ∘ e) := restrict_admissible hz e.toEmbedding
+  obtain ⟨A,B,hA,hB,u,d,eq⟩ := decompose a (fun i j h => (he i j).mp h) (hy.comp e.injective)
+  rw [comap_count] at eq
+  rw [← eq]
+  exact sharp_layers hA hB u d (hy.comp e.injective) hn
+end
+end SlopeSweep
+
+/-! Strict positive and negative slopes, as in the catalog statement. The
+nine-vertex base and four twin neighbours are due to @elviskam518. The
+endpoint test for the segment of twins was recorded by @sunidhiashtekar.
+The numerical bounds are due to @elviskam518. This file proves attainment
+at every size and proves the matching upper bounds through size four. -/
+
+namespace SlopeWitness
+open OMA.S_mo_382334
+noncomputable section
+
+private abbrev det {R : Type} [Ring R] (a b c : R×R) :=
+  (b.1-a.1)*(c.2-a.2)-(b.2-a.2)*(c.1-a.1)
+
+private abbrev oneSide {R : Type} [LinearOrder R] [Zero R] (x y : R) :=
+  (0≤x ∧ 0≤y ∧ (0<x ∨ 0<y)) ∨ (x≤0 ∧ y≤0 ∧ (x<0 ∨ y<0))
+
+private theorem det_mix (a b c d : Point) {s t : ℝ} (h : s+t=1) :
+    det a b (s • c + t • d)=s*det a b c+t*det a b d := by
+  dsimp [det,Prod.smul_fst,Prod.smul_snd]
+  linear_combination ((b.2-a.2)*a.1-(b.1-a.1)*a.2)*(-h)
+
+private theorem det_zero_on {a b x : Point} (hx : x∈openSegment ℝ a b) :
+    det a b x=0 := by
+  obtain ⟨s,t,_,_,hs,rfl⟩ := hx
+  rw [det_mix _ _ _ _ hs]
+  simp [det, mul_comm]
+
+private theorem avoid {a b c d : Point} (h : oneSide (det a b c) (det a b d)) :
+    Disjoint (openSegment ℝ a b) (openSegment ℝ c d) := by
+  apply Set.disjoint_left.mpr
+  intro x hx ex
+  obtain ⟨s,t,hs,ht,st,rfl⟩ := ex
+  have z := det_zero_on hx
+  rw [det_mix _ _ _ _ st] at z
+  rcases h with ⟨hc,hd,pc|pd⟩|⟨hc,hd,pc|pd⟩
+  · linarith [mul_pos hs pc, mul_nonneg ht.le hd]
+  · linarith [mul_nonneg hs.le hc,mul_pos ht pd]
+  · linarith [mul_neg_of_pos_of_neg hs pc,mul_nonpos_of_nonneg_of_nonpos ht.le hd]
+  · linarith [mul_nonpos_of_nonneg_of_nonpos hs.le hc,mul_neg_of_pos_of_neg ht pd]
+
+private def integral (a : ℤ × ℤ) : Point := (a.1,a.2)
+private abbrev sl {R : Type} [Ring R] (a b : R×R) := (b.1-a.1)*(b.2-a.2)
+
+private theorem det_cast (p q r : ℤ×ℤ) :
+    det (integral p) (integral q) (integral r)=(det p q r : ℤ) := by
+  push_cast; rfl
+
+private theorem sl_cast (p q : ℤ×ℤ) :
+    slopeProduct (integral p) (integral q)=(sl p q : ℤ) := by
+  push_cast; rfl
+
+private theorem side_cast {p q r s : ℤ×ℤ} (h : oneSide (det p q r) (det p q s)) :
+    Disjoint (openSegment ℝ (integral p) (integral q)) (openSegment ℝ (integral r) (integral s)) := by
+  apply avoid
+  rw [det_cast,det_cast]
+  dsimp [oneSide] at h ⊢
+  exact_mod_cast h
+
+private abbrev Cert {n : ℕ} (a : Fin n → ℤ × ℤ) (edge : Fin n → Fin n → Prop) :=
+  (∀ i j, i ≠ j → (a i).1 ≠ (a j).1) ∧
+  (∀ i j, edge i j → sl (a i) (a j)≠0) ∧
+  (∀ i j k, edge i j → k≠i → k≠j → det (a i) (a j) (a k)≠0) ∧
+  (∀ i j k l, edge i j → edge k l → (i≠k ∨ j≠l) → (i≠l ∨ j≠k) →
+    0<sl (a i) (a j)*sl (a k) (a l) →
+    oneSide (det (a i) (a j) (a k)) (det (a i) (a j) (a l)) ∨
+    oneSide (det (a k) (a l) (a i)) (det (a k) (a l) (a j))) ∧
+  ∀ i j k, edge i j → edge j k → edge k i →
+    ¬(0<sl (a i) (a j)*sl (a j) (a k) ∧ 0<sl (a i) (a j)*sl (a k) (a i))
+
+private theorem sound {n : ℕ} (G : SimpleGraph (Fin n)) (a : Fin n → ℤ × ℤ)
+    (h : Cert a G.Adj) : admissible G (integral ∘ a) := by
+  obtain ⟨inj,strict,clear,separate,tri⟩ := h
+  refine ⟨?_,?_,?_,?_,?_⟩
+  · intro i j e
+    by_contra ne
+    apply inj i j ne
+    have eq := congrArg Prod.fst e
+    simp only [Function.comp_apply, integral] at eq
+    exact_mod_cast eq
+  · intro i j ij
+    simp only [Function.comp_apply,sl_cast]
+    exact_mod_cast strict i j ij
+  · intro i j k ij ki kj inside
+    have z := det_zero_on inside
+    simp only [Function.comp_apply,det_cast] at z
+    exact clear i j k ij ki kj (by exact_mod_cast z)
+  · intro i j k l ij kl ne nr sign
+    simp only [sameSlopeSign,Function.comp_apply,sl_cast] at sign
+    rcases separate i j k l ij kl ne nr (by exact_mod_cast sign) with h|h
+    · exact side_cast h
+    · exact (side_cast h).symm
+  · intro i j k ij jk ki t
+    simp only [sameSlopeSign,Function.comp_apply,sl_cast] at t
+    exact tri i j k ij jk ki (by exact_mod_cast t)
+
+private def refPoints : Fin 11 → ℤ×ℤ := ![(0,20),(60,1000),(980,0),(1000,980),(40,440),(310,360),(440,570),(270,550),(460,480),(320,330),(321,331)]
+private def mask : Fin 10 → ℕ := ![334,317,731,695,110,986,437,364,739,300]
+private def label (i : ℕ) : Fin 10 := ⟨min i 9,by omega⟩
+private def rel (i j : ℕ) : Prop :=
+  label i≠label j ∧ (mask (min (label i) (label j))).testBit (max (label i) (label j)).val=true
+private def graph (n : ℕ) : SimpleGraph (Fin n) where
+  Adj i j := rel i.val j.val
+  symm := ⟨by
+    intro i j h
+    unfold rel at h ⊢
+    rw [min_comm, max_comm, ne_comm]
+    exact h⟩
+  loopless := ⟨by simp [rel]⟩
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 3000000 in
+set_option synthInstance.maxSize 16384 in
+private theorem ref_good : Cert refPoints (fun i j => rel i.val j.val) := by
+  dsimp only [Cert, rel, oneSide]
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> decide +kernel
+
+private theorem pullback {m n : ℕ} (e : Fin m ↪ Fin n) (G : SimpleGraph (Fin n))
+    (p : Fin n → Point) (ok : admissible G p) : admissible (G.comap e) (p ∘ e) := by
+  obtain ⟨inj,strict,clear,apart,tri⟩ := ok
+  refine ⟨inj.comp e.injective,?_,?_,?_,?_⟩
+  · intro i j h; exact strict _ _ h
+  · intro i j k h ki kj; exact clear _ _ _ h (e.injective.ne ki) (e.injective.ne kj)
+  · intro i j k l ij kl ne nr sign
+    exact apart _ _ _ _ ij kl (ne.imp e.injective.ne e.injective.ne)
+      (nr.imp e.injective.ne e.injective.ne) sign
+  · intro i j k ij jk ki; exact tri _ _ _ ij jk ki
+
+private instance decAdj (n : ℕ) : DecidableRel (graph n).Adj :=
+  fun i j => by change Decidable (rel i.val j.val); unfold rel; infer_instance
+
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 1500000 in
+private theorem small_count (n : ℕ) (hn : n≤11) :
+    (graph n).edgeSet.ncard=proposedMaximum n := by
+  rw [Set.ncard_eq_toFinset_card']
+  change (graph n).edgeFinset.card=_
+  interval_cases n <;> decide +kernel
+
+private theorem finite_witness (n : ℕ) (hn : n≤11) : proposedMaximum n∈edgeCounts n := by
+  let e : Fin n ↪ Fin 11 := Fin.castLEEmb hn
+  have href : admissible (graph 11) (integral ∘ refPoints) := sound _ _ ref_good
+  exact ⟨graph n,(integral ∘ refPoints) ∘ e,pullback e _ _ href,small_count n hn⟩
+
+private instance relDec (i j : ℕ) : Decidable (rel i j) := by
+  unfold rel
+  infer_instance
+
+private def entry (i j : ℕ) : ℕ := if rel i j then 1 else 0
+
+private theorem entry_symm (i j : ℕ) : entry i j = entry j i := by
+  have eq : rel i j ↔ rel j i := by unfold rel; rw [min_comm, max_comm, ne_comm]
+  simp only [entry, eq]
+
+private theorem count_eq (n : ℕ) :
+    2 * (graph n).edgeFinset.card =
+      ∑ i : Fin n, ∑ j : Fin n, entry i.val j.val := by
+  rw [SimpleGraph.two_mul_card_edgeFinset]
+  have h := Finset.natCast_card_filter (R := ℕ)
+    (fun ij : Fin n × Fin n => (graph n).Adj ij.1 ij.2) Finset.univ
+  rw [Nat.cast_id, Fintype.sum_prod_type] at h
+  exact h
+
+private theorem row_eq (n : ℕ) (hn : 9 ≤ n) :
+    (∑ i : Fin n, entry i.val 9) = 4 := by
+  induction n, hn using Nat.le_induction with
+  | base => decide +kernel
+  | succ n hn ih =>
+    have h : entry n 9 = 0 := by simp [entry, rel, label, min_eq_right hn]
+    rw [Fin.sum_univ_castSucc]
+    change (∑ i : Fin n, entry i.val 9) + entry n 9 = 4
+    rw [h,ih]
+
+private theorem edge_step (n : ℕ) (hn : 9 ≤ n) :
+    (graph (n+1)).edgeFinset.card = (graph n).edgeFinset.card + 4 := by
+  have e : ∀ i, entry i n = entry i 9 := by
+    intro i
+    have eq : label n = label 9 := by simp [label, min_eq_right hn]
+    simp [entry, rel, eq]
+  have h := count_eq (n+1)
+  rw [Fin.sum_univ_castSucc] at h
+  have r : (∑ j : Fin (n+1), entry (Fin.last n).val j.val) = 4 := by
+    simp_rw [Fin.val_last, entry_symm n, e]
+    exact row_eq _ (by omega)
+  rw [r] at h
+  conv_rhs at h =>
+    lhs
+    arg 2
+    ext i
+    rw [Fin.sum_univ_castSucc,Fin.val_castSucc,Fin.val_last,e]
+  simp only [Fin.val_castSucc, Finset.sum_add_distrib, row_eq n hn, ← count_eq] at h
+  omega
+
+theorem graph_count (n : ℕ) : (graph n).edgeSet.ncard = proposedMaximum n := by
+  by_cases hn : n ≤ 11
+  · exact small_count n hn
+  have large : 9 ≤ n := by omega
+  clear hn
+  induction n, large using Nat.le_induction with
+  | base => exact small_count 9 (by decide)
+  | succ n hn ih =>
+    rw [Set.ncard_eq_toFinset_card'] at ih ⊢
+    change (graph n).edgeFinset.card = _ at ih
+    change (graph (n+1)).edgeFinset.card = _
+    rw [edge_step n hn, ih]
+    unfold proposedMaximum
+    split <;> (try split) <;> omega
+
+theorem small_max (n : ℕ) (hn : n ≤ 4) :
+    IsGreatest (edgeCounts n) (proposedMaximum n) := by
+  classical
+  refine ⟨finite_witness n (by omega), ?_⟩
+  rintro m ⟨G, p, _, rfl⟩
+  rw [Set.ncard_eq_toFinset_card']
+  change G.edgeFinset.card ≤ _
+  have bound := G.card_edgeFinset_le_card_choose_two
+  rw [Fintype.card_fin] at bound
+  exact bound.trans (by interval_cases n <;> decide)
+
+/- A positive rescaling preserves all the signs used in the certificate. -/
+private def Scale (x y : ℝ) : Prop := ∃ r : ℝ, 0 < r ∧ x = r * y
+
+private theorem Scale.refl (x : ℝ) : Scale x x := ⟨1, one_pos, (one_mul _).symm⟩
+
+private theorem Scale.neg {x y : ℝ} (h : Scale x y) : Scale (-x) (-y) := by
+  obtain ⟨r, hr, rfl⟩ := h
+  exact ⟨r, hr, (mul_neg r y).symm⟩
+
+private theorem Scale.mul {x y z w : ℝ} (h : Scale x y) (k : Scale z w) :
+    Scale (x*z) (y*w) := by
+  obtain ⟨r, hr, rfl⟩ := h
+  obtain ⟨s, hs, rfl⟩ := k
+  exact ⟨r*s, mul_pos hr hs, by ring⟩
+
+private theorem Scale.pos {x y : ℝ} (h : Scale x y) : 0 < x ↔ 0 < y := by
+  obtain ⟨r, hr, rfl⟩ := h
+  exact mul_pos_iff_of_pos_left hr
+
+private theorem Scale.ne {x y : ℝ} (h : Scale x y) (hy : y ≠ 0) : x ≠ 0 := by
+  obtain ⟨r, hr, rfl⟩ := h
+  exact mul_ne_zero hr.ne' hy
+
+private theorem Scale.side {x y z w : ℝ} (h : Scale x y) (k : Scale z w)
+    (s : oneSide y w) : oneSide x z := by
+  obtain ⟨r, hr, rfl⟩ := h
+  obtain ⟨u, hu, rfl⟩ := k
+  rcases s with ⟨hy,hw,hyw⟩|⟨hy,hw,hyw⟩
+  · exact Or.inl ⟨mul_nonneg hr.le hy, mul_nonneg hu.le hw,
+      hyw.imp (mul_pos hr) (mul_pos hu)⟩
+  · exact Or.inr ⟨mul_nonpos_of_nonneg_of_nonpos hr.le hy,
+      mul_nonpos_of_nonneg_of_nonpos hu.le hw,
+      hyw.imp (mul_neg_of_pos_of_neg hr) (mul_neg_of_pos_of_neg hu)⟩
+
+private theorem scale_of_pos {x y : ℝ} (h : 0 < x*y) : Scale x y := by
+  have ny := right_ne_zero_of_mul h.ne'
+  exact ⟨x/y, (div_pos_iff.mpr (mul_pos_iff.mp h)), (div_mul_cancel₀ _ ny).symm⟩
+
+private theorem scale_mix {x y t : ℝ} (ht : 0 ≤ t) (hu : t < 1)
+    (h : 0 < x*y) (c : Prop) [Decidable c] :
+    Scale ((1-t)*x+t*y) (if c then x else y) := by
+  apply scale_of_pos
+  split
+  · have hx := left_ne_zero_of_mul h.ne'
+    nlinarith [mul_pos (sub_pos.mpr hu) (sq_pos_of_ne_zero hx), mul_nonneg ht h.le]
+  · nlinarith [mul_pos (sub_pos.mpr hu) h, mul_nonneg ht (sq_nonneg y)]
+
+/- Only the first nine vertices are fixed. Every later vertex lies at a
+strictly increasing parameter on the segment from reference point 9 to 10. -/
+private def param (i : ℕ) : ℝ := (i:ℝ) / ((i:ℝ)+1)
+private theorem param_nonneg (i : ℕ) : 0 ≤ param i := by unfold param; positivity
+private theorem param_lt (i : ℕ) : param i < 1 := by
+  unfold param
+  exact (div_lt_one (by positivity)).mpr (by linarith)
+
+private theorem param_mono : StrictMono param := by
+  intro i j h
+  have h' : (i : ℝ) < j := by exact_mod_cast h
+  unfold param
+  rw [div_lt_div_iff₀ (by positivity) (by positivity)]
+  nlinarith
+
+private def pick (m i : ℕ) : Fin 11 :=
+  if h : i < 9 then ⟨i, by omega⟩ else if i ≤ m then 9 else 10
+
+private def anchor (i : Fin 11) : Point := integral (refPoints i)
+private def twin (t : ℝ) : Point := (1-t) • anchor 9 + t • anchor 10
+
+private def place (i : ℕ) : Point :=
+  if h : i < 9 then anchor ⟨i, by omega⟩ else twin (param i)
+
+private theorem place_base (m i : ℕ) (h : i < 9) : place i = anchor (pick m i) := by
+  simp [place, pick, h]
+
+private theorem pick_base (m i : ℕ) (h : i < 9) : (pick m i).val < 9 := by
+  simp [pick, h]
+
+private theorem pick_tail (m i : ℕ) (h : 9 ≤ i) :
+    anchor (pick m i) = if i ≤ m then anchor 9 else anchor 10 := by
+  simp [pick, not_lt.mpr h, apply_ite anchor]
+
+private theorem place_tail (i : ℕ) (h : 9 ≤ i) : place i = twin (param i) := by
+  simp [place, not_lt.mpr h]
+
+private theorem fixed_coords (a : Fin 11) (ha : a.val < 9) :
+    0 < ((anchor 9).1-(anchor a).1)*((anchor 10).1-(anchor a).1) ∧
+    0 < ((anchor 9).2-(anchor a).2)*((anchor 10).2-(anchor a).2) := by
+  have check : ∀ i : Fin 11, i.val < 9 →
+      0 < ((refPoints 9).1-(refPoints i).1)*((refPoints 10).1-(refPoints i).1) ∧
+      0 < ((refPoints 9).2-(refPoints i).2)*((refPoints 10).2-(refPoints i).2) := by
+    decide +kernel
+  dsimp only [anchor, integral]
+  exact_mod_cast check a ha
+
+private theorem fixed_dets (a b : Fin 11) (ha : a.val < 9) (hb : b.val < 9) (ab : a ≠ b) :
+    0 < det (anchor a) (anchor b) (anchor 9)*det (anchor a) (anchor b) (anchor 10) := by
+  have check : ∀ i j : Fin 11, i.val < 9 → j.val < 9 → i ≠ j →
+      0 < det (refPoints i) (refPoints j) (refPoints 9)*
+        det (refPoints i) (refPoints j) (refPoints 10) := by
+    decide +kernel
+  unfold anchor
+  rw [det_cast,det_cast]
+  exact_mod_cast check a b ha hb ab
+
+private theorem coords_base (m a j : ℕ) (ha : a < 9) :
+    Scale ((place j).1-(place a).1)
+      ((anchor (pick m j)).1-(anchor (pick m a)).1) ∧
+    Scale ((place j).2-(place a).2)
+      ((anchor (pick m j)).2-(anchor (pick m a)).2) := by
+  rw [place_base m a ha]
+  by_cases hj : j < 9
+  · rw [place_base m j hj]
+    exact ⟨Scale.refl _, Scale.refl _⟩
+  rw [place_tail j (by omega), pick_tail m j (by omega)]
+  obtain ⟨hx, hy⟩ := fixed_coords _ (pick_base m a ha)
+  have ex := scale_mix (param_nonneg j) (param_lt j) hx (j ≤ m)
+  have ey := scale_mix (param_nonneg j) (param_lt j) hy (j ≤ m)
+  dsimp only [twin, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+  split <;> rename_i h <;> simp only [h, if_true, if_false] at ex ey
+  all_goals
+    constructor
+    · convert ex using 1
+      ring
+    · convert ey using 1
+      ring
+
+private theorem scale_slope (m i j : ℕ) (h : rel i j) :
+    Scale (slopeProduct (place i) (place j))
+      (slopeProduct (anchor (pick m i)) (anchor (pick m j))) := by
+  by_cases hi : i < 9
+  · obtain ⟨hx,hy⟩ := coords_base m i j hi
+    exact hx.mul hy
+  have hj : j < 9 := by
+    by_contra hj
+    exact h.1 (Fin.ext (by simp [label, min_eq_right (not_lt.mp hi), min_eq_right (not_lt.mp hj)]))
+  obtain ⟨hx,hy⟩ := coords_base m j i hj
+  simpa only [slopeProduct, neg_sub] using hx.neg.mul hy.neg
+
+private theorem det_swap12 (a b c : Point) : det b a c = - det a b c := by
+  dsimp [det]; ring
+
+private theorem det_swap23 (a b c : Point) : det a c b = - det a b c := by
+  dsimp [det]; ring
+
+private theorem det_twins (a : Point) (s t : ℝ) :
+    det a (twin s) (twin t) = (t-s) * det a (anchor 9) (anchor 10) := by
+  dsimp [det, twin, Prod.smul_fst, Prod.smul_snd]
+  ring
+
+private theorem det_fixed_pair (m i j k : ℕ) (hi : i < 9) (hj : j < 9) :
+    Scale (det (place i) (place j) (place k))
+      (det (anchor (pick m i)) (anchor (pick m j)) (anchor (pick m k))) := by
+  rw [place_base m i hi, place_base m j hj]
+  by_cases hk : k < 9
+  · rw [place_base m k hk]
+    exact Scale.refl _
+  by_cases h : pick m i = pick m j
+  · rw [h]; simp only [det,sub_self,zero_mul]; exact Scale.refl _
+  have ok := fixed_dets _ _ (pick_base m i hi) (pick_base m j hj) h
+  rw [place_tail k (by omega), pick_tail m k (by omega)]
+  unfold twin
+  rw [det_mix _ _ _ _ (sub_add_cancel 1 (param k))]
+  have e := scale_mix (param_nonneg k) (param_lt k) ok (k ≤ m)
+  split <;> rename_i hh <;> simpa only [hh, if_true, if_false] using e
+
+private theorem det_two_tails (m i j k : ℕ) (hj : 9 ≤ j) (hk : 9 ≤ k)
+    (inj : pick m j = pick m k → j = k) :
+    Scale (det (place i) (place j) (place k))
+      (det (place i) (anchor (pick m j)) (anchor (pick m k))) := by
+  rw [place_tail j hj, place_tail k hk, det_twins, pick_tail m j hj, pick_tail m k hk]
+  by_cases eq : j = k
+  · subst k
+    simp only [sub_self, zero_mul]
+    have z : ∀ a b : Point, det a b b = 0 := by intro a b; dsimp [det]; ring
+    rw [z]
+    exact Scale.refl _
+  have ne := mt inj eq
+  simp only [pick, not_lt.mpr hj, not_lt.mpr hk, dite_false] at ne
+  by_cases jm : j ≤ m <;> by_cases km : k ≤ m
+  · exact (ne (by simp [jm, km])).elim
+  · simp only [jm, km, if_true, if_false]
+    exact ⟨_, sub_pos.mpr (param_mono (show j < k by omega)), rfl⟩
+  · simp only [jm, km, if_true, if_false]
+    rw [det_swap23 (place i) (anchor 9) (anchor 10)]
+    exact ⟨_, sub_pos.mpr (param_mono (show k < j by omega)), by ring⟩
+  · exact (ne (by simp [jm, km])).elim
+
+private theorem det_fixed_first (m i j k : ℕ) (hi : i < 9)
+    (inj : pick m j = pick m k → j = k) :
+    Scale (det (place i) (place j) (place k))
+      (det (anchor (pick m i)) (anchor (pick m j)) (anchor (pick m k))) := by
+  by_cases hj : j < 9
+  · exact det_fixed_pair m i j k hi hj
+  by_cases hk : k < 9
+  · rw [det_swap23 (place i) (place k) (place j),
+        det_swap23 (anchor (pick m i)) (anchor (pick m k)) (anchor (pick m j))]
+    exact (det_fixed_pair m i k j hi hk).neg
+  have h := det_two_tails m i j k (not_lt.mp hj) (not_lt.mp hk) inj
+  rw [place_base m i hi] at h ⊢
+  exact h
+
+private theorem fixed_end {i j : ℕ} (h : rel i j) : i < 9 ∨ j < 9 := by
+  by_contra! h'
+  exact h.1 (Fin.ext (by simp [label, min_eq_right h'.1, min_eq_right h'.2]))
+
+private theorem det_scale (m i j k : ℕ) (h : rel i j)
+    (ik : pick m i = pick m k → i = k) (jk : pick m j = pick m k → j = k) :
+    Scale (det (place i) (place j) (place k))
+      (det (anchor (pick m i)) (anchor (pick m j)) (anchor (pick m k))) := by
+  rcases fixed_end h with hi|hj
+  · exact det_fixed_first m i j k hi jk
+  · rw [det_swap12 (place j) (place i) (place k),
+        det_swap12 (anchor (pick m j)) (anchor (pick m i)) (anchor (pick m k))]
+    exact (det_fixed_first m j i k hj ik).neg
+
+private theorem label_pick (m i : ℕ) : label (pick m i).val = label i := by
+  unfold pick label
+  split_ifs <;> apply Fin.ext <;> simp <;> omega
+
+private theorem project_edge (m i j : ℕ) (h : rel i j) :
+    rel (pick m i).val (pick m j).val := by
+  simpa only [rel, label_pick] using h
+
+private theorem pick_val (m i : ℕ) :
+    (pick m i).val = (if i < 9 then i else if i ≤ m then 9 else 10) := by
+  unfold pick
+  split_ifs <;> rfl
+
+private theorem cross_inj {m i j k l : ℕ} (h : i < 9 ∨ j < 9) (g : k < 9 ∨ l < 9)
+    (hm : m = min (max i j) (max k l)) (e : pick m i = pick m k) : i = k := by
+  have val := congrArg Fin.val e
+  rw [pick_val, pick_val] at val
+  split_ifs at val <;> omega
+
+private theorem symm_inj {i k : ℕ} {a b : Fin 11} (h : a = b → i = k) (e : b = a) :
+    k = i := (h e.symm).symm
+
+private theorem place_injective : Function.Injective place := by
+  intro i j e
+  have fixed : ∀ a b, a < 9 → place a = place b → a = b := by
+    intro a b ha eq
+    by_contra ne
+    have pab : pick 0 a ≠ pick 0 b := by
+      intro h
+      have val := congrArg Fin.val h
+      rw [pick_val, pick_val] at val
+      split_ifs at val <;> omega
+    have px : (anchor (pick 0 a)).1 ≠ (anchor (pick 0 b)).1 := by
+      dsimp only [anchor, integral]
+      exact_mod_cast ref_good.1 _ _ pab
+    have h := (coords_base 0 a b ha).1.ne (sub_ne_zero.mpr px.symm)
+    exact h (by rw [eq, sub_self])
+  by_cases hi : i < 9
+  · exact fixed i j hi e
+  by_cases hj : j < 9
+  · exact (fixed j i hj e.symm).symm
+  rw [place_tail i (not_lt.mp hi), place_tail j (not_lt.mp hj)] at e
+  have hx := congrArg Prod.fst e
+  have e9 : (anchor 9).1 = 320 := by
+    dsimp only [anchor,integral]
+    exact_mod_cast (show (refPoints 9).1 = 320 from by decide +kernel)
+  have e10 : (anchor 10).1 = 321 := by
+    dsimp only [anchor,integral]
+    exact_mod_cast (show (refPoints 10).1 = 321 from by decide +kernel)
+  simp only [twin, Prod.fst_add, Prod.smul_fst, smul_eq_mul, e9, e10] at hx
+  exact param_mono.injective (by linarith)
+
+private theorem projected_slope {i j k l : ℕ} (m : ℕ) (ij : rel i j) (kl : rel k l)
+    (s : sameSlopeSign (place i) (place j) (place k) (place l)) :
+    0 < sl (refPoints (pick m i)) (refPoints (pick m j)) *
+        sl (refPoints (pick m k)) (refPoints (pick m l)) := by
+  have h := ((scale_slope m i j ij).mul (scale_slope m k l kl)).pos.mp s
+  unfold anchor at h
+  rw [sl_cast,sl_cast] at h
+  exact_mod_cast h
+
+private theorem placed_strict {i j : ℕ} (ij : rel i j) :
+    slopeProduct (place i) (place j) ≠ 0 := by
+  apply (scale_slope 0 i j ij).ne
+  unfold anchor
+  rw [sl_cast]
+  exact_mod_cast ref_good.2.1 _ _ (project_edge 0 i j ij)
+
+private theorem placed_clear {i j k : ℕ} (ij : rel i j) (ki : k ≠ i) (kj : k ≠ j) :
+    place k ∉ openSegment ℝ (place i) (place j) := by
+  let m := min (max i j) (max k 0)
+  have ik : pick m i = pick m k → i = k :=
+    cross_inj (fixed_end ij) (show k < 9 ∨ 0 < 9 from Or.inr (by decide)) rfl
+  have jk : pick m j = pick m k → j = k :=
+    cross_inj (fixed_end ij).symm (show k < 9 ∨ 0 < 9 from Or.inr (by decide))
+      (by unfold m; rw [max_comm j i])
+  intro inside
+  refine (det_scale m i j k ij ik jk).ne ?_ (det_zero_on inside)
+  unfold anchor
+  rw [det_cast]
+  exact_mod_cast ref_good.2.2.1 _ _ _ (project_edge m i j ij)
+    (mt (symm_inj ik) ki) (mt (symm_inj jk) kj)
+
+private theorem lift_side {m i j k l : ℕ} (ij : rel i j)
+    (ik : pick m i = pick m k → i = k) (jk : pick m j = pick m k → j = k)
+    (il : pick m i = pick m l → i = l) (jl : pick m j = pick m l → j = l)
+    (side : oneSide
+      (det (refPoints (pick m i)) (refPoints (pick m j)) (refPoints (pick m k)))
+      (det (refPoints (pick m i)) (refPoints (pick m j)) (refPoints (pick m l)))) :
+    Disjoint (openSegment ℝ (place i) (place j)) (openSegment ℝ (place k) (place l)) := by
+  apply avoid
+  apply (det_scale m i j k ij ik jk).side (det_scale m i j l ij il jl)
+  unfold anchor
+  rw [det_cast,det_cast]
+  dsimp only [oneSide] at side ⊢
+  exact_mod_cast side
+
+private theorem placed_apart {i j k l : ℕ} (ij : rel i j) (kl : rel k l)
+    (neq : i ≠ k ∨ j ≠ l) (rev : i ≠ l ∨ j ≠ k)
+    (same : sameSlopeSign (place i) (place j) (place k) (place l)) :
+    Disjoint (openSegment ℝ (place i) (place j)) (openSegment ℝ (place k) (place l)) := by
+  let m := min (max i j) (max k l)
+  have ik : pick m i = pick m k → i = k := cross_inj (fixed_end ij) (fixed_end kl) rfl
+  have jk : pick m j = pick m k → j = k :=
+    cross_inj (fixed_end ij).symm (fixed_end kl) (by unfold m; rw [max_comm j i])
+  have il : pick m i = pick m l → i = l :=
+    cross_inj (fixed_end ij) (fixed_end kl).symm (by unfold m; rw [max_comm l k])
+  have jl : pick m j = pick m l → j = l :=
+    cross_inj (fixed_end ij).symm (fixed_end kl).symm (by unfold m; rw [max_comm j i, max_comm l k])
+  rcases ref_good.2.2.2.1 _ _ _ _ (project_edge m i j ij) (project_edge m k l kl)
+    (neq.imp (mt ik) (mt jl)) (rev.imp (mt il) (mt jk)) (projected_slope m ij kl same) with h|h
+  · exact lift_side ij ik jk il jl h
+  · exact (lift_side kl (symm_inj ik) (symm_inj il) (symm_inj jk) (symm_inj jl) h).symm
+
+private theorem placed_admissible (n : ℕ) :
+    admissible (graph n) (fun i => place i.val) := by
+  refine ⟨fun i j e => Fin.ext (place_injective e), ?_, ?_, ?_, ?_⟩
+  · intro i j ij
+    exact placed_strict ij
+  · intro i j k ij ki kj
+    exact placed_clear ij (mt Fin.ext ki) (mt Fin.ext kj)
+  · intro i j k l ij kl ne nr
+    exact placed_apart ij kl (ne.imp (mt Fin.ext) (mt Fin.ext)) (nr.imp (mt Fin.ext) (mt Fin.ext))
+  · intro i j k ij jk ki t
+    exact ref_good.2.2.2.2 _ _ _ (project_edge 0 _ _ ij) (project_edge 0 _ _ jk)
+      (project_edge 0 _ _ ki) ⟨projected_slope 0 ij jk t.1, projected_slope 0 ij ki t.2⟩
+
+/-- All sizes, including arbitrarily many ordered twins. -/
+theorem attainable (n : ℕ) : proposedMaximum n ∈ edgeCounts n :=
+  ⟨graph n, _, placed_admissible n, graph_count n⟩
+
+end
+end SlopeWitness
+
+open OMA.S_mo_382334
+
+theorem OMA.solution : type_of% @OMA.S_mo_382334.main := by
+  intro n
+  by_cases small : n ≤ 4
+  · exact SlopeWitness.small_max n small
+  refine ⟨SlopeWitness.attainable n, ?_⟩
+  rintro m ⟨G,p,hp,rfl⟩
+  by_cases h6 : n = 6
+  · subst n; exact EightPlane.upper6 G p hp
+  by_cases h7 : n = 7
+  · subst n; exact EightPlane.upper7 G p hp
+  by_cases h8 : n = 8
+  · subst n; exact EightPlane.upper8 G p hp
+  have bound := SlopeSweep.sharp (by omega) hp
+  unfold proposedMaximum
+  split <;> omega
+

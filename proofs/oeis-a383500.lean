@@ -10,7 +10,7 @@ namespace OMA.P383500
 
 open OMA.S_oeis_a383500
 
-lemma chain_iff_infix {R : ℕ → ℕ → Prop} {L : List ℕ} :
+lemma q1 {R : ℕ → ℕ → Prop} {L : List ℕ} :
     L.IsChain R ↔ ∀ x y, [x, y] <:+: L → R x y := by
   rw [List.isChain_iff_forall_rel_of_append_cons_cons]
   constructor
@@ -19,7 +19,7 @@ lemma chain_iff_infix {R : ℕ → ℕ → Prop} {L : List ℕ} :
   · intro h x y l₁ l₂ hl
     exact h x y ⟨l₁, l₂, by rw [hl]; simp⟩
 
-lemma fd_spec {m : ℕ} (hm : m ≠ 0) : firstDigit m ∈ Nat.digits 10 m ∧ firstDigit m ≠ 0 := by
+lemma q3 {m : ℕ} (hm : m ≠ 0) : firstDigit m ∈ Nat.digits 10 m ∧ firstDigit m ≠ 0 := by
   have hlast := Nat.getLast_digit_ne_zero 10 hm
   rcases List.eq_nil_or_concat (Nat.digits 10 m) with h | ⟨L, x, h⟩
   · exact absurd h (Nat.digits_ne_nil_iff_ne_zero.mpr hm)
@@ -31,12 +31,7 @@ lemma fd_spec {m : ℕ} (hm : m ≠ 0) : firstDigit m ∈ Nat.digits 10 m ∧ fi
     rw [← hx]
     exact hlast
 
-lemma ld_mem {m : ℕ} (hm : m ≠ 0) : lastDigit m ∈ Nat.digits 10 m := by
-  cases hdig : Nat.digits 10 m with
-  | nil => exact absurd hdig (Nat.digits_ne_nil_iff_ne_zero.mpr hm)
-  | cons d ds => simp [lastDigit, hdig]
-
-lemma digit_lt {m d : ℕ} (h : d ∈ Nat.digits 10 m) : d < 10 := Nat.digits_lt_base (by norm_num) h
+lemma q2 {m d : ℕ} (h : d ∈ Nat.digits 10 m) : d < 10 := Nat.digits_lt_base (by norm_num) h
 
 /-- The admissible numbers and the seed previous term. -/
 def good (m : ℕ) : Prop := admissible m ∨ m = 9
@@ -63,8 +58,8 @@ lemma univ (t : ℕ) : ∃ b, t < b ∧ admissible b ∧
     intro hodd
     by_cases hm0 : m = 0
     · subst hm0; simp [firstDigit] at hodd
-    · obtain ⟨hmem, -⟩ := fd_spec hm0
-      have h10 := digit_lt hmem
+    · obtain ⟨hmem, -⟩ := q3 hm0
+      have h10 := q2 hmem
       have hne : firstDigit m ≠ 9 := fun he => hm.1 (he ▸ hmem)
       omega
 
@@ -117,7 +112,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a383500.main := by
   intro m _
   rw [hrange m]
   unfold bad admissible
-  rw [chain_iff_infix]
+  rw [q1]
   constructor
   · rintro (h9 | ⟨p, d, hi, he, hle⟩) ⟨h9', hc⟩
     · exact h9' h9

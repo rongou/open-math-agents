@@ -1,212 +1,153 @@
 import OMAStatements.S_mo_181754
 import Mathlib
 
-namespace P181754
-
-universe u v w
-
-section
-variable {k : Type u} [Field k] {G : Type v} [Group G] (N : Subgroup G) [hN : N.Normal]
-  {V : Type w} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-  (ρ : Representation k G V)
-
-/-- `N`-stable subspaces. -/
-def Stable (U : Submodule k V) : Prop := ∀ n ∈ N, ∀ v ∈ U, ρ n v ∈ U
-
-lemma rho_inv_apply (g : G) (x : V) : ρ g⁻¹ (ρ g x) = x := by
-  rw [← Module.End.mul_apply, ← map_mul, inv_mul_cancel, map_one, Module.End.one_apply]
-
-lemma rho_injective (g : G) : Function.Injective (ρ g) := fun x y h => by
-  have := congrArg (ρ g⁻¹) h
-  rwa [rho_inv_apply, rho_inv_apply] at this
-
-lemma stable_map {U : Submodule k V} (hU : Stable N ρ U) (g : G) :
-    Stable N ρ (U.map (ρ g)) := by
-  intro n hn v hv
-  obtain ⟨u, hu, rfl⟩ := hv
-  have hc : g⁻¹ * n * g ∈ N := by
-    have := hN.conj_mem n hn g⁻¹
-    simpa using this
-  refine ⟨ρ (g⁻¹ * n * g) u, hU _ hc u hu, ?_⟩
-  rw [← Module.End.mul_apply, ← map_mul, ← Module.End.mul_apply, ← map_mul]
-  congr 2
-  group
-
-lemma finrank_map_rho (U : Submodule k V) (g : G) :
-    Module.finrank k (U.map (ρ g)) = Module.finrank k U :=
-  (LinearEquiv.finrank_eq (Submodule.equivMapOfInjective _ (rho_injective ρ g) U)).symm
-
-lemma stable_inf {U U' : Submodule k V} (h : Stable N ρ U) (h' : Stable N ρ U') :
-    Stable N ρ (U ⊓ U') := fun n hn v hv => ⟨h n hn v hv.1, h' n hn v hv.2⟩
-
-lemma stable_sup {U U' : Submodule k V} (h : Stable N ρ U) (h' : Stable N ρ U') :
-    Stable N ρ (U ⊔ U') := by
-  intro n hn v hv
-  obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.1 hv
-  rw [map_add]
-  exact Submodule.add_mem_sup (h n hn a ha) (h' n hn b hb)
-
-lemma stable_bot : Stable N ρ (⊥ : Submodule k V) := by
-  intro n _ v hv
-  rw [Submodule.mem_bot] at hv ⊢
-  rw [hv, map_zero]
-
-end
-
-theorem clifford (k : Type u) [Field k] (G : Type v) [Group G] (N : Subgroup G) [hN : N.Normal]
-    (V : Type w) [AddCommGroup V] [Module k V] [FiniteDimensional k V]
-    (ρ : Representation k G V) (hirr : ρ.IsIrreducible) :
-    ∃ (n : ℕ) (W : Fin n → Subrepresentation (ρ.comp N.subtype)),
-      DirectSum.IsInternal (fun i => (W i).toSubmodule) ∧
-      (∀ i, (W i).toRepresentation.IsIrreducible) ∧
-      ∀ i j, Module.finrank k (W i).toSubmodule = Module.finrank k (W j).toSubmodule := by
+theorem OMA.solution : type_of% @OMA.S_mo_181754.main := by
+  intro k _ G _ N _ V _ _ _ ρ hρ
   classical
-  -- V is nontrivial
-  have htop : (⊤ : Submodule k V) ≠ ⊥ := by
+  have := hρ
+  let Stab : Submodule k V → Prop := fun S => ∀ n ∈ N, ∀ v ∈ S, ρ n v ∈ S
+  have hinj : ∀ g : G, Function.Injective (ρ g) := by
+    intro g a b h
+    have := congrArg (ρ g⁻¹) h
+    simpa [← Module.End.mul_apply, ← map_mul] using this
+  have hex : ∃ d, ∃ S : Submodule k V, Stab S ∧ S ≠ ⊥ ∧ Module.finrank k S = d := by
+    refine ⟨_, ⊤, fun _ _ _ _ => Submodule.mem_top, ?_, rfl⟩
     intro h
     apply (bot_ne_top : (⊥ : Subrepresentation ρ) ≠ ⊤)
     apply Subrepresentation.toSubmodule_injective
     exact h.symm
-  -- minimal stable nonzero subspace
-  have hP : ∃ d, ∃ U : Submodule k V, Stable N ρ U ∧ U ≠ ⊥ ∧ Module.finrank k U = d :=
-    ⟨_, ⊤, fun n _ v _ => Submodule.mem_top, htop, rfl⟩
-  set d := Nat.find hP with hd
-  obtain ⟨W0, hW0s, hW0b, hW0d⟩ := Nat.find_spec hP
-  have hmin : ∀ U : Submodule k V, Stable N ρ U → U ≠ ⊥ → d ≤ Module.finrank k U :=
-    fun U hs hb => Nat.find_min' hP ⟨U, hs, hb, rfl⟩
-  have atom : ∀ U U' : Submodule k V, Stable N ρ U → Module.finrank k U = d →
-      Stable N ρ U' → U' ≤ U → U' = ⊥ ∨ U' = U := by
-    intro U U' _ hUd hs' hle
-    by_cases hb : U' = ⊥
-    · exact Or.inl hb
+  obtain ⟨W0, hW0s, hW0b, hW0d⟩ := Nat.find_spec hex
+  have hmin : ∀ S : Submodule k V, Stab S → S ≠ ⊥ → Nat.find hex ≤ Module.finrank k S :=
+    fun S h1 h2 => Nat.find_min' hex ⟨S, h1, h2, rfl⟩
+  have hd0 : 0 < Nat.find hex := by
+    rw [← hW0d]
+    have : Nontrivial W0 := Submodule.nontrivial_iff_ne_bot.2 hW0b
+    exact Module.finrank_pos
+  have keyA : ∀ S T : Submodule k V, Stab S → Module.finrank k S = Nat.find hex → Stab T →
+      S ⊓ T = ⊥ ∨ S ≤ T := by
+    intro S T hS hSd hT
+    by_cases h : S ⊓ T = ⊥
+    · exact Or.inl h
     · right
-      apply Submodule.eq_of_le_of_finrank_eq hle
-      have h1 := hmin U' hs' hb
-      have h2 := Submodule.finrank_mono hle
-      omega
-  -- translates
-  let f : G → Submodule k V := fun g => W0.map (ρ g)
-  have hfs : ∀ g, Stable N ρ (f g) := fun g => stable_map N ρ hW0s g
-  have hfd : ∀ g, Module.finrank k (f g) = d := fun g => by
-    simp only [f]; rw [finrank_map_rho, hW0d]
-  have hfb : ∀ g, f g ≠ ⊥ := by
-    intro g h
-    have := hfd g
-    rw [h, finrank_bot] at this
-    have h0 : 0 < Module.finrank k W0 :=
-      Module.finrank_pos_iff.2 (Submodule.nontrivial_iff_ne_bot.2 hW0b)
-    omega
-  -- the sum of translates is everything
-  have hsum : (⨆ g, f g) = ⊤ := by
-    let S : Subrepresentation ρ := ⟨⨆ g, f g, by
+      have h1 := hmin (S ⊓ T) (fun n hn v hv => ⟨hS n hn v hv.1, hT n hn v hv.2⟩) h
+      have h2 : S ⊓ T = S := Submodule.eq_of_le_of_finrank_le inf_le_left (by omega)
+      rw [← h2]
+      exact inf_le_right
+  let T : G → Submodule k V := fun g => W0.map (ρ g)
+  have hTs : ∀ g, Stab (T g) := by
+    intro g n hn v hv
+    obtain ⟨w, hw, rfl⟩ := Submodule.mem_map.1 hv
+    refine Submodule.mem_map.2 ⟨ρ (g⁻¹ * n * g) w, hW0s _ ?_ w hw, ?_⟩
+    · have := (inferInstance : N.Normal).conj_mem n hn g⁻¹
+      simpa using this
+    · show (ρ g) (ρ (g⁻¹ * n * g) w) = ρ n (ρ g w)
+      rw [← Module.End.mul_apply, ← map_mul, ← Module.End.mul_apply, ← map_mul,
+        show g * (g⁻¹ * n * g) = n * g by group]
+  have hTd : ∀ g, Module.finrank k (T g) = Nat.find hex := fun g =>
+    (LinearEquiv.finrank_eq (Submodule.equivMapOfInjective (ρ g) (hinj g) W0)).symm.trans hW0d
+  have hU : ⨆ g, T g = ⊤ := by
+    have hUs : ∀ h : G, ∀ v ∈ ⨆ g, T g, ρ h v ∈ ⨆ g, T g := by
       intro h v hv
-      induction hv using Submodule.iSup_induction' with
-      | mem g x hx =>
-        obtain ⟨u, hu, rfl⟩ := hx
+      refine Submodule.iSup_induction T (motive := fun v => ρ h v ∈ ⨆ g, T g) hv ?_ ?_ ?_
+      · intro g x hx
+        obtain ⟨w, hw, rfl⟩ := Submodule.mem_map.1 hx
         apply Submodule.mem_iSup_of_mem (h * g)
-        refine ⟨u, hu, ?_⟩
-        rw [map_mul, Module.End.mul_apply]
-      | zero => rw [map_zero]; exact Submodule.zero_mem _
-      | add x y _ _ hx hy => rw [map_add]; exact Submodule.add_mem _ hx hy⟩
-    rcases hirr.eq_bot_or_eq_top S with h | h
+        exact Submodule.mem_map.2 ⟨w, hw, by rw [map_mul, Module.End.mul_apply]⟩
+      · simp
+      · intro x y hx hy
+        simp only [map_add]
+        exact add_mem hx hy
+    rcases eq_bot_or_eq_top (⟨⨆ g, T g, hUs⟩ : Subrepresentation ρ) with h | h
     · exfalso
-      have h1 : f 1 ≤ ⨆ g, f g := le_iSup f 1
-      have h2 : (⨆ g, f g) = ⊥ := congrArg Subrepresentation.toSubmodule h
-      rw [h2, le_bot_iff] at h1
-      exact hfb 1 h1
+      apply hW0b
+      have h' : (⨆ g, T g) = ⊥ := congrArg Subrepresentation.toSubmodule h
+      have : T 1 ≤ ⨆ g, T g := le_iSup T 1
+      rw [h'] at this
+      simpa [T, Module.End.one_eq_id, Submodule.map_id] using this
     · exact congrArg Subrepresentation.toSubmodule h
-  -- a maximal independent family of translates
-  let Q : ℕ → Prop := fun m => ∃ s : Finset G, s.SupIndep f ∧ Module.finrank k ↥(s.sup f) = m
-  have hQ0 : Q 0 := ⟨∅, Finset.supIndep_empty _, by simp⟩
-  set m := Nat.findGreatest Q (Module.finrank k V) with hm
-  obtain ⟨s, hsi, hsm⟩ : Q m := Nat.findGreatest_spec (Nat.zero_le _) hQ0
-  have hstab : Stable N ρ (s.sup f) := by
-    apply Finset.sup_induction (p := Stable N ρ)
-    · exact stable_bot N ρ
-    · intro a ha b hb; exact stable_sup N ρ ha hb
-    · intro g _; exact hfs g
-  have hfull : s.sup f = ⊤ := by
-    by_contra hne
-    have : ∃ g, ¬ f g ≤ s.sup f := by
-      by_contra hc
-      push Not at hc
-      apply hne
-      rw [eq_top_iff, ← hsum]
-      exact iSup_le hc
-    obtain ⟨g, hg⟩ := this
-    have hdis : Disjoint (f g) (s.sup f) := by
-      rw [disjoint_iff]
-      rcases atom (f g) (f g ⊓ s.sup f) (hfs g) (hfd g) (stable_inf N ρ (hfs g) hstab)
-          inf_le_left with h | h
-      · exact h
-      · exfalso; apply hg; rw [← h]; exact inf_le_right
-    have hgs : g ∉ s := fun hgs => hg (Finset.le_sup hgs)
-    have hins : (insert g s).SupIndep f := hsi.insert hdis
-    have hfr : Module.finrank k ↥((insert g s).sup f) = d + m := by
-      rw [Finset.sup_insert]
-      have := Submodule.finrank_sup_add_finrank_inf_eq (f g) (s.sup f)
-      rw [disjoint_iff.1 hdis, finrank_bot, hfd g, hsm] at this
+  have hSup : ∀ s : Finset G, Stab (Finset.sup s T : Submodule k V) := by
+    intro s
+    induction s using Finset.induction_on with
+    | empty => intro n _ v hv; simp at hv; simp [hv]
+    | insert a s _ ih =>
+      intro n hn v hv
+      rw [Finset.sup_insert] at hv ⊢
+      obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.1 hv
+      rw [map_add]
+      exact Submodule.add_mem_sup (hTs a n hn y hy) (ih n hn z hz)
+  have step : ∀ m : ℕ, ∃ s : Finset G, s.SupIndep T ∧
+      (s.sup T = ⊤ ∨ m ≤ Module.finrank k ↥(Finset.sup s T : Submodule k V)) := by
+    intro m
+    induction m with
+    | zero => exact ⟨∅, Finset.supIndep_empty _, Or.inr (Nat.zero_le _)⟩
+    | succ m ih =>
+      obtain ⟨s, hs, hor⟩ := ih
+      by_cases htop : s.sup T = ⊤
+      · exact ⟨s, hs, Or.inl htop⟩
+      · have hlt : m ≤ Module.finrank k ↥(Finset.sup s T : Submodule k V) := hor.resolve_left htop
+        obtain ⟨g, hg⟩ : ∃ g, ¬ T g ≤ s.sup T := by
+          by_contra hcon
+          push Not at hcon
+          exact htop (eq_top_iff.2 (hU ▸ iSup_le hcon))
+        have hdis : T g ⊓ s.sup T = ⊥ :=
+          (keyA _ _ (hTs g) (hTd g) (hSup s)).resolve_right hg
+        refine ⟨insert g s, hs.insert (disjoint_iff.2 hdis), Or.inr ?_⟩
+        rw [Finset.sup_insert]
+        have := Submodule.finrank_sup_add_finrank_inf_eq (T g) (s.sup T)
+        rw [hdis, finrank_bot, hTd g] at this
+        omega
+  obtain ⟨s, hs, hor⟩ := step (Module.finrank k V + 1)
+  have hsup : s.sup T = ⊤ := hor.resolve_right (fun h => by
+    have := Submodule.finrank_le (s.sup T)
+    omega)
+  have irr : ∀ S : Subrepresentation (ρ.comp N.subtype),
+      Module.finrank k S.toSubmodule = Nat.find hex → S.toRepresentation.IsIrreducible := by
+    intro S hS
+    have hne : S.toSubmodule ≠ ⊥ := by
+      intro h
+      rw [h, finrank_bot] at hS
       omega
-    have hle : d + m ≤ m := by
-      apply Nat.le_findGreatest
-      · rw [← hfr]; exact Submodule.finrank_le _
-      · exact ⟨insert g s, hins, hfr⟩
-    have h0 : 0 < d := by
-      rw [← hfd 1]
-      exact Module.finrank_pos_iff.2 (Submodule.nontrivial_iff_ne_bot.2 (hfb 1))
-    omega
-  -- index by Fin n
-  set n := s.card
-  let e : s ≃ Fin n := s.equivFin
-  let Wsub : Fin n → Submodule k V := fun i => f (e.symm i).1
-  have hWs : ∀ i, Stable N ρ (Wsub i) := fun i => hfs _
-  let W : Fin n → Subrepresentation (ρ.comp N.subtype) := fun i =>
-    ⟨Wsub i, fun x v hv => hWs i x.1 x.2 v hv⟩
-  refine ⟨n, W, ?_, ?_, ?_⟩
-  · apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
-    · have h1 : iSupIndep (f ∘ ((↑) : s → G)) := hsi.independent
-      exact h1.comp e.symm.injective
-    · rw [eq_top_iff, ← hfull]
-      apply Finset.sup_le
-      intro g hg
-      exact le_iSup_of_le (e ⟨g, hg⟩) (by simp [W, Wsub])
-  · intro i
-    have hWb : Wsub i ≠ ⊥ := hfb _
-    haveI : Nontrivial (Wsub i) := Submodule.nontrivial_iff_ne_bot.2 hWb
     refine { exists_pair_ne := ⟨⊥, ⊤, ?_⟩, eq_bot_or_eq_top := ?_ }
     · intro h
-      have h2 := congrArg Subrepresentation.toSubmodule h
-      exact (bot_ne_top : (⊥ : Submodule k (Wsub i)) ≠ ⊤) h2
+      apply hne
+      have h' := congrArg Subrepresentation.toSubmodule h
+      rw [eq_bot_iff]
+      intro v hv
+      have : (⟨v, hv⟩ : S.toSubmodule) ∈ (⊥ : Submodule k S.toSubmodule) := by
+        rw [show (⊥ : Submodule k S.toSubmodule) = ⊤ from h']
+        trivial
+      simpa using this
     · intro X
-      let U' : Submodule k V := X.toSubmodule.map (Wsub i).subtype
-      have hU's : Stable N ρ U' := by
-        intro x hx v hv
-        obtain ⟨y, hy, rfl⟩ := hv
-        refine ⟨(W i).toRepresentation ⟨x, hx⟩ y, X.apply_mem_toSubmodule ⟨x, hx⟩ hy, ?_⟩
-        rfl
-      have hle : U' ≤ Wsub i := by
-        intro x hx
-        obtain ⟨y, _, rfl⟩ := hx
-        exact y.2
-      rcases atom (Wsub i) U' (hWs i) (hfd _) hU's hle with h | h
+      let Y : Submodule k V := X.toSubmodule.map S.toSubmodule.subtype
+      have hY : Stab Y := by
+        intro n hn v hv
+        obtain ⟨w, hw, rfl⟩ := Submodule.mem_map.1 hv
+        exact Submodule.mem_map.2
+          ⟨S.toRepresentation ⟨n, hn⟩ w, X.apply_mem_toSubmodule ⟨n, hn⟩ hw, rfl⟩
+      have hYd : Module.finrank k Y = Module.finrank k X.toSubmodule :=
+        (LinearEquiv.finrank_eq (Submodule.equivMapOfInjective _
+          S.toSubmodule.injective_subtype X.toSubmodule)).symm
+      by_cases hX : X.toSubmodule = ⊥
       · left
-        apply Subrepresentation.toSubmodule_injective
-        show X.toSubmodule = ⊥
-        have : X.toSubmodule.map (Wsub i).subtype = (⊥ : Submodule k (Wsub i)).map (Wsub i).subtype := by
-          rw [Submodule.map_bot]; exact h
-        exact Submodule.map_injective_of_injective (Wsub i).injective_subtype this
+        exact Subrepresentation.toSubmodule_injective hX
       · right
         apply Subrepresentation.toSubmodule_injective
-        show X.toSubmodule = ⊤
-        have : X.toSubmodule.map (Wsub i).subtype = (⊤ : Submodule k (Wsub i)).map (Wsub i).subtype := by
-          rw [Submodule.map_subtype_top]; exact h
-        exact Submodule.map_injective_of_injective (Wsub i).injective_subtype this
-  · intro i j
-    show Module.finrank k (Wsub i) = Module.finrank k (Wsub j)
-    rw [hfd, hfd]
-
-end P181754
-
-theorem OMA.solution : type_of% @OMA.S_mo_181754.main := by
-  intro k _ G _ N _ V _ _ _ ρ hirr
-  exact P181754.clifford k G N V ρ hirr
+        have hYne : Y ≠ ⊥ := by
+          intro h
+          apply hX
+          rw [h, finrank_bot] at hYd
+          exact Submodule.finrank_eq_zero.1 hYd.symm
+        have h1 := hmin Y hY hYne
+        have h2 := Submodule.finrank_le X.toSubmodule
+        exact Submodule.eq_top_of_finrank_eq (by omega)
+  let e := s.equivFin
+  let Wf : Fin s.card → Subrepresentation (ρ.comp N.subtype) := fun i =>
+    ⟨T (e.symm i), fun n v hv => hTs _ n n.2 v hv⟩
+  refine ⟨s.card, Wf, ?_, fun i => irr (Wf i) (hTd _), fun i j => (hTd _).trans (hTd _).symm⟩
+  apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top
+  · have h1 : iSupIndep (T ∘ ((↑) : s → G)) := hs.independent
+    exact h1.comp e.symm.injective
+  · rw [← hsup, Finset.sup_eq_iSup]
+    show ⨆ i, T (e.symm i : G) = _
+    rw [e.symm.iSup_comp (g := fun x : s => T x)]
+    simp [iSup_subtype]

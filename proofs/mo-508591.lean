@@ -1,47 +1,43 @@
 import OMAStatements.S_mo_508591
-
-open OMA.S_mo_508591
-open Nat.Partrec (Code)
-open Nat.Partrec.Code
-open Encodable (encode)
-
-theorem OMA.solution : type_of% @OMA.S_mo_508591.main := by
-  intro h hh extendsEval
-  let index (c : Code) (e : ℕ) := encode (curry c e)
-  have hindex : Computable₂ index :=
-    Computable.encode.comp primrec₂_curry.to_comp
-  have heval : Partrec evalZero :=
-    eval_part.comp (Computable.ofNat Code) (Computable.const 0)
-  have hsucc : Partrec (fun p : Code × ℕ => (h (index p.1 p.2)).map Nat.succ) :=
-    (hh.comp hindex).map (Computable.succ.comp Computable.snd).to₂
-  -- Following the proof in https://mathoverflow.net/questions/508591, race the two computations.
-  obtain ⟨race, hrace, spec⟩ := Partrec.merge' (heval.comp (Computable.snd (α := Code))) hsucc
-  -- Specializing the fixed point at e gives the program whose index the race uses.
-  have hbody : Partrec₂ (fun c (n : ℕ) => race (c, n.unpair.1)) :=
-    hrace.comp (Computable.fst.pair
-      (Computable.fst.comp (Computable.unpair.comp Computable.snd)))
-  obtain ⟨c, hfix⟩ := fixed_point₂ hbody
-  refine ⟨index c, hindex.comp (Computable.const c) Computable.id, ?_⟩
+import Mathlib
+open OMA.S_mo_508591 Nat.Partrec.Code
+open Encodable
+ theorem OMA.solution : type_of% @OMA.S_mo_508591.main := by
+  intro h hh he
+  have hv : Partrec evalZero := eval_part.comp (Computable.ofNat _) (Computable.const 0)
+  have hs : Partrec (fun n => (h n).map Nat.succ) := hh.map (Computable.succ.comp Computable.snd)
+  obtain ⟨k,hk,H⟩ := (hv.comp Computable.fst).merge' (hs.comp Computable.snd)
+  let F := fun (c : Nat.Partrec.Code) (n : ℕ) => k (n.unpair.1, encode (c.curry n.unpair.1))
+  have hf : Partrec₂ F := by
+    apply hk.comp
+    exact (Computable.fst.comp (Computable.unpair.comp Computable.snd)).pair (Computable.encode.comp (primrec₂_curry.to_comp.comp Computable.fst (Computable.fst.comp (Computable.unpair.comp Computable.snd))))
+  obtain ⟨c,hc⟩ := fixed_point₂ hf
+  let s := fun e => encode (c.curry e)
+  refine ⟨s, Computable.encode.comp (primrec₂_curry.to_comp.comp (Computable.const c) Computable.id), ?_⟩
   intro e
-  have hself : evalZero (index c e) = race (c, e) := by
-    simp [evalZero, index, eval_curry, hfix]
-  have hresult : ∀ v ∈ race (c, e), v ∈ h (index c e) := by
-    intro v hv
-    exact extendsEval _ _ (hself.symm ▸ hv)
-  obtain ⟨output, domain⟩ := spec (c, e)
-  have horiginal : ∀ v ∈ race (c, e), v ∈ evalZero e := by
-    intro v hv
-    rcases output v hv with hfirst | hsecond
-    · exact hfirst
-    · obtain ⟨w, hw, rfl⟩ := (Part.mem_map_iff Nat.succ).mp hsecond
-      exact (Nat.succ_ne_self w (Part.mem_unique (hresult _ hv) hw)).elim
+  have eqn : evalZero (s e) = k (e,s e) := by
+    simp [evalZero,s,eval_curry,hc,F]
+  obtain ⟨A,B⟩ := H (e,s e)
+  have good : ∀ v ∈ k (e,s e), v ∈ evalZero e := by
+    intro v hvv
+    rcases A v hvv with t|t
+    · exact t
+    · obtain ⟨w,hw,rfl⟩ := (Part.mem_map_iff _).mp t
+      have := Part.mem_unique hw (he _ _ (eqn.symm ▸ hvv))
+      omega
   apply Part.ext
   intro v
+  have aux : (k (e,s e)).Dom → (v ∈ h (s e) ↔ v ∈ evalZero e) := by
+    intro hd
+    let w := (k (e,s e)).get hd
+    have hw : w ∈ k (e,s e) := Part.get_mem _
+    have hh' := he _ _ (eqn.symm ▸ hw)
+    have he' := good w hw
+    constructor <;> intro t
+    · rwa [Part.mem_unique t hh']
+    · rwa [Part.mem_unique t he']
   constructor
-  · intro hv
-    have hd := domain.mpr (Or.inr (Part.mem_map Nat.succ hv).1)
-    obtain ⟨w, hw⟩ := Part.dom_iff_mem.mp hd
-    exact Part.mem_unique (hresult w hw) hv ▸ horiginal w hw
-  · intro hv
-    obtain ⟨w, hw⟩ := Part.dom_iff_mem.mp (domain.mpr (Or.inl hv.1))
-    exact Part.mem_unique (horiginal w hw) hv ▸ hresult w hw
+  · intro t
+    exact (aux (B.mpr (Or.inr t.choose))).mp t
+  · intro t
+    exact (aux (B.mpr (Or.inl t.choose))).mpr t

@@ -4,11 +4,12 @@ import OMAStatements.S_oeis_a002121
 # The last negative term of A002121
 
 For the generating series with denominator 1 - W, truncate the
-coefficients of (32 - 33 X) / (1 - W) through degree 700 to a polynomial B.
-The residual (32 - 33 X) - (1 - W) B vanishes through degree 700 and has
-a large positive coefficient at degree 701. The sum of the negative
+coefficients of (89 - 90 X) / (1 - W) through degree 667 to a polynomial B.
+The residual (89 - 90 X) - (1 - W) B vanishes through degree 667 and has
+a large positive coefficient at degree 668. The sum of the negative
 coefficients of B in absolute value bounds every later negative contribution.
-A delayed induction proves 33 a(n) ≤ 32 a(n+1) after a finite initial range.
+A delayed induction proves 90 a(n) ≤ 89 a(n+1) after a finite initial range.
+The revised certificate shortens that range from 1440 to 1344 entries.
 All entries in that range are verified against the defining recurrence.
 
 T. D. Noe recorded the last-negative-term observation in OEIS (2006).
@@ -105,14 +106,14 @@ namespace A002121Proof
 
 open Finset PowerSeries OMA.S_oeis_a002121
 
-def drive (n : ℕ) : ℤ := (if n=0 then 32 else 0) - (if n=1 then 33 else 0)
+def drive (n : ℕ) : ℤ := (if n=0 then 89 else 0) - (if n=1 then 90 else 0)
 
 def transformed (b : ℕ → ℤ) (n : ℕ) : ℤ :=
   drive n - b n + conv b wt n
 
 theorem transformed_series (b : ℕ → ℤ) :
     PowerSeries.mk (transformed b) =
-      (C 32 - X * C 33) - den * PowerSeries.mk b := by
+      (C 89 - X * C 90) - den * PowerSeries.mk b := by
   ext n
   rw [show den * PowerSeries.mk b = PowerSeries.mk b - (PowerSeries.mk b * PowerSeries.mk wt) by
     unfold den; ring]
@@ -120,9 +121,9 @@ theorem transformed_series (b : ℕ → ℤ) :
   split_ifs <;> ring
 
 theorem delayed_identity (b : ℕ → ℤ) (n : ℕ) :
-    conv a (transformed b) (n+1) = 32*a (n+1) - 33*a n - b (n+1) := by
+    conv a (transformed b) (n+1) = 89*a (n+1) - 90*a n - b (n+1) := by
   have hr : series * PowerSeries.mk (transformed b) =
-      series * C 32 - (series * X) * C 33 - PowerSeries.mk b := by
+      series * C 89 - (series * X) * C 90 - PowerSeries.mk b := by
     rw [transformed_series]
     linear_combination -PowerSeries.mk b * den_mul_series
   have hc := congrArg (coeff (n+1) : PowerSeries ℤ → ℤ) hr
@@ -131,41 +132,41 @@ theorem delayed_identity (b : ℕ → ℤ) (n : ℕ) :
 def absMass (f : ℕ → ℤ) (n : ℕ) : ℤ := ∑ i ∈ range n, |f i|
 def negMass (f : ℕ → ℤ) (n : ℕ) : ℤ := ∑ i ∈ range n, max (-f i) 0
 
-theorem outside_bounds (b : ℕ → ℤ) (hb : ∀ i, 700 < i → b i = 0)
-    (hneg : negMass b 701 ≤ 10^49) (habs : absMass b 701 ≤ 10^54)
-    {n : ℕ} (hn : 702 < n) :
-    -(10^49) ≤ transformed b n ∧ transformed b n ≤ 10^54 := by
-  have hc : conv b wt n = ∑ i ∈ range 701, b i * wt (n-i) := by
+theorem outside_bounds (b : ℕ → ℤ) (hb : ∀ i, 667 < i → b i = 0)
+    (hneg : negMass b 668 ≤ 10^48) (habs : absMass b 668 ≤ 10^51)
+    {n : ℕ} (hn : 669 < n) :
+    -(10^48) ≤ transformed b n ∧ transformed b n ≤ 10^51 := by
+  have hc : conv b wt n = ∑ i ∈ range 668, b i * wt (n-i) := by
     unfold conv
     symm
     apply sum_subset (range_mono (by omega))
     intro i _ hi
     simp only [mem_range, not_lt] at hi
     rw [hb i (by omega), zero_mul]
-  have ht : transformed b n = ∑ i ∈ range 701, b i * wt (n-i) := by
+  have ht : transformed b n = ∑ i ∈ range 668, b i * wt (n-i) := by
     simp [transformed, drive, hc, hb n (by omega), show n ≠ 0 by omega, show n ≠ 1 by omega]
   rw [ht]
-  have hw (i : ℕ) (hi : i ∈ range 701) : wt (n-i) = 0 ∨ wt (n-i) = 1 := by
+  have hw (i : ℕ) (hi : i ∈ range 668) : wt (n-i) = 0 ∨ wt (n-i) = 1 := by
     simp only [mem_range] at hi
     have h3 : 3 ≤ n-i := by omega
     simp [wt, h3, show n-i ≠ 2 by omega]
     exact em' _
   constructor
-  · have hh : ∑ i ∈ range 701, -(max (-b i) 0) ≤ ∑ i ∈ range 701, b i * wt (n-i) := by
+  · have hh : ∑ i ∈ range 668, -(max (-b i) 0) ≤ ∑ i ∈ range 668, b i * wt (n-i) := by
       apply sum_le_sum
       intro i hi
       rcases hw i hi with e | e <;> rw [e] <;> simp <;> omega
     simp only [sum_neg_distrib] at hh
     unfold negMass at hneg
     omega
-  · have hh : ∑ i ∈ range 701, b i * wt (n-i) ≤ ∑ i ∈ range 701, |b i| := by
+  · have hh : ∑ i ∈ range 668, b i * wt (n-i) ≤ ∑ i ∈ range 668, |b i| := by
       apply sum_le_sum
       intro i hi
       rcases hw i hi with e | e <;> rw [e] <;> simp [le_abs_self]
     exact hh.trans habs
 
-theorem pair_lower {x y : ℤ} (hl : -(10^49) ≤ y) (hu : y ≤ 10^54) :
-    -(10^49)*|x| - (10^54)*max (-x) 0 ≤ x*y := by
+theorem pair_lower {x y : ℤ} (hl : -(10^48) ≤ y) (hu : y ≤ 10^51) :
+    -(10^48)*|x| - (10^51)*max (-x) 0 ≤ x*y := by
   by_cases hx : 0 ≤ x
   · rw [abs_of_nonneg hx, max_eq_right (by omega)]
     nlinarith [mul_le_mul_of_nonneg_left hl hx]
@@ -173,10 +174,10 @@ theorem pair_lower {x y : ℤ} (hl : -(10^49) ≤ y) (hu : y ≤ 10^54) :
     nlinarith [mul_le_mul_of_nonpos_left hu (by omega : x ≤ 0)]
 
 def invariant (n : ℕ) : Prop :=
-  (10:ℤ)^30 ≤ a n ∧ absMass a (n+1) ≤ 33*a n ∧ negMass a (n+1) ≤ 10^21 ∧ a (n-1) ≤ a n
+  (10:ℤ)^48 ≤ a n ∧ absMass a (n+1) ≤ 90*a n ∧ negMass a (n+1) ≤ 10^21 ∧ a (n-1) ≤ a n
 
 theorem lift_invariant {n : ℕ} (hi : invariant n)
-    (hg : 33*a n ≤ 32*a (n+1)) : invariant (n+1) := by
+    (hg : 90*a n ≤ 89*a (n+1)) : invariant (n+1) := by
   obtain ⟨hl, ha, hb, _⟩ := hi
   have hm : a n ≤ a (n+1) := by omega
   have hz : 0 ≤ a (n+1) := by omega
@@ -188,15 +189,15 @@ theorem lift_invariant {n : ℕ} (hi : invariant n)
     rw [sum_range_succ, max_eq_right (by omega), add_zero]
     exact hb
 
-theorem force_growth (b : ℕ → ℤ) (hb : ∀ i, 700 < i → b i = 0)
-    (hz : ∀ j, j ≤ 700 → transformed b j = 0)
-    (hp : (10:ℤ)^51 ≤ transformed b 701)
-    (hother : ∀ j, 701 < j → -(10^49) ≤ transformed b j ∧ transformed b j ≤ 10^54)
+theorem force_growth (b : ℕ → ℤ) (hb : ∀ i, 667 < i → b i = 0)
+    (hz : ∀ j, j ≤ 667 → transformed b j = 0)
+    (hp : (10:ℤ)^50 ≤ transformed b 668)
+    (hother : ∀ j, 668 < j → -(10^48) ≤ transformed b j ∧ transformed b j ≤ 10^51)
     (k : ℕ) (hk : invariant k) :
-    33*a (k+700) ≤ 32*a (k+701) := by
+    90*a (k+667) ≤ 89*a (k+668) := by
   obtain ⟨hlarge, ha, hn, _⟩ := hk
-  have hs : conv a (transformed b) (k+701) =
-      ∑ i ∈ range (k+1), a i * transformed b (k+701-i) := by
+  have hs : conv a (transformed b) (k+668) =
+      ∑ i ∈ range (k+1), a i * transformed b (k+668-i) := by
     unfold conv
     symm
     apply sum_subset (range_mono (by omega))
@@ -204,15 +205,15 @@ theorem force_growth (b : ℕ → ℤ) (hb : ∀ i, 700 < i → b i = 0)
     simp only [mem_range] at hi hnot
     rw [hz _ (by omega), mul_zero]
   rw [sum_range_succ] at hs
-  have hh : ∑ i ∈ range k, (-(10^49)*|a i| - (10^54)*max (-a i) 0) ≤
-      ∑ i ∈ range k, a i * transformed b (k+701-i) := by
+  have hh : ∑ i ∈ range k, (-(10^48)*|a i| - (10^51)*max (-a i) 0) ≤
+      ∑ i ∈ range k, a i * transformed b (k+668-i) := by
     apply sum_le_sum
     intro i hi
     simp only [mem_range] at hi
-    have h := hother (k+701-i) (by omega)
+    have h := hother (k+668-i) (by omega)
     exact pair_lower h.1 h.2
   simp only [sum_sub_distrib, ← mul_sum] at hh
-  have hprevA : absMass a k ≤ 33*a k := by
+  have hprevA : absMass a k ≤ 90*a k := by
     simp only [absMass, sum_range_succ] at ha ⊢
     have := abs_nonneg (a k)
     omega
@@ -220,9 +221,9 @@ theorem force_growth (b : ℕ → ℤ) (hb : ∀ i, 700 < i → b i = 0)
     simp only [negMass, sum_range_succ] at hn ⊢
     have := le_max_right (-a k) 0
     omega
-  have he := delayed_identity b (k+700)
-  rw [show k+700+1=k+701 by omega, hb _ (by omega), sub_zero] at he
-  rw [hs, show k+701-k=701 by omega] at he
+  have he := delayed_identity b (k+667)
+  rw [show k+667+1=k+668 by omega, hb _ (by omega), sub_zero] at he
+  rw [hs, show k+668-k=668 by omega] at he
   have hmul := mul_le_mul_of_nonneg_left hp (by omega : 0 ≤ a k)
   unfold absMass at hprevA
   unfold negMass at hprevN
@@ -782,47 +783,8 @@ def sampleBlock41 : List ℤ :=
    537793780228862349213491517488941112522773419957203441817623937069491542124439748560852822046839478, 638059323141369568748349862015191476171263669772364070610719132054283279170634783445544646974980934, 759031832528923762163192521799109333703148275692187955647897764344092289335821928154452733600004077,
    900724715515976042643152823702997729501148320986222222393653992722453704722680832119497291179135665, 1067221688043607756745337253194382811078272204740334782870773706551206975097339300298719178024063331]
 
-def sampleBlock42 : List ℤ :=
-  [1268427598920908979177072632508636151281347592730581412642330010469119839352608229654270240180390859, 1507798797106894305019812394812092832452773338834907588397945215726876731319628257262808307576198894, 1786740121873939186190865203885804580399900095673660263844187347758947640987392455896750447109110477,
-   2119879296431981703774851112684298151575888543032613150215266595808319052920509785012455358272572259, 2521563517057260643587331510541119618735442834212998643758013386113284772110382648933651163038451159, 2992369838788842917378807449957897333676514681348740179986235644560133804382312651436614049003551998,
-   3545778922353442548627008369374215481753322723684503564756519948404046265896299397120449783871988973, 4214001389430279459098861861163733475258781191167148569171440991030111534860324974279804321945308181, 5009003857234036488177020135544067297788494227347304980186978401639337761585492109142040000588245383,
-   5936168723651144752461882941473177196691075760735384613536033406104315570793948888159428817239129474, 7043046121571439967940121294809780276003483296261693864175019889391606909608903842723149552253119732, 8376852854575621614954699801276438040160333693168985772595332205596561542603655633012203377035984511,
-   9941196514166012400249225074978848467314226132818206020188815095667650442558511227703977161142041956, 11780603347353773105448528278973735638901486521668128145084186043575636212652754066601157884945611889, 13999868746120816526439263651947171260843278294687699594939947356861473893382867733799189347323233538,
-   16640268175117246050940485187359367115930738817356716344626008445052830513939591484808930509789909963, 19721972777670871605511948891133979189631246663623370233947120421843279346277625346945506707944766821, 23399645546657506614413258805923706442064626813177372992050228414730768886659757315326061613972200422,
-   27828696483519373990988101000000980586846445902468796300396783618459965817472622373415158385917567319, 33026477029195783900637084598518487275576771787054070397377556855510157403941545976563216713914770920, 39140135992512563670457040556574738576450530107841634813449897211949336361201193643123568558490589150,
-   46510770155087532841369342261795635098880651576210739481920115415208242433286623414077451609211099639, 55280277986176386316643402000622849160834712097561319101665086943820476675174007844570457282040532136, 65523001502014432691421231361860352642729211450393314459240378012586115630431800765619687526360167449,
-   77742301796130277929913431927383521216449515746870574056057094518767064412644733098591757786566310608, 92449761966359942195582506855516513396261810334138242077825131701858607189432898388355101127454634635, 109720060745499105658759404888748943174439129261129891269002979913600703276303714411974370978879526196,
-   130039739714703195323805419415049094661016518213009109879119645028931753404078363855460575524070861887, 154519521828763103608269583898686832154323580604813025190910679327540214066703886006752904561835987281, 183645808260951542816427294892403117831047277538216732345843362919106903350605451212529887407505544318,
-   217689036924290646289548861024958487487059535637908536909288089367269526311528993183417053619113267432, 258288400450302457148512420670237236612435516436142297713609181704500432022454907857438424919080310451]
-
-def sampleBlock43 : List ℤ :=
-  [307128162510926560132085907160300647724629585108621959172166472094248946061429600206566737969100806903, 364510486610422791024371124021862750659656119742344365879249038013332850802554335680291090600360664218, 432044879795918889383169747093358882793430981769852442997196908169064550601431781720608157373748237309,
-   513349826426143411615126046560297145409459850664858740732999511354069786570357758771904398220112412213, 610088290893849622089318327359662228656847222945820762134914533454331206131310113340590534978601586890, 723233796996890361862394651562348566825339110477925613202068633318823172656254114252054611985253030310,
-   858127505960102097311231954857902072211515232296142038908895539567091197975807212838328327013769608116, 1020315193560559567798711699705553018414779015250454004130443444533992153227235222467942884772964364120, 1210972304721531135609937361307418443455691171539456200189071425603568692601439695887323910935507522090,
-   1435425598486386895473180213060074341244433499145658389487322915400129901620402101791297792648542878321, 1705468512552297245607309137795316820170889050742963079519008674813958585081474332449191682828785400889, 2026773387625487306173307940926388454320551876958693464747544269854878533136414412961083462489307944878,
-   2402814699338590162192993269960511380965468123807239264694828281666054036878176310758584854170917893749, 2851006291500859362854840781015442517712285140526900292298614917368431325169393525037510463921722515164, 3389611258345956847207618582846474805185426910050256124684226881007652406495809111968405518185732536256,
-   4023079258603528977151944108753156281457179687168416972701696024107965270300371429001250988609191553985, 4769047036510473082121952827896116748604045678304778247417451190517837752232155328209503478200815037744, 5665969045312266985100147871166065086692907278400167540614082298657675368377770274272256913786265393130,
-   6733153203792560967610464027489860543041424866221950981841080188177263562260558942644132750669831960374, 7982911068184801226443108850187844548274067671639369116619094135707717404367718181741746870235715988235, 9472049981787894030892492479466710091961656925299867745992960518281856716749403741544986495678116447451,
-   11260721599817035071570865339017491429892078990389256784665359045574360974316835434402339239018556956129, 13365436856395093431056583062620440043215017152424229003348187692506785061662734360701374529928276027438, 15844613841162097238637073911867331819390659899623229233111103628760405798125015166277733096979177975857,
-   18823695116620333191406055532422169953556258509284907224315302404002092674312004117970387812331393306193, 22368278800146154811979012799690072772357703630545493773625955644623003357322494429604350205418973993297, 26521725460521920973752236369014532459344877950141688107164719285757083837041742324376210313368538813586,
-   31469457632393131718538374097570246340312762242432718164927837539427473983286315243745193392135461058527, 37409620336831526125627530158310963715715683329797650280986538635823996889770239550674347114269176785343, 44402550595346016884913755632048733181242017784790585438720799671186915088891839368142841072227853340371,
-   52641818682854129388624917259546432383721163040461766047064966301431529587895489823025281581639079640665, 62536812119299981320971102412772742956974151471151827527599921968989127139014662632308262801354927753403]
-
-def sampleBlock44 : List ℤ :=
-  [74310019396847463845643461332699187661670795219081746520190564200353310814690768066924853375689194139807, 88113359516984389231464928572717699785182452761589501041649302492125986275027381741427378500131643869200, 104552404487962616899126332658651922096754307746441548911784648086106287141882114760017362106997341905654,
-   124279957322064801029884132617513396704734280634749148971788129483489519417543550017418023459014119946600, 147513872500320019290797889818597802080819384004209174830096257466256946465113210972561796193653986555844, 174895775542419171742331972666641243239535853268561862767753970269829043990461132320207013108835353679500,
-   207762307671837167137370987466793740502990266607164462698843281770157429903928602356908511963075430194854, 246866914528125865920777232352113789127606794729502359608720270165015142959698665519287020911252486497545, 292739463215950603835854965161274019686835183359118655182060536557261826377435911491867431504928890505726,
-   347358795631880119458780728818406667692965925955295529634947926582827492179369132836557577309500183696392, 412875936716970769648476601694136600345714927939257325358185658270317593039218950208407026636111026602050, 490069861379233016501547343205078932002969800587355008662553089392493764686543203352503996468093803631262,
-   581068051927660447995784646277784355841701824136777710717888411236655037693968438306850296803802065635727, 690236517608167379534619098606284480754471274810275413459918272490433674015761203621498118977779115422209, 820123169955932076880581512708388656282607465895271954936833690484162123099620213676699853729846539821068,
-   972568807697733927018275442185350106433434137253209936735715685882071576800892666185856532696725677145148, 1154043291967751337999380287276478602663910365339257329956346597985186741710703652162539781283610201828991, 1371635440758168163219843679217045590556058549288659344860216144218398042336535966727215535777020366035842,
-   1628108362460491106346329389829684395888163845715597485989944015814581690735672374348607675500003253691884, 1930518434968685887074311793133833442182622309088683200694633466870453755276152427057028536693631809135222, 2293132991230995602676758850098575384364049245587075839234267262478870658315256826352558763365869408196988,
-   2724557168866630280593242976857378810627821700947553985617322141541273500343543165669062607634095071029511, 3231163822126053095515107412672146143099205340389387090832597304970617239131231426936270675884566518756420, 3834117727159918821624070410987037582247363526931915888948555533653550023032862525695102810475474564059441,
-   4556783999584764997673448896105049494234588030916052610200762667636920212915079512157011781589983830841891, 5408898074684674842374560775020013158955839345653119593759137595042365800925977545678520298576435478606173, 6413870948178909311110950732384851631963013969799471183002005303520997298243993044714240975195087830205998,
-   7618345773857083094166412658077414020080569895967582448142390539382935093417846741359967356430881177910706, 9051350711087988279002771785466311321635114151128578658109592416361596035815909230358567165111572451113803, 10734880577063845422214176014649123643831420915600049716983849335269092920622231320771656671872892405788396,
-   12738208267330953619717551793897093924238765249041297920013516495231645700176801807929996580256925829635812, 15138358176688267302441177603246048933530216332442118250546344830211154196290078543770543523216379607171820]
-
 def sample (n : ℕ) : ℤ :=
-  (if n < 704 then (if n < 352 then (if n < 160 then (if n < 64 then (if n < 32 then sampleBlock0 else sampleBlock1) else (if n < 96 then sampleBlock2 else (if n < 128 then sampleBlock3 else sampleBlock4))) else (if n < 256 then (if n < 192 then sampleBlock5 else (if n < 224 then sampleBlock6 else sampleBlock7)) else (if n < 288 then sampleBlock8 else (if n < 320 then sampleBlock9 else sampleBlock10)))) else (if n < 512 then (if n < 416 then (if n < 384 then sampleBlock11 else sampleBlock12) else (if n < 448 then sampleBlock13 else (if n < 480 then sampleBlock14 else sampleBlock15))) else (if n < 608 then (if n < 544 then sampleBlock16 else (if n < 576 then sampleBlock17 else sampleBlock18)) else (if n < 640 then sampleBlock19 else (if n < 672 then sampleBlock20 else sampleBlock21))))) else (if n < 1056 then (if n < 864 then (if n < 768 then (if n < 736 then sampleBlock22 else sampleBlock23) else (if n < 800 then sampleBlock24 else (if n < 832 then sampleBlock25 else sampleBlock26))) else (if n < 960 then (if n < 896 then sampleBlock27 else (if n < 928 then sampleBlock28 else sampleBlock29)) else (if n < 992 then sampleBlock30 else (if n < 1024 then sampleBlock31 else sampleBlock32)))) else (if n < 1248 then (if n < 1152 then (if n < 1088 then sampleBlock33 else (if n < 1120 then sampleBlock34 else sampleBlock35)) else (if n < 1184 then sampleBlock36 else (if n < 1216 then sampleBlock37 else sampleBlock38))) else (if n < 1344 then (if n < 1280 then sampleBlock39 else (if n < 1312 then sampleBlock40 else sampleBlock41)) else (if n < 1376 then sampleBlock42 else (if n < 1408 then sampleBlock43 else sampleBlock44)))))).getD (n%32) 0
+  (if n < 672 then (if n < 320 then (if n < 160 then (if n < 64 then (if n < 32 then sampleBlock0 else sampleBlock1) else (if n < 96 then sampleBlock2 else (if n < 128 then sampleBlock3 else sampleBlock4))) else (if n < 224 then (if n < 192 then sampleBlock5 else sampleBlock6) else (if n < 256 then sampleBlock7 else (if n < 288 then sampleBlock8 else sampleBlock9)))) else (if n < 480 then (if n < 384 then (if n < 352 then sampleBlock10 else sampleBlock11) else (if n < 416 then sampleBlock12 else (if n < 448 then sampleBlock13 else sampleBlock14))) else (if n < 576 then (if n < 512 then sampleBlock15 else (if n < 544 then sampleBlock16 else sampleBlock17)) else (if n < 608 then sampleBlock18 else (if n < 640 then sampleBlock19 else sampleBlock20))))) else (if n < 992 then (if n < 832 then (if n < 736 then (if n < 704 then sampleBlock21 else sampleBlock22) else (if n < 768 then sampleBlock23 else (if n < 800 then sampleBlock24 else sampleBlock25))) else (if n < 896 then (if n < 864 then sampleBlock26 else sampleBlock27) else (if n < 928 then sampleBlock28 else (if n < 960 then sampleBlock29 else sampleBlock30)))) else (if n < 1152 then (if n < 1056 then (if n < 1024 then sampleBlock31 else sampleBlock32) else (if n < 1088 then sampleBlock33 else (if n < 1120 then sampleBlock34 else sampleBlock35))) else (if n < 1248 then (if n < 1184 then sampleBlock36 else (if n < 1216 then sampleBlock37 else sampleBlock38)) else (if n < 1280 then sampleBlock39 else (if n < 1312 then sampleBlock40 else sampleBlock41)))))).getD (n%32) 0
 
 def smallPrimes : List ℕ :=
   [3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43,
@@ -908,7 +870,7 @@ theorem quickConv_eq (f : ℕ → ℤ) (n : ℕ) (hn : n < 1440) :
   · interval_cases n <;> norm_num [conv, wt, Finset.sum_filter, Finset.sum_range_succ]
 
 def certificate (n : ℕ) : ℤ :=
-  if n ≤ 700 then 32*sample n - (if n=0 then 0 else 33*sample (n-1)) else 0
+  if n ≤ 667 then 89*sample n - (if n=0 then 0 else 90*sample (n-1)) else 0
 
 def residual (n : ℕ) : ℤ :=
   drive n - certificate n + quickConv certificate n
@@ -920,8 +882,8 @@ theorem residual_eq {n : ℕ} (h : n < 1440) : residual n = transformed certific
 def entryOK (n : ℕ) : Prop :=
   sample n = (if n=0 then 1 else 0) + quickConv sample n ∧
   (303 < n → 0 ≤ sample n) ∧
-  (720 < n → 33*sample (n-1) ≤ 32*sample n) ∧
-  (n ≤ 700 → residual n = 0)
+  (669 < n → 90*sample (n-1) ≤ 89*sample n) ∧
+  (n ≤ 667 → residual n = 0)
 
 instance (n : ℕ) : Decidable (entryOK n) := by unfold entryOK; infer_instance
 
@@ -1057,23 +1019,14 @@ theorem checkBlock40 : ∀ i : Fin 32, entryOK (32*40+i.val) := by decide +kerne
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in
 theorem checkBlock41 : ∀ i : Fin 32, entryOK (32*41+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock42 : ∀ i : Fin 32, entryOK (32*42+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock43 : ∀ i : Fin 32, entryOK (32*43+i.val) := by decide +kernel
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 3000000 in
-theorem checkBlock44 : ∀ i : Fin 32, entryOK (32*44+i.val) := by decide +kernel
 
 end A002121Proof
 
 namespace A002121Proof
 open Finset OMA.S_oeis_a002121
 
-theorem checked (n : ℕ) (hn : n < 1440) : entryOK n := by
-  have h (b : ℕ) (hb : b < 45) : ∀ i : Fin 32, entryOK (32*b+i.val) := by
+theorem checked (n : ℕ) (hn : n < 1344) : entryOK n := by
+  have h (b : ℕ) (hb : b < 42) : ∀ i : Fin 32, entryOK (32*b+i.val) := by
     interval_cases b
     · exact checkBlock0
     · exact checkBlock1
@@ -1117,19 +1070,16 @@ theorem checked (n : ℕ) (hn : n < 1440) : entryOK n := by
     · exact checkBlock39
     · exact checkBlock40
     · exact checkBlock41
-    · exact checkBlock42
-    · exact checkBlock43
-    · exact checkBlock44
 
   let i : Fin 32 := ⟨n%32, Nat.mod_lt _ (by decide)⟩
   have h' := h (n/32) (by omega) i
   have he : 32*(n/32)+i.val=n := by dsimp [i]; omega
   rwa [he] at h'
 
-theorem sample_eq (n : ℕ) (hn : n < 1440) : sample n = a n := by
+theorem sample_eq (n : ℕ) (hn : n < 1344) : sample n = a n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    rw [(checked n hn).1, quickConv_eq _ _ hn, recurrence n]
+    rw [(checked n hn).1, quickConv_eq sample n (by omega), recurrence n]
     congr 1
     unfold conv
     apply sum_congr rfl
@@ -1144,62 +1094,62 @@ set_option maxHeartbeats 3000000 in
 theorem at303 : sample 303 < 0 := by decide +kernel
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in
-theorem at720 : (10:ℤ)^30 ≤ sample 720 ∧ absMass sample 721 ≤ 33*sample 720 ∧
-    negMass sample 721 ≤ 10^21 ∧ sample 719 ≤ sample 720 := by decide +kernel
+theorem at669 : (10:ℤ)^48 ≤ sample 669 ∧ absMass sample 670 ≤ 90*sample 669 ∧
+    negMass sample 670 ≤ 10^21 ∧ sample 668 ≤ sample 669 := by decide +kernel
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in
-theorem residual_lead : (10:ℤ)^51 ≤ residual 701 := by decide +kernel
+theorem residual_lead : (10:ℤ)^50 ≤ residual 668 := by decide +kernel
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in
-theorem residual_next : -(10:ℤ)^49 ≤ residual 702 ∧ residual 702 ≤ 10^54 := by decide +kernel
+theorem residual_next : -(10:ℤ)^48 ≤ residual 669 ∧ residual 669 ≤ 10^51 := by decide +kernel
 set_option maxRecDepth 12000 in
 set_option maxHeartbeats 3000000 in
-theorem certificate_mass : negMass certificate 701 ≤ 10^49 ∧ absMass certificate 701 ≤ 10^54 := by decide +kernel
+theorem certificate_mass : negMass certificate 668 ≤ 10^48 ∧ absMass certificate 668 ≤ 10^51 := by decide +kernel
 
-theorem inv720 : invariant 720 := by
-  have h := at720
-  have h0 : sample 720 = a 720 := sample_eq _ (by decide)
-  have h1 : sample 719 = a 719 := sample_eq _ (by decide)
-  have he : absMass sample 721 = absMass a 721 := by
+theorem inv669 : invariant 669 := by
+  have h := at669
+  have h0 : sample 669 = a 669 := sample_eq _ (by decide)
+  have h1 : sample 668 = a 668 := sample_eq _ (by decide)
+  have he : absMass sample 670 = absMass a 670 := by
     apply sum_congr rfl
     intro i hi
     rw [sample_eq i (by simp only [mem_range] at hi; omega)]
-  have hn : negMass sample 721 = negMass a 721 := by
+  have hn : negMass sample 670 = negMass a 670 := by
     apply sum_congr rfl
     intro i hi
     rw [sample_eq i (by simp only [mem_range] at hi; omega)]
   rw [h0, h1, he, hn] at h
   exact h
 
-theorem tail_invariant (n : ℕ) (hn : 720 ≤ n) : invariant n := by
+theorem tail_invariant (n : ℕ) (hn : 669 ≤ n) : invariant n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
-    by_cases h0 : n=720
-    · subst n; exact inv720
+    by_cases h0 : n=669
+    · subst n; exact inv669
     obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show n≠0 by omega)
     apply lift_invariant (ih j (by omega) (by omega))
-    by_cases hj : j+1 < 1440
+    by_cases hj : j+1 < 1344
     · have h := (checked (j+1) hj).2.2.1 (by omega)
       rw [Nat.add_sub_cancel, sample_eq j (by omega), sample_eq (j+1) hj] at h
       exact h
-    · let k := j-700
-      have ek : k+700=j := by dsimp [k]; omega
-      have en : k+701=j+1 := by dsimp [k]; omega
-      have cut (i : ℕ) (h : 700 < i) : certificate i=0 := by simp [certificate, Nat.not_le.mpr h]
-      have z (i : ℕ) (h : i≤700) : transformed certificate i=0 :=
+    · let k := j-667
+      have ek : k+667=j := by dsimp [k]; omega
+      have en : k+668=j+1 := by dsimp [k]; omega
+      have cut (i : ℕ) (h : 667 < i) : certificate i=0 := by simp [certificate, Nat.not_le.mpr h]
+      have z (i : ℕ) (h : i≤667) : transformed certificate i=0 :=
         (residual_eq (n:=i) (by omega)).symm.trans ((checked i (by omega)).2.2.2 h)
-      have lead : (10:ℤ)^51 ≤ transformed certificate 701 := by
-        rw [← residual_eq (n:=701) (by decide)]; exact residual_lead
-      have other (i : ℕ) (hi : 701 < i) :
-          -(10:ℤ)^49 ≤ transformed certificate i ∧ transformed certificate i ≤ 10^54 := by
-        by_cases he : i=702
-        · subst i; rw [← residual_eq (n:=702) (by decide)]; exact residual_next
+      have lead : (10:ℤ)^50 ≤ transformed certificate 668 := by
+        rw [← residual_eq (n:=668) (by decide)]; exact residual_lead
+      have other (i : ℕ) (hi : 668 < i) :
+          -(10:ℤ)^48 ≤ transformed certificate i ∧ transformed certificate i ≤ 10^51 := by
+        by_cases he : i=669
+        · subst i; rw [← residual_eq (n:=669) (by decide)]; exact residual_next
         · exact outside_bounds certificate cut certificate_mass.1 certificate_mass.2 (by omega)
       have h := force_growth certificate cut z lead other k (ih k (by omega) (by omega))
       rwa [ek, en] at h
 
 theorem eventual_nonnegative {n : ℕ} (hn : 303<n) : 0 ≤ a n := by
-  by_cases hs : n<720
+  by_cases hs : n<669
   · rw [← sample_eq n (by omega)]
     exact (checked n (by omega)).2.1 hn
   · have := (tail_invariant n (by omega)).1

@@ -635,18 +635,7 @@ private noncomputable def ballFinset (n : ℕ) : Finset (ℤ × ℤ × Fin 12) :
 private lemma B0_bound_y (n : ℕ) (s : Fin 12) (y : ℤ) (h : B0 y s ≤ (n : ℤ)) :
     -(n : ℤ) - 1 ≤ y ∧ y ≤ (n : ℤ) + 1 := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
-  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
-  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
-  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
-  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
-  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
-  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
-  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
-  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
-  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
-  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
-  · unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega
+  all_goals (unfold B0 imax at h; simp only [c_0p, c_0n] at h; norm_num at h <;> omega)
 
 private lemma mem_ballFinset (n : ℕ) (v : ℤ × ℤ × Fin 12) :
     v ∈ ballFinset n ↔ distF v ≤ (n : ℤ) := by
@@ -750,140 +739,41 @@ private lemma Icc_split (M : ℤ) (hM : 1 ≤ M) :
 private lemma diffRow_zero_pos (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) :
     diffRow (m + 12) s 0 = diffRow m s 0 := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  all_goals (unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega)
 
 private lemma diffRow_one (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) :
     diffRow (m + 12) s 1 = 2 := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  all_goals (unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega)
 
 private lemma diffRow_neg_one (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) :
     diffRow (m + 12) s (-1) = 2 := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
-  · unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega
+  all_goals (unfold diffRow rowCount B0 Ap Am imax; simp only [c_mn, c_mp, c_0n, c_0p, c_pn, c_pp]; norm_num; split_ifs <;> omega)
 
 private lemma Ap_pos (s : Fin 12) {y : ℤ} (hy : 1 ≤ y) : Ap y s = 8 * y + c_pp s := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  all_goals (unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega)
 
 private lemma Am_pos (s : Fin 12) {y : ℤ} (hy : 1 ≤ y) : Am y s = 8 * y + c_mp s := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  all_goals (unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega)
 
 private lemma B0_pos (s : Fin 12) {y : ℤ} (hy : 1 ≤ y) : B0 y s = 12 * y + c_0p s := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  all_goals (unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega)
 
 private lemma Ap_neg (s : Fin 12) {y : ℤ} (hy : y ≤ -1) : Ap y s = -8 * y + c_pn s := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
-  · unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega
+  all_goals (unfold Ap imax; simp only [c_pp, c_pn]; norm_num <;> omega)
 
 private lemma Am_neg (s : Fin 12) {y : ℤ} (hy : y ≤ -1) : Am y s = -8 * y + c_mn s := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
-  · unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega
+  all_goals (unfold Am imax; simp only [c_mp, c_mn]; norm_num <;> omega)
 
 private lemma B0_neg (s : Fin 12) {y : ℤ} (hy : y ≤ -1) : B0 y s = -12 * y + c_0n s := by
   rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
-  · unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega
+  all_goals (unfold B0 imax; simp only [c_0p, c_0n]; norm_num <;> omega)
 
 private lemma diffRow_shift_pos (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) (y : ℤ) (hy : 1 ≤ y) :
     diffRow (m + 12) s (y + 1) = diffRow m s y + if 12 * y + c_0p s = (m : ℤ) then 8 else 0 := by
@@ -891,18 +781,7 @@ private lemma diffRow_shift_pos (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) (y : ℤ) 
   rw [Ap_pos s (by omega), Am_pos s (by omega), B0_pos s (by omega), Ap_pos s hy, Am_pos s hy, B0_pos s hy]
   have hslack : 1 ≤ 2 * (12 * y + c_0p s) + 1 - (8 * y + c_pp s) - (8 * y + c_mp s) := by
     rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
-    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
-    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
-    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
-    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
-    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
-    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
-    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
-    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
-    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
-    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
-    · simp only [c_0p, c_pp, c_mp]; norm_num <;> omega
+    all_goals (simp only [c_0p, c_pp, c_mp]; norm_num <;> omega)
   split_ifs <;> omega
 
 private lemma diffRow_shift_neg (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) (y : ℤ) (hy : y ≤ -1) :
@@ -911,18 +790,7 @@ private lemma diffRow_shift_neg (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) (y : ℤ) 
   rw [Ap_neg s (by omega), Am_neg s (by omega), B0_neg s (by omega), Ap_neg s hy, Am_neg s hy, B0_neg s hy]
   have hslack : 1 ≤ 2 * (-12 * y + c_0n s) + 1 - (-8 * y + c_pn s) - (-8 * y + c_mn s) := by
     rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
-    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
-    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
-    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
-    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
-    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
-    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
-    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
-    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
-    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
-    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
-    · simp only [c_0n, c_pn, c_mn]; norm_num <;> omega
+    all_goals (simp only [c_0n, c_pn, c_mn]; norm_num <;> omega)
   split_ifs <;> omega
 
 private lemma diffRow_zero_outside (m : ℕ) (hm : 1 ≤ m) (s : Fin 12) (y : ℤ) (hy : (m : ℤ) + 1 < |y|) :
@@ -935,32 +803,10 @@ private lemma sum_hit_pos (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) :
       if (m : ℤ) % 12 = c_0p s % 12 then 8 else 0 := by
   have hc_le : c_0p s < (m : ℤ) := by
     rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
+    all_goals (simp only [c_0p]; norm_num <;> omega)
   have hc_ge : -12 ≤ c_0p s := by
     rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
-    · simp only [c_0p]; norm_num <;> omega
+    all_goals (simp only [c_0p]; norm_num <;> omega)
   split_ifs with hmod
   · set y0 : ℤ := ((m : ℤ) - c_0p s) / 12
     have hy0_eq : 12 * y0 + c_0p s = (m : ℤ) := by omega
@@ -981,32 +827,10 @@ private lemma sum_hit_neg (m : ℕ) (hm : 7 ≤ m) (s : Fin 12) :
       if (m : ℤ) % 12 = c_0n s % 12 then 8 else 0 := by
   have hc_le : c_0n s < (m : ℤ) := by
     rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
+    all_goals (simp only [c_0n]; norm_num <;> omega)
   have hc_ge : -12 ≤ c_0n s := by
     rcases fin_cases_K s with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
-    · simp only [c_0n]; norm_num <;> omega
+    all_goals (simp only [c_0n]; norm_num <;> omega)
   split_ifs with hmod
   · set y0 : ℤ := -(((m : ℤ) - c_0n s) / 12)
     have hy0_eq : -12 * y0 + c_0n s = (m : ℤ) := by omega
@@ -1108,18 +932,23 @@ private lemma aEval_eq_aComp (n : ℕ) : aEval n = aComp n := by
     rw [sumY_eq_Icc]
     congr 1; ext y; simp only [Finset.mem_Icc]; omega
 
-private def smallVals : List ℕ := [1, 6, 12, 18, 23, 27, 32, 37, 41, 46, 52, 58, 64, 70, 76, 82, 87, 91, 96, 101, 105, 110, 116, 122, 128, 134, 140, 146, 151]
+private def smallVals : List ℕ := [1, 6, 12, 18, 23, 27, 32, 37, 41, 46, 52, 58, 64, 70, 76, 82, 87, 91, 96, 101, 105, 110, 116, 122, 128, 134, 140, 146, 151, 155, 160, 165, 169, 174, 180, 186, 192, 198, 204, 210, 215, 219, 224, 229, 233, 238, 244, 250, 256, 262]
 
 private lemma aComp_chk_0 : (List.range 16).all (fun i => decide (aComp (0 + i) = smallVals.getD (0 + i) 0)) = true := by decide
 private lemma aComp_chk_16 : (List.range 13).all (fun i => decide (aComp (16 + i) = smallVals.getD (16 + i) 0)) = true := by decide
+set_option maxRecDepth 10000 in
+private lemma aComp_chk_29 : (List.range 21).all (fun i => decide (aComp (29 + i) = smallVals.getD (29 + i) 0)) = true := by decide
 
-private lemma a_small (n : ℕ) (hn : n < 29) : a n = smallVals.getD n 0 := by
+private lemma a_small (n : ℕ) (hn : n < 50) : a n = smallVals.getD n 0 := by
   rw [a_eq_aEval, aEval_eq_aComp]
   by_cases hc_0 : n < 16
   · have h := of_decide_eq_true (List.all_eq_true.mp aComp_chk_0 (n - 0) (List.mem_range.mpr (by omega)))
     rwa [show 0 + (n - 0) = n by omega] at h
-  have h := of_decide_eq_true (List.all_eq_true.mp aComp_chk_16 (n - 16) (List.mem_range.mpr (by omega)))
-  rwa [show 16 + (n - 16) = n by omega] at h
+  by_cases hc_16 : n < 29
+  · have h := of_decide_eq_true (List.all_eq_true.mp aComp_chk_16 (n - 16) (List.mem_range.mpr (by omega)))
+    rwa [show 16 + (n - 16) = n by omega] at h
+  · have h := of_decide_eq_true (List.all_eq_true.mp aComp_chk_29 (n - 29) (List.mem_range.mpr (by omega)))
+    rwa [show 29 + (n - 29) = n by omega] at h
 
 private lemma stepMod_const (r : ℤ) (hr0 : 0 ≤ r) (hr1 : r < 12) : stepMod r = 64 := by
   interval_cases r <;> decide
@@ -1175,12 +1004,10 @@ private lemma coeff_mul_X_pow_rat (f : PowerSeries ℚ) (k n : ℕ) :
 private lemma gf_proved :
     PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 10 - X ^ 9 - X ^ 7 + X ^ 6 + X ^ 4 - X ^ 3 - X + 1) =
       X ^ 10 + 5 * X ^ 9 + 6 * X ^ 8 + 5 * X ^ 7 - 2 * X ^ 5 + 5 * X ^ 3 + 6 * X ^ 2 + 5 * X + 1 := by
-  have hden : (X ^ 10 - X ^ 9 - X ^ 7 + X ^ 6 + X ^ 4 - X ^ 3 - X + 1 : PowerSeries ℚ) = X ^ 10 - X ^ 9 - X ^ 7 + X ^ 6 + X ^ 4 - X ^ 3 - X + 1 := by ring
-  rw [hden]
   ext n
   set A : PowerSeries ℚ := PowerSeries.mk (fun n => (a n : ℚ))
   have hlhs_rw : A * (X ^ 10 - X ^ 9 - X ^ 7 + X ^ 6 + X ^ 4 - X ^ 3 - X + 1) = PowerSeries.C (1 : ℚ) * (A * X ^ 0) + PowerSeries.C (-1 : ℚ) * (A * X ^ 1) + PowerSeries.C (-1 : ℚ) * (A * X ^ 3) + PowerSeries.C (1 : ℚ) * (A * X ^ 4) + PowerSeries.C (1 : ℚ) * (A * X ^ 6) + PowerSeries.C (-1 : ℚ) * (A * X ^ 7) + PowerSeries.C (-1 : ℚ) * (A * X ^ 9) + PowerSeries.C (1 : ℚ) * (A * X ^ 10) := by
-    simp only [map_neg, map_one, map_ofNat]; ring
+    simp only [map_neg, map_one]; ring
   have hrhs_rw : (X ^ 10 + 5 * X ^ 9 + 6 * X ^ 8 + 5 * X ^ 7 - 2 * X ^ 5 + 5 * X ^ 3 + 6 * X ^ 2 + 5 * X + 1 : PowerSeries ℚ) = PowerSeries.C (1 : ℚ) * X ^ 0 + PowerSeries.C (5 : ℚ) * X ^ 1 + PowerSeries.C (6 : ℚ) * X ^ 2 + PowerSeries.C (5 : ℚ) * X ^ 3 + PowerSeries.C (-2 : ℚ) * X ^ 5 + PowerSeries.C (5 : ℚ) * X ^ 7 + PowerSeries.C (6 : ℚ) * X ^ 8 + PowerSeries.C (5 : ℚ) * X ^ 9 + PowerSeries.C (1 : ℚ) * X ^ 10 := by
     simp only [map_neg, map_one, map_ofNat]; ring
   rw [hlhs_rw, hrhs_rw]

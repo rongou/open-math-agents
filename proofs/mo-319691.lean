@@ -15,11 +15,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_319691.main := by
   have h2 : (n:ℝ)^2 ≤ n^3 := pow_le_pow_right₀ hn1 (by decide : 2 ≤ 3)
   have hl : (n:ℝ)^3 ≤ (B:ℝ)^2 := by
     simp only [B,Nat.cast_add,Nat.cast_pow]
-    nlinarith [one_le_pow₀ hn1 (n := 3), sq_nonneg ((n:ℝ)^3+n^2-1)]
+    nlinarith [hn1]
   have hu : (B:ℝ)^2 ≤ 4*(n:ℝ)^6 := by
-    calc
-      _ ≤ (2*(n:ℝ)^3)^2 := by gcongr; simp [B]; linarith
-      _ = _ := by ring
+    simp only [B,Nat.cast_add,Nat.cast_pow]
+    nlinarith [hn1]
   refine ⟨A*B+1, B^2, pow_pos hb _, hc.pow_right _, ?_, ?_, ?_⟩ <;> push_cast
   · rw [div_le_div_iff₀ (by positivity) (by positivity)]; linarith
   · exact one_div_le_one_div_of_le (by positivity) hl
@@ -27,3 +26,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_319691.main := by
     rw [hx, show (A:ℝ)/B - (A*B+1)/B^2 = -(1/(B:ℝ)^2) by field_simp; ring,
       abs_neg, abs_of_pos (by positivity)]
     exact one_div_le_one_div_of_le (by positivity) hl
+

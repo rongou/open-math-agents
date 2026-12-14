@@ -5,6 +5,15 @@ open Nat
 
 open OMA.S_oeis_a226857
 
+-- Adapted from the accepted proof in PR #36410. Share the shift identities
+-- and use the value itself as its index throughout the initial segment.
+lemma a226857_shifts (u : ℕ) :
+    fib (u + 2) = fib u + fib (u + 1) ∧
+    fib (u + 3) = fib (u + 1) + fib (u + 2) ∧
+    fib (u + 4) = fib (u + 2) + fib (u + 3) ∧
+    fib (u + 5) = fib (u + 3) + fib (u + 4) :=
+  ⟨fib_add_two, fib_add_two, fib_add_two, fib_add_two⟩
+
 -- Vajda identity with n = 4: F(a+4) F(b+4) = 3 F(a+b+4) + F(a) F(b).
 theorem a226857_vajda (a b : ℕ) :
     fib (a + 4) * fib (b + 4) = 3 * fib (a + b + 4) + fib a * fib b := by
@@ -13,12 +22,8 @@ theorem a226857_vajda (a b : ℕ) :
     have := fib_add (a + 2) (b + 1)
     rw [show a + 2 + (b + 1) + 1 = a + b + 4 by ring] at this
     exact this
-  have e2a : fib (a + 2) = fib a + fib (a + 1) := fib_add_two
-  have e3a : fib (a + 3) = fib (a + 1) + fib (a + 2) := fib_add_two
-  have e4a : fib (a + 4) = fib (a + 2) + fib (a + 3) := fib_add_two
-  have e2b : fib (b + 2) = fib b + fib (b + 1) := fib_add_two
-  have e3b : fib (b + 3) = fib (b + 1) + fib (b + 2) := fib_add_two
-  have e4b : fib (b + 4) = fib (b + 2) + fib (b + 3) := fib_add_two
+  obtain ⟨e2a,e3a,e4a,_⟩ := a226857_shifts a
+  obtain ⟨e2b,e3b,e4b,_⟩ := a226857_shifts b
   rw [h, e4a, e4b, e3a, e3b, e2a, e2b]
   ring
 
@@ -27,10 +32,7 @@ theorem a226857_gap (u a b N : ℕ) (hba : b ≤ a)
     (hlo : fib (u + 4) + fib u < N) (hhi : N < fib (u + 4) + fib (u + 1)) :
     fib a + fib b ≠ N := by
   intro hN
-  have f2 : fib (u + 2) = fib u + fib (u + 1) := fib_add_two
-  have f3 : fib (u + 3) = fib (u + 1) + fib (u + 2) := fib_add_two
-  have f4 : fib (u + 4) = fib (u + 2) + fib (u + 3) := fib_add_two
-  have f5 : fib (u + 5) = fib (u + 3) + fib (u + 4) := fib_add_two
+  obtain ⟨f2,f3,f4,f5⟩ := a226857_shifts u
   rcases lt_or_ge a (u + 4) with ha | ha
   · rcases lt_or_ge b (u + 3) with hb | hb
     · have m1 := fib_mono (show a ≤ u + 3 by omega)
@@ -63,10 +65,7 @@ theorem a226857_notsum (i j a b : ℕ) (hi : 5 ≤ i) (hj : 5 ≤ j) :
   have hp1 : 0 < fib (p + 1) := Nat.fib_pos.mpr (by omega)
   have hq1 : 0 < fib (q + 1) := Nat.fib_pos.mpr (by omega)
   have hpq1 : 0 < fib (p + 1) * fib (q + 1) := mul_pos hp1 hq1
-  have g2 : fib (p + q + 2) = fib (p + q) + fib (p + q + 1) := fib_add_two
-  have g3 : fib (p + q + 3) = fib (p + q + 1) + fib (p + q + 2) := fib_add_two
-  have g4 : fib (p + q + 4) = fib (p + q + 2) + fib (p + q + 3) := fib_add_two
-  have g5 : fib (p + q + 5) = fib (p + q + 3) + fib (p + q + 4) := fib_add_two
+  obtain ⟨g2,g3,g4,g5⟩ := a226857_shifts (p + q)
   have g6 : fib (p + q + 2 + 4) = fib (p + q + 4) + fib (p + q + 5) :=
     fib_add_two
   have g7 : fib (p + q + 2 + 1) = fib (p + q + 3) := rfl
@@ -83,9 +82,7 @@ theorem a226857_three (k : ℕ) : ∃ x y : ℕ, fib x + fib y = 3 * fib k := by
   | 1 => exact ⟨4, 0, by decide⟩
   | r + 2 =>
     refine ⟨r + 4, r, ?_⟩
-    have e2 : fib (r + 2) = fib r + fib (r + 1) := fib_add_two
-    have e3 : fib (r + 3) = fib (r + 1) + fib (r + 2) := fib_add_two
-    have e4 : fib (r + 4) = fib (r + 2) + fib (r + 3) := fib_add_two
+    obtain ⟨e2,e3,e4,_⟩ := a226857_shifts r
     omega
 
 theorem a226857_good_of (m : ℕ)
@@ -148,9 +145,7 @@ theorem a226857_f_mono : StrictMono a226857_f := by
   · obtain ⟨m, hm, h | h | h⟩ : ∃ m, 2 ≤ m ∧ (k = 3 * m ∨ k = 3 * m + 1 ∨ k = 3 * m + 2) :=
       ⟨k / 3, by omega, by omega⟩
     all_goals
-      have e2 : fib (m + 2) = fib m + fib (m + 1) := fib_add_two
-      have e3 : fib (m + 3) = fib (m + 1) + fib (m + 2) := fib_add_two
-      have e4 : fib (m + 4) = fib (m + 2) + fib (m + 3) := fib_add_two
+      obtain ⟨e2,e3,e4,_⟩ := a226857_shifts m
       have l1 : fib m < fib (m + 1) := fib_lt_fib_succ hm
       have l0 : 0 < fib m := Nat.fib_pos.mpr (by omega)
     · rw [h, a226857_f0 m hm, a226857_f1 m hm]
@@ -181,29 +176,21 @@ theorem a226857_f_good (k : ℕ) : good (a226857_f k) := by
 theorem a226857_f_surj (v : ℕ) (hv : good v) : ∃ k, a226857_f k = v := by
   obtain ⟨n, hn | hn | hn⟩ := a226857_of_good v hv
   · rcases lt_or_ge n 6 with h6 | h6
-    · interval_cases n
-      · exact ⟨0, by rw [hn]; decide⟩
-      · exact ⟨1, by rw [hn]; decide⟩
-      · exact ⟨1, by rw [hn]; decide⟩
-      · exact ⟨2, by rw [hn]; decide⟩
-      · exact ⟨3, by rw [hn]; decide⟩
-      · exact ⟨5, by rw [hn]; decide⟩
+    · refine ⟨v, ?_⟩
+      rw [hn]
+      interval_cases n <;> decide +kernel
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
       exact ⟨3 * m + 1, by rw [hn, a226857_f1 m (by omega)]⟩
   · rcases lt_or_ge n 4 with h4 | h4
-    · interval_cases n
-      · exact ⟨0, by rw [hn]; decide⟩
-      · exact ⟨2, by rw [hn]; decide⟩
-      · exact ⟨2, by rw [hn]; decide⟩
-      · exact ⟨4, by rw [hn]; decide⟩
+    · refine ⟨v, ?_⟩
+      rw [hn]
+      interval_cases n <;> decide +kernel
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
       exact ⟨3 * m, by rw [hn, a226857_f0 m (by omega)]⟩
   · rcases lt_or_ge n 4 with h4 | h4
-    · interval_cases n
-      · exact ⟨0, by rw [hn]; decide⟩
-      · exact ⟨3, by rw [hn]; decide⟩
-      · exact ⟨3, by rw [hn]; decide⟩
-      · exact ⟨6, by rw [hn]; decide +kernel⟩
+    · refine ⟨v, ?_⟩
+      rw [hn]
+      interval_cases n <;> decide +kernel
     · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
       exact ⟨3 * m + 2, by rw [hn, a226857_f2 m (by omega)]⟩
 

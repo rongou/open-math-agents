@@ -40,7 +40,7 @@ lemma bCt (X a q : ℕ) (hq : 0 < q) :
     have h3 : X < (X / q + 1) * q := by
       have h4 := Nat.div_add_mod X q
       have h5 := Nat.mod_lt X hq
-      nlinarith
+      grind
     exact_mod_cast h3
   push_cast
   constructor <;> split_ifs <;> linarith
@@ -81,7 +81,7 @@ lemma sAx (X : ℕ) (B : ℕ → Finset ℕ) (s : ℕ) :
         exact_mod_cast h
       exact ⟨by positivity, (div_le_one hp0).2 hc⟩
     have hV0 : 0 ≤ ∏ p ∈ P, (1 - (#(B p) : ℝ) / p) :=
-      prod_nonneg fun p hp => by linarith [(hx p hp).2]
+      prod_nonneg fun p hp => by grind
     have hV1 : ∏ p ∈ P, (1 - (#(B p) : ℝ) / p) ≤ 1 :=
       prod_le_one (fun p hp => by linarith [(hx p hp).2])
         (fun p hp => by linarith [(hx p hp).1])
@@ -96,15 +96,13 @@ lemma sAx (X : ℕ) (B : ℕ → Finset ℕ) (s : ℕ) :
       exact_mod_cast card_le_card (fun k hk => by
         simp only [mem_filter] at hk ⊢
         exact ⟨hk.1, hk.2.1⟩)
-    have hG0 : (0 : ℝ) ≤ (#{k ∈ range X | k ≡ a [MOD q] ∧ ∀ p ∈ P, k % p ∉ B p} : ℝ) :=
-      Nat.cast_nonneg _
     rw [pow_zero, pow_zero, div_one]
     generalize (∏ p ∈ P, (1 - (#(B p) : ℝ) / p)) = V at *
     generalize (∏ p ∈ P, (1 + 3 * ((#(B p) : ℝ) / p))) = W at *
     generalize (X : ℝ) / q = A at *
     constructor
-    · nlinarith [mul_nonneg hA (sub_nonneg.2 (hV1.trans hW))]
-    · nlinarith [mul_nonneg hA (by linarith : (0 : ℝ) ≤ V + W - 1), hbox.2]
+    · nlinarith
+    · nlinarith
   | succ s ihs =>
     intro P
     induction P using Finset.induction_on with
@@ -121,8 +119,8 @@ lemma sAx (X : ℕ) (B : ℕ → Finset ℕ) (s : ℕ) :
       generalize (X : ℝ) / q = A at *
       generalize (1 : ℝ) / 3 ^ (s + 1) = e at *
       constructor
-      · nlinarith [mul_nonneg hA h3, hbox.1]
-      · nlinarith [mul_nonneg hA h3, hbox.2]
+      · nlinarith
+      · nlinarith
     | insert p P hpP ihP =>
       intro hP q a hq hcop
       have hPp := hP p (mem_insert_self p P)
@@ -169,7 +167,7 @@ lemma sAx (X : ℕ) (B : ℕ → Finset ℕ) (s : ℕ) :
           have hkp : k ≡ b [MOD p] := by
             show k % p = b % p
             rw [Nat.mod_eq_of_lt hb']
-            exact hkb
+            omega
           exact ⟨hkX, (Nat.modEq_and_modEq_iff_modEq_mul hqp).1
             ⟨hka.trans hc.1.symm, hkp.trans hc.2.symm⟩, hgood⟩
       have hG : #{k ∈ range X | k ≡ a [MOD q] ∧ ∀ p' ∈ insert p P, k % p' ∉ B p'} +
@@ -183,9 +181,7 @@ lemma sAx (X : ℕ) (B : ℕ → Finset ℕ) (s : ℕ) :
             ∀ p' ∈ P, k % p' ∉ B p'} : ℝ) =
           (#{k ∈ range X | k ≡ a [MOD q] ∧ ∀ p' ∈ P, k % p' ∉ B p'} : ℝ) := by
         exact_mod_cast hG
-      have hXqp : (X : ℝ) / ((q * p : ℕ) : ℝ) = (X : ℝ) / q / p := by
-        push_cast
-        rw [div_div]
+      have hXqp : (X : ℝ) / ((q * p : ℕ) : ℝ) = (X : ℝ) / q / p := by grind
       rw [hXqp] at I0
       have hsumU := sum_le_sum (s := B p) fun b _ => (I0 b).2
       have hsumL := sum_le_sum (s := B p) fun b _ => (I0 b).1
@@ -230,7 +226,7 @@ lemma zpg (n p : ℕ) [Fact p.Prime] (hn : 0 < n) (x : ZMod p) (h : x ^ n = 1) :
   have h0 : x ≠ 0 := by
     intro h0
     rw [h0, zero_pow hn.ne'] at h
-    exact zero_ne_one h
+    grind
   exact pow_gcd_eq_one.2 ⟨h, ZMod.pow_card_sub_one_eq_one h0⟩
 
 lemma bcl (n p : ℕ) (hp : p.Prime) (hn : 0 < n) :
@@ -269,8 +265,7 @@ lemma dtpg (n p : ℕ) (hn : 0 < n) (hp : p.Prime) (hd : p ∣ 2 ^ n - 1) :
   have h1 : (2 : ZMod p) ^ n = 1 := by
     have h := (ZMod.natCast_eq_zero_iff (2 ^ n - 1) p).2 hd
     rw [Nat.cast_sub Nat.one_le_two_pow] at h
-    push_cast at h
-    exact sub_eq_zero.1 h
+    grind
   have h2 := zpg n p hn 2 h1
   rw [← ZMod.natCast_eq_zero_iff, Nat.cast_sub Nat.one_le_two_pow]
   push_cast
@@ -280,7 +275,7 @@ lemma siil (g : ℕ) : ∑ m ∈ Icc 1 g, ((m : ℝ))⁻¹ ≤ 1 + log g := by
   have h := harmonic_le_one_add_log g
   rw [harmonic_eq_sum_Icc] at h
   push_cast at h
-  exact h
+  omega
 
 lemma fsl (n g : ℕ) (hn : 0 < n) (hg : 0 < g) :
     ∑ p ∈ (2 ^ n - 1).primeFactors with Nat.gcd n (p - 1) = g, (g : ℝ) / ((p - 1 : ℕ) : ℝ) ≤
@@ -313,13 +308,7 @@ lemma fsl (n g : ℕ) (hn : 0 < n) (hg : 0 < g) :
     intro p hp
     obtain ⟨-, hd, hpos, -⟩ := hmem p hp
     obtain ⟨m, hm⟩ := hd
-    have hm0 : 0 < m := by
-      rcases Nat.eq_zero_or_pos m with h | h
-      · rw [h, mul_zero] at hm
-        omega
-      · exact h
-    have hdiv : (p - 1) / g = m := by rw [hm, Nat.mul_div_cancel_left _ hg]
-    have hm' : (0 : ℝ) < m := by exact_mod_cast hm0
+    have hdiv : (p - 1) / g = m := by simp_all
     rw [hdiv, hm]
     push_cast
     have e : (g : ℝ) / (g * m) = (m : ℝ)⁻¹ := by field_simp
@@ -363,8 +352,7 @@ lemma fsl (n g : ℕ) (hn : 0 < n) (hg : 0 < g) :
             obtain ⟨-, hd, hpos, -⟩ := hmem p hp
             rw [mem_Icc]
             exact ⟨Nat.div_pos (Nat.le_of_dvd hpos hd) hg, hle⟩
-          · intro m _ _
-            positivity
+          · simp
         · have h1 : (#T : ℝ) ≤ g := by
             exact_mod_cast hcard
           calc (#T : ℝ) * (g : ℝ)⁻¹
@@ -385,7 +373,7 @@ lemma sgl (n : ℕ) (hn : 0 < n) :
             (Nat.gcd n (p - 1) : ℝ) / ((p - 1 : ℕ) : ℝ) =
             ∑ p ∈ (2 ^ n - 1).primeFactors with Nat.gcd n (p - 1) = g,
             (g : ℝ) / ((p - 1 : ℕ) : ℝ) :=
-          sum_congr rfl fun p hp => by rw [(mem_filter.1 hp).2]
+          sum_congr rfl fun p hp => by grind
         rw [h1]
         refine (fsl n g hn hg0).trans ?_
         have h2 : log g ≤ log n :=
@@ -412,7 +400,6 @@ lemma pTm (n p : ℕ) (hn : 0 < n) (hp : p.Prime) :
   have hgd : Nat.gcd n (p - 1) ∣ p - 1 := Nat.gcd_dvd_right _ _
   have hgn : Nat.gcd n (p - 1) ≤ n := Nat.le_of_dvd hn (Nat.gcd_dvd_left _ _)
   have hP1 : 0 < p - 1 := Nat.sub_pos_of_lt hp.one_lt
-  have hg0 : 0 < Nat.gcd n (p - 1) := Nat.gcd_pos_of_pos_left _ hn
   have hgle : Nat.gcd n (p - 1) ≤ p - 1 := Nat.le_of_dvd hP1 hgd
   have hpc : (p : ℝ) = ((p - 1 : ℕ) : ℝ) + 1 := by
     rw [Nat.cast_sub hp.one_lt.le]
@@ -423,16 +410,11 @@ lemma pTm (n p : ℕ) (hn : 0 < n) (hp : p.Prime) :
   have hbR : (b : ℝ) ≤ gg := by exact_mod_cast hb
   have hgR : (gg : ℝ) ≤ P1 := by exact_mod_cast hgle
   have hP1R : (0 : ℝ) < P1 := by exact_mod_cast hP1
-  have hb0 : (0 : ℝ) ≤ b := Nat.cast_nonneg _
-  have hg0R : (0 : ℝ) < gg := by exact_mod_cast hg0
-  have hp0 : (0 : ℝ) < p := by
-    rw [hpc]
-    linarith
+  have hp0 : (0 : ℝ) < p := by grind
   have hy0 : 0 ≤ (gg : ℝ) / P1 := by positivity
   have hxy : (b : ℝ) / p ≤ (gg : ℝ) / P1 := by
     rw [div_le_div_iff₀ hp0 hP1R, hpc]
     nlinarith
-  have hx0 : 0 ≤ (b : ℝ) / p := by positivity
   have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   have hL : 0 ≤ log ((n : ℝ) + 1) := log_nonneg (by linarith)
   refine ⟨?_, ?_⟩
@@ -470,8 +452,7 @@ lemma pTm (n p : ℕ) (hn : 0 < n) (hp : p.Prime) :
       have hy : (gg : ℝ) / P1 ≤ 1 / 2 := by
         rw [div_le_div_iff₀ hP1R (by norm_num)]
         have h1 : ((2 * gg : ℕ) : ℝ) ≤ P1 := by exact_mod_cast h2g
-        push_cast at h1
-        linarith
+        grind
       have h1 := entml _ hy0 hy
       have h2 : exp (-(log ((n : ℝ) + 1) + 2) * ((gg : ℝ) / P1)) ≤
           exp (-(2 * ((gg : ℝ) / P1))) := by
@@ -516,7 +497,7 @@ lemma sbl (n : ℕ) (hn : 0 < n) :
         have h := (bcl n p (Nat.prime_of_mem_primeFactors hp) hn).trans
           (Nat.le_of_dvd hn (Nat.gcd_dvd_left _ _))
         exact_mod_cast h
-    _ = #(2 ^ n - 1).primeFactors * (n : ℝ) := by rw [sum_const, nsmul_eq_mul]
+    _ = #(2 ^ n - 1).primeFactors * (n : ℝ) := by simp
     _ ≤ n * n := mul_le_mul_of_nonneg_right (by exact_mod_cast h1) (Nat.cast_nonneg n)
     _ = (n : ℝ) ^ 2 := by ring
 
@@ -591,19 +572,17 @@ lemma K_lt_of (n s X : ℕ) (hn : 2 ≤ n) (Λ T : ℝ) (hΛ : Λ = log ((n : �
   generalize (∏ p ∈ (2 ^ n - 1).primeFactors, (1 + 3 * ((#(Bad n p) : ℝ) / p))) = W at *
   generalize (∑ p ∈ (2 ^ n - 1).primeFactors, (#(Bad n p) : ℝ)) = β at *
   have hE : 0 < exp (Λ * T) := exp_pos _
-  have hE3 : 0 < exp (3 * T) := exp_pos _
   have hV' : (exp (Λ * T))⁻¹ ≤ V := by
     rw [← exp_neg]
-    rwa [neg_mul] at hV
+    grind
   have hs' : 2 * (exp (Λ * T) * exp (3 * T)) ≤ 3 ^ s := by
     rw [← exp_add, show Λ * T + 3 * T = (Λ + 3) * T by ring]
-    exact hs
+    omega
   have h3s : (0 : ℝ) < 3 ^ s := by positivity
   have hWs : W / 3 ^ s ≤ (exp (Λ * T))⁻¹ / 2 := by
     rw [div_le_iff₀ h3s]
     calc W ≤ exp (3 * T) := hW
-      _ = (exp (Λ * T))⁻¹ / 2 * (2 * (exp (Λ * T) * exp (3 * T))) := by
-        field_simp
+      _ = (exp (Λ * T))⁻¹ / 2 * (2 * (exp (Λ * T) * exp (3 * T))) := by grind
       _ ≤ (exp (Λ * T))⁻¹ / 2 * 3 ^ s :=
         mul_le_mul_of_nonneg_left hs' (by positivity)
   have hpow : (1 + β) ^ s ≤ (1 + (n : ℝ) ^ 2) ^ s :=
@@ -634,9 +613,7 @@ lemma K_bound : ∃ C : ℝ, ∀ᶠ n : ℕ in Filter.atTop,
   have hL1 : 1 ≤ L := by
     rw [hL, le_log_iff_exp_le hn0]
     linarith [exp_one_lt_d9]
-  have hD1 : 1 ≤ D := by
-    rw [hD]
-    exact_mod_cast card_pos.2 ⟨1, Nat.one_mem_divisors.2 (by omega)⟩
+  have hD1 : 1 ≤ D := by aesop
   have hΛ0 : 0 ≤ log ((n : ℝ) + 1) := log_nonneg (by linarith)
   obtain ⟨Λ, hΛdef⟩ : ∃ Λ, Λ = log ((n : ℝ) + 1) + 2 := ⟨_, rfl⟩
   obtain ⟨T, hTdef⟩ : ∃ T, T = D * (2 + L) := ⟨_, rfl⟩
@@ -644,31 +621,14 @@ lemma K_bound : ∃ C : ℝ, ∀ᶠ n : ℕ in Filter.atTop,
     have h1 : log ((n : ℝ) + 1) ≤ log ((n : ℝ) ^ 2) :=
       log_le_log (by linarith) (by nlinarith)
     rw [log_pow] at h1
-    push_cast at h1
-    rw [← hL] at h1
-    rw [hΛdef]
-    linarith
-  have hΛ2 : 2 ≤ Λ := by
-    rw [hΛdef]
-    linarith
-  have hT0 : 0 ≤ T := by
-    rw [hTdef]
-    exact mul_nonneg (by linarith) (by linarith)
-  have hT : T ≤ 3 * (D * L) := by
-    rw [hTdef]
-    nlinarith
-  have hDL0 : 0 ≤ 3 * (D * L) := by
-    have := mul_nonneg (by linarith : (0 : ℝ) ≤ D) (by linarith : (0 : ℝ) ≤ L)
-    linarith
+    grind
+  have hΛ2 : 2 ≤ Λ := by grind
+  have hT0 : 0 ≤ T := by nlinarith
+  have hT : T ≤ 3 * (D * L) := by nlinarith
   have hDL2 : 1 ≤ D * L ^ 2 := one_le_mul_of_one_le_of_one_le hD1 (one_le_pow₀ hL1)
   have hu : D * L ^ 2 ≤ D * L ^ 3 :=
     mul_le_mul_of_nonneg_left (pow_le_pow_right₀ hL1 (by norm_num)) (by linarith)
-  have hA : (Λ + 3) * T ≤ 21 * (D * L ^ 2) := by
-    calc (Λ + 3) * T ≤ (7 * L) * (3 * (D * L)) := mul_le_mul (by linarith) hT hT0 (by linarith)
-      _ = 21 * (D * L ^ 2) := by ring
-  have hΛT : Λ * T ≤ 12 * (D * L ^ 2) := by
-    calc Λ * T ≤ (4 * L) * (3 * (D * L)) := mul_le_mul hΛ4 hT hT0 (by linarith)
-      _ = 12 * (D * L ^ 2) := by ring
+  have hΛT : Λ * T ≤ 12 * (D * L ^ 2) := by nlinarith
   have hA0 : 0 ≤ (Λ + 3) * T := mul_nonneg (by linarith) hT0
   obtain ⟨s, hsdef⟩ : ∃ s, s = ⌈(Λ + 3) * T⌉₊ + 1 := ⟨_, rfl⟩
   have hs1 : (Λ + 3) * T + 1 ≤ s := by
@@ -684,7 +644,7 @@ lemma K_bound : ∃ C : ℝ, ∀ᶠ n : ℕ in Filter.atTop,
           mul_le_mul_of_nonneg_right (by linarith [add_one_le_exp 1]) (exp_pos _).le
       _ = exp ((Λ + 3) * T + 1) := by rw [← exp_add, add_comm]
       _ ≤ exp (s : ℝ) := exp_le_exp.2 hs1
-      _ = exp 1 ^ s := by rw [← exp_nat_mul, mul_one]
+      _ = exp 1 ^ s := by simp
       _ ≤ 3 ^ s := pow_le_pow_left₀ (exp_pos 1).le (by linarith [exp_one_lt_d9]) s
   obtain ⟨Z, hZdef⟩ : ∃ Z, Z = 2 * ((1 + (n : ℝ) ^ 2) ^ s + 2) * exp (Λ * T) := ⟨_, rfl⟩
   have hZ0 : 0 ≤ Z := by
@@ -697,21 +657,16 @@ lemma K_bound : ∃ C : ℝ, ∀ᶠ n : ℕ in Filter.atTop,
     have h1 : (Erdos820.K n : ℝ) + 1 ≤ ⌈Z⌉₊ := by exact_mod_cast hK
     linarith [Nat.ceil_lt_add_one hZ0]
   refine hKZ.trans ?_
-  have hu1 : 1 ≤ D * L ^ 3 := hDL2.trans hu
   have hpow : (1 + (n : ℝ) ^ 2) ^ s ≤ exp (69 * (D * L ^ 3)) := by
     have h1 : 1 + (n : ℝ) ^ 2 ≤ exp (3 * L) := by
       have h2 : exp (3 * L) = (n : ℝ) ^ 3 := by
         rw [show (3 : ℝ) * L = (3 : ℕ) * L by norm_num, exp_nat_mul, hL, exp_log hn0]
-      rw [h2]
-      nlinarith [mul_le_mul_of_nonneg_right hn3 (sq_nonneg (n : ℝ))]
+      nlinarith
     calc (1 + (n : ℝ) ^ 2) ^ s ≤ exp (3 * L) ^ s := pow_le_pow_left₀ (by positivity) h1 s
       _ = exp (s * (3 * L)) := (exp_nat_mul _ _).symm
       _ ≤ exp (69 * (D * L ^ 3)) := by
         apply exp_le_exp.2
-        have h2 : (s : ℝ) ≤ 23 * (D * L ^ 2) := by linarith
-        calc (s : ℝ) * (3 * L) ≤ 23 * (D * L ^ 2) * (3 * L) :=
-              mul_le_mul_of_nonneg_right h2 (by linarith)
-          _ = 69 * (D * L ^ 3) := by ring
+        nlinarith
   have hE : exp (Λ * T) ≤ exp (12 * (D * L ^ 3)) := exp_le_exp.2 (by linarith)
   have h69 : 1 ≤ exp (69 * (D * L ^ 3)) := one_le_exp (by linarith)
   rw [hZdef]
@@ -732,10 +687,8 @@ lemma dles (n : ℕ) (hn : n ≠ 0) :
     exact_mod_cast Nat.prod_primeFactors_pow_factorization hn
   conv_lhs => rw [h]
   rw [log_prod]
-  · exact sum_congr rfl fun p _ => log_pow _ _
-  · intro p hp
-    have hp0 : (0 : ℝ) < p := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).pos
-    positivity
+  · simp
+  · aesop
 
 lemma dtl (n : ℕ) (hn : n ≠ 0) (Y : ℕ) (hY : 0 < log Y) (p : ℕ) (hp : p.Prime) :
     log ((n.factorization p : ℝ) + 1) ≤
@@ -747,8 +700,7 @@ lemma dtl (n : ℕ) (hn : n ≠ 0) (Y : ℕ) (hY : 0 < log Y) (p : ℕ) (hp : p.
   have ha0 : (0 : ℝ) ≤ n.factorization p := Nat.cast_nonneg _
   have hY0 : (0 : ℝ) < Y := by
     rcases Nat.eq_zero_or_pos Y with h | h
-    · rw [h] at hY
-      simp at hY
+    · aesop
     · exact_mod_cast h
   split_ifs with h
   · have h1 : (n.factorization p : ℝ) * log p ≤ log n := by
@@ -785,11 +737,10 @@ lemma dlcl (n : ℕ) (hn : n ≠ 0) (Y : ℕ) (hY : 0 < log Y) :
   have hM : 0 ≤ log (1 + log n / log 2) := by
     apply log_nonneg
     have h := div_nonneg (log_natCast_nonneg n) hl2.le
-    linarith
+    grind
   have hcard : (n.divisors.card : ℝ) = ∏ p ∈ n.primeFactors, ((n.factorization p : ℝ) + 1) := by
     rw [Nat.card_divisors hn]
-    push_cast
-    rfl
+    simp
   have hfilter : (#(n.primeFactors.filter (· < Y)) : ℝ) ≤ Y := by
     have h := card_le_card (s := n.primeFactors.filter (· < Y)) (t := range Y)
       (fun p hp => mem_range.2 (mem_filter.1 hp).2)
@@ -805,9 +756,7 @@ lemma dlcl (n : ℕ) (hn : n ≠ 0) (Y : ℕ) (hY : 0 < log Y) :
           log n * (log 2 / log Y) := by
         rw [sum_add_distrib, ← sum_mul, ← dles n hn, ← sum_filter,
           sum_const, nsmul_eq_mul]
-    _ ≤ Y * log (1 + log n / log 2) + log 2 / log Y * log n := by
-        have h := mul_le_mul_of_nonneg_right hfilter hM
-        linarith
+    _ ≤ Y * log (1 + log n / log 2) + log 2 / log Y * log n := by nlinarith
 
 lemma dAn (L : ℝ) (hL : 3 ≤ L) :
     ∃ Y : ℕ, 0 < log Y ∧
@@ -816,41 +765,39 @@ lemma dAn (L : ℝ) (hL : 3 ≤ L) :
   have hx1 : 1 ≤ log L := by
     rw [le_log_iff_exp_le hL0]
     have h := exp_one_lt_d9
-    linarith
+    grind
   have hrr : exp (log L / 2) * exp (log L / 2) = L := by
     rw [← exp_add, add_halves, exp_log hL0]
   have hr1 : 1 ≤ exp (log L / 2) := one_le_exp (by linarith)
   have hrx : log L ^ 2 ≤ 8 * exp (log L / 2) := by
     have h := quadratic_le_exp_of_nonneg (show 0 ≤ log L / 2 by linarith)
-    nlinarith
+    grind
   have hl2 : 1 / 2 ≤ log 2 := by
     have h := log_two_gt_d9
-    linarith
+    grind
   have hl2' : log 2 ≤ 1 := by
     have h := log_two_lt_d9
-    linarith
+    grind
   have hYr : exp (log L / 2) ≤ (⌈exp (log L / 2)⌉₊ : ℝ) := Nat.le_ceil _
   have hYr2 : (⌈exp (log L / 2)⌉₊ : ℝ) ≤ 2 * exp (log L / 2) := by
     have h := Nat.ceil_lt_add_one (show 0 ≤ exp (log L / 2) by linarith)
-    linarith
+    grind
   have hlogY : log L / 2 ≤ log (⌈exp (log L / 2)⌉₊ : ℝ) := by
     have h := log_le_log (by linarith) hYr
     rwa [log_exp] at h
   have hM0 : 0 ≤ log (1 + L / log 2) := by
     apply log_nonneg
     have h := div_nonneg hL0.le (by linarith : (0 : ℝ) ≤ log 2)
-    linarith
+    grind
   have hM : log (1 + L / log 2) ≤ 2 * log L := by
     have h0 : L / log 2 ≤ 2 * L := by
       rw [div_le_iff₀ (by linarith)]
       nlinarith
     have h1 : 1 + L / log 2 ≤ L ^ 2 := by nlinarith
-    have h1' : 0 < 1 + L / log 2 := by
-      have h := div_nonneg hL0.le (by linarith : (0 : ℝ) ≤ log 2)
-      linarith
+    have h1' : 0 < 1 + L / log 2 := by positivity
     have h2 := log_le_log h1' h1
     rw [log_pow] at h2
-    exact_mod_cast h2
+    omega
   refine ⟨⌈exp (log L / 2)⌉₊, by linarith, ?_⟩
   generalize (⌈exp (log L / 2)⌉₊ : ℝ) = Y at *
   generalize exp (log L / 2) = r at *
@@ -859,7 +806,6 @@ lemma dAn (L : ℝ) (hL : 3 ≤ L) :
   have hT1 : Y * M ≤ 32 * L / x := by
     rw [le_div_iff₀ (by linarith)]
     have h : Y * M ≤ 2 * r * (2 * x) := mul_le_mul hYr2 hM hM0 (by linarith)
-    have h' := mul_le_mul_of_nonneg_right h (by linarith : (0 : ℝ) ≤ x)
     nlinarith
   have hT2 : log 2 / log Y * L ≤ 2 * L / x := by
     have h : log 2 / log Y ≤ 2 / x := by
@@ -880,8 +826,7 @@ lemma dBd : ∃ C : ℝ, ∀ᶠ n : ℕ in Filter.atTop,
   have hnpos : (0 : ℝ) < n := by exact_mod_cast hn0
   obtain ⟨Y, hY, hYb⟩ := dAn (log n) hn
   have hlog := dlcl n hn0.ne' Y hY
-  have hd : (0 : ℝ) < n.divisors.card := by
-    exact_mod_cast card_pos.2 ⟨1, Nat.one_mem_divisors.2 hn0.ne'⟩
+  have hd : (0 : ℝ) < n.divisors.card := by aesop
   rw [rpow_def_of_pos hnpos, ← log_le_iff_le_exp hd]
   calc log (n.divisors.card : ℝ)
       ≤ Y * log (1 + log n / log 2) + log 2 / log Y * log n := hlog
@@ -911,16 +856,14 @@ lemma aAb (C : ℝ) (hC : 1 ≤ C) :
   have l0 : 0 < log L := by linarith
   have coeff : log C + 3 * log L ≤ (|log C| + 3) * log L := by
     have hh := le_mul_of_one_le_right (abs_nonneg (log C)) l1
-    linarith [le_abs_self (log C)]
+    grind
   have C0 : 0 < C := by linarith
   have prodpos : 0 < C * L ^ 3 := by positivity
   rw [← log_le_log_iff prodpos (exp_pos _), log_exp,
     log_mul C0.ne' (by positivity), log_pow]
   apply (le_div_iff₀ l0).2
   calc
-    _ ≤ (|log C| + 3) * log L * log L := by
-      push_cast
-      exact mul_le_mul_of_nonneg_right coeff l0.le
+    _ ≤ (|log C| + 3) * log L * log L := by aesop
     _ = (|log C| + 3) * (log L) ^ 2 := by ring
     _ ≤ _ := sm
 
@@ -940,7 +883,6 @@ lemma main_of
   simp only [Function.comp_apply] at habs hl
   have n1 : (1 : ℝ) < n := by exact_mod_cast (by omega : 1 < n)
   have npos : (0 : ℝ) < n := by linarith
-  have L0 : 0 < log (n : ℝ) := log_pos n1
   have l0 : 0 < log (log (n : ℝ)) := by linarith
   have d0 : (0 : ℝ) ≤ (n.divisors.card : ℝ) := Nat.cast_nonneg _
   have hd' : (n.divisors.card : ℝ) ≤ (n : ℝ) ^ (max C1 0 / log (log (n : ℝ))) :=

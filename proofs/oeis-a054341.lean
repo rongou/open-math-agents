@@ -12,9 +12,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a054341.main := by
     simpa [a, coeff_C_mul, coeff_C, coeff_succ_mul_X] using congrArg (coeff (n + 1)) h
   have cr (k : ℕ) : ((k : ℚ) + 2) * catalan (k + 1) = 2 * (2 * k + 1) * catalan k := by
     have h := Nat.succ_mul_centralBinom_succ k
-    rw [← succ_mul_catalan_eq_centralBinom, ← succ_mul_catalan_eq_centralBinom] at h
+    simp [← succ_mul_catalan_eq_centralBinom] at h
     qify at h
-    exact mul_left_cancel₀ (by positivity : (k : ℚ) + 1 ≠ 0) (by linear_combination h)
+    nlinarith
   have rc (t : ℕ) : ((t : ℚ) + 4) * coeff (t + 2) doubleCatalan = 4 * ((t : ℚ) + 1) * coeff t doubleCatalan := by
     obtain ⟨k, rfl | rfl⟩ : ∃ k, t = 2 * k ∨ t = 2 * k + 1 := ⟨t / 2, by omega⟩
     · rw [show 2 * k + 2 = 2 * (k + 1) by omega]
@@ -23,3 +23,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a054341.main := by
     · simp [doubleCatalan, coeff_expand, show ¬ 2 ∣ 2 * k + 1 by omega, show ¬ 2 ∣ 2 * k + 1 + 2 by omega]
   intro t
   linear_combination ((t : ℚ) + 4) * df (t + 2) - 4 * ((t : ℚ) + 1) * df t - rc t
+

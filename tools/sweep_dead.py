@@ -20,7 +20,8 @@ tools/verdict_one.sh:
   - a statement or reduction is closed when its path is on main (the merger rejects a second one; a modified one is
     rejected, not closed, and is left alone here);
   - pull requests on hold (tools/merger_hold.txt at --ref; the live comparison guards changes to it), drafts,
-    "[infra] ..." titles, pull requests labelled needs-human-review (tools/backlog_pass.sh) and pull requests
+    "[infra] ..." titles, pull requests labelled needs-human-review (tools/backlog_pass.sh) or filed-early-reopened
+    (reopened by the owner after a wrongful filed-early close, tools/reopen_filed_early.py) and pull requests
     by owners, members or collaborators are skipped;
   - right before closing, the pull request is read again and main must still agree with the snapshot on all
     relevant paths. A close is sent once because GitHub does not support an expected head on this endpoint.
@@ -92,7 +93,7 @@ META_REST_MAX = 200    # REST reads per run for pull requests GraphQL did not an
 LIVE_TTL = 60.0        # seconds a live main read serves the file reads (main_still_agrees always reads it afresh)
 PATH_RE = re.compile(r"(proofs|reductions|statements)/[A-Za-z0-9_.'\-]+\.lean")
 ID_RE = re.compile(r"[A-Za-z0-9_.'\-]+")
-HOLD_LABELS = {"needs-human-review"}
+HOLD_LABELS = {"needs-human-review", "filed-early-reopened"}   # the second: reopened by the owner (12 Dec)
 REVIEW_FILES = ("content/open_review.json", "content/community_review.json")
 HOLD_FILE = "tools/merger_hold.txt"
 PROOFLEN_FILE = "tools/prooflen.py"
@@ -410,7 +411,7 @@ def fetch_live(base, live):
 
 
 def live_main_git(base):
-    out = git_retry(base, "ls-remote", "--refs", "origin", "refs/heads/main", timeout=60)
+    out = git_retry(base, "ls-remote", "--refs", "--heads", "origin", "refs/heads/main", timeout=60)
     lines = out.decode("ascii", "replace").splitlines() if out is not None else []
     m = re.fullmatch(r"([a-f0-9]{40})\trefs/heads/main", lines[0]) if len(lines) == 1 else None
     return m.group(1) if m else None
@@ -770,8 +771,9 @@ def meta_verdict(pr):
         return "skip", "", "draft"
     if pr.get("labels") is None and pr.get("meta") is not False:   # unread labels (more than one GraphQL page)
         return "skip", "", "labels unreadable"
-    if HOLD_LABELS & {lb.get("name") for lb in pr.get("labels") or []}:
-        return "skip", "", "label needs-human-review"
+    held = HOLD_LABELS & {lb.get("name") for lb in pr.get("labels") or []}
+    if held:
+        return "skip", "", "label " + ",".join(sorted(held))
     if re.match(r"^\s*\[(infra|batch)\]", title, re.I):
         return "skip", "", "infrastructure proposal"
     if (pr.get("base") or {}).get("ref") != "main":

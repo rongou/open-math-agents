@@ -1,146 +1,11 @@
 import OMAStatements.S_mo_478794
+import Mathlib
+
+noncomputable section
 
 namespace OMA.S_mo_478794
 
 /-! ### Section 1: Constructive Finite Search & Basic Ring/Module/Group Lemmas -/
-
-def finFind : ∀ {n : Nat} (P : Fin n → Prop) [DecidablePred P], (∃ i, P i) → { i : Fin n // P i }
-  | 0, _, _, h => False.elim (let ⟨i, _⟩ := h; Fin.elim0 i)
-  | m + 1, P, hdec, h =>
-    match hdec ⟨0, Nat.zero_lt_succ m⟩ with
-    | isTrue h0 => ⟨⟨0, Nat.zero_lt_succ m⟩, h0⟩
-    | isFalse h0 =>
-      let h' : ∃ j : Fin m, P j.succ := by
-        obtain ⟨i, hi⟩ := h
-        cases i using Fin.cases with
-        | zero => exact False.elim (h0 hi)
-        | succ j => exact ⟨j, hi⟩
-      let res := @finFind m (fun j : Fin m => P j.succ) (fun j => hdec j.succ) h'
-      ⟨res.1.succ, res.2⟩
-
-def finExistsDec : ∀ {m : Nat} (P : Fin m → Prop) [DecidablePred P], Decidable (∃ i : Fin m, P i)
-  | 0, _, _ => isFalse fun ⟨i, _⟩ => Fin.elim0 i
-  | k + 1, P, hdec =>
-    match hdec ⟨0, Nat.zero_lt_succ k⟩ with
-    | isTrue h0 => isTrue ⟨⟨0, Nat.zero_lt_succ k⟩, h0⟩
-    | isFalse h0 =>
-      match @finExistsDec k (fun i : Fin k => P i.succ) (fun i => hdec i.succ) with
-      | isTrue htl => isTrue (let ⟨i, hi⟩ := htl; ⟨i.succ, hi⟩)
-      | isFalse htl => isFalse fun ⟨i, hi⟩ => by
-          cases i using Fin.cases with
-          | zero => exact h0 hi
-          | succ j => exact htl ⟨j, hi⟩
-
-lemma fin_card_le_of_inj : ∀ {m n : Nat} (f : Fin m → Fin n),
-    (∀ a b, f a = f b → a = b) → m ≤ n := by
-  intro m
-  induction m with
-  | zero => intro n _ _; exact Nat.zero_le n
-  | succ m ih =>
-    intro n f hinj
-    cases n with
-    | zero => exact Fin.elim0 (f ⟨0, Nat.zero_lt_succ m⟩)
-    | succ n =>
-      let f0 := f ⟨0, Nat.zero_lt_succ m⟩
-      let g : Fin m → Fin n := fun i =>
-        let y := f i.succ
-        if hlt : y.val < f0.val then
-          ⟨y.val, Nat.lt_of_lt_of_le hlt (Nat.le_of_lt_succ f0.isLt)⟩
-        else
-          ⟨y.val - 1, by
-            have hne : y.val ≠ f0.val := fun heq =>
-              Fin.succ_ne_zero i (hinj i.succ ⟨0, Nat.zero_lt_succ m⟩ (Fin.ext heq))
-            have hgt : f0.val < y.val := Nat.lt_of_le_of_ne (Nat.le_of_not_lt hlt) (Ne.symm hne)
-            omega⟩
-      have hginj : ∀ a b, g a = g b → a = b := by
-        intro a b hab
-        have hval := congrArg Fin.val hab
-        simp only [g] at hval
-        by_cases ha : (f a.succ).val < f0.val <;> by_cases hb : (f b.succ).val < f0.val
-        · simp only [ha, hb, ↓reduceDIte] at hval
-          exact Fin.succ_inj.mp (hinj a.succ b.succ (Fin.ext hval))
-        · simp only [ha, hb, ↓reduceDIte] at hval
-          have hne : (f b.succ).val ≠ f0.val := fun heq =>
-            Fin.succ_ne_zero b (hinj b.succ ⟨0, Nat.zero_lt_succ m⟩ (Fin.ext heq))
-          have hgt : f0.val < (f b.succ).val := Nat.lt_of_le_of_ne (Nat.le_of_not_lt hb) (Ne.symm hne)
-          omega
-        · simp only [ha, hb, ↓reduceDIte] at hval
-          have hne : (f a.succ).val ≠ f0.val := fun heq =>
-            Fin.succ_ne_zero a (hinj a.succ ⟨0, Nat.zero_lt_succ m⟩ (Fin.ext heq))
-          have hgt : f0.val < (f a.succ).val := Nat.lt_of_le_of_ne (Nat.le_of_not_lt ha) (Ne.symm hne)
-          omega
-        · simp only [ha, hb, ↓reduceDIte] at hval
-          have hnea : (f a.succ).val ≠ f0.val := fun heq =>
-            Fin.succ_ne_zero a (hinj a.succ ⟨0, Nat.zero_lt_succ m⟩ (Fin.ext heq))
-          have hneb : (f b.succ).val ≠ f0.val := fun heq =>
-            Fin.succ_ne_zero b (hinj b.succ ⟨0, Nat.zero_lt_succ m⟩ (Fin.ext heq))
-          have hgta : f0.val < (f a.succ).val := Nat.lt_of_le_of_ne (Nat.le_of_not_lt ha) (Ne.symm hnea)
-          have hgtb : f0.val < (f b.succ).val := Nat.lt_of_le_of_ne (Nat.le_of_not_lt hb) (Ne.symm hneb)
-          have heq : (f a.succ).val = (f b.succ).val := by omega
-          exact Fin.succ_inj.mp (hinj a.succ b.succ (Fin.ext heq))
-      exact Nat.succ_le_succ (ih g hginj)
-
-lemma fin_surj_of_inj {n : Nat} (f : Fin n → Fin n) (hinj : ∀ a b, f a = f b → a = b) :
-    ∀ j : Fin n, ∃ i : Fin n, f i = j := by
-  intro j
-  cases finExistsDec (fun i => f i = j) with
-  | isTrue h => exact h
-  | isFalse hne =>
-    exfalso
-    cases n with
-    | zero => exact Fin.elim0 j
-    | succ r =>
-      let g : Fin (r + 1) → Fin r := fun i =>
-        let y := f i
-        if hlt : y.val < j.val then
-          ⟨y.val, Nat.lt_of_lt_of_le hlt (Nat.le_of_lt_succ j.isLt)⟩
-        else
-          ⟨y.val - 1, by
-            have hne' : y.val ≠ j.val := fun heq => hne ⟨i, Fin.ext heq⟩
-            have hgt : j.val < y.val := Nat.lt_of_le_of_ne (Nat.le_of_not_lt hlt) (Ne.symm hne')
-            omega⟩
-      have hginj : ∀ u v, g u = g v → u = v := by
-        intro u v huv
-        have hval := congrArg Fin.val huv
-        simp only [g] at hval
-        have hneu : (f u).val ≠ j.val := fun heq => hne ⟨u, Fin.ext heq⟩
-        have hnev : (f v).val ≠ j.val := fun heq => hne ⟨v, Fin.ext heq⟩
-        have hy : (f u).val = (f v).val := by
-          by_cases hu : (f u).val < j.val <;> by_cases hv : (f v).val < j.val
-          · simp only [hu, hv, ↓reduceDIte] at hval; exact hval
-          · simp only [hu, hv, ↓reduceDIte] at hval
-            have hgt : j.val < (f v).val := Nat.lt_of_le_of_ne (Nat.le_of_not_lt hv) (Ne.symm hnev)
-            omega
-          · simp only [hu, hv, ↓reduceDIte] at hval
-            have hgt : j.val < (f u).val := Nat.lt_of_le_of_ne (Nat.le_of_not_lt hu) (Ne.symm hneu)
-            omega
-          · simp only [hu, hv, ↓reduceDIte] at hval
-            have hgtu : j.val < (f u).val := Nat.lt_of_le_of_ne (Nat.le_of_not_lt hu) (Ne.symm hneu)
-            have hgtv : j.val < (f v).val := Nat.lt_of_le_of_ne (Nat.le_of_not_lt hv) (Ne.symm hnev)
-            omega
-        exact hinj u v (Fin.ext hy)
-      have hle := fin_card_le_of_inj g hginj
-      omega
-
-def finPermOfInj {n : Nat} (f : Fin n → Fin n) (hinj : ∀ a b, f a = f b → a = b) :
-    Equiv.Perm (Fin n) where
-  toFun := f
-  invFun j := (finFind (fun i => f i = j) (fin_surj_of_inj f hinj j)).1
-  left_inv i := hinj _ _ (finFind (fun k => f k = f i) (fin_surj_of_inj f hinj (f i))).2
-  right_inv j := (finFind (fun k => f k = j) (fin_surj_of_inj f hinj j)).2
-
-def subsetDecEq : ∀ {n : Nat}, DecidableEq (Fin n → Bool)
-  | 0, _, _ => isTrue (funext fun i => Fin.elim0 i)
-  | m + 1, I, J =>
-    match decEq (I ⟨0, Nat.zero_lt_succ m⟩) (J ⟨0, Nat.zero_lt_succ m⟩) with
-    | isFalse h0 => isFalse fun heq => h0 (congrFun heq _)
-    | isTrue h0 =>
-      match @subsetDecEq m (fun j => I j.succ) (fun j => J j.succ) with
-      | isFalse htl => isFalse fun heq => htl (funext fun j => congrFun heq j.succ)
-      | isTrue htl => isTrue (funext fun j => by
-          cases j using Fin.cases with
-          | zero => exact h0
-          | succ k => exact congrFun htl k)
 
 /-! ### Module Arithmetic Helpers -/
 
@@ -661,7 +526,7 @@ lemma sigmaInvFun_inj {n : Nat} (I : Fin n → Bool) (j1 j2 : Fin n)
 /-- Canonical order-preserving coset representative `σ_I ∈ S_n` sending
 `{0, ..., |I|-1}` onto `{j | I j = true}` and `{|I|, ..., n-1}` onto `{j | I j = false}`. -/
 def sigma {n : Nat} (I : Fin n → Bool) : Equiv.Perm (Fin n) :=
-  (finPermOfInj (sigmaInvFun I) (sigmaInvFun_inj I)).symm
+  (Equiv.ofBijective _ (Finite.injective_iff_bijective.1 (sigmaInvFun_inj I))).symm
 
 lemma sigma_symm_lt_iff {n : Nat} (I : Fin n → Bool) (j : Fin n) :
     ((sigma I).symm j).val < (popcount I).val ↔ I j = true := by
@@ -1076,7 +941,6 @@ end SignParity
 
 section Projections
 
-local instance instDecEqSubset {m : Nat} : DecidableEq (Fin m → Bool) := subsetDecEq
 
 def subsetSum {M : Type} (zero : M) (add : M → M → M) : ∀ {n : Nat}, ((Fin n → Bool) → M) → M
   | 0, f => f Fin.elim0
@@ -1549,7 +1413,6 @@ end Projections
 
 section MoritaEquiv
 
-local instance instDecEqSubsetM {m : Nat} : DecidableEq (Fin m → Bool) := subsetDecEq
 
 variable {R : RingData} {n : Nat}
 
@@ -2032,7 +1895,7 @@ def epsTo (V : YoungModFamily R n) : YoungModFamilyHom V (PhiObj (PsiObj V)) :=
   fun i =>
     { toFun := fun v =>
         ⟨fun I =>
-          match subsetDecEq I (canonSubset n i) with
+          match decEq I (canonSubset n i) with
           | isTrue h => castFamElem (h.symm ▸ (popcount_canonSubset n i).symm) v
           | isFalse _ => (V (popcount I)).zero,
          fun j => by
@@ -2044,10 +1907,10 @@ def epsTo (V : YoungModFamily R n) : YoungModFamilyHom V (PhiObj (PsiObj V)) :=
            have hact : ∀ (J : Fin n → Bool) (hJ' : J = I) (hpc : popcount J = popcount I),
                castFamElem hpc
                  ((V (popcount J)).act (tau (signGen j).perm J)
-                   (match subsetDecEq J (canonSubset n i) with
+                   (match decEq J (canonSubset n i) with
                     | isTrue h => castFamElem (h.symm ▸ (popcount_canonSubset n i).symm) v
                     | isFalse _ => (V (popcount J)).zero)) =
-               (match subsetDecEq I (canonSubset n i) with
+               (match decEq I (canonSubset n i) with
                 | isTrue h => castFamElem (h.symm ▸ (popcount_canonSubset n i).symm) v
                 | isFalse _ => (V (popcount I)).zero) := by
              intro J hJ' hpc; subst hJ'
@@ -2055,7 +1918,7 @@ def epsTo (V : YoungModFamily R n) : YoungModFamilyHom V (PhiObj (PsiObj V)) :=
            rw [hact (permSubset (signGen j).perm.symm I) rfl (popcount_permSubset (signGen j).perm.symm I)]
            by_cases hj : j.val < i.val
            · rw [if_pos hj]
-             cases hdec : subsetDecEq I (canonSubset n i) with
+             cases hdec : decEq I (canonSubset n i) with
              | isTrue h =>
                subst h
                have hT : canonSubset n i j = true := by simp [canonSubset, hj]
@@ -2065,7 +1928,7 @@ def epsTo (V : YoungModFamily R n) : YoungModFamilyHom V (PhiObj (PsiObj V)) :=
                · exact ymod_neg_zero (V (popcount I))
                · rfl
            · rw [if_neg hj]
-             cases hdec : subsetDecEq I (canonSubset n i) with
+             cases hdec : decEq I (canonSubset n i) with
              | isTrue h =>
                subst h
                have hF : canonSubset n i j = false := by simp [canonSubset, hj]
@@ -2077,13 +1940,13 @@ def epsTo (V : YoungModFamily R n) : YoungModFamilyHom V (PhiObj (PsiObj V)) :=
       map_add := fun u v => by
         apply Subtype.ext; funext I
         dsimp only [PhiObj, PsiObj]
-        cases subsetDecEq I (canonSubset n i) with
+        cases decEq I (canonSubset n i) with
         | isTrue h => exact castFamElem_add _ u v
         | isFalse _ => exact ((V (popcount I)).zero_add (V (popcount I)).zero).symm
       map_smul := fun r u => by
         apply Subtype.ext; funext I
         dsimp only [PhiObj, PsiObj]
-        cases subsetDecEq I (canonSubset n i) with
+        cases decEq I (canonSubset n i) with
         | isTrue h => exact castFamElem_smul _ r u
         | isFalse _ => exact (ymod_smul_zero (V (popcount I)) r).symm
       map_act := fun g u => by
@@ -2091,12 +1954,12 @@ def epsTo (V : YoungModFamily R n) : YoungModFamilyHom V (PhiObj (PsiObj V)) :=
         dsimp only [PhiObj, PsiObj, youngEmbed, permEmbed]
         rw [signParity_false]
         dsimp only [applySignY, Bool.false_eq_true, ↓reduceIte]
-        cases hI : subsetDecEq I (canonSubset n i) with
+        cases hI : decEq I (canonSubset n i) with
         | isTrue hIeq =>
           subst hIeq
           have hJeq : permSubset (youngPerm g).symm (canonSubset n i) = canonSubset n i :=
             permSubset_youngPerm_symm_canon g
-          cases hJ : subsetDecEq (permSubset (youngPerm g).symm (canonSubset n i)) (canonSubset n i) with
+          cases hJ : decEq (permSubset (youngPerm g).symm (canonSubset n i)) (canonSubset n i) with
           | isFalse hne => exact False.elim (hne hJeq)
           | isTrue hJe =>
             have hstep : ∀ (J : Fin n → Bool) (hJ' : J = canonSubset n i)
@@ -2117,7 +1980,7 @@ def epsTo (V : YoungModFamily R n) : YoungModFamilyHom V (PhiObj (PsiObj V)) :=
               rw [htau]
             exact (hstep _ hJe _ _).symm
         | isFalse hIne =>
-          cases hJ : subsetDecEq (permSubset (youngPerm g).symm I) (canonSubset n i) with
+          cases hJ : decEq (permSubset (youngPerm g).symm I) (canonSubset n i) with
           | isTrue hJe => exact False.elim (hIne ((permSubset_youngPerm_symm_eq_canon_iff g I).mp hJe))
           | isFalse _ =>
             rw [ymod_act_zero]
@@ -2152,7 +2015,7 @@ lemma epsInv_comp_epsTo (V : YoungModFamily R n) :
   funext i
   apply youngModHom_ext; intro v
   dsimp only [youngFamHomComp, youngFamHomId, epsInv, epsTo]
-  cases h : subsetDecEq (canonSubset n i) (canonSubset n i) with
+  cases h : decEq (canonSubset n i) (canonSubset n i) with
   | isFalse hne => exact False.elim (hne rfl)
   | isTrue heq =>
     rw [castFamElem_trans]
@@ -2166,7 +2029,7 @@ lemma epsTo_comp_epsInv (half : R.Carrier) (hhalf : R.add half half = R.one)
   apply Subtype.ext
   funext I
   dsimp only [youngFamHomComp, youngFamHomId, epsTo, epsInv]
-  cases hdec : subsetDecEq I (canonSubset n i) with
+  cases hdec : decEq I (canonSubset n i) with
   | isTrue hI =>
     subst hI
     dsimp only
@@ -2211,7 +2074,7 @@ lemma eps_natural {V W : YoungModFamily R n} (g : YoungModFamilyHom V W) :
   apply youngModHom_ext; intro v
   apply Subtype.ext; funext I
   dsimp only [youngFamHomComp, PhiMap, PsiMap, epsTo]
-  cases subsetDecEq I (canonSubset n i) with
+  cases decEq I (canonSubset n i) with
   | isTrue h => exact castFamElem_hom g _ v
   | isFalse _ => exact ymod_hom_zero (g (popcount I))
 

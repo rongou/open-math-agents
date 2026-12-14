@@ -6,24 +6,7 @@ open MvPolynomial OMA.S_mo_322707
 theorem OMA.solution : type_of% @OMA.S_mo_322707.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro k L _ _ _ a z D N hz hd
-    let F := IntermediateField.adjoin k (Set.range a)
-    let a' : Fin 2 → F := fun i => ⟨a i, IntermediateField.subset_adjoin k _ ⟨i, rfl⟩⟩
-    have hm (Q : MvPolynomial (Fin 2) k) : aeval a Q ∈ F := by
-      have h : F.val.comp (aeval a') = aeval a := by
-        ext i
-        simp [a']
-      rw [← h]
-      exact (aeval a' Q).property
-    apply le_antisymm
-    · apply IntermediateField.adjoin_le_iff.mpr
-      intro w hw
-      rcases hw with hw | hw
-      · subst w
-        rw [(eq_div_iff hd).2 hz]
-        exact F.div_mem (hm N) (hm D)
-      · exact IntermediateField.subset_adjoin k _ hw
-    · exact IntermediateField.adjoin_le_iff.mpr (fun w hw =>
-        IntermediateField.subset_adjoin k _ (Set.mem_insert_of_mem z hw))
+    exact le_antisymm (IntermediateField.adjoin_le_iff.2 (Set.insert_subset ((IntermediateField.mem_adjoin_range_iff k a z).2 ⟨N, D, (eq_div_iff hd).2 hz⟩) (IntermediateField.subset_adjoin _ _))) (IntermediateField.adjoin.mono _ _ _ (Set.subset_insert _ _))
   · intro k _ D N P a hd
     let z := eval a N / eval a D
     have hz : z * eval a D = eval a N := (div_mul_cancel₀ _ hd)

@@ -7,7 +7,7 @@ local instance : TopologicalSpace K := ⊥
 local instance : DiscreteTopology K := ⟨rfl⟩
 noncomputable local instance {n : ℕ} : TopologicalSpace (Aut n) := powerSeriesTopology n
 
-private theorem continuous_coeff_eval {n : ℕ} (f : B n) (m : Fin n →₀ ℕ) :
+private theorem q0 {n : ℕ} (f : B n) (m : Fin n →₀ ℕ) :
     Continuous (fun φ : Aut n => coeff m (φ f)) := by
   classical
   induction f using MvPolynomial.induction_on generalizing m with
@@ -29,11 +29,11 @@ private theorem continuous_coeff_eval {n : ℕ} (f : B n) (m : Fin n →₀ ℕ)
     exact (continuous_of_discreteTopology (f := fun z : K × K => z.1 * z.2)).comp
       ((hp d.1).prodMk (hX d.2))
 
-private def SameJet {n : ℕ} (r : ℕ) (p q : B n) : Prop :=
+private def q1 {n : ℕ} (r : ℕ) (p q : B n) : Prop :=
   ∀ m : Fin n →₀ ℕ, (∀ i, m i ≤ r) → coeff m p = coeff m q
 
-private lemma sameJet_mul {n r : ℕ} {a b c d : B n}
-    (hab : SameJet r a b) (hcd : SameJet r c d) : SameJet r (a * c) (b * d) := by
+private lemma q2 {n r : ℕ} {a b c d : B n}
+    (hab : q1 r a b) (hcd : q1 r c d) : q1 r (a * c) (b * d) := by
   classical
   intro m hm
   rw [coeff_mul, coeff_mul]
@@ -45,8 +45,8 @@ private lemma sameJet_mul {n r : ℕ} {a b c d : B n}
   rw [hab _ fun j => by have := hsum' j; have := hm j; omega,
       hcd _ fun j => by have := hsum' j; have := hm j; omega]
 
-private lemma sameJet_eval {n r : ℕ} (φ : Aut n) (hφ : ∀ i, SameJet r (φ (X i)) (X i))
-    (p : B n) : SameJet r (φ p) p := by
+private lemma q3 {n r : ℕ} (φ : Aut n) (hφ : ∀ i, q1 r (φ (X i)) (X i))
+    (p : B n) : q1 r (φ p) p := by
   induction p using MvPolynomial.induction_on with
   | C a =>
     intro m _
@@ -56,9 +56,9 @@ private lemma sameJet_eval {n r : ℕ} (φ : Aut n) (hφ : ∀ i, SameJet r (φ 
     rw [map_add, coeff_add, coeff_add, hp m hm, hq m hm]
   | mul_X p i hp =>
     rw [map_mul]
-    exact sameJet_mul hp (hφ i)
+    exact q2 hp (hφ i)
 
-private lemma derivation_sum {n : ℕ} (D : Derivation K (B n) (B n)) (p : B n) :
+private lemma q4 {n : ℕ} (D : Derivation K (B n) (B n)) (p : B n) :
     D p = ∑ i, D (X i) * pderiv i p := by
   classical
   induction p using MvPolynomial.induction_on with
@@ -78,15 +78,15 @@ private lemma derivation_sum {n : ℕ} (D : Derivation K (B n) (B n)) (p : B n) 
       · simp
     rw [hfirst, hsecond, add_comm]
 
-private lemma sameJet_derivation {n r : ℕ} (D : Derivation K (B n) (B n)) {p q : B n}
-    (h : SameJet (r + 1) p q) : SameJet r (D p) (D q) := by
+private lemma q5 {n r : ℕ} (D : Derivation K (B n) (B n)) {p q : B n}
+    (h : q1 (r + 1) p q) : q1 r (D p) (D q) := by
   classical
-  rw [derivation_sum D p, derivation_sum D q]
+  rw [q4 D p, q4 D q]
   intro m hm
   simp only [coeff_sum]
   apply Finset.sum_congr rfl
   intro i _
-  apply sameJet_mul (fun _ _ => rfl) _ m hm
+  apply q2 (fun _ _ => rfl) _ m hm
   intro v hv
   rw [coeff_pderiv, coeff_pderiv, h]
   intro j
@@ -95,13 +95,13 @@ private lemma sameJet_derivation {n r : ℕ} (D : Derivation K (B n) (B n)) {p q
   have := hv j
   omega
 
-private noncomputable def conjDerivation {n : ℕ} (φ : Aut n) (D : Derivation K (B n) (B n)) :
+private noncomputable def q6 {n : ℕ} (φ : Aut n) (D : Derivation K (B n) (B n)) :
     Derivation K (B n) (B n) :=
   Derivation.mk' (φ.toLinearMap.comp (D.toLinearMap.comp φ.symm.toLinearMap)) (by
     intro p q
     simp [D.leibniz, smul_eq_mul])
 
-private lemma continuous_coeff_conj {n : ℕ} (D : Derivation K (B n) (B n))
+private lemma q7 {n : ℕ} (D : Derivation K (B n) (B n))
     (p : B n) (m : Fin n →₀ ℕ) : Continuous (fun φ : Aut n => coeff m (φ (D (φ.symm p)))) := by
   classical
   rw [continuous_iff_continuousAt]
@@ -121,25 +121,25 @@ private lemma continuous_coeff_conj {n : ℕ} (D : Derivation K (B n) (B n))
       ext i
       exact congrArg Fin.val (congrFun he i))
     exact Set.toFinite I
-  have hjets : ∀ᶠ θ in nhds φ, ∀ i, SameJet (r + 1) (θ (φ.symm (X i))) (X i) := by
+  have hjets : ∀ᶠ θ in nhds φ, ∀ i, q1 (r + 1) (θ (φ.symm (X i))) (X i) := by
     apply Filter.eventually_all.2
     intro i
     apply (hI.eventually_all).2
     intro d _
-    have hc := (continuous_coeff_eval (φ.symm (X i)) d).continuousAt (x := φ)
+    have hc := (q0 (φ.symm (X i)) d).continuousAt (x := φ)
     rw [ContinuousAt, nhds_discrete K, Filter.tendsto_pure] at hc
     simpa using hc
   apply (continuousAt_const (y := coeff m (φ (D (φ.symm p))))).congr_of_eventuallyEq
   filter_upwards [hjets] with θ hθ
   -- The relative automorphism and its inverse both agree with the identity on the finite jet.
   let ψ := φ.symm.trans θ
-  let D₀ := conjDerivation φ D
+  let D₀ := q6 φ D
   have hD₀ (q : B n) : D₀ q = φ (D (φ.symm q)) := rfl
-  have hinv := sameJet_eval ψ hθ (ψ.symm p)
+  have hinv := q3 ψ hθ (ψ.symm p)
   rw [AlgEquiv.apply_symm_apply] at hinv
-  have hchange : SameJet r (D₀ (ψ.symm p)) (D₀ p) :=
-    sameJet_derivation D₀ (fun d hd => (hinv d hd).symm)
-  have hpost := sameJet_eval ψ (r := r) (fun i d hd => hθ i d (fun j => by have := hd j; omega))
+  have hchange : q1 r (D₀ (ψ.symm p)) (D₀ p) :=
+    q5 D₀ (fun d hd => (hinv d hd).symm)
+  have hpost := q3 ψ (r := r) (fun i d hd => hθ i d (fun j => by have := hd j; omega))
     (D₀ (ψ.symm p))
   have heq := (hpost m hm).trans (hchange m hm)
   simpa [ψ, hD₀] using heq
@@ -168,7 +168,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_373480.main := by
     exact isClosed_iInter fun m => (isClosed_discrete _).preimage (hF m)
   constructor
   · intro f
-    exact closed (fun φ => φ f) (continuous_coeff_eval f)
+    exact closed (fun φ => φ f) (q0 f)
   · intro D
     change IsClosed {φ : Aut n | ∀ p : B n, InA p → InA (φ (D (φ.symm p)))}
     have hset : {φ : Aut n | ∀ p : B n, InA p → InA (φ (D (φ.symm p)))} =
@@ -176,4 +176,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_373480.main := by
       ext φ
       simp
     rw [hset]
-    exact isClosed_iInter fun p => closed _ (continuous_coeff_conj D p.val)
+    exact isClosed_iInter fun p => closed _ (q7 D p.val)

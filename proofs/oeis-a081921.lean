@@ -1,9 +1,9 @@
 import OMAStatements.S_oeis_a081921
-import Mathlib
+
+open OMA.S_oeis_a081921 PowerSeries
 
 namespace A081921
 
-open OMA.S_oeis_a081921 PowerSeries in
 lemma coeff_E (n : ℕ) : coeff n E = (3 : ℚ) ^ n / (n.factorial : ℚ) := by
   have h : E = rescale (3 : ℚ) (exp ℚ) := by
     unfold E
@@ -11,14 +11,12 @@ lemma coeff_E (n : ℕ) : coeff n E = (3 : ℚ) ^ n / (n.factorial : ℚ) := by
   rw [h, coeff_rescale, coeff_exp]
   simp [div_eq_mul_inv]
 
-open OMA.S_oeis_a081921 PowerSeries in
 lemma coeff_B (n : ℕ) :
     coeff n B = if 2 ∣ n then (Nat.centralBinom (n / 2) : ℚ) / (4 : ℚ) ^ (n / 2) else 0 := by
   unfold B
   rw [coeff_subst_X_pow (by norm_num)]
   simp [Y]
 
-open OMA.S_oeis_a081921 PowerSeries in
 lemma dE : (derivative ℚ) E = C 3 * E := by
   ext n
   rw [coeff_derivative, coeff_C_mul, coeff_E, coeff_E, Nat.factorial_succ]
@@ -27,7 +25,6 @@ lemma dE : (derivative ℚ) E = C 3 * E := by
   field_simp
   ring
 
-open OMA.S_oeis_a081921 PowerSeries in
 lemma hB : (1 - X ^ 2) * (derivative ℚ) B = X * B := by
   ext n
   have e : (1 - X ^ 2) * (derivative ℚ) B = (derivative ℚ) B - X ^ 2 * (derivative ℚ) B := by
@@ -61,7 +58,6 @@ lemma hB : (1 - X ^ 2) * (derivative ℚ) B = X * B := by
       field_simp
       ring
 
-open OMA.S_oeis_a081921 PowerSeries in
 lemma hg : (1 - X ^ 2) * (derivative ℚ) egf = (C 3 - C 3 * X ^ 2 + X) * egf := by
   unfold egf
   have hl : (derivative ℚ) (E * B) = E * (derivative ℚ) B + B * (derivative ℚ) E := by
@@ -69,7 +65,6 @@ lemma hg : (1 - X ^ 2) * (derivative ℚ) egf = (C 3 - C 3 * X ^ 2 + X) * egf :=
   rw [hl, dE]
   linear_combination E * hB
 
-open OMA.S_oeis_a081921 PowerSeries in
 lemma hcoef (m : ℕ) :
     coeff (m + 3) egf * ((m : ℚ) + 3) - coeff (m + 1) egf * ((m : ℚ) + 1)
       = 3 * coeff (m + 2) egf - 3 * coeff m egf + coeff (m + 1) egf := by

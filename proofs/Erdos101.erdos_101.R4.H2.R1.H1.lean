@@ -36,26 +36,19 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R4_H2_R1.H1 := by
     nlinarith
   have hne : V0.offDiag.Nonempty := by
     obtain ⟨w, hw⟩ := card_pos.mp (show 0 < V2.card by exact_mod_cast (by linarith : (0 : ℝ) < V2.card))
-    have hpos : 0 < (V0.offDiag.bipartiteAbove R w).card := by
-      exact_mod_cast lt_of_lt_of_le (by positivity : (0 : ℝ) < (e * V.card) ^ 2 / 2) (hrows w hw)
-    exact (card_pos.mp hpos).mono (filter_subset _ _)
+    exact (card_pos.mp (by exact_mod_cast lt_of_lt_of_le (by positivity : (0 : ℝ) < (e * V.card) ^ 2 / 2) (hrows w hw))).mono (filter_subset _ _)
   obtain ⟨⟨u, v⟩, huv, hmax⟩ := exists_max_image V0.offDiag (fun p => (V2.bipartiteBelow R p).card) hne
   let W2 := V2.bipartiteBelow R (u, v)
   have havg := card_nsmul_le_card_nsmul (R := ℝ) R hrows
     (show ∀ p ∈ V0.offDiag, ((V2.bipartiteBelow R p).card : ℝ) ≤ W2.card from fun p hp => by exact_mod_cast hmax p hp)
   simp only [nsmul_eq_mul] at havg
   have hoff_le : (V0.offDiag.card : ℝ) ≤ (V.card : ℝ) ^ 2 := by
-    have h1 : V0.offDiag.card ≤ V.card * V.card := by
-      rw [offDiag_card]
-      exact (Nat.sub_le _ _).trans (Nat.mul_le_mul (card_le_card h0) (card_le_card h0))
-    exact_mod_cast (by simpa [sq] using h1)
+    have := card_le_card h0
+    rw [offDiag_card, sq]
+    exact_mod_cast (Nat.sub_le _ _).trans (Nat.mul_le_mul this this)
   have hW2 : e ^ 3 / 2 * V.card ≤ (W2.card : ℝ) := by
-    have h1 : (e ^ 3 / 2 * V.card) * (V.card : ℝ) ^ 2 ≤ (W2.card : ℝ) * (V.card : ℝ) ^ 2 := by
-      have h2 : (V0.offDiag.card : ℝ) * W2.card ≤ (V.card : ℝ) ^ 2 * W2.card :=
-        mul_le_mul_of_nonneg_right hoff_le (Nat.cast_nonneg _)
-      have h3 := mul_le_mul_of_nonneg_right hV2 (by positivity : 0 ≤ (e * V.card) ^ 2 / 2)
-      nlinarith
-    exact le_of_mul_le_mul_right h1 (by positivity)
+    refine le_of_mul_le_mul_right (?_ : (e ^ 3 / 2 * V.card) * (V.card : ℝ) ^ 2 ≤ (W2.card : ℝ) * (V.card : ℝ) ^ 2) (by positivity)
+    nlinarith [mul_le_mul_of_nonneg_right hoff_le (Nat.cast_nonneg W2.card), mul_le_mul_of_nonneg_right hV2 (by positivity : 0 ≤ (e * V.card) ^ 2 / 2)]
   obtain ⟨hu, hv, huv'⟩ := mem_offDiag.mp huv
   refine ⟨u, hu, v, hv, huv', W2, filter_subset _ _, hW2, fun w hw => ?_⟩
   obtain ⟨hw2, huw, hvw⟩ := mem_filter.mp hw

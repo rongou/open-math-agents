@@ -18,19 +18,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_240260.main := by
   apply le_antisymm
   · let C : (permutahedronGraph n).Coloring ℤˣ := SimpleGraph.Coloring.mk Equiv.Perm.sign (by
       intro σ τ hadj he
-      simp only [permutahedronGraph, SimpleGraph.fromRel_adj] at hadj
+      simp [permutahedronGraph] at hadj
       obtain ⟨_, h | h⟩ := hadj
       all_goals
         have hc := congrArg Units.val (mo240260_sign h)
         have he' := congrArg Units.val he
         have hn := (Equiv.Perm.sign σ).ne_zero
-        simp only [Units.val_neg] at hc
+        simp at hc
         omega)
     simpa using C.colorable.chromaticNumber_le
   · let a : Fin n := ⟨0, by omega⟩
     let b : Fin n := ⟨1, by omega⟩
     have hadj : (permutahedronGraph n).Adj 1 (Equiv.swap a b * 1) := by
-      simp only [permutahedronGraph, SimpleGraph.fromRel_adj]
+      simp [permutahedronGraph]
       refine ⟨?_, Or.inl ⟨a, b, rfl, rfl⟩⟩
       intro h
       have h2 := congrArg (fun p : Equiv.Perm (Fin n) => p a) h

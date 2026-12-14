@@ -8,10 +8,6 @@ def OMA.SS : Finset Mat :=
    !![4,0;0,1], !![3,0;0,2], !![1,0;0,4], !![2,0;0,3],
    !![0,1;3,0], !![0,2;1,0], !![0,4;2,0], !![0,3;4,0]}
 
-set_option maxHeartbeats 4000000 in
-section
-set_option maxRecDepth 100000 in
-section
 theorem OMA.SS_mul : ∀ x ∈ OMA.SS, ∀ y ∈ OMA.SS, x * y ∈ OMA.SS := by
   decide +kernel
 
@@ -27,9 +23,6 @@ theorem OMA.SS_one : (1 : OMA.S_arxiv_2505_16529.Mat) ∈ OMA.SS := by
 
 theorem OMA.SS_ab : OMA.S_arxiv_2505_16529.a ∈ OMA.SS ∧ OMA.S_arxiv_2505_16529.b ∈ OMA.SS := by
   decide +kernel
-end
-end
-
 
 open OMA.S_arxiv_2505_16529 in
 theorem OMA.G_eq : (G : Set Mat) = ↑OMA.SS := by

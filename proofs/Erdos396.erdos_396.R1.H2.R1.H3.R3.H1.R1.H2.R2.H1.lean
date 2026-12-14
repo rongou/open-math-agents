@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos396_erdos_396_R1_H2_R1_H3_R3_H1_R1_H2_R2
-import Mathlib
 
 /-!
 # Step H1 of Erdos396.erdos_396.R1.H2.R1.H3.R3.H1.R1.H2.R2
@@ -24,9 +23,7 @@ theorem dzBig_succ (p L c : ℕ) :
   unfold dzBig
   rw [Finset.card_filter, Finset.card_filter, Finset.sum_range_succ']
   congr 1
-  · apply Finset.sum_congr rfl
-    intro i _
-    rw [Nat.div_div_eq_div_mul, ← pow_succ']
+  · simp [Nat.div_div_eq_div_mul, pow_succ']
   · simp
 
 /-- Every big digit at position `i` gives a carry at position `i + 1` when adding `m + m`, so the
@@ -47,7 +44,7 @@ theorem dzBig_le_carries (p L m : ℕ) (hp : p.Prime) :
     have hcarry : p ^ (i + 1) ≤ 2 * (m % p ^ (i + 1)) := by
       rw [hsplit, pow_succ]
       have : p ^ i * p ≤ p ^ i * (2 * ((m / p ^ i) % p)) := Nat.mul_le_mul_left _ hbig
-      nlinarith [Nat.zero_le (m % p ^ i)]
+      grind
     have hle : p ^ (i + 1) ≤ m + m := by
       have := Nat.mod_le m (p ^ (i + 1))
       omega
@@ -56,8 +53,7 @@ theorem dzBig_le_carries (p L m : ℕ) (hp : p.Prime) :
       (fun j => p ^ j ≤ m % p ^ j + m % p ^ j)
     rw [Finset.mem_filter, Finset.mem_Ico]
     exact ⟨⟨by omega, by omega⟩, by omega⟩
-  · intro a _ b _ h
-    simpa using h
+  · simp
 
 /-- Number of small base-`p` digits (`2 d < p`). -/
 def dzSmall (p : ℕ) : ℕ := ((range p).filter (fun d => 2 * d < p)).card
@@ -105,8 +101,7 @@ theorem dz_count (p : ℕ) (hp : 2 ≤ p) : ∀ L j : ℕ,
       refine ⟨?_, ?_⟩
       · rw [Nat.div_lt_iff_lt_mul (by omega), ← pow_succ]
         exact hc.1
-      · rw [← dzBig_succ]
-        exact hc.2
+      · grind [dzBig_succ, hc.2]
     have hslice : ∀ d ∈ range p, ((range (p ^ L)).filter
         (fun q => dzBig p L q + (if p ≤ 2 * d then 1 else 0) ≤ j)).card ≤
         (if 2 * d < p then (L + 1) ^ j * p ^ j * s ^ L
@@ -117,30 +112,20 @@ theorem dz_count (p : ℕ) (hp : 2 ≤ p) : ∀ L j : ℕ,
         simpa using ih j
       · rw [if_neg hd, if_pos (by omega)]
         by_cases hj : j = 0
-        · rw [if_pos hj]
-          apply le_of_eq
-          rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-          intro q _
-          omega
+        · aesop
         · rw [if_neg hj]
           calc ((range (p ^ L)).filter (fun q => dzBig p L q + 1 ≤ j)).card
               ≤ ((range (p ^ L)).filter (fun q => dzBig p L q ≤ j - 1)).card := by
                 apply Finset.card_le_card
-                intro q hq
-                rw [Finset.mem_filter] at hq ⊢
-                exact ⟨hq.1, by omega⟩
+                grind
             _ ≤ (L + 1) ^ (j - 1) * p ^ (j - 1) * s ^ L := ih (j - 1)
     set A := (L + 1) ^ j * p ^ j * s ^ L with hA
     set Bv := (if j = 0 then 0 else (L + 1) ^ (j - 1) * p ^ (j - 1) * s ^ L) with hBv
     have hsum : ∑ d ∈ range p, (if 2 * d < p then A else Bv) ≤ s * A + p * Bv := by
       rw [Finset.sum_ite, Finset.sum_const, Finset.sum_const, smul_eq_mul, smul_eq_mul]
-      have h1 : ((range p).filter (fun d => ¬ 2 * d < p)).card ≤ p := by
-        calc ((range p).filter (fun d => ¬ 2 * d < p)).card ≤ (range p).card :=
-              Finset.card_le_card (Finset.filter_subset _ _)
-          _ = p := Finset.card_range p
+      have h1 : ((range p).filter (fun d => ¬ 2 * d < p)).card ≤ p := by grind
       have h2 : ((range p).filter (fun d => 2 * d < p)).card = s := rfl
-      rw [h2]
-      exact Nat.add_le_add_left (Nat.mul_le_mul_right _ h1) _
+      nlinarith
     have hfinal : s * A + p * Bv ≤ (L + 1 + 1) ^ j * p ^ j * s ^ (L + 1) := by
       rcases Nat.eq_zero_or_pos j with hj | hj
       · subst hj
@@ -151,25 +136,17 @@ theorem dz_count (p : ℕ) (hp : 2 ≤ p) : ∀ L j : ℕ,
         have hpj : p * p ^ (j - 1) = p ^ j := by
           rw [← pow_succ']; congr 1; omega
         have hLj : (L + 1) ^ j + (L + 1) ^ (j - 1) ≤ (L + 2) ^ j := by
-          have e1 : (L + 2) ^ j = (L + 2) ^ (j - 1) * (L + 2) := by
-            rw [← pow_succ]; congr 1; omega
-          have e2 : (L + 1) ^ j = (L + 1) ^ (j - 1) * (L + 1) := by
-            rw [← pow_succ]; congr 1; omega
+          have e1 : (L + 2) ^ j = (L + 2) ^ (j - 1) * (L + 2) := by aesop
+          have e2 : (L + 1) ^ j = (L + 1) ^ (j - 1) * (L + 1) := by aesop
           have e3 : (L + 1) ^ (j - 1) ≤ (L + 2) ^ (j - 1) := Nat.pow_le_pow_left (by omega) _
-          rw [e1, e2]
           nlinarith
         have hsL : s ^ L ≤ s ^ (L + 1) := Nat.pow_le_pow_right hs1 (by omega)
         calc s * A + p * ((L + 1) ^ (j - 1) * p ^ (j - 1) * s ^ L)
-            = (L + 1) ^ j * p ^ j * s ^ (L + 1) + (L + 1) ^ (j - 1) * (p * p ^ (j - 1)) * s ^ L := by
-              rw [hA, pow_succ]; ring
+            = (L + 1) ^ j * p ^ j * s ^ (L + 1) + (L + 1) ^ (j - 1) * (p * p ^ (j - 1)) * s ^ L := by ring
           _ = (L + 1) ^ j * p ^ j * s ^ (L + 1) + (L + 1) ^ (j - 1) * p ^ j * s ^ L := by rw [hpj]
-          _ ≤ (L + 1) ^ j * p ^ j * s ^ (L + 1) + (L + 1) ^ (j - 1) * p ^ j * s ^ (L + 1) := by
-              apply Nat.add_le_add_left
-              exact Nat.mul_le_mul_left _ hsL
+          _ ≤ (L + 1) ^ j * p ^ j * s ^ (L + 1) + (L + 1) ^ (j - 1) * p ^ j * s ^ (L + 1) := by simp_all [Nat.mul_le_mul_left]
           _ = ((L + 1) ^ j + (L + 1) ^ (j - 1)) * p ^ j * s ^ (L + 1) := by ring
-          _ ≤ (L + 2) ^ j * p ^ j * s ^ (L + 1) := by
-              apply Nat.mul_le_mul_right
-              exact Nat.mul_le_mul_right _ hLj
+          _ ≤ (L + 2) ^ j * p ^ j * s ^ (L + 1) := by simp_all [Nat.mul_le_mul_right]
           _ = (L + 1 + 1) ^ j * p ^ j * s ^ (L + 1) := by ring_nf
     calc ((range (p ^ (L + 1))).filter (fun c => dzBig p (L + 1) c ≤ j)).card
         ≤ ((range p).biUnion (fun d => ((range (p ^ L)).filter
@@ -209,26 +186,20 @@ theorem dz_eventually (C j s p : ℕ) (hsp : s < p) :
   have hpL : (0 : ℝ) < (p : ℝ) ^ L := by positivity
   have hsr : (s : ℝ) ^ L = r ^ L * (p : ℝ) ^ L := by
     rw [hr, div_pow]
-    field_simp
+    grind
   have h3 : (L : ℝ) ^ j * r ^ L * K < 1 := by
     have := (lt_div_iff₀ hKpos).mp h
-    linarith
+    omega
   have hLj : (0 : ℝ) ≤ (L : ℝ) ^ j * r ^ L := by positivity
   have key : (C : ℝ) * ((L : ℝ) + 1) ^ j * (s : ℝ) ^ L ≤ (p : ℝ) ^ L := by
     rw [hsr]
-    have hC : (0 : ℝ) ≤ C := by positivity
     calc (C : ℝ) * ((L : ℝ) + 1) ^ j * (r ^ L * (p : ℝ) ^ L)
         ≤ (C : ℝ) * (2 ^ j * (L : ℝ) ^ j) * (r ^ L * (p : ℝ) ^ L) := by
           apply mul_le_mul_of_nonneg_right _ (by positivity)
-          exact mul_le_mul_of_nonneg_left h2 hC
+          nlinarith
       _ = ((C : ℝ) * 2 ^ j) * ((L : ℝ) ^ j * r ^ L) * (p : ℝ) ^ L := by ring
-      _ ≤ K * ((L : ℝ) ^ j * r ^ L) * (p : ℝ) ^ L := by
-          apply mul_le_mul_of_nonneg_right _ (by positivity)
-          apply mul_le_mul_of_nonneg_right _ hLj
-          rw [hK]; linarith
-      _ ≤ 1 * (p : ℝ) ^ L := by
-          apply mul_le_mul_of_nonneg_right _ (by positivity)
-          linarith
+      _ ≤ K * ((L : ℝ) ^ j * r ^ L) * (p : ℝ) ^ L := by nlinarith
+      _ ≤ 1 * (p : ℝ) ^ L := by nlinarith
       _ = (p : ℝ) ^ L := one_mul _
   exact_mod_cast key
 
@@ -237,14 +208,9 @@ open scoped Classical
 /-- Small digits: `2 * dzSmall p ≤ p + 1`. -/
 theorem dzSmall_le (p : ℕ) : 2 * dzSmall p ≤ p + 1 := by
   unfold dzSmall
-  have h : ((range p).filter (fun c => 2 * c < p)) ⊆ range ((p + 1) / 2) := by
-    intro c hc
-    rw [mem_filter, mem_range] at hc
-    rw [mem_range]
-    omega
+  have h : ((range p).filter (fun c => 2 * c < p)) ⊆ range ((p + 1) / 2) := by grind
   have := card_le_card h
-  rw [card_range] at this
-  omega
+  grind
 
 /-- At most `dzSmall p ^ L` residues below `p ^ L` have all `L` lowest base-`p` digits small. -/
 theorem fk_count (p : ℕ) (hp : 0 < p) : ∀ L : ℕ,
@@ -270,10 +236,7 @@ theorem fk_count (p : ℕ) (hp : 0 < p) : ∀ L : ℕ,
               simpa using h0
             · rw [Nat.div_lt_iff_lt_mul hp, ← pow_succ]
               exact hc.1
-            · intro r hr
-              have h1 := hc.2 (r + 1) (by omega)
-              rw [Nat.div_div_eq_div_mul, ← pow_succ']
-              exact h1
+            · grind [Nat.div_div_eq_div_mul, pow_succ']
           · intro a _ b _ h
             simp only [Prod.mk.injEq] at h
             have h1 := Nat.div_add_mod a p
@@ -364,7 +327,7 @@ theorem fk_perPrime (p : ℕ) (hp : p.Prime) (E : ℕ) : ∃ M : ℕ, ∀ X ≥ 
           _ = 2 * E * p ^ V * (L + 1) ^ (V - 1) * s ^ L := by rw [hpV]
           _ ≤ p ^ L := hb
           _ = p ^ (L - 1) * p := hpL
-      exact Nat.le_of_mul_le_mul_right this (by omega)
+      nlinarith
     calc 2 * E * A2.card ≤ 2 * E * ((L + 1) ^ (V - 1) * p ^ (V - 1) * s ^ L) :=
           Nat.mul_le_mul_left _ hA2card
       _ ≤ p ^ (L - 1) := hmain
@@ -377,7 +340,7 @@ theorem fk_perPrime (p : ℕ) (hp : p.Prime) (E : ℕ) : ∃ M : ℕ, ∀ X ≥ 
           (a + 1).centralBinom.factorization p < (a + 1).factorization p).card)
         ≤ 2 * (E * (A1.card + A2.card)) := by
           apply Nat.mul_le_mul_left
-          exact Nat.mul_le_mul_left _ (le_trans hc hu)
+          nlinarith
       _ = 2 * E * A1.card + 2 * E * A2.card := by ring
       _ ≤ X + X := Nat.add_le_add h2A1 h2A2
       _ = 2 * X := by ring
@@ -395,19 +358,16 @@ theorem fk_sq_tail (P : ℕ) (hP : 1 ≤ P) (N : ℕ) :
       rw [show P + (k + 1) = (P + k) + 1 by ring, sum_Ioc_succ_top (by omega)]
       have ha : (0 : ℚ) < ((P + k : ℕ) : ℚ) := by exact_mod_cast (show 0 < P + k by omega)
       set a : ℚ := ((P + k : ℕ) : ℚ) with hadef
-      have hcast : (((P + k + 1 : ℕ)) : ℚ) = a + 1 := by rw [hadef]; push_cast; ring
+      have hcast : (((P + k + 1 : ℕ)) : ℚ) = a + 1 := by grind
       rw [hcast]
       have hstep : (1 : ℚ) / (a + 1) ^ 2 ≤ 1 / a - 1 / (a + 1) := by
-        have e : 1 / a - 1 / (a + 1) = 1 / (a * (a + 1)) := by
-          rw [div_sub_div _ _ (ne_of_gt ha) (by positivity)]
-          ring
+        have e : 1 / a - 1 / (a + 1) = 1 / (a * (a + 1)) := by grind
         rw [e]
         apply one_div_le_one_div_of_le (by positivity)
-        nlinarith
+        grind
       linarith
   rcases le_or_gt N P with h | h
-  · rw [Ioc_eq_empty (by omega), sum_empty]
-    positivity
+  · aesop
   · obtain ⟨k, rfl⟩ : ∃ k, N = P + k := ⟨N - P, by omega⟩
     have h1 := key k
     have h2 : (0 : ℚ) ≤ 1 / ((P + k : ℕ) : ℚ) := by positivity
@@ -430,8 +390,7 @@ theorem fk_band (P : Finset ℕ) (U j : ℕ) (hj : 1 ≤ j)
     have h3 : p ^ (j + 1) ≤ (p * p) ^ j := by
       rw [← pow_two, ← pow_mul]
       exact Nat.pow_le_pow_right (by omega) (by omega)
-    have h4 := (hP p hp).2.2
-    omega
+    grind
   have hdis : (P : Set ℕ).PairwiseDisjoint (fun p => (range W).filter (fun a => p ∣ a + 1)) := by
     intro p hp q hq hpq
     apply Finset.disjoint_left.mpr
@@ -461,8 +420,7 @@ theorem fk_band (P : Finset ℕ) (U j : ℕ) (hj : 1 ≤ j)
     have h2 : W ≤ 2 * (p * (W / p)) := by
       have e := Nat.div_add_mod W p
       have hm := Nat.mod_lt W hp0
-      have h3 : p ≤ p * (W / p) := Nat.le_mul_of_pos_right p h1
-      omega
+      nlinarith
     have hpQ : (0 : ℚ) < p := by exact_mod_cast hp0
     have h4 : (W : ℚ) ≤ 2 * ((p : ℚ) * ((W / p : ℕ) : ℚ)) := by exact_mod_cast h2
     calc (W : ℚ) / 2 * (1 / (p : ℚ)) = (W : ℚ) / (2 * p) := by ring
@@ -475,7 +433,6 @@ theorem fk_band (P : Finset ℕ) (U j : ℕ) (hj : 1 ≤ j)
     calc ∑ p ∈ P, (W : ℚ) / 2 * (1 / (p : ℚ)) ≤ ∑ p ∈ P, ((W / p : ℕ) : ℚ) := sum_le_sum hterm
       _ = ((∑ p ∈ P, W / p : ℕ) : ℚ) := (Nat.cast_sum P (fun p => W / p)).symm
       _ ≤ (W : ℚ) := by exact_mod_cast hcount
-  have hWQ : (0 : ℚ) < W := by exact_mod_cast hW0
   refine le_of_not_gt (fun hc => ?_)
   have h5 : (W : ℚ) / 2 * 2 < (W : ℚ) / 2 * ∑ p ∈ P, (1 : ℚ) / p :=
     mul_lt_mul_of_pos_left hc (by positivity)
@@ -489,7 +446,6 @@ theorem fk_A1 (p X i : ℕ) (hp : p.Prime) (hpj : p ^ (i + 1) ≤ 2 * X) :
     (fkF3 X p).card * p ^ (i + 1) ≤ 2 * X * dzSmall p ^ i := by
   have hp0 : 0 < p := hp.pos
   set q := p ^ (i + 1) with hq
-  have hq0 : 0 < q := by positivity
   have hpi0 : 0 < p ^ i := by positivity
   set G := (range (p ^ i)).filter (fun v => ∀ e < i, 2 * ((v / p ^ e) % p) < p) with hG
   have hinj : (fkF3 X p).card ≤ (range (X / q + 1) ×ˢ G).card := by
@@ -515,8 +471,7 @@ theorem fk_A1 (p X i : ℕ) (hp : p.Prime) (hpj : p ^ (i + 1) ≤ 2 * X) :
       have hu : (a + 1) / p = (b + 1) / p := by
         have h1 := Nat.div_add_mod ((a + 1) / p) (p ^ i)
         have h2 := Nat.div_add_mod ((b + 1) / p) (p ^ i)
-        rw [← hqa, h.1, hqb, h.2] at h1
-        exact h1.symm.trans h2
+        grind
       have ea := Nat.mul_div_cancel' ha.2.1
       have eb := Nat.mul_div_cancel' hb.2.1
       rw [hu] at ea
@@ -540,11 +495,10 @@ theorem fk_A1Q (p X i : ℕ) (hp : p.Prime) (hp3 : 3 ≤ p) (hpj : p ^ (i + 1) �
     ((fkF3 X p).card : ℚ) ≤ 3 * X * (2 / 3 : ℚ) ^ (i + 1) / p := by
   have h := fk_A1 p X i hp hpj
   have hs : 3 * dzSmall p ≤ 2 * p := by have := dzSmall_le p; omega
-  have hpQ : (0 : ℚ) < p := by exact_mod_cast hp.pos
+  have hpQ : (0 : ℚ) < p := by positivity
   have hsQ : (dzSmall p : ℚ) ≤ 2 / 3 * p := by
     have h1 : ((3 * dzSmall p : ℕ) : ℚ) ≤ ((2 * p : ℕ) : ℚ) := by exact_mod_cast hs
-    push_cast at h1
-    linarith
+    grind
   have hQ : ((fkF3 X p).card : ℚ) * (p : ℚ) ^ (i + 1) ≤ 2 * X * (dzSmall p : ℚ) ^ i := by
     exact_mod_cast h
   have hpow : (dzSmall p : ℚ) ^ i ≤ (2 / 3 * p) ^ i := pow_le_pow_left₀ (by positivity) hsQ i
@@ -577,9 +531,7 @@ theorem fk_assemble (D : ℕ) (hD : 0 < D) (r : ℕ) (hr : 36 * (D : ℚ) * (2 /
     have hv1 : 1 ≤ (b + 1).factorization p := by omega
     have hpd : p ∣ b + 1 := (pp.dvd_iff_one_le_factorization (Nat.succ_ne_zero b)).mpr hv1
     by_cases hpP : p ≤ 3 * D
-    · apply mem_union_left
-      apply mem_union_left
-      exact mem_biUnion.mpr ⟨p, mem_range.mpr (by omega), mem_filter.mpr ⟨mem_range.mpr hbX, hlt⟩⟩
+    · aesop
     · have hpX : p ≤ X := by
         have := Nat.le_of_dvd (Nat.succ_pos b) hpd
         omega
@@ -591,7 +543,6 @@ theorem fk_assemble (D : ℕ) (hD : 0 < D) (r : ℕ) (hr : 36 * (D : ℚ) * (2 /
       · apply mem_union_right
         have hv : (b + 1).factorization p < 2 :=
           lt_of_not_ge (fun h => hp2 ((pp.pow_dvd_iff_le_factorization (Nat.succ_ne_zero b)).mpr h))
-        have hc0 : (b + 1).centralBinom.factorization p = 0 := by omega
         refine mem_biUnion.mpr ⟨p, mem_filter.mpr ⟨hpI, pp, hpr⟩, ?_⟩
         refine mem_filter.mpr ⟨mem_range.mpr hbX, hpd, ?_⟩
         intro i
@@ -628,8 +579,8 @@ theorem fk_assemble (D : ℕ) (hD : 0 < D) (r : ℕ) (hr : 36 * (D : ℚ) * (2 /
             intro p _
             ring
         _ ≤ ∑ p ∈ range (3 * D + 1), X := sum_le_sum hsmall
-        _ = (3 * D + 1) * X := by rw [sum_const, card_range, smul_eq_mul]
-    exact Nat.le_of_mul_le_mul_left h1a (by omega)
+        _ = (3 * D + 1) * X := by simp
+    nlinarith
   -- squares
   have h2 : (3 * (D : ℚ)) * (S2 : ℚ) ≤ X := by
     have hterm : ∀ p ∈ Ioc (3 * D) X,
@@ -645,13 +596,11 @@ theorem fk_assemble (D : ℕ) (hD : 0 < D) (r : ℕ) (hr : 36 * (D : ℚ) * (2 /
       exact sum_le_sum hterm
     have htail := fk_sq_tail (3 * D) (by omega) X
     push_cast at htail
-    have hX0 : (0 : ℚ) ≤ X := by positivity
-    have hDQ : (0 : ℚ) < 3 * (D : ℚ) := by positivity
     calc (3 * (D : ℚ)) * (S2 : ℚ) ≤ (3 * (D : ℚ)) * ((X : ℚ) * ∑ p ∈ Ioc (3 * D) X,
           (1 : ℚ) / (p : ℚ) ^ 2) := mul_le_mul_of_nonneg_left hsum (by positivity)
       _ ≤ (3 * (D : ℚ)) * ((X : ℚ) * (1 / (3 * (D : ℚ)))) := by
           apply mul_le_mul_of_nonneg_left _ (by positivity)
-          exact mul_le_mul_of_nonneg_left htail hX0
+          nlinarith
       _ = X := by field_simp
   -- large primes, all digits small
   have h3 : (3 * (D : ℚ)) * (S3 : ℚ) ≤ X := by
@@ -659,8 +608,8 @@ theorem fk_assemble (D : ℕ) (hD : 0 < D) (r : ℕ) (hr : 36 * (D : ℚ) * (2 /
         3 * X * (2 / 3 : ℚ) ^ (Nat.log p (2 * X)) / p := by
       intro p hp
       obtain ⟨hpI, pp, hpr⟩ := mem_filter.mp hp
-      have hp3 : 3 ≤ p := by have := (mem_Ioc.mp hpI).1; omega
-      have hX2 : 2 * X ≠ 0 := by have := (mem_Ioc.mp hpI).2; omega
+      have hp3 : 3 ≤ p := by grind
+      have hX2 : 2 * X ≠ 0 := by grind
       have hjr : r + 1 ≤ Nat.log p (2 * X) := Nat.le_log_of_pow_le pp.one_lt hpr
       have hpj : p ^ (Nat.log p (2 * X)) ≤ 2 * X := Nat.pow_log_le_self p hX2
       obtain ⟨i, hi⟩ : ∃ i, Nat.log p (2 * X) = i + 1 := ⟨Nat.log p (2 * X) - 1, by omega⟩
@@ -678,7 +627,7 @@ theorem fk_assemble (D : ℕ) (hD : 0 < D) (r : ℕ) (hr : 36 * (D : ℚ) * (2 /
       intro p hp
       obtain ⟨hpQ, hpj⟩ := mem_filter.mp hp
       obtain ⟨hpI, pp, _⟩ := mem_filter.mp hpQ
-      have hX2 : 2 * X ≠ 0 := by have := (mem_Ioc.mp hpI).2; have := (mem_Ioc.mp hpI).1; omega
+      have hX2 : 2 * X ≠ 0 := by grind
       refine ⟨pp, ?_, ?_⟩
       · rw [← hpj]; exact Nat.pow_log_le_self p hX2
       · rw [← hpj]; exact Nat.lt_pow_succ_log_self pp.one_lt (2 * X)
@@ -703,8 +652,6 @@ theorem fk_assemble (D : ℕ) (hD : 0 < D) (r : ℕ) (hr : 36 * (D : ℚ) * (2 /
             exact mul_le_mul_of_nonneg_left (hband j hj) (by positivity)
         _ = 6 * X * ∑ j ∈ Ico (r + 1) (2 * X + 1), (2 / 3 : ℚ) ^ j := by
             rw [mul_sum]
-            apply sum_congr rfl
-            intro j _
             ring
         _ ≤ 6 * X * ((2 / 3 : ℚ) ^ (r + 1) / (1 - 2 / 3)) :=
             mul_le_mul_of_nonneg_left (geom_sum_Ico_le_of_lt_one (by norm_num) (by norm_num))
@@ -758,24 +705,15 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R1_H3_R3_H1_R1_H2_R2.H1 :=
     intro p
     by_cases hp : p.Prime
     · exact fk_perPrime p hp _
-    · refine ⟨0, fun X _ => ?_⟩
-      have h0 : ((range X).filter fun a =>
-          (a + 1).centralBinom.factorization p < (a + 1).factorization p) = ∅ := by
-        rw [filter_eq_empty_iff]
-        intro a _ h
-        rw [Nat.factorization_eq_zero_of_not_prime (a + 1) hp] at h
-        omega
-      rw [h0, card_empty, mul_zero]
-      exact Nat.zero_le _
+    · aesop
   choose Mf hMf using hper
   -- the exponent condition: 36 D (2/3)^(J-1) ≤ 1
   have hr : 36 * (D : ℚ) * (2 / 3 : ℚ) ^ (J - 1) ≤ 1 := by
     have hJ2 : 50 ≤ J / 2 := by omega
-    have e1 : (D : ℚ) = 2 * 2 ^ (J / 2) := by rw [hD]; push_cast; ring
+    have e1 : (D : ℚ) = 2 * 2 ^ (J / 2) := by grind
     have e2 : (2 / 3 : ℚ) ^ (J - 1) = (3 / 2) * (2 / 3) ^ J := by
       have : J = (J - 1) + 1 := by omega
-      conv_rhs => rw [this, pow_succ]
-      ring
+      grind
     have h3 : (2 / 3 : ℚ) ^ J ≤ (4 / 9) ^ (J / 2) := by
       calc (2 / 3 : ℚ) ^ J ≤ (2 / 3) ^ (2 * (J / 2)) :=
             pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
@@ -784,21 +722,9 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R1_H3_R3_H1_R1_H2_R2.H1 :=
       rw [← mul_pow]; norm_num
     have h5 : (8 / 9 : ℚ) ^ (J / 2) ≤ (8 / 9) ^ 50 :=
       pow_le_pow_of_le_one (by norm_num) (by norm_num) hJ2
-    have h6 : (8 / 9 : ℚ) ^ 50 ≤ 1 / 108 := by norm_num
     rw [e1, e2]
-    have h7 : (0 : ℚ) ≤ 2 ^ (J / 2) := by positivity
-    calc 36 * (2 * 2 ^ (J / 2) : ℚ) * (3 / 2 * (2 / 3) ^ J)
-        = 108 * (2 ^ (J / 2) * (2 / 3) ^ J) := by ring
-      _ ≤ 108 * (2 ^ (J / 2) * (4 / 9) ^ (J / 2)) := by
-          apply mul_le_mul_of_nonneg_left _ (by norm_num)
-          exact mul_le_mul_of_nonneg_left h3 h7
-      _ = 108 * (8 / 9) ^ (J / 2) := by rw [h4]
-      _ ≤ 108 * (1 / 108) := by
-          apply mul_le_mul_of_nonneg_left _ (by norm_num)
-          exact le_trans h5 h6
-      _ = 1 := by norm_num
+    nlinarith
   refine ⟨(range (3 * D + 1)).sup Mf + 1, fun b hb => ?_⟩
-  have hb1 : 1 ≤ b := by omega
   have hbJ : b ≤ b ^ J := Nat.le_self_pow (by omega) b
   set X := 2 * b ^ J with hX
   have hXM : (range (3 * D + 1)).sup Mf ≤ X := by omega
@@ -815,14 +741,9 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R1_H3_R3_H1_R1_H2_R2.H1 :=
             _ ≤ 2 * X := by rw [hX]; omega
         · rw [ka_kummer p (u + 1) pp]
           exact hlt)
-    have e : D = 2 * 2 ^ (J / 2) := by rw [hD, pow_succ]; ring
+    have e : D = 2 * 2 ^ (J / 2) := by omega
     rw [e] at key
-    have h2 : 2 * (2 ^ (J / 2) * S.card) ≤ 2 * b ^ J := by
-      calc 2 * (2 ^ (J / 2) * S.card) = 2 * 2 ^ (J / 2) * S.card := by ring
-        _ ≤ X := key
-        _ = 2 * b ^ J := rfl
+    have h2 : 2 * (2 ^ (J / 2) * S.card) ≤ 2 * b ^ J := by grind
     omega
-  exact hsuff _ (fun u hu => by
-    obtain ⟨huX, p, pp, hpb, _, hlt⟩ := ka_mem_filter _ hu
-    exact ⟨mem_range.mp huX, p, pp, hpb, hlt⟩)
+  grind
 

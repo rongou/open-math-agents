@@ -12,24 +12,24 @@ open Finset
 
 namespace OMA.W3Erdos470R2H1
 
-theorem sig_mul {m n : ℕ} (h : m.Coprime n) :
+theorem q0 {m n : ℕ} (h : m.Coprime n) :
     (∑ i ∈ (m * n).divisors, i) = (∑ i ∈ m.divisors, i) * ∑ i ∈ n.divisors, i := by
   simp only [← ArithmeticFunction.sigma_one_apply]
   exact ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime h
 
-theorem sig_prime {p : ℕ} (hp : p.Prime) : (∑ i ∈ p.divisors, i) = p + 1 := by
+theorem q1 {p : ℕ} (hp : p.Prime) : (∑ i ∈ p.divisors, i) = p + 1 := by
   rw [hp.sum_divisors]
 
-theorem sig_two_pow (i : ℕ) : (∑ x ∈ (2 ^ i).divisors, x) + 1 = 2 ^ (i + 1) := by
+theorem q2 (i : ℕ) : (∑ x ∈ (2 ^ i).divisors, x) + 1 = 2 ^ (i + 1) := by
   rw [Nat.sum_divisors_prime_pow Nat.prime_two]
   induction i with
   | zero => simp
   | succ j ih => rw [sum_range_succ, pow_succ 2 (j + 1)]; omega
 
-theorem cop_two_pow {p : ℕ} (hp : p.Prime) (h2 : 2 < p) (i : ℕ) : (2 ^ i).Coprime p :=
+theorem q3 {p : ℕ} (hp : p.Prime) (h2 : 2 < p) (i : ℕ) : (2 ^ i).Coprime p :=
   Nat.Coprime.pow_left i ((Nat.coprime_primes Nat.prime_two hp).2 (by omega))
 
-theorem aux (s M K p q : ℕ) (hs : s + 1 = M) (hM : M ≤ K) (hp : 2 * K < p) (hq : 2 * K < q) :
+theorem q4 (s M K p q : ℕ) (hs : s + 1 = M) (hM : M ≤ K) (hp : 2 * K < p) (hq : 2 * K < q) :
     s * (p + 1) * (q + 1) ≤ M * p * q := by
   subst hs
   have h1 : 2 * K + 1 ≤ p := hp
@@ -39,12 +39,12 @@ theorem aux (s M K p q : ℕ) (hs : s + 1 = M) (hM : M ≤ K) (hp : 2 * K < p) (
   have e2 := mul_le_mul_of_nonneg_right hM (show (0 : ℤ) ≤ p + q + 1 by positivity)
   nlinarith
 
-theorem not_weird_of {d : ℕ} (h : 2 * d ≥ ∑ x ∈ d.divisors, x) : ¬ d.Weird := by
+theorem q5 {d : ℕ} (h : 2 * d ≥ ∑ x ∈ d.divisors, x) : ¬ d.Weird := by
   rintro ⟨ha, -⟩
   rw [Nat.abundant_iff_sum_divisors] at ha
   omega
 
-theorem key : ∀ k p q : ℕ, p.Prime → q.Prime → 2 ^ (k + 1) < p → 2 ^ (k + 1) < q → p ≠ q →
+theorem q6 : ∀ k p q : ℕ, p.Prime → q.Prime → 2 ^ (k + 1) < p → 2 ^ (k + 1) < q → p ≠ q →
     2 ^ (k + 1) * p * q < (2 ^ (k + 1) - 1) * (p + 1) * (q + 1) →
     (2 ^ (k + 1) - 1) * (p + 1) * (q + 1) < 2 ^ (k + 1) * p * q + q →
     2 ^ (k + 1) ≤ ((2 ^ (k + 1) - 1) * (p + 1) * (q + 1) - 2 ^ (k + 1) * p * q) % p →
@@ -55,13 +55,13 @@ theorem key : ∀ k p q : ℕ, p.Prime → q.Prime → 2 ^ (k + 1) < p → 2 ^ (
   have hk1 : 1 ≤ 2 ^ k := Nat.one_le_two_pow
   have h2p : 2 < p := by omega
   have h2q : 2 < q := by omega
-  have cp : (2 ^ k).Coprime p := cop_two_pow hp h2p k
+  have cp : (2 ^ k).Coprime p := q3 hp h2p k
   have cq : (2 ^ k * p).Coprime q :=
-    Nat.Coprime.mul_left (cop_two_pow hq h2q k) ((Nat.coprime_primes hp hq).2 hpq)
-  have s2k := sig_two_pow k
+    Nat.Coprime.mul_left (q3 hq h2q k) ((Nat.coprime_primes hp hq).2 hpq)
+  have s2k := q2 k
   -- sigma of n
   have hsig : (∑ i ∈ (2 ^ k * p * q).divisors, i) = (N - 1) * (p + 1) * (q + 1) := by
-    rw [sig_mul cq, sig_mul cp, sig_prime hp, sig_prime hq]
+    rw [q0 cq, q0 cp, q1 hp, q1 hq]
     have : (∑ x ∈ (2 ^ k).divisors, x) = N - 1 := by omega
     rw [this]
   have hn0 : 2 ^ k * p * q ≠ 0 := by positivity
@@ -111,33 +111,33 @@ theorem key : ∀ k p q : ℕ, p.Prime → q.Prime → 2 ^ (k + 1) < p → 2 ^ (
     obtain ⟨y, z, hy, hz, rfl⟩ := dvd_mul.1 hdn
     obtain ⟨u, v, hu, hv, rfl⟩ := dvd_mul.1 hy
     obtain ⟨i, hi, rfl⟩ := (Nat.dvd_prime_pow Nat.prime_two).1 hu
-    have si := sig_two_pow i
+    have si := q2 i
     have hMi : 2 ^ (i + 1) ≤ N := Nat.pow_le_pow_right (by norm_num) (by omega)
     have hM2 : 2 ^ (i + 1) = 2 * 2 ^ i := by rw [pow_succ]; ring
     rcases (Nat.dvd_prime hp).1 hv with h1 | h1 <;> rcases (Nat.dvd_prime hq).1 hz with h2 | h2 <;>
       rw [h1, h2] at hdlt ⊢
-    · apply not_weird_of
+    · apply q5
       simp only [mul_one]
       omega
-    · apply not_weird_of
-      rw [mul_one, sig_mul (cop_two_pow hq h2q i), sig_prime hq]
+    · apply q5
+      rw [mul_one, q0 (q3 hq h2q i), q1 hq]
       set s := ∑ x ∈ (2 ^ i).divisors, x
       nlinarith
-    · apply not_weird_of
-      rw [mul_one, sig_mul (cop_two_pow hp h2p i), sig_prime hp]
+    · apply q5
+      rw [mul_one, q0 (q3 hp h2p i), q1 hp]
       set s := ∑ x ∈ (2 ^ i).divisors, x
       nlinarith
-    · apply not_weird_of
+    · apply q5
       have cpi : (2 ^ i * p).Coprime q :=
-        Nat.Coprime.mul_left (cop_two_pow hq h2q i) ((Nat.coprime_primes hp hq).2 hpq)
-      rw [sig_mul cpi, sig_mul (cop_two_pow hp h2p i), sig_prime hp, sig_prime hq]
+        Nat.Coprime.mul_left (q3 hq h2q i) ((Nat.coprime_primes hp hq).2 hpq)
+      rw [q0 cpi, q0 (q3 hp h2p i), q1 hp, q1 hq]
       have hik : i < k := by
         rcases Nat.lt_or_ge i k with h | h
         · exact h
         · exfalso; have : i = k := by omega
           subst this; omega
       have hMk : 2 ^ (i + 1) ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
-      have := aux (∑ x ∈ (2 ^ i).divisors, x) (2 ^ (i + 1)) (2 ^ k) p q si hMk (by omega) (by omega)
+      have := q4 (∑ x ∈ (2 ^ i).divisors, x) (2 ^ (i + 1)) (2 ^ k) p q si hMk (by omega) (by omega)
       rw [hM2] at this
       linarith
 
@@ -145,4 +145,4 @@ end OMA.W3Erdos470R2H1
 
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_parts_ii_R2.H1 := by
   unfold OMA.R_Erdos470_erdos_470_parts_ii_R2.H1
-  exact OMA.W3Erdos470R2H1.key
+  exact OMA.W3Erdos470R2H1.q6

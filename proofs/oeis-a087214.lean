@@ -1,18 +1,26 @@
 import OMAStatements.S_oeis_a087214
-import Mathlib
 
-open OMA.S_oeis_a087214
-
+/-! Multiplying the generating function by its denominator gives a
+two-step identity. Subtracting consecutive instances yields the recurrence. -/
+open PowerSeries OMA.S_oeis_a087214 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a087214.main := by
-  have key (m : ℕ) : 2 * a (m + 2) - ((m : ℚ) + 2) * (m + 1) * a m = 2 := by
-    have h := congrArg (PowerSeries.coeff (m + 2)) (show (1 - (1 / 2 : ℚ) • PowerSeries.X ^ 2) * E = PowerSeries.exp ℚ by rw [E, mul_left_comm, PowerSeries.mul_inv_cancel _ (by simp), mul_one])
-    rw [sub_mul, one_mul, map_sub, smul_mul_assoc, LinearMap.map_smul, PowerSeries.coeff_X_pow_mul', if_pos (by omega), PowerSeries.coeff_exp, Nat.factorial_succ, Nat.factorial_succ] at h
-    rw [a, a, Nat.factorial_succ, Nat.factorial_succ]
-    push_cast [smul_eq_mul] at h ⊢
-    linear_combination (2 * ((m + 2 : ℚ) * (m + 1) * m.factorial)) * h + 2 * mul_inv_cancel₀ (by positivity : ((m + 2 : ℚ) * (m + 1) * m.factorial) ≠ 0)
+  have egf : (1 - (1 / 2 : ℚ) • PowerSeries.X ^ 2) * E = PowerSeries.exp ℚ := by
+    unfold E
+    rw [mul_left_comm, PowerSeries.mul_inv_cancel _ (by simp), mul_one]
+  have step (m : ℕ) : 2 * a (m + 2) - ((m : ℚ) + 2) * (m + 1) * a m = 2 := by
+    have h := congrArg (coeff (m + 2)) egf
+    rw [sub_mul, one_mul, map_sub, smul_mul_assoc, LinearMap.map_smul, coeff_X_pow_mul',
+      if_pos (by omega), coeff_exp] at h
+    simp at h
+    have hp : (0 : ℚ) < m.factorial := by exact_mod_cast m.factorial_pos
+    unfold a
+    rw [Nat.factorial_succ, Nat.factorial_succ] at h ⊢
+    push_cast at h ⊢
+    field_simp at h
+    linarith
   intro n hn
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-  have := key (k + 1)
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   simp only [Nat.reduceSubDiff]
-  push_cast at this ⊢
-  linear_combination this - key k
+  have h := step (m + 1)
+  push_cast at h ⊢
+  linear_combination h - step m

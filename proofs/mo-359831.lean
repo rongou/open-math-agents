@@ -214,9 +214,8 @@ private lemma part1_ineq {s : ℝ} (hs : 1 / 2 < s) (u : ℝ → ℂ) (hu_cont :
       exact le_mul_of_one_le_left (sq_nonneg _) hrpow
     rw [← integrableOn_univ, ← Set.union_compl_self (Set.Icc (-1 : ℝ) 1)]
     exact h1.union h2
-  have hFu2 : MemLp (𝓕 u) 2 := by
-    rw [memLp_two_iff_integrable_sq_norm hFu_cont.aestronglyMeasurable]
-    exact hFu2_int
+  have hFu2 : MemLp (𝓕 u) 2 :=
+    (memLp_two_iff_integrable_sq_norm hFu_cont.aestronglyMeasurable).mpr hFu2_int
   have hplanch := plancherel_sq hu1 hu2 hFu2
   have hL1_sq : (∫ x : ℝ, ‖u x‖) ^ 2 ≤ ∫ x : ℝ, ‖u x‖ ^ 2 := by
     let p : ℝ → ℝ := (Set.Icc (1 : ℝ) 2).indicator (fun _ => 1)
@@ -256,7 +255,7 @@ private lemma part1_ineq {s : ℝ} (hs : 1 / 2 < s) (u : ℝ → ℂ) (hu_cont :
         calc ‖𝓕 u ξ‖ ^ 2
             ≤ (∫ x : ℝ, ‖u x‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) (hFu_bound ξ) 2
           _ ≤ ∫ x : ℝ, ‖u x‖ ^ 2 := hL1_sq
-      rw [setIntegral_const, smul_eq_mul, Real.volume_real_Icc_of_le (by norm_num : (-1 / 4 : ℝ) ≤ 1 / 4)]
+      rw [setIntegral_const, smul_eq_mul, Real.volume_real_Icc_of_le (by norm_num)]
         at hconst
       rw [hplanch]
       linarith
@@ -292,42 +291,36 @@ private lemma part1_ineq {s : ℝ} (hs : 1 / 2 < s) (u : ℝ → ℂ) (hu_cont :
   let w : ℝ → ℝ := fun ξ => 1 + |ξ| ^ (2 * s)
   let p : ℝ → ℝ := fun ξ => (w ξ) ^ (-1 / 2 : ℝ)
   let q : ℝ → ℝ := fun ξ => (w ξ) ^ (1 / 2 : ℝ) * ‖𝓕 u ξ‖
+  have hp_sq_eq : (fun ξ : ℝ => p ξ ^ 2) = fun ξ : ℝ => (1 + |ξ| ^ (2 * s))⁻¹ := by
+    ext ξ
+    have hw : 0 < w ξ := by dsimp [w]; positivity
+    dsimp only [p, w]
+    rw [← Real.rpow_natCast, ← Real.rpow_mul hw.le]
+    norm_num [Real.rpow_neg_one, w]
   have hp2_int : Integrable (fun ξ : ℝ => p ξ ^ 2) := by
-    have heq : (fun ξ : ℝ => p ξ ^ 2) = fun ξ : ℝ => (1 + |ξ| ^ (2 * s))⁻¹ := by
-      ext ξ
-      have hw : 0 < w ξ := by dsimp [w]; positivity
-      dsimp only [p, w]
-      rw [← Real.rpow_natCast, ← Real.rpow_mul hw.le]
-      norm_num [Real.rpow_neg_one, w]
-    rw [heq]
+    rw [hp_sq_eq]
     exact integrable_inv_one_add_rpow hs
-  have hp_meas : AEStronglyMeasurable p volume := by
-    have hcont : Continuous p := by
-      refine Continuous.rpow_const
-        (continuous_const.add (continuous_abs.rpow_const fun _ => Or.inr hs0)) ?_
-      intro ξ; left; dsimp [w]; positivity
-    exact hcont.aestronglyMeasurable
+  have hcont_w (a : ℝ) : Continuous (fun ξ : ℝ => (w ξ) ^ a) :=
+    Continuous.rpow_const (continuous_const.add (continuous_abs.rpow_const fun _ => Or.inr hs0))
+      fun ξ => Or.inl (by dsimp [w]; positivity)
+  have hp_meas : AEStronglyMeasurable p volume := (hcont_w (-1 / 2)).aestronglyMeasurable
+
   have hp_lp : MemLp p 2 :=
-    (memLp_two_iff_integrable_sq_norm hp_meas).mpr (by simpa [Real.norm_of_nonneg] using hp2_int)
+    (memLp_two_iff_integrable_sq_norm hp_meas).mpr (by simpa using hp2_int)
+  have hq_sq_fun : (fun ξ : ℝ => q ξ ^ 2) =
+      fun ξ : ℝ => ‖𝓕 u ξ‖ ^ 2 + |ξ| ^ (2 * s) * ‖𝓕 u ξ‖ ^ 2 := by
+    ext ξ
+    have hw : 0 ≤ w ξ := by dsimp [w]; positivity
+    rw [mul_pow, ← Real.rpow_natCast, ← Real.rpow_mul hw]
+    norm_num [w]
+    ring
   have hq2_int : Integrable (fun ξ : ℝ => q ξ ^ 2) := by
-    have heq : (fun ξ : ℝ => q ξ ^ 2) =
-        fun ξ : ℝ => ‖𝓕 u ξ‖ ^ 2 + |ξ| ^ (2 * s) * ‖𝓕 u ξ‖ ^ 2 := by
-      ext ξ
-      have hw : 0 ≤ w ξ := by dsimp [w]; positivity
-      rw [mul_pow, ← Real.rpow_natCast, ← Real.rpow_mul hw]
-      norm_num [w]
-      ring
-    rw [heq]
+    rw [hq_sq_fun]
     exact hFu2_int.add hu_sob
-  have hq_meas : AEStronglyMeasurable q volume := by
-    have hcont : Continuous q := by
-      refine Continuous.mul ?_ hFu_cont.norm
-      refine Continuous.rpow_const
-        (continuous_const.add (continuous_abs.rpow_const fun _ => Or.inr hs0)) ?_
-      intro ξ; left; dsimp [w]; positivity
-    exact hcont.aestronglyMeasurable
+  have hq_meas : AEStronglyMeasurable q volume := ((hcont_w (1 / 2)).mul hFu_cont.norm).aestronglyMeasurable
+
   have hq_lp : MemLp q 2 :=
-    (memLp_two_iff_integrable_sq_norm hq_meas).mpr (by simpa [Real.norm_of_nonneg] using hq2_int)
+    (memLp_two_iff_integrable_sq_norm hq_meas).mpr (by simpa using hq2_int)
   have hpq_eq : (fun ξ : ℝ => p ξ * q ξ) = fun ξ : ℝ => ‖𝓕 u ξ‖ := by
     ext ξ
     have hw : 0 < w ξ := by dsimp [w]; positivity
@@ -339,22 +332,9 @@ private lemma part1_ineq {s : ℝ} (hs : 1 / 2 < s) (u : ℝ → ℂ) (hu_cont :
     simpa [Pi.mul_def] using hp_lp.integrable_mul hq_lp
   have hcs := cauchy_schwarz_real hp_lp hq_lp
   rw [hpq_eq] at hcs
-  have hp_sq_eq : (fun ξ : ℝ => p ξ ^ 2) = fun ξ : ℝ => (1 + |ξ| ^ (2 * s))⁻¹ := by
-    ext ξ
-    have hw : 0 < w ξ := by dsimp [w]; positivity
-    dsimp only [p, w]
-    rw [← Real.rpow_natCast, ← Real.rpow_mul hw.le]
-    norm_num [Real.rpow_neg_one, w]
   have hq_sq_eq : ∫ ξ : ℝ, q ξ ^ 2 =
       (∫ ξ : ℝ, ‖𝓕 u ξ‖ ^ 2) + ∫ ξ : ℝ, |ξ| ^ (2 * s) * ‖𝓕 u ξ‖ ^ 2 := by
-    have heq : (fun ξ : ℝ => q ξ ^ 2) =
-        fun ξ : ℝ => ‖𝓕 u ξ‖ ^ 2 + |ξ| ^ (2 * s) * ‖𝓕 u ξ‖ ^ 2 := by
-      ext ξ
-      have hw : 0 ≤ w ξ := by dsimp [w]; positivity
-      rw [mul_pow, ← Real.rpow_natCast, ← Real.rpow_mul hw]
-      norm_num [w]
-      ring
-    rw [heq, integral_add hFu2_int hu_sob]
+    rw [hq_sq_fun, integral_add hFu2_int hu_sob]
   rw [hp_sq_eq, hq_sq_eq] at hcs
   have hq_bound : (∫ ξ : ℝ, ‖𝓕 u ξ‖ ^ 2) + ∫ ξ : ℝ, |ξ| ^ (2 * s) * ‖𝓕 u ξ‖ ^ 2 ≤
       (1 + 2 * (4 : ℝ) ^ (2 * s)) * ∫ ξ : ℝ, |ξ| ^ (2 * s) * ‖𝓕 u ξ‖ ^ 2 := by
@@ -407,7 +387,7 @@ private noncomputable def bump2 (t : ℝ) : ℂ := (bump2R t : ℂ)
 private lemma quad_factor_bound {t t₀ : ℝ} (ht₀ : |t₀| = 1 / 4) (ht : |t - t₀| ≤ 1 / 2) :
     |1 - 16 * t ^ 2| ≤ 16 * |t - t₀| := by
   have hfac : 1 - 16 * t ^ 2 = 16 * (1 / 4 - t) * (1 / 4 + t) := by ring
-  rw [hfac, abs_mul, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 16)]
+  rw [hfac, abs_mul, abs_mul, abs_of_pos (by norm_num)]
   rcases abs_eq (by norm_num : (0 : ℝ) ≤ 1 / 4) |>.mp ht₀ with rfl | rfl
   · have h1 : |1 / 4 - t| = |t - 1 / 4| := abs_sub_comm _ _
     have h2 : |1 / 4 + t| ≤ 1 := by
@@ -432,6 +412,11 @@ private lemma quad_factor_bound {t t₀ : ℝ} (ht₀ : |t₀| = 1 / 4) (ht : |t
           rw [h2]; gcongr
       _ = 16 * |t - -(1 / 4)| := by ring
 
+private lemma hasDerivAt_sq (t₀ : ℝ) : HasDerivAt (fun t : ℝ => t ^ 2) (2 * t₀) t₀ :=
+  (((hasDerivAt_id t₀).mul (hasDerivAt_id t₀)).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun t => by simp [Pi.mul_apply, sq])).congr_deriv
+    (by simp only [id_eq]; ring)
+
 private lemma hasDerivAt_bumpR (t₀ : ℝ) : HasDerivAt bumpR (bump1R t₀) t₀ := by
   rcases lt_trichotomy |t₀| (1 / 4) with hlt | heq | hgt
   · have hev : bumpR =ᶠ[𝓝 t₀] fun t => (1 - 16 * t ^ 2) ^ 3 := by
@@ -440,12 +425,8 @@ private lemma hasDerivAt_bumpR (t₀ : ℝ) : HasDerivAt bumpR (bump1R t₀) t�
       rw [bumpR, if_pos ht.le]
     have hpoly : HasDerivAt (fun t : ℝ => (1 - 16 * t ^ 2) ^ 3)
         (-96 * t₀ * (1 - 16 * t₀ ^ 2) ^ 2) t₀ := by
-      have hsqt : HasDerivAt (fun t : ℝ => t ^ 2) (2 * t₀) t₀ :=
-        (((hasDerivAt_id t₀).mul (hasDerivAt_id t₀)).congr_of_eventuallyEq
-          (Filter.Eventually.of_forall fun t => by simp [Pi.mul_apply, sq])).congr_deriv
-          (by simp only [id_eq]; ring)
       have h1 : HasDerivAt (fun t : ℝ => 1 - 16 * t ^ 2) (-32 * t₀) t₀ :=
-        ((hsqt.const_mul 16).const_sub 1).congr_deriv (by ring)
+        (((hasDerivAt_sq t₀).const_mul 16).const_sub 1).congr_deriv (by ring)
       exact ((h1.mul (h1.mul h1)).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun t => by simp only [Pi.mul_apply]; ring)).congr_deriv
         (by simp only [Pi.mul_apply]; ring)
@@ -495,12 +476,8 @@ private lemma hasDerivAt_bump1R (t₀ : ℝ) : HasDerivAt bump1R (bump2R t₀) t
         (-96 * (1 - 16 * t₀ ^ 2) * (1 - 80 * t₀ ^ 2)) t₀ := by
       have hlin : HasDerivAt (fun t : ℝ => -96 * t) (-96) t₀ :=
         ((hasDerivAt_id t₀).const_mul (-96)).congr_deriv (by ring)
-      have hsqt : HasDerivAt (fun t : ℝ => t ^ 2) (2 * t₀) t₀ :=
-        (((hasDerivAt_id t₀).mul (hasDerivAt_id t₀)).congr_of_eventuallyEq
-          (Filter.Eventually.of_forall fun t => by simp [Pi.mul_apply, sq])).congr_deriv
-          (by simp only [id_eq]; ring)
       have hq : HasDerivAt (fun t : ℝ => 1 - 16 * t ^ 2) (-32 * t₀) t₀ :=
-        ((hsqt.const_mul 16).const_sub 1).congr_deriv (by ring)
+        (((hasDerivAt_sq t₀).const_mul 16).const_sub 1).congr_deriv (by ring)
       exact ((hlin.mul (hq.mul hq)).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun t => by simp only [Pi.mul_apply]; ring)).congr_deriv
         (by simp only [Pi.mul_apply]; ring)
@@ -529,7 +506,7 @@ private lemma hasDerivAt_bump1R (t₀ : ℝ) : HasDerivAt bump1R (bump2R t₀) t
         by_cases hcase : |t| ≤ 1 / 4
         · simp only [bump1R, if_pos hcase, abs_mul, abs_pow]
           have h96 : |-96 * t| ≤ 96 := by
-            rw [abs_mul, abs_of_neg (by norm_num : (-96 : ℝ) < 0)]
+            rw [abs_mul, abs_of_neg (by norm_num)]
             linarith
           rw [← abs_mul]
           calc |-96 * t| * |1 - 16 * t ^ 2| ^ 2 ≤ 96 * (16 * |t - t₀|) ^ 2 := by
@@ -609,7 +586,7 @@ private lemma bump2_int : Integrable bump2 := by
     have ha2 : |1 - 80 * t ^ 2| ≤ 5 := by
       rw [abs_le]
       constructor <;> linarith [sq_nonneg t]
-    rw [abs_mul, abs_mul, abs_of_neg (by norm_num : (-96 : ℝ) < 0)]
+    rw [abs_mul, abs_mul, abs_of_neg (by norm_num)]
     nlinarith [abs_nonneg (1 - 16 * t ^ 2), abs_nonneg (1 - 80 * t ^ 2)]
   · have ht_nmem : t ∉ Set.Icc (-(1 / 4) : ℝ) (1 / 4) := fun h => hcase (abs_le.mpr (Set.mem_Icc.mp h))
     rw [Set.indicator_of_notMem ht_nmem, bump2_supp t (not_le.mp hcase), norm_zero]
@@ -807,36 +784,34 @@ private lemma norm_fourier_bumpK (k : ℕ) (ξ : ℝ) :
   rw [fourier_bumpK, norm_smul, Real.norm_of_nonneg (by positivity),
     Circle.smul_def, smul_eq_mul, norm_mul, Circle.norm_coe, one_mul]
 
+private lemma sq_fourier_bumpK_eq (k : ℕ) : (fun ξ : ℝ => ‖𝓕 (bumpK k) ξ‖ ^ 2) =
+    fun ξ : ℝ => (2 : ℝ) ^ (-2 * (k : ℤ)) * ‖𝓕 bump ((2 : ℝ) ^ (-(k : ℤ)) * ξ)‖ ^ 2 := by
+  ext ξ
+  rw [norm_fourier_bumpK, mul_pow, ← zpow_natCast, ← zpow_mul]
+  ring_nf
+
+private lemma xi_sq_fourier_bumpK_eq (k : ℕ) :
+    (fun ξ : ℝ => |ξ| ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2) =
+      fun ξ : ℝ => |(2 : ℝ) ^ (-(k : ℤ)) * ξ| ^ 2 * ‖𝓕 bump ((2 : ℝ) ^ (-(k : ℤ)) * ξ)‖ ^ 2 := by
+  ext ξ
+  rw [norm_fourier_bumpK, mul_pow, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < (2 : ℝ) ^ (-(k : ℤ))), mul_pow]
+  ring
+
 private lemma integrable_fourier_bumpK_sq (k : ℕ) :
     Integrable (fun ξ : ℝ => ‖𝓕 (bumpK k) ξ‖ ^ 2) := by
-  have heq : (fun ξ : ℝ => ‖𝓕 (bumpK k) ξ‖ ^ 2) =
-      fun ξ : ℝ => (2 : ℝ) ^ (-2 * (k : ℤ)) * ‖𝓕 bump ((2 : ℝ) ^ (-(k : ℤ)) * ξ)‖ ^ 2 := by
-    ext ξ
-    rw [norm_fourier_bumpK, mul_pow, ← zpow_natCast, ← zpow_mul]
-    ring_nf
-  rw [heq]
+  rw [sq_fourier_bumpK_eq]
   exact (integrable_comp_mul_left_real fourier_bump_sq_int
     (by positivity : (2 : ℝ) ^ (-(k : ℤ)) ≠ 0)).const_mul _
 
 private lemma integrable_xi_sq_fourier_bumpK_sq (k : ℕ) :
     Integrable (fun ξ : ℝ => |ξ| ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2) := by
-  have heq : (fun ξ : ℝ => |ξ| ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2) =
-      fun ξ : ℝ => |(2 : ℝ) ^ (-(k : ℤ)) * ξ| ^ 2 * ‖𝓕 bump ((2 : ℝ) ^ (-(k : ℤ)) * ξ)‖ ^ 2 := by
-    ext ξ
-    rw [norm_fourier_bumpK, mul_pow, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < (2 : ℝ) ^ (-(k : ℤ))), mul_pow]
-    ring
-  rw [heq]
+  rw [xi_sq_fourier_bumpK_eq]
   exact integrable_comp_mul_left_real xi_sq_fourier_bump_sq_int
     (by positivity : (2 : ℝ) ^ (-(k : ℤ)) ≠ 0)
 
 private lemma integral_fourier_bumpK_sq (k : ℕ) :
     ∫ ξ : ℝ, ‖𝓕 (bumpK k) ξ‖ ^ 2 = (2 : ℝ) ^ (-(k : ℤ)) * ∫ η : ℝ, ‖𝓕 bump η‖ ^ 2 := by
-  have heq : (fun ξ : ℝ => ‖𝓕 (bumpK k) ξ‖ ^ 2) =
-      fun ξ : ℝ => (2 : ℝ) ^ (-2 * (k : ℤ)) * ‖𝓕 bump ((2 : ℝ) ^ (-(k : ℤ)) * ξ)‖ ^ 2 := by
-    ext ξ
-    rw [norm_fourier_bumpK, mul_pow, ← zpow_natCast, ← zpow_mul]
-    ring_nf
-  rw [heq, integral_const_mul]
+  rw [sq_fourier_bumpK_eq, integral_const_mul]
   have hcomp := integral_comp_mul_left_real (fun η : ℝ => ‖𝓕 bump η‖ ^ 2)
     (fourier_bump_cont.norm.pow 2).aestronglyMeasurable
     (by positivity : (2 : ℝ) ^ (-(k : ℤ)) ≠ 0)
@@ -847,12 +822,7 @@ private lemma integral_fourier_bumpK_sq (k : ℕ) :
 private lemma integral_xi_sq_fourier_bumpK_sq (k : ℕ) :
     ∫ ξ : ℝ, |ξ| ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2 =
       (2 : ℝ) ^ (k : ℤ) * ∫ η : ℝ, |η| ^ 2 * ‖𝓕 bump η‖ ^ 2 := by
-  have heq : (fun ξ : ℝ => |ξ| ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2) =
-      fun ξ : ℝ => |(2 : ℝ) ^ (-(k : ℤ)) * ξ| ^ 2 * ‖𝓕 bump ((2 : ℝ) ^ (-(k : ℤ)) * ξ)‖ ^ 2 := by
-    ext ξ
-    rw [norm_fourier_bumpK, mul_pow, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < (2 : ℝ) ^ (-(k : ℤ))), mul_pow]
-    ring
-  rw [heq]
+  rw [xi_sq_fourier_bumpK_eq]
   have hcomp := integral_comp_mul_left_real (fun η : ℝ => |η| ^ 2 * ‖𝓕 bump η‖ ^ 2)
     ((continuous_abs.pow 2).mul (fourier_bump_cont.norm.pow 2)).aestronglyMeasurable
     (by positivity : (2 : ℝ) ^ (-(k : ℤ)) ≠ 0)
@@ -1018,19 +988,22 @@ private lemma part2_counterexample (C : ℝ) :
             rw [Finset.sum_const, nsmul_eq_mul]
           rw [h1, h2, h3]
           ring
+  have hsq_all : ∀ ξ : ℝ, ‖𝓕 u ξ‖ ^ 2 ≤
+      (N : ℝ) * ∑ k ∈ S, (k : ℝ)⁻¹ ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2 := by
+    intro ξ
+    calc ‖𝓕 u ξ‖ ^ 2 ≤ (∑ k ∈ S, (k : ℝ)⁻¹ * ‖𝓕 (bumpK k) ξ‖) ^ 2 :=
+          pow_le_pow_left₀ (norm_nonneg _) (hFu_norm_le ξ) 2
+      _ ≤ (S.card : ℝ) * ∑ k ∈ S, ((k : ℝ)⁻¹ * ‖𝓕 (bumpK k) ξ‖) ^ 2 :=
+          hsq_sum_le _
+      _ = (N : ℝ) * ∑ k ∈ S, (k : ℝ)⁻¹ ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2 := by
+          rw [show (S.card : ℝ) = N by simp [S, Nat.card_Icc]]; congr 1; refine Finset.sum_congr rfl fun k _ => by ring
   have hFu_sq_int : Integrable (fun ξ : ℝ => ‖𝓕 u ξ‖ ^ 2) := by
     have hdom : Integrable (fun ξ : ℝ => (N : ℝ) * ∑ k ∈ S, (k : ℝ)⁻¹ ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2) :=
       (integrable_finsetSum S fun k _ => (integrable_fourier_bumpK_sq k).const_mul _).const_mul _
     refine hdom.mono' (hFu_cont.norm.pow 2).aestronglyMeasurable
       (Filter.Eventually.of_forall fun ξ => ?_)
     rw [Real.norm_of_nonneg (sq_nonneg _)]
-    have hcard : (S.card : ℝ) = N := by simp [S, Nat.card_Icc]
-    calc ‖𝓕 u ξ‖ ^ 2 ≤ (∑ k ∈ S, (k : ℝ)⁻¹ * ‖𝓕 (bumpK k) ξ‖) ^ 2 :=
-          pow_le_pow_left₀ (norm_nonneg _) (hFu_norm_le ξ) 2
-      _ ≤ (S.card : ℝ) * ∑ k ∈ S, ((k : ℝ)⁻¹ * ‖𝓕 (bumpK k) ξ‖) ^ 2 :=
-          hsq_sum_le _
-      _ = (N : ℝ) * ∑ k ∈ S, (k : ℝ)⁻¹ ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2 := by
-          rw [hcard]; congr 1; refine Finset.sum_congr rfl fun k _ => by ring
+    exact hsq_all ξ
   have hxi_Fu_sq_int : Integrable (fun ξ : ℝ => |ξ| * ‖𝓕 u ξ‖ ^ 2) := by
     have hdom : Integrable (fun ξ : ℝ => (N : ℝ) * ∑ k ∈ S, (k : ℝ)⁻¹ ^ 2 *
         (‖𝓕 (bumpK k) ξ‖ ^ 2 + |ξ| ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2)) :=
@@ -1039,24 +1012,16 @@ private lemma part2_counterexample (C : ℝ) :
     refine hdom.mono' (continuous_abs.mul (hFu_cont.norm.pow 2)).aestronglyMeasurable
       (Filter.Eventually.of_forall fun ξ => ?_)
     rw [Real.norm_of_nonneg (by positivity)]
-    have hcard : (S.card : ℝ) = N := by simp [S, Nat.card_Icc]
     have hxi_le : |ξ| ≤ 1 + |ξ| ^ 2 := by nlinarith [sq_abs ξ, sq_nonneg (|ξ| - 1 / 2)]
-    have hsq : ‖𝓕 u ξ‖ ^ 2 ≤ (N : ℝ) * ∑ k ∈ S, (k : ℝ)⁻¹ ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2 := by
-      calc ‖𝓕 u ξ‖ ^ 2 ≤ (∑ k ∈ S, (k : ℝ)⁻¹ * ‖𝓕 (bumpK k) ξ‖) ^ 2 :=
-            pow_le_pow_left₀ (norm_nonneg _) (hFu_norm_le ξ) 2
-        _ ≤ (S.card : ℝ) * ∑ k ∈ S, ((k : ℝ)⁻¹ * ‖𝓕 (bumpK k) ξ‖) ^ 2 :=
-            hsq_sum_le _
-        _ = (N : ℝ) * ∑ k ∈ S, (k : ℝ)⁻¹ ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2 := by
-            rw [hcard]; congr 1; refine Finset.sum_congr rfl fun k _ => by ring
     calc |ξ| * ‖𝓕 u ξ‖ ^ 2 ≤ (1 + |ξ| ^ 2) * ((N : ℝ) * ∑ k ∈ S, (k : ℝ)⁻¹ ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2) :=
-          mul_le_mul hxi_le hsq (sq_nonneg _) (by positivity)
+          mul_le_mul hxi_le (hsq_all ξ) (sq_nonneg _) (by positivity)
       _ = (N : ℝ) * ∑ k ∈ S, (k : ℝ)⁻¹ ^ 2 * (‖𝓕 (bumpK k) ξ‖ ^ 2 + |ξ| ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2) := by
           rw [mul_left_comm (1 + |ξ| ^ 2) (N : ℝ), Finset.mul_sum]; congr 1
           refine Finset.sum_congr rfl fun k _ => by ring
+  have hheq : (fun ξ : ℝ => (1 + |ξ|) * ‖𝓕 u ξ‖ ^ 2) =
+      fun ξ : ℝ => ‖𝓕 u ξ‖ ^ 2 + |ξ| * ‖𝓕 u ξ‖ ^ 2 := by ext ξ; ring
   have hu_sob_int : Integrable (fun ξ : ℝ => (1 + |ξ|) * ‖𝓕 u ξ‖ ^ 2) := by
-    have heq : (fun ξ : ℝ => (1 + |ξ|) * ‖𝓕 u ξ‖ ^ 2) =
-        fun ξ : ℝ => ‖𝓕 u ξ‖ ^ 2 + |ξ| * ‖𝓕 u ξ‖ ^ 2 := by ext ξ; ring
-    rw [heq]
+    rw [hheq]
     exact hFu_sq_int.add hxi_Fu_sq_int
   have hsum_r_bound : ∑ j ∈ S, ∑ k ∈ S, (j : ℝ)⁻¹ * (k : ℝ)⁻¹ * r ^ Int.natAbs ((j : ℤ) - k) ≤
       (2 / (1 - r)) * 2 := by
@@ -1073,6 +1038,14 @@ private lemma part2_counterexample (C : ℝ) :
           (∑ k ∈ S.filter (· ≤ j), r ^ Int.natAbs ((j : ℤ) - k)) +
             (∑ k ∈ S.filter (fun k => ¬ k ≤ j), r ^ Int.natAbs ((j : ℤ) - k)) :=
         (Finset.sum_filter_add_sum_filter_not S (· ≤ j) _).symm
+      have hside : ∀ (T : Finset ℕ) (g : ℕ → ℕ), Set.InjOn g T → (∀ k ∈ T, g k < N + 1) →
+          ∑ k ∈ T, r ^ g k ≤ ∑ m ∈ Finset.range (N + 1), r ^ m := by
+        intro T g hinj hlt
+        rw [← Finset.sum_image (f := fun m => r ^ m) hinj]
+        refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => pow_nonneg hr_pos.le _
+        intro m hm
+        obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hm
+        exact Finset.mem_range.mpr (hlt k hk)
       have hleft : ∑ k ∈ S.filter (· ≤ j), r ^ Int.natAbs ((j : ℤ) - k) ≤
           ∑ m ∈ Finset.range (N + 1), r ^ m := by
         have heq1 : ∑ k ∈ S.filter (· ≤ j), r ^ Int.natAbs ((j : ℤ) - k) =
@@ -1082,19 +1055,16 @@ private lemma part2_counterexample (C : ℝ) :
           have : Int.natAbs ((j : ℤ) - k) = j - k := by omega
           rw [this]
         rw [heq1]
-        have hinj : Set.InjOn (fun k => j - k) (S.filter (· ≤ j)) := by
-          intro a ha b hb hab
-          dsimp only at hab
+        refine hside _ (fun k => j - k) ?_ ?_
+        · intro a ha b hb hab
           have ha' : a ≤ j := (Finset.mem_filter.mp ha).2
           have hb' : b ≤ j := (Finset.mem_filter.mp hb).2
+          dsimp only at hab; omega
+        · intro k hk
+          have hjS := Finset.mem_Icc.mp hj
+          have hkS := Finset.mem_Icc.mp (Finset.mem_filter.mp hk).1
+          have hkj : k ≤ j := (Finset.mem_filter.mp hk).2
           omega
-        rw [← Finset.sum_image (f := fun m => r ^ m) hinj]
-        refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => pow_nonneg hr_pos.le _
-        intro m hm
-        rcases Finset.mem_image.mp hm with ⟨k, hk, rfl⟩
-        have hkS := (Finset.mem_filter.mp hk).1
-        have hjS := Finset.mem_Icc.mp hj
-        rw [Finset.mem_range]; omega
       have hright : ∑ k ∈ S.filter (fun k => ¬ k ≤ j), r ^ Int.natAbs ((j : ℤ) - k) ≤
           ∑ m ∈ Finset.range (N + 1), r ^ m := by
         have heq2 : ∑ k ∈ S.filter (fun k => ¬ k ≤ j), r ^ Int.natAbs ((j : ℤ) - k) =
@@ -1104,18 +1074,14 @@ private lemma part2_counterexample (C : ℝ) :
           have : Int.natAbs ((j : ℤ) - k) = k - j := by omega
           rw [this]
         rw [heq2]
-        have hinj : Set.InjOn (fun k => k - j) (S.filter (fun k => ¬ k ≤ j)) := by
-          intro a ha b hb hab
-          dsimp only at hab
+        refine hside _ (fun k => k - j) ?_ ?_
+        · intro a ha b hb hab
           have ha' : ¬ a ≤ j := (Finset.mem_filter.mp ha).2
           have hb' : ¬ b ≤ j := (Finset.mem_filter.mp hb).2
+          dsimp only at hab; omega
+        · intro k hk
+          have hkS := Finset.mem_Icc.mp (Finset.mem_filter.mp hk).1
           omega
-        rw [← Finset.sum_image (f := fun m => r ^ m) hinj]
-        refine Finset.sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => pow_nonneg hr_pos.le _
-        intro m hm
-        rcases Finset.mem_image.mp hm with ⟨k, hk, rfl⟩
-        have hkS := Finset.mem_Icc.mp (Finset.mem_filter.mp hk).1
-        rw [Finset.mem_range]; omega
       calc ∑ k ∈ S, r ^ Int.natAbs ((j : ℤ) - k)
           ≤ (∑ m ∈ Finset.range (N + 1), r ^ m) + ∑ m ∈ Finset.range (N + 1), r ^ m := by
             rw [hsplit]; exact add_le_add hleft hright
@@ -1160,30 +1126,25 @@ private lemma part2_counterexample (C : ℝ) :
       _ = (2 / (1 - r)) * ∑ j ∈ S, (j : ℝ)⁻¹ ^ 2 := by rw [← Finset.sum_mul, mul_comm]
       _ ≤ (2 / (1 - r)) * 2 :=
           mul_le_mul_of_nonneg_left (inv_sq_sum_le_two N) (by have := sub_pos.mpr hr_lt; positivity)
+  have hmem : ∀ k : ℕ, MemLp (fun ξ => ‖𝓕 (bumpK k) ξ‖) 2 := fun k =>
+    (memLp_two_iff_integrable_sq_norm (fourier_bumpK_cont k).norm.aestronglyMeasurable).mpr
+      (by simpa [Real.norm_of_nonneg] using integrable_fourier_bumpK_sq k)
+  have hmem1 : ∀ k : ℕ, MemLp (fun ξ => |ξ| * ‖𝓕 (bumpK k) ξ‖) 2 := by
+    intro k
+    have hc : Continuous (fun ξ : ℝ => |ξ| * ‖𝓕 (bumpK k) ξ‖) :=
+      continuous_abs.mul (fourier_bumpK_cont k).norm
+    refine (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).mpr ?_
+    have heq : (fun ξ : ℝ => ‖|ξ| * ‖𝓕 (bumpK k) ξ‖‖ ^ 2) =
+        fun ξ : ℝ => |ξ| ^ 2 * ‖𝓕 (bumpK k) ξ‖ ^ 2 := by
+      ext ξ; rw [Real.norm_of_nonneg (by positivity), mul_pow]
+    rw [heq]
+    exact integrable_xi_sq_fourier_bumpK_sq k
   have hB0_int : ∀ j k : ℕ, Integrable (fun ξ : ℝ => ‖𝓕 (bumpK j) ξ‖ * ‖𝓕 (bumpK k) ξ‖) := by
     intro j k
-    have hj : MemLp (fun ξ => ‖𝓕 (bumpK j) ξ‖) 2 :=
-      (memLp_two_iff_integrable_sq_norm (fourier_bumpK_cont j).norm.aestronglyMeasurable).mpr
-        (by simpa [Real.norm_of_nonneg] using integrable_fourier_bumpK_sq j)
-    have hk : MemLp (fun ξ => ‖𝓕 (bumpK k) ξ‖) 2 :=
-      (memLp_two_iff_integrable_sq_norm (fourier_bumpK_cont k).norm.aestronglyMeasurable).mpr
-        (by simpa [Real.norm_of_nonneg] using integrable_fourier_bumpK_sq k)
-    simpa [Pi.mul_def] using hj.integrable_mul hk
+    simpa [Pi.mul_def] using (hmem j).integrable_mul (hmem k)
   have hB1_int : ∀ j k : ℕ, Integrable (fun ξ : ℝ => |ξ| * ‖𝓕 (bumpK j) ξ‖ * ‖𝓕 (bumpK k) ξ‖) := by
     intro j k
-    have hj : MemLp (fun ξ => |ξ| * ‖𝓕 (bumpK j) ξ‖) 2 := by
-      have hc : Continuous (fun ξ : ℝ => |ξ| * ‖𝓕 (bumpK j) ξ‖) :=
-        continuous_abs.mul (fourier_bumpK_cont j).norm
-      refine (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).mpr ?_
-      have heq : (fun ξ : ℝ => ‖|ξ| * ‖𝓕 (bumpK j) ξ‖‖ ^ 2) =
-          fun ξ : ℝ => |ξ| ^ 2 * ‖𝓕 (bumpK j) ξ‖ ^ 2 := by
-        ext ξ; rw [Real.norm_of_nonneg (by positivity), mul_pow]
-      rw [heq]
-      exact integrable_xi_sq_fourier_bumpK_sq j
-    have hk : MemLp (fun ξ => ‖𝓕 (bumpK k) ξ‖) 2 :=
-      (memLp_two_iff_integrable_sq_norm (fourier_bumpK_cont k).norm.aestronglyMeasurable).mpr
-        (by simpa [Real.norm_of_nonneg] using integrable_fourier_bumpK_sq k)
-    simpa [Pi.mul_def] using hj.integrable_mul hk
+    simpa [Pi.mul_def] using (hmem1 j).integrable_mul (hmem k)
   have hL2_u : ∫ ξ : ℝ, ‖𝓕 u ξ‖ ^ 2 ≤ M0 := by
     have hpt : ∀ ξ : ℝ, ‖𝓕 u ξ‖ ^ 2 ≤
         ∑ j ∈ S, ∑ k ∈ S, (j : ℝ)⁻¹ * (k : ℝ)⁻¹ * (‖𝓕 (bumpK j) ξ‖ * ‖𝓕 (bumpK k) ξ‖) := by
@@ -1212,20 +1173,12 @@ private lemma part2_counterexample (C : ℝ) :
     have hB0_le : ∀ j ∈ S, ∀ k ∈ S,
         ∫ ξ : ℝ, ‖𝓕 (bumpK j) ξ‖ * ‖𝓕 (bumpK k) ξ‖ ≤ A0 * r ^ Int.natAbs ((j : ℤ) - k) := by
       intro j _ k _
-      have hj : MemLp (fun ξ => ‖𝓕 (bumpK j) ξ‖) 2 :=
-        (memLp_two_iff_integrable_sq_norm (fourier_bumpK_cont j).norm.aestronglyMeasurable).mpr
-          (by simpa [Real.norm_of_nonneg] using integrable_fourier_bumpK_sq j)
-      have hk : MemLp (fun ξ => ‖𝓕 (bumpK k) ξ‖) 2 :=
-        (memLp_two_iff_integrable_sq_norm (fourier_bumpK_cont k).norm.aestronglyMeasurable).mpr
-          (by simpa [Real.norm_of_nonneg] using integrable_fourier_bumpK_sq k)
-      have hcs := Real.le_sqrt_of_sq_le (cauchy_schwarz_real hj hk)
+      have hcs := Real.le_sqrt_of_sq_le (cauchy_schwarz_real (hmem j) (hmem k))
       rw [Real.sqrt_mul (integral_nonneg fun _ => sq_nonneg _),
         integral_fourier_bumpK_sq j, integral_fourier_bumpK_sq k] at hcs
-      have hrj : Real.sqrt ((2 : ℝ) ^ (-(j : ℤ)) * A0) = Real.sqrt A0 * r ^ j := by
-        rw [Real.sqrt_mul (by positivity), mul_comm, hsqrt_neg_zpow]
-      have hrk : Real.sqrt ((2 : ℝ) ^ (-(k : ℤ)) * A0) = Real.sqrt A0 * r ^ k := by
-        rw [Real.sqrt_mul (by positivity), mul_comm, hsqrt_neg_zpow]
-      rw [hrj, hrk] at hcs
+      have hrg : ∀ n : ℕ, Real.sqrt ((2 : ℝ) ^ (-(n : ℤ)) * A0) = Real.sqrt A0 * r ^ n :=
+        fun n => by rw [Real.sqrt_mul (by positivity), mul_comm, hsqrt_neg_zpow]
+      rw [hrg j, hrg k] at hcs
       have heq_r : (Real.sqrt A0 * r ^ j) * (Real.sqrt A0 * r ^ k) = A0 * r ^ (j + k) := by
         calc (Real.sqrt A0 * r ^ j) * (Real.sqrt A0 * r ^ k)
             = (Real.sqrt A0 * Real.sqrt A0) * (r ^ j * r ^ k) := by ring
@@ -1277,19 +1230,7 @@ private lemma part2_counterexample (C : ℝ) :
         ∫ ξ : ℝ, |ξ| * ‖𝓕 (bumpK j) ξ‖ * ‖𝓕 (bumpK k) ξ‖ ≤
           Real.sqrt (A1 * A0) * r ^ (k - j) := by
       intro j k hjk
-      have hj : MemLp (fun ξ => |ξ| * ‖𝓕 (bumpK j) ξ‖) 2 := by
-        have hc : Continuous (fun ξ : ℝ => |ξ| * ‖𝓕 (bumpK j) ξ‖) :=
-          continuous_abs.mul (fourier_bumpK_cont j).norm
-        refine (memLp_two_iff_integrable_sq_norm hc.aestronglyMeasurable).mpr ?_
-        have heq : (fun ξ : ℝ => ‖|ξ| * ‖𝓕 (bumpK j) ξ‖‖ ^ 2) =
-            fun ξ : ℝ => |ξ| ^ 2 * ‖𝓕 (bumpK j) ξ‖ ^ 2 := by
-          ext ξ; rw [Real.norm_of_nonneg (by positivity), mul_pow]
-        rw [heq]
-        exact integrable_xi_sq_fourier_bumpK_sq j
-      have hk : MemLp (fun ξ => ‖𝓕 (bumpK k) ξ‖) 2 :=
-        (memLp_two_iff_integrable_sq_norm (fourier_bumpK_cont k).norm.aestronglyMeasurable).mpr
-          (by simpa [Real.norm_of_nonneg] using integrable_fourier_bumpK_sq k)
-      have hcs := Real.le_sqrt_of_sq_le (cauchy_schwarz_real hj hk)
+      have hcs := Real.le_sqrt_of_sq_le (cauchy_schwarz_real (hmem1 j) (hmem k))
       have hsq_j : ∫ ξ : ℝ, (|ξ| * ‖𝓕 (bumpK j) ξ‖) ^ 2 = (2 : ℝ) ^ (j : ℤ) * A1 := by
         convert integral_xi_sq_fourier_bumpK_sq j using 2
         ext ξ; rw [mul_pow]
@@ -1338,9 +1279,7 @@ private lemma part2_counterexample (C : ℝ) :
           mul_le_mul_of_nonneg_left hsum_r_bound (Real.sqrt_nonneg _)
       _ = M1 := by ring
   have hnorm_total : ∫ ξ : ℝ, (1 + |ξ|) * ‖𝓕 u ξ‖ ^ 2 ≤ M := by
-    have heq : (fun ξ : ℝ => (1 + |ξ|) * ‖𝓕 u ξ‖ ^ 2) =
-        fun ξ : ℝ => ‖𝓕 u ξ‖ ^ 2 + |ξ| * ‖𝓕 u ξ‖ ^ 2 := by ext ξ; ring
-    rw [heq, integral_add hFu_sq_int hxi_Fu_sq_int]
+    rw [hheq, integral_add hFu_sq_int hxi_Fu_sq_int]
     linarith [hL2_u, hHhalf_u]
   refine ⟨u, hu_cont, hu_supp, hu_sob_int, 3 / 2, ?_⟩
   have hu_mid : u (3 / 2) = ((∑ k ∈ S, (k : ℝ)⁻¹ : ℝ) : ℂ) := by

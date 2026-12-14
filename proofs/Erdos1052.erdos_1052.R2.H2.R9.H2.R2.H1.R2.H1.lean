@@ -1,61 +1,44 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R9_H2_R2_H1_R2
+import Mathlib
 
-/-!
-# Proof of Erdos1052.erdos_1052.R2.H2.R9.H2.R2.H1.R2.H1
+namespace Go1
 
-If `p` is prime with `p % 3 = 1` and `ordCompl[2] (1 + p) = 1`, then `3 < p` and `p + 1 = 2 ^ k`
-with `k` odd, so `p ∣ 2 ^ a + 1` gives `-1 = (-1)^k = (2^a)^k = (2^k)^a = 1` in `ZMod p`,
-contradicting `3 < p`.
--/
+lemma two_pow_even_mod3 (m : ℕ) : 2 ^ (2 * m) % 3 = 1 := by
+  rw [pow_mul]
+  norm_num [Nat.pow_mod]
+
+lemma core (p : ℕ) (hp : p.Prime) (h3 : p % 3 = 1) (k : ℕ) (hk : 2 ^ k = 1 + p)
+    (a : ℕ) : ¬ p ∣ 2 ^ a + 1 := by
+  intro hdiv
+  have hodd : Odd k := by
+    rcases Nat.even_or_odd' k with ⟨m, hm | hm⟩
+    · exfalso
+      have := two_pow_even_mod3 m
+      rw [← hm, hk] at this
+      omega
+    · exact ⟨m, hm⟩
+  have h1 : 2 ^ a + 1 ∣ (2 ^ a) ^ k + 1 ^ k := Odd.nat_add_dvd_pow_add_pow _ _ hodd
+  have h2 : 2 ^ k - 1 ∣ (2 ^ k) ^ a - 1 ^ a := Nat.sub_dvd_pow_sub_pow (2 ^ k) 1 a
+  have hpk : 2 ^ k - 1 = p := by omega
+  rw [hpk] at h2
+  have h1' : p ∣ (2 ^ a) ^ k + 1 ^ k := hdiv.trans h1
+  have e : (2 ^ k) ^ a = (2 ^ a) ^ k := by rw [← pow_mul, ← pow_mul, mul_comm]
+  rw [e] at h2
+  simp only [one_pow] at h1' h2
+  have hpos : 1 ≤ (2 ^ a) ^ k := Nat.one_le_iff_ne_zero.mpr (by positivity)
+  have h3' : p ∣ ((2 ^ a) ^ k + 1) - ((2 ^ a) ^ k - 1) := Nat.dvd_sub h1' h2
+  have e2 : ((2 ^ a) ^ k + 1) - ((2 ^ a) ^ k - 1) = 2 := by omega
+  rw [e2] at h3'
+  have hle : p ≤ 2 := Nat.le_of_dvd (by norm_num) h3'
+  have hge : 2 ≤ p := hp.two_le
+  have : p = 2 := le_antisymm hle hge
+  rw [this] at h3
+  omega
+
+end Go1
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R9_H2_R2_H1_R2.H1 := by
-  intro q hq hq3mod hord a hdvd
-  have hq3 : 3 < q := by
-    have := hq.two_le
-    omega
-  rw [add_comm] at hord
-  let k : ℕ := (q + 1).factorization 2
-  have h2k : 2 ^ k = q + 1 := by
-    have h := Nat.ordProj_mul_ordCompl_eq_self (q + 1) 2
-    rw [hord, mul_one] at h
-    exact h
-  have hk_odd : Odd k := by
-    by_contra heven
-    rw [Nat.not_odd_iff_even] at heven
-    rcases heven with ⟨m, hm⟩
-    have hfac : (2 ^ m - 1) * (2 ^ m + 1) = q := by
-      have h1 : 2 ^ k = 2 ^ m * 2 ^ m := by rw [hm, pow_add]
-      have hge : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
-      zify [hge] at h2k ⊢
-      linarith
-    have h1 := (Nat.dvd_prime hq).mp ⟨2 ^ m + 1, hfac.symm⟩
-    rcases h1 with h1 | h1
-    · have hm2 : 2 ^ m = 2 := by omega
-      have : q = 3 := by rw [← hfac, hm2]
-      omega
-    · have : 2 ^ m + 1 = 1 := by
-        have hpos : 0 < q := hq.pos
-        nlinarith
-      have hge : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by omega)
-      omega
-  have : Fact q.Prime := ⟨hq⟩
-  have h2k_mod : (2 : ZMod q) ^ k = 1 := by
-    have hcast : ((2 ^ k : ℕ) : ZMod q) = ((q + 1 : ℕ) : ZMod q) := congrArg Nat.cast h2k
-    push_cast at hcast
-    simpa [ZMod.natCast_self] using hcast
-  have h2a_mod : (2 : ZMod q) ^ a = -1 := by
-    have h0 : ((2 ^ a + 1 : ℕ) : ZMod q) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hdvd
-    push_cast at h0
-    linear_combination h0
-  have hneg1 : (-1 : ZMod q) = 1 := by
-    calc (-1 : ZMod q) = (-1 : ZMod q) ^ k := (hk_odd.neg_one_pow).symm
-      _ = ((2 : ZMod q) ^ a) ^ k := by rw [h2a_mod]
-      _ = ((2 : ZMod q) ^ k) ^ a := by rw [← pow_mul, mul_comm, pow_mul]
-      _ = 1 ^ a := by rw [h2k_mod]
-      _ = 1 := one_pow a
-  have h20 : ((2 : ℕ) : ZMod q) = 0 := by
-    push_cast
-    linear_combination -hneg1
-  have hq2 : q ∣ 2 := (ZMod.natCast_eq_zero_iff 2 q).mp h20
-  have := Nat.le_of_dvd (by decide) hq2
-  omega
+  intro p hp h3 hord a
+  have hmul := Nat.ordProj_mul_ordCompl_eq_self (1 + p) 2
+  rw [hord, mul_one] at hmul
+  exact Go1.core p hp h3 _ hmul a

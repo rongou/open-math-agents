@@ -19,19 +19,9 @@ theorem OMA.solution : OMA.R_Erdos200_erdos_200_R2.H1 := by
   refine ⟨max N 1, fun n hn => ?_⟩
   have h1 := hN n (le_of_max_le_left hn)
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast le_of_max_le_right hn
-  have hlog : 0 ≤ Real.log n := Real.log_nonneg hn1
-  rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg hlog]
-  have h2 : ((2 : ℝ) ^ (m * Erdos200.longestPrimeArithmeticProgressions n)) ≤ n := by
-    exact_mod_cast h1
-  have h3 : ((m : ℝ) * (Erdos200.longestPrimeArithmeticProgressions n : ℝ)) * Real.log 2 ≤
-      Real.log n := by
-    have := Real.log_le_log (by positivity) h2
-    rw [Real.log_pow] at this
-    push_cast at this
-    exact this
-  calc (Erdos200.longestPrimeArithmeticProgressions n : ℝ)
-      ≤ (Erdos200.longestPrimeArithmeticProgressions n : ℝ) * (c * Real.log 2 * m) :=
-        le_mul_of_one_le_right (Nat.cast_nonneg _) hmc
-    _ = c * (((m : ℝ) * (Erdos200.longestPrimeArithmeticProgressions n : ℝ)) * Real.log 2) := by
-        ring
-    _ ≤ c * Real.log n := mul_le_mul_of_nonneg_left h3 hc.le
+  rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (Real.log_nonneg hn1)]
+  set L := Erdos200.longestPrimeArithmeticProgressions n
+  have h3 := Real.log_le_log (by positivity) (by exact_mod_cast h1 : ((2 : ℝ) ^ (m * L)) ≤ n)
+  rw [Real.log_pow] at h3
+  push_cast at h3
+  nlinarith [mul_le_mul_of_nonneg_left h3 hc.le, mul_le_mul_of_nonneg_left hmc (Nat.cast_nonneg L : (0:ℝ) ≤ L)]

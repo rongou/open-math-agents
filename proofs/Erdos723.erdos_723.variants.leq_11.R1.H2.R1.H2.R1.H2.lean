@@ -1,290 +1,118 @@
 import OMAReductions.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R1_H2_R1
+import Mathlib
 
-/-!
-Exclusion of a heavy line in a binary codeword of weight twelve.
-The argument uses binary orthogonality and a finite pigeonhole principle.
--/
+/-! A weight-twelve word in the binary incidence code meets every line in at most two points. -/
 
 open Finset
-open scoped BigOperators
 
-private theorem erdos723_binary_indicator :
-    ∀ x : ZMod 2, x = (if x ≠ 0 then 1 else 0) := by
-  decide
+private lemma sum_binary_eq_card {P : Type*} (T : Finset P) (w : P → ZMod 2) :
+    (∑ p ∈ T, w p) = ((T.filter fun p => w p ≠ 0).card : ZMod 2) := by
+  have binary : ∀ x : ZMod 2, x = 0 ∨ x = 1 := by decide
+  calc
+    _ = ∑ p ∈ T, if w p ≠ 0 then (1 : ZMod 2) else 0 := by
+      apply sum_congr rfl
+      intro p _
+      rcases binary (w p) with h | h <;> simp [h]
+    _ = _ := by rw [← sum_filter]; simp
 
-set_option maxHeartbeats 2000000 in
-theorem OMA.solution :
-    OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R1_H2_R1.H2 := by
-  classical
+theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R1_H2_R1.H2 := by
   unfold OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R1_H2_R1.H2
-  intro I hrow hcol hll hpp
+  intro incidence rowSize columnSize rowPairs columnPairs
   dsimp only
-  rintro ⟨a, hw, l₀, hheavy⟩
-
-  let b : Fin 111 → Fin 111 → ZMod 2 :=
-    fun l p => if I l p = true then 1 else 0
-
-  let w : Fin 111 → ZMod 2 :=
-    fun p => ∑ l, a l * b l p
-
-  let S : Finset (Fin 111) :=
-    univ.filter fun p => w p ≠ 0
-
-  let T : Fin 111 → Finset (Fin 111) :=
-    fun l => univ.filter fun p =>
-      I l p = true ∧ w p ≠ 0
-
-  have hS : S.card = 12 := by
-    simpa only [S, w, b, hammingNorm] using hw
-
-  have hheavy' : 3 ≤ (T l₀).card := by
-    simpa only [T, w, b] using hheavy
-
-  have hmemS (p : Fin 111) :
-      p ∈ S ↔ w p ≠ 0 := by
-    simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
-
-  have hmemT (l p : Fin 111) :
-      p ∈ T l ↔ I l p = true ∧ w p ≠ 0 := by
-    simp only [T, Finset.mem_filter, Finset.mem_univ, true_and]
-
-  have hbrow (l : Fin 111) :
-      (∑ p, b l p) = (1 : ZMod 2) := by
-    calc
-      (∑ p, b l p) =
-          ((univ.filter fun p : Fin 111 =>
-            I l p = true).card : ZMod 2) := by
-        unfold b
-        exact Finset.sum_boole
-          (fun p : Fin 111 => I l p = true) univ
-      _ = 1 := by
-        rw [hrow l] <;> decide
-
-  have hGram (l m : Fin 111) :
-      (∑ p, b l p * b m p) = (1 : ZMod 2) := by
-    by_cases he : l = m
+  rintro ⟨a, weight, l, heavy⟩
+  let row (m : Fin 111) := univ.filter fun p => incidence m p = true
+  let b (m p : Fin 111) : ZMod 2 := if incidence m p = true then 1 else 0
+  let w (p : Fin 111) : ZMod 2 := ∑ m, a m * b m p
+  let S := univ.filter fun p => w p ≠ 0
+  let cut (m : Fin 111) := (row m).filter fun p => w p ≠ 0
+  have size : S.card = 12 := by simpa [S, hammingNorm, w, b] using weight
+  have hHeavy : 3 ≤ (cut l).card := by
+    simpa only [cut, row, filter_filter, w, b] using heavy
+  have sum_row (T : Finset (Fin 111)) (m : Fin 111) :
+      (∑ p ∈ T, b m p) = ((T.filter fun p => incidence m p = true).card : ZMod 2) := by
+    simp only [b, ← sum_filter]
+    simp
+  -- Summing over all points or any one line gives the same sum of coefficients.
+  have sum_word (T : Finset (Fin 111)) (hT : ∀ m, (∑ p ∈ T, b m p) = 1) :
+      (∑ p ∈ T, w p) = ∑ m, a m := by
+    simp only [w]
+    rw [sum_comm]
+    simp [← mul_sum, hT]
+  have sum_all : (∑ p, w p) = ∑ m, a m := by
+    apply sum_word
+    intro m
+    rw [sum_row, rowSize]
+    decide
+  have sum_line (i : Fin 111) : (∑ p ∈ row i, w p) = ∑ m, a m := by
+    apply sum_word
+    intro m
+    rw [sum_row]
+    by_cases h : i = m
     · subst m
-      calc
-        (∑ p, b l p * b l p) =
-            ∑ p, b l p := by
-          apply Finset.sum_congr rfl
-          intro p _
-          by_cases hp : I l p = true
-          · simp [b, hp]
-          · simp [b, hp]
-        _ = 1 := hbrow l
-    · obtain ⟨p, hp, hu⟩ := hll l m he
-      calc
-        (∑ q, b l q * b m q) =
-            b l p * b m p := by
-          apply Finset.sum_eq_single p
-          · intro q _ hqp
-            by_cases hq : I l q = true
-            · have hqm : ¬ I m q = true := by
-                intro hm
-                exact hqp (hu q ⟨hq, hm⟩)
-              simp [b, hqm]
-            · simp [b, hq]
-          · simp
-        _ = 1 := by
-          simp [b, hp.1, hp.2]
-
-  have hwSum : (∑ p, w p) = 0 := by
+      have filter_row : (row i).filter (fun p => incidence i p = true) = row i := by
+        ext p
+        simp [row]
+      rw [filter_row, show (row i).card = 11 from rowSize i]
+      decide
+    · obtain ⟨q, hq, unique⟩ := rowPairs i m h
+      have singleton : (row i).filter (fun p => incidence m p = true) = {q} := by
+        ext p
+        simp only [row, mem_filter, mem_univ, true_and, mem_singleton]
+        exact ⟨unique p, fun hp => hp.symm ▸ hq⟩
+      simp [singleton]
+  have even (m : Fin 111) : 2 ∣ (cut m).card := by
+    apply (ZMod.natCast_eq_zero_iff _ 2).mp
+    change (((row m).filter fun p => w p ≠ 0).card : ZMod 2) = 0
+    rw [← sum_binary_eq_card, sum_line, ← sum_all, sum_binary_eq_card]
+    change (S.card : ZMod 2) = 0
+    rw [size]
+    decide
+  -- Count the other support points on the lines through a fixed support point.
+  -- This pencil count follows Erdos723.erdos_723.variants.leq_11.R1.H2.R1.H3.R1.H1.
+  obtain ⟨p, hp⟩ := card_pos.mp (by omega : 0 < (cut l).card)
+  have hpS : p ∈ S := mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hp).2⟩
+  let L := univ.filter fun m => incidence m p = true
+  have hl : l ∈ L := mem_filter.mpr ⟨mem_univ _, (mem_filter.mp (mem_filter.mp hp).1).2⟩
+  have hL : L.card = 11 := columnSize p
+  let k (m : Fin 111) := ((S.erase p).filter fun q => incidence m q = true).card
+  have total : (∑ m ∈ L, k m) = 11 := by
     calc
-      (∑ p, w p) =
-          ∑ p, (if w p ≠ 0 then (1 : ZMod 2) else 0) := by
-        apply Finset.sum_congr rfl
-        intro p _
-        exact erdos723_binary_indicator (w p)
-      _ = (S.card : ZMod 2) := by
-        exact Finset.sum_boole
-          (fun p : Fin 111 => w p ≠ 0) univ
-      _ = 0 := by
-        rw [hS] <;> decide
-
-  have hcoef : (∑ l, a l) = 0 := by
-    calc
-      (∑ l, a l) =
-          ∑ l, a l * (∑ p, b l p) := by
-        simp only [hbrow, mul_one]
-      _ = ∑ l, ∑ p, a l * b l p := by
-        simp only [Finset.mul_sum]
-      _ = ∑ p, ∑ l, a l * b l p := by
-        exact Finset.sum_comm
-      _ = 0 := hwSum
-
-  have horth (l : Fin 111) :
-      (∑ p, w p * b l p) = 0 := by
-    calc
-      (∑ p, w p * b l p) =
-          ∑ p, ∑ m, (a m * b m p) * b l p := by
-        simp only [w, Finset.sum_mul]
-      _ = ∑ m, ∑ p, (a m * b m p) * b l p := by
-        exact Finset.sum_comm
-      _ = ∑ m, a m * (∑ p, b m p * b l p) := by
-        simp only [Finset.mul_sum, mul_assoc]
-      _ = ∑ m, a m := by
-        simp only [hGram, mul_one]
-      _ = 0 := hcoef
-
-  have hTcast (l : Fin 111) :
-      ((T l).card : ZMod 2) = 0 := by
-    calc
-      ((T l).card : ZMod 2) =
-          ∑ p, (if I l p = true ∧ w p ≠ 0
-            then (1 : ZMod 2) else 0) := by
-        exact (Finset.sum_boole
-          (fun p : Fin 111 => I l p = true ∧ w p ≠ 0)
-          univ).symm
-      _ = ∑ p, w p * b l p := by
-        apply Finset.sum_congr rfl
-        intro p _
-        by_cases hi : I l p = true
-        · simpa only [b, hi, if_true, true_and, mul_one]
-            using (erdos723_binary_indicator (w p)).symm
-        · simp [b, hi]
-      _ = 0 := horth l
-
-  have hOther (l p : Fin 111) (hp : p ∈ T l) :
-      ∃ q ∈ T l, q ≠ p := by
-    have hpos : 0 < (T l).card :=
-      Finset.card_pos.mpr ⟨p, hp⟩
-    have hne : (T l).card ≠ 1 := by
-      intro he
-      have hh : (1 : ZMod 2) = 0 := by
-        simpa only [he, Nat.cast_one] using hTcast l
-      exact one_ne_zero hh
-    exact Finset.exists_mem_ne (by omega) p
-
-  obtain ⟨p, hp⟩ :=
-    Finset.card_pos.mp
-      (show 0 < (T l₀).card by omega)
-
-  obtain ⟨r, hr, hrp⟩ :=
-    Finset.exists_mem_ne
-      (show 1 < (T l₀).card by omega) p
-
-  have hTerase :
-      ((T l₀).erase p).card = (T l₀).card - 1 :=
-    Finset.card_erase_of_mem hp
-
-  obtain ⟨q, hq, hqr⟩ :=
-    Finset.exists_mem_ne
-      (show 1 < ((T l₀).erase p).card by omega) r
-
-  have hqp : q ≠ p :=
-    (Finset.mem_erase.mp hq).1
-
-  have hqT : q ∈ T l₀ :=
-    (Finset.mem_erase.mp hq).2
-
-  have hp' := (hmemT l₀ p).mp hp
-  have hr' := (hmemT l₀ r).mp hr
-  have hq' := (hmemT l₀ q).mp hqT
-
-  have hpS : p ∈ S :=
-    (hmemS p).mpr hp'.2
-
-  have hrS : r ∈ S :=
-    (hmemS r).mpr hr'.2
-
-  have hqS : q ∈ S :=
-    (hmemS q).mpr hq'.2
-
-  have hrSp : r ∈ S.erase p :=
-    Finset.mem_erase.mpr ⟨hrp, hrS⟩
-
-  let L : Finset (Fin 111) :=
-    univ.filter fun l => I l p = true
-
-  let U : Finset (Fin 111) :=
-    (S.erase p).erase r
-
-  have hmemL (l : Fin 111) :
-      l ∈ L ↔ I l p = true := by
-    simp only [L, Finset.mem_filter, Finset.mem_univ, true_and]
-
-  have hL : L.card = 11 :=
-    hcol p
-
-  have hU : U.card = 10 := by
-    change ((S.erase p).erase r).card = 10
-    rw [Finset.card_erase_of_mem hrSp,
-      Finset.card_erase_of_mem hpS, hS] <;> decide
-
-  have hlineUnique (x : Fin 111) (hxp : x ≠ p)
-      (l m : Fin 111)
-      (hlp : I l p = true) (hlx : I l x = true)
-      (hmp : I m p = true) (hmx : I m x = true) :
-      l = m := by
-    obtain ⟨j, _, hu⟩ := hpp p x (Ne.symm hxp)
-    exact (hu l ⟨hlp, hlx⟩).trans
-      (hu m ⟨hmp, hmx⟩).symm
-
-  have hchoose (l : Fin 111) (hl : l ∈ L) :
-      ∃ x, x ∈ U ∧ I l x = true := by
-    have hlp : I l p = true :=
-      (hmemL l).mp hl
-    by_cases he : l = l₀
-    · subst l
-      refine ⟨q, ?_, hq'.1⟩
-      change q ∈ (S.erase p).erase r
-      exact Finset.mem_erase.mpr
-        ⟨hqr, Finset.mem_erase.mpr ⟨hqp, hqS⟩⟩
-    · have hpT : p ∈ T l :=
-        (hmemT l p).mpr ⟨hlp, hp'.2⟩
-      obtain ⟨x, hx, hxp⟩ := hOther l p hpT
-      have hx' := (hmemT l x).mp hx
-      have hxr : x ≠ r := by
-        intro hex
-        subst x
-        exact he
-          (hlineUnique r hxp l l₀
-            hlp hx'.1 hp'.1 hr'.1)
-      have hxS : x ∈ S :=
-        (hmemS x).mpr hx'.2
-      refine ⟨x, ?_, hx'.1⟩
-      change x ∈ (S.erase p).erase r
-      exact Finset.mem_erase.mpr
-        ⟨hxr, Finset.mem_erase.mpr ⟨hxp, hxS⟩⟩
-
-  let f : Fin 111 → Fin 111 :=
-    fun l => if hl : l ∈ L
-      then Classical.choose (hchoose l hl)
-      else p
-
-  have hf (l : Fin 111) (hl : l ∈ L) :
-      f l ∈ U ∧ I l (f l) = true := by
-    simpa only [f, dif_pos hl] using
-      Classical.choose_spec (hchoose l hl)
-
-  have hmap : Set.MapsTo f (↑L) (↑U) := by
-    intro l hl
-    change l ∈ L at hl
-    change f l ∈ U
-    exact (hf l hl).1
-
-  have hinj : Set.InjOn f (↑L) := by
-    intro l hl m hm he
-    change l ∈ L at hl
-    change m ∈ L at hm
-    have hfl : f l ∈ U :=
-      (hf l hl).1
-    change f l ∈ (S.erase p).erase r at hfl
-    have hfp : f l ≠ p :=
-      (Finset.mem_erase.mp
-        (Finset.mem_erase.mp hfl).2).1
-    have hlp : I l p = true :=
-      (hmemL l).mp hl
-    have hmp : I m p = true :=
-      (hmemL m).mp hm
-    have hmfl : I m (f l) = true := by
-      rw [he]
-      exact (hf m hm).2
-    exact hlineUnique (f l) hfp l m
-      hlp (hf l hl).2 hmp hmfl
-
-  have hle : L.card ≤ U.card :=
-    Finset.card_le_card_of_injOn f hmap hinj
-
-  omega
+      _ = ∑ m ∈ L, ∑ q ∈ S.erase p, if incidence m q = true then (1 : ℕ) else 0 := by
+        apply sum_congr rfl
+        intro m _
+        rw [← sum_filter]
+        simp [k]
+      _ = ∑ q ∈ S.erase p, (1 : ℕ) := by
+        rw [sum_comm]
+        apply sum_congr rfl
+        intro q hq
+        have hqp : q ≠ p := (mem_erase.mp hq).1
+        obtain ⟨m, hm, unique⟩ := columnPairs p q hqp.symm
+        have singleton : L.filter (fun i => incidence i q = true) = {m} := by
+          ext i
+          simp only [L, mem_filter, mem_univ, true_and, mem_singleton]
+          exact ⟨unique i, fun hi => hi.symm ▸ hm⟩
+        rw [← sum_filter, singleton]
+        simp
+      _ = 11 := by simp [card_erase_of_mem hpS, size]
+  have cut_size (m : Fin 111) (hm : m ∈ L) : (cut m).card = k m + 1 := by
+    have pm : p ∈ cut m := by
+      have on_m := (mem_filter.mp hm).2
+      have wp := (mem_filter.mp hpS).2
+      simp [cut, row, on_m, wp]
+    have erase_eq : (S.erase p).filter (fun q => incidence m q = true) = (cut m).erase p := by
+      ext q
+      simp [S, cut, row, and_left_comm, and_comm]
+    dsimp only [k]
+    rw [erase_eq, card_erase_of_mem pm]
+    have := card_pos.mpr ⟨p, pm⟩
+    omega
+  have lower (m : Fin 111) (hm : m ∈ L) : 1 ≤ k m := by
+    have hmEven := even m
+    rw [cut_size m hm] at hmEven
+    omega
+  have excess : 1 < k l := by
+    rw [cut_size l hl] at hHeavy
+    omega
+  have strict := sum_lt_sum (s := L) (f := fun _ => (1 : ℕ)) (g := k) lower ⟨l, hl, excess⟩
+  simp [hL, total] at strict

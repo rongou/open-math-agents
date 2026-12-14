@@ -26,46 +26,46 @@ theorem avg (N : ℕ) (A U : Finset ℕ) (hU : U ⊆ Finset.Icc 1 N) (hA : A ⊆
   push Not at h
   rcases Nat.eq_zero_or_pos N with hN | hN
   · have hU0 : U.card = 0 := by
-      rw [Finset.card_eq_zero]
-      apply Finset.subset_empty.mp
+      rw [card_eq_zero]
+      apply subset_empty.1
       rw [hN] at hU
       simpa using hU
     have h0 := h 0
     rw [hU0] at h0
     simp at h0
-  · have hsum : ∑ t ∈ Finset.range (2 * N),
+  · have hsum : ∑ t ∈ range (2 * N),
         (U.filter (fun x => ∃ a ∈ A, x + t = a + N)).card = U.card * A.card := by
-      simp_rw [Finset.card_filter]
-      rw [Finset.sum_comm]
-      have hx : ∀ x ∈ U, ∑ t ∈ Finset.range (2 * N),
+      simp_rw [card_filter]
+      rw [sum_comm]
+      have hx : ∀ x ∈ U, ∑ t ∈ range (2 * N),
           (if ∃ a ∈ A, x + t = a + N then 1 else 0) = A.card := by
         intro x hxU
-        have hxb := Finset.mem_Icc.mp (hU hxU)
-        rw [← Finset.card_filter]
-        apply Finset.card_bij (fun t _ => x + t - N)
+        have hxb := mem_Icc.1 (hU hxU)
+        rw [← card_filter]
+        apply card_bij (fun t _ => x + t - N)
         · intro t ht
-          obtain ⟨a, ha, e⟩ := (Finset.mem_filter.mp ht).2
+          obtain ⟨a, ha, e⟩ := (mem_filter.1 ht).2
           rw [show x + t - N = a by omega]
           exact ha
         · intro t ht t' ht' hab
-          obtain ⟨a, ha, e⟩ := (Finset.mem_filter.mp ht).2
-          obtain ⟨a', ha', e'⟩ := (Finset.mem_filter.mp ht').2
+          obtain ⟨a, ha, e⟩ := (mem_filter.1 ht).2
+          obtain ⟨a', ha', e'⟩ := (mem_filter.1 ht').2
           have hab' : x + t - N = x + t' - N := hab
           omega
         · intro a ha
-          have hab := Finset.mem_Icc.mp (hA ha)
+          have hab := mem_Icc.1 (hA ha)
           refine ⟨a + N - x, ?_, ?_⟩
-          · rw [Finset.mem_filter, Finset.mem_range]
+          · rw [mem_filter, mem_range]
             exact ⟨by omega, a, ha, by omega⟩
           · show x + (a + N - x) - N = a
             omega
-      rw [Finset.sum_congr rfl hx]
+      rw [sum_congr rfl hx]
       simp
-    have hlt : ∑ t ∈ Finset.range (2 * N),
+    have hlt : ∑ t ∈ range (2 * N),
         (U.filter (fun x => ∃ a ∈ A, x + t = a + N)).card * (2 * N)
-        < ∑ _t ∈ Finset.range (2 * N), U.card * A.card :=
-      Finset.sum_lt_sum_of_nonempty (Finset.nonempty_range_iff.mpr (by omega)) (fun t _ => h t)
-    rw [← Finset.sum_mul, hsum, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_comm]
+        < ∑ _t ∈ range (2 * N), U.card * A.card :=
+      sum_lt_sum_of_nonempty (nonempty_range_iff.2 (by omega)) (fun t _ => h t)
+    rw [← sum_mul, hsum, sum_const, card_range, smul_eq_mul, mul_comm]
       at hlt
     exact lt_irrefl _ hlt
 
@@ -85,17 +85,17 @@ theorem greedy (N : ℕ) (hN : 0 < N) (A : Finset ℕ) (hA : A ⊆ Finset.Icc 1 
     rw [← hU] at ht
     have hUsub : U ⊆ Finset.Icc 1 N := by
       rw [hU]
-      exact Finset.filter_subset _ _
+      exact filter_subset _ _
     obtain ⟨t0, ht0⟩ := avg N A U hUsub hA
     refine ⟨Fin.cons t0 t, ?_⟩
     have hset : (Finset.Icc 1 N).filter
         (fun x => ∀ i : Fin (n + 1), ¬ ∃ a ∈ A, x + (Fin.cons t0 t : Fin (n + 1) → ℕ) i = a + N)
         = U.filter (fun x => ¬ ∃ a ∈ A, x + t0 = a + N) := by
       ext x
-      simp only [Finset.mem_filter, hU, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ]
+      simp only [mem_filter, hU, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ]
       tauto
     rw [hset]
-    have hsplit := Finset.card_filter_add_card_filter_not (s := U)
+    have hsplit := card_filter_add_card_filter_not (s := U)
       (fun x => ∃ a ∈ A, x + t0 = a + N)
     have hNR : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN
     have hpR : (0 : ℝ) < 2 * (N : ℝ) := by linarith
@@ -106,7 +106,7 @@ theorem greedy (N : ℕ) (hN : 0 < N) (A : Finset ℕ) (hA : A ⊆ Finset.Icc 1 
         + ((U.filter (fun x => ¬ ∃ a ∈ A, x + t0 = a + N)).card : ℝ) = U.card := by
       exact_mod_cast hsplit
     have hle : (A.card : ℝ) ≤ 2 * (N : ℝ) := by
-      have h := Finset.card_le_card hA
+      have h := card_le_card hA
       rw [Nat.card_Icc, Nat.add_sub_cancel] at h
       have h' : (A.card : ℝ) ≤ N := by exact_mod_cast h
       linarith
@@ -135,23 +135,22 @@ theorem shifted (L t r : ℕ) (T : Finset ℕ) (hL : 0 < L) (hT : T ⊆ Finset.I
       (((Finset.Icc 1 L).filter (fun x =>
         ¬ ∃ j : Fin r, ∃ y ∈ T, y + L = t + x + b j)).card : ℝ) ≤
         L * Real.exp (-((r : ℝ) * T.card / (2 * L))) := by
-  classical
   have hLR : (0 : ℝ) < (L : ℝ) := by exact_mod_cast hL
-  have hTb : ∀ y ∈ T, t < y ∧ y ≤ t + L := fun y hy => Finset.mem_Ioc.mp (hT hy)
+  have hTb : ∀ y ∈ T, t < y ∧ y ≤ t + L := fun y hy => mem_Ioc.1 (hT hy)
   obtain ⟨A, hA⟩ : ∃ A : Finset ℕ, A = T.image (fun y => y - t) := ⟨_, rfl⟩
   have hAsub : A ⊆ Finset.Icc 1 L := by
     intro z hz
-    rw [hA, Finset.mem_image] at hz
+    rw [hA, mem_image] at hz
     obtain ⟨y, hy, rfl⟩ := hz
     have h := hTb y hy
-    rw [Finset.mem_Icc]
+    rw [mem_Icc]
     omega
   have hAcard : A.card = T.card := by
     rw [hA]
-    apply Finset.card_image_of_injOn
+    apply card_image_of_injOn
     intro y hy y' hy' h
-    have h1 := hTb y (Finset.mem_coe.mp hy)
-    have h2 := hTb y' (Finset.mem_coe.mp hy')
+    have h1 := hTb y (mem_coe.1 hy)
+    have h2 := hTb y' (mem_coe.1 hy')
     have h' : y - t = y' - t := h
     omega
   obtain ⟨b, hb⟩ := greedy L hL A hAsub r
@@ -160,20 +159,20 @@ theorem shifted (L t r : ℕ) (T : Finset ℕ) (hL : 0 < L) (hT : T ⊆ Finset.I
   have hsub : (Finset.Icc 1 L).filter (fun x => ¬ ∃ j : Fin r, ∃ y ∈ T, y + L = t + x + b j)
       ⊆ (Finset.Icc 1 L).filter (fun x => ∀ i, ¬ ∃ a ∈ A, x + b i = a + L) := by
     intro x hx
-    rw [Finset.mem_filter] at hx ⊢
+    rw [mem_filter] at hx ⊢
     refine ⟨hx.1, fun i hi => hx.2 ?_⟩
     obtain ⟨a, ha, e⟩ := hi
-    rw [hA, Finset.mem_image] at ha
+    rw [hA, mem_image] at ha
     obtain ⟨y, hy, rfl⟩ := ha
     have h := hTb y hy
     exact ⟨i, y, hy, by omega⟩
   have hc : (((Finset.Icc 1 L).filter
       (fun x => ¬ ∃ j : Fin r, ∃ y ∈ T, y + L = t + x + b j)).card : ℝ)
       ≤ (((Finset.Icc 1 L).filter (fun x => ∀ i, ¬ ∃ a ∈ A, x + b i = a + L)).card : ℝ) := by
-    exact_mod_cast Finset.card_le_card hsub
+    exact_mod_cast card_le_card hsub
   have h2L : (0 : ℝ) < 2 * (L : ℝ) := by linarith
   have hle : (T.card : ℝ) ≤ 2 * (L : ℝ) := by
-    have h := Finset.card_le_card hAsub
+    have h := card_le_card hAsub
     rw [Nat.card_Icc, Nat.add_sub_cancel, hAcard] at h
     have h' : (T.card : ℝ) ≤ (L : ℝ) := by exact_mod_cast h
     linarith

@@ -27,7 +27,7 @@ namespace Nat
 /-- Divisibility step of Ankeny's proof: a small nonzero lattice value divisible
 by both `m` and `k` (which are coprime since `m ∣ k + 1`) and below `2 * m * k`
 must equal `m * k`. -/
-private theorem ankeny_lattice_value_eq {m k : ℕ} (hm : 0 < m) (hk : 0 < k)
+private theorem q36 {m k : ℕ} (hm : 0 < m) (hk : 0 < k)
     (hmk : m ∣ k + 1) {b : ℤ} (hb : (k : ℤ) ∣ b ^ 2 + (m : ℤ))
     {R X T : ℤ} (hne : ¬ (R = 0 ∧ X = 0 ∧ T = 0))
     (hRX : (m : ℤ) ∣ R - X) (hXT : (k : ℤ) ∣ X - b * T)
@@ -133,7 +133,7 @@ private theorem ankeny_lattice_value_eq {m k : ℕ} (hm : 0 < m) (hk : 0 < k)
 
 /-- Valuation step: if `-d` is not a square in `ZMod p`, then every value of
 `X ^ 2 + d * T ^ 2` has even `p`-adic valuation. -/
-private theorem even_padicValInt_sq_add_mul_sq_of_not_isSquare {p : ℕ} [Fact p.Prime]
+private theorem q15 {p : ℕ} [Fact p.Prime]
     {d : ℤ} (hd : ¬ IsSquare (-(d : ZMod p))) (X T : ℤ) :
     Even (padicValInt p (X ^ 2 + d * T ^ 2)) := by
   have hp2 : 1 < p := (Fact.out : p.Prime).one_lt
@@ -250,7 +250,7 @@ private theorem even_padicValInt_sq_add_mul_sq_of_not_isSquare {p : ℕ} [Fact p
 /-- Two-square step: from `m = R ^ 2 + N` and `k * N = X ^ 2 + m * T ^ 2`,
 with `m` squarefree and no prime factor of `k` congruent to `3 mod 4`,
 conclude `N` is a sum of two natural squares. -/
-private theorem ankeny_exists_two_sq_of_rep {m k : ℕ} (hm : Squarefree m)
+private theorem q31 {m k : ℕ} (hm : Squarefree m)
     (hk : 0 < k) (hmk : m ∣ k + 1)
     (hk4 : ∀ p : ℕ, p.Prime → p ∣ k → p % 4 ≠ 3)
     {R X T : ℤ} {N : ℕ} (hRm : (m : ℤ) = R ^ 2 + (N : ℤ))
@@ -390,7 +390,7 @@ private theorem ankeny_exists_two_sq_of_rep {m k : ℕ} (hm : Squarefree m)
         omega
       simpa only [padicValInt.of_nat, padicValNat_def] using
         (padicValInt.mul (p := q) hk0 hN0')
-    have heven := even_padicValInt_sq_add_mul_sq_of_not_isSquare (p := q) hnsqB X T
+    have heven := q15 (p := q) hnsqB X T
     have hknd : ¬(q : ℤ) ∣ (k : ℤ) := by exact_mod_cast hqk
     have hkzero : padicValNat q k = 0 := by
       simpa only [padicValInt.of_nat, padicValNat_def] using
@@ -399,7 +399,7 @@ private theorem ankeny_exists_two_sq_of_rep {m k : ℕ} (hm : Squarefree m)
     exact heven
 
 /-- Jacobi step, case `m ≡ 1 (mod 4)`: `-m` is a nonzero square in `ZMod q`. -/
-private theorem isSquare_neg_of_one_mod_four_case {q m : ℕ} [Fact q.Prime]
+private theorem q23 {q m : ℕ} [Fact q.Prime]
     (hq : q % 4 = 1) (hm : m % 4 = 1) (hdvd : m ∣ q + 1) :
     IsSquare (-((m : ℕ) : ZMod q)) ∧ (-((m : ℕ) : ZMod q)) ≠ 0 := by
   have hqprime : q.Prime := Fact.out
@@ -448,7 +448,7 @@ private theorem isSquare_neg_of_one_mod_four_case {q m : ℕ} [Fact q.Prime]
   exact ⟨hsq, by simpa using hqm0⟩
 
 /-- Jacobi step, case `m ≡ 3 (mod 8)`: `-m` is a nonzero square in `ZMod q`. -/
-private theorem isSquare_neg_of_three_mod_eight_case {q m : ℕ} [Fact q.Prime]
+private theorem q21 {q m : ℕ} [Fact q.Prime]
     (hq : q % 4 = 1) (hm : m % 8 = 3) (hdvd : m ∣ 2 * q + 1) :
     IsSquare (-((m : ℕ) : ZMod q)) ∧ (-((m : ℕ) : ZMod q)) ≠ 0 := by
   have hqprime : q.Prime := Fact.out
@@ -508,7 +508,7 @@ private theorem isSquare_neg_of_three_mod_eight_case {q m : ℕ} [Fact q.Prime]
 
 /-- Jacobi step, case `m ≡ 2 (mod 4)`: then `q ≡ 1 (mod 4)` and `-m` is a
 nonzero square in `ZMod q`. Here `m = 2 * m'` with `m'` odd. -/
-private theorem isSquare_neg_of_two_mod_four_case {q m : ℕ} [Fact q.Prime]
+private theorem q24 {q m : ℕ} [Fact q.Prime]
     (hm : m % 4 = 2) (hdvd : m ∣ q + 1) (hq8 : q % 8 = (m - 1) % 8) :
     q % 4 = 1 ∧ IsSquare (-((m : ℕ) : ZMod q))
       ∧ (-((m : ℕ) : ZMod q)) ≠ 0 := by
@@ -589,7 +589,7 @@ private theorem isSquare_neg_of_two_mod_four_case {q m : ℕ} [Fact q.Prime]
   exact ⟨hq4, hsq, by simpa using hqm0⟩
 
 /-- An odd `a` coprime to `n` is coprime to `4 * n`. -/
-private theorem ankeny_coprime_aux {a n : ℕ} (hodd : Odd a)
+private theorem q12 {a n : ℕ} (hodd : Odd a)
     (hcop : Nat.Coprime a n) : Nat.Coprime a (4 * n) := by
   have h2 : Nat.Coprime a 2 := by
     obtain ⟨t, ht⟩ := hodd
@@ -606,7 +606,7 @@ private theorem ankeny_coprime_aux {a n : ℕ} (hodd : Odd a)
 
 /-- Dirichlet helper: a residue `a` coprime to `4 * m` yields a prime
 `q ≡ a (mod 4 * m)` exceeding `4 * m`. -/
-private theorem ankeny_dirichlet_prime {m a : ℕ} (hm : 0 < m)
+private theorem q7 {m a : ℕ} (hm : 0 < m)
     (hcop : Nat.Coprime a (4 * m)) :
     ∃ q : ℕ, q.Prime ∧ (4 * m) < q ∧ q % (4 * m) = a % (4 * m) := by
   have hne : NeZero (4 * m) := ⟨by omega⟩
@@ -618,7 +618,7 @@ private theorem ankeny_dirichlet_prime {m a : ℕ} (hm : 0 < m)
     (ZMod.natCast_eq_natCast_iff' q a (4 * m)).mp hqeq⟩
 
 /-- From `-m` a square mod `q`, get an integer root `b₀` with `q ∣ b₀ ^ 2 + m`. -/
-private theorem ankeny_sq_root_mod {q m : ℕ} [NeZero q]
+private theorem q13 {q m : ℕ} [NeZero q]
     (hsq : IsSquare (-((m : ℕ) : ZMod q))) :
     ∃ b₀ : ℤ, (q : ℤ) ∣ b₀ ^ 2 + (m : ℤ) := by
   obtain ⟨s, hs⟩ := hsq
@@ -632,7 +632,7 @@ private theorem ankeny_sq_root_mod {q m : ℕ} [NeZero q]
 
 /-- The sum-of-squares ball in `Fin 3 → ℝ`: volume, convexity, symmetry,
 openness. It is the preimage of the Euclidean ball under `WithLp.toLp`. -/
-private theorem volume_setOf_sum_sq_lt_fin_three {r : ℝ} (hr : 0 < r) :
+private theorem q26 {r : ℝ} (hr : 0 < r) :
     MeasureTheory.volume {x : Fin 3 → ℝ | ∑ i, (x i) ^ 2 < r ^ 2}
         = ENNReal.ofReal r ^ 3 * ENNReal.ofReal (Real.pi * 4 / 3)
     ∧ Convex ℝ {x : Fin 3 → ℝ | ∑ i, (x i) ^ 2 < r ^ 2}
@@ -674,13 +674,13 @@ private theorem volume_setOf_sum_sq_lt_fin_three {r : ℝ} (hr : 0 < r) :
 /-- Minkowski for an ellipsoid in `ℝ³`: a real `3 × 3` matrix with nonzero
 determinant sends some nonzero integer vector into the ball of radius `r`,
 provided `8 * |det M| < (π * 4 / 3) * r ^ 3`. -/
-private theorem exists_int_ne_zero_sum_sq_mulVec_lt
+private theorem q22
     (M : Matrix (Fin 3) (Fin 3) ℝ) (hdet : M.det ≠ 0)
     (r : ℝ) (hr : 0 < r)
     (hvol : 8 * |M.det| < (Real.pi * 4 / 3) * r ^ 3) :
     ∃ u : Fin 3 → ℤ, u ≠ 0 ∧
       ∑ i, ((M.mulVec (fun i => ((u i : ℤ) : ℝ))) i) ^ 2 < r ^ 2 := by
-  obtain ⟨hBvol, hBconv, hBsymm, -⟩ := volume_setOf_sum_sq_lt_fin_three hr
+  obtain ⟨hBvol, hBconv, hBsymm, -⟩ := q26 hr
   set f : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ) := Matrix.toLin' M with hf
   set S : Set (Fin 3 → ℝ) := f ⁻¹' {x | ∑ i, (x i) ^ 2 < r ^ 2} with hS
   have hSconv : Convex ℝ S := hBconv.linear_preimage f
@@ -759,7 +759,7 @@ private theorem exists_int_ne_zero_sum_sq_mulVec_lt
 /-- Small lattice point step of Ankeny's proof: for `m > 0`, `k > 0` and `b : ℤ`
 there are integers `R, X, T`, not all zero, with `m ∣ R - X`, `k ∣ X - b * T`
 and `k * R ^ 2 + X ^ 2 + m * T ^ 2 < 2 * m * k`. -/
-private theorem ankeny_exists_small_lattice_point {m k : ℕ} (hm : 0 < m) (hk : 0 < k)
+private theorem q25 {m k : ℕ} (hm : 0 < m) (hk : 0 < k)
     (b : ℤ) :
     ∃ R X T : ℤ, ¬ (R = 0 ∧ X = 0 ∧ T = 0) ∧ (m : ℤ) ∣ R - X ∧ (k : ℤ) ∣ X - b * T ∧
       (k : ℤ) * R ^ 2 + X ^ 2 + (m : ℤ) * T ^ 2 < 2 * (m : ℤ) * (k : ℤ) := by
@@ -823,7 +823,7 @@ private theorem ankeny_exists_small_lattice_point {m k : ℕ} (hm : 0 < m) (hk :
     have hmain := mul_lt_mul_of_pos_left h8 hP
     rw [e1, e2]
     linear_combination hmain
-  obtain ⟨u, hu0, hult⟩ := exists_int_ne_zero_sum_sq_mulVec_lt M hdet r hr_pos hvol
+  obtain ⟨u, hu0, hult⟩ := q22 M hdet r hr_pos hvol
   set T : ℤ := u 2 with hT
   set X : ℤ := (k : ℤ) * u 1 + b * u 2 with hX
   set R : ℤ := (m : ℤ) * u 0 + X with hR
@@ -889,14 +889,14 @@ private theorem ankeny_exists_small_lattice_point {m k : ℕ} (hm : 0 < m) (hk :
 /-- Three-square assembly: from the auxiliary modulus (`m ∣ k + 1`,
 `k ∣ b ^ 2 + m`, no prime factor of `k` is `3 mod 4`), the small lattice value
 `m * k` yields `m` as a sum of three natural squares. -/
-private theorem ankeny_exists_three_sq_of_aux {m k : ℕ} (hm : Squarefree m)
+private theorem q29 {m k : ℕ} (hm : Squarefree m)
     (hk : 0 < k) (hmk : m ∣ k + 1) {b : ℤ} (hb : (k : ℤ) ∣ b ^ 2 + (m : ℤ))
     (hk4 : ∀ p : ℕ, p.Prime → p ∣ k → p % 4 ≠ 3) :
     ∃ x y z : ℕ, x ^ 2 + y ^ 2 + z ^ 2 = m := by
   have hmpos : 0 < m := Nat.pos_of_ne_zero hm.ne_zero
   obtain ⟨R, X, T, hne, hRX, hXT, hlt⟩ :=
-    ankeny_exists_small_lattice_point hmpos hk b
-  have hval := ankeny_lattice_value_eq hmpos hk hmk hb hne hRX hXT hlt
+    q25 hmpos hk b
+  have hval := q36 hmpos hk hmk hb hne hRX hXT hlt
   have hmZ : (0 : ℤ) < (m : ℤ) := by exact_mod_cast hmpos
   have hkZ : (0 : ℤ) < (k : ℤ) := by exact_mod_cast hk
   have hRle : R ^ 2 ≤ (m : ℤ) := by
@@ -919,13 +919,13 @@ private theorem ankeny_exists_three_sq_of_aux {m k : ℕ} (hm : Squarefree m)
     linarith
   have hrep : (k : ℤ) * (N : ℤ) = X ^ 2 + (m : ℤ) * T ^ 2 := by
     linear_combination -hval - (k : ℤ) * hRm
-  obtain ⟨a, c, hac⟩ := ankeny_exists_two_sq_of_rep hm hk hmk hk4 hRm hrep
+  obtain ⟨a, c, hac⟩ := q31 hm hk hmk hk4 hRm hrep
   exact ⟨R.natAbs, a, c, by omega⟩
 
 /-- Auxiliary modulus (Dirichlet plus reciprocity): for `m` with
 `m % 8 ∈ {1, 2, 3, 5, 6}` there are `k > 0` and `b` with `m ∣ k + 1`,
 `k ∣ b ^ 2 + m`, and no prime factor of `k` is `3 mod 4`. -/
-private theorem ankeny_exists_aux_modulus {m : ℕ} (hm : 0 < m)
+private theorem q35 {m : ℕ} (hm : 0 < m)
     (hmod : m % 8 = 1 ∨ m % 8 = 2 ∨ m % 8 = 3 ∨ m % 8 = 5 ∨ m % 8 = 6) :
     ∃ k : ℕ, 0 < k ∧ ∃ b : ℤ, m ∣ k + 1 ∧ (k : ℤ) ∣ b ^ 2 + (m : ℤ)
       ∧ ∀ p : ℕ, p.Prime → p ∣ k → p % 4 ≠ 3 := by
@@ -939,8 +939,8 @@ private theorem ankeny_exists_aux_modulus {m : ℕ} (hm : 0 < m)
       have hbez : IsCoprime (((2 * m - 1 : ℕ)) : ℤ) (((m : ℕ)) : ℤ) := ⟨-1, 2, by omega⟩
       have h := Int.isCoprime_iff_nat_coprime.mp hbez
       simpa using h
-    have hcop := ankeny_coprime_aux hodd hcopm
-    obtain ⟨q, hqprime, hqgt, hqm_eq⟩ := ankeny_dirichlet_prime hm hcop
+    have hcop := q12 hodd hcopm
+    obtain ⟨q, hqprime, hqgt, hqm_eq⟩ := q7 hm hcop
     have ha4 : (2 * m - 1) % 4 = 1 := by omega
     have ha_lt : 2 * m - 1 < 4 * m := by omega
     rw [Nat.mod_eq_of_lt ha_lt] at hqm_eq
@@ -960,8 +960,8 @@ private theorem ankeny_exists_aux_modulus {m : ℕ} (hm : 0 < m)
         _ = m * (4 * (q / (4 * m)) + 2) := by ring
     have : Fact q.Prime := ⟨hqprime⟩
     have : NeZero q := ⟨hqprime.ne_zero⟩
-    obtain ⟨hsq, hne⟩ := isSquare_neg_of_one_mod_four_case hq4 h4 hdivm
-    obtain ⟨b₀, hb0⟩ := ankeny_sq_root_mod hsq
+    obtain ⟨hsq, hne⟩ := q23 hq4 h4 hdivm
+    obtain ⟨b₀, hb0⟩ := q13 hsq
     refine ⟨q, hqprime.pos, b₀, hdivm, hb0, ?_⟩
     intro p hpprime hpk
     have h2 := hpprime.two_le
@@ -977,8 +977,8 @@ private theorem ankeny_exists_aux_modulus {m : ℕ} (hm : 0 < m)
       have hbez : IsCoprime (((m - 1 : ℕ)) : ℤ) (((m : ℕ)) : ℤ) := ⟨-1, 1, by omega⟩
       have h := Int.isCoprime_iff_nat_coprime.mp hbez
       simpa using h
-    have hcop := ankeny_coprime_aux hodd hcopm
-    obtain ⟨q, hqprime, hqgt, hqm_eq⟩ := ankeny_dirichlet_prime hm hcop
+    have hcop := q12 hodd hcopm
+    obtain ⟨q, hqprime, hqgt, hqm_eq⟩ := q7 hm hcop
     have ha4 : (m - 1) % 4 = 1 := by omega
     have ha_lt : m - 1 < 4 * m := by omega
     rw [Nat.mod_eq_of_lt ha_lt] at hqm_eq
@@ -1009,8 +1009,8 @@ private theorem ankeny_exists_aux_modulus {m : ℕ} (hm : 0 < m)
       rw [hq, Nat.add_mul_mod_self_left]
     have : Fact q.Prime := ⟨hqprime⟩
     have : NeZero q := ⟨hqprime.ne_zero⟩
-    obtain ⟨hq4', hsq, hne⟩ := isSquare_neg_of_two_mod_four_case h4 hdivm hq8
-    obtain ⟨b₀, hb0⟩ := ankeny_sq_root_mod hsq
+    obtain ⟨hq4', hsq, hne⟩ := q24 h4 hdivm hq8
+    obtain ⟨b₀, hb0⟩ := q13 hsq
     refine ⟨q, hqprime.pos, b₀, hdivm, hb0, ?_⟩
     intro p hpprime hpk
     have h2 := hpprime.two_le
@@ -1026,8 +1026,8 @@ private theorem ankeny_exists_aux_modulus {m : ℕ} (hm : 0 < m)
       have hbez : IsCoprime ((((m - 1) / 2 : ℕ)) : ℤ) (((m : ℕ)) : ℤ) := ⟨-2, 1, by omega⟩
       have h := Int.isCoprime_iff_nat_coprime.mp hbez
       simpa only [Int.natAbs_natCast] using h
-    have hcop := ankeny_coprime_aux hodd hcopm
-    obtain ⟨q, hqprime, hqgt, hqm_eq⟩ := ankeny_dirichlet_prime hm hcop
+    have hcop := q12 hodd hcopm
+    obtain ⟨q, hqprime, hqgt, hqm_eq⟩ := q7 hm hcop
     have ha4 : ((m - 1) / 2) % 4 = 1 := by omega
     have ha_lt : (m - 1) / 2 < 4 * m := by omega
     rw [Nat.mod_eq_of_lt ha_lt] at hqm_eq
@@ -1049,8 +1049,8 @@ private theorem ankeny_exists_aux_modulus {m : ℕ} (hm : 0 < m)
         _ = m * (8 * (q / (4 * m)) + 1) := by ring
     have : Fact q.Prime := ⟨hqprime⟩
     have : NeZero q := ⟨hqprime.ne_zero⟩
-    obtain ⟨hsq, hne⟩ := isSquare_neg_of_three_mod_eight_case hq4 h8 hdivm
-    obtain ⟨b₀, hb0⟩ := ankeny_sq_root_mod hsq
+    obtain ⟨hsq, hne⟩ := q21 hq4 h8 hdivm
+    obtain ⟨b₀, hb0⟩ := q13 hsq
     have hqodd : Odd q := Nat.odd_iff.mpr (by omega)
     obtain ⟨tq, htq⟩ := hqodd
     have hqoddZ : Odd (((q : ℕ)) : ℤ) := ⟨(tq : ℤ), by exact_mod_cast htq⟩
@@ -1108,7 +1108,7 @@ private theorem ankeny_exists_aux_modulus {m : ℕ} (hm : 0 < m)
 
 /-- Squarefree case: every squarefree `m` with `m % 8 ≠ 7` is a sum of three
 natural squares. -/
-private theorem exists_three_sq_of_squarefree_of_mod_eight_ne_seven {m : ℕ}
+private theorem q11 {m : ℕ}
     (hm : Squarefree m) (h7 : m % 8 ≠ 7) :
     ∃ x y z : ℕ, x ^ 2 + y ^ 2 + z ^ 2 = m := by
   have hmpos : 0 < m := Nat.pos_of_ne_zero hm.ne_zero
@@ -1131,11 +1131,11 @@ private theorem exists_three_sq_of_squarefree_of_mod_eight_ne_seven {m : ℕ}
       have hdiv := Nat.div_add_mod m 8
       omega
     omega
-  obtain ⟨k, hk, b, hmk, hb, hk4⟩ := ankeny_exists_aux_modulus hmpos hmod
-  exact ankeny_exists_three_sq_of_aux hm hk hmk hb hk4
+  obtain ⟨k, hk, b, hmk, hb, hk4⟩ := q35 hmpos hmod
+  exact q29 hm hk hmk hb hk4
 
 /-- An odd natural is `1`, `3`, `5`, or `7` mod `8`. -/
-private theorem odd_mod_eight {c : ℕ} (h : Odd c) :
+private theorem q52 {c : ℕ} (h : Odd c) :
     c % 8 = 1 ∨ c % 8 = 3 ∨ c % 8 = 5 ∨ c % 8 = 7 := by
   obtain ⟨t, ht⟩ := h
   omega
@@ -1171,7 +1171,7 @@ theorem exists_three_squares_of_not_four_pow_mul_eight_mul_add_seven
     have hc2n : c ^ 2 ∣ n' := ⟨m, hcm.symm⟩
     exact dvd_trans h4c hc2n
   have hc2 : c ^ 2 % 8 = 1 := by
-    have hodd8 := odd_mod_eight hcodd
+    have hodd8 := q52 hcodd
     rw [Nat.pow_mod]
     rcases hodd8 with h | h | h | h <;> rw [h]
   have hnm : n' % 8 = m % 8 := by
@@ -1187,7 +1187,7 @@ theorem exists_three_squares_of_not_four_pow_mul_eight_mul_add_seven
     refine ⟨e, n' / 8, ?_⟩
     rw [hn_eq, ← hn'']
   obtain ⟨x, y, z, hxyz⟩ :=
-    exists_three_sq_of_squarefree_of_mod_eight_ne_seven hmsq hm7
+    q11 hmsq hm7
   have h4e : (4 : ℕ) ^ e = (2 ^ e) ^ 2 := by
     have g1 : (4 : ℕ) ^ e = 2 ^ (2 * e) := by
       rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul]
@@ -1212,22 +1212,22 @@ def value (s : ℕ) : List ℕ → ℕ
   | [] => 0
   | x :: xs => polygonalNumber s x + value (s + 1) xs
 
-def represents (s d n : ℕ) : Prop :=
+def q1 (s d n : ℕ) : Prop :=
   ∃ xs : List ℕ, xs.length = d ∧ value s xs = n
 
-lemma value_append (s : ℕ) (xs ys : List ℕ) :
+lemma q53 (s : ℕ) (xs ys : List ℕ) :
     value s (xs ++ ys) = value s xs + value (s + xs.length) ys := by
   induction xs generalizing s with
   | nil => simp [value]
   | cons x xs ih => simp [value, ih, Nat.add_assoc, Nat.add_left_comm, Nat.add_comm]
 
-lemma join {s d e n v : ℕ} (left : represents s d n) (right : represents (s+d) e v) :
-    represents s (d+e) (n+v) := by
+lemma join {s d e n v : ℕ} (left : q1 s d n) (right : q1 (s+d) e v) :
+    q1 s (d+e) (n+v) := by
   obtain ⟨xs, hx, hnx⟩ := left
   obtain ⟨ys, hy, hvy⟩ := right
-  exact ⟨xs ++ ys, by simp [hx, hy], by simp [value_append, hx, hnx, hvy]⟩
+  exact ⟨xs ++ ys, by simp [hx, hy], by simp [q53, hx, hnx, hvy]⟩
 
-lemma zero_one (s d r : ℕ) (hr : r ≤ d) : represents s d r := by
+lemma q62 (s d r : ℕ) (hr : r ≤ d) : q1 s d r := by
   induction d generalizing s r with
   | zero =>
     have : r = 0 := by omega
@@ -1242,7 +1242,7 @@ lemma zero_one (s d r : ℕ) (hr : r ≤ d) : represents s d r := by
       obtain ⟨xs, h, e⟩ := ih (s+1) r (by omega)
       exact ⟨1::xs, by simp [h], by simp [value, polygonalNumber, e, Nat.add_comm]⟩
 
-lemma twice_half (u : ℕ) : 2 * (((u+1)*u)/2) = (u+1)*u := by
+lemma q33 (u : ℕ) : 2 * (((u+1)*u)/2) = (u+1)*u := by
   have h : 2 ∣ (u+1)*u := by
     rcases (show 2 ∣ u ∨ 2 ∣ u+1 by omega) with he | he
     · exact dvd_mul_of_dvd_right he _
@@ -1250,26 +1250,26 @@ lemma twice_half (u : ℕ) : 2 * (((u+1)*u)/2) = (u+1)*u := by
   omega
 
 /-- Consecutive polygonal indices at orders four apart produce a square. -/
-lemma pair_square (a x : ℕ) :
+lemma q3 (a x : ℕ) :
     polygonalNumber (a+2) (x+1) + polygonalNumber (a+6) x = (a+2)*x^2+1 := by
   cases x with
   | zero => simp [polygonalNumber]
   | succ u =>
-    have h := twice_half u
-    have h' := twice_half (u+1)
+    have h := q33 u
+    have h' := q33 (u+1)
     simp only [polygonalNumber, Nat.add_sub_cancel, show a+6-2 = a+4 by omega]
     nlinarith only [h, h', congrArg (fun z : ℕ => a*z) h, congrArg (fun z : ℕ => a*z) h']
 
-lemma square_block (a t : ℕ) : represents (a+2) 16 (8+(2*a+15)*t) := by
+lemma q54 (a t : ℕ) : q1 (a+2) 16 (8+(2*a+15)*t) := by
   obtain ⟨w,x,y,z, ht⟩ := Nat.sum_four_squares t
   refine ⟨[w+1,x+1,y+1,z+1,w,x,y,z,z+1,y+1,x+1,w+1,z,y,x,w], rfl, ?_⟩
   rw [← ht]
   dsimp only [value]
-  nlinarith only [pair_square a w, pair_square (a+1) x, pair_square (a+2) y,
-    pair_square (a+3) z, pair_square (a+8) z, pair_square (a+9) y,
-    pair_square (a+10) x, pair_square (a+11) w]
+  nlinarith only [q3 a w, q3 (a+1) x, q3 (a+2) y,
+    q3 (a+3) z, q3 (a+8) z, q3 (a+9) y,
+    q3 (a+10) x, q3 (a+11) w]
 
-lemma value_fin (s : ℕ) (xs : List ℕ) :
+lemma q61 (s : ℕ) (xs : List ℕ) :
     value s xs = ∑ i : Fin xs.length, polygonalNumber (s+(i:ℕ)) (xs.get i) := by
   induction xs generalizing s with
   | nil => simp [value]
@@ -1279,28 +1279,28 @@ lemma value_fin (s : ℕ) (xs : List ℕ) :
     simpa [value, Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using
       congrArg (polygonalNumber s x + ·) (ih (s+1))
 
-lemma to_catalog {m n : ℕ} (h : represents (m+1) m n) :
+lemma to_catalog {m n : ℕ} (h : q1 (m+1) m n) :
     ∃ x : Fin m → ℕ, n = ∑ i : Fin m, polygonalNumber (m+(i:ℕ)+1) (x i) := by
   obtain ⟨xs, hlen, hval⟩ := h
   subst m
   refine ⟨xs.get, ?_⟩
   rw [← hval]
-  simpa only [Nat.add_right_comm] using (value_fin (xs.length+1) xs)
+  simpa only [Nat.add_right_comm] using (q61 (xs.length+1) xs)
 
 
 
 /-- Bits from one extra polygonal position whose index is less than `choices`. -/
-def addChoices (s bits : ℕ) : (choices : ℕ) → ℕ
+def q17 (s bits : ℕ) : (choices : ℕ) → ℕ
   | 0 => 0
-  | j+1 => addChoices s bits j ||| (bits <<< polygonalNumber s j)
+  | j+1 => q17 s bits j ||| (bits <<< polygonalNumber s j)
 
-lemma addChoices_sound (s bits choices n : ℕ)
-    (hn : (addChoices s bits choices).testBit n = true) :
+lemma q48 (s bits choices n : ℕ)
+    (hn : (q17 s bits choices).testBit n = true) :
     ∃ x, polygonalNumber s x ≤ n ∧ bits.testBit (n - polygonalNumber s x) = true := by
   induction choices with
-  | zero => simp [addChoices] at hn
+  | zero => simp [q17] at hn
   | succ j ih =>
-    simp only [addChoices, Nat.testBit_or, Nat.testBit_shiftLeft, Bool.or_eq_true,
+    simp only [q17, Nat.testBit_or, Nat.testBit_shiftLeft, Bool.or_eq_true,
       Bool.and_eq_true, decide_eq_true_eq] at hn
     rcases hn with h | h
     · exact ih h
@@ -1308,69 +1308,69 @@ lemma addChoices_sound (s bits choices n : ℕ)
 
 /-- Bit n certifies a representation by d positions starting at order s.
 Keep the lowest cap bits and allow each index from zero up to choices − 1. -/
-def reachableWith (cap choices s : ℕ) : ℕ → ℕ
+def q2 (cap choices s : ℕ) : ℕ → ℕ
   | 0 => 1
-  | d+1 => addChoices s (reachableWith cap choices (s+1) d) choices % 2^cap
+  | d+1 => q17 s (q2 cap choices (s+1) d) choices % 2^cap
 
-lemma reachableWith_sound (cap choices s d n : ℕ)
-    (hn : (reachableWith cap choices s d).testBit n = true) : represents s d n := by
+lemma q4 (cap choices s d n : ℕ)
+    (hn : (q2 cap choices s d).testBit n = true) : q1 s d n := by
   induction d generalizing s n with
   | zero =>
     have hz : n = 0 := Nat.testBit_one_eq_true_iff_self_eq_zero.mp hn
     subst n
     exact ⟨[], rfl, rfl⟩
   | succ d ih =>
-    simp only [reachableWith, Nat.testBit_mod_two_pow, Bool.and_eq_true] at hn
-    obtain ⟨x, hle, hbit⟩ := addChoices_sound _ _ _ _ hn.2
+    simp only [q2, Nat.testBit_mod_two_pow, Bool.and_eq_true] at hn
+    obtain ⟨x, hle, hbit⟩ := q48 _ _ _ _ hn.2
     obtain ⟨xs, hlen, he⟩ := ih _ _ hbit
     exact ⟨x::xs, by simp [hlen], by simp only [value, he]; omega⟩
 
-abbrev reachable := reachableWith 520 6
+abbrev q19 := q2 520 6
 
-lemma reachable_sound (s d n : ℕ) (hn : (reachable s d).testBit n = true) :
-    represents s d n := reachableWith_sound _ _ _ _ _ hn
+lemma q30 (s d n : ℕ) (hn : (q19 s d).testBit n = true) :
+    q1 s d n := q4 _ _ _ _ _ hn
 
 /-- Fold a finite number of consecutive blocks of k bits onto their residues. -/
-def foldResidues (k bits : ℕ) : ℕ → ℕ
+def q8 (k bits : ℕ) : ℕ → ℕ
   | 0 => 0
-  | j+1 => foldResidues k bits j ||| (bits >>> (k*j))
+  | j+1 => q8 k bits j ||| (bits >>> (k*j))
 
-lemma foldResidues_sound (k bits count r : ℕ)
-    (hr : (foldResidues k bits count).testBit r = true) :
+lemma q45 (k bits count r : ℕ)
+    (hr : (q8 k bits count).testBit r = true) :
     ∃ j, bits.testBit (k*j+r) = true := by
   induction count with
-  | zero => simp [foldResidues] at hr
+  | zero => simp [q8] at hr
   | succ j ih =>
-    simp only [foldResidues, Nat.testBit_or, Nat.testBit_shiftRight, Bool.or_eq_true] at hr
+    simp only [q8, Nat.testBit_or, Nat.testBit_shiftRight, Bool.or_eq_true] at hr
     rcases hr with h | h
     · exact ih h
     · exact ⟨j, h⟩
 
-def certified (m : ℕ) : Bool :=
+def q49 (m : ℕ) : Bool :=
   let k := 2*m+13
-  let full := reachable (m+1) m
-  let tail := reachable (m+17) (m-16) % 2^512
-  (full == 2^520-1) && (foldResidues k tail 11 % 2^k == 2^k-1)
+  let full := q19 (m+1) m
+  let tail := q19 (m+17) (m-16) % 2^512
+  (full == 2^520-1) && (q8 k tail 11 % 2^k == 2^k-1)
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
-theorem checked_rows : ((List.range 47).all (fun i => certified (i+19))) = true := by
+theorem q55 : ((List.range 47).all (fun i => q49 (i+19))) = true := by
   decide +kernel
 
-lemma medium_order (m n : ℕ) (hlo : 19 ≤ m) (hhi : m < 66) : represents (m+1) m n := by
-  have hrow : certified m = true := by
+lemma medium_order (m n : ℕ) (hlo : 19 ≤ m) (hhi : m < 66) : q1 (m+1) m n := by
+  have hrow : q49 m = true := by
     have hi : m-19 ∈ List.range 47 := List.mem_range.mpr (by omega)
-    simpa [Nat.sub_add_cancel hlo] using (List.all_eq_true.mp checked_rows) (m-19) hi
+    simpa [Nat.sub_add_cancel hlo] using (List.all_eq_true.mp q55) (m-19) hi
   let k := 2*m+13
   have hk : 0 < k := by dsimp [k]; omega
   change (_ && _) = true at hrow
   simp only [Bool.and_eq_true] at hrow
   obtain ⟨hfull, hres⟩ := hrow
-  have full : reachable (m+1) m = 2^520-1 := beq_iff_eq.mp hfull
-  have res : foldResidues k (reachable (m+17) (m-16) % 2^512) 11 % 2^k = 2^k-1 :=
+  have full : q19 (m+1) m = 2^520-1 := beq_iff_eq.mp hfull
+  have res : q8 k (q19 (m+17) (m-16) % 2^512) 11 % 2^k = 2^k-1 :=
     beq_iff_eq.mp hres
   by_cases small : n < 520
-  · apply reachable_sound
+  · apply q30
     rw [full, Nat.testBit_two_pow_sub_one]
     exact decide_eq_true small
   let r := (n-8) % k
@@ -1380,7 +1380,7 @@ lemma medium_order (m n : ℕ) (hlo : 19 ≤ m) (hhi : m < 66) : represents (m+1
   have bit := congrArg (fun bits : ℕ => bits.testBit r) res
   simp only [Nat.testBit_mod_two_pow, Nat.testBit_two_pow_sub_one, hr, decide_true,
     Bool.true_and] at bit
-  obtain ⟨j, hj⟩ := foldResidues_sound _ _ _ _ bit
+  obtain ⟨j, hj⟩ := q45 _ _ _ _ bit
   simp only [Nat.testBit_mod_two_pow, Bool.and_eq_true, decide_eq_true_eq] at hj
   have hjt : j ≤ t := by
     by_contra! h
@@ -1388,49 +1388,49 @@ lemma medium_order (m n : ℕ) (hlo : 19 ≤ m) (hhi : m < 66) : represents (m+1
     rw [Nat.mul_succ] at hh
     omega
   have split : k*(t-j) + k*j = k*t := by rw [← Nat.mul_add, Nat.sub_add_cancel hjt]
-  have sq := square_block (m-1) (t-j)
+  have sq := q54 (m-1) (t-j)
   rw [show m-1+2 = m+1 by omega, show 2*(m-1)+15 = k by dsimp [k]; omega] at sq
-  have tail := reachable_sound (m+17) (m-16) (k*j+r) hj.2
+  have tail := q30 (m+17) (m-16) (k*j+r) hj.2
   have both := join sq tail
   convert both using 1 <;> omega
 
 
 /-- Four pairs of pairs, reflected around the one free central order. -/
-lemma centered_block (a t h : ℕ) :
-    represents (a+2) 17 (8+(2*a+16)*t+polygonalNumber (a+10) h) := by
+lemma q51 (a t h : ℕ) :
+    q1 (a+2) 17 (8+(2*a+16)*t+polygonalNumber (a+10) h) := by
   obtain ⟨w,x,y,z, ht⟩ := Nat.sum_four_squares t
   refine ⟨[w+1,x+1,y+1,z+1,w,x,y,z,h,z+1,y+1,x+1,w+1,z,y,x,w], rfl, ?_⟩
   rw [← ht]
   dsimp only [value]
-  nlinarith only [pair_square a w, pair_square (a+1) x, pair_square (a+2) y,
-    pair_square (a+3) z, pair_square (a+9) z, pair_square (a+10) y,
-    pair_square (a+11) x, pair_square (a+12) w]
+  nlinarith only [q3 a w, q3 (a+1) x, q3 (a+2) y,
+    q3 (a+3) z, q3 (a+9) z, q3 (a+10) y,
+    q3 (a+11) x, q3 (a+12) w]
 
 /-- The central order alone gives every residue in dimensions 17 and 18. -/
-def centerCertificate (m : ℕ) : Bool :=
+def q27 (m : ℕ) : Bool :=
   let k := 2*m+14
-  (reachableWith 66000 21 (m+1) m == 2^66000-1) &&
+  (q2 66000 21 (m+1) m == 2^66000-1) &&
     (List.range k).all (fun r => (List.range 74).any (fun x =>
       let b := polygonalNumber (m+9) x
       decide (8+b ≤ 66000 ∧ b % k = r)))
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
-theorem checked_centers : ((List.range 2).all (fun i => centerCertificate (i+17))) = true := by
+theorem q50 : ((List.range 2).all (fun i => q27 (i+17))) = true := by
   decide +kernel
 
-lemma center_order (m n : ℕ) (hlo : 17 ≤ m) (hhi : m < 19) : represents (m+1) m n := by
-  have hrow : centerCertificate m = true := by
+lemma center_order (m n : ℕ) (hlo : 17 ≤ m) (hhi : m < 19) : q1 (m+1) m n := by
+  have hrow : q27 m = true := by
     have hi : m-17 ∈ List.range 2 := List.mem_range.mpr (by omega)
-    simpa [Nat.sub_add_cancel hlo] using (List.all_eq_true.mp checked_centers) (m-17) hi
+    simpa [Nat.sub_add_cancel hlo] using (List.all_eq_true.mp q50) (m-17) hi
   let k := 2*m+14
   have hk : 0 < k := by dsimp [k]; omega
   change (_ && _) = true at hrow
   simp only [Bool.and_eq_true] at hrow
   obtain ⟨hfull, hres⟩ := hrow
-  have full : reachableWith 66000 21 (m+1) m = 2^66000-1 := beq_iff_eq.mp hfull
+  have full : q2 66000 21 (m+1) m = 2^66000-1 := beq_iff_eq.mp hfull
   by_cases small : n < 66000
-  · apply reachableWith_sound 66000 21
+  · apply q4 66000 21
     rw [full, Nat.testBit_two_pow_sub_one]
     exact decide_eq_true small
   let r := (n-8) % k
@@ -1451,24 +1451,24 @@ lemma center_order (m n : ℕ) (hlo : 17 ≤ m) (hhi : m < 19) : represents (m+1
     rw [Nat.mul_succ] at hh
     omega
   have split : k*(t-b/k) + k*(b/k) = k*t := by rw [← Nat.mul_add, Nat.sub_add_cancel hjt]
-  have sq := centered_block (m-1) (t-b/k) x
+  have sq := q51 (m-1) (t-b/k) x
   rw [show m-1+2 = m+1 by omega, show 2*(m-1)+16 = k by dsimp [k]; omega,
     show m-1+10 = m+9 by omega] at sq
-  change represents (m+1) 17 (8+k*(t-b/k)+b) at sq
-  have both := join sq (zero_one (m+1+17) (m-17) 0 (Nat.zero_le _))
+  change q1 (m+1) 17 (8+k*(t-b/k)+b) at sq
+  have both := join sq (q62 (m+1+17) (m-17) 0 (Nat.zero_le _))
   convert both using 1 <;> omega
 
 
-lemma twice_polygon (a x : ℕ) :
+lemma q0 (a x : ℕ) :
     2*polygonalNumber (a+2) x + a*x = a*x^2 + 2*x := by
   cases x with
   | zero => simp [polygonalNumber]
   | succ u =>
-    have h := congrArg (fun z : ℕ => a*z) (twice_half u)
+    have h := congrArg (fun z : ℕ => a*z) (q33 u)
     simp only [polygonalNumber, Nat.add_sub_cancel, Nat.succ_sub_one]
     nlinarith only [h]
 
-lemma equal_parity_pair (a b : ℕ) (h : a%2 = b%2) :
+lemma q14 (a b : ℕ) (h : a%2 = b%2) :
     ∃ u v : ℕ, a^2+b^2 = 2*u^2+2*v^2 := by
   have ordered (x y : ℕ) (hy : y ≤ x) (hp : x%2 = y%2) :
       ∃ u v : ℕ, x^2+y^2 = 2*u^2+2*v^2 := by
@@ -1486,26 +1486,26 @@ lemma equal_parity_pair (a b : ℕ) (h : a%2 = b%2) :
   exact ⟨u,v,by omega⟩
 
 /-- Pair two of the four squares whose roots have the same parity. -/
-lemma weighted_four_squares (t : ℕ) :
+lemma q9 (t : ℕ) :
     ∃ w x y z : ℕ, w^2+x^2+2*y^2+2*z^2 = t := by
   obtain ⟨a,b,c,d,ht⟩ := Nat.sum_four_squares t
   by_cases h : a%2 = b%2
-  · obtain ⟨y,z,e⟩ := equal_parity_pair a b h
+  · obtain ⟨y,z,e⟩ := q14 a b h
     exact ⟨c,d,y,z,by omega⟩
   by_cases h' : a%2 = c%2
-  · obtain ⟨y,z,e⟩ := equal_parity_pair a c h'
+  · obtain ⟨y,z,e⟩ := q14 a c h'
     exact ⟨b,d,y,z,by omega⟩
-  obtain ⟨y,z,e⟩ := equal_parity_pair b c (by omega)
+  obtain ⟨y,z,e⟩ := q14 b c (by omega)
   exact ⟨a,d,y,z,by omega⟩
 
 /-- A bounded prefix and two free polygonal orders suffice for these five rows. -/
-def twoFreeCertificate (m k c s u : ℕ) : Bool :=
-  (reachableWith 20000 16 (m+1) m == 2^20000-1) &&
+def q5 (m k c s u : ℕ) : Bool :=
+  (q2 20000 16 (m+1) m == 2^20000-1) &&
     (List.range k).all (fun r => (List.range 31).any (fun x => (List.range 31).any (fun y =>
       let b := c + polygonalNumber s x + polygonalNumber u y
       decide (b ≤ 20000 ∧ b % k = r))))
 
-lemma fill_progression (b n k : ℕ) (hb : b ≤ n) (hr : b % k = n % k) :
+lemma q10 (b n k : ℕ) (hb : b ≤ n) (hr : b % k = n % k) :
     ∃ q : ℕ, b+k*q = n := by
   have hn := Nat.mod_add_div n k
   have hd := Nat.mod_add_div b k
@@ -1516,103 +1516,103 @@ lemma fill_progression (b n k : ℕ) (hb : b ≤ n) (hr : b % k = n % k) :
   exact ⟨n/k-b/k, by omega⟩
 
 lemma two_free_order (m k c s u : ℕ) (hk : 0 < k)
-    (block : ∀ t x y, represents (m+1) m
+    (block : ∀ t x y, q1 (m+1) m
       (c+k*t+polygonalNumber s x+polygonalNumber u y))
-    (cert : twoFreeCertificate m k c s u = true) (n : ℕ) : represents (m+1) m n := by
+    (cert : q5 m k c s u = true) (n : ℕ) : q1 (m+1) m n := by
   change (_ && _) = true at cert
   simp only [Bool.and_eq_true] at cert
   obtain ⟨hfull, hcover⟩ := cert
   by_cases small : n < 20000
-  · apply reachableWith_sound 20000 16
-    have hh : reachableWith 20000 16 (m+1) m = 2^20000-1 := beq_iff_eq.mp hfull
+  · apply q4 20000 16
+    have hh : q2 20000 16 (m+1) m = 2^20000-1 := beq_iff_eq.mp hfull
     rw [hh, Nat.testBit_two_pow_sub_one]
     exact decide_eq_true small
   have h := (List.all_eq_true.mp hcover) (n%k) (List.mem_range.mpr (Nat.mod_lt _ hk))
   obtain ⟨x, _, hx⟩ := List.any_eq_true.mp h
   obtain ⟨y, _, hy⟩ := List.any_eq_true.mp hx
   simp only [decide_eq_true_eq] at hy
-  obtain ⟨q,hq⟩ := fill_progression _ n k (by omega) hy.2
+  obtain ⟨q,hq⟩ := q10 _ n k (by omega) hy.2
   have hblock := block q x y
   convert hblock using 1
   omega
 
 lemma block12 (t h i : ℕ) :
-    represents 13 12 (24+60*t+polygonalNumber 16 h+polygonalNumber 17 i) := by
-  obtain ⟨w,x,y,z, ht⟩ := weighted_four_squares t
+    q1 13 12 (24+60*t+polygonalNumber 16 h+polygonalNumber 17 i) := by
+  obtain ⟨w,x,y,z, ht⟩ := q9 t
   refine ⟨[4*y, 2*z+1, 2*w+1, h, i, 2*y+1, 2*w, x+2, 3*z, 2*x, z+1, x], rfl, ?_⟩
   rw [← ht]
   dsimp only [value]
-  nlinarith only [twice_polygon 13 (2*w+1), twice_polygon 17 (2*w), twice_polygon 18 (x+2),
-    twice_polygon 20 (2*x), twice_polygon 22 (x), twice_polygon 11 (4*y),
-    twice_polygon 16 (2*y+1), twice_polygon 12 (2*z+1), twice_polygon 19 (3*z),
-    twice_polygon 21 (z+1)]
+  nlinarith only [q0 13 (2*w+1), q0 17 (2*w), q0 18 (x+2),
+    q0 20 (2*x), q0 22 (x), q0 11 (4*y),
+    q0 16 (2*y+1), q0 12 (2*z+1), q0 19 (3*z),
+    q0 21 (z+1)]
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
-lemma certificate12 : twoFreeCertificate 12 60 24 16 17 = true := by decide +kernel
+lemma certificate12 : q5 12 60 24 16 17 = true := by decide +kernel
 
 lemma block13 (t h i : ℕ) :
-    represents 14 13 (5+72*t+polygonalNumber 24 h+polygonalNumber 25 i) := by
-  obtain ⟨w,x,y,z, ht⟩ := weighted_four_squares t
+    q1 14 13 (5+72*t+polygonalNumber 24 h+polygonalNumber 25 i) := by
+  obtain ⟨w,x,y,z, ht⟩ := q9 t
   refine ⟨[2*w+1, w+1, 3*y+1, w, 2*x+1, 2*w, 3*y, 3*z+1, 2*x, z, h, i, 2*z], rfl, ?_⟩
   rw [← ht]
   dsimp only [value]
-  nlinarith only [twice_polygon 12 (2*w+1), twice_polygon 13 (w+1), twice_polygon 15 (w),
-    twice_polygon 17 (2*w), twice_polygon 16 (2*x+1), twice_polygon 20 (2*x),
-    twice_polygon 14 (3*y+1), twice_polygon 18 (3*y), twice_polygon 19 (3*z+1),
-    twice_polygon 21 (z), twice_polygon 24 (2*z)]
+  nlinarith only [q0 12 (2*w+1), q0 13 (w+1), q0 15 (w),
+    q0 17 (2*w), q0 16 (2*x+1), q0 20 (2*x),
+    q0 14 (3*y+1), q0 18 (3*y), q0 19 (3*z+1),
+    q0 21 (z), q0 24 (2*z)]
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
-lemma certificate13 : twoFreeCertificate 13 72 5 24 25 = true := by decide +kernel
+lemma certificate13 : q5 13 72 5 24 25 = true := by decide +kernel
 
 lemma block14 (t h i : ℕ) :
-    represents 15 14 (4+96*t+polygonalNumber 19 h+polygonalNumber 27 i) := by
+    q1 15 14 (4+96*t+polygonalNumber 19 h+polygonalNumber 27 i) := by
   obtain ⟨w,x,y,z, ht⟩ := Nat.sum_four_squares t
   refine ⟨[2*w, 2*w, 3*x+1, x, h, x, 2*y, y, 2*w+1, 2*z+1, x, 2*y+1, i, 2*z], rfl, ?_⟩
   rw [← ht]
   dsimp only [value]
-  nlinarith only [twice_polygon 13 (2*w), twice_polygon 14 (2*w), twice_polygon 21 (2*w+1),
-    twice_polygon 15 (3*x+1), twice_polygon 16 (x), twice_polygon 18 (x),
-    twice_polygon 23 (x), twice_polygon 19 (2*y), twice_polygon 20 (y),
-    twice_polygon 24 (2*y+1), twice_polygon 22 (2*z+1), twice_polygon 26 (2*z)]
+  nlinarith only [q0 13 (2*w), q0 14 (2*w), q0 21 (2*w+1),
+    q0 15 (3*x+1), q0 16 (x), q0 18 (x),
+    q0 23 (x), q0 19 (2*y), q0 20 (y),
+    q0 24 (2*y+1), q0 22 (2*z+1), q0 26 (2*z)]
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
-lemma certificate14 : twoFreeCertificate 14 96 4 19 27 = true := by decide +kernel
+lemma certificate14 : q5 14 96 4 19 27 = true := by decide +kernel
 
 lemma block15 (t h i : ℕ) :
-    represents 16 15 (7+68*t+polygonalNumber 23 h+polygonalNumber 25 i) := by
+    q1 16 15 (7+68*t+polygonalNumber 23 h+polygonalNumber 25 i) := by
   obtain ⟨w,x,y,z, ht⟩ := Nat.sum_four_squares t
   refine ⟨[x+1, 2*w+1, 2*y, 2*z, z+1, 2*w, y+1, h, z, i, 2*x, y, x+1, y+1, z+1], rfl, ?_⟩
   rw [← ht]
   dsimp only [value]
-  nlinarith only [twice_polygon 15 (2*w+1), twice_polygon 19 (2*w), twice_polygon 14 (x+1),
-    twice_polygon 24 (2*x), twice_polygon 26 (x+1), twice_polygon 16 (2*y),
-    twice_polygon 20 (y+1), twice_polygon 25 (y), twice_polygon 27 (y+1),
-    twice_polygon 17 (2*z), twice_polygon 18 (z+1), twice_polygon 22 (z),
-    twice_polygon 28 (z+1)]
+  nlinarith only [q0 15 (2*w+1), q0 19 (2*w), q0 14 (x+1),
+    q0 24 (2*x), q0 26 (x+1), q0 16 (2*y),
+    q0 20 (y+1), q0 25 (y), q0 27 (y+1),
+    q0 17 (2*z), q0 18 (z+1), q0 22 (z),
+    q0 28 (z+1)]
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
-lemma certificate15 : twoFreeCertificate 15 68 7 23 25 = true := by decide +kernel
+lemma certificate15 : q5 15 68 7 23 25 = true := by decide +kernel
 
 set_option maxHeartbeats 1200000 in
 lemma block16 (t h i : ℕ) :
-    represents 17 16 (7+74*t+polygonalNumber 26 h+polygonalNumber 31 i) := by
+    q1 17 16 (7+74*t+polygonalNumber 26 h+polygonalNumber 31 i) := by
   obtain ⟨w,x,y,z, ht⟩ := Nat.sum_four_squares t
   refine ⟨[2*w, w, 2*y, 2*w+1, 2*z, z+1, x+1, z, x+1, h, y+1, 2*x, y+1, y, i, z+1], rfl, ?_⟩
   rw [← ht]
   dsimp only [value]
-  nlinarith only [twice_polygon 15 (2*w), twice_polygon 16 (w), twice_polygon 18 (2*w+1),
-    twice_polygon 21 (x+1), twice_polygon 23 (x+1), twice_polygon 26 (2*x),
-    twice_polygon 17 (2*y), twice_polygon 25 (y+1), twice_polygon 27 (y+1),
-    twice_polygon 28 (y), twice_polygon 19 (2*z), twice_polygon 20 (z+1),
-    twice_polygon 22 (z), twice_polygon 30 (z+1)]
+  nlinarith only [q0 15 (2*w), q0 16 (w), q0 18 (2*w+1),
+    q0 21 (x+1), q0 23 (x+1), q0 26 (2*x),
+    q0 17 (2*y), q0 25 (y+1), q0 27 (y+1),
+    q0 28 (y), q0 19 (2*z), q0 20 (z+1),
+    q0 22 (z), q0 30 (z+1)]
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
-lemma certificate16 : twoFreeCertificate 16 74 7 26 31 = true := by decide +kernel
+lemma certificate16 : q5 16 74 7 26 31 = true := by decide +kernel
 
 
 lemma twelve_to_sixty_five (m : ℕ) (hm : 12 ≤ m) (hhi : m < 66) (n : ℕ) :
@@ -1638,43 +1638,43 @@ lemma twelve_to_sixty_five (m : ℕ) (hm : 12 ≤ m) (hhi : m < 66) (n : ℕ) :
 /- Ten orders give 108 + 648 times a universal quaternary form.
 Order 14 is free to set the residue of the target. -/
 set_option maxHeartbeats 1200000 in
-lemma block11 (t h : ℕ) : represents 12 11 (108+polygonalNumber 14 h+648*t) := by
-  obtain ⟨a,b,y,z, form⟩ := weighted_four_squares t
+lemma q63 (t h : ℕ) : q1 12 11 (108+polygonalNumber 14 h+648*t) := by
+  obtain ⟨a,b,y,z, form⟩ := q9 t
   refine ⟨[2*z+5, 8*b, h, 3*b, 9*y+1, 13*z, 6*a+1, z, 9*y, 5*b+1, 6*a], rfl, ?_⟩
   rw [← form]
   dsimp only [value]
-  nlinarith only [twice_polygon 10 (2*z+5), twice_polygon 11 (8*b),
-    twice_polygon 13 (3*b), twice_polygon 14 (9*y+1), twice_polygon 15 (13*z),
-    twice_polygon 16 (6*a+1), twice_polygon 17 z, twice_polygon 18 (9*y),
-    twice_polygon 19 (5*b+1), twice_polygon 20 (6*a)]
+  nlinarith only [q0 10 (2*z+5), q0 11 (8*b),
+    q0 13 (3*b), q0 14 (9*y+1), q0 15 (13*z),
+    q0 16 (6*a+1), q0 17 z, q0 18 (9*y),
+    q0 19 (5*b+1), q0 20 (6*a)]
 
 /-- Invert h ↦ 108 + h + 6h(h−1) modulo 648 by successive substitution. -/
-def index11 (r : ℕ) : ℕ :=
+def q46 (r : ℕ) : ℕ :=
   let lift := fun u : ℕ => (r+648-(108+6*u*(u-1))%648)%648
   lift (lift (lift (lift 0)))
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 0 in
 lemma certificate11 :
-    reachableWith 2508528 180 12 11 = 2^2508528-1 ∧
+    q2 2508528 180 12 11 = 2^2508528-1 ∧
     (List.range 648).all (fun r =>
-      let b := 108 + polygonalNumber 14 (index11 r)
+      let b := 108 + polygonalNumber 14 (q46 r)
       decide (b < 2508528 ∧ b % 648 = r)) = true := by decide +kernel
 
-lemma dimension_eleven (n : ℕ) : represents 12 11 n := by
+lemma dimension_eleven (n : ℕ) : q1 12 11 n := by
   by_cases small : n < 2508528
-  · apply reachableWith_sound 2508528 180
+  · apply q4 2508528 180
     rw [certificate11.1, Nat.testBit_two_pow_sub_one]
     exact decide_eq_true small
   let r := n%648
-  let b := 108+polygonalNumber 14 (index11 r)
+  let b := 108+polygonalNumber 14 (q46 r)
   have entry := List.all_eq_true.mp certificate11.2 r
     (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
   change decide (b < 2508528 ∧ b%648 = r) = true at entry
   obtain ⟨hb, hr⟩ := of_decide_eq_true entry
-  obtain ⟨q,hq⟩ := fill_progression b n 648 (by omega) hr
+  obtain ⟨q,hq⟩ := q10 b n 648 (by omega) hr
   rw [← hq]
-  exact block11 q (index11 r)
+  exact q63 q (q46 r)
 
 
 end SunPolygonal
@@ -1686,23 +1686,23 @@ open OeisA160324 (polygonalNumber)
 
 abbrev Three (w n : ℕ) : Prop := ∃ a b c : ℕ, a^2+2*b^2+w*c^2=n
 
-abbrev Ternary (p w : ℕ) : Prop := ∀ n : ℕ, n%p ≠ 0 → Three w n
+abbrev q20 (p w : ℕ) : Prop := ∀ n : ℕ, n%p ≠ 0 → Three w n
 
-abbrev Witness := ℕ × ℕ × ℕ
+abbrev q32 := ℕ × ℕ × ℕ
 
-def offsets (k p cap : ℕ) (f : ℕ → ℕ → ℕ) (table : Array Witness) : Bool :=
+def q38 (k p cap : ℕ) (f : ℕ → ℕ → ℕ) (table : Array q32) : Bool :=
   (List.range (k*p)).all fun r =>
     let v := table[r]?.getD (0,0,0)
     let b := f v.1 v.2.1 + k*v.2.2
     decide (0 < v.2.2 ∧ v.2.2 < p ∧ b < cap ∧ b%(k*p)=r)
 
-lemma from_certificate (m k p cap choices : ℕ) (hk : 0 < k*p) (f : ℕ → ℕ → ℕ)
-    (table : Array Witness)
-    (block : ∀ t x y : ℕ, t%p ≠ 0 → represents (m+1) m (f x y + k*t))
-    (initial : reachableWith cap choices (m+1) m = 2^cap-1)
-    (cover : offsets k p cap f table = true) (n : ℕ) : represents (m+1) m n := by
+lemma q16 (m k p cap choices : ℕ) (hk : 0 < k*p) (f : ℕ → ℕ → ℕ)
+    (table : Array q32)
+    (block : ∀ t x y : ℕ, t%p ≠ 0 → q1 (m+1) m (f x y + k*t))
+    (initial : q2 cap choices (m+1) m = 2^cap-1)
+    (cover : q38 k p cap f table = true) (n : ℕ) : q1 (m+1) m n := by
   by_cases small : n < cap
-  · apply reachableWith_sound cap choices
+  · apply q4 cap choices
     rw [initial, Nat.testBit_two_pow_sub_one]
     exact decide_eq_true small
   let r := n%(k*p)
@@ -1711,7 +1711,7 @@ lemma from_certificate (m k p cap choices : ℕ) (hk : 0 < k*p) (f : ℕ → ℕ
   have entry := (List.all_eq_true.mp cover) r (List.mem_range.mpr (Nat.mod_lt _ hk))
   change decide (0 < v.2.2 ∧ v.2.2 < p ∧ b < cap ∧ b%(k*p)=r) = true at entry
   obtain ⟨hpos,hlt,hle,hr⟩ := of_decide_eq_true entry
-  obtain ⟨q,hq⟩ := fill_progression b n (k*p) (by omega) hr
+  obtain ⟨q,hq⟩ := q10 b n (k*p) (by omega) hr
   have good : (v.2.2+p*q)%p ≠ 0 := by
     simpa [Nat.add_mod, Nat.mod_eq_of_lt hlt] using hpos.ne'
   have exactValue : f v.1 v.2.1+k*(v.2.2+p*q)=n := by
@@ -1721,35 +1721,35 @@ lemma from_certificate (m k p cap choices : ℕ) (hk : 0 < k*p) (f : ℕ → ℕ
   exact block _ _ _ good
 
 
-def offset8 (x y : ℕ) : ℕ := 3+polygonalNumber 10 x+polygonalNumber 15 y
+def q39 (x y : ℕ) : ℕ := 3+polygonalNumber 10 x+polygonalNumber 15 y
 
-def table8 : Array Witness := #[
+def q58 : Array q32 := #[
   (0,6,1), (2,0,1), (2,1,1), (3,6,1), (5,0,1), (5,1,1), (0,2,1), (1,2,1), (8,1,1),
   (0,3,1), (1,3,1), (2,4,1), (3,3,1), (4,3,1), (5,4,1), (0,0,1), (0,1,1), (1,1,1),
   (3,0,1), (3,1,1), (4,1,1), (6,0,1), (5,3,1), (7,1,1)]
 
 set_option maxHeartbeats 1200000 in
-lemma block8 (ternary : Ternary 2 3) (t x y : ℕ) (ht : t%2 ≠ 0) :
-    represents 9 8 (offset8 x y + 12*t) := by
+lemma q65 (ternary : q20 2 3) (t x y : ℕ) (ht : t%2 ≠ 0) :
+    q1 9 8 (q39 x y + 12*t) := by
   obtain ⟨a,b,c, form⟩ := ternary t ht
   refine ⟨[2*c+1, x, 2*b, a+1, 2*c, b+1, y, a], rfl, ?_⟩
   rw [← form]
-  dsimp only [value, offset8]
-  nlinarith only [twice_polygon 10 (a+1), twice_polygon 14 (a), twice_polygon 9 (2*b), twice_polygon 12 (b+1), twice_polygon 7 (2*c+1), twice_polygon 11 (2*c)]
+  dsimp only [value, q39]
+  nlinarith only [q0 10 (a+1), q0 14 (a), q0 9 (2*b), q0 12 (b+1), q0 7 (2*c+1), q0 11 (2*c)]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 0 in
-lemma cert8 : reachableWith 249 6 9 8 = 2^249-1 ∧
-    offsets 12 2 249 offset8 table8 = true := by decide +kernel
+lemma cert8 : q2 249 6 9 8 = 2^249-1 ∧
+    q38 12 2 249 q39 q58 = true := by decide +kernel
 
-lemma dimension8 (ternary : Ternary 2 3) (n : ℕ) : represents 9 8 n :=
-  from_certificate 8 12 2 249 6 (by decide) offset8 table8
-    (block8 ternary) cert8.1 cert8.2 n
+lemma dimension8 (ternary : q20 2 3) (n : ℕ) : q1 9 8 n :=
+  q16 8 12 2 249 6 (by decide) q39 q58
+    (q65 ternary) cert8.1 cert8.2 n
 
 
-def offset9 (x y : ℕ) : ℕ := 3+polygonalNumber 13 x+polygonalNumber 18 y
+def q40 (x y : ℕ) : ℕ := 3+polygonalNumber 13 x+polygonalNumber 18 y
 
-def table9 : Array Witness := #[
+def q59 : Array q32 := #[
   (0,5,1), (4,0,1), (4,1,1), (0,8,1), (4,3,1), (4,4,1), (6,0,1), (6,1,1), (8,1,1),
   (6,3,1), (2,2,1), (8,4,1), (6,6,1), (2,5,1), (8,7,1), (3,0,1), (3,1,1), (8,10,1),
   (3,3,1), (4,2,1), (11,1,1), (3,6,1), (4,5,1), (11,4,1), (6,2,1), (7,0,1), (7,1,1),
@@ -1758,49 +1758,49 @@ def table9 : Array Witness := #[
   (0,2,1), (1,2,1), (5,1,1)]
 
 set_option maxHeartbeats 1200000 in
-lemma block9 (ternary : Ternary 2 3) (t x y : ℕ) (ht : t%2 ≠ 0) :
-    represents 10 9 (offset9 x y + 24*t) := by
+lemma q66 (ternary : q20 2 3) (t x y : ℕ) (ht : t%2 ≠ 0) :
+    q1 10 9 (q40 x y + 24*t) := by
   obtain ⟨a,b,c, form⟩ := ternary t ht
   refine ⟨[2*c, 2*a, 2*b+1, x, a+1, 2*c, 2*b, 2*c+1, y], rfl, ?_⟩
   rw [← form]
-  dsimp only [value, offset9]
-  nlinarith only [twice_polygon 9 (2*a), twice_polygon 12 (a+1), twice_polygon 10 (2*b+1), twice_polygon 14 (2*b), twice_polygon 8 (2*c), twice_polygon 13 (2*c), twice_polygon 15 (2*c+1)]
+  dsimp only [value, q40]
+  nlinarith only [q0 9 (2*a), q0 12 (a+1), q0 10 (2*b+1), q0 14 (2*b), q0 8 (2*c), q0 13 (2*c), q0 15 (2*c+1)]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 0 in
-lemma cert9 : reachableWith 1074 8 10 9 = 2^1074-1 ∧
-    offsets 24 2 1074 offset9 table9 = true := by decide +kernel
+lemma cert9 : q2 1074 8 10 9 = 2^1074-1 ∧
+    q38 24 2 1074 q40 q59 = true := by decide +kernel
 
-lemma dimension9 (ternary : Ternary 2 3) (n : ℕ) : represents 10 9 n :=
-  from_certificate 9 24 2 1074 8 (by decide) offset9 table9
-    (block9 ternary) cert9.1 cert9.2 n
+lemma dimension9 (ternary : q20 2 3) (n : ℕ) : q1 10 9 n :=
+  q16 9 24 2 1074 8 (by decide) q40 q59
+    (q66 ternary) cert9.1 cert9.2 n
 
 
-def offset10 (x y : ℕ) : ℕ := 4+polygonalNumber 11 x+polygonalNumber 17 y
+def q34 (x y : ℕ) : ℕ := 4+polygonalNumber 11 x+polygonalNumber 17 y
 
-def table10 : Array Witness := #[
+def q56 : Array q32 := #[
   (2,0,1), (2,1,1), (6,7,1), (11,3,1), (4,2,1), (4,3,1), (0,2,1), (1,2,1), (1,3,1),
   (8,0,1), (6,0,1), (5,2,1), (5,3,1), (8,4,1), (6,4,1), (6,5,1), (5,7,1), (2,2,1),
   (2,3,1), (0,0,1), (0,1,1), (1,1,1), (4,5,1), (0,4,1), (1,4,1), (5,1,1), (8,2,1),
   (6,2,1), (5,4,1), (5,5,1)]
 
 set_option maxHeartbeats 1200000 in
-lemma block10 (ternary : Ternary 2 3) (t x y : ℕ) (ht : t%2 ≠ 0) :
-    represents 11 10 (offset10 x y + 15*t) := by
+lemma q64 (ternary : q20 2 3) (t x y : ℕ) (ht : t%2 ≠ 0) :
+    q1 11 10 (q34 x y + 15*t) := by
   obtain ⟨a,b,c, form⟩ := ternary t ht
   refine ⟨[x, c+1, 2*b, 2*c, a+1, c, y, b+1, a, c+1], rfl, ?_⟩
   rw [← form]
-  dsimp only [value, offset10]
-  nlinarith only [twice_polygon 13 (a+1), twice_polygon 17 (a), twice_polygon 11 (2*b), twice_polygon 16 (b+1), twice_polygon 10 (c+1), twice_polygon 12 (2*c), twice_polygon 14 (c), twice_polygon 18 (c+1)]
+  dsimp only [value, q34]
+  nlinarith only [q0 13 (a+1), q0 17 (a), q0 11 (2*b), q0 16 (b+1), q0 10 (c+1), q0 12 (2*c), q0 14 (c), q0 18 (c+1)]
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 0 in
-lemma cert10 : reachableWith 574 6 11 10 = 2^574-1 ∧
-    offsets 15 2 574 offset10 table10 = true := by decide +kernel
+lemma cert10 : q2 574 6 11 10 = 2^574-1 ∧
+    q38 15 2 574 q34 q56 = true := by decide +kernel
 
-lemma dimension10 (ternary : Ternary 2 3) (n : ℕ) : represents 11 10 n :=
-  from_certificate 10 15 2 574 6 (by decide) offset10 table10
-    (block10 ternary) cert10.1 cert10.2 n
+lemma dimension10 (ternary : q20 2 3) (n : ℕ) : q1 11 10 n :=
+  q16 10 15 2 574 6 (by decide) q34 q56
+    (q64 ternary) cert10.1 cert10.2 n
 
 
 end SunMiddle
@@ -1810,33 +1810,33 @@ namespace SunMiddle
 open OeisA160324 (polygonalNumber)
 
 /-- Choose which coordinate goes last, with independent signs on all three. -/
-def signedTriple {R : Type*} [Neg R] (j : Fin 24) (a b c : R) : R × R × R :=
+def q6 {R : Type*} [Neg R] (j : Fin 24) (a b c : R) : R × R × R :=
   let v := if j.val < 8 then (a,b,c) else if j.val < 16 then (a,c,b) else (b,c,a)
   (if j.val % 2 = 0 then v.1 else -v.1,
    if j.val / 2 % 2 = 0 then v.2.1 else -v.2.1,
    if j.val / 4 % 2 = 0 then v.2.2 else -v.2.2)
 
-abbrev compatible (v : ZMod 6 × ZMod 6 × ZMod 6) : Prop :=
+abbrev q60 (v : ZMod 6 × ZMod 6 × ZMod 6) : Prop :=
   v.1+v.2.1+2*v.2.2=0 ∧ v.1+v.2.1-v.2.2=0 ∧ v.1-v.2.1=0
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 0 in
-lemma choose_signs : ∀ a b c : ZMod 6, a^2+b^2+c^2=0 →
-    ∃ j : Fin 24, compatible (signedTriple j a b c) := by decide +kernel
+lemma q57 : ∀ a b c : ZMod 6, a^2+b^2+c^2=0 →
+    ∃ j : Fin 24, q60 (q6 j a b c) := by decide +kernel
 
-lemma signedTriple_squares (j : Fin 24) (a b c : ℤ) :
-    let v := signedTriple j a b c
+lemma q43 (j : Fin 24) (a b c : ℤ) :
+    let v := q6 j a b c
     v.1^2+v.2.1^2+v.2.2^2=a^2+b^2+c^2 := by
-  fin_cases j <;> simp [signedTriple] <;> ring
+  fin_cases j <;> simp [q6] <;> ring
 
-lemma signedTriple_cast (j : Fin 24) (a b c : ℤ) :
-    let v := signedTriple j a b c
-    signedTriple j (a : ZMod 6) (b : ZMod 6) (c : ZMod 6) =
+lemma q47 (j : Fin 24) (a b c : ℤ) :
+    let v := q6 j a b c
+    q6 j (a : ZMod 6) (b : ZMod 6) (c : ZMod 6) =
       ((v.1 : ZMod 6), (v.2.1 : ZMod 6), (v.2.2 : ZMod 6)) := by
-  fin_cases j <;> simp [signedTriple]
+  fin_cases j <;> simp [q6]
 
 /-- Representing 6n by three squares suffices to represent n by x²+2y²+3z². -/
-theorem three_of_six_squares (n : ℕ)
+theorem q44 (n : ℕ)
     (hs : ∃ a b c : ℕ, a^2+b^2+c^2=6*n) : Three 3 n := by
   obtain ⟨a,b,c,h⟩ := hs
   have hi : (a : ℤ)^2+(b : ℤ)^2+(c : ℤ)^2=6*(n : ℤ) := by exact_mod_cast h
@@ -1844,9 +1844,9 @@ theorem three_of_six_squares (n : ℕ)
     have e := congrArg (fun k : ℤ => (k : ZMod 6)) hi
     push_cast at e ⊢
     simpa only [show (6 : ZMod 6) = 0 by decide, zero_mul] using e
-  obtain ⟨j,good⟩ := choose_signs _ _ _ hm
-  let v := signedTriple j (a : ℤ) (b : ℤ) (c : ℤ)
-  rw [signedTriple_cast] at good
+  obtain ⟨j,good⟩ := q57 _ _ _ hm
+  let v := q6 j (a : ℤ) (b : ℤ) (c : ℤ)
+  rw [q47] at good
   change (v.1 : ZMod 6)+(v.2.1 : ZMod 6)+2*(v.2.2 : ZMod 6)=0 ∧
     (v.1 : ZMod 6)+(v.2.1 : ZMod 6)-(v.2.2 : ZMod 6)=0 ∧
     (v.1 : ZMod 6)-(v.2.1 : ZMod 6)=0 at good
@@ -1860,7 +1860,7 @@ theorem three_of_six_squares (n : ℕ)
   obtain ⟨y,hy⟩ := dy
   obtain ⟨z,hz⟩ := dz
   have hv : v.1^2+v.2.1^2+v.2.2^2 = 6*(n : ℤ) :=
-    (signedTriple_squares j (a : ℤ) (b : ℤ) (c : ℤ)).trans hi
+    (q43 j (a : ℤ) (b : ℤ) (c : ℤ)).trans hi
   have hid : (v.1+v.2.1+2*v.2.2)^2 + 2*(v.1+v.2.1-v.2.2)^2 + 3*(v.1-v.2.1)^2 =
       6*(v.1^2+v.2.1^2+v.2.2^2) := by ring
   rw [hx,hy,hz,hv] at hid
@@ -1873,9 +1873,9 @@ theorem three_of_six_squares (n : ℕ)
 abbrev LegendreThreeSquares : Prop := ∀ n : ℕ, (¬ ∃ a b : ℕ, n=4^a*(8*b+7)) →
   ∃ x y z : ℕ, x^2+y^2+z^2=n
 
-theorem ternary_of_legendre (L : LegendreThreeSquares) : Ternary 2 3 := by
+theorem ternary_of_legendre (L : LegendreThreeSquares) : q20 2 3 := by
   intro n hn
-  apply three_of_six_squares n
+  apply q44 n
   apply L
   rintro ⟨a,b,ha⟩
   cases a with
@@ -1891,17 +1891,17 @@ namespace SunMiddle
 open SunPolygonal
 open OeisA160324 (polygonalNumber)
 
-abbrev oddOddTwo (a b c : ℕ) : Prop := a%2=1 ∧ b%2=1 ∧ c%4=2
+abbrev q28 (a b c : ℕ) : Prop := a%2=1 ∧ b%2=1 ∧ c%4=2
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 0 in
-lemma square_residues_eight : ∀ a b c : Fin 8,
+lemma q42 : ∀ a b c : Fin 8,
     (a.val : ZMod 8)^2+(b.val : ZMod 8)^2+(c.val : ZMod 8)^2=6 →
-    oddOddTwo a.val b.val c.val ∨ oddOddTwo a.val c.val b.val ∨
-      oddOddTwo b.val c.val a.val := by decide +kernel
+    q28 a.val b.val c.val ∨ q28 a.val c.val b.val ∨
+      q28 b.val c.val a.val := by decide +kernel
 
 /-- Every nonnegative integer is a sum of two triangular numbers and four times a third. -/
-lemma triangular_one_one_four (L : LegendreThreeSquares) (n : ℕ) :
+lemma q37 (L : LegendreThreeSquares) (n : ℕ) :
     ∃ x y z : ℕ, x*(x+1)+y*(y+1)+4*z*(z+1)=2*n := by
   have allowed : ¬ ∃ d k : ℕ, 8*n+6=4^d*(8*k+7) := by
     rintro ⟨d,k,h⟩
@@ -1918,8 +1918,8 @@ lemma triangular_one_one_four (L : LegendreThreeSquares) (n : ℕ) :
   push_cast at e
   have ht : (A.val : ZMod 8)^2+(B.val : ZMod 8)^2+(C.val : ZMod 8)^2=6 := by
     simpa [A, B, C, show (8 : ZMod 8)=0 by decide] using e
-  have choices := square_residues_eight A B C ht
-  simp only [A, B, C, oddOddTwo, Nat.mod_mod_of_dvd _ (show 2 ∣ 8 by decide),
+  have choices := q42 A B C ht
+  simp only [A, B, C, q28, Nat.mod_mod_of_dvd _ (show 2 ∣ 8 by decide),
     Nat.mod_mod_of_dvd _ (show 4 ∣ 8 by decide)] at choices
   have finish (u v w : ℕ) (hu : u%2=1) (hv : v%2=1) (hw : w%4=2)
       (hn : u^2+v^2+w^2=8*n+6) : ∃ x y z : ℕ, x*(x+1)+y*(y+1)+4*z*(z+1)=2*n := by
@@ -1937,40 +1937,40 @@ lemma triangular_one_one_four (L : LegendreThreeSquares) (n : ℕ) :
   · exact finish b c a hb hc ha (by omega)
 
 set_option maxHeartbeats 1200000 in
-lemma triangular_block_seven (L : LegendreThreeSquares) (t h : ℕ) :
-    represents 8 7 (157+polygonalNumber 11 h+162*t) := by
-  obtain ⟨x,y,z,form⟩ := triangular_one_one_four L t
+lemma q41 (L : LegendreThreeSquares) (t h : ℕ) :
+    q1 8 7 (157+polygonalNumber 11 h+162*t) := by
+  obtain ⟨x,y,z,form⟩ := q37 L t
   refine ⟨[5*x+2,6*z+4,3*y+3,h,3*y+1,6*z+3,x+3], rfl, ?_⟩
   dsimp only [value]
-  nlinarith only [form, twice_polygon 6 (5*x+2), twice_polygon 7 (6*z+4),
-    twice_polygon 8 (3*y+3), twice_polygon 10 (3*y+1), twice_polygon 11 (6*z+3),
-    twice_polygon 12 (x+3)]
+  nlinarith only [form, q0 6 (5*x+2), q0 7 (6*z+4),
+    q0 8 (3*y+3), q0 10 (3*y+1), q0 11 (6*z+3),
+    q0 12 (x+3)]
 
-def triangularIndex (r : ℕ) : ℕ :=
+def q18 (r : ℕ) : ℕ :=
   ((List.range 242).find? fun h => (157+polygonalNumber 11 h)%162 == r).getD 0
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 0 in
 lemma triangular_certificate_seven :
-    reachableWith 260679 128 8 7 = 2^260679-1 ∧
+    q2 260679 128 8 7 = 2^260679-1 ∧
     (List.range 162).all (fun r =>
-      let b := 157+polygonalNumber 11 (triangularIndex r)
+      let b := 157+polygonalNumber 11 (q18 r)
       decide (b<260679 ∧ b%162=r)) = true := by decide +kernel
 
-lemma dimension_seven_of_legendre (L : LegendreThreeSquares) (n : ℕ) : represents 8 7 n := by
+lemma dimension_seven_of_legendre (L : LegendreThreeSquares) (n : ℕ) : q1 8 7 n := by
   by_cases small : n < 260679
-  · apply reachableWith_sound 260679 128
+  · apply q4 260679 128
     rw [triangular_certificate_seven.1, Nat.testBit_two_pow_sub_one]
     exact decide_eq_true small
   let r := n%162
-  let b := 157+polygonalNumber 11 (triangularIndex r)
+  let b := 157+polygonalNumber 11 (q18 r)
   have entry := List.all_eq_true.mp triangular_certificate_seven.2 r
     (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
   change decide (b<260679 ∧ b%162=r)=true at entry
   obtain ⟨hb,hr⟩ := of_decide_eq_true entry
-  obtain ⟨q,hq⟩ := fill_progression b n 162 (by omega) hr
+  obtain ⟨q,hq⟩ := q10 b n 162 (by omega) hr
   rw [← hq]
-  exact triangular_block_seven L q (triangularIndex r)
+  exact q41 L q (q18 r)
 
 
 end SunMiddle

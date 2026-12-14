@@ -1,9 +1,10 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H4_R1_H2_R2_H4_R1
-import Mathlib
+
+-- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R3.H2.R3.H3.R1.H4.R1.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R3.H2.R3.H3.R1.H4.R1
+-- Credit: @ProprietorIvan
+-- H1 := ∀ n : ℕ, 0 < n → 2 ^ padicValNat 2 n ∣ n ∧ padicValNat 2 n = n.factorization 2
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H4_R1_H2_R2_H4_R1.H1 := by
-  intro n hn
-  have hfac : padicValNat 2 n = n.factorization 2 := (Nat.factorization_def n Nat.prime_two).symm
-  refine ⟨?_, hfac⟩
-  rw [hfac]
-  exact (Nat.prime_two.pow_dvd_iff_le_factorization (Nat.pos_iff_ne_zero.mp hn)).mpr le_rfl
+  intro n _
+  exact ⟨pow_padicValNat_dvd, (Nat.factorization_def n Nat.prime_two).symm⟩
+

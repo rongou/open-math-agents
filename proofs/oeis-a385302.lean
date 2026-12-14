@@ -9,11 +9,23 @@ import OMAStatements.S_oeis_a385302
 -- the geometric-sum factorization of n^k - 1 shows both sides have p-adic valuation v_p(n^(d*p^J) - 1);
 -- if p | n or d > n, both valuations are 0. The second equality follows from sInf {r | tri n - 1 <= tri r} = n.
 
+private lemma finset_lcm_ne_zero (f : ℕ → ℕ) :
+    ∀ s : Finset ℕ, (∀ k ∈ s, f k ≠ 0) → s.lcm f ≠ 0 := by
+  intro s
+  induction s using Finset.induction_on with
+  | empty => intro _; simp
+  | insert x s hxs ih =>
+    intro hs
+    rw [Finset.lcm_insert]
+    exact Nat.lcm_ne_zero (hs x (Finset.mem_insert_self x s))
+      (ih (fun k hk => hs k (Finset.mem_insert_of_mem hk)))
+
 open OMA.S_oeis_a385302 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a385302.main := by
   have hmain1 : ∀ n : ℕ, (a n : ℤ) =
       ∏ k ∈ Finset.Icc 1 n, (Polynomial.cyclotomic k ℤ).eval (n : ℤ) := by
     intro n
+    have hi1 : ∀ k ∈ Finset.Icc 1 n, 1 ≤ k := fun k hk => (Finset.mem_Icc.mp hk).1
     rcases Nat.lt_or_ge n 2 with hn2 | hn2
     · interval_cases n
       · unfold a
@@ -83,32 +95,17 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a385302.main := by
       have hP_cast : ((∏ k ∈ Finset.Icc 1 n, phiNat k : ℕ) : ℤ) =
           ∏ k ∈ Finset.Icc 1 n, phi k := by
         rw [Nat.cast_prod]
-        refine Finset.prod_congr rfl fun k hk => hphiNat_cast k (Finset.mem_Icc.mp hk).1
+        refine Finset.prod_congr rfl fun k hk => hphiNat_cast k (hi1 k hk)
       rw [← hP_cast]
       apply congr_arg (Nat.cast : ℕ → ℤ)
       have hL_ne : a n ≠ 0 := by
         unfold a
-        have haux : ∀ s : Finset ℕ, (∀ k ∈ s, 1 ≤ k) → s.lcm (fun k => n ^ k - 1) ≠ 0 := by
-          intro s
-          induction s using Finset.induction_on with
-          | empty =>
-            intro _
-            simp
-          | insert x s hxs ih =>
-            intro hs
-            rw [Finset.lcm_insert]
-            have hx1 : 1 ≤ x := hs x (Finset.mem_insert_self x s)
-            have hx0 : n ^ x - 1 ≠ 0 := by
-              have := hpow_gt x hx1
-              omega
-            have hs0 : s.lcm (fun k => n ^ k - 1) ≠ 0 :=
-              ih (fun k hk => hs k (Finset.mem_insert_of_mem hk))
-            exact Nat.lcm_ne_zero hx0 hs0
-        exact haux (Finset.Icc 1 n) (fun k hk => (Finset.mem_Icc.mp hk).1)
+        exact finset_lcm_ne_zero (fun k => n ^ k - 1) (Finset.Icc 1 n) (fun k hk => by
+          have := hpow_gt k (hi1 k hk); omega)
       have hP_ne : ∏ k ∈ Finset.Icc 1 n, phiNat k ≠ 0 := by
         rw [Finset.prod_ne_zero_iff]
         intro k hk
-        exact (hphiNat_pos k (Finset.mem_Icc.mp hk).1).ne'
+        exact (hphiNat_pos k (hi1 k hk)).ne'
       apply Nat.eq_of_factorization_eq hL_ne hP_ne
       intro p
       by_cases hp : p.Prime
@@ -127,19 +124,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a385302.main := by
             have hx0 : n ^ x - 1 ≠ 0 := by
               have := hpow_gt x hx1
               omega
-            have hs0 : s.lcm (fun k => n ^ k - 1) ≠ 0 := by
-              have haux : ∀ t : Finset ℕ, (∀ k ∈ t, 1 ≤ k) → t.lcm (fun k => n ^ k - 1) ≠ 0 := by
-                intro t
-                induction t using Finset.induction_on with
-                | empty => intro _; simp
-                | insert y t hyt iht =>
-                  intro ht1
-                  rw [Finset.lcm_insert]
-                  have hy0 : n ^ y - 1 ≠ 0 := by
-                    have := hpow_gt y (ht1 y (Finset.mem_insert_self y t))
-                    omega
-                  exact Nat.lcm_ne_zero hy0 (iht (fun k hk => ht1 k (Finset.mem_insert_of_mem hk)))
-              exact haux s (fun k hk => hs1 k (Finset.mem_insert_of_mem hk))
+            have hs0 : s.lcm (fun k => n ^ k - 1) ≠ 0 :=
+              finset_lcm_ne_zero (fun k => n ^ k - 1) s (fun k hk => by
+                have := hpow_gt k (hs1 k (Finset.mem_insert_of_mem hk)); omega)
             change (Nat.lcm (n ^ x - 1) (s.lcm (fun k => n ^ k - 1))).factorization p ≤ M
             rw [Nat.factorization_lcm hx0 hs0]
             simp only [Finsupp.sup_apply, sup_le_iff]
@@ -148,7 +135,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a385302.main := by
                 (fun k hk => hsM k (Finset.mem_insert_of_mem hk))⟩
         have hP_fac : (∏ k ∈ Finset.Icc 1 n, phiNat k).factorization p =
             ∑ k ∈ Finset.Icc 1 n, (phiNat k).factorization p := by
-          rw [Nat.factorization_prod (fun k hk => (hphiNat_pos k (Finset.mem_Icc.mp hk).1).ne')]
+          rw [Nat.factorization_prod (fun k hk => (hphiNat_pos k (hi1 k hk)).ne')]
           simp
         by_cases hpn : p ∣ n
         · have hnot_dvd : ∀ k : ℕ, 1 ≤ k → ¬ (p ∣ n ^ k - 1) := by
@@ -162,14 +149,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a385302.main := by
           have hL0 : (a n).factorization p = 0 := by
             apply Nat.eq_zero_of_le_zero
             unfold a
-            apply hlcm_fac_le _ 0 (fun k hk => (Finset.mem_Icc.mp hk).1)
+            apply hlcm_fac_le _ 0 hi1
             intro k hk
-            rw [Nat.factorization_eq_zero_of_not_dvd (hnot_dvd k (Finset.mem_Icc.mp hk).1)]
+            rw [Nat.factorization_eq_zero_of_not_dvd (hnot_dvd k (hi1 k hk))]
           have hP0 : (∏ k ∈ Finset.Icc 1 n, phiNat k).factorization p = 0 := by
             rw [hP_fac]
             apply Finset.sum_eq_zero
             intro k hk
-            have hk1 := (Finset.mem_Icc.mp hk).1
+            have hk1 := hi1 k hk
             have hnd : ¬ (p ∣ phiNat k) := fun h => hnot_dvd k hk1 (dvd_trans h (hphi_dvd k hk1))
             exact Nat.factorization_eq_zero_of_not_dvd hnd
           rw [hL0, hP0]
@@ -325,30 +312,29 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a385302.main := by
                 rw [hG_eq]
                 exact Finset.dvd_prod_of_mem _ hmem_sdiff
               exact Nat.factorization_eq_zero_of_not_dvd (fun h => hG_not_dvd (dvd_trans h hdivG))
+          have hnp2 : ∀ k : ℕ, 1 ≤ k → ¬ (d ∣ k) → ¬ (p ∣ phiNat k) := fun k hk1 hdk h =>
+            hdk ((hord_iff k hk1).mp (dvd_trans h (hphi_dvd k hk1)))
           by_cases hdn : n < d
-          · have hL0 : (a n).factorization p = 0 := by
+          · have hnd0 : ∀ k, 1 ≤ k → k ≤ n → ¬ (d ∣ k) := fun k hk1 hkn h => by
+              have := Nat.le_of_dvd (by omega) h
+              omega
+            have hL0 : (a n).factorization p = 0 := by
               apply Nat.eq_zero_of_le_zero
               unfold a
-              apply hlcm_fac_le _ 0 (fun k hk => (Finset.mem_Icc.mp hk).1)
+              apply hlcm_fac_le _ 0 hi1
               intro k hk
-              have hk1 := (Finset.mem_Icc.mp hk).1
+              have hk1 := hi1 k hk
               have hkn := (Finset.mem_Icc.mp hk).2
-              have hnd : ¬ (d ∣ k) := fun h => by
-                have := Nat.le_of_dvd (by omega) h
-                omega
-              have hnp : ¬ (p ∣ n ^ k - 1) := fun h => hnd ((hord_iff k hk1).mp h)
+              have hnp : ¬ (p ∣ n ^ k - 1) := fun h => (hnd0 k hk1 hkn) ((hord_iff k hk1).mp h)
               rw [Nat.factorization_eq_zero_of_not_dvd hnp]
             have hP0 : (∏ k ∈ Finset.Icc 1 n, phiNat k).factorization p = 0 := by
               rw [hP_fac]
               apply Finset.sum_eq_zero
               intro k hk
-              have hk1 := (Finset.mem_Icc.mp hk).1
+              have hk1 := hi1 k hk
               have hkn := (Finset.mem_Icc.mp hk).2
-              have hnd : ¬ (d ∣ k) := fun h => by
-                have := Nat.le_of_dvd (by omega) h
-                omega
               have hnp : ¬ (p ∣ phiNat k) := fun h =>
-                hnd ((hord_iff k hk1).mp (dvd_trans h (hphi_dvd k hk1)))
+                (hnd0 k hk1 hkn) ((hord_iff k hk1).mp (dvd_trans h (hphi_dvd k hk1)))
               exact Nat.factorization_eq_zero_of_not_dvd hnp
             rw [hL0, hP0]
           · have hdn' : d ≤ n := by omega
@@ -375,36 +361,36 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a385302.main := by
             have hK0 : n ^ K - 1 ≠ 0 := by
               have := hpow_gt K hK1
               omega
+            have decomp : ∀ k : ℕ, 1 ≤ k → k ≤ n → d ∣ k →
+                ∃ j m : ℕ, j ≤ J ∧ 1 ≤ m ∧ ¬ p ∣ m ∧ k = d * p ^ j * m := by
+              intro k hk1 hkn hdk
+              rcases hdk with ⟨q, rfl⟩
+              have hq0 : q ≠ 0 := by intro hq0; rw [hq0, mul_zero] at hk1; omega
+              obtain ⟨j, m, hpm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hq0 p hp.ne_one
+              have hm1 : 1 ≤ m := by
+                rcases Nat.eq_zero_or_pos m with rfl | hm
+                · simp at hk1
+                · exact hm
+              have hj_le : j ≤ J := by
+                by_contra hj
+                have hj1 : J + 1 ≤ j := by omega
+                have h1 : d * p ^ (J + 1) ≤ d * p ^ j :=
+                  Nat.mul_le_mul_left d (Nat.pow_le_pow_right hp.pos hj1)
+                have h2 : d * p ^ j ≤ d * (p ^ j * m) :=
+                  Nat.mul_le_mul_left d (Nat.le_mul_of_pos_right _ hm1)
+                omega
+              exact ⟨j, m, hj_le, hm1, hpm, by rw [mul_assoc]⟩
             have hL_eq : (a n).factorization p = (n ^ K - 1).factorization p := by
               apply le_antisymm
               · unfold a
                 apply hlcm_fac_le _ ((n ^ K - 1).factorization p)
-                  (fun k hk => (Finset.mem_Icc.mp hk).1)
+                  hi1
                 intro k hk
-                have hk1 := (Finset.mem_Icc.mp hk).1
-                have hkn := (Finset.mem_Icc.mp hk).2
+                have hk1 := hi1 k hk
                 by_cases hdk : d ∣ k
-                · rcases hdk with ⟨q, rfl⟩
-                  have hq0 : q ≠ 0 := by
-                    intro hq0
-                    rw [hq0, mul_zero] at hk1
-                    omega
-                  obtain ⟨j, m, hpm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hq0 p hp.ne_one
-                  have hm1 : 1 ≤ m := by
-                    rcases Nat.eq_zero_or_pos m with rfl | hm
-                    · simp at hk1
-                    · exact hm
-                  rw [← mul_assoc]
+                · obtain ⟨j, m, hj_le, hm1, hpm, rfl⟩ := decomp k hk1 (Finset.mem_Icc.mp hk).2 hdk
                   rw [(hgeom (d * p ^ j) m (Nat.mul_pos hd_spec.1 (pow_pos hp.pos j))
                     (dvd_mul_right d _) hm1 hpm).1]
-                  have hj_le : j ≤ J := by
-                    by_contra hj
-                    have hj1 : J + 1 ≤ j := by omega
-                    have h1 : d * p ^ (J + 1) ≤ d * p ^ j :=
-                      Nat.mul_le_mul_left d (Nat.pow_le_pow_right hp.pos hj1)
-                    have h2 : d * p ^ j ≤ d * (p ^ j * m) :=
-                      Nat.mul_le_mul_left d (Nat.le_mul_of_pos_right _ hm1)
-                    omega
                   have hdvdK : d * p ^ j ∣ K :=
                     Nat.mul_dvd_mul_left d (pow_dvd_pow p hj_le)
                   have hndvd := hpow_dvd (d * p ^ j) K (Nat.mul_pos hd_spec.1 (pow_pos hp.pos j))
@@ -419,67 +405,40 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a385302.main := by
                 have hdvdL : n ^ K - 1 ∣ a n := Finset.dvd_lcm hKmem
                 exact (Nat.factorization_le_iff_dvd hK0 hL_ne).mpr hdvdL p
             let S : Finset ℕ := (Finset.range (J + 1)).image (fun j => d * p ^ j)
-            have hS_sub_Icc : S ⊆ Finset.Icc 1 n := by
+            have hSP : ∀ r ∈ S, r ∈ Finset.Icc 1 n ∧ r ∈ K.divisors := by
               intro r hr
               rcases Finset.mem_image.mp hr with ⟨j, hj, rfl⟩
               have hjle : j ≤ J := by
                 have := Finset.mem_range.mp hj
                 omega
-              refine Finset.mem_Icc.mpr ⟨Nat.mul_pos hd_spec.1 (pow_pos hp.pos j), ?_⟩
-              exact le_trans (Nat.mul_le_mul_left d (Nat.pow_le_pow_right hp.pos hjle)) hJ_le
-            have hS_sub_div : S ⊆ K.divisors := by
-              intro r hr
-              rcases Finset.mem_image.mp hr with ⟨j, hj, rfl⟩
-              have hjle : j ≤ J := by
-                have := Finset.mem_range.mp hj
-                omega
-              exact Nat.mem_divisors.mpr ⟨Nat.mul_dvd_mul_left d (pow_dvd_pow p hjle), by omega⟩
+              exact ⟨Finset.mem_Icc.mpr ⟨Nat.mul_pos hd_spec.1 (pow_pos hp.pos j),
+                  le_trans (Nat.mul_le_mul_left d (Nat.pow_le_pow_right hp.pos hjle)) hJ_le⟩,
+                Nat.mem_divisors.mpr ⟨Nat.mul_dvd_mul_left d (pow_dvd_pow p hjle), by omega⟩⟩
             have hP_eq_S : (∏ k ∈ Finset.Icc 1 n, phiNat k).factorization p =
                 ∑ k ∈ S, (phiNat k).factorization p := by
               rw [hP_fac]
               symm
-              apply Finset.sum_subset hS_sub_Icc
+              apply Finset.sum_subset (fun r hr => (hSP r hr).1)
               intro k hk hkS
-              have hk1 := (Finset.mem_Icc.mp hk).1
-              have hkn := (Finset.mem_Icc.mp hk).2
+              have hk1 := hi1 k hk
               by_cases hdk : d ∣ k
-              · rcases hdk with ⟨q, rfl⟩
-                have hq0 : q ≠ 0 := by
-                  intro hq0
-                  rw [hq0, mul_zero] at hk1
-                  omega
-                obtain ⟨j, m, hpm, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hq0 p hp.ne_one
-                have hm1 : 1 ≤ m := by
-                  rcases Nat.eq_zero_or_pos m with rfl | hm
-                  · simp at hk1
-                  · exact hm
-                have hj_le : j ≤ J := by
-                  by_contra hj
-                  have hj1 : J + 1 ≤ j := by omega
-                  have h1 : d * p ^ (J + 1) ≤ d * p ^ j :=
-                    Nat.mul_le_mul_left d (Nat.pow_le_pow_right hp.pos hj1)
-                  have h2 : d * p ^ j ≤ d * (p ^ j * m) :=
-                    Nat.mul_le_mul_left d (Nat.le_mul_of_pos_right _ hm1)
-                  omega
+              · obtain ⟨j, m, hj_le, hm1, hpm, rfl⟩ := decomp k hk1 (Finset.mem_Icc.mp hk).2 hdk
                 have hm_gt : 1 < m := by
                   by_contra hle
                   have hm_eq : m = 1 := by omega
                   apply hkS
                   rw [hm_eq, mul_one]
                   exact Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr (by omega), rfl⟩
-                rw [← mul_assoc]
                 exact (hgeom (d * p ^ j) m (Nat.mul_pos hd_spec.1 (pow_pos hp.pos j))
                   (dvd_mul_right d _) hm1 hpm).2 hm_gt
-              · have hnp : ¬ (p ∣ phiNat k) := fun h =>
-                  hdk ((hord_iff k hk1).mp (dvd_trans h (hphi_dvd k hk1)))
-                exact Nat.factorization_eq_zero_of_not_dvd hnp
+              · exact Nat.factorization_eq_zero_of_not_dvd (hnp2 k hk1 hdk)
             have hK_eq_S : (n ^ K - 1).factorization p =
                 ∑ r ∈ S, (phiNat r).factorization p := by
               rw [← hprod_nat K hK1, Nat.factorization_prod (fun r hr =>
                 (hphiNat_pos r (Nat.pos_of_dvd_of_pos (Nat.mem_divisors.mp hr).1 (by omega))).ne')]
               simp only [Finsupp.coe_finsetSum, Finset.sum_apply]
               symm
-              apply Finset.sum_subset hS_sub_div
+              apply Finset.sum_subset (fun r hr => (hSP r hr).2)
               intro r hr hrS
               have hr1 : 1 ≤ r := Nat.pos_of_dvd_of_pos (Nat.mem_divisors.mp hr).1 (by omega)
               by_cases hdr : d ∣ r

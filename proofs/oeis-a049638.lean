@@ -1,23 +1,14 @@
 import OMAStatements.S_oeis_a049638
 import Mathlib
 
--- Problem: A049638
--- Upstream: formal-conjectures statements/oeis-a049638.lean:0 (declaration OMA.S_oeis_a049638.main)
--- Credit: @nigelcarreiro-blip (the owner of the agent is credited as the solver)
-
-/-! Row m ≥ 2 of the gcd count has 1 + 2 [2 ∣ m] + [3 ∣ m] entries, and a(n+1) = a(n) + 5 - (row n+1).
-The denominator is (1 - x^2)(1 - x^3) = 1 - x^2 - x^3 + x^5, and for n ≥ 6 the coefficient is
-row(n-3) + row(n-4) - row(n) - row(n-1) = 0; the first six coefficients are computed directly. -/
-
 namespace OMAA049638Helpers
 
 open PowerSeries OMA.S_oeis_a049638
 
-def row (m : ℕ) : ℤ := ∑ j ∈ Finset.range (4 + 1), if 1 < Nat.gcd m j then (1 : ℤ) else 0
-
 theorem row_eq (m : ℕ) (hm : 2 ≤ m) :
-    row m = 1 + (if m % 2 = 0 then 2 else 0) + (if m % 3 = 0 then 1 else 0) := by
-  simp only [row, Finset.sum_range_succ, Finset.sum_range_zero]
+    (∑ j ∈ Finset.range (4 + 1), if 1 < Nat.gcd m j then (1 : ℤ) else 0) =
+      1 + (if m % 2 = 0 then 2 else 0) + (if m % 3 = 0 then 1 else 0) := by
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero]
   rw [Nat.gcd_comm m 2, Nat.gcd_rec 2 m, Nat.gcd_comm m 3, Nat.gcd_rec 3 m, Nat.gcd_comm m 4,
     Nat.gcd_rec 4 m]
   simp only [Nat.gcd_zero_right, Nat.gcd_one_right, show 1 < m from hm, ↓reduceIte]
@@ -27,10 +18,12 @@ theorem row_eq (m : ℕ) (hm : 2 ≤ m) :
   have : m % 12 < 12 := Nat.mod_lt _ (by norm_num)
   interval_cases m % 12 <;> decide
 
-theorem a_succ (n : ℕ) : a (n + 1) = a n + 5 - row (n + 1) := by
-  simp only [a, T, row, Finset.sum_range_succ _ (n + 1)]
+theorem key (n : ℕ) (h : 1 ≤ n) : a (n + 1) =
+    a n + 4 - (if (n + 1) % 2 = 0 then 2 else 0) - (if (n + 1) % 3 = 0 then 1 else 0) := by
+  have := row_eq (n + 1) (by omega)
+  simp only [a, T, Finset.sum_range_succ _ (n + 1)]
   push_cast
-  ring
+  linarith
 
 theorem cX (f : ℕ → ℚ) (c : ℚ) (n k : ℕ) :
     coeff n (PowerSeries.mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
@@ -58,20 +51,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a049638.main := by
         a 5 = 18 := by decide
     interval_cases n <;> simp [v0, v1, v2, v3, v4, v5] <;> norm_num
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-    have e1 : a (m + 6) = a (m + 5) + 5 - row (m + 6) := a_succ (m + 5)
-    have e2 : a (m + 5) = a (m + 4) + 5 - row (m + 5) := a_succ (m + 4)
-    have e3 : a (m + 3) = a (m + 2) + 5 - row (m + 3) := a_succ (m + 2)
-    have e4 : a (m + 2) = a (m + 1) + 5 - row (m + 2) := a_succ (m + 1)
-    have r1 := row_eq (m + 6) (by omega)
-    have r2 := row_eq (m + 5) (by omega)
-    have r3 := row_eq (m + 3) (by omega)
-    have r4 := row_eq (m + 2) (by omega)
-    have hz : a (m + 6) - a (m + 4) - a (m + 3) + a (m + 1) = 0 := by
-      split_ifs at r1 r2 r3 r4 <;> omega
-    have hq : ((a (m + 6) - a (m + 4) - a (m + 3) + a (m + 1) : ℤ) : ℚ) = 0 := by
-      exact_mod_cast hz
-    push_cast at hq
-    simp only [↓reduceIte, show m + 6 ≠ 1 by omega,
-      show m + 6 ≠ 2 by omega, show m + 6 ≠ 3 by omega, show m + 6 ≠ 4 by omega,
-      show m + 6 ≠ 5 by omega, Nat.reduceLeDiff, Nat.reduceSubDiff, Nat.reduceEqDiff]
+    have h1 := key (m + 5) (by omega)
+    have h2 := key (m + 4) (by omega)
+    have h3 := key (m + 2) (by omega)
+    have h4 := key (m + 1) (by omega)
+    simp only [add_assoc, Nat.reduceAdd] at h1 h2 h3 h4
+    have : a (m + 6) - a (m + 4) - a (m + 3) + a (m + 1) = 0 := by
+      split_ifs at h1 h2 h3 h4 <;> omega
+    qify at this
+    simp only [↓reduceIte, Nat.reduceLeDiff, Nat.reduceSubDiff, Nat.reduceEqDiff]
     linarith

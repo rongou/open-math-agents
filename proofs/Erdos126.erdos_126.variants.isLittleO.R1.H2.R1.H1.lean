@@ -1,31 +1,27 @@
 import OMAReductions.R_Erdos126_erdos_126_variants_isLittleO_R1_H2_R1
+import Mathlib
 
-open Filter Asymptotics
-open scoped Classical
+/-!
+# Erdos126.erdos_126.variants.isLittleO.R1.H2.R1.H1: integer multiples give the `ε 2^k / k` bound
 
-theorem OMA.solution :
-    OMA.R_Erdos126_erdos_126_variants_isLittleO_R1_H2_R1.H1 := by
-  intro hcore ε hε
-  obtain ⟨m0, hm0⟩ := exists_nat_gt (1 / ε)
-  set m : ℕ := max m0 1
-  have hm1 : 1 ≤ m := le_max_right _ _
-  have hm_pos : (0 : ℝ) < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-  obtain ⟨K, hK1, hK⟩ := hcore m hm1
-  refine eventually_atTop.mpr ⟨K, fun k hk => ?_⟩
-  obtain ⟨A, hAcard, hbound⟩ := hK k hk
-  refine ⟨A, hAcard, ?_⟩
-  have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
-  have hmk_pos : (0 : ℝ) < (m : ℝ) * (k : ℝ) := mul_pos hm_pos hk_pos
-  have hR : (m : ℝ) * (k : ℝ) * (((∏ p ∈ A.offDiag, (p.1 + p.2)).primeFactors.card : ℕ) : ℝ) ≤
-      (2 : ℝ) ^ k := by exact_mod_cast hbound
-  have hdiv := div_le_div_of_nonneg_right hR hmk_pos.le
-  rw [mul_div_cancel_left₀ _ hmk_pos.ne'] at hdiv
-  have h1m : 1 / (m : ℝ) ≤ ε := by
-    rw [div_le_iff₀ hm_pos]
-    have hm0' : 1 / ε < (m : ℝ) := lt_of_lt_of_le hm0 (by exact_mod_cast le_max_left m0 1)
-    have := (div_lt_iff₀ hε).mp hm0'
-    linarith
-  have hmul : (1 / (m : ℝ)) * ((2 : ℝ) ^ k / (k : ℝ)) ≤ ε * (2 : ℝ) ^ k / (k : ℝ) := by
-    have := mul_le_mul_of_nonneg_right h1m (by positivity : (0 : ℝ) ≤ (2 : ℝ) ^ k / (k : ℝ))
-    linarith [show ε * ((2 : ℝ) ^ k / (k : ℝ)) = ε * (2 : ℝ) ^ k / (k : ℝ) by ring]
-  linarith [show (2 : ℝ) ^ k / ((m : ℝ) * (k : ℝ)) = (1 / (m : ℝ)) * ((2 : ℝ) ^ k / (k : ℝ)) by ring]
+Given `ε > 0` take `m + 1 > 1 / ε`. For `k ≥ K` the hypothesis gives `A` with
+`(m+1) k c ≤ 2^k`, hence `k c ≤ ε (m+1) k c ≤ ε 2^k`.
+-/
+
+theorem OMA.solution : OMA.R_Erdos126_erdos_126_variants_isLittleO_R1_H2_R1.H1 := by
+  intro hA ε hε
+  obtain ⟨m, hm⟩ := exists_nat_gt (1 / ε)
+  obtain ⟨K, hK1, hK⟩ := hA (m + 1) (by omega)
+  rw [Filter.eventually_atTop]
+  refine ⟨K, fun k hk => ?_⟩
+  obtain ⟨A, hA1, hA2⟩ := hK k hk
+  refine ⟨A, hA1, ?_⟩
+  generalize (∏ p ∈ A.offDiag, (p.1 + p.2)).primeFactors.card = c at hA2 ⊢
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast (lt_of_lt_of_le hK1 hk)
+  rw [le_div_iff₀ hk0]
+  have hc : ((m : ℝ) + 1) * k * c ≤ 2 ^ k := by exact_mod_cast hA2
+  have h1 : 1 < ε * ((m : ℝ) + 1) := by
+    rw [div_lt_iff₀ hε] at hm
+    nlinarith
+  nlinarith [mul_le_mul_of_nonneg_left hc hε.le,
+    mul_nonneg (sub_nonneg.2 h1.le) (mul_nonneg hk0.le (Nat.cast_nonneg c))]

@@ -19,11 +19,9 @@ theorem OMA.solution : OMA.R_Erdos89_erdos_89_R3.H1 := by
   have hLlog : (L : ℝ) * Real.log 2 ≤ Real.log n := by
     rw [← Real.log_pow]
     exact Real.log_le_log (by positivity) (by exact_mod_cast hpowL)
-  have hlog2 : (1 : ℝ) / 2 < Real.log 2 := by
-    have := Real.log_two_gt_d9; linarith
   have hL2 : (L : ℝ) ≤ 2 * Real.log n := by
     have hL0 : (0 : ℝ) ≤ L := Nat.cast_nonneg _
-    nlinarith
+    nlinarith [Real.log_two_gt_d9]
   have hb' : ((n : ℝ)) ^ 2 ≤ (C : ℝ) ^ 2 * g ^ 2 * L := by
     have := hb n hN0
     rw [hg]; exact_mod_cast this
@@ -32,10 +30,7 @@ theorem OMA.solution : OMA.R_Erdos89_erdos_89_R3.H1 := by
     have hCg : 0 ≤ (C : ℝ) ^ 2 * g ^ 2 := by positivity
     nlinarith
   have hs0 : 0 < Real.sqrt (Real.log n) := Real.sqrt_pos.mpr hlog
-  have hle : (n : ℝ) ≤ 2 * (C : ℝ) * g * Real.sqrt (Real.log n) := by
-    by_contra h; push_neg at h
-    have := pow_lt_pow_left₀ h (by positivity) (by norm_num : (2 : ℕ) ≠ 0)
-    linarith
+  have hle := (pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero).1 hsq
   rw [Real.norm_of_nonneg (div_nonneg (Nat.cast_nonneg _) hs0.le), Real.norm_of_nonneg hg0]
   rw [div_le_iff₀ hs0]
   linarith

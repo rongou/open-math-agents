@@ -149,30 +149,19 @@ end OMA.Erdos724H2
 
 open OMA.Erdos724H2 in
 theorem OMA.solution : OMA.R_Erdos724_erdos_724_variants_bose_parker_shrikhande_R1.H2 := by
-  unfold OMA.R_Erdos724_erdos_724_variants_bose_parker_shrikhande_R1.H2
-  intro n h4 hn
+  intro n a b
   apply latin_of_good
-  obtain ⟨k, m, hm, rfl⟩ := Nat.exists_eq_two_pow_mul_odd (show n ≠ 0 by omega)
-  have hk : 2 ≤ k := by
-    by_contra hk
-    obtain ⟨j, rfl⟩ := hm
+  obtain ⟨k, m, o, rfl⟩ := Nat.exists_eq_two_pow_mul_odd (show n ≠ 0 by omega)
+  have t : 2 ≤ k := by
+    by_contra h
+    obtain ⟨j, rfl⟩ := o
     interval_cases k <;> omega
-  classical
-  haveI : Fintype (GaloisField 2 k) := Fintype.ofFinite _
-  have hcard : Fintype.card (GaloisField 2 k) = 2 ^ k := by
+  haveI := Fintype.ofFinite (GaloisField 2 k)
+  have c : Fintype.card (GaloisField 2 k) = 2 ^ k := by
     rw [← Nat.card_eq_fintype_card, GaloisField.card 2 k (by omega)]
-  have hF : Good (GaloisField 2 k) := by
-    apply good_field
-    rw [hcard]
-    calc 2 < 2 ^ 2 := by norm_num
-      _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk
-  rcases Nat.lt_or_ge m 3 with hm3 | hm3
-  · have hm1 : m = 1 := by obtain ⟨j, rfl⟩ := hm; omega
-    subst hm1
-    rw [mul_one]
-    exact good_of_equiv (Fintype.equivFinOfCardEq hcard) hF
+  have g := good_field _ (by rw [c]; exact lt_of_le_of_lt t k.lt_two_pow_self)
+  rcases (show m = 1 ∨ 3 ≤ m by obtain ⟨j, rfl⟩ := o; omega) with rfl | h
+  · simpa using good_of_equiv (Fintype.equivFinOfCardEq c) g
   · haveI : NeZero m := ⟨by omega⟩
-    have hP := good_prod hF (good_zmod m hm hm3)
-    have hcard2 : Fintype.card (GaloisField 2 k × ZMod m) = 2 ^ k * m := by
-      rw [Fintype.card_prod, hcard, ZMod.card]
-    exact good_of_equiv (Fintype.equivFinOfCardEq hcard2) hP
+    exact good_of_equiv (Fintype.equivFinOfCardEq (by simp [c]))
+      (good_prod g (good_zmod m o h))

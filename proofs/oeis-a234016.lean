@@ -8,10 +8,6 @@ open OMA.S_oeis_a234016
 private lemma p1 (k : ℕ) : 1 ≤ 2 ^ (k + 1) := Nat.one_le_pow _ 2 (by norm_num)
 private lemma p2 (k : ℕ) : 2 ^ (k + 2) = 2 * 2 ^ (k + 1) := by ring
 private lemma p0 (k : ℕ) : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
-private lemma pge (j : ℕ) : 2 ≤ 2 ^ (j + 1) := by
-  have := Nat.one_le_pow j 2 (by norm_num)
-  have := p0 j
-  omega
 
 private lemma morphWord_succ_eq (k : ℕ) :
     morphWord (k + 1) = morphWord k ++ morphWord k ++ [1] := by
@@ -34,16 +30,6 @@ private lemma morphWord_length (k : ℕ) : (morphWord k).length = 2 ^ (k + 1) - 
     have h2 := p2 k
     omega
 
-private lemma morphWord_prefix_succ (k : ℕ) : morphWord k <+: morphWord (k + 1) := by
-  rw [morphWord_succ_eq, List.append_assoc]
-  exact ⟨morphWord k ++ [1], rfl⟩
-
-private lemma morphWord_prefix_of_le {a b : ℕ} (hab : a ≤ b) :
-    morphWord a <+: morphWord b := by
-  induction hab with
-  | refl => exact List.prefix_refl _
-  | step _ ih => exact ih.trans (morphWord_prefix_succ _)
-
 private lemma length_morphWord_gt (k : ℕ) : k < (morphWord (k + 1)).length := by
   have h : k + 1 < 2 ^ (k + 2) := by
     induction k with
@@ -54,20 +40,6 @@ private lemma length_morphWord_gt (k : ℕ) : k < (morphWord (k + 1)).length := 
   rw [morphWord_length]
   change k < 2 ^ (k + 2) - 1
   omega
-
-private lemma a308187_eq_getD {i k : ℕ} (hi : i < (morphWord k).length) :
-    a308187 i = (morphWord k).getD i 0 := by
-  unfold a308187
-  rcases le_total k (i + 1) with hle | hle
-  · rcases morphWord_prefix_of_le hle with ⟨t, ht⟩
-    rw [← ht]
-    simp only [List.getD_eq_getElem?_getD]
-    rw [List.getElem?_append_left hi]
-  · rcases morphWord_prefix_of_le hle with ⟨t, ht⟩
-    have hi' := length_morphWord_gt i
-    rw [← ht]
-    simp only [List.getD_eq_getElem?_getD]
-    rw [List.getElem?_append_left hi']
 
 private lemma a005187_succ (n : ℕ) : a005187 (n + 1) = a005187 ((n + 1) / 2) + (n + 1) := by
   conv_lhs => unfold a005187
@@ -134,47 +106,19 @@ private lemma a005187_pow_two_add (k : ℕ) :
       rw [a005187_succ]
       omega
 
-private lemma a005187_lt_of_lt_pow_two (k m : ℕ) (hm : m < 2 ^ k) :
-    a005187 m < 2 ^ (k + 1) - 1 := by
+private lemma a005187_bound (k m : ℕ) (hm : m < 2 ^ k) :
+    a005187 m + (k + 2) ≤ 2 ^ (k + 1) := by
   induction k generalizing m with
   | zero =>
-    have hm0 : m = 0 := by omega
-    subst hm0; simp [a005187]
+    have : m = 0 := by simpa using hm
+    simp [this, a005187_zero]
   | succ k ih =>
+    have := p0 k
+    have := p2 k
+    have hhalf := ih (m / 2) (by omega)
     cases m with
-    | zero =>
-      rw [a005187_zero]
-      have h1 := p1 k
-      have h2 := p2 k
-      omega
-    | succ m' =>
-      rw [a005187_succ]
-      have hm2 : (m' + 1) / 2 < 2 ^ k := by
-        have := p0 k
-        omega
-      have hih := ih ((m' + 1) / 2) hm2
-      have h2 := p2 k
-      have h1 := p1 k
-      omega
-
-private lemma a005187_lt_sub_two {k m : ℕ} (hk : 1 ≤ k) (hm : m < 2 ^ k) :
-    a005187 m < 2 ^ (k + 1) - 2 := by
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  by_cases hlt : m < 2 ^ j
-  · have h1 := a005187_lt_of_lt_pow_two j m hlt
-    have h2 := p2 j
-    have h3 := pge j
-    omega
-  · set r := m - 2 ^ j
-    have hr : r < 2 ^ j := by
-      have := p0 j
-      omega
-    have hm_eq : m = 2 ^ j + r := by omega
-    rw [hm_eq, a005187_pow_two_add j r hr]
-    have h1 := a005187_lt_of_lt_pow_two j r hr
-    have h2 := p2 j
-    have h3 := pge j
-    omega
+    | zero => rw [a005187_zero] at hhalf ⊢; omega
+    | succ m => rw [a005187_succ]; omega
 
 private lemma morphWord_eq_char (k : ℕ) :
     ∀ i < 2 ^ (k + 1) - 1, (morphWord k).getD i 0 = charA055938 i := by
@@ -219,7 +163,7 @@ private lemma morphWord_eq_char (k : ℕ) :
           · rintro ⟨m, hm⟩
             have hm_ge : 2 ^ k ≤ m := by
               by_contra hlt
-              have := a005187_lt_of_lt_pow_two k m (Nat.lt_of_not_le hlt)
+              have := a005187_bound k m (Nat.lt_of_not_le hlt)
               omega
             have hm_lt : m < 2 ^ (k + 1) := by
               by_contra hge
@@ -248,17 +192,15 @@ private lemma morphWord_eq_char (k : ℕ) :
         have hno : ¬ ∃ m : ℕ, a005187 m = i := by
           rintro ⟨m, hm⟩
           by_cases hmlt : m < 2 ^ (k + 1)
-          · have := a005187_lt_sub_two (k := k + 1) (by omega) hmlt
+          · have := a005187_bound (k + 1) m hmlt
             omega
           · have hmono := a005187_mono (Nat.le_of_not_lt hmlt)
             rw [a005187_pow_two] at hmono
             omega
         simp [hno]
 
-private theorem pointwise : ∀ k : ℕ, a308187 k = charA055938 k := by
-  intro k
+private theorem pointwise (k : ℕ) : a308187 k = charA055938 k := by
   have hlt := length_morphWord_gt k
-  rw [a308187_eq_getD hlt]
   rw [morphWord_length] at hlt
   exact morphWord_eq_char (k + 1) k hlt
 

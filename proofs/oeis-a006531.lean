@@ -9,44 +9,44 @@ open OMA.S_oeis_a006531 Finset
 
 variable {R : Type*} [CommRing R]
 
-private def delta (f : ℕ → R) : ℕ → ℕ → R
+private def q0 (f : ℕ → R) : ℕ → ℕ → R
   | 0,t => f t
-  | k+1,t => delta f k (t+1) - delta f k t
+  | k+1,t => q0 f k (t+1) - q0 f k t
 
-private theorem deltaLinear (f : ℕ → R) (k t : ℕ) :
-    delta (fun i => (i : R) * f i) (k+1) t =
-    ((t : R) + k + 1) * delta f (k+1) t + ((k : R) + 1) * delta f k t := by
+private theorem q1 (f : ℕ → R) (k t : ℕ) :
+    q0 (fun i => (i : R) * f i) (k+1) t =
+    ((t : R) + k + 1) * q0 f (k+1) t + ((k : R) + 1) * q0 f k t := by
   induction k generalizing t with
-  | zero => simp [delta]; ring
+  | zero => simp [q0]; ring
   | succ k ih =>
-    change delta _ (k+1) (t+1) - delta _ (k+1) t = _
+    change q0 _ (k+1) (t+1) - q0 _ (k+1) t = _
     rw [ih,ih]
-    simp only [delta,Nat.cast_succ]
+    simp only [q0,Nat.cast_succ]
     ring
 
-private theorem deltaOne (k t : ℕ) :
-    delta (fun _ => (1:R)) (k+1) t=0 := by
+private theorem q2 (k t : ℕ) :
+    q0 (fun _ => (1:R)) (k+1) t=0 := by
   induction k generalizing t with
-  | zero => simp [delta]
-  | succ k ih => rw [delta,ih,ih,sub_self]
+  | zero => simp [q0]
+  | succ k ih => rw [q0,ih,ih,sub_self]
 
-private theorem deltaStirling (n k : ℕ) :
-    delta (fun i : ℕ => (i:R)^n) k 0 = (k.factorial:R)*(stirling2 n k:R) := by
+private theorem q3 (n k : ℕ) :
+    q0 (fun i : ℕ => (i:R)^n) k 0 = (k.factorial:R)*(stirling2 n k:R) := by
   induction n generalizing k with
   | zero =>
     cases k with
-    | zero => simp [delta, stirling2]
-    | succ k => simpa only [pow_zero,stirling2,Nat.cast_zero,mul_zero] using deltaOne (R:=R) k 0
+    | zero => simp [q0, stirling2]
+    | succ k => simpa only [pow_zero,stirling2,Nat.cast_zero,mul_zero] using q2 (R:=R) k 0
   | succ n ih =>
     cases k with
-    | zero => simp [delta,stirling2]
+    | zero => simp [q0,stirling2]
     | succ k =>
       simp only [pow_succ']
-      rw [deltaLinear,ih,ih,stirling2,Nat.factorial_succ]
+      rw [q1,ih,ih,stirling2,Nat.factorial_succ]
       push_cast
       ring
 
-private theorem powerPeriod (m n : ℕ)
+private theorem q4 (m n : ℕ)
     (hn : ∀ p e : ℕ, p.Prime → p ^ e ∣ m → e ≤ n) (x : ℕ) :
     (x : ZMod m) ^ (n + m.totient) = (x : ZMod m) ^ n := by
   rw [← Nat.cast_pow, ← Nat.cast_pow, ZMod.natCast_eq_natCast_iff, Nat.modEq_iff_dvd,
@@ -60,7 +60,7 @@ private theorem powerPeriod (m n : ℕ)
     have u := (Nat.ModEq.pow_totient ((hp.coprime_iff_not_dvd.mpr h).symm.pow_right e)).pow k
     simpa [hk, pow_add, pow_mul] using u.mul_left (x ^ n)
 
-private theorem zeroAbove (n k : ℕ) (h : n < k) : stirling2 n k = 0 := by
+private theorem q5 (n k : ℕ) (h : n < k) : stirling2 n k = 0 := by
   induction n generalizing k with
   | zero => cases k <;> simp_all [stirling2]
   | succ n ih =>
@@ -70,17 +70,17 @@ private theorem zeroAbove (n k : ℕ) (h : n < k) : stirling2 n k = 0 := by
 theorem OMA.semiorder_period_of_prime_powers (m n : ℕ)
     (hn : ∀ p e : ℕ, p.Prime → p ^ e ∣ m → e ≤ n) : a (n + m.totient) ≡ a n [ZMOD m] := by
   apply (ZMod.intCast_eq_intCast_iff _ _ m).mp
-  have same := funext (powerPeriod m n hn)
+  have same := funext (q4 m n hn)
   have sign : (-1 : ZMod m) ^ m.totient = 1 :=
     congrArg (fun u : (ZMod m)ˣ => (u : ZMod m)) (ZMod.pow_totient (-(1 : (ZMod m)ˣ)))
   unfold a
   push_cast
-  simp only [mul_assoc, ← deltaStirling, same, show ∀ k, n + m.totient + k = (n+k)+m.totient by omega,
+  simp only [mul_assoc, ← q3, same, show ∀ k, n + m.totient + k = (n+k)+m.totient by omega,
     pow_add (a := (-1 : ZMod m)) (n := m.totient), sign, mul_one]
   symm
   apply sum_subset (range_mono (by omega))
   intro k _ hk
-  rw [deltaStirling, zeroAbove n k (by simpa using hk)]
+  rw [q3, q5 n k (by simpa using hk)]
   simp
 
 /-- At modulus eight the index bound three is attained, since a(6) − a(2) = 38700. -/

@@ -21,26 +21,24 @@ theorem maps_eq {K : CommRingCat.{0}} [IsReduced K] (f g : Spec K ⟶ Spec RR) :
   apply CommRingCat.hom_ext
   apply DualNumber.ringHom_ext
   · exact RingHom.ext_rat _ _
-  · rw [eps_zero, eps_zero]
+  · simp [eps_zero]
 
-theorem nis_le_proet : OMA.S_mo_75442.nisnevichTopology ≤ Scheme.proetaleTopology := by
-  refine le_trans (Precoverage.toGrothendieck_mono ?_) Scheme.etaleTopology_le_proetaleTopology
-  intro X S hS
-  exact hS.1
+theorem nis_le_proet : OMA.S_mo_75442.nisnevichTopology ≤ Scheme.proetaleTopology :=
+  le_trans (Precoverage.toGrothendieck_mono fun X S hS => hS.1) Scheme.etaleTopology_le_proetaleTopology
 
 end OMA.B75442
 
 open AlgebraicGeometry CategoryTheory Opposite OMA.B75442 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_75442.main) := by
   intro h
-  have hsh : Presieve.IsSheaf OMA.S_mo_75442.nisnevichTopology (yoneda.obj (Spec RR)) :=
-    Presieve.isSheaf_of_le _ nis_le_proet
-      (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable _)
+  have hsh := Presieve.isSheaf_of_le _ nis_le_proet
+    (GrothendieckTopology.Subcanonical.isSheaf_of_isRepresentable (yoneda.obj (Spec RR)))
   have hinj := h (yoneda.obj (Spec RR)) hsh (Spec RR)
   have heq : (𝟙 (Spec RR)) = Spec.map ee := by
     apply hinj
     funext x
     exact maps_eq _ _
   have hid : ee = 𝟙 RR := Spec.map_injective (by rw [← heq, Spec.map_id])
-  have h2 := congrArg (fun φ : RR ⟶ RR => TrivSqZeroExt.snd (φ.hom DualNumber.eps)) hid
+  have h2 := congrArg (fun φ => TrivSqZeroExt.snd (φ.hom DualNumber.eps)) hid
   simp [ee] at h2
+

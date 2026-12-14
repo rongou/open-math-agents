@@ -204,12 +204,6 @@ namespace Function
 
 variable {α : Type*} [Zero α]
 
-theorem support_id : support (id : α → α) = {0}ᶜ := by
-  ext; simp
-
-theorem support_id' {α : Type*} [Zero α] : support (fun x : α ↦ x) = {0}ᶜ :=
-  support_id
-
 end Function
 
 end
@@ -230,20 +224,6 @@ variable [SeminormedAddCommGroup E'] [SeminormedAddCommGroup F'] [SeminormedAddC
   [NormedAddCommGroup E''] [NormedAddCommGroup F''] [NormedAddCommGroup G''] [SeminormedRing R]
   [SeminormedRing R']
 
-
-theorem isLittleO_const_id_cocompact [ProperSpace F'']
-    (c : E'') : (fun _x : F'' => c) =o[cocompact F''] id :=
-  isLittleO_const_left.2 <| Or.inr tendsto_norm_cocompact_atTop
-
--- to replace existing `isLittleO_const_id_atTop`
-theorem isLittleO_const_id_atTop2 [LinearOrder F''] [NoMaxOrder F''] [ClosedIciTopology F'']
-    [ProperSpace F''] (c : E'') : (fun _x : F'' => c) =o[atTop] id :=
- (isLittleO_const_id_cocompact c).mono atTop_le_cocompact
-
--- to replace existing `isLittleO_const_id_atBot`
-theorem isLittleO_const_id_atBot2 [LinearOrder F''] [NoMinOrder F''] [ClosedIicTopology F'']
-    [ProperSpace F''] (c : E'') : (fun _x : F'' => c) =o[atBot] id :=
-  (isLittleO_const_id_cocompact c).mono atBot_le_cocompact
 
 theorem _root_.Filter.Eventually.natCast {f : ℝ → Prop} (hf : ∀ᶠ x in atTop, f x) :
     ∀ᶠ n : ℕ in atTop, f n :=
@@ -353,8 +333,6 @@ noncomputable def deriv (f : CS (n + 1) E) : CS n E where
 
 lemma hasDerivAt (f : CS (n + 1) E) (x : ℝ) : HasDerivAt f (f.deriv x) x :=
   (f.h1.differentiable (by simp)).differentiableAt.hasDerivAt
-
-lemma deriv_apply {f : CS (n + 1) E} {x : ℝ} : f.deriv x = _root_.deriv f x := rfl
 
 lemma deriv_smul {f : CS (n + 1) E} : (R • f).deriv = R • f.deriv := by
   apply ext_fun
@@ -687,16 +665,6 @@ noncomputable def e (u : ℝ) : ℝ →ᵇ ℂ where
 
 @[simp] lemma e_apply (u : ℝ) (v : ℝ) : e u v = 𝐞 (-v * u) := rfl
 
-theorem hasDerivAt_e {u x : ℝ} : HasDerivAt (e u) (-2 * π * u * I * e u x) x := by
-  have l2 : HasDerivAt (fun v => -v * u) (-u) x := by
-    simpa only [neg_mul_comm] using hasDerivAt_mul_const (-u)
-  simpa [Function.comp_def, e, mul_assoc, mul_left_comm, mul_comm] using
-    (hasDerivAt_fourierChar (-x * u)).scomp x l2
-
-lemma fourierIntegral_deriv_aux2 (e : ℝ →ᵇ ℂ) {f : ℝ → ℂ} (hf : Integrable f) :
-    Integrable (⇑e * f) :=
-  hf.bdd_mul e.continuous.aestronglyMeasurable (ae_of_all _ e.norm_coe_le_norm)
-
 @[simp] lemma F_neg {f : ℝ → ℂ} {u : ℝ} : 𝓕 (fun x => -f x) u = - 𝓕 f u := by
   simp [fourier_eq, integral_neg]
 
@@ -894,42 +862,6 @@ lemma admissible_bound.mono
       div_le_iff₀ ((div_pos (by positivity) hC).trans ht)]
     linarith [(div_lt_iff₀ hC).mp ht, mul_comm C t]
 
-lemma Eψ.classicalBound.to_numericalBound
-    (A B C R x₀ x₁ : ℝ) (hA : 0 < A) (hB : 0 < B)
-    (hC : 0 < C) (hR : 0 < R)
-    (hEψ : Eψ.classicalBound A B C R x₀)
-    (hx₁ : x₁ ≥ max x₀ (Real.exp (R * (2 * B / C) ^ 2))) :
-    Eψ.numericalBound x₁ (fun x ↦ admissible_bound A B C R x) :=
-  fun x hx ↦
-    le_trans (hEψ x (le_trans (le_max_left ..) (le_trans hx₁ hx)))
-      (admissible_bound.mono A B C R hA hB hC hR
-        (Set.mem_Ici.mpr (le_trans (le_max_right ..) hx₁))
-        (Set.mem_Ici.mpr (le_trans (le_max_right ..) (le_trans hx₁ hx))) hx)
-
-lemma Eθ.classicalBound.to_numericalBound
-    (A B C R x₀ x₁ : ℝ) (hA : 0 < A) (hB : 0 < B)
-    (hC : 0 < C) (hR : 0 < R)
-    (hEθ : Eθ.classicalBound A B C R x₀)
-    (hx₁ : x₁ ≥ max x₀ (Real.exp (R * (2 * B / C) ^ 2))) :
-    Eθ.numericalBound x₁ (fun x ↦ admissible_bound A B C R x) :=
-  fun x hx ↦
-    le_trans (hEθ x (le_trans (le_max_left ..) (le_trans hx₁ hx)))
-      (admissible_bound.mono A B C R hA hB hC hR
-        (Set.mem_Ici.mpr (le_trans (le_max_right ..) hx₁))
-        (Set.mem_Ici.mpr (le_trans (le_max_right ..) (le_trans hx₁ hx))) hx)
-
-lemma Eπ.classicalBound.to_numericalBound
-    (A B C R x₀ x₁ : ℝ) (hA : 0 < A) (hB : 0 < B)
-    (hC : 0 < C) (hR : 0 < R)
-    (hEπ : Eπ.classicalBound A B C R x₀)
-    (hx₁ : x₁ ≥ max x₀ (Real.exp (R * (2 * B / C) ^ 2))) :
-    Eπ.numericalBound x₁ (fun x ↦ admissible_bound A B C R x) :=
-  fun x hx ↦
-    le_trans (hEπ x (le_trans (le_max_left ..) (le_trans hx₁ hx)))
-      (admissible_bound.mono A B C R hA hB hC hR
-        (Set.mem_Ici.mpr (le_trans (le_max_right ..) hx₁))
-        (Set.mem_Ici.mpr (le_trans (le_max_right ..) (le_trans hx₁ hx))) hx)
-
 end
 
 section
@@ -937,7 +869,7 @@ section
 open MeasureTheory Set Real
 open scoped ContDiff
 
-lemma smooth_urysohn_support_Ioo {a b c d : ℝ} (h1 : a < b) (h3 : c < d) :
+lemma zz0t {a b c d : ℝ} (h1 : a < b) (h3 : c < d) :
     ∃ Ψ : ℝ → ℝ, (ContDiff ℝ ∞ Ψ) ∧ (HasCompactSupport Ψ) ∧
     Set.indicator (Set.Icc b c) 1 ≤ Ψ ∧ Ψ ≤ Set.indicator (Set.Ioo a d) 1 ∧
     (Function.support Ψ = Set.Ioo a d) := by
@@ -971,54 +903,6 @@ lemma smooth_urysohn_support_Ioo {a b c d : ℝ} (h1 : a < b) (h3 : c < d) :
   · ext x
     simp only [Function.mem_support, ne_eq, mem_Ioo, ← hΨ0, not_or, not_le]
 
-
-lemma SmoothExistence :
-    ∃ (ν : ℝ → ℝ), (ContDiff ℝ ∞ ν) ∧ (∀ x, 0 ≤ ν x) ∧
-    ν.support ⊆ Icc (1 / 2) 2 ∧ ∫ x in Ici 0, ν x / x = 1 := by
-  suffices h : ∃ (ν : ℝ → ℝ), (ContDiff ℝ ∞ ν) ∧ (∀ x, 0 ≤ ν x) ∧
-      ν.support ⊆ Set.Icc (1 / 2) 2 ∧ 0 < ∫ x in Set.Ici 0, ν x / x by
-    obtain ⟨ν, hν, hνnonneg, hνsupp, hνpos⟩ := h
-    let c := (∫ x in Ici 0, ν x / x)
-    use fun y ↦ ν y / c
-    refine ⟨hν.div_const c, fun y ↦ div_nonneg (hνnonneg y) (le_of_lt hνpos), ?_, ?_⟩
-    · rw [Function.support_div, Function.support_const (ne_of_lt hνpos).symm, inter_univ]
-      convert hνsupp
-    · simp only [div_right_comm _ c _, integral_div c, div_self <| ne_of_gt hνpos, c]
-  have := smooth_urysohn_support_Ioo (a := 1 / 2) (b := 1) (c := 3 / 2) (d := 2)
-    (by linarith) (by linarith)
-  obtain ⟨ν, hνContDiff, _, hν0, hν1, hνSupport⟩ := this
-  use ν, hνContDiff
-  unfold indicator at hν0 hν1
-  simp only [mem_Icc, Pi.one_apply, Pi.le_def, mem_Ioo] at hν0 hν1
-  simp only [hνSupport, subset_def, mem_Ioo, mem_Icc, and_imp]
-  split_ands
-  · exact fun x ↦ le_trans (by simp [apply_ite]) (hν0 x)
-  · exact fun y hy hy' ↦ ⟨by linarith, by linarith⟩
-  · rw [integral_pos_iff_support_of_nonneg]
-    · simp only [Function.support_div, measurableSet_Ici, Measure.restrict_apply',
-        hνSupport, Function.support_id']
-      have : (Ioo (1 / 2 : ℝ) 2 ∩ {0}ᶜ ∩ Ici 0) = Ioo (1 / 2) 2 := by
-        ext x
-        simp only [one_div, mem_inter_iff, mem_Ioo, mem_compl_iff, mem_singleton_iff, mem_Ici]
-        bound
-      simp only [this, volume_Ioo, ENNReal.ofReal_pos, sub_pos, gt_iff_lt]
-      linarith
-    · simp_rw [Pi.le_def, Pi.zero_apply]
-      intro y
-      by_cases h : y ∈ Function.support ν
-      · apply div_nonneg <| le_trans (by simp [apply_ite]) (hν0 y)
-        rw [hνSupport, mem_Ioo] at h
-        linarith [h.left]
-      · simp only [Function.mem_support, ne_eq, not_not] at h
-        simp [h]
-    · have : (fun x ↦ ν x / x).support ⊆ Icc (1 / 2) 2 := by
-        rw [Function.support_div, hνSupport]
-        exact (inter_subset_left).trans Ioo_subset_Icc_self
-      apply (integrableOn_iff_integrable_of_support_subset this).mp
-      apply ContinuousOn.integrableOn_compact isCompact_Icc
-      apply hνContDiff.continuous.continuousOn.div continuousOn_id ?_
-      simp only [mem_Icc, ne_eq, and_imp, id_eq]
-      intros; linarith
 
 end
 
@@ -1150,9 +1034,6 @@ lemma first_fourier (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ'))
 
 
 
-lemma continuous_multiplicative_ofAdd : Continuous (⇑Multiplicative.ofAdd : ℝ → ℝ) := ⟨fun _ ↦ id⟩
-
-
 lemma second_fourier_integrable_aux1a (hσ : 1 < σ') :
     IntegrableOn (fun (x : ℝ) ↦ cexp (-((x : ℂ) * ((σ' : ℂ) - 1)))) (Ici (-Real.log x)) := by
   norm_cast
@@ -1260,9 +1141,6 @@ lemma second_fourier (hcont : Measurable ψ) (hsupp : Integrable ψ)
 
 lemma one_add_sq_pos (u : ℝ) : 0 < 1 + u ^ 2 := zero_lt_one.trans_le (by simpa using sq_nonneg u)
 
-theorem prelim_decay (ψ : ℝ → ℂ) (u : ℝ) : ‖𝓕 (ψ : ℝ → ℂ) u‖ ≤ ∫ t, ‖ψ t‖ :=
-  VectorFourier.norm_fourierIntegral_le_integral_norm ..
-
 lemma decay_bounds_key (f : W21) (u : ℝ) : ‖𝓕 (f : ℝ → ℂ) u‖ ≤ ‖f‖ * (1 + u ^ 2)⁻¹ := by
   have l1 : 0 < 1 + u ^ 2 := one_add_sq_pos _
   have l2 : 1 + u ^ 2 = ‖(1 : ℂ) + u ^ 2‖ := by
@@ -1277,46 +1155,11 @@ lemma decay_bounds_key (f : W21) (u : ℝ) : ‖𝓕 (f : ℝ → ℂ) u‖ ≤ 
   rw [norm_neg, F_mul, norm_mul, W21.norm]
   gcongr <;> apply VectorFourier.norm_fourierIntegral_le_integral_norm
 
-lemma decay_bounds_aux {f : ℝ → ℂ} (hf : AEStronglyMeasurable f volume)
-    (h : ∀ t, ‖f t‖ ≤ A * (1 + t ^ 2)⁻¹) :
-    ∫ t, ‖f t‖ ≤ π * A := by
-  have l1 : Integrable (fun x ↦ A * (1 + x ^ 2)⁻¹) := integrable_inv_one_add_sq.const_mul A
-  simp_rw [← integral_univ_inv_one_add_sq, mul_comm, ← integral_const_mul]
-  exact integral_mono (l1.mono' hf (Eventually.of_forall h)).norm l1 h
-
-theorem decay_bounds_W21 (f : W21) (hA : ∀ t, ‖f t‖ ≤ A / (1 + t ^ 2))
-    (hA' : ∀ t, ‖deriv (deriv f) t‖ ≤ A / (1 + t ^ 2)) (u) :
-    ‖𝓕 (f : ℝ → ℂ) u‖ ≤ (π + 1 / (4 * π)) * A / (1 + u ^ 2) := by
-  have l0 : 1 * (4 * π)⁻¹ * A = (4 * π ^ 2)⁻¹ * (π * A) := by field_simp
-  have l1 : ∫ (v : ℝ), ‖f v‖ ≤ π * A := by
-    apply decay_bounds_aux f.continuous.aestronglyMeasurable
-    simp_rw [← div_eq_mul_inv] ; exact hA
-  have l2 : ∫ (v : ℝ), ‖deriv (deriv f) v‖ ≤ π * A := by
-    apply decay_bounds_aux f.deriv.deriv.continuous.aestronglyMeasurable
-    simp_rw [← div_eq_mul_inv] ; exact hA'
-  apply decay_bounds_key f u |>.trans
-  change W21.norm _ * _ ≤ _
-  simp_rw [W21.norm, div_eq_mul_inv, add_mul, l0] ; gcongr
-
-lemma decay_bounds (ψ : CS 2 ℂ) (hA : ∀ t, ‖ψ t‖ ≤ A / (1 + t ^ 2))
-    (hA' : ∀ t, ‖deriv^[2] ψ t‖ ≤ A / (1 + t ^ 2)) :
-    ‖𝓕 (ψ : ℝ → ℂ) u‖ ≤ (π + 1 / (4 * π)) * A / (1 + u ^ 2) := by
-  exact decay_bounds_W21 ψ hA hA' u
-
-lemma decay_bounds_cor_aux (ψ : CS 2 ℂ) : ∃ C : ℝ, ∀ u, ‖ψ u‖ ≤ C / (1 + u ^ 2) := by
-  have l1 : HasCompactSupport (fun u : ℝ => ((1 + u ^ 2) : ℝ) * ψ u) := by exact ψ.h2.mul_left
-  have := ψ.h1.continuous
-  obtain ⟨C, hC⟩ := l1.exists_bound_of_continuous (by fun_prop)
-  refine ⟨C, fun u => ?_⟩
-  specialize hC u
-  simp only [norm_mul, Complex.norm_real, norm_of_nonneg (one_add_sq_pos u).le] at hC
-  rwa [le_div_iff₀' (one_add_sq_pos _)]
-
 lemma decay_bounds_cor (ψ : W21) :
     ∃ C : ℝ, ∀ u, ‖𝓕 (ψ : ℝ → ℂ) u‖ ≤ C / (1 + u ^ 2) := by
   simpa only [div_eq_mul_inv] using ⟨_, decay_bounds_key ψ⟩
 
-lemma continuous_FourierIntegral (ψ : W21) : Continuous (𝓕 (ψ : ℝ → ℂ)) :=
+lemma zz0u (ψ : W21) : Continuous (𝓕 (ψ : ℝ → ℂ)) :=
   VectorFourier.fourierIntegral_continuous continuous_fourierChar
     (by simp only [innerₗ_apply_apply, RCLike.inner_apply', conj_trivial, continuous_mul])
     ψ.hf
@@ -1326,7 +1169,7 @@ lemma W21.integrable_fourier (ψ : W21) (hc : c ≠ 0) :
   have l1 (C) : Integrable (fun u ↦ C / (1 + (u / c) ^ 2)) volume := by
     simpa [div_eq_mul_inv] using (integrable_inv_one_add_sq.comp_div hc).const_mul C
   have l2 : AEStronglyMeasurable (fun u ↦ 𝓕 (ψ : ℝ → ℂ) (u / c)) volume := by
-    exact ((continuous_FourierIntegral ψ).comp (continuous_id.div_const c)).aestronglyMeasurable
+    exact ((zz0u ψ).comp (continuous_id.div_const c)).aestronglyMeasurable
   obtain ⟨C, h⟩ := decay_bounds_cor ψ
   apply @Integrable.mono' ℝ ℂ _ volume _ _ (fun u => C / (1 + (u / c) ^ 2)) (l1 C) l2 ?_
   apply Eventually.of_forall (fun x => h _)
@@ -1434,26 +1277,15 @@ omit [Sub α] in
     nnabla (fun n => c * u n) = c • nnabla u := by
   ext n ; simp [nnabla, mul_sub]
 
-lemma nnabla_cast (u : ℝ → E) [Sub E] : nnabla u ∘ ((↑) : ℕ → ℝ) = nnabla (u ∘ (↑)) := by
-  ext n ; simp [nnabla]
-
 end nabla
 
 lemma Finset.sum_shift_front {E : Type*} [Ring E] {u : ℕ → E} {n : ℕ} :
     cumsum u (n + 1) = u 0 + cumsum (shift u) n := by
   simp_rw [add_comm n, cumsum, sum_range_add, sum_range_one, add_comm 1] ; rfl
 
-lemma Finset.sum_shift_front' {E : Type*} [Ring E] {u : ℕ → E} :
-    shift (cumsum u) = (fun _ => u 0) + cumsum (shift u) := by
-  ext n ; apply Finset.sum_shift_front
-
 lemma Finset.sum_shift_back {E : Type*} [Ring E] {u : ℕ → E} {n : ℕ} :
     cumsum u (n + 1) = cumsum u n + u n := by
   simp [cumsum, Finset.range_add_one, add_comm]
-
-lemma Finset.sum_shift_back' {E : Type*} [Ring E] {u : ℕ → E} :
-    shift (cumsum u) = cumsum u + u := by
-  ext n ; apply Finset.sum_shift_back
 
 lemma summation_by_parts {E : Type*} [Ring E] {a A b : ℕ → E} (ha : a = nabla A) {n : ℕ} :
     cumsum (a * b) (n + 1) = A (n + 1) * b n - A 0 * b 0 -
@@ -1581,20 +1413,14 @@ lemma tendsto_mul_add_atTop {a : ℝ} (ha : 0 < a) (b : ℝ) :
     Tendsto (fun x => a * x + b) atTop atTop :=
   tendsto_atTop_add_const_right _ b (tendsto_id.const_mul_atTop ha)
 
-lemma isLittleO_const_of_tendsto_atTop {α : Type*} [Preorder α] (a : ℝ) {f : α → ℝ}
+lemma zz0c {α : Type*} [Preorder α] (a : ℝ) {f : α → ℝ}
     (hf : Tendsto f atTop atTop) : (fun _ => a) =o[atTop] f := by
   simp [tendsto_norm_atTop_atTop.comp hf]
-
-lemma isBigO_pow_pow_of_le {m n : ℕ} (h : m ≤ n) :
-    (fun x : ℝ => x ^ m) =O[atTop] (fun x : ℝ => x ^ n) := by
-  apply IsBigO.of_bound 1
-  filter_upwards [eventually_ge_atTop 1] with x l1
-  simpa [abs_eq_self.mpr (zero_le_one.trans l1)] using pow_le_pow_right₀ l1 h
 
 lemma isLittleO_mul_add_sq (a b : ℝ) : (fun x => a * x + b) =o[atTop] (fun x => x ^ 2) := by
   apply IsLittleO.add
   · apply IsLittleO.const_mul_left ; simpa using isLittleO_pow_pow_atTop_of_lt (𝕜 := ℝ) one_lt_two
-  · apply isLittleO_const_of_tendsto_atTop _ <| tendsto_pow_atTop (by linarith)
+  · apply zz0c _ <| tendsto_pow_atTop (by linarith)
 
 lemma log_mul_add_isBigO_log {a : ℝ} (ha : 0 < a) (b : ℝ) :
     (fun x => Real.log (a * x + b)) =O[atTop] Real.log := by
@@ -1644,7 +1470,7 @@ lemma Asymptotics.IsBigO.sq {α : Type*} [Preorder α] {f g : α → ℝ} (h : f
 lemma log_sq_isbigo_mul {a b : ℝ} (hb : 0 < b) :
     (fun x ↦ Real.log x ^ 2) =O[atTop] (fun x ↦ a + Real.log (x / b) ^ 2) := by
   apply (log_isbigo_log_div hb).sq.trans ; simp_rw [add_comm a]
-  refine IsBigO.add_isLittleO_right <| isLittleO_const_of_tendsto_atTop _ ?_
+  refine IsBigO.add_isLittleO_right <| zz0c _ ?_
   exact (tendsto_pow_atTop two_ne_zero).comp <|
     tendsto_log_atTop.comp <| tendsto_id.atTop_div_const hb
 
@@ -1682,7 +1508,7 @@ lemma nnabla_mul_log_sq (a : ℝ) {b : ℝ} (hb : 0 < b) :
       a + Real.log ((n + 1) / b) ^ 2 +
         (n * (Real.log ((n + 1) / b) ^ 2 - Real.log (n / b) ^ 2)) := by
     ext n ; simp [nabla] ; ring
-  have l2 := (isLittleO_const_of_tendsto_atTop a
+  have l2 := (zz0c a
     ((tendsto_pow_atTop two_ne_zero).comp tendsto_log_atTop)).isBigO
   have l3 := (log_add_div_isBigO_log 1 hb).sq
   have l4 : (fun x => Real.log ((x + 1) / b) + Real.log (x / b)) =O[atTop] Real.log := by
@@ -1710,13 +1536,6 @@ lemma nnabla_bound_aux2 (a : ℝ) {b : ℝ} (hb : 0 < b) :
 lemma Real.log_eventually_gt_atTop (a : ℝ) :
     ∀ᶠ x in atTop, a < Real.log x :=
   Real.tendsto_log_atTop.eventually (eventually_gt_atTop a)
-
-/-- Should this be a gcongr lemma? -/
-theorem norm_lt_norm_of_nonneg (x y : ℝ) (hx : 0 ≤ x) (hxy : x ≤ y) :
-    ‖x‖ ≤ ‖y‖ := by
-  simp_rw [Real.norm_eq_abs]
-  apply abs_le_abs hxy
-  linarith
 
 lemma nnabla_bound_aux {x : ℝ} (hx : 0 < x) :
     nnabla (fun n ↦ 1 / (n * ((2 * π) ^ 2 + Real.log (n / x) ^ 2))) =O[atTop]
@@ -1786,7 +1605,7 @@ lemma cheby.bigO (h : cheby f) : cumsum (‖f ·‖) =O[atTop] ((↑) : ℕ → 
   rw [Real.norm_eq_abs, abs_eq_self.mpr (l1 n)]
   simpa using hC n
 
-lemma limiting_fourier_lim1_aux (hcheby : cheby f) (hx : 0 < x) (C : ℝ) (hC : 0 ≤ C) :
+lemma zz0w (hcheby : cheby f) (hx : 0 < x) (C : ℝ) (hC : 0 ≤ C) :
     Summable fun n ↦ ‖f n‖ / ↑n * (C / (1 + (1 / (2 * π) * Real.log (↑n / x)) ^ 2)) := by
 
   let a (n : ℕ) := (C / (1 + (Real.log (↑n / x) / (2 * π)) ^ 2) / ↑n)
@@ -1849,7 +1668,7 @@ theorem limiting_fourier_lim1 (hcheby : cheby f) (ψ : W21) (hx : 0 < x) :
   obtain ⟨C, hC⟩ := decay_bounds_cor ψ
   have : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC 0)
   refine tendsto_tsum_of_dominated_convergence
-    (limiting_fourier_lim1_aux hcheby hx C this) (fun n => ?_) ?_
+    (zz0w hcheby hx C this) (fun n => ?_) ?_
   · apply Tendsto.mul_const
     by_cases h : n = 0 <;> simp only [term, h, ↓reduceIte, CharP.cast_eq_zero, div_zero,
       tendsto_const_nhds_iff]
@@ -1891,7 +1710,7 @@ theorem limiting_fourier_lim2 (A : ℝ) (ψ : W21) (hx : 1 ≤ x) :
       (limiting_fourier_lim2_aux x C) ?_
     · apply Eventually.of_forall ; intro σ'
       apply Continuous.aestronglyMeasurable
-      have := continuous_FourierIntegral ψ
+      have := zz0u ψ
       continuity
     · apply eventually_of_mem (U := Ioo 1 2)
       · apply Ioo_mem_nhdsGT_of_mem ; simp
@@ -2035,7 +1854,7 @@ lemma smooth_urysohn (a b c d : ℝ) (h1 : a < b) (h3 : c < d) : ∃ Ψ : ℝ �
     (ContDiff ℝ ∞ Ψ) ∧ (HasCompactSupport Ψ) ∧
       Set.indicator (Set.Icc b c) 1 ≤ Ψ ∧ Ψ ≤ Set.indicator (Set.Ioo a d) 1 := by
 
-  obtain ⟨ψ, l1, l2, l3, l4, -⟩ := smooth_urysohn_support_Ioo h1 h3
+  obtain ⟨ψ, l1, l2, l3, l4, -⟩ := zz0t h1 h3
   refine ⟨ψ, l1, l2, l3, l4⟩
 
 
@@ -2043,19 +1862,6 @@ lemma smooth_urysohn (a b c d : ℝ) (h1 : a < b) (h3 : c < d) : ∃ Ψ : ℝ �
 noncomputable def exists_trunc : trunc := by
   choose ψ h1 h2 h3 h4 using smooth_urysohn (-2) (-1) (1) (2) (by linarith) (by linarith)
   exact ⟨⟨ψ, h1.of_le (by norm_cast), h2⟩, h3, h4⟩
-
-lemma one_div_sub_one (n : ℕ) : 1 / (↑(n - 1) : ℝ) ≤ 2 / n := by
-  match n with
-  | 0 => simp
-  | 1 => simp
-  | n + 2 => { norm_cast ; rw [div_le_div_iff₀] <;> simp [mul_add] <;> linarith }
-
-lemma quadratic_pos (a b c x : ℝ) (ha : 0 < a) (hΔ : discrim a b c < 0) :
-    0 < a * x ^ 2 + b * x + c := by
-  have l1 : a * x ^ 2 + b * x + c = a * (x + b / (2 * a)) ^ 2 - discrim a b c / (4 * a) := by
-    simp only [discrim]; field_simp; ring
-  have l2 : 0 < - discrim a b c := by linarith
-  rw [l1, sub_eq_add_neg, ← neg_div] ; positivity
 
 noncomputable def pp (a x : ℝ) : ℝ := a ^ 2 * (x + 1) ^ 2 + (1 - a) * (1 + a)
 
@@ -2067,39 +1873,11 @@ lemma pp_pos {a : ℝ} (ha : a ∈ Ioo (-1) 1) (x : ℝ) : 0 < pp a x := by
   have : 0 < 1 + a := by linarith [ha.1]
   positivity
 
-lemma pp_deriv (a x : ℝ) : HasDerivAt (pp a) (pp' a x) x := by
-  unfold pp pp'
-  simpa using hasDerivAt_id x |>.add_const 1 |>.pow 2 |>.const_mul _
-
-lemma pp_deriv_eq (a : ℝ) : deriv (pp a) = pp' a := by
-  ext x ; exact pp_deriv a x |>.deriv
-
-lemma pp'_deriv (a x : ℝ) : HasDerivAt (pp' a) (a ^ 2 * 2) x := by
-  change HasDerivAt (fun y : ℝ => a ^ 2 * (2 * (y + 1))) (a ^ 2 * 2) x
-  simpa using hasDerivAt_id x |>.add_const 1 |>.const_mul 2 |>.const_mul (a ^ 2)
-
-lemma pp'_deriv_eq (a : ℝ) : deriv (pp' a) = fun _ => a ^ 2 * 2 := by
-  ext x ; exact pp'_deriv a x |>.deriv
-
 noncomputable def hh (a t : ℝ) : ℝ := (t * (1 + (a * log t) ^ 2))⁻¹
 
 noncomputable def hh' (a t : ℝ) : ℝ := - pp a (log t) * hh a t ^ 2
 
 lemma hh_nonneg (a : ℝ) {t : ℝ} (ht : 0 ≤ t) : 0 ≤ hh a t := by dsimp only [hh] ; positivity
-
-lemma hh_le (a t : ℝ) (ht : 0 ≤ t) : |hh a t| ≤ t⁻¹ := by
-  by_cases h0 : t = 0
-  · simp [hh, h0]
-  replace ht : 0 < t := lt_of_le_of_ne ht (by tauto)
-  unfold hh
-  rw [abs_inv, inv_le_inv₀ (by positivity) ht, abs_mul, abs_eq_self.mpr ht.le]
-  calc
-    t = t * 1 := by ring
-    _ ≤ t * |1 + (a * log t) ^ 2| := by
-      apply mul_le_mul le_rfl ?_ zero_le_one ht.le
-      rw [abs_eq_self.mpr (by positivity)]
-      simp only [le_add_iff_nonneg_right]
-      positivity
 
 lemma hh_deriv (a : ℝ) {t : ℝ} (ht : t ≠ 0) : HasDerivAt (hh a) (hh' a t) t := by
   have e1 : t * (1 + (a * log t) ^ 2) ≠ 0 := mul_ne_zero ht (_root_.ne_of_lt (by positivity)).symm
@@ -2157,12 +1935,6 @@ lemma gg_of_hh {x : ℝ} (hx : x ≠ 0) (i : ℝ) : gg x i = x⁻¹ * hh (1 / (2
   simp only [gg, hh]
   field_simp
 
-lemma gg_l1 {x : ℝ} (hx : 0 < x) (n : ℕ) : |gg x n| ≤ 1 / n := by
-  simp only [gg_of_hh hx.ne.symm, one_div, mul_inv_rev, abs_mul]
-  apply mul_le_mul le_rfl (hh_le _ _ (by positivity)) (by positivity) (by positivity) |>.trans
-    (le_of_eq ?_)
-  simp [abs_inv, abs_eq_self.mpr hx.le] ; field_simp
-
 lemma gg_le_one (i : ℕ) : gg x i ≤ 1 := by
   by_cases hi : i = 0 <;> simp only [gg, hi, CharP.cast_eq_zero, div_zero, one_div, mul_inv_rev,
     zero_div, Real.log_zero, mul_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
@@ -2179,9 +1951,6 @@ lemma one_div_two_pi_mem_Ioo : 1 / (2 * π) ∈ Ioo (-1) 1 := by
   · rw [div_lt_iff₀ (by positivity : 0 < 2 * π)]
     have hπ : (2 : ℝ) ≤ π := two_le_pi
     nlinarith
-
-lemma sum_telescopic (a : ℕ → ℝ) (n : ℕ) : ∑ i ∈ Finset.range n, (a (i + 1) - a i) = a n - a 0 := by
-  apply Finset.sum_range_sub
 
 lemma cancel_aux {C : ℝ} {f g : ℕ → ℝ} (hf : 0 ≤ f) (hg : 0 ≤ g)
     (hf' : ∀ n, cumsum f n ≤ C * n) (hg' : Antitone g) (n : ℕ) :
@@ -2229,17 +1998,6 @@ lemma cancel_aux' {C : ℝ} {f g : ℕ → ℝ} (hf : 0 ≤ f) (hg : 0 ≤ g)
   have := cancel_aux hf hg hf' hg' n
   simp only [nsmul_eq_mul, ← Finset.mul_sum, sum_range_succ] at this
   convert this using 1 ; unfold cumsum ; ring
-
-lemma cancel_main {C : ℝ} {f g : ℕ → ℝ} (hf : 0 ≤ f) (hg : 0 ≤ g)
-    (hf' : ∀ n, cumsum f n ≤ C * n) (hg' : Antitone g) (n : ℕ) (hn : 2 ≤ n) :
-    cumsum (f * g) n ≤ C * cumsum g n := by
-  convert cancel_aux' hf hg hf' hg' n using 1
-  · simp [cumsum]
-  · match n with
-    | n + 2 =>
-        simp only [cumsum_succ, Nat.cast_add, Nat.cast_ofNat, Nat.add_one_sub_one,
-          add_tsub_cancel_right]
-        ring
 
 lemma cancel_main' {C : ℝ} {f g : ℕ → ℝ} (hf : 0 ≤ f) (hf0 : f 0 = 0) (hg : 0 ≤ g)
     (hf' : ∀ n, cumsum f n ≤ C * n) (hg' : Antitone g) (n : ℕ) :
@@ -2524,7 +2282,7 @@ lemma summable_fourier_aux (ψ : W21) (i : ℕ) :
 lemma summable_fourier (x : ℝ) (hx : 0 < x) (ψ : W21) (hcheby : cheby f) :
     Summable fun i ↦ ‖f i / ↑i * 𝓕 (ψ : ℝ → ℂ) (1 / (2 * π) * Real.log (↑i / x))‖ := by
   have l5 : Summable fun i ↦ ‖f i‖ / ↑i * ((1 + (1 / (2 * ↑π) * ↑(Real.log (↑i / x))) ^ 2)⁻¹) := by
-    simpa using limiting_fourier_lim1_aux hcheby hx 1 (zero_le_one' ℝ)
+    simpa using zz0w hcheby hx 1 (zero_le_one' ℝ)
   have l6 := summable_fourier_aux x f ψ
   exact Summable.of_nonneg_of_le (fun _ => norm_nonneg _) l6
     (by simpa using l5.const_smul (W21.norm ψ))
@@ -2534,7 +2292,7 @@ lemma bound_I1 (x : ℝ) (hx : 0 < x) (ψ : W21) (hcheby : cheby f) :
     W21.norm ψ • ∑' i, ‖f i‖ / i * (1 + (1 / (2 * π) * log (i / x)) ^ 2)⁻¹ := by
 
   have l5 : Summable fun i ↦ ‖f i‖ / ↑i * ((1 + (1 / (2 * ↑π) * ↑(Real.log (↑i / x))) ^ 2)⁻¹) := by
-    simpa using limiting_fourier_lim1_aux hcheby hx 1 (zero_le_one' ℝ)
+    simpa using zz0w hcheby hx 1 (zero_le_one' ℝ)
   have l6 := summable_fourier_aux x f ψ
   have l1 : Summable fun i ↦ ‖f i / ↑i * 𝓕 (ψ : ℝ → ℂ) (1 / (2 * π) * Real.log (↑i / x))‖ := by
     exact summable_fourier x hx ψ hcheby
@@ -2569,7 +2327,7 @@ lemma bound_I2 (x : ℝ) (ψ : W21) :
     exact (l3.const_mul _).integrableOn
   have l1 : IntegrableOn (fun i ↦ ‖𝓕 (ψ : ℝ → ℂ) (i / (2 * π))‖) (Ici (-Real.log x)) := by
     refine ((l3.const_mul (W21.norm ψ)).mono' ?_ ?_).integrableOn
-    · exact (((continuous_FourierIntegral ψ).comp (continuous_id.div_const (2 * π))).norm).aestronglyMeasurable
+    · exact (((zz0u ψ).comp (continuous_id.div_const (2 * π))).norm).aestronglyMeasurable
     · simp only [norm_norm, key] ; simp
   have l5 : 0 ≤ᵐ[volume] fun a ↦ (1 + (a / (2 * π)) ^ 2)⁻¹ := by
     apply Eventually.of_forall ; intro x ; positivity
@@ -2861,10 +2619,7 @@ lemma wiener_ikehara_smooth' (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm 
 
 local instance {E : Type*} : Coe (E → ℝ) (E → ℂ) := ⟨fun f n => f n⟩
 
-theorem set_integral_ofReal {f : ℝ → ℝ} {s : Set ℝ} : ∫ x in s, (f x : ℂ) = ∫ x in s, f x :=
-  integral_ofReal
-
-lemma wiener_ikehara_smooth_real {f : ℕ → ℝ} {Ψ : ℝ → ℝ}
+lemma zz0s {f : ℕ → ℝ} {Ψ : ℝ → ℝ}
     (hf : ∀ (σ' : ℝ), 1 < σ' → Summable (nterm f σ'))
     (hcheby : cheby f) (hG : ContinuousOn G {s | 1 ≤ s.re})
     (hG' : Set.EqOn G (fun s ↦ LSeries f s - A / (s - 1)) {s | 1 < s.re})
@@ -2891,7 +2646,7 @@ lemma interval_approx_inf (ha : 0 < a) (hab : a < b) :
   filter_upwards [self_mem_nhdsWithin, l1] with ε (hε : 0 < ε) (hε' : ε < (b - a) / 3)
   have l2 : a < a + ε / 2 := by simp [hε]
   have l3 : b - ε / 2 < b := by simp [hε]
-  obtain ⟨ψ, h1, h2, h3, h4, h5⟩ := smooth_urysohn_support_Ioo l2 l3
+  obtain ⟨ψ, h1, h2, h3, h4, h5⟩ := zz0t l2 l3
   refine ⟨ψ, h1, h2, ?_, ?_, ?_⟩
   · simp [h5, hab.ne, Icc_subset_Ioi_iff hab.le, ha]
   · exact h4.trans <| indicator_le_indicator_of_subset Ioo_subset_Ico_self (by simp)
@@ -2923,7 +2678,7 @@ lemma interval_approx_sup (ha : 0 < a) (hab : a < b) :
   filter_upwards [self_mem_nhdsWithin, l1] with ε (hε : 0 < ε) (hε' : ε < a / 2)
   have l2 : a - ε / 2 < a := by linarith
   have l3 : b < b + ε / 2 := by linarith
-  obtain ⟨ψ, h1, h2, h3, h4, h5⟩ := smooth_urysohn_support_Ioo l2 l3
+  obtain ⟨ψ, h1, h2, h3, h4, h5⟩ := zz0t l2 l3
   refine ⟨ψ, h1, h2, ?_, ?_, ?_⟩
   · have l4 : a - ε / 2 < b + ε / 2 := by linarith
     have l5 : ε / 2 < a := by linarith
@@ -3038,7 +2793,7 @@ theorem residue_nonneg {f : ℕ → ℝ} (hpos : 0 ≤ f)
     filter_upwards [eventually_ge_atTop 0] with x hx
     exact div_nonneg (tsum_nonneg (fun i => mul_nonneg (hpos _) (hg _))) hx
   obtain ⟨ε, ψ, h1, h2, h3, h4, -⟩ := (interval_approx_sup zero_lt_one one_lt_two).exists
-  have key := @wiener_ikehara_smooth_real A G f ψ hf hcheby hG hG' h1 h2 h3
+  have key := @zz0s A G f ψ hf hcheby hG hG' h1 h2 h3
   have l2 : 0 ≤ ψ := by apply le_trans _ h4 ; apply indicator_nonneg ; simp
   have l1 : ∀ᶠ x in atTop, 0 ≤ S ψ x := hSnonneg l2
   have l3 : 0 ≤ A * ∫ (y : ℝ) in Ioi 0, ψ y := ge_of_tendsto key l1
@@ -3092,7 +2847,7 @@ lemma WienerIkeharaInterval {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : ∀ (σ' : 
   have sup_le : limsup (S Iab) atTop ≤ A * (b - a) := by
     have l_sup : ∀ᶠ ε in 𝓝[>] 0, limsup (S Iab) atTop ≤ A * (b - a + ε) := by
       filter_upwards [interval_approx_sup ha hb] with ε ⟨ψ, h1, h2, h3, h4, h6⟩
-      have l1 : Tendsto (S ψ) atTop _ := wiener_ikehara_smooth_real hf hcheby hG hG' h1 h2 h3
+      have l1 : Tendsto (S ψ) atTop _ := zz0s hf hcheby hG hG' h1 h2 h3
       have l6 : S Iab ≤ᶠ[atTop] S ψ := by
         filter_upwards [eventually_gt_atTop 0] with x hx using WI_sum_le hpos h4 hx hIab h2
       have l5 : IsBoundedUnder (· ≤ ·) atTop (S ψ) := l1.isBoundedUnder_le
@@ -3109,7 +2864,7 @@ lemma WienerIkeharaInterval {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : ∀ (σ' : 
   have le_inf : A * (b - a) ≤ liminf (S Iab) atTop := by
     have l_inf : ∀ᶠ ε in 𝓝[>] 0, A * (b - a - ε) ≤ liminf (S Iab) atTop := by
       filter_upwards [interval_approx_inf ha hb] with ε ⟨ψ, h1, h2, h3, h5, h6⟩
-      have l1 : Tendsto (S ψ) atTop _ := wiener_ikehara_smooth_real hf hcheby hG hG' h1 h2 h3
+      have l1 : Tendsto (S ψ) atTop _ := zz0s hf hcheby hG hG' h1 h2 h3
       have l2 : S ψ ≤ᶠ[atTop] S Iab := by
         filter_upwards [eventually_gt_atTop 0] with x hx using WI_sum_le hpos h5 hx h2 hIab
       have l4 : IsBoundedUnder (· ≥ ·) atTop (S ψ) := l1.isBoundedUnder_ge
@@ -3128,17 +2883,11 @@ lemma WienerIkeharaInterval {f : ℕ → ℝ} (hpos : 0 ≤ f) (hf : ∀ (σ' : 
 
 
 
-lemma le_floor_mul_iff (hb : 0 ≤ b) (hx : 0 < x) : n ≤ ⌊b * x⌋₊ ↔ n / x ≤ b := by
-  rw [div_le_iff₀ hx, Nat.le_floor_iff] ; positivity
-
 lemma lt_ceil_mul_iff (hx : 0 < x) : n < ⌈b * x⌉₊ ↔ n / x < b := by
   rw [div_lt_iff₀ hx, Nat.lt_ceil]
 
 lemma ceil_mul_le_iff (hx : 0 < x) : ⌈a * x⌉₊ ≤ n ↔ a ≤ n / x := by
   rw [le_div_iff₀ hx, Nat.ceil_le]
-
-lemma mem_Icc_iff_div (hb : 0 ≤ b) (hx : 0 < x) : n ∈ Finset.Icc ⌈a * x⌉₊ ⌊b * x⌋₊ ↔ n / x ∈ Icc a b := by
-  rw [Finset.mem_Icc, mem_Icc, ceil_mul_le_iff hx, le_floor_mul_iff hb hx]
 
 lemma mem_Ico_iff_div (hx : 0 < x) : n ∈ Finset.Ico ⌈a * x⌉₊ ⌈b * x⌉₊ ↔ n / x ∈ Ico a b := by
   rw [Finset.mem_Ico, mem_Ico, ceil_mul_le_iff hx, lt_ceil_mul_iff hx]
@@ -3281,57 +3030,6 @@ open Finset
 open BigOperators Filter Real Asymptotics MeasureTheory intervalIntegral
 open scoped ArithmeticFunction.Moebius ArithmeticFunction.Omega Chebyshev
 
-lemma Set.Ico_subset_Ico_of_Icc_subset_Icc {a b c d : ℝ} (h : Set.Icc a b ⊆ Set.Icc c d) :
-    Set.Ico a b ⊆ Set.Ico c d := by
-  intro z hz
-  have hz' := Set.Ico_subset_Icc_self.trans h hz
-  have hcd : c ≤ d := by
-    contrapose! hz'
-    rw [Icc_eq_empty_of_lt hz']
-    exact notMem_empty _
-  simp only [mem_Ico, mem_Icc] at *
-  refine ⟨hz'.1, hz'.2.eq_or_lt.resolve_left ?_⟩
-  rintro rfl
-  apply hz.2.not_ge
-  have := h <| right_mem_Icc.mpr (hz.1.trans hz.2.le)
-  simp only [mem_Icc] at this
-  exact this.2
-
-lemma th43_b (x : ℝ) (hx : 2 ≤ x) :
-    Nat.primeCounting ⌊x⌋₊ =
-      θ x / log x + ∫ t in Set.Icc 2 x, θ t / (t * (Real.log t) ^ 2) := by
-  rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hx]
-  exact Chebyshev.primeCounting_eq_theta_div_log_add_integral hx
-
-lemma finsum_range_eq_sum_range {R : Type*} [AddCommMonoid R] {f : ArithmeticFunction R} (x : ℝ) :
-    ∑ᶠ (n : ℕ) (_: n < x), f n = ∑ n ∈ range ⌈x⌉₊, f n := by
-  apply finsum_cond_eq_sum_of_cond_iff f
-  intros
-  simp only [mem_range]
-  exact Iff.symm Nat.lt_ceil
-
-lemma finsum_range_eq_sum_range' {R : Type*} [AddCommMonoid R] {f : ArithmeticFunction R}
-    (x : ℝ) : ∑ᶠ (n : ℕ) (_ : n ≤ x), f n = ∑ n ∈ Iic ⌊x⌋₊, f n := by
-  apply finsum_cond_eq_sum_of_cond_iff f
-  intro n h
-  simp only [mem_Iic]
-  exact Iff.symm <| Nat.le_floor_iff'
-    fun (hc : n = 0) ↦ (h : f n ≠ 0) <| (congrArg f hc).trans ArithmeticFunction.map_zero
-
-
-lemma log2_pos : 0 < log 2 := by
-  rw [Real.log_pos_iff zero_le_two]
-  exact one_lt_two
-
-
-/-- If u ~ v and w-u = o(v) then w ~ v. -/
-theorem Asymptotics.IsEquivalent.add_isLittleO' {α : Type*} {β : Type*} [NormedAddCommGroup β]
-    {u : α → β} {v : α → β} {w : α → β} {l : Filter α}
-    (huv : Asymptotics.IsEquivalent l u v) (hwu : (w - u) =o[l] v) :
-    Asymptotics.IsEquivalent l w v := by
-  rw [← add_sub_cancel u w]
-  exact add_isLittleO huv hwu
-
 /-- If u ~ v and u-w = o(v) then w ~ v. -/
 theorem Asymptotics.IsEquivalent.add_isLittleO'' {α : Type*} {β : Type*} [NormedAddCommGroup β]
     {u : α → β} {v : α → β} {w : α → β} {l : Filter α}
@@ -3398,32 +3096,6 @@ lemma isLittleO_sqrt_mul_log : (fun x : ℝ ↦ x.sqrt * x.log) =o[atTop] _root_
       · rfl
       · rw [← sqrt_eq_rpow, div_sqrt, sqrt_eq_rpow]
   exact this
-
-/-- `(⌊x⌋₊ + 1) / x → 1` as `x → ∞`. -/
-lemma tendsto_floor_add_one_div_self : Tendsto (fun x : ℝ ↦ (⌊x⌋₊ + 1 : ℝ) / x) atTop (nhds 1) := by
-  have h := Asymptotics.isEquivalent_nat_floor (R := ℝ)
-  have h' : IsEquivalent atTop (fun x : ℝ ↦ (⌊x⌋₊ : ℝ) + 1) _root_.id :=
-    h.add_isLittleO (isLittleO_const_id_atTop 1)
-  have hne : ∀ᶠ x : ℝ in atTop, _root_.id x ≠ 0 := by
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    exact ne_of_gt hx
-  convert (isEquivalent_iff_tendsto_one hne).mp h' using 1
-  ext x
-  rfl
-
-/-- `x =Θ x / c` for nonzero constant `c`. -/
-lemma isTheta_self_div_const {c : ℝ} (hc : c ≠ 0) : (fun x : ℝ ↦ x) =Θ[atTop] fun x ↦ x / c := by
-  have : (fun x : ℝ ↦ x / c) = fun x ↦ c⁻¹ * x := by ext x; ring
-  exact this ▸ (isTheta_const_mul_left (inv_ne_zero hc)).mpr (isTheta_refl ..) |>.symm
-
-/-- Filtered sum over `Iic n` equals filtered sum over `Icc 1 n` for primes. -/
-lemma filter_prime_Iic_eq_Icc (n : ℕ) : filter Prime (Iic n) = filter Prime (Icc 1 n) := by
-  ext p; simp only [mem_filter, mem_Iic, mem_Icc, and_congr_left_iff]
-  exact fun hp ↦ ⟨fun h ↦ ⟨hp.one_lt.le, h⟩, fun ⟨_, h⟩ ↦ h⟩
-
-/-- `Icc 0 n = insert 0 (Icc 1 n)` -/
-lemma Icc_zero_eq_insert (n : ℕ) : Icc 0 n = insert 0 (Icc 1 n) := by
-  ext m; simp [mem_Icc]; omega
 
 theorem chebyshev_asymptotic : θ ~[atTop] id := by
   refine WeakPNT''.add_isLittleO'' (IsBigO.trans_isLittleO (g := fun x ↦ 2 * x.sqrt * x.log) ?_ ?_)
@@ -3494,15 +3166,9 @@ namespace Erdos59C4
 /-- The normalization in the sharp counting and extremal estimates. -/
 noncomputable def scale (n : ℕ) : ℝ := (n : ℝ) * Real.sqrt n
 
-theorem scale_nonneg (n : ℕ) : 0 ≤ scale n := by
+theorem zz0f (n : ℕ) : 0 ≤ scale n := by
   unfold scale
   positivity
-
-theorem scale_eq_rpow (n : ℕ) : scale n = (n : ℝ) ^ (3 / 2 : ℝ) := by
-  unfold scale
-  rw [Real.sqrt_eq_rpow, show (3 / 2 : ℝ) = 1 + 1 / 2 by norm_num,
-    Real.rpow_add_of_nonneg (by positivity : 0 ≤ (n : ℝ)) (by norm_num), Real.rpow_one]
-  norm_num
 
 /-- Combine a sharp counting bound and the matching extremal lower bound. -/
 theorem target_of_bounds
@@ -3526,7 +3192,7 @@ theorem target_of_bounds
 variable {V W : Type*}
 
 /-- A four-cycle supplies two distinct common neighbors of its opposite vertices. -/
-theorem c4_free_of_unique_common_neighbor (G : SimpleGraph V)
+theorem zz0a (G : SimpleGraph V)
     (h : ∀ ⦃a b x y : V⦄, a ≠ b → G.Adj a x → G.Adj b x →
       G.Adj a y → G.Adj b y → x = y) :
     (cycleGraph 4).Free G := by
@@ -3540,7 +3206,7 @@ theorem c4_free_of_unique_common_neighbor (G : SimpleGraph V)
     (f.toHom.map_adj (by decide : (cycleGraph 4).Adj 2 3)))
 
 /-- Two distinct common neighbors of distinct vertices give a copy of the four-cycle. -/
-theorem unique_common_neighbor_of_c4_free {G : SimpleGraph V} (h : (cycleGraph 4).Free G)
+theorem zz02 {G : SimpleGraph V} (h : (cycleGraph 4).Free G)
     {a b x y : V} (hab : a ≠ b) (hax : G.Adj a x) (hbx : G.Adj b x)
     (hay : G.Adj a y) (hby : G.Adj b y) : x = y := by
   by_contra hxy
@@ -3613,7 +3279,7 @@ theorem affine_degree_lower (F : Type*) [Field F] [Fintype F] (v : F × F) :
 /-- Adding isolated vertices preserves the common-neighbor condition. -/
 theorem c4_free_map {G : SimpleGraph V} (h : (cycleGraph 4).Free G) (e : V ↪ W) :
     (cycleGraph 4).Free (G.map e) := by
-  apply c4_free_of_unique_common_neighbor
+  apply zz0a
   intro a b x y hab hax hbx hay hby
   obtain ⟨a', x', hax', rfl, rfl⟩ := (SimpleGraph.map_adj e G a x).mp hax
   obtain ⟨b', x'', hbx', rfl, hxx⟩ := (SimpleGraph.map_adj e G b (e x')).mp hbx
@@ -3623,7 +3289,7 @@ theorem c4_free_map {G : SimpleGraph V} (h : (cycleGraph 4).Free G) (e : V ↪ W
   have haa' := e.injective haa
   subst a''
   rw [SimpleGraph.map_adj_apply] at hby
-  exact congrArg e (unique_common_neighbor_of_c4_free h (fun he ↦ hab (congrArg e he))
+  exact congrArg e (zz02 h (fun he ↦ hab (congrArg e he))
     hax' hbx' hay' hby)
 
 open scoped Classical in
@@ -3635,7 +3301,7 @@ theorem extremal_lower_of_field (F : Type*) [Field F] [Fintype F] {n : ℕ}
     rw [Fintype.card_prod, pow_two]
   let e : (F × F) ↪ Fin n := (Function.Embedding.nonempty_of_card_le (by simpa [hcard] using hn)).some
   have hfree : (cycleGraph 4).Free (G.map e) :=
-    c4_free_map (c4_free_of_unique_common_neighbor G (fun _ _ _ _ ↦
+    c4_free_map (zz0a G (fun _ _ _ _ ↦
       affine_unique_common_neighbor)) e
   have he := card_edgeFinset_le_extremalNumber hfree
   rw [card_edgeFinset_map e G, Fintype.card_fin] at he
@@ -3725,7 +3391,7 @@ theorem extremal_of_primes_near_sqrt
   have hcompare : (1 - 2 * δ) * scale n ≤ 2 * (extremalNumber n (cycleGraph 4) : ℝ) :=
     calc
       _ ≤ ((1 - α) ^ 2 * (1 - 2 * α)) * scale n :=
-        mul_le_mul_of_nonneg_right hp (scale_nonneg n)
+        mul_le_mul_of_nonneg_right hp (zz0f n)
       _ = ((1 - α) * Real.sqrt n) ^ 2 * ((1 - 2 * α) * Real.sqrt n) := by
         unfold scale
         rw [mul_pow, hsq]
@@ -4235,7 +3901,7 @@ theorem logRatio_diagonal_decreases :
     rwa [h.deriv]
 
 /-- A rational certificate for an exponential bound. -/
-theorem inv_two_rpow_le {a c : ℝ} {u v : ℕ} (hv : 0 < v)
+theorem zz09 {a c : ℝ} {u v : ℕ} (hv : 0 < v)
     (ha : (u : ℝ) / v ≤ a) (hc : 0 ≤ c) (hp : (2 : ℝ)⁻¹ ^ u ≤ c ^ v) :
     (2 : ℝ) ^ (-a) ≤ c := by
   refine (Real.rpow_le_rpow_of_exponent_le (by norm_num) (neg_le_neg ha)).trans ?_
@@ -4246,7 +3912,7 @@ theorem inv_two_rpow_le {a c : ℝ} {u v : ℕ} (hv : 0 < v)
     Real.rpow_neg_eq_inv_rpow, Real.rpow_natCast]
   exact hp
 
-theorem sqrt_two_lower : (1414 / 1000 : ℝ) ≤ √2 := by
+theorem zz0g : (1414 / 1000 : ℝ) ≤ √2 := by
   rw [le_sqrt (by norm_num) (by norm_num)]
   norm_num
 
@@ -4266,15 +3932,15 @@ theorem base_21 : (2 : ℝ) ^ (-alpha 2 1) + (2 : ℝ) ^ (-beta 2 1) ≤ 1 := by
   have ha : (2 : ℝ) / 3 ≤ alpha 2 1 := by
     unfold alpha gap
     norm_num
-    linarith [sqrt_two_lower]
+    linarith [zz0g]
   have hb : (5 : ℝ) / 3 ≤ beta 2 1 := by
     unfold beta gap
     norm_num
-    linarith [sqrt_two_lower]
+    linarith [zz0g]
   have ha' : (2 : ℝ) ^ (-alpha 2 1) ≤ 2 / 3 :=
-    inv_two_rpow_le (u := 2) (v := 3) (by decide) (by simpa using ha) (by norm_num) (by norm_num)
+    zz09 (u := 2) (v := 3) (by decide) (by simpa using ha) (by norm_num) (by norm_num)
   have hb' : (2 : ℝ) ^ (-beta 2 1) ≤ 1 / 3 :=
-    inv_two_rpow_le (u := 5) (v := 3) (by decide) (by simpa using hb) (by norm_num) (by norm_num)
+    zz09 (u := 5) (v := 3) (by decide) (by simpa using hb) (by norm_num) (by norm_num)
   linarith
 
 theorem base_42 : (2 : ℝ) ^ (-alpha 4 2) + (2 : ℝ) ^ (-beta 4 2) ≤ 1 := by
@@ -4282,15 +3948,15 @@ theorem base_42 : (2 : ℝ) ^ (-alpha 4 2) + (2 : ℝ) ^ (-beta 4 2) ≤ 1 := by
   have ha : (1 : ℝ) / 3 ≤ alpha 4 2 := by
     unfold alpha gap
     norm_num [hs4]
-    linarith [sqrt_two_lower, sqrt_three_upper]
+    linarith [zz0g, sqrt_three_upper]
   have hb : (12 : ℝ) / 5 ≤ beta 4 2 := by
     unfold beta gap
     norm_num [hs4]
-    linarith [sqrt_two_lower, sqrt_three_upper]
+    linarith [zz0g, sqrt_three_upper]
   have ha' : (2 : ℝ) ^ (-alpha 4 2) ≤ 4 / 5 :=
-    inv_two_rpow_le (u := 1) (v := 3) (by decide) (by simpa using ha) (by norm_num) (by norm_num)
+    zz09 (u := 1) (v := 3) (by decide) (by simpa using ha) (by norm_num) (by norm_num)
   have hb' : (2 : ℝ) ^ (-beta 4 2) ≤ 1 / 5 :=
-    inv_two_rpow_le (u := 12) (v := 5) (by decide) (by simpa using hb) (by norm_num) (by norm_num)
+    zz09 (u := 12) (v := 5) (by decide) (by simpa using hb) (by norm_num) (by norm_num)
   linarith
 
 theorem base_33 : (2 : ℝ) ^ (-alpha 3 3) + (2 : ℝ) ^ (-beta 3 3) ≤ 1 := by
@@ -4303,9 +3969,9 @@ theorem base_33 : (2 : ℝ) ^ (-alpha 3 3) + (2 : ℝ) ^ (-beta 3 3) ≤ 1 := by
     norm_num
     linarith [sqrt_three_lower, sqrt_two_upper]
   have ha' : (2 : ℝ) ^ (-alpha 3 3) ≤ 201 / 250 :=
-    inv_two_rpow_le (u := 19) (v := 60) (by decide) (by simpa using ha) (by norm_num) (by norm_num)
+    zz09 (u := 19) (v := 60) (by decide) (by simpa using ha) (by norm_num) (by norm_num)
   have hb' : (2 : ℝ) ^ (-beta 3 3) ≤ 49 / 250 :=
-    inv_two_rpow_le (u := 71) (v := 30) (by decide) (by simpa using hb) (by norm_num) (by norm_num)
+    zz09 (u := 71) (v := 30) (by decide) (by simpa using hb) (by norm_num) (by norm_num)
   linarith
 
 theorem branch_bound {d s : ℕ} (hs : 1 ≤ s) (hsd : s ≤ d)
@@ -4487,7 +4153,7 @@ theorem ncard_matchings_containing_edge {G : SimpleGraph V} {u v : V} (huv : G.A
 
 variable [Finite V]
 
-theorem ncard_matchings_edge_recurrence {G : SimpleGraph V} {u v : V} (huv : G.Adj u v) :
+theorem zz01 {G : SimpleGraph V} {u v : V} (huv : G.Adj u v) :
     (inGraph G).ncard = (inGraph (deleteEdge G u v)).ncard +
       (inGraph (deleteEndpoints G u v)).ncard := by
   classical
@@ -4515,7 +4181,7 @@ variable {V : Type*}
 noncomputable def ndegree (G : SimpleGraph V) (v : V) : ℕ :=
   (G.neighborSet v).ncard
 
-theorem ndegree_eq_degree (G : SimpleGraph V) (v : V) [Fintype (G.neighborSet v)] :
+theorem zz07 (G : SimpleGraph V) (v : V) [Fintype (G.neighborSet v)] :
     ndegree G v = G.degree v := by
   rw [ndegree, ← Set.fintypeCard_eq_ncard, G.card_neighborSet_eq_degree]
 
@@ -4527,7 +4193,7 @@ theorem ndegree_mono {G H : SimpleGraph V} (hle : G ≤ H) (v : V) :
 
 theorem ndegree_pos {G : SimpleGraph V} {u v : V} (huv : G.Adj u v) :
     1 ≤ ndegree G v := by
-  rw [ndegree_eq_degree]
+  rw [zz07]
   exact huv.degree_pos_right
 
 /-- One half the sum of the square roots of the vertex degrees. -/
@@ -4577,19 +4243,19 @@ theorem degree_after_edge_deletion (G : SimpleGraph V) {u v : V} (huv : G.Adj u 
         simp [deleteEdge_adj, hxu, hxv]
       rw [if_neg (not_or_intro hxu hxv), hs, card_neighborFinset_eq_degree]
 
-theorem ndegree_deleteVertex (G : SimpleGraph V) (u x : V) :
+theorem zz04 (G : SimpleGraph V) (u x : V) :
     ndegree (G.deleteIncidenceSet u) x =
       if x = u then 0 else if G.Adj x u then ndegree G x - 1 else ndegree G x := by
-  simp only [ndegree_eq_degree]
+  simp only [zz07]
   exact degree_after_vertex_deletion G u x
 
 theorem ndegree_deleteEdge (G : SimpleGraph V) {u v : V} (huv : G.Adj u v) (x : V) :
     ndegree (deleteEdge G u v) x =
       if x = u ∨ x = v then ndegree G x - 1 else ndegree G x := by
-  simp only [ndegree_eq_degree]
+  simp only [zz07]
   exact degree_after_edge_deletion G huv x
 
-theorem potential_diff_deleteEdge (G : SimpleGraph V) {u v : V} (huv : G.Adj u v) :
+theorem zz0d (G : SimpleGraph V) {u v : V} (huv : G.Adj u v) :
     potential G - potential (deleteEdge G u v) = alpha (ndegree G u) (ndegree G v) := by
   unfold potential alpha
   rw [← sub_div, ← sum_sub_distrib]
@@ -4616,7 +4282,7 @@ theorem potential_diff_deleteVertex (G : SimpleGraph V) (u : V) :
   have h (x : V) : √(ndegree G x : ℝ) - √(ndegree (G.deleteIncidenceSet u) x : ℝ) =
       (if x = u then √(ndegree G u : ℝ) else 0) +
         (if G.Adj u x then gap (ndegree G x) else 0) := by
-    rw [ndegree_deleteVertex]
+    rw [zz04]
     by_cases hx : x = u
     · subst x
       simp
@@ -4629,7 +4295,7 @@ theorem potential_diff_deleteVertex (G : SimpleGraph V) (u : V) :
   rw [← sum_filter]
   simp only [neighborFinset_eq_filter]
 
-theorem potential_diff_deleteVertex_lower (G : SimpleGraph V) (u : V) (d : ℕ)
+theorem zz0v (G : SimpleGraph V) (u : V) (d : ℕ)
     (hmax : ∀ x, G.Adj u x → ndegree G x ≤ d) :
     (√(ndegree G u : ℝ) + (ndegree G u : ℝ) * gap d) / 2 ≤
       potential G - potential (G.deleteIncidenceSet u) := by
@@ -4637,13 +4303,13 @@ theorem potential_diff_deleteVertex_lower (G : SimpleGraph V) (u : V) (d : ℕ)
   gcongr
   calc
     _ = ∑ _x ∈ G.neighborFinset u, gap d := by
-      simp [card_neighborFinset_eq_degree, ndegree_eq_degree]
+      simp [card_neighborFinset_eq_degree, zz07]
     _ ≤ _ := by
       refine sum_le_sum fun x hx ↦ ?_
       have h := (mem_neighborFinset G u x).mp hx
       exact gap_antitone (by exact_mod_cast ndegree_pos h) (by exact_mod_cast hmax x h)
 
-theorem potential_diff_deleteEndpoints_coarse (G : SimpleGraph V) {u v : V} (huv : G.Adj u v)
+theorem zz06 (G : SimpleGraph V) {u v : V} (huv : G.Adj u v)
     (K L : ℕ) (hK : ∀ x, G.Adj u x → x ≠ v → ndegree G x ≤ K)
     (hL : ∀ x, G.Adj v x → x ≠ u → ndegree G x ≤ L) :
     (√(ndegree G u : ℝ) + √(ndegree G v : ℝ) + ((ndegree G u : ℝ) - 1) * gap K +
@@ -4654,12 +4320,12 @@ theorem potential_diff_deleteEndpoints_coarse (G : SimpleGraph V) {u v : V} (huv
   have hs : 1 ≤ s := ndegree_pos huv
   let H := G.deleteIncidenceSet u
   have hH : ndegree H v = s - 1 := by
-    rw [ndegree_deleteVertex, if_neg huv.ne.symm, if_pos huv.symm]
+    rw [zz04, if_neg huv.ne.symm, if_pos huv.symm]
   have hv : v ∈ G.neighborFinset u := (mem_neighborFinset _ _ _).mpr huv
   have hsum : ((d : ℝ) - 1) * gap K ≤ ∑ x ∈ (G.neighborFinset u).erase v, gap (ndegree G x) := by
     have hcard : (G.neighborFinset u).card = d := by
       change (G.neighborFinset u).card = ndegree G u
-      rw [ndegree_eq_degree, card_neighborFinset_eq_degree]
+      rw [zz07, card_neighborFinset_eq_degree]
     calc
       _ = ∑ _x ∈ (G.neighborFinset u).erase v, gap K := by
         rw [sum_const, nsmul_eq_mul, card_erase_of_mem hv, hcard, Nat.cast_sub hd, Nat.cast_one]
@@ -4670,7 +4336,7 @@ theorem potential_diff_deleteEndpoints_coarse (G : SimpleGraph V) {u v : V} (huv
         exact gap_antitone (by exact_mod_cast ndegree_pos hax) (by exact_mod_cast hK x hax hxv)
   have hfirst := potential_diff_deleteVertex G u
   rw [← sum_erase_add _ _ hv] at hfirst
-  have hsecond := potential_diff_deleteVertex_lower H v L (fun x hx ↦ by
+  have hsecond := zz0v H v L (fun x hx ↦ by
     have hh := deleteIncidenceSet_adj.mp hx
     exact (ndegree_mono (SimpleGraph.deleteIncidenceSet_le G u) x).trans (hL x hh.1 hh.2.2))
   rw [hH] at hsecond
@@ -4685,7 +4351,7 @@ theorem potential_diff_deleteEndpoints_lower (G : SimpleGraph V) {u v : V} (huv 
     (hmax : ∀ x, ndegree G x ≤ ndegree G u)
     (hnear : ∀ x, G.Adj u x → ndegree G x ≤ ndegree G v) :
     beta (ndegree G u) (ndegree G v) ≤ potential G - potential (deleteEndpoints G u v) :=
-  potential_diff_deleteEndpoints_coarse G huv (ndegree G v) (ndegree G u)
+  zz06 G huv (ndegree G v) (ndegree G u)
     (fun x hx _ ↦ hnear x hx) (fun x _ _ ↦ hmax x)
 
 end Erdos59C4.Matching
@@ -4716,12 +4382,12 @@ theorem count_delete_vertex_lt {G : SimpleGraph V} {u v : V} (huv : G.Adj u v) :
   edge_count_lt_of_le_missing (SimpleGraph.deleteIncidenceSet_le _ _) huv
     (fun h ↦ (deleteIncidenceSet_adj.mp h).2.1 rfl)
 
-theorem count_delete_endpoints_lt {G : SimpleGraph V} {u v : V} (huv : G.Adj u v) :
+theorem zz0e {G : SimpleGraph V} {u v : V} (huv : G.Adj u v) :
     (deleteEndpoints G u v).edgeSet.ncard < G.edgeSet.ncard :=
   lt_of_le_of_lt (Set.ncard_le_ncard (SimpleGraph.edgeSet_subset_edgeSet.mpr
       (SimpleGraph.deleteIncidenceSet_le _ _))) (count_delete_vertex_lt huv)
 
-theorem neighbor_eq_or_eq_of_degree_two {G : SimpleGraph V} {v u w : V}
+theorem zz00 {G : SimpleGraph V} {v u w : V}
     (hdeg : ndegree G v = 2) (hvu : G.Adj v u) (hvw : G.Adj v w) (huw : u ≠ w) :
     ∀ {x : V}, G.Adj v x → x = u ∨ x = w := by
   have hsub : ({u, w} : Set V) ⊆ G.neighborSet v := by
@@ -4737,7 +4403,7 @@ theorem neighbor_eq_or_eq_of_degree_two {G : SimpleGraph V} {v u w : V}
   simpa using hx'
 
 omit [Fintype V] in
-theorem exists_other_neighbor_of_two {G : SimpleGraph V} {v u : V} (hdeg : ndegree G v = 2)
+theorem zz0k {G : SimpleGraph V} {v u : V} (hdeg : ndegree G v = 2)
     (_hvu : G.Adj v u) : ∃ w, u ≠ w ∧ G.Adj v w := by
   obtain ⟨w, hw, hwu⟩ := (G.neighborSet v).exists_ne_of_one_lt_ncard (by
     rw [← ndegree, hdeg]
@@ -4745,7 +4411,7 @@ theorem exists_other_neighbor_of_two {G : SimpleGraph V} {v u : V} (hdeg : ndegr
   exact ⟨w, hwu.symm, hw⟩
 
 /-- The three branches when one vertex has precisely two neighbors. -/
-theorem ncard_matchings_two_neighbors {G : SimpleGraph V} {v u w : V}
+theorem zz08 {G : SimpleGraph V} {v u w : V}
     (hvu : G.Adj v u) (hvw : G.Adj v w) (huw : u ≠ w)
     (hN : ∀ {x : V}, G.Adj v x → x = u ∨ x = w) :
     (inGraph G).ncard = (inGraph (G.deleteIncidenceSet v)).ncard +
@@ -4784,15 +4450,15 @@ theorem ncard_matchings_two_neighbors {G : SimpleGraph V} {v u w : V}
     · rintro ⟨h, ha, hb, hc, hd⟩
       exact ⟨⟨h, fun h ↦ (Sym2.eq_iff.mp h).elim (fun h ↦ ha h.1)
         (fun h ↦ hb h.2)⟩, ha, hb, hc, hd⟩
-  rw [ncard_matchings_edge_recurrence hvu, ncard_matchings_edge_recurrence hvw', h₁, h₂]
+  rw [zz01 hvu, zz01 hvw', h₁, h₂]
   omega
 
 theorem branch_bound_leaf : (2 : ℝ) ^ (-(√2 / 2)) + (2 : ℝ) ^ (-√2) ≤ 1 := by
   have h₁ : (2 : ℝ) ^ (-(√2 / 2)) ≤ 31 / 50 :=
-    inv_two_rpow_le (u := 7) (v := 10) (by decide) (by norm_num; linarith [sqrt_two_lower])
+    zz09 (u := 7) (v := 10) (by decide) (by norm_num; linarith [zz0g])
       (by norm_num) (by norm_num)
   have h₂ : (2 : ℝ) ^ (-√2) ≤ 19 / 50 :=
-    inv_two_rpow_le (u := 7) (v := 5) (by decide) (by norm_num; linarith [sqrt_two_lower])
+    zz09 (u := 7) (v := 5) (by decide) (by norm_num; linarith [zz0g])
       (by norm_num) (by norm_num)
   linarith
 
@@ -4803,11 +4469,11 @@ theorem branch_bound_32_with_low_neighbors :
     norm_num
     linarith [sqrt_three_lower]
   have hb : (219 : ℝ) / 100 ≤ (√3 + 4 * √2 - 3) / 2 := by
-    linarith [sqrt_three_lower, sqrt_two_lower]
+    linarith [sqrt_three_lower, zz0g]
   have h₁ : (2 : ℝ) ^ (-alpha 3 2) ≤ 39 / 50 :=
-    inv_two_rpow_le (u := 9) (v := 25) (by decide) (by simpa using ha) (by norm_num) (by norm_num)
+    zz09 (u := 9) (v := 25) (by decide) (by simpa using ha) (by norm_num) (by norm_num)
   have h₂ : (2 : ℝ) ^ (-((√3 + 4 * √2 - 3) / 2)) ≤ 11 / 50 :=
-    inv_two_rpow_le (u := 219) (v := 100) (by decide) (by simpa using hb) (by norm_num) (by norm_num)
+    zz09 (u := 219) (v := 100) (by decide) (by simpa using hb) (by norm_num) (by norm_num)
   linarith
 
 theorem unit_drop_degree_two : 1 ≤ (√2 + 2 * gap 3) / 2 := by
@@ -4815,7 +4481,7 @@ theorem unit_drop_degree_two : 1 ≤ (√2 + 2 * gap 3) / 2 := by
   norm_num
   linarith [sqrt_three_lower, sqrt_two_upper]
 
-theorem matching_bound_via_edge {G : SimpleGraph V} {u v : V} (huv : G.Adj u v)
+theorem zz0m {G : SimpleGraph V} {u v : V} (huv : G.Adj u v)
     (IH : ∀ F : SimpleGraph V, F.edgeSet.ncard < G.edgeSet.ncard →
       ((inGraph F).ncard : ℝ) ≤ 2 ^ potential F)
     {a b : ℝ}
@@ -4823,10 +4489,10 @@ theorem matching_bound_via_edge {G : SimpleGraph V} {u v : V} (huv : G.Adj u v)
     (hb : b ≤ potential G - potential (deleteEndpoints G u v))
     (hsum : (2 : ℝ) ^ (-a) + (2 : ℝ) ^ (-b) ≤ 1) :
     ((inGraph G).ncard : ℝ) ≤ 2 ^ potential G := by
-  rw [ncard_matchings_edge_recurrence huv, Nat.cast_add]
+  rw [zz01 huv, Nat.cast_add]
   calc
     _ ≤ (2 : ℝ) ^ potential (deleteEdge G u v) + (2 : ℝ) ^ potential (deleteEndpoints G u v) :=
-      add_le_add (IH _ (count_delete_edge_lt huv)) (IH _ (count_delete_endpoints_lt huv))
+      add_le_add (IH _ (count_delete_edge_lt huv)) (IH _ (zz0e huv))
     _ ≤ (2 : ℝ) ^ (potential G + -a) + (2 : ℝ) ^ (potential G + -b) :=
       add_le_add (Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith))
         (Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith))
@@ -4835,10 +4501,10 @@ theorem matching_bound_via_edge {G : SimpleGraph V} {u v : V} (huv : G.Adj u v)
       ring
     _ ≤ _ := mul_le_of_le_one_right (by positivity) hsum
 
-theorem potential_delete_of_degree_two_max_three (G : SimpleGraph V) (u : V)
+theorem zz05 (G : SimpleGraph V) (u : V)
     (hd : ndegree G u = 2) (hmax : ∀ x, ndegree G x ≤ 3) :
     1 ≤ potential G - potential (G.deleteIncidenceSet u) := by
-  have he := potential_diff_deleteVertex_lower G u 3 (fun x _ ↦ hmax x)
+  have he := zz0v G u 3 (fun x _ ↦ hmax x)
   rw [hd] at he
   exact unit_drop_degree_two.trans he
 
@@ -4852,26 +4518,26 @@ theorem matching_bound_32_high_neighbor {G : SimpleGraph V} {u v w : V}
   have hH : ∀ x, ndegree H x ≤ 3 :=
     fun x ↦ (ndegree_mono (SimpleGraph.deleteIncidenceSet_le G v) x).trans (hmax x)
   have hdiffv : 1 ≤ potential G - potential H :=
-    potential_delete_of_degree_two_max_three G v hv hmax
+    zz05 G v hv hmax
   have hdu : ndegree H u = 2 := by
-    rw [ndegree_deleteVertex, if_neg hvu.ne.symm, if_pos hvu.symm, hu]
+    rw [zz04, if_neg hvu.ne.symm, if_pos hvu.symm, hu]
   have hdw : ndegree H w = 2 := by
-    rw [ndegree_deleteVertex, if_neg hvw.ne.symm, if_pos hvw.symm, hw]
-  have hdiffu := potential_delete_of_degree_two_max_three H u hdu hH
-  have hdiffw := potential_delete_of_degree_two_max_three H w hdw hH
+    rw [zz04, if_neg hvw.ne.symm, if_pos hvw.symm, hw]
+  have hdiffu := zz05 H u hdu hH
+  have hdiffw := zz05 H w hdw hH
   have bound (F : SimpleGraph V) (hF : F.edgeSet.ncard < G.edgeSet.ncard)
       (k : ℝ) (hk : potential F ≤ potential G - k) :
       ((inGraph F).ncard : ℝ) ≤ 2 ^ potential G * (2 : ℝ) ^ (-k) := by
     rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
     exact (IH F hF).trans (Real.rpow_le_rpow_of_exponent_le (by norm_num)
       (by simpa only [← sub_eq_add_neg] using hk))
-  rw [ncard_matchings_two_neighbors hvu hvw huw (neighbor_eq_or_eq_of_degree_two hv hvu hvw huw)]
+  rw [zz08 hvu hvw huw (zz00 hv hvu hvw huw)]
   push_cast
   have hbv := bound H (count_delete_vertex_lt hvu) 1 (by linarith)
-  have hbu := bound (deleteEndpoints G v u) (count_delete_endpoints_lt hvu) 2 (by
+  have hbu := bound (deleteEndpoints G v u) (zz0e hvu) 2 (by
     change potential (H.deleteIncidenceSet u) ≤ potential G - 2
     linarith)
-  have hbw := bound (deleteEndpoints G v w) (count_delete_endpoints_lt hvw) 2 (by
+  have hbw := bound (deleteEndpoints G v w) (zz0e hvw) 2 (by
     change potential (H.deleteIncidenceSet w) ≤ potential G - 2
     linarith)
   refine (add_le_add (add_le_add hbv hbu) hbw).trans_eq ?_
@@ -4912,7 +4578,7 @@ theorem matching_bound_of_cycles (G : SimpleGraph V)
     have hu : 0 < ndegree G u := (ndegree_pos hadj.symm).trans (hU x)
     have huN : (G.neighborFinset u).Nonempty := by
       apply Finset.card_pos.mp
-      rwa [card_neighborFinset_eq_degree, ← ndegree_eq_degree]
+      rwa [card_neighborFinset_eq_degree, ← zz07]
     obtain ⟨v, hv, hV'⟩ := Finset.exists_max_image (G.neighborFinset u) (ndegree G) huN
     have huv := (mem_neighborFinset _ _ _).mp hv
     have hV (w : V) (hw : G.Adj u w) : ndegree G w ≤ ndegree G v :=
@@ -4927,23 +4593,23 @@ theorem matching_bound_of_cycles (G : SimpleGraph V)
       · obtain ⟨a, ha⟩ := hone
         obtain ⟨b, hab⟩ : ∃ b, G.Adj a b := by
           refine (G.degree_pos_iff_exists_adj a).mp ?_
-          rw [← ndegree_eq_degree, ha]
+          rw [← zz07, ha]
           decide
         have hb := ndegree_pos hab
-        have hcoarse := potential_diff_deleteEndpoints_coarse G hab 2 2
+        have hcoarse := zz06 G hab 2 2
           (fun x _ _ ↦ hle x) (fun x _ _ ↦ hle x)
         by_cases hb₁ : ndegree G b = 1
         · rw [ha, hb₁] at hcoarse
-          apply matching_bound_via_edge hab IH' (a := 1) (b := 1)
-          · rw [potential_diff_deleteEdge G hab, ha, hb₁]
+          apply zz0m hab IH' (a := 1) (b := 1)
+          · rw [zz0d G hab, ha, hb₁]
             norm_num [alpha, gap]
           · norm_num at hcoarse
             exact hcoarse
           · norm_num [Real.rpow_neg_one]
         · have hb₂ : ndegree G b = 2 := by have := hle b; omega
           rw [ha, hb₂] at hcoarse
-          apply matching_bound_via_edge hab IH' (a := √2 / 2) (b := √2)
-          · rw [potential_diff_deleteEdge G hab, ha, hb₂]
+          apply zz0m hab IH' (a := √2 / 2) (b := √2)
+          · rw [zz0d G hab, ha, hb₂]
             unfold alpha gap
             norm_num
           · unfold gap at hcoarse
@@ -4959,21 +4625,21 @@ theorem matching_bound_of_cycles (G : SimpleGraph V)
         change ndegree G z = 2
         omega
     · by_cases h₃ : d = 3 ∧ s = 2
-      · obtain ⟨w, huw, hvw⟩ := exists_other_neighbor_of_two h₃.2 huv.symm
+      · obtain ⟨w, huw, hvw⟩ := zz0k h₃.2 huv.symm
         have hmax (z : V) : ndegree G z ≤ 3 := (hU z).trans h₃.1.le
         by_cases hw₃ : ndegree G w = 3
         · exact matching_bound_32_high_neighbor huv.symm hvw huw h₃.1 h₃.2 hw₃ hmax IH'
         · have hw₂ : ndegree G w ≤ 2 := by have := hmax w; omega
           have hnear (z : V) (hz : G.Adj v z) (hzu : z ≠ u) : ndegree G z ≤ 2 := by
-            have he := neighbor_eq_or_eq_of_degree_two h₃.2 huv.symm hvw huw hz
+            have he := zz00 h₃.2 huv.symm hvw huw hz
             exact (he.resolve_left hzu) ▸ hw₂
-          have hcoarse := potential_diff_deleteEndpoints_coarse G huv 2 2
+          have hcoarse := zz06 G huv 2 2
             (fun z hz _ ↦ (hV z hz).trans h₃.2.le) hnear
           change (√(d : ℝ) + √(s : ℝ) + ((d : ℝ) - 1) * gap 2 + ((s : ℝ) - 1) * gap 2) / 2 ≤
             potential G - potential (deleteEndpoints G u v) at hcoarse
           rw [h₃.1, h₃.2] at hcoarse
-          apply matching_bound_via_edge huv IH' (a := alpha 3 2) (b := (√3 + 4 * √2 - 3) / 2)
-          · rw [potential_diff_deleteEdge G huv]
+          apply zz0m huv IH' (a := alpha 3 2) (b := (√3 + 4 * √2 - 3) / 2)
+          · rw [zz0d G huv]
             change alpha 3 2 ≤ alpha d s
             rw [h₃.1, h₃.2]
             norm_num
@@ -4981,8 +4647,8 @@ theorem matching_bound_of_cycles (G : SimpleGraph V)
             norm_num at hcoarse
             linarith
           · exact branch_bound_32_with_low_neighbors
-      · apply matching_bound_via_edge huv IH'
-        · exact (potential_diff_deleteEdge G huv).ge
+      · apply zz0m huv IH'
+        · exact (zz0d G huv).ge
         · exact potential_diff_deleteEndpoints_lower G huv hU hV
         · exact branch_bound hs hsd h₂ h₃
 
@@ -4995,7 +4661,7 @@ open scoped Classical
 
 variable {V : Type*}
 
-theorem ndegree_isCycles {G : SimpleGraph V} (hG : G.IsCycles) {x y : V}
+theorem zz03 {G : SimpleGraph V} (hG : G.IsCycles) {x y : V}
     (hxy : G.Adj x y) : ndegree G x = 2 := hG ⟨y, hxy⟩
 
 variable [Fintype V]
@@ -5018,19 +4684,19 @@ theorem matchings_leaf {G : SimpleGraph V} {u v : V} (huv : G.Adj u v)
         exact hne (by rw [honly x h.symm, Sym2.eq_swap])
     · rintro ⟨h, hx, hy⟩
       exact ⟨h, fun he ↦ (Sym2.eq_iff.mp he).elim (fun he ↦ hx he.1) (fun he ↦ hy he.2)⟩
-  rw [ncard_matchings_edge_recurrence huv, he]
+  rw [zz01 huv, he]
 
-theorem ndegree_deleteEndpoints (G : SimpleGraph V) (u v x : V) (hne : u ≠ v) :
+theorem zz0y (G : SimpleGraph V) (u v x : V) (hne : u ≠ v) :
     ndegree (deleteEndpoints G u v) x =
       if x = u ∨ x = v then 0 else ndegree G x -
         (if G.Adj x u then 1 else 0) - (if G.Adj x v then 1 else 0) := by
   by_cases hx : x = u
   · subst x
-    simp [deleteEndpoints, ndegree_deleteVertex]
+    simp [deleteEndpoints, zz04]
   by_cases hy : x = v
   · subst x
-    simp [deleteEndpoints, ndegree_deleteVertex]
-  simp [deleteEndpoints, ndegree_deleteVertex, deleteIncidenceSet_adj, hx, hy, hne.symm]
+    simp [deleteEndpoints, zz04]
+  simp [deleteEndpoints, zz04, deleteIncidenceSet_adj, hx, hy, hne.symm]
   by_cases hu : G.Adj x u <;> by_cases hv : G.Adj x v <;> simp [hu, hv]
 
 theorem ndegree_sup_edge {G : SimpleGraph V} {u v : V} (hne : u ≠ v) (huv : ¬G.Adj u v)
@@ -5069,7 +4735,7 @@ theorem ndegree_sup_edge {G : SimpleGraph V} {u v : V} (hne : u ≠ v) (huv : ¬
     simp [hx, hy]
   simp [ndegree, hs, hx, hy]
 
-theorem potential_remove_support {G H : SimpleGraph V} (S : Finset V)
+theorem zz0h {G H : SimpleGraph V} (S : Finset V)
     (hdeg : ∀ x, ndegree H x = if x ∈ S then 0 else ndegree G x)
     (hS : ∀ x ∈ S, ndegree G x = 2) :
     potential G - potential H = ((S.card : ℝ) * √2) / 2 := by
@@ -5086,7 +4752,7 @@ theorem potential_remove_support {G H : SimpleGraph V} (S : Finset V)
   rw [← sum_filter]
   simp
 
-theorem edge_count_eq_remove_support {G H : SimpleGraph V} (S : Finset V)
+theorem zz0l {G H : SimpleGraph V} (S : Finset V)
     (hdeg : ∀ x, ndegree H x = if x ∈ S then 0 else ndegree G x)
     (hS : ∀ x ∈ S, ndegree G x = 2) :
     H.edgeSet.ncard + S.card = G.edgeSet.ncard := by
@@ -5098,7 +4764,7 @@ theorem edge_count_eq_remove_support {G H : SimpleGraph V} (S : Finset V)
   have hs := sum_congr (s₁ := (univ : Finset V)) rfl (fun x _ ↦ h x)
   rw [sum_add_distrib, ← sum_filter] at hs
   simp only [filter_mem_eq_inter, univ_inter, sum_const, nsmul_eq_mul] at hs
-  simp_rw [ndegree_eq_degree] at hs
+  simp_rw [zz07] at hs
   rw [G.sum_degrees_eq_twice_card_edges, H.sum_degrees_eq_twice_card_edges] at hs
   have hcard (K : SimpleGraph V) : K.edgeSet.ncard = K.edgeFinset.card := by
     rw [Set.ncard_eq_toFinset_card']
@@ -5107,7 +4773,7 @@ theorem edge_count_eq_remove_support {G H : SimpleGraph V} (S : Finset V)
   change 2 * G.edgeFinset.card = 2 * H.edgeFinset.card + S.card * 2 at hs
   omega
 
-theorem isCycles_remove_support {G H : SimpleGraph V} (S : Finset V) (hG : G.IsCycles)
+theorem zz0n {G H : SimpleGraph V} (S : Finset V) (hG : G.IsCycles)
     (hdeg : ∀ x, ndegree H x = if x ∈ S then 0 else ndegree G x) : H.IsCycles := by
   intro x hx
   have hpos : 0 < ndegree H x := (Set.ncard_pos (Set.toFinite _)).mpr hx
@@ -5119,7 +4785,7 @@ theorem isCycles_remove_support {G H : SimpleGraph V} (S : Finset V) (hG : G.IsC
   have hpos' : 0 < ndegree G x := by simpa [hdeg, hn] using hpos
   exact hG ((Set.ncard_pos (Set.toFinite _)).mp hpos')
 
-theorem ncard_matchings_cycle_four_terms {G : SimpleGraph V} {u v a b : V}
+theorem zz0x {G : SimpleGraph V} {u v a b : V}
     (huv : G.Adj u v) (hua : G.Adj u a) (hvb : G.Adj v b)
     (hva : v ≠ a) (hub : u ≠ b) (hab : a ≠ b)
     (hNu : ∀ {x}, G.Adj u x → x = v ∨ x = a)
@@ -5145,7 +4811,7 @@ theorem ncard_matchings_cycle_four_terms {G : SimpleGraph V} {u v a b : V}
     ext x y
     simp only [L, H, deleteEndpoints_adj]
     tauto
-  have h₁ := ncard_matchings_two_neighbors huv.symm hvb hub (@hNv)
+  have h₁ := zz08 huv.symm hvb hub (@hNv)
   change (inGraph G).ncard = (inGraph K).ncard + (inGraph H).ncard + (inGraph L).ncard at h₁
   rw [h₁, matchings_leaf hK hN_K, matchings_leaf hL hN_L, hL₁, hL₂]
   simp only [H, K, deleteEndpoints]
@@ -5182,7 +4848,7 @@ theorem cycle_contractions_matchings {G : SimpleGraph V} {u v a b : V}
   have hFb : deleteEndpoints F v b = H.deleteIncidenceSet b := by
     unfold deleteEndpoints
     rw [hFd]
-  have hF := ncard_matchings_two_neighbors ((hFadj a).2 (Or.inl rfl))
+  have hF := zz08 ((hFadj a).2 (Or.inl rfl))
     ((hFadj b).2 (Or.inr rfl)) hab (fun h ↦ (hFadj _).1 h)
   rw [hFd, hFa, hFb] at hF
   have hKadj : K.Adj a b := (sup_adj _ _ _ _).2 (Or.inr ((edge_adj _ _ _ _).2
@@ -5202,9 +4868,9 @@ theorem cycle_contractions_matchings {G : SimpleGraph V} {u v a b : V}
     ext x y
     simp only [K, deleteEndpoints_adj, sup_adj, edge_adj]
     tauto
-  have hK := ncard_matchings_edge_recurrence hKadj
+  have hK := zz01 hKadj
   rw [hK₁, hK₂] at hK
-  rw [ncard_matchings_cycle_four_terms huv hua hvb hva hub hab (@hNu) (@hNv)]
+  rw [zz0x huv hua hvb hva hub hab (@hNu) (@hNv)]
   change _ = (inGraph F).ncard + (inGraph K).ncard
   rw [hF, hK]
   simp only [H]
@@ -5232,12 +4898,12 @@ theorem cycle_bound_triangle {G : SimpleGraph V} (hG : G.IsCycles) {u v a : V}
       potential G - potential H = (3 : ℝ) * √2 / 2 := by
   let H := deleteEndpoints G v u
   let K := G.deleteIncidenceSet v
-  have hU := ndegree_isCycles hG huv
-  have hV := ndegree_isCycles hG huv.symm
-  have hA := ndegree_isCycles hG hua.symm
-  have hNu := @neighbor_eq_or_eq_of_degree_two _ _ G u v a hU huv hua hva.ne
-  have hNv := @neighbor_eq_or_eq_of_degree_two _ _ G v u a hV huv.symm hva hua.ne
-  have hNa := @neighbor_eq_or_eq_of_degree_two _ _ G a u v hA hua.symm hva.symm huv.ne
+  have hU := zz03 hG huv
+  have hV := zz03 hG huv.symm
+  have hA := zz03 hG hua.symm
+  have hNu := @zz00 _ _ G u v a hU huv hua hva.ne
+  have hNv := @zz00 _ _ G v u a hV huv.symm hva hua.ne
+  have hNa := @zz00 _ _ G a u v hA hua.symm hva.symm huv.ne
   have hdiff : deleteEndpoints G v a = H := by
     ext x y
     simp only [H, deleteEndpoints_adj]
@@ -5259,7 +4925,7 @@ theorem cycle_bound_triangle {G : SimpleGraph V} (hG : G.IsCycles) {u v a : V}
         subst y
         exact (hNa h.symm).elim hxu hxv
   have hd (x : V) : ndegree H x = if x ∈ ({u, v, a} : Finset V) then 0 else ndegree G x := by
-    rw [ndegree_deleteEndpoints G v u x huv.ne.symm]
+    rw [zz0y G v u x huv.ne.symm]
     by_cases hxu : x = u
     · simp [hxu]
     by_cases hxv : x = v
@@ -5274,9 +4940,9 @@ theorem cycle_bound_triangle {G : SimpleGraph V} (hG : G.IsCycles) {u v a : V}
     intro x hx
     simp only [mem_insert, mem_singleton] at hx
     rcases hx with hx | hx | hx <;> rw [hx] <;> assumption
-  have hdrop := potential_remove_support ({u, v, a} : Finset V) hd hS
+  have hdrop := zz0h ({u, v, a} : Finset V) hd hS
   simp [card_insert_of_notMem, huv.ne, hua.ne, hva.ne] at hdrop
-  refine ⟨H, isCycles_remove_support _ hG hd, count_delete_endpoints_lt huv.symm, ?_, hdrop⟩
+  refine ⟨H, zz0n _ hG hd, zz0e huv.symm, ?_, hdrop⟩
   have hk : K.Adj u a := deleteIncidenceSet_adj.mpr ⟨hua, huv.ne, hva.ne.symm⟩
   have hKonly (x : V) (hx : K.Adj u x) : x = a :=
     (hNu (deleteIncidenceSet_adj.mp hx).1).resolve_left (deleteIncidenceSet_adj.mp hx).2.2
@@ -5285,12 +4951,12 @@ theorem cycle_bound_triangle {G : SimpleGraph V} (hG : G.IsCycles) {u v a : V}
   have hK := matchings_leaf hk hKonly
   change _ = (inGraph H).ncard + _ at hK
   rw [heq] at hK
-  have hGcount := ncard_matchings_two_neighbors huv.symm hva hua.ne (@hNv)
+  have hGcount := zz08 huv.symm hva hua.ne (@hNv)
   change _ = (inGraph K).ncard + (inGraph H).ncard + _ at hGcount
   rw [hdiff, hK] at hGcount
   omega
 
-theorem degree_after_cycle_edge_delete_pair {G : SimpleGraph V} {u v a b : V}
+theorem zz0p {G : SimpleGraph V} {u v a b : V}
     (huv : G.Adj u v) (hab : a ≠ b) (hua : G.Adj u a) (hvb : G.Adj v b)
     (hNu : ∀ {x}, G.Adj u x → x = v ∨ x = a)
     (hNv : ∀ {x}, G.Adj v x → x = u ∨ x = b)
@@ -5298,7 +4964,7 @@ theorem degree_after_cycle_edge_delete_pair {G : SimpleGraph V} {u v a b : V}
     ndegree (deleteEndpoints G v u) x =
       if x = u ∨ x = v then 0 else
         if x = a ∨ x = b then ndegree G x - 1 else ndegree G x := by
-  rw [ndegree_deleteEndpoints G v u x huv.ne.symm]
+  rw [zz0y G v u x huv.ne.symm]
   by_cases hxu : x = u
   · simp [hxu]
   by_cases hxv : x = v
@@ -5327,15 +4993,15 @@ theorem cycle_bound_square {G : SimpleGraph V} (hG : G.IsCycles) {u v a b : V}
   let R := deleteEndpoints H b a
   have hAb : H.Adj a b :=
     deleteEndpoints_adj.mpr ⟨hab, hva.symm, hvb.ne.symm, hua.ne.symm, hub.symm⟩
-  have hNa := @neighbor_eq_or_eq_of_degree_two _ _ G a u b (ndegree_isCycles hG hab)
+  have hNa := @zz00 _ _ G a u b (zz03 hG hab)
     hua.symm hab hub
-  have hNb := @neighbor_eq_or_eq_of_degree_two _ _ G b v a (ndegree_isCycles hG hab.symm)
+  have hNb := @zz00 _ _ G b v a (zz03 hG hab.symm)
     hvb.symm hab.symm hva
   have hHA (x : V) (hx : H.Adj a x) : x = b :=
     (hNa (deleteEndpoints_adj.mp hx).1).resolve_left (deleteEndpoints_adj.mp hx).2.2.2.2
   have hHB (x : V) (hx : H.Adj b x) : x = a :=
     (hNb (deleteEndpoints_adj.mp hx).1).resolve_left (deleteEndpoints_adj.mp hx).2.2.1
-  have hH x := degree_after_cycle_edge_delete_pair huv hab.ne hua hvb (@hNu) (@hNv) x
+  have hH x := zz0p huv hab.ne hua hvb (@hNu) (@hNv) x
   have hRA : R = H.deleteIncidenceSet a := by
     ext x y
     simp only [R, deleteEndpoints_adj, deleteIncidenceSet_adj]
@@ -5365,7 +5031,7 @@ theorem cycle_bound_square {G : SimpleGraph V} (hG : G.IsCycles) {u v a b : V}
         subst y
         exact hxb (hHA x h.symm)
   have hdeg (x : V) : ndegree R x = if x ∈ ({u, v, a, b} : Finset V) then 0 else ndegree G x := by
-    rw [ndegree_deleteEndpoints H b a x hab.ne.symm]
+    rw [zz0y H b a x hab.ne.symm]
     by_cases hxa : x = a
     · simp [hxa]
     by_cases hxb : x = b
@@ -5379,19 +5045,19 @@ theorem cycle_bound_square {G : SimpleGraph V} (hG : G.IsCycles) {u v a b : V}
     intro x hx
     simp only [mem_insert, mem_singleton] at hx
     rcases hx with hx | hx | hx | hx
-    · rw [hx]; exact ndegree_isCycles hG huv
-    · rw [hx]; exact ndegree_isCycles hG huv.symm
-    · rw [hx]; exact ndegree_isCycles hG hua.symm
-    · rw [hx]; exact ndegree_isCycles hG hvb.symm
-  have hds := edge_count_eq_remove_support ({u, v, a, b} : Finset V) hdeg hS
-  have hdrop := potential_remove_support ({u, v, a, b} : Finset V) hdeg hS
+    · rw [hx]; exact zz03 hG huv
+    · rw [hx]; exact zz03 hG huv.symm
+    · rw [hx]; exact zz03 hG hua.symm
+    · rw [hx]; exact zz03 hG hvb.symm
+  have hds := zz0l ({u, v, a, b} : Finset V) hdeg hS
+  have hdrop := zz0h ({u, v, a, b} : Finset V) hdeg hS
   have huS : u ∉ ({v, a, b} : Finset V) := by simp [huv.ne, hua.ne, hub]
   have hvS : v ∉ ({a, b} : Finset V) := by simp [hva, hvb.ne]
   have habS : a ∉ ({b} : Finset V) := by simp [hab.ne]
   rw [card_insert_of_notMem huS, card_insert_of_notMem hvS, card_insert_of_notMem habS,
     card_singleton] at hds hdrop
-  refine ⟨R, isCycles_remove_support _ hG hdeg, by omega, ?_, by simpa using hdrop⟩
-  have hc := ncard_matchings_cycle_four_terms huv hua hvb hva hub hab.ne (@hNu) (@hNv)
+  refine ⟨R, zz0n _ hG hdeg, by omega, ?_, by simpa using hdrop⟩
+  have hc := zz0x huv hua hvb hva hub hab.ne (@hNu) (@hNv)
   change (inGraph G).ncard = 2 * (inGraph H).ncard + (inGraph (H.deleteIncidenceSet a)).ncard +
     (inGraph (H.deleteIncidenceSet b)).ncard + (inGraph R).ncard at hc
   rw [← hRA, ← hRB] at hc
@@ -5415,7 +5081,7 @@ theorem cycle_contractions_degree {G : SimpleGraph V} {u v a b : V}
   have hhab : ¬(deleteEndpoints G v u).Adj a b := fun h ↦ hnab (deleteEndpoints_adj.mp h).1
   constructor
   · intro x
-    rw [ndegree_sup_edge hva.symm hnav, ndegree_deleteVertex]
+    rw [ndegree_sup_edge hva.symm hnav, zz04]
     by_cases hxu : x = u
     · simp [hxu, hua.ne, huv.ne]
     have hiff : G.Adj x u ↔ x = a ∨ x = v := by
@@ -5431,7 +5097,7 @@ theorem cycle_contractions_degree {G : SimpleGraph V} {u v a b : V}
       omega
     · rfl
   · intro x
-    rw [ndegree_sup_edge hab hhab, degree_after_cycle_edge_delete_pair huv hab hua hvb (@hNu) (@hNv)]
+    rw [ndegree_sup_edge hab hhab, zz0p huv hab hua hvb (@hNu) (@hNv)]
     simp only [mem_insert, mem_singleton]
     by_cases hxu : x = u
     · simp [hxu, hua.ne, hub]
@@ -5476,12 +5142,12 @@ theorem matching_bound_cycles (G : SimpleGraph V) (hG : G.IsCycles) :
   induction e using Sym2.inductionOn with
   | hf u v =>
     have huv : G.Adj u v := by rwa [← mem_edgeSet]
-    have hU := ndegree_isCycles hG huv
-    have hV := ndegree_isCycles hG huv.symm
-    obtain ⟨a, hva, hua⟩ := exists_other_neighbor_of_two hU huv
-    obtain ⟨b, hub, hvb⟩ := exists_other_neighbor_of_two hV huv.symm
-    have hNu := @neighbor_eq_or_eq_of_degree_two _ _ G u v a hU huv hua hva
-    have hNv := @neighbor_eq_or_eq_of_degree_two _ _ G v u b hV huv.symm hvb hub
+    have hU := zz03 hG huv
+    have hV := zz03 hG huv.symm
+    obtain ⟨a, hva, hua⟩ := zz0k hU huv
+    obtain ⟨b, hub, hvb⟩ := zz0k hV huv.symm
+    have hNu := @zz00 _ _ G u v a hU huv hua hva
+    have hNv := @zz00 _ _ G v u b hV huv.symm hvb hub
     have hrec (F : SimpleGraph V) (hc : F.IsCycles) (hs : F.edgeSet.ncard < G.edgeSet.ncard)
         (m : ℕ) (hm : (inGraph G).ncard = m * (inGraph F).ncard)
         (hp : (m : ℝ) ≤ (2 : ℝ) ^ (potential G - potential F)) :
@@ -5497,7 +5163,7 @@ theorem matching_bound_cycles (G : SimpleGraph V) (hG : G.IsCycles) :
       obtain ⟨F, hc, hs, hm, hp⟩ := cycle_bound_triangle hG huv hua hvb
       refine hrec F hc hs 4 hm ?_
       rw [hp]
-      have h : (2 : ℝ) ≤ 3 * √2 / 2 := by linarith [sqrt_two_lower]
+      have h : (2 : ℝ) ≤ 3 * √2 / 2 := by linarith [zz0g]
       simpa only [Nat.cast_ofNat, Real.rpow_two, show (2 : ℝ) ^ (2 : ℕ) = 4 by norm_num]
         using Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2) h
     by_cases hadj : G.Adj a b
@@ -5509,7 +5175,7 @@ theorem matching_bound_cycles (G : SimpleGraph V) (hG : G.IsCycles) :
         apply (pow_le_pow_iff_left₀ (by norm_num : (0 : ℝ) ≤ 7) (by positivity) (by decide : 16 ≠ 0)).mp
         rw [← Real.rpow_mul_natCast (by norm_num : (0 : ℝ) ≤ 2)]
         norm_num [Real.rpow_natCast, show (45 / 16 : ℝ) * ↑(16 : ℕ) = ↑(45 : ℕ) by norm_num]
-      exact h.trans (Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith [sqrt_two_lower]))
+      exact h.trans (Real.rpow_le_rpow_of_exponent_le (by norm_num) (by linarith [zz0g]))
     let F := (G.deleteIncidenceSet u) ⊔ edge a v
     let H := (deleteEndpoints G v u) ⊔ edge a b
     have hc := cycle_contractions_matchings huv hua hvb hva hub hab hadj
@@ -5519,18 +5185,18 @@ theorem matching_bound_cycles (G : SimpleGraph V) (hG : G.IsCycles) :
       (@hNu) (@hNv)
     have hSF : ∀ x ∈ ({u} : Finset V), ndegree G x = 2 := by aesop
     have hSH : ∀ x ∈ ({u, v} : Finset V), ndegree G x = 2 := by aesop
-    have hfsize := edge_count_eq_remove_support ({u} : Finset V) hf hSF
-    have hhsize := edge_count_eq_remove_support ({u, v} : Finset V) hh hSH
-    have hfpot := potential_remove_support ({u} : Finset V) hf hSF
-    have hhpot := potential_remove_support ({u, v} : Finset V) hh hSH
+    have hfsize := zz0l ({u} : Finset V) hf hSF
+    have hhsize := zz0l ({u, v} : Finset V) hh hSH
+    have hfpot := zz0h ({u} : Finset V) hf hSF
+    have hhpot := zz0h ({u, v} : Finset V) hh hSH
     change F.edgeSet.ncard + ({u} : Finset V).card = G.edgeSet.ncard at hfsize
     change H.edgeSet.ncard + ({u, v} : Finset V).card = G.edgeSet.ncard at hhsize
     change potential G - potential F = (({u} : Finset V).card : ℝ) * √2 / 2 at hfpot
     change potential G - potential H = (({u, v} : Finset V).card : ℝ) * √2 / 2 at hhpot
     simp only [card_singleton, card_pair huv.ne] at hfsize hhsize
     simp only [card_singleton, card_pair huv.ne, Nat.cast_one, Nat.cast_ofNat] at hfpot hhpot
-    have hb₁ := IH' F (by omega) (isCycles_remove_support _ hG hf)
-    have hb₂ := IH' H (by omega) (isCycles_remove_support _ hG hh)
+    have hb₁ := IH' F (by omega) (zz0n _ hG hf)
+    have hb₂ := IH' H (by omega) (zz0n _ hG hh)
     rw [hc, Nat.cast_add]
     calc
       _ ≤ (2 : ℝ) ^ potential F + (2 : ℝ) ^ potential H := add_le_add hb₁ hb₂
@@ -5595,7 +5261,7 @@ theorem commonNeighborRecord_eq_some {I Q : SimpleGraph V} (hI : (cycleGraph 4).
   have hx : ∃ y : V, I.Adj d.fst y ∧ I.Adj d.snd y := ⟨x, ha, hb⟩
   rw [commonNeighborRecord, dif_pos hx]
   congr 1
-  exact unique_common_neighbor_of_c4_free hI d.fst_ne_snd hx.choose_spec.1 hx.choose_spec.2 ha hb
+  exact zz02 hI d.fst_ne_snd hx.choose_spec.1 hx.choose_spec.2 ha hb
 
 /-- The edges removed by a record. Recording both orientations avoids any ordering on vertices. -/
 def recordedEdges {Q : SimpleGraph V} (record : Q.Dart → Option V) : SimpleGraph V :=
@@ -6208,7 +5874,7 @@ theorem eventually_record_cost (B : ℕ) {δ : ℝ} (hδ : 0 < δ) :
     _ ≤ (a * (2 * √(n : ℝ))) * ((n : ℝ) * (B : ℝ)) :=
       mul_le_mul_of_nonneg_right (hnlog.trans (mul_le_mul_of_nonneg_left hroot ha.le)) (by positivity)
     _ = (2 * a * (B : ℝ)) * scale n := by unfold scale; ring
-    _ ≤ (δ * log 2) * scale n := mul_le_mul_of_nonneg_right hac (scale_nonneg n)
+    _ ≤ (δ * log 2) * scale n := mul_le_mul_of_nonneg_right hac (zz0f n)
     _ = _ := by ring
 
 theorem eventually_prepared_count {c δ : ℝ} (hδ : 0 < δ) {t : ℕ} (ht : 0 < t)
@@ -6225,7 +5891,7 @@ theorem eventually_prepared_count {c δ : ℝ} (hδ : 0 < δ) {t : ℕ} (ht : 0 
   have hmatch (F : SimpleGraph (Fin n × Finset (Fin n))) :
       ((Matching.inGraph F).ncard : ℝ) ≤
         (2 : ℝ) ^ ((∑ p : Fin n × Finset (Fin n), √(F.degree p : ℝ)) / 2) := by
-    simpa only [Matching.potential, Matching.ndegree_eq_degree] using Matching.matching_bound F
+    simpa only [Matching.potential, Matching.zz07] using Matching.matching_bound F
   have hf := prepared_container_count G D ht r hD hmatch
   simp only [Fintype.card_fin] at hf
   have hs : √(n : ℝ) ^ 2 = n := sq_sqrt (by positivity)
@@ -6234,13 +5900,13 @@ theorem eventually_prepared_count {c δ : ℝ} (hδ : 0 < δ) {t : ℕ} (ht : 0 
       _ ≤ (2 * ((r : ℝ) + 1)) * (c * scale n) :=
         mul_le_mul_of_nonneg_left hG (by positivity)
       _ = (2 * ((r : ℝ) + 1) * c) * scale n := by ring
-      _ ≤ (η * √(n : ℝ)) * scale n := mul_le_mul_of_nonneg_right hbig (scale_nonneg n)
+      _ ≤ (η * √(n : ℝ)) * scale n := mul_le_mul_of_nonneg_right hbig (zz0f n)
       _ = _ := by unfold scale; linear_combination η * (n : ℝ) * hs
   have hnorm : √((n : ℝ) * ((n : ℝ) ^ 2 +
         2 * ((r : ℝ) + 1) * (G.edgeFinset.card : ℝ) + NeighborBlocks.orderedLightCycles G D)) ≤
       (1 + η) * scale n := by
     apply Real.sqrt_le_iff.mpr
-    refine ⟨by exact mul_nonneg (by linarith) (scale_nonneg n), ?_⟩
+    refine ⟨by exact mul_nonneg (by linarith) (zz0f n), ?_⟩
     calc
       _ ≤ (n : ℝ) * ((1 + 2 * η) * (n : ℝ) ^ 2) := by
         apply mul_le_mul_of_nonneg_left _ (by positivity)
@@ -6257,7 +5923,7 @@ theorem eventually_prepared_count {c δ : ℝ} (hδ : 0 < δ) {t : ℕ} (ht : 0 
     calc
       _ ≤ 2 * (c * scale n) / √(t : ℝ) := by gcongr
       _ = 2 * (c / √(t : ℝ)) * scale n := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith only [htlarge]) (scale_nonneg n)
+      _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith only [htlarge]) (zz0f n)
   refine hf.trans ?_
   calc
     _ ≤ (2 : ℝ) ^ (η * scale n) * (2 : ℝ) ^ ((1 / 2 + δ / 2) * scale n) := by
@@ -6398,9 +6064,6 @@ theorem weight_link {p : ℝ} {H : Family V} {s : ℕ} {L : Finset V} :
   rw [weight_uniform (fun _ h ↦ link_uniform h), card_link]
   rfl
 
-theorem linkWeight_nonneg {p : ℝ} (hp : 0 ≤ p) (H : Family V) (s : ℕ) (L : Finset V) :
-    0 ≤ linkWeight p H s L := mul_nonneg (Nat.cast_nonneg _) (pow_nonneg hp _)
-
 theorem linkWeight_mono {p : ℝ} (hp : 0 ≤ p) {H K : Family V} (h : H ⊆ K)
     (s : ℕ) (L : Finset V) : linkWeight p H s L ≤ linkWeight p K s L := by
   unfold linkWeight
@@ -6421,23 +6084,17 @@ theorem linkWeight_union_le {p : ℝ} (hp : 0 ≤ p) (H K : Family V) (s : ℕ) 
   refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg hp _)
   exact_mod_cast Finset.card_union_le (s := rankedAbove H s L) (t := rankedAbove K s L)
 
-theorem linkWeight_eq_zero_of_empty {p : ℝ} {H : Family V} {s : ℕ} {L : Finset V}
+theorem zz0q {p : ℝ} {H : Family V} {s : ℕ} {L : Finset V}
     (h : ¬ (rankedAbove H s L).Nonempty) : linkWeight p H s L = 0 := by
   rw [linkWeight, Finset.not_nonempty_iff_eq_empty.mp h]
   simp
 
-theorem linkWeight_eq_zero_of_rank_ne {p : ℝ} {H : Family V} {s u : ℕ} {L : Finset V}
+theorem zz0i {p : ℝ} {H : Family V} {s u : ℕ} {L : Finset V}
     (hu : ∀ E ∈ H, E.card = u) (hne : u ≠ s) : linkWeight p H s L = 0 := by
-  apply linkWeight_eq_zero_of_empty
+  apply zz0q
   rintro ⟨E, hE⟩
   obtain ⟨hEH, hEs, _⟩ := mem_rankedAbove.mp hE
   exact hne ((hu E hEH).symm.trans hEs)
-
-theorem link_subsets {U : Finset V} {H : Family V} {s : ℕ} {L : Finset V}
-    (h : ∀ E ∈ H, E ⊆ U) : ∀ F ∈ link H s L, F ⊆ U := by
-  intro F hF
-  obtain ⟨E, hE, _, _, rfl⟩ := mem_link.mp hF
-  exact Finset.sdiff_subset.trans (h E hE)
 
 theorem nested_linkWeight {p : ℝ} {H : Family V} {s : ℕ} {L X : Finset V}
     (hdis : Disjoint L X) :
@@ -6469,7 +6126,7 @@ theorem nested_linkWeight {p : ℝ} {H : Family V} {s : ℕ} {L X : Finset V}
 theorem nested_linkWeight_eq_zero_of_not_disjoint {p : ℝ} {H : Family V} {s u : ℕ}
     {L X : Finset V} (h : ¬Disjoint L X) :
     linkWeight p (link H s L) u X = 0 := by
-  apply linkWeight_eq_zero_of_empty
+  apply zz0q
   rintro ⟨E, hE⟩
   obtain ⟨hE, _, hXE⟩ := mem_rankedAbove.mp hE
   exact h (((link_disjoint_base hE).mono_left hXE).symm)
@@ -6592,7 +6249,7 @@ structure Choice (p : ℝ) (r : ℕ) (H : Family V) where
   smaller : ∀ u < rank, ∀ X : Finset V, ¬isCandidate p r H u X
   larger : ∀ X : Finset V, base.card < X.card → ¬isCandidate p r H rank X
 
-theorem threshold_pos {r : ℕ} (hr : 0 < r) : 0 < threshold r :=
+theorem zz0r {r : ℕ} (hr : 0 < r) : 0 < threshold r :=
   one_div_pos.mpr (mul_pos (by norm_num) (Nat.cast_pos.mpr hr))
 
 theorem real_mul_threshold {r : ℕ} (hr : 0 < r) : (r : ℝ) * threshold r = 1 / 4 := by
@@ -6603,7 +6260,7 @@ theorem real_mul_threshold {r : ℕ} (hr : 0 < r) : (r : ℝ) * threshold r = 1 
 theorem candidate_has_edge {p : ℝ} {r s : ℕ} {H : Family V} {L : Finset V}
     (hr : 0 < r) (h : isCandidate p r H s L) : (rankedAbove H s L).Nonempty := by
   by_contra hn
-  exact (not_le_of_gt (threshold_pos hr)) (linkWeight_eq_zero_of_empty hn ▸ h.2.2)
+  exact (not_le_of_gt (zz0r hr)) (zz0q hn ▸ h.2.2)
 
 theorem exists_candidate {p : ℝ} {U : Finset V} {r : ℕ} {H : Family V}
     (hp : 0 ≤ p) (hr : 0 < r) (hH : valid U r H) (h : ¬terminal p U H) :
@@ -6633,7 +6290,7 @@ theorem exists_candidate {p : ℝ} {U : Finset V} {r : ℕ} {H : Family V}
         exact hn s hsr {v} ⟨Finset.singleton_nonempty _, by simpa using (by omega : 1 < s), hbad⟩
       _ = ((Finset.Icc 2 r).card : ℝ) * (p * threshold r) := by simp
       _ ≤ (r : ℝ) * (p * threshold r) :=
-        mul_le_mul_of_nonneg_right hc (mul_nonneg hp (threshold_pos hr).le)
+        mul_le_mul_of_nonneg_right hc (mul_nonneg hp (zz0r hr).le)
       _ ≤ p := by
         rw [mul_left_comm, real_mul_threshold hr]
         linarith
@@ -6739,15 +6396,15 @@ theorem Choice.added_choice_bound {p : ℝ} {r : ℕ} {H : Family V}
           omega
         exact ch.larger _ hlarge ⟨ch.candidate.1.mono Finset.subset_union_left, hsmall, hbad⟩
       · rw [nested_linkWeight_eq_zero_of_not_disjoint hd]
-        exact (threshold_pos hr).le
-    · rw [linkWeight_eq_zero_of_rank_ne (fun _ h ↦ link_uniform h) (Ne.symm hs)]
-      exact (threshold_pos hr).le
+        exact (zz0r hr).le
+    · rw [zz0i (fun _ h ↦ link_uniform h) (Ne.symm hs)]
+      exact (zz0r hr).le
   · have hLe : ((rankedAbove {ch.base} s X).card : ℝ) ≤ 1 := by
       exact_mod_cast (show (rankedAbove {ch.base} s X).card ≤ 1 from
         (Finset.card_le_card (fun E hE ↦ (mem_rankedAbove.mp hE).1)).trans_eq (Finset.card_singleton _))
     have h1 : p ≤ 1 := by
       have hrc : (1 : ℝ) ≤ (r : ℝ) := by exact_mod_cast hr
-      have hpr := threshold_pos hr
+      have hpr := zz0r hr
       nlinarith [real_mul_threshold hr, mul_nonneg (sub_nonneg.mpr hrc) hpr.le]
     unfold linkWeight
     have hsub : 1 ≤ s - X.card := by omega
@@ -6769,7 +6426,7 @@ theorem Choice.replace_linkBound {p : ℝ} {r : ℕ} {H : Family V}
       refine le_of_lt (lt_of_not_ge fun hbad ↦ ?_)
       exact ch.smaller s (hsu ▸ hu) X ⟨hX, hXs, hbad⟩
     linarith [ch.added_choice_bound hp hp' hr I hX hXs]
-  · rw [linkWeight_eq_zero_of_rank_ne (fun E hE ↦ (hUniform E hE).1) (Ne.symm hsu), add_zero]
+  · rw [zz0i (fun E hE ↦ (hUniform E hE).1) (Ne.symm hsu), add_zero]
     exact h s hs X hX hXs
 
 theorem above_belowRank_bound {p : ℝ} {r : ℕ} {H : Family V} {E : Finset V}
@@ -6798,7 +6455,7 @@ theorem above_belowRank_bound {p : ℝ} {r : ℕ} {H : Family V} {E : Finset V}
     _ = (R.card : ℝ) * (p ^ E.card * (2 * threshold r)) := by simp
     _ ≤ (r : ℝ) * (p ^ E.card * (2 * threshold r)) :=
       mul_le_mul_of_nonneg_right hcard
-        (mul_nonneg (pow_nonneg hp _) (mul_nonneg (by norm_num) (threshold_pos hr).le))
+        (mul_nonneg (pow_nonneg hp _) (mul_nonneg (by norm_num) (zz0r hr).le))
     _ = _ := by linear_combination p ^ E.card * 2 * real_mul_threshold hr
 
 theorem replace_weight_gain {p : ℝ} {U : Finset V} {r u : ℕ} {H F : Family V}
@@ -6921,7 +6578,7 @@ theorem exists_runSpec {p : ℝ} {r : ℕ} (hp : 0 ≤ p) (hp' : p ≤ threshold
         have hBI : B ⊆ I := by dsimp [B]; split <;> simp_all
         have hGain := replace_weight_gain hp hH hBound hu hu' hEdges
         let a := threshold r / (2 * (r : ℝ))
-        have ha : 0 ≤ a := div_nonneg (threshold_pos hr).le (by positivity)
+        have ha : 0 ≤ a := div_nonneg (zz0r hr).le (by positivity)
         have hGain' : a * (B.card : ℝ) ≤ weight p F / 2 := by
           dsimp only [B]
           split
@@ -7069,8 +6726,8 @@ theorem cover {p D : ℝ} {r : ℕ} {U : Finset V} {H : Family V}
     exact Finset.eq_of_subset_of_card_le hEB ((hU B hB).2.trans (hU E hE).2.symm).le
   have hBound : linkBound p r H := by
     intro s hs L _ _
-    rw [linkWeight_eq_zero_of_rank_ne (fun E hE ↦ (hU E hE).2) (ne_of_gt hs)]
-    exact mul_nonneg (by norm_num) (threshold_pos hr).le
+    rw [zz0i (fun E hE ↦ (hU E hE).2) (ne_of_gt hs)]
+    exact mul_nonneg (by norm_num) (zz0r hr).le
   refine ⟨K, (Finset.card_filter_le _ _).trans Finset.card_image_le, ?_, ?_⟩
   · intro C hC
     obtain ⟨hC, hbound⟩ := Finset.mem_filter.mp hC
@@ -7231,7 +6888,7 @@ theorem InGraph.edges_subset {q : Quad V} {G : SimpleGraph V} (h : q.InGraph G) 
   · simpa using h.adj₁₂
   · simpa using h.adj₂₂
 
-theorem inGraph_of_edges_subset {q : Quad V} {G G' : SimpleGraph V} (h : q.InGraph G)
+theorem zz0o {q : Quad V} {G G' : SimpleGraph V} (h : q.InGraph G)
     (hsub : q.edges ⊆ G'.edgeFinset) : q.InGraph G' where
   fst_ne := h.fst_ne
   snd_ne := h.snd_ne
@@ -7395,8 +7052,8 @@ theorem independent_cycleFamily {G D I : SimpleGraph V} (hI : (cycleGraph 4).Fre
     Containers.independent (cycleFamily G D) I.edgeFinset := by
   intro E hE hEI
   obtain ⟨q,hq,_,rfl⟩ := mem_cycleFamily.mp hE
-  have h := Quad.inGraph_of_edges_subset hq hEI
-  exact h.snd_ne (unique_common_neighbor_of_c4_free hI h.fst_ne h.adj₁₁ h.adj₂₁ h.adj₁₂ h.adj₂₂)
+  have h := Quad.zz0o hq hEI
+  exact h.snd_ne (zz02 hI h.fst_ne h.adj₁₁ h.adj₂₁ h.adj₁₂ h.adj₂₂)
 
 theorem ordered_cycle_count {G D : SimpleGraph V} :
     (orderedCycles G D).card ≤ 256 * (cycleFamily G D).card := Quad.card_le_image_edges _
@@ -7448,7 +7105,7 @@ theorem cycleFamily_codegree_adjacent {G D : SimpleGraph V} {H : Containers.Fami
       exact_mod_cast (Finset.card_le_card hsub).trans Finset.card_image_le
     exact hl.trans ((hr hd).trans (le_max_right _ _))
 
-theorem cycleFamily_codegree_disjoint {G D : SimpleGraph V} {H : Containers.Family (Sym2 V)}
+theorem zz0j {G D : SimpleGraph V} {H : Containers.Family (Sym2 V)}
     (hH : H ⊆ cycleFamily G D) {a x u v : V} (hau : a ≠ u) (hav : a ≠ v)
     (hxu : x ≠ u) (hxv : x ≠ v) :
     (Containers.above H {s(a,x), s(u,v)}).card ≤ 2 := by
@@ -7503,7 +7160,7 @@ theorem cycleFamily_codegree_two {G D : SimpleGraph V} {H : Containers.Family (S
       · subst y
         exact adj a b x h₁ hby
       have h : ((Containers.above H {s(a,x),s(b,y)}).card : ℝ) ≤ 2 := by
-        exact_mod_cast cycleFamily_codegree_disjoint hH h₁ h₂ h₃ h₄
+        exact_mod_cast zz0j hH h₁ h₂ h₃ h₄
       exact h.trans (le_max_left _ _)
 
 theorem InGraph_iff {q : Quad V} {G : SimpleGraph V} :
@@ -7547,7 +7204,7 @@ theorem graphOfEdges_le {G : SimpleGraph V} {E : Finset (Sym2 V)} (h : E ⊆ G.e
   rw [graphOfEdges, SimpleGraph.fromEdgeSet_le]
   exact fun e he ↦ SimpleGraph.mem_edgeFinset.mp (h he.1)
 
-theorem graphOfEdges_edgeFinset {G : SimpleGraph V} {E : Finset (Sym2 V)} (h : E ⊆ G.edgeFinset) :
+theorem zz0b {G : SimpleGraph V} {E : Finset (Sym2 V)} (h : E ⊆ G.edgeFinset) :
     (graphOfEdges E).edgeFinset = E := by
   ext e
   rw [SimpleGraph.mem_edgeFinset, graphOfEdges, SimpleGraph.edgeSet_fromEdgeSet]
@@ -7561,16 +7218,16 @@ theorem cycleFamily_graphOfEdges {G D : SimpleGraph V} {E : Finset (Sym2 V)}
   constructor
   · rintro ⟨q,hq,hD,rfl⟩
     have hsub := hq.edges_subset
-    rw [graphOfEdges_edgeFinset h] at hsub
-    exact ⟨⟨q, Quad.inGraph_of_edges_subset hq (hsub.trans h), hD,rfl⟩, hsub⟩
+    rw [zz0b h] at hsub
+    exact ⟨⟨q, Quad.zz0o hq (hsub.trans h), hD,rfl⟩, hsub⟩
   · rintro ⟨⟨q,hq,hD,rfl⟩, hqE⟩
-    exact ⟨q, Quad.inGraph_of_edges_subset hq ((graphOfEdges_edgeFinset h).symm ▸ hqE), hD,rfl⟩
+    exact ⟨q, Quad.zz0o hq ((zz0b h).symm ▸ hqE), hD,rfl⟩
 
 theorem graphOfEdges_covers {G I : SimpleGraph V} {E : Finset (Sym2 V)} (h : E ⊆ G.edgeFinset)
     (hI : I.edgeFinset ⊆ E) : I ≤ graphOfEdges E := by
   rw [← SimpleGraph.edgeSet_subset_edgeSet]
   intro e he
-  exact SimpleGraph.mem_edgeFinset.mp ((graphOfEdges_edgeFinset h).symm ▸ hI (SimpleGraph.mem_edgeFinset.mpr he))
+  exact SimpleGraph.mem_edgeFinset.mp ((zz0b h).symm ▸ hI (SimpleGraph.mem_edgeFinset.mpr he))
 
 end Erdos59C4
 
@@ -7923,11 +7580,11 @@ theorem goodQuad_pair_bound {G K : SimpleGraph V} {H : Family (Sym2 V)} {B : ℝ
       Sym2.eq_swap (a := y) (b := a), Sym2.eq_swap (a := y) (b := b)] using hy.2.2.2
   have h₅ : ((above H {s(a,x),s(b,y)}).card : ℝ) < B - 1 := by
     have h : ((above H {s(a,x),s(b,y)}).card : ℝ) ≤ 2 := by
-      exact_mod_cast cycleFamily_codegree_disjoint hH hab hay hbx.symm hxy
+      exact_mod_cast zz0j hH hab hay hbx.symm hxy
     linarith only [h,hB]
   have h₆ : ((above H {s(b,x),s(a,y)}).card : ℝ) < B - 1 := by
     have h : ((above H {s(b,x),s(a,y)}).card : ℝ) ≤ 2 := by
-      exact_mod_cast cycleFamily_codegree_disjoint hH hab.symm hby hax.symm hxy
+      exact_mod_cast zz0j hH hab.symm hby hax.symm hxy
     linarith only [h,hB]
   obtain ⟨e,f,hef,rfl⟩ := Finset.card_eq_two.mp hc
   have he := hL (x := e) (by simp)
@@ -7998,7 +7655,7 @@ theorem exists_family (G : SimpleGraph V) {k : ℝ}
   have hEU : E ⊆ U := Finset.filter_subset _ _
   let K := graphOfEdges E
   have hKU : K ≤ G := graphOfEdges_le hEU
-  have hKE : K.edgeFinset = E := graphOfEdges_edgeFinset hEU
+  have hKE : K.edgeFinset = E := zz0b hEU
   have hUnif (a : Finset (Sym2 V)) (ha : a ∈ H) := cycleFamily_uniform (hBal.sub ha)
   have hR₁ : ((R.card : ℝ) * (B₁ - 1)) ≤ 4 * (H.card : ℝ) := calc
     _ = ∑ _e ∈ R, (B₁ - 1) := by simp only [Finset.sum_const, nsmul_eq_mul]
@@ -8067,7 +7724,7 @@ theorem exists_family (G : SimpleGraph V) {k : ℝ}
     linarith only [hQ,hCard,hSmall,hpos]
   obtain ⟨q,hq,hqH⟩ := hExist
   have hqK := inGraph_of_goodQuad hq
-  have hqG := Quad.inGraph_of_edges_subset hqK (hqK.edges_subset.trans (SimpleGraph.edgeFinset_mono hKU))
+  have hqG := Quad.zz0o hqK (hqK.edges_subset.trans (SimpleGraph.edgeFinset_mono hKU))
   have hqC : q.edges ∈ cycleFamily G ⊥ := mem_cycleFamily.mpr ⟨q, hqG, by simp [Quad.Light],rfl⟩
   have hsub : insert q.edges H ⊆ cycleFamily G ⊥ :=
     Finset.insert_subset_iff.mpr ⟨hqC,hBal.sub⟩
@@ -8235,7 +7892,7 @@ theorem one_step {n : ℕ} (hn : 0 < n) (G : SimpleGraph (Fin n)) {k : ℝ}
     obtain ⟨C,hC,rfl⟩ := Finset.mem_image.mp hK
     obtain ⟨hCU,hRestr⟩ := hR C hC
     refine ⟨graphOfEdges_le hCU, ?_⟩
-    rw [graphOfEdges_edgeFinset hCU]
+    rw [zz0b hCU]
     have hB : ∀ e ∈ U, ((above H {e}).card : ℝ) ≤ k ^ 3 * u / 256 := by
       simpa only [Fintype.card_fin] using hH.edge
     have hrem := card_removed_le (fun a ha ↦ (hUnif a ha).1) hB (C := C)
@@ -8297,7 +7954,7 @@ theorem step_cost_add_budget_le {n : ℕ} {L k j : ℝ} (hL : 0 < L) (hk : L < k
     cost * scale n * inversePower k + budget n L j ≤ budget n L k := by
   have hA : 0 ≤ budgetFactor := cost_pos.le.trans cost_le_budgetFactor
   have hk' : 0 < k := hL.trans hk
-  have hnk := scale_nonneg n
+  have hnk := zz0f n
   have hp := Real.rpow_nonneg hk'.le (-(1 / 6))
   change 0 ≤ inversePower k at hp
   simp only [budget, if_neg hk.not_ge]
@@ -8327,11 +7984,11 @@ theorem budget_le {n : ℕ} {L k : ℝ} (hL : 0 < L) :
   have hL' : 0 ≤ inversePower L := Real.rpow_nonneg hL.le _
   unfold budget
   split
-  · exact mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hA) (scale_nonneg n)) hL'
+  · exact mul_nonneg (mul_nonneg (mul_nonneg (by norm_num) hA) (zz0f n)) hL'
   · rename_i h
     have hk' : 0 < k := hL.trans (lt_of_not_ge h)
     have hp : 0 ≤ inversePower k := Real.rpow_nonneg hk'.le _
-    have ht := mul_nonneg hA (scale_nonneg n)
+    have ht := mul_nonneg hA (zz0f n)
     have hm := mul_nonneg ht hp
     linarith only [hm]
 
@@ -8436,7 +8093,7 @@ theorem global {η : ℝ} (hη : 0 < η) :
     calc
       _ ≤ 2 * budgetFactor * scale n * inversePower L := hB
       _ = (2 * budgetFactor * inversePower L) * scale n := by ring
-      _ ≤ (η * Real.log 2) * scale n := mul_le_mul_of_nonneg_right hSmall.le (scale_nonneg n)
+      _ ≤ (η * Real.log 2) * scale n := mul_le_mul_of_nonneg_right hSmall.le (zz0f n)
       _ = _ := by ring
   · have hzero : n = 0 := by omega
     subst n
@@ -8462,9 +8119,6 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 theorem free_subgraph {G I : SimpleGraph V} (h : (cycleGraph 4).Free G) (hle : I ≤ G) :
     (cycleGraph 4).Free I :=
   fun hi ↦ h (hi.trans (SimpleGraph.IsContained.of_le hle))
-
-theorem freeIn_mono {G K : SimpleGraph V} (h : G ≤ K) : freeIn G ⊆ freeIn K :=
-  fun _ hi ↦ ⟨hi.1.trans h,hi.2⟩
 
 theorem ncard_freeIn_le_pow (G : SimpleGraph V) :
     (freeIn G).ncard ≤ 2 ^ G.edgeFinset.card := by
@@ -8508,9 +8162,9 @@ theorem ncard_freeIn_supported {G : SimpleGraph V} {S : Finset V} (hS : supporte
   unfold Erdos59.numFree
   apply Set.ncard_le_ncard_of_injOn (fun I : SimpleGraph V ↦ I.comap e)
   · intro I hI
-    apply c4_free_of_unique_common_neighbor
+    apply zz0a
     intro a b x y hab ha hb ha' hb'
-    exact e.injective (unique_common_neighbor_of_c4_free hI.2
+    exact e.injective (zz02 hI.2
       (fun hh ↦ hab (e.injective hh)) ha hb ha' hb')
   · intro I hI J hJ he
     have one {I' J' : SimpleGraph V} (hi : I' ≤ G) (he' : I'.comap e = J'.comap e) : I' ≤ J' := by
@@ -8706,7 +8360,7 @@ theorem prune_high_degree {n : ℕ} (hn : 0 < n) {C c η : ℝ}
       _ ≤ 3 * C * (n : ℝ) * ((Real.sqrt (2 * c) / Real.sqrt t) * Real.sqrt n) :=
         mul_le_mul_of_nonneg_left hroot (by positivity)
       _ = (3 * C * (Real.sqrt (2 * c) / Real.sqrt t)) * scale n := by unfold scale; ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right hη (scale_nonneg n)
+      _ ≤ _ := mul_le_mul_of_nonneg_right hη (zz0f n)
   refine ⟨K,sdiff_le,?_,(ncard_freeIn_split G (incident_le _ _)).trans
     (mul_le_mul_of_nonneg_right hJ (Nat.cast_nonneg _))⟩
   intro a
@@ -8869,7 +8523,7 @@ theorem exists_small_p {c η : ℝ} (hη : 0 < η) :
   have he : ∀ᶠ p in 𝓝[>] (0 : ℝ), 0 < p ∧ p ≤ threshold 4 ∧
       1025 * c * p ^ (7 / 8 : ℝ) ≤ η * Real.log 2 := by
     filter_upwards [eventually_mem_nhdsWithin (a := (0 : ℝ)) (s := Set.Ioi 0),
-      (eventually_lt_nhds (threshold_pos (by decide : 0 < (4 : ℕ)))).filter_mono nhdsWithin_le_nhds,
+      (eventually_lt_nhds (zz0r (by decide : 0 < (4 : ℕ)))).filter_mono nhdsWithin_le_nhds,
       (hl.eventually (eventually_lt_nhds hδ)).filter_mono nhdsWithin_le_nhds] with p hp h1 h2
     exact ⟨hp,h1.le,h2.le⟩
   exact he.exists
@@ -8932,7 +8586,7 @@ theorem eventually_cover {c η κ : ℝ} (hc : 0 < c) (hη : 0 < η) (hκ : 0 < 
       _ ≤ 1025 * ((c * scale n) * p ^ (7 / 8 : ℝ)) := by
         gcongr
       _ = (1025 * c * p ^ (7 / 8 : ℝ)) * scale n := by ring
-      _ ≤ (η * Real.log 2) * scale n := mul_le_mul_of_nonneg_right hpCost (scale_nonneg n)
+      _ ≤ (η * Real.log 2) * scale n := mul_le_mul_of_nonneg_right hpCost (zz0f n)
       _ = _ := by ring
   · intro K hK
     obtain ⟨X,hX,rfl⟩ := Finset.mem_image.mp hK
@@ -9053,7 +8707,7 @@ theorem sharp_sparse_count (c : ℝ) (hc : 0 < c) (δ : ℝ) (hδ : 0 < δ) :
       _ ≤ heavyCost C θ t r * (c * scale n) := mul_le_mul_of_nonneg_left
         ((sub_le_self _ (Nat.cast_nonneg _)).trans hK) hnoneg
       _ = (heavyCost C θ t r * c) * scale n := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_right hrlarge (scale_nonneg n)
+      _ ≤ _ := mul_le_mul_of_nonneg_right hrlarge (zz0f n)
   obtain ⟨A,hA,hAlmost,hCover⟩ := hlight F hF
   have hAcount : ((freeIn F).ncard : ℝ) ≤ (2 : ℝ) ^ (ε * scale n) *
       (2 : ℝ) ^ ((1 / 2 + ε) * scale n) := by

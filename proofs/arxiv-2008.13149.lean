@@ -1,178 +1,118 @@
 import OMAStatements.S_arxiv_2008_13149
 import Mathlib
 
-namespace OMA.P13149
-
+open scoped BigOperators
 open Finset
 
-lemma geomA (η z : ℂ) (N : ℕ) (hη : η ^ N = -1) :
-    (1 - η * z) * ∑ m ∈ range N, (η * z) ^ m = 1 + z ^ N := by
-  rw [mul_neg_geom_sum, mul_pow, hη]; ring
+private noncomputable def T (m : ℕ) (q z : ℂ) : ℂ :=
+  ∑ k ∈ range (2*m),
+    (1 + z^(2*m)) / ((1-q^(2*k+1)*z) * (1-(q^(2*k+1))⁻¹*z))
 
-lemma keyfrac (η z : ℂ) (N : ℕ) (hη : η ^ N = -1) (hz : z ^ N ≠ -1) :
-    (1 + z ^ N) / ((1 - η * z) * (1 - η⁻¹ * z)) =
-      (∑ m ∈ range N, (η * z) ^ m) * (∑ l ∈ range N, (η⁻¹ * z) ^ l) / (1 + z ^ N) := by
-  have hc : (1 + z ^ N) ≠ 0 := by
-    intro h; apply hz; linear_combination h
-  have h1 := geomA η z N hη
-  have h2 := geomA η⁻¹ z N (by rw [inv_pow, hη]; norm_num)
-  have hA : (1 - η * z) ≠ 0 := by
-    intro h; rw [h, zero_mul] at h1; exact hc h1.symm
-  have hB : (1 - η⁻¹ * z) ≠ 0 := by
-    intro h; rw [h, zero_mul] at h2; exact hc h2.symm
-  rw [div_eq_div_iff (mul_ne_zero hA hB) hc]
-  linear_combination (-((1 - η⁻¹ * z) * ∑ l ∈ range N, (η⁻¹ * z) ^ l)) * h1 + (-(1 + z ^ N)) * h2
+def pow2 (r : ℕ) : ℕ := 2^r
 
-lemma charsum (x : ℂ) (N d : ℕ) (hx : x ^ (2 * N) = 1) (hd : x ^ (2 * d) ≠ 1) :
-    ∑ k ∈ range N, (x ^ (2 * k + 1)) ^ d = 0 := by
-  have h : ∀ k, (x ^ (2 * k + 1)) ^ d = x ^ d * (x ^ (2 * d)) ^ k := by
-    intro k; rw [← pow_mul, ← pow_mul, ← pow_add]; congr 1; ring
-  simp_rw [h]
-  rw [← mul_sum, geom_sum_eq hd, ← pow_mul, show 2 * d * N = 2 * N * d by ring, pow_mul, hx,
-    one_pow, sub_self, zero_div, mul_zero]
+private noncomputable def trSum (m : ℕ) (q z : ℂ) : ℂ :=
+  ∑ k ∈ range m, (1+z^(2*m))/((1-q^(2*k+1)*z)*(1-(q^(2*k+1))⁻¹*z))
 
-lemma charsum2 (q : ℂ) (N m l : ℕ) (hq : IsPrimitiveRoot q (2 * N)) (hm : m < N) (hl : l < N) :
-    ∑ k ∈ range N, (q ^ (2 * k + 1)) ^ m * ((q ^ (2 * k + 1))⁻¹) ^ l =
-      if m = l then (N : ℂ) else 0 := by
-  have hN : 0 < N := by omega
-  have hq0 : q ≠ 0 := hq.ne_zero (by omega)
-  have hx : q ^ (2 * N) = 1 := hq.pow_eq_one
-  have hne : ∀ d, 0 < d → d < N → q ^ (2 * d) ≠ 1 := by
-    intro d h0 h1 h
-    have := Nat.le_of_dvd (by omega) (hq.dvd_of_pow_eq_one _ h)
-    omega
-  rcases lt_trichotomy m l with h | h | h
-  · rw [if_neg (by omega)]
-    have e : ∀ k, (q ^ (2 * k + 1)) ^ m * ((q ^ (2 * k + 1))⁻¹) ^ l =
-        (q⁻¹ ^ (2 * k + 1)) ^ (l - m) := by
-      intro k
-      have hk : q ^ (2 * k + 1) ≠ 0 := pow_ne_zero _ hq0
-      rw [inv_pow q (2 * k + 1)]
-      generalize q ^ (2 * k + 1) = η at hk ⊢
-      obtain ⟨t, rfl⟩ : ∃ t, l = m + t := ⟨l - m, by omega⟩
-      rw [show m + t - m = t by omega, pow_add, ← mul_assoc, ← mul_pow, mul_inv_cancel₀ hk,
-        one_pow, one_mul]
-    simp_rw [e]
-    apply charsum
-    · rw [inv_pow, hx, inv_one]
-    · rw [inv_pow]; exact inv_ne_one.2 (hne _ (by omega) (by omega))
-  · subst h
-    rw [if_pos rfl]
-    have e : ∀ k, (q ^ (2 * k + 1)) ^ m * ((q ^ (2 * k + 1))⁻¹) ^ m = 1 := by
-      intro k
-      rw [← mul_pow, mul_inv_cancel₀ (pow_ne_zero _ hq0), one_pow]
-    simp_rw [e]; simp
-  · rw [if_neg (by omega)]
-    have e : ∀ k, (q ^ (2 * k + 1)) ^ m * ((q ^ (2 * k + 1))⁻¹) ^ l =
-        (q ^ (2 * k + 1)) ^ (m - l) := by
-      intro k
-      have hk : q ^ (2 * k + 1) ≠ 0 := pow_ne_zero _ hq0
-      generalize q ^ (2 * k + 1) = η at hk ⊢
-      obtain ⟨t, rfl⟩ : ∃ t, m = l + t := ⟨m - l, by omega⟩
-      rw [show l + t - l = t by omega, pow_add, mul_comm (η ^ l), mul_assoc,
-        ← mul_pow, mul_inv_cancel₀ hk, one_pow, mul_one]
-    simp_rw [e]
-    exact charsum q N _ hx (hne _ (by omega) (by omega))
+private lemma denOK (m : ℕ) (q z : ℂ) (hq : q^(2*m) = -1)
+    (hz : z^(2*m) ≠ -1) (k : ℕ) :
+    (1-q^(2*k+1)*z)*(1-(q^(2*k+1))⁻¹*z) ≠ 0 := by
+  have ha : (q^(2*k+1))^(2*m) = -1 := by
+    rw [← pow_mul, Nat.mul_comm, pow_mul, hq]
+    exact (show Odd (2*k+1) from ⟨k, by omega⟩).neg_one_pow
+  intro h
+  apply hz
+  rcases mul_eq_zero.mp h with h | h
+  · have he := congrArg (fun x : ℂ => x^(2*m)) (eq_of_sub_eq_zero h)
+    simp only [one_pow, mul_pow, ha] at he
+    linear_combination he
+  · have he := congrArg (fun x : ℂ => x^(2*m)) (eq_of_sub_eq_zero h)
+    simp only [one_pow, mul_pow, inv_pow, ha, inv_neg, inv_one] at he
+    linear_combination he
 
-lemma bigsum (q z : ℂ) (N : ℕ) (hq : IsPrimitiveRoot q (2 * N)) :
-    ∑ k ∈ range N, (∑ m ∈ range N, (q ^ (2 * k + 1) * z) ^ m) *
-        (∑ l ∈ range N, ((q ^ (2 * k + 1))⁻¹ * z) ^ l) =
-      N * ∑ m ∈ range N, z ^ (2 * m) := by
-  simp_rw [sum_mul_sum]
-  rw [sum_comm, mul_sum]
-  refine sum_congr rfl fun m hm => ?_
-  rw [sum_comm]
-  have : ∀ l ∈ range N, ∑ k ∈ range N, (q ^ (2 * k + 1) * z) ^ m * ((q ^ (2 * k + 1))⁻¹ * z) ^ l
-      = if m = l then (N : ℂ) * z ^ (2 * m) else 0 := by
-    intro l hl
-    have e : ∑ k ∈ range N, (q ^ (2 * k + 1) * z) ^ m * ((q ^ (2 * k + 1))⁻¹ * z) ^ l =
-        (z ^ m * z ^ l) * ∑ k ∈ range N, (q ^ (2 * k + 1)) ^ m * ((q ^ (2 * k + 1))⁻¹) ^ l := by
-      rw [mul_sum]; refine sum_congr rfl fun k _ => by rw [mul_pow, mul_pow]; ring
-    rw [e, charsum2 q N m l hq (mem_range.1 hm) (mem_range.1 hl)]
-    split_ifs with h
-    · subst h; ring
-    · simp
-  rw [sum_congr rfl this, sum_ite_eq, if_pos hm]
+private lemma interleave (m : ℕ) (x : ℂ) :
+    (1+x) * ∑ j ∈ range m, x^(2*j) = ∑ j ∈ range (2*m), x^j := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [show 2*(m+1) = (2*m+1)+1 by omega, sum_range_succ, sum_range_succ (fun j => x^j), sum_range_succ (fun j => x^j), mul_add, ih, pow_succ]
+    ring
 
-lemma reflect (q : ℂ) (M : ℕ) (hq : q ^ (4 * M) = 1) (hq0 : q ≠ 0) (f : ℂ → ℂ)
-    (hf : ∀ η, f η⁻¹ = f η) :
-    ∑ k ∈ range (2 * M), f (q ^ (2 * k + 1)) = 2 * ∑ k ∈ range M, f (q ^ (2 * k + 1)) := by
-  rw [two_mul M, sum_range_add, two_mul]
+private lemma pairterm (a z c : ℂ) (ha : a ≠ 0)
+    (h : (1-a^2*z^2)*(1-(a^2)⁻¹*z^2) ≠ 0) :
+    c / ((1-a*z)*(1-a⁻¹*z)) + c / ((1-(-a⁻¹)*z)*(1-(-a⁻¹)⁻¹*z)) =
+      2*(1+z^2)*(c / ((1-a^2*z^2)*(1-(a^2)⁻¹*z^2))) := by
+  have e : (1-a^2*z^2)*(1-(a^2)⁻¹*z^2) = ((1-a*z)*(1-a⁻¹*z))*((1+a*z)*(1+a⁻¹*z)) := by rw [← inv_pow]; ring
+  rw [e] at h ⊢
+  obtain ⟨h₁,h₂⟩ := mul_ne_zero_iff.mp h
+  simp only [inv_neg, inv_inv, neg_mul, sub_neg_eq_add, mul_comm (1+a⁻¹*z) (1+a*z)]
+  rw [div_add_div _ _ h₁ h₂, ← mul_div_assoc]
   congr 1
-  rw [← sum_range_reflect (fun k => f (q ^ (2 * k + 1))) M]
-  refine sum_congr rfl fun k hk => ?_
-  have hk' : k < M := mem_range.1 hk
-  rw [← hf]
-  congr 1
-  apply inv_eq_of_mul_eq_one_left
-  rw [← pow_add, ← hq]
-  congr 1
-  omega
+  field_simp [ha] <;> ring
 
-lemma halfsum (z : ℂ) (M : ℕ) :
-    ∑ m ∈ range (2 * M), z ^ (2 * m) = (1 + z ^ (2 * M)) * ∑ j ∈ range M, z ^ (2 * j) := by
-  rw [two_mul M, sum_range_add, add_mul, one_mul, mul_sum]
-  congr 1
-  refine sum_congr rfl fun j _ => ?_
-  rw [← pow_add]; congr 1; ring
+private lemma halving (m : ℕ) (q z : ℂ) (hq : q^(2*(m+m)) = -1)
+    (hz : z^(2*(m+m)) ≠ -1) :
+    trSum (m+m) q z = 2*(1+z^2)*trSum m (q^2) (z^2) := by
+  have ep (v : ℂ) : (v^2)^(2*m) = v^(2*(m+m)) := by rw [← pow_mul]; congr 1 <;> omega
+  have q0 : q ≠ 0 := by
+    intro e
+    subst q
+    cases m <;> norm_num at hq
+  unfold trSum
+  rw [sum_range_add, ← sum_range_reflect (fun k => (1+z^(2*(m+m)))/((1-q^(2*(m+k)+1)*z)*(1-(q^(2*(m+k)+1))⁻¹*z))) m, ← sum_add_distrib, mul_sum]
+  apply sum_congr rfl
+  intro k hk
+  have hk' := mem_range.mp hk
+  have e : q^(2*(m+(m-1-k))+1) = -(q^(2*k+1))⁻¹ := by
+    rw [← neg_one_mul ((q^(2*k+1))⁻¹), eq_mul_inv_iff_mul_eq₀ (pow_ne_zero _ q0), ← pow_add]
+    convert hq using 2 <;> omega
+  have eqp : (q^2)^(2*k+1) = (q^(2*k+1))^2 := by rw [← pow_mul, Nat.mul_comm, pow_mul]
+  have hd := denOK m (q^2) (z^2) (by rwa [ep]) (by rwa [ep]) k
+  rw [eqp] at hd
+  rw [e, ep, eqp]
+  exact pairterm _ _ _ (pow_ne_zero _ q0) hd
 
-lemma core (q z : ℂ) (M : ℕ) (hM : 0 < M) (hq : IsPrimitiveRoot q (2 * (2 * M)))
-    (hqN : q ^ (2 * M) = -1) (hz : z ^ (2 * M) ≠ -1) :
-    (1 / (M : ℂ)) * ∑ k ∈ range M, (1 + z ^ (2 * M)) /
-        ((1 - q ^ (2 * k + 1) * z) * (1 - (q ^ (2 * k + 1))⁻¹ * z)) =
-      ∑ j ∈ range M, z ^ (2 * j) := by
-  have hq0 : q ≠ 0 := hq.ne_zero (by omega)
-  have hc : (1 + z ^ (2 * M)) ≠ 0 := by
-    intro h; apply hz; linear_combination h
-  have hηN : ∀ k, (q ^ (2 * k + 1)) ^ (2 * M) = -1 := by
-    intro k
-    rw [← pow_mul, mul_comm, pow_mul, hqN, Odd.neg_one_pow ⟨k, rfl⟩]
-  have full : ∑ k ∈ range (2 * M), (1 + z ^ (2 * M)) /
-        ((1 - q ^ (2 * k + 1) * z) * (1 - (q ^ (2 * k + 1))⁻¹ * z)) =
-      (2 * M : ℂ) * ∑ j ∈ range M, z ^ (2 * j) := by
-    rw [sum_congr rfl fun k _ => keyfrac _ z (2 * M) (hηN k) hz, ← sum_div, bigsum q z _ hq,
-      halfsum]
-    field_simp
-    push_cast; ring
-  rw [reflect q M (by rw [show 4 * M = 2 * M * 2 by ring, pow_mul, hqN]; norm_num) hq0
-    (fun η => (1 + z ^ (2 * M)) / ((1 - η * z) * (1 - η⁻¹ * z)))
-    (by intro η; simp only [inv_inv]; rw [mul_comm (1 - η⁻¹ * z)])] at full
-  have hM' : (M : ℂ) ≠ 0 := by exact_mod_cast hM.ne'
-  have : ∑ k ∈ range M, (1 + z ^ (2 * M)) /
-        ((1 - q ^ (2 * k + 1) * z) * (1 - (q ^ (2 * k + 1))⁻¹ * z)) =
-      (M : ℂ) * ∑ j ∈ range M, z ^ (2 * j) := by
-    linear_combination (1 / 2 : ℂ) * full
-  rw [this]; field_simp
+private lemma trPow (r : ℕ) (q z : ℂ) (hq : q^(2*2^r) = -1) (hz : z^(2*2^r) ≠ -1) :
+    trSum (2^r) q z = (2^r : ℂ)* ∑ j ∈ range (2^r), z^(2*j) := by
+  induction r generalizing q z with
+  | zero =>
+    norm_num [trSum] at hq hz ⊢
+    have hqi : q⁻¹ = -q := by
+      have hq0 : q ≠ 0 := by intro e; simp [e] at hq
+      apply (mul_left_cancel₀ hq0)
+      rw [mul_inv_cancel₀ hq0, mul_neg, ← sq, hq, neg_neg]
+    rw [hqi]
+    have hd : (1-q*z)*(1- -q*z) = 1+z^2 := by linear_combination -z^2*hq
+    rw [hd, div_self]
+    intro h
+    apply hz
+    linear_combination h
+  | succ r ih =>
+    have hm : 2^(r+1) = 2^r + 2^r := by rw [pow_succ]; omega
+    have ep (v : ℂ) : (v^2)^(2*2^r) = v^(2*2^(r+1)) := by rw [← pow_mul, hm]; congr 1 <;> omega
+    rw [hm] at hq hz
+    rw [hm, halving _ _ _ hq hz, ih (q^2) (z^2) (by rwa [ep, hm]) (by rwa [ep, hm])]
+    have hi := interleave (2^r) (z^2)
+    simp only [← pow_mul] at hi ⊢
+    rw [show 2^r+2^r = 2*2^r by omega, ← hi]
+    rw [pow_succ]
+    ring
 
-end OMA.P13149
-
-open OMA.P13149 Finset in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2008_13149.main := by
   intro n hn z hz
-  obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := ⟨n - 1, by omega⟩
-  have hN : (2 : ℕ) ^ (n' + 1) = 2 * 2 ^ n' := by rw [pow_succ, mul_comm]
-  have hNc : (2 : ℂ) ^ (n' + 1) = ((2 * 2 ^ n' : ℕ) : ℂ) := by push_cast; ring
-  have hprim : IsPrimitiveRoot (Complex.exp (Real.pi * Complex.I / 2 ^ (n' + 1)))
-      (2 * (2 * 2 ^ n')) := by
-    have := Complex.isPrimitiveRoot_exp (2 * (2 * 2 ^ n')) (by positivity)
-    convert this using 2
-    push_cast
+  obtain ⟨r,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
+  simp only [Nat.add_one_sub_one]
+  have hm : 2*2^r = 2^(r+1) := by rw [pow_succ, Nat.mul_comm]
+  have hq : (Complex.exp (Real.pi * Complex.I / 2^(r+1)))^(2*2^r) = -1 := by
+    rw [hm, ← Complex.exp_nat_mul, Nat.cast_pow, Nat.cast_ofNat]
+    convert Complex.exp_pi_mul_I using 2
     field_simp
-    ring
-  have hqN : (Complex.exp (Real.pi * Complex.I / 2 ^ (n' + 1))) ^ (2 * 2 ^ n') = -1 := by
-    rw [← Complex.exp_nat_mul]
-    have : ((2 * 2 ^ n' : ℕ) : ℂ) * (Real.pi * Complex.I / 2 ^ (n' + 1)) = Real.pi * Complex.I := by
-      rw [← hNc]; field_simp
-    rw [this, Complex.exp_pi_mul_I]
-  simp only [Nat.add_sub_cancel]
-  rw [hN] at hz ⊢
-  refine ⟨?_, ?_⟩
-  · have := core _ z (2 ^ n') (by positivity) hprim hqN hz
-    convert this using 2
-    push_cast; ring
-  · intro hz2
-    have h2 : (1 : ℂ) - z ^ 2 ≠ 0 := by
-      intro h; apply hz2; linear_combination -h
-    rw [div_eq_iff h2]
-    simp_rw [pow_mul]
-    rw [mul_comm, mul_neg_geom_sum]
+  have ht := trPow r _ z hq (by rwa [hm])
+  unfold trSum at ht
+  rw [hm] at ht
+  constructor
+  · rw [ht, ← mul_assoc, one_div, inv_mul_cancel₀ (pow_ne_zero r (by norm_num : (2:ℂ) ≠ 0)), one_mul]
+  · intro h
+    apply (div_eq_iff (sub_ne_zero.mpr h.symm)).2
+    rw [← hm]
+    simp only [pow_mul]
+    linear_combination geom_sum_mul (z^2) (2^r)

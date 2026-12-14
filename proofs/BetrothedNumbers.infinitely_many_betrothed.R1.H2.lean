@@ -9,7 +9,6 @@ lemma sigma_even_of_mod3 (A : ℕ) (hodd : A % 2 = 1) (h3 : A % 3 = 2) :
   · intro d hd
     have hdv := Nat.dvd_of_mem_divisors hd
     obtain ⟨e, he⟩ := hdv
-    have hA0 : A ≠ 0 := by omega
     have hd0 : 0 < d := Nat.pos_of_mem_divisors hd
     rw [he, Nat.mul_div_cancel_left _ hd0]
     have hA : Odd (d * e) := by rw [← he]; exact Nat.odd_iff.mpr hodd
@@ -31,7 +30,7 @@ lemma sigma_even_of_mod3 (A : ℕ) (hodd : A % 2 = 1) (h3 : A % 3 = 2) :
 theorem OMA.solution : OMA.R_BetrothedNumbers_infinitely_many_betrothed_R1.H2 := by
   intro A p hp hpA hb
   have h := hb.left
-  have hcop : Nat.Coprime A p := (Nat.coprime_comm.mp ((Nat.Prime.coprime_iff_not_dvd hp).mpr hpA))
+  have hcop : Nat.Coprime A p := (hp.coprime_iff_not_dvd.mpr hpA).symm
   rw [isMultiplicative_sigma.map_mul_of_coprime hcop] at h
   have hsp : sigma 1 p = p + 1 := by
     have := sigma_one_apply_prime_pow (i := 1) hp
@@ -41,12 +40,7 @@ theorem OMA.solution : OMA.R_BetrothedNumbers_infinitely_many_betrothed_R1.H2 :=
     omega
   rw [hsp] at h
   rcases hp.eq_two_or_odd' with rfl | ⟨k, hk⟩
-  · have hAodd : A % 2 = 1 := by
-      rcases Nat.even_or_odd A with ⟨k, hk⟩ | ⟨k, hk⟩
-      · exact absurd ⟨k, by omega⟩ hpA
-      · omega
-    have h3 : A % 3 = 2 := by omega
-    have := sigma_even_of_mod3 A hAodd h3
+  · have := sigma_even_of_mod3 A (by omega) (by omega)
     have h2 : ((sigma 1 A * 3 : ℕ) : ZMod 2) = ((A * 2 + A * 2 + 1 : ℕ) : ZMod 2) := by rw [h]
     push_cast at h2
     rw [this] at h2

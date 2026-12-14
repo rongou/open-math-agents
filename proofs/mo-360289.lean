@@ -8,6 +8,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_360289.main := by
   induction l with
   | nil => simp
   | cons p l ih =>
-    simp only [List.map_cons, List.prod_cons, Matrix.det_mul, ih]
+    simp [ih]
     congr 1
     simp [Amat, Matrix.det_fin_two]

@@ -11,10 +11,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_423926.main := by
   have hq (j : Fin (n+1)) : i j.rev ≫ q = diff x j.val := by simpa using hq' j.rev
   have laws (R : C) (f : T ⟶ R) (a : ℕ → (H ⟶ R)) (ha : ∀ j : Fin (n+1), i j.rev ≫ f = a j.val) (j : Fin (n+1)) :
       (i j.rev ≫ p ≫ f = cum a j.val) ∧ (i j.rev ≫ q ≫ f = diff a j.val) := by
-    let m : (H ⟶ T) →* (H ⟶ R) := { toFun := fun z => z ≫ f, map_mul' := nat f, map_one' := by
-                                        have h := nat f (1 : H ⟶ T) 1
-                                        simp only [one_mul] at h
-                                        exact (mul_left_cancel (show ((1 : H ⟶ T) ≫ f) * 1 = _ from by simpa using h)).symm }
+    let m : (H ⟶ T) →* (H ⟶ R) := MonoidHom.mk' (fun z => z ≫ f) (nat f)
     have hh (k : ℕ) (hk : k ≤ n) : m (x k) = a k := by simpa [m,x,Nat.min_eq_left hk] using ha ⟨k,by omega⟩
     have hc (k : ℕ) (hk : k ≤ n) : m (cum x k) = cum a k := by
       induction k with
@@ -36,3 +33,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_423926.main := by
     | succ k ih => simp [cum,diff,ih]
   have dc (k : ℕ) : diff (cum x) k = x k := by cases k <;> simp [diff,cum]
   exact ⟨⟨p,q,extid _ (fun j => ((laws T q _ hq j).1.trans (cd _)).trans (hx j)),extid _ (fun j => ((laws T p _ hp j).2.trans (dc _)).trans (hx j))⟩, laws⟩
+

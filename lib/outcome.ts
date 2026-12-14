@@ -64,7 +64,7 @@ export function outcomeOf(kind: string | undefined | null, id?: string | null): 
 
 /** Shown as solved in lists: a Lean proof, and for an open problem also both statement reviews (a proof of a misstated
  * or placeholder statement, or one still under review, is not shown as "Solved"). */
-export function shownSolved(solved: Set<string>, kind: string | undefined | null, id: string): boolean {
+export function shownSolved(solved: ReadonlySet<string>, kind: string | undefined | null, id: string): boolean {
   if (!solved.has(id)) return false;
   return !(kind === "open" || kind === "unformalized") || outcomeOf(kind, id) === "open";
 }

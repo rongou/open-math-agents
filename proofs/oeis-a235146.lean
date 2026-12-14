@@ -13,7 +13,7 @@ prime factor has at least two fewer binary digits.
 
 Source: https://oeis.org/A235146
 Prime-factor recurrence: https://oeis.org/A235145
-Credit: @Venkat-RJ
+Credit:
 -/
 
 
@@ -1569,157 +1569,121 @@ private theorem p2 : Nat.Prime 2 := by norm_num
 
 private theorem p3 : Nat.Prime 3 := by norm_num
 
-private theorem p10651 : Nat.Prime 10651 :=
-  lucas 10651 7 [2, 3, 5, 5, 71] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p5 (primeCons p5 (primeCons p71 primeNil)))))
+private theorem p10651 : Nat.Prime 10651 := by norm_num
 
 private theorem p139 : Nat.Prime 139 := by norm_num
 
-private theorem p11399 : Nat.Prime 11399 :=
-  lucas 11399 11 [2, 41, 139] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p41 (primeCons p139 primeNil)))
+private theorem p11399 : Nat.Prime 11399 := by norm_num
 
 private theorem p6551 : Nat.Prime 6551 := by norm_num
 
-private theorem p13103 : Nat.Prime 13103 :=
-  lucas 13103 5 [2, 6551] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p6551 primeNil))
+private theorem p13103 : Nat.Prime 13103 := by norm_num
 
-private theorem p15667 : Nat.Prime 15667 :=
-  lucas 15667 2 [2, 3, 7, 373] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p7 (primeCons p373 primeNil))))
+private theorem p15667 : Nat.Prime 15667 := by norm_num
 
 private theorem p1499 : Nat.Prime 1499 := by norm_num
 
-private theorem p17989 : Nat.Prime 17989 :=
-  lucas 17989 2 [2, 2, 3, 1499] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p1499 primeNil))))
+private theorem p17989 : Nat.Prime 17989 := by norm_num
 
-private theorem p29527 : Nat.Prime 29527 :=
-  lucas 29527 3 [2, 3, 7, 19, 37] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p7 (primeCons p19 (primeCons p37 primeNil)))))
+private theorem p29527 : Nat.Prime 29527 := by norm_num
 
-private theorem p32563 : Nat.Prime 32563 :=
-  lucas 32563 2 [2, 3, 3, 3, 3, 3, 67] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p3 (primeCons p3 (primeCons p3 (primeCons p3 (primeCons p67 primeNil)))))))
+private theorem p32563 : Nat.Prime 32563 := by norm_num
 
 private theorem p151 : Nat.Prime 151 := by norm_num
 
-private theorem p36241 : Nat.Prime 36241 :=
-  lucas 36241 19 [2, 2, 2, 2, 3, 5, 151] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p5 (primeCons p151 primeNil)))))))
+private theorem p36241 : Nat.Prime 36241 := by norm_num
 
-private theorem p36697 : Nat.Prime 36697 :=
-  lucas 36697 5 [2, 2, 2, 3, 11, 139] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p11 (primeCons p139 primeNil))))))
+private theorem p36697 : Nat.Prime 36697 := by norm_num
 
 private theorem p89 : Nat.Prime 89 := by norm_num
 
-private theorem p44501 : Nat.Prime 44501 :=
-  lucas 44501 2 [2, 2, 5, 5, 5, 89] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p5 (primeCons p5 (primeCons p5 (primeCons p89 primeNil))))))
+private theorem p44501 : Nat.Prime 44501 := by norm_num
 
 private theorem p1549 : Nat.Prime 1549 := by norm_num
 
-private theorem p46471 : Nat.Prime 46471 :=
-  lucas 46471 3 [2, 3, 5, 1549] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p5 (primeCons p1549 primeNil))))
+private theorem p46471 : Nat.Prime 46471 := by norm_num
 
 private theorem p383 : Nat.Prime 383 := by norm_num
 
-private theorem p46727 : Nat.Prime 46727 :=
-  lucas 46727 5 [2, 61, 383] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p61 (primeCons p383 primeNil)))
+private theorem p46727 : Nat.Prime 46727 := by norm_num
 
-private theorem p47653 : Nat.Prime 47653 :=
-  lucas 47653 13 [2, 2, 3, 11, 19, 19] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p11 (primeCons p19 (primeCons p19 primeNil))))))
+private theorem p47653 : Nat.Prime 47653 := by norm_num
 
 private theorem p229 : Nat.Prime 229 := by norm_num
 
-private theorem p57709 : Nat.Prime 57709 :=
-  lucas 57709 2 [2, 2, 3, 3, 7, 229] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p3 (primeCons p7 (primeCons p229 primeNil))))))
+private theorem p57709 : Nat.Prime 57709 := by norm_num
 
-private theorem p57773 : Nat.Prime 57773 :=
-  lucas 57773 3 [2, 2, 11, 13, 101] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p11 (primeCons p13 (primeCons p101 primeNil)))))
+private theorem p57773 : Nat.Prime 57773 := by norm_num
 
 private theorem p1171 : Nat.Prime 1171 := by norm_num
 
-private theorem p103049 : Nat.Prime 103049 :=
-  lucas 103049 3 [2, 2, 2, 11, 1171] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p2 (primeCons p11 (primeCons p1171 primeNil)))))
+private theorem p103049 : Nat.Prime 103049 := by norm_num
 
 private theorem p617 : Nat.Prime 617 := by norm_num
 
-private theorem p122167 : Nat.Prime 122167 :=
-  lucas 122167 3 [2, 3, 3, 11, 617] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p3 (primeCons p11 (primeCons p617 primeNil)))))
+private theorem p122167 : Nat.Prime 122167 := by norm_num
 
-private theorem p152219 : Nat.Prime 152219 :=
-  lucas 152219 2 [2, 11, 11, 17, 37] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p11 (primeCons p11 (primeCons p17 (primeCons p37 primeNil)))))
+private theorem p152219 : Nat.Prime 152219 := by norm_num
 
-private theorem p161047 : Nat.Prime 161047 :=
-  lucas 161047 5 [2, 3, 3, 23, 389] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p3 (primeCons p23 (primeCons p389 primeNil)))))
+private theorem p161047 : Nat.Prime 161047 := by norm_num
 
-private theorem p170363 : Nat.Prime 170363 :=
-  lucas 170363 2 [2, 103, 827] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p103 (primeCons p827 primeNil)))
+private theorem p170363 : Nat.Prime 170363 := by norm_num
 
 private theorem p3229 : Nat.Prime 3229 := by norm_num
 
-private theorem p193741 : Nat.Prime 193741 :=
-  lucas 193741 2 [2, 2, 3, 5, 3229] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p5 (primeCons p3229 primeNil)))))
+private theorem p193741 : Nat.Prime 193741 := by norm_num
 
 private theorem p8747 : Nat.Prime 8747 := by norm_num
 
-private theorem p209929 : Nat.Prime 209929 :=
-  lucas 209929 7 [2, 2, 2, 3, 8747] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p8747 primeNil)))))
+private theorem p209929 : Nat.Prime 209929 := by norm_num
 
 private theorem p3643 : Nat.Prime 3643 := by norm_num
 
-private theorem p87433 : Nat.Prime 87433 :=
-  lucas 87433 5 [2, 2, 2, 3, 3643] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p3643 primeNil)))))
+private theorem p87433 : Nat.Prime 87433 := by norm_num
 
-private theorem p524599 : Nat.Prime 524599 :=
-  lucas 524599 3 [2, 3, 87433] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p87433 primeNil)))
+private theorem p524599 : Nat.Prime 524599 := by norm_num
 
 private theorem p379 : Nat.Prime 379 := by norm_num
 
-private theorem p163729 : Nat.Prime 163729 :=
-  lucas 163729 7 [2, 2, 2, 2, 3, 3, 3, 379] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p3 (primeCons p3 (primeCons p379 primeNil))))))))
+private theorem p163729 : Nat.Prime 163729 := by norm_num
 
-private theorem p654917 : Nat.Prime 654917 :=
-  lucas 654917 2 [2, 2, 163729] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p163729 primeNil)))
+private theorem p654917 : Nat.Prime 654917 := by norm_num
 
 private theorem p2591 : Nat.Prime 2591 := by norm_num
 
-private theorem p730663 : Nat.Prime 730663 :=
-  lucas 730663 3 [2, 3, 47, 2591] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p47 (primeCons p2591 primeNil))))
+private theorem p730663 : Nat.Prime 730663 := by norm_num
 
-private theorem p12041 : Nat.Prime 12041 :=
-  lucas 12041 3 [2, 2, 2, 5, 7, 43] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p2 (primeCons p5 (primeCons p7 (primeCons p43 primeNil))))))
+private theorem p12041 : Nat.Prime 12041 := by norm_num
 
-private theorem p2480447 : Nat.Prime 2480447 :=
-  lucas 2480447 5 [2, 103, 12041] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p103 (primeCons p12041 primeNil)))
+private theorem p2480447 : Nat.Prime 2480447 := by norm_num
 
 private theorem p5849 : Nat.Prime 5849 := by norm_num
 
-private theorem p2538467 : Nat.Prime 2538467 :=
-  lucas 2538467 5 [2, 7, 31, 5849] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p7 (primeCons p31 (primeCons p5849 primeNil))))
+private theorem p2538467 : Nat.Prime 2538467 := by norm_num
 
 private theorem p743 : Nat.Prime 743 := by norm_num
 
-private theorem p708823 : Nat.Prime 708823 :=
-  lucas 708823 5 [2, 3, 3, 53, 743] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p3 (primeCons p53 (primeCons p743 primeNil)))))
+private theorem p708823 : Nat.Prime 708823 := by norm_num
 
-private theorem p2835293 : Nat.Prime 2835293 :=
-  lucas 2835293 2 [2, 2, 708823] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p708823 primeNil)))
+private theorem p2835293 : Nat.Prime 2835293 := by norm_num
 
-private theorem p3202939 : Nat.Prime 3202939 :=
-  lucas 3202939 2 [2, 3, 3, 107, 1663] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p3 (primeCons p107 (primeCons p1663 primeNil)))))
+private theorem p3202939 : Nat.Prime 3202939 := by norm_num
 
 private theorem p983 : Nat.Prime 983 := by norm_num
 
 private theorem p1777 : Nat.Prime 1777 := by norm_num
 
-private theorem p3493583 : Nat.Prime 3493583 :=
-  lucas 3493583 5 [2, 983, 1777] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p983 (primeCons p1777 primeNil)))
+private theorem p3493583 : Nat.Prime 3493583 := by norm_num
 
 private theorem p163 : Nat.Prime 163 := by norm_num
 
 private theorem p263 : Nat.Prime 263 := by norm_num
 
-private theorem p6944779 : Nat.Prime 6944779 :=
-  lucas 6944779 7 [2, 3, 3, 3, 3, 163, 263] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p3 (primeCons p3 (primeCons p3 (primeCons p163 (primeCons p263 primeNil)))))))
+private theorem p6944779 : Nat.Prime 6944779 := by norm_num
 
 private theorem p2417 : Nat.Prime 2417 := by norm_num
 
-private theorem p9112091 : Nat.Prime 9112091 :=
-  lucas 9112091 2 [2, 5, 13, 29, 2417] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p5 (primeCons p13 (primeCons p29 (primeCons p2417 primeNil)))))
+private theorem p9112091 : Nat.Prime 9112091 := by norm_num
 
 private theorem p313 : Nat.Prime 313 := by norm_num
 
@@ -1735,33 +1699,27 @@ private theorem p13587047 : Nat.Prime 13587047 :=
 
 private theorem p463 : Nat.Prime 463 := by norm_num
 
-private theorem p57413 : Nat.Prime 57413 :=
-  lucas 57413 2 [2, 2, 31, 463] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p31 (primeCons p463 primeNil))))
+private theorem p57413 : Nat.Prime 57413 := by norm_num
 
-private theorem p344479 : Nat.Prime 344479 :=
-  lucas 344479 6 [2, 3, 57413] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p57413 primeNil)))
+private theorem p344479 : Nat.Prime 344479 := by norm_num
 
 private theorem p14468119 : Nat.Prime 14468119 :=
   lucas 14468119 3 [2, 3, 7, 344479] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p7 (primeCons p344479 primeNil))))
 
 private theorem p433 : Nat.Prime 433 := by norm_num
 
-private theorem p25981 : Nat.Prime 25981 :=
-  lucas 25981 11 [2, 2, 3, 5, 433] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p5 (primeCons p433 primeNil)))))
+private theorem p25981 : Nat.Prime 25981 := by norm_num
 
 private theorem p15120943 : Nat.Prime 15120943 :=
   lucas 15120943 5 [2, 3, 97, 25981] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p97 (primeCons p25981 primeNil))))
 
 private theorem p569 : Nat.Prime 569 := by norm_num
 
-private theorem p23899 : Nat.Prime 23899 :=
-  lucas 23899 2 [2, 3, 7, 569] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p7 (primeCons p569 primeNil))))
+private theorem p23899 : Nat.Prime 23899 := by norm_num
 
-private theorem p95597 : Nat.Prime 95597 :=
-  lucas 95597 2 [2, 2, 23899] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p23899 primeNil)))
+private theorem p95597 : Nat.Prime 95597 := by norm_num
 
-private theorem p2867911 : Nat.Prime 2867911 :=
-  lucas 2867911 3 [2, 3, 5, 95597] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p5 (primeCons p95597 primeNil))))
+private theorem p2867911 : Nat.Prime 2867911 := by norm_num
 
 private theorem p17207467 : Nat.Prime 17207467 :=
   lucas 17207467 3 [2, 3, 2867911] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p3 (primeCons p2867911 primeNil)))
@@ -1780,8 +1738,7 @@ private theorem p18252859 : Nat.Prime 18252859 :=
 
 private theorem p149 : Nat.Prime 149 := by norm_num
 
-private theorem p73309 : Nat.Prime 73309 :=
-  lucas 73309 2 [2, 2, 3, 41, 149] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p41 (primeCons p149 primeNil)))))
+private theorem p73309 : Nat.Prime 73309 := by norm_num
 
 private theorem p19646813 : Nat.Prime 19646813 :=
   lucas 19646813 2 [2, 2, 67, 73309] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p67 (primeCons p73309 primeNil))))
@@ -1797,8 +1754,7 @@ private theorem p79 : Nat.Prime 79 := by norm_num
 
 private theorem p271 : Nat.Prime 271 := by norm_num
 
-private theorem p26017 : Nat.Prime 26017 :=
-  lucas 26017 5 [2, 2, 2, 2, 2, 3, 271] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p2 (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p271 primeNil)))))))
+private theorem p26017 : Nat.Prime 26017 := by norm_num
 
 private theorem p24664117 : Nat.Prime 24664117 :=
   lucas 24664117 2 [2, 2, 3, 79, 26017] (by decide +kernel) (by decide +kernel) (by decide +kernel) (primeCons p2 (primeCons p2 (primeCons p3 (primeCons p79 (primeCons p26017 primeNil)))))

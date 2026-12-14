@@ -1,38 +1,35 @@
 import OMAReductions.R_Erdos233_erdos_233_variants_upper_bound_unconditional_R2
-import Mathlib
 
-/-!
-# Bridge from `⌊log₂ N⌋⁴` to `log⁴ N`
+-- Step Erdos233.erdos_233.variants.upper_bound_unconditional.R2.H1: Nat.log 2 N <= 2 log N, so the integer bound with (Nat.log 2 N)^4 gives O(N (log N)^4) with constant 16 C.
+-- Credit: @58trgrgy2s-oss
 
-Since `2^{⌊log₂ N⌋} ≤ N` and `log 2 > 1/2`, we get `⌊log₂ N⌋ ≤ 2 log N`, so the bound
-holds with constant `16 C`.
--/
+open Filter Asymptotics
 
-open Filter Real in
+namespace OMA.P_Erdos233_ub_R2_H1
+
+theorem natLog_two_le (p : ℕ) : (Nat.log 2 p : ℝ) ≤ 2 * Real.log p := by
+  have hlogp : 0 ≤ Real.log p := Real.log_natCast_nonneg p
+  have hl2 : (1 / 2 : ℝ) < Real.log 2 := by
+    have := Real.log_two_gt_d9
+    linarith
+  have h1 : (Nat.log 2 p : ℝ) ≤ Real.logb 2 p := by
+    exact_mod_cast Real.natLog_le_logb p 2
+  have h2 : Real.logb 2 p ≤ 2 * Real.log p := by
+    rw [Real.logb, div_le_iff₀ (by linarith)]
+    nlinarith
+  linarith
+
+end OMA.P_Erdos233_ub_R2_H1
+
 theorem OMA.solution : OMA.R_Erdos233_erdos_233_variants_upper_bound_unconditional_R2.H1 := by
-  intro ⟨C, N₀, h⟩
-  apply Asymptotics.IsBigO.of_bound (16 * (C : ℝ))
-  filter_upwards [eventually_ge_atTop (max N₀ 1)] with N hN
-  have hN0 : N₀ ≤ N := le_trans (le_max_left _ _) hN
-  have hN1 : 1 ≤ N := le_trans (le_max_right _ _) hN
-  have h1 := h N hN0
-  have hR : ((∑ n ∈ Finset.range N, (primeGap n) ^ 2 : ℕ) : ℝ) ≤ (C : ℝ) * N * (Nat.log 2 N : ℝ) ^ 4 := by
-    exact_mod_cast h1
-  push_cast at hR
-  have hpow : (2:ℝ) ^ (Nat.log 2 N) ≤ N := by
-    exact_mod_cast Nat.pow_log_le_self 2 (by omega)
-  have hNpos : (0:ℝ) < N := by exact_mod_cast hN1
-  have hl : (Nat.log 2 N : ℝ) * Real.log 2 ≤ Real.log N := by
-    have := Real.log_le_log (by positivity) hpow
-    rwa [Real.log_pow] at this
-  have h2 := Real.log_two_gt_d9
-  have hk0 : (0:ℝ) ≤ (Nat.log 2 N : ℝ) := by positivity
-  have hk : (Nat.log 2 N : ℝ) ≤ 2 * Real.log N := by nlinarith
-  have hk4 : (Nat.log 2 N : ℝ) ^ 4 ≤ (2 * Real.log N) ^ 4 := pow_le_pow_left₀ hk0 hk 4
-  have hC : (0:ℝ) ≤ C := by positivity
-  have hlog : 0 ≤ Real.log N := Real.log_nonneg (by exact_mod_cast hN1)
+  rintro ⟨C, N₀, hC⟩
+  refine IsBigO.of_bound (16 * C) ?_
+  filter_upwards [eventually_ge_atTop N₀] with N hN
+  have hb := OMA.P_Erdos233_ub_R2_H1.natLog_two_le N
+  have hl : 0 ≤ Real.log N := Real.log_natCast_nonneg N
+  have hs : (∑ n ∈ Finset.range N, ((primeGap n : ℕ) : ℝ) ^ 2) ≤
+      C * N * ((Nat.log 2 N : ℕ) : ℝ) ^ 4 := by exact_mod_cast hC N hN
   rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
-  calc _ ≤ (C : ℝ) * N * (2 * Real.log N) ^ 4 := by
-        refine le_trans hR ?_
-        gcongr
-    _ = _ := by ring
+  calc _ ≤ C * N * ((Nat.log 2 N : ℕ) : ℝ) ^ 4 := hs
+    _ ≤ C * N * (2 * Real.log N) ^ 4 := by gcongr
+    _ = 16 * C * (N * (Real.log N) ^ 4) := by ring

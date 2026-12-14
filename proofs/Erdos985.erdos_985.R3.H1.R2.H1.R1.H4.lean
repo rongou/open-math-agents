@@ -58,12 +58,8 @@ private lemma le_blocks (n : ℕ) : ((range (100*n)).filter Nat.Prime).card ≤ 
 
 def cap (p : ℕ) := if p≤5000 then 669 else 1229
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 8192 in
 private theorem block5 : blocks 50 = 669 := by decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 8192 in
 private theorem block10 : blocks 100 = 1229 := by decide +kernel
 
 theorem upper {p : ℕ} (hi : p≤10000) : ((range p).filter Nat.Prime).card ≤ cap p := by
@@ -180,43 +176,27 @@ theorem finite_result (p : ℕ) (hp : p.Prime) (hi : p≤10000)
     apply sufficient hp hi
     simpa only [covered,good,if_true,eq] using verified
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 20000 in
 private theorem segment0 (i : ℕ) (hi : i < 16) : batch i = true := by
   interval_cases i <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 20000 in
 private theorem segment1 (i : ℕ) (lo : 16 ≤ i) (hi : i < 32) : batch i = true := by
   interval_cases i <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 20000 in
 private theorem segment2 (i : ℕ) (lo : 32 ≤ i) (hi : i < 48) : batch i = true := by
   interval_cases i <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 20000 in
 private theorem segment3 (i : ℕ) (lo : 48 ≤ i) (hi : i < 64) : batch i = true := by
   interval_cases i <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 20000 in
 private theorem segment4 (i : ℕ) (lo : 64 ≤ i) (hi : i < 80) : batch i = true := by
   interval_cases i <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 20000 in
 private theorem segment5 (i : ℕ) (lo : 80 ≤ i) (hi : i < 96) : batch i = true := by
   interval_cases i <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 20000 in
 private theorem segment6 (i : ℕ) (lo : 96 ≤ i) (hi : i < 112) : batch i = true := by
   interval_cases i <;> as_aux_lemma => decide +kernel
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 20000 in
 private theorem segment7 (i : ℕ) (lo : 112 ≤ i) (hi : i < 113) : batch i = true := by
   interval_cases i <;> as_aux_lemma => decide +kernel
 

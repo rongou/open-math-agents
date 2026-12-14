@@ -8,7 +8,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_333899.main := by
   dsimp only
   refine ⟨?_, ?_, not_congr ⟨?_, ?_⟩⟩
   · intro g x
-    simp only [LinearMap.smulRight_apply, hω g x, smul_comm g, hσ]
+    simp [hω g x, smul_comm g, hσ]
   · ext x
     have hx := DFunLike.congr_fun hclosed x
     change ω (e x) = 0 at hx
@@ -16,7 +16,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_333899.main := by
     rw [hx, zero_smul]
   · rintro ⟨h, hh, he⟩
     refine ⟨τ.comp h, fun g a => ?_, ?_⟩
-    · simp only [LinearMap.comp_apply, hh g a, hτ g]
+    · simp [hh g a, hτ g]
     · ext x
       have hx := DFunLike.congr_fun he x
       change h (d x) = ω x • σ at hx
@@ -25,7 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_333899.main := by
   · rintro ⟨h, hh, he⟩
     refine ⟨h.smulRight σ, ?_, ?_⟩
     · intro g x
-      simp only [LinearMap.smulRight_apply, hh g x, smul_comm g, hσ]
+      simp [hh g x, smul_comm g, hσ]
     · ext x
       have hx := DFunLike.congr_fun he x
       change h (d x) = ω x at hx

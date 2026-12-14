@@ -12,7 +12,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_242802.main := by
     intro v
     simp [A, mulVec, dotProduct, Fin.sum_univ_two]
     nlinarith [sq_nonneg (v 0), sq_nonneg (v 1)]) ![1, 0]
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hn
+  simp at hn
   rcases hn with rfl | rfl <;>
     simp [A, OMA.S_mo_242802.truncExp, Finset.sum_range_succ, mulVec,
       dotProduct, Fin.sum_univ_two, sq] at key <;>

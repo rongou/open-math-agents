@@ -1,0 +1,17 @@
+{
+  "id": "multitype-final-size-detailed-balance-k3",
+  "title": "Interior maximisers of the multitype SIR final size under detailed balance (Bizzotto–Ball–Britton Conjecture 3.1, k = 3)",
+  "statement": "Types $j=1,\\dots,k$ with population fractions $\\pi_j>0$ and a mean-contact matrix $M=(m_{ij})\\ge 0$ satisfying detailed balance $\\pi_i m_{ij}=\\pi_j m_{ji}$. The final attack fractions solve $1-\\tau_j=\\exp\\!\\big(-\\sum_i\\pi_i\\tau_i m_{ij}/\\pi_j\\big)$ (largest solution), and $\\bar\\tau=\\sum_j\\pi_j\\tau_j$. Given $\\pi$ and row sums $r$, let $\\mathcal M^{DB}_{\\pi,r}$ be the admissible set and, for $A\\subseteq\\{1,\\dots,k\\}$, $\\mathcal M^{DB}_{\\pi,r}(A)$ the subset with $m_{ij}=0$ whenever $i,j\\notin A$. Conjecture 3.1 (Bizzotto–Ball–Britton 2026): if the maximiser of $\\bar\\tau$ over $\\mathcal M^{DB}_{\\pi,r}$ lies in the interior of $\\mathcal M^{DB}_{\\pi,r}(A)$, then $\\tau_i>0$ and $1/(1-\\tau_i)-r_i=c$ for all $i\\in A$ (some $c>0$), $\\tau_i=0$ and $c+r_i\\le1$ for $i\\notin A$, and $\\bar\\tau$ equals the bound $\\tau^*$ of their Theorem 3.5. Known for $k=2$ and for $|A|=2$. First target: $k=3$, $|A|=3$.\n\n**Why it matters.** Early in an emerging outbreak, only group sizes and per-group contact rates are known, not who mixes with whom. Sharp bounds tell planners the worst and best overall attack rate consistent with that partial information, instead of relying on one assumed mixing matrix.",
+  "why_open": "A. Bizzotto, F. Ball & T. Britton, arXiv:2602.23885 (v2, March 2026): k = 2 solved (Theorem 3.6), and the paper's table lists k > 2 as open. Conjecture 3.1 is a conditional converse of their Theorem 3.7 and is stated to hold when |A| = 2; the paper gives no explicit maximiser for k >= 3; sharp R_0 lower bounds under detailed balance are explicit only for k = 2. No later resolution found (Dec 2026).",
+  "references": [
+    "https://arxiv.org/abs/2602.23885"
+  ],
+  "fields": [
+    "Diseases & Epidemiology",
+    "Probability"
+  ],
+  "verify": "lean",
+  "verify_note": "Lean statement for k = 3: for all pi in the simplex and all r > 0, the interior-maximiser property of Conjecture 3.1 for k = 3, |A| = 3, via first-order (KKT) conditions on the 3-dimensional admissible polytope (the symmetric matrix S_ij = pi_i m_ij has 6 entries and 3 row-sum constraints), with tau defined as the maximal fixed point of the final-size map (existence via monotone iteration / Knaster-Tarski in Mathlib). It is a low-dimensional calculus problem and may turn out to be easy. The proof is analytic but finite-dimensional; checking is fast.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "When only the sizes of three population groups and how many contacts each group makes are known, prove the conjectured description of the worst case: the mixing that lets an epidemic infect the most people, and how many that is."
+}

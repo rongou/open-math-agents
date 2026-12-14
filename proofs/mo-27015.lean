@@ -1,71 +1,23 @@
 import OMAStatements.S_mo_27015
-
+import Mathlib
 open OMA.S_mo_27015
-open scoped BigOperators
-
 theorem OMA.solution : type_of% @OMA.S_mo_27015.main := by
-  intro B A R T basePrice addonPrice baseQuota addonQuota usage mask price hu hp budget
-  have hmin (base : Fin B → ℤ) (addon : Fin A → ℤ) (hchoice : choices base addon) :
-      let quota := allowance baseQuota addonQuota base addon
-      let fixed := fixedCharge basePrice addonPrice base addon
-      let actual := bill fixed price (directExcess usage mask addon quota)
-      (∃ covered excess, feasible usage mask addon quota covered excess ∧
-          bill fixed price excess = actual) ∧
-      (∀ covered excess, feasible usage mask addon quota covered excess →
-          actual ≤ bill fixed price excess) := by
-    dsimp only
-    let covered : Fin R → Fin T → ℤ := fun r t =>
-      if 0 < freeCount mask addon r t then usage r t else 0
-    have hcount (r : Fin R) (t : Fin T) : 0 ≤ freeCount mask addon r t := by
-      unfold freeCount
-      exact Finset.sum_nonneg fun a _ => by
-        split_ifs
-        · exact (hchoice.2.2 a).1
-        · exact le_rfl
-    have hsplit (r : Fin R) :
-        (∑ t, usage r t) =
-          (∑ t, covered r t) + ∑ t, if 0 < freeCount mask addon r t then 0 else usage r t := by
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro t _
-      dsimp [covered]
-      split_ifs <;> simp
-    constructor
-    · refine ⟨covered, directExcess usage mask addon _, ⟨?_, ?_⟩, rfl⟩
-      · intro r t
-        dsimp [covered]
-        split_ifs with h
-        · exact ⟨hu r t, le_rfl, le_mul_of_one_le_right (hu r t) (by omega)⟩
-        · exact ⟨le_rfl, hu r t, mul_nonneg (hu r t) (hcount r t)⟩
-      · intro r
-        unfold directExcess
-        constructor
-        · exact le_max_left _ _
-        · linarith [hsplit r, le_max_right (0 : ℤ)
-            ((∑ t, if 0 < freeCount mask addon r t then 0 else usage r t) -
-              allowance baseQuota addonQuota base addon r)]
-    · intro c e hf
-      unfold bill
-      apply add_le_add_right
-      apply Finset.sum_le_sum
-      intro r _
-      apply mul_le_mul_of_nonneg_left _ (hp r)
-      unfold directExcess
-      apply max_le (hf.2 r).1
-      have hc : (∑ t, c r t) ≤ ∑ t, covered r t := by
-        apply Finset.sum_le_sum
-        intro t _
-        dsimp [covered]
-        split_ifs
-        · exact (hf.1 r t).2.1
-        · have hz : freeCount mask addon r t = 0 := by
-            have := hcount r t
-            omega
-          simpa [hz] using (hf.1 r t).2.2
-      linarith [(hf.2 r).2, hsplit r]
+  intro B A R T bp ap bq aq u m p hu hp b
+  have hc (y : Fin A → ℤ) (h : ∀ a, 0 ≤ y a ∧ y a ≤ 1) r t : 0 ≤ freeCount m y r t := Finset.sum_nonneg fun a _ => by split_ifs <;> simp [(h a).1]
+  have hs (y : Fin A → ℤ) r : ∑ t, u r t = ∑ t, (if 0 < freeCount m y r t then u r t else 0) + ∑ t, (if 0 < freeCount m y r t then 0 else u r t) := by
+    rw [← Finset.sum_add_distrib]; simp [ite_add_ite]
   constructor
-  · rintro ⟨_, _, hchoice, hbudget⟩
-    obtain ⟨_, _, hf, hbill⟩ := (hmin _ _ hchoice).1
-    exact ⟨_, _, _, _, hchoice, hf, hbill.le.trans hbudget⟩
-  · rintro ⟨_, _, _, _, hchoice, hf, hbudget⟩
-    exact ⟨_, _, hchoice, ((hmin _ _ hchoice).2 _ _ hf).trans hbudget⟩
+  · rintro ⟨x, y, h, hb⟩
+    refine ⟨x, y, fun r t => if 0 < freeCount m y r t then u r t else 0, _, h, ⟨fun r t => ?_, fun r => ⟨le_max_left _ _, ?_⟩⟩, hb⟩
+    · have := hc y h.2.2 r t
+      dsimp only; split_ifs <;> simp [mul_nonneg, *] <;> nlinarith [hu r t]
+    · linarith [hs y r, le_max_right 0 ((∑ t, if 0 < freeCount m y r t then 0 else u r t) - allowance bq aq x y r)]
+  · rintro ⟨x, y, c, e, h, ⟨h1, h2⟩, hb⟩
+    refine ⟨x, y, h, le_trans (add_le_add_right (Finset.sum_le_sum fun r _ => mul_le_mul_of_nonneg_left (max_le (h2 r).1 ?_) (hp r)) _) hb⟩
+    have : ∑ t, c r t ≤ ∑ t, (if 0 < freeCount m y r t then u r t else 0) := Finset.sum_le_sum fun t _ => by
+      have := hc y h.2.2 r t
+      have := h1 r t
+      split_ifs with g
+      · exact this.2.1
+      · simpa [show freeCount m y r t = 0 by omega] using this.2.2
+    linarith [hs y r, (h2 r).2]

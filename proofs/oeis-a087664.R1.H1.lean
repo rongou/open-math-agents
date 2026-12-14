@@ -13,9 +13,7 @@ private def reachesInteger (x : ℚ) : Prop :=
   ∃ k : ℕ, ∃ m : ℤ, (step^[k]) x = (m : ℚ)
 
 private theorem floor_half (t : ℕ) : ⌊(t : ℚ) + 1 / 2⌋ = (t : ℤ) := by
-  apply Int.floor_eq_iff.mpr
-  rw [Int.cast_natCast]
-  constructor <;> linarith
+  rw [Int.floor_eq_iff]; push_cast; constructor <;> linarith
 
 private theorem descent (j u : ℕ) (odd : Odd u) :
     reachesInteger (((2 ^ j * u + 1 : ℕ) : ℚ) + 1 / 2) := by
@@ -27,16 +25,12 @@ private theorem descent (j u : ℕ) (odd : Odd u) :
     push_cast
     ring
   | succ j ih =>
-    let s := 2 ^ j * u
-    have oddFactor : Odd (4 * s + 5) := ⟨2 * s + 2, by omega⟩
-    obtain ⟨k, m, hm⟩ := ih (u * (4 * s + 5)) (odd.mul oddFactor)
+    obtain ⟨k, m, hm⟩ := ih (u * (4 * (2 ^ j * u) + 5)) (odd.mul ⟨2 * (2 ^ j * u) + 2, by omega⟩)
     refine ⟨k + 1, m, ?_⟩
     rw [Function.iterate_succ_apply, ← hm]
     congr 1
     rw [step, floor_half, pow_succ]
-    dsimp [s]
-    push_cast
-    ring
+    simp; ring
 
 private theorem orbit (n k : ℕ) : b n k = (step^[k]) ((n : ℚ) / 4) := by
   induction k with
@@ -51,13 +45,12 @@ theorem OMA.solution : OMA.R_oeis_a087664_R1.H1 := by
   obtain ⟨a, ha⟩ := he
   obtain ⟨t, ht | ht⟩ := Nat.even_or_odd' a
   · refine ⟨0, (t : ℤ), ?_⟩
-    rw [orbit, Function.iterate_zero_apply, show n = 4 * t by omega]
-    push_cast
-    ring
-  · obtain ⟨j, u, hu, h⟩ := Nat.exists_eq_two_pow_mul_odd (show t - 1 ≠ 0 by omega)
+    rw [orbit, Function.iterate_zero_apply, (by omega : n = 4 * t)]
+    simp
+  · obtain ⟨j, u, hu, h⟩ := Nat.exists_eq_two_pow_mul_odd (by omega : t - 1 ≠ 0)
     obtain ⟨k, m, hm⟩ := descent j u hu
     refine ⟨k, m, ?_⟩
-    rw [orbit, ← hm, show 2 ^ j * u + 1 = t by omega, show n = 4 * t + 2 by omega]
+    rw [orbit, ← hm, (by omega : 2 ^ j * u + 1 = t), (by omega : n = 4 * t + 2)]
     congr 1
-    push_cast
-    ring
+    simp; ring
+

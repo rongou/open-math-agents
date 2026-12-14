@@ -550,24 +550,6 @@ lemma finiteAverage_comp_equiv
     finiteAverage (fun a ↦ f (e a)) = finiteAverage f := by
   unfold finiteAverage
   rw [e.sum_comp, Fintype.card_congr e]
-lemma exists_maximum_matching {V : Type*} [Finite V] (G : SimpleGraph V) :
-    ∃ M : G.Subgraph, M.IsMatching ∧
-      ∀ N : G.Subgraph, N.IsMatching → N.edgeSet.ncard ≤ M.edgeSet.ncard := by
-  classical
-  let := Fintype.ofFinite V
-  let matchings : Finset G.Subgraph :=
-    Finset.univ.filter SimpleGraph.Subgraph.IsMatching
-  have hbottom : (⊥ : G.Subgraph).IsMatching := by
-    intro v hv
-    simp at hv
-  have hnonempty : matchings.Nonempty := by
-    refine ⟨⊥, ?_⟩
-    simp [matchings, hbottom]
-  obtain ⟨M, hMmem, hmax⟩ :=
-    Finset.exists_max_image matchings (fun N ↦ N.edgeSet.ncard) hnonempty
-  refine ⟨M, (Finset.mem_filter.mp hMmem).2, ?_⟩
-  intro N hN
-  exact hmax N (by simp [matchings, hN])
 lemma matching_verts_ncard_generic {V : Type*} [Finite V]
     {G : SimpleGraph V} (M : G.Subgraph) (hM : M.IsMatching) :
     M.verts.ncard = 2 * M.edgeSet.ncard := by
@@ -680,69 +662,6 @@ def incidentEdges (H : SetHypergraph X) (x : X) : Set H :=
 noncomputable instance instFintypeIncidentEdges [Fintype X]
     (H : SetHypergraph X) (x : X) : Fintype (H.incidentEdges x) :=
   Fintype.ofFinite (H.incidentEdges x)
-lemma sum_incident_ncard_sub_one_le [Fintype X] (H : SetHypergraph X)
-    (hlinear : H.IsLinear) (x : X) :
-    (∑ e : H.incidentEdges x, (e.1.1.ncard - 1)) ≤ Fintype.card X - 1 := by
-  classical
-  let Fiber (e : H.incidentEdges x) := (e.1.1 \ {x} : Set X)
-  let code (p : Σ e : H.incidentEdges x, Fiber e) : (Set.univ \ {x} : Set X) :=
-    ⟨p.2.1, ⟨Set.mem_univ _, p.2.2.2⟩⟩
-  have code_injective : Function.Injective code := by
-    intro p q hcode
-    have hpoint : p.2.1 = q.2.1 := congrArg Subtype.val hcode
-    have hedge : p.1.1 = q.1.1 := by
-      apply Subtype.ext
-      by_contra hpq
-      have hsub : (p.1.1.1 ∩ q.1.1.1).Subsingleton :=
-        hlinear p.1.1.2 q.1.1.2 hpq
-      have hxmem : x ∈ p.1.1.1 ∩ q.1.1.1 := ⟨p.1.2, q.1.2⟩
-      have hypmem : p.2.1 ∈ p.1.1.1 ∩ q.1.1.1 := by
-        refine ⟨p.2.2.1, ?_⟩
-        rw [hpoint]
-        exact q.2.2.1
-      exact p.2.2.2 (hsub hypmem hxmem)
-    have hindex : p.1 = q.1 := Subtype.ext hedge
-    apply Sigma.ext hindex
-    exact (Subtype.heq_iff_coe_eq (fun z ↦ by rw [hindex])).2 hpoint
-  let embedding : (Σ e : H.incidentEdges x, Fiber e) ↪
-      (Set.univ \ {x} : Set X) := ⟨code, code_injective⟩
-  have hcard := Fintype.card_le_of_embedding embedding
-  have hdiff (e : H.incidentEdges x) :
-      (e.1.1 \ {x}).ncard = e.1.1.ncard - 1 := by
-    have hex : x ∈ e.1.1 := e.2
-    rw [Set.ncard_sdiff (Set.singleton_subset_iff.mpr hex)]
-    simp
-  calc
-    (∑ e : H.incidentEdges x, (e.1.1.ncard - 1)) =
-        ∑ e : H.incidentEdges x, Fintype.card (Fiber e) := by
-      apply Finset.sum_congr rfl
-      intro e _
-      rw [Set.fintypeCard_eq_ncard, hdiff]
-    _ = Fintype.card (Σ e : H.incidentEdges x, Fiber e) := by
-      rw [Fintype.card_sigma]
-    _ ≤ Fintype.card (Set.univ \ {x} : Set X) := hcard
-    _ = (Set.univ \ {x} : Set X).ncard := Set.fintypeCard_eq_ncard _
-    _ = Fintype.card X - 1 := by
-      rw [Set.ncard_sdiff (show ({x} : Set X) ⊆ Set.univ by simp)]
-      simp
-lemma incidentEdges_ncard_mul_sub_one_le [Fintype X] (H : SetHypergraph X)
-    (hlinear : H.IsLinear) (x : X) (r : ℕ)
-    (hsize : ∀ e ∈ H.incidentEdges x, r ≤ e.1.ncard) :
-    (H.incidentEdges x).ncard * (r - 1) ≤ Fintype.card X - 1 := by
-  classical
-  calc
-    (H.incidentEdges x).ncard * (r - 1) =
-        ∑ _e ∈ (H.incidentEdges x).toFinset, (r - 1) := by
-      rw [Set.ncard_eq_toFinset_card']
-      simp
-    _ ≤ ∑ e ∈ (H.incidentEdges x).toFinset, (e.1.ncard - 1) := by
-      apply Finset.sum_le_sum
-      intro e he
-      exact Nat.sub_le_sub_right (hsize e (Set.mem_toFinset.mp he)) 1
-    _ = ∑ e : H.incidentEdges x, (e.1.1.ncard - 1) := by
-      exact Finset.sum_subtype (H.incidentEdges x).toFinset
-        (fun e ↦ Set.mem_toFinset) (fun e ↦ e.1.ncard - 1)
-    _ ≤ Fintype.card X - 1 := H.sum_incident_ncard_sub_one_le hlinear x
 def neighborEdges (H : SetHypergraph X) (e : H) : Set H :=
   {f | e ≠ f ∧ (e.1 ∩ f.1).Nonempty}
 noncomputable instance instFintypeNeighborEdges [Fintype X]
@@ -804,113 +723,6 @@ lemma EdgeColorable.of_subset {H J : SetHypergraph X} {k : ℕ}
   obtain ⟨c⟩ := hcolor
   exact ⟨c.restrict hHJ⟩
 
-def IsPairComplete (H : SetHypergraph X) : Prop :=
-  ∀ x y : X, x ≠ y → ∃ e ∈ H, x ∈ e ∧ y ∈ e
-
-def pairCompletion (H : SetHypergraph X) : SetHypergraph X :=
-  H ∪ {e | e.ncard = 2 ∧ ∀ f ∈ H, ¬e ⊆ f}
-
-lemma subset_pairCompletion (H : SetHypergraph X) : H ⊆ H.pairCompletion :=
-  Set.subset_union_left
-
-lemma pair_inter_subsingleton_or_subset [Finite X] {e f : Set X}
-    (he : e.ncard = 2) : (e ∩ f).Subsingleton ∨ e ⊆ f := by
-  classical
-  let := Fintype.ofFinite X
-  by_cases hi : (e ∩ f).Subsingleton
-  · exact Or.inl hi
-  · right
-    have hcard : e.ncard ≤ (e ∩ f).ncard := by
-      have hnot : ¬(e ∩ f).ncard ≤ 1 := by
-        intro h
-        exact hi (Set.ncard_le_one_iff_subsingleton.mp h)
-      omega
-    have heq : e ∩ f = e := Set.eq_of_subset_of_ncard_le Set.inter_subset_left hcard
-    rw [← heq]
-    exact Set.inter_subset_right
-
-lemma pairCompletion_isLinear [Finite X] {H : SetHypergraph X}
-    (hH : H.IsLinear) : H.pairCompletion.IsLinear := by
-  classical
-  let := Fintype.ofFinite X
-  intro e he f hf hef
-  rcases he with he | he <;> rcases hf with hf | hf
-  · exact hH he hf hef
-  · rcases pair_inter_subsingleton_or_subset (f := e) hf.1 with hsub | hsub
-    · simpa only [Set.inter_comm] using hsub
-    · exact (hf.2 e he hsub).elim
-  · rcases pair_inter_subsingleton_or_subset (f := f) he.1 with hsub | hsub
-    · exact hsub
-    · exact (he.2 f hf hsub).elim
-  · rcases pair_inter_subsingleton_or_subset (f := f) he.1 with hsub | hsub
-    · exact hsub
-    · exact (hef (Set.eq_of_subset_of_ncard_le hsub (by rw [hf.1, he.1]))).elim
-
-lemma pairCompletion_isPairComplete (H : SetHypergraph X) :
-    H.pairCompletion.IsPairComplete := by
-  classical
-  intro x y hxy
-  by_cases hcovered : ∃ e ∈ H, x ∈ e ∧ y ∈ e
-  · obtain ⟨e, he, hx, hy⟩ := hcovered
-    exact ⟨e, Or.inl he, hx, hy⟩
-  · refine ⟨{x, y}, Or.inr ⟨Set.ncard_pair hxy, ?_⟩, by simp, by simp⟩
-    intro f hf hsub
-    exact hcovered ⟨f, hf, hsub (by simp), hsub (by simp)⟩
-
-lemma pairCompletion_min_size {H : SetHypergraph X}
-    (hsize : ∀ e ∈ H, 2 ≤ e.ncard) :
-    ∀ e ∈ H.pairCompletion, 2 ≤ e.ncard := by
-  intro e he
-  rcases he with he | he
-  · exact hsize e he
-  · exact he.1.ge
-
-lemma sum_incident_ncard_sub_one_eq [Fintype X] (H : SetHypergraph X)
-    (hlinear : H.IsLinear) (hcomplete : H.IsPairComplete) (x : X) :
-    (∑ e : H.incidentEdges x, (e.1.1.ncard - 1)) = Fintype.card X - 1 := by
-  classical
-  let Fiber (e : H.incidentEdges x) := (e.1.1 \ {x} : Set X)
-  let code (p : Σ e : H.incidentEdges x, Fiber e) : (Set.univ \ {x} : Set X) :=
-    ⟨p.2.1, Set.mem_univ _, p.2.2.2⟩
-  have hinj : Function.Injective code := by
-    intro p q hpq
-    have hpoint : p.2.1 = q.2.1 := congrArg Subtype.val hpq
-    have hedge : p.1.1 = q.1.1 := by
-      apply Subtype.ext
-      by_contra hne
-      have hsub := hlinear p.1.1.2 q.1.1.2 hne
-      have hxmem : x ∈ p.1.1.1 ∩ q.1.1.1 := ⟨p.1.2, q.1.2⟩
-      have hymem : p.2.1 ∈ p.1.1.1 ∩ q.1.1.1 := by
-        exact ⟨p.2.2.1, hpoint ▸ q.2.2.1⟩
-      exact p.2.2.2 (hsub hymem hxmem)
-    have hindex : p.1 = q.1 := Subtype.ext hedge
-    apply Sigma.ext hindex
-    exact (Subtype.heq_iff_coe_eq (fun z ↦ by rw [hindex])).2 hpoint
-  have hsurj : Function.Surjective code := by
-    intro y
-    have hyx : y.1 ≠ x := y.2.2
-    obtain ⟨e, he, hx, hy⟩ := hcomplete x y.1 hyx.symm
-    refine ⟨⟨⟨⟨e, he⟩, hx⟩, ⟨y.1, hy, hyx⟩⟩, ?_⟩
-    exact Subtype.ext rfl
-  have hcard := Fintype.card_congr (Equiv.ofBijective code ⟨hinj, hsurj⟩)
-  have hdiff (e : H.incidentEdges x) :
-      (e.1.1 \ {x}).ncard = e.1.1.ncard - 1 := by
-    have hx : x ∈ e.1.1 := e.2
-    rw [Set.ncard_sdiff (Set.singleton_subset_iff.mpr hx), Set.ncard_singleton]
-  calc
-    (∑ e : H.incidentEdges x, (e.1.1.ncard - 1)) =
-        ∑ e : H.incidentEdges x, Fintype.card (Fiber e) := by
-          apply Finset.sum_congr rfl
-          intro e _
-          rw [Set.fintypeCard_eq_ncard, hdiff]
-    _ = Fintype.card (Σ e : H.incidentEdges x, Fiber e) := by
-      rw [Fintype.card_sigma]
-    _ = Fintype.card (Set.univ \ {x} : Set X) := hcard
-    _ = (Set.univ \ {x} : Set X).ncard := Set.fintypeCard_eq_ncard _
-    _ = Fintype.card X - 1 := by
-      rw [Set.ncard_sdiff (show ({x} : Set X) ⊆ Set.univ by simp)]
-      simp
-
 def twoGraph (H : SetHypergraph X) : SimpleGraph X where
   Adj x y := x ≠ y ∧ ({x, y} : Set X) ∈ H
   symm := ⟨by
@@ -935,121 +747,6 @@ lemma eq_pair_of_ncard_eq_two [Finite X] {e : Set X} {x y : X}
     · exact hx
     · exact hy
   exact (Set.eq_of_subset_of_ncard_le hsub (by rw [he, Set.ncard_pair hxy])).symm
-
-lemma incidentEdges_ncard_le_card_pred [Fintype X] (H : SetHypergraph X)
-    (hlinear : H.IsLinear) (hsize : ∀ e : H, 2 ≤ e.1.ncard) (x : X) :
-    (H.incidentEdges x).ncard ≤ Fintype.card X - 1 := by
-  simpa using H.incidentEdges_ncard_mul_sub_one_le hlinear x 2
-    (fun e _ ↦ hsize e)
-
-noncomputable def incidentExcess [Fintype X] (H : SetHypergraph X) (x : X) : ℕ :=
-  ∑ e : H.incidentEdges x, (e.1.1.ncard - 2)
-
-lemma incident_degree_add_excess [Fintype X] (H : SetHypergraph X)
-    (hlinear : H.IsLinear) (hcomplete : H.IsPairComplete)
-    (hsize : ∀ e : H, 2 ≤ e.1.ncard) (x : X) :
-    (H.incidentEdges x).ncard + H.incidentExcess x = Fintype.card X - 1 := by
-  classical
-  calc
-    (H.incidentEdges x).ncard + H.incidentExcess x =
-        (∑ _e : H.incidentEdges x, 1) +
-          ∑ e : H.incidentEdges x, (e.1.1.ncard - 2) := by
-            simp [incidentExcess, Set.fintypeCard_eq_ncard]
-    _ = ∑ e : H.incidentEdges x, (1 + (e.1.1.ncard - 2)) :=
-      (Finset.sum_add_distrib).symm
-    _ = ∑ e : H.incidentEdges x, (e.1.1.ncard - 1) := by
-      apply Finset.sum_congr rfl
-      intro e _
-      have he := hsize e.1
-      omega
-    _ = Fintype.card X - 1 := H.sum_incident_ncard_sub_one_eq hlinear hcomplete x
-
-lemma incidentExcess_eq_degree_deficit [Fintype X] (H : SetHypergraph X)
-    (hlinear : H.IsLinear) (hcomplete : H.IsPairComplete)
-    (hsize : ∀ e : H, 2 ≤ e.1.ncard) (x : X) :
-    H.incidentExcess x = Fintype.card X - 1 - (H.incidentEdges x).ncard := by
-  have h := H.incident_degree_add_excess hlinear hcomplete hsize x
-  omega
-
-lemma twoGraph_neighbor_ncard [Fintype X] (H : SetHypergraph X) (x : X) :
-    (H.twoGraph.neighborSet x).ncard =
-      Fintype.card {e : H.incidentEdges x // e.1.1.ncard = 2} := by
-  classical
-  let I := {e : H.incidentEdges x // e.1.1.ncard = 2}
-  let f : H.twoGraph.neighborSet x → I := fun y ↦ by
-    have hy : x ≠ y.1 ∧ ({x, y.1} : Set X) ∈ H :=
-      (H.twoGraph_adj x y.1).mp y.2
-    exact ⟨⟨⟨{x, y.1}, hy.2⟩, Or.inl rfl⟩, Set.ncard_pair hy.1⟩
-  have hinj : Function.Injective f := by
-    intro y z h
-    have hp : ({x, y.1} : Set X) = {x, z.1} :=
-      congrArg (fun e : I ↦ e.1.1.1) h
-    have hy : y.1 ∈ ({x, z.1} : Set X) := hp ▸ (by simp)
-    rcases hy with hy | hy
-    · exact (y.2.1 hy.symm).elim
-    · exact Subtype.ext hy
-  have hsurj : Function.Surjective f := by
-    intro e
-    have hcard : e.1.1.1.ncard = 2 := e.2
-    obtain ⟨y, hy, hyx⟩ := Set.exists_ne_of_one_lt_ncard (by omega :
-      1 < e.1.1.1.ncard) x
-    have hepair : e.1.1.1 = {x, y} :=
-      eq_pair_of_ncard_eq_two hcard hyx.symm e.1.2 hy
-    have hpair : ({x, y} : Set X) ∈ H := hepair ▸ e.1.1.2
-    refine ⟨⟨y, hyx.symm, hpair⟩, ?_⟩
-    apply Subtype.ext
-    apply Subtype.ext
-    apply Subtype.ext
-    exact hepair.symm
-  let _ : Fintype (H.twoGraph.neighborSet x) := Fintype.ofFinite _
-  have hcard := Fintype.card_congr (Equiv.ofBijective f ⟨hinj, hsurj⟩)
-  simpa only [Set.fintypeCard_eq_ncard] using hcard
-
-noncomputable def largeDegree [Fintype X] (H : SetHypergraph X) (x : X) : ℕ :=
-  Fintype.card {e : H.incidentEdges x // 3 ≤ e.1.1.ncard}
-
-lemma largeDegree_eq_sum [Fintype X] (H : SetHypergraph X) (x : X) :
-    H.largeDegree x = ∑ e : H.incidentEdges x, if 3 ≤ e.1.1.ncard then 1 else 0 := by
-  classical
-  simp [largeDegree, Fintype.card_subtype]
-
-lemma twoGraph_degree_add_largeDegree [Fintype X] (H : SetHypergraph X)
-    (hsize : ∀ e : H, 2 ≤ e.1.ncard) (x : X) :
-    (H.twoGraph.neighborSet x).ncard + H.largeDegree x =
-      (H.incidentEdges x).ncard := by
-  classical
-  have htwo : Fintype.card {e : H.incidentEdges x // e.1.1.ncard = 2} =
-      ∑ e : H.incidentEdges x, if e.1.1.ncard = 2 then 1 else 0 := by
-    simp [Fintype.card_subtype]
-  rw [H.twoGraph_neighbor_ncard, htwo, H.largeDegree_eq_sum, ← Finset.sum_add_distrib]
-  calc
-    (∑ e : H.incidentEdges x,
-        ((if e.1.1.ncard = 2 then 1 else 0) + (if 3 ≤ e.1.1.ncard then 1 else 0))) =
-        ∑ _e : H.incidentEdges x, 1 := by
-          apply Finset.sum_congr rfl
-          intro e _
-          have he := hsize e.1
-          split_ifs <;> omega
-    _ = (H.incidentEdges x).ncard := by simp [Set.fintypeCard_eq_ncard]
-
-lemma largeDegree_le_incidentExcess [Fintype X] (H : SetHypergraph X) (x : X) :
-    H.largeDegree x ≤ H.incidentExcess x := by
-  classical
-  rw [H.largeDegree_eq_sum]
-  unfold incidentExcess
-  apply Finset.sum_le_sum
-  intro e _
-  split_ifs <;> omega
-
-lemma twice_incident_degree_le_card_add_graph_degree [Fintype X]
-    (H : SetHypergraph X) (hlinear : H.IsLinear) (hcomplete : H.IsPairComplete)
-    (hsize : ∀ e : H, 2 ≤ e.1.ncard) (x : X) :
-    2 * (H.incidentEdges x).ncard ≤
-      Fintype.card X - 1 + (H.twoGraph.neighborSet x).ncard := by
-  have hsplit := H.twoGraph_degree_add_largeDegree hsize x
-  have hexcess := H.incident_degree_add_excess hlinear hcomplete hsize x
-  have hlarge := H.largeDegree_le_incidentExcess x
-  omega
 
 end KnownDesign.SetHypergraph
 end
@@ -1193,270 +890,6 @@ lemma matching_delete_endpoints {V : Type*} {G : SimpleGraph V}
   · exact Subgraph.deleteVerts_adj.mpr ⟨hx.1, hx.2, hxy.snd_mem, hy, hxy⟩
   · intro z hz
     exact huniq z (Subgraph.deleteVerts_adj.mp hz).2.2.2.2
-
-lemma exists_matching_few_uncovered {V : Type*} [Finite V]
-    (G : SimpleGraph V) (d : ℕ)
-    (hnonadj : ∀ v, (G.neighborSet v)ᶜ.ncard ≤ d) :
-    ∃ M : G.Subgraph, M.IsMatching ∧ M.vertsᶜ.ncard ≤ d := by
-  classical
-  let := Fintype.ofFinite V
-  obtain ⟨M, hM, hmax⟩ := exists_maximum_matching G
-  refine ⟨M, hM, ?_⟩
-  by_cases hnonempty : M.vertsᶜ.Nonempty
-  · obtain ⟨v, hv⟩ := hnonempty
-    have hind := maximum_matching_unmatched_pairwise_not_adj M hM hmax
-    have hsub : M.vertsᶜ ⊆ (G.neighborSet v)ᶜ := by
-      intro w hw
-      change ¬G.Adj v w
-      by_cases hvw : v = w
-      · subst w
-        exact fun h ↦ h.ne rfl
-      · exact hind hv hw hvw
-    exact (Set.ncard_le_ncard hsub).trans (hnonadj v)
-  · simp [Set.not_nonempty_iff_eq_empty.mp hnonempty]
-
-theorem exists_matching_covering_of_neighbor_ncard_ge
-    {V : Type*} [Finite V] (G : SimpleGraph V) (U : Set V)
-    (hdegree : ∀ u ∈ U, U.ncard ≤ (G.neighborSet u).ncard) :
-    ∃ M : G.Subgraph, M.IsMatching ∧ U ⊆ M.verts := by
-  classical
-  let := Fintype.ofFinite V
-  obtain ⟨M, hM, hmax⟩ := exists_matching_maximizing G
-    (fun N ↦ (N.verts ∩ U).ncard)
-  refine ⟨M, hM, ?_⟩
-  intro u hu
-  by_contra huM
-  have improve (N : G.Subgraph) (hN : N.IsMatching)
-      (hkeep : M.verts ∩ U ⊆ N.verts) (hnew : u ∈ N.verts) : False := by
-    have hsub : insert u (M.verts ∩ U) ⊆ N.verts ∩ U := by
-      intro x hx
-      rcases hx with (rfl | hx)
-      · exact ⟨hnew, hu⟩
-      · exact ⟨hkeep hx, hx.2⟩
-    have hnot : u ∉ M.verts ∩ U := fun h ↦ huM h.1
-    have hcard := Set.ncard_le_ncard hsub
-    rw [Set.ncard_insert_of_notMem hnot] at hcard
-    have hbound := hmax N hN
-    omega
-  have hmates (v : V) (huv : G.Adj u v) : ∃ w, w ∈ U ∧ M.Adj v w := by
-    let P : G.Subgraph := G.subgraphOfAdj huv
-    have hP : P.IsMatching := Subgraph.IsMatching.subgraphOfAdj huv
-    have hPverts : P.verts = {u, v} := by simp [P]
-    have hPcover : P.support = {u, v} := by simp [P]
-    have hvM : v ∈ M.verts := by
-      by_contra hvM
-      have hdisjoint : Disjoint M.support P.support := by
-        rw [hM.support_eq_verts, hPcover, Set.disjoint_left]
-        intro x hx hxP
-        rcases hxP with (rfl | rfl)
-        · exact huM hx
-        · exact hvM hx
-      have hN : (M ⊔ P).IsMatching := hM.sup hP hdisjoint
-      apply improve (M ⊔ P) hN
-      · intro x hx
-        exact Or.inl hx.1
-      · apply Or.inr
-        rw [hPverts]
-        exact Or.inl rfl
-    obtain ⟨w, hvw, _⟩ := hM hvM
-    by_cases hwU : w ∈ U
-    · exact ⟨w, hwU, hvw⟩
-    · exfalso
-      let M' : G.Subgraph := M.deleteVerts {v, w}
-      have hM' : M'.IsMatching := matching_delete_endpoints M hM hvw
-      have hdisjoint : Disjoint M'.support P.support := by
-        rw [hM'.support_eq_verts, hPcover, Set.disjoint_left]
-        intro x hx hxP
-        change x ∈ M.verts ∧ x ∉ ({v, w} : Set V) at hx
-        rcases hxP with (rfl | rfl)
-        · exact huM hx.1
-        · exact hx.2 (Or.inl rfl)
-      have hN : (M' ⊔ P).IsMatching := hM'.sup hP hdisjoint
-      apply improve (M' ⊔ P) hN
-      · intro x hx
-        by_cases hxv : x = v
-        · apply Or.inr
-          rw [hPverts]
-          exact Or.inr hxv
-        · apply Or.inl
-          refine ⟨hx.1, ?_⟩
-          intro hxpair
-          rcases hxpair with (hxv' | hxw)
-          · exact hxv hxv'
-          · exact hwU (hxw ▸ hx.2)
-      · apply Or.inr
-        rw [hPverts]
-        exact Or.inl rfl
-  have hm : ∀ v : G.neighborSet u, ∃ w, w ∈ U ∧ M.Adj v.1 w := by
-    intro v
-    exact hmates v.1 v.2
-  choose mate hmateU hmateAdj using hm
-  let f : G.neighborSet u → (U \ {u} : Set V) := fun v ↦
-    ⟨mate v, hmateU v, fun h ↦ huM (h ▸ (hmateAdj v).snd_mem)⟩
-  have hf : Function.Injective f := by
-    intro v w h
-    have hsame : mate v = mate w := congrArg Subtype.val h
-    have hvw : M.Adj v.1 (mate w) := by
-      rw [← hsame]
-      exact hmateAdj v
-    exact Subtype.ext (hM.eq_of_adj_right hvw (hmateAdj w))
-  let _ : Fintype (G.neighborSet u) := Fintype.ofFinite _
-  let _ : Fintype (U \ {u} : Set V) := Fintype.ofFinite _
-  have hcard := Fintype.card_le_of_injective f hf
-  simp only [Set.fintypeCard_eq_ncard] at hcard
-  rw [Set.ncard_sdiff (Set.singleton_subset_iff.mpr hu), Set.ncard_singleton] at hcard
-  have hpos : 0 < U.ncard := (Set.ncard_pos (Set.toFinite U)).mpr ⟨u, hu⟩
-  have hdeg := hdegree u hu
-  omega
-
-lemma exists_matching_augment_three {V : Type*} {G : SimpleGraph V}
-    (M : G.Subgraph) (hM : M.IsMatching) {u v a b : V}
-    (hu : u ∉ M.verts) (hv : v ∉ M.verts) (huv : u ≠ v)
-    (hab : M.Adj a b) (hua : G.Adj u a) (hbv : G.Adj b v) :
-    ∃ N : G.Subgraph, N.IsMatching ∧ M.verts ⊂ N.verts := by
-  let R := M.deleteVerts {a, b}
-  let P := G.subgraphOfAdj hua
-  let T := G.subgraphOfAdj hbv
-  have hR : R.IsMatching := matching_delete_endpoints M hM hab
-  have hP : P.IsMatching := Subgraph.IsMatching.subgraphOfAdj hua
-  have hT : T.IsMatching := Subgraph.IsMatching.subgraphOfAdj hbv
-  have hPv : P.verts = {u, a} := by simp [P]
-  have hTv : T.verts = {b, v} := by simp [T]
-  have hRP : Disjoint R.support P.support := by
-    rw [hR.support_eq_verts, hP.support_eq_verts, hPv, Set.disjoint_left]
-    intro x hx hxP
-    change x ∈ M.verts ∧ x ∉ ({a, b} : Set V) at hx
-    rcases hxP with (rfl | rfl)
-    · exact hu hx.1
-    · exact hx.2 (Or.inl rfl)
-  have hRPmatch : (R ⊔ P).IsMatching := hR.sup hP hRP
-  have hRPT : Disjoint (R ⊔ P).support T.support := by
-    rw [hRPmatch.support_eq_verts, hT.support_eq_verts, hTv,
-      Subgraph.verts_sup, hPv, Set.disjoint_left]
-    intro x hx hxT
-    rcases hx with hxR | hxP
-    · change x ∈ M.verts ∧ x ∉ ({a, b} : Set V) at hxR
-      rcases hxT with (rfl | rfl)
-      · exact hxR.2 (Or.inr rfl)
-      · exact hv hxR.1
-    · rcases hxP with (rfl | rfl) <;> rcases hxT with (h | h)
-      · exact hu (h.symm ▸ hab.snd_mem)
-      · exact huv h
-      · exact hab.ne h
-      · exact hv (h ▸ hab.fst_mem)
-  let N := (R ⊔ P) ⊔ T
-  have hN : N.IsMatching := hRPmatch.sup hT hRPT
-  have hkeep : M.verts ⊆ N.verts := by
-    intro x hx
-    by_cases hxa : x = a
-    · exact Or.inl (Or.inr (hPv.symm ▸ Or.inr hxa))
-    · by_cases hxb : x = b
-      · exact Or.inr (hTv.symm ▸ Or.inl hxb)
-      · exact Or.inl (Or.inl ⟨hx, fun h ↦ h.elim hxa hxb⟩)
-  have hnew : u ∈ N.verts := Or.inl (Or.inr (hPv.symm ▸ Or.inl rfl))
-  refine ⟨N, hN, Set.ssubset_iff_subset_ne.mpr ⟨hkeep, ?_⟩⟩
-  intro heq
-  exact hu (heq.symm ▸ hnew)
-
-theorem exists_perfectMatching_of_two_mul_neighbor_ncard_ge
-    {V : Type*} [Fintype V] (G : SimpleGraph V)
-    (heven : Even (Fintype.card V))
-    (hdegree : ∀ v, Fintype.card V ≤ 2 * (G.neighborSet v).ncard) :
-    ∃ M : G.Subgraph, M.IsPerfectMatching := by
-  classical
-  obtain ⟨M, hM, hmax⟩ := exists_maximum_matching G
-  have hmaxv (N : G.Subgraph) (hN : N.IsMatching) : N.verts.ncard ≤ M.verts.ncard := by
-    rw [matching_verts_ncard_generic N hN, matching_verts_ncard_generic M hM]
-    exact Nat.mul_le_mul_left 2 (hmax N hN)
-  have hind := maximum_matching_unmatched_pairwise_not_adj M hM hmax
-  have hneighbors (x : V) (hx : x ∉ M.verts) : G.neighborSet x ⊆ M.verts := by
-    intro y hxy
-    by_contra hy
-    exact hind hx hy hxy.ne hxy
-  refine ⟨M, hM, ?_⟩
-  intro u
-  by_contra hu
-  have htotal : M.verts.ncard + M.vertsᶜ.ncard = Fintype.card V := by
-    simpa using Set.ncard_add_ncard_compl M.verts
-  have htwo : 1 < M.vertsᶜ.ncard := by
-    have hpos : 0 < M.vertsᶜ.ncard :=
-      (Set.ncard_pos (Set.toFinite _)).mpr ⟨u, hu⟩
-    have hMcard := matching_verts_ncard_generic M hM
-    obtain ⟨k, hk⟩ := heven
-    omega
-  obtain ⟨v, hv, hvu⟩ := Set.exists_ne_of_one_lt_ncard htwo u
-  have hhas (a : G.neighborSet u) : ∃ b, M.Adj a.1 b :=
-    (hM (hneighbors u hu a.2)).exists
-  choose mate hmate using hhas
-  have hnot (a : G.neighborSet u) : mate a ∉ G.neighborSet v := by
-    intro hva
-    obtain ⟨N, hN, hstrict⟩ := exists_matching_augment_three M hM hu hv hvu.symm
-      (hmate a) a.2 hva.symm
-    have hlt := Set.ncard_lt_ncard hstrict
-    have hle := hmaxv N hN
-    omega
-  let f : G.neighborSet u → (M.verts \ G.neighborSet v : Set V) := fun a ↦
-    ⟨mate a, (hmate a).snd_mem, hnot a⟩
-  have hf : Function.Injective f := by
-    intro a b h
-    have hsame : mate a = mate b := congrArg Subtype.val h
-    have hadj : M.Adj a.1 (mate b) := by
-      rw [← hsame]
-      exact hmate a
-    exact Subtype.ext (hM.eq_of_adj_right hadj (hmate b))
-  let _ : Fintype (G.neighborSet u) := Fintype.ofFinite _
-  let _ : Fintype (M.verts \ G.neighborSet v : Set V) := Fintype.ofFinite _
-  have hcard := Fintype.card_le_of_injective f hf
-  simp only [Set.fintypeCard_eq_ncard] at hcard
-  rw [Set.ncard_sdiff (hneighbors v hv)] at hcard
-  have hsubcard := Set.ncard_le_ncard (hneighbors v hv)
-  have hdu := hdegree u
-  have hdv := hdegree v
-  omega
-
-theorem exists_matching_covering_with_buffer
-    {V : Type*} [Finite V] (G : SimpleGraph V) (A B : Set V) (d : ℕ)
-    (hdisjoint : Disjoint A B) (hbuffer : d ≤ B.ncard)
-    (hmissing : ∀ u ∈ A, ((A ∪ B) \ G.neighborSet u).ncard ≤ d) :
-    ∃ M : G.Subgraph, M.IsMatching ∧ A ⊆ M.verts ∧ M.verts ⊆ A ∪ B ∧
-      ∀ x y, M.Adj x y → x ∈ A ∨ y ∈ A := by
-  classical
-  let := Fintype.ofFinite V
-  let J : SimpleGraph V := {
-    Adj := fun x y ↦ G.Adj x y ∧ x ∈ A ∪ B ∧ y ∈ A ∪ B ∧ (x ∈ A ∨ y ∈ A)
-    symm := ⟨by
-      intro x y h
-      exact ⟨h.1.symm, h.2.2.1, h.2.1, h.2.2.2.symm⟩⟩
-    loopless := ⟨by
-      intro x h
-      exact h.1.ne rfl⟩ }
-  have hdegree : ∀ u ∈ A, A.ncard ≤ (J.neighborSet u).ncard := by
-    intro u hu
-    have heq : J.neighborSet u = (A ∪ B) ∩ G.neighborSet u := by
-      ext v
-      change (G.Adj u v ∧ u ∈ A ∪ B ∧ v ∈ A ∪ B ∧ (u ∈ A ∨ v ∈ A)) ↔
-        v ∈ A ∪ B ∧ G.Adj u v
-      constructor
-      · exact fun h ↦ ⟨h.2.2.1, h.1⟩
-      · exact fun h ↦ ⟨h.2, Or.inl hu, h.1, Or.inl hu⟩
-    rw [heq]
-    have hcard := Set.ncard_inter_add_ncard_sdiff_eq_ncard (A ∪ B) (G.neighborSet u)
-    rw [Set.ncard_union_eq hdisjoint] at hcard
-    have hmiss := hmissing u hu
-    omega
-  obtain ⟨M, hM, hcover⟩ := exists_matching_covering_of_neighbor_ncard_ge J A hdegree
-  let N : G.Subgraph := {
-    verts := M.verts
-    Adj := M.Adj
-    adj_sub := fun h ↦ (M.adj_sub h).1
-    edge_vert := M.edge_vert
-    symm := M.symm }
-  refine ⟨N, hM, hcover, ?_, ?_⟩
-  · intro x hx
-    obtain ⟨y, hxy, _⟩ := hM hx
-    exact (M.adj_sub hxy).2.1
-  · intro x y hxy
-    exact (M.adj_sub hxy).2.2.2
 
 end KnownDesign
 end
@@ -1928,11 +1361,6 @@ lemma swapOption_fixed {K : Type*} [DecidableEq K] {a b : K} {o : Option K}
   · simp only [swapOption, Option.map_some, Option.some.injEq]
     exact Equiv.swap_apply_of_ne_of_ne (by simpa using ha) (by simpa using hb)
 
-def kempeSwap {K : Type*} [DecidableEq K] (C : PartialColoring V K) (a b : K)
-    (Q : (bichromGraph (⊤ : SimpleGraph V) C a b).ConnectedComponent) :
-    PartialColoring V K := fun e ↦
-  if Touches Q.supp e then swapOption a b (C e) else C e
-
 def kempeSwapOn (G : SimpleGraph V) {K : Type*} [DecidableEq K] (C : PartialColoring V K)
     (a b : K) (Q : (bichromGraph G C a b).ConnectedComponent) :
     PartialColoring V K := fun e ↦
@@ -2003,21 +1431,6 @@ lemma coloredEdges_kempeSwapOn (G : SimpleGraph V) {K : Type*} [DecidableEq K]
   split_ifs
   · rcases C e with (_ | k) <;> simp [swapOption]
   · rfl
-
-omit [Fintype V] in
-lemma missing_kempeSwapOn_of_mem [Finite V] (G : SimpleGraph V) {K : Type*}
-    [DecidableEq K] (C : PartialColoring V K) (a b : K)
-    (Q : (bichromGraph G C a b).ConnectedComponent) {v : V}
-    (hv : v ∈ Q.supp) (ha : Missing G C v a) :
-    Missing G (kempeSwapOn G C a b Q) v b := by
-  classical
-  let := Fintype.ofFinite V
-  intro w hvw
-  rw [kempeSwapOn_incident_of_mem G C a b Q hv]
-  intro h
-  have : swapOption a b (C s(v, w)) = swapOption a b (some a) := by
-    simpa using h
-  exact ha w hvw (swapOption_injective a b this)
 
 omit [Fintype V] in
 lemma missing_kempeSwapOn_of_not_mem [Finite V] (G : SimpleGraph V) {K : Type*}
@@ -2897,48 +2310,6 @@ theorem edge_count_le_palette_mul_maximum_matching (G : _root_.SimpleGraph V)
       _ = (D + 1) * M.edgeSet.ncard := by simp
   exact hedge
 
-theorem exists_maximum_matching_with_degree_bound (G : _root_.SimpleGraph V)
-    (d D : ℕ) (hmin : ∀ v, d ≤ G.degree v) (hmax : ∀ v, G.degree v ≤ D) :
-    ∃ M : G.Subgraph, M.IsMatching ∧
-      (∀ L : G.Subgraph, L.IsMatching → L.edgeSet.ncard ≤ M.edgeSet.ncard) ∧
-      Fintype.card V * d ≤ (D + 1) * M.verts.ncard := by
-  classical
-  obtain ⟨M, hM, hMmax⟩ := exists_maximum_matching G
-  have hedge := edge_count_le_palette_mul_maximum_matching G M hMmax D hmax
-  have hdegree : Fintype.card V * d ≤ 2 * G.edgeSet.ncard := by
-    calc
-      Fintype.card V * d = ∑ _v : V, d := by simp
-      _ ≤ ∑ v : V, G.degree v := sum_le_sum (fun v _ ↦ hmin v)
-      _ = 2 * G.edgeFinset.card := G.sum_degrees_eq_twice_card_edges
-      _ = 2 * G.edgeSet.ncard := by
-        rw [edgeFinset, Set.toFinset_card, Set.fintypeCard_eq_ncard]
-  have hverts := matching_verts_ncard_generic M hM
-  refine ⟨M, hM, hMmax, ?_⟩
-  rw [hverts]
-  nlinarith only [hdegree, Nat.mul_le_mul_left 2 hedge]
-
-theorem exists_maximum_matching_few_uncovered_of_degrees (G : _root_.SimpleGraph V)
-    (d D : ℕ) (hmin : ∀ v, d ≤ G.degree v) (hmax : ∀ v, G.degree v ≤ D) :
-    ∃ M : G.Subgraph, M.IsMatching ∧
-      (∀ L : G.Subgraph, L.IsMatching → L.edgeSet.ncard ≤ M.edgeSet.ncard) ∧
-      M.vertsᶜ.ncard * (D + 1) ≤ Fintype.card V * (D + 1 - d) := by
-  classical
-  obtain ⟨M, hM, hMmax, hbound⟩ := exists_maximum_matching_with_degree_bound G d D hmin hmax
-  refine ⟨M, hM, hMmax, ?_⟩
-  have hsplit : M.vertsᶜ.ncard + M.verts.ncard = Fintype.card V := by
-    rw [Set.ncard_compl, Nat.card_eq_fintype_card]
-    apply Nat.sub_add_cancel
-    have hs := Set.ncard_le_ncard (Set.subset_univ M.verts)
-    simpa only [Set.ncard_univ, Nat.card_eq_fintype_card] using hs
-  by_cases hdD : d ≤ D + 1
-  · have hp := congrArg (fun t ↦ t * (D + 1)) hsplit
-    have hq := congrArg (fun t ↦ Fintype.card V * t) (Nat.sub_add_cancel hdD)
-    nlinarith only [hbound, hp, hq]
-  · have hV : IsEmpty V := ⟨fun v ↦ by have := (hmin v).trans (hmax v); omega⟩
-    have hn : Fintype.card V = 0 := Fintype.card_eq_zero
-    have hzero : M.vertsᶜ.ncard = 0 := by omega
-    simp only [hzero, hn, zero_mul, le_refl]
-
 end KnownDesign
 end
 
@@ -2997,24 +2368,6 @@ theorem exists_maximum_matching_covering {V : Type*} [Finite V]
   have hpos := (Set.ncard_pos (Set.toFinite U)).mpr (show U.Nonempty from ⟨u, hu⟩)
   have hdeg := hdegree u hu
   omega
-
-theorem exists_matching_covering_with_degree_bound {V : Type*} [Fintype V]
-    (G : _root_.SimpleGraph V) (U : Set V)
-    (hU : ∀ u ∈ U, U.ncard ≤ (G.neighborSet u).ncard)
-    (d D : ℕ) (hmin : ∀ v, d ≤ G.degree v) (hmax : ∀ v, G.degree v ≤ D) :
-    ∃ M : G.Subgraph, M.IsMatching ∧ U ⊆ M.verts ∧
-      M.vertsᶜ.ncard * (D + 1) ≤ Fintype.card V * (D + 1 - d) := by
-  classical
-  obtain ⟨M, hM, hMU, hMmax⟩ := exists_maximum_matching_covering G U hU
-  obtain ⟨N, hN, _, hNbound⟩ := exists_maximum_matching_few_uncovered_of_degrees G d D hmin hmax
-  have hMcard := hMmax N hN
-  have hverts : N.verts.ncard ≤ M.verts.ncard := by
-    rw [matching_verts_ncard_generic N hN, matching_verts_ncard_generic M hM]
-    exact Nat.mul_le_mul_left 2 hMcard
-  have hcompl : M.vertsᶜ.ncard ≤ N.vertsᶜ.ncard := by
-    rw [Set.ncard_compl, Set.ncard_compl]
-    exact Nat.sub_le_sub_left hverts _
-  exact ⟨M, hM, hMU, (Nat.mul_le_mul_right _ hcompl).trans hNbound⟩
 
 end KnownDesign
 end
@@ -3138,12 +2491,6 @@ theorem matchingPartner_adj (M : G.Subgraph) (hM : M.IsMatching)
     simpa only [matchingPartner_apply_apply] using h
   · intro hx
     exact (matchingPartner_adj M hM hx).snd_mem
-
-theorem matchingPartner_not_mem_of_not_mem_image (M : G.Subgraph) (hM : M.IsMatching)
-    (Z : Set V) {x : V} (hx : x ∉ matchingPartner M hM '' Z) :
-    matchingPartner M hM x ∉ Z := by
-  intro h
-  exact hx ⟨matchingPartner M hM x, h, matchingPartner_apply_apply M hM x⟩
 
 end KnownDesign
 end
@@ -3427,116 +2774,6 @@ open Finset
 open _root_.SimpleGraph
 
 open scoped Classical
-
-theorem exists_perfect_matching_using_reservoir {V : Type*} [Fintype V] [DecidableEq V]
-    (G R : _root_.SimpleGraph V) (hRG : R ≤ G) (heven : Even (Fintype.card V)) (q : ℕ)
-    (hcut : ∀ A B : Finset V, Disjoint A B → A.card = q → B.card = q →
-      q < (R.between (A : Set V) (B : Set V)).edgeFinset.card)
-    (M : G.Subgraph) (hM : M.IsMatching) (Z : Finset V) (hZM : (Z : Set V) ⊆ M.verts)
-    (hdegree : ∀ v, 2 * q + 2 * Z.card + 7 * M.vertsᶜ.ncard + 1 ≤ R.degree v) :
-    ∃ N : G.Subgraph, ∃ T : Finset V, N.IsPerfectMatching ∧
-      T.card ≤ 3 * M.vertsᶜ.ncard ∧ Disjoint T Z ∧
-      ∀ e ∈ N.edgeSet \ M.edgeSet, e ∈ R.edgeSet ∧ ∀ x ∈ e, x ∈ T := by
-  classical
-  have aux : ∀ m : ℕ, ∀ M : G.Subgraph, M.IsMatching → M.vertsᶜ.ncard = m →
-      ∀ Z : Finset V, (Z : Set V) ⊆ M.verts →
-      (∀ v, 2 * q + 2 * Z.card + 7 * m + 1 ≤ R.degree v) →
-      ∃ N : G.Subgraph, ∃ T : Finset V, N.IsPerfectMatching ∧
-        T.card ≤ 3 * m ∧ Disjoint T Z ∧
-        ∀ e ∈ N.edgeSet \ M.edgeSet, e ∈ R.edgeSet ∧ ∀ x ∈ e, x ∈ T := by
-    intro m
-    induction m using Nat.strong_induction_on with
-    | h m ih =>
-      intro M hM hm Z hZM hd
-      by_cases hm0 : m = 0
-      · have hperfect : M.IsPerfectMatching := by
-          refine ⟨hM, ?_⟩
-          intro v
-          by_contra hv
-          have hpos := (Set.ncard_pos (Set.toFinite M.vertsᶜ)).mpr ⟨v, hv⟩
-          omega
-        refine ⟨M, ∅, hperfect, by simp, by simp, ?_⟩
-        intro e he
-        exact (he.2 he.1).elim
-      have htotal : M.verts.ncard + m = Fintype.card V := by
-        simpa only [hm, Nat.card_eq_fintype_card] using Set.ncard_add_ncard_compl M.verts
-      have hm2 : 2 ≤ m := by
-        obtain ⟨a, ha⟩ := heven
-        have hverts := matching_verts_ncard_generic M hM
-        omega
-      obtain ⟨u, hu⟩ :=
-        (Set.ncard_pos (Set.toFinite M.vertsᶜ)).mp (show 0 < M.vertsᶜ.ncard by omega)
-      obtain ⟨v, hv, hvu⟩ := Set.exists_ne_of_one_lt_ncard (show 1 < M.vertsᶜ.ncard by omega) u
-      let Q := R.deleteEdges M.edgeSet
-      let : DecidableRel Q.Adj := fun x y ↦ Classical.propDecidable (Q.Adj x y)
-      have hQG : Q ≤ G := (R.deleteEdges_le M.edgeSet).trans hRG
-      have hdis : Disjoint M.edgeSet Q.edgeSet := by
-        rw [edgeSet_deleteEdges]
-        exact Set.disjoint_sdiff_right
-      have hdu : 2 * q + 2 * Z.card + M.vertsᶜ.ncard ≤ Q.degree u := by
-        have h : R.degree u ≤ Q.degree u + 1 := by
-          simpa only [← card_neighborSet_eq_degree, Set.fintypeCard_eq_ncard] using
-            degree_le_delete_matching_add_one R M hM u
-        have h' := hd u
-        omega
-      have hdv : 2 * q + 2 * Z.card + M.vertsᶜ.ncard ≤ Q.degree v := by
-        have h : R.degree v ≤ Q.degree v + 1 := by
-          simpa only [← card_neighborSet_eq_degree, Set.fintypeCard_eq_ncard] using
-            degree_le_delete_matching_add_one R M hM v
-        have h' := hd v
-        omega
-      have hQcut : ∀ A B : Finset V, Disjoint A B → A.card = q → B.card = q →
-          ∃ x ∈ A, ∃ y ∈ B, Q.Adj x y := by
-        intro A B hAB hA hB
-        apply delete_matching_has_cross_edge R M hM A B hAB
-        rw [hA]
-        exact hcut A B hAB hA hB
-      obtain ⟨M₁, T₁, hM₁, hM₁v, _, hT₁M, hT₁card, hT₁Z, hnew₁⟩ :=
-        exists_reservoir_augmentation M hM Q hQG hdis Z u v hu hv hvu.symm
-          (fun hz ↦ hu (hZM hz)) (fun hz ↦ hv (hZM hz)) q hdu hdv hQcut
-      have hM₁card : M₁.verts.ncard = M.verts.ncard + 2 := by
-        rw [hM₁v, Set.ncard_insert_of_notMem (by
-          rintro (heq | hmem)
-          · exact hvu heq.symm
-          · exact hu hmem), Set.ncard_insert_of_notMem hv]
-      have hremaining : M₁.vertsᶜ.ncard + 2 = m := by
-        have ht := Set.ncard_add_ncard_compl M₁.verts
-        rw [Nat.card_eq_fintype_card] at ht
-        omega
-      have hless : M₁.vertsᶜ.ncard < m := by omega
-      let Z₁ := Z ∪ T₁
-      have hZ₁M : (Z₁ : Set V) ⊆ M₁.verts := by
-        intro x hx
-        rcases mem_union.mp hx with hx | hx
-        · rw [hM₁v]
-          exact Or.inr (Or.inr (hZM hx))
-        · exact hT₁M hx
-      have hZ₁card : Z₁.card ≤ Z.card + 6 := by
-        simpa only [hT₁card] using card_union_le Z T₁
-      have hd₁ : ∀ v, 2 * q + 2 * Z₁.card + 7 * M₁.vertsᶜ.ncard + 1 ≤ R.degree v := by
-        intro w
-        have hw := hd w
-        omega
-      obtain ⟨N, T₂, hN, hT₂card, hT₂Z, hnew₂⟩ :=
-        ih M₁.vertsᶜ.ncard hless M₁ hM₁ rfl Z₁ hZ₁M hd₁
-      refine ⟨N, T₁ ∪ T₂, hN, ?_, ?_, ?_⟩
-      · have hcard := card_union_le T₁ T₂
-        omega
-      · apply Finset.disjoint_left.mpr
-        intro x hx hxZ
-        rcases mem_union.mp hx with hx | hx
-        · exact Finset.disjoint_left.mp hT₁Z hx hxZ
-        · exact Finset.disjoint_left.mp hT₂Z hx (mem_union_left _ hxZ)
-      · intro e he
-        by_cases heM₁ : e ∈ M₁.edgeSet
-        · obtain ⟨heQ, hsupport⟩ := hnew₁ e ⟨heM₁, he.2⟩
-          have heR : e ∈ R.edgeSet := (by
-            rw [edgeSet_deleteEdges] at heQ
-            exact heQ.1)
-          exact ⟨heR, fun x hx ↦ mem_union_left _ (hsupport x hx)⟩
-        · obtain ⟨heR, hsupport⟩ := hnew₂ e ⟨he.1, heM₁⟩
-          exact ⟨heR, fun x hx ↦ mem_union_right _ (hsupport x hx)⟩
-  exact aux _ M hM rfl Z hZM hdegree
 
 end KnownDesign
 end
@@ -4714,62 +3951,6 @@ theorem uniform_abs_deviation_cardRatio_le
   change _ ≤ (2 * p) * q
   linarith
 
-theorem exists_uniform_sample_close_means
-    {K I : Type*} [Fintype K] [Nonempty K] [Fintype I]
-    (n : ℕ) (hn : 0 < n) (F : I → (Fin n → K) → ℝ)
-    (c t : ℝ) (hc : 0 < c) (ht : 0 ≤ t)
-    (hLip : ∀ i, RealCoordinateLipschitzFin (F i) c)
-    (hprob : 2 * Fintype.card I * Real.exp (-t ^ 2 / (2 * n * c ^ 2)) < 1) :
-    ∃ z : Fin n → K, ∀ i, |F i z - finiteAverage (F i)| < t := by
-  classical
-  let G : I × Bool → (Fin n → K) → ℝ := fun i ↦
-    if i.2 then F i.1 else fun z ↦ -F i.1 z
-  let bad : I × Bool → Set (Fin n → K) := fun i ↦ ↑(finiteLowerTail (G i) t)
-  let p := Real.exp (-t ^ 2 / (2 * n * c ^ 2))
-  let q : ℝ := Fintype.card (Fin n → K)
-  have hq : 0 < q := by
-    dsimp only [q]
-    exact_mod_cast Fintype.card_pos
-  have hGLip : ∀ i, RealCoordinateLipschitzFin (G i) c := by
-    rintro ⟨i, b⟩
-    cases b
-    · intro x y j hxy
-      simpa only [G, Bool.false_eq_true, ↓reduceIte, neg_sub_neg, abs_sub_comm] using
-        hLip i x y j hxy
-    · simpa only [G, ↓reduceIte] using hLip i
-  have hbad : ∀ i, ((bad i).ncard : ℝ) ≤ p * q := by
-    intro i
-    have htail := finite_boundedDifferences_lowerTail n (G i) hc ht hn (hGLip i)
-    have hmul := (div_le_iff₀ hq).mp htail
-    simpa only [bad, Set.ncard_coe_finset] using hmul
-  have hsum : (∑ i : I × Bool, ((bad i).ncard : ℝ)) ≤
-      (2 * Fintype.card I * p) * q := by
-    calc
-      (∑ i : I × Bool, ((bad i).ncard : ℝ)) ≤ ∑ _i : I × Bool, p * q :=
-        sum_le_sum (fun i _ ↦ hbad i)
-      _ = (2 * Fintype.card I * p) * q := by
-        simp only [sum_const, card_univ, Fintype.card_prod, Fintype.card_bool,
-          nsmul_eq_mul, Nat.cast_mul, Nat.cast_ofNat]
-        ring
-  have htotal : (∑ i : I × Bool, (bad i).ncard) < Fintype.card (Fin n → K) := by
-    have hstrict : (∑ i : I × Bool, ((bad i).ncard : ℝ)) < q := by
-      exact hsum.trans_lt (by simpa only [one_mul] using mul_lt_mul_of_pos_right hprob hq)
-    dsimp only [q] at hstrict
-    exact_mod_cast hstrict
-  obtain ⟨z, hz⟩ := exists_avoiding_of_sum_ncard_lt_card bad htotal
-  refine ⟨z, ?_⟩
-  intro i
-  have hlo : finiteAverage (F i) - F i z < t := by
-    have h := hz (i, true)
-    simpa only [bad, mem_coe, finiteLowerTail, mem_filter, mem_univ, true_and,
-      G, ↓reduceIte, not_le] using h
-  have hhi : F i z - finiteAverage (F i) < t := by
-    have h := hz (i, false)
-    simpa only [bad, mem_coe, finiteLowerTail, mem_filter, mem_univ, true_and,
-      G, Bool.false_eq_true, ↓reduceIte, finiteAverage_neg, sub_neg_eq_add, not_le,
-      sub_eq_add_neg, add_comm, neg_neg] using h
-  exact abs_lt.mpr ⟨by linarith, hhi⟩
-
 end KnownDesign
 end
 
@@ -4848,27 +4029,6 @@ theorem uniformBinCount_coordinate_bound {V K : Type*} [DecidableEq K]
       rw [hxy j (fun hji ↦ hi (hji ▸ hj))]
     simp only [heq, sub_self, abs_zero]
     norm_num
-
-theorem uniformBinCount_lipschitz {K : Type*} [DecidableEq K]
-    {n : ℕ} (S : Finset (Fin n)) (a : K) :
-    RealCoordinateLipschitzFin (uniformBinCount S a) 1 :=
-  uniformBinCount_coordinate_bound S a
-
-theorem exists_balanced_partition {I K : Type*} [Fintype I] [Fintype K]
-    [Nonempty K] [DecidableEq K] (n : ℕ) (hn : 0 < n)
-    (S : I → Finset (Fin n)) (t : ℝ) (ht : 0 ≤ t)
-    (hprob : 2 * Fintype.card I * Fintype.card K * Real.exp (-t ^ 2 / (2 * n)) < 1) :
-    ∃ z : Fin n → K, ∀ i a,
-      |(((S i).filter fun v ↦ z v = a).card : ℝ) -
-          (S i).card / Fintype.card K| < t := by
-  classical
-  obtain ⟨z, hz⟩ := exists_uniform_sample_close_means n hn
-    (fun i : I × K ↦ uniformBinCount (S i.1) i.2) 1 t (by norm_num) ht
-    (fun i ↦ uniformBinCount_lipschitz _ _) (by
-      simpa only [Fintype.card_prod, Nat.cast_mul, one_pow, mul_one, mul_assoc] using hprob)
-  refine ⟨z, ?_⟩
-  intro i a
-  simpa only [uniformBinCount_eq_card, finiteAverage_uniformBinCount] using hz (i, a)
 
 end KnownDesign
 end
@@ -5069,100 +4229,8 @@ theorem exists_exp_tail_mul_polynomial_le_one (c C : ℝ) (r : ℕ) (hc : 0 < c)
   obtain ⟨D₀, hD₀⟩ := eventually_atTop.mp ((tendsto_order.1 hnat).2 1 zero_lt_one)
   exact ⟨D₀, fun D hD ↦ (hD₀ D hD).le⟩
 
-theorem exists_exp_tail_mul_polynomial_le_one_of_nonneg
-    (c C : ℝ) (r : ℕ) (hc : 0 < c) (_hC : 0 ≤ C) :
-    ∃ D₀ : ℕ, ∀ D : ℕ, D₀ ≤ D →
-      2 * Real.exp (-c * (D : ℝ)) * (C * (D : ℝ) ^ r + 1) ≤ 1 :=
-  exists_exp_tail_mul_polynomial_le_one c C r hc
-
 def batchColors (theta q : ℝ) (s D : ℕ) : ℕ :=
   ∑ i ∈ range s, ⌊theta * q ^ i * (D : ℝ)⌋₊
-
-lemma sum_range_geometric_eq {q : ℝ} (s : ℕ) (hq : q < 1) :
-    ∑ i ∈ range s, q ^ i = (1 - q ^ s) / (1 - q) := by
-  rw [geom_sum_eq hq.ne s]
-  rw [show q - 1 = -(1 - q) by ring, div_neg]
-  ring
-
-lemma sum_range_geometric_le_inv {q : ℝ} (s : ℕ) (hq0 : 0 ≤ q) (hq1 : q < 1) :
-    ∑ i ∈ range s, q ^ i ≤ (1 - q)⁻¹ := by
-  simpa [one_div] using
-    (geom_sum_Ico_le_of_lt_one (x := q) (m := 0) (n := s) hq0 hq1)
-
-lemma natCast_batchColors_le_geometricSum
-    {theta q : ℝ} {s D : ℕ} (htheta : 0 ≤ theta) (hq : 0 ≤ q) :
-    (batchColors theta q s D : ℝ) ≤
-      theta * (∑ i ∈ range s, q ^ i) * (D : ℝ) := by
-  rw [batchColors, Nat.cast_sum]
-  calc
-    (∑ i ∈ range s, (⌊theta * q ^ i * (D : ℝ)⌋₊ : ℝ)) ≤
-        ∑ i ∈ range s, theta * q ^ i * (D : ℝ) := by
-      apply sum_le_sum
-      intro i hi
-      exact Nat.floor_le
-        (mul_nonneg (mul_nonneg htheta (pow_nonneg hq i)) (Nat.cast_nonneg D))
-    _ = theta * (∑ i ∈ range s, q ^ i) * (D : ℝ) := by
-      rw [Finset.mul_sum, Finset.sum_mul]
-
-lemma natCast_batchColors_le_div
-    {theta q : ℝ} {s D : ℕ} (htheta : 0 ≤ theta) (hq0 : 0 ≤ q) (hq1 : q < 1) :
-    (batchColors theta q s D : ℝ) ≤ theta / (1 - q) * (D : ℝ) := by
-  calc
-    (batchColors theta q s D : ℝ) ≤
-        theta * (∑ i ∈ range s, q ^ i) * (D : ℝ) :=
-      natCast_batchColors_le_geometricSum htheta hq0
-    _ ≤ theta * (1 - q)⁻¹ * (D : ℝ) := by
-      gcongr
-      exact sum_range_geometric_le_inv s hq0 hq1
-    _ = theta / (1 - q) * (D : ℝ) := by rw [div_eq_mul_inv]
-
-theorem total_colors_le_of_components
-    {theta q gamma sigma rho : ℝ} {k s D : ℕ}
-    (htheta : 0 ≤ theta) (hq0 : 0 ≤ q) (hq1 : q < 1)
-    (hrounding : 1 ≤ rho * (D : ℝ))
-    (hbudget :
-      theta / (1 - q) + (k : ℝ) * (1 + gamma) * q ^ s + rho ≤ 1 + sigma) :
-    (batchColors theta q s D : ℝ) +
-        (k : ℝ) * (1 + gamma) * q ^ s * (D : ℝ) + 1 ≤
-      (1 + sigma) * (D : ℝ) := by
-  have hbatch := natCast_batchColors_le_div
-    (s := s) (D := D) htheta hq0 hq1
-  calc
-    (batchColors theta q s D : ℝ) +
-          (k : ℝ) * (1 + gamma) * q ^ s * (D : ℝ) + 1 ≤
-        theta / (1 - q) * (D : ℝ) +
-          (k : ℝ) * (1 + gamma) * q ^ s * (D : ℝ) + rho * (D : ℝ) := by
-      gcongr
-    _ = (theta / (1 - q) + (k : ℝ) * (1 + gamma) * q ^ s + rho) *
-          (D : ℝ) := by ring
-    _ ≤ (1 + sigma) * (D : ℝ) :=
-      mul_le_mul_of_nonneg_right hbudget (Nat.cast_nonneg D)
-
-theorem total_colors_le_of_split_components
-    {theta q gamma sigma beta delta rho : ℝ} {k s D : ℕ}
-    (htheta : 0 ≤ theta) (hq0 : 0 ≤ q) (hq1 : q < 1)
-    (hbatch : theta / (1 - q) ≤ beta)
-    (hresidual : (k : ℝ) * (1 + gamma) * q ^ s ≤ delta)
-    (hrounding : 1 ≤ rho * (D : ℝ))
-    (hbudget : beta + delta + rho ≤ 1 + sigma) :
-    (batchColors theta q s D : ℝ) +
-        (k : ℝ) * (1 + gamma) * q ^ s * (D : ℝ) + 1 ≤
-      (1 + sigma) * (D : ℝ) := by
-  apply total_colors_le_of_components htheta hq0 hq1 hrounding
-  exact (add_le_add (add_le_add hbatch hresidual) le_rfl).trans hbudget
-
-theorem total_colors_le_of_inverse_rounding
-    {theta q gamma sigma : ℝ} {k s D : ℕ}
-    (htheta : 0 ≤ theta) (hq0 : 0 ≤ q) (hq1 : q < 1) (hD : 0 < D)
-    (hbudget :
-      theta / (1 - q) + (k : ℝ) * (1 + gamma) * q ^ s + (D : ℝ)⁻¹ ≤
-        1 + sigma) :
-    (batchColors theta q s D : ℝ) +
-        (k : ℝ) * (1 + gamma) * q ^ s * (D : ℝ) + 1 ≤
-      (1 + sigma) * (D : ℝ) := by
-  apply total_colors_le_of_components (rho := (D : ℝ)⁻¹) htheta hq0 hq1
-  · simp [Nat.cast_ne_zero.mpr hD.ne']
-  · exact hbudget
 
 end
 end PippengerSpencerParameters
@@ -5795,35 +4863,6 @@ end
 
 section
 namespace KnownDesign
-
-theorem exists_injective_mem_of_bounded_forbidden
-    {I K : Type*} [Fintype I] [DecidableEq K]
-    (P : Finset K) (L : I → Finset K) (a : ℕ)
-    (hpalette : Fintype.card I ≤ P.card)
-    (hlist : ∀ i, a ≤ (L i).card)
-    (hforbidden : ∀ c ∈ P,
-      ((Finset.univ : Finset I).filter fun i ↦ c ∉ L i).card ≤ a) :
-    ∃ f : I → K, Function.Injective f ∧ ∀ i, f i ∈ L i := by
-  classical
-  apply (Finset.all_card_le_biUnion_card_iff_exists_injective L).mp
-  intro S
-  by_cases hsmall : S.card ≤ a
-  · by_cases hS : S.Nonempty
-    · obtain ⟨i, hi⟩ := hS
-      exact hsmall.trans ((hlist i).trans
-        (Finset.card_le_card (Finset.subset_biUnion_of_mem L hi)))
-    · simp [Finset.not_nonempty_iff_eq_empty.mp hS]
-  · have hP : P ⊆ S.biUnion L := by
-      intro c hc
-      by_contra hnot
-      have hsub : S ⊆ (Finset.univ : Finset I).filter fun i ↦ c ∉ L i := by
-        intro i hi
-        refine Finset.mem_filter.mpr ⟨Finset.mem_univ i, ?_⟩
-        intro hci
-        exact hnot (Finset.mem_biUnion.mpr ⟨i, hi, hci⟩)
-      exact hsmall ((Finset.card_le_card hsub).trans (hforbidden c hc))
-    exact (Finset.card_le_univ S).trans
-      (hpalette.trans (Finset.card_le_card hP))
 
 end KnownDesign
 end

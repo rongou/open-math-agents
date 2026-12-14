@@ -16,31 +16,23 @@ lemma cont0 : Continuous (fun x : E => x 0) := by fun_prop
 lemma cont1 : Continuous (fun x : E => x 1) := by fun_prop
 
 lemma g_cont : ContinuousOn g (Set.Ioi 0) := by
+  intro x hx
   unfold g
-  apply ContinuousOn.comp (g := Real.sin) Real.continuous_sin.continuousOn _ (Set.mapsTo_univ _ _)
-  apply ContinuousOn.mul continuousOn_const
-  apply ContinuousOn.comp (g := Real.exp) Real.continuous_exp.continuousOn _ (Set.mapsTo_univ _ _)
-  apply ContinuousOn.div continuousOn_const continuousOn_id
-  intro x hx; exact ne_of_gt hx
+  have : x ≠ 0 := ne_of_gt hx
+  fun_prop
 
 lemma isOpen_Om : IsOpen Om := by
-  have hC : IsOpen ({x : E | 0 < x 0} ∩ (fun x : E => g (x 0)) ⁻¹' {0}ᶜ) := by
-    apply ContinuousOn.isOpen_inter_preimage
-    · exact g_cont.comp cont0.continuousOn (fun x hx => hx)
-    · exact isOpen_lt continuous_const cont0
-    · exact isOpen_compl_singleton
-  have hA : IsOpen ({x : E | 0 < x 0} ∩ {x | x 0 < 1} ∩ {x | -1 < x 1} ∩ {x | x 1 < 1}) := by
-    refine ((((isOpen_lt continuous_const cont0).inter (isOpen_lt cont0 continuous_const)).inter
-      (isOpen_lt continuous_const cont1)).inter (isOpen_lt cont1 continuous_const))
-  have hB : IsOpen {x : E | x 1 < 0} := isOpen_lt cont1 continuous_const
-  have : Om = ({x : E | 0 < x 0} ∩ {x | x 0 < 1} ∩ {x | -1 < x 1} ∩ {x | x 1 < 1}) ∩
-      ({x : E | x 1 < 0} ∪ ({x : E | 0 < x 0} ∩ (fun x : E => g (x 0)) ⁻¹' {0}ᶜ)) := by
-    ext x
-    simp only [Om, Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_union, Set.mem_preimage,
-      Set.mem_compl_iff, Set.mem_singleton_iff]
-    tauto
-  rw [this]
-  exact hA.inter (hB.union hC)
+  have hC : IsOpen ({x : E | 0 < x 0} ∩ (fun x : E => g (x 0)) ⁻¹' {0}ᶜ) :=
+    ContinuousOn.isOpen_inter_preimage
+      (g_cont.comp cont0.continuousOn (fun x hx => hx))
+      (isOpen_lt continuous_const cont0) isOpen_compl_singleton
+  have hA := ((isOpen_Ioo (a := 0) (b := 1)).preimage cont0).inter
+    ((isOpen_Ioo (a := -1) (b := 1)).preimage cont1)
+  convert hA.inter ((isOpen_lt cont1 (continuous_const (y := 0))).union hC) using 1
+  ext x
+  simp only [Om, Set.mem_setOf_eq, Set.mem_inter_iff, Set.mem_union, Set.mem_preimage,
+    Set.mem_compl_iff, Set.mem_singleton_iff, Set.mem_Ioo]
+  tauto
 
 lemma bdd_Om : Bornology.IsBounded Om := by
   refine (Metric.isBounded_closedBall (x := (0 : E)) (r := 2)).subset ?_

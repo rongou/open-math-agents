@@ -1,218 +1,170 @@
 import OMAStatements.S_oeis_a267613
+import Mathlib
 
-namespace OMA.S_oeis_a267613
+-- A shorter proof, written independently of the proof that was merged first.
 
-open PowerSeries
+namespace A267613Aux
+open OMA.S_oeis_a267613 PowerSeries
 
+lemma rule185 (P Q R : Prop) [Decidable P] [Decidable Q] [Decidable R] :
+    Nat.testBit 185 (4 * (decide P).toNat + 2 * (decide Q).toNat + (decide R).toNat) =
+      decide ((¬P ∧ (Q ↔ R)) ∨ (P ∧ (¬Q ∨ R))) := by
+  by_cases hP : P <;> by_cases hQ : Q <;> by_cases hR : R <;> simp [hP, hQ, hR] <;> decide
 
+lemma step_eq (s : ℤ → Bool) (x : ℤ) (P Q R : Prop) [Decidable P] [Decidable Q] [Decidable R]
+    (hl : s (x - 1) = decide P) (hc : s x = decide Q) (hr : s (x + 1) = decide R) :
+    step 185 s x = decide ((¬P ∧ (Q ↔ R)) ∨ (P ∧ (¬Q ∨ R))) := by
+  unfold step
+  rw [hl, hc, hr]
+  exact rule185 P Q R
 
+lemma inv1 (x : ℤ) : state 185 1 x = decide (x ≠ -1 ∧ x ≠ 0) := by
+  have h : state 185 1 x = step 185 (state 185 0) x := rfl
+  rw [h, step_eq (state 185 0) x (x - 1 = 0) (x = 0) (x + 1 = 0) rfl rfl rfl]
+  exact decide_eq_decide.mpr (by omega)
 
+lemma inv2 (x : ℤ) : state 185 2 x = decide (x ≠ -2 ∧ x ≠ 0) := by
+  have h : state 185 2 x = step 185 (state 185 1) x := rfl
+  rw [h, step_eq (state 185 1) x _ _ _ (inv1 (x - 1)) (inv1 x) (inv1 (x + 1))]
+  exact decide_eq_decide.mpr (by omega)
 
+lemma inv (n : ℕ) : ∀ x : ℤ,
+    state 185 (n + 2) x = decide (x ≠ -((n : ℤ) + 2) ∧ x ≠ -(n : ℤ)) := by
+  induction n with
+  | zero =>
+    intro x
+    show state 185 2 x = _
+    rw [inv2]
+    exact decide_eq_decide.mpr (by push_cast; omega)
+  | succ n ih =>
+    intro x
+    have h : state 185 (n + 1 + 2) x = step 185 (state 185 (n + 2)) x := rfl
+    rw [h, step_eq (state 185 (n + 2)) x _ _ _ (ih (x - 1)) (ih x) (ih (x + 1))]
+    exact decide_eq_decide.mpr (by push_cast; omega)
 
-/-- Barker's conjectures. -/
-def Conjecture : Prop :=
-  (∀ n : ℕ, 3 < n → (a n : ℤ) = 101 * a (n - 1) - 100 * a (n - 2)) ∧
-  A = (1 - 100 * X + 1010 * X ^ 2 - 900 * X ^ 3) * ((1 - X) * (1 - 100 * X))⁻¹
+lemma val (n i : ℕ) : (state 185 (n + 2) (((n + 2 : ℕ) : ℤ) - (i : ℤ))).toNat =
+    if i = 2 * n + 4 ∨ i = 2 * n + 2 then 0 else 1 := by
+  rw [inv]
+  by_cases h : i = 2 * n + 4 ∨ i = 2 * n + 2
+  · rw [if_pos h]
+    have hd : ¬ (((n + 2 : ℕ) : ℤ) - (i : ℤ) ≠ -((n : ℤ) + 2) ∧
+        ((n + 2 : ℕ) : ℤ) - (i : ℤ) ≠ -(n : ℤ)) := by push_cast; omega
+    rw [decide_eq_false hd]; rfl
+  · rw [if_neg h]
+    have hd : (((n + 2 : ℕ) : ℤ) - (i : ℤ) ≠ -((n : ℤ) + 2) ∧
+        ((n + 2 : ℕ) : ℤ) - (i : ℤ) ≠ -(n : ℤ)) := by push_cast; omega
+    rw [decide_eq_true hd]; rfl
 
-/-- Rows `n >= 2`: every cell ON except `-n` and `-n+2`. -/
-def pat (n : ℕ) : ℤ → Bool := fun x => decide (x ≠ -(n : ℤ) ∧ x ≠ -(n : ℤ) + 2)
+lemma a_closed (n : ℕ) :
+    a (n + 2) = (∑ i ∈ Finset.range (2 * n + 2), 10 ^ i) + 10 ^ (2 * n + 3) := by
+  unfold a rowDigits
+  simp only [val]
+  rw [show 2 * (n + 2) + 1 = 2 * n + 2 + 1 + 1 + 1 by ring, Finset.sum_range_succ,
+    Finset.sum_range_succ, Finset.sum_range_succ]
+  have T0 : (if 2 * n + 2 = 2 * n + 4 ∨ 2 * n + 2 = 2 * n + 2 then 0 else 1) = 0 :=
+    if_pos (by omega)
+  have T1 : (if 2 * n + 2 + 1 = 2 * n + 4 ∨ 2 * n + 2 + 1 = 2 * n + 2 then 0 else 1) = 1 :=
+    if_neg (by omega)
+  have T2 : (if 2 * n + 2 + 1 + 1 = 2 * n + 4 ∨ 2 * n + 2 + 1 + 1 = 2 * n + 2 then 0 else 1)
+      = 0 := if_pos (by omega)
+  have S : ∑ i ∈ Finset.range (2 * n + 2),
+      (if i = 2 * n + 4 ∨ i = 2 * n + 2 then 0 else 1) * 10 ^ i =
+      ∑ i ∈ Finset.range (2 * n + 2), 10 ^ i :=
+    Finset.sum_congr rfl (fun i hi => by
+      have hi' := Finset.mem_range.mp hi
+      rw [if_neg (by omega), one_mul])
+  rw [T0, T1, T2, S]
+  ring
 
-theorem state_one : state 185 1 = fun x => decide (x ≠ -1 ∧ x ≠ 0) := by
-  funext x
-  simp only [state, step]
-  rcases (show x ≤ -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 ∨ 2 ≤ x by omega) with h | h | h | h | h
-  · rw [decide_eq_false (show x - 1 ≠ 0 by omega), decide_eq_false (show x ≠ 0 by omega),
-      decide_eq_false (show x + 1 ≠ 0 by omega), decide_eq_true (show x ≠ -1 ∧ x ≠ 0 by omega)]
-    decide
-  · subst h; decide
-  · subst h; decide
-  · subst h; decide
-  · rw [decide_eq_false (show x - 1 ≠ 0 by omega), decide_eq_false (show x ≠ 0 by omega),
-      decide_eq_false (show x + 1 ≠ 0 by omega), decide_eq_true (show x ≠ -1 ∧ x ≠ 0 by omega)]
-    decide
+lemma G_succ (n k : ℕ) (hk : k = n + 1) : ∑ i ∈ Finset.range (2 * k + 2), 10 ^ i =
+    (∑ i ∈ Finset.range (2 * n + 2), 10 ^ i) + 10 ^ (2 * n + 2) + 10 ^ (2 * n + 2 + 1) := by
+  subst hk
+  rw [show 2 * (n + 1) + 2 = 2 * n + 2 + 1 + 1 by ring, Finset.sum_range_succ,
+    Finset.sum_range_succ]
 
-theorem state_two : state 185 2 = pat 2 := by
-  funext x
-  rw [show state 185 2 = step 185 (state 185 1) from rfl, state_one]
-  simp only [step, pat]
-  rcases (show x ≤ -3 ∨ x = -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 ∨ 2 ≤ x by omega) with
-    h | h | h | h | h | h
-  · rw [decide_eq_true (show x - 1 ≠ -1 ∧ x - 1 ≠ 0 by omega),
-      decide_eq_true (show x ≠ -1 ∧ x ≠ 0 by omega),
-      decide_eq_true (show x + 1 ≠ -1 ∧ x + 1 ≠ 0 by omega),
-      decide_eq_true (show x ≠ -((2 : ℕ) : ℤ) ∧ x ≠ -((2 : ℕ) : ℤ) + 2 by push_cast; omega)]
-    decide
-  · subst h; decide
-  · subst h; decide
-  · subst h; decide
-  · subst h; decide
-  · rw [decide_eq_true (show x - 1 ≠ -1 ∧ x - 1 ≠ 0 by omega),
-      decide_eq_true (show x ≠ -1 ∧ x ≠ 0 by omega),
-      decide_eq_true (show x + 1 ≠ -1 ∧ x + 1 ≠ 0 by omega),
-      decide_eq_true (show x ≠ -((2 : ℕ) : ℤ) ∧ x ≠ -((2 : ℕ) : ℤ) + 2 by push_cast; omega)]
-    decide
-
-theorem step_pat (n : ℕ) : step 185 (pat n) = pat (n + 1) := by
-  funext x
-  simp only [step, pat]
+lemma recur (m : ℕ) : (a (m + 4) : ℤ) = 101 * a (m + 3) - 100 * a (m + 2) := by
+  have h2 := a_closed m
+  have h3 := a_closed (m + 1)
+  have h4 := a_closed (m + 2)
+  have g1 := G_succ m (m + 1) rfl
+  have g2 := G_succ (m + 1) (m + 2) rfl
+  rw [g2, g1] at h4
+  rw [g1] at h3
+  have e4 : a (m + 4) = a (m + 2 + 2) := rfl
+  have e3 : a (m + 3) = a (m + 1 + 2) := rfl
+  rw [e4, e3, h4, h3, h2]
   push_cast
-  set c : ℤ := -(n : ℤ)
-  rcases (show x ≤ c - 2 ∨ x = c - 1 ∨ x = c ∨ x = c + 1 ∨ x = c + 2 ∨ x = c + 3 ∨ c + 4 ≤ x by
-      omega) with h | h | h | h | h | h | h
-  · rw [decide_eq_true (show x - 1 ≠ c ∧ x - 1 ≠ c + 2 by omega),
-      decide_eq_true (show x ≠ c ∧ x ≠ c + 2 by omega),
-      decide_eq_true (show x + 1 ≠ c ∧ x + 1 ≠ c + 2 by omega),
-      decide_eq_true (show x ≠ -((n : ℤ) + 1) ∧ x ≠ -((n : ℤ) + 1) + 2 by omega)]
-    decide
-  · rw [decide_eq_true (show x - 1 ≠ c ∧ x - 1 ≠ c + 2 by omega),
-      decide_eq_true (show x ≠ c ∧ x ≠ c + 2 by omega),
-      decide_eq_false (show ¬(x + 1 ≠ c ∧ x + 1 ≠ c + 2) by omega),
-      decide_eq_false (show ¬(x ≠ -((n : ℤ) + 1) ∧ x ≠ -((n : ℤ) + 1) + 2) by omega)]
-    decide
-  · rw [decide_eq_true (show x - 1 ≠ c ∧ x - 1 ≠ c + 2 by omega),
-      decide_eq_false (show ¬(x ≠ c ∧ x ≠ c + 2) by omega),
-      decide_eq_true (show x + 1 ≠ c ∧ x + 1 ≠ c + 2 by omega),
-      decide_eq_true (show x ≠ -((n : ℤ) + 1) ∧ x ≠ -((n : ℤ) + 1) + 2 by omega)]
-    decide
-  · rw [decide_eq_false (show ¬(x - 1 ≠ c ∧ x - 1 ≠ c + 2) by omega),
-      decide_eq_true (show x ≠ c ∧ x ≠ c + 2 by omega),
-      decide_eq_false (show ¬(x + 1 ≠ c ∧ x + 1 ≠ c + 2) by omega),
-      decide_eq_false (show ¬(x ≠ -((n : ℤ) + 1) ∧ x ≠ -((n : ℤ) + 1) + 2) by omega)]
-    decide
-  · rw [decide_eq_true (show x - 1 ≠ c ∧ x - 1 ≠ c + 2 by omega),
-      decide_eq_false (show ¬(x ≠ c ∧ x ≠ c + 2) by omega),
-      decide_eq_true (show x + 1 ≠ c ∧ x + 1 ≠ c + 2 by omega),
-      decide_eq_true (show x ≠ -((n : ℤ) + 1) ∧ x ≠ -((n : ℤ) + 1) + 2 by omega)]
-    decide
-  · rw [decide_eq_false (show ¬(x - 1 ≠ c ∧ x - 1 ≠ c + 2) by omega),
-      decide_eq_true (show x ≠ c ∧ x ≠ c + 2 by omega),
-      decide_eq_true (show x + 1 ≠ c ∧ x + 1 ≠ c + 2 by omega),
-      decide_eq_true (show x ≠ -((n : ℤ) + 1) ∧ x ≠ -((n : ℤ) + 1) + 2 by omega)]
-    decide
-  · rw [decide_eq_true (show x - 1 ≠ c ∧ x - 1 ≠ c + 2 by omega),
-      decide_eq_true (show x ≠ c ∧ x ≠ c + 2 by omega),
-      decide_eq_true (show x + 1 ≠ c ∧ x + 1 ≠ c + 2 by omega),
-      decide_eq_true (show x ≠ -((n : ℤ) + 1) ∧ x ≠ -((n : ℤ) + 1) + 2 by omega)]
-    decide
+  ring
 
-theorem state_ge (n : ℕ) (hn : 2 ≤ n) : state 185 n = pat n := by
-  induction n, hn using Nat.le_induction with
-  | base => exact state_two
-  | succ n hn ih => rw [show state 185 (n + 1) = step 185 (state 185 n) from rfl, ih, step_pat]
+lemma recN (n : ℕ) (hn : 3 < n) : (a n : ℤ) = 101 * a (n - 1) - 100 * a (n - 2) := by
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
+  rw [show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega]
+  exact recur m
 
-theorem geom_ten (k : ℕ) : 9 * ∑ i ∈ Finset.range k, 10 ^ i + 1 = 10 ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [Finset.sum_range_succ, pow_succ]; omega
+lemma a_0 : a 0 = 1 := by decide
+lemma a_1 : a 1 = 1 := by decide
+lemma a_2 : a 2 = 1011 := by
+  have h := a_closed 0
+  norm_num [Finset.sum_range_succ] at h
+  exact h
+lemma a_3 : a 3 = 101111 := by
+  have h := a_closed 1
+  norm_num [Finset.sum_range_succ] at h
+  exact h
 
-/-- `9 a(n) + 1 = 91 * 100^(n-1)` for `n >= 2`. -/
-theorem a_ge (n : ℕ) (hn : 2 ≤ n) : 9 * a n + 1 = 91 * 100 ^ (n - 1) := by
-  rw [a, rowDigits, state_ge n hn]
-  have hsplit : ∀ i ∈ Finset.range (2 * n + 1),
-      (pat n ((n : ℤ) - i)).toNat * 10 ^ i + (if i = 2 * n then 10 ^ i else 0) +
-        (if i = 2 * n - 2 then 10 ^ i else 0) = 10 ^ i := by
-    intro i hi
-    rw [Finset.mem_range] at hi
-    by_cases h1 : i = 2 * n
-    · rw [if_pos h1, if_neg (by omega), pat,
-        decide_eq_false (show ¬((n : ℤ) - (i : ℤ) ≠ -(n : ℤ) ∧ (n : ℤ) - (i : ℤ) ≠ -(n : ℤ) + 2) by
-          omega)]
-      simp
-    · by_cases h2 : i = 2 * n - 2
-      · rw [if_neg h1, if_pos h2, pat,
-          decide_eq_false (show ¬((n : ℤ) - (i : ℤ) ≠ -(n : ℤ) ∧ (n : ℤ) - (i : ℤ) ≠ -(n : ℤ) + 2) by
-            omega)]
-        simp
-      · rw [if_neg h1, if_neg h2, pat,
-          decide_eq_true (show (n : ℤ) - (i : ℤ) ≠ -(n : ℤ) ∧ (n : ℤ) - (i : ℤ) ≠ -(n : ℤ) + 2 by
-            omega)]
-        simp
-  have hs : ∑ i ∈ Finset.range (2 * n + 1),
-      ((pat n ((n : ℤ) - i)).toNat * 10 ^ i + (if i = 2 * n then 10 ^ i else 0) +
-        (if i = 2 * n - 2 then 10 ^ i else 0)) =
-      ∑ i ∈ Finset.range (2 * n + 1), 10 ^ i := Finset.sum_congr rfl hsplit
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib,
-    Finset.sum_ite_eq' (Finset.range (2 * n + 1)) (2 * n),
-    Finset.sum_ite_eq' (Finset.range (2 * n + 1)) (2 * n - 2),
-    if_pos (Finset.mem_range.2 (by omega)), if_pos (Finset.mem_range.2 (by omega))] at hs
-  have hg := geom_ten (2 * n + 1)
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-  have h100 : (100 : ℕ) ^ k = 10 ^ (2 * k) := by
-    rw [show (100 : ℕ) = 10 ^ 2 by norm_num, ← pow_mul]
-  have e1 : (10 : ℕ) ^ (2 * (k + 2) + 1) = 100000 * 10 ^ (2 * k) := by ring
-  have e3 : (10 : ℕ) ^ (2 * (k + 2) - 2) = 100 * 10 ^ (2 * k) := by
-    rw [show 2 * (k + 2) - 2 = 2 * k + 2 by omega]
+lemma hD : ((1 - X) * (1 - 100 * X) : ℚ⟦X⟧) = 1 - C 101 * X + C 100 * X ^ 2 := by
+  simp only [map_ofNat]
+  ring
+
+lemma dcoeff (k : ℕ) : coeff k ((1 - X) * (1 - 100 * X) : ℚ⟦X⟧) =
+    (if k = 0 then 1 else 0) - 101 * (if k = 1 then 1 else 0) +
+      100 * (if k = 2 then 1 else 0) := by
+  rw [hD]
+  simp only [map_add, map_sub, coeff_one, coeff_C_mul, coeff_X_pow, coeff_X]
+
+lemma hN : (1 - 100 * X + 1010 * X ^ 2 - 900 * X ^ 3 : ℚ⟦X⟧) =
+    1 - C 100 * X + C 1010 * X ^ 2 - C 900 * X ^ 3 := by
+  simp only [map_ofNat]
+
+lemma ncoeff (k : ℕ) : coeff k (1 - 100 * X + 1010 * X ^ 2 - 900 * X ^ 3 : ℚ⟦X⟧) =
+    (if k = 0 then 1 else 0) - 100 * (if k = 1 then 1 else 0) +
+      1010 * (if k = 2 then 1 else 0) - 900 * (if k = 3 then 1 else 0) := by
+  rw [hN]
+  simp only [map_add, map_sub, coeff_one, coeff_C_mul, coeff_X_pow, coeff_X]
+
+lemma sum_d (f : ℕ → ℚ) (n : ℕ) (hn : 2 ≤ n) :
+    ∑ k ∈ Finset.range (n + 1), coeff k ((1 - X) * (1 - 100 * X) : ℚ⟦X⟧) * f k =
+      f 0 - 101 * f 1 + 100 * f 2 := by
+  rw [← Finset.sum_subset (Finset.range_mono (show 3 ≤ n + 1 by omega))]
+  · norm_num [Finset.sum_range_succ, dcoeff]
     ring
-  have e4 : (100 : ℕ) ^ (k + 2 - 1) = 100 * 10 ^ (2 * k) := by
-    rw [show k + 2 - 1 = k + 1 by omega, pow_succ, h100]
-    ring
-  have e5 : (10 : ℕ) ^ (2 * (k + 2)) = 10000 * 10 ^ (2 * k) := by ring
-  rw [e1] at hg
-  rw [e5, e3] at hs
-  rw [e4]
-  omega
+  · intro k _ hk
+    have hk' : 3 ≤ k := by
+      rw [Finset.mem_range] at hk; omega
+    rw [dcoeff]
+    simp [show k ≠ 0 by omega, show k ≠ 1 by omega, show k ≠ 2 by omega]
 
-theorem a_int (n : ℕ) (hn : 2 ≤ n) : 9 * (a n : ℤ) = 91 * 100 ^ (n - 1) - 1 := by
-  have h := a_ge n hn
-  have h' : ((9 * a n + 1 : ℕ) : ℤ) = ((91 * 100 ^ (n - 1) : ℕ) : ℤ) := by rw [h]
-  push_cast at h'
-  linarith
+lemma AD : A * ((1 - X) * (1 - 100 * X)) = 1 - 100 * X + 1010 * X ^ 2 - 900 * X ^ 3 := by
+  ext n
+  rw [mul_comm A, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+    (fun i j => coeff i ((1 - X) * (1 - 100 * X) : ℚ⟦X⟧) * coeff j A)]
+  simp only [A, coeff_mk]
+  by_cases hn : 4 ≤ n
+  · rw [sum_d (fun k => (a (n - k) : ℚ)) n (by omega)]
+    have hr := recN n (by omega)
+    have hr' : (a n : ℚ) = 101 * a (n - 1) - 100 * a (n - 2) := by exact_mod_cast hr
+    have hz : coeff n (1 - 100 * X + 1010 * X ^ 2 - 900 * X ^ 3 : ℚ⟦X⟧) = 0 := by
+      rw [ncoeff]
+      simp [show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega, show n ≠ 3 by omega]
+    rw [hz, Nat.sub_zero]
+    linarith
+  · have hn' : n ≤ 3 := by omega
+    interval_cases n <;>
+      norm_num [Finset.sum_range_succ, dcoeff, ncoeff, a_0, a_1, a_2, a_3]
+end A267613Aux
 
-theorem a0 : a 0 = 1 := by decide
-theorem a1 : a 1 = 1 := by
-  rw [a, rowDigits, state_one]
-  decide
-
-theorem recurrence (n : ℕ) (hn : 3 < n) : (a n : ℤ) = 101 * a (n - 1) - 100 * a (n - 2) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-  have h1 := a_int (k + 4) (by omega)
-  have h2 := a_int (k + 4 - 1) (by omega)
-  have h3 := a_int (k + 4 - 2) (by omega)
-  simp only [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
-    show k + 3 - 1 = k + 2 by omega, show k + 2 - 1 = k + 1 by omega] at h1 h2 h3 ⊢
-  have key : 9 * ((a (k + 4) : ℤ) - (101 * a (k + 3) - 100 * a (k + 2))) = 0 := by
-    linear_combination h1 - 101 * h2 + 100 * h3
-  omega
-
-theorem gf_mul : A * ((1 - X) * (1 - 100 * X)) = 1 - 100 * X + 1010 * X ^ 2 - 900 * X ^ 3 := by
-  have hD : A * ((1 - X) * (1 - 100 * X)) = A - C 101 * (A * X ^ 1) + C 100 * (A * X ^ 2) := by
-    simp only [map_ofNat]
-    ring
-  have hN : (1 - 100 * X + 1010 * X ^ 2 - 900 * X ^ 3 : ℚ⟦X⟧) =
-      C 1 * X ^ 0 - C 100 * X ^ 1 + C 1010 * X ^ 2 - C 900 * X ^ 3 := by
-    simp only [map_one, map_ofNat]
-    ring
-  rw [hD, hN]
-  ext m
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', A, coeff_mk]
-  rcases Nat.lt_or_ge m 4 with hm | hm
-  · have e2 : (a 2 : ℚ) = 1011 := by
-      have := a_int 2 le_rfl; norm_num at this
-      have : (a 2 : ℤ) = 1011 := by linarith
-      exact_mod_cast this
-    have e3 : (a 3 : ℚ) = 101111 := by
-      have := a_int 3 (by norm_num); norm_num at this
-      have : (a 3 : ℤ) = 101111 := by linarith
-      exact_mod_cast this
-    interval_cases m <;> norm_num [a0, a1, e2, e3]
-  · have hr := recurrence m (by omega)
-    have hq : (a m : ℚ) = 101 * a (m - 1) - 100 * a (m - 2) := by exact_mod_cast hr
-    have h1 : 1 ≤ m := by omega
-    have h2 : 2 ≤ m := by omega
-    have h3 : 3 ≤ m := by omega
-    have k0 : m - 0 ≠ 0 := by omega
-    have k1 : m - 1 ≠ 0 := by omega
-    have k2 : m - 2 ≠ 0 := by omega
-    have k3 : m - 3 ≠ 0 := by omega
-    simp only [h1, h2, h3, Nat.zero_le, k0, k1, k2, k3, coeff_C, if_true, if_false, hq]
-    ring
-
-theorem proof : Conjecture := by
-  refine ⟨recurrence, ?_⟩
-  have h0 : constantCoeff ((1 - X) * (1 - 100 * X) : ℚ⟦X⟧) ≠ 0 := by simp
-  rw [← gf_mul, mul_assoc, PowerSeries.mul_inv_cancel _ h0, mul_one]
-
-end OMA.S_oeis_a267613
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a267613.main :=
-  OMA.S_oeis_a267613.proof
+open OMA.S_oeis_a267613 PowerSeries A267613Aux in
+theorem OMA.solution : type_of% @OMA.S_oeis_a267613.main := by
+  refine ⟨recN, ?_⟩
+  have hc : constantCoeff ((1 - X) * (1 - 100 * X) : ℚ⟦X⟧) ≠ 0 := by simp
+  rw [← AD, mul_assoc, PowerSeries.mul_inv_cancel _ hc, mul_one]

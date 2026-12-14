@@ -1,41 +1,33 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R2_H2_R1_H1_R2_H1_R1_H2_R3
 import Mathlib
 
--- Step Erdos1052.erdos_1052.R2.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H2.R3.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H2.R3
--- Credit: @muhuuh (uses sum_udiv_of_isUnitaryPerfect and sum_udiv_eq_prod from the ancestor reduction
--- Erdos1052.erdos_1052.R2)
--- For a simple odd prime p of n, 1 + p is a factor of ∏ (1 + q^e) = 2n. It is even, so (p+1)/2 | n, and it is
--- coprime to p, so 1 + p | 2p · (n/p) gives 1 + p | 2 · (n/p).
+/-!
+# Divisibility for odd primes of exponent one in unitary perfect numbers
 
-theorem OMA.solution :
-    OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R2_H2_R1_H1_R2_H1_R1_H2_R3.H1 := by
+The unitary-divisor product formula, as used in
+`Erdos1052.erdos_1052.R2.H1.R1.H1.R2.H2.R1.H1.R2.H1.R1.H2.R3.H2`,
+gives the factor `1 + p` in `2 * n`.
+-/
+
+open OMA.R_Erdos1052_erdos_1052_R2
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R2_H2_R1_H1_R2_H1_R1_H2_R3.H1 := by
   intro n hn p hp
-  rw [Finset.mem_filter] at hp
-  obtain ⟨hpf, hp2, he⟩ := hp
-  have hpp := Nat.prime_of_mem_primeFactors hpf
-  have hpn := Nat.dvd_of_mem_primeFactors hpf
-  obtain ⟨hpos, hs⟩ := OMA.R_Erdos1052_erdos_1052_R2.sum_udiv_of_isUnitaryPerfect hn
-  rw [OMA.R_Erdos1052_erdos_1052_R2.sum_udiv_eq_prod hpos.ne'] at hs
-  have hd : 1 + p ∣ 2 * n := by
-    rw [← hs]
-    have h := Finset.dvd_prod_of_mem (fun q => 1 + q ^ n.factorization q) hpf
-    rw [he, pow_one] at h
-    exact h
-  have hodd := hpp.odd_of_ne_two hp2
-  obtain ⟨k, hk⟩ := hodd
-  have h3 : 3 ≤ p := by have := hpp.two_le; omega
-  refine ⟨h3, ?_, ?_⟩
-  · have e : 1 + p = 2 * ((p + 1) / 2) := by omega
-    rw [e] at hd
-    exact Nat.dvd_of_mul_dvd_mul_left (by norm_num) hd
-  · obtain ⟨m, hm⟩ := hpn
-    have hnm : n / p = m := by rw [hm, Nat.mul_div_cancel_left _ hpp.pos]
-    rw [hnm]
-    rw [hm] at hd
-    have hcop : Nat.Coprime (1 + p) p :=
-      Nat.coprime_add_self_left.mpr (Nat.coprime_one_left p)
-    have h' : 1 + p ∣ p * (2 * m) := by
-      have e2 : 2 * (p * m) = p * (2 * m) := by ring
-      rw [← e2]
-      exact hd
-    exact hcop.dvd_of_dvd_mul_left h'
+  obtain ⟨hmem, hp2, hexp⟩ := Finset.mem_filter.mp hp
+  have hprime := Nat.prime_of_mem_primeFactors hmem
+  have hpdvd := Nat.dvd_of_mem_primeFactors hmem
+  obtain ⟨hpos, hsum⟩ := sum_udiv_of_isUnitaryPerfect hn
+  rw [sum_udiv_eq_prod hpos.ne'] at hsum
+  have hfactor := Finset.dvd_prod_of_mem (fun q => 1 + q ^ n.factorization q) hmem
+  rw [hexp, pow_one, hsum] at hfactor
+  have hdouble : 2 * ((p + 1) / 2) = 1 + p := by
+    obtain ⟨k, hk⟩ := hprime.odd_of_ne_two hp2
+    omega
+  have hhalf : (p + 1) / 2 ∣ n := by
+    apply (mul_dvd_mul_iff_left (by decide : (2 : ℕ) ≠ 0)).mp
+    rwa [hdouble]
+  have hcop : (1 + p).Coprime p := Nat.coprime_add_self_left.mpr (Nat.coprime_one_left p)
+  have hquot : 1 + p ∣ 2 * (n / p) := by
+    apply hcop.dvd_of_dvd_mul_right
+    rwa [mul_assoc, Nat.mul_comm (n / p) p, Nat.mul_div_cancel' hpdvd]
+  exact ⟨by have := hprime.two_le; omega, hhalf, hquot⟩

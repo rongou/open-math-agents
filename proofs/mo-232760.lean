@@ -1,22 +1,7 @@
 import OMAStatements.S_mo_232760
-import Mathlib
-
-theorem OMA.solution : type_of% @OMA.S_mo_232760.main := by
-  intro D hEI X Y φ hφ
-  have hEq : Equivalence (fun y₁ y₂ : Y => ∀ x, φ x y₁ ↔ φ x y₂) :=
-    ⟨fun _ _ => Iff.rfl, fun h x => (h x).symm, fun h1 h2 x => (h1 x).trans (h2 x)⟩
-  obtain ⟨Z, f, hf, hker⟩ := hEI _ hEq (D.definable_kernel φ hφ)
-  have L : ∀ y x, (∃ y', f y' = f y ∧ φ x y') ↔ φ x y := by
-    intro y x
-    constructor
-    · rintro ⟨y', hy', hx⟩
-      exact ((hker y' y).2 hy' x).1 hx
-    · intro h
-      exact ⟨y, rfl, h⟩
-  refine ⟨Z, Set.range f, fun x z => ∃ y, f y = z ∧ φ x y,
-    D.definable_range f hf, D.definable_exists_preimage f φ hf hφ, ?_⟩
-  intro y
-  refine ⟨f y, ⟨⟨y, rfl⟩, fun x => (L y x).symm⟩, ?_⟩
-  rintro z ⟨⟨y'', rfl⟩, h⟩
-  have hE : ∀ x, φ x y ↔ φ x y'' := fun x => (h x).trans (L y'' x)
-  exact ((hker y y'').1 hE).symm
+open OMA.S_mo_232760
+theorem OMA.solution : type_of% @OMA.S_mo_232760.main := fun D hD {X Y} φ hφ => by
+  obtain ⟨Z, f, hf, k⟩ := hD (fun a b => ∀ x : X, φ x a ↔ φ x b) ⟨fun _ _ => .rfl, fun h x => (h x).symm, fun h g x => (h x).trans (g x)⟩ (D.definable_kernel φ hφ)
+  refine ⟨Z, _, _, D.definable_range f hf, D.definable_exists_preimage f φ hf hφ, fun y => ⟨f y, ⟨⟨y, rfl⟩, fun x => ⟨fun h => ⟨y, rfl, h⟩, fun ⟨w, e, h⟩ => ((k w y).2 e x).1 h⟩⟩, ?_⟩⟩
+  rintro _ ⟨⟨w, rfl⟩, h⟩
+  exact (k w y).1 fun x => ⟨fun p => (h x).2 ⟨w, rfl, p⟩, fun p => let ⟨u, e, q⟩ := (h x).1 p; ((k u w).2 e x).1 q⟩

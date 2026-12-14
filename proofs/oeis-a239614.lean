@@ -29,7 +29,7 @@ lemma AE (n : ℕ) :
       (if p = 2 then 2 * n.factorization p else n.factorization p + 1) = P n :=
     Finset.prod_congr rfl fun p hp => if_neg (Finset.mem_filter.1 hp).2
   rw [hP]
-  split_ifs with h <;> simp
+  split_ifs <;> simp
 
 lemma FD {n : ℕ} (hn : n ≠ 0) : (2 * n).factorization 2 = n.factorization 2 + 1 := by
   rw [Nat.factorization_mul (by norm_num) hn, Finsupp.add_apply, Nat.prime_two.factorization]
@@ -48,15 +48,8 @@ lemma PD {n : ℕ} (hn : n ≠ 0) : P (2 * n) = P n := by
       exact ⟨⟨hp, Dvd.dvd.mul_left hd 2, by omega⟩, h2⟩
   rw [hs]
   refine Finset.prod_congr rfl fun p hp => ?_
-  have h2 : ¬ p = 2 := (Finset.mem_filter.1 hp).2
   rw [Nat.factorization_mul (by norm_num) hn, Finsupp.add_apply, Nat.prime_two.factorization,
-    Finsupp.single_apply, if_neg (Ne.symm h2), zero_add]
-
-lemma TM {n : ℕ} (hn : n ≠ 0) : 2 ∈ (2 * n).primeFactors :=
-  Nat.mem_primeFactors.2 ⟨Nat.prime_two, dvd_mul_right 2 n, by omega⟩
-
-lemma TD {n : ℕ} (hn : n ≠ 0) : tau (2 * n) = (n.factorization 2 + 2) * P n := by
-  rw [TE (by omega), FD hn, PD hn]
+    Finsupp.single_apply, if_neg (Ne.symm (Finset.mem_filter.1 hp).2), zero_add]
 
 end X239
 
@@ -65,7 +58,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a239614.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
     have h0 : n ≠ 0 := hn.ne'
-    rw [AE, TD h0, TE h0]
+    rw [AE, TE (by omega), FD h0, PD h0, TE h0]
     by_cases h : 2 ∈ n.primeFactors
     · have hm : n % 2 = 0 := Nat.mod_eq_zero_of_dvd (Nat.dvd_of_mem_primeFactors h)
       rw [if_pos h, hm]
@@ -77,7 +70,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a239614.main := by
       ring
   · intro n hn
     have h0 : n ≠ 0 := hn.ne'
-    rw [AE, if_pos (TM h0), FD h0, PD h0, TE h0]
+    rw [AE, if_pos (Nat.mem_primeFactors.2 ⟨Nat.prime_two, ⟨n, rfl⟩, by omega⟩), FD h0, PD h0, TE h0]
     ring
   · intro n
     have h0 : 2 * n + 1 ≠ 0 := by omega

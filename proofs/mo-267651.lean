@@ -15,12 +15,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_267651.main := by
   apply Set.Finite.subset Set.finite_empty
   rintro ⟨p, q⟩ ⟨hp, hq, hne, hfin⟩
   exfalso
-  have hp' : Nat.Prime p := hp
-  have hq' : Nat.Prime q := hq
-  have hne' : p ≠ q := hne
-  have hq0 : NeZero q := ⟨hq'.ne_zero⟩
-  have hunit : IsUnit ((p : ℕ) : ZMod q) :=
-    (ZMod.isUnit_iff_coprime p q).mpr ((Nat.coprime_primes hp' hq').mpr hne')
+  have hq0 : NeZero q := ⟨hq.ne_zero⟩
+  have hunit : IsUnit (p : ZMod q) :=
+    (ZMod.isUnit_iff_coprime p q).mpr ((Nat.coprime_primes hp hq).mpr hne)
   refine Set.infinite_of_forall_exists_gt (fun n => ?_) hfin
   obtain ⟨r, hr, hrp, hrmod⟩ := Nat.forall_exists_prime_gt_and_eq_mod hunit (max n p)
   have hle : p ≤ r := le_of_lt (lt_of_le_of_lt (le_max_right n p) hr)
@@ -30,3 +27,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_267651.main := by
   show r = p + k * q
   rw [mul_comm]
   omega
+

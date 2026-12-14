@@ -36,20 +36,16 @@ theorem key (S : Type) (r : S → S → Prop) (h : ∀ x, ¬ TransGen r x x) :
   · intro a
     obtain ⟨⟨a, k⟩, rfl⟩ := toLex.surjective a
     refine ⟨⟨toLex (a, k - 1), ?_⟩, ⟨toLex (a, k + 1), ?_⟩⟩
-    · refine Prod.Lex.toLex_covBy_toLex_iff.mpr (Or.inl ⟨rfl, ?_⟩)
-      exact ⟨by omega, fun c h1 h2 => by omega⟩
-    · refine Prod.Lex.toLex_covBy_toLex_iff.mpr (Or.inl ⟨rfl, ?_⟩)
-      exact ⟨by omega, fun c h1 h2 => by omega⟩
+    all_goals exact Prod.Lex.toLex_covBy_toLex_iff.mpr (Or.inl ⟨rfl, ⟨by omega, fun c h1 h2 => by omega⟩⟩)
   · intro x y hxy
-    have hle : x ≤ y := ReflTransGen.single hxy
     have hne : x ≠ y := by
       rintro rfl
       exact h x (TransGen.single hxy)
-    have hlt : toLinearExtension x < toLinearExtension y :=
-      lt_of_le_of_ne (toLinearExtension.monotone hle) (fun e => hne e)
-    exact Prod.Lex.toLex_lt_toLex.mpr (Or.inl hlt)
+    exact Prod.Lex.toLex_lt_toLex.mpr (Or.inl
+      (lt_of_le_of_ne (toLinearExtension.monotone (ReflTransGen.single hxy)) hne))
 
 end OMA.P143124
 
 theorem OMA.solution : type_of% @OMA.S_mo_143124.main :=
   fun S r h _ => OMA.P143124.key S r h
+

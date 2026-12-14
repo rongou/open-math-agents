@@ -93,7 +93,7 @@ lemma hAlg_zero_left (n : ℕ) : hAlg 0 n = fSeq n := by
       rw [mem_range] at hj
       rw [ih (m - j) (by omega)]
 
-lemma coeff_mul_range (n : ℕ) (f g : PowerSeries ℤ) :
+lemma zz0f (n : ℕ) (f g : PowerSeries ℤ) :
     PowerSeries.coeff n (f * g) =
       ∑ k ∈ range (n + 1), PowerSeries.coeff k f * PowerSeries.coeff (n - k) g := by
   rw [PowerSeries.coeff_mul]
@@ -116,7 +116,7 @@ lemma Cps_eq : Cps = 1 + PowerSeries.X * Cps * Cps := by
     simp [coeff_Cps, cat_zero]
   | succ m =>
     rw [coeff_Cps, map_add, PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero m), zero_add]
-    rw [mul_assoc, PowerSeries.coeff_succ_X_mul, coeff_mul_range, cat_succ, Nat.cast_sum]
+    rw [mul_assoc, PowerSeries.coeff_succ_X_mul, zz0f, cat_succ, Nat.cast_sum]
     refine Finset.sum_congr rfl fun k _ => ?_
     simp [coeff_Cps]
 
@@ -143,7 +143,7 @@ lemma balT_eq_coeff_Cps_pow (k c : ℕ) : (balT k c : ℤ) = PowerSeries.coeff k
 lemma coeff_X_pow_mul_ps (j n : ℕ) (f : PowerSeries ℤ) :
     PowerSeries.coeff n (PowerSeries.X ^ j * f) =
       if j ≤ n then PowerSeries.coeff (n - j) f else 0 := by
-  rw [coeff_mul_range]
+  rw [zz0f]
   split_ifs with hj
   · rw [Finset.sum_eq_single j]
     · simp [PowerSeries.coeff_X_pow]
@@ -194,11 +194,11 @@ lemma coeff_Gps_eq_step (m : ℕ) :
     have h1 : ∀ k ≤ m + 1, PowerSeries.coeff k (Gps * Gps) =
         PowerSeries.coeff k ((PowerSeries.X * P) * (PowerSeries.X * P)) := by
       intro k hk
-      rw [coeff_mul_range, coeff_mul_range]
+      rw [zz0f, zz0f]
       refine Finset.sum_congr rfl fun i hi => ?_
       rw [mem_range] at hi
       rw [hGX i (by omega), hGX (k - i) (by omega)]
-    rw [mul_assoc, mul_assoc, coeff_mul_range, coeff_mul_range]
+    rw [mul_assoc, mul_assoc, zz0f, zz0f]
     refine Finset.sum_congr rfl fun i hi => ?_
     rw [mem_range] at hi
     rw [h1 (m + 1 - i) (by omega)]
@@ -277,7 +277,7 @@ lemma Gps_eq : Gps = PowerSeries.X + Cps * Gps * Gps := by
   cases n with
   | zero =>
     rw [coeff_Gps, gSeq, Nat.cast_zero, map_add, PowerSeries.coeff_zero_X, zero_add]
-    rw [coeff_mul_range, range_one, sum_singleton, Nat.sub_zero, coeff_Gps, gSeq, Nat.cast_zero, mul_zero]
+    rw [zz0f, range_one, sum_singleton, Nat.sub_zero, coeff_Gps, gSeq, Nat.cast_zero, mul_zero]
   | succ m =>
     exact (coeff_Gps_eq_step m).symm
 
@@ -292,13 +292,13 @@ lemma coeff_Dps (m : ℕ) : PowerSeries.coeff m Dps = (dAlg m : ℤ) := by
 lemma coeff_Cps_mul_Gps (m : ℕ) :
     PowerSeries.coeff (m + 1) (Cps * Gps) =
       ∑ k ∈ range (m + 1), (cat k : ℤ) * (gSeq (m + 1 - k) : ℤ) := by
-  rw [coeff_mul_range, Finset.sum_range_succ]
+  rw [zz0f, Finset.sum_range_succ]
   simp [coeff_Cps, coeff_Gps, gSeq]
 
 /-- Key diagonal identity `Dps * (1 - Cps * Gps) = Cps`, proved coefficient-by-coefficient. -/
 lemma Dps_mul_eq_Cps : Dps = Cps + Dps * (Cps * Gps) := by
   ext m
-  rw [coeff_Dps, map_add, coeff_Cps, coeff_mul_range]
+  rw [coeff_Dps, map_add, coeff_Cps, zz0f]
   have hd : (dAlg m : ℤ) = (cat m : ℤ) + ∑ r ∈ range m, (hAlg r (m - r) : ℤ) := by
     rw [dAlg, Finset.sum_range_succ, Nat.sub_self, hAlg_zero, Nat.cast_add, Nat.cast_sum, add_comm]
   rw [hd]
@@ -315,7 +315,7 @@ lemma Dps_mul_eq_Cps : Dps = Cps + Dps * (Cps * Gps) := by
     rfl
   rw [Finset.sum_congr rfl h1]
   have hcg0 : PowerSeries.coeff 0 (Cps * Gps) = 0 := by
-    rw [coeff_mul_range, range_one, sum_singleton, Nat.sub_zero, coeff_Gps, gSeq, Nat.cast_zero, mul_zero]
+    rw [zz0f, range_one, sum_singleton, Nat.sub_zero, coeff_Gps, gSeq, Nat.cast_zero, mul_zero]
   rw [Finset.sum_range_succ, Nat.sub_self, hcg0, mul_zero, add_zero]
   have hrhs : ∑ t ∈ range m, PowerSeries.coeff t Dps * PowerSeries.coeff (m - t) (Cps * Gps) =
       ∑ t ∈ range m, ∑ p' ∈ range (t + 1), ∑ k ∈ range (m - t),
@@ -402,7 +402,7 @@ lemma HpsY_eq (p : ℕ) :
     rw [coeff_HpsY, hAlg_zero, map_add, PowerSeries.coeff_zero_C]
     have h0 : PowerSeries.coeff 0
         (Gps * ∑ k ∈ range (p + 1), PowerSeries.C (cat k : ℤ) * HpsY (p - k)) = 0 := by
-      rw [coeff_mul_range, range_one, sum_singleton, Nat.sub_zero, coeff_Gps, gSeq,
+      rw [zz0f, range_one, sum_singleton, Nat.sub_zero, coeff_Gps, gSeq,
         Nat.cast_zero, zero_mul]
     rw [h0, add_zero]
   | succ m =>
@@ -414,7 +414,7 @@ lemma HpsY_eq (p : ℕ) :
     rw [hassoc, PowerSeries.coeff_C_mul, Nat.cast_mul, Nat.cast_sum]
     congr 1
     symm
-    rw [coeff_mul_range, Finset.sum_range_succ']
+    rw [zz0f, Finset.sum_range_succ']
     have hz : PowerSeries.coeff 0 Gps * PowerSeries.coeff (m + 1 - 0) (HpsY (p - k)) = 0 := by
       rw [coeff_Gps, gSeq, Nat.cast_zero, zero_mul]
     rw [hz, add_zero]
@@ -446,7 +446,7 @@ lemma hAlg_satisfies_hRec (p q : ℕ) :
     simp only [S, map_sum, PowerSeries.coeff_C_mul, coeff_HpsY]
   have hDH : PowerSeries.coeff q (Dps * (HpsY p - PowerSeries.C (cat p : ℤ))) =
       ∑ j ∈ range q, (hAlg p (j + 1) : ℤ) * (dAlg (q - 1 - j) : ℤ) := by
-    rw [coeff_mul_range, Finset.sum_range_succ]
+    rw [zz0f, Finset.sum_range_succ]
     have h0 : PowerSeries.coeff 0 (HpsY p - PowerSeries.C (cat p : ℤ)) = 0 := by
       rw [map_sub, coeff_HpsY, hAlg_zero, PowerSeries.coeff_zero_C, sub_self]
     rw [Nat.sub_self, h0, mul_zero, add_zero]
@@ -531,13 +531,13 @@ lemma mem_PermL_iff_perm {n : ℕ} {w : List ℕ} :
     · intro i hi1 hi2
       simp [oneLine, σ, f]
 
-lemma PermL_length {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) : w.length = n := by
+lemma zz04 {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) : w.length = n := by
   simpa using (mem_PermL_iff_perm.mp hw).length_eq
 
 lemma PermL_nodup {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) : w.Nodup :=
   (mem_PermL_iff_perm.mp hw).nodup_iff.mpr List.nodup_range
 
-lemma PermL_mem_iff {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) {x : ℕ} : x ∈ w ↔ x < n := by
+lemma zz02 {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) {x : ℕ} : x ∈ w ↔ x < n := by
   rw [(mem_PermL_iff_perm.mp hw).mem_iff, List.mem_range]
 
 lemma card_filter_Perm_eq_PermL (n : ℕ) (P : List ℕ → Prop) [DecidablePred P] :
@@ -555,7 +555,7 @@ lemma card_filter_Perm_eq_PermL (n : ℕ) (P : List ℕ → Prop) [DecidablePred
 
 /-! #### Sublist / index helpers for pattern avoidance -/
 
-lemma sublist_iff_exists_strictMono {u w : List ℕ} :
+lemma zz0c {u w : List ℕ} :
     u.Sublist w ↔
       ∃ f : Fin u.length → Fin w.length, StrictMono f ∧ ∀ i : Fin u.length, w[(f i).1] = u[i.1] := by
   constructor
@@ -666,7 +666,7 @@ lemma sublist_iff_exists_strictMono {u w : List ℕ} :
 
 lemma sublist_triple {w : List ℕ} {i j k : ℕ} (hij : i < j) (hjk : j < k) (hk : k < w.length) :
     [w[i]'(by omega), w[j]'(by omega), w[k]].Sublist w := by
-  rw [sublist_iff_exists_strictMono]
+  rw [zz0c]
   simp only [List.length_cons, List.length_nil]
   let f : Fin 3 → Fin w.length := fun t =>
     match t with
@@ -682,7 +682,7 @@ lemma sublist_triple {w : List ℕ} {i j k : ℕ} (hij : i < j) (hjk : j < k) (h
 lemma sublist_quad {w : List ℕ} {i j k l : ℕ}
     (hij : i < j) (hjk : j < k) (hkl : k < l) (hl : l < w.length) :
     [w[i]'(by omega), w[j]'(by omega), w[k]'(by omega), w[l]].Sublist w := by
-  rw [sublist_iff_exists_strictMono]
+  rw [zz0c]
   simp only [List.length_cons, List.length_nil]
   let f : Fin 4 → Fin w.length := fun t =>
     match t with
@@ -708,7 +708,7 @@ lemma good231_321_iff_avoids {w : List ℕ} (hnd : w.Nodup) :
     constructor
     · intro u hsub hlen hiso
       have hlen3 : u.length = 3 := by simpa using hlen
-      rw [sublist_iff_exists_strictMono] at hsub
+      rw [zz0c] at hsub
       obtain ⟨f, hf, hval⟩ := hsub
       have h01 : f ⟨0, by omega⟩ < f ⟨1, by omega⟩ := hf (by simp [Fin.lt_def])
       have h12 : f ⟨1, by omega⟩ < f ⟨2, by omega⟩ := hf (by simp [Fin.lt_def])
@@ -725,7 +725,7 @@ lemma good231_321_iff_avoids {w : List ℕ} (hnd : w.Nodup) :
       exact hgood _ _ _ h01 h12 (f ⟨2, by omega⟩).2 ⟨hlt0, hlt1⟩
     · intro u hsub hlen hiso
       have hlen3 : u.length = 3 := by simpa using hlen
-      rw [sublist_iff_exists_strictMono] at hsub
+      rw [zz0c] at hsub
       obtain ⟨f, hf, hval⟩ := hsub
       have h01 : f ⟨0, by omega⟩ < f ⟨1, by omega⟩ := hf (by simp [Fin.lt_def])
       have h12 : f ⟨1, by omega⟩ < f ⟨2, by omega⟩ := hf (by simp [Fin.lt_def])
@@ -810,7 +810,7 @@ lemma sortAux_perm (w st : List ℕ) : (sortAux w st).Perm (w ++ st) := by
       exact (ha.trans (List.Perm.append_left xs hb)).trans List.perm_middle
     exact h3.trans (List.Perm.append_left (x :: xs) (popLess_perm x st))
 
-lemma stackSort_perm (w : List ℕ) : (stackSort w).Perm w := by
+lemma zz03 (w : List ℕ) : (stackSort w).Perm w := by
   simpa [stackSort] using sortAux_perm w []
 
 lemma popLess_mem_snd {x t : ℕ} {st : List ℕ} (ht : t ∈ (popLess x st).2) : t ∈ st := by
@@ -948,10 +948,10 @@ lemma b_eq_card_setB (n : ℕ) : OMA.S_oeis_a165543.b n = (setB 0 n).card := by
   simp only [mem_filter, mem_setB, Nat.zero_add, List.take_zero, List.range_zero, true_and]
   constructor
   · rintro ⟨hw, h⟩
-    have hnd : (stackSort w).Nodup := (stackSort_perm w).nodup_iff.mpr (PermL_nodup hw)
+    have hnd : (stackSort w).Nodup := (zz03 w).nodup_iff.mpr (PermL_nodup hw)
     exact ⟨hw, (good231_321_iff_avoids hnd).mpr h⟩
   · rintro ⟨hw, h⟩
-    have hnd : (stackSort w).Nodup := (stackSort_perm w).nodup_iff.mpr (PermL_nodup hw)
+    have hnd : (stackSort w).Nodup := (zz03 w).nodup_iff.mpr (PermL_nodup hw)
     exact ⟨hw, (good231_321_iff_avoids hnd).mp h⟩
 
 lemma good231_321_range (n : ℕ) : Good231_321 (List.range n) := by
@@ -963,7 +963,7 @@ lemma good231_321_range (n : ℕ) : Good231_321 (List.range n) := by
 lemma split_at_max {n : ℕ} {w : List ℕ} (hw : w ∈ PermL (n + 1)) :
     ∃ L R : List ℕ, w = L ++ n :: R ∧ (∀ x ∈ L, x < n) ∧ (∀ x ∈ R, x < n) ∧
       (L ++ R).Perm (List.range n) := by
-  have hmem : n ∈ w := (PermL_mem_iff hw).mpr (Nat.lt_succ_self n)
+  have hmem : n ∈ w := (zz02 hw).mpr (Nat.lt_succ_self n)
   obtain ⟨L, R, rfl⟩ := List.append_of_mem hmem
   have hnd : (L ++ n :: R).Nodup := PermL_nodup hw
   have hnL : n ∉ L := by
@@ -973,12 +973,12 @@ lemma split_at_max {n : ℕ} {w : List ℕ} (hw : w ∈ PermL (n + 1)) :
   have hnR : n ∉ R := (List.nodup_cons.mp (List.nodup_append.mp hnd).2.1).1
   have hL : ∀ x ∈ L, x < n := by
     intro x hx
-    have hlt : x < n + 1 := (PermL_mem_iff hw).mp (List.mem_append_left _ hx)
+    have hlt : x < n + 1 := (zz02 hw).mp (List.mem_append_left _ hx)
     have hne : x ≠ n := fun heq => hnL (heq ▸ hx)
     omega
   have hR : ∀ x ∈ R, x < n := by
     intro x hx
-    have hlt : x < n + 1 := (PermL_mem_iff hw).mp (List.mem_append_right _ (List.mem_cons_of_mem _ hx))
+    have hlt : x < n + 1 := (zz02 hw).mp (List.mem_append_right _ (List.mem_cons_of_mem _ hx))
     have hne : x ≠ n := fun heq => hnR (heq ▸ hx)
     omega
   have hp : (L ++ R).Perm (List.range n) := by
@@ -1093,7 +1093,7 @@ lemma embR_unembR {k r y : ℕ} (hk : 1 ≤ k) (hy : (k - 1 ≤ y ∧ y < k - 1 
     embR k r (unembR k r y) = y := by
   simp only [embR, unembR]; split_ifs <;> omega
 
-lemma list_map_id_on {α : Type*} {f : α → α} {l : List α} (h : ∀ x ∈ l, f x = x) : l.map f = l := by
+lemma zz0o {α : Type*} {f : α → α} {l : List α} (h : ∀ x ∈ l, f x = x) : l.map f = l := by
   induction l with
   | nil => rfl
   | cons a as ih => simp [h a (by simp), ih fun x hx => h x (by simp [hx])]
@@ -1128,20 +1128,20 @@ lemma card_setB_zero (p : ℕ) : (setB p 0).card = cat p := by
       · rintro ⟨k, ⟨L, R⟩⟩ hx
         simp only [S, mem_sigma, mem_range, mem_product, mem_setB, Nat.add_zero] at hx
         obtain ⟨hk, ⟨hLP, hLs, _⟩, ⟨hRP, hRs, _⟩⟩ := hx
-        have hLlen : L.length = k := PermL_length hLP
-        have hRlen : R.length = m - k := PermL_length hRP
+        have hLlen : L.length = k := zz04 hLP
+        have hRlen : R.length = m - k := zz04 hRP
         have hLlt : ∀ x ∈ L, x < m := fun x hx => by
-          have := (PermL_mem_iff hLP).mp hx; omega
+          have := (zz02 hLP).mp hx; omega
         have hRlt : ∀ x ∈ R.map (· + k), x < m := by
           intro y hy
           rw [List.mem_map] at hy
           obtain ⟨z, hz, rfl⟩ := hy
-          have := (PermL_mem_iff hRP).mp hz; omega
+          have := (zz02 hRP).mp hz; omega
         have hLs' : stackSort L = List.range k := by
-          have hlen : (stackSort L).length = k := by rw [(stackSort_perm L).length_eq, hLlen]
+          have hlen : (stackSort L).length = k := by rw [(zz03 L).length_eq, hLlen]
           rwa [List.take_of_length_le (le_of_eq hlen)] at hLs
         have hRs' : stackSort R = List.range (m - k) := by
-          have hlen : (stackSort R).length = m - k := by rw [(stackSort_perm R).length_eq, hRlen]
+          have hlen : (stackSort R).length = m - k := by rw [(zz03 R).length_eq, hRlen]
           rwa [List.take_of_length_le (le_of_eq hlen)] at hRs
         have hsR : stackSort (R.map (· + k)) = (List.range (m - k)).map (· + k) := by
           rw [stackSort_map (fun a _ b _ hab => by omega), hRs']
@@ -1156,19 +1156,19 @@ lemma card_setB_zero (p : ℕ) : (setB p 0).card = cat p := by
         rw [mem_setB, Nat.add_zero]
         refine ⟨?_, ?_, ?_⟩
         · rw [mem_PermL_iff_perm]
-          exact (stackSort_perm _).symm.trans (hss ▸ List.Perm.refl _)
+          exact (zz03 _).symm.trans (hss ▸ List.Perm.refl _)
         · simp [hss]
         · rw [hss]; exact good231_321_range (m + 1)
       · rintro ⟨k1, ⟨L1, R1⟩⟩ hx1 ⟨k2, ⟨L2, R2⟩⟩ hx2 heq
         simp only [S, mem_sigma, mem_range, mem_product, mem_setB, Nat.add_zero] at hx1 hx2
         obtain ⟨hk1, ⟨hL1P, _, _⟩, _⟩ := hx1
         obtain ⟨hk2, ⟨hL2P, _, _⟩, _⟩ := hx2
-        have hL1lt : ∀ x ∈ L1, x < m := fun x hx => by have := (PermL_mem_iff hL1P).mp hx; omega
-        have hL2lt : ∀ x ∈ L2, x < m := fun x hx => by have := (PermL_mem_iff hL2P).mp hx; omega
+        have hL1lt : ∀ x ∈ L1, x < m := fun x hx => by have := (zz02 hL1P).mp hx; omega
+        have hL2lt : ∀ x ∈ L2, x < m := fun x hx => by have := (zz02 hL2P).mp hx; omega
         obtain ⟨hLeq, hReq⟩ := split_at_max_inj hL1lt hL2lt heq
         have hkeq : k1 = k2 := by
           have := congrArg List.length hLeq
-          rw [PermL_length hL1P, PermL_length hL2P] at this
+          rw [zz04 hL1P, zz04 hL2P] at this
           exact this
         subst hkeq; subst hLeq
         have hReq' : R1 = R2 := List.map_injective_iff.mpr (fun a b hab => by omega) hReq
@@ -1177,15 +1177,15 @@ lemma card_setB_zero (p : ℕ) : (setB p 0).card = cat p := by
         rw [mem_setB, Nat.add_zero] at hw
         obtain ⟨hwP, hws, _⟩ := hw
         have hwlen : (stackSort w).length = m + 1 := by
-          rw [(stackSort_perm w).length_eq, PermL_length hwP]
+          rw [(zz03 w).length_eq, zz04 hwP]
         have hss : stackSort w = List.range (m + 1) := by
           rwa [List.take_of_length_le (le_of_eq hwlen)] at hws
         obtain ⟨L, R, rfl, hLlt, hRlt, _⟩ := split_at_max hwP
         rw [stackSort_split hLlt hRlt, List.range_succ] at hss
         have hLR : stackSort L ++ stackSort R = List.range m := List.append_inj_left' hss rfl
         let k := L.length
-        have hLsLen : (stackSort L).length = k := (stackSort_perm L).length_eq
-        have hRsLen : (stackSort R).length = R.length := (stackSort_perm R).length_eq
+        have hLsLen : (stackSort L).length = k := (zz03 L).length_eq
+        have hRsLen : (stackSort R).length = R.length := (zz03 R).length_eq
         have hkm : k + R.length = m := by
           have := congrArg List.length hLR
           simpa [hLsLen, hRsLen] using this
@@ -1203,16 +1203,16 @@ lemma card_setB_zero (p : ℕ) : (setB p 0).card = cat p := by
             simp [Nat.add_comm]
         have hLP : L ∈ PermL k := by
           rw [mem_PermL_iff_perm]
-          exact (stackSort_perm L).symm.trans (hLs ▸ List.Perm.refl _)
+          exact (zz03 L).symm.trans (hLs ▸ List.Perm.refl _)
         have hRge : ∀ y ∈ R, k ≤ y := by
           intro y hy
-          have hy' : y ∈ stackSort R := (stackSort_perm R).mem_iff.mpr hy
+          have hy' : y ∈ stackSort R := (zz03 R).mem_iff.mpr hy
           rw [hRs, List.mem_map] at hy'
           obtain ⟨z, _, rfl⟩ := hy'; omega
         let R' := R.map (· - k)
         have hRmap : R'.map (· + k) = R := by
           simp only [R', List.map_map]
-          exact list_map_id_on fun y hy => Nat.sub_add_cancel (hRge y hy)
+          exact zz0o fun y hy => Nat.sub_add_cancel (hRge y hy)
         have hR's : stackSort R' = List.range (m - k) := by
           have h1 : stackSort R' = (stackSort R).map (· - k) :=
             stackSort_map fun a ha b hb hab => by
@@ -1222,14 +1222,14 @@ lemma card_setB_zero (p : ℕ) : (setB p 0).card = cat p := by
           simp [this]
         have hR'P : R' ∈ PermL (m - k) := by
           rw [mem_PermL_iff_perm]
-          exact (stackSort_perm R').symm.trans (hR's ▸ List.Perm.refl _)
+          exact (zz03 R').symm.trans (hR's ▸ List.Perm.refl _)
         refine ⟨⟨k, (L, R')⟩, ?_, ?_⟩
         · simp only [S, mem_sigma, mem_range, mem_product, mem_setB, Nat.add_zero]
           refine ⟨by omega, ⟨hLP, by simp [hLs], hLs ▸ good231_321_range k⟩,
             ⟨hR'P, by simp [hR's], hR's ▸ good231_321_range (m - k)⟩⟩
         · simp [hRmap]
 
-lemma good231_321_append_singleton_gt {u : List ℕ} {m : ℕ} (hu : ∀ x ∈ u, x < m) :
+lemma zz0r {u : List ℕ} {m : ℕ} (hu : ∀ x ∈ u, x < m) :
     Good231_321 (u ++ [m]) ↔ Good231_321 u := by
   constructor
   · intro h i j k hij hjk hk ⟨h1, h2⟩
@@ -1302,14 +1302,14 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
         rintro ⟨k, ⟨L, R⟩⟩ hx
         simp only [S1, mem_sigma, mem_range, mem_product, mem_setB, Nat.add_zero] at hx
         obtain ⟨hk, ⟨hLP, hLs, _⟩, ⟨hRP, hRtake, hRgood⟩⟩ := hx
-        have hLlen : L.length = k := PermL_length hLP
-        have hRlen : R.length = p - k + q' := PermL_length hRP
-        have hLlt : ∀ a ∈ L, a < n := fun a ha => by have := (PermL_mem_iff hLP).mp ha; omega
+        have hLlen : L.length = k := zz04 hLP
+        have hRlen : R.length = p - k + q' := zz04 hRP
+        have hLlt : ∀ a ∈ L, a < n := fun a ha => by have := (zz02 hLP).mp ha; omega
         have hRlt : ∀ a ∈ R.map (· + k), a < n := by
           intro a ha; rw [List.mem_map] at ha; obtain ⟨b, hb, rfl⟩ := ha
-          have := (PermL_mem_iff hRP).mp hb; omega
+          have := (zz02 hRP).mp hb; omega
         have hLs' : stackSort L = List.range k := by
-          have hlen : (stackSort L).length = k := by rw [(stackSort_perm L).length_eq, hLlen]
+          have hlen : (stackSort L).length = k := by rw [(zz03 L).length_eq, hLlen]
           rwa [List.take_of_length_le (le_of_eq hlen)] at hLs
         have hsR : stackSort (R.map (· + k)) = (stackSort R).map (· + k) :=
           stackSort_map fun a _ b _ hab => by omega
@@ -1333,7 +1333,7 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
         · -- take p of stackSort (f1 x) = range p
           simp only [f1, stackSort_split hLlt hRlt, hLs', hsR]
           have hlen1 : (List.range k ++ (stackSort R).map (· + k)).length = n := by
-            simp [(stackSort_perm R).length_eq, hRlen]; omega
+            simp [(zz03 R).length_eq, hRlen]; omega
           rw [List.take_append_of_le_length (by omega : p ≤ (List.range k ++ (stackSort R).map (· + k)).length)]
           rw [List.take_append, List.length_range, List.take_of_length_le (by simp; omega)]
           rw [← List.map_take, hRtake]
@@ -1343,7 +1343,7 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
           refine List.map_congr_left fun a _ => by omega
         · -- Good231_321 of stackSort (f1 x)
           simp only [f1, stackSort_split hLlt hRlt, hLs', hsR]
-          rw [good231_321_append_singleton_gt]
+          rw [zz0r]
           · intro i j l hij hjl hl ⟨h1, h2⟩
             have hRgood' : Good231_321 ((stackSort R).map (· + k)) :=
               (good231_321_map fun a _ b _ hab => by omega).mpr hRgood
@@ -1374,23 +1374,23 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
             rcases ha with ha | ha
             · rw [List.mem_range] at ha; omega
             · rw [List.mem_map] at ha; obtain ⟨b, hb, rfl⟩ := ha
-              have hb' : b ∈ R := (stackSort_perm R).mem_iff.mp hb
-              have := (PermL_mem_iff hRP).mp hb'; omega
+              have hb' : b ∈ R := (zz03 R).mem_iff.mp hb
+              have := (zz02 hRP).mp hb'; omega
       have hf2_mem : ∀ x ∈ S2, f2 x ∈ setB p (q' + 1) := by
         rintro ⟨j, ⟨L', ⟨r, R'⟩⟩⟩ hx
         simp only [S2, mem_sigma, mem_range, mem_setB] at hx
         obtain ⟨hj, ⟨hL'P, hL'take, hL'good⟩, hr, ⟨hR'P, hR'take, hR'good⟩⟩ := hx
         let k := p + j + 1
         have hk1 : 1 ≤ k := by omega
-        have hL'len : L'.length = k := by rw [PermL_length hL'P]; omega
-        have hR'len : R'.length = q' - 1 - j := by rw [PermL_length hR'P]; omega
+        have hL'len : L'.length = k := by rw [zz04 hL'P]; omega
+        have hR'len : R'.length = q' - 1 - j := by rw [zz04 hR'P]; omega
         have hLlt : ∀ a ∈ L'.map (embL k r), a < n := by
           intro a ha; rw [List.mem_map] at ha; obtain ⟨b, hb, rfl⟩ := ha
-          have := (PermL_mem_iff hL'P).mp hb
+          have := (zz02 hL'P).mp hb
           simp only [embL]; split_ifs <;> omega
         have hRlt : ∀ a ∈ R'.map (embR k r), a < n := by
           intro a ha; rw [List.mem_map] at ha; obtain ⟨b, hb, rfl⟩ := ha
-          have := (PermL_mem_iff hR'P).mp hb
+          have := (zz02 hR'P).mp hb
           simp only [embR]; split_ifs <;> omega
         have hpermLR : (L'.map (embL k r) ++ R'.map (embR k r)).Perm (List.range n) := by
           have h1 : (L'.map (embL k r)).Perm ((List.range k).map (embL k r)) := by
@@ -1410,8 +1410,8 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
           exact (List.perm_append_singleton n (List.range n)).symm
         have hsL : stackSort (L'.map (embL k r)) = (stackSort L').map (embL k r) :=
           stackSort_map fun a ha b hb hab =>
-            embL_strictMono hk1 a (by have := (PermL_mem_iff hL'P).mp ha; omega)
-              b (by have := (PermL_mem_iff hL'P).mp hb; omega) hab
+            embL_strictMono hk1 a (by have := (zz02 hL'P).mp ha; omega)
+              b (by have := (zz02 hL'P).mp hb; omega) hab
         have hsR : stackSort (R'.map (embR k r)) = (stackSort R').map (embR k r) :=
           stackSort_map fun a _ b _ hab => embR_strictMono k r a b hab
         rw [mem_setB]
@@ -1419,7 +1419,7 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
         · dsimp only [f2]
           rw [show p + j + 1 = k from rfl, stackSort_split hLlt hRlt, hsL, hsR]
           have hlenL : ((stackSort L').map (embL k r)).length = k := by
-            simp [(stackSort_perm L').length_eq, hL'len]
+            simp [(zz03 L').length_eq, hL'len]
           rw [List.append_assoc, List.take_append_of_le_length (by omega : p ≤ ((stackSort L').map (embL k r)).length)]
           rw [← List.map_take, hL'take]
           apply List.ext_getElem
@@ -1430,29 +1430,29 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
             rw [if_neg (by omega)]
         · dsimp only [f2]
           rw [show p + j + 1 = k from rfl, stackSort_split hLlt hRlt, hsL, hsR]
-          rw [good231_321_append_singleton_gt]
+          rw [zz0r]
           · let u := (stackSort L').map (embL k r)
             let v := (stackSort R').map (embR k r)
-            have huLen : u.length = k := by simp [u, (stackSort_perm L').length_eq, hL'len]
+            have huLen : u.length = k := by simp [u, (zz03 L').length_eq, hL'len]
             have huGood : Good231_321 u :=
               (good231_321_map fun a ha b hb hab =>
-                embL_strictMono hk1 a (by have := (PermL_mem_iff hL'P).mp ((stackSort_perm L').mem_iff.mp ha); omega)
-                  b (by have := (PermL_mem_iff hL'P).mp ((stackSort_perm L').mem_iff.mp hb); omega) hab).mpr hL'good
+                embL_strictMono hk1 a (by have := (zz02 hL'P).mp ((zz03 L').mem_iff.mp ha); omega)
+                  b (by have := (zz02 hL'P).mp ((zz03 L').mem_iff.mp hb); omega) hab).mpr hL'good
             have hvGood : Good231_321 v :=
               (good231_321_map fun a _ b _ hab => embR_strictMono k r a b hab).mpr hR'good
             have huMem : ∀ t (ht : t < u.length), u[t] < k - 1 ∨ u[t] = k - 1 + r := by
               intro t ht
               have ht' : t < (stackSort L').length := by simpa [u] using ht
-              have hmem : (stackSort L')[t] ∈ L' := (stackSort_perm L').mem_iff.mp (List.getElem_mem ht')
-              have hlt := (PermL_mem_iff hL'P).mp hmem
+              have hmem : (stackSort L')[t] ∈ L' := (zz03 L').mem_iff.mp (List.getElem_mem ht')
+              have hlt := (zz02 hL'P).mp hmem
               simp only [u, List.getElem_map, embL]
               split_ifs <;> omega
             have huNodup : u.Nodup := by
-              have h1 := (stackSort_perm L').nodup_iff.mpr (PermL_nodup hL'P)
+              have h1 := (zz03 L').nodup_iff.mpr (PermL_nodup hL'P)
               rw [List.nodup_map_iff_inj_on h1]
               intro a ha b hb hab
-              have ha' : a < k := by have := (PermL_mem_iff hL'P).mp ((stackSort_perm L').mem_iff.mp ha); omega
-              have hb' : b < k := by have := (PermL_mem_iff hL'P).mp ((stackSort_perm L').mem_iff.mp hb); omega
+              have ha' : a < k := by have := (zz02 hL'P).mp ((zz03 L').mem_iff.mp ha); omega
+              have hb' : b < k := by have := (zz02 hL'P).mp ((zz03 L').mem_iff.mp hb); omega
               by_contra hne
               rcases lt_or_gt_of_ne hne with hlt | hgt
               · exact ne_of_lt (embL_strictMono hk1 a ha' b hb' hlt) hab
@@ -1489,7 +1489,7 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
                   have he1 : u[i1] = k - 1 + r := by omega
                   have hv3_lt : v[i3 - u.length] < k - 1 + r := by omega
                   have hlen_sR : (stackSort R').length = q' - 1 - j := by
-                    rw [(stackSort_perm R').length_eq, hR'len]
+                    rw [(zz03 R').length_eq, hR'len]
                   have hget_r : ∀ t (ht : t < r), (stackSort R')[t]'(by omega) = t := by
                     intro t ht
                     have hcongr := congrArg (fun l => l.getD t 0) hR'take
@@ -1506,7 +1506,7 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
                       by_contra hlt_r
                       have hlt_r' : x < r := by omega
                       have htake_get : (stackSort R')[x]'(by omega) = x := hget_r x hlt_r'
-                      have hndR' : (stackSort R').Nodup := (stackSort_perm R').nodup_iff.mpr (PermL_nodup hR'P)
+                      have hndR' : (stackSort R').Nodup := (zz03 R').nodup_iff.mpr (PermL_nodup hR'P)
                       have heq_idx := (List.Nodup.getElem_inj_iff hndR').mp htake_get
                       omega
                     have hv3_eq : v[i3 - u.length]'hlt3 = embR k r x := by
@@ -1533,20 +1533,20 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
           · intro a ha
             rw [List.mem_append] at ha
             rcases ha with ha | ha
-            · exact hLlt a ((stackSort_perm _).mem_iff.mp (hsL.symm ▸ ha))
-            · exact hRlt a ((stackSort_perm _).mem_iff.mp (hsR.symm ▸ ha))
+            · exact hLlt a ((zz03 _).mem_iff.mp (hsL.symm ▸ ha))
+            · exact hRlt a ((zz03 _).mem_iff.mp (hsR.symm ▸ ha))
       -- Injectivity of f1 on S1, f2 on S2, and disjointness of images!
       have hf1_inj : Set.InjOn f1 S1 := by
         rintro ⟨k1, ⟨L1, R1⟩⟩ hx1 ⟨k2, ⟨L2, R2⟩⟩ hx2 heq
         simp only [S1, mem_coe, mem_sigma, mem_range, mem_product, mem_setB, Nat.add_zero] at hx1 hx2
         obtain ⟨_, ⟨hL1P, _, _⟩, _⟩ := hx1
         obtain ⟨_, ⟨hL2P, _, _⟩, _⟩ := hx2
-        have hL1lt : ∀ a ∈ L1, a < n := fun a ha => by have := (PermL_mem_iff hL1P).mp ha; omega
-        have hL2lt : ∀ a ∈ L2, a < n := fun a ha => by have := (PermL_mem_iff hL2P).mp ha; omega
+        have hL1lt : ∀ a ∈ L1, a < n := fun a ha => by have := (zz02 hL1P).mp ha; omega
+        have hL2lt : ∀ a ∈ L2, a < n := fun a ha => by have := (zz02 hL2P).mp ha; omega
         obtain ⟨hLeq, hReq⟩ := split_at_max_inj hL1lt hL2lt heq
         have hkeq : k1 = k2 := by
           have := congrArg List.length hLeq
-          rw [PermL_length hL1P, PermL_length hL2P] at this; exact this
+          rw [zz04 hL1P, zz04 hL2P] at this; exact this
         subst hkeq; subst hLeq
         have hReq' : R1 = R2 := List.map_injective_iff.mpr (fun a b hab => by omega) hReq
         subst hReq'; rfl
@@ -1557,25 +1557,25 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
         obtain ⟨hj2, ⟨hL2P, _, _⟩, hr2, ⟨hR2P, _, _⟩⟩ := hx2
         have hL1lt : ∀ a ∈ L1.map (embL (p + j1 + 1) r1), a < n := by
           intro a ha; rw [List.mem_map] at ha; obtain ⟨b, hb, rfl⟩ := ha
-          have := (PermL_mem_iff hL1P).mp hb; simp only [embL]; split_ifs <;> omega
+          have := (zz02 hL1P).mp hb; simp only [embL]; split_ifs <;> omega
         have hL2lt : ∀ a ∈ L2.map (embL (p + j2 + 1) r2), a < n := by
           intro a ha; rw [List.mem_map] at ha; obtain ⟨b, hb, rfl⟩ := ha
-          have := (PermL_mem_iff hL2P).mp hb; simp only [embL]; split_ifs <;> omega
+          have := (zz02 hL2P).mp hb; simp only [embL]; split_ifs <;> omega
         obtain ⟨hLeq, hReq⟩ := split_at_max_inj hL1lt hL2lt heq
         have hjeq : j1 = j2 := by
           have := congrArg List.length hLeq
-          simp only [List.length_map, PermL_length hL1P, PermL_length hL2P] at this; omega
+          simp only [List.length_map, zz04 hL1P, zz04 hL2P] at this; omega
         subst hjeq
         let k := p + j1 + 1
         have hk1 : 1 ≤ k := by omega
         -- Recover r1 = r2 as the unique element ≥ k - 1 in L1.map (embL k r1)!
         have hmem_m1 : k - 1 + r1 ∈ L1.map (embL k r1) := by
           rw [List.mem_map]
-          refine ⟨k - 1, (PermL_mem_iff hL1P).mpr (by omega), ?_⟩
+          refine ⟨k - 1, (zz02 hL1P).mpr (by omega), ?_⟩
           simp [embL, show k - 1 + 1 = k by omega]
         rw [hLeq, List.mem_map] at hmem_m1
         obtain ⟨b2, hb2, hbe2⟩ := hmem_m1
-        have hb2_lt : b2 < k := by have := (PermL_mem_iff hL2P).mp hb2; omega
+        have hb2_lt : b2 < k := by have := (zz02 hL2P).mp hb2; omega
         simp only [embL] at hbe2
         have hreq : r1 = r2 := by split_ifs at hbe2 <;> omega
         subst hreq
@@ -1584,18 +1584,18 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
           rw [show p + j1 + 1 = k from rfl] at h1
           simp only [List.map_map] at h1
           have hid1 : List.map (unembL k r1 ∘ embL k r1) L1 = L1 :=
-            list_map_id_on fun a ha => unembL_embL hk1 (by have := (PermL_mem_iff hL1P).mp ha; omega)
+            zz0o fun a ha => unembL_embL hk1 (by have := (zz02 hL1P).mp ha; omega)
           have hid2 : List.map (unembL k r1 ∘ embL k r1) L2 = L2 :=
-            list_map_id_on fun a ha => unembL_embL hk1 (by have := (PermL_mem_iff hL2P).mp ha; omega)
+            zz0o fun a ha => unembL_embL hk1 (by have := (zz02 hL2P).mp ha; omega)
           rwa [hid1, hid2] at h1
         have hR1eq : R1 = R2 := by
           have h1 := congrArg (List.map (unembR k r1)) hReq
           rw [show p + j1 + 1 = k from rfl] at h1
           simp only [List.map_map] at h1
           have hid1 : List.map (unembR k r1 ∘ embR k r1) R1 = R1 :=
-            list_map_id_on fun a _ => unembR_embR hk1
+            zz0o fun a _ => unembR_embR hk1
           have hid2 : List.map (unembR k r1 ∘ embR k r1) R2 = R2 :=
-            list_map_id_on fun a _ => unembR_embR hk1
+            zz0o fun a _ => unembR_embR hk1
           rwa [hid1, hid2] at h1
         subst hL1eq; subst hR1eq; rfl
       have hdisj : Disjoint (S1.image f1) (S2.image f2) := by
@@ -1608,13 +1608,13 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
         simp only [S2, mem_sigma, mem_range, mem_setB] at hx2
         obtain ⟨hk, ⟨hL1P, _, _⟩, _⟩ := hx1
         obtain ⟨hj, ⟨hL2P, _, _⟩, hr, _⟩ := hx2
-        have hL1lt : ∀ a ∈ L1, a < n := fun a ha => by have := (PermL_mem_iff hL1P).mp ha; omega
+        have hL1lt : ∀ a ∈ L1, a < n := fun a ha => by have := (zz02 hL1P).mp ha; omega
         have hL2lt : ∀ a ∈ L2.map (embL (p + j + 1) r), a < n := by
           intro a ha; rw [List.mem_map] at ha; obtain ⟨b, hb, rfl⟩ := ha
-          have := (PermL_mem_iff hL2P).mp hb; simp only [embL]; split_ifs <;> omega
+          have := (zz02 hL2P).mp hb; simp only [embL]; split_ifs <;> omega
         obtain ⟨hLeq, _⟩ := split_at_max_inj hL2lt hL1lt heq
         have hlen := congrArg List.length hLeq
-        simp only [List.length_map, PermL_length hL1P, PermL_length hL2P] at hlen
+        simp only [List.length_map, zz04 hL1P, zz04 hL2P] at hlen
         omega
       -- Surjectivity: every w ∈ setB p (q' + 1) lies in S1.image f1 ∪ S2.image f2!
       have hunion : setB p (q' + 1) = S1.image f1 ∪ S2.image f2 := by
@@ -1628,20 +1628,20 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
           obtain ⟨L, R, rfl, hLlt, hRlt, hLRperm⟩ := split_at_max hwP'
           rw [stackSort_split hLlt hRlt] at hwtake hwgood
           have hLRgood : Good231_321 (stackSort L ++ stackSort R) :=
-            (good231_321_append_singleton_gt fun a ha => by
+            (zz0r fun a ha => by
               rw [List.mem_append] at ha
               rcases ha with ha | ha
-              · exact hLlt a ((stackSort_perm L).mem_iff.mp ha)
-              · exact hRlt a ((stackSort_perm R).mem_iff.mp ha)).mp hwgood
+              · exact hLlt a ((zz03 L).mem_iff.mp ha)
+              · exact hRlt a ((zz03 R).mem_iff.mp ha)).mp hwgood
           have hLgood : Good231_321 (stackSort L) := good231_321_append_left hLRgood
           have hRgood : Good231_321 (stackSort R) := good231_321_append_right hLRgood
           have hLRlen : (stackSort L ++ stackSort R).length = n := by
-            rw [List.length_append, (stackSort_perm L).length_eq, (stackSort_perm R).length_eq,
+            rw [List.length_append, (zz03 L).length_eq, (zz03 R).length_eq,
               ← List.length_append, hLRperm.length_eq, List.length_range]
           have hLRtake : (stackSort L ++ stackSort R).take p = List.range p := by
             rwa [List.take_append_of_le_length (by omega : p ≤ (stackSort L ++ stackSort R).length)] at hwtake
           let k := L.length
-          have hLsLen : (stackSort L).length = k := (stackSort_perm L).length_eq
+          have hLsLen : (stackSort L).length = k := (zz03 L).length_eq
           have hkle : k ≤ n := by
             have := hLRperm.length_eq; simp only [List.length_append, List.length_range] at this; omega
           have hRlen : R.length = n - k := by
@@ -1656,18 +1656,18 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
               exact h1
             have hLP : L ∈ PermL k := by
               rw [mem_PermL_iff_perm]
-              exact (stackSort_perm L).symm.trans (hLs ▸ List.Perm.refl _)
+              exact (zz03 L).symm.trans (hLs ▸ List.Perm.refl _)
             have hRge : ∀ y ∈ R, k ≤ y := by
               intro y hy
               by_contra hlt
               have hlt' : y < k := by omega
-              have hmemL : y ∈ L := (PermL_mem_iff hLP).mpr hlt'
+              have hmemL : y ∈ L := (zz02 hLP).mpr hlt'
               have hnd : (L ++ R).Nodup := hLRperm.nodup_iff.mpr List.nodup_range
               exact (List.nodup_append.mp hnd).2.2 y hmemL y hy rfl
             let R' := R.map (· - k)
             have hRmap : R'.map (· + k) = R := by
               simp only [R', List.map_map]
-              exact list_map_id_on fun y hy => Nat.sub_add_cancel (hRge y hy)
+              exact zz0o fun y hy => Nat.sub_add_cancel (hRge y hy)
             have hR'perm : R'.Perm (List.range (p - k + q')) := by
               have hndR : R.Nodup := (List.nodup_append.mp (hLRperm.nodup_iff.mpr List.nodup_range)).2.1
               have hndR' : R'.Nodup := by
@@ -1684,7 +1684,7 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
                 have hy_mem : x + k ∈ L ++ R := hLRperm.mem_iff.mpr (List.mem_range.mpr (by omega))
                 rw [List.mem_append] at hy_mem
                 rcases hy_mem with hLmem | hRmem
-                · have := (PermL_mem_iff hLP).mp hLmem; omega
+                · have := (zz02 hLP).mp hLmem; omega
                 · exact ⟨x + k, hRmem, by omega⟩
             have hR's : stackSort R' = (stackSort R).map (· - k) :=
               stackSort_map fun a ha b hb hab => by
@@ -1703,8 +1703,8 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
             have hR'good : Good231_321 (stackSort R') := by
               rw [hR's]
               exact (good231_321_map fun a ha b hb hab => by
-                have := hRge a ((stackSort_perm R).mem_iff.mp ha)
-                have := hRge b ((stackSort_perm R).mem_iff.mp hb); omega).mpr hRgood
+                have := hRge a ((zz03 R).mem_iff.mp ha)
+                have := hRge b ((zz03 R).mem_iff.mp hb); omega).mpr hRgood
             rw [mem_image]
             refine ⟨⟨k, (L, R')⟩, ?_, by simp [f1, hRmap]⟩
             simp only [S1, mem_sigma, mem_range, mem_product, mem_setB, Nat.add_zero]
@@ -1730,9 +1730,9 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
             have hatmost1 : ∀ y ∈ R, ∀ a ∈ L, ∀ b ∈ L, y < a → y < b → a = b := by
               intro y hy a ha b hb hya hyb
               by_contra hne
-              have ha' : a ∈ stackSort L := (stackSort_perm L).mem_iff.mpr ha
-              have hb' : b ∈ stackSort L := (stackSort_perm L).mem_iff.mpr hb
-              have hy' : y ∈ stackSort R := (stackSort_perm R).mem_iff.mpr hy
+              have ha' : a ∈ stackSort L := (zz03 L).mem_iff.mpr ha
+              have hb' : b ∈ stackSort L := (zz03 L).mem_iff.mpr hb
+              have hy' : y ∈ stackSort R := (zz03 R).mem_iff.mpr hy
               obtain ⟨ia, hia, haeq⟩ := List.getElem_of_mem ha'
               obtain ⟨ib, hib, hbeq⟩ := List.getElem_of_mem hb'
               obtain ⟨iy, hiy, hyeq⟩ := List.getElem_of_mem hy'
@@ -1815,7 +1815,7 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
               omega
             -- Check stackSort R starts with k - 1, k, ..., k - 1 + r - 1!
             have hRtake_raw : ∀ t (ht : t < r),
-                (stackSort R)[t]'(by rw [(stackSort_perm R).length_eq, hRlen]; omega) = k - 1 + t := by
+                (stackSort R)[t]'(by rw [(zz03 R).length_eq, hRlen]; omega) = k - 1 + t := by
               -- First show every y ∈ stackSort R with y < m appears strictly BEFORE every z ∈ stackSort R with z > y!
               have hno_inv : ∀ i1 i2 (h12 : i1 < i2) (h2 : i2 < (stackSort R).length),
                   (stackSort R)[i2] < m → (stackSort R)[i1] < (stackSort R)[i2] := by
@@ -1823,11 +1823,11 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
                 by_contra hge
                 have hne : (stackSort R)[i1]'(by omega) ≠ (stackSort R)[i2] := by
                   intro heq
-                  have hndRs : (stackSort R).Nodup := (stackSort_perm R).nodup_iff.mpr hndR
+                  have hndRs : (stackSort R).Nodup := (zz03 R).nodup_iff.mpr hndR
                   have := (List.Nodup.getElem_inj_iff hndRs).mp heq
                   omega
                 have hgt : (stackSort R)[i2] < (stackSort R)[i1]'(by omega) := by omega
-                have hm_sL : m ∈ stackSort L := (stackSort_perm L).mem_iff.mpr hmL
+                have hm_sL : m ∈ stackSort L := (zz03 L).mem_iff.mpr hmL
                 obtain ⟨im, him, hmeq⟩ := List.getElem_of_mem hm_sL
                 refine hLRgood im ((stackSort L).length + i1) ((stackSort L).length + i2)
                   (by omega) (by omega) (by simp; omega) ?_
@@ -1837,7 +1837,7 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
               -- Now by induction on t < r, show (stackSort R)[t] = k - 1 + t!
               have hmem_sR : ∀ s < r, k - 1 + s ∈ stackSort R := by
                 intro s hs
-                rw [(stackSort_perm R).mem_iff]
+                rw [(zz03 R).mem_iff]
                 have hmemLR : k - 1 + s ∈ L ++ R := hLRperm.mem_iff.mpr (List.mem_range.mpr (by omega))
                 refine (List.mem_append.mp hmemLR).resolve_left fun hL => ?_
                 rcases hm_uniq _ hL with h1 | h2 <;> omega
@@ -1845,15 +1845,15 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
               induction t using Nat.strong_induction_on with
               | h t iht =>
                 have hlenR : (stackSort R).length = n - k := by
-                  rw [(stackSort_perm R).length_eq, hRlen]
+                  rw [(zz03 R).length_eq, hRlen]
                 have hlt_len : t < (stackSort R).length := by omega
                 -- Show (stackSort R)[t] ≥ k - 1 + t
                 have hge_t : k - 1 + t ≤ (stackSort R)[t] := by
-                  have hval := hRvals _ ((stackSort_perm R).mem_iff.mp (List.getElem_mem hlt_len))
+                  have hval := hRvals _ ((zz03 R).mem_iff.mp (List.getElem_mem hlt_len))
                   by_contra hlt_val
                   have hs_lt : (stackSort R)[t] - (k - 1) < t := by omega
                   have heq_prev := iht ((stackSort R)[t] - (k - 1)) hs_lt (by omega)
-                  have hndRs : (stackSort R).Nodup := (stackSort_perm R).nodup_iff.mpr hndR
+                  have hndRs : (stackSort R).Nodup := (zz03 R).nodup_iff.mpr hndR
                   have heq_val : (stackSort R)[(stackSort R)[t] - (k - 1)]'(by omega) = (stackSort R)[t] := by
                     rw [heq_prev]; omega
                   have := (List.Nodup.getElem_inj_iff hndRs).mp heq_val
@@ -1874,10 +1874,10 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
             let R' := R.map (unembR k r)
             have hLmap : L'.map (embL k r) = L := by
               simp only [L', List.map_map]
-              exact list_map_id_on fun y hy => embL_unembL hk1 (by simpa [hm_eq] using hm_uniq y hy)
+              exact zz0o fun y hy => embL_unembL hk1 (by simpa [hm_eq] using hm_uniq y hy)
             have hRmap : R'.map (embR k r) = R := by
               simp only [R', List.map_map]
-              exact list_map_id_on fun y hy => embR_unembR hk1 (hRvals y hy)
+              exact zz0o fun y hy => embR_unembR hk1 (hRvals y hy)
             have hunL_mono : ∀ a ∈ L, ∀ b ∈ L, a < b → unembL k r a < unembL k r b := by
               intro a ha b hb hab
               have ha' := hm_uniq a ha; have hb' := hm_uniq b hb
@@ -1940,7 +1940,7 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
             have hR'take : (stackSort R').take r = List.range r := by
               rw [hR's, ← List.map_take]
               apply List.ext_getElem
-              · simp [(stackSort_perm R).length_eq, hRlen]; omega
+              · simp [(zz03 R).length_eq, hRlen]; omega
               · intro t ht1 ht2
                 simp only [List.length_range] at ht2
                 simp only [List.getElem_map, List.getElem_take, List.getElem_range,
@@ -1949,13 +1949,13 @@ lemma card_setB_eq_hRec (p q : ℕ) : (setB p q).card = hRec p q := by
             have hL'good : Good231_321 (stackSort L') := by
               rw [hL's]
               exact (good231_321_map fun a ha b hb hab =>
-                hunL_mono a ((stackSort_perm L).mem_iff.mp ha)
-                  b ((stackSort_perm L).mem_iff.mp hb) hab).mpr hLgood
+                hunL_mono a ((zz03 L).mem_iff.mp ha)
+                  b ((zz03 L).mem_iff.mp hb) hab).mpr hLgood
             have hR'good : Good231_321 (stackSort R') := by
               rw [hR's]
               exact (good231_321_map fun a ha b hb hab =>
-                hunR_mono a ((stackSort_perm R).mem_iff.mp ha)
-                  b ((stackSort_perm R).mem_iff.mp hb) hab).mpr hRgood
+                hunR_mono a ((zz03 R).mem_iff.mp ha)
+                  b ((zz03 R).mem_iff.mp hb) hab).mpr hRgood
             rw [mem_image]
             refine ⟨⟨j, ⟨L', ⟨r, R'⟩⟩⟩, ?_, by simp only [f2, ← hk_eq, hLmap, hRmap]⟩
             simp only [S2, mem_sigma, mem_range, mem_setB]
@@ -1986,34 +1986,11 @@ def Avoids4321 (w : List ℕ) : Prop :=
   ∀ i j k l (hij : i < j) (hjk : j < k) (hkl : k < l) (hl : l < w.length),
     ¬(w[l] < w[k]'(by omega) ∧ w[k]'(by omega) < w[j]'(by omega) ∧ w[j]'(by omega) < w[i]'(by omega))
 
-lemma avoids321_iff {w : List ℕ} : Avoids321 w ↔ Avoids w [2, 1, 0] := by
-  constructor
-  · intro h u hsub hlen hiso
-    have hlen3 : u.length = 3 := by simpa using hlen
-    rw [sublist_iff_exists_strictMono] at hsub
-    obtain ⟨f, hf, hval⟩ := hsub
-    have h01 : f ⟨0, by omega⟩ < f ⟨1, by omega⟩ := hf (by simp [Fin.lt_def])
-    have h12 : f ⟨1, by omega⟩ < f ⟨2, by omega⟩ := hf (by simp [Fin.lt_def])
-    have hlt21 : u.getD 2 0 < u.getD 1 0 := (hiso 2 1 (by simp) (by simp)).mpr (by decide)
-    have hlt10 : u.getD 1 0 < u.getD 0 0 := (hiso 1 0 (by simp) (by simp)).mpr (by decide)
-    have hu0 : u.getD 0 0 = w[(f ⟨0, by omega⟩).1] := by
-      rw [List.getD_eq_getElem _ _ (by omega), ← hval ⟨0, by omega⟩]
-    have hu1 : u.getD 1 0 = w[(f ⟨1, by omega⟩).1] := by
-      rw [List.getD_eq_getElem _ _ (by omega), ← hval ⟨1, by omega⟩]
-    have hu2 : u.getD 2 0 = w[(f ⟨2, by omega⟩).1] := by
-      rw [List.getD_eq_getElem _ _ (by omega), ← hval ⟨2, by omega⟩]
-    rw [hu1, hu2] at hlt21; rw [hu0, hu1] at hlt10
-    exact h _ _ _ h01 h12 (f ⟨2, by omega⟩).2 ⟨hlt21, hlt10⟩
-  · intro h i j k hij hjk hk ⟨hkj, hji⟩
-    refine h _ (sublist_triple hij hjk hk) rfl fun a b ha hb => ?_
-    simp only [List.length_cons, List.length_nil] at ha hb
-    interval_cases a <;> interval_cases b <;> simp_all <;> omega
-
 lemma avoids3241_iff {w : List ℕ} : Avoids3241 w ↔ Avoids w [2, 1, 3, 0] := by
   constructor
   · intro h u hsub hlen hiso
     have hlen4 : u.length = 4 := by simpa using hlen
-    rw [sublist_iff_exists_strictMono] at hsub
+    rw [zz0c] at hsub
     obtain ⟨f, hf, hval⟩ := hsub
     have h01 : f ⟨0, by omega⟩ < f ⟨1, by omega⟩ := hf (by simp [Fin.lt_def])
     have h12 : f ⟨1, by omega⟩ < f ⟨2, by omega⟩ := hf (by simp [Fin.lt_def])
@@ -2040,7 +2017,7 @@ lemma avoids4321_iff {w : List ℕ} : Avoids4321 w ↔ Avoids w [3, 2, 1, 0] := 
   constructor
   · intro h u hsub hlen hiso
     have hlen4 : u.length = 4 := by simpa using hlen
-    rw [sublist_iff_exists_strictMono] at hsub
+    rw [zz0c] at hsub
     obtain ⟨f, hf, hval⟩ := hsub
     have h01 : f ⟨0, by omega⟩ < f ⟨1, by omega⟩ := hf (by simp [Fin.lt_def])
     have h12 : f ⟨1, by omega⟩ < f ⟨2, by omega⟩ := hf (by simp [Fin.lt_def])
@@ -2372,7 +2349,7 @@ lemma card_dsum_decomp (P : List ℕ → Prop)
     have huv : ∀ a ∈ u, ∀ b ∈ v.map (· + (k + 1)), a < b := by
       intro a ha b hb
       rw [List.mem_map] at hb; obtain ⟨c, _, rfl⟩ := hb
-      have := (PermL_mem_iff huP).mp ha; omega
+      have := (zz02 huP).mp ha; omega
     have hperm : (u ++ v.map (· + (k + 1))).Perm (List.range (n + 1)) := by
       have h1 : (u ++ v.map (· + (k + 1))).Perm
           (List.range (k + 1) ++ (List.range (n - k)).map (· + (k + 1))) :=
@@ -2390,8 +2367,8 @@ lemma card_dsum_decomp (P : List ℕ → Prop)
     simp only [Dom, mem_sigma, mem_range, mem_product, Si, S, mem_filter] at hx1 hx2
     obtain ⟨hk1, ⟨⟨hu1P, _⟩, hu1I⟩, _⟩ := hx1
     obtain ⟨hk2, ⟨⟨hu2P, _⟩, hu2I⟩, _⟩ := hx2
-    have hlen1 : u1.length = k1 + 1 := PermL_length hu1P
-    have hlen2 : u2.length = k2 + 1 := PermL_length hu2P
+    have hlen1 : u1.length = k1 + 1 := zz04 hu1P
+    have hlen2 : u2.length = k2 + 1 := zz04 hu2P
     have hkeq : k1 = k2 := by
       by_contra hne
       rcases lt_or_gt_of_ne hne with hlt | hgt
@@ -2401,7 +2378,7 @@ lemma card_dsum_decomp (P : List ℕ → Prop)
           refine Option.some.inj ?_
           rw [← List.getElem?_eq_getElem, ← List.getElem?_eq_getElem, heq]
         rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega)] at hget
-        have hlt1 : u1[i]'(by omega) < k1 + 1 := (PermL_mem_iff hu1P).mp (List.getElem_mem _)
+        have hlt1 : u1[i]'(by omega) < k1 + 1 := (zz02 hu1P).mp (List.getElem_mem _)
         omega
       · obtain ⟨i, hi, hge⟩ := hu1I.2 (k2 + 1) (by omega) (by omega)
         have hget : (u1 ++ v1.map (· + (k1 + 1)))[i]'(by simp [hlen1]; omega) =
@@ -2409,7 +2386,7 @@ lemma card_dsum_decomp (P : List ℕ → Prop)
           refine Option.some.inj ?_
           rw [← List.getElem?_eq_getElem, ← List.getElem?_eq_getElem, heq]
         rw [List.getElem_append_left (by omega), List.getElem_append_left (by omega)] at hget
-        have hlt2 : u2[i]'(by omega) < k2 + 1 := (PermL_mem_iff hu2P).mp (List.getElem_mem _)
+        have hlt2 : u2[i]'(by omega) < k2 + 1 := (zz02 hu2P).mp (List.getElem_mem _)
         omega
     subst hkeq
     have hu_eq : u1 = u2 := List.append_inj_left heq (by rw [hlen1, hlen2])
@@ -2420,10 +2397,10 @@ lemma card_dsum_decomp (P : List ℕ → Prop)
   · intro w hw
     rw [mem_filter] at hw
     obtain ⟨hwP, hwP_prop⟩ := hw
-    have hwlen : w.length = n + 1 := PermL_length hwP
+    have hwlen : w.length = n + 1 := zz04 hwP
     -- Pick the smallest m ∈ {1, ..., n + 1} such that ∀ i < m, w[i] < m!
     have hex : ∃ m, 0 < m ∧ m ≤ n + 1 ∧ ∀ i (hi : i < w.length), i < m → w[i] < m :=
-      ⟨n + 1, by omega, le_refl _, fun i hi _ => (PermL_mem_iff hwP).mp (List.getElem_mem hi)⟩
+      ⟨n + 1, by omega, le_refl _, fun i hi _ => (zz02 hwP).mp (List.getElem_mem hi)⟩
     let m := Nat.find hex
     have hm_spec : 0 < m ∧ m ≤ n + 1 ∧ ∀ i (hi : i < w.length), i < m → w[i] < m := Nat.find_spec hex
     have hm_min : ∀ t, 0 < t → ∀ ht2 : t < m, ∃ i, ∃ hi : i < t, t ≤ w[i]'(by omega) := by
@@ -2459,7 +2436,7 @@ lemma card_dsum_decomp (P : List ℕ → Prop)
     have hv_ge : ∀ y ∈ v_raw, m ≤ y := by
       intro y hy
       by_contra hlt
-      have hyu : y ∈ u := (PermL_mem_iff huP).mpr (by omega)
+      have hyu : y ∈ u := (zz02 huP).mpr (by omega)
       exact (List.nodup_append.mp (huv_eq ▸ hnd)).2.2 y hyu y hy rfl
     have huv : ∀ x ∈ u, ∀ y ∈ v_raw, x < y := fun x hx y hy =>
       lt_of_lt_of_le (hu_lt x hx) (hv_ge y hy)
@@ -2467,7 +2444,7 @@ lemma card_dsum_decomp (P : List ℕ → Prop)
     let v := v_raw.map (· - m)
     have hv_map : v.map (· + m) = v_raw := by
       simp only [v, List.map_map]
-      exact list_map_id_on fun y hy => Nat.sub_add_cancel (hv_ge y hy)
+      exact zz0o fun y hy => Nat.sub_add_cancel (hv_ge y hy)
     have hvP : v ∈ PermL (n - k) := by
       rw [mem_PermL_iff_perm]
       have hv'_nd : v.Nodup := by
@@ -2477,11 +2454,11 @@ lemma card_dsum_decomp (P : List ℕ → Prop)
       simp only [v, List.mem_map, List.mem_range]
       constructor
       · rintro ⟨y, hy, rfl⟩
-        have hylt : y < n + 1 := (PermL_mem_iff hwP).mp (huv_eq ▸ List.mem_append_right u hy)
+        have hylt : y < n + 1 := (zz02 hwP).mp (huv_eq ▸ List.mem_append_right u hy)
         have hyge : m ≤ y := hv_ge y hy
         omega
       · intro hx
-        have hmemw : x + m ∈ w := (PermL_mem_iff hwP).mpr (by omega)
+        have hmemw : x + m ∈ w := (zz02 hwP).mpr (by omega)
         rw [← huv_eq, List.mem_append] at hmemw
         rcases hmemw with hmu | hmv
         · have := hu_lt (x + m) hmu; omega
@@ -2522,12 +2499,12 @@ def delLast (w : List ℕ) : List ℕ :=
 def appendVal (w : List ℕ) (v : ℕ) : List ℕ :=
   w.map (fun x => if v ≤ x then x + 1 else x) ++ [v]
 
-lemma getElem_appendVal_lt (w : List ℕ) (v i : ℕ) (hi : i < w.length) :
+lemma zz05 (w : List ℕ) (v i : ℕ) (hi : i < w.length) :
     (appendVal w v)[i]'(by simp [appendVal]; omega) = if v ≤ w[i] then w[i] + 1 else w[i] := by
   simp only [appendVal]
   rw [List.getElem_append_left (by simp [hi]), List.getElem_map]
 
-lemma getElem_appendVal_last (w : List ℕ) (v : ℕ) {k : ℕ} (hk : k = w.length) :
+lemma zz0q (w : List ℕ) (v : ℕ) {k : ℕ} (hk : k = w.length) :
     (appendVal w v)[k]'(by simp [appendVal, hk]) = v := by
   subst hk
   simp only [appendVal]
@@ -2592,7 +2569,7 @@ lemma maxNonLRMaxAux_spec (w : List ℕ) (mx cur : ℕ) :
         · right; exact ⟨0, by omega, by simp; omega⟩
       · right; exact ⟨i' + 1, by omega, by simpa using hlt⟩
 
-lemma maxNonLRMax_le_iff (w : List ℕ) (v : ℕ) :
+lemma zz0g (w : List ℕ) (v : ℕ) :
     maxNonLRMax w ≤ v ↔
       ∀ j (hj : j < w.length), (∃ i, ∃ hi : i < j, w[j] < w[i]'(by omega)) → w[j] + 1 ≤ v := by
   have h := maxNonLRMaxAux_spec w 0 0 v
@@ -2601,68 +2578,68 @@ lemma maxNonLRMax_le_iff (w : List ℕ) (v : ℕ) :
 
 lemma maxNonLRMax_lt_len {n : ℕ} {w : List ℕ} (hw : w ∈ PermL (n + 1)) :
     maxNonLRMax w ≤ n := by
-  rw [maxNonLRMax_le_iff]
+  rw [zz0g]
   intro j hj ⟨i, hi, hlt⟩
-  have hlti : w[i]'(by omega) < n + 1 := (PermL_mem_iff hw).mp (List.getElem_mem _)
+  have hlti : w[i]'(by omega) < n + 1 := (zz02 hw).mp (List.getElem_mem _)
   omega
 
 lemma maxNonLRMax_appendVal {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) {v : ℕ}
     (hv_ge : maxNonLRMax w ≤ v) (hv_le : v ≤ n) :
     maxNonLRMax (appendVal w v) = if v = n then maxNonLRMax w else v + 1 := by
-  have hwlen : w.length = n := PermL_length hw
+  have hwlen : w.length = n := zz04 hw
   have hlen : (appendVal w v).length = n + 1 := by simp [appendVal, hwlen]
   have hge_prev : ∀ j (hj : j < w.length), (∃ i, ∃ hi : i < j, w[j] < w[i]'(by omega)) → w[j] < v := by
     intro j hj h
-    have := (maxNonLRMax_le_iff w v).mp hv_ge j hj h
+    have := (zz0g w v).mp hv_ge j hj h
     omega
   split_ifs with hvn
   · apply le_antisymm
-    · rw [maxNonLRMax_le_iff]
+    · rw [zz0g]
       intro j hj ⟨i, hi, hlt⟩
       rw [hlen] at hj
       by_cases hjn : j < n
-      · have hwi_lt : w[i]'(by omega) < n := (PermL_mem_iff hw).mp (List.getElem_mem _)
-        have hwj_lt : w[j]'(by omega) < n := (PermL_mem_iff hw).mp (List.getElem_mem _)
-        rw [getElem_appendVal_lt w v i (by omega), getElem_appendVal_lt w v j (by omega),
+      · have hwi_lt : w[i]'(by omega) < n := (zz02 hw).mp (List.getElem_mem _)
+        have hwj_lt : w[j]'(by omega) < n := (zz02 hw).mp (List.getElem_mem _)
+        rw [zz05 w v i (by omega), zz05 w v j (by omega),
           if_neg (by omega), if_neg (by omega)] at hlt
-        rw [getElem_appendVal_lt w v j (by omega), if_neg (by omega)]
-        exact (maxNonLRMax_le_iff w (maxNonLRMax w)).mp (le_refl _) j (by omega) ⟨i, hi, hlt⟩
+        rw [zz05 w v j (by omega), if_neg (by omega)]
+        exact (zz0g w (maxNonLRMax w)).mp (le_refl _) j (by omega) ⟨i, hi, hlt⟩
       · have hjeq : j = w.length := by omega
-        have hwi_lt : w[i]'(by omega) < n := (PermL_mem_iff hw).mp (List.getElem_mem _)
-        rw [getElem_appendVal_last w v hjeq, getElem_appendVal_lt w v i (by omega), if_neg (by omega)] at hlt
+        have hwi_lt : w[i]'(by omega) < n := (zz02 hw).mp (List.getElem_mem _)
+        rw [zz0q w v hjeq, zz05 w v i (by omega), if_neg (by omega)] at hlt
         omega
-    · rw [maxNonLRMax_le_iff]
+    · rw [zz0g]
       intro j hj ⟨i, hi, hlt⟩
-      have hwi_lt : w[i]'(by omega) < n := (PermL_mem_iff hw).mp (List.getElem_mem _)
-      have hwj_lt : w[j]'(by omega) < n := (PermL_mem_iff hw).mp (List.getElem_mem _)
-      have h1 := (maxNonLRMax_le_iff (appendVal w v) (maxNonLRMax (appendVal w v))).mp (le_refl _) j (by omega)
+      have hwi_lt : w[i]'(by omega) < n := (zz02 hw).mp (List.getElem_mem _)
+      have hwj_lt : w[j]'(by omega) < n := (zz02 hw).mp (List.getElem_mem _)
+      have h1 := (zz0g (appendVal w v) (maxNonLRMax (appendVal w v))).mp (le_refl _) j (by omega)
       have hcond : ∃ i', ∃ hi' : i' < j, (appendVal w v)[j]'(by omega) < (appendVal w v)[i']'(by omega) := by
         refine ⟨i, hi, ?_⟩
-        rw [getElem_appendVal_lt w v j hj, getElem_appendVal_lt w v i (by omega),
+        rw [zz05 w v j hj, zz05 w v i (by omega),
           if_neg (by omega), if_neg (by omega)]
         exact hlt
       have hres := h1 hcond
-      rw [getElem_appendVal_lt w v j hj, if_neg (by omega)] at hres
+      rw [zz05 w v j hj, if_neg (by omega)] at hres
       exact hres
   · apply le_antisymm
-    · rw [maxNonLRMax_le_iff]
+    · rw [zz0g]
       intro j hj ⟨i, hi, hlt⟩
       rw [hlen] at hj
       by_cases hjn : j < n
-      · rw [getElem_appendVal_lt w v j (by omega), getElem_appendVal_lt w v i (by omega)] at hlt
+      · rw [zz05 w v j (by omega), zz05 w v i (by omega)] at hlt
         have hlt' : w[j]'(by omega) < w[i]'(by omega) := by split_ifs at hlt <;> omega
         have hltv := hge_prev j (by omega) ⟨i, hi, hlt'⟩
-        rw [getElem_appendVal_lt w v j (by omega), if_neg (by omega)]
+        rw [zz05 w v j (by omega), if_neg (by omega)]
         omega
       · have hjeq : j = w.length := by omega
-        rw [getElem_appendVal_last w v hjeq]
-    · have hv_mem : v ∈ w := (PermL_mem_iff hw).mpr (by omega)
+        rw [zz0q w v hjeq]
+    · have hv_mem : v ∈ w := (zz02 hw).mpr (by omega)
       obtain ⟨i, hi, hieq⟩ := List.getElem_of_mem hv_mem
-      have h1 := (maxNonLRMax_le_iff (appendVal w v) (maxNonLRMax (appendVal w v))).mp (le_refl _) n (by omega)
-      have hlast := getElem_appendVal_last w v hwlen.symm
+      have h1 := (zz0g (appendVal w v) (maxNonLRMax (appendVal w v))).mp (le_refl _) n (by omega)
+      have hlast := zz0q w v hwlen.symm
       have hcond : ∃ i', ∃ hi' : i' < n, (appendVal w v)[n]'(by omega) < (appendVal w v)[i']'(by omega) := by
         refine ⟨i, by omega, ?_⟩
-        rw [hlast, getElem_appendVal_lt w v i hi, hieq, if_pos (le_refl v)]
+        rw [hlast, zz05 w v i hi, hieq, if_pos (le_refl v)]
         omega
       have hres := h1 hcond
       rwa [hlast] at hres
@@ -2684,25 +2661,25 @@ lemma appendVal_perm {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) {v : ℕ} (hv
   simp only [appendVal, List.mem_append, List.mem_map, List.mem_singleton, List.mem_range]
   constructor
   · rintro (⟨x, hx, rfl⟩ | rfl)
-    · have := (PermL_mem_iff hw).mp hx; split_ifs <;> omega
+    · have := (zz02 hw).mp hx; split_ifs <;> omega
     · omega
   · intro hy
     by_cases h1 : y < v
-    · exact Or.inl ⟨y, (PermL_mem_iff hw).mpr (by omega), by simp [show ¬(v ≤ y) by omega]⟩
+    · exact Or.inl ⟨y, (zz02 hw).mpr (by omega), by simp [show ¬(v ≤ y) by omega]⟩
     · by_cases h2 : y = v
       · exact Or.inr h2
-      · exact Or.inl ⟨y - 1, (PermL_mem_iff hw).mpr (by omega), by simp [show v ≤ y - 1 by omega]; omega⟩
+      · exact Or.inl ⟨y - 1, (zz02 hw).mpr (by omega), by simp [show v ≤ y - 1 by omega]; omega⟩
 
 lemma delLast_appendVal (w : List ℕ) (v : ℕ) : delLast (appendVal w v) = w := by
   have hlast : (appendVal w v).getLast? = some v := by simp [appendVal]
   have hdrop : (appendVal w v).dropLast = w.map (fun x => if v ≤ x then x + 1 else x) := by
     simp [appendVal]
   simp only [delLast, hlast, hdrop, List.map_map]
-  exact list_map_id_on fun x _ => by simp only [Function.comp_apply]; split_ifs <;> omega
+  exact zz0o fun x _ => by simp only [Function.comp_apply]; split_ifs <;> omega
 
 lemma appendVal_delLast {n : ℕ} {w : List ℕ} (hw : w ∈ PermL (n + 1)) :
-    appendVal (delLast w) (w[n]'(by rw [PermL_length hw]; omega)) = w := by
-  have hwlen : w.length = n + 1 := PermL_length hw
+    appendVal (delLast w) (w[n]'(by rw [zz04 hw]; omega)) = w := by
+  have hwlen : w.length = n + 1 := zz04 hw
   have hne : w ≠ [] := fun h => by simp [h] at hwlen
   have hlast_eq : w.getLast? = some (w[n]'(by omega)) := by
     rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)]
@@ -2721,14 +2698,14 @@ lemma appendVal_delLast {n : ℕ} {w : List ℕ} (hw : w ∈ PermL (n + 1)) :
   rw [delLast, hlast_eq, appendVal, List.map_map]
   have hid : (w.dropLast.map ((fun x => if w[n]'(by omega) ≤ x then x + 1 else x) ∘
       (fun x => if w[n]'(by omega) < x then x - 1 else x))) = w.dropLast :=
-    list_map_id_on fun x hx => by
+    zz0o fun x hx => by
       have hne' : x ≠ w[n]'(by omega) := fun h => hnot_mem (h ▸ hx)
       simp only [Function.comp_apply]
       split_ifs <;> omega
   rw [hid, hdrop_eq]
 
 lemma delLast_mem_PermL {n : ℕ} {w : List ℕ} (hw : w ∈ PermL (n + 1)) : delLast w ∈ PermL n := by
-  have hwlen : w.length = n + 1 := PermL_length hw
+  have hwlen : w.length = n + 1 := zz04 hw
   have hne : w ≠ [] := fun h => by simp [h] at hwlen
   let v := w[n]'(by omega)
   have hlast_eq : w.getLast? = some v := by
@@ -2754,50 +2731,50 @@ lemma delLast_mem_PermL {n : ℕ} {w : List ℕ} (hw : w ∈ PermL (n + 1)) : de
   simp only [List.mem_map, List.mem_range]
   constructor
   · rintro ⟨x, hx, rfl⟩
-    have hxlt : x < n + 1 := (PermL_mem_iff hw).mp (hdrop_eq ▸ List.mem_append_left _ hx)
+    have hxlt : x < n + 1 := (zz02 hw).mp (hdrop_eq ▸ List.mem_append_left _ hx)
     have hne' : x ≠ v := fun h => hnot_mem (h ▸ hx)
-    have hvlt : v < n + 1 := (PermL_mem_iff hw).mp (List.getElem_mem _)
+    have hvlt : v < n + 1 := (zz02 hw).mp (List.getElem_mem _)
     split_ifs <;> omega
   · intro hy
     by_cases hyv : y < v
-    · have hmem : y ∈ w := (PermL_mem_iff hw).mpr (by omega)
+    · have hmem : y ∈ w := (zz02 hw).mpr (by omega)
       rw [← hdrop_eq, List.mem_append, List.mem_singleton] at hmem
       exact ⟨y, hmem.resolve_right (by omega), by simp [show ¬(v < y) by omega]⟩
-    · have hmem : y + 1 ∈ w := (PermL_mem_iff hw).mpr (by omega)
+    · have hmem : y + 1 ∈ w := (zz02 hw).mpr (by omega)
       rw [← hdrop_eq, List.mem_append, List.mem_singleton] at hmem
       exact ⟨y + 1, hmem.resolve_right (by omega), by simp [show v < y + 1 by omega]⟩
 
 lemma avoids321_appendVal_iff {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) {v : ℕ} :
     Avoids321 (appendVal w v) ↔ Avoids321 w ∧ maxNonLRMax w ≤ v := by
-  have hwlen : w.length = n := PermL_length hw
+  have hwlen : w.length = n := zz04 hw
   constructor
   · intro h
     constructor
     · intro i j k hij hjk hk ⟨h1, h2⟩
       refine h i j k hij hjk (by simp [appendVal]; omega) ?_
-      rw [getElem_appendVal_lt w v k hk, getElem_appendVal_lt w v j (by omega),
-        getElem_appendVal_lt w v i (by omega)]
+      rw [zz05 w v k hk, zz05 w v j (by omega),
+        zz05 w v i (by omega)]
       split_ifs <;> omega
-    · rw [maxNonLRMax_le_iff]
+    · rw [zz0g]
       intro j hj ⟨i, hi, hlt⟩
       by_contra hge
-      have hlast := getElem_appendVal_last w v rfl
+      have hlast := zz0q w v rfl
       refine h i j w.length hi hj (by simp [appendVal]) ?_
-      rw [hlast, getElem_appendVal_lt w v j hj, getElem_appendVal_lt w v i (by omega)]
+      rw [hlast, zz05 w v j hj, zz05 w v i (by omega)]
       split_ifs <;> omega
   · rintro ⟨hw321, hvge⟩ i j k hij hjk hk ⟨h1, h2⟩
     have hlen : (appendVal w v).length = w.length + 1 := by simp [appendVal]
     by_cases hkw : k < w.length
-    · rw [getElem_appendVal_lt w v k hkw, getElem_appendVal_lt w v j (by omega)] at h1
-      rw [getElem_appendVal_lt w v j (by omega), getElem_appendVal_lt w v i (by omega)] at h2
+    · rw [zz05 w v k hkw, zz05 w v j (by omega)] at h1
+      rw [zz05 w v j (by omega), zz05 w v i (by omega)] at h2
       refine hw321 i j k hij hjk hkw ?_
       split_ifs at h1 h2 <;> omega
     · have hkeq : k = w.length := by omega
-      have hlast := getElem_appendVal_last w v hkeq
-      rw [hlast, getElem_appendVal_lt w v j (by omega)] at h1
-      rw [getElem_appendVal_lt w v j (by omega), getElem_appendVal_lt w v i (by omega)] at h2
+      have hlast := zz0q w v hkeq
+      rw [hlast, zz05 w v j (by omega)] at h1
+      rw [zz05 w v j (by omega), zz05 w v i (by omega)] at h2
       have hlt_ji : w[j]'(by omega) < w[i]'(by omega) := by split_ifs at h2 <;> omega
-      have hle_v := (maxNonLRMax_le_iff w v).mp hvge j (by omega) ⟨i, hij, hlt_ji⟩
+      have hle_v := (zz0g w v).mp hvge j (by omega) ⟨i, hij, hlt_ji⟩
       split_ifs at h1 <;> omega
 
 lemma card_set321 (n : ℕ) : (set321 n).card = cat n := by
@@ -2826,17 +2803,17 @@ lemma card_set321 (n : ℕ) : (set321 n).card = cat n := by
       intro m w hw
       simp only [Level, set321, mem_filter] at hw
       obtain ⟨hwP, hw321⟩ := hw
-      have hwlen : w.length = m + 1 := PermL_length hwP
+      have hwlen : w.length = m + 1 := zz04 hwP
       have hmle : maxNonLRMax w ≤ m := maxNonLRMax_lt_len hwP
       have hlbl_w : lbl w = m + 2 - maxNonLRMax w := by simp [lbl, hwlen]
       constructor
       · intro u hu hpar
         simp only [Level, set321, mem_filter] at hu
         obtain ⟨huP, hu321⟩ := hu
-        have hulen : u.length = m + 2 := PermL_length huP
+        have hulen : u.length = m + 2 := zz04 huP
         let v := u[m + 1]'(by omega)
         have hvle : v ≤ m + 1 := by
-          have := (PermL_mem_iff huP).mp (List.getElem_mem (show m + 1 < u.length by omega)); omega
+          have := (zz02 huP).mp (List.getElem_mem (show m + 1 < u.length by omega)); omega
         have huback : appendVal w v = u := by
           have := appendVal_delLast huP; rwa [hpar] at this
         have hvge : maxNonLRMax w ≤ v := ((avoids321_appendVal_iff hwP).mp (huback ▸ hu321)).2
@@ -2858,10 +2835,10 @@ lemma card_set321 (n : ℕ) : (set321 n).card = cat n := by
         · rintro u ⟨hu, hpar, hlbl_u⟩
           simp only [Level, set321, mem_filter] at hu
           obtain ⟨huP, hu321⟩ := hu
-          have hulen : u.length = m + 2 := PermL_length huP
+          have hulen : u.length = m + 2 := zz04 huP
           let v' := u[m + 1]'(by omega)
           have hv'le : v' ≤ m + 1 := by
-            have := (PermL_mem_iff huP).mp (List.getElem_mem (show m + 1 < u.length by omega)); omega
+            have := (zz02 huP).mp (List.getElem_mem (show m + 1 < u.length by omega)); omega
           have huback : appendVal w v' = u := by
             have := appendVal_delLast huP; rwa [hpar] at this
           have hv'ge : maxNonLRMax w ≤ v' := ((avoids321_appendVal_iff hwP).mp (huback ▸ hu321)).2
@@ -2936,14 +2913,14 @@ def delAt (w : List ℕ) (pos : ℕ) : List ℕ :=
   | none => w
   | some v => (w.take pos ++ w.drop (pos + 1)).map fun x => if v < x then x - 1 else x
 
-lemma length_insAt {w : List ℕ} {v pos : ℕ} (hpos : pos ≤ w.length) :
+lemma zz0s {w : List ℕ} {v pos : ℕ} (hpos : pos ≤ w.length) :
     (insAt w v pos).length = w.length + 1 := by
   simp only [insAt, List.length_append, List.length_cons, List.length_map, List.length_take,
     List.length_drop]
   omega
 
-lemma getElem_insAt_lt {w : List ℕ} {v pos i : ℕ} (hi : i < pos) (hpos : pos ≤ w.length) :
-    (insAt w v pos)[i]'(by rw [length_insAt hpos]; omega) =
+lemma zz09 {w : List ℕ} {v pos i : ℕ} (hi : i < pos) (hpos : pos ≤ w.length) :
+    (insAt w v pos)[i]'(by rw [zz0s hpos]; omega) =
       if v ≤ w[i]'(by omega) then w[i]'(by omega) + 1 else w[i]'(by omega) := by
   have h1 : i < ((w.take pos).map (fun x => if v ≤ x then x + 1 else x)).length := by
     simp only [List.length_map, List.length_take]; omega
@@ -2951,7 +2928,7 @@ lemma getElem_insAt_lt {w : List ℕ} {v pos i : ℕ} (hi : i < pos) (hpos : pos
   rw [List.getElem_append_left h1, List.getElem_map, List.getElem_take]
 
 lemma getElem_insAt_eq {w : List ℕ} {v pos i : ℕ} (hi : i = pos) (hpos : pos ≤ w.length) :
-    (insAt w v pos)[i]'(by rw [length_insAt hpos]; omega) = v := by
+    (insAt w v pos)[i]'(by rw [zz0s hpos]; omega) = v := by
   subst hi
   have hlen : ((w.take i).map (fun x => if v ≤ x then x + 1 else x)).length = i := by
     simp only [List.length_map, List.length_take]; omega
@@ -2960,9 +2937,9 @@ lemma getElem_insAt_eq {w : List ℕ} {v pos i : ℕ} (hi : i = pos) (hpos : pos
   have hsub : i - ((w.take i).map (fun x => if v ≤ x then x + 1 else x)).length = 0 := by omega
   exact Option.some.inj (by rw [← List.getElem?_eq_getElem, hsub]; rfl)
 
-lemma getElem_insAt_gt {w : List ℕ} {v pos i : ℕ}
+lemma zz0i {w : List ℕ} {v pos i : ℕ}
     (hi : pos < i) (hi' : i < w.length + 1) (hpos : pos ≤ w.length) :
-    (insAt w v pos)[i]'(by rw [length_insAt hpos]; omega) =
+    (insAt w v pos)[i]'(by rw [zz0s hpos]; omega) =
       if v ≤ w[i - 1]'(by omega) then w[i - 1]'(by omega) + 1 else w[i - 1]'(by omega) := by
   have hlen : ((w.take pos).map (fun x => if v ≤ x then x + 1 else x)).length = pos := by
     simp only [List.length_map, List.length_take]; omega
@@ -2981,7 +2958,7 @@ lemma getElem_insAt_gt {w : List ℕ} {v pos i : ℕ}
 
 lemma insAt_mem_PermL {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) {v pos : ℕ}
     (hv : v ≤ n) (_hpos : pos ≤ n) : insAt w v pos ∈ PermL (n + 1) := by
-  have hwlen : w.length = n := PermL_length hw
+  have hwlen : w.length = n := zz04 hw
   let sh : ℕ → ℕ := fun x => if v ≤ x then x + 1 else x
   have hsh_inj : Function.Injective sh := by
     intro a b hab; simp only [sh] at hab; split_ifs at hab <;> omega
@@ -2997,21 +2974,21 @@ lemma insAt_mem_PermL {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) {v pos : ℕ
   rw [mem_PermL_iff_perm]
   exact (hperm1.trans hperm2).trans (mem_PermL_iff_perm.mp (appendVal_perm hw hv))
 
-lemma length_delAt {w : List ℕ} {pos : ℕ} (hpos : pos < w.length) :
+lemma zz08 {w : List ℕ} {pos : ℕ} (hpos : pos < w.length) :
     (delAt w pos).length = w.length - 1 := by
   simp only [delAt, List.getElem?_eq_getElem hpos, List.length_map, List.length_append,
     List.length_take, List.length_drop]
   omega
 
-lemma getElem_delAt_lt {w : List ℕ} {pos i : ℕ} (hi : i < pos) (hpos : pos < w.length) :
-    (delAt w pos)[i]'(by rw [length_delAt hpos]; omega) =
+lemma zz0e {w : List ℕ} {pos i : ℕ} (hi : i < pos) (hpos : pos < w.length) :
+    (delAt w pos)[i]'(by rw [zz08 hpos]; omega) =
       if w[pos] < w[i]'(by omega) then w[i]'(by omega) - 1 else w[i]'(by omega) := by
   simp only [delAt, List.getElem?_eq_getElem hpos, List.getElem_map]
   rw [List.getElem_append_left (by simp only [List.length_take]; omega), List.getElem_take]
 
-lemma getElem_delAt_ge {w : List ℕ} {pos i : ℕ}
+lemma zz0n {w : List ℕ} {pos i : ℕ}
     (hpos : pos < w.length) (hi : pos ≤ i) (hi' : i < w.length - 1) :
-    (delAt w pos)[i]'(by rw [length_delAt hpos]; omega) =
+    (delAt w pos)[i]'(by rw [zz08 hpos]; omega) =
       if w[pos] < w[i + 1]'(by omega) then w[i + 1]'(by omega) - 1 else w[i + 1]'(by omega) := by
   have htlen : (w.take pos).length = pos := by simp only [List.length_take]; omega
   simp only [delAt, List.getElem?_eq_getElem hpos, List.getElem_map]
@@ -3022,37 +2999,37 @@ lemma getElem_delAt_ge {w : List ℕ} {pos i : ℕ}
 lemma delAt_insAt {w : List ℕ} {v pos : ℕ} (hpos : pos ≤ w.length) :
     delAt (insAt w v pos) pos = w := by
   apply List.ext_getElem
-  · rw [length_delAt (by rw [length_insAt hpos]; omega), length_insAt hpos]; omega
+  · rw [zz08 (by rw [zz0s hpos]; omega), zz0s hpos]; omega
   · intro i hi1 hi2
-    have hpos' : pos < (insAt w v pos).length := by rw [length_insAt hpos]; omega
+    have hpos' : pos < (insAt w v pos).length := by rw [zz0s hpos]; omega
     have hveq : (insAt w v pos)[pos]'hpos' = v := getElem_insAt_eq rfl hpos
     by_cases hip : i < pos
-    · rw [getElem_delAt_lt hip hpos', hveq, getElem_insAt_lt hip hpos]
+    · rw [zz0e hip hpos', hveq, zz09 hip hpos]
       split_ifs <;> omega
-    · rw [getElem_delAt_ge hpos' (by omega) (by rw [length_insAt hpos]; omega), hveq,
-        getElem_insAt_gt (by omega) (by omega) hpos]
+    · rw [zz0n hpos' (by omega) (by rw [zz0s hpos]; omega), hveq,
+        zz0i (by omega) (by omega) hpos]
       simp only [Nat.add_sub_cancel]
       split_ifs <;> omega
 
 lemma insAt_delAt {n : ℕ} {w : List ℕ} (hw : w ∈ PermL (n + 1)) {pos : ℕ} (hpos : pos < n + 1) :
-    insAt (delAt w pos) (w[pos]'(by rw [PermL_length hw]; omega)) pos = w := by
-  have hwlen : w.length = n + 1 := PermL_length hw
+    insAt (delAt w pos) (w[pos]'(by rw [zz04 hw]; omega)) pos = w := by
+  have hwlen : w.length = n + 1 := zz04 hw
   have hposw : pos < w.length := by omega
   have hnd : w.Nodup := PermL_nodup hw
-  have hpos_le : pos ≤ (delAt w pos).length := by rw [length_delAt hposw]; omega
+  have hpos_le : pos ≤ (delAt w pos).length := by rw [zz08 hposw]; omega
   apply List.ext_getElem
-  · rw [length_insAt hpos_le, length_delAt hposw]; omega
+  · rw [zz0s hpos_le, zz08 hposw]; omega
   · intro i hi1 hi2
     by_cases h1 : i < pos
-    · rw [getElem_insAt_lt h1 hpos_le, getElem_delAt_lt h1 hposw]
+    · rw [zz09 h1 hpos_le, zz0e h1 hposw]
       have hne : w[i]'(by omega) ≠ w[pos]'hposw := fun h => by
         have := (List.Nodup.getElem_inj_iff hnd).mp h; omega
       split_ifs <;> omega
     · by_cases h2 : i = pos
       · rw [getElem_insAt_eq h2 hpos_le]
         subst h2; rfl
-      · rw [getElem_insAt_gt (by omega) (by rw [length_delAt hposw]; omega) hpos_le,
-          getElem_delAt_ge hposw (by omega) (by omega)]
+      · rw [zz0i (by omega) (by rw [zz08 hposw]; omega) hpos_le,
+          zz0n hposw (by omega) (by omega)]
         have hsub : i - 1 + 1 = i := by omega
         have hne : w[i - 1 + 1]'(by omega) ≠ w[pos]'hposw := fun h => by
           have := (List.Nodup.getElem_inj_iff hnd).mp h; omega
@@ -3061,7 +3038,7 @@ lemma insAt_delAt {n : ℕ} {w : List ℕ} (hw : w ∈ PermL (n + 1)) {pos : ℕ
 
 lemma delAt_mem_PermL {n : ℕ} {w : List ℕ} (hw : w ∈ PermL (n + 1)) {pos : ℕ} (hpos : pos < n + 1) :
     delAt w pos ∈ PermL n := by
-  have hwlen : w.length = n + 1 := PermL_length hw
+  have hwlen : w.length = n + 1 := zz04 hw
   have hposw : pos < w.length := by omega
   have hnd : w.Nodup := PermL_nodup hw
   let v := w[pos]'hposw
@@ -3095,23 +3072,23 @@ lemma delAt_mem_PermL {n : ℕ} {w : List ℕ} (hw : w ∈ PermL (n + 1)) {pos :
       conv_lhs => rw [hsplit]
       exact List.perm_middle
     rw [hperm.mem_iff, List.mem_cons]
-  have hvlt : v < n + 1 := (PermL_mem_iff hw).mp (List.getElem_mem hposw)
+  have hvlt : v < n + 1 := (zz02 hw).mp (List.getElem_mem hposw)
   constructor
   · rintro ⟨x, hx, rfl⟩
-    have hxlt : x < n + 1 := (PermL_mem_iff hw).mp ((hperm_mem x).mpr (Or.inr hx))
+    have hxlt : x < n + 1 := (zz02 hw).mp ((hperm_mem x).mpr (Or.inr hx))
     have hne : x ≠ v := fun h => hv_not (h ▸ hx)
     split_ifs <;> omega
   · intro hy
     by_cases hyv : y < v
-    · have hm := ((hperm_mem y).mp ((PermL_mem_iff hw).mpr (by omega))).resolve_left (by omega)
+    · have hm := ((hperm_mem y).mp ((zz02 hw).mpr (by omega))).resolve_left (by omega)
       exact ⟨y, hm, by simp [show ¬(v < y) by omega]⟩
-    · have hm := ((hperm_mem (y + 1)).mp ((PermL_mem_iff hw).mpr (by omega))).resolve_left (by omega)
+    · have hm := ((hperm_mem (y + 1)).mp ((zz02 hw).mpr (by omega))).resolve_left (by omega)
       exact ⟨y + 1, hm, by simp [show v < y + 1 by omega]⟩
 
 /-- Helper: map index `i` of `delAt w pos` back to index `liftIdx pos i` of `w`. -/
 def liftIdx (pos i : ℕ) : ℕ := if i < pos then i else i + 1
 
-lemma liftIdx_strictMono (pos : ℕ) {i j : ℕ} (hij : i < j) : liftIdx pos i < liftIdx pos j := by
+lemma zz0a (pos : ℕ) {i j : ℕ} (hij : i < j) : liftIdx pos i < liftIdx pos j := by
   simp only [liftIdx]; split_ifs <;> omega
 
 lemma liftIdx_ne (pos i : ℕ) : liftIdx pos i ≠ pos := by
@@ -3119,20 +3096,20 @@ lemma liftIdx_ne (pos i : ℕ) : liftIdx pos i ≠ pos := by
 
 lemma getElem_delAt_lift {w : List ℕ} {pos i : ℕ}
     (hpos : pos < w.length) (hi : i < w.length - 1) :
-    (delAt w pos)[i]'(by rw [length_delAt hpos]; omega) =
+    (delAt w pos)[i]'(by rw [zz08 hpos]; omega) =
       if w[pos] < w[liftIdx pos i]'(by simp only [liftIdx]; split_ifs <;> omega)
       then w[liftIdx pos i]'(by simp only [liftIdx]; split_ifs <;> omega) - 1
       else w[liftIdx pos i]'(by simp only [liftIdx]; split_ifs <;> omega) := by
   by_cases h : i < pos
-  · rw [getElem_delAt_lt h hpos]
+  · rw [zz0e h hpos]
     simp only [liftIdx, if_pos h]
-  · rw [getElem_delAt_ge hpos (by omega) hi]
+  · rw [zz0n hpos (by omega) hi]
     simp only [liftIdx, if_neg h]
 
-lemma delAt_lt_iff {w : List ℕ} (hnd : w.Nodup) {pos i j : ℕ}
+lemma zz0b {w : List ℕ} (hnd : w.Nodup) {pos i j : ℕ}
     (hpos : pos < w.length) (hi : i < w.length - 1) (hj : j < w.length - 1) :
-    (delAt w pos)[i]'(by rw [length_delAt hpos]; omega) <
-        (delAt w pos)[j]'(by rw [length_delAt hpos]; omega) ↔
+    (delAt w pos)[i]'(by rw [zz08 hpos]; omega) <
+        (delAt w pos)[j]'(by rw [zz08 hpos]; omega) ↔
       w[liftIdx pos i]'(by simp only [liftIdx]; split_ifs <;> omega) <
         w[liftIdx pos j]'(by simp only [liftIdx]; split_ifs <;> omega) := by
   rw [getElem_delAt_lift hpos hi, getElem_delAt_lift hpos hj]
@@ -3148,22 +3125,22 @@ lemma delAt_lt_iff {w : List ℕ} (hnd : w.Nodup) {pos i j : ℕ}
 lemma delAt_avoids3241 {w : List ℕ} (hnd : w.Nodup) (h : Avoids3241 w) {pos : ℕ} (hpos : pos < w.length) :
     Avoids3241 (delAt w pos) := by
   intro i j k l hij hjk hkl hl ⟨h1, h2, h3⟩
-  have hl' : l < w.length - 1 := by rw [length_delAt hpos] at hl; omega
-  rw [delAt_lt_iff hnd hpos hl' (by omega)] at h1
-  rw [delAt_lt_iff hnd hpos (by omega) (by omega)] at h2
-  rw [delAt_lt_iff hnd hpos (by omega) (by omega)] at h3
-  exact h _ _ _ _ (liftIdx_strictMono pos hij) (liftIdx_strictMono pos hjk)
-    (liftIdx_strictMono pos hkl) (by simp only [liftIdx]; split_ifs <;> omega) ⟨h1, h2, h3⟩
+  have hl' : l < w.length - 1 := by rw [zz08 hpos] at hl; omega
+  rw [zz0b hnd hpos hl' (by omega)] at h1
+  rw [zz0b hnd hpos (by omega) (by omega)] at h2
+  rw [zz0b hnd hpos (by omega) (by omega)] at h3
+  exact h _ _ _ _ (zz0a pos hij) (zz0a pos hjk)
+    (zz0a pos hkl) (by simp only [liftIdx]; split_ifs <;> omega) ⟨h1, h2, h3⟩
 
 lemma delAt_avoids4321 {w : List ℕ} (hnd : w.Nodup) (h : Avoids4321 w) {pos : ℕ} (hpos : pos < w.length) :
     Avoids4321 (delAt w pos) := by
   intro i j k l hij hjk hkl hl ⟨h1, h2, h3⟩
-  have hl' : l < w.length - 1 := by rw [length_delAt hpos] at hl; omega
-  rw [delAt_lt_iff hnd hpos hl' (by omega)] at h1
-  rw [delAt_lt_iff hnd hpos (by omega) (by omega)] at h2
-  rw [delAt_lt_iff hnd hpos (by omega) (by omega)] at h3
-  exact h _ _ _ _ (liftIdx_strictMono pos hij) (liftIdx_strictMono pos hjk)
-    (liftIdx_strictMono pos hkl) (by simp only [liftIdx]; split_ifs <;> omega) ⟨h1, h2, h3⟩
+  have hl' : l < w.length - 1 := by rw [zz08 hpos] at hl; omega
+  rw [zz0b hnd hpos hl' (by omega)] at h1
+  rw [zz0b hnd hpos (by omega) (by omega)] at h2
+  rw [zz0b hnd hpos (by omega) (by omega)] at h3
+  exact h _ _ _ _ (zz0a pos hij) (zz0a pos hjk)
+    (zz0a pos hkl) (by simp only [liftIdx]; split_ifs <;> omega) ⟨h1, h2, h3⟩
 
 /-! #### LR-maxima, RL-minima, Mid (`2` of `321`), and Blue4312 (`2` of `4312`) -/
 
@@ -3214,70 +3191,6 @@ lemma isLRMax_not_isBlue {w : List ℕ} {i : ℕ} (hlr : IsLRMax w i) : ¬ IsBlu
   · have := hlr.2 a hai; omega
   · have := hlr.2 a (by omega); omega
 
-lemma not_isMid_lrMax_or_rlMin {w : List ℕ} (hnd : w.Nodup) {i : ℕ}
-    (hi : i < w.length) (hnm : ¬ IsMid w i) : IsLRMax w i ∨ IsRLMin w i := by
-  by_cases hL : ∃ a, ∃ ha : a < i, w[i]'hi < w[a]'(by omega)
-  · right
-    refine ⟨hi, fun c hic hc => ?_⟩
-    by_contra hle
-    have hne : w[c]'hc ≠ w[i]'hi := fun heq => by
-      have := (List.Nodup.getElem_inj_iff hnd).mp heq; omega
-    exact hnm ⟨hi, hL, ⟨c, hc, hic, by omega⟩⟩
-  · left
-    refine ⟨hi, fun a ha => ?_⟩
-    by_contra hle
-    have hne : w[a]'(by omega) ≠ w[i]'hi := fun heq => by
-      have := (List.Nodup.getElem_inj_iff hnd).mp heq; omega
-    exact hL ⟨a, ha, by omega⟩
-
-lemma isSumIndec_not_lrMax_and_rlMin {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n)
-    (hI : IsSumIndec w) (hn2 : 2 ≤ n) {i : ℕ} (hlr : IsLRMax w i) (hrl : IsRLMin w i) : False := by
-  have hwlen : w.length = n := PermL_length hw
-  have hi_w : i < w.length := hlr.1
-  have hi : i < n := by omega
-  by_cases hi0 : i = 0
-  · subst hi0
-    -- w[0] is strictly smaller than every w[c] for c > 0, so w[0] = 0, giving a ⊕-split at k = 1!
-    have hw0 : w[0]'(by omega) = 0 := by
-      have hmem0 : 0 ∈ w := (PermL_mem_iff hw).mpr (by omega)
-      obtain ⟨c, hc, hce⟩ := List.getElem_of_mem hmem0
-      by_cases hc0 : c = 0
-      · subst hc0; exact hce
-      · have := hrl.2 c (by omega) hc; omega
-    obtain ⟨j, hj, hge⟩ := hI.2 1 (by omega) (by omega)
-    have hj0 : j = 0 := by omega
-    subst hj0; omega
-  · -- For i > 0: every a < i has w[a] < w[i], and every c > i has w[i] < w[c].
-    -- So the first i elements are all < w[i], and the remaining n - i elements are all ≥ w[i],
-    -- hence w[i] = i and prefix 0..i-1 has all elements < i, contradicting IsSumIndec!
-    have hcnt : ∀ x < w[i]'hlr.1, ∃ a, ∃ ha : a < i, w[a]'(by omega) = x := by
-      intro x hx
-      have hmem : x ∈ w := (PermL_mem_iff hw).mpr (by
-        have := (PermL_mem_iff hw).mp (List.getElem_mem hlr.1); omega)
-      obtain ⟨a, ha, hae⟩ := List.getElem_of_mem hmem
-      by_cases hai : a < i
-      · exact ⟨a, hai, hae⟩
-      · by_cases haeq : a = i
-        · subst haeq; omega
-        · have := hrl.2 a (by omega) ha; omega
-    have hwi_le : w[i]'hlr.1 ≤ i := by
-      have hsub : range (w[i]'hlr.1) ⊆ (w.take i).toFinset := by
-        intro x hx
-        rw [mem_range] at hx
-        obtain ⟨a, ha, hae⟩ := hcnt x hx
-        rw [List.mem_toFinset]
-        have hlt : a < (w.take i).length := by simp [hwlen]; omega
-        rw [← hae, ← List.getElem_take (h := hlt)]
-        exact List.getElem_mem hlt
-      have hle := Finset.card_le_card hsub
-      rw [Finset.card_range] at hle
-      have hle2 : (w.take i).toFinset.card ≤ (w.take i).length := List.toFinset_card_le _
-      simp only [List.length_take, hwlen] at hle2
-      omega
-    obtain ⟨a, ha, hge⟩ := hI.2 i (by omega) (by omega)
-    have hlt := hlr.2 a ha
-    omega
-
 open Classical in
 noncomputable def blueSet (w : List ℕ) : Finset ℕ := (range w.length).filter (IsBlue w)
 
@@ -3304,7 +3217,7 @@ lemma blueSet_empty_iff_avoids321 {w : List ℕ} : blueSet w = ∅ ↔ Avoids321
     · exact h321 a i c ha hic hc ⟨hci, hia⟩
     · exact h321 a b c hab hbc (by omega) ⟨by omega, hba_v⟩
 
-lemma midSet_nonempty_of_blueSet_nonempty {w : List ℕ} (h : (blueSet w).Nonempty) :
+lemma zz06 {w : List ℕ} (h : (blueSet w).Nonempty) :
     (midSet w).Nonempty := by
   obtain ⟨i, hi⟩ := h
   rw [mem_blueSet] at hi
@@ -3349,12 +3262,12 @@ lemma maxMidIdx_mem {w : List ℕ} (h : (midSet w).Nonempty) :
   simp only [maxMidIdx, dif_pos h]
   exact Finset.max'_mem _ h
 
-lemma le_maxMidIdx {w : List ℕ} {i : ℕ} (hi : i ∈ midSet w) : i ≤ maxMidIdx w := by
+lemma zz0t {w : List ℕ} {i : ℕ} (hi : i ∈ midSet w) : i ≤ maxMidIdx w := by
   have hne : (midSet w).Nonempty := ⟨i, hi⟩
   simp only [maxMidIdx, dif_pos hne]
   exact Finset.le_max' _ i hi
 
-lemma peakIdx_mem_blueSet {w : List ℕ} (h : (blueSet w).Nonempty) :
+lemma zz0k {w : List ℕ} (h : (blueSet w).Nonempty) :
     peakIdx w ∈ blueSet w := by
   simp only [peakIdx]
   split_ifs with hc
@@ -3365,14 +3278,14 @@ lemma peakIdx_mem_blueSet {w : List ℕ} (h : (blueSet w).Nonempty) :
 lemma peakIdx_le_maxBlue {w : List ℕ} : peakIdx w ≤ maxBlue w := by
   simp only [peakIdx]; split_ifs <;> omega
 
-lemma maxBlue_le_peakIdx_add_one {w : List ℕ} : maxBlue w ≤ peakIdx w + 1 := by
+lemma zz0h {w : List ℕ} : maxBlue w ≤ peakIdx w + 1 := by
   simp only [peakIdx]; split_ifs <;> omega
 
 lemma peakIdx_lt_length {w : List ℕ} (h : (blueSet w).Nonempty) : peakIdx w < w.length :=
-  (mem_blueSet.mp (peakIdx_mem_blueSet h)).1
+  (mem_blueSet.mp (zz0k h)).1
 
 open Classical in
-lemma peakIdx_lt_maxBlue_spec {w : List ℕ} (hlt : peakIdx w < maxBlue w) :
+lemma zz0d {w : List ℕ} (hlt : peakIdx w < maxBlue w) :
     maxBlue w = peakIdx w + 1 ∧
     IsBlue w (peakIdx w) ∧
     ∃ hr : peakIdx w + 1 < w.length, w[peakIdx w + 1]'hr < w[peakIdx w]'(by omega) := by
@@ -3391,7 +3304,7 @@ lemma peakIdx_lt_maxBlue_spec {w : List ℕ} (hlt : peakIdx w < maxBlue w) :
   · omega
 
 open Classical in
-lemma peakIdx_eq_maxBlue_spec {w : List ℕ} (heq : peakIdx w = maxBlue w)
+lemma zz0m {w : List ℕ} (heq : peakIdx w = maxBlue w)
     (hpos : 0 < maxBlue w) (hb : IsBlue w (maxBlue w - 1)) (hr : maxBlue w < w.length) :
     w[maxBlue w - 1]'(by omega) ≤ w[maxBlue w]'hr := by
   by_contra hlt
@@ -3404,7 +3317,7 @@ lemma peakIdx_eq_maxBlue_spec {w : List ℕ} (heq : peakIdx w = maxBlue w)
 
 /-- Fundamental 4-line lemma: if `p = peakIdx w` is `Mid`, then `p + 1` is the UNIQUE index
 to the right of `p` with value `< w[p]`! -/
-lemma peak_mid_unique_smaller {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
+lemma zz0l {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
     (_hne : (blueSet w).Nonempty) (hpm : IsMid w (peakIdx w)) :
     ∃ hp1 : peakIdx w + 1 < w.length,
       w[peakIdx w + 1]'hp1 < w[peakIdx w]'hpm.1 ∧
@@ -3436,7 +3349,7 @@ lemma peak_mid_unique_smaller {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
       · -- w[k] < w[j] < w[p] < w[a] => j is Blue4312!
         have hjb : j ∈ blueSet w := mem_blueSet.mpr ⟨hj, Or.inr ⟨hj, a, p, k, hap, by omega, by omega, hkj, hjp, hpa⟩⟩
         have hle_max := le_maxBlue hjb
-        have := maxBlue_le_peakIdx_add_one (w := w)
+        have := zz0h (w := w)
         omega
       · -- w[j] < w[k] < w[p] < w[a] => 4321!
         exact h4321 a p k j hap (by omega) (by omega) hj ⟨hjk, hkp, hpa⟩
@@ -3447,8 +3360,8 @@ lemma peak_mid_unique_smaller {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
       · -- w[j] < w[p] < w[k] < w[a] => k = p + 1 is Mid (hence Blue) with w[k] > w[p]!
         have hkb : k ∈ blueSet w := mem_blueSet.mpr ⟨hk, Or.inl ⟨hk, ⟨a, by omega, hka⟩, ⟨j, hj, by omega, by omega⟩⟩⟩
         have hle_max := le_maxBlue hkb
-        have hmax_le := maxBlue_le_peakIdx_add_one (w := w)
-        obtain ⟨_, _, hr, hlt⟩ := peakIdx_lt_maxBlue_spec (w := w) (by omega)
+        have hmax_le := zz0h (w := w)
+        obtain ⟨_, _, hr, hlt⟩ := zz0d (w := w) (by omega)
         simp only [← hp_def] at hr hlt
         have hkeq : w[k]'hk = w[p + 1]'hr := rfl
         omega
@@ -3473,7 +3386,7 @@ lemma lowPos_eq_of_peak {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (_hne : (b
   obtain ⟨hwP, _, h4321, _⟩ := hw
   have hnd : w.Nodup := PermL_nodup hwP
   by_cases hlt : peakIdx w < maxBlue w
-  · obtain ⟨hmeq, hbp, hr, hltv⟩ := peakIdx_lt_maxBlue_spec hlt
+  · obtain ⟨hmeq, hbp, hr, hltv⟩ := zz0d hlt
     have hpm : IsMid w (peakIdx w) := by
       rcases hbp with hm | h4
       · exact hm
@@ -3495,15 +3408,15 @@ lemma maxMidIdx_eq_of_peak_mid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
     (hne : (blueSet w).Nonempty) (hpm : IsMid w (peakIdx w)) :
     maxMidIdx w = peakIdx w := by
   have hm_mem : peakIdx w ∈ midSet w := mem_midSet.mpr ⟨hpm.1, hpm⟩
-  have hle1 : peakIdx w ≤ maxMidIdx w := le_maxMidIdx hm_mem
+  have hle1 : peakIdx w ≤ maxMidIdx w := zz0t hm_mem
   have hmax_m := maxMidIdx_mem ⟨peakIdx w, hm_mem⟩
   rw [mem_midSet] at hmax_m
   have hmax_b : maxMidIdx w ∈ blueSet w := mem_blueSet.mpr ⟨hmax_m.1, Or.inl hmax_m.2⟩
   have hle2 : maxMidIdx w ≤ maxBlue w := le_maxBlue hmax_b
-  have hle3 := maxBlue_le_peakIdx_add_one (w := w)
+  have hle3 := zz0h (w := w)
   by_contra hne_eq
   have heq : maxMidIdx w = peakIdx w + 1 := by omega
-  obtain ⟨hp1, hlt, hrl, _⟩ := peak_mid_unique_smaller hw hne hpm
+  obtain ⟨hp1, hlt, hrl, _⟩ := zz0l hw hne hpm
   -- maxMidIdx w = peakIdx w + 1 is Mid, contradicting IsRLMin w (peakIdx w + 1)!
   obtain ⟨_, _, c, hc, hltc, hcv⟩ := heq ▸ hmax_m.2
   have := hrl.2 c hltc hc
@@ -3511,7 +3424,7 @@ lemma maxMidIdx_eq_of_peak_mid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
 
 /-- If `p = peakIdx w` is `Blue4312`, then `p = maxBlue w`, `maxMidIdx w < p`, and `maxMidIdx w`
 is a `3`-witness in a `4312` ending at `p`! -/
-lemma maxMidIdx_spec_of_peak_4312 {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
+lemma zz0j {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
     (hne : (blueSet w).Nonempty) (hp4 : Is4312 w (peakIdx w)) :
     peakIdx w = maxBlue w ∧
     maxMidIdx w < peakIdx w ∧
@@ -3530,12 +3443,12 @@ lemma maxMidIdx_spec_of_peak_4312 {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
   have hp_eq : p = maxBlue w := by
     by_contra hne_eq
     have hle := peakIdx_le_maxBlue (w := w)
-    obtain ⟨_, _, hr, hlt⟩ := peakIdx_lt_maxBlue_spec (w := w) (by omega)
+    obtain ⟨_, _, hr, hlt⟩ := zz0d (w := w) (by omega)
     simp only [← hp_def] at hr hlt
     have hrl := is4312_isRLMin hnd h4321 hp4
     have := hrl.2 (p + 1) (by omega) hr
     omega
-  have hne_m : (midSet w).Nonempty := midSet_nonempty_of_blueSet_nonempty hne
+  have hne_m : (midSet w).Nonempty := zz06 hne
   set b := maxMidIdx w with hb_def
   have hb_mem : b ∈ midSet w := maxMidIdx_mem hne_m
   rw [mem_midSet] at hb_mem
@@ -3551,7 +3464,7 @@ lemma maxMidIdx_spec_of_peak_4312 {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
   obtain ⟨_, a0, b0, c0, hab0, hbc0, hcp0, hc0v, hpb0, hb0a0⟩ := hp4
   have hb0_mid : b0 ∈ midSet w :=
     mem_midSet.mpr ⟨by omega, ⟨by omega, ⟨a0, hab0, hb0a0⟩, ⟨c0, by omega, hbc0, by omega⟩⟩⟩
-  have hb0_le_b : b0 ≤ b := le_maxMidIdx hb0_mid
+  have hb0_le_b : b0 ≤ b := zz0t hb0_mid
   have hwb_gt_wp : w[p]'hp < w[b]'hb := by
     by_cases heq : b0 = b
     · subst heq; exact hpb0
@@ -3561,7 +3474,7 @@ lemma maxMidIdx_spec_of_peak_4312 {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
   have hb_lt_pred : b + 1 < p := by
     by_contra hge
     have hbeq : b = p - 1 := by omega
-    have hle := peakIdx_eq_maxBlue_spec hp_eq (by omega)
+    have hle := zz0m hp_eq (by omega)
       (Or.inl (show IsMid w (maxBlue w - 1) by rw [← hp_eq, ← hbeq]; exact hbm)) (by omega)
     have h1 : w[maxBlue w - 1]'(by omega) = w[b]'hb := by congr 1; omega
     have h2 : w[maxBlue w]'(by omega) = w[p]'hp := by congr 1; omega
@@ -3587,7 +3500,7 @@ lemma maxMidIdx_spec_of_peak_4312 {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
       rcases lt_or_gt_of_ne hneka with hka | hak
       · -- w[p] < w[k] < w[a] => k is Mid, contradicting b = maxMidIdx w < k!
         have hkm : k ∈ midSet w := mem_midSet.mpr ⟨hk, ⟨hk, ⟨a, by omega, hka⟩, ⟨p, hp, by omega, hpk⟩⟩⟩
-        have := le_maxMidIdx hkm
+        have := zz0t hkm
         omega
       · -- w[a] < w[k] and w[p] < w[b] < w[a] < w[k] => 3241!
         exact absurd ⟨hwb_gt_wp, hba, hak⟩ (h3241 a b k p hab (by omega) (by omega) hp)
@@ -3604,11 +3517,11 @@ lemma lowPos_spec {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blueSet 
   obtain ⟨hwP, _, h4321, _⟩ := hw
   have hnd : w.Nodup := PermL_nodup hwP
   have hlp_eq := lowPos_eq_of_peak hw' hne
-  have hpb := (mem_blueSet.mp (peakIdx_mem_blueSet hne)).2
+  have hpb := (mem_blueSet.mp (zz0k hne)).2
   rcases hpb with hpm | hp4
   · rw [if_pos hpm] at hlp_eq
     have hmm := maxMidIdx_eq_of_peak_mid hw' hne hpm
-    obtain ⟨hp1, hlt, hrl, hgt⟩ := peak_mid_unique_smaller hw' hne hpm
+    obtain ⟨hp1, hlt, hrl, hgt⟩ := zz0l hw' hne hpm
     refine ⟨by omega, by omega, by simpa [hlp_eq] using hrl, ?_, ?_⟩
     · simp only [hlp_eq, hmm]; exact hlt
     · intro j hj1 hj
@@ -3617,7 +3530,7 @@ lemma lowPos_spec {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blueSet 
   · have hnpm : ¬ IsMid w (peakIdx w) := fun hm => isMid_not_is4312 h4321 hm hp4
     rw [if_neg hnpm] at hlp_eq
     obtain ⟨hp_eq, hb_lt, hb, hwb_gt_wp, a, c, hab, hbc, hcp, hcw, hwpb, hba⟩ :=
-      maxMidIdx_spec_of_peak_4312 hw' hne hp4
+      zz0j hw' hne hp4
     have hrl := is4312_isRLMin hnd h4321 hp4
     have hp_lt : peakIdx w < w.length := hp4.1
     refine ⟨by omega, hb, by simpa [hlp_eq] using hrl, by simpa [hlp_eq] using hwb_gt_wp, ?_⟩
@@ -3634,7 +3547,7 @@ lemma lowPos_spec {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blueSet 
     omega
 
 /-- Deleting `peakIdx w` keeps `w` in `setAi`, preserves all other blue entries, and decreases `|blueSet|` by `1`. -/
-lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1))
+lemma zz0p {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1))
     (hne : (blueSet w).Nonempty) :
     parA w ∈ setAi n ∧
     (∀ i (_hi : i < n), IsBlue (parA w) i ↔ IsBlue w (liftIdx (peakIdx w) i)) ∧
@@ -3643,19 +3556,19 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
   have hw' := hw
   rw [mem_setAi] at hw
   obtain ⟨hwP, h3241, h4321, hI⟩ := hw
-  have hwlen : w.length = n + 1 := PermL_length hwP
+  have hwlen : w.length = n + 1 := zz04 hwP
   have hnd : w.Nodup := PermL_nodup hwP
   set p := peakIdx w with hp_def
   have hp : p < w.length := peakIdx_lt_length hne
   have hpn : p < n + 1 := by omega
   have hdP : delAt w p ∈ PermL n := delAt_mem_PermL hwP hpn
-  have hdlen : (delAt w p).length = n := PermL_length hdP
+  have hdlen : (delAt w p).length = n := zz04 hdP
   have hd3241 : Avoids3241 (delAt w p) := delAt_avoids3241 hnd h3241 hp
   have hd4321 : Avoids4321 (delAt w p) := delAt_avoids4321 hnd h4321 hp
-  have hpb : IsBlue w p := (mem_blueSet.mp (peakIdx_mem_blueSet hne)).2
+  have hpb : IsBlue w p := (mem_blueSet.mp (zz0k hne)).2
   -- First prove n ≥ 2 (since w has a blue entry, hence a 321, so n + 1 ≥ 3)!
   have hn2 : 2 ≤ n := by
-    obtain ⟨m, hm⟩ := midSet_nonempty_of_blueSet_nonempty hne
+    obtain ⟨m, hm⟩ := zz06 hne
     rw [mem_midSet] at hm
     obtain ⟨hm', ⟨a, ha, _⟩, ⟨c, hc, hmc, _⟩⟩ := hm.2
     omega
@@ -3673,15 +3586,15 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
       · -- Then for all i < k, w[i] < k (since if w[i] > w[p] ≥ k then (delAt w p)[i] = w[i] - 1 ≥ k, contradiction!)
         obtain ⟨i, hi, hge⟩ := hI.2 k hk0 (by omega)
         have hlti := hlt_k i hi
-        rw [getElem_delAt_lt (by omega) hp] at hlti
+        rw [zz0e (by omega) hp] at hlti
         split_ifs at hlti <;> omega
       · -- w[p] < k: split on whether p is Mid or Blue4312!
         rcases hpb with hpm | hp4
         · -- p is Mid: then w[p + 1] < w[p] < k, and p + 1 > p ≥ k, so at index p ≥ k in delAt w p, value is w[p+1] < k!
-          obtain ⟨hp1, hp1_lt, _, _⟩ := peak_mid_unique_smaller hw' hne hpm
+          obtain ⟨hp1, hp1_lt, _, _⟩ := zz0l hw' hne hpm
           simp only [← hp_def] at hp1 hp1_lt
           have hval_p : (delAt w p)[p]'(by omega) < k := by
-            rw [getElem_delAt_ge hp (le_refl p) (by omega)]
+            rw [zz0n hp (le_refl p) (by omega)]
             split_ifs <;> omega
           -- But (delAt w p)[0..k-1] has k distinct values in range k, so all of range k appears before k!
           have hsub : ((delAt w p).take k).toFinset ⊆ range k := by
@@ -3728,13 +3641,13 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
           have hwi_le_k : ∀ i (hi : i < k), w[i]'(by omega) ≤ k := by
             intro i hi
             have h1 := hlt_k i hi
-            rw [getElem_delAt_lt (by omega) hp] at h1
+            rw [zz0e (by omega) hp] at h1
             split_ifs at h1 <;> omega
           -- Every j with k ≤ j < p has w[j] ≥ k + 1 (since (delAt w p)[j] ≥ k and w[p] < k!)
           have hwj_gt_k : ∀ j (hj : j < p), k ≤ j → k < w[j]'(by omega) := by
             intro j hj hkj
             have h1 := hge_after j (by omega) hkj
-            rw [getElem_delAt_lt hj hp] at h1
+            rw [zz0e hj hp] at h1
             split_ifs at h1 <;> omega
           -- Look at a < b < c < p from hp4!
           obtain ⟨_, a, b, c, hab, hbc, hcp, hcv, hpb_v, hba_v⟩ := hp4
@@ -3761,12 +3674,12 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
         obtain ⟨i, hi, hge⟩ := hI.2 (k + 1) (by omega) (by omega)
         by_cases hip : i < p
         · have h1 := hlt_k i (by omega)
-          rw [getElem_delAt_lt hip hp] at h1
+          rw [zz0e hip hp] at h1
           split_ifs at h1 <;> omega
         · by_cases hieq : i = p
           · subst hieq; omega
           · have h1 := hlt_k (i - 1) (by omega)
-            rw [getElem_delAt_ge hp (by omega) (by omega)] at h1
+            rw [zz0n hp (by omega) (by omega)] at h1
             have hsub : i - 1 + 1 = i := by omega
             simp only [hsub] at h1
             split_ifs at h1 <;> omega
@@ -3777,7 +3690,7 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
           · exact ⟨a, by omega, by omega⟩
         obtain ⟨a, ha, hwa⟩ := hex_a
         have h1 := hlt_k a (by omega)
-        rw [getElem_delAt_lt ha hp] at h1
+        rw [zz0e ha hp] at h1
         split_ifs at h1 <;> omega
   -- Now prove IsBlue (delAt w p) i ↔ IsBlue w (liftIdx p i) for all i < n!
   have hblue_iff : ∀ i (hi : i < n), IsBlue (delAt w p) i ↔ IsBlue w (liftIdx p i) := by
@@ -3786,19 +3699,19 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
     constructor
     · -- Forward: deleting cannot create a blue entry!
       rintro (⟨hi', ⟨a, ha, hia⟩, ⟨c, hc, hic, hci⟩⟩ | ⟨hi', a, b, c, hab, hbc, hci, hcv, hib, hba⟩)
-      · rw [delAt_lt_iff hnd hp (by omega) (by omega)] at hia
-        rw [delAt_lt_iff hnd hp (by omega) (by omega)] at hci
-        exact Or.inl ⟨hli, ⟨liftIdx p a, liftIdx_strictMono p ha, hia⟩,
-          ⟨liftIdx p c, by simp only [liftIdx]; split_ifs <;> omega, liftIdx_strictMono p hic, hci⟩⟩
-      · rw [delAt_lt_iff hnd hp (by omega) (by omega)] at hcv hib hba
+      · rw [zz0b hnd hp (by omega) (by omega)] at hia
+        rw [zz0b hnd hp (by omega) (by omega)] at hci
+        exact Or.inl ⟨hli, ⟨liftIdx p a, zz0a p ha, hia⟩,
+          ⟨liftIdx p c, by simp only [liftIdx]; split_ifs <;> omega, zz0a p hic, hci⟩⟩
+      · rw [zz0b hnd hp (by omega) (by omega)] at hcv hib hba
         exact Or.inr ⟨hli, liftIdx p a, liftIdx p b, liftIdx p c,
-          liftIdx_strictMono p hab, liftIdx_strictMono p hbc, liftIdx_strictMono p hci, hcv, hib, hba⟩
+          zz0a p hab, zz0a p hbc, zz0a p hci, hcv, hib, hba⟩
     · -- Backward: every blue entry q = liftIdx p i ≠ p stays blue in delAt w p!
       intro hbq
       set q := liftIdx p i with hq_def
       have hq_mem : q ∈ blueSet w := mem_blueSet.mpr ⟨hli, hbq⟩
       have hq_le : q ≤ maxBlue w := le_maxBlue hq_mem
-      have hmax_le : maxBlue w ≤ p + 1 := maxBlue_le_peakIdx_add_one
+      have hmax_le : maxBlue w ≤ p + 1 := zz0h
       have hq_ne : q ≠ p := liftIdx_ne p i
       -- Helper to unlift an index x ≠ p back to index in delAt w p!
       let unlift : ℕ → ℕ := fun x => if x < p then x else x - 1
@@ -3814,7 +3727,7 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
         have hqp : q < p := by
           by_contra hge
           have hqeq : q = p + 1 := by omega
-          obtain ⟨_, _, hr, hlt⟩ := peakIdx_lt_maxBlue_spec (w := w) (by omega)
+          obtain ⟨_, _, hr, hlt⟩ := zz0d (w := w) (by omega)
           simp only [← hp_def] at hr hlt
           have hpm : IsMid w p := by
             rcases hpb with hm | h4
@@ -3822,7 +3735,7 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
             · have hrl := is4312_isRLMin hnd h4321 h4
               have := hrl.2 (p + 1) (by omega) hr
               omega
-          obtain ⟨_, _, hrl, _⟩ := peak_mid_unique_smaller hw' hne hpm
+          obtain ⟨_, _, hrl, _⟩ := zz0l hw' hne hpm
           simp only [← hp_def] at hrl
           obtain ⟨_, _, c, hc, hqc, hcq⟩ := hqeq ▸ hmq
           have := hrl.2 c hqc hc
@@ -3842,8 +3755,8 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
           have hq_lt_pred : q + 1 < p := by
             by_contra hge
             have hqeq : q = p - 1 := by omega
-            have hp_eq := (maxMidIdx_spec_of_peak_4312 hw' hne hp4).1
-            have hle := peakIdx_eq_maxBlue_spec hp_eq (by omega)
+            have hp_eq := (zz0j hw' hne hp4).1
+            have hle := zz0m hp_eq (by omega)
               (Or.inl (show IsMid w (maxBlue w - 1) by rw [← hp_eq, ← hp_def, ← hqeq]; exact hmq')) (by omega)
             have h1 : w[maxBlue w - 1]'(by omega) = w[q]'hli := by congr 1; omega
             have h2 : w[maxBlue w]'(by omega) = w[p]'hp := by congr 1; omega
@@ -3858,9 +3771,9 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
             refine Or.inl ⟨by omega, ⟨unlift a, by rw [← hun_q]; exact hun_lt a q haq hap hq_ne, ?_⟩,
               ⟨unlift k, by have := hun_bd k (by omega) hk; omega,
                by rw [← hun_q]; exact hun_lt q k (by omega) hq_ne (by omega), ?_⟩⟩
-            · rw [delAt_lt_iff hnd hp (by omega) (hun_bd a hap (by omega))]
+            · rw [zz0b hnd hp (by omega) (hun_bd a hap (by omega))]
               simpa [hl_un a hap (by omega), ← hq_def] using hqa
-            · rw [delAt_lt_iff hnd hp (hun_bd k (by omega) hk) (by omega)]
+            · rw [zz0b hnd hp (hun_bd k (by omega) hk) (by omega)]
               simpa [hl_un k (by omega) hk, ← hq_def] using hkq
           · -- w[q] < w[k]: compare w[k] and w[a]!
             have hneka : w[k]'hk ≠ w[a]'(by omega) := fun h => by
@@ -3868,8 +3781,8 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
             rcases lt_or_gt_of_ne hneka with hka | hak
             · -- w[p] < w[q] < w[k] < w[a]: k = p - 1 is Mid with w[k] > w[p], contradicting peakIdx = p = maxBlue!
               have hkm : IsMid w k := ⟨hk, ⟨a, by omega, hka⟩, ⟨p, hp, by omega, by omega⟩⟩
-              have hp_eq := (maxMidIdx_spec_of_peak_4312 hw' hne hp4).1
-              have hle := peakIdx_eq_maxBlue_spec hp_eq (by omega)
+              have hp_eq := (zz0j hw' hne hp4).1
+              have hle := zz0m hp_eq (by omega)
                 (Or.inl (show IsMid w (maxBlue w - 1) by rw [← hp_eq, ← hp_def]; exact hkm)) (by omega)
               have h1 : w[maxBlue w - 1]'(by omega) = w[k]'hk := by congr 1; omega
               have h2 : w[maxBlue w]'(by omega) = w[p]'hp := by congr 1; omega
@@ -3880,9 +3793,9 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
           refine Or.inl ⟨by omega, ⟨unlift a, by rw [← hun_q]; exact hun_lt a q haq hap hq_ne, ?_⟩,
             ⟨unlift c, by have := hun_bd c hcp hc; omega,
              by rw [← hun_q]; exact hun_lt q c hqc hq_ne hcp, ?_⟩⟩
-          · rw [delAt_lt_iff hnd hp (by omega) (hun_bd a hap (by omega))]
+          · rw [zz0b hnd hp (by omega) (hun_bd a hap (by omega))]
             simpa [hl_un a hap (by omega), ← hq_def] using hqa
-          · rw [delAt_lt_iff hnd hp (hun_bd c hcp hc) (by omega)]
+          · rw [zz0b hnd hp (hun_bd c hcp hc) (by omega)]
             simpa [hl_un c hcp hc, ← hq_def] using hcq
       · -- q is Blue4312: obtain a < b < c < q with w[c] < w[q] < w[b] < w[a]!
         -- Show p ∉ {a, b, c}!
@@ -3895,18 +3808,18 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
           -- If c = p, then p < q ≤ p + 1 => q = p + 1, so w[p+1] < w[p] (since peakIdx = p = maxBlue - 1!),
           -- contradicting hcv : w[p] < w[q]!
           have hqeq : q = p + 1 := by omega
-          obtain ⟨_, _, hr, hlt⟩ := peakIdx_lt_maxBlue_spec (w := w) (by omega)
+          obtain ⟨_, _, hr, hlt⟩ := zz0d (w := w) (by omega)
           simp only [← hp_def] at hr hlt
           have h1 : w[p + 1]'hr = w[q]'hli := by congr 1; omega
           omega
         refine Or.inr ⟨by omega, unlift a, unlift b, unlift c,
           hun_lt a b hab hap hbp, hun_lt b c hbc hbp hcp,
           by rw [← hun_q]; exact hun_lt c q hcq hcp hq_ne, ?_, ?_, ?_⟩
-        · rw [delAt_lt_iff hnd hp (hun_bd c hcp (by omega)) (by omega)]
+        · rw [zz0b hnd hp (hun_bd c hcp (by omega)) (by omega)]
           simpa [hl_un c hcp (by omega), ← hq_def] using hcv
-        · rw [delAt_lt_iff hnd hp (by omega) (hun_bd b hbp (by omega))]
+        · rw [zz0b hnd hp (by omega) (hun_bd b hbp (by omega))]
           simpa [hl_un b hbp (by omega), ← hq_def] using hqb
-        · rw [delAt_lt_iff hnd hp (hun_bd b hbp (by omega)) (hun_bd a hap (by omega))]
+        · rw [zz0b hnd hp (hun_bd b hbp (by omega)) (hun_bd a hap (by omega))]
           simpa [hl_un b hbp (by omega), hl_un a hap (by omega)] using hba
   -- Deduce |blueSet (delAt w p)| + 1 = |blueSet w|!
   have hcard : (blueSet (delAt w p)).card + 1 = (blueSet w).card := by
@@ -3924,7 +3837,7 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
         exact ⟨liftIdx_ne p i, by simp only [liftIdx]; split_ifs <;> omega, (hblue_iff i hi).mp hib⟩
     have hinj : Set.InjOn (liftIdx p) (blueSet (delAt w p)) := fun x _ y _ hxy => by
       simp only [liftIdx] at hxy; split_ifs at hxy <;> omega
-    have h1 := Finset.card_erase_add_one (peakIdx_mem_blueSet hne)
+    have h1 := Finset.card_erase_add_one (zz0k hne)
     rw [← hp_def, hbi, Finset.card_image_of_injOn hinj] at h1
     exact h1
   exact ⟨mem_setAi.mpr ⟨hdP, hd3241, hd4321, hdI⟩, hblue_iff, hcard⟩
@@ -3933,46 +3846,43 @@ lemma parA_mem_setAi_and_blue {n : ℕ} {w : List ℕ} (hw : w ∈ setAi (n + 1)
 
 def unliftIdx (pos x : ℕ) : ℕ := if x < pos then x else x - 1
 
-lemma liftIdx_unliftIdx {pos x : ℕ} (hx : x ≠ pos) : liftIdx pos (unliftIdx pos x) = x := by
-  simp only [liftIdx, unliftIdx]; split_ifs <;> omega
-
-lemma unliftIdx_strictMono {pos x y : ℕ} (hxy : x < y) (hx : x ≠ pos) (hy : y ≠ pos) :
+lemma zz00 {pos x y : ℕ} (hxy : x < y) (hx : x ≠ pos) (hy : y ≠ pos) :
     unliftIdx pos x < unliftIdx pos y := by
   simp only [unliftIdx]; split_ifs <;> omega
 
-lemma unliftIdx_lt {pos x n : ℕ} (hx : x ≠ pos) (hxn : x < n + 1) (hpos : pos ≤ n) :
+lemma zz07 {pos x n : ℕ} (hx : x ≠ pos) (hxn : x < n + 1) (hpos : pos ≤ n) :
     unliftIdx pos x < n := by
   simp only [unliftIdx]; split_ifs <;> omega
 
 lemma getElem_insAt_ne {w : List ℕ} {v pos x : ℕ}
     (hpos : pos ≤ w.length) (hx : x ≠ pos) (hxl : x < w.length + 1) :
-    (insAt w v pos)[x]'(by rw [length_insAt hpos]; omega) =
-      if v ≤ w[unliftIdx pos x]'(unliftIdx_lt hx hxl hpos)
-      then w[unliftIdx pos x]'(unliftIdx_lt hx hxl hpos) + 1
-      else w[unliftIdx pos x]'(unliftIdx_lt hx hxl hpos) := by
+    (insAt w v pos)[x]'(by rw [zz0s hpos]; omega) =
+      if v ≤ w[unliftIdx pos x]'(zz07 hx hxl hpos)
+      then w[unliftIdx pos x]'(zz07 hx hxl hpos) + 1
+      else w[unliftIdx pos x]'(zz07 hx hxl hpos) := by
   by_cases h : x < pos
-  · rw [getElem_insAt_lt h hpos]
+  · rw [zz09 h hpos]
     simp only [unliftIdx, if_pos h]
-  · rw [getElem_insAt_gt (by omega) hxl hpos]
+  · rw [zz0i (by omega) hxl hpos]
     simp only [unliftIdx, if_neg h]
 
-lemma insAt_lt_iff_ne {w : List ℕ} {v pos x y : ℕ}
+lemma zz01 {w : List ℕ} {v pos x y : ℕ}
     (hpos : pos ≤ w.length) (hx : x ≠ pos) (hy : y ≠ pos)
     (hxl : x < w.length + 1) (hyl : y < w.length + 1) :
-    (insAt w v pos)[x]'(by rw [length_insAt hpos]; omega) <
-        (insAt w v pos)[y]'(by rw [length_insAt hpos]; omega) ↔
-      w[unliftIdx pos x]'(unliftIdx_lt hx hxl hpos) <
-        w[unliftIdx pos y]'(unliftIdx_lt hy hyl hpos) := by
+    (insAt w v pos)[x]'(by rw [zz0s hpos]; omega) <
+        (insAt w v pos)[y]'(by rw [zz0s hpos]; omega) ↔
+      w[unliftIdx pos x]'(zz07 hx hxl hpos) <
+        w[unliftIdx pos y]'(zz07 hy hyl hpos) := by
   rw [getElem_insAt_ne hpos hx hxl, getElem_insAt_ne hpos hy hyl]
-  set a := w[unliftIdx pos x]'(unliftIdx_lt hx hxl hpos)
-  set b := w[unliftIdx pos y]'(unliftIdx_lt hy hyl hpos)
+  set a := w[unliftIdx pos x]'(zz07 hx hxl hpos)
+  set b := w[unliftIdx pos y]'(zz07 hy hyl hpos)
   by_cases h1 : v ≤ a <;> by_cases h2 : v ≤ b <;> simp only [h1, h2, ite_true, ite_false] <;> omega
 
 lemma permL_split_ge {m : ℕ} {u : List ℕ} (hu : u ∈ PermL m) {k : ℕ} (hk : k ≤ m)
-    (hlt : ∀ i (hi : i < k), u[i]'(by rw [PermL_length hu]; omega) < k)
+    (hlt : ∀ i (hi : i < k), u[i]'(by rw [zz04 hu]; omega) < k)
     {j : ℕ} (hj1 : k ≤ j) (hj2 : j < m) :
-    k ≤ u[j]'(by rw [PermL_length hu]; omega) := by
-  have hulen : u.length = m := PermL_length hu
+    k ≤ u[j]'(by rw [zz04 hu]; omega) := by
+  have hulen : u.length = m := zz04 hu
   by_contra hltj
   have hsub : (u.take k).toFinset ⊆ range k := by
     intro x hx
@@ -3997,10 +3907,10 @@ lemma permL_split_ge {m : ℕ} {u : List ℕ} (hu : u ∈ PermL m) {k : ℕ} (hk
 lemma insAt_isSumIndec {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) (hI : IsSumIndec w)
     {v pos : ℕ} (hv0 : 0 < v) (hvn : v < n) (hpos : pos ≤ n) :
     IsSumIndec (insAt w v pos) := by
-  have hwlen : w.length = n := PermL_length hw
+  have hwlen : w.length = n := zz04 hw
   have hposw : pos ≤ w.length := by omega
   have huP : insAt w v pos ∈ PermL (n + 1) := insAt_mem_PermL hw (by omega) hpos
-  have hulen : (insAt w v pos).length = n + 1 := PermL_length huP
+  have hulen : (insAt w v pos).length = n + 1 := zz04 huP
   refine ⟨by omega, fun k hk0 hkn => ?_⟩
   rw [hulen] at hkn
   by_contra hall
@@ -4012,17 +3922,17 @@ lemma insAt_isSumIndec {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) (hI : IsSum
     rw [getElem_insAt_eq rfl hposw] at hge_pos
     obtain ⟨i, hi, hge⟩ := hI.2 k hk0 (by omega)
     have hlti := hlt_k i hi
-    rw [getElem_insAt_lt (by omega) hposw] at hlti
+    rw [zz09 (by omega) hposw] at hlti
     split_ifs at hlti <;> omega
   · have hlt_pos : (insAt w v pos)[pos]'(by omega) < k := hlt_k pos (by omega)
     rw [getElem_insAt_eq rfl hposw] at hlt_pos
     obtain ⟨i, hi, hge⟩ := hI.2 (k - 1) (by omega) (by omega)
     by_cases hip : i < pos
     · have hlti := hlt_k i (by omega)
-      rw [getElem_insAt_lt hip hposw] at hlti
+      rw [zz09 hip hposw] at hlti
       split_ifs at hlti <;> omega
     · have hlti := hlt_k (i + 1) (by omega)
-      rw [getElem_insAt_gt (by omega) (by omega) hposw] at hlti
+      rw [zz0i (by omega) (by omega) hposw] at hlti
       simp only [Nat.add_sub_cancel] at hlti
       split_ifs at hlti <;> omega
 
@@ -4033,7 +3943,7 @@ lemma exists_left_ge_of_max_lt {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) (hI
     (hwp : w[pos]'hpos < v)
     (hgt : ∀ j, pos < j → ∀ hj : j < w.length, v ≤ w[j]'hj) :
     ∃ a, ∃ ha : a < pos, v ≤ w[a]'(by omega) := by
-  have hwlen : w.length = n := PermL_length hw
+  have hwlen : w.length = n := zz04 hw
   by_contra hall
   push Not at hall
   have hpref : ∀ i (hi : i < pos + 1), w[i]'(by omega) < v := by
@@ -4051,7 +3961,7 @@ lemma exists_left_ge_of_max_lt {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) (hI
   have hsub2 : range v ⊆ (w.take (pos + 1)).toFinset := by
     intro x hx
     rw [mem_range] at hx
-    have hmem : x ∈ w := (PermL_mem_iff hw).mpr (by omega)
+    have hmem : x ∈ w := (zz02 hw).mpr (by omega)
     obtain ⟨i, hi, rfl⟩ := List.getElem_of_mem hmem
     have hip : i < pos + 1 := by
       by_contra hge
@@ -4078,14 +3988,14 @@ lemma maxMidIdx_lt_lowPos {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (
   rw [mem_setAi] at hw
   obtain ⟨_, _, h4321, _⟩ := hw
   have hlp := lowPos_eq_of_peak hw' hne
-  have hpb := (mem_blueSet.mp (peakIdx_mem_blueSet hne)).2
+  have hpb := (mem_blueSet.mp (zz0k hne)).2
   rcases hpb with hpm | hp4
   · rw [if_pos hpm] at hlp
     have hmm := maxMidIdx_eq_of_peak_mid hw' hne hpm
     omega
   · have hnpm : ¬ IsMid w (peakIdx w) := fun hm => isMid_not_is4312 h4321 hm hp4
     rw [if_neg hnpm] at hlp
-    have hlt := (maxMidIdx_spec_of_peak_4312 hw' hne hp4).2.1
+    have hlt := (zz0j hw' hne hp4).2.1
     omega
 
 lemma maxBlue_le_lowPos {w : List ℕ} : maxBlue w ≤ lowPos w := by
@@ -4095,11 +4005,11 @@ lemma maxMidVal_lt_pred_len {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne :
     ∃ hm : maxMidIdx w < w.length, w[maxMidIdx w]'hm < w.length - 1 := by
   rw [mem_setAi] at hw
   obtain ⟨hwP, _, _, _⟩ := hw
-  have hwlen : w.length = n := PermL_length hwP
-  have hmm := maxMidIdx_mem (midSet_nonempty_of_blueSet_nonempty hne)
+  have hwlen : w.length = n := zz04 hwP
+  have hmm := maxMidIdx_mem (zz06 hne)
   rw [mem_midSet] at hmm
   obtain ⟨hm, ⟨a, ha, hlt⟩, _⟩ := hmm.2
-  have ha_lt : w[a]'(by omega) < n := (PermL_mem_iff hwP).mp (List.getElem_mem (by omega))
+  have ha_lt : w[a]'(by omega) < n := (zz02 hwP).mp (List.getElem_mem (by omega))
   exact ⟨hm, by omega⟩
 
 open Classical in
@@ -4155,7 +4065,7 @@ lemma minAfterIdx_lt_mem {w : List ℕ} {pos : ℕ} (hlt : minAfterIdx w pos < w
 
 lemma minAfterIdx_le_pred_len {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) (pos : ℕ) :
     minAfterIdx w pos ≤ w.length - 1 := by
-  have hwlen : w.length = n := PermL_length hw
+  have hwlen : w.length = n := zz04 hw
   unfold minAfterIdx
   dsimp only
   split_ifs with hne
@@ -4167,7 +4077,7 @@ lemma minAfterIdx_le_pred_len {n : ℕ} {w : List ℕ} (hw : w ∈ PermL n) (pos
     rw [mem_filter, mem_range] at hiS
     have hval : w.getD i 0 = w[i]'hiS.1 := by
       simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hiS.1]
-    have hlt := (PermL_mem_iff hw).mp (List.getElem_mem hiS.1)
+    have hlt := (zz02 hw).mp (List.getElem_mem hiS.1)
     exact le_trans hle (by rw [hval]; omega)
   · exact le_refl _
 
@@ -4187,7 +4097,7 @@ lemma minAfterIdx_insAt_shift {w : List ℕ} {v ins_p q : ℕ}
     (hge : ∀ i, q < i → ∀ hi : i < w.length, v ≤ w[i]'hi) :
     w.length - minAfterIdx (insAt w v ins_p) (q + 1) = w.length - 1 - minAfterIdx w q := by
   have hinsw : ins_p ≤ w.length := by omega
-  have hulen : (insAt w v ins_p).length = w.length + 1 := length_insAt hinsw
+  have hulen : (insAt w v ins_p).length = w.length + 1 := zz0s hinsw
   by_cases hne : ((range w.length).filter (fun i => q < i)).Nonempty
   · have hneu : ((range (insAt w v ins_p).length).filter (fun j => q + 1 < j)).Nonempty := by
       obtain ⟨i, hi⟩ := hne
@@ -4205,13 +4115,13 @@ lemma minAfterIdx_insAt_shift {w : List ℕ} {v ins_p q : ℕ}
         have hjw : j - 1 < w.length := by omega
         simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hju,
           List.getElem?_eq_getElem hjw, Option.getD_some]
-        rw [getElem_insAt_gt (by omega) (by omega) hinsw, if_pos (hge (j - 1) (by omega) hjw)]
+        rw [zz0i (by omega) (by omega) hinsw, if_pos (hge (j - 1) (by omega) hjw)]
       · rintro ⟨x, ⟨i, ⟨hi1, hi2⟩, rfl⟩, rfl⟩
         refine ⟨i + 1, ⟨by omega, by omega⟩, ?_⟩
         have hju : i + 1 < (insAt w v ins_p).length := by omega
         simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hju,
           List.getElem?_eq_getElem hi1, Option.getD_some]
-        rw [getElem_insAt_gt (by omega) (by omega) hinsw]
+        rw [zz0i (by omega) (by omega) hinsw]
         simp only [Nat.add_sub_cancel, if_pos (hge i hi2 hi1)]
     have hmin_u : minAfterIdx (insAt w v ins_p) (q + 1) = minAfterIdx w q + 1 := by
       unfold minAfterIdx
@@ -4278,7 +4188,7 @@ noncomputable def mkChild (w : List ℕ) (v : ℕ) : List ℕ := insAt w v (insP
 lemma card_Act_eq_lblA {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (_hn2 : 2 ≤ n) :
     (Act w).card = lblA w := by
   have hwP : w ∈ PermL n := (mem_setAi.mp hw).1
-  have hwlen : w.length = n := PermL_length hwP
+  have hwlen : w.length = n := zz04 hwP
   by_cases hne : (blueSet w).Nonempty
   · obtain ⟨hlp, hm, _, hlv_mm, _⟩ := lowPos_spec hw hne
     obtain ⟨hm', hmm_ma⟩ := maxMidVal_lt_minAfterVal hw hne
@@ -4330,18 +4240,18 @@ lemma insAt_mid_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
   have hw' := hw
   rw [mem_setAi] at hw
   obtain ⟨hwP, h3241, h4321, hI⟩ := hw
-  have hwlen : w.length = n := PermL_length hwP
+  have hwlen : w.length = n := zz04 hwP
   have hnd : w.Nodup := PermL_nodup hwP
   have hposw : pos ≤ w.length := by omega
   have huP : insAt w v pos ∈ PermL (n + 1) := insAt_mem_PermL hwP (by omega) (by omega)
-  have hulen : (insAt w v pos).length = n + 1 := PermL_length huP
+  have hulen : (insAt w v pos).length = n + 1 := zz04 huP
   have hupos : (insAt w v pos)[pos]'(by omega) = v := getElem_insAt_eq rfl hposw
   have hupos1 : (insAt w v pos)[pos + 1]'(by omega) = w[pos]'hpos := by
-    rw [getElem_insAt_gt (by omega) (by omega) hposw]
+    rw [zz0i (by omega) (by omega) hposw]
     simp only [Nat.add_sub_cancel, if_neg (show ¬(v ≤ w[pos]'hpos) by omega)]
   have hugt_after : ∀ j, pos + 1 < j → ∀ hj : j < n + 1, v < (insAt w v pos)[j]'(by omega) := by
     intro j hj1 hj2
-    rw [getElem_insAt_gt (by omega) (by omega) hposw]
+    rw [zz0i (by omega) (by omega) hposw]
     have hge := hgt (j - 1) (by omega) (by omega)
     rw [if_pos hge]; omega
   -- Prove Avoids4321 (insAt w v pos)!
@@ -4359,10 +4269,10 @@ lemma insAt_mid_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
             have := hugt_after l (by omega) hln; omega
           subst l
           have hwj_ge : v ≤ w[j]'(by omega) := by
-            rw [hupos, getElem_insAt_lt (by omega) hposw] at hkj
+            rw [hupos, zz09 (by omega) hposw] at hkj
             split_ifs at hkj <;> omega
           have hwji : w[j]'(by omega) < w[i]'(by omega) := by
-            have h1 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
+            have h1 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
             simpa [unliftIdx, show j < pos by omega, show i < pos by omega] using h1
           have hjm : IsMid w j :=
             ⟨by omega, ⟨i, hij, hwji⟩, ⟨pos, hpos, by omega, by omega⟩⟩
@@ -4371,18 +4281,18 @@ lemma insAt_mid_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
         · by_cases hl_p : l = pos
           · subst l
             have hlt1 : (insAt w v pos)[pos + 1]'(by omega) < (insAt w v pos)[k]'(by omega) := by omega
-            have h1 := (insAt_lt_iff_ne hposw (by omega) hk (by omega) (by omega)).mp hlt1
-            have h2 := (insAt_lt_iff_ne hposw hk hj (by omega) (by omega)).mp hkj
-            have h3 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
-            exact h4321 _ _ _ _ (unliftIdx_strictMono hij hi hj) (unliftIdx_strictMono hjk hj hk)
-              (unliftIdx_strictMono (by omega : k < pos + 1) hk (by omega))
-              (unliftIdx_lt (by omega) (by omega) hposw) ⟨h1, h2, h3⟩
-          · have h1 := (insAt_lt_iff_ne hposw hl_p hk (by omega) (by omega)).mp hlk
-            have h2 := (insAt_lt_iff_ne hposw hk hj (by omega) (by omega)).mp hkj
-            have h3 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
-            exact h4321 _ _ _ _ (unliftIdx_strictMono hij hi hj) (unliftIdx_strictMono hjk hj hk)
-              (unliftIdx_strictMono hkl hk hl_p)
-              (unliftIdx_lt hl_p (by omega) hposw) ⟨h1, h2, h3⟩
+            have h1 := (zz01 hposw (by omega) hk (by omega) (by omega)).mp hlt1
+            have h2 := (zz01 hposw hk hj (by omega) (by omega)).mp hkj
+            have h3 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
+            exact h4321 _ _ _ _ (zz00 hij hi hj) (zz00 hjk hj hk)
+              (zz00 (by omega : k < pos + 1) hk (by omega))
+              (zz07 (by omega) (by omega) hposw) ⟨h1, h2, h3⟩
+          · have h1 := (zz01 hposw hl_p hk (by omega) (by omega)).mp hlk
+            have h2 := (zz01 hposw hk hj (by omega) (by omega)).mp hkj
+            have h3 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
+            exact h4321 _ _ _ _ (zz00 hij hi hj) (zz00 hjk hj hk)
+              (zz00 hkl hk hl_p)
+              (zz07 hl_p (by omega) hposw) ⟨h1, h2, h3⟩
   -- Prove Avoids3241 (insAt w v pos)!
   have hu3241 : Avoids3241 (insAt w v pos) := by
     intro i j k l hij hjk hkl hl ⟨hlj, hji, hik⟩
@@ -4398,10 +4308,10 @@ lemma insAt_mid_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
             have := hugt_after l (by omega) hln; omega
           subst l
           have hwj_gt : w[pos]'hpos < w[j]'(by omega) := by
-            rw [hupos1, getElem_insAt_lt (by omega) hposw] at hlj
+            rw [hupos1, zz09 (by omega) hposw] at hlj
             split_ifs at hlj <;> omega
           have hwji : w[j]'(by omega) < w[i]'(by omega) := by
-            have h1 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
+            have h1 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
             simpa [unliftIdx, show j < pos by omega, show i < pos by omega] using h1
           have hjm : IsMid w j :=
             ⟨by omega, ⟨i, hij, hwji⟩, ⟨pos, hpos, by omega, hwj_gt⟩⟩
@@ -4410,25 +4320,25 @@ lemma insAt_mid_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
         · by_cases hl_p : l = pos
           · subst l
             have hlt1 : (insAt w v pos)[pos + 1]'(by omega) < (insAt w v pos)[j]'(by omega) := by omega
-            have h1 := (insAt_lt_iff_ne hposw (by omega) hj (by omega) (by omega)).mp hlt1
-            have h2 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
-            have h3 := (insAt_lt_iff_ne hposw hi hk (by omega) (by omega)).mp hik
-            exact h3241 _ _ _ _ (unliftIdx_strictMono hij hi hj) (unliftIdx_strictMono hjk hj hk)
-              (unliftIdx_strictMono (by omega : k < pos + 1) hk (by omega))
-              (unliftIdx_lt (by omega) (by omega) hposw) ⟨h1, h2, h3⟩
-          · have h1 := (insAt_lt_iff_ne hposw hl_p hj (by omega) (by omega)).mp hlj
-            have h2 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
-            have h3 := (insAt_lt_iff_ne hposw hi hk (by omega) (by omega)).mp hik
-            exact h3241 _ _ _ _ (unliftIdx_strictMono hij hi hj) (unliftIdx_strictMono hjk hj hk)
-              (unliftIdx_strictMono hkl hk hl_p)
-              (unliftIdx_lt hl_p (by omega) hposw) ⟨h1, h2, h3⟩
+            have h1 := (zz01 hposw (by omega) hj (by omega) (by omega)).mp hlt1
+            have h2 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
+            have h3 := (zz01 hposw hi hk (by omega) (by omega)).mp hik
+            exact h3241 _ _ _ _ (zz00 hij hi hj) (zz00 hjk hj hk)
+              (zz00 (by omega : k < pos + 1) hk (by omega))
+              (zz07 (by omega) (by omega) hposw) ⟨h1, h2, h3⟩
+          · have h1 := (zz01 hposw hl_p hj (by omega) (by omega)).mp hlj
+            have h2 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
+            have h3 := (zz01 hposw hi hk (by omega) (by omega)).mp hik
+            exact h3241 _ _ _ _ (zz00 hij hi hj) (zz00 hjk hj hk)
+              (zz00 hkl hk hl_p)
+              (zz07 hl_p (by omega) hposw) ⟨h1, h2, h3⟩
   have huI : IsSumIndec (insAt w v pos) := insAt_isSumIndec hwP hI hv0 hvn (by omega)
   have hu_mem : insAt w v pos ∈ setAi (n + 1) := mem_setAi.mpr ⟨huP, hu3241, hu4321, huI⟩
   -- Show IsMid (insAt w v pos) pos!
   have hmid_pos : IsMid (insAt w v pos) pos := by
     obtain ⟨a, ha, hwa⟩ := exists_left_ge_of_max_lt hwP hI hv0 hvn hpos hwp hgt
     refine ⟨by omega, ⟨a, ha, ?_⟩, ⟨pos + 1, by omega, by omega, by omega⟩⟩
-    rw [getElem_insAt_lt ha hposw, if_pos hwa]
+    rw [zz09 ha hposw, if_pos hwa]
     omega
   have hpos_blue : pos ∈ blueSet (insAt w v pos) := mem_blueSet.mpr ⟨by omega, Or.inl hmid_pos⟩
   have hne_u : (blueSet (insAt w v pos)).Nonempty := ⟨pos, hpos_blue⟩
@@ -4443,24 +4353,24 @@ lemma insAt_mid_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
         have ha_ne : a ≠ pos := by intro heq; subst a; omega
         have hc_ne : c ≠ pos := by omega
         have hj_ne : j ≠ pos := by omega
-        have h1 := (insAt_lt_iff_ne hposw hj_ne ha_ne (by omega) (by omega)).mp hja
-        have h2 := (insAt_lt_iff_ne hposw hc_ne hj_ne (by omega) (by omega)).mp hcj
+        have h1 := (zz01 hposw hj_ne ha_ne (by omega) (by omega)).mp hja
+        have h2 := (zz01 hposw hc_ne hj_ne (by omega) (by omega)).mp hcj
         have hwm : IsMid w (unliftIdx pos j) :=
-          ⟨unliftIdx_lt hj_ne (by omega) hposw,
-           ⟨unliftIdx pos a, unliftIdx_strictMono haj ha_ne hj_ne, h1⟩,
-           ⟨unliftIdx pos c, unliftIdx_lt hc_ne (by omega) hposw, unliftIdx_strictMono hjc hj_ne hc_ne, h2⟩⟩
+          ⟨zz07 hj_ne (by omega) hposw,
+           ⟨unliftIdx pos a, zz00 haj ha_ne hj_ne, h1⟩,
+           ⟨unliftIdx pos c, zz07 hc_ne (by omega) hposw, zz00 hjc hj_ne hc_ne, h2⟩⟩
         exact hnb_ge (unliftIdx pos j) (by simp only [unliftIdx]; split_ifs <;> omega) (Or.inl hwm)
     · by_cases hj1 : j = pos + 1
       · subst j
         have hc_ne : c ≠ pos := by intro heq; subst c; omega
         have hb_ne : b ≠ pos := by omega
         have ha_ne : a ≠ pos := by omega
-        have h1 := (insAt_lt_iff_ne hposw hc_ne (by omega) (by omega) (by omega)).mp hcv
-        have h2 := (insAt_lt_iff_ne hposw (by omega) hb_ne (by omega) (by omega)).mp hjb
-        have h3 := (insAt_lt_iff_ne hposw hb_ne ha_ne (by omega) (by omega)).mp hba
+        have h1 := (zz01 hposw hc_ne (by omega) (by omega) (by omega)).mp hcv
+        have h2 := (zz01 hposw (by omega) hb_ne (by omega) (by omega)).mp hjb
+        have h3 := (zz01 hposw hb_ne ha_ne (by omega) (by omega)).mp hba
         have hw4 : Is4312 w pos := by
           refine ⟨hpos, unliftIdx pos a, unliftIdx pos b, unliftIdx pos c,
-            unliftIdx_strictMono hab ha_ne hb_ne, unliftIdx_strictMono hbc hb_ne hc_ne,
+            zz00 hab ha_ne hb_ne, zz00 hbc hb_ne hc_ne,
             ?_, ?_, ?_, h3⟩
           · simp only [unliftIdx]; split_ifs <;> omega
           · simpa [unliftIdx, show ¬(pos + 1 < pos) by omega] using h1
@@ -4473,21 +4383,21 @@ lemma insAt_mid_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
         by_cases hc_p : c = pos
         · subst c
           have hpos1_lt : (insAt w v pos)[pos + 1]'(by omega) < (insAt w v pos)[j]'hju := by omega
-          have h1 := (insAt_lt_iff_ne hposw (by omega) hj_ne (by omega) (by omega)).mp hpos1_lt
-          have h2 := (insAt_lt_iff_ne hposw hj_ne hb_ne (by omega) (by omega)).mp hjb
-          have h3 := (insAt_lt_iff_ne hposw hb_ne ha_ne (by omega) (by omega)).mp hba
+          have h1 := (zz01 hposw (by omega) hj_ne (by omega) (by omega)).mp hpos1_lt
+          have h2 := (zz01 hposw hj_ne hb_ne (by omega) (by omega)).mp hjb
+          have h3 := (zz01 hposw hb_ne ha_ne (by omega) (by omega)).mp hba
           have hw4 : Is4312 w (unliftIdx pos j) :=
-            ⟨unliftIdx_lt hj_ne (by omega) hposw, unliftIdx pos a, unliftIdx pos b, unliftIdx pos (pos + 1),
-             unliftIdx_strictMono hab ha_ne hb_ne, unliftIdx_strictMono (by omega : b < pos + 1) hb_ne (by omega),
-             unliftIdx_strictMono (by omega : pos + 1 < j) (by omega) hj_ne, h1, h2, h3⟩
+            ⟨zz07 hj_ne (by omega) hposw, unliftIdx pos a, unliftIdx pos b, unliftIdx pos (pos + 1),
+             zz00 hab ha_ne hb_ne, zz00 (by omega : b < pos + 1) hb_ne (by omega),
+             zz00 (by omega : pos + 1 < j) (by omega) hj_ne, h1, h2, h3⟩
           exact hnb_ge (unliftIdx pos j) (by simp only [unliftIdx]; split_ifs <;> omega) (Or.inr hw4)
-        · have h1 := (insAt_lt_iff_ne hposw hc_p hj_ne (by omega) (by omega)).mp hcv
-          have h2 := (insAt_lt_iff_ne hposw hj_ne hb_ne (by omega) (by omega)).mp hjb
-          have h3 := (insAt_lt_iff_ne hposw hb_ne ha_ne (by omega) (by omega)).mp hba
+        · have h1 := (zz01 hposw hc_p hj_ne (by omega) (by omega)).mp hcv
+          have h2 := (zz01 hposw hj_ne hb_ne (by omega) (by omega)).mp hjb
+          have h3 := (zz01 hposw hb_ne ha_ne (by omega) (by omega)).mp hba
           have hw4 : Is4312 w (unliftIdx pos j) :=
-            ⟨unliftIdx_lt hj_ne (by omega) hposw, unliftIdx pos a, unliftIdx pos b, unliftIdx pos c,
-             unliftIdx_strictMono hab ha_ne hb_ne, unliftIdx_strictMono hbc hb_ne hc_p,
-             unliftIdx_strictMono hcj hc_p hj_ne, h1, h2, h3⟩
+            ⟨zz07 hj_ne (by omega) hposw, unliftIdx pos a, unliftIdx pos b, unliftIdx pos c,
+             zz00 hab ha_ne hb_ne, zz00 hbc hb_ne hc_p,
+             zz00 hcj hc_p hj_ne, h1, h2, h3⟩
           exact hnb_ge (unliftIdx pos j) (by simp only [unliftIdx]; split_ifs <;> omega) (Or.inr hw4)
   have hmax_u : maxBlue (insAt w v pos) = pos := by
     apply le_antisymm
@@ -4499,7 +4409,7 @@ lemma insAt_mid_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
   have hpeak_u : peakIdx (insAt w v pos) = pos := by
     by_contra hne_p
     have hle_p := peakIdx_le_maxBlue (w := insAt w v pos)
-    obtain ⟨hmeq, hb_p, hr, hltv⟩ := peakIdx_lt_maxBlue_spec (w := insAt w v pos) (by omega)
+    obtain ⟨hmeq, hb_p, hr, hltv⟩ := zz0d (w := insAt w v pos) (by omega)
     have hp_eq : peakIdx (insAt w v pos) = pos - 1 := by omega
     have hup_gt : v < (insAt w v pos)[pos - 1]'(by omega) := by
       have h1 : (insAt w v pos)[peakIdx (insAt w v pos) + 1]'hr = (insAt w v pos)[pos]'(by omega) := by
@@ -4508,19 +4418,19 @@ lemma insAt_mid_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
         congr 1
       omega
     have hwp1_ge : v ≤ w[pos - 1]'(by omega) := by
-      rw [getElem_insAt_lt (by omega) hposw] at hup_gt
+      rw [zz09 (by omega) hposw] at hup_gt
       split_ifs at hup_gt <;> omega
     rcases hp_eq ▸ hb_p with ⟨_, ⟨a, ha, hlt_a⟩, _⟩ | ⟨_, a, b, c, hab, hbc, hcp1, hcv, hpb, hba⟩
     · have hwa_gt : w[pos - 1]'(by omega) < w[a]'(by omega) := by
-        have h1 := (insAt_lt_iff_ne hposw (by omega : pos - 1 ≠ pos) (by omega : a ≠ pos) (by omega) (by omega)).mp hlt_a
+        have h1 := (zz01 hposw (by omega : pos - 1 ≠ pos) (by omega : a ≠ pos) (by omega) (by omega)).mp hlt_a
         simpa [unliftIdx, show pos - 1 < pos by omega, show a < pos by omega] using h1
       have hwm : IsMid w (pos - 1) :=
         ⟨by omega, ⟨a, ha, hwa_gt⟩, ⟨pos, hpos, by omega, by omega⟩⟩
       have := hmid_lt (pos - 1) (by omega) hwm (by omega)
       omega
-    · have h1 := (insAt_lt_iff_ne hposw (by omega : c ≠ pos) (by omega : pos - 1 ≠ pos) (by omega) (by omega)).mp hcv
-      have h2 := (insAt_lt_iff_ne hposw (by omega : pos - 1 ≠ pos) (by omega : b ≠ pos) (by omega) (by omega)).mp hpb
-      have h3 := (insAt_lt_iff_ne hposw (by omega : b ≠ pos) (by omega : a ≠ pos) (by omega) (by omega)).mp hba
+    · have h1 := (zz01 hposw (by omega : c ≠ pos) (by omega : pos - 1 ≠ pos) (by omega) (by omega)).mp hcv
+      have h2 := (zz01 hposw (by omega : pos - 1 ≠ pos) (by omega : b ≠ pos) (by omega) (by omega)).mp hpb
+      have h3 := (zz01 hposw (by omega : b ≠ pos) (by omega : a ≠ pos) (by omega) (by omega)).mp hba
       have hw4 : Is4312 w (pos - 1) := by
         refine ⟨by omega, a, b, c, hab, hbc, hcp1, ?_, ?_, ?_⟩
         · simpa [unliftIdx, show c < pos by omega, show pos - 1 < pos by omega] using h1
@@ -4539,7 +4449,7 @@ lemma insAt_mid_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n)
     unfold parA
     rw [hpeak_u, delAt_insAt hposw]
   have hcard_u : (blueSet (insAt w v pos)).card = (blueSet w).card + 1 := by
-    have := (parA_mem_setAi_and_blue hu_mem hne_u).2.2
+    have := (zz0p hu_mem hne_u).2.2
     rw [hpar_u] at this; omega
   have hlbl_u : lblA (insAt w v pos) = (v - w[pos]'hpos + 1) + (n - 1 - minAfterIdx w pos) := by
     have hshift := minAfterIdx_insAt_shift (w := w) (v := v) (ins_p := pos) (q := pos)
@@ -4568,7 +4478,7 @@ lemma insAt_4312_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blu
   have hw' := hw
   rw [mem_setAi] at hw
   obtain ⟨hwP, h3241, h4321, hI⟩ := hw
-  have hwlen : w.length = n := PermL_length hwP
+  have hwlen : w.length = n := zz04 hwP
   have hnd : w.Nodup := PermL_nodup hwP
   obtain ⟨hlp, hm, hrl_lp, hlv_mm, hgt_lp⟩ := lowPos_spec hw' hne
   obtain ⟨hm', hmm_pred⟩ := maxMidVal_lt_pred_len hw' hne
@@ -4584,15 +4494,15 @@ lemma insAt_4312_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blu
   have hmm_val : w[mmIdx]'hm = w[maxMidIdx w]'hm := rfl
   have hposw : lp + 1 ≤ w.length := by omega
   have huP : insAt w v (lp + 1) ∈ PermL (n + 1) := insAt_mem_PermL hwP (by omega) (by omega)
-  have hulen : (insAt w v (lp + 1)).length = n + 1 := PermL_length huP
+  have hulen : (insAt w v (lp + 1)).length = n + 1 := zz04 huP
   have hupos : (insAt w v (lp + 1))[lp + 1]'(by omega) = v := getElem_insAt_eq rfl hposw
   have hulp : (insAt w v (lp + 1))[lp]'(by omega) = w[lp]'hlp := by
-    rw [getElem_insAt_lt (by omega) hposw, if_neg (by omega)]
+    rw [zz09 (by omega) hposw, if_neg (by omega)]
   have humm : (insAt w v (lp + 1))[mmIdx]'(by omega) = w[mmIdx]'hm + 1 := by
-    rw [getElem_insAt_lt (by omega) hposw, if_pos hv_mm]
+    rw [zz09 (by omega) hposw, if_pos hv_mm]
   have hugt_after : ∀ j, lp + 1 < j → ∀ hj : j < n + 1, w[mmIdx]'hm + 1 < (insAt w v (lp + 1))[j]'(by omega) := by
     intro j hj1 hj2
-    rw [getElem_insAt_gt hj1 (by omega) hposw]
+    rw [zz0i hj1 (by omega) hposw]
     have hgt := hgt_lp (j - 1) (by omega) (by omega)
     rw [if_pos (by omega)]; omega
   -- Avoids4321
@@ -4612,16 +4522,16 @@ lemma insAt_4312_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blu
               have hkeq : k = lp := by omega
               subst k; omega
             have hlt1 : (insAt w v (lp + 1))[lp]'(by omega) < (insAt w v (lp + 1))[k]'(by omega) := by omega
-            have h1 := (insAt_lt_iff_ne hposw (by omega : lp ≠ lp + 1) hk (by omega) (by omega)).mp hlt1
-            have h2 := (insAt_lt_iff_ne hposw hk hj (by omega) (by omega)).mp hkj
-            have h3 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
-            exact h4321 _ _ _ _ (unliftIdx_strictMono hij hi hj) (unliftIdx_strictMono hjk hj hk)
-              (unliftIdx_strictMono hk_lt_lp hk (by omega)) (unliftIdx_lt (by omega) (by omega) hposw) ⟨h1, h2, h3⟩
-          · have h1 := (insAt_lt_iff_ne hposw hl_p hk (by omega) (by omega)).mp hlk
-            have h2 := (insAt_lt_iff_ne hposw hk hj (by omega) (by omega)).mp hkj
-            have h3 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
-            exact h4321 _ _ _ _ (unliftIdx_strictMono hij hi hj) (unliftIdx_strictMono hjk hj hk)
-              (unliftIdx_strictMono hkl hk hl_p) (unliftIdx_lt hl_p (by omega) hposw) ⟨h1, h2, h3⟩
+            have h1 := (zz01 hposw (by omega : lp ≠ lp + 1) hk (by omega) (by omega)).mp hlt1
+            have h2 := (zz01 hposw hk hj (by omega) (by omega)).mp hkj
+            have h3 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
+            exact h4321 _ _ _ _ (zz00 hij hi hj) (zz00 hjk hj hk)
+              (zz00 hk_lt_lp hk (by omega)) (zz07 (by omega) (by omega) hposw) ⟨h1, h2, h3⟩
+          · have h1 := (zz01 hposw hl_p hk (by omega) (by omega)).mp hlk
+            have h2 := (zz01 hposw hk hj (by omega) (by omega)).mp hkj
+            have h3 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
+            exact h4321 _ _ _ _ (zz00 hij hi hj) (zz00 hjk hj hk)
+              (zz00 hkl hk hl_p) (zz07 hl_p (by omega) hposw) ⟨h1, h2, h3⟩
   -- Avoids3241
   have hu3241 : Avoids3241 (insAt w v (lp + 1)) := by
     intro i j k l hij hjk hkl hl ⟨hlj, hji, hik⟩
@@ -4639,23 +4549,23 @@ lemma insAt_4312_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blu
               have hkeq : k = lp := by omega
               subst k; omega
             have hlt1 : (insAt w v (lp + 1))[lp]'(by omega) < (insAt w v (lp + 1))[j]'(by omega) := by omega
-            have h1 := (insAt_lt_iff_ne hposw (by omega : lp ≠ lp + 1) hj (by omega) (by omega)).mp hlt1
-            have h2 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
-            have h3 := (insAt_lt_iff_ne hposw hi hk (by omega) (by omega)).mp hik
-            exact h3241 _ _ _ _ (unliftIdx_strictMono hij hi hj) (unliftIdx_strictMono hjk hj hk)
-              (unliftIdx_strictMono hk_lt_lp hk (by omega)) (unliftIdx_lt (by omega) (by omega) hposw) ⟨h1, h2, h3⟩
-          · have h1 := (insAt_lt_iff_ne hposw hl_p hj (by omega) (by omega)).mp hlj
-            have h2 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
-            have h3 := (insAt_lt_iff_ne hposw hi hk (by omega) (by omega)).mp hik
-            exact h3241 _ _ _ _ (unliftIdx_strictMono hij hi hj) (unliftIdx_strictMono hjk hj hk)
-              (unliftIdx_strictMono hkl hk hl_p) (unliftIdx_lt hl_p (by omega) hposw) ⟨h1, h2, h3⟩
+            have h1 := (zz01 hposw (by omega : lp ≠ lp + 1) hj (by omega) (by omega)).mp hlt1
+            have h2 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
+            have h3 := (zz01 hposw hi hk (by omega) (by omega)).mp hik
+            exact h3241 _ _ _ _ (zz00 hij hi hj) (zz00 hjk hj hk)
+              (zz00 hk_lt_lp hk (by omega)) (zz07 (by omega) (by omega) hposw) ⟨h1, h2, h3⟩
+          · have h1 := (zz01 hposw hl_p hj (by omega) (by omega)).mp hlj
+            have h2 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
+            have h3 := (zz01 hposw hi hk (by omega) (by omega)).mp hik
+            exact h3241 _ _ _ _ (zz00 hij hi hj) (zz00 hjk hj hk)
+              (zz00 hkl hk hl_p) (zz07 hl_p (by omega) hposw) ⟨h1, h2, h3⟩
   have huI : IsSumIndec (insAt w v (lp + 1)) := insAt_isSumIndec hwP hI hv0 hvn (by omega)
   have hu_mem : insAt w v (lp + 1) ∈ setAi (n + 1) := mem_setAi.mpr ⟨huP, hu3241, hu4321, huI⟩
   -- Witness Is4312 (insAt w v (lp + 1)) (lp + 1)!
-  have hmm_mid : IsMid w mmIdx := (mem_midSet.mp (maxMidIdx_mem (midSet_nonempty_of_blueSet_nonempty hne))).2
+  have hmm_mid : IsMid w mmIdx := (mem_midSet.mp (maxMidIdx_mem (zz06 hne))).2
   obtain ⟨_, ⟨a0, ha0_lt, ha0_gt⟩, _⟩ := hmm_mid
   have hua0 : (insAt w v (lp + 1))[a0]'(by omega) = w[a0]'(by omega) + 1 := by
-    rw [getElem_insAt_lt (by omega) hposw, if_pos (by omega)]
+    rw [zz09 (by omega) hposw, if_pos (by omega)]
   have h4_pos : Is4312 (insAt w v (lp + 1)) (lp + 1) :=
     ⟨by omega, a0, mmIdx, lp, ha0_lt, hmm_lt_lp, by omega, by omega, by omega, by omega⟩
   have hpos_blue : lp + 1 ∈ blueSet (insAt w v (lp + 1)) := mem_blueSet.mpr ⟨by omega, Or.inr h4_pos⟩
@@ -4668,13 +4578,13 @@ lemma insAt_4312_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blu
       have ha_ne : a ≠ lp + 1 := by intro heq; subst a; omega
       have hc_ne : c ≠ lp + 1 := by omega
       have hj_ne : j ≠ lp + 1 := by omega
-      have h1 := (insAt_lt_iff_ne hposw hj_ne ha_ne (by omega) (by omega)).mp hja
-      have h2 := (insAt_lt_iff_ne hposw hc_ne hj_ne (by omega) (by omega)).mp hcj
+      have h1 := (zz01 hposw hj_ne ha_ne (by omega) (by omega)).mp hja
+      have h2 := (zz01 hposw hc_ne hj_ne (by omega) (by omega)).mp hcj
       have hwm : unliftIdx (lp + 1) j ∈ blueSet w := mem_blueSet.mpr
-        ⟨unliftIdx_lt hj_ne (by omega) hposw,
-         Or.inl ⟨unliftIdx_lt hj_ne (by omega) hposw,
-          ⟨unliftIdx (lp + 1) a, unliftIdx_strictMono haj ha_ne hj_ne, h1⟩,
-          ⟨unliftIdx (lp + 1) c, unliftIdx_lt hc_ne (by omega) hposw, unliftIdx_strictMono hjc hj_ne hc_ne, h2⟩⟩⟩
+        ⟨zz07 hj_ne (by omega) hposw,
+         Or.inl ⟨zz07 hj_ne (by omega) hposw,
+          ⟨unliftIdx (lp + 1) a, zz00 haj ha_ne hj_ne, h1⟩,
+          ⟨unliftIdx (lp + 1) c, zz07 hc_ne (by omega) hposw, zz00 hjc hj_ne hc_ne, h2⟩⟩⟩
       have := le_maxBlue hwm
       simp only [unliftIdx, if_neg (show ¬(j < lp + 1) by omega)] at this
       omega
@@ -4689,26 +4599,26 @@ lemma insAt_4312_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blu
           have hbeq : b = lp := by omega
           subst b; omega
         have hlp_lt_j : (insAt w v (lp + 1))[lp]'(by omega) < (insAt w v (lp + 1))[j]'hju := by omega
-        have h1 := (insAt_lt_iff_ne hposw (by omega : lp ≠ lp + 1) hj_ne (by omega) (by omega)).mp hlp_lt_j
-        have h2 := (insAt_lt_iff_ne hposw hj_ne hb_ne (by omega) (by omega)).mp hjb
-        have h3 := (insAt_lt_iff_ne hposw hb_ne ha_ne (by omega) (by omega)).mp hba
+        have h1 := (zz01 hposw (by omega : lp ≠ lp + 1) hj_ne (by omega) (by omega)).mp hlp_lt_j
+        have h2 := (zz01 hposw hj_ne hb_ne (by omega) (by omega)).mp hjb
+        have h3 := (zz01 hposw hb_ne ha_ne (by omega) (by omega)).mp hba
         have hw4 : unliftIdx (lp + 1) j ∈ blueSet w := mem_blueSet.mpr
-          ⟨unliftIdx_lt hj_ne (by omega) hposw,
-           Or.inr ⟨unliftIdx_lt hj_ne (by omega) hposw, unliftIdx (lp + 1) a, unliftIdx (lp + 1) b,
-            unliftIdx (lp + 1) lp, unliftIdx_strictMono hab ha_ne hb_ne,
-            unliftIdx_strictMono hb_lt_lp hb_ne (by omega),
-            unliftIdx_strictMono (by omega : lp < j) (by omega) hj_ne, h1, h2, h3⟩⟩
+          ⟨zz07 hj_ne (by omega) hposw,
+           Or.inr ⟨zz07 hj_ne (by omega) hposw, unliftIdx (lp + 1) a, unliftIdx (lp + 1) b,
+            unliftIdx (lp + 1) lp, zz00 hab ha_ne hb_ne,
+            zz00 hb_lt_lp hb_ne (by omega),
+            zz00 (by omega : lp < j) (by omega) hj_ne, h1, h2, h3⟩⟩
         have := le_maxBlue hw4
         simp only [unliftIdx, if_neg (show ¬(j < lp + 1) by omega)] at this
         omega
-      · have h1 := (insAt_lt_iff_ne hposw hc_p hj_ne (by omega) (by omega)).mp hcv
-        have h2 := (insAt_lt_iff_ne hposw hj_ne hb_ne (by omega) (by omega)).mp hjb
-        have h3 := (insAt_lt_iff_ne hposw hb_ne ha_ne (by omega) (by omega)).mp hba
+      · have h1 := (zz01 hposw hc_p hj_ne (by omega) (by omega)).mp hcv
+        have h2 := (zz01 hposw hj_ne hb_ne (by omega) (by omega)).mp hjb
+        have h3 := (zz01 hposw hb_ne ha_ne (by omega) (by omega)).mp hba
         have hw4 : unliftIdx (lp + 1) j ∈ blueSet w := mem_blueSet.mpr
-          ⟨unliftIdx_lt hj_ne (by omega) hposw,
-           Or.inr ⟨unliftIdx_lt hj_ne (by omega) hposw, unliftIdx (lp + 1) a, unliftIdx (lp + 1) b,
-            unliftIdx (lp + 1) c, unliftIdx_strictMono hab ha_ne hb_ne,
-            unliftIdx_strictMono hbc hb_ne hc_p, unliftIdx_strictMono hcj hc_p hj_ne, h1, h2, h3⟩⟩
+          ⟨zz07 hj_ne (by omega) hposw,
+           Or.inr ⟨zz07 hj_ne (by omega) hposw, unliftIdx (lp + 1) a, unliftIdx (lp + 1) b,
+            unliftIdx (lp + 1) c, zz00 hab ha_ne hb_ne,
+            zz00 hbc hb_ne hc_p, zz00 hcj hc_p hj_ne, h1, h2, h3⟩⟩
         have := le_maxBlue hw4
         simp only [unliftIdx, if_neg (show ¬(j < lp + 1) by omega)] at this
         omega
@@ -4720,7 +4630,7 @@ lemma insAt_4312_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blu
   have hpeak_u : peakIdx (insAt w v (lp + 1)) = lp + 1 := by
     by_contra hne_p
     have hle_p := peakIdx_le_maxBlue (w := insAt w v (lp + 1))
-    obtain ⟨hmeq, _, hr, hltv⟩ := peakIdx_lt_maxBlue_spec (w := insAt w v (lp + 1)) (by omega)
+    obtain ⟨hmeq, _, hr, hltv⟩ := zz0d (w := insAt w v (lp + 1)) (by omega)
     have h1 : (insAt w v (lp + 1))[peakIdx (insAt w v (lp + 1)) + 1]'hr =
         (insAt w v (lp + 1))[lp + 1]'(by omega) := by congr 1; omega
     have h2 : (insAt w v (lp + 1))[peakIdx (insAt w v (lp + 1))]'(by omega) =
@@ -4756,30 +4666,30 @@ lemma insAt_4312_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blu
       obtain ⟨_, ⟨a, haq, hqa⟩, ⟨c, hcu, hqc, hcq⟩⟩ := hm_mem.2
       have ha_ne : a ≠ lp + 1 := by omega
       have hq_ne : q ≠ lp + 1 := by omega
-      have h1 := (insAt_lt_iff_ne hposw hq_ne ha_ne (by omega) (by omega)).mp hqa
+      have h1 := (zz01 hposw hq_ne ha_ne (by omega) (by omega)).mp hqa
       have hwm_q : IsMid w q := by
         by_cases hc1 : c = lp + 1
         · subst c
           have hlp_lt_q : (insAt w v (lp + 1))[lp]'(by omega) < (insAt w v (lp + 1))[q]'hm_mem.1 := by omega
-          have h2 := (insAt_lt_iff_ne hposw (by omega : lp ≠ lp + 1) hq_ne (by omega) (by omega)).mp hlp_lt_q
+          have h2 := (zz01 hposw (by omega : lp ≠ lp + 1) hq_ne (by omega) (by omega)).mp hlp_lt_q
           refine ⟨by omega, ⟨a, haq, ?_⟩, ⟨lp, hlp, hq_lt_lp, ?_⟩⟩
           · simpa [unliftIdx, show q < lp + 1 by omega, show a < lp + 1 by omega] using h1
           · simpa [unliftIdx, show lp < lp + 1 by omega, show q < lp + 1 by omega] using h2
-        · have h2 := (insAt_lt_iff_ne hposw hc1 hq_ne (by omega) (by omega)).mp hcq
-          refine ⟨by omega, ⟨a, haq, ?_⟩, ⟨unliftIdx (lp + 1) c, unliftIdx_lt hc1 (by omega) hposw,
+        · have h2 := (zz01 hposw hc1 hq_ne (by omega) (by omega)).mp hcq
+          refine ⟨by omega, ⟨a, haq, ?_⟩, ⟨unliftIdx (lp + 1) c, zz07 hc1 (by omega) hposw,
             ?_, ?_⟩⟩
           · simpa [unliftIdx, show q < lp + 1 by omega, show a < lp + 1 by omega] using h1
-          · have := unliftIdx_strictMono hqc hq_ne hc1
+          · have := zz00 hqc hq_ne hc1
             simpa [unliftIdx, show q < lp + 1 by omega] using this
           · simpa [unliftIdx, show q < lp + 1 by omega] using h2
-      have := le_maxMidIdx (mem_midSet.mpr ⟨by omega, hwm_q⟩)
+      have := zz0t (mem_midSet.mpr ⟨by omega, hwm_q⟩)
       omega
-    · exact le_maxMidIdx (mem_midSet.mpr ⟨by omega, hmm_u_mid⟩)
+    · exact zz0t (mem_midSet.mpr ⟨by omega, hmm_u_mid⟩)
   have hpar_u : parA (insAt w v (lp + 1)) = w := by
     unfold parA
     rw [hpeak_u, delAt_insAt hposw]
   have hcard_u : (blueSet (insAt w v (lp + 1))).card = (blueSet w).card + 1 := by
-    have := (parA_mem_setAi_and_blue hu_mem hne_u).2.2
+    have := (zz0p hu_mem hne_u).2.2
     rw [hpar_u] at this; omega
   have hlbl_u : lblA (insAt w v (lp + 1)) = (w[mmIdx]'hm - v + 2) + (n - 1 - minAfterVal w) := by
     have hshift := minAfterIdx_insAt_shift (w := w) (v := v) (ins_p := lp + 1) (q := lp)
@@ -4807,7 +4717,7 @@ lemma insAt_mm1_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blue
   have hw' := hw
   rw [mem_setAi] at hw
   obtain ⟨hwP, h3241, h4321, hI⟩ := hw
-  have hwlen : w.length = n := PermL_length hwP
+  have hwlen : w.length = n := zz04 hwP
   have hnd : w.Nodup := PermL_nodup hwP
   obtain ⟨hlp, _, hrl_lp, hlv_mm, hgt_lp⟩ := lowPos_spec hw' hne
   obtain ⟨_, hmm_pred⟩ := maxMidVal_lt_pred_len hw' hne
@@ -4822,21 +4732,21 @@ lemma insAt_mm1_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blue
   have hvn : v < n := by omega
   have hposw : lp ≤ w.length := by omega
   have huP : insAt w v lp ∈ PermL (n + 1) := insAt_mem_PermL hwP (by omega) (by omega)
-  have hulen : (insAt w v lp).length = n + 1 := PermL_length huP
+  have hulen : (insAt w v lp).length = n + 1 := zz04 huP
   have hupos : (insAt w v lp)[lp]'(by omega) = v := getElem_insAt_eq rfl hposw
   have hupos1 : (insAt w v lp)[lp + 1]'(by omega) = w[lp]'hlp := by
-    rw [getElem_insAt_gt (by omega) (by omega) hposw]
+    rw [zz0i (by omega) (by omega) hposw]
     simp only [Nat.add_sub_cancel, if_neg (show ¬(v ≤ w[lp]'hlp) by omega)]
   have hugt_after : ∀ j, lp + 1 < j → ∀ hj : j < n + 1, v < (insAt w v lp)[j]'(by omega) := by
     intro j hj1 hj2
-    rw [getElem_insAt_gt (by omega) (by omega) hposw]
+    rw [zz0i (by omega) (by omega) hposw]
     have hgt := hgt_lp (j - 1) (by omega) (by omega)
     rw [if_pos (by omega)]; omega
-  have hmm_mid : IsMid w mmIdx := (mem_midSet.mp (maxMidIdx_mem (midSet_nonempty_of_blueSet_nonempty hne))).2
+  have hmm_mid : IsMid w mmIdx := (mem_midSet.mp (maxMidIdx_mem (zz06 hne))).2
   -- Helper: any Mid j of w satisfies w[j] ≤ w[mmIdx]
   have hmid_le_mm : ∀ j, IsMid w j → ∀ hj : j < w.length, w[j]'hj ≤ w[mmIdx]'hm := by
     intro j hjm hj
-    have hle := le_maxMidIdx (mem_midSet.mpr ⟨hj, hjm⟩)
+    have hle := zz0t (mem_midSet.mpr ⟨hj, hjm⟩)
     rw [← hmm_def] at hle
     by_cases heq : j = mmIdx
     · subst j; exact le_refl _
@@ -4855,10 +4765,10 @@ lemma insAt_mm1_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blue
             by_contra hne'; have := hugt_after l (by omega) hln; omega
           subst l
           have hwj_ge : v ≤ w[j]'(by omega) := by
-            rw [hupos, getElem_insAt_lt (by omega) hposw] at hkj
+            rw [hupos, zz09 (by omega) hposw] at hkj
             split_ifs at hkj <;> omega
           have hwji : w[j]'(by omega) < w[i]'(by omega) := by
-            have h1 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
+            have h1 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
             simpa [unliftIdx, show j < lp by omega, show i < lp by omega] using h1
           have hjm : IsMid w j :=
             ⟨by omega, ⟨i, hij, hwji⟩, ⟨lp, hlp, by omega, by omega⟩⟩
@@ -4867,18 +4777,18 @@ lemma insAt_mm1_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blue
         · by_cases hl_p : l = lp
           · subst l
             have hlt1 : (insAt w v lp)[lp + 1]'(by omega) < (insAt w v lp)[k]'(by omega) := by omega
-            have h1 := (insAt_lt_iff_ne hposw (by omega) hk (by omega) (by omega)).mp hlt1
-            have h2 := (insAt_lt_iff_ne hposw hk hj (by omega) (by omega)).mp hkj
-            have h3 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
-            exact h4321 _ _ _ _ (unliftIdx_strictMono hij hi hj) (unliftIdx_strictMono hjk hj hk)
-              (unliftIdx_strictMono (by omega : k < lp + 1) hk (by omega))
-              (unliftIdx_lt (by omega) (by omega) hposw) ⟨h1, h2, h3⟩
-          · have h1 := (insAt_lt_iff_ne hposw hl_p hk (by omega) (by omega)).mp hlk
-            have h2 := (insAt_lt_iff_ne hposw hk hj (by omega) (by omega)).mp hkj
-            have h3 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
-            exact h4321 _ _ _ _ (unliftIdx_strictMono hij hi hj) (unliftIdx_strictMono hjk hj hk)
-              (unliftIdx_strictMono hkl hk hl_p)
-              (unliftIdx_lt hl_p (by omega) hposw) ⟨h1, h2, h3⟩
+            have h1 := (zz01 hposw (by omega) hk (by omega) (by omega)).mp hlt1
+            have h2 := (zz01 hposw hk hj (by omega) (by omega)).mp hkj
+            have h3 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
+            exact h4321 _ _ _ _ (zz00 hij hi hj) (zz00 hjk hj hk)
+              (zz00 (by omega : k < lp + 1) hk (by omega))
+              (zz07 (by omega) (by omega) hposw) ⟨h1, h2, h3⟩
+          · have h1 := (zz01 hposw hl_p hk (by omega) (by omega)).mp hlk
+            have h2 := (zz01 hposw hk hj (by omega) (by omega)).mp hkj
+            have h3 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
+            exact h4321 _ _ _ _ (zz00 hij hi hj) (zz00 hjk hj hk)
+              (zz00 hkl hk hl_p)
+              (zz07 hl_p (by omega) hposw) ⟨h1, h2, h3⟩
   -- Avoids3241
   have hu3241 : Avoids3241 (insAt w v lp) := by
     intro i j k l hij hjk hkl hl ⟨hlj, hji, hik⟩
@@ -4893,18 +4803,18 @@ lemma insAt_mm1_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blue
             by_contra hne'; have := hugt_after l (by omega) hln; omega
           subst l
           have hwi_lt : w[i]'(by omega) < v := by
-            rw [hupos, getElem_insAt_lt (by omega) hposw] at hik
+            rw [hupos, zz09 (by omega) hposw] at hik
             split_ifs at hik <;> omega
           have hwj_gt : w[lp]'hlp < w[j]'(by omega) := by
-            rw [hupos1, getElem_insAt_lt (by omega) hposw] at hlj
+            rw [hupos1, zz09 (by omega) hposw] at hlj
             split_ifs at hlj <;> omega
           have hwji : w[j]'(by omega) < w[i]'(by omega) := by
-            have h1 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
+            have h1 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
             simpa [unliftIdx, show j < lp by omega, show i < lp by omega] using h1
           have hjm : IsMid w j :=
             ⟨by omega, ⟨i, hij, hwji⟩, ⟨lp, hlp, by omega, hwj_gt⟩⟩
           have hj_le_mm : j ≤ mmIdx := by
-            have := le_maxMidIdx (mem_midSet.mpr ⟨by omega, hjm⟩); omega
+            have := zz0t (mem_midSet.mpr ⟨by omega, hjm⟩); omega
           have hj_lt_mm : j < mmIdx := by
             by_contra hge
             have hjeq : j = mmIdx := by omega
@@ -4915,24 +4825,24 @@ lemma insAt_mm1_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blue
         · by_cases hl_p : l = lp
           · subst l
             have hlt1 : (insAt w v lp)[lp + 1]'(by omega) < (insAt w v lp)[j]'(by omega) := by omega
-            have h1 := (insAt_lt_iff_ne hposw (by omega) hj (by omega) (by omega)).mp hlt1
-            have h2 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
-            have h3 := (insAt_lt_iff_ne hposw hi hk (by omega) (by omega)).mp hik
-            exact h3241 _ _ _ _ (unliftIdx_strictMono hij hi hj) (unliftIdx_strictMono hjk hj hk)
-              (unliftIdx_strictMono (by omega : k < lp + 1) hk (by omega))
-              (unliftIdx_lt (by omega) (by omega) hposw) ⟨h1, h2, h3⟩
-          · have h1 := (insAt_lt_iff_ne hposw hl_p hj (by omega) (by omega)).mp hlj
-            have h2 := (insAt_lt_iff_ne hposw hj hi (by omega) (by omega)).mp hji
-            have h3 := (insAt_lt_iff_ne hposw hi hk (by omega) (by omega)).mp hik
-            exact h3241 _ _ _ _ (unliftIdx_strictMono hij hi hj) (unliftIdx_strictMono hjk hj hk)
-              (unliftIdx_strictMono hkl hk hl_p)
-              (unliftIdx_lt hl_p (by omega) hposw) ⟨h1, h2, h3⟩
+            have h1 := (zz01 hposw (by omega) hj (by omega) (by omega)).mp hlt1
+            have h2 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
+            have h3 := (zz01 hposw hi hk (by omega) (by omega)).mp hik
+            exact h3241 _ _ _ _ (zz00 hij hi hj) (zz00 hjk hj hk)
+              (zz00 (by omega : k < lp + 1) hk (by omega))
+              (zz07 (by omega) (by omega) hposw) ⟨h1, h2, h3⟩
+          · have h1 := (zz01 hposw hl_p hj (by omega) (by omega)).mp hlj
+            have h2 := (zz01 hposw hj hi (by omega) (by omega)).mp hji
+            have h3 := (zz01 hposw hi hk (by omega) (by omega)).mp hik
+            exact h3241 _ _ _ _ (zz00 hij hi hj) (zz00 hjk hj hk)
+              (zz00 hkl hk hl_p)
+              (zz07 hl_p (by omega) hposw) ⟨h1, h2, h3⟩
   have huI : IsSumIndec (insAt w v lp) := insAt_isSumIndec hwP hI hv0 hvn (by omega)
   have hu_mem : insAt w v lp ∈ setAi (n + 1) := mem_setAi.mpr ⟨huP, hu3241, hu4321, huI⟩
   -- Witness IsMid (insAt w v lp) lp!
   obtain ⟨_, ⟨a0, ha0_lt, ha0_gt⟩, _⟩ := hmm_mid
   have hua0 : (insAt w v lp)[a0]'(by omega) = w[a0]'(by omega) + 1 := by
-    rw [getElem_insAt_lt (by omega) hposw, if_pos (by omega)]
+    rw [zz09 (by omega) hposw, if_pos (by omega)]
   have hmid_lp : IsMid (insAt w v lp) lp :=
     ⟨by omega, ⟨a0, by omega, by omega⟩, ⟨lp + 1, by omega, by omega, by omega⟩⟩
   have hlp_blue : lp ∈ blueSet (insAt w v lp) := mem_blueSet.mpr ⟨by omega, Or.inl hmid_lp⟩
@@ -4945,13 +4855,13 @@ lemma insAt_mm1_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blue
       have ha_ne : a ≠ lp := by intro heq; subst a; omega
       have hc_ne : c ≠ lp := by omega
       have hj_ne : j ≠ lp := by omega
-      have h1 := (insAt_lt_iff_ne hposw hj_ne ha_ne (by omega) (by omega)).mp hja
-      have h2 := (insAt_lt_iff_ne hposw hc_ne hj_ne (by omega) (by omega)).mp hcj
+      have h1 := (zz01 hposw hj_ne ha_ne (by omega) (by omega)).mp hja
+      have h2 := (zz01 hposw hc_ne hj_ne (by omega) (by omega)).mp hcj
       have hwm : unliftIdx lp j ∈ blueSet w := mem_blueSet.mpr
-        ⟨unliftIdx_lt hj_ne (by omega) hposw,
-         Or.inl ⟨unliftIdx_lt hj_ne (by omega) hposw,
-          ⟨unliftIdx lp a, unliftIdx_strictMono haj ha_ne hj_ne, h1⟩,
-          ⟨unliftIdx lp c, unliftIdx_lt hc_ne (by omega) hposw, unliftIdx_strictMono hjc hj_ne hc_ne, h2⟩⟩⟩
+        ⟨zz07 hj_ne (by omega) hposw,
+         Or.inl ⟨zz07 hj_ne (by omega) hposw,
+          ⟨unliftIdx lp a, zz00 haj ha_ne hj_ne, h1⟩,
+          ⟨unliftIdx lp c, zz07 hc_ne (by omega) hposw, zz00 hjc hj_ne hc_ne, h2⟩⟩⟩
       have := le_maxBlue hwm
       simp only [unliftIdx, if_neg (show ¬(j < lp) by omega)] at this
       omega
@@ -4962,26 +4872,26 @@ lemma insAt_mm1_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blue
       by_cases hc_p : c = lp
       · subst c
         have hlp1_lt_j : (insAt w v lp)[lp + 1]'(by omega) < (insAt w v lp)[j]'hju := by omega
-        have h1 := (insAt_lt_iff_ne hposw (by omega : lp + 1 ≠ lp) hj_ne (by omega) (by omega)).mp hlp1_lt_j
-        have h2 := (insAt_lt_iff_ne hposw hj_ne hb_ne (by omega) (by omega)).mp hjb
-        have h3 := (insAt_lt_iff_ne hposw hb_ne ha_ne (by omega) (by omega)).mp hba
+        have h1 := (zz01 hposw (by omega : lp + 1 ≠ lp) hj_ne (by omega) (by omega)).mp hlp1_lt_j
+        have h2 := (zz01 hposw hj_ne hb_ne (by omega) (by omega)).mp hjb
+        have h3 := (zz01 hposw hb_ne ha_ne (by omega) (by omega)).mp hba
         have hw4 : unliftIdx lp j ∈ blueSet w := mem_blueSet.mpr
-          ⟨unliftIdx_lt hj_ne (by omega) hposw,
-           Or.inr ⟨unliftIdx_lt hj_ne (by omega) hposw, unliftIdx lp a, unliftIdx lp b,
-            unliftIdx lp (lp + 1), unliftIdx_strictMono hab ha_ne hb_ne,
-            unliftIdx_strictMono (by omega : b < lp + 1) hb_ne (by omega),
-            unliftIdx_strictMono (by omega : lp + 1 < j) (by omega) hj_ne, h1, h2, h3⟩⟩
+          ⟨zz07 hj_ne (by omega) hposw,
+           Or.inr ⟨zz07 hj_ne (by omega) hposw, unliftIdx lp a, unliftIdx lp b,
+            unliftIdx lp (lp + 1), zz00 hab ha_ne hb_ne,
+            zz00 (by omega : b < lp + 1) hb_ne (by omega),
+            zz00 (by omega : lp + 1 < j) (by omega) hj_ne, h1, h2, h3⟩⟩
         have := le_maxBlue hw4
         simp only [unliftIdx, if_neg (show ¬(j < lp) by omega)] at this
         omega
-      · have h1 := (insAt_lt_iff_ne hposw hc_p hj_ne (by omega) (by omega)).mp hcv
-        have h2 := (insAt_lt_iff_ne hposw hj_ne hb_ne (by omega) (by omega)).mp hjb
-        have h3 := (insAt_lt_iff_ne hposw hb_ne ha_ne (by omega) (by omega)).mp hba
+      · have h1 := (zz01 hposw hc_p hj_ne (by omega) (by omega)).mp hcv
+        have h2 := (zz01 hposw hj_ne hb_ne (by omega) (by omega)).mp hjb
+        have h3 := (zz01 hposw hb_ne ha_ne (by omega) (by omega)).mp hba
         have hw4 : unliftIdx lp j ∈ blueSet w := mem_blueSet.mpr
-          ⟨unliftIdx_lt hj_ne (by omega) hposw,
-           Or.inr ⟨unliftIdx_lt hj_ne (by omega) hposw, unliftIdx lp a, unliftIdx lp b,
-            unliftIdx lp c, unliftIdx_strictMono hab ha_ne hb_ne,
-            unliftIdx_strictMono hbc hb_ne hc_p, unliftIdx_strictMono hcj hc_p hj_ne, h1, h2, h3⟩⟩
+          ⟨zz07 hj_ne (by omega) hposw,
+           Or.inr ⟨zz07 hj_ne (by omega) hposw, unliftIdx lp a, unliftIdx lp b,
+            unliftIdx lp c, zz00 hab ha_ne hb_ne,
+            zz00 hbc hb_ne hc_p, zz00 hcj hc_p hj_ne, h1, h2, h3⟩⟩
         have := le_maxBlue hw4
         simp only [unliftIdx, if_neg (show ¬(j < lp) by omega)] at this
         omega
@@ -4993,10 +4903,10 @@ lemma insAt_mm1_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blue
   have hpeak_u : peakIdx (insAt w v lp) = lp := by
     by_cases hmax_eq : maxBlue (insAt w v lp) = lp + 1
     · have hle_p := peakIdx_le_maxBlue (w := insAt w v lp)
-      have hge_p := maxBlue_le_peakIdx_add_one (w := insAt w v lp)
+      have hge_p := zz0h (w := insAt w v lp)
       by_contra hne_p
       have hpeq : peakIdx (insAt w v lp) = maxBlue (insAt w v lp) := by omega
-      have hle := peakIdx_eq_maxBlue_spec hpeq (by omega)
+      have hle := zz0m hpeq (by omega)
         (show IsBlue (insAt w v lp) (maxBlue (insAt w v lp) - 1) by
           rw [hmax_eq]; exact Or.inl hmid_lp) (by omega)
       have h1 : (insAt w v lp)[maxBlue (insAt w v lp) - 1]'(by omega) = (insAt w v lp)[lp]'(by omega) := by
@@ -5007,7 +4917,7 @@ lemma insAt_mm1_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blue
     · have hmax_lp : maxBlue (insAt w v lp) = lp := by omega
       by_contra hne_p
       have hle_p := peakIdx_le_maxBlue (w := insAt w v lp)
-      obtain ⟨hmeq, hb_p, hr, hltv⟩ := peakIdx_lt_maxBlue_spec (w := insAt w v lp) (by omega)
+      obtain ⟨hmeq, hb_p, hr, hltv⟩ := zz0d (w := insAt w v lp) (by omega)
       have hp_eq : peakIdx (insAt w v lp) = lp - 1 := by omega
       have hup_gt : v < (insAt w v lp)[lp - 1]'(by omega) := by
         have h1 : (insAt w v lp)[peakIdx (insAt w v lp) + 1]'hr = (insAt w v lp)[lp]'(by omega) := by
@@ -5016,19 +4926,19 @@ lemma insAt_mm1_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blue
           congr 1
         omega
       have hwp1_ge : v ≤ w[lp - 1]'(by omega) := by
-        rw [getElem_insAt_lt (by omega) hposw] at hup_gt
+        rw [zz09 (by omega) hposw] at hup_gt
         split_ifs at hup_gt <;> omega
       rcases hp_eq ▸ hb_p with ⟨_, ⟨a, ha, hlt_a⟩, _⟩ | ⟨_, a, b, c, hab, hbc, hcp1, hcv, hpb, hba⟩
       · have hwa_gt : w[lp - 1]'(by omega) < w[a]'(by omega) := by
-          have h1 := (insAt_lt_iff_ne hposw (by omega : lp - 1 ≠ lp) (by omega : a ≠ lp) (by omega) (by omega)).mp hlt_a
+          have h1 := (zz01 hposw (by omega : lp - 1 ≠ lp) (by omega : a ≠ lp) (by omega) (by omega)).mp hlt_a
           simpa [unliftIdx, show lp - 1 < lp by omega, show a < lp by omega] using h1
         have hwm : IsMid w (lp - 1) :=
           ⟨by omega, ⟨a, ha, hwa_gt⟩, ⟨lp, hlp, by omega, by omega⟩⟩
         have := hmid_le_mm (lp - 1) hwm (by omega)
         omega
-      · have h1 := (insAt_lt_iff_ne hposw (by omega : c ≠ lp) (by omega : lp - 1 ≠ lp) (by omega) (by omega)).mp hcv
-        have h2 := (insAt_lt_iff_ne hposw (by omega : lp - 1 ≠ lp) (by omega : b ≠ lp) (by omega) (by omega)).mp hpb
-        have h3 := (insAt_lt_iff_ne hposw (by omega : b ≠ lp) (by omega : a ≠ lp) (by omega) (by omega)).mp hba
+      · have h1 := (zz01 hposw (by omega : c ≠ lp) (by omega : lp - 1 ≠ lp) (by omega) (by omega)).mp hcv
+        have h2 := (zz01 hposw (by omega : lp - 1 ≠ lp) (by omega : b ≠ lp) (by omega) (by omega)).mp hpb
+        have h3 := (zz01 hposw (by omega : b ≠ lp) (by omega : a ≠ lp) (by omega) (by omega)).mp hba
         have hw4 : Is4312 w (lp - 1) := by
           refine ⟨by omega, a, b, c, hab, hbc, hcp1, ?_, ?_, ?_⟩
           · simpa [unliftIdx, show c < lp by omega, show lp - 1 < lp by omega] using h1
@@ -5046,7 +4956,7 @@ lemma insAt_mm1_valid {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hne : (blue
     unfold parA
     rw [hpeak_u, delAt_insAt hposw]
   have hcard_u : (blueSet (insAt w v lp)).card = (blueSet w).card + 1 := by
-    have := (parA_mem_setAi_and_blue hu_mem hne_u).2.2
+    have := (zz0p hu_mem hne_u).2.2
     rw [hpar_u] at this; omega
   have hlbl_u : lblA (insAt w v lp) = lblA w + 1 := by
     have hshift := minAfterIdx_insAt_shift (w := w) (v := v) (ins_p := lp) (q := lp)
@@ -5073,7 +4983,7 @@ lemma mkChild_spec_and_inj {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hn2 : 
       2 ≤ lblA (mkChild w v) ∧ lblA (mkChild w v) < lblA w + 2) ∧
     Set.InjOn (fun v => lblA (mkChild w v)) (Act w) := by
   have hwP : w ∈ PermL n := (mem_setAi.mp hw).1
-  have hwlen : w.length = n := PermL_length hwP
+  have hwlen : w.length = n := zz04 hwP
   have hnd : w.Nodup := PermL_nodup hwP
   have h4321 : Avoids4321 w := (mem_setAi.mp hw).2.2.1
   by_cases hne : (blueSet w).Nonempty
@@ -5129,8 +5039,8 @@ lemma mkChild_spec_and_inj {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hn2 : 
         omega
       have hmid_lt : ∀ j, j < insPos w v → IsMid w j → ∀ hj : j < w.length, w[j]'hj < w[insPos w v]'hpos := by
         intro j _ hjm hj
-        have hle := le_maxMidIdx (mem_midSet.mpr ⟨hj, hjm⟩)
-        have hmm_mid := (mem_midSet.mp (maxMidIdx_mem (midSet_nonempty_of_blueSet_nonempty hne))).2
+        have hle := zz0t (mem_midSet.mpr ⟨hj, hjm⟩)
+        have hmm_mid := (mem_midSet.mp (maxMidIdx_mem (zz06 hne))).2
         have hwj_le : w[j]'hj ≤ w[maxMidIdx w]'hm := by
           by_cases heq : j = maxMidIdx w
           · subst j; exact le_refl _
@@ -5254,7 +5164,7 @@ lemma mkChild_spec_and_inj {n : ℕ} {w : List ℕ} (hw : w ∈ setAi n) (hn2 : 
       intro v hv0 hvn
       let S := (range w.length).filter (fun i => w.getD i 0 < v)
       have hS_ne : S.Nonempty := by
-        have hmem0 : 0 ∈ w := (PermL_mem_iff hwP).mpr (by omega)
+        have hmem0 : 0 ∈ w := (zz02 hwP).mpr (by omega)
         obtain ⟨i0, hi0, h0eq⟩ := List.getElem_of_mem hmem0
         refine ⟨i0, mem_filter.mpr ⟨mem_range.mpr hi0, ?_⟩⟩
         simp only [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi0, Option.getD_some, h0eq]
@@ -5326,16 +5236,16 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
   have hu' := hu
   rw [mem_setAi] at hu
   obtain ⟨huP, hu3241, hu4321, _⟩ := hu
-  have hulen : u.length = n + 1 := PermL_length huP
+  have hulen : u.length = n + 1 := zz04 huP
   have hund : u.Nodup := PermL_nodup huP
-  obtain ⟨hw_mem, hblue_iff, hcard_blue⟩ := parA_mem_setAi_and_blue hu' hne
+  obtain ⟨hw_mem, hblue_iff, hcard_blue⟩ := zz0p hu' hne
   have hwP : parA u ∈ PermL n := (mem_setAi.mp hw_mem).1
-  have hwlen : (parA u).length = n := PermL_length hwP
+  have hwlen : (parA u).length = n := zz04 hwP
   have hwnd : (parA u).Nodup := PermL_nodup hwP
   set p := peakIdx u with hp_def
   have hp : p < u.length := peakIdx_lt_length hne
   set y := u[p]'hp with hy_def
-  have hpb : IsBlue u p := (mem_blueSet.mp (peakIdx_mem_blueSet hne)).2
+  have hpb : IsBlue u p := (mem_blueSet.mp (zz0k hne)).2
   have hu_back : insAt (parA u) y p = u := by
     unfold parA
     simpa [← hp_def, hy_def] using insAt_delAt huP (by omega : p < n + 1)
@@ -5343,14 +5253,14 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
   have hmid_lift : ∀ q (hq : q < n), IsMid (parA u) q → IsMid u (liftIdx p q) := by
     intro q hq ⟨hq', ⟨a, haq, hqa⟩, ⟨c, hcw, hqc, hcq⟩⟩
     have hpar_eq : parA u = delAt u p := rfl
-    have hqa' : (delAt u p)[q]'(by rw [length_delAt hp]; omega) <
-        (delAt u p)[a]'(by rw [length_delAt hp]; omega) := hqa
-    have hcq' : (delAt u p)[c]'(by rw [length_delAt hp]; omega) <
-        (delAt u p)[q]'(by rw [length_delAt hp]; omega) := hcq
-    rw [delAt_lt_iff hund hp (by omega) (by omega)] at hqa' hcq'
+    have hqa' : (delAt u p)[q]'(by rw [zz08 hp]; omega) <
+        (delAt u p)[a]'(by rw [zz08 hp]; omega) := hqa
+    have hcq' : (delAt u p)[c]'(by rw [zz08 hp]; omega) <
+        (delAt u p)[q]'(by rw [zz08 hp]; omega) := hcq
+    rw [zz0b hund hp (by omega) (by omega)] at hqa' hcq'
     exact ⟨by simp only [liftIdx]; split_ifs <;> omega,
-      ⟨liftIdx p a, liftIdx_strictMono p haq, hqa'⟩,
-      ⟨liftIdx p c, by simp only [liftIdx]; split_ifs <;> omega, liftIdx_strictMono p hqc, hcq'⟩⟩
+      ⟨liftIdx p a, zz0a p haq, hqa'⟩,
+      ⟨liftIdx p c, by simp only [liftIdx]; split_ifs <;> omega, zz0a p hqc, hcq'⟩⟩
   refine ⟨hp, ?_⟩
   -- Prove y ∈ Act (parA u) ∧ insPos (parA u) y = p!
   suffices hmain : y ∈ Act (parA u) ∧ insPos (parA u) y = p by
@@ -5366,22 +5276,22 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
       simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hm_w]
     rcases hpb with hpm | hp4
     · -- Case 3: p is Mid in u!
-      obtain ⟨hp1, hp1_lt, hrl_p1, hgt_p1⟩ := peak_mid_unique_smaller hu' hne hpm
+      obtain ⟨hp1, hp1_lt, hrl_p1, hgt_p1⟩ := zz0l hu' hne hpm
       simp only [← hp_def] at hp1 hp1_lt hrl_p1 hgt_p1
       -- Translate u[p + 1] < y and ∀ j > p + 1, y < u[j] to w = parA u!
       have hwp_lt_y : (parA u)[p]'(by omega) < y := by
-        have h1 : (parA u)[p]'(by omega) = (delAt u p)[p]'(by rw [length_delAt hp]; omega) := rfl
-        rw [h1, getElem_delAt_ge hp (le_refl p) (by omega), if_neg (by omega)]
+        have h1 : (parA u)[p]'(by omega) = (delAt u p)[p]'(by rw [zz08 hp]; omega) := rfl
+        rw [h1, zz0n hp (le_refl p) (by omega), if_neg (by omega)]
         exact hp1_lt
       have hw_ge_y : ∀ j, p < j → ∀ hj : j < n, y ≤ (parA u)[j]'(by omega) := by
         intro j hjp hj
-        have h1 : (parA u)[j]'(by omega) = (delAt u p)[j]'(by rw [length_delAt hp]; omega) := rfl
-        rw [h1, getElem_delAt_ge hp (by omega) (by omega)]
+        have h1 : (parA u)[j]'(by omega) = (delAt u p)[j]'(by rw [zz08 hp]; omega) := rfl
+        rw [h1, zz0n hp (by omega) (by omega)]
         have hgtj := hgt_p1 (j + 1) (by omega) (by omega)
         rw [if_pos (by omega)]; omega
       have hy_lt_n : y < n := by
         obtain ⟨_, ⟨a, ha, hlt_a⟩, _⟩ := hpm
-        have ha_lt : u[a]'(by omega) < n + 1 := (PermL_mem_iff huP).mp (List.getElem_mem (by omega))
+        have ha_lt : u[a]'(by omega) < n + 1 := (zz02 huP).mp (List.getElem_mem (by omega))
         omega
       -- Show maxBlue (parA u) ≤ p and lowPos (parA u) ≤ p!
       have hmax_w_le : maxBlue (parA u) ≤ p := by
@@ -5390,7 +5300,7 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
         have hlift_b : liftIdx p (maxBlue (parA u)) ∈ blueSet u := mem_blueSet.mpr
           ⟨by simp only [liftIdx]; split_ifs <;> omega, (hblue_iff _ (by omega)).mp hm_b.2⟩
         have hle1 := le_maxBlue hlift_b
-        have hle2 := maxBlue_le_peakIdx_add_one (w := u)
+        have hle2 := zz0h (w := u)
         simp only [liftIdx, ← hp_def] at hle1 hle2
         split_ifs at hle1 <;> omega
       have hlp_w_le : lowPos (parA u) ≤ p := by
@@ -5446,7 +5356,7 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
         have hb_lt_p : b < p := by
           have := maxMidIdx_lt_lowPos hw_mem hnew; omega
         have hbm_w : IsMid (parA u) b :=
-          (mem_midSet.mp (maxMidIdx_mem (midSet_nonempty_of_blueSet_nonempty hnew))).2
+          (mem_midSet.mp (maxMidIdx_mem (zz06 hnew))).2
         have hbm_u : IsMid u b := by
           have := hmid_lift b (by omega) hbm_w
           simpa [liftIdx, hb_lt_p] using this
@@ -5454,12 +5364,12 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
           have := isMid_strictMono hund hu4321 hb_lt_p hbm_u (by simpa [hp_def] using hpm)
           simpa [hy_def] using this
         have hwb_eq : (parA u)[b]'hm_w = u[b]'(by omega) := by
-          have h1 : (parA u)[b]'hm_w = (delAt u p)[b]'(by rw [length_delAt hp]; omega) := rfl
-          rw [h1, getElem_delAt_lt hb_lt_p hp, if_neg (by omega)]
+          have h1 : (parA u)[b]'hm_w = (delAt u p)[b]'(by rw [zz08 hp]; omega) := rfl
+          rw [h1, zz0e hb_lt_p hp, if_neg (by omega)]
         have hy_eq : y = (parA u)[b]'hm_w + 1 := by
           by_contra hne_y
           have hgt_mm1 : (parA u)[b]'hm_w + 1 < y := by omega
-          have hmem_q : (parA u)[b]'hm_w + 1 ∈ parA u := (PermL_mem_iff hwP).mpr (by omega)
+          have hmem_q : (parA u)[b]'hm_w + 1 ∈ parA u := (zz02 hwP).mpr (by omega)
           obtain ⟨q, hq_len, hq_val⟩ := List.getElem_of_mem hmem_q
           have hq_ne_p : q ≠ p := by
             intro heq; subst q
@@ -5474,13 +5384,13 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
           rcases lt_or_gt_of_ne hq_ne_b with hqb | hbq
           · -- q < b < p: (q, b, p, p + 1) is 3241 in u!
             have huq_eq : u[q]'(by omega) = (parA u)[b]'hm_w + 1 := by
-              have h1 : (parA u)[q]'hq_len = (delAt u p)[q]'(by rw [length_delAt hp]; omega) := rfl
-              rw [h1, getElem_delAt_lt hq_lt_p hp] at hq_val
+              have h1 : (parA u)[q]'hq_len = (delAt u p)[q]'(by rw [zz08 hp]; omega) := rfl
+              rw [h1, zz0e hq_lt_p hp] at hq_val
               split_ifs at hq_val <;> omega
             have hup1_lt_ub : u[p + 1]'hp1 < u[b]'(by omega) := by
               have h1 : (parA u)[p]'(by omega) = u[p + 1]'hp1 := by
-                have h2 : (parA u)[p]'(by omega) = (delAt u p)[p]'(by rw [length_delAt hp]; omega) := rfl
-                rw [h2, getElem_delAt_ge hp (le_refl p) (by omega), if_neg (by omega)]
+                have h2 : (parA u)[p]'(by omega) = (delAt u p)[p]'(by rw [zz08 hp]; omega) := rfl
+                rw [h2, zz0n hp (le_refl p) (by omega), if_neg (by omega)]
               have h3 : (parA u)[p]'(by omega) = (parA u)[lowPos (parA u)]'hlp_w := by congr 1; omega
               omega
             exact hu3241 q b p (p + 1) hqb hb_lt_p (by omega) hp1 ⟨by omega, by omega, by omega⟩
@@ -5491,7 +5401,7 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
             have hlp_val : (parA u)[p]'(by omega) = (parA u)[lowPos (parA u)]'hlp_w := by congr 1; omega
             have hqm : q ∈ midSet (parA u) := mem_midSet.mpr
               ⟨hq_len, ⟨hq_len, ⟨a, by omega, by omega⟩, ⟨p, by omega, hq_lt_p, by omega⟩⟩⟩
-            have := le_maxMidIdx hqm
+            have := zz0t hqm
             omega
         have hy_act : y ∈ Act (parA u) := by
           simp only [Act, if_pos hnew, mem_filter, mem_range, hglp_w, hgmm_w, hwlen]
@@ -5502,18 +5412,18 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
         exact ⟨hy_act, hins_eq⟩
     · -- Case 2: p is Blue4312 in u!
       obtain ⟨hp_eq_max, hmm_lt_p, hm_u, hy_lt_mmu, a, c, ha_mm, hmm_c, hc_p, hcu_y, hy_mmu, hmm_a⟩ :=
-        maxMidIdx_spec_of_peak_4312 hu' hne hp4
+        zz0j hu' hne hp4
       simp only [← hp_def] at hp_eq_max hmm_lt_p hc_p hcu_y hy_mmu hy_lt_mmu
       -- Show maxMidIdx (parA u) = maxMidIdx u!
       have hmm_u_mid_w : IsMid (parA u) (maxMidIdx u) := by
-        have h1 : (delAt u p)[c]'(by rw [length_delAt hp]; omega) <
-            (delAt u p)[maxMidIdx u]'(by rw [length_delAt hp]; omega) := by
-          rw [delAt_lt_iff hund hp (by omega) (by omega)]
+        have h1 : (delAt u p)[c]'(by rw [zz08 hp]; omega) <
+            (delAt u p)[maxMidIdx u]'(by rw [zz08 hp]; omega) := by
+          rw [zz0b hund hp (by omega) (by omega)]
           simp only [liftIdx, show c < p by omega, show maxMidIdx u < p by omega, ite_true]
           omega
-        have h2 : (delAt u p)[maxMidIdx u]'(by rw [length_delAt hp]; omega) <
-            (delAt u p)[a]'(by rw [length_delAt hp]; omega) := by
-          rw [delAt_lt_iff hund hp (by omega) (by omega)]
+        have h2 : (delAt u p)[maxMidIdx u]'(by rw [zz08 hp]; omega) <
+            (delAt u p)[a]'(by rw [zz08 hp]; omega) := by
+          rw [zz0b hund hp (by omega) (by omega)]
           simp only [liftIdx, show maxMidIdx u < p by omega, show a < p by omega, ite_true]
           exact hmm_a
         exact ⟨by omega, ⟨a, ha_mm, h2⟩, ⟨c, by omega, hmm_c, h1⟩⟩
@@ -5528,20 +5438,20 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
         split_ifs at hle hne_p <;> omega
       have hmm_w_eq : maxMidIdx (parA u) = maxMidIdx u := by
         apply le_antisymm
-        · have hm_mem := maxMidIdx_mem (midSet_nonempty_of_blueSet_nonempty hnew)
+        · have hm_mem := maxMidIdx_mem (zz06 hnew)
           rw [mem_midSet] at hm_mem
           have hlt_p : maxMidIdx (parA u) < p := by
             have := le_maxBlue (mem_blueSet.mpr ⟨hm_mem.1, Or.inl hm_mem.2⟩); omega
           have hmu := hmid_lift (maxMidIdx (parA u)) (by omega) hm_mem.2
           simp only [liftIdx, if_pos hlt_p] at hmu
-          exact le_maxMidIdx (mem_midSet.mpr ⟨by omega, hmu⟩)
-        · exact le_maxMidIdx (mem_midSet.mpr ⟨by omega, hmm_u_mid_w⟩)
+          exact zz0t (mem_midSet.mpr ⟨by omega, hmu⟩)
+        · exact zz0t (mem_midSet.mpr ⟨by omega, hmm_u_mid_w⟩)
       -- Show maxMidIdx u + 1 < p!
       have hmm_lt_pred : maxMidIdx u + 1 < p := by
         by_contra hge
         have heq : maxMidIdx u = p - 1 := by omega
-        have hmb_mid := (mem_midSet.mp (maxMidIdx_mem (midSet_nonempty_of_blueSet_nonempty hne))).2
-        have hle := peakIdx_eq_maxBlue_spec (hp_def.symm.trans hp_eq_max) (by omega)
+        have hmb_mid := (mem_midSet.mp (maxMidIdx_mem (zz06 hne))).2
+        have hle := zz0m (hp_def.symm.trans hp_eq_max) (by omega)
           (show IsBlue u (maxBlue u - 1) by rw [← hp_eq_max, ← heq]; exact Or.inl hmb_mid) (by omega)
         have h1 : u[maxBlue u - 1]'(by omega) = u[maxMidIdx u]'hm_u := by congr 1; omega
         have h2 : u[maxBlue u]'(by omega) = u[p]'hp := by congr 1; omega
@@ -5551,7 +5461,7 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
         by_cases hmeq : maxBlue (parA u) = p - 1
         · have hnm : ¬ IsMid (parA u) (p - 1) := by
             intro hm1
-            have := le_maxMidIdx (mem_midSet.mpr ⟨by omega, hm1⟩)
+            have := zz0t (mem_midSet.mpr ⟨by omega, hm1⟩)
             omega
           unfold lowPos
           rw [hmeq, if_neg hnm]
@@ -5561,19 +5471,19 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
         by_contra hne_lp
         have hgt_w := hgt_lp_w (p - 1) (by omega) (by omega)
         have hgt_u : u[maxMidIdx u]'hm_u < u[p - 1]'(by omega) := by
-          have h1 : (delAt u p)[maxMidIdx u]'(by rw [length_delAt hp]; omega) <
-              (delAt u p)[p - 1]'(by rw [length_delAt hp]; omega) := by
+          have h1 : (delAt u p)[maxMidIdx u]'(by rw [zz08 hp]; omega) <
+              (delAt u p)[p - 1]'(by rw [zz08 hp]; omega) := by
             change (parA u)[maxMidIdx u]'(by omega) < (parA u)[p - 1]'(by omega)
             have h2 : (parA u)[maxMidIdx (parA u)]'hm_w = (parA u)[maxMidIdx u]'(by omega) := by congr 1
             simpa [h2] using hgt_w
-          rw [delAt_lt_iff hund hp (by omega) (by omega)] at h1
+          rw [zz0b hund hp (by omega) (by omega)] at h1
           simpa [liftIdx, show maxMidIdx u < p by omega, show p - 1 < p by omega] using h1
         have hne_a : u[p - 1]'(by omega) ≠ u[a]'(by omega) := fun h => by
           have := (List.Nodup.getElem_inj_iff hund).mp h; omega
         rcases lt_or_gt_of_ne hne_a with hlt_a | hgt_a
         · have hmid_p1 : IsMid u (p - 1) :=
             ⟨by omega, ⟨a, by omega, hlt_a⟩, ⟨p, hp, by omega, by omega⟩⟩
-          have hle := peakIdx_eq_maxBlue_spec (hp_def.symm.trans hp_eq_max) (by omega)
+          have hle := zz0m (hp_def.symm.trans hp_eq_max) (by omega)
             (show IsBlue u (maxBlue u - 1) by rw [← hp_eq_max]; exact Or.inl hmid_p1) (by omega)
           have h1 : u[maxBlue u - 1]'(by omega) = u[p - 1]'(by omega) := by congr 1; omega
           have h2 : u[maxBlue u]'(by omega) = u[p]'hp := by congr 1; omega
@@ -5582,13 +5492,13 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
             ⟨hy_mmu, hmm_a, hgt_a⟩
       -- Show w[lowPos w] < y ≤ w[maxMidIdx w]!
       have hup1_lt_mm : u[p - 1]'(by omega) < u[maxMidIdx u]'hm_u := by
-        have h1 : (delAt u p)[p - 1]'(by rw [length_delAt hp]; omega) <
-            (delAt u p)[maxMidIdx u]'(by rw [length_delAt hp]; omega) := by
+        have h1 : (delAt u p)[p - 1]'(by rw [zz08 hp]; omega) <
+            (delAt u p)[maxMidIdx u]'(by rw [zz08 hp]; omega) := by
           change (parA u)[p - 1]'(by omega) < (parA u)[maxMidIdx u]'(by omega)
           have h2 : (parA u)[lowPos (parA u)]'hlp_w = (parA u)[p - 1]'(by omega) := by congr 1
           have h3 : (parA u)[maxMidIdx (parA u)]'hm_w = (parA u)[maxMidIdx u]'(by omega) := by congr 1
           simpa [h2, h3] using hlv_mm_w
-        rw [delAt_lt_iff hund hp (by omega) (by omega)] at h1
+        rw [zz0b hund hp (by omega) (by omega)] at h1
         simpa [liftIdx, show p - 1 < p by omega, show maxMidIdx u < p by omega] using h1
       have hup1_lt_y : u[p - 1]'(by omega) < y := by
         by_contra hge
@@ -5597,18 +5507,18 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
         exact hu4321 a (maxMidIdx u) (p - 1) p ha_mm (by omega) (by omega) hp
           ⟨by omega, hup1_lt_mm, hmm_a⟩
       have hlv_lt_y : (parA u)[lowPos (parA u)]'hlp_w < y := by
-        have h1 : (parA u)[lowPos (parA u)]'hlp_w = (delAt u p)[p - 1]'(by rw [length_delAt hp]; omega) := by
+        have h1 : (parA u)[lowPos (parA u)]'hlp_w = (delAt u p)[p - 1]'(by rw [zz08 hp]; omega) := by
           change (delAt u p)[lowPos (parA u)]'_ = _; congr 1
-        rw [h1, getElem_delAt_lt (by omega) hp, if_neg (by omega)]
+        rw [h1, zz0e (by omega) hp, if_neg (by omega)]
         exact hup1_lt_y
       have hy_le_mm : y ≤ (parA u)[maxMidIdx (parA u)]'hm_w := by
-        have h1 : (parA u)[maxMidIdx (parA u)]'hm_w = (delAt u p)[maxMidIdx u]'(by rw [length_delAt hp]; omega) := by
+        have h1 : (parA u)[maxMidIdx (parA u)]'hm_w = (delAt u p)[maxMidIdx u]'(by rw [zz08 hp]; omega) := by
           change (delAt u p)[maxMidIdx (parA u)]'_ = _; congr 1
-        rw [h1, getElem_delAt_lt hmm_lt_p hp, if_pos (by omega)]
+        rw [h1, zz0e hmm_lt_p hp, if_pos (by omega)]
         omega
       have hy_lt_n : y < n := by
         have hm_lt : (parA u)[maxMidIdx (parA u)]'hm_w < n :=
-          (PermL_mem_iff hwP).mp (List.getElem_mem hm_w)
+          (zz02 hwP).mp (List.getElem_mem hm_w)
         omega
       have hy_act : y ∈ Act (parA u) := by
         simp only [Act, if_pos hnew, mem_filter, mem_range, hglp_w, hgmm_w, hwlen]
@@ -5622,18 +5532,18 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
     have hempty : blueSet (parA u) = ∅ := Finset.not_nonempty_iff_eq_empty.mp hnew
     have hcard_u : (blueSet u).card = 1 := by rw [← hcard_blue, hempty, Finset.card_empty]
     have hpm : IsMid u p := by
-      obtain ⟨m, hm⟩ := midSet_nonempty_of_blueSet_nonempty hne
+      obtain ⟨m, hm⟩ := zz06 hne
       rw [mem_midSet] at hm
       have hm_b : m ∈ blueSet u := mem_blueSet.mpr ⟨hm.1, Or.inl hm.2⟩
       have hsing : blueSet u = {p} := by
         apply Finset.eq_singleton_iff_unique_mem.mpr
-        refine ⟨peakIdx_mem_blueSet hne, fun x hx => ?_⟩
+        refine ⟨zz0k hne, fun x hx => ?_⟩
         by_contra hne_x
         have hcard2 : 2 ≤ (blueSet u).card := by
           have hsub : ({p, x} : Finset ℕ) ⊆ blueSet u := by
             intro z hz; simp only [Finset.mem_insert, Finset.mem_singleton] at hz
             rcases hz with rfl | rfl
-            · exact peakIdx_mem_blueSet hne
+            · exact zz0k hne
             · exact hx
           have hle := Finset.card_le_card hsub
           rw [Finset.card_pair (Ne.symm hne_x)] at hle
@@ -5641,22 +5551,22 @@ lemma eq_mkChild_of_parA {n : ℕ} {u : List ℕ} (hu : u ∈ setAi (n + 1))
         omega
       rw [hsing, Finset.mem_singleton] at hm_b
       exact hm_b ▸ hm.2
-    obtain ⟨hp1, hp1_lt, _, hgt_p1⟩ := peak_mid_unique_smaller hu' hne hpm
+    obtain ⟨hp1, hp1_lt, _, hgt_p1⟩ := zz0l hu' hne hpm
     simp only [← hp_def] at hp1 hp1_lt hgt_p1
     have hwp_lt_y : (parA u)[p]'(by omega) < y := by
-      have h1 : (parA u)[p]'(by omega) = (delAt u p)[p]'(by rw [length_delAt hp]; omega) := rfl
-      rw [h1, getElem_delAt_ge hp (le_refl p) (by omega), if_neg (by omega)]
+      have h1 : (parA u)[p]'(by omega) = (delAt u p)[p]'(by rw [zz08 hp]; omega) := rfl
+      rw [h1, zz0n hp (le_refl p) (by omega), if_neg (by omega)]
       exact hp1_lt
     have hw_ge_y : ∀ j, p < j → ∀ hj : j < n, y ≤ (parA u)[j]'(by omega) := by
       intro j hjp hj
-      have h1 : (parA u)[j]'(by omega) = (delAt u p)[j]'(by rw [length_delAt hp]; omega) := rfl
-      rw [h1, getElem_delAt_ge hp (by omega) (by omega)]
+      have h1 : (parA u)[j]'(by omega) = (delAt u p)[j]'(by rw [zz08 hp]; omega) := rfl
+      rw [h1, zz0n hp (by omega) (by omega)]
       have hgtj := hgt_p1 (j + 1) (by omega) (by omega)
       rw [if_pos (by omega)]; omega
     have hy0 : 0 < y := by omega
     have hy_lt_n : y < n := by
       obtain ⟨_, ⟨a, ha, hlt_a⟩, _⟩ := hpm
-      have ha_lt : u[a]'(by omega) < n + 1 := (PermL_mem_iff huP).mp (List.getElem_mem (by omega))
+      have ha_lt : u[a]'(by omega) < n + 1 := (zz02 huP).mp (List.getElem_mem (by omega))
       omega
     have hy_act : y ∈ Act (parA u) := by
       simp only [Act, if_neg hnew, mem_filter, mem_range, hwlen]
@@ -5705,7 +5615,7 @@ lemma card_setAi_blue_eq (m : ℕ) (hm2 : 2 ≤ m) (k : ℕ) :
     simp only [Level, mem_filter] at hu ⊢
     have hne : (blueSet u).Nonempty := Finset.card_pos.mp (by omega)
     have hu' : u ∈ setAi ((m + d) + 1) := by simpa [Nat.add_assoc] using hu.1
-    obtain ⟨hw_m, _, hcard⟩ := parA_mem_setAi_and_blue hu' hne
+    obtain ⟨hw_m, _, hcard⟩ := zz0p hu' hne
     exact ⟨hw_m, by omega⟩
   have hfib : ∀ d, ∀ w ∈ Level d,
       (∀ u ∈ Level (d + 1), parA u = w → 2 ≤ lblA u ∧ lblA u < lblA w + 2) ∧
@@ -5764,7 +5674,7 @@ lemma card_setAi_blue_eq (m : ℕ) (hm2 : 2 ≤ m) (k : ℕ) :
   have hlbl0 : ∀ w ∈ Level 0, lblA w = m - 1 := by
     intro w hw
     simp only [Level, Nat.add_zero, mem_filter, Finset.card_eq_zero] at hw
-    have hwlen : w.length = m := PermL_length (mem_setAi.mp hw.1).1
+    have hwlen : w.length = m := zz04 (mem_setAi.mp hw.1).1
     have hne : ¬ (blueSet w).Nonempty := by rw [hw.2]; simp
     simp only [lblA, if_neg hne, hwlen]
   change (Level k).card = cat (m - 1) * balT k (m - 1)
@@ -5799,9 +5709,9 @@ lemma card_setAi_eq_gSeq (n : ℕ) : (setAi (n + 1)).card = gSeq (n + 1) := by
     have hblue_lt : ∀ w ∈ setAi (m + 2), (blueSet w).card < m + 1 := by
       intro w hw
       have hwP : w ∈ PermL (m + 2) := (mem_setAi.mp hw).1
-      have hwlen : w.length = m + 2 := PermL_length hwP
-      obtain ⟨i0, hi0, hval0⟩ := List.getElem_of_mem ((PermL_mem_iff hwP).mpr (by omega : 0 < m + 2))
-      obtain ⟨im, him, hvalm⟩ := List.getElem_of_mem ((PermL_mem_iff hwP).mpr (by omega : m + 1 < m + 2))
+      have hwlen : w.length = m + 2 := zz04 hwP
+      obtain ⟨i0, hi0, hval0⟩ := List.getElem_of_mem ((zz02 hwP).mpr (by omega : 0 < m + 2))
+      obtain ⟨im, him, hvalm⟩ := List.getElem_of_mem ((zz02 hwP).mpr (by omega : m + 1 < m + 2))
       have hne_i : i0 ≠ im := by intro heq; subst heq; omega
       have hnb0 : i0 ∉ blueSet w := by
         rw [mem_blueSet]
@@ -5810,7 +5720,7 @@ lemma card_setAi_eq_gSeq (n : ℕ) : (setAi (n + 1)).card = gSeq (n + 1) := by
         rw [mem_blueSet]
         rintro ⟨_, hbm⟩
         refine isLRMax_not_isBlue (w := w) (i := im) ⟨him, fun a ha => ?_⟩ hbm
-        have hlt := (PermL_mem_iff hwP).mp (List.getElem_mem (by omega : a < w.length))
+        have hlt := (zz02 hwP).mp (List.getElem_mem (by omega : a < w.length))
         have hne_a : w[a]'(by omega) ≠ w[im]'him := fun h => by
           have := (List.Nodup.getElem_inj_iff (PermL_nodup hwP)).mp h; omega
         omega

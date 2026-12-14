@@ -1,127 +1,104 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R6_H3_R3_H2_R3
 
-/-! Proof of Erdos1052.erdos_1052.R6.H3.R3.H2.R3.H1. -/
+-- The order calculation adapts the argument of @joshuadc11 and @cole-dexter.
+private lemma prime_pow_add_one_dvd_pow2 {a q : ℕ} (ha : 0 < a) (h4 : 4 ∣ a)
+    (hq : q.Prime) (hdvd : q ∣ 2 ^ a + 1) : 8 ∣ q - 1 := by
+  have hq2 : q ≠ 2 := by
+    rintro rfl
+    have hmod : (2 ^ a + 1) % 2 = 1 := by
+      have : 2 ^ a % 2 = 0 := Nat.dvd_iff_mod_eq_zero.mp (dvd_pow_self 2 ha.ne')
+      omega
+    omega
+  obtain ⟨u,hu⟩ := h4
+  let s : ℕ := 2
+  have hu' : a = 2 ^ s * u := by simpa [s] using hu
+  have : Fact q.Prime := ⟨hq⟩
+  have h2q : (2 : ZMod q) ≠ 0 := by
+    intro h0
+    have hd : q ∣ 2 := (ZMod.natCast_eq_zero_iff 2 q).mp h0
+    have := (Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp hd
+    exact hq2 this
+  let x : (ZMod q)ˣ := Units.mk0 ((2 : ZMod q) ^ u) (pow_ne_zero u h2q)
+  have hpow_neg1 : x ^ (2 ^ s) = -1 := by
+    ext
+    simp only [x, Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_neg, Units.val_one]
+    rw [← pow_mul, mul_comm u (2 ^ s), ← hu']
+    have hcast : ((2 ^ a + 1 : ℕ) : ZMod q) = 0 := (ZMod.natCast_eq_zero_iff _ q).mpr hdvd
+    push_cast at hcast
+    exact eq_neg_of_add_eq_zero_left hcast
+  have hq3 : 3 ≤ q := by have := hq.two_le; omega
+  have hneg1 : (-1 : (ZMod q)ˣ) ≠ 1 := by
+    intro h
+    have hval : (-1 : ZMod q) = 1 := congrArg Units.val h
+    have h2z : ((2 : ℕ) : ZMod q) = 0 := by
+      have : (1 : ZMod q) + 1 = 0 := by linear_combination -hval
+      simpa [one_add_one_eq_two] using this
+    exact h2q h2z
+  have hpow_ne1 : x ^ (2 ^ s) ≠ 1 := by rw [hpow_neg1]; exact hneg1
+  have hpow_eq1 : x ^ (2 ^ (s + 1)) = 1 := by
+    rw [pow_succ, pow_mul, hpow_neg1]
+    norm_num
+  have hord : orderOf x = 2 ^ (s + 1) := orderOf_eq_prime_pow hpow_ne1 hpow_eq1
+  have hdvd_card : orderOf x ∣ Fintype.card (ZMod q)ˣ := orderOf_dvd_card
+  rw [hord, ZMod.card_units_eq_totient, Nat.totient_prime hq] at hdvd_card
+  exact hdvd_card
 
-namespace OMA.P_Erdos1052_erdos_1052_R6_H3_R3_H2_R3_H1
+private lemma pow_mod3_of_mod3_eq1 {p k : ℕ} (hp : p % 3 = 1) : p ^ k % 3 = 1 := by
+  induction k with
+  | zero => norm_num
+  | succ j ih => rw [pow_succ, Nat.mul_mod, ih, hp]
 
-open Finset
-open scoped BigOperators
+private lemma pow_mod3_of_mod3_eq2_even {p k : ℕ} (hp : p % 3 = 2) (hk : Even k) : p ^ k % 3 = 1 := by
+  obtain ⟨m, rfl⟩ := hk
+  induction m with
+  | zero => norm_num
+  | succ j ih =>
+    have hexp : j + 1 + (j + 1) = (j + j) + 2 := by omega
+    have hsq : p ^ 2 % 3 = 1 := by rw [pow_two, Nat.mul_mod, hp]
+    rw [hexp, pow_add, Nat.mul_mod, ih, hsq]
 
-private lemma prod_mod_const (s : Finset ℕ) (f : ℕ → ℕ) (c m : ℕ)
-    (h : ∀ x ∈ s, f x % m = c % m) :
-    (∏ x ∈ s, f x) % m = (c ^ s.card) % m := by
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a t hat ih =>
-    rw [Finset.prod_insert hat, Finset.card_insert_of_notMem hat, pow_succ',
-      Nat.mul_mod, h a (Finset.mem_insert_self a t),
-      ih (fun x hx => h x (Finset.mem_insert_of_mem hx)),
-      Nat.mul_mod c (c ^ t.card) m]
+private lemma prod_mod3_eq1 {T : Finset ℕ} {g : ℕ → ℕ} (hg : ∀ x ∈ T, g x % 3 = 1) :
+    (∏ x ∈ T, g x) % 3 = 1 := by
+  induction T using Finset.induction_on with
+  | empty => norm_num
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Nat.mul_mod, hg a (Finset.mem_insert_self a s),
+      ih (fun x hx => hg x (Finset.mem_insert_of_mem hx))]
 
-theorem h1_93704 :
-    ∀ a : ℕ, 0 < a → 4 ∣ a →
-      ∃ q ∈ (1 + 2 ^ a).primeFactors, q % 24 = 17 ∧
-        Odd ((1 + 2 ^ a).factorization q) := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R6_H3_R3_H2_R3.H1 := by
   intro a ha h4
-  rcases h4 with ⟨k, rfl⟩
-  have hk : 1 ≤ k := by omega
-  set N := 1 + 2 ^ (4 * k)
-  have hN_pos : 0 < N := by positivity
-  have hN_mod3 : N % 3 = 2 := by
-    have hpow : 2 ^ (4 * k) % 3 = 1 := by
-      rw [pow_mul, Nat.pow_mod]
-      norm_num
-    omega
-  have hq_mod8 : ∀ q ∈ N.primeFactors, q % 8 = 1 := by
-    intro q hq
-    have hqp := Nat.prime_of_mem_primeFactors hq
-    have hqN := Nat.dvd_of_mem_primeFactors hq
-    have hN_odd : N % 2 = 1 := by
-      have h2 : 2 ∣ 2 ^ (4 * k) := dvd_pow_self 2 (by omega)
-      rcases h2 with ⟨t, ht⟩
-      omega
-    have hq2 : q ≠ 2 := by
-      rintro rfl
-      rcases hqN with ⟨t, ht⟩
-      omega
-    have : Fact q.Prime := ⟨hqp⟩
-    have hpow4 : ((2 ^ k : ℕ) : ZMod q) ^ 4 = -1 := by
-      have h0 : ((N : ℕ) : ZMod q) = 0 := (ZMod.natCast_eq_zero_iff N q).mpr hqN
-      have hcast : ((N : ℕ) : ZMod q) = 1 + ((2 ^ k : ℕ) : ZMod q) ^ 4 := by
-        dsimp only [N]
-        push_cast
-        rw [← pow_mul, mul_comm k 4]
-      rw [hcast] at h0
-      linear_combination h0
-    have h2k_ne0 : ((2 ^ k : ℕ) : ZMod q) ≠ 0 := by
-      intro h0
-      rw [h0] at hpow4
-      norm_num at hpow4
-    set u : (ZMod q)ˣ := Units.mk0 ((2 ^ k : ℕ) : ZMod q) h2k_ne0
-    have hu8 : u ^ 8 = 1 := by
-      ext
-      change ((2 ^ k : ℕ) : ZMod q) ^ 8 = 1
-      calc ((2 ^ k : ℕ) : ZMod q) ^ 8 = (((2 ^ k : ℕ) : ZMod q) ^ 4) ^ 2 := by ring
-        _ = (-1 : ZMod q) ^ 2 := by rw [hpow4]
-        _ = 1 := by ring
-    have hu4_ne : u ^ 4 ≠ 1 := by
-      intro h1
-      have h1' : ((2 ^ k : ℕ) : ZMod q) ^ 4 = 1 := by
-        have := congrArg Units.val h1; simpa [u] using this
-      have h2z : ((2 : ℕ) : ZMod q) = 0 := by
-        push_cast; linear_combination hpow4 - h1'
-      have h2d : q ∣ 2 := (ZMod.natCast_eq_zero_iff 2 q).mp h2z
-      have := Nat.le_of_dvd (by decide) h2d
-      have := hqp.two_le
-      omega
-    have hord_dvd : orderOf u ∣ 8 := orderOf_dvd_of_pow_eq_one hu8
-    have hord_eq8 : orderOf u = 8 := by
-      have hpos : 0 < orderOf u := orderOf_pos u
-      have hle8 : orderOf u ≤ 8 := Nat.le_of_dvd (by decide) hord_dvd
-      rcases hord_dvd with ⟨d, hd⟩
-      have hd_le : d ≤ 8 := by nlinarith
-      have hnot_dvd4 : ¬ orderOf u ∣ 4 := fun hd4 =>
-        hu4_ne (orderOf_dvd_iff_pow_eq_one.mp hd4)
-      have hne1 : orderOf u ≠ 1 := fun h => hnot_dvd4 (h ▸ one_dvd 4)
-      have hne2 : orderOf u ≠ 2 := fun h => hnot_dvd4 (h ▸ ⟨2, rfl⟩)
-      have hne4 : orderOf u ≠ 4 := fun h => hnot_dvd4 (h ▸ dvd_rfl)
-      interval_cases d <;> omega
-    have h8_dvd : 8 ∣ q - 1 := by
-      rw [← hord_eq8, ← Nat.totient_prime hqp, ← ZMod.card_units_eq_totient q]
-      exact orderOf_dvd_card
-    rcases h8_dvd with ⟨t, ht⟩
-    have := hqp.two_le
-    omega
-  have hex : ∃ q ∈ N.primeFactors, q % 3 = 2 ∧ Odd (N.factorization q) := by
-    by_contra hall
-    push Not at hall
-    have hterm : ∀ q ∈ N.primeFactors, (q ^ N.factorization q) % 3 = 1 := by
-      intro q hq
-      have hqp := Nat.prime_of_mem_primeFactors hq
-      have hq3 : q ≠ 3 := by
-        rintro rfl
-        have h3N := Nat.dvd_of_mem_primeFactors hq
+  have heven : Even a := by
+    obtain ⟨k, hk⟩ := h4
+    exact ⟨2 * k, by omega⟩
+  let M := 2 ^ a + 1
+  have hM_mod3 : M % 3 = 2 := by
+    have h2a : 2 ^ a % 3 = 1 := pow_mod3_of_mod3_eq2_even (by decide) heven
+    dsimp [M]; omega
+  have hM_ne0 : M ≠ 0 := by dsimp [M]; positivity
+  have hex_r : ∃ r ∈ M.primeFactors, r % 3 = 2 ∧ Odd (M.factorization r) := by
+    by_contra! hall
+    have hall1 : ∀ r ∈ M.primeFactors, r ^ M.factorization r % 3 = 1 := by
+      intro r hr
+      have hrP := (Nat.mem_primeFactors.mp hr).1
+      have hrdvd := (Nat.mem_primeFactors.mp hr).2.1
+      have hnot3 : r % 3 ≠ 0 := by
+        intro hr0
+        have h3r : 3 ∣ r := Nat.dvd_of_mod_eq_zero hr0
+        have h3M : 3 ∣ M := h3r.trans hrdvd
         omega
-      have hq_mod : q % 3 = 1 ∨ q % 3 = 2 := by
-        have : q % 3 ≠ 0 := fun h0 => hq3 ((Nat.prime_dvd_prime_iff_eq (by decide : Nat.Prime 3) hqp).mp (Nat.dvd_of_mod_eq_zero h0)).symm
-        omega
-      rcases hq_mod with h1 | h2
-      · rw [Nat.pow_mod, h1, one_pow]; norm_num
-      · have hev : Even (N.factorization q) := Nat.not_odd_iff_even.mp (hall q hq h2)
-        rcases hev with ⟨m, hm⟩
-        rw [hm, ← two_mul, pow_mul, Nat.pow_mod]
-        have hq2 : (q ^ 2) % 3 = 1 := by rw [Nat.pow_mod, h2]
-        rw [hq2, one_pow]; norm_num
-    have hprod_mod : (∏ q ∈ N.primeFactors, q ^ N.factorization q) % 3 = 1 := by
-      have h := prod_mod_const N.primeFactors (fun q => q ^ N.factorization q) 1 3 hterm
-      simpa using h
-    rw [← Nat.prod_primeFactors_pow_factorization hN_pos.ne'] at hprod_mod
+      rcases (show r % 3 = 1 ∨ r % 3 = 2 by omega) with hr1 | hr2
+      · exact pow_mod3_of_mod3_eq1 hr1
+      · have hev : Even (M.factorization r) := Nat.not_odd_iff_even.mp (hall r hr hr2)
+        exact pow_mod3_of_mod3_eq2_even hr2 hev
+    have hprod_eq := (Nat.prod_primeFactors_pow_factorization hM_ne0).symm
+    have hmod1 := prod_mod3_eq1 hall1
+    rw [hprod_eq] at hmod1
     omega
-  obtain ⟨q, hq, hq3, hqodd⟩ := hex
-  have hq8 := hq_mod8 q hq
-  exact ⟨q, hq, by omega, hqodd⟩
-
-end OMA.P_Erdos1052_erdos_1052_R6_H3_R3_H2_R3_H1
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R6_H3_R3_H2_R3.H1 :=
-  OMA.P_Erdos1052_erdos_1052_R6_H3_R3_H2_R3_H1.h1_93704
+  obtain ⟨r, hrM, hr_mod3, hrM_odd⟩ := hex_r
+  have hrP : r.Prime := (Nat.mem_primeFactors.mp hrM).1
+  have hr_dvd_M : r ∣ M := (Nat.mem_primeFactors.mp hrM).2.1
+  have h8 := prime_pow_add_one_dvd_pow2 ha h4 hrP hr_dvd_M
+  have hpos := hrP.pos
+  have h17 : r % 24 = 17 := by omega
+  rw [Nat.add_comm 1]
+  exact ⟨r, hrM, h17, hrM_odd⟩

@@ -1,702 +1,555 @@
 import OMAStatements.S_mo_222334
+/- References:
+H. A. Helfgott, Quotients of an extension of the Higman group, 2015, https://mathoverflow.net/questions/222334
+Graham Higman, A finitely generated infinite simple group, 1951, https://doi.org/10.1112/jlms/s1-26.1.61
+-/
 
-namespace MO222334
+namespace OMA.Higman222334
+
+variable {K : Type*} [Group K]
+
+lemma conj_iter {x y : K} (h : y * x * y⁻¹ = x ^ 2) (n : ℕ) :
+    y ^ n * x * (y ^ n)⁻¹ = x ^ (2 ^ n : ℕ) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    calc
+      y ^ (n + 1) * x * (y ^ (n + 1))⁻¹ =
+          y * (y ^ n * x * (y ^ n)⁻¹) * y⁻¹ := by rw [pow_succ']; group
+      _ = y * x ^ (2 ^ n : ℕ) * y⁻¹ := by rw [ih]
+      _ = (y * x * y⁻¹) ^ (2 ^ n : ℕ) := by
+        simpa only [MulAut.conj_apply] using (map_pow (MulAut.conj y) x (2 ^ n))
+      _ = x ^ (2 ^ (n + 1) : ℕ) := by rw [h, ← pow_mul, pow_succ']
+
+lemma slide {x y : K} (h : y * x * y⁻¹ = x ^ 2) (i j : ℤ) (hj : 0 ≤ j) :
+    y ^ j * x ^ i = x ^ (i * (2 : ℤ) ^ j.toNat) * y ^ j := by
+  apply mul_inv_eq_iff_eq_mul.mp
+  calc
+    y ^ j * x ^ i * (y ^ j)⁻¹ = (y ^ j * x * (y ^ j)⁻¹) ^ i :=
+      by simpa only [MulAut.conj_apply] using (map_zpow (MulAut.conj (y ^ j)) x i)
+    _ = x ^ (i * (2 : ℤ) ^ j.toNat) := by
+      have hj' : y ^ j = y ^ j.toNat := by conv_lhs => rw [← Int.toNat_of_nonneg hj, zpow_natCast]
+      rw [hj', conj_iter h, mul_comm i, zpow_mul]
+      have hh : (2 : ℤ) ^ j.toNat = ((2 ^ j.toNat : ℕ) : ℤ) := by simp
+      rw [hh, zpow_natCast]
+
+lemma pair_shift {x y : K} (h : y * x * y⁻¹ = x ^ 2) (i j k l n : ℤ)
+    (hn : 0 ≤ n) (hnj : 0 ≤ n + j) :
+    y ^ n * ((x ^ i * y ^ j) * (x ^ k * y ^ l)) * (y ^ n)⁻¹ =
+      x ^ (i * (2 : ℤ) ^ n.toNat + k * (2 : ℤ) ^ (n + j).toNat) * y ^ (j + l) := by
+  calc
+    _ = (y ^ n * x ^ i) * y ^ j * x ^ k * y ^ l * (y ^ n)⁻¹ := by group
+    _ = x ^ (i * (2 : ℤ) ^ n.toNat) * (y ^ (n + j) * x ^ k) * y ^ l * (y ^ n)⁻¹ := by
+      rw [slide h i n hn, zpow_add]; group
+    _ = _ := by rw [slide h k (n + j) hnj, zpow_add x]; group
+
+lemma conj_pow_eq {x y g : K} (h : y * x * y⁻¹ = x ^ 2) (n : ℤ) (hn : 0 ≤ n)
+    (m : ℤ) (he : y ^ n * g * (y ^ n)⁻¹ = x ^ m) :
+    g ^ (2 ^ n.toNat : ℕ) = x ^ m := by
+  apply (MulAut.conj (y ^ n)).injective
+  rw [map_pow]
+  change (y ^ n * g * (y ^ n)⁻¹) ^ (2 ^ n.toNat : ℕ) =
+    y ^ n * x ^ m * (y ^ n)⁻¹
+  rw [he, slide h m n hn, mul_assoc, mul_inv_cancel, mul_one, ← zpow_natCast, ← zpow_mul]
+  push_cast
+  ring_nf
+
+lemma comm_pow {x y : K} (h : y * x * y⁻¹ = x ^ 2) (i j k l : ℤ) :
+    ∃ (n : ℕ) (m : ℤ),
+      ((x ^ i * y ^ j) * (x ^ k * y ^ l) * ((x ^ k * y ^ l) * (x ^ i * y ^ j))⁻¹) ^
+          (2 ^ n : ℕ) = x ^ m ∧ (m = 0 → Commute (x ^ i * y ^ j) (x ^ k * y ^ l)) := by
+  let n : ℤ := max 0 (max (-j) (-l))
+  have hn : 0 ≤ n := le_max_left ..
+  have hnj : 0 ≤ n + j := by
+    have : -j ≤ n := (le_max_left ..).trans (le_max_right ..)
+    omega
+  have hnl : 0 ≤ n + l := by
+    have : -l ≤ n := (le_max_right ..).trans (le_max_right ..)
+    omega
+  let u := (x ^ i * y ^ j) * (x ^ k * y ^ l)
+  let v := (x ^ k * y ^ l) * (x ^ i * y ^ j)
+  let m := i * (2 : ℤ) ^ n.toNat + k * 2 ^ (n + j).toNat -
+    (k * 2 ^ n.toNat + i * 2 ^ (n + l).toNat)
+  have he : (MulAut.conj (y ^ n)) (u * v⁻¹) = x ^ m := by
+    rw [map_mul, map_inv]
+    change (y ^ n * u * (y ^ n)⁻¹) * (y ^ n * v * (y ^ n)⁻¹)⁻¹ = _
+    unfold u v m
+    rw [pair_shift h _ _ _ _ n hn hnj, pair_shift h _ _ _ _ n hn hnl,
+      add_comm l j, zpow_sub]
+    group
+  refine ⟨n.toNat, m, conj_pow_eq h n hn m he, ?_⟩
+  intro hm
+  rw [hm, zpow_zero] at he
+  have hh : u * v⁻¹ = 1 := (MulAut.conj (y ^ n)).injective (he.trans (map_one _).symm)
+  exact mul_inv_eq_one.mp hh
+
+lemma comm_pow_left {x y : K} (h : y * x * y⁻¹ = x ^ 2) (i j k l : ℤ) :
+    ∃ (n : ℕ) (m : ℤ),
+      (((x ^ k * y ^ l) * (x ^ i * y ^ j))⁻¹ * ((x ^ i * y ^ j) * (x ^ k * y ^ l))) ^
+        (2 ^ n : ℕ) = x ^ m := by
+  let n : ℤ := max 0 (-j) + max 0 (-l)
+  have h1 : 0 ≤ max 0 (-j) := le_max_left ..
+  have h2 : 0 ≤ max 0 (-l) := le_max_left ..
+  have h3 : -j ≤ max 0 (-j) := le_max_right ..
+  have h4 : -l ≤ max 0 (-l) := le_max_right ..
+  have hn : 0 ≤ n := by dsimp [n]; omega
+  have hnj : 0 ≤ n + j := by dsimp [n]; omega
+  have hnl : 0 ≤ n + l := by dsimp [n]; omega
+  have hnm : 0 ≤ n + j + l := by dsimp [n]; omega
+  let u := (x ^ i * y ^ j) * (x ^ k * y ^ l)
+  let v := (x ^ k * y ^ l) * (x ^ i * y ^ j)
+  let m := i * (2 : ℤ) ^ n.toNat + k * 2 ^ (n + j).toNat -
+    (k * 2 ^ n.toNat + i * 2 ^ (n + l).toNat)
+  have he : y ^ (n + j + l) * (v⁻¹ * u) * (y ^ (n + j + l))⁻¹ = x ^ m := by
+    calc
+      _ = y ^ (j + l) * ((y ^ n * v * (y ^ n)⁻¹)⁻¹ * (y ^ n * u * (y ^ n)⁻¹)) *
+          (y ^ (j + l))⁻¹ := by
+            rw [add_assoc, add_comm n (j + l), zpow_add]; group
+      _ = _ := by
+        unfold u v m
+        rw [pair_shift h _ _ _ _ n hn hnj, pair_shift h _ _ _ _ n hn hnl,
+          add_comm l j, zpow_sub]
+        group
+  exact ⟨(n + j + l).toNat, m, conj_pow_eq h _ hnm m he⟩
+
+lemma no_opposite_power {x y z : K} (hxy : y * x * y⁻¹ = x ^ 2)
+    (hyz : z * y * z⁻¹ = y ^ 2)
+    (hinf : Function.Injective fun n : ℤ => x ^ n)
+    (i j : ℤ) (hij : x ^ i = z ^ j) : i = 0 := by
+  suffices aux : ∀ (a b : ℤ), 0 < b → x ^ a = z ^ b → False by
+    rcases lt_trichotomy j 0 with hj | rfl | hj
+    · exact False.elim (aux (-i) (-j) (by omega) (by simpa only [zpow_neg] using congrArg Inv.inv hij))
+    · exact hinf (by simpa only [zpow_zero] using hij)
+    · exact False.elim (aux i j hj hij)
+  intro a b hb eq
+  have hby : z ^ b * y * (z ^ b)⁻¹ = y ^ (2 ^ b.toNat : ℕ) := by
+    conv_lhs => rw [← Int.toNat_of_nonneg hb.le, zpow_natCast]
+    exact conj_iter hyz b.toNat
+  have hc : x ^ a * y * (x ^ a)⁻¹ = y ^ (2 ^ b.toNat : ℕ) := by simpa only [eq] using hby
+  have hcon : (MulAut.conj (x ^ a)) x = x := by
+    change x ^ a * x * (x ^ a)⁻¹ = x
+    group
+  have hnew := congrArg (MulAut.conj (x ^ a)) hxy
+  rw [map_mul, map_mul, map_inv, map_pow, hcon] at hnew
+  change (x ^ a * y * (x ^ a)⁻¹) * x * (x ^ a * y * (x ^ a)⁻¹)⁻¹ = x ^ 2 at hnew
+  rw [hc, conj_iter hxy] at hnew
+  have hn : (2 : ℕ) ^ b.toNat > 1 := by
+    have hb' : 0 < b.toNat := by omega
+    simpa using Nat.pow_lt_pow_right (by decide : 1 < (2 : ℕ)) hb'
+  have hbig := Nat.pow_lt_pow_right (by decide : 1 < (2 : ℕ)) hn
+  have heq := hinf (by simpa only [zpow_natCast, pow_one] using hnew :
+    x ^ ((2 ^ (2 ^ b.toNat) : ℕ) : ℤ) = x ^ ((2 ^ 1 : ℕ) : ℤ))
+  omega
+
+lemma no_opposite_comm {x y z w : K}
+    (hxy : y * x * y⁻¹ = x ^ 2) (hyz : z * y * z⁻¹ = y ^ 2)
+    (hzw : w * z * w⁻¹ = z ^ 2)
+    (hinf : Function.Injective fun n : ℤ => x ^ n)
+    (i j k l I J L M : ℤ)
+    (h : (x ^ i * y ^ j) * (z ^ k * w ^ l) = 1)
+    (h' : (x ^ I * y ^ J) * (z ^ L * w ^ M) = 1) :
+    Commute (x ^ i * y ^ j) (x ^ I * y ^ J) := by
+  obtain ⟨n, m, hn, hm⟩ := comm_pow hxy i j I J
+  obtain ⟨N, P, hN⟩ := comm_pow_left hzw k l L M
+  have hi := inv_eq_of_mul_eq_one_left h
+  have hI := inv_eq_of_mul_eq_one_left h'
+  have he :
+      (x ^ i * y ^ j) * (x ^ I * y ^ J) * ((x ^ I * y ^ J) * (x ^ i * y ^ j))⁻¹ =
+        ((z ^ L * w ^ M) * (z ^ k * w ^ l))⁻¹ * ((z ^ k * w ^ l) * (z ^ L * w ^ M)) := by
+    rw [← hi, ← hI]
+    group
+  rw [← he] at hN
+  have hpow : x ^ (m * (2 : ℤ) ^ N) = z ^ (P * (2 : ℤ) ^ n) := by
+    have hc := (congrArg (fun g : K => g ^ (2 ^ N : ℕ)) hn).symm.trans
+      (show _ = _ from (pow_mul ..).symm.trans ((congrArg (fun t : ℕ => _ ^ t) (mul_comm ..)).trans
+        ((pow_mul ..).trans (congrArg (fun g : K => g ^ (2 ^ n : ℕ)) hN))))
+    have e (t : ℕ) : (2 : ℤ) ^ t = ((2 ^ t : ℕ) : ℤ) := by simp
+    rw [zpow_mul, zpow_mul, e N, e n, zpow_natCast, zpow_natCast]
+    exact hc
+  have hzero := no_opposite_power hxy hyz hinf _ _ hpow
+  exact hm ((mul_eq_zero.mp hzero).resolve_right (pow_ne_zero _ (by decide)))
+
+lemma commute_exponents {x y : K} (hxy : y * x * y⁻¹ = x ^ 2)
+    (hinf : Function.Injective fun n : ℤ => x ^ n)
+    (i j k l : ℤ) (hc : Commute (x ^ i * y ^ j) (x ^ k * y ^ l)) :
+    (i : ℚ) * (2 ^ l - 1) = (k : ℚ) * (2 ^ j - 1) := by
+  let n : ℤ := max 0 (max (-j) (-l))
+  have hn : 0 ≤ n := le_max_left ..
+  have hnj : 0 ≤ n + j := by
+    have : -j ≤ n := (le_max_left ..).trans (le_max_right ..)
+    omega
+  have hnl : 0 ≤ n + l := by
+    have : -l ≤ n := (le_max_right ..).trans (le_max_right ..)
+    omega
+  have hh := congrArg (fun u : K => y ^ n * u * (y ^ n)⁻¹) hc.eq
+  rw [pair_shift hxy _ _ _ _ n hn hnj, pair_shift hxy _ _ _ _ n hn hnl, add_comm l j] at hh
+  have he := congrArg (fun t : ℤ => (t : ℚ)) (hinf (mul_right_cancel hh))
+  push_cast at he
+  have cast_pow (m : ℤ) (hm : 0 ≤ m) : (2 : ℚ) ^ m.toNat = (2 : ℚ) ^ m := by
+    conv_rhs => rw [← Int.toNat_of_nonneg hm, zpow_natCast]
+  rw [cast_pow _ hn, cast_pow _ hnj, cast_pow _ hnl, zpow_add₀ (by norm_num : (2 : ℚ) ≠ 0),
+    zpow_add₀ (by norm_num : (2 : ℚ) ≠ 0)] at he
+  have hz : (2 : ℚ) ^ n ≠ 0 := by positivity
+  apply mul_left_cancel₀ hz
+  linear_combination -he
+
+lemma inverse_pair {x y : K} (h : y * x * y⁻¹ = x ^ 2) (i j : ℤ) (hj : j ≤ 0) :
+    (x ^ i * y ^ j)⁻¹ = x ^ (-i * (2 : ℤ) ^ (-j).toNat) * y ^ (-j) := by
+  rw [mul_inv_rev, ← zpow_neg, ← zpow_neg, slide h _ _ (by omega)]
+
+lemma square_pair {x y : K} (h : y * x * y⁻¹ = x ^ 2) (i j : ℤ) (hj : 0 ≤ j) :
+    (x ^ i * y ^ j) ^ 2 = x ^ (i * (1 + (2 : ℤ) ^ j.toNat)) * y ^ (2 * j) := by
+  rw [pow_two, mul_assoc (x ^ i), ← mul_assoc (y ^ j), slide h i j hj,
+    mul_assoc (x ^ (i * _)), ← zpow_add, ← mul_assoc, ← zpow_add]
+  congr 2 <;> ring
+
+end OMA.Higman222334
+
+namespace OMA.Higman222334
+
+lemma two_zpow_pos (n : ℤ) : 0 < (2 : ℚ) ^ n := zpow_pos (by norm_num) n
+
+lemma two_zpow_lt {m n : ℤ} (h : m < n) : (2 : ℚ) ^ m < (2 : ℚ) ^ n :=
+  zpow_lt_zpow_right₀ (by norm_num) h
+
+lemma two_zpow_le {m n : ℤ} (h : m ≤ n) : (2 : ℚ) ^ m ≤ (2 : ℚ) ^ n :=
+  zpow_le_zpow_right₀ (by norm_num) h
+
+lemma two_zpow_cast (n : ℤ) (hn : 0 ≤ n) : (2 : ℚ) ^ n = ((2 : ℤ) ^ n.toNat : ℤ) := by
+  push_cast
+  conv_lhs => rw [← Int.toNat_of_nonneg hn, zpow_natCast]
+
+lemma two_zpow_sub_ne_zero {n : ℤ} (h : n ≠ 0) : (2 : ℚ) ^ n - 1 ≠ 0 := by
+  have hmono : StrictMono (fun j : ℤ => (2 : ℚ) ^ j) := fun _ _ => two_zpow_lt
+  intro he
+  apply h
+  apply hmono.injective
+  simpa only [zpow_zero] using sub_eq_zero.mp he
+
+lemma int_lt_two_toNat (n : ℤ) (hn : 0 ≤ n) : n < (2 : ℤ) ^ n.toNat := by
+  have h : n.toNat < (2 : ℕ) ^ n.toNat := Nat.lt_pow_self (by decide)
+  have h' : (n.toNat : ℤ) < (2 : ℤ) ^ n.toNat := by exact_mod_cast h
+  simpa only [Int.toNat_of_nonneg hn] using h'
+
+lemma positive_negative_pattern (i j k l : ℤ)
+    (hi : 0 < i) (hj : 0 < j) (hk : k < 0) (hl : l < 0)
+    (h1 : (i : ℚ) * (2 ^ l - 1) = (k : ℚ) * (2 ^ j - 1))
+    (h2 : (j : ℚ) * (2 ^ i - 1) = (l : ℚ) * (2 ^ k - 1)) : False := by
+  have hmul := congrArg (fun u : ℚ => u * (2 : ℚ) ^ (-l)) h1
+  change (i : ℚ) * (2 ^ l - 1) * 2 ^ (-l) = (k : ℚ) * (2 ^ j - 1) * 2 ^ (-l) at hmul
+  have hh : (2 : ℚ) ^ l * 2 ^ (-l) = 1 := by
+    rw [← zpow_add₀ (by norm_num : (2 : ℚ) ≠ 0), add_neg_cancel, zpow_zero]
+  rw [mul_assoc, sub_mul, hh, one_mul] at hmul
+  rw [two_zpow_cast _ (by omega : 0 ≤ -l), two_zpow_cast _ hj.le] at hmul
+  have hh' : i * (1 - (2 : ℤ) ^ (-l).toNat) =
+      k * ((2 : ℤ) ^ j.toNat - 1) * (2 : ℤ) ^ (-l).toNat := by exact_mod_cast hmul
+  have hdiv : (2 : ℤ) ^ (-l).toNat ∣ i := by
+    refine ⟨i + k * ((2 : ℤ) ^ j.toNat - 1), ?_⟩
+    linear_combination hh'
+  have hlarge : -l < i :=
+    (int_lt_two_toNat (-l) (by omega)).trans_le (Int.le_of_dvd hi hdiv)
+  have hle : (i : ℚ) ≤ (2 : ℚ) ^ i - 1 := by
+    rw [two_zpow_cast _ hi.le]
+    exact_mod_cast (show i ≤ (2 : ℤ) ^ i.toNat - 1 by
+      have := int_lt_two_toNat i hi.le
+      omega)
+  have hjq : 1 ≤ (j : ℚ) := by exact_mod_cast (show 1 ≤ j by omega)
+  have hle' : (i : ℚ) ≤ (j : ℚ) * ((2 : ℚ) ^ i - 1) :=
+    hle.trans (le_mul_of_one_le_left ((show (0 : ℚ) ≤ i by exact_mod_cast hi.le).trans hle) hjq)
+  have hlt' : (l : ℚ) * ((2 : ℚ) ^ k - 1) < -(l : ℚ) := by
+    have hlq : (l : ℚ) < 0 := by exact_mod_cast hl
+    have hp := mul_neg_of_neg_of_pos hlq (two_zpow_pos k)
+    linarith
+  have hsmall : i < -l := by exact_mod_cast (hle'.trans_lt (h2.trans_lt hlt'))
+  omega
+
+lemma same_sign_actors (i j k l : ℤ) (hi : i ≠ 0) (hj : j ≠ 0)
+    (hk : k ≠ 0) (hl : l ≠ 0)
+    (h1 : (i : ℚ) * (2 ^ l - 1) = (k : ℚ) * (2 ^ j - 1))
+    (h2 : (j : ℚ) * (2 ^ i - 1) = (l : ℚ) * (2 ^ k - 1)) :
+    (0 < j ∧ 0 < l) ∨ (j < 0 ∧ l < 0) := by
+  have noMixed (a b c d : ℤ) (ha : a ≠ 0) (hb : 0 < b) (hc : c ≠ 0) (hd : d < 0)
+      (h1 : (a : ℚ) * (2 ^ d - 1) = (c : ℚ) * (2 ^ b - 1))
+      (h2 : (b : ℚ) * (2 ^ a - 1) = (d : ℚ) * (2 ^ c - 1)) : False := by
+    have hbq : 0 < (2 : ℚ) ^ b - 1 := by
+      have ht := two_zpow_lt hb
+      simpa only [zpow_zero, sub_pos] using ht
+    have hdq : (2 : ℚ) ^ d - 1 < 0 := by
+      have ht := two_zpow_lt hd
+      simpa only [zpow_zero, sub_neg] using ht
+    rcases (lt_or_gt_of_ne ha) with han | hap
+    · have haq : (a : ℚ) < 0 := by exact_mod_cast han
+      have hc' : 0 < c := by
+        by_contra! hn
+        have hcq : (c : ℚ) ≤ 0 := by exact_mod_cast hn
+        exact (not_lt_of_ge (mul_nonpos_of_nonpos_of_nonneg hcq hbq.le))
+          (h1 ▸ mul_pos_of_neg_of_neg haq hdq)
+      exact positive_negative_pattern b c d a hb hc' hd han h2 h1.symm
+    · have haq : 0 < (a : ℚ) := by exact_mod_cast hap
+      have hc' : c < 0 := by
+        by_contra! hn
+        have hcq : (0 : ℚ) ≤ c := by exact_mod_cast hn
+        exact (not_lt_of_ge (mul_nonneg hcq hbq.le))
+          (h1 ▸ mul_neg_of_pos_of_neg haq hdq)
+      exact positive_negative_pattern a b c d hap hb hc' hd h1 h2
+  rcases lt_or_gt_of_ne hj with hjn | hjp <;> rcases lt_or_gt_of_ne hl with hln | hlp
+  · exact Or.inr ⟨hjn, hln⟩
+  · exact False.elim (noMixed k l i j hk hlp hi hjn h1.symm h2.symm)
+  · exact False.elim (noMixed i j k l hi hjp hk hln h1 h2)
+  · exact Or.inl ⟨hjp, hlp⟩
+
+lemma doubling_exponent_impossible {k l : ℤ} (hk : k ≠ 0) :
+    (2 : ℚ) ^ (k * (1 + (2 : ℤ) ^ l.toNat)) - 1 ≠ 2 * (2 ^ k - 1) := by
+  intro he
+  have he' : (2 : ℚ) ^ (k * (1 + (2 : ℤ) ^ l.toNat)) + 1 = 2 * 2 ^ k := by linarith
+  rcases lt_or_gt_of_ne hk with hkn | hkp
+  · have hbound : (2 : ℚ) ^ k ≤ 1 / 2 := by
+      have hh := two_zpow_le (show k ≤ -1 by omega)
+      norm_num at hh ⊢
+      exact hh
+    have hp := two_zpow_pos (k * (1 + (2 : ℤ) ^ l.toNat))
+    linarith
+  · have hn : (1 : ℤ) ≤ (2 : ℤ) ^ l.toNat := one_le_pow₀ (by decide)
+    have harg : k + 1 ≤ k * (1 + (2 : ℤ) ^ l.toNat) := by
+      have hh : 1 ≤ k * (2 : ℤ) ^ l.toNat := one_le_mul_of_one_le_of_one_le (by omega) hn
+      linarith
+    have hbound := two_zpow_le harg
+    rw [zpow_add₀ (by norm_num : (2 : ℚ) ≠ 0), zpow_one] at hbound
+    linarith
+
+lemma prime_order_obstruction {n : ℕ} (hn : 0 < n) (hne : n ≠ 1) :
+    ¬ n ∣ (2 ^ n - 1) := by
+  intro h
+  let p := n.minFac
+  have hp : Nat.Prime p := Nat.minFac_prime hne
+  have hpn : p ∣ n := Nat.minFac_dvd n
+  have : Fact (Nat.Prime p) := ⟨hp⟩
+  have hcast := (ZMod.natCast_eq_zero_iff _ p).2 (hpn.trans h)
+  rw [Nat.cast_sub (Nat.one_le_pow _ _ (by decide)), Nat.cast_pow, Nat.cast_ofNat,
+    Nat.cast_one, sub_eq_zero] at hcast
+  have htwo : (2 : ZMod p) ≠ 0 := by
+    intro he
+    rw [he, zero_pow hn.ne'] at hcast
+    exact zero_ne_one hcast
+  have hdn := orderOf_dvd_of_pow_eq_one hcast
+  have hdp := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one htwo)
+  have hpos := Nat.pos_of_dvd_of_pos hdn hn
+  have hdle := Nat.le_of_dvd (by have := hp.one_lt; omega) hdp
+  have hd1 : orderOf (2 : ZMod p) = 1 := by
+    by_contra hh
+    have hmin : p ≤ orderOf (2 : ZMod p) := Nat.minFac_le_of_dvd (by omega) hdn
+    omega
+  have he : (2 : ZMod p) = 1 := orderOf_eq_one_iff.mp hd1
+  have : (1 : ZMod p) = 0 := by linear_combination he
+  exact one_ne_zero this
+
+end OMA.Higman222334
+
+namespace OMA.Higman222334
+
+variable {K : Type*} [Group K]
+
+def CycleRel (x y z w : K) (i j k l : ℤ) : Prop :=
+  (x ^ i * y ^ j) * (z ^ k * w ^ l) = 1
+
+lemma cycle_shift {x y z w : K} {i j k l : ℤ} (h : CycleRel x y z w i j k l) :
+    CycleRel y z w x j k l i := by
+  unfold CycleRel at *
+  calc
+    _ = (x ^ i)⁻¹ * ((x ^ i * y ^ j) * (z ^ k * w ^ l)) * x ^ i := by group
+    _ = _ := by rw [h, mul_one, inv_mul_cancel]
+
+lemma cycle_map (f : MulAut K) {x y z w : K} {i j k l : ℤ} (h : CycleRel x y z w i j k l) :
+    CycleRel (f x) (f y) (f z) (f w) i j k l := by
+  unfold CycleRel at *
+  simpa only [map_mul, map_zpow, map_one] using congrArg f h
+
+lemma zpow_injective_conj (f : MulAut K) {x : K}
+    (h : Function.Injective fun n : ℤ => x ^ n) :
+    Function.Injective fun n : ℤ => f x ^ n := by
+  intro i j he
+  apply h
+  apply f.injective
+  simpa only [map_zpow] using he
+
+lemma injective_unless_trivial {x u : K}
+    (h : (MulAut.conj u) x * x * ((MulAut.conj u) x)⁻¹ = x ^ 2)
+    (hx : x ≠ 1) : Function.Injective (fun n : ℤ => x ^ n) := by
+  have h0 : orderOf x = 0 := by
+    by_contra hz
+    have hn : 0 < orderOf x := Nat.pos_of_ne_zero hz
+    have hn1 : orderOf x ≠ 1 := fun he => hx (orderOf_eq_one_iff.mp he)
+    have hy : ((MulAut.conj u) x) ^ orderOf x = 1 := by
+      simpa only [map_pow, map_one] using congrArg (MulAut.conj u) (pow_orderOf_eq_one x)
+    have hh := conj_iter h (orderOf x)
+    simp only [hy, inv_one, one_mul, mul_one] at hh
+    have hpow : x ^ (2 ^ orderOf x - 1 : ℕ) * x = x := by
+      rw [← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ (by decide)), ← hh]
+    have he : x ^ (2 ^ orderOf x - 1 : ℕ) = 1 := mul_right_cancel (hpow.trans (one_mul x).symm)
+    exact prime_order_obstruction hn hn1 (orderOf_dvd_of_pow_eq_one he)
+  intro i j hij
+  by_contra hne
+  change x ^ i = x ^ j at hij
+  have hdiff : x ^ (i - j) = 1 := by rw [zpow_sub, hij, mul_inv_cancel]
+  exact (orderOf_eq_zero_iff.mp h0) (isOfFinOrder_iff_zpow_eq_one.mpr ⟨_, by omega, hdiff⟩)
+
+lemma nonnegative_actors_impossible {x y z w : K}
+    (hxy : y * x * y⁻¹ = x ^ 2) (hyz : z * y * z⁻¹ = y ^ 2)
+    (hzw : w * z * w⁻¹ = z ^ 2) (hwx : x * w * x⁻¹ = w ^ 2)
+    (hy : Function.Injective (fun n : ℤ => y ^ n))
+    {i j k l : ℤ} (h : CycleRel x y z w i j k l)
+    (hj : 0 < j) (hk : k ≠ 0) (hl : 0 ≤ l) : False := by
+  have hd : CycleRel x y z w (i * (1 + (2 : ℤ) ^ j.toNat)) (2 * j)
+      (k * (1 + (2 : ℤ) ^ l.toNat)) (2 * l) := by
+    unfold CycleRel at h ⊢
+    rw [← square_pair hxy _ _ hj.le, ← square_pair hzw _ _ hl,
+      ← inv_eq_of_mul_eq_one_left h, inv_pow, inv_mul_cancel]
+  have hc := no_opposite_comm hyz hzw hwx hy _ _ _ _ _ _ _ _ (cycle_shift h) (cycle_shift hd)
+  have he := commute_exponents hyz hy _ _ _ _ hc
+  change (j : ℚ) * (2 ^ (k * (1 + (2 : ℤ) ^ l.toNat)) - 1) =
+    ((2 * j : ℤ) : ℚ) * (2 ^ k - 1) at he
+  push_cast at he
+  apply doubling_exponent_impossible hk
+  apply mul_left_cancel₀ (show (j : ℚ) ≠ 0 by exact_mod_cast hj.ne')
+  linear_combination he
+
+lemma zero_axis {x y z w : K}
+    (hxy : y * x * y⁻¹ = x ^ 2) (hyz : z * y * z⁻¹ = y ^ 2)
+    (hx : Function.Injective (fun n : ℤ => x ^ n))
+    (hz : Function.Injective (fun n : ℤ => z ^ n))
+    {i j k l : ℤ} (h : CycleRel x y z w i j k l)
+    (hj : j = 0) (hl : l = 0) : i = 0 ∧ k = 0 := by
+  have he : x ^ i = z ^ (-k) := by
+    rw [zpow_neg, eq_comm]
+    apply inv_eq_of_mul_eq_one_left
+    simpa only [CycleRel, hj, hl, zpow_zero, mul_one] using h
+  have hi := no_opposite_power hxy hyz hx i (-k) he
+  have hk : -k = 0 := hz (by simpa only [hi, zpow_zero] using he.symm)
+  exact ⟨hi, by omega⟩
+
+lemma infinite_cycle {x y z w : K}
+    (hxy : y * x * y⁻¹ = x ^ 2) (hyz : z * y * z⁻¹ = y ^ 2)
+    (hzw : w * z * w⁻¹ = z ^ 2) (hwx : x * w * x⁻¹ = w ^ 2)
+    (hx : Function.Injective (fun n : ℤ => x ^ n))
+    (hy : Function.Injective (fun n : ℤ => y ^ n))
+    (hz : Function.Injective (fun n : ℤ => z ^ n))
+    (hw : Function.Injective (fun n : ℤ => w ^ n))
+    {i j k l : ℤ} (h : CycleRel x y z w i j k l) (hrev : CycleRel x y z w k l i j) :
+    i = 0 ∧ j = 0 ∧ k = 0 ∧ l = 0 := by
+  have h1 := commute_exponents hxy hx _ _ _ _ (no_opposite_comm hxy hyz hzw hx _ _ _ _ _ _ _ _ h hrev)
+  have h2 := commute_exponents hyz hy _ _ _ _
+    (no_opposite_comm hyz hzw hwx hy _ _ _ _ _ _ _ _ (cycle_shift h) (cycle_shift hrev))
+  change (i : ℚ) * (2 ^ l - 1) = (k : ℚ) * (2 ^ j - 1) at h1
+  change (j : ℚ) * (2 ^ i - 1) = (l : ℚ) * (2 ^ k - 1) at h2
+  have cast_zero (p : ℤ) : (p : ℚ) = 0 ↔ p = 0 := Int.cast_eq_zero
+  have pow_zero_iff (p : ℤ) : (2 : ℚ) ^ p - 1 = 0 ↔ p = 0 := by
+    constructor
+    · exact fun he => not_not.mp (fun hn => two_zpow_sub_ne_zero hn he)
+    · rintro rfl
+      simp
+  have hcross₁ : (i = 0 ∨ l = 0) ↔ (k = 0 ∨ j = 0) := by
+    have ht := congrArg (fun q : ℚ => q = 0) h1
+    simpa only [mul_eq_zero, cast_zero, pow_zero_iff] using ht.to_iff
+  have hcross₂ : (j = 0 ∨ i = 0) ↔ (l = 0 ∨ k = 0) := by
+    have ht := congrArg (fun q : ℚ => q = 0) h2
+    simpa only [mul_eq_zero, cast_zero, pow_zero_iff] using ht.to_iff
+  have hcases : (i = 0 ∧ k = 0) ∨ (j = 0 ∧ l = 0) ∨
+      (i ≠ 0 ∧ j ≠ 0 ∧ k ≠ 0 ∧ l ≠ 0) := by tauto
+  rcases hcases with ⟨hi, hk⟩ | ⟨hj, hl⟩ | ⟨hi, hj, hk, hl⟩
+  · obtain ⟨hj, hl⟩ := zero_axis hyz hzw hy hw (cycle_shift h) hk hi
+    exact ⟨hi, hj, hk, hl⟩
+  · obtain ⟨hi, hk⟩ := zero_axis hxy hyz hx hz h hj hl
+    exact ⟨hi, hj, hk, hl⟩
+  · exfalso
+    rcases same_sign_actors i j k l hi hj hk hl h1 h2 with ⟨hjp, hlp⟩ | ⟨hjn, hln⟩
+    · exact nonnegative_actors_impossible hxy hyz hzw hwx hy h hjp hk hlp.le
+    · have hf : CycleRel x y z w (-i * (2 : ℤ) ^ (-j).toNat) (-j)
+          (-k * (2 : ℤ) ^ (-l).toNat) (-l) := by
+        unfold CycleRel at h ⊢
+        rw [← inverse_pair hxy _ _ hjn.le, ← inverse_pair hzw _ _ hln.le,
+          eq_inv_of_mul_eq_one_right h, inv_inv, inv_mul_cancel]
+      exact nonnegative_actors_impossible hxy hyz hzw hwx hy hf (by omega)
+        (mul_ne_zero (neg_ne_zero.mpr hk) (pow_ne_zero _ (by decide))) (by omega)
 
 open OMA.S_mo_222334
 
-private lemma conj_pow_eq {Q : Type*} [Group Q] {x y : Q}
-    (h : y * x * y⁻¹ = x ^ (2 : ℕ)) :
-    ∀ n : ℕ, y ^ n * x * (y ^ n)⁻¹ = x ^ (2 ^ n)
-  | 0 => by simp
-  | n + 1 => by
-    have ih := conj_pow_eq h n
-    calc
-      y ^ (n + 1) * x * (y ^ (n + 1))⁻¹
-          = y * (y ^ n * x * (y ^ n)⁻¹) * y⁻¹ := by
-              rw [pow_succ', mul_inv_rev]; group
-      _ = y * x ^ (2 ^ n) * y⁻¹ := by rw [ih]
-      _ = (y * x * y⁻¹) ^ (2 ^ n) := by rw [← conj_pow]
-      _ = (x ^ (2 : ℕ)) ^ (2 ^ n) := by rw [h]
-      _ = x ^ (2 ^ (n + 1)) := by rw [← pow_mul, pow_succ']
+lemma rotation_order : t ^ 4 = 1 := by
+  have h : PresentedGroup.mk rels (ft ^ 4) = 1 := PresentedGroup.one_of_mem (by simp [rels])
+  rwa [map_pow] at h
 
-private lemma conj_pow_zpow_eq {Q : Type*} [Group Q] {x y : Q}
-    (h : y * x * y⁻¹ = x ^ (2 : ℕ)) (n : ℕ) (z : ℤ) :
-    y ^ n * x ^ z * (y ^ n)⁻¹ = x ^ ((2 ^ n : ℤ) * z) := by
-  have h1 : y ^ n * x * (y ^ n)⁻¹ = x ^ ((2 ^ n : ℕ) : ℤ) := by
-    rw [zpow_natCast]
-    exact conj_pow_eq h n
+lemma doubling_relator : (t * a * t⁻¹) * a * (t * a * t⁻¹)⁻¹ = a ^ 2 := by
+  have h : PresentedGroup.mk rels (ft * fa * ft⁻¹ * fa * ft * fa⁻¹ * ft⁻¹ * fa⁻¹ * fa⁻¹) = 1 :=
+    PresentedGroup.one_of_mem (by simp [rels])
+  simp only [map_mul, map_inv] at h
+  change t * a * t⁻¹ * a * t * a⁻¹ * t⁻¹ * a⁻¹ * a⁻¹ = 1 at h
+  apply mul_inv_eq_one.mp
   calc
-    y ^ n * x ^ z * (y ^ n)⁻¹
-        = (y ^ n * x * (y ^ n)⁻¹) ^ z := by rw [← conj_zpow]
-    _ = (x ^ ((2 ^ n : ℕ) : ℤ)) ^ z := by rw [h1]
-    _ = x ^ ((2 ^ n : ℤ) * z) := by rw [← zpow_mul]; norm_cast
+    _ = t * a * t⁻¹ * a * t * a⁻¹ * t⁻¹ * a⁻¹ * a⁻¹ := by group
+    _ = 1 := h
 
-private lemma pow_mul_zpow {Q : Type*} [Group Q] {x y : Q}
-    (h : y * x * y⁻¹ = x ^ (2 : ℕ)) (n : ℕ) (z : ℤ) :
-    y ^ n * x ^ z = x ^ ((2 ^ n : ℤ) * z) * y ^ n := by
-  have hc := conj_pow_zpow_eq h n z
-  calc
-    y ^ n * x ^ z = (y ^ n * x ^ z * (y ^ n)⁻¹) * y ^ n := by group
-    _ = x ^ ((2 ^ n : ℤ) * z) * y ^ n := by rw [hc]
+end OMA.Higman222334
 
-private lemma zpow_conj_pow {Q : Type*} [Group Q] {x y : Q}
-    (h : y * x * y⁻¹ = x ^ (2 : ℕ)) (n : ℕ) (z : ℤ) :
-    x ^ z * y ^ n * x ^ (-z) = x ^ (z * (1 - (2 ^ n : ℤ))) * y ^ n := by
-  calc
-    x ^ z * y ^ n * x ^ (-z)
-        = x ^ z * (y ^ n * x ^ (-z)) := by group
-    _ = x ^ z * (x ^ ((2 ^ n : ℤ) * (-z)) * y ^ n) := by rw [pow_mul_zpow h n (-z)]
-    _ = x ^ (z + (2 ^ n : ℤ) * (-z)) * y ^ n := by rw [← mul_assoc, ← zpow_add]
-    _ = x ^ (z * (1 - (2 ^ n : ℤ))) * y ^ n := by congr 2; ring
-
-private lemma zpow_mul_pow_pow {Q : Type*} [Group Q] {x y : Q}
-    (h : y * x * y⁻¹ = x ^ (2 : ℕ)) (z : ℤ) (n : ℕ) :
-    ∀ k : ℕ, ∃ S : ℤ, (x ^ z * y ^ n) ^ k = x ^ S * y ^ (n * k)
-  | 0 => ⟨0, by simp⟩
-  | k + 1 => by
-    obtain ⟨S, hS⟩ := zpow_mul_pow_pow h z n k
-    refine ⟨z + (2 ^ n : ℤ) * S, ?_⟩
-    calc
-      (x ^ z * y ^ n) ^ (k + 1)
-          = (x ^ z * y ^ n) * (x ^ z * y ^ n) ^ k := by rw [pow_succ']
-      _ = x ^ z * (y ^ n * x ^ S) * y ^ (n * k) := by rw [hS]; group
-      _ = x ^ z * (x ^ ((2 ^ n : ℤ) * S) * y ^ n) * y ^ (n * k) := by rw [pow_mul_zpow h n S]
-      _ = (x ^ z * x ^ ((2 ^ n : ℤ) * S)) * (y ^ n * y ^ (n * k)) := by group
-      _ = x ^ (z + (2 ^ n : ℤ) * S) * y ^ (n * (k + 1)) := by
-            rw [← zpow_add, ← pow_add, mul_add, mul_one, add_comm n]
-
-private lemma bs12_normal_form {Q : Type*} [Group Q] {x y : Q}
-    (h : y * x * y⁻¹ = x ^ (2 : ℕ)) {u : Q} (hu : u ∈ Subgroup.closure ({x, y} : Set Q)) :
-    ∃ (r : ℕ) (p s : ℤ), u = y ^ (-(r : ℤ)) * x ^ p * y ^ s := by
-  refine Subgroup.closure_induction (p := fun u _ =>
-    ∃ (r : ℕ) (p s : ℤ), u = y ^ (-(r : ℤ)) * x ^ p * y ^ s) ?_ ?_ ?_ ?_ hu
-  · intro g hg
-    rcases hg with rfl | rfl
-    · exact ⟨0, 1, 0, by simp⟩
-    · exact ⟨0, 0, 1, by simp⟩
-  · exact ⟨0, 0, 0, by simp⟩
-  · rintro u v _ _ ⟨r1, p1, s1, rfl⟩ ⟨r2, p2, s2, rfl⟩
-    by_cases hd : 0 ≤ s1 - (r2 : ℤ)
-    · lift (s1 - (r2 : ℤ)) to ℕ using hd with n hn
-      have hys : y ^ s1 * y ^ (-(r2 : ℤ)) = y ^ n := by
-        rw [← zpow_add, ← zpow_natCast]; congr 1; omega
-      refine ⟨r1, p1 + (2 ^ n : ℤ) * p2, (n : ℤ) + s2, ?_⟩
-      calc
-        y ^ (-(r1 : ℤ)) * x ^ p1 * y ^ s1 * (y ^ (-(r2 : ℤ)) * x ^ p2 * y ^ s2)
-            = y ^ (-(r1 : ℤ)) * x ^ p1 * ((y ^ s1 * y ^ (-(r2 : ℤ))) * x ^ p2) * y ^ s2 := by group
-        _ = y ^ (-(r1 : ℤ)) * x ^ p1 * (y ^ n * x ^ p2) * y ^ s2 := by rw [hys]
-        _ = y ^ (-(r1 : ℤ)) * x ^ p1 * (x ^ ((2 ^ n : ℤ) * p2) * y ^ n) * y ^ s2 := by
-              rw [pow_mul_zpow h n p2]
-        _ = y ^ (-(r1 : ℤ)) * (x ^ p1 * x ^ ((2 ^ n : ℤ) * p2)) * (y ^ (n : ℤ) * y ^ s2) := by
-              rw [zpow_natCast]; group
-        _ = y ^ (-(r1 : ℤ)) * x ^ (p1 + (2 ^ n : ℤ) * p2) * y ^ ((n : ℤ) + s2) := by
-              rw [← zpow_add, ← zpow_add]
-    · have hd' : 0 ≤ (r2 : ℤ) - s1 := by omega
-      lift ((r2 : ℤ) - s1) to ℕ using hd' with n hn
-      have hys : y ^ s1 * y ^ (-(r2 : ℤ)) = (y ^ n)⁻¹ := by
-        rw [← zpow_add, ← zpow_natCast, ← zpow_neg]
-        congr 1; omega
-      have hcomm : x ^ p1 * (y ^ n)⁻¹ = (y ^ n)⁻¹ * x ^ ((2 ^ n : ℤ) * p1) := by
-        have hm := pow_mul_zpow h n p1
-        calc
-          x ^ p1 * (y ^ n)⁻¹ = (y ^ n)⁻¹ * (y ^ n * x ^ p1) * (y ^ n)⁻¹ := by group
-          _ = (y ^ n)⁻¹ * (x ^ ((2 ^ n : ℤ) * p1) * y ^ n) * (y ^ n)⁻¹ := by rw [hm]
-          _ = (y ^ n)⁻¹ * x ^ ((2 ^ n : ℤ) * p1) := by group
-      refine ⟨r1 + n, (2 ^ n : ℤ) * p1 + p2, s2, ?_⟩
-      calc
-        y ^ (-(r1 : ℤ)) * x ^ p1 * y ^ s1 * (y ^ (-(r2 : ℤ)) * x ^ p2 * y ^ s2)
-            = y ^ (-(r1 : ℤ)) * (x ^ p1 * (y ^ s1 * y ^ (-(r2 : ℤ)))) * x ^ p2 * y ^ s2 := by group
-        _ = y ^ (-(r1 : ℤ)) * (x ^ p1 * (y ^ n)⁻¹) * x ^ p2 * y ^ s2 := by rw [hys]
-        _ = y ^ (-(r1 : ℤ)) * ((y ^ n)⁻¹ * x ^ ((2 ^ n : ℤ) * p1)) * x ^ p2 * y ^ s2 := by rw [hcomm]
-        _ = (y ^ (-(r1 : ℤ)) * y ^ (-(n : ℤ))) * (x ^ ((2 ^ n : ℤ) * p1) * x ^ p2) * y ^ s2 := by
-              rw [zpow_neg, zpow_natCast]; group
-        _ = y ^ (-((r1 + n : ℕ) : ℤ)) * x ^ ((2 ^ n : ℤ) * p1 + p2) * y ^ s2 := by
-              rw [← zpow_add, ← zpow_add]
-              congr 2; push_cast; ring
-  · rintro u _ ⟨r, p, s, rfl⟩
-    by_cases hs : 0 ≤ s
-    · lift s to ℕ using hs with n
-      refine ⟨n, -p, (r : ℤ), ?_⟩
-      simp only [mul_inv_rev, zpow_neg, inv_inv]
-      group
-    · have hs' : 0 ≤ -s := by omega
-      lift (-s) to ℕ using hs' with n hn
-      have hys : (y ^ s)⁻¹ = y ^ n := by
-        rw [← zpow_neg, ← zpow_natCast, hn]
-      refine ⟨0, (2 ^ n : ℤ) * (-p), (n : ℤ) + (r : ℤ), ?_⟩
-      calc
-        (y ^ (-(r : ℤ)) * x ^ p * y ^ s)⁻¹
-            = (y ^ s)⁻¹ * x ^ (-p) * y ^ (r : ℤ) := by
-                simp only [mul_inv_rev, zpow_neg, inv_inv]; group
-        _ = (y ^ n * x ^ (-p)) * y ^ (r : ℤ) := by rw [hys]
-        _ = (x ^ ((2 ^ n : ℤ) * (-p)) * y ^ n) * y ^ (r : ℤ) := by rw [pow_mul_zpow h n (-p)]
-        _ = y ^ (-(0 : ℕ) : ℤ) * x ^ ((2 ^ n : ℤ) * (-p)) * y ^ ((n : ℤ) + (r : ℤ)) := by
-              rw [zpow_add, zpow_natCast]; simp [mul_assoc]
-
-private lemma fin_order_of_mem_bs12 {Q : Type*} [Group Q] {b0 b1 b2 : Q}
-    (h01 : b1 * b0 * b1⁻¹ = b0 ^ (2 : ℕ))
-    (h12 : b2 * b1 * b2⁻¹ = b1 ^ (2 : ℕ))
-    {K : ℕ}
-    (hmem : b2 ^ K ∈ Subgroup.closure ({b0, b1} : Set Q)) :
-    b1 ^ (2 ^ K - 1) = 1 := by
-  obtain ⟨r, p, s, hu⟩ := bs12_normal_form h01 hmem
-  have hL : b2 ^ K * b1 * (b2 ^ K)⁻¹ = b1 ^ (2 ^ K) := conj_pow_eq h12 K
-  have hR : b2 ^ K * b1 * (b2 ^ K)⁻¹ = b1 ^ (-(r : ℤ)) * b0 ^ (-p) * b1 ^ ((r : ℤ) + 1) := by
-    rw [hu]
-    have hstep : b0 ^ p * b1 * b0 ^ (-p) = b0 ^ (-p) * b1 := by
-      have hm := zpow_conj_pow h01 1 p
-      simpa using hm
-    calc
-      b1 ^ (-(r : ℤ)) * b0 ^ p * b1 ^ s * b1 * (b1 ^ (-(r : ℤ)) * b0 ^ p * b1 ^ s)⁻¹
-          = b1 ^ (-(r : ℤ)) * (b0 ^ p * b1 * b0 ^ (-p)) * b1 ^ (r : ℤ) := by
-              simp only [mul_inv_rev, zpow_neg, inv_inv]; group
-      _ = b1 ^ (-(r : ℤ)) * (b0 ^ (-p) * b1) * b1 ^ (r : ℤ) := by rw [hstep]
-      _ = b1 ^ (-(r : ℤ)) * b0 ^ (-p) * (b1 ^ (1 : ℤ) * b1 ^ (r : ℤ)) := by
-            simp only [zpow_one]; group
-      _ = b1 ^ (-(r : ℤ)) * b0 ^ (-p) * b1 ^ ((r : ℤ) + 1) := by
-            rw [← zpow_add, add_comm]
-  have heq : b1 ^ (2 ^ K - 1) = b0 ^ (-p) := by
-    have hpow : b1 ^ (2 ^ K) = b1 ^ (-(r : ℤ)) * b0 ^ (-p) * b1 ^ ((r : ℤ) + 1) :=
-      hL.symm.trans hR
-    have h1 : b1 ^ (r : ℤ) * b1 ^ (2 ^ K) * b1 ^ (-(r : ℤ) - 1) = b0 ^ (-p) := by
-      rw [hpow]
-      calc
-        b1 ^ (r : ℤ) * (b1 ^ (-(r : ℤ)) * b0 ^ (-p) * b1 ^ ((r : ℤ) + 1)) * b1 ^ (-(r : ℤ) - 1)
-            = (b1 ^ (r : ℤ) * b1 ^ (-(r : ℤ))) * b0 ^ (-p) *
-                (b1 ^ ((r : ℤ) + 1) * b1 ^ (-(r : ℤ) - 1)) := by group
-        _ = b0 ^ (-p) := by
-              rw [← zpow_add, ← zpow_add]
-              have ha : (r : ℤ) + -(r : ℤ) = 0 := by ring
-              have hb : ((r : ℤ) + 1) + (-(r : ℤ) - 1) = 0 := by ring
-              rw [ha, hb, zpow_zero, one_mul, mul_one]
-    have h2 : b1 ^ (r : ℤ) * b1 ^ (2 ^ K) * b1 ^ (-(r : ℤ) - 1) = b1 ^ (2 ^ K - 1) := by
-      have hpos : 1 ≤ 2 ^ K := Nat.one_le_two_pow
-      rw [← zpow_natCast b1 (2 ^ K), ← zpow_add, ← zpow_add, ← zpow_natCast b1 (2 ^ K - 1)]
-      congr 1
-      omega
-    exact h2.symm.trans h1
-  have hsq : b1 ^ (2 ^ K - 1) = (b1 ^ (2 ^ K - 1)) ^ (2 : ℕ) := by
-    have hconj : b1 * b0 ^ (-p) * b1⁻¹ = (b0 ^ (-p)) ^ (2 : ℕ) := by
-      have hc := conj_pow_zpow_eq h01 1 (-p)
-      simp only [pow_one] at hc
-      rw [hc, ← zpow_natCast, ← zpow_mul, mul_comm]
-      norm_cast
-    calc
-      b1 ^ (2 ^ K - 1) = b1 * b1 ^ (2 ^ K - 1) * b1⁻¹ := by group
-      _ = b1 * b0 ^ (-p) * b1⁻¹ := by rw [heq]
-      _ = (b0 ^ (-p)) ^ (2 : ℕ) := hconj
-      _ = (b1 ^ (2 ^ K - 1)) ^ (2 : ℕ) := by rw [← heq]
-  have hmul : b1 ^ (2 ^ K - 1) * 1 = b1 ^ (2 ^ K - 1) * b1 ^ (2 ^ K - 1) := by
-    simpa [pow_two] using hsq
-  exact (mul_left_cancel hmul).symm
-
-private lemma zpow_neg_conj_pow {Q : Type*} [Group Q] (g x : Q) (z : ℤ) (n : ℕ) :
-    g ^ (-z) * x ^ n * g ^ z = (g ^ (-z) * x * g ^ z) ^ n := by
-  have h : (MulAut.conj (g ^ (-z))) (x ^ n) = ((MulAut.conj (g ^ (-z))) x) ^ n :=
-    map_pow (MulAut.conj (g ^ (-z))) x n
-  simp only [MulAut.conj_apply, zpow_neg, inv_inv] at h
-  simpa [zpow_neg] using h
-
-private lemma mem_bs12_of_pos_c3 {Q : Type*} [Group Q] {b0 b1 b2 b3 : Q}
-    (h01 : b1 * b0 * b1⁻¹ = b0 ^ (2 : ℕ))
-    (h12 : b2 * b1 * b2⁻¹ = b1 ^ (2 : ℕ))
-    (h23 : b3 * b2 * b3⁻¹ = b2 ^ (2 : ℕ))
-    (c0 c1 c2 : ℤ) {m : ℕ}
-    (hw : b0 ^ c0 * b1 ^ c1 * b2 ^ c2 * b3 ^ (m : ℤ) = 1) :
-    b2 ^ (2 ^ m * 2 ^ m - 2 ^ m) ∈ Subgroup.closure ({b0, b1} : Set Q) := by
-  set M : ℕ := 2 ^ m
-  set H : Subgroup Q := Subgroup.closure ({b0, b1} : Set Q)
-  have hb0 : b0 ∈ H := Subgroup.subset_closure (by simp)
-  have hb1 : b1 ∈ H := Subgroup.subset_closure (by simp)
-  have hb3m : b3 ^ m = b2 ^ (-c2) * b1 ^ (-c1) * b0 ^ (-c0) := by
-    have h1 : (b0 ^ c0 * b1 ^ c1 * b2 ^ c2) * b3 ^ m = 1 := by
-      simpa [zpow_natCast] using hw
-    have h2 := congrArg (fun g => b2 ^ (-c2) * b1 ^ (-c1) * b0 ^ (-c0) * g) h1
-    simpa [mul_assoc, zpow_neg] using h2
-  have hstar : b0 ^ (-c0) * b2 * b0 ^ c0 = b1 ^ (c1 * (1 - (2 ^ M : ℤ))) * b2 ^ M := by
-    have hconj : b3 ^ m * b2 * (b3 ^ m)⁻¹ = b2 ^ M := conj_pow_eq h23 m
-    rw [hb3m] at hconj
-    have hcancel : b1 ^ (-c1) * b0 ^ (-c0) * b2 * b0 ^ c0 * b1 ^ c1 = b2 ^ M := by
-      have h2 := congrArg (fun g => b2 ^ c2 * g * b2 ^ (-c2)) hconj
-      have hcomm : b2 ^ c2 * b2 ^ M * b2 ^ (-c2) = b2 ^ M := by
-        rw [← zpow_natCast, ← zpow_add, ← zpow_add]
-        congr 1; ring
-      rw [hcomm] at h2
-      simpa [mul_assoc, mul_inv_rev, zpow_neg] using h2
-    have h3 : b0 ^ (-c0) * b2 * b0 ^ c0 = b1 ^ c1 * b2 ^ M * b1 ^ (-c1) := by
-      have h4 := congrArg (fun g => b1 ^ c1 * g * b1 ^ (-c1)) hcancel
-      simpa [mul_assoc, zpow_neg] using h4
-    exact h3.trans (zpow_conj_pow h12 M c1)
-  set N : ℤ := c1 * (1 - (2 ^ M : ℤ))
-  have hway1 : ∃ u1 ∈ H, b0 ^ (-(2 * c0)) * b2 * b0 ^ (2 * c0) = u1 * b2 ^ M := by
-    have hc := congrArg (fun g => b1 * g * b1⁻¹) hstar
-    have hb1b0 : b1 * b0 ^ (-c0) * b1⁻¹ = b0 ^ (-(2 * c0)) := by
-      have h := conj_pow_zpow_eq h01 1 (-c0)
-      simpa [mul_neg] using h
-    have hb1b0p : b1 * b0 ^ c0 * b1⁻¹ = b0 ^ (2 * c0) := by
-      have h := conj_pow_zpow_eq h01 1 c0
-      simpa using h
-    have hb1b2 : b1 * b2 * b1⁻¹ = b1⁻¹ * b2 := by
-      have h := zpow_conj_pow h12 1 1
-      simpa using h
-    have hLHS : b1 * (b0 ^ (-c0) * b2 * b0 ^ c0) * b1⁻¹ =
-        (b0 ^ (-(2 * c0)) * b1⁻¹ * b0 ^ (2 * c0)) * (b0 ^ (-(2 * c0)) * b2 * b0 ^ (2 * c0)) := by
-      calc
-        b1 * (b0 ^ (-c0) * b2 * b0 ^ c0) * b1⁻¹
-            = (b1 * b0 ^ (-c0) * b1⁻¹) * (b1 * b2 * b1⁻¹) * (b1 * b0 ^ c0 * b1⁻¹) := by group
-        _ = b0 ^ (-(2 * c0)) * (b1⁻¹ * b2) * b0 ^ (2 * c0) := by rw [hb1b0, hb1b2, hb1b0p]
-        _ = (b0 ^ (-(2 * c0)) * b1⁻¹ * b0 ^ (2 * c0)) * (b0 ^ (-(2 * c0)) * b2 * b0 ^ (2 * c0)) := by
-              rw [zpow_neg]; group
-    have hRHS : b1 * (b1 ^ N * b2 ^ M) * b1⁻¹ = b1 ^ (N + (1 - (2 ^ M : ℤ))) * b2 ^ M := by
-      have h := zpow_conj_pow h12 M 1
-      simp only [zpow_one, one_mul, zpow_neg] at h
-      calc
-        b1 * (b1 ^ N * b2 ^ M) * b1⁻¹
-            = b1 ^ N * (b1 * b2 ^ M * b1⁻¹) := by group
-        _ = b1 ^ N * (b1 ^ (1 - (2 ^ M : ℤ)) * b2 ^ M) := by rw [h]
-        _ = b1 ^ (N + (1 - (2 ^ M : ℤ))) * b2 ^ M := by rw [← mul_assoc, ← zpow_add]
-    rw [hLHS, hRHS] at hc
-    set v : Q := b0 ^ (-(2 * c0)) * b1⁻¹ * b0 ^ (2 * c0)
-    have hv : v ∈ H := H.mul_mem (H.mul_mem (H.zpow_mem hb0 _) (H.inv_mem hb1)) (H.zpow_mem hb0 _)
-    refine ⟨v⁻¹ * b1 ^ (N + (1 - (2 ^ M : ℤ))), H.mul_mem (H.inv_mem hv) (H.zpow_mem hb1 _), ?_⟩
-    have h5 := congrArg (fun g => v⁻¹ * g) hc
-    simpa [mul_assoc] using h5
-  have hway2 : ∃ u2 ∈ H, b0 ^ (-(2 * c0)) * b2 * b0 ^ (2 * c0) = u2 * b2 ^ (M * M) := by
-    obtain ⟨S, hS⟩ := zpow_mul_pow_pow h12 N M M
-    have hcalc : b0 ^ (-(2 * c0)) * b2 * b0 ^ (2 * c0) =
-        (b0 ^ (-c0) * b1 ^ N * b0 ^ c0 * b1 ^ S) * b2 ^ (M * M) := by
-      have h1 : b0 ^ (-(2 * c0)) * b2 * b0 ^ (2 * c0) =
-          b0 ^ (-c0) * (b0 ^ (-c0) * b2 * b0 ^ c0) * b0 ^ c0 := by
-        have ha : -(2 * c0) = -c0 + -c0 := by ring
-        have hb : 2 * c0 = c0 + c0 := by ring
-        rw [ha, hb, zpow_add, zpow_add]; group
-      rw [h1, hstar]
-      calc
-        b0 ^ (-c0) * (b1 ^ N * b2 ^ M) * b0 ^ c0
-            = (b0 ^ (-c0) * b1 ^ N * b0 ^ c0) * (b0 ^ (-c0) * b2 ^ M * b0 ^ c0) := by
-                rw [zpow_neg]; group
-        _ = (b0 ^ (-c0) * b1 ^ N * b0 ^ c0) * (b0 ^ (-c0) * b2 * b0 ^ c0) ^ M := by
-              rw [zpow_neg_conj_pow]
-        _ = (b0 ^ (-c0) * b1 ^ N * b0 ^ c0) * (b1 ^ N * b2 ^ M) ^ M := by rw [hstar]
-        _ = (b0 ^ (-c0) * b1 ^ N * b0 ^ c0) * (b1 ^ S * b2 ^ (M * M)) := by rw [hS]
-        _ = (b0 ^ (-c0) * b1 ^ N * b0 ^ c0 * b1 ^ S) * b2 ^ (M * M) := by group
-    refine ⟨b0 ^ (-c0) * b1 ^ N * b0 ^ c0 * b1 ^ S, ?_, hcalc⟩
-    exact H.mul_mem (H.mul_mem (H.mul_mem (H.zpow_mem hb0 _) (H.zpow_mem hb1 _))
-      (H.zpow_mem hb0 _)) (H.zpow_mem hb1 _)
-  obtain ⟨u1, hu1, h1⟩ := hway1
-  obtain ⟨u2, hu2, h2⟩ := hway2
-  have heq : u2 * b2 ^ (M * M) = u1 * b2 ^ M := h2.symm.trans h1
-  have hle : M ≤ M * M := Nat.le_mul_self M
-  have hsplit : b2 ^ (M * M) = b2 ^ (M * M - M) * b2 ^ M := by
-    rw [← pow_add b2, Nat.sub_add_cancel hle]
-  rw [hsplit, ← mul_assoc] at heq
-  have hcancel : u2 * b2 ^ (M * M - M) = u1 := mul_right_cancel heq
-  have hres : b2 ^ (M * M - M) = u2⁻¹ * u1 := by
-    have h3 := congrArg (fun g => u2⁻¹ * g) hcancel
-    simpa [mul_assoc] using h3
-  rw [hres]
-  exact H.mul_mem (H.inv_mem hu2) hu1
-
-private lemma mem_bs12_of_neg_c3 {Q : Type*} [Group Q] {b0 b1 b2 b3 : Q}
-    (h01 : b1 * b0 * b1⁻¹ = b0 ^ (2 : ℕ))
-    (h12 : b2 * b1 * b2⁻¹ = b1 ^ (2 : ℕ))
-    (h23 : b3 * b2 * b3⁻¹ = b2 ^ (2 : ℕ))
-    (c0 c1 c2 : ℤ) {m : ℕ}
-    (hw : b0 ^ c0 * b1 ^ c1 * b2 ^ c2 * b3 ^ (-(m : ℤ)) = 1) :
-    b2 ^ (2 ^ m * 2 ^ m - 2 ^ m) ∈ Subgroup.closure ({b0, b1} : Set Q) := by
-  set M : ℕ := 2 ^ m
-  set H : Subgroup Q := Subgroup.closure ({b0, b1} : Set Q)
-  have hb0 : b0 ∈ H := Subgroup.subset_closure (by simp)
-  have hb1 : b1 ∈ H := Subgroup.subset_closure (by simp)
-  have hb3m : b3 ^ m = b0 ^ c0 * b1 ^ c1 * b2 ^ c2 := by
-    have h1 : (b0 ^ c0 * b1 ^ c1 * b2 ^ c2) * (b3 ^ m)⁻¹ = 1 := by
-      simpa [zpow_neg, zpow_natCast] using hw
-    have h2 := congrArg (fun g => g * b3 ^ m) h1
-    simpa [mul_assoc] using h2.symm
-  have hstar : b0 ^ (-c0) * b2 ^ M * b0 ^ c0 = b1 ^ (-c1) * b2 := by
-    have hconj : b3 ^ m * b2 * (b3 ^ m)⁻¹ = b2 ^ M := conj_pow_eq h23 m
-    rw [hb3m] at hconj
-    have hmid : b2 ^ c2 * b2 * (b2 ^ c2)⁻¹ = b2 := by
-      calc
-        b2 ^ c2 * b2 * (b2 ^ c2)⁻¹ = b2 ^ c2 * b2 ^ (1 : ℤ) * b2 ^ (-c2) := by
-          rw [zpow_one, zpow_neg]
-        _ = b2 ^ (c2 + 1 + -c2) := by rw [← zpow_add, ← zpow_add]
-        _ = b2 := by simp
-    have h1 : b0 ^ c0 * (b1 ^ c1 * b2 * b1 ^ (-c1)) * b0 ^ (-c0) = b2 ^ M := by
-      calc
-        b0 ^ c0 * (b1 ^ c1 * b2 * b1 ^ (-c1)) * b0 ^ (-c0)
-            = b0 ^ c0 * b1 ^ c1 * (b2 ^ c2 * b2 * (b2 ^ c2)⁻¹) * (b1 ^ c1)⁻¹ * (b0 ^ c0)⁻¹ := by
-                rw [hmid, zpow_neg, zpow_neg]; group
-        _ = b0 ^ c0 * b1 ^ c1 * b2 ^ c2 * b2 * (b0 ^ c0 * b1 ^ c1 * b2 ^ c2)⁻¹ := by
-              simp only [mul_inv_rev]; group
-        _ = b2 ^ M := hconj
-    have h2 : b1 ^ c1 * b2 * b1 ^ (-c1) = b1 ^ (-c1) * b2 := by
-      have hz := zpow_conj_pow h12 1 c1
-      simpa [pow_one, mul_neg] using hz
-    rw [h2] at h1
-    have h3 := congrArg (fun g => b0 ^ (-c0) * g * b0 ^ c0) h1
-    simpa [mul_assoc, zpow_neg] using h3.symm
-  have hway1 : ∃ w1 ∈ H, b0 ^ (-(2 * c0)) * b2 ^ M * b0 ^ (2 * c0) = w1 * b2 := by
-    have hc := congrArg (fun g => b1 * g * b1⁻¹) hstar
-    have hb1b0 : b1 * b0 ^ (-c0) * b1⁻¹ = b0 ^ (-(2 * c0)) := by
-      have h := conj_pow_zpow_eq h01 1 (-c0)
-      simpa [mul_neg] using h
-    have hb1b0p : b1 * b0 ^ c0 * b1⁻¹ = b0 ^ (2 * c0) := by
-      have h := conj_pow_zpow_eq h01 1 c0
-      simpa using h
-    have hb1b2M : b1 * b2 ^ M * b1⁻¹ = b1 ^ (1 - (2 ^ M : ℤ)) * b2 ^ M := by
-      have h := zpow_conj_pow h12 M 1
-      simpa using h
-    have hLHS : b1 * (b0 ^ (-c0) * b2 ^ M * b0 ^ c0) * b1⁻¹ =
-        (b0 ^ (-(2 * c0)) * b1 ^ (1 - (2 ^ M : ℤ)) * b0 ^ (2 * c0)) *
-        (b0 ^ (-(2 * c0)) * b2 ^ M * b0 ^ (2 * c0)) := by
-      calc
-        b1 * (b0 ^ (-c0) * b2 ^ M * b0 ^ c0) * b1⁻¹
-            = (b1 * b0 ^ (-c0) * b1⁻¹) * (b1 * b2 ^ M * b1⁻¹) * (b1 * b0 ^ c0 * b1⁻¹) := by group
-        _ = b0 ^ (-(2 * c0)) * (b1 ^ (1 - (2 ^ M : ℤ)) * b2 ^ M) * b0 ^ (2 * c0) := by
-              rw [hb1b0, hb1b2M, hb1b0p]
-        _ = (b0 ^ (-(2 * c0)) * b1 ^ (1 - (2 ^ M : ℤ)) * b0 ^ (2 * c0)) *
-            (b0 ^ (-(2 * c0)) * b2 ^ M * b0 ^ (2 * c0)) := by rw [zpow_neg]; group
-    have hRHS : b1 * (b1 ^ (-c1) * b2) * b1⁻¹ = b1 ^ (-c1 - 1) * b2 := by
-      have h : b1 * b2 * b1⁻¹ = b1⁻¹ * b2 := by
-        simpa using zpow_conj_pow h12 1 1
-      calc
-        b1 * (b1 ^ (-c1) * b2) * b1⁻¹
-            = b1 ^ (-c1) * (b1 * b2 * b1⁻¹) := by group
-        _ = b1 ^ (-c1) * (b1 ^ (-(1 : ℤ)) * b2) := by rw [h, zpow_neg_one]
-        _ = b1 ^ (-c1 - 1) * b2 := by rw [← mul_assoc, ← zpow_add, sub_eq_add_neg]
-    rw [hLHS, hRHS] at hc
-    set v : Q := b0 ^ (-(2 * c0)) * b1 ^ (1 - (2 ^ M : ℤ)) * b0 ^ (2 * c0)
-    have hv : v ∈ H := H.mul_mem (H.mul_mem (H.zpow_mem hb0 _) (H.zpow_mem hb1 _)) (H.zpow_mem hb0 _)
-    refine ⟨v⁻¹ * b1 ^ (-c1 - 1), H.mul_mem (H.inv_mem hv) (H.zpow_mem hb1 _), ?_⟩
-    have h5 := congrArg (fun g => v⁻¹ * g) hc
-    simpa [mul_assoc] using h5
-  have hway2 : ∃ w2 ∈ H, b0 ^ (-(2 * c0)) * b2 ^ (M * M) * b0 ^ (2 * c0) = w2 * b2 := by
-    obtain ⟨S, hS⟩ := zpow_mul_pow_pow h12 (-c1) 1 M
-    simp only [pow_one, one_mul] at hS
-    have hpowM : b0 ^ (-c0) * b2 ^ (M * M) * b0 ^ c0 = b1 ^ S * b2 ^ M := by
-      calc
-        b0 ^ (-c0) * b2 ^ (M * M) * b0 ^ c0
-            = b0 ^ (-c0) * (b2 ^ M) ^ M * b0 ^ c0 := by rw [pow_mul]
-        _ = (b0 ^ (-c0) * b2 ^ M * b0 ^ c0) ^ M := by rw [zpow_neg_conj_pow]
-        _ = (b1 ^ (-c1) * b2) ^ M := by rw [hstar]
-        _ = b1 ^ S * b2 ^ M := hS
-    have hcalc : b0 ^ (-(2 * c0)) * b2 ^ (M * M) * b0 ^ (2 * c0) =
-        (b0 ^ (-c0) * b1 ^ S * b0 ^ c0 * b1 ^ (-c1)) * b2 := by
-      have h1 : b0 ^ (-(2 * c0)) * b2 ^ (M * M) * b0 ^ (2 * c0) =
-          b0 ^ (-c0) * (b0 ^ (-c0) * b2 ^ (M * M) * b0 ^ c0) * b0 ^ c0 := by
-        have ha : -(2 * c0) = -c0 + -c0 := by ring
-        have hb : 2 * c0 = c0 + c0 := by ring
-        rw [ha, hb, zpow_add, zpow_add]; group
-      rw [h1, hpowM]
-      calc
-        b0 ^ (-c0) * (b1 ^ S * b2 ^ M) * b0 ^ c0
-            = (b0 ^ (-c0) * b1 ^ S * b0 ^ c0) * (b0 ^ (-c0) * b2 ^ M * b0 ^ c0) := by
-                rw [zpow_neg]; group
-        _ = (b0 ^ (-c0) * b1 ^ S * b0 ^ c0) * (b1 ^ (-c1) * b2) := by rw [hstar]
-        _ = (b0 ^ (-c0) * b1 ^ S * b0 ^ c0 * b1 ^ (-c1)) * b2 := by group
-    refine ⟨b0 ^ (-c0) * b1 ^ S * b0 ^ c0 * b1 ^ (-c1), ?_, hcalc⟩
-    exact H.mul_mem (H.mul_mem (H.mul_mem (H.zpow_mem hb0 _) (H.zpow_mem hb1 _))
-      (H.zpow_mem hb0 _)) (H.zpow_mem hb1 _)
-  obtain ⟨w1, hw1, h1⟩ := hway1
-  obtain ⟨w2, hw2, h2⟩ := hway2
-  have hle : M ≤ M * M := Nat.le_mul_self M
-  have hdiv : b0 ^ (-(2 * c0)) * b2 ^ (M * M - M) * b0 ^ (2 * c0) = w2 * w1⁻¹ := by
-    have hsplit : b2 ^ (M * M) = b2 ^ (M * M - M) * b2 ^ M := by
-      rw [← pow_add b2, Nat.sub_add_cancel hle]
-    calc
-      b0 ^ (-(2 * c0)) * b2 ^ (M * M - M) * b0 ^ (2 * c0)
-          = (b0 ^ (-(2 * c0)) * (b2 ^ (M * M - M) * b2 ^ M) * b0 ^ (2 * c0)) *
-            (b0 ^ (-(2 * c0)) * b2 ^ M * b0 ^ (2 * c0))⁻¹ := by
-              rw [zpow_neg]; group
-      _ = (b0 ^ (-(2 * c0)) * b2 ^ (M * M) * b0 ^ (2 * c0)) *
-          (b0 ^ (-(2 * c0)) * b2 ^ M * b0 ^ (2 * c0))⁻¹ := by rw [hsplit]
-      _ = (w2 * b2) * (w1 * b2)⁻¹ := by rw [h2, h1]
-      _ = w2 * w1⁻¹ := by group
-  have hres : b2 ^ (M * M - M) = b0 ^ (2 * c0) * (w2 * w1⁻¹) * b0 ^ (-(2 * c0)) := by
-    have h3 := congrArg (fun g => b0 ^ (2 * c0) * g * b0 ^ (-(2 * c0))) hdiv
-    simpa [mul_assoc, zpow_neg] using h3
-  rw [hres]
-  exact H.mul_mem (H.mul_mem (H.zpow_mem hb0 _) (H.mul_mem hw2 (H.inv_mem hw1))) (H.zpow_mem hb0 _)
-
-private lemma higman_eq_one_of_fin_order {Q : Type*} [Group Q] {a t : Q}
-    (hrel : (t * a * t⁻¹) * a * (t * a * t⁻¹)⁻¹ = a ^ (2 : ℕ))
-    {D : ℕ} (hD : 0 < D) (hpow : a ^ D = 1) :
-    a = 1 := by
-  set d : ℕ := orderOf a
-  have hd_pos : 0 < d := orderOf_pos_iff.mpr (isOfFinOrder_iff_pow_eq_one.mpr ⟨D, hD, hpow⟩)
-  have hord_eq : orderOf (t * a * t⁻¹) = d := by
-    change orderOf ((MulAut.conj t) a) = d
-    exact MulEquiv.orderOf_eq (MulAut.conj t) a
-  have hd_eq_one : d = 1 := by
-    by_contra hd1
-    have hp : d.minFac.Prime := Nat.minFac_prime hd1
-    set p : ℕ := d.minFac
-    have hpd : p ∣ d := Nat.minFac_dvd d
-    have hord2 : orderOf (a ^ (2 : ℕ)) = d := by
-      rw [← hrel]
-      change orderOf ((MulAut.conj (t * a * t⁻¹)) a) = d
-      exact MulEquiv.orderOf_eq (MulAut.conj (t * a * t⁻¹)) a
-    have hodd : ¬ (2 ∣ d) := by
-      rintro ⟨k, hk⟩
-      have hk_pos : 0 < k := by omega
-      have hpowk : (a ^ (2 : ℕ)) ^ k = 1 := by
-        rw [← pow_mul, ← hk]
-        exact pow_orderOf_eq_one a
-      have hle : orderOf (a ^ (2 : ℕ)) ≤ k := orderOf_le_of_pow_eq_one hk_pos hpowk
-      omega
-    have hp_ne_two : p ≠ 2 := by
-      intro hp2
-      exact hodd (hp2 ▸ hpd)
-    have hp_gt_two : 2 < p := by
-      have := hp.two_le
-      omega
-    have hpow_2d : a ^ (2 ^ d - 1) = 1 := by
-      have hconj : (t * a * t⁻¹) ^ d * a * ((t * a * t⁻¹) ^ d)⁻¹ = a ^ (2 ^ d) :=
-        conj_pow_eq hrel d
-      have htd : (t * a * t⁻¹) ^ d = 1 := by
-        rw [← hord_eq]; exact pow_orderOf_eq_one _
-      rw [htd, one_mul, inv_one, mul_one] at hconj
-      have h1le : 1 ≤ 2 ^ d := Nat.one_le_two_pow
-      have hmul : a * 1 = a * a ^ (2 ^ d - 1) := by
-        rw [mul_one, ← pow_succ', Nat.sub_add_cancel h1le]
-        exact hconj
-      exact (mul_left_cancel hmul).symm
-    have hd_dvd : d ∣ 2 ^ d - 1 := orderOf_dvd_of_pow_eq_one hpow_2d
-    have hp_dvd : p ∣ 2 ^ d - 1 := dvd_trans hpd hd_dvd
-    have : Fact p.Prime := ⟨hp⟩
-    have h2d_mod : (2 : ZMod p) ^ d = 1 := by
-      have h1le : 1 ≤ 2 ^ d := Nat.one_le_two_pow
-      have hz : ((2 ^ d - 1 : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hp_dvd
-      rw [Nat.cast_sub h1le, Nat.cast_pow, Nat.cast_ofNat, Nat.cast_one, sub_eq_zero] at hz
-      exact hz
-    have h2_ne_zero : (2 : ZMod p) ≠ 0 := by
-      intro h0
-      have h2p : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).mp (by simpa using h0)
-      have := Nat.le_of_dvd (by norm_num) h2p
-      omega
-    have h2_ne_one : (2 : ZMod p) ≠ 1 := by
-      intro h1
-      have h1p : ((2 - 1 : ℕ) : ZMod p) = 0 := by
-        rw [Nat.cast_sub (by norm_num), Nat.cast_ofNat, Nat.cast_one, sub_eq_zero]
-        exact h1
-      simp at h1p
-    set e : ℕ := orderOf (2 : ZMod p)
-    have he_dvd_d : e ∣ d := orderOf_dvd_of_pow_eq_one h2d_mod
-    have he_dvd_pm1 : e ∣ p - 1 := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one h2_ne_zero)
-    have he_ne_one : e ≠ 1 := by
-      intro he1
-      exact h2_ne_one (orderOf_eq_one_iff.mp he1)
-    set q : ℕ := e.minFac
-    have hq_prime : q.Prime := Nat.minFac_prime he_ne_one
-    have hq_dvd_e : q ∣ e := Nat.minFac_dvd e
-    have hq_dvd_d : q ∣ d := dvd_trans hq_dvd_e he_dvd_d
-    have hq_dvd_pm1 : q ∣ p - 1 := dvd_trans hq_dvd_e he_dvd_pm1
-    have hp_le_q : p ≤ q := Nat.minFac_le_of_dvd hq_prime.two_le hq_dvd_d
-    have hq_le_pm1 : q ≤ p - 1 := Nat.le_of_dvd (by omega) hq_dvd_pm1
-    omega
-  exact orderOf_eq_one_iff.mp hd_eq_one
-
-private lemma eq_one_of_word_eq_one {Q : Type*} [Group Q] {a t : Q}
-    (ht4 : t ^ (4 : ℕ) = 1)
-    (hrel : (t * a * t⁻¹) * a * (t * a * t⁻¹)⁻¹ = a ^ (2 : ℕ))
-    {k : Fin 4 → ℤ} (hk : k ≠ 0)
-    (hw : a ^ k 0 * t * a ^ k 1 * t * a ^ k 2 * t * a ^ k 3 * t = 1) :
-    a = 1 := by
-  let b : ℕ → Q := fun i => t ^ i * a * (t ^ i)⁻¹
-  have hb_step : ∀ i : ℕ, t * b i * t⁻¹ = b (i + 1) := by
-    intro i
-    simp only [b, pow_succ', mul_inv_rev]
-    group
-  have hb_hig : ∀ i : ℕ, b (i + 1) * b i * (b (i + 1))⁻¹ = b i ^ (2 : ℕ) := by
-    intro i
-    induction i with
-    | zero => simpa [b] using hrel
-    | succ i ih =>
-      have h1 := congrArg (fun g => t * g * t⁻¹) ih
-      have hL : t * (b (i + 1) * b i * (b (i + 1))⁻¹) * t⁻¹ =
-          b (i + 2) * b (i + 1) * (b (i + 2))⁻¹ := by
-        rw [← hb_step (i + 1), ← hb_step i]
-        group
-      have hR : t * (b i ^ (2 : ℕ)) * t⁻¹ = b (i + 1) ^ (2 : ℕ) := by
-        rw [← hb_step i, ← conj_pow]
-      exact hL.symm.trans (h1.trans hR)
-  have hb_word0 : b 0 ^ k 0 * b 1 ^ k 1 * b 2 ^ k 2 * b 3 ^ k 3 = 1 := by
-    have ht3 : (t ^ (3 : ℕ))⁻¹ = t := by
-      have h : t ^ (3 : ℕ) * t = 1 := by simpa [pow_succ] using ht4
-      exact inv_eq_of_mul_eq_one_right h
-    have hcz : ∀ (i : ℕ) (z : ℤ), (b i) ^ z = t ^ i * a ^ z * (t ^ i)⁻¹ := by
-      intro i z
-      exact (map_zpow (MulAut.conj (t ^ i)) a z).symm
-    have heq : b 0 ^ k 0 * b 1 ^ k 1 * b 2 ^ k 2 * b 3 ^ k 3 =
-        a ^ k 0 * t * a ^ k 1 * t * a ^ k 2 * t * a ^ k 3 * t := by
-      rw [hcz 0, hcz 1, hcz 2, hcz 3]
-      have h2 : t ^ (2 : ℕ) = t * t := pow_two t
-      have h3 : t ^ (3 : ℕ) = t * t * t := by rw [pow_succ, pow_two]
-      calc
-        t ^ (0 : ℕ) * a ^ k 0 * (t ^ (0 : ℕ))⁻¹ *
-            (t ^ (1 : ℕ) * a ^ k 1 * (t ^ (1 : ℕ))⁻¹) *
-            (t ^ (2 : ℕ) * a ^ k 2 * (t ^ (2 : ℕ))⁻¹) *
-            (t ^ (3 : ℕ) * a ^ k 3 * (t ^ (3 : ℕ))⁻¹)
-            = a ^ k 0 * (t * a ^ k 1 * t⁻¹) * ((t * t) * a ^ k 2 * (t * t)⁻¹) *
-              ((t * t * t) * a ^ k 3 * t) := by rw [pow_zero, pow_one, h2, ht3, h3]; simp
-        _ = a ^ k 0 * t * a ^ k 1 * t * a ^ k 2 * t * a ^ k 3 * t := by group
-    exact heq.trans hw
-  have hb_word : ∀ r : ℕ, b r ^ k 0 * b (r + 1) ^ k 1 * b (r + 2) ^ k 2 * b (r + 3) ^ k 3 = 1 := by
-    intro r
-    induction r with
-    | zero => simpa using hb_word0
-    | succ r ih =>
-      have h1 := congrArg (fun g => t * g * t⁻¹) ih
-      simp only [mul_one, mul_inv_cancel] at h1
-      have hstep_z : ∀ (i : ℕ) (z : ℤ), t * b i ^ z * t⁻¹ = b (i + 1) ^ z := by
-        intro i z
-        calc
-          t * b i ^ z * t⁻¹ = (MulAut.conj t) (b i ^ z) := rfl
-          _ = ((MulAut.conj t) (b i)) ^ z := map_zpow (MulAut.conj t) (b i) z
-          _ = b (i + 1) ^ z := by rw [MulAut.conj_apply, hb_step i]
-      have hL : t * (b r ^ k 0 * b (r + 1) ^ k 1 * b (r + 2) ^ k 2 * b (r + 3) ^ k 3) * t⁻¹ =
-          b (r + 1) ^ k 0 * b (r + 2) ^ k 1 * b (r + 3) ^ k 2 * b (r + 4) ^ k 3 := by
-        calc
-          t * (b r ^ k 0 * b (r + 1) ^ k 1 * b (r + 2) ^ k 2 * b (r + 3) ^ k 3) * t⁻¹
-              = (t * b r ^ k 0 * t⁻¹) * (t * b (r + 1) ^ k 1 * t⁻¹) *
-                (t * b (r + 2) ^ k 2 * t⁻¹) * (t * b (r + 3) ^ k 3 * t⁻¹) := by group
-          _ = b (r + 1) ^ k 0 * b (r + 2) ^ k 1 * b (r + 3) ^ k 2 * b (r + 4) ^ k 3 := by
-                rw [hstep_z, hstep_z, hstep_z, hstep_z]
-      exact hL.symm.trans h1
-  have hb_per : ∀ i : ℕ, b (i + 4) = b i := by
-    intro i
-    simp only [b, pow_add, ht4, mul_one]
-  have hex : ∃ i : Fin 4, k i ≠ 0 := by
-    by_contra hall
-    push Not at hall
-    exact hk (funext hall)
-  obtain ⟨idx, hidx⟩ := hex
-  have hshift : ∃ (r : ℕ) (c0 c1 c2 c3 : ℤ), c3 ≠ 0 ∧
-      b r ^ c0 * b (r + 1) ^ c1 * b (r + 2) ^ c2 * b (r + 3) ^ c3 = 1 := by
-    fin_cases idx
-    · refine ⟨2, k 1, k 2, k 3, k 0, hidx, ?_⟩
-      have hw1 := hb_word 1
-      rw [show 1 + 3 = 0 + 4 by rfl, hb_per 0] at hw1
-      have hconj := congrArg (fun g => b 1 ^ (-k 0) * g * b 1 ^ k 0) hw1
-      have hsim : b 2 ^ k 1 * b 3 ^ k 2 * b 0 ^ k 3 * b 1 ^ k 0 = 1 := by
-        simpa [mul_assoc, zpow_neg] using hconj
-      simpa [show 2 + 1 = 3 by rfl, show 2 + 2 = 0 + 4 by rfl, show 2 + 3 = 1 + 4 by rfl,
-        hb_per 0, hb_per 1] using hsim
-    · refine ⟨2, k 2, k 3, k 0, k 1, hidx, ?_⟩
-      have hw0 := hb_word 0
-      have hconj := congrArg (fun g => (b 0 ^ k 0 * b 1 ^ k 1)⁻¹ * g * (b 0 ^ k 0 * b 1 ^ k 1)) hw0
-      have hsim : b 2 ^ k 2 * b 3 ^ k 3 * b 0 ^ k 0 * b 1 ^ k 1 = 1 := by
-        simpa [mul_assoc, mul_inv_rev] using hconj
-      simpa [show 2 + 1 = 3 by rfl, show 2 + 2 = 0 + 4 by rfl, show 2 + 3 = 1 + 4 by rfl,
-        hb_per 0, hb_per 1] using hsim
-    · refine ⟨3, k 3, k 0, k 1, k 2, hidx, ?_⟩
-      have hw0 := hb_word 0
-      have hconj := congrArg (fun g => b 3 ^ k 3 * g * b 3 ^ (-k 3)) hw0
-      have hsim : b 3 ^ k 3 * b 0 ^ k 0 * b 1 ^ k 1 * b 2 ^ k 2 = 1 := by
-        simpa [mul_assoc, zpow_neg] using hconj
-      simpa [show 3 + 1 = 0 + 4 by rfl, show 3 + 2 = 1 + 4 by rfl, show 3 + 3 = 2 + 4 by rfl,
-        hb_per 0, hb_per 1, hb_per 2] using hsim
-    · exact ⟨0, k 0, k 1, k 2, k 3, hidx, hb_word 0⟩
-  obtain ⟨r, c0, c1, c2, c3, hc3, hwr⟩ := hshift
-  have hfin : ∃ D : ℕ, 0 < D ∧ b (r + 1) ^ D = 1 := by
-    by_cases hpos : 0 < c3
-    · lift c3 to ℕ using (le_of_lt hpos) with m
-      have hm : 1 ≤ m := by omega
-      have hmem := mem_bs12_of_pos_c3 (hb_hig r) (hb_hig (r + 1)) (hb_hig (r + 2)) c0 c1 c2 hwr
-      have h2m : 2 ≤ 2 ^ m := by
-        calc 2 = 2 ^ 1 := by norm_num
-          _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) hm
-      have hK0 : 2 ^ m + 2 ≤ 2 ^ m * 2 ^ m := by nlinarith
-      have hK : 2 ≤ 2 ^ m * 2 ^ m - 2 ^ m := by omega
-      have hD : 0 < 2 ^ (2 ^ m * 2 ^ m - 2 ^ m) - 1 := by
-        have h4 : 4 ≤ 2 ^ (2 ^ m * 2 ^ m - 2 ^ m) := by
-          calc 4 = 2 ^ 2 := by norm_num
-            _ ≤ 2 ^ (2 ^ m * 2 ^ m - 2 ^ m) := Nat.pow_le_pow_right (by norm_num) hK
-        omega
-      exact ⟨2 ^ (2 ^ m * 2 ^ m - 2 ^ m) - 1, hD,
-        fin_order_of_mem_bs12 (hb_hig r) (hb_hig (r + 1)) hmem⟩
-    · have hneg : 0 < -c3 := by omega
-      lift (-c3) to ℕ using (le_of_lt hneg) with m hm_eq
-      have hm : 1 ≤ m := by omega
-      have hc3_eq : c3 = -(m : ℤ) := by omega
-      rw [hc3_eq] at hwr
-      have hmem := mem_bs12_of_neg_c3 (hb_hig r) (hb_hig (r + 1)) (hb_hig (r + 2)) c0 c1 c2 hwr
-      have h2m : 2 ≤ 2 ^ m := by
-        calc 2 = 2 ^ 1 := by norm_num
-          _ ≤ 2 ^ m := Nat.pow_le_pow_right (by norm_num) hm
-      have hK0 : 2 ^ m + 2 ≤ 2 ^ m * 2 ^ m := by nlinarith
-      have hK : 2 ≤ 2 ^ m * 2 ^ m - 2 ^ m := by omega
-      have hD : 0 < 2 ^ (2 ^ m * 2 ^ m - 2 ^ m) - 1 := by
-        have h4 : 4 ≤ 2 ^ (2 ^ m * 2 ^ m - 2 ^ m) := by
-          calc 4 = 2 ^ 2 := by norm_num
-            _ ≤ 2 ^ (2 ^ m * 2 ^ m - 2 ^ m) := Nat.pow_le_pow_right (by norm_num) hK
-        omega
-      exact ⟨2 ^ (2 ^ m * 2 ^ m - 2 ^ m) - 1, hD,
-        fin_order_of_mem_bs12 (hb_hig r) (hb_hig (r + 1)) hmem⟩
-  obtain ⟨D, hD, hbr1⟩ := hfin
-  have haD : a ^ D = 1 := by
-    have hconj : t ^ (r + 1) * a ^ D * (t ^ (r + 1))⁻¹ = 1 := by
-      simpa [b, conj_pow] using hbr1
-    have h2 := congrArg (fun g => (t ^ (r + 1))⁻¹ * g * t ^ (r + 1)) hconj
-    simpa [mul_assoc] using h2
-  exact higman_eq_one_of_fin_order hrel hD haD
-
-end MO222334
-
+open OMA.S_mo_222334 OMA.Higman222334 in
 theorem OMA.solution : type_of% @OMA.S_mo_222334.main := by
   intro k hk
-  let N : Subgroup OMA.S_mo_222334.G := Subgroup.normalClosure ({OMA.S_mo_222334.word k} : Set _)
-  let q : OMA.S_mo_222334.G →* OMA.S_mo_222334.G ⧸ N := QuotientGroup.mk' N
-  have ha_eq_one : q OMA.S_mo_222334.a = 1 := by
-    have ht4G : OMA.S_mo_222334.t ^ (4 : ℕ) = 1 := by
-      have hmem : OMA.S_mo_222334.ft ^ (4 : ℕ) ∈ OMA.S_mo_222334.rels := by
-        simp [OMA.S_mo_222334.rels]
-      have hmk : PresentedGroup.mk (rels := OMA.S_mo_222334.rels) (OMA.S_mo_222334.ft ^ (4 : ℕ)) = 1 :=
-        (QuotientGroup.eq_one_iff _).mpr (Subgroup.subset_normalClosure hmem)
-      simpa [OMA.S_mo_222334.t, OMA.S_mo_222334.ft, PresentedGroup.of] using hmk
-    have hrelG : (OMA.S_mo_222334.t * OMA.S_mo_222334.a * OMA.S_mo_222334.t⁻¹) *
-        OMA.S_mo_222334.a * (OMA.S_mo_222334.t * OMA.S_mo_222334.a * OMA.S_mo_222334.t⁻¹)⁻¹ =
-        OMA.S_mo_222334.a ^ (2 : ℕ) := by
-      have hmem : OMA.S_mo_222334.ft * OMA.S_mo_222334.fa * OMA.S_mo_222334.ft⁻¹ *
-          OMA.S_mo_222334.fa * OMA.S_mo_222334.ft * OMA.S_mo_222334.fa⁻¹ *
-          OMA.S_mo_222334.ft⁻¹ * OMA.S_mo_222334.fa⁻¹ * OMA.S_mo_222334.fa⁻¹ ∈
-          OMA.S_mo_222334.rels := by
-        simp [OMA.S_mo_222334.rels]
-      have hmk : PresentedGroup.mk (rels := OMA.S_mo_222334.rels)
-          (OMA.S_mo_222334.ft * OMA.S_mo_222334.fa * OMA.S_mo_222334.ft⁻¹ *
-          OMA.S_mo_222334.fa * OMA.S_mo_222334.ft * OMA.S_mo_222334.fa⁻¹ *
-          OMA.S_mo_222334.ft⁻¹ * OMA.S_mo_222334.fa⁻¹ * OMA.S_mo_222334.fa⁻¹) = 1 :=
-        (QuotientGroup.eq_one_iff _).mpr (Subgroup.subset_normalClosure hmem)
-      have h1 : OMA.S_mo_222334.t * OMA.S_mo_222334.a * OMA.S_mo_222334.t⁻¹ *
-          OMA.S_mo_222334.a * OMA.S_mo_222334.t * OMA.S_mo_222334.a⁻¹ *
-          OMA.S_mo_222334.t⁻¹ * OMA.S_mo_222334.a⁻¹ * OMA.S_mo_222334.a⁻¹ = 1 := by
-        simpa [OMA.S_mo_222334.a, OMA.S_mo_222334.t, OMA.S_mo_222334.fa, OMA.S_mo_222334.ft,
-          PresentedGroup.of] using hmk
-      have h2 := congrArg (fun g => g * OMA.S_mo_222334.a * OMA.S_mo_222334.a) h1
-      simpa [pow_two, mul_assoc, mul_inv_rev] using h2
-    have hwQ : q OMA.S_mo_222334.a ^ k 0 * q OMA.S_mo_222334.t *
-        q OMA.S_mo_222334.a ^ k 1 * q OMA.S_mo_222334.t *
-        q OMA.S_mo_222334.a ^ k 2 * q OMA.S_mo_222334.t *
-        q OMA.S_mo_222334.a ^ k 3 * q OMA.S_mo_222334.t = 1 := by
-      have hmem : OMA.S_mo_222334.word k ∈ N := Subgroup.subset_normalClosure (by simp)
-      have hq : q (OMA.S_mo_222334.word k) = 1 := (QuotientGroup.eq_one_iff _).mpr hmem
-      simpa [OMA.S_mo_222334.word, map_mul, map_zpow] using hq
-    have ht4Q : q OMA.S_mo_222334.t ^ (4 : ℕ) = 1 := by
-      rw [← map_pow, ht4G, map_one]
-    have hrelQ : (q OMA.S_mo_222334.t * q OMA.S_mo_222334.a * (q OMA.S_mo_222334.t)⁻¹) *
-        q OMA.S_mo_222334.a *
-        (q OMA.S_mo_222334.t * q OMA.S_mo_222334.a * (q OMA.S_mo_222334.t)⁻¹)⁻¹ =
-        q OMA.S_mo_222334.a ^ (2 : ℕ) := by
-      calc
-        (q OMA.S_mo_222334.t * q OMA.S_mo_222334.a * (q OMA.S_mo_222334.t)⁻¹) *
-            q OMA.S_mo_222334.a *
-            (q OMA.S_mo_222334.t * q OMA.S_mo_222334.a * (q OMA.S_mo_222334.t)⁻¹)⁻¹
-            = q ((OMA.S_mo_222334.t * OMA.S_mo_222334.a * OMA.S_mo_222334.t⁻¹) *
-                OMA.S_mo_222334.a *
-                (OMA.S_mo_222334.t * OMA.S_mo_222334.a * OMA.S_mo_222334.t⁻¹)⁻¹) := by
-                  simp only [map_mul, map_inv]
-        _ = q (OMA.S_mo_222334.a ^ (2 : ℕ)) := congrArg q hrelG
-        _ = q OMA.S_mo_222334.a ^ (2 : ℕ) := map_pow q OMA.S_mo_222334.a 2
-    exact MO222334.eq_one_of_word_eq_one ht4Q hrelQ hk hwQ
-  exact (QuotientGroup.eq_one_iff _).mp ha_eq_one
+  let N := Subgroup.normalClosure ({word k} : Set G)
+  have : N.Normal := Subgroup.normalClosure_normal
+  let f := QuotientGroup.mk' N
+  let x := f a
+  let u := f t
+  let σ := MulAut.conj u
+  let y := σ x
+  let z := σ y
+  let w := σ z
+  have hu : u ^ 4 = 1 := by
+    simpa only [map_pow, map_one] using congrArg f rotation_order
+  have hturn : σ w = x := by
+    change u * (u * (u * (u * x * u⁻¹) * u⁻¹) * u⁻¹) * u⁻¹ = x
+    calc
+      _ = u ^ 4 * x * (u ^ 4)⁻¹ := by
+        simp only [pow_succ, pow_zero, one_mul]
+        group
+      _ = _ := by simp [hu]
+  have hxy : y * x * y⁻¹ = x ^ 2 := by
+    change (σ x) * x * (σ x)⁻¹ = x ^ 2
+    simp only [σ, MulAut.conj_apply]
+    simpa only [map_mul, map_inv, map_pow] using congrArg f doubling_relator
+  have hyz : z * y * z⁻¹ = y ^ 2 := by
+    simpa only [map_mul, map_inv, map_pow] using congrArg σ hxy
+  have hzw : w * z * w⁻¹ = z ^ 2 := by
+    simpa only [map_mul, map_inv, map_pow] using congrArg σ hyz
+  have hwx : x * w * x⁻¹ = w ^ 2 := by
+    simpa only [map_mul, map_inv, map_pow, hturn] using congrArg σ hzw
+  have hword : f (word k) = 1 := (QuotientGroup.eq_one_iff _).mpr
+    (Subgroup.subset_normalClosure (Set.mem_singleton _))
+  have hY (n : ℤ) : y ^ n = u * x ^ n * u⁻¹ := by
+    simpa only [y, σ, MulAut.conj_apply] using (map_zpow σ x n).symm
+  have hZ (n : ℤ) : z ^ n = u * (u * x ^ n * u⁻¹) * u⁻¹ := by
+    simpa only [z, σ, MulAut.conj_apply, hY] using (map_zpow σ y n).symm
+  have hW (n : ℤ) : w ^ n = u * (u * (u * x ^ n * u⁻¹) * u⁻¹) * u⁻¹ := by
+    simpa only [w, σ, MulAut.conj_apply, hZ] using (map_zpow σ z n).symm
+  have hrel : CycleRel x y z w (k 0) (k 1) (k 2) (k 3) := by
+    simp only [word, map_mul, map_zpow] at hword
+    unfold CycleRel
+    calc
+      _ = (x ^ k 0 * u * x ^ k 1 * u * x ^ k 2 * u * x ^ k 3 * u) * (u ^ 4)⁻¹ := by
+        rw [hY, hZ, hW]
+        group
+      _ = 1 := by rw [hu, inv_one, mul_one]; exact hword
+  have hrot : ∀ {i j m n : ℤ}, CycleRel x y z w i j m n → CycleRel x y z w n i j m := by
+    intro i j m n h
+    have hh : CycleRel y z w (σ w) i j m n := cycle_map σ h
+    rw [hturn] at hh
+    exact cycle_shift (cycle_shift (cycle_shift hh))
+  have hrev := hrot (hrot hrel)
+  apply (QuotientGroup.eq_one_iff a).mp
+  change x = 1
+  by_contra hx
+  have hxi := injective_unless_trivial hxy hx
+  have hyi := zpow_injective_conj σ hxi
+  have hzi := zpow_injective_conj σ hyi
+  have hwi := zpow_injective_conj σ hzi
+  obtain ⟨h0, h1, h2, h3⟩ := infinite_cycle hxy hyz hzw hwx hxi hyi hzi hwi hrel hrev
+  apply hk
+  funext i
+  fin_cases i <;> assumption

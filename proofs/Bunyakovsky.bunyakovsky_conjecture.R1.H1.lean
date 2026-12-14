@@ -8,8 +8,6 @@ import Mathlib
 
 open Polynomial
 
-namespace P8Dirichlet
-
 lemma deg_one (f : ℤ[X]) (hdeg : f.natDegree = 1) (hlc : 0 < f.leadingCoeff)
     (hS : SchinzelCondition {f}) : Infinite {n : ℕ | (f.eval (n : ℤ)).natAbs.Prime} := by
   set a := f.coeff 1 with ha
@@ -62,11 +60,5 @@ lemma deg_one (f : ℤ[X]) (hdeg : f.natDegree = 1) (hlc : 0 < f.leadingCoeff)
     simpa using hpp
   · omega
 
-theorem bun_h1 : ∀ f : ℤ[X], f.natDegree = 1 → BunyakovskyCondition f → SchinzelCondition {f} →
-    Infinite {n : ℕ | (f.eval (n : ℤ)).natAbs.Prime} :=
-  fun f hdeg hB hS => deg_one f hdeg hB.2.2 hS
-
-end P8Dirichlet
-
 theorem OMA.solution : OMA.R_Bunyakovsky_bunyakovsky_conjecture_R1.H1 :=
-  P8Dirichlet.bun_h1
+  fun f hdeg hB hS => deg_one f hdeg hB.2.2 hS

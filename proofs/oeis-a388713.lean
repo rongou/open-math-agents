@@ -12,21 +12,21 @@ lemma core (l : List ℕ) (hl : l.Pairwise (· ≥ ·)) :
     · subst h; exact le_refl _
   constructor
   · rintro ⟨z, hz, hb⟩ ⟨i, hi⟩
-    simp only [List.length_reverse] at hi
-    simp only [List.get_eq_getElem, List.getElem_reverse]
+    simp at hi
+    simp
     let g : Fin (i + 1) → ℕ := fun t => z ⟨l.length - 1 - i + t.val, by omega⟩
     have hcard := Finset.card_le_card_of_injOn g (s := Finset.univ)
       (t := Finset.Icc 1 (l[l.length - 1 - i]'(by omega)))
       (by
         intro t _
         have h1 := hb ⟨l.length - 1 - i + t.val, by omega⟩
-        simp only [List.get_eq_getElem] at h1
+        simp at h1
         rw [Finset.mem_coe, Finset.mem_Icc]
         exact ⟨h1.1, h1.2.trans (hmono _ _ _ _ (by omega))⟩)
       (by
         intro s _ t _ hst
         have := hz hst
-        simp only [Fin.mk.injEq] at this
+        simp at this
         exact Fin.ext (by omega))
     simpa using hcard
   · intro h
@@ -39,7 +39,7 @@ lemma core (l : List ℕ) (hl : l.Pairwise (· ≥ ·)) :
       have hj := j.2
       refine ⟨show 1 ≤ l.length - j.val by omega, show l.length - j.val ≤ l.get j from ?_⟩
       have := h ⟨l.length - 1 - j.val, by simp; omega⟩
-      simp only [List.get_eq_getElem, List.getElem_reverse] at this ⊢
+      simp at this ⊢
       have e : l.length - 1 - (l.length - 1 - j.val) = j.val := by omega
       simp only [e] at this
       omega

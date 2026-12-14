@@ -48,45 +48,18 @@ lemma prime_certificate (n a : ℕ) (L : List (ℕ×ℕ×ℕ))
   intro eq
   apply diff
   exact (ZMod.natCast_eq_natCast_iff _ _ _).mp (by simpa using eq)
-lemma cert_11 : Nat.Prime 11 := by
-  norm_num1
-lemma cert_2 : Nat.Prime 2 := by
-  norm_num1
-lemma cert_37 : Nat.Prime 37 := by
-  norm_num1
-lemma cert_59 : Nat.Prime 59 := by
-  norm_num1
-lemma cert_773 : Nat.Prime 773 := by
-  norm_num1
-set_option maxRecDepth 16000 in
-lemma cert_729713 : Nat.Prime 729713 := by
-  apply prime_certificate 729713 3 [(2,4,729712),(59,1,330116),(773,1,108125)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
-  intro u hu
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hu
-  rcases hu with rfl|rfl|rfl
-  · exact cert_2
-  · exact cert_59
-  · exact cert_773
-lemma cert_3 : Nat.Prime 3 := by
-  norm_num1
-lemma cert_5 : Nat.Prime 5 := by
-  norm_num1
-lemma cert_7 : Nat.Prime 7 := by
-  norm_num1
-lemma cert_61 : Nat.Prime 61 := by
-  norm_num1
-lemma cert_227 : Nat.Prime 227 := by
-  norm_num1
-set_option maxRecDepth 16000 in
-lemma cert_193859 : Nat.Prime 193859 := by
-  apply prime_certificate 193859 2 [(2,1,193858),(7,1,111832),(61,1,25694),(227,1,11847)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
-  intro u hu
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hu
-  rcases hu with rfl|rfl|rfl|rfl
-  · exact cert_2
-  · exact cert_7
-  · exact cert_61
-  · exact cert_227
+lemma cert_11 : Nat.Prime 11 := by norm_num
+lemma cert_2 : Nat.Prime 2 := by norm_num
+lemma cert_37 : Nat.Prime 37 := by norm_num
+lemma cert_59 : Nat.Prime 59 := by norm_num
+lemma cert_773 : Nat.Prime 773 := by norm_num
+lemma cert_729713 : Nat.Prime 729713 := by norm_num
+lemma cert_3 : Nat.Prime 3 := by norm_num
+lemma cert_5 : Nat.Prime 5 := by norm_num
+lemma cert_7 : Nat.Prime 7 := by norm_num
+lemma cert_61 : Nat.Prime 61 := by norm_num
+lemma cert_227 : Nat.Prime 227 := by norm_num
+lemma cert_193859 : Nat.Prime 193859 := by norm_num
 set_option maxRecDepth 16000 in
 lemma cert_2512412641 : Nat.Prime 2512412641 := by
   apply prime_certificate 2512412641 13 [(2,5,2512412640),(3,4,1064243141),(5,1,2215561977),(193859,1,734040309)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
@@ -107,22 +80,14 @@ lemma cert_135667172247150443 : Nat.Prime 135667172247150443 := by
   · exact cert_37
   · exact cert_729713
   · exact cert_2512412641
-lemma cert_23 : Nat.Prime 23 := by
-  norm_num1
-lemma cert_89 : Nat.Prime 89 := by
-  norm_num1
-lemma cert_353 : Nat.Prime 353 := by
-  norm_num1
-lemma cert_397 : Nat.Prime 397 := by
-  norm_num1
-lemma cert_683 : Nat.Prime 683 := by
-  norm_num1
-lemma cert_2113 : Nat.Prime 2113 := by
-  norm_num1
-lemma cert_1913 : Nat.Prime 1913 := by
-  norm_num1
-lemma cert_8707 : Nat.Prime 8707 := by
-  norm_num1
+lemma cert_23 : Nat.Prime 23 := by norm_num
+lemma cert_89 : Nat.Prime 89 := by norm_num
+lemma cert_353 : Nat.Prime 353 := by norm_num
+lemma cert_397 : Nat.Prime 397 := by norm_num
+lemma cert_683 : Nat.Prime 683 := by norm_num
+lemma cert_2113 : Nat.Prime 2113 := by norm_num
+lemma cert_1913 : Nat.Prime 1913 := by norm_num
+lemma cert_8707 : Nat.Prime 8707 := by norm_num
 set_option maxRecDepth 16000 in
 lemma cert_2931542417 : Nat.Prime 2931542417 := by
   apply prime_certificate 2931542417 3 [(2,4,2931542416),(11,1,1363424879),(1913,1,1273031522),(8707,1,1179572524)] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)

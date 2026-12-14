@@ -24,34 +24,29 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_67649.main) := by
       obtain ⟨g, hg, v, hv, heq⟩ := Submodule.mem_sup.mp hx
       have hd : x - v ∈ Q := by rwa [show x - v = g by linarith]
       refine ⟨v, ⟨hv, hd⟩, fun w hw => ?_⟩
-      have hwQ : x - w ∈ Q := hw.2
-      have hmem : w - v ∈ Q := by
-        have hsub := Q.sub_mem hd hwQ
-        rwa [show x - v - (x - w) = w - v by ring] at hsub
+      have hmem : w - v ∈ Q :=
+        (show x - v - (x - w) = w - v by ring) ▸ Q.sub_mem hd hw.2
       have hz := hdis (w - v) hmem (V.sub_mem hw.1 hv)
       linarith
   obtain ⟨Γ, _, _, uniq⟩ := h (V : Set ℝ) 1 hV
   let U : Set ℝ := (V : Set ℝ) ∪ (fun x : ℝ => x + 1) '' (V : Set ℝ)
   have hspecial (x : ℝ) : ∃! v : ℝ, v ∈ U ∧ x - v ∈ Γ := uniq x
-  have r_not_mem : (1 : ℝ) ∉ V := by
-    intro hr
-    have h1Q : (1 : ℝ) ∈ Q := Submodule.subset_span (by simp)
-    have hh := hdis 1 h1Q hr
-    norm_num at hh
+  have r_not_mem : (1 : ℝ) ∉ V :=
+    fun hr => one_ne_zero (hdis 1 (Submodule.subset_span (by simp)) hr)
   have r_in_U : (1 : ℝ) ∈ U := Or.inr ⟨0, V.zero_mem, by simp⟩
   have forbidden : ¬ ∃ v ∈ V, (1 : ℝ) - v ∈ Γ := by
     rintro ⟨v, hv, hvΓ⟩
     obtain ⟨u, hu, hu'⟩ := hspecial 1
-    have e1 : (1 : ℝ) = u := hu' 1 ⟨r_in_U, by simp⟩
-    have e2 : v = u := hu' v ⟨Or.inl hv, hvΓ⟩
+    have e1 := hu' 1 ⟨r_in_U, by simp⟩
+    have e2 := hu' v ⟨Or.inl hv, hvΓ⟩
     exact r_not_mem (by rwa [e1, ← e2])
   apply forbidden
   obtain ⟨u, hu, _⟩ := hspecial (1/2)
   have hd := Γ.add_mem hu.2 hu.2
-  have hum : u ∈ U := hu.1
-  rcases hum with hv | ⟨v, hv, heq⟩
+  rcases hu.1 with hv | ⟨v, hv, heq⟩
   · refine ⟨u + u, V.add_mem hv hv, ?_⟩
     rwa [show (1/2 : ℝ) - u + (1/2 - u) = 1 - (u+u) by ring] at hd
   · refine ⟨-(v + v), V.neg_mem (V.add_mem hv hv), ?_⟩
     have hh := Γ.neg_mem hd
     rwa [show -((1/2 : ℝ) - u + (1/2 - u)) = 1 - (-(v+v)) by linarith] at hh
+

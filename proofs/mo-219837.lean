@@ -1,650 +1,613 @@
 import OMAStatements.S_mo_219837
-import Mathlib
 
-open Matrix Filter Topology Asymptotics
+open Matrix Asymptotics Filter Topology
+open OMA.S_mo_219837
 
-namespace OMA.Aux219837
+namespace MO219837
 
-def na (v : Fin 4 → ℝ) : ℝ := v 0 ^ 2 + v 1 ^ 2
-def nb (v : Fin 4 → ℝ) : ℝ := v 2 ^ 2 + v 3 ^ 2
-def Q (v : Fin 4 → ℝ) : ℝ := na v ^ 2 + na v * nb v + nb v ^ 2
-noncomputable def f (v : Fin 4 → ℝ) : ℝ := √(√(Q v))
+abbrev I := Fin 7
+abbrev V := I → ℝ
+abbrev M := Matrix I I ℝ
 
-lemma na_nonneg (v : Fin 4 → ℝ) : 0 ≤ na v := by unfold na; positivity
-lemma nb_nonneg (v : Fin 4 → ℝ) : 0 ≤ nb v := by unfold nb; positivity
-lemma Q_nonneg (v : Fin 4 → ℝ) : 0 ≤ Q v := by
-  unfold Q; have := na_nonneg v; have := nb_nonneg v; positivity
+noncomputable def s (x : V) : ℝ := ∑ i, x i ^ 2
+noncomputable def a (x : V) : V := fun i => x i ^ 2 / s x
+noncomputable def q (x : V) : ℝ := (3 * s x + (∑ i, x i ^ 4) / s x) / 4
+noncomputable def gauge (x : V) : ℝ := Real.sqrt (q x)
+noncomputable def w (b : V) (i : I) : ℝ := (3 + 2 * b i - s b) / 4
+noncomputable def base (b x : V) : ℝ := ∑ i, w b i * x i ^ 2
+noncomputable def err (b x : V) : V := fun i => x i ^ 2 - b i * s x
 
-lemma vec_eq_zero {v : Fin 4 → ℝ} (h : na v + nb v = 0) : v = 0 := by
-  unfold na nb at h
-  have h0 : v 0 = 0 := by nlinarith [sq_nonneg (v 0), sq_nonneg (v 1), sq_nonneg (v 2), sq_nonneg (v 3)]
-  have h1 : v 1 = 0 := by nlinarith [sq_nonneg (v 0), sq_nonneg (v 1), sq_nonneg (v 2), sq_nonneg (v 3)]
-  have h2 : v 2 = 0 := by nlinarith [sq_nonneg (v 0), sq_nonneg (v 1), sq_nonneg (v 2), sq_nonneg (v 3)]
-  have h3 : v 3 = 0 := by nlinarith [sq_nonneg (v 0), sq_nonneg (v 1), sq_nonneg (v 2), sq_nonneg (v 3)]
-  funext i; fin_cases i <;> simp [h0, h1, h2, h3]
+lemma s_nonneg (x : V) : 0 ≤ s x :=
+  Finset.sum_nonneg fun _ _ => sq_nonneg _
 
-lemma nab_pos {v : Fin 4 → ℝ} (hv : v ≠ 0) : 0 < na v + nb v := by
-  rcases (add_nonneg (na_nonneg v) (nb_nonneg v)).lt_or_eq with h | h
-  · exact h
-  · exact absurd (vec_eq_zero h.symm) hv
+lemma le_s (x : V) (i : I) : x i ^ 2 ≤ s x :=
+  Finset.single_le_sum (f := fun i => x i ^ 2) (fun _ _ => sq_nonneg _) (Finset.mem_univ i)
 
-lemma Q_pos {v : Fin 4 → ℝ} (hv : v ≠ 0) : 0 < Q v := by
-  have h := nab_pos hv
-  have ha := na_nonneg v
-  have hb := nb_nonneg v
-  unfold Q; nlinarith [mul_pos h h, sq_nonneg (na v), sq_nonneg (nb v)]
+lemma s_pos {x : V} (hx : x ≠ 0) : 0 < s x := by
+  by_contra! h
+  apply hx
+  ext i
+  have := le_s x i
+  change x i = 0
+  nlinarith [sq_nonneg (x i)]
 
-lemma sqrt_le_one_iff' {x : ℝ} (hx : 0 ≤ x) : √x ≤ 1 ↔ x ≤ 1 := by
-  constructor
-  · intro h; nlinarith [Real.sq_sqrt hx, Real.sqrt_nonneg x]
-  · intro h; calc √x ≤ √1 := Real.sqrt_le_sqrt h
-      _ = 1 := Real.sqrt_one
+@[simp] lemma s_zero : s 0 = 0 := by simp [s]
+@[simp] lemma q_zero : q 0 = 0 := by simp [q]
+@[simp] lemma gauge_zero : gauge 0 = 0 := by simp [gauge]
 
-lemma sqrt_lt_one_iff' {x : ℝ} (_hx : 0 ≤ x) : √x < 1 ↔ x < 1 := by
-  rw [Real.sqrt_lt' one_pos]; norm_num
+lemma q_nonneg (x : V) : 0 ≤ q x := by
+  unfold q
+  exact div_nonneg
+    (add_nonneg (mul_nonneg (by norm_num) (s_nonneg x))
+      (div_nonneg (Finset.sum_nonneg fun _ _ => by positivity) (s_nonneg x))) (by norm_num)
 
-lemma sqrt_eq_one_iff' {x : ℝ} (hx : 0 ≤ x) : √x = 1 ↔ x = 1 := by
-  constructor
-  · intro h; nlinarith [Real.sq_sqrt hx]
-  · intro h; rw [h, Real.sqrt_one]
+lemma gauge_sq (x : V) : gauge x ^ 2 = q x := Real.sq_sqrt (q_nonneg x)
 
-lemma f_le_one_iff (v : Fin 4 → ℝ) : f v ≤ 1 ↔ Q v ≤ 1 := by
-  unfold f
-  rw [sqrt_le_one_iff' (Real.sqrt_nonneg _), sqrt_le_one_iff' (Q_nonneg v)]
-
-lemma f_lt_one_iff (v : Fin 4 → ℝ) : f v < 1 ↔ Q v < 1 := by
-  unfold f
-  rw [sqrt_lt_one_iff' (Real.sqrt_nonneg _), sqrt_lt_one_iff' (Q_nonneg v)]
-
-lemma f_eq_one_iff (v : Fin 4 → ℝ) : f v = 1 ↔ Q v = 1 := by
-  unfold f
-  rw [sqrt_eq_one_iff' (Real.sqrt_nonneg _), sqrt_eq_one_iff' (Q_nonneg v)]
-
-lemma f_sq (v : Fin 4 → ℝ) : f v ^ 2 = √(Q v) := Real.sq_sqrt (Real.sqrt_nonneg _)
-
-lemma f_zero : f 0 = 0 := by simp [f, Q, na, nb]
-
-lemma f_pos {v : Fin 4 → ℝ} (hv : v ≠ 0) : 0 < f v := by
-  unfold f; exact Real.sqrt_pos.2 (Real.sqrt_pos.2 (Q_pos hv))
-
-lemma Q_smul (c : ℝ) (v : Fin 4 → ℝ) : Q (c • v) = c ^ 4 * Q v := by
-  simp only [Q, na, nb, Pi.smul_apply, smul_eq_mul]; ring
-
-lemma f_smul (c : ℝ) (v : Fin 4 → ℝ) : f (c • v) = |c| * f v := by
-  unfold f; rw [Q_smul]
-  have h1 : √(c ^ 4 * Q v) = c ^ 2 * √(Q v) := by
-    rw [Real.sqrt_mul (by positivity), show c ^ 4 = (c ^ 2) ^ 2 by ring,
-      Real.sqrt_sq (by positivity)]
-  rw [h1, Real.sqrt_mul (by positivity), Real.sqrt_sq_eq_abs]
-
-lemma abs_le_f_of (v : Fin 4 → ℝ) (t : ℝ) (key : t ^ 4 ≤ Q v) : |t| ≤ f v := by
-  have : |t| = √(√(t ^ 4)) := by
-    rw [show t ^ 4 = (t ^ 2) ^ 2 by ring, Real.sqrt_sq (sq_nonneg _), Real.sqrt_sq_eq_abs]
-  rw [this]; exact Real.sqrt_le_sqrt (Real.sqrt_le_sqrt key)
-
-lemma abs_le_f (v : Fin 4 → ℝ) (i : Fin 4) : |v i| ≤ f v := by
-  have ha := na_nonneg v
-  have hb := nb_nonneg v
-  have hab := mul_nonneg ha hb
-  have s0 := sq_nonneg (v 0)
-  have s1 := sq_nonneg (v 1)
-  have s2 := sq_nonneg (v 2)
-  have s3 := sq_nonneg (v 3)
-  have k0 : v 0 ^ 4 ≤ Q v := by
-    unfold Q na nb at *; nlinarith [mul_nonneg s0 s1, sq_nonneg (v 1 ^ 2)]
-  have k1 : v 1 ^ 4 ≤ Q v := by
-    unfold Q na nb at *; nlinarith [mul_nonneg s0 s1, sq_nonneg (v 0 ^ 2)]
-  have k2 : v 2 ^ 4 ≤ Q v := by
-    unfold Q na nb at *; nlinarith [mul_nonneg s2 s3, sq_nonneg (v 3 ^ 2)]
-  have k3 : v 3 ^ 4 ≤ Q v := by
-    unfold Q na nb at *; nlinarith [mul_nonneg s2 s3, sq_nonneg (v 2 ^ 2)]
-  fin_cases i
-  exacts [abs_le_f_of v _ k0, abs_le_f_of v _ k1, abs_le_f_of v _ k2, abs_le_f_of v _ k3]
-
-lemma cvx_aux {u X Y s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1) (hu0 : 0 ≤ u)
-    (hu : u ≤ s * X + t * Y) : u ^ 2 ≤ s * X ^ 2 + t * Y ^ 2 := by
-  have h1 : u ^ 2 ≤ (s * X + t * Y) ^ 2 := pow_le_pow_left₀ hu0 hu 2
-  have h2 : s * X ^ 2 + t * Y ^ 2 - (s * X + t * Y) ^ 2 = s * t * (X - Y) ^ 2 := by
-    have : t = 1 - s := by linarith
-    subst this; ring
-  nlinarith [mul_nonneg (mul_nonneg hs ht) (sq_nonneg (X - Y))]
-
-lemma Q_alt (v : Fin 4 → ℝ) : Q v = ((na v + nb v) ^ 2 + na v ^ 2 + nb v ^ 2) / 2 := by
-  unfold Q; ring
-
-lemma na_comb (x y : Fin 4 → ℝ) (s t : ℝ) (hst : s + t = 1) :
-    na (s • x + t • y) + s * t * na (x - y) = s * na x + t * na y := by
-  have : t = 1 - s := by linarith
-  subst this
-  simp only [na, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]; ring
-
-lemma nb_comb (x y : Fin 4 → ℝ) (s t : ℝ) (hst : s + t = 1) :
-    nb (s • x + t • y) + s * t * nb (x - y) = s * nb x + t * nb y := by
-  have : t = 1 - s := by linarith
-  subst this
-  simp only [nb, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul]; ring
-
-lemma Q_convex {x y : Fin 4 → ℝ} {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1) :
-    Q (s • x + t • y) ≤ s * Q x + t * Q y := by
-  have hA := na_comb x y s t hst
-  have hB := nb_comb x y s t hst
-  have hst0 := mul_nonneg hs ht
-  have hA' : na (s • x + t • y) ≤ s * na x + t * na y := by
-    nlinarith [mul_nonneg hst0 (na_nonneg (x - y))]
-  have hB' : nb (s • x + t • y) ≤ s * nb x + t * nb y := by
-    nlinarith [mul_nonneg hst0 (nb_nonneg (x - y))]
-  have e1 := cvx_aux hs ht hst (na_nonneg _) hA'
-  have e2 := cvx_aux hs ht hst (nb_nonneg _) hB'
-  have e3 := cvx_aux hs ht hst (add_nonneg (na_nonneg (s • x + t • y)) (nb_nonneg _))
-    (show na (s • x + t • y) + nb (s • x + t • y) ≤ s * (na x + nb x) + t * (na y + nb y) by
-      linarith)
-  rw [Q_alt, Q_alt x, Q_alt y]
-  nlinarith [e1, e2, e3]
-
-lemma Q_mid_lt {x y : Fin 4 → ℝ} (hxy : x ≠ y) :
-    Q ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y) < (Q x + Q y) / 2 := by
-  have hA := na_comb x y (1 / 2) (1 / 2) (by norm_num)
-  have hB := nb_comb x y (1 / 2) (1 / 2) (by norm_num)
-  have hpos : 0 < na (x - y) + nb (x - y) := nab_pos (sub_ne_zero.2 hxy)
-  have hna := na_nonneg (x - y)
-  have hnb := nb_nonneg (x - y)
-  have hA' : na ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y) ≤ 1 / 2 * na x + 1 / 2 * na y := by
-    nlinarith
-  have hB' : nb ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y) ≤ 1 / 2 * nb x + 1 / 2 * nb y := by
-    nlinarith
-  have hN : na ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y) + nb ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y)
-      < 1 / 2 * (na x + nb x) + 1 / 2 * (na y + nb y) := by nlinarith
-  have e1 := cvx_aux (by norm_num) (by norm_num) (by norm_num) (na_nonneg _) hA'
-  have e2 := cvx_aux (by norm_num) (by norm_num) (by norm_num) (nb_nonneg _) hB'
-  have e3 := cvx_aux (X := na x + nb x) (Y := na y + nb y) (s := 1 / 2) (t := 1 / 2)
-    (by norm_num) (by norm_num) (by norm_num)
-    (add_nonneg (mul_nonneg (by norm_num) (add_nonneg (na_nonneg x) (nb_nonneg x)))
-      (mul_nonneg (by norm_num) (add_nonneg (na_nonneg y) (nb_nonneg y)))) le_rfl
-  have hN2 : (na ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y) + nb ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y)) ^ 2
-      < (1 / 2 * (na x + nb x) + 1 / 2 * (na y + nb y)) ^ 2 :=
-    pow_lt_pow_left₀ hN (add_nonneg (na_nonneg _) (nb_nonneg _)) two_ne_zero
-  rw [Q_alt, Q_alt x, Q_alt y]
-  nlinarith [e1, e2, e3, hN2]
-
-lemma f_subadd (x y : Fin 4 → ℝ) : f (x + y) ≤ f x + f y := by
-  by_cases hx : x = 0
-  · subst hx; simp [f_zero]
-  by_cases hy : y = 0
-  · subst hy; simp [f_zero]
-  have hfx : 0 < f x := f_pos hx
-  have hfy : 0 < f y := f_pos hy
-  have hx1 : Q ((f x)⁻¹ • x) = 1 := by
-    rw [← f_eq_one_iff, f_smul, abs_of_pos (inv_pos.2 hfx), inv_mul_cancel₀ hfx.ne']
-  have hy1 : Q ((f y)⁻¹ • y) = 1 := by
-    rw [← f_eq_one_iff, f_smul, abs_of_pos (inv_pos.2 hfy), inv_mul_cancel₀ hfy.ne']
-  have hst : 0 < f x + f y := by positivity
-  have hcomb : (f x + f y)⁻¹ • (x + y) = (f x / (f x + f y)) • ((f x)⁻¹ • x)
-      + (f y / (f x + f y)) • ((f y)⁻¹ • y) := by
-    ext i
-    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    field_simp
-  have hQle : Q ((f x + f y)⁻¹ • (x + y)) ≤ 1 := by
-    rw [hcomb]
-    calc _ ≤ f x / (f x + f y) * Q ((f x)⁻¹ • x) + f y / (f x + f y) * Q ((f y)⁻¹ • y) :=
-          Q_convex (by positivity) (by positivity) (by field_simp)
-      _ = 1 := by rw [hx1, hy1]; field_simp
-  have h2 := (f_le_one_iff _).2 hQle
-  rw [f_smul, abs_of_pos (inv_pos.2 hst)] at h2
-  have h3 : f (x + y) = (f x + f y) * ((f x + f y)⁻¹ * f (x + y)) := by
-    field_simp
-  rw [h3]
-  calc (f x + f y) * ((f x + f y)⁻¹ * f (x + y)) ≤ (f x + f y) * 1 := by gcongr
-    _ = f x + f y := mul_one _
-
-lemma f_strict (x y : Fin 4 → ℝ) (hx : f x ≤ 1) (hy : f y ≤ 1) (hxy : x ≠ y) :
-    f ((1 / 2 : ℝ) • (x + y)) < 1 := by
-  rw [f_lt_one_iff, smul_add]
-  rw [f_le_one_iff] at hx hy
-  have := Q_mid_lt hxy
+lemma gauge_pos {x : V} (hx : x ≠ 0) : 0 < gauge x := by
+  apply Real.sqrt_pos.2
+  unfold q
+  have h := s_pos hx
+  have h' : 0 ≤ (∑ i : I, x i ^ 4) / s x :=
+    div_nonneg (Finset.sum_nonneg fun _ _ => by positivity) h.le
   linarith
 
-lemma Q_contDiff {n : WithTop ℕ∞} : ContDiff ℝ n Q := by
-  unfold Q na nb
-  fun_prop
+lemma sum_a {x : V} (hx : x ≠ 0) : ∑ i, a x i = 1 := by
+  simp only [a, ← Finset.sum_div]
+  exact div_self (s_pos hx).ne'
 
-lemma f_contDiffAt {v : Fin 4 → ℝ} (hv : v ≠ 0) {n : WithTop ℕ∞} : ContDiffAt ℝ n f v := by
-  have hQ := Q_pos hv
-  have h1 : ContDiffAt ℝ n (fun w => √(Q w)) v := (Q_contDiff.contDiffAt).sqrt hQ.ne'
-  exact h1.sqrt (Real.sqrt_pos.2 hQ).ne'
+lemma a_nonneg (x : V) (i : I) : 0 ≤ a x i :=
+  div_nonneg (sq_nonneg _) (s_nonneg x)
 
-theorem det_four (A : Matrix (Fin 4) (Fin 4) ℝ) :
-    det A = A 0 0 * (A 1 1 * A 2 2 * A 3 3 - A 1 1 * A 2 3 * A 3 2 - A 1 2 * A 2 1 * A 3 3
-        + A 1 2 * A 2 3 * A 3 1 + A 1 3 * A 2 1 * A 3 2 - A 1 3 * A 2 2 * A 3 1)
-      - A 0 1 * (A 1 0 * A 2 2 * A 3 3 - A 1 0 * A 2 3 * A 3 2 - A 1 2 * A 2 0 * A 3 3
-        + A 1 2 * A 2 3 * A 3 0 + A 1 3 * A 2 0 * A 3 2 - A 1 3 * A 2 2 * A 3 0)
-      + A 0 2 * (A 1 0 * A 2 1 * A 3 3 - A 1 0 * A 2 3 * A 3 1 - A 1 1 * A 2 0 * A 3 3
-        + A 1 1 * A 2 3 * A 3 0 + A 1 3 * A 2 0 * A 3 1 - A 1 3 * A 2 1 * A 3 0)
-      - A 0 3 * (A 1 0 * A 2 1 * A 3 2 - A 1 0 * A 2 2 * A 3 1 - A 1 1 * A 2 0 * A 3 2
-        + A 1 1 * A 2 2 * A 3 0 + A 1 2 * A 2 0 * A 3 1 - A 1 2 * A 2 1 * A 3 0) := by
-  rw [det_succ_row_zero]
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, det_fin_three, submatrix_apply]
-  simp [Fin.succAbove, Fin.lt_def]
+lemma a_le_one {x : V} (hx : x ≠ 0) (i : I) : a x i ≤ 1 :=
+  (div_le_one (s_pos hx)).2 (le_s x i)
+
+lemma s_a_le_one {x : V} (hx : x ≠ 0) : s (a x) ≤ 1 := by
+  rw [← sum_a hx]
+  apply Finset.sum_le_sum
+  intro i hi
+  nlinarith [mul_nonneg (a_nonneg x i) (sub_nonneg.mpr (a_le_one hx i))]
+
+lemma w_a_pos {x : V} (hx : x ≠ 0) (i : I) : 0 < w (a x) i := by
+  unfold w
+  linarith [s_a_le_one hx, a_nonneg x i]
+
+-- Completing the square expresses the gauge squared as a supremum of diagonal forms.
+lemma base_gap (b x : V) (hx : x ≠ 0) :
+    q x = base b x + s (err b x) / (4 * s x) := by
+  have hs := (s_pos hx).ne'
+  have h (i : I) :
+      4 * s x * (w b i * x i ^ 2) + (err b x i) ^ 2 =
+        (3 - s b) * s x * x i ^ 2 + x i ^ 4 + (b i ^ 2) * (s x)^2 := by
+    unfold w err
+    ring
+  have hh := Finset.sum_congr (s₁ := (Finset.univ : Finset I)) rfl (fun i _ => h i)
+  simp only [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul] at hh
+  change 4 * s x * base b x + s (err b x) =
+    (3 - s b) * s x * s x + (∑ i, x i ^ 4) + s b * (s x)^2 at hh
+  unfold q
+  field_simp
+  linear_combination -hh
+
+lemma base_le_q (b x : V) : base b x ≤ q x := by
+  by_cases hx : x = 0
+  · subst x
+    simp [base]
+  rw [base_gap b x hx]
+  exact le_add_of_nonneg_right (div_nonneg (s_nonneg _) (by positivity [s_nonneg x]))
+
+lemma q_eq_base (x : V) : q x = base (a x) x := by
+  by_cases hx : x = 0
+  · subst x
+    simp [base]
+  have hz : err (a x) x = 0 := by
+    ext i
+    change x i ^ 2 - x i ^ 2 / s x * s x = 0
+    rw [div_mul_cancel₀ _ (s_pos hx).ne', sub_self]
+  rw [base_gap (a x) x hx, hz, s_zero, zero_div, add_zero]
+
+lemma s_smul (c : ℝ) (x : V) : s (c • x) = c ^ 2 * s x := by
+  unfold s
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro i hi
+  change (c * x i)^2 = _
   ring
 
-/-- generic osculating matrix with parameters a b. -/
-def kv (a b : ℝ) : Fin 4 → ℝ := ![2 * a + b, 2 * a + b, a + 2 * b, a + 2 * b]
+lemma gauge_smul (c : ℝ) (x : V) : gauge (c • x) = |c| * gauge x := by
+  by_cases hc : c = 0
+  · simp [hc]
+  by_cases hx : x = 0
+  · simp [hx]
+  have h4 : (∑ i : I, (c • x) i ^ 4) = c ^ 4 * ∑ i : I, x i ^ 4 := by
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i hi
+    change (c * x i)^4 = _
+    ring
+  have hq : q (c • x) = c ^ 2 * q x := by
+    unfold q
+    rw [s_smul, h4]
+    field_simp [(s_pos hx).ne']
+  rw [gauge, hq, Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq_eq_abs]
+  rfl
 
-def sv : Fin 4 → Fin 4 → ℝ := ![![2, 2, 1, 1], ![2, 2, 1, 1], ![1, 1, 2, 2], ![1, 1, 2, 2]]
+lemma gauge_smooth : ContDiffOn ℝ (⊤ : ℕ∞) gauge {0}ᶜ := by
+  intro x hx
+  have hx0 : x ≠ 0 := hx
+  have hs : ContDiffAt ℝ (⊤ : ℕ∞) s x :=
+    ContDiffAt.sum (s := Finset.univ) (fun i _ => (contDiff_apply ℝ ℝ i).contDiffAt.pow 2)
+  have hp : ContDiffAt ℝ (⊤ : ℕ∞) (fun y : V => ∑ i, y i ^ 4) x :=
+    ContDiffAt.sum (s := Finset.univ) (fun i _ => (contDiff_apply ℝ ℝ i).contDiffAt.pow 4)
+  have hq : ContDiffAt ℝ (⊤ : ℕ∞) q x :=
+    ((contDiffAt_const.mul hs).add (hp.div hs (s_pos hx0).ne')).div_const 4
+  exact (hq.sqrt (ne_of_gt (by
+    rw [← gauge_sq]
+    exact sq_pos_of_pos (gauge_pos hx0)))).contDiffWithinAt
 
-def ev : Fin 4 → Fin 4 → ℝ := ![![1, 0, 0, 0], ![0, 1, 0, 0], ![0, 0, 1, 0], ![0, 0, 0, 1]]
+lemma base_convex (b x y : V) (hw : ∀ i, 0 ≤ w b i) (t : ℝ)
+    (ht : 0 ≤ t) (ht' : t ≤ 1) :
+    base b (t • x + (1 - t) • y) ≤ t * base b x + (1 - t) * base b y := by
+  unfold base
+  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum
+  intro i hi
+  change w b i * (t * x i + (1 - t) * y i)^2 ≤ _
+  have h := mul_nonneg (mul_nonneg (mul_nonneg (hw i) ht) (sub_nonneg.mpr ht'))
+    (sq_nonneg (x i - y i))
+  linear_combination h
 
-noncomputable def Ag (a b : ℝ) (x : Fin 4 → ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
-  Matrix.of fun i j => x i * x j * (sv i j - kv a b i * kv a b j / 2) + ev i j * kv a b i / 2
-
-set_option maxRecDepth 20000 in
-theorem det_Ag (a b : ℝ) (x : Fin 4 → ℝ) :
-    det (Ag a b x) = ((2 * a + b) * (a + 2 * b) / 4) *
-      ((2 * a + b) * (a + 2 * b) / 4 + (a + 2 * b) / 2 * (2 - (2 * a + b) ^ 2 / 2) * (x 0 ^ 2 + x 1 ^ 2)
-        + (2 * a + b) / 2 * (2 - (a + 2 * b) ^ 2 / 2) * (x 2 ^ 2 + x 3 ^ 2)
-        + ((2 - (2 * a + b) ^ 2 / 2) * (2 - (a + 2 * b) ^ 2 / 2) - (1 - (2 * a + b) * (a + 2 * b) / 2) ^ 2)
-          * (x 0 ^ 2 + x 1 ^ 2) * (x 2 ^ 2 + x 3 ^ 2)) := by
-  rw [det_four]
-  simp only [Ag, Matrix.of_apply, kv, sv, ev, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
-  ring
-
-
-open OMA.S_mo_219837 (quad IsOsculating)
-
-noncomputable def A0 (x : Fin 4 → ℝ) : Matrix (Fin 4) (Fin 4) ℝ := Ag (na x) (nb x) x
-
-noncomputable def qf (a b al be A B : ℝ) : ℝ :=
-  (al + be) ^ 2 + al ^ 2 + be ^ 2 - ((2 * a + b) * al + (a + 2 * b) * be) ^ 2 / 2
-    + ((2 * a + b) * A + (a + 2 * b) * B) / 2
-
-lemma quad_Ag (a b : ℝ) (x w : Fin 4 → ℝ) :
-    quad (Ag a b x) w = qf a b (x 0 * w 0 + x 1 * w 1) (x 2 * w 2 + x 3 * w 3) (na w) (nb w) := by
-  simp only [quad, Ag, dotProduct, mulVec, Fin.sum_univ_four, Matrix.of_apply, kv, sv, ev,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
-    Matrix.head_cons, Matrix.tail_cons, qf, na, nb]
-  ring
-
-lemma sv_symm (i j : Fin 4) : sv j i = sv i j := by
-  fin_cases i <;> fin_cases j <;> simp [sv]
-
-lemma ev_symm (a b : ℝ) (i j : Fin 4) : ev j i * kv a b j = ev i j * kv a b i := by
-  fin_cases i <;> fin_cases j <;> simp [ev, kv]
-
-lemma Ag_herm (a b : ℝ) (x : Fin 4 → ℝ) : (Ag a b x).IsHermitian := by
-  refine Matrix.IsHermitian.ext fun i j => ?_
-  simp only [Ag, Matrix.of_apply, star_trivial]
-  rw [sv_symm, ev_symm]
-  ring
-
-lemma A0_posDef {x : Fin 4 → ℝ} (hQ : Q x = 1) : (A0 x).PosDef := by
-  refine Matrix.PosDef.of_dotProduct_mulVec_pos (Ag_herm _ _ _) ?_
-  intro w hw
-  have hs : star w = w := by ext i; simp
-  rw [hs]
-  change 0 < quad (A0 x) w
-  rw [A0, quad_Ag]
-  have hx : x ≠ 0 := by
-    rintro rfl; simp [Q, na, nb] at hQ
-  have hxp := nab_pos hx
-  have hwp := nab_pos hw
-  have ha := na_nonneg x
-  have hb := nb_nonneg x
-  have hA := na_nonneg w
-  have hB := nb_nonneg w
-  have hQ' : na x ^ 2 + na x * nb x + nb x ^ 2 = 1 := hQ
-  set a := na x
-  set b := nb x
-  set al := x 0 * w 0 + x 1 * w 1
-  set be := x 2 * w 2 + x 3 * w 3
-  have key : qf a b al be (na w) (nb w) =
-      ((((a + b) * 2 * al - a * 2 * (al + be)) ^ 2 + ((a + b) * 2 * be - b * 2 * (al + be)) ^ 2
-        + (a * 2 * be - b * 2 * al) ^ 2) / 8
-      + ((a + b) * (na w + nb w) + a * na w + b * nb w) / 2) := by
-    unfold qf
-    linear_combination (-2 * (al ^ 2 + al * be + be ^ 2)) * hQ'
-  rw [key]
-  have h1 : 0 < (a + b) * (na w + nb w) := mul_pos hxp hwp
-  have h2 := mul_nonneg ha hA
-  have h3 := mul_nonneg hb hB
-  positivity
-
-lemma A0_det_lt {x : Fin 4 → ℝ} (hQ : Q x = 1) : (A0 x).det < 1 := by
-  rw [A0, det_Ag, show x 0 ^ 2 + x 1 ^ 2 = na x from rfl, show x 2 ^ 2 + x 3 ^ 2 = nb x from rfl]
-  have ha := na_nonneg x
-  have hb := nb_nonneg x
-  have hQ' : na x ^ 2 + na x * nb x + nb x ^ 2 = 1 := hQ
-  set a := na x
-  set b := nb x
-  have h1 : (2 * a + b) * (a + 2 * b) / 4 *
-      ((2 * a + b) * (a + 2 * b) / 4 + (a + 2 * b) / 2 * (2 - (2 * a + b) ^ 2 / 2) * a
-        + (2 * a + b) / 2 * (2 - (a + 2 * b) ^ 2 / 2) * b
-        + ((2 - (2 * a + b) ^ 2 / 2) * (2 - (a + 2 * b) ^ 2 / 2) - (1 - (2 * a + b) * (a + 2 * b) / 2) ^ 2)
-          * a * b) = (2 + 3 * a * b) * (2 + 9 * a * b) / 16 := by
-    linear_combination (-(4 * a ^ 4 + 32 * a ^ 3 * b + 63 * a ^ 2 * b ^ 2 - 2 * a ^ 2
-      + 32 * a * b ^ 3 - 14 * a * b + 4 * b ^ 4 - 2 * b ^ 2 - 2) / 8) * hQ'
-  rw [h1]
-  have hab : a * b ≤ 1 / 3 := by nlinarith [sq_nonneg (a - b)]
-  have hab0 := mul_nonneg ha hb
+lemma gauge_unit_convex (x y : V) (hx : gauge x ≤ 1) (hy : gauge y ≤ 1)
+    (t : ℝ) (ht : 0 ≤ t) (ht' : t ≤ 1) : gauge (t • x + (1 - t) • y) ≤ 1 := by
+  let z := t • x + (1 - t) • y
+  change gauge z ≤ 1
+  by_cases hz : z = 0
+  · simp [hz]
+  have hxq : q x ≤ 1 := by
+    rw [← gauge_sq]
+    simpa only [one_pow, gauge] using (sq_le_sq₀ (Real.sqrt_nonneg (q x)) zero_le_one).2 hx
+  have hyq : q y ≤ 1 := by
+    rw [← gauge_sq]
+    simpa only [one_pow, gauge] using (sq_le_sq₀ (Real.sqrt_nonneg (q y)) zero_le_one).2 hy
+  have hb := base_convex (a z) x y (fun i => (w_a_pos hz i).le) t ht ht'
+  change base (a z) z ≤ _ at hb
+  rw [← q_eq_base] at hb
+  have hqx := mul_le_mul_of_nonneg_left ((base_le_q (a z) x).trans hxq) ht
+  have hqy := mul_le_mul_of_nonneg_left ((base_le_q (a z) y).trans hyq) (sub_nonneg.mpr ht')
+  have hq : q z ≤ 1 := by linarith
+  rw [← gauge_sq] at hq
   nlinarith
 
-
-lemma amgm4 (l : Fin 4 → ℝ) (h0 : ∀ i, 0 ≤ l i) (hs : ∑ i, l i ≤ 4) : ∏ i, l i ≤ 1 := by
-  rw [Fin.prod_univ_four]
-  rw [Fin.sum_univ_four] at hs
-  have a0 := h0 0
-  have a1 := h0 1
-  have a2 := h0 2
-  have a3 := h0 3
-  have e1 : l 0 * l 1 ≤ ((l 0 + l 1) / 2) ^ 2 := by nlinarith [sq_nonneg (l 0 - l 1)]
-  have e2 : l 2 * l 3 ≤ ((l 2 + l 3) / 2) ^ 2 := by nlinarith [sq_nonneg (l 2 - l 3)]
-  have e3 : (l 0 + l 1) / 2 * ((l 2 + l 3) / 2) ≤ 1 := by
-    nlinarith [sq_nonneg ((l 0 + l 1) / 2 - (l 2 + l 3) / 2)]
-  have e4 : 0 ≤ (l 0 + l 1) / 2 * ((l 2 + l 3) / 2) := by positivity
-  calc l 0 * l 1 * l 2 * l 3 = (l 0 * l 1) * (l 2 * l 3) := by ring
-    _ ≤ ((l 0 + l 1) / 2) ^ 2 * ((l 2 + l 3) / 2) ^ 2 :=
-        mul_le_mul e1 e2 (by positivity) (by positivity)
-    _ = ((l 0 + l 1) / 2 * ((l 2 + l 3) / 2)) ^ 2 := by ring
-    _ ≤ 1 := by nlinarith
-
-lemma det_le_one_of_psd (M : Matrix (Fin 4) (Fin 4) ℝ) (hM : M.PosSemidef)
-    (hd : ∀ i, M i i ≤ 1) : M.det ≤ 1 := by
-  rw [hM.1.det_eq_prod_eigenvalues]
-  have htr := hM.1.trace_eq_sum_eigenvalues
-  simp only [RCLike.ofReal_real_eq_id, id] at htr ⊢
-  apply amgm4 _ (fun i => hM.eigenvalues_nonneg i)
-  rw [← htr]
-  simp only [Matrix.trace, Matrix.diag, Fin.sum_univ_four]
-  linarith [hd 0, hd 1, hd 2, hd 3]
-
-lemma det_ge_one (A : Matrix (Fin 4) (Fin 4) ℝ) (hA : A.PosDef) (T : Matrix (Fin 4) (Fin 4) ℝ)
-    (hTd : T.det = 1) (hT : ∀ y, quad A y ≤ 1 → f (T *ᵥ y) ≤ 1) : 1 ≤ A.det := by
-  have hpos := hA.det_pos
-  have hAu : IsUnit A.det := hpos.ne'.isUnit
-  have hB : (A⁻¹).PosDef := hA.inv
-  have hAB : A * A⁻¹ = 1 := Matrix.mul_nonsing_inv A hAu
-  have hdiag : ∀ i, (T * A⁻¹ * Tᵀ) i i ≤ 1 := by
-    intro i
-    set r : Fin 4 → ℝ := fun j => T i j with hr_def
-    have hr : r ≠ 0 := by
-      intro h0
-      have : T.det = 0 := Matrix.det_eq_zero_of_row_eq_zero i (fun j => congrFun h0 j)
-      rw [hTd] at this
-      exact one_ne_zero this
-    set m := r ⬝ᵥ (A⁻¹ *ᵥ r) with hm_def
-    have hm : 0 < m := by
-      have := hB.dotProduct_mulVec_pos hr
-      have hs : star r = r := by ext j; simp
-      rwa [hs] at this
-    have hMii : (T * A⁻¹ * Tᵀ) i i = m := by
-      simp only [Matrix.mul_apply, Matrix.transpose_apply, dotProduct, mulVec, hm_def, hr_def,
-        Fin.sum_univ_four]
+lemma gauge_triangle (x y : V) : gauge (x + y) ≤ gauge x + gauge y := by
+  by_cases hx : x = 0
+  · simp [hx]
+  by_cases hy : y = 0
+  · simp [hy]
+  have hp := gauge_pos hx
+  have hr := gauge_pos hy
+  let c := gauge x + gauge y
+  have hc : 0 < c := add_pos hp hr
+  let t := gauge x / c
+  have ht : 0 ≤ t := div_nonneg hp.le hc.le
+  have ht' : t ≤ 1 := (div_le_one hc).2 (by dsimp [c]; linarith)
+  have hxy : ∀ z : V, z ≠ 0 → gauge ((gauge z)⁻¹ • z) ≤ 1 := by
+    intro z hz
+    rw [gauge_smul, abs_of_pos (inv_pos.mpr (gauge_pos hz)),
+      inv_mul_cancel₀ (gauge_pos hz).ne']
+  have hu := gauge_unit_convex _ _ (hxy x hx) (hxy y hy) t ht ht'
+  have he : t • ((gauge x)⁻¹ • x) + (1 - t) • ((gauge y)⁻¹ • y) =
+      c⁻¹ • (x + y) := by
+    rw [smul_smul, smul_smul, smul_add]
+    have h₁ : t * (gauge x)⁻¹ = c⁻¹ := by
+      dsimp [t]
+      field_simp [hp.ne', hc.ne']
+    have h₂ : (1 - t) * (gauge y)⁻¹ = c⁻¹ := by
+      dsimp [t]
+      field_simp [hr.ne', hc.ne']
+      dsimp [c]
       ring
-    rw [hMii]
-    set y := (√m)⁻¹ • (A⁻¹ *ᵥ r) with hy_def
-    have hsq : √m * √m = m := Real.mul_self_sqrt hm.le
-    have hsp : 0 < √m := Real.sqrt_pos.2 hm
-    have h1 : A *ᵥ (A⁻¹ *ᵥ r) = r := by rw [Matrix.mulVec_mulVec, hAB, Matrix.one_mulVec]
-    have hqy : quad A y = 1 := by
-      unfold quad
-      rw [hy_def, Matrix.mulVec_smul, h1, smul_dotProduct, dotProduct_smul,
-        dotProduct_comm (A⁻¹ *ᵥ r) r, ← hm_def]
-      simp only [smul_eq_mul]
-      field_simp
-      linarith
-    have hfy := hT y hqy.le
-    have hcoord := abs_le_f (T *ᵥ y) i
-    have hTy : (T *ᵥ y) i = √m := by
-      change r ⬝ᵥ y = √m
-      rw [hy_def, dotProduct_smul, ← hm_def, smul_eq_mul]
-      field_simp
-      linarith
-    rw [hTy] at hcoord
-    have h3 : √m ≤ 1 := le_trans (le_abs_self _) (hcoord.trans hfy)
-    nlinarith
-  have hMpsd : (T * A⁻¹ * Tᵀ).PosSemidef := by
-    have := hB.posSemidef.mul_mul_conjTranspose_same T
-    simpa [Matrix.conjTranspose_eq_transpose_of_trivial] using this
-  have hdet := det_le_one_of_psd _ hMpsd hdiag
-  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hTd, Matrix.det_nonsing_inv,
-    Ring.inverse_eq_inv'] at hdet
-  simp only [one_mul, mul_one] at hdet
-  exact (inv_le_one₀ hpos).1 hdet
+    rw [h₁, h₂]
+  rw [he, gauge_smul, abs_of_pos (inv_pos.mpr hc), inv_mul_eq_div, div_le_one hc] at hu
+  exact hu
 
-
-lemma quad_single (M : Matrix (Fin 4) (Fin 4) ℝ) (i : Fin 4) : quad M (Pi.single i 1) = M i i := by
-  simp [quad, single_dotProduct]
-
-lemma quad_single_add (M : Matrix (Fin 4) (Fin 4) ℝ) (i j : Fin 4) :
-    quad M (Pi.single i 1 + Pi.single j 1) = M i i + M i j + M j i + M j j := by
-  simp only [quad, Matrix.mulVec_add, Matrix.mulVec_single_one, add_dotProduct, dotProduct_add,
-    single_dotProduct, Matrix.col_apply, one_mul]
+lemma base_midpoint (b x y : V) :
+    4 * base b ((1 / 2 : ℝ) • (x + y)) + base b (x - y) =
+      2 * base b x + 2 * base b y := by
+  unfold base
+  rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
+    ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i hi
+  change 4 * (w b i * ((1 / 2) * (x i + y i)) ^ 2) + w b i * (x i - y i)^2 =
+    2 * (w b i * x i ^ 2) + 2 * (w b i * y i ^ 2)
   ring
 
-lemma quad_expand (M : Matrix (Fin 4) (Fin 4) ℝ) (x w : Fin 4 → ℝ) (t : ℝ) :
-    quad M (x + t • w) + quad M (x + (-t) • w) = 2 * quad M x + 2 * t ^ 2 * quad M w := by
-  simp only [quad, dotProduct, mulVec, Fin.sum_univ_four, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-  ring
+lemma gauge_strict (x y : V) (hx : gauge x ≤ 1) (hy : gauge y ≤ 1) (hxy : x ≠ y) :
+    gauge ((1 / 2 : ℝ) • (x + y)) < 1 := by
+  let z := (1 / 2 : ℝ) • (x + y)
+  change gauge z < 1
+  by_cases hz : z = 0
+  · simp [hz]
+  have hxq : q x ≤ 1 := by
+    rw [← gauge_sq]
+    simpa only [one_pow, gauge] using (sq_le_sq₀ (Real.sqrt_nonneg (q x)) zero_le_one).2 hx
+  have hyq : q y ≤ 1 := by
+    rw [← gauge_sq]
+    simpa only [one_pow, gauge] using (sq_le_sq₀ (Real.sqrt_nonneg (q y)) zero_le_one).2 hy
+  have hpos : 0 < base (a z) (x - y) := by
+    unfold base
+    obtain ⟨i, hi⟩ : ∃ i : I, x i ≠ y i := by
+      by_contra! h
+      exact hxy (funext h)
+    apply lt_of_lt_of_le (b := w (a z) i * ((x - y) i)^2)
+    · exact mul_pos (w_a_pos hz i) (sq_pos_of_ne_zero (sub_ne_zero.mpr hi))
+    · exact Finset.single_le_sum (fun j _ => mul_nonneg (w_a_pos hz j).le (sq_nonneg _))
+        (Finset.mem_univ i)
+  have hb := base_midpoint (a z) x y
+  change 4 * base (a z) z + _ = _ at hb
+  rw [← q_eq_base] at hb
+  have hq : q z < 1 :=
+    by linarith [(base_le_q (a z) x).trans hxq, (base_le_q (a z) y).trans hyq]
+  rw [← gauge_sq] at hq
+  nlinarith
 
-lemma quad_zero_of_littleO (M : Matrix (Fin 4) (Fin 4) ℝ) (x : Fin 4 → ℝ)
-    (h : (fun y => quad M y) =o[𝓝 x] (fun y => ‖y - x‖ ^ 2)) (w : Fin 4 → ℝ) :
-    quad M w = 0 := by
-  have hx0 : quad M x = 0 := h.isBigO.eq_zero_of_norm_pow (by norm_num)
-  have key : ∀ ε > 0, |quad M w| ≤ ε * ‖w‖ ^ 2 := by
-    intro ε hε
-    obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 (h.def hε)
-    set t := δ / (2 * (‖w‖ + 1)) with ht_def
-    have ht : 0 < t := by positivity
-    have hn1 : ‖t • w‖ = t * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg ht.le]
-    have hn2 : ‖(-t) • w‖ = t * ‖w‖ := by rw [neg_smul, norm_neg, hn1]
-    have htw : t * ‖w‖ < δ := by
-      have h1 : t * ‖w‖ ≤ t * (‖w‖ + 1) := by nlinarith [norm_nonneg w]
-      have h2 : t * (‖w‖ + 1) = δ / 2 := by rw [ht_def]; field_simp
-      linarith
-    have b1 := hball (show dist (x + t • w) x < δ by
-      rw [dist_eq_norm, add_sub_cancel_left, hn1]; exact htw)
-    have b2 := hball (show dist (x + (-t) • w) x < δ by
-      rw [dist_eq_norm, add_sub_cancel_left, hn2]; exact htw)
-    simp only [add_sub_cancel_left, Real.norm_eq_abs, abs_pow, abs_norm] at b1 b2
-    rw [hn1] at b1
-    rw [hn2] at b2
-    have hexp := quad_expand M x w t
-    rw [hx0] at hexp
-    have h3 : |2 * t ^ 2 * quad M w| ≤ 2 * t ^ 2 * (ε * ‖w‖ ^ 2) := by
-      have : 2 * t ^ 2 * quad M w = quad M (x + t • w) + quad M (x + (-t) • w) := by linarith
-      rw [this]
-      calc |quad M (x + t • w) + quad M (x + (-t) • w)|
-          ≤ |quad M (x + t • w)| + |quad M (x + (-t) • w)| := abs_add_le _ _
-        _ ≤ ε * (t * ‖w‖) ^ 2 + ε * (t * ‖w‖) ^ 2 := add_le_add b1 b2
-        _ = 2 * t ^ 2 * (ε * ‖w‖ ^ 2) := by ring
-    rw [abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * t ^ 2)] at h3
-    exact le_of_mul_le_mul_left h3 (by positivity)
-  by_contra hne
-  have hq : 0 < |quad M w| := abs_pos.2 hne
-  have h4 := key (|quad M w| / (2 * (‖w‖ ^ 2 + 1))) (by positivity)
-  have h5 : |quad M w| / (2 * (‖w‖ ^ 2 + 1)) * ‖w‖ ^ 2 < |quad M w| := by
-    rw [div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-    nlinarith [sq_nonneg ‖w‖]
-  linarith
+lemma coord_le_gauge (x : V) (i : I) : |x i| ≤ gauge x := by
+  let b : V := Pi.single i 1
+  have hs : s b = 1 := by simp [s, b, Pi.single_apply, ite_pow]
+  have hw (j : I) : 0 ≤ w b j := by
+    simp only [w, hs, b, Pi.single_apply]
+    split <;> norm_num
+  have hwi : w b i = 1 := by norm_num [w, hs, b]
+  have h := Finset.single_le_sum
+    (f := fun j => w b j * x j ^ 2) (fun j _ => mul_nonneg (hw j) (sq_nonneg _))
+    (Finset.mem_univ i)
+  change w b i * x i ^ 2 ≤ base b x at h
+  rw [hwi, one_mul] at h
+  have hq := h.trans (base_le_q b x)
+  rw [← gauge_sq, ← sq_abs (x i)] at hq
+  exact (sq_le_sq₀ (abs_nonneg _) (Real.sqrt_nonneg _)).1 hq
 
-lemma osc_unique {A : Matrix (Fin 4) (Fin 4) ℝ} {x : Fin 4 → ℝ} (hA : IsOsculating f A x)
-    (h0 : IsOsculating f (A0 x) x) : A = A0 x := by
-  have hlo : (fun y => quad (A - A0 x) y) =o[𝓝 x] (fun y => ‖y - x‖ ^ 2) := by
-    refine (h0.2.sub hA.2).congr_left (fun y => ?_)
-    simp only [quad, Matrix.sub_mulVec, dotProduct_sub]
+noncomputable def lin (x y : V) : V := fun i =>
+  x i * y i - a x i * (x ⬝ᵥ y)
+
+noncomputable def R (x : V) : M := diagonal x - vecMulVec (a x) x
+
+-- The residual in base_gap vanishes at x. Its linear term is twice lin x.
+noncomputable def osc (x : V) : M :=
+  diagonal (w (a x)) + (s x)⁻¹ • ((R x)ᵀ * R x)
+
+lemma R_mulVec (x y : V) : (R x).mulVec y = lin x y := by
+  ext i
+  simp [R, lin, Matrix.sub_mulVec, mulVec_diagonal, vecMulVec_mulVec, mul_comm]
+
+lemma dot_self (x : V) : x ⬝ᵥ x = s x := by simp [dotProduct, s, pow_two]
+
+lemma quad_conj (A B : M) (y : V) :
+    quad (Bᵀ * A * B) y = quad A (B.mulVec y) := by
+  unfold quad
+  rw [← mulVec_mulVec, ← mulVec_mulVec, mulVec_transpose, dotProduct_comm y,
+    ← dotProduct_mulVec, dotProduct_comm]
+
+lemma quad_osc (x y : V) : quad (osc x) y = base (a x) y + (s x)⁻¹ * s (lin x y) := by
+  have hg : y ⬝ᵥ (((R x)ᵀ * R x) *ᵥ y) = s (lin x y) := by
+    have hh := quad_conj (1 : M) (R x) y
+    simpa [quad, R_mulVec, dot_self] using hh
+  have hd : y ⬝ᵥ (diagonal (w (a x)) *ᵥ y) = base (a x) y := by
+    unfold dotProduct base
+    simp only [mulVec_diagonal]
+    apply Finset.sum_congr rfl
+    intro i hi
     ring
-  have hz := quad_zero_of_littleO (A - A0 x) x hlo
-  have hsA : ∀ i j, A j i = A i j := by
-    intro i j
-    have := hA.1.1.apply i j
-    simpa using this
-  have hs0 : ∀ i j, A0 x j i = A0 x i j := by
-    intro i j
-    have := (Ag_herm (na x) (nb x) x).apply i j
-    simpa [A0] using this
-  have hd : ∀ i, (A - A0 x) i i = 0 := fun i => by
-    have := hz (Pi.single i 1); rwa [quad_single] at this
-  ext i j
-  have h2 := hz (Pi.single i 1 + Pi.single j 1)
-  rw [quad_single_add, hd i, hd j] at h2
-  simp only [Matrix.sub_apply] at h2 ⊢
-  rw [hsA i j, hs0 i j] at h2
+  simp only [osc, quad, add_mulVec, dotProduct_add, smul_mulVec, dotProduct_smul,
+    hd, hg, smul_eq_mul]
+
+lemma osc_posDef {x : V} (hx : x ≠ 0) : (osc x).PosDef := by
+  apply Matrix.PosDef.of_dotProduct_mulVec_pos
+  · rw [Matrix.IsHermitian, conjTranspose_eq_transpose_of_trivial]
+    simp [osc, transpose_mul]
+  · intro y hy
+    change 0 < quad (osc x) y
+    rw [quad_osc]
+    have hb : 0 < base (a x) y := by
+      obtain ⟨i, hi⟩ : ∃ i : I, y i ≠ 0 := by
+        by_contra! h
+        exact hy (funext h)
+      have hh := Finset.single_le_sum (f := fun i => w (a x) i * y i ^ 2)
+        (fun j _ => mul_nonneg (w_a_pos hx j).le (sq_nonneg _)) (Finset.mem_univ i)
+      exact (mul_pos (w_a_pos hx i) (sq_pos_of_ne_zero hi)).trans_le hh
+    exact add_pos_of_pos_of_nonneg hb (mul_nonneg (inv_nonneg.mpr (s_nonneg x)) (s_nonneg _))
+
+lemma quad_basis (A : M) (i : I) : quad A (Pi.single i 1) = A i i := by
+  simp [quad, mulVec_single, dotProduct, Pi.single_apply, Matrix.col]
+
+lemma trace_osc {x : V} (hx : x ≠ 0) : (osc x).trace < 7 := by
+  have hs := (s_pos hx).ne'
+  have hb (i : I) : base (a x) (Pi.single i 1) = w (a x) i := by
+    simp [base, Pi.single_apply, ite_pow, mul_ite]
+  have hl (i : I) : s (lin x (Pi.single i 1)) = x i ^ 2 * (1 - 2 * a x i + s (a x)) := by
+    have hh (j : I) :
+        (lin x (Pi.single i 1) j)^2 =
+          (if j = i then x i ^ 2 * (1 - 2 * a x i) else 0) + x i ^ 2 * (a x j)^2 := by
+      simp only [lin, dotProduct_single, mul_one, Pi.single_apply]
+      split
+      · subst j
+        ring
+      · ring
+    simp only [s, hh, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true,
+      ← Finset.mul_sum]
+    ring
+  have hax : (∑ i, x i ^ 2 * a x i) = s x * s (a x) := by
+    change (∑ i, x i ^ 2 * a x i) = s x * ∑ i, a x i ^ 2
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro i hi
+    unfold a
+    field_simp [hs]
+  have hw : (∑ i, w (a x) i) = (7 * (3 - s (a x)) + 2) / 4 := by
+    simp only [w, ← Finset.sum_div]
+    congr 1
+    calc
+      _ = ∑ i : I, ((3 - s (a x)) + 2 * a x i) := by
+        apply Finset.sum_congr rfl
+        intro i hi
+        ring
+      _ = _ := by
+        simp [Finset.sum_add_distrib, ← Finset.mul_sum, sum_a hx]
+        ring
+  have hr : (∑ i : I, s (lin x (Pi.single i 1))) = s x * (1 - s (a x)) := by
+    simp only [hl, mul_add, mul_sub, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+      mul_one, ← Finset.sum_mul]
+    have h2 : (∑ i, x i ^ 2 * (2 * a x i)) = 2 * (∑ i, x i ^ 2 * a x i) := by
+      rw [Finset.mul_sum]
+      apply Finset.sum_congr rfl
+      intro i hi
+      ring
+    rw [h2, hax]
+    change s x - 2 * (s x * s (a x)) + s x * s (a x) = _
+    ring
+  have ht : (osc x).trace = (7 * (3 - s (a x)) + 2) / 4 + (1 - s (a x)) := by
+    unfold Matrix.trace
+    simp only [Matrix.diag, ← quad_basis (osc x), quad_osc, hb, Finset.sum_add_distrib,
+      ← Finset.mul_sum, hw, hr, ← mul_assoc, inv_mul_cancel₀ hs, one_mul]
+  rw [ht]
+  linarith [s_nonneg (a x)]
+
+lemma s_add (x y : V) : s (x + y) = s x + 2 * (x ⬝ᵥ y) + s y := by
+  unfold s dotProduct
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i hi
+  change (x i + y i)^2 = _
+  ring
+
+lemma a_mul_s {x : V} (hx : x ≠ 0) (i : I) : a x i * s x = x i ^ 2 :=
+  div_mul_cancel₀ _ (s_pos hx).ne'
+
+lemma err_expand {x : V} (hx : x ≠ 0) (y : V) (i : I) :
+    err (a x) (x + y) i = 2 * lin x y i + err (a x) y i := by
+  simp only [err, lin, Pi.add_apply, s_add]
+  linear_combination -(a_mul_s hx i)
+
+lemma lin_add_self {x : V} (hx : x ≠ 0) (y : V) :
+    lin x (x + y) = lin x y := by
+  ext i
+  simp only [lin, Pi.add_apply, dotProduct_add, dot_self]
+  linear_combination -(a_mul_s hx i)
+
+lemma continuous_s : Continuous s := by
+  unfold s
+  fun_prop
+
+lemma osculation_error {x : V} (hx : x ≠ 0) :
+    (fun y => q (x + y) - quad (osc x) (x + y)) =o[𝓝 (0 : V)] (fun y => ‖y‖ ^ 2) := by
+  have hnorm : (fun y : V => ‖y‖) =o[𝓝 (0 : V)] (fun _ => (1 : ℝ)) :=
+    (isLittleO_one_iff ℝ).2 (by simpa using
+      (continuous_norm.continuousAt : ContinuousAt (fun y : V => ‖y‖) 0).tendsto)
+  have hsmall : (fun y : V => ‖y‖^2) =o[𝓝 (0 : V)] (fun y => ‖y‖) :=
+    (hnorm.mul_isBigO (isBigO_refl (fun y : V => ‖y‖) (𝓝 0))).congr
+      (fun y => (pow_two ‖y‖).symm) (fun y => one_mul ‖y‖)
+  have hcoord (i : I) : (fun y : V => y i) =O[𝓝 (0 : V)] (fun y => ‖y‖) := by
+    apply IsBigO.of_bound 1
+    filter_upwards with y
+    simpa [Real.norm_of_nonneg (norm_nonneg y)] using norm_le_pi_norm y i
+  have hdot : (fun y : V => x ⬝ᵥ y) =O[𝓝 (0 : V)] (fun y => ‖y‖) := by
+    exact (IsBigO.sum (s := Finset.univ) (fun i _ => (hcoord i).const_mul_left (x i))).congr
+      (fun _ => rfl) (fun _ => rfl)
+  have hl (i : I) : (fun y => 2 * lin x y i) =O[𝓝 (0 : V)] (fun y => ‖y‖) :=
+    (((hcoord i).const_mul_left (x i)).sub (hdot.const_mul_left (a x i))).const_mul_left 2
+  have hpow (i : I) : (fun y : V => y i ^ 2) =O[𝓝 (0 : V)] (fun y => ‖y‖ ^ 2) :=
+    ((hcoord i).mul (hcoord i)).congr (fun _ => (pow_two _).symm) (fun _ => (pow_two _).symm)
+  have hs : s =O[𝓝 (0 : V)] (fun y => ‖y‖ ^ 2) :=
+    (IsBigO.sum (s := Finset.univ) (fun i _ => hpow i)).congr (fun _ => rfl) (fun _ => rfl)
+  have he (i : I) : (fun y => err (a x) y i) =o[𝓝 (0 : V)] (fun y => ‖y‖) :=
+    ((hpow i).sub (hs.const_mul_left (a x i))).trans_isLittleO hsmall
+  have herr (i : I) : (fun y => err (a x) (x + y) i) =O[𝓝 (0 : V)] (fun y => ‖y‖) :=
+    ((hl i).add (he i).isBigO).congr (fun y => (err_expand hx y i).symm) (fun _ => rfl)
+  have hsum : (fun y => s (err (a x) (x + y))) =O[𝓝 (0 : V)] (fun y => ‖y‖^2) := by
+    apply (IsBigO.sum (s := Finset.univ) (fun i _ =>
+      ((herr i).mul (herr i)).congr (fun _ => (pow_two _).symm)
+        (fun _ => (pow_two _).symm))).congr (fun _ => rfl) (fun _ => rfl)
+  have hdiff : (fun y => s (err (a x) (x + y)) - 4 * s (lin x y)) =o[𝓝 (0 : V)]
+      (fun y => ‖y‖^2) := by
+    have hh (i : I) : (fun y => err (a x) (x + y) i ^ 2 - 4 * lin x y i ^ 2)
+        =o[𝓝 (0 : V)] (fun y => ‖y‖^2) :=
+      ((he i).mul_isBigO ((herr i).add (hl i))).congr
+        (fun y => by rw [err_expand hx y i]; ring) (fun _ => (pow_two _).symm)
+    apply (IsLittleO.sum (s := Finset.univ) (fun i _ => hh i)).congr ?_ (fun _ => rfl)
+    intro y
+    simp [s, Finset.sum_sub_distrib, Finset.mul_sum]
+  let c : V → ℝ := fun y => (4 * s (x + y))⁻¹
+  have hc : ContinuousAt c 0 := by
+    apply ContinuousAt.inv₀
+    · exact (continuous_const.mul (continuous_s.comp (continuous_const.add continuous_id))).continuousAt
+    · simpa [add_zero] using mul_ne_zero (by norm_num : (4 : ℝ) ≠ 0) (s_pos hx).ne'
+  have hc' : (fun y => c y - c 0) =o[𝓝 (0 : V)] (fun _ => (1 : ℝ)) := by
+    apply (isLittleO_one_iff ℝ).2
+    simpa using hc.tendsto.sub (tendsto_const_nhds (x := c 0))
+  apply (((hc'.mul_isBigO hsum).congr (fun _ => rfl) (fun _ => one_mul _)).add
+    (hdiff.const_mul_left (c 0))).congr' ?_ (Filter.EventuallyEq.rfl)
+  have hn : ∀ᶠ y : V in 𝓝 0, x + y ≠ 0 := by
+    apply (continuous_const.add continuous_id).continuousAt.eventually_ne
+    simpa
+  filter_upwards [hn] with y hy
+  rw [quad_osc, lin_add_self hx, base_gap (a x) (x + y) hy]
+  simp only [c, add_zero, div_eq_mul_inv]
+  field_simp [(s_pos hx).ne', (s_pos hy).ne']
+  ring
+
+lemma osc_osculating {x : V} (hx : x ≠ 0) : IsOsculating gauge (osc x) x := by
+  refine ⟨osc_posDef hx, ?_⟩
+  have ht : Tendsto (fun y : V => y - x) (𝓝 x) (𝓝 0) := by
+    have hc : ContinuousAt (fun y : V => y - x) x := by fun_prop
+    simpa using hc.tendsto
+  apply ((osculation_error hx).comp_tendsto ht).congr ?_ (fun _ => rfl)
+  intro y
+  simp [gauge_sq]
+
+lemma quad_smul (A : M) (y : V) (t : ℝ) : quad A (t • y) = t ^ 2 * quad A y := by
+  simp only [quad, mulVec_smul, smul_dotProduct, dotProduct_smul, smul_eq_mul, pow_two]
+  ring
+
+lemma quad_even_sum (A : M) (x v : V) :
+    quad A (x + v) + quad A (x - v) = 2 * quad A x + 2 * quad A v := by
+  simp only [quad, mulVec_add, mulVec_sub, add_dotProduct, sub_dotProduct, dotProduct_add,
+    dotProduct_sub]
+  ring
+
+lemma osculating_diag {x : V} {A B : M}
+    (hA : IsOsculating gauge A x) (hB : IsOsculating gauge B x) (i : I) :
+    A i i = B i i := by
+  let e : V := Pi.single i 1
+  have he : ‖e‖ = 1 := by simp [e, Pi.norm_single]
+  have h : (fun y => quad A y - quad B y) =o[𝓝 x] (fun y => ‖y - x‖ ^ 2) :=
+    (hB.2.sub hA.2).congr (fun _ => by ring) (fun _ => rfl)
+  have hx0 : quad A x - quad B x = 0 := by
+    have hh := mem_of_mem_nhds (h.bound (c := 1) zero_lt_one)
+    simpa using hh
+  have ht : Tendsto (fun t : ℝ => x + t • e) (𝓝 0) (𝓝 x) := by
+    have hc : ContinuousAt (fun t : ℝ => x + t • e) 0 := by fun_prop
+    simpa using hc.tendsto
+  have hs : Tendsto (fun t : ℝ => x - t • e) (𝓝 0) (𝓝 x) := by
+    have hc : ContinuousAt (fun t : ℝ => x - t • e) 0 := by fun_prop
+    simpa using hc.tendsto
+  have hp : (fun t : ℝ => quad A (x + t • e) - quad B (x + t • e)) =o[𝓝 0]
+      (fun t => t ^ 2) := (h.comp_tendsto ht).congr (fun _ => rfl)
+    (fun t => by simp [norm_smul, he, Real.norm_eq_abs, sq_abs])
+  have hm : (fun t : ℝ => quad A (x - t • e) - quad B (x - t • e)) =o[𝓝 0]
+      (fun t => t ^ 2) := (h.comp_tendsto hs).congr (fun _ => rfl)
+    (fun t => by
+      have hh : x - t • e - x = -(t • e) := by abel
+      simp [hh, norm_smul, he, Real.norm_eq_abs, sq_abs])
+  have hcoef : (fun t : ℝ => t ^ 2 * (2 * (A i i - B i i))) =o[𝓝 0] (fun t => t ^ 2) := by
+    apply (hp.add hm).congr ?_ (fun _ => rfl)
+    intro t
+    change (quad A (x + t • e) - quad B (x + t • e)) +
+      (quad A (x - t • e) - quad B (x - t • e)) = _
+    have ha := quad_even_sum A x (t • e)
+    have hb := quad_even_sum B x (t • e)
+    rw [quad_smul, show quad A e = A i i from quad_basis A i] at ha
+    rw [quad_smul, show quad B e = B i i from quad_basis B i] at hb
+    linear_combination ha - hb + 2 * hx0
+  have hlim := hcoef.tendsto_div_nhds_zero.mono_left
+    (nhdsWithin_le_nhds (s := {0}ᶜ))
+  have hlim' : Tendsto (fun _ : ℝ => 2 * (A i i - B i i)) (𝓝[≠] (0 : ℝ)) (𝓝 0) := by
+    apply hlim.congr'
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    have ht0 : t ≠ 0 := ht
+    field_simp [ht0]
+  have hh := tendsto_nhds_unique hlim' (tendsto_const_nhds (x := 2 * (A i i - B i i)))
   linarith
 
+lemma det_le_exp_trace {A : M} (hA : A.PosDef) : A.det ≤ Real.exp (A.trace - 7) := by
+  rw [hA.isHermitian.det_eq_prod_eigenvalues, hA.isHermitian.trace_eq_sum_eigenvalues]
+  simp only [RCLike.ofReal_real_eq_id, id_eq]
+  have hsum : (∑ i, hA.isHermitian.eigenvalues i) - 7 =
+      ∑ i, (hA.isHermitian.eigenvalues i - 1) := by
+    simp [Finset.sum_sub_distrib]
+  rw [hsum, Real.exp_sum]
+  exact Finset.prod_le_prod (fun i _ => hA.posSemidef.eigenvalues_nonneg i)
+    (fun i _ => by simpa using Real.add_one_le_exp (hA.isHermitian.eigenvalues i - 1))
 
-def du (x y : Fin 4 → ℝ) : ℝ := x 0 * (y 0 - x 0) + x 1 * (y 1 - x 1)
-def dv (x y : Fin 4 → ℝ) : ℝ := x 2 * (y 2 - x 2) + x 3 * (y 3 - x 3)
-def dU (x y : Fin 4 → ℝ) : ℝ := (y 0 - x 0) * (y 0 - x 0) + (y 1 - x 1) * (y 1 - x 1)
-def dV (x y : Fin 4 → ℝ) : ℝ := (y 2 - x 2) * (y 2 - x 2) + (y 3 - x 3) * (y 3 - x 3)
+lemma coord_sq_bound {A : M} (hA : A.PosDef) (T : M)
+    (hT : ∀ y, quad A y ≤ 1 → gauge (T.mulVec y) ≤ 1) (y : V) (i : I) :
+    (T.mulVec y i)^2 ≤ quad A y := by
+  by_cases hy : y = 0
+  · simp [hy, quad]
+  have hp : 0 < quad A y := hA.dotProduct_mulVec_pos hy
+  let c := (Real.sqrt (quad A y))⁻¹
+  have hc : 0 < c := inv_pos.mpr (Real.sqrt_pos.2 hp)
+  have hsq := Real.sq_sqrt hp.le
+  have hnorm : quad A (c • y) ≤ 1 := by
+    rw [quad_smul]
+    dsimp [c]
+    rw [inv_pow, hsq, inv_mul_cancel₀ hp.ne']
+  have hh := (coord_le_gauge (T.mulVec (c • y)) i).trans (hT _ hnorm)
+  rw [mulVec_smul] at hh
+  change |c * T.mulVec y i| ≤ 1 at hh
+  rw [abs_mul, abs_of_pos hc] at hh
+  dsimp [c] at hh
+  rw [inv_mul_eq_div, div_le_one (Real.sqrt_pos.2 hp)] at hh
+  have h := (sq_le_sq₀ (abs_nonneg _) (Real.sqrt_nonneg _)).2 hh
+  rwa [sq_abs, hsq] at h
 
-def Lx (a b u v : ℝ) : ℝ := (2 * a + b) * u + (a + 2 * b) * v
+-- Each coordinate bound gives a diagonal bound on the inverse of the transformed form.
+lemma det_one_le_of_fits {A : M} (hA : A.PosDef) (T : SpecialLinearGroup I ℝ)
+    (hT : ∀ y, quad A y ≤ 1 → gauge ((T : M).mulVec y) ≤ 1) : 1 ≤ A.det := by
+  let U : M := (T : M)⁻¹
+  let C : M := Uᵀ * A * U
+  have hTdet : (T : M).det = 1 := Matrix.SpecialLinearGroup.det_coe T
+  have hTU : (T : M) * U = 1 :=
+    Matrix.mul_nonsing_inv (A := (T : M)) (by rw [hTdet]; exact isUnit_one)
+  have hu : Function.Injective U.mulVec := by
+    intro x y he
+    have hh := congrArg (T : M).mulVec he
+    simpa only [mulVec_mulVec, hTU, one_mulVec] using hh
+  have hC : C.PosDef := by
+    rw [show C = Uᴴ * A * U by simp [C, conjTranspose_eq_transpose_of_trivial]]
+    exact hA.conjTranspose_mul_mul_same hu
+  have hc (z : V) (i : I) : (z i)^2 ≤ quad C z := by
+    have hh := coord_sq_bound hA (T : M) hT (U.mulVec z) i
+    simpa only [mulVec_mulVec, hTU, one_mulVec, C, quad_conj] using hh
+  have htrace : C⁻¹.trace ≤ 7 := by
+    have hinv := Matrix.mul_nonsing_inv (A := C) (isUnit_iff_ne_zero.mpr hC.det_pos.ne')
+    have hdiag (i : I) : C⁻¹ i i ≤ 1 := by
+      let e : V := Pi.single i 1
+      have h := hc (C⁻¹.mulVec e) i
+      have hh : (C⁻¹.mulVec e) i = C⁻¹ i i := by simp [e, mulVec_single, Matrix.col]
+      rw [show quad C (C⁻¹.mulVec e) = C⁻¹ i i by
+        unfold quad
+        rw [mulVec_mulVec, hinv, one_mulVec, dotProduct_single, mul_one, hh], hh] at h
+      nlinarith
+    calc
+      _ = ∑ i, C⁻¹ i i := rfl
+      _ ≤ ∑ _ : I, (1 : ℝ) := Finset.sum_le_sum (fun i _ => hdiag i)
+      _ = 7 := by simp
+  have hD : C.det = A.det := by
+    have hU : U.det = 1 := by simp [U, det_nonsing_inv, hTdet]
+    simp [C, det_mul, det_transpose, hU]
+  have hdet := (det_le_exp_trace hC.inv).trans
+    (Real.exp_le_one_iff.mpr (sub_nonpos.mpr htrace))
+  rw [det_nonsing_inv, hD, Ring.inverse_eq_inv] at hdet
+  exact (inv_le_one₀ hA.det_pos).mp hdet
 
-noncomputable def S2x (a b u v U V : ℝ) : ℝ :=
-  (u + v) * (u + v) + u * u + v * v + 1 / 2 * ((a + b) * (U + V) + a * U + b * V)
-    - 1 / 2 * (Lx a b u v * Lx a b u v)
-
-noncomputable def Rx (a b u v U V : ℝ) : ℝ :=
-  2 * ((u + v) * (U + V) + u * U + v * V) + 1 / 2 * ((U + V) * (U + V) + U * U + V * V)
-    - 2 * (Lx a b u v * S2x a b u v U V) - S2x a b u v U V * S2x a b u v U V
-
-lemma alg_q (a b u v U V : ℝ) (hQ : a ^ 2 + a * b + b ^ 2 = 1) :
-    qf a b (a + u) (b + v) (a + 2 * u + U) (b + 2 * v + V)
-      = 1 + (Lx a b u v + S2x a b u v U V) := by
-  unfold qf S2x Lx
-  linear_combination (-2 * a ^ 2 - 2 * a * b - 4 * a * u - 2 * a * v - 2 * b ^ 2 - 2 * b * u
-    - 4 * b * v + 1) * hQ
-
-lemma alg_R (a b u v U V : ℝ) (hQ : a ^ 2 + a * b + b ^ 2 = 1) :
-    (a + 2 * u + U) ^ 2 + (a + 2 * u + U) * (b + 2 * v + V) + (b + 2 * v + V) ^ 2
-      - (1 + (Lx a b u v + S2x a b u v U V)) ^ 2 = Rx a b u v U V := by
-  unfold Rx S2x Lx
-  linear_combination hQ
-
-lemma link_al (x y : Fin 4 → ℝ) : x 0 * y 0 + x 1 * y 1 = na x + du x y := by
-  unfold na du; ring
-lemma link_be (x y : Fin 4 → ℝ) : x 2 * y 2 + x 3 * y 3 = nb x + dv x y := by
-  unfold nb dv; ring
-lemma link_na (x y : Fin 4 → ℝ) : na y = na x + 2 * du x y + dU x y := by
-  unfold na du dU; ring
-lemma link_nb (x y : Fin 4 → ℝ) : nb y = nb x + 2 * dv x y + dV x y := by
-  unfold nb dv dV; ring
-
-lemma quad_A0_eq {x : Fin 4 → ℝ} (hQ : Q x = 1) (y : Fin 4 → ℝ) :
-    quad (A0 x) y = 1 + (Lx (na x) (nb x) (du x y) (dv x y)
-      + S2x (na x) (nb x) (du x y) (dv x y) (dU x y) (dV x y)) := by
-  rw [A0, quad_Ag, link_al, link_be, link_na x y, link_nb x y]
-  exact alg_q _ _ _ _ _ _ hQ
-
-lemma Q_y_eq {x : Fin 4 → ℝ} (hQ : Q x = 1) (y : Fin 4 → ℝ) :
-    Q y - (1 + (Lx (na x) (nb x) (du x y) (dv x y)
-      + S2x (na x) (nb x) (du x y) (dv x y) (dU x y) (dV x y))) ^ 2
-      = Rx (na x) (nb x) (du x y) (dv x y) (dU x y) (dV x y) := by
-  have e : Q y = (na x + 2 * du x y + dU x y) ^ 2 + (na x + 2 * du x y + dU x y)
-      * (nb x + 2 * dv x y + dV x y) + (nb x + 2 * dv x y + dV x y) ^ 2 := by
-    unfold Q; rw [link_na x y, link_nb x y]
-  rw [e]
-  exact alg_R _ _ _ _ _ _ hQ
-
-lemma Ocoord (x : Fin 4 → ℝ) (i : Fin 4) :
-    (fun y : Fin 4 → ℝ => y i - x i) =O[𝓝 x] (fun y => ‖y - x‖ ^ 1) := by
-  refine IsBigO.of_bound 1 (Eventually.of_forall fun y => ?_)
-  rw [pow_one, one_mul, norm_norm]
-  have := norm_le_pi_norm (y - x) i
-  rwa [Pi.sub_apply] at this
-
-lemma Omul {x : Fin 4 → ℝ} {f g : (Fin 4 → ℝ) → ℝ} {m n k : ℕ} (hk : m + n = k)
-    (hf : f =O[𝓝 x] fun y => ‖y - x‖ ^ m) (hg : g =O[𝓝 x] fun y => ‖y - x‖ ^ n) :
-    (fun y => f y * g y) =O[𝓝 x] fun y => ‖y - x‖ ^ k := by
-  subst hk
-  exact (hf.mul hg).congr_right (fun y => (pow_add _ m n).symm)
-
-lemma Omono {x : Fin 4 → ℝ} {f : (Fin 4 → ℝ) → ℝ} {m n : ℕ} (hmn : m < n)
-    (hf : f =O[𝓝 x] fun y => ‖y - x‖ ^ n) : f =O[𝓝 x] fun y => ‖y - x‖ ^ m :=
-  hf.trans (isLittleO_pow_sub_pow_sub x hmn).isBigO
-
-lemma O_du (x : Fin 4 → ℝ) : (fun y => du x y) =O[𝓝 x] (fun y => ‖y - x‖ ^ 1) :=
-  ((Ocoord x 0).const_mul_left (x 0)).add ((Ocoord x 1).const_mul_left (x 1))
-lemma O_dv (x : Fin 4 → ℝ) : (fun y => dv x y) =O[𝓝 x] (fun y => ‖y - x‖ ^ 1) :=
-  ((Ocoord x 2).const_mul_left (x 2)).add ((Ocoord x 3).const_mul_left (x 3))
-lemma O_dU (x : Fin 4 → ℝ) : (fun y => dU x y) =O[𝓝 x] (fun y => ‖y - x‖ ^ 2) :=
-  (Omul (by norm_num) (Ocoord x 0) (Ocoord x 0)).add (Omul (by norm_num) (Ocoord x 1) (Ocoord x 1))
-lemma O_dV (x : Fin 4 → ℝ) : (fun y => dV x y) =O[𝓝 x] (fun y => ‖y - x‖ ^ 2) :=
-  (Omul (by norm_num) (Ocoord x 2) (Ocoord x 2)).add (Omul (by norm_num) (Ocoord x 3) (Ocoord x 3))
-
-lemma O_L (x : Fin 4 → ℝ) (a b : ℝ) :
-    (fun y => Lx a b (du x y) (dv x y)) =O[𝓝 x] (fun y => ‖y - x‖ ^ 1) :=
-  ((O_du x).const_mul_left _).add ((O_dv x).const_mul_left _)
-
-lemma O_S2 (x : Fin 4 → ℝ) (a b : ℝ) :
-    (fun y => S2x a b (du x y) (dv x y) (dU x y) (dV x y)) =O[𝓝 x] (fun y => ‖y - x‖ ^ 2) := by
-  have huv := (O_du x).add (O_dv x)
-  have hUV := (O_dU x).add (O_dV x)
-  have t1 := Omul (k := 2) (by norm_num) huv huv
-  have t2 := Omul (k := 2) (by norm_num) (O_du x) (O_du x)
-  have t3 := Omul (k := 2) (by norm_num) (O_dv x) (O_dv x)
-  have t4 := (((hUV.const_mul_left (a + b)).add ((O_dU x).const_mul_left a)).add
-    ((O_dV x).const_mul_left b)).const_mul_left (1 / 2)
-  have t5 := (Omul (k := 2) (by norm_num) (O_L x a b) (O_L x a b)).const_mul_left (1 / 2)
-  exact (((t1.add t2).add t3).add t4).sub t5
-
-lemma O_R (x : Fin 4 → ℝ) (a b : ℝ) :
-    (fun y => Rx a b (du x y) (dv x y) (dU x y) (dV x y)) =O[𝓝 x] (fun y => ‖y - x‖ ^ 3) := by
-  have huv := (O_du x).add (O_dv x)
-  have hUV := (O_dU x).add (O_dV x)
-  have t1 := (((Omul (k := 3) (by norm_num) huv hUV).add (Omul (k := 3) (by norm_num) (O_du x) (O_dU x))).add
-    (Omul (k := 3) (by norm_num) (O_dv x) (O_dV x))).const_mul_left 2
-  have t2 := Omono (by norm_num : 3 < 4) ((((Omul (k := 4) (by norm_num) hUV hUV).add
-    (Omul (k := 4) (by norm_num) (O_dU x) (O_dU x))).add
-    (Omul (k := 4) (by norm_num) (O_dV x) (O_dV x))).const_mul_left (1 / 2))
-  have t3 := (Omul (k := 3) (by norm_num) (O_L x a b) (O_S2 x a b)).const_mul_left 2
-  have t4 := Omono (by norm_num : 3 < 4) (Omul (k := 4) (by norm_num) (O_S2 x a b) (O_S2 x a b))
-  exact ((t1.add t2).sub t3).sub t4
-
-lemma A0_osc {x : Fin 4 → ℝ} (hQ : Q x = 1) : IsOsculating f (A0 x) x := by
-  refine ⟨A0_posDef hQ, ?_⟩
-  have hQ' : na x ^ 2 + na x * nb x + nb x ^ 2 = 1 := hQ
-  set g : (Fin 4 → ℝ) → ℝ := fun y => Lx (na x) (nb x) (du x y) (dv x y)
-    + S2x (na x) (nb x) (du x y) (dv x y) (dU x y) (dV x y) with hg
-  have hgO : g =O[𝓝 x] (fun y => ‖y - x‖ ^ 1) :=
-    (O_L x (na x) (nb x)).add (Omono (by norm_num : 1 < 2) (O_S2 x (na x) (nb x)))
-  have hT : Tendsto g (𝓝 x) (𝓝 0) := by
-    refine hgO.trans_tendsto ?_
-    simpa using tendsto_norm_sub_self x
-  have hev : ∀ᶠ y in 𝓝 x, |g y| < 1 / 2 := by
-    filter_upwards [hT (Metric.ball_mem_nhds (0 : ℝ) (by norm_num : (0 : ℝ) < 1 / 2))] with y hy
-    simpa [Metric.mem_ball, Real.dist_eq] using hy
-  have hbound : ∀ᶠ y in 𝓝 x, ‖f y ^ 2 - quad (A0 x) y‖
-      ≤ 2 * ‖Rx (na x) (nb x) (du x y) (dv x y) (dU x y) (dV x y)‖ := by
-    filter_upwards [hev] with y hy
-    rw [f_sq, quad_A0_eq hQ, ← Q_y_eq hQ]
-    have hs : 0 ≤ √(Q y) := Real.sqrt_nonneg _
-    have hss : √(Q y) ^ 2 = Q y := Real.sq_sqrt (Q_nonneg y)
-    have hq2 : 1 / 2 < 1 + g y := by have := (abs_lt.1 hy).1; linarith
-    change ‖√(Q y) - (1 + g y)‖ ≤ 2 * ‖Q y - (1 + g y) ^ 2‖
-    have hfac : Q y - (1 + g y) ^ 2 = (√(Q y) - (1 + g y)) * (√(Q y) + (1 + g y)) := by
-      rw [show (√(Q y) - (1 + g y)) * (√(Q y) + (1 + g y)) = √(Q y) ^ 2 - (1 + g y) ^ 2 by ring,
-        hss]
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, hfac,
-      abs_mul, abs_of_pos (by linarith : 0 < √(Q y) + (1 + g y))]
-    nlinarith [abs_nonneg (√(Q y) - (1 + g y))]
-  have h1 : (fun y => f y ^ 2 - quad (A0 x) y) =O[𝓝 x]
-      (fun y => Rx (na x) (nb x) (du x y) (dv x y) (dU x y) (dV x y)) := IsBigO.of_bound 2 hbound
-  exact (h1.trans (O_R x (na x) (nb x))).trans_isLittleO
-    (isLittleO_pow_sub_pow_sub x (by norm_num : 2 < 3))
-
-end OMA.Aux219837
-
-open OMA.Aux219837
+end MO219837
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_219837.main) := by
+  open MO219837 in
   intro h
-  have hcont : ContDiffOn ℝ (⊤ : ℕ∞) f {0}ᶜ := fun v hv =>
-    (f_contDiffAt (Set.mem_compl_singleton_iff.1 hv)).contDiffWithinAt
-  obtain ⟨x, hx, A, hA, T, hT⟩ := h 4 (by norm_num) f hcont (fun y hy => f_pos hy) f_zero
-    (fun c y => f_smul c y) f_subadd (fun x y hx hy hxy => f_strict x y hx hy hxy)
-    (fun x hx => ⟨A0 x, A0_osc ((f_eq_one_iff x).1 hx)⟩)
-  have hQx := (f_eq_one_iff x).1 hx
-  have hAeq := osc_unique hA (A0_osc hQx)
-  have h1 := det_ge_one A hA.1 (T : Matrix (Fin 4) (Fin 4) ℝ)
-    (Matrix.SpecialLinearGroup.det_coe T) hT
-  rw [hAeq] at h1
-  linarith [A0_det_lt hQx]
+  obtain ⟨x, hx, A, hA, T, hT⟩ :=
+    h 7 (by decide) gauge gauge_smooth (fun _ => gauge_pos) gauge_zero gauge_smul
+      gauge_triangle gauge_strict (fun x hx => by
+        have hx0 : x ≠ 0 := by
+          intro hzero
+          rw [hzero, gauge_zero] at hx
+          norm_num at hx
+        exact ⟨osc x, osc_osculating hx0⟩)
+  have hx0 : x ≠ 0 := by
+    intro hzero
+    rw [hzero, gauge_zero] at hx
+    norm_num at hx
+  have ht : A.trace = (osc x).trace := by
+    exact Finset.sum_congr rfl (fun i _ => osculating_diag hA (osc_osculating hx0) i)
+  have hdet : A.det < 1 :=
+    (det_le_exp_trace hA.1).trans_lt (Real.exp_lt_one_iff.mpr (sub_neg.mpr (ht ▸ trace_osc hx0)))
+  exact (not_lt_of_ge (det_one_le_of_fits hA.1 T hT)) hdet

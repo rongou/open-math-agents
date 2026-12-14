@@ -5,7 +5,6 @@ import Mathlib
 
 open Finset
 
-namespace LB2v76234
 theorem mod3 : ∀ p e : ℕ, (p % 3 = 2 ∧ Odd e → 3 ∣ 1 + p ^ e) ∧ ((p % 3 = 1 ∨ (p % 3 = 2 ∧ Even e)) → ¬ 3 ∣ 1 + p ^ e) := by
   intro p e
   have h4 : ∀ k : ℕ, 4 ^ k % 3 = 1 := by
@@ -61,7 +60,7 @@ theorem prodle1 : ∀ S : Finset ℕ, (∀ p ∈ S, p.Prime) → (∏ p ∈ S, p
   rw [Finset.sum_ite_eq']
   split_ifs <;> omega
 
-theorem main_step : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R2_H2_R1_H1_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R2_H2_R1_H1_R1.H1 := by
   intro c a S hc ha hS h
   have hc0 : c ≠ 0 := hc.pos.ne'
   have hb0 : 2 ^ a * c ≠ 0 := by positivity
@@ -93,8 +92,3 @@ theorem main_step : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R2_H2_R1_
     simp
   have h4 := prodle1 S hSp
   omega
-
-end LB2v76234
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R1_H2_R1_H2_R2_H2_R1_H1_R1.H1 :=
-  LB2v76234.main_step

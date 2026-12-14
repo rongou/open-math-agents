@@ -1,180 +1,132 @@
 import OMAStatements.S_oeis_a072872
-import Mathlib
 
-namespace OMA.Helpers
+namespace OMA.S_oeis_a072872
 
-/-- Trial division by `d, d + 2, d + 4, ...` with fuel `f`; `true` means no divisor was found
-below the square root. -/
-def td (n f : ℕ) : ℕ → Bool :=
-  Nat.rec (motive := fun _ => ℕ → Bool) (fun _ => false)
-    (fun _ ih d => cond (Nat.blt n (d * d)) true (cond (Nat.beq (n % d) 0) false (ih (d + 2)))) f
+/-- For the positive even residue i ≤ 1518, phase i selects the first valid block. -/
+def phase (i : ℕ) : ℕ := (836 * (2 ^ i - i)) % 3149
 
-/-- A kernel-friendly primality test. -/
-def isP (n : ℕ) : Bool := Nat.beq n 2 || (Nat.ble 2 n && !Nat.beq (n % 2) 0 && td n n 3)
+/-- Multiplication by 836 inverts multiplication by 1518 modulo 3149. -/
+private theorem invert (q b : ℕ) :
+    1518 * q ≡ b [MOD 3149] ↔ q ≡ 836 * b [MOD 3149] := by
+  have inv : 836 * 1518 ≡ 1 [MOD 3149] := by decide
+  constructor
+  · intro h
+    exact (by simpa only [one_mul, mul_assoc] using (inv.mul_right q).symm :
+      q ≡ 836 * (1518 * q) [MOD 3149]).trans (h.mul_left 836)
+  · intro h
+    have inv' : 1518 * 836 ≡ 1 [MOD 3149] := by decide
+    exact (h.mul_left 1518).trans (by simpa only [one_mul, mul_assoc] using inv'.mul_right b)
 
-theorem td_zero (n d : ℕ) : td n 0 d = false := rfl
+/-- The even residue i repeats in exactly one block class modulo 3149. -/
+theorem good_blocks (q i : ℕ) (hi : 0 < i) (he : 2 ∣ i) :
+    Good 6298 (1518 * q + i) ↔ q % 3149 = phase i := by
+  let k := 1518 * q + i
+  have hpow : 2 ^ k ≡ 2 ^ i [MOD 3149] := by
+    have hp : (2 ^ 1518) ^ q ≡ 1 [MOD 3149] := by
+      simpa only [one_pow] using (show 2 ^ 1518 ≡ 1 [MOD 3149] by decide +kernel).pow q
+    simpa only [k, pow_add, pow_mul, one_mul] using hp.mul_right (2 ^ i)
+  have heven : k ≡ 2 ^ k [MOD 2] := by
+    have h₁ : 2 ∣ k := dvd_add (dvd_mul_of_dvd_left (by decide) q) he
+    have h₂ : 2 ∣ 2 ^ k := dvd_pow_self _ (by dsimp [k]; omega)
+    exact (Nat.modEq_zero_iff_dvd.mpr h₁).trans (Nat.modEq_zero_iff_dvd.mpr h₂).symm
+  change (0 < k ∧ 6298 ∣ 2 ^ k - k) ↔ _
+  rw [and_iff_right (show 0 < k by dsimp [k]; omega), ← Nat.modEq_iff_dvd' (Nat.lt_two_pow_self.le)]
+  change k ≡ 2 ^ k [MOD 2 * 3149] ↔ _
+  rw [← Nat.modEq_and_modEq_iff_modEq_mul (by decide : Nat.Coprime 2 3149), and_iff_right heven]
+  have hi' := (Nat.lt_two_pow_self (n := i)).le
+  calc k ≡ 2 ^ k [MOD 3149] ↔ k ≡ 2 ^ i [MOD 3149] := ⟨(·.trans hpow), (·.trans hpow.symm)⟩
+    _ ↔ 1518 * q ≡ 2 ^ i - i [MOD 3149] := by
+      conv_lhs => rhs; rw [← Nat.sub_add_cancel hi']
+      exact Nat.ModEq.add_iff_right (Nat.ModEq.refl i)
+    _ ↔ _ := invert q _
 
-theorem td_succ (n f d : ℕ) : td n (f + 1) d =
-    cond (Nat.blt n (d * d)) true (cond (Nat.beq (n % d) 0) false (td n f (d + 2))) := rfl
-
-theorem beq_false_of_ne {a b : ℕ} (h : a ≠ b) : Nat.beq a b = false := by
-  cases hc : Nat.beq a b
-  · rfl
-  · exact absurd (Nat.eq_of_beq_eq_true hc) h
-
-theorem ne_of_beq_false {a b : ℕ} (h : Nat.beq a b = false) : a ≠ b := by
-  intro e
-  rw [e, Nat.beq_refl] at h
-  exact Bool.noConfusion h
-
-theorem blt_false_of_not {a b : ℕ} (h : ¬ a < b) : Nat.blt a b = false := by
-  cases hc : Nat.blt a b
-  · rfl
-  · exact absurd (Nat.le_of_ble_eq_true hc) h
-
-theorem td_sound (n : ℕ) : ∀ f d, td n f d = true →
-    ∀ m, d ≤ m → m * m ≤ n → m % 2 = d % 2 → ¬ m ∣ n := by
-  intro f
-  induction f with
-  | zero => intro d h; simp [td_zero] at h
-  | succ f ih =>
-    intro d h m hdm hmm hpar hdvd
-    rw [td_succ] at h
-    by_cases h1 : n < d * d
-    · have : d * d ≤ m * m := Nat.mul_le_mul hdm hdm
-      omega
-    · rw [blt_false_of_not h1] at h
-      by_cases h2 : n % d = 0
-      · have hb2 : Nat.beq (n % d) 0 = true := by rw [h2]; rfl
-        rw [hb2] at h
-        exact Bool.noConfusion h
-      · rw [beq_false_of_ne h2] at h
-        simp only [cond_false] at h
-        rcases Nat.eq_or_lt_of_le hdm with rfl | hlt
-        · exact h2 (Nat.mod_eq_zero_of_dvd hdvd)
-        · exact ih (d + 2) h m (by omega) hmm (by omega) hdvd
-
-theorem isP_sound (n : ℕ) (h : isP n = true) : n.Prime := by
-  unfold isP at h
-  simp only [Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true'] at h
-  rcases h with h | ⟨⟨h2, hodd⟩, htd⟩
-  · have : n = 2 := Nat.eq_of_beq_eq_true h
-    subst this
-    exact Nat.prime_two
-  · have h2' : 2 ≤ n := Nat.le_of_ble_eq_true h2
-    have hodd' : n % 2 ≠ 0 := ne_of_beq_false hodd
-    rw [Nat.prime_def_le_sqrt]
-    refine ⟨h2', fun m hm hms hdvd => ?_⟩
-    rw [Nat.le_sqrt] at hms
-    rcases Nat.mod_two_eq_zero_or_one m with he | ho
-    · exact hodd' (Nat.mod_eq_zero_of_dvd ((Nat.dvd_of_mod_eq_zero he).trans hdvd))
-    · have hm3 : 3 ≤ m := by omega
-      exact td_sound n n 3 htd m hm3 hms (by omega) hdvd
-
-/-- `kc F = true` means that no `k` with `1 ≤ k ≤ F` has `2^((k-1) % 1518 + 1) ≡ k (mod 6298)`. -/
-def kc (F : ℕ) : Bool :=
-  Nat.rec (motive := fun _ => Bool) true
-    (fun f ih => cond (Nat.beq (2 ^ (f % 1518 + 1) % 6298) ((f + 1) % 6298)) false ih) F
-
-theorem kc_succ (f : ℕ) : kc (f + 1) =
-    cond (Nat.beq (2 ^ (f % 1518 + 1) % 6298) ((f + 1) % 6298)) false (kc f) := rfl
-
-theorem kc_sound : ∀ F, kc F = true → ∀ k, 1 ≤ k → k ≤ F →
-    2 ^ ((k - 1) % 1518 + 1) % 6298 ≠ k % 6298 := by
-  intro F
-  induction F with
-  | zero => intro _ k hk hkF; omega
-  | succ f ih =>
-    intro h k hk hkF
-    rw [kc_succ] at h
-    by_cases hb : 2 ^ (f % 1518 + 1) % 6298 = (f + 1) % 6298
-    · have : Nat.beq (2 ^ (f % 1518 + 1) % 6298) ((f + 1) % 6298) = true := by rw [hb]; exact Nat.beq_refl _
-      rw [this] at h
-      exact Bool.noConfusion h
-    · rw [beq_false_of_ne hb] at h
-      simp only [cond_false] at h
-      rcases Nat.eq_or_lt_of_le hkF with rfl | hlt
-      · simpa using hb
-      · exact ih h k hk (by omega)
-
-theorem two_mul_period_gen (M n : ℕ) (h0 : 2 * 2 ^ M ≡ 2 [MOD n]) (q : ℕ) :
-    2 * (2 ^ M) ^ q ≡ 2 [MOD n] := by
-  induction q with
-  | zero => simp [Nat.ModEq]
-  | succ q ih =>
-    calc 2 * (2 ^ M) ^ (q + 1) = (2 * (2 ^ M) ^ q) * 2 ^ M := by ring
-      _ ≡ 2 * 2 ^ M [MOD n] := ih.mul_right _
-      _ ≡ 2 [MOD n] := h0
-
-theorem two_mul_period (q : ℕ) : 2 * (2 ^ 1518) ^ q ≡ 2 [MOD 6298] :=
-  two_mul_period_gen 1518 6298 (by decide +kernel) q
-
-theorem pow_split (M q s : ℕ) : 2 ^ (M * q + (s + 1)) = 2 ^ s * (2 * (2 ^ M) ^ q) := by
-  rw [pow_add, pow_mul, pow_succ]
-  ring
-
-theorem pow_period (k : ℕ) (hk : 1 ≤ k) :
-    2 ^ k % 6298 = 2 ^ ((k - 1) % 1518 + 1) % 6298 := by
-  have hk' : k = 1518 * ((k - 1) / 1518) + ((k - 1) % 1518 + 1) := by
-    have := Nat.div_add_mod (k - 1) 1518
+/-- Every positive solution belongs to one of 759 arithmetic progressions. -/
+theorem good_iff_progression (k : ℕ) : Good 6298 k ↔
+    ∃ i t : ℕ, 0 < i ∧ i ≤ 1518 ∧ 2 ∣ i ∧ k = 1518 * (3149 * t + phase i) + i := by
+  constructor
+  · rintro ⟨hk, hd⟩
+    have hm := (Nat.modEq_iff_dvd' (Nat.lt_two_pow_self (n := k)).le).mpr hd
+    have he : 2 ∣ k := (hm.dvd_iff (by decide : 2 ∣ 6298)).mpr (dvd_pow_self _ (by omega))
+    let q := (k - 1) / 1518
+    let i := (k - 1) % 1518 + 1
+    have split : k = 1518 * q + i := by dsimp [q, i]; omega
+    have hi : 0 < i := by dsimp [i]; omega
+    have bound : i ≤ 1518 := by dsimp [i]; omega
+    have good : Good 6298 (1518 * q + i) := split ▸ (show Good 6298 k from ⟨hk, hd⟩)
+    have even_i : 2 ∣ i := by omega
+    have phase_eq := (good_blocks q i hi even_i).mp good
+    exact ⟨i, q / 3149, hi, bound, even_i, by omega⟩
+  · rintro ⟨i, t, hi, _, he, rfl⟩
+    apply (good_blocks _ i hi he).2
+    have : phase i < 3149 := Nat.mod_lt _ (by decide)
     omega
-  have key : 2 ^ k ≡ 2 ^ ((k - 1) % 1518 + 1) [MOD 6298] := by
-    rw [hk', pow_split]
-    have h3 := (two_mul_period ((k - 1) / 1518)).mul_left (2 ^ ((k - 1) % 1518))
-    rw [← pow_succ] at h3
-    have e : 1518 * ((k - 1) / 1518) + ((k - 1) % 1518 + 1) - 1 = (k - 1) := by omega
-    rw [e]
-    exact h3
-  exact key
 
-theorem no_good (k : ℕ) (hk : 1 ≤ k) (hkF : k ≤ 65000) (hkc : kc 65000 = true) :
-    ¬ 6298 ∣ 2 ^ k - k := by
-  intro hd
-  have hle : k ≤ 2 ^ k := (Nat.lt_two_pow_self).le
-  have hmod : k ≡ 2 ^ k [MOD 6298] := (Nat.modEq_iff_dvd' hle).2 hd
-  have := kc_sound 65000 hkc k hk hkF
-  apply this
-  rw [← pow_period k hk]
-  exact hmod.symm
+set_option maxRecDepth 10000 in
+/-- Minimizing the first representatives recovers the known witness 77,742. -/
+theorem least_witness : IsLeast {k | Good 6298 k} 77742 := by
+  constructor
+  · apply (good_iff_progression _).2
+    exact ⟨324, 0, by decide, by decide, by decide, by decide +kernel⟩
+  · intro k hk
+    obtain ⟨i, t, hi, bound, he, rfl⟩ := (good_iff_progression k).1 hk
+    have cert : ∀ j < 1518, 2 ∣ j + 1 → 77742 ≤ 1518 * phase (j + 1) + (j + 1) := by decide +kernel
+    have hj : i - 1 + 1 = i := by omega
+    have lower := cert (i - 1) (by omega) (by rwa [hj])
+    rw [hj] at lower
+    omega
 
-theorem kc_true : kc 65000 = true := by decide +kernel
+/-- For this finite prime count it suffices to screen against primes up to 251. -/
+private def primeTest (n : ℕ) : Prop :=
+  if n ≤ 251 then n.Prime else n.Coprime (251).factorial
 
-theorem c0 : Nat.count (fun k => isP (0 + k) = true) 5000 = 669 := by decide +kernel
-theorem c1 : Nat.count (fun k => isP (5000 + k) = true) 5000 = 560 := by decide +kernel
-theorem c2 : Nat.count (fun k => isP (10000 + k) = true) 5000 = 525 := by decide +kernel
-theorem c3 : Nat.count (fun k => isP (15000 + k) = true) 5000 = 508 := by decide +kernel
-theorem c4 : Nat.count (fun k => isP (20000 + k) = true) 5000 = 500 := by decide +kernel
-theorem c5 : Nat.count (fun k => isP (25000 + k) = true) 5000 = 483 := by decide +kernel
-theorem c6 : Nat.count (fun k => isP (30000 + k) = true) 5000 = 487 := by decide +kernel
-theorem c7 : Nat.count (fun k => isP (35000 + k) = true) 5000 = 471 := by decide +kernel
-theorem c8 : Nat.count (fun k => isP (40000 + k) = true) 5000 = 472 := by decide +kernel
-theorem c9 : Nat.count (fun k => isP (45000 + k) = true) 5000 = 458 := by decide +kernel
-theorem c10 : Nat.count (fun k => isP (50000 + k) = true) 5000 = 457 := by decide +kernel
-theorem c11 : Nat.count (fun k => isP (55000 + k) = true) 5000 = 467 := by decide +kernel
-theorem c12 : Nat.count (fun k => isP (60000 + k) = true) 5000 = 436 := by decide +kernel
+private instance (n : ℕ) : Decidable (primeTest n) := by
+  unfold primeTest
+  split <;> infer_instance
 
-theorem count_step (a : ℕ) : Nat.count (fun k => isP k = true) (a + 5000) =
-    Nat.count (fun k => isP k = true) a + Nat.count (fun k => isP (a + k) = true) 5000 :=
-  Nat.count_add _ a 5000
+private theorem primeTest_iff (n : ℕ) (hn : n < 62754) : primeTest n ↔ n.Prime := by
+  unfold primeTest
+  split_ifs with h
+  · rfl
+  constructor
+  · intro hp
+    rw [Nat.coprime_factorial_iff (by omega)] at hp
+    by_contra hnp
+    have := Nat.minFac_sq_le_self (by omega : 0 < n) hnp
+    nlinarith
+  · exact fun hp => hp.coprime_factorial_of_lt (by omega)
 
-theorem count_isP : Nat.count (fun k => isP k = true) 65000 = 6493 := by
-  rw [count_step 60000, count_step 55000, count_step 50000, count_step 45000, count_step 40000, count_step 35000, count_step 30000, count_step 25000, count_step 20000, count_step 15000, count_step 10000, count_step 5000, count_step 0, c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, Nat.count_zero]
+set_option maxRecDepth 20000 in
+private theorem count_test : Nat.count primeTest 62753 = 6297 := by
+  let stop (j : ℕ) := min (4000 * j) 62753
+  let total (j : ℕ) := ([0, 550, 1007, 1438, 1862, 2262, 2668, 3055, 3432, 3824, 4203, 4579, 4946, 5319, 5683, 6057, 6297] : List ℕ).getD j 0
+  have block (j : Fin 16) : total j + Nat.count (fun k => primeTest (stop j + k))
+      (stop (j.val + 1) - stop j) = total (j.val + 1) := by
+    fin_cases j <;> decide +kernel
+  have count (j : ℕ) (hj : j ≤ 16) : Nat.count primeTest (stop j) = total j := by
+    induction j with
+    | zero => rfl
+    | succ j ih =>
+      have hj' : j < 16 := by omega
+      have h : stop j + (stop (j+1) - stop j) = stop (j+1) := by dsimp [stop]; omega
+      rw [← h, Nat.count_add, ih (by omega)]
+      exact block ⟨j, hj'⟩
+  exact count 16 (by decide)
 
-theorem nth_prime_lt : Nat.nth Nat.Prime 6297 < 65000 := by
-  apply Nat.nth_lt_of_lt_count
-  have h := Nat.count_mono_left (p := fun k => isP k = true) (q := Nat.Prime) (n := 65000)
-    (fun k _ hk => isP_sound k hk)
-  rw [count_isP] at h
-  omega
+theorem prime_index : Nat.nth Nat.Prime 6297 = 62753 := by
+  have hc : Nat.count Nat.Prime 62753 = Nat.count primeTest 62753 :=
+    le_antisymm (Nat.count_mono_left fun i hi => (primeTest_iff i (by omega)).mpr)
+      (Nat.count_mono_left fun i hi => (primeTest_iff i (by omega)).mp)
+  rw [← count_test, ← hc]
+  exact Nat.nth_count (by norm_num)
 
-end OMA.Helpers
+end OMA.S_oeis_a072872
+
+open OMA.S_oeis_a072872
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a072872.main) := by
   intro h
-  obtain ⟨k, hk, hlt⟩ := h 6298 (by decide)
-  have hgood : OMA.S_oeis_a072872.Good 6298 k := hk.1
-  have hlt' : k < 65000 := by
-    have := OMA.Helpers.nth_prime_lt
-    change k < Nat.nth Nat.Prime 6297 at hlt
-    omega
-  exact OMA.Helpers.no_good k hgood.1 hlt'.le OMA.Helpers.kc_true hgood.2
+  obtain ⟨k, hk, bound⟩ := h 6298 (by decide)
+  change k < Nat.nth Nat.Prime 6297 at bound
+  rw [prime_index] at bound
+  have := least_witness.2 hk.1
+  omega

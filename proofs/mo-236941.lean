@@ -1,18 +1,13 @@
 import OMAStatements.S_mo_236941
-import Mathlib
 theorem OMA.solution : type_of% @OMA.S_mo_236941.main := by
   intro G _ S H K h _ _ p
   refine ⟨?_, ?_, ?_⟩
   · intro x
-    induction x using QuotientGroup.induction_on with
-    | H g => exact ⟨QuotientGroup.mk g, rfl⟩
+    exact Quotient.inductionOn x fun g => ⟨QuotientGroup.mk g, rfl⟩
   · rintro r a b ⟨w, hl, hs, hw⟩
     refine ⟨w, hl, hs, ?_⟩
     rw [← hw]
-    induction a using QuotientGroup.induction_on with
-    | H g =>
-      induction b using QuotientGroup.induction_on with
-      | H g' => rfl
+    exact Quotient.inductionOn a fun g => Quotient.inductionOn b fun g' => rfl
   · constructor
     · rintro ⟨A, B, _, hAB⟩
       refine ⟨B, fun a b hab => ?_⟩
@@ -23,8 +18,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_236941.main := by
       rintro r a b ⟨w, hl, hs, hw⟩
       have hp : p (w.prod • a) = p b := by
         rw [← hw]
-        induction a using QuotientGroup.induction_on with
-        | H g => rfl
+        exact Quotient.inductionOn a fun g => rfl
       obtain ⟨u, hul, hus, hu⟩ := hD _ _ hp
       refine ⟨u ++ w, ?_, ?_, ?_⟩
       · simp; omega

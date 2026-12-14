@@ -1,126 +1,74 @@
 import OMAStatements.S_mo_332926
+import Mathlib
 
-/-!
-Proof for MathOverflow 332926
+open Filter MeasureTheory InformationTheory
+open scoped ENNReal Topology
 
-Proves `OMA.S_mo_332926.main`: if `μ` is supported on a finite set `S` of isolated points
-at each of which the limit probability measure `ν` assigns positive mass, then
-`klDiv μ (νs n) → klDiv μ ν` whenever `νs n → ν` weakly.
-For each `x ∈ S`, `{x}` is clopen (`{x}` is open by assumption and closed since `K` is
-metrizable), so `Set.indicator {x} 1` is bounded continuous and weak convergence yields
-`(νs n).real {x} → ν.real {x}`. Eventually `(νs n) {x} > 0` for all `x ∈ S`, reducing
-`klDiv` to the finite sum `ENNReal.ofReal (∑ x ∈ S, μ.real {x} * log (μ.real {x} / η.real {x}))`.
--/
-open Filter in
-open MeasureTheory in
-open InformationTheory in
-open scoped ENNReal Topology in
-set_option maxHeartbeats 1000000 in
+private lemma mass_formula {K : Type} [MeasurableSpace K] [MeasurableSingletonClass K]
+    (μ ν : Measure K) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (S : Finset K) (hs : μ (↑S : Set K)ᶜ = 0) (hp : ∀ x ∈ S, 0 < ν {x}) :
+    klDiv μ ν = ENNReal.ofReal (∑ x ∈ S, μ.real {x} * (Real.log (μ.real {x}) - Real.log (ν.real {x}))) := by
+  classical
+  have hr := Measure.restrict_eq_self_of_ae_mem (s := (↑S : Set K)) (μ := μ) (ae_iff.mpr hs)
+  have hac : μ ≪ ν := by
+    intro t ht
+    apply measure_mono_null _ hs
+    intro x hx hxs
+    exact (hp x hxs).ne' (measure_mono_null (Set.singleton_subset_iff.mpr hx) ht)
+  have hi : IntegrableOn (llr μ ν) (↑S : Set K) μ := by
+    clear hr hac hp hs
+    induction S using Finset.induction_on with
+    | empty => simp
+    | insert a s ha ih =>
+      rw [Finset.coe_insert, ← Set.singleton_union]
+      apply IntegrableOn.union _ ih
+      apply integrableOn_singleton <;> finiteness
+  have hi' := hi
+  rw [IntegrableOn, hr] at hi'
+  rw [klDiv_of_ac_of_integrable hac hi']
+  simp only [Measure.real, measure_univ, add_sub_cancel_right]
+  congr 1
+  calc
+    _ = ∫ x in (↑S : Set K), llr μ ν x ∂μ := by rw [hr]
+    _ = _ := integral_finset S hi
+    _ = _ := ?_
+  apply Finset.sum_congr rfl
+  intro x hx
+  have h := Measure.setLIntegral_rnDeriv hac {x}
+  rw [lintegral_singleton] at h
+  have he := congrArg ENNReal.toReal h
+  rw [ENNReal.toReal_mul] at he
+  have hn : ν.real {x} ≠ 0 := (ENNReal.toReal_pos (hp x hx).ne' (measure_ne_top _ _)).ne'
+  simp only [smul_eq_mul, llr]
+  by_cases hz : μ.real {x} = 0
+  · simp [hz]
+    aesop
+  · change (μ.rnDeriv ν x).toReal * ν.real {x} = μ.real {x} at he
+    rw [(eq_div_iff hn).mpr he, Real.log_div hz hn]
+    aesop
+
 theorem OMA.solution : type_of% @OMA.S_mo_332926.main := by
-  have b {K : Type} [MeasurableSpace K] [MeasurableSingletonClass K]
-      (μ : Measure K) [IsFiniteMeasure μ] (T : Finset K) (f : K → ℝ) :
-      IntegrableOn f (↑T : Set K) μ ∧
-        ∫ x in (↑T : Set K), f x ∂μ = ∑ x ∈ T, μ.real {x} * f x := by
-    classical
-    induction T using Finset.induction_on with
-    | empty =>
-      simp [integrableOn_empty]
-    | insert a T ha ih =>
-      have hdisj : Disjoint ({a} : Set K) (↑T : Set K) := Set.disjoint_singleton_left.mpr ha
-      have hint_a : IntegrableOn f {a} μ := integrableOn_singleton
-      have hset : (↑(insert a T) : Set K) = ({a} : Set K) ∪ (↑T : Set K) := by simp
-      refine ⟨?_, ?_⟩
-      · rw [hset]
-        exact hint_a.union ih.1
-      · rw [hset, setIntegral_union hdisj T.finite_toSet.measurableSet hint_a ih.1,
-          integral_singleton, smul_eq_mul, ih.2, Finset.sum_insert ha]
-  have c {K : Type} [MeasurableSpace K]
-      [MeasurableSingletonClass K] (μ η : Measure K)
-      [IsProbabilityMeasure μ] [IsProbabilityMeasure η]
-      (S : Finset K) (hμS : μ (↑S : Set K)ᶜ = 0) (hηS : ∀ x ∈ S, 0 < η {x}) :
-      klDiv μ η = ENNReal.ofReal (∑ x ∈ S, μ.real {x} * Real.log (μ.real {x} / η.real {x})) := by
-    have h_ac : μ ≪ η := by
-      refine Measure.AbsolutelyContinuous.mk fun A _ hηA => ?_
-      have hsub : A ⊆ (↑S : Set K)ᶜ := by
-        intro x hxA hxS
-        have hle : η {x} ≤ η A := measure_mono (Set.singleton_subset_iff.mpr hxA)
-        have hpos := hηS x hxS
-        rw [hηA] at hle
-        exact absurd hle (not_le.mpr hpos)
-      exact measure_mono_null hsub hμS
-    have hrn : ∀ x ∈ S, (μ.rnDeriv η x).toReal = μ.real {x} / η.real {x} := by
-      intro x hx
-      have hset := Measure.setLIntegral_rnDeriv h_ac {x}
-      rw [Measure.restrict_singleton, lintegral_smul_measure,
-        lintegral_dirac' _ (Measure.measurable_rnDeriv _ _), smul_eq_mul] at hset
-      have hreal := congrArg ENNReal.toReal hset
-      rw [ENNReal.toReal_mul] at hreal
-      have hη_pos : 0 < η.real {x} := ENNReal.toReal_pos (hηS x hx).ne' (measure_ne_top η {x})
-      change η.real {x} * (μ.rnDeriv η x).toReal = μ.real {x} at hreal
-      exact eq_div_of_mul_eq hη_pos.ne' (by linarith)
-    have hμ_eq : μ = μ.restrict (↑S : Set K) := by
-      have h := (Measure.restrict_add_restrict_compl (μ := μ) (S.finite_toSet.measurableSet)).symm
-      rw [Measure.restrict_eq_zero.mpr hμS, add_zero] at h
-      exact h
-    have hspec := b μ S (llr μ η)
-    have h_int : Integrable (llr μ η) μ := by
-      nth_rw 2 [hμ_eq]
-      exact hspec.1
-    have h_int_val : ∫ x, llr μ η x ∂μ = ∑ x ∈ S, μ.real {x} * Real.log (μ.real {x} / η.real {x}) := by
-      calc
-        ∫ x, llr μ η x ∂μ = ∫ x in (↑S : Set K), llr μ η x ∂μ := by nth_rw 1 [hμ_eq]
-        _ = ∑ x ∈ S, μ.real {x} * llr μ η x := hspec.2
-        _ = ∑ x ∈ S, μ.real {x} * Real.log (μ.real {x} / η.real {x}) := by
-          refine Finset.sum_congr rfl fun x hx => ?_
-          rw [llr_def]
-          dsimp only
-          rw [hrn x hx]
-    rw [klDiv_of_ac_of_integrable h_ac h_int, h_int_val]
-    simp [measureReal_def]
-
-  intro K _ _ _ _ _ μ ν S hμS hS νs hνs
-  have hν_pos_enn : ∀ x ∈ S, 0 < (ν : Measure K) {x} := fun x hx => by
-    simpa [← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure] using
-      ENNReal.coe_pos.mpr (hS x hx).2
-  have h_tend_real : ∀ x ∈ S,
-      Tendsto (fun n => (νs n : Measure K).real {x}) atTop (𝓝 ((ν : Measure K).real {x})) := by
+  intro K _ _ _ _ _ μ ν S hs hp νs hlim
+  classical
+  have ht (x) (hx : x ∈ S) : Tendsto (fun n => νs n {x}) atTop (𝓝 (ν {x})) := by
+    apply ProbabilityMeasure.tendsto_measure_of_null_frontier_of_tendsto hlim
+    rw [(show IsClopen ({x} : Set K) from ⟨isClosed_singleton, (hp x hx).1⟩).frontier_eq]
+    simp
+  have he : ∀ᶠ n in atTop, ∀ x ∈ S, 0 < νs n {x} := by
+    rw [Filter.eventually_all_finset]
     intro x hx
-    have hc : IsClopen ({x} : Set K) := ⟨isClosed_singleton,(hS x hx).1⟩
-    have hcont := hc.continuous_indicator (continuous_const (y := (1 : ℝ)))
-    let fx : BoundedContinuousFunction K ℝ := BoundedContinuousFunction.mkOfCompact ⟨_, hcont⟩
-    have hint := (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.mp hνs) fx
-    simp only [fx, BoundedContinuousFunction.mkOfCompact_apply, ContinuousMap.coe_mk,
-      integral_indicator (MeasurableSet.singleton x), setIntegral_const, smul_eq_mul, mul_one] at hint
-    exact hint
-  have h_ev_pos : ∀ᶠ n in atTop, ∀ x ∈ S, 0 < (νs n : Measure K) {x} := by
-    rw [Finset.eventually_all]
-    intro x hx
-    have hν_pos : 0 < (ν : Measure K).real {x} :=
-      ENNReal.toReal_pos (hν_pos_enn x hx).ne' (measure_ne_top (ν : Measure K) {x})
-    filter_upwards [(h_tend_real x hx).eventually (Ioi_mem_nhds hν_pos)] with n hn
-    by_contra hle
-    have h0 : (νs n : Measure K) {x} = 0 := le_antisymm (not_lt.mp hle) bot_le
-    have hr0 : (νs n : Measure K).real {x} = 0 := by simp [measureReal_def, h0]
-    linarith
-  let F : ProbabilityMeasure K → ℝ := fun η =>
-    ∑ x ∈ S, (μ : Measure K).real {x} * Real.log ((μ : Measure K).real {x} / (η : Measure K).real {x})
-  have h_kl_ν : klDiv (μ : Measure K) (ν : Measure K) = ENNReal.ofReal (F ν) :=
-    c μ ν S hμS hν_pos_enn
-  have h_kl_ev : ∀ᶠ n in atTop, klDiv (μ : Measure K) (νs n : Measure K) = ENNReal.ofReal (F (νs n)) := by
-    filter_upwards [h_ev_pos] with n hn
-    exact c μ (νs n) S hμS hn
-  have h_tend_F : Tendsto (fun n => F (νs n)) atTop (𝓝 (F ν)) := by
-    refine tendsto_finsetSum S fun x hx => ?_
-    by_cases hμx : (μ : Measure K).real {x} = 0
-    · simp [hμx]
-    · have hν_pos : 0 < (ν : Measure K).real {x} :=
-        ENNReal.toReal_pos (hν_pos_enn x hx).ne' (measure_ne_top (ν : Measure K) {x})
-      have hdiv : Tendsto (fun n => (μ : Measure K).real {x} / (νs n : Measure K).real {x})
-          atTop (𝓝 ((μ : Measure K).real {x} / (ν : Measure K).real {x})) :=
-        tendsto_const_nhds.div (h_tend_real x hx) hν_pos.ne'
-      have hdiv_ne : (μ : Measure K).real {x} / (ν : Measure K).real {x} ≠ 0 :=
-        div_ne_zero hμx hν_pos.ne'
-      exact tendsto_const_nhds.mul ((Real.continuousAt_log hdiv_ne).tendsto.comp hdiv)
-  have h_tend_ofReal := ENNReal.continuous_ofReal.continuousAt.tendsto.comp h_tend_F
-  rw [h_kl_ν]
-  exact h_tend_ofReal.congr' (h_kl_ev.mono fun _ h => h.symm)
+    exact (ht x hx).eventually_const_lt (hp x hx).2
+  have pos (p : ProbabilityMeasure K) (x : K) (h : 0 < p {x}) : 0 < (p : Measure K) {x} := by
+    change 0 < ((p : Measure K) {x}).toNNReal at h
+    exact (ENNReal.toNNReal_pos_iff.mp h).1
+  rw [mass_formula _ _ S hs (fun x hx => pos _ _ (hp x hx).2)]
+  apply Tendsto.congr' (f₁ := fun n => ENNReal.ofReal (∑ x ∈ S, (μ : Measure K).real {x} * (Real.log ((μ : Measure K).real {x}) - Real.log ((νs n : Measure K).real {x})) ))
+  · filter_upwards [he] with n hn
+    exact (mass_formula _ _ S hs (fun x hx => pos _ _ (hn x hx))).symm
+  apply ENNReal.continuous_ofReal.continuousAt.tendsto.comp
+  apply tendsto_finset_sum
+  intro x hx
+  apply tendsto_const_nhds.mul
+  apply tendsto_const_nhds.sub
+  apply (Real.continuousAt_log ((ENNReal.toReal_pos (pos _ _ (hp x hx).2).ne' (measure_ne_top _ _)).ne')).tendsto.comp
+  exact NNReal.continuous_coe.continuousAt.tendsto.comp (ht x hx)

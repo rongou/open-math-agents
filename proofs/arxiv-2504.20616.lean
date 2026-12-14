@@ -17,55 +17,49 @@ at least two units. The whole vertex set has cost less than 9962. -/
 -- Bit j in outMask i records the arc from class i to class j.
 -- For sink class r, zeroMask and doubleMask give classes of cost zero and two.
 -- Every other class has cost one.
-private def halfSize : Fin 11 → ℕ :=
+ def halfSize : Fin 11 → ℕ :=
   ![897, 181, 25, 191, 95, 528, 1005, 413, 586, 452, 621]
 
-private def outMask : Fin 11 → ℕ :=
+ def outMask : Fin 11 → ℕ :=
   ![346, 736, 1291, 1346, 846, 1181, 932, 1565, 1698, 1069, 83]
 
-private def zeroMask : Fin 11 → ℕ :=
+ def zeroMask : Fin 11 → ℕ :=
   ![346, 64, 1033, 322, 330, 1181, 932, 1053, 672, 32, 1]
 
-private def doubleMask : Fin 11 → ℕ :=
+ def doubleMask : Fin 11 → ℕ :=
   ![1700, 260, 80, 676, 1184, 834, 1051, 322, 29, 144, 264]
 
-private abbrev degree : ℕ := 4981
-private abbrev size (i : Fin 11) := 2 * halfSize i + 1
-private def edge (i j : Fin 11) := (outMask i).testBit j.val
-private def cost (r i : Fin 11) : ℕ :=
+ abbrev degree : ℕ := 4981
+ abbrev size (i : Fin 11) := 2 * halfSize i + 1
+ def edge (i j : Fin 11) := (outMask i).testBit j.val
+ def cost (r i : Fin 11) : ℕ :=
   if (zeroMask r).testBit i.val then 0 else if (doubleMask r).testBit i.val then 2 else 1
 
-private theorem edge_irrefl : ∀ i, edge i i = false := by decide
-private theorem edge_asymm : ∀ i j, edge i j = true → edge j i = false := by decide
+ theorem edge_irrefl : ∀ i, edge i i = false := by decide
+ theorem edge_asymm : ∀ i j, edge i j = true → edge j i = false := by decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
-private theorem degree_bound : ∀ i, degree ≤ halfSize i +
+theorem degree_bound : ∀ i, degree ≤ halfSize i +
     ∑ j, if edge i j then size j else 0 := by decide
 
 -- The entire tournament has insufficient cost for degree disjoint branches.
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
-private theorem cost_bound : ∀ r, (∑ i, size i * cost r i) < 2 * degree := by decide
+theorem cost_bound : ∀ r, (∑ i, size i * cost r i) < 2 * degree := by decide
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
-private theorem path_cost : ∀ r a b, (a = b ∨ edge a b = true) →
+theorem path_cost : ∀ r a b, (a = b ∨ edge a b = true) →
     (b = r ∨ edge b r = true) → 2 ≤ cost r a + cost r b := by decide
 
-private abbrev Vertex := (i : Fin 11) × Fin (size i)
+ abbrev Vertex := (i : Fin 11) × Fin (size i)
 
-private def forward {h : ℕ} (t : Fin (2 * h + 1)) : Bool :=
+ def forward {h : ℕ} (t : Fin (2 * h + 1)) : Bool :=
   decide (0 < t.val ∧ t.val ≤ h)
 
-private theorem forward_neg {h : ℕ} (t : Fin (2 * h + 1)) (hf : forward t = true) :
+ theorem forward_neg {h : ℕ} (t : Fin (2 * h + 1)) (hf : forward t = true) :
     forward (-t) = false := by
   have ht : 0 < t.val ∧ t.val ≤ h := of_decide_eq_true hf
   have hne : t ≠ 0 := by intro he; simp [he] at ht
   simp [forward, Fin.val_neg, hne]
   omega
 
-private theorem count_forward (h : ℕ) :
+ theorem count_forward (h : ℕ) :
     (∑ x : Fin (2 * h + 1), if forward x then 1 else 0) = h := by
   let f : Fin h ↪ Fin (2 * h + 1) :=
     ⟨fun i => ⟨i.val + 1, by omega⟩, fun i j e => Fin.ext (by simpa using congrArg Fin.val e)⟩
@@ -80,15 +74,15 @@ private theorem count_forward (h : ℕ) :
       omega
   rw [← card_filter, heq, card_map, card_univ, Fintype.card_fin]
 
-private def adjacent (x y : Vertex) : Bool :=
+ def adjacent (x y : Vertex) : Bool :=
   if h : x.1 = y.1 then
     forward (y.2 - Fin.cast (congrArg size h) x.2)
   else edge x.1 y.1
 
-private theorem same_class (i : Fin 11) (a b : Fin (size i)) :
+ theorem same_class (i : Fin 11) (a b : Fin (size i)) :
     adjacent ⟨i, a⟩ ⟨i, b⟩ = forward (b - a) := by simp [adjacent]
 
-private theorem adjacent_asymm (x y : Vertex) (h : adjacent x y = true) : adjacent y x = false := by
+ theorem adjacent_asymm (x y : Vertex) (h : adjacent x y = true) : adjacent y x = false := by
   obtain ⟨i, a⟩ := x
   obtain ⟨j, b⟩ := y
   by_cases hij : i = j
@@ -98,14 +92,14 @@ private theorem adjacent_asymm (x y : Vertex) (h : adjacent x y = true) : adjace
   · simp only [adjacent, hij, Ne.symm hij] at h ⊢
     exact edge_asymm _ _ h
 
-private theorem class_step (x y : Vertex) (h : adjacent x y = true) :
+ theorem class_step (x y : Vertex) (h : adjacent x y = true) :
     x.1 = y.1 ∨ edge x.1 y.1 = true := by
   by_cases he : x.1 = y.1
   · exact Or.inl he
   · exact Or.inr (by simpa [adjacent, he] using h)
 
 -- Counting within each class amounts to subtraction by a fixed vertex.
-private theorem out_count (x : Vertex) :
+ theorem out_count (x : Vertex) :
     (∑ y : Vertex, if adjacent x y then 1 else 0) =
       halfSize x.1 + ∑ j, if edge x.1 j then size j else 0 := by
   obtain ⟨i, a⟩ := x
@@ -121,7 +115,7 @@ private theorem out_count (x : Vertex) :
   simp only [hrow, sum_add_distrib, Fintype.sum_ite_eq]
 
 -- The two non-root vertices on each branch use at least two units of cost.
-private theorem no_spider (f : Option (Fin degree × Fin 2) ↪ Vertex)
+ theorem no_spider (f : Option (Fin degree × Fin 2) ↪ Vertex)
     (first : ∀ i, adjacent (f (some (i, 0))) (f (some (i, 1))) = true)
     (last : ∀ i, adjacent (f (some (i, 1))) (f none) = true) : False := by
   let r := (f none).1

@@ -7,9 +7,7 @@ open MeasureTheory ProbabilityTheory OMA.S_mo_234787
 
 theorem PS (q : Ω → Prop) [DecidablePred q] :
     P {ω | q ω} = ((Finset.univ.filter q).card : ENNReal) * (36 : ENNReal)⁻¹ := by
-  have e : {ω | q ω} = ((Finset.univ.filter q : Finset Ω) : Set Ω) := by
-    ext ω; simp
-  rw [e, P, PMF.toMeasure_apply_finset]
+  rw [show {ω | q ω} = ((Finset.univ.filter q : Finset Ω) : Set Ω) by ext; simp, P, PMF.toMeasure_apply_finset]
   simp only [PMF.uniformOfFintype_apply, Finset.sum_const, nsmul_eq_mul]
   congr 2
 
@@ -18,13 +16,8 @@ theorem Pprob : IsProbabilityMeasure P := by
 
 theorem arith (A B C : ℕ) (h : A * 36 = B * C) :
     (A : ENNReal) * (36 : ENNReal)⁻¹ = ((B : ENNReal) * (36 : ENNReal)⁻¹) * ((C : ENNReal) * (36 : ENNReal)⁻¹) := by
-  have h36 : (36 : ENNReal) * (36 : ENNReal)⁻¹ = 1 :=
-    ENNReal.mul_inv_cancel (by norm_num) (by norm_num)
-  have hc : (B : ENNReal) * C = (A : ENNReal) * 36 := by exact_mod_cast h.symm
-  calc (A : ENNReal) * (36 : ENNReal)⁻¹ = (A : ENNReal) * (36 * (36 : ENNReal)⁻¹) * (36 : ENNReal)⁻¹ := by
-        rw [h36, mul_one]
-    _ = ((B : ENNReal) * C) * ((36 : ENNReal)⁻¹ * (36 : ENNReal)⁻¹) := by rw [hc]; ring
-    _ = _ := by ring
+  have hc : (A : ENNReal) * 36 = B * C := by exact_mod_cast h
+  rw [mul_mul_mul_comm, ← hc, mul_assoc (A : ENNReal), ← mul_assoc 36, ENNReal.mul_inv_cancel (by norm_num) (by norm_num), one_mul]
 
 theorem indep_of_count {β γ : Type} [Fintype β] [Fintype γ] [DecidableEq β] [DecidableEq γ]
     [MeasurableSpace β] [MeasurableSpace γ] [MeasurableSingletonClass β]

@@ -5,8 +5,6 @@ import Mathlib
 
 open Finset
 
-namespace LB2k1052
-
 theorem mod3 : ∀ p e : ℕ, (p % 3 = 2 ∧ Odd e → 3 ∣ 1 + p ^ e) ∧ ((p % 3 = 1 ∨ (p % 3 = 2 ∧ Even e)) → ¬ 3 ∣ 1 + p ^ e) := by
   intro p e
   have h4 : ∀ k : ℕ, 4 ^ k % 3 = 1 := by
@@ -33,7 +31,7 @@ theorem mod3 : ∀ p e : ℕ, (p % 3 = 2 ∧ Odd e → 3 ∣ 1 + p ^ e) ∧ ((p 
         exact this
       omega
 
-theorem prod3 : ∀ (P : Finset ℕ) (e : ℕ → ℕ), (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card ≤ (∏ p ∈ P, (1 + p ^ e p)).factorization 3 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R3_H3_R1_H2_R2.H3 := by
   intro P e
   induction P using Finset.induction_on with
   | empty => simp
@@ -50,8 +48,3 @@ theorem prod3 : ∀ (P : Finset ℕ) (e : ℕ → ℕ), (P.filter (fun p => p % 
       omega
     · rw [if_neg hc]
       omega
-
-end LB2k1052
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R3_H3_R1_H2_R2.H3 :=
-  LB2k1052.prod3

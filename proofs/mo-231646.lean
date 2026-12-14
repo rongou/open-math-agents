@@ -3,13 +3,7 @@ import Mathlib
 open OMA.S_mo_231646 Set Complex
 private lemma negV (α β m x : ℝ) (ha : 0 < α) (hm : 0 < m) (hx : 0 < x) : (V α β m x).im < 0 := by
   unfold V
-  generalize ht : α * Real.exp (β*x) = t
-  have hp : 0 < t := ht ▸ mul_pos ha (Real.exp_pos _)
-  generalize hs : x^2 = s
-  have hs' : 0 < s := hs ▸ sq_pos_of_pos hx
-  generalize hn : m*(m+1) = n
-  have hn' : 0 < n := hn ▸ mul_pos hm (by linarith)
-  simp [Complex.div_im, Complex.mul_re, Complex.mul_im, Complex.normSq_apply] <;> try ring_nf
+  simp [Complex.div_im, Complex.normSq_apply, -Complex.ofReal_mul, -Complex.ofReal_pow]
   positivity
 
 theorem OMA.solution : type_of% @OMA.S_mo_231646.main := by

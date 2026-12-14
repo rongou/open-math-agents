@@ -40,19 +40,19 @@ private theorem gd {p : P n} (hp : Good p) (i : Degree n) : Good (D i p) := by
   intro m
   rw [D, coeff_pderiv]
   exact mul_nonneg (hp _) (by positivity)
-private theorem gdiffpow {x y : P n} (hx : Good x) (hy : Good y) (hxy : Good (x-y))
+private theorem q1 {x y : P n} (hx : Good x) (hy : Good y) (hxy : Good (x-y))
     (k : ℕ) : Good (x^k-y^k) := by
   induction k with
   | zero => simpa using (gz (n := n))
   | succ k ih =>
     convert ga (gm (gp hx k) hxy) (gm ih hy) using 1 <;> ring
-private theorem treeGood (h : ℕ) : Good (trees n h) := by
+private theorem q2 (h : ℕ) : Good (trees n h) := by
   induction h with
   | zero => exact gz
   | succ h ih => exact gs _ _ fun i _ => gm (gx i) (gp ih _)
-private theorem treeGrow (h : ℕ) : Good (trees n (h+1) - trees n h) := by
+private theorem q3 (h : ℕ) : Good (trees n (h+1) - trees n h) := by
   induction h with
-  | zero => simpa only [trees, sub_zero] using treeGood (n := n) 1
+  | zero => simpa only [trees, sub_zero] using q2 (n := n) 1
   | succ h ih =>
     change Good ((∑ j : Degree n, X j * trees n (h+1)^j.val) -
       ∑ j : Degree n, X j * trees n h^j.val)
@@ -60,67 +60,67 @@ private theorem treeGrow (h : ℕ) : Good (trees n (h+1) - trees n h) := by
     apply gs
     intro j _
     rw [← mul_sub]
-    exact gm (gx _) (gdiffpow (treeGood _) (treeGood _) ih _)
+    exact gm (gx _) (q1 (q2 _) (q2 _) ih _)
 
-private noncomputable def slope (x : P n) : P n :=
+private noncomputable def q4 (x : P n) : P n :=
   ∑ j : Degree n, X j * ((j.val : P n) * x^(j.val-1))
 private noncomputable def curvature (x : P n) : P n :=
   ∑ j : Degree n, X j * ((j.val : P n) * ((j.val-1 : ℕ) : P n) * x^((j.val-1)-1))
-private theorem slopeGood {x : P n} (hx : Good x) : Good (slope x) :=
+private theorem q5 {x : P n} (hx : Good x) : Good (q4 x) :=
   gs _ _ fun j _ => gm (gx _) (gm (gc _) (gp hx _))
-private theorem curvatureGood {x : P n} (hx : Good x) : Good (curvature x) :=
+private theorem q6 {x : P n} (hx : Good x) : Good (curvature x) :=
   gs _ _ fun j _ => gm (gx _) (gm (gm (gc _) (gc _)) (gp hx _))
 
-private theorem dsum (i : Degree n) (f : Degree n → P n) :
+private theorem q7 (i : Degree n) (f : Degree n → P n) :
     D i (∑ j, X j * f j) = f i + ∑ j, X j * D i (f j) := by
   classical
   simp [D, map_sum, pderiv_mul, pderiv_X, Finset.sum_add_distrib, Pi.single_apply, ite_mul, mul_ite, add_comm]
-private theorem dtrees (i : Degree n) (h : ℕ) :
-    D i (trees n (h+1)) = trees n h ^ i.val + slope (trees n h) * D i (trees n h) := by
-  rw [trees, dsum]
-  simp only [D, pderiv_pow, slope, Finset.sum_mul]
+private theorem q8 (i : Degree n) (h : ℕ) :
+    D i (trees n (h+1)) = trees n h ^ i.val + q4 (trees n h) * D i (trees n h) := by
+  rw [trees, q7]
+  simp only [D, pderiv_pow, q4, Finset.sum_mul]
   congr 1
   apply Finset.sum_congr rfl
   intro j _
   ring
-private theorem dslope (i : Degree n) (x : P n) :
-    D i (slope x) = (i.val : P n) * x^(i.val-1) + curvature x * D i x := by
-  rw [slope, dsum]
+private theorem q9 (i : Degree n) (x : P n) :
+    D i (q4 x) = (i.val : P n) * x^(i.val-1) + curvature x * D i x := by
+  rw [q4, q7]
   simp only [D, pderiv_mul, pderiv_pow, Derivation.map_natCast, zero_mul, zero_add,
     curvature, Finset.sum_mul]
   congr 1
   apply Finset.sum_congr rfl
   intro j _
   ring
-private theorem ddtrees (i j : Degree n) (h : ℕ) :
+private theorem q10 (i j : Degree n) (h : ℕ) :
     let x := trees n h
     D j (D i (trees n (h+1))) =
       (i.val : P n)*x^(i.val-1)*D j x + (j.val : P n)*x^(j.val-1)*D i x +
-      curvature x * (D i x * D j x) + slope x * D j (D i x) := by
+      curvature x * (D i x * D j x) + q4 x * D j (D i x) := by
   dsimp only
-  rw [dtrees]
+  rw [q8]
   simp only [D, map_add, pderiv_pow, pderiv_mul]
-  rw [show pderiv j (slope (trees n h)) = _ from dslope j _]
+  rw [show pderiv j (q4 (trees n h)) = _ from q9 j _]
   ring
 
-private theorem gtrans {x y z : P n} (h₁ : Good (x-y)) (h₂ : Good (y-z)) :
+private theorem q11 {x y z : P n} (h₁ : Good (x-y)) (h₂ : Good (y-z)) :
     Good (x-z) := by
   convert ga h₁ h₂ using 1 <;> ring
 
 /-- Each singly marked tree has one distinguished vertex at some remaining height. -/
-private theorem singleBound (i : Degree n) (h : ℕ) (y : P n)
+private theorem q12 (i : Degree n) (h : ℕ) (y : P n)
     (hy : Good y) (hyx : Good (y-trees n h)) :
     Good (y^i.val * D 0 (trees n h) - D i (trees n h)) := by
   induction h with
   | zero => simpa [trees, D] using (gz (n := n))
   | succ h ih =>
-    have hyz := gtrans hyx (treeGrow h)
+    have hyz := q11 hyx (q3 h)
     have remainder := ih hyz
-    have lead := gdiffpow hy (treeGood _) hyz i.val
-    simp only [dtrees, Fin.val_zero, pow_zero]
-    convert ga lead (gm (slopeGood (treeGood h)) remainder) using 1 <;> ring
+    have lead := q1 hy (q2 _) hyz i.val
+    simp only [q8, Fin.val_zero, pow_zero]
+    convert ga lead (gm (q5 (q2 h)) remainder) using 1 <;> ring
 
-private theorem crossBound (a b c : Degree n) (hc : c.val = a.val+b.val)
+private theorem q13 (a b c : Degree n) (hc : c.val = a.val+b.val)
     (h : ℕ) (y : P n) (hy : Good y) (hyx : Good (y-trees n h)) :
     let x := trees n h
     Good (D c x + y^(a.val+b.val)*D 0 x - y^b.val*D a x - y^a.val*D b x) := by
@@ -128,13 +128,13 @@ private theorem crossBound (a b c : Degree n) (hc : c.val = a.val+b.val)
   induction h with
   | zero => simpa [trees, D] using (gz (n := n))
   | succ h ih =>
-    have hyz := gtrans hyx (treeGrow h)
-    have lead := gm (gdiffpow hy (treeGood _) hyz a.val) (gdiffpow hy (treeGood _) hyz b.val)
-    have remainder := gm (slopeGood (treeGood h)) (ih hyz)
-    simp only [dtrees, Fin.val_zero, pow_zero, hc, pow_add] at *
+    have hyz := q11 hyx (q3 h)
+    have lead := gm (q1 hy (q2 _) hyz a.val) (q1 hy (q2 _) hyz b.val)
+    have remainder := gm (q5 (q2 h)) (ih hyz)
+    simp only [q8, Fin.val_zero, pow_zero, hc, pow_add] at *
     convert ga lead remainder using 1 <;> ring
 
-private theorem covariance (a b c : Degree n) (hc : c.val = a.val+b.val) (h : ℕ) :
+private theorem q14 (a b c : Degree n) (hc : c.val = a.val+b.val) (h : ℕ) :
     let x := trees n h
     Good (D 0 x * D c x - D a x * D b x) := by
   dsimp only
@@ -142,15 +142,15 @@ private theorem covariance (a b c : Degree n) (hc : c.val = a.val+b.val) (h : �
   | zero => simpa [trees, D] using (gz (n := n))
   | succ h ih =>
     let x := trees n h
-    have hs : Good (slope x) := slopeGood (treeGood h)
-    have hcross := crossBound a b c hc h x (treeGood _) (by simpa [x] using (gz (n := n)))
+    have hs : Good (q4 x) := q5 (q2 h)
+    have hcross := q13 a b c hc h x (q2 _) (by simpa [x] using (gz (n := n)))
     dsimp only at hcross
     have bound := ga (gm hs hcross) (gm (gm hs hs) ih)
     dsimp only [x] at *
-    simp only [dtrees, Fin.val_zero, pow_zero, hc, pow_add] at *
+    simp only [q8, Fin.val_zero, pow_zero, hc, pow_add] at *
     convert bound using 1 <;> ring
 
-private theorem doubleBound (a b c : Degree n)
+private theorem q15 (a b c : Degree n)
     (ha : 0 < a.val) (hb : 0 < b.val) (hc : c.val = a.val+b.val) (h : ℕ) :
     let x := trees n h
     Good (D 0 (D c x) - D b (D a x)) := by
@@ -159,24 +159,24 @@ private theorem doubleBound (a b c : Degree n)
   | zero => simpa [trees, D] using (gz (n := n))
   | succ h ih =>
     let x := trees n h
-    have hx : Good x := treeGood h
+    have hx : Good x := q2 h
     have heq : Good (x-x) := by simpa using (gz (n := n))
-    have ancA := gm (gm (gc a.val) (gp hx (a.val-1))) (singleBound b h x hx heq)
-    have ancB := gm (gm (gc b.val) (gp hx (b.val-1))) (singleBound a h x hx heq)
-    have separate := gm (curvatureGood hx) (covariance a b c hc h)
-    have remainder := gm (slopeGood hx) ih
+    have ancA := gm (gm (gc a.val) (gp hx (a.val-1))) (q12 b h x hx heq)
+    have ancB := gm (gm (gc b.val) (gp hx (b.val-1))) (q12 a h x hx heq)
+    have separate := gm (q6 hx) (q14 a b c hc h)
+    have remainder := gm (q5 hx) ih
     try dsimp only at separate
     have powA : x^(a.val-1) * x^b.val = x^(c.val-1) := by rw [← pow_add]; congr 1 <;> omega
     have powB : x^(b.val-1) * x^a.val = x^(c.val-1) := by rw [← pow_add]; congr 1 <;> omega
     change Good (D 0 (D c (trees n (h+1))) - D b (D a (trees n (h+1))))
-    rw [ddtrees, ddtrees]
+    rw [q10, q10]
     try dsimp only
     simp only [Fin.val_zero, Nat.cast_zero, zero_mul, add_zero]
     convert ga (ga ancA ancB) (ga separate remainder) using 1
     rw [show (c.val : P n) = (a.val : P n) + (b.val : P n) by exact_mod_cast hc]
     linear_combination -((a.val : P n) * D 0 x) * powA - ((b.val : P n) * D 0 x) * powB
 
-private theorem commute (i j : Degree n) (p : P n) : D j (D i p) = D i (D j p) := by
+private theorem q16 (i j : Degree n) (p : P n) : D j (D i p) = D i (D j p) := by
   classical
   by_cases hij : i = j
   · subst j; rfl
@@ -188,9 +188,9 @@ private theorem markPerm {d e : List (Degree n)} (hp : d.Perm e) (p : P n) :
     mark d p = mark e p := by
   apply hp.foldl_eq'
   intro i _ j _ q
-  exact commute i j q
+  exact q16 i j q
 
-private theorem markBound (rest : List (Degree n)) (p q : P n) (hp : Good (p-q)) :
+private theorem q17 (rest : List (Degree n)) (p q : P n) (hp : Good (p-q)) :
     Good (mark rest p - mark rest q) := by
   induction rest generalizing p q with
   | nil => exact hp
@@ -207,7 +207,7 @@ private theorem coverCDF {d e : List (Degree n)} (s : Split d e) (t : ℝ) :
   · apply div_le_div_of_nonneg_right _ (by positivity)
     exact_mod_cast (show coeff 0 (mark e (trees n (⌊t⌋₊+1))) ≤ coeff 0 (mark d (trees n (⌊t⌋₊+1))) from by
       rw [markPerm he, markPerm hd]
-      have hh := markBound rest _ _ (doubleBound a b c ha hb hc (⌊t⌋₊+1))
+      have hh := q17 rest _ _ (q15 a b c ha hb hc (⌊t⌋₊+1))
       simpa only [coeff_sub, sub_nonneg, mark, List.foldl_cons, D] using hh 0)
 
 end OMA.TreeHeightProof

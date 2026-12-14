@@ -279,417 +279,137 @@ private theorem upperPower (L : ℝ) (hl : 69/100 ≤ L) (h : L ≤ 7/10) (j : �
 private theorem coeff0_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     (1 / 50 : ℝ) ≤ coeff0 L := by
   unfold coeff0
-  have bound1 := upperPower L hl hu 1
-  have bound3 := lowerPower L hl 3
-  have bound5 := upperPower L hl hu 5
-  norm_num1 at bound1 bound3 bound5
-  linarith only [bound1, bound3, bound5]
+  linarith only [upperPower L hl hu 1, lowerPower L hl 3, upperPower L hl hu 5]
 
 private theorem coeff1_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     0 ≤ coeff1 L := by
   unfold coeff1
-  have bound2 := lowerPower L hl 2
-  have bound4 := lowerPower L hl 4
-  have bound6 := lowerPower L hl 6
-  norm_num1 at bound2 bound4 bound6
-  linarith only [bound2, bound4, bound6]
+  linarith only [lowerPower L hl 2, lowerPower L hl 4, lowerPower L hl 6]
 
 private theorem coeff2_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff2 L := by
   unfold coeff2
-  have bound2 := lowerPower L hl 2
-  have bound4 := upperPower L hl hu 4
-  have bound5 := lowerPower L hl 5
-  have bound6 := lowerPower L hl 6
-  have bound7 := upperPower L hl hu 7
-  norm_num1 at bound2 bound4 bound5 bound6 bound7
-  linarith only [bound2, bound4, bound5, bound6, bound7]
+  linarith only [lowerPower L hl 2, upperPower L hl hu 4, lowerPower L hl 5, lowerPower L hl 6, upperPower L hl hu 7]
 
 private theorem coeff3_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff3 L := by
   unfold coeff3
-  have bound2 := lowerPower L hl 2
-  have bound3 := lowerPower L hl 3
-  have bound4 := lowerPower L hl 4
-  have bound5 := upperPower L hl hu 5
-  have bound6 := lowerPower L hl 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  norm_num1 at bound2 bound3 bound4 bound5 bound6 bound7 bound8
-  linarith only [bound2, bound3, bound4, bound5, bound6, bound7, bound8]
+  linarith only [lowerPower L hl 2, lowerPower L hl 3, lowerPower L hl 4, upperPower L hl hu 5, lowerPower L hl 6, upperPower L hl hu 7, lowerPower L hl 8]
 
 private theorem coeff4_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff4 L := by
   unfold coeff4
-  have bound3 := lowerPower L hl 3
-  have bound4 := lowerPower L hl 4
-  have bound5 := upperPower L hl hu 5
-  have bound6 := upperPower L hl hu 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := upperPower L hl hu 9
-  norm_num1 at bound3 bound4 bound5 bound6 bound7 bound8 bound9
-  linarith only [bound3, bound4, bound5, bound6, bound7, bound8, bound9]
+  linarith only [lowerPower L hl 3, lowerPower L hl 4, upperPower L hl hu 5, upperPower L hl hu 6, upperPower L hl hu 7, lowerPower L hl 8, upperPower L hl hu 9]
 
 private theorem coeff5_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff5 L := by
   unfold coeff5
-  have bound3 := lowerPower L hl 3
-  have bound4 := lowerPower L hl 4
-  have bound5 := upperPower L hl hu 5
-  have bound6 := upperPower L hl hu 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := upperPower L hl hu 9
-  have bound10 := lowerPower L hl 10
-  norm_num1 at bound3 bound4 bound5 bound6 bound7 bound8 bound9 bound10
-  linarith only [bound3, bound4, bound5, bound6, bound7, bound8, bound9, bound10]
+  linarith only [lowerPower L hl 3, lowerPower L hl 4, upperPower L hl hu 5, upperPower L hl hu 6, upperPower L hl hu 7, lowerPower L hl 8, upperPower L hl hu 9, lowerPower L hl 10]
 
 private theorem coeff6_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff6 L := by
   unfold coeff6
-  have bound3 := lowerPower L hl 3
-  have bound5 := lowerPower L hl 5
-  have bound6 := lowerPower L hl 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := upperPower L hl hu 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  norm_num1 at bound3 bound5 bound6 bound7 bound8 bound9 bound10 bound11
-  linarith only [bound3, bound5, bound6, bound7, bound8, bound9, bound10, bound11]
+  linarith only [lowerPower L hl 3, lowerPower L hl 5, lowerPower L hl 6, upperPower L hl hu 7, lowerPower L hl 8, upperPower L hl hu 9, lowerPower L hl 10, upperPower L hl hu 11]
 
 private theorem coeff7_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff7 L := by
   unfold coeff7
-  have bound4 := lowerPower L hl 4
-  have bound5 := upperPower L hl hu 5
-  have bound6 := upperPower L hl hu 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := upperPower L hl hu 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  have bound12 := lowerPower L hl 12
-  norm_num1 at bound4 bound5 bound6 bound7 bound8 bound9 bound10 bound11 bound12
-  linarith only [bound4, bound5, bound6, bound7, bound8, bound9, bound10, bound11, bound12]
+  linarith only [lowerPower L hl 4, upperPower L hl hu 5, upperPower L hl hu 6, upperPower L hl hu 7, lowerPower L hl 8, upperPower L hl hu 9, lowerPower L hl 10, upperPower L hl hu 11, lowerPower L hl 12]
 
 private theorem coeff8_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff8 L := by
   unfold coeff8
-  have bound4 := lowerPower L hl 4
-  have bound5 := upperPower L hl hu 5
-  have bound6 := upperPower L hl hu 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := upperPower L hl hu 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  have bound12 := lowerPower L hl 12
-  have bound13 := upperPower L hl hu 13
-  norm_num1 at bound4 bound5 bound6 bound7 bound8 bound9 bound10 bound11 bound12 bound13
-  linarith only [bound4, bound5, bound6, bound7, bound8, bound9, bound10, bound11, bound12, bound13]
+  linarith only [lowerPower L hl 4, upperPower L hl hu 5, upperPower L hl hu 6, upperPower L hl hu 7, lowerPower L hl 8, upperPower L hl hu 9, lowerPower L hl 10, upperPower L hl hu 11, lowerPower L hl 12, upperPower L hl hu 13]
 
 private theorem coeff9_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff9 L := by
   unfold coeff9
-  have bound4 := lowerPower L hl 4
-  have bound5 := upperPower L hl hu 5
-  have bound6 := upperPower L hl hu 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := upperPower L hl hu 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  have bound12 := lowerPower L hl 12
-  have bound13 := upperPower L hl hu 13
-  have bound14 := lowerPower L hl 14
-  norm_num1 at bound4 bound5 bound6 bound7 bound8 bound9 bound10 bound11 bound12 bound13 bound14
-  linarith only [bound4, bound5, bound6, bound7, bound8, bound9, bound10, bound11, bound12, bound13, bound14]
+  linarith only [lowerPower L hl 4, upperPower L hl hu 5, upperPower L hl hu 6, upperPower L hl hu 7, lowerPower L hl 8, upperPower L hl hu 9, lowerPower L hl 10, upperPower L hl hu 11, lowerPower L hl 12, upperPower L hl hu 13, lowerPower L hl 14]
 
 private theorem coeff10_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff10 L := by
   unfold coeff10
-  have bound5 := lowerPower L hl 5
-  have bound6 := lowerPower L hl 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := upperPower L hl hu 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  have bound12 := lowerPower L hl 12
-  have bound13 := upperPower L hl hu 13
-  have bound14 := lowerPower L hl 14
-  have bound15 := upperPower L hl hu 15
-  norm_num1 at bound5 bound6 bound7 bound8 bound9 bound10 bound11 bound12 bound13 bound14 bound15
-  linarith only [bound5, bound6, bound7, bound8, bound9, bound10, bound11, bound12, bound13, bound14, bound15]
+  linarith only [lowerPower L hl 5, lowerPower L hl 6, upperPower L hl hu 7, lowerPower L hl 8, upperPower L hl hu 9, lowerPower L hl 10, upperPower L hl hu 11, lowerPower L hl 12, upperPower L hl hu 13, lowerPower L hl 14, upperPower L hl hu 15]
 
 private theorem coeff11_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff11 L := by
   unfold coeff11
-  have bound5 := lowerPower L hl 5
-  have bound6 := upperPower L hl hu 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := upperPower L hl hu 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  have bound12 := lowerPower L hl 12
-  have bound13 := upperPower L hl hu 13
-  have bound14 := lowerPower L hl 14
-  have bound15 := upperPower L hl hu 15
-  have bound16 := lowerPower L hl 16
-  norm_num1 at bound5 bound6 bound7 bound8 bound9 bound10 bound11 bound12 bound13 bound14 bound15 bound16
-  linarith only [bound5, bound6, bound7, bound8, bound9, bound10, bound11, bound12, bound13, bound14, bound15, bound16]
+  linarith only [lowerPower L hl 5, upperPower L hl hu 6, upperPower L hl hu 7, lowerPower L hl 8, upperPower L hl hu 9, lowerPower L hl 10, upperPower L hl hu 11, lowerPower L hl 12, upperPower L hl hu 13, lowerPower L hl 14, upperPower L hl hu 15, lowerPower L hl 16]
 
 private theorem coeff12_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff12 L := by
   unfold coeff12
-  have bound5 := lowerPower L hl 5
-  have bound6 := upperPower L hl hu 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := upperPower L hl hu 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  have bound12 := lowerPower L hl 12
-  have bound13 := upperPower L hl hu 13
-  have bound14 := lowerPower L hl 14
-  have bound15 := upperPower L hl hu 15
-  have bound16 := lowerPower L hl 16
-  have bound17 := upperPower L hl hu 17
-  norm_num1 at bound5 bound6 bound7 bound8 bound9 bound10 bound11 bound12 bound13 bound14 bound15 bound16 bound17
-  linarith only [bound5, bound6, bound7, bound8, bound9, bound10, bound11, bound12, bound13, bound14, bound15, bound16, bound17]
+  linarith only [lowerPower L hl 5, upperPower L hl hu 6, upperPower L hl hu 7, lowerPower L hl 8, upperPower L hl hu 9, lowerPower L hl 10, upperPower L hl hu 11, lowerPower L hl 12, upperPower L hl hu 13, lowerPower L hl 14, upperPower L hl hu 15, lowerPower L hl 16, upperPower L hl hu 17]
 
 private theorem coeff13_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff13 L := by
   unfold coeff13
-  have bound6 := lowerPower L hl 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := upperPower L hl hu 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  have bound12 := lowerPower L hl 12
-  have bound13 := lowerPower L hl 13
-  have bound14 := lowerPower L hl 14
-  have bound15 := upperPower L hl hu 15
-  have bound16 := lowerPower L hl 16
-  have bound17 := lowerPower L hl 17
-  have bound18 := lowerPower L hl 18
-  norm_num1 at bound6 bound7 bound8 bound9 bound10 bound11 bound12 bound13 bound14 bound15 bound16 bound17 bound18
-  linarith only [bound6, bound7, bound8, bound9, bound10, bound11, bound12, bound13, bound14, bound15, bound16, bound17, bound18]
+  linarith only [lowerPower L hl 6, upperPower L hl hu 7, lowerPower L hl 8, upperPower L hl hu 9, lowerPower L hl 10, upperPower L hl hu 11, lowerPower L hl 12, lowerPower L hl 13, lowerPower L hl 14, upperPower L hl hu 15, lowerPower L hl 16, lowerPower L hl 17, lowerPower L hl 18]
 
 private theorem coeff14_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff14 L := by
   unfold coeff14
-  have bound6 := lowerPower L hl 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := lowerPower L hl 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  have bound12 := lowerPower L hl 12
-  have bound13 := lowerPower L hl 13
-  have bound14 := lowerPower L hl 14
-  have bound15 := upperPower L hl hu 15
-  have bound16 := lowerPower L hl 16
-  have bound17 := lowerPower L hl 17
-  have bound18 := lowerPower L hl 18
-  have bound19 := upperPower L hl hu 19
-  norm_num1 at bound6 bound7 bound8 bound9 bound10 bound11 bound12 bound13 bound14 bound15 bound16 bound17 bound18 bound19
-  linarith only [bound6, bound7, bound8, bound9, bound10, bound11, bound12, bound13, bound14, bound15, bound16, bound17, bound18, bound19]
+  linarith only [lowerPower L hl 6, upperPower L hl hu 7, lowerPower L hl 8, lowerPower L hl 9, lowerPower L hl 10, upperPower L hl hu 11, lowerPower L hl 12, lowerPower L hl 13, lowerPower L hl 14, upperPower L hl hu 15, lowerPower L hl 16, lowerPower L hl 17, lowerPower L hl 18, upperPower L hl hu 19]
 
 private theorem coeff15_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff15 L := by
   unfold coeff15
-  have bound6 := lowerPower L hl 6
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := lowerPower L hl 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  have bound12 := upperPower L hl hu 12
-  have bound13 := lowerPower L hl 13
-  have bound14 := lowerPower L hl 14
-  have bound15 := upperPower L hl hu 15
-  have bound16 := upperPower L hl hu 16
-  have bound17 := upperPower L hl hu 17
-  have bound18 := lowerPower L hl 18
-  have bound19 := upperPower L hl hu 19
-  have bound20 := upperPower L hl hu 20
-  norm_num1 at bound6 bound7 bound8 bound9 bound10 bound11 bound12 bound13 bound14 bound15 bound16 bound17 bound18 bound19 bound20
-  linarith only [bound6, bound7, bound8, bound9, bound10, bound11, bound12, bound13, bound14, bound15, bound16, bound17, bound18, bound19, bound20]
+  linarith only [lowerPower L hl 6, upperPower L hl hu 7, lowerPower L hl 8, lowerPower L hl 9, lowerPower L hl 10, upperPower L hl hu 11, upperPower L hl hu 12, lowerPower L hl 13, lowerPower L hl 14, upperPower L hl hu 15, upperPower L hl hu 16, upperPower L hl hu 17, lowerPower L hl 18, upperPower L hl hu 19, upperPower L hl hu 20]
 
 private theorem coeff16_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff16 L := by
   unfold coeff16
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := lowerPower L hl 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  have bound12 := upperPower L hl hu 12
-  have bound13 := upperPower L hl hu 13
-  have bound14 := lowerPower L hl 14
-  have bound15 := upperPower L hl hu 15
-  have bound16 := upperPower L hl hu 16
-  have bound17 := upperPower L hl hu 17
-  have bound18 := lowerPower L hl 18
-  have bound19 := lowerPower L hl 19
-  have bound20 := upperPower L hl hu 20
-  have bound21 := upperPower L hl hu 21
-  norm_num1 at bound7 bound8 bound9 bound10 bound11 bound12 bound13 bound14 bound15 bound16 bound17 bound18 bound19 bound20 bound21
-  linarith only [bound7, bound8, bound9, bound10, bound11, bound12, bound13, bound14, bound15, bound16, bound17, bound18, bound19, bound20, bound21]
+  linarith only [upperPower L hl hu 7, lowerPower L hl 8, lowerPower L hl 9, lowerPower L hl 10, upperPower L hl hu 11, upperPower L hl hu 12, upperPower L hl hu 13, lowerPower L hl 14, upperPower L hl hu 15, upperPower L hl hu 16, upperPower L hl hu 17, lowerPower L hl 18, lowerPower L hl 19, upperPower L hl hu 20, upperPower L hl hu 21]
 
 private theorem coeff17_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff17 L := by
   unfold coeff17
-  have bound7 := upperPower L hl hu 7
-  have bound8 := lowerPower L hl 8
-  have bound9 := lowerPower L hl 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  have bound12 := upperPower L hl hu 12
-  have bound13 := upperPower L hl hu 13
-  have bound14 := lowerPower L hl 14
-  have bound15 := lowerPower L hl 15
-  have bound16 := upperPower L hl hu 16
-  have bound17 := upperPower L hl hu 17
-  have bound18 := lowerPower L hl 18
-  have bound19 := lowerPower L hl 19
-  have bound20 := upperPower L hl hu 20
-  have bound21 := upperPower L hl hu 21
-  have bound22 := lowerPower L hl 22
-  norm_num1 at bound7 bound8 bound9 bound10 bound11 bound12 bound13 bound14 bound15 bound16 bound17 bound18 bound19 bound20 bound21 bound22
-  linarith only [bound7, bound8, bound9, bound10, bound11, bound12, bound13, bound14, bound15, bound16, bound17, bound18, bound19, bound20, bound21, bound22]
+  linarith only [upperPower L hl hu 7, lowerPower L hl 8, lowerPower L hl 9, lowerPower L hl 10, upperPower L hl hu 11, upperPower L hl hu 12, upperPower L hl hu 13, lowerPower L hl 14, lowerPower L hl 15, upperPower L hl hu 16, upperPower L hl hu 17, lowerPower L hl 18, lowerPower L hl 19, upperPower L hl hu 20, upperPower L hl hu 21, lowerPower L hl 22]
 
 private theorem coeff18_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff18 L := by
   unfold coeff18
-  have bound7 := upperPower L hl hu 7
-  have bound9 := lowerPower L hl 9
-  have bound10 := lowerPower L hl 10
-  have bound11 := upperPower L hl hu 11
-  have bound12 := upperPower L hl hu 12
-  have bound13 := upperPower L hl hu 13
-  have bound14 := lowerPower L hl 14
-  have bound15 := lowerPower L hl 15
-  have bound16 := upperPower L hl hu 16
-  have bound17 := upperPower L hl hu 17
-  have bound18 := lowerPower L hl 18
-  have bound19 := lowerPower L hl 19
-  have bound20 := lowerPower L hl 20
-  have bound21 := upperPower L hl hu 21
-  have bound22 := lowerPower L hl 22
-  have bound23 := lowerPower L hl 23
-  norm_num1 at bound7 bound9 bound10 bound11 bound12 bound13 bound14 bound15 bound16 bound17 bound18 bound19 bound20 bound21 bound22 bound23
-  linarith only [bound7, bound9, bound10, bound11, bound12, bound13, bound14, bound15, bound16, bound17, bound18, bound19, bound20, bound21, bound22, bound23]
+  linarith only [upperPower L hl hu 7, lowerPower L hl 9, lowerPower L hl 10, upperPower L hl hu 11, upperPower L hl hu 12, upperPower L hl hu 13, lowerPower L hl 14, lowerPower L hl 15, upperPower L hl hu 16, upperPower L hl hu 17, lowerPower L hl 18, lowerPower L hl 19, lowerPower L hl 20, upperPower L hl hu 21, lowerPower L hl 22, lowerPower L hl 23]
 
 private theorem coeff19_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff19 L := by
   unfold coeff19
-  have bound10 := lowerPower L hl 10
-  have bound12 := upperPower L hl hu 12
-  have bound13 := upperPower L hl hu 13
-  have bound14 := lowerPower L hl 14
-  have bound15 := lowerPower L hl 15
-  have bound16 := lowerPower L hl 16
-  have bound17 := upperPower L hl hu 17
-  have bound18 := upperPower L hl hu 18
-  have bound19 := lowerPower L hl 19
-  have bound20 := lowerPower L hl 20
-  have bound21 := upperPower L hl hu 21
-  have bound22 := upperPower L hl hu 22
-  have bound23 := lowerPower L hl 23
-  have bound24 := lowerPower L hl 24
-  norm_num1 at bound10 bound12 bound13 bound14 bound15 bound16 bound17 bound18 bound19 bound20 bound21 bound22 bound23 bound24
-  linarith only [bound10, bound12, bound13, bound14, bound15, bound16, bound17, bound18, bound19, bound20, bound21, bound22, bound23, bound24]
+  linarith only [lowerPower L hl 10, upperPower L hl hu 12, upperPower L hl hu 13, lowerPower L hl 14, lowerPower L hl 15, lowerPower L hl 16, upperPower L hl hu 17, upperPower L hl hu 18, lowerPower L hl 19, lowerPower L hl 20, upperPower L hl hu 21, upperPower L hl hu 22, lowerPower L hl 23, lowerPower L hl 24]
 
 private theorem coeff20_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff20 L := by
   unfold coeff20
-  have bound13 := upperPower L hl hu 13
-  have bound15 := lowerPower L hl 15
-  have bound16 := lowerPower L hl 16
-  have bound17 := upperPower L hl hu 17
-  have bound18 := upperPower L hl hu 18
-  have bound19 := upperPower L hl hu 19
-  have bound20 := lowerPower L hl 20
-  have bound21 := lowerPower L hl 21
-  have bound22 := upperPower L hl hu 22
-  have bound23 := upperPower L hl hu 23
-  have bound24 := lowerPower L hl 24
-  have bound25 := upperPower L hl hu 25
-  norm_num1 at bound13 bound15 bound16 bound17 bound18 bound19 bound20 bound21 bound22 bound23 bound24 bound25
-  linarith only [bound13, bound15, bound16, bound17, bound18, bound19, bound20, bound21, bound22, bound23, bound24, bound25]
+  linarith only [upperPower L hl hu 13, lowerPower L hl 15, lowerPower L hl 16, upperPower L hl hu 17, upperPower L hl hu 18, upperPower L hl hu 19, lowerPower L hl 20, lowerPower L hl 21, upperPower L hl hu 22, upperPower L hl hu 23, lowerPower L hl 24, upperPower L hl hu 25]
 
 private theorem coeff21_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff21 L := by
   unfold coeff21
-  have bound16 := lowerPower L hl 16
-  have bound18 := upperPower L hl hu 18
-  have bound19 := upperPower L hl hu 19
-  have bound20 := lowerPower L hl 20
-  have bound21 := lowerPower L hl 21
-  have bound22 := upperPower L hl hu 22
-  have bound23 := upperPower L hl hu 23
-  have bound24 := lowerPower L hl 24
-  have bound25 := lowerPower L hl 25
-  have bound26 := upperPower L hl hu 26
-  norm_num1 at bound16 bound18 bound19 bound20 bound21 bound22 bound23 bound24 bound25 bound26
-  linarith only [bound16, bound18, bound19, bound20, bound21, bound22, bound23, bound24, bound25, bound26]
+  linarith only [lowerPower L hl 16, upperPower L hl hu 18, upperPower L hl hu 19, lowerPower L hl 20, lowerPower L hl 21, upperPower L hl hu 22, upperPower L hl hu 23, lowerPower L hl 24, lowerPower L hl 25, upperPower L hl hu 26]
 
 private theorem coeff22_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff22 L := by
   unfold coeff22
-  have bound19 := upperPower L hl hu 19
-  have bound21 := lowerPower L hl 21
-  have bound22 := lowerPower L hl 22
-  have bound23 := upperPower L hl hu 23
-  have bound24 := upperPower L hl hu 24
-  have bound25 := lowerPower L hl 25
-  have bound26 := lowerPower L hl 26
-  have bound27 := upperPower L hl hu 27
-  norm_num1 at bound19 bound21 bound22 bound23 bound24 bound25 bound26 bound27
-  linarith only [bound19, bound21, bound22, bound23, bound24, bound25, bound26, bound27]
+  linarith only [upperPower L hl hu 19, lowerPower L hl 21, lowerPower L hl 22, upperPower L hl hu 23, upperPower L hl hu 24, lowerPower L hl 25, lowerPower L hl 26, upperPower L hl hu 27]
 
 private theorem coeff23_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff23 L := by
   unfold coeff23
-  have bound22 := lowerPower L hl 22
-  have bound24 := upperPower L hl hu 24
-  have bound25 := upperPower L hl hu 25
-  have bound26 := lowerPower L hl 26
-  have bound27 := lowerPower L hl 27
-  have bound28 := upperPower L hl hu 28
-  norm_num1 at bound22 bound24 bound25 bound26 bound27 bound28
-  linarith only [bound22, bound24, bound25, bound26, bound27, bound28]
+  linarith only [lowerPower L hl 22, upperPower L hl hu 24, upperPower L hl hu 25, lowerPower L hl 26, lowerPower L hl 27, upperPower L hl hu 28]
 
 private theorem coeff24_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff24 L := by
   unfold coeff24
-  have bound25 := upperPower L hl hu 25
-  have bound27 := lowerPower L hl 27
-  have bound28 := lowerPower L hl 28
-  have bound29 := upperPower L hl hu 29
-  norm_num1 at bound25 bound27 bound28 bound29
-  linarith only [bound25, bound27, bound28, bound29]
+  linarith only [upperPower L hl hu 25, lowerPower L hl 27, lowerPower L hl 28, upperPower L hl hu 29]
 
 private theorem coeff25_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff25 L := by
   unfold coeff25
-  have bound28 := lowerPower L hl 28
-  have bound30 := upperPower L hl hu 30
-  norm_num1 at bound28 bound30
-  linarith only [bound28, bound30]
+  linarith only [lowerPower L hl 28, upperPower L hl hu 30]
 
 private theorem coeff26_bound (L : ℝ) (hl : 69/100 ≤ L) (hu : L ≤ 7/10) :
     -6 ≤ coeff26 L := by
   unfold coeff26
-  have bound31 := upperPower L hl hu 31
-  norm_num1 at bound31
-  linarith only [bound31]
+  linarith only [upperPower L hl hu 31]
 
 private theorem tailStep (c x h : ℝ) (hc : -6 ≤ c) (hx : 0 < x)
     (hx' : x ≤ 1/37) (hh : -7 ≤ h) : -7 ≤ c + x*h := by

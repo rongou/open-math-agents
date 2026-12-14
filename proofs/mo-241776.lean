@@ -1,443 +1,334 @@
 import OMAStatements.S_mo_241776
 import Mathlib
 
-/-!
-# Proof for MathOverflow 241776: Enumerating constrained group actions up to block symmetries
-
-We prove `OMA.S_mo_241776.main`: for any finite group `G`, finite set `X`, block labeling
-`color : X → I`, constraint `allowed : G → I → I → Prop`, and generating family `gens : J → G`
-with words `words : G → List J` satisfying `wordValue gens (words g) = g`:
-
-1. Every table `t ∈ out` satisfies `edgeTest gens t`, hence extends along `words` to a group
-   homomorphism `ρ : G →* Equiv.Perm X`, and satisfies `permitted color allowed t`.
-2. `profile color a = profile color b ↔ same color a b` for group actions `a, b : G →* Equiv.Perm X`
-   (by gluing orbitwise equivariant color-preserving bijections across a multiset-matched bijection
-   of `parts a ≃ parts b`).
-3. Combining (2) with the invariants of `select` shows `out` is pairwise inequivalent under
-   `same color`, and represents every permitted `ρ : G →* Equiv.Perm X` (whose restriction to
-   `gens` rebuilds `⇑ρ` via `build words`).
--/
-
-namespace OMA.P_mo_241776
-
 open OMA.S_mo_241776
 
-private lemma edgeTest_mul_wordValue {G X J : Type} [Group G]
-    (gens : J → G) (t : Table G X) (ht : edgeTest gens t) (g : G) (w : List J) :
-    t (g * wordValue gens w) = t g * wordValue (fun j => t (gens j)) w := by
-  induction w using List.reverseRecOn generalizing g with
-  | nil => simp [wordValue]
-  | append_singleton w j ih =>
-      simp only [wordValue, List.map_append, List.map_singleton, List.prod_append,
-        List.prod_singleton]
-      rw [← mul_assoc, ht.2]
-      exact congrArg (· * t (gens j)) (ih g)
+theorem M241776inv {X : Type} (f : Equiv.Perm X) (x : X) : f⁻¹ (f x) = x := by
+  rw [Equiv.Perm.inv_eq_iff_eq]
 
-private lemma hom_of_edgeTest {G X J : Type} [Group G]
-    (gens : J → G) (words : G → List J) (hw : ∀ g, wordValue gens (words g) = g)
-    (t : Table G X) (ht : edgeTest gens t) :
-    ∃ ρ : G →* Equiv.Perm X, (⇑ρ : Table G X) = t := by
-  refine ⟨⟨⟨t, ht.1⟩, fun g h => ?_⟩, rfl⟩
-  have h1 := edgeTest_mul_wordValue gens t ht 1 (words h)
-  rw [one_mul, hw h, ht.1, one_mul] at h1
-  have h2 := edgeTest_mul_wordValue gens t ht g (words h)
-  rw [hw h, ← h1] at h2
-  exact h2
+theorem M241776match {α β : Type} [DecidableEq α] (f g : α → β) : ∀ (s t : Finset α),
+    s.val.map f = t.val.map g → ∃ φ : α → α, (∀ x ∈ s, φ x ∈ t) ∧ Set.InjOn φ ↑s ∧
+      ∀ x ∈ s, g (φ x) = f x := by
+  intro s
+  induction s using Finset.induction_on with
+  | empty => intro t _; exact ⟨id, by simp, by simp, by simp⟩
+  | @insert a s ha ih =>
+    intro t h
+    rw [Finset.insert_val_of_notMem ha, Multiset.map_cons] at h
+    have hmem : f a ∈ t.val.map g := by rw [← h]; exact Multiset.mem_cons_self _ _
+    obtain ⟨b, hb, hgb⟩ := Multiset.mem_map.1 hmem
+    have hb' : b ∈ t := hb
+    have ht : t.val = b ::ₘ (t.erase b).val := by
+      rw [← Finset.insert_val_of_notMem (Finset.notMem_erase b t), Finset.insert_erase hb']
+    rw [ht, Multiset.map_cons, hgb] at h
+    have h2 := (Multiset.cons_inj_right _).1 h
+    obtain ⟨φ, h1, hinj, hname⟩ := ih (t.erase b) h2
+    refine ⟨fun x => if x = a then b else φ x, ?_, ?_, ?_⟩
+    · intro x hx
+      by_cases hxa : x = a
+      · simp [hxa, hb']
+      · simp only [hxa, if_false]
+        rcases Finset.mem_insert.1 hx with h' | h'
+        · exact absurd h' hxa
+        · exact Finset.mem_of_mem_erase (h1 x h')
+    · intro x hx y hy hxy
+      simp only at hxy
+      have hx' := Finset.mem_insert.1 (Finset.mem_coe.1 hx)
+      have hy' := Finset.mem_insert.1 (Finset.mem_coe.1 hy)
+      by_cases hxa : x = a <;> by_cases hya : y = a
+      · rw [hxa, hya]
+      · simp only [hxa, hya, if_true, if_false] at hxy
+        have := h1 y (hy'.resolve_left hya)
+        rw [← hxy] at this
+        exact absurd this (Finset.notMem_erase b t)
+      · simp only [hxa, hya, if_true, if_false] at hxy
+        have := h1 x (hx'.resolve_left hxa)
+        rw [hxy] at this
+        exact absurd this (Finset.notMem_erase b t)
+      · simp only [hxa, hya, if_false] at hxy
+        exact hinj (hx'.resolve_left hxa) (hy'.resolve_left hya) hxy
+    · intro x hx
+      by_cases hxa : x = a
+      · simp [hxa, hgb]
+      · simp only [hxa, if_false]
+        exact hname x ((Finset.mem_insert.1 hx).resolve_left hxa)
 
-private lemma build_hom {G X J : Type} [Group G]
-    (gens : J → G) (words : G → List J) (hw : ∀ g, wordValue gens (words g) = g)
-    (ρ : G →* Equiv.Perm X) :
-    build words (fun j => ρ (gens j)) = (⇑ρ : Table G X) := by
-  have hword : ∀ w : List J, wordValue (fun j => ρ (gens j)) w = ρ (wordValue gens w) := by
-    intro w
-    induction w with
-    | nil => simp [wordValue]
-    | cons j w ih =>
-        simp only [wordValue, List.map_cons, List.prod_cons, map_mul]
-        change (ρ (gens j)) * wordValue (fun j => ρ (gens j)) w = ρ (gens j) * ρ (wordValue gens w)
-        rw [ih]
-  funext g
-  dsimp [build]
-  rw [hword (words g), hw g]
-
-private lemma mem_select_subset {G X : Type} (rel : Table G X → Table G X → Prop)
-    [DecidableRel rel] (l : List (Table G X)) {t : Table G X} (ht : t ∈ select rel l) :
-    t ∈ l := by
-  induction l with
-  | nil => simp [select] at ht
-  | cons a as ih =>
-      dsimp only [select] at ht
-      split_ifs at ht
-      · exact List.mem_cons_of_mem _ (ih ht)
-      · rcases List.mem_cons.mp ht with rfl | h
-        · exact List.mem_cons_self
-        · exact List.mem_cons_of_mem _ (ih h)
-
-private lemma pairwise_select {G X : Type} (rel : Table G X → Table G X → Prop)
-    [DecidableRel rel] (l : List (Table G X)) :
-    (select rel l).Pairwise (fun a b => ¬ rel a b) := by
-  induction l with
+theorem M241776sel_sub {G X : Type} (rel : Table G X → Table G X → Prop) [DecidableRel rel] :
+    ∀ L : List (Table G X), ∀ t ∈ select rel L, t ∈ L := by
+  intro L
+  induction L with
   | nil => simp [select]
-  | cons a as ih =>
-      dsimp only [select]
+  | cons a L ih =>
+    intro t ht
+    simp only [select] at ht
+    split_ifs at ht with h
+    · exact List.mem_cons_of_mem _ (ih t ht)
+    · rcases List.mem_cons.1 ht with rfl | h'
+      · exact List.mem_cons_self
+      · exact List.mem_cons_of_mem _ (ih t h')
+
+theorem M241776sel_pw {G X : Type} (rel : Table G X → Table G X → Prop) [DecidableRel rel] :
+    ∀ L : List (Table G X), (select rel L).Pairwise (fun t u => ¬ rel t u) := by
+  intro L
+  induction L with
+  | nil => simp [select]
+  | cons a L ih =>
+    simp only [select]
+    split_ifs with h
+    · exact ih
+    · refine List.Pairwise.cons ?_ ih
+      intro u hu hr
+      apply h
+      rw [List.any_eq_true]
+      exact ⟨u, hu, by simpa using hr⟩
+
+theorem M241776sel_cover {G X : Type} (rel : Table G X → Table G X → Prop) [DecidableRel rel] :
+    ∀ L : List (Table G X), ∀ t ∈ L, ∃ u ∈ select rel L, t = u ∨ rel t u := by
+  intro L
+  induction L with
+  | nil => simp
+  | cons a L ih =>
+    intro t ht
+    simp only [select]
+    rcases List.mem_cons.1 ht with rfl | h'
+    · split_ifs with h
+      · rw [List.any_eq_true] at h
+        obtain ⟨u, hu, hr⟩ := h
+        exact ⟨u, hu, Or.inr (by simpa using hr)⟩
+      · exact ⟨t, List.mem_cons_self, Or.inl rfl⟩
+    · obtain ⟨u, hu, hr⟩ := ih t h'
       split_ifs with h
-      · exact ih
-      · refine List.pairwise_cons.mpr ⟨fun u hu hrel => h ?_, ih⟩
-        exact List.any_eq_true.mpr ⟨u, hu, decide_eq_true hrel⟩
+      · exact ⟨u, hu, hr⟩
+      · exact ⟨u, List.mem_cons_of_mem _ hu, hr⟩
 
-private lemma mem_select_of_mem {G X : Type} (rel : Table G X → Table G X → Prop)
-    [DecidableRel rel] (hrefl : ∀ t, rel t t) (l : List (Table G X))
-    {t : Table G X} (ht : t ∈ l) :
-    ∃ u ∈ select rel l, rel t u := by
-  induction l with
-  | nil => simp at ht
-  | cons a as ih =>
-      dsimp only [select]
-      rcases List.mem_cons.mp ht with rfl | has
-      · split_ifs with h
-        · obtain ⟨u, hu, hrel⟩ := List.any_eq_true.mp h
-          exact ⟨u, hu, decide_eq_true_iff.mp hrel⟩
-        · exact ⟨t, List.mem_cons_self, hrefl t⟩
-      · split_ifs
-        · exact ih has
-        · obtain ⟨u, hu, hrel⟩ := ih has
-          exact ⟨u, List.mem_cons_of_mem _ hu, hrel⟩
+theorem M241776mul {G X J : Type} [Group G] (gens : J → G) (words : G → List J)
+    (hw : ∀ g, wordValue gens (words g) = g) (t : Table G X) (he : edgeTest gens t) :
+    ∀ g h, t (g * h) = t g * t h := by
+  have key : ∀ l : List J, ∀ g, t (g * (l.map gens).prod) =
+      t g * (l.map (fun j => t (gens j))).prod := by
+    intro l
+    induction l with
+    | nil => intro g; simp
+    | cons j l ih =>
+      intro g
+      simp only [List.map_cons, List.prod_cons]
+      rw [← mul_assoc, ih, he.2, mul_assoc]
+  intro g h
+  have hh : h = ((words h).map gens).prod := (hw h).symm
+  have h1 := key (words h) g
+  have h2 := key (words h) 1
+  rw [one_mul, he.1, one_mul] at h2
+  rw [← hh] at h1 h2
+  rw [h1, h2]
 
-private lemma same_imp_profile_eq {G X I : Type} [Group G] [Fintype X]
-    (color : X → I) {a b : Table G X} (hsame : same color a b) :
-    profile color a = profile color b := by
+theorem M241776same_profile {G X I : Type} [Group G] [Fintype X] (color : X → I)
+    (a b : Table G X) (h : same color a b) : profile color a = profile color b := by
   classical
-  obtain ⟨π, hcol, hequiv⟩ := hsame
-  have himg_orbit : ∀ x : X, π '' Set.range (fun g => a g x) = Set.range (fun g => b g (π x)) := by
+  obtain ⟨π, hc, hπ⟩ := h
+  have horb : ∀ x, Set.range (fun g => b g (π x)) = π '' Set.range (fun g => a g x) := by
     intro x
     ext y
+    simp only [Set.mem_range, Set.mem_image]
     constructor
-    · rintro ⟨w, ⟨g, rfl⟩, rfl⟩
-      exact ⟨g, (hequiv g x).symm⟩
-    · rintro ⟨g, rfl⟩
-      exact ⟨a g x, ⟨g, rfl⟩, hequiv g x⟩
-  have hparts : parts b = (parts a).image (Set.image π) := by
+    · rintro ⟨g, rfl⟩; exact ⟨a g x, ⟨g, rfl⟩, hπ g x⟩
+    · rintro ⟨_, ⟨g, rfl⟩, rfl⟩; exact ⟨g, (hπ g x).symm⟩
+  have hparts : parts b = (parts a).image (fun O => π '' O) := by
+    unfold parts
+    rw [Finset.image_image]
     ext O
-    simp only [parts, Finset.mem_image, Finset.mem_univ, true_and]
+    simp only [Finset.mem_image, Finset.mem_univ, true_and, Function.comp_apply]
     constructor
     · rintro ⟨y, rfl⟩
-      refine ⟨Set.range (fun g => a g (π.symm y)), ⟨π.symm y, rfl⟩, ?_⟩
-      rw [himg_orbit (π.symm y), π.apply_symm_apply]
-    · rintro ⟨O', ⟨x, rfl⟩, rfl⟩
-      exact ⟨π x, (himg_orbit x).symm⟩
-  have hpartName : ∀ O : Set X, partName color b (π '' O) = partName color a O := by
+      refine ⟨π.symm y, ?_⟩
+      rw [← horb, Equiv.apply_symm_apply]
+    · rintro ⟨x, rfl⟩
+      exact ⟨π x, horb x⟩
+  have hname : ∀ O, partName color b (π '' O) = partName color a O := by
     intro O
     ext z
+    simp only [partName, Set.mem_setOf_eq, Set.mem_image]
     constructor
-    · rintro ⟨y, ⟨x, hxO, rfl⟩, rfl⟩
-      refine ⟨x, hxO, Prod.ext (Set.ext fun g => ?_) (funext fun g => ?_)⟩
-      · change a g x = x ↔ b g (π x) = π x
-        rw [← π.injective.eq_iff, hequiv g x]
-      · change color (a g x) = color (b g (π x))
-        rw [← hequiv g x, hcol]
-    · rintro ⟨x, hxO, rfl⟩
-      refine ⟨π x, ⟨x, hxO, rfl⟩, Prod.ext (Set.ext fun g => ?_) (funext fun g => ?_)⟩
-      · change b g (π x) = π x ↔ a g x = x
-        rw [← hequiv g x, π.injective.eq_iff]
-      · change color (b g (π x)) = color (a g x)
-        rw [← hequiv g x, hcol]
-  have hinj : Function.Injective (Set.image π) := Set.image_injective.mpr π.injective
-  have hval : (parts b).val = (parts a).val.map (Set.image π) := by
-    rw [hparts]
-    exact Finset.image_val_of_injOn (fun O₁ _ O₂ _ h => hinj h)
-  symm
-  dsimp [profile]
-  rw [hval, Multiset.map_map]
-  refine Multiset.map_congr rfl fun O _ => ?_
-  exact hpartName O
+    · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+      refine ⟨x, hx, ?_⟩
+      congr 1
+      · ext g; simp only [Set.mem_setOf_eq, ← hπ, π.injective.eq_iff]
+      · funext g; rw [← hπ, hc]
+    · rintro ⟨x, hx, rfl⟩
+      refine ⟨π x, ⟨x, hx, rfl⟩, ?_⟩
+      congr 1
+      · ext g; simp only [Set.mem_setOf_eq, ← hπ, π.injective.eq_iff]
+      · funext g; rw [← hπ, hc]
+  unfold profile
+  rw [hparts, Finset.image_val_of_injOn (fun O _ O' _ h => Set.image_injective.2 π.injective h),
+    Multiset.map_map]
+  congr 1
+  funext O
+  exact (hname O).symm
 
-private lemma multiset_count_map_eq {α γ : Type*} [DecidableEq γ]
-    (m : Multiset α) (fn : α → γ) (z : γ) :
-    (m.map fn).count z = Multiset.card (m.filter (fun x => fn x = z)) := by
+theorem M241776profile_same {G X I : Type} [Group G] [Fintype X] (color : X → I)
+    (a b : G →* Equiv.Perm X) (h : profile color a = profile color b) : same color a b := by
   classical
-  induction m using Multiset.induction_on with
-  | empty => simp
-  | cons x m ih =>
-      rw [Multiset.map_cons, Multiset.filter_cons]
-      by_cases h : fn x = z
-      · simp [h, ih]
-      · simp [Multiset.count_cons_of_ne (Ne.symm h), h, ih]
-
-private lemma card_subtype_eq_count {α γ : Type*} [DecidableEq α] [DecidableEq γ]
-    (s : Finset α) (fn : α → γ) (z : γ) :
-    Fintype.card {O : {x // x ∈ s} // fn O.1 = z} = (s.val.map fn).count z := by
-  rw [multiset_count_map_eq, Fintype.card_subtype]
-  change (Finset.univ.filter (fun O : {x // x ∈ s} => fn O.1 = z)).card =
-    (s.filter (fun x => fn x = z)).card
-  refine Finset.card_bij (fun O _ => O.1) (fun O hO => ?_) (fun O₁ _ O₂ _ h => Subtype.ext h)
-    (fun x hx => ?_)
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hO ⊢
-    exact ⟨O.2, hO⟩
-  · simp only [Finset.mem_filter] at hx
-    exact ⟨⟨x, hx.1⟩, by simp [hx.2], rfl⟩
-
-private def homOrbit {G X : Type} [Group G] (ρ : G →* Equiv.Perm X) (x : X) : Set X :=
-  Set.range (fun g => ρ g x)
-
-private lemma mem_homOrbit_self {G X : Type} [Group G] (ρ : G →* Equiv.Perm X) (x : X) :
-    x ∈ homOrbit ρ x :=
-  ⟨1, by simp⟩
-
-private lemma homOrbit_mem_parts {G X : Type} [Group G] [Fintype X]
-    (ρ : G →* Equiv.Perm X) (x : X) :
-    homOrbit ρ x ∈ parts (⇑ρ) :=
-  Finset.mem_image.mpr ⟨x, Finset.mem_univ x, rfl⟩
-
-private lemma homOrbit_eq_of_mem {G X : Type} [Group G] (ρ : G →* Equiv.Perm X)
-    {x y : X} (hy : y ∈ homOrbit ρ x) :
-    homOrbit ρ y = homOrbit ρ x := by
-  obtain ⟨g₀, rfl⟩ := hy
-  ext z
-  constructor
-  · rintro ⟨g, rfl⟩
-    exact ⟨g * g₀, by simp⟩
-  · rintro ⟨g, rfl⟩
-    exact ⟨g * g₀⁻¹, by simp⟩
-
-private lemma homOrbit_smul_mem {G X : Type} [Group G] [Fintype X] (ρ : G →* Equiv.Perm X)
-    (g : G) {x : X} {O : Set X} (hO : O ∈ parts (⇑ρ)) (hx : x ∈ O) :
-    ρ g x ∈ O := by
-  classical
-  obtain ⟨x₀, -, rfl⟩ := Finset.mem_image.mp hO
-  obtain ⟨h, rfl⟩ := hx
-  exact ⟨g * h, by simp⟩
-
-private lemma exists_orbitEquiv {G X I : Type} [Group G]
-    (color : X → I) (ρ₁ ρ₂ : G →* Equiv.Perm X)
-    (O₁ O₂ : Set X) (hO₁ : ∃ x₀, O₁ = homOrbit ρ₁ x₀) (hO₂ : ∃ y₀, O₂ = homOrbit ρ₂ y₀)
-    (hp : partName color (⇑ρ₁) O₁ = partName color (⇑ρ₂) O₂) :
-    ∃ e : {x : X // x ∈ O₁} ≃ {y : X // y ∈ O₂},
-      (∀ x : {x : X // x ∈ O₁}, color (e x).1 = color x.1) ∧
-      (∀ (g : G) (x : {x : X // x ∈ O₁}) (hx' : ρ₁ g x.1 ∈ O₁),
-        (e ⟨ρ₁ g x.1, hx'⟩).1 = ρ₂ g (e x).1) := by
-  classical
-  let x₀ := Classical.choose hO₁
-  have hx₀_eq : O₁ = homOrbit ρ₁ x₀ := Classical.choose_spec hO₁
-  have hx₀ : x₀ ∈ O₁ := hx₀_eq ▸ mem_homOrbit_self ρ₁ x₀
-  have hmem : (({g | ρ₁ g x₀ = x₀} : Set G), fun g => color (ρ₁ g x₀)) ∈
-      partName color (⇑ρ₂) O₂ := by
-    rw [← hp]
-    exact ⟨x₀, hx₀, rfl⟩
-  let y₀ := Classical.choose hmem
-  have hy₀_spec := Classical.choose_spec hmem
-  have hy₀ : y₀ ∈ O₂ := hy₀_spec.1
-  have hy₀_eq_pair := hy₀_spec.2
-  have hstab : {g | ρ₂ g y₀ = y₀} = {g | ρ₁ g x₀ = x₀} :=
-    congrArg Prod.fst hy₀_eq_pair
-  have hcol_orb : ∀ g : G, color (ρ₂ g y₀) = color (ρ₁ g x₀) :=
-    congrFun (congrArg Prod.snd hy₀_eq_pair)
-  have hO₂_eq : O₂ = homOrbit ρ₂ y₀ := by
-    obtain ⟨z₀, hz₀⟩ := hO₂
-    rw [hz₀]
-    exact (homOrbit_eq_of_mem ρ₂ (hz₀ ▸ hy₀)).symm
-  have hwd₁ : ∀ g₁ g₂ : G, ρ₁ g₁ x₀ = ρ₁ g₂ x₀ → ρ₂ g₁ y₀ = ρ₂ g₂ y₀ := by
-    intro g₁ g₂ heq
-    have hmem₁ : g₂⁻¹ * g₁ ∈ {g | ρ₁ g x₀ = x₀} := by
-      show ρ₁ (g₂⁻¹ * g₁) x₀ = x₀
-      rw [map_mul, Equiv.Perm.mul_apply, heq, ← Equiv.Perm.mul_apply, ← map_mul,
-        inv_mul_cancel, map_one, Equiv.Perm.one_apply]
-    rw [← hstab] at hmem₁
-    have hmem₂ : ρ₂ (g₂⁻¹ * g₁) y₀ = y₀ := hmem₁
-    calc
-      ρ₂ g₁ y₀ = ρ₂ g₂ (ρ₂ (g₂⁻¹ * g₁) y₀) := by
-        rw [← Equiv.Perm.mul_apply, ← map_mul]
-        simp
-      _ = ρ₂ g₂ y₀ := by rw [hmem₂]
-  have hwd₂ : ∀ g₁ g₂ : G, ρ₂ g₁ y₀ = ρ₂ g₂ y₀ → ρ₁ g₁ x₀ = ρ₁ g₂ x₀ := by
-    intro g₁ g₂ heq
-    have hmem₂ : g₂⁻¹ * g₁ ∈ {g | ρ₂ g y₀ = y₀} := by
-      show ρ₂ (g₂⁻¹ * g₁) y₀ = y₀
-      rw [map_mul, Equiv.Perm.mul_apply, heq, ← Equiv.Perm.mul_apply, ← map_mul,
-        inv_mul_cancel, map_one, Equiv.Perm.one_apply]
-    rw [hstab] at hmem₂
-    have hmem₁ : ρ₁ (g₂⁻¹ * g₁) x₀ = x₀ := hmem₂
-    calc
-      ρ₁ g₁ x₀ = ρ₁ g₂ (ρ₁ (g₂⁻¹ * g₁) x₀) := by
-        rw [← Equiv.Perm.mul_apply, ← map_mul]
-        simp
-      _ = ρ₁ g₂ x₀ := by rw [hmem₁]
-  let toF : {x : X // x ∈ O₁} → {y : X // y ∈ O₂} := fun ⟨x, hx⟩ =>
-    have h : ∃ g : G, ρ₁ g x₀ = x := by rw [hx₀_eq] at hx; exact hx
-    ⟨ρ₂ (Classical.choose h) y₀, by rw [hO₂_eq]; exact ⟨Classical.choose h, rfl⟩⟩
-  let invF : {y : X // y ∈ O₂} → {x : X // x ∈ O₁} := fun ⟨y, hy⟩ =>
-    have h : ∃ g : G, ρ₂ g y₀ = y := by rw [hO₂_eq] at hy; exact hy
-    ⟨ρ₁ (Classical.choose h) x₀, by rw [hx₀_eq]; exact ⟨Classical.choose h, rfl⟩⟩
-  refine ⟨⟨toF, invF, ?_, ?_⟩, ?_, ?_⟩
-  · rintro ⟨x, hx⟩
-    apply Subtype.ext
-    have h₁ : ∃ g : G, ρ₁ g x₀ = x := by rw [hx₀_eq] at hx; exact hx
-    let g₁ := Classical.choose h₁
-    have hg₁ : ρ₁ g₁ x₀ = x := Classical.choose_spec h₁
-    have h₂ : ∃ g : G, ρ₂ g y₀ = ρ₂ g₁ y₀ := ⟨g₁, rfl⟩
-    have hg₂ := Classical.choose_spec h₂
-    exact (hwd₂ _ g₁ hg₂).trans hg₁
-  · rintro ⟨y, hy⟩
-    apply Subtype.ext
-    have h₁ : ∃ g : G, ρ₂ g y₀ = y := by rw [hO₂_eq] at hy; exact hy
-    let g₁ := Classical.choose h₁
-    have hg₁ : ρ₂ g₁ y₀ = y := Classical.choose_spec h₁
-    have h₂ : ∃ g : G, ρ₁ g x₀ = ρ₁ g₁ x₀ := ⟨g₁, rfl⟩
-    have hg₂ := Classical.choose_spec h₂
-    exact (hwd₁ _ g₁ hg₂).trans hg₁
-  · rintro ⟨x, hx⟩
-    change color (toF ⟨x, hx⟩).1 = color x
-    dsimp only [toF]
-    have h : ∃ g : G, ρ₁ g x₀ = x := by rw [hx₀_eq] at hx; exact hx
-    rw [hcol_orb (Classical.choose h), Classical.choose_spec h]
-  · rintro g ⟨x, hx⟩ hx'
-    change (toF ⟨ρ₁ g x, hx'⟩).1 = ρ₂ g (toF ⟨x, hx⟩).1
-    dsimp only [toF]
-    have hx_ex : ∃ g₁ : G, ρ₁ g₁ x₀ = x := by rw [hx₀_eq] at hx; exact hx
-    have hmem_orb : ρ₁ g x ∈ O₁ := hx'
-    have hgx_ex : ∃ g₂ : G, ρ₁ g₂ x₀ = ρ₁ g x := by rw [hx₀_eq] at hmem_orb; exact hmem_orb
-    let g₁ := Classical.choose hx_ex
-    let g₂ := Classical.choose hgx_ex
-    have heq : ρ₁ g₂ x₀ = ρ₁ (g * g₁) x₀ := by
-      rw [Classical.choose_spec hgx_ex, map_mul, Equiv.Perm.mul_apply, Classical.choose_spec hx_ex]
-    calc
-      ρ₂ g₂ y₀ = ρ₂ (g * g₁) y₀ := hwd₁ g₂ (g * g₁) heq
-      _ = ρ₂ g (ρ₂ g₁ y₀) := by rw [map_mul, Equiv.Perm.mul_apply]
-
-private lemma same_of_profile_eq {G X I : Type} [Group G] [Fintype X]
-    (color : X → I) (ρ₁ ρ₂ : G →* Equiv.Perm X)
-    (hprof : profile color (⇑ρ₁) = profile color (⇑ρ₂)) :
-    same color (⇑ρ₁) (⇑ρ₂) := by
-  classical
-  let A := {O : Set X // O ∈ parts (⇑ρ₁)}
-  let B := {O' : Set X // O' ∈ parts (⇑ρ₂)}
-  let f : A → Set (Set G × (G → I)) := fun O => partName color (⇑ρ₁) O.1
-  let g : B → Set (Set G × (G → I)) := fun O' => partName color (⇑ρ₂) O'.1
-  have hcount : ∀ z, Fintype.card {O : A // f O = z} = Fintype.card {O' : B // g O' = z} := by
-    intro z
-    rw [card_subtype_eq_count (parts (⇑ρ₁)) (partName color (⇑ρ₁)) z,
-      card_subtype_eq_count (parts (⇑ρ₂)) (partName color (⇑ρ₂)) z]
-    exact congrArg (Multiset.count z) hprof
-  let ez : ∀ z, {O : A // f O = z} ≃ {O' : B // g O' = z} :=
-    fun z => Fintype.equivOfCardEq (hcount z)
-  let φ : A ≃ B :=
-    (Equiv.sigmaFiberEquiv f).symm.trans ((Equiv.sigmaCongrRight ez).trans (Equiv.sigmaFiberEquiv g))
-  have hφ_prop : ∀ O : A, partName color (⇑ρ₁) O.1 = partName color (⇑ρ₂) (φ O).1 := by
+  by_cases hX : Nonempty X
+  swap
+  · exact ⟨1, fun x => (hX ⟨x⟩).elim, fun g x => (hX ⟨x⟩).elim⟩
+  obtain ⟨φ, hφt, hφinj, hφn⟩ := M241776match (partName color a) (partName color b)
+    (parts a) (parts b) h
+  set orbA : X → Set X := fun x => Set.range (fun g => a g x) with horbA
+  set orbB : X → Set X := fun x => Set.range (fun g => b g x) with horbB
+  have memA : ∀ x, orbA x ∈ parts a := fun x => Finset.mem_image.2 ⟨x, Finset.mem_univ _, rfl⟩
+  have selfA : ∀ x, x ∈ orbA x := fun x => ⟨1, by simp⟩
+  have orbA_eq : ∀ x y, y ∈ orbA x → orbA y = orbA x := by
+    rintro x _ ⟨g, rfl⟩
+    ext z
+    constructor
+    · rintro ⟨k, rfl⟩
+      exact ⟨k * g, by simp only [map_mul, Equiv.Perm.mul_apply]⟩
+    · rintro ⟨k, rfl⟩
+      exact ⟨k * g⁻¹, by simp only [map_mul, Equiv.Perm.mul_apply, map_inv,
+        M241776inv]⟩
+  have orbB_eq : ∀ x y, y ∈ orbB x → orbB y = orbB x := by
+    rintro x _ ⟨g, rfl⟩
+    ext z
+    constructor
+    · rintro ⟨k, rfl⟩
+      exact ⟨k * g, by simp only [map_mul, Equiv.Perm.mul_apply]⟩
+    · rintro ⟨k, rfl⟩
+      exact ⟨k * g⁻¹, by simp only [map_mul, Equiv.Perm.mul_apply, map_inv,
+        M241776inv]⟩
+  have φorb : ∀ x, ∃ z, φ (orbA x) = orbB z := by
+    intro x
+    obtain ⟨z, -, hz⟩ := Finset.mem_image.1 (hφt _ (memA x))
+    exact ⟨z, hz.symm⟩
+  have ex0 : ∀ O : Set X, ∃ z : X, O.Nonempty → z ∈ O := by
     intro O
-    change f O = g (φ O)
-    exact ((ez (f O) ⟨O, rfl⟩).2).symm
-  have hO₁ : ∀ O : A, ∃ x₀, O.1 = homOrbit ρ₁ x₀ := by
+    by_cases hO : O.Nonempty
+    · exact ⟨hO.some, fun _ => hO.some_mem⟩
+    · exact ⟨Classical.choice hX, fun h => absurd h hO⟩
+  choose x0 hx0' using ex0
+  have hx0 : ∀ x, x0 (orbA x) ∈ orbA x := fun x => hx0' _ ⟨x, selfA x⟩
+  have ey0 : ∀ O : Set X, ∃ y : X, O ∈ parts a → (y ∈ φ O ∧
+      (∀ g, b g y = y ↔ a g (x0 O) = x0 O) ∧ ∀ g, color (b g y) = color (a g (x0 O))) := by
     intro O
-    obtain ⟨x₀, -, hx₀⟩ := Finset.mem_image.mp O.2
-    exact ⟨x₀, hx₀.symm⟩
-  have hO₂ : ∀ O' : B, ∃ y₀, O'.1 = homOrbit ρ₂ y₀ := by
-    intro O'
-    obtain ⟨y₀, -, hy₀⟩ := Finset.mem_image.mp O'.2
-    exact ⟨y₀, hy₀.symm⟩
-  let hex_orb : ∀ O : A, ∃ e : {x : X // x ∈ O.1} ≃ {y : X // y ∈ (φ O).1},
-      (∀ x : {x : X // x ∈ O.1}, color (e x).1 = color x.1) ∧
-      (∀ (g : G) (x : {x : X // x ∈ O.1}) (hx' : ρ₁ g x.1 ∈ O.1),
-        (e ⟨ρ₁ g x.1, hx'⟩).1 = ρ₂ g (e x).1) :=
-    fun O => exists_orbitEquiv color ρ₁ ρ₂ O.1 (φ O).1 (hO₁ O) (hO₂ (φ O)) (hφ_prop O)
-  let e_orb : ∀ O : A, {x : X // x ∈ O.1} ≃ {y : X // y ∈ (φ O).1} :=
-    fun O => Classical.choose (hex_orb O)
-  have he_orb_spec : ∀ O : A,
-      (∀ x : {x : X // x ∈ O.1}, color (e_orb O x).1 = color x.1) ∧
-      (∀ (g : G) (x : {x : X // x ∈ O.1}) (hx' : ρ₁ g x.1 ∈ O.1),
-        (e_orb O ⟨ρ₁ g x.1, hx'⟩).1 = ρ₂ g (e_orb O x).1) :=
-    fun O => Classical.choose_spec (hex_orb O)
-  let splitA : X ≃ Σ O : A, {x : X // x ∈ O.1} :=
-    { toFun := fun x => ⟨⟨homOrbit ρ₁ x, homOrbit_mem_parts ρ₁ x⟩, x, mem_homOrbit_self ρ₁ x⟩
-      invFun := fun s => s.2.1
-      left_inv := fun _ => rfl
-      right_inv := by
-        rintro ⟨O, ⟨x, hx⟩⟩
-        obtain ⟨x₀, hx₀⟩ := hO₁ O
-        have heqO : (⟨homOrbit ρ₁ x, homOrbit_mem_parts ρ₁ x⟩ : A) = O := by
-          apply Subtype.ext
-          rw [hx₀]
-          exact homOrbit_eq_of_mem ρ₁ (hx₀ ▸ hx)
-        refine Sigma.ext heqO ?_
-        exact (Subtype.heq_iff_coe_eq (fun y => iff_of_eq (congrArg (fun S : A => y ∈ S.1) heqO))).mpr rfl }
-  let splitB : X ≃ Σ O' : B, {y : X // y ∈ O'.1} :=
-    { toFun := fun y => ⟨⟨homOrbit ρ₂ y, homOrbit_mem_parts ρ₂ y⟩, y, mem_homOrbit_self ρ₂ y⟩
-      invFun := fun s => s.2.1
-      left_inv := fun _ => rfl
-      right_inv := by
-        rintro ⟨O', ⟨y, hy⟩⟩
-        obtain ⟨y₀, hy₀⟩ := hO₂ O'
-        have heqO' : (⟨homOrbit ρ₂ y, homOrbit_mem_parts ρ₂ y⟩ : B) = O' := by
-          apply Subtype.ext
-          rw [hy₀]
-          exact homOrbit_eq_of_mem ρ₂ (hy₀ ▸ hy)
-        refine Sigma.ext heqO' ?_
-        exact (Subtype.heq_iff_coe_eq (fun z => iff_of_eq (congrArg (fun S : B => z ∈ S.1) heqO'))).mpr rfl }
-  let π : Equiv.Perm X := splitA.trans ((Equiv.sigmaCongr φ e_orb).trans splitB.symm)
-  refine ⟨π, fun x => ?_, fun g x => ?_⟩
-  · change color (e_orb ⟨homOrbit ρ₁ x, homOrbit_mem_parts ρ₁ x⟩
-      ⟨x, mem_homOrbit_self ρ₁ x⟩).1 = color x
-    exact (he_orb_spec _).1 _
-  · let O : A := ⟨homOrbit ρ₁ x, homOrbit_mem_parts ρ₁ x⟩
-    have hx' : ρ₁ g x ∈ O.1 := homOrbit_smul_mem ρ₁ g O.2 (mem_homOrbit_self ρ₁ x)
-    have hO_eq : (⟨homOrbit ρ₁ (ρ₁ g x), homOrbit_mem_parts ρ₁ (ρ₁ g x)⟩ : A) = O := by
-      apply Subtype.ext
-      exact homOrbit_eq_of_mem ρ₁ hx'
-    have hsig :
-        splitA (ρ₁ g x) = ⟨O, ⟨ρ₁ g x, hx'⟩⟩ := by
-      dsimp [splitA]
-      refine Sigma.ext hO_eq ?_
-      exact (Subtype.heq_iff_coe_eq (fun y => iff_of_eq (congrArg (fun S : A => y ∈ S.1) hO_eq))).mpr rfl
-    have hπ₁ : π (ρ₁ g x) = (e_orb O ⟨ρ₁ g x, hx'⟩).1 := by
-      change (splitB.symm (Equiv.sigmaCongr φ e_orb (splitA (ρ₁ g x)))) = _
-      rw [hsig]
-      rfl
-    have hπ₂ : π x = (e_orb O ⟨x, mem_homOrbit_self ρ₁ x⟩).1 := rfl
-    rw [hπ₁, hπ₂]
-    exact (he_orb_spec O).2 g ⟨x, mem_homOrbit_self ρ₁ x⟩ hx'
+    by_cases hO : O ∈ parts a
+    · obtain ⟨x, -, rfl⟩ := Finset.mem_image.1 hO
+      have hin : (({g | a g (x0 (orbA x)) = x0 (orbA x)} : Set G),
+          fun g => color (a g (x0 (orbA x)))) ∈ partName color a (orbA x) :=
+        ⟨x0 (orbA x), hx0 x, rfl⟩
+      rw [← hφn _ (memA x)] at hin
+      obtain ⟨y, hy, hyz⟩ := hin
+      refine ⟨y, fun _ => ⟨hy, fun g => ?_, fun g => ?_⟩⟩
+      · have := congrArg Prod.fst hyz
+        exact Set.ext_iff.1 this g
+      · have := congrArg Prod.snd hyz
+        exact congrFun this g
+    · exact ⟨Classical.choice hX, fun h => absurd h hO⟩
+  choose y0 hy0' using ey0
+  have hy0 := fun x => hy0' (orbA x) (memA x)
+  have egx : ∀ x, ∃ g, a g (x0 (orbA x)) = x := by
+    intro x
+    have : x ∈ orbA (x0 (orbA x)) := by rw [orbA_eq _ _ (hx0 x)]; exact selfA x
+    obtain ⟨g, hg⟩ := this
+    exact ⟨g, hg⟩
+  choose gx hgx using egx
+  have wd : ∀ x g k, a g (x0 (orbA x)) = a k (x0 (orbA x)) →
+      b g (y0 (orbA x)) = b k (y0 (orbA x)) := by
+    intro x g k hgk
+    have e : a (k⁻¹ * g) (x0 (orbA x)) = x0 (orbA x) := by
+      rw [map_mul, Equiv.Perm.mul_apply, hgk, map_inv, M241776inv]
+    have e2 := ((hy0 x).2.1 _).2 e
+    rw [map_mul, Equiv.Perm.mul_apply, map_inv, Equiv.Perm.inv_eq_iff_eq] at e2
+    exact e2
+  have wd' : ∀ x g k, b g (y0 (orbA x)) = b k (y0 (orbA x)) →
+      a g (x0 (orbA x)) = a k (x0 (orbA x)) := by
+    intro x g k hgk
+    have e : b (k⁻¹ * g) (y0 (orbA x)) = y0 (orbA x) := by
+      rw [map_mul, Equiv.Perm.mul_apply, hgk, map_inv, M241776inv]
+    have e2 := ((hy0 x).2.1 _).1 e
+    rw [map_mul, Equiv.Perm.mul_apply, map_inv, Equiv.Perm.inv_eq_iff_eq] at e2
+    exact e2
+  set f : X → X := fun x => b (gx x) (y0 (orbA x)) with hf
+  have fspec : ∀ x g, a g (x0 (orbA x)) = x → f x = b g (y0 (orbA x)) :=
+    fun x g hg => wd x _ _ (by rw [hgx x, hg])
+  have fmem : ∀ x, f x ∈ φ (orbA x) := by
+    intro x
+    obtain ⟨z, hz⟩ := φorb x
+    have hy := (hy0 x).1
+    rw [hz] at hy ⊢
+    rw [← orbB_eq _ _ hy]
+    exact ⟨gx x, rfl⟩
+  have finj : Function.Injective f := by
+    intro x x' hxx'
+    have hO : orbA x = orbA x' := by
+      by_contra hne
+      have hne' : φ (orbA x) ≠ φ (orbA x') := fun h => hne (hφinj (memA x) (memA x') h)
+      obtain ⟨z, hz⟩ := φorb x
+      obtain ⟨z', hz'⟩ := φorb x'
+      have m1 := fmem x
+      have m2 := fmem x'
+      rw [hxx'] at m1
+      rw [hz] at m1 hne'
+      rw [hz'] at m2 hne'
+      exact hne' ((orbB_eq _ _ m1).symm.trans (orbB_eq _ _ m2))
+    have e1 : b (gx x) (y0 (orbA x')) = b (gx x') (y0 (orbA x')) := by
+      have := hxx'
+      simp only [hf] at this
+      rw [hO] at this
+      exact this
+    have e2 := wd' x' _ _ e1
+    have h1 := hgx x
+    rw [hO] at h1
+    rw [h1, hgx x'] at e2
+    exact e2
+  have finter : ∀ g x, f (a g x) = b g (f x) := by
+    intro g x
+    have hO : orbA (a g x) = orbA x := orbA_eq x _ ⟨g, rfl⟩
+    have h1 := fspec (a g x) (g * gx x) (by rw [hO, map_mul, Equiv.Perm.mul_apply, hgx x])
+    rw [h1, hO, map_mul, Equiv.Perm.mul_apply]
+  have fcol : ∀ x, color (f x) = color x := by
+    intro x
+    simp only [hf]
+    rw [(hy0 x).2.2, hgx x]
+  exact ⟨Equiv.ofBijective f (Finite.injective_iff_bijective.1 finj), fun x => fcol x,
+    fun g x => finter g x⟩
 
-private lemma main_body : ∀ (G X I J : Type) [Group G] [Fintype G] [Fintype X] [Fintype J]
-    [DecidableEq J] [DecidableEq X]
-    (gens : J → G) (words : G → List J), (∀ g, wordValue gens (words g) = g) →
-    ∀ (color : X → I) (allowed : G → I → I → Prop),
-    let out := representatives gens words color allowed
-    (∀ t ∈ out, ∃ ρ : G →* Equiv.Perm X, (⇑ρ : Table G X) = t ∧ permitted color allowed t) ∧
-    out.Pairwise (fun t u => ¬ same color t u) ∧
-    ∀ ρ : G →* Equiv.Perm X, permitted color allowed ρ →
-      ∃ t ∈ out, same color ρ t := by
+theorem OMA.solution : type_of% @OMA.S_mo_241776.main := by
   intro G X I J _ _ _ _ _ _ gens words hw color allowed
+  simp only
   classical
-  dsimp only [representatives]
-  set candidates := (Finset.univ : Finset (J → Equiv.Perm X)).toList.map (build words)
-  set filtered := candidates.filter fun t => decide (edgeTest gens t ∧ permitted color allowed t)
-  set out := select (fun a b => profile color a = profile color b) filtered
-  have hout_filt : ∀ t ∈ out, t ∈ filtered := fun t ht => mem_select_subset _ filtered ht
-  have hpart1 : ∀ t ∈ out, ∃ ρ : G →* Equiv.Perm X,
-      (⇑ρ : Table G X) = t ∧ permitted color allowed t := by
-    intro t ht
-    have hf := List.mem_filter.mp (hout_filt t ht)
-    have hdec : edgeTest gens t ∧ permitted color allowed t := decide_eq_true_eq.mp hf.2
-    obtain ⟨ρ, hρ⟩ := hom_of_edgeTest gens words hw t hdec.1
-    exact ⟨ρ, hρ, hdec.2⟩
-  refine ⟨hpart1, ?_, ?_⟩
-  · have hpw := pairwise_select (fun a b => profile color a = profile color b) filtered
-    refine List.Pairwise.imp_of_mem ?_ hpw
-    intro t u ht hu hne hsame
-    exact hne (same_imp_profile_eq color hsame)
-  · intro ρ hperm
-    have hmem_cand : (⇑ρ : Table G X) ∈ candidates := by
-      refine List.mem_map.mpr ⟨fun j => ρ (gens j), Finset.mem_toList.mpr (Finset.mem_univ _), ?_⟩
-      exact build_hom gens words hw ρ
-    have hedge : edgeTest gens (⇑ρ : Table G X) := ⟨ρ.map_one, fun g j => ρ.map_mul g (gens j)⟩
-    have hmem_filt : (⇑ρ : Table G X) ∈ filtered :=
-      List.mem_filter.mpr ⟨hmem_cand, decide_eq_true ⟨hedge, hperm⟩⟩
-    obtain ⟨t, ht_out, hprof⟩ :=
-      mem_select_of_mem (fun a b => profile color a = profile color b) (fun _ => rfl)
-        filtered hmem_filt
-    obtain ⟨ρ_t, hρ_t, _⟩ := hpart1 t ht_out
-    refine ⟨t, ht_out, ?_⟩
-    rw [← hρ_t] at hprof ⊢
-    exact same_of_profile_eq color ρ ρ_t hprof
-
-end OMA.P_mo_241776
-
-theorem OMA.solution : type_of% @OMA.S_mo_241776.main :=
-  OMA.P_mo_241776.main_body
+  refine ⟨?_, ?_, ?_⟩
+  · intro t ht
+    have ht1 := M241776sel_sub _ _ t ht
+    rw [List.mem_filter] at ht1
+    obtain ⟨-, hd⟩ := ht1
+    have hd' := of_decide_eq_true hd
+    exact ⟨MonoidHom.mk' t (M241776mul gens words hw t hd'.1), rfl, hd'.2⟩
+  · refine (M241776sel_pw _ _).imp ?_
+    intro t u hr hs
+    exact hr (M241776same_profile color t u hs)
+  · intro ρ hρ
+    set t0 : Table G X := build words (fun j => ρ (gens j)) with ht0
+    have ht0' : t0 = ⇑ρ := by
+      funext g
+      simp only [ht0, build, wordValue]
+      rw [show (fun j => ρ (gens j)) = ρ ∘ gens from rfl, ← List.map_map, ← map_list_prod]
+      exact congrArg ρ (hw g)
+    suffices H : ∀ [inst : DecidableRel (fun a b : Table G X => profile color a = profile color b)]
+        (L : List (Table G X)), (∀ t ∈ L, edgeTest gens t) → t0 ∈ L →
+        ∃ u ∈ select (fun a b => profile color a = profile color b) L, same color ρ u by
+      apply H
+      · intro t ht
+        exact (of_decide_eq_true (List.mem_filter.1 ht).2).1
+      · rw [List.mem_filter]
+        refine ⟨List.mem_map.2 ⟨_, Finset.mem_toList.2 (Finset.mem_univ _), rfl⟩, ?_⟩
+        apply decide_eq_true
+        rw [ht0']
+        exact ⟨⟨map_one ρ, fun g j => map_mul ρ g (gens j)⟩, hρ⟩
+    intro inst L hL hin
+    obtain ⟨u, hu, hr⟩ := M241776sel_cover (fun a b : Table G X => profile color a = profile color b) L t0 hin
+    refine ⟨u, hu, ?_⟩
+    rcases hr with h | h
+    · rw [← h, ht0']
+      exact ⟨1, fun x => rfl, fun g x => rfl⟩
+    · have hu1 := hL u (M241776sel_sub (fun a b : Table G X => profile color a = profile color b) L u hu)
+      rw [ht0'] at h
+      exact M241776profile_same color ρ (MonoidHom.mk' u (M241776mul gens words hw u hu1)) h

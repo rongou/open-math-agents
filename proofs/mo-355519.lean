@@ -5,30 +5,34 @@ theorem OMA.solution : type_of% @OMA.S_mo_355519.main := by
   intro I J X _ _ U V
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro s
-    unfold OMA.S_mo_355519.Face
+    simp only [OMA.S_mo_355519.Face, Finset.mem_image, Set.mem_inter_iff]
     constructor
     · rintro ⟨x, hx⟩
       refine ⟨x, ?_, ?_⟩
-      · intro i hi
-        obtain ⟨p, hp, rfl⟩ := Finset.mem_image.1 hi
+      · rintro i ⟨p, hp, rfl⟩
         exact (hx p hp).1
-      · intro j hj
-        obtain ⟨p, hp, rfl⟩ := Finset.mem_image.1 hj
+      · rintro j ⟨p, hp, rfl⟩
         exact (hx p hp).2
     · rintro ⟨x, h1, h2⟩
-      exact ⟨x, fun p hp => ⟨h1 p.1 (Finset.mem_image_of_mem _ hp), h2 p.2 (Finset.mem_image_of_mem _ hp)⟩⟩
+      exact ⟨x, fun p hp => ⟨h1 _ ⟨p, hp, rfl⟩, h2 _ ⟨p, hp, rfl⟩⟩⟩
   · intro s t
-    unfold OMA.S_mo_355519.Face
+    simp only [OMA.S_mo_355519.Face, Finset.mem_disjSum]
     constructor
     · rintro ⟨x, hx⟩
-      exact ⟨x, fun i hi => hx (Sum.inl i) (Finset.inl_mem_disjSum.2 hi),
-        fun j hj => hx (Sum.inr j) (Finset.inr_mem_disjSum.2 hj)⟩
+      exact ⟨x, fun i hi => hx (Sum.inl i) (Or.inl ⟨i, hi, rfl⟩),
+        fun j hj => hx (Sum.inr j) (Or.inr ⟨j, hj, rfl⟩)⟩
     · rintro ⟨x, h1, h2⟩
       refine ⟨x, ?_⟩
       rintro (i | j) h
-      · exact h1 i (Finset.inl_mem_disjSum.1 h)
-      · exact h2 j (Finset.inr_mem_disjSum.1 h)
-  · intro s p hp
-    exact Finset.mem_product.2 ⟨Finset.mem_image_of_mem _ hp, Finset.mem_image_of_mem _ hp⟩
+      · rcases h with ⟨a, ha, hai⟩ | ⟨b, hb, hb'⟩
+        · cases hai
+          exact h1 _ ha
+        · cases hb'
+      · rcases h with ⟨a, ha, hai⟩ | ⟨b, hb, hb'⟩
+        · cases hai
+        · cases hb'
+          exact h2 _ hb
+  · intro s
+    exact Finset.subset_product
   · intro s t hs ht
     exact ⟨Finset.product_image_fst ht, Finset.product_image_snd hs⟩

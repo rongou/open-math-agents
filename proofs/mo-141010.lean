@@ -16,9 +16,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_141010.main := by
   intro V E V' E' s t s' t' hs ht hs' ht' φ hφ
   obtain ⟨F, hF⟩ := vertexMap s t s' t' hs ht φ fun e f h => (hφ e f).1 h
   obtain ⟨G, hG⟩ := vertexMap s' t' s t hs' ht' φ.symm fun e f h => by
-    rw [hφ]; simpa using h
+    simpa [hφ] using h
   refine ⟨⟨F, G, fun v => ?_, fun v => ?_⟩, hF⟩
   · obtain ⟨e, rfl⟩ := hs v
-    rw [(hF e).1, (hG (φ e)).1, Equiv.symm_apply_apply]
+    simp [(hF e).1, (hG (φ e)).1]
   · obtain ⟨e, rfl⟩ := hs' v
-    rw [(hG e).1, (hF (φ.symm e)).1, Equiv.apply_symm_apply]
+    simp [(hG e).1, (hF (φ.symm e)).1]
+

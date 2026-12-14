@@ -46,14 +46,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_492095.main := by
       intro j
       ext x
       exact congrArg (fun k : D.obj j ⟶ C_disc => (k x).val) (hc.fac c' j)
-    have hm_val : ∀ a : c.pt, (m a).val = a := fun a =>
-      congrArg (fun k : c.pt ⟶ c.pt => k a) hm
-    have hle : iso.inv (0 : Fin 2) ≤ iso.inv (1 : Fin 2) :=
-      iso.inv.hom.monotone (by decide : (0 : Fin 2) ≤ 1)
-    have hdisc : (m (iso.inv 0)).val = (m (iso.inv 1)).val := m.hom.monotone hle
+    have hm_val (a : c.pt) : (m a).val = a :=
+      congrArg (fun k ↦ k a) hm
+    have hdisc : (m (iso.inv 0)).val = (m (iso.inv 1)).val :=
+      m.hom.monotone (iso.inv.hom.monotone (by decide))
     rw [hm_val, hm_val] at hdisc
     have h01 : (0 : Fin 2) = 1 := by
       have h := congrArg (fun x : c.pt => iso.hom x) hdisc
-      rw [PartOrd.hom_inv_apply, PartOrd.hom_inv_apply] at h
-      exact h
+      simpa [PartOrd.hom_inv_apply] using h
     exact absurd h01 (by decide)
+

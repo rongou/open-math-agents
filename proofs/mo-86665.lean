@@ -1,12 +1,12 @@
 import OMAStatements.S_mo_86665
+import Mathlib
+
+-- p : ℤ → ZMod 2. If F is bijective on homs then 𝟙 X + 𝟙 X = 0, since F sends it to 1 + 1 = 0 in
+-- ZMod 2. A lift G would then send it to 1 + 1 = 2 ≠ 0 in ℤ. Same argument as the merged proof.
+
 open CategoryTheory OMA.S_mo_86665
- theorem OMA.solution : type_of% @OMA.S_mo_86665.main := by
-  refine ⟨ZMod 2, ℤ, inferInstance, inferInstance, Int.castRingHom _, ZMod.intCast_surjective, ?_⟩
-  rintro C _ _ ⟨X⟩ F hf ⟨G, -⟩
-  have e : (𝟙 X + 𝟙 X : X ⟶ X) = 0 := by
-    apply (hf X X).1
-    simp only [map_add, F.unit, map_zero]
-    decide
-  have he := congrArg (G.map X X) e
-  simp only [map_add, G.unit, map_zero] at he
-  omega
+
+theorem OMA.solution : type_of% @OMA.S_mo_86665.main :=
+  ⟨ZMod 2, ℤ, _, _, Int.castRingHom _, ZMod.intCast_surjective, fun C _ _ ⟨X⟩ F hf ⟨G, _⟩ => by
+    have := congrArg (G.map X X) ((hf X X).1 (by simp [F.unit]; decide : F.map X X (𝟙 X + 𝟙 X) = F.map X X 0))
+    simp [G.unit] at this⟩

@@ -1,119 +1,36 @@
--- Credit: @zhibuzhibu
 import OMAStatements.S_mo_278600
+import Mathlib
 
-namespace OMA.Work
-
-open OMA.S_mo_278600
-open TrivSqZeroExt
-
-noncomputable section
-
-lemma chern_coeff (k l : ℤ) : (totalChernPoly k l).coeff 2 = k * l := by
-  have h : totalChernPoly k l =
-      1 + Polynomial.C (k + l) * Polynomial.X +
-        Polynomial.C (k * l) * Polynomial.X ^ 2 := by
-    unfold totalChernPoly lineBundleChernPoly
-    simp only [map_add, map_mul]
-    ring
-  rw [h]
-  simp only [Polynomial.coeff_add, Polynomial.coeff_C_mul_X,
-    Polynomial.coeff_C_mul_X_pow, Polynomial.coeff_one]
-  norm_num
-
-lemma euler_formula (n : ℕ) (k l : ℤ) :
-    eulerClass n k l = (k * l) • hyperplaneClass n ^ 2 := by
-  unfold eulerClass
-  rw [chern_coeff]
-
-def canonicalMap (n : ℕ) (k l : ℤ) : E4Page n →+ E4Page n where
-  toFun x := inl (eulerClass n k l * x.snd)
-  map_zero' := by simp
-  map_add' x y := by simp [mul_add]
-
-def canonicalDifferential (n : ℕ) (k l : ℤ) : SerreDifferential n k l where
-  toAddMonoidHom := canonicalMap n k l
-  leibniz x y := by
-    apply TrivSqZeroExt.ext <;>
-      simp [canonicalMap, signGrad, smul_eq_mul] <;> ring
-  map_base a := by simp [canonicalMap]
-  transgression := by simp [canonicalMap]
-
-lemma differential_inr {n : ℕ} {k l : ℤ} (d : SerreDifferential n k l)
-    (b : CohomologyCP n) :
-    d.toAddMonoidHom (inr b) = inl (eulerClass n k l * b) := by
-  have hi : (inl b : E4Page n) * inr 1 = inr b := by
-    rw [inl_mul_inr, smul_eq_mul, mul_one]
-  have hs : signGrad (inl b : E4Page n) = inl b := by
-    simp only [signGrad, fst_inl, snd_inl, inr_zero, sub_zero]
-  have hd := d.leibniz (inl b) (inr 1)
-  rw [hi, d.map_base, zero_mul, zero_add, hs, d.transgression,
-    ← inl_mul] at hd
-  simpa only [mul_comm] using hd
-
-lemma differential_formula {n : ℕ} {k l : ℤ} (d : SerreDifferential n k l)
-    (x : E4Page n) :
-    d.toAddMonoidHom x = inl (eulerClass n k l * x.snd) := by
-  calc
-    d.toAddMonoidHom x = d.toAddMonoidHom (inl x.fst + inr x.snd) := by
-      rw [inl_fst_add_inr_snd_eq]
-    _ = inl (eulerClass n k l * x.snd) := by
-      rw [map_add, d.map_base, zero_add, differential_inr]
-
-lemma hyperplane_high (n r : ℕ) (hr : n < r) : hyperplaneClass n ^ r = 0 := by
-  rw [hyperplaneClass, ← map_pow, Ideal.Quotient.eq_zero_iff_mem,
-    Ideal.mem_span_singleton]
-  exact pow_dvd_pow _ (by omega)
-
-lemma scalar_hyperplane_zero_iff (n r : ℕ) (hr : r ≤ n) (a : ℤ) :
-    a • hyperplaneClass n ^ r = 0 ↔ a = 0 := by
-  constructor
-  · intro h
-    have hm : a • (Polynomial.X : Polynomial ℤ) ^ r ∈
-        Ideal.span {(Polynomial.X : Polynomial ℤ) ^ (n + 1)} := by
-      apply Ideal.Quotient.eq_zero_iff_mem.mp
-      simpa only [map_zsmul, map_pow, hyperplaneClass] using h
-    have hc := Polynomial.X_pow_dvd_iff.mp (Ideal.mem_span_singleton.mp hm)
-      r (by omega)
-    simpa [Polynomial.coeff_smul] using hc
-  · rintro rfl
-    simp
-
-lemma differential_power {n : ℕ} {k l : ℤ} (d : SerreDifferential n k l)
-    (j : ℕ) :
-    d.toAddMonoidHom (inr (hyperplaneClass n ^ j)) =
-      inl ((k * l) • hyperplaneClass n ^ (j + 2)) := by
-  rw [differential_inr, euler_formula]
-  congr 1
-  rw [smul_mul_assoc, ← pow_add]
-  simp only [Nat.add_comm 2 j]
-
-lemma differential_scalar_power {n : ℕ} {k l : ℤ}
-    (d : SerreDifferential n k l) (j : ℕ) (c : ℤ) :
-    d.toAddMonoidHom (inr (c • hyperplaneClass n ^ j)) =
-      inl ((c * (k * l)) • hyperplaneClass n ^ (j + 2)) := by
-  rw [inr_smul, map_zsmul, differential_power, ← inl_smul, smul_smul]
-
-end
-
-end OMA.Work
+open OMA.S_mo_278600 TrivSqZeroExt Polynomial
 
 theorem OMA.solution : type_of% @OMA.S_mo_278600.main := by
   intro n k l
-  refine ⟨⟨OMA.Work.canonicalDifferential n k l⟩, ?_⟩
-  intro d
-  refine ⟨?_, OMA.Work.differential_power d, ?_, ?_⟩
-  · intro x
-    rw [OMA.Work.differential_formula d x, d.map_base]
-  · intro j hj
-    rw [OMA.Work.differential_power, OMA.Work.hyperplane_high n (j + 2) hj]
-    simp
-  · intro j hj c
-    rw [OMA.Work.differential_scalar_power]
-    constructor
-    · intro h
-      have hc := congrArg TrivSqZeroExt.fst h
-      have hz : (c * (k * l)) • OMA.S_mo_278600.hyperplaneClass n ^ (j + 2) = 0 := by
-        simpa only [TrivSqZeroExt.fst_inl, TrivSqZeroExt.fst_zero] using hc
-      exact (OMA.Work.scalar_hyperplane_zero_iff n (j + 2) hj _).mp hz
-    · intro h
-      simp [h]
+  have e : eulerClass n k l = (k * l) • hyperplaneClass n ^ 2 := by
+    rw [eulerClass, show totalChernPoly k l = 1 + C (k + l) * X + C (k * l) * X ^ 2 by
+      simp only [totalChernPoly, lineBundleChernPoly, map_add, map_mul]; ring]
+    simp only [coeff_add, coeff_one, coeff_C_mul, coeff_X, coeff_X_pow]; simp
+  have mi (d : SerreDifferential n k l) (a : CohomologyCP n) :
+      d.toAddMonoidHom (inr a) = inl (a * eulerClass n k l) := by
+    rw [show inr a = (inl a : E4Page n) * inr 1 by ext <;> simp, d.leibniz, d.map_base,
+      d.transgression]
+    ext <;> simp [signGrad]
+  have z {m : ℕ} (hm : n < m) : hyperplaneClass n ^ m = 0 := by
+    have : hyperplaneClass n ^ (n + 1) = 0 := by
+      rw [hyperplaneClass, ← map_pow, Ideal.Quotient.eq_zero_iff_mem]; exact Ideal.subset_span rfl
+    rw [← Nat.add_sub_of_le hm, pow_add, this, zero_mul]
+  refine ⟨⟨⟨⟨⟨fun x => inl (snd x * eulerClass n k l), by simp⟩, fun x y => by simp [add_mul]⟩,
+    fun x y => by ext <;> simp [signGrad] <;> ring, fun a => by simp, by simp⟩⟩, fun d => ⟨fun x => ?_,
+    fun j => by rw [mi, e, mul_smul_comm, ← pow_add], fun j hj => by
+      rw [mi, e, mul_smul_comm, ← pow_add, z hj, smul_zero, inl_zero], fun j hj c => ?_⟩⟩
+  · rw [show x = inl (fst x) + inr (snd x) by ext <;> simp, map_add, d.map_base, zero_add, mi,
+      d.map_base]
+  · rw [mi, e, smul_mul_assoc, mul_smul_comm, ← pow_add, smul_smul, inl_injective.eq_iff' (inl_zero _)]
+    refine ⟨fun hz => ?_, fun h => by simp [h]⟩
+    have hq : Ideal.Quotient.mk (Ideal.span {(X : ℤ[X]) ^ (n + 1)}) (C (c * (k * l)) * X ^ (j + 2)) = 0 := by
+      rw [map_mul, map_pow, show C (c * (k * l)) = ((c * (k * l) : ℤ) : ℤ[X]) by simp, map_intCast]
+      simpa [hyperplaneClass, zsmul_eq_mul] using hz
+    rw [Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton] at hq
+    obtain ⟨q, hq⟩ := hq
+    have := congr_arg (coeff · (j + 2)) hq
+    simp only [coeff_C_mul_X_pow, coeff_X_pow_mul'] at this
+    simpa [show ¬ n + 1 ≤ j + 2 by omega] using this

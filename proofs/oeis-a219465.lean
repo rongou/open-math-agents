@@ -1060,40 +1060,6 @@ instance (dL : Bool) {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Decidable
 def minT {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Fin w → Fin n → Fin (m + 1) := fun i j =>
   ((univ : Finset (Fin w × Fin n)).filter (fun p => nb i j p.1 p.2)).inf (fun p => A p.1 p.2)
 
-variable (w m) in
-def ACT (dL : Bool) (n : ℕ) : ℕ :=
-  ((univ.filter (fun A : Fin w → Fin n → Fin (m + 1) => sortedT dL A)).image (minT nb)).card
-
-def tau {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) : Fin n → Ltr w m := fun t s => A s t
-
-theorem tau_inj {n : ℕ} : Function.Injective (tau (w := w) (m := m) (n := n)) := by
-  intro A B h; funext s t; exact congrFun (congrFun h t) s
-
-theorem Fmin_tau {n : ℕ} (A : Fin w → Fin n → Fin (m + 1)) :
-    Fmin (nbT nb) (tau A) = tau (minT nb A) := by
-  funext t s
-  simp only [Fmin, tau, minT, nbT]
-  apply le_antisymm
-  · apply Finset.le_inf; rintro ⟨i, j⟩ hp
-    exact Finset.inf_le (b := (j, i)) (Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hp).2⟩)
-  · apply Finset.le_inf; rintro ⟨j, i⟩ hp
-    exact Finset.inf_le (b := (i, j)) (Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 hp).2⟩)
-
-theorem ACT_eq (dL : Bool) (n : ℕ) : ACT w m nb dL n = AC w m (nbT nb) dL true n := by
-  unfold ACT AC
-  rw [← Finset.card_image_of_injective _ tau_inj, Finset.image_image]
-  have h1 : (tau ∘ minT nb : (Fin w → Fin n → Fin (m + 1)) → Fin n → Ltr w m) =
-      Fmin (nbT nb) ∘ tau := by funext A; exact (Fmin_tau nb A).symm
-  rw [h1, ← Finset.image_image]
-  congr 2
-  ext W
-  simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
-  constructor
-  · rintro ⟨A, ⟨h1, h2⟩, rfl⟩
-    exact ⟨h2, h1⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨fun s t => W t s, ⟨h2, h1⟩, rfl⟩
-
 end Transpose
 
 end MinNbLib
@@ -1137,21 +1103,10 @@ theorem hV : checkV 2 3 nxT 20 vecT = true := by decide +kernel
 
 theorem hU : checkU stT 20 vecT 9 4 = true := by decide +kernel
 
-theorem v0 : a 0 = 1 := by rw [a_eq, AC_vals hnb hT vecT hV 0 (by decide)]; decide +kernel
-theorem v1 : a 1 = 4 := by rw [a_eq, AC_vals hnb hT vecT hV 1 (by decide)]; decide +kernel
-theorem v2 : a 2 = 23 := by rw [a_eq, AC_vals hnb hT vecT hV 2 (by decide)]; decide +kernel
-theorem v3 : a 3 = 82 := by rw [a_eq, AC_vals hnb hT vecT hV 3 (by decide)]; decide +kernel
-theorem v4 : a 4 = 239 := by rw [a_eq, AC_vals hnb hT vecT hV 4 (by decide)]; decide +kernel
-theorem v5 : a 5 = 619 := by rw [a_eq, AC_vals hnb hT vecT hV 5 (by decide)]; decide +kernel
-theorem v6 : a 6 = 1471 := by rw [a_eq, AC_vals hnb hT vecT hV 6 (by decide)]; decide +kernel
-theorem v7 : a 7 = 3259 := by rw [a_eq, AC_vals hnb hT vecT hV 7 (by decide)]; decide +kernel
-theorem v8 : a 8 = 6800 := by rw [a_eq, AC_vals hnb hT vecT hV 8 (by decide)]; decide +kernel
-theorem v9 : a 9 = 13464 := by rw [a_eq, AC_vals hnb hT vecT hV 9 (by decide)]; decide +kernel
-theorem v10 : a 10 = 25453 := by rw [a_eq, AC_vals hnb hT vecT hV 10 (by decide)]; decide +kernel
-theorem v11 : a 11 = 46178 := by rw [a_eq, AC_vals hnb hT vecT hV 11 (by decide)]; decide +kernel
-theorem v12 : a 12 = 80755 := by rw [a_eq, AC_vals hnb hT vecT hV 12 (by decide)]; decide +kernel
-theorem v13 : a 13 = 136643 := by rw [a_eq, AC_vals hnb hT vecT hV 13 (by decide)]; decide +kernel
-theorem v14 : a 14 = 224449 := by rw [a_eq, AC_vals hnb hT vecT hV 14 (by decide)]; decide +kernel
+theorem v (k : ℕ) (hk : k < 15) :
+    a k = ([1, 4, 23, 82, 239, 619, 1471, 3259, 6800, 13464, 25453, 46178, 80755,
+      136643, 224449] : List ℕ).getD k 0 := by
+  interval_cases k <;> rw [a_eq, AC_vals hnb hT vecT hV _ (by decide)] <;> decide +kernel
 
 theorem hrec (n : ℕ) (hn : 4 ≤ n) :
     ∑ i ∈ range (9 + 1), (-1) ^ i * ((9 : ℕ).choose i : ℤ) * (a (n + 9 - i) : ℤ) = 0 := by
@@ -1161,7 +1116,7 @@ theorem hrec (n : ℕ) (hn : 4 ≤ n) :
 theorem hsmall : ∀ k < 13, (∑ i ∈ range (9 + 1), if i ≤ k then (-1) ^ i * ((9 : ℕ).choose i : ℤ) *
     (if k - i = 0 then 0 else (a (k - i) : ℤ)) else 0) = ([0, 4, -13, 19, -7, -8, 10, -2, -1] : List ℤ).getD k 0 := by
   intro k hk
-  interval_cases k <;> norm_num [Finset.sum_range_succ, Nat.choose, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12]
+  interval_cases k <;> norm_num [Finset.sum_range_succ, Nat.choose, v]
 
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 9 =
     X * (4 - 13 * X + 19 * X ^ 2 - 7 * X ^ 3 - 8 * X ^ 4 + 10 * X ^ 5 - 2 * X ^ 6 - X ^ 7) := by
@@ -1177,7 +1132,7 @@ theorem rec (n : ℕ) (hn : 9 < n) : (a n : ℤ) = 9 * a (n - 1) - 36 * a (n - 2
     simp only [Finset.sum_range_succ, Finset.sum_range_zero] at this
     norm_num [Nat.choose] at this
     linarith
-  · interval_cases n <;> simp [v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14]
+  · interval_cases n <;> simp [v]
 
 end OMA.P_oeis_a219465
 

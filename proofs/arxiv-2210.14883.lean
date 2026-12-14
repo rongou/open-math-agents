@@ -1,98 +1,34 @@
 import OMAStatements.S_arxiv_2210_14883
 import Mathlib
-
 open OMA.S_arxiv_2210_14883
-theorem OMA.e12_mul {K : Type*} [Field K] {n : ℕ} (a b : Mat2 K n) : e12 a * e12 b = e12 (a*b) := by
-  ext ⟨i1,i2,i3⟩ ⟨j1,j2,j3⟩
-  simp only [e12, Matrix.mul_apply, Matrix.of_apply, Fintype.sum_prod_type, Matrix.one_apply]
-  simp [mul_ite, ite_mul, Finset.sum_mul, mul_comm, mul_left_comm]
-
-theorem OMA.e12_one {K : Type*} [Field K] {n : ℕ} : e12 (1 : Mat2 K n) = 1 := by
-  ext ⟨i1,i2,i3⟩ ⟨j1,j2,j3⟩
-  simp [e12, Matrix.one_apply, Prod.ext_iff]
-  split_ifs <;> tauto
-
-theorem OMA.e23_mul {K : Type*} [Field K] {n : ℕ} (a b : Mat2 K n) : e23 a * e23 b = e23 (a*b) := by
-  ext ⟨i1,i2⟩ ⟨j1,j2⟩
-  simp only [e23, Matrix.mul_apply, Matrix.of_apply, Fintype.sum_prod_type, Matrix.one_apply]
-  simp [mul_ite, ite_mul]
-
-theorem OMA.e23_one {K : Type*} [Field K] {n : ℕ} : e23 (1 : Mat2 K n) = 1 := by
-  ext ⟨i1,i2⟩ ⟨j1,j2⟩
-  simp [e23, Matrix.one_apply, Prod.ext_iff]
-  split_ifs <;> tauto
-
-theorem OMA.e12_mul_inv {K : Type*} [Field K] {n : ℕ} (x : (Mat2 K n)ˣ) :
-    e12 (x : Mat2 K n) * e12 ((x⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) = 1 := by
-  rw [OMA.e12_mul, Units.mul_inv, OMA.e12_one]
-theorem OMA.e12_inv_mul {K : Type*} [Field K] {n : ℕ} (x : (Mat2 K n)ˣ) :
-    e12 ((x⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) * e12 (x : Mat2 K n) = 1 := by
-  rw [OMA.e12_mul, Units.inv_mul, OMA.e12_one]
-theorem OMA.e23_mul_inv {K : Type*} [Field K] {n : ℕ} (x : (Mat2 K n)ˣ) :
-    e23 (x : Mat2 K n) * e23 ((x⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) = 1 := by
-  rw [OMA.e23_mul, Units.mul_inv, OMA.e23_one]
-theorem OMA.e23_inv_mul {K : Type*} [Field K] {n : ℕ} (x : (Mat2 K n)ˣ) :
-    e23 ((x⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) * e23 (x : Mat2 K n) = 1 := by
-  rw [OMA.e23_mul, Units.inv_mul, OMA.e23_one]
-
-theorem OMA.e12_mul_inv' {K : Type*} [Field K] {n : ℕ} (x : (Mat2 K n)ˣ) (X : Mat3 K n) :
-    e12 (x : Mat2 K n) * (e12 ((x⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) * X) = X := by
-  rw [← mul_assoc, OMA.e12_mul_inv, one_mul]
-theorem OMA.e12_inv_mul' {K : Type*} [Field K] {n : ℕ} (x : (Mat2 K n)ˣ) (X : Mat3 K n) :
-    e12 ((x⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) * (e12 (x : Mat2 K n) * X) = X := by
-  rw [← mul_assoc, OMA.e12_inv_mul, one_mul]
-theorem OMA.e23_mul_inv' {K : Type*} [Field K] {n : ℕ} (x : (Mat2 K n)ˣ) (X : Mat3 K n) :
-    e23 (x : Mat2 K n) * (e23 ((x⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) * X) = X := by
-  rw [← mul_assoc, OMA.e23_mul_inv, one_mul]
-theorem OMA.e23_inv_mul' {K : Type*} [Field K] {n : ℕ} (x : (Mat2 K n)ˣ) (X : Mat3 K n) :
-    e23 ((x⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) * (e23 (x : Mat2 K n) * X) = X := by
-  rw [← mul_assoc, OMA.e23_inv_mul, one_mul]
-
-theorem OMA.idA {K : Type*} [Field K] {n : ℕ} (u v w : (Mat2 K n)ˣ) :
-    ybc (u : Mat2 K n) w v * e23 ((u⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) +
-        e12 (u : Mat2 K n) * ybc ((u⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) v w = 0 := by
-  simp only [ybc, mul_sub, sub_mul, mul_assoc, OMA.e23_mul_inv, OMA.e12_mul_inv', mul_one]
-  abel
-
-theorem OMA.idB {K : Type*} [Field K] {n : ℕ} (u v w : (Mat2 K n)ˣ) :
-    ybc (u : Mat2 K n) w v * e12 ((v⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) +
-        e23 (v : Mat2 K n) * ybc (w : Mat2 K n) u ((v⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) = 0 := by
-  simp only [ybc, mul_sub, sub_mul, mul_assoc, OMA.e12_mul_inv, OMA.e23_mul_inv', mul_one]
-  abel
-
-theorem OMA.T1 {K : Type*} [Field K] {n : ℕ} (a b c : (Mat2 K n)ˣ) :
-    ybc (a : Mat2 K n) b c = 0 ↔ ybc ((a⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) c b = 0 := by
-  have h := OMA.idA a c b
-  constructor
-  · intro h0
-    rw [h0, zero_mul, zero_add] at h
-    have := congrArg (fun X => e12 ((a⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) * X) h
-    simpa only [OMA.e12_inv_mul', mul_zero] using this
-  · intro h0
-    rw [h0, mul_zero, add_zero] at h
-    have := congrArg (fun X => X * e23 (a : Mat2 K n)) h
-    simpa only [mul_assoc, OMA.e23_inv_mul, mul_one, zero_mul] using this
-
-theorem OMA.T2 {K : Type*} [Field K] {n : ℕ} (a b c : (Mat2 K n)ˣ) :
-    ybc (a : Mat2 K n) b c = 0 ↔ ybc (b : Mat2 K n) a ((c⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) = 0 := by
-  have h := OMA.idB a c b
-  constructor
-  · intro h0
-    rw [h0, zero_mul, zero_add] at h
-    have := congrArg (fun X => e23 ((c⁻¹ : (Mat2 K n)ˣ) : Mat2 K n) * X) h
-    simpa only [OMA.e23_inv_mul', mul_zero] using this
-  · intro h0
-    rw [h0, mul_zero, add_zero] at h
-    have := congrArg (fun X => X * e12 (c : Mat2 K n)) h
-    simpa only [mul_assoc, OMA.e12_inv_mul, mul_one, zero_mul] using this
-
+namespace YProof
+variable {K : Type*} [Field K] {n : ℕ}
+noncomputable def L : Mat2 K n →* Mat3 K n where
+ toFun:=e12
+ map_one':=by ext ⟨a,b,c⟩ ⟨d,e,f⟩; simp [e12,Matrix.one_apply,Prod.ext_iff]; split_ifs <;> simp_all
+ map_mul' x y:=by ext ⟨a,b,c⟩ ⟨d,e,f⟩; simp [e12,Matrix.mul_apply,Fintype.sum_prod_type,Matrix.one_apply,mul_ite,ite_mul,Finset.sum_ite_irrel]
+noncomputable def R : Mat2 K n →* Mat3 K n where
+ toFun:=e23
+ map_one':=by ext ⟨a,b,c⟩ ⟨d,e,f⟩; simp [e23,Matrix.one_apply,Prod.ext_iff]; split_ifs <;> simp_all
+ map_mul' x y:=by ext ⟨a,b,c⟩ ⟨d,e,f⟩; simp [e23,Matrix.mul_apply,Fintype.sum_prod_type,Matrix.one_apply,mul_ite,ite_mul,Finset.sum_ite_irrel]
+lemma canc (F : Mat2 K n →* Mat3 K n) (u : (Mat2 K n)ˣ) : F u.val * F (↑u⁻¹) = 1 := by rw [← F.map_mul,Units.mul_inv,F.map_one]
+lemma ids (u w v : (Mat2 K n)ˣ) :
+ (ybc u.val w.val v.val*R (↑u⁻¹)+L u.val*ybc u⁻¹.val v.val w.val=0) ∧
+ (ybc u.val w.val v.val*L (↑v⁻¹)+R v.val*ybc w.val u.val v⁻¹.val=0) := by
+ unfold ybc
+ change ((L _*R _*L _-R _*L _*R _)*R _+L _*(L _*R _*L _-R _*L _*R _)=0) ∧ ((L _*R _*L _-R _*L _*R _)*L _+R _*(L _*R _*L _-R _*L _*R _)=0)
+ constructor <;> simp only [sub_mul,mul_sub,mul_assoc,canc,mul_one] <;> simp only [←mul_assoc,canc,one_mul] <;> abel
+lemma nexts (u w v : (Mat2 K n)ˣ) (h : ybc u.val w.val v.val=0) : ybc w.val u.val v⁻¹.val=0 ∧ ybc u⁻¹.val v.val w.val=0 := by
+ obtain ⟨a,b⟩:=ids u w v; rw [h,zero_mul,zero_add] at a b; constructor
+ · have q:=congrArg (fun x=>R (↑v⁻¹)*x) b; rw [←mul_assoc,←R.map_mul,Units.inv_mul,R.map_one,one_mul,mul_zero] at q; exact q
+ · have q:=congrArg (fun x=>L (↑u⁻¹)*x) a; rw [←mul_assoc,←L.map_mul,Units.inv_mul,L.map_one,one_mul,mul_zero] at q; exact q
+end YProof
+open YProof
 theorem OMA.solution : type_of% @OMA.S_arxiv_2210_14883.main := by
-  intro K _ n u v w
-  refine ⟨⟨OMA.idA u v w, OMA.idB u v w⟩, OMA.T2 u w v, OMA.T1 u w v,
-    ((OMA.T2 u w v).trans (OMA.T1 w u v⁻¹)).trans (OMA.T2 w⁻¹ v⁻¹ u),
-    (OMA.T1 u w v).trans (OMA.T2 u⁻¹ v w),
-    (OMA.T2 u w v).trans (OMA.T1 w u v⁻¹), ?_, ?_, ?_, ?_⟩
-  · simp only [ybc, OMA.e12_one, OMA.e23_one, one_mul, mul_one, sub_self]
-  · simp only [ybc, OMA.e12_one, OMA.e23_one, one_mul, mul_one, sub_self]
-  · simp only [ybc, OMA.e23_one, OMA.e12_one, mul_one, OMA.e12_mul_inv, OMA.e23_inv_mul, sub_self]
-  · simp only [ybc, OMA.e23_one, OMA.e12_one, mul_one, OMA.e12_inv_mul, OMA.e23_mul_inv, sub_self]
+ intro K _ n u v w
+ have A (x y z:(Mat2 K n)ˣ): ybc x.val y.val z.val=0 ↔ ybc y.val x.val z⁻¹.val=0 := ⟨fun h=>(nexts x y z h).1,fun h=>by simpa only [inv_inv] using (nexts y x z⁻¹ h).1⟩
+ have B (x y z:(Mat2 K n)ˣ): ybc x.val y.val z.val=0 ↔ ybc x⁻¹.val z.val y.val=0 := ⟨fun h=>(nexts x y z h).2,fun h=>by simpa only [inv_inv] using (nexts x⁻¹ z y h).2⟩
+ refine ⟨ids u w v,A u w v,B u w v,(B u w v).trans ((A u⁻¹ v w).trans (B v u⁻¹ w⁻¹)),(B u w v).trans (A u⁻¹ v w),(A u w v).trans (B w u v⁻¹),?_⟩
+ unfold ybc
+ change (L 1*R _*L _-R _*L _*R 1=0) ∧ (L _*R _*L 1-R 1*L _*R _=0) ∧ (L _*R 1*L _-R _*L 1*R _=0) ∧ (L _*R 1*L _-R _*L 1*R _=0)
+ simp only [L.map_one,R.map_one,one_mul,mul_one,←L.map_mul,←R.map_mul,Units.inv_mul,Units.mul_inv,sub_self,and_self]

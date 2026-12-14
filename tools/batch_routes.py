@@ -12,6 +12,30 @@ FILE = re.compile(rb"(?:proofs|reductions|statements)/[A-Za-z0-9_.'-]+\.lean")
 PR = re.compile(rb"[1-9][0-9]*")
 
 
+def latest_answers(directory, active=None):
+    """Keep the newest answer per revision. A verified path wins same-second ties."""
+    rank = {"": 0, "failed": 1, "fault": 2, "green": 3}
+    answers = {}
+    with open(Path(directory) / "done.tsv", errors="replace") as source:
+        for line in source:
+            if active is not None and line.partition("\t")[0] not in active:
+                continue
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) not in (3, 4):
+                continue
+            pr, head, stamp, *status = fields
+            if not pr.isdigit() or not re.fullmatch(r"[0-9a-f]{40}", head):
+                continue
+            when = int(stamp) if re.fullmatch(r"[0-9]{1,10}", stamp) else 0
+            mark = status[0] if status else ""
+            if mark not in rank and not mark.startswith("proofs/"):
+                mark = ""
+            previous, prior = answers.get((pr, head), (-1, ""))
+            if (when, rank.get(mark, 4)) > (previous, rank.get(prior, 4)):
+                answers[pr, head] = when, mark
+    return answers
+
+
 def routes(source, publishing, shard, shards):
     paths = {}
     for line in source:

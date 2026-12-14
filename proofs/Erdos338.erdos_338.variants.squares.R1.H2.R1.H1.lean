@@ -225,25 +225,7 @@ lemma mul_assoc' (p q r : H) : p * q * r = p * (q * r) := by
 lemma one_mul' (p : H) : 1 * p = p := by
   apply mk_eq <;> simp only [mul_x, mul_y, mul_z, mul_w, one_x, one_y, one_z, one_w] <;> ring
 
-lemma mul_one' (p : H) : p * 1 = p := by
-  apply mk_eq <;> simp only [mul_x, mul_y, mul_z, mul_w, one_x, one_y, one_z, one_w] <;> ring
-
-lemma mul_zero' (p : H) : p * 0 = 0 := by
-  apply mk_eq <;> simp only [mul_x, mul_y, mul_z, mul_w, zero_x, zero_y, zero_z, zero_w] <;> ring
-
-lemma zero_mul' (p : H) : 0 * p = 0 := by
-  apply mk_eq <;> simp only [mul_x, mul_y, mul_z, mul_w, zero_x, zero_y, zero_z, zero_w] <;> ring
-
-lemma add_mul' (p q r : H) : (p + q) * r = p * r + q * r := by
-  apply mk_eq <;> simp only [mul_x, mul_y, mul_z, mul_w, add_x, add_y, add_z, add_w] <;> ring
-
-lemma mul_add' (p q r : H) : p * (q + r) = p * q + p * r := by
-  apply mk_eq <;> simp only [mul_x, mul_y, mul_z, mul_w, add_x, add_y, add_z, add_w] <;> ring
-
 lemma sub_mul' (p q r : H) : (p - q) * r = p * r - q * r := by
-  apply mk_eq <;> simp only [mul_x, mul_y, mul_z, mul_w, sub_x, sub_y, sub_z, sub_w] <;> ring
-
-lemma mul_sub' (p q r : H) : p * (q - r) = p * q - p * r := by
   apply mk_eq <;> simp only [mul_x, mul_y, mul_z, mul_w, sub_x, sub_y, sub_z, sub_w] <;> ring
 
 lemma ofInt_mul (n : ℤ) (p : H) : ofInt n * p = ⟨n * p.x, n * p.y, n * p.z, n * p.w⟩ := by
@@ -310,9 +292,6 @@ lemma mul_right_cancel' {p q r : H} (hr : r ≠ 0) (h : p * r = q * r) : p = q :
 
 lemma norm_ofInt (n : ℤ) : norm (ofInt n) = n ^ 2 := by
   simp [norm, ofInt]
-
-lemma norm_ofLip (a b c d : ℤ) : norm (ofLip a b c d) = a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 := by
-  simp [norm, ofLip]; ring
 
 /-- Left-Euclidean division in `H`: for `β ≠ 0`, `∃ q r, α = q * β + r ∧ norm r < norm β`. -/
 lemma left_div (α β : H) (hβ : β ≠ 0) : ∃ q r : H, α = q * β + r ∧ norm r < norm β := by
@@ -429,7 +408,7 @@ lemma toLipTuple_sq_sum (α : H) (hw : α.w % 2 = 0) :
     ∑ i : Fin 4, (toLipTuple α i) ^ 2 = norm α := by
   set q := α.w / 2 with hq
   have hw2 : α.w = 2 * q := by omega
-  simp only [Fin.sum_univ_four, toLipTuple, Matrix.cons_val_zero, Matrix.cons_val_one,
+  simp only [Fin.sum_univ_four, toLipTuple, cons_val_zero, cons_val_one,
              Matrix.cons_val, norm, ← hq]
   rw [hw2]; ring
 
@@ -439,7 +418,7 @@ lemma toLipTuple_inj {α β : H} (hα : α.w % 2 = 0) (hβ : β.w % 2 = 0)
   have h1 := congrFun h 1
   have h2 := congrFun h 2
   have h3 := congrFun h 3
-  simp only [toLipTuple, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at h0 h1 h2 h3
+  simp only [toLipTuple, cons_val_zero, cons_val_one, Matrix.cons_val] at h0 h1 h2 h3
   apply mk_eq <;> omega
 
 /-- The 8 Lipschitz units `{±1, ±i, ±j, ±k}` in `H`. -/
@@ -500,21 +479,14 @@ private lemma psi_mul (huv : u ^ 2 + v ^ 2 + 1 = 0) (a1 b1 c1 d1 a2 b2 c2 d2 : Z
 
 private lemma psi_det (huv : u ^ 2 + v ^ 2 + 1 = 0) (a b c d : ZMod m) :
     (psi u v a b c d).det = a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 := by
-  rw [Matrix.det_fin_two]
-  simp only [psi, Matrix.cons_val_zero, Matrix.cons_val_one]
+  rw [det_fin_two]
+  simp only [psi, cons_val_zero, cons_val_one]
   linear_combination -(b ^ 2 + d ^ 2) * huv
 
 private def phi (k : ℕ) (hm : m = 2 * k + 1) (u v : ZMod m) (α : H) :
     Matrix (Fin 2) (Fin 2) (ZMod m) :=
   inv2 k hm • psi u v ((2 * α.x + α.w : ℤ) : ZMod m) ((2 * α.y + α.w : ℤ) : ZMod m)
                       ((2 * α.z + α.w : ℤ) : ZMod m) ((α.w : ℤ) : ZMod m)
-
-private lemma phi_zero : phi k hm u v 0 = 0 := by
-  ext i j; simp only [phi, Matrix.smul_apply, smul_eq_mul]; fin_cases i <;> fin_cases j <;> simp [psi]
-
-private lemma phi_add (α β : H) : phi k hm u v (α + β) = phi k hm u v α + phi k hm u v β := by
-  ext i j; simp only [phi, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]
-  fin_cases i <;> fin_cases j <;> simp [psi] <;> ring
 
 private lemma phi_sub (α β : H) : phi k hm u v (α - β) = phi k hm u v α - phi k hm u v β := by
   ext i j; simp only [phi, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
@@ -577,7 +549,7 @@ private lemma phi_mul (huv : u ^ 2 + v ^ 2 + 1 = 0) (α β : H) :
 private lemma phi_det (huv : u ^ 2 + v ^ 2 + 1 = 0) (α : H) :
     (phi k hm u v α).det = ((H.norm α : ℤ) : ZMod m) := by
   have h2 := two_mul_inv2 k hm
-  simp only [phi, Matrix.det_smul, Fintype.card_fin, psi_det u v huv]
+  simp only [phi, det_smul, Fintype.card_fin, psi_det u v huv]
   have h4 : ((2 * α.x + α.w : ℤ) : ZMod m) ^ 2 + ((2 * α.y + α.w : ℤ) : ZMod m) ^ 2 +
       ((2 * α.z + α.w : ℤ) : ZMod m) ^ 2 + ((α.w : ℤ) : ZMod m) ^ 2 =
       ((4 * H.norm α : ℤ) : ZMod m) := by
@@ -617,7 +589,7 @@ private lemma exists_ideal_gen (huv : u ^ 2 + v ^ 2 + 1 = 0) (hm_pos : 0 < m) (t
   let inJ (β : H) : Prop := phi k hm u v β *ᵥ ![1, t] = 0
   have hm_inJ : inJ (H.ofInt (m : ℤ)) := by
     simp only [inJ, phi_ofInt k hm u v, Int.cast_natCast, ZMod.natCast_self]
-    ext i; fin_cases i <;> simp [Matrix.mulVec]
+    ext i; fin_cases i <;> simp [mulVec]
   have hex : ∃ n : ℕ, 0 < n ∧ ∃ α : H, inJ α ∧ H.norm α = (n : ℤ) := by
     refine ⟨m ^ 2, by positivity, H.ofInt (m : ℤ), hm_inJ, ?_⟩
     rw [H.norm_ofInt]; push_cast; ring
@@ -632,11 +604,11 @@ private lemma exists_ideal_gen (huv : u ^ 2 + v ^ 2 + 1 = 0) (hm_pos : 0 < m) (t
     have hr_inJ : inJ r := by
       have hr_eq : r = β - q * α := by
         rw [hqr]; apply H.mk_eq <;> simp
-      simp only [inJ, hr_eq, phi_sub k hm u v, phi_mul k hm u v huv, Matrix.sub_mulVec,
-                 ← Matrix.mulVec_mulVec]
+      simp only [inJ, hr_eq, phi_sub k hm u v, phi_mul k hm u v huv, sub_mulVec,
+                 ← mulVec_mulVec]
       have h1 : phi k hm u v β *ᵥ ![1, t] = 0 := hβ
       have h2 : phi k hm u v α *ᵥ ![1, t] = 0 := hα_inJ
-      rw [h1, h2, Matrix.mulVec_zero, sub_self]
+      rw [h1, h2, mulVec_zero, sub_self]
     by_cases hr0 : r = 0
     · refine ⟨q, ?_⟩; rw [hqr, hr0]; apply H.mk_eq <;> simp
     · exfalso
@@ -649,15 +621,15 @@ private lemma exists_ideal_gen (huv : u ^ 2 + v ^ 2 + 1 = 0) (hm_pos : 0 < m) (t
   obtain ⟨βt, hβt⟩ := phi_surj k hm u v huv (-t) 1 0 0
   have hβt_inJ : inJ βt := by
     simp only [inJ, hβt]
-    ext i; fin_cases i <;> simp [Matrix.mulVec]
+    ext i; fin_cases i <;> simp [mulVec]
   obtain ⟨δ, hδ⟩ := hdiv βt hβt_inJ
   -- Show `m ∣ H.norm α` from `det (phi α) = 0`
   have hdet_α : (phi k hm u v α).det = 0 := by
     have h0 := congrFun hα_inJ 0
     have h1 := congrFun hα_inJ 1
-    simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero,
-               Matrix.cons_val_one, Pi.zero_apply] at h0 h1
-    simp only [Matrix.det_fin_two]
+    simp only [mulVec, dotProduct, Fin.sum_univ_two, cons_val_zero,
+               cons_val_one, Pi.zero_apply] at h0 h1
+    simp only [det_fin_two]
     linear_combination (phi k hm u v α 1 1) * h0 - (phi k hm u v α 0 1) * h1
   have hm_dvd_α : (m : ℤ) ∣ H.norm α := by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← phi_det k hm u v huv α, hdet_α]
@@ -678,8 +650,8 @@ private lemma exists_ideal_gen (huv : u ^ 2 + v ^ 2 + 1 = 0) (hm_pos : 0 < m) (t
     have h01 := congrFun (congrFun hβtγ 0) 1
     simp only [Matrix.mul_apply, Fin.sum_univ_two, Matrix.zero_apply] at h00 h01
     rw [hβt] at h00 h01
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at h00 h01
-    simp only [Matrix.det_fin_two]
+    simp only [cons_val_zero, cons_val_one] at h00 h01
+    simp only [det_fin_two]
     linear_combination (phi k hm u v γ 0 0) * h01 - (phi k hm u v γ 0 1) * h00
   have hm_dvd_γ : (m : ℤ) ∣ H.norm γ := by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd, ← phi_det k hm u v huv γ, hdet_γ]
@@ -721,7 +693,7 @@ private lemma odd_four_squares_card_lower (m : ℕ) (hm : Odd m) :
     obtain ⟨u0, hu0_norm, hu0_lip⟩ := H.exists_left_unit_lip α
     refine ⟨u0 * α, ?_, hu0_lip, ?_, ?_⟩
     · rw [H.norm_mul, hu0_norm, one_mul, hnorm]
-    · rw [phi_mul k hm_eq u v huv, ← Matrix.mulVec_mulVec, hinJ, Matrix.mulVec_zero]
+    · rw [phi_mul k hm_eq u v huv, ← mulVec_mulVec, hinJ, mulVec_zero]
     · intro β hβ
       obtain ⟨δ, rfl⟩ := hdiv β hβ
       refine ⟨δ * H.conj u0, ?_⟩
@@ -739,19 +711,19 @@ private lemma odd_four_squares_card_lower (m : ℕ) (hm : Odd m) :
       by_contra hne
       obtain ⟨β1, hβ1⟩ := phi_surj k hm_eq u v huv (-t1) 1 0 0
       have hβ1_inJ1 : phi k hm_eq u v β1 *ᵥ ![1, t1] = 0 := by
-        rw [hβ1]; ext i; fin_cases i <;> simp [Matrix.mulVec]
+        rw [hβ1]; ext i; fin_cases i <;> simp [mulVec]
       obtain ⟨δ1, hδ1⟩ := hL_div t1 β1 hβ1_inJ1
       have hL1_inJ2 : phi k hm_eq u v (L t1) *ᵥ ![1, t2] = 0 := by
         have hL1_eq : L t1 = (H.conj (H.lipUnit i1) * H.lipUnit i2) * L t2 := by
           rw [H.mul_assoc', ← hH, ← H.mul_assoc', H.conj_mul_self, H.lipUnit_norm,
               show H.ofInt 1 = 1 from rfl, H.one_mul']
-        rw [hL1_eq, phi_mul k hm_eq u v huv, ← Matrix.mulVec_mulVec, hL_inJ t2, Matrix.mulVec_zero]
+        rw [hL1_eq, phi_mul k hm_eq u v huv, ← mulVec_mulVec, hL_inJ t2, mulVec_zero]
       have hβ1_inJ2 : phi k hm_eq u v β1 *ᵥ ![1, t2] = 0 := by
-        rw [hδ1, phi_mul k hm_eq u v huv, ← Matrix.mulVec_mulVec, hL1_inJ2, Matrix.mulVec_zero]
+        rw [hδ1, phi_mul k hm_eq u v huv, ← mulVec_mulVec, hL1_inJ2, mulVec_zero]
       rw [hβ1] at hβ1_inJ2
       have h0 := congrFun hβ1_inJ2 0
-      simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_two, Matrix.cons_val_zero,
-                 Matrix.cons_val_one, Pi.zero_apply] at h0
+      simp only [mulVec, dotProduct, Fin.sum_univ_two, cons_val_zero,
+                 cons_val_one, Pi.zero_apply] at h0
       exact hne (by linear_combination -h0)
     subst ht
     have hL_ne : L t1 ≠ 0 := (H.norm_pos_iff (L t1)).mp (by rw [hL_norm]; omega)
@@ -776,13 +748,13 @@ private lemma odd_four_squares_card_lower (m : ℕ) (hm : Odd m) :
     intro x hx i
     have hsum := hf_sq x hx
     have hle : (x i) ^ 2 ≤ (m : ℤ) := by
-      have := Finset.single_le_sum (f := fun j : Fin 4 => (x j) ^ 2)
+      have := single_le_sum (f := fun j : Fin 4 => (x j) ^ 2)
         (fun j _ => sq_nonneg (x j)) (mem_univ i)
       linarith
     have habs : (x i).natAbs < m + 1 := by
       have hsq : ((x i).natAbs : ℤ) ^ 2 ≤ (m : ℤ) := by
         rw [Int.natAbs_sq]; exact hle
-      have hsq' : (x i).natAbs ^ 2 ≤ m := by exact_mod_cast hsq
+      have hsq' : (x i).natAbs ^ 2 ≤ m := mod_cast hsq
       nlinarith
     exact Nat.mod_eq_of_lt habs
   have hg_mem : ∀ x ∈ S_signed, g x ∈ T := by
@@ -791,7 +763,7 @@ private lemma odd_four_squares_card_lower (m : ℕ) (hm : Odd m) :
     have hsum := hf_sq x hx
     have hcast : ((∑ i : Fin 4, (g x i : ℕ) ^ 2 : ℕ) : ℤ) = (m : ℤ) := by
       rw [Nat.cast_sum, ← hsum]
-      refine Finset.sum_congr rfl fun i _ => ?_
+      refine sum_congr rfl fun i _ => ?_
       rw [hg_val x hx i]
       push_cast
       exact sq_abs (x i)
@@ -821,12 +793,12 @@ private lemma odd_four_squares_card_lower (m : ℕ) (hm : Odd m) :
   have hbound : S_signed.card ≤ 16 * T.card := by
     calc S_signed.card
         = ∑ w ∈ T, (S_signed.filter fun x => g x = w).card := by
-            rw [← Finset.card_biUnion]
+            rw [← card_biUnion]
             · congr 1; ext x; simp only [mem_biUnion, mem_filter]
               exact ⟨fun hx => ⟨g x, hg_mem x hx, hx, rfl⟩, fun ⟨_, _, hx, _⟩ => hx⟩
             · intro w1 _ w2 _ hne
               change Disjoint _ _
-              rw [Finset.disjoint_left]
+              rw [disjoint_left]
               intro x hx1 hx2
               rw [mem_filter] at hx1 hx2
               exact hne (hx1.2.symm.trans hx2.2)

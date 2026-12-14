@@ -2,53 +2,56 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R2_H1_R2_H4_R2
 import Mathlib
 
 /-!
-# Proof of Erdos1052.erdos_1052.R1.H2.R2.H1.R2.H4.R2.H2
+# Step Erdos1052.erdos_1052.R3.H2.R2.H2.R3.H3.R2.H2
 
-From `1 < 1 + 2 ^ (-a)` and `1 ≤ prod_R`, deduce `prod_R * prod_S < 2`, `prod_S < 2`, and
-`∏ p ∈ S, (1 + p) < 2 * ∏ p ∈ S, p`.
+From `(1 + 2^-a) * prod_R * prod_S = 2` (with `a = padicValNat 2 n`): the factor `1 + 2^-a` exceeds `1` and
+`prod_R * prod_S > 0`, so `prod_R * prod_S < 2`. Every factor of `prod_R` is at least `1`, so
+`prod_S ≤ prod_R * prod_S < 2`. Finally `prod_S = (∏ (1 + p)) / ∏ p` in `ℚ` (all `p ∈ S` are primes), which gives
+`∏ (1 + p) < 2 * ∏ p` in `ℕ`. (Inside the proof the set `S` is named `P`.)
 
-Credit: @DPS0340
+Adapted from the proof of the sibling statement Erdos1052.erdos_1052.R2.H1.R3.H2.R3.H3.R2.H2 (PR 64051).
 -/
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R2_H1_R2_H4_R2.H2 := by
-  intro n _
+  intro n _hn
   dsimp only
-  set S := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1)
-  set R := n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1)
-  intro _ hrat
-  have hpos_inv : (0 : ℚ) < ((2 : ℚ) ^ padicValNat 2 n)⁻¹ := by positivity
-  have hR_ge1 : (1 : ℚ) ≤ ∏ q ∈ R, (1 + ((q : ℚ) ^ n.factorization q)⁻¹) :=
-    Finset.one_le_prod fun q _ => by
-      have : (0 : ℚ) ≤ ((q : ℚ) ^ n.factorization q)⁻¹ := by positivity
-      linarith
-  have hS_pos : (0 : ℚ) < ∏ p ∈ S, (1 + (p : ℚ)⁻¹) :=
-    Finset.prod_pos fun _ _ => by positivity
-  have hrat' : ((1 : ℚ) + ((2 : ℚ) ^ padicValNat 2 n)⁻¹) *
-      ((∏ q ∈ R, (1 + ((q : ℚ) ^ n.factorization q)⁻¹)) * (∏ p ∈ S, (1 + (p : ℚ)⁻¹))) = 2 := by
-    simpa [mul_assoc] using hrat
-  have hprod_pos : (0 : ℚ) <
-      (∏ q ∈ R, (1 + ((q : ℚ) ^ n.factorization q)⁻¹)) * (∏ p ∈ S, (1 + (p : ℚ)⁻¹)) :=
-    mul_pos (by linarith) hS_pos
-  have hlt2 : (∏ q ∈ R, (1 + ((q : ℚ) ^ n.factorization q)⁻¹)) * (∏ p ∈ S, (1 + (p : ℚ)⁻¹)) < 2 := by
-    nlinarith only [hrat', hpos_inv, hprod_pos]
-  have hSlt2 : (∏ p ∈ S, (1 + (p : ℚ)⁻¹)) < 2 := by
-    nlinarith only [hlt2, hR_ge1, hS_pos]
-  have hqS : ∀ p ∈ S, 1 + (p : ℚ)⁻¹ = (1 + (p : ℚ)) / (p : ℚ) := by
+  intro _ha hrat
+  set P := n.primeFactors.filter (fun q => q ≠ 2 ∧ n.factorization q = 1) with hPdef
+  set R := n.primeFactors.filter (fun r => r ≠ 2 ∧ n.factorization r ≠ 1) with hRdef
+  set XR : ℚ := ∏ q ∈ R, (1 + ((q : ℚ) ^ n.factorization q)⁻¹) with hXR
+  set XP : ℚ := ∏ p ∈ P, (1 + (p : ℚ)⁻¹) with hXP
+  have hPpos : ∀ p ∈ P, (0 : ℚ) < p := by
     intro p hp
-    have hp0 : (0 : ℚ) < (p : ℚ) := by
-      exact_mod_cast (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).pos
+    have hp' : p.Prime := Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_filter p hp)
+    exact_mod_cast hp'.pos
+  have hR1 : (1 : ℚ) ≤ XR := by
+    have h := Finset.prod_le_prod (s := R) (f := fun _ => (1 : ℚ))
+      (g := fun q : ℕ => 1 + ((q : ℚ) ^ n.factorization q)⁻¹)
+      (fun _ _ => zero_le_one) (fun (q : ℕ) _ => by
+        have : (0 : ℚ) ≤ ((q : ℚ) ^ n.factorization q)⁻¹ := by positivity
+        linarith)
+    simpa using h
+  have hXP0 : 0 < XP := by
+    apply Finset.prod_pos
+    intro p hp
+    have := hPpos p hp
+    positivity
+  have he : (0 : ℚ) < ((2 : ℚ) ^ padicValNat 2 n)⁻¹ := by positivity
+  have hprod0 : 0 < XR * XP := by positivity
+  have h1 : XR * XP < 2 := by nlinarith
+  have h2 : XP < 2 := by nlinarith
+  refine ⟨h1, h2, ?_⟩
+  have hPpos' : (0 : ℚ) < ∏ p ∈ P, (p : ℚ) := Finset.prod_pos hPpos
+  have hsplit : XP = (∏ p ∈ P, ((1 + p : ℕ) : ℚ)) / ∏ p ∈ P, (p : ℚ) := by
+    rw [hXP, ← Finset.prod_div_distrib]
+    apply Finset.prod_congr rfl
+    intro p hp
+    have := (hPpos p hp).ne'
+    push_cast
     field_simp
     ring
-  have hSlt2' : (∏ p ∈ S, (1 + (p : ℚ))) / (∏ p ∈ S, (p : ℚ)) < 2 := by
-    rw [← Finset.prod_div_distrib, ← Finset.prod_congr rfl hqS]
-    exact hSlt2
-  have hden_pos : (0 : ℚ) < ∏ p ∈ S, (p : ℚ) :=
-    Finset.prod_pos fun p hp => by
-      exact_mod_cast (Nat.prime_of_mem_primeFactors (Finset.mem_filter.mp hp).1).pos
-  have hQlt : (∏ p ∈ S, (1 + (p : ℚ))) < 2 * (∏ p ∈ S, (p : ℚ)) :=
-    (div_lt_iff₀ hden_pos).mp hSlt2'
-  have hnat : ∏ p ∈ S, (1 + p) < 2 * ∏ p ∈ S, p := by
-    have hcast : ((∏ p ∈ S, (1 + p) : ℕ) : ℚ) < ((2 * ∏ p ∈ S, p : ℕ) : ℚ) := by
-      push_cast; exact hQlt
-    exact_mod_cast hcast
-  exact ⟨hlt2, hSlt2, hnat⟩
+  rw [hsplit, div_lt_iff₀ hPpos'] at h2
+  have h3 : ((∏ p ∈ P, (1 + p) : ℕ) : ℚ) < ((2 * ∏ p ∈ P, p : ℕ) : ℚ) := by
+    push_cast at h2 ⊢
+    linarith
+  exact_mod_cast h3

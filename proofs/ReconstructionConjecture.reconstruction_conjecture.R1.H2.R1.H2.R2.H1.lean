@@ -1,0 +1,4 @@
+import OMAReductions.R_ReconstructionConjecture_reconstruction_conjecture_R1_H2_R1_H2_R2
+
+theorem OMA.solution : OMA.R_ReconstructionConjecture_reconstruction_conjecture_R1_H2_R1_H2_R2.H1 :=
+  OMA.R_ReconstructionConjecture_reconstruction_conjecture_R1_H2_R1_H2_R2.orbit_case

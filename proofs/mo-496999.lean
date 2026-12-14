@@ -7,30 +7,30 @@ import OMAStatements.S_mo_496999
 open scoped BigOperators
 open PowerSeries
 
-namespace Mo496999Proof
+namespace Z
 
 -- ============================================================
 -- Section 1: Elementary PowerSeries helpers over R
 -- ============================================================
 
-private lemma mem_antidiag_sum {n : ℕ} {p : ℕ × ℕ}
+private lemma q0 {n : ℕ} {p : ℕ × ℕ}
     (hp : p ∈ Finset.HasAntidiagonal.antidiagonal n) : p.1 + p.2 = n :=
   Finset.HasAntidiagonal.mem_antidiagonal.mp hp
 
-private lemma coeff_pow_eq_zero_of_lt {A : ℝ⟦X⟧} (h0 : constantCoeff A = 0) :
+private lemma q1 {A : ℝ⟦X⟧} (h0 : constantCoeff A = 0) :
     ∀ d n : ℕ, n < d → PowerSeries.coeff n (A ^ d) = 0
   | 0, _, h => absurd h (Nat.not_lt_zero _)
   | d + 1, n, h => by
     rw [pow_succ, coeff_mul]
     apply Finset.sum_eq_zero
     intro p hp
-    have hsum : p.1 + p.2 = n := mem_antidiag_sum hp
+    have hsum : p.1 + p.2 = n := q0 hp
     by_cases hp2 : p.2 = 0
     · rw [hp2, coeff_zero_eq_constantCoeff, h0, mul_zero]
     · have hp1 : p.1 < d := by omega
-      rw [coeff_pow_eq_zero_of_lt h0 d p.1 hp1, zero_mul]
+      rw [q1 h0 d p.1 hp1, zero_mul]
 
-private lemma coeff_pow_eq_zero_of_two_mul_lt {A : ℝ⟦X⟧}
+private lemma q2 {A : ℝ⟦X⟧}
     (h0 : constantCoeff A = 0) (h1 : PowerSeries.coeff 1 A = 0) :
     ∀ d n : ℕ, n < 2 * d → PowerSeries.coeff n (A ^ d) = 0
   | 0, _, h => absurd h (Nat.not_lt_zero _)
@@ -38,15 +38,15 @@ private lemma coeff_pow_eq_zero_of_two_mul_lt {A : ℝ⟦X⟧}
     rw [pow_succ, coeff_mul]
     apply Finset.sum_eq_zero
     intro p hp
-    have hsum : p.1 + p.2 = n := mem_antidiag_sum hp
+    have hsum : p.1 + p.2 = n := q0 hp
     by_cases hp2 : p.2 < 2
     · interval_cases p.2
       · rw [coeff_zero_eq_constantCoeff, h0, mul_zero]
       · rw [h1, mul_zero]
     · have hp1 : p.1 < 2 * d := by omega
-      rw [coeff_pow_eq_zero_of_two_mul_lt h0 h1 d p.1 hp1, zero_mul]
+      rw [q2 h0 h1 d p.1 hp1, zero_mul]
 
-private lemma coeff_subst_eq_sum {A : ℝ⟦X⟧} (h0 : constantCoeff A = 0)
+private lemma q3 {A : ℝ⟦X⟧} (h0 : constantCoeff A = 0)
     (f : ℝ⟦X⟧) (n : ℕ) :
     PowerSeries.coeff n (subst A f) =
       ∑ d ∈ Finset.range (n + 1), PowerSeries.coeff d f * PowerSeries.coeff n (A ^ d) := by
@@ -60,16 +60,16 @@ private lemma coeff_subst_eq_sum {A : ℝ⟦X⟧} (h0 : constantCoeff A = 0)
     rw [Finset.mem_coe, Finset.mem_range]
     by_contra hge
     apply hd
-    have hz : PowerSeries.coeff n (A ^ d) = 0 := coeff_pow_eq_zero_of_lt h0 d n (by omega)
+    have hz : PowerSeries.coeff n (A ^ d) = 0 := q1 h0 d n (by omega)
     change PowerSeries.coeff d f • PowerSeries.coeff n (A ^ d) = 0
     rw [hz, smul_zero]
 
-private lemma constantCoeff_subst_zero {A : ℝ⟦X⟧} (h0 : constantCoeff A = 0) (f : ℝ⟦X⟧) :
+private lemma q4 {A : ℝ⟦X⟧} (h0 : constantCoeff A = 0) (f : ℝ⟦X⟧) :
     constantCoeff (subst A f) = constantCoeff f := by
-  rw [← coeff_zero_eq_constantCoeff, coeff_subst_eq_sum h0]
+  rw [← coeff_zero_eq_constantCoeff, q3 h0]
   simp [coeff_zero_eq_constantCoeff]
 
-private lemma eq_C_of_derivative_eq_zero {f : ℝ⟦X⟧} (hd : derivative ℝ f = 0) :
+private lemma q5 {f : ℝ⟦X⟧} (hd : derivative ℝ f = 0) :
     f = C (constantCoeff f) := by
   ext n
   cases n with
@@ -81,20 +81,20 @@ private lemma eq_C_of_derivative_eq_zero {f : ℝ⟦X⟧} (hd : derivative ℝ f
     have hz : PowerSeries.coeff (k + 1) f = 0 := (mul_eq_zero.mp h).resolve_right hne
     rw [hz, coeff_succ_C]
 
-private lemma subst_exp_coeff (A : ℝ⟦X⟧) (h0 : constantCoeff A = 0) (n : ℕ) :
+private lemma q6 (A : ℝ⟦X⟧) (h0 : constantCoeff A = 0) (n : ℕ) :
     PowerSeries.coeff n (subst A (exp ℝ)) =
       ∑ d ∈ Finset.range (n + 1), ((d.factorial : ℝ)⁻¹) * PowerSeries.coeff n (A ^ d) := by
-  rw [coeff_subst_eq_sum h0]
+  rw [q3 h0]
   refine Finset.sum_congr rfl fun d _ => ?_
   rw [coeff_exp]
   simp
 
-private lemma subst_exp_add {A B : ℝ⟦X⟧}
+private lemma q7 {A B : ℝ⟦X⟧}
     (hA : constantCoeff A = 0) (hB : constantCoeff B = 0) :
     subst (A + B) (exp ℝ) = subst A (exp ℝ) * subst B (exp ℝ) := by
   have hAB : constantCoeff (A + B) = 0 := by simp [hA, hB]
   ext n
-  rw [subst_exp_coeff (A + B) hAB n, coeff_mul]
+  rw [q6 (A + B) hAB n, coeff_mul]
   have hLHS :
       ∑ d ∈ Finset.range (n + 1), ((d.factorial : ℝ)⁻¹) * PowerSeries.coeff n ((A + B) ^ d) =
       ∑ d ∈ Finset.range (n + 1), ∑ i ∈ Finset.range (d + 1),
@@ -140,17 +140,17 @@ private lemma subst_exp_add {A B : ℝ⟦X⟧}
           (∑ i ∈ Finset.range (n + 1), (i.factorial : ℝ)⁻¹ * PowerSeries.coeff p.1 (A ^ i)) *
           (∑ j ∈ Finset.range (n + 1), (j.factorial : ℝ)⁻¹ * PowerSeries.coeff p.2 (B ^ j)) := by
       refine Finset.sum_congr rfl fun p hp => ?_
-      have hsum : p.1 + p.2 = n := mem_antidiag_sum hp
-      rw [subst_exp_coeff A hA p.1, subst_exp_coeff B hB p.2]
+      have hsum : p.1 + p.2 = n := q0 hp
+      rw [q6 A hA p.1, q6 B hB p.2]
       congr 1
       · apply Finset.sum_subset (Finset.range_mono (by omega))
         intro i _ hi
         rw [Finset.mem_range] at hi
-        rw [coeff_pow_eq_zero_of_lt hA i p.1 (by omega), mul_zero]
+        rw [q1 hA i p.1 (by omega), mul_zero]
       · apply Finset.sum_subset (Finset.range_mono (by omega))
         intro j _ hj
         rw [Finset.mem_range] at hj
-        rw [coeff_pow_eq_zero_of_lt hB j p.2 (by omega), mul_zero]
+        rw [q1 hB j p.2 (by omega), mul_zero]
     rw [h1]
     simp_rw [Finset.sum_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
@@ -178,11 +178,11 @@ private lemma subst_exp_add {A B : ℝ⟦X⟧}
       rw [coeff_mul]
       apply Finset.sum_eq_zero
       intro p hp
-      have hsum : p.1 + p.2 = n := mem_antidiag_sum hp
+      have hsum : p.1 + p.2 = n := q0 hp
       by_cases hlt : p.1 < ij.1
-      · rw [coeff_pow_eq_zero_of_lt hA ij.1 p.1 hlt, zero_mul]
+      · rw [q1 hA ij.1 p.1 hlt, zero_mul]
       · have hlt2 : p.2 < ij.2 := by omega
-        rw [coeff_pow_eq_zero_of_lt hB ij.2 p.2 hlt2, mul_zero]
+        rw [q1 hB ij.2 p.2 hlt2, mul_zero]
     rw [hz, mul_zero]
   rw [htri]
   symm
@@ -207,19 +207,19 @@ private lemma subst_exp_add {A B : ℝ⟦X⟧}
   · intro p _
     simp
 
-private lemma derivative_subst_exp {A : ℝ⟦X⟧} (h0 : constantCoeff A = 0) :
+private lemma q8 {A : ℝ⟦X⟧} (h0 : constantCoeff A = 0) :
     derivative ℝ (subst A (exp ℝ)) = derivative ℝ A * subst A (exp ℝ) := by
   ext n
   let P : ℝ⟦X⟧ := ∑ d ∈ Finset.range (n + 2), C ((d.factorial : ℝ)⁻¹) * (A ^ d)
   have hP_eq : ∀ k ≤ n + 1, PowerSeries.coeff k P = PowerSeries.coeff k (subst A (exp ℝ)) := by
     intro k hk
-    rw [subst_exp_coeff A h0 k]
+    rw [q6 A h0 k]
     simp only [P, map_sum, coeff_C_mul]
     symm
     apply Finset.sum_subset (Finset.range_mono (by omega))
     intro d _ hd
     rw [Finset.mem_range] at hd
-    rw [coeff_pow_eq_zero_of_lt h0 d k (by omega), mul_zero]
+    rw [q1 h0 d k (by omega), mul_zero]
   have hderiv_lhs : PowerSeries.coeff n (derivative ℝ (subst A (exp ℝ))) =
       PowerSeries.coeff n (derivative ℝ P) := by
     rw [coeff_derivative, coeff_derivative, hP_eq (n + 1) le_rfl]
@@ -249,28 +249,28 @@ private lemma derivative_subst_exp {A : ℝ⟦X⟧} (h0 : constantCoeff A = 0) :
     rw [hrat]; ring
   rw [hderivP, coeff_mul, coeff_mul]
   refine Finset.sum_congr rfl fun p hp => ?_
-  have hsum : p.1 + p.2 = n := mem_antidiag_sum hp
+  have hsum : p.1 + p.2 = n := q0 hp
   congr 1
-  rw [subst_exp_coeff A h0 p.2]
+  rw [q6 A h0 p.2]
   simp only [map_sum, coeff_C_mul]
   symm
   apply Finset.sum_subset (Finset.range_mono (by omega))
   intro d _ hd
   rw [Finset.mem_range] at hd
-  rw [coeff_pow_eq_zero_of_lt h0 d p.2 (by omega), mul_zero]
+  rw [q1 h0 d p.2 (by omega), mul_zero]
 
 -- ============================================================
 -- Section 2: Theta series and Z^2 bijection identities
 -- ============================================================
 
-private lemma int_bounds_of_sq_add_sq {a b : ℤ} {m : ℕ} (h : a * a + b * b = (m : ℤ)) :
+private lemma q9 {a b : ℤ} {m : ℕ} (h : a * a + b * b = (m : ℤ)) :
     -(m : ℤ) ≤ a ∧ a ≤ (m : ℤ) := by
   have ha : a * a ≤ (m : ℤ) := by nlinarith [mul_self_nonneg b]
   constructor
   · nlinarith [mul_self_nonneg (a + 1)]
   · nlinarith [mul_self_nonneg (a - 1)]
 
-private lemma even_add_of_sq_add_sq_even {a b : ℤ} {m : ℕ} (h : a * a + b * b = 2 * (m : ℤ)) :
+private lemma q10 {a b : ℤ} {m : ℕ} (h : a * a + b * b = 2 * (m : ℤ)) :
     Even (a + b) := by
   rw [Int.even_iff]
   have h1 : (a * a) % 2 = a % 2 := by
@@ -282,25 +282,25 @@ private lemma even_add_of_sq_add_sq_even {a b : ℤ} {m : ℕ} (h : a * a + b * 
   rw [Int.add_emod]
   exact h3
 
-private lemma natAbs_mul_self_cast (z : ℤ) : ((z.natAbs * z.natAbs : ℕ) : ℤ) = z * z := by
+private lemma q11 (z : ℤ) : ((z.natAbs * z.natAbs : ℕ) : ℤ) = z * z := by
   rw [Nat.cast_mul]; exact Int.natAbs_mul_self' z
 
-private noncomputable def Nps : ℝ⟦X⟧ :=
+private noncomputable def q12 : ℝ⟦X⟧ :=
   mk fun k => if Nat.sqrt k ^ 2 = k ∧ Odd (Nat.sqrt k) then (1 : ℝ) else 0
 
-private noncomputable def Dps : ℝ⟦X⟧ :=
+private noncomputable def q13 : ℝ⟦X⟧ :=
   mk fun k => if k = 0 then (1 : ℝ)
     else if 4 ∣ k ∧ Nat.sqrt (k / 4) ^ 2 = k / 4 then 2 else 0
 
-private noncomputable def theta3 : ℝ⟦X⟧ := Dps + C 2 * Nps
-private noncomputable def theta4 : ℝ⟦X⟧ := Dps - C 2 * Nps
+private noncomputable def q14 : ℝ⟦X⟧ := q13 + C 2 * q12
+private noncomputable def q15 : ℝ⟦X⟧ := q13 - C 2 * q12
 
-private lemma coeff_theta3_eq_sum (M n : ℕ) (hM : n ≤ M) :
-    PowerSeries.coeff n theta3 =
+private lemma q16 (M n : ℕ) (hM : n ≤ M) :
+    PowerSeries.coeff n q14 =
       ∑ k ∈ Finset.Icc (-(M : ℤ)) (M : ℤ), if k * k = (n : ℤ) then (1 : ℝ) else 0 := by
-  have hval : PowerSeries.coeff n theta3 =
+  have hval : PowerSeries.coeff n q14 =
       if n = 0 then 1 else if Nat.sqrt n ^ 2 = n then 2 else 0 := by
-    simp only [theta3, Dps, Nps, map_add, coeff_C_mul, coeff_mk]
+    simp only [q14, q13, q12, map_add, coeff_C_mul, coeff_mk]
     by_cases hn0 : n = 0
     · subst hn0; simp
     · simp only [hn0, ↓reduceIte]
@@ -392,13 +392,13 @@ private lemma coeff_theta3_eq_sum (M n : ℕ) (hM : n ≤ M) :
         exact hsq hnat
       · rfl
 
-private lemma coeff_theta4_eq_sum (M n : ℕ) (hM : n ≤ M) :
-    PowerSeries.coeff n theta4 =
+private lemma q17 (M n : ℕ) (hM : n ≤ M) :
+    PowerSeries.coeff n q15 =
       ∑ k ∈ Finset.Icc (-(M : ℤ)) (M : ℤ),
         if k * k = (n : ℤ) then (-1 : ℝ) ^ k.natAbs else 0 := by
-  have hval : PowerSeries.coeff n theta4 =
+  have hval : PowerSeries.coeff n q15 =
       if n = 0 then 1 else if Nat.sqrt n ^ 2 = n then 2 * (-1 : ℝ) ^ (Nat.sqrt n) else 0 := by
-    simp only [theta4, Dps, Nps, map_sub, coeff_C_mul, coeff_mk]
+    simp only [q15, q13, q12, map_sub, coeff_C_mul, coeff_mk]
     by_cases hn0 : n = 0
     · subst hn0; simp
     · simp only [hn0, ↓reduceIte]
@@ -492,7 +492,7 @@ private lemma coeff_theta4_eq_sum (M n : ℕ) (hM : n ≤ M) :
         exact hsq hnat
       · rfl
 
-private lemma coeff_mul_theta_sum (w1 w2 : ℤ → ℝ) (f1 f2 : ℝ⟦X⟧)
+private lemma q18 (w1 w2 : ℤ → ℝ) (f1 f2 : ℝ⟦X⟧)
     (hf1 : ∀ M n, n ≤ M → PowerSeries.coeff n f1 =
       ∑ k ∈ Finset.Icc (-(M : ℤ)) (M : ℤ), if k * k = (n : ℤ) then w1 k else 0)
     (hf2 : ∀ M n, n ≤ M → PowerSeries.coeff n f2 =
@@ -509,7 +509,7 @@ private lemma coeff_mul_theta_sum (w1 w2 : ℤ → ℝ) (f1 f2 : ℝ⟦X⟧)
         ∑ p ∈ (Finset.Icc (-(M : ℤ)) (M : ℤ) ×ˢ Finset.Icc (-(M : ℤ)) (M : ℤ)),
           if p.1 * p.1 = (ab.1 : ℤ) ∧ p.2 * p.2 = (ab.2 : ℤ) then w1 p.1 * w2 p.2 else 0 := by
     refine Finset.sum_congr rfl fun ab hab => ?_
-    have hsum : ab.1 + ab.2 = n := mem_antidiag_sum hab
+    have hsum : ab.1 + ab.2 = n := q0 hab
     rw [hf1 M ab.1 (by omega), hf2 M ab.2 (by omega)]
     rw [Finset.sum_mul]
     simp_rw [Finset.mul_sum]
@@ -520,8 +520,8 @@ private lemma coeff_mul_theta_sum (w1 w2 : ℤ → ℝ) (f1 f2 : ℝ⟦X⟧)
   refine Finset.sum_congr rfl fun p _ => ?_
   by_cases hsum : p.1 * p.1 + p.2 * p.2 = (n : ℤ)
   · simp only [hsum, ↓reduceIte]
-    have h1 := natAbs_mul_self_cast p.1
-    have h2 := natAbs_mul_self_cast p.2
+    have h1 := q11 p.1
+    have h2 := q11 p.2
     have hnat : p.1.natAbs * p.1.natAbs + p.2.natAbs * p.2.natAbs = n := by
       have : ((p.1.natAbs * p.1.natAbs + p.2.natAbs * p.2.natAbs : ℕ) : ℤ) = (n : ℤ) := by
         rw [Nat.cast_add, h1, h2]; exact hsum
@@ -544,7 +544,7 @@ private lemma coeff_mul_theta_sum (w1 w2 : ℤ → ℝ) (f1 f2 : ℝ⟦X⟧)
   · simp only [hsum, ↓reduceIte]
     apply Finset.sum_eq_zero
     intro ab hab
-    have hsum' : ab.1 + ab.2 = n := mem_antidiag_sum hab
+    have hsum' : ab.1 + ab.2 = n := q0 hab
     split_ifs with hcond
     · exfalso; apply hsum
       have : ((ab.1 + ab.2 : ℕ) : ℤ) = (n : ℤ) := by exact_mod_cast hsum'
@@ -552,11 +552,11 @@ private lemma coeff_mul_theta_sum (w1 w2 : ℤ → ℝ) (f1 f2 : ℝ⟦X⟧)
       linarith [hcond.1, hcond.2]
     · rfl
 
-private lemma coeff_subst_X_sq (f : ℝ⟦X⟧) (n : ℕ) :
+private lemma q19 (f : ℝ⟦X⟧) (n : ℕ) :
     PowerSeries.coeff n (subst (X ^ 2 : ℝ⟦X⟧) f) =
       if Even n then PowerSeries.coeff (n / 2) f else 0 := by
   have h0 : constantCoeff (X ^ 2 : ℝ⟦X⟧) = 0 := by simp
-  rw [coeff_subst_eq_sum h0]
+  rw [q3 h0]
   have hpow : ∀ d : ℕ, ((X ^ 2 : ℝ⟦X⟧) ^ d) = X ^ (2 * d) := fun d => by rw [← pow_mul]
   simp_rw [hpow, coeff_X_pow]
   by_cases hev : Even n
@@ -577,16 +577,16 @@ private lemma coeff_subst_X_sq (f : ℝ⟦X⟧) (n : ℕ) :
     have : n ≠ 2 * d := fun h => hev ⟨d, by omega⟩
     simp [this]
 
-private lemma theta_sq_add :
-    theta3 ^ 2 + theta4 ^ 2 = C 2 * (subst (X ^ 2 : ℝ⟦X⟧) theta3) ^ 2 := by
+private lemma q20 :
+    q14 ^ 2 + q15 ^ 2 = C 2 * (subst (X ^ 2 : ℝ⟦X⟧) q14) ^ 2 := by
   have hhs : HasSubst (X ^ 2 : ℝ⟦X⟧) := HasSubst.of_constantCoeff_zero' (by simp)
   rw [← subst_pow hhs]
   ext n
-  rw [map_add, coeff_C_mul, coeff_subst_X_sq]
-  rw [sq, sq, coeff_mul_theta_sum (fun _ => 1) (fun _ => 1) theta3 theta3
-    coeff_theta3_eq_sum coeff_theta3_eq_sum n n le_rfl]
-  rw [coeff_mul_theta_sum (fun k => (-1 : ℝ) ^ k.natAbs) (fun k => (-1 : ℝ) ^ k.natAbs) theta4 theta4
-    coeff_theta4_eq_sum coeff_theta4_eq_sum n n le_rfl]
+  rw [map_add, coeff_C_mul, q19]
+  rw [sq, sq, q18 (fun _ => 1) (fun _ => 1) q14 q14
+    q16 q16 n n le_rfl]
+  rw [q18 (fun k => (-1 : ℝ) ^ k.natAbs) (fun k => (-1 : ℝ) ^ k.natAbs) q15 q15
+    q17 q17 n n le_rfl]
   rw [← Finset.sum_add_distrib]
   have hcomb :
       ∑ p ∈ (Finset.Icc (-(n : ℤ)) (n : ℤ) ×ˢ Finset.Icc (-(n : ℤ)) (n : ℤ)),
@@ -614,8 +614,8 @@ private lemma theta_sq_add :
   · simp only [hn, ↓reduceIte]
     obtain ⟨m, hm⟩ := hn
     have hdiv : n / 2 = m := by omega
-    rw [hdiv, coeff_mul_theta_sum (fun _ => 1) (fun _ => 1) theta3 theta3
-      coeff_theta3_eq_sum coeff_theta3_eq_sum n m (by omega)]
+    rw [hdiv, q18 (fun _ => 1) (fun _ => 1) q14 q14
+      q16 q16 n m (by omega)]
     rw [Finset.mul_sum]
     simp_rw [mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
     refine Finset.sum_bij (fun p _ => ((p.1 + p.2) / 2, (p.1 - p.2) / 2)) ?_ ?_ ?_ ?_
@@ -630,8 +630,8 @@ private lemma theta_sq_add :
         have h2 : p.2 = 2 * r - p.1 := by omega
         rw [h2, h2m] at hsq
         linarith
-      have hrb := int_bounds_of_sq_add_sq huv
-      have hvb := int_bounds_of_sq_add_sq (by linarith : (p.1 - r) * (p.1 - r) + r * r = (m : ℤ))
+      have hrb := q9 huv
+      have hvb := q9 (by linarith : (p.1 - r) * (p.1 - r) + r * r = (m : ℤ))
       refine ⟨⟨by omega, by omega⟩, ?_⟩
       rw [hu, hv]; exact huv
     · intro p1 hp1 p2 hp2 heq
@@ -646,8 +646,8 @@ private lemma theta_sq_add :
       have h2m : (n : ℤ) = 2 * (m : ℤ) := by exact_mod_cast (by omega : n = 2 * m)
       have hpsq : (q.1 + q.2) * (q.1 + q.2) + (q.1 - q.2) * (q.1 - q.2) = (n : ℤ) := by
         rw [h2m]; linarith
-      have hb1 := int_bounds_of_sq_add_sq hpsq
-      have hb2 := int_bounds_of_sq_add_sq
+      have hb1 := q9 hpsq
+      have hb2 := q9
         (by linarith : (q.1 - q.2) * (q.1 - q.2) + (q.1 + q.2) * (q.1 + q.2) = (n : ℤ))
       refine ⟨(q.1 + q.2, q.1 - q.2), ?_, ?_⟩
       · rw [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc]
@@ -668,28 +668,28 @@ private lemma theta_sq_add :
     have hkn : 0 ≤ r * r + (p.1 - r) * (p.1 - r) := by nlinarith
     exact ⟨(r * r + (p.1 - r) * (p.1 - r)).toNat, by omega⟩
 
-private lemma theta_mul :
-    theta3 * theta4 = (subst (X ^ 2 : ℝ⟦X⟧) theta4) ^ 2 := by
+private lemma q21 :
+    q14 * q15 = (subst (X ^ 2 : ℝ⟦X⟧) q15) ^ 2 := by
   have hhs : HasSubst (X ^ 2 : ℝ⟦X⟧) := HasSubst.of_constantCoeff_zero' (by simp)
   rw [← subst_pow hhs]
   ext n
-  rw [coeff_subst_X_sq]
-  rw [coeff_mul_theta_sum (fun _ => 1) (fun k => (-1 : ℝ) ^ k.natAbs) theta3 theta4
-    coeff_theta3_eq_sum coeff_theta4_eq_sum n n le_rfl]
+  rw [q19]
+  rw [q18 (fun _ => 1) (fun k => (-1 : ℝ) ^ k.natAbs) q14 q15
+    q16 q17 n n le_rfl]
   simp_rw [one_mul]
   by_cases hn : Even n
   · simp only [hn, ↓reduceIte]
     obtain ⟨m, hm⟩ := hn
     have hdiv : n / 2 = m := by omega
-    rw [hdiv, sq, coeff_mul_theta_sum (fun k => (-1 : ℝ) ^ k.natAbs) (fun k => (-1 : ℝ) ^ k.natAbs)
-      theta4 theta4 coeff_theta4_eq_sum coeff_theta4_eq_sum n m (by omega)]
+    rw [hdiv, sq, q18 (fun k => (-1 : ℝ) ^ k.natAbs) (fun k => (-1 : ℝ) ^ k.natAbs)
+      q15 q15 q17 q17 n m (by omega)]
     rw [← Finset.sum_filter, ← Finset.sum_filter]
     refine Finset.sum_bij (fun p _ => ((p.1 + p.2) / 2, (p.1 - p.2) / 2)) ?_ ?_ ?_ ?_
     · intro p hp
       rw [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc] at hp
       obtain ⟨_, hsq⟩ := hp
       have h2m : (n : ℤ) = 2 * (m : ℤ) := by exact_mod_cast (by omega : n = 2 * m)
-      have hev : Even (p.1 + p.2) := even_add_of_sq_add_sq_even (h2m ▸ hsq)
+      have hev : Even (p.1 + p.2) := q10 (h2m ▸ hsq)
       obtain ⟨r, hr⟩ := hev
       have hu : (p.1 + p.2) / 2 = r := by omega
       have hv : (p.1 - p.2) / 2 = p.1 - r := by omega
@@ -697,16 +697,16 @@ private lemma theta_mul :
         have h2 : p.2 = 2 * r - p.1 := by omega
         rw [h2, h2m] at hsq
         linarith
-      have hrb := int_bounds_of_sq_add_sq huv
-      have hvb := int_bounds_of_sq_add_sq (by linarith : (p.1 - r) * (p.1 - r) + r * r = (m : ℤ))
+      have hrb := q9 huv
+      have hvb := q9 (by linarith : (p.1 - r) * (p.1 - r) + r * r = (m : ℤ))
       rw [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc]
       refine ⟨⟨by omega, by omega⟩, ?_⟩
       rw [hu, hv]; exact huv
     · intro p1 hp1 p2 hp2 heq
       rw [Finset.mem_filter] at hp1 hp2
       have h2m : (n : ℤ) = 2 * (m : ℤ) := by exact_mod_cast (by omega : n = 2 * m)
-      obtain ⟨r1, hr1⟩ := even_add_of_sq_add_sq_even (h2m ▸ hp1.2)
-      obtain ⟨r2, hr2⟩ := even_add_of_sq_add_sq_even (h2m ▸ hp2.2)
+      obtain ⟨r1, hr1⟩ := q10 (h2m ▸ hp1.2)
+      obtain ⟨r2, hr2⟩ := q10 (h2m ▸ hp2.2)
       simp only [Prod.mk.injEq] at heq
       ext <;> omega
     · intro q hq
@@ -715,8 +715,8 @@ private lemma theta_mul :
       have h2m : (n : ℤ) = 2 * (m : ℤ) := by exact_mod_cast (by omega : n = 2 * m)
       have hpsq : (q.1 + q.2) * (q.1 + q.2) + (q.1 - q.2) * (q.1 - q.2) = (n : ℤ) := by
         rw [h2m]; linarith
-      have hb1 := int_bounds_of_sq_add_sq hpsq
-      have hb2 := int_bounds_of_sq_add_sq
+      have hb1 := q9 hpsq
+      have hb2 := q9
         (by linarith : (q.1 - q.2) * (q.1 - q.2) + (q.1 + q.2) * (q.1 + q.2) = (n : ℤ))
       refine ⟨(q.1 + q.2, q.1 - q.2), ?_, ?_⟩
       · rw [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc, Finset.mem_Icc]
@@ -725,7 +725,7 @@ private lemma theta_mul :
     · intro p hp
       rw [Finset.mem_filter] at hp
       have h2m : (n : ℤ) = 2 * (m : ℤ) := by exact_mod_cast (by omega : n = 2 * m)
-      obtain ⟨r, hr⟩ := even_add_of_sq_add_sq_even (h2m ▸ hp.2)
+      obtain ⟨r, hr⟩ := q10 (h2m ▸ hp.2)
       rw [← pow_add]
       have hpar : p.2.natAbs % 2 = (((p.1 + p.2) / 2).natAbs + ((p.1 - p.2) / 2).natAbs) % 2 := by
         omega
@@ -755,8 +755,8 @@ private lemma theta_mul :
           simp only [hsq, hsq', ↓reduceIte]
           have hodd_n : n % 2 = 1 := Nat.odd_iff.mp (Nat.not_even_iff_odd.mp hn)
           have hpar : (p.1.natAbs + p.2.natAbs) % 2 = 1 := by
-            have h1 := natAbs_mul_self_cast p.1
-            have h2 := natAbs_mul_self_cast p.2
+            have h1 := q11 p.1
+            have h2 := q11 p.2
             have hnat : p.1.natAbs * p.1.natAbs + p.2.natAbs * p.2.natAbs = n := by
               have : ((p.1.natAbs * p.1.natAbs + p.2.natAbs * p.2.natAbs : ℕ) : ℤ) = (n : ℤ) := by
                 rw [Nat.cast_add, h1, h2]; exact hsq
@@ -785,87 +785,87 @@ private lemma theta_mul :
 -- Section 3: Explicit Catalan, Binomial, and Log series
 -- ============================================================
 
-private noncomputable def Tps : ℝ⟦X⟧ :=
+private noncomputable def q22 : ℝ⟦X⟧ :=
   mk fun n => if 4 ∣ n then (catalan (n / 4) : ℝ) / (4 : ℝ) ^ (n / 4) else 0
 
-private noncomputable def Ups : ℝ⟦X⟧ :=
-  1 - C (1 / 2) * X ^ 4 * Tps
+private noncomputable def q23 : ℝ⟦X⟧ :=
+  1 - C (1 / 2) * X ^ 4 * q22
 
-private noncomputable def Fps : ℝ⟦X⟧ :=
-  C (1 / 2) * X ^ 2 * Tps
+private noncomputable def q24 : ℝ⟦X⟧ :=
+  C (1 / 2) * X ^ 2 * q22
 
-private noncomputable def Bps : ℝ⟦X⟧ :=
+private noncomputable def q25 : ℝ⟦X⟧ :=
   mk fun n => if 4 ∣ n then ((Nat.choose (2 * (n / 4)) (n / 4) : ℕ) : ℝ) / (4 : ℝ) ^ (n / 4) else 0
 
-private noncomputable def LTps : ℝ⟦X⟧ :=
+private noncomputable def q26 : ℝ⟦X⟧ :=
   mk fun n => if 0 < n ∧ 4 ∣ n then
     ((Nat.choose (2 * (n / 4)) (n / 4) : ℕ) : ℝ) / ((2 * ((n / 4 : ℕ) : ℝ)) * (4 : ℝ) ^ (n / 4))
     else 0
 
-private lemma coeff_Tps_nonneg (n : ℕ) : 0 ≤ PowerSeries.coeff n Tps := by
-  simp only [Tps, coeff_mk]
+private lemma q27 (n : ℕ) : 0 ≤ PowerSeries.coeff n q22 := by
+  simp only [q22, coeff_mk]
   split_ifs <;> positivity
 
-private lemma coeff_Fps_nonneg (n : ℕ) : 0 ≤ PowerSeries.coeff n Fps := by
-  have h : Fps = C (1 / 2) * (X ^ 2 * Tps) := by simp [Fps, mul_assoc]
+private lemma q28 (n : ℕ) : 0 ≤ PowerSeries.coeff n q24 := by
+  have h : q24 = C (1 / 2) * (X ^ 2 * q22) := by simp [q24, mul_assoc]
   rw [h, coeff_C_mul]
   by_cases hn : 2 ≤ n
   · rw [show n = (n - 2) + 2 by omega, coeff_X_pow_mul']
-    have := coeff_Tps_nonneg (n - 2)
+    have := q27 (n - 2)
     positivity
   · have hlt : n < 2 := by omega
     rw [coeff_mul]
     have hz : ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n,
-        PowerSeries.coeff p.1 (X ^ 2 : ℝ⟦X⟧) * PowerSeries.coeff p.2 Tps = 0 := by
+        PowerSeries.coeff p.1 (X ^ 2 : ℝ⟦X⟧) * PowerSeries.coeff p.2 q22 = 0 := by
       apply Finset.sum_eq_zero
       intro p hp
-      have hsum : p.1 + p.2 = n := mem_antidiag_sum hp
+      have hsum : p.1 + p.2 = n := q0 hp
       rw [coeff_X_pow, if_neg (by omega), zero_mul]
     rw [hz, mul_zero]
 
-private lemma coeff_LTps_nonneg (n : ℕ) : 0 ≤ PowerSeries.coeff n LTps := by
-  simp only [LTps, coeff_mk]
+private lemma q29 (n : ℕ) : 0 ≤ PowerSeries.coeff n q26 := by
+  simp only [q26, coeff_mk]
   split_ifs <;> positivity
 
-private lemma constantCoeff_Tps : constantCoeff Tps = 1 := by
-  rw [← coeff_zero_eq_constantCoeff]; simp [Tps]
+private lemma q30 : constantCoeff q22 = 1 := by
+  rw [← coeff_zero_eq_constantCoeff]; simp [q22]
 
-private lemma constantCoeff_Ups : constantCoeff Ups = 1 := by
-  simp [Ups, constantCoeff_Tps]
+private lemma q31 : constantCoeff q23 = 1 := by
+  simp [q23, q30]
 
-private lemma constantCoeff_Fps : constantCoeff Fps = 0 := by
-  simp [Fps]
+private lemma q32 : constantCoeff q24 = 0 := by
+  simp [q24]
 
-private lemma coeff_one_Fps : PowerSeries.coeff 1 Fps = 0 := by
-  rw [show Fps = C (1 / 2) * (X ^ 2 * Tps) by simp [Fps, mul_assoc], coeff_C_mul, coeff_mul]
+private lemma q33 : PowerSeries.coeff 1 q24 = 0 := by
+  rw [show q24 = C (1 / 2) * (X ^ 2 * q22) by simp [q24, mul_assoc], coeff_C_mul, coeff_mul]
   have hz : ∑ p ∈ Finset.HasAntidiagonal.antidiagonal 1,
-      PowerSeries.coeff p.1 (X ^ 2 : ℝ⟦X⟧) * PowerSeries.coeff p.2 Tps = 0 := by
+      PowerSeries.coeff p.1 (X ^ 2 : ℝ⟦X⟧) * PowerSeries.coeff p.2 q22 = 0 := by
     apply Finset.sum_eq_zero
     intro p hp
-    have hsum : p.1 + p.2 = 1 := mem_antidiag_sum hp
+    have hsum : p.1 + p.2 = 1 := q0 hp
     rw [coeff_X_pow, if_neg (by omega), zero_mul]
   rw [hz, mul_zero]
 
-private lemma constantCoeff_Bps : constantCoeff Bps = 1 := by
-  rw [← coeff_zero_eq_constantCoeff]; simp [Bps]
+private lemma q34 : constantCoeff q25 = 1 := by
+  rw [← coeff_zero_eq_constantCoeff]; simp [q25]
 
-private lemma constantCoeff_LTps : constantCoeff LTps = 0 := by
-  rw [← coeff_zero_eq_constantCoeff]; simp [LTps]
+private lemma q35 : constantCoeff q26 = 0 := by
+  rw [← coeff_zero_eq_constantCoeff]; simp [q26]
 
-private lemma Tps_sq_eq : X ^ 4 * Tps ^ 2 = C 4 * Tps - C 4 := by
+private lemma q36 : X ^ 4 * q22 ^ 2 = C 4 * q22 - C 4 := by
   ext n
   rw [map_sub, coeff_C_mul]
   by_cases hn4 : n < 4
-  · have hL : PowerSeries.coeff n (X ^ 4 * Tps ^ 2) = 0 := by
+  · have hL : PowerSeries.coeff n (X ^ 4 * q22 ^ 2) = 0 := by
       rw [coeff_mul]
       apply Finset.sum_eq_zero
       intro p hp
-      have hsum : p.1 + p.2 = n := mem_antidiag_sum hp
+      have hsum : p.1 + p.2 = n := q0 hp
       rw [coeff_X_pow, if_neg (by omega), zero_mul]
     rw [hL]
-    interval_cases n <;> simp [Tps]
+    interval_cases n <;> simp [q22]
   · have hge : 4 ≤ n := by omega
-    have hL : PowerSeries.coeff n (X ^ 4 * Tps ^ 2) = PowerSeries.coeff (n - 4) (Tps ^ 2) := by
+    have hL : PowerSeries.coeff n (X ^ 4 * q22 ^ 2) = PowerSeries.coeff (n - 4) (q22 ^ 2) := by
       rw [coeff_X_pow_mul', if_pos hge]
     have hC4 : PowerSeries.coeff n (C (4 : ℝ)) = 0 := by
       have : n ≠ 0 := by omega
@@ -878,98 +878,98 @@ private lemma Tps_sq_eq : X ^ 4 * Tps ^ 2 = C 4 * Tps - C 4 := by
       have hn_eq : n = 4 * (m + 1) := by omega
       have hsub : n - 4 = 4 * m := by omega
       rw [hsub]
-      have hR : 4 * PowerSeries.coeff n Tps = (catalan (m + 1) : ℝ) / (4 : ℝ) ^ m := by
-        simp only [Tps, coeff_mk, show 4 ∣ n from ⟨m + 1, hn_eq⟩, ↓reduceIte,
+      have hR : 4 * PowerSeries.coeff n q22 = (catalan (m + 1) : ℝ) / (4 : ℝ) ^ m := by
+        simp only [q22, coeff_mk, show 4 ∣ n from ⟨m + 1, hn_eq⟩, ↓reduceIte,
           show n / 4 = m + 1 by omega, pow_succ]
         field_simp
       rw [hR, catalan_succ', Nat.cast_sum, Finset.sum_div]
       -- Filter antidiagonal (4*m) to multiples of 4 and match with antidiagonal m
       have hfilt :
           ∑ p ∈ Finset.HasAntidiagonal.antidiagonal (4 * m),
-            PowerSeries.coeff p.1 Tps * PowerSeries.coeff p.2 Tps =
+            PowerSeries.coeff p.1 q22 * PowerSeries.coeff p.2 q22 =
           ∑ p ∈ (Finset.HasAntidiagonal.antidiagonal (4 * m)).filter (fun p => 4 ∣ p.1 ∧ 4 ∣ p.2),
-            PowerSeries.coeff p.1 Tps * PowerSeries.coeff p.2 Tps := by
+            PowerSeries.coeff p.1 q22 * PowerSeries.coeff p.2 q22 := by
         symm
         apply Finset.sum_subset (Finset.filter_subset _ _)
         intro p hp hnot
         rw [Finset.mem_filter] at hnot
         by_cases h1 : 4 ∣ p.1
         · have h2 : ¬ (4 ∣ p.2) := fun h2 => hnot ⟨hp, h1, h2⟩
-          simp [Tps, h2]
-        · simp [Tps, h1]
+          simp [q22, h2]
+        · simp [q22, h1]
       rw [hfilt]
       refine Finset.sum_bij (fun p _ => (p.1 / 4, p.2 / 4)) ?_ ?_ ?_ ?_
       · intro p hp
         rw [Finset.mem_filter] at hp
-        have hsum : p.1 + p.2 = 4 * m := mem_antidiag_sum hp.1
+        have hsum : p.1 + p.2 = 4 * m := q0 hp.1
         exact Finset.HasAntidiagonal.mem_antidiagonal.mpr (by omega)
       · intro p1 hp1 p2 hp2 heq
         rw [Finset.mem_filter] at hp1 hp2
         simp only [Prod.mk.injEq] at heq
         ext <;> omega
       · intro q hq
-        have hsum : q.1 + q.2 = m := mem_antidiag_sum hq
+        have hsum : q.1 + q.2 = m := q0 hq
         refine ⟨(4 * q.1, 4 * q.2), ?_, ?_⟩
         · rw [Finset.mem_filter]
           refine ⟨Finset.HasAntidiagonal.mem_antidiagonal.mpr (by omega), ⟨q.1, rfl⟩, ⟨q.2, rfl⟩⟩
         · ext <;> omega
       · intro p hp
         rw [Finset.mem_filter] at hp
-        have hsum : p.1 + p.2 = 4 * m := mem_antidiag_sum hp.1
+        have hsum : p.1 + p.2 = 4 * m := q0 hp.1
         obtain ⟨h1, h2⟩ := hp.2
-        simp only [Tps, coeff_mk, h1, h2, ↓reduceIte, Nat.cast_mul]
+        simp only [q22, coeff_mk, h1, h2, ↓reduceIte, Nat.cast_mul]
         rw [div_mul_div_comm, ← pow_add, show p.1 / 4 + p.2 / 4 = m by omega]
-    · have hR : 4 * PowerSeries.coeff n Tps = 0 := by simp [Tps, h4]
+    · have hR : 4 * PowerSeries.coeff n q22 = 0 := by simp [q22, h4]
       rw [hR]
       apply Finset.sum_eq_zero
       intro p hp
-      have hsum : p.1 + p.2 = n - 4 := mem_antidiag_sum hp
+      have hsum : p.1 + p.2 = n - 4 := q0 hp
       by_cases h1 : 4 ∣ p.1
       · have h2 : ¬ (4 ∣ p.2) := by
           intro h2; apply h4
           obtain ⟨a, ha⟩ := h1; obtain ⟨b, hb⟩ := h2
           exact ⟨a + b + 1, by omega⟩
-        simp [Tps, h2]
-      · simp [Tps, h1]
+        simp [q22, h2]
+      · simp [q22, h1]
 
-private lemma Ups_sq : Ups ^ 2 = 1 - X ^ 4 := by
-  have hT := Tps_sq_eq
-  have h1 : Ups = 1 - C (1 / 2) * X ^ 4 * Tps := rfl
+private lemma q37 : q23 ^ 2 = 1 - X ^ 4 := by
+  have hT := q36
+  have h1 : q23 = 1 - C (1 / 2) * X ^ 4 * q22 := rfl
   have hC : C (1 / 2 : ℝ) * C (1 / 2 : ℝ) * C (4 : ℝ) = 1 := by
     rw [← map_mul, ← map_mul]; norm_num
   have hC2 : C (1 / 2 : ℝ) * C (4 : ℝ) = C (2 : ℝ) := by rw [← map_mul]; norm_num
   calc
-    Ups ^ 2 = 1 - C 2 * C (1 / 2) * X ^ 4 * Tps + (C (1 / 2) * C (1 / 2)) * X ^ 4 * (X ^ 4 * Tps ^ 2) := by
+    q23 ^ 2 = 1 - C 2 * C (1 / 2) * X ^ 4 * q22 + (C (1 / 2) * C (1 / 2)) * X ^ 4 * (X ^ 4 * q22 ^ 2) := by
       have hc2 : (2 : ℝ⟦X⟧) = C 2 := by rw [← map_ofNat C 2]
       rw [h1, ← hc2]; ring
-    _ = 1 - X ^ 4 * Tps + (C (1 / 2) * C (1 / 2)) * X ^ 4 * (C 4 * Tps - C 4) := by
+    _ = 1 - X ^ 4 * q22 + (C (1 / 2) * C (1 / 2)) * X ^ 4 * (C 4 * q22 - C 4) := by
       rw [hT, show C (2 : ℝ) * C (1 / 2 : ℝ) = 1 by rw [← map_mul]; norm_num, one_mul]
-    _ = 1 - X ^ 4 * Tps + (C (1 / 2) * C (1 / 2) * C 4) * X ^ 4 * Tps -
+    _ = 1 - X ^ 4 * q22 + (C (1 / 2) * C (1 / 2) * C 4) * X ^ 4 * q22 -
           (C (1 / 2) * C (1 / 2) * C 4) * X ^ 4 := by ring
     _ = 1 - X ^ 4 := by rw [hC]; ring
 
-private lemma Tps_mul_one_add_Ups : Tps * (1 + Ups) = C 2 := by
-  have hT := Tps_sq_eq
-  have h1 : 1 + Ups = C 2 - C (1 / 2) * X ^ 4 * Tps := by
-    rw [Ups]; have : (1 : ℝ⟦X⟧) + 1 = C 2 := by rw [← map_one C, ← map_add]; norm_num
+private lemma q38 : q22 * (1 + q23) = C 2 := by
+  have hT := q36
+  have h1 : 1 + q23 = C 2 - C (1 / 2) * X ^ 4 * q22 := by
+    rw [q23]; have : (1 : ℝ⟦X⟧) + 1 = C 2 := by rw [← map_one C, ← map_add]; norm_num
     linear_combination this
   calc
-    Tps * (1 + Ups) = C 2 * Tps - C (1 / 2) * (X ^ 4 * Tps ^ 2) := by rw [h1]; ring
-    _ = C 2 * Tps - C (1 / 2) * (C 4 * Tps - C 4) := by rw [hT]
-    _ = C 2 * Tps - (C (1 / 2) * C 4) * Tps + (C (1 / 2) * C 4) := by ring
+    q22 * (1 + q23) = C 2 * q22 - C (1 / 2) * (X ^ 4 * q22 ^ 2) := by rw [h1]; ring
+    _ = C 2 * q22 - C (1 / 2) * (C 4 * q22 - C 4) := by rw [hT]
+    _ = C 2 * q22 - (C (1 / 2) * C 4) * q22 + (C (1 / 2) * C 4) := by ring
     _ = C 2 := by
       rw [show C (1 / 2 : ℝ) * C (4 : ℝ) = C (2 : ℝ) by rw [← map_mul]; norm_num]
       ring
 
-private lemma Fps_mul_one_add_Ups : Fps * (1 + Ups) = X ^ 2 := by
+private lemma q39 : q24 * (1 + q23) = X ^ 2 := by
   calc
-    Fps * (1 + Ups) = C (1 / 2) * X ^ 2 * (Tps * (1 + Ups)) := by rw [Fps]; ring
-    _ = C (1 / 2) * X ^ 2 * C 2 := by rw [Tps_mul_one_add_Ups]
+    q24 * (1 + q23) = C (1 / 2) * X ^ 2 * (q22 * (1 + q23)) := by rw [q24]; ring
+    _ = C (1 / 2) * X ^ 2 * C 2 := by rw [q38]
     _ = (C (1 / 2) * C 2) * X ^ 2 := by ring
     _ = X ^ 2 := by
       rw [show C (1 / 2 : ℝ) * C (2 : ℝ) = 1 by rw [← map_mul]; norm_num, one_mul]
 
-private lemma central_binom_step (m : ℕ) :
+private lemma q40 (m : ℕ) :
     (m + 1) * Nat.choose (2 * (m + 1)) (m + 1) = (4 * m + 2) * Nat.choose (2 * m) m := by
   have h1 := Nat.choose_mul_factorial_mul_factorial (show m + 1 ≤ 2 * (m + 1) by omega)
   have h2 := Nat.choose_mul_factorial_mul_factorial (show m ≤ 2 * m by omega)
@@ -993,32 +993,32 @@ private lemma central_binom_step (m : ℕ) :
     rw [hL, hR, h1, h2, hfac2]
   exact Nat.eq_of_mul_eq_mul_right hpos hmul
 
-private lemma deriv_Bps : (1 - X ^ 4) * derivative ℝ Bps = C 2 * X ^ 3 * Bps := by
+private lemma q41 : (1 - X ^ 4) * derivative ℝ q25 = C 2 * X ^ 3 * q25 := by
   ext n
   rw [sub_mul, one_mul, map_sub, coeff_derivative]
-  have hR : PowerSeries.coeff n (C 2 * X ^ 3 * Bps) =
-      if 3 ≤ n then 2 * PowerSeries.coeff (n - 3) Bps else 0 := by
+  have hR : PowerSeries.coeff n (C 2 * X ^ 3 * q25) =
+      if 3 ≤ n then 2 * PowerSeries.coeff (n - 3) q25 else 0 := by
     rw [mul_assoc, coeff_C_mul]
     by_cases h3 : 3 ≤ n
     · simp only [h3, ↓reduceIte]
       rw [coeff_X_pow_mul', if_pos h3]
     · simp only [h3, ↓reduceIte, coeff_mul]
       have hz : ∑ p ∈ Finset.HasAntidiagonal.antidiagonal n,
-          PowerSeries.coeff p.1 (X ^ 3 : ℝ⟦X⟧) * PowerSeries.coeff p.2 Bps = 0 := by
+          PowerSeries.coeff p.1 (X ^ 3 : ℝ⟦X⟧) * PowerSeries.coeff p.2 q25 = 0 := by
         apply Finset.sum_eq_zero
         intro p hp
-        have hsum : p.1 + p.2 = n := mem_antidiag_sum hp
+        have hsum : p.1 + p.2 = n := q0 hp
         rw [coeff_X_pow, if_neg (by omega), zero_mul]
       rw [hz, mul_zero]
-  have hX4 : PowerSeries.coeff n (X ^ 4 * derivative ℝ Bps) =
-      if 4 ≤ n then PowerSeries.coeff (n - 3) Bps * ((n - 4 : ℕ) + 1 : ℝ) else 0 := by
+  have hX4 : PowerSeries.coeff n (X ^ 4 * derivative ℝ q25) =
+      if 4 ≤ n then PowerSeries.coeff (n - 3) q25 * ((n - 4 : ℕ) + 1 : ℝ) else 0 := by
     by_cases h4 : 4 ≤ n
     · simp only [h4, ↓reduceIte]
       rw [coeff_X_pow_mul', if_pos h4, coeff_derivative, show n - 4 + 1 = n - 3 by omega]
     · simp only [h4, ↓reduceIte, coeff_mul]
       apply Finset.sum_eq_zero
       intro p hp
-      have hsum : p.1 + p.2 = n := mem_antidiag_sum hp
+      have hsum : p.1 + p.2 = n := q0 hp
       rw [coeff_X_pow, if_neg (by omega), zero_mul]
   rw [hR, hX4]
   by_cases hmod : n % 4 = 3
@@ -1032,13 +1032,13 @@ private lemma deriv_Bps : (1 - X ^ 4) * derivative ℝ Bps = C 2 * X ^ 3 * Bps :
     simp only [h3, ↓reduceIte]
     have hstep : ((m + 1 : ℕ) : ℝ) * ((Nat.choose (2 * (m + 1)) (m + 1) : ℕ) : ℝ) =
         ((4 * m + 2 : ℕ) : ℝ) * ((Nat.choose (2 * m) m : ℕ) : ℝ) := by
-      exact_mod_cast central_binom_step m
+      exact_mod_cast q40 m
     by_cases hm0 : m = 0
     · have hn3 : n = 3 := by omega
       subst hn3
-      simp [Bps]; norm_num
+      simp [q25]; norm_num
     · have h4ge : 4 ≤ n := by omega
-      simp only [h4ge, ↓reduceIte, Bps, coeff_mk, h4div1, h4div0, hd1, hd0]
+      simp only [h4ge, ↓reduceIte, q25, coeff_mk, h4div1, h4div0, hd1, hd0]
       have hn_cast : ((n : ℝ) + 1) = 4 * ((m : ℝ) + 1) := by
         have : n + 1 = 4 * (m + 1) := by omega
         exact_mod_cast this
@@ -1054,62 +1054,62 @@ private lemma deriv_Bps : (1 - X ^ 4) * derivative ℝ Bps = C 2 * X ^ 3 * Bps :
       linarith
   · have hnot1 : ¬ (4 ∣ (n + 1)) := by omega
     have hnot0 : 3 ≤ n → ¬ (4 ∣ (n - 3)) := by omega
-    have hB1 : PowerSeries.coeff (n + 1) Bps = 0 := by simp [Bps, hnot1]
+    have hB1 : PowerSeries.coeff (n + 1) q25 = 0 := by simp [q25, hnot1]
     rw [hB1, zero_mul, zero_sub]
     by_cases h3 : 3 ≤ n
-    · have hB0 : PowerSeries.coeff (n - 3) Bps = 0 := by simp [Bps, hnot0 h3]
+    · have hB0 : PowerSeries.coeff (n - 3) q25 = 0 := by simp [q25, hnot0 h3]
       simp [h3, hB0]
     · have h4 : ¬ (4 ≤ n) := by omega
       simp [h3, h4]
 
-private lemma one_sub_X4_mul_Bps_sq : (1 - X ^ 4) * Bps ^ 2 = 1 := by
-  have hd : derivative ℝ ((1 - X ^ 4) * Bps ^ 2) = 0 := by
+private lemma q42 : (1 - X ^ 4) * q25 ^ 2 = 1 := by
+  have hd : derivative ℝ ((1 - X ^ 4) * q25 ^ 2) = 0 := by
     have hd1 : derivative ℝ (1 - X ^ 4 : ℝ⟦X⟧) = -(C 4 * X ^ 3) := by
       rw [map_sub, derivative_one, derivative_pow, derivative_X]
       have h4 : (4 : ℝ⟦X⟧) = C 4 := by rw [← map_ofNat C 4]
       simp [h4]
-    have hd2 : derivative ℝ (Bps ^ 2) = C 2 * Bps * derivative ℝ Bps := by
+    have hd2 : derivative ℝ (q25 ^ 2) = C 2 * q25 * derivative ℝ q25 := by
       rw [derivative_pow]
       have h2 : (2 : ℝ⟦X⟧) = C 2 := by rw [← map_ofNat C 2]
       simp [h2]
     rw [Derivation.leibniz, hd1, hd2, smul_eq_mul, smul_eq_mul]
-    have hB := deriv_Bps
+    have hB := q41
     calc
-      (1 - X ^ 4) * (C 2 * Bps * derivative ℝ Bps) + Bps ^ 2 * -(C 4 * X ^ 3)
-          = C 2 * Bps * ((1 - X ^ 4) * derivative ℝ Bps) - C 4 * X ^ 3 * Bps ^ 2 := by ring
-      _ = C 2 * Bps * (C 2 * X ^ 3 * Bps) - C 4 * X ^ 3 * Bps ^ 2 := by rw [hB]
-      _ = (C 2 * C 2 - C 4) * X ^ 3 * Bps ^ 2 := by ring
+      (1 - X ^ 4) * (C 2 * q25 * derivative ℝ q25) + q25 ^ 2 * -(C 4 * X ^ 3)
+          = C 2 * q25 * ((1 - X ^ 4) * derivative ℝ q25) - C 4 * X ^ 3 * q25 ^ 2 := by ring
+      _ = C 2 * q25 * (C 2 * X ^ 3 * q25) - C 4 * X ^ 3 * q25 ^ 2 := by rw [hB]
+      _ = (C 2 * C 2 - C 4) * X ^ 3 * q25 ^ 2 := by ring
       _ = 0 := by
         rw [show C (2 : ℝ) * C (2 : ℝ) - C (4 : ℝ) = 0 by rw [← map_mul, ← map_sub]; norm_num]
         simp
-  have heq := eq_C_of_derivative_eq_zero hd
-  have hc : constantCoeff ((1 - X ^ 4) * Bps ^ 2) = 1 := by
-    simp [constantCoeff_Bps]
+  have heq := q5 hd
+  have hc : constantCoeff ((1 - X ^ 4) * q25 ^ 2) = 1 := by
+    simp [q34]
   rw [hc, map_one] at heq
   exact heq
 
-private lemma Ups_mul_Bps : Ups * Bps = 1 := by
-  have hsq : (Ups * Bps) ^ 2 = 1 := by
-    calc (Ups * Bps) ^ 2 = Ups ^ 2 * Bps ^ 2 := by ring
-      _ = (1 - X ^ 4) * Bps ^ 2 := by rw [Ups_sq]
-      _ = 1 := one_sub_X4_mul_Bps_sq
-  have hfac : (Ups * Bps - 1) * (Ups * Bps + 1) = 0 := by linear_combination hsq
+private lemma q43 : q23 * q25 = 1 := by
+  have hsq : (q23 * q25) ^ 2 = 1 := by
+    calc (q23 * q25) ^ 2 = q23 ^ 2 * q25 ^ 2 := by ring
+      _ = (1 - X ^ 4) * q25 ^ 2 := by rw [q37]
+      _ = 1 := q42
+  have hfac : (q23 * q25 - 1) * (q23 * q25 + 1) = 0 := by linear_combination hsq
   rcases mul_eq_zero.mp hfac with h1 | h2
   · exact sub_eq_zero.mp h1
   · exfalso
     have hc := congr_arg constantCoeff h2
-    simp [constantCoeff_Ups, constantCoeff_Bps] at hc
+    simp [q31, q34] at hc
 
-private lemma X_mul_deriv_LTps : X * derivative ℝ LTps = C 2 * (Bps - 1) := by
+private lemma q44 : X * derivative ℝ q26 = C 2 * (q25 - 1) := by
   ext n
   cases n with
   | zero =>
-    simp [coeff_zero_eq_constantCoeff, constantCoeff_Bps]
+    simp [coeff_zero_eq_constantCoeff, q34]
   | succ k =>
     rw [coeff_succ_X_mul, coeff_derivative, coeff_C_mul, map_sub]
     have h1 : PowerSeries.coeff (k + 1) (1 : ℝ⟦X⟧) = 0 := by simp [coeff_one]
     rw [h1, sub_zero]
-    simp only [LTps, Bps, coeff_mk]
+    simp only [q26, q25, coeff_mk]
     by_cases h4 : 4 ∣ (k + 1)
     · have hpos : 0 < k + 1 := Nat.succ_pos k
       simp only [hpos, h4, and_self, ↓reduceIte]
@@ -1127,68 +1127,68 @@ private lemma X_mul_deriv_LTps : X * derivative ℝ LTps = C 2 * (Bps - 1) := by
       ring
     · simp [h4]
 
-private lemma deriv_Tps : derivative ℝ Tps = derivative ℝ LTps * Tps := by
-  have hdT : Ups * derivative ℝ Tps = X ^ 3 * Tps ^ 2 := by
-    have h := congr_arg (derivative ℝ) Tps_sq_eq
+private lemma q45 : derivative ℝ q22 = derivative ℝ q26 * q22 := by
+  have hdT : q23 * derivative ℝ q22 = X ^ 3 * q22 ^ 2 := by
+    have h := congr_arg (derivative ℝ) q36
     have hdX4 : derivative ℝ (X ^ 4 : ℝ⟦X⟧) = C 4 * X ^ 3 := by
       rw [derivative_pow, derivative_X]
       have h4 : (4 : ℝ⟦X⟧) = C 4 := by rw [← map_ofNat C 4]
       simp [h4]
-    have hdT2 : derivative ℝ (Tps ^ 2) = C 2 * Tps * derivative ℝ Tps := by
+    have hdT2 : derivative ℝ (q22 ^ 2) = C 2 * q22 * derivative ℝ q22 := by
       rw [derivative_pow]
       have h2 : (2 : ℝ⟦X⟧) = C 2 := by rw [← map_ofNat C 2]
       simp [h2]
     rw [Derivation.leibniz, hdX4, hdT2, map_sub, Derivation.leibniz, derivative_C,
       smul_eq_mul, smul_eq_mul, smul_eq_mul, smul_eq_mul] at h
-    have h' : X ^ 4 * (C 2 * Tps * derivative ℝ Tps) + Tps ^ 2 * (C 4 * X ^ 3) =
-        C 4 * derivative ℝ Tps := by
+    have h' : X ^ 4 * (C 2 * q22 * derivative ℝ q22) + q22 ^ 2 * (C 4 * X ^ 3) =
+        C 4 * derivative ℝ q22 := by
       simpa using h
-    have hU : C 2 * Ups = C 2 - X ^ 4 * Tps := by
-      rw [Ups]
+    have hU : C 2 * q23 = C 2 - X ^ 4 * q22 := by
+      rw [q23]
       have hc : C (2 : ℝ) * C (1 / 2 : ℝ) = 1 := by rw [← map_mul]; norm_num
-      linear_combination -hc * X ^ 4 * Tps
+      linear_combination -hc * X ^ 4 * q22
     have hC4 : C (4 : ℝ) = C (2 : ℝ) * C (2 : ℝ) := by rw [← map_mul]; norm_num
-    have hEq2 : C 4 * (Ups * derivative ℝ Tps - X ^ 3 * Tps ^ 2) = 0 := by
+    have hEq2 : C 4 * (q23 * derivative ℝ q22 - X ^ 3 * q22 ^ 2) = 0 := by
       rw [hC4] at h' ⊢
-      linear_combination C 2 * hU * derivative ℝ Tps - h'
+      linear_combination C 2 * hU * derivative ℝ q22 - h'
     have hC4_ne : (C (4 : ℝ) : ℝ⟦X⟧) ≠ 0 := by
       intro hz; have := congr_arg constantCoeff hz; simp at this
     exact sub_eq_zero.mp ((mul_eq_zero.mp hEq2).resolve_left hC4_ne)
-  have hXUT : X * Ups * (derivative ℝ LTps * Tps) = X * Ups * derivative ℝ Tps := by
+  have hXUT : X * q23 * (derivative ℝ q26 * q22) = X * q23 * derivative ℝ q22 := by
     calc
-      X * Ups * (derivative ℝ LTps * Tps)
-          = (X * derivative ℝ LTps) * Ups * Tps := by ring
-      _ = C 2 * (Bps - 1) * Ups * Tps := by rw [X_mul_deriv_LTps]
-      _ = C 2 * (Ups * Bps - Ups) * Tps := by ring
-      _ = C 2 * (1 - Ups) * Tps := by rw [Ups_mul_Bps]
-      _ = C 2 * (C (1 / 2) * X ^ 4 * Tps) * Tps := by rw [Ups]; ring
-      _ = (C 2 * C (1 / 2)) * X ^ 4 * Tps ^ 2 := by ring
-      _ = X ^ 4 * Tps ^ 2 := by
+      X * q23 * (derivative ℝ q26 * q22)
+          = (X * derivative ℝ q26) * q23 * q22 := by ring
+      _ = C 2 * (q25 - 1) * q23 * q22 := by rw [q44]
+      _ = C 2 * (q23 * q25 - q23) * q22 := by ring
+      _ = C 2 * (1 - q23) * q22 := by rw [q43]
+      _ = C 2 * (C (1 / 2) * X ^ 4 * q22) * q22 := by rw [q23]; ring
+      _ = (C 2 * C (1 / 2)) * X ^ 4 * q22 ^ 2 := by ring
+      _ = X ^ 4 * q22 ^ 2 := by
         rw [show C (2 : ℝ) * C (1 / 2 : ℝ) = 1 by rw [← map_mul]; norm_num, one_mul]
-      _ = X * (X ^ 3 * Tps ^ 2) := by ring
-      _ = X * (Ups * derivative ℝ Tps) := by rw [← hdT]
-      _ = X * Ups * derivative ℝ Tps := by ring
-  have hXU_ne : (X * Ups : ℝ⟦X⟧) ≠ 0 := by
+      _ = X * (X ^ 3 * q22 ^ 2) := by ring
+      _ = X * (q23 * derivative ℝ q22) := by rw [← hdT]
+      _ = X * q23 * derivative ℝ q22 := by ring
+  have hXU_ne : (X * q23 : ℝ⟦X⟧) ≠ 0 := by
     intro hz
     have h1 := congr_arg (PowerSeries.coeff 1) hz
-    rw [coeff_succ_X_mul, coeff_zero_eq_constantCoeff, constantCoeff_Ups, map_zero] at h1
+    rw [coeff_succ_X_mul, coeff_zero_eq_constantCoeff, q31, map_zero] at h1
     norm_num at h1
   exact (mul_left_cancel₀ hXU_ne hXUT).symm
 
-private lemma subst_LTps_exp : subst LTps (exp ℝ) = Tps := by
-  have h0 : constantCoeff LTps = 0 := constantCoeff_LTps
-  have h0n : constantCoeff (-LTps) = 0 := by simp [h0]
-  have hd : derivative ℝ (Tps * subst (-LTps) (exp ℝ)) = 0 := by
-    rw [Derivation.leibniz, derivative_subst_exp h0n, map_neg, deriv_Tps]
+private lemma q46 : subst q26 (exp ℝ) = q22 := by
+  have h0 : constantCoeff q26 = 0 := q35
+  have h0n : constantCoeff (-q26) = 0 := by simp [h0]
+  have hd : derivative ℝ (q22 * subst (-q26) (exp ℝ)) = 0 := by
+    rw [Derivation.leibniz, q8 h0n, map_neg, q45]
     simp only [smul_eq_mul]; ring
-  have heq := eq_C_of_derivative_eq_zero hd
-  have hc : constantCoeff (Tps * subst (-LTps) (exp ℝ)) = 1 := by
-    rw [map_mul, constantCoeff_Tps, constantCoeff_subst_zero h0n, constantCoeff_exp, mul_one]
+  have heq := q5 hd
+  have hc : constantCoeff (q22 * subst (-q26) (exp ℝ)) = 1 := by
+    rw [map_mul, q30, q4 h0n, constantCoeff_exp, mul_one]
   rw [hc, map_one] at heq
-  have hmul : subst (-LTps) (exp ℝ) * subst LTps (exp ℝ) = 1 := by
-    rw [← subst_exp_add h0n h0, neg_add_cancel]
+  have hmul : subst (-q26) (exp ℝ) * subst q26 (exp ℝ) = 1 := by
+    rw [← q7 h0n h0, neg_add_cancel]
     ext n
-    rw [subst_exp_coeff 0 (by simp) n, coeff_one]
+    rw [q6 0 (by simp) n, coeff_one]
     cases n with
     | zero => simp
     | succ k =>
@@ -1199,19 +1199,19 @@ private lemma subst_LTps_exp : subst LTps (exp ℝ) = Tps := by
       | zero => simp [coeff_one]
       | succ j => rw [zero_pow (Nat.succ_ne_zero j), map_zero, mul_zero]
   calc
-    subst LTps (exp ℝ) = 1 * subst LTps (exp ℝ) := (one_mul _).symm
-    _ = (Tps * subst (-LTps) (exp ℝ)) * subst LTps (exp ℝ) := by rw [← heq]
-    _ = Tps * (subst (-LTps) (exp ℝ) * subst LTps (exp ℝ)) := by ring
-    _ = Tps := by rw [hmul, mul_one]
+    subst q26 (exp ℝ) = 1 * subst q26 (exp ℝ) := (one_mul _).symm
+    _ = (q22 * subst (-q26) (exp ℝ)) * subst q26 (exp ℝ) := by rw [← heq]
+    _ = q22 * (subst (-q26) (exp ℝ) * subst q26 (exp ℝ)) := by ring
+    _ = q22 := by rw [hmul, mul_one]
 
 -- ============================================================
 -- Section 4: Functional equation R^2 = subst F R and log S >= 0
 -- ============================================================
 
-private lemma unique_ND_sol {G Y1 Y2 : ℝ⟦X⟧}
+private lemma q47 {G Y1 Y2 : ℝ⟦X⟧}
     (hG : constantCoeff G = 0) (hY1 : constantCoeff Y1 = 0) (hY2 : constantCoeff Y2 = 0)
-    (heq1 : C 2 * subst Y1 Nps = G * subst Y1 Dps)
-    (heq2 : C 2 * subst Y2 Nps = G * subst Y2 Dps) :
+    (heq1 : C 2 * subst Y1 q12 = G * subst Y1 q13)
+    (heq2 : C 2 * subst Y2 q12 = G * subst Y2 q13) :
     Y1 = Y2 := by
   ext n
   induction n using Nat.strong_induction_on with
@@ -1233,22 +1233,22 @@ private lemma unique_ND_sol {G Y1 Y2 : ℝ⟦X⟧}
             intro k hk
             rw [pow_succ, pow_succ, coeff_mul, coeff_mul]
             refine Finset.sum_congr rfl fun p hp => ?_
-            have hsum : p.1 + p.2 = k := mem_antidiag_sum hp
+            have hsum : p.1 + p.2 = k := q0 hp
             rw [ihj p.1 (by omega), hlt_eq p.2 (by omega)]
         rw [show d = (d - 1) + 1 by omega, pow_succ, pow_succ, coeff_mul, coeff_mul]
         refine Finset.sum_congr rfl fun p hp => ?_
-        have hsum : p.1 + p.2 = m + 1 := mem_antidiag_sum hp
+        have hsum : p.1 + p.2 = m + 1 := q0 hp
         by_cases hp2 : p.2 = 0
         · simp [hp2, coeff_zero_eq_constantCoeff, hY1, hY2]
         · by_cases hp1 : p.1 = 0
           · have hd1 : 1 ≤ d - 1 := by omega
-            rw [hp1, coeff_pow_eq_zero_of_lt hY1 (d - 1) 0 (by omega),
-              coeff_pow_eq_zero_of_lt hY2 (d - 1) 0 (by omega), zero_mul, zero_mul]
+            rw [hp1, q1 hY1 (d - 1) 0 (by omega),
+              q1 hY2 (d - 1) 0 (by omega), zero_mul, zero_mul]
           · rw [hpow_le (d - 1) p.1 (by omega), hlt_eq p.2 (by omega)]
       have hD_eq : ∀ k ≤ m,
-          PowerSeries.coeff k (subst Y1 Dps) = PowerSeries.coeff k (subst Y2 Dps) := by
+          PowerSeries.coeff k (subst Y1 q13) = PowerSeries.coeff k (subst Y2 q13) := by
         intro k hk
-        rw [coeff_subst_eq_sum hY1, coeff_subst_eq_sum hY2]
+        rw [q3 hY1, q3 hY2]
         refine Finset.sum_congr rfl fun d _ => ?_
         congr 1
         have hpow_le : ∀ j r, r ≤ m → PowerSeries.coeff r (Y1 ^ j) = PowerSeries.coeff r (Y2 ^ j) := by
@@ -1259,29 +1259,29 @@ private lemma unique_ND_sol {G Y1 Y2 : ℝ⟦X⟧}
             intro r hr
             rw [pow_succ, pow_succ, coeff_mul, coeff_mul]
             refine Finset.sum_congr rfl fun p hp => ?_
-            have hsum : p.1 + p.2 = r := mem_antidiag_sum hp
+            have hsum : p.1 + p.2 = r := q0 hp
             rw [ihj p.1 (by omega), ih p.2 (by omega)]
         exact hpow_le d k hk
       have hRHS_eq :
-          PowerSeries.coeff (m + 1) (G * subst Y1 Dps) =
-          PowerSeries.coeff (m + 1) (G * subst Y2 Dps) := by
+          PowerSeries.coeff (m + 1) (G * subst Y1 q13) =
+          PowerSeries.coeff (m + 1) (G * subst Y2 q13) := by
         rw [coeff_mul, coeff_mul]
         refine Finset.sum_congr rfl fun p hp => ?_
-        have hsum : p.1 + p.2 = m + 1 := mem_antidiag_sum hp
+        have hsum : p.1 + p.2 = m + 1 := q0 hp
         by_cases hp1 : p.1 = 0
         · rw [hp1, coeff_zero_eq_constantCoeff, hG, zero_mul, zero_mul]
         · rw [hD_eq p.2 (by omega)]
       have hLHS_eq :
-          PowerSeries.coeff (m + 1) (C 2 * subst Y1 Nps) =
-          PowerSeries.coeff (m + 1) (C 2 * subst Y2 Nps) := by
+          PowerSeries.coeff (m + 1) (C 2 * subst Y1 q12) =
+          PowerSeries.coeff (m + 1) (C 2 * subst Y2 q12) := by
         rw [heq1, heq2, hRHS_eq]
-      rw [coeff_C_mul, coeff_C_mul, coeff_subst_eq_sum hY1, coeff_subst_eq_sum hY2] at hLHS_eq
-      have hN0 : PowerSeries.coeff 0 Nps = 0 := by simp [Nps]
-      have hN1 : PowerSeries.coeff 1 Nps = 1 := by simp [Nps]
+      rw [coeff_C_mul, coeff_C_mul, q3 hY1, q3 hY2] at hLHS_eq
+      have hN0 : PowerSeries.coeff 0 q12 = 0 := by simp [q12]
+      have hN1 : PowerSeries.coeff 1 q12 = 1 := by simp [q12]
       have hsplit : ∀ Y : ℝ⟦X⟧,
-          ∑ d ∈ Finset.range (m + 2), PowerSeries.coeff d Nps * PowerSeries.coeff (m + 1) (Y ^ d) =
+          ∑ d ∈ Finset.range (m + 2), PowerSeries.coeff d q12 * PowerSeries.coeff (m + 1) (Y ^ d) =
           PowerSeries.coeff (m + 1) Y +
-          ∑ d ∈ Finset.Ico 2 (m + 2), PowerSeries.coeff d Nps * PowerSeries.coeff (m + 1) (Y ^ d) := by
+          ∑ d ∈ Finset.Ico 2 (m + 2), PowerSeries.coeff d q12 * PowerSeries.coeff (m + 1) (Y ^ d) := by
         intro Y
         rw [Finset.sum_range_succ', hN0, zero_mul, add_zero]
         rw [Finset.sum_range_succ', hN1, pow_one, one_mul, add_comm]
@@ -1293,68 +1293,68 @@ private lemma unique_ND_sol {G Y1 Y2 : ℝ⟦X⟧}
         · intro i _; rfl
       rw [hsplit Y1, hsplit Y2] at hLHS_eq
       have htail :
-          ∑ d ∈ Finset.Ico 2 (m + 2), PowerSeries.coeff d Nps * PowerSeries.coeff (m + 1) (Y1 ^ d) =
-          ∑ d ∈ Finset.Ico 2 (m + 2), PowerSeries.coeff d Nps * PowerSeries.coeff (m + 1) (Y2 ^ d) := by
+          ∑ d ∈ Finset.Ico 2 (m + 2), PowerSeries.coeff d q12 * PowerSeries.coeff (m + 1) (Y1 ^ d) =
+          ∑ d ∈ Finset.Ico 2 (m + 2), PowerSeries.coeff d q12 * PowerSeries.coeff (m + 1) (Y2 ^ d) := by
         refine Finset.sum_congr rfl fun d hd => ?_
         rw [Finset.mem_Ico] at hd
         rw [hpow_eq d hd.1]
       rw [htail] at hLHS_eq
       linarith
 
-private noncomputable def ell : ℕ → ℝ
+private noncomputable def q48 : ℕ → ℝ
   | 0 => 0
   | n + 1 =>
-    (1 / 2) * (PowerSeries.coeff (n + 1) LTps +
-      ∑ k : Fin (n + 1), ell k.1 * PowerSeries.coeff (n + 1) (Fps ^ k.1))
+    (1 / 2) * (PowerSeries.coeff (n + 1) q26 +
+      ∑ k : Fin (n + 1), q48 k.1 * PowerSeries.coeff (n + 1) (q24 ^ k.1))
 
-private lemma ell_nonneg : ∀ n : ℕ, 0 ≤ ell n := by
+private lemma q49 : ∀ n : ℕ, 0 ≤ q48 n := by
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
     cases n with
-    | zero => simp [ell]
+    | zero => simp [q48]
     | succ m =>
-      rw [ell]
-      have hLT := coeff_LTps_nonneg (m + 1)
-      have hFpow : ∀ k n, 0 ≤ PowerSeries.coeff n (Fps ^ k) := by
+      rw [q48]
+      have hLT := q29 (m + 1)
+      have hFpow : ∀ k n, 0 ≤ PowerSeries.coeff n (q24 ^ k) := by
         intro k
         induction k with
         | zero => intro j; rw [pow_zero, coeff_one]; split_ifs <;> norm_num
         | succ k ihk =>
           intro j
           rw [pow_succ, coeff_mul]
-          exact Finset.sum_nonneg fun p _ => mul_nonneg (ihk p.1) (coeff_Fps_nonneg p.2)
-      have hsum : 0 ≤ ∑ k : Fin (m + 1), ell k.1 * PowerSeries.coeff (m + 1) (Fps ^ k.1) :=
+          exact Finset.sum_nonneg fun p _ => mul_nonneg (ihk p.1) (q28 p.2)
+      have hsum : 0 ≤ ∑ k : Fin (m + 1), q48 k.1 * PowerSeries.coeff (m + 1) (q24 ^ k.1) :=
         Finset.sum_nonneg fun k _ => mul_nonneg (ih k.1 k.2) (hFpow k.1 (m + 1))
       linarith
 
-private noncomputable def Lps : ℝ⟦X⟧ := mk ell
+private noncomputable def q50 : ℝ⟦X⟧ := mk q48
 
-private lemma constantCoeff_Lps : constantCoeff Lps = 0 := by
-  rw [← coeff_zero_eq_constantCoeff]; simp [Lps, ell]
+private lemma q51 : constantCoeff q50 = 0 := by
+  rw [← coeff_zero_eq_constantCoeff]; simp [q50, q48]
 
-private lemma two_mul_Lps : C 2 * Lps = LTps + subst Fps Lps := by
+private lemma q52 : C 2 * q50 = q26 + subst q24 q50 := by
   ext n
-  rw [coeff_C_mul, map_add, coeff_subst_eq_sum constantCoeff_Fps]
+  rw [coeff_C_mul, map_add, q3 q32]
   cases n with
-  | zero => simp [Lps, ell, LTps]
+  | zero => simp [q50, q48, q26]
   | succ m =>
-    simp only [Lps, coeff_mk]
-    rw [ell]
+    simp only [q50, coeff_mk]
+    rw [q48]
     have hsum :
-        ∑ d ∈ Finset.range (m + 2), ell d * PowerSeries.coeff (m + 1) (Fps ^ d) =
-        ∑ k : Fin (m + 1), ell k.1 * PowerSeries.coeff (m + 1) (Fps ^ k.1) := by
+        ∑ d ∈ Finset.range (m + 2), q48 d * PowerSeries.coeff (m + 1) (q24 ^ d) =
+        ∑ k : Fin (m + 1), q48 k.1 * PowerSeries.coeff (m + 1) (q24 ^ k.1) := by
       rw [Finset.sum_range_succ,
-        coeff_pow_eq_zero_of_two_mul_lt constantCoeff_Fps coeff_one_Fps (m + 1) (m + 1) (by omega),
+        q2 q32 q33 (m + 1) (m + 1) (by omega),
         mul_zero, add_zero,
-        Fin.sum_univ_eq_sum_range (fun k => ell k * PowerSeries.coeff (m + 1) (Fps ^ k))]
+        Fin.sum_univ_eq_sum_range (fun k => q48 k * PowerSeries.coeff (m + 1) (q24 ^ k))]
     rw [hsum]
     ring
 
-private lemma unique_S_sol {S1 S2 : ℝ⟦X⟧}
+private lemma q53 {S1 S2 : ℝ⟦X⟧}
     (h1 : constantCoeff S1 = 1) (h2 : constantCoeff S2 = 1)
-    (heq1 : S1 ^ 2 = Tps * subst Fps S1)
-    (heq2 : S2 ^ 2 = Tps * subst Fps S2) :
+    (heq1 : S1 ^ 2 = q22 * subst q24 S1)
+    (heq2 : S2 ^ 2 = q22 * subst q24 S2) :
     S1 = S2 := by
   ext n
   induction n using Nat.strong_induction_on with
@@ -1363,21 +1363,21 @@ private lemma unique_S_sol {S1 S2 : ℝ⟦X⟧}
     | zero => simp [coeff_zero_eq_constantCoeff, h1, h2]
     | succ m =>
       have hsub_eq : ∀ k ≤ m + 1,
-          PowerSeries.coeff k (subst Fps S1) = PowerSeries.coeff k (subst Fps S2) := by
+          PowerSeries.coeff k (subst q24 S1) = PowerSeries.coeff k (subst q24 S2) := by
         intro k hk
-        rw [coeff_subst_eq_sum constantCoeff_Fps, coeff_subst_eq_sum constantCoeff_Fps]
+        rw [q3 q32, q3 q32]
         refine Finset.sum_congr rfl fun d hd => ?_
         by_cases hdm : d ≤ m
         · rw [ih d (by omega)]
         · have hlt : k < 2 * d := by omega
-          rw [coeff_pow_eq_zero_of_two_mul_lt constantCoeff_Fps coeff_one_Fps d k hlt,
+          rw [q2 q32 q33 d k hlt,
             mul_zero, mul_zero]
       have hRHS_eq :
-          PowerSeries.coeff (m + 1) (Tps * subst Fps S1) =
-          PowerSeries.coeff (m + 1) (Tps * subst Fps S2) := by
+          PowerSeries.coeff (m + 1) (q22 * subst q24 S1) =
+          PowerSeries.coeff (m + 1) (q22 * subst q24 S2) := by
         rw [coeff_mul, coeff_mul]
         refine Finset.sum_congr rfl fun p hp => ?_
-        have hsum : p.1 + p.2 = m + 1 := mem_antidiag_sum hp
+        have hsum : p.1 + p.2 = m + 1 := q0 hp
         rw [hsub_eq p.2 (by omega)]
       have hLHS_eq : PowerSeries.coeff (m + 1) (S1 ^ 2) = PowerSeries.coeff (m + 1) (S2 ^ 2) := by
         rw [heq1, heq2, hRHS_eq]
@@ -1407,7 +1407,7 @@ private lemma unique_S_sol {S1 S2 : ℝ⟦X⟧}
             · exact Finset.HasAntidiagonal.mem_antidiagonal.mpr (by omega)
             · exact hp
           · intro hp
-            have hsum : p.1 + p.2 = m + 1 := mem_antidiag_sum hp
+            have hsum : p.1 + p.2 = m + 1 := q0 hp
             by_cases h0 : p.1 = 0
             · left; left; ext <;> omega
             · by_cases h0' : p.2 = 0
@@ -1425,7 +1425,7 @@ private lemma unique_S_sol {S1 S2 : ℝ⟦X⟧}
             PowerSeries.coeff p.1 S2 * PowerSeries.coeff p.2 S2 := by
         refine Finset.sum_congr rfl fun p hp => ?_
         rw [Finset.mem_filter] at hp
-        have hsum : p.1 + p.2 = m + 1 := mem_antidiag_sum hp.1
+        have hsum : p.1 + p.2 = m + 1 := q0 hp.1
         rw [ih p.1 (by omega), ih p.2 (by omega)]
       rw [hmid] at hLHS_eq
       linarith
@@ -1434,14 +1434,14 @@ private lemma unique_S_sol {S1 S2 : ℝ⟦X⟧}
 -- Section 5: Real partial-sum bounds on (0, 1)
 -- ============================================================
 
-private lemma coeff_pow_nonneg {A : ℝ⟦X⟧} (hA : ∀ n, 0 ≤ PowerSeries.coeff n A) :
+private lemma q54 {A : ℝ⟦X⟧} (hA : ∀ n, 0 ≤ PowerSeries.coeff n A) :
     ∀ k n : ℕ, 0 ≤ PowerSeries.coeff n (A ^ k)
   | 0, n => by rw [pow_zero, coeff_one]; split_ifs <;> norm_num
   | k + 1, n => by
     rw [pow_succ, coeff_mul]
-    exact Finset.sum_nonneg fun p _ => mul_nonneg (coeff_pow_nonneg hA k p.1) (hA p.2)
+    exact Finset.sum_nonneg fun p _ => mul_nonneg (q54 hA k p.1) (hA p.2)
 
-private lemma partial_sum_mul_le {A B : ℝ⟦X⟧}
+private lemma q55 {A B : ℝ⟦X⟧}
     (hA : ∀ n, 0 ≤ PowerSeries.coeff n A) (hB : ∀ n, 0 ≤ PowerSeries.coeff n B)
     {w : ℝ} (hw : 0 ≤ w) (M : ℕ) :
     ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n (A * B) * w ^ n ≤
@@ -1468,7 +1468,7 @@ private lemma partial_sum_mul_le {A B : ℝ⟦X⟧}
       exact heq.2
     · intro s hs
       rw [Finset.mem_sigma, Finset.mem_range] at hs
-      have hsum : s.2.1 + s.2.2 = s.1 := mem_antidiag_sum hs.2
+      have hsum : s.2.1 + s.2.2 = s.1 := q0 hs.2
       refine ⟨s.2, ?_, ?_⟩
       · rw [Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_range]
         omega
@@ -1484,7 +1484,7 @@ private lemma partial_sum_mul_le {A B : ℝ⟦X⟧}
   exact mul_nonneg (mul_nonneg (hA ij.1) (pow_nonneg hw ij.1))
     (mul_nonneg (hB ij.2) (pow_nonneg hw ij.2))
 
-private lemma partial_sum_pow_le {A : ℝ⟦X⟧} (hA : ∀ n, 0 ≤ PowerSeries.coeff n A)
+private lemma q56 {A : ℝ⟦X⟧} (hA : ∀ n, 0 ≤ PowerSeries.coeff n A)
     {w : ℝ} (hw : 0 ≤ w) (M : ℕ) :
     ∀ k : ℕ, ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n (A ^ k) * w ^ n ≤
       (∑ i ∈ Finset.range (M + 1), PowerSeries.coeff i A * w ^ i) ^ k
@@ -1499,71 +1499,71 @@ private lemma partial_sum_pow_le {A : ℝ⟦X⟧} (hA : ∀ n, 0 ≤ PowerSeries
       ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n (A ^ k * A) * w ^ n
           ≤ (∑ i ∈ Finset.range (M + 1), PowerSeries.coeff i (A ^ k) * w ^ i) *
             (∑ j ∈ Finset.range (M + 1), PowerSeries.coeff j A * w ^ j) :=
-            partial_sum_mul_le (coeff_pow_nonneg hA k) hA hw M
+            q55 (q54 hA k) hA hw M
       _ ≤ (∑ i ∈ Finset.range (M + 1), PowerSeries.coeff i A * w ^ i) ^ k *
             (∑ j ∈ Finset.range (M + 1), PowerSeries.coeff j A * w ^ j) := by
-            apply mul_le_mul_of_nonneg_right (partial_sum_pow_le hA hw M k)
+            apply mul_le_mul_of_nonneg_right (q56 hA hw M k)
             exact Finset.sum_nonneg fun j _ => mul_nonneg (hA j) (pow_nonneg hw j)
 
-private noncomputable def Treal (w : ℝ) : ℝ := 2 / (1 + Real.sqrt (1 - w ^ 4))
-private noncomputable def Freal (w : ℝ) : ℝ := w ^ 2 / (1 + Real.sqrt (1 - w ^ 4))
+private noncomputable def q57 (w : ℝ) : ℝ := 2 / (1 + Real.sqrt (1 - w ^ 4))
+private noncomputable def q58 (w : ℝ) : ℝ := w ^ 2 / (1 + Real.sqrt (1 - w ^ 4))
 
-private lemma Treal_eq (w : ℝ) (hw0 : 0 < w) (hw1 : w < 1) :
-    1 + (1 / 4) * w ^ 4 * (Treal w) ^ 2 = Treal w := by
+private lemma q59 (w : ℝ) (hw0 : 0 < w) (hw1 : w < 1) :
+    1 + (1 / 4) * w ^ 4 * (q57 w) ^ 2 = q57 w := by
   have hw4 : w ^ 4 < 1 := pow_lt_one₀ (le_of_lt hw0) hw1 (by norm_num)
   have h1w : 0 < 1 - w ^ 4 := by linarith
   have hsq : (Real.sqrt (1 - w ^ 4)) ^ 2 = 1 - w ^ 4 := Real.sq_sqrt (le_of_lt h1w)
   have hden : 0 < 1 + Real.sqrt (1 - w ^ 4) := by positivity
-  simp only [Treal]
+  simp only [q57]
   field_simp
   nlinarith [hsq]
 
-private lemma Freal_mem_Ioo {w : ℝ} (hw0 : 0 < w) (hw1 : w < 1) :
-    0 < Freal w ∧ Freal w < 1 := by
+private lemma q60 {w : ℝ} (hw0 : 0 < w) (hw1 : w < 1) :
+    0 < q58 w ∧ q58 w < 1 := by
   have hw4 : w ^ 4 < 1 := pow_lt_one₀ (le_of_lt hw0) hw1 (by norm_num)
   have hsq_pos : 0 < Real.sqrt (1 - w ^ 4) := Real.sqrt_pos.mpr (by linarith)
   have hden : 1 < 1 + Real.sqrt (1 - w ^ 4) := by linarith
-  simp only [Freal]
+  simp only [q58]
   constructor
   · positivity
   · rw [div_lt_one (by linarith)]
     have : w ^ 2 < 1 := by nlinarith
     linarith
 
-private lemma partial_sum_Tps_le (w : ℝ) (hw0 : 0 < w) (hw1 : w < 1) :
-    ∀ M : ℕ, ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n Tps * w ^ n ≤ Treal w := by
+private lemma q61 (w : ℝ) (hw0 : 0 < w) (hw1 : w < 1) :
+    ∀ M : ℕ, ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n q22 * w ^ n ≤ q57 w := by
   intro M
   induction M using Nat.strong_induction_on with
   | h M ih =>
     have hw4 : w ^ 4 < 1 := pow_lt_one₀ (le_of_lt hw0) hw1 (by norm_num)
     have hsq_le : Real.sqrt (1 - w ^ 4) ≤ 1 := by
       rw [Real.sqrt_le_one]; linarith [pow_nonneg (le_of_lt hw0) 4]
-    have hTge1 : 1 ≤ Treal w := by
-      simp only [Treal]
+    have hTge1 : 1 ≤ q57 w := by
+      simp only [q57]
       rw [le_div_iff₀ (by positivity)]
       linarith
     by_cases hM4 : M < 4
-    · have hsum : ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n Tps * w ^ n = 1 := by
+    · have hsum : ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n q22 * w ^ n = 1 := by
         rw [Finset.sum_eq_single 0]
-        · simp [Tps]
+        · simp [q22]
         · intro n hn hn0
           rw [Finset.mem_range] at hn
           have hnot : ¬ (4 ∣ n) := by omega
-          simp [Tps, hnot]
+          simp [q22, hnot]
         · intro h; exfalso; exact h (Finset.mem_range.mpr (Nat.succ_pos M))
       rw [hsum]; exact hTge1
-    · have hrec : Tps = 1 + C (1 / 4) * (X ^ 4 * Tps ^ 2) := by
-        have hT := Tps_sq_eq
+    · have hrec : q22 = 1 + C (1 / 4) * (X ^ 4 * q22 ^ 2) := by
+        have hT := q36
         have h1 : C (1 / 4 : ℝ) * C (4 : ℝ) = 1 := by rw [← map_mul]; norm_num
         symm
         calc
-          1 + C (1 / 4) * (X ^ 4 * Tps ^ 2) = 1 + C (1 / 4) * (C 4 * Tps - C 4) := by rw [hT]
-          _ = 1 + (C (1 / 4) * C 4) * Tps - (C (1 / 4) * C 4) := by ring
-          _ = Tps := by rw [h1]; ring
+          1 + C (1 / 4) * (X ^ 4 * q22 ^ 2) = 1 + C (1 / 4) * (C 4 * q22 - C 4) := by rw [hT]
+          _ = 1 + (C (1 / 4) * C 4) * q22 - (C (1 / 4) * C 4) := by ring
+          _ = q22 := by rw [h1]; ring
       have hsplit :
-          ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n Tps * w ^ n =
+          ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n q22 * w ^ n =
           1 + (1 / 4) * w ^ 4 *
-            ∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k (Tps ^ 2) * w ^ k := by
+            ∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k (q22 ^ 2) * w ^ k := by
         conv_lhs => rw [hrec]
         simp_rw [map_add, add_mul, Finset.sum_add_distrib]
         have h1 : ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n (1 : ℝ⟦X⟧) * w ^ n = 1 := by
@@ -1576,20 +1576,20 @@ private lemma partial_sum_Tps_le (w : ℝ) (hw0 : 0 < w) (hw1 : w < 1) :
         simp_rw [coeff_C_mul]
         rw [Finset.mul_sum]
         have hfilt :
-            ∑ n ∈ Finset.range (M + 1), 1 / 4 * PowerSeries.coeff n (X ^ 4 * Tps ^ 2) * w ^ n =
+            ∑ n ∈ Finset.range (M + 1), 1 / 4 * PowerSeries.coeff n (X ^ 4 * q22 ^ 2) * w ^ n =
             ∑ n ∈ (Finset.range (M + 1)).filter (fun n => 4 ≤ n),
-              1 / 4 * PowerSeries.coeff n (X ^ 4 * Tps ^ 2) * w ^ n := by
+              1 / 4 * PowerSeries.coeff n (X ^ 4 * q22 ^ 2) * w ^ n := by
           symm
           apply Finset.sum_subset (Finset.filter_subset _ _)
           intro n _ hnot
           rw [Finset.mem_filter] at hnot
           have hlt : n < 4 := by
             by_contra hge; exact hnot ⟨‹_›, Nat.le_of_not_lt hge⟩
-          have hz : PowerSeries.coeff n (X ^ 4 * Tps ^ 2) = 0 := by
+          have hz : PowerSeries.coeff n (X ^ 4 * q22 ^ 2) = 0 := by
             rw [coeff_mul]
             apply Finset.sum_eq_zero
             intro p hp
-            have hsum : p.1 + p.2 = n := mem_antidiag_sum hp
+            have hsum : p.1 + p.2 = n := q0 hp
             rw [coeff_X_pow, if_neg (by omega), zero_mul]
           rw [hz, mul_zero, zero_mul]
         rw [hfilt]
@@ -1611,52 +1611,52 @@ private lemma partial_sum_Tps_le (w : ℝ) (hw0 : 0 < w) (hw1 : w < 1) :
           rw [hpow]; ring
       rw [hsplit]
       have hsq_le :
-          ∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k (Tps ^ 2) * w ^ k ≤
-          (∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k Tps * w ^ k) ^ 2 := by
-        exact partial_sum_pow_le coeff_Tps_nonneg (le_of_lt hw0) (M - 4) 2
-      have hih : ∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k Tps * w ^ k ≤ Treal w :=
+          ∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k (q22 ^ 2) * w ^ k ≤
+          (∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k q22 * w ^ k) ^ 2 := by
+        exact q56 q27 (le_of_lt hw0) (M - 4) 2
+      have hih : ∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k q22 * w ^ k ≤ q57 w :=
         ih (M - 4) (by omega)
-      have hnonneg : 0 ≤ ∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k Tps * w ^ k :=
-        Finset.sum_nonneg fun k _ => mul_nonneg (coeff_Tps_nonneg k) (pow_nonneg (le_of_lt hw0) k)
+      have hnonneg : 0 ≤ ∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k q22 * w ^ k :=
+        Finset.sum_nonneg fun k _ => mul_nonneg (q27 k) (pow_nonneg (le_of_lt hw0) k)
       have hsq_le2 :
-          (∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k Tps * w ^ k) ^ 2 ≤ (Treal w) ^ 2 :=
+          (∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k q22 * w ^ k) ^ 2 ≤ (q57 w) ^ 2 :=
         pow_le_pow_left₀ hnonneg hih 2
       calc
-        1 + 1 / 4 * w ^ 4 * ∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k (Tps ^ 2) * w ^ k
-            ≤ 1 + 1 / 4 * w ^ 4 * (Treal w) ^ 2 := by
+        1 + 1 / 4 * w ^ 4 * ∑ k ∈ Finset.range (M - 4 + 1), PowerSeries.coeff k (q22 ^ 2) * w ^ k
+            ≤ 1 + 1 / 4 * w ^ 4 * (q57 w) ^ 2 := by
               have hle := le_trans hsq_le hsq_le2
               have hw4_nn : 0 ≤ 1 / 4 * w ^ 4 := by positivity
               nlinarith
-        _ = Treal w := Treal_eq w hw0 hw1
+        _ = q57 w := q59 w hw0 hw1
 
-private lemma partial_sum_Fps_le (w : ℝ) (hw0 : 0 < w) (hw1 : w < 1) (M : ℕ) :
-    ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n Fps * w ^ n ≤ Freal w := by
+private lemma q62 (w : ℝ) (hw0 : 0 < w) (hw1 : w < 1) (M : ℕ) :
+    ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n q24 * w ^ n ≤ q58 w := by
   by_cases hM2 : M < 2
-  · have hz : ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n Fps * w ^ n = 0 := by
+  · have hz : ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n q24 * w ^ n = 0 := by
       apply Finset.sum_eq_zero
       intro n hn
       rw [Finset.mem_range] at hn
       have hlt : n < 2 := by omega
       interval_cases n
-      · rw [coeff_zero_eq_constantCoeff, constantCoeff_Fps, zero_mul]
-      · rw [coeff_one_Fps, zero_mul]
+      · rw [coeff_zero_eq_constantCoeff, q32, zero_mul]
+      · rw [q33, zero_mul]
     rw [hz]
-    exact le_of_lt (Freal_mem_Ioo hw0 hw1).1
+    exact le_of_lt (q60 hw0 hw1).1
   · have hfilt :
-        ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n Fps * w ^ n =
+        ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n q24 * w ^ n =
         (1 / 2) * w ^ 2 *
-          ∑ k ∈ Finset.range (M - 2 + 1), PowerSeries.coeff k Tps * w ^ k := by
+          ∑ k ∈ Finset.range (M - 2 + 1), PowerSeries.coeff k q22 * w ^ k := by
       have hsub :
-          ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n Fps * w ^ n =
-          ∑ n ∈ (Finset.range (M + 1)).filter (fun n => 2 ≤ n), PowerSeries.coeff n Fps * w ^ n := by
+          ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n q24 * w ^ n =
+          ∑ n ∈ (Finset.range (M + 1)).filter (fun n => 2 ≤ n), PowerSeries.coeff n q24 * w ^ n := by
         symm
         apply Finset.sum_subset (Finset.filter_subset _ _)
         intro n _ hnot
         rw [Finset.mem_filter] at hnot
         have hlt : n < 2 := by by_contra hge; exact hnot ⟨‹_›, Nat.le_of_not_lt hge⟩
         interval_cases n
-        · rw [coeff_zero_eq_constantCoeff, constantCoeff_Fps, zero_mul]
-        · rw [coeff_one_Fps, zero_mul]
+        · rw [coeff_zero_eq_constantCoeff, q32, zero_mul]
+        · rw [q33, zero_mul]
       rw [hsub, Finset.mul_sum]
       refine Finset.sum_bij (fun n _ => n - 2) ?_ ?_ ?_ ?_
       · intro n hn
@@ -1670,19 +1670,19 @@ private lemma partial_sum_Fps_le (w : ℝ) (hw0 : 0 < w) (hw1 : w < 1) (M : ℕ)
         rw [Finset.mem_filter, Finset.mem_range]; omega
       · intro n hn
         rw [Finset.mem_filter] at hn
-        have hF : Fps = C (1 / 2) * (X ^ 2 * Tps) := by rw [Fps, mul_assoc]
+        have hF : q24 = C (1 / 2) * (X ^ 2 * q22) := by rw [q24, mul_assoc]
         rw [hF, coeff_C_mul, coeff_X_pow_mul', if_pos hn.2]
         have hpow : w ^ n = w ^ 2 * w ^ (n - 2) := by
           rw [← pow_add, show 2 + (n - 2) = n by omega]
         rw [hpow]; ring
     rw [hfilt]
-    have hT := partial_sum_Tps_le w hw0 hw1 (M - 2)
-    have hFeq : Freal w = (1 / 2) * w ^ 2 * Treal w := by
-      simp only [Freal, Treal]; ring
+    have hT := q61 w hw0 hw1 (M - 2)
+    have hFeq : q58 w = (1 / 2) * w ^ 2 * q57 w := by
+      simp only [q58, q57]; ring
     rw [hFeq]
     exact mul_le_mul_of_nonneg_left hT (by positivity)
 
-private lemma central_binom_partial_sum_le (M : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
+private lemma q63 (M : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
     ∑ m ∈ Finset.range (M + 1),
       ((Nat.choose (2 * m) m : ℕ) : ℝ) / (4 : ℝ) ^ m * t ^ m ≤ (Real.sqrt (1 - t))⁻¹ := by
   let Bpoly : ℝ → ℝ := fun x =>
@@ -1714,7 +1714,7 @@ private lemma central_binom_partial_sum_le (M : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (
       intro m
       have hcb : ((m + 1 : ℕ) : ℝ) * ((Nat.choose (2 * (m + 1)) (m + 1) : ℕ) : ℝ) =
           ((4 * m + 2 : ℕ) : ℝ) * ((Nat.choose (2 * m) m : ℕ) : ℝ) := by
-        exact_mod_cast central_binom_step m
+        exact_mod_cast q40 m
       push_cast at hcb
       have hc : ((Nat.choose (2 * (m + 1)) (m + 1) : ℕ) : ℝ) / (4 : ℝ) ^ (m + 1) * ((m : ℝ) + 1) =
           ((m : ℝ) + 1 / 2) * (((Nat.choose (2 * m) m : ℕ) : ℝ) / (4 : ℝ) ^ m) := by
@@ -1734,7 +1734,7 @@ private lemma central_binom_partial_sum_le (M : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (
       simp only [b]
       have hcb : ((m + 1 : ℕ) : ℝ) * ((Nat.choose (2 * (m + 1)) (m + 1) : ℕ) : ℝ) =
           ((4 * m + 2 : ℕ) : ℝ) * ((Nat.choose (2 * m) m : ℕ) : ℝ) := by
-        exact_mod_cast central_binom_step m
+        exact_mod_cast q40 m
       push_cast at hcb
       rw [pow_succ]
       have hp : (4 : ℝ) ^ m ≠ 0 := by positivity
@@ -1859,7 +1859,7 @@ private lemma central_binom_partial_sum_le (M : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (
     _ ≤ (Real.sqrt (1 - t))⁻¹ * 1 := mul_le_mul_of_nonneg_left hprod_le (by positivity)
     _ = (Real.sqrt (1 - t))⁻¹ := mul_one _
 
-private lemma log_T_partial_sum_le (M : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
+private lemma q64 (M : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
     ∑ m ∈ Finset.Icc 1 M,
       ((Nat.choose (2 * m) m : ℕ) : ℝ) / ((2 * (m : ℝ)) * (4 : ℝ) ^ m) * t ^ m ≤
       Real.log (2 / (1 + Real.sqrt (1 - t))) := by
@@ -1927,7 +1927,7 @@ private lemma log_T_partial_sum_le (M : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t 
             ∑ m ∈ Finset.Icc 1 M, ((Nat.choose (2 * m) m : ℕ) : ℝ) / (2 * (4 : ℝ) ^ m) * x ^ (m - 1)) x :=
         (hlog_deriv x ⟨le_of_lt hx0, hx1⟩).sub (hLderiv x)
       rw [hgd.deriv]
-      have hB := central_binom_partial_sum_le M (le_of_lt hx0) hx1
+      have hB := q63 M (le_of_lt hx0) hx1
       have hsplit :
           ∑ m ∈ Finset.range (M + 1), ((Nat.choose (2 * m) m : ℕ) : ℝ) / (4 : ℝ) ^ m * x ^ m =
           1 + x * ∑ m ∈ Finset.Icc 1 M,
@@ -1986,22 +1986,22 @@ private lemma log_T_partial_sum_le (M : ℕ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t 
     rw [hsum0]; norm_num
   linarith
 
-private lemma partial_sum_LTps_le (M : ℕ) {w : ℝ} (hw0 : 0 < w) (hw1 : w < 1) :
-    ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n LTps * w ^ n ≤ Real.log (Treal w) := by
+private lemma q65 (M : ℕ) {w : ℝ} (hw0 : 0 < w) (hw1 : w < 1) :
+    ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n q26 * w ^ n ≤ Real.log (q57 w) := by
   have hfilt :
-      ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n LTps * w ^ n =
+      ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n q26 * w ^ n =
       ∑ m ∈ Finset.Icc 1 (M / 4),
         ((Nat.choose (2 * m) m : ℕ) : ℝ) / ((2 * (m : ℝ)) * (4 : ℝ) ^ m) * (w ^ 4) ^ m := by
     have hsub :
-        ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n LTps * w ^ n =
+        ∑ n ∈ Finset.range (M + 1), PowerSeries.coeff n q26 * w ^ n =
         ∑ n ∈ (Finset.range (M + 1)).filter (fun n => 0 < n ∧ 4 ∣ n),
-          PowerSeries.coeff n LTps * w ^ n := by
+          PowerSeries.coeff n q26 * w ^ n := by
       symm
       apply Finset.sum_subset (Finset.filter_subset _ _)
       intro n _ hnot
       rw [Finset.mem_filter] at hnot
       have hcond : ¬ (0 < n ∧ 4 ∣ n) := fun h => hnot ⟨‹_›, h⟩
-      simp [LTps, hcond]
+      simp [q26, hcond]
     rw [hsub]
     refine Finset.sum_bij (fun n _ => n / 4) ?_ ?_ ?_ ?_
     · intro n hn
@@ -2020,58 +2020,58 @@ private lemma partial_sum_LTps_le (M : ℕ) {w : ℝ} (hw0 : 0 < w) (hw1 : w < 1
     · intro n hn
       rw [Finset.mem_filter] at hn
       obtain ⟨_, hpos, ⟨k, hk⟩⟩ := hn
-      simp only [LTps, coeff_mk, hpos, show 4 ∣ n from ⟨k, hk⟩, and_self, ↓reduceIte]
+      simp only [q26, coeff_mk, hpos, show 4 ∣ n from ⟨k, hk⟩, and_self, ↓reduceIte]
       rw [← pow_mul, show 4 * (n / 4) = n by omega]
   rw [hfilt]
   have hw4_nn : 0 ≤ w ^ 4 := pow_nonneg (le_of_lt hw0) 4
   have hw4_lt : w ^ 4 < 1 := pow_lt_one₀ (le_of_lt hw0) hw1 (by norm_num)
-  exact log_T_partial_sum_le (M / 4) hw4_nn hw4_lt
+  exact q64 (M / 4) hw4_nn hw4_lt
 
-private lemma partial_sum_Lps_le :
+private lemma q66 :
     ∀ M : ℕ, ∀ w : ℝ, 0 < w → w < 1 →
-      ∑ n ∈ Finset.range (M + 1), ell n * w ^ n ≤ Real.log (2 / w) := by
+      ∑ n ∈ Finset.range (M + 1), q48 n * w ^ n ≤ Real.log (2 / w) := by
   intro M
   induction M with
   | zero =>
     intro w hw0 hw1
-    simp only [Nat.zero_add, Finset.range_one, Finset.sum_singleton, ell, pow_zero, mul_one]
+    simp only [Nat.zero_add, Finset.range_one, Finset.sum_singleton, q48, pow_zero, mul_one]
     exact Real.log_nonneg (by rw [le_div_iff₀ hw0]; linarith)
   | succ M ih =>
     intro w hw0 hw1
     have hstep :
-        ∑ n ∈ Finset.range (M + 2), ell n * w ^ n =
-        (1 / 2) * (∑ n ∈ Finset.range (M + 2), PowerSeries.coeff n LTps * w ^ n) +
+        ∑ n ∈ Finset.range (M + 2), q48 n * w ^ n =
+        (1 / 2) * (∑ n ∈ Finset.range (M + 2), PowerSeries.coeff n q26 * w ^ n) +
         (1 / 2) * ∑ k ∈ Finset.range (M + 1),
-          ell k * (∑ n ∈ Finset.range (M + 2), PowerSeries.coeff n (Fps ^ k) * w ^ n) := by
+          q48 k * (∑ n ∈ Finset.range (M + 2), PowerSeries.coeff n (q24 ^ k) * w ^ n) := by
       have hterm : ∀ n ∈ Finset.range (M + 2),
-          ell n * w ^ n =
-          (1 / 2) * (PowerSeries.coeff n LTps * w ^ n) +
-          (1 / 2) * ∑ k ∈ Finset.range (M + 1), ell k * (PowerSeries.coeff n (Fps ^ k) * w ^ n) := by
+          q48 n * w ^ n =
+          (1 / 2) * (PowerSeries.coeff n q26 * w ^ n) +
+          (1 / 2) * ∑ k ∈ Finset.range (M + 1), q48 k * (PowerSeries.coeff n (q24 ^ k) * w ^ n) := by
         intro n hn
         rw [Finset.mem_range] at hn
         cases n with
         | zero =>
-          simp only [ell, LTps, coeff_mk, lt_self_iff_false, false_and, ↓reduceIte, zero_mul,
+          simp only [q48, q26, coeff_mk, lt_self_iff_false, false_and, ↓reduceIte, zero_mul,
             mul_zero, zero_add]
           symm
           rw [mul_eq_zero]; right
           apply Finset.sum_eq_zero
           intro k _
           cases k with
-          | zero => simp [ell]
+          | zero => simp [q48]
           | succ j =>
-            rw [coeff_pow_eq_zero_of_lt constantCoeff_Fps (j + 1) 0 (Nat.succ_pos j),
+            rw [q1 q32 (j + 1) 0 (Nat.succ_pos j),
               zero_mul, mul_zero]
         | succ r =>
-          rw [ell]
+          rw [q48]
           have hsum_eq :
-              ∑ k : Fin (r + 1), ell k.1 * PowerSeries.coeff (r + 1) (Fps ^ k.1) =
-              ∑ k ∈ Finset.range (M + 1), ell k * PowerSeries.coeff (r + 1) (Fps ^ k) := by
-            rw [Fin.sum_univ_eq_sum_range (fun k => ell k * PowerSeries.coeff (r + 1) (Fps ^ k))]
+              ∑ k : Fin (r + 1), q48 k.1 * PowerSeries.coeff (r + 1) (q24 ^ k.1) =
+              ∑ k ∈ Finset.range (M + 1), q48 k * PowerSeries.coeff (r + 1) (q24 ^ k) := by
+            rw [Fin.sum_univ_eq_sum_range (fun k => q48 k * PowerSeries.coeff (r + 1) (q24 ^ k))]
             apply Finset.sum_subset (Finset.range_mono (by omega))
             intro k _ hk
             rw [Finset.mem_range] at hk
-            rw [coeff_pow_eq_zero_of_two_mul_lt constantCoeff_Fps coeff_one_Fps k (r + 1) (by omega),
+            rw [q2 q32 q33 k (r + 1) (by omega),
               mul_zero]
           rw [hsum_eq, mul_add, add_mul]
           congr 1
@@ -2086,34 +2086,34 @@ private lemma partial_sum_Lps_le :
       refine Finset.sum_congr rfl fun k _ => ?_
       rw [← Finset.mul_sum]
     rw [hstep]
-    have hLT_le := partial_sum_LTps_le (M + 1) hw0 hw1
-    have hF_le := partial_sum_Fps_le w hw0 hw1 (M + 1)
-    have hF_nn : 0 ≤ ∑ j ∈ Finset.range (M + 2), PowerSeries.coeff j Fps * w ^ j :=
-      Finset.sum_nonneg fun j _ => mul_nonneg (coeff_Fps_nonneg j) (pow_nonneg (le_of_lt hw0) j)
+    have hLT_le := q65 (M + 1) hw0 hw1
+    have hF_le := q62 w hw0 hw1 (M + 1)
+    have hF_nn : 0 ≤ ∑ j ∈ Finset.range (M + 2), PowerSeries.coeff j q24 * w ^ j :=
+      Finset.sum_nonneg fun j _ => mul_nonneg (q28 j) (pow_nonneg (le_of_lt hw0) j)
     have hsum_le :
         ∑ k ∈ Finset.range (M + 1),
-          ell k * (∑ n ∈ Finset.range (M + 2), PowerSeries.coeff n (Fps ^ k) * w ^ n) ≤
-        ∑ k ∈ Finset.range (M + 1), ell k * (Freal w) ^ k := by
+          q48 k * (∑ n ∈ Finset.range (M + 2), PowerSeries.coeff n (q24 ^ k) * w ^ n) ≤
+        ∑ k ∈ Finset.range (M + 1), q48 k * (q58 w) ^ k := by
       apply Finset.sum_le_sum
       intro k _
-      have hp1 := partial_sum_pow_le coeff_Fps_nonneg (le_of_lt hw0) (M + 1) k
-      have hp2 : (∑ j ∈ Finset.range (M + 2), PowerSeries.coeff j Fps * w ^ j) ^ k ≤ (Freal w) ^ k :=
+      have hp1 := q56 q28 (le_of_lt hw0) (M + 1) k
+      have hp2 : (∑ j ∈ Finset.range (M + 2), PowerSeries.coeff j q24 * w ^ j) ^ k ≤ (q58 w) ^ k :=
         pow_le_pow_left₀ hF_nn hF_le k
-      exact mul_le_mul_of_nonneg_left (le_trans hp1 hp2) (ell_nonneg k)
-    have hFr := Freal_mem_Ioo hw0 hw1
-    have hih := ih (Freal w) hFr.1 hFr.2
-    have hTpos : 0 < Treal w := by
-      simp only [Treal]
+      exact mul_le_mul_of_nonneg_left (le_trans hp1 hp2) (q49 k)
+    have hFr := q60 hw0 hw1
+    have hih := ih (q58 w) hFr.1 hFr.2
+    have hTpos : 0 < q57 w := by
+      simp only [q57]
       have : 0 < 1 + Real.sqrt (1 - w ^ 4) := by positivity
       positivity
     have hlog_id :
-        (1 / 2) * Real.log (Treal w) + (1 / 2) * Real.log (2 / Freal w) = Real.log (2 / w) := by
-      have hprod : Treal w * (2 / Freal w) = (2 / w) ^ 2 := by
-        simp only [Treal, Freal]
+        (1 / 2) * Real.log (q57 w) + (1 / 2) * Real.log (2 / q58 w) = Real.log (2 / w) := by
+      have hprod : q57 w * (2 / q58 w) = (2 / w) ^ 2 := by
+        simp only [q57, q58]
         have hden : 1 + Real.sqrt (1 - w ^ 4) ≠ 0 := by positivity
         field_simp
-      have hFpos : 0 < Freal w := hFr.1
-      have h1 : Real.log (Treal w) + Real.log (2 / Freal w) = Real.log ((2 / w) ^ 2) := by
+      have hFpos : 0 < q58 w := hFr.1
+      have h1 : Real.log (q57 w) + Real.log (2 / q58 w) = Real.log ((2 / w) ^ 2) := by
         rw [← Real.log_mul (ne_of_gt hTpos) (by positivity), hprod]
       rw [Real.log_pow] at h1
       push_cast at h1
@@ -2124,38 +2124,38 @@ private lemma partial_sum_Lps_le :
 -- Section 6: Final theorem OMA.solution
 -- ============================================================
 
-private lemma coeff_subst_Lps_exp_mul_le (m : ℕ) {w : ℝ} (hw0 : 0 < w) (hw1 : w < 1) :
-    PowerSeries.coeff m (subst Lps (exp ℝ)) * w ^ m ≤ 2 / w := by
-  rw [subst_exp_coeff Lps constantCoeff_Lps m, Finset.sum_mul]
-  have hL_nn : ∀ n, 0 ≤ PowerSeries.coeff n Lps := fun n => by simp [Lps, ell_nonneg]
+private lemma q67 (m : ℕ) {w : ℝ} (hw0 : 0 < w) (hw1 : w < 1) :
+    PowerSeries.coeff m (subst q50 (exp ℝ)) * w ^ m ≤ 2 / w := by
+  rw [q6 q50 q51 m, Finset.sum_mul]
+  have hL_nn : ∀ n, 0 ≤ PowerSeries.coeff n q50 := fun n => by simp [q50, q49]
   have hsum1 :
-      ∑ d ∈ Finset.range (m + 1), (d.factorial : ℝ)⁻¹ * PowerSeries.coeff m (Lps ^ d) * w ^ m ≤
+      ∑ d ∈ Finset.range (m + 1), (d.factorial : ℝ)⁻¹ * PowerSeries.coeff m (q50 ^ d) * w ^ m ≤
       ∑ d ∈ Finset.range (m + 1),
-        (∑ n ∈ Finset.range (m + 1), ell n * w ^ n) ^ d / (d.factorial : ℝ) := by
+        (∑ n ∈ Finset.range (m + 1), q48 n * w ^ n) ^ d / (d.factorial : ℝ) := by
     apply Finset.sum_le_sum
     intro d _
-    have hsingle : PowerSeries.coeff m (Lps ^ d) * w ^ m ≤
-        ∑ n ∈ Finset.range (m + 1), PowerSeries.coeff n (Lps ^ d) * w ^ n := by
-      apply Finset.single_le_sum (f := fun n => PowerSeries.coeff n (Lps ^ d) * w ^ n)
+    have hsingle : PowerSeries.coeff m (q50 ^ d) * w ^ m ≤
+        ∑ n ∈ Finset.range (m + 1), PowerSeries.coeff n (q50 ^ d) * w ^ n := by
+      apply Finset.single_le_sum (f := fun n => PowerSeries.coeff n (q50 ^ d) * w ^ n)
       · intro n _
-        exact mul_nonneg (coeff_pow_nonneg hL_nn d n) (pow_nonneg (le_of_lt hw0) n)
+        exact mul_nonneg (q54 hL_nn d n) (pow_nonneg (le_of_lt hw0) n)
       · exact Finset.mem_range.mpr (Nat.lt_succ_self m)
-    have hpow := partial_sum_pow_le hL_nn (le_of_lt hw0) m d
-    have heq_L : ∑ i ∈ Finset.range (m + 1), PowerSeries.coeff i Lps * w ^ i =
-        ∑ n ∈ Finset.range (m + 1), ell n * w ^ n := by
-      refine Finset.sum_congr rfl fun n _ => by simp [Lps]
+    have hpow := q56 hL_nn (le_of_lt hw0) m d
+    have heq_L : ∑ i ∈ Finset.range (m + 1), PowerSeries.coeff i q50 * w ^ i =
+        ∑ n ∈ Finset.range (m + 1), q48 n * w ^ n := by
+      refine Finset.sum_congr rfl fun n _ => by simp [q50]
     rw [heq_L] at hpow
     rw [div_eq_inv_mul, mul_assoc]
     exact mul_le_mul_of_nonneg_left (le_trans hsingle hpow) (by positivity)
-  have hLm_nn : 0 ≤ ∑ n ∈ Finset.range (m + 1), ell n * w ^ n :=
-    Finset.sum_nonneg fun n _ => mul_nonneg (ell_nonneg n) (pow_nonneg (le_of_lt hw0) n)
+  have hLm_nn : 0 ≤ ∑ n ∈ Finset.range (m + 1), q48 n * w ^ n :=
+    Finset.sum_nonneg fun n _ => mul_nonneg (q49 n) (pow_nonneg (le_of_lt hw0) n)
   have hexp1 := Real.sum_le_exp_of_nonneg hLm_nn (m + 1)
-  have hexp2 : Real.exp (∑ n ∈ Finset.range (m + 1), ell n * w ^ n) ≤ Real.exp (Real.log (2 / w)) :=
-    Real.exp_le_exp.mpr (partial_sum_Lps_le m w hw0 hw1)
+  have hexp2 : Real.exp (∑ n ∈ Finset.range (m + 1), q48 n * w ^ n) ≤ Real.exp (Real.log (2 / w)) :=
+    Real.exp_le_exp.mpr (q66 m w hw0 hw1)
   rw [Real.exp_log (by positivity)] at hexp2
   exact le_trans hsum1 (le_trans hexp1 hexp2)
 
-end Mo496999Proof
+end Z
 
 theorem OMA.solution : type_of% @OMA.S_mo_496999.main := by
   intro a ha0 hsubst_int
@@ -2172,24 +2172,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_496999.main := by
   let QR : ℝ⟦X⟧ := PowerSeries.mk fun k => (a k : ℝ)
   have hmapQ : PowerSeries.map (Int.castRingHom ℝ) Qz = QR := by
     ext k; simp [Qz, QR]
-  have hmapN : PowerSeries.map (Int.castRingHom ℝ) Nz = Mo496999Proof.Nps := by
-    ext k; simp only [Nz, Mo496999Proof.Nps, PowerSeries.coeff_map, PowerSeries.coeff_mk]
+  have hmapN : PowerSeries.map (Int.castRingHom ℝ) Nz = Z.q12 := by
+    ext k; simp only [Nz, Z.q12, PowerSeries.coeff_map, PowerSeries.coeff_mk]
     split_ifs <;> simp
-  have hmapD : PowerSeries.map (Int.castRingHom ℝ) Dz = Mo496999Proof.Dps := by
-    ext k; simp only [Dz, Mo496999Proof.Dps, PowerSeries.coeff_map, PowerSeries.coeff_mk]
+  have hmapD : PowerSeries.map (Int.castRingHom ℝ) Dz = Z.q13 := by
+    ext k; simp only [Dz, Z.q13, PowerSeries.coeff_map, PowerSeries.coeff_mk]
     split_ifs <;> simp
-  have hsubst_R : PowerSeries.subst QR Mo496999Proof.Nps =
-      PowerSeries.X * PowerSeries.subst QR Mo496999Proof.Dps := by
+  have hsubst_R : PowerSeries.subst QR Z.q12 =
+      PowerSeries.X * PowerSeries.subst QR Z.q13 := by
     have hm := congr_arg (PowerSeries.map (Int.castRingHom ℝ)) hsubst_int
     have hL : PowerSeries.map (Int.castRingHom ℝ) (PowerSeries.subst Qz Nz) =
-        PowerSeries.subst QR Mo496999Proof.Nps := by
+        PowerSeries.subst QR Z.q12 := by
       change (MvPowerSeries.map (Int.castRingHom ℝ)) (PowerSeries.subst Qz Nz) = _
       rw [PowerSeries.map_subst hhsQz]
       change PowerSeries.subst (PowerSeries.map (Int.castRingHom ℝ) Qz)
         (PowerSeries.map (Int.castRingHom ℝ) Nz) = _
       rw [hmapQ, hmapN]
     have hR : PowerSeries.map (Int.castRingHom ℝ) (PowerSeries.X * PowerSeries.subst Qz Dz) =
-        PowerSeries.X * PowerSeries.subst QR Mo496999Proof.Dps := by
+        PowerSeries.X * PowerSeries.subst QR Z.q13 := by
       rw [map_mul, PowerSeries.map_X]
       congr 1
       change (MvPowerSeries.map (Int.castRingHom ℝ)) (PowerSeries.subst Qz Dz) = _
@@ -2209,7 +2209,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_496999.main := by
   let R : ℝ⟦X⟧ := PowerSeries.subst halfX QR
   have hR_coeff : ∀ n : ℕ, PowerSeries.coeff n R = (a n : ℝ) / (2 : ℝ) ^ n := by
     intro n
-    rw [Mo496999Proof.coeff_subst_eq_sum hhalf0]
+    rw [Z.q3 hhalf0]
     have hpow : ∀ d : ℕ, PowerSeries.coeff n (halfX ^ d) = if n = d then (1 / 2 : ℝ) ^ d else 0 := by
       intro d
       rw [show halfX ^ d = PowerSeries.C ((1 / 2 : ℝ) ^ d) * PowerSeries.X ^ d by
@@ -2224,53 +2224,53 @@ theorem OMA.solution : type_of% @OMA.S_mo_496999.main := by
   have hR0 : PowerSeries.constantCoeff R = 0 := by
     rw [← PowerSeries.coeff_zero_eq_constantCoeff, hR_coeff 0, ha0]; simp
   have hhsR : PowerSeries.HasSubst R := PowerSeries.HasSubst.of_constantCoeff_zero' hR0
-  have hsubst_R2 : PowerSeries.C 2 * PowerSeries.subst R Mo496999Proof.Nps =
-      PowerSeries.X * PowerSeries.subst R Mo496999Proof.Dps := by
+  have hsubst_R2 : PowerSeries.C 2 * PowerSeries.subst R Z.q12 =
+      PowerSeries.X * PowerSeries.subst R Z.q13 := by
     have h1 := congr_arg (PowerSeries.subst halfX) hsubst_R
-    have hcN : PowerSeries.subst halfX (PowerSeries.subst QR Mo496999Proof.Nps) =
-        PowerSeries.subst R Mo496999Proof.Nps := by
-      exact congr_fun (PowerSeries.subst_comp_subst hhsQR hhsHalf) Mo496999Proof.Nps
-    have hcD : PowerSeries.subst halfX (PowerSeries.subst QR Mo496999Proof.Dps) =
-        PowerSeries.subst R Mo496999Proof.Dps := by
-      exact congr_fun (PowerSeries.subst_comp_subst hhsQR hhsHalf) Mo496999Proof.Dps
+    have hcN : PowerSeries.subst halfX (PowerSeries.subst QR Z.q12) =
+        PowerSeries.subst R Z.q12 := by
+      exact congr_fun (PowerSeries.subst_comp_subst hhsQR hhsHalf) Z.q12
+    have hcD : PowerSeries.subst halfX (PowerSeries.subst QR Z.q13) =
+        PowerSeries.subst R Z.q13 := by
+      exact congr_fun (PowerSeries.subst_comp_subst hhsQR hhsHalf) Z.q13
     rw [hcN, PowerSeries.subst_mul hhsHalf, PowerSeries.subst_X hhsHalf, hcD] at h1
     calc
-      PowerSeries.C 2 * PowerSeries.subst R Mo496999Proof.Nps
-          = PowerSeries.C 2 * (PowerSeries.C (1 / 2) * PowerSeries.X * PowerSeries.subst R Mo496999Proof.Dps) := by
+      PowerSeries.C 2 * PowerSeries.subst R Z.q12
+          = PowerSeries.C 2 * (PowerSeries.C (1 / 2) * PowerSeries.X * PowerSeries.subst R Z.q13) := by
             rw [h1]
-      _ = (PowerSeries.C 2 * PowerSeries.C (1 / 2)) * PowerSeries.X * PowerSeries.subst R Mo496999Proof.Dps := by ring
-      _ = PowerSeries.X * PowerSeries.subst R Mo496999Proof.Dps := by
+      _ = (PowerSeries.C 2 * PowerSeries.C (1 / 2)) * PowerSeries.X * PowerSeries.subst R Z.q13 := by ring
+      _ = PowerSeries.X * PowerSeries.subst R Z.q13 := by
             rw [show PowerSeries.C (2 : ℝ) * PowerSeries.C (1 / 2 : ℝ) = 1 by rw [← map_mul]; norm_num, one_mul]
   -- Apply theta duplication identities to get R^2 = subst F R
-  let d : ℝ⟦X⟧ := PowerSeries.subst R Mo496999Proof.Dps
-  let n2 : ℝ⟦X⟧ := PowerSeries.subst (R ^ 2) Mo496999Proof.Nps
-  let d2 : ℝ⟦X⟧ := PowerSeries.subst (R ^ 2) Mo496999Proof.Dps
-  let t3 : ℝ⟦X⟧ := PowerSeries.subst (R ^ 2) Mo496999Proof.theta3
-  let t4 : ℝ⟦X⟧ := PowerSeries.subst (R ^ 2) Mo496999Proof.theta4
+  let d : ℝ⟦X⟧ := PowerSeries.subst R Z.q13
+  let n2 : ℝ⟦X⟧ := PowerSeries.subst (R ^ 2) Z.q12
+  let d2 : ℝ⟦X⟧ := PowerSeries.subst (R ^ 2) Z.q13
+  let t3 : ℝ⟦X⟧ := PowerSeries.subst (R ^ 2) Z.q14
+  let t4 : ℝ⟦X⟧ := PowerSeries.subst (R ^ 2) Z.q15
   have hR20 : PowerSeries.constantCoeff (R ^ 2) = 0 := by simp [hR0]
   have hhsR2 : PowerSeries.HasSubst (R ^ 2) := PowerSeries.HasSubst.of_constantCoeff_zero' hR20
   have hhsX2 : PowerSeries.HasSubst (PowerSeries.X ^ 2 : ℝ⟦X⟧) :=
     PowerSeries.HasSubst.of_constantCoeff_zero' (by simp)
-  have hR_th3 : PowerSeries.subst R Mo496999Proof.theta3 = (1 + PowerSeries.X) * d := by
-    rw [Mo496999Proof.theta3, PowerSeries.subst_add hhsR, PowerSeries.subst_mul hhsR,
+  have hR_th3 : PowerSeries.subst R Z.q14 = (1 + PowerSeries.X) * d := by
+    rw [Z.q14, PowerSeries.subst_add hhsR, PowerSeries.subst_mul hhsR,
       PowerSeries.subst_C]
-    change d + PowerSeries.C 2 * PowerSeries.subst R Mo496999Proof.Nps = (1 + PowerSeries.X) * d
+    change d + PowerSeries.C 2 * PowerSeries.subst R Z.q12 = (1 + PowerSeries.X) * d
     rw [hsubst_R2]; ring
-  have hR_th4 : PowerSeries.subst R Mo496999Proof.theta4 = (1 - PowerSeries.X) * d := by
-    rw [Mo496999Proof.theta4, PowerSeries.subst_sub hhsR, PowerSeries.subst_mul hhsR,
+  have hR_th4 : PowerSeries.subst R Z.q15 = (1 - PowerSeries.X) * d := by
+    rw [Z.q15, PowerSeries.subst_sub hhsR, PowerSeries.subst_mul hhsR,
       PowerSeries.subst_C]
-    change d - PowerSeries.C 2 * PowerSeries.subst R Mo496999Proof.Nps = (1 - PowerSeries.X) * d
+    change d - PowerSeries.C 2 * PowerSeries.subst R Z.q12 = (1 - PowerSeries.X) * d
     rw [hsubst_R2]; ring
-  have hcomp3 : PowerSeries.subst R (PowerSeries.subst (PowerSeries.X ^ 2 : ℝ⟦X⟧) Mo496999Proof.theta3) = t3 := by
-    have := congr_fun (PowerSeries.subst_comp_subst hhsX2 hhsR) Mo496999Proof.theta3
+  have hcomp3 : PowerSeries.subst R (PowerSeries.subst (PowerSeries.X ^ 2 : ℝ⟦X⟧) Z.q14) = t3 := by
+    have := congr_fun (PowerSeries.subst_comp_subst hhsX2 hhsR) Z.q14
     rw [PowerSeries.subst_pow hhsR, PowerSeries.subst_X hhsR] at this
     exact this
-  have hcomp4 : PowerSeries.subst R (PowerSeries.subst (PowerSeries.X ^ 2 : ℝ⟦X⟧) Mo496999Proof.theta4) = t4 := by
-    have := congr_fun (PowerSeries.subst_comp_subst hhsX2 hhsR) Mo496999Proof.theta4
+  have hcomp4 : PowerSeries.subst R (PowerSeries.subst (PowerSeries.X ^ 2 : ℝ⟦X⟧) Z.q15) = t4 := by
+    have := congr_fun (PowerSeries.subst_comp_subst hhsX2 hhsR) Z.q15
     rw [PowerSeries.subst_pow hhsR, PowerSeries.subst_X hhsR] at this
     exact this
   have ht3_sq : t3 ^ 2 = (1 + PowerSeries.X ^ 2) * d ^ 2 := by
-    have h := congr_arg (PowerSeries.subst R) Mo496999Proof.theta_sq_add
+    have h := congr_arg (PowerSeries.subst R) Z.q20
     rw [PowerSeries.subst_add hhsR, PowerSeries.subst_pow hhsR, PowerSeries.subst_pow hhsR,
       PowerSeries.subst_mul hhsR, PowerSeries.subst_C, PowerSeries.subst_pow hhsR,
       hR_th3, hR_th4, hcomp3] at h
@@ -2284,47 +2284,47 @@ theorem OMA.solution : type_of% @OMA.S_mo_496999.main := by
       linear_combination -h'
     exact sub_eq_zero.mp ((mul_eq_zero.mp h2).resolve_left hC2_ne)
   have ht4_sq : t4 ^ 2 = (1 - PowerSeries.X ^ 2) * d ^ 2 := by
-    have h := congr_arg (PowerSeries.subst R) Mo496999Proof.theta_mul
+    have h := congr_arg (PowerSeries.subst R) Z.q21
     rw [PowerSeries.subst_mul hhsR, PowerSeries.subst_pow hhsR, hR_th3, hR_th4, hcomp4] at h
     linear_combination -h
-  have ht3t4 : t3 * t4 = Mo496999Proof.Ups * d ^ 2 := by
-    have hsq : (t3 * t4) ^ 2 = (Mo496999Proof.Ups * d ^ 2) ^ 2 := by
+  have ht3t4 : t3 * t4 = Z.q23 * d ^ 2 := by
+    have hsq : (t3 * t4) ^ 2 = (Z.q23 * d ^ 2) ^ 2 := by
       calc
         (t3 * t4) ^ 2 = t3 ^ 2 * t4 ^ 2 := by ring
         _ = ((1 + PowerSeries.X ^ 2) * d ^ 2) * ((1 - PowerSeries.X ^ 2) * d ^ 2) := by
             rw [ht3_sq, ht4_sq]
         _ = (1 - PowerSeries.X ^ 4) * d ^ 4 := by ring
-        _ = Mo496999Proof.Ups ^ 2 * d ^ 4 := by rw [Mo496999Proof.Ups_sq]
-        _ = (Mo496999Proof.Ups * d ^ 2) ^ 2 := by ring
-    have hfac : (t3 * t4 - Mo496999Proof.Ups * d ^ 2) * (t3 * t4 + Mo496999Proof.Ups * d ^ 2) = 0 := by
+        _ = Z.q23 ^ 2 * d ^ 4 := by rw [Z.q37]
+        _ = (Z.q23 * d ^ 2) ^ 2 := by ring
+    have hfac : (t3 * t4 - Z.q23 * d ^ 2) * (t3 * t4 + Z.q23 * d ^ 2) = 0 := by
       linear_combination hsq
     rcases mul_eq_zero.mp hfac with h1 | h2
     · exact sub_eq_zero.mp h1
     · exfalso
       have hc := congr_arg PowerSeries.constantCoeff h2
       have hd0 : PowerSeries.constantCoeff d = 1 := by
-        rw [Mo496999Proof.constantCoeff_subst_zero hR0, ← PowerSeries.coeff_zero_eq_constantCoeff]
-        simp [Mo496999Proof.Dps]
+        rw [Z.q4 hR0, ← PowerSeries.coeff_zero_eq_constantCoeff]
+        simp [Z.q13]
       have ht30 : PowerSeries.constantCoeff t3 = 1 := by
-        rw [Mo496999Proof.constantCoeff_subst_zero hR20, ← PowerSeries.coeff_zero_eq_constantCoeff]
-        simp [Mo496999Proof.theta3, Mo496999Proof.Dps, Mo496999Proof.Nps]
+        rw [Z.q4 hR20, ← PowerSeries.coeff_zero_eq_constantCoeff]
+        simp [Z.q14, Z.q13, Z.q12]
       have ht40 : PowerSeries.constantCoeff t4 = 1 := by
-        rw [Mo496999Proof.constantCoeff_subst_zero hR20, ← PowerSeries.coeff_zero_eq_constantCoeff]
-        simp [Mo496999Proof.theta4, Mo496999Proof.Dps, Mo496999Proof.Nps]
-      simp [hd0, ht30, ht40, Mo496999Proof.constantCoeff_Ups] at hc
+        rw [Z.q4 hR20, ← PowerSeries.coeff_zero_eq_constantCoeff]
+        simp [Z.q15, Z.q13, Z.q12]
+      simp [hd0, ht30, ht40, Z.q31] at hc
   have ht3_def : t3 = d2 + PowerSeries.C 2 * n2 := by
-    simp only [t3, d2, n2, Mo496999Proof.theta3, PowerSeries.subst_add hhsR2,
+    simp only [t3, d2, n2, Z.q14, PowerSeries.subst_add hhsR2,
       PowerSeries.subst_mul hhsR2, PowerSeries.subst_C]; rfl
   have ht4_def : t4 = d2 - PowerSeries.C 2 * n2 := by
-    simp only [t4, d2, n2, Mo496999Proof.theta4, PowerSeries.subst_sub hhsR2,
+    simp only [t4, d2, n2, Z.q15, PowerSeries.subst_sub hhsR2,
       PowerSeries.subst_mul hhsR2, PowerSeries.subst_C]; rfl
-  have hd2_sq : PowerSeries.C 2 * d2 ^ 2 = (1 + Mo496999Proof.Ups) * d ^ 2 := by
+  have hd2_sq : PowerSeries.C 2 * d2 ^ 2 = (1 + Z.q23) * d ^ 2 := by
     have hsum : (t3 + t4) ^ 2 = t3 ^ 2 + t4 ^ 2 + 2 * (t3 * t4) := by ring
     rw [ht3_sq, ht4_sq, ht3t4, ht3_def, ht4_def] at hsum
     have hC2_ne : (PowerSeries.C (2 : ℝ) : ℝ⟦X⟧) ≠ 0 := by
       intro hz; have := congr_arg PowerSeries.constantCoeff hz; simp at this
     have hc2 : PowerSeries.C (2 : ℝ) = 2 := by rw [map_ofNat]
-    have h2 : PowerSeries.C 2 * (PowerSeries.C 2 * d2 ^ 2 - (1 + Mo496999Proof.Ups) * d ^ 2) = 0 := by
+    have h2 : PowerSeries.C 2 * (PowerSeries.C 2 * d2 ^ 2 - (1 + Z.q23) * d ^ 2) = 0 := by
       rw [hc2] at hsum ⊢
       linear_combination hsum
     exact sub_eq_zero.mp ((mul_eq_zero.mp h2).resolve_left hC2_ne)
@@ -2340,79 +2340,79 @@ theorem OMA.solution : type_of% @OMA.S_mo_496999.main := by
       rw [hc2, hc4]
       linear_combination -hdiff
     exact sub_eq_zero.mp ((mul_eq_zero.mp h2).resolve_left hC2_ne)
-  have hR2_eq_ND : PowerSeries.C 2 * n2 = Mo496999Proof.Fps * d2 := by
+  have hR2_eq_ND : PowerSeries.C 2 * n2 = Z.q24 * d2 := by
     have hd2_ne : d2 ≠ 0 := by
       intro hz
       have hc := congr_arg PowerSeries.constantCoeff hz
-      rw [Mo496999Proof.constantCoeff_subst_zero hR20, ← PowerSeries.coeff_zero_eq_constantCoeff] at hc
-      simp [Mo496999Proof.Dps] at hc
-    have hstep1 : PowerSeries.C 2 * (1 + Mo496999Proof.Ups) * n2 * d2 =
+      rw [Z.q4 hR20, ← PowerSeries.coeff_zero_eq_constantCoeff] at hc
+      simp [Z.q13] at hc
+    have hstep1 : PowerSeries.C 2 * (1 + Z.q23) * n2 * d2 =
         PowerSeries.X ^ 2 * d2 ^ 2 := by
       have hC2_ne : (PowerSeries.C (2 : ℝ) : ℝ⟦X⟧) ≠ 0 := by
         intro hz; have := congr_arg PowerSeries.constantCoeff hz; simp at this
       have hc2 : PowerSeries.C (2 : ℝ) = 2 := by rw [map_ofNat]
       have hc4 : PowerSeries.C (4 : ℝ) = 4 := by rw [map_ofNat]
-      have hmul : PowerSeries.C 2 * (PowerSeries.C 2 * (1 + Mo496999Proof.Ups) * n2 * d2 -
+      have hmul : PowerSeries.C 2 * (PowerSeries.C 2 * (1 + Z.q23) * n2 * d2 -
           PowerSeries.X ^ 2 * d2 ^ 2) = 0 := by
         rw [hc2]
-        have h1 : (1 + Mo496999Proof.Ups) * (PowerSeries.C 4 * n2 * d2) =
-            PowerSeries.X ^ 2 * ((1 + Mo496999Proof.Ups) * d ^ 2) := by
+        have h1 : (1 + Z.q23) * (PowerSeries.C 4 * n2 * d2) =
+            PowerSeries.X ^ 2 * ((1 + Z.q23) * d ^ 2) := by
           rw [hn2d2]; ring
         rw [← hd2_sq, hc2, hc4] at h1
         linear_combination h1
       exact sub_eq_zero.mp ((mul_eq_zero.mp hmul).resolve_left hC2_ne)
-    have hstep2 : PowerSeries.C 2 * (1 + Mo496999Proof.Ups) * n2 = PowerSeries.X ^ 2 * d2 := by
-      have : (PowerSeries.C 2 * (1 + Mo496999Proof.Ups) * n2 - PowerSeries.X ^ 2 * d2) * d2 = 0 := by
+    have hstep2 : PowerSeries.C 2 * (1 + Z.q23) * n2 = PowerSeries.X ^ 2 * d2 := by
+      have : (PowerSeries.C 2 * (1 + Z.q23) * n2 - PowerSeries.X ^ 2 * d2) * d2 = 0 := by
         linear_combination hstep1
       exact sub_eq_zero.mp ((mul_eq_zero.mp this).resolve_right hd2_ne)
     have hstep3 : PowerSeries.C 2 * (PowerSeries.C 2 * n2) =
-        PowerSeries.C 2 * (Mo496999Proof.Fps * d2) := by
+        PowerSeries.C 2 * (Z.q24 * d2) := by
       calc
         PowerSeries.C 2 * (PowerSeries.C 2 * n2)
-            = Mo496999Proof.Tps * (PowerSeries.C 2 * (1 + Mo496999Proof.Ups) * n2) := by
-              rw [show Mo496999Proof.Tps * (PowerSeries.C 2 * (1 + Mo496999Proof.Ups) * n2) =
-                PowerSeries.C 2 * (Mo496999Proof.Tps * (1 + Mo496999Proof.Ups)) * n2 by ring,
-                Mo496999Proof.Tps_mul_one_add_Ups]; ring
-        _ = Mo496999Proof.Tps * (PowerSeries.X ^ 2 * d2) := by rw [hstep2]
-        _ = PowerSeries.C 2 * (Mo496999Proof.Fps * d2) := by
-              rw [Mo496999Proof.Fps]
+            = Z.q22 * (PowerSeries.C 2 * (1 + Z.q23) * n2) := by
+              rw [show Z.q22 * (PowerSeries.C 2 * (1 + Z.q23) * n2) =
+                PowerSeries.C 2 * (Z.q22 * (1 + Z.q23)) * n2 by ring,
+                Z.q38]; ring
+        _ = Z.q22 * (PowerSeries.X ^ 2 * d2) := by rw [hstep2]
+        _ = PowerSeries.C 2 * (Z.q24 * d2) := by
+              rw [Z.q24]
               have : PowerSeries.C (2 : ℝ) * PowerSeries.C (1 / 2 : ℝ) = 1 := by
                 rw [← map_mul]; norm_num
-              linear_combination -this * PowerSeries.X ^ 2 * Mo496999Proof.Tps * d2
+              linear_combination -this * PowerSeries.X ^ 2 * Z.q22 * d2
     have hC2_ne : (PowerSeries.C (2 : ℝ) : ℝ⟦X⟧) ≠ 0 := by
       intro hz; have := congr_arg PowerSeries.constantCoeff hz; simp at this
     exact mul_left_cancel₀ hC2_ne hstep3
-  have hhsF : PowerSeries.HasSubst Mo496999Proof.Fps :=
-    PowerSeries.HasSubst.of_constantCoeff_zero' Mo496999Proof.constantCoeff_Fps
-  have hFR_eq_ND : PowerSeries.C 2 * PowerSeries.subst (PowerSeries.subst Mo496999Proof.Fps R) Mo496999Proof.Nps =
-      Mo496999Proof.Fps * PowerSeries.subst (PowerSeries.subst Mo496999Proof.Fps R) Mo496999Proof.Dps := by
-    have h := congr_arg (PowerSeries.subst Mo496999Proof.Fps) hsubst_R2
+  have hhsF : PowerSeries.HasSubst Z.q24 :=
+    PowerSeries.HasSubst.of_constantCoeff_zero' Z.q32
+  have hFR_eq_ND : PowerSeries.C 2 * PowerSeries.subst (PowerSeries.subst Z.q24 R) Z.q12 =
+      Z.q24 * PowerSeries.subst (PowerSeries.subst Z.q24 R) Z.q13 := by
+    have h := congr_arg (PowerSeries.subst Z.q24) hsubst_R2
     rw [PowerSeries.subst_mul hhsF, PowerSeries.subst_C, PowerSeries.subst_mul hhsF,
       PowerSeries.subst_X hhsF] at h
-    have hcN : PowerSeries.subst Mo496999Proof.Fps (PowerSeries.subst R Mo496999Proof.Nps) =
-        PowerSeries.subst (PowerSeries.subst Mo496999Proof.Fps R) Mo496999Proof.Nps :=
-      congr_fun (PowerSeries.subst_comp_subst hhsR hhsF) Mo496999Proof.Nps
-    have hcD : PowerSeries.subst Mo496999Proof.Fps (PowerSeries.subst R Mo496999Proof.Dps) =
-        PowerSeries.subst (PowerSeries.subst Mo496999Proof.Fps R) Mo496999Proof.Dps :=
-      congr_fun (PowerSeries.subst_comp_subst hhsR hhsF) Mo496999Proof.Dps
-    change PowerSeries.C 2 * PowerSeries.subst Mo496999Proof.Fps (PowerSeries.subst R Mo496999Proof.Nps) =
-      Mo496999Proof.Fps * PowerSeries.subst Mo496999Proof.Fps (PowerSeries.subst R Mo496999Proof.Dps) at h
+    have hcN : PowerSeries.subst Z.q24 (PowerSeries.subst R Z.q12) =
+        PowerSeries.subst (PowerSeries.subst Z.q24 R) Z.q12 :=
+      congr_fun (PowerSeries.subst_comp_subst hhsR hhsF) Z.q12
+    have hcD : PowerSeries.subst Z.q24 (PowerSeries.subst R Z.q13) =
+        PowerSeries.subst (PowerSeries.subst Z.q24 R) Z.q13 :=
+      congr_fun (PowerSeries.subst_comp_subst hhsR hhsF) Z.q13
+    change PowerSeries.C 2 * PowerSeries.subst Z.q24 (PowerSeries.subst R Z.q12) =
+      Z.q24 * PowerSeries.subst Z.q24 (PowerSeries.subst R Z.q13) at h
     rw [hcN, hcD] at h
     exact h
-  have hR_sq_eq_FR : R ^ 2 = PowerSeries.subst Mo496999Proof.Fps R :=
-    Mo496999Proof.unique_ND_sol Mo496999Proof.constantCoeff_Fps hR20
-      (by rw [Mo496999Proof.constantCoeff_subst_zero Mo496999Proof.constantCoeff_Fps, hR0])
+  have hR_sq_eq_FR : R ^ 2 = PowerSeries.subst Z.q24 R :=
+    Z.q47 Z.q32 hR20
+      (by rw [Z.q4 Z.q32, hR0])
       hR2_eq_ND hFR_eq_ND
   -- Define S such that R = (1/2) * X * S
   have hR1 : PowerSeries.coeff 1 R = 1 / 2 := by
     have h1 := congr_arg (PowerSeries.coeff 1) hsubst_R2
     rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul,
       PowerSeries.coeff_zero_eq_constantCoeff,
-      Mo496999Proof.constantCoeff_subst_zero hR0,
-      Mo496999Proof.coeff_subst_eq_sum hR0] at h1
+      Z.q4 hR0,
+      Z.q3 hR0] at h1
     simp only [Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, zero_add,
       pow_zero, pow_one, PowerSeries.coeff_one,
-      Mo496999Proof.Nps, Mo496999Proof.Dps, PowerSeries.coeff_mk] at h1
+      Z.q12, Z.q13, PowerSeries.coeff_mk] at h1
     norm_num at h1
     linarith
   let S : ℝ⟦X⟧ := PowerSeries.mk fun n => 2 * PowerSeries.coeff (n + 1) R
@@ -2426,26 +2426,26 @@ theorem OMA.solution : type_of% @OMA.S_mo_496999.main := by
     | succ k =>
       rw [mul_assoc, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul]
       simp [S]
-  have hS_sq : S ^ 2 = Mo496999Proof.Tps * PowerSeries.subst Mo496999Proof.Fps S := by
+  have hS_sq : S ^ 2 = Z.q22 * PowerSeries.subst Z.q24 S := by
     have h := hR_sq_eq_FR
     rw [hR_eq_XS, PowerSeries.subst_mul hhsF, PowerSeries.subst_mul hhsF, PowerSeries.subst_C,
       PowerSeries.subst_X hhsF] at h
     change (PowerSeries.C (1 / 2 : ℝ) * PowerSeries.X * S) ^ 2 =
-        PowerSeries.C (1 / 2 : ℝ) * Mo496999Proof.Fps * PowerSeries.subst Mo496999Proof.Fps S at h
+        PowerSeries.C (1 / 2 : ℝ) * Z.q24 * PowerSeries.subst Z.q24 S at h
     have hfac : (PowerSeries.C (1 / 4 : ℝ) * PowerSeries.X ^ 2) *
-        (S ^ 2 - Mo496999Proof.Tps * PowerSeries.subst Mo496999Proof.Fps S) = 0 := by
+        (S ^ 2 - Z.q22 * PowerSeries.subst Z.q24 S) = 0 := by
       have hc : PowerSeries.C (1 / 2 : ℝ) * PowerSeries.C (1 / 2 : ℝ) = PowerSeries.C (1 / 4 : ℝ) := by
         rw [← map_mul]; norm_num
       have h1 : (PowerSeries.C (1 / 2 : ℝ) * PowerSeries.X * S) ^ 2 =
           (PowerSeries.C (1 / 4 : ℝ) * PowerSeries.X ^ 2) * S ^ 2 := by
         rw [← hc]; ring
-      have h2a : PowerSeries.C (1 / 2 : ℝ) * Mo496999Proof.Fps =
-          (PowerSeries.C (1 / 4 : ℝ) * PowerSeries.X ^ 2) * Mo496999Proof.Tps := by
-        rw [Mo496999Proof.Fps, ← hc]; ring
-      have h2 : PowerSeries.C (1 / 2 : ℝ) * Mo496999Proof.Fps *
-          PowerSeries.subst Mo496999Proof.Fps S =
+      have h2a : PowerSeries.C (1 / 2 : ℝ) * Z.q24 =
+          (PowerSeries.C (1 / 4 : ℝ) * PowerSeries.X ^ 2) * Z.q22 := by
+        rw [Z.q24, ← hc]; ring
+      have h2 : PowerSeries.C (1 / 2 : ℝ) * Z.q24 *
+          PowerSeries.subst Z.q24 S =
           (PowerSeries.C (1 / 4 : ℝ) * PowerSeries.X ^ 2) *
-            (Mo496999Proof.Tps * PowerSeries.subst Mo496999Proof.Fps S) := by
+            (Z.q22 * PowerSeries.subst Z.q24 S) := by
         rw [h2a, mul_assoc]
       rw [h1, h2] at h
       linear_combination h
@@ -2455,46 +2455,46 @@ theorem OMA.solution : type_of% @OMA.S_mo_496999.main := by
       rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_X_pow] at h2
       norm_num at h2
     exact sub_eq_zero.mp ((mul_eq_zero.mp hfac).resolve_left hne)
-  -- Identify S = subst Lps (exp R)
-  let S1 : ℝ⟦X⟧ := PowerSeries.subst Mo496999Proof.Lps (PowerSeries.exp ℝ)
+  -- Identify S = subst q50 (exp R)
+  let S1 : ℝ⟦X⟧ := PowerSeries.subst Z.q50 (PowerSeries.exp ℝ)
   have hS10 : PowerSeries.constantCoeff S1 = 1 := by
-    rw [Mo496999Proof.constantCoeff_subst_zero Mo496999Proof.constantCoeff_Lps,
+    rw [Z.q4 Z.q51,
       PowerSeries.constantCoeff_exp]
-  have hS1_sq : S1 ^ 2 = Mo496999Proof.Tps * PowerSeries.subst Mo496999Proof.Fps S1 := by
-    have hFL0 : PowerSeries.constantCoeff (PowerSeries.subst Mo496999Proof.Fps Mo496999Proof.Lps) = 0 := by
-      rw [Mo496999Proof.constantCoeff_subst_zero Mo496999Proof.constantCoeff_Fps,
-        Mo496999Proof.constantCoeff_Lps]
-    have hhsL : PowerSeries.HasSubst Mo496999Proof.Lps :=
-      PowerSeries.HasSubst.of_constantCoeff_zero' Mo496999Proof.constantCoeff_Lps
+  have hS1_sq : S1 ^ 2 = Z.q22 * PowerSeries.subst Z.q24 S1 := by
+    have hFL0 : PowerSeries.constantCoeff (PowerSeries.subst Z.q24 Z.q50) = 0 := by
+      rw [Z.q4 Z.q32,
+        Z.q51]
+    have hhsL : PowerSeries.HasSubst Z.q50 :=
+      PowerSeries.HasSubst.of_constantCoeff_zero' Z.q51
     calc
       S1 ^ 2 = S1 * S1 := sq S1
-      _ = PowerSeries.subst (Mo496999Proof.Lps + Mo496999Proof.Lps) (PowerSeries.exp ℝ) :=
-            (Mo496999Proof.subst_exp_add Mo496999Proof.constantCoeff_Lps
-              Mo496999Proof.constantCoeff_Lps).symm
-      _ = PowerSeries.subst (PowerSeries.C 2 * Mo496999Proof.Lps) (PowerSeries.exp ℝ) := by
+      _ = PowerSeries.subst (Z.q50 + Z.q50) (PowerSeries.exp ℝ) :=
+            (Z.q7 Z.q51
+              Z.q51).symm
+      _ = PowerSeries.subst (PowerSeries.C 2 * Z.q50) (PowerSeries.exp ℝ) := by
             congr 1
             have hc2 : PowerSeries.C (2 : ℝ) = 2 := by rw [map_ofNat]
             rw [hc2]; ring
-      _ = PowerSeries.subst (Mo496999Proof.LTps + PowerSeries.subst Mo496999Proof.Fps Mo496999Proof.Lps)
-            (PowerSeries.exp ℝ) := by rw [Mo496999Proof.two_mul_Lps]
-      _ = PowerSeries.subst Mo496999Proof.LTps (PowerSeries.exp ℝ) *
-            PowerSeries.subst (PowerSeries.subst Mo496999Proof.Fps Mo496999Proof.Lps)
+      _ = PowerSeries.subst (Z.q26 + PowerSeries.subst Z.q24 Z.q50)
+            (PowerSeries.exp ℝ) := by rw [Z.q52]
+      _ = PowerSeries.subst Z.q26 (PowerSeries.exp ℝ) *
+            PowerSeries.subst (PowerSeries.subst Z.q24 Z.q50)
               (PowerSeries.exp ℝ) :=
-            Mo496999Proof.subst_exp_add Mo496999Proof.constantCoeff_LTps hFL0
-      _ = Mo496999Proof.Tps * PowerSeries.subst Mo496999Proof.Fps S1 := by
-            rw [Mo496999Proof.subst_LTps_exp]
+            Z.q7 Z.q35 hFL0
+      _ = Z.q22 * PowerSeries.subst Z.q24 S1 := by
+            rw [Z.q46]
             congr 1
             exact (congr_fun (PowerSeries.subst_comp_subst hhsL hhsF) (PowerSeries.exp ℝ)).symm
-  have hS_eq : S = S1 := Mo496999Proof.unique_S_sol hS0 hS10 hS_sq hS1_sq
+  have hS_eq : S = S1 := Z.q53 hS0 hS10 hS_sq hS1_sq
   -- Conclude 0 <= a n <= 2^n for every n >= 1
   intro n hn
   have hS_coeff_eq : PowerSeries.coeff (n - 1) S1 = 2 * ((a n : ℝ) / (2 : ℝ) ^ n) := by
     rw [← hS_eq]
     simp only [S, PowerSeries.coeff_mk, show n - 1 + 1 = n by omega, hR_coeff n]
   have hS_nn : 0 ≤ PowerSeries.coeff (n - 1) S1 := by
-    rw [Mo496999Proof.subst_exp_coeff Mo496999Proof.Lps Mo496999Proof.constantCoeff_Lps]
+    rw [Z.q6 Z.q50 Z.q51]
     refine Finset.sum_nonneg fun d _ => mul_nonneg (by positivity) ?_
-    exact Mo496999Proof.coeff_pow_nonneg (fun k => by simp [Mo496999Proof.Lps, Mo496999Proof.ell_nonneg]) d (n - 1)
+    exact Z.q54 (fun k => by simp [Z.q50, Z.q49]) d (n - 1)
   have ha_nn_real : (0 : ℝ) ≤ (a n : ℝ) := by
     have hpow : (0 : ℝ) < (2 : ℝ) ^ n := by positivity
     rw [hS_coeff_eq] at hS_nn
@@ -2504,7 +2504,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_496999.main := by
   have ha_le_real : (a n : ℝ) ≤ (2 : ℝ) ^ n := by
     have hbound : ∀ w : ℝ, 0 < w → w < 1 → (a n : ℝ) * w ^ n ≤ (2 : ℝ) ^ n := by
       intro w hw0 hw1
-      have h1 := Mo496999Proof.coeff_subst_Lps_exp_mul_le (n - 1) hw0 hw1
+      have h1 := Z.q67 (n - 1) hw0 hw1
       rw [hS_coeff_eq] at h1
       have hpow_w : w ^ n = w * w ^ (n - 1) := by
         conv_lhs => rw [show n = (n - 1) + 1 by omega, pow_succ']

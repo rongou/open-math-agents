@@ -64,9 +64,9 @@ theorem s_irr (W : Wd) (p q : ℤ) (hq : q ≠ 0) : (p : ℝ) ≠ (q : ℝ) * W.
   rw [mul_pow, W.hs] at hsq
   have hzi : p ^ 2 = 5 * q ^ 2 := by exact_mod_cast (by linarith : (p : ℝ) ^ 2 = 5 * (q : ℝ) ^ 2)
   have hnat : p.natAbs ^ 2 = 5 * q.natAbs ^ 2 := by
-    have hp : ((p.natAbs ^ 2 : ℕ) : ℤ) = p ^ 2 := by rw [Nat.cast_pow, Int.natAbs_sq]
-    have hq' : ((q.natAbs ^ 2 : ℕ) : ℤ) = q ^ 2 := by rw [Nat.cast_pow, Int.natAbs_sq]
-    exact_mod_cast (by linarith : ((p.natAbs ^ 2 : ℕ) : ℤ) = 5 * ((q.natAbs ^ 2 : ℕ) : ℤ))
+    have hp : ((p.natAbs ^ 2 : ℕ) : ℤ) = p ^ 2 := by simp
+    have hq' : ((q.natAbs ^ 2 : ℕ) : ℤ) = q ^ 2 := by simp
+    omega
   exact sq_ne_five_mul_sq q.natAbs p.natAbs (Int.natAbs_pos.mpr hq) hnat
 
 -- Part 0: the rotation x and the Beatty floor g
@@ -96,9 +96,7 @@ theorem x_ne (W : Wd) (k : ℕ) (p : ℤ) (q : ℕ) :
 theorem x_pos (W : Wd) (k : ℕ) : 0 < W.x k := by
   have hge : 0 ≤ W.x k := by rw [W.hx]; exact Int.fract_nonneg _
   have hne := x_ne W k 0 0
-  push_cast at hne
-  have hne0 : W.x k ≠ 0 := by intro h; exact hne (by linarith)
-  exact lt_of_le_of_ne hge (Ne.symm hne0)
+  grind
 
 theorem x_shift (W : Wd) (k d : ℕ) (c : ℤ)
     (hlo : (c : ℝ) < W.x k + (d : ℝ) * ((5 - W.s) / 10))
@@ -106,9 +104,7 @@ theorem x_shift (W : Wd) (k d : ℕ) (c : ℤ)
     W.x (k + d) = W.x k + (d : ℝ) * ((5 - W.s) / 10) - (c : ℝ) := by
   obtain ⟨C, hC⟩ := x_floor W k
   apply x_eq_of W (k + d) (C + c)
-  · push_cast
-    rw [hC]
-    ring
+  · grind
   · linarith
   · linarith
 
@@ -126,7 +122,7 @@ theorem g_lt' (W : Wd) (n : ℕ) (hn : 0 < n) : (W.g n : ℝ) < (n : ℝ) * ((W.
   · exfalso
     have h2 : ((2 * (W.g n : ℤ) + (n : ℤ) : ℤ) : ℝ) = ((n : ℤ) : ℝ) * W.s := by
       push_cast
-      linear_combination 2 * h
+      grind
     exact s_irr W _ _ (by omega) h2
 
 theorem g_eq (W : Wd) (n t : ℕ) (h1 : (t : ℝ) ≤ (n : ℝ) * ((W.s - 1) / 2))
@@ -186,15 +182,11 @@ theorem g_key (W : Wd) (m : ℕ) :
   have hs5 := W.hs
   constructor
   · apply g_eq
-    · push_cast
-      linarith
-    · push_cast
-      linarith
+    · grind
+    · grind
   · apply g_eq
-    · push_cast
-      linarith
-    · push_cast
-      linarith
+    · grind
+    · grind
 
 theorem psi_to_phi (W : Wd) {a b : ℝ} (h : a * ((W.s - 1) / 2) < b) :
     2 * a < b * (W.s + 1) := by
@@ -269,7 +261,7 @@ theorem fibIter_getD_le (n m k : ℕ) (hnm : n ≤ m) (h : k < (fibIter n).lengt
           | succ b' =>
             rw [fibIter_add2, List.length_append]
             omega
-      exact lt_of_lt_of_le h (hmono n m hnm)
+      grind
     rw [fibIter_getD_succ m k hlt, ih]
 
 theorem A003849_eq_of_lt (n k : ℕ) (h : k < (fibIter n).length) :
@@ -284,15 +276,12 @@ def B (W : Wd) (k : ℕ) : ℕ := if W.g (k + 2) = W.g (k + 1) + 1 then 0 else 1
 
 def SB (W : Wd) (m : ℕ) : List ℕ := (List.range m).map (B W)
 
-theorem SB_succ (W : Wd) (m : ℕ) : SB W (m + 1) = SB W m ++ [B W m] := by
-  unfold SB; rw [List.range_succ, List.map_append]; rfl
+theorem SB_succ (W : Wd) (m : ℕ) : SB W (m + 1) = SB W m ++ [B W m] := by simp [SB, List.range_succ]
 
 theorem B_key (W : Wd) (m : ℕ) : B W (m + W.g (m + 1)) = 0 := by
   obtain ⟨k1, k2⟩ := g_key W m
   unfold B
-  rw [show m + W.g (m + 1) + 2 = m + 2 + W.g (m + 1) by omega,
-    show m + W.g (m + 1) + 1 = m + 1 + W.g (m + 1) by omega, k1, k2]
-  exact if_pos rfl
+  grind
 
 theorem B_key2 (W : Wd) (m : ℕ) (hi : W.g (m + 2) = W.g (m + 1) + 1) :
     B W (m + W.g (m + 1) + 1) = 1 := by
@@ -327,7 +316,7 @@ theorem fibIter_eq_SB (W : Wd) : ∀ n : ℕ, ∃ m : ℕ, fibIter n = SB W m
       have hB0 : B W 0 = 0 := by
         unfold B
         rw [g_two' W, g_one' W]
-        exact if_pos rfl
+        simp
       rw [SB_succ, hB0]
       rfl⟩
   | n + 1 => by
@@ -413,7 +402,7 @@ theorem lucasIter_getD_le (n m k : ℕ) (hnm : n ≤ m) (h : k < (lucasIter n).l
           | succ b' =>
             show (lucasIter a).length ≤ (lucasIter (b' + 1) ++ lucasIter b').length
             rw [List.length_append]; omega
-      exact lt_of_lt_of_le h (hmono n m hnm)
+      grind
     rw [lucasIter_getD_succ m k hlt, ih]
 
 theorem A383422_eq_of_lt (n k : ℕ) (h : k < (lucasIter n).length) :
@@ -426,8 +415,7 @@ theorem A383422_eq_of_lt (n k : ℕ) (h : k < (lucasIter n).length) :
 
 def SL (W : Wd) (m : ℕ) : List ℕ := (List.range m).map W.bl
 
-theorem SL_succ (W : Wd) (m : ℕ) : SL W (m + 1) = SL W m ++ [W.bl m] := by
-  unfold SL; rw [List.range_succ, List.map_append]; rfl
+theorem SL_succ (W : Wd) (m : ℕ) : SL W (m + 1) = SL W m ++ [W.bl m] := by simp [SL, List.range_succ]
 
 theorem doubleOnes_SB (W : Wd) (m : ℕ) :
     doubleOnes (SB W m) = SL W (2 * m - W.g (m + 1)) := by
@@ -450,19 +438,10 @@ theorem doubleOnes_SB (W : Wd) (m : ℕ) :
     have F2 := psi_to_phi W h2
     have hsl := s_lo W
     have hsh := s_hi W
-    have hs5 := W.hs
     obtain ⟨y, hy⟩ : ∃ y : ℝ,
         y = ((W.g (m + 1) : ℝ) + 1) * (5 + W.s) / 10 - ((m : ℝ) + 1) * W.s / 5 := ⟨_, rfl⟩
-    have hys : y * W.s = ((W.g (m + 1) : ℝ) + 1) * (W.s + 1) / 2 - ((m : ℝ) + 1) := by
-      rw [hy]
-      linear_combination (((W.g (m + 1) : ℝ) + 1) / 10 - ((m : ℝ) + 1) / 5) * W.hs
-    have hy0 : 0 < y := by
-      have hz : 0 < y * W.s := by rw [hys]; linarith
-      exact pos_of_mul_pos_left hz W.hpos.le
-    have hy1 : y < 1 := by
-      have hz : 0 < (1 - y) * W.s := by linarith
-      have := pos_of_mul_pos_left hz W.hpos.le
-      linarith
+    have hy0 : 0 < y := by grind
+    have hy1 : y < 1 := by grind
     have hxP0 : W.x P0 = y := by
       apply x_eq_of W P0 ((m : ℤ) - (W.g (m + 1) : ℤ))
       · rw [hP0R', hy]
@@ -477,14 +456,8 @@ theorem doubleOnes_SB (W : Wd) (m : ℕ) :
       rw [hs] at h3
       push_cast at h3
       have F3 := psi_to_phi W h3
-      have hc : W.s / 5 < y := by
-        have hz : 0 < (y - W.s / 5) * W.s := by linarith
-        have := pos_of_mul_pos_left hz W.hpos.le
-        linarith
-      have hd : y < (5 + W.s) / 10 := by
-        have hz : 0 < ((5 + W.s) / 10 - y) * W.s := by linarith
-        have := pos_of_mul_pos_left hz W.hpos.le
-        linarith
+      have hc : W.s / 5 < y := by grind
+      have hd : y < (5 + W.s) / 10 := by grind
       have hxP1 : W.x (P0 + 1) = y + (5 - W.s) / 10 := by
         apply x_eq_of W (P0 + 1) ((m : ℤ) - (W.g (m + 1) : ℤ))
         · push_cast
@@ -492,13 +465,10 @@ theorem doubleOnes_SB (W : Wd) (m : ℕ) :
           ring
         · linarith
         · linarith
-      have hn1 : ¬ (y + (5 - W.s) / 10 < W.s / 5) := by
-        intro h
-        linarith
+      have hn1 : ¬ (y + (5 - W.s) / 10 < W.s / 5) := by grind
       have hbl0 : W.bl P0 = 1 := by
         rw [W.hbl, hxP0, if_neg (not_lt.mpr hc.le)]
-      have hbl1 : W.bl (P0 + 1) = 1 := by
-        rw [W.hbl, hxP1, if_neg hn1]
+      have hbl1 : W.bl (P0 + 1) = 1 := by simp_all [W.hbl]
       rw [hBm, show 2 * (m + 1) - W.g (m + 2) = P0 + 1 + 1 by omega, SL_succ, SL_succ, hbl0,
         hbl1, List.append_assoc]
       rfl
@@ -507,12 +477,8 @@ theorem doubleOnes_SB (W : Wd) (m : ℕ) :
       rw [hi] at h3
       push_cast at h3
       have F3 := psi_to_phi' W h3
-      have he : y < W.s / 5 := by
-        have hz : 0 < (W.s / 5 - y) * W.s := by linarith
-        have := pos_of_mul_pos_left hz W.hpos.le
-        linarith
-      have hbl0 : W.bl P0 = 0 := by
-        rw [W.hbl, hxP0, if_pos he]
+      have he : y < W.s / 5 := by grind
+      have hbl0 : W.bl P0 = 0 := by simp_all [W.hbl]
       rw [hBm, show 2 * (m + 1) - W.g (m + 2) = P0 + 1 by omega, SL_succ, hbl0]
       rfl
 
@@ -531,7 +497,7 @@ theorem A383422_eq_BL (W : Wd) (k : ℕ) : A383422 k = W.bl k := by
 
 theorem A383422_eq_zero_iff (W : Wd) (k : ℕ) : A383422 k = 0 ↔ W.x k < W.s / 5 := by
   rw [A383422_eq_BL W, W.hbl]
-  split_ifs with h <;> simp [h]
+  simp
 
 theorem B_zero_iff (W : Wd) (k : ℕ) :
     B W k = 0 ↔ 1 - (W.s - 1) / 2 < ((k : ℝ) + 1) * ((W.s - 1) / 2) - (W.g (k + 1) : ℝ) := by
@@ -542,20 +508,15 @@ theorem B_zero_iff (W : Wd) (k : ℕ) :
   unfold B
   constructor
   · intro h
-    have heq : W.g (k + 2) = W.g (k + 1) + 1 := by
-      by_contra hne
-      rw [if_neg hne] at h
-      exact absurd h one_ne_zero
+    have heq : W.g (k + 2) = W.g (k + 1) + 1 := by grind
     rw [heq] at b1
     push_cast at b1
     linarith
   · intro h
     have heq : W.g (k + 2) = W.g (k + 1) + 1 := by
       apply g_eq
-      · push_cast
-        linarith
-      · push_cast
-        linarith
+      · grind
+      · grind
     rw [if_pos heq]
 
 theorem frac_of_region (W : Wd) (k j : ℕ)
@@ -571,7 +532,7 @@ theorem frac_of_region (W : Wd) (k j : ℕ)
   have hTR : (W.g (k + 1) : ℝ) = 2 * ((k : ℝ) + 1) - 5 * (C : ℝ) - (j : ℝ) - 1 := by
     have h := congrArg (fun z : ℤ => (z : ℝ)) hT
     push_cast at h
-    linarith
+    omega
   rw [hTR, hC]
   ring
 
@@ -607,43 +568,21 @@ theorem P_iff_reg (W : Wd) (k : ℕ) : P k ↔
   · have hf := frac_of_region W k 0 (by push_cast; linarith) (by push_cast; linarith)
     push_cast at hf
     constructor
-    · rintro ⟨hA, _⟩
-      exact Or.inl ⟨by linarith, by linarith⟩
-    · rintro (⟨_, hB⟩ | ⟨hA, _⟩ | ⟨hA, _⟩)
-      · exact ⟨by linarith, by linarith⟩
-      · exact ⟨by linarith, by linarith⟩
-      · exact ⟨by linarith, by linarith⟩
+    · grind
+    · grind
   · rcases lt_or_gt_of_ne hne4 with c2 | c2
     · have hf := frac_of_region W k 1 (by push_cast; linarith) (by push_cast; linarith)
       push_cast at hf
       constructor
-      · rintro ⟨hA, _⟩
-        exact Or.inr (Or.inl ⟨by linarith, by linarith⟩)
-      · rintro (⟨_, hB⟩ | ⟨_, hB⟩ | ⟨hA, _⟩)
-        · exact ⟨by linarith, by linarith⟩
-        · exact ⟨by linarith, by linarith⟩
-        · exact ⟨by linarith, by linarith⟩
+      · grind
+      · grind
     · rcases lt_or_gt_of_ne hne6 with c3 | c3
       · have hf := frac_of_region W k 2 (by push_cast; linarith) (by push_cast; linarith)
         push_cast at hf
         constructor
-        · rintro ⟨_, hB⟩
-          exact Or.inr (Or.inr ⟨by linarith, by linarith⟩)
-        · rintro (⟨_, hB⟩ | ⟨_, hB⟩ | ⟨_, hB⟩)
-          · exact ⟨by linarith, by linarith⟩
-          · exact ⟨by linarith, by linarith⟩
-          · exact ⟨by linarith, by linarith⟩
-      · constructor
-        · rintro ⟨_, hB⟩
-          exfalso
-          linarith
-        · rintro (⟨_, hB⟩ | ⟨_, hB⟩ | ⟨_, hB⟩)
-          · exfalso
-            linarith
-          · exfalso
-            linarith
-          · exfalso
-            linarith
+        · grind
+        · grind
+      · grind
 
 theorem next_gap (W : Wd) (k : ℕ) (hk : P k) :
     ∃ d ∈ ({1, 3, 4, 5, 7} : Set ℕ), P (k + d) ∧
@@ -660,9 +599,7 @@ theorem next_gap (W : Wd) (k : ℕ) (hk : P k) :
         have hxd := x_shift W k 1 0 (by push_cast; linarith) (by push_cast; linarith)
         push_cast at hxd
         exact Or.inr (Or.inl ⟨by linarith, by linarith⟩)
-      · intro j hj1 hj2 hjG
-        exfalso; apply hjG
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; omega
+      · omega
     · have hne1 := x_ne W k (-15) 7
       push_cast at hne1
       rcases lt_or_gt_of_ne hne1 with hlt1 | hgt1
@@ -672,8 +609,7 @@ theorem next_gap (W : Wd) (k : ℕ) (hk : P k) :
           push_cast at hxd
           exact Or.inr (Or.inr ⟨by linarith, by linarith⟩)
         · intro j hj1 hj2 hjG hPj
-          have hjcases : j = 2 := by
-            simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hjG; omega
+          have hjcases : j = 2 := by grind
           rw [P_iff_reg W] at hPj
           subst hjcases
           have hxj := x_shift W k 2 0 (by push_cast; linarith) (by push_cast; linarith)
@@ -691,8 +627,7 @@ theorem next_gap (W : Wd) (k : ℕ) (hk : P k) :
             push_cast at hxd
             exact Or.inl ⟨by linarith, by linarith⟩
           · intro j hj1 hj2 hjG hPj
-            have hjcases : j = 2 ∨ j = 6 := by
-              simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hjG; omega
+            have hjcases : j = 2 ∨ j = 6 := by grind
             rw [P_iff_reg W] at hPj
             rcases hjcases with rfl | rfl
             · have hxj := x_shift W k 2 0 (by push_cast; linarith) (by push_cast; linarith)
@@ -713,8 +648,7 @@ theorem next_gap (W : Wd) (k : ℕ) (hk : P k) :
             push_cast at hxd
             exact Or.inr (Or.inl ⟨by linarith, by linarith⟩)
           · intro j hj1 hj2 hjG hPj
-            have hjcases : j = 2 := by
-              simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hjG; omega
+            have hjcases : j = 2 := by grind
             rw [P_iff_reg W] at hPj
             subst hjcases
             have hxj := x_shift W k 2 0 (by push_cast; linarith) (by push_cast; linarith)
@@ -732,8 +666,7 @@ theorem next_gap (W : Wd) (k : ℕ) (hk : P k) :
         push_cast at hxd
         exact Or.inl ⟨by linarith, by linarith⟩
       · intro j hj1 hj2 hjG hPj
-        have hjcases : j = 2 := by
-          simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hjG; omega
+        have hjcases : j = 2 := by grind
         rw [P_iff_reg W] at hPj
         subst hjcases
         have hxj := x_shift W k 2 0 (by push_cast; linarith) (by push_cast; linarith)
@@ -748,8 +681,7 @@ theorem next_gap (W : Wd) (k : ℕ) (hk : P k) :
         push_cast at hxd
         exact Or.inr (Or.inr ⟨by linarith, by linarith⟩)
       · intro j hj1 hj2 hjG hPj
-        have hjcases : j = 2 := by
-          simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hjG; omega
+        have hjcases : j = 2 := by grind
         rw [P_iff_reg W] at hPj
         subst hjcases
         have hxj := x_shift W k 2 0 (by push_cast; linarith) (by push_cast; linarith)
@@ -764,8 +696,7 @@ theorem next_gap (W : Wd) (k : ℕ) (hk : P k) :
       push_cast at hxd
       exact Or.inr (Or.inl ⟨by linarith, by linarith⟩)
     · intro j hj1 hj2 hjG hPj
-      have hjcases : j = 2 := by
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hjG; omega
+      have hjcases : j = 2 := by grind
       rw [P_iff_reg W] at hPj
       subst hjcases
       have hxj := x_shift W k 2 0 (by push_cast; linarith) (by push_cast; linarith)
@@ -780,16 +711,14 @@ theorem P_infinite (W : Wd) : (Set.ofPred P).Infinite := by
   intro m
   induction m with
   | zero =>
-    have hk0 : P 0 := by rw [P_eq_fin 0 (by omega)]; decide
+    have hk0 : P 0 := by tauto
     obtain ⟨d, hdG, hdP, _⟩ := next_gap W 0 hk0
-    have hdpos : 0 < d := by
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hdG; omega
+    have hdpos : 0 < d := by grind
     exact ⟨0 + d, hdP, by omega⟩
   | succ m ih =>
     obtain ⟨k, hkP, hkm⟩ := ih
     obtain ⟨d, hdG, hdP, _⟩ := next_gap W k hkP
-    have hdpos : 0 < d := by
-      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hdG; omega
+    have hdpos : 0 < d := by grind
     exact ⟨k + d, hdP, by omega⟩
 
 theorem gap_in_set (W : Wd) (m : ℕ) :
@@ -799,26 +728,19 @@ theorem gap_in_set (W : Wd) (m : ℕ) :
   have hk'P : P (Nat.nth P (m + 1)) := Nat.nth_mem_of_infinite hinf (m + 1)
   have hlt : Nat.nth P m < Nat.nth P (m + 1) := Nat.nth_strictMono hinf (Nat.lt_succ_self m)
   obtain ⟨g, hgG, hkgP, hnone⟩ := next_gap W (Nat.nth P m) hkP
-  have hgpos : 0 < g := by
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hgG; omega
+  have hgpos : 0 < g := by grind
   have hle : Nat.nth P (m + 1) ≤ Nat.nth P m + g := by
     obtain ⟨r, hr⟩ : ∃ r, Nat.count P (Nat.nth P m + g) = r := ⟨_, rfl⟩
-    have hr' : Nat.nth P r = Nat.nth P m + g := by rw [← hr]; exact Nat.nth_count hkgP
+    have hr' : Nat.nth P r = Nat.nth P m + g := by aesop
     have hmr : m < r := by
       by_contra hge
       have hmono := (Nat.nth_strictMono hinf).monotone (not_lt.mp hge)
-      rw [hr'] at hmono
       omega
     have hmono := (Nat.nth_strictMono hinf).monotone (show m + 1 ≤ r by omega)
-    rw [hr'] at hmono
-    exact hmono
+    omega
   rcases lt_or_eq_of_le hle with hlt' | heq'
-  · by_contra hnotG
-    have hsub : Nat.nth P m + (Nat.nth P (m + 1) - Nat.nth P m) = Nat.nth P (m + 1) := by omega
-    exact hnone (Nat.nth P (m + 1) - Nat.nth P m) (by omega) (by omega) hnotG
-      (by rw [hsub]; exact hk'P)
-  · rw [heq', Nat.add_sub_cancel_left]
-    exact hgG
+  · grind
+  · grind
 
 theorem gap_mem_of_witness (W : Wd) (k d : ℕ) (hd : 0 < d) (hk : P k) (hkd : P (k + d))
     (hnone : ∀ j : ℕ, 0 < j → j < d → ¬ P (k + j)) :
@@ -826,34 +748,26 @@ theorem gap_mem_of_witness (W : Wd) (k d : ℕ) (hd : 0 < d) (hk : P k) (hkd : P
   show ∃ n : ℕ, 2 ≤ n ∧ a n - a (n - 1) = d
   have hinf := P_infinite W
   obtain ⟨m, hm⟩ : ∃ m, Nat.count P k = m := ⟨_, rfl⟩
-  have hk' : Nat.nth P m = k := by rw [← hm]; exact Nat.nth_count hk
+  have hk' : Nat.nth P m = k := by aesop
   have hP2 : P (Nat.nth P (m + 1)) := Nat.nth_mem_of_infinite hinf (m + 1)
   have hlt : k < Nat.nth P (m + 1) := by
     rw [← hk']; exact Nat.nth_strictMono hinf (Nat.lt_succ_self m)
   have hle : Nat.nth P (m + 1) ≤ k + d := by
     obtain ⟨r, hr⟩ : ∃ r, Nat.count P (k + d) = r := ⟨_, rfl⟩
-    have hr' : Nat.nth P r = k + d := by rw [← hr]; exact Nat.nth_count hkd
+    have hr' : Nat.nth P r = k + d := by aesop
     have hmr : m < r := by
       by_contra hge
       have hmono := (Nat.nth_strictMono hinf).monotone (not_lt.mp hge)
-      rw [hr', hk'] at hmono
       omega
     have hmono := (Nat.nth_strictMono hinf).monotone (show m + 1 ≤ r by omega)
-    rw [hr'] at hmono
-    exact hmono
+    omega
   have heq : Nat.nth P (m + 1) = k + d := by
     by_contra hne
-    have hlt' : Nat.nth P (m + 1) < k + d := lt_of_le_of_ne hle hne
     have hsub : k + (Nat.nth P (m + 1) - k) = Nat.nth P (m + 1) := by omega
-    exact hnone (Nat.nth P (m + 1) - k) (by omega) (by omega) (by rw [hsub]; exact hP2)
+    grind
   refine ⟨m + 2, by omega, ?_⟩
-  have ha1 : a (m + 2 - 1) = k := by
-    show Nat.nth P (m + 2 - 1 - 1) = k
-    rw [show m + 2 - 1 - 1 = m by omega]
-    exact hk'
-  have ha2 : a (m + 2) = Nat.nth P (m + 1) := by
-    show Nat.nth P (m + 2 - 1) = Nat.nth P (m + 1)
-    rw [show m + 2 - 1 = m + 1 by omega]
+  have ha1 : a (m + 2 - 1) = k := by tauto
+  have ha2 : a (m + 2) = Nat.nth P (m + 1) := by tauto
   rw [ha2, heq, ha1]
   omega
 
@@ -866,57 +780,53 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a383423.main := by
   constructor
   · rintro ⟨n, hn, rfl⟩
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-    have ha1 : a (m + 2 - 1) = Nat.nth P m := by
-      show Nat.nth P (m + 2 - 1 - 1) = Nat.nth P m
-      rw [show m + 2 - 1 - 1 = m by omega]
-    have ha2 : a (m + 2) = Nat.nth P (m + 1) := by
-      show Nat.nth P (m + 2 - 1) = Nat.nth P (m + 1)
-      rw [show m + 2 - 1 = m + 1 by omega]
+    have ha1 : a (m + 2 - 1) = Nat.nth P m := by tauto
+    have ha2 : a (m + 2) = Nat.nth P (m + 1) := by tauto
     rw [ha2, ha1]
     exact gap_in_set W m
   · intro hd
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hd
     rcases hd with rfl | rfl | rfl | rfl | rfl
     · refine gap_mem_of_witness W 10 1 (by omega) ?_ ?_ ?_
-      · rw [P_eq_fin 10 (by omega)]; decide
-      · rw [P_eq_fin (10 + 1) (by omega)]; decide
+      · tauto
+      · tauto
       · intro j hj1 hj2; omega
     · refine gap_mem_of_witness W 0 3 (by omega) ?_ ?_ ?_
-      · rw [P_eq_fin 0 (by omega)]; decide
-      · rw [P_eq_fin (0 + 3) (by omega)]; decide
+      · tauto
+      · tauto
       · intro j hj1 hj2
         have hj : j = 1 ∨ j = 2 := by omega
         rcases hj with rfl | rfl
-        · rw [P_eq_fin (0 + 1) (by omega)]; decide
-        · rw [P_eq_fin (0 + 2) (by omega)]; decide
+        · tauto
+        · tauto
     · refine gap_mem_of_witness W 3 4 (by omega) ?_ ?_ ?_
-      · rw [P_eq_fin 3 (by omega)]; decide
-      · rw [P_eq_fin (3 + 4) (by omega)]; decide
+      · tauto
+      · tauto
       · intro j hj1 hj2
         have hj : j = 1 ∨ j = 2 ∨ j = 3 := by omega
         rcases hj with rfl | rfl | rfl
-        · rw [P_eq_fin (3 + 1) (by omega)]; decide
-        · rw [P_eq_fin (3 + 2) (by omega)]; decide
-        · rw [P_eq_fin (3 + 3) (by omega)]; decide
+        · tauto
+        · tauto
+        · tauto
     · refine gap_mem_of_witness W 39 5 (by omega) ?_ ?_ ?_
-      · rw [P_eq_fin 39 (by omega)]; decide
-      · rw [P_eq_fin (39 + 5) (by omega)]; decide
+      · tauto
+      · tauto
       · intro j hj1 hj2
         have hj : j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 := by omega
         rcases hj with rfl | rfl | rfl | rfl
-        · rw [P_eq_fin (39 + 1) (by omega)]; decide
-        · rw [P_eq_fin (39 + 2) (by omega)]; decide
-        · rw [P_eq_fin (39 + 3) (by omega)]; decide
-        · rw [P_eq_fin (39 + 4) (by omega)]; decide
+        · tauto
+        · tauto
+        · tauto
+        · tauto
     · refine gap_mem_of_witness W 21 7 (by omega) ?_ ?_ ?_
-      · rw [P_eq_fin 21 (by omega)]; decide
-      · rw [P_eq_fin (21 + 7) (by omega)]; decide
+      · tauto
+      · tauto
       · intro j hj1 hj2
         have hj : j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 ∨ j = 6 := by omega
         rcases hj with rfl | rfl | rfl | rfl | rfl | rfl
-        · rw [P_eq_fin (21 + 1) (by omega)]; decide
-        · rw [P_eq_fin (21 + 2) (by omega)]; decide
-        · rw [P_eq_fin (21 + 3) (by omega)]; decide
-        · rw [P_eq_fin (21 + 4) (by omega)]; decide
-        · rw [P_eq_fin (21 + 5) (by omega)]; decide
-        · rw [P_eq_fin (21 + 6) (by omega)]; decide
+        · tauto
+        · tauto
+        · tauto
+        · tauto
+        · tauto
+        · tauto

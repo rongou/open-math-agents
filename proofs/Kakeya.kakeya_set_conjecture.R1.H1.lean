@@ -1,22 +1,10 @@
 import OMAReductions.R_Kakeya_kakeya_set_conjecture_R1
 import Mathlib
 
--- Step Kakeya.kakeya_set_conjecture.R1.H1: hypothesis H1 of reduction Kakeya.kakeya_set_conjecture.R1
--- Credit: @ivillar. From the definition of Hausdorff measure (scale 1/2): a cover by sets t_j with sum of diam^s < eps; each nonempty t_j of positive diameter sits in the ball around one of its points of radius 2 diam(t_j) <= 1, and the pieces of diameter 0 (singletons) form a countable set Z.
-
-/-! Step Kakeya.kakeya_set_conjecture.R1.H1. -/
-
 open MeasureTheory Metric
 open scoped ENNReal
 
-namespace P8Kakeya
-
-theorem cover : ∀ {n : ℕ} {s : ℝ}, 0 < s → ∀ {F : Set (EuclideanSpace ℝ (Fin n))},
-    Measure.hausdorffMeasure s F = 0 → ∀ {ε : ℝ≥0∞}, 0 < ε →
-    ∃ (x : ℕ → (EuclideanSpace ℝ (Fin n))) (r : ℕ → ℝ) (Z : Set (EuclideanSpace ℝ (Fin n))),
-      Z.Countable ∧ F ⊆ Z ∪ ⋃ j, Metric.ball (x j) (r j) ∧
-      (∀ j, 0 ≤ r j ∧ r j ≤ 1) ∧
-      (∑' j, ENNReal.ofReal (r j) ^ s) ≤ (2 : ℝ≥0∞) ^ s * ε := by
+theorem OMA.solution : OMA.R_Kakeya_kakeya_set_conjecture_R1.H1 := by
   intro n s hs F hF ε hε
   classical
   rw [Measure.hausdorffMeasure_apply, ENNReal.iSup_eq_zero] at hF
@@ -82,7 +70,3 @@ theorem cover : ∀ {n : ℕ} {s : ℝ}, 0 < s → ∀ {F : Set (EuclideanSpace 
       _ = (2 : ℝ≥0∞) ^ s * ∑' j, ⨆ _ : (t j).Nonempty, ediam (t j) ^ s := ENNReal.tsum_mul_left
       _ ≤ (2 : ℝ≥0∞) ^ s * ε := mul_le_mul' le_rfl hsum.le
 
-end P8Kakeya
-
-theorem OMA.solution : OMA.R_Kakeya_kakeya_set_conjecture_R1.H1 :=
-  P8Kakeya.cover

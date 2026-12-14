@@ -9,79 +9,79 @@ namespace OEISA271254Proof
 
 open OMA.S_oeis_a271254 PowerSeries
 
-private def step323 (f : ℤ → ℤ → Bool) (i j : ℤ) : Bool :=
+private def qd (f : ℤ → ℤ → Bool) (i j : ℤ) : Bool :=
   (323 : ℕ).testBit ((f i j).toNat + 2 * ((f (i + 1) j).toNat +
     (f (i - 1) j).toNat + (f i (j + 1)).toNat + (f i (j - 1)).toNat))
 
-private def evenModel (m : ℕ) (i j : ℤ) : Bool :=
+private def qb (m : ℕ) (i j : ℤ) : Bool :=
   let a := i.natAbs
   let b := j.natAbs
   decide ((a = 0 ∧ b ≤ m) ∨ (b = 0 ∧ a ≤ m) ∨ (a = 1 ∧ b = 1))
 
-private def offPred (m : ℕ) (i j : ℤ) : Prop :=
+private def qc (m : ℕ) (i j : ℤ) : Prop :=
   (i.natAbs = 0 ∧ j.natAbs ≤ m + 1) ∨
   (j.natAbs = 0 ∧ i.natAbs ≤ m + 1) ∨
   (i.natAbs = 1 ∧ j.natAbs ≤ m) ∨
   (j.natAbs = 1 ∧ i.natAbs ≤ m)
 
-private instance (m : ℕ) (i j : ℤ) : Decidable (offPred m i j) := by
-  unfold offPred
+private instance (m : ℕ) (i j : ℤ) : Decidable (qc m i j) := by
+  unfold qc
   infer_instance
 
-private def oddModel (m : ℕ) (i j : ℤ) : Bool :=
-  !decide (offPred m i j)
+private def qa (m : ℕ) (i j : ℤ) : Bool :=
+  !decide (qc m i j)
 
-private lemma step323_neg_left (f : ℤ → ℤ → Bool) (hf : ∀ x y, f (-x) y = f x y) (i j : ℤ) :
-    step323 f (-i) j = step323 f i j := by
-  unfold step323
+private lemma qh (f : ℤ → ℤ → Bool) (hf : ∀ x y, f (-x) y = f x y) (i j : ℤ) :
+    qd f (-i) j = qd f i j := by
+  unfold qd
   have h1 : -i + 1 = -(i - 1) := by ring
   have h2 : -i - 1 = -(i + 1) := by ring
   rw [h1, h2, hf, hf, hf, hf, hf]
   congr 1
   omega
 
-private lemma step323_neg_right (f : ℤ → ℤ → Bool) (hf : ∀ x y, f x (-y) = f x y) (i j : ℤ) :
-    step323 f i (-j) = step323 f i j := by
-  unfold step323
+private lemma qf (f : ℤ → ℤ → Bool) (hf : ∀ x y, f x (-y) = f x y) (i j : ℤ) :
+    qd f i (-j) = qd f i j := by
+  unfold qd
   have h1 : -j + 1 = -(j - 1) := by ring
   have h2 : -j - 1 = -(j + 1) := by ring
   rw [h1, h2, hf, hf, hf, hf, hf]
   congr 1
   omega
 
-private lemma step323_swap (f : ℤ → ℤ → Bool) (hf : ∀ x y, f y x = f x y) (i j : ℤ) :
-    step323 f j i = step323 f i j := by
-  unfold step323
+private lemma qx (f : ℤ → ℤ → Bool) (hf : ∀ x y, f y x = f x y) (i j : ℤ) :
+    qd f j i = qd f i j := by
+  unfold qd
   rw [hf j i, hf (j + 1) i, hf (j - 1) i, hf j (i + 1), hf j (i - 1)]
   congr 1
   omega
 
-private lemma evenModel_neg_left (m : ℕ) (i j : ℤ) : evenModel m (-i) j = evenModel m i j := by
-  simp [evenModel]
+private lemma qm (m : ℕ) (i j : ℤ) : qb m (-i) j = qb m i j := by
+  simp [qb]
 
-private lemma evenModel_neg_right (m : ℕ) (i j : ℤ) : evenModel m i (-j) = evenModel m i j := by
-  simp [evenModel]
+private lemma qk (m : ℕ) (i j : ℤ) : qb m i (-j) = qb m i j := by
+  simp [qb]
 
-private lemma evenModel_swap (m : ℕ) (i j : ℤ) : evenModel m j i = evenModel m i j := by
-  unfold evenModel
+private lemma qs (m : ℕ) (i j : ℤ) : qb m j i = qb m i j := by
+  unfold qb
   simp only [decide_eq_decide]
   tauto
 
-private lemma oddModel_neg_left (m : ℕ) (i j : ℤ) : oddModel m (-i) j = oddModel m i j := by
-  simp [oddModel, offPred]
+private lemma qn (m : ℕ) (i j : ℤ) : qa m (-i) j = qa m i j := by
+  simp [qa, qc]
 
-private lemma oddModel_neg_right (m : ℕ) (i j : ℤ) : oddModel m i (-j) = oddModel m i j := by
-  simp [oddModel, offPred]
+private lemma ql (m : ℕ) (i j : ℤ) : qa m i (-j) = qa m i j := by
+  simp [qa, qc]
 
-private lemma oddModel_swap (m : ℕ) (i j : ℤ) : oddModel m j i = oddModel m i j := by
-  unfold oddModel
+private lemma qu (m : ℕ) (i j : ℤ) : qa m j i = qa m i j := by
+  unfold qa
   rw [Bool.not_inj_iff, decide_eq_decide]
-  unfold offPred
+  unfold qc
   tauto
 
-private lemma step_odd_to_even_nat (m : ℕ) (hm : 2 ≤ m) (a b : ℕ) (hab : a ≤ b) :
-    step323 (oddModel m) (a : ℤ) (b : ℤ) = evenModel (m + 1) (a : ℤ) (b : ℤ) := by
-  unfold step323 oddModel evenModel offPred
+private lemma qi (m : ℕ) (hm : 2 ≤ m) (a b : ℕ) (hab : a ≤ b) :
+    qd (qa m) (a : ℤ) (b : ℤ) = qb (m + 1) (a : ℤ) (b : ℤ) := by
+  unfold qd qa qb qc
   have hnat : ∀ n : ℕ, ((n : ℤ)).natAbs = n := fun n => Int.natAbs_natCast n
   have hadd1 : ∀ n : ℕ, ((n : ℤ) + 1).natAbs = n + 1 := fun n => by
     exact_mod_cast Int.natAbs_natCast (n + 1)
@@ -211,9 +211,9 @@ private lemma step_odd_to_even_nat (m : ℕ) (hm : 2 ≤ m) (a b : ℕ) (hab : a
         have h9 : b ≠ 1 := by omega
         simp [ha0, ha1, hb0, h1, h2, h3, h4, h5, h6, h7, h8, h9]; decide
 
-private lemma step_even_to_odd_nat (m : ℕ) (hm : 3 ≤ m) (a b : ℕ) (hab : a ≤ b) :
-    step323 (evenModel m) (a : ℤ) (b : ℤ) = oddModel m (a : ℤ) (b : ℤ) := by
-  unfold step323 oddModel evenModel offPred
+private lemma qj (m : ℕ) (hm : 3 ≤ m) (a b : ℕ) (hab : a ≤ b) :
+    qd (qb m) (a : ℤ) (b : ℤ) = qa m (a : ℤ) (b : ℤ) := by
+  unfold qd qa qb qc
   have hnat : ∀ n : ℕ, ((n : ℤ)).natAbs = n := fun n => Int.natAbs_natCast n
   have hadd1 : ∀ n : ℕ, ((n : ℤ) + 1).natAbs = n + 1 := fun n => by
     exact_mod_cast Int.natAbs_natCast (n + 1)
@@ -299,45 +299,45 @@ private lemma step_even_to_odd_nat (m : ℕ) (hm : 3 ≤ m) (a b : ℕ) (hab : a
       have h7 : b ≠ 1 := by omega
       simp [ha0, ha1, hb0, h1, h2, h3, h4, h5, h6, h7]
 
-private lemma step_odd_to_even (m : ℕ) (hm : 2 ≤ m) (i j : ℤ) :
-    step323 (oddModel m) i j = evenModel (m + 1) i j := by
-  have hi : step323 (oddModel m) i j = step323 (oddModel m) (i.natAbs : ℤ) (j.natAbs : ℤ) := by
+private lemma qo (m : ℕ) (hm : 2 ≤ m) (i j : ℤ) :
+    qd (qa m) i j = qb (m + 1) i j := by
+  have hi : qd (qa m) i j = qd (qa m) (i.natAbs : ℤ) (j.natAbs : ℤ) := by
     rcases Int.natAbs_eq i with h1 | h1 <;> rcases Int.natAbs_eq j with h2 | h2
     · conv_lhs => rw [h1, h2]
     · conv_lhs => rw [h1, h2]
-      exact step323_neg_right _ (oddModel_neg_right m) _ _
+      exact qf _ (ql m) _ _
     · conv_lhs => rw [h1, h2]
-      exact step323_neg_left _ (oddModel_neg_left m) _ _
+      exact qh _ (qn m) _ _
     · conv_lhs => rw [h1, h2]
-      rw [step323_neg_left _ (oddModel_neg_left m), step323_neg_right _ (oddModel_neg_right m)]
-  have hj : evenModel (m + 1) i j = evenModel (m + 1) (i.natAbs : ℤ) (j.natAbs : ℤ) := by
-    simp only [evenModel, Int.natAbs_natCast]
+      rw [qh _ (qn m), qf _ (ql m)]
+  have hj : qb (m + 1) i j = qb (m + 1) (i.natAbs : ℤ) (j.natAbs : ℤ) := by
+    simp only [qb, Int.natAbs_natCast]
   rw [hi, hj]
   rcases le_total i.natAbs j.natAbs with hab | hba
-  · exact step_odd_to_even_nat m hm i.natAbs j.natAbs hab
-  · rw [← step323_swap _ (oddModel_swap m), ← evenModel_swap]
-    exact step_odd_to_even_nat m hm j.natAbs i.natAbs hba
+  · exact qi m hm i.natAbs j.natAbs hab
+  · rw [← qx _ (qu m), ← qs]
+    exact qi m hm j.natAbs i.natAbs hba
 
-private lemma step_even_to_odd (m : ℕ) (hm : 3 ≤ m) (i j : ℤ) :
-    step323 (evenModel m) i j = oddModel m i j := by
-  have hi : step323 (evenModel m) i j = step323 (evenModel m) (i.natAbs : ℤ) (j.natAbs : ℤ) := by
+private lemma qa1 (m : ℕ) (hm : 3 ≤ m) (i j : ℤ) :
+    qd (qb m) i j = qa m i j := by
+  have hi : qd (qb m) i j = qd (qb m) (i.natAbs : ℤ) (j.natAbs : ℤ) := by
     rcases Int.natAbs_eq i with h1 | h1 <;> rcases Int.natAbs_eq j with h2 | h2
     · conv_lhs => rw [h1, h2]
     · conv_lhs => rw [h1, h2]
-      exact step323_neg_right _ (evenModel_neg_right m) _ _
+      exact qf _ (qk m) _ _
     · conv_lhs => rw [h1, h2]
-      exact step323_neg_left _ (evenModel_neg_left m) _ _
+      exact qh _ (qm m) _ _
     · conv_lhs => rw [h1, h2]
-      rw [step323_neg_left _ (evenModel_neg_left m), step323_neg_right _ (evenModel_neg_right m)]
-  have hj : oddModel m i j = oddModel m (i.natAbs : ℤ) (j.natAbs : ℤ) := by
-    simp only [oddModel, offPred, Int.natAbs_natCast]
+      rw [qh _ (qm m), qf _ (qk m)]
+  have hj : qa m i j = qa m (i.natAbs : ℤ) (j.natAbs : ℤ) := by
+    simp only [qa, qc, Int.natAbs_natCast]
   rw [hi, hj]
   rcases le_total i.natAbs j.natAbs with hab | hba
-  · exact step_even_to_odd_nat m hm i.natAbs j.natAbs hab
-  · rw [← step323_swap _ (evenModel_swap m), ← oddModel_swap]
-    exact step_even_to_odd_nat m hm j.natAbs i.natAbs hba
+  · exact qj m hm i.natAbs j.natAbs hab
+  · rw [← qx _ (qs m), ← qu]
+    exact qj m hm j.natAbs i.natAbs hba
 
-private lemma cell_lightcone (t : ℕ) (i j : ℤ) (h : t < i.natAbs + j.natAbs) :
+private lemma qg (t : ℕ) (i j : ℤ) (h : t < i.natAbs + j.natAbs) :
     cell 323 t i j = decide (t % 2 = 1) := by
   induction t generalizing i j with
   | zero =>
@@ -355,118 +355,118 @@ private lemma cell_lightcone (t : ℕ) (i j : ℤ) (h : t < i.natAbs + j.natAbs)
       simp [ht, ht1]
       decide
 
-private def model1 (i j : ℤ) : Bool :=
+private def qy (i j : ℤ) : Bool :=
   !decide (i.natAbs + j.natAbs = 1)
 
-private def model2 (i j : ℤ) : Bool :=
+private def qr (i j : ℤ) : Bool :=
   decide (i.natAbs + j.natAbs ≤ 1)
 
-private def model4 (i j : ℤ) : Bool :=
+private def qq (i j : ℤ) : Bool :=
   decide ((i.natAbs = 0 ∧ j.natAbs ≤ 2) ∨ (j.natAbs = 0 ∧ i.natAbs ≤ 2))
 
-private lemma cell_one_small :
+private lemma qa3 :
     ∀ x ∈ Finset.Icc (-1 : ℤ) 1, ∀ y ∈ Finset.Icc (-1 : ℤ) 1,
-      cell 323 1 x y = model1 x y := by
+      cell 323 1 x y = qy x y := by
   decide
 
-private lemma cell_one (i j : ℤ) : cell 323 1 i j = model1 i j := by
+private lemma qa4 (i j : ℤ) : cell 323 1 i j = qy i j := by
   by_cases h : 1 < i.natAbs + j.natAbs
-  · rw [cell_lightcone 1 i j h]
+  · rw [qg 1 i j h]
     have hno : decide (i.natAbs + j.natAbs = 1) = false := decide_eq_false (by omega)
-    simp [model1, hno]
-  · exact cell_one_small i (Finset.mem_Icc.mpr (by omega)) j (Finset.mem_Icc.mpr (by omega))
+    simp [qy, hno]
+  · exact qa3 i (Finset.mem_Icc.mpr (by omega)) j (Finset.mem_Icc.mpr (by omega))
 
-private lemma step_one_to_two_small :
+private lemma qz :
     ∀ x ∈ Finset.Icc (-2 : ℤ) 2, ∀ y ∈ Finset.Icc (-2 : ℤ) 2,
-      step323 model1 x y = model2 x y := by
+      qd qy x y = qr x y := by
   decide
 
-private lemma cell_two (i j : ℤ) : cell 323 2 i j = model2 i j := by
+private lemma qa9 (i j : ℤ) : cell 323 2 i j = qr i j := by
   by_cases h : 2 < i.natAbs + j.natAbs
-  · rw [cell_lightcone 2 i j h]
+  · rw [qg 2 i j h]
     have hno : decide (i.natAbs + j.natAbs ≤ 1) = false := decide_eq_false (by omega)
-    simp [model2, hno]
-  · change step323 (cell 323 1) i j = model2 i j
-    have h1 : cell 323 1 = model1 := funext fun x => funext fun y => cell_one x y
+    simp [qr, hno]
+  · change qd (cell 323 1) i j = qr i j
+    have h1 : cell 323 1 = qy := funext fun x => funext fun y => qa4 x y
     rw [h1]
-    exact step_one_to_two_small i (Finset.mem_Icc.mpr (by omega)) j (Finset.mem_Icc.mpr (by omega))
+    exact qz i (Finset.mem_Icc.mpr (by omega)) j (Finset.mem_Icc.mpr (by omega))
 
-private lemma step_two_to_three_small :
+private lemma qv :
     ∀ x ∈ Finset.Icc (-3 : ℤ) 3, ∀ y ∈ Finset.Icc (-3 : ℤ) 3,
-      step323 model2 x y = oddModel 1 x y := by
+      qd qr x y = qa 1 x y := by
   decide
 
-private lemma cell_three (i j : ℤ) : cell 323 3 i j = oddModel 1 i j := by
+private lemma qa0 (i j : ℤ) : cell 323 3 i j = qa 1 i j := by
   by_cases h : 3 < i.natAbs + j.natAbs
-  · rw [cell_lightcone 3 i j h]
-    have hno : decide (offPred 1 i j) = false := decide_eq_false (by unfold offPred; omega)
-    simp [oddModel, hno]
-  · change step323 (cell 323 2) i j = oddModel 1 i j
-    have h2 : cell 323 2 = model2 := funext fun x => funext fun y => cell_two x y
+  · rw [qg 3 i j h]
+    have hno : decide (qc 1 i j) = false := decide_eq_false (by unfold qc; omega)
+    simp [qa, hno]
+  · change qd (cell 323 2) i j = qa 1 i j
+    have h2 : cell 323 2 = qr := funext fun x => funext fun y => qa9 x y
     rw [h2]
-    exact step_two_to_three_small i (Finset.mem_Icc.mpr (by omega)) j (Finset.mem_Icc.mpr (by omega))
+    exact qv i (Finset.mem_Icc.mpr (by omega)) j (Finset.mem_Icc.mpr (by omega))
 
-private lemma step_three_to_four_small :
+private lemma qt :
     ∀ x ∈ Finset.Icc (-4 : ℤ) 4, ∀ y ∈ Finset.Icc (-4 : ℤ) 4,
-      step323 (oddModel 1) x y = model4 x y := by
+      qd (qa 1) x y = qq x y := by
   decide
 
-private lemma cell_four (i j : ℤ) : cell 323 4 i j = model4 i j := by
+private lemma qa8 (i j : ℤ) : cell 323 4 i j = qq i j := by
   by_cases h : 4 < i.natAbs + j.natAbs
-  · rw [cell_lightcone 4 i j h]
+  · rw [qg 4 i j h]
     have hno : ¬ ((i.natAbs = 0 ∧ j.natAbs ≤ 2) ∨ (j.natAbs = 0 ∧ i.natAbs ≤ 2)) := by omega
-    rw [model4, decide_eq_false hno]
+    rw [qq, decide_eq_false hno]
     decide
-  · change step323 (cell 323 3) i j = model4 i j
-    have h3 : cell 323 3 = oddModel 1 := funext fun x => funext fun y => cell_three x y
+  · change qd (cell 323 3) i j = qq i j
+    have h3 : cell 323 3 = qa 1 := funext fun x => funext fun y => qa0 x y
     rw [h3]
-    exact step_three_to_four_small i (Finset.mem_Icc.mpr (by omega)) j (Finset.mem_Icc.mpr (by omega))
+    exact qt i (Finset.mem_Icc.mpr (by omega)) j (Finset.mem_Icc.mpr (by omega))
 
-private lemma step_four_to_five_small :
+private lemma qw :
     ∀ x ∈ Finset.Icc (-5 : ℤ) 5, ∀ y ∈ Finset.Icc (-5 : ℤ) 5,
-      step323 model4 x y = oddModel 2 x y := by
+      qd qq x y = qa 2 x y := by
   decide
 
-private lemma cell_five (i j : ℤ) : cell 323 5 i j = oddModel 2 i j := by
+private lemma qa2 (i j : ℤ) : cell 323 5 i j = qa 2 i j := by
   by_cases h : 5 < i.natAbs + j.natAbs
-  · rw [cell_lightcone 5 i j h]
-    have hno : decide (offPred 2 i j) = false := decide_eq_false (by unfold offPred; omega)
-    simp [oddModel, hno]
-  · change step323 (cell 323 4) i j = oddModel 2 i j
-    have h4 : cell 323 4 = model4 := funext fun x => funext fun y => cell_four x y
+  · rw [qg 5 i j h]
+    have hno : decide (qc 2 i j) = false := decide_eq_false (by unfold qc; omega)
+    simp [qa, hno]
+  · change qd (cell 323 4) i j = qa 2 i j
+    have h4 : cell 323 4 = qq := funext fun x => funext fun y => qa8 x y
     rw [h4]
-    exact step_four_to_five_small i (Finset.mem_Icc.mpr (by omega)) j (Finset.mem_Icc.mpr (by omega))
+    exact qw i (Finset.mem_Icc.mpr (by omega)) j (Finset.mem_Icc.mpr (by omega))
 
-private lemma cell_odd_even (m : ℕ) (hm : 2 ≤ m) :
-    (∀ i j, cell 323 (2 * m + 1) i j = oddModel m i j) ∧
-    (∀ i j, cell 323 (2 * m + 2) i j = evenModel (m + 1) i j) := by
+private lemma qa5 (m : ℕ) (hm : 2 ≤ m) :
+    (∀ i j, cell 323 (2 * m + 1) i j = qa m i j) ∧
+    (∀ i j, cell 323 (2 * m + 2) i j = qb (m + 1) i j) := by
   induction m, hm using Nat.le_induction with
   | base =>
-    refine ⟨cell_five, fun i j => ?_⟩
-    change step323 (cell 323 5) i j = evenModel 3 i j
-    have h5 : cell 323 5 = oddModel 2 := funext fun x => funext fun y => cell_five x y
+    refine ⟨qa2, fun i j => ?_⟩
+    change qd (cell 323 5) i j = qb 3 i j
+    have h5 : cell 323 5 = qa 2 := funext fun x => funext fun y => qa2 x y
     rw [h5]
-    exact step_odd_to_even 2 (by omega) i j
+    exact qo 2 (by omega) i j
   | succ m hm ih =>
-    have hodd : ∀ i j, cell 323 (2 * (m + 1) + 1) i j = oddModel (m + 1) i j := by
+    have hodd : ∀ i j, cell 323 (2 * (m + 1) + 1) i j = qa (m + 1) i j := by
       intro i j
       have heq : 2 * (m + 1) + 1 = (2 * m + 2) + 1 := by omega
       rw [heq]
-      change step323 (cell 323 (2 * m + 2)) i j = oddModel (m + 1) i j
-      have hprev : cell 323 (2 * m + 2) = evenModel (m + 1) :=
+      change qd (cell 323 (2 * m + 2)) i j = qa (m + 1) i j
+      have hprev : cell 323 (2 * m + 2) = qb (m + 1) :=
         funext fun x => funext fun y => ih.2 x y
       rw [hprev]
-      exact step_even_to_odd (m + 1) (by omega) i j
+      exact qa1 (m + 1) (by omega) i j
     refine ⟨hodd, fun i j => ?_⟩
     have heq : 2 * (m + 1) + 2 = (2 * (m + 1) + 1) + 1 := by omega
     rw [heq]
-    change step323 (cell 323 (2 * (m + 1) + 1)) i j = evenModel (m + 1 + 1) i j
-    have hprev : cell 323 (2 * (m + 1) + 1) = oddModel (m + 1) :=
+    change qd (cell 323 (2 * (m + 1) + 1)) i j = qb (m + 1 + 1) i j
+    have hprev : cell 323 (2 * (m + 1) + 1) = qa (m + 1) :=
       funext fun x => funext fun y => hodd x y
     rw [hprev]
-    exact step_odd_to_even (m + 1) (by omega) i j
+    exact qo (m + 1) (by omega) i j
 
-private lemma sum_indicator_Icc (N lo hi : ℕ) (hlo : lo ≤ hi) (hhi : hi < N) :
+private lemma qe (N lo hi : ℕ) (hlo : lo ≤ hi) (hhi : hi < N) :
     (∑ j ∈ Finset.range N, if lo ≤ j ∧ j ≤ hi then (1 : ℕ) else 0) = hi - lo + 1 := by
   rw [Finset.sum_boole]
   have hfilt : (Finset.range N).filter (fun j => lo ≤ j ∧ j ≤ hi) = Finset.Icc lo hi := by
@@ -476,8 +476,8 @@ private lemma sum_indicator_Icc (N lo hi : ℕ) (hlo : lo ≤ hi) (hhi : hi < N)
   simp only [Nat.cast_id, hfilt, Nat.card_Icc]
   omega
 
-private lemma offRow_sum (m t : ℕ) (hm : 2 ≤ m) (ht : t = 2 * m + 1) (i : ℕ) (hi : i < 2 * t + 1) :
-    (∑ j ∈ Finset.range (2 * t + 1), if offPred m ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
+private lemma qa6 (m t : ℕ) (hm : 2 ≤ m) (ht : t = 2 * m + 1) (i : ℕ) (hi : i < 2 * t + 1) :
+    (∑ j ∈ Finset.range (2 * t + 1), if qc m ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
       if i = t then 2 * m + 3
       else if i = t - 1 ∨ i = t + 1 then 2 * m + 1
       else if (t - m ≤ i ∧ i ≤ t - 2) ∨ (t + 2 ≤ i ∧ i ≤ t + m) then 3
@@ -489,21 +489,21 @@ private lemma offRow_sum (m t : ℕ) (hm : 2 ≤ m) (ht : t = 2 * m + 1) (i : �
   by_cases h0 : i = t
   · simp only [h0, ↓reduceIte]
     have hcongr : ∀ j ∈ Finset.range (2 * t + 1),
-        (if offPred m ((t : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
+        (if qc m ((t : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
         if t - (m + 1) ≤ j ∧ j ≤ t + (m + 1) then 1 else 0 := by
-      intro j _; congr 1; simp only [offPred, sub_self, Int.natAbs_zero, true_and, eq_iff_iff]; omega
-    rw [Finset.sum_congr rfl hcongr, sum_indicator_Icc _ (t - (m + 1)) (t + (m + 1)) (by omega) (by omega)]
+      intro j _; congr 1; simp only [qc, sub_self, Int.natAbs_zero, true_and, eq_iff_iff]; omega
+    rw [Finset.sum_congr rfl hcongr, qe _ (t - (m + 1)) (t + (m + 1)) (by omega) (by omega)]
     omega
   · simp only [h0, ↓reduceIte]
     by_cases h1 : i = t - 1 ∨ i = t + 1
     · simp only [h1, ↓reduceIte]
       have hcongr : ∀ j ∈ Finset.range (2 * t + 1),
-          (if offPred m ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
+          (if qc m ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
           if t - m ≤ j ∧ j ≤ t + m then 1 else 0 := by
         intro j _
         have ha : ((i : ℤ) - t).natAbs = 1 := by omega
-        have hiff : offPred m ((i : ℤ) - t) ((j : ℤ) - t) ↔ t - m ≤ j ∧ j ≤ t + m := by
-          unfold offPred
+        have hiff : qc m ((i : ℤ) - t) ((j : ℤ) - t) ↔ t - m ≤ j ∧ j ≤ t + m := by
+          unfold qc
           have hsub : t - m = m + 1 := by omega
           rw [ha, hsub]
           constructor
@@ -512,71 +512,71 @@ private lemma offRow_sum (m t : ℕ) (hm : 2 ≤ m) (ht : t = 2 * m + 1) (i : �
             right; right; left
             exact ⟨rfl, by omega⟩
         simp only [hiff]
-      rw [Finset.sum_congr rfl hcongr, sum_indicator_Icc _ (t - m) (t + m) (by omega) (by omega)]
+      rw [Finset.sum_congr rfl hcongr, qe _ (t - m) (t + m) (by omega) (by omega)]
       omega
     · simp only [h1, ↓reduceIte]
       by_cases h2 : (t - m ≤ i ∧ i ≤ t - 2) ∨ (t + 2 ≤ i ∧ i ≤ t + m)
       · simp only [h2, ↓reduceIte]
         have hcongr : ∀ j ∈ Finset.range (2 * t + 1),
-            (if offPred m ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
+            (if qc m ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
             if t - 1 ≤ j ∧ j ≤ t + 1 then 1 else 0 := by
           intro j _
           have ha2 : 2 ≤ ((i : ℤ) - t).natAbs ∧ ((i : ℤ) - t).natAbs ≤ m := by omega
-          congr 1; simp only [offPred, eq_iff_iff]; omega
-        rw [Finset.sum_congr rfl hcongr, sum_indicator_Icc _ (t - 1) (t + 1) (by omega) (by omega)]
+          congr 1; simp only [qc, eq_iff_iff]; omega
+        rw [Finset.sum_congr rfl hcongr, qe _ (t - 1) (t + 1) (by omega) (by omega)]
         omega
       · simp only [h2, ↓reduceIte]
         by_cases h3 : i = t - (m + 1) ∨ i = t + (m + 1)
         · simp only [h3, ↓reduceIte]
           have hcongr : ∀ j ∈ Finset.range (2 * t + 1),
-              (if offPred m ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
+              (if qc m ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
               if t ≤ j ∧ j ≤ t then 1 else 0 := by
             intro j _
             have ha3 : ((i : ℤ) - t).natAbs = m + 1 := by omega
-            congr 1; simp only [offPred, ha3, eq_iff_iff]; omega
-          rw [Finset.sum_congr rfl hcongr, sum_indicator_Icc _ t t (by omega) (by omega)]
+            congr 1; simp only [qc, ha3, eq_iff_iff]; omega
+          rw [Finset.sum_congr rfl hcongr, qe _ t t (by omega) (by omega)]
           omega
         · simp only [h3, ↓reduceIte]
           refine Finset.sum_eq_zero fun j _ => ?_
           have ha4 : m + 2 ≤ ((i : ℤ) - t).natAbs := by omega
-          have hno : ¬ offPred m ((i : ℤ) - t) ((j : ℤ) - t) := by
-            unfold offPred; omega
+          have hno : ¬ qc m ((i : ℤ) - t) ((j : ℤ) - t) := by
+            unfold qc; omega
           simp [hno]
 
-private lemma onCount_odd (m : ℕ) (hm : 2 ≤ m) :
+private lemma qp (m : ℕ) (hm : 2 ≤ m) :
     onCount 323 (2 * m + 1) = 16 * m ^ 2 + 12 * m + 8 := by
   set t := 2 * m + 1 with ht_def
-  have hcell : ∀ i j, cell 323 t i j = oddModel m i j := (cell_odd_even m hm).1
+  have hcell : ∀ i j, cell 323 t i j = qa m i j := (qa5 m hm).1
   have hsum_add :
       onCount 323 t +
         ∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
-          (if offPred m ((i : ℤ) - t) ((j : ℤ) - t) then 1 else 0) =
+          (if qc m ((i : ℤ) - t) ((j : ℤ) - t) then 1 else 0) =
       (2 * t + 1) * (2 * t + 1) := by
     unfold onCount
     rw [← Finset.sum_add_distrib]
     have hinner : ∀ i ∈ Finset.range (2 * t + 1),
         (∑ j ∈ Finset.range (2 * t + 1), if cell 323 t ((i : ℤ) - t) ((j : ℤ) - t) then 1 else 0) +
-        (∑ j ∈ Finset.range (2 * t + 1), if offPred m ((i : ℤ) - t) ((j : ℤ) - t) then 1 else 0) =
+        (∑ j ∈ Finset.range (2 * t + 1), if qc m ((i : ℤ) - t) ((j : ℤ) - t) then 1 else 0) =
         2 * t + 1 := by
       intro i _
       rw [← Finset.sum_add_distrib]
       have h1 : ∀ j ∈ Finset.range (2 * t + 1),
           (if cell 323 t ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) +
-          (if offPred m ((i : ℤ) - t) ((j : ℤ) - t) then 1 else 0) = 1 := by
+          (if qc m ((i : ℤ) - t) ((j : ℤ) - t) then 1 else 0) = 1 := by
         intro j _
         rw [hcell]
-        unfold oddModel
-        by_cases hp : offPred m ((i : ℤ) - t) ((j : ℤ) - t) <;> simp [hp]
+        unfold qa
+        by_cases hp : qc m ((i : ℤ) - t) ((j : ℤ) - t) <;> simp [hp]
       rw [Finset.sum_congr rfl h1]
       simp
     rw [Finset.sum_congr rfl hinner]
     simp
   have hoff :
       (∑ i ∈ Finset.range (2 * t + 1), ∑ j ∈ Finset.range (2 * t + 1),
-          if offPred m ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
+          if qc m ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
       12 * m + 1 := by
     have hrow : ∀ i ∈ Finset.range (2 * t + 1),
-        (∑ j ∈ Finset.range (2 * t + 1), if offPred m ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
+        (∑ j ∈ Finset.range (2 * t + 1), if qc m ((i : ℤ) - t) ((j : ℤ) - t) then (1 : ℕ) else 0) =
         (if t ≤ i ∧ i ≤ t then 2 * m + 3 else 0) +
         (if t - 1 ≤ i ∧ i ≤ t - 1 then 2 * m + 1 else 0) +
         (if t + 1 ≤ i ∧ i ≤ t + 1 then 2 * m + 1 else 0) +
@@ -585,7 +585,7 @@ private lemma onCount_odd (m : ℕ) (hm : 2 ≤ m) :
         (if t - (m + 1) ≤ i ∧ i ≤ t - (m + 1) then 1 else 0) +
         (if t + (m + 1) ≤ i ∧ i ≤ t + (m + 1) then 1 else 0) := by
       intro i hi
-      rw [offRow_sum m t hm ht_def i (Finset.mem_range.mp hi)]
+      rw [qa6 m t hm ht_def i (Finset.mem_range.mp hi)]
       by_cases c0 : i = t
       · subst c0
         have f1 : ¬ (t - 1 ≤ t ∧ t ≤ t - 1) := by omega
@@ -675,7 +675,7 @@ private lemma onCount_odd (m : ℕ) (hm : 2 ≤ m) :
       have h1 : ∀ i ∈ Finset.range (2 * t + 1),
           (if lo ≤ i ∧ i ≤ hi then c else 0) = (if lo ≤ i ∧ i ≤ hi then 1 else 0) * c := by
         intro i _; split_ifs <;> simp
-      rw [Finset.sum_congr rfl h1, ← Finset.sum_mul, sum_indicator_Icc _ lo hi hlo hhi]
+      rw [Finset.sum_congr rfl h1, ← Finset.sum_mul, qe _ lo hi hlo hhi]
     rw [hscale t t (2 * m + 3) (by omega) (by omega),
       hscale (t - 1) (t - 1) (2 * m + 1) (by omega) (by omega),
       hscale (t + 1) (t + 1) (2 * m + 1) (by omega) (by omega),
@@ -692,38 +692,38 @@ private lemma onCount_odd (m : ℕ) (hm : 2 ≤ m) :
     rw [ht_def]; ring
   omega
 
-private lemma a_init :
+private lemma qa7 :
     a 0 = 1 ∧ a 1 = 5 ∧ a 2 = 36 ∧ a 3 = 188 ∧ a 4 = 876 := by
   have h0 : a 0 = 1 := by decide
   have h1 : a 1 = 5 := by
     unfold a onCount
     have hpow : 2 ^ 1 - 1 = 1 := by norm_num
     rw [hpow]
-    simp_rw [cell_one]
+    simp_rw [qa4]
     decide
   have h2 : a 2 = 36 := by
     unfold a onCount
     have hpow : 2 ^ 2 - 1 = 3 := by norm_num
     rw [hpow]
-    simp_rw [cell_three]
+    simp_rw [qa0]
     decide
   have h3 : a 3 = 188 := by
     unfold a
     have : 2 ^ 3 - 1 = 2 * 3 + 1 := by norm_num
-    rw [this, onCount_odd 3 (by omega)]
+    rw [this, qp 3 (by omega)]
     norm_num
   have h4 : a 4 = 876 := by
     unfold a
     have : 2 ^ 4 - 1 = 2 * 7 + 1 := by norm_num
-    rw [this, onCount_odd 7 (by omega)]
+    rw [this, qp 7 (by omega)]
     norm_num
   exact ⟨h0, h1, h2, h3, h4⟩
 
-private lemma a_closed (n : ℕ) (hn : 2 ≤ n) :
+private lemma qb0 (n : ℕ) (hn : 2 ≤ n) :
     (a n : ℚ) = 4 * (4 : ℚ) ^ n - 10 * (2 : ℚ) ^ n + 12 := by
   by_cases hn2 : n = 2
   · subst hn2
-    have h2 : a 2 = 36 := a_init.2.2.1
+    have h2 : a 2 = 36 := qa7.2.2.1
     rw [h2]; norm_num
   · have hn3 : 3 ≤ n := by omega
     set m := 2 ^ (n - 1) - 1 with hm_def
@@ -736,7 +736,7 @@ private lemma a_closed (n : ℕ) (hn : 2 ≤ n) :
       conv_lhs => rw [this, pow_succ']
     have ht : 2 ^ n - 1 = 2 * m + 1 := by omega
     unfold a
-    rw [ht, onCount_odd m hm2]
+    rw [ht, qp m hm2]
     push_cast
     have hmQ : (m : ℚ) = (2 : ℚ) ^ (n - 1) - 1 := by
       have h1 : 1 ≤ 2 ^ (n - 1) := by omega
@@ -757,7 +757,7 @@ end OEISA271254Proof
 
 open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a271254.main := by
-  have hclosed := OEISA271254Proof.a_closed
+  have hclosed := OEISA271254Proof.qb0
   have hrec : ∀ n : ℕ, 5 ≤ n →
       (OMA.S_oeis_a271254.a n : ℚ) =
         7 * OMA.S_oeis_a271254.a (n - 1) - 14 * OMA.S_oeis_a271254.a (n - 2) +
@@ -803,6 +803,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a271254.main := by
     have hne4 : n - 4 ≠ 0 := by omega
     simp only [h0, h1, h2, h3, h4, hne0, hne1, hne2, hne3, hne4, ↓reduceIte]
     linarith [hrec n hn5]
-  · obtain ⟨h0, h1, h2, h3, h4⟩ := OEISA271254Proof.a_init
+  · obtain ⟨h0, h1, h2, h3, h4⟩ := OEISA271254Proof.qa7
     have hlt : n < 5 := by omega
     interval_cases n <;> simp [h0, h1, h2, h3, h4] <;> norm_num

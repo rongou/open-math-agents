@@ -1,151 +1,145 @@
 import OMAStatements.S_mo_396913
-import Mathlib
-
-namespace OMA.P396913
 
 open OMA.S_mo_396913
+open scoped BigOperators
 
-theorem spanning (m : ℕ) (hm : 2 ≤ m) :
+lemma oma396913Spanning (m : ℕ) (hm : 2 ≤ m) :
     ∀ c ≤ m, ∀ v : Fin m ⊕ Fin m, ∃ w, w ≠ v ∧ col m v w = c := by
+  let : NeZero m := ⟨by omega⟩
   intro c hc v
-  rcases Nat.lt_or_ge c m with hlt | hge
-  · rcases v with i | j
-    · refine ⟨.inr ⟨(c + 2 * m - ((i : ℕ) + 2)) % m, Nat.mod_lt _ (by omega)⟩, by simp, ?_⟩
-      show ((i : ℕ) + 1 + ((c + 2 * m - ((i : ℕ) + 2)) % m + 1)) % m = c
-      have hi := i.isLt
-      rw [show (i : ℕ) + 1 + ((c + 2 * m - ((i : ℕ) + 2)) % m + 1) =
-          ((i : ℕ) + 2) + (c + 2 * m - ((i : ℕ) + 2)) % m by ring, Nat.add_mod_mod,
-        show (i : ℕ) + 2 + (c + 2 * m - ((i : ℕ) + 2)) = c + m * 2 by omega,
-        Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
-    · refine ⟨.inl ⟨(c + 2 * m - ((j : ℕ) + 2)) % m, Nat.mod_lt _ (by omega)⟩, by simp, ?_⟩
-      show ((c + 2 * m - ((j : ℕ) + 2)) % m + 1 + ((j : ℕ) + 1)) % m = c
-      have hj := j.isLt
-      rw [show (c + 2 * m - ((j : ℕ) + 2)) % m + 1 + ((j : ℕ) + 1) =
-          ((j : ℕ) + 2) + (c + 2 * m - ((j : ℕ) + 2)) % m by ring, Nat.add_mod_mod,
-        show (j : ℕ) + 2 + (c + 2 * m - ((j : ℕ) + 2)) = c + m * 2 by omega,
-        Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
-  · have hcm : c = m := le_antisymm hc hge
-    subst hcm
-    rcases v with i | j
-    · refine ⟨.inl ⟨if (i : ℕ) = 0 then 1 else 0, by split_ifs <;> omega⟩, ?_, rfl⟩
-      intro h
-      have h2 := congrArg Fin.val (Sum.inl_injective h)
-      simp only at h2
-      split_ifs at h2 with h0 <;> omega
-    · refine ⟨.inr ⟨if (j : ℕ) = 0 then 1 else 0, by split_ifs <;> omega⟩, ?_, rfl⟩
-      intro h
-      have h2 := congrArg Fin.val (Sum.inr_injective h)
-      simp only at h2
-      split_ifs at h2 with h0 <;> omega
+  rcases eq_or_lt_of_le hc with h | hc
+  · subst c
+    have different (i : Fin m) : ∃ j : Fin m, j ≠ i := by
+      by_cases h : i.val = 0
+      · refine ⟨⟨1, by omega⟩, fun e => ?_⟩
+        have e' := congrArg Fin.val e
+        change 1 = i.val at e'
+        omega
+      · exact ⟨⟨0, by omega⟩, fun e => h (congrArg Fin.val e).symm⟩
+    cases v with
+    | inl i =>
+      obtain ⟨j, hj⟩ := different i
+      exact ⟨.inl j, fun e => hj (Sum.inl.inj e), rfl⟩
+    | inr i =>
+      obtain ⟨j, hj⟩ := different i
+      exact ⟨.inr j, fun e => hj (Sum.inr.inj e), rfl⟩
+  · have partner (i : Fin m) : ∃ j : Fin m, (i.val + 1 + (j.val + 1)) % m = c := by
+      let z : ZMod m := (c : ZMod m) - (i.val : ZMod m) - 2
+      let j : Fin m := ⟨z.val, ZMod.val_lt z⟩
+      have hj : (j.val : ZMod m) = z := ZMod.natCast_zmod_val z
+      have hz : ((i.val + 1 + (j.val + 1) : ℕ) : ZMod m) = (c : ZMod m) := by
+        push_cast
+        rw [hj]
+        dsimp [z]
+        ring
+      exact ⟨j, by simpa only [ZMod.val_natCast, Nat.mod_eq_of_lt hc] using congrArg ZMod.val hz⟩
+    cases v with
+    | inl i =>
+      obtain ⟨j, hj⟩ := partner i
+      exact ⟨.inr j, by simp, hj⟩
+    | inr i =>
+      obtain ⟨j, hj⟩ := partner i
+      exact ⟨.inl j, by simp, by simpa only [col, Nat.add_comm (j.val + 1) (i.val + 1)] using hj⟩
 
-theorem no_rainbow (m : ℕ) (hm : 2 ≤ m) (he : Even m) :
-    ¬ ∃ σ : Equiv.Perm (Fin m ⊕ Fin m), (∀ v, σ v ≠ v) ∧ (∀ v, σ (σ v) = v) ∧
-        ∀ v w, col m v (σ v) = col m w (σ w) → w = v ∨ w = σ v := by
-  rintro ⟨σ, _, hinv, hrb⟩
-  have step1 : ∀ i, (σ (.inl i)).isRight := by
-    by_contra hcon
-    push_neg at hcon
-    obtain ⟨i0, hi0⟩ := hcon
-    have hl : (σ (.inl i0)).isLeft := Sum.not_isRight.mp hi0
-    obtain ⟨i1, hi1⟩ := Sum.isLeft_iff.mp hl
-    have hPQ : (Finset.univ.filter (fun i : Fin m => (σ (.inl i)).isRight)).card =
-        (Finset.univ.filter (fun j : Fin m => (σ (.inr j)).isLeft)).card := by
-      apply Finset.card_nbij' (fun i => Sum.elim (fun _ => i) id (σ (.inl i)))
-        (fun j => Sum.elim id (fun _ => j) (σ (.inr j)))
-      · intro a ha
-        simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at ha ⊢
-        obtain ⟨b, hb⟩ := Sum.isRight_iff.mp ha
-        have hb2 : σ (.inr b) = .inl a := by rw [← hb, hinv]
-        simp [hb, hb2]
-      · intro a ha
-        simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at ha ⊢
-        obtain ⟨b, hb⟩ := Sum.isLeft_iff.mp ha
-        have hb2 : σ (.inl b) = .inr a := by rw [← hb, hinv]
-        simp [hb, hb2]
-      · intro a ha
-        simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at ha
-        obtain ⟨b, hb⟩ := Sum.isRight_iff.mp ha
-        have hb2 : σ (.inr b) = .inl a := by rw [← hb, hinv]
-        simp [hb, hb2]
-      · intro a ha
-        simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at ha
-        obtain ⟨b, hb⟩ := Sum.isLeft_iff.mp ha
-        have hb2 : σ (.inl b) = .inr a := by rw [← hb, hinv]
-        simp [hb, hb2]
-    have hQ : ∃ j0, ¬ (σ (.inr j0)).isLeft := by
-      by_contra hc
-      push_neg at hc
-      have hQu : Finset.univ.filter (fun j : Fin m => (σ (.inr j)).isLeft) = Finset.univ :=
-        Finset.eq_univ_iff_forall.mpr (fun j => by simp [hc j])
-      have hPc : (Finset.univ.filter (fun i : Fin m => (σ (.inl i)).isRight)).card =
-          Fintype.card (Fin m) := by
-        rw [hPQ, hQu, Finset.card_univ]
-      have hPu := Finset.eq_univ_of_card _ hPc
-      have hmem : i0 ∈ Finset.univ.filter (fun i : Fin m => (σ (.inl i)).isRight) := by
-        rw [hPu]
-        exact Finset.mem_univ i0
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hmem
-      exact hi0 hmem
-    obtain ⟨j0, hj0⟩ := hQ
-    obtain ⟨j1, hj1⟩ := Sum.isRight_iff.mp (Sum.not_isLeft.mp hj0)
-    have hc := hrb (.inl i0) (.inr j0) (by rw [hi1, hj1]; rfl)
-    rw [hi1] at hc
-    rcases hc with h | h <;> simp at h
-  let τ : Fin m → Fin m := fun i => Sum.elim (fun _ => i) id (σ (.inl i))
-  have hτ : ∀ i, σ (.inl i) = .inr (τ i) := by
-    intro i
-    obtain ⟨b, hb⟩ := Sum.isRight_iff.mp (step1 i)
-    simp [τ, hb]
-  have hτinj : Function.Injective τ := by
-    intro a b hab
-    have h1 : σ (.inl a) = σ (.inl b) := by rw [hτ, hτ, hab]
-    exact Sum.inl_injective (σ.injective h1)
-  let c : Fin m → Fin m := fun i => ⟨((i : ℕ) + 1 + ((τ i : ℕ) + 1)) % m, Nat.mod_lt _ (by omega)⟩
-  have hcinj : Function.Injective c := by
-    intro a b hab
-    have hv : col m (.inl a) (σ (.inl a)) = col m (.inl b) (σ (.inl b)) := by
-      rw [hτ, hτ]
-      exact congrArg Fin.val hab
-    rcases hrb _ _ hv with h | h
-    · exact (Sum.inl_injective h).symm
-    · rw [hτ] at h
-      simp at h
-  have hcb := Finite.injective_iff_bijective.mp hcinj
-  have hτb := Finite.injective_iff_bijective.mp hτinj
-  have hs : ∀ f : Fin m → Fin m, Function.Bijective f →
-      ∑ i, ((f i : Fin m) : ℕ) = ∑ i : Fin m, (i : ℕ) := by
-    intro f hf
-    exact Function.Bijective.sum_comp hf (fun i : Fin m => (i : ℕ))
-  have hsumc : ∑ i : Fin m, (((i : ℕ) + 1 + ((τ i : ℕ) + 1)) % m) = ∑ i : Fin m, (i : ℕ) :=
-    hs c hcb
-  have hexp : ∑ i : Fin m, ((i : ℕ) + 1 + ((τ i : ℕ) + 1)) =
-      ∑ i : Fin m, (i : ℕ) + ∑ i : Fin m, (i : ℕ) + 2 * m := by
-    simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      smul_eq_mul, mul_one]
-    rw [hs τ hτb]
-    ring
-  have hmod := Finset.sum_nat_mod Finset.univ m (fun i : Fin m => (i : ℕ) + 1 + ((τ i : ℕ) + 1))
-  rw [hexp, hsumc] at hmod
-  have hs2 : (∑ i : Fin m, (i : ℕ)) * 2 = m * (m - 1) := by
-    rw [Fin.sum_univ_eq_sum_range (fun i => i) m]
+lemma oma396913Finite {m : ℕ} {f : Fin m → Fin m} (hf : Function.Injective f) :
+    Function.Bijective f :=
+  (Fintype.bijective_iff_injective_and_card f).2 ⟨hf, rfl⟩
+
+lemma oma396913Cross {m : ℕ} (s : Equiv.Perm (Fin m ⊕ Fin m))
+    (hi : Function.Involutive s)
+    (hr : ∀ v w, col m v (s v) = col m w (s w) → w = v ∨ w = s v) :
+    ∃ f : Fin m → Fin m, Function.Injective f ∧ ∀ i, s (.inl i) = .inr (f i) := by
+  classical
+  have notLeft (i j : Fin m) (h : s (.inl i) = .inl j) : False := by
+    have right (a : Fin m) : ∃ b : Fin m, s (.inr a) = .inl b := by
+      cases e : s (.inr a) with
+      | inl b => exact ⟨b, rfl⟩
+      | inr b =>
+        have q : col m (.inl i) (s (.inl i)) = col m (.inr a) (s (.inr a)) := by
+          rw [h, e]
+          rfl
+        rcases hr (.inl i) (.inr a) q with h' | h'
+        · cases h'
+        · rw [h] at h'
+          cases h'
+    choose g hg using right
+    have inj : Function.Injective g := by
+      intro a b e
+      apply Sum.inr.inj (β := Fin m) (α := Fin m)
+      apply s.injective
+      rw [hg, hg, e]
+    obtain ⟨a, ha⟩ := (oma396913Finite inj).2 i
+    have e' := hi (.inr a)
+    rw [hg, ha, h] at e'
+    cases e'
+  have left (i : Fin m) : ∃ j : Fin m, s (.inl i) = .inr j := by
+    cases e : s (.inl i) with
+    | inl j => exact (notLeft i j e).elim
+    | inr j => exact ⟨j, rfl⟩
+  choose f hf using left
+  refine ⟨f, ?_, hf⟩
+  intro i j e
+  apply Sum.inl.inj (α := Fin m) (β := Fin m)
+  apply s.injective
+  rw [hf, hf, e]
+
+lemma oma396913ModSum {m : ℕ} (hm : 2 ≤ m) (he : Even m)
+    (f : Fin m → Fin m) (hf : Function.Injective f) :
+    ¬ Function.Injective (fun i => ((i.val + 1) + ((f i).val + 1)) % m) := by
+  intro hinj
+  let c (i : Fin m) : Fin m := ⟨(i.val + 1 + ((f i).val + 1)) % m, Nat.mod_lt _ (by omega)⟩
+  change Function.Injective (fun i => (c i).val) at hinj
+  have hc : Function.Bijective c := oma396913Finite (fun _ _ e => hinj (congrArg Fin.val e))
+  let A : ZMod m := ∑ i : Fin m, (i.val : ZMod m)
+  have hA : A = (A + A) + (m : ZMod m) * 2 := by
+    calc
+      A = ∑ i : Fin m, ((c i).val : ZMod m) := (hc.sum_comp fun i => (i.val : ZMod m)).symm
+      _ = ∑ i : Fin m, ((i.val : ZMod m) + (f i).val + 2) := by
+        apply Finset.sum_congr rfl
+        intro i _
+        change (((i.val + 1 + ((f i).val + 1)) % m : ℕ) : ZMod m) = _
+        simp only [ZMod.natCast_mod, Nat.cast_add, Nat.cast_one]
+        ring
+      _ = _ := by
+        rw [Finset.sum_add_distrib, Finset.sum_add_distrib,
+          (oma396913Finite hf).sum_comp (fun i => (i.val : ZMod m))]
+        simp [A, nsmul_eq_mul]
+  have hzero : A = 0 := by
+    rw [ZMod.natCast_self, zero_mul, add_zero] at hA
+    exact add_left_cancel (show A + A = A + 0 by rw [← hA, add_zero])
+  let S : ℕ := ∑ i : Fin m, i.val
+  have hs : (S : ZMod m) = 0 := by simpa only [S, Nat.cast_sum, A] using hzero
+  obtain ⟨k, hk⟩ := he
+  have hgauss : S * 2 = m * (m - 1) := by
+    rw [show S = ∑ i ∈ Finset.range m, i from (Finset.sum_range id).symm]
     exact Finset.sum_range_id_mul_two m
-  generalize (∑ i : Fin m, (i : ℕ)) = s at hmod hs2
-  obtain ⟨t, rfl⟩ := he
-  obtain ⟨u, rfl⟩ : ∃ u, t = u + 1 := ⟨t - 1, by omega⟩
-  have hs' : s = (u + 1) * (2 * u + 1) := by
-    have h3 : (u + 1 + (u + 1)) * (u + 1 + (u + 1) - 1) = ((u + 1) * (2 * u + 1)) * 2 := by
-      rw [show u + 1 + (u + 1) - 1 = 2 * u + 1 by omega]
-      ring
-    exact Nat.eq_of_mul_eq_mul_right (by norm_num) (hs2.trans h3)
-  subst hs'
-  rw [show (u + 1) * (2 * u + 1) + (u + 1) * (2 * u + 1) + 2 * (u + 1 + (u + 1)) =
-      (u + 1 + (u + 1)) * (2 * u + 3) by ring, Nat.mul_mod_right,
-    show (u + 1) * (2 * u + 1) = (u + 1) + (u + 1 + (u + 1)) * u by ring,
-    Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)] at hmod
-  omega
-
-end OMA.P396913
+  have hprod : S = k * (m - 1) := by
+    have hdouble : S * 2 = (k * (m - 1)) * 2 := by
+      calc
+        S * 2 = m * (m - 1) := hgauss
+        _ = (k + k) * (m - 1) := congrArg (· * (m - 1)) hk
+        _ = _ := by ring
+    omega
+  have heq : S + k = k * m := by
+    rw [hprod]
+    calc
+      k * (m - 1) + k = k * ((m - 1) + 1) := by rw [Nat.mul_add, Nat.mul_one]
+      _ = k * m := by rw [show m - 1 + 1 = m by omega]
+  have hcast := congrArg (fun a : ℕ => (a : ZMod m)) heq
+  have hkc : (k : ZMod m) = 0 := by
+    simpa only [Nat.cast_add, Nat.cast_mul, hs, ZMod.natCast_self, zero_add, mul_zero] using hcast
+  exact (show ¬ m ≤ k by omega) (Nat.le_of_dvd (by omega) ((ZMod.natCast_eq_zero_iff k m).1 hkc))
 
 theorem OMA.solution : type_of% @OMA.S_mo_396913.main := by
   intro m hm he
-  exact ⟨OMA.P396913.spanning m hm, OMA.P396913.no_rainbow m hm he⟩
+  refine ⟨oma396913Spanning m hm, ?_⟩
+  rintro ⟨s, _, hi, hr⟩
+  obtain ⟨f, hf, hs⟩ := oma396913Cross s hi hr
+  apply oma396913ModSum hm he f hf
+  intro i j h
+  have e : col m (.inl i) (s (.inl i)) = col m (.inl j) (s (.inl j)) := by
+    simpa only [hs, col] using h
+  rcases hr (.inl i) (.inl j) e with h' | h'
+  · exact (Sum.inl.inj h').symm
+  · rw [hs] at h'
+    cases h'

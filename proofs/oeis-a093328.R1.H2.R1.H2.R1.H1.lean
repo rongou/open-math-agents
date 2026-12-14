@@ -14,14 +14,12 @@ theorem OMA.solution : OMA.R_oeis_a093328_R1_H2_R1_H2_R1.H1 := by
   have hq3 : (q : ℤ) % 3 = 2 := by omega
   have hq2 : q ≠ 2 := by omega
   have hcast : (k : ZMod q) ^ p = 2 * (n : ZMod q) ^ 2 + 3 := by
-    have := congrArg (Nat.cast : ℕ → ZMod q) hk
-    push_cast at this
-    exact this
+    exact_mod_cast congrArg (Nat.cast : ℕ → ZMod q) hk
   have h2ne : (2 : ZMod q) ≠ 0 := by
     intro h
     have h' : ((2 : ℕ) : ZMod q) = 0 := by exact_mod_cast h
     rw [ZMod.natCast_eq_zero_iff] at h'
-    have := Nat.le_of_dvd (by norm_num) h'
+    have := Nat.le_of_dvd (by decide) h'
     omega
   have hn2 : ¬ IsSquare (-2 : ZMod q) := by
     intro h
@@ -29,16 +27,12 @@ theorem OMA.solution : OMA.R_oeis_a093328_R1_H2_R1_H2_R1.H1 := by
   by_cases hk0 : (k : ZMod q) = 0
   · rw [hk0, zero_pow (by omega)] at hcast
     have hsq : IsSquare ((-6 : ℤ) : ZMod q) :=
-      ⟨2 * (n : ZMod q), by push_cast; linear_combination 2 * hcast⟩
-    have e1 : legendreSym q (-2) = -1 := (legendreSym.eq_neg_one_iff q).2 (by push_cast; exact hn2)
+      ⟨2 * (n : ZMod q), by linear_combination 2 * hcast⟩
+    have e1 : legendreSym q (-2) = -1 := (legendreSym.eq_neg_one_iff q).2 (by simpa using hn2)
     have e2 : legendreSym 3 (q : ℤ) = -1 := by
-      rw [legendreSym.mod]
-      have : (q : ℤ) % ((3 : ℕ) : ℤ) = 2 := by push_cast; exact hq3
-      rw [this]
-      refine (legendreSym.eq_neg_one_iff 3).2 ?_
-      rintro ⟨r, hr⟩
-      fin_cases r <;> revert hr <;> decide
-    have e3 := legendreSym.quadratic_reciprocity_three_mod_four (p := 3) (q := q) (by norm_num) hq4
+      rw [legendreSym.mod, show (q : ℤ) % ((3 : ℕ) : ℤ) = 2 from by push_cast; exact hq3]
+      exact (legendreSym.eq_neg_one_iff 3).2 (by decide)
+    have e3 := legendreSym.quadratic_reciprocity_three_mod_four (p := 3) (by decide) hq4
     have hL : legendreSym q (-6) = -1 := by
       have hm : legendreSym q (-6) = legendreSym q (-2) * legendreSym q ((3 : ℕ) : ℤ) := by
         rw [← legendreSym.mul]; norm_num
@@ -51,13 +45,10 @@ theorem OMA.solution : OMA.R_oeis_a093328_R1_H2_R1_H2_R1.H1 := by
     · rw [h] at hcast
       have hz : (2 : ZMod q) * ((n : ZMod q) ^ 2 + 1) = 0 := by linear_combination -hcast
       have hsq : IsSquare (-1 : ZMod q) := ⟨(n : ZMod q), by
-        rcases mul_eq_zero.1 hz with h | h
-        · exact absurd h h2ne
-        · linear_combination -h⟩
-      exact (ZMod.exists_sq_eq_neg_one_iff (p := q)).1 hsq hq4
+        linear_combination -((mul_eq_zero.1 hz).resolve_left h2ne)⟩
+      exact (ZMod.exists_sq_eq_neg_one_iff).1 hsq hq4
     · rw [h] at hcast
       have hz : (2 : ZMod q) * ((n : ZMod q) ^ 2 + 2) = 0 := by linear_combination -hcast
       exact hn2 ⟨(n : ZMod q), by
-        rcases mul_eq_zero.1 hz with h | h
-        · exact absurd h h2ne
-        · linear_combination -h⟩
+        linear_combination -((mul_eq_zero.1 hz).resolve_left h2ne)⟩
+

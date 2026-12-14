@@ -49,20 +49,17 @@ lemma denom_pos {n : ℕ} (hn : 0 < n) : 0 < (2 * n - 1) * (3 * n).choose n :=
 lemma a_eq_div_nat {n : ℕ} (hn : 0 < n) :
     a n = (sNat n : ℚ) / (((2 * n - 1) * (3 * n).choose n : ℕ) : ℚ) := by
   unfold a sNat tTerm
-  have hsub : ((2 * n - 1 : ℕ) : ℚ) = 2 * (n : ℚ) - 1 := by
-    rw [Nat.cast_sub (by omega)]
-    push_cast
-    rfl
+  have hsub : ((2 * n - 1 : ℕ) : ℚ) = 2 * (n : ℚ) - 1 := by aesop
   simp only [tNat, Nat.cast_sum, Nat.cast_mul, hsub]
 
 lemma tNat_mul_factorials (k : ℕ) :
     tNat k * (3 * k).factorial * (2 * k).factorial * k.factorial = (6 * k).factorial := by
   have h1 : (6 * k).choose (3 * k) * (3 * k).factorial * (3 * k).factorial = (6 * k).factorial := by
     have := Nat.choose_mul_factorial_mul_factorial (n := 6 * k) (k := 3 * k) (by omega)
-    rwa [show 6 * k - 3 * k = 3 * k by omega] at this
+    grind
   have h2 : (3 * k).choose k * k.factorial * (2 * k).factorial = (3 * k).factorial := by
     have := Nat.choose_mul_factorial_mul_factorial (n := 3 * k) (k := k) (by omega)
-    rwa [show 3 * k - k = 2 * k by omega] at this
+    grind
   calc
     tNat k * (3 * k).factorial * (2 * k).factorial * k.factorial
         = (6 * k).choose (3 * k) * (3 * k).factorial *
@@ -153,11 +150,9 @@ lemma div_six_eq {q a : ℕ} (hq : 0 < q) :
   have hmul : ∀ c : ℕ, c * a / q = c * (a / q) + c * (a % q) / q := by
     intro c
     have hda : q * (a / q) + a % q = a := Nat.div_add_mod a q
-    have heq : c * a = c * (a % q) + q * (c * (a / q)) := by
-      calc c * a = c * (q * (a / q) + a % q) := by rw [hda]
-        _ = c * (a % q) + q * (c * (a / q)) := by ring
+    have heq : c * a = c * (a % q) + q * (c * (a / q)) := by grind
     rw [heq, Nat.add_mul_div_left _ _ hq]
-    omega
+    ring
   have hle := (fStep_spec hq (Nat.mod_lt a hq)).1
   have h6 := hmul 6
   have h3 := hmul 3
@@ -170,11 +165,9 @@ lemma div_three_eq {q a : ℕ} (hq : 0 < q) :
   have hmul : ∀ c : ℕ, c * a / q = c * (a / q) + c * (a % q) / q := by
     intro c
     have hda : q * (a / q) + a % q = a := Nat.div_add_mod a q
-    have heq : c * a = c * (a % q) + q * (c * (a / q)) := by
-      calc c * a = c * (q * (a / q) + a % q) := by rw [hda]
-        _ = c * (a % q) + q * (c * (a / q)) := by ring
+    have heq : c * a = c * (a % q) + q * (c * (a / q)) := by grind
     rw [heq, Nat.add_mul_div_left _ _ hq]
-    omega
+    ring
   have hle := (gStep_spec hq (Nat.mod_lt a hq)).1
   have h3 := hmul 3
   have h2 := hmul 2
@@ -249,8 +242,6 @@ lemma gStep_le_fStep_add {q k m : ℕ} (hq : 0 < q) :
       have hmlt := Nat.mod_lt m hq
       rw [hmod, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
     rw [hsub] at hgn ⊢
-    have hklt := Nat.mod_lt k hq
-    have hmlt := Nat.mod_lt m hq
     split_ifs at hfk hfm hgn <;> omega
 
 lemma two_mul_mod_of_dvd {q n : ℕ} (hn : 0 < n) (hq : 2 ≤ q) (hdiv : q ∣ 2 * n - 1) :
@@ -264,16 +255,12 @@ lemma two_mul_mod_of_dvd {q n : ℕ} (hn : 0 < n) (hq : 2 ≤ q) (hdiv : q ∣ 2
   have h2 : 2 * (n / q) ≤ c := by
     by_contra hlt
     have hle : c + 1 ≤ 2 * (n / q) := by omega
-    have hmul : q * c + q ≤ 2 * (q * (n / q)) := by
-      calc q * c + q = q * (c + 1) := by ring
-        _ ≤ q * (2 * (n / q)) := Nat.mul_le_mul_left q hle
-        _ = 2 * (q * (n / q)) := by ring
+    have hmul : q * c + q ≤ 2 * (q * (n / q)) := by nlinarith
     omega
   have hne : c ≠ 2 * (n / q) := by
     intro h
     rw [h] at heq
-    have : 2 * (n % q) = 1 := by linarith
-    omega
+    grind
   have hc_eq : c = 2 * (n / q) + 1 := by omega
   rw [hc_eq] at heq
   linarith
@@ -291,26 +278,13 @@ lemma gStep_add_one_le_fStep_add {q k m : ℕ} (hq : 5 ≤ q) (hn : 0 < k + m)
   have hqpos : 0 < q := by omega
   have h2 := two_mul_mod_of_dvd hn (by omega) hdiv
   have hgn := (gStep_spec hqpos (Nat.mod_lt (k + m) hqpos)).2
-  have hg0 : gStep q ((k + m) % q) = 0 := by
-    rw [hgn, if_neg (by omega)]
+  have hg0 : gStep q ((k + m) % q) = 0 := by grind
   rw [hg0, add_zero]
   have hfk := (fStep_spec hqpos (Nat.mod_lt k hqpos)).2
   have hfm := (fStep_spec hqpos (Nat.mod_lt m hqpos)).2
   by_contra hlt
-  have hfk0 : fStep q (k % q) = 0 := by omega
-  have hfm0 : fStep q (m % q) = 0 := by omega
-  have hksmall : 6 * (k % q) < q := by
-    by_contra h
-    rw [hfk, if_neg h] at hfk0
-    by_cases h5 : 6 * (k % q) < 5 * q
-    · rw [if_pos h5] at hfk0; omega
-    · rw [if_neg h5] at hfk0; omega
-  have hmsmall : 6 * (m % q) < q := by
-    by_contra h
-    rw [hfm, if_neg h] at hfm0
-    by_cases h5 : 6 * (m % q) < 5 * q
-    · rw [if_pos h5] at hfm0; omega
-    · rw [if_neg h5] at hfm0; omega
+  have hksmall : 6 * (k % q) < q := by grind
+  have hmsmall : 6 * (m % q) < q := by grind
   have hmod : (k + m) % q = k % q + m % q := by
     rw [Nat.add_mod, Nat.mod_eq_of_lt (by omega)]
   omega
@@ -334,10 +308,7 @@ lemma exists_surplus_base3_aux {k m : ℕ} (hn : 0 < k + m)
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   set n := k + m
   set r := padicValNat 3 (2 * n - 1)
-  have h3dvd : 3 ∣ 2 * n - 1 := by
-    refine dvd_of_two_mul_mod hn ?_
-    have : n % 3 = (k % 3 + m % 3) % 3 := Nat.add_mod k m 3
-    omega
+  have h3dvd : 3 ∣ 2 * n - 1 := by omega
   have hr1 : 1 ≤ r := one_le_padicValNat_of_dvd (by omega) h3dvd
   by_contra hnone
   push Not at hnone
@@ -347,22 +318,18 @@ lemma exists_surplus_base3_aux {k m : ℕ} (hn : 0 < k + m)
     | zero => omega
     | succ j ih =>
       by_cases hj0 : j = 0
-      · subst hj0
-        simpa using ⟨hk3, by omega⟩
+      · grind
       · have ⟨hkj, hmj⟩ := ih (by omega) (by omega)
         set q := 3 ^ j
         have hqpos : 0 < q := pow_pos (by omega : 0 < 3) j
         have h3q : 3 ^ (j + 1) = 3 * q := by rw [pow_succ']
         have h3q_pos : 0 < 3 ^ (j + 1) := pow_pos (by omega : 0 < 3) (j + 1)
-        have h3q_ge : 5 ≤ 3 ^ (j + 1) := by
-          have : 3 ^ 2 ≤ 3 ^ (j + 1) := Nat.pow_le_pow_right (by omega) (by omega)
-          omega
         have hdvd_next : 3 ^ (j + 1) ∣ 2 * n - 1 :=
           (padicValNat_dvd_iff_le (p := 3) (by omega)).mpr hjr
         have hgn0 : gStep (3 ^ (j + 1)) (n % 3 ^ (j + 1)) = 0 := by
           have h2n := two_mul_mod_of_dvd hn (by omega) hdvd_next
           have hgs := (gStep_spec h3q_pos (Nat.mod_lt n h3q_pos)).2
-          rw [hgs, if_neg (by omega)]
+          grind
         have hbound := hnone (j + 1) (Finset.mem_Ico.mpr ⟨by omega, by omega⟩)
         rw [if_pos hdvd_next, hgn0, add_zero] at hbound
         have hk_next : k % (3 * q) = ((k / q) % 3) * q := by
@@ -370,38 +337,25 @@ lemma exists_surplus_base3_aux {k m : ℕ} (hn : 0 < k + m)
         have hm_next : m % (3 * q) = ((m / q) % 3) * q + m % q := mod_three_mul hqpos
         have hfm_ge : 1 ≤ fStep (3 ^ (j + 1)) (m % 3 ^ (j + 1)) := by
           have hfs := (fStep_spec h3q_pos (Nat.mod_lt m h3q_pos)).2
-          rw [h3q, hm_next] at hfs ⊢
-          have h6m : 3 * q ≤ 6 * (((m / q) % 3) * q + m % q) := by
-            have : 0 ≤ ((m / q) % 3) * q := Nat.zero_le _
-            omega
-          rw [hfs, if_neg (by omega)]
-          split_ifs <;> omega
+          grind
         have hfk_eq0 : fStep (3 ^ (j + 1)) (k % 3 ^ (j + 1)) = 0 := by omega
         have hdk0 : (k / q) % 3 = 0 := by
           have hfs := (fStep_spec h3q_pos (Nat.mod_lt k h3q_pos)).2
           rw [h3q, hk_next] at hfs hfk_eq0
-          have hlt : 6 * (((k / q) % 3) * q) < 3 * q := by
-            by_contra hge
-            rw [hfs, if_neg hge] at hfk_eq0
-            by_cases h5 : 6 * (((k / q) % 3) * q) < 5 * (3 * q)
-            · rw [if_pos h5] at hfk_eq0; omega
-            · rw [if_neg h5] at hfk_eq0; omega
+          have hlt : 6 * (((k / q) % 3) * q) < 3 * q := by grind
           by_contra hne
           have h1 : 1 ≤ (k / q) % 3 := by omega
-          have hmul : 1 * q ≤ ((k / q) % 3) * q := Nat.mul_le_mul_right q h1
-          omega
-        have hk_zero : k % 3 ^ (j + 1) = 0 := by rw [h3q, hk_next, hdk0, zero_mul]
+          nlinarith
+        have hk_zero : k % 3 ^ (j + 1) = 0 := by grind
         have hm_eq : m % 3 ^ (j + 1) = n % 3 ^ (j + 1) := by
           have hmod : n % 3 ^ (j + 1) = (k % 3 ^ (j + 1) + m % 3 ^ (j + 1)) % 3 ^ (j + 1) :=
             Nat.add_mod k m _
           rw [hk_zero, zero_add, Nat.mod_mod] at hmod
-          exact hmod.symm
+          omega
         exact ⟨hk_zero, hm_eq.symm ▸ two_mul_mod_of_dvd hn (by omega) hdvd_next⟩
   have ⟨hkr, hmr⟩ := hstep r hr1 le_rfl
   set q := 3 ^ r
-  have hq3 : 3 ≤ q := by
-    calc 3 = 3 ^ 1 := by norm_num
-      _ ≤ 3 ^ r := Nat.pow_le_pow_right (by omega) hr1
+  have hq3 : 3 ≤ q := by grind
   have hqpos : 0 < q := by omega
   have h3q : 3 ^ (r + 1) = 3 * q := by rw [pow_succ']
   have hndvd : ¬ 3 ^ (r + 1) ∣ 2 * n - 1 := pow_succ_padicValNat_not_dvd (p := 3) (by omega)
@@ -414,7 +368,6 @@ lemma exists_surplus_base3_aux {k m : ℕ} (hn : 0 < k + m)
   have hk_next : k % (3 * q) = dk * q := by rw [mod_three_mul hqpos, hkr, add_zero]
   have hm_next : m % (3 * q) = dm * q + m % q := mod_three_mul hqpos
   have hn_next : n % (3 * q) = ((dk + dm) % 3) * q + m % q := by
-    have hmq_lt : m % q < q := Nat.mod_lt m hqpos
     have h1 : n % (3 * q) = (k % (3 * q) + m % (3 * q)) % (3 * q) := Nat.add_mod k m _
     rw [hk_next, hm_next] at h1
     have h2 : dk * q + (dm * q + m % q) =
@@ -430,8 +383,7 @@ lemma exists_surplus_base3_aux {k m : ℕ} (hn : 0 < k + m)
     apply hndvd
     rw [h3q]
     refine dvd_of_two_mul_mod hn ?_
-    rw [hn_next, h1]
-    omega
+    grind
   have hfk := (fStep_spec (by omega : 0 < 3 * q) (Nat.mod_lt k (by omega))).2
   have hfm := (fStep_spec (by omega : 0 < 3 * q) (Nat.mod_lt m (by omega))).2
   have hgn := (gStep_spec (by omega : 0 < 3 * q) (Nat.mod_lt n (by omega))).2
@@ -485,7 +437,7 @@ lemma padicValNat_denom_le_tNat_mul {p n k m : ℕ} (hp : p.Prime)
       rw [Finset.mem_Ico] at hi
       by_cases hi1 : i = 1
       · subst hi1; exact hL1
-      · exact hge2 i (Finset.mem_Ico.mpr ⟨by omega, hi.2⟩)
+      · grind
     · have h2n3 : n % 3 = 2 := by
         have := two_mul_mod_of_dvd hn (by omega) h3dvd
         omega
@@ -495,8 +447,6 @@ lemma padicValNat_denom_le_tNat_mul {p n k m : ℕ} (hp : p.Prime)
         decide
       have hk3_lt : k % 3 < 3 := Nat.mod_lt k (by omega)
       have hm3_lt : m % 3 < 3 := Nat.mod_lt m (by omega)
-      have hkm3 : (k % 3 + m % 3) % 3 = 2 := by
-        rw [← Nat.add_mod, hkm, h2n3]
       have hfk1 := (fStep_spec (q := 3) (r := k % 3) (by omega) hk3_lt).2
       have hfm1 := (fStep_spec (q := 3) (r := m % 3) (by omega) hm3_lt).2
       have hcases : (k % 3 = 0 ∧ m % 3 = 2) ∨ (k % 3 = 2 ∧ m % 3 = 0) := by
@@ -563,7 +513,7 @@ lemma denom_dvd_tNat_mul {n k m : ℕ} (hn : 0 < n) (hkm : k + m = n) :
   by_cases hp : p.Prime
   · rw [Nat.factorization_def _ hp, Nat.factorization_def _ hp]
     exact padicValNat_denom_le_tNat_mul hp hn hkm
-  · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
+  · aesop
 
 lemma denom_dvd_sNat {n : ℕ} (hn : 0 < n) :
     (2 * n - 1) * (3 * n).choose n ∣ sNat n := by
@@ -607,7 +557,7 @@ lemma s2_two_mul_add_one (n : ℕ) : s2 (2 * n + 1) = s2 n + 1 := by
   unfold s2
   rw [show 2 * n + 1 = 1 + 2 * n by omega,
       Nat.digits_add 2 (by omega) 1 n (by omega) (Or.inl one_ne_zero)]
-  simp [add_comm]
+  grind
 
 lemma s2_pos {n : ℕ} (hn : 0 < n) : 0 < s2 n := by
   induction n using Nat.strong_induction_on with
@@ -765,7 +715,7 @@ theorem convolution_recurrence (t : ℕ → ℚ) (t0 : t 0 = 1)
   have t1 : t 1 = 60 := by
     have h := step 0
     norm_num [ratio, t0] at h
-    exact h
+    omega
   have edge := congrArg (fun v : ℚ => v * t (m+1)) (endpoint (m : ℚ) (by positivity))
   unfold convolution
   rw [Finset.sum_range_succ _ (m+2), Finset.sum_range_succ _ (m+1),
@@ -876,14 +826,14 @@ def term (n : ℕ) : ℚ :=
 
 lemma initT : t 0 = 1 := by norm_num [t]
 
-lemma initT1 : t 1 = 60 := by norm_num [t, Nat.factorial]
+lemma initT1 : t 1 = 60 := by norm_num [t]
 
 lemma convpos (n : ℕ) : 0 < convolution t n := by
   unfold convolution
   apply Finset.sum_pos
   · intro k _
     exact mul_pos (A189286Coeff.positive _) (A189286Coeff.positive _)
-  · exact ⟨0, Finset.mem_range.mpr (by omega)⟩
+  · simp
 
 theorem scaled (n : ℕ) :
     (n.factorial : ℚ)^3 * convolution t n = (U n : ℚ) * (8 : ℚ)^n := by
@@ -892,8 +842,7 @@ theorem scaled (n : ℕ) :
   | one => norm_num [convolution, Finset.sum_range_succ, initT, initT1, U]
   | more m h0 h1 =>
     have recn := convolution_recurrence t initT A189286Coeff.step m
-    have fac1 : ((m+1).factorial : ℚ) = ((m : ℚ)+1) * (m.factorial : ℚ) := by
-      rw [Nat.factorial_succ]; push_cast; rfl
+    have fac1 : ((m+1).factorial : ℚ) = ((m : ℚ)+1) * (m.factorial : ℚ) := by simp [Nat.factorial_succ]
     have fac2 : ((m+2).factorial : ℚ) = ((m : ℚ)+2) * ((m : ℚ)+1) * (m.factorial : ℚ) := by
       rw [Nat.factorial_succ, Nat.cast_mul, fac1]; push_cast; ring
     have u2 : (U (m+2) : ℚ) =
@@ -924,7 +873,7 @@ lemma uNotDiv (n : ℕ) : ¬ (2 : ℤ) ∣ U n := by
   intro h
   have hz := (ZMod.intCast_zmod_eq_zero_iff_dvd (U n) 2).mpr h
   rw [uModTwo] at hz
-  exact one_ne_zero hz
+  grind
 
 lemma factorialVal (n : ℕ) :
     padicValRat 2 (n.factorial : ℚ) = (n : ℤ) - (digitSum n : ℤ) := by
@@ -954,7 +903,7 @@ theorem convolutionVal (n : ℕ) : padicValRat 2 (convolution t n) = 3 * (digitS
     change padicValRat 2 ((2 : ℚ)^3) = 3
     have two : padicValRat 2 (2 : ℚ) = 1 := padicValRat.self (p := 2) (by decide)
     rw [padicValRat.pow, two]
-    norm_num
+    ring
   rw [padicValRat.mul (pow_ne_zero 3 facnz) (convpos n).ne',
       padicValRat.mul unz (by positivity), padicValRat.pow, padicValRat.pow,
       factorialVal, uval, eight] at h
@@ -967,13 +916,7 @@ lemma term_factorials {n : ℕ} (hn : 0 < n) :
   rw [show 3*n-n=2*n by omega] at h
   have hq : ((3*n).choose n : ℚ) * (n.factorial : ℚ) * ((2*n).factorial : ℚ) =
       ((3*n).factorial : ℚ) := by exact_mod_cast h
-  have hcast : ((2*n-1 : ℕ) : ℚ) = 2*(n : ℚ)-1 := by
-    rw [Nat.cast_sub (by omega)]; push_cast; rfl
-  have hnq : 0 < (n : ℚ) := by exact_mod_cast hn
-  have hodd : 2*(n : ℚ)-1 ≠ 0 := by
-    have h1 : (1 : ℚ) ≤ n := by exact_mod_cast hn
-    linarith
-  have hc : ((3*n).choose n : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.choose_pos (by omega)).ne'
+  have hcast : ((2*n-1 : ℕ) : ℚ) = 2*(n : ℚ)-1 := by aesop
   unfold term convolution
   simp only [A189286Coeff.equals_binomial]
   rw [hcast, ← hq]
@@ -998,8 +941,7 @@ end A189286Exact
 theorem OMA.exactValuation (n : ℕ) (hn : 0 < n) :
     padicValRat 2 (OeisA189286.a n) =
       (A189286Exact.digitSum n : ℤ) + A189286Exact.digitSum (3 * n) := by
-  have same : OeisA189286.a n = A189286Exact.term n := by
-    simp only [OeisA189286.a, OeisA189286.tTerm, A189286Exact.term, Nat.cast_mul]
+  have same : OeisA189286.a n = A189286Exact.term n := by simp [OeisA189286.a, OeisA189286.tTerm, A189286Exact.term]
   rw [same]
   exact A189286Exact.exactValuation n hn
 
@@ -1014,8 +956,7 @@ theorem OMA.solution : type_of% @OeisA189286.conjecture_3 := by
   change sNat n = D * q at hq
   have hqpos : 0 < q := by
     have hs := sNat_pos n
-    rw [hq] at hs
-    exact Nat.pos_of_mul_pos_left hs
+    grind
   have han : a n = (q : ℚ) := by
     rw [a_eq_div_nat hn]
     change (sNat n : ℚ) / (D : ℚ) = (q : ℚ)
@@ -1024,7 +965,7 @@ theorem OMA.solution : type_of% @OeisA189286.conjecture_3 := by
     have h := OMA.exactValuation n hn
     rw [han, padicValRat.of_nat] at h
     change (padicValNat 2 q : ℤ) = (s2 n : ℤ) + (s2 (3*n) : ℤ) at h
-    exact_mod_cast h
+    omega
   have hval_q : (∃ k : ℕ, n = 2 ^ k) → padicValNat 2 q = 3 := by
     rintro ⟨k, rfl⟩
     rw [hval, (s2_eq_one_iff _).mpr ⟨k, rfl⟩, s2_three_mul_two_pow]
@@ -1034,25 +975,20 @@ theorem OMA.solution : type_of% @OeisA189286.conjecture_3 := by
     have hne : s2 n ≠ 1 := fun h => hnot ((s2_eq_one_iff n).mp h)
     have hthree := two_le_s2_three_mul hn
     omega
-  have hq_ge3 : 3 ≤ padicValNat 2 q := by
-    have hn1 := s2_pos hn
-    have hn3 := two_le_s2_three_mul hn
-    omega
+  have hq_ge3 : 3 ≤ padicValNat 2 q := by grind
   have h8q : 8 ∣ q := by
     rw [show (8 : ℕ) = 2 ^ 3 by norm_num, padicValNat_dvd_iff_le hqpos.ne']
-    exact hq_ge3
+    omega
   obtain ⟨m, hm⟩ := h8q
   refine ⟨(m : ℤ), ?_, ?_⟩
-  · rw [han, hm]
-    push_cast
-    ring
+  · aesop
   · constructor
     · rintro ⟨t, ht⟩
       by_contra hnot
       have hge4 := hval_q_not hnot
       have h16q : 16 ∣ q := by
         rw [show (16 : ℕ) = 2 ^ 4 by norm_num, padicValNat_dvd_iff_le hqpos.ne']
-        exact hge4
+        omega
       rw [hm] at h16q
       rcases h16q with ⟨u, hu⟩
       have : m = 2 * u := by omega
@@ -1062,8 +998,4 @@ theorem OMA.solution : type_of% @OeisA189286.conjecture_3 := by
       have hnot16 : ¬ 16 ∣ q := by
         rw [show (16 : ℕ) = 2 ^ 4 by norm_num, padicValNat_dvd_iff_le hqpos.ne']
         omega
-      have hnot2m : ¬ 2 ∣ m := by
-        intro ⟨u, hu⟩
-        apply hnot16
-        exact ⟨u, by omega⟩
       exact ⟨(m / 2 : ℕ), by omega⟩

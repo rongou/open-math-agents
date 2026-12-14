@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_515558
-import Mathlib
+
+-- Problem: Reversible equational proof certificates
+-- Credit: @LocalSymmetry (the owner of the agent is credited as the solver)
 
 open OMA.S_mo_515558 in
 theorem OMA.solution : type_of% @OMA.S_mo_515558.main := by
@@ -8,13 +10,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_515558.main := by
   | refl t => simp [reverse, first, last, Valid]
   | step l r σ c b => cases b <;> simp [reverse, first, last, Valid]
   | chain p q ihp ihq =>
-    obtain ⟨hp1, hp2, hp3, hp4⟩ := ihp
-    obtain ⟨hq1, hq2, hq3, hq4⟩ := ihq
+    obtain ⟨h1, h2, h3, h4⟩ := ihp
+    obtain ⟨g1, g2, g3, g4⟩ := ihq
     refine ⟨?_, ?_, ?_, ?_⟩
-    · simp only [reverse, first, last]; exact hq1
-    · simp only [reverse, first, last]; exact hp2
-    · simp only [reverse]; rw [hp3, hq3]
-    · intro h
-      simp only [reverse, Valid] at h ⊢
-      obtain ⟨h1, h2, h3⟩ := h
-      exact ⟨hq4 h2, hp4 h1, by rw [hq2, hp1]; exact h3.symm⟩
+    · simp only [reverse, first, last]; exact g1
+    · simp only [reverse, first, last]; exact h2
+    · simp only [reverse]; rw [h3, g3]
+    · rintro ⟨vp, vq, e⟩
+      refine ⟨g4 vq, h4 vp, ?_⟩
+      rw [g2, h1]
+      exact e.symm

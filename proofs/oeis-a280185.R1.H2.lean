@@ -1,39 +1,11 @@
 import OMAReductions.R_oeis_a280185_R1
+import Mathlib
 
-/-! `F(2619)` has 548 decimal digits with sum 2711; the digit sum is computed by a fuelled
-kernel loop and matched to `Nat.digits` by induction. -/
+/-! Exact decimal digit-sum evaluation using Mathlib's fast doubling implementation. -/
 
-namespace OMA.A280185H2
-
-/-- Sum of the base-10 digits of `n`, with `f` steps of fuel. -/
-def ds (f : ℕ) : ℕ → ℕ :=
-  Nat.rec (fun _ => 0) (fun _ r n => cond (Nat.beq n 0) 0 (Nat.add (Nat.mod n 10) (r (Nat.div n 10)))) f
-
-theorem ds_eq : ∀ f n, n < 10 ^ f → ds f n = (Nat.digits 10 n).sum
-  | 0, n, h => by simp at h; subst h; rfl
-  | f + 1, n, h => by
-    show cond (Nat.beq n 0) 0 (Nat.add (Nat.mod n 10) (ds f (Nat.div n 10))) = _
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · rfl
-    · have hb : Nat.beq n 0 = false := by
-        cases e : Nat.beq n 0
-        · rfl
-        · exact absurd (Nat.eq_of_beq_eq_true e) hn.ne'
-      rw [hb, Nat.digits_def' (by norm_num) hn, List.sum_cons]
-      show Nat.add (n % 10) (ds f (n / 10)) = _
-      rw [ds_eq f (n / 10) (by rw [pow_succ] at h; omega)]
-      rfl
-
-theorem fib_val : Nat.fib 2619 = 9753147955551871675612234711772179164748733799966446876860847418296892311792942831984522609729861198863720764069198578765852965083707518649064787886536243319977702982625877912277912899805792399732018143179599897466315018977626304698986477384078235400525697809212706426817955451596994443293581716277589298722686567010849582040001850818556935252598867628950692271862772741780205586539291274432629757684216508159374510572183852279477766187745475449607299590606046916519565258293987965378493692373714081088766075943244117130198115587420734354127280706 := by
-  decide +kernel
-
-end OMA.A280185H2
-
-open OMA.A280185H2 OMA.S_oeis_a280185 in
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 3000000 in
 theorem OMA.solution : OMA.R_oeis_a280185_R1.H2 := by
-  show a 2619 = -92
-  unfold a
-  rw [fib_val, ← ds_eq 548 _ (by decide +kernel)]
-  have : ds 548 9753147955551871675612234711772179164748733799966446876860847418296892311792942831984522609729861198863720764069198578765852965083707518649064787886536243319977702982625877912277912899805792399732018143179599897466315018977626304698986477384078235400525697809212706426817955451596994443293581716277589298722686567010849582040001850818556935252598867628950692271862772741780205586539291274432629757684216508159374510572183852279477766187745475449607299590606046916519565258293987965378493692373714081088766075943244117130198115587420734354127280706 = 2711 := by decide +kernel
-  rw [this]
-  norm_num
+  unfold OMA.R_oeis_a280185_R1.H2 OMA.S_oeis_a280185.a
+  rw [Nat.fib_eq_fastFib]
+  decide +kernel

@@ -1,410 +1,324 @@
 import OMAStatements.S_mo_405958
 
 /-!
-The site factorization is the independence observation in Vilhelm Agdur's MathOverflow answer
-(https://mathoverflow.net/a/405986). For one site, represent Gibbs sampling by an exponential
-race. The conditional mean energy decreases with the winning time, and an additional spin
-reweights the winning-time distribution by a decreasing survival function.
+Proof of `OMA.S_mo_405958.main` (MathOverflow 405958):
+Adding one available spin per site weakly increases the disorder-averaged Gibbs energy
+for every `n ≥ 1`, `k ≥ 2`, and `β ≥ 0`.
+
+Proof outline:
+1. Factorize the `n`-site Boltzmann average into the sum of `n` independent single-site
+   Gibbs energies `singleEnergy (z i) β`.
+2. Prove the exact pointwise leave-one-out inequality: for any `x : Fin (k + 1) → ℝ` and
+   `β ≥ 0`, the average of the `k + 1` leave-one-out single-site energies is at most
+   `singleEnergy x β`, via Chebyshev symmetrization of `(x r - x s) * (exp (β * x r) - exp (β * x s)) ≥ 0`.
+3. Integrate using integrability of `singleEnergy` and measure-preservation of coordinate
+   projections (`measurePreserving_eval`, `measurePreserving_piFinSuccAbove`).
 -/
 
-open scoped BigOperators
-open MeasureTheory ProbabilityTheory Set
+namespace OMAProof_mo_405958
 
-namespace OMA_mo_405958
+open MeasureTheory ProbabilityTheory Finset
+open OMA.S_mo_405958
 
-private noncomputable def gaussian : Measure ℝ := gaussianReal 0 1
+private noncomputable def singleEnergy {k : ℕ} (x : Fin k → ℝ) (β : ℝ) : ℝ :=
+  (∑ s : Fin k, x s * Real.exp (β * x s)) / (∑ s : Fin k, Real.exp (β * x s))
 
-private instance : IsProbabilityMeasure gaussian :=
-  inferInstanceAs (IsProbabilityMeasure (gaussianReal 0 1))
+private noncomputable abbrev siteMeasure (k : ℕ) : Measure (Fin k → ℝ) :=
+  Measure.pi (fun _ : Fin k => gaussianReal 0 1)
 
-private noncomputable def rows (k : ℕ) : Measure (Fin k → ℝ) :=
-  Measure.pi (fun _ => gaussian)
+private noncomputable abbrev fullMeasure (n k : ℕ) : Measure (Fin n → Fin k → ℝ) :=
+  Measure.pi (fun _ : Fin n => siteMeasure k)
 
-private instance (k : ℕ) : IsProbabilityMeasure (rows k) :=
-  inferInstanceAs (IsProbabilityMeasure (Measure.pi (fun _ : Fin k => gaussian)))
+private lemma sum_exp_pos {k : ℕ} (hk : 0 < k) (x : Fin k → ℝ) (β : ℝ) :
+    0 < ∑ s : Fin k, Real.exp (β * x s) := by
+  have : Nonempty (Fin k) := ⟨⟨0, hk⟩⟩
+  exact Finset.sum_pos (fun s _ => Real.exp_pos _) Finset.univ_nonempty
 
-private lemma gaussian_first_moment : Integrable (fun x : ℝ => x) gaussian :=
-  (memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable (by norm_num)
-
-private noncomputable def weight (β x : ℝ) : ℝ := Real.exp (β * x)
-
-private noncomputable def total {k : ℕ} (β : ℝ) (x : Fin k → ℝ) : ℝ :=
-  ∑ i, weight β (x i)
-
-private lemma total_pos {k : ℕ} [Nonempty (Fin k)] (β : ℝ) (x : Fin k → ℝ) :
-    0 < total β x :=
-  Finset.sum_pos (fun i _ => Real.exp_pos (β * x i)) Finset.univ_nonempty
-
-private lemma weight_le_total {k : ℕ} (β : ℝ) (x : Fin k → ℝ) (i : Fin k) :
-    weight β (x i) ≤ total β x :=
-  Finset.single_le_sum (fun j _ => (Real.exp_pos (β * x j)).le) (Finset.mem_univ i)
-
-private noncomputable def rowMoment {k : ℕ} (β : ℝ) (g : ℝ → ℝ) (x : Fin k → ℝ) : ℝ :=
-  ∑ i, g (x i) * (weight β (x i) / total β x)
-
-private lemma rowTerm_integrable {k : ℕ} [Nonempty (Fin k)] (β : ℝ) {g : ℝ → ℝ}
-    (hg : Measurable g) (hi : Integrable g gaussian) (i : Fin k) :
-    Integrable (fun x : Fin k → ℝ => g (x i) * (weight β (x i) / total β x)) (rows k) := by
-  apply (integrable_comp_eval (i := i) hi).norm.mono' (f := fun x : Fin k → ℝ =>
-    g (x i) * (weight β (x i) / total β x))
-  · exact Measurable.aestronglyMeasurable (by unfold total weight; fun_prop)
-  · filter_upwards with x
-    rw [norm_mul, Real.norm_of_nonneg (show 0 ≤ weight β (x i) / total β x from
-      div_nonneg (Real.exp_pos _).le (total_pos β x).le)]
-    exact mul_le_of_le_one_right (norm_nonneg _) ((div_le_one (total_pos β x)).2
-      (weight_le_total β x i))
-
-private lemma rowMoment_integrable {k : ℕ} [Nonempty (Fin k)] (β : ℝ) {g : ℝ → ℝ}
-    (hg : Measurable g) (hi : Integrable g gaussian) :
-    Integrable (rowMoment (k := k) β g) (rows k) :=
-  integrable_finsetSum _ (fun i _ => rowTerm_integrable β hg hi i)
-
-private lemma coordinate_product {n : ℕ} (i : Fin n) (a c : Fin n → ℝ) :
-    c i * (∏ j, a j) = ∏ j, (if j = i then c j * a j else a j) := by
-  rw [← Finset.mul_prod_erase Finset.univ a (Finset.mem_univ i),
-    ← Finset.mul_prod_erase Finset.univ
-      (fun j => if j = i then c j * a j else a j) (Finset.mem_univ i), if_pos rfl, mul_assoc]
-  congr 2
-  apply Finset.prod_congr rfl
-  intro j hj
-  rw [if_neg (Finset.ne_of_mem_erase hj)]
-
-/-- The Gibbs distribution for a sum of site energies is the product of the site distributions. -/
-private lemma factor_energy {n k : ℕ} [Nonempty (Fin k)] (β : ℝ)
-    (z : Fin n → Fin k → ℝ) :
-    (∑ j : Fin n → Fin k, OMA.S_mo_405958.energy z j *
-        Real.exp (β * OMA.S_mo_405958.energy z j)) /
-      (∑ j : Fin n → Fin k, Real.exp (β * OMA.S_mo_405958.energy z j)) =
-      ∑ i, rowMoment β (fun x => x) (z i) := by
-  let q (i : Fin n) (a : Fin k) := weight β (z i a) / total β (z i)
-  have hq (i : Fin n) : ∑ a, q i a = 1 := by
-    exact (Finset.sum_div _ _ _).symm.trans (div_self (total_pos β (z i)).ne')
-  have hexp (j : Fin n → Fin k) :
-      Real.exp (β * OMA.S_mo_405958.energy z j) = ∏ i, weight β (z i (j i)) := by
-    rw [OMA.S_mo_405958.energy, Finset.mul_sum, Real.exp_sum]
-    rfl
-  have hpartition :
-      (∑ j : Fin n → Fin k, Real.exp (β * OMA.S_mo_405958.energy z j)) =
-      ∏ i, total β (z i) := by
+/-- The `n`-site Gibbs mean energy equals the sum of the single-site Gibbs mean energies. -/
+private lemma gibbs_factorization {n k : ℕ} (hk : 0 < k) (z : Fin n → Fin k → ℝ) (β : ℝ) :
+    (∑ j : Fin n → Fin k, energy z j * Real.exp (β * energy z j)) /
+      (∑ j : Fin n → Fin k, Real.exp (β * energy z j)) =
+      ∑ i : Fin n, singleEnergy (z i) β := by
+  have hexp : ∀ j : Fin n → Fin k,
+      Real.exp (β * energy z j) = ∏ i : Fin n, Real.exp (β * z i (j i)) := by
+    intro j
+    rw [energy, Finset.mul_sum, Real.exp_sum]
+  have hden :
+      (∑ j : Fin n → Fin k, Real.exp (β * energy z j)) =
+        ∏ i : Fin n, ∑ s : Fin k, Real.exp (β * z i s) := by
     simp_rw [hexp]
-    exact (Fintype.prod_sum (fun i a => weight β (z i a))).symm
-  rw [hpartition, Finset.sum_div]
-  simp_rw [hexp, mul_div_assoc, ← Finset.prod_div_distrib]
-  change (∑ j : Fin n → Fin k, (∑ i, z i (j i)) * ∏ i, q i (j i)) = _
-  simp_rw [Finset.sum_mul]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro i _
-  have hproduct (j : Fin n → Fin k) :
-      z i (j i) * (∏ r, q r (j r)) =
-        ∏ r, (if r = i then z r (j r) * q r (j r) else q r (j r)) :=
-    coordinate_product i (fun r => q r (j r)) (fun r => z r (j r))
-  simp_rw [hproduct]
-  rw [← Fintype.prod_sum (fun j a => if j = i then z j a * q j a else q j a)]
-  rw [← Finset.mul_prod_erase Finset.univ
-    (fun j => ∑ a, if j = i then z j a * q j a else q j a) (Finset.mem_univ i)]
-  have hrest : (∏ j ∈ (Finset.univ : Finset (Fin n)).erase i,
-      ∑ a, if j = i then z j a * q j a else q j a) = 1 := by
-    apply Finset.prod_eq_one
-    intro j hj
-    simpa only [if_neg (Finset.ne_of_mem_erase hj)] using hq j
-  simp only [hrest, mul_one]
-  rfl
+    exact (Fintype.prod_sum (fun i s => Real.exp (β * z i s))).symm
+  have hnum :
+      (∑ j : Fin n → Fin k, energy z j * Real.exp (β * energy z j)) =
+        ∑ i : Fin n, ∏ l : Fin n,
+          ∑ s : Fin k, if l = i then z l s * Real.exp (β * z l s) else Real.exp (β * z l s) := by
+    simp_rw [hexp, energy, Finset.sum_mul]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have hterm : ∀ j : Fin n → Fin k,
+        z i (j i) * (∏ l : Fin n, Real.exp (β * z l (j l))) =
+          ∏ l : Fin n,
+            (if l = i then z l (j l) * Real.exp (β * z l (j l)) else Real.exp (β * z l (j l))) := by
+      intro j
+      rw [← Finset.mul_prod_erase Finset.univ (fun l => Real.exp (β * z l (j l))) (Finset.mem_univ i)]
+      rw [← Finset.mul_prod_erase Finset.univ
+        (fun l => if l = i then z l (j l) * Real.exp (β * z l (j l)) else Real.exp (β * z l (j l)))
+        (Finset.mem_univ i)]
+      simp only [↓reduceIte, mul_assoc]
+      congr 2
+      refine Finset.prod_congr rfl fun l hl => ?_
+      have hli : l ≠ i := (Finset.mem_erase.mp hl).1
+      simp [hli]
+    simp_rw [hterm]
+    exact (Fintype.prod_sum
+      (fun l s => if l = i then z l s * Real.exp (β * z l s) else Real.exp (β * z l s))).symm
+  rw [hnum, hden, Finset.sum_div]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.prod_div_distrib]
+  rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ i)]
+  have hrest :
+      (∏ l ∈ Finset.univ.erase i,
+        (∑ s : Fin k, if l = i then z l s * Real.exp (β * z l s) else Real.exp (β * z l s)) /
+          (∑ s : Fin k, Real.exp (β * z l s))) = 1 := by
+    refine Finset.prod_eq_one fun l hl => ?_
+    have hli : l ≠ i := (Finset.mem_erase.mp hl).1
+    simp only [hli, ↓reduceIte]
+    exact div_self (sum_exp_pos hk (z l) β).ne'
+  rw [hrest, mul_one]
+  simp only [↓reduceIte, singleEnergy]
 
-private lemma expected_eq_row {n k : ℕ} [Nonempty (Fin k)] (β : ℝ) :
-    OMA.S_mo_405958.expectedEnergy n k β =
-      (n : ℝ) * ∫ x, rowMoment β (fun y => y) x ∂rows k := by
-  change (∫ z, _ ∂Measure.pi (fun _ : Fin n => rows k)) = _
-  simp_rw [factor_energy]
-  have hi := rowMoment_integrable (k := k) β measurable_id gaussian_first_moment
-  rw [integral_finsetSum _ (f := fun i (z : Fin n → Fin k → ℝ) =>
-    rowMoment β (fun y => y) (z i)) (fun i _ => integrable_comp_eval (i := i) hi)]
-  have he (i : Fin n) : (∫ z, rowMoment β (fun y => y) (z i)
-      ∂Measure.pi (fun _ : Fin n => rows k)) =
-        ∫ x, rowMoment β (fun y => y) x ∂rows k :=
-    integral_comp_eval (i := i) hi.aestronglyMeasurable
-  simp_rw [he]
-  simp [nsmul_eq_mul]
-
-/-- Integrating a symmetrized two-variable inequality compares the products of the means. -/
-private lemma integral_cross {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    {a b c d : α → ℝ} (ha : Integrable a μ) (hb : Integrable b μ)
-    (hc : Integrable c μ) (hd : Integrable d μ)
-    (h : ∀ᵐ x ∂μ, ∀ᵐ y ∂μ, b x * c y + c x * b y ≤ d x * a y + a x * d y) :
-    (∫ x, b x ∂μ) * (∫ x, c x ∂μ) ≤ (∫ x, d x ∂μ) * (∫ x, a x ∂μ) := by
-  have hinner : ∀ᵐ x ∂μ,
-      b x * (∫ y, c y ∂μ) + c x * (∫ y, b y ∂μ) ≤
-        d x * (∫ y, a y ∂μ) + a x * (∫ y, d y ∂μ) := by
-    filter_upwards [h] with x hx
-    have := integral_mono_ae ((hc.const_mul (b x)).add (hb.const_mul (c x)))
-      ((ha.const_mul (d x)).add (hd.const_mul (a x))) hx
-    simp only [Pi.add_apply] at this
-    rw [integral_add (hc.const_mul _) (hb.const_mul _),
-      integral_add (ha.const_mul _) (hd.const_mul _)] at this
-    simpa only [integral_const_mul] using this
-  have := integral_mono_ae ((hb.mul_const _).add (hc.mul_const _))
-    ((hd.mul_const _).add (ha.mul_const _)) hinner
-  simp only [Pi.add_apply] at this
-  rw [integral_add (hb.mul_const _) (hc.mul_const _),
-    integral_add (hd.mul_const _) (ha.mul_const _)] at this
-  simp only [integral_mul_const] at this
-  linarith only [this, mul_comm (∫ x, b x ∂μ) (∫ x, c x ∂μ),
-    mul_comm (∫ x, d x ∂μ) (∫ x, a x ∂μ)]
-
-private noncomputable def timeMeasure : Measure ℝ :=
-  volume.restrict (Ioi 0)
-
-private instance : SigmaFinite timeMeasure :=
-  inferInstanceAs (SigmaFinite (volume.restrict (Ioi (0 : ℝ))))
-
-private noncomputable def decay (β t x : ℝ) : ℝ :=
-  Real.exp (-(t * weight β x))
-
-private noncomputable def density (β t x : ℝ) : ℝ :=
-  weight β x * decay β t x
-
-private noncomputable def survival (β t : ℝ) : ℝ :=
-  ∫ x, decay β t x ∂gaussian
-
-private noncomputable def tilted (β : ℝ) (g : ℝ → ℝ) (t : ℝ) : ℝ :=
-  ∫ x, g x * density β t x ∂gaussian
-
-private lemma exp_time_integrable {s : ℝ} (hs : 0 < s) :
-    Integrable (fun t : ℝ => Real.exp (-(t * s))) timeMeasure := by
-  change IntegrableOn (fun t : ℝ => Real.exp (-(t * s))) (Ioi 0) volume
-  simpa only [mul_comm s] using
-    (integrableOn_Ioi_comp_mul_left_iff (fun u : ℝ => Real.exp (-u)) 0 hs).2
-      (by simpa only [mul_zero] using integrableOn_exp_neg_Ioi 0)
-
-private lemma exp_time_integral {s : ℝ} (hs : 0 < s) :
-    (∫ t : ℝ, Real.exp (-(t * s)) ∂timeMeasure) = s⁻¹ := by
-  simpa only [timeMeasure, zero_mul, smul_eq_mul, integral_exp_neg_Ioi_zero, mul_one] using
-    integral_comp_mul_right_Ioi (fun u : ℝ => Real.exp (-u)) 0 hs
-
-private lemma kernel_integrable {m : ℕ} (β : ℝ) {g : ℝ → ℝ}
-    (hg : Measurable g) (hi : Integrable g gaussian) (i : Fin (m + 1)) :
-    Integrable (fun p : (Fin (m + 1) → ℝ) × ℝ =>
-      (g (p.1 i) * weight β (p.1 i)) * Real.exp (-(p.2 * total β p.1)))
-      ((rows (m + 1)).prod timeMeasure) := by
-  have hm : Measurable (fun p : (Fin (m + 1) → ℝ) × ℝ =>
-      (g (p.1 i) * weight β (p.1 i)) * Real.exp (-(p.2 * total β p.1))) := by
-    unfold total weight
-    fun_prop
-  refine (integrable_prod_iff hm.aestronglyMeasurable).2 ⟨?_, ?_⟩
-  · filter_upwards with x
-    exact (exp_time_integrable (total_pos β x)).const_mul (g (x i) * weight β (x i))
-  · apply (integrable_comp_eval (i := i) hi).norm.mono' hm.aestronglyMeasurable.norm.integral_prod_right'
-    filter_upwards with x
-    rw [Real.norm_of_nonneg (integral_nonneg (fun _ => norm_nonneg _))]
-    change (∫ t, ‖(g (x i) * weight β (x i)) * Real.exp (-(t * total β x))‖
-      ∂timeMeasure) ≤ ‖g (x i)‖
-    have hnorm (t : ℝ) :
-        ‖(g (x i) * weight β (x i)) * Real.exp (-(t * total β x))‖ =
-          ‖g (x i) * weight β (x i)‖ * Real.exp (-(t * total β x)) := by
-      rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le]
-    simp_rw [hnorm]
-    rw [integral_const_mul, exp_time_integral (total_pos β x), norm_mul,
-      Real.norm_of_nonneg (show 0 ≤ weight β (x i) from (Real.exp_pos _).le),
-      mul_assoc, ← div_eq_mul_inv]
-    exact mul_le_of_le_one_right (norm_nonneg _) ((div_le_one (total_pos β x)).2
-      (weight_le_total β x i))
-
-private lemma kernel_row_integral {m : ℕ} (β t : ℝ) (g : ℝ → ℝ)
-    (i : Fin (m + 1)) :
-    (∫ x, (g (x i) * weight β (x i)) * Real.exp (-(t * total β x)) ∂rows (m + 1)) =
-      tilted β g t * survival β t ^ m := by
-  change (∫ x, _ ∂Measure.pi (fun _ : Fin (m + 1) => gaussian)) = _
-  rw [← (measurePreserving_piFinSuccAbove (fun _ : Fin (m + 1) => gaussian) i).symm.integral_comp']
-  have h (p : ℝ × (Fin m → ℝ)) :
-      let x := (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (m + 1) => ℝ) i).symm p
-      (g (x i) * weight β (x i)) * Real.exp (-(t * total β x)) =
-        (g p.1 * density β t p.1) * ∏ j, decay β t (p.2 j) := by
-    dsimp only
-    rw [MeasurableEquiv.piFinSuccAbove_symm_apply]
-    change (g (i.insertNth (α := fun _ => ℝ) p.1 p.2 i) * weight β (i.insertNth (α := fun _ => ℝ) p.1 p.2 i)) *
-      Real.exp (-(t * total β (i.insertNth (α := fun _ => ℝ) p.1 p.2))) = _
-    unfold total density decay
-    rw [Fin.sum_univ_succAbove _ i, Fin.insertNth_apply_same, mul_add, neg_add, Real.exp_add]
-    simp only [Fin.insertNth_apply_succAbove, Finset.mul_sum, ← Finset.sum_neg_distrib,
-      Real.exp_sum]
+/-- Pointwise leave-one-out inequality: for `k ≥ 1`, `β ≥ 0`, and any `x : Fin (k + 1) → ℝ`,
+the sum of the `k + 1` leave-one-out single-site energies is at most `(k + 1) * singleEnergy x β`. -/
+private lemma pointwise_leave_one_out {k : ℕ} (hk : 1 ≤ k) (β : ℝ) (hβ : 0 ≤ β)
+    (x : Fin (k + 1) → ℝ) :
+    (∑ r : Fin (k + 1), singleEnergy (x ∘ r.succAbove) β) ≤
+      ((k + 1 : ℕ) : ℝ) * singleEnergy x β := by
+  let w : Fin (k + 1) → ℝ := fun s => Real.exp (β * x s)
+  let W : ℝ := ∑ s : Fin (k + 1), w s
+  let E : ℝ := singleEnergy x β
+  have hw_pos : ∀ s, 0 < w s := fun s => Real.exp_pos _
+  have hW_pos : 0 < W := sum_exp_pos (Nat.succ_pos k) x β
+  have hWr_eq : ∀ r : Fin (k + 1), (∑ j : Fin k, w (r.succAbove j)) = W - w r := by
+    intro r
+    have h := Fin.sum_univ_succAbove w r
+    dsimp only [W]
+    linarith
+  have hWr_pos : ∀ r : Fin (k + 1), 0 < W - w r := by
+    intro r
+    rw [← hWr_eq r]
+    exact sum_exp_pos hk (x ∘ r.succAbove) β
+  have hNr_eq : ∀ r : Fin (k + 1),
+      (∑ j : Fin k, x (r.succAbove j) * w (r.succAbove j)) = W * E - x r * w r := by
+    intro r
+    have h := Fin.sum_univ_succAbove (fun s => x s * w s) r
+    have hWE : W * E = ∑ s : Fin (k + 1), x s * w s := by
+      dsimp only [E, singleEnergy, W, w]
+      exact mul_div_cancel₀ _ hW_pos.ne'
+    linarith
+  have hdiff : ∀ r : Fin (k + 1),
+      E - singleEnergy (x ∘ r.succAbove) β = w r * (x r - E) / (W - w r) := by
+    intro r
+    have h1 : singleEnergy (x ∘ r.succAbove) β = (W * E - x r * w r) / (W - w r) := by
+      dsimp only [singleEnergy, Function.comp_apply]
+      rw [hNr_eq r, hWr_eq r]
+    rw [h1]
+    have hne : W - w r ≠ 0 := (hWr_pos r).ne'
+    field_simp [hne]
     ring
-  calc
-    _ = ∫ p : ℝ × (Fin m → ℝ), (g p.1 * density β t p.1) * ∏ j, decay β t (p.2 j)
-        ∂gaussian.prod (rows m) :=
-      integral_congr_ae (Filter.Eventually.of_forall h)
-    _ = (∫ x, g x * density β t x ∂gaussian) *
-        (∫ y : Fin m → ℝ, ∏ j, decay β t (y j) ∂rows m) :=
-      integral_prod_mul (fun x => g x * density β t x)
-        (fun y : Fin m → ℝ => ∏ j, decay β t (y j))
-    _ = _ := by
-      unfold rows
-      rw [integral_fintype_prod_eq_pow (decay β t)]
-      simp [tilted, survival]
-
-/-- Integrating the exponential race density over time gives the Gibbs probabilities. -/
-private lemma row_representation {m : ℕ} (β : ℝ) {g : ℝ → ℝ}
-    (hg : Measurable g) (hi : Integrable g gaussian) :
-    Integrable (fun t => tilted β g t * survival β t ^ m) timeMeasure ∧
-      (∫ x, rowMoment (k := m + 1) β g x ∂rows (m + 1)) =
-        (↑(m + 1) : ℝ) * ∫ t, tilted β g t * survival β t ^ m ∂timeMeasure := by
-  have hk (i : Fin (m + 1)) := kernel_integrable β hg hi i
-  constructor
-  · refine (hk 0).integral_prod_right.congr ?_
-    exact Filter.Eventually.of_forall fun t => kernel_row_integral β t g 0
-  · unfold rowMoment
-    rw [integral_finsetSum _ (f := fun i (x : Fin (m + 1) → ℝ) =>
-      g (x i) * (weight β (x i) / total β x)) (fun i _ => rowTerm_integrable β hg hi i)]
-    have hi' (i : Fin (m + 1)) :
-        (∫ x, g (x i) * (weight β (x i) / total β x) ∂rows (m + 1)) =
-          ∫ t, tilted β g t * survival β t ^ m ∂timeMeasure := by
+  have hsum_nonneg : 0 ≤ 2 * W * ∑ r : Fin (k + 1), (E - singleEnergy (x ∘ r.succAbove) β) := by
+    have h1 :
+        W * (∑ r : Fin (k + 1), (E - singleEnergy (x ∘ r.succAbove) β)) =
+          ∑ r : Fin (k + 1), ∑ s : Fin (k + 1), w r * w s * (x r - x s) / (W - w r) := by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun r _ => ?_
+      rw [hdiff r]
+      have hWE : W * E = ∑ s : Fin (k + 1), x s * w s := by
+        dsimp only [E, singleEnergy, W, w]
+        exact mul_div_cancel₀ _ hW_pos.ne'
+      have hsub : W * (x r - E) = ∑ s : Fin (k + 1), w s * (x r - x s) := by
+        calc
+          W * (x r - E) = W * x r - W * E := by ring
+          _ = (∑ s : Fin (k + 1), w s) * x r - ∑ s : Fin (k + 1), x s * w s := by rw [hWE]
+          _ = ∑ s : Fin (k + 1), (w s * x r - x s * w s) := by
+                rw [Finset.sum_mul, Finset.sum_sub_distrib]
+          _ = ∑ s : Fin (k + 1), w s * (x r - x s) := by
+                refine Finset.sum_congr rfl fun s _ => by ring
       calc
-        _ = ∫ x : Fin (m + 1) → ℝ, ∫ t,
-            (g (x i) * weight β (x i)) * Real.exp (-(t * total β x)) ∂timeMeasure
-            ∂rows (m + 1) := by
-          congr 1 with x
-          rw [integral_const_mul, exp_time_integral (total_pos β x), div_eq_mul_inv, mul_assoc]
-        _ = ∫ t, tilted β g t * survival β t ^ m ∂timeMeasure := by
-          rw [integral_integral_swap (hk i)]
-          exact integral_congr_ae (Filter.Eventually.of_forall fun t => kernel_row_integral β t g i)
-    simp [hi', nsmul_eq_mul]
+        W * (w r * (x r - E) / (W - w r))
+            = w r * (W * (x r - E)) / (W - w r) := by ring
+        _ = w r * (∑ s : Fin (k + 1), w s * (x r - x s)) / (W - w r) := by rw [hsub]
+        _ = (∑ s : Fin (k + 1), w r * w s * (x r - x s)) / (W - w r) := by
+              rw [Finset.mul_sum]
+              congr 1
+              refine Finset.sum_congr rfl fun s _ => by ring
+        _ = ∑ s : Fin (k + 1), w r * w s * (x r - x s) / (W - w r) := by
+              rw [Finset.sum_div]
+    have h2 :
+        2 * W * (∑ r : Fin (k + 1), (E - singleEnergy (x ∘ r.succAbove) β)) =
+          ∑ r : Fin (k + 1), ∑ s : Fin (k + 1),
+            w r * w s * ((x r - x s) * (w r - w s)) / ((W - w r) * (W - w s)) := by
+      have hswap :
+          (∑ r : Fin (k + 1), ∑ s : Fin (k + 1), w r * w s * (x r - x s) / (W - w r)) =
+            ∑ r : Fin (k + 1), ∑ s : Fin (k + 1), w s * w r * (x s - x r) / (W - w s) := by
+        rw [Finset.sum_comm]
+      calc
+        2 * W * (∑ r : Fin (k + 1), (E - singleEnergy (x ∘ r.succAbove) β))
+            = W * (∑ r : Fin (k + 1), (E - singleEnergy (x ∘ r.succAbove) β)) +
+              W * (∑ r : Fin (k + 1), (E - singleEnergy (x ∘ r.succAbove) β)) := by ring
+        _ = (∑ r : Fin (k + 1), ∑ s : Fin (k + 1), w r * w s * (x r - x s) / (W - w r)) +
+            (∑ r : Fin (k + 1), ∑ s : Fin (k + 1), w s * w r * (x s - x r) / (W - w s)) := by
+              rw [h1]; nth_rw 2 [hswap]
+        _ = ∑ r : Fin (k + 1), ∑ s : Fin (k + 1),
+              (w r * w s * (x r - x s) / (W - w r) + w s * w r * (x s - x r) / (W - w s)) := by
+              simp_rw [← Finset.sum_add_distrib]
+        _ = ∑ r : Fin (k + 1), ∑ s : Fin (k + 1),
+              w r * w s * ((x r - x s) * (w r - w s)) / ((W - w r) * (W - w s)) := by
+              refine Finset.sum_congr rfl fun r _ => Finset.sum_congr rfl fun s _ => ?_
+              have hne1 : W - w r ≠ 0 := (hWr_pos r).ne'
+              have hne2 : W - w s ≠ 0 := (hWr_pos s).ne'
+              field_simp [hne1, hne2]
+              ring
+    rw [h2]
+    refine Finset.sum_nonneg fun r _ => Finset.sum_nonneg fun s _ => ?_
+    have hmono : 0 ≤ (x r - x s) * (w r - w s) := by
+      rcases le_total (x s) (x r) with hle | hle
+      · have hwle : w s ≤ w r := Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hle hβ)
+        exact mul_nonneg (sub_nonneg.mpr hle) (sub_nonneg.mpr hwle)
+      · have hwle : w r ≤ w s := Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left hle hβ)
+        exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr hle) (sub_nonpos.mpr hwle)
+    exact div_nonneg (mul_nonneg (mul_nonneg (hw_pos r).le (hw_pos s).le) hmono)
+      (mul_nonneg (hWr_pos r).le (hWr_pos s).le)
+  have hsum_ge : 0 ≤ ∑ r : Fin (k + 1), (E - singleEnergy (x ∘ r.succAbove) β) :=
+    nonneg_of_mul_nonneg_right hsum_nonneg (by positivity)
+  rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum_ge
+  linarith
 
-private lemma weight_pos (β x : ℝ) : 0 < weight β x := Real.exp_pos _
+private lemma singleEnergy_continuous {k : ℕ} (hk : 0 < k) (β : ℝ) :
+    Continuous (fun x : Fin k → ℝ => singleEnergy x β) := by
+  unfold singleEnergy
+  refine Continuous.div ?_ ?_ (fun x => (sum_exp_pos hk x β).ne')
+  · exact continuous_finsetSum _ fun s _ =>
+      (continuous_apply s).mul (Real.continuous_exp.comp (continuous_const.mul (continuous_apply s)))
+  · exact continuous_finsetSum _ fun s _ =>
+      Real.continuous_exp.comp (continuous_const.mul (continuous_apply s))
 
-private lemma density_nonneg (β t x : ℝ) : 0 ≤ density β t x :=
-  mul_nonneg (weight_pos β x).le (Real.exp_pos _).le
-
-private lemma density_integrable {β t : ℝ} (ht : 0 < t) {g : ℝ → ℝ}
-    (hg : Measurable g) (hi : Integrable g gaussian) :
-    Integrable (fun x => g x * density β t x) gaussian := by
-  apply (hi.norm.mul_const (t⁻¹ * Real.exp (-1))).mono'
-    (Measurable.aestronglyMeasurable (by unfold density decay weight; fun_prop))
-  filter_upwards with x
-  rw [norm_mul, Real.norm_of_nonneg (density_nonneg β t x)]
-  apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
-  rw [← div_eq_inv_mul, le_div_iff₀ ht, mul_comm]
-  simpa only [density, decay, mul_assoc] using Real.mul_exp_neg_le_exp_neg_one (t * weight β x)
-
-private lemma survival_nonneg (β t : ℝ) : 0 ≤ survival β t :=
-  integral_nonneg (fun _ => (Real.exp_pos _).le)
-
-private lemma survival_antitone (β : ℝ) {s t : ℝ} (hs : 0 ≤ s) (hst : s ≤ t) :
-    survival β t ≤ survival β s := by
-  have hint (u : ℝ) (hu : 0 ≤ u) : Integrable (decay β u) gaussian := by
-    refine (integrable_const (1 : ℝ)).mono'
-      (Measurable.aestronglyMeasurable (by unfold decay weight; fun_prop)) ?_
-    filter_upwards with x
-    rw [decay, Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff]
-    exact neg_nonpos.mpr (mul_nonneg hu (weight_pos β x).le)
-  refine integral_mono_ae (hint t (hs.trans hst)) (hint s hs) ?_
-  filter_upwards with x
-  exact Real.exp_le_exp.mpr (neg_le_neg (mul_le_mul_of_nonneg_right hst (weight_pos β x).le))
-
-/-- Later exponential race times tilt the distribution toward smaller energies. -/
-private lemma tilted_antitone {β : ℝ} (hβ : 0 ≤ β) {s t : ℝ}
-    (hs : 0 < s) (hst : s ≤ t) :
-    tilted β (fun x => x) t * tilted β (fun _ => 1) s ≤
-      tilted β (fun x => x) s * tilted β (fun _ => 1) t := by
-  have ht := hs.trans_le hst
-  have h (u : ℝ) (hu : 0 < u) :=
-    density_integrable (β := β) hu measurable_id gaussian_first_moment
-  have h₁ (u : ℝ) (hu : 0 < u) :=
-    density_integrable (β := β) hu (measurable_const (a := (1 : ℝ))) (integrable_const (1 : ℝ))
-  apply integral_cross (h₁ t ht) (h t ht) (h₁ s hs) (h s hs)
-  filter_upwards with x
-  filter_upwards with y
-  have hfactor (z : ℝ) : density β t z = density β s z * decay β (t - s) z := by
-    unfold density decay
-    rw [mul_assoc, ← Real.exp_add]
-    congr 2
-    ring
-  have hdecay : Antitone (decay β (t - s)) := by
-    intro u v huv
-    apply Real.exp_le_exp.mpr
-    apply neg_le_neg
-    apply mul_le_mul_of_nonneg_left _ (sub_nonneg.mpr hst)
-    exact Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left huv hβ)
-  have hsign : 0 ≤ (x - y) * (decay β (t - s) y - decay β (t - s) x) := by
-    rcases le_total x y with hxy | hyx
-    · exact mul_nonneg_of_nonpos_of_nonpos (sub_nonpos.mpr hxy) (sub_nonpos.mpr (hdecay hxy))
-    · exact mul_nonneg (sub_nonneg.mpr hyx) (sub_nonneg.mpr (hdecay hyx))
-  simp only [id_eq, one_mul, hfactor]
-  apply sub_nonneg.mp
+private lemma singleEnergy_norm_le {k : ℕ} (hk : 0 < k) (β : ℝ) (x : Fin k → ℝ) :
+    ‖singleEnergy x β‖ ≤ ∑ s : Fin k, ‖x s‖ := by
+  have hW : 0 < ∑ s : Fin k, Real.exp (β * x s) := sum_exp_pos hk x β
+  rw [singleEnergy, Real.norm_eq_abs, abs_div, abs_of_pos hW, div_le_iff₀ hW]
   calc
-    _ = (x - y) * (decay β (t - s) y - decay β (t - s) x) *
-          (density β s x * density β s y) := by ring
-    _ ≥ 0 := mul_nonneg hsign (mul_nonneg (density_nonneg β s x) (density_nonneg β s y))
+    |∑ s : Fin k, x s * Real.exp (β * x s)|
+        ≤ ∑ s : Fin k, |x s * Real.exp (β * x s)| := Finset.abs_sum_le_sum_abs _ _
+    _ = ∑ s : Fin k, ‖x s‖ * Real.exp (β * x s) := by
+          refine Finset.sum_congr rfl fun s _ => ?_
+          rw [abs_mul, abs_of_pos (Real.exp_pos _), Real.norm_eq_abs]
+    _ ≤ ∑ s : Fin k, (∑ t : Fin k, ‖x t‖) * Real.exp (β * x s) := by
+          refine Finset.sum_le_sum fun s _ => ?_
+          exact mul_le_mul_of_nonneg_right
+            (Finset.single_le_sum (fun t _ => norm_nonneg (x t)) (Finset.mem_univ s))
+            (Real.exp_pos _).le
+    _ = (∑ t : Fin k, ‖x t‖) * ∑ s : Fin k, Real.exp (β * x s) := by
+          rw [← Finset.mul_sum]
 
-private lemma normalizing_integral (β : ℝ) (m : ℕ) :
-    (↑(m + 1) : ℝ) * (∫ t, tilted β (fun _ => 1) t * survival β t ^ m ∂timeMeasure) = 1 := by
-  rw [← (row_representation (m := m) β measurable_const (integrable_const (1 : ℝ))).2]
-  have h (x : Fin (m + 1) → ℝ) : rowMoment β (fun _ => 1) x = 1 := by
-    unfold rowMoment
-    simp only [one_mul, ← Finset.sum_div]
-    exact div_self (total_pos β x).ne'
-  simp [h]
+private lemma integrable_singleEnergy {k : ℕ} (hk : 0 < k) (β : ℝ) :
+    Integrable (fun x : Fin k → ℝ => singleEnergy x β) (siteMeasure k) := by
+  have hbound_int : Integrable (fun x : Fin k → ℝ => ∑ s : Fin k, ‖x s‖) (siteMeasure k) := by
+    refine integrable_finsetSum _ fun s _ => ?_
+    have hid : Integrable (fun y : ℝ => ‖y‖) (gaussianReal 0 1) :=
+      ((memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable le_rfl).norm
+    have hmp : MeasurePreserving (fun x : Fin k → ℝ => x s) (siteMeasure k) (gaussianReal 0 1) :=
+      measurePreserving_eval (fun _ : Fin k => gaussianReal 0 1) s
+    exact hmp.integrable_comp_of_integrable hid
+  refine hbound_int.mono' (singleEnergy_continuous hk β).aestronglyMeasurable ?_
+  exact Filter.Eventually.of_forall (singleEnergy_norm_le hk β)
 
-private lemma row_monotone (m : ℕ) {β : ℝ} (hβ : 0 ≤ β) :
-    (∫ x, rowMoment β (fun y => y) x ∂rows (m + 1)) ≤
-      ∫ x, rowMoment β (fun y => y) x ∂rows ((m + 1) + 1) := by
-  let a (j : ℕ) (t : ℝ) := tilted β (fun _ => 1) t * survival β t ^ j
-  let b (j : ℕ) (t : ℝ) := tilted β (fun x => x) t * survival β t ^ j
-  have ha (j : ℕ) : Integrable (a j) timeMeasure :=
-    (row_representation (m := j) β measurable_const (integrable_const (1 : ℝ))).1
-  have hb (j : ℕ) : Integrable (b j) timeMeasure :=
-    (row_representation (m := j) β measurable_id gaussian_first_moment).1
-  have hcross := integral_cross (ha m) (hb m) (ha (m + 1)) (hb (m + 1))
-  have hpair : ∀ᵐ x ∂timeMeasure, ∀ᵐ y ∂timeMeasure,
-      b m x * a (m + 1) y + a (m + 1) x * b m y ≤
-        b (m + 1) x * a m y + a m x * b (m + 1) y := by
-    have hpos : ∀ᵐ t ∂timeMeasure, 0 < t :=
-      ae_restrict_mem (μ := volume) measurableSet_Ioi
-    filter_upwards [hpos] with x hx
-    filter_upwards [hpos] with y hy
-    have hsign : 0 ≤
-        (tilted β (fun u => u) x * tilted β (fun _ => 1) y -
-          tilted β (fun _ => 1) x * tilted β (fun u => u) y) *
-          (survival β x - survival β y) := by
-      rcases le_total x y with hxy | hyx
-      · apply mul_nonneg _ (sub_nonneg.mpr (survival_antitone β hx.le hxy))
-        apply sub_nonneg.mpr
-        simpa only [mul_comm (tilted β (fun _ => 1) x)] using tilted_antitone hβ hx hxy
-      · apply mul_nonneg_of_nonpos_of_nonpos _ (sub_nonpos.mpr (survival_antitone β hy.le hyx))
-        apply sub_nonpos.mpr
-        simpa only [mul_comm (tilted β (fun _ => 1) x)] using tilted_antitone hβ hy hyx
-    apply sub_nonneg.mp
-    calc
-      _ = ((tilted β (fun u => u) x * tilted β (fun _ => 1) y -
-          tilted β (fun _ => 1) x * tilted β (fun u => u) y) *
-          (survival β x - survival β y)) * (survival β x ^ m * survival β y ^ m) := by
-        dsimp only [a, b]
-        simp only [pow_succ]
-        ring
-      _ ≥ 0 := mul_nonneg hsign (mul_nonneg (pow_nonneg (survival_nonneg β x) _)
-        (pow_nonneg (survival_nonneg β y) _))
-  have hp := hcross hpair
-  have hn (j : ℕ) : (↑(j + 1) : ℝ) * (∫ t, a j t ∂timeMeasure) = 1 :=
-    normalizing_integral β j
-  rw [(row_representation (m := m) β (g := fun y : ℝ => y) measurable_id gaussian_first_moment).2,
-    (row_representation (m := m + 1) β (g := fun y : ℝ => y) measurable_id gaussian_first_moment).2]
-  change (↑(m + 1) : ℝ) * (∫ t, b m t ∂timeMeasure) ≤
-    (↑((m + 1) + 1) : ℝ) * (∫ t, b (m + 1) t ∂timeMeasure)
-  calc
-    _ = ((↑(m + 1) : ℝ) * ↑((m + 1) + 1)) *
-        ((∫ t, b m t ∂timeMeasure) * (∫ t, a (m + 1) t ∂timeMeasure)) := by
-      rw [← mul_mul_mul_comm, hn (m + 1), mul_one]
-    _ ≤ ((↑(m + 1) : ℝ) * ↑((m + 1) + 1)) *
-        ((∫ t, b (m + 1) t ∂timeMeasure) * (∫ t, a m t ∂timeMeasure)) :=
-      mul_le_mul_of_nonneg_left hp (by positivity)
-    _ = _ := by
-      rw [mul_comm (↑(m + 1) : ℝ), ← mul_mul_mul_comm, hn m, mul_one]
+private lemma expectedEnergy_eq_mul_single {n k : ℕ} (hk : 0 < k) (β : ℝ) :
+    expectedEnergy n k β = (n : ℝ) * ∫ x : Fin k → ℝ, singleEnergy x β ∂(siteMeasure k) := by
+  have hfun :
+      (fun z : Fin n → Fin k → ℝ =>
+        (∑ j : Fin n → Fin k, energy z j * Real.exp (β * energy z j)) /
+          (∑ j : Fin n → Fin k, Real.exp (β * energy z j))) =
+        fun z => ∑ i : Fin n, singleEnergy (z i) β := by
+    ext z
+    exact gibbs_factorization hk z β
+  have hint_i : ∀ i : Fin n,
+      Integrable (fun z : Fin n → Fin k → ℝ => singleEnergy (z i) β) (fullMeasure n k) := by
+    intro i
+    have hmp : MeasurePreserving (fun z : Fin n → Fin k → ℝ => z i)
+        (fullMeasure n k) (siteMeasure k) :=
+      measurePreserving_eval (fun _ : Fin n => siteMeasure k) i
+    exact hmp.integrable_comp_of_integrable (integrable_singleEnergy hk β)
+  change ∫ z, _ ∂(fullMeasure n k) = _
+  rw [hfun, integral_finsetSum _ (fun i _ => hint_i i)]
+  have heach : ∀ i : Fin n,
+      (∫ z : Fin n → Fin k → ℝ, singleEnergy (z i) β ∂(fullMeasure n k)) =
+        ∫ x : Fin k → ℝ, singleEnergy x β ∂(siteMeasure k) := by
+    intro i
+    have hmp : MeasurePreserving (fun z : Fin n → Fin k → ℝ => z i)
+        (fullMeasure n k) (siteMeasure k) :=
+      measurePreserving_eval (fun _ : Fin n => siteMeasure k) i
+    have hmap := integral_map (μ := fullMeasure n k) (φ := fun z : Fin n → Fin k → ℝ => z i)
+      hmp.measurable.aemeasurable
+      (by rw [hmp.map_eq]; exact (singleEnergy_continuous hk β).aestronglyMeasurable)
+    rw [hmp.map_eq] at hmap
+    exact hmap.symm
+  simp_rw [heach]
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
 
-end OMA_mo_405958
+private lemma measurePreserving_drop {k : ℕ} (r : Fin (k + 1)) :
+    MeasurePreserving (fun x : Fin (k + 1) → ℝ => x ∘ r.succAbove)
+      (siteMeasure (k + 1)) (siteMeasure k) := by
+  have h1 : MeasurePreserving (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k + 1) => ℝ) r)
+      (siteMeasure (k + 1)) ((gaussianReal 0 1).prod (siteMeasure k)) :=
+    measurePreserving_piFinSuccAbove (fun _ : Fin (k + 1) => gaussianReal 0 1) r
+  have h2 : MeasurePreserving Prod.snd ((gaussianReal 0 1).prod (siteMeasure k)) (siteMeasure k) :=
+    measurePreserving_snd
+  exact h2.comp h1
 
-open OMA_mo_405958 in
+private lemma single_integral_mono {k : ℕ} (hk : 1 ≤ k) (β : ℝ) (hβ : 0 ≤ β) :
+    (∫ x : Fin k → ℝ, singleEnergy x β ∂(siteMeasure k)) ≤
+      ∫ x : Fin (k + 1) → ℝ, singleEnergy x β ∂(siteMeasure (k + 1)) := by
+  have hk0 : 0 < k := Nat.pos_of_ne_zero (by omega)
+  have hk1 : 0 < k + 1 := Nat.succ_pos k
+  have hint_drop : ∀ r : Fin (k + 1),
+      Integrable (fun x : Fin (k + 1) → ℝ => singleEnergy (x ∘ r.succAbove) β)
+        (siteMeasure (k + 1)) := fun r =>
+    (measurePreserving_drop r).integrable_comp_of_integrable (integrable_singleEnergy hk0 β)
+  have hint_rhs : Integrable
+      (fun x : Fin (k + 1) → ℝ => ((k + 1 : ℕ) : ℝ) * singleEnergy x β)
+      (siteMeasure (k + 1)) :=
+    (integrable_singleEnergy hk1 β).const_mul _
+  have hle :
+      (∫ x : Fin (k + 1) → ℝ,
+        ∑ r : Fin (k + 1), singleEnergy (x ∘ r.succAbove) β ∂(siteMeasure (k + 1))) ≤
+      ∫ x : Fin (k + 1) → ℝ,
+        ((k + 1 : ℕ) : ℝ) * singleEnergy x β ∂(siteMeasure (k + 1)) :=
+    integral_mono (integrable_finsetSum _ (fun r _ => hint_drop r)) hint_rhs
+      (pointwise_leave_one_out hk β hβ)
+  rw [integral_finsetSum _ (fun r _ => hint_drop r), integral_const_mul] at hle
+  have hterm : ∀ r : Fin (k + 1),
+      (∫ x : Fin (k + 1) → ℝ, singleEnergy (x ∘ r.succAbove) β ∂(siteMeasure (k + 1))) =
+        ∫ x : Fin k → ℝ, singleEnergy x β ∂(siteMeasure k) := by
+    intro r
+    have hmp := measurePreserving_drop r
+    have hmap := integral_map (μ := siteMeasure (k + 1))
+      (φ := fun x : Fin (k + 1) → ℝ => x ∘ r.succAbove)
+      hmp.measurable.aemeasurable
+      (by rw [hmp.map_eq]; exact (singleEnergy_continuous hk0 β).aestronglyMeasurable)
+    rw [hmp.map_eq] at hmap
+    exact hmap.symm
+  simp_rw [hterm] at hle
+  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hle
+  have hkpos : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) := by positivity
+  exact le_of_mul_le_mul_left hle hkpos
+
+end OMAProof_mo_405958
+
 theorem OMA.solution : type_of% @OMA.S_mo_405958.main := by
   intro n k _ hk β hβ
-  cases k with
-  | zero => omega
-  | succ m =>
-    rw [expected_eq_row, expected_eq_row]
-    exact mul_le_mul_of_nonneg_left (row_monotone m hβ) (Nat.cast_nonneg n)
+  have hk1 : 1 ≤ k := by omega
+  have hk0 : 0 < k := by omega
+  have hk1_pos : 0 < k + 1 := Nat.succ_pos k
+  rw [OMAProof_mo_405958.expectedEnergy_eq_mul_single hk0 β,
+      OMAProof_mo_405958.expectedEnergy_eq_mul_single hk1_pos β]
+  exact mul_le_mul_of_nonneg_left (OMAProof_mo_405958.single_integral_mono hk1 β hβ) (Nat.cast_nonneg n)

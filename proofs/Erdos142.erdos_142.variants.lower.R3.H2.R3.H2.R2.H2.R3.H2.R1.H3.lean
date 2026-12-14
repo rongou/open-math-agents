@@ -74,48 +74,6 @@ private lemma od_lineSum (S : Finset ℝ²) (A : Finset (AffineSubspace ℝ ℝ�
     (∑ L ∈ A, (S.filter (fun p => p ∈ L)).card) = 4 * A.card := by
   rw [Finset.sum_congr rfl (fun L hL => od_card_P (hA L hL)), Finset.sum_const, smul_eq_mul, mul_comm]
 
-private lemma od_incidence (S : Finset ℝ²) (A : Finset (AffineSubspace ℝ ℝ²))
-    (hA : ∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
-    (∑ p ∈ S, (A.filter (fun L => p ∈ L)).card = 4 * A.card) ∧
-    (∀ p ∈ S, 3 * (A.filter (fun L => p ∈ L)).card ≤ S.card - 1) := by
-  constructor
-  · rw [← od_lineSum S A hA]
-    simp only [Finset.card_eq_sum_ones, Finset.sum_filter]
-    exact Finset.sum_comm
-  · intro p hp
-    let F : AffineSubspace ℝ ℝ² → Finset ℝ² := fun L => (S.filter (fun x => x ∈ L)).erase p
-    have hF3 : ∀ L ∈ A.filter (fun L => p ∈ L), (F L).card = 3 := by
-      intro L hL
-      obtain ⟨hLA, hpL⟩ := Finset.mem_filter.mp hL
-      have hpm : p ∈ S.filter (fun x => x ∈ L) := Finset.mem_filter.mpr ⟨hp, hpL⟩
-      dsimp only [F]
-      rw [Finset.card_erase_of_mem hpm, od_card_P (hA L hLA)]
-    have hdisj : ((A.filter (fun L => p ∈ L) : Finset _) :
-        Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint F := by
-      intro L1 hL1 L2 hL2 hne
-      dsimp only [Function.onFun]
-      rw [Finset.disjoint_left]
-      intro q hq1 hq2
-      obtain ⟨hqp, hq1'⟩ := Finset.mem_erase.mp hq1
-      obtain ⟨_, hq2'⟩ := Finset.mem_erase.mp hq2
-      have h1 := Finset.mem_filter.mp (Finset.mem_coe.mp hL1)
-      have h2 := Finset.mem_filter.mp (Finset.mem_coe.mp hL2)
-      exact hne (od_line_eq_of_two (hA L1 h1.1) (hA L2 h2.1) (Ne.symm hqp) h1.2
-        (Finset.mem_filter.mp hq1').2 h2.2 (Finset.mem_filter.mp hq2').2)
-    have hsub : (A.filter (fun L => p ∈ L)).biUnion F ⊆ S.erase p := by
-      intro q hq
-      obtain ⟨L, _, hm⟩ := Finset.mem_biUnion.mp hq
-      obtain ⟨hqp, hq'⟩ := Finset.mem_erase.mp hm
-      exact Finset.mem_erase.mpr ⟨hqp, (Finset.mem_filter.mp hq').1⟩
-    have hbi : ((A.filter (fun L => p ∈ L)).biUnion F).card =
-        3 * (A.filter (fun L => p ∈ L)).card := by
-      rw [Finset.card_biUnion hdisj, Finset.sum_congr rfl hF3, Finset.sum_const, smul_eq_mul,
-        mul_comm]
-    calc 3 * (A.filter (fun L => p ∈ L)).card
-        = ((A.filter (fun L => p ∈ L)).biUnion F).card := hbi.symm
-      _ ≤ (S.erase p).card := Finset.card_le_card hsub
-      _ = S.card - 1 := Finset.card_erase_of_mem hp
-
 private lemma od_lines_finset (S : Finset ℝ²) :
     ∃ A : Finset (AffineSubspace ℝ ℝ²), (A : Set (AffineSubspace ℝ ℝ²)) =
       linesWithPointsFor 4 (S : Set ℝ²) := by
@@ -134,38 +92,6 @@ private lemma od_t4_pair (U : Finset ℝ²) :
   obtain ⟨A, hA⟩ := od_lines_finset U
   rw [← hA, Set.ncard_coe_finset]
   exact od_pair_bound U A (fun L hL => by rw [← hA]; exact Finset.mem_coe.mpr hL)
-
-private lemma od_t4_le_sq (S : Finset ℝ²) :
-    (linesWithPointsFor 4 (S : Set ℝ²)).ncard ≤ S.card ^ 2 := by
-  have h := od_t4_pair S
-  have h2 : S.card * S.card - S.card ≤ S.card ^ 2 := by rw [sq]; exact Nat.sub_le _ _
-  omega
-
-private lemma od_apex (U : Finset ℝ²) (Δ : Finset (Finset ℝ²)) (hU : 0 < U.card)
-    (hΔ : Δ ⊆ U.powersetCard 3) :
-    ∃ v ∈ U, 3 * Δ.card ≤ U.card * (Δ.filter (fun s => v ∈ s)).card := by
-  have hsum : ∑ v ∈ U, (Δ.filter (fun s => v ∈ s)).card = 3 * Δ.card := by
-    have h1 : ∑ v ∈ U, (Δ.filter (fun s => v ∈ s)).card =
-        ∑ s ∈ Δ, (U.filter (fun v => v ∈ s)).card := by
-      simp only [Finset.card_eq_sum_ones, Finset.sum_filter]
-      exact Finset.sum_comm
-    have h2 : ∑ s ∈ Δ, (U.filter (fun v => v ∈ s)).card = ∑ _s ∈ Δ, 3 := by
-      apply Finset.sum_congr rfl
-      intro s hs
-      obtain ⟨hsU, hs3⟩ := Finset.mem_powersetCard.mp (hΔ hs)
-      have : U.filter (fun v => v ∈ s) = s := by
-        ext v
-        simp only [Finset.mem_filter]
-        exact ⟨fun h => h.2, fun h => ⟨hsU h, h⟩⟩
-      rw [this, hs3]
-    rw [h1, h2, Finset.sum_const, smul_eq_mul, mul_comm]
-  by_contra hno
-  push_neg at hno
-  have hne : U.Nonempty := Finset.card_pos.mp hU
-  have hlt : ∑ v ∈ U, U.card * (Δ.filter (fun s => v ∈ s)).card < ∑ _v ∈ U, 3 * Δ.card :=
-    Finset.sum_lt_sum_of_nonempty hne hno
-  rw [← Finset.mul_sum, hsum, Finset.sum_const, smul_eq_mul] at hlt
-  exact lt_irrefl _ hlt
 
 theorem leaf : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H2_R2_H2_R3_H2_R1.H3 := by
   unfold OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H2_R2_H2_R3_H2_R1.H3

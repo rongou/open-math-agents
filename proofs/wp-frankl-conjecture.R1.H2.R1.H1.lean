@@ -1,4 +1,5 @@
 import OMAReductions.R_wp_frankl_conjecture_R1_H2_R1
+open Finset
 
 -- Credit: @Oceanswave
 /-!
@@ -16,34 +17,34 @@ open scoped Classical
 theorem OMA.solution : OMA.R_wp_frankl_conjecture_R1_H2_R1.H1 := by
   intro α F hU ⟨A₀, hA₀F, hA₀ne⟩ _ hI
   let G : Finset (Set α) := F.filter fun A ↦ A.Nonempty
-  have hGne : G.Nonempty := ⟨A₀, Finset.mem_filter.mpr ⟨hA₀F, hA₀ne⟩⟩
+  have hGne : G.Nonempty := ⟨A₀, mem_filter.mpr ⟨hA₀F, hA₀ne⟩⟩
   obtain ⟨M, hMG, hMmin⟩ :=
-    Finset.exists_min_image G (fun S ↦ (F.filter fun B ↦ B ⊆ S).card) hGne
-  obtain ⟨hMF, ⟨a, haM⟩⟩ := Finset.mem_filter.mp hMG
+    exists_min_image G (fun S ↦ (F.filter fun B ↦ B ⊆ S).card) hGne
+  obtain ⟨hMF, ⟨a, haM⟩⟩ := mem_filter.mp hMG
   have hdisj : ∀ A ∈ F, a ∉ A → A ∩ M = ∅ := by
     intro A hAF haA
     by_contra hne
     have hAMG : A ∩ M ∈ G :=
-      Finset.mem_filter.mpr ⟨hI A hAF M hMF, Set.nonempty_iff_ne_empty.mpr hne⟩
+      mem_filter.mpr ⟨hI A hAF M hMF, Set.nonempty_iff_ne_empty.mpr hne⟩
     have hsub : F.filter (fun B ↦ B ⊆ A ∩ M) ⊆ F.filter (fun B ↦ B ⊆ M) := by
       intro B hB
-      obtain ⟨hBF, hBM⟩ := Finset.mem_filter.mp hB
-      exact Finset.mem_filter.mpr ⟨hBF, hBM.trans Set.inter_subset_right⟩
+      obtain ⟨hBF, hBM⟩ := mem_filter.mp hB
+      exact mem_filter.mpr ⟨hBF, hBM.trans Set.inter_subset_right⟩
     have hss : F.filter (fun B ↦ B ⊆ A ∩ M) ⊂ F.filter (fun B ↦ B ⊆ M) :=
-      (Finset.ssubset_iff_of_subset hsub).mpr
-        ⟨M, Finset.mem_filter.mpr ⟨hMF, subset_rfl⟩,
-          fun h ↦ haA ((Finset.mem_filter.mp h).2 haM).1⟩
-    have hlt := Finset.card_lt_card hss
+      (ssubset_iff_of_subset hsub).mpr
+        ⟨M, mem_filter.mpr ⟨hMF, subset_rfl⟩,
+          fun h ↦ haA ((mem_filter.mp h).2 haM).1⟩
+    have hlt := card_lt_card hss
     have hle := hMmin (A ∩ M) hAMG
     omega
   have hle : (F.filter fun A ↦ ¬ a ∈ A).card ≤ (F.filter fun A ↦ a ∈ A).card := by
-    refine Finset.card_le_card_of_injOn (fun A ↦ A ∪ M) ?_ ?_
+    refine card_le_card_of_injOn (fun A ↦ A ∪ M) ?_ ?_
     · intro A hA
-      obtain ⟨hAF, _⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hA)
-      exact Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨hU A hAF M hMF, Or.inr haM⟩)
+      obtain ⟨hAF, _⟩ := mem_filter.mp (mem_coe.mp hA)
+      exact mem_coe.mpr (mem_filter.mpr ⟨hU A hAF M hMF, Or.inr haM⟩)
     · intro A hA B hB hEq
-      obtain ⟨hAF, haA⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hA)
-      obtain ⟨hBF, haB⟩ := Finset.mem_filter.mp (Finset.mem_coe.mp hB)
+      obtain ⟨hAF, haA⟩ := mem_filter.mp (mem_coe.mp hA)
+      obtain ⟨hBF, haB⟩ := mem_filter.mp (mem_coe.mp hB)
       have hAM := hdisj A hAF haA
       have hBM := hdisj B hBF haB
       ext y
@@ -53,5 +54,5 @@ theorem OMA.solution : OMA.R_wp_frankl_conjecture_R1_H2_R1.H1 := by
       rw [Set.mem_union, Set.mem_union] at h1
       rw [Set.mem_inter_iff, Set.mem_empty_iff_false] at h2 h3
       tauto
-  have hsum := Finset.card_filter_add_card_filter_not (s := F) (fun A ↦ a ∈ A)
+  have hsum := card_filter_add_card_filter_not (s := F) (fun A ↦ a ∈ A)
   exact ⟨a, by omega⟩

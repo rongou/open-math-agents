@@ -1,280 +1,239 @@
 import OMAStatements.S_mo_431078
 
-/- References:
-Taras Banakh, Is each typical map on the n-cube strongly rigid?, 2022, https://mathoverflow.net/questions/431078
-Mathieu Baillif, oscillating interval maps in the cylinder question, 2022, https://mathoverflow.net/questions/430767
--/
+open Filter Set Metric Topology TopologicalSpace
+open OMA.S_mo_431078
 
-open Set Filter TopologicalSpace
+namespace OMA
 
-namespace OMA.MO431078
+abbrev RigidCube (n : ℕ) := Fin n → unitInterval
 
--- This small scalar perturbation reverses the values at c - d and c + d.
-private def saw (c d v : ℝ) : ℝ :=
-  v + max 0 (2*d - |v - (c-d)|) - max 0 (2*d - |v - (c+d)|)
-
-private theorem continuous_saw (c d : ℝ) : Continuous (saw c d) := by
-  unfold saw
-  fun_prop
-
-private theorem saw_close (c : ℝ) {d : ℝ} (hd : 0 < d) (v : ℝ) :
-    |saw c d v - v| ≤ 2*d := by
-  have hb (a : ℝ) : max 0 (2*d - |v-a|) ∈ Icc 0 (2*d) :=
-    ⟨le_max_left _ _, max_le (by positivity) (sub_le_self _ (abs_nonneg _))⟩
-  have h₁ := hb (c-d)
-  have h₂ := hb (c+d)
-  unfold saw
-  exact abs_le.mpr ⟨by linarith [h₁.1, h₂.2], by linarith [h₁.2, h₂.1]⟩
-
-private theorem saw_values (c : ℝ) {d : ℝ} (hd : 0 < d) :
-    saw c d (c-d) = c+d ∧ saw c d (c+d) = c-d := by
-  have h₁ : c-d-(c+d) = -(2*d) := by ring
-  have h₂ : c+d-(c-d) = 2*d := by ring
-  have h : 0 ≤ 2*d := by positivity
-  constructor
-  · simp [saw, h₁, abs_of_nonneg h, max_eq_right h]
-    ring
-  · simp [saw, h₂, abs_of_nonneg h, max_eq_right h]
-    ring
-
-private theorem saw_obstruction (c : ℝ) {d : ℝ} (hd : 0 < d)
-    (v : unitInterval → ℝ) (hv : Continuous v)
-    (hclose : ∀ t, |saw c d (v t) - (c + 4*d*(2*(t : ℝ)-1))| < d/2) :
-    False := by
-  have h0 := (abs_lt.mp (hclose 0)).2
-  have h1 := (abs_lt.mp (hclose 1)).1
-  change saw c d (v 0) - (c + 4*d*(2*0-1)) < d/2 at h0
-  change -(d/2) < saw c d (v 1) - (c + 4*d*(2*1-1)) at h1
-  have hlow : v 0 < c-d := by
-    linarith [(abs_le.mp (saw_close c hd (v 0))).1]
-  have hhigh : c+d < v 1 := by
-    linarith [(abs_le.mp (saw_close c hd (v 1))).2]
-  have h01 : (0 : unitInterval) ≤ 1 := by
-    change (0 : ℝ) ≤ 1
-    norm_num
-  -- Find the upper crossing first, then find the lower crossing before it.
-  obtain ⟨t₂, ht₂, ht₂val⟩ :=
-    intermediate_value_Icc h01 hv.continuousOn
-      (show c+d ∈ Icc (v 0) (v 1) from ⟨by linarith, hhigh.le⟩)
-  obtain ⟨t₁, ht₁, ht₁val⟩ :=
-    intermediate_value_Icc ht₂.1 hv.continuousOn
-      (show c-d ∈ Icc (v 0) (v t₂) from ⟨hlow.le, by rw [ht₂val]; linarith⟩)
-  have hr := abs_lt.mp (hclose t₁)
-  have hs := abs_lt.mp (hclose t₂)
-  rw [ht₁val, (saw_values c hd).1] at hr
-  rw [ht₂val, (saw_values c hd).2] at hs
-  have hmono : c + 4*d*(2*(t₁ : ℝ)-1) ≤ c + 4*d*(2*(t₂ : ℝ)-1) := by
-    have ht : (t₁ : ℝ) ≤ (t₂ : ℝ) := ht₁.2
-    gcongr
-  linarith [hr.2, hs.1]
-
-private theorem cube_arc {n : ℕ} (i : Fin n) {W : Set (Fin n → unitInterval)}
-    (hW : IsOpen W) {x : Fin n → unitInterval} (hx : x ∈ W) :
-    ∃ (γ : C(unitInterval, Fin n → unitInterval))
-      (q : C(Fin n → unitInterval, ℝ)),
-      (∀ t, γ t ∈ W) ∧ (∀ z, q z ∈ Icc (0 : ℝ) 1) ∧ (∀ t, q (γ t) = (t : ℝ)) := by
-  let b : unitInterval := if x i = 0 then 1 else 0
-  have hb : (b : ℝ) ≠ (x i : ℝ) := by
-    intro he
-    have he' : b = x i := Subtype.ext he
-    by_cases h : x i = 0
-    · have h01 : (1 : unitInterval) ≠ 0 := by
-        intro hh
-        have h10 : (1 : ℝ) = 0 := congrArg Subtype.val hh
-        norm_num at h10
-      simp only [b, if_pos h, h] at he'
-      exact h01 he'
-    · exact h (by simpa [b, h] using he'.symm)
-  let γ₀ (t : unitInterval) (j : Fin n) : unitInterval :=
-    ⟨(1-(t : ℝ))*(x j : ℝ) + (t : ℝ)*(b : ℝ), by
-      have ht0 := unitInterval.nonneg t
-      have ht1 := sub_nonneg.mpr (unitInterval.le_one t)
-      refine ⟨add_nonneg (mul_nonneg ht1 (unitInterval.nonneg (x j)))
-          (mul_nonneg ht0 (unitInterval.nonneg b)), ?_⟩
-      calc
-        _ ≤ (1-(t : ℝ))*1 + (t : ℝ)*1 :=
-          add_le_add (mul_le_mul_of_nonneg_left (unitInterval.le_one (x j)) ht1)
-            (mul_le_mul_of_nonneg_left (unitInterval.le_one b) ht0)
-        _ = 1 := by ring⟩
-  have hγ₀ : Continuous γ₀ := by
+lemma rigid_segment (n : ℕ) (hn : 0 < n) {W : Set (RigidCube n)} (hW : IsOpen W)
+    {x : RigidCube n} (hx : x ∈ W) :
+    ∃ (q : C(↑unitInterval, RigidCube n)) (s : C(RigidCube n, ℝ)),
+      range q ⊆ W ∧ (∀ z, s z ∈ Icc (0 : ℝ) 1) ∧ ∀ t, s (q t) = (t : ℝ) := by
+  classical
+  let i : Fin n := ⟨0, hn⟩
+  let F : ↑unitInterval → RigidCube n := fun t => Function.update x i t
+  have hF : Continuous F := by
     apply continuous_pi
     intro j
-    exact ((continuous_const.sub continuous_subtype_val).mul continuous_const
-      |>.add (continuous_subtype_val.mul continuous_const)).subtype_mk _
-  have hzero : γ₀ 0 = x := by
-    funext j
-    apply Subtype.ext
-    change (1-(0 : ℝ))*(x j : ℝ) + 0*(b : ℝ) = (x j : ℝ)
-    ring
-  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp
-    ((hW.preimage hγ₀).mem_nhds (show γ₀ 0 ∈ W by rwa [hzero]))
-  let s : ℝ := min (ε/2) (1/2)
-  have hs : 0 < s := lt_min (by linarith) (by norm_num)
-  have hsε : s < ε := (min_le_left _ _).trans_lt (by linarith)
-  have hs1 : s ≤ 1 := (min_le_right _ _).trans (by norm_num)
-  let σ (t : unitInterval) : unitInterval :=
-    ⟨s*(t : ℝ), mul_nonneg hs.le (unitInterval.nonneg t),
-      (mul_le_mul_of_nonneg_left (unitInterval.le_one t) hs.le).trans (by simpa using hs1)⟩
-  have hσ : Continuous σ := (continuous_const.mul continuous_subtype_val).subtype_mk _
-  let γ : C(unitInterval, Fin n → unitInterval) := ⟨γ₀ ∘ σ, hγ₀.comp hσ⟩
-  let q : C(Fin n → unitInterval, ℝ) :=
-    ⟨fun z => min 1 (max 0 (((z i : ℝ)-(x i : ℝ))/(s*((b : ℝ)-(x i : ℝ))))), by
-      have hc : Continuous (fun z : Fin n → unitInterval => (z i : ℝ)) :=
-        continuous_subtype_val.comp (continuous_apply i)
-      fun_prop⟩
-  refine ⟨γ, q, ?_, ?_, ?_⟩
-  · intro t
-    apply hball
-    change dist (σ t) (0 : unitInterval) < ε
-    change dist (s*(t : ℝ)) 0 < ε
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg hs.le (unitInterval.nonneg t))]
-    calc
-      s*(t : ℝ) ≤ s := by simpa using mul_le_mul_of_nonneg_left (unitInterval.le_one t) hs.le
-      _ < ε := hsε
+    by_cases h : j = i
+    · subst j
+      simp only [F, Function.update_self]
+      exact continuous_id
+    · simpa only [F, Function.update_of_ne h] using
+        (continuous_const : Continuous fun _ : ↑unitInterval => x j)
+  have hxF : x i ∈ F ⁻¹' W := by simpa [F] using hx
+  obtain ⟨ε, hε, hball⟩ := Metric.mem_nhds_iff.mp ((hW.preimage hF).mem_nhds hxF)
+  let a : ℝ := x i
+  let u : ℝ := max 0 (a - ε / 2)
+  let v : ℝ := min 1 (a + ε / 2)
+  have ha0 : 0 ≤ a := (x i).2.1
+  have ha1 : a ≤ 1 := (x i).2.2
+  have hu0 : 0 ≤ u := le_max_left ..
+  have hv1 : v ≤ 1 := min_le_left ..
+  have huv : u < v := by
+    apply max_lt_iff.mpr
+    constructor <;> apply lt_min_iff.mpr <;> constructor <;> linarith
+  let L : ↑unitInterval → ℝ := fun t => u + (v - u) * (t : ℝ)
+  have hL (t : ↑unitInterval) : L t ∈ Icc u v := by
+    have hb : 0 ≤ v - u := sub_nonneg.mpr huv.le
+    exact ⟨le_add_of_nonneg_right (mul_nonneg hb t.2.1), by
+      dsimp [L]
+      nlinarith [mul_le_mul_of_nonneg_left t.2.2 hb]⟩
+  let Q : ↑unitInterval → ↑unitInterval := fun t => ⟨L t,
+    hu0.trans (hL t).1, (hL t).2.trans hv1⟩
+  let q : C(↑unitInterval, RigidCube n) := ⟨F ∘ Q, hF.comp (by
+    apply Continuous.subtype_mk
+    change Continuous L
+    unfold L
+    fun_prop)⟩
+  let s : C(RigidCube n, ℝ) := ⟨fun z => min 1 (max 0 (((z i : ℝ) - u) / (v - u))), by
+    have hzi : Continuous (fun z : RigidCube n => (z i : ℝ)) :=
+      continuous_subtype_val.comp (continuous_apply i)
+    fun_prop⟩
+  refine ⟨q, s, ?_, ?_, ?_⟩
+  · rintro _ ⟨t, rfl⟩
+    apply hball (a := Q t)
+    change |L t - a| < ε
+    have h₁ := (le_max_right 0 (a - ε / 2)).trans (hL t).1
+    have h₂ := (hL t).2.trans (min_le_right 1 (a + ε / 2))
+    exact abs_lt.mpr ⟨by linarith, by linarith⟩
   · intro z
-    exact ⟨le_min (by norm_num) (le_max_left _ _), min_le_left _ _⟩
+    exact ⟨le_min (by norm_num) (le_max_left ..), min_le_left ..⟩
   · intro t
-    change min 1 (max 0
-      (((1-s*(t : ℝ))*(x i : ℝ) + (s*(t : ℝ))*(b : ℝ) - (x i : ℝ)) /
-        (s*((b : ℝ)-(x i : ℝ))))) = (t : ℝ)
-    have hdiv :
-        ((1-s*(t : ℝ))*(x i : ℝ) + (s*(t : ℝ))*(b : ℝ) - (x i : ℝ)) /
-          (s*((b : ℝ)-(x i : ℝ))) = (t : ℝ) := by
-      apply (div_eq_iff (mul_ne_zero hs.ne' (sub_ne_zero.mpr hb))).2
+    change min 1 (max 0 (((F (Q t) i : ℝ) - u) / (v - u))) = (t : ℝ)
+    have he : (((F (Q t) i : ℝ) - u) / (v - u)) = (t : ℝ) := by
+      simp only [F, Function.update_self]
+      change (u + (v - u) * (t : ℝ) - u) / (v - u) = (t : ℝ)
+      apply (div_eq_iff (sub_ne_zero.mpr huv.ne')).2
       ring
-    rw [hdiv, max_eq_right (unitInterval.nonneg t), min_eq_right (unitInterval.le_one t)]
-private def pairGood {X : Type} [TopologicalSpace X] (U V : Set X) : Set C(X, ℝ) :=
-  {f | ∀ h : C(X, X), MapsTo h U V → f ∘ h ≠ (f : X → ℝ)}
+    rw [he, max_eq_right t.2.1, min_eq_right t.2.2]
 
-private theorem dense_pairGood {X : Type} [MetricSpace X] [CompactSpace X]
-    (arcs : ∀ (W : Set X), IsOpen W → W.Nonempty →
-      ∃ (γ : C(unitInterval, X)) (q : C(X, ℝ)),
-        (∀ t, γ t ∈ W) ∧ (∀ z, q z ∈ Icc (0 : ℝ) 1) ∧ (∀ t, q (γ t) = (t : ℝ)))
-    {U V : Set X} (hU : IsOpen U) (hUne : U.Nonempty) (hUV : Disjoint U V) :
-    Dense (interior (pairGood U V)) := by
-  rw [Metric.dense_iff]
-  intro f ε hε
-  obtain ⟨x, hx⟩ := hUne
-  let c : ℝ := f x
-  let d : ℝ := ε/10
-  have hd : 0 < d := by dsimp [d]; linarith
-  let W := U ∩ f ⁻¹' Metric.ball c d
-  have hW : IsOpen W := hU.inter (Metric.isOpen_ball.preimage f.continuous)
-  have hxW : x ∈ W := ⟨hx, Metric.mem_ball_self hd⟩
-  obtain ⟨γ, q, hγ, hq, hparam⟩ := arcs W hW ⟨x, hxW⟩
-  -- Interpolate between an increasing ramp on the arc and the scalar perturbation off W.
-  obtain ⟨u, hu0, hu1, hu⟩ := exists_continuous_zero_one_of_isClosed hW.isClosed_compl
-    (isCompact_range γ.continuous).isClosed
-    (disjoint_left.mpr (by
-      intro z hz hzr
-      obtain ⟨t, rfl⟩ := hzr
-      exact hz (hγ t)))
-  let p (z : X) : ℝ := c + 4*d*(2*q z-1)
-  let g : C(X, ℝ) := ⟨fun z => u z*p z + (1-u z)*saw c d (f z), by
-    have hp : Continuous p := by dsimp [p]; fun_prop
-    exact (u.continuous.mul hp).add
-      ((continuous_const.sub u.continuous).mul ((continuous_saw c d).comp f.continuous))⟩
-  have hgzero (z : X) (hz : z ∉ W) : g z = saw c d (f z) := by
-    have huz : u z = 0 := hu0 hz
-    change u z*p z + (1-u z)*saw c d (f z) = _
-    simp [huz]
-  have hgpath (t : unitInterval) : g (γ t) = c + 4*d*(2*(t : ℝ)-1) := by
-    have huz : u (γ t) = 1 := hu1 (mem_range_self t)
-    change u (γ t)*p (γ t) + (1-u (γ t))*saw c d (f (γ t)) = _
-    simp [huz, p, hparam]
-  have hgclose : dist g f ≤ 5*d := by
-    apply (ContinuousMap.dist_le (by positivity : 0 ≤ 5*d)).2
+lemma rigid_fold (a r : ℝ) (hr : 0 < r) :
+    ∃ p : C(ℝ, ℝ), (∀ z, |p z - z| ≤ 2 * r) ∧ p a = a + 2*r ∧ p (a+r) = a-r := by
+  let b (c z : ℝ) := max 0 (2*r - 2*|z-c|)
+  let p : C(ℝ, ℝ) := ⟨fun z => z + b a z - b (a+r) z, by unfold b; fun_prop⟩
+  have hb (c z : ℝ) : 0 ≤ b c z ∧ b c z ≤ 2*r := by
+    exact ⟨le_max_left .., max_le (by linarith) (by linarith [abs_nonneg (z-c)])⟩
+  refine ⟨p, fun z => abs_le.mpr ⟨?_, ?_⟩, ?_, ?_⟩
+  · change -(2*r) ≤ z + b a z - b (a+r) z - z
+    linarith [(hb a z).1, (hb (a+r) z).2]
+  · change z + b a z - b (a+r) z - z ≤ 2*r
+    linarith [(hb a z).2, (hb (a+r) z).1]
+  · change a + b a a - b (a+r) a = _
+    have he : a - (a+r) = -r := by ring
+    simp [b, he, abs_of_pos hr, max_eq_right (show 0 ≤ 2*r by positivity)]
+  · change a+r + b a (a+r) - b (a+r) (a+r) = _
+    have he : a+r-a = r := by ring
+    simp [b, he, abs_of_pos hr, max_eq_right (show 0 ≤ 2*r by positivity)]
+    ring
+
+lemma rigid_barrier {a r : ℝ} (hr : 0 < r) {p : ℝ → ℝ}
+    (hp : ∀ z, |p z - z| ≤ 2*r) (hpa : p a = a+2*r) (hpb : p (a+r) = a-r)
+    (z : C(↑unitInterval, ℝ)) : ¬ ∀ t : ↑unitInterval,
+      |a + r*(8*(t : ℝ)-4) - p (z t)| < r := by
+  intro he
+  have h0 := (abs_lt.mp (he 0)).1
+  have h1 := (abs_lt.mp (he 1)).2
+  change -r < a + r*(8*0-4) - p (z 0) at h0
+  change a + r*(8*1-4) - p (z 1) < r at h1
+  have hz0 : z 0 ≤ a := by linarith [(abs_le.mp (hp (z 0))).1]
+  have hz1 : a+r ≤ z 1 := by linarith [(abs_le.mp (hp (z 1))).2]
+  obtain ⟨t, ht, hzt⟩ := intermediate_value_Icc (show (0 : ↑unitInterval) ≤ 1 by exact zero_le_one)
+    z.continuous.continuousOn ⟨by linarith, hz1⟩
+  obtain ⟨s, hs, hzs⟩ := intermediate_value_Icc ht.1 z.continuous.continuousOn
+    (show a ∈ Icc (z 0) (z t) from ⟨hz0, by rw [hzt]; linarith⟩)
+  have hs' := (abs_lt.mp (he s)).1
+  have ht' := (abs_lt.mp (he t)).2
+  rw [hzs, hpa] at hs'
+  rw [hzt, hpb] at ht'
+  have hst : (s : ℝ) ≤ (t : ℝ) := hs.2
+  linarith [mul_le_mul_of_nonneg_left hst hr.le]
+
+def rigidGood (n : ℕ) (U V : Set (RigidCube n)) : Set C(RigidCube n, ℝ) :=
+  {f | ¬ ∃ h : C(RigidCube n, RigidCube n), MapsTo h U V ∧ ∀ x ∈ U, f (h x) = f x}
+
+lemma rigid_local (n : ℕ) (hn : 0 < n) {U V : Set (RigidCube n)} (hU : IsOpen U)
+    (hUn : U.Nonempty) (hd : Disjoint (closure U) (closure V)) :
+    Dense (interior (rigidGood n U V)) := by
+  apply Metric.dense_iff.mpr
+  intro g ε hε
+  obtain ⟨x, hx⟩ := hUn
+  let a := g x
+  let r := ε / 10
+  have hr : 0 < r := by dsimp [r]; positivity
+  let W := U ∩ g ⁻¹' ball a r
+  have hW : IsOpen W := hU.inter (isOpen_ball.preimage g.continuous)
+  have hxW : x ∈ W := ⟨hx, mem_ball_self hr⟩
+  obtain ⟨q, s, hq, hs, hsq⟩ := rigid_segment n hn hW hxW
+  have hqU (t : ↑unitInterval) : q t ∈ U := (hq (mem_range_self t)).1
+  have hqclosed : IsClosed (range q) := (isCompact_range q.continuous).isClosed
+  have hdW : Disjoint Wᶜ (range q) := Set.disjoint_left.mpr (fun _ hz hzq => hz (hq hzq))
+  obtain ⟨A, hA0, hA1, hA⟩ := exists_continuous_zero_one_of_isClosed hW.isClosed_compl hqclosed hdW
+  obtain ⟨B, hB0, hB1, hB⟩ := exists_continuous_zero_one_of_isClosed isClosed_closure isClosed_closure hd
+  obtain ⟨p, hp, hpa, hpb⟩ := rigid_fold a r hr
+  let m (z : RigidCube n) := a + r*(8*s z-4)
+  let G : C(RigidCube n, ℝ) := ⟨fun z => g z + A z*(m z-g z) + B z*(p (g z)-g z), by
+    unfold m
+    fun_prop⟩
+  have hGq (t : ↑unitInterval) : G (q t) = a + r*(8*(t : ℝ)-4) := by
+    have ha : A (q t) = 1 := hA1 (mem_range_self t)
+    have hb : B (q t) = 0 := hB0 (subset_closure (hqU t))
+    change g (q t) + A (q t)*(m (q t)-g (q t)) + B (q t)*(p (g (q t))-g (q t)) = _
+    rw [ha, hb, show m (q t) = a + r*(8*(t : ℝ)-4) by unfold m; rw [hsq]]
+    ring
+  have hGV {z : RigidCube n} (hz : z ∈ V) : G z = p (g z) := by
+    have ha : A z = 0 := hA0 (show z ∈ Wᶜ from fun hw =>
+      Set.disjoint_left.mp hd (subset_closure hw.1) (subset_closure hz))
+    have hb : B z = 1 := hB1 (subset_closure hz)
+    change g z + A z*(m z-g z) + B z*(p (g z)-g z) = _
+    rw [ha, hb]
+    ring
+  have hGg : dist G g ≤ 5*r := (ContinuousMap.dist_le (by positivity)).mpr (by
     intro z
     rw [Real.dist_eq]
-    have hs : |saw c d (f z) - f z| ≤ 5*d := (saw_close c hd _).trans (by linarith)
+    change |g z + A z*(m z-g z) + B z*(p (g z)-g z) - g z| ≤ 5*r
     by_cases hz : z ∈ W
-    · have hfz : |f z - c| < d := by
-        have ht : dist (f z) c < d := hz.2
-        simpa only [Real.dist_eq] using ht
-      have hpz : |p z - c| ≤ 4*d := by
+    · have hb : B z = 0 := hB0 (subset_closure hz.1)
+      have hg : |g z-a| < r := by simpa only [Real.dist_eq] using (mem_ball.mp hz.2)
+      have hm : |m z-g z| ≤ 5*r := by
+        have h₁ : 0 ≤ s z := (hs z).1
+        have h₂ : s z ≤ 1 := (hs z).2
+        have hg' := abs_lt.mp hg
         apply abs_le.mpr
-        have hq0 : 0 ≤ q z := (hq z).1
-        have hq1 : q z ≤ 1 := (hq z).2
-        dsimp [p]
-        constructor <;> nlinarith [mul_nonneg hd.le hq0, mul_nonneg hd.le (sub_nonneg.mpr hq1)]
-      have hp : |p z - f z| ≤ 5*d :=
-        (abs_sub_le (p z) c (f z)).trans (by rw [abs_sub_comm c (f z)]; linarith)
-      have huL : 0 ≤ u z := (hu z).1
-      have huR : 0 ≤ 1-u z := sub_nonneg.mpr (hu z).2
-      calc
-        |g z-f z| = |u z*(p z-f z) + (1-u z)*(saw c d (f z)-f z)| := by
-          change |u z*p z + (1-u z)*saw c d (f z) - f z| = _
-          congr 1
-          ring
-        _ ≤ u z*|p z-f z| + (1-u z)*|saw c d (f z)-f z| := by
-          simpa only [abs_mul, abs_of_nonneg huL, abs_of_nonneg huR] using
-            abs_add_le (u z*(p z-f z)) ((1-u z)*(saw c d (f z)-f z))
-        _ ≤ u z*(5*d) + (1-u z)*(5*d) :=
-          add_le_add (mul_le_mul_of_nonneg_left hp huL) (mul_le_mul_of_nonneg_left hs huR)
-        _ = 5*d := by ring
-    · rwa [hgzero z hz]
-  refine ⟨g, (hgclose.trans_lt (by dsimp [d]; linarith)), ?_⟩
-  apply interior_maximal (t := Metric.ball g (d/4)) _ Metric.isOpen_ball
-    (Metric.mem_ball_self (by positivity))
-  intro g' hnear
-  have hdist : dist g' g < d/4 := hnear
-  have hpoint (z : X) : |g' z - g z| < d/4 := by
-    rw [← Real.dist_eq]
-    exact (ContinuousMap.dist_apply_le_dist z).trans_lt hdist
-  intro h hmap hcomp
-  apply saw_obstruction c hd (fun t => f (h (γ t))) (f.continuous.comp (h.continuous.comp γ.continuous))
+        dsimp only [m]
+        constructor <;> nlinarith [mul_nonneg hr.le h₁, mul_le_mul_of_nonneg_left h₂ hr.le]
+      rw [hb]
+      have he : g z + A z*(m z-g z) + 0*(p (g z)-g z) - g z = A z*(m z-g z) := by ring
+      rw [he, abs_mul, abs_of_nonneg (hA z).1]
+      simpa using mul_le_mul (hA z).2 hm (abs_nonneg _) (by norm_num : (0:ℝ) ≤ 1)
+    · have ha : A z = 0 := hA0 hz
+      rw [ha]
+      have he : g z + 0*(m z-g z) + B z*(p (g z)-g z) - g z = B z*(p (g z)-g z) := by ring
+      rw [he, abs_mul, abs_of_nonneg (hB z).1]
+      have hh := mul_le_mul (hB z).2 (hp (g z)) (abs_nonneg _) (by norm_num : (0:ℝ) ≤ 1)
+      linarith)
+  refine ⟨G, mem_ball.mpr (lt_of_le_of_lt hGg (by dsimp [r]; linarith)), ?_⟩
+  apply mem_interior_iff_mem_nhds.mpr
+  apply Metric.mem_nhds_iff.mpr
+  refine ⟨r/2, by positivity, ?_⟩
+  intro f hf
+  change dist f G < r / 2 at hf
+  rintro ⟨h, hh, he⟩
+  apply rigid_barrier hr hp hpa hpb (g.comp (h.comp q))
   intro t
-  have htarget : h (γ t) ∈ V := hmap (hγ t).1
-  have hout : h (γ t) ∉ W := fun hz => disjoint_left.mp hUV hz.1 htarget
-  have heq : g' (h (γ t)) = g' (γ t) := congrFun hcomp (γ t)
-  have ht := hpoint (h (γ t))
-  rw [hgzero _ hout, heq, abs_sub_comm] at ht
-  have hr := hpoint (γ t)
-  rw [hgpath] at hr
-  calc
-    _ ≤ _ + _ := abs_sub_le _ (g' (γ t)) _
-    _ < d/2 := by linarith
-end OMA.MO431078
+  have hdif (z : RigidCube n) : |G z - f z| < r/2 := by
+    rw [← Real.dist_eq]
+    exact (ContinuousMap.dist_apply_le_dist z).trans_lt (by rwa [dist_comm])
+  have hdif₁ := abs_lt.mp (hdif (q t))
+  have hdif₂ := abs_lt.mp (hdif (h (q t)))
+  rw [hGq] at hdif₁
+  rw [hGV (hh (hqU t)), he _ (hqU t)] at hdif₂
+  change |a + r*(8*(t : ℝ)-4) - p (g (h (q t)))| < r
+  exact abs_lt.mpr ⟨by linarith [hdif₁.1, hdif₂.2], by linarith [hdif₁.2, hdif₂.1]⟩
 
-open OMA.MO431078
+end OMA
 
 theorem OMA.solution : type_of% @OMA.S_mo_431078.main := by
   classical
   intro n
-  cases n with
-  | zero =>
-      apply Filter.mem_of_superset Filter.univ_mem
-      intro f _ h _ x
-      funext j
-      exact Fin.elim0 j
-  | succ n =>
-      let X := Fin (n+1) → unitInterval
-      obtain ⟨B, hBc, hBempty, hB⟩ := exists_countable_basis X
-      let pairs : Set (Set X × Set X) :=
-        {p | p.1 ∈ B ∧ p.2 ∈ B ∧ Disjoint p.1 p.2}
-      have hsub : pairs ⊆ B ×ˢ B := by
-        intro p hp
-        change p.1 ∈ B ∧ p.2 ∈ B ∧ Disjoint p.1 p.2 at hp
-        exact Set.mem_prod.mpr ⟨hp.1, hp.2.1⟩
-      have : Countable pairs := Set.countable_coe_iff.mpr ((hBc.prod hBc).mono hsub)
-      have hgood (p : pairs) :
-          ∀ᶠ f : C(X, ℝ) in residual C(X, ℝ), f ∈ interior (pairGood p.1.1 p.1.2) := by
-        have hp : p.1.1 ∈ B ∧ p.1.2 ∈ B ∧ Disjoint p.1.1 p.1.2 := p.2
-        have hn : p.1.1.Nonempty := by
-          by_contra hempty
-          exact hBempty ((not_nonempty_iff_eq_empty.mp hempty) ▸ hp.1)
-        apply residual_of_dense_open isOpen_interior
-        exact dense_pairGood (fun W hW ⟨x, hx⟩ => cube_arc (0 : Fin (n+1)) hW hx)
-          (hB.isOpen hp.1) hn hp.2.2
-      refine (eventually_countable_forall.mpr hgood).mono ?_
-      intro f hf h hh x
-      by_contra hne
-      obtain ⟨A, D, hA, hD, hx, hy, hAD⟩ :=
-        t2_separation (show x ≠ h x from fun e => hne e.symm)
-      obtain ⟨V, hVB, hyV, hVD⟩ := hB.exists_subset_of_mem_open hy hD
-      have hAV : IsOpen (A ∩ h ⁻¹' V) := hA.inter ((hB.isOpen hVB).preimage h.continuous)
-      have hxAV : x ∈ A ∩ h ⁻¹' V := ⟨hx, hyV⟩
-      obtain ⟨U, hUB, _, hUAV⟩ := hB.exists_subset_of_mem_open hxAV hAV
-      have hUV : Disjoint U V := hAD.mono (by intro z hz; exact (hUAV hz).1) hVD
-      let p : pairs := ⟨(U,V), hUB, hVB, hUV⟩
-      exact (interior_subset (hf p)) h (by intro z hz; exact (hUAV hz).2) hh
+  by_cases hn : n = 0
+  · subst n
+    apply Filter.mem_of_superset Filter.univ_mem
+    intro f _ h _ x
+    exact Subsingleton.elim _ _
+  have hn' : 0 < n := Nat.pos_of_ne_zero hn
+  obtain ⟨b, hb⟩ := exists_seq_basis (RigidCube n)
+  let J := {ij : ℕ × ℕ // (b ij.1).Nonempty ∧ Disjoint (closure (b ij.1)) (closure (b ij.2))}
+  let T : J → Set C(RigidCube n, ℝ) := fun ij => interior (OMA.rigidGood n (b ij.val.1) (b ij.val.2))
+  have hT : (⋂ ij, T ij) ∈ residual C(RigidCube n, ℝ) := by
+    apply countable_iInter_mem.mpr
+    intro ij
+    have hbo : IsOpen (b ij.val.1) := hb.isOpen (mem_range_self ij.val.1)
+    exact residual_of_dense_open isOpen_interior (OMA.rigid_local n hn' hbo ij.2.1 ij.2.2)
+  apply Filter.mem_of_superset hT
+  intro f hf h he x
+  change h x = x
+  by_contra hne
+  let d := dist (h x) x / 3
+  have hd : 0 < d := by dsimp [d]; exact div_pos (dist_pos.mpr hne) (by norm_num)
+  obtain ⟨_, ⟨j, rfl⟩, hxj, hj⟩ := hb.exists_subset_of_mem_open
+    (mem_ball_self (x := h x) hd) isOpen_ball
+  have ho : IsOpen (ball x d ∩ h ⁻¹' b j) :=
+    isOpen_ball.inter ((hb.isOpen (mem_range_self j)).preimage h.continuous)
+  obtain ⟨_, ⟨i, rfl⟩, hxi, hi⟩ := hb.exists_subset_of_mem_open
+    (show x ∈ ball x d ∩ h ⁻¹' b j from ⟨mem_ball_self hd, hxj⟩) ho
+  have hdis : Disjoint (closure (b i)) (closure (b j)) := by
+    refine Set.disjoint_left.mpr (fun z hz₁ hz₂ => ?_)
+    have h₁ := (closure_minimal (fun y hy => ball_subset_closedBall (hi hy).1) isClosed_closedBall) hz₁
+    have h₂ := (closure_minimal (hj.trans ball_subset_closedBall) isClosed_closedBall) hz₂
+    have hd₁ : dist z x ≤ d := mem_closedBall.mp h₁
+    have hd₂ : dist z (h x) ≤ d := mem_closedBall.mp h₂
+    have ht := dist_triangle (h x) z x
+    rw [dist_comm (h x) z] at ht
+    dsimp [d] at hd₁ hd₂ hd
+    linarith
+  have hgood : f ∈ OMA.rigidGood n (b i) (b j) :=
+    interior_subset (mem_iInter.mp hf (⟨(i, j), ⟨x, hxi⟩, hdis⟩ : J))
+  exact hgood ⟨h, fun _ hz => (hi hz).2, fun z _ => congrFun he z⟩

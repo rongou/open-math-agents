@@ -1,102 +1,67 @@
 import OMAStatements.S_mo_358431
 import Mathlib
+open Real OMA.S_mo_358431
 
-/-! Reduce the Jacobian identity to the algebraic relation on the coordinates. -/
-open OMA.S_mo_358431 in
-open Real in
+set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_mo_358431.main := by
-  have d (p q S Q s c g ax : ℝ) (h1 : p ≠ 0) (h2 : q ≠ 0) (h3 : S ≠ 0)
-      (h4 : Q ≠ 0) (h5 : s ≠ 0) :
-      2 * (p⁻¹ * ax) * (-2 * ((S * Q / q)⁻¹ * (0 * (p / q) + c * (g * (S / 2 * Q / s))))) -
-        2 * (p⁻¹ * (S / 2 * Q / s)) * (-2 * ((S * Q / q)⁻¹ * (s * (1 / 2) * (p / q) + c * (g * ax))))
-        = 1 := by
-    field_simp
-    ring
-
-  intro l0 l τ hl0 hl hτ k
-  have hk : 0 < k := by
-    show 0 < (1 + cosh (l0 / 2)) / 2
-    have := cosh_pos (l0 / 2)
-    linarith
-  have hs : 0 < sinh (l / 2) := sinh_pos_iff.2 (by linarith)
-  have hS : 0 < sinh (τ / 2) := sinh_pos_iff.2 (by linarith)
-  have hc2 : cosh (l / 2) ^ 2 = sinh (l / 2) ^ 2 + 1 := cosh_sq _
-  have hC2 : cosh (τ / 2) ^ 2 = sinh (τ / 2) ^ 2 + 1 := cosh_sq _
-  have hcpos : 0 < cosh (l / 2) := cosh_pos _
-  have hCpos : 0 < cosh (τ / 2) := cosh_pos _
-  set s := sinh (l / 2) with hsdef
-  set c := cosh (l / 2) with hcdef
-  set S := sinh (τ / 2) with hSdef
-  set C := cosh (τ / 2) with hCdef
-  have hQpos : 0 < sqrt (s ^ 2 + k) := sqrt_pos.2 (by positivity)
-  have hQ2 : sqrt (s ^ 2 + k) ^ 2 = s ^ 2 + k := sq_sqrt (by positivity)
-  set Q := sqrt (s ^ 2 + k) with hQdef
-  have ha : lengthArgument k l τ = C * Q / s := rfl
-  set a := lengthArgument k l τ with hadef
-  have hu : a ^ 2 - 1 = (S ^ 2 * s ^ 2 + C ^ 2 * k) / s ^ 2 := by
-    rw [ha]
-    field_simp
-    rw [hQ2, hC2]
-    ring
-  have hupos : 0 < a ^ 2 - 1 := by rw [hu]; positivity
-  have hapos : 0 < a := by rw [ha]; positivity
-  have ha1 : 1 < a := by nlinarith
-  set u := a ^ 2 - 1 with hudef
-  have hsu : 0 < sqrt u := sqrt_pos.2 hupos
-  have hsuk : 0 < sqrt (u + k) := sqrt_pos.2 (by linarith)
-  have hg_val : twistScale k a = sqrt u / sqrt (u + k) := rfl
-  set b := c * twistScale k a with hbdef
-  have hb2 : b ^ 2 - 1 = S ^ 2 * Q ^ 2 / (u + k) := by
-    rw [hbdef, hg_val, mul_pow, div_pow, sq_sqrt hupos.le,
-      sq_sqrt (by linarith), hQ2]
-    have e : u * s ^ 2 = S ^ 2 * s ^ 2 + C ^ 2 * k := by rw [hu]; field_simp
-    field_simp
-    nlinarith [e, hc2, hC2]
-  have hbpos : 0 < b := by rw [hbdef, hg_val]; positivity
-  have hb1 : 1 < b := by
-    have : 0 < b ^ 2 - 1 := by rw [hb2]; positivity
-    nlinarith
-  have hsb : sqrt (b ^ 2 - 1) = S * Q / sqrt (u + k) := by
-    rw [hb2, sqrt_div' _ (by linarith), sqrt_mul' _ (by positivity),
-      sqrt_sq hS.le, sqrt_sq hQpos.le]
-  have hAx : DifferentiableAt ℝ (fun x => lengthArgument k x τ) l := by
-    unfold lengthArgument
-    apply DifferentiableAt.div
-    · apply DifferentiableAt.mul (differentiableAt_const _)
-      apply DifferentiableAt.sqrt (by fun_prop)
-      exact ne_of_gt (by nlinarith [sq_nonneg s])
-    · fun_prop
-    · exact hs.ne'
-  have hAx' := hAx.hasDerivAt
-  set ax := deriv (fun x => lengthArgument k x τ) l
-  have hAy : HasDerivAt (fun y => lengthArgument k l y) (S / 2 * Q / s) τ := by
-    unfold lengthArgument
-    have := (((hasDerivAt_cosh (τ / 2)).comp τ ((hasDerivAt_id τ).div_const 2)).mul_const Q).div_const s
-    exact this.congr_deriv (by ring)
-  have hg : DifferentiableAt ℝ (twistScale k) a := by
-    unfold twistScale
-    apply DifferentiableAt.div
-    · exact DifferentiableAt.sqrt (by fun_prop) hupos.ne'
-    · exact DifferentiableAt.sqrt (by fun_prop) (by linarith)
-    · exact hsuk.ne'
-  have hg' := hg.hasDerivAt
-  set g' := deriv (twistScale k) a
-  have harcA : HasDerivAt arcosh (√(a ^ 2 - 1))⁻¹ a := hasDerivAt_arcosh (Set.mem_Ioi.2 ha1)
-  have harcB : HasDerivAt arcosh (√(b ^ 2 - 1))⁻¹ b := hasDerivAt_arcosh (Set.mem_Ioi.2 hb1)
-  have hLx0 := harcA.comp l hAx'
-  have hLx : HasDerivAt (fun x => newLength k x τ) (2 * ((√(a ^ 2 - 1))⁻¹ * ax)) l :=
-    hLx0.const_mul 2
-  have hLy0 := harcA.comp τ hAy
-  have hLy : HasDerivAt (fun y => newLength k l y) (2 * ((√(a ^ 2 - 1))⁻¹ * (S / 2 * Q / s))) τ :=
-    hLy0.const_mul 2
-  have hTx : HasDerivAt (fun x => newTwist k x τ)
-      (-2 * ((√(b ^ 2 - 1))⁻¹ * (sinh (l / 2) * (1 / 2) * twistScale k a + c * (g' * ax)))) l := by
-    have hin := ((hasDerivAt_cosh (l / 2)).comp l ((hasDerivAt_id l).div_const 2)).mul
-      (hg'.comp l hAx')
-    exact (harcB.comp l hin).const_mul (-2)
-  have hTy : HasDerivAt (fun y => newTwist k l y)
-      (-2 * ((√(b ^ 2 - 1))⁻¹ * (0 * twistScale k a + c * (g' * (S / 2 * Q / s))))) τ := by
-    have hin := (hasDerivAt_const τ c).mul (hg'.comp τ hAy)
-    exact (harcB.comp τ hin).const_mul (-2)
-  rw [hLx.deriv, hTy.deriv, hLy.deriv, hTx.deriv, hsb, hg_val]
-  exact d _ _ _ _ _ _ _ _ hsu.ne' hsuk.ne' hS.ne' hQpos.ne' hs.ne'
+  intro z x y hz hx hy
+  dsimp only
+  let k := (1 + cosh (z/2))/2
+  let s := sinh (x/2)
+  let c := cosh (x/2)
+  let t := sinh (y/2)
+  let d := cosh (y/2)
+  let r := √(s^2+k)
+  let a := lengthArgument k x y
+  let u := √(a^2-1)
+  let v := √(a^2-1+k)
+  let b := c*(u/v)
+  have hk : 0 < k := by dsimp [k]; positivity
+  have hs : 0 < s := sinh_pos_iff.mpr (by linarith)
+  have ht : 0 < t := sinh_pos_iff.mpr (by linarith)
+  have hd : 1 ≤ d := one_le_cosh _
+  have hc : 0 < c := cosh_pos _
+  have hr : 0 < r := by dsimp [r]; positivity
+  have hr2 : r^2=s^2+k := Real.sq_sqrt (by positivity)
+  have hc2 : c^2-s^2=1 := cosh_sq_sub_sinh_sq _
+  have hd2 : d^2-t^2=1 := cosh_sq_sub_sinh_sq _
+  have has : a*s=d*r := by change d*r/s*s=_; field_simp
+  have ha : 1<a := by
+    have hsr : s<r := by nlinarith
+    by_contra! hn
+    nlinarith [mul_nonneg (sub_nonneg.mpr hd) hr.le, mul_nonneg (sub_nonneg.mpr hn) hs.le]
+  have hu0 : 0<a^2-1 := by nlinarith
+  have hu : 0<u := Real.sqrt_pos.2 hu0
+  have hv : 0<v := Real.sqrt_pos.2 (by linarith)
+  have hu2 : u^2=a^2-1 := Real.sq_sqrt hu0.le
+  have hv2 : v^2=a^2-1+k := Real.sq_sqrt (by linarith)
+  have hbs : b*v=c*u := by dsimp only [b]; field_simp
+  have hsq : (b*v)^2-v^2=(t*r)^2 := by
+    rw [hbs]; linear_combination u^2*hc2 + (s^2+1)*hu2 - hv2 + (a*s+d*r)*has + r^2*hd2 + hr2
+  have hb0 : 0<b := by dsimp [b]; positivity
+  have hb : 1<b := by by_contra! hn; have hh := mul_le_mul_of_nonneg_right hn hv.le; nlinarith [sq_nonneg (b*v), mul_self_le_mul_self (mul_nonneg hb0.le hv.le) (show b*v≤v by simpa using hh), sq_pos_of_pos (mul_pos ht hr)]
+  let w := √(b^2-1)
+  have hw : 0<w := Real.sqrt_pos.2 (by nlinarith)
+  have hw2 : w^2=b^2-1 := Real.sq_sqrt (by nlinarith)
+  have hwv : w*v=t*r := by nlinarith [sq_nonneg (w*v-t*r), show (w*v)^2=(t*r)^2 by linear_combination v^2*hw2 + hsq, mul_pos hw hv, mul_pos ht hr]
+  have dx : DifferentiableAt ℝ (fun q => lengthArgument k q y) x := by unfold lengthArgument; fun_prop (disch := first | exact hs.ne' | positivity)
+  let p := deriv (fun q => lengthArgument k q y) x
+  have px : HasDerivAt (fun q => lengthArgument k q y) p x := dx.hasDerivAt
+  have dy := ((Real.hasDerivAt_cosh (y/2)).comp y ((hasDerivAt_id y).div_const 2)).mul_const r
+  have py : HasDerivAt (fun q => lengthArgument k x q) (t*(1/2)*r/s) y := dy.div_const s
+  have ds : DifferentiableAt ℝ (twistScale k) a := by unfold twistScale; fun_prop (disch := first | exact hu0.ne' | exact hv.ne' | linarith)
+  let m := deriv (twistScale k) a
+  have mx := ds.hasDerivAt.comp x px
+  have my := ds.hasDerivAt.comp y py
+  have cx := (Real.hasDerivAt_cosh (x/2)).comp x ((hasDerivAt_id x).div_const 2)
+  have bx := cx.mul mx
+  have by' := my.const_mul c
+  have lx := ((Real.hasDerivAt_arcosh ha).comp x px).const_mul 2
+  have ly := ((Real.hasDerivAt_arcosh ha).comp y py).const_mul 2
+  have tx := ((Real.hasDerivAt_arcosh hb).comp x bx).const_mul (-2)
+  have ty := ((Real.hasDerivAt_arcosh hb).comp y by').const_mul (-2)
+  change _ * _ - _ * _ = _
+  rw [show deriv (fun q => newLength k q y) x = _ from lx.deriv, show deriv (fun q => newTwist k x q) y = _ from ty.deriv, show deriv (fun q => newLength k x q) y = _ from ly.deriv, show deriv (fun q => newTwist k q y) x = _ from tx.deriv]
+  change 2*(u⁻¹*p)*(-2*(w⁻¹*(c*(m*(t*(1/2)*r/s))))) - 2*(u⁻¹*(t*(1/2)*r/s))*(-2*(w⁻¹*(s*(1/2)*(u/v)+c*(m*p))))=1
+  field_simp
+  linear_combination -u*s*hwv

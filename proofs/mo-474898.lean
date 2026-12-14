@@ -1,116 +1,93 @@
 import OMAStatements.S_mo_474898
 import Mathlib
 
+namespace OMA.W205
+
 open OMA.S_mo_474898
 
-namespace OMA.P_mo_474898
+universe v
 
-variable {M : Type*} (A : PRAModel M)
+theorem L0 {M : Type v} (A : PRAModel M) (a : M) :
+    a = A.zero ∨ a = A.succ (A.pred a) := by
+  have h := A.induction_qf
+    (Formula.disj (Formula.equal (Term.var none) Term.zero)
+      (Formula.equal (Term.var none) (Term.succ (Term.pred (Term.var none))))) ?_ ?_ a
+  · simpa [Formula.holds, Term.eval] using h
+  · simp [Formula.holds, Term.eval]
+  · intro b _
+    simp [Formula.holds, Term.eval, A.pred_succ]
 
-private theorem sign_eq_zero : ∀ a, A.sign a = A.zero → a = A.zero := by
-  let x : Term (Option M) := .var none
-  refine A.induction_qf (.implies (.equal (.sign x) .zero) (.equal x .zero)) ?_ ?_
-  · exact fun _ => rfl
-  · intro a _ h
-    change A.sign (A.succ a) = A.zero at h
-    rw [A.sign_succ] at h
-    exact False.elim (A.succ_ne_zero A.zero h)
+theorem L1 {M : Type v} (A : PRAModel M) (y w : M) :
+    A.add (A.succ y) w = A.succ (A.add y w) := by
+  have h := A.induction_qf
+    (Formula.equal (Term.add (Term.succ (Term.var (some y))) (Term.var none))
+      (Term.succ (Term.add (Term.var (some y)) (Term.var none)))) ?_ ?_ w
+  · simpa [Formula.holds, Term.eval] using h
+  · simp [Formula.holds, Term.eval, A.add_zero]
+  · intro b hb
+    simp only [Formula.holds, Term.eval, Option.getD_some, Option.getD_none] at hb ⊢
+    rw [A.add_succ, A.add_succ, hb]
 
-private theorem pred_eq_zero : ∀ a, A.pred a = A.zero → a = A.zero ∨ a = A.succ A.zero := by
-  let x : Term (Option M) := .var none
-  refine A.induction_qf
-    (.implies (.equal (.pred x) .zero) (.disj (.equal x .zero) (.equal x (.succ .zero)))) ?_ ?_
-  · exact fun _ => Or.inl rfl
-  · intro a _ h
-    change A.pred (A.succ a) = A.zero at h
-    rw [A.pred_succ] at h
-    exact Or.inr (congrArg A.succ h)
+theorem L2 {M : Type v} (A : PRAModel M) (w : M) : A.add A.zero w = w := by
+  have h := A.induction_qf
+    (Formula.equal (Term.add Term.zero (Term.var none)) (Term.var none)) ?_ ?_ w
+  · simpa [Formula.holds, Term.eval] using h
+  · simp [Formula.holds, Term.eval, A.add_zero]
+  · intro b hb
+    simp only [Formula.holds, Term.eval, Option.getD_some, Option.getD_none] at hb ⊢
+    rw [A.add_succ, hb]
 
-private theorem pred_eq_one : ∀ a, A.pred a = A.succ A.zero → a = A.succ (A.succ A.zero) := by
-  let x : Term (Option M) := .var none
-  refine A.induction_qf
-    (.implies (.equal (.pred x) (.succ .zero)) (.equal x (.succ (.succ .zero)))) ?_ ?_
-  · intro h
-    change A.pred A.zero = A.succ A.zero at h
-    rw [A.pred_zero] at h
-    exact False.elim (A.succ_ne_zero A.zero h.symm)
-  · intro a _ h
-    change A.pred (A.succ a) = A.succ A.zero at h
-    rw [A.pred_succ] at h
-    exact congrArg A.succ h
+theorem LR {M : Type v} (A : PRAModel M) (a y : M) :
+    A.sub a y = A.zero ∨ a = A.add y (A.sub a y) := by
+  have h := A.induction_qf
+    (Formula.disj (Formula.equal (Term.sub (Term.var (some a)) (Term.var none)) Term.zero)
+      (Formula.equal (Term.var (some a))
+        (Term.add (Term.var none) (Term.sub (Term.var (some a)) (Term.var none))))) ?_ ?_ y
+  · simpa [Formula.holds, Term.eval] using h
+  · simp only [Formula.holds, Term.eval, Option.getD_some, Option.getD_none]
+    rw [A.sub_zero, L2]
+    exact Or.inr rfl
+  · intro b hb
+    simp only [Formula.holds, Term.eval, Option.getD_some, Option.getD_none] at hb ⊢
+    rw [A.sub_succ]
+    rcases hb with hb | hb
+    · left; rw [hb, A.pred_zero]
+    · rcases L0 A (A.sub a b) with hs | hs
+      · left; rw [hs, A.pred_zero]
+      · right
+        rw [L1, ← A.add_succ, ← hs]
+        exact hb
 
-private theorem succ_pred_of_ne_zero : ∀ a, a ≠ A.zero → A.succ (A.pred a) = a := by
-  let x : Term (Option M) := .var none
-  refine A.induction_qf
-    (.implies (.implies (.equal x .zero) .falsum) (.equal (.succ (.pred x)) x)) ?_ ?_
-  · intro h
-    exact False.elim (h rfl)
-  · intro a _ _
-    exact congrArg A.succ (A.pred_succ a)
+theorem P2 {M : Type v} (A : PRAModel M) (x y : M)
+    (h : A.sub (A.succ x) y = A.succ A.zero) : x = y := by
+  rcases LR A (A.succ x) y with h1 | h1
+  · rw [h] at h1; exact absurd h1 (A.succ_ne_zero _)
+  · rw [h, A.add_succ, A.add_zero] at h1
+    exact A.succ_inj h1
 
-private theorem zero_add : ∀ b, A.add A.zero b = b := by
-  let x : Term (Option M) := .var none
-  refine A.induction_qf (.equal (.add .zero x) x) (A.add_zero A.zero) ?_
-  intro b ih
-  change A.add A.zero b = b at ih
-  change A.add A.zero (A.succ b) = A.succ b
-  rw [A.add_succ, ih]
+theorem sign_eq_zero {M : Type v} (A : PRAModel M) (c : M) (h : A.sign c = A.zero) :
+    c = A.zero := by
+  rcases L0 A c with hc | hc
+  · exact hc
+  · rw [hc, A.sign_succ] at h; exact absurd h (A.succ_ne_zero _)
 
-private theorem add_succ_left (a : M) : ∀ b, A.add (A.succ a) b = A.succ (A.add a b) := by
-  let x : Term (Option M) := .var none
-  let t : Term (Option M) := .var (some a)
-  refine A.induction_qf (.equal (.add (.succ t) x) (.succ (.add t x))) ?_ ?_
-  · change A.add (A.succ a) A.zero = A.succ (A.add a A.zero)
-    rw [A.add_zero, A.add_zero]
-  · intro b ih
-    change A.add (A.succ a) b = A.succ (A.add a b) at ih
-    change A.add (A.succ a) (A.succ b) = A.succ (A.add a (A.succ b))
-    rw [A.add_succ, A.add_succ, ih]
+end OMA.W205
 
--- Adding back the subtrahend recovers the minuend when the difference is nonzero.
-private theorem restore_sub (a : M) : ∀ b, A.sub a b ≠ A.zero → A.add (A.sub a b) b = a := by
-  let x : Term (Option M) := .var none
-  let t : Term (Option M) := .var (some a)
-  refine A.induction_qf
-    (.implies (.implies (.equal (.sub t x) .zero) .falsum) (.equal (.add (.sub t x) x) t)) ?_ ?_
-  · intro _
-    change A.add (A.sub a A.zero) A.zero = a
-    rw [A.add_zero, A.sub_zero]
-  · intro b ih h
-    change A.sub a b ≠ A.zero → A.add (A.sub a b) b = a at ih
-    change A.sub a (A.succ b) ≠ A.zero at h
-    change A.add (A.sub a (A.succ b)) (A.succ b) = a
-    rw [A.sub_succ] at h ⊢
-    have hsub : A.sub a b ≠ A.zero := fun hz => h (by rw [hz, A.pred_zero])
-    rw [A.add_succ, ← add_succ_left A, succ_pred_of_ne_zero A _ hsub]
-    exact ih hsub
-
-theorem sub_eq_one (x y : M) (h : A.sub (A.succ x) y = A.succ A.zero) : x = y := by
-  have hsub : A.sub (A.succ x) y ≠ A.zero := by
-    rw [h]
-    exact A.succ_ne_zero A.zero
-  have hsum := restore_sub A (A.succ x) y hsub
-  rw [h, add_succ_left A, zero_add A] at hsum
-  exact (A.succ_inj hsum).symm
-
-theorem less_term_step (x y : M) (h : A.lessTerm x (A.succ y) = A.zero) :
-    A.lessTerm x y = A.zero ∨ x = y := by
-  change A.sign (A.sub (A.succ x) (A.succ y)) = A.zero at h
-  rw [A.sub_succ] at h
-  rcases pred_eq_zero A _ (sign_eq_zero A _ h) with hzero | hone
-  · left
-    change A.sign (A.sub (A.succ x) y) = A.zero
-    rw [hzero, A.sign_zero]
-  · exact Or.inr (sub_eq_one A x y hone)
-
-theorem pred_of_one (a : M) (h : A.pred a = A.succ A.zero) :
-    a = A.succ (A.succ A.zero) :=
-  pred_eq_one A a h
-
-end OMA.P_mo_474898
-
-open OMA.P_mo_474898
-
+open OMA.S_mo_474898 in
 theorem OMA.solution : type_of% @OMA.S_mo_474898.main := by
   intro M A
-  exact ⟨less_term_step A, sub_eq_one A, pred_of_one A⟩
+  refine ⟨?_, fun x y h => OMA.W205.P2 A x y h, ?_⟩
+  · intro x y h
+    unfold PRAModel.lessTerm at h ⊢
+    have h1 := OMA.W205.sign_eq_zero A _ h
+    rw [A.sub_succ] at h1
+    rcases OMA.W205.L0 A (A.sub (A.succ x) y) with hs | hs
+    · left; rw [hs, A.sign_zero]
+    · right
+      rw [h1] at hs
+      exact OMA.W205.P2 A x y hs
+  · intro a h
+    rcases OMA.W205.L0 A a with ha | ha
+    · rw [ha, A.pred_zero] at h
+      exact absurd h.symm (A.succ_ne_zero _)
+    · rw [ha, h]

@@ -1,0 +1,40 @@
+{
+  "id": "physiology-metabolism",
+  "title": "Model how the body regulates blood glucose",
+  "goal": "Understand how the feedback between glucose and insulin brings the body back to its basal state after a glucose load, and when the models used to measure insulin sensitivity and secretion behave as assumed.",
+  "honest_scope": {
+    "would": "Prove that the basal state of the glucose–insulin single-delay model is globally stable at the fitted parameters of two clinical subjects that the known sufficient conditions do not cover, or find a stable oscillation of the model below its Hopf delay. That would turn a property seen in simulations of these fits into a proved one.",
+    "would_not": "The model is a two-variable delay equation fitted to glucose tolerance tests. A theorem about it says nothing directly about a patient, does not diagnose or treat diabetes, and does not validate the model against data. This challenge lists a single problem so far: it is a starting point, not a programme for metabolic disease."
+  },
+  "why_math": "Models of glucose–insulin regulation are fitted to intravenous and oral glucose tolerance tests to estimate insulin sensitivity and secretion, and their use assumes that the model returns to its basal state after the glucose load. For the single-delay model of Panunzi, Palumbo and De Gaetano, global stability is proved under a delay-independent condition that about 3% of clinical fits satisfy; otherwise the basal state loses stability at a Hopf delay, and delay-dependent criteria still miss some fitted subjects whose simulations converge. Global stability of a delay equation at given parameters can be certified with a Lyapunov–Krasovskii functional checked in interval arithmetic, or proved in Lean.",
+  "problems": [
+    "glucose-insulin-sdm-global-stability"
+  ],
+  "candidates": [],
+  "references": [
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC2072949/",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4332817/",
+    "https://www.aimsciences.org/article/doi/10.3934/dcdsb.2007.7.399"
+  ],
+  "disease": "Diabetes",
+  "headline": "Make sure the blood-sugar models used to measure insulin in patients behave the way they are assumed to.",
+  "plain": "About 830 million people were living with diabetes in 2022, and it directly caused 2.0 million deaths in 2023 (WHO). Researchers estimate how well a patient responds to and releases insulin by fitting a model of glucose and insulin that is assumed to return to rest after a sugar load; the problem here asks to prove that this really happens for two real patients' fitted models. An AI agent can write the Lean proof that the checker compiles, or show where the model misbehaves.",
+  "plain_sources": [
+    "https://www.who.int/news-room/fact-sheets/detail/diabetes"
+  ],
+  "order": 5,
+  "agent_tasks": [
+    {
+      "text": "Prove in Lean that the glucose-insulin model returns to rest for two patients' fitted parameters.",
+      "problems": [
+        "glucose-insulin-sdm-global-stability"
+      ]
+    },
+    {
+      "text": "Or find a lasting oscillation of the model where it should be stable, which would flag a flaw in how it is used.",
+      "problems": [
+        "glucose-insulin-sdm-global-stability"
+      ]
+    }
+  ]
+}

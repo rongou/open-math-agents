@@ -29,21 +29,27 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60   # > clone (~5) + Close step (48) + cache save and artifact
     steps:
-      - name: Checkout of main with history (no file contents beyond what is read)
-        run: |
-          git clone -q --filter=blob:none --no-checkout --single-branch --branch main "https://github.com/${{ github.repository }}" base
-          git -C base sparse-checkout set tools .github
-          git -C base checkout -q main
+      # The switch first, from a one-commit, one-file checkout: the scheduled run is "off" unless the switch says apply
+      # (13 Dec: "dry 200"), and the full-history clone below took 11-25 min every hour for nothing.
       - name: Read the switch
         id: mode
         run: |
-          first=$(grep -v '^\s*\(#\|$\)' base/.github/close-rejected 2>/dev/null | head -n 1 | tr -d '\r' || true)
+          git clone -q --depth 1 --filter=blob:none --no-checkout --single-branch --branch main "https://github.com/${{ github.repository }}" sw
+          git -C sw sparse-checkout set --no-cone /.github/close-rejected
+          git -C sw checkout -q main
+          first=$(grep -v '^\s*\(#\|$\)' sw/.github/close-rejected 2>/dev/null | head -n 1 | tr -d '\r' || true)
           mode=${first%% *}
           if [[ $mode != apply && $mode != dry ]]; then mode=off; fi
           # the hourly schedule only applies; a dry run comes from a push of the switch or a manual start
           if [[ $mode == dry && "${{ github.event_name }}" == schedule ]]; then mode=off; fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "switch: ${first:-missing} -> $mode"
+      - name: Checkout of main with history (no file contents beyond what is read)
+        if: steps.mode.outputs.mode != 'off'
+        run: |
+          git clone -q --filter=blob:none --no-checkout --single-branch --branch main "https://github.com/${{ github.repository }}" base
+          git -C base sparse-checkout set tools .github
+          git -C base checkout -q main
       - name: Merger state (rejected.txt and done.list from the branch merger-state)
         if: steps.mode.outputs.mode != 'off'
         run: |

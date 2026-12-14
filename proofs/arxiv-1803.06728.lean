@@ -1,91 +1,74 @@
 import OMAStatements.S_arxiv_1803_06728
 import Mathlib
 
-namespace OMA.Aux1803
+/-!
+# Proof of arXiv:1803.06728: Hemmer–Hemmer trapping theorem on the Manhattan lattice
+
+On the Manhattan lattice, every site `p = (x, y)` has two outgoing neighbors `hstep p` and
+`vstep p`, and because orientations alternate along adjacent lines, both `hstep p` and `vstep p`
+share the exact same pair of incoming neighbors: `p` itself and the diagonally opposite corner
+`r = (x + hdir y, y + vdir x)` of the unit square. If a self-avoiding walk `ω(0), …, ω(n)` is
+trapped at `ω(n)` and neither `hstep (ω n)` nor `vstep (ω n)` equals `ω 0`, then both were entered
+at positive times `i, j < n` from a site different from `ω n`; hence both must be preceded by `r`,
+contradicting injectivity of `ω` since `hstep (ω n) ≠ vstep (ω n)`.
+-/
+
+-- Credit: @Oceanswave
+
 open OMA.S_arxiv_1803_06728
 
-theorem core (x y a1 b1 a2 b2 : ℤ)
-    (F1 : (a1 + hdir b1 = x + hdir y ∧ b1 = y) ∨ (a1 = x + hdir y ∧ b1 + vdir a1 = y))
-    (F2 : (a2 + hdir b2 = x ∧ b2 = y + vdir x) ∨ (a2 = x ∧ b2 + vdir a2 = y + vdir x))
-    (ne1 : ¬ (a1 = x ∧ b1 = y)) (ne2 : ¬ (a2 = x ∧ b2 = y)) : a1 = a2 ∧ b1 = b2 := by
-  unfold hdir vdir at *
-  split_ifs at * <;> omega
+private lemma pred_hstep {a p : ℤ × ℤ} (h : hstep p = hstep a ∨ hstep p = vstep a) :
+    a = p ∨ a = (p.1 + hdir p.2, p.2 + vdir p.1) := by
+  rcases a with ⟨u, v⟩
+  rcases p with ⟨x, y⟩
+  simp only [hstep, vstep, hdir, vdir, Prod.mk.injEq] at h ⊢
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · left; split_ifs at h1 <;> exact ⟨by omega, by omega⟩
+  · right; split_ifs at h1 h2 ⊢ <;> exact ⟨by omega, by omega⟩
 
-theorem hv_ne (x y : ℤ) : ¬ (x + hdir y = x ∧ y = y + vdir x) := by
-  unfold hdir vdir
-  split_ifs <;> omega
+private lemma pred_vstep {a p : ℤ × ℤ} (h : vstep p = hstep a ∨ vstep p = vstep a) :
+    a = p ∨ a = (p.1 + hdir p.2, p.2 + vdir p.1) := by
+  rcases a with ⟨u, v⟩
+  rcases p with ⟨x, y⟩
+  simp only [hstep, vstep, hdir, vdir, Prod.mk.injEq] at h ⊢
+  rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · right; split_ifs at h1 h2 ⊢ <;> exact ⟨by omega, by omega⟩
+  · left; split_ifs at h2 <;> exact ⟨by omega, by omega⟩
 
-theorem dist_h (p : ℤ × ℤ) : |p.1 - (hstep p).1| + |p.2 - (hstep p).2| = 1 := by
-  unfold hstep hdir
-  split_ifs <;> simp
-
-theorem dist_v (p : ℤ × ℤ) : |p.1 - (vstep p).1| + |p.2 - (vstep p).2| = 1 := by
-  unfold vstep vdir
-  split_ifs <;> simp
-
-end OMA.Aux1803
-
-open OMA.S_arxiv_1803_06728 OMA.Aux1803 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_1803_06728.main := by
-  intro n ω hstp hinj h1 h2
-  obtain ⟨i1, hi1, h1⟩ := h1
-  obtain ⟨i2, hi2, h2⟩ := h2
-  have key : i1 = 0 ∨ i2 = 0 := by
-    by_contra hcon
-    push_neg at hcon
-    obtain ⟨h10, h20⟩ := hcon
-    obtain ⟨j1, rfl⟩ : ∃ j1, i1 = j1 + 1 := ⟨i1 - 1, by omega⟩
-    obtain ⟨j2, rfl⟩ : ∃ j2, i2 = j2 + 1 := ⟨i2 - 1, by omega⟩
-    have s1 := hstp j1 (by omega)
-    have s2 := hstp j2 (by omega)
-    have ne1 : ω j1 ≠ ω n := fun h => by
-      have h3 := hinj j1 (by omega) n le_rfl h
-      omega
-    have ne2 : ω j2 ≠ ω n := fun h => by
-      have h3 := hinj j2 (by omega) n le_rfl h
-      omega
-    rw [h1] at s1
-    rw [h2] at s2
-    have hq : ω j1 = ω j2 := by
-      have hc := core (ω n).1 (ω n).2 (ω j1).1 (ω j1).2 (ω j2).1 (ω j2).2
-        (by
-          rcases s1 with h | h
-          · left
-            have ha := congrArg Prod.fst h
-            have hb := congrArg Prod.snd h
-            simp only [hstep] at ha hb
-            exact ⟨ha.symm, hb.symm⟩
-          · right
-            have ha := congrArg Prod.fst h
-            have hb := congrArg Prod.snd h
-            simp only [hstep, vstep] at ha hb
-            exact ⟨ha.symm, hb.symm⟩)
-        (by
-          rcases s2 with h | h
-          · left
-            have ha := congrArg Prod.fst h
-            have hb := congrArg Prod.snd h
-            simp only [hstep, vstep] at ha hb
-            exact ⟨ha.symm, hb.symm⟩
-          · right
-            have ha := congrArg Prod.fst h
-            have hb := congrArg Prod.snd h
-            simp only [vstep] at ha hb
-            exact ⟨ha.symm, hb.symm⟩)
-        (fun h => ne1 (Prod.ext h.1 h.2))
-        (fun h => ne2 (Prod.ext h.1 h.2))
-      exact Prod.ext hc.1 hc.2
-    have hj := hinj j1 (by omega) j2 (by omega) hq
-    subst hj
-    rw [h1] at h2
-    have ha := congrArg Prod.fst h2
-    have hb := congrArg Prod.snd h2
-    simp only [hstep, vstep] at ha hb
-    exact hv_ne (ω n).1 (ω n).2 ⟨ha, hb⟩
-  rcases key with rfl | rfl
-  · refine ⟨Or.inl h1.symm, ?_⟩
-    rw [h1]
-    exact dist_h (ω n)
-  · refine ⟨Or.inr h2.symm, ?_⟩
-    rw [h2]
-    exact dist_v (ω n)
+  intro n ω hwalk hinj ⟨i, hi, hwi⟩ ⟨j, hj, hwj⟩
+  have hfirst : hstep (ω n) = ω 0 ∨ vstep (ω n) = ω 0 := by
+    by_cases hi0 : i = 0
+    · left; rw [← hwi, hi0]
+    · by_cases hj0 : j = 0
+      · right; rw [← hwj, hj0]
+      · exfalso
+        obtain ⟨i', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hi0
+        obtain ⟨j', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hj0
+        have hi_step := hwalk i' (by omega)
+        rw [hwi] at hi_step
+        have hj_step := hwalk j' (by omega)
+        rw [hwj] at hj_step
+        have hri : ω i' = ((ω n).1 + hdir (ω n).2, (ω n).2 + vdir (ω n).1) := by
+          rcases pred_hstep hi_step with hEq | hEq
+          · have : i' = n := hinj i' (by omega) n le_rfl hEq
+            omega
+          · exact hEq
+        have hrj : ω j' = ((ω n).1 + hdir (ω n).2, (ω n).2 + vdir (ω n).1) := by
+          rcases pred_vstep hj_step with hEq | hEq
+          · have : j' = n := hinj j' (by omega) n le_rfl hEq
+            omega
+          · exact hEq
+        have hij' : i' = j' := hinj i' (by omega) j' (by omega) (hri.trans hrj.symm)
+        have hhv : hstep (ω n) = vstep (ω n) := by rw [← hwi, ← hwj, hij']
+        have h2 := congrArg Prod.snd hhv
+        simp only [hstep, vstep, vdir] at h2
+        split_ifs at h2 <;> omega
+  refine ⟨hfirst, ?_⟩
+  rcases hfirst with h | h
+  · rw [← h]
+    simp only [hstep, hdir]
+    split_ifs <;> (ring_nf; norm_num)
+  · rw [← h]
+    simp only [vstep, vdir]
+    split_ifs <;> (ring_nf; norm_num)

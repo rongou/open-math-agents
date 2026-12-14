@@ -10,12 +10,9 @@ Proof. `x^(2/ε) exp(-d x) → 0` as `x → ∞` (Mathlib: `tendsto_rpow_mul_exp
 `x = j^ε` this says `j^2 exp(-d j^ε) → 0`, so `exp(-d j^ε) ≤ 1 / j^2` for large `j`, and `∑ 1 / j^2` converges.
 -/
 
-namespace E142SumExp
-
 open Filter Topology
 
-theorem summable_exp_neg_rpow : ∀ d ε : ℝ, 0 < d → 0 < ε →
-    Summable (fun j : ℕ ↦ Real.exp (-d * (j : ℝ) ^ ε)) := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R4_H2_R1.H2 := by
   intro d ε hd hε
   have h1 := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (2 / ε) d hd
   have h2 : Tendsto (fun j : ℕ => ((j : ℝ) ^ ε)) atTop atTop :=
@@ -32,8 +29,3 @@ theorem summable_exp_neg_rpow : ∀ d ε : ℝ, 0 < d → 0 < ε →
   rw [e] at hj'
   rw [Real.norm_of_nonneg (Real.exp_pos _).le, le_div_iff₀ (by positivity), mul_comm]
   exact hj'
-
-end E142SumExp
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R4_H2_R1.H2 :=
-  E142SumExp.summable_exp_neg_rpow

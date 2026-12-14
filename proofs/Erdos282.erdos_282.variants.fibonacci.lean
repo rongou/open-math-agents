@@ -1,8 +1,6 @@
 import FormalConjectures.ErdosProblems.«282»
 
-/-! The unused denominators contain every candidate for the current remainder.
-Subtracting the reciprocal of its ceiling denominator decreases the numerator,
-so strong induction bounds the number of recursive calls. -/
+/-! The numerator descent and step bound follow the merged proof. The eligible denominator set is a closed upper interval, so its infimum is the ceiling directly. -/
 
 open Erdos282 Filter
 
@@ -17,9 +15,10 @@ lemma m0 (p : ℕ) : ∀ (q : ℕ) (A : Set ℕ) (x : ℚ), x = p / q → x < 1 
   · exact r0 o t
   obtain ⟨y, z⟩ := (div_pos_iff.mp (e ▸ o)).resolve_right (by norm_cast; simp)
   have d := Nat.le_ceil (1 / x)
-  have k : ⌈1 / x⌉₊ ∈ A := by_contra fun h => (v _ h).not_ge d
-  have j : sInf {n | n ∈ A ∧ 1 / x ≤ n} = ⌈1 / x⌉₊ :=
-    le_antisymm (Nat.sInf_le ⟨k, d⟩) (le_csInf ⟨_, k, d⟩ fun _ h => Nat.ceil_le.2 h.2)
+  have j : {n : ℕ | n ∈ A ∧ 1/x ≤ n} = Set.Ici ⌈1/x⌉₊ := by
+    ext m
+    simp [Nat.ceil_le]
+    grind
   have g := Nat.ceil_lt_add_one (one_div_pos.2 o).le
   have l : (0 : ℚ) < ⌈1 / x⌉₊ := (one_div_pos.2 o).trans_le d
   generalize ⌈1 / x⌉₊ = N at *
@@ -27,23 +26,23 @@ lemma m0 (p : ℕ) : ∀ (q : ℕ) (A : Set ℕ) (x : ℚ), x = p / q → x < 1 
   rw [e, one_div_div, div_add_one y.ne', lt_div_iff₀ y] at g
   have a : q ≤ N * p := by exact_mod_cast d
   have b : N * p < q + p := by exact_mod_cast g
-  cases t with
-  | zero => have := Nat.cast_pos.1 y; omega
-  | succ t =>
-    rw [greedyUnitFractionRem, if_neg o.not_ge, j]
-    have f : (p : ℚ) < q := (div_lt_one z).mp (e ▸ h1)
-    have r : x - 1 / N = ((N * p - q : ℕ) : ℚ) / ((q * N : ℕ) : ℚ) := by
-      rw [e, Nat.cast_sub a]; push_cast; field_simp
-    rcases le_or_gt (x - 1 / N) 0 with h | h
-    · exact r0 h t
-    refine u _ (by omega) _ _ _ r (by linarith [one_div_pos.2 l]) ?_ t (by omega)
-    intro m n
-    by_cases s : m ∈ A
-    · obtain rfl : m = N := by by_contra k; exact n ⟨s, k⟩
-      rw [lt_div_iff₀ h, e]
-      field_simp
-      nlinarith
-    · exact (v m s).trans (one_div_lt_one_div_of_lt h (by linarith [one_div_pos.2 l]))
+  rcases t with _ | t
+  · simp_all
+  rw [greedyUnitFractionRem, if_neg o.not_ge, j, csInf_Ici]
+  have f : (p : ℚ) < q := (div_lt_one z).1 (e ▸ h1)
+  have r : x - 1 / N = ((N * p - q : ℕ) : ℚ) / ((q * N : ℕ) : ℚ) := by
+    rw [e, Nat.cast_sub a]; push_cast; field_simp
+  rcases le_or_gt (x - 1 / N) 0 with h | h
+  · exact r0 h t
+  have := one_div_pos.2 l
+  refine u _ (by omega) _ _ _ r (by linarith) ?_ t (by omega)
+  intro m n
+  by_cases s : m ∈ A
+  · obtain rfl : m = N := by by_contra k; exact n ⟨s, k⟩
+    rw [lt_div_iff₀ h, e]
+    field_simp
+    nlinarith
+  · exact (v m s).trans (one_div_lt_one_div_of_lt h (by linarith))
 
 theorem OMA.solution : type_of% @Erdos282.erdos_282.variants.fibonacci := by
   intro x c

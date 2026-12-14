@@ -15,43 +15,36 @@ namespace OMA.PartitionParity_zheng_odd_R2_H2
 open Polynomial
 open scoped NumberField nonZeroDivisors
 
-private def mNat (D : ℕ) : ℕ := (D + 1) / 4
+def mNat (D : ℕ) : ℕ := (D + 1) / 4
 
-private lemma four_mul_mNat {D : ℕ} (hmod : D % 24 = 23) : 4 * mNat D = D + 1 := by
-  unfold mNat
-  omega
+lemma four_mul_mNat {D : ℕ} (hmod : D % 24 = 23) : 4 * mNat D = D + 1 := by grind [mNat]
 
-private def IsForm (D : ℕ) (a b c : ℤ) : Prop :=
+def IsForm (D : ℕ) (a b c : ℤ) : Prop :=
   b ^ 2 - 4 * a * c = -(D : ℤ) ∧ 0 < a
 
-private lemma isForm_c_pos {D : ℕ} (hD : 1 < D) {a b c : ℤ} (h : IsForm D a b c) : 0 < c := by
+lemma isForm_c_pos {D : ℕ} (hD : 1 < D) {a b c : ℤ} (h : IsForm D a b c) : 0 < c := by
   rcases h with ⟨hdisc, ha⟩
-  have hD0 : (0 : ℤ) < D := by exact_mod_cast (by omega : 0 < D)
   nlinarith [sq_nonneg b]
 
-private lemma isForm_b_odd {D : ℕ} (hmod : D % 24 = 23) {a b c : ℤ} (h : IsForm D a b c) :
+lemma isForm_b_odd {D : ℕ} (hmod : D % 24 = 23) {a b c : ℤ} (h : IsForm D a b c) :
     2 * ((b - 1) / 2) + 1 = b := by
   have hdisc := h.1
   have hD4 : (D : ℤ) % 4 = 3 := by omega
   have hnot : b % 2 ≠ 0 := by
     intro hev
-    have hb2 : b ^ 2 = 4 * (b / 2) ^ 2 := by
-      set k := b / 2
-      have : b = 2 * k := by omega
-      rw [this]
-      ring
+    have hb2 : b ^ 2 = 4 * (b / 2) ^ 2 := by grind
     have hD_eq : (D : ℤ) = 4 * (a * c - (b / 2) ^ 2) := by linarith
     omega
   omega
 
-private lemma isForm_r_eq {D : ℕ} (hmod : D % 24 = 23) {a b c : ℤ} (h : IsForm D a b c) :
+lemma isForm_r_eq {D : ℕ} (hmod : D % 24 = 23) {a b c : ℤ} (h : IsForm D a b c) :
     ((b - 1) / 2) ^ 2 + (b - 1) / 2 + (mNat D : ℤ) = a * c := by
   have hb := isForm_b_odd hmod h
   have hm : 4 * (mNat D : ℤ) = (D : ℤ) + 1 := by exact_mod_cast four_mul_mNat hmod
   have hdisc := h.1
   nlinarith
 
-private lemma isForm_gcd_one {D : ℕ} (hsq : Squarefree D) {a b c : ℤ}
+lemma isForm_gcd_one {D : ℕ} (hsq : Squarefree D) {a b c : ℤ}
     (hdisc : b ^ 2 - 4 * a * c = -(D : ℤ)) : Int.gcd (Int.gcd a b) c = 1 := by
   let g : ℕ := Int.gcd (Int.gcd a b) c
   have hgab : (g : ℤ) ∣ ((Int.gcd a b : ℕ) : ℤ) := Int.gcd_dvd_left (Int.gcd a b : ℤ) c
@@ -69,17 +62,16 @@ private lemma isForm_gcd_one {D : ℕ} (hsq : Squarefree D) {a b c : ℤ}
   have hdvd_n : g ^ 2 ∣ D := Int.ofNat_dvd.mp hdvd_z
   exact Nat.isUnit_iff.mp (hsq g (by simpa [sq] using hdvd_n))
 
-private lemma reduced_a_pos {D : ℕ} (hD : 1 < D) {a b c : ℤ}
+lemma reduced_a_pos {D : ℕ} (hD : 1 < D) {a b c : ℤ}
     (h : PartitionParity.IsReducedForm D a b c) : 0 < a := by
   obtain ⟨hdisc, hba, _, _, _⟩ := h
   have ⟨h1, h2⟩ := abs_le.mp hba
-  have hD0 : (0 : ℤ) < D := by exact_mod_cast (by omega : 0 < D)
   by_contra ha
   have : a = 0 := by omega
   have : b = 0 := by omega
   nlinarith
 
-private lemma reduced_finite {D : ℕ} (hD : 1 < D) :
+lemma reduced_finite {D : ℕ} (hD : 1 < D) :
     {p : ℤ × ℤ × ℤ | PartitionParity.IsReducedForm D p.1 p.2.1 p.2.2}.Finite := by
   let B : Finset (ℤ × ℤ × ℤ) :=
     Finset.Icc (1 : ℤ) (D : ℤ) ×ˢ (Finset.Icc (-(D : ℤ)) (D : ℤ) ×ˢ Finset.Icc (1 : ℤ) (D : ℤ))
@@ -89,16 +81,13 @@ private lemma reduced_finite {D : ℕ} (hD : 1 < D) :
   obtain ⟨hdisc, hba, hac, _, _⟩ := hred
   dsimp only at hdisc hba hac
   have ⟨hb1, hb2⟩ := abs_le.mp hba
-  have hb_sq : b ^ 2 ≤ a ^ 2 := by
-    nlinarith [mul_nonneg (show 0 ≤ a - b by omega) (show 0 ≤ a + b by omega)]
-  have ha_sq : a ^ 2 ≤ a * c := by nlinarith [mul_nonneg ha.le (sub_nonneg.mpr hac)]
   have ha_le : a ≤ (D : ℤ) := by nlinarith
   have hc_pos : 0 < c := by omega
   have hc_le : c ≤ (D : ℤ) := by nlinarith [mul_nonneg (show 0 ≤ a - 1 by omega) hc_pos.le]
   simp only [Finset.mem_coe, B, Finset.mem_product, Finset.mem_Icc]
   exact ⟨⟨by omega, ha_le⟩, ⟨by omega, by omega⟩, ⟨by omega, hc_le⟩⟩
 
-private lemma span_singleton_mul_pair {R : Type*} [CommSemiring R] (x u v : R) :
+lemma span_singleton_mul_pair {R : Type*} [CommSemiring R] (x u v : R) :
     Ideal.span ({x} : Set R) * Ideal.span ({u, v} : Set R) = Ideal.span ({x * u, x * v} : Set R) := by
   rw [Ideal.span_mul_span]
   congr 1
@@ -109,20 +98,20 @@ section QuadField
 
 variable (D : ℕ) [hf : Fact (Irreducible (X ^ 2 + C (D : ℚ)))]
 
-private noncomputable abbrev QPoly : ℚ[X] := X ^ 2 + C (D : ℚ)
+noncomputable abbrev QPoly : ℚ[X] := X ^ 2 + C (D : ℚ)
 
-private abbrev QField : Type := AdjoinRoot (QPoly D)
+abbrev QField : Type := AdjoinRoot (QPoly D)
 
-private noncomputable def θ : QField D := AdjoinRoot.root (QPoly D)
+noncomputable def θ : QField D := AdjoinRoot.root (QPoly D)
 
-private lemma θ_sq : θ D ^ 2 = -(D : QField D) := by
+lemma θ_sq : θ D ^ 2 = -(D : QField D) := by
   have h := AdjoinRoot.eval₂_root (QPoly D)
   simp only [QPoly, eval₂_add, eval₂_X_pow, eval₂_C] at h
   have hof : AdjoinRoot.of (QPoly D) (D : ℚ) = (D : QField D) := map_natCast _ D
   rw [hof] at h
   exact eq_neg_of_add_eq_zero_left h
 
-private lemma coords_exists (z : QField D) :
+lemma coords_exists (z : QField D) :
     ∃ x y : ℚ, z = (x : QField D) + (y : QField D) * θ D := by
   induction z using AdjoinRoot.induction_on with
   | ih p =>
@@ -153,7 +142,7 @@ private lemma coords_exists (z : QField D) :
         push_cast
         linear_combination (y : QField D) * hθ
 
-private lemma coords_unique (hD : 0 < D) {x y : ℚ}
+lemma coords_unique (hD : 0 < D) {x y : ℚ}
     (h : (x : QField D) + (y : QField D) * θ D = 0) : x = 0 ∧ y = 0 := by
   have hy : y = 0 := by
     by_contra hy0
@@ -173,9 +162,9 @@ private lemma coords_unique (hD : 0 < D) {x y : ℚ}
   simp only [Rat.cast_zero, zero_mul, add_zero] at h
   exact ⟨Rat.cast_eq_zero.mp h, rfl⟩
 
-private noncomputable def ωK : QField D := (1 + θ D) / 2
+noncomputable def ωK : QField D := (1 + θ D) / 2
 
-private lemma ωK_sq (hmod : D % 24 = 23) :
+lemma ωK_sq (hmod : D % 24 = 23) :
     ωK D ^ 2 = ωK D - (mNat D : QField D) := by
   have hm : (4 : QField D) * (mNat D : QField D) = (D : QField D) + 1 := by
     exact_mod_cast four_mul_mNat hmod
@@ -184,7 +173,7 @@ private lemma ωK_sq (hmod : D % 24 = 23) :
   field_simp
   linear_combination hθ + hm
 
-private lemma ωK_isIntegral (hmod : D % 24 = 23) : IsIntegral ℤ (ωK D) := by
+lemma ωK_isIntegral (hmod : D % 24 = 23) : IsIntegral ℤ (ωK D) := by
   refine ⟨X ^ 2 - X + C (mNat D : ℤ), ?_, ?_⟩
   · have hmon : (X ^ 2 + (-X + C (mNat D : ℤ))).Monic := by
       apply Polynomial.monic_X_pow_add
@@ -198,19 +187,19 @@ private lemma ωK_isIntegral (hmod : D % 24 = 23) : IsIntegral ℤ (ωK D) := by
     have hsq := ωK_sq D hmod
     linear_combination hsq
 
-private noncomputable def ω (hmod : D % 24 = 23) : 𝓞 (QField D) :=
+noncomputable def ω (hmod : D % 24 = 23) : 𝓞 (QField D) :=
   ⟨ωK D, ωK_isIntegral D hmod⟩
 
-private lemma ω_sq (hmod : D % 24 = 23) :
+lemma ω_sq (hmod : D % 24 = 23) :
     ω D hmod ^ 2 = ω D hmod - (mNat D : 𝓞 (QField D)) := by
   apply NumberField.RingOfIntegers.ext
   change (ωK D) ^ 2 = ωK D - (mNat D : QField D)
   exact ωK_sq D hmod
 
-private noncomputable def mkO (hmod : D % 24 = 23) (a b : ℤ) : 𝓞 (QField D) :=
+noncomputable def mkO (hmod : D % 24 = 23) (a b : ℤ) : 𝓞 (QField D) :=
   (a : 𝓞 (QField D)) + (b : 𝓞 (QField D)) * ω D hmod
 
-private lemma mkO_coe (hmod : D % 24 = 23) (a b : ℤ) :
+lemma mkO_coe (hmod : D % 24 = 23) (a b : ℤ) :
     ((mkO D hmod a b : 𝓞 (QField D)) : QField D) =
       (((a : ℚ) + (b : ℚ) / 2 : ℚ) : QField D) + (((b : ℚ) / 2 : ℚ) : QField D) * θ D := by
   change (a : QField D) + (b : QField D) * ωK D = _
@@ -218,7 +207,7 @@ private lemma mkO_coe (hmod : D % 24 = 23) (a b : ℤ) :
   push_cast
   ring
 
-private lemma mkO_inj (hD : 0 < D) (hmod : D % 24 = 23) {a₁ b₁ a₂ b₂ : ℤ}
+lemma mkO_inj (hD : 0 < D) (hmod : D % 24 = 23) {a₁ b₁ a₂ b₂ : ℤ}
     (h : mkO D hmod a₁ b₁ = mkO D hmod a₂ b₂) : a₁ = a₂ ∧ b₁ = b₂ := by
   have hc : ((mkO D hmod a₁ b₁ : 𝓞 (QField D)) : QField D) =
       ((mkO D hmod a₂ b₂ : 𝓞 (QField D)) : QField D) :=
@@ -233,35 +222,35 @@ private lemma mkO_inj (hD : 0 < D) (hmod : D % 24 = 23) {a₁ b₁ a₂ b₂ : �
   have ha : (a₁ : ℚ) = (a₂ : ℚ) := by linarith
   exact ⟨by exact_mod_cast ha, by exact_mod_cast hb⟩
 
-private lemma mkO_add (hmod : D % 24 = 23) (a₁ b₁ a₂ b₂ : ℤ) :
+lemma mkO_add (hmod : D % 24 = 23) (a₁ b₁ a₂ b₂ : ℤ) :
     mkO D hmod a₁ b₁ + mkO D hmod a₂ b₂ = mkO D hmod (a₁ + a₂) (b₁ + b₂) := by
   unfold mkO
   push_cast
   ring
 
-private lemma mkO_sub (hmod : D % 24 = 23) (a₁ b₁ a₂ b₂ : ℤ) :
+lemma mkO_sub (hmod : D % 24 = 23) (a₁ b₁ a₂ b₂ : ℤ) :
     mkO D hmod a₁ b₁ - mkO D hmod a₂ b₂ = mkO D hmod (a₁ - a₂) (b₁ - b₂) := by
   unfold mkO
   push_cast
   ring
 
-private lemma mkO_neg (hmod : D % 24 = 23) (a b : ℤ) :
+lemma mkO_neg (hmod : D % 24 = 23) (a b : ℤ) :
     -(mkO D hmod a b) = mkO D hmod (-a) (-b) := by
   unfold mkO
   push_cast
   ring
 
-private lemma mkO_zero_right (hmod : D % 24 = 23) (a : ℤ) :
+lemma mkO_zero_right (hmod : D % 24 = 23) (a : ℤ) :
     mkO D hmod a 0 = (a : 𝓞 (QField D)) := by
   simp [mkO]
 
-private lemma mkO_int_mul (hmod : D % 24 = 23) (c a b : ℤ) :
+lemma mkO_int_mul (hmod : D % 24 = 23) (c a b : ℤ) :
     (c : 𝓞 (QField D)) * mkO D hmod a b = mkO D hmod (c * a) (c * b) := by
   unfold mkO
   push_cast
   ring
 
-private lemma mkO_mul (hmod : D % 24 = 23) (a₁ b₁ a₂ b₂ : ℤ) :
+lemma mkO_mul (hmod : D % 24 = 23) (a₁ b₁ a₂ b₂ : ℤ) :
     mkO D hmod a₁ b₁ * mkO D hmod a₂ b₂ =
       mkO D hmod (a₁ * a₂ - (mNat D : ℤ) * b₁ * b₂)
         (a₁ * b₂ + b₁ * a₂ + b₁ * b₂) := by
@@ -270,19 +259,19 @@ private lemma mkO_mul (hmod : D % 24 = 23) (a₁ b₁ a₂ b₂ : ℤ) :
   push_cast
   linear_combination (b₁ : 𝓞 (QField D)) * (b₂ : 𝓞 (QField D)) * hsq
 
-private lemma mkO_mul_ω (hmod : D % 24 = 23) (a b : ℤ) :
+lemma mkO_mul_ω (hmod : D % 24 = 23) (a b : ℤ) :
     mkO D hmod a b * ω D hmod = mkO D hmod (-(mNat D : ℤ) * b) (a + b) := by
   have hω : ω D hmod = mkO D hmod 0 1 := by simp [mkO]
   rw [hω, mkO_mul]
   congr 1 <;> ring
 
-private lemma mkO_mul_conj (hmod : D % 24 = 23) (a b : ℤ) :
+lemma mkO_mul_conj (hmod : D % 24 = 23) (a b : ℤ) :
     mkO D hmod a b * mkO D hmod (a + b) (-b) =
       ((a ^ 2 + a * b + (mNat D : ℤ) * b ^ 2 : ℤ) : 𝓞 (QField D)) := by
   rw [mkO_mul, ← mkO_zero_right D hmod]
   congr 1 <;> ring
 
-private lemma ringOfIntegers_surj (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 24 = 23)
+lemma ringOfIntegers_surj (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 24 = 23)
     (z : 𝓞 (QField D)) : ∃ a b : ℤ, z = mkO D hmod a b := by
   obtain ⟨x, y, hxy⟩ := coords_exists D (z : QField D)
   have hz_int : IsIntegral ℤ (z : QField D) := NumberField.RingOfIntegers.isIntegral_coe z
@@ -290,8 +279,7 @@ private lemma ringOfIntegers_surj (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 
   · subst hy
     simp only [Rat.cast_zero, zero_mul, add_zero] at hxy
     have hx_int : IsIntegral ℤ x := by
-      have h1 : IsIntegral ℤ (algebraMap ℚ (QField D) x) := by
-        simpa [Algebra.algebraMap_eq_smul_one, hxy] using hz_int
+      have h1 : IsIntegral ℤ (algebraMap ℚ (QField D) x) := by aesop
       exact (isIntegral_algebraMap_iff (algebraMap ℚ (QField D)).injective).mp h1
     obtain ⟨a, ha⟩ := IsIntegrallyClosed.isIntegral_iff.mp hx_int
     refine ⟨a, 0, NumberField.RingOfIntegers.ext ?_⟩
@@ -300,10 +288,7 @@ private lemma ringOfIntegers_surj (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 
     rw [← ha']
     simp
   · let q : ℚ[X] := X ^ 2 - C (2 * x) * X + C (x ^ 2 + (D : ℚ) * y ^ 2)
-    have hq_eq : q = X ^ 2 + (C (-(2 * x)) * X + C (x ^ 2 + (D : ℚ) * y ^ 2)) := by
-      dsimp [q]
-      rw [map_neg]
-      ring
+    have hq_eq : q = X ^ 2 + (C (-(2 * x)) * X + C (x ^ 2 + (D : ℚ) * y ^ 2)) := by grind
     have hq_monic : q.Monic := by
       rw [hq_eq]
       apply Polynomial.monic_X_pow_add
@@ -314,11 +299,8 @@ private lemma ringOfIntegers_surj (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 
       rw [hq_eq, Polynomial.natDegree_add_eq_left_of_natDegree_lt, Polynomial.natDegree_X_pow]
       rw [Polynomial.natDegree_X_pow]
       refine (Polynomial.natDegree_add_le _ _).trans_lt (max_lt ?_ ?_)
-      · have hle : (C (-(2 * x)) * X).natDegree ≤ 1 :=
-          Polynomial.natDegree_mul_le.trans (by rw [Polynomial.natDegree_C, Polynomial.natDegree_X])
-        omega
-      · rw [Polynomial.natDegree_C]
-        decide
+      · grind
+      · grind
     have hcast : ∀ r : ℚ, (algebraMap ℚ (QField D)) r = (r : QField D) := fun r =>
       map_ratCast (algebraMap ℚ (QField D)) r
     have hq_root : Polynomial.aeval (z : QField D) q = 0 := by
@@ -351,9 +333,7 @@ private lemma ringOfIntegers_surj (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 
       exact hy (coords_unique D (by omega) hzero).2
     have hmin_eq : minpoly ℚ (z : QField D) = q := by
       obtain ⟨r, hr⟩ := hdvd
-      have hr_ne : r ≠ 0 := by
-        rintro rfl
-        simp [hq_monic.ne_zero] at hr
+      have hr_ne : r ≠ 0 := by grind
       have hr_deg : r.natDegree = 0 := by
         have hdm := Polynomial.natDegree_mul hmin_monic.ne_zero hr_ne
         rw [← hr, hq_deg] at hdm
@@ -378,46 +358,27 @@ private lemma ringOfIntegers_surj (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 
     norm_num at hc1 hc0
     let u : ℤ := -((minpoly ℤ (z : QField D)).coeff 1)
     let n : ℤ := (minpoly ℤ (z : QField D)).coeff 0
-    have hu : 2 * x = (u : ℚ) := by
-      change 2 * x = (-((minpoly ℤ (z : QField D)).coeff 1) : ℤ)
-      push_cast
-      linarith
-    have hn : x ^ 2 + (D : ℚ) * y ^ 2 = (n : ℚ) := hc0
-    have h4 : (D : ℚ) * (2 * y) ^ 2 = ((4 * n - u ^ 2 : ℤ) : ℚ) := by
-      push_cast
-      linear_combination 4 * hn - (2 * x + (u : ℚ)) * hu
+    have hu : 2 * x = (u : ℚ) := by grind
     let r : ℚ := 2 * y
     have hnum_den : (r.num : ℚ) / (r.den : ℚ) = r := Rat.num_div_den r
     have hden_pos : (0 : ℚ) < (r.den : ℚ) := Nat.cast_pos.mpr r.den_pos
     have hmul_q : ((D : ℤ) * r.num ^ 2 : ℚ) = ((4 * n - u ^ 2) * (r.den : ℤ) ^ 2 : ℚ) := by
-      have h4' : (D : ℚ) * ((r.num : ℚ) / (r.den : ℚ)) ^ 2 = ((4 * n - u ^ 2 : ℤ) : ℚ) := by
-        rw [hnum_den]; exact h4
+      have h4' : (D : ℚ) * ((r.num : ℚ) / (r.den : ℚ)) ^ 2 = ((4 * n - u ^ 2 : ℤ) : ℚ) := by grind
       have hden_ne : (r.den : ℚ) ≠ 0 := hden_pos.ne'
       rw [div_pow, mul_div_assoc', div_eq_iff (pow_ne_zero 2 hden_ne)] at h4'
       push_cast at h4' ⊢
       linarith
     have hmul_z : (D : ℤ) * r.num ^ 2 = (4 * n - u ^ 2) * (r.den : ℤ) ^ 2 := by
       exact_mod_cast hmul_q
-    have hdvd_z : ((r.den ^ 2 : ℕ) : ℤ) ∣ ((D * r.num.natAbs ^ 2 : ℕ) : ℤ) := by
-      refine ⟨4 * n - u ^ 2, ?_⟩
-      push_cast
-      rw [sq_abs]
-      linarith
+    have hdvd_z : ((r.den ^ 2 : ℕ) : ℤ) ∣ ((D * r.num.natAbs ^ 2 : ℕ) : ℤ) := by aesop
     have hdvd_n : r.den ^ 2 ∣ D * r.num.natAbs ^ 2 := Int.ofNat_dvd.mp hdvd_z
     have hcop : (r.den ^ 2).Coprime (r.num.natAbs ^ 2) := (r.reduced.symm).pow 2 2
     have hden_sq_dvd : r.den ^ 2 ∣ D := hcop.dvd_of_dvd_mul_right hdvd_n
     have hden_unit : IsUnit r.den := hsq r.den (by simpa [sq] using hden_sq_dvd)
     have hden_one : r.den = 1 := Nat.isUnit_iff.mp hden_unit
     let v : ℤ := r.num
-    have hv : 2 * y = (v : ℚ) := by
-      change r = (r.num : ℚ)
-      rw [← hnum_den, hden_one]
-      simp
-    have hcong_q : ((u ^ 2 + (D : ℤ) * v ^ 2 : ℤ) : ℚ) = ((4 * n : ℤ) : ℚ) := by
-      push_cast
-      rw [← hu, ← hv]
-      nlinarith
-    have hcong : u ^ 2 + (D : ℤ) * v ^ 2 = 4 * n := by exact_mod_cast hcong_q
+    have hv : 2 * y = (v : ℚ) := by aesop
+    have hcong : u ^ 2 + (D : ℤ) * v ^ 2 = 4 * n := by grind
     have hpar : (u - v) % 2 = 0 := by
       have hu2 : (u % 2) ^ 2 % 4 = u ^ 2 % 4 := by
         have h := (Int.emod_add_mul_ediv u 2).symm
@@ -429,17 +390,10 @@ private lemma ringOfIntegers_surj (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 
         conv_rhs => rw [h]
         ring_nf
         omega
-      have hmod4 : (u ^ 2 + (D : ℤ) * v ^ 2) % 4 = 0 := by omega
       have hD4 : (D : ℤ) % 4 = 3 := by omega
       have hstep : ((u % 2) ^ 2 + 3 * (v % 2) ^ 2) % 4 = 0 := by
-        have h1 : ((D : ℤ) * v ^ 2) % 4 = (3 * (v % 2) ^ 2) % 4 := by
-          rw [Int.mul_emod, hD4, ← hv2]
-          simp [Int.mul_emod]
+        have h1 : ((D : ℤ) * v ^ 2) % 4 = (3 * (v % 2) ^ 2) % 4 := by simp [Int.mul_emod, hD4, hv2]
         omega
-      have hu_lt : 0 ≤ u % 2 ∧ u % 2 < 2 :=
-        ⟨Int.emod_nonneg _ (by omega), Int.emod_lt_of_pos _ (by omega)⟩
-      have hv_lt : 0 ≤ v % 2 ∧ v % 2 < 2 :=
-        ⟨Int.emod_nonneg _ (by omega), Int.emod_lt_of_pos _ (by omega)⟩
       have heq_mod : u % 2 = v % 2 := by
         rcases (show u % 2 = 0 ∨ u % 2 = 1 by omega) with hu0 | hu1 <;>
           rcases (show v % 2 = 0 ∨ v % 2 = 1 by omega) with hv0 | hv1 <;>
@@ -453,14 +407,13 @@ private lemma ringOfIntegers_surj (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 
     have hx_eq : (a : ℚ) + (b : ℚ) / 2 = x := by
       have hab_q : (2 : ℚ) * (a : ℚ) + (b : ℚ) = (u : ℚ) := by exact_mod_cast hab
       linarith
-    have hy_eq : (b : ℚ) / 2 = y := by
-      dsimp [b]; linarith
+    have hy_eq : (b : ℚ) / 2 = y := by grind
     rw [hx_eq, hy_eq]
 
-private noncomputable def formIdeal (hmod : D % 24 = 23) (a b : ℤ) : Ideal (𝓞 (QField D)) :=
+noncomputable def formIdeal (hmod : D % 24 = 23) (a b : ℤ) : Ideal (𝓞 (QField D)) :=
   Ideal.span {(a : 𝓞 (QField D)), mkO D hmod ((b - 1) / 2) 1}
 
-private lemma formIdeal_ne_bot (hmod : D % 24 = 23) {a : ℤ} (ha : a ≠ 0) (b : ℤ) :
+lemma formIdeal_ne_bot (hmod : D % 24 = 23) {a : ℤ} (ha : a ≠ 0) (b : ℤ) :
     formIdeal D hmod a b ≠ ⊥ := by
   intro hbot
   have hmem : (a : 𝓞 (QField D)) ∈ formIdeal D hmod a b :=
@@ -468,11 +421,11 @@ private lemma formIdeal_ne_bot (hmod : D % 24 = 23) {a : ℤ} (ha : a ≠ 0) (b 
   rw [hbot, Ideal.mem_bot] at hmem
   exact ha (Int.cast_eq_zero.mp hmem)
 
-private noncomputable def formIdeal0 (hmod : D % 24 = 23) (a b : ℤ) (ha : a ≠ 0) :
+noncomputable def formIdeal0 (hmod : D % 24 = 23) (a b : ℤ) (ha : a ≠ 0) :
     (Ideal (𝓞 (QField D)))⁰ :=
   ⟨formIdeal D hmod a b, mem_nonZeroDivisors_of_ne_zero (formIdeal_ne_bot D hmod ha b)⟩
 
-private lemma ideal_eq_formClass (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 24 = 23)
+lemma ideal_eq_formClass (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 24 = 23)
     (I : (Ideal (𝓞 (QField D)))⁰) :
     ∃ a b c : ℤ, ∃ h : IsForm D a b c,
       ClassGroup.mk0 I = ClassGroup.mk0 (formIdeal0 D hmod a b h.2.ne') := by
@@ -491,9 +444,6 @@ private lemma ideal_eq_formClass (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 2
       exact Ideal.mul_mem_right _ _ hzI
     have hm : 4 * (mNat D : ℤ) = (D : ℤ) + 1 := by exact_mod_cast four_mul_mNat hmod
     have hpos_z : 0 < a ^ 2 + a * b + (mNat D : ℤ) * b ^ 2 := by
-      have h4 : 4 * (a ^ 2 + a * b + (mNat D : ℤ) * b ^ 2) =
-          (2 * a + b) ^ 2 + (D : ℤ) * b ^ 2 := by nlinarith
-      have hD0 : (0 : ℤ) < D := by exact_mod_cast (by omega : 0 < D)
       rcases hab with ha | hb
       · by_cases hb0 : b = 0
         · subst hb0; nlinarith [sq_pos_of_ne_zero ha]
@@ -572,7 +522,7 @@ private lemma ideal_eq_formClass (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 2
     exact ⟨k - 1, by linarith⟩
   obtain ⟨a₀, ha₀_eq⟩ := hd_dvd_e
   obtain ⟨r₀, hr₀_eq⟩ := hd_dvd_r
-  have ha₀_pos : 0 < a₀ := by nlinarith [he_spec.1, hd_spec.1]
+  have ha₀_pos : 0 < a₀ := by nlinarith
   have hprod_mem : (((d : ℤ) * (r₀ ^ 2 + r₀ + (mNat D : ℤ)) : ℤ) : 𝓞 (QField D)) ∈
       (I : Ideal (𝓞 (QField D))) := by
     have h1 : (((d : ℤ) * (r₀ ^ 2 + r₀ + (mNat D : ℤ)) : ℤ) : 𝓞 (QField D)) =
@@ -585,10 +535,6 @@ private lemma ideal_eq_formClass (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 2
     rw [h1]
     exact Ideal.mul_mem_right _ _ hr_mem
   obtain ⟨c₀, hc₀_eq⟩ := he_dvd _ hprod_mem
-  have hac_eq : r₀ ^ 2 + r₀ + (mNat D : ℤ) = a₀ * c₀ := by
-    have hd_pos : (0 : ℤ) < d := by exact_mod_cast hd_spec.1
-    rw [ha₀_eq] at hc₀_eq
-    nlinarith
   let b₀ : ℤ := 2 * r₀ + 1
   have hform : IsForm D a₀ b₀ c₀ := by
     refine ⟨?_, ha₀_pos⟩
@@ -612,9 +558,7 @@ private lemma ideal_eq_formClass (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 2
         rw [h1]
         exact Ideal.sub_mem _ hz (Ideal.mul_mem_left _ _ hr_mem)
       obtain ⟨p, hp⟩ := he_dvd _ hx_mem
-      have hx_eq : x = p * ((d : ℤ) * a₀) + q * ((d : ℤ) * r₀) := by
-        rw [ha₀_eq, hr₀_eq] at hp
-        linear_combination hp
+      have hx_eq : x = p * ((d : ℤ) * a₀) + q * ((d : ℤ) * r₀) := by grind
       have hy_eq : y = q * (d : ℤ) := by linarith
       have hz_decomp : mkO D hmod x y =
           (p : 𝓞 (QField D)) * (((d : ℤ) : 𝓞 (QField D)) * (a₀ : 𝓞 (QField D))) +
@@ -629,10 +573,7 @@ private lemma ideal_eq_formClass (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 2
         (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
     · rw [Ideal.span_le]
       rintro z (rfl | rfl)
-      · have h1 : ((d : ℤ) : 𝓞 (QField D)) * (a₀ : 𝓞 (QField D)) =
-            ((e : ℤ) : 𝓞 (QField D)) := by
-          exact_mod_cast ha₀_eq.symm
-        rw [h1]; exact he_spec.2
+      · simp_all
       · have h1 : ((d : ℤ) : 𝓞 (QField D)) * mkO D hmod r₀ 1 = mkO D hmod r d := by
           rw [mkO_int_mul, hr₀_eq, mul_one]
         rw [h1]; exact hr_mem
@@ -642,15 +583,13 @@ private lemma ideal_eq_formClass (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 2
   · exact Int.cast_ne_zero.mpr (by omega)
   · simp [Ideal.span_singleton_one, hI_eq, formIdeal0]
 
-private lemma translate_form (hmod : D % 24 = 23) {a b c : ℤ} (h : IsForm D a b c) (k : ℤ) :
+lemma translate_form (hmod : D % 24 = 23) {a b c : ℤ} (h : IsForm D a b c) (k : ℤ) :
     IsForm D a (b + 2 * k * a) (c + k * b + k ^ 2 * a) ∧
       formIdeal D hmod a (b + 2 * k * a) = formIdeal D hmod a b := by
   have hform : IsForm D a (b + 2 * k * a) (c + k * b + k ^ 2 * a) :=
     ⟨by linear_combination h.1, h.2⟩
   refine ⟨hform, ?_⟩
-  have hshift : (b + 2 * k * a - 1) / 2 = (b - 1) / 2 + k * a := by
-    rw [show b + 2 * k * a - 1 = (b - 1) + 2 * (k * a) by ring,
-      Int.add_mul_ediv_left _ _ (by decide)]
+  have hshift : (b + 2 * k * a - 1) / 2 = (b - 1) / 2 + k * a := by grind
   unfold formIdeal
   rw [hshift]
   have hgen : mkO D hmod ((b - 1) / 2 + k * a) 1 =
@@ -659,23 +598,10 @@ private lemma translate_form (hmod : D % 24 = 23) {a b c : ℤ} (h : IsForm D a 
     push_cast
     ring
   apply le_antisymm
-  · rw [Ideal.span_le]
-    rintro z (rfl | rfl)
-    · exact Ideal.subset_span (by simp)
-    · rw [hgen]
-      exact Ideal.add_mem _ (Ideal.subset_span (by simp))
-        (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
-  · rw [Ideal.span_le]
-    rintro z (rfl | rfl)
-    · exact Ideal.subset_span (by simp)
-    · have hgen' : mkO D hmod ((b - 1) / 2) 1 =
-          mkO D hmod ((b - 1) / 2 + k * a) 1 - (k : 𝓞 (QField D)) * (a : 𝓞 (QField D)) := by
-        linear_combination -hgen
-      rw [hgen']
-      exact Ideal.sub_mem _ (Ideal.subset_span (by simp))
-        (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
+  · aesop
+  · aesop
 
-private lemma invert_form (hD : 1 < D) (hmod : D % 24 = 23) {a b c : ℤ} (h : IsForm D a b c) :
+lemma invert_form (hD : 1 < D) (hmod : D % 24 = 23) {a b c : ℤ} (h : IsForm D a b c) :
     ∃ h' : IsForm D c (-b) a,
       ClassGroup.mk0 (formIdeal0 D hmod a b h.2.ne') =
         ClassGroup.mk0 (formIdeal0 D hmod c (-b) h'.2.ne') := by
@@ -698,15 +624,11 @@ private lemma invert_form (hD : 1 < D) (hmod : D % 24 = 23) {a b c : ℤ} (h : I
     rw [mul_comm]
     dsimp [α, αbar]
     rw [mkO_mul_conj]
-    have : r ^ 2 + r * 1 + (mNat D : ℤ) * 1 ^ 2 = a * c := by
-      dsimp [r]; linarith
+    have : r ^ 2 + r * 1 + (mNat D : ℤ) * 1 ^ 2 = a * c := by grind
     rw [this]
     push_cast
     rfl
-  have hneg : mkO D hmod (-(r + 1)) 1 = -αbar := by
-    dsimp [αbar]
-    rw [mkO_neg]
-    congr 1
+  have hneg : mkO D hmod (-(r + 1)) 1 = -αbar := by grind [mkO_neg]
   rw [ClassGroup.mk0_eq_mk0_iff]
   refine ⟨αbar, (a : 𝓞 (QField D)), hαbar_ne, ha_ne, ?_⟩
   change Ideal.span {αbar} * formIdeal D hmod a b =
@@ -722,15 +644,15 @@ private lemma invert_form (hD : 1 < D) (hmod : D % 24 = 23) {a b c : ℤ} (h : I
     · have h1 : αbar * (a : 𝓞 (QField D)) = -((a : 𝓞 (QField D)) * -αbar) := by ring
       rw [h1]
       exact Submodule.neg_mem _ (Ideal.subset_span (by simp))
-    · exact Ideal.subset_span (by simp)
+    · aesop
   · rw [Ideal.span_le]
     rintro z (rfl | rfl)
-    · exact Ideal.subset_span (by simp)
+    · aesop
     · have h1 : (a : 𝓞 (QField D)) * -αbar = -(αbar * (a : 𝓞 (QField D))) := by ring
       rw [h1]
       exact Submodule.neg_mem _ (Ideal.subset_span (by simp))
 
-private lemma exists_reduced_eq_class (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 24 = 23) :
+lemma exists_reduced_eq_class (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 24 = 23) :
     ∀ (n : ℕ) (a b c : ℤ) (h : IsForm D a b c), a.natAbs = n →
       ∃ a' b' c' : ℤ, PartitionParity.IsReducedForm D a' b' c' ∧
         ∃ ha' : a' ≠ 0,
@@ -753,8 +675,8 @@ private lemma exists_reduced_eq_class (hD : 1 < D) (hsq : Squarefree D) (hmod : 
         ClassGroup.mk0 (formIdeal0 D hmod a b h.2.ne') := by
       congr 1
       exact Subtype.ext hideal₁
-    have hb₁_lo : -a < b₁ := by dsimp [b₁]; linarith
-    have hb₁_hi : b₁ ≤ a := by dsimp [b₁]; linarith
+    have hb₁_lo : -a < b₁ := by grind
+    have hb₁_hi : b₁ ≤ a := by grind
     have habs_b₁ : |b₁| ≤ a := abs_le.mpr ⟨by omega, hb₁_hi⟩
     by_cases hca : c₁ < a
     · obtain ⟨hinv, hcls_inv⟩ := invert_form D hD hmod h₁
@@ -774,10 +696,9 @@ private lemma exists_reduced_eq_class (hD : 1 < D) (hsq : Squarefree D) (hmod : 
         rintro (heq | heq)
         · have : b₁ = a ∨ b₁ = -a := abs_eq (by omega) |>.mp heq
           omega
-        · by_contra hneg
-          exact heq_neg ⟨heq, by omega⟩
+        · omega
 
-private theorem classNumber_le_ncard_reduced (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 24 = 23) :
+theorem classNumber_le_ncard_reduced (hD : 1 < D) (hsq : Squarefree D) (hmod : D % 24 = 23) :
     NumberField.classNumber (QField D) ≤
       {p : ℤ × ℤ × ℤ | PartitionParity.IsReducedForm D p.1 p.2.1 p.2.2}.ncard := by
   let S : Set (ℤ × ℤ × ℤ) := {p | PartitionParity.IsReducedForm D p.1 p.2.1 p.2.2}

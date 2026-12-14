@@ -1,100 +1,63 @@
 import OMAReductions.R_oeis_a036685_R1
 
-/- The finite step of reduction #153437 for the single-heap positions in Grundy's game
-(OEIS A036685). The table is verified against the mex recursion on every heap through 400. -/
+-- Step oeis-a036685.R1.H1: hypothesis H1 of reduction oeis-a036685.R1
+-- Credit: @Herteby
+-- Method: the Grundy values g 0, ..., g 400 are stored one byte each in the number T. The kernel checks
+-- (A) no option of heap n has value T[n], (B) every m < T[n] is the value of an option of heap n,
+-- (C) T[n] = 0 exactly at the listed heaps. Strong induction then shows every Grundy function agrees with T.
 
-namespace GrundyCertificate
+namespace OMA.A036685H1
 
--- Byte n of this numeral stores the proposed value at heap n, least significant byte first.
-private def table : ℕ := 0x0302050302050302000302000304000304070304070c040205040205040205030205030005030005080003040203080205010205010200010205010c00010c000110000110020110020110020103021003020e03000d03020d03020d01020d01020d01020d01020d01050d01050d010500010e00010e0001030204030004030004030004030204030204030204030204030204030504030504030504030502030502010502010502010a020403020403020403020403020403020403020403020403020403020403050403050a03050c03050c03070803070803070c030705030705030805030802030b02030b02030b02030b0203080203060203060203060203040208040208040205040205040205040205040205030205030205030205030205030205030205030205030205030205030407030407030407030402050402050402030402030402030402030402030402030102030102050102000102000104050104050104050104020104020104020103020104000304000304000304020301020301020001020001020001000000
+/-- `g 0, ..., g 400`, byte `i` holding `g i`. -/
+def T : ℕ :=
+  5946315199237543857355166111736075933841186420995852579436747196021527960823179457898746157551423764777657405498987714042573161901790517054184165372975732613455795451160434629375000181738815016952699227778426187290645597785642319043936389154670056059400196222809184239551441759979457482869760695620515518807324813615721789959005278162307776728860918485374760104746254914894581927185709055674142458578253263177004819710550842727174025805304418435165447534437621649989155158799748164324772184674306165210517869364385458465567140554735473673598171328205514220861699189125295381863838210145538485796648584415060416390789971770407845306315594887169004250893497490904588788895386224812714173797733299996169841104358779445792343392977077965648929330026601174378524500302736238007987967302414183905015209579907847313109716562081045402757487237590726427193608700491428808531628729028992655409829970051411775241245923340154872618818956298976035844839483914910532942451179520
 
-private def value (n : ℕ) : ℕ := (table >>> (8 * n)) % 256
+/-- The Grundy value of heap `i` read from the table. -/
+def tab (i : ℕ) : ℕ := (T >>> (8 * i)) % 256
 
-private def options (n : ℕ) : List ℕ :=
-  (List.range ((n - 1) / 2)).map fun j => value (j+1) ^^^ value (n-(j+1))
-
-private def valid (n : ℕ) : Bool :=
-  let moves := options n
-  decide (value n ∉ moves) && (List.range (value n)).all moves.contains
-
-private theorem options_iff {n k : ℕ} : k ∈ options n ↔
-    ∃ a b : ℕ, 1 ≤ a ∧ a < b ∧ a+b=n ∧ value a ^^^ value b = k := by
-  simp only [options, List.mem_map, List.mem_range]
-  constructor
-  · rintro ⟨j, hj, hk⟩
-    exact ⟨j+1, n-(j+1), by omega, by omega, by omega, hk⟩
-  · rintro ⟨a,b,ha,hab,heq,hk⟩
-    refine ⟨a-1, by omega, ?_⟩
-    rwa [show a-1+1 = a by omega, show n-a = b by omega]
-
--- Separate the kernel computations to keep each certificate small.
-private def block (i : ℕ) : Prop := ∀ j : Fin 20, i*20+j.val ≤ 400 → valid (i*20+j.val) = true
-private instance (i : ℕ) : Decidable (block i) := inferInstanceAs (Decidable (∀ j : Fin 20, i*20+j.val ≤ 400 → valid (i*20+j.val) = true))
-set_option maxHeartbeats 1000000 in
-section
-set_option maxRecDepth 5000 in
-section
-private theorem block0 : block 0 := by decide +kernel
-private theorem block1 : block 1 := by decide +kernel
-private theorem block2 : block 2 := by decide +kernel
-private theorem block3 : block 3 := by decide +kernel
-private theorem block4 : block 4 := by decide +kernel
-private theorem block5 : block 5 := by decide +kernel
-private theorem block6 : block 6 := by decide +kernel
-private theorem block7 : block 7 := by decide +kernel
-private theorem block8 : block 8 := by decide +kernel
-private theorem block9 : block 9 := by decide +kernel
-private theorem block10 : block 10 := by decide +kernel
-private theorem block11 : block 11 := by decide +kernel
-private theorem block12 : block 12 := by decide +kernel
-private theorem block13 : block 13 := by decide +kernel
-private theorem block14 : block 14 := by decide +kernel
-private theorem block15 : block 15 := by decide +kernel
-private theorem block16 : block 16 := by decide +kernel
-private theorem block17 : block 17 := by decide +kernel
-private theorem block18 : block 18 := by decide +kernel
-private theorem block19 : block 19 := by decide +kernel
-private theorem block20 : block 20 := by decide +kernel
-
-private theorem checked (n : ℕ) (hn : n ≤ 400) : valid n = true := by
-  have blocks (i : ℕ) (hi : i ≤ 20) : block i := by
-    interval_cases i <;> first | assumption | exact block0 | exact block1 | exact block2 | exact block3 | exact block4 | exact block5 | exact block6 | exact block7 | exact block8 | exact block9 | exact block10 | exact block11 | exact block12 | exact block13 | exact block14 | exact block15 | exact block16 | exact block17 | exact block18 | exact block19 | exact block20
-  have h := blocks (n/20) (by omega) ⟨n%20, by omega⟩
-  simpa only [show n/20*20+n%20 = n by omega] using h (by dsimp; omega)
-
-private theorem correct (g : ℕ → ℕ) (hg : OMA.S_oeis_a036685.IsGrundyFunction g)
-    (n : ℕ) (hn : n ≤ 400) : g n = value n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    have h := checked n hn
-    simp only [valid, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true,
-      List.mem_range, List.contains_iff_mem] at h
-    rw [hg n]
-    apply IsLeast.csInf_eq
-    constructor
-    · intro a b ha hab heq he
-      apply h.1
-      exact options_iff.mpr ⟨a,b,ha,hab,heq,by rwa [ih a (by omega) (by omega),
-        ih b (by omega) (by omega)] at he⟩
-    · intro k hk
-      by_contra! hlt
-      obtain ⟨a,b,ha,hab,heq,he⟩ := options_iff.mp (h.2 k hlt)
-      exact hk a b ha hab heq (by rwa [ih a (by omega) (by omega), ih b (by omega) (by omega)])
-
-private theorem zeros : ∀ n : Fin 401, (value n.val = 0 ↔ n.val ∈ ({0, 1, 2, 4, 7, 10, 20, 23, 26, 50, 53, 270, 273, 276, 282, 285, 288,
-      316, 334, 337, 340, 346, 359, 362, 365, 386, 389, 392, 566, 630, 633, 636, 639, 673, 676,
-      682, 685, 923, 926, 929, 932, 1222} : Set ℕ)) := by
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
+theorem checkA : ∀ n < 401, ∀ a < n, 1 ≤ a → 2 * a < n → tab a ^^^ tab (n - a) ≠ tab n := by
   decide +kernel
-end
-end
 
+theorem checkB : ∀ n < 401, ∀ m < tab n, ∃ a < n, 1 ≤ a ∧ 2 * a < n ∧ tab a ^^^ tab (n - a) = m := by
+  decide +kernel
 
-end GrundyCertificate
+/-- The listed heaps. -/
+def zeros : List ℕ :=
+  [0, 1, 2, 4, 7, 10, 20, 23, 26, 50, 53, 270, 273, 276,
+    282, 285, 288, 316, 334, 337, 340, 346, 359, 362, 365, 386, 389, 392,
+    566, 630, 633, 636, 639, 673, 676, 682, 685, 923, 926, 929, 932, 1222]
 
-open GrundyCertificate
+theorem checkC : ∀ n < 401, (tab n = 0 ↔ n ∈ zeros) := by
+  decide +kernel
+
+theorem step (g : ℕ → ℕ) (hg : OMA.S_oeis_a036685.IsGrundyFunction g) (n : ℕ) (hn : n ≤ 400)
+    (ih : ∀ a < n, g a = tab a) : g n = tab n := by
+  have mem : tab n ∈ {m : ℕ | ∀ a b : ℕ, 1 ≤ a → a < b → a + b = n → (g a ^^^ g b) ≠ m} := by
+    intro a b ha hab habn
+    have hb : b = n - a := by omega
+    rw [ih a (by omega), ih b (by omega), hb]
+    exact checkA n (by omega) a (by omega) ha (by omega)
+  rw [hg n]
+  apply le_antisymm (Nat.sInf_le mem)
+  by_contra hlt
+  rw [not_le] at hlt
+  have hS := Nat.sInf_mem ⟨_, mem⟩
+  obtain ⟨a, han, ha, h2a, hval⟩ := checkB n (by omega) _ hlt
+  apply hS a (n - a) ha (by omega) (by omega)
+  rw [ih a han, ih (n - a) (by omega)]
+  exact hval
+
+theorem agree (g : ℕ → ℕ) (hg : OMA.S_oeis_a036685.IsGrundyFunction g) :
+    ∀ n, n ≤ 400 → g n = tab n := by
+  intro n
+  induction n using Nat.strong_induction_on with
+  | _ n ih => exact fun hn => step g hg n hn (fun a ha => ih a ha (by omega))
+
+end OMA.A036685H1
 
 theorem OMA.solution : OMA.R_oeis_a036685_R1.H1 := by
   intro g hg n hn
-  rw [correct g hg n hn]
-  exact zeros ⟨n, by omega⟩
+  rw [OMA.A036685H1.agree g hg n hn]
+  rw [OMA.A036685H1.checkC n (by omega)]
+  simp only [OMA.A036685H1.zeros, List.mem_cons, List.not_mem_nil, or_false, Set.mem_insert_iff,
+    Set.mem_singleton_iff]

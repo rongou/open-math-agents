@@ -25,30 +25,30 @@ at every `j >= k1`:
 
 open CollatzConjecture
 
-private def syrStep (acc : ℕ × Bool) (e : ℕ) : ℕ × Bool :=
+def syrStep (acc : ℕ × Bool) (e : ℕ) : ℕ × Bool :=
   if acc.2 ∧ acc.1 % 2 = 1 ∧ 1 ≤ e ∧ 2 ^ e ∣ (3 * acc.1 + 1)
   then ((3 * acc.1 + 1) / 2 ^ e, true)
   else (0, false)
 
-private def oddPart : ℕ → ℕ
+def oddPart : ℕ → ℕ
   | 0 => 0
   | n + 1 => if (n + 1) % 2 = 0 then oddPart ((n + 1) / 2) else n + 1
 
-private def accStep (x : ℕ) : ℕ := oddPart (3 * x + 1)
+def accStep (x : ℕ) : ℕ := oddPart (3 * x + 1)
 
-private def wordWeight (l : List ℕ) : ℚ :=
+def wordWeight (l : List ℕ) : ℚ :=
   ((3 ^ l.length : ℕ) : ℚ) / ((2 ^ l.sum : ℕ) : ℚ)
 
-private lemma wordWeight_nonneg (l : List ℕ) : 0 ≤ wordWeight l := by
+lemma wordWeight_nonneg (l : List ℕ) : 0 ≤ wordWeight l := by
   unfold wordWeight; positivity
 
-private lemma wordWeight_append (l1 l2 : List ℕ) :
+lemma wordWeight_append (l1 l2 : List ℕ) :
     wordWeight (l1 ++ l2) = wordWeight l1 * wordWeight l2 := by
   unfold wordWeight
   simp only [List.length_append, List.sum_append, pow_add, Nat.cast_mul]
   ring
 
-private lemma oddPart_of_odd {y : ℕ} (hy : y % 2 = 1) : oddPart y = y := by
+lemma oddPart_of_odd {y : ℕ} (hy : y % 2 = 1) : oddPart y = y := by
   cases y with
   | zero => omega
   | succ n =>
@@ -56,11 +56,11 @@ private lemma oddPart_of_odd {y : ℕ} (hy : y % 2 = 1) : oddPart y = y := by
     have hne : (n + 1) % 2 ≠ 0 := by omega
     simp [hne]
 
-private lemma oddPart_two_pow_mul : ∀ e y : ℕ, y % 2 = 1 → oddPart (2 ^ e * y) = y
+lemma oddPart_two_pow_mul : ∀ e y : ℕ, y % 2 = 1 → oddPart (2 ^ e * y) = y
   | 0, y, hy => by simpa using oddPart_of_odd hy
   | e + 1, y, hy => by
     have hpos : 0 < 2 ^ (e + 1) * y := Nat.mul_pos (by positivity) (by omega)
-    have hev : (2 ^ (e + 1) * y) % 2 = 0 := by rw [pow_succ', mul_assoc]; omega
+    have hev : (2 ^ (e + 1) * y) % 2 = 0 := by grind
     have hdiv : (2 ^ (e + 1) * y) / 2 = 2 ^ e * y := by rw [pow_succ', mul_assoc]; omega
     cases h : 2 ^ (e + 1) * y with
     | zero => omega
@@ -69,13 +69,13 @@ private lemma oddPart_two_pow_mul : ∀ e y : ℕ, y % 2 = 1 → oddPart (2 ^ e 
       rw [← h, if_pos hev, hdiv]
       exact oddPart_two_pow_mul e y hy
 
-private lemma accStep_of_eq {x y e : ℕ} (hy : y % 2 = 1) (heq : 3 * x + 1 = 2 ^ e * y) :
+lemma accStep_of_eq {x y e : ℕ} (hy : y % 2 = 1) (heq : 3 * x + 1 = 2 ^ e * y) :
     accStep x = y := by
   unfold accStep
   rw [heq]
   exact oddPart_two_pow_mul e y hy
 
-private lemma syrStep_foldl_false (l : List ℕ) (a : ℕ) :
+lemma syrStep_foldl_false (l : List ℕ) (a : ℕ) :
     (l.foldl syrStep (a, false)).2 = false := by
   induction l generalizing a with
   | nil => rfl
@@ -83,13 +83,13 @@ private lemma syrStep_foldl_false (l : List ℕ) (a : ℕ) :
     simp [syrStep]
     exact ih 0
 
-private lemma syrStep_foldl_append {l1 l2 : List ℕ} {m mid b : ℕ}
+lemma syrStep_foldl_append {l1 l2 : List ℕ} {m mid b : ℕ}
     (h1 : l1.foldl syrStep (m, true) = (mid, true))
     (h2 : l2.foldl syrStep (mid, true) = (b, true)) :
     (l1 ++ l2).foldl syrStep (m, true) = (b, true) := by
   rw [List.foldl_append, h1, h2]
 
-private lemma syrStep_foldl_cons_spec {e : ℕ} {es : List ℕ} {m b : ℕ}
+lemma syrStep_foldl_cons_spec {e : ℕ} {es : List ℕ} {m b : ℕ}
     (h : (e :: es).foldl syrStep (m, true) = (b, true)) :
     m % 2 = 1 ∧ 1 ≤ e ∧ 2 ^ e ∣ (3 * m + 1) ∧
       es.foldl syrStep ((3 * m + 1) / 2 ^ e, true) = (b, true) := by
@@ -104,7 +104,7 @@ private lemma syrStep_foldl_cons_spec {e : ℕ} {es : List ℕ} {m b : ℕ}
     rw [h] at hf
     simp at hf
 
-private lemma syrStep_foldl_odd_start (l : List ℕ) {m b : ℕ} (hb : b % 2 = 1)
+lemma syrStep_foldl_odd_start (l : List ℕ) {m b : ℕ} (hb : b % 2 = 1)
     (h : l.foldl syrStep (m, true) = (b, true)) : m % 2 = 1 := by
   cases l with
   | nil =>
@@ -113,22 +113,17 @@ private lemma syrStep_foldl_odd_start (l : List ℕ) {m b : ℕ} (hb : b % 2 = 1
   | cons e es =>
     exact (syrStep_foldl_cons_spec h).1
 
-private lemma invStep_syrStep {x y e : ℕ} (he : 1 ≤ e) (heq : 3 * x + 1 = 2 ^ e * y) :
+lemma invStep_syrStep {x y e : ℕ} (he : 1 ≤ e) (heq : 3 * x + 1 = 2 ^ e * y) :
     syrStep (x, true) e = (y, true) := by
-  have h2dvd : 2 ∣ 2 ^ e * y := by
-    have : 2 ∣ 2 ^ e := dvd_pow_self 2 (by omega)
-    exact dvd_mul_of_dvd_left this y
+  have h2dvd : 2 ∣ 2 ^ e * y := by grind
   have hx : x % 2 = 1 := by omega
   have hdvd : 2 ^ e ∣ (3 * x + 1) := ⟨y, heq⟩
-  have hdiv : (3 * x + 1) / 2 ^ e = y := by
-    rw [heq, Nat.mul_div_cancel_left _ (by positivity)]
+  have hdiv : (3 * x + 1) / 2 ^ e = y := by aesop
   simp [syrStep, hx, he, hdvd, hdiv]
 
-private lemma two_pow_add_two_mod3 (e : ℕ) : 2 ^ (e + 2) % 3 = 2 ^ e % 3 := by
-  rw [pow_add]
-  omega
+lemma two_pow_add_two_mod3 (e : ℕ) : 2 ^ (e + 2) % 3 = 2 ^ e % 3 := by grind
 
-private lemma two_pow_mul_mod3_of_parity (m1 e : ℕ) (_hm : m1 % 3 ≠ 0)
+lemma two_pow_mul_mod3_of_parity (m1 e : ℕ) (_hm : m1 % 3 ≠ 0)
     (hpar : (m1 % 3 = 1 ∧ e % 2 = 0) ∨ (m1 % 3 = 2 ∧ e % 2 = 1)) :
     (2 ^ e * m1) % 3 = 1 := by
   have hpow : ∀ n : ℕ, 2 ^ n % 3 = if n % 2 = 0 then 1 else 2 := by
@@ -138,15 +133,11 @@ private lemma two_pow_mul_mod3_of_parity (m1 e : ℕ) (_hm : m1 % 3 ≠ 0)
     | succ k ih =>
       rw [pow_succ]
       split_ifs at ih ⊢ <;> omega
-  have hpe := hpow e
   rcases hpar with ⟨h1, h2⟩ | ⟨h1, h2⟩
-  · rw [if_pos h2] at hpe
-    rw [Nat.mul_mod, hpe, h1]
-  · have hne : e % 2 ≠ 0 := by omega
-    rw [if_neg hne] at hpe
-    rw [Nat.mul_mod, hpe, h1]
+  · simp_all [Nat.mul_mod]
+  · simp_all [Nat.mul_mod]
 
-private lemma exists_e1_mod3 (m1 r : ℕ) (hm : m1 % 3 ≠ 0) (hr : r = 1 ∨ r = 2) :
+lemma exists_e1_mod3 (m1 r : ℕ) (hm : m1 % 3 ≠ 0) (hr : r = 1 ∨ r = 2) :
     ∃ e1 : ℕ, 5 ≤ e1 ∧ e1 ≤ 10 ∧
       ((m1 % 3 = 1 ∧ e1 % 2 = 0) ∨ (m1 % 3 = 2 ∧ e1 % 2 = 1)) ∧
       (2 ^ e1 * m1) % 3 = 1 ∧ ((2 ^ e1 * m1 - 1) / 3) % 3 = r := by
@@ -169,7 +160,7 @@ private lemma exists_e1_mod3 (m1 r : ℕ) (hm : m1 % 3 ≠ 0) (hr : r = 1 ∨ r 
 /-- Constructive 2-step shell-landing theorem: every odd `m1` with `3 ∤ m1` and
 `1024 * m1 ≤ 2 ^ (k - 1)` (`k ≥ 12`) has a 1-step or 2-step inverse Syracuse ancestor
 `x ∈ [2^(k-1), 2^k)` with `2 ^ u.sum * m1 ≤ 16 * x`. -/
-private lemma exists_shell_ancestor {k m1 : ℕ} (hk : 12 ≤ k)
+lemma exists_shell_ancestor {k m1 : ℕ} (hk : 12 ≤ k)
     (hm1_pos : 1 ≤ m1) (hm1_odd : m1 % 2 = 1) (hm1_nd3 : m1 % 3 ≠ 0)
     (hm1_small : 1024 * m1 ≤ 2 ^ (k - 1)) :
     ∃ (u : List ℕ) (x : ℕ),
@@ -182,22 +173,13 @@ private lemma exists_shell_ancestor {k m1 : ℕ} (hk : 12 ≤ k)
   have h2H : 2 ^ k = 2 * H := by
     rw [hH_def]
     conv_lhs => rw [show k = (k - 1) + 1 by omega, pow_succ']
-  have hH_ge : 2048 ≤ H := by
-    rw [hH_def]
-    calc (2048 : ℕ) = 2 ^ 11 := by norm_num
-      _ ≤ 2 ^ (k - 1) := Nat.pow_le_pow_right (by omega) (by omega)
   let base : ℕ := if m1 % 3 = 1 then 2 else 1
-  have hbase_par : (m1 % 3 = 1 ∧ base % 2 = 0) ∨ (m1 % 3 = 2 ∧ base % 2 = 1) := by
-    dsimp only [base]
-    split_ifs with h
-    · exact Or.inl ⟨h, by omega⟩
-    · exact Or.inr ⟨by omega, by omega⟩
+  have hbase_par : (m1 % 3 = 1 ∧ base % 2 = 0) ∨ (m1 % 3 = 2 ∧ base % 2 = 1) := by grind
   have hex : ∃ t : ℕ, 3 * H ≤ 2 * (2 ^ (base + 2 * t) * m1) := by
     refine ⟨k, ?_⟩
     have hpow : 2 ^ (k + 1) ≤ 2 ^ (base + 2 * k) :=
       Nat.pow_le_pow_right (by omega) (by dsimp only [base]; split_ifs <;> omega)
-    have h2k1 : 2 ^ (k + 1) = 4 * H := by
-      rw [show k + 1 = (k - 1) + 2 by omega, pow_add, hH_def]; ring
+    have h2k1 : 2 ^ (k + 1) = 4 * H := by omega
     nlinarith
   let t0 : ℕ := Nat.find hex
   have ht0_spec : 3 * H ≤ 2 * (2 ^ (base + 2 * t0) * m1) := Nat.find_spec hex
@@ -209,19 +191,14 @@ private lemma exists_shell_ancestor {k m1 : ℕ} (hk : 12 ≤ k)
       calc 2 ^ e0 ≤ 2 ^ 10 := Nat.pow_le_pow_right (by omega) hle10
         _ = 1024 := by norm_num
     nlinarith
-  have ht0_pos : 1 ≤ t0 := by
-    dsimp only [base] at he0_def
-    split_ifs at he0_def <;> omega
+  have ht0_pos : 1 ≤ t0 := by grind
   have ht0_prev : 2 * (2 ^ (base + 2 * (t0 - 1)) * m1) < 3 * H :=
     Nat.lt_of_not_le (Nat.find_min hex (by omega : t0 - 1 < t0))
   have he0_upper : 2 ^ e0 * m1 < 6 * H := by
     have hsplit : 2 ^ e0 = 4 * 2 ^ (base + 2 * (t0 - 1)) := by
       rw [he0_def, show base + 2 * t0 = (base + 2 * (t0 - 1)) + 2 by omega, pow_add]; ring
     nlinarith
-  have he0_par : (m1 % 3 = 1 ∧ e0 % 2 = 0) ∨ (m1 % 3 = 2 ∧ e0 % 2 = 1) := by
-    rcases hbase_par with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact Or.inl ⟨h1, by omega⟩
-    · exact Or.inr ⟨h1, by omega⟩
+  have he0_par : (m1 % 3 = 1 ∧ e0 % 2 = 0) ∨ (m1 % 3 = 2 ∧ e0 % 2 = 1) := by omega
   have he0_mod3 : (2 ^ e0 * m1) % 3 = 1 := two_pow_mul_mod3_of_parity m1 e0 hm1_nd3 he0_par
   -- Case 1: 1-step landing
   by_cases hcase1 : 3 * H < 2 ^ e0 * m1
@@ -232,8 +209,7 @@ private lemma exists_shell_ancestor {k m1 : ℕ} (hk : 12 ≤ k)
     refine ⟨[e0], x, hx_lo, by rw [h2H]; exact hx_hi, ?_, Or.inl (accStep_of_eq hm1_odd hx_eq).symm, ?_⟩
     · simp only [List.foldl_cons, List.foldl_nil]
       exact invStep_syrStep (by omega) hx_eq
-    · simp only [List.sum_cons, List.sum_nil, add_zero]
-      omega
+    · grind
   -- Case 2: 2-step landing (3/2 * H ≤ 2^e0 * m1 ≤ 3 * H)
   · have hcase2_ub : 2 ^ e0 * m1 ≤ 3 * H := by omega
     by_cases hsub : 4 * (2 ^ e0 * m1) ≤ 9 * H
@@ -242,16 +218,9 @@ private lemma exists_shell_ancestor {k m1 : ℕ} (hk : 12 ≤ k)
         exists_e1_mod3 m1 2 hm1_nd3 (Or.inr rfl)
       let m2 : ℕ := (2 ^ e1 * m1 - 1) / 3
       have hm2_eq : 3 * m2 + 1 = 2 ^ e1 * m1 := by omega
-      have hm2_pos : 1 ≤ m2 := by
-        have : 2 ^ 5 ≤ 2 ^ e1 := Nat.pow_le_pow_right (by omega) he1_lo
-        nlinarith
-      have hm2_odd : m2 % 2 = 1 := by
-        have h2d : 2 ∣ 2 ^ e1 * m1 := dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) m1
-        omega
+      have hm2_odd : m2 % 2 = 1 := by grind
       let e2 : ℕ := e0 + 3 - e1
-      have he2_lo : 4 ≤ e2 := by omega
-      have he2_odd : e2 % 2 = 1 := by
-        rcases he0_par with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases he1_par with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> omega
+      have he2_odd : e2 % 2 = 1 := by omega
       have hm2_mod3' : (2 ^ e2 * m2) % 3 = 1 :=
         two_pow_mul_mod3_of_parity m2 e2 (by omega) (Or.inr ⟨hm2_mod3, he2_odd⟩)
       have h3m2 : 3 * (2 ^ e2 * m2) + 2 ^ e2 = 2 ^ (e0 + 3) * m1 := by
@@ -261,7 +230,6 @@ private lemma exists_shell_ancestor {k m1 : ℕ} (hk : 12 ≤ k)
           _ = 2 ^ (e2 + e1) * m1 := by rw [← pow_add]
           _ = 2 ^ (e0 + 3) * m1 := by rw [show e2 + e1 = e0 + 3 by omega]
       have h2e03 : 2 ^ (e0 + 3) * m1 = 8 * (2 ^ e0 * m1) := by rw [pow_add]; ring
-      have h2e2_le : 2 ^ e2 ≤ 2 ^ e0 := Nat.pow_le_pow_right (by omega) (by omega)
       have h2e2_leH : 4 * 2 ^ e2 ≤ 2 ^ e0 * m1 := by
         have h1 : 4 * 2 ^ e2 ≤ 2 ^ e0 := by
           calc 4 * 2 ^ e2 = 2 ^ (e2 + 2) := by rw [pow_add]; ring
@@ -277,29 +245,15 @@ private lemma exists_shell_ancestor {k m1 : ℕ} (hk : 12 ≤ k)
       refine ⟨[e2, e1], x, hx_lo, by rw [h2H]; exact hx_hi, ?_, Or.inr (by rw [hstep1, hstep2]), ?_⟩
       · simp only [List.foldl_cons, List.foldl_nil]
         rw [invStep_syrStep (by omega) hx_eq, invStep_syrStep (by omega) hm2_eq]
-      · simp only [List.sum_cons, List.sum_nil, add_zero]
-        rw [pow_add, mul_assoc]
-        have h1 : 2 ^ e2 * (2 ^ e1 * m1) = 2 ^ e2 * (3 * m2 + 1) := by rw [hm2_eq]
-        have h2 : 2 ^ e2 * (3 * m2 + 1) ≤ 4 * (2 ^ e2 * m2) := by
-          calc 2 ^ e2 * (3 * m2 + 1) ≤ 2 ^ e2 * (4 * m2) := Nat.mul_le_mul_left _ (by omega)
-            _ = 4 * (2 ^ e2 * m2) := by ring
-        have h3 : 4 * (2 ^ e2 * m2) = 4 * (3 * x + 1) := by rw [hx_eq]
-        omega
+      · grind
     · -- Subcase 2a: 9 * H < 4 * (2^e0 * m1) ≤ 12 * H; e1 + e2 = e0 + 2, m2 % 3 = 1, e2 even
       obtain ⟨e1, he1_lo, he1_hi, he1_par, he1_mod3, hm2_mod3⟩ :=
         exists_e1_mod3 m1 1 hm1_nd3 (Or.inl rfl)
       let m2 : ℕ := (2 ^ e1 * m1 - 1) / 3
       have hm2_eq : 3 * m2 + 1 = 2 ^ e1 * m1 := by omega
-      have hm2_pos : 1 ≤ m2 := by
-        have : 2 ^ 5 ≤ 2 ^ e1 := Nat.pow_le_pow_right (by omega) he1_lo
-        nlinarith
-      have hm2_odd : m2 % 2 = 1 := by
-        have h2d : 2 ∣ 2 ^ e1 * m1 := dvd_mul_of_dvd_left (dvd_pow_self 2 (by omega)) m1
-        omega
+      have hm2_odd : m2 % 2 = 1 := by grind
       let e2 : ℕ := e0 + 2 - e1
-      have he2_lo : 3 ≤ e2 := by omega
-      have he2_even : e2 % 2 = 0 := by
-        rcases he0_par with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> rcases he1_par with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> omega
+      have he2_even : e2 % 2 = 0 := by omega
       have hm2_mod3' : (2 ^ e2 * m2) % 3 = 1 :=
         two_pow_mul_mod3_of_parity m2 e2 (by omega) (Or.inl ⟨hm2_mod3, he2_even⟩)
       have h3m2 : 3 * (2 ^ e2 * m2) + 2 ^ e2 = 2 ^ (e0 + 2) * m1 := by
@@ -317,8 +271,8 @@ private lemma exists_shell_ancestor {k m1 : ℕ} (hk : 12 ≤ k)
           obtain ⟨q, hq⟩ := hdvd
           have hltq : 9 * q < m1 := by
             have hlt' : 2 ^ (e0 + 2) * (9 * q) < 2 ^ (e0 + 2) * m1 := by
-              have : 9 * (2 ^ (e0 + 2) * q) < 2 ^ (e0 + 2) * m1 := by rw [← hq, h2e02]; omega
-              linarith only [this]
+              have : 9 * (2 ^ (e0 + 2) * q) < 2 ^ (e0 + 2) * m1 := by omega
+              grind
             exact Nat.lt_of_mul_lt_mul_left hlt'
           have hstep : 9 * H + 2 ^ (e0 + 2) ≤ 2 ^ (e0 + 2) * m1 := by
             rw [hq]
@@ -343,8 +297,6 @@ private lemma exists_shell_ancestor {k m1 : ℕ} (hk : 12 ≤ k)
             have he0_lt : e0 < k + 1 := by
               by_contra hge
               have : 2 ^ (k + 1) ≤ 2 ^ e0 := Nat.pow_le_pow_right (by omega) (by omega)
-              have h4H : 2 ^ (k + 1) = 4 * H := by
-                rw [show k + 1 = (k - 1) + 2 by omega, pow_add, hH_def]; ring
               omega
             have h2e0_le : 2 ^ e0 ≤ 2 * H := by
               have : e0 ≤ k := by omega
@@ -365,10 +317,10 @@ private lemma exists_shell_ancestor {k m1 : ℕ} (hk : 12 ≤ k)
             omega
       let x : ℕ := (2 ^ e2 * m2 - 1) / 3
       have hx_eq : 3 * x + 1 = 2 ^ e2 * m2 := by omega
-      have hx_lo : H ≤ x := by linarith only [h3m2, hgap, hx_eq]
+      have hx_lo : H ≤ x := by omega
       have hx_hi : x < 2 * H := by
         have h2e2_pos : 1 ≤ 2 ^ e2 := Nat.one_le_two_pow
-        linarith only [h3m2, h2e02, hcase2_ub, hx_eq, hH_ge, h2e2_pos]
+        omega
       have hstep1 : accStep x = m2 := accStep_of_eq hm2_odd hx_eq
       have hstep2 : accStep m2 = m1 := accStep_of_eq hm1_odd hm2_eq
       refine ⟨[e2, e1], x, hx_lo, by rw [h2H]; exact hx_hi, ?_, Or.inr (by rw [hstep1, hstep2]), ?_⟩
@@ -383,7 +335,7 @@ private lemma exists_shell_ancestor {k m1 : ℕ} (hk : 12 ≤ k)
         have h3 : 4 * (2 ^ e2 * m2) = 4 * (3 * x + 1) := by rw [hx_eq]
         omega
 
-private lemma fiber_card_bound {S : Finset ℕ} {j W y : ℕ}
+lemma fiber_card_bound {S : Finset ℕ} {j W y : ℕ}
     {e_of : ℕ → ℕ}
     (hS : ∀ m ∈ S, 2 ^ (j - W) ≤ m ∧ m < 2 ^ j ∧ 3 * m + 1 = 2 ^ (e_of m) * y)
     (hW : W ≤ j) :
@@ -498,12 +450,9 @@ theorem OMA.solution :
     have hm1_nd3 : m1 % 3 ≠ 0 := by
       intro h3
       have h3' : 3 ∣ 2 ^ e * m1 := dvd_mul_of_dvd_right (Nat.dvd_of_mod_eq_zero h3) _
-      rw [← hm1_eq] at h3'
       omega
     have hm1_small : 1024 * m1 ≤ 2 ^ (k - 1) := by
-      have h2e : 2 ≤ 2 ^ e := by
-        calc (2 : ℕ) = 2 ^ 1 := by norm_num
-          _ ≤ 2 ^ e := Nat.pow_le_pow_right (by omega) he1
+      have h2e : 2 ≤ 2 ^ e := by grind
       have hm1_lt : m1 < 2 ^ (k - 11) := by
         have h1 : 2 * m1 ≤ 3 * m + 1 := by nlinarith
         have h2 : 2 ^ (k - 11) = 2 * 2 ^ j := by
@@ -511,7 +460,7 @@ theorem OMA.solution :
         omega
       have hmul : 1024 * 2 ^ (k - 11) = 2 ^ (k - 1) := by
         rw [show (1024 : ℕ) = 2 ^ 10 by norm_num, ← pow_add, show 10 + (k - 11) = k - 1 by omega]
-      nlinarith
+      omega
     obtain ⟨u, x, hx_lo, hx_hi, hu_fold, hu_acc, hu_wt⟩ :=
       exists_shell_ancestor hk_ge12 hm1_pos hm1_odd hm1_nd3 hm1_small
     refine ⟨x, u, rest, e, hwb_eq, hx_lo, hx_hi, syrStep_foldl_append hu_fold hrest,
@@ -520,32 +469,21 @@ theorem OMA.solution :
     have hwb_wt : wordWeight (w m) * wordWeight w0 = wordWeight (e :: rest) := by
       rw [← wordWeight_append, hwb_eq]
     rw [hwb_wt, wordWeight_append]
-    have hcons : wordWeight (e :: rest) = ((3 : ℚ) / (2 ^ e : ℚ)) * wordWeight rest := by
-      unfold wordWeight
-      simp only [List.length_cons, List.sum_cons, pow_succ, pow_add, Nat.cast_mul, Nat.cast_pow]
-      ring
+    have hcons : wordWeight (e :: rest) = ((3 : ℚ) / (2 ^ e : ℚ)) * wordWeight rest := by grind [wordWeight, List.length_cons, List.sum_cons, pow_succ, pow_add, Nat.cast_mul, Nat.cast_pow]
     rw [hcons]
     have hrest_nn : 0 ≤ wordWeight rest := wordWeight_nonneg rest
     have hfactor : (3 : ℚ) / (2 ^ e : ℚ) ≤ (2 ^ (16 + W) : ℚ) * wordWeight u := by
       unfold wordWeight
       have h3u : (3 : ℚ) ≤ ((3 ^ u.length : ℕ) : ℚ) := by
-        have hulen : 1 ≤ u.length := by
-          by_contra h0
-          have hu0 : u = [] := List.eq_nil_of_length_eq_zero (by omega)
-          rw [hu0] at hu_fold
-          simp only [List.foldl_nil, Prod.mk.injEq, and_true] at hu_fold
-          omega
-        have : 3 ≤ 3 ^ u.length := by
-          calc (3 : ℕ) = 3 ^ 1 := by norm_num
-            _ ≤ 3 ^ u.length := Nat.pow_le_pow_right (by omega) hulen
+        have hulen : 1 ≤ u.length := by grind
+        have : 3 ≤ 3 ^ u.length := by grind
         exact_mod_cast this
-      have hden_pos : (0 : ℚ) < (2 ^ e : ℚ) * ((2 ^ u.sum : ℕ) : ℚ) := by positivity
       have hnat_ineq : 2 ^ u.sum ≤ 2 ^ (16 + W) * 2 ^ e := by
         have h1 : 2 ^ u.sum * m1 ≤ 16 * 2 ^ k := by omega
-        have h2 : 2 ^ (k - 12 - W) ≤ m := by rw [← hj_def]; exact hmge
+        have h2 : 2 ^ (k - 12 - W) ≤ m := by omega
         have h3 : 2 ^ (k - 12 - W) * 2 ^ (16 + W) = 16 * 2 ^ k := by
           rw [← pow_add, show (16 : ℕ) = 2 ^ 4 by norm_num, ← pow_add]
-          congr 1; omega
+          grind
         have h4 : 2 ^ u.sum * (2 ^ e * m1) = 2 ^ e * (2 ^ u.sum * m1) := by ring
         have h5 : 2 ^ u.sum * (3 * m + 1) ≤ 2 ^ e * (16 * 2 ^ k) := by
           rw [hm1_eq, h4]; exact Nat.mul_le_mul_left _ h1
@@ -669,8 +607,7 @@ theorem OMA.solution :
       calc ∑ m ∈ S.filter (fun m => x_of m = x), wordWeight (path_of m)
           ≤ ∑ _m ∈ S.filter (fun m => x_of m = x), wordWeight (w' x) :=
             Finset.sum_le_sum hmax
-        _ = ((S.filter (fun m => x_of m = x)).card : ℚ) * wordWeight (w' x) := by
-            rw [Finset.sum_const, nsmul_eq_mul]
+        _ = ((S.filter (fun m => x_of m = x)).card : ℚ) * wordWeight (w' x) := by simp
         _ ≤ ((2 * (W + 1) : ℕ) : ℚ) * wordWeight (w' x) :=
             mul_le_mul_of_nonneg_right (by exact_mod_cast hfib_card x hx) (wordWeight_nonneg _)
     have hw0_lb : (1 : ℚ) / ((2 ^ w0.sum : ℕ) : ℚ) ≤ wordWeight w0 := by
@@ -697,7 +634,6 @@ theorem OMA.solution :
       have h2 : (c : ℚ) * ∑ m ∈ S, wordWeight (w m) =
           ((2 ^ w0.sum : ℕ) : ℚ) * (c : ℚ) *
             ((1 : ℚ) / ((2 ^ w0.sum : ℕ) : ℚ) * ∑ m ∈ S, wordWeight (w m)) := by
-        have hpos : ((2 ^ w0.sum : ℕ) : ℚ) ≠ 0 := by positivity
         field_simp
       rw [h2] at h1
       exact le_trans h1 (mul_le_mul_of_nonneg_left hchain (by positivity))

@@ -10,33 +10,16 @@ private theorem finite_part (n : ℕ) (hn : 1 ≤ n) :
     a n = -((n - 1).factorial : ℝ) * (-1) ^ n *
       ∑ j ∈ range n, (-(n : ℝ)) ^ j / j.factorial := by
   have hn0 : (n : ℝ) ≠ 0 := by positivity
-  have hf : n.factorial = n * (n - 1).factorial := by
-    cases n <;> simp_all [Nat.factorial_succ]
   rw [a, Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_nbij' (n - ·) (n - ·) ?_ ?_ ?_ ?_ ?_
-  · intro k hk
-    simp only [mem_Icc] at hk
-    simp only [mem_range]
-    omega
-  · intro j hj
-    simp only [mem_range] at hj
-    simp only [mem_Icc]
-    omega
-  · intro k hk
-    simp only [mem_Icc] at hk
-    omega
-  · intro j hj
-    simp only [mem_range] at hj
-    omega
-  · intro k hk
-    obtain ⟨_, hk⟩ := mem_Icc.mp hk
-    have sign : (-1 : ℝ) ^ n = (-1) ^ k * (-1) ^ (n-k) := by
-      rw [← pow_add, Nat.add_sub_of_le hk]
-    rw [show (n : ℤ) - (k : ℤ) - 1 = ((n - k : ℕ) : ℤ) - 1 by omega,
-      zpow_sub₀ hn0, zpow_natCast, zpow_one, hf, Nat.cast_mul, sign, pow_succ,
-      neg_eq_neg_one_mul (n : ℝ), mul_pow]
-    field_simp
-    nlinarith only [cancel_sign (n-k)]
+  refine Finset.sum_nbij' (n - ·) (n - ·) ?_ ?_ ?_ ?_ fun k hk => ?_ <;> try (intro _ h; simp only [mem_Icc, mem_range] at h ⊢; omega)
+  obtain ⟨_, hk⟩ := mem_Icc.mp hk
+  have sign : (-1 : ℝ) ^ n = (-1) ^ k * (-1) ^ (n-k) := by
+    rw [← pow_add, Nat.add_sub_of_le hk]
+  rw [show (n : ℤ) - (k : ℤ) - 1 = ((n - k : ℕ) : ℤ) - 1 by omega,
+    zpow_sub₀ hn0, zpow_natCast, zpow_one, ← Nat.mul_factorial_pred (by omega), Nat.cast_mul, sign, pow_succ,
+    neg_eq_neg_one_mul (n : ℝ), mul_pow]
+  field_simp
+  nlinarith only [cancel_sign (n-k)]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a133297.main := by
   intro n hn

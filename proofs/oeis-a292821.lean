@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a292821
 import Mathlib
+open Finset Nat Real
 
 namespace OMA.P_oeis_a292821
 
@@ -13,53 +14,53 @@ def g (s : Finset ℕ) : ℕ := ∑ i ∈ s, (2 * i + 2)
 
 lemma g_eq (s : Finset ℕ) : g s = 2 * h s := by
   unfold g h
-  rw [Finset.mul_sum]
-  exact Finset.sum_congr rfl (fun i _ => by ring)
+  rw [mul_sum]
+  exact sum_congr rfl (fun i _ => by ring)
 
-def Fib (n : ℕ) : Finset (Finset ℕ) := (Finset.range (n + 1)).powerset.filter (fun s => g s = n)
+def Fib (n : ℕ) : Finset (Finset ℕ) := (range (n + 1)).powerset.filter (fun s => g s = n)
 
 lemma mem_Fib (n : ℕ) (s : Finset ℕ) : s ∈ Fib n ↔ g s = n := by
   unfold Fib
-  rw [Finset.mem_filter, Finset.mem_powerset]
+  rw [mem_filter, mem_powerset]
   refine ⟨fun h => h.2, fun h => ⟨fun i hi => ?_, h⟩⟩
   have h1 : 2 * i + 2 ≤ g s :=
-    Finset.single_le_sum (f := fun i => 2 * i + 2) (fun _ _ => Nat.zero_le _) hi
-  rw [Finset.mem_range]
+    single_le_sum (f := fun i => 2 * i + 2) (fun _ _ => zero_le _) hi
+  rw [mem_range]
   omega
 
 lemma val_sum (s : Finset ℕ) : (s.image (fun i : ℕ => i + 1)).val.sum = h s := by
   have h1 : (s.image (fun i : ℕ => i + 1)).val.sum = ∑ x ∈ s.image (fun i : ℕ => i + 1), x := by
-    rw [Finset.sum_eq_multiset_sum, Multiset.map_id']
-  rw [h1, Finset.sum_image (fun x _ y _ hxy => by omega)]
+    rw [sum_eq_multiset_sum, Multiset.map_id']
+  rw [h1, sum_image (fun x _ y _ hxy => by omega)]
   rfl
 
 /-- sets of indices of weight 2 m correspond to partitions of m into distinct parts -/
 lemma card_Fib_even (m : ℕ) : (Fib (2 * m)).card = (Nat.Partition.distincts m).card := by
-  refine Finset.card_bij
+  refine card_bij
     (fun s hs => (⟨(s.image (fun i : ℕ => i + 1)).val, fun {i} hi => ?_, ?_⟩ : m.Partition))
     ?_ ?_ ?_
-  · obtain ⟨j, _, rfl⟩ := Finset.mem_image.1 (show i ∈ s.image (fun i : ℕ => i + 1) from hi)
+  · obtain ⟨j, _, rfl⟩ := mem_image.1 (show i ∈ s.image (fun i : ℕ => i + 1) from hi)
     omega
   · rw [mem_Fib, g_eq] at hs
     rw [val_sum]
     omega
   · intro s hs
     unfold Nat.Partition.distincts
-    rw [Finset.mem_filter]
-    exact ⟨Finset.mem_univ _, Finset.nodup _⟩
+    rw [mem_filter]
+    exact ⟨mem_univ _, nodup _⟩
   · intro s _ t _ hst
     have h1 : (s.image (fun i : ℕ => i + 1)).val = (t.image (fun i : ℕ => i + 1)).val :=
       congrArg Nat.Partition.parts hst
-    exact Finset.image_injective (fun x y hxy => by omega) (Finset.val_inj.1 h1)
+    exact image_injective (fun x y hxy => by omega) (val_inj.1 h1)
   · intro p hp
     unfold Nat.Partition.distincts at hp
-    rw [Finset.mem_filter] at hp
+    rw [mem_filter] at hp
     have hnd := hp.2
     set t : Finset ℕ := ⟨p.parts, hnd⟩ with ht
     have him : (t.image (fun x => x - 1)).image (fun i : ℕ => i + 1) = t := by
-      rw [Finset.image_image]
-      conv_rhs => rw [← Finset.image_id (s := t)]
-      refine Finset.image_congr (fun x hx => ?_)
+      rw [image_image]
+      conv_rhs => rw [← image_id (s := t)]
+      refine image_congr (fun x hx => ?_)
       have : 0 < x := p.parts_pos (show x ∈ p.parts from hx)
       simp only [Function.comp, id]
       omega
@@ -76,7 +77,7 @@ lemma card_Fib_even (m : ℕ) : (Fib (2 * m)).card = (Nat.Partition.distincts m)
 lemma card_a_even (m : ℕ) : a (2 * m) = (Nat.Partition.odds m).card := by
   unfold a
   symm
-  refine Finset.card_bij
+  refine card_bij
     (fun p hp => (⟨p.parts.map (fun x => 2 * x), fun {i} hi => ?_, ?_⟩ : (2 * m).Partition))
     ?_ ?_ ?_
   · obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.1 hi
@@ -85,12 +86,12 @@ lemma card_a_even (m : ℕ) : a (2 * m) = (Nat.Partition.odds m).card := by
   · rw [Multiset.sum_map_mul_left, Multiset.map_id', p.parts_sum]
   · intro p hp
     unfold Nat.Partition.odds Nat.Partition.restricted at hp
-    rw [Finset.mem_filter] at hp
-    rw [Finset.mem_filter]
-    refine ⟨Finset.mem_univ _, fun x hx => ?_⟩
+    rw [mem_filter] at hp
+    rw [mem_filter]
+    refine ⟨mem_univ _, fun x hx => ?_⟩
     obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.1 hx
     have : ¬ Even j := hp.2 j hj
-    rw [Nat.not_even_iff] at this
+    rw [not_even_iff] at this
     omega
   · intro p _ r _ hpr
     have h1 : p.parts.map (fun x => 2 * x) = r.parts.map (fun x => 2 * x) :=
@@ -98,7 +99,7 @@ lemma card_a_even (m : ℕ) : a (2 * m) = (Nat.Partition.odds m).card := by
     exact Nat.Partition.ext
       (Multiset.map_injective (fun x y hxy => by omega) h1)
   · intro p hp
-    rw [Finset.mem_filter] at hp
+    rw [mem_filter] at hp
     have hmod := hp.2
     have hback : (p.parts.map (fun x => x / 2)).map (fun x => 2 * x) = p.parts := by
       rw [Multiset.map_map]
@@ -117,27 +118,27 @@ lemma card_a_even (m : ℕ) : a (2 * m) = (Nat.Partition.odds m).card := by
       have := hmod j hj
       omega
     · unfold Nat.Partition.odds Nat.Partition.restricted
-      rw [Finset.mem_filter]
-      refine ⟨Finset.mem_univ _, fun i hi => ?_⟩
+      rw [mem_filter]
+      refine ⟨mem_univ _, fun i hi => ?_⟩
       obtain ⟨j, hj, rfl⟩ := Multiset.mem_map.1 hi
       have := hmod j hj
       show ¬ Even (j / 2)
-      rw [Nat.not_even_iff]
+      rw [not_even_iff]
       omega
     · exact Nat.Partition.ext hback
 
 lemma card_Fib (n : ℕ) : (Fib n).card = a n := by
-  rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
+  rcases even_or_odd' n with ⟨m, rfl | rfl⟩
   · rw [card_Fib_even, card_a_even, Nat.Partition.card_odds_eq_card_distincts]
   · have h1 : Fib (2 * m + 1) = ∅ := by
-      refine Finset.eq_empty_of_forall_notMem (fun s hs => ?_)
+      refine eq_empty_of_forall_notMem (fun s hs => ?_)
       rw [mem_Fib, g_eq] at hs
       omega
     have h2 : a (2 * m + 1) = 0 := by
       unfold a
       rw [Finset.card_eq_zero]
-      refine Finset.eq_empty_of_forall_notMem (fun p hp => ?_)
-      rw [Finset.mem_filter] at hp
+      refine eq_empty_of_forall_notMem (fun p hp => ?_)
+      rw [mem_filter] at hp
       have hd : 2 ∣ p.parts.sum := Multiset.dvd_sum (fun x hx => by
         have := hp.2 x hx
         omega)
@@ -148,19 +149,19 @@ lemma card_Fib (n : ℕ) : (Fib n).card = a n := by
 theorem solution_aux : ∏' k : ℕ, (1 + Real.exp (-2 * Real.pi * ((k : ℝ) + 1))) =
     ∑' k : ℕ, (a k : ℝ) / Real.exp ((k : ℝ) * Real.pi) := by
   set q : ℝ := Real.exp (-Real.pi) with hq
-  have hq0 : 0 < q := Real.exp_pos _
+  have hq0 : 0 < q := exp_pos _
   have hq1 : q < 1 := by
-    rw [hq, ← Real.exp_zero, Real.exp_lt_exp]
-    linarith [Real.pi_pos]
+    rw [hq, ← exp_zero, exp_lt_exp]
+    linarith [pi_pos]
   have hpow : ∀ m : ℕ, Real.exp (-((m : ℝ) * Real.pi)) = q ^ m := fun m => by
-    rw [hq, ← Real.exp_nat_mul]
+    rw [hq, ← exp_nat_mul]
     ring_nf
   have hL : ∀ k : ℕ, Real.exp (-2 * Real.pi * ((k : ℝ) + 1)) = q ^ (2 * k + 2) := fun k => by
     rw [← hpow]
     push_cast
     ring_nf
   have hR : ∀ k : ℕ, (a k : ℝ) / Real.exp ((k : ℝ) * Real.pi) = (a k : ℝ) * q ^ k := fun k => by
-    rw [← hpow, Real.exp_neg, div_eq_mul_inv]
+    rw [← hpow, exp_neg, div_eq_mul_inv]
   simp_rw [hL, hR]
   have hsf : Summable (fun k : ℕ => q ^ (2 * k + 2)) := by
     have h2 : Summable (fun k : ℕ => (q ^ 2) ^ k * q ^ 2) :=
@@ -175,10 +176,10 @@ theorem solution_aux : ∏' k : ℕ, (1 + Real.exp (-2 * Real.pi * ((k : ℝ) + 
   have hset : g ⁻¹' {n} = (↑(Fib n) : Set (Finset ℕ)) := by
     ext s
     simp [mem_Fib]
-  rw [hset, Finset.tsum_subtype' (Fib n) (fun s : Finset ℕ => ∏ i ∈ s, q ^ (2 * i + 2))]
-  rw [← card_Fib, ← nsmul_eq_mul, ← Finset.sum_const]
-  refine Finset.sum_congr rfl (fun s hs => ?_)
-  rw [Finset.prod_pow_eq_pow_sum]
+  rw [hset, tsum_subtype' (Fib n) (fun s : Finset ℕ => ∏ i ∈ s, q ^ (2 * i + 2))]
+  rw [← card_Fib, ← nsmul_eq_mul, ← sum_const]
+  refine sum_congr rfl (fun s hs => ?_)
+  rw [prod_pow_eq_pow_sum]
   rw [mem_Fib] at hs
   rw [← hs]
   rfl

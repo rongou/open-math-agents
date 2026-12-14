@@ -1,0 +1,18 @@
+{
+  "id": "cubic-kolmogorov-hilbert-number",
+  "title": "Hilbert number of planar cubic Kolmogorov (generalized Lotka–Volterra) systems",
+  "statement": "A planar Kolmogorov system of degree $n$ is $\\dot x = x\\,p(x,y)$, $\\dot y = y\\,q(x,y)$ with $p,q\\in\\mathbb{R}[x,y]$ of degree at most $n-1$. The axes are invariant, so the open first quadrant (populations of two interacting species) is invariant. Let $H_K(n)$ be the maximum number of limit cycles contained in the open first quadrant. Quadratic Kolmogorov systems have none: $H_K(2)=0$ (Bautin; Coppel). Known lower bounds: $H_K(3)\\ge 6$ (Lloyd–Pearson–Sáez–Szántó 2002; another example by Carvalho–da Cruz–Gouveia 2023), $H_K(4)\\ge 13$, $H_K(5)\\ge 28$, $H_K(6)\\ge 37$. No finite upper bound is known for any $n\\ge 3$.\n\n**Question.** Exhibit explicit polynomials $p,q\\in\\mathbb{Q}[x,y]$ of degree $\\le 2$ such that the cubic Kolmogorov system has at least 7 limit cycles in $\\{x>0,y>0\\}$. Improving the records $H_K(4)\\ge 13$ or $H_K(5)\\ge 28$ also counts as progress.",
+  "why_open": "Carvalho, da Cruz and Gouveia (arXiv 2304.05111, Apr 2023) give M_K(3) >= 6, M_K(4) >= 13 and M_K(5) >= 22 for small-amplitude cycles from one equilibrium. Gasull and Santana (arXiv 2510.11705, v2 Dec 2025) tabulate H_K(2)=0, H_K(3) >= 6 (attributed to Lloyd, Pearson, Sáez and Szántó 2002), H_K(4) >= 13, H_K(5) >= 28 (their improvement) and H_K(6) >= 37. Two searches (Dec 2026) for 7 or 8 cycles in cubic Kolmogorov systems, and for 2026 lower bounds, found only piecewise-smooth variants (arXiv 2410.09281: crossing cycles, a different class) and a 2026 UAB preprint copy of Gasull–Santana. I found no smooth cubic example with 7. A 3D cubic Kolmogorov system with 8 small cycles (Lu–Wang–Huang–Wang 2025, cited in arXiv 2611.29524) is three-dimensional and does not apply here.",
+  "references": [
+    "https://arxiv.org/abs/2304.05111",
+    "https://arxiv.org/html/2510.11705v2"
+  ],
+  "fields": [
+    "Population Dynamics",
+    "Dynamical Systems"
+  ],
+  "verify": "certified",
+  "verify_note": "The submission gives exact rational coefficients of p and q, plus a certificate for each cycle, by either of two routes. Route A (global): for each cycle, a rational transversal segment in the open quadrant and an interval on it. A validated integrator shows the Poincaré map has a sign change of P(s)-s, or a Krawczyk-certified hyperbolic fixed point. Cycles must be distinct, for example nested via disjoint transversal intervals on one segment through a focus, and the orbit enclosures must stay inside x>0, y>0. Route B (small amplitude): an unperturbed system with a weak focus of order k at a rational (or algebraic) point of the open quadrant (exact focal values L_1 = ... = L_{k-1} = 0, L_k != 0), together with a full-rank Jacobian of (L_0, ..., L_{k-1}) with respect to the listed perturbation parameters. The checker recomputes the focal values and the Jacobian in exact arithmetic, which yields k small-amplitude cycles by the standard Bautin argument. Routes may be combined, e.g. B for the local nest and A for outer cycles. Run time < 10 min.",
+  "quantity": "Integer N = number of certified limit cycles in the open first quadrant for one explicit cubic Kolmogorov system with rational coefficients; the record to beat is 6 (degree 3). Also N for degree 4 (record 13) and degree 5 (record 28).",
+  "proposer": "GuillaumeBAUD-coder"
+}

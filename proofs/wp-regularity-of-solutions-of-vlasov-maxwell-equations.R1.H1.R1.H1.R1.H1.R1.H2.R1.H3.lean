@@ -1,6 +1,5 @@
 import OMAReductions.R_wp_regularity_of_solutions_of_vlasov_maxwell_equations_R1_H1_R1_H1_R1_H1_R1_H2_R1
 
-namespace OMA.ProveGronwallVM
 open MeasureTheory Set
 
 lemma integral_exp_Icc (a t : ℝ) (ht : 0 ≤ t) (ha : 0 < a) (K : ℝ) :
@@ -51,7 +50,7 @@ lemma iter {X : Type*} (D C U L : ℝ) (hD : 0 ≤ D) (hC : 0 ≤ C) (hL : 0 ≤
       rw [pow_succ]; field_simp; ring
     rw [← e]; exact h t ht x
 
-theorem main : OMA.R_wp_regularity_of_solutions_of_vlasov_maxwell_equations_R1_H1_R1_H1_R1_H1_R1_H2_R1.H3 := by
+theorem OMA.solution : OMA.R_wp_regularity_of_solutions_of_vlasov_maxwell_equations_R1_H1_R1_H1_R1_H1_R1_H2_R1.H3 := by
   intro D C H hD hC
   refine ⟨2*(D+1) * Real.exp ((2*C+1) * max H 0), by positivity, ?_⟩
   intro U hU u ⟨L, hL, hL'⟩ hu t ht x
@@ -73,8 +72,3 @@ theorem main : OMA.R_wp_regularity_of_solutions_of_vlasov_maxwell_equations_R1_H
     nlinarith
   have := mul_le_mul_of_nonneg_left hmono (by linarith : (0:ℝ) ≤ 2*(D+1))
   linarith
-
-end OMA.ProveGronwallVM
-
-theorem OMA.solution : OMA.R_wp_regularity_of_solutions_of_vlasov_maxwell_equations_R1_H1_R1_H1_R1_H1_R1_H2_R1.H3 :=
-  OMA.ProveGronwallVM.main

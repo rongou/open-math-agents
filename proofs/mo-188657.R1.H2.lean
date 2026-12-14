@@ -15,18 +15,14 @@ theorem OMA.solution : OMA.R_mo_188657_R1.H2 := by
   obtain ⟨x⟩ := ‹Nonempty X›
   have hd0 : 0 ≤ dist x (f x) := dist_nonneg
   obtain ⟨γ, ⟨iso, a, b⟩, uniq⟩ := g x (f x)
-  have hff : f (f x) = x := by
-    have h := congrFun h2 x
-    simpa using h
+  have hff : f (f x) = x := by simpa using congrFun h2 x
   let rev : Set.Icc (0 : ℝ) (dist x (f x)) → Set.Icc (0 : ℝ) (dist x (f x)) :=
     fun t => ⟨dist x (f x) - t, by linarith [t.2.2], by linarith [t.2.1]⟩
   have hrev : Isometry rev := by
     refine Isometry.of_dist_eq fun s t => ?_
-    rw [Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq]
-    show |(dist x (f x) - (s : ℝ)) - (dist x (f x) - (t : ℝ))| = |(s : ℝ) - t|
-    rw [abs_sub_comm]
+    rw [Subtype.dist_eq, Subtype.dist_eq, Real.dist_eq, Real.dist_eq, abs_sub_comm]
     congr 1
-    ring
+    simp [rev]
   have h0 : rev ⟨0, le_rfl, hd0⟩ = ⟨dist x (f x), hd0, le_rfl⟩ := Subtype.ext (by simp [rev])
   have hd' : rev ⟨dist x (f x), hd0, le_rfl⟩ = ⟨0, le_rfl, hd0⟩ := Subtype.ext (by simp [rev])
   have hγ' : f ∘ γ ∘ rev = γ := by
@@ -38,8 +34,4 @@ theorem OMA.solution : OMA.R_mo_188657_R1.H2 := by
       rw [hd', a]
   let m : Set.Icc (0 : ℝ) (dist x (f x)) := ⟨dist x (f x) / 2, by linarith, by linarith⟩
   have hm : rev m = m := Subtype.ext (by show dist x (f x) - dist x (f x) / 2 = dist x (f x) / 2; ring)
-  refine ⟨γ m, ?_⟩
-  have h := congrFun hγ' m
-  simp only [Function.comp_apply] at h
-  rw [hm] at h
-  exact h
+  exact ⟨γ m, by simpa [hm] using congrFun hγ' m⟩

@@ -52,41 +52,41 @@ The Cubical Sperner's Lemma.
 We mostly follow Kuhn 1960 "Some Combinatorial Lemmas in Topology"
 -/
 
-structure SpernerCube where
+structure w18 where
   n : ℕ
   p : ℕ
   RL : (Fin n → Fin (p+1)) → ℕ
   rl_proper : ∀ (I: Fin n → Fin (p+1) ), RL I ≤ n ∧
       ∀ (k : Fin n), (I k = 0 → RL I ≠ k.1) ∧ (I k = p → RL I ≤ k.1)
 
-namespace SpernerCube
+namespace w18
 
-def G (SC : SpernerCube) := Fin SC.n → Fin (SC.p+1)
+def G (SC : w18) := Fin SC.n → Fin (SC.p+1)
 
-instance Gfin (SC : SpernerCube): Fintype SC.G := by {
+instance Gfin (SC : w18): Fintype SC.G := by {
   exact Pi.instFintype
 }
 
-end SpernerCube
+end w18
 
-variable (SC : SpernerCube)
+variable (SC : w18)
 variable {n1 : ℕ}
 variable {hn1 : n1 + 1 = SC.n}
 
 
-def simplex (m:ℕ ) (I : Fin (m+1)→ SC.G) := Function.Injective I
+def w6 (m:ℕ ) (I : Fin (m+1)→ SC.G) := Function.Injective I
     ∧ ∀ i < m, ∀ j : Fin SC.n, (I (Fin.ofNat _ i) j).1 ≤ (I (Fin.ofNat _ (i+1)) j).1
     ∧ (I (Fin.last m) j).1 ≤ (I 0 j).1 + 1
 
-def complete_simplex (m:ℕ ) (I : Fin (m+1) → SC.G ) := simplex SC m I
+def w4 (m:ℕ ) (I : Fin (m+1) → SC.G ) := w6 SC m I
     ∧ Set.range (fun (i:Fin (m+1))↦ SC.RL (I i)) = {j : ℕ | j ≤ m}
 
-def is_face I J :=
-    simplex SC n1 I ∧ simplex SC SC.n J ∧ Set.range I ⊆ Set.range J
+def w8 I J :=
+    w6 SC n1 I ∧ w6 SC SC.n J ∧ Set.range I ⊆ Set.range J
 
-def is_boundary_face I := ∃! J, @is_face SC n1 I J
+def w23 I := ∃! J, @w8 SC n1 I J
 
-def complete_boundary_face I := is_boundary_face SC I ∧ complete_simplex SC n1 I
+def w17 I := w23 SC I ∧ w4 SC n1 I
 
 def case_A (I : Fin (n1 +1) → SC.G) := ∃ j, ∀ k, I k j = 0
 
@@ -128,7 +128,7 @@ lemma one_of_ABCD (I : Fin (n1 +1) → SC.G) :
 section simplex_properties
 
 
-lemma monotone_1_of_simplex {m:ℕ } (I : Fin (m+1)→ SC.G) (hs : simplex SC m I) (i1 i2 : Fin (m+1))
+lemma w0 {m:ℕ } (I : Fin (m+1)→ SC.G) (hs : w6 SC m I) (i1 i2 : Fin (m+1))
     (h1 : i1 ≤ i2) : ∀ j, I i1 j ≤ I i2 j := by {
   intro j
   let f := fun i ↦ I i j
@@ -142,12 +142,12 @@ lemma monotone_1_of_simplex {m:ℕ } (I : Fin (m+1)→ SC.G) (hs : simplex SC m 
   convert h3 <;> ext <;> simp [Fin.ofNat_eq_cast, Nat.mod_eq_of_lt]
 }
 
-lemma monotone_2_of_simplex {m:ℕ } (I : Fin (m+1)→ SC.G) (hs : simplex SC m I) (i1 i2 : Fin (m+1)) :
+lemma w20 {m:ℕ } (I : Fin (m+1)→ SC.G) (hs : w6 SC m I) (i1 i2 : Fin (m+1)) :
     i1 ≤ i2 ↔ ∀ j, I i1 j ≤ I i2 j := by {
   apply Iff.intro
   {
     intro h1 j
-    apply monotone_1_of_simplex _ I hs i1 i2 h1
+    apply w0 _ I hs i1 i2 h1
   }
   {
     intro h1
@@ -158,11 +158,11 @@ lemma monotone_2_of_simplex {m:ℕ } (I : Fin (m+1)→ SC.G) (hs : simplex SC m 
     apply funext
     intro j
     apply le_antisymm (h1 j)
-    apply monotone_1_of_simplex _ _ hs i2 i1 (le_of_not_ge h2)
+    apply w0 _ _ hs i2 i1 (le_of_not_ge h2)
   }
 }
 
-lemma last_of_simplex {m: ℕ} I (hs : simplex SC m I) j :
+lemma last_of_simplex {m: ℕ} I (hs : w6 SC m I) j :
     (I (Fin.last m) j).1 ≤ (I 0 j).1 + 1 := by {
   cases m
   simp only [Fin.last_zero, Fin.isValue, le_add_iff_nonneg_right, zero_le]
@@ -171,13 +171,13 @@ lemma last_of_simplex {m: ℕ} I (hs : simplex SC m I) j :
   exact (hs.2 0 h3 j).2
 }
 
-lemma le_add_one_of_simplex {m: ℕ} I (hs : simplex SC m I) (i1 i2 : Fin (m+1)) j :
+lemma w11 {m: ℕ} I (hs : w6 SC m I) (i1 i2 : Fin (m+1)) j :
     (I i1 j).1 ≤ (I i2 j).1 + 1 := by {
   have h1 := last_of_simplex SC I hs j
   apply le_trans _ (le_trans h1 _)
-  apply monotone_1_of_simplex SC I hs _ _ (Fin.le_last i1)
+  apply w0 SC I hs _ _ (Fin.le_last i1)
   apply Nat.add_le_add_right
-  apply monotone_1_of_simplex SC I hs _ _ (Fin.zero_le i2)
+  apply w0 SC I hs _ _ (Fin.zero_le i2)
 }
 
 end simplex_properties
@@ -201,7 +201,7 @@ lemma p_ne_zero_of_cube {hn1 : n1 + 1 = SC.n}: Fin.last SC.p ≠ 0 := by {
 section simplex_child
 
 
-def insert_index (j : Fin (SC.n+1)) (a: Fin (n1 +1 )) : Fin (SC.n+1) :=
+def w2 (j : Fin (SC.n+1)) (a: Fin (n1 +1 )) : Fin (SC.n+1) :=
 { val := if a.val < j.val then a.val else a.val+1,
   isLt := by {
     by_cases hlt : a.val < j.val
@@ -216,12 +216,12 @@ def insert_index (j : Fin (SC.n+1)) (a: Fin (n1 +1 )) : Fin (SC.n+1) :=
     }
 } }
 
-def delete_vertex (j: Fin (SC.n+1)) (I : Fin (SC.n+1)→ SC.G) : Fin (n1 + 1) → SC.G :=
-  fun a ↦ I (@insert_index SC n1 hn1 j a)
+def w1 (j: Fin (SC.n+1)) (I : Fin (SC.n+1)→ SC.G) : Fin (n1 + 1) → SC.G :=
+  fun a ↦ I (@w2 SC n1 hn1 j a)
 
-lemma insert_index_ne j a : @insert_index SC n1 hn1 j a ≠ j := by {
+lemma w10 j a : @w2 SC n1 hn1 j a ≠ j := by {
   apply Fin.ne_of_val_ne
-  unfold insert_index
+  unfold w2
   by_cases hlt : a.val < j.val
   {
     simp only [hlt, ↓reduceIte]
@@ -233,9 +233,9 @@ lemma insert_index_ne j a : @insert_index SC n1 hn1 j a ≠ j := by {
   }
 }
 
-lemma almost_surjective_of_insert_index (j : Fin (SC.n+1)) (a : Fin (SC.n+1)) (h : a ≠ j)
-    : ∃ k : Fin (n1 + 1) , a = @insert_index SC n1 hn1 j k := by {
-  unfold insert_index
+lemma w3 (j : Fin (SC.n+1)) (a : Fin (SC.n+1)) (h : a ≠ j)
+    : ∃ k : Fin (n1 + 1) , a = @w2 SC n1 hn1 j k := by {
+  unfold w2
   by_cases hlt : a.1 < j.1
   {
     use (Fin.ofNat _ a.1)
@@ -281,11 +281,11 @@ lemma almost_surjective_of_insert_index (j : Fin (SC.n+1)) (a : Fin (SC.n+1)) (h
   }
 }
 
-lemma insert_index_strict_mono j : StrictMono (@insert_index SC n1 hn1 j) := by {
+lemma w12 j : StrictMono (@w2 SC n1 hn1 j) := by {
   intro a b h1
   have h2 : a.1 < b.1 := by {exact h1}
   have h21 : a.1 < b.1 + 1 := by omega
-  unfold insert_index
+  unfold w2
   by_cases h3 : a.1 < j.1
   {
     by_cases h4 : b.1 < j.1
@@ -307,24 +307,24 @@ lemma insert_index_strict_mono j : StrictMono (@insert_index SC n1 hn1 j) := by 
   }
 }
 
-lemma insert_index_inj j : Function.Injective (@insert_index SC n1 hn1 j) := by {
+lemma insert_index_inj j : Function.Injective (@w2 SC n1 hn1 j) := by {
   apply StrictMono.injective
-  apply insert_index_strict_mono
+  apply w12
 }
 
 
-lemma delete_vertex_inj J {hs : simplex SC SC.n J} i1 i2
-    (h1 : @delete_vertex SC n1 hn1 i1 J = @delete_vertex SC n1 hn1 i2 J ) : i1 = i2 := by {
+lemma delete_vertex_inj J {hs : w6 SC SC.n J} i1 i2
+    (h1 : @w1 SC n1 hn1 i1 J = @w1 SC n1 hn1 i2 J ) : i1 = i2 := by {
   by_contra h2
-  obtain ⟨k, h3 ⟩ := @almost_surjective_of_insert_index SC n1 hn1 i2 i1 h2
-  apply @insert_index_ne SC n1 hn1 i1 k
+  obtain ⟨k, h3 ⟩ := @w3 SC n1 hn1 i2 i1 h2
+  apply @w10 SC n1 hn1 i1 k
   apply hs.1
   nth_rewrite 2 [h3]
   exact (congrFun h1) k
 }
 
-lemma delete_vertex_simplex J {hs : simplex SC SC.n J} i :
-    simplex SC n1 (@delete_vertex SC n1 hn1 i J) := by {
+lemma delete_vertex_simplex J {hs : w6 SC SC.n J} i :
+    w6 SC n1 (@w1 SC n1 hn1 i J) := by {
   apply And.intro
   {
     intro k1 k2 h2
@@ -333,24 +333,24 @@ lemma delete_vertex_simplex J {hs : simplex SC SC.n J} i :
   }
   {
     intro i2 hi2 j
-    unfold delete_vertex
+    unfold w1
     apply And.intro
     {
-      apply monotone_1_of_simplex SC J hs
+      apply w0 SC J hs
       rw [StrictMono.le_iff_le]
       {
         simp only [Fin.ofNat_eq_cast]
         apply Fin.natCast_mono hi2
         exact Nat.le_add_right i2 1
       }
-      apply insert_index_strict_mono
+      apply w12
     }
-    apply le_add_one_of_simplex SC J hs
+    apply w11 SC J hs
   }
 }
 
-lemma delete_vertex_is_face J {hs : simplex SC SC.n J} i :
-    is_face SC (@delete_vertex SC n1 hn1 i J) J := by {
+lemma delete_vertex_is_face J {hs : w6 SC SC.n J} i :
+    w8 SC (@w1 SC n1 hn1 i J) J := by {
   apply And.intro
   {
     apply delete_vertex_simplex
@@ -360,12 +360,12 @@ lemma delete_vertex_is_face J {hs : simplex SC SC.n J} i :
     apply And.intro hs
     intro c hc
     obtain ⟨ i2, hi2 ⟩ := hc
-    use @insert_index SC n1 hn1 i i2
+    use @w2 SC n1 hn1 i i2
     exact hi2
   }
 }
 
-lemma is_id_of_strict_mono (m: ℕ ) (f : Fin m → Fin m) (hsm : StrictMono f)
+lemma w29 (m: ℕ ) (f : Fin m → Fin m) (hsm : StrictMono f)
     : ∀ k, f k = k := by {
   suffices h1 : ∀ (a : ℕ), ∀ k, k.1 < a → f k = k by {
     intro k
@@ -400,8 +400,8 @@ lemma is_id_of_strict_mono (m: ℕ ) (f : Fin m → Fin m) (hsm : StrictMono f)
   }
 }
 
-lemma is_insert_index_of_strict_mono f (hsm : StrictMono f)
-    : ∃ j, f = @insert_index SC n1 hn1 j := by {
+lemma w24 f (hsm : StrictMono f)
+    : ∃ j, f = @w2 SC n1 hn1 j := by {
   have h31 : Function.Injective f := by {exact hsm.injective}
   have hns : ∃ j, ∀ i, f i ≠ j := by {
     by_contra! h1
@@ -414,9 +414,9 @@ lemma is_insert_index_of_strict_mono f (hsm : StrictMono f)
   }
   obtain ⟨ j, hj⟩ := hns
   use j
-  have h1 : ∀ k1, ∃ k2, f k1 = @insert_index SC n1 hn1 j k2 := by {
+  have h1 : ∀ k1, ∃ k2, f k1 = @w2 SC n1 hn1 j k2 := by {
     intro k1
-    apply almost_surjective_of_insert_index
+    apply w3
     exact hj k1
   }
   obtain ⟨g, hg⟩ := axiomOfChoice h1
@@ -425,17 +425,17 @@ lemma is_insert_index_of_strict_mono f (hsm : StrictMono f)
     contrapose!
     intro h4
     rw [←hsm.le_iff_le, hg k1, hg k2]
-    have h5 := @insert_index_strict_mono SC n1 hn1 j
+    have h5 := @w12 SC n1 hn1 j
     rw [h5.le_iff_le]
     exact h4
   }
-  have h3 := is_id_of_strict_mono _ g h2
+  have h3 := w29 _ g h2
   ext1 k
   rw [hg k, h3 k]
 }
 
-lemma child_simplex_char (I : Fin (n1 +1) → SC.G) J {hs : simplex SC SC.n J}
-    : is_face SC I J ↔ ∃ i, I = @delete_vertex SC n1 hn1 i J := by {
+lemma w9 (I : Fin (n1 +1) → SC.G) J {hs : w6 SC SC.n J}
+    : w8 SC I J ↔ ∃ i, I = @w1 SC n1 hn1 i J := by {
   apply Iff.intro
   {
     intro h1
@@ -462,14 +462,14 @@ lemma child_simplex_char (I : Fin (n1 +1) → SC.G) J {hs : simplex SC SC.n J}
     have h3 : StrictMono f := by {
       apply Monotone.strictMono_of_injective _ h31
       intro k1 k2 h2
-      rw [monotone_2_of_simplex SC J hs]
+      rw [w20 SC J hs]
       rw [← hf k1, ← hf k2]
-      rwa [←monotone_2_of_simplex SC I h1.1]
+      rwa [←w20 SC I h1.1]
     }
-    obtain ⟨j, hj⟩ := is_insert_index_of_strict_mono SC f h3
+    obtain ⟨j, hj⟩ := w24 SC f h3
     use j
     ext k
-    unfold delete_vertex
+    unfold w1
     rw [hf k, hj]
   }
   {
@@ -486,21 +486,21 @@ end simplex_child
 section cases_ABCD
 
 lemma insert_vertex I (v : SC.G) j :
-    ∃ J, I = @delete_vertex SC n1 hn1 j J ∧ J j = v := by {
+    ∃ J, I = @w1 SC n1 hn1 j J ∧ J j = v := by {
   have h1 : ∀ j2, ∃ w, (j2 = j → w = v)
-      ∧ ∀ i, @insert_index SC n1 hn1 j i = j2 → I i = w := by {
+      ∧ ∀ i, @w2 SC n1 hn1 j i = j2 → I i = w := by {
     intro j2
     by_cases h1 : j2 = j
     {
       use v
       simp only [implies_true, true_and]
       intro i
-      have h3 : @insert_index SC n1 hn1 j i ≠ j := by {apply insert_index_ne}
+      have h3 : @w2 SC n1 hn1 j i ≠ j := by {apply w10}
       simp only [h1, h3, IsEmpty.forall_iff]
     }
     {
-      have h3 : ∃ i, j2 = @insert_index SC n1 hn1 j i := by {
-        apply almost_surjective_of_insert_index
+      have h3 : ∃ i, j2 = @w2 SC n1 hn1 j i := by {
+        apply w3
         exact h1
       }
       obtain ⟨ i, hi⟩ := h3
@@ -517,15 +517,15 @@ lemma insert_vertex I (v : SC.G) j :
   apply And.intro
   {
     ext i
-    exact (h2 (@insert_index SC n1 hn1 j i)).2 i rfl
+    exact (h2 (@w2 SC n1 hn1 j i)).2 i rfl
   }
   exact (h2 j).1 rfl
 }
 
 lemma surround_index (j : Fin (SC.n + 1)) (i : Fin (n1 + 1)) (hij : i.1 + 1 = j.1 )
-    (hj1 : j ≠ Fin.last SC.n): ((@insert_index SC n1 hn1 j i).1 + 1 = j.1
-    ∧ j.1 + 1 = @insert_index SC n1 hn1 j (i+1)) := by {
-  unfold insert_index
+    (hj1 : j ≠ Fin.last SC.n): ((@w2 SC n1 hn1 j i).1 + 1 = j.1
+    ∧ j.1 + 1 = @w2 SC n1 hn1 j (i+1)) := by {
+  unfold w2
   have h2 : i.1 < j.1 := by omega
   have h3 : (i+1).1 = i.1 + 1 := by {
     refine Fin.val_add_one_of_lt ?_
@@ -542,11 +542,11 @@ lemma surround_index (j : Fin (SC.n + 1)) (i : Fin (n1 + 1)) (hij : i.1 + 1 = j.
   simp only [h3, hij, lt_self_iff_false, ↓reduceIte]
 }
 
-lemma parent_injective I (hs : simplex SC n1 I) J j
-    (h1 : I = @delete_vertex SC n1 hn1 j J) (h2 : J j ∉ Set.range I)
+lemma parent_injective I (hs : w6 SC n1 I) J j
+    (h1 : I = @w1 SC n1 hn1 j J) (h2 : J j ∉ Set.range I)
     : Function.Injective J := by {
-  have h5 j3 : j3 ≠ j → ∃ i3, j3 = @insert_index SC n1 hn1 j i3
-    := by {apply almost_surjective_of_insert_index}
+  have h5 j3 : j3 ≠ j → ∃ i3, j3 = @w2 SC n1 hn1 j i3
+    := by {apply w3}
   intro j1 j2 h4
   have h7 j3 : J j3 = J j → j3 = j := by {
       intro h7
@@ -572,15 +572,15 @@ lemma parent_injective I (hs : simplex SC n1 I) J j
   suffices h11 : i1 = i2 by {rw [hi1,hi2,h11] }
   apply hs.1
   rw [h1]
-  unfold delete_vertex
+  unfold w1
   rw [← hi1,← hi2, h4]
 }
 
-lemma parent_simplex_case_BC I (hs : simplex SC n1 I) J
-    (h1 : I = @delete_vertex SC n1 hn1 0 J) (h2 : J 0 ≠ I 0)
-    (h3 : ∀ k, J 0 k ≤ I 0 k ∧ (I (Fin.last n1) k).1 ≤ (J 0 k).1 + 1) : is_face SC I J := by {
-  suffices h4 : simplex SC SC.n J by {
-    rw [child_simplex_char]
+lemma parent_simplex_case_BC I (hs : w6 SC n1 I) J
+    (h1 : I = @w1 SC n1 hn1 0 J) (h2 : J 0 ≠ I 0)
+    (h3 : ∀ k, J 0 k ≤ I 0 k ∧ (I (Fin.last n1) k).1 ≤ (J 0 k).1 + 1) : w8 SC I J := by {
+  suffices h4 : w6 SC SC.n J by {
+    rw [w9]
     use 0
     exact h4
   }
@@ -592,12 +592,12 @@ lemma parent_simplex_case_BC I (hs : simplex SC n1 I) J
     intro k
     apply le_antisymm (h3 k).1
     rw [←hi1]
-    apply monotone_1_of_simplex SC I hs _ _ (Fin.zero_le i1)
+    apply w0 SC I hs _ _ (Fin.zero_le i1)
   }
   apply And.intro ( parent_injective SC I hs J 0 h1 h4)
   have h5 j2 : j2 < n1 + 1 →  J (Fin.ofNat _ (j2+1)) = I (Fin.ofNat _ j2) := by {
     rw [h1]
-    unfold delete_vertex insert_index
+    unfold w1 w2
     congr! with h7
     simp only [Fin.ofNat_eq_cast, Fin.val_zero, not_lt_zero, ↓reduceIte]
     rw [Fin.val_cast_of_lt, Fin.val_cast_of_lt h7]
@@ -615,7 +615,7 @@ lemma parent_simplex_case_BC I (hs : simplex SC n1 I) J
     }
     rename_i j2
     rw [h5 j2]
-    apply monotone_1_of_simplex SC I hs
+    apply w0 SC I hs
     simp only [Fin.ofNat_eq_cast]
     apply Fin.natCast_mono
     exact Nat.le_of_lt_succ hj1
@@ -634,11 +634,11 @@ lemma parent_simplex_case_BC I (hs : simplex SC n1 I) J
   }
 }
 
-lemma parent_simplex_case_AC I (hs : simplex SC n1 I) J j (hj : j = Fin.last SC.n)
-    (h1 : I = @delete_vertex SC n1 hn1 j J) (h2 : J j ≠ I (Fin.last n1))
-    (h3 : ∀ k, I (Fin.last n1) k ≤ J j k ∧ (J j k).1 ≤ (I 0 k).1 + 1) : is_face SC I J := by {
-  suffices h4 : simplex SC SC.n J by {
-    rw [child_simplex_char]
+lemma parent_simplex_case_AC I (hs : w6 SC n1 I) J j (hj : j = Fin.last SC.n)
+    (h1 : I = @w1 SC n1 hn1 j J) (h2 : J j ≠ I (Fin.last n1))
+    (h3 : ∀ k, I (Fin.last n1) k ≤ J j k ∧ (J j k).1 ≤ (I 0 k).1 + 1) : w8 SC I J := by {
+  suffices h4 : w6 SC SC.n J by {
+    rw [w9]
     use j
     exact h4
   }
@@ -650,12 +650,12 @@ lemma parent_simplex_case_AC I (hs : simplex SC n1 I) J j (hj : j = Fin.last SC.
     intro k
     apply le_antisymm _ (h3 k).1
     rw [←hi1]
-    apply monotone_1_of_simplex SC I hs _ _ (Fin.le_last i1)
+    apply w0 SC I hs _ _ (Fin.le_last i1)
   }
   have h5 j2 : j2 < SC.n → J (Fin.ofNat _ j2) = I (Fin.ofNat _ j2) := by {
     intro h6
     rw [h1,hj]
-    unfold delete_vertex insert_index
+    unfold w1 w2
     congr!
     have h7 : (Fin.ofNat (n1+1) j2).1 < (Fin.last SC.n).1 := by {
       simp only [Fin.ofNat_eq_cast, Fin.val_last]
@@ -677,7 +677,7 @@ lemma parent_simplex_case_AC I (hs : simplex SC n1 I) J j (hj : j = Fin.last SC.
     by_cases h12 : j1 + 1 < SC.n
     {
       rw [h5 _ h12]
-      apply monotone_1_of_simplex SC I hs
+      apply w0 SC I hs
       simp only [Fin.ofNat_eq_cast]
       apply Fin.natCast_mono
       apply Nat.le_of_lt_add_one
@@ -709,16 +709,16 @@ lemma parent_simplex_case_AC I (hs : simplex SC n1 I) J j (hj : j = Fin.last SC.
   }
 }
 
-lemma parent_simplex_case_D I (hs : simplex SC n1 I) J j i
-    (hij : i.1 + 1 = j.1 ) (h1 : I = @delete_vertex SC n1 hn1 j J) (h2 : J j ∉ Set.range I)
-    (h3 : ∀ k, I i k ≤ J j k ∧ J j k ≤ I (i+1) k) : is_face SC I J := by {
-  suffices h4 : simplex SC SC.n J by {
-    rw [child_simplex_char]
+lemma parent_simplex_case_D I (hs : w6 SC n1 I) J j i
+    (hij : i.1 + 1 = j.1 ) (h1 : I = @w1 SC n1 hn1 j J) (h2 : J j ∉ Set.range I)
+    (h3 : ∀ k, I i k ≤ J j k ∧ J j k ≤ I (i+1) k) : w8 SC I J := by {
+  suffices h4 : w6 SC SC.n J by {
+    rw [w9]
     use j
     exact h4
   }
-  have h5 j3 : j3 ≠ j → ∃ i3, j3 = @insert_index SC n1 hn1 j i3 := by {
-    apply almost_surjective_of_insert_index
+  have h5 j3 : j3 ≠ j → ∃ i3, j3 = @w2 SC n1 hn1 j i3 := by {
+    apply w3
   }
   have h6 j3 : j3 ≠ j → ∃ i3, I i3 = J j3 := by {
     intro h7
@@ -734,9 +734,9 @@ lemma parent_simplex_case_D I (hs : simplex SC n1 I) J j i
   {
     simp only [Fin.ofNat_eq_cast, Fin.val_fin_le]
     rw [h1] at h5
-    unfold delete_vertex at h5
-    have h6 : (@insert_index SC n1 hn1 j i).1 + 1 = j := by {
-      unfold insert_index
+    unfold w1 at h5
+    have h6 : (@w2 SC n1 hn1 j i).1 + 1 = j := by {
+      unfold w2
       have h7 : i.1 < j.1 := by omega
       simp only [h7, ↓reduceIte]
       exact hij
@@ -752,7 +752,7 @@ lemma parent_simplex_case_D I (hs : simplex SC n1 I) J j i
       }
       have h9 := @surround_index SC n1 hn1 j i hij h11
       rw [h8, h9.2]
-      exact Fin.cast_val_eq_self (insert_index SC j (i + 1))
+      exact Fin.cast_val_eq_self (w2 SC j (i + 1))
     }
     by_cases h9 : i2 + 1 = j.1
     {
@@ -764,8 +764,8 @@ lemma parent_simplex_case_D I (hs : simplex SC n1 I) J j i
       rw [h9]
       simp only [Fin.cast_val_eq_self]
     }
-    have h11 : ∃ i3, (Fin.ofNat _ i2) = @insert_index SC n1 hn1 j i3 := by {
-      apply almost_surjective_of_insert_index
+    have h11 : ∃ i3, (Fin.ofNat _ i2) = @w2 SC n1 hn1 j i3 := by {
+      apply w3
       intro h12
       apply h8
       rw [← h12]
@@ -773,8 +773,8 @@ lemma parent_simplex_case_D I (hs : simplex SC n1 I) J j i
       rw [Fin.val_cast_of_lt]
       apply lt_trans h4 (lt_add_one SC.n)
     }
-    have h12 : ∃ i3, (Fin.ofNat _ (i2+1)) = @insert_index SC n1 hn1 j i3 := by {
-      apply almost_surjective_of_insert_index
+    have h12 : ∃ i3, (Fin.ofNat _ (i2+1)) = @w2 SC n1 hn1 j i3 := by {
+      apply w3
       intro h12
       apply h9
       rw [← h12]
@@ -787,9 +787,9 @@ lemma parent_simplex_case_D I (hs : simplex SC n1 I) J j i
     obtain ⟨i4, hi4⟩ := h12
     rw [hi3, hi4]
     suffices h21 : I i3 k2 ≤ I i4 k2 by {rwa [h1] at h21}
-    apply monotone_1_of_simplex SC I hs
-    have h21 : StrictMono (@insert_index SC n1 hn1 j) := by {
-      apply insert_index_strict_mono
+    apply w0 SC I hs
+    have h21 : StrictMono (@w2 SC n1 hn1 j) := by {
+      apply w12
     }
     rw [←h21.le_iff_le]
     rw [←hi3, ← hi4]
@@ -804,11 +804,11 @@ lemma parent_simplex_case_D I (hs : simplex SC n1 I) J j i
       {
         rw [h12]
         apply le_trans h5.2
-        apply monotone_1_of_simplex SC I hs _ _ (Fin.le_last _)
+        apply w0 SC I hs _ _ (Fin.le_last _)
       }
       obtain ⟨ i3, hi3⟩ := h6 _ h12
       rw [←hi3]
-      apply monotone_1_of_simplex SC I hs _ _ (Fin.le_last _)
+      apply w0 SC I hs _ _ (Fin.le_last _)
     }
     have h13 := last_of_simplex SC I hs k2
     apply le_trans h11 (le_trans h13 _)
@@ -817,23 +817,23 @@ lemma parent_simplex_case_D I (hs : simplex SC n1 I) J j i
     {
       rw [h14]
       apply le_trans _ h5.1
-      apply monotone_1_of_simplex SC I hs _ _ (Fin.zero_le _)
+      apply w0 SC I hs _ _ (Fin.zero_le _)
     }
     {
       obtain ⟨i3, hi3⟩ := h6 _ h14
       rw [← hi3]
-      apply monotone_1_of_simplex SC I hs _ _ (Fin.zero_le _)
+      apply w0 SC I hs _ _ (Fin.zero_le _)
     }
   }
 }
 
 
-noncomputable def coord_change_count (v1 v2 : SC.G) := Finset.card {i | v1 i ≠ v2 i}
+noncomputable def w5 (v1 v2 : SC.G) := Finset.card {i | v1 i ≠ v2 i}
 
-lemma ccc_add {m} I (hs : simplex SC m I) (i1 i2 i3) (h1 : i1 ≤ i2 ∧ i2 ≤ i3) :
-    coord_change_count SC (I i1) (I i3) =
-    coord_change_count SC (I i1) (I i2) + coord_change_count SC (I i2) (I i3) := by {
-  unfold coord_change_count
+lemma ccc_add {m} I (hs : w6 SC m I) (i1 i2 i3) (h1 : i1 ≤ i2 ∧ i2 ≤ i3) :
+    w5 SC (I i1) (I i3) =
+    w5 SC (I i1) (I i2) + w5 SC (I i2) (I i3) := by {
+  unfold w5
   rw [←Finset.card_union_of_disjoint]
   congr
   apply Finset.ext_iff.mpr
@@ -849,8 +849,8 @@ lemma ccc_add {m} I (hs : simplex SC m I) (i1 i2 i3) (h1 : i1 ≤ i2 ∧ i2 ≤ 
   {
     intro h2 h3
     apply h2
-    have h4 := monotone_1_of_simplex SC I hs i1 i2 h1.1 k2
-    have h5 := monotone_1_of_simplex SC I hs i2 i3 h1.2 k2
+    have h4 := w0 SC I hs i1 i2 h1.1 k2
+    have h5 := w0 SC I hs i2 i3 h1.2 k2
     rw [h3] at h4 ⊢
     suffices h1 : I i3 k2 = I i2 k2 by exact ⟨h1, Eq.symm h1⟩
     exact Fin.le_antisymm h4 h5
@@ -859,19 +859,19 @@ lemma ccc_add {m} I (hs : simplex SC m I) (i1 i2 i3) (h1 : i1 ≤ i2 ∧ i2 ≤ 
     apply Finset.disjoint_filter.mpr
     intro k1 hk1 h2 h3
     apply h3
-    have h4 : ∀ k, I i1 k ≤ I i2 k :=  monotone_1_of_simplex SC I hs i1 i2 h1.1
+    have h4 : ∀ k, I i1 k ≤ I i2 k :=  w0 SC I hs i1 i2 h1.1
     have h5 : I i1 k1 < I i2 k1 := lt_of_le_of_ne (h4 k1) h2
     have h6 : (I i3 k1).1 ≤ (I i1 k1).1 + 1 := by {
-      apply le_add_one_of_simplex _ _ hs
+      apply w11 _ _ hs
     }
-    apply le_antisymm ( monotone_1_of_simplex SC I hs i2 i3 h1.2 k1)
+    apply le_antisymm ( w0 SC I hs i2 i3 h1.2 k1)
     apply le_trans h6 h5
   }
 }
 
-lemma ccc_pos {m} I (hs : simplex SC m I) i1 i2 (h1 : i1 ≠ i2)
-    : 0 < coord_change_count SC (I i1) (I i2) := by {
-  unfold coord_change_count
+lemma ccc_pos {m} I (hs : w6 SC m I) i1 i2 (h1 : i1 ≠ i2)
+    : 0 < w5 SC (I i1) (I i2) := by {
+  unfold w5
   by_contra! h2
   apply h1
   apply hs.1
@@ -883,16 +883,16 @@ lemma ccc_pos {m} I (hs : simplex SC m I) i1 i2 (h1 : i1 ≠ i2)
   apply h2
 }
 
-noncomputable def ccc_fun {m} (I : Fin (m+1)→ SC.G) (i : Fin (m+1)) : Fin (SC.n + 1 )
-    := ⟨ coord_change_count SC (I 0) (I i), by {
+noncomputable def w15 {m} (I : Fin (m+1)→ SC.G) (i : Fin (m+1)) : Fin (SC.n + 1 )
+    := ⟨ w5 SC (I 0) (I i), by {
       refine Nat.lt_succ_of_le ?_
       exact card_finset_fin_le {i_1 | I 0 i_1 ≠ I i i_1}
     } ⟩
 
-lemma ccc_fun_strict_mono {m} I (hs : simplex SC m I) :
-    StrictMono (ccc_fun SC I) := by {
+lemma ccc_fun_strict_mono {m} I (hs : w6 SC m I) :
+    StrictMono (w15 SC I) := by {
   intro i1 i2 h1
-  unfold ccc_fun
+  unfold w15
   simp only [Fin.mk_lt_mk]
   have h3 : 0 ≤ i1 ∧ i1 ≤ i2 := ⟨ (Fin.zero_le i1), (Fin.le_of_lt h1) ⟩
   rw [ccc_add SC I hs 0 i1 i2 h3]
@@ -900,18 +900,18 @@ lemma ccc_fun_strict_mono {m} I (hs : simplex SC m I) :
   apply ccc_pos SC I hs _ _ $ Fin.ne_of_lt h1
 }
 
-lemma ccc_fun_is_insert_index I (hs : simplex SC n1 I) :
-    ∃ j, ccc_fun SC I = @insert_index SC n1 hn1 j := by {
-  apply is_insert_index_of_strict_mono
+lemma w25 I (hs : w6 SC n1 I) :
+    ∃ j, w15 SC I = @w2 SC n1 hn1 j := by {
+  apply w24
   apply ccc_fun_strict_mono SC I hs
 }
 
 
 
-lemma ccc_fun_case_D_iff {m} I (hs : simplex SC m I) :
-    case_D SC I ↔ ccc_fun SC I (Fin.last m) = Fin.last SC.n := by {
-  have h1 : (ccc_fun SC I (Fin.last m) = Fin.last SC.n) ↔ ∀ k, I 0 k ≠ I (Fin.last m) k  := by {
-    unfold ccc_fun coord_change_count
+lemma ccc_fun_case_D_iff {m} I (hs : w6 SC m I) :
+    case_D SC I ↔ w15 SC I (Fin.last m) = Fin.last SC.n := by {
+  have h1 : (w15 SC I (Fin.last m) = Fin.last SC.n) ↔ ∀ k, I 0 k ≠ I (Fin.last m) k  := by {
+    unfold w15 w5
     rw [Fin.ext_iff]
     have h3 : SC.n = Fintype.card (Fin SC.n) := by {exact Eq.symm (Fintype.card_fin SC.n)}
     simp only [ne_eq, Fin.val_last]
@@ -930,9 +930,9 @@ lemma ccc_fun_case_D_iff {m} I (hs : simplex SC m I) :
     apply le_antisymm
     {
       rw [h3]
-      apply monotone_1_of_simplex SC I hs _ _ (Fin.le_last i2)
+      apply w0 SC I hs _ _ (Fin.le_last i2)
     }
-    exact monotone_1_of_simplex SC I hs _ _ (Fin.zero_le i2) k1
+    exact w0 SC I hs _ _ (Fin.zero_le i2) k1
   }
   {
     contrapose!
@@ -943,10 +943,10 @@ lemma ccc_fun_case_D_iff {m} I (hs : simplex SC m I) :
   }
 }
 
-lemma last_eq_first_add_one J (hs : simplex SC SC.n J)
+lemma w21 J (hs : w6 SC SC.n J)
     : ∀ k, (J (Fin.last SC.n) k).1 = (J 0 k).1 + 1 := by {
-  have h3 : ∀ j3, ccc_fun SC J j3 = j3 := by {
-    apply is_id_of_strict_mono
+  have h3 : ∀ j3, w15 SC J j3 = j3 := by {
+    apply w29
     apply ccc_fun_strict_mono SC J hs
   }
   have h2 := (ccc_fun_case_D_iff SC J hs).mpr (h3 _)
@@ -955,18 +955,18 @@ lemma last_eq_first_add_one J (hs : simplex SC SC.n J)
   apply le_antisymm  (last_of_simplex SC J hs k)
   apply Nat.add_one_le_of_lt
   obtain ⟨j1, hj1⟩ := h2 k (J 0 k)
-  have h4 := monotone_1_of_simplex SC J hs _ _ (Fin.le_last j1) k
+  have h4 := w0 SC J hs _ _ (Fin.le_last j1) k
   apply lt_of_lt_of_le _ h4
-  apply lt_of_le_of_ne (monotone_1_of_simplex SC J hs _ _ (Fin.zero_le j1) k) hj1.symm
+  apply lt_of_le_of_ne (w0 SC J hs _ _ (Fin.zero_le j1) k) hj1.symm
 }
 
-lemma delete_vertex_ccc_fun_match J (hs : simplex SC SC.n J) j1 j2
-    ( h1 : ccc_fun SC (@delete_vertex SC n1 hn1 j1 J) = @insert_index SC n1 hn1 j2)
+lemma w28 J (hs : w6 SC SC.n J) j1 j2
+    ( h1 : w15 SC (@w1 SC n1 hn1 j1 J) = @w2 SC n1 hn1 j2)
     : (j1 = 0 → j2 = Fin.last SC.n) ∧ (j1 ≠ 0 → j1 = j2) := by {
-  let I := @delete_vertex SC n1 hn1 j1 J
-  have hsI : simplex SC n1 I := by {
-    suffices h2 : is_face SC I J by { exact h2.1}
-    rw [@child_simplex_char SC n1 hn1 I J hs]
+  let I := @w1 SC n1 hn1 j1 J
+  have hsI : w6 SC n1 I := by {
+    suffices h2 : w8 SC I J by { exact h2.1}
+    rw [@w9 SC n1 hn1 I J hs]
     use j1
   }
   have scnpos : 0 < SC.n := by omega
@@ -974,7 +974,7 @@ lemma delete_vertex_ccc_fun_match J (hs : simplex SC SC.n J) j1 j2
   {
     simp only [h4, forall_const, ne_eq, not_true_eq_false, IsEmpty.forall_iff, and_true]
     have h5 : I 0 = J 1 := by {
-      unfold I delete_vertex insert_index
+      unfold I w1 w2
       congr!
       rw [h4]
       simp only [Fin.val_zero, lt_self_iff_false, ↓reduceIte, zero_add]
@@ -984,23 +984,23 @@ lemma delete_vertex_ccc_fun_match J (hs : simplex SC SC.n J) j1 j2
     }
     symm
     by_contra h6
-    obtain ⟨i1, hi1⟩ := @almost_surjective_of_insert_index SC n1 hn1 _ _ h6
-    have h8 : (ccc_fun SC I i1).1 = SC.n := by {
+    obtain ⟨i1, hi1⟩ := @w3 SC n1 hn1 _ _ h6
+    have h8 : (w15 SC I i1).1 = SC.n := by {
       unfold I
       rw [h1, ← hi1]
       simp only [Fin.val_last]
     }
-    unfold ccc_fun at h8
+    unfold w15 at h8
     simp only [h5] at h8
-    unfold I delete_vertex at h8
-    let c2 := coord_change_count SC (J 0) (J 1)
+    unfold I w1 at h8
+    let c2 := w5 SC (J 0) (J 1)
     have c2pos : 0 < c2 := by {
       apply ccc_pos _ _ hs
       simp only [ne_eq, Fin.zero_eq_one_iff, Nat.add_eq_right]
       omega
     }
-    let j3 := @insert_index SC n1 hn1 j1 i1
-    have h9 : (ccc_fun SC J j3).1 = c2 + SC.n:= by {
+    let j3 := @w2 SC n1 hn1 j1 i1
+    have h9 : (w15 SC J j3).1 = c2 + SC.n:= by {
       simp only [← h8]
       apply ccc_add SC J hs
       simp only [Fin.zero_le, true_and]
@@ -1008,32 +1008,32 @@ lemma delete_vertex_ccc_fun_match J (hs : simplex SC SC.n J) j1 j2
         rw [h4] at h9
         exact Fin.one_le_of_ne_zero h9
       }
-      apply insert_index_ne
+      apply w10
     }
     have h10 : c2 + SC.n ≤ SC.n := by {
       rw [←h9]
-      exact Fin.is_le (ccc_fun SC J j3)
+      exact Fin.is_le (w15 SC J j3)
     }
     simp only [add_le_iff_nonpos_left, nonpos_iff_eq_zero] at h10
     omega
   }
   simp only [h4, IsEmpty.forall_iff, ne_eq, not_false_eq_true, forall_const, true_and]
   have h2 : I 0 = J 0 := by {
-    unfold I delete_vertex
+    unfold I w1
     congr!
-    unfold insert_index
+    unfold w2
     simpa only [Fin.val_zero, Fin.val_pos_iff, zero_add, Fin.mk_eq_zero,
         ite_eq_left_iff, not_lt,Fin.le_zero_iff, one_ne_zero, imp_false]
   }
-  have h3 : ∀ j3, ccc_fun SC J j3 = j3 := by {
-    apply is_id_of_strict_mono
+  have h3 : ∀ j3, w15 SC J j3 = j3 := by {
+    apply w29
     apply ccc_fun_strict_mono SC J hs
   }
   symm
   by_contra h5
-  obtain ⟨i1, hi1⟩ := @almost_surjective_of_insert_index SC n1 hn1 _ _ h5
-  have h6 : ccc_fun SC I i1 = ccc_fun SC J j2 := by {
-    unfold ccc_fun
+  obtain ⟨i1, hi1⟩ := @w3 SC n1 hn1 _ _ h5
+  have h6 : w15 SC I i1 = w15 SC J j2 := by {
+    unfold w15
     simp [h2]
     congr
     rw [hi1]
@@ -1041,78 +1041,78 @@ lemma delete_vertex_ccc_fun_match J (hs : simplex SC SC.n J) j1 j2
   }
   rw [h1, h3 j2] at h6
   contrapose h6
-  apply insert_index_ne
+  apply w10
 }
 
-lemma case_D_iff_not_end_1 I (hs : simplex SC n1 I) j
-    (h1 : ccc_fun SC I = @insert_index SC n1 hn1 j) :
+lemma case_D_iff_not_end_1 I (hs : w6 SC n1 I) j
+    (h1 : w15 SC I = @w2 SC n1 hn1 j) :
     case_D SC I ↔ j ≠ 0 ∧ j ≠ Fin.last SC.n := by {
   rw [ccc_fun_case_D_iff SC I hs, h1]
   have h2 : j ≠ 0 := by {
     intro h3
-    apply @insert_index_ne SC n1 hn1 j 0
+    apply @w10 SC n1 hn1 j 0
     rw [←h1, h3]
-    unfold ccc_fun coord_change_count
+    unfold w15 w5
     simp only [ne_eq, not_true_eq_false, Finset.filter_false, Finset.card_empty, Fin.zero_eta]
   }
   simp only [ne_eq, h2, not_false_eq_true, true_and]
   apply Iff.intro
   {
     intro h3 h4
-    apply @insert_index_ne SC n1 hn1 j (Fin.last n1)
+    apply @w10 SC n1 hn1 j (Fin.last n1)
     rw [h3,h4]
   }
   {
     intro h3
     have h32 : Fin.last SC.n ≠ j := fun a ↦ h3 (Eq.symm a)
-    obtain ⟨i2, hi2⟩  := @almost_surjective_of_insert_index SC n1 hn1 j (Fin.last SC.n) h32
+    obtain ⟨i2, hi2⟩  := @w3 SC n1 hn1 j (Fin.last SC.n) h32
     apply le_antisymm
-    exact Fin.le_last (insert_index SC j (Fin.last n1))
+    exact Fin.le_last (w2 SC j (Fin.last n1))
     rw [hi2]
-    have h4 := @insert_index_strict_mono SC n1 hn1 j
+    have h4 := @w12 SC n1 hn1 j
     rw [h4.le_iff_le]
     exact Fin.le_last i2
   }
 }
 
-lemma case_D_iff_not_end_2 J (hs : simplex SC SC.n J) j :
-    case_D SC (@delete_vertex SC n1 hn1 j J) ↔ j ≠ 0 ∧ j ≠ Fin.last SC.n := by {
-  let I := @delete_vertex SC n1 hn1 j J
-  have hsI : simplex SC n1 I := by {
-    suffices h2 : is_face SC I J by exact h2.1
-    rw [@child_simplex_char SC n1 hn1 I J hs]
+lemma case_D_iff_not_end_2 J (hs : w6 SC SC.n J) j :
+    case_D SC (@w1 SC n1 hn1 j J) ↔ j ≠ 0 ∧ j ≠ Fin.last SC.n := by {
+  let I := @w1 SC n1 hn1 j J
+  have hsI : w6 SC n1 I := by {
+    suffices h2 : w8 SC I J by exact h2.1
+    rw [@w9 SC n1 hn1 I J hs]
     use j
   }
-  obtain ⟨j2, hj2⟩ := @ccc_fun_is_insert_index SC n1 hn1 I hsI
-  have h1 := @delete_vertex_ccc_fun_match SC n1 hn1 J hs j j2 hj2
+  obtain ⟨j2, hj2⟩ := @w25 SC n1 hn1 I hsI
+  have h1 := @w28 SC n1 hn1 J hs j j2 hj2
   by_cases h2 : j = 0
   {
     rw [ccc_fun_case_D_iff SC I hsI]
     simp only [h2, ne_eq, not_true_eq_false, Fin.zero_eq_last_iff, false_and, iff_false]
     rw [←h1.1 h2, hj2]
-    apply insert_index_ne
+    apply w10
   }
   rw [@case_D_iff_not_end_1 SC n1 hn1 I hsI]
   rw [hj2, ← h1.2 h2]
 }
 
-lemma same_delete_index_eq_iff J1 J2 j
-    (h1 : @delete_vertex SC n1 hn1 j J1 = @delete_vertex SC n1 hn1 j J2)
+lemma w13 J1 J2 j
+    (h1 : @w1 SC n1 hn1 j J1 = @w1 SC n1 hn1 j J2)
     : J1 = J2 ↔ J1 j = J2 j := by {
   apply Iff.intro (fun a ↦ congrFun a j)
   intro h2
   ext j2
   by_cases h3 : j2 = j
   rw [h3,h2]
-  obtain ⟨i1, hi1⟩ := @almost_surjective_of_insert_index SC n1 hn1 j j2 h3
+  obtain ⟨i1, hi1⟩ := @w3 SC n1 hn1 j j2 h3
   rw [hi1]
   exact congrFun h1 i1
 }
 
 
-lemma case_D_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h1 : case_D SC I )
-    : Finset.card { J : Fin (SC.n + 1) → SC.G | is_face SC I J} = 2 := by {
-  obtain ⟨ j1, hj1 ⟩ := @ccc_fun_is_insert_index SC n1 hn1 I hs
+lemma case_D_parent_count {hn1 : n1 + 1 = SC.n} I (hs : w6 SC n1 I) (h1 : case_D SC I )
+    : Finset.card { J : Fin (SC.n + 1) → SC.G | w8 SC I J} = 2 := by {
+  obtain ⟨ j1, hj1 ⟩ := @w25 SC n1 hn1 I hs
   have h2 : j1 ≠ 0 ∧ j1 ≠ Fin.last SC.n := by {
     rw [←case_D_iff_not_end_1 SC I hs j1 hj1]
     exact h1
@@ -1132,20 +1132,20 @@ lemma case_D_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h1 : c
     omega
   }
   have h11 := @surround_index SC n1 hn1 j1 i1 hi1 h2.2
-  have h12 : @insert_index SC n1 hn1 j1 i1 ≤ j1 ∧ j1 ≤ @insert_index SC n1 hn1 j1 (i1+1) := by {
+  have h12 : @w2 SC n1 hn1 j1 i1 ≤ j1 ∧ j1 ≤ @w2 SC n1 hn1 j1 (i1+1) := by {
     rw [Fin.le_def, Fin.le_def, ←h11.2]
     apply And.intro
     rw [←h11.1]
     apply Nat.le_add_right
     apply Nat.le_add_right
   }
-  have h3 : coord_change_count SC (I i1) (I (i1+1)) = 2 := by {
-    have h3 : (@insert_index SC n1 hn1 j1 i1).1 + 2
-        = (@insert_index SC n1 hn1 j1 (i1 +1)).1 := by {
+  have h3 : w5 SC (I i1) (I (i1+1)) = 2 := by {
+    have h3 : (@w2 SC n1 hn1 j1 i1).1 + 2
+        = (@w2 SC n1 hn1 j1 (i1 +1)).1 := by {
       rw [← h11.2, ←h11.1]
     }
-    have h4 : (ccc_fun SC I (i1+1)).1 = (ccc_fun SC I i1).1
-        + coord_change_count SC (I i1) (I (i1 + 1)) := by {
+    have h4 : (w15 SC I (i1+1)).1 = (w15 SC I i1).1
+        + w5 SC (I i1) (I (i1 + 1)) := by {
       apply ccc_add SC I hs
       simp only [Fin.zero_le, true_and, h32]
     }
@@ -1154,7 +1154,7 @@ lemma case_D_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h1 : c
     exact h3.symm
   }
   have h4 : ∃ k1, ∃ k2, k1 ≠ k2 ∧ {k | I i1 k ≠ I (i1 +1) k} = {k1, k2} := by {
-    unfold coord_change_count at h3
+    unfold w5 at h3
     rw [Finset.card_eq_two] at h3
     convert h3
     simp only [ne_eq]
@@ -1171,19 +1171,19 @@ lemma case_D_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h1 : c
     rwa [←h4.2] at h5
   }
   have h5 k3 : I i1 k3 ≠ I (i1+1) k3 → ∃ J3,
-      I = @delete_vertex SC n1 hn1 j1 J3 ∧ is_face SC I J3 ∧ J3 j1 k3 ≠ I i1 k3 := by {
+      I = @w1 SC n1 hn1 j1 J3 ∧ w8 SC I J3 ∧ J3 j1 k3 ≠ I i1 k3 := by {
     intro h21
     let ins : SC.G := fun k ↦ if k = k3 then I (i1 + 1) k else I i1 k
     obtain ⟨J3, hJ3⟩ := @insert_vertex SC n1 hn1 I ins j1
     have h6 : ∀ k, I i1 k ≤ ins k ∧ ins k ≤ I (i1+1) k := by {
       intro k
       unfold ins
-      have h13 : I i1 k3 ≤ I (i1+1) k3 := monotone_1_of_simplex SC I hs _ _ h32 k3
+      have h13 : I i1 k3 ≤ I (i1+1) k3 := w0 SC I hs _ _ h32 k3
       by_cases h12 : k = k3
       simp only [h12, ↓reduceIte, le_refl, and_true, ge_iff_le]
-      exact monotone_1_of_simplex SC I hs _ _ h32 k3
+      exact w0 SC I hs _ _ h32 k3
       simp only [h12, ↓reduceIte, le_refl, true_and, ge_iff_le]
-      exact monotone_1_of_simplex SC I hs _ _ h32 k
+      exact w0 SC I hs _ _ h32 k
     }
     have h22 : J3 j1 k3 ≠ I i1 k3 := by {
       rw [hJ3.2]
@@ -1202,7 +1202,7 @@ lemma case_D_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h1 : c
       intro h9
       obtain ⟨i2,hi2⟩ := h9
       rw [forall_and, ← hi2] at h6
-      rw [← monotone_2_of_simplex _ _ hs,← monotone_2_of_simplex _ _ hs] at h6
+      rw [← w20 _ _ hs,← w20 _ _ hs] at h6
       have h13 : i2 = i1 ∨ i2 = i1 + 1 := by {
         refine (WCovBy.le_and_le_iff ?_).mp h6
         apply And.intro h32
@@ -1229,37 +1229,37 @@ lemma case_D_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h1 : c
   }
   obtain ⟨J1, hJ1⟩ := h5 k1 hk1
   obtain ⟨J2, hJ2⟩ := h5 k2 hk2
-  have h6 J3 : I = @delete_vertex SC n1 hn1 j1 J3 → is_face SC I J3
+  have h6 J3 : I = @w1 SC n1 hn1 j1 J3 → w8 SC I J3
     → ∀ k, I i1 k ≤ J3 j1 k ∧ J3 j1 k ≤ I (i1+1) k := by {
     intro h14 h13 k3
     rw [h14]
     apply And.intro
-    apply monotone_1_of_simplex SC J3 h13.2.1 _ _ h12.1
-    apply monotone_1_of_simplex SC J3 h13.2.1 _ _ h12.2
+    apply w0 SC J3 h13.2.1 _ _ h12.1
+    apply w0 SC J3 h13.2.1 _ _ h12.2
   }
-  have h7 J3 k3 : I = @delete_vertex SC n1 hn1 j1 J3 ∧ is_face SC I J3 ∧ J3 j1 k3 ≠ I i1 k3
+  have h7 J3 k3 : I = @w1 SC n1 hn1 j1 J3 ∧ w8 SC I J3 ∧ J3 j1 k3 ≠ I i1 k3
       → J3 j1 k3 = I (i1+1) k3 ∧ ∀ k4, k3 ≠ k4 → J3 j1 k4 = I i1 k4 := by {
     intro h9
     have h6 := h6 J3 h9.1 h9.2.1
     have h31 := h3
     rw [h9.1] at h31
     have h21 := ccc_add SC J3 h9.2.1.2.1 _ _ _ h12
-    unfold delete_vertex at h31
+    unfold w1 at h31
     rw [h31] at h21
     have h22 c1 c2 : 2 = c1 + c2 → 0 < c2 → c1 ≤ 1 := by omega
-    have h23 : coord_change_count SC (I i1) (J3 j1) ≤ 1 := by {
+    have h23 : w5 SC (I i1) (J3 j1) ≤ 1 := by {
       rw [h9.1]
       apply h22 _ _ h21
       apply ccc_pos SC
       exact h9.2.1.2.1
       symm
-      apply insert_index_ne
+      apply w10
     }
     apply And.intro
     {
       apply le_antisymm (h6 k3).2
       rw [Fin.le_def]
-      have h24 := le_add_one_of_simplex SC I hs (i1+1) i1 k3
+      have h24 := w11 SC I hs (i1+1) i1 k3
       apply le_trans h24
       apply Fin.val_add_one_le_of_lt (lt_of_le_of_ne (h6 k3).1 h9.2.2.symm)
     }
@@ -1285,21 +1285,21 @@ lemma case_D_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h1 : c
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
       Finset.mem_singleton]
     intro hJ3
-    have h14 := (@child_simplex_char SC n1 hn1 I J3 hJ3.2.1).mp hJ3
+    have h14 := (@w9 SC n1 hn1 I J3 hJ3.2.1).mp hJ3
     obtain ⟨j2, hj2⟩ := h14
     rw [hj2] at hj1
-    have h13 := @delete_vertex_ccc_fun_match SC n1 hn1 J3 hJ3.2.1 j2 j1 hj1
+    have h13 := @w28 SC n1 hn1 J3 hJ3.2.1 j2 j1 hj1
     have h15 := @case_D_iff_not_end_2 SC n1 hn1 J3 hJ3.2.1 j2
     rw [←hj2] at h15
     have h16 : j2 = j1 := h13.2 (h15.mp h1).1
     rw [h16] at hj2
-    rw [same_delete_index_eq_iff SC J3 J1 j1, same_delete_index_eq_iff SC J3 J2 j1]
+    rw [w13 SC J3 J1 j1, w13 SC J3 J2 j1]
     have h71 := h7 J1 k1 hJ1
     have h72 := h7 J2 k2 hJ2
     have h18 : ∃ k5, J3 j1 k5 ≠ I i1 k5 := by {
       suffices h19 : J3 j1 ≠ I i1 by exact Function.ne_iff.mp h19
       intro h19
-      apply @insert_index_ne SC n1 hn1 j1 i1
+      apply @w10 SC n1 hn1 j1 i1
       apply hJ3.2.1.1
       rw [h19, hj2]
       rfl
@@ -1346,15 +1346,15 @@ lemma case_D_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h1 : c
 }
 
 
-lemma unique_const_ABC {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) k1 q1
+lemma unique_const_ABC {hn1 : n1 + 1 = SC.n} I (hs : w6 SC n1 I) k1 q1
     (h1 : ∀ i, I i k1 = q1): ∀ k2, k1 ≠ k2 → I 0 k2 ≠ I (Fin.last n1) k2 := by {
   intro k2 h3 h2
   let s : Finset (Fin SC.n) := {i | I 0 i ≠ I (Fin.last n1) i}
   have h4 : n1 ≤ s.card := by {
-    obtain ⟨j, hj⟩ := @ccc_fun_is_insert_index SC n1 hn1 I hs
-    show n1 ≤ (ccc_fun SC I (Fin.last n1)).1
+    obtain ⟨j, hj⟩ := @w25 SC n1 hn1 I hs
+    show n1 ≤ (w15 SC I (Fin.last n1)).1
     rw [hj]
-    unfold insert_index
+    unfold w2
     simp only [Fin.val_last]
     by_cases h11 : n1 < j.1
     simp only [h11, ↓reduceIte, le_refl]
@@ -1378,9 +1378,9 @@ lemma unique_const_ABC {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) k1 q1
 }
 
 
-lemma case_AC_ex_unique I (hs : simplex SC n1 I) k1 q
+lemma case_AC_ex_unique I (hs : w6 SC n1 I) k1 q
     (hABC : ∀ i, I i k1 = q) (hAC : q ≠ Fin.last SC.p)
-    : ∃! J, I = @delete_vertex SC n1 hn1 (Fin.last SC.n) J ∧ is_face SC I J := by {
+    : ∃! J, I = @w1 SC n1 hn1 (Fin.last SC.n) J ∧ w8 SC I J := by {
   have h1 k2 : I 0 k2 ≠ Fin.last SC.p := by {
     intro h11
     have h12 : k1 ≠ k2 := by {
@@ -1390,7 +1390,7 @@ lemma case_AC_ex_unique I (hs : simplex SC n1 I) k1 q
     }
     apply @unique_const_ABC SC n1 hn1 I hs k1 q hABC k2 h12
     apply le_antisymm
-    apply monotone_1_of_simplex SC I hs
+    apply w0 SC I hs
     exact Fin.zero_le (Fin.last n1)
     rw [h11]
     exact Fin.le_last (I (Fin.last n1) k2)
@@ -1412,14 +1412,14 @@ lemma case_AC_ex_unique I (hs : simplex SC n1 I) k1 q
     apply @p_ne_zero_of_cube SC n1 hn1
     simp only [Fin.last_eq_zero_iff, h11]
   }
-  have h4 : is_face SC I J1 := by {
+  have h4 : w8 SC I J1 := by {
     apply parent_simplex_case_AC SC I hs J1 (Fin.last SC.n) rfl hJ1.1 h3
     intro k2
     rw [hJ1.2]
     apply And.intro
     {
       rw [Fin.le_def, h2 k2]
-      apply le_add_one_of_simplex SC I hs
+      apply w11 SC I hs
     }
     rw [h2 k2]
   }
@@ -1427,16 +1427,16 @@ lemma case_AC_ex_unique I (hs : simplex SC n1 I) k1 q
   simp only
   apply And.intro (And.intro hJ1.1 h4)
   intro J2 hJ2
-  rw [@same_delete_index_eq_iff SC n1 hn1 _ _ _ (hJ2.1.symm.trans hJ1.1)]
+  rw [@w13 SC n1 hn1 _ _ _ (hJ2.1.symm.trans hJ1.1)]
   rw [hJ1.2]
   apply funext
   intro k1
   ext
-  have h5 := last_eq_first_add_one SC J2 hJ2.2.2.1 k1
+  have h5 := w21 SC J2 hJ2.2.2.1 k1
   rw [h5, h2 k1]
   suffices h6 : I 0 = J2 0 by {rw [h6]}
   rw [hJ2.1]
-  unfold delete_vertex insert_index
+  unfold w1 w2
   congr!
   simp only [Fin.val_zero, Fin.val_last, zero_add, ite_eq_left_iff,
     not_lt, nonpos_iff_eq_zero,one_ne_zero, imp_false]
@@ -1445,12 +1445,12 @@ lemma case_AC_ex_unique I (hs : simplex SC n1 I) k1 q
 }
 
 lemma case_B_not_last I (h1 : case_B SC I) J
-    (h2 : I = @delete_vertex SC n1 hn1 (Fin.last SC.n) J ∧ is_face SC I J) : False := by {
-  have h3 := last_eq_first_add_one SC J h2.2.2.1
+    (h2 : I = @w1 SC n1 hn1 (Fin.last SC.n) J ∧ w8 SC I J) : False := by {
+  have h3 := w21 SC J h2.2.2.1
   obtain ⟨k1, hk1⟩ := h1
   have h4 : I 0 = J 0 := by {
     rw [h2.1]
-    unfold delete_vertex insert_index
+    unfold w1 w2
     congr!
     simp only [Fin.val_zero, Fin.val_last, zero_add, ite_eq_left_iff,
         not_lt, nonpos_iff_eq_zero,one_ne_zero, imp_false]
@@ -1464,9 +1464,9 @@ lemma case_B_not_last I (h1 : case_B SC I) J
 }
 
 
-lemma case_BC_ex_unique I (hs : simplex SC n1 I) k1 q
+lemma case_BC_ex_unique I (hs : w6 SC n1 I) k1 q
     (hABC : ∀ i, I i k1 = q) (hBC : q ≠ 0)
-    : ∃! J, I = @delete_vertex SC n1 hn1 0 J ∧ is_face SC I J := by {
+    : ∃! J, I = @w1 SC n1 hn1 0 J ∧ w8 SC I J := by {
   have h1 k2 : I (Fin.last n1) k2 ≠ 0 := by {
     intro h11
     have h12 : k1 ≠ k2 := by {
@@ -1476,7 +1476,7 @@ lemma case_BC_ex_unique I (hs : simplex SC n1 I) k1 q
     }
     apply @unique_const_ABC SC n1 hn1 I hs k1 q hABC k2 h12
     apply le_antisymm
-    apply monotone_1_of_simplex SC I hs
+    apply w0 SC I hs
     exact Fin.zero_le (Fin.last n1)
     rw [h11]
     exact Fin.zero_le (I 0 k2)
@@ -1495,27 +1495,27 @@ lemma case_BC_ex_unique I (hs : simplex SC n1 I) k1 q
     }
     simp only [Nat.add_eq_left, one_ne_zero] at h11
   }
-  have h4 : is_face SC I J1 := by {
+  have h4 : w8 SC I J1 := by {
     apply parent_simplex_case_BC SC I hs J1 hJ1.1 h3
     intro k2
     rw [hJ1.2]
     apply And.intro
     rw [Fin.le_def, ←add_le_add_iff_right 1, h21 k2]
-    exact le_add_one_of_simplex SC I hs (Fin.last n1) 0 k2
+    exact w11 SC I hs (Fin.last n1) 0 k2
     rw [h21 k2]
   }
   use J1
   simp only
   apply And.intro (And.intro hJ1.1 h4)
   intro J2 hJ2
-  rw [@same_delete_index_eq_iff SC n1 hn1 _ _ _ (hJ2.1.symm.trans hJ1.1), hJ1.2]
+  rw [@w13 SC n1 hn1 _ _ _ (hJ2.1.symm.trans hJ1.1), hJ1.2]
   apply funext
   intro k1
   ext
-  have h5 := last_eq_first_add_one SC J2 hJ2.2.2.1 k1
+  have h5 := w21 SC J2 hJ2.2.2.1 k1
   have h6 : I (Fin.last n1) = J2 (Fin.last SC.n) := by {
     rw [hJ2.1]
-    unfold delete_vertex insert_index
+    unfold w1 w2
     simp only [Fin.val_last, Fin.val_zero, not_lt_zero, ↓reduceIte]
     congr!
   }
@@ -1530,12 +1530,12 @@ lemma zero_ne_last {hn1 : n1 + 1 = SC.n} : 0 ≠ Fin.last SC.n := by {
 }
 
 lemma case_A_not_zero I (h1 : case_A SC I) J
-    (h2 : I = @delete_vertex SC n1 hn1 0 J ∧ is_face SC I J) : False := by {
-  have h3 := last_eq_first_add_one SC J h2.2.2.1
+    (h2 : I = @w1 SC n1 hn1 0 J ∧ w8 SC I J) : False := by {
+  have h3 := w21 SC J h2.2.2.1
   obtain ⟨k1, hk1⟩ := h1
   have h4 : I (Fin.last n1) = J (Fin.last SC.n) := by {
     rw [h2.1]
-    unfold delete_vertex insert_index
+    unfold w1 w2
     simp only [Fin.val_last, Fin.val_zero, not_lt_zero, ↓reduceIte]
     congr!
   }
@@ -1547,9 +1547,9 @@ lemma case_A_not_zero I (h1 : case_A SC I) J
 
 
 lemma case_ABC_count_disj {hn1 : n1 + 1 = SC.n} I k1 q
-    (hABC : ∀ i, I i k1 = q) : Finset.card { J | is_face SC I J}
-    = Finset.card {J | I = @delete_vertex SC n1 hn1 0 J ∧ is_face SC I J}
-    + Finset.card {J | I = @delete_vertex SC n1 hn1 (Fin.last SC.n) J ∧ is_face SC I J} := by {
+    (hABC : ∀ i, I i k1 = q) : Finset.card { J | w8 SC I J}
+    = Finset.card {J | I = @w1 SC n1 hn1 0 J ∧ w8 SC I J}
+    + Finset.card {J | I = @w1 SC n1 hn1 (Fin.last SC.n) J ∧ w8 SC I J} := by {
   have hnd : ¬ case_D SC I := by {
     contrapose! hABC
     exact hABC k1 q
@@ -1562,7 +1562,7 @@ lemma case_ABC_count_disj {hn1 : n1 + 1 = SC.n} I k1 q
   {
     intro h1
     simp only [h1, and_true]
-    rw [child_simplex_char] at h1
+    rw [w9] at h1
     obtain ⟨j1, hj1⟩ := h1
     have h2 := @case_D_iff_not_end_2 SC n1 hn1 J h1.2.1 j1
     rw [hj1,h2] at hnd
@@ -1588,8 +1588,8 @@ lemma case_ABC_count_disj {hn1 : n1 + 1 = SC.n} I k1 q
 }
 
 
-lemma case_C_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h1 : case_C SC I )
-    : Finset.card { J : Fin (SC.n + 1) → SC.G | is_face SC I J} = 2 := by {
+lemma case_C_parent_count {hn1 : n1 + 1 = SC.n} I (hs : w6 SC n1 I) (h1 : case_C SC I )
+    : Finset.card { J : Fin (SC.n + 1) → SC.G | w8 SC I J} = 2 := by {
   obtain ⟨k1,q, h1⟩  := h1
   have h2 := @case_AC_ex_unique SC n1 hn1 I hs k1 q h1.2 h1.1.2
   have h3 := @case_BC_ex_unique SC n1 hn1 I hs k1 q h1.2 h1.1.1
@@ -1598,8 +1598,8 @@ lemma case_C_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h1 : c
   exact hn1
 }
 
-lemma case_B_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h2 : case_B SC I )
-    : Finset.card { J : Fin (SC.n + 1) → SC.G | is_face SC I J} = 1 := by {
+lemma case_B_parent_count {hn1 : n1 + 1 = SC.n} I (hs : w6 SC n1 I) (h2 : case_B SC I )
+    : Finset.card { J : Fin (SC.n + 1) → SC.G | w8 SC I J} = 1 := by {
   obtain ⟨k1, h1⟩  := id h2
   have h4 : Fin.last SC.p ≠ 0 := @p_ne_zero_of_cube SC n1 hn1
   have h3 := @case_BC_ex_unique SC n1 hn1 I hs k1 _ h1 h4
@@ -1612,8 +1612,8 @@ lemma case_B_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h2 : c
   exact hn1
 }
 
-lemma case_A_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h2 : case_A SC I )
-    : Finset.card { J : Fin (SC.n + 1) → SC.G | is_face SC I J} = 1 := by {
+lemma case_A_parent_count {hn1 : n1 + 1 = SC.n} I (hs : w6 SC n1 I) (h2 : case_A SC I )
+    : Finset.card { J : Fin (SC.n + 1) → SC.G | w8 SC I J} = 1 := by {
   obtain ⟨k1, h1⟩  := id h2
   have h4 : Fin.last SC.p ≠ 0 := @p_ne_zero_of_cube SC n1 hn1
   have h3 := @case_AC_ex_unique SC n1 hn1 I hs k1 _ h1 h4.symm
@@ -1629,13 +1629,13 @@ lemma case_A_parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) (h2 : c
 end cases_ABCD
 
 -- used in other file
-lemma boundary_is_A_or_B {hn1 : n1 + 1 = SC.n} I (hbf : @is_boundary_face SC n1 I)
+lemma boundary_is_A_or_B {hn1 : n1 + 1 = SC.n} I (hbf : @w23 SC n1 I)
     : case_A SC I ∨ case_B SC I := by {
-  have hs : simplex SC n1 I := by {
+  have hs : w6 SC n1 I := by {
     obtain ⟨J,hJ⟩ := hbf
     exact hJ.1.1
   }
-  unfold is_boundary_face at hbf
+  unfold w23 at hbf
   rw [Fintype.existsUnique_iff_card_one] at hbf
   have h1 := one_of_ABCD SC I
   rw [←or_assoc] at h1
@@ -1649,14 +1649,14 @@ lemma boundary_is_A_or_B {hn1 : n1 + 1 = SC.n} I (hbf : @is_boundary_face SC n1 
 }
 
 -- used in other file
-lemma case_B_boundary {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I)
-    (h1 : case_B SC I) : is_boundary_face SC I :=
+lemma case_B_boundary {hn1 : n1 + 1 = SC.n} I (hs : w6 SC n1 I)
+    (h1 : case_B SC I) : w23 SC I :=
   (Fintype.existsUnique_iff_card_one _).mpr (@case_B_parent_count SC n1 hn1 I hs h1)
 
 
 -- used in other file
-lemma parent_count {hn1 : n1 + 1 = SC.n} I (hs : simplex SC n1 I) :
-    Finset.card { J : Fin (SC.n + 1) → SC.G | is_face SC I J} ∈ {c | c = 1 ∨ c = 2} := by {
+lemma parent_count {hn1 : n1 + 1 = SC.n} I (hs : w6 SC n1 I) :
+    Finset.card { J : Fin (SC.n + 1) → SC.G | w8 SC I J} ∈ {c | c = 1 ∨ c = 2} := by {
   simp only [Set.mem_ofPred_eq]
   have h1 := one_of_ABCD SC I
   rw [←or_assoc] at h1
@@ -1681,8 +1681,8 @@ open Classical
 
 section completeness
 
-lemma complete_simplex_iff {SC} m I(hs : simplex SC m I) :
-    complete_simplex SC m I ↔ ∀ c, c ≤ m → ∃ i, SC.RL (I i) = c := by {
+lemma w16 {SC} m I(hs : w6 SC m I) :
+    w4 SC m I ↔ ∀ c, c ≤ m → ∃ i, SC.RL (I i) = c := by {
   apply Iff.intro
   {
     intro h1 c hc
@@ -1715,7 +1715,7 @@ lemma complete_simplex_iff {SC} m I(hs : simplex SC m I) :
 }
 
 
-lemma rl_inj_of_complete {SC} m I (hcs : complete_simplex SC m I):
+lemma rl_inj_of_complete {SC} m I (hcs : w4 SC m I):
     ∀ i1 i2, SC.RL (I i1) = SC.RL (I i2) → i1 = i2 := by {
   let f1 : Fin (m+1) → Fin (m+1) := fun j ↦ Fin.ofNat _ (SC.RL (I j))
   suffices h1 : Function.Injective f1 by {
@@ -1727,7 +1727,7 @@ lemma rl_inj_of_complete {SC} m I (hcs : complete_simplex SC m I):
   have h2 := hcs.2
   apply Function.Surjective.injective_of_finite
   rfl
-  rw [complete_simplex_iff _ _ hcs.1] at hcs
+  rw [w16 _ _ hcs.1] at hcs
   intro c
   obtain ⟨a, ha⟩ := hcs c (Fin.is_le c)
   use a
@@ -1737,42 +1737,42 @@ lemma rl_inj_of_complete {SC} m I (hcs : complete_simplex SC m I):
 }
 
 
-lemma char_complete_face {SC n1 hn1} I J (hs : simplex SC SC.n J) :
-    complete_simplex SC n1 I ∧ is_face SC I J
-    ↔ ∃ i, I = @delete_vertex SC n1 hn1 i J
+lemma w19 {SC n1 hn1} I J (hs : w6 SC SC.n J) :
+    w4 SC n1 I ∧ w8 SC I J
+    ↔ ∃ i, I = @w1 SC n1 hn1 i J
     ∧ ∀ (c:ℕ ), c ≤ n1 → ∃ i2, i2 ≠ i ∧ SC.RL (J i2) = c := by {
   apply Iff.intro
   {
-    rw [child_simplex_char]
+    rw [w9]
     intro h1
     obtain ⟨i, hi1 ⟩ := h1.2
     use i
     apply And.intro hi1
     intro c hc
-    have h2 := (complete_simplex_iff n1 I h1.1.1).mp h1.1 c hc
+    have h2 := (w16 n1 I h1.1.1).mp h1.1 c hc
     obtain ⟨j, hj⟩ := h2
     rw [← hj, hi1]
-    unfold delete_vertex
-    use @insert_index SC n1 hn1 i j
+    unfold w1
+    use @w2 SC n1 hn1 i j
     apply And.intro _ rfl
-    apply insert_index_ne
+    apply w10
     exact hn1
     exact hs
   }
   {
     intro h1
     obtain ⟨i, hi1 ⟩ := h1
-    have hface : is_face SC I J := by {
-      rw [child_simplex_char]
+    have hface : w8 SC I J := by {
+      rw [w9]
       use i
       exact hi1.1
       exact hs
     }
     apply And.intro _ hface
-    rw [complete_simplex_iff n1 I hface.1]
+    rw [w16 n1 I hface.1]
     intro c hc
     obtain ⟨i2, hi2⟩ := hi1.2 c hc
-    have h3 := @almost_surjective_of_insert_index SC n1 hn1 i i2 hi2.1
+    have h3 := @w3 SC n1 hn1 i i2 hi2.1
     obtain ⟨j, hj⟩ := h3
     use j
     rw [hi1.1, ← hi2.2, hj]
@@ -1781,25 +1781,25 @@ lemma char_complete_face {SC n1 hn1} I J (hs : simplex SC SC.n J) :
 }
 
 
-lemma complete_child_uniq {SC n1} {hn1 : n1 + 1 = SC.n} J (hcs : complete_simplex SC SC.n J) :
-    ∃! (I : Fin (n1+1) → SC.G), complete_simplex SC n1 I ∧ is_face SC I J := by {
+lemma complete_child_uniq {SC n1} {hn1 : n1 + 1 = SC.n} J (hcs : w4 SC SC.n J) :
+    ∃! (I : Fin (n1+1) → SC.G), w4 SC n1 I ∧ w8 SC I J := by {
   have h4 : ∃ i, SC.RL (J i) = SC.n := by {
     rw [← Set.mem_range, hcs.2]
     simp only [Set.mem_ofPred_eq, le_refl]
   }
   obtain ⟨ i, hi⟩ := h4
-  let I := @delete_vertex SC n1 hn1 i J
-  have hs2 : simplex SC n1 I := by {
+  let I := @w1 SC n1 hn1 i J
+  have hs2 : w6 SC n1 I := by {
     apply delete_vertex_simplex
     exact hcs.1
   }
   use I
-  have h1 : complete_simplex SC n1 I ∧ is_face SC I J := by
+  have h1 : w4 SC n1 I ∧ w8 SC I J := by
   {
-    rw [@char_complete_face SC n1 hn1 _ _ hcs.1]
+    rw [@w19 SC n1 hn1 _ _ hcs.1]
     use i
     apply And.intro rfl
-    rw [complete_simplex_iff] at hcs
+    rw [w16] at hcs
     {
       intro c hc
       have h3 : c ≤ SC.n := by omega
@@ -1819,7 +1819,7 @@ lemma complete_child_uniq {SC n1} {hn1 : n1 + 1 = SC.n} J (hcs : complete_simple
   simp only
   apply And.intro h1
   intro I2 h2
-  rw [@char_complete_face SC n1 hn1 _ _ hcs.1] at h2
+  rw [@w19 SC n1 hn1 _ _ hcs.1] at h2
   obtain ⟨ i2, hi2 ⟩ := h2
   have h2 : SC.RL (J i2) = SC.n := by {
     let c2 := SC.RL (J i2)
@@ -1842,10 +1842,10 @@ lemma complete_child_uniq {SC n1} {hn1 : n1 + 1 = SC.n} J (hcs : complete_simple
 }
 
 
-lemma incomplete_childs {SC n1} {hn1 : n1 + 1 = SC.n} J (hs : simplex SC SC.n J)
-    (hnc : ¬ complete_simplex SC SC.n J):
-    Even (Finset.card { I : Fin (n1 + 1) → SC.G | complete_simplex SC n1 I ∧ is_face SC I J}) := by {
-  let S : Finset _:= { I : Fin (n1 + 1) → SC.G | complete_simplex SC n1 I ∧ is_face SC I J}
+lemma incomplete_childs {SC n1} {hn1 : n1 + 1 = SC.n} J (hs : w6 SC SC.n J)
+    (hnc : ¬ w4 SC SC.n J):
+    Even (Finset.card { I : Fin (n1 + 1) → SC.G | w4 SC n1 I ∧ w8 SC I J}) := by {
+  let S : Finset _:= { I : Fin (n1 + 1) → SC.G | w4 SC n1 I ∧ w8 SC I J}
   let c := S.card
   suffices h1 : c > 0 → c = 2 by {
     suffices h2 : Even c by {exact h2}
@@ -1864,12 +1864,12 @@ lemma incomplete_childs {SC n1} {hn1 : n1 + 1 = SC.n} J (hs : simplex SC SC.n J)
   have hI1S := h1
   unfold S at h1
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h1
-  obtain ⟨i1, hi1 ⟩ := (@char_complete_face SC n1 hn1 I1 J hs).mp h1
+  obtain ⟨i1, hi1 ⟩ := (@w19 SC n1 hn1 I1 J hs).mp h1
   apply Finset.card_eq_two.mpr
   have h2 : SC.RL (J i1) ≤ n1 := by {
     by_contra h3
     apply hnc
-    rw [complete_simplex_iff _ _ hs]
+    rw [w16 _ _ hs]
     intro c hc
     by_cases h4 : c ≤ n1
     {
@@ -1886,11 +1886,11 @@ lemma incomplete_childs {SC n1} {hn1 : n1 + 1 = SC.n} J (hs : simplex SC SC.n J)
     }
   }
   obtain ⟨i2, hi2⟩ := hi1.2 (SC.RL (J i1)) h2
-  let I2 := @delete_vertex SC n1 hn1 i2 J
+  let I2 := @w1 SC n1 hn1 i2 J
   have hI2S : I2 ∈ S := by {
     unfold S
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    rw [@char_complete_face SC n1 hn1 I2 J hs]
+    rw [@w19 SC n1 hn1 I2 J hs]
     use i2
     apply And.intro rfl
     intro c hc
@@ -1922,17 +1922,17 @@ lemma incomplete_childs {SC n1} {hn1 : n1 + 1 = SC.n} J (hs : simplex SC SC.n J)
     unfold S at h3
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h3
     have h31 := h3
-    rw [@char_complete_face SC n1 hn1 I3 J hs] at h3
+    rw [@w19 SC n1 hn1 I3 J hs] at h3
     obtain ⟨ i3, hi3 ⟩ := h3
     by_contra h4
     simp only [not_or] at h4
     rw [hi1.1] at h4
-    have h7 : ∀ i4, ¬ (I3 = @delete_vertex SC n1 hn1 i4 J) → i4 ≠ i3 := by {
+    have h7 : ∀ i4, ¬ (I3 = @w1 SC n1 hn1 i4 J) → i4 ≠ i3 := by {
       intro i4 h8 h9
       apply h8
       rw [hi3.1, h9]
     }
-    have h5 := @almost_surjective_of_insert_index SC n1 hn1 i3
+    have h5 := @w3 SC n1 hn1 i3
     obtain ⟨ k1, hk1 ⟩ := h5 i1 (h7 i1 h4.1)
     obtain ⟨ k2, hk2 ⟩ := h5 i2 (h7 i2 h4.2)
     apply hi2.1
@@ -1941,7 +1941,7 @@ lemma incomplete_childs {SC n1} {hn1 : n1 + 1 = SC.n} J (hs : simplex SC SC.n J)
     }
     apply rl_inj_of_complete n1 I3 h31.1
     rw [hi3.1]
-    unfold delete_vertex
+    unfold w1
     rw [← hk1, ← hk2]
     exact hi2.2.symm
   }
@@ -1957,7 +1957,7 @@ lemma incomplete_childs {SC n1} {hn1 : n1 + 1 = SC.n} J (hs : simplex SC SC.n J)
 
 
 lemma complete_boundary_face_last {SC n1} {hn1 : n1 + 1 = SC.n} (I : Fin (n1 + 1) → SC.G)
-    (hcbf : complete_boundary_face SC I) :
+    (hcbf : w17 SC I) :
     ∀ i, ∀ j, j.1 + 1 = SC.n →  (I i j).1 = SC.p := by {
   intro i j hj
   revert i
@@ -2115,9 +2115,9 @@ end handshake
 
 
 lemma odd_of_boundary_faces SC {n1} {hn1 : n1 + 1 = SC.n}:
-    Odd (Finset.card { I : Fin (n1 + 1) → SC.G | complete_boundary_face SC I})
-    → Odd (Finset.card { I | complete_simplex SC SC.n I}) := by {
-  apply handshake_1 (is_face SC)
+    Odd (Finset.card { I : Fin (n1 + 1) → SC.G | w17 SC I})
+    → Odd (Finset.card { I | w4 SC SC.n I}) := by {
+  apply handshake_1 (w8 SC)
   apply @complete_child_uniq SC n1 hn1
   apply @incomplete_childs SC n1 hn1
   apply @parent_count SC n1 hn1
@@ -2132,28 +2132,28 @@ lemma odd_of_boundary_faces SC {n1} {hn1 : n1 + 1 = SC.n}:
 
 section induction_step
 
-variable (SC : SpernerCube)
+variable (SC : w18)
 variable {n1 : ℕ}
 
 
-def child_map (v : Fin n1 → Fin (SC.p+1) ) : SC.G := fun i ↦
+def w27 (v : Fin n1 → Fin (SC.p+1) ) : SC.G := fun i ↦
   match n1 with
   | 0 => Fin.last SC.p
   | Nat.succ _ => if i.1 + 1 = SC.n then Fin.last SC.p else v (Fin.ofNat _ i.1)
 
 lemma child_map_last (v : Fin n1 → Fin (SC.p +1 ))
-    : ∀ j, j.1 + 1 = SC.n → child_map SC v j = SC.p := by {
+    : ∀ j, j.1 + 1 = SC.n → w27 SC v j = SC.p := by {
   intro j hj
-  unfold child_map
+  unfold w27
   cases n1
   rfl
   simp only [hj, ↓reduceIte, Fin.val_last]
 }
 
-lemma child_map_applied [NeZero SC.n] {hn1 : n1 + 1 = SC.n} (v : Fin n1 → Fin (SC.p + 1))
-    : ∀ (i : Fin n1), child_map SC v (Fin.ofNat _ i.1) = v i := by {
+lemma w22 [NeZero SC.n] {hn1 : n1 + 1 = SC.n} (v : Fin n1 → Fin (SC.p + 1))
+    : ∀ (i : Fin n1), w27 SC v (Fin.ofNat _ i.1) = v i := by {
   intro i
-  dsimp only [child_map]
+  dsimp only [w27]
   cases n1
   exact Fin.elim0 i
   rename_i n2
@@ -2166,22 +2166,22 @@ lemma child_map_applied [NeZero SC.n] {hn1 : n1 + 1 = SC.n} (v : Fin n1 → Fin 
   simp only [h6, ↓reduceIte, Fin.ofNat_eq_cast, Fin.cast_val_eq_self]
 }
 
-lemma child_map_inj {hn1 : n1 + 1 = SC.n }: Function.Injective (@child_map SC n1) := by {
+lemma child_map_inj {hn1 : n1 + 1 = SC.n }: Function.Injective (@w27 SC n1) := by {
   intro v1 v2 h1
   ext i
   have h0 : NeZero SC.n := by {
     rw [← hn1]
     exact instNeZeroNatHAdd_1
   }
-  rw [← child_map_applied SC v1]
-  rw [← child_map_applied SC v2]
+  rw [← w22 SC v1]
+  rw [← w22 SC v2]
   rwa [h1]
   exact hn1
 }
 
 lemma child_map_surj_on {hn1 : n1 + 1 = SC.n} w
     (h1 : ∀ j, j.1 + 1 = SC.n → w j = SC.p)
-    : ∃ v, @child_map SC n1 v = w := by {
+    : ∃ v, @w27 SC n1 v = w := by {
   have h0 : NeZero SC.n := by {
     rw [← hn1]
     exact instNeZeroNatHAdd_1
@@ -2190,7 +2190,7 @@ lemma child_map_surj_on {hn1 : n1 + 1 = SC.n} w
   use v2
   apply funext
   intro i
-  unfold child_map
+  unfold w27
   cases n1
   {
     simp only
@@ -2226,10 +2226,10 @@ lemma child_map_surj_on {hn1 : n1 + 1 = SC.n} w
   }
 }
 
-def child_cube {hn1 : n1 + 1 = SC.n}: SpernerCube where
+def child_cube {hn1 : n1 + 1 = SC.n}: w18 where
   n := n1
   p := SC.p
-  RL := fun v ↦ SC.RL (child_map SC v)
+  RL := fun v ↦ SC.RL (w27 SC v)
   rl_proper := by {
     intro v
     have h0 : NeZero SC.n := by {
@@ -2237,7 +2237,7 @@ def child_cube {hn1 : n1 + 1 = SC.n}: SpernerCube where
       exact instNeZeroNatHAdd_1
     }
     have h1 := child_map_last SC v
-    have h2 := SC.rl_proper (child_map SC v)
+    have h2 := SC.rl_proper (w27 SC v)
     apply And.intro
     {
       have h3 := (h2.2 (Fin.ofNat _ n1)).2
@@ -2251,7 +2251,7 @@ def child_cube {hn1 : n1 + 1 = SC.n}: SpernerCube where
     }
     intro i
     have h3 := h2.2 (Fin.ofNat _ i.1)
-    rw [child_map_applied] at h3
+    rw [w22] at h3
     have h4 : (Fin.ofNat SC.n i.1).1 = i.1 := by {
       apply Fin.val_cast_of_lt
       omega
@@ -2264,8 +2264,8 @@ def child_cube {hn1 : n1 + 1 = SC.n}: SpernerCube where
 end induction_step
 
 
-lemma induction_start (SC : SpernerCube) (h0 : 0 = SC.n)
-    : Odd (Finset.card { I | complete_simplex SC SC.n I}) := by {
+lemma induction_start (SC : w18) (h0 : 0 = SC.n)
+    : Odd (Finset.card { I | w4 SC SC.n I}) := by {
   use 0
   simp only [mul_zero, zero_add]
   rw [←Fintype.existsUnique_iff_card_one]
@@ -2329,8 +2329,8 @@ lemma induction_start (SC : SpernerCube) (h0 : 0 = SC.n)
   }
 }
 
-theorem strong_cubical_sperner (k: ℕ ) : ∀ (SC : SpernerCube), k = SC.n →
-    Odd (Finset.card { I | complete_simplex SC SC.n I}) := by {
+theorem strong_cubical_sperner (k: ℕ ) : ∀ (SC : w18), k = SC.n →
+    Odd (Finset.card { I | w4 SC SC.n I}) := by {
   induction' k with k hind
   {
     intro SC hk
@@ -2344,11 +2344,11 @@ theorem strong_cubical_sperner (k: ℕ ) : ∀ (SC : SpernerCube), k = SC.n →
       rw [← hk1]
       exact instNeZeroNatHAdd_1
     }
-    have h2 : Odd (Finset.card { I : Fin (k+1) → SC2.G | complete_simplex SC2 SC2.n I}) :=
+    have h2 : Odd (Finset.card { I : Fin (k+1) → SC2.G | w4 SC2 SC2.n I}) :=
       hind SC2 rfl
     apply Eq.mpr _ h2
     apply congrArg
-    let f1 : SC2.G → SC1.G := child_map SC1
+    let f1 : SC2.G → SC1.G := w27 SC1
     let f2 : (Fin (k+1)→ SC2.G) → (Fin (k+1)→ SC1.G) := fun a ↦ fun b ↦ f1 (a b)
     have hf1inj : Function.Injective f1 := by {
       apply child_map_inj SC1
@@ -2356,12 +2356,12 @@ theorem strong_cubical_sperner (k: ℕ ) : ∀ (SC : SpernerCube), k = SC.n →
       rfl
     }
     symm
-    have hcomp I : complete_boundary_face SC1 (f2 I) ↔ complete_simplex SC2 SC2.n I := by {
-      unfold complete_boundary_face complete_simplex
+    have hcomp I : w17 SC1 (f2 I) ↔ w4 SC2 SC2.n I := by {
+      unfold w17 w4
       have h_last j k: j.1 + 1 = SC1.n → f2 I k j = SC1.p := by {
         apply child_map_last
       }
-      have h_bf : simplex SC1 k (f2 I) ↔ is_boundary_face SC1 (f2 I) ∧ simplex SC1 k (f2 I):= by {
+      have h_bf : w6 SC1 k (f2 I) ↔ w23 SC1 (f2 I) ∧ w6 SC1 k (f2 I):= by {
         simp only [iff_and_self]
         intro hs
         apply @case_B_boundary SC1 k hk1
@@ -2397,7 +2397,7 @@ theorem strong_cubical_sperner (k: ℕ ) : ∀ (SC : SpernerCube), k = SC.n →
           intro h4 j
           have h6 k : (f2 I k (Fin.ofNat _ j.1)) = (I k j) := by {
             unfold f2
-            apply child_map_applied
+            apply w22
             rw [← hk1]
             rfl
           }
@@ -2435,7 +2435,7 @@ theorem strong_cubical_sperner (k: ℕ ) : ∀ (SC : SpernerCube), k = SC.n →
             have h6 k : (f2 I k j) = (I k j2) := by {
               unfold f2
               rw [h8]
-              apply child_map_applied
+              apply w22
               exact hk1
             }
             rw [h6, h6, h6, h6]
@@ -2448,7 +2448,7 @@ theorem strong_cubical_sperner (k: ℕ ) : ∀ (SC : SpernerCube), k = SC.n →
     apply Finset.card_nbij f2
     {
       intro I hI
-      have hI' : complete_simplex SC2 SC2.n I :=
+      have hI' : w4 SC2 SC2.n I :=
         (Finset.mem_filter.mp (Finset.mem_coe.mp hI)).2
       exact Finset.mem_coe.mpr
         (Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hcomp I).mpr hI'⟩)
@@ -2485,7 +2485,7 @@ theorem strong_cubical_sperner (k: ℕ ) : ∀ (SC : SpernerCube), k = SC.n →
 
 }
 
-theorem weaker_cubical_sperner SC : ∃ I, complete_simplex SC SC.n I := by {
+theorem weaker_cubical_sperner SC : ∃ I, w4 SC SC.n I := by {
   have h1 := strong_cubical_sperner SC.n SC rfl
   obtain ⟨k1, hk1⟩ := h1
   have h2 : 0 < 2 * k1 + 1 := by omega
@@ -2510,17 +2510,17 @@ by applying the cubical sperner's lemma
 
 variable {n : ℕ}
 
-def unit_cube := { v : Fin n → ℝ | 0 ≤ v ∧ v ≤ 1 }
+def w7 := { v : Fin n → ℝ | 0 ≤ v ∧ v ≤ 1 }
 
-noncomputable def rl_point {f : @unit_cube n → @unit_cube n} (x : @unit_cube n) : ℕ :=
+noncomputable def w26 {f : @w7 n → @w7 n} (x : @w7 n) : ℕ :=
   match (Finset.min { i | (f x).1 i < x.1 i ∨ x.1 i = 1}) with
     | some k => k.1
     | none => n
 
-lemma reduced_label_props_1 (f : @unit_cube n → @unit_cube n) (x : @unit_cube n)
-    : @rl_point n f x ≤ n ∧ ∀ k,
-    (@rl_point n f x = k.1 → (f x).1 k < x.1 k ∨ x.1 k = 1)
-    ∧ ((f x).1 k < x.1 k ∨ x.1 k = 1 → @rl_point n f x ≤ k.1) := by {
+lemma reduced_label_props_1 (f : @w7 n → @w7 n) (x : @w7 n)
+    : @w26 n f x ≤ n ∧ ∀ k,
+    (@w26 n f x = k.1 → (f x).1 k < x.1 k ∨ x.1 k = 1)
+    ∧ ((f x).1 k < x.1 k ∨ x.1 k = 1 → @w26 n f x ≤ k.1) := by {
   let s : Finset (Fin n) := {i | (f x).1 i < x.1 i ∨ x.1 i = 1}
   let minval := Finset.min s
   let rlp := match minval with
@@ -2528,7 +2528,7 @@ lemma reduced_label_props_1 (f : @unit_cube n → @unit_cube n) (x : @unit_cube 
     | none => n
   by_cases he : s = ∅
   {
-    have h1 : @rl_point n f x = n := by {
+    have h1 : @w26 n f x = n := by {
       show rlp = n
       unfold rlp minval
       rw [he]
@@ -2550,7 +2550,7 @@ lemma reduced_label_props_1 (f : @unit_cube n → @unit_cube n) (x : @unit_cube 
   }
   have hne : s.Nonempty := Finset.nonempty_iff_ne_empty.mpr he
   obtain ⟨m, hm⟩ := Finset.min_of_nonempty hne
-  have h1 : @rl_point n f x = m.1 := by {
+  have h1 : @w26 n f x = m.1 := by {
     show rlp = m.1
     unfold rlp minval
     rw [hm]
@@ -2582,9 +2582,9 @@ lemma reduced_label_props_1 (f : @unit_cube n → @unit_cube n) (x : @unit_cube 
   }
 }
 
-lemma reduced_label_props_2 (f : @unit_cube n → @unit_cube n) (x : @unit_cube n)
-    : @rl_point n f x ≤ n ∧
-    ∀ k, (x.1 k = 0 → @rl_point n f x ≠ k.1) ∧ (x.1 k = 1 → @rl_point n f x ≤ k.1):= by {
+lemma reduced_label_props_2 (f : @w7 n → @w7 n) (x : @w7 n)
+    : @w26 n f x ≤ n ∧
+    ∀ k, (x.1 k = 0 → @w26 n f x ≠ k.1) ∧ (x.1 k = 1 → @w26 n f x ≤ k.1):= by {
   have h1 := reduced_label_props_1 f x
   apply And.intro h1.1
   intro k
@@ -2604,8 +2604,8 @@ lemma reduced_label_props_2 (f : @unit_cube n → @unit_cube n) (x : @unit_cube 
   }
 }
 
-lemma reduced_label_props_3 (f : @unit_cube n → @unit_cube n) (x : @unit_cube n) (k : Fin n)
-    : (@rl_point n f x = k → (f x).1 k ≤ x.1 k) ∧ (@rl_point n f x > k → (f x).1 k ≥ x.1 k) := by {
+lemma reduced_label_props_3 (f : @w7 n → @w7 n) (x : @w7 n) (k : Fin n)
+    : (@w26 n f x = k → (f x).1 k ≤ x.1 k) ∧ (@w26 n f x > k → (f x).1 k ≥ x.1 k) := by {
   have h1 := (reduced_label_props_1 f x).2 k
   apply And.intro
   {
@@ -2624,9 +2624,9 @@ lemma reduced_label_props_3 (f : @unit_cube n → @unit_cube n) (x : @unit_cube 
   }
 }
 
-noncomputable def discrete_map (p : ℕ ) (v : Fin n → Fin (p+1)) : @unit_cube n :=
+noncomputable def w14 (p : ℕ ) (v : Fin n → Fin (p+1)) : @w7 n :=
   ⟨ fun i ↦ ((v i).1 : ℝ ) / p , by {
-    unfold unit_cube
+    unfold w7
     simp only [Set.mem_ofPred_eq]
     rw [Pi.le_def, Pi.le_def, ←forall_and]
     intro i
@@ -2638,14 +2638,14 @@ noncomputable def discrete_map (p : ℕ ) (v : Fin n → Fin (p+1)) : @unit_cube
     exact Fin.is_le (v i)
   }⟩
 
-noncomputable def sperner_cube_of_function (f : @unit_cube n → @unit_cube n)
-  (p : ℕ ) {ppos : 0 < p} : SpernerCube where
+noncomputable def sperner_cube_of_function (f : @w7 n → @w7 n)
+  (p : ℕ ) {ppos : 0 < p} : w18 where
   n := n
   p := p
-  RL := fun v ↦ @rl_point _ f (discrete_map p v)
+  RL := fun v ↦ @w26 _ f (w14 p v)
   rl_proper := by {
     intro v
-    let x := discrete_map p v
+    let x := w14 p v
     have h1 := reduced_label_props_2 f x
     apply And.intro h1.1
     intro k
@@ -2653,14 +2653,14 @@ noncomputable def sperner_cube_of_function (f : @unit_cube n → @unit_cube n)
     {
       intro h2
       apply (h1.2 k).1
-      unfold x discrete_map
+      unfold x w14
       simp only [div_eq_zero_iff, Nat.cast_eq_zero, Fin.val_eq_zero_iff]
       exact Or.inl h2
     }
     {
       intro h2
       apply (h1.2 k).2
-      unfold x discrete_map
+      unfold x w14
       simp only [h2]
       refine (div_eq_one_iff_eq ?_).mpr rfl
       simp only [ne_eq, Nat.cast_eq_zero]
@@ -2670,9 +2670,9 @@ noncomputable def sperner_cube_of_function (f : @unit_cube n → @unit_cube n)
 
 lemma dist_discrete_map p (ppos: 0 < p) (v1 v2 : Fin n → Fin (p+1))
     (h1 : ∀ k, (v1 k).1 ≤ (v2 k).1 + 1 ∧ (v2 k).1 ≤ (v1 k).1 + 1) :
-    dist (discrete_map p v1) (discrete_map p v2) ≤ 1 / p := by {
-  let x1 := (discrete_map p v1).1
-  let x2 := (discrete_map p v2).1
+    dist (w14 p v1) (w14 p v2) ≤ 1 / p := by {
+  let x1 := (w14 p v1).1
+  let x2 := (w14 p v2).1
   show dist x1 x2 ≤ 1 / p
   refine (dist_pi_le_iff ?_).mpr ?_
   simp only [one_div, inv_nonneg, Nat.cast_nonneg]
@@ -2691,9 +2691,9 @@ lemma dist_discrete_map p (ppos: 0 < p) (v1 v2 : Fin n → Fin (p+1))
   }
 }
 
-lemma nearby_points (f : @unit_cube n → @unit_cube n) (p0:ℕ):
-    ∃ x0 : @unit_cube n, ∀ k, (f x0).1 k ≥ x0.1 k ∧
-    ∃ xk : @unit_cube n, dist x0 xk ≤ 1 / ↑(p0 +1) ∧ (f xk).1 k ≤ xk.1 k := by {
+lemma nearby_points (f : @w7 n → @w7 n) (p0:ℕ):
+    ∃ x0 : @w7 n, ∀ k, (f x0).1 k ≥ x0.1 k ∧
+    ∃ xk : @w7 n, dist x0 xk ≤ 1 / ↑(p0 +1) ∧ (f xk).1 k ≤ xk.1 k := by {
   let p := p0 + 1
   have ppos : 0 < p := by omega
   let SC := @sperner_cube_of_function n f p ppos
@@ -2703,35 +2703,35 @@ lemma nearby_points (f : @unit_cube n → @unit_cube n) (p0:ℕ):
     exact h3.2.symm.subset h4
   }
   obtain ⟨i0, hi0⟩ := h4 n (Nat.le_refl n)
-  let x0 := discrete_map SC.p (I i0)
+  let x0 := w14 SC.p (I i0)
   use x0
   intro k
   apply And.intro
   {
     apply (reduced_label_props_3 f x0 k).2
-    have h6 : @rl_point _ f x0 = n := by exact hi0
+    have h6 : @w26 _ f x0 = n := by exact hi0
     rw [h6]
     simp only [gt_iff_lt, Fin.is_lt]
   }
   obtain ⟨ik, hik⟩ := h4 k.1 k.is_le'
-  let xk := discrete_map SC.p (I ik)
+  let xk := w14 SC.p (I ik)
   use xk
   apply And.intro _ $ (reduced_label_props_3 f xk k).1 hik
   unfold x0 xk
   apply dist_discrete_map p ppos
-  have h5 := le_add_one_of_simplex SC I h3.1
+  have h5 := w11 SC I h3.1
   intro k
   exact ⟨h5 i0 ik k, h5 ik i0 k⟩
 }
 
 
-theorem fixed_point_unit_cube (f : C(@unit_cube n, @unit_cube n)) : ∃ x, f x = x := by {
+theorem fixed_point_unit_cube (f : C(@w7 n, @w7 n)) : ∃ x, f x = x := by {
   obtain ⟨x0s, hx0⟩ := axiomOfChoice (nearby_points f)
-  have hc1 : ∃ xx : @unit_cube n, ∃ (φ:ℕ → ℕ ), StrictMono φ ∧
+  have hc1 : ∃ xx : @w7 n, ∃ (φ:ℕ → ℕ ), StrictMono φ ∧
       Filter.Tendsto (x0s ∘ φ ) Filter.atTop (nhds xx) := by {
-    have hc1 : IsCompact (@unit_cube n) := isCompact_Icc
+    have hc1 : IsCompact (@w7 n) := isCompact_Icc
     let x0 : ℕ → Fin n → ℝ := fun i ↦ (x0s i).1
-    have h2 : ∀ i, x0 i ∈ unit_cube := fun i ↦ (x0s i).2
+    have h2 : ∀ i, x0 i ∈ w7 := fun i ↦ (x0s i).2
     obtain ⟨a, ⟨ha, ⟨φ,h3⟩ ⟩ ⟩ := hc1.isSeqCompact h2
     use ⟨a, ha⟩
     use φ
@@ -2739,7 +2739,7 @@ theorem fixed_point_unit_cube (f : C(@unit_cube n, @unit_cube n)) : ∃ x, f x =
   }
   obtain ⟨xxx, ⟨φ, h2⟩ ⟩ := hc1
   let y0 := x0s ∘ φ
-  let g : Fin n → @unit_cube n → ℝ := fun k x ↦ x.1 k
+  let g : Fin n → @w7 n → ℝ := fun k x ↦ x.1 k
   have hc2 k : Continuous (g k) := by {
     exact (continuous_apply k).comp continuous_subtype_val
   }
@@ -2778,7 +2778,7 @@ theorem fixed_point_unit_cube (f : C(@unit_cube n, @unit_cube n)) : ∃ x, f x =
 }
 
 /-- The cubical fixed-point theorem stated with mathlib's `Function.IsFixedPt` vocabulary. -/
-theorem fixed_point_unit_cube_isFixedPt (f : C(@unit_cube n, @unit_cube n)) :
+theorem fixed_point_unit_cube_isFixedPt (f : C(@w7 n, @w7 n)) :
     ∃ x, Function.IsFixedPt f x := by
   simpa [Function.IsFixedPt] using fixed_point_unit_cube f
 

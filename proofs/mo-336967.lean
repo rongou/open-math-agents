@@ -523,128 +523,38 @@ private lemma length_le_two_of_isRegular_two_gen {A : Type*} [CommRing A] [IsLoc
     {as : List A} (hreg : RingTheory.Sequence.IsRegular A as)
     (hgen : Ideal.ofList as = IsLocalRing.maximalIdeal A) :
     as.length ≤ 2 := by
-  by_contra hlen
-  push Not at hlen
-  match as with
-  | [] | [_] | [_, _] => simp at hlen
-  | a0 :: a1 :: a2 :: rest =>
-    set m : Ideal A := IsLocalRing.maximalIdeal A
-    have mem_pair : ∀ a ∈ m, ∃ p q : A, a = p * x' + q * z' := by
+  classical
+  have hmax : (Ideal.ofList as).IsMaximal := hgen ▸ IsLocalRing.maximalIdeal.isMaximal A
+  have hdim0 : ringKrullDim (A ⧸ Ideal.ofList as) = 0 :=
+    ringKrullDim_eq_zero_of_isField
+      ((Ideal.Quotient.maximal_ideal_iff_isField_quotient _).mp hmax)
+  have hspan : Ideal.span (({x', z'} : Finset A) : Set A) = IsLocalRing.maximalIdeal A := by
+    rw [hm]; simp
+  have hq : ringKrullDim (A ⧸ Ideal.span (({x', z'} : Finset A) : Set A)) = 0 := by
+    rw [hspan]
+    exact ringKrullDim_eq_zero_of_isField
+      ((Ideal.Quotient.maximal_ideal_iff_isField_quotient _).mp
+        (IsLocalRing.maximalIdeal.isMaximal A))
+  have hdim2 : ringKrullDim A ≤ ((2 : ℕ) : WithBot ℕ∞) := by
+    have h := ringKrullDim_le_ringKrullDim_quotient_add_card ({x', z'} : Finset A) (by
+      rw [IsLocalRing.ringJacobson_eq_maximalIdeal]
       intro a ha
-      rw [hm, Ideal.mem_span_pair] at ha
-      obtain ⟨p, q, hpq⟩ := ha
-      exact ⟨p, q, hpq.symm⟩
-    have ha0_m : a0 ∈ m := hgen ▸ Ideal.subset_span (by simp)
-    have ha1_m : a1 ∈ m := hgen ▸ Ideal.subset_span (by simp)
-    have ha2_m : a2 ∈ m := hgen ▸ Ideal.subset_span (by simp)
-    have hx'_m : x' ∈ m := hm ▸ Ideal.subset_span (by simp)
-    have hz'_m : z' ∈ m := hm ▸ Ideal.subset_span (by simp)
-    obtain ⟨p0, q0, hp0⟩ := mem_pair a0 ha0_m
-    obtain ⟨p1, q1, hp1⟩ := mem_pair a1 ha1_m
-    obtain ⟨p2, q2, hp2⟩ := mem_pair a2 ha2_m
-    set d0 : A := p1 * q2 - p2 * q1
-    set d1 : A := p2 * q0 - p0 * q2
-    set d2 : A := p0 * q1 - p1 * q0
-    have hcramer : d0 * a0 + d1 * a1 + d2 * a2 = 0 := by
-      rw [hp0, hp1, hp2]; ring
-    have kill : ∀ (l : List A) (a : A), (a0 :: a1 :: a2 :: rest).Perm (l ++ [a]) →
-        a ∈ Ideal.ofList l ⊔ m * m → False := fun l a hperm ha =>
-      not_mem_ofList_sup_sq_of_isRegular
-        (IsLocalRing.isRegular_of_perm hreg hperm)
-        (by
-          change Ideal.ofList (l ++ [a]) = m
-          rw [← hgen]
-          exact congrArg Ideal.span (Set.ext fun _ => hperm.symm.mem_iff))
-        ha
-    by_cases hd0 : d0 ∈ m
-    · by_cases hd1 : d1 ∈ m
-      · by_cases hd2 : d2 ∈ m
-        · by_cases hp0m : p0 ∈ m
-          · by_cases hq0m : q0 ∈ m
-            · refine kill (a1 :: a2 :: rest) a0 ?_ ?_
-              · exact (List.perm_append_singleton a0 (a1 :: a2 :: rest)).symm
-              · apply Submodule.mem_sup_right
-                rw [hp0]
-                exact Ideal.add_mem _ (Ideal.mul_mem_mul hp0m hx'_m) (Ideal.mul_mem_mul hq0m hz'_m)
-            · have hu : IsUnit q0 := IsLocalRing.notMem_maximalIdeal.mp hq0m
-              obtain ⟨u, hu_eq⟩ := hu
-              refine kill (a0 :: a2 :: rest) a1 ?_ ?_
-              · exact (List.Perm.swap a1 a0 (a2 :: rest)).trans
-                  (List.perm_append_singleton a1 (a0 :: a2 :: rest)).symm
-              · have hrel : q0 * a1 = q1 * a0 - d2 * x' := by rw [hp0, hp1]; ring
-                have ha1_eq : a1 = ((u⁻¹ : Aˣ) : A) * q1 * a0 +
-                    ((u⁻¹ : Aˣ) : A) * (-d2) * x' := by
-                  have h1 : ((u⁻¹ : Aˣ) : A) * (q0 * a1) = a1 := by
-                    rw [← hu_eq, ← mul_assoc, Units.inv_mul, one_mul]
-                  rw [← h1, hrel]; ring
-                rw [ha1_eq]
-                refine Submodule.add_mem _ ?_ ?_
-                · apply Submodule.mem_sup_left
-                  exact Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp))
-                · apply Submodule.mem_sup_right
-                  exact Ideal.mul_mem_mul (m.mul_mem_left _ (m.neg_mem hd2)) hx'_m
-          · have hu : IsUnit p0 := IsLocalRing.notMem_maximalIdeal.mp hp0m
-            obtain ⟨u, hu_eq⟩ := hu
-            refine kill (a0 :: a2 :: rest) a1 ?_ ?_
-            · exact (List.Perm.swap a1 a0 (a2 :: rest)).trans
-                (List.perm_append_singleton a1 (a0 :: a2 :: rest)).symm
-            · have hrel : p0 * a1 = p1 * a0 + d2 * z' := by rw [hp0, hp1]; ring
-              have ha1_eq : a1 = ((u⁻¹ : Aˣ) : A) * p1 * a0 +
-                  ((u⁻¹ : Aˣ) : A) * d2 * z' := by
-                have h1 : ((u⁻¹ : Aˣ) : A) * (p0 * a1) = a1 := by
-                  rw [← hu_eq, ← mul_assoc, Units.inv_mul, one_mul]
-                rw [← h1, hrel]; ring
-              rw [ha1_eq]
-              refine Submodule.add_mem _ ?_ ?_
-              · apply Submodule.mem_sup_left
-                exact Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp))
-              · apply Submodule.mem_sup_right
-                exact Ideal.mul_mem_mul (m.mul_mem_left _ hd2) hz'_m
-        · have hu : IsUnit d2 := IsLocalRing.notMem_maximalIdeal.mp hd2
-          obtain ⟨u, hu_eq⟩ := hu
-          refine kill (a0 :: a1 :: rest) a2 ?_ ?_
-          · exact ((List.Perm.cons a0 (List.Perm.swap a2 a1 rest)).trans
-              (List.Perm.swap a2 a0 (a1 :: rest))).trans
-              (List.perm_append_singleton a2 (a0 :: a1 :: rest)).symm
-          · have ha2_eq : a2 = (-((u⁻¹ : Aˣ) : A) * d0) * a0 + (-((u⁻¹ : Aˣ) : A) * d1) * a1 := by
-              have h1 : ((u⁻¹ : Aˣ) : A) * (d2 * a2) = a2 := by
-                rw [← hu_eq, ← mul_assoc, Units.inv_mul, one_mul]
-              have h2 : d2 * a2 = -(d0 * a0 + d1 * a1) := by linear_combination hcramer
-              rw [← h1, h2]; ring
-            apply Submodule.mem_sup_left
-            rw [ha2_eq]
-            exact Ideal.add_mem _
-              (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
-              (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
-      · have hu : IsUnit d1 := IsLocalRing.notMem_maximalIdeal.mp hd1
-        obtain ⟨u, hu_eq⟩ := hu
-        refine kill (a0 :: a2 :: rest) a1 ?_ ?_
-        · exact (List.Perm.swap a1 a0 (a2 :: rest)).trans
-            (List.perm_append_singleton a1 (a0 :: a2 :: rest)).symm
-        · have ha1_eq : a1 = (-((u⁻¹ : Aˣ) : A) * d0) * a0 + (-((u⁻¹ : Aˣ) : A) * d2) * a2 := by
-            have h1 : ((u⁻¹ : Aˣ) : A) * (d1 * a1) = a1 := by
-              rw [← hu_eq, ← mul_assoc, Units.inv_mul, one_mul]
-            have h2 : d1 * a1 = -(d0 * a0 + d2 * a2) := by linear_combination hcramer
-            rw [← h1, h2]; ring
-          apply Submodule.mem_sup_left
-          rw [ha1_eq]
-          exact Ideal.add_mem _
-            (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
-            (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
-    · have hu : IsUnit d0 := IsLocalRing.notMem_maximalIdeal.mp hd0
-      obtain ⟨u, hu_eq⟩ := hu
-      refine kill (a1 :: a2 :: rest) a0 ?_ ?_
-      · exact (List.perm_append_singleton a0 (a1 :: a2 :: rest)).symm
-      · have ha0_eq : a0 = (-((u⁻¹ : Aˣ) : A) * d1) * a1 + (-((u⁻¹ : Aˣ) : A) * d2) * a2 := by
-          have h1 : ((u⁻¹ : Aˣ) : A) * (d0 * a0) = a0 := by
-            rw [← hu_eq, ← mul_assoc, Units.inv_mul, one_mul]
-          have h2 : d0 * a0 = -(d1 * a1 + d2 * a2) := by linear_combination hcramer
-          rw [← h1, h2]; ring
-        apply Submodule.mem_sup_left
-        rw [ha0_eq]
-        exact Ideal.add_mem _
-          (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
-          (Ideal.mul_mem_left _ _ (Ideal.subset_span (by simp)))
+      simp only [Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton] at ha
+      rw [hm]
+      rcases ha with rfl | rfl <;> exact Ideal.subset_span (by simp))
+    have hcard : ({x', z'} : Finset A).card ≤ 2 := by
+      simpa using Finset.card_insert_le x' ({z'} : Finset A)
+    calc ringKrullDim A
+        ≤ ringKrullDim (A ⧸ Ideal.span (({x', z'} : Finset A) : Set A)) +
+            (({x', z'} : Finset A).card : WithBot ℕ∞) := h
+      _ = 0 + (({x', z'} : Finset A).card : WithBot ℕ∞) := by rw [hq]
+      _ ≤ 0 + ((2 : ℕ) : WithBot ℕ∞) := by gcongr
+      _ = ((2 : ℕ) : WithBot ℕ∞) := by norm_num
+  have h := ringKrullDim_add_length_eq_ringKrullDim_of_isRegular (R := A) as hreg
+  rw [hdim0, zero_add] at h
+  have hle : ((as.length : ℕ) : WithBot ℕ∞) ≤ ((2 : ℕ) : WithBot ℕ∞) := by
+    rw [h]; exact hdim2
+  exact ENat.natCast_le_natCast.mp (WithBot.coe_le_coe.mp hle)
 
 private lemma length_le_two {gs : List R}
     (hreg : RingTheory.Sequence.IsRegular R gs) (hgen : Ideal.ofList gs = I) :

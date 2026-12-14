@@ -22,10 +22,8 @@ theorem denominators_le : denominators ≤ nonZeroDivisors PowerSeriesRing := by
   apply mem_nonZeroDivisors_of_ne_zero
   intro h
   apply S_ne_zero hp
-  have h' : ((p : R) : MvPowerSeries (Fin 2) ℚ) = ((0 : R) : MvPowerSeries (Fin 2) ℚ) := by
-    rw [MvPolynomial.coe_zero]
-    simpa using h
-  exact MvPolynomial.coe_inj.mp h'
+  rw [← MvPolynomial.coe_zero] at h
+  exact MvPolynomial.coe_inj.mp h
 
 end OMA.P20713
 
@@ -40,8 +38,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_20713.main) := by
   rw [mul_one, h1, ← h0, QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff, constants,
     AddMonoidHom.mem_range] at h2
   obtain ⟨q, hq⟩ := h2
-  have hinj : Function.Injective (algebraMap PowerSeriesRing Localized) :=
-    IsLocalization.injective Localized OMA.P20713.denominators_le
+  have hinj := IsLocalization.injective Localized OMA.P20713.denominators_le
   have h3 : ((C q : R) : MvPowerSeries (Fin 2) ℚ) = ((X 0 : R) : MvPowerSeries (Fin 2) ℚ) := by
     apply hinj
     simpa [polyMap] using hq
@@ -50,3 +47,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_20713.main) := by
   rw [MvPolynomial.coeff_C, MvPolynomial.coeff_X,
     if_neg (Ne.symm (Finsupp.single_ne_zero.mpr one_ne_zero)), if_pos rfl] at h4
   exact zero_ne_one h4
+

@@ -17,15 +17,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a092028.main := by
     rwa [Nat.cast_sub (Nat.one_le_pow _ _ (by omega)), sub_eq_zero, Nat.cast_pow,
       Nat.cast_one] at this
   have h0 : (n : ZMod m.minFac) ≠ 0 := fun h0 => by simp [h0, zero_pow (show m ≠ 0 by omega)] at hp
-  have ho : orderOf (n : ZMod m.minFac) = 1 := by
-    by_contra hne
-    obtain ⟨p, hp', hpd⟩ := Nat.exists_prime_and_dvd hne
-    have h1 := Nat.minFac_le_of_dvd hp'.two_le (hpd.trans (orderOf_dvd_of_pow_eq_one hp))
-    have h2 := Nat.le_of_dvd (by have := hq.two_le; omega)
-      (hpd.trans (ZMod.orderOf_dvd_card_sub_one h0))
-    have := hq.two_le
-    omega
+  have := orderOf_eq_one_iff.1 (Nat.eq_one_of_dvd_coprimes
+    (Nat.coprime_of_lt_minFac (Nat.sub_ne_zero_of_lt hq.one_lt) (Nat.sub_one_lt hq.ne_zero))
+    (orderOf_dvd_of_pow_eq_one hp) (orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one h0)))
   have : m.minFac ∣ n - 1 := by
-    rw [← ZMod.natCast_eq_zero_iff, Nat.cast_sub (by omega), orderOf_eq_one_iff.1 ho]
+    rw [← ZMod.natCast_eq_zero_iff, Nat.cast_sub (by omega), this]
     simp
   exact (Nat.minFac_le_of_dvd hq.two_le this).trans (Nat.minFac_le (by omega))

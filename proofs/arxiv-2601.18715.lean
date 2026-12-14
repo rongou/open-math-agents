@@ -7,16 +7,8 @@ open OMA.S_arxiv_2601_18715
 
 /-! ### Part 1: Basic `mex`, `sinkNim`, `wallNim`, and Periodicity Lemmas -/
 
-private lemma exists_not_mem (A : Finset ℕ) : ∃ n : ℕ, n ∉ A := by
-  by_contra h
-  push Not at h
-  have hsub : Finset.range (A.card + 1) ⊆ A := fun x _ => h x
-  have hle := Finset.card_le_card hsub
-  rw [Finset.card_range] at hle
-  omega
-
 private lemma mex_not_mem (A : Finset ℕ) : mex A ∉ A :=
-  Nat.sInf_mem (exists_not_mem A)
+  Nat.sInf_mem (Infinite.exists_notMem_finset A)
 
 private lemma q2 (q m : ℕ) : (2 * q + 2) * m = 2 * m + 2 * q * m := by ring
 private lemma q3 (q m : ℕ) : (2 * q + 3) * m = 3 * m + 2 * q * m := by ring
@@ -203,482 +195,319 @@ private lemma sub_div_parity (t m : ℕ) (hm : 1 ≤ m) (ht : m ≤ t) :
   have h := add_div_parity (t - m) m hm
   rw [Nat.sub_add_cancel ht] at h; omega
 
-private lemma f1_rec_small (m δ : ℕ) (hm : 1 ≤ m) (hδ : 1 ≤ δ) (hd : δ % (2 * m) ≤ m) :
-    ∀ x : ℕ, 1 ≤ x → x ≤ 2 * m + δ →
-      f1 m δ x = mex {f1 m δ (x - m), f1 m δ (x - (m + δ)), f1 m δ (x - (2 * m + δ))} := by
-  set d := δ % (2 * m)
-  set q := δ / (2 * m)
-  set a := q + 1
-  set p := 3 * m + 2 * δ - d
-  have hδeq : δ = 2 * m * q + d := by
-    have := Nat.div_add_mod δ (2 * m); dsimp only [d, q]; omega
-  have h2ma : 2 * m * a = δ - d + 2 * m := by
-    dsimp only [a]; rw [Nat.mul_add, Nat.mul_one]; omega
-  have h4ma : 4 * m * a = 2 * (2 * m * a) := by ring
-  have h2am : 2 * a * m = 2 * m * a := by ring
-  have h2a1m : (2 * a - 1) * m = 2 * m * a - m := by rw [Nat.sub_mul, Nat.one_mul, h2am]
-  have h2am2 : 2 * (a - 1) * m = 2 * m * a - 2 * m := by
-    rw [Nat.mul_sub, Nat.mul_one, Nat.sub_mul, h2am]
-  have h2am2_1 : (2 * (a - 1) + 1) * m = 2 * m * a - m := by
-    rw [Nat.add_mul, Nat.one_mul, h2am2]; omega
-  have hpeq : p = 4 * m * a - m + d := by
-    dsimp only [p]; omega
-  have ha : 1 ≤ a := Nat.succ_pos q
-  have hp_pos : 0 < p := by omega
-  have hw1_def : ∀ r : ℕ, w1 m δ r =
-      if r < 2 * m * a then (if (r / m) % 2 = 0 then 1 else 2)
-      else if r < 2 * m * a + d then 3
-      else if ((r - (2 * m * a + d)) / m) % 2 = 0 then 0 else 3 := fun _ => rfl
-  have hle_s3 : 2 * m + δ = 2 * m * a + d := by omega
-  have hle_s2 : m + δ = 2 * m * a - m + d := by omega
-  have h_w1_eq : ∀ y : ℕ, 1 ≤ y → f1 m δ y = w1 m δ ((y - 1) % p) := fun y hy => by
-    unfold f1; exact if_neg (by omega)
-  intro x hx hsmall
-  rw [mex3_eval]
-  -- Subcase 1: `1 ≤ x ≤ 2*m + δ`, so `x - (2*m + δ) = 0` (`f1 = 0`)
-  have h3 : f1 m δ (x - (2 * m + δ)) = 0 := by
-    rw [show x - (2 * m + δ) = 0 by omega]; rfl
-  have hr : (x - 1) % p = x - 1 := Nat.mod_eq_of_lt (by omega)
-  rw [h_w1_eq x hx, hr, h3]
-  by_cases h1 : x - 1 < 2 * m * a
-  · -- `(1^m 2^m)^a`
-    have hfx : w1 m δ (x - 1) = if ((x - 1) / m) % 2 = 0 then 1 else 2 := by
-      rw [hw1_def]; exact if_pos h1
-    rw [hfx]
-    by_cases hpar : ((x - 1) / m) % 2 = 0
-    · -- Value `1`: need `f1 (x - m) ≠ 1` and `f1 (x - (m + δ)) ≠ 1`
-      rw [if_pos hpar]
-      have hf_s1 : f1 m δ (x - m) ≠ 1 := by
-        by_cases hxm : x ≤ m
-        · rw [show x - m = 0 by omega]; simp [f1]
-        · rw [h_w1_eq (x - m) (by omega), Nat.mod_eq_of_lt (by omega)]
-          rw [hw1_def]; rw [if_pos (by omega)]
-          have hsub : x - m - 1 = x - 1 - m := by omega
-          rw [hsub, sub_div_parity (x - 1) m hm (by omega), hpar]
-          simp
-      have hf_s2 : f1 m δ (x - (m + δ)) ≠ 1 := by
-        by_cases hxm2 : x ≤ m + δ
-        · rw [show x - (m + δ) = 0 by omega]; simp [f1]
-        · -- Impossible! If `x > m + δ = 2*m*a - m + d` and `x - 1 < 2*m*a`, then `x - 1 ≥ 2*m*a - m`,
-          -- so `(x - 1) / m = 2*a - 1` which is ODD, contradicting `hpar`!
-          have hdiv : (x - 1) / m = 2 * a - 1 := by
-            have hlo : (2 * a - 1) * m ≤ x - 1 := by rw [h2a1m]; omega
-            have hhi : x - 1 < (2 * a) * m := by omega
-            have h1' := Nat.div_le_div_right (c := m) hlo
-            rw [Nat.mul_div_cancel _ (by omega)] at h1'
-            have h2' : (x - 1) / m < 2 * a := (Nat.div_lt_iff_lt_mul (by omega)).mpr hhi
-            omega
-          omega
-      split_ifs <;> omega
-    · -- Value `2`: need `f1 (x - m) = 1` and `f1 (x - (m + δ)) ≠ 2`
-      rw [if_neg hpar]
-      have hxm_gt : m < x := by
-        by_contra hle
-        have : (x - 1) / m = 0 := Nat.div_eq_of_lt (by omega)
-        omega
-      have hf_s1 : f1 m δ (x - m) = 1 := by
-        rw [h_w1_eq (x - m) (by omega), Nat.mod_eq_of_lt (by omega)]
-        rw [hw1_def]; rw [if_pos (by omega)]
-        have hsub : x - m - 1 = x - 1 - m := by omega
-        rw [hsub, sub_div_parity (x - 1) m hm (by omega)]
-        have : ((x - 1) / m) % 2 = 1 := by omega
-        rw [this]; simp
-      have hf_s2 : f1 m δ (x - (m + δ)) ≠ 2 := by
-        by_cases hxm2 : x ≤ m + δ
-        · rw [show x - (m + δ) = 0 by omega]; simp [f1]
-        · rw [h_w1_eq (x - (m + δ)) (by omega), Nat.mod_eq_of_lt (by omega)]
-          rw [hw1_def]; rw [if_pos (by omega)]
-          have hltm : x - (m + δ) - 1 < m := by omega
-          rw [Nat.div_eq_of_lt hltm]; simp
-      rw [hf_s1]; split_ifs <;> omega
-  · -- `3^d` (`2*m*a ≤ x - 1 < 2*m*a + d`)
-    have hfx : w1 m δ (x - 1) = 3 := by
-      rw [hw1_def]; rw [if_neg h1, if_pos (by omega)]
-    rw [hfx]
-    have hf_s1 : f1 m δ (x - m) = 2 := by
-      rw [h_w1_eq (x - m) (by omega), Nat.mod_eq_of_lt (by omega)]
-      rw [hw1_def]; rw [if_pos (by omega)]
-      have hdiv : (x - m - 1) / m = 2 * a - 1 := by
-        have hlo : (2 * a - 1) * m ≤ x - m - 1 := by rw [h2a1m]; omega
-        have hhi : x - m - 1 < (2 * a) * m := by omega
-        have h1' := Nat.div_le_div_right (c := m) hlo
-        rw [Nat.mul_div_cancel _ (by omega)] at h1'
-        have h2' : (x - m - 1) / m < 2 * a := (Nat.div_lt_iff_lt_mul (by omega)).mpr hhi
-        omega
-      rw [hdiv, if_neg (show (2 * a - 1) % 2 ≠ 0 by omega)]
-    have hf_s2 : f1 m δ (x - (m + δ)) = 1 := by
-      rw [h_w1_eq (x - (m + δ)) (by omega), Nat.mod_eq_of_lt (by omega)]
-      rw [hw1_def]; rw [if_pos (by omega)]
-      have hltm : x - (m + δ) - 1 < m := by omega
-      rw [Nat.div_eq_of_lt hltm]; simp
-    rw [hf_s1, hf_s2]; simp
+private lemma div_eq_of_bounds (a m d : ℕ) (hm : 1 ≤ m) (hlo : d * m ≤ a) (hhi : a < (d + 1) * m) :
+    a / m = d := by
+  have h1 := Nat.div_le_div_right (c := m) hlo
+  rw [Nat.mul_div_cancel _ (by omega)] at h1
+  have h2 := (Nat.div_lt_iff_lt_mul (by omega)).mpr hhi
+  omega
 
-private lemma f1_rec_large_A (m δ : ℕ) (hm : 1 ≤ m) (hδ : 1 ≤ δ) (hd : δ % (2 * m) ≤ m) :
-    ∀ x : ℕ, 1 ≤ x → ¬ (x ≤ 2 * m + δ) → (x - 1) % (3 * m + 2 * δ - δ % (2 * m)) < 2 * m * (δ / (2 * m) + 1) →
-      f1 m δ x = mex {f1 m δ (x - m), f1 m δ (x - (m + δ)), f1 m δ (x - (2 * m + δ))} := by
-  set d := δ % (2 * m)
-  set q := δ / (2 * m)
-  set a := q + 1
-  set p := 3 * m + 2 * δ - d
-  have hδeq : δ = 2 * m * q + d := by
-    have := Nat.div_add_mod δ (2 * m); dsimp only [d, q]; omega
-  have h2ma : 2 * m * a = δ - d + 2 * m := by
-    dsimp only [a]; rw [Nat.mul_add, Nat.mul_one]; omega
-  have h4ma : 4 * m * a = 2 * (2 * m * a) := by ring
-  have h2am : 2 * a * m = 2 * m * a := by ring
-  have h2a1m : (2 * a - 1) * m = 2 * m * a - m := by rw [Nat.sub_mul, Nat.one_mul, h2am]
-  have h2am2 : 2 * (a - 1) * m = 2 * m * a - 2 * m := by
-    rw [Nat.mul_sub, Nat.mul_one, Nat.sub_mul, h2am]
-  have h2am2_1 : (2 * (a - 1) + 1) * m = 2 * m * a - m := by
-    rw [Nat.add_mul, Nat.one_mul, h2am2]; omega
-  have hpeq : p = 4 * m * a - m + d := by
-    dsimp only [p]; omega
-  have ha : 1 ≤ a := Nat.succ_pos q
-  have hp_pos : 0 < p := by omega
-  have hw1_def : ∀ r : ℕ, w1 m δ r =
-      if r < 2 * m * a then (if (r / m) % 2 = 0 then 1 else 2)
-      else if r < 2 * m * a + d then 3
-      else if ((r - (2 * m * a + d)) / m) % 2 = 0 then 0 else 3 := fun _ => rfl
-  have hle_s3 : 2 * m + δ = 2 * m * a + d := by omega
-  have hle_s2 : m + δ = 2 * m * a - m + d := by omega
-  have h_w1_eq : ∀ y : ℕ, 1 ≤ y → f1 m δ y = w1 m δ ((y - 1) % p) := fun y hy => by
-    unfold f1; exact if_neg (by omega)
-  intro x hx hsmall h1
-  rw [mex3_eval]
-  set r := (x - 1) % p
-  have hr_lt : r < p := Nat.mod_lt _ hp_pos
-  have hshift : ∀ s : ℕ, s ≤ 2 * m + δ →
-      f1 m δ (x - s) = w1 m δ ((r + (p - s)) % p) := by
-    intro s hs
-    rw [h_w1_eq (x - s) (by omega)]
-    congr 1
-    have h1 : x - s - 1 + s = x - 1 := by omega
-    have h2 : (x - s - 1) % p = ((x - 1) % p + (p - s)) % p := by
-      have hmod : (x - s - 1 + p) % p = ((x - 1) + (p - s)) % p := by
-        congr 1; omega
-      rw [Nat.add_mod_right] at hmod
-      rw [hmod]; simp [Nat.add_mod]
-    exact h2
-  rw [h_w1_eq x hx, hshift m (by omega), hshift (m + δ) (by omega), hshift (2 * m + δ) le_rfl]
-  -- Now pure modular arithmetic on `r < p = 4*m*a - m + d`!
-  -- `p - s1 = p - m`, `p - s2 = 2*m*a`, `p - s3 = 2*m*a - m`.
-  have hps1 : p - m = 4 * m * a - 2 * m + d := by omega
-  have hps2 : p - (m + δ) = 2 * m * a := by omega
-  have hps3 : p - (2 * m + δ) = 2 * m * a - m := by omega
-  -- Zone A: `r < 2*m*a`, value `1` if `(r/m) % 2 = 0` else `2`
-  have hwr : w1 m δ r = if (r / m) % 2 = 0 then 1 else 2 := by rw [hw1_def]; exact if_pos h1
-  rw [hwr]
-  by_cases hpar : (r / m) % 2 = 0
-  · rw [if_pos hpar]
-    -- Need: `0 ∈ {v1, v2, v3}` and `1 ∉ {v1, v2, v3}`
-    by_cases hrm : r < m
-    · -- `0 ≤ r < m`: `r + p - m = p - m + r` (`0`!), `r + p - s2 = 2ma + r` (`3` or `0`), `r + p - s3 = 2ma - m + r` (`2`!)
-      have hv1 : w1 m δ ((r + (p - m)) % p) = 0 := by
-        rw [Nat.mod_eq_of_lt (by omega)]
-        rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
-        have hsub : r + (p - m) - (2 * m * a + d) = 2 * m * (a - 1) + r := by
-          have : 2 * m * (a - 1) = 2 * m * a - 2 * m := by rw [Nat.mul_sub, Nat.mul_one]
-          omega
-        rw [hsub]
-        have hdiv : (2 * m * (a - 1) + r) / m = 2 * (a - 1) := by
-          rw [show 2 * m * (a - 1) + r = r + m * (2 * (a - 1)) by ring,
-              Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt hrm, zero_add]
-        rw [hdiv]; simp
-      have hv2 : w1 m δ ((r + (p - (m + δ))) % p) ≠ 1 := by
-        rw [Nat.mod_eq_of_lt (by omega)]
-        rw [hw1_def]; rw [if_neg (by omega)]
-        split_ifs <;> omega
-      have hv3 : w1 m δ ((r + (p - (2 * m + δ))) % p) ≠ 1 := by
-        rw [Nat.mod_eq_of_lt (by omega)]
-        rw [hw1_def]; rw [if_pos (by omega)]
-        have hdiv : (r + (p - (2 * m + δ))) / m = 2 * a - 1 := by
-          have hlo : (2 * a - 1) * m ≤ r + (p - (2 * m + δ)) := by rw [h2a1m]; omega
-          have hhi : r + (p - (2 * m + δ)) < (2 * a) * m := by omega
-          have h1' := Nat.div_le_div_right (c := m) hlo
-          rw [Nat.mul_div_cancel _ (by omega)] at h1'
-          have h2' := (Nat.div_lt_iff_lt_mul (by omega)).mpr hhi
-          omega
-        rw [hdiv, if_neg (show (2 * a - 1) % 2 ≠ 0 by omega)]; decide
-      rw [hv1]; split_ifs <;> omega
-    · -- `m ≤ r < 2*m*a`, `(r/m) % 2 = 0` (so `r ≥ 2*m` and `r < 2*m*a - m`)
-      have hr_hi : r < 2 * m * a - m := by
-        by_contra hge
-        have hdiv : r / m = 2 * a - 1 := by
-          have hlo : (2 * a - 1) * m ≤ r := by rw [h2a1m]; omega
-          have h1' := Nat.div_le_div_right (c := m) hlo
-          rw [Nat.mul_div_cancel _ (by omega)] at h1'
-          have h2' := (Nat.div_lt_iff_lt_mul (by omega)).mpr (show r < (2 * a) * m by omega)
-          omega
-        omega
-      have hv1 : w1 m δ ((r + (p - m)) % p) = 2 := by
-        rw [show (r + (p - m)) % p = r - m by
-          rw [show r + (p - m) = (r - m) + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
-        rw [hw1_def]; rw [if_pos (by omega), sub_div_parity r m hm (by omega), hpar]; simp
-      -- `r + (p - s2) = r + 2ma` and `r + (p - s3) = r + 2ma - m`; one of them is in `[2ma + d, p)` with EVEN quotient -> `0`, and neither is `1`!
-      -- Specifically, since `r ≥ 2m`, `r + 2ma - m ≥ 2ma + m ≥ 2ma + d`, and `r + 2ma - m < 4ma - 2m < p`!
-      -- Look at `r + (p - s2)` vs `r + (p - s3)`:
-      -- `r + (p - s3) = 2ma + d + (r - m - d)`: wait if `r < m + d` impossible since `r ≥ 2m ≥ m + d`!
-      have hr2m : 2 * m ≤ r := by
-        have : 2 ≤ r / m := by
-          have hge1 : 1 ≤ r / m := (Nat.le_div_iff_mul_le (by omega)).mpr (by omega)
-          omega
-        exact (Nat.le_div_iff_mul_le (by omega)).mp this
-      -- Both `u3 = r + (p - s3) - (2ma + d) = r - m - d` and `u2 = r + (p - s2) - (2ma + d) = r - d`
-      -- lie in `[0, p - (2ma + d))` (wait: for `u2`, `r < 2ma - m` -> `r + 2ma < 4ma - m ≤ p`!).
-      -- And `u2 = u3 + m`, so one of `(u3 / m) % 2` and `(u2 / m) % 2` is `0`! Thus one of `v2, v3` is `0` and the other is `3`!
-      have hv3_eq : w1 m δ ((r + (p - (2 * m + δ))) % p) =
-          if ((r - m - d) / m) % 2 = 0 then 0 else 3 := by
-        rw [Nat.mod_eq_of_lt (by omega), hw1_def, if_neg (by omega), if_neg (by omega),
-            show r + (p - (2 * m + δ)) - (2 * m * a + d) = r - m - d by omega]
-      have hv2_eq : w1 m δ ((r + (p - (m + δ))) % p) =
-          if ((r - d) / m) % 2 = 0 then 0 else 3 := by
-        rw [Nat.mod_eq_of_lt (by omega), hw1_def, if_neg (by omega), if_neg (by omega),
-            show r + (p - (m + δ)) - (2 * m * a + d) = r - d by omega]
-      have hflip : ((r - d) / m) % 2 = 1 - ((r - m - d) / m) % 2 := by
-        rw [show r - d = (r - m - d) + m by omega]; exact add_div_parity _ m hm
-      rw [hv1, hv2_eq, hv3_eq, hflip]
-      split_ifs <;> omega
-  · -- `w1 r = 2`, `(r/m) % 2 = 1`, so `m ≤ r < 2*m*a`
-    rw [if_neg hpar]
-    have hrm : m ≤ r := by
-      by_contra hlt; have : r / m = 0 := Nat.div_eq_of_lt (by omega); omega
-    have hv1 : w1 m δ ((r + (p - m)) % p) = 1 := by
-      rw [show (r + (p - m)) % p = r - m by
-        rw [show r + (p - m) = (r - m) + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
-      rw [hw1_def]; rw [if_pos (by omega), sub_div_parity r m hm hrm]
-      have : (r / m) % 2 = 1 := by omega
-      rw [this]; simp
-    -- Need: `0 ∈ {v2, v3}` and `2 ∉ {v2, v3}`
-    by_cases hrd : r < m + d
-    · -- `m ≤ r < m + d`: `r + (p - s3) = 2ma + r - m ∈ [2ma, 2ma + d)` -> `3`;
-      -- `r + (p - s2) = 2ma + r ∈ [2ma + m, 2ma + m + d)`:
-      -- `u2 = r - d ∈ [m - d, m)`, so `u2 / m = 0` -> `0`!
-      have hv3 : w1 m δ ((r + (p - (2 * m + δ))) % p) = 3 := by
-        rw [Nat.mod_eq_of_lt (by omega)]
-        rw [hw1_def]; rw [if_neg (by omega), if_pos (by omega)]
-      have hv2 : w1 m δ ((r + (p - (m + δ))) % p) = 0 := by
-        rw [Nat.mod_eq_of_lt (by omega)]
-        rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
-        rw [show r + (p - (m + δ)) - (2 * m * a + d) = r - d by omega,
-            Nat.div_eq_of_lt (by omega)]; simp
-      rw [hv1, hv2, hv3]; simp
-    · -- `m + d ≤ r < 2*m*a`
-      by_cases hwrap : r + 2 * m * a < p
-      · -- Neither wraps past `p`: both in `[2ma + d, p)`, opposite parity -> one `0`, one `3`!
-        have hv3_eq : w1 m δ ((r + (p - (2 * m + δ))) % p) =
-            if ((r - m - d) / m) % 2 = 0 then 0 else 3 := by
-          rw [Nat.mod_eq_of_lt (by omega), hw1_def, if_neg (by omega), if_neg (by omega),
-              show r + (p - (2 * m + δ)) - (2 * m * a + d) = r - m - d by omega]
-        have hv2_eq : w1 m δ ((r + (p - (m + δ))) % p) =
-            if ((r - d) / m) % 2 = 0 then 0 else 3 := by
-          rw [Nat.mod_eq_of_lt (by omega), hw1_def, if_neg (by omega), if_neg (by omega),
-              show r + (p - (m + δ)) - (2 * m * a + d) = r - d by omega]
-        have hflip : ((r - d) / m) % 2 = 1 - ((r - m - d) / m) % 2 := by
-          rw [show r - d = (r - m - d) + m by omega]; exact add_div_parity _ m hm
-        rw [hv1, hv2_eq, hv3_eq, hflip]
-        split_ifs <;> omega
-      · -- `r + 2ma ≥ p = 4ma - m + d`, so `2ma - m + d ≤ r < 2ma`!
-        -- Then `r + (p - s2) - p = r - (2ma - m + d) < m` -> `1`!
-        -- And `r + (p - s3) = 2ma + r - m ∈ [4ma - 2m + d, 4ma - m) ⊆ [p - m, p)`:
-        -- wait `u3 = r - m - d ∈ [2ma - 2m, 2ma - m - d)`, quotient = `2*(a - 1)` (EVEN!) -> `0`!
-        have hv2 : w1 m δ ((r + (p - (m + δ))) % p) = 1 := by
-          rw [show (r + (p - (m + δ))) % p = r + 2 * m * a - p by
-            rw [show r + (p - (m + δ)) = (r + 2 * m * a - p) + p by omega,
-                Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
-          rw [hw1_def]; rw [if_pos (by omega), Nat.div_eq_of_lt (by omega)]; simp
-        have hv3 : w1 m δ ((r + (p - (2 * m + δ))) % p) = 0 := by
-          rw [Nat.mod_eq_of_lt (by omega)]
-          rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
-          have hdiv : (r + (p - (2 * m + δ)) - (2 * m * a + d)) / m = 2 * (a - 1) := by
-            have hlo : (2 * (a - 1)) * m ≤ r + (p - (2 * m + δ)) - (2 * m * a + d) := by
-              have : (2 * (a - 1)) * m = 2 * m * a - 2 * m := h2am2
-              omega
-            have hhi : r + (p - (2 * m + δ)) - (2 * m * a + d) < (2 * (a - 1) + 1) * m := by
-              have : (2 * (a - 1) + 1) * m = 2 * m * a - m := h2am2_1
-              omega
-            have h1' := Nat.div_le_div_right (c := m) hlo
-            rw [Nat.mul_div_cancel _ (by omega)] at h1'
-            have h2' := (Nat.div_lt_iff_lt_mul (by omega)).mpr hhi
-            omega
-          rw [hdiv]; simp
-        rw [hv1, hv2, hv3]; simp
-
-private lemma f1_rec_large_BC (m δ : ℕ) (hm : 1 ≤ m) (hδ : 1 ≤ δ) (hd : δ % (2 * m) ≤ m) :
-    ∀ x : ℕ, 1 ≤ x → ¬ (x ≤ 2 * m + δ) → ¬ ((x - 1) % (3 * m + 2 * δ - δ % (2 * m)) < 2 * m * (δ / (2 * m) + 1)) →
-      f1 m δ x = mex {f1 m δ (x - m), f1 m δ (x - (m + δ)), f1 m δ (x - (2 * m + δ))} := by
-  set d := δ % (2 * m)
-  set q := δ / (2 * m)
-  set a := q + 1
-  set p := 3 * m + 2 * δ - d
-  have hδeq : δ = 2 * m * q + d := by
-    have := Nat.div_add_mod δ (2 * m); dsimp only [d, q]; omega
-  have h2ma : 2 * m * a = δ - d + 2 * m := by
-    dsimp only [a]; rw [Nat.mul_add, Nat.mul_one]; omega
-  have h4ma : 4 * m * a = 2 * (2 * m * a) := by ring
-  have h2am : 2 * a * m = 2 * m * a := by ring
-  have h2a1m : (2 * a - 1) * m = 2 * m * a - m := by rw [Nat.sub_mul, Nat.one_mul, h2am]
-  have h2am2 : 2 * (a - 1) * m = 2 * m * a - 2 * m := by
-    rw [Nat.mul_sub, Nat.mul_one, Nat.sub_mul, h2am]
-  have h2am2_1 : (2 * (a - 1) + 1) * m = 2 * m * a - m := by
-    rw [Nat.add_mul, Nat.one_mul, h2am2]; omega
-  have hpeq : p = 4 * m * a - m + d := by
-    dsimp only [p]; omega
-  have ha : 1 ≤ a := Nat.succ_pos q
-  have hp_pos : 0 < p := by omega
-  have hw1_def : ∀ r : ℕ, w1 m δ r =
-      if r < 2 * m * a then (if (r / m) % 2 = 0 then 1 else 2)
-      else if r < 2 * m * a + d then 3
-      else if ((r - (2 * m * a + d)) / m) % 2 = 0 then 0 else 3 := fun _ => rfl
-  have hle_s3 : 2 * m + δ = 2 * m * a + d := by omega
-  have hle_s2 : m + δ = 2 * m * a - m + d := by omega
-  have h_w1_eq : ∀ y : ℕ, 1 ≤ y → f1 m δ y = w1 m δ ((y - 1) % p) := fun y hy => by
-    unfold f1; exact if_neg (by omega)
-  intro x hx hsmall h1
-  rw [mex3_eval]
-  set r := (x - 1) % p
-  have hr_lt : r < p := Nat.mod_lt _ hp_pos
-  have hshift : ∀ s : ℕ, s ≤ 2 * m + δ →
-      f1 m δ (x - s) = w1 m δ ((r + (p - s)) % p) := by
-    intro s hs
-    rw [h_w1_eq (x - s) (by omega)]
-    congr 1
-    have h1 : x - s - 1 + s = x - 1 := by omega
-    have h2 : (x - s - 1) % p = ((x - 1) % p + (p - s)) % p := by
-      have hmod : (x - s - 1 + p) % p = ((x - 1) + (p - s)) % p := by
-        congr 1; omega
-      rw [Nat.add_mod_right] at hmod
-      rw [hmod]; simp [Nat.add_mod]
-    exact h2
-  rw [h_w1_eq x hx, hshift m (by omega), hshift (m + δ) (by omega), hshift (2 * m + δ) le_rfl]
-  -- Now pure modular arithmetic on `r < p = 4*m*a - m + d`!
-  -- `p - s1 = p - m`, `p - s2 = 2*m*a`, `p - s3 = 2*m*a - m`.
-  have hps1 : p - m = 4 * m * a - 2 * m + d := by omega
-  have hps2 : p - (m + δ) = 2 * m * a := by omega
-  have hps3 : p - (2 * m + δ) = 2 * m * a - m := by omega
-  by_cases h2 : r < 2 * m * a + d
-  · -- Zone B: `3^d` (`2ma ≤ r < 2ma + d`)
-    have hwr : w1 m δ r = 3 := by rw [hw1_def]; rw [if_neg h1, if_pos h2]
-    rw [hwr]
-    have hv1 : w1 m δ ((r + (p - m)) % p) = 2 := by
-      rw [show (r + (p - m)) % p = r - m by
-        rw [show r + (p - m) = (r - m) + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
-      rw [hw1_def]; rw [if_pos (by omega)]
-      have hdiv : (r - m) / m = 2 * a - 1 := by
-        have hlo : (2 * a - 1) * m ≤ r - m := by rw [h2a1m]; omega
-        have hhi : r - m < (2 * a) * m := by omega
-        have h1' := Nat.div_le_div_right (c := m) hlo
-        rw [Nat.mul_div_cancel _ (by omega)] at h1'
-        have h2' := (Nat.div_lt_iff_lt_mul (by omega)).mpr hhi
-        omega
-      rw [hdiv, if_neg (show (2 * a - 1) % 2 ≠ 0 by omega)]
-    have hv2 : w1 m δ ((r + (p - (m + δ))) % p) = 1 := by
-      rw [show (r + (p - (m + δ))) % p = r + 2 * m * a - p by
-        rw [show r + (p - (m + δ)) = (r + 2 * m * a - p) + p by omega,
-            Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
-      rw [hw1_def]; rw [if_pos (by omega), Nat.div_eq_of_lt (by omega)]; simp
-    have hv3 : w1 m δ ((r + (p - (2 * m + δ))) % p) = 0 := by
-      rw [Nat.mod_eq_of_lt (by omega)]
-      rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
-      have hdiv : (r + (p - (2 * m + δ)) - (2 * m * a + d)) / m = 2 * (a - 1) := by
-        have hlo : (2 * (a - 1)) * m ≤ r + (p - (2 * m + δ)) - (2 * m * a + d) := by
-          have : (2 * (a - 1)) * m = 2 * m * a - 2 * m := h2am2
-          omega
-        have hhi : r + (p - (2 * m + δ)) - (2 * m * a + d) < (2 * (a - 1) + 1) * m := by
-          have : (2 * (a - 1) + 1) * m = 2 * m * a - m := h2am2_1
-          omega
-        have h1' := Nat.div_le_div_right (c := m) hlo
-        rw [Nat.mul_div_cancel _ (by omega)] at h1'
-        have h2' := (Nat.div_lt_iff_lt_mul (by omega)).mpr hhi
-        omega
-      rw [hdiv]; simp
-    rw [hv1, hv2, hv3]; simp
-  · -- Zone C: `0^m (3^m 0^m)^(a-1)` (`2ma + d ≤ r < p`)
-    set u := r - (2 * m * a + d)
-    have hwr : w1 m δ r = if (u / m) % 2 = 0 then 0 else 3 := by
-      rw [hw1_def]; rw [if_neg h1, if_neg h2]
-    rw [hwr]
-    -- `r + (p - s3) % p = u` (lies in `[0, 2ma - m) ⊂ [0, 2ma)`!), `r + (p - s2) % p = u + m ∈ [m, 2ma)`!
-    have hv3_eq : w1 m δ ((r + (p - (2 * m + δ))) % p) = if (u / m) % 2 = 0 then 1 else 2 := by
-      rw [show (r + (p - (2 * m + δ))) % p = u by
-        rw [show r + (p - (2 * m + δ)) = u + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
-      rw [hw1_def]; rw [if_pos (by omega)]
-    have hv2_eq : w1 m δ ((r + (p - (m + δ))) % p) = if ((u + m) / m) % 2 = 0 then 1 else 2 := by
-      rw [show (r + (p - (m + δ))) % p = u + m by
-        rw [show r + (p - (m + δ)) = (u + m) + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
-      rw [hw1_def]; rw [if_pos (by omega)]
-    rw [add_div_parity u m hm] at hv2_eq
-    -- `r + (p - m) % p = r - m`:
-    by_cases hpar : (u / m) % 2 = 0
-    · -- `w1 r = 0`: need `v1 ≠ 0` (and `v2 = 2, v3 = 1`!)
-      rw [if_pos hpar]
-      have hv1 : w1 m δ ((r + (p - m)) % p) ≠ 0 := by
-        rw [show (r + (p - m)) % p = r - m by
-          rw [show r + (p - m) = (r - m) + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
-        by_cases hum : u < m
-        · rw [hw1_def]
-          by_cases hlt1 : r - m < 2 * m * a
-          · rw [if_pos hlt1]; split_ifs <;> omega
-          · rw [if_neg hlt1, if_pos (by omega)]; omega
-        · rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
-          rw [show r - m - (2 * m * a + d) = u - m by omega, sub_div_parity u m hm (by omega), hpar]
-          simp
-      rw [hv2_eq, hv3_eq, hpar]; simp; exact hv1
-    · -- `w1 r = 3`: `u ≥ m` and `v1 = 0`, `v2 = 1`, `v3 = 2`!
-      rw [if_neg hpar]
-      have hum : m ≤ u := by
-        by_contra hlt; have : u / m = 0 := Nat.div_eq_of_lt (by omega); omega
-      have hv1 : w1 m δ ((r + (p - m)) % p) = 0 := by
-        rw [show (r + (p - m)) % p = r - m by
-          rw [show r + (p - m) = (r - m) + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
-        rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
-        rw [show r - m - (2 * m * a + d) = u - m by omega, sub_div_parity u m hm hum]
-        have : (u / m) % 2 = 1 := by omega
-        rw [this]; simp
-      have hpar1 : (u / m) % 2 = 1 := by omega
-      rw [hv1, hv2_eq, hv3_eq, hpar1]; simp
-
-
-
-private lemma f1_rec_large (m δ : ℕ) (hm : 1 ≤ m) (hδ : 1 ≤ δ) (hd : δ % (2 * m) ≤ m) :
-    ∀ x : ℕ, 1 ≤ x → ¬ (x ≤ 2 * m + δ) →
-      f1 m δ x = mex {f1 m δ (x - m), f1 m δ (x - (m + δ)), f1 m δ (x - (2 * m + δ))} := by
-  intro x hx hsmall
-  by_cases h1 : (x - 1) % (3 * m + 2 * δ - δ % (2 * m)) < 2 * m * (δ / (2 * m) + 1)
-  · exact f1_rec_large_A m δ hm hδ hd x hx hsmall h1
-  · exact f1_rec_large_BC m δ hm hδ hd x hx hsmall h1
-
-private lemma f1_rec (m δ : ℕ) (hm : 1 ≤ m) (hδ : 1 ≤ δ) (hd : δ % (2 * m) ≤ m) :
-    ∀ x : ℕ, 1 ≤ x →
-      f1 m δ x = mex {f1 m δ (x - m), f1 m δ (x - (m + δ)), f1 m δ (x - (2 * m + δ))} := by
-  intro x hx
-  by_cases hsmall : x ≤ 2 * m + δ
-  · exact f1_rec_small m δ hm hδ hd x hx hsmall
-  · exact f1_rec_large m δ hm hδ hd x hx hsmall
-
+set_option maxHeartbeats 1000000 in
 private lemma case1_main (m δ : ℕ) (hm : 1 ≤ m) (hδ : 1 ≤ δ) (hd : δ % (2 * m) ≤ m) :
     let p := 3 * m + 2 * δ - δ % (2 * m)
     0 < p ∧
     (∀ x : ℕ, 1 ≤ x → sinkNim m δ (x + p) = sinkNim m δ x) ∧
     (∀ q : ℕ, 0 < q → (∀ x : ℕ, 1 ≤ x → sinkNim m δ (x + q) = sinkNim m δ x) → p ≤ q) := by
   set d := δ % (2 * m)
-  set a := δ / (2 * m) + 1
+  set q := δ / (2 * m)
+  set a := q + 1
   set p := 3 * m + 2 * δ - d
-  have hδeq : δ = 2 * m * (δ / (2 * m)) + d := by
-    have := Nat.div_add_mod δ (2 * m); dsimp only [d]; omega
-  have h2ma : 2 * m * a = δ - d + 2 * m := by dsimp only [a]; rw [Nat.mul_add, Nat.mul_one]; omega
+  have hδeq : δ = 2 * m * q + d := by
+    have := Nat.div_add_mod δ (2 * m); dsimp only [d, q]; omega
+  have h2ma : 2 * m * a = δ - d + 2 * m := by
+    dsimp only [a]; rw [Nat.mul_add, Nat.mul_one]; omega
   have h4ma : 4 * m * a = 2 * (2 * m * a) := by ring
   have h2am : 2 * a * m = 2 * m * a := by ring
+  have h2a1m : (2 * a - 1) * m = 2 * m * a - m := by rw [Nat.sub_mul, Nat.one_mul, h2am]
   have h2am2 : 2 * (a - 1) * m = 2 * m * a - 2 * m := by
     rw [Nat.mul_sub, Nat.mul_one, Nat.sub_mul, h2am]
   have h2am2_1 : (2 * (a - 1) + 1) * m = 2 * m * a - m := by
     rw [Nat.add_mul, Nat.one_mul, h2am2]; omega
-  have hpeq : p = 4 * m * a - m + d := by dsimp only [p]; omega
+  have hpeq : p = 4 * m * a - m + d := by
+    dsimp only [p]; omega
+  have ha : 1 ≤ a := Nat.succ_pos q
+  have hD1 : ∀ y, 2 * m * a - m ≤ y → y < 2 * m * a → y / m = 2 * a - 1 := fun y h1 h2 =>
+    div_eq_of_bounds _ m _ hm (by rw [h2a1m]; omega) (by rw [Nat.sub_add_cancel (by omega)]; omega)
+  have hD2 : ∀ y, 2 * m * a - 2 * m ≤ y → y < 2 * m * a - m → y / m = 2 * (a - 1) := fun y h1 h2 =>
+    div_eq_of_bounds _ m _ hm (by rw [h2am2]; omega) (by rw [h2am2_1]; omega)
   have hp_pos : 0 < p := by omega
   have hw1_def : ∀ r : ℕ, w1 m δ r =
       if r < 2 * m * a then (if (r / m) % 2 = 0 then 1 else 2)
       else if r < 2 * m * a + d then 3
       else if ((r - (2 * m * a + d)) / m) % 2 = 0 then 0 else 3 := fun _ => rfl
-  have hsink : ∀ x, sinkNim m δ x = f1 m δ x := sinkNim_eq_of_rec m δ hm (f1 m δ) rfl (f1_rec m δ hm hδ hd)
+  have hle_s3 : 2 * m + δ = 2 * m * a + d := by omega
+  have hle_s2 : m + δ = 2 * m * a - m + d := by omega
+  have h_w1_eq : ∀ y : ℕ, 1 ≤ y → f1 m δ y = w1 m δ ((y - 1) % p) := fun y hy => by
+    unfold f1; exact if_neg (by omega)
+  have hsink : ∀ x, sinkNim m δ x = f1 m δ x := by
+    refine sinkNim_eq_of_rec m δ hm (f1 m δ) rfl fun x hx => ?_
+    rw [mex3_eval]
+    by_cases hsmall : x ≤ 2 * m + δ
+    · -- Subcase 1: `1 ≤ x ≤ 2*m + δ`, so `x - (2*m + δ) = 0` (`f1 = 0`)
+      have h3 : f1 m δ (x - (2 * m + δ)) = 0 := by
+        rw [show x - (2 * m + δ) = 0 by omega]; rfl
+      have hr : (x - 1) % p = x - 1 := Nat.mod_eq_of_lt (by omega)
+      rw [h_w1_eq x hx, hr, h3]
+      by_cases h1 : x - 1 < 2 * m * a
+      · -- `(1^m 2^m)^a`
+        have hfx : w1 m δ (x - 1) = if ((x - 1) / m) % 2 = 0 then 1 else 2 := by
+          rw [hw1_def]; exact if_pos h1
+        rw [hfx]
+        by_cases hpar : ((x - 1) / m) % 2 = 0
+        · -- Value `1`: need `f1 (x - m) ≠ 1` and `f1 (x - (m + δ)) ≠ 1`
+          rw [if_pos hpar]
+          have hf_s1 : f1 m δ (x - m) ≠ 1 := by
+            by_cases hxm : x ≤ m
+            · rw [show x - m = 0 by omega]; simp [f1]
+            · rw [h_w1_eq (x - m) (by omega), Nat.mod_eq_of_lt (by omega)]
+              rw [hw1_def]; rw [if_pos (by omega)]
+              have hsub : x - m - 1 = x - 1 - m := by omega
+              rw [hsub, sub_div_parity (x - 1) m hm (by omega), hpar]
+              simp
+          have hf_s2 : f1 m δ (x - (m + δ)) ≠ 1 := by
+            by_cases hxm2 : x ≤ m + δ
+            · rw [show x - (m + δ) = 0 by omega]; simp [f1]
+            · -- Impossible! If `x > m + δ = 2*m*a - m + d` and `x - 1 < 2*m*a`, then `x - 1 ≥ 2*m*a - m`,
+              -- so `(x - 1) / m = 2*a - 1` which is ODD, contradicting `hpar`!
+              have hdiv : (x - 1) / m = 2 * a - 1 := hD1 _ (by omega) (by omega)
+              omega
+          split_ifs <;> omega
+        · -- Value `2`: need `f1 (x - m) = 1` and `f1 (x - (m + δ)) ≠ 2`
+          rw [if_neg hpar]
+          have hxm_gt : m < x := by
+            by_contra hle
+            have : (x - 1) / m = 0 := Nat.div_eq_of_lt (by omega)
+            omega
+          have hf_s1 : f1 m δ (x - m) = 1 := by
+            rw [h_w1_eq (x - m) (by omega), Nat.mod_eq_of_lt (by omega)]
+            rw [hw1_def]; rw [if_pos (by omega)]
+            have hsub : x - m - 1 = x - 1 - m := by omega
+            rw [hsub, sub_div_parity (x - 1) m hm (by omega)]
+            have : ((x - 1) / m) % 2 = 1 := by omega
+            rw [this]; simp
+          have hf_s2 : f1 m δ (x - (m + δ)) ≠ 2 := by
+            by_cases hxm2 : x ≤ m + δ
+            · rw [show x - (m + δ) = 0 by omega]; simp [f1]
+            · rw [h_w1_eq (x - (m + δ)) (by omega), Nat.mod_eq_of_lt (by omega)]
+              rw [hw1_def]; rw [if_pos (by omega)]
+              have hltm : x - (m + δ) - 1 < m := by omega
+              rw [Nat.div_eq_of_lt hltm]; simp
+          rw [hf_s1]; split_ifs <;> omega
+      · -- `3^d` (`2*m*a ≤ x - 1 < 2*m*a + d`)
+        have hfx : w1 m δ (x - 1) = 3 := by
+          rw [hw1_def]; rw [if_neg h1, if_pos (by omega)]
+        rw [hfx]
+        have hf_s1 : f1 m δ (x - m) = 2 := by
+          rw [h_w1_eq (x - m) (by omega), Nat.mod_eq_of_lt (by omega)]
+          rw [hw1_def]; rw [if_pos (by omega)]
+          have hdiv : (x - m - 1) / m = 2 * a - 1 := hD1 _ (by omega) (by omega)
+          rw [hdiv, if_neg (show (2 * a - 1) % 2 ≠ 0 by omega)]
+        have hf_s2 : f1 m δ (x - (m + δ)) = 1 := by
+          rw [h_w1_eq (x - (m + δ)) (by omega), Nat.mod_eq_of_lt (by omega)]
+          rw [hw1_def]; rw [if_pos (by omega)]
+          have hltm : x - (m + δ) - 1 < m := by omega
+          rw [Nat.div_eq_of_lt hltm]; simp
+        rw [hf_s1, hf_s2]; simp
+    set r := (x - 1) % p
+    have hr_lt : r < p := Nat.mod_lt _ hp_pos
+    have hshift : ∀ s : ℕ, s ≤ 2 * m + δ →
+        f1 m δ (x - s) = w1 m δ ((r + (p - s)) % p) := by
+      intro s hs
+      rw [h_w1_eq (x - s) (by omega)]
+      congr 1
+      have h1 : x - s - 1 + s = x - 1 := by omega
+      have h2 : (x - s - 1) % p = ((x - 1) % p + (p - s)) % p := by
+        have hmod : (x - s - 1 + p) % p = ((x - 1) + (p - s)) % p := by
+          congr 1; omega
+        rw [Nat.add_mod_right] at hmod
+        rw [hmod]; simp [Nat.add_mod]
+      exact h2
+    rw [h_w1_eq x hx, hshift m (by omega), hshift (m + δ) (by omega), hshift (2 * m + δ) le_rfl]
+    -- Now pure modular arithmetic on `r < p = 4*m*a - m + d`!
+    -- `p - s1 = p - m`, `p - s2 = 2*m*a`, `p - s3 = 2*m*a - m`.
+    have hps1 : p - m = 4 * m * a - 2 * m + d := by omega
+    have hps2 : p - (m + δ) = 2 * m * a := by omega
+    have hps3 : p - (2 * m + δ) = 2 * m * a - m := by omega
+    by_cases h1 : r < 2 * m * a
+    · -- Zone A: `r < 2*m*a`, value `1` if `(r/m) % 2 = 0` else `2`
+      have hwr : w1 m δ r = if (r / m) % 2 = 0 then 1 else 2 := by rw [hw1_def]; exact if_pos h1
+      rw [hwr]
+      by_cases hpar : (r / m) % 2 = 0
+      · rw [if_pos hpar]
+        -- Need: `0 ∈ {v1, v2, v3}` and `1 ∉ {v1, v2, v3}`
+        by_cases hrm : r < m
+        · -- `0 ≤ r < m`: `r + p - m = p - m + r` (`0`!), `r + p - s2 = 2ma + r` (`3` or `0`), `r + p - s3 = 2ma - m + r` (`2`!)
+          have hv1 : w1 m δ ((r + (p - m)) % p) = 0 := by
+            rw [Nat.mod_eq_of_lt (by omega)]
+            rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
+            have hsub : r + (p - m) - (2 * m * a + d) = 2 * m * (a - 1) + r := by
+              have : 2 * m * (a - 1) = 2 * m * a - 2 * m := by rw [Nat.mul_sub, Nat.mul_one]
+              omega
+            rw [hsub]
+            have hdiv : (2 * m * (a - 1) + r) / m = 2 * (a - 1) := by
+              rw [show 2 * m * (a - 1) + r = r + m * (2 * (a - 1)) by ring,
+                  Nat.add_mul_div_left _ _ (by omega), Nat.div_eq_of_lt hrm, zero_add]
+            rw [hdiv]; simp
+          have hv2 : w1 m δ ((r + (p - (m + δ))) % p) ≠ 1 := by
+            rw [Nat.mod_eq_of_lt (by omega)]
+            rw [hw1_def]; rw [if_neg (by omega)]
+            split_ifs <;> omega
+          have hv3 : w1 m δ ((r + (p - (2 * m + δ))) % p) ≠ 1 := by
+            rw [Nat.mod_eq_of_lt (by omega)]
+            rw [hw1_def]; rw [if_pos (by omega)]
+            have hdiv : (r + (p - (2 * m + δ))) / m = 2 * a - 1 := hD1 _ (by omega) (by omega)
+            rw [hdiv, if_neg (show (2 * a - 1) % 2 ≠ 0 by omega)]; decide
+          rw [hv1]; split_ifs <;> omega
+        · -- `m ≤ r < 2*m*a`, `(r/m) % 2 = 0` (so `r ≥ 2*m` and `r < 2*m*a - m`)
+          have hr_hi : r < 2 * m * a - m := by
+            by_contra hge
+            have hdiv : r / m = 2 * a - 1 := hD1 _ (by omega) (by omega)
+            omega
+          have hv1 : w1 m δ ((r + (p - m)) % p) = 2 := by
+            rw [show (r + (p - m)) % p = r - m by
+              rw [show r + (p - m) = (r - m) + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
+            rw [hw1_def]; rw [if_pos (by omega), sub_div_parity r m hm (by omega), hpar]; simp
+          -- `r + (p - s2) = r + 2ma` and `r + (p - s3) = r + 2ma - m`; one of them is in `[2ma + d, p)` with EVEN quotient -> `0`, and neither is `1`!
+          -- Specifically, since `r ≥ 2m`, `r + 2ma - m ≥ 2ma + m ≥ 2ma + d`, and `r + 2ma - m < 4ma - 2m < p`!
+          -- Look at `r + (p - s2)` vs `r + (p - s3)`:
+          -- `r + (p - s3) = 2ma + d + (r - m - d)`: wait if `r < m + d` impossible since `r ≥ 2m ≥ m + d`!
+          have hr2m : 2 * m ≤ r := by
+            have : 2 ≤ r / m := by
+              have hge1 : 1 ≤ r / m := (Nat.le_div_iff_mul_le (by omega)).mpr (by omega)
+              omega
+            exact (Nat.le_div_iff_mul_le (by omega)).mp this
+          -- Both `u3 = r + (p - s3) - (2ma + d) = r - m - d` and `u2 = r + (p - s2) - (2ma + d) = r - d`
+          -- lie in `[0, p - (2ma + d))` (wait: for `u2`, `r < 2ma - m` -> `r + 2ma < 4ma - m ≤ p`!).
+          -- And `u2 = u3 + m`, so one of `(u3 / m) % 2` and `(u2 / m) % 2` is `0`! Thus one of `v2, v3` is `0` and the other is `3`!
+          have hv3_eq : w1 m δ ((r + (p - (2 * m + δ))) % p) =
+              if ((r - m - d) / m) % 2 = 0 then 0 else 3 := by
+            rw [Nat.mod_eq_of_lt (by omega), hw1_def, if_neg (by omega), if_neg (by omega),
+                show r + (p - (2 * m + δ)) - (2 * m * a + d) = r - m - d by omega]
+          have hv2_eq : w1 m δ ((r + (p - (m + δ))) % p) =
+              if ((r - d) / m) % 2 = 0 then 0 else 3 := by
+            rw [Nat.mod_eq_of_lt (by omega), hw1_def, if_neg (by omega), if_neg (by omega),
+                show r + (p - (m + δ)) - (2 * m * a + d) = r - d by omega]
+          have hflip : ((r - d) / m) % 2 = 1 - ((r - m - d) / m) % 2 := by
+            rw [show r - d = (r - m - d) + m by omega]; exact add_div_parity _ m hm
+          rw [hv1, hv2_eq, hv3_eq, hflip]
+          split_ifs <;> omega
+      · -- `w1 r = 2`, `(r/m) % 2 = 1`, so `m ≤ r < 2*m*a`
+        rw [if_neg hpar]
+        have hrm : m ≤ r := by
+          by_contra hlt; have : r / m = 0 := Nat.div_eq_of_lt (by omega); omega
+        have hv1 : w1 m δ ((r + (p - m)) % p) = 1 := by
+          rw [show (r + (p - m)) % p = r - m by
+            rw [show r + (p - m) = (r - m) + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
+          rw [hw1_def]; rw [if_pos (by omega), sub_div_parity r m hm hrm]
+          have : (r / m) % 2 = 1 := by omega
+          rw [this]; simp
+        -- Need: `0 ∈ {v2, v3}` and `2 ∉ {v2, v3}`
+        by_cases hrd : r < m + d
+        · -- `m ≤ r < m + d`: `r + (p - s3) = 2ma + r - m ∈ [2ma, 2ma + d)` -> `3`;
+          -- `r + (p - s2) = 2ma + r ∈ [2ma + m, 2ma + m + d)`:
+          -- `u2 = r - d ∈ [m - d, m)`, so `u2 / m = 0` -> `0`!
+          have hv3 : w1 m δ ((r + (p - (2 * m + δ))) % p) = 3 := by
+            rw [Nat.mod_eq_of_lt (by omega)]
+            rw [hw1_def]; rw [if_neg (by omega), if_pos (by omega)]
+          have hv2 : w1 m δ ((r + (p - (m + δ))) % p) = 0 := by
+            rw [Nat.mod_eq_of_lt (by omega)]
+            rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
+            rw [show r + (p - (m + δ)) - (2 * m * a + d) = r - d by omega,
+                Nat.div_eq_of_lt (by omega)]; simp
+          rw [hv1, hv2, hv3]; simp
+        · -- `m + d ≤ r < 2*m*a`
+          by_cases hwrap : r + 2 * m * a < p
+          · -- Neither wraps past `p`: both in `[2ma + d, p)`, opposite parity -> one `0`, one `3`!
+            have hv3_eq : w1 m δ ((r + (p - (2 * m + δ))) % p) =
+                if ((r - m - d) / m) % 2 = 0 then 0 else 3 := by
+              rw [Nat.mod_eq_of_lt (by omega), hw1_def, if_neg (by omega), if_neg (by omega),
+                  show r + (p - (2 * m + δ)) - (2 * m * a + d) = r - m - d by omega]
+            have hv2_eq : w1 m δ ((r + (p - (m + δ))) % p) =
+                if ((r - d) / m) % 2 = 0 then 0 else 3 := by
+              rw [Nat.mod_eq_of_lt (by omega), hw1_def, if_neg (by omega), if_neg (by omega),
+                  show r + (p - (m + δ)) - (2 * m * a + d) = r - d by omega]
+            have hflip : ((r - d) / m) % 2 = 1 - ((r - m - d) / m) % 2 := by
+              rw [show r - d = (r - m - d) + m by omega]; exact add_div_parity _ m hm
+            rw [hv1, hv2_eq, hv3_eq, hflip]
+            split_ifs <;> omega
+          · -- `r + 2ma ≥ p = 4ma - m + d`, so `2ma - m + d ≤ r < 2ma`!
+            -- Then `r + (p - s2) - p = r - (2ma - m + d) < m` -> `1`!
+            -- And `r + (p - s3) = 2ma + r - m ∈ [4ma - 2m + d, 4ma - m) ⊆ [p - m, p)`:
+            -- wait `u3 = r - m - d ∈ [2ma - 2m, 2ma - m - d)`, quotient = `2*(a - 1)` (EVEN!) -> `0`!
+            have hv2 : w1 m δ ((r + (p - (m + δ))) % p) = 1 := by
+              rw [show (r + (p - (m + δ))) % p = r + 2 * m * a - p by
+                rw [show r + (p - (m + δ)) = (r + 2 * m * a - p) + p by omega,
+                    Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
+              rw [hw1_def]; rw [if_pos (by omega), Nat.div_eq_of_lt (by omega)]; simp
+            have hv3 : w1 m δ ((r + (p - (2 * m + δ))) % p) = 0 := by
+              rw [Nat.mod_eq_of_lt (by omega)]
+              rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
+              rw [hD2 _ (by omega) (by omega)]; simp
+            rw [hv1, hv2, hv3]; simp
+    by_cases h2 : r < 2 * m * a + d
+    · -- Zone B: `3^d` (`2ma ≤ r < 2ma + d`)
+      have hwr : w1 m δ r = 3 := by rw [hw1_def]; rw [if_neg h1, if_pos h2]
+      rw [hwr]
+      have hv1 : w1 m δ ((r + (p - m)) % p) = 2 := by
+        rw [show (r + (p - m)) % p = r - m by
+          rw [show r + (p - m) = (r - m) + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
+        rw [hw1_def]; rw [if_pos (by omega)]
+        have hdiv : (r - m) / m = 2 * a - 1 := hD1 _ (by omega) (by omega)
+        rw [hdiv, if_neg (show (2 * a - 1) % 2 ≠ 0 by omega)]
+      have hv2 : w1 m δ ((r + (p - (m + δ))) % p) = 1 := by
+        rw [show (r + (p - (m + δ))) % p = r + 2 * m * a - p by
+          rw [show r + (p - (m + δ)) = (r + 2 * m * a - p) + p by omega,
+              Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
+        rw [hw1_def]; rw [if_pos (by omega), Nat.div_eq_of_lt (by omega)]; simp
+      have hv3 : w1 m δ ((r + (p - (2 * m + δ))) % p) = 0 := by
+        rw [Nat.mod_eq_of_lt (by omega)]
+        rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
+        rw [hD2 _ (by omega) (by omega)]; simp
+      rw [hv1, hv2, hv3]; simp
+    · -- Zone C: `0^m (3^m 0^m)^(a-1)` (`2ma + d ≤ r < p`)
+      set u := r - (2 * m * a + d)
+      have hwr : w1 m δ r = if (u / m) % 2 = 0 then 0 else 3 := by
+        rw [hw1_def]; rw [if_neg h1, if_neg h2]
+      rw [hwr]
+      -- `r + (p - s3) % p = u` (lies in `[0, 2ma - m) ⊂ [0, 2ma)`!), `r + (p - s2) % p = u + m ∈ [m, 2ma)`!
+      have hv3_eq : w1 m δ ((r + (p - (2 * m + δ))) % p) = if (u / m) % 2 = 0 then 1 else 2 := by
+        rw [show (r + (p - (2 * m + δ))) % p = u by
+          rw [show r + (p - (2 * m + δ)) = u + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
+        rw [hw1_def]; rw [if_pos (by omega)]
+      have hv2_eq : w1 m δ ((r + (p - (m + δ))) % p) = if ((u + m) / m) % 2 = 0 then 1 else 2 := by
+        rw [show (r + (p - (m + δ))) % p = u + m by
+          rw [show r + (p - (m + δ)) = (u + m) + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
+        rw [hw1_def]; rw [if_pos (by omega)]
+      rw [add_div_parity u m hm] at hv2_eq
+      -- `r + (p - m) % p = r - m`:
+      by_cases hpar : (u / m) % 2 = 0
+      · -- `w1 r = 0`: need `v1 ≠ 0` (and `v2 = 2, v3 = 1`!)
+        rw [if_pos hpar]
+        have hv1 : w1 m δ ((r + (p - m)) % p) ≠ 0 := by
+          rw [show (r + (p - m)) % p = r - m by
+            rw [show r + (p - m) = (r - m) + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
+          by_cases hum : u < m
+          · rw [hw1_def]
+            by_cases hlt1 : r - m < 2 * m * a
+            · rw [if_pos hlt1]; split_ifs <;> omega
+            · rw [if_neg hlt1, if_pos (by omega)]; omega
+          · rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
+            rw [show r - m - (2 * m * a + d) = u - m by omega, sub_div_parity u m hm (by omega), hpar]
+            simp
+        rw [hv2_eq, hv3_eq, hpar]; simp; exact hv1
+      · -- `w1 r = 3`: `u ≥ m` and `v1 = 0`, `v2 = 1`, `v3 = 2`!
+        rw [if_neg hpar]
+        have hum : m ≤ u := by
+          by_contra hlt; have : u / m = 0 := Nat.div_eq_of_lt (by omega); omega
+        have hv1 : w1 m δ ((r + (p - m)) % p) = 0 := by
+          rw [show (r + (p - m)) % p = r - m by
+            rw [show r + (p - m) = (r - m) + p by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]]
+          rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
+          rw [show r - m - (2 * m * a + d) = u - m by omega, sub_div_parity u m hm hum]
+          have : (u / m) % 2 = 1 := by omega
+          rw [this]; simp
+        have hpar1 : (u / m) % 2 = 1 := by omega
+        rw [hv1, hv2_eq, hv3_eq, hpar1]; simp
   have hper : ∀ x : ℕ, 1 ≤ x → f1 m δ (x + p) = f1 m δ x := by
     intro x hx
     unfold f1
@@ -691,18 +520,7 @@ private lemma case1_main (m δ : ℕ) (hm : 1 ≤ m) (hδ : 1 ≤ δ) (hd : δ %
   · constructor
     · unfold f1; rw [if_neg (by omega), Nat.mod_eq_of_lt (by omega)]
       rw [hw1_def]; rw [if_neg (by omega), if_neg (by omega)]
-      have hdiv : (p - 1 - (2 * m * a + d)) / m = 2 * (a - 1) := by
-        have hlo : (2 * (a - 1)) * m ≤ p - 1 - (2 * m * a + d) := by
-          have : (2 * (a - 1)) * m = 2 * m * a - 2 * m := h2am2
-          omega
-        have hhi : p - 1 - (2 * m * a + d) < (2 * (a - 1) + 1) * m := by
-          have : (2 * (a - 1) + 1) * m = 2 * m * a - m := h2am2_1
-          omega
-        have h1' := Nat.div_le_div_right (c := m) hlo
-        rw [Nat.mul_div_cancel _ (by omega)] at h1'
-        have h2' := (Nat.div_lt_iff_lt_mul (by omega)).mpr hhi
-        omega
-      rw [hdiv]; simp
+      rw [hD2 _ (by omega) (by omega)]; simp
     · unfold f1; rw [if_neg (by omega), show p + 1 - 1 = p by omega, Nat.mod_self]
       rw [hw1_def]; rw [if_pos (by omega)]; simp
   · intro r hr1 hrp ⟨h0, h1⟩
@@ -763,97 +581,90 @@ private lemma blkLen_gt_s3 (m k q α : ℕ) (hm : 1 ≤ m) (hk1 : 1 ≤ k) :
     (2 * q + 3) * m + k < blkLen m k q α := by
   unfold blkLen; split_ifs <;> nlinarith
 
-private lemma div_eq_of_bounds (a m d : ℕ) (hm : 1 ≤ m) (hlo : d * m ≤ a) (hhi : a < (d + 1) * m) :
-    a / m = d := by
-  have h1 := Nat.div_le_div_right (c := m) hlo
-  rw [Nat.mul_div_cancel _ (by omega)] at h1
-  have h2 := (Nat.div_lt_iff_lt_mul (by omega)).mpr hhi
-  omega
-
 private lemma blkVal_A1 (m k q α p : ℕ) (h : p < m - α) : blkVal m k q α p = 1 := by
   unfold blkVal; exact if_pos h
 
 private lemma blkVal_A2 (m k q α p : ℕ) (h1 : m - α ≤ p) (h2 : p < m) : blkVal m k q α p = 0 := by
-  unfold blkVal; rw [if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_A3 (m k q α p : ℕ) (h1 : m ≤ p) (h2 : p < 2 * m - α) : blkVal m k q α p = 2 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_ins12 (m k q α p : ℕ) (hαlt : α < m) (h1 : 2 * m - α ≤ p) (h2 : p < 2 * m - α + 2 * q * m) :
     blkVal m k q α p = if ((p - (2 * m - α)) / m) % 2 = 0 then 1 else 2 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_B1 (m k q α p : ℕ) (hα : α ≤ m - k) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : p - (2 * m - α + 2 * q * m) < α + k) : blkVal m k q α p = 1 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos hα, if_pos h1]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_B2 (m k q α p : ℕ) (hα : α ≤ m - k) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : α + k ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < m) : blkVal m k q α p = 3 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos hα, if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_B3 (m k q α p : ℕ) (hkm : k ≤ m) (hα : α ≤ m - k) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : m ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < m + (α + k)) : blkVal m k q α p = 2 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos hα, if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_B4 (m k q α p : ℕ) (hα : α ≤ m - k) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : m + (α + k) ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < 2 * m + k) : blkVal m k q α p = 0 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos hα, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_Bins (m k q α p : ℕ) (hα : α ≤ m - k) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : 2 * m + k ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < 2 * m + k + 2 * q * m) :
     blkVal m k q α p = if ((p - (2 * m - α + 2 * q * m) - (2 * m + k)) / m) % 2 = 0 then 3 else 0 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos hα, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_B5 (m k q α p : ℕ) (hα : α ≤ m - k) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : 2 * m + k + 2 * q * m ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < 2 * m + k + 2 * q * m + (α + k)) :
     blkVal m k q α p = 3 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos hα, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_BZ (m k q α p : ℕ) (hα : α ≤ m - k) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : 2 * m + k + 2 * q * m + (α + k) ≤ p - (2 * m - α + 2 * q * m)) :
     blkVal m k q α p = 0 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos hα, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_C1 (m k q α p : ℕ) (hαlt : α < m) (_hkm : k < m) (hα : m - k < α) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : p - (2 * m - α + 2 * q * m) < m) : blkVal m k q α p = 1 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h1]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_C2 (m k q α p : ℕ) (hαlt : α < m) (_hkm : k < m) (hα : m - k < α) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : m ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < 2 * m) : blkVal m k q α p = 2 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_C3 (m k q α p : ℕ) (hαlt : α < m) (_hkm : k < m) (hα : m - k < α) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : 2 * m ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < 2 * m + (α + k - m)) : blkVal m k q α p = 1 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_C4 (m k q α p : ℕ) (hαlt : α < m) (hkm : k < m) (hα : m - k < α) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : 2 * m + (α + k - m) ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < 2 * m + k) : blkVal m k q α p = 0 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_C5 (m k q α p : ℕ) (hαlt : α < m) (hkm : k < m) (hα : m - k < α) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : 2 * m + k ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < 3 * m) : blkVal m k q α p = 3 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_C6 (m k q α p : ℕ) (hαlt : α < m) (hkm : k < m) (hα : m - k < α) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : 3 * m ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < 3 * m + (α + k - m)) : blkVal m k q α p = 2 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_C7 (m k q α p : ℕ) (hαlt : α < m) (hkm : k < m) (hα : m - k < α) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : 3 * m + (α + k - m) ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < 3 * m + k) : blkVal m k q α p = 3 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_C8 (m k q α p : ℕ) (hαlt : α < m) (_hkm : k < m) (hα : m - k < α) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : 3 * m + k ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < 4 * m + k) : blkVal m k q α p = 0 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_Cins (m k q α p : ℕ) (hαlt : α < m) (hkm : k < m) (hα : m - k < α) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : 4 * m + k ≤ p - (2 * m - α + 2 * q * m)) (h2 : p - (2 * m - α + 2 * q * m) < 4 * m + k + 2 * q * m) :
     blkVal m k q α p = if ((p - (2 * m - α + 2 * q * m) - (4 * m + k)) / m) % 2 = 0 then 3 else 0 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos h2]
+  unfold blkVal; repeat (first | rw [if_neg (by omega)] | rw [if_pos (by omega)])
 
 private lemma blkVal_C9 (m k q α p : ℕ) (hαlt : α < m) (hkm : k < m) (hα : m - k < α) (h0 : 2 * m - α + 2 * q * m ≤ p)
     (h1 : 4 * m + k + 2 * q * m ≤ p - (2 * m - α + 2 * q * m)) : blkVal m k q α p = 3 := by
-  unfold blkVal; rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+  unfold blkVal; repeat rw [if_neg (by omega)]
 
 /-- Helper: value inside `blkVal` for `B`-block (`α ≤ m - k`) at `pos ≥ (2*q + 3)*m + k`
     satisfies the mex rule using ONLY positions inside the SAME block! -/
@@ -955,16 +766,6 @@ private lemma blk_mex_B_tail_hi (m k q α pos : ℕ) (hm : 1 ≤ m) (hk1 : 1 ≤
     rw [blkVal_B5 m k q α (pos - m) hα (by omega) (by omega) (by omega),
         blkVal_B3 m k q α (pos - ((2 * q + 2) * m + k)) (le_of_lt hkm) hα (by omega) (by omega) (by omega),
         blkVal_B1 m k q α (pos - ((2 * q + 3) * m + k)) hα (by omega) (by omega)]; simp
-
-private lemma blk_mex_B_tail (m k q α pos : ℕ) (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m)
-    (hα : α ≤ m - k) (hlo : (2 * q + 3) * m + k ≤ pos) (hhi : pos < blkLen m k q α) :
-    blkVal m k q α pos =
-      mex {blkVal m k q α (pos - m),
-           blkVal m k q α (pos - ((2 * q + 2) * m + k)),
-           blkVal m k q α (pos - ((2 * q + 3) * m + k))} := by
-  by_cases hsplit : pos - (2 * m - α + 2 * q * m) < 2 * m + k + 2 * q * m
-  · exact blk_mex_B_tail_lo m k q α pos hm hk1 hkm hα hlo hhi hsplit
-  · exact blk_mex_B_tail_hi m k q α pos hm hk1 hkm hα hlo hhi hsplit
 
 private lemma blk_mex_C_tail_lo (m k q α pos : ℕ) (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m)
     (hα1 : m - k < α) (hα2 : α < m) (hlo : (2 * q + 3) * m + k ≤ pos) (_hhi : pos < blkLen m k q α)
@@ -1087,16 +888,6 @@ private lemma blk_mex_C_tail_hi (m k q α pos : ℕ) (hm : 1 ≤ m) (hk1 : 1 ≤
             div_eq_of_bounds _ m (2 * q - 1) hm (by omega) (by rw [Nat.sub_add_cancel (by omega)]; omega),
             if_neg (by omega)]
     rw [hv1, hv2, hv3]; simp
-
-private lemma blk_mex_C_tail (m k q α pos : ℕ) (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m)
-    (hα1 : m - k < α) (hα2 : α < m) (hlo : (2 * q + 3) * m + k ≤ pos) (hhi : pos < blkLen m k q α) :
-    blkVal m k q α pos =
-      mex {blkVal m k q α (pos - m),
-           blkVal m k q α (pos - ((2 * q + 2) * m + k)),
-           blkVal m k q α (pos - ((2 * q + 3) * m + k))} := by
-  by_cases hsplit : pos - (2 * m - α + 2 * q * m) < 4 * m + k
-  · exact blk_mex_C_tail_lo m k q α pos hm hk1 hkm hα1 hα2 hlo hhi hsplit
-  · exact blk_mex_C_tail_hi m k q α pos hm hk1 hkm hα1 hα2 hlo hhi hsplit
 
 private def blkEval (m k q α_prev : ℕ) (isSink : Bool) (t : ℤ) : ℕ :=
   if t < 0 then if isSink then 0 else blkVal m k q α_prev (t + blkLen m k q α_prev).toNat
@@ -1375,22 +1166,6 @@ private lemma blk_mex_head_ins12_C (m k q α_prev : ℕ) (isSink : Bool)
           if_pos (show u < m + k by omega), Nat.div_eq_of_lt (show u - k < m by omega)]
       split_ifs <;> first | omega | (apply eq_mex3_of; decide)
 
-private lemma blk_mex_head_ins12 (m k q α_prev : ℕ) (isSink : Bool)
-    (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m) (hαp : α_prev < m)
-    (hSink : isSink = true → α_prev = m - k)
-    (pos : ℕ) (hlo : 2 * m - (α_prev + k) % m ≤ pos) (hhi : pos < 2 * m - (α_prev + k) % m + 2 * q * m) :
-    blkEval m k q α_prev isSink pos =
-      mex {blkEval m k q α_prev isSink (pos - m),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 2) * m + k)),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 3) * m + k))} := by
-  by_cases hs : isSink = true
-  · exact blk_mex_head_ins12_B_sink m k q α_prev isSink hm hk1 hkm hSink hs pos hlo hhi
-  · by_cases hlt : α_prev < m - k
-    · exact blk_mex_head_ins12_B_lt m k q α_prev isSink hm hk1 hkm hlt hs pos hlo hhi
-    · by_cases heq : α_prev = m - k
-      · exact blk_mex_head_ins12_B_eq m k q α_prev isSink hm hk1 hkm heq hs pos hlo hhi
-      · exact blk_mex_head_ins12_C m k q α_prev isSink hm hk1 hkm hαp hSink (by omega) pos hlo hhi
-
 private lemma blkEval_A_v0 (m k q α_prev : ℕ) (isSink : Bool)
     (pos : ℕ) (hpos : pos < 2 * m - (α_prev + k) % m) :
     blkEval m k q α_prev isSink pos =
@@ -1646,30 +1421,6 @@ private lemma blk_mex_head_A_B_eq_hi_2 (m k q α_prev : ℕ) (isSink : Bool)
       blkEval_A_B_eq_hi_2_v2 m k q α_prev isSink hm hk1 hkm hprev_eq hs pos hpk (by omega)]
   apply eq_mex3_of; decide
 
-private lemma blk_mex_head_A_B_eq_hi (m k q α_prev : ℕ) (isSink : Bool)
-    (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m)
-    (hprev_eq : α_prev = m - k) (hs : isSink ≠ true)
-    (pos : ℕ) (hp1 : ¬ pos < m) (hpos : pos < 2 * m - (α_prev + k) % m) :
-    blkEval m k q α_prev isSink pos =
-      mex {blkEval m k q α_prev isSink (pos - m),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 2) * m + k)),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 3) * m + k))} := by
-  by_cases hpk : pos < m + k
-  · exact blk_mex_head_A_B_eq_hi_1 m k q α_prev isSink hm hk1 hkm hprev_eq hs pos hp1 hpk
-  · exact blk_mex_head_A_B_eq_hi_2 m k q α_prev isSink hm hk1 hkm hprev_eq hs pos hp1 hpk hpos
-
-private lemma blk_mex_head_A_B_eq (m k q α_prev : ℕ) (isSink : Bool)
-    (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m)
-    (hprev_eq : α_prev = m - k) (hs : isSink ≠ true)
-    (pos : ℕ) (hpos : pos < 2 * m - (α_prev + k) % m) :
-    blkEval m k q α_prev isSink pos =
-      mex {blkEval m k q α_prev isSink (pos - m),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 2) * m + k)),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 3) * m + k))} := by
-  by_cases hp1 : pos < m
-  · exact blk_mex_head_A_B_eq_lo m k q α_prev isSink hm hk1 hkm hprev_eq hs pos hp1
-  · exact blk_mex_head_A_B_eq_hi m k q α_prev isSink hm hk1 hkm hprev_eq hs pos hp1 hpos
-
 private lemma blkEval_A_C_lo_v1 (m k q α_prev : ℕ) (isSink : Bool)
     (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m) (hαp : α_prev < m)
     (hprev_gt : m - k < α_prev) (hs : isSink ≠ true)
@@ -1770,24 +1521,6 @@ private lemma blk_mex_head_A_C_hi (m k q α_prev : ℕ) (isSink : Bool)
             rw [blkEval_sub_prev _ _ _ _ _ _ _ hm hk1 (by omega) le_rfl hs, hLp]
             exact blkVal_C5 m k q α_prev _ hαp hkm hprev_gt (by omega) (by omega) (by omega)]
       apply eq_mex3_of; decide
-
-private lemma blk_mex_head_A (m k q α_prev : ℕ) (isSink : Bool)
-    (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m) (hαp : α_prev < m)
-    (hSink : isSink = true → α_prev = m - k)
-    (pos : ℕ) (hpos : pos < 2 * m - (α_prev + k) % m) :
-    blkEval m k q α_prev isSink pos =
-      mex {blkEval m k q α_prev isSink (pos - m),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 2) * m + k)),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 3) * m + k))} := by
-  by_cases hs : isSink = true
-  · exact blk_mex_head_A_B_sink m k q α_prev isSink hm hk1 hkm hSink hs pos hpos
-  · by_cases hlt : α_prev < m - k
-    · exact blk_mex_head_A_B_lt m k q α_prev isSink hm hk1 hkm hαp hlt hs pos hpos
-    · by_cases heq : α_prev = m - k
-      · exact blk_mex_head_A_B_eq m k q α_prev isSink hm hk1 hkm heq hs pos hpos
-      · by_cases hp1 : pos < m - (α_prev + k) % m
-        · exact blk_mex_head_A_C_lo m k q α_prev isSink hm hk1 hkm hαp (by omega) hs pos hp1
-        · exact blk_mex_head_A_C_hi m k q α_prev isSink hm hk1 hkm hαp (by omega) hs pos hp1 hpos
 
 private lemma blkVal_prev_tail_B_short (m k q α_prev w : ℕ)
     (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m) (hprev_lt : α_prev < m - k)
@@ -2059,23 +1792,6 @@ private lemma blk_mex_head_B123_C (m k q α_prev : ℕ) (isSink : Bool)
     dsimp only
     split_ifs <;> first | omega | (apply eq_mex3_of; decide)
 
-private lemma blk_mex_head_B123 (m k q α_prev : ℕ) (isSink : Bool)
-    (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m) (hαp : α_prev < m)
-    (hSink : isSink = true → α_prev = m - k)
-    (hαle : (α_prev + k) % m ≤ m - k)
-    (pos : ℕ) (hlo : 2 * m - (α_prev + k) % m + 2 * q * m ≤ pos) (hhi : pos < (2 * q + 3) * m + k) :
-    blkEval m k q α_prev isSink pos =
-      mex {blkEval m k q α_prev isSink (pos - m),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 2) * m + k)),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 3) * m + k))} := by
-  by_cases hs : isSink = true
-  · exact blk_mex_head_B123_sink m k q α_prev isSink hm hk1 hkm hSink hs hαle pos hlo hhi
-  · by_cases hlt : α_prev < m - k
-    · exact blk_mex_head_B123_B_lt m k q α_prev isSink hm hk1 hkm hlt hs hαle pos hlo hhi
-    · by_cases heq : α_prev = m - k
-      · exact blk_mex_head_B123_B_eq m k q α_prev isSink hm hk1 hkm heq hs hαle pos hlo hhi
-      · exact blk_mex_head_B123_C m k q α_prev isSink hm hk1 hkm hαp hSink hαle (by omega) pos hlo hhi
-
 private lemma blkEval_C123_v0 (m k q α_prev : ℕ) (isSink : Bool)
     (hm : 1 ≤ m) (hkm : k < m) (hαgt : m - k < (α_prev + k) % m)
     (pos : ℕ) (hlo : 2 * m - (α_prev + k) % m + 2 * q * m ≤ pos) (hhi : pos < (2 * q + 3) * m + k) :
@@ -2247,20 +1963,6 @@ private lemma blk_mex_head_C123_C_lo2 (m k q α_prev : ℕ) (isSink : Bool)
   · simp only [hq0, true_and]; split_ifs <;> first | omega | (apply eq_mex3_of; decide)
   · simp only [hq0, false_and, ↓reduceIte]; split_ifs <;> first | omega | (apply eq_mex3_of; decide)
 
-private lemma blk_mex_head_C123_C_lo (m k q α_prev : ℕ) (isSink : Bool)
-    (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m) (hαp : α_prev < m)
-    (hSink : isSink = true → α_prev = m - k)
-    (hαgt : m - k < (α_prev + k) % m) (hprev_gt : m - k < α_prev)
-    (pos : ℕ) (hlo : 2 * m - (α_prev + k) % m + 2 * q * m ≤ pos) (hhi : pos < (2 * q + 3) * m + k)
-    (h1 : pos - (2 * m - (α_prev + k) % m + 2 * q * m) < m + ((α_prev + k) % m + k - m)) :
-    blkEval m k q α_prev isSink pos =
-      mex {blkEval m k q α_prev isSink (pos - m),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 2) * m + k)),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 3) * m + k))} := by
-  by_cases htm : pos - (2 * m - (α_prev + k) % m + 2 * q * m) < m
-  · exact blk_mex_head_C123_C_lo1 m k q α_prev isSink hm hk1 hkm hαp hSink hαgt hprev_gt pos hlo hhi h1 htm
-  · exact blk_mex_head_C123_C_lo2 m k q α_prev isSink hm hk1 hkm hαp hSink hαgt hprev_gt pos hlo hhi h1 htm
-
 private lemma blk_mex_head_C123_C_hi (m k q α_prev : ℕ) (isSink : Bool)
     (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m) (hαp : α_prev < m)
     (hSink : isSink = true → α_prev = m - k)
@@ -2295,35 +1997,6 @@ private lemma blk_mex_head_C123_C_hi (m k q α_prev : ℕ) (isSink : Bool)
   · rw [if_pos h2m, if_pos h2m]; split_ifs <;> first | omega | (apply eq_mex3_of; decide)
   · rw [if_neg h2m, if_neg h2m]; split_ifs <;> first | omega | (apply eq_mex3_of; decide)
 
-private lemma blk_mex_head_C123_C (m k q α_prev : ℕ) (isSink : Bool)
-    (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m) (hαp : α_prev < m)
-    (hSink : isSink = true → α_prev = m - k)
-    (hαgt : m - k < (α_prev + k) % m) (hprev_gt : m - k < α_prev)
-    (pos : ℕ) (hlo : 2 * m - (α_prev + k) % m + 2 * q * m ≤ pos) (hhi : pos < (2 * q + 3) * m + k) :
-    blkEval m k q α_prev isSink pos =
-      mex {blkEval m k q α_prev isSink (pos - m),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 2) * m + k)),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 3) * m + k))} := by
-  by_cases h1 : pos - (2 * m - (α_prev + k) % m + 2 * q * m) < m + ((α_prev + k) % m + k - m)
-  · exact blk_mex_head_C123_C_lo m k q α_prev isSink hm hk1 hkm hαp hSink hαgt hprev_gt pos hlo hhi h1
-  · exact blk_mex_head_C123_C_hi m k q α_prev isSink hm hk1 hkm hαp hSink hαgt hprev_gt pos hlo hhi h1
-
-private lemma blk_mex_head_C123 (m k q α_prev : ℕ) (isSink : Bool)
-    (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m) (hαp : α_prev < m)
-    (hSink : isSink = true → α_prev = m - k)
-    (hαgt : m - k < (α_prev + k) % m)
-    (pos : ℕ) (hlo : 2 * m - (α_prev + k) % m + 2 * q * m ≤ pos) (hhi : pos < (2 * q + 3) * m + k) :
-    blkEval m k q α_prev isSink pos =
-      mex {blkEval m k q α_prev isSink (pos - m),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 2) * m + k)),
-           blkEval m k q α_prev isSink (pos - ((2 * q + 3) * m + k))} := by
-  by_cases hlt : α_prev < m - k
-  · exact blk_mex_head_C123_B m k q α_prev isSink hm hk1 hkm hαp hSink hαgt hlt pos hlo hhi
-  · have hgt : m - k < α_prev := by
-      by_contra hle; have hpe : α_prev = m - k := by omega
-      rw [hpe, Nat.sub_add_cancel (by omega), Nat.mod_self] at hαgt; omega
-    exact blk_mex_head_C123_C m k q α_prev isSink hm hk1 hkm hαp hSink hαgt hgt pos hlo hhi
-
 /-- Complete local mex theorem for any pair of consecutive blocks (or sink → block 0)! -/
 private lemma blk_mex_ok (m k q α_prev : ℕ) (isSink : Bool)
     (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm : k < m) (hαp : α_prev < m)
@@ -2338,24 +2011,61 @@ private lemma blk_mex_ok (m k q α_prev : ℕ) (isSink : Bool)
   intro α Lprev eval pos hpos
   have hαlt : α < m := Nat.mod_lt _ (by omega)
   by_cases h1 : pos < 2 * m - α
-  · exact blk_mex_head_A m k q α_prev isSink hm hk1 hkm hαp hSink pos h1
-  · by_cases h2 : pos < 2 * m - α + 2 * q * m
-    · exact blk_mex_head_ins12 m k q α_prev isSink hm hk1 hkm hαp hSink pos (by omega) h2
-    · by_cases h3 : pos < (2 * q + 3) * m + k
-      · by_cases hαle : α ≤ m - k
-        · exact blk_mex_head_B123 m k q α_prev isSink hm hk1 hkm hαp hSink hαle pos (by omega) h3
-        · exact blk_mex_head_C123 m k q α_prev isSink hm hk1 hkm hαp hSink (by omega) pos (by omega) h3
-      · -- `pos ≥ s3`: all 3 moves stay in the SAME block!
-        have hev : ∀ d_s : ℕ, d_s ≤ pos → eval ((pos : ℤ) - d_s) = blkVal m k q α (pos - d_s) := by
-          intro d_s hd; dsimp only [eval]; rw [if_neg (by omega)]; congr 1; omega
-        have hev0 : eval pos = blkVal m k q α pos := by dsimp only [eval]; rw [if_neg (by omega)]; simp
-        have hs2z := c2 q m k
-        have hs3z := c3 q m k
-        have hqm_23 : (2 * q + 2) * m + k ≤ (2 * q + 3) * m + k := by nlinarith
-        rw [hev0, hs2z, hs3z, hev m (by omega), hev ((2 * q + 2) * m + k) (by omega), hev ((2 * q + 3) * m + k) (by omega)]
-        by_cases hαle : α ≤ m - k
-        · exact blk_mex_B_tail m k q α pos hm hk1 hkm hαle (by omega) hpos
-        · exact blk_mex_C_tail m k q α pos hm hk1 hkm (by omega) hαlt (by omega) hpos
+  · by_cases hs : isSink = true
+    · exact blk_mex_head_A_B_sink m k q α_prev isSink hm hk1 hkm hSink hs pos h1
+    by_cases hlt : α_prev < m - k
+    · exact blk_mex_head_A_B_lt m k q α_prev isSink hm hk1 hkm hαp hlt hs pos h1
+    by_cases heq : α_prev = m - k
+    · by_cases hp1 : pos < m
+      · exact blk_mex_head_A_B_eq_lo m k q α_prev isSink hm hk1 hkm heq hs pos hp1
+      by_cases hpk : pos < m + k
+      · exact blk_mex_head_A_B_eq_hi_1 m k q α_prev isSink hm hk1 hkm heq hs pos hp1 hpk
+      exact blk_mex_head_A_B_eq_hi_2 m k q α_prev isSink hm hk1 hkm heq hs pos hp1 hpk h1
+    by_cases hp1 : pos < m - α
+    · exact blk_mex_head_A_C_lo m k q α_prev isSink hm hk1 hkm hαp (by omega) hs pos hp1
+    exact blk_mex_head_A_C_hi m k q α_prev isSink hm hk1 hkm hαp (by omega) hs pos hp1 h1
+  by_cases h2 : pos < 2 * m - α + 2 * q * m
+  · by_cases hs : isSink = true
+    · exact blk_mex_head_ins12_B_sink m k q α_prev isSink hm hk1 hkm hSink hs pos (by omega) h2
+    by_cases hlt : α_prev < m - k
+    · exact blk_mex_head_ins12_B_lt m k q α_prev isSink hm hk1 hkm hlt hs pos (by omega) h2
+    by_cases heq : α_prev = m - k
+    · exact blk_mex_head_ins12_B_eq m k q α_prev isSink hm hk1 hkm heq hs pos (by omega) h2
+    exact blk_mex_head_ins12_C m k q α_prev isSink hm hk1 hkm hαp hSink (by omega) pos (by omega) h2
+  by_cases h3 : pos < (2 * q + 3) * m + k
+  · by_cases hαle : α ≤ m - k
+    · by_cases hs : isSink = true
+      · exact blk_mex_head_B123_sink m k q α_prev isSink hm hk1 hkm hSink hs hαle pos (by omega) h3
+      by_cases hlt : α_prev < m - k
+      · exact blk_mex_head_B123_B_lt m k q α_prev isSink hm hk1 hkm hlt hs hαle pos (by omega) h3
+      by_cases heq : α_prev = m - k
+      · exact blk_mex_head_B123_B_eq m k q α_prev isSink hm hk1 hkm heq hs hαle pos (by omega) h3
+      exact blk_mex_head_B123_C m k q α_prev isSink hm hk1 hkm hαp hSink hαle (by omega) pos (by omega) h3
+    by_cases hlt : α_prev < m - k
+    · exact blk_mex_head_C123_B m k q α_prev isSink hm hk1 hkm hαp hSink (by omega) hlt pos (by omega) h3
+    have hgt : m - k < α_prev := by
+      by_contra hle
+      apply hαle
+      show (α_prev + k) % m ≤ m - k
+      rw [show α_prev = m - k by omega, Nat.sub_add_cancel hkm.le, Nat.mod_self]; omega
+    by_cases hc : pos - (2 * m - α + 2 * q * m) < m + (α + k - m)
+    · by_cases htm : pos - (2 * m - α + 2 * q * m) < m
+      · exact blk_mex_head_C123_C_lo1 m k q α_prev isSink hm hk1 hkm hαp hSink (by omega) hgt pos (by omega) h3 hc htm
+      exact blk_mex_head_C123_C_lo2 m k q α_prev isSink hm hk1 hkm hαp hSink (by omega) hgt pos (by omega) h3 hc htm
+    exact blk_mex_head_C123_C_hi m k q α_prev isSink hm hk1 hkm hαp hSink (by omega) hgt pos (by omega) h3 hc
+  -- `pos ≥ s3`: all 3 moves stay in the SAME block!
+  have hev : ∀ d_s : ℕ, d_s ≤ pos → eval ((pos : ℤ) - d_s) = blkVal m k q α (pos - d_s) := by
+    intro d_s hd; dsimp only [eval]; rw [if_neg (by omega)]; congr 1; omega
+  have hev0 : eval pos = blkVal m k q α pos := by dsimp only [eval]; rw [if_neg (by omega)]; simp
+  have hqm_23 : (2 * q + 2) * m + k ≤ (2 * q + 3) * m + k := by nlinarith
+  rw [hev0, c2, c3, hev m (by omega), hev ((2 * q + 2) * m + k) (by omega), hev ((2 * q + 3) * m + k) (by omega)]
+  by_cases hαle : α ≤ m - k
+  · by_cases hsplit : pos - (2 * m - α + 2 * q * m) < 2 * m + k + 2 * q * m
+    · exact blk_mex_B_tail_lo m k q α pos hm hk1 hkm hαle (by omega) hpos hsplit
+    exact blk_mex_B_tail_hi m k q α pos hm hk1 hkm hαle (by omega) hpos hsplit
+  by_cases hsplit : pos - (2 * m - α + 2 * q * m) < 4 * m + k
+  · exact blk_mex_C_tail_lo m k q α pos hm hk1 hkm (by omega) hαlt (by omega) hpos hsplit
+  exact blk_mex_C_tail_hi m k q α pos hm hk1 hkm (by omega) hαlt (by omega) hpos hsplit
 
 /-! ### Part 4: Block Offset Sequence, Period Length Formula, and Minimality for Case (ii) -/
 
@@ -2538,76 +2248,14 @@ private lemma blkOff_M_formula (m k q : ℕ) (hm : 1 ≤ m) (hk1 : 1 ≤ k) (hkm
     rw [← hk_eq, ← hm_eq, Nat.mul_assoc, Nat.mul_mod_mul_left]
   have hbij : (∑ i ∈ Finset.range M, blkLen m k q ((k * i) % m)) =
       ∑ j ∈ Finset.range M, blkLen m k q (g * j) := by
-    refine Finset.sum_nbij (fun i => (K * i) % M) ?_ ?_ ?_ ?_
-    · intro i _; exact Finset.mem_range.mpr (Nat.mod_lt _ hM_pos)
-    · intro a ha b hb heq
-      simp only [Finset.mem_coe, Finset.mem_range] at ha hb
-      have hdvd : M ∣ K * (a - b) ∨ M ∣ K * (b - a) := by
-        rcases le_or_gt b a with hba | hab
-        · left
-          have : (K * a) % M = (K * b) % M := heq
-          have h1 : K * (a - b) + K * b = K * a := by rw [← Nat.mul_add, Nat.sub_add_cancel hba]
-          have h2 : (K * (a - b)) % M = 0 := by
-            have hme : K * a ≡ K * b [MOD M] := heq
-            have hme2 : K * (a - b) + K * b ≡ 0 + K * b [MOD M] := by rw [h1, zero_add]; exact hme
-            exact Nat.ModEq.add_right_cancel' (K * b) hme2
-          exact Nat.dvd_of_mod_eq_zero h2
-        · right
-          have h1 : K * (b - a) + K * a = K * b := by rw [← Nat.mul_add, Nat.sub_add_cancel (le_of_lt hab)]
-          have hme : K * b ≡ K * a [MOD M] := heq.symm
-          have hme2 : K * (b - a) + K * a ≡ 0 + K * a [MOD M] := by rw [h1, zero_add]; exact hme
-          exact Nat.dvd_of_mod_eq_zero (Nat.ModEq.add_right_cancel' (K * a) hme2)
-      rcases hdvd with h1 | h2
-      · have := hcop.dvd_of_dvd_mul_left h1
-        have : a - b = 0 := Nat.eq_zero_of_dvd_of_lt this (by omega)
-        rcases le_or_gt a b with hab | hba
-        · have hsub : M ∣ K * (b - a) := by
-            have h1' : K * (b - a) + K * a = K * b := by rw [← Nat.mul_add, Nat.sub_add_cancel hab]
-            have hme2 : K * (b - a) + K * a ≡ 0 + K * a [MOD M] := by rw [h1', zero_add]; exact heq.symm
-            exact Nat.dvd_of_mod_eq_zero (Nat.ModEq.add_right_cancel' (K * a) hme2)
-          have hba0 : b - a = 0 := Nat.eq_zero_of_dvd_of_lt (hcop.dvd_of_dvd_mul_left hsub) (by omega)
-          omega
-        · omega
-      · have := hcop.dvd_of_dvd_mul_left h2
-        have : b - a = 0 := Nat.eq_zero_of_dvd_of_lt this (by omega)
-        rcases le_or_gt b a with hba | hab
-        · have hsub : M ∣ K * (a - b) := by
-            have h1' : K * (a - b) + K * b = K * a := by rw [← Nat.mul_add, Nat.sub_add_cancel hba]
-            have hme2 : K * (a - b) + K * b ≡ 0 + K * b [MOD M] := by rw [h1', zero_add]; exact heq
-            exact Nat.dvd_of_mod_eq_zero (Nat.ModEq.add_right_cancel' (K * b) hme2)
-          have hab0 : a - b = 0 := Nat.eq_zero_of_dvd_of_lt (hcop.dvd_of_dvd_mul_left hsub) (by omega)
-          omega
-        · omega
-    · -- SurjOn via card equality on `Finset.range M` (or `Nat.gcdA`!)
-      intro j hj
-      simp only [Finset.mem_coe, Finset.mem_range] at hj
-      -- By Bézout, `∃ u, (K * u) % M = 1`, take `i = (u * j) % M`!
-      have hbez : ∃ u : ℕ, (K * u) % M = 1 % M := by
-        have h1 : (K : ℤ) * Nat.gcdA K M + (M : ℤ) * Nat.gcdB K M = 1 := by
-          have := Nat.gcd_eq_gcd_ab K M; rw [Nat.gcd_comm, hcop.gcd_eq_one] at this; push_cast at this; linarith
-        set u := ((Nat.gcdA K M % (M : ℤ) + (M : ℤ)) % (M : ℤ)).toNat
-        refine ⟨u, ?_⟩
-        have hu_int : (u : ℤ) ≡ Nat.gcdA K M [ZMOD (M : ℤ)] := by
-          have hnn : 0 ≤ (Nat.gcdA K M % (M : ℤ) + (M : ℤ)) % (M : ℤ) :=
-            Int.emod_nonneg _ (by omega)
-          dsimp only [u]; rw [Int.toNat_of_nonneg hnn]
-          change ((Nat.gcdA K M % (M : ℤ) + (M : ℤ)) % (M : ℤ)) % (M : ℤ) = Nat.gcdA K M % (M : ℤ)
-          rw [Int.emod_emod, Int.add_emod_right, Int.emod_emod]
-        have hKu : ((K * u : ℕ) : ℤ) % (M : ℤ) = (1 : ℤ) % (M : ℤ) := by
-          push_cast
-          have hm1 : (K : ℤ) * (u : ℤ) ≡ (K : ℤ) * Nat.gcdA K M [ZMOD (M : ℤ)] := hu_int.mul_left _
-          have hm2 : (K : ℤ) * Nat.gcdA K M ≡ 1 [ZMOD (M : ℤ)] := by
-            change ((K : ℤ) * Nat.gcdA K M) % (M : ℤ) = (1 : ℤ) % (M : ℤ)
-            rw [show (K : ℤ) * Nat.gcdA K M = 1 + (M : ℤ) * (-Nat.gcdB K M) by linarith,
-                Int.add_mul_emod_self_left]
-          exact hm1.trans hm2
-        exact Int.ofNat.inj (by simpa [Int.natCast_emod] using hKu)
-      obtain ⟨u, hu⟩ := hbez
-      refine ⟨(u * j) % M, Finset.mem_coe.mpr (Finset.mem_range.mpr (Nat.mod_lt _ hM_pos)), ?_⟩
-      dsimp only
-      rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, ← Nat.mul_assoc, Nat.mul_mod, hu,
-          ← Nat.mul_mod, Nat.one_mul, Nat.mod_eq_of_lt hj]
-    · intro i _; rw [hmod_eq i]
+    have hinj : Set.InjOn (fun i => K * i % M) (Finset.range M) := fun a ha b hb h =>
+      (Nat.ModEq.cancel_left_of_coprime hcop h).eq_of_lt_of_lt (by simpa using ha) (by simpa using hb)
+    have himg : (Finset.range M).image (fun i => K * i % M) = Finset.range M :=
+      Finset.eq_of_subset_of_card_le (fun x hx => by
+        obtain ⟨a, -, rfl⟩ := Finset.mem_image.1 hx; exact Finset.mem_range.2 (Nat.mod_lt _ hM_pos))
+        (by rw [Finset.card_image_of_injOn hinj])
+    simp only [hmod_eq]
+    rw [← Finset.sum_image (f := fun j => blkLen m k q (g * j)) hinj, himg]
   rw [hbij]
   -- Split `∑ j ∈ range M, blkLen m k q (g * j)` at `M - K`!
   have hgm : g * (M - K) = m - k := by rw [Nat.mul_sub, hm_eq, hk_eq]

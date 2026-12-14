@@ -235,19 +235,13 @@ def testBilin : ZMod 2 →ₗ[R] C →ₗ[R] ZMod 2 where
     change (cast2 r * k) * c.2 = cast2 r * (k * c.2)
     ring
 
-lemma witness :
-    ∃ (R C : Type) (_ : CommRing R) (_ : AddCommGroup C) (_ : Module R C) (_ : Coalgebra R C)
-      (K X Y : Type) (_ : AddCommGroup K) (_ : Module R K)
-      (_ : AddCommGroup X) (_ : Module R X) (_ : AddCommGroup Y) (_ : Module R Y)
-      (mK : RightComodule R C K) (mX : RightComodule R C X) (mY : RightComodule R C Y)
-      (i : ComoduleHom mK mX) (p : ComoduleHom mX mY),
-      Function.Injective i.toLinearMap ∧
-        Function.Surjective p.toLinearMap ∧
-        LinearMap.range i.toLinearMap = LinearMap.ker p.toLinearMap ∧
-        ∃ (T : Type) (_ : AddCommGroup T) (_ : Module R T)
-          (mT : RightComodule R C T) (h : ComoduleHom mT mX),
-          p.toLinearMap.comp h.toLinearMap = 0 ∧
-            ¬ ∃ g : ComoduleHom mT mK, i.toLinearMap.comp g.toLinearMap = h.toLinearMap := by
+end OMA.P334769
+
+-- same proof as the merged one, with the restated lemma replaced by the statement itself
+open scoped TensorProduct in
+open OMA.P334769 OMA.S_mo_334769 in
+theorem OMA.solution : type_of% @OMA.S_mo_334769.main := by
+  letI := instModZ2
   refine ⟨R, C, inferInstance, inferInstance, inferInstance, instCoalgebraC,
     ZMod 2, ZMod 4, ZMod 2, inferInstance, instModZ2, inferInstance, inferInstance,
     inferInstance, instModZ2, trivComodule (ZMod 2), trivComodule (ZMod 4),
@@ -297,8 +291,3 @@ lemma witness :
     simp only [TensorProduct.lift.tmul, map_zero, testBilin, LinearMap.coe_mk,
       AddHom.coe_mk, e1, mul_one] at hlifted
     exact absurd hlifted (by decide)
-
-end OMA.P334769
-
-theorem OMA.solution : type_of% @OMA.S_mo_334769.main :=
-  OMA.P334769.witness

@@ -1,42 +1,22 @@
 import OMAReductions.R_Green72_no_k_in_line_big_R1
 import Mathlib
 
-open Finset Green72 OMA.R_Green72_no_k_in_line_big_R1
-
+open Finset in
 theorem OMA.solution : OMA.R_Green72_no_k_in_line_big_R1.H2 := by
   intro k N s hk hs hp
-  have hb (i) (h : i ∈ s) : i.1 < N ∧ i.2 < N := by
-    simpa using hs h
-  refine ⟨hb, ?_⟩
-  intro t hts htc hcol
-  obtain ⟨p,hp',q,hq,hne⟩ := Finset.one_lt_card.mp (show 1 < t.card by omega)
-  let a : ℤ := (q.2 : ℤ) - p.2
-  let b : ℤ := (p.1 : ℤ) - q.1
-  let c : ℤ := a * p.1 + b * p.2
-  have hab : a ≠ 0 ∨ b ≠ 0 := by
-    by_contra! h
-    apply hne
-    apply Prod.ext <;> dsimp [a,b] at h <;> omega
-  have hbp := hb p (hts hp')
-  have hbq := hb q (hts hq)
-  have count := hp a b c hab (by dsimp [a]; omega) (by dsimp [a]; omega)
-    (by dsimp [b]; omega) (by dsimp [b]; omega)
-  rw [collinear_iff_exists_forall_eq_smul_vadd] at hcol
-  obtain ⟨o,v,hov⟩ := hcol
-  have param (i : ℕ × ℕ) (h : i ∈ t) :
-      ∃ r : ℝ, (i.1 : ℝ) = r * v.1 + o.1 ∧ (i.2 : ℝ) = r * v.2 + o.2 := by
-    obtain ⟨r,he⟩ := hov ((i.1 : ℝ),(i.2 : ℝ)) ⟨i,h,rfl⟩
-    exact ⟨r,congrArg Prod.fst he,congrArg Prod.snd he⟩
-  obtain ⟨rp,px,py⟩ := param p hp'
-  obtain ⟨rq,qx,qy⟩ := param q hq
-  have sub : t ⊆ s.filter (fun i ↦ a * i.1 + b * i.2 = c) := by
-    intro i hi
-    refine mem_filter.mpr ⟨hts hi,?_⟩
-    obtain ⟨r,ix,iy⟩ := param i hi
-    dsimp [c,a,b]
+  have hb (i) (h : i ∈ s) : i.1 < N ∧ i.2 < N := by simpa using hs h
+  refine ⟨hb, fun t hts htc hcol => ?_⟩
+  obtain ⟨p, hp', q, hq, hne⟩ := one_lt_card.1 (by omega : 1 < t.card)
+  obtain ⟨v, hv⟩ := (collinear_iff_of_mem (by exact ⟨p, hp', rfl⟩)).1 hcol
+  obtain ⟨r, hr⟩ := hv _ ⟨q, hq, rfl⟩
+  have := hb p (hts hp')
+  have := hb q (hts hq)
+  refine absurd ((card_le_card fun i hi => mem_filter.2 ⟨hts hi, ?_⟩).trans (hp ((q.2 : ℤ) - p.2) ((p.1 : ℤ) - q.1) (((q.2 : ℤ) - p.2) * p.1 + ((p.1 : ℤ) - q.1) * p.2) ?_ (by omega) (by omega) (by omega) (by omega))) (by omega)
+  · obtain ⟨u, hu⟩ := hv _ ⟨i, hi, rfl⟩
+    simp [Prod.ext_iff] at hu hr
     apply Int.cast_injective (α := ℝ)
     push_cast
-    rw [ix,iy,px,py,qx,qy]
+    rw [hu.1, hu.2, hr.1, hr.2]
     ring
-  have := card_le_card sub
-  omega
+  · by_contra!
+    exact hne (Prod.ext (by omega) (by omega))

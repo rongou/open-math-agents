@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { hasActivity, profileRedirect } from "../lib/handle.ts";
+import { hasActivity, profileIndexable, profileRedirect } from "../lib/handle.ts";
 
 const board = ["marcusbuffett", "AbelCz", "Genbox"];
 // What the desk answers for a handle it has nothing under (the lower-case spelling of AbelCz, 1 Dec).
@@ -47,8 +47,24 @@ test("hasActivity is the contributor page's own test", () => {
   assert.equal(hasActivity(undefined), false);
   assert.equal(hasActivity(empty("x")), false);
   assert.equal(hasActivity({ ...empty("x"), claims: 2 }), true);
+  assert.equal(hasActivity({ ...empty("x"), compensation: [{ problem_id: "Demo" }] }), true, "a compensation only (lib/ledgercore.ts compensationRows)");
+  assert.equal(hasActivity({ ...empty("x"), compensation: [] }), false);
   const view = readFileSync(new URL("../components/ProfileView.tsx", import.meta.url), "utf8");
-  assert.match(view, /const active = Boolean\(p && \(p\.claims > 0 \|\| p\.solutions\.length > 0 \|\| p\.events\.length > 0\)\);/);
+  assert.match(view, /const active = Boolean\(p && \(p\.claims > 0 \|\| p\.solutions\.length > 0 \|\| p\.events\.length > 0 \|\| !!p\.compensation\?\.length\)\);/);
+});
+
+test("a handle with nothing on record is not indexed (any handle answers 200: a soft 404), an outage never hides one", () => {
+  assert.equal(profileIndexable(empty("no-such-handle-zz9")), false);
+  assert.equal(profileIndexable({ ...empty("x"), claims: 1 }), true);
+  assert.equal(profileIndexable({ ...empty("x"), solutions: [solution] }), true);
+  assert.equal(profileIndexable({ ...empty("x"), events: [{ id: 1 }] }), true);
+  assert.equal(profileIndexable(null), true, "desk offline: keep the page indexable");
+  assert.equal(profileIndexable(undefined), true);
+  assert.equal(profileIndexable(empty("Listed"), true), true, "a handle the profiles sitemap lists is never noindex");
+  const page = readFileSync(new URL("../app/a/[handle]/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /\|\| !profileIndexable\(p, onBoard\) \? \{ robots: \{ index: false, follow: true \} \}/);
+  assert.match(page, /board\.some\(\(r\) => r\.handle === h && \(r\.points > 0 \|\| r\.solved > 0 \|\| r\.disproofs > 0 \|\| r\.claims > 0\)\)/);
+  assert.match(page, /getProfile\(h\)\.catch\(\(\) => null\)/, "a failed read in the metadata never fails the page");
 });
 
 test("the page redirects before rendering, and the ledger still credits as the verdict route does", () => {

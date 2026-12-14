@@ -97,10 +97,6 @@ theorem differential_sq (n : ℕ) :
 def contraction (n : ℕ) : term k A N n →ₗ[k] term k A N (n+1) :=
   TensorProduct.mk k A (term k A N n) 1
 
-omit [Module A N] [IsScalarTower k A N] in
-@[simp] theorem contraction_apply (n : ℕ) (z : term k A N n) :
-    contraction k A N n z = 1 ⊗ₜ[k] z := rfl
-
 /-- The augmented degree-zero contraction identity. -/
 theorem contraction_zero (z : N) :
     differential k A N 0 (contraction k A N 0 z) = z := by
@@ -126,12 +122,6 @@ theorem differential_exact (n : ℕ) :
     have h := contraction_identity k A N n z
     have hz' : differential k A N n z = 0 := hz
     simpa [hz'] using h
-
-/-- The augmented chain complex, including N at homological degree zero. -/
-def augmentedComplex : ChainComplex (ModuleCat A) ℕ :=
-  ChainComplex.of (fun n => ModuleCat.of A (term k A N n))
-    (fun n => ModuleCat.ofHom (differential k A N n))
-    (fun n => by exact ModuleCat.hom_ext (differential_sq k A N n))
 
 /-- The unaugmented absolute bar complex, degree n = A ⊗ A^⊗n ⊗ N. -/
 def complex : ChainComplex (ModuleCat A) ℕ :=
@@ -287,16 +277,6 @@ def twoSidedDifferential (n : ℕ) :
     D ⊗[k] term k A N (n+1) →ₗ[D] D ⊗[k] term k A N n :=
   FreeBaseChange.map f _ _ (differential k A N (n+1))
 
-/-- The endpoint face minus the remaining absolute bar faces, with their actual signs. -/
-theorem twoSidedDifferential_tmul (n : ℕ) (d : D) (z : term k A N (n+1)) :
-    twoSidedDifferential k A D N f n (d ⊗ₜ[k] z) =
-      d • FreeBaseChange.coefficient f (term k A N n) z -
-        d ⊗ₜ[k] differential k A N n z := by
-  unfold twoSidedDifferential
-  rw [FreeBaseChange.map_tmul, differential_succ_tmul k A N n 1 z,
-    one_smul, map_sub, FreeBaseChange.coefficient_tmul, map_one, smul_sub,
-    TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-
 theorem twoSidedDifferential_sq (n : ℕ) :
     (twoSidedDifferential k A D N f n).comp
       (twoSidedDifferential k A D N f (n+1)) = 0 := by
@@ -367,9 +347,6 @@ def map (h : V →ₗ[A] W) : tensor f V →ₗ[D] tensor f W :=
   (relations f V).liftQ
     ((quotient f W).comp (AlgebraTensorModule.lTensor D D (h.restrictScalars k)))
     (map_relations f V W h)
-
-@[simp] theorem map_quotient_tmul (h : V →ₗ[A] W) (d : D) (v : V) :
-    map f V W h (quotient f V (d ⊗ₜ[k] v)) = quotient f W (d ⊗ₜ[k] h v) := rfl
 
 /-- Composition preservation for the actual balanced tensor, proved from its quotient presentation. -/
 theorem map_comp (h : V →ₗ[A] W) (g : W →ₗ[A] U) :
@@ -481,117 +458,12 @@ inductive Word : (n r : ℕ) → term k (TrivSqZeroExt D X) N n → Prop
   | ideal {n r : ℕ} {v : term k (TrivSqZeroExt D X) N n} (x : X) (h : Word n r v) :
       Word (n+1) (r+1) ((inr x : (TrivSqZeroExt D X)) ⊗ₜ[k] v)
 
-/-- The homogeneous subspace, defined by actual tensors rather than formal signs. -/
-def weight (n r : ℕ) : Submodule k (term k (TrivSqZeroExt D X) N n) :=
-  Submodule.span k {v | Word k D X N n r v}
-
-private theorem map_span_mem {V W : Type u} [AddCommGroup V] [Module k V]
-    [AddCommGroup W] [Module k W] (g : V →ₗ[k] W) (s : Set V) (t : Submodule k W)
-    (h : ∀ v ∈ s, g v ∈ t) {v : V} (hv : v ∈ Submodule.span k s) : g v ∈ t := by
-  have hle : Submodule.span k s ≤ t.comap g := Submodule.span_le.mpr h
-  exact hle hv
-
 variable {k D X N}
-
-theorem base_tmul_mem {n r : ℕ} (d : D) {v : term k (TrivSqZeroExt D X) N n}
-    (hv : v ∈ weight k D X N n r) :
-    (inl d : (TrivSqZeroExt D X)) ⊗ₜ[k] v ∈ weight k D X N (n+1) r :=
-  map_span_mem k (TensorProduct.mk k (TrivSqZeroExt D X) (term k (TrivSqZeroExt D X) N n) (inl d)) _ _
-    (fun _ h => Submodule.subset_span (Word.base d h)) hv
-
-theorem ideal_tmul_mem {n r : ℕ} (x : X) {v : term k (TrivSqZeroExt D X) N n}
-    (hv : v ∈ weight k D X N n r) :
-    (inr x : (TrivSqZeroExt D X)) ⊗ₜ[k] v ∈ weight k D X N (n+1) (r+1) :=
-  map_span_mem k (TensorProduct.mk k (TrivSqZeroExt D X) (term k (TrivSqZeroExt D X) N n) (inr x)) _ _
-    (fun _ h => Submodule.subset_span (Word.ideal x h)) hv
 
 variable [Module (TrivSqZeroExt D X) N] [IsScalarTower k (TrivSqZeroExt D X) N]
 
-/-- Degree-zero multiplication preserves the number of ideal factors. -/
-theorem base_smul_mem {n r : ℕ} (d : D) {v : term k (TrivSqZeroExt D X) N n}
-    (hv : v ∈ weight k D X N n r) :
-    (inl d : (TrivSqZeroExt D X)) • v ∈ weight k D X N n r := by
-  apply map_span_mem k (Algebra.lsmul k k (term k (TrivSqZeroExt D X) N n) (inl d)) _ _ _ hv
-  intro v h
-  cases h with
-  | nil v => exact Submodule.subset_span (Word.nil _)
-  | base b hb =>
-    simp only [Algebra.lsmul_coe, TensorProduct.smul_tmul', smul_eq_mul,
-      inl_mul_inl, weight]
-    exact Submodule.subset_span (Word.base (d*b) hb)
-  | ideal x hx =>
-    simp only [Algebra.lsmul_coe, TensorProduct.smul_tmul', smul_eq_mul,
-      inl_mul_inr, weight]
-    exact Submodule.subset_span (Word.ideal (d • x) hx)
-
-/-- Degree-one multiplication raises the count, with square-zero products vanishing. -/
-theorem ideal_smul_mem (hN : ∀ (x : X) (v : N), (inr x : (TrivSqZeroExt D X)) • v = 0)
-    {n r : ℕ} (x : X) {v : term k (TrivSqZeroExt D X) N n}
-    (hv : v ∈ weight k D X N n r) :
-    (inr x : (TrivSqZeroExt D X)) • v ∈ weight k D X N n (r+1) := by
-  apply map_span_mem k (Algebra.lsmul k k (term k (TrivSqZeroExt D X) N n) (inr x)) _ _ _ hv
-  intro v h
-  cases h with
-  | nil v =>
-    simp only [Algebra.lsmul_coe, hN]
-
-    exact Submodule.zero_mem _
-  | base b hb =>
-    simp only [Algebra.lsmul_coe, TensorProduct.smul_tmul', smul_eq_mul,
-      inr_mul_inl, weight]
-    exact Submodule.subset_span (Word.ideal (MulOpposite.op b • x) hb)
-  | ideal y hy =>
-    simp only [Algebra.lsmul_coe, TensorProduct.smul_tmul', smul_eq_mul,
-      inr_mul_inr, TensorProduct.zero_tmul]
-    exact Submodule.zero_mem _
-
-/-- Every face of the augmented algebra bar differential preserves the X-count. -/
-theorem differential_mem (hN : ∀ (x : X) (v : N), (inr x : (TrivSqZeroExt D X)) • v = 0)
-    (n r : ℕ) {v : term k (TrivSqZeroExt D X) N (n+1)} (hv : v ∈ weight k D X N (n+1) r) :
-    differential k (TrivSqZeroExt D X) N n v ∈ weight k D X N n r := by
-  induction n generalizing r with
-  | zero =>
-    apply map_span_mem k ((differential k (TrivSqZeroExt D X) N 0).restrictScalars k) _ _ _ hv
-    intro v h
-    cases h with
-    | base d h =>
-      cases h with
-      | nil v =>
-        exact Submodule.subset_span (Word.nil _)
-    | ideal x h =>
-      cases h with
-      | nil v =>
-        simp only [LinearMap.coe_restrictScalars,
-          differential_zero_tmul k (TrivSqZeroExt D X) N, hN]
-        exact Submodule.zero_mem _
-  | succ n ih =>
-    apply map_span_mem k ((differential k (TrivSqZeroExt D X) N (n+1)).restrictScalars k) _ _ _ hv
-    intro v h
-    cases h with
-    | base d h =>
-      rw [LinearMap.coe_restrictScalars, differential_succ_tmul k (TrivSqZeroExt D X) N n]
-      exact Submodule.sub_mem _ (base_smul_mem d (Submodule.subset_span h))
-        (base_tmul_mem d (ih _ (Submodule.subset_span h)))
-    | ideal x h =>
-      rw [LinearMap.coe_restrictScalars, differential_succ_tmul k (TrivSqZeroExt D X) N n]
-      exact Submodule.sub_mem _ (ideal_smul_mem hN x (Submodule.subset_span h))
-        (ideal_tmul_mem x (ih _ (Submodule.subset_span h)))
-
 variable (k D X N)
 
-/-- The actual complex formed by the fixed-count homogeneous bar subspaces. -/
-def weightComplex (hN : ∀ (x : X) (v : N), (inr x : (TrivSqZeroExt D X)) • v = 0) (r : ℕ) :
-    ChainComplex (ModuleCat k) ℕ :=
-  ChainComplex.of (fun n => ModuleCat.of k (weight k D X N n r))
-    (fun n => ModuleCat.ofHom
-      (((differential k (TrivSqZeroExt D X) N n).restrictScalars k).restrict
-        (fun v hv => differential_mem hN n r hv)))
-    (fun n => by
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro v
-      apply Subtype.ext
-      exact LinearMap.congr_fun (differential_sq k (TrivSqZeroExt D X) N n) v)
 end SquareZero
 end DerivedBar
 
@@ -615,100 +487,12 @@ variable (k D X N : Type u) [Field k] [Ring D] [Algebra k D]
   [SMulCommClass D Dᵐᵒᵖ X] [IsScalarTower k D X] [IsScalarTower k Dᵐᵒᵖ X]
   [AddCommGroup N] [Module k N]
 
-/-- Count-r submodule of the two-sided bar term, with the leading D coefficient uncounted. -/
-def twoSidedWeight (n r : ℕ) : Submodule D (D ⊗[k] term k (TrivSqZeroExt D X) N n) :=
-  Submodule.span D {w | ∃ (d : D) (v : term k (TrivSqZeroExt D X) N n),
-    Word k D X N n r v ∧ w = d ⊗ₜ[k] v}
-
 variable {k D X N}
-
-theorem word_count_le {n r : ℕ} {v : term k (TrivSqZeroExt D X) N n}
-    (hv : Word k D X N n r v) : r ≤ n := by
-  induction hv with
-  | nil => exact Nat.le_refl 0
-  | base d h ih => exact Nat.le_trans ih (Nat.le_succ _)
-  | ideal x h ih => exact Nat.succ_le_succ ih
-
-theorem weight_eq_bot_of_lt {n r : ℕ} (h : n < r) : weight k D X N n r = ⊥ := by
-  apply Submodule.span_eq_bot.mpr
-  intro v hv
-  exact False.elim (Nat.not_le_of_gt h (word_count_le hv))
-
-/-- A count-r two-sided bar term is zero below degree r. -/
-theorem twoSidedWeight_eq_bot_of_lt {n r : ℕ} (h : n < r) :
-    twoSidedWeight k D X N n r = ⊥ := by
-  apply Submodule.span_eq_bot.mpr
-  rintro v ⟨d, z, hz, rfl⟩
-  exact False.elim (Nat.not_le_of_gt h (word_count_le hz))
-
-theorem tensor_weight_mem {n r : ℕ} (d : D) {v : term k (TrivSqZeroExt D X) N n}
-    (hv : v ∈ weight k D X N n r) : d ⊗ₜ[k] v ∈ twoSidedWeight k D X N n r := by
-  let g := TensorProduct.mk k D (term k (TrivSqZeroExt D X) N n) d
-  have hle : weight k D X N n r ≤
-      ((twoSidedWeight k D X N n r).restrictScalars k).comap g := by
-    apply Submodule.span_le.mpr
-    intro z hz
-    exact Submodule.subset_span ⟨d, z, hz, rfl⟩
-  exact hle hv
-
-/-- Projection of the leading square-zero coefficient kills an ideal letter and retains a base letter. -/
-theorem coefficient_weight_mem {n r : ℕ}
-    {v : term k (TrivSqZeroExt D X) N (n+1)} (hv : v ∈ weight k D X N (n+1) r) :
-    FreeBaseChange.coefficient (fstHom k D X) (term k (TrivSqZeroExt D X) N n) v ∈
-      twoSidedWeight k D X N n r := by
-  let g := FreeBaseChange.coefficient (fstHom k D X) (term k (TrivSqZeroExt D X) N n)
-  have hle : weight k D X N (n+1) r ≤
-      ((twoSidedWeight k D X N n r).restrictScalars k).comap g := by
-    apply Submodule.span_le.mpr
-    intro z hz
-    cases hz with
-    | base d h =>
-      exact Submodule.subset_span ⟨d, _, h, rfl⟩
-    | ideal x h =>
-      change (0 : D) ⊗ₜ[k] _ ∈ twoSidedWeight k D X N n _
-      rw [TensorProduct.zero_tmul]
-      exact Submodule.zero_mem _
-  exact hle hv
 
 variable [Module (TrivSqZeroExt D X) N] [IsScalarTower k (TrivSqZeroExt D X) N]
 
-/-- The actual D-linear two-sided differential preserves X-count; no flatness enters the proof. -/
-theorem twoSidedDifferential_mem
-    (hN : ∀ (x : X) (v : N), (inr x : TrivSqZeroExt D X) • v = 0)
-    (n r : ℕ) {v : D ⊗[k] term k (TrivSqZeroExt D X) N (n+1)}
-    (hv : v ∈ twoSidedWeight k D X N (n+1) r) :
-    twoSidedDifferential k (TrivSqZeroExt D X) D N (fstHom k D X) n v ∈
-      twoSidedWeight k D X N n r := by
-  have hle : twoSidedWeight k D X N (n+1) r ≤
-      (twoSidedWeight k D X N n r).comap
-        (twoSidedDifferential k (TrivSqZeroExt D X) D N (fstHom k D X) n) := by
-    apply Submodule.span_le.mpr
-    rintro v ⟨d, z, hz, rfl⟩
-    change twoSidedDifferential k (TrivSqZeroExt D X) D N (fstHom k D X) n
-      (d ⊗ₜ[k] z) ∈ twoSidedWeight k D X N n r
-    rw [twoSidedDifferential_tmul]
-    exact Submodule.sub_mem _
-      (Submodule.smul_mem _ d (coefficient_weight_mem (Submodule.subset_span hz)))
-      (tensor_weight_mem d (differential_mem hN n r (Submodule.subset_span hz)))
-  exact hle hv
-
 variable (k D X N)
 
-/-- A genuine D-module chain complex for each fixed number of square-zero entries. -/
-def twoSidedWeightComplex
-    (hN : ∀ (x : X) (v : N), (inr x : TrivSqZeroExt D X) • v = 0) (r : ℕ) :
-    ChainComplex (ModuleCat D) ℕ :=
-  ChainComplex.of (fun n => ModuleCat.of D (twoSidedWeight k D X N n r))
-    (fun n => ModuleCat.ofHom
-      ((twoSidedDifferential k (TrivSqZeroExt D X) D N (fstHom k D X) n).restrict
-        (fun v hv => twoSidedDifferential_mem hN n r hv)))
-    (fun n => by
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro v
-      apply Subtype.ext
-      exact LinearMap.congr_fun
-        (twoSidedDifferential_sq k (TrivSqZeroExt D X) D N (fstHom k D X) n) v)
 end DerivedBar.SquareZero
 
 end
@@ -737,15 +521,6 @@ def baseProjection : Module.End k (TrivSqZeroExt D X) :=
 def idealProjection : Module.End k (TrivSqZeroExt D X) :=
   LinearMap.id - baseProjection k D X
 
-@[simp] theorem baseProjection_inl (d : D) :
-    baseProjection k D X (inl d) = inl d := rfl
-@[simp] theorem baseProjection_inr (x : X) :
-    baseProjection k D X (inr x) = 0 := rfl
-@[simp] theorem idealProjection_inl (d : D) :
-    idealProjection k D X (inl d) = 0 := by simp [idealProjection]
-@[simp] theorem idealProjection_inr (x : X) :
-    idealProjection k D X (inr x) = inr x := by simp [idealProjection]
-
 /-- The actual linear projection onto words with a prescribed X-count. -/
 def projection : (n r : ℕ) → Module.End k (term k (TrivSqZeroExt D X) N n)
   | 0, 0 => LinearMap.id
@@ -754,131 +529,10 @@ def projection : (n r : ℕ) → Module.End k (term k (TrivSqZeroExt D X) N n)
   | n+1, r+1 => TensorProduct.map (baseProjection k D X) (projection n (r+1)) +
       TensorProduct.map (idealProjection k D X) (projection n r)
 
-@[simp] theorem projection_base (n r : ℕ) (d : D)
-    (v : term k (TrivSqZeroExt D X) N n) :
-    projection k D X N (n+1) r ((inl d : TrivSqZeroExt D X) ⊗ₜ[k] v) =
-      (inl d : TrivSqZeroExt D X) ⊗ₜ[k] projection k D X N n r v := by
-  cases r <;> simp [projection]
-
-@[simp] theorem projection_ideal_zero (n : ℕ) (x : X)
-    (v : term k (TrivSqZeroExt D X) N n) :
-    projection k D X N (n+1) 0 ((inr x : TrivSqZeroExt D X) ⊗ₜ[k] v) = 0 := by
-  simp [projection]
-
-@[simp] theorem projection_ideal_succ (n r : ℕ) (x : X)
-    (v : term k (TrivSqZeroExt D X) N n) :
-    projection k D X N (n+1) (r+1) ((inr x : TrivSqZeroExt D X) ⊗ₜ[k] v) =
-      (inr x : TrivSqZeroExt D X) ⊗ₜ[k] projection k D X N n r v := by
-  simp [projection]
-
 variable {k D X N}
-
-/-- The projections separate homogeneous bar words exactly. -/
-theorem projection_word {n s : ℕ} {v : term k (TrivSqZeroExt D X) N n}
-    (hv : Word k D X N n s v) (r : ℕ) :
-    projection k D X N n r v = if r = s then v else 0 := by
-  induction hv generalizing r with
-  | nil v => cases r <;> simp [projection]
-  | @base n s v d h ih =>
-    rw [projection_base, ih]
-    split <;> simp_all
-  | @ideal n s v x h ih =>
-    cases r with
-    | zero =>
-      rw [projection_ideal_zero k D X N n x v]
-      simp
-    | succ r =>
-      rw [projection_ideal_succ, ih]
-      by_cases hrs : r = s <;> simp [hrs]
-
-/-- Identity on the whole homogeneous subspace, not merely on individual words. -/
-theorem projection_self {n r : ℕ} {v : term k (TrivSqZeroExt D X) N n}
-    (hv : v ∈ weight k D X N n r) : projection k D X N n r v = v := by
-  have hle : weight k D X N n r ≤
-      (projection k D X N n r - LinearMap.id).ker := by
-    apply Submodule.span_le.mpr
-    intro z hz
-    change projection k D X N n r z - z = 0
-    rw [projection_word hz r, if_pos rfl, sub_self]
-  have h := hle hv
-  change projection k D X N n r v - v = 0 at h
-  exact sub_eq_zero.mp h
-
-/-- Distinct counts are annihilated by the projection. -/
-theorem projection_other {n r s : ℕ} (hrs : r ≠ s)
-    {v : term k (TrivSqZeroExt D X) N n} (hv : v ∈ weight k D X N n s) :
-    projection k D X N n r v = 0 := by
-  have hle : weight k D X N n s ≤ (projection k D X N n r).ker := by
-    apply Submodule.span_le.mpr
-    intro z hz
-    change projection k D X N n r z = 0
-    rw [projection_word hz r, if_neg hrs]
-  exact hle hv
-
-/-- Homogeneous bar subspaces with distinct counts have zero intersection. -/
-theorem weight_disjoint (n : ℕ) {r s : ℕ} (hrs : r ≠ s) :
-    Disjoint (weight k D X N n r) (weight k D X N n s) := by
-  rw [Submodule.disjoint_def]
-  intro v hr hs
-  rw [← projection_self hr, projection_other hrs hs]
-
 
 variable (k D X N)
 
-/-- Expanding each actual algebra entry as D ⊕ X spans every absolute bar term. -/
-theorem all_words_span (n : ℕ) :
-    Submodule.span k {v : term k (TrivSqZeroExt D X) N n |
-      ∃ r, Word k D X N n r v} = ⊤ := by
-  induction n with
-  | zero =>
-    apply top_unique
-    intro v _
-    exact Submodule.subset_span ⟨0, Word.nil v⟩
-  | succ n ih =>
-    apply top_unique
-    intro v _
-    induction v using TensorProduct.inductionOn with
-    | add x y hx hy => exact Submodule.add_mem _ (hx trivial) (hy trivial)
-    | tmul a v =>
-      let T := Submodule.span k {w : term k (TrivSqZeroExt D X) N (n+1) |
-        ∃ r, Word k D X N (n+1) r w}
-      let g := TensorProduct.mk k (TrivSqZeroExt D X) (term k (TrivSqZeroExt D X) N n) a
-      have hle : Submodule.span k {w | ∃ r, Word k D X N n r w} ≤ T.comap g := by
-        apply Submodule.span_le.mpr
-        rintro w ⟨r, hw⟩
-        change a ⊗ₜ[k] w ∈ T
-        rw [← inl_fst_add_inr_snd_eq a, TensorProduct.add_tmul]
-        exact Submodule.add_mem _
-          (Submodule.subset_span ⟨r, Word.base a.fst hw⟩)
-          (Submodule.subset_span ⟨r+1, Word.ideal a.snd hw⟩)
-      apply hle
-      rw [ih]
-      trivial
-
-/-- Every value of the count projection lies in the corresponding homogeneous subspace. -/
-theorem projection_mem (n r : ℕ) (v : term k (TrivSqZeroExt D X) N n) :
-    projection k D X N n r v ∈ weight k D X N n r := by
-  have hle : Submodule.span k {w | ∃ s, Word k D X N n s w} ≤
-      (weight k D X N n r).comap (projection k D X N n r) := by
-    apply Submodule.span_le.mpr
-    rintro w ⟨s, hw⟩
-    change projection k D X N n r w ∈ weight k D X N n r
-    rw [projection_word hw r]
-    split_ifs with h
-    · subst s
-      exact Submodule.subset_span hw
-    · exact Submodule.zero_mem _
-  apply hle
-  rw [all_words_span]
-  trivial
-
-/-- The count subspaces span the entire bar term. -/
-theorem weight_iSup (n : ℕ) : (⨆ r, weight k D X N n r) = ⊤ := by
-  apply top_unique
-  rw [← all_words_span k D X N n]
-  apply Submodule.span_le.mpr
-  rintro v ⟨r, hr⟩
-  exact (le_iSup (fun r => weight k D X N n r) r) (Submodule.subset_span hr)
 end DerivedBar.SquareZero
 
 end
@@ -897,101 +551,15 @@ noncomputable section
 namespace DerivedBar.SquareZero
 universe u
 
-private theorem internal_of_projections {R V : Type u} [Ring R] [AddCommGroup V] [Module R V]
-    (S : ℕ → Submodule R V) (p : ℕ → Module.End R V)
-    (hself : ∀ r v, v ∈ S r → p r v = v)
-    (hother : ∀ r s, r ≠ s → ∀ v, v ∈ S s → p r v = 0)
-    (htop : iSup S = ⊤) : DirectSum.IsInternal S := by
-  apply DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top _ htop
-  intro r
-  rw [Submodule.disjoint_def]
-  intro v hv hrest
-  have hle : (⨆ (s : ℕ) (_ : s ≠ r), S s) ≤ (p r).ker := by
-    refine iSup_le fun s => iSup_le fun hs => ?_
-    intro w hw
-    exact hother r s (Ne.symm hs) w hw
-  have hz := hle hrest
-  change p r v = 0 at hz
-  rwa [hself r v hv] at hz
-
 variable (k D X N : Type u) [Field k] [Ring D] [Algebra k D]
   [AddCommGroup X] [Module k X] [Module D X] [Module Dᵐᵒᵖ X]
   [SMulCommClass D Dᵐᵒᵖ X] [IsScalarTower k D X] [IsScalarTower k Dᵐᵒᵖ X]
   [AddCommGroup N] [Module k N]
 
-/-- The homogeneous absolute bar term is an internal direct sum. -/
-theorem weight_internal (n : ℕ) : DirectSum.IsInternal (weight k D X N n) :=
-  internal_of_projections _ (projection k D X N n)
-    (fun _ _ h => projection_self h) (fun _ _ h _ hv => projection_other h hv)
-    (weight_iSup k D X N n)
-
-/-- Actual D-linear count projection on the two-sided bar term. -/
-def twoSidedProjection (n r : ℕ) : Module.End D (D ⊗[k] term k (TrivSqZeroExt D X) N n) :=
-  AlgebraTensorModule.lTensor D D (projection k D X N n r)
-
-@[simp] theorem twoSidedProjection_tmul (n r : ℕ) (d : D)
-    (v : term k (TrivSqZeroExt D X) N n) :
-    twoSidedProjection k D X N n r (d ⊗ₜ[k] v) = d ⊗ₜ[k] projection k D X N n r v := rfl
-
 variable {k D X N}
-
-theorem twoSidedProjection_self {n r : ℕ}
-    {v : D ⊗[k] term k (TrivSqZeroExt D X) N n} (hv : v ∈ twoSidedWeight k D X N n r) :
-    twoSidedProjection k D X N n r v = v := by
-  have hle : twoSidedWeight k D X N n r ≤
-      (twoSidedProjection k D X N n r - LinearMap.id).ker := by
-    apply Submodule.span_le.mpr
-    rintro w ⟨d, z, hz, rfl⟩
-    change d ⊗ₜ[k] projection k D X N n r z - d ⊗ₜ[k] z = 0
-    rw [projection_word hz r, if_pos rfl, sub_self]
-  have hz := hle hv
-  change twoSidedProjection k D X N n r v - v = 0 at hz
-  exact sub_eq_zero.mp hz
-
-theorem twoSidedProjection_other {n r s : ℕ} (hrs : r ≠ s)
-    {v : D ⊗[k] term k (TrivSqZeroExt D X) N n} (hv : v ∈ twoSidedWeight k D X N n s) :
-    twoSidedProjection k D X N n r v = 0 := by
-  have hle : twoSidedWeight k D X N n s ≤ (twoSidedProjection k D X N n r).ker := by
-    apply Submodule.span_le.mpr
-    rintro w ⟨d, z, hz, rfl⟩
-    change d ⊗ₜ[k] projection k D X N n r z = 0
-    rw [projection_word hz r, if_neg hrs, TensorProduct.tmul_zero]
-  exact hle hv
 
 variable (k D X N)
 
-/-- Expansion of internal A entries as D ⊕ X spans the two-sided bar term as a D-module. -/
-theorem twoSidedWeight_iSup (n : ℕ) : (⨆ r, twoSidedWeight k D X N n r) = ⊤ := by
-  apply top_unique
-  intro v hv
-  clear hv
-  induction v using TensorProduct.inductionOn with
-  | add x y hx hy => exact Submodule.add_mem _ hx hy
-  | tmul d v =>
-    let T := (⨆ r, twoSidedWeight k D X N n r)
-    let g := TensorProduct.mk k D (term k (TrivSqZeroExt D X) N n) d
-    have hle : Submodule.span k {w | ∃ r, Word k D X N n r w} ≤
-        (T.restrictScalars k).comap g := by
-      apply Submodule.span_le.mpr
-      rintro w ⟨r, hw⟩
-      exact (le_iSup (twoSidedWeight k D X N n) r)
-        (Submodule.subset_span ⟨d, w, hw, rfl⟩)
-    apply hle
-    rw [all_words_span]
-    trivial
-
-/-- The genuine D-module decomposition of each two-sided bar term by X-count. -/
-theorem twoSidedWeight_internal (n : ℕ) : DirectSum.IsInternal (twoSidedWeight k D X N n) :=
-  internal_of_projections _ (twoSidedProjection k D X N n)
-    (fun _ _ h => twoSidedProjection_self h)
-    (fun _ _ h _ hv => twoSidedProjection_other h hv)
-    (twoSidedWeight_iSup k D X N n)
-
-/-- Canonical sum of homogeneous tensors, as a linear equivalence. -/
-def twoSidedWeightEquiv (n : ℕ) :
-    (⨁ r : ℕ, twoSidedWeight k D X N n r) ≃ₗ[D]
-      D ⊗[k] term k (TrivSqZeroExt D X) N n :=
-  LinearEquiv.ofBijective (DirectSum.coeLinearMap _) (twoSidedWeight_internal k D X N n)
 end DerivedBar.SquareZero
 
 end
@@ -1010,20 +578,6 @@ noncomputable section
 namespace DerivedBar
 universe u
 
-/-- The direct sum of module chain complexes, with the componentwise actual differential. -/
-def directSumComplex {R : Type u} [Ring R] (C : ℕ → ChainComplex (ModuleCat R) ℕ) :
-    ChainComplex (ModuleCat R) ℕ :=
-  ChainComplex.of (fun n => ModuleCat.of R (⨁ r, (C r).X n))
-    (fun n => ModuleCat.ofHom (DirectSum.lmap (fun r => ((C r).d (n+1) n).hom)))
-    (fun n => by
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro z
-      apply DFinsupp.ext
-      intro r
-      exact LinearMap.congr_fun
-        (ModuleCat.hom_ext_iff.mp ((C r).d_comp_d (n+1+1) (n+1) n)) (z r))
-
 namespace SquareZero
 variable (k D X N : Type u) [Field k] [Ring D] [Algebra k D]
   [AddCommGroup X] [Module k X] [Module D X] [Module Dᵐᵒᵖ X]
@@ -1032,35 +586,6 @@ variable (k D X N : Type u) [Field k] [Ring D] [Algebra k D]
   [Module (TrivSqZeroExt D X) N] [IsScalarTower k (TrivSqZeroExt D X) N]
 variable (hN : ∀ (x : X) (v : N), (inr x : TrivSqZeroExt D X) • v = 0)
 
-/-- Chain-level count splitting of the actual two-sided absolute bar complex.
-This is the first chain isomorphism in the proof of manuscript prop:bar-splitting.
-Identification of these summands with derived tensor iterates is a separate dependency. -/
-def countSplitting :
-    directSumComplex (twoSidedWeightComplex k D X N hN) ≅
-      twoSidedComplex k (TrivSqZeroExt D X) D N (fstHom k D X) :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun n => (twoSidedWeightEquiv k D X N n).toModuleIso)
-    (by
-      intro i j hij
-      change j+1 = i at hij
-      subst i
-      apply ModuleCat.hom_ext
-      apply DirectSum.linearMap_ext
-      intro r
-      apply LinearMap.ext
-      intro v
-      simp only [directSumComplex, twoSidedComplex, ChainComplex.of_d,
-        ModuleCat.hom_comp, ModuleCat.hom_ofHom, twoSidedWeightEquiv]
-      change twoSidedDifferential k (TrivSqZeroExt D X) D N (fstHom k D X) j
-          (DirectSum.coeLinearMap (twoSidedWeight k D X N (j+1))
-            (DirectSum.lof D ℕ _ r v)) =
-        DirectSum.coeLinearMap (twoSidedWeight k D X N j)
-          (DirectSum.lmap (fun r => ((twoSidedWeightComplex k D X N hN r).d (j+1) j).hom)
-            (DirectSum.lof D ℕ _ r v))
-      rw [DirectSum.lmap_lof]
-      erw [DirectSum.coeLinearMap_lof, DirectSum.coeLinearMap_lof]
-      simp only [twoSidedWeightComplex, ChainComplex.of_d, ModuleCat.hom_ofHom]
-      rfl)
 end SquareZero
 end DerivedBar
 
@@ -1129,15 +654,6 @@ variable (k D X N : Type u) [Field k] [Ring D] [Algebra k D]
   [AddCommGroup N] [Module k N]
   [Module (TrivSqZeroExt D X) N] [IsScalarTower k (TrivSqZeroExt D X) N]
 
-/-- The tensor of the actual free resolution splits by X-count as a D-module chain complex.
-The identification of count r with the shifted r-fold derived tensor remains separate. -/
-def tensorCountSplitting
-    (hN : ∀ (x : X) (v : N), (inr x : TrivSqZeroExt D X) • v = 0) :
-    tensorBarComplex k (TrivSqZeroExt D X) D N (fstHom k D X) ≅
-      directSumComplex (twoSidedWeightComplex k D X N hN) :=
-  tensorBarIso k (TrivSqZeroExt D X) D N (fstHom k D X) ≪≫
-    (countSplitting k D X N hN).symm
-
 end SquareZero
 end DerivedBar
 
@@ -1198,10 +714,6 @@ def map (h : V →ₗ[D] W) : tensor k D X V →ₗ[D] tensor k D X W :=
     ((quotient k D X W).comp (AlgebraTensorModule.lTensor D X (h.restrictScalars k)))
     (map_relations k D X V W h)
 
-@[simp] theorem map_quotient (h : V →ₗ[D] W) (x : X) (v : V) :
-    map k D X V W h (quotient k D X V (x ⊗ₜ[k] v)) =
-      quotient k D X W (x ⊗ₜ[k] h v) := rfl
-
 theorem map_comp (h : V →ₗ[D] W) (g : W →ₗ[D] U) :
     map k D X V U (g.comp h) = (map k D X W U g).comp (map k D X V W h) := by
   apply (relations k D X V).linearMap_qext
@@ -1255,9 +767,6 @@ def rightAction : X ⊗[k] D →ₗ[D] X :=
         rw [TensorProduct.smul_tmul']
         exact (smul_comm a (MulOpposite.op d) x).symm
       | add v w hv hw => simp_all [smul_add] }
-
-@[simp] theorem rightAction_tmul (x : X) (d : D) :
-    rightAction k D X (x ⊗ₜ[k] d) = MulOpposite.op d • x := rfl
 
 variable (W : Type u) [AddCommGroup W] [Module k W]
 
@@ -1355,59 +864,9 @@ section FreeMaps
 variable (V W U : Type u) [AddCommGroup V] [Module k V]
   [AddCommGroup W] [Module k W] [AddCommGroup U] [Module k U]
 
-/-- Balanced tensor on a map of free modules, in the explicit field-tensor coordinates. -/
-def freeMap (h : D ⊗[k] V →ₗ[D] D ⊗[k] W) : X ⊗[k] V →ₗ[D] X ⊗[k] W :=
-  (descend k D X W).comp ((map k D X _ _ h).comp (insert k D X V))
-
-/-- Coordinate change commutes with every free-module differential. -/
-theorem freeMap_descend (h : D ⊗[k] V →ₗ[D] D ⊗[k] W)
-    (z : tensor k D X (D ⊗[k] V)) :
-    freeMap k D X V W h (descend k D X V z) =
-      descend k D X W (map k D X _ _ h z) := by
-  change descend k D X W (map k D X _ _ h (insert k D X V (descend k D X V z))) = _
-  rw [show insert k D X V (descend k D X V z) = z from
-    LinearMap.congr_fun (insert_descend k D X V) z]
-
-theorem freeMap_comp (h : D ⊗[k] V →ₗ[D] D ⊗[k] W)
-    (g : D ⊗[k] W →ₗ[D] D ⊗[k] U) :
-    freeMap k D X V U (g.comp h) =
-      (freeMap k D X W U g).comp (freeMap k D X V W h) := by
-  apply LinearMap.ext
-  intro z
-  change descend k D X U (map k D X _ _ (g.comp h) (insert k D X V z)) =
-    freeMap k D X W U g (descend k D X W (map k D X _ _ h (insert k D X V z)))
-  rw [freeMap_descend, map_comp]
-  rfl
-
-@[simp] theorem freeMap_zero : freeMap k D X V W 0 = 0 := by
-  apply LinearMap.ext
-  intro z
-  simp only [freeMap, LinearMap.comp_apply, map_zero, LinearMap.zero_apply, _root_.map_zero]
 end FreeMaps
 
 variable (N : Type u) [AddCommGroup N] [Module k N] [Module D N] [IsScalarTower k D N]
-
-/-- The two-sided bar differential for arbitrary bimodule coefficients X. -/
-def barDifferential (n : ℕ) : X ⊗[k] DerivedBar.term k D N (n+1) →ₗ[D]
-    X ⊗[k] DerivedBar.term k D N n :=
-  freeMap k D X _ _ (DerivedBar.differential k D N (n+1))
-
-/-- Independent endpoint-minus-tail formula, including the noncommutative right action. -/
-theorem barDifferential_tmul (n : ℕ) (x : X) (z : DerivedBar.term k D N (n+1)) :
-    barDifferential k D X N n (x ⊗ₜ[k] z) =
-      collapse k D X (DerivedBar.term k D N n) (x ⊗ₜ[k] z) -
-        x ⊗ₜ[k] DerivedBar.differential k D N n z := by
-  change descend k D X (DerivedBar.term k D N n)
-    (map k D X _ _ (DerivedBar.differential k D N (n+1))
-      (insert k D X (DerivedBar.term k D N (n+1)) (x ⊗ₜ[k] z))) = _
-  rw [insert_tmul, map_quotient, DerivedBar.differential_succ_tmul, one_smul,
-    TensorProduct.tmul_sub, _root_.map_sub, _root_.map_sub,
-    descend_quotient, descend_quotient, collapse_tmul, MulOpposite.op_one, one_smul]
-
-theorem barDifferential_sq (n : ℕ) :
-    (barDifferential k D X N n).comp (barDifferential k D X N (n+1)) = 0 := by
-  unfold barDifferential
-  rw [← freeMap_comp, DerivedBar.differential_sq, freeMap_zero]
 
 /-- Balanced X tensor of the actual free projective resolution of N. -/
 def tensorResolution : ChainComplex (ModuleCat D) ℕ :=
@@ -1419,28 +878,6 @@ def tensorResolution : ChainComplex (ModuleCat D) ℕ :=
         (map k D X _ _ (DerivedBar.differential k D N (n+1+1))) = 0
       rw [← map_comp, DerivedBar.differential_sq, map_zero])
 
-/-- The explicit two-sided X,D,N bar complex, with no D-flatness assumption. -/
-def barComplex : ChainComplex (ModuleCat D) ℕ :=
-  ChainComplex.of (fun n => ModuleCat.of D (X ⊗[k] DerivedBar.term k D N n))
-    (fun n => ModuleCat.ofHom (barDifferential k D X N n))
-    (fun n => ModuleCat.hom_ext (barDifferential_sq k D X N n))
-
-/-- The explicit two-sided bar is isomorphic to genuine balanced tensor of the free resolution. -/
-def tensorResolutionIso : tensorResolution k D X N ≅ barComplex k D X N :=
-  HomologicalComplex.Hom.isoOfComponents
-    (fun n => (freeEquiv k D X (DerivedBar.term k D N n)).toModuleIso)
-    (by
-      intro i j hij
-      change j+1 = i at hij
-      subst i
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro z
-      simp only [tensorResolution, barComplex, ChainComplex.of_d,
-        ModuleCat.hom_comp, ModuleCat.hom_ofHom,
-        LinearEquiv.toModuleIso_hom]
-      exact freeMap_descend k D X (DerivedBar.term k D N (j+1))
-        (DerivedBar.term k D N j) (DerivedBar.differential k D N (j+1)) z)
 end DerivedBar.BimoduleTensor
 
 end
@@ -1486,15 +923,6 @@ def resolvedTensor (N : ModuleCat.{u} D) : ChainComplex (ModuleCat.{u} D) ℕ :=
   ((tensorFunctor k D X).mapHomologicalComplex (ComplexShape.down ℕ)).obj
     (DerivedBar.projectiveResolution k D N).complex
 
-/-- The explicit projective bar resolution computes actual derived tensor on modules,
-via mathlib's left derived functor to the homotopy category.
-Extension to bounded-above complexes and repeated totalization remains separate. -/
-def barComputesDerivedTensor (N : ModuleCat.{u} D) :
-    (tensorFunctor k D X).leftDerivedToHomotopyCategory.obj N ≅
-      (HomotopyCategory.quotient (ModuleCat.{u} D) (ComplexShape.down ℕ)).obj
-        (resolvedTensor k D X N) :=
-  (DerivedBar.projectiveResolution k D N).isoLeftDerivedToHomotopyCategoryObj
-    (tensorFunctor k D X)
 end DerivedBar.BimoduleTensor
 
 end
@@ -1563,24 +991,6 @@ def resolvedTensorIso (N : ModuleCat.{u} D) :
       exact (tensorFunctorObjIso_natural k D X (DerivedBar.term k D N (j+1+1))
         (DerivedBar.term k D N (j+1)) (DerivedBar.differential k D N (j+1))).symm)
 
-/-- The literal arbitrary-bimodule two-sided bar computes genuine derived tensor of a module.
-There is no flatness assumption or ordinary tensor-power replacement. -/
-def explicitBarComputesDerivedTensor (N : ModuleCat.{u} D) :
-    (tensorFunctor k D X).leftDerivedToHomotopyCategory.obj N ≅
-      (HomotopyCategory.quotient (ModuleCat.{u} D) (ComplexShape.down ℕ)).obj
-        (barComplex k D X N) :=
-  barComputesDerivedTensor k D X N ≪≫
-    (HomotopyCategory.quotient (ModuleCat.{u} D) (ComplexShape.down ℕ)).mapIso
-      (resolvedTensorIso k D X N ≪≫ tensorResolutionIso k D X N)
-
-/-- Actual left-derived tensor homology (Tor), computed by the explicit two-sided bar. -/
-def barHomologyIso (N : ModuleCat.{u} D) (i : ℕ) :
-    ((tensorFunctor k D X).leftDerived i).obj N ≅
-      (HomologicalComplex.homologyFunctor (ModuleCat.{u} D) (ComplexShape.down ℕ) i).obj
-        (barComplex k D X N) :=
-  (DerivedBar.projectiveResolution k D N).isoLeftDerivedObj (tensorFunctor k D X) i ≪≫
-    (HomologicalComplex.homologyFunctor (ModuleCat.{u} D) (ComplexShape.down ℕ) i).mapIso
-      (resolvedTensorIso k D X N ≪≫ tensorResolutionIso k D X N)
 end DerivedBar.BimoduleTensor
 
 end
@@ -1655,14 +1065,6 @@ def resolvedTensorIso :
         DerivedBar.complex, ChainComplex.of_d, Functor.mapHomologicalComplex_obj_d]
       exact (tensorFunctorObjIso_natural f (DerivedBar.term k A N (j+1+1))
           (DerivedBar.term k A N (j+1)) (DerivedBar.differential k A N (j+1))).symm)
-
-/-- The left-derived balanced tensor functor is computed by exactly the
-original tensorBarComplex, via the proved free bar projective resolution. -/
-def tensorBarComputesLeftDerived :
-    (tensorFunctor f).leftDerivedToHomotopyCategory.obj (ModuleCat.of A N) ≅
-      (HomotopyCategory.quotient (ModuleCat.{u} D) (.down ℕ)).obj (tensorBarComplex k A D N f) :=
-  (DerivedBar.projectiveResolution k A N).isoLeftDerivedToHomotopyCategoryObj (tensorFunctor f) ≪≫
-    (HomotopyCategory.quotient (ModuleCat.{u} D) (.down ℕ)).mapIso (resolvedTensorIso f N)
 
 def tensorBarHomologyIso (i : ℕ) :
     ((tensorFunctor f).leftDerived i).obj (ModuleCat.of A N) ≅
@@ -1785,29 +1187,6 @@ variable (X : Type u) [AddCommGroup X] [Module D X] [Module Dᵐᵒᵖ X]
   [SMulCommClass D Dᵐᵒᵖ X] [Module k X]
   [IsScalarTower k D X] [IsScalarTower k Dᵐᵒᵖ X]
 
-/-- The manuscript's actual split square-zero projection has square-zero kernel. -/
-theorem kernel_square_zero (a b : TrivSqZeroExt D X)
-    (ha : a ∈ RingHom.ker (TrivSqZeroExt.fstHom k D X).toRingHom)
-    (hb : b ∈ RingHom.ker (TrivSqZeroExt.fstHom k D X).toRingHom) : a*b=0 := by
-  have ha0 : a.fst=0 := ha
-  have hb0 : b.fst=0 := hb
-  apply TrivSqZeroExt.ext <;> simp [TrivSqZeroExt.fst_mul, TrivSqZeroExt.snd_mul, ha0, hb0]
-
-/-- rad(D ⋉ X) is the preimage of rad(D), hence consists precisely of pairs
-whose D coordinate is in rad(D). The X coordinate is unrestricted. -/
-theorem radical_eq_comap :
-    Ring.jacobson (TrivSqZeroExt D X) =
-      Ideal.comap (TrivSqZeroExt.fstHom k D X).toRingHom (Ring.jacobson D) := by
-  symm
-  apply comap_jacobson
-  · intro d; exact ⟨TrivSqZeroExt.inl d, rfl⟩
-  · exact fun a ha b hb => kernel_square_zero X a b ha hb
-
-/-- Every simple A-module is annihilated by the square-zero ideal, as used
-when identifying the simple modules with those over D. -/
-theorem square_zero_ideal_le_radical :
-    RingHom.ker (TrivSqZeroExt.fstHom k D X).toRingHom ≤ Ring.jacobson (TrivSqZeroExt D X) :=
-  squareZero_le_jacobson _ (fun a ha b hb => kernel_square_zero X a b ha hb)
 end LittleFinitistic.PDSquareZero
 
 end
@@ -1844,30 +1223,11 @@ def residueQuotientEquiv (f : A →+* D) (hf : Function.Surjective f)
       Ideal.Quotient.mk (Ring.jacobson D) (f a) := by
   simp [residueQuotientEquiv]
 
-/-- The nilpotent ideal annihilates every actual simple left A-module. -/
-theorem kernel_annihilates_simple (f : A →+* D)
-    (hsq : ∀ a ∈ RingHom.ker f, ∀ b ∈ RingHom.ker f, a*b=0)
-    (S : Type u) [AddCommGroup S] [Module A S] [IsSimpleModule A S]
-    (a : A) (ha : a ∈ RingHom.ker f) (s : S) : a • s=0 :=
-  Module.mem_annihilator.mp
-    (IsSemisimpleModule.jacobson_le_annihilator A S
-      (squareZero_le_jacobson (RingHom.ker f) hsq ha)) s
-
 variable {k : Type u} [Field k] [Algebra k D]
 variable (X : Type u) [AddCommGroup X] [Module D X] [Module Dᵐᵒᵖ X]
   [SMulCommClass D Dᵐᵒᵖ X] [Module k X]
   [IsScalarTower k D X] [IsScalarTower k Dᵐᵒᵖ X]
 
-/-- The exact quotient-ring isomorphism S in Section 6. -/
-def squareZeroResidueEquiv :
-    TrivSqZeroExt D X ⧸ Ring.jacobson (TrivSqZeroExt D X) ≃+* D ⧸ Ring.jacobson D :=
-  residueQuotientEquiv (TrivSqZeroExt.fstHom k D X).toRingHom
-    (fun d => ⟨TrivSqZeroExt.inl d, rfl⟩)
-    (fun a ha b hb => kernel_square_zero X a b ha hb)
-
-@[simp] theorem squareZeroResidueEquiv_mk (a : TrivSqZeroExt D X) :
-    squareZeroResidueEquiv (k := k) X (Ideal.Quotient.mk _ a) =
-      Ideal.Quotient.mk (Ring.jacobson D) a.fst := residueQuotientEquiv_mk _ _ _ _
 end LittleFinitistic.PDSquareZero
 
 end
@@ -1920,10 +1280,6 @@ def lift (f : M →ₗ[k] N →ₗ[k] V)
     change TensorProduct.lift f ((MulOpposite.op a • m) ⊗ₜ[k] n - m ⊗ₜ[k] (a • n)) = 0
     simp only [map_sub, TensorProduct.lift.tmul, hf, sub_self])
 
-@[simp] theorem lift_mk (f : M →ₗ[k] N →ₗ[k] V)
-    (hf : ∀ (a : A) m n, f (MulOpposite.op a • m) n = f m (a • n)) (m : M) (n : N) :
-    lift f hf (mk k A M N m n) = f m n := rfl
-
 theorem induction_on {C : Tensor k A M N → Prop} (x : Tensor k A M N)
     (hz : C 0) (ht : ∀ m n, C (mk k A M N m n))
     (ha : ∀ a b, C a → C b → C (a+b)) : C x := by
@@ -1973,10 +1329,6 @@ def mapRight (f : M →ₗ[A] N) : BalancedTensor.Tensor k A U M →ₗ[k]
       change BalancedTensor.mk k A U N (MulOpposite.op a • u) (f m) =
         BalancedTensor.mk k A U N u (f (a • m))
       rw [f.map_smul, BalancedTensor.balance])
-
-@[simp] theorem mapRight_mk (f : M →ₗ[A] N) (u : U) (m : M) :
-    mapRight (k := k) U f (BalancedTensor.mk k A U M u m) =
-      BalancedTensor.mk k A U N u (f m) := rfl
 
 omit [Algebra k A] [IsScalarTower k A N] in
 /-- Radical multiplication is killed by tensor with any right module
@@ -2075,15 +1427,6 @@ theorem quotient_radical_nontrivial [Module.Finite A P] [Nontrivial P] :
   apply Submodule.Quotient.nontrivial_iff.mpr
   exact ne_of_lt (Submodule.jacobson_smul_lt_top (R := A) (M := P) ⊤)
 
-/-- Any map into a simple module annihilates the radical of its domain. -/
-theorem simple_map_radical_zero
-    {S : Type v} [AddCommGroup S] [Module A S] [IsSimpleModule A S]
-    (f : P →ₗ[A] S) (x : P) (hx : x ∈ Module.jacobson A P) : f x = 0 := by
-  have h := Module.le_comap_jacobson f hx
-  have hs : Module.jacobson A S = ⊥ := by
-    apply bot_unique
-    exact sInf_le isCoatom_bot
-  simpa [hs] using h
 end LittleFinitistic.PDRadical
 
 end
@@ -2118,10 +1461,6 @@ def residuePair : Residue (A := A) →ₗ[k] N →ₗ[k] Top (A := A) N := by
     ext n
     apply (Submodule.Quotient.mk_eq_zero _).mpr
     exact Submodule.smul_mem_smul ha mem_top)
-
-@[simp] theorem residuePair_mk (a : A) (n : N) :
-    residuePair (k := k) N (Submodule.Quotient.mk a) n =
-      (radicalProduct N).mkQ (a • n) := rfl
 
 def residueEval : BalancedTensor.Tensor k A (Residue (A := A)) N →ₗ[k] Top (A := A) N :=
   BalancedTensor.lift (residuePair (k := k) N) (by
@@ -2187,10 +1526,6 @@ namespace LittleFinitistic.PDTensor
 universe u
 variable {k A : Type u} [Field k] [Ring A] [Algebra k A]
 
-/-- The right-module quotient used by tensor detection is the underlying
-vector space of the usual quotient ring A/rad A. -/
-def residueRingEquiv : Residue (A := A) ≃ₗ[k] A ⧸ Ring.jacobson A :=
-  LinearEquiv.refl k _
 end LittleFinitistic.PDTensor
 
 end
@@ -2660,22 +1995,6 @@ def mapLeft (f : M →ₗ[Aᵐᵒᵖ] M') : Tensor k A M N →ₗ[k] Tensor k A 
 @[simp] theorem mapLeft_mk (f : M →ₗ[Aᵐᵒᵖ] M') (m : M) (n : N) :
     mapLeft (k := k) N f (mk k A M N m n) = mk k A M' N (f m) n := rfl
 
-@[simp] theorem mapLeft_id : mapLeft (k := k) N (LinearMap.id : M →ₗ[Aᵐᵒᵖ] M) = LinearMap.id := by
-  apply ext
-  intro m n
-  rfl
-
-@[simp] theorem mapLeft_comp (f : M →ₗ[Aᵐᵒᵖ] M') (g : M' →ₗ[Aᵐᵒᵖ] M'') :
-    mapLeft (k := k) N (g.comp f) = (mapLeft (k := k) N g).comp (mapLeft (k := k) N f) := by
-  apply ext
-  intro m n
-  rfl
-
-@[simp] theorem mapLeft_add (f g : M →ₗ[Aᵐᵒᵖ] M') :
-    mapLeft (k := k) N (f+g) = mapLeft (k := k) N f + mapLeft (k := k) N g := by
-  apply ext
-  intro m n
-  simp
 end LittleFinitistic.BalancedTensor
 
 end
@@ -2719,9 +2038,6 @@ def map : PDTensor.Residue (A := A) →ₗ[k] InflatedResidue f :=
       change a ∈ Ring.jacobson A at ha
       rw [← he] at ha
       exact ha)
-
-@[simp] theorem map_mk (a : A) : map f hf hsq (Submodule.Quotient.mk a) =
-    (Submodule.Quotient.mk (f a) : PDTensor.Residue (A := D)) := rfl
 
 /-- The radical quotient-ring comparison also respects the actual k action. -/
 def equiv : PDTensor.Residue (A := A) ≃ₗ[k] InflatedResidue f :=
@@ -2812,9 +2128,6 @@ instance : Ring (RightBase f) := inferInstanceAs (Ring D)
 instance : Algebra k (RightBase f) := inferInstanceAs (Algebra k D)
 instance : Module Aᵐᵒᵖ (RightBase f) := Module.compHom D f.toRingHom.op
 
-@[simp] theorem right_smul (a : A) (d : RightBase f) :
-    MulOpposite.op a • d = (show RightBase f from (show D from d) * f a) := rfl
-
 variable (V : Type u) [AddCommGroup V] [Module k V] [Module A V] [IsScalarTower k A V]
 
 /-- Quotient map from the detector tensor to the actual left D-linear bar quotient. -/
@@ -2853,16 +2166,6 @@ def inverse : DerivedBar.Balanced.tensor f V →ₗ[k] BalancedTensor.Tensor k A
   ((DerivedBar.Balanced.relations f V).restrictScalars k).liftQ
     (BalancedTensor.relations k A (RightBase f) V).mkQ (relations_kill f V)
 
-omit [IsScalarTower k A V] in
-@[simp] theorem forward_mk (d : RightBase f) (v : V) :
-    forward f V (BalancedTensor.mk k A (RightBase f) V d v) =
-      DerivedBar.Balanced.quotient f V (d ⊗ₜ[k] v) := rfl
-
-omit [IsScalarTower k A V] in
-@[simp] theorem inverse_quotient (d : D) (v : V) :
-    inverse f V (DerivedBar.Balanced.quotient f V (d ⊗ₜ[k] v)) =
-      BalancedTensor.mk k A (RightBase f) V d v := rfl
-
 /-- Canonical actual quotient equivalence, on representatives d tensor v. -/
 def equiv : BalancedTensor.Tensor k A (RightBase f) V ≃ₗ[k] DerivedBar.Balanced.tensor f V :=
   LinearEquiv.ofLinearMap (forward f V) (inverse f V) (by
@@ -2885,15 +2188,6 @@ theorem natural (h : V →ₗ[A] W) :
   intro d v
   rfl
 
-omit [IsScalarTower k A V] in
-/-- Exterior D multiplication agrees on every tensor generator. -/
-theorem left_action (d b : D) (v : V) :
-    forward f V (BalancedTensor.mk k A (RightBase f) V (d*b) v) =
-      d • forward f V (BalancedTensor.mk k A (RightBase f) V b v) := by
-  change DerivedBar.Balanced.quotient f V ((d*b) ⊗ₜ[k] v) =
-    d • DerivedBar.Balanced.quotient f V (b ⊗ₜ[k] v)
-  rw [← LinearMap.map_smul, TensorProduct.smul_tmul']
-  rfl
 end LittleFinitistic.PDBarQuotient
 
 end
@@ -2924,30 +2218,12 @@ instance leftTower : IsScalarTower k D (BalancedTensor.Tensor k A (RightBase f) 
 def linearEquiv : BalancedTensor.Tensor k A (RightBase f) V ≃ₗ[D]
     DerivedBar.Balanced.tensor f V := (equiv f V).toAddEquiv.linearEquiv D
 
-omit [IsScalarTower k A V] in
-/-- The transferred action is the original left regular multiplication. -/
-@[simp] theorem smul_mk (d b : D) (v : V) :
-    d • BalancedTensor.mk k A (RightBase f) V b v =
-      BalancedTensor.mk k A (RightBase f) V (d*b) v := by
-  apply (equiv f V).injective
-  exact ((linearEquiv f V).map_smul d _).trans (left_action f d b v).symm
-
-omit [IsScalarTower k A V] in
-/-- Compatibility with every exterior scalar, on arbitrary balanced tensors. -/
-theorem equiv_smul (d : D) (z : BalancedTensor.Tensor k A (RightBase f) V) :
-    equiv f V (d • z) = d • equiv f V z := (linearEquiv f V).map_smul d z
-
 variable {V} {W : Type u} [AddCommGroup W] [Module k W] [Module A W] [IsScalarTower k A W]
 def map (h : V →ₗ[A] W) : BalancedTensor.Tensor k A (RightBase f) V →ₗ[D]
     BalancedTensor.Tensor k A (RightBase f) W :=
   (linearEquiv f W).symm.toLinearMap.comp
     ((DerivedBar.Balanced.map f V W h).comp (linearEquiv f V).toLinearMap)
 
-theorem map_eq (h : V →ₗ[A] W) :
-    (map f h).restrictScalars k = PDTensor.mapRight (k := k) (RightBase f) h := by
-  apply BalancedTensor.ext
-  intro d v
-  rfl
 end LittleFinitistic.PDBarQuotient
 
 end
@@ -2964,35 +2240,6 @@ namespace LittleFinitistic.PDTensor
 universe u
 variable {k A : Type u} [Field k] [Ring A] [Algebra k A] [FiniteDimensional k A]
 
-include k in
-/-- The actual residue right module is semisimple. -/
-theorem residue_semisimple : IsSemisimpleModule Aᵐᵒᵖ (Residue (A := A)) := by
-  have : IsArtinianRing A := isArtinian_of_tower k inferInstance
-  let S := A ⧸ Ring.jacobson A
-  let q : A →+* S := Ideal.Quotient.mk (Ring.jacobson A)
-  have : IsSemisimpleRing S := inferInstance
-  have : IsSemisimpleRing Sᵐᵒᵖ := inferInstance
-  have : RingHomSurjective q.op := ⟨fun s => by
-    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective s.unop
-    exact ⟨MulOpposite.op a, congrArg MulOpposite.op ha⟩⟩
-  let f : A →ₛₗ[q.op] Sᵐᵒᵖ :=
-    { toFun := fun a => MulOpposite.op (q a)
-      map_add' := fun a b => by simp
-      map_smul' := fun a b => by change MulOpposite.op (q (b*a.unop)) = _; simp }
-  let e : Residue (A := A) →ₛₗ[q.op] Sᵐᵒᵖ :=
-    (rightRadical (A := A)).liftQ f (by
-      intro a ha
-      change MulOpposite.op (Ideal.Quotient.mk (Ring.jacobson A) a) = 0
-      rw [(Ideal.Quotient.eq_zero_iff_mem).mpr ha, MulOpposite.op_zero])
-  have hef : (fun s => e s) = (fun s : Residue (A := A) => MulOpposite.op (residueRingEquiv (k := k) s)) := by
-    funext s
-    induction s using Submodule.Quotient.induction_on with
-    | _ a => rfl
-  have he : Function.Bijective e := by
-    change Function.Bijective (fun s => e s)
-    rw [hef]
-    exact MulOpposite.op_bijective.comp (residueRingEquiv (k := k)).bijective
-  exact (e.isSemisimpleModule_iff_of_bijective he).mpr inferInstance
 end LittleFinitistic.PDTensor
 
 end
@@ -3010,45 +2257,11 @@ open CategoryTheory CategoryTheory.Limits
 universe u
 variable {A : Type u} [Ring A]
 
-/-- For an Artinian ring the left-defined ring radical annihilates every
-actual simple right module. The proof uses cyclicity and a genuine inverse;
-it does not assume a left/right-radical identification theorem. -/
-theorem right_simple_annihilated [IsArtinianRing A]
-    (U : Type u) [AddCommGroup U] [Module Aᵐᵒᵖ U] [IsSimpleModule Aᵐᵒᵖ U]
-    (a : A) (ha : a ∈ Ring.jacobson A) (u : U) : MulOpposite.op a • u=0 := by
-  by_contra hv
-  obtain ⟨b, hb⟩ := IsSimpleModule.toSpanSingleton_surjective Aᵐᵒᵖ hv u
-  change b • (MulOpposite.op a • u) = u at hb
-  have hab : -(a*b.unop) ∈ (⊥ : Ideal A).jacobson := by
-    rw [Ideal.jacobson_bot]
-    exact (Ring.jacobson A).neg_mem ((Ring.jacobson A).mul_mem_right b.unop ha)
-  obtain ⟨z, hz⟩ := Ideal.exists_mul_add_sub_mem_of_mem_jacobson (-(a*b.unop)) hab
-  have hz1 : z * (1-a*b.unop)=1 := by
-    have h : z * (-(a*b.unop)+1)-1=0 := hz
-    simpa [sub_eq_add_neg, add_comm] using sub_eq_zero.mp h
-  have hz2 : (1-a*b.unop)*z=1 := mul_eq_one_comm.mp hz1
-  have hu : MulOpposite.op (1-a*b.unop) • u=0 := by
-    simp [MulOpposite.op_sub, MulOpposite.op_mul, sub_smul, mul_smul, hb]
-  have hu0 : u=0 := by
-    calc
-      u = MulOpposite.op ((1-a*b.unop)*z) • u := by rw [hz2, MulOpposite.op_one, one_smul]
-      _ = MulOpposite.op z • (MulOpposite.op (1-a*b.unop) • u) := by
-        rw [MulOpposite.op_mul, mul_smul]
-      _ = 0 := by rw [hu, smul_zero]
-  apply hv
-  rw [hu0, smul_zero]
-
 variable {k : Type u} [Field k] [Algebra k A] [FiniteDimensional k A]
 variable (U : Type u) [AddCommGroup U] [Module k U] [Module Aᵐᵒᵖ U]
   [IsSimpleModule Aᵐᵒᵖ U]
 variable (M : PDMinimal.FiniteModule k A)
 
-/-- The derived tensor with every actual simple right module is the tensor
-of that simple module with the n-th minimal projective-resolution term. -/
-def simpleTorIsoTerm (n : ℕ) : Tor (k := k) U M.cat n ≅
-    (tensorFunctor k A U).obj (PDMinimal.term M n).cat := by
-  haveI : IsArtinianRing A := isArtinian_of_tower k inferInstance
-  exact torIsoTerm U M (right_simple_annihilated U) n
 end LittleFinitistic.PDTensor
 
 end
@@ -3201,13 +2414,6 @@ theorem pdLE_iff_residueTor_zero (n : ℕ) :
       IsZero (Tor (k := k) (Residue (A := A)) M.cat (n+1)) := by
   rw [PDMinimal.pdLE_iff_term_zero, residueTor_zero_iff_term]
 
-/-- The finite-projective-dimension implication used in cor:pd-detection. -/
-theorem finite_pd_of_bounded_residueTor
-    (h : ∃ b : ℕ, ∀ n, b < n → IsZero (Tor (k := k) (Residue (A := A)) M.cat n)) :
-    ∃ b : ℕ, HasProjectiveDimensionLE M.cat b := by
-  obtain ⟨b, hb⟩ := h
-  exact ⟨b, (pdLE_iff_residueTor_zero M b).mpr (hb (b+1) (by omega))⟩
-
 /-- The conclusion uses mathlib's actual numerical projective dimension. -/
 theorem projectiveDimension_le_of_residueTor_zero (n : ℕ)
     (h : IsZero (Tor (k := k) (Residue (A := A)) M.cat (n+1))) :
@@ -3231,30 +2437,6 @@ universe u
 variable {k A : Type u} [Field k] [Ring A] [Algebra k A] [FiniteDimensional k A]
 variable (U : Type u) [AddCommGroup U] [Module k U] [Module Aᵐᵒᵖ U]
 variable (M : PDMinimal.FiniteModule k A)
-
-/-- Any right module detects a lower bound through nonzero Tor; it need not
-be flat, finite-dimensional, or annihilated by the radical. -/
-theorem tor_zero_of_pdLT (n : ℕ) (h : HasProjectiveDimensionLT M.cat n) :
-    IsZero (Tor (k := k) U M.cat n) := by
-  have ht : Subsingleton (PDMinimal.term M n) := by
-    cases n with
-    | zero =>
-      have hm := (hasProjectiveDimensionLT_zero_iff_isZero _).mp h
-      have : Subsingleton M := ModuleCat.subsingleton_of_isZero hm
-      exact PDMinimal.cover_subsingleton M
-    | succ n => exact PDMinimal.term_zero_of_pdLE M n h
-  have hz : IsZero (PDMinimal.term M n).cat := ModuleCat.isZero_iff_subsingleton.mpr ht
-  have hm : IsZero ((model U M).X n) := (tensorFunctor k A U).map_isZero hz
-  exact (HomologicalComplex.ExactAt.of_isZero hm).isZero_homology.of_iso (torIsoModel U M n)
-
-theorem le_projectiveDimension_of_nonzero_Tor (n : ℕ)
-    (h : ¬ IsZero (Tor (k := k) U M.cat n)) : n ≤ projectiveDimension M.cat := by
-  by_contra hn
-  exact h (tor_zero_of_pdLT U M n (projectiveDimension_lt_iff.mp (lt_of_not_ge hn)))
-
-theorem lower_bound_of_nonzero_Tor (r n : ℕ) (hrn : r ≤ n)
-    (h : ¬ IsZero (Tor (k := k) U M.cat n)) : r ≤ projectiveDimension M.cat := by
-  exact le_trans (by exact_mod_cast hrn) (le_projectiveDimension_of_nonzero_Tor U M n h)
 
 /-- Bounded radical-quotient Tor gives finite numerical projective dimension. -/
 theorem projectiveDimension_lt_top_of_bounded_residueTor
@@ -3280,69 +2462,8 @@ open CategoryTheory CategoryTheory.Limits Submodule
 universe u
 variable {k A : Type u} [Field k] [Ring A] [Algebra k A] [FiniteDimensional k A]
 
-/-- A nonzero finite module is detected by tensor with an actual simple right
-submodule of A/rad A. This is an existence proof, not an assumed simple detector. -/
-theorem exists_simple_tensor_nonzero
-    (N : Type u) [AddCommGroup N] [Module k N] [Module A N] [IsScalarTower k A N]
-    [Module.Finite A N] [Nontrivial N] :
-    ∃ S : Submodule Aᵐᵒᵖ (Residue (A := A)), IsSimpleModule Aᵐᵒᵖ S ∧
-      ¬ Subsingleton (BalancedTensor.Tensor k A S N) := by
-  have := residue_semisimple (k := k) (A := A)
-  by_contra h
-  have hS (S : Submodule Aᵐᵒᵖ (Residue (A := A))) (hs : IsSimpleModule Aᵐᵒᵖ S) :
-      Subsingleton (BalancedTensor.Tensor k A S N) := by
-    by_contra hn
-    exact h ⟨S, hs, hn⟩
-  let K : Submodule Aᵐᵒᵖ (Residue (A := A)) :=
-    { carrier := {u | ∀ n : N, BalancedTensor.mk k A (Residue (A := A)) N u n=0}
-      zero_mem' := fun n => LinearMap.congr_fun (map_zero (BalancedTensor.mk k A (Residue (A := A)) N)) n
-      add_mem' := fun hu hv n => by
-        change (BalancedTensor.mk k A (Residue (A := A)) N ( _ + _)) n=0
-        rw [map_add, LinearMap.add_apply, hu, hv, add_zero]
-      smul_mem' := fun a u hu n => by
-        rw [show a = MulOpposite.op a.unop from rfl, BalancedTensor.balance]
-        exact hu _ }
-  have hK : (⊤ : Submodule Aᵐᵒᵖ (Residue (A := A))) ≤ K := by
-    rw [← IsSemisimpleModule.sSup_simples_eq_top Aᵐᵒᵖ (Residue (A := A))]
-    apply sSup_le
-    intro S hs u hu n
-    let f := BalancedTensor.mapLeft (k := k) N S.subtype
-    have hz : BalancedTensor.mk k A S N ⟨u,hu⟩ n = 0 := (hS S hs).elim _ _
-    have hz' := congrArg f hz
-    simpa [f] using hz'
-  have hz (z : BalancedTensor.Tensor k A (Residue (A := A)) N) : z=0 := by
-    induction z using BalancedTensor.induction_on with
-    | hz => rfl
-    | ht u n => exact hK mem_top n
-    | ha x y hx hy => rw [hx,hy,add_zero]
-  have := residueTensor_nontrivial (k := k) (A := A) N
-  obtain ⟨x,y,hxy⟩ := exists_pair_ne (BalancedTensor.Tensor k A (Residue (A := A)) N)
-  exact hxy ((hz x).trans (hz y).symm)
-
 variable (M : PDMinimal.FiniteModule k A)
 
-/-- The exact simple-module form of projective-dimension detection. The test
-modules here are actual simple right submodules of the fixed radical quotient. -/
-theorem pdLE_iff_simpleTor_zero (n : ℕ) :
-    HasProjectiveDimensionLE M.cat n ↔
-      ∀ S : Submodule Aᵐᵒᵖ (Residue (A := A)), IsSimpleModule Aᵐᵒᵖ S →
-        IsZero (Tor (k := k) S M.cat (n+1)) := by
-  constructor
-  · intro h S _
-    exact tor_zero_of_pdLT S M (n+1) h
-  · intro h
-    apply (PDMinimal.pdLE_iff_term_zero M n).mpr
-    by_contra ht
-    have : Nontrivial (PDMinimal.term M (n+1)) := not_subsingleton_iff_nontrivial.mp ht
-    have : Nontrivial (ScalarModule k A (PDMinimal.term M (n+1)).cat) :=
-      show Nontrivial (PDMinimal.term M (n+1)) from inferInstance
-    have : Module.Finite A (ScalarModule k A (PDMinimal.term M (n+1)).cat) :=
-      show Module.Finite A (PDMinimal.term M (n+1)) from inferInstance
-    obtain ⟨S, hS, hnonzero⟩ := exists_simple_tensor_nonzero (k := k) (A := A)
-      (ScalarModule k A (PDMinimal.term M (n+1)).cat)
-    have := hS
-    have hz := (h S hS).of_iso (simpleTorIsoTerm S M (n+1)).symm
-    exact hnonzero (ModuleCat.isZero_iff_subsingleton.mp hz)
 end LittleFinitistic.PDTensor
 
 end
@@ -3361,43 +2482,8 @@ universe u
 variable {k A : Type u} [Field k] [Ring A] [Algebra k A] [FiniteDimensional k A]
 variable (M : PDMinimal.FiniteModule k A)
 
-theorem bounded_residueTor_of_finite_pd
-    (h : ∃ b : ℕ, HasProjectiveDimensionLE M.cat b) :
-    ∃ b : ℕ, ∀ n, b < n → IsZero (Tor (k := k) (Residue (A := A)) M.cat n) := by
-  obtain ⟨b, hb⟩ := h
-  have : HasProjectiveDimensionLT M.cat (b+1) := hb
-  refine ⟨b, fun n hn => tor_zero_of_pdLT (Residue (A := A)) M n ?_⟩
-  exact hasProjectiveDimensionLT_of_ge M.cat (b+1) n (by omega)
-
-/-- Finite projective dimension is equivalent to bounded actual residue Tor. -/
-theorem finite_pd_iff_bounded_residueTor :
-    projectiveDimension M.cat ≠ ⊤ ↔
-      ∃ b : ℕ, ∀ n, b < n → IsZero (Tor (k := k) (Residue (A := A)) M.cat n) := by
-  rw [projectiveDimension_ne_top_iff]
-  exact ⟨bounded_residueTor_of_finite_pd M, finite_pd_of_bounded_residueTor M⟩
-
-/-- The upper detector accepts any actual projective resolution, including a
-bar resolution once its exactness and projectivity have been proved. -/
-theorem finite_pd_of_resolution
-    (P : ProjectiveResolution M.cat)
-    (h : ∃ b : ℕ, ∀ n, b < n → IsZero
-      (((tensorFunctor k A (Residue (A := A))).mapHomologicalComplex _).obj P.complex |>.homology n)) :
-    projectiveDimension M.cat < ⊤ := by
-  apply projectiveDimension_lt_top_of_bounded_residueTor M
-  obtain ⟨b, hb⟩ := h
-  exact ⟨b, fun n hn => (hb n hn).of_iso
-    (P.isoLeftDerivedObj (tensorFunctor k A (Residue (A := A))) n)⟩
-
 variable (U : Type u) [AddCommGroup U] [Module k U] [Module Aᵐᵒᵖ U]
 
-/-- The lower detector also accepts any actual projective resolution.
-The nonzero class can be supplied by a summand of the bar decomposition. -/
-theorem lower_bound_of_resolution (P : ProjectiveResolution M.cat) (r n : ℕ) (hrn : r ≤ n)
-    (h : ¬ IsZero (((tensorFunctor k A U).mapHomologicalComplex _).obj P.complex |>.homology n)) :
-    r ≤ projectiveDimension M.cat := by
-  apply lower_bound_of_nonzero_Tor U M r n hrn
-  intro hz
-  exact h (hz.of_iso (P.isoLeftDerivedObj (tensorFunctor k A U) n).symm)
 end LittleFinitistic.PDTensor
 
 end
@@ -3417,36 +2503,9 @@ variable {k A : Type u} [Field k] [Ring A] [Algebra k A] [FiniteDimensional k A]
 variable (M : PDMinimal.FiniteModule k A)
 variable (U : Type u) [AddCommGroup U] [Module k U] [Module Aᵐᵒᵖ U]
 
-abbrev tensorComplex (P : ProjectiveResolution M.cat) : ChainComplex (ModuleCat k) ℕ :=
-  ((PDTensor.tensorFunctor k A U).mapHomologicalComplex _).obj P.complex
-
-/-- Any actual projective resolution computes the same Tor, including the
-constructed absolute bar resolution. -/
-def torIsoResolution (P : ProjectiveResolution M.cat) (n : ℕ) :
-    PDTensor.Tor (k := k) U M.cat n ≅ (tensorComplex M U P).homology n :=
-  P.isoLeftDerivedObj (PDTensor.tensorFunctor k A U) n
-
 abbrev resolution : ProjectiveResolution M.cat := DerivedBar.projectiveResolution k A M
 
-/-- No extra identification between the bar augmentation and M is assumed. -/
-def torIsoBar (n : ℕ) :
-    PDTensor.Tor (k := k) U M.cat n ≅ (tensorComplex M U (resolution M)).homology n :=
-  torIsoResolution M U (resolution M) n
-
 variable {U}
-theorem pdLE_iff_residue_resolution (P : ProjectiveResolution M.cat) (n : ℕ) :
-    HasProjectiveDimensionLE M.cat n ↔
-      IsZero ((tensorComplex M (PDTensor.Residue (A := A)) P).homology (n+1)) := by
-  rw [PDTensor.pdLE_iff_residueTor_zero M n]
-  exact (torIsoResolution M _ P (n+1)).isZero_iff
-
-theorem pdLE_iff_simple_resolution (P : ProjectiveResolution M.cat) (n : ℕ) :
-    HasProjectiveDimensionLE M.cat n ↔
-      ∀ S : Submodule Aᵐᵒᵖ (PDTensor.Residue (A := A)), IsSimpleModule Aᵐᵒᵖ S →
-        IsZero ((tensorComplex M S P).homology (n+1)) := by
-  rw [PDTensor.pdLE_iff_simpleTor_zero M n]
-  exact forall_congr' fun S => imp_congr_right fun _ =>
-    (torIsoResolution M S P (n+1)).isZero_iff
 end LittleFinitistic.PDBar
 
 end
@@ -3534,14 +2593,6 @@ def twoSidedIso :
       (DerivedBar.tensorBarIso k A D N f)
 
 variable [FiniteDimensional k A] [FiniteDimensional k N]
-/-- Tor computed by the literal two-sided bar, with no assumed quotient comparison. -/
-def torIsoTwoSided (n : ℕ) :
-    PDTensor.Tor (k := k) (RightBase f) (ModuleCat.of A N) n ≅
-      (((ModuleCat.restrictScalars (algebraMap k D)).mapHomologicalComplex _).obj
-        (DerivedBar.twoSidedComplex k A D N f)).homology n :=
-  (DerivedBar.projectiveResolution k A N).isoLeftDerivedObj
-    (PDTensor.tensorFunctor k A (RightBase f)) n ≪≫
-      (HomologicalComplex.homologyFunctor _ _ n).mapIso (twoSidedIso f N)
 end LittleFinitistic.PDBarQuotient
 
 end
@@ -3638,10 +2689,6 @@ def inverse : (BalancedTensor.Tensor k A (PDResidueProjection.InflatedResidue f)
     rw [← LinearMap.map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
     simpa only [one_mul] using DerivedBar.Balanced.balanced f V (1 : D) a v)
 
-omit [IsScalarTower k A V] in
-@[simp] theorem inverse_mk (s : (PDResidueProjection.InflatedResidue f)) (v : V) :
-    inverse f V (BalancedTensor.mk k A (PDResidueProjection.InflatedResidue f) V s v) = BalancedTensor.mk k D (PDTensor.Residue (A := D)) (DerivedBar.Balanced.tensor f V) s (unit f V v) := rfl
-
 /-- Actual balanced associativity (PDTensor.Residue (A := D)) tensor_D (D tensor_A V) = (PDTensor.Residue (A := D)) tensor_A V,
 with the right A action restricted along f. -/
 def equiv : BalancedTensor.Tensor k D (PDTensor.Residue (A := D)) (DerivedBar.Balanced.tensor f V) ≃ₗ[k] (BalancedTensor.Tensor k A (PDResidueProjection.InflatedResidue f) V) :=
@@ -3683,53 +2730,10 @@ variable {k A : Type u} [Field k] [Ring A] [Algebra k A] [FiniteDimensional k A]
 local instance : HasDerivedCategory.{u+1} (ModuleCat.{u} k) :=
   HasDerivedCategory.standard (ModuleCat.{u} k)
 
-/-- Actual derived object of a nonnegative chain complex, with degree n sent to -n. -/
-abbrev derivedObject (C : ChainComplex (ModuleCat.{u} k) ℕ) :=
-  DerivedCategory.Q.obj (C.extend ComplexShape.embeddingDownNat)
-
-def derivedHomologyIso (C : ChainComplex (ModuleCat.{u} k) ℕ) (n : ℕ) :
-    (DerivedCategory.homologyFunctor (ModuleCat k) (-(n : ℤ))).obj (derivedObject C) ≅
-      C.homology n :=
-  (DerivedCategory.homologyFunctorFactors (ModuleCat k) (-(n : ℤ))).app _ ≪≫
-    C.extendHomologyIso ComplexShape.embeddingDownNat rfl
-
 variable (M : PDMinimal.FiniteModule k A) (P : ProjectiveResolution M.cat)
-
-/-- A supplied actual derived bar comparison and bounded residue cohomology
-imply finite projective dimension. The comparison is an explicit input. -/
-theorem finite_pd_of_derived_iso
-    (Z : DerivedCategory (ModuleCat.{u} k))
-    (e : derivedObject (tensorComplex M (PDTensor.Residue (A := A)) P) ≅ Z)
-    (h : ∃ b : ℕ, ∀ n, b < n → IsZero
-      ((DerivedCategory.homologyFunctor (ModuleCat k) (-(n : ℤ))).obj Z)) :
-    projectiveDimension M.cat < ⊤ := by
-  apply PDTensor.finite_pd_of_resolution M P
-  obtain ⟨b,hb⟩ := h
-  refine ⟨b, fun n hn => ?_⟩
-  exact (hb n hn).of_iso
-    ((DerivedCategory.homologyFunctor (ModuleCat k) (-(n : ℤ))).mapIso e.symm ≪≫
-      derivedHomologyIso _ n).symm
 
 variable (U : Type u) [AddCommGroup U] [Module k U] [Module Aᵐᵒᵖ U]
 
-/-- Nonzero cohomology of a retract of the supplied actual derived bar object
-provides the lower pd bound. Inclusion and projection retain the summand data. -/
-theorem lower_bound_of_derived_retract
-    (Z T : DerivedCategory (ModuleCat.{u} k))
-    (e : derivedObject (tensorComplex M U P) ≅ Z)
-    (i : T ⟶ Z) (p : Z ⟶ T) (hip : i ≫ p = 𝟙 T)
-    (r n : ℕ) (hrn : r ≤ n)
-    (h : ¬ IsZero ((DerivedCategory.homologyFunctor (ModuleCat k) (-(n : ℤ))).obj T)) :
-    r ≤ projectiveDimension M.cat := by
-  apply PDTensor.lower_bound_of_resolution M U P r n hrn
-  intro hz
-  let F := DerivedCategory.homologyFunctor (ModuleCat k) (-(n : ℤ))
-  have hz' : IsZero (F.obj Z) := hz.of_iso
-    (F.mapIso e.symm ≪≫ derivedHomologyIso _ n)
-  apply h
-  apply (IsZero.iff_id_eq_zero _).mpr
-  have he : F.map i ≫ F.map p = 𝟙 (F.obj T) := by rw [← F.map_comp, hip, F.map_id]
-  rw [← he, hz'.eq_of_tgt (F.map i) 0, zero_comp]
 end LittleFinitistic.PDBar
 
 end
@@ -3750,56 +2754,9 @@ variable (f : A →ₐ[k] D)
 variable (N : Type u) [AddCommGroup N] [Module k N] [Module A N] [IsScalarTower k A N]
 variable [FiniteDimensional k A] [FiniteDimensional k N]
 
-/-- Restriction of scalars preserves the actual homology of a D-complex. -/
-def restrictHomologyIso (C : ChainComplex (ModuleCat.{u} D) ℕ) (n : ℕ) :
-    (((ModuleCat.restrictScalars (algebraMap k D)).mapHomologicalComplex _).obj C).homology n ≅
-      (ModuleCat.restrictScalars (algebraMap k D)).obj (C.homology n) :=
-  by
-    let F : ModuleCat.{u} D ⥤ ModuleCat.{u} k := ModuleCat.restrictScalars (algebraMap k D)
-    letI : F.PreservesHomology := Functor.preservesHomology_of_preservesMonos_and_cokernels F
-    exact (C.sc n).mapHomologyIso F
-
-/-- Actual nonzero D-module bar homology, with its exterior action intact,
-forces the same projective-dimension lower bound over A. -/
-theorem lower_bound_of_base_bar (r n : ℕ) (hrn : r ≤ n)
-    (h : ¬ IsZero ((DerivedBar.twoSidedComplex k A D N f).homology n)) :
-    r ≤ projectiveDimension (ModuleCat.of A N) := by
-  apply PDTensor.lower_bound_of_nonzero_Tor (RightBase f) (PDMinimal.FiniteModule.of (k := k) (A := A) N) r n hrn
-  intro hz
-  have hz' := hz.of_iso ((torIsoTwoSided f N n) ≪≫
-    restrictHomologyIso (DerivedBar.twoSidedComplex k A D N f) n).symm
-  apply h
-  have hs := (ModuleCat.isZero_iff_subsingleton (R := k)).mp hz'
-  exact ModuleCat.isZero_iff_subsingleton.mpr hs
-
 local instance : HasDerivedCategory.{u+1} (ModuleCat.{u} D) :=
   HasDerivedCategory.standard (ModuleCat.{u} D)
 
-abbrev baseDerived := DerivedCategory.Q.obj
-  ((DerivedBar.twoSidedComplex k A D N f).extend ComplexShape.embeddingDownNat)
-
-def baseDerivedHomologyIso (n : ℕ) :
-    (DerivedCategory.homologyFunctor (ModuleCat D) (-(n : ℤ))).obj (baseDerived f N) ≅
-      (DerivedBar.twoSidedComplex k A D N f).homology n :=
-  (DerivedCategory.homologyFunctorFactors (ModuleCat D) (-(n : ℤ))).app _ ≪≫
-    (DerivedBar.twoSidedComplex k A D N f).extendHomologyIso ComplexShape.embeddingDownNat rfl
-
-/-- Consumer of an actual D-linear derived bar splitting. No splitting or
-nonzero-iterate theorem is assumed implicitly; the iso, retract and class are inputs. -/
-theorem lower_bound_of_base_derived_retract
-    (Z T : DerivedCategory (ModuleCat.{u} D)) (e : baseDerived f N ≅ Z)
-    (i : T ⟶ Z) (p : Z ⟶ T) (hip : i ≫ p = 𝟙 T)
-    (r n : ℕ) (hrn : r ≤ n)
-    (h : ¬ IsZero ((DerivedCategory.homologyFunctor (ModuleCat D) (-(n : ℤ))).obj T)) :
-    r ≤ projectiveDimension (ModuleCat.of A N) := by
-  apply lower_bound_of_base_bar f N r n hrn
-  intro hz
-  let F := DerivedCategory.homologyFunctor (ModuleCat D) (-(n : ℤ))
-  have hz' : IsZero (F.obj Z) := hz.of_iso (F.mapIso e.symm ≪≫ baseDerivedHomologyIso f N n)
-  apply h
-  apply (IsZero.iff_id_eq_zero _).mpr
-  have he : F.map i ≫ F.map p = 𝟙 (F.obj T) := by rw [← F.map_comp, hip, F.map_id]
-  rw [← he, hz'.eq_of_tgt (F.map i) 0, zero_comp]
 end LittleFinitistic.PDBarQuotient
 
 end
@@ -4067,17 +3024,6 @@ theorem finite_pd_of_bounded_base_bar (g : ℕ) (hg : ∀ M : ModuleCat.{u} D, H
 
 local instance : HasDerivedCategory.{u+1} (ModuleCat.{u} D) := HasDerivedCategory.standard (ModuleCat.{u} D)
 
-theorem finite_pd_of_base_derived_iso (g : ℕ) (hg : ∀ M : ModuleCat.{u} D, HasProjectiveDimensionLE M g)
-    (Z : DerivedCategory (ModuleCat.{u} D)) (e : PDBarQuotient.baseDerived f N ≅ Z)
-    (h : ∃ b : ℕ, ∀ n, b < n → IsZero
-      ((DerivedCategory.homologyFunctor (ModuleCat D) (-(n : ℤ))).obj Z)) :
-    projectiveDimension (ModuleCat.of A N) < ⊤ := by
-  apply finite_pd_of_bounded_base_bar f N hf hsq g hg
-  obtain ⟨b,hb⟩ := h
-  refine ⟨b,fun n hn => ?_⟩
-  exact (hb n hn).of_iso
-    (((DerivedCategory.homologyFunctor (ModuleCat D) (-(n : ℤ))).mapIso e.symm) ≪≫
-      PDBarQuotient.baseDerivedHomologyIso f N n).symm
 end LittleFinitistic.PDResidueAssociativity
 
 end

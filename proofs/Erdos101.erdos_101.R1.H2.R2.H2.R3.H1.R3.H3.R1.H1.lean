@@ -121,15 +121,6 @@ noncomputable def shearLeadingPolynomial {K : Type*} [Field K] (f : MvPolynomial
   ∑ m ∈ f.support.filter (fun m => exponentDegree m = f.totalDegree),
     Polynomial.monomial (m 0) (f.coeff m * (-1) ^ m 0)
 
-theorem eval_shearLeadingPolynomial {K : Type*} [Field K] (f : MvPolynomial (Fin 2) K)
-    (a : Fin 2 → K) (s : K) :
-    (shearLeadingPolynomial f).eval s = (restrictAffineLine f a ![-s, 1]).coeff f.totalDegree := by
-  rw [shearLeadingPolynomial, Polynomial.eval_finsetSum, coeff_restrictAffineLine_top]
-  apply Finset.sum_congr rfl
-  intro m _
-  simp only [Polynomial.eval_monomial, Matrix.cons_val_zero, Matrix.cons_val_one, one_pow, mul_one]
-  rw [← neg_one_mul s, mul_pow, mul_assoc]
-
 theorem shearLeadingPolynomial_ne_zero {K : Type*} [Field K]
     {f : MvPolynomial (Fin 2) K} (hn : f ≠ 0) :
     shearLeadingPolynomial f ≠ 0 := by
@@ -448,11 +439,6 @@ theorem exists_separating_shear_avoiding [Infinite K] (S : Finset (Fin 2 → K))
   refine Finset.mem_image.mpr ⟨(p, q), Finset.mem_product.mpr ⟨hp, hq⟩, ?_⟩
   apply (div_eq_iff hy).2
   linear_combination -e
-
-theorem exists_separating_shear [Infinite K] (S : Finset (Fin 2 → K)) :
-    ∃ s : K, Set.InjOn (fun p : Fin 2 → K => p 0 + s * p 1) (S : Set (Fin 2 → K)) := by
-  obtain ⟨s, _, hs⟩ := exists_separating_shear_avoiding S ∅
-  exact ⟨s, hs⟩
 
 end H3ElekesSzabo
 
@@ -2052,13 +2038,6 @@ theorem realSample_image {α : Type*} (S : Finset α) (f : α → Fin 2 → ℝ)
   obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hp
   exact Complex.ofReal_im _
 
-theorem realSample_of_lift {S : Finset (Fin 2 → ℂ)}
-    (h : ∀ z ∈ S, ∃ f : Fin 2 → ℝ, z = fun i => (f i : ℂ)) :
-    RealSample S := by
-  intro z hz i
-  obtain ⟨f, rfl⟩ := h z hz
-  exact Complex.ofReal_im (f i)
-
 /-- The polynomials stay complex. The samples lie in the embedded real plane. -/
 def H3Real : Prop :=
   ∀ (d : ℕ) (ε : ℝ), 0 < ε → ∃ N : ℕ, ∀ n ≥ N,
@@ -2294,7 +2273,6 @@ theorem card_common_zeros_le_of_injOn_fst (f g : Polynomial (Polynomial K))
     _ ≤ (f.resultant g).natDegree := Polynomial.card_roots' _
     _ ≤ _ := natDegree_resultant_le f g _ _ a b ha hb
 
-
 end Erdos101Incidence
 
 /- RealSamples -/
@@ -2306,97 +2284,9 @@ namespace Erdos101Incidence
 open Finset MvPolynomial
 open scoped Classical
 
-/-- All points in a complex sample have real coordinates. -/
-def IsRealSample (S : Finset (Fin 2 → ℂ)) : Prop :=
-  ∀ p ∈ S, ∀ i, (p i).im = 0
-
-theorem IsRealSample.of_image {α : Type*} (S : Finset α) (f : α → Fin 2 → ℝ) :
-    IsRealSample (S.image (fun p i => (f p i : ℂ))) := by
-  intro p hp i
-  obtain ⟨q, _, rfl⟩ := Finset.mem_image.mp hp
-  simp
-
-/-- The exact H3 estimate at a given threshold, with inputs restricted to real samples. -/
-def RealH3At (d : ℕ) (ε : ℝ) (n : ℕ) : Prop :=
-    ∀ (G H I : MvPolynomial (Fin 2) ℂ),
-      Irreducible G → Irreducible H → Irreducible I →
-      2 ≤ G.totalDegree → 2 ≤ H.totalDegree → 2 ≤ I.totalDegree →
-      G.totalDegree ≤ d → H.totalDegree ≤ d → I.totalDegree ≤ d →
-      (¬ Associated G H ∨ 4 ≤ G.totalDegree) →
-      ∀ (U V W : Finset (Fin 2 → ℂ)),
-        U.card ≤ n → V.card ≤ n → W.card ≤ n →
-        (∀ p ∈ U, eval p G = 0) → (∀ p ∈ V, eval p H = 0) →
-        (∀ p ∈ W, eval p I = 0) →
-        IsRealSample U → IsRealSample V → IsRealSample W →
-        (((U ×ˢ (V ×ˢ W)).filter (fun t =>
-          t.1 ≠ t.2.1 ∧ t.1 ≠ t.2.2 ∧ t.2.1 ≠ t.2.2 ∧
-          t.2.2 ∈ line[ℂ, t.1, t.2.1])).card : ℝ) ≤ ε * (n : ℝ) ^ 2
-
-def RealH3 : Prop :=
-  ∀ (d : ℕ) (ε : ℝ), 0 < ε → ∃ N : ℕ, ∀ n ≥ N, RealH3At d ε n
-
 section Coordinates
 
 variable {K : Type*} [Field K]
-
-/-- The determinant of the two difference vectors, written in affine coordinates. -/
-def collinearDet (p q r : Fin 2 → K) : K :=
-  (q 0 - p 0) * (r 1 - p 1) - (q 1 - p 1) * (r 0 - p 0)
-
-theorem mem_line_iff_collinearDet {p q r : Fin 2 → K} (hpq : p ≠ q) :
-    r ∈ line[K, p, q] ↔ collinearDet p q r = 0 := by
-  rw [mem_affineSpan_pair_iff_exists_lineMap_eq]
-  constructor
-  · rintro ⟨t, rfl⟩
-    simp only [collinearDet, AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add,
-      Pi.add_apply, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    ring
-  · intro hz
-    have he (t : K) (h0 : t * (q 0 - p 0) + p 0 = r 0)
-        (h1 : t * (q 1 - p 1) + p 1 = r 1) :
-        AffineMap.lineMap p q t = r := by
-      funext i
-      fin_cases i
-      · simpa [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add] using h0
-      · simpa [AffineMap.lineMap_apply, vsub_eq_sub, vadd_eq_add] using h1
-    unfold collinearDet at hz
-    by_cases h0 : q 0 = p 0
-    · have h1 : q 1 - p 1 ≠ 0 := by
-        intro h
-        apply hpq
-        funext i
-        fin_cases i
-        · exact h0.symm
-        · exact (sub_eq_zero.mp h).symm
-      have hr0 : r 0 - p 0 = 0 := by
-        rw [h0, sub_self, zero_mul, zero_sub, neg_eq_zero, mul_eq_zero] at hz
-        exact hz.resolve_left h1
-      refine ⟨(r 1 - p 1) / (q 1 - p 1), he _ ?_ ?_⟩
-      · simp [h0, sub_eq_zero.mp hr0]
-      · field_simp
-        ring
-    · have h0' : q 0 - p 0 ≠ 0 := sub_ne_zero.mpr h0
-      refine ⟨(r 0 - p 0) / (q 0 - p 0), he _ ?_ ?_⟩
-      · field_simp
-        ring
-      · field_simp
-        linear_combination -hz
-
-theorem real_mem_line_iff_complex {p q r : Fin 2 → ℝ} (hpq : p ≠ q) :
-    r ∈ line[ℝ, p, q] ↔
-      (fun i => (r i : ℂ)) ∈ line[ℂ, (fun i => (p i : ℂ)), (fun i => (q i : ℂ))] := by
-  have hi : Function.Injective (fun (s : Fin 2 → ℝ) i => (s i : ℂ)) :=
-    fun _ _ h => funext fun i => Complex.ofReal_injective (congrFun h i)
-  rw [mem_line_iff_collinearDet hpq, mem_line_iff_collinearDet (hi.ne hpq)]
-  simpa only [collinearDet, Complex.ofReal_sub, Complex.ofReal_mul] using
-    (Complex.ofReal_eq_zero (z := collinearDet p q r)).symm
-
-/-- A shear preserves the collinearity determinant. -/
-theorem collinearDet_shear (a : K) (p q r : Fin 2 → K) :
-    collinearDet ![p 0 + a * p 1, p 1] ![q 0 + a * q 1, q 1]
-      ![r 0 + a * r 1, r 1] = collinearDet p q r := by
-  simp [collinearDet]
-  ring
 
 /-- A shear can separate all points of a finite sample by their first coordinate. -/
 theorem exists_injOn_shear [Infinite K] (S : Finset (Fin 2 → K)) :
@@ -2420,7 +2310,6 @@ theorem exists_injOn_shear [Infinite K] (S : Finset (Fin 2 → K)) :
     · exact (div_eq_iff (sub_ne_zero.mpr h1)).mpr (by linear_combination -he)
 
 end Coordinates
-
 
 end Erdos101Incidence
 
@@ -2598,7 +2487,6 @@ theorem card_plane_common_zeros_le [Infinite K] {F G : MvPolynomial (Fin 2) K}
           (Nat.mul_le_mul_right _ ((natDegree_bivariate_le G').trans hgd))
       _ = _ := by ring
 
-
 end Erdos101Incidence
 
 /- ProjectionResultant -/
@@ -2612,176 +2500,9 @@ open scoped Classical
 
 variable {K : Type*} [Field K]
 
-private lemma avoids_root {f : Polynomial K} (hf : f ≠ 0) {a : K}
-    (ha : a ∉ f.roots.toFinset) : f.eval a ≠ 0 :=
-  fun hz => ha (Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hf).mpr hz))
-
-/-- Remove the common factor in the shared variable (x), retaining a polynomial
-whose specialization at every (x) is a nonzero polynomial in the parameter. -/
-theorem exists_remove_vertical_content [Infinite K] (P : Polynomial (Polynomial K))
-    (hP : P ≠ 0) :
-    ∃ a : Polynomial K, ∃ Q : Polynomial (Polynomial K),
-      P = a.map Polynomial.C * Q ∧ Q ≠ 0 ∧ (∀ x : K, Q.eval (Polynomial.C x) ≠ 0) ∧
-      Q.natDegree ≤ P.natDegree ∧
-      (Bivariate.swap Q).natDegree = (Bivariate.swap P).natDegree := by
-  let a := (Bivariate.swap P).content
-  let Q := Bivariate.swap (Bivariate.swap P).primPart
-  have hfactor : P = a.map Polynomial.C * Q := by
-    have h := congrArg (Bivariate.swap (R := K))
-      (Polynomial.eq_C_content_mul_primPart (Bivariate.swap P))
-    simpa only [Bivariate.swap_swap_apply, map_mul, Bivariate.swap_C] using h
-  have hQ0 : Q ≠ 0 := fun hz => hP (by rw [hfactor, hz, mul_zero])
-  have ha0 : a.map Polynomial.C ≠ 0 := fun hz => hP (by rw [hfactor, hz, zero_mul])
-  have hswap : Bivariate.swap Q = (Bivariate.swap P).primPart :=
-    Bivariate.swap_swap_apply _
-  have hp : (Bivariate.swap Q).IsPrimitive := hswap.symm ▸ Polynomial.isPrimitive_primPart _
-  refine ⟨a, Q, hfactor, hQ0, ?_, ?_, ?_⟩
-  · intro x hx
-    have hz : (Bivariate.swap Q).map (Polynomial.evalRingHom x) = 0 := by
-      apply Polynomial.funext
-      intro y
-      rw [Polynomial.eval_map, Polynomial.eval₂_evalRingHom, Polynomial.eval_zero]
-      have h := Bivariate.aevalAeval_swap (R := K) x y Q
-      rw [Polynomial.coe_aevalAeval_eq_evalEval, Polynomial.coe_aevalAeval_eq_evalEval] at h
-      exact h.trans (by simp [Polynomial.evalEval, hx])
-    have hdiv : Polynomial.C (Polynomial.X - Polynomial.C x) ∣ Bivariate.swap Q := by
-      rw [Polynomial.C_dvd_iff_dvd_coeff]
-      intro i
-      have h := congrArg (fun p : Polynomial K => p.coeff i) hz
-      rw [Polynomial.coeff_map, Polynomial.coeff_zero] at h
-      exact Polynomial.dvd_iff_isRoot.mpr h
-    exact Polynomial.not_isUnit_X_sub_C x
-      (Polynomial.isPrimitive_iff_isUnit_of_C_dvd.mp hp _ hdiv)
-  · rw [hfactor, Polynomial.natDegree_mul ha0 hQ0]
-    omega
-  · rw [hswap, Polynomial.natDegree_primPart]
-
-/-- Vertical content does not affect a root where the parameter partial is nonzero. -/
-theorem regular_root_survives_vertical_content {P Q : Polynomial (Polynomial K)}
-    {a : Polynomial K} (hfactor : P = a.map Polynomial.C * Q) {x y : K}
-    (hz : P.evalEval y x = 0)
-    (hreg : (Bivariate.swap P).derivative.evalEval x y ≠ 0) :
-    Q.evalEval y x = 0 := by
-  have hs : Bivariate.swap P = Polynomial.C a * Bivariate.swap Q := by
-    rw [hfactor, map_mul, Bivariate.swap_map_C]
-  have ha : a.eval x ≠ 0 := by
-    intro h
-    apply hreg
-    rw [hs, Polynomial.derivative_mul, Polynomial.derivative_C, zero_mul, zero_add,
-      Polynomial.evalEval_mul, Polynomial.evalEval_C, h, zero_mul]
-  rw [hfactor, Polynomial.evalEval_mul, Polynomial.evalEval_map_C, mul_eq_zero] at hz
-  exact hz.resolve_left ha
-
-/-- After removing vertical content, independent parameters can be chosen so that
-the two specializations have their original degrees and are coprime. -/
-theorem exists_coprime_specializations [Infinite K] [IsAlgClosed K]
-    (F G : Polynomial (Polynomial K))
-    (hF : F ≠ 0) (hG : G ≠ 0) (hvert : ∀ x : K, G.eval (Polynomial.C x) ≠ 0) :
-    ∃ a b : K,
-      (F.map (Polynomial.evalRingHom a)).natDegree = F.natDegree ∧
-      (G.map (Polynomial.evalRingHom b)).natDegree = G.natDegree ∧
-      IsCoprime (F.map (Polynomial.evalRingHom a)) (G.map (Polynomial.evalRingHom b)) := by
-  classical
-  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset F.leadingCoeff.roots.toFinset
-  have hFa := avoids_root (Polynomial.leadingCoeff_ne_zero.mpr hF) ha
-  let Fa := F.map (Polynomial.evalRingHom a)
-  have hFa0 : Fa ≠ 0 := by
-    intro h
-    have he := congrArg (fun f : Polynomial K => f.coeff F.natDegree) h
-    exact hFa (by simpa [Fa, Polynomial.coeff_map, Polynomial.coeff_natDegree] using he)
-  let bad := G.leadingCoeff.roots.toFinset ∪
-    Fa.roots.toFinset.biUnion (fun x => (G.eval (Polynomial.C x)).roots.toFinset)
-  obtain ⟨b, hb⟩ := Infinite.exists_notMem_finset bad
-  have hGb := avoids_root (Polynomial.leadingCoeff_ne_zero.mpr hG)
-    (fun h => hb (Finset.mem_union_left _ h))
-  let Gb := G.map (Polynomial.evalRingHom b)
-  refine ⟨a, b, Polynomial.natDegree_map_eq_iff.mpr (Or.inl hFa),
-    Polynomial.natDegree_map_eq_iff.mpr (Or.inl hGb), ?_⟩
-  apply isCoprime_of_irreducible_dvd (fun h => hFa0 h.1)
-  intro p hp hpF hpG
-  obtain ⟨x, hx⟩ := IsAlgClosed.exists_root p (Polynomial.degree_pos_of_irreducible hp).ne'
-  have atRoot {q : Polynomial K} (hpq : p ∣ q) : q.eval x = 0 := by
-    obtain ⟨h, rfl⟩ := hpq
-    rw [Polynomial.eval_mul, show p.eval x = 0 from hx, zero_mul]
-  have hxF : x ∈ Fa.roots.toFinset :=
-    Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hFa0).mpr (atRoot hpF))
-  have hxG : (G.eval (Polynomial.C x)).eval b = 0 := by
-    have he : Gb.eval x = 0 := atRoot hpG
-    simpa only [Gb, Polynomial.eval_map, Polynomial.eval₂_evalRingHom] using he
-  exact hb (Finset.mem_union_right _ (Finset.mem_biUnion.mpr ⟨x, hxF,
-    Multiset.mem_toFinset.mpr ((Polynomial.mem_roots (hvert x)).mpr hxG)⟩))
-
 private noncomputable def parameter (i : Fin 2) :
     Polynomial K →+* MvPolynomial (Fin 2) K :=
   (Polynomial.aeval (MvPolynomial.X i)).toRingHom
-
-private lemma eval_parameter (v : Fin 2 → K) (i : Fin 2) :
-    (MvPolynomial.eval v).comp (parameter i) = Polynomial.evalRingHom (v i) := by
-  ext a <;> simp [parameter]
-
-private lemma totalDegree_parameter_le (i : Fin 2) (p : Polynomial K) :
-    (parameter i p).totalDegree ≤ p.natDegree := by
-  nth_rewrite 1 [p.as_sum_support]
-  rw [map_sum]
-  refine (MvPolynomial.totalDegree_finsetSum _ _).trans (Finset.sup_le_iff.mpr ?_)
-  intro j hj
-  rw [← Polynomial.C_mul_X_pow_eq_monomial, map_mul, map_pow]
-  have h := MvPolynomial.totalDegree_mul (parameter i (Polynomial.C (p.coeff j)))
-    ((parameter i Polynomial.X) ^ j)
-  exact h.trans (by simpa [parameter] using Polynomial.le_natDegree_of_mem_supp j hj)
-
-/-- A nonzero two-parameter polynomial contains the projection of the common-root
-locus. The content hypothesis is needed for only one of the two input polynomials. -/
-theorem exists_two_parameter_projection [Infinite K] [IsAlgClosed K]
-    (F G : Polynomial (Polynomial K)) (u v : ℕ)
-    (hFu : ∀ i, (F.coeff i).natDegree ≤ u) (hGv : ∀ i, (G.coeff i).natDegree ≤ v)
-    (hF : F ≠ 0) (hG : G ≠ 0)
-    (hvert : ∀ x : K, G.eval (Polynomial.C x) ≠ 0)
-    (hdeg : F.natDegree ≠ 0 ∨ G.natDegree ≠ 0) :
-    ∃ R : MvPolynomial (Fin 2) K, R ≠ 0 ∧ R.totalDegree ≤ F.natDegree * v + G.natDegree * u ∧
-      ∀ a b x : K, F.evalEval a x = 0 → G.evalEval b x = 0 →
-        MvPolynomial.eval ![a, b] R = 0 := by
-  let f := F.map (parameter 0)
-  let g := G.map (parameter 1)
-  let R := f.resultant g F.natDegree G.natDegree
-  have hfv (p : Fin 2 → K) :
-      f.map (MvPolynomial.eval p) = F.map (Polynomial.evalRingHom (p 0)) := by
-    change (F.map (parameter 0)).map (MvPolynomial.eval p) = _
-    rw [Polynomial.map_map, eval_parameter]
-  have hgv (p : Fin 2 → K) :
-      g.map (MvPolynomial.eval p) = G.map (Polynomial.evalRingHom (p 1)) := by
-    change (G.map (parameter 1)).map (MvPolynomial.eval p) = _
-    rw [Polynomial.map_map, eval_parameter]
-  obtain ⟨a, b, ha, hb, hc⟩ := exists_coprime_specializations F G hF hG hvert
-  have hRd : R.totalDegree ≤ F.natDegree * v + G.natDegree * u := by
-    apply totalDegree_resultant_le
-    · intro i
-      change ((F.map (parameter 0)).coeff i).totalDegree ≤ u
-      rw [Polynomial.coeff_map]
-      exact (totalDegree_parameter_le 0 _).trans (hFu i)
-    · intro i
-      change ((G.map (parameter 1)).coeff i).totalDegree ≤ v
-      rw [Polynomial.coeff_map]
-      exact (totalDegree_parameter_le 1 _).trans (hGv i)
-  refine ⟨R, ?_, hRd, ?_⟩
-  · intro hR
-    have hz := congrArg (MvPolynomial.eval ![a, b]) hR
-    change MvPolynomial.eval ![a, b] (f.resultant g F.natDegree G.natDegree) =
-      MvPolynomial.eval ![a, b] 0 at hz
-    rw [map_zero, ← Polynomial.resultant_map_map, hfv, hgv] at hz
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one] at hz
-    have hn := Polynomial.resultant_ne_zero _ _ hc
-    rw [ha, hb] at hn
-    exact hn hz
-  · intro a₀ b₀ x hu hv
-    refine map_resultant_eq_zero_of_common_root (MvPolynomial.eval ![a₀, b₀]) f g
-      Polynomial.natDegree_map_le Polynomial.natDegree_map_le hdeg (y := x) ?_ ?_
-    · rw [Polynomial.eval₂_eq_eval_map, hfv, Polynomial.eval_map,
-        Polynomial.eval₂_evalRingHom]
-      exact hu
-    · rw [Polynomial.eval₂_eq_eval_map, hgv, Polynomial.eval_map,
-        Polynomial.eval₂_evalRingHom]
-      exact hv
 
 /-- Swapping the variables transposes the bivariate coefficients. -/
 theorem coeff_coeff_swap (P : Polynomial (Polynomial K)) (i j : ℕ) :
@@ -2797,67 +2518,6 @@ theorem coeff_coeff_swap (P : Polynomial (Polynomial K)) (i j : ℕ) :
       rw [Bivariate.swap_monomial_monomial]
       by_cases hi : m = i <;> by_cases hj : n = j <;>
         simp [Polynomial.coeff_monomial, hi, hj]
-
-private lemma natDegree_coeff_le_natDegree_swap (P : Polynomial (Polynomial K)) (i : ℕ) :
-    (P.coeff i).natDegree ≤ (Bivariate.swap P).natDegree := by
-  apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
-  intro j hj
-  rw [← coeff_coeff_swap P j i, Polynomial.coeff_eq_zero_of_natDegree_lt hj, Polynomial.coeff_zero]
-
-private lemma parameter_injective [Infinite K] (i : Fin 2) :
-    Function.Injective (parameter (K := K) i) := by
-  intro P Q he
-  apply Polynomial.funext
-  intro x
-  have hx := congrArg (MvPolynomial.eval (fun _ : Fin 2 => x)) he
-  change ((MvPolynomial.eval _).comp (parameter i)) P =
-    ((MvPolynomial.eval _).comp (parameter i)) Q at hx
-  rw [eval_parameter] at hx
-  exact hx
-
-/-- Regular two-parameter incidences lie in a nonzero bounded-degree plane
-polynomial, without any assumption on the vertical content of the inputs. -/
-theorem exists_regular_projection [Infinite K] [IsAlgClosed K]
-    (F G : Polynomial (Polynomial K)) (d : ℕ) (hF0 : F ≠ 0) (hG0 : G ≠ 0)
-    (hFo : F.natDegree ≤ d) (hGo : G.natDegree ≤ d)
-    (hFi : (Bivariate.swap F).natDegree ≤ d) (hGi : (Bivariate.swap G).natDegree ≤ d) :
-    ∃ R : MvPolynomial (Fin 2) K, R ≠ 0 ∧ R.totalDegree ≤ 2 * d ^ 2 + d ∧
-      ∀ a b x : K, F.evalEval a x = 0 → (Bivariate.swap F).derivative.evalEval x a ≠ 0 →
-        G.evalEval b x = 0 → (Bivariate.swap G).derivative.evalEval x b ≠ 0 →
-        MvPolynomial.eval ![a, b] R = 0 := by
-  obtain ⟨u, f, hf, hf0, hfvert, hfo, hfi⟩ := exists_remove_vertical_content F hF0
-  obtain ⟨v, g, hg, hg0, hgvert, hgo, hgi⟩ := exists_remove_vertical_content G hG0
-  have hfd (i : ℕ) : (f.coeff i).natDegree ≤ d :=
-    (natDegree_coeff_le_natDegree_swap f i).trans (hfi.le.trans hFi)
-  have hgd (i : ℕ) : (g.coeff i).natDegree ≤ d :=
-    (natDegree_coeff_le_natDegree_swap g i).trans (hgi.le.trans hGi)
-  by_cases h : f.natDegree ≠ 0 ∨ g.natDegree ≠ 0
-  · obtain ⟨R, hR0, hRd, hR⟩ := exists_two_parameter_projection f g d d hfd hgd hf0 hg0 hgvert h
-    have hr : R.totalDegree ≤ 2 * d ^ 2 + d := by
-      calc
-        _ ≤ f.natDegree * d + g.natDegree * d := hRd
-        _ ≤ d * d + d * d := Nat.add_le_add
-          (Nat.mul_le_mul_right _ (hfo.trans hFo)) (Nat.mul_le_mul_right _ (hgo.trans hGo))
-        _ = 2 * d ^ 2 := by ring
-        _ ≤ _ := Nat.le_add_right _ _
-    exact ⟨R, hR0, hr, fun a b x hFz hFr hGz hGr =>
-      hR a b x (regular_root_survives_vertical_content hf hFz hFr)
-        (regular_root_survives_vertical_content hg hGz hGr)⟩
-  · have hfc := Polynomial.eq_C_of_natDegree_eq_zero
-      (not_ne_iff.mp (fun hne => h (Or.inl hne)))
-    have hfC0 : f.coeff 0 ≠ 0 := fun hz => hf0 (hfc.trans (by simp [hz]))
-    refine ⟨parameter 0 (f.coeff 0), ?_, ?_, ?_⟩
-    · intro hzero
-      exact hfC0 (parameter_injective 0 (hzero.trans (map_zero _).symm))
-    · exact ((totalDegree_parameter_le 0 _).trans (hfd 0)).trans (Nat.le_add_left _ _)
-    · intro a b x hFz hFr _ _
-      have hroot := regular_root_survives_vertical_content hf hFz hFr
-      nth_rewrite 1 [hfc] at hroot
-      rw [Polynomial.evalEval_C] at hroot
-      change ((MvPolynomial.eval _).comp (parameter 0)) (f.coeff 0) = 0
-      rw [eval_parameter]
-      exact hroot
-
 
 end Erdos101Incidence
 
@@ -3204,7 +2864,6 @@ theorem card_rectangles_meeting_irreducible_le {ι : Type*} [Fintype ι]
     cutsX cutsY lower upper hX hY hcuts hclosed hopen
     (card_real_vertical_critical_points_le F hf hD) hhit
 
-
 end Erdos101Incidence
 
 /- IncidenceCounting -/
@@ -3420,7 +3079,6 @@ theorem eventually_small_triples_of_grid_bound (d A B ε : ℝ) (hd : 0 < d) (h�
   simpa only [Real.sqrt_sq (by positivity : 0 ≤ ε * (n : ℝ) ^ 2)] using
     Real.le_sqrt_of_sq_le hsq
 
-
 end Erdos101Incidence
 
 /- TriangleTransfer -/
@@ -3432,74 +3090,6 @@ namespace Erdos101.Hypergraph
 open Finset SimpleGraph
 
 variable {α : Type*} [Fintype α] [DecidableEq α]
-
-/-- A triangle-free spanning subgraph deletes enough edges to hit a family
-in which each edge is covered by at most `D` of the chosen triangles. -/
-theorem card_le_mul_card_deleted {G H : SimpleGraph α}
-    [DecidableRel G.Adj] [DecidableRel H.Adj] {T : Finset (Finset α)} {D : ℕ}
-    (hT : T ⊆ G.cliqueFinset 3) (hH : H ≤ G) (hfree : H.CliqueFree 3)
-    (hcover : ∀ e ∈ G.edgeFinset, (T.filter fun t => e ∈ t.sym2).card ≤ D) :
-    T.card ≤ (G.edgeFinset.card - H.edgeFinset.card) * D := by
-  let E := G.edgeFinset \ H.edgeFinset
-  have hhit (t : Finset α) (ht : t ∈ T) : ∃ e ∈ E, e ∈ t.sym2 := by
-    obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ :=
-      is3Clique_iff.mp (mem_cliqueFinset_iff.mp (hT ht))
-    by_contra! h
-    have adj {x y : α} (hxy : G.Adj x y) (hx : x ∈ ({a, b, c} : Finset α))
-        (hy : y ∈ ({a, b, c} : Finset α)) : H.Adj x y := by
-      have hg : s(x, y) ∈ G.edgeFinset := mem_edgeFinset.mpr hxy
-      have hm : s(x, y) ∈ ({a, b, c} : Finset α).sym2 := by
-        apply mem_sym2_iff.mpr
-        intro z hz
-        rcases Sym2.mem_iff.mp hz with rfl | rfl
-        · exact hx
-        · exact hy
-      by_contra hn
-      exact h _ (mem_sdiff.mpr ⟨hg, fun he => hn (mem_edgeFinset.mp he)⟩) hm
-    exact hfree _ (is3Clique_triple_iff.mpr
-      ⟨adj hab (by simp) (by simp), adj hac (by simp) (by simp), adj hbc (by simp) (by simp)⟩)
-  have hcount : T.card * 1 ≤ E.card * D := by
-    refine card_mul_le_card_mul (fun t e => e ∈ (t : Finset α).sym2) ?_ ?_
-    · intro t ht
-      obtain ⟨e, he, hm⟩ := hhit t ht
-      exact Finset.card_pos.mpr ⟨e, Finset.mem_filter.mpr ⟨he, hm⟩⟩
-    · intro e he
-      exact hcover e (Finset.mem_sdiff.mp he).1
-  rw [Nat.mul_one] at hcount
-  simpa only [E, card_sdiff_of_subset (edgeFinset_mono hH)] using hcount
-
-/-- A padded graph with subcubic triangle count has a subquadratic chosen triangle family,
-provided the chosen triangles have bounded edge multiplicity. -/
-theorem card_le_sq_of_few_cliques {G : SimpleGraph α} [DecidableRel G.Adj]
-    {T : Finset (Finset α)} {D n : ℕ} {ε : ℝ} (hε : 0 < ε)
-    (hT : T ⊆ G.cliqueFinset 3)
-    (hcover : ∀ e ∈ G.edgeFinset, (T.filter fun t => e ∈ t.sym2).card ≤ D)
-    (hn : n ≤ Fintype.card α) (hm : Fintype.card α ≤ 4 * n)
-    (hfew : (G.cliqueFinset 3).card <
-      triangleRemovalBound (ε / (((D : ℝ) + 1) * 16)) * (n : ℝ)^3) :
-    (T.card : ℝ) ≤ ε * (n : ℝ)^2 := by
-  let η := ε / (((D : ℝ) + 1) * 16)
-  have hη : 0 < η := by dsimp [η]; positivity
-  obtain ⟨H, hH, hdec, hdel, hfree⟩ :=
-    G.triangle_removal (ε := η) (hfew.trans_le (by gcongr))
-  let _ := hdec
-  have hcard := card_le_mul_card_deleted hT hH hfree hcover
-  have hsub := Finset.card_le_card (edgeFinset_mono hH)
-  have hcard' : (T.card : ℝ) ≤
-      ((G.edgeFinset.card : ℝ) - (H.edgeFinset.card : ℝ)) * (D : ℝ) := by
-    exact_mod_cast hcard
-  have hdel' : (G.edgeFinset.card : ℝ) - (H.edgeFinset.card : ℝ) ≤
-      η * (Fintype.card α : ℝ)^2 := by
-    exact_mod_cast hdel.le
-  have hm' : (Fintype.card α : ℝ) ≤ 4 * (n : ℝ) := by exact_mod_cast hm
-  calc
-    _ ≤ _ := hcard'
-    _ ≤ η * (Fintype.card α : ℝ)^2 * (D : ℝ) := by gcongr
-    _ ≤ η * (4 * (n : ℝ))^2 * ((D : ℝ) + 1) := by gcongr; linarith
-    _ = _ := by
-      dsimp [η]
-      field_simp
-      ring
 
 end Erdos101.Hypergraph
 
@@ -3514,148 +3104,15 @@ open scoped Classical
 
 variable {A B C P : Type*}
 
-/-- The final summand supplies isolated vertices for padding. -/
-abbrev Vertex (A B C P : Type*) := A ⊕ B ⊕ C ⊕ P
-
-def tagA (a : A) : Vertex A B C P := .inl a
-def tagB (b : B) : Vertex A B C P := .inr (.inl b)
-def tagC (c : C) : Vertex A B C P := .inr (.inr (.inl c))
-
 variable [DecidableEq A] [DecidableEq B] [DecidableEq C] [DecidableEq P]
 
-noncomputable def tagged (t : A × B × C) : Finset (Vertex A B C P) :=
-  {tagA t.1, tagB t.2.1, tagC t.2.2}
-
-theorem tagged_injective : Function.Injective (tagged (A := A) (B := B) (C := C) (P := P)) := by
-  rintro ⟨a, b, c⟩ ⟨a', b', c'⟩ h
-  have ha : tagA a ∈ tagged (P := P) (a', b', c') := h ▸ (by simp [tagged])
-  have hb : tagB b ∈ tagged (P := P) (a', b', c') := h ▸ (by simp [tagged])
-  have hc : tagC c ∈ tagged (P := P) (a', b', c') := h ▸ (by simp [tagged])
-  simp [tagged, tagA, tagB, tagC] at ha hb hc
-  simp [ha, hb, hc]
-
-/-- Join two roles when the given triples contain a completion in the third role. -/
-def shadowGraph (T : Finset (A × B × C)) : SimpleGraph (Vertex A B C P) where
-  Adj
-    | .inl a, .inr (.inl b) | .inr (.inl b), .inl a => ∃ c, (a, b, c) ∈ T
-    | .inl a, .inr (.inr (.inl c)) | .inr (.inr (.inl c)), .inl a => ∃ b, (a, b, c) ∈ T
-    | .inr (.inl b), .inr (.inr (.inl c)) | .inr (.inr (.inl c)), .inr (.inl b) =>
-      ∃ a, (a, b, c) ∈ T
-    | _, _ => False
-  symm := by
-    constructor
-    rintro (a | b | c | p) (a' | b' | c' | p') <;> exact id
-  loopless := by
-    constructor
-    rintro (a | b | c | p) <;> exact id
-
 variable [Fintype A] [Fintype B] [Fintype C]
-
-/-- Ordered representatives of the graph triangles, including spurious completions. -/
-noncomputable def shadowTriples (T : Finset (A × B × C)) : Finset (A × B × C) :=
-  univ.filter fun t =>
-    (∃ c, (t.1, t.2.1, c) ∈ T) ∧ (∃ b, (t.1, b, t.2.2) ∈ T) ∧ (∃ a, (a, t.2.1, t.2.2) ∈ T)
-
-theorem subset_shadowTriples (T : Finset (A × B × C)) : T ⊆ shadowTriples T := by
-  rintro ⟨a, b, c⟩ ht
-  exact mem_filter.mpr ⟨mem_univ _, ⟨c, ht⟩, ⟨b, ht⟩, ⟨a, ht⟩⟩
-
-theorem shadowGraph_cliqueFinset [Fintype P] (T : Finset (A × B × C)) :
-    (shadowGraph (P := P) T).cliqueFinset 3 = (shadowTriples T).image tagged := by
-  ext t
-  rw [mem_cliqueFinset_iff]
-  constructor
-  · intro ht
-    have add {s : Finset (Vertex A B C P)} (a : A) (b : B) (c : C)
-        (hab : ∃ c', (a, b, c') ∈ T) (hac : ∃ b', (a, b', c) ∈ T)
-        (hbc : ∃ a', (a', b, c) ∈ T) (hs : tagged (a, b, c) = s) :
-        s ∈ (shadowTriples T).image tagged :=
-      mem_image.mpr ⟨(a, b, c), mem_filter.mpr ⟨mem_univ _, hab, hac, hbc⟩, hs⟩
-    obtain ⟨u, v, w, huv, huw, hvw, rfl⟩ := is3Clique_iff.mp ht
-    rcases u with a | b | c | p <;> rcases v with a' | b' | c' | p' <;>
-      rcases w with a'' | b'' | c'' | p'' <;> simp only [shadowGraph] at huv huw hvw
-    · exact add a b' c'' huv huw hvw rfl
-    all_goals
-      (first
-      | refine add a b'' c' huw huv hvw ?_
-      | refine add a' b c'' huv hvw huw ?_
-      | refine add a'' b c' huw hvw huv ?_
-      | refine add a' b'' c hvw huv huw ?_
-      | refine add a'' b' c hvw huw huv ?_)
-      ext x
-      simp [tagged, tagA, tagB, tagC, or_comm, or_left_comm, or_assoc]
-  · rintro ht
-    obtain ⟨⟨a, b, c⟩, h, rfl⟩ := mem_image.mp ht
-    exact is3Clique_triple_iff.mpr (mem_filter.mp h).2
-
-/-- Each triangle in the pair graph can be charged to a pair from a genuine triple
-and one vertex of the remaining role. -/
-theorem card_shadowTriples_le (T : Finset (A × B × C)) :
-    (shadowTriples T).card ≤ T.card * Fintype.card C := by
-  let pr (t : A × B × C) : A × B := (t.1, t.2.1)
-  have hcount : (shadowTriples T).card ≤ ((T.image pr) ×ˢ (univ : Finset C)).card := by
-    apply Finset.card_le_card_of_injOn (fun t => (pr t, t.2.2))
-    · rintro ⟨a, b, c⟩ ht
-      obtain ⟨c', hc'⟩ := (mem_filter.mp ht).2.1
-      exact mem_product.mpr ⟨mem_image.mpr ⟨(a, b, c'), hc', rfl⟩, mem_univ c⟩
-    · rintro ⟨a, b, c⟩ _ ⟨a', b', c'⟩ _ h
-      simpa [pr, and_assoc] using h
-  rw [card_product, card_univ] at hcount
-  exact hcount.trans (Nat.mul_le_mul_right _ card_image_le)
 
 /-- Codegree is a bound on every genuine pair fibre, tracked by the missing role. -/
 def BoundedPairFibres (T : Finset (A × B × C)) (D : ℕ) : Prop :=
   (∀ a b, (T.filter fun t => t.1 = a ∧ t.2.1 = b).card ≤ D) ∧
   (∀ a c, (T.filter fun t => t.1 = a ∧ t.2.2 = c).card ≤ D) ∧
   (∀ b c, (T.filter fun t => t.2.1 = b ∧ t.2.2 = c).card ≤ D)
-
-theorem BoundedPairFibres.card_edge_cover [Fintype P]
-    {T : Finset (A × B × C)} {D : ℕ}
-    (hT : BoundedPairFibres T D) {e : Sym2 (Vertex A B C P)}
-    (he : e ∈ (shadowGraph T).edgeFinset) :
-    ((T.image tagged).filter fun t => e ∈ t.sym2).card ≤ D := by
-  induction e using Sym2.ind with
-  | h u v =>
-    have ha := mem_edgeFinset.mp he
-    change (shadowGraph T).Adj u v at ha
-    rcases u with a | b | c | p <;> rcases v with a' | b' | c' | p' <;>
-      simp only [shadowGraph] at ha
-    all_goals
-      rw [filter_image]
-      refine card_image_le.trans ?_
-      simp only [mem_sym2_iff, Sym2.mem_iff, forall_eq_or_imp, forall_eq,
-        tagged, tagA, tagB, tagC, mem_insert, mem_singleton, Sum.inl.injEq, Sum.inr.injEq,
-        reduceCtorEq, or_false, false_or]
-      first
-      | simpa [eq_comm, and_comm] using hT.1 a b'
-      | simpa [eq_comm, and_comm] using hT.2.1 a c'
-      | simpa [eq_comm, and_comm] using hT.1 a' b
-      | simpa [eq_comm, and_comm] using hT.2.2 b c'
-      | simpa [eq_comm, and_comm] using hT.2.1 a' c
-      | simpa [eq_comm, and_comm] using hT.2.2 b' c
-
-set_option maxHeartbeats 600000 in
-/-- The removal-lemma implication specialized to tripartite pair graphs. -/
-theorem card_le_sq_of_few_shadowTriples {T : Finset (A × B × C)} {D n : ℕ} {ε : ℝ}
-    (hε : 0 < ε) (hT : BoundedPairFibres T D)
-    (hA : Fintype.card A ≤ n) (hB : Fintype.card B ≤ n) (hC : Fintype.card C ≤ n)
-    (hfew : (shadowTriples T).card <
-      triangleRemovalBound (ε / (((D : ℝ) + 1) * 16)) * (n : ℝ)^3) :
-    (T.card : ℝ) ≤ ε * (n : ℝ)^2 := by
-  have hc : (shadowGraph (P := Fin n) T).cliqueFinset 3 =
-      (shadowTriples T).image (tagged (P := Fin n)) := shadowGraph_cliqueFinset (P := Fin n) T
-  have hm : Fintype.card (Vertex A B C (Fin n)) = Fintype.card A + Fintype.card B +
-      Fintype.card C + n := by simp [Vertex, Fintype.card_sum, Nat.add_assoc]
-  have hp : n ≤ Fintype.card (Vertex A B C (Fin n)) := by omega
-  have hq : Fintype.card (Vertex A B C (Fin n)) ≤ 4 * n := by omega
-  have hsub : T.image tagged ⊆ (shadowGraph (P := Fin n) T).cliqueFinset 3 := by
-    rw [hc]
-    exact image_subset_image (subset_shadowTriples T)
-  have bound := card_le_sq_of_few_cliques hε hsub
-    (fun _ => hT.card_edge_cover (P := Fin n)) hp hq (by
-    rw [hc, card_image_of_injective _ tagged_injective]
-    exact hfew)
-  rwa [card_image_of_injective _ tagged_injective] at bound
 
 end Erdos101.Hypergraph
 
@@ -3782,18 +3239,6 @@ theorem properTriples_boundedPairFibres {U V W : Finset Point} {d : ℕ}
         obtain ⟨_, h₁, h₂⟩ := mem_filter.mp ht'
         exact Prod.ext (Subtype.ext he) (Prod.ext h₁.symm h₂.symm)
 
-/-- Conditional H3 counting step, with precisely the filtered product in H3. -/
-theorem card_proper_le_sq_of_few_shadowTriples {U V W : Finset Point} {d n : ℕ} {ε : ℝ}
-    (hε : 0 < ε) (hU : U.card ≤ n) (hV : V.card ≤ n) (hW : W.card ≤ n)
-    (hUl : LineBound U d) (hVl : LineBound V d) (hWl : LineBound W d)
-    (hshadow : (shadowTriples (properTriples U V W)).card <
-      SimpleGraph.triangleRemovalBound (ε / (((d : ℝ) + 1) * 16)) * (n : ℝ)^3) :
-    (((U ×ˢ (V ×ˢ W)).filter fun t => Proper t.1 t.2.1 t.2.2).card : ℝ) ≤
-      ε * (n : ℝ)^2 := by
-  rw [← card_properTriples]
-  exact card_le_sq_of_few_shadowTriples hε (properTriples_boundedPairFibres hUl hVl hWl)
-    (by simpa using hU) (by simpa using hV) (by simpa using hW) hshadow
-
 end Erdos101.Hypergraph
 
 /- PlaneResultant -/
@@ -3905,51 +3350,6 @@ theorem resultant_ne_zero_of_distinct_monic_irreducible {f g : Polynomial (K[X])
   intro hz
   apply hn
   simp [hz]
-
-/-- A monic equation bounds the vertical fibres, and its nonzero resultant with the
-other equation bounds the number of possible first coordinates. -/
-theorem card_common_points_le_resultant {f g : Polynomial (K[X])} {S : Finset (K × K)}
-    (hf : f.Monic) (hdeg : f.natDegree ≠ 0 ∨ g.natDegree ≠ 0)
-    (hR : f.resultant g ≠ 0)
-    (hS : ∀ p ∈ S, f.evalEval p.1 p.2 = 0 ∧ g.evalEval p.1 p.2 = 0) :
-    S.card ≤ (f.resultant g).natDegree * f.natDegree := by
-  let R := (f.resultant g).roots.toFinset
-  have hcard : S.card * 1 ≤ R.card * f.natDegree := by
-    apply card_mul_le_card_mul (fun p x => p.1 = x)
-    · intro p hp
-      obtain ⟨hfz, hgz⟩ := hS p hp
-      have hr : p.1 ∈ R := Multiset.mem_toFinset.mpr
-        ((mem_roots hR).mpr (eval_resultant_eq_zero_of_common_root hdeg hfz hgz))
-      exact Finset.card_pos.mpr ⟨p.1, mem_filter.mpr ⟨hr, rfl⟩⟩
-    · intro x _
-      let fx := f.map (evalRingHom x)
-      have hfx : fx.Monic := hf.map _
-      refine le_trans ?_ (Multiset.toFinset_card_le fx.roots)
-        |>.trans ((card_roots' fx).trans (natDegree_map_le))
-      apply card_le_card_of_injOn Prod.snd
-      · intro p hp
-        obtain ⟨hpS, hx⟩ := mem_filter.mp hp
-        have hroot : IsRoot fx p.2 := by
-          change (f.map (evalRingHom x)).eval p.2 = 0
-          rw [← hx, map_evalRingHom_eval]
-          exact (hS p hpS).1
-        exact Multiset.mem_toFinset.mpr ((mem_roots hfx.ne_zero).mpr hroot)
-      · intro p hp q hq h
-        exact Prod.ext ((mem_filter.mp hp).2.trans (mem_filter.mp hq).2.symm) h
-  rw [Nat.mul_one] at hcard
-  exact hcard.trans (Nat.mul_le_mul_right _
-    ((Multiset.toFinset_card_le _).trans (card_roots' _)))
-
-/-- A product-of-degrees bound with a coarse coefficient degree estimate. -/
-theorem card_common_points_le_of_monic {f g : Polynomial (K[X])} {S : Finset (K × K)} {D : ℕ}
-    (hf : f.Monic) (hg : g.Monic) (hfi : Irreducible f) (hgi : Irreducible g) (hne : f ≠ g)
-    (hfc : ∀ i, (f.coeff i).natDegree ≤ D) (hgc : ∀ i, (g.coeff i).natDegree ≤ D)
-    (hS : ∀ p ∈ S, f.evalEval p.1 p.2 = 0 ∧ g.evalEval p.1 p.2 = 0) :
-    S.card ≤ ((f.natDegree + g.natDegree) * D) * f.natDegree := by
-  have hn : f.natDegree ≠ 0 := fun h => hfi.not_isUnit (by simp [eq_one_of_monic_natDegree_zero hf h])
-  exact (card_common_points_le_resultant hf (Or.inl hn)
-    (resultant_ne_zero_of_distinct_monic_irreducible hf hg hfi hgi hne) hS).trans
-      (Nat.mul_le_mul_right _ (natDegree_resultant_le hfc hgc))
 
 /-- For a projection injective on the finite set, the weighted coefficient bounds
 give the product of total degrees without a vertical-fibre factor. -/
@@ -4184,34 +3584,6 @@ private theorem shear_leadingCoeff {p : Plane K} (t : K) (h : (topSlope p).eval 
   have hz : (q.coeff p.totalDegree).natDegree = 0 := by omega
   change q.leadingCoeff = _
   rw [Polynomial.leadingCoeff, hd, Polynomial.eq_C_of_natDegree_eq_zero hz, topCoeff_eq]
-
-/-- Restrict a plane polynomial to the line with vertical coordinate `v` and
-horizontal coordinate `u + t*v`. -/
-noncomputable def affineSection (p : Plane K) (t u : K) : Polynomial K :=
-  (verticalBivariate K (planeShear t p)).map (Polynomial.evalRingHom u)
-
-theorem eval_affineSection (p : Plane K) (t u v : K) :
-    (affineSection p t u).eval v = eval ![v, u + t * v] p := by
-  rw [affineSection, Polynomial.map_evalRingHom_eval, eval_verticalBivariate, eval_planeShear]
-
-/-- A polynomial with low-degree line restrictions in infinitely many directions
-has low total degree. Each direction needs only one line of that direction. -/
-theorem totalDegree_le_of_infinite_low_degree_sections {p : Plane K} {d : ℕ}
-    (h : Set.Infinite {t : K | ∃ u, (affineSection p t u).natDegree ≤ d}) :
-    p.totalDegree ≤ d := by
-  by_contra! hd
-  have hp : p ≠ 0 := fun he => by simp [he] at hd
-  apply h ((Polynomial.finite_setOfPred_isRoot (topSlope_ne_zero hp)).subset ?_)
-  rintro t ⟨u, hu⟩
-  by_contra ht
-  have ht' : (topSlope p).eval t ≠ 0 := ht
-  obtain ⟨hn, hc⟩ := shear_leadingCoeff t ht'
-  have hi : IsUnit (verticalBivariate K (planeShear t p)).leadingCoeff := by
-    rw [hc]
-    exact (isUnit_iff_ne_zero.mpr ht').map Polynomial.C
-  have he : (affineSection p t u).natDegree = p.totalDegree :=
-    (Polynomial.natDegree_map_eq_of_isUnit_leadingCoeff _ hi).trans hn
-  exact hd.not_ge (he ▸ hu)
 
 private theorem exists_good_shear [Infinite K] {f g : Plane K} (hf : f ≠ 0) (hg : g ≠ 0)
     (S : Finset (Fin 2 → K)) :
@@ -5235,7 +4607,6 @@ theorem assembly :
   exact h3Real_of_smallProjected
     (smallProjected_of_cover h₁ (smallComponents_of_incidence h₂ h₃ h₄ h₅ h₆ h₇ h₈))
 
-
 end
 
 end H3Campaign
@@ -5451,7 +4822,6 @@ theorem proof : ComponentCover := by
   have hloss : (2 * d * D ^ 2) * n ≤ K * n :=
     Nat.mul_le_mul_right _ (Nat.le_add_left _ _)
   exact hcover.trans ((Nat.add_le_add_left (hbad.trans hloss) _).trans_eq (Nat.add_comm _ _))
-
 
 end H3Campaign.T01
 
@@ -6620,7 +5990,6 @@ theorem proof : AdditiveFromRectangle := by
   obtain ⟨patch⟩ := freeze_opposite_corner rect family select hV hne hsingular
   exact straighten patch
 
-
 end
 
 end H3Campaign.T03
@@ -7538,7 +6907,6 @@ theorem proof : H3Campaign.LiftAdditiveChart := by
     b.point_continuous (b.determinant_cover hk hfactor)
   exact windows_of_patch b hk hfactor j hU hne hpatch m
 
-
 end
 end H3Campaign.T04
 
@@ -8127,7 +7495,6 @@ theorem proof : CollisionConstruction := by
   exact ⟨w, fun d n A B C T _ =>
     filter_admissible w hY hZ (collisionGuard_degree hF hD) (Nat.le_add_left _ _) d n A B C T⟩
 
-
 end
 
 end H3Campaign.T05
@@ -8203,7 +7570,6 @@ private theorem exists_implicit_patch {E : Type*} [NormedAddCommGroup E] [Normed
   refine ⟨g, U, hUopen, hu, hs, fun p hp => ?_⟩
   exact ⟨(hU hp).2, (hU hp).1⟩
 
-
 private def firstSection {n : ℕ} (P : MvPolynomial (Fin (n + 1)) ℂ)
     (a : Fin n → ℂ) : Polynomial ℂ :=
   (finSuccEquiv ℂ n P).map (eval a)
@@ -8274,7 +7640,6 @@ private theorem infinite_image_of_derivative {f : ℂ → ℂ} {x d : ℂ} {U : 
   have hu : ∀ᶠ t in 𝓝[≠] x, t ∈ U := nhdsWithin_le_nhds hU
   obtain ⟨t, ht, hn⟩ := (hu.and hn).exists
   exact hn ⟨t, ht, rfl⟩
-
 
 private theorem continuous_eval2 (P : PlanePoly) : Continuous (eval2 P) := by
   apply (polynomial_contDiff (n := 1) P (fun i (p : ℂ × ℂ) => ![p.1, p.2] i) ?_).continuous
@@ -8422,7 +7787,6 @@ private theorem exists_plane_chart {P : PlanePoly} (hP : NonAxis P) :
   intro hz
   exact (hsub hy).2.1 (by simpa [hz] using he)
 
-
 private theorem simple_roots_card (p : Polynomial ℂ) (hp : p ≠ 0)
     (hs : ∀ x, p.IsRoot x → p.derivative.eval x ≠ 0) :
     p.roots.toFinset.card = p.natDegree := by
@@ -8517,7 +7881,6 @@ private theorem xSection_derivative (F : Tripoly) (p : ℂ × ℂ) (x : ℂ) :
       simpa using hasDerivAt_eval3 F (hasDerivAt_id x) (hasDerivAt_const x p.1)
         (hasDerivAt_const x p.2)
   exact h₁.unique h₂
-
 
 /-- Choose a point where both collisions are guarded and the x-degree is preserved. -/
 private theorem exists_guarded_point {F : Tripoly} {K : ℕ} (w : CollisionData F K)
@@ -8637,8 +8000,6 @@ private theorem exists_common_root_patch {F : Tripoly} {K : ℕ} (w : CollisionD
   refine ⟨hcont, w.regular _ _ _ hqA.1.2 ?_, w.regular _ _ _ hqA.2 (htest q hq)⟩
   exact (xSection_eval F q (g i q)).symm.trans hz
 
-
-
 private theorem derivative_of_local_zero {f : ℂ → ℂ} {d x : ℂ}
     (hf : HasDerivAt f d x) (hz : f =ᶠ[𝓝 x] fun _ => 0) : d = 0 :=
   hf.unique ((hasDerivAt_const x (0 : ℂ)).congr_of_eventuallyEq hz)
@@ -8744,8 +8105,6 @@ private theorem arc_dvd {P E : PlanePoly} {U : Set ℂ} {ρ : ℂ → ℂ}
   change S.card ≤ m at hb
   omega
 
-
-
 /-- Varying the third coordinate gives enough first coordinates for polynomial identity. -/
 private theorem slice_zero_on_root_box {F : Tripoly} {J : FourPoly} {E : PlanePoly}
     {a : ℂ × ℂ} (hforward : RectangleForward F J) (hslice : Slice J a E)
@@ -8798,7 +8157,6 @@ theorem proof : H3Campaign.SharedComponentsForceException := by
     (fun y hy z hz => hg (y, z) (hsub (show (y, z) ∈ U' ×ˢ V' from ⟨hy, hz⟩)))
   exact arc_dvd hγ.1 (open_infinite hU' hU'n)
     (fun y hy => ⟨(hρ y (hy_mem y hy)).1, hEg y hy⟩)
-
 
 end
 
@@ -9470,7 +8828,6 @@ theorem proof : PopularMultiplicity := by
   intro F w E hE hEL hsep n A B C T _ hB hC _ hf hT
   exact ⟨bounded_codegrees w hsep hf hT, deletion_bound w E hE hEL hB hC hT⟩
 
-
 end
 
 end H3Campaign.T07
@@ -10130,7 +9487,6 @@ theorem proof : H3Campaign.GridIncidences := by
       (Nat.cast_le.mpr (hbucket i.2)) (by positivity) (by positivity)
     _ ≤ _ := by rw [← pow_two]; gcongr
 
-
 end
 
 end H3Campaign.T08
@@ -10141,7 +9497,6 @@ theorem H3Real_proved : H3ElekesSzabo.H3Real :=
       H3Campaign.T05.proof, H3Campaign.T06.proof, H3Campaign.T07.proof, H3Campaign.T08.proof⟩
 
 -- Reduction Erdos101.erdos_101.R1.H2.R2.H2.R3.H1.R3.H3.R1.H1.R1 of step Erdos101.erdos_101.R1.H2.R2.H2.R3.H1.R3.H3.R1.H1
--- Credit: @julianibarz
 
 /- Transport proper-triple sparsity from complex to real irreducible curves. -/
 
@@ -10384,11 +9739,9 @@ theorem main_on_real_samples : H1 → H2 → H3OnRealSamples → OMA.R_Erdos101_
   exact hN n hn U V W hU hV hW G G G hG hG hG hGtwo hGtwo hGtwo
     hGhi hGhi hGhi (Or.inr hGlo) hUz hVz hWz B hB
 
-
 end A4RealSplit
 
 -- Step H1 of reduction Erdos101.erdos_101.R1.H2.R2.H2.R3.H1.R3.H3.R1.H1.R1 (reductions/Erdos101.erdos_101.R1.H2.R2.H2.R3.H1.R3.H3.R1.H1.R1.lean)
--- Credit: @julianibarz
 
 /- Descend conjugation-invariant factors of a real irreducible polynomial. -/
 
@@ -10534,7 +9887,6 @@ theorem prove_H1 :
 end A4RealSplit
 
 -- Step H2 of reduction Erdos101.erdos_101.R1.H2.R2.H2.R3.H1.R3.H3.R1.H1.R1 (reductions/Erdos101.erdos_101.R1.H2.R2.H2.R3.H1.R3.H3.R1.H1.R1.lean)
--- Credit: @julianibarz
 
 /- Count common zeros of two affine polynomials. -/
 

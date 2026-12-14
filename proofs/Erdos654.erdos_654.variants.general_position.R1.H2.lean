@@ -21,11 +21,11 @@ theorem OMA.solution : OMA.R_Erdos654_erdos_654_variants_general_position_R1.H2 
   by_contra hlt
   rw [not_le, Finset.two_lt_card] at hlt
   obtain ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩ := hlt
-  simp only [Finset.mem_filter] at ha hb hc
+  simp at ha hb hc
   apply hA (Finset.mem_coe.mpr ha.1) (Finset.mem_coe.mpr hb.1) (Finset.mem_coe.mpr hc.1) hab hbc hac
   apply (e654_collinear_perpBisector y z hyz).subset
   intro p hp
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hp
+  simp at hp
   rcases hp with rfl | rfl | rfl
   · exact AffineSubspace.mem_perpBisector_iff_dist_eq.mpr ha.2
   · exact AffineSubspace.mem_perpBisector_iff_dist_eq.mpr hb.2

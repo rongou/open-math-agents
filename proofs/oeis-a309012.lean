@@ -16,9 +16,11 @@ References: https://oeis.org/A309012, https://arxiv.org/abs/1809.07766,
 https://arxiv.org/abs/2008.10152.
 -/
 
+abbrev P (k : ℕ) := 8*k+3
+open OMA.S_oeis_a309012
+abbrev F (k : ℕ) := Fact (P k).Prime
 namespace SunParity
-open Finset
-open scoped Classical
+open Finset ZMod
 def inversions {m : ℕ} (v : Fin m → ℕ) : ℕ :=
   ∑ i, ((Ioi i).filter (fun j => v j < v i)).card
 private def cmp (a b : ℕ) : ℤ := if b<a then -1 else if a<b then 1 else 0
@@ -28,10 +30,10 @@ private theorem cmp_neg (a b : ℕ) : cmp a b = -cmp b a := by
 private theorem product_eq {m : ℕ} (v : Fin m → ℕ) (inj : Function.Injective v) :
     (∏ i, ∏ j∈Ioi i, cmp (v i) (v j)) = (-1:ℤ)^inversions v := by
   unfold inversions
-  rw [←Finset.prod_pow_eq_pow_sum]
+  rw [←prod_pow_eq_pow_sum]
   apply prod_congr rfl; intro i _
-  rw [←Finset.prod_const]
-  rw [Finset.prod_filter]
+  rw [←prod_const]
+  rw [prod_filter]
   apply prod_congr rfl
   intro j hj
   have hne : v i ≠ v j := fun h => (mem_Ioi.mp hj).ne (inj h)
@@ -52,9 +54,9 @@ theorem even_reordering {m : ℕ} (v : Fin m → ℕ) (inj : Function.Injective 
   rw [Nat.even_iff,Nat.even_iff] at e
   omega
 
-theorem source_eq (k : ℕ) : OMA.S_oeis_a309012.N (8*k+3) =
+theorem source_eq (k : ℕ) : N (8*k+3) =
     inversions (fun i : Fin (4*k+1) => (i.val+1)^16%(8*k+3)) := by
-  unfold OMA.S_oeis_a309012.N inversions
+  unfold N inversions
   rw [←card_sigma]
   apply card_bij (fun a ha => (⟨⟨a.1-1,by
     have := (mem_filter.mp ha).2; omega⟩,⟨a.2-1,by
@@ -80,22 +82,16 @@ theorem source_eq (k : ℕ) : OMA.S_oeis_a309012.N (8*k+3) =
     refine ⟨(i.val+1,j.val+1),mem_filter.mpr ⟨mem_product.mpr
       ⟨mem_range.mpr (by omega),mem_range.mpr (by omega)⟩,by omega,by exact Nat.add_lt_add_right lt _,by omega,inv⟩,?_⟩
     simp
-end SunParity
-
-namespace SunParity
-open Finset ZMod
-open scoped Classical
 abbrev Half (k : ℕ) := Fin (4*k+1)
-abbrev P (k : ℕ) := 8*k+3
-abbrev char (k : ℕ) [Fact (P k).Prime] := quadraticChar (ZMod (P k))
+abbrev char (k : ℕ) [F k] := quadraticChar (ZMod (P k))
 def repr {k : ℕ} (i : Half k) : ZMod (P k) := ((i.val+1:ℕ):ZMod (P k))
 
-theorem char_neg (k : ℕ) [Fact (P k).Prime] : char k (-1) = -1 := by
+theorem char_neg (k : ℕ) [F k] : char k (-1) = -1 := by
   have h := legendreSym.at_neg_one (p:=P k) (by dsimp [P]; omega)
   rw [ZMod.χ₄_nat_three_mod_four (by dsimp [P]; omega)] at h
   simpa [char,legendreSym] using h
 
-theorem char_two (k : ℕ) [Fact (P k).Prime] : char k 2 = -1 := by
+theorem char_two (k : ℕ) [F k] : char k 2 = -1 := by
   have h := legendreSym.at_two (p:=P k) (by dsimp [P]; omega)
   rw [ZMod.χ₈_nat_eq_if_mod_eight] at h
   simpa [char,legendreSym,P,show (8*k+3)%8=3 by omega,show (8*k+3)%2=1 by omega] using h
@@ -108,9 +104,6 @@ theorem repr_ne {k : ℕ} (i : Half k) : repr i ≠ 0 := by
   rw [repr,ZMod.val_natCast_of_lt ht,ZMod.val_zero] at hv
   omega
 
-theorem repr_val {k : ℕ} (i : Half k) : (repr i).val = i.val+1 := by
-  apply ZMod.val_natCast_of_lt
-  have hi := i.isLt; dsimp [P]; omega
 
 def foldDouble (k : ℕ) (i : Half k) : Half k :=
   ⟨if i.val < 2*k then 2*i.val+1 else 8*k-2*i.val,by split <;> have := i.isLt <;> omega⟩
@@ -123,7 +116,7 @@ noncomputable def doublePerm (k : ℕ) : Equiv.Perm (Half k) :=
     apply Fin.ext
     split_ifs at h <;> have := i.isLt <;> have := j.isLt <;> omega))
 
-theorem double_char (k : ℕ) [Fact (P k).Prime] (i : Half k) :
+theorem double_char (k : ℕ) [F k] (i : Half k) :
     char k (repr (doublePerm k i)) =
       if i.val<2*k then -char k (repr i) else char k (repr i) := by
   change char k (repr (foldDouble k i)) = _
@@ -143,21 +136,21 @@ theorem double_char (k : ℕ) [Fact (P k).Prime] (i : Half k) :
       push_cast; ring
     rw [eq,map_mul,map_mul,char_neg,char_two]; ring
 
-theorem quarter_zero (k : ℕ) [Fact (P k).Prime] :
+theorem quarter_zero (k : ℕ) [F k] :
     ∑ i∈(univ.filter (fun i : Half k => i.val<2*k)), char k (repr i) = 0 := by
   have a := (Equiv.sum_comp (doublePerm k)) (fun i=>char k (repr i))
   simp only [double_char] at a
   let T := univ.filter (fun i : Half k => i.val<2*k)
   have e : (∑ i : Half k, (if i.val<2*k then -char k (repr i) else char k (repr i))) =
       (∑ i, char k (repr i)) - 2*∑ i∈T,char k (repr i) := by
-    rw [show (∑ i∈T,char k (repr i)) = ∑ i:Half k, if i.val<2*k then char k (repr i) else 0 from Finset.sum_filter ..,
-      Finset.mul_sum,←Finset.sum_sub_distrib]
+    rw [show (∑ i∈T,char k (repr i)) = ∑ i:Half k, if i.val<2*k then char k (repr i) else 0 from sum_filter ..,
+      mul_sum,←sum_sub_distrib]
     apply sum_congr rfl; intro i _; split_ifs <;> ring
   rw [e] at a
   change ∑ i∈T, char k (repr i) = 0
   omega
 
-theorem quarter_card (k : ℕ) [Fact (P k).Prime] :
+theorem quarter_card (k : ℕ) [F k] :
     (univ.filter (fun i : Half k => i.val<2*k ∧ char k (repr i)=1)).card = k := by
   let T := univ.filter (fun i : Half k => i.val<2*k)
   have cT : T.card=2*k := by
@@ -167,27 +160,22 @@ theorem quarter_card (k : ℕ) [Fact (P k).Prime] :
     exact Fin.card_Iio t
   have eq : (∑ i∈T,char k (repr i)) =
       2*((T.filter (fun i=>char k (repr i)=1)).card:ℤ)-T.card := by
-    rw [←Finset.sum_boole,Finset.mul_sum]
-    rw [show (T.card:ℤ)=∑ _i∈T,(1:ℤ) by simp,←Finset.sum_sub_distrib]
+    rw [←sum_boole,mul_sum]
+    rw [show (T.card:ℤ)=∑ _i∈T,(1:ℤ) by simp,←sum_sub_distrib]
     apply sum_congr rfl; intro i _
     rcases quadraticChar_dichotomy (repr_ne i) with h|h <;> simp [char,h]
   have z := quarter_zero k
   change ∑ i∈T, char k (repr i) = 0 at z
   rw [z,cT] at eq
   have h : (T.filter (fun i=>char k (repr i)=1)).card=k := by omega
-  simpa [T,Finset.filter_filter] using h
-end SunParity
-
-namespace SunParity
-open Finset
-open scoped Classical
-def value (k : ℕ) [Fact (P k).Prime] (i : Half k) : ℕ :=
+  simpa [T,filter_filter] using h
+def value (k : ℕ) [F k] (i : Half k) : ℕ :=
   if char k (repr i)=1 then i.val+1 else P k-(i.val+1)
 
-theorem value_bound {k} [Fact (P k).Prime] (i : Half k) : 0<value k i ∧ value k i<P k := by
+theorem value_bound {k} [F k] (i : Half k) : 0<value k i ∧ value k i<P k := by
   unfold value; have := i.isLt; dsimp [P]; split <;> omega
 
-theorem cast_value {k} [Fact (P k).Prime] (i : Half k) :
+theorem cast_value {k} [F k] (i : Half k) :
     (value k i : ZMod (P k)) = if char k (repr i)=1 then repr i else -repr i := by
   unfold value
   split <;> rename_i h
@@ -196,7 +184,7 @@ theorem cast_value {k} [Fact (P k).Prime] (i : Half k) :
     rw [Nat.cast_sub (by dsimp [P]; omega),ZMod.natCast_self,zero_sub]
     rfl
 
-theorem value_char {k} [Fact (P k).Prime] (i : Half k) :
+theorem value_char {k} [F k] (i : Half k) :
     char k (value k i : ZMod (P k))=1 := by
   rw [cast_value]
   split <;> rename_i h
@@ -204,23 +192,23 @@ theorem value_char {k} [Fact (P k).Prime] (i : Half k) :
   · rw [← neg_one_mul (repr i),map_mul,char_neg]
     rcases quadraticChar_dichotomy (repr_ne i) with e|e <;> change char k (repr i) = _ at e <;> omega
 
-theorem value_ne {k} [Fact (P k).Prime] (i : Half k) :
+theorem value_ne {k} [F k] (i : Half k) :
     (value k i : ZMod (P k)) ≠ 0 := by
   rw [cast_value]; split <;> simp [repr_ne]
 
-theorem value_injective {k} [Fact (P k).Prime] : Function.Injective (value k) := by
+theorem value_injective {k} [F k] : Function.Injective (value k) := by
   intro i j eq
   have hi := i.isLt; have hj := j.isLt
   unfold value at eq; apply Fin.ext
   split_ifs at eq <;> dsimp [P] at * <;> omega
 
-theorem cast_value_injective {k} [Fact (P k).Prime] :
+theorem cast_value_injective {k} [F k] :
     Function.Injective (fun i : Half k => (value k i : ZMod (P k))) := by
   intro i j h; apply value_injective
   simpa only [ZMod.val_natCast_of_lt (value_bound i).2, ZMod.val_natCast_of_lt (value_bound j).2]
     using congrArg ZMod.val h
 
-theorem exists_lift {k} [Fact (P k).Prime] {z : ZMod (P k)} (nz : z≠0) (qr : char k z=1) :
+theorem exists_lift {k} [F k] {z : ZMod (P k)} (nz : z≠0) (qr : char k z=1) :
     ∃ i : Half k, (value k i : ZMod (P k))=z := by
   have lo : 0<z.val := Nat.pos_of_ne_zero (by simpa using nz)
   have hi := z.val_lt
@@ -238,19 +226,19 @@ theorem exists_lift {k} [Fact (P k).Prime] {z : ZMod (P k)} (nz : z≠0) (qr : c
       rw [e,←neg_one_mul z,map_mul,char_neg,qr]; decide
     exact ⟨i,by rw [cast_value,if_neg no,e,neg_neg]⟩
 
-private theorem exists_square {k} [Fact (P k).Prime] (i : Half k) :
+private theorem exists_square {k} [F k] (i : Half k) :
     ∃ j : Half k, (value k j : ZMod (P k))=(value k i : ZMod (P k))^2 := by
   apply exists_lift (pow_ne_zero _ (value_ne i))
   rw [map_pow,value_char,one_pow]
 
-noncomputable def squareIndex {k} [Fact (P k).Prime] (i : Half k) : Half k :=
+noncomputable def squareIndex {k} [F k] (i : Half k) : Half k :=
   Classical.choose (exists_square i)
 
-theorem squareIndex_spec {k} [Fact (P k).Prime] (i : Half k) :
+theorem squareIndex_spec {k} [F k] (i : Half k) :
     (value k (squareIndex i) : ZMod (P k))=(value k i : ZMod (P k))^2 :=
   Classical.choose_spec (exists_square i)
 
-noncomputable def sqPerm (k) [Fact (P k).Prime] : Equiv.Perm (Half k) :=
+noncomputable def sqPerm (k) [F k] : Equiv.Perm (Half k) :=
   Equiv.ofBijective squareIndex (Finite.injective_iff_bijective.mp (by
     intro i j e
     have h := congrArg (fun z : Half k=>(value k z : ZMod (P k))) e
@@ -261,7 +249,7 @@ noncomputable def sqPerm (k) [Fact (P k).Prime] : Equiv.Perm (Half k) :=
       rw [h,←neg_one_mul,map_mul,char_neg,value_char] at square
       contradiction))
 
-theorem perm_fourth {k} [Fact (P k).Prime] (i : Half k) :
+theorem perm_fourth {k} [F k] (i : Half k) :
     value k ((sqPerm k ^ 4) i) = (i.val+1)^16%P k := by
   have sqstep (j : Half k) : (value k (sqPerm k j) : ZMod (P k))=(value k j : ZMod (P k))^2 := squareIndex_spec j
   have E : (value k ((sqPerm k ^ 4) i) : ZMod (P k))=(repr i)^16 := by
@@ -272,23 +260,18 @@ theorem perm_fourth {k} [Fact (P k).Prime] (i : Half k) :
   rw [ZMod.val_natCast_of_lt (value_bound _).2] at ev
   simpa only [repr,←Nat.cast_pow,ZMod.val_natCast] using ev
 
-end SunParity
 
-namespace SunParity
-open Finset
-open scoped Classical
-
-theorem value_inverts {k} [Fact (P k).Prime] (i j : Half k) (lt : i<j) :
+theorem value_inverts {k} [F k] (i j : Half k) (lt : i<j) :
     value k j < value k i ↔ char k (repr i)≠1 := by
   have hi := i.isLt; have hj := j.isLt
   change i.val<j.val at lt
   unfold value
   split_ifs <;> dsimp [P] at * <;> omega
 
-theorem count_bad (k : ℕ) [Fact (P k).Prime] :
+theorem count_bad (k : ℕ) [F k] :
     (univ.filter (fun i : Half k => i.val%2=1 ∧ char k (repr i)≠1)).card = k := by
   apply Eq.trans _ (quarter_card k)
-  simp only [Finset.card_filter]
+  simp only [card_filter]
   rw [←Equiv.sum_comp (doublePerm k) (fun i : Half k => if i.val%2=1 ∧ char k (repr i)≠1 then (1:ℕ) else 0)]
   apply sum_congr rfl; intro i _
   rw [double_char]
@@ -297,7 +280,7 @@ theorem count_bad (k : ℕ) [Fact (P k).Prime] :
   rcases quadraticChar_dichotomy (repr_ne i) with h|h <;> change char k (repr i)=_ at h <;>
     split_ifs <;> have := i.isLt <;> omega
 
-theorem inversion_value (k : ℕ) [Fact (P k).Prime] :
+theorem inversion_value (k : ℕ) [F k] :
     inversions (value k) % 2 = k%2 := by
   unfold inversions
   have row (i : Half k) :
@@ -313,14 +296,14 @@ theorem inversion_value (k : ℕ) [Fact (P k).Prime] :
         filter_true_of_mem (fun j hj=> (value_inverts i j (mem_Ioi.mp hj)).mpr h)
       rw [eq,if_pos h,Fin.card_Ioi]; rfl
   simp only [row]
-  rw [Finset.sum_nat_mod]
+  rw [sum_nat_mod]
   have term (i : Half k) : (if char k (repr i)≠1 then 4*k-i.val else 0)%2 =
       if i.val%2=1 ∧ char k (repr i)≠1 then 1 else 0 := by
     split_ifs <;> have := i.isLt <;> omega
-  simp only [term,Finset.sum_boole,count_bad]; rfl
+  simp only [term,sum_boole,count_bad]; rfl
 
 theorem three (p : ℕ) (hp : p.Prime) (hmod : p%8=3) :
-    OMA.S_oeis_a309012.N p % 2 = ((p-3)/8)%2 := by
+    N p % 2 = ((p-3)/8)%2 := by
   obtain ⟨k,rfl⟩ : ∃ k, p=P k := ⟨p/8,by dsimp [P]; omega⟩
   have : Fact (P k).Prime := ⟨hp⟩
   rw [source_eq]
@@ -332,13 +315,12 @@ theorem three (p : ℕ) (hp : p.Prime) (hmod : p%8=3) :
   dsimp [P]; omega
 end SunParity
 
-namespace SunNine
-def Q (p m : ℕ) := (Finset.Icc 1 (2*m)).filter (fun j : ℕ => jacobiSym (j:ℤ) p = 1)
-end SunNine
+
+
 
 namespace SunNine
 open Finset ZMod
-open scoped Classical
+def Q (p m : ℕ) := (Icc 1 (2*m)).filter (fun j : ℕ => jacobiSym (j:ℤ) p = 1)
 
 private def doubleRep (p x : ℕ) := if 4*x<p then 2*x else p-2*x
 
@@ -370,12 +352,12 @@ private theorem double_image {p m : ℕ} (he : p=4*m+1) (h9 : p%16=9) :
     have h2 := mem_Icc.mp (mem_filter.mp hy).1
     unfold doubleRep at eq
     split_ifs at eq <;> omega
-  apply Finset.eq_of_subset_of_card_le
+  apply eq_of_subset_of_card_le
   · exact image_subset_iff.mpr hmem
   · exact (card_image_of_injOn inj).ge
 
 private theorem count_low {p m : ℕ} (he : p=4*m+1) :
-    ((Q p m).filter (fun x=>4*x<p)).card = OMA.S_oeis_a309012.R p := by
+    ((Q p m).filter (fun x=>4*x<p)).card = R p := by
   congr 1
   ext x
   simp only [Q,mem_filter,mem_Icc,mem_range]
@@ -383,7 +365,7 @@ private theorem count_low {p m : ℕ} (he : p=4*m+1) :
 
 theorem product_at_card {p m : ℕ} (hp : p.Prime) (he : p=4*m+1) (h9 : p%16=9)
     (size : (Q p m).card=m) :
-    (2:ZMod p)^m=(-1:ZMod p)^OMA.S_oeis_a309012.R p := by
+    (2:ZMod p)^m=(-1:ZMod p)^R p := by
   have : Fact p.Prime := ⟨hp⟩
   let S := Q p m
   have eqS := double_image he h9
@@ -397,40 +379,40 @@ theorem product_at_card {p m : ℕ} (hp : p.Prime) (he : p=4*m+1) (h9 : p%16=9)
     by_cases h : 4*x<p
     · rw [if_pos h,if_neg (not_not.mpr h),one_mul]; push_cast; rfl
     · rw [if_neg h,if_pos h,Nat.cast_sub (by omega : 2*x≤p),ZMod.natCast_self]; push_cast; ring
-  rw [prod_congr rfl term,Finset.prod_mul_distrib,Finset.prod_mul_distrib,Finset.prod_const] at prodD
-  have ct : (S.filter (fun x=>¬4*x<p)).card = m-OMA.S_oeis_a309012.R p := by
-    have eq := Finset.card_filter_add_card_filter_not (s:=S) (fun x=>4*x<p)
+  rw [prod_congr rfl term,prod_mul_distrib,prod_mul_distrib,prod_const] at prodD
+  have ct : (S.filter (fun x=>¬4*x<p)).card = m-R p := by
+    have eq := card_filter_add_card_filter_not (s:=S) (fun x=>4*x<p)
     change ((Q p m).filter _).card + _ = (Q p m).card at eq
     rw [count_low he,size] at eq; omega
   have ps : (∏ x∈S,(if ¬4*x<p then (-1:ZMod p) else 1)) =
-      (-1:ZMod p)^(m-OMA.S_oeis_a309012.R p) := by
-    rw [←Finset.prod_filter,prod_const,ct]
+      (-1:ZMod p)^(m-R p) := by
+    rw [←prod_filter,prod_const,ct]
   rw [ps,←mul_assoc] at prodD
   have nz : (∏ x∈S,(x:ZMod p)) ≠ 0 := by
-    apply Finset.prod_ne_zero_iff.mpr
+    apply prod_ne_zero_iff.mpr
     intro i hi
     obtain ⟨hlo,hhi⟩ := mem_Icc.mp (mem_filter.mp hi).1
     intro h
     have := congrArg ZMod.val h
     rw [ZMod.val_natCast_of_lt (by omega : i<p),ZMod.val_zero] at this
     omega
-  change (-1 : ZMod p)^(m-OMA.S_oeis_a309012.R p) * (2:ZMod p)^(Q p m).card * _ = _ at prodD
+  change (-1 : ZMod p)^(m-R p) * (2:ZMod p)^(Q p m).card * _ = _ at prodD
   rw [size] at prodD
-  have cancel : (-1:ZMod p)^(m-OMA.S_oeis_a309012.R p)*(2:ZMod p)^m=1 :=
+  have cancel : (-1:ZMod p)^(m-R p)*(2:ZMod p)^m=1 :=
     (mul_right_cancel₀ nz (by rwa [one_mul] : _ = 1*(∏ x∈S,(x:ZMod p))))
-  have hR : OMA.S_oeis_a309012.R p ≤ m := by
+  have hR : R p ≤ m := by
     rw [←count_low he]; exact (card_filter_le ..).trans size.le
-  have e : Even (m-OMA.S_oeis_a309012.R p) ↔ Even (OMA.S_oeis_a309012.R p) := by
+  have e : Even (m-R p) ↔ Even (R p) := by
     simp only [Nat.even_iff]; omega
   rw [neg_one_pow_congr e] at cancel
-  rcases neg_one_pow_eq_or (R:=ZMod p) (OMA.S_oeis_a309012.R p) with h|h <;>
+  rcases neg_one_pow_eq_or (R:=ZMod p) (R p) with h|h <;>
     rw [h] at cancel ⊢ <;> first | simpa using cancel | exact neg_eq_iff_eq_neg.mp (by simpa using cancel)
 end SunNine
+
 
 namespace SunProduct
 open Finset
 variable (p:ℕ) [Fact p.Prime]
-
 def roots (n:ℕ) : Finset (ZMod p) := univ.filter fun x => x^n=1
 @[simp] theorem mem_roots {x:ZMod p} {n:ℕ} : x∈roots p n ↔ x^n=1 := by simp [roots]
 
@@ -484,17 +466,13 @@ theorem quotient_product {m d:ℕ} (dm:d∣m) (mp:m∣p-1) :
   have sub:=roots_subset p dm
   have eq : (roots p m).erase 1 \ (roots p d).erase 1 = roots p m \ roots p d := by
     ext x; by_cases x=1 <;> simp_all
-  have h:=prod_sdiff (f:=fun x:ZMod p=>1-x) (Finset.erase_subset_erase 1 sub)
+  have h:=prod_sdiff (f:=fun x:ZMod p=>1-x) (erase_subset_erase 1 sub)
   rw [eq,full_product p (dm.trans mp),full_product p mp] at h
   have hp := (Fact.out:p.Prime).one_lt
   have hd := Nat.pos_of_dvd_of_pos (dm.trans mp) (by omega)
   have le := Nat.le_of_dvd (show 0<p-1 by omega) (dm.trans mp)
   have d0 : (d:ZMod p)≠0 := fun z=> by have := Nat.le_of_dvd hd ((ZMod.natCast_eq_zero_iff ..).mp z);omega
   exact (eq_div_iff d0).mpr h
-end SunProduct
-
-namespace SunProduct
-variable (p : ℕ) [Fact p.Prime]
 theorem fourth_root {m:ℕ} (hp:p=4*m+1) {x:ZMod p} (hx:x∈roots p m) :
     ∃u:ZMod p, u^4=x := by
   have m0:= (Fact.out:p.Prime).one_lt
@@ -521,11 +499,6 @@ theorem fourth_power_mem {m:ℕ} (hp:p=4*m+1) {x:ZMod p} (nx:x≠0) :
   rw [mem_roots,←pow_mul,show 4*m=p-1 by omega]
   exact ZMod.pow_card_sub_one_eq_one nx
 
-end SunProduct
-
-namespace SunProduct
-open Finset
-variable (p : ℕ) [Fact p.Prime]
 
 def diff (m d:ℕ) : Finset (ZMod p) := roots p m \ roots p d
 def reps (m d:ℕ) : Finset (ZMod p) := (diff p m d).filter fun x=> x.val < x⁻¹.val
@@ -546,7 +519,7 @@ theorem split_reps {m d:ℕ} (hm:0 < m) (par:Even d ∨ Odd m) :
     · simp [zero_pow hm.ne'] at hx
     · exact hd (one_pow d)
   constructor
-  · apply Finset.disjoint_left.mpr
+  · apply disjoint_left.mpr
     rintro x hx hy
     obtain ⟨y,hy',rfl⟩ := mem_image.mp hy
     have a := (mem_filter.mp hx).2
@@ -574,7 +547,7 @@ theorem reps_card {m d:ℕ} (dm:d∣m) (mp:m∣p-1) (par:Even d ∨ Odd m) :
   have hp:1<p := (Fact.out:p.Prime).one_lt
   obtain ⟨dis,eq⟩:=split_reps p (Nat.pos_of_dvd_of_pos mp (by omega)) par
   have r:=card_union_of_disjoint dis
-  rw [eq,Finset.card_image_of_injective _ inv_injective,diff,card_sdiff_of_subset (roots_subset p dm),
+  rw [eq,card_image_of_injective _ inv_injective,diff,card_sdiff_of_subset (roots_subset p dm),
     card_roots p mp,card_roots p (dm.trans mp)] at r
   omega
 
@@ -592,19 +565,14 @@ theorem paired_product {m d:ℕ} (dm:d∣m) (mp:m∣p-1) (par:Even d ∨ Odd m) 
     have identity : (1-x)^2 = (-1*(1-x)*(1-x⁻¹))*x := by field_simp;ring
     rw [pow_mul,identity,mul_pow,root,mul_one]
   have allprod : (∏ x∈T, (1-x)*(1-x⁻¹))=(m:ZMod p)/d := by
-    rw [Finset.prod_mul_distrib,←Finset.prod_image (f:=fun x:ZMod p=>1-x) (inv_injective.injOn (s:=(T:Set (ZMod p)))),
-      ←Finset.prod_union dis,eq]
+    rw [prod_mul_distrib,←prod_image (f:=fun x:ZMod p=>1-x) (inv_injective.injOn (s:=(T:Set (ZMod p)))),
+      ←prod_union dis,eq]
     exact quotient_product p dm mp
   calc
-    _ = ∏ x∈T, (1-x)^(2*m) := (Finset.prod_pow ..).symm
-    _ = ∏ x∈T, ((-1)*(1-x)*(1-x⁻¹))^m := Finset.prod_congr rfl pair
-    _ = (∏ x∈T, (-1)*((1-x)*(1-x⁻¹)))^m := by simp only [mul_assoc,Finset.prod_pow]
-    _ = _ := by rw [Finset.prod_mul_distrib,Finset.prod_const,allprod,reps_card p dm mp par]
-end SunProduct
-
-namespace SunProduct
-open Finset
-variable (p:ℕ) [Fact p.Prime]
+    _ = ∏ x∈T, (1-x)^(2*m) := (prod_pow ..).symm
+    _ = ∏ x∈T, ((-1)*(1-x)*(1-x⁻¹))^m := prod_congr rfl pair
+    _ = (∏ x∈T, (-1)*((1-x)*(1-x⁻¹)))^m := by simp only [mul_assoc,prod_pow]
+    _ = _ := by rw [prod_mul_distrib,prod_const,allprod,reps_card p dm mp par]
 theorem field_product {m b:ℕ} (hp:p=4*m+1) (ev:Even b) :
     (∏ x∈reps p m (m.gcd b),(1-x))^(2*m)=
       ((-1:ZMod p)^((m-m.gcd b)/2+1)/(4*(m.gcd b:ℕ)))^m := by
@@ -626,11 +594,6 @@ theorem field_product {m b:ℕ} (hp:p=4*m+1) (ev:Even b) :
   rw [pow_succ,div_mul_eq_div_div]
   rw [←mul_div_assoc,←div_mul_eq_mul_div,show (m:ZMod p)=(-1)/4 from (eq_div_iff four).2 (by linear_combination rel)]
   ring
-end SunProduct
-
-namespace SunProduct
-open Finset
-variable (p:ℕ) [Fact p.Prime]
 def sunSign (m:ℕ) : ZMod p := (∏x∈reps p m (m.gcd 4), (1-x))^(2*m)
 
 private theorem divided {m:ℕ} (hp:p=4*m+1) (em:Even m) :
@@ -682,9 +645,12 @@ theorem five_mod_eight {m:ℕ} (hp:p=4*m+1) (res:p%8=5) :
   ring
 end SunProduct
 
+
+
+
+
 namespace SunNine
 open Finset
-
 theorem qcard {p m : ℕ} (hp : p.Prime) (he : p=4*m+1) :
     (Q p m).card=m := by
   classical
@@ -739,18 +705,16 @@ theorem qcard {p m : ℕ} (hp : p.Prime) (he : p=4*m+1) :
         exact ⟨((-z).val,true),mem_product.mpr ⟨mem_filter.mpr ⟨mem_Icc.mpr ⟨pos',by omega⟩,
           (euler _ pos' lt').mpr (by simp [eq])⟩,mem_univ _⟩,by simp [f]⟩
   have div : 2*m ∣ p-1 := ⟨2,by omega⟩
-  rw [SunProduct.card_roots p div, Finset.card_product] at key
-  simp only [Finset.card_univ,Fintype.card_bool] at key
+  rw [SunProduct.card_roots p div, card_product] at key
+  simp only [card_univ,Fintype.card_bool] at key
   omega
 
-end SunNine
-
-namespace SunNine
 /-- The registered quarter count gives the quartic residue character of two. -/
 theorem nine {p m : ℕ} (hp : p.Prime) (he : p=4*m+1) (h9 : p%16=9) :
-    (2 : ZMod p)^m = (-1 : ZMod p)^OMA.S_oeis_a309012.R p :=
+    (2 : ZMod p)^m = (-1 : ZMod p)^R p :=
   product_at_card hp he h9 (qcard hp he)
 end SunNine
+
 
 namespace SunDescent
 open Finset
@@ -787,10 +751,10 @@ private theorem even_lift {p : ℕ} [prime : Fact p.Prime] (hp : p≠2)
     (a : ℕ) (odd : a%2=1) (hm : ¬ p∣a) (hh : ¬ p∣a+2) :
     (-1 : ℤ)^(D p (a+1))=legendreSym p (((a+1:ℕ):ℤ)^2-1) := by
   have hs : (∑ x ∈ H p, x*(a+2)/p) = (∑ x ∈ H p, x*a/p) + D p (a+1) := by
-    rw [D, Finset.card_filter, ←Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
+    rw [D, card_filter, ←sum_add_distrib]
+    apply sum_congr rfl
     intro x hx
-    obtain ⟨xl,xh⟩ := Finset.mem_Ico.mp hx
+    obtain ⟨xl,xh⟩ := mem_Ico.mp hx
     have oddp := (Nat.Prime.mod_two_eq_one_iff_ne_two prime.out).mpr hp
     have xp : x<p := by omega
     have xnd : ¬p∣x := fun h => (Nat.le_of_dvd (by omega) h).not_gt xp
@@ -848,18 +812,6 @@ theorem descent_field {p : ℕ} [prime : Fact p.Prime] (hp : p ≠ 2) (c : ℕ)
   push_cast
   rw [modA]
 
-theorem descent {p : ℕ} [Fact p.Prime] (hp : p ≠ 2) (c : ℕ)
-    (hm : ¬p∣c-1) (hh : ¬p∣c+1) (hc : 0<c) :
-    (-1 : ℤ)^(D p c) = legendreSym p ((c:ℤ)^2-1) := by
-  apply descent_field hp
-  · intro eq
-    apply hm
-    apply (ZMod.natCast_eq_zero_iff ..).mp
-    rw [Nat.cast_sub (by omega : 1≤c), Nat.cast_one, eq, sub_self]
-  · intro eq
-    apply hh
-    apply (ZMod.natCast_eq_zero_iff ..).mp
-    simp [eq]
 
 end SunDescent
 
@@ -883,13 +835,11 @@ noncomputable def edge {f : V → ℕ} (x y : V) (h : f x ≠ f y) : Edge f := b
 def bit {f : V → ℕ} (w : Edge f) : ZMod 2 :=
   if f w.val.2 < f w.val.1 then 1 else 0
 
-omit [Fintype V] in
 private theorem bit_edge {f : V → ℕ} (x y : V) (h : f x ≠ f y) :
     bit (edge x y h) =
       if x<y then (if f y<f x then 1 else 0) else (if f x<f y then 1 else 0) := by
   by_cases H : x<y <;> simp [edge,bit,H]
 
-omit [Fintype V] in
 theorem two_arrows {f : V → ℕ} (x y z : V) (hy : f x ≠ f y)
     (hz : f x ≠ f z) (he : f y = f z) :
     bit (edge x y hy) + bit (edge x z hz) =
@@ -928,7 +878,6 @@ end SunCross
 
 namespace SunCross
 open Finset
-open scoped Classical
 
 variable {V A : Type*} [LinearOrder V] [DecidableEq A]
 variable {f : V → ℕ}
@@ -982,7 +931,6 @@ end SunCross
 
 namespace SunHalf
 open Finset
-open scoped Classical
 abbrev V (p : ℕ) := ↥(Ico 1 (p/2+1))
 
 variable {p : ℕ} [Fact p.Prime]
@@ -1097,14 +1045,14 @@ private theorem lab_value (x : V p) : lab x = x.val^16%p := by
   rw [←Nat.cast_pow, ZMod.val_natCast]
 
 theorem source_count (hp : p ≠ 2) :
-    (OMA.S_oeis_a309012.N p : ZMod 2) =
+    (N p : ZMod 2) =
       ∑ w : SunCross.Edge (lab (p:=p)), SunCross.bit w := by
   classical
   have oddp := (Nat.Prime.mod_two_eq_one_iff_ne_two prime.out).mpr hp
   unfold SunCross.bit
-  rw [Finset.sum_boole]
+  rw [sum_boole]
   congr 1
-  unfold OMA.S_oeis_a309012.N
+  unfold N
   let dst := (univ : Finset (SunCross.Edge (lab (p:=p)))).filter
     fun w => lab w.val.2 < lab w.val.1
   change _ = dst.card
@@ -1132,9 +1080,9 @@ theorem fold_count (c : ZMod p) (hc : c ≠ 0) :
       if rep (c*val x) (mul_ne_zero hc (ne0 x)) < x then 1 else 0 := by
   classical
   unfold D
-  rw [Finset.card_filter, Nat.cast_sum]
+  rw [card_filter, Nat.cast_sum]
   change (∑ x ∈ Ico 1 (p/2+1), _) = _
-  rw [←Finset.sum_attach]
+  rw [←sum_attach]
   apply sum_congr rfl
   intro x _
   have : NeZero (c*val x) := ⟨mul_ne_zero hc (ne0 x)⟩
@@ -1156,7 +1104,6 @@ end SunDescent
 
 namespace SunDarts
 open SunHalf SunProduct Finset
-open scoped Classical
 noncomputable section
 variable {p m : ℕ} [Fact p.Prime]
 
@@ -1261,23 +1208,15 @@ theorem orient {m d:ℕ} (hm:0 < m) (par:Even d ∨ Odd m) {x:ZMod p} (hx:x∈di
   obtain ⟨dis,split⟩:=split_reps p hm par
   constructor
   · rintro h h'
-    exact Finset.disjoint_left.mp dis h (mem_image.mpr ⟨x⁻¹,h',inv_inv x⟩)
+    exact disjoint_left.mp dis h (mem_image.mpr ⟨x⁻¹,h',inv_inv x⟩)
   · intro h
     rw [←split,mem_union] at hx
     exact hx.resolve_right (by rintro h';obtain ⟨y,hy,rfl⟩:=mem_image.mp h';exact h (by simpa using hy))
 
-theorem orient_four {m:ℕ} (hp:p=4*m+1) {x:ZMod p} (h:x∈roots p m) (n:x^4≠1) :
-    x∈reps p m (m.gcd 4) ↔ x⁻¹∉reps p m (m.gcd 4) := by
-  have one := (Fact.out:p.Prime).one_lt
-  apply orient p (by omega)
-  · rcases Nat.even_or_odd m with e|o
-    · exact Or.inl (even_iff_two_dvd.mpr (Nat.dvd_gcd e.two_dvd (by decide)))
-    · exact Or.inr o
-  · exact mem_sdiff.mpr ⟨h,fun bad=>n ((mem_kernel p h).mp bad)⟩
 
 theorem all_factors {m:ℕ} (hp:p=4*m+1) :
     (∏x∈reps p m (m.gcd 4), (1-x)^(p/2))=sunSign p m := by
-  rw [Finset.prod_pow,show p/2=2*m by omega,sunSign]
+  rw [prod_pow,show p/2=2*m by omega,sunSign]
 
 theorem combine_factors {t u:ZMod p} (ht:t^2=-1) :
     (u^2-1)^(p/2)*((t*u)^2-1)^(p/2)=(1-u^4)^(p/2) := by
@@ -1286,7 +1225,6 @@ end SunProduct
 
 namespace SunAggregate
 open Finset SunDarts SunProduct SunHalf SunDescent
-open scoped Classical
 
 private theorem neg_mod {p:ℕ} (n:ℕ) : (-1:ZMod p)^n=(-1:ZMod p)^(n%2) := by
   conv_lhs => rw [←Nat.mod_add_div n 2,pow_add,pow_mul]
@@ -1294,7 +1232,7 @@ private theorem neg_mod {p:ℕ} (n:ℕ) : (-1:ZMod p)^n=(-1:ZMod p)^(n%2) := by
 
 theorem sign {p m:ℕ} (hp:p.Prime) (he:p=4*m+1) :
     letI : Fact p.Prime:=⟨hp⟩
-    (-1:ZMod p)^(OMA.S_oeis_a309012.N p)=sunSign p m := by
+    (-1:ZMod p)^(N p)=sunSign p m := by
   let : Fact p.Prime:=⟨hp⟩
   have prime2 : p≠2 := by omega
   obtain ⟨t,ht⟩:=sqrt_neg_one p he
@@ -1302,11 +1240,11 @@ theorem sign {p m:ℕ} (hp:p.Prime) (he:p=4*m+1) :
   have rc (i:L p m) : (∑ x : V p,
       ((if arrow (u he i) t (unz he i) (tnz ht) x false < x then 1 else 0 : ZMod 2) +
        (if arrow (u he i) t (unz he i) (tnz ht) x true < x then 1 else 0 : ZMod 2)))=(c i:ZMod 2) := by
-    simp only [c,Finset.sum_add_distrib,Nat.cast_add]
+    simp only [c,sum_add_distrib,Nat.cast_add]
     congr 1
     · exact (fold_count (u he i) (unz he i)).symm
     · simpa only [arrow,if_true,mul_assoc] using (fold_count (t*u he i) (mul_ne_zero (tnz ht) (unz he i))).symm
-  have congruence := (source_count (p:=p) prime2).trans ((parity he ht).trans (Finset.sum_congr rfl fun i _=>rc i))
+  have congruence := (source_count (p:=p) prime2).trans ((parity he ht).trans (sum_congr rfl fun i _=>rc i))
   rw [←Nat.cast_sum] at congruence
   have parity_eq := congrArg ZMod.val congruence
   simp only [ZMod.val_natCast] at parity_eq
@@ -1319,9 +1257,9 @@ theorem sign {p m:ℕ} (hp:p.Prime) (he:p=4*m+1) :
     obtain ⟨a',b'⟩:=eliminate _ other
     simp only [c,pow_add,sign_field prime2 _ a b,sign_field prime2 _ a' b',combine_factors p ht,upow he i]
   calc
-    _ = (-1:ZMod p)^(∑ i:L p m,c i) := by rw [neg_mod (OMA.S_oeis_a309012.N p),neg_mod (∑ i:L p m,c i),parity_eq]
-    _ = ∏i:L p m, (1-i.val)^(p/2) := by rw [←Finset.prod_pow_eq_pow_sum];exact Finset.prod_congr rfl (fun i _=>exp i)
-    _ = _ := (Finset.prod_coe_sort (L p m) (fun x : ZMod p => (1-x)^(p/2))).trans (all_factors p he)
+    _ = (-1:ZMod p)^(∑ i:L p m,c i) := by rw [neg_mod (N p),neg_mod (∑ i:L p m,c i),parity_eq]
+    _ = ∏i:L p m, (1-i.val)^(p/2) := by rw [←prod_pow_eq_pow_sum];exact prod_congr rfl (fun i _=>exp i)
+    _ = _ := (prod_coe_sort (L p m) (fun x : ZMod p => (1-x)^(p/2))).trans (all_factors p he)
 
 end SunAggregate
 

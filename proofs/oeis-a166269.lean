@@ -1,190 +1,123 @@
 import OMAStatements.S_oeis_a166269
+import Mathlib.Tactic.NormNum.LegendreSymbol
 
-/-! Proof of Antti Karttunen's conjecture for OEIS A166269. Let m = 24n+19 = 6q+1 (q = 4n+3) and let s1, s2, s3
-be the sums of the character j ↦ J(j, m) over 1..q, q+1..2q, 2q+1..3q. Since m ≡ 3 (mod 4), J(m-j, m) = -J(j, m);
-J(2, m) = -1 (m ≡ 3 mod 8) and J(3, m) = -1 (reciprocity, m ≡ 1 mod 3). Doubling 1..q and 2q+1..3q (the latter
-reflected) gives s1 + s2 = J(2,m) (s1 - s3); tripling the three thirds gives s3 = -s1. Hence
-A166271(n) = s1 + s2 = -2 s1 = -2 a(n) (the i = 0 terms vanish). -/
+namespace R
+open Finset
 
-namespace OMA.P_oeis_a166269
+def f (N i : ℕ) : ℤ := jacobiSym i (12 * N + 7)
 
-open OMA.S_oeis_a166269
+def A0 (N : ℕ) : ℤ := ∑ i ∈ range (2 * N + 2), f N i
+def A1 (N : ℕ) : ℤ := ∑ t ∈ range (2 * N + 1), f N (2 * N + 2 + t)
+def A2 (N : ℕ) : ℤ := ∑ t ∈ range (2 * N + 1), f N (4 * N + 3 + t)
+def S4 (N : ℕ) : ℤ := ∑ i ∈ range (4 * N + 3), f N i
+def S6 (N : ℕ) : ℤ := ∑ i ∈ range (6 * N + 4), f N i
 
-/-- The character j ↦ J(j, m). -/
-def f (m j : ℕ) : ℤ := jacobiSym (j : ℤ) m
+theorem split2 (g : ℕ → ℤ) (k : ℕ) :
+    ∑ i ∈ range (2 * k + 1), g i =
+      ∑ t ∈ range (k + 1), g (2 * t) + ∑ t ∈ range k, g (2 * t + 1) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [show 2 * (k + 1) + 1 = 2 * k + 1 + 1 + 1 by ring, Finset.sum_range_succ g (2 * k + 1 + 1),
+      Finset.sum_range_succ g (2 * k + 1), ih, Finset.sum_range_succ (fun t => g (2 * t)) (k + 1),
+      Finset.sum_range_succ (fun t => g (2 * t + 1)) k, show 2 * (k + 1) = 2 * k + 1 + 1 by ring]
+    ring
 
-lemma f_mul (m a b : ℕ) : f m (a * b) = jacobiSym (a : ℤ) m * f m b := by
+theorem split3 (g : ℕ → ℤ) (k : ℕ) :
+    ∑ i ∈ range (3 * k + 1), g i =
+      ∑ t ∈ range (k + 1), g (3 * t) + ∑ t ∈ range k, g (3 * t + 1) +
+        ∑ t ∈ range k, g (3 * t + 2) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [show 3 * (k + 1) + 1 = 3 * k + 1 + 1 + 1 + 1 by ring,
+      Finset.sum_range_succ g (3 * k + 1 + 1 + 1), Finset.sum_range_succ g (3 * k + 1 + 1),
+      Finset.sum_range_succ g (3 * k + 1), ih, Finset.sum_range_succ (fun t => g (3 * t)) (k + 1),
+      Finset.sum_range_succ (fun t => g (3 * t + 1)) k,
+      Finset.sum_range_succ (fun t => g (3 * t + 2)) k,
+      show 3 * (k + 1) = 3 * k + 1 + 1 + 1 by ring, show 3 * k + 2 = 3 * k + 1 + 1 by ring]
+    ring
+
+theorem f2 (N t : ℕ) : f N (2 * t) = jacobiSym 2 (12 * N + 7) * f N t := by
   unfold f; push_cast; exact jacobiSym.mul_left _ _ _
 
-lemma f_periodic (m j : ℕ) : f m (j + m) = f m j := by
-  unfold f
-  rw [jacobiSym.mod_left]
-  conv_rhs => rw [jacobiSym.mod_left]
-  congr 1
-  push_cast
-  exact Int.add_emod_right _ _
+theorem f3 (N t : ℕ) : f N (3 * t) = -f N t := by
+  unfold f; push_cast
+  rw [jacobiSym.mul_left, jacobiSym.mod_right 3 (b := 12 * N + 7) ⟨6 * N + 3, by ring⟩,
+    show 4 * (3 : ℤ).natAbs = 12 from rfl, show (12 * N + 7) % 12 = 7 by omega]
+  norm_num
 
-lemma f_reflect (m j : ℕ) (hj : j ≤ m) (hm : m % 4 = 3) : f m (m - j) = - f m j := by
+theorem f_neg (N a b : ℕ) (h : a + b = 12 * N + 7) : f N a = -f N b := by
   unfold f
-  have hodd : Odd m := by rw [Nat.odd_iff]; omega
-  rw [Nat.cast_sub hj, jacobiSym.mod_left, show ((m : ℤ) - j) = -(j : ℤ) + (m : ℤ) * 1 by ring,
-    Int.add_mul_emod_self_left, ← jacobiSym.mod_left, jacobiSym.neg _ hodd, ZMod.χ₄_nat_three_mod_four hm]
+  have hm : (a : ℤ) % ((12 * N + 7 : ℕ) : ℤ) = (-(b : ℤ)) % ((12 * N + 7 : ℕ) : ℤ) := by
+    rw [show (a : ℤ) = -b + ((12 * N + 7 : ℕ) : ℤ) by push_cast; omega, Int.add_emod_right]
+  rw [jacobiSym.mod_left' hm, jacobiSym.neg _ (b := 12 * N + 7) ⟨6 * N + 3, by ring⟩,
+    ZMod.χ₄_nat_three_mod_four (n := 12 * N + 7) (by omega)]
   ring
 
-lemma f_zero (m : ℕ) (hm : 1 < m) : f m 0 = 0 := by
-  unfold f; push_cast; exact jacobiSym.zero_left hm
+theorem f_per (N a b : ℕ) (h : a + (12 * N + 7) = b) : f N b = f N a := by
+  unfold f
+  exact jacobiSym.mod_left' (by rw [show (b : ℤ) = a + ((12 * N + 7 : ℕ) : ℤ) by push_cast; omega,
+    Int.add_emod_right])
 
-lemma J3 (m : ℕ) (hm4 : m % 4 = 3) (hm3 : m % 3 = 1) : jacobiSym ((3 : ℕ) : ℤ) m = -1 := by
-  rw [jacobiSym.quadratic_reciprocity_three_mod_four (by norm_num) hm4, jacobiSym.mod_left]
-  have h : ((m : ℕ) : ℤ) % ((3 : ℕ) : ℤ) = 1 := by push_cast; omega
-  rw [h, jacobiSym.one_left]
+theorem c2 (N : ℕ) : jacobiSym 2 (12 * N + 7) = if N % 2 = 0 then 1 else -1 := by
+  rw [jacobiSym.at_two (b := 12 * N + 7) ⟨6 * N + 3, by ring⟩, ZMod.χ₈_nat_eq_if_mod_eight]
+  split_ifs <;> omega
 
-lemma split2 (g : ℕ → ℤ) (q : ℕ) :
-    ∑ j ∈ Finset.range (2 * q), g (j + 1) = ∑ i ∈ Finset.range q, (g (2 * i + 1) + g (2 * i + 2)) := by
-  induction q with
-  | zero => simp
-  | succ q ih =>
-    rw [show 2 * (q + 1) = 2 * q + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ, ih,
-      Finset.sum_range_succ]
-    ring_nf
-
-lemma split3 (g : ℕ → ℤ) (q : ℕ) :
-    ∑ j ∈ Finset.range (3 * q), g (j + 1) =
-      ∑ i ∈ Finset.range q, (g (3 * i + 1) + g (3 * i + 2) + g (3 * i + 3)) := by
-  induction q with
-  | zero => simp
-  | succ q ih =>
-    rw [show 3 * (q + 1) = 3 * q + 1 + 1 + 1 by ring, Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_succ, ih, Finset.sum_range_succ]
-    ring_nf
-
-lemma reflect_sum (g : ℕ → ℤ) (q c : ℕ) :
-    ∑ i ∈ Finset.range q, g (c + q - i) = ∑ i ∈ Finset.range q, g (c + i + 1) := by
-  rw [← Finset.sum_range_reflect (fun i => g (c + i + 1)) q]
-  apply Finset.sum_congr rfl
-  intro i hi
-  have := Finset.mem_range.mp hi
-  congr 1
-  omega
-
-/-- The key relations: with m = 6q + 1, m ≡ 3 (mod 4), m ≡ 1 (mod 3), and s1, s2, s3 the sums of J(j, m) over
-the thirds 1..q, q+1..2q, 2q+1..3q of 1..3q: s1 + s2 = J(2,m) (s1 - s3) and s3 = -s1. -/
-lemma key (q : ℕ) (hm4 : (6 * q + 1) % 4 = 3) :
-    (∑ i ∈ Finset.range q, f (6 * q + 1) (i + 1)) + (∑ i ∈ Finset.range q, f (6 * q + 1) (q + i + 1)) =
-      jacobiSym ((2 : ℕ) : ℤ) (6 * q + 1) * ((∑ i ∈ Finset.range q, f (6 * q + 1) (i + 1)) -
-        ∑ i ∈ Finset.range q, f (6 * q + 1) (q + q + i + 1)) ∧
-    (∑ i ∈ Finset.range q, f (6 * q + 1) (q + q + i + 1)) = -(∑ i ∈ Finset.range q, f (6 * q + 1) (i + 1)) := by
-  set m := 6 * q + 1 with hmdef
-  have hm3 : m % 3 = 1 := by omega
-  set g := f m with hg
-  set s1 := ∑ i ∈ Finset.range q, g (i + 1)
-  set s2 := ∑ i ∈ Finset.range q, g (q + i + 1)
-  set s3 := ∑ i ∈ Finset.range q, g (q + q + i + 1)
-  -- two thirds
-  have hB1 : ∑ j ∈ Finset.range (2 * q), g (j + 1) = s1 + s2 := by
-    rw [show 2 * q = q + q by ring, Finset.sum_range_add]
-  have hB2 : ∑ j ∈ Finset.range (2 * q), g (j + 1) =
-      jacobiSym ((2 : ℕ) : ℤ) m * s1 - jacobiSym ((2 : ℕ) : ℤ) m * s3 := by
-    rw [split2, Finset.sum_add_distrib]
-    have e1 : ∀ i ∈ Finset.range q, g (2 * i + 1) = -(jacobiSym ((2 : ℕ) : ℤ) m * g (q + q + (q - 1 - i) + 1)) := by
-      intro i hi
-      have := Finset.mem_range.mp hi
-      have h1 : g (2 * i + 1) = - g (m - (2 * i + 1)) := by
-        rw [hg, f_reflect m (2 * i + 1) (by omega) hm4]; ring
-      rw [h1, show m - (2 * i + 1) = 2 * (q + q + (q - 1 - i) + 1) by omega, hg, f_mul]
-    have e2 : ∀ i ∈ Finset.range q, g (2 * i + 2) = jacobiSym ((2 : ℕ) : ℤ) m * g (i + 1) := by
-      intro i _
-      rw [show 2 * i + 2 = 2 * (i + 1) by ring, hg, f_mul]
-    rw [Finset.sum_congr rfl e1, Finset.sum_congr rfl e2, Finset.sum_neg_distrib, ← Finset.mul_sum,
-      ← Finset.mul_sum]
-    rw [Finset.sum_range_reflect (fun i => g (q + q + i + 1)) q]
+theorem core (N : ℕ) : S4 N = A0 N + A1 N ∧ S6 N = S4 N + A2 N ∧
+    S4 N = jacobiSym 2 (12 * N + 7) * (A0 N - A2 N) ∧
+    S6 N = -(A0 N - A1 N + A2 N) := by
+  have h2 := split2 (f N) (2 * N + 1)
+  have h3 := split3 (f N) (2 * N + 1)
+  rw [show 2 * (2 * N + 1) + 1 = 4 * N + 3 by ring, show 2 * N + 1 + 1 = 2 * N + 2 by ring] at h2
+  rw [show 3 * (2 * N + 1) + 1 = 6 * N + 4 by ring, show 2 * N + 1 + 1 = 2 * N + 2 by ring] at h3
+  unfold S4 S6 A0 A1 A2
+  refine ⟨by rw [show 4 * N + 3 = (2 * N + 2) + (2 * N + 1) by ring, Finset.sum_range_add],
+    by rw [show 6 * N + 4 = (4 * N + 3) + (2 * N + 1) by ring, Finset.sum_range_add], ?_, ?_⟩
+  · rw [h2, mul_sub, Finset.mul_sum, Finset.mul_sum, sub_eq_add_neg,
+      ← Finset.sum_range_reflect (fun t => f N (2 * t + 1)) (2 * N + 1)]
+    congr 1
+    · exact Finset.sum_congr rfl fun t _ => f2 N t
+    · rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun t ht => ?_
+      rw [Finset.mem_range] at ht
+      show f N (2 * (2 * N + 1 - 1 - t) + 1) = _
+      rw [f_neg N (2 * (2 * N + 1 - 1 - t) + 1) (2 * (4 * N + 3 + t)) (by omega), f2]
+  · have e1 : ∀ t ∈ range (2 * N + 1), f N (3 * (2 * N + 1 - 1 - t) + 1) = f N (2 * N + 2 + t) :=
+      fun t ht => by
+        rw [Finset.mem_range] at ht
+        rw [f_neg N (3 * (2 * N + 1 - 1 - t) + 1) (3 * (2 * N + 2 + t)) (by omega), f3, neg_neg]
+    have e2 : ∀ t, f N (3 * t + 2) = -f N (4 * N + 3 + t) := fun t => by
+      rw [← f_per N (3 * t + 2) (3 * (4 * N + 3 + t)) (by omega), f3]
+    rw [h3, ← Finset.sum_range_reflect (fun t => f N (3 * t + 1)) (2 * N + 1),
+      Finset.sum_congr rfl e1]
+    simp only [f3, e2, Finset.sum_neg_distrib]
     ring
-  -- all three thirds
-  have hC1 : ∑ j ∈ Finset.range (3 * q), g (j + 1) = s1 + s2 + s3 := by
-    rw [show 3 * q = q + q + q by ring, Finset.sum_range_add, Finset.sum_range_add]
-  have hC2 : ∑ j ∈ Finset.range (3 * q), g (j + 1) = -s1 + s2 - s3 := by
-    rw [split3, Finset.sum_add_distrib, Finset.sum_add_distrib]
-    have e1 : ∀ i ∈ Finset.range q, g (3 * i + 1) = g (q + (q - 1 - i) + 1) := by
-      intro i hi
-      have := Finset.mem_range.mp hi
-      have h1 : g (3 * i + 1) = - g (m - (3 * i + 1)) := by
-        rw [hg, f_reflect m (3 * i + 1) (by omega) hm4]; ring
-      rw [h1, show m - (3 * i + 1) = 3 * (q + (q - 1 - i) + 1) by omega, hg, f_mul, J3 m hm4 hm3]
-      ring
-    have e2 : ∀ i ∈ Finset.range q, g (3 * i + 2) = -g (q + q + i + 1) := by
-      intro i _
-      rw [hg, ← f_periodic m (3 * i + 2), show 3 * i + 2 + m = 3 * (q + q + i + 1) by omega, f_mul, J3 m hm4 hm3]
-      ring
-    have e3 : ∀ i ∈ Finset.range q, g (3 * i + 3) = -g (i + 1) := by
-      intro i _
-      rw [show 3 * i + 3 = 3 * (i + 1) by ring, hg, f_mul, J3 m hm4 hm3]
-      ring
-    rw [Finset.sum_congr rfl e1, Finset.sum_congr rfl e2, Finset.sum_congr rfl e3, Finset.sum_neg_distrib,
-      Finset.sum_neg_distrib]
-    rw [Finset.sum_range_reflect (fun i => g (q + i + 1)) q]
-    ring
-  refine ⟨by rw [← hB1, hB2]; ring, ?_⟩
-  have := hC1.symm.trans hC2
-  linarith
 
-lemma J2_eq (m : ℕ) (hm : m % 8 = 7 ∨ m % 8 = 3) :
-    jacobiSym ((2 : ℕ) : ℤ) m = if m % 8 = 7 then 1 else -1 := by
-  have hodd : Odd m := by rw [Nat.odd_iff]; omega
+theorem ev (N : ℕ) (h : N % 2 = 0) : S4 N = 2 * A0 N ∧ S6 N = A0 N := by
+  obtain ⟨a, b, c, d⟩ := core N
+  rw [c2, if_pos h] at c
+  constructor <;> linarith
+
+theorem od (N : ℕ) (h : N % 2 = 1) : S4 N = -2 * A0 N ∧ S6 N = -3 * A0 N := by
+  obtain ⟨a, b, c, d⟩ := core N
+  rw [c2, if_neg (by omega)] at c
+  constructor <;> linarith
+
+theorem zi (n : ℕ) : S4 n = 0 ↔ S6 n = 0 := by
+  rcases Nat.mod_two_eq_zero_or_one n with h | h
+  · obtain ⟨a, b⟩ := ev n h; constructor <;> intro <;> linarith
+  · obtain ⟨a, b⟩ := od n h; constructor <;> intro <;> linarith
+
+theorem e6 (n : ℕ) :
+    ∑ i ∈ range (2 * (3 * n + 1) + 2), jacobiSym i (4 * (3 * n + 1) + 3) = S6 n := by
+  rw [show 2 * (3 * n + 1) + 2 = 6 * n + 4 by ring, show 4 * (3 * n + 1) + 3 = 12 * n + 7 by ring]
+  rfl
+
+end R
+
+open OMA.S_oeis_a166269 R in
+theorem OMA.solution : type_of% @OMA.S_oeis_a166269.main := fun n => by
+  rw [show A166271 n = -2 * a n from (od (2 * n + 1) (by omega)).1]
   push_cast
-  rw [jacobiSym.at_two hodd, ZMod.χ₈_nat_eq_if_mod_eight, if_neg (by omega)]
-  rcases hm with h | h
-  · rw [if_pos (Or.inr h), if_pos h]
-  · rw [if_neg (by omega), if_neg (by omega)]
-
-/-- Sum_(i=0..q) J(i, 6q+1) = s1. -/
-lemma head (q : ℕ) (hq : 0 < q) :
-    ∑ i ∈ Finset.range (q + 1), jacobiSym (i : ℤ) (6 * q + 1) = ∑ i ∈ Finset.range q, f (6 * q + 1) (i + 1) := by
-  rw [Finset.sum_range_succ']
-  have h0 := f_zero (6 * q + 1) (by omega)
-  unfold f at h0 ⊢
-  push_cast at h0 ⊢
-  rw [h0, add_zero]
-
-lemma head2 (q : ℕ) (hq : 0 < q) :
-    ∑ i ∈ Finset.range (2 * q + 1), jacobiSym (i : ℤ) (6 * q + 1) =
-      (∑ i ∈ Finset.range q, f (6 * q + 1) (i + 1)) + ∑ i ∈ Finset.range q, f (6 * q + 1) (q + i + 1) := by
-  rw [Finset.sum_range_succ']
-  have h0 := f_zero (6 * q + 1) (by omega)
-  rw [show 2 * q = q + q by ring, Finset.sum_range_add]
-  unfold f at h0 ⊢
-  push_cast at h0 ⊢
-  rw [h0, add_zero]
-
-lemma head3 (q : ℕ) (hq : 0 < q) :
-    ∑ i ∈ Finset.range (3 * q + 1), jacobiSym (i : ℤ) (6 * q + 1) =
-      (∑ i ∈ Finset.range q, f (6 * q + 1) (i + 1)) + (∑ i ∈ Finset.range q, f (6 * q + 1) (q + i + 1)) +
-        ∑ i ∈ Finset.range q, f (6 * q + 1) (q + q + i + 1) := by
-  rw [Finset.sum_range_succ']
-  have h0 := f_zero (6 * q + 1) (by omega)
-  rw [show 3 * q = q + q + q by ring, Finset.sum_range_add, Finset.sum_range_add]
-  unfold f at h0 ⊢
-  push_cast at h0 ⊢
-  rw [h0, add_zero]
-
-theorem main_proof : ∀ n : ℕ, (a n : ℚ) = -(1 / 2) * (A166271 n : ℚ) := by
-  intro n
-  have hq : 0 < 4 * n + 3 := by omega
-  have hm : 12 * (2 * n + 1) + 7 = 6 * (4 * n + 3) + 1 := by ring
-  have ha : a n = ∑ i ∈ Finset.range (4 * n + 3), f (6 * (4 * n + 3) + 1) (i + 1) := by
-    unfold a A166050
-    rw [hm, show 2 * (2 * n + 1) + 2 = (4 * n + 3) + 1 by ring, head _ hq]
-  have hB : A166271 n = (∑ i ∈ Finset.range (4 * n + 3), f (6 * (4 * n + 3) + 1) (i + 1)) +
-      ∑ i ∈ Finset.range (4 * n + 3), f (6 * (4 * n + 3) + 1) ((4 * n + 3) + i + 1) := by
-    unfold A166271 A165460
-    rw [hm, show 4 * (2 * n + 1) + 3 = 2 * (4 * n + 3) + 1 by ring, head2 _ hq]
-  obtain ⟨k1, k2⟩ := key (4 * n + 3) (by omega)
-  rw [J2_eq _ (by omega), if_neg (by omega)] at k1
-  rw [ha, hB]
-  have : (∑ i ∈ Finset.range (4 * n + 3), f (6 * (4 * n + 3) + 1) ((4 * n + 3) + i + 1)) =
-      -3 * ∑ i ∈ Finset.range (4 * n + 3), f (6 * (4 * n + 3) + 1) (i + 1) := by linarith
-  rw [this]; push_cast; ring
-
-end OMA.P_oeis_a166269
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a166269.main :=
-  OMA.P_oeis_a166269.main_proof
+  ring

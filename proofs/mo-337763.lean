@@ -1,17 +1,13 @@
 import OMAStatements.S_mo_337763
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_337763.main := by
-  refine ⟨Equiv.Perm (Fin 3), inferInstance, ?_⟩
+  let G := Equiv.Perm (Fin 3)
+  let a : G := Equiv.swap 0 1
+  let b : G := Equiv.swap 1 2
+  refine ⟨G, inferInstance, ?_⟩
+  let evaluate (f : G →* MulAut (MulAut G)) : Fin 3 :=
+    (((f a) (MulAut.conj b)) a) 0
   intro h
-  let a : Equiv.Perm (Fin 3) := Equiv.swap 0 1
-  let b : Equiv.Perm (Fin 3) := Equiv.swap 1 2
-  have he := congrArg
-    (fun f : Equiv.Perm (Fin 3) →* MulAut (MulAut (Equiv.Perm (Fin 3))) =>
-      f a (MulAut.conj b) a (0 : Fin 3)) h
-  change (MulAut.conj (MulAut.conj a) (MulAut.conj b)) a 0 =
-    (MulAut.conj b) a 0 at he
-  have hn : (MulAut.conj (MulAut.conj a) (MulAut.conj b)) a 0 ≠
-      (MulAut.conj b) a 0 := by
-    decide
-  exact hn he
+  have he := congrArg evaluate h
+  change (0 : Fin 3) = 2 at he
+  exact (by decide : (0 : Fin 3) ≠ 2) he

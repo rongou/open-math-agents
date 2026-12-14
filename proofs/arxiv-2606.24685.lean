@@ -984,214 +984,8 @@ variable {V E : Type} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
 
 /-! ### General facts on the step graph -/
 
-omit [Fintype V] in
-/-- An edge of a step graph is a step `g = f + t χ_Q` with `t ≠ 0` (in one of its two directions). -/
-theorem stepGraph_adj_step {A : Type} [AddCommGroup A] {G : MGraph V E} {I T : Set A}
-    {f g : {f : E → A // G.IsIFlow I f}} (h : (G.stepGraph I T).Adj f g) :
-    ∃ Q : G.DirCycle, ∃ t : A, t ≠ 0 ∧ g.1 = f.1 + fun e => Q.chi e • t := by
-  rw [stepGraph, SimpleGraph.fromRel_adj] at h
-  obtain ⟨_, ⟨Q, t, _, ht, h⟩ | ⟨Q, t, _, ht, h⟩⟩ := h
-  · exact ⟨Q, t, ht, h⟩
-  · refine ⟨Q, -t, neg_ne_zero.mpr ht, ?_⟩
-    funext e
-    have he := congrFun h e
-    simp only [Pi.add_apply] at he ⊢
-    rw [he, smul_neg]
-    abel
-
-/-- A property that passes along every edge of a graph passes along every walk. -/
-theorem reachable_invariant {α : Type} {Gr : SimpleGraph α} (P : α → Prop)
-    (hP : ∀ x y, Gr.Adj x y → P x → P y) {u v : α} (h : Gr.Reachable u v) (hu : P u) : P v := by
-  obtain ⟨w⟩ := h
-  induction w with
-  | nil => exact hu
-  | cons hadj _ ih => exact ih (hP _ _ hadj hu)
-
-/-! ### The dipole -/
-
-/-- Every vertex of the dipole with `n` edges has degree `n`. -/
-theorem dipole_degree (n : ℕ) (v : Fin 2) : (dipole n).degree v = n := by
-  have h : (univ.filter fun i : Fin n × Bool => (dipole n).endVertex i = v) =
-      (univ : Finset (Fin n)) ×ˢ (univ.filter fun b : Bool => (if b then (1 : Fin 2) else 0) = v) := by
-    rw [← Finset.filter_product_right, Finset.univ_product_univ]
-    rfl
-  unfold MGraph.degree
-  have h1 : (univ.filter fun b : Bool => (if b then (1 : Fin 2) else 0) = v).card = 1 := by
-    fin_cases v <;> decide
-  rw [h, Finset.card_product, Finset.card_univ, Fintype.card_fin, h1, mul_one]
-
-/-- The constant map `a` on the dipole with `n` edges is a flow when `n • a = 0`. -/
-theorem dipole_isFlow_const {A : Type} [AddCommGroup A] (n : ℕ) (a : A) (h : n • a = 0) :
-    (dipole n).IsFlow fun _ => a := by
-  intro v
-  fin_cases v <;> simp [dipole, h]
-
-/-- Every directed cycle `Q` of the dipole passes an edge `e` in its reference direction (`χ_Q(e) = 1`) and an
-edge `e'` in the other direction (`χ_Q(e') = -1`): it leaves each of the two vertices once. -/
-theorem dipole_cycle_chi {n : ℕ} (Q : (dipole n).DirCycle) : ∃ e e', Q.chi e = 1 ∧ Q.chi e' = -1 := by
-  obtain ⟨d, hd⟩ := List.exists_mem_of_ne_nil Q.darts Q.ne_nil
-  obtain ⟨d', hd', h⟩ := Q.exists_leave hd
-  have h1 := Q.chi_of_mem hd
-  have h2 := Q.chi_of_mem hd'
-  obtain ⟨e, b⟩ := d
-  obtain ⟨e', b'⟩ := d'
-  cases b <;> cases b'
-  · simp [dartTail, dartHead, endVertex, dipole] at h
-  · exact ⟨e, e', by simpa [dartSign] using h1, by simpa [dartSign] using h2⟩
-  · exact ⟨e', e, by simpa [dartSign] using h2, by simpa [dartSign] using h1⟩
-  · simp [dartTail, dartHead, endVertex, dipole] at h
-
-/-- The constant flow `a` is isolated in the step graph of the dipole when no `t ≠ 0` has both `a + t` and `a - t`
-in `I`; so, if `-a` is another `I`-flow, the step graph is not connected. -/
-theorem dipole_not_preconnected {A : Type} [AddCommGroup A] (n : ℕ) (hn0 : 0 < n) (I T : Set A) (a : A)
-    (hn : n • a = 0) (ha : a ∈ I) (hna : -a ∈ I) (hne : a ≠ -a)
-    (hstep : ∀ t : A, t ≠ 0 → a + t ∈ I → a - t ∈ I → False) :
-    ¬ ((dipole n).stepGraph I T).Preconnected := by
-  intro hconn
-  let f0 : {f : Fin n → A // (dipole n).IsIFlow I f} := ⟨fun _ => a, dipole_isFlow_const n a hn, fun _ => ha⟩
-  let f1 : {f : Fin n → A // (dipole n).IsIFlow I f} :=
-    ⟨fun _ => -a, dipole_isFlow_const n (-a) (by rw [smul_neg, hn, neg_zero]), fun _ => hna⟩
-  have key := reachable_invariant (fun g : {f : Fin n → A // (dipole n).IsIFlow I f} => g.1 = fun _ => a)
-    ?_ (hconn f0 f1) rfl
-  · exact hne (congrFun key ⟨0, hn0⟩).symm
-  intro x y hadj hx
-  obtain ⟨Q, t, ht, hy⟩ := stepGraph_adj_step hadj
-  obtain ⟨e, e', he, he'⟩ := dipole_cycle_chi Q
-  exfalso
-  apply hstep t ht
-  · have hmem := y.2.2 e
-    rw [hy] at hmem
-    simpa [hx, he] using hmem
-  · have hmem := y.2.2 e'
-    rw [hy] at hmem
-    simpa [hx, he', sub_eq_add_neg] using hmem
-
-/-! ### Theorem 9.2 -/
-
-/-- An integer that is divisible by `p` and lies strictly between `-p` and `p` is `0`. -/
-theorem int_eq_zero_of_dvd_of_bounds {p : ℕ} {x : ℤ} (h : (p : ℤ) ∣ x) (h1 : -(p : ℤ) < x) (h2 : x < p) :
-    x = 0 :=
-  Int.eq_zero_of_abs_lt_dvd h (abs_lt.mpr ⟨h1, h2⟩)
-
-/-- The arithmetic of Theorem 9.2 (tex l.848-853): for `2q < p < 4q`, no `t ≠ 0` in `ℤ_p` has both `q + t` and
-`q - t` in `I(p, q)` (`q + t ∈ I` needs `t ≤ p - 2q`, `q - t ∈ I` needs `t ≥ 2q`). -/
-theorem Ipq_no_step (p q : ℕ) (hpq : 2 * q < p) (hp : p < 4 * q) (t : ZMod p) (ht : t ≠ 0)
-    (h1 : (q : ZMod p) + t ∈ Ipq p q) (h2 : (q : ZMod p) - t ∈ Ipq p q) : False := by
-  have : NeZero p := ⟨by omega⟩
-  obtain ⟨n, hn1, hn2, hn⟩ := h1
-  obtain ⟨m, hm1, hm2, hm⟩ := h2
-  set s := t.val with hs
-  have hts : (s : ZMod p) = t := ZMod.natCast_zmod_val t
-  have hslt : s < p := ZMod.val_lt t
-  have hs0 : s ≠ 0 := by
-    intro h0
-    apply ht
-    rw [← hts, h0, Nat.cast_zero]
-  rw [← hts] at hn hm
-  have hn' : ((n : ℤ) : ZMod p) = (((q : ℤ) + s : ℤ) : ZMod p) := by push_cast; exact hn
-  have hm' : ((m : ℤ) : ZMod p) = (((q : ℤ) - s : ℤ) : ZMod p) := by push_cast; exact hm
-  rw [ZMod.intCast_eq_intCast_iff_dvd_sub] at hn' hm'
-  have hn0 := int_eq_zero_of_dvd_of_bounds hn' (by omega) (by omega)
-  have hm0 := int_eq_zero_of_dvd_of_bounds (dvd_add hm' (dvd_refl (p : ℤ))) (by omega) (by omega)
-  omega
-
-/-- `2 p q = 0` in `ℤ_p`: the constant map `q` is a flow of the dipole with `2p` edges. -/
-theorem two_mul_smul_natCast_eq_zero (p q : ℕ) : (2 * p) • (q : ZMod p) = 0 := by
-  rw [nsmul_eq_mul]
-  push_cast
-  rw [ZMod.natCast_self]
-  ring
-
-/-- Theorem 9.2 (tex l.723-726): `2q < p < 4q`; the graph with two vertices and `2p` parallel edges is even and is
-not `(p,q)`-flow-connected. -/
-theorem thm_9_2_proved (p q : ℕ) (hpq : 2 * q < p) (hp : p < 4 * q) :
-    (dipole (2 * p)).IsEven ∧ ¬ (dipole (2 * p)).PQFlowConnected p q := by
-  refine ⟨fun v => by rw [dipole_degree]; exact even_two_mul p, ?_⟩
-  apply dipole_not_preconnected (2 * p) (by omega) (Ipq p q) {x | x ≠ 0} (q : ZMod p)
-    (two_mul_smul_natCast_eq_zero p q) ⟨q, le_rfl, by omega, rfl⟩
-  · exact ⟨p - q, by omega, le_rfl, by rw [Nat.cast_sub (by omega), ZMod.natCast_self, zero_sub]⟩
-  · intro h
-    have h2 : ((2 * q : ℕ) : ZMod p) = 0 := by
-      push_cast
-      rw [two_mul]
-      nth_rewrite 1 [h]
-      exact neg_add_cancel _
-    rw [ZMod.natCast_eq_zero_iff] at h2
-    have := Nat.le_of_dvd (by omega) h2
-    omega
-  · exact Ipq_no_step p q hpq hp
-
-/-! ### The introduction's example (tex l.77-80) -/
-
-/-- An integer value of a `3`-flow (`1 ≤ |x| ≤ 2`) is not `0` modulo `3`. -/
-theorem Ik3_cast_ne_zero {x : ℤ} (hx : x ∈ Ik 3) : ((x : ℤ) : ZMod 3) ≠ 0 := by
-  obtain ⟨h1, h2⟩ := hx
-  rw [Ne, ZMod.intCast_zmod_eq_zero_iff_dvd]
-  rw [abs_le] at h2
-  rw [le_abs'] at h1
-  push_cast at h2
-  omega
-
 /-- The integer `3`-flow with the values `1, 1, 1, 1, -2, -2` on the dipole with six edges. -/
 def liftOne : Fin 6 → ℤ := ![1, 1, 1, 1, -2, -2]
-
-theorem liftOne_isIFlow : (dipole 6).IsIFlow (Ik 3) liftOne := by
-  refine ⟨?_, ?_⟩
-  · intro v
-    fin_cases v <;> decide
-  · intro e
-    fin_cases e <;> simp [liftOne, Ik]
-
-theorem neg_liftOne_isIFlow : (dipole 6).IsIFlow (Ik 3) (-liftOne) := by
-  refine ⟨?_, ?_⟩
-  · intro v
-    fin_cases v <;> decide
-  · intro e
-    fin_cases e <;> simp [liftOne, Ik]
-
-/-- In `𝓕(G, 3)` of the dipole with six edges, the integer flows `≡ 1 (mod 3)` are joined to no other `3`-flow:
-a step `F' = F + λ χ_Q` with `λ ≡ 0 (mod 3)` keeps the residues, and one with `λ ≢ 0` would make `1 + λ` or
-`1 - λ` a zero modulo `3`. -/
-theorem dipole6_kflow_invariant (x y : {F : Fin 6 → ℤ // (dipole 6).IsIFlow (Ik 3) F})
-    (hadj : ((dipole 6).kFlowGraph 3).Adj x y) (hx : ∀ e, ((x.1 e : ℤ) : ZMod 3) = 1) :
-    ∀ e, ((y.1 e : ℤ) : ZMod 3) = 1 := by
-  obtain ⟨Q, l, _, hy⟩ := stepGraph_adj_step hadj
-  have hval : ∀ e, ((y.1 e : ℤ) : ZMod 3) = 1 + (Q.chi e : ZMod 3) * (l : ZMod 3) := by
-    intro e
-    rw [hy, ← hx e]
-    simp
-  by_cases hl : (l : ZMod 3) = 0
-  · intro e
-    rw [hval e, hl, mul_zero, add_zero]
-  · exfalso
-    obtain ⟨e, e', he, he'⟩ := dipole_cycle_chi Q
-    have h1 := Ik3_cast_ne_zero (y.2.2 e)
-    have h2 := Ik3_cast_ne_zero (y.2.2 e')
-    rw [hval, he] at h1
-    rw [hval, he'] at h2
-    revert hl h1 h2
-    generalize (l : ZMod 3) = t
-    push_cast
-    revert t
-    decide
-
-/-- Introduction (tex l.77-80): the number `4` cannot be replaced by `3`. The graph with two vertices and six
-parallel edges is even and is neither `ℤ_3`-flow-connected nor `3`-flow-connected. -/
-theorem intro_example_proved :
-    (dipole 6).IsEven ∧ ¬ (dipole 6).FlowConnected (ZMod 3) ∧ ¬ (dipole 6).KFlowConnected 3 := by
-  refine ⟨fun v => by rw [dipole_degree]; decide, ?_, ?_⟩
-  · apply dipole_not_preconnected 6 (by norm_num) {x | x ≠ 0} {x | x ≠ 0} (1 : ZMod 3) (by decide)
-      (by decide) (by decide) (by decide)
-    show ∀ t : ZMod 3, t ≠ 0 → 1 + t ≠ 0 → 1 - t ≠ 0 → False
-    decide
-  · intro hconn
-    have key := reachable_invariant (fun F : {F : Fin 6 → ℤ // (dipole 6).IsIFlow (Ik 3) F} =>
-        ∀ e, ((F.1 e : ℤ) : ZMod 3) = 1) dipole6_kflow_invariant
-      (hconn ⟨liftOne, liftOne_isIFlow⟩ ⟨-liftOne, neg_liftOne_isIFlow⟩) (by decide)
-    revert key
-    decide
-
-/-! ### The remark after Lemma 8.6 (tex l.652) -/
 
 /-- The one-dart directed cycle of the one-loop graph. -/
 def loopCycle : (cycleGraph 1).DirCycle where
@@ -1201,59 +995,6 @@ def loopCycle : (cycleGraph 1).DirCycle where
   closes := Subsingleton.elim _ _
   edges_nodup := List.nodup_singleton _
   tails_nodup := List.nodup_singleton _
-
-/-- Every map on the one-loop graph is a flow (its only edge leaves and enters the only vertex). -/
-theorem cycleGraph1_isFlow {A : Type} [AddCommGroup A] (x : Fin 1 → A) : (cycleGraph 1).IsFlow x := by
-  intro v
-  have h : (cycleGraph 1).src = (cycleGraph 1).tgt := funext fun _ => Subsingleton.elim _ _
-  rw [h]
-
-/-- After Lemma 8.6 (tex l.652): `f + χ_Q` can have zeros, so Lemma 8.5 cannot be used twice. (An instance: the
-one-loop graph, `k ≥ 3`, `f = -1`: `f` and `f + 2χ_Q` are flows, `f + χ_Q` has a zero.) -/
-theorem rem_8_6_zeros_proved (k : ℕ) (hk : 3 ≤ k) :
-    ∃ (Q : (cycleGraph 1).DirCycle) (f : Fin 1 → ZMod k), (cycleGraph 1).IsNZFlow f ∧
-      (cycleGraph 1).IsNZFlow (f + fun e => Q.chi e • (2 : ZMod k)) ∧
-      ¬ (cycleGraph 1).IsNZFlow (f + fun e => Q.chi e • (1 : ZMod k)) := by
-  have : Fact (1 < k) := ⟨by omega⟩
-  have hchi : ∀ e, loopCycle.chi e = 1 := by
-    intro e
-    rw [Subsingleton.elim e 0]
-    simp [DirCycle.chi, loopCycle]
-  refine ⟨loopCycle, fun _ => -1, ⟨cycleGraph1_isFlow _, fun _ => ?_⟩, ⟨cycleGraph1_isFlow _, fun _ => ?_⟩, ?_⟩
-  · exact neg_ne_zero.mpr one_ne_zero
-  · show -1 + loopCycle.chi _ • (2 : ZMod k) ≠ 0
-    rw [hchi, one_smul]
-    have h1 : (-1 : ZMod k) + 2 = 1 := by ring
-    rw [h1]
-    exact one_ne_zero
-  · intro h
-    apply h.2 0
-    show -1 + loopCycle.chi 0 • (1 : ZMod k) = 0
-    rw [hchi, one_smul, neg_add_cancel]
-
-/-! ### The remark after Theorem 2.4 (tex l.524-527) -/
-
-/-- In `ℤ_3 × ℤ_3`, `-2a = a` for every `a`. -/
-theorem z3z3_neg_two (a : ZMod 3 × ZMod 3) : -(2 • a) = a := by revert a; decide
-
-/-- In `ℤ_3 × ℤ_3`, `6a = 0` for every `a`. -/
-theorem z3z3_six (a : ZMod 3 × ZMod 3) : (6 : ℕ) • a = 0 := by revert a; decide
-
-/-- Remark after Theorem 2.4 (tex l.525-527): in `ℤ_3 × ℤ_3`, with `S` of any cyclic decomposition, `-2a = a` for
-a small `a`, and a vertex can have six ends with the same small outward value `a` (here: vertex `0` of the graph
-with two vertices and six parallel edges). -/
-theorem sec6_remark_Z3Z3_proved (D : CyclicDecomp (ZMod 3 × ZMod 3)) (a : ZMod 3 × ZMod 3) (ha : a ∈ D.S) :
-    -(2 • a) = a ∧ ∃ f : Fin 6 → ZMod 3 × ZMod 3, (dipole 6).IsNZFlow f ∧
-      ∀ i : Fin 6 × Bool, (dipole 6).endVertex i = 0 → dirVal f i = a := by
-  have ha0 : a ≠ 0 := by
-    obtain ⟨k, hk | hk⟩ := ha
-    · rw [hk]; exact D.s_ne k
-    · rw [hk]; exact neg_ne_zero.mpr (D.s_ne k)
-  refine ⟨z3z3_neg_two a, fun _ => a, ⟨dipole_isFlow_const 6 a (z3z3_six a), fun _ => ha0⟩, ?_⟩
-  rintro ⟨e, b⟩ hi
-  cases b
-  · rfl
-  · simp [endVertex, dipole] at hi
 
 end EulerFlow
 
@@ -1281,21 +1022,6 @@ theorem natCast_ne_zero_of_lt {p n : ℕ} (h0 : 0 < n) (hp : n < p) : (n : ZMod 
   have := Nat.le_of_dvd h0 hdvd
   omega
 
-/-- Section 9 (tex l.702): `I = -I`, `0 ∉ I`, and `q ≠ -q` in `ℤ_p` (for `q ≥ 1`, `p > 2q`). -/
-theorem sec9_I_props_proved (p q : ℕ) (hq : 1 ≤ q) (hpq : 2 * q < p) :
-    (∀ x ∈ Ipq p q, -x ∈ Ipq p q) ∧ (0 : ZMod p) ∉ Ipq p q ∧ (q : ZMod p) ≠ -(q : ZMod p) := by
-  refine ⟨?_, ?_, ?_⟩
-  · rintro x ⟨n, hn1, hn2, rfl⟩
-    refine ⟨p - n, by omega, by omega, ?_⟩
-    rw [Nat.cast_sub (by omega), ZMod.natCast_self, zero_sub]
-  · rintro ⟨n, hn1, hn2, hn⟩
-    exact natCast_ne_zero_of_lt (by omega) (by omega) hn
-  · intro h
-    have h2 : ((2 * q : ℕ) : ZMod p) = 0 := by
-      rw [Nat.cast_mul, Nat.cast_two, two_mul]
-      exact add_eq_zero_iff_eq_neg.mpr h
-    exact natCast_ne_zero_of_lt (by omega) hpq h2
-
 /-- Section 9 (tex l.705-706, l.728-729): for `q = 1` the `(p,q)`-flows are the nowhere-zero `ℤ_p`-flows, and the
 step values of Theorem 9.1 are those of Theorem 2.4. -/
 theorem sec9_I_one_proved (p : ℕ) (hp : 2 < p) : Ipq p 1 = {x | x ≠ 0} ∧ Tpq p 1 = Tcyc p := by
@@ -1311,53 +1037,6 @@ theorem sec9_I_one_proved (p : ℕ) (hp : 2 < p) : Ipq p 1 = {x | x ≠ 0} ∧ T
       have hvp := ZMod.val_lt x
       exact ⟨x.val, by omega, by omega, ZMod.natCast_zmod_val x⟩
   · simp [Tpq, Tcyc]
-
-/-- Section 9 (tex l.745-747): `T` has no zero, `T = -T`, `q ∈ I`, and `2q ∈ T`. -/
-theorem sec9_T_props_proved (p q : ℕ) (hq : 1 ≤ q) (hpq : 2 * q < p) :
-    (0 : ZMod p) ∉ Tpq p q ∧ (∀ t ∈ Tpq p q, -t ∈ Tpq p q) ∧ (q : ZMod p) ∈ Ipq p q ∧
-      2 • (q : ZMod p) ∈ Tpq p q := by
-  have h1 : (1 : ZMod p) ≠ 0 := by
-    rw [← Nat.cast_one]
-    exact natCast_ne_zero_of_lt one_pos (by omega)
-  have h2 : ((2 * q : ℕ) : ZMod p) ≠ 0 := natCast_ne_zero_of_lt (by omega) hpq
-  refine ⟨?_, ?_, ⟨q, le_rfl, by omega, rfl⟩, ?_⟩
-  · simp only [Tpq, Set.mem_insert_iff, Set.mem_singleton_iff]
-    rintro (h | h | h | h)
-    · exact h1 h.symm
-    · exact h1 (neg_eq_zero.mp h.symm)
-    · exact h2 h.symm
-    · exact h2 (neg_eq_zero.mp h.symm)
-  · simp only [Tpq, Set.mem_insert_iff, Set.mem_singleton_iff]
-    rintro t (rfl | rfl | rfl | rfl) <;> simp
-  · simp only [Tpq, Set.mem_insert_iff, Set.mem_singleton_iff]
-    right; right; left
-    rw [nsmul_eq_mul, Nat.cast_mul, Nat.cast_two]
-
-/-! ## Remark 9.7: the graph that is one cycle -/
-
-/-- On the one-cycle graph, the flow condition at the vertex `finRotate n i` says `x (finRotate n i) = x i`. -/
-theorem cycleGraph_flow_rotate {M : Type} [AddCommGroup M] (n : ℕ) (x : Fin n → M)
-    (hx : (cycleGraph n).IsFlow x) (i : Fin n) : x (finRotate n i) = x i := by
-  have h := hx (finRotate n i)
-  have hs : (univ.filter fun e => (cycleGraph n).src e = finRotate n i) = {finRotate n i} := by
-    ext e
-    simp [cycleGraph]
-  have ht : (univ.filter fun e => (cycleGraph n).tgt e = finRotate n i) = {i} := by
-    ext e
-    simp only [cycleGraph, mem_filter_univ, mem_singleton, (finRotate n).apply_eq_iff_eq]
-  rw [hs, ht, sum_singleton, sum_singleton] at h
-  exact h
-
-/-- A flow of the one-cycle graph is constant along the cycle. -/
-theorem cycleGraph_flow_const {M : Type} [AddCommGroup M] (m : ℕ) (x : Fin (m + 1) → M)
-    (hx : (cycleGraph (m + 1)).IsFlow x) (i : Fin (m + 1)) : x i = x 0 := by
-  induction i using Fin.induction with
-  | zero => rfl
-  | succ i ih =>
-    have hrot : finRotate (m + 1) i.castSucc = i.succ :=
-      Fin.ext (by rw [coe_finRotate_of_ne_last (Fin.castSucc_lt_last i).ne]; simp)
-    rw [← ih, ← hrot]
-    exact cycleGraph_flow_rotate (m + 1) x hx i.castSucc
 
 /-- The `k`-th dart of the one-cycle graph: edge `k` in its reference direction. -/
 def cycleDart (m k : ℕ) : Fin (m + 1) × Bool := ((k : Fin (m + 1)), false)
@@ -1387,77 +1066,6 @@ def cycleQ (m : ℕ) : (cycleGraph (m + 1)).DirCycle where
     rw [List.map_map]
     exact List.Nodup.map_on (fun x hx y hy hxy => cycleDart_inj m x hx y hy (by simpa [cycleDart, cycleGraph] using hxy))
       List.nodup_range
-
-theorem cycleQ_mem (m : ℕ) (e : Fin (m + 1)) : (e, false) ∈ (cycleQ m).darts := by
-  refine List.mem_map.mpr ⟨e.val, List.mem_range.mpr e.isLt, ?_⟩
-  simp [cycleDart]
-
-theorem cycleQ_chi (m : ℕ) (e : Fin (m + 1)) : (cycleQ m).chi e = 1 := by
-  simp [DirCycle.chi, cycleQ_mem m e]
-
-/-- Remark 9.7 (tex l.857-861): a graph that is one cycle is `(p,q)`-flow-connected (for `p > 2q`). -/
-theorem rem_9_7_proved (p q : ℕ) (hq : 1 ≤ q) (hpq : 2 * q < p) (n : ℕ) (hn : 1 ≤ n) :
-    (cycleGraph n).PQFlowConnected p q := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  intro f f'
-  by_cases hff : f = f'
-  · subst hff
-    exact SimpleGraph.Reachable.refl _
-  · have hc : ∀ e, f.1 e = f.1 0 := cycleGraph_flow_const m f.1 f.2.1
-    have hc' : ∀ e, f'.1 e = f'.1 0 := cycleGraph_flow_const m f'.1 f'.2.1
-    have ht : f'.1 0 - f.1 0 ≠ 0 := by
-      intro h
-      apply hff
-      apply Subtype.ext
-      funext e
-      rw [hc, hc' e, (sub_eq_zero.mp h)]
-    apply SimpleGraph.Adj.reachable
-    rw [MGraph.pqFlowGraph, MGraph.stepGraph, SimpleGraph.fromRel_adj]
-    refine ⟨hff, Or.inl ⟨cycleQ m, f'.1 0 - f.1 0, ht, ht, ?_⟩⟩
-    funext e
-    simp only [Pi.add_apply, cycleQ_chi, one_smul]
-    rw [hc e, hc' e]
-    abel
-
-/-! ## Remark after Theorem 2.5: edge-disjoint paths -/
-
-/-- Remark after Theorem 2.5 (tex l.195-196): an even graph with all degrees at most `4` has no two vertices
-joined by more than four edge-disjoint paths. -/
-theorem sec2_paths_le_four_proved (G : MGraph V E) (hev : G.IsEven) (hdeg : ∀ v, G.degree v ≤ 4) (u w : V)
-    (huw : u ≠ w) (Ps : List (G.Path u w)) (hdisj : Ps.Pairwise Path.EdgeDisjoint) : Ps.length ≤ 4 := by
-  have hnd : (Ps.map fun P => P.darts.head P.ne_nil).Nodup := by
-    refine List.Pairwise.map _ ?_ hdisj
-    intro P P' h heq
-    exact h _ (List.head_mem _) _ (List.head_mem _) (congrArg Prod.fst heq)
-  have hsub : (Ps.map fun P => P.darts.head P.ne_nil).toFinset ⊆ univ.filter fun i => G.endVertex i = u := by
-    intro i hi
-    simp only [List.mem_toFinset, List.mem_map] at hi
-    obtain ⟨P, _, rfl⟩ := hi
-    simp only [mem_filter, mem_univ, true_and]
-    exact P.starts
-  have hcard := card_le_card hsub
-  rw [List.toFinset_card_of_nodup hnd, List.length_map] at hcard
-  exact hcard.trans (hdeg u)
-
-/-! ## Section 2: the group with one element -/
-
-/-- Section 2 (tex l.140-142): for the group with one element, a graph with an edge has no flow, a graph with no
-edge has one flow, and every graph is flow-connected. -/
-theorem sec2_trivial_group_proved (A : Type) [AddCommGroup A] [Fintype A] (hA : Fintype.card A = 1)
-    (G : MGraph V E) :
-    (Nonempty E → ∀ f : E → A, ¬ G.IsNZFlow f) ∧ (IsEmpty E → ∃! f : E → A, G.IsNZFlow f) ∧
-      G.FlowConnected A := by
-  have : Subsingleton A := Fintype.card_le_one_iff_subsingleton.mp hA.le
-  refine ⟨?_, ?_, ?_⟩
-  · rintro ⟨e⟩ f hf
-    exact hf.2 e (Subsingleton.elim _ _)
-  · intro hE
-    exact ⟨fun _ => 0, ⟨fun _ => Subsingleton.elim _ _, fun e => isEmptyElim e⟩,
-      fun g _ => funext fun e => isEmptyElim e⟩
-  · intro f f'
-    have hff : f = f' := Subtype.ext (funext fun _ => Subsingleton.elim _ _)
-    subst hff
-    exact SimpleGraph.Reachable.refl _
 
 end EulerFlow
 
@@ -1962,33 +1570,6 @@ lemma sum_chi_eq_of_mem (Qs : List G.DirCycle) (hQs : Qs.Pairwise G.EdgeDisjoint
         exact hQs.1 Q hQ' d' hd' d hd hdd'
       simp [h0, ih hQs.2 hQ']
 
-omit [Fintype E] [DecidableEq V] in
-/-- (chi-2) The `χ`-sum of pairwise edge-disjoint directed cycles has values in `{-1, 0, 1}`. -/
-theorem sum_chi_mem (Qs : List G.DirCycle) (hQs : Qs.Pairwise G.EdgeDisjoint) (e : E) :
-    (Qs.map fun Q => Q.chi e).sum = -1 ∨ (Qs.map fun Q => Q.chi e).sum = 0 ∨
-      (Qs.map fun Q => Q.chi e).sum = 1 := by
-  by_cases h : ∃ Q ∈ Qs, Q.chi e ≠ 0
-  · obtain ⟨Q, hQ, he⟩ := h
-    rw [sum_chi_eq_of_mem Qs hQs hQ he]
-    exact Q.chi_mem e
-  · simp only [not_exists, not_and, not_not] at h
-    exact Or.inr (Or.inl (sum_chi_eq_zero Qs e h))
-
-omit [Fintype E] [DecidableEq V] in
-/-- (chi-3) The `χ`-sum of a nonempty list of pairwise edge-disjoint directed cycles is not the zero map. -/
-theorem sum_chi_ne_zero (Qs : List G.DirCycle) (hQs : Qs.Pairwise G.EdgeDisjoint) (hne : Qs ≠ []) :
-    (fun e => (Qs.map fun Q => Q.chi e).sum) ≠ 0 := by
-  obtain ⟨Q, hQ⟩ := List.exists_mem_of_ne_nil Qs hne
-  obtain ⟨d, hd⟩ := List.exists_mem_of_ne_nil _ Q.ne_nil
-  intro h0
-  have h1 := congr_fun h0 d.1
-  simp only [Pi.zero_apply] at h1
-  have hne0 : Q.chi d.1 ≠ 0 := by rw [Q.chi_of_mem hd]; exact dartSign_ne_zero _
-  rw [sum_chi_eq_of_mem Qs hQs hQ hne0] at h1
-  exact hne0 h1
-
-/-! ### Flows from integer circulations -/
-
 omit [DecidableEq E] in
 /-- `x • t` of an integer circulation `x` satisfies the flow condition. -/
 lemma IsFlow.zsmul_const {A : Type} [AddCommGroup A] {x : E → ℤ} (hx : G.IsFlow x) (t : A) :
@@ -2137,22 +1718,6 @@ theorem reachable_of_circ {A : Type} [AddCommGroup A] {I T : Set A} (f f' : {f :
   exact ⟨w.mapLe (stepGraph_mono I (Set.singleton_subset_iff.2 ht))⟩
 
 /-! ### The two Statements claims on multi-steps -/
-
-/-- `sec2_multistep_chain` (tex l.148-151): a multi-step between nowhere-zero flows is a chain of steps. -/
-theorem sec2_multistep_chain_proved [Fintype V] {A : Type} [AddCommGroup A] (G : MGraph V E) (t : A) (ht : t ≠ 0)
-    (Qs : List G.DirCycle) (hdisj : Qs.Pairwise G.EdgeDisjoint) (f : E → A) (hf : G.IsNZFlow f)
-    (hf' : G.IsNZFlow (f + fun e => (Qs.map fun Q => Q.chi e).sum • t)) :
-    (∀ j ≤ Qs.length, G.IsNZFlow (f + fun e => ((Qs.take j).map fun Q => Q.chi e).sum • t)) ∧
-    ∃ w : (G.tStepGraph {t}).Walk ⟨f, hf⟩ ⟨_, hf'⟩, w.length = Qs.length :=
-  multistep_chain_I {x | x ≠ 0} t ht Qs hdisj f hf hf'
-
-/-- `sec9_multistep_chain` (tex l.713-715): a multi-step between `(p,q)`-flows is a chain of steps. -/
-theorem sec9_multistep_chain_proved [Fintype V] (p q : ℕ) (G : MGraph V E) (t : ZMod p) (ht : t ≠ 0) (Qs : List G.DirCycle)
-    (hdisj : Qs.Pairwise G.EdgeDisjoint) (f : E → ZMod p) (hf : G.IsIFlow (Ipq p q) f)
-    (hf' : G.IsIFlow (Ipq p q) (f + fun e => (Qs.map fun Q => Q.chi e).sum • t)) :
-    (∀ j ≤ Qs.length, G.IsIFlow (Ipq p q) (f + fun e => ((Qs.take j).map fun Q => Q.chi e).sum • t)) ∧
-    ∃ w : (G.stepGraph (Ipq p q) {t}).Walk ⟨f, hf⟩ ⟨_, hf'⟩, w.length = Qs.length :=
-  multistep_chain_I (Ipq p q) t ht Qs hdisj f hf hf'
 
 end MGraph
 
@@ -2307,10 +1872,6 @@ theorem exists_eulerOrient (heven : G.IsEven) : ∃ D : E → Bool, G.IsEulerOri
     funext e
     rcases h1 e (mem_univ e) with h | h <;> simp [h]
   rw [this]; exact h3
-
-/-- `lem_3_3_exists` (tex l.272-273): every even graph has an Eulerian orientation. -/
-theorem lem_3_3_exists_proved [Fintype V] (G : MGraph V E) (hG : G.IsEven) : ∃ D : E → Bool, G.IsEulerOrient D :=
-  exists_eulerOrient hG
 
 end MGraph
 
@@ -2531,13 +2092,6 @@ theorem rounding (x : E → ℝ) (hx : ∀ e, 0 ≤ x e ∧ x e ≤ 1) (hint : �
       · intro h0; exact (hzx e).1 (by rw [hkeep (Or.inl h0)]; exact h0)
       · intro h1; exact (hzx e).2 (by rw [hkeep (Or.inr h1)]; exact h1)
 
-/-- `lem_8_2` (Lemma 8.2, rounding, tex l.593-597), in the exact Statements form. -/
-theorem lem_8_2_proved [Fintype V] (G : MGraph V E) (x : E → ℝ) (hx : ∀ e, 0 ≤ x e ∧ x e ≤ 1)
-    (hint : ∀ v, ∃ n : ℤ, G.boundary x v = n) :
-    ∃ z : E → ℤ, (∀ e, z e = 0 ∨ z e = 1) ∧ G.boundary (fun e => (z e : ℝ)) = G.boundary x ∧
-      ∀ e, (x e = 0 → z e = 0) ∧ (x e = 1 → z e = 1) :=
-  rounding x hx hint
-
 end MGraph
 
 end EulerFlow
@@ -2743,30 +2297,6 @@ theorem lem_8_4_proved [Fintype V] (k : ℕ) (hk : 2 ≤ k) (G : MGraph V E) (f 
   exact ⟨w.mapLe (stepGraph_mono (Ik k) (Set.singleton_subset_iff.2 hkz))⟩
 
 /-! ### Small claims -/
-
-omit [DecidableEq E] in
-/-- `sec8_flow_iff_boundary` (tex l.571-572). -/
-theorem sec8_flow_iff_boundary_proved [Fintype V] {M : Type} [AddCommGroup M] (G : MGraph V E) (x : E → M) :
-    G.IsFlow x ↔ G.boundary x = 0 :=
-  isFlow_iff_boundary_zero x
-
-/-- `sec8_chi_flow` (tex l.572: `∂χ_Q = 0`). -/
-theorem sec8_chi_flow_proved [Fintype V] (G : MGraph V E) (Q : G.DirCycle) : G.IsFlow Q.chi :=
-  Q.isFlow_chi
-
-omit [DecidableEq E] in
-/-- `rem_8_8_Z2` (tex l.694-695): a graph has at most one `ℤ₂`-flow, and every `2`-flow is an integer lift of it. -/
-theorem rem_8_8_Z2_proved [Fintype V] (G : MGraph V E) :
-    (∀ f f' : E → ZMod 2, G.IsNZFlow f → G.IsNZFlow f' → f = f') ∧
-    ∀ f : E → ZMod 2, G.IsNZFlow f → ∀ F, G.IsIFlow (Ik 2) F → G.IsIntLift 2 f F := by
-  have h1 : ∀ a : ZMod 2, a ≠ 0 → a = 1 := by decide
-  refine ⟨fun f f' hf hf' => funext fun e => by rw [h1 _ (hf.2 e), h1 _ (hf'.2 e)], fun f hf F hF => ⟨hF, fun e => ?_⟩⟩
-  rw [h1 _ (hf.2 e)]
-  have hv := hF.2 e
-  simp only [Ik, Set.mem_ofPred_eq] at hv
-  have : F e = 1 ∨ F e = -1 := by
-    rcases abs_cases (F e) with ⟨h, _⟩ | ⟨h, _⟩ <;> push_cast at hv <;> omega
-  rcases this with h | h <;> rw [h] <;> decide
 
 end Sec8
 
@@ -3051,42 +2581,6 @@ theorem thm_1_1_b_proved [Fintype V] (G : MGraph V E) (hev : G.IsEven) (k : ℕ)
     (h24 : (G.tStepGraph (Tcyc k)).Preconnected) : G.KFlowConnected k :=
   thm_8_1_proved k hk G hev h24
 
-/-- In `ℤ_3` the set `{1, -1, 2, -2}` is the set of all non-zero elements. -/
-lemma tcyc_three : Tcyc 3 = {x : ZMod 3 | x ≠ 0} := by
-  ext x
-  simp only [Tcyc, Set.mem_insert_iff, Set.mem_singleton_iff, Set.mem_ofPred_eq]
-  revert x
-  decide
-
-/-- `rem_8_8_k3` (Remark 8.8, tex l.693-694): if `𝓕(G, ℤ_3)` is connected, so is `𝓕(G, 3)`; every step of
-`𝓕(G, ℤ_3)` has the value `1` or `-1` (`= 2`), so Proposition 8.7 applies. -/
-theorem rem_8_8_k3_proved [Fintype V] (G : MGraph V E) (h : G.FlowConnected (ZMod 3)) : G.KFlowConnected 3 := by
-  apply prop_8_7_proved 3 le_rfl G
-  have : G.tStepGraph (Tcyc 3) = G.flowGraph (ZMod 3) := by
-    rw [tStepGraph, flowGraph, tcyc_three]
-  rw [this]; exact h
-
-/-- `rem_8_8_k2` (Remark 8.8, tex l.694-696): `𝓕(G, 2)` is connected for every graph: a graph has at most one
-`ℤ₂`-flow, every `2`-flow is an integer lift of it, and Lemma 8.4 joins any two integer lifts. -/
-theorem rem_8_8_k2_proved [Fintype V] (G : MGraph V E) : G.KFlowConnected 2 := by
-  intro F F'
-  have hf := sec8_residues_proved 2 le_rfl G F.1 F.2
-  have hf' := sec8_residues_proved 2 le_rfl G F'.1 F'.2
-  have heq := (rem_8_8_Z2_proved G).1 _ _ hf hf'
-  have hF' : G.IsIntLift 2 (fun e => ((F.1 e : ℤ) : ZMod 2)) F'.1 := by
-    rw [heq]; exact isIntLift_residues F'.1 F'.2
-  exact lem_8_4_proved 2 le_rfl G _ F.1 F'.1 (isIntLift_residues F.1 F.2) hF'
-
-/-- `rem_8_8` (Remark 8.8, tex l.691-697, and tex l.97-98): for even graphs and every `k ≥ 2`, if `𝓕(G, ℤ_k)` is
-connected then `𝓕(G, k)` is connected. For `k ≥ 4` this is Theorem 8.1 (hypothesis `h24` = Theorem 2.4). -/
-theorem rem_8_8_proved [Fintype V] (k : ℕ) (hk : 2 ≤ k) (G : MGraph V E) (hev : G.IsEven)
-    (h : G.FlowConnected (ZMod k)) (h24 : 4 ≤ k → (G.tStepGraph (Tcyc k)).Preconnected) :
-    G.KFlowConnected k := by
-  rcases (by omega : k = 2 ∨ k = 3 ∨ 4 ≤ k) with rfl | rfl | h4
-  · exact rem_8_8_k2_proved G
-  · exact rem_8_8_k3_proved G h
-  · exact thm_8_1_proved k h4 G hev (h24 h4)
-
 end Sec8
 
 end EulerFlow
@@ -3173,12 +2667,6 @@ theorem splitLift_snd (hne : e ≠ e') (f' : Option {x : E // x ≠ e ∧ x ≠ 
     G.splitLift v e e' f' e' = if G.src e' = v then f' none else -f' none := by
   simp [splitLift, Ne.symm hne]
 
-omit [DecidableEq E] in
-/-- For a non-loop edge `e` at `v`: its end at `v` is at `v`. -/
-theorem endVertex_endAt (he : G.IsAt e v) : G.endVertex (G.endAt e v) = v := by
-  unfold endAt endVertex IsAt at *
-  split_ifs with h <;> simp_all
-
 /-- In `L f'` the end of `e` at `v` carries the outward value `-x`, `x = f'(g)` (tex l.252). -/
 theorem dirVal_splitLift_fst (he : G.IsAt e v) (hl : ¬G.IsLoop e) (f' : Option {x : E // x ≠ e ∧ x ≠ e'} → M) :
     dirVal (G.splitLift v e e' f') (G.endAt e v) = -f' none := by
@@ -3257,13 +2745,6 @@ def splitRes (G : MGraph V E) (v : V) (e e' : E) (f : E → M) : Option {x : E /
   | none => -dirVal f (G.endAt e v)
   | some x => f x.1
 
-theorem splitRes_splitLift (he : G.IsAt e v) (hl : ¬G.IsLoop e) (f' : Option {x : E // x ≠ e ∧ x ≠ e'} → M) :
-    G.splitRes v e e' (G.splitLift v e e' f') = f' := by
-  funext o
-  cases o with
-  | none => simp only [splitRes, dirVal_splitLift_fst he hl, neg_neg]
-  | some s => simp only [splitRes, splitLift_some]
-
 theorem splitLift_splitRes (hd : SplitData G v e e') (f : E → M)
     (hbal : dirVal f (G.endAt e v) + dirVal f (G.endAt e' v) = 0) :
     G.splitLift v e e' (G.splitRes v e e' f) = f := by
@@ -3292,19 +2773,11 @@ theorem splitLift_splitRes (hd : SplitData G v e e') (f : E → M)
       · have : G.src x ≠ v := fun hs => hl' (hs.trans h2.symm)
         simp [this, endAt, dirVal]
 
-theorem splitLift_injective (he : G.IsAt e v) (hl : ¬G.IsLoop e) :
-    Function.Injective (G.splitLift (A := M) v e e') := fun f' g' h => by
-  rw [← splitRes_splitLift he hl f', h, splitRes_splitLift he hl]
-
 theorem splitLift_add (f' g' : Option {x : E // x ≠ e ∧ x ≠ e'} → M) :
     G.splitLift v e e' (f' + g') = G.splitLift v e e' f' + G.splitLift v e e' g' := by
   funext x
   simp only [splitLift, Pi.add_apply]
   split_ifs <;> abel
-
-theorem splitLift_zero : G.splitLift v e e' (0 : Option {x : E // x ≠ e ∧ x ≠ e'} → M) = 0 := by
-  funext x
-  simp only [splitLift, Pi.zero_apply, neg_zero, dite_eq_ite, ite_self]
 
 /-- `L(t·h') = t·L(h')` for an integer map `h'` (the identity behind tex l.265). -/
 theorem splitLift_zsmul (h' : Option {x : E // x ≠ e ∧ x ≠ e'} → ℤ) (t : M) :
@@ -3402,8 +2875,6 @@ variable [DecidableEq E]
 /-- The chi-sum `χ_{Q_1} + ⋯ + χ_{Q_r}` of a list of directed cycles. -/
 def chiSum (Qs : List G.DirCycle) : E → ℤ := fun e => (Qs.map fun Q => Q.chi e).sum
 
-theorem isFlow_chiSum (Qs : List G.DirCycle) : G.IsFlow (chiSum Qs) := isFlow_sum_chi Qs
-
 /-- Transport of reachability: a map that sends adjacent vertices to reachable ones sends reachable vertices to
 reachable ones. -/
 theorem reachable_map {α β : Type} {H₁ : SimpleGraph α} {H₂ : SimpleGraph β} (φ : α → β)
@@ -3499,66 +2970,11 @@ theorem splitLift_reachable (hI : ∀ y ∈ I, -y ∈ I) (hd : SplitData G v e e
   show G.splitLift v e e' (f.1 + fun o => Q.chi o • t) = G.splitLift v e e' f.1 + _
   rw [splitLift_add, splitLift_zsmul]
 
-/-- Lemma 3.2 (b), first sentence: a multi-step of `G'` with the value `t` is mapped to a multi-step of `G` with
-the value `t`. -/
-theorem splitLift_multiStep (hd : SplitData G v e e') {t : A} {f₁ f₂ : Option {x : E // x ≠ e ∧ x ≠ e'} → A}
-    (hstep : (G.splitOff v e e').IsMultiStep t f₁ f₂) :
-    G.IsMultiStep t (G.splitLift v e e' f₁) (G.splitLift v e e' f₂) := by
-  obtain ⟨ht, Qs, hne, hpw, hf⟩ := hstep
-  have hS0 := sum_chi_ne_zero Qs hpw hne
-  set h := G.splitLift v e e' (chiSum Qs) with hh
-  have hflow : G.IsFlow h := (isFlow_splitLift_iff hd _).2 (isFlow_chiSum Qs)
-  have hval : ∀ x, h x = -1 ∨ h x = 0 ∨ h x = 1 :=
-    fun x => splitLift_mem unitVals_neg (chiSum Qs) (sum_chi_mem Qs hpw) x
-  have hh0 : h ≠ 0 := fun h0 => hS0 (splitLift_injective hd.at₁ hd.nl₁ (h0.trans splitLift_zero.symm))
-  obtain ⟨Qs₂, hpw₂, -, hsum₂, -⟩ := circ_decomp h hval hflow
-  refine ⟨ht, Qs₂, ?_, hpw₂, ?_⟩
-  · rintro rfl
-    apply hh0; funext x; rw [← hsum₂ x]; simp
-  · rw [hf]
-    have : (fun o => (Qs.map fun Q => Q.chi o).sum • t) = fun o => chiSum Qs o • t := rfl
-    rw [this, splitLift_add, splitLift_zsmul]
-    funext x; simp only [Pi.add_apply, hsum₂, hh]
-
 end MGraph
 
 open MGraph
 
 variable {V E : Type} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
-
-omit [Fintype V] in
-/-- Lemma 3.2 (a) (tex l.234-245), exactly the Statements type. -/
-theorem lem_3_2_a_proved {A : Type} [AddCommGroup A] (G : MGraph V E) (hG : G.Loopless) (v : V) (e e' : E)
-    (hne : e ≠ e') (he : G.IsAt e v) (he' : G.IsAt e' v) :
-    Set.BijOn (G.splitLift (A := A) v e e') {f' | (G.splitOff v e e').IsNZFlow f'} {f | G.InB v e e' f} := by
-  have hd := SplitData.of hG hne he he'
-  refine ⟨fun f' hf' => ⟨(isIFlow_splitLift_iff nonzero_neg hd f').2 hf',
-      splitLift_balanced hd.ne hd.at₁ hd.nl₁ hd.at₂ hd.nl₂ f'⟩,
-    (splitLift_injective hd.at₁ hd.nl₁).injOn, fun f hf => ?_⟩
-  refine ⟨G.splitRes v e e' f, ?_, splitLift_splitRes hd f hf.2⟩
-  show (G.splitOff v e e').IsNZFlow _
-  rw [IsNZFlow, ← isIFlow_splitLift_iff nonzero_neg hd, splitLift_splitRes hd f hf.2]
-  exact hf.1
-
-omit [Fintype V] in
-/-- Lemma 3.2 (b) (tex l.246-247), exactly the Statements type. -/
-theorem lem_3_2_b_proved {A : Type} [AddCommGroup A] (G : MGraph V E) (hG : G.Loopless) (v : V) (e e' : E)
-    (hne : e ≠ e') (he : G.IsAt e v) (he' : G.IsAt e' v) (t : A) (f₁ f₂ : Option {x : E // x ≠ e ∧ x ≠ e'} → A)
-    (_h₁ : (G.splitOff v e e').IsNZFlow f₁) (_h₂ : (G.splitOff v e e').IsNZFlow f₂)
-    (hstep : (G.splitOff v e e').IsMultiStep t f₁ f₂) :
-    G.IsMultiStep t (G.splitLift v e e' f₁) (G.splitLift v e e' f₂) :=
-  splitLift_multiStep (SplitData.of hG hne he he') hstep
-
-omit [Fintype V] in
-/-- Lemma 3.2 (b), second sentence (tex l.247-248), exactly the Statements type. -/
-theorem lem_3_2_b_joined_proved {A : Type} [AddCommGroup A] (T : Set A) (G : MGraph V E) (hG : G.Loopless) (v : V)
-    (e e' : E) (hne : e ≠ e') (he : G.IsAt e v) (he' : G.IsAt e' v)
-    (f₁ f₂ : {f : Option {x : E // x ≠ e ∧ x ≠ e'} → A // (G.splitOff v e e').IsNZFlow f})
-    (hj : ((G.splitOff v e e').tStepGraph T).Reachable f₁ f₂) :
-    ∃ (k₁ : G.IsNZFlow (G.splitLift v e e' f₁.1)) (k₂ : G.IsNZFlow (G.splitLift v e e' f₂.1)),
-      (G.tStepGraph T).Reachable ⟨_, k₁⟩ ⟨_, k₂⟩ := by
-  have hd := SplitData.of hG hne he he'
-  exact ⟨(splitLiftV nonzero_neg hd f₁).2, (splitLiftV nonzero_neg hd f₂).2, splitLift_reachable nonzero_neg hd hj⟩
 
 end EulerFlow
 
@@ -3643,20 +3059,6 @@ theorem constFlow_eq_add {A : Type} [AddCommGroup A] (a : A) (D D₂ : E → Boo
   funext e; simp only [constFlow, reversedSign, orientSign, Pi.add_apply]
   cases D e <;> cases D₂ e <;> simp [two_nsmul]
 
-/-- Lemma 3.3 (a), general form. -/
-theorem constFlow_eq_or_multiStep {A : Type} [AddCommGroup A] (a : A) {D D₂ : E → Bool}
-    (hD : G.IsEulerOrient D) (hD₂ : G.IsEulerOrient D₂) :
-    constFlow a D₂ = constFlow a D ∨ G.IsMultiStep (-(2 • a)) (constFlow a D) (constFlow a D₂) := by
-  by_cases h2a : 2 • a = 0
-  · left; rw [constFlow_eq_add a D D₂, h2a, neg_zero]; funext e; simp
-  by_cases h0 : reversedSign D D₂ = 0
-  · left; rw [constFlow_eq_add a D D₂, h0]; funext e; simp
-  right
-  obtain ⟨Qs, hpw, -, hsum, -⟩ := circ_decomp _ (reversedSign_mem D D₂) (isFlow_reversedSign hD hD₂)
-  refine ⟨neg_ne_zero.2 h2a, Qs, ?_, hpw, ?_⟩
-  · rintro rfl; apply h0; funext e; rw [← hsum e]; simp
-  · rw [constFlow_eq_add a D D₂]; funext e; simp only [Pi.add_apply, hsum]
-
 /-- A splitting off of an even graph is even (tex l.288: '`G'` is even'). -/
 theorem isEven_splitOff [Fintype V] {v : V} {e e' : E} (hd : SplitData G v e e') (hev : G.IsEven) :
     (G.splitOff v e e').IsEven := by
@@ -3697,27 +3099,6 @@ end MGraph
 open MGraph
 
 variable {V E : Type} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
-
-omit [Fintype V] in
-omit [DecidableEq E] in
-/-- Lemma 3.3, preamble (tex l.273), exactly the Statements type. -/
-theorem lem_3_3_flow_proved {A : Type} [AddCommGroup A] (G : MGraph V E) (D : E → Bool) (hD : G.IsEulerOrient D)
-    (a : A) (ha : a ≠ 0) : G.IsNZFlow (constFlow a D) :=
-  isIFlow_constFlow nonzero_neg hD ha
-
-omit [Fintype V] in
-/-- Lemma 3.3 (a) (tex l.276-277), exactly the Statements type. -/
-theorem lem_3_3_a_proved {A : Type} [AddCommGroup A] (G : MGraph V E) (a : A) (_ha : a ≠ 0) (D D₂ : E → Bool)
-    (hD : G.IsEulerOrient D) (hD₂ : G.IsEulerOrient D₂) :
-    constFlow a D₂ = constFlow a D ∨ G.IsMultiStep (-(2 • a)) (constFlow a D) (constFlow a D₂) :=
-  constFlow_eq_or_multiStep a hD hD₂
-
-/-- Lemma 3.3 (b) (tex l.278), exactly the Statements type. -/
-theorem lem_3_3_b_proved {A : Type} [AddCommGroup A] (G : MGraph V E) (hev : G.IsEven) (hG : G.Loopless) (v : V)
-    (e e' : E) (hne : e ≠ e') (he : G.IsAt e v) (he' : G.IsAt e' v) (a : A) (ha : a ≠ 0) :
-    ∃ D : E → Bool, G.IsEulerOrient D ∧ G.InB v e e' (constFlow a D) := by
-  obtain ⟨D, hD, hbal⟩ := exists_eulerOrient_balanced (SplitData.of hG hne he he') hev a
-  exact ⟨D, hD, lem_3_3_flow_proved G D hD a ha, hbal⟩
 
 end EulerFlow
 
@@ -3797,21 +3178,6 @@ theorem EdgeIso.preconnected {A : Type} [AddCommGroup A] {I T : Set A} (h : (G�
 theorem EdgeIso.flowConnected {A : Type} [AddCommGroup A] (h : G₁.FlowConnected A) : G₂.FlowConnected A :=
   φ.preconnected h
 
-/-- A multi-step passes along an isomorphism, with the same value. -/
-theorem EdgeIso.isMultiStep {A : Type} [AddCommGroup A] {t : A} {f f' : E₁ → A} (h : G₁.IsMultiStep t f f') :
-    G₂.IsMultiStep t (fun e => f (φ.eE.symm e)) (fun e => f' (φ.eE.symm e)) := by
-  obtain ⟨ht, Qs, hne, hpw, hf⟩ := h
-  let S : E₂ → ℤ := fun e => chiSum Qs (φ.eE.symm e)
-  have hS : G₂.IsFlow S := (φ.isFlow_iff _).2 (by simpa [S] using isFlow_chiSum Qs)
-  have hSv : ∀ e, S e = -1 ∨ S e = 0 ∨ S e = 1 := fun e => sum_chi_mem Qs hpw _
-  have hS0 : S ≠ 0 := by
-    intro h0; apply sum_chi_ne_zero Qs hpw hne; funext e
-    have := congrFun h0 (φ.eE e); simpa [S, chiSum] using this
-  obtain ⟨Qs₂, hpw₂, -, hsum₂, -⟩ := circ_decomp S hSv hS
-  refine ⟨ht, Qs₂, ?_, hpw₂, ?_⟩
-  · rintro rfl; apply hS0; funext e; rw [← hsum₂ e]; simp
-  · rw [hf]; funext e; simp only [Pi.add_apply, hsum₂, S, chiSum]
-
 end MGraph
 
 end EulerFlow
@@ -3887,13 +3253,6 @@ theorem newEnd_of_not_mem (i : E × Bool) (h : G.newEnd S₁ S₂ i ∉ triX v) 
   split_ifs at h ⊢ with h1 h2 <;> simp_all
 
 end Ends
-
-omit [DecidableEq V] [Fintype E] in
-theorem endVertex_expandAt_inl {v : V} {S₁ S₂ : Finset (E × Bool)} (e : E) (b : Bool) :
-    (G.expandAt v S₁ S₂).endVertex (.inl e, b) = G.newEnd S₁ S₂ (e, b) := by
-  cases b <;> rfl
-
-/-! ### Degrees of `G⁺` (tex l.453-454) -/
 
 section Degree
 
@@ -4603,31 +3962,6 @@ theorem prop_3_4_proved {A : Type} [AddCommGroup A] (T : Set A) (hT0 : (0 : A) �
   obtain ⟨a, ha, h2a⟩ := hT2
   exact reduction_preconnected (I := {x | x ≠ 0}) nonzero_neg hT0 hTneg hT1 ⟨a, ha, h2a⟩ 𝒢 h_even h_loop h_split
     h_local V E G hG
-
-/-- (T1) for `(p,q)`-flows (tex l.752-753): the chain `q, q+1, …, p-q` joins any two elements of `I` inside `I`
-with differences `1` or `-1`. -/
-theorem ipq_chain (p q : ℕ) (a b : ZMod p) (ha : a ∈ Ipq p q) (hb : b ∈ Ipq p q) :
-    Relation.ReflTransGen (fun x y : ZMod p => y ∈ Ipq p q ∧ y - x ∈ Tpq p q) a b := by
-  obtain ⟨n₁, h₁, h₁', rfl⟩ := ha
-  obtain ⟨n₂, h₂, h₂', rfl⟩ := hb
-  exact zmod_chain (I := Ipq p q) (T := Tpq p q) (by simp [Tpq]) (by simp [Tpq]) (fun n h h' => ⟨n, h, h', rfl⟩)
-    ⟨h₁, h₁'⟩ ⟨h₂, h₂'⟩
-
-/-- Lemma 9.3 (the reduction for `(p,q)`-flows, tex l.735-769): Proposition 3.4 for the class of all even graphs
-with `(p,q)`-flows in the place of flows. The facts on `I` and `T` used (tex l.745-747) are the hypotheses
-`hI, hT0, hTneg, hqI, h2q` = the claims `sec9_I_props`, `sec9_T_props`. -/
-theorem lem_9_3_of (p q : ℕ) (hI : ∀ x ∈ Ipq p q, -x ∈ Ipq p q) (hT0 : (0 : ZMod p) ∉ Tpq p q)
-    (hTneg : ∀ t ∈ Tpq p q, -t ∈ Tpq p q) (hqI : (q : ZMod p) ∈ Ipq p q) (h2q : 2 • (q : ZMod p) ∈ Tpq p q)
-    (h_local : ∀ (V E : Type) [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E] (G : MGraph V E),
-      G.IsEven → Nonempty E → G.Loopless → (∀ v, G.degree v = 0 ∨ 4 ≤ G.degree v) →
-      ∀ f : {f : E → ZMod p // G.IsIFlow (Ipq p q) f}, ∃ f' : {f : E → ZMod p // G.IsIFlow (Ipq p q) f},
-        G.HasBalancedPair f'.1 ∧ (G.stepGraph (Ipq p q) (Tpq p q)).Reachable f f')
-    (G : MGraph V E) (hev : G.IsEven) : (G.stepGraph (Ipq p q) (Tpq p q)).Preconnected :=
-  reduction_preconnected hI hT0 hTneg (ipq_chain p q) ⟨q, hqI, Or.inr h2q⟩
-    (fun _ _ _ _ _ _ G => G.IsEven) (fun _ _ _ _ _ _ _ hG => hG)
-    (fun _ _ _ _ _ _ _ _ hG hl => isEven_deleteEdge hl hG)
-    (fun _ _ _ _ _ _ _ _ _ _ hG hGl hne he he' => isEven_splitOff (SplitData.of hGl hne he he') hG)
-    h_local V E G hev
 
 end EulerFlow
 
@@ -5621,27 +4955,6 @@ section Pass
 
 variable {A : Type} [AddCommGroup A] {x₁ x₂ x₃ : V} {d₁₂ d₂₃ d₃₁ : E}
 
-/-- Lemma 5.1 (b): a multi-step of `G⁺` with the value `t` restricts to the identity or to a multi-step of `G⁺/Δ`
-with the value `t` (tex l.436-443). -/
-theorem restrict_multiStep (hΔ : G.IsIsolatedTriangle x₁ x₂ x₃ d₁₂ d₂₃ d₃₁) {t : A} {f₁ f₂ : E → A}
-    (hstep : G.IsMultiStep t f₁ f₂) :
-    restrictTo {d₁₂, d₂₃, d₃₁} f₂ = restrictTo {d₁₂, d₂₃, d₃₁} f₁ ∨
-      (G.contract {x₁, x₂, x₃} {d₁₂, d₂₃, d₃₁}).IsMultiStep t (restrictTo {d₁₂, d₂₃, d₃₁} f₁)
-        (restrictTo {d₁₂, d₂₃, d₃₁} f₂) := by
-  obtain ⟨ht, Qs, hne, hpw, hf⟩ := hstep
-  let S := restrictTo ({d₁₂, d₂₃, d₃₁} : Finset E) (chiSum Qs)
-  have hS : (G.contract {x₁, x₂, x₃} {d₁₂, d₂₃, d₃₁}).IsFlow S := isFlow_restrictTo hΔ.mem (isFlow_chiSum Qs)
-  have hSv : ∀ e, S e = -1 ∨ S e = 0 ∨ S e = 1 := fun e => sum_chi_mem Qs hpw e.1
-  have heq : restrictTo ({d₁₂, d₂₃, d₃₁} : Finset E) f₂ = restrictTo {d₁₂, d₂₃, d₃₁} f₁ + fun e => S e • t := by
-    rw [hf]; rfl
-  by_cases hS0 : S = 0
-  · left; rw [heq, hS0]; funext e; simp
-  · right
-    obtain ⟨Qs₂, hpw₂, -, hsum₂, -⟩ := circ_decomp S hSv hS
-    refine ⟨ht, Qs₂, ?_, hpw₂, ?_⟩
-    · rintro rfl; apply hS0; funext e; rw [← hsum₂ e]; simp
-    · rw [heq]; funext e; simp only [Pi.add_apply, hsum₂]
-
 variable [Fintype A] [DecidableEq A]
 
 /-- Lemma 5.1, last sentence: if `G⁺` is `A`-flow-connected, so is `G⁺/Δ` (tex l.425, l.445). -/
@@ -5668,52 +4981,6 @@ end MGraph
 open MGraph
 
 variable {V E : Type} [Fintype V] [Fintype E] [DecidableEq V] [DecidableEq E]
-
-omit [Fintype V] in
-/-- Lemma 5.1 (a) (tex l.421), exactly the Statements type. -/
-theorem lem_5_1_a_proved {A : Type} [AddCommGroup A] [Fintype A] (hA : 4 ≤ Fintype.card A) (G : MGraph V E)
-    (x₁ x₂ x₃ : V) (d₁₂ d₂₃ d₃₁ : E) (hΔ : G.IsIsolatedTriangle x₁ x₂ x₃ d₁₂ d₂₃ d₃₁) :
-    (∀ f : E → A, G.IsNZFlow f →
-      (G.contract {x₁, x₂, x₃} {d₁₂, d₂₃, d₃₁}).IsNZFlow (restrictTo {d₁₂, d₂₃, d₃₁} f)) ∧
-    (∀ h, (G.contract {x₁, x₂, x₃} {d₁₂, d₂₃, d₃₁}).IsNZFlow h →
-      ∃ f : E → A, G.IsNZFlow f ∧ restrictTo {d₁₂, d₂₃, d₃₁} f = h) := by
-  classical
-  exact ⟨fun f hf => isIFlow_restrictTo hΔ.mem hf, fun h hh => exists_lift_contract hA hΔ h hh⟩
-
-omit [Fintype V] in
-/-- Lemma 5.1 (b) (tex l.422-424), exactly the Statements type. -/
-theorem lem_5_1_b_proved {A : Type} [AddCommGroup A] [Fintype A] (_hA : 4 ≤ Fintype.card A) (G : MGraph V E)
-    (x₁ x₂ x₃ : V) (d₁₂ d₂₃ d₃₁ : E) (hΔ : G.IsIsolatedTriangle x₁ x₂ x₃ d₁₂ d₂₃ d₃₁) (t : A) (f₁ f₂ : E → A)
-    (_h₁ : G.IsNZFlow f₁) (_h₂ : G.IsNZFlow f₂) (hstep : G.IsMultiStep t f₁ f₂) :
-    restrictTo {d₁₂, d₂₃, d₃₁} f₂ = restrictTo {d₁₂, d₂₃, d₃₁} f₁ ∨
-      (G.contract {x₁, x₂, x₃} {d₁₂, d₂₃, d₃₁}).IsMultiStep t (restrictTo {d₁₂, d₂₃, d₃₁} f₁)
-        (restrictTo {d₁₂, d₂₃, d₃₁} f₂) :=
-  restrict_multiStep hΔ hstep
-
-omit [Fintype V] in
-/-- Lemma 5.1, last sentence (tex l.425), exactly the Statements type. -/
-theorem lem_5_1_c_proved {A : Type} [AddCommGroup A] [Fintype A] (hA : 4 ≤ Fintype.card A) (G : MGraph V E)
-    (x₁ x₂ x₃ : V) (d₁₂ d₂₃ d₃₁ : E) (hΔ : G.IsIsolatedTriangle x₁ x₂ x₃ d₁₂ d₂₃ d₃₁)
-    (hconn : G.FlowConnected A) : (G.contract {x₁, x₂, x₃} {d₁₂, d₂₃, d₃₁}).FlowConnected A := by
-  classical
-  exact flowConnected_contract hA hΔ hconn
-
-/-- Introduction (tex l.110-111): a triangle is `A`-connected for `|A| ≥ 4`: for every boundary `β` with sum `0`
-there is a nowhere-zero map on the three edges with that boundary; exactly the Statements type. -/
-theorem intro_triangle_A_connected_proved {A : Type} [AddCommGroup A] [Fintype A] (hA : 4 ≤ Fintype.card A)
-    (β : Fin 3 → A) (hβ : ∑ v, β v = 0) :
-    ∃ x : Fin 3 → A, (∀ e, x e ≠ 0) ∧ (cycleGraph 3).boundary x = β := by
-  classical
-  obtain ⟨z, hz0, hz1, hz2⟩ := exists_ne_three hA 0 (β 1) (-β 0)
-  rw [Fin.sum_univ_three] at hβ
-  refine ⟨![z, z - β 1, z + β 0], fun e => ?_, ?_⟩
-  · fin_cases e
-    · simpa using hz0
-    · simpa [sub_eq_zero] using hz1
-    · simpa [add_eq_zero_iff_eq_neg] using hz2
-  · funext v
-    fin_cases v <;> simp [boundary, cycleGraph, Finset.sum_filter, Fin.sum_univ_three]
-    rw [eq_neg_of_add_eq_zero_right hβ]; abel
 
 end EulerFlow
 
@@ -5771,16 +5038,6 @@ theorem thm_2_3_proved (A : Type) [AddCommGroup A] [Fintype A] (hA : 4 ≤ Finty
       (ih _ (hn ▸ card_deleteEdge_lt l) V _ (G.deleteEdge l) rfl (isEven_deleteEdge hl hev))
   · exact flowConnected_of_loopless hA _ V E G rfl (fun e he => hloop ⟨e, he⟩) hev
 
-/-- Theorem 1.1 (a) (tex l.68-71), exactly the Statements type. -/
-theorem thm_1_1_a_proved (G : MGraph V E) (hev : G.IsEven) (A : Type) [AddCommGroup A] [Fintype A]
-    (hA : 4 ≤ Fintype.card A) : G.FlowConnected A :=
-  thm_2_3_proved A hA G hev
-
-/-- `K₅` is even: every vertex has degree `4`. -/
-theorem K5_isEven : K5.IsEven := by
-  intro v
-  fin_cases v <;> exact ⟨2, by decide⟩
-
 /-- A triangle of `K₅`: `0 → 1 → 2 → 0`. -/
 def K5_triangle : K5.DirCycle where
   darts := [(⟨(0, 1), by decide⟩, false), (⟨(1, 2), by decide⟩, false), (⟨(0, 2), by decide⟩, true)]
@@ -5789,11 +5046,6 @@ def K5_triangle : K5.DirCycle where
   closes := by decide
   edges_nodup := by decide
   tails_nodup := by decide
-
-/-- Remark 2.6 (tex l.200-207), exactly the Statements type: `K₅` is even, contains a triangle, and is
-`ℤ₄`-flow-connected (Theorem 2.3 with `A = ℤ₄`). -/
-theorem rem_2_6_proved : K5.IsEven ∧ (∃ Q : K5.DirCycle, Q.darts.length = 3) ∧ K5.FlowConnected (ZMod 4) :=
-  ⟨K5_isEven, ⟨K5_triangle, rfl⟩, thm_2_3_proved (ZMod 4) (by simp) K5 K5_isEven⟩
 
 end EulerFlow
 
@@ -5828,21 +5080,6 @@ theorem val_bounds_of_mem_Ipq {p q : ℕ} (hq : 1 ≤ q) (hpq : 2 * q < p) {y : 
   have hnpq : n ≠ p - q := fun h => hyq' (by
     rw [h, Nat.cast_sub (by omega), ZMod.natCast_self, zero_sub])
   omega
-
-/-- For `m ≥ 2`, `I(m, 1)` is the set of the non-zero residues. -/
-theorem Ipq_one {m : ℕ} (hm : 2 ≤ m) : Ipq m 1 = {x : ZMod m | x ≠ 0} := by
-  have : NeZero m := ⟨by omega⟩
-  ext x
-  constructor
-  · rintro ⟨n, h1, h2, rfl⟩ h0
-    rw [ZMod.natCast_eq_zero_iff] at h0
-    exact absurd (Nat.le_of_dvd (by omega) h0) (by omega)
-  · intro hx
-    refine ⟨x.val, ?_, ?_, ZMod.natCast_zmod_val x⟩
-    · rw [Nat.one_le_iff_ne_zero, Ne, ZMod.val_eq_zero]; exact hx
-    · have := ZMod.val_lt x; omega
-
-/-! ### Darts and edges -/
 
 omit [Fintype E] [DecidableEq E] in
 /-- The value on the edge from the value along a dart: an edge value is in a negation-closed set iff the
@@ -6000,28 +5237,6 @@ theorem lem_9_4_proved (p q : ℕ) (hq : 1 ≤ q) (hpq : 2 * q < p) (G : MGraph 
     stepsAlong_of_core (by omega) G _ _ (by simp [Tpq]) f Q n hflow, ?_⟩
   rw [← List.take_length (l := List.replicate n (-1 : ZMod p)), List.length_replicate,
     sum_take_replicate_neg_one n n le_rfl]
-  exact hrho
-
-omit [Fintype E] [DecidableEq E] in
-/-- `ρ` of Section 6 is `ρ` of Section 9 with `q = 1`. -/
-theorem rhoPQ_one {m : ℕ} (f : E → ZMod m) : rhoPQ 1 f = rhoCyc f := by
-  simp [rhoPQ, rhoCyc]
-
-/-- Lemma 6.1 (tex l.465-474). -/
-theorem lem_6_1_proved (m : ℕ) (hm : 4 ≤ m) (G : MGraph V E) (f : E → ZMod m) (hf : G.IsNZFlow f)
-    (Q : G.DirCycle) (hQ : ∀ d ∈ Q.darts, f d.1 ≠ 1 ∧ f d.1 ≠ -1) :
-    ∃ ts : List (ZMod m), (∀ t ∈ ts, t = -1) ∧ G.StepsAlong {x | x ≠ 0} (Tcyc m) Q f ts ∧
-      rhoCyc (f + fun e => Q.chi e • ts.sum) + 1 ≤ rhoCyc f := by
-  have hI := Ipq_one (show 2 ≤ m by omega)
-  have hf' : G.IsIFlow (Ipq m 1) f := by rw [hI]; exact hf
-  have hQ' : ∀ d ∈ Q.darts, f d.1 ≠ ((1 : ℕ) : ZMod m) ∧ f d.1 ≠ -((1 : ℕ) : ZMod m) := by
-    simpa using hQ
-  obtain ⟨n, hflow, hrho⟩ := lem_9_4_core m 1 le_rfl (by omega) G f hf' Q hQ'
-  rw [hI] at hflow
-  refine ⟨List.replicate n (-1), fun t ht => List.eq_of_mem_replicate ht,
-    stepsAlong_of_core (by omega) G _ _ (by simp [Tcyc]) f Q n hflow, ?_⟩
-  rw [← List.take_length (l := List.replicate n (-1 : ZMod m)), List.length_replicate,
-    sum_take_replicate_neg_one n n le_rfl, ← rhoPQ_one, ← rhoPQ_one]
   exact hrho
 
 end EulerFlow
@@ -6332,106 +5547,12 @@ open Finset
 variable {V E : Type} [Fintype V] [Fintype E] [DecidableEq E] [DecidableEq V] {G : MGraph V E}
 
 
-theorem cast_one_pm {m : ℕ} (x : ZMod m) : (x = ((1 : ℕ) : ZMod m) ∨ x = -((1 : ℕ) : ZMod m)) ↔ (x = 1 ∨ x = -1) := by
-  simp
-
-theorem lem_6_2_a_main (m : ℕ) (hm : 4 ≤ m) (f : E → ZMod m) (hnb : ¬ G.HasBalancedPair f) (Q : G.DirCycle)
-    (hQ : ∀ d ∈ Q.darts, f d.1 = 1 ∨ f d.1 = -1) (v : V) (d d' : E × Bool) (hd : d ∈ Q.darts)
-    (hd' : d' ∈ Q.darts) (hdv : G.dartTail d = v) (hd'v : G.dartHead d' = v) :
-    dirVal f d = dirVal f (d'.1, !d'.2) ∧ (dirVal f d = 1 ∨ dirVal f d = -1) := by
-  have h := Sec9.lem_9_5_a_main m 1 le_rfl (by omega) f hnb Q (fun d hd => (cast_one_pm _).mpr (hQ d hd))
-    v d d' hd hd' hdv hd'v
-  exact ⟨h.1, (cast_one_pm _).mp h.2⟩
-
-/-- A residue other than `0, 1, -1` is in `J(m, 1)` = the residues of `2, …, m-2`. -/
-theorem mem_Jpq_one {m : ℕ} (hm : 4 ≤ m) (x : ZMod m) (h0 : x ≠ 0) (h1 : x ≠ 1) (h2 : x ≠ -1) :
-    x ∈ Jpq m 1 := by
-  haveI : NeZero m := ⟨by omega⟩
-  have hlt := ZMod.val_lt x
-  refine ⟨x.val, ?_, ?_, ZMod.natCast_zmod_val x⟩
-  · by_contra hc
-    push Not at hc
-    rcases (show x.val = 0 ∨ x.val = 1 by omega) with hv | hv
-    · exact h0 ((ZMod.val_eq_zero x).mp hv)
-    · apply h1; rw [← ZMod.natCast_zmod_val x, hv, Nat.cast_one]
-  · by_contra hc
-    push Not at hc
-    have hv : x.val = m - 1 := by omega
-    apply h2
-    rw [← ZMod.natCast_zmod_val x, hv, Nat.cast_sub (by omega), ZMod.natCast_self, Nat.cast_one, zero_sub]
-
-theorem lem_6_2_b_main (m : ℕ) (hm : 4 ≤ m) (f : E → ZMod m) (hf : G.IsNZFlow f)
-    (hnb : ¬ G.HasBalancedPair f) (Q : G.DirCycle)
-    (hQ : ∀ d ∈ Q.darts, f d.1 = 1 ∨ f d.1 = -1) (v : V) (d d' : E × Bool) (hd : d ∈ Q.darts)
-    (hd' : d' ∈ Q.darts) (hdv : G.dartTail d = v) (hd'v : G.dartHead d' = v) (i : E × Bool)
-    (hiv : G.endVertex i = v) (hid : i ≠ d) (hid' : i ≠ (d'.1, !d'.2))
-    (hc : dirVal f i ≠ -(2 • dirVal f d)) :
-    ∃ ts : List (ZMod m), G.StepsAlong {x | x ≠ 0} (Tcyc m) Q f ts ∧
-      G.HasBalancedPairAt (f + fun e => Q.chi e • ts.sum) v := by
-  obtain ⟨hI, hT⟩ := sec9_I_one_proved m (by omega)
-  have hbal : dirVal f d + dirVal f i ≠ 0 := fun h0 => hnb ⟨v, d, i, Ne.symm hid, hdv, hiv, h0⟩
-  have hc0 : dirVal f i ≠ 0 := by rw [Ne, dirVal_eq_zero_iff]; exact hf.2 _
-  rw [two_nsmul] at hc
-  have hJ : dirVal f d + dirVal f i ∈ Jpq m 1 := by
-    apply mem_Jpq_one hm _ hbal
-    · rcases Sec4.pm_dirVal f d (hQ d hd) with h | h <;> rw [h] at hc ⊢ <;> intro h'
-      · exact hc0 (by linear_combination h')
-      · exact hc (by linear_combination h')
-    · rcases Sec4.pm_dirVal f d (hQ d hd) with h | h <;> rw [h] at hc ⊢ <;> intro h'
-      · exact hc (by linear_combination h')
-      · exact hc0 (by linear_combination h')
-  have hf' : G.IsIFlow (Ipq m 1) f := by rw [hI]; exact hf
-  obtain ⟨ts, hsteps, hb⟩ := Sec9.lem_9_5_b_main m 1 le_rfl (by omega) f hf' hnb Q
-    (fun d hd => (cast_one_pm _).mpr (hQ d hd)) v d d' hd hd' hdv hd'v i hiv hid hid' hJ
-  rw [hI, hT] at hsteps
-  exact ⟨ts, hsteps, hb⟩
-
 theorem prop_6_3_main (m : ℕ) (hm : 4 ≤ m) (G : MGraph V E) (hE : Nonempty E) (hG : G.Loopless)
     (hdeg : ∀ v, G.degree v = 0 ∨ 4 ≤ G.degree v) (f : {f : E → ZMod m // G.IsNZFlow f}) :
     ∃ f' : {f : E → ZMod m // G.IsNZFlow f}, G.HasBalancedPair f'.1 ∧
       (G.tStepGraph (Tcyc m)).Reachable f f' :=
   Sec9.prop_9_6_gen m 1 le_rfl (by omega) {x | x ≠ 0} (Tcyc m) (sec9_I_one_proved m (by omega)).1.symm
     (sec9_I_one_proved m (by omega)).2.symm G hE hG hdeg f
-
-/-- tex l.524-526: the value `-2a` (`a = ±1`) is not small in `ℤ_m`, `m ≥ 4`. -/
-theorem neg_two_not_small (m : ℕ) (hm : 4 ≤ m) (a : ZMod m) (ha : a = 1 ∨ a = -1) :
-    -(2 • a) ≠ 1 ∧ -(2 • a) ≠ -1 := by
-  have h3 : (3 : ZMod m) ≠ 0 := by
-    have : ((3 : ℕ) : ZMod m) ≠ 0 := by
-      rw [Ne, ZMod.natCast_eq_zero_iff]; intro h; exact absurd (Nat.le_of_dvd (by norm_num) h) (by omega)
-    simpa using this
-  have h1 : (1 : ZMod m) ≠ 0 := by
-    haveI : Fact (1 < m) := ⟨by omega⟩; exact one_ne_zero
-  rw [two_nsmul]
-  rcases ha with rfl | rfl <;> constructor <;> intro h
-  · exact h3 (by linear_combination -h)
-  · exact h1 (by linear_combination -h)
-  · exact h1 (by linear_combination h)
-  · exact h3 (by linear_combination h)
-
-/-- Remark after Theorem 2.4 (tex l.525-527), with the flow having no balanced pair. -/
-theorem remark_Z3Z3 (D : CyclicDecomp (ZMod 3 × ZMod 3)) (a : ZMod 3 × ZMod 3) (ha : a ∈ D.S) :
-    -(2 • a) = a ∧ ∃ f : Fin 6 → ZMod 3 × ZMod 3, (dipole 6).IsNZFlow f ∧ ¬ (dipole 6).HasBalancedPair f ∧
-      ∀ i : Fin 6 × Bool, (dipole 6).endVertex i = 0 → dirVal f i = a := by
-  have ha0 : a ≠ 0 := by
-    obtain ⟨k, hk | hk⟩ := ha
-    · rw [hk]; exact D.s_ne k
-    · rw [hk, neg_ne_zero]; exact D.s_ne k
-  have h2a : a + a ≠ 0 := by
-    intro h
-    have : -(2 • a) = a := z3z3_neg_two a
-    rw [two_nsmul, h, neg_zero] at this
-    exact ha0 this.symm
-  refine ⟨z3z3_neg_two a, fun _ => a, ⟨dipole_isFlow_const 6 a (z3z3_six a), fun _ => ha0⟩, ?_, ?_⟩
-  · rintro ⟨v, i, j, -, hi, hj, hsum⟩
-    obtain ⟨ei, bi⟩ := i
-    obtain ⟨ej, bj⟩ := j
-    fin_cases v <;> cases bi <;> cases bj <;> simp_all [dipole, endVertex, dirVal]
-    all_goals first
-      | exact h2a hsum
-      | exact h2a (neg_eq_zero.mp (by rw [neg_add]; exact hsum))
-  · rintro ⟨e, b⟩ hv
-    cases b <;> simp_all [dipole, endVertex, dirVal]
 
 end EulerFlow.MGraph.Sec6
 

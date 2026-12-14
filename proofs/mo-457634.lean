@@ -1,27 +1,20 @@
 import OMAStatements.S_mo_457634
 import Mathlib
-
+open OMA.S_mo_457634 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_457634.main) := by
   intro h
-  let x : Fin 8 → ℝ := fun i => if i = 0 then (-2 : ℝ) else 0
-  have hxE8 : x ∈ OMA.S_mo_457634.E8 := by
-    refine ⟨Or.inl ?_, -1, ?_⟩
-    · intro i
-      by_cases hi : i = 0
-      · exact ⟨-2, by simp [x, hi]⟩
-      · exact ⟨0, by simp [x, hi]⟩
-    · simp [x]
-  have hxnorm : ∑ i : Fin 8, x i ^ 2 ≤ 10 := by
-    have hsum : ∑ i : Fin 8, x i ^ 2 = 4 := by
-      simp [x]
-      norm_num
-    linarith
-  have heven := h x hxE8 hxnorm
-  have hfilt : Finset.univ.filter (fun i : Fin 8 => x i < 0) = {0} := by
+  set x : Fin 8 → ℝ := ![1, -1, 0, 0, 0, 0, 0, 0] with hx
+  have hmem : x ∈ E8 := by
+    refine ⟨Or.inl (fun i => ?_), ⟨0, ?_⟩⟩
+    · fin_cases i
+      · exact ⟨1, by simp [hx]⟩
+      · exact ⟨-1, by simp [hx]⟩
+      all_goals exact ⟨0, by simp [hx]⟩
+    · simp [hx, Fin.sum_univ_succ]
+  have hn : ∑ i, x i ^ 2 ≤ 10 := by simp [hx, Fin.sum_univ_succ]; norm_num
+  have := h x hmem hn
+  have hf : Finset.univ.filter (fun i => x i < 0) = {1} := by
     ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, x]
-    by_cases hi : i = 0
-    · simp [hi]
-    · simp [hi]
-  rw [hfilt, Finset.card_singleton] at heven
-  exact Nat.not_even_one heven
+    fin_cases i <;> simp [hx]
+  rw [hf, Finset.card_singleton] at this
+  exact Nat.not_even_one this

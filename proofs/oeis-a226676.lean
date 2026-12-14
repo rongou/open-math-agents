@@ -81,19 +81,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a226676.main := by
       simp only [y, x, pow_one, he]
       ring
     have hgd : g ∣ (2 : ℤ) ^ (r - 1) := hdiff ▸ dvd_sub hg1 hg0
-    have habs : g.natAbs ∣ (2 : ℕ) ^ (r - 1) := by
-      simpa using Int.natAbs_dvd_natAbs.mpr hgd
-    obtain ⟨j, _, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp habs
-    cases j with
-    | zero =>
-      have hnorm : |g| = g := by
-        rw [Int.abs_eq_normalize]
-        exact Finset.normalize_gcd
-      have hcast := Int.natCast_natAbs g
-      simp [hj] at hcast
-      omega
-    | succ j =>
-      have htwo : (2 : ℤ) ∣ g := by
-        apply Int.natAbs_dvd_natAbs.mp
-        simp [hj, pow_succ]
-      exact (hxodd (htwo.trans hg0)).elim
+    rcases Int.isUnit_iff.1 (((Int.prime_two.coprime_iff_not_dvd).2 hxodd).pow_left.isUnit_of_dvd' hgd hg0) with h | h
+    · exact h
+    · have : |g| = g := by rw [Int.abs_eq_normalize]; exact Finset.normalize_gcd
+      rw [h] at this
+      norm_num at this

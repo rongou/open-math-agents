@@ -68,14 +68,15 @@ theorem weight_large {p : ℕ} (h : 200<p) : weight p=((p:ℚ)+1)/((p:ℚ)-1) :=
   unfold weight
   split <;> first | rfl | omega
 
-set_option maxRecDepth 12000 in
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 24000 in
+section
 theorem small_weights : ∀ p : Fin 201, eligible p.val →
     (1+1/(p.val:ℚ) ≤ weight p.val) ∧
     weight p.val ≤ ((p.val:ℚ)+1)/((p.val:ℚ)-1) ∧
     (1+1/(p.val:ℚ))*((3002:ℚ)/3000) ≤ weight p.val := by decide +kernel
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 4000000 in
 theorem small_edges : ∀ c : Fin 201, eligible c.val → ∀ t : Fin 72,
     let p := (6*t.val+2)*c.val-1
     p≤3000 → eligible p → (1+1/(c.val:ℚ))*weight p ≤ weight c.val := by decide +kernel
@@ -123,7 +124,6 @@ theorem weight_step {c p : ℕ} (cp : c.Prime) (cb : 7 ≤ c) (cm : c%6=1) (cf :
 
 open Finset
 
-set_option maxHeartbeats 800000 in
 theorem geometric_sum {x : ℚ} (hx : 0 ≤ x) (hlt : x < 1) (n : ℕ) :
     ∀ (s : Finset ℕ) (a : ℕ), s.card=n → (∀ i∈s, a ≤ i) → ∑ i∈s, x^i ≤ x^a/(1-x) := by
   induction n with
@@ -226,440 +226,224 @@ theorem prod_bound_by_sum {ι : Type*} (F : Finset ι) (x : ι → ℚ)
 
 open Finset
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_11 : finiteBound 7 11 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_13 : finiteBound 7 13 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_17 : finiteBound 7 17 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_19 : finiteBound 7 19 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_23 : finiteBound 7 23 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_29 : finiteBound 7 29 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_31 : finiteBound 7 31 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_37 : finiteBound 7 37 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_41 : finiteBound 7 41 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_43 : finiteBound 7 43 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_47 : finiteBound 7 47 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_53 : finiteBound 7 53 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_59 : finiteBound 7 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_7_61 : finiteBound 7 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_13 : finiteBound 11 13 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_17 : finiteBound 11 17 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_19 : finiteBound 11 19 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_23 : finiteBound 11 23 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_29 : finiteBound 11 29 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_31 : finiteBound 11 31 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_37 : finiteBound 11 37 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_41 : finiteBound 11 41 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_43 : finiteBound 11 43 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_47 : finiteBound 11 47 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_53 : finiteBound 11 53 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_59 : finiteBound 11 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_11_61 : finiteBound 11 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_13_17 : finiteBound 13 17 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_13_19 : finiteBound 13 19 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_13_23 : finiteBound 13 23 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_13_29 : finiteBound 13 29 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_13_31 : finiteBound 13 31 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_13_37 : finiteBound 13 37 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_13_41 : finiteBound 13 41 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_13_43 : finiteBound 13 43 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_13_47 : finiteBound 13 47 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_13_53 : finiteBound 13 53 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_13_59 : finiteBound 13 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_13_61 : finiteBound 13 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_17_19 : finiteBound 17 19 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_17_23 : finiteBound 17 23 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_17_29 : finiteBound 17 29 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_17_31 : finiteBound 17 31 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_17_37 : finiteBound 17 37 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_17_41 : finiteBound 17 41 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_17_43 : finiteBound 17 43 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_17_47 : finiteBound 17 47 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_17_53 : finiteBound 17 53 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_17_59 : finiteBound 17 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_17_61 : finiteBound 17 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_19_23 : finiteBound 19 23 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_19_29 : finiteBound 19 29 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_19_31 : finiteBound 19 31 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_19_37 : finiteBound 19 37 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_19_41 : finiteBound 19 41 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_19_43 : finiteBound 19 43 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_19_47 : finiteBound 19 47 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_19_53 : finiteBound 19 53 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_19_59 : finiteBound 19 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_19_61 : finiteBound 19 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_23_29 : finiteBound 23 29 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_23_31 : finiteBound 23 31 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_23_37 : finiteBound 23 37 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_23_41 : finiteBound 23 41 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_23_43 : finiteBound 23 43 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_23_47 : finiteBound 23 47 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_23_53 : finiteBound 23 53 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_23_59 : finiteBound 23 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_23_61 : finiteBound 23 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_29_31 : finiteBound 29 31 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_29_37 : finiteBound 29 37 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_29_41 : finiteBound 29 41 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_29_43 : finiteBound 29 43 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_29_47 : finiteBound 29 47 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_29_53 : finiteBound 29 53 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_29_59 : finiteBound 29 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_29_61 : finiteBound 29 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_31_37 : finiteBound 31 37 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_31_41 : finiteBound 31 41 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_31_43 : finiteBound 31 43 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_31_47 : finiteBound 31 47 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_31_53 : finiteBound 31 53 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_31_59 : finiteBound 31 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_31_61 : finiteBound 31 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_37_41 : finiteBound 37 41 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_37_43 : finiteBound 37 43 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_37_47 : finiteBound 37 47 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_37_53 : finiteBound 37 53 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_37_59 : finiteBound 37 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_37_61 : finiteBound 37 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_41_43 : finiteBound 41 43 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_41_47 : finiteBound 41 47 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_41_53 : finiteBound 41 53 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_41_59 : finiteBound 41 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_41_61 : finiteBound 41 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_43_47 : finiteBound 43 47 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_43_53 : finiteBound 43 53 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_43_59 : finiteBound 43 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_43_61 : finiteBound 43 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_47_53 : finiteBound 47 53 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_47_59 : finiteBound 47 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_47_61 : finiteBound 47 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_53_59 : finiteBound 53 59 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_53_61 : finiteBound 53 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_59_61 : finiteBound 59 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem bound_61_61 : finiteBound 61 61 < 2 := by decide +kernel
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem clipped_cases (r : ℕ) (hp : r.Prime) (hr : 7 ≤ r) : min r 61 ∈ ([7,11,13,17,19,23,29,31,37,41,43,47,53,59,61] : List ℕ) := by
   by_cases h : 61 ≤ r
   · simp [min_eq_right h]
   · rw [min_eq_left (by omega : r ≤ 61)]
     interval_cases r <;> first | decide | norm_num at hp
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 8000000 in
 theorem finite_cases (r z : ℕ) (rp : r.Prime) (zp : z.Prime) (hr : 7 ≤ r) (hz : r < z) :
     finiteBound (min r 61) (min z 61) < 2 := by
   generalize hR : min r 61 = R
@@ -675,6 +459,9 @@ theorem finite_cases (r z : ℕ) (rp : r.Prime) (zp : z.Prime) (hr : 7 ≤ r) (h
 
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (B_anti)
+end
+end
+
 
 theorem mass_large {R Z i j k : ℕ} (hr : 7 ≤ R) (hz : 7 ≤ Z)
     (h : (R=61 ∧ 0<j) ∨ (Z=61 ∧ 0<k) ∨ 3000<2^(i+1)*R^j*Z^k-1) :

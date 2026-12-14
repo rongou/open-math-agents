@@ -11,18 +11,17 @@ realize a full interval of corrections, so finite second moments suffice.
 
 namespace OMA.A180017
 
-private def s (b n : ℕ) : ℕ := (Nat.digits b n).sum
+def s (b n : ℕ) : ℕ := (Nat.digits b n).sum
 
 -- The one-digit case is the argument used for the binary suffixes
 -- in the sibling proof of OEIS A037301.
-private theorem digit (b : ℕ) (hb : 1 < b) {x : ℕ} (hx : x < b) (y : ℕ) :
+theorem digit (b : ℕ) (hb : 1 < b) {x : ℕ} (hx : x < b) (y : ℕ) :
     s b (x + b * y) = x + s b y := by
   by_cases h : x ≠ 0 ∨ y ≠ 0
   · simp only [s, Nat.digits_add b hb x y hx h, List.sum_cons]
-  · push Not at h
-    simp [h.1, h.2, s]
+  · grind
 
-private theorem split (b : ℕ) (hb : 1 < b) {k x : ℕ} (hx : x < b ^ k) (y : ℕ) :
+theorem split (b : ℕ) (hb : 1 < b) {k x : ℕ} (hx : x < b ^ k) (y : ℕ) :
     s b (x + b ^ k * y) = s b x + s b y := by
   induction k generalizing x with
   | zero =>
@@ -34,17 +33,15 @@ private theorem split (b : ℕ) (hb : 1 < b) {k x : ℕ} (hx : x < b ^ k) (y : �
       apply (Nat.div_lt_iff_lt_mul (by omega)).2
       simpa [pow_succ] using hx
     have he : x % b + b * (x / b) = x := Nat.mod_add_div _ _
-    have hs : x + b ^ (k + 1) * y = x % b + b * (x / b + b ^ k * y) := by
-      rw [Nat.mul_add, ← add_assoc, he, pow_succ']
-      ac_rfl
+    have hs : x + b ^ (k + 1) * y = x % b + b * (x / b + b ^ k * y) := by grind
     rw [hs, digit b hb hm, ih hq, ← add_assoc, ← digit b hb hm, he]
 
-private theorem split_div (b : ℕ) (hb : 1 < b) (k n : ℕ) :
+theorem split_div (b : ℕ) (hb : 1 < b) (k n : ℕ) :
     s b n = s b (n % b ^ k) + s b (n / b ^ k) := by
   simpa only [Nat.mod_add_div] using
     split b hb (Nat.mod_lt n (by positivity : 0 < b ^ k)) (n / b ^ k)
 
-private theorem s_bound (b : ℕ) (hb : 1 < b) {k x : ℕ} (hx : x < b ^ k) :
+theorem s_bound (b : ℕ) (hb : 1 < b) {k x : ℕ} (hx : x < b ^ k) :
     s b x ≤ (b - 1) * k := by
   induction k generalizing x with
   | zero =>
@@ -61,7 +58,7 @@ private theorem s_bound (b : ℕ) (hb : 1 < b) {k x : ℕ} (hx : x < b ^ k) :
     rw [Nat.mul_succ, hd, hsmall]
     omega
 
-private theorem s_pow_sub_one (b : ℕ) (hb : 1 < b) (k : ℕ) :
+theorem s_pow_sub_one (b : ℕ) (hb : 1 < b) (k : ℕ) :
     s b (b ^ k - 1) = (b - 1) * k := by
   induction k with
   | zero => simp [s]
@@ -74,7 +71,7 @@ private theorem s_pow_sub_one (b : ℕ) (hb : 1 < b) (k : ℕ) :
     rw [he, digit b hb (by omega), ih, Nat.mul_succ, add_comm]
 
 /-- Start a carry at the top digit of the increment and prescribe its length. -/
-private theorem carry (b : ℕ) (hb : 1 < b) {d k l : ℕ}
+theorem carry (b : ℕ) (hb : 1 < b) {d k l : ℕ}
     (hd : 0 < d) (hk : d < b ^ k) (hl : b ^ l ∣ d) (r : ℕ) :
     ∃ x, b ^ l ∣ x ∧ x + d < b ^ (k + r) ∧
       (s b (x + d) : ℤ) - s b x = s b d - ((b - 1 : ℕ) : ℤ) * r := by
@@ -102,11 +99,7 @@ private theorem carry (b : ℕ) (hb : 1 < b) {d k l : ℕ}
     omega
   let x := p * y
   have hx : b ^ l ∣ x := dvd_mul_of_dvd_left (pow_dvd_pow b hl') _
-  have hxd : x + d = m + p * b ^ (r + 1) := by
-    rw [hdec]
-    calc
-      x + (m + p * c) = m + p * (y + c) := by dsimp [x]; ring
-      _ = _ := by rw [hy]
+  have hxd : x + d = m + p * b ^ (r + 1) := by grind
   have hbound : x + d < b ^ (k + (r + 1)) := by
     rw [hxd]
     have hpow : 0 < b ^ (r + 1) := by positivity
@@ -137,7 +130,7 @@ private theorem carry (b : ℕ) (hb : 1 < b) {d k l : ℕ}
   push_cast [Nat.cast_sub (show c ≤ b by omega), Nat.cast_sub (show 1 ≤ b by omega)]
   ring
 
-private theorem clog_bound (b n : ℕ) (hb : 1 < b) (hn : 0 < n) :
+theorem clog_bound (b n : ℕ) (hb : 1 < b) (hn : 0 < n) :
     b ^ Nat.clog b n < b * n := by
   rcases eq_or_lt_of_le (show 1 ≤ n by omega) with rfl | h
   · simpa using hb
@@ -149,11 +142,11 @@ private theorem clog_bound (b n : ℕ) (hb : 1 < b) (hn : 0 < n) :
       _ = b ^ (Nat.clog b n - 1) * b := he ▸ (pow_succ _ _)
       _ < _ := by simpa [mul_comm] using Nat.mul_lt_mul_of_pos_right hp (show 0 < b by omega)
 
-private theorem two_le_three_pow (w : ℕ) : 2 ^ w ≤ 3 ^ w :=
+theorem two_le_three_pow (w : ℕ) : 2 ^ w ≤ 3 ^ w :=
   Nat.pow_le_pow_left (by decide) _
 
 /-- Use one common increment and fit its effect into fresh blocks in both bases. -/
-private theorem newBlock (b w : ℕ) (hw : 0 < w) :
+theorem newBlock (b w : ℕ) (hw : 0 < w) :
     let a := Nat.clog 2 (3 ^ b)
     let b' := 3 * b + w + 3
     let a' := Nat.clog 2 (3 ^ b')
@@ -169,10 +162,7 @@ private theorem newBlock (b w : ℕ) (hw : 0 < w) :
   set d := p * q
   have hpq : q ≤ p := Nat.le_pow_clog (by decide) _
   have hpq' : p < 2 * q := clog_bound 2 q (by decide) (by positivity)
-  have hp3 : p < 3 ^ (b + 1) := by
-    rw [pow_succ]
-    have : 0 < q := by positivity
-    omega
+  have hp3 : p < 3 ^ (b + 1) := by omega
   have hd2 : d < 2 ^ (2 * a + 1) := by
     rw [pow_succ, show 2 * a = a * 2 by omega, pow_mul, pow_two]
     have : 0 < p := by positivity
@@ -188,19 +178,12 @@ private theorem newBlock (b w : ℕ) (hw : 0 < w) :
   have hsd3 : s 3 d = s 3 p := by
     have h := split 3 (by decide) (show 0 < q by positivity) p
     simpa [d, s, mul_comm] using h
-  have hq2 : q < 2 ^ (a + 1) := by
-    rw [pow_succ]
-    have : 0 < p := by positivity
-    omega
+  have hq2 : q < 2 ^ (a + 1) := by omega
   have hA : s 2 d ≤ a + 1 := by simpa [hsd2] using s_bound 2 (by decide) hq2
   have hB : s 3 d ≤ 2 * (b + 1) := by simpa [hsd3] using s_bound 3 (by decide) hp3
   let r3 := (((s 3 d : ℤ) - s 2 d - w).toNat + 1) / 2
   let r2 := ((w : ℤ) + s 2 d + 2 * r3 - s 3 d).toNat
-  have hr3 : r3 ≤ b + 1 := by dsimp [r3]; omega
-  have hr2 : r2 ≤ a + w + 1 := by dsimp [r2, r3]; omega
-  have he : (s 3 d : ℤ) - 2 * r3 - ((s 2 d : ℤ) - r2) = w := by
-    dsimp [r2, r3]
-    omega
+  have he : (s 3 d : ℤ) - 2 * r3 - ((s 2 d : ℤ) - r2) = w := by omega
   obtain ⟨x, hx, hxd, hsx⟩ :=
     carry 2 (by decide) hd hd2 (show p ∣ d by exact dvd_mul_right _ _) r2
   obtain ⟨y, hy, hyd, hsy⟩ :=
@@ -212,10 +195,7 @@ private theorem newBlock (b w : ℕ) (hw : 0 < w) :
     have hcube : p ^ 3 ≤ (2 * q) ^ 3 := Nat.pow_le_pow_left hpq'.le _
     obtain ⟨v, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show w ≠ 0 by omega)
     have hv := two_le_three_pow v
-    have hpw : (2 : ℕ) ^ (3 * a + (v + 1) + 2) = p ^ 3 * 2 ^ v * 8 := by
-      rw [show 3 * a + (v + 1) + 2 = (a * 3 + v) + 3 by omega,
-        pow_add, pow_add, pow_mul]
-      rfl
+    have hpw : (2 : ℕ) ^ (3 * a + (v + 1) + 2) = p ^ 3 * 2 ^ v * 8 := by ring
     have hqw : (3 : ℕ) ^ b' = q ^ 3 * 3 ^ v * 81 := by
       rw [show b' = (b * 3 + v) + 4 by omega, pow_add, pow_add, pow_mul]
       rfl
@@ -224,14 +204,11 @@ private theorem newBlock (b w : ℕ) (hw : 0 < w) :
     calc
       _ ≤ (8 * q ^ 3) * 3 ^ v * 8 :=
         Nat.mul_le_mul_right _ (Nat.mul_le_mul hc hv)
-      _ ≤ _ := by
-        have h := Nat.mul_le_mul_left (q ^ 3 * 3 ^ v) (show 64 ≤ 81 by decide)
-        nlinarith
+      _ ≤ _ := by grind
   · exact Nat.pow_le_pow_right (by decide) (by omega)
-  · norm_num at hsx hsy
-    rw [hsx, hsy, he]
+  · omega
 
-private theorem pack (b : ℕ) (hb : 1 < b) {lo hi x y : ℕ} (hle : lo ≤ hi)
+theorem pack (b : ℕ) (hb : 1 < b) {lo hi x y : ℕ} (hle : lo ≤ hi)
     (hx : x < b ^ lo) (hy : b ^ lo ∣ y) (hbound : y < b ^ hi) :
     x + y < b ^ hi ∧ s b (x + y) = s b x + s b y := by
   obtain ⟨q, rfl⟩ := hy
@@ -247,13 +224,13 @@ private theorem pack (b : ℕ) (hb : 1 < b) {lo hi x y : ℕ} (hle : lo ≤ hi)
     have h := split b hb hp q
     simpa [s] using congrArg (s b x + ·) h.symm
 
-private def width : ℕ → ℕ
+def width : ℕ → ℕ
   | 0 => 0
   | i + 1 => 3 * width i + 2 ^ i + 3
 
-private def binaryWidth (i : ℕ) : ℕ := Nat.clog 2 (3 ^ width i)
+def binaryWidth (i : ℕ) : ℕ := Nat.clog 2 (3 ^ width i)
 
-private theorem width_bound (i : ℕ) : width i + 2 ^ i + 2 ≤ 3 * 3 ^ i := by
+theorem width_bound (i : ℕ) : width i + 2 ^ i + 2 ≤ 3 * 3 ^ i := by
   induction i with
   | zero => decide
   | succ i ih =>
@@ -261,7 +238,7 @@ private theorem width_bound (i : ℕ) : width i + 2 ^ i + 2 ≤ 3 * 3 ^ i := by
     omega
 
 /-- Choosing which blocks to shift gives all the binary subset sums of the effects. -/
-private theorem allShifts (i : ℕ) :
+theorem allShifts (i : ℕ) :
     ∃ r₂ r₃, r₂ < 2 ^ binaryWidth i ∧ r₃ < 3 ^ width i ∧
       ∀ (j : ℕ), j < 2 ^ i → ∃ d, r₂ + d < 2 ^ binaryWidth i ∧ r₃ + d < 3 ^ width i ∧
         (s 3 (r₃ + d) : ℤ) - s 3 r₃ - ((s 2 (r₂ + d) : ℤ) - s 2 r₂) = j := by
@@ -279,10 +256,7 @@ private theorem allShifts (i : ℕ) :
     change x + D < 2 ^ binaryWidth (i + 1) at hxD
     change y + D < 3 ^ width (i + 1) at hyD
     change (s 3 (y + D) : ℤ) - s 3 y - ((s 2 (x + D) : ℤ) - s 2 x) = 2 ^ i at hxy
-    have hb : width i ≤ width (i + 1) := by
-      rw [width]
-      have : 0 ≤ (2 : ℕ) ^ i := Nat.zero_le _
-      omega
+    have hb : width i ≤ width (i + 1) := by constructor <;> grind
     have ha : binaryWidth i ≤ binaryWidth (i + 1) :=
       Nat.clog_mono_right _ (Nat.pow_le_pow_right (by decide) hb)
     have h₂ := pack 2 (by decide) ha hr₂ hx (show x < 2 ^ binaryWidth (i + 1) by omega)
@@ -319,9 +293,9 @@ private theorem allShifts (i : ℕ) :
 open Finset
 open scoped BigOperators
 
-private def err (b l n : ℕ) : ℤ := 2 * s b n - ((b - 1 : ℕ) : ℤ) * l
+def err (b l n : ℕ) : ℤ := 2 * s b n - ((b - 1 : ℕ) : ℤ) * l
 
-private theorem sum_grid (b m : ℕ) (F : ℕ → ℤ) :
+theorem sum_grid (b m : ℕ) (F : ℕ → ℤ) :
     ∑ n ∈ range (b * m), F n = ∑ x ∈ range b, ∑ y ∈ range m, F (x + b * y) := by
   by_cases hb : b = 0
   · simp [hb]
@@ -342,14 +316,11 @@ private theorem sum_grid (b m : ℕ) (F : ℕ → ℤ) :
   · rintro ⟨x, y⟩ hxy
     have hh : x < b ∧ y < m := by simpa using hxy
     refine ⟨x + b * y, mem_range.mpr ?_, ?_⟩
-    · calc
-        x + b * y < b * (y + 1) := by rw [mul_add, mul_one]; omega
-        _ ≤ _ := Nat.mul_le_mul_left _ (by omega)
+    · nlinarith
     · simp [Nat.add_mul_div_left _ _ hp, Nat.mod_eq_of_lt hh.1, Nat.div_eq_of_lt hh.1]
-  · intro n _
-    rw [Nat.mod_add_div]
+  · simp [Nat.mod_add_div]
 
-private theorem err_zero_mean (b : ℕ) (hb : 1 < b) (l : ℕ) :
+theorem err_zero_mean (b : ℕ) (hb : 1 < b) (l : ℕ) :
     ∑ n ∈ range (b ^ l), err b l n = 0 := by
   induction l with
   | zero => simp [err, s]
@@ -363,22 +334,15 @@ private theorem err_zero_mean (b : ℕ) (hb : 1 < b) (l : ℕ) :
       push_cast
       ring
     calc
-      _ = ∑ x ∈ range b, (∑ y ∈ range (b ^ l), ((2 * (x : ℤ) - ((b - 1 : ℕ) : ℤ)) + err b l y)) := by
-        apply Finset.sum_congr rfl
-        intro x hx
-        apply Finset.sum_congr rfl
-        intro y _
-        exact hr x hx y
+      _ = ∑ x ∈ range b, (∑ y ∈ range (b ^ l), ((2 * (x : ℤ) - ((b - 1 : ℕ) : ℤ)) + err b l y)) := by simp_all [Finset.sum_congr]
       _ = _ := by
         simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_range, ih, add_zero,
           nsmul_eq_mul, ← Finset.mul_sum, Finset.sum_sub_distrib]
         have hs := Finset.sum_range_id_mul_two b
-        have hs' : (∑ x ∈ range b, (x : ℤ)) * 2 = (b : ℤ) * ((b - 1 : ℕ) : ℤ) := by
-          simpa only [Nat.cast_mul, Nat.cast_sum, Nat.cast_ofNat] using
-            congrArg (fun n : ℕ => (n : ℤ)) hs
+        have hs' : (∑ x ∈ range b, (x : ℤ)) * 2 = (b : ℤ) * ((b - 1 : ℕ) : ℤ) := by linarith
         rw [mul_comm (2 : ℤ), hs', sub_self, mul_zero]
 
-private theorem moment_bound (b : ℕ) (hb : 1 < b) (hb' : b ≤ 3) (l : ℕ) :
+theorem moment_bound (b : ℕ) (hb : 1 < b) (hb' : b ≤ 3) (l : ℕ) :
     ∑ n ∈ range (b ^ l), (err b l n) ^ 2 ≤ (4 : ℤ) * l * (b ^ l : ℕ) := by
   induction l with
   | zero => simp [err, s]
@@ -415,7 +379,7 @@ private theorem moment_bound (b : ℕ) (hb : 1 < b) (hb' : b ≤ 3) (l : ℕ) :
         Finset.sum_le_sum hrow
       _ = _ := by simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; push_cast; ring
 
-private theorem sum_embed {M B D : ℕ} {f g : ℕ → ℕ}
+theorem sum_embed {M B D : ℕ} {f g : ℕ → ℕ}
     (hf : ∀ k < M, f k < B) (hg : ∀ k < M, g k < D)
     (hi : Set.InjOn (fun k => (f k, g k)) (↑(range M)))
     (F : ℕ → ℤ) (hF : ∀ n, 0 ≤ F n) :
@@ -428,13 +392,11 @@ private theorem sum_embed {M B D : ℕ} {f g : ℕ → ℕ}
       obtain ⟨k, hk, rfl⟩ := mem_image.mp hp
       exact mem_product.mpr ⟨mem_range.mpr (hf k (mem_range.mp hk)),
         mem_range.mpr (hg k (mem_range.mp hk))⟩
-    _ = _ := by
-      rw [Finset.sum_product]
-      simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Finset.mul_sum]
+    _ = _ := by simp [Finset.sum_product, Finset.sum_const, Finset.card_range, Finset.mul_sum]
 
 /-- Split the progression into low and high digit blocks. The remainders are
 injective within each period, and each quotient occurs at most three times. -/
-private theorem affineMoment (b u v q c M : ℕ) (hb : 1 < b) (hb' : b ≤ 3)
+theorem affineMoment (b u v q c M : ℕ) (hb : 1 < b) (hb' : b ≤ 3)
     (hc : c < q) (hq : q ≤ b ^ u) (hB : b ^ u < 3 * q) (hM : b ^ u ≤ M)
     (hcop : (b ^ u).Coprime q) (hv : 2 * M ≤ b ^ v) (hv' : b ^ v ≤ 9 * M) :
     ∑ k ∈ range M, (err b (u + v) (q * (M + k) + c)) ^ 2 ≤
@@ -445,9 +407,6 @@ private theorem affineMoment (b u v q c M : ℕ) (hb : 1 < b) (hb' : b ≤ 3)
   have hlo_range (k : ℕ) : X k % B < B := Nat.mod_lt _ hBp
   have hhi_range (k : ℕ) (hk : k < M) : X k / B < b ^ v := by
     apply (Nat.div_lt_iff_lt_mul hBp).2
-    have h1 := Nat.mul_le_mul_left q (show M + k + 1 ≤ 2 * M by omega)
-    have h2 := Nat.mul_le_mul_left (2 * M) hq
-    have h3 := Nat.mul_le_mul_right B hv
     dsimp [X]
     nlinarith
   have hilo : Set.InjOn (fun k => (X k % B, k / B)) (↑(range M)) := by
@@ -473,7 +432,6 @@ private theorem affineMoment (b u v q c M : ℕ) (hb : 1 < b) (hb' : b ≤ 3)
         have := hlo_range l
         omega
       by_contra! h
-      have hm := Nat.mul_le_mul_left q (show M + k + 3 ≤ M + l by omega)
       dsimp [X] at h₃
       nlinarith
     intro k _ l _ he
@@ -498,9 +456,7 @@ private theorem affineMoment (b u v q c M : ℕ) (hb : 1 < b) (hb' : b ≤ 3)
       _ ≤ _ := hlo
       _ ≤ ((M / B + 1 : ℕ) : ℤ) * (4 * u * B) :=
         mul_le_mul_of_nonneg_left (moment_bound b hb hb' u) (by positivity)
-      _ ≤ _ := by
-        have h := mul_le_mul_of_nonneg_left hd₂ (show (0 : ℤ) ≤ 4 * u by positivity)
-        nlinarith only [h]
+      _ ≤ _ := by nlinarith
   have hhi' : ∑ k ∈ range M, err b v (X k / B) ^ 2 ≤ (108 : ℤ) * v * M := by
     have hh := mul_le_mul_of_nonneg_left (moment_bound b hb hb' v)
       (show (0 : ℤ) ≤ (3 : ℕ) by decide)
@@ -524,28 +480,19 @@ private theorem affineMoment (b u v q c M : ℕ) (hb : 1 < b) (hb' : b ≤ 3)
       intro k _
       rw [hsplit]
       nlinarith only [sq_nonneg (err b u (X k % B) - err b v (X k / B))]
-    _ ≤ _ := by
-      rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
-      push_cast
-      nlinarith [mul_nonneg (show (0 : ℤ) ≤ u by positivity) (show (0 : ℤ) ≤ M by positivity)]
+    _ ≤ _ := by grind [Finset.sum_add_distrib, Finset.mul_sum]
 
 
-private theorem log_range (h : ℕ) :
+theorem log_range (h : ℕ) :
     9 * h ≤ Nat.clog 2 (3 ^ (6 * h)) ∧ Nat.clog 2 (3 ^ (6 * h)) ≤ 10 * h := by
-  have hlo : (2 : ℕ) ^ (9 * h) ≤ 3 ^ (6 * h) := by
-    simp only [pow_mul]
-    exact Nat.pow_le_pow_left (by decide) _
-  have hhi : (3 : ℕ) ^ (6 * h) ≤ 2 ^ (10 * h) := by
-    simp only [pow_mul]
-    exact Nat.pow_le_pow_left (by decide) _
+  have hlo : (2 : ℕ) ^ (9 * h) ≤ 3 ^ (6 * h) := by simp [pow_mul, Nat.pow_le_pow_left]
+  have hhi : (3 : ℕ) ^ (6 * h) ≤ 2 ^ (10 * h) := by simp [pow_mul, Nat.pow_le_pow_left]
   exact ⟨(Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
     (hlo.trans (Nat.le_pow_clog (by decide) _)), Nat.clog_le_of_le_pow hhi⟩
 
-private theorem three_le_four_pow (b : ℕ) : (3 : ℕ) ^ b ≤ 2 ^ (2 * b) := by
-  rw [pow_mul]
-  exact Nat.pow_le_pow_left (by decide) _
+theorem three_le_four_pow (b : ℕ) : (3 : ℕ) ^ b ≤ 2 ^ (2 * b) := by simp [pow_mul, Nat.pow_le_pow_left]
 
-private theorem exponential_gap (i : ℕ) : (i + 3) * 3 ^ i ≤ 3 * 4 ^ i := by
+theorem exponential_gap (i : ℕ) : (i + 3) * 3 ^ i ≤ 3 * 4 ^ i := by
   induction i with
   | zero => decide
   | succ i ih =>
@@ -554,7 +501,7 @@ private theorem exponential_gap (i : ℕ) : (i + 3) * 3 ^ i ≤ 3 * 4 ^ i := by
     have h' := Nat.mul_le_mul_right (3 ^ i) (show 3 * (i + 1 + 3) ≤ 4 * (i + 3) by omega)
     nlinarith only [h, h']
 
-private theorem shift_transfer (b : ℕ) (hb : 1 < b) {k n d r : ℕ}
+theorem shift_transfer (b : ℕ) (hb : 1 < b) {k n d r : ℕ}
     (hr : n % b ^ k = r) (hd : r + d < b ^ k) :
     (s b (n + d) : ℤ) - s b n = s b (r + d) - (s b r : ℤ) := by
   have hn : n = r + b ^ k * (n / b ^ k) := by
@@ -564,7 +511,7 @@ private theorem shift_transfer (b : ℕ) (hb : 1 < b) {k n d r : ℕ}
   push_cast
   ring
 
-private theorem large_value (z : ℤ) (N : ℕ) : ∃ n > N, OeisA180017.a n = z := by
+theorem large_value (z : ℤ) (N : ℕ) : ∃ n > N, OeisA180017.a n = z := by
   -- The correction interval has width 2^i and the variance is O(3^i).
   let i := 3000000 + N + z.natAbs
   let K := (2 : ℕ) ^ i
@@ -584,7 +531,6 @@ private theorem large_value (z : ℤ) (N : ℕ) : ∃ n > N, OeisA180017.a n = z
     dsimp [half]
     omega
   have hpow : i < (3 : ℕ) ^ i := Nat.lt_pow_self (by decide)
-  have hN : N < i := by dsimp [i]; omega
   have hz : z.natAbs ≤ i := by dsimp [i]; omega
   have hM : N < M := by
     have h₁ : t < M := Nat.lt_pow_self (by decide)
@@ -592,7 +538,6 @@ private theorem large_value (z : ℤ) (N : ℕ) : ∃ n > N, OeisA180017.a n = z
     omega
   have hMp : 0 < M := by positivity
   have hPp : 0 < P := by positivity
-  have hh : 0 < h := by positivity
   have hgap : (10000 : ℤ) * h < (K : ℤ) ^ 2 := by
     have h₁ := exponential_gap i
     have h₂ : 3000000 < i + 3 := by dsimp [i]; omega
@@ -601,10 +546,7 @@ private theorem large_value (z : ℤ) (N : ℕ) : ∃ n > N, OeisA180017.a n = z
       dsimp [K]
       rw [← pow_mul, mul_comm i, pow_mul]
       rfl
-    have h₅ : 10000 * h < K ^ 2 := by
-      rw [h₄]
-      dsimp [h]
-      omega
+    have h₅ : 10000 * h < K ^ 2 := by omega
     exact_mod_cast h₅
   have hb : b ≤ 3 * 3 ^ i := by
     have h₁ := width_bound i
@@ -640,20 +582,8 @@ private theorem large_value (z : ℤ) (N : ℕ) : ∃ n > N, OeisA180017.a n = z
   have hu₃ : u₃ ≤ a := Nat.clog_le_of_le_pow (two_le_three_pow a)
   have hv₂ := log_range h
   change 9 * h ≤ Nat.clog 2 M ∧ Nat.clog 2 M ≤ 10 * h at hv₂
-  have hz₁ : z ≤ (z.natAbs : ℤ) := Int.le_natAbs
-  have hz₂ : -z ≤ (z.natAbs : ℤ) := by simpa using (Int.le_natAbs (a := -z))
-  have hsmall₁ : 11 * (a + b) ≤ h := by dsimp [h]; omega
-  have hsmall₂ : 20 * K ≤ h := by dsimp [h]; omega
-  have hsmall₃ : 20 * z.natAbs ≤ h := by dsimp [h]; omega
-  have hEu : (h : ℤ) ≤ 2 * E - v₂ := by
-    dsimp [E, mid, v₂, v₃, t]
-    omega
-  have hEl : 2 * E - v₂ ≤ (4 : ℤ) * h := by
-    dsimp [E, mid, v₂, v₃, t]
-    omega
   have hu₂_cast : (u₂ : ℤ) = 2 * E - v₂ := Int.toNat_of_nonneg (by omega)
   have hu₂lo : h ≤ u₂ := by omega
-  have hu₂hi : u₂ ≤ 4 * h := by omega
   -- Make the ternary step comparable to the chosen binary low-block size.
   let alpha := Nat.log 3 (2 ^ u₂)
   let Q := (3 : ℕ) ^ alpha
@@ -669,10 +599,7 @@ private theorem large_value (z : ℤ) (N : ℕ) : ∃ n > N, OeisA180017.a n = z
   have hLdiv : L / P < Q := (Nat.div_le_self _ _).trans_lt hLQ
   have hB₂M : 2 ^ u₂ ≤ M := by
     have hpos : u₂ ≤ 9 * h := by omega
-    have h₁ : (2 : ℕ) ^ (9 * h) ≤ M := by
-      dsimp [M, t]
-      simp only [pow_mul]
-      exact Nat.pow_le_pow_left (by decide) _
+    have h₁ : (2 : ℕ) ^ (9 * h) ≤ M := by simp [M, t, pow_mul, Nat.pow_le_pow_left]
     exact (Nat.pow_le_pow_right (by decide) hpos).trans h₁
   have hB₃M : 3 ^ u₃ ≤ M := by
     apply Nat.pow_le_pow_right (by decide)
@@ -703,10 +630,7 @@ private theorem large_value (z : ℤ) (N : ℕ) : ∃ n > N, OeisA180017.a n = z
     change ∑ k ∈ range M, err 2 (u₂ + v₂) (X₂ k) ^ 2 ≤ _ at hs₂
     simp only [add_zero] at hs₃
     change ∑ k ∈ range M, err 3 (u₃ + v₃) (X₃ k) ^ 2 ≤ _ at hs₃
-    have hlen : u₂ + v₂ + u₃ + v₃ ≤ 23 * h := by
-      dsimp [v₂, v₃, t]
-      have haux : u₃ ≤ h := by dsimp [h]; omega
-      omega
+    have hlen : u₂ + v₂ + u₃ + v₃ ≤ 23 * h := by omega
     have hlen' : ((u₂ + v₂ + u₃ + v₃ : ℕ) : ℤ) ≤ 23 * h := by exact_mod_cast hlen
     have hlen'' := mul_le_mul_of_nonneg_right hlen' (show (0 : ℤ) ≤ M by positivity)
     calc
@@ -751,7 +675,6 @@ private theorem large_value (z : ℤ) (N : ℕ) : ∃ n > N, OeisA180017.a n = z
       2 * (OeisA180017.a (n k) - mid) < K := by
     change (err 3 (u₃ + v₃) (X₃ k) - err 2 (u₂ + v₂) (X₂ k)) ^ 2 < (K : ℤ) ^ 2 at hk
     rw [hcent] at hk
-    have hKp : (0 : ℤ) ≤ K := by positivity
     constructor <;> by_contra! hh'
     · have hg := mul_nonneg (show 0 ≤ -(2 * (OeisA180017.a (n k) - mid)) - K by linarith)
         (show 0 ≤ -(2 * (OeisA180017.a (n k) - mid)) + K by linarith)
@@ -760,10 +683,7 @@ private theorem large_value (z : ℤ) (N : ℕ) : ∃ n > N, OeisA180017.a n = z
         (show 0 ≤ (2 * (OeisA180017.a (n k) - mid)) + K by linarith)
       nlinarith only [hg, hk]
   let j := (z - OeisA180017.a (n k)).toNat
-  have hj : (j : ℤ) = z - OeisA180017.a (n k) := by
-    apply Int.toNat_of_nonneg
-    dsimp [mid] at hnear
-    omega
+  have hj : (j : ℤ) = z - OeisA180017.a (n k) := by omega
   have hj' : j < K := by dsimp [mid] at hnear; omega
   obtain ⟨d, hd₂', hd₃', hd⟩ := shifts j hj'
   have hm₂ : n k % P = r₂ := by rw [hn₂, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hr₂]

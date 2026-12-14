@@ -55,31 +55,16 @@ lemma q9 {m : ℕ} {e : Fin m → ℕ} (he : q1 m e) : q5 e ≤ m - 1 := by
 def q10 {m : ℕ} (e : Fin m → ℕ) : ℕ :=
   if m = 0 then 0 else (m - 1) - q5 e
 
-lemma q11 {m : ℕ} (e : Fin m → ℕ) : q10 e ≤ m := by
-  unfold q10
-  split_ifs <;> omega
+lemma q11 {m : ℕ} (e : Fin m → ℕ) : q10 e ≤ m := by grind [q10]
 
 def q12 (m h : ℕ) : Finset (Fin m → ℕ) :=
   (q2 m).filter fun e => q10 e = h
 
 def f (m h : ℕ) : ℕ := (q12 m h).card
 
-lemma q13 : f 0 0 = 1 := by
-  unfold f q12
-  have hcard : (q2 0).filter (fun e => q10 e = 0) = {Fin.elim0} := by
-    ext e
-    simp only [mem_filter, q3, mem_singleton]
-    constructor
-    · intro _; funext i; exact Fin.elim0 i
-    · rintro rfl
-      refine ⟨⟨fun i => Fin.elim0 i, fun i => Fin.elim0 i⟩, by simp [q10]⟩
-  rw [hcard, card_singleton]
+lemma q13 : f 0 0 = 1 := by tauto
 
-lemma q14 (h : ℕ) : f 0 (h + 1) = 0 := by
-  unfold f q12
-  rw [card_eq_zero, filter_eq_empty_iff]
-  intro e _
-  simp [q10]
+lemma q14 (h : ℕ) : f 0 (h + 1) = 0 := by tauto
 
 lemma q15 {m h : ℕ} (hmh : m < h) : f m h = 0 := by
   unfold f q12
@@ -97,8 +82,7 @@ lemma q16 (m : ℕ) :
     constructor
     · intro he
       exact ⟨q10 e, Nat.lt_succ_of_le (q11 e), he, rfl⟩
-    · rintro ⟨_, _, he, _⟩
-      exact he
+    · simp
   rw [hpart, card_biUnion]
   · rfl
   · intro h1 _ h2 _ hne
@@ -108,29 +92,9 @@ lemma q16 (m : ℕ) :
     simp only [q12, mem_filter] at he1 he2
     exact hne (he1.2.symm.trans he2.2)
 
-lemma q17 : f 1 0 = 1 := by
-  unfold f q12
-  have hcard : (q2 1).filter (fun e => q10 e = 0) = {fun _ => 0} := by
-    ext e
-    simp only [mem_filter, q3, mem_singleton]
-    constructor
-    · intro h
-      funext i
-      have hi : i.val = 0 := by omega
-      have := h.1.1 i
-      omega
-    · rintro rfl
-      refine ⟨⟨fun _ => Nat.zero_le _, fun i j k hij hjk => ?_⟩, ?_⟩
-      · exfalso; omega
-      · simp [q10, q5]
-  rw [hcard, card_singleton]
+lemma q17 : f 1 0 = 1 := by tauto
 
-lemma q18 (h : ℕ) : f 1 (h + 1) = 0 := by
-  unfold f q12
-  rw [card_eq_zero, filter_eq_empty_iff]
-  intro e he
-  have hle : q5 e ≤ 0 := q9 (q3.mp he)
-  simp [q10]
+lemma q18 (h : ℕ) : f 1 (h + 1) = 0 := by tauto
 
 lemma q19 (m : ℕ) : f (m + 1) 0 = ∑ h' ∈ range (m + 1), f m h' := by
   cases m with
@@ -157,8 +121,7 @@ lemma q19 (m : ℕ) : f (m + 1) 0 = ∑ h' ∈ range (m + 1), f m h' := by
         obtain ⟨i, _, hi⟩ := Finset.exists_mem_eq_sup Finset.univ Finset.univ_nonempty e1
         have heq : e1 i = n := by rw [← hi]; exact hmax
         have hile : i.val = n := by have := he1.1.1 i; omega
-        have hi_eq : i = ⟨n, by omega⟩ := Fin.ext hile
-        rwa [← hi_eq]
+        grind
       have hlast2 : e2 ⟨n, by omega⟩ = n := by
         have hmax : q5 e2 = n := by
           have hs := he2.2
@@ -169,13 +132,11 @@ lemma q19 (m : ℕ) : f (m + 1) 0 = ∑ h' ∈ range (m + 1), f m h' := by
         obtain ⟨i, _, hi⟩ := Finset.exists_mem_eq_sup Finset.univ Finset.univ_nonempty e2
         have heq : e2 i = n := by rw [← hi]; exact hmax
         have hile : i.val = n := by have := he2.1.1 i; omega
-        have hi_eq : i = ⟨n, by omega⟩ := Fin.ext hile
-        rwa [← hi_eq]
+        grind
       funext i
       by_cases hi : i.val < n
       · exact congrFun hpre ⟨i.val, hi⟩
-      · have hieq : i = ⟨n, by omega⟩ := Fin.ext (by show i.val = n; omega)
-        rw [hieq, hlast1, hlast2]
+      · grind
     · intro e' he'
       rw [q3] at he'
       let e : Fin (n + 1) → ℕ := fun i =>
@@ -201,7 +162,7 @@ lemma q19 (m : ℕ) : f (m + 1) 0 = ∑ h' ∈ range (m + 1), f m h' := by
         · simp only [q10, Nat.succ_ne_zero, if_false, Nat.add_sub_cancel]
           have hge : n ≤ q5 e := by
             have := q6 e ⟨n, by omega⟩
-            simpa [e] using this
+            grind
           have hle : q5 e ≤ n := by
             rw [q7]
             intro i
@@ -210,8 +171,7 @@ lemma q19 (m : ℕ) : f (m + 1) 0 = ∑ h' ∈ range (m + 1), f m h' := by
             · have := he'.1 ⟨i.val, hi⟩; omega
             · omega
           omega
-      · funext i
-        simp [e, i.isLt]
+      · grind
 
 lemma q20 (m h : ℕ) (hm : 1 ≤ m) :
     f (m + 1) (h + 1) =
@@ -228,25 +188,16 @@ lemma q20 (m h : ℕ) (hm : 1 ≤ m) :
     have h2 : Icc h (m - 1) = ∅ := Icc_eq_empty (by omega)
     rw [h0, h1, h2]
     simp
-  have hhm' : h + 1 ≤ m := by omega
   set S := q12 (m + 1) (h + 1)
   set S1 := S.filter fun e => e ⟨m - 1, by omega⟩ < e ⟨m, by omega⟩
   set S2 := S.filter fun e => e ⟨m, by omega⟩ ≤ e ⟨m - 1, by omega⟩
   have hsplit : S.card = S1.card + S2.card := by
     have hunion : S = S1 ∪ S2 := by
       ext e
-      simp only [S1, S2, mem_union, mem_filter]
-      constructor
-      · intro he
-        rcases lt_or_ge (e ⟨m - 1, by omega⟩) (e ⟨m, by omega⟩) with hlt | hge
-        · exact Or.inl ⟨he, hlt⟩
-        · exact Or.inr ⟨he, hge⟩
-      · rintro (⟨he, _⟩ | ⟨he, _⟩) <;> exact he
+      grind
     have hdisj : Disjoint S1 S2 := by
       rw [Finset.disjoint_left]
-      intro e he1 he2
-      simp only [S1, S2, mem_filter] at he1 he2
-      omega
+      grind
     rw [hunion, card_union_of_disjoint hdisj]
   change S.card = _
   rw [hsplit]
@@ -301,7 +252,6 @@ lemma q20 (m h : ℕ) (hm : 1 ≤ m) :
       simp only [q10, Nat.succ_ne_zero, if_false, Nat.add_sub_cancel] at hsl
       have hm0 : m ≠ 0 := by omega
       simp only [q10, hm0, if_false]
-      have hle_m : e ⟨m, by omega⟩ ≤ m := hval.1 ⟨m, by omega⟩
       refine ⟨hpre_val, ?_⟩
       omega
     · intro e1 he1 e2 he2 hpre
@@ -326,7 +276,6 @@ lemma q20 (m h : ℕ) (hm : 1 ≤ m) :
               rw [this]
           · exact q6 e ⟨m, by omega⟩
         simp only [q10, Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, hmax_e] at hsl
-        have hle_m : e ⟨m, by omega⟩ ≤ m := hval.1 ⟨m, by omega⟩
         omega
       have hl1 := hmax_last e1 he1.1.1 he1.1.2 he1.2
       have hl2 := hmax_last e2 he2.1.1 he2.1.2 he2.2
@@ -340,7 +289,6 @@ lemma q20 (m h : ℕ) (hm : 1 ≤ m) :
       obtain ⟨hval', hsl'⟩ := he'
       have hm0 : m ≠ 0 := by omega
       simp only [q10, hm0, if_false] at hsl'
-      have hmax'_le : q5 e' ≤ m - 1 := q9 hval'
       have hmax'_lt : q5 e' < m - (h + 1) := by omega
       let e : Fin (m + 1) → ℕ := fun i =>
         if hi : i.val < m then e' ⟨i.val, hi⟩ else m - (h + 1)
@@ -476,7 +424,6 @@ lemma q20 (m h : ℕ) (hm : 1 ≤ m) :
               rw [this]; exact hdec
         · exact q6 e ⟨m - 1, by omega⟩
       simp only [q10, Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, hmax_e] at hsl
-      have hx_le : e ⟨m - 1, by omega⟩ ≤ m - 1 := hval.1 ⟨m - 1, by omega⟩
       have hx_eq : e ⟨m - 1, by omega⟩ = m - (h + 1) := by omega
       simp only [P, mem_biUnion, mem_map, mem_Icc]
       refine ⟨e'', q3.mpr hval'', e ⟨m, by omega⟩, ⟨?_, ?_⟩, rfl⟩
@@ -507,7 +454,6 @@ lemma q20 (m h : ℕ) (hm : 1 ≤ m) :
               · have : i = ⟨m, by omega⟩ := Fin.ext (by show i.val = m; omega); rw [this]; exact hdec
           · exact q6 e ⟨m - 1, by omega⟩
         simp only [q10, Nat.succ_ne_zero, if_false, Nat.add_sub_cancel, hmax_e] at hsl
-        have hx_le : e ⟨m - 1, by omega⟩ ≤ m - 1 := hval.1 ⟨m - 1, by omega⟩
         omega
       have hx1 := hx_of e1 he1.1.1 he1.1.2 he1.2
       have hx2 := hx_of e2 he2.1.1 he2.1.2 he2.2
@@ -525,7 +471,6 @@ lemma q20 (m h : ℕ) (hm : 1 ≤ m) :
       simp only [P, mem_biUnion, mem_map, mem_Icc] at hp
       obtain ⟨e'', he'', y, ⟨hy_lo, hy_hi⟩, rfl⟩ := hp
       rw [q3] at he''
-      have hm_ge : h + 1 ≤ m := hhm'
       let e : Fin (m + 1) → ℕ := fun i =>
         if hi : i.val < m - 1 then e'' ⟨i.val, hi⟩
         else if i.val = m - 1 then m - (h + 1)
@@ -576,10 +521,7 @@ lemma q20 (m h : ℕ) (hm : 1 ≤ m) :
           omega
         have hdec_e : e ⟨m, by omega⟩ ≤ e ⟨m - 1, by omega⟩ := by
           have h1 : ¬ m < m - 1 := by omega
-          have h2 : m ≠ m - 1 := by omega
-          have h3 : ¬ m - 1 < m - 1 := Nat.lt_irrefl _
-          simp only [e, h1, h2, h3, dite_false, if_false, if_true]
-          exact hy_hi
+          grind
         exact ⟨⟨he_val, hsl_e⟩, hdec_e⟩
       · apply Prod.ext
         · funext i
@@ -670,7 +612,7 @@ lemma q29 : (1 + q26) ^ 2 * PowerSeries.X = q26 * (1 + q26 - q26 ^ 2) := by
         rw [mul_comm, PowerSeries.coeff_succ_X_mul]
         have hexp : (1 + q26) ^ 2 = 1 + PowerSeries.C 2 * q26 + q26 * q26 := by
           have h2 : PowerSeries.C (2 : ℚ) = (2 : PowerSeries ℚ) := map_ofNat _ 2
-          rw [h2]; ring
+          grind
         rw [hexp, map_add, map_add, PowerSeries.coeff_one, if_neg (by omega : k + 1 ≠ 0),
           zero_add, PowerSeries.coeff_C_mul, q21]
         simp [q26]
@@ -681,8 +623,8 @@ lemma q29 : (1 + q26) ^ 2 * PowerSeries.X = q26 * (1 + q26 - q26 ^ 2) := by
         rw [sum_range_succ, sum_range_succ']
         simp only [q23, zero_mul, mul_zero, Nat.sub_self, add_zero]
         refine sum_nbij (fun i => i + 1) ?_ ?_ ?_ ?_
-        · intro i hi; simp only [mem_range, mem_Icc] at hi ⊢; omega
-        · intro a _ b _ h; dsimp only at h; omega
+        · simp
+        · simp
         · intro i hi
           simp only [mem_coe, mem_Icc] at hi
           exact ⟨i - 1, by simp only [mem_coe, mem_range]; omega, by dsimp only; omega⟩
@@ -770,9 +712,7 @@ lemma q29 : (1 + q26) ^ 2 * PowerSeries.X = q26 * (1 + q26 - q26 ^ 2) := by
       rw [hLHS, hRHS, hA2, hA3, q25]
       ring
 
-lemma q30 : IsUnit (1 + q26) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff]
-  simp [q26, q23]
+lemma q30 : IsUnit (1 + q26) := by simp [PowerSeries.isUnit_iff_constantCoeff, q26, q23]
 
 noncomputable def q31 : PowerSeries ℚ := (q30.unit⁻¹ : (PowerSeries ℚ)ˣ)
 
@@ -781,9 +721,7 @@ lemma q32 : (1 + q26) * q31 = 1 :=
 
 noncomputable def B : PowerSeries ℚ := q26 ^ 2 * q31
 
-lemma q33 : IsUnit (1 - B) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff]
-  simp [B, q26, q23]
+lemma q33 : IsUnit (1 - B) := by simp [PowerSeries.isUnit_iff_constantCoeff, B, q26, q23]
 
 noncomputable def q34 : PowerSeries ℚ := (q33.unit⁻¹ : (PowerSeries ℚ)ˣ)
 
@@ -791,15 +729,9 @@ lemma q35 : (1 - B) * q34 = 1 :=
   q33.unit.mul_inv
 
 lemma q36 : PowerSeries.X * (1 + q26) * q34 = q26 := by
-  have h1 : (1 - B) * (1 + q26) = 1 + q26 - q26 ^ 2 := by
-    calc (1 - B) * (1 + q26)
-        = (1 + q26) - q26 ^ 2 * ((1 + q26) * q31) := by simp only [B]; ring
-      _ = 1 + q26 - q26 ^ 2 := by rw [q32, mul_one]
+  have h1 : (1 - B) * (1 + q26) = 1 + q26 - q26 ^ 2 := by grind [B, q32, mul_one]
   have h2 : (1 - B) * (PowerSeries.X * (1 + q26) * q34) = (1 - B) * q26 := by
-    have hL : (1 - B) * (PowerSeries.X * (1 + q26) * q34) = PowerSeries.X * (1 + q26) := by
-      calc (1 - B) * (PowerSeries.X * (1 + q26) * q34)
-          = PowerSeries.X * (1 + q26) * ((1 - B) * q34) := by ring
-        _ = PowerSeries.X * (1 + q26) := by rw [q35, mul_one]
+    have hL : (1 - B) * (PowerSeries.X * (1 + q26) * q34) = PowerSeries.X * (1 + q26) := by grind [q35, mul_one]
     have hR : (1 - B) * q26 = PowerSeries.X * (1 + q26) := by
       have hmul : (1 + q26) * ((1 - B) * q26) = (1 + q26) * (PowerSeries.X * (1 + q26)) := by
         calc (1 + q26) * ((1 - B) * q26)
@@ -807,19 +739,13 @@ lemma q36 : PowerSeries.X * (1 + q26) * q34 = q26 := by
           _ = q26 * (1 + q26 - q26 ^ 2) := by rw [h1]
           _ = (1 + q26) ^ 2 * PowerSeries.X := q29.symm
           _ = (1 + q26) * (PowerSeries.X * (1 + q26)) := by ring
-      have hne : (1 + q26) ≠ 0 := q30.ne_zero
-      exact mul_left_cancel₀ hne hmul
-    rw [hL, hR]
+      grind
+    grind
   exact mul_left_cancel₀ q33.ne_zero h2
 
 lemma q37 :
     PowerSeries.X ^ 2 * (1 + q26) * q34 ^ 2 = B := by
-  have hmul : (1 + q26) * (PowerSeries.X ^ 2 * (1 + q26) * q34 ^ 2) = (1 + q26) * B := by
-    calc (1 + q26) * (PowerSeries.X ^ 2 * (1 + q26) * q34 ^ 2)
-        = (PowerSeries.X * (1 + q26) * q34) ^ 2 := by ring
-      _ = q26 ^ 2 := by rw [q36]
-      _ = q26 ^ 2 * ((1 + q26) * q31) := by rw [q32, mul_one]
-      _ = (1 + q26) * B := by simp only [B]; ring
+  have hmul : (1 + q26) * (PowerSeries.X ^ 2 * (1 + q26) * q34 ^ 2) = (1 + q26) * B := by grind [q36, q32, mul_one, B]
   exact mul_left_cancel₀ q30.ne_zero hmul
 
 noncomputable def q38 (h : ℕ) : PowerSeries ℚ := (1 + q26) * B ^ h
@@ -827,13 +753,7 @@ noncomputable def q38 (h : ℕ) : PowerSeries ℚ := (1 + q26) * B ^ h
 lemma q39 : PowerSeries.coeff 0 B = 0 := by
   simp [B, sq, q21, q26, q23]
 
-lemma q40 : PowerSeries.coeff 1 B = 0 := by
-  have hA2_0 : PowerSeries.coeff 0 (q26 ^ 2) = 0 := by
-    simp [sq, q21, q26, q23]
-  have hA2_1 : PowerSeries.coeff 1 (q26 ^ 2) = 0 := by
-    simp [sq, q21, sum_range_succ, q26, q23]
-  simp only [B, q21, sum_range_succ, range_zero, sum_empty, zero_add]
-  simp [hA2_0, hA2_1]
+lemma q40 : PowerSeries.coeff 1 B = 0 := by simp [sq, q21, q26, q23, sum_range_succ, B]
 
 lemma q41 {h m : ℕ} (hm : m < 2 * h) : PowerSeries.coeff m (B ^ h) = 0 := by
   induction h generalizing m with
@@ -841,7 +761,6 @@ lemma q41 {h m : ℕ} (hm : m < 2 * h) : PowerSeries.coeff m (B ^ h) = 0 := by
   | succ h ih =>
     rw [pow_succ, q21]
     refine Finset.sum_eq_zero fun i hi => ?_
-    have him : i ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hi)
     by_cases hlt : i < 2 * h
     · rw [ih hlt, zero_mul]
     · have hrem : m - i = 0 ∨ m - i = 1 := by omega
@@ -853,7 +772,6 @@ lemma q42 (P : PowerSeries ℚ) {h m : ℕ} (hm : m < 2 * h) :
     PowerSeries.coeff m (P * B ^ h) = 0 := by
   rw [q21]
   refine Finset.sum_eq_zero fun i hi => ?_
-  have him : i ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hi)
   rw [q41 (by omega : m - i < 2 * h), mul_zero]
 
 lemma q43 (N : ℕ) :
@@ -868,10 +786,7 @@ lemma q43 (N : ℕ) :
       (1 - B) * (q34 - B ^ (N + 1) * q34) := by
     rw [h1, mul_sub]
     have hL : (1 - B) * q34 = 1 := q35
-    have hR : (1 - B) * (B ^ (N + 1) * q34) = B ^ (N + 1) := by
-      calc (1 - B) * (B ^ (N + 1) * q34)
-          = B ^ (N + 1) * ((1 - B) * q34) := by ring
-        _ = B ^ (N + 1) := by rw [q35, mul_one]
+    have hR : (1 - B) * (B ^ (N + 1) * q34) = B ^ (N + 1) := by grind
     rw [hL, hR]
   exact mul_left_cancel₀ q33.ne_zero h2
 
@@ -892,13 +807,7 @@ lemma q44 (N : ℕ) :
   have hstep2 : (1 - B) ^ 2 * (∑ r ∈ range (N + 1), ((r + 1 : ℕ) : PowerSeries ℚ) * B ^ r) =
       1 - (((N + 2 : ℕ) : PowerSeries ℚ) - ((N + 1 : ℕ) : PowerSeries ℚ) * B) * B ^ (N + 1) := by
     rw [sq, mul_assoc, hstep1, mul_sub]
-    have hg : (1 - B) * (∑ r ∈ range (N + 1), B ^ r) = 1 - B ^ (N + 1) := by
-      rw [q43, mul_sub, q35]
-      have haux : (1 - B) * (B ^ (N + 1) * q34) = B ^ (N + 1) := by
-        calc (1 - B) * (B ^ (N + 1) * q34)
-            = B ^ (N + 1) * ((1 - B) * q34) := by ring
-          _ = B ^ (N + 1) := by rw [q35, mul_one]
-      rw [haux]
+    have hg : (1 - B) * (∑ r ∈ range (N + 1), B ^ r) = 1 - B ^ (N + 1) := by grind [q43, mul_sub, q35]
     rw [hg]
     push_cast
     ring
@@ -916,8 +825,7 @@ lemma q44 (N : ℕ) :
               B ^ (N + 1) * q34 ^ 2)
           = ((((N + 2 : ℕ) : PowerSeries ℚ) - ((N + 1 : ℕ) : PowerSeries ℚ) * B) *
               B ^ (N + 1)) * ((1 - B) ^ 2 * q34 ^ 2) := by ring
-        _ = (((N + 2 : ℕ) : PowerSeries ℚ) - ((N + 1 : ℕ) : PowerSeries ℚ) * B) * B ^ (N + 1) := by
-              rw [hsq, mul_one]
+        _ = (((N + 2 : ℕ) : PowerSeries ℚ) - ((N + 1 : ℕ) : PowerSeries ℚ) * B) * B ^ (N + 1) := by grind
     rw [hsq, h2]
   exact mul_left_cancel₀ (pow_ne_zero 2 q33.ne_zero) hmul
 
@@ -951,8 +859,7 @@ lemma q47 (m h : ℕ) (hm : 1 ≤ m) :
     PowerSeries.coeff (m + 1) (q38 (h + 1)) =
       (∑ h' ∈ Icc (h + 1) m, PowerSeries.coeff m (q38 h')) +
       (∑ h'' ∈ Icc h (m - 1), ((h'' + 1 - h : ℕ) : ℚ) * PowerSeries.coeff (m - 1) (q38 h'')) := by
-  have hF_split : q38 (h + 1) = q26 * B ^ (h + 1) + B ^ (h + 1) := by
-    simp only [q38]; ring
+  have hF_split : q38 (h + 1) = q26 * B ^ (h + 1) + B ^ (h + 1) := by grind [q38]
   rw [hF_split, map_add]
   congr 1
   · have hsum1 : ∑ h' ∈ Icc (h + 1) m, PowerSeries.coeff m (q38 h') =
@@ -967,7 +874,6 @@ lemma q47 (m h : ℕ) (hm : 1 ≤ m) :
         simp only [mem_image, mem_range] at hh'
         obtain ⟨r, _, rfl⟩ := hh'
         simp only [mem_Icc, not_and_or, not_le] at hnot
-        have hgt : m < h + 1 + r := by omega
         unfold q38
         exact q42 (1 + q26) (by omega)
       rw [sum_subset hsub hzero, sum_image (fun a _ b _ hab => by omega)]
@@ -982,10 +888,7 @@ lemma q47 (m h : ℕ) (hm : 1 ≤ m) :
         refine sum_congr rfl fun r _ => by simp only [q38, pow_add]
       rw [this, map_sum]
     rw [hpack, q43 m, mul_sub, map_sub]
-    have hmain : PowerSeries.X * (1 + q26) * B ^ (h + 1) * q34 = q26 * B ^ (h + 1) := by
-      calc PowerSeries.X * (1 + q26) * B ^ (h + 1) * q34
-          = (PowerSeries.X * (1 + q26) * q34) * B ^ (h + 1) := by ring
-        _ = q26 * B ^ (h + 1) := by rw [q36]
+    have hmain : PowerSeries.X * (1 + q26) * B ^ (h + 1) * q34 = q26 * B ^ (h + 1) := by grind [q36]
     have hrem : PowerSeries.coeff (m + 1)
         (PowerSeries.X * (1 + q26) * B ^ (h + 1) * (B ^ (m + 1) * q34)) = 0 := by
       have : PowerSeries.X * (1 + q26) * B ^ (h + 1) * (B ^ (m + 1) * q34) =
@@ -1005,7 +908,6 @@ lemma q47 (m h : ℕ) (hm : 1 ≤ m) :
         simp only [mem_image, mem_range] at hh''
         obtain ⟨r, _, rfl⟩ := hh''
         simp only [mem_Icc, not_and_or, not_le] at hnot
-        have hgt : m - 1 < h + r := by omega
         unfold q38
         rw [q42 (1 + q26) (by omega), mul_zero]
       rw [sum_subset hsub hzero, sum_image (fun a _ b _ hab => by omega)]
@@ -1043,11 +945,7 @@ lemma q47 (m h : ℕ) (hm : 1 ≤ m) :
       refine sum_congr rfl fun r _ => ?_
       rw [PowerSeries.coeff_C_mul]
     rw [hpack, q44 m, mul_sub, map_sub]
-    have hmain : PowerSeries.X ^ 2 * (1 + q26) * B ^ h * q34 ^ 2 = B ^ (h + 1) := by
-      calc PowerSeries.X ^ 2 * (1 + q26) * B ^ h * q34 ^ 2
-          = (PowerSeries.X ^ 2 * (1 + q26) * q34 ^ 2) * B ^ h := by ring
-        _ = B * B ^ h := by rw [q37]
-        _ = B ^ (h + 1) := by rw [pow_succ']
+    have hmain : PowerSeries.X ^ 2 * (1 + q26) * B ^ h * q34 ^ 2 = B ^ (h + 1) := by grind [q37, pow_succ']
     have hrem : PowerSeries.coeff (m + 1)
         (PowerSeries.X ^ 2 * (1 + q26) * B ^ h *
           ((((m + 2 : ℕ) : PowerSeries ℚ) - ((m + 1 : ℕ) : PowerSeries ℚ) * B) *
@@ -1090,9 +988,8 @@ lemma q48 : ∀ m h : ℕ, (f m h : ℚ) = PowerSeries.coeff m (q38 h) := by
           rw [q20 (m'' + 1) h' hm1, q47 (m'' + 1) h' hm1]
           push_cast
           congr 1
-          · refine sum_congr rfl fun k _ => ih (m'' + 1) (Nat.lt_succ_self _) k
-          · refine sum_congr rfl fun k _ => ?_
-            rw [ih m'' (by omega) k]
+          · grind
+          · grind
 
 lemma q49 : A = q26 := by
   ext n

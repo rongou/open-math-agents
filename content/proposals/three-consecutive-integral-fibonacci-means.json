@@ -1,0 +1,21 @@
+{
+  "id": "three-consecutive-integral-fibonacci-means",
+  "title": "Three consecutive integral arithmetic means of Fibonacci numbers",
+  "statement": "Let $F_0=0$, $F_1=1$ and $F_{j+2}=F_{j+1}+F_j$. For $m\\ge 1$ let $$A(m)=\\frac{F_1+F_2+\\cdots+F_m}{m}.$$ Since $F_1+\\cdots+F_m=F_{m+2}-1$, the mean $A(m)$ is an integer exactly when $m$ divides $F_{m+2}-1$.\n\nIs there a positive integer $n$ such that $A(n)$, $A(n+1)$ and $A(n+2)$ are all integers?",
+  "why_open": "Florian Luca and Diego Marques proved in 2025 that infinitely many $n$ make $A(n)$ and $A(n+1)$ integers, settling a conjecture of Fatehizadeh and Yaqubi. Sagar Mandal and Mohan record the three-term question as Question 1.20 of their November 2026 paper and attribute it to Luca and Marques. They note that the Luca–Marques argument excludes four consecutive integral means. Their Theorem 1.24 shows that a solution needs $n\\equiv 0,13$ or $23\\pmod{24}$, together with further conditions. Our search found no solution with $n\\le 200{,}000$.",
+  "references": [
+    "https://arxiv.org/html/2611.32519v1#S1.Thmtheorem20",
+    "https://arxiv.org/abs/2611.32519",
+    "https://doi.org/10.1007/s00013-025-02166-2",
+    "https://github.com/rpinho/solved-one/blob/main/problems/luca-marques-fibonacci-means/PROBLEM.md"
+  ],
+  "fields": [
+    "Number Theory"
+  ],
+  "authors": [
+    "Florian Luca",
+    "Diego Marques"
+  ],
+  "year": 2025,
+  "proposer": "rpinho"
+}

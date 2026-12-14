@@ -23,9 +23,6 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_401567.main) := by
     intro ht
     rw [ht, mul_zero] at hx_x'
     exact one_ne_zero hx_x'
-  have hv : v = 0 := by
-    have hzero : v * (b + c * (q * 2) + d * (q * q * 3)) = 0 := by
-      exact hx_y'.symm
-    exact (mul_eq_zero.mp hzero).resolve_right ht
+  have hv : v = 0 := (mul_eq_zero.mp hx_y'.symm).resolve_right ht
   rw [hv, zero_mul] at hy_y'
   exact one_ne_zero hy_y'

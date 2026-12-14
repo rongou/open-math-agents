@@ -1,49 +1,26 @@
 import OMAReductions.R_oeis_a400171_R2
 import Mathlib
-/-!
-# Reduction oeis-a400171.R2.H1.R1: prime powers vs squarefree numbers with ≤ 3 primes
 
-The parent classifies the sparse range of the primorial-log / arithmetic-derivative
-criterion: integers that are prime powers or squarefree with at most three prime
-factors. That family splits into the prime-power case (H1) and the squarefree
-case with at most three prime factors (H2).
+/-!
+# Step `oeis-a400171.R2.H1` — proof file
+
+Assembly of the step from the two merged halves `proofs/oeis-a400171.R2.H1.R1.H1.lean` and
+`proofs/oeis-a400171.R2.H1.R1.H2.lean` (reduction `reductions/oeis-a400171.R2.H1.R1.lean`), which
+split the sparse range into the prime-power case and the squarefree case with at most three prime
+factors.  Those two modules each declare the root name `OMA.solution`, so they cannot be imported
+together, and only the parent reduction module may be imported here; their content is therefore
+restated below under private namespaces, and the step is assembled with the same case split.
 -/
 
--- Credit: @josephabickel
-
-namespace OMA.R_oeis_a400171_R2_H1_R1
+namespace OMA.AssetA400171
 
 open OMA.S_oeis_a400171
 
-/-- The classification on prime powers. -/
-def H1 : Prop :=
-  ∀ k : ℕ, 1 < k →
-    (∀ p : ℕ, p.Prime → ¬ p ^ p ∣ k) →
-    primorialLog k ∣ arithmeticDerivative k →
-    IsPrimePow k →
-    k ∈ ({2, 10, 15} : Finset ℕ) ∧
-      arithmeticDerivative k / primorialLog k = 1 ∧ Squarefree k
-
-/-- The classification on squarefree integers with at most three prime factors. -/
-def H2 : Prop :=
-  ∀ k : ℕ, 1 < k →
-    (∀ p : ℕ, p.Prime → ¬ p ^ p ∣ k) →
-    primorialLog k ∣ arithmeticDerivative k →
-    Squarefree k → k.primeFactors.card ≤ 3 →
-    k ∈ ({2, 10, 15} : Finset ℕ) ∧
-      arithmeticDerivative k / primorialLog k = 1 ∧ Squarefree k
-
-theorem main : H1 → H2 → OMA.R_oeis_a400171_R2.H1 := by
-  intro hpp hsf k hk hcap hd h
-  rcases h with hp | ⟨hs, hc⟩
-  · exact hpp k hk hcap hd hp
-  · exact hsf k hk hcap hd hs hc
-
-end OMA.R_oeis_a400171_R2_H1_R1
-namespace Sol_0
-namespace OMA.F1A400171
-
-open OMA.S_oeis_a400171
+/-- The prime-power half of the sparse range (statement of `R2.H1.R1.H1`). -/
+def SparsePP : Prop :=
+  ∀ k : ℕ, 1 < k → (∀ p : ℕ, p.Prime → ¬ p ^ p ∣ k) →
+    primorialLog k ∣ arithmeticDerivative k → IsPrimePow k →
+    k ∈ ({2, 10, 15} : Finset ℕ) ∧ arithmeticDerivative k / primorialLog k = 1 ∧ Squarefree k
 
 theorem AD_pp (p e : ℕ) (hp : p.Prime) (he : 0 < e) :
     arithmeticDerivative (p ^ e) = e * p ^ (e - 1) := by
@@ -61,7 +38,7 @@ theorem PL_pp (p e : ℕ) (hp : p.Prime) (he : 0 < e) :
 
 /-- For `k = p^e` the criterion reads `primorial (p-1) ∣ p^(e-1)`; an odd `p` puts `2` on the
 left, so `p = 2`, and `e < p` forces `k = 2`. -/
-theorem H1_holds : OMA.R_oeis_a400171_R2_H1_R1.H1 := by
+theorem H1_holds : SparsePP := by
   intro k hk hcap hd hpp
   obtain ⟨p, e, hp, he, rfl⟩ := (isPrimePow_nat_iff k).mp hpp
   have hep : e < p := by
@@ -88,20 +65,17 @@ theorem H1_holds : OMA.R_oeis_a400171_R2_H1_R1.H1 := by
   rw [AD_pp 2 1 Nat.prime_two he, PL_pp 2 1 Nat.prime_two he]
   decide
 
-end OMA.F1A400171
+end OMA.AssetA400171
 
-theorem solution : OMA.R_oeis_a400171_R2_H1_R1.H1 := OMA.F1A400171.H1_holds
-end Sol_0
-namespace Sol_1
-/-! For squarefree `k` every exponent is `1`, so `arithmeticDerivative k = ∑ k / p` and
-`primorialLog k = ∑ primorial (p - 1)` over the prime factors `p` of `k`. With at most three
-prime factors, each `k / p` is at most `r ^ 2` for the largest prime factor `r`, so the derivative
-is at most `3 r ^ 2`, while the primorial log is at least `primorial (r - 1)`. Since
-`3 (n + 1) ^ 2 < primorial n` for `n ≥ 11` (strong induction with Bertrand's postulate), the
-divisibility forces every prime factor to be at most `11`. The remaining subsets of
-`{2, 3, 5, 7, 11}` with at most three elements are checked by the kernel. -/
+namespace OMA.AssetA400171H2
 
-namespace OMA.P_oeis_a400171_R2_H1_R1_H2
+open OMA.S_oeis_a400171
+
+/-- The squarefree half of the sparse range (statement of `R2.H1.R1.H2`). -/
+def SparseSF : Prop :=
+  ∀ k : ℕ, 1 < k → (∀ p : ℕ, p.Prime → ¬ p ^ p ∣ k) →
+    primorialLog k ∣ arithmeticDerivative k → Squarefree k → k.primeFactors.card ≤ 3 →
+    k ∈ ({2, 10, 15} : Finset ℕ) ∧ arithmeticDerivative k / primorialLog k = 1 ∧ Squarefree k
 
 theorem growth : ∀ n, 11 ≤ n → 3 * (n + 1) ^ 2 < primorial n := by
   intro n
@@ -145,10 +119,7 @@ theorem fin_check : ∀ F ∈ ({2, 3, 5, 7, 11} : Finset ℕ).powerset, F.Nonemp
       (∑ p ∈ F, (∏ q ∈ F, q) / p) / (∑ p ∈ F, primorial (p - 1)) = 1 := by
   decide +kernel
 
-end OMA.P_oeis_a400171_R2_H1_R1_H2
-
-open OMA.S_oeis_a400171 OMA.P_oeis_a400171_R2_H1_R1_H2 in
-theorem solution : OMA.R_oeis_a400171_R2_H1_R1.H2 := by
+theorem H2_holds : SparseSF := by
   intro k hk1 _hpp hdvd hsq hcard
   have hk0 : k ≠ 0 := by omega
   have hprod : ∏ p ∈ k.primeFactors, p = k := Nat.prod_primeFactors_of_squarefree hsq
@@ -215,6 +186,12 @@ theorem solution : OMA.R_oeis_a400171_R2_H1_R1.H2 := by
   obtain ⟨h1, h2⟩ := fin_check _ hsub hne hcard (by rw [hprod]; exact hdvd)
   rw [hprod] at h1 h2
   exact ⟨h1, by rw [hD, hL]; exact h2, hsq⟩
-end Sol_1
-theorem OMA.solution : OMA.R_oeis_a400171_R2.H1 :=
-  OMA.R_oeis_a400171_R2_H1_R1.main Sol_0.solution Sol_1.solution
+
+end OMA.AssetA400171H2
+
+/-- Case split of `R2.H1.R1.main`: prime powers and small squarefree numbers. -/
+theorem OMA.solution : OMA.R_oeis_a400171_R2.H1 := by
+  intro k hk hcap hd h
+  rcases h with hp | ⟨hs, hc⟩
+  · exact OMA.AssetA400171.H1_holds k hk hcap hd hp
+  · exact OMA.AssetA400171H2.H2_holds k hk hcap hd hs hc

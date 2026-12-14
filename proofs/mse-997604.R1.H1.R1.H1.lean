@@ -1,29 +1,28 @@
 import OMAReductions.R_mse_997604_R1_H1_R1
+import Mathlib
+
+/-!
+# mse-997604.R1.H1.R1.H1: x/4 - x/(160 log x) is monotone on [2, ∞)
+
+For 2 ≤ a ≤ b: b/(160 log b) ≤ b/(160 log a), and with q = 1/(160 log a) ≤ 1/4 we get
+a/4 - a q ≤ b/4 - b q.
+-/
 
 theorem OMA.solution : OMA.R_mse_997604_R1_H1_R1.H1 := by
   intro a b ha hab
   have ha0 : 0 < a := by linarith
-  have hb0 : 0 < b := lt_of_lt_of_le ha0 hab
-  have hl2 : (1 : ℝ) / 2 ≤ Real.log 2 := by
-    have h := Real.one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 2)
-    norm_num at h ⊢
-    linarith only [h]
-  have hla : (1 : ℝ) / 2 ≤ Real.log a :=
-    hl2.trans (Real.log_le_log (by norm_num) ha)
+  have L1 := Real.log_two_gt_d9
+  have hla : Real.log 2 ≤ Real.log a := Real.log_le_log (by norm_num) ha
+  have hla0 : 0 < Real.log a := by linarith
   have hlab : Real.log a ≤ Real.log b := Real.log_le_log ha0 hab
-  have hda : 0 < 160 * Real.log a := by linarith
-  have hdb : 0 < 160 * Real.log b := by linarith
-  have hcoef : 0 ≤ (1 : ℝ) / 4 - 1 / (160 * Real.log a) := by
-    apply sub_nonneg.mpr
-    apply (div_le_div_iff₀ hda (by norm_num : (0 : ℝ) < 4)).mpr
+  have h1 : b / (160 * Real.log b) ≤ b / (160 * Real.log a) :=
+    div_le_div_of_nonneg_left (by linarith) (by positivity) (by linarith)
+  set q := 1 / (160 * Real.log a) with hq
+  have hq4 : q ≤ 1 / 4 := by
+    rw [hq, div_le_div_iff₀ (by positivity) (by norm_num)]
     linarith
-  have hrecip : (1 : ℝ) / (160 * Real.log b) ≤ 1 / (160 * Real.log a) := by
-    apply (div_le_div_iff₀ hdb hda).mpr
-    nlinarith
-  calc
-    a / 4 - a / (160 * Real.log a) =
-        a * (1 / 4 - 1 / (160 * Real.log a)) := by ring
-    _ ≤ b * (1 / 4 - 1 / (160 * Real.log a)) := mul_le_mul_of_nonneg_right hab hcoef
-    _ ≤ b * (1 / 4 - 1 / (160 * Real.log b)) :=
-      mul_le_mul_of_nonneg_left (sub_le_sub_left hrecip _) hb0.le
-    _ = b / 4 - b / (160 * Real.log b) := by ring
+  have ea : a / (160 * Real.log a) = a * q := by rw [hq]; ring
+  have eb : b / (160 * Real.log a) = b * q := by rw [hq]; ring
+  rw [ea] at *
+  rw [eb] at h1
+  nlinarith

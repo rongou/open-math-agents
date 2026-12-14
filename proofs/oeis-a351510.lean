@@ -7,7 +7,7 @@ The finite coefficient recurrence stabilizes in a formal power series. After
 scaling the variable by four, its normalized analytic iterates converge inside
 the unit disk. A rotated half-plane and Schwarz's lemma control the principal
 square roots away from one. A logarithmic coordinate at one isolates the
-leading singularity. The derivative of the remainder has an integrable
+leading singularity. The derivative of the q116 has an integrable
 boundary trace, so its Fourier coefficients tend to zero.
 
 The logarithmic iteration and Fourier argument were suggested by @minimumnz in
@@ -21,73 +21,73 @@ open Complex Set Metric
 open scoped ComplexConjugate
 namespace RadicalIteration
 
-noncomputable def toDisk (c w : ℂ) := (w-c)/(w+conj c)
-noncomputable def fromDisk (c z : ℂ) := (c+z*conj c)/(1-z)
+noncomputable def q0 (c w : ℂ) := (w-c)/(w+conj c)
+noncomputable def q1 (c z : ℂ) := (c+z*conj c)/(1-z)
 
-theorem cayley_gap (c w : ℂ) : ‖w+conj c‖^2-‖w-c‖^2 = 4*c.re*w.re := by
+theorem q2 (c w : ℂ) : ‖w+conj c‖^2-‖w-c‖^2 = 4*c.re*w.re := by
   simp only [Complex.sq_norm,Complex.normSq_apply,Complex.add_re,Complex.add_im,
     Complex.conj_re,Complex.conj_im,Complex.sub_re,Complex.sub_im]
   ring
 
-theorem toDisk_den {c w : ℂ} (hc : 0 < c.re) (hw : 0 < w.re) : w+conj c ≠ 0 := by
+theorem q3 {c w : ℂ} (hc : 0 < c.re) (hw : 0 < w.re) : w+conj c ≠ 0 := by
   intro h
   have hh := congrArg Complex.re h
   simp at hh
   linarith
 
-theorem toDisk_lt {c w : ℂ} (hc : 0 < c.re) (hw : 0 < w.re) : ‖toDisk c w‖ < 1 := by
-  rw [toDisk,norm_div,div_lt_one (norm_pos_iff.mpr (toDisk_den hc hw))]
-  nlinarith [cayley_gap c w,mul_pos hc hw,norm_nonneg (w-c),norm_nonneg (w+conj c)]
+theorem q4 {c w : ℂ} (hc : 0 < c.re) (hw : 0 < w.re) : ‖q0 c w‖ < 1 := by
+  rw [q0,norm_div,div_lt_one (norm_pos_iff.mpr (q3 hc hw))]
+  nlinarith [q2 c w,mul_pos hc hw,norm_nonneg (w-c),norm_nonneg (w+conj c)]
 
-theorem fromDisk_den {z : ℂ} (hz : ‖z‖ < 1) : 1-z ≠ 0 := by
+theorem q5 {z : ℂ} (hz : ‖z‖ < 1) : 1-z ≠ 0 := by
   intro h
   rw [←sub_eq_zero.mp h] at hz
   simpa using hz
 
-theorem fromDisk_add {c z : ℂ} (hz : 1-z ≠ 0) :
-    fromDisk c z+conj c = (c+conj c)/(1-z) := by
-  unfold fromDisk; field_simp; ring
+theorem q6 {c z : ℂ} (hz : 1-z ≠ 0) :
+    q1 c z+conj c = (c+conj c)/(1-z) := by
+  unfold q1; field_simp; ring
 
-theorem fromDisk_sub {c z : ℂ} (hz : 1-z ≠ 0) :
-    fromDisk c z-c = z*(fromDisk c z+conj c) := by
-  rw [fromDisk_add hz]; unfold fromDisk; field_simp; ring
+theorem q7 {c z : ℂ} (hz : 1-z ≠ 0) :
+    q1 c z-c = z*(q1 c z+conj c) := by
+  rw [q6 hz]; unfold q1; field_simp; ring
 
-theorem fromDisk_pos {c z : ℂ} (hc : 0 < c.re) (hz : ‖z‖ < 1) : 0 < (fromDisk c z).re := by
-  have hd := fromDisk_den hz
-  have hn : 0 < ‖fromDisk c z+conj c‖ := by
-    rw [fromDisk_add hd]
-    exact norm_pos_iff.mpr (div_ne_zero (toDisk_den hc hc) hd)
-  have hsmall : ‖fromDisk c z-c‖ < ‖fromDisk c z+conj c‖ := by
-    rw [fromDisk_sub hd,norm_mul]; simpa using mul_lt_mul_of_pos_right hz hn
-  have hg := cayley_gap c (fromDisk c z)
+theorem q8 {c z : ℂ} (hc : 0 < c.re) (hz : ‖z‖ < 1) : 0 < (q1 c z).re := by
+  have hd := q5 hz
+  have hn : 0 < ‖q1 c z+conj c‖ := by
+    rw [q6 hd]
+    exact norm_pos_iff.mpr (div_ne_zero (q3 hc hc) hd)
+  have hsmall : ‖q1 c z-c‖ < ‖q1 c z+conj c‖ := by
+    rw [q7 hd,norm_mul]; simpa using mul_lt_mul_of_pos_right hz hn
+  have hg := q2 c (q1 c z)
   have hsq := mul_self_lt_mul_self (norm_nonneg _) hsmall
   by_contra! h
   nlinarith [mul_nonpos_of_nonneg_of_nonpos hc.le h]
 
-theorem to_from_disk {c z : ℂ} (hc : 0 < c.re) (hz : ‖z‖ < 1) : toDisk c (fromDisk c z) = z := by
-  rw [toDisk,fromDisk_sub (fromDisk_den hz),mul_div_cancel_right₀ _ (toDisk_den hc (fromDisk_pos hc hz))]
+theorem q9 {c z : ℂ} (hc : 0 < c.re) (hz : ‖z‖ < 1) : q0 c (q1 c z) = z := by
+  rw [q0,q7 (q5 hz),mul_div_cancel_right₀ _ (q3 hc (q8 hc hz))]
 
-theorem from_to_disk {c w : ℂ} (hc : 0 < c.re) (hw : 0 < w.re) : fromDisk c (toDisk c w) = w := by
-  have hd := fromDisk_den (toDisk_lt hc hw)
-  rw [fromDisk,div_eq_iff hd]
-  unfold toDisk
-  field_simp [toDisk_den hc hw]; ring
+theorem q10 {c w : ℂ} (hc : 0 < c.re) (hw : 0 < w.re) : q1 c (q0 c w) = w := by
+  have hd := q5 (q4 hc hw)
+  rw [q1,div_eq_iff hd]
+  unfold q0
+  field_simp [q3 hc hw]; ring
 
-theorem toDisk_diff {c w : ℂ} (hc : 0 < c.re) (hw : 0 < w.re) :
-    DifferentiableAt ℂ (toDisk c) w := by
-  exact (differentiableAt_id.sub_const c).div (differentiableAt_id.add_const _) (toDisk_den hc hw)
+theorem q11 {c w : ℂ} (hc : 0 < c.re) (hw : 0 < w.re) :
+    DifferentiableAt ℂ (q0 c) w := by
+  exact (differentiableAt_id.sub_const c).div (differentiableAt_id.add_const _) (q3 hc hw)
 
-theorem fromDisk_diff {c z : ℂ} (hz : ‖z‖ < 1) :
-    DifferentiableAt ℂ (fromDisk c) z := by
+theorem q12 {c z : ℂ} (hz : ‖z‖ < 1) :
+    DifferentiableAt ℂ (q1 c) z := by
   exact ((differentiableAt_id.mul_const _).const_add _).div
-    (differentiableAt_id.const_sub _) (fromDisk_den hz)
+    (differentiableAt_id.const_sub _) (q5 hz)
 
-theorem toDisk_center_deriv {c : ℂ} (hc : 0 < c.re) :
-    HasDerivAt (toDisk c) (1/(c+conj c)) c := by
-  convert ((hasDerivAt_id c).sub_const c).div ((hasDerivAt_id c).add_const (conj c)) (toDisk_den hc hc) using 1
-  all_goals first | rfl | (dsimp; field_simp [toDisk_den hc hc] <;> ring)
+theorem q13 {c : ℂ} (hc : 0 < c.re) :
+    HasDerivAt (q0 c) (1/(c+conj c)) c := by
+  convert ((hasDerivAt_id c).sub_const c).div ((hasDerivAt_id c).add_const (conj c)) (q3 hc hc) using 1
+  all_goals first | rfl | (dsimp; field_simp [q3 hc hc] <;> ring)
 
-theorem fromDisk_zero_deriv (c : ℂ) : HasDerivAt (fromDisk c) (c+conj c) 0 := by
+theorem q14 (c : ℂ) : HasDerivAt (q1 c) (c+conj c) 0 := by
   convert (((hasDerivAt_id (0:ℂ)).mul_const (conj c)).const_add c).div
     ((hasDerivAt_id (0:ℂ)).const_sub (1:ℂ)) (by simp) using 1
   all_goals first | rfl | (dsimp; ring)
@@ -102,7 +102,7 @@ open Metric Set Filter
 open scoped Topology
 namespace RadicalIteration
 
-theorem schwarz_attracts {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (ball 0 1))
+theorem q15 {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f (ball 0 1))
     (h₀ : f 0 = 0) (hm : MapsTo f (ball 0 1) (closedBall (f 0) 1))
     (hd : ‖deriv f 0‖ < 1) {z : ℂ} (hz : ‖z‖ < 1) :
     Tendsto (fun n : ℕ => f^[n] z) atTop (𝓝 0) := by
@@ -155,7 +155,7 @@ open Complex Real
 open scoped ComplexConjugate
 namespace RadicalIteration
 
-theorem rotated_branch {c k : ℂ} (hc : 0 < c.re) (hk : 0 ≤ k.re) (hk₀ : k ≠ 0) :
+theorem q16 {c k : ℂ} (hc : 0 < c.re) (hk : 0 ≤ k.re) (hk₀ : k ≠ 0) :
     c*k ∈ slitPlane ∧ 0 < (c * Complex.exp ((-1/2:ℂ)*Complex.log (c*k))).re := by
   have hc₀ : c ≠ 0 := by rintro rfl; simp at hc
   have ha := abs_lt.mp (abs_arg_lt_pi_div_two_iff.mpr (Or.inl hc))
@@ -174,7 +174,7 @@ theorem rotated_branch {c k : ℂ} (hc : 0 < c.re) (hk : 0 ≤ k.re) (hk₀ : k 
     simp only [Complex.div_ofNat_im,Complex.sub_im,Complex.log_im,Set.mem_Ioo]
     constructor <;> linarith [ha.1,ha.2,hb.1,hb.2]
 
-theorem half_plane_step {c p : ℂ} {ρ : ℝ} (hc : 0 < c.re)
+theorem q17 {c p : ℂ} {ρ : ℝ} (hc : 0 < c.re)
     (hunit : c * conj c = 1) (hρ : 0 < ρ) (hρ' : ρ ≤ 1) (hp : 0 < (c*p).re) :
     let h := 1-(ρ:ℂ)*c^2+(ρ:ℂ)*c^2*p
     h ∈ slitPlane ∧ 0 < (c * Complex.exp ((-1/2:ℂ)*Complex.log h)).re := by
@@ -184,8 +184,8 @@ theorem half_plane_step {c p : ℂ} {ρ : ℝ} (hc : 0 < c.re)
   have hre : k.re = (1-ρ)*c.re+ρ*(c*p).re := by
     simp [k,Complex.add_re,Complex.sub_re]; ring
   have hk : 0 < k.re := by rw [hre]; positivity
-  exact heq.symm ▸ rotated_branch hc hk.le (by rintro h; simp [h] at hk)
-theorem half_plane_start {c : ℂ} {ρ : ℝ} (hc : 0 < c.re) (hu : c*conj c = 1)
+  exact heq.symm ▸ q16 hc hk.le (by rintro h; simp [h] at hk)
+theorem q18 {c : ℂ} {ρ : ℝ} (hc : 0 < c.re) (hu : c*conj c = 1)
     (hr : ρ ≤ 1) (ht : (ρ:ℂ)*c^2 ≠ 1) :
     let h := 1-(ρ:ℂ)*c^2
     h ∈ slitPlane ∧ 0 < (c * Complex.exp ((-1/2:ℂ)*Complex.log h)).re := by
@@ -198,9 +198,9 @@ theorem half_plane_start {c : ℂ} {ρ : ℝ} (hc : 0 < c.re) (hu : c*conj c = 1
     intro h
     rw [h,mul_zero] at heq
     exact ht (sub_eq_zero.mp heq).symm
-  exact heq.symm ▸ rotated_branch hc hk hk₀
+  exact heq.symm ▸ q16 hc hk hk₀
 
-theorem polar_half_phase {t : ℂ} (ht : t ∈ slitPlane) :
+theorem q19 {t : ℂ} (ht : t ∈ slitPlane) :
     ∃ c : ℂ, 0 < c.re ∧ c*conj c = 1 ∧ (‖t‖:ℂ)*c^2 = t := by
   let c := Complex.exp ((t.arg/2:ℝ)*Complex.I)
   have him : (((t.arg/2:ℝ):ℂ)*Complex.I).im = t.arg/2 := by simp
@@ -228,44 +228,44 @@ open Complex Metric Set Filter
 open scoped Topology ComplexConjugate
 namespace RadicalIteration
 
-theorem right_plane_attracts {F : ℂ → ℂ} {c d w : ℂ} (hc : 0 < c.re) (hw : 0 < w.re)
+theorem q20 {F : ℂ → ℂ} {c d w : ℂ} (hc : 0 < c.re) (hw : 0 < w.re)
     (hfix : F c = c) (hF : ∀ v : ℂ, 0 < v.re → 0 < (F v).re ∧ DifferentiableAt ℂ F v)
     (hd : HasDerivAt F d c) (hsmall : ‖d‖ < 1) :
     Tendsto (fun n : ℕ => F^[n] w) atTop (𝓝 c) := by
-  let g := (toDisk c) ∘ F ∘ (fromDisk c)
-  have hzero : fromDisk c 0 = c := by simp [fromDisk]
-  have hgzero : g 0 = 0 := by simp [g,hzero,hfix,toDisk]
-  have hmap (z : ℂ) (hz : ‖z‖ < 1) : 0 < (F (fromDisk c z)).re ∧ DifferentiableAt ℂ F (fromDisk c z) :=
-    hF _ (fromDisk_pos hc hz)
+  let g := (q0 c) ∘ F ∘ (q1 c)
+  have hzero : q1 c 0 = c := by simp [q1]
+  have hgzero : g 0 = 0 := by simp [g,hzero,hfix,q0]
+  have hmap (z : ℂ) (hz : ‖z‖ < 1) : 0 < (F (q1 c z)).re ∧ DifferentiableAt ℂ F (q1 c z) :=
+    hF _ (q8 hc hz)
   have hg : DifferentiableOn ℂ g (ball 0 1) := by
     intro z hz
     have hz' : ‖z‖ < 1 := by simpa using hz
-    exact ((toDisk_diff hc (hmap z hz').1).comp z ((hmap z hz').2.comp z (fromDisk_diff hz'))).differentiableWithinAt
+    exact ((q11 hc (hmap z hz').1).comp z ((hmap z hz').2.comp z (q12 hz'))).differentiableWithinAt
   have hmaps : MapsTo g (ball 0 1) (closedBall (g 0) 1) := by
     intro z hz
     have hz' : ‖z‖ < 1 := by simpa using hz
     rw [hgzero]
-    simpa [g] using (toDisk_lt hc (hmap z hz').1).le
+    simpa [g] using (q4 hc (hmap z hz').1).le
   have hder : HasDerivAt g d 0 := by
     have hf := hd
     rw [←hzero] at hf
-    have ho := toDisk_center_deriv hc
-    have ho' : HasDerivAt (toDisk c) (1/(c+conj c)) (F (fromDisk c 0)) := by
+    have ho := q13 hc
+    have ho' : HasDerivAt (q0 c) (1/(c+conj c)) (F (q1 c 0)) := by
       simpa [hzero,hfix] using ho
-    have he : (1/(c+conj c))*(d*(c+conj c)) = d := by field_simp [toDisk_den hc hc]
-    exact he ▸ ho'.comp 0 (hf.comp 0 (fromDisk_zero_deriv c))
-  have horbit := schwarz_attracts hg hgzero hmaps (hder.deriv.symm ▸ hsmall) (toDisk_lt hc hw)
+    have he : (1/(c+conj c))*(d*(c+conj c)) = d := by field_simp [q3 hc hc]
+    exact he ▸ ho'.comp 0 (hf.comp 0 (q14 c))
+  have horbit := q15 hg hgzero hmaps (hder.deriv.symm ▸ hsmall) (q4 hc hw)
   have hpos (n : ℕ) : 0 < (F^[n] w).re := by
     induction n with
     | zero => exact hw
     | succ n ih => rw [Function.iterate_succ_apply']; exact (hF _ ih).1
-  have heq (n : ℕ) : g^[n] (toDisk c w) = toDisk c (F^[n] w) := by
+  have heq (n : ℕ) : g^[n] (q0 c w) = q0 c (F^[n] w) := by
     induction n with
     | zero => rfl
-    | succ n ih => simp only [Function.iterate_succ_apply',ih,g,Function.comp_apply,from_to_disk hc (hpos n)]
-  have hcont := (fromDisk_diff (c := c) (z := 0) (by simp)).continuousAt
+    | succ n ih => simp only [Function.iterate_succ_apply',ih,g,Function.comp_apply,q10 hc (hpos n)]
+  have hcont := (q12 (c := c) (z := 0) (by simp)).continuousAt
   have hh := hcont.tendsto.comp horbit
-  simpa only [Function.comp_def,heq,from_to_disk hc (hpos _),hzero] using hh
+  simpa only [Function.comp_def,heq,q10 hc (hpos _),hzero] using hh
 
 end RadicalIteration
 
@@ -276,94 +276,94 @@ section
 namespace RadicalIteration
 open OMA.S_oeis_a351510 PowerSeries
 
-def Represents (d : ℕ) (l : List ℚ) (F : PowerSeries ℚ) : Prop :=
+def q21 (d : ℕ) (l : List ℚ) (F : PowerSeries ℚ) : Prop :=
   ∀ k < d, l.getD k 0 = coeff k F
 
-private theorem map_entry (f : ℕ → ℚ) {k d : ℕ} (hk : k < d) :
+private theorem q22 (f : ℕ → ℚ) {k d : ℕ} (hk : k < d) :
     ((List.range d).map f).getD k 0 = f k := by
   simp [List.getD_eq_getElem?_getD, hk]
 
-theorem unit_represents (d : ℕ) : Represents d (unitCoeffs d) 1 := by
+theorem q23 (d : ℕ) : q21 d (unitCoeffs d) 1 := by
   intro k hk
-  rw [unitCoeffs,map_entry _ hk,coeff_one]
+  rw [unitCoeffs,q22 _ hk,coeff_one]
 
-theorem mul_represents {d : ℕ} {l m : List ℚ} {F G : PowerSeries ℚ}
-    (hl : Represents d l F) (hm : Represents d m G) :
-    Represents d (mulCoeffs d l m) (F*G) := by
+theorem q24 {d : ℕ} {l m : List ℚ} {F G : PowerSeries ℚ}
+    (hl : q21 d l F) (hm : q21 d m G) :
+    q21 d (mulCoeffs d l m) (F*G) := by
   intro k hk
-  rw [mulCoeffs,map_entry _ hk,coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ
+  rw [mulCoeffs,q22 _ hk,coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ
     (fun i j => coeff i F * coeff j G)]
   apply Finset.sum_congr rfl
   intro i hi
   have : i < k+1 := Finset.mem_range.mp hi
   rw [hl i (by omega),hm (k-i) (by omega)]
 
-def binWeight (j : ℕ) : ℚ := (-1 : ℚ)^j * (Nat.choose (2*j) j : ℚ)/4^j
+def q25 (j : ℕ) : ℚ := (-1 : ℚ)^j * (Nat.choose (2*j) j : ℚ)/4^j
 
-noncomputable def binSum (F : PowerSeries ℚ) (m : ℕ) :=
-  ∑ j ∈ Finset.range m, C (binWeight j) * F^j
+noncomputable def q26 (F : PowerSeries ℚ) (m : ℕ) :=
+  ∑ j ∈ Finset.range m, C (q25 j) * F^j
 
-private def advance (d : ℕ) (h : List ℚ) (s : List ℚ × List ℚ) (j : ℕ) :=
-  ((List.range d).map (fun k => s.1.getD k 0 + binWeight j * s.2.getD k 0),
+private def q27 (d : ℕ) (h : List ℚ) (s : List ℚ × List ℚ) (j : ℕ) :=
+  ((List.range d).map (fun k => s.1.getD k 0 + q25 j * s.2.getD k 0),
    mulCoeffs d s.2 h)
 
-private theorem fold_represents {d : ℕ} {h : List ℚ} {F : PowerSeries ℚ}
-    (hh : Represents d h F) (m : ℕ) :
-    let s := (List.range m).foldl (advance d h) (List.replicate d 0, unitCoeffs d)
-    Represents d s.1 (binSum F m) ∧ Represents d s.2 (F^m) := by
+private theorem q28 {d : ℕ} {h : List ℚ} {F : PowerSeries ℚ}
+    (hh : q21 d h F) (m : ℕ) :
+    let s := (List.range m).foldl (q27 d h) (List.replicate d 0, unitCoeffs d)
+    q21 d s.1 (q26 F m) ∧ q21 d s.2 (F^m) := by
   induction m with
   | zero =>
     constructor
     · intro k hk
-      simp [binSum,List.getD_eq_getElem?_getD,hk]
-    · simpa using unit_represents d
+      simp [q26,List.getD_eq_getElem?_getD,hk]
+    · simpa using q23 d
   | succ m ih =>
     obtain ⟨hs,hp⟩ := ih
     rw [List.range_succ,List.foldl_append]
     constructor
     · intro k hk
-      dsimp only [List.foldl,advance]
-      rw [map_entry _ hk,hs k hk,hp k hk]
-      simp only [binSum,Finset.sum_range_succ,map_add,coeff_C_mul]
-    · simpa only [List.foldl,advance,pow_succ] using mul_represents hp hh
+      dsimp only [List.foldl,q27]
+      rw [q22 _ hk,hs k hk,hp k hk]
+      simp only [q26,Finset.sum_range_succ,map_add,coeff_C_mul]
+    · simpa only [List.foldl,q27,pow_succ] using q24 hp hh
 
-theorem reciprocal_represents {d : ℕ} {h : List ℚ} {F : PowerSeries ℚ}
-    (hh : Represents d h F) : Represents d (reciprocalSqrt d h) (binSum F d) :=
-  (fold_represents hh d).1
+theorem q29 {d : ℕ} {h : List ℚ} {F : PowerSeries ℚ}
+    (hh : q21 d h F) : q21 d (reciprocalSqrt d h) (q26 F d) :=
+  (q28 hh d).1
 
-noncomputable def rootSeries (G : PowerSeries ℚ) : PowerSeries ℚ :=
-  PowerSeries.mk fun n => coeff n (binSum (X*G) (n+1))
+noncomputable def q30 (G : PowerSeries ℚ) : PowerSeries ℚ :=
+  PowerSeries.mk fun n => coeff n (q26 (X*G) (n+1))
 
-theorem bin_stable (G : PowerSeries ℚ) (k d : ℕ) (hd : k < d) :
-    coeff k (binSum (X*G) d) = coeff k (rootSeries G) := by
-  rw [rootSeries,coeff_mk]
+theorem q31 (G : PowerSeries ℚ) (k d : ℕ) (hd : k < d) :
+    coeff k (q26 (X*G) d) = coeff k (q30 G) := by
+  rw [q30,coeff_mk]
   induction d,hd using Nat.le_induction with
   | base => rfl
   | succ d hd ih =>
-    rw [binSum,Finset.sum_range_succ,map_add,coeff_C_mul,mul_pow,coeff_X_pow_mul',
+    rw [q26,Finset.sum_range_succ,map_add,coeff_C_mul,mul_pow,coeff_X_pow_mul',
       if_neg (by omega),mul_zero,add_zero]
     exact ih
 
-noncomputable def iterateSeries : ℕ → PowerSeries ℚ
-  | 0 => rootSeries (-4)
-  | m+1 => rootSeries (4*(iterateSeries m - 1))
+noncomputable def q32 : ℕ → PowerSeries ℚ
+  | 0 => q30 (-4)
+  | m+1 => q30 (4*(q32 m - 1))
 
-theorem stage_represents (d m : ℕ) : Represents d (stage d m) (iterateSeries m) := by
+theorem q33 (d m : ℕ) : q21 d (stage d m) (q32 m) := by
   induction m with
   | zero =>
-    have h : Represents d ((List.range d).map fun k => if k = 1 then -4 else 0) (X*(-4)) := by
+    have h : q21 d ((List.range d).map fun k => if k = 1 then -4 else 0) (X*(-4)) := by
       intro k hk
-      rw [map_entry _ hk]
+      rw [q22 _ hk]
       rw [show X*(-4 : PowerSeries ℚ) = C (-4:ℚ) * X^1 by
         rw [map_neg,map_ofNat,pow_one,mul_comm], coeff_C_mul_X_pow]
     intro k hk
-    exact (reciprocal_represents h k hk).trans (bin_stable _ _ _ hk)
+    exact (q29 h k hk).trans (q31 _ _ _ hk)
   | succ m ih =>
-    let G := 4*(iterateSeries m-1)
-    have h : Represents d ((List.range d).map (fun k =>
+    let G := 4*(q32 m-1)
+    have h : q21 d ((List.range d).map (fun k =>
         if k = 0 then 0 else 4*((stage d m).getD (k-1) 0 - if k=1 then 1 else 0))) (X*G) := by
       intro k hk
-      rw [map_entry _ hk]
+      rw [q22 _ hk]
       cases k with
       | zero => simp [coeff_zero_eq_constantCoeff_apply]
       | succ k =>
@@ -371,15 +371,15 @@ theorem stage_represents (d m : ℕ) : Represents d (stage d m) (iterateSeries m
         simp only [Nat.succ_ne_zero, if_false,Nat.succ_sub_one, Nat.succ_le_succ_iff,
           Nat.zero_le, if_true]
         rw [ih k (by omega)]
-        change _ = coeff k (4*(iterateSeries m-1))
+        change _ = coeff k (4*(q32 m-1))
         rw [show (4:PowerSeries ℚ) = C (4:ℚ) by rw [map_ofNat],coeff_C_mul,map_sub,coeff_one]
         simp
     intro k hk
-    exact (reciprocal_represents h k hk).trans (bin_stable _ _ _ hk)
+    exact (q29 h k hk).trans (q31 _ _ _ hk)
 
-theorem diagonal_coeff (n : ℕ) :
-    a n = -coeff (2*n+1) (iterateSeries n) / (-2:ℚ)^(n+1) := by
-  rw [a,stage_represents (2*n+2) n (2*n+1) (by omega)]
+theorem q34 (n : ℕ) :
+    a n = -coeff (2*n+1) (q32 n) / (-2:ℚ)^(n+1) := by
+  rw [a,q33 (2*n+2) n (2*n+1) (by omega)]
 
 end RadicalIteration
 
@@ -390,14 +390,14 @@ section
 namespace RadicalIteration
 open PowerSeries
 
-theorem weight_is_choose (n : ℕ) : binWeight n = Ring.choose (-1/2:ℚ) n := by
+theorem q35 (n : ℕ) : q25 n = Ring.choose (-1/2:ℚ) n := by
   induction n with
-  | zero => simp [binWeight]
+  | zero => simp [q25]
   | succ n ih =>
     have hc : ((n:ℚ)+1)*(Nat.centralBinom (n+1):ℚ) =
         2*(2*n+1)*(Nat.centralBinom n:ℚ) := by exact_mod_cast Nat.succ_mul_centralBinom_succ n
-    have hw : ((n:ℚ)+1)*binWeight (n+1) = (-1/2-n)*binWeight n := by
-      unfold binWeight
+    have hw : ((n:ℚ)+1)*q25 (n+1) = (-1/2-n)*q25 n := by
+      unfold q25
       change ((n:ℚ)+1)*((-1:ℚ)^(n+1)*(Nat.centralBinom (n+1):ℚ)/4^(n+1)) =
         (-1/2-n)*((-1:ℚ)^n*(Nat.centralBinom n:ℚ)/4^n)
       rw [pow_succ,pow_succ (4:ℚ)]
@@ -412,25 +412,25 @@ theorem weight_is_choose (n : ℕ) : binWeight n = Ring.choose (-1/2:ℚ) n := b
     rw [ih] at hw
     exact mul_left_cancel₀ (by positivity : (n:ℚ)+1 ≠ 0) (hw.trans hq.symm)
 
-private theorem can_subst (G : PowerSeries ℚ) : HasSubst (X*G) :=
+private theorem q36 (G : PowerSeries ℚ) : HasSubst (X*G) :=
   HasSubst.of_constantCoeff_zero' (by simp)
 
-theorem root_subst (G : PowerSeries ℚ) :
-    rootSeries G = subst (X*G) (PowerSeries.binomialSeries ℚ (-1/2:ℚ)) := by
+theorem q37 (G : PowerSeries ℚ) :
+    q30 G = subst (X*G) (PowerSeries.binomialSeries ℚ (-1/2:ℚ)) := by
   ext k
-  rw [rootSeries,coeff_mk,binSum,map_sum,coeff_subst' (can_subst G)]
+  rw [q30,coeff_mk,q26,map_sum,coeff_subst' (q36 G)]
   rw [finsum_eq_sum_of_support_subset _ (s := Finset.range (k+1)) ?_]
   · apply Finset.sum_congr rfl
     intro j _
-    simp [coeff_C_mul,weight_is_choose,smul_eq_mul]
+    simp [coeff_C_mul,q35,smul_eq_mul]
   · intro j hj
     by_contra! h
     have h' : k < j := by simpa using h
     apply hj
     simp [mul_pow,coeff_X_pow_mul',Nat.not_le.mpr h']
 
-theorem root_algebraic (G : PowerSeries ℚ) :
-    (1 + X*G)*(rootSeries G)^2 = 1 := by
+theorem q38 (G : PowerSeries ℚ) :
+    (1 + X*G)*(q30 G)^2 = 1 := by
   let B := PowerSeries.binomialSeries ℚ (R := ℚ)
   have hone : B 1 = 1+X := by simpa [B] using PowerSeries.binomialSeries_nat (R := ℚ) (A := ℚ) 1
   have hid : B 1 * (B (-1/2))^2 = 1 := by
@@ -439,9 +439,9 @@ theorem root_algebraic (G : PowerSeries ℚ) :
     dsimp [B]
     rw [← PowerSeries.binomialSeries_add]; norm_num
   rw [hone] at hid
-  have h := congrArg (substAlgHom (R := ℚ) (can_subst G)) hid
+  have h := congrArg (substAlgHom (R := ℚ) (q36 G)) hid
   simp only [map_mul,map_add,map_pow,map_one,substAlgHom_X] at h
-  simpa only [root_subst,B,coe_substAlgHom] using h
+  simpa only [q37,B,coe_substAlgHom] using h
 
 end RadicalIteration
 
@@ -453,34 +453,34 @@ namespace RadicalIteration
 open PowerSeries Filter
 open scoped Topology
 
-noncomputable def taylorAtZero (f : ℂ → ℂ) : PowerSeries ℂ :=
+noncomputable def q39 (f : ℂ → ℂ) : PowerSeries ℂ :=
   PowerSeries.mk fun k => iteratedDeriv k f 0 / (k.factorial:ℂ)
 
-theorem taylor_germ {f g : ℂ → ℂ} (h : f =ᶠ[𝓝 0] g) :
-    taylorAtZero f = taylorAtZero g := by
+theorem q40 {f g : ℂ → ℂ} (h : f =ᶠ[𝓝 0] g) :
+    q39 f = q39 g := by
   ext k
-  simp [taylorAtZero,h.iteratedDeriv_eq k]
+  simp [q39,h.iteratedDeriv_eq k]
 
-theorem taylor_const (c : ℂ) : taylorAtZero (fun _ => c) = C c := by
+theorem q41 (c : ℂ) : q39 (fun _ => c) = C c := by
   ext k
-  cases k <;> simp [taylorAtZero,iteratedDeriv_const,coeff_C]
+  cases k <;> simp [q39,iteratedDeriv_const,coeff_C]
 
-theorem taylor_id : taylorAtZero (fun z => z) = X := by
+theorem q42 : q39 (fun z => z) = X := by
   ext k
-  simp only [taylorAtZero,coeff_mk,iteratedDeriv_fun_id_zero,coeff_X]
+  simp only [q39,coeff_mk,iteratedDeriv_fun_id_zero,coeff_X]
   by_cases h : k = 1 <;> simp [h]
 
-theorem taylor_add {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
-    taylorAtZero (f+g) = taylorAtZero f + taylorAtZero g := by
+theorem q43 {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
+    q39 (f+g) = q39 f + q39 g := by
   ext k
-  simp [taylorAtZero,iteratedDeriv_add hf.contDiffAt hg.contDiffAt,add_div]
+  simp [q39,iteratedDeriv_add hf.contDiffAt hg.contDiffAt,add_div]
 
-theorem taylor_mul {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
-    taylorAtZero (f*g) = taylorAtZero f * taylorAtZero g := by
+theorem q44 {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
+    q39 (f*g) = q39 f * q39 g := by
   ext k
   rw [coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => coeff i (taylorAtZero f) * coeff j (taylorAtZero g))]
-  simp only [taylorAtZero,coeff_mk,iteratedDeriv_mul hf.contDiffAt hg.contDiffAt,Finset.sum_div]
+    (fun i j => coeff i (q39 f) * coeff j (q39 g))]
+  simp only [q39,coeff_mk,iteratedDeriv_mul hf.contDiffAt hg.contDiffAt,Finset.sum_div]
   apply Finset.sum_congr rfl
   intro i hi
   have hi' : i ≤ k := by simpa using hi
@@ -500,39 +500,39 @@ namespace RadicalIteration
 open PowerSeries Filter
 open scoped Topology
 
-noncomputable def inverseRoot (h : ℂ → ℂ) (z : ℂ) : ℂ :=
+noncomputable def q45 (h : ℂ → ℂ) (z : ℂ) : ℂ :=
   Complex.exp ((-1/2:ℂ)*Complex.log (h z))
 
-theorem inverseRoot_at_zero {h : ℂ → ℂ} (h₀ : h 0 = 1) : inverseRoot h 0 = 1 := by
-  simp [inverseRoot,h₀]
+theorem q46 {h : ℂ → ℂ} (h₀ : h 0 = 1) : q45 h 0 = 1 := by
+  simp [q45,h₀]
 
-theorem inverseRoot_analytic {h : ℂ → ℂ} (ha : AnalyticAt ℂ h 0) (h₀ : h 0 = 1) :
-    AnalyticAt ℂ (inverseRoot h) 0 := by
+theorem q47 {h : ℂ → ℂ} (ha : AnalyticAt ℂ h 0) (h₀ : h 0 = 1) :
+    AnalyticAt ℂ (q45 h) 0 := by
   exact (analyticAt_const.mul (ha.clog (by simp [h₀]))).cexp
 
-theorem inverseRoot_identity {h : ℂ → ℂ} {z : ℂ} (hz : h z ≠ 0) :
-    h z * (inverseRoot h z)^2 = 1 := by
-  rw [inverseRoot,pow_two,←Complex.exp_add,show (-1/2:ℂ)*Complex.log (h z)+
+theorem q48 {h : ℂ → ℂ} {z : ℂ} (hz : h z ≠ 0) :
+    h z * (q45 h z)^2 = 1 := by
+  rw [q45,pow_two,←Complex.exp_add,show (-1/2:ℂ)*Complex.log (h z)+
       (-1/2)*Complex.log (h z) = -Complex.log (h z) by ring,Complex.exp_neg,
       Complex.exp_log hz,mul_inv_cancel₀ hz]
 
-theorem taylor_root_unique {h : ℂ → ℂ} (ha : AnalyticAt ℂ h 0) (h₀ : h 0 = 1)
-    (P : PowerSeries ℂ) (hp : constantCoeff P = 1) (heq : taylorAtZero h * P^2 = 1) :
-    taylorAtZero (inverseRoot h) = P := by
-  let f := inverseRoot h
-  have hf : AnalyticAt ℂ f 0 := inverseRoot_analytic ha h₀
+theorem q49 {h : ℂ → ℂ} (ha : AnalyticAt ℂ h 0) (h₀ : h 0 = 1)
+    (P : PowerSeries ℂ) (hp : constantCoeff P = 1) (heq : q39 h * P^2 = 1) :
+    q39 (q45 h) = P := by
+  let f := q45 h
+  have hf : AnalyticAt ℂ f 0 := q47 ha h₀
   have hh : (h*(f*f)) =ᶠ[𝓝 0] (fun _ => (1:ℂ)) := by
     filter_upwards [ha.continuousAt.eventually_ne (by simpa [h₀] : h 0 ≠ 0)] with z hz
-    change h z * (inverseRoot h z * inverseRoot h z) = 1
-    simpa only [pow_two] using inverseRoot_identity hz
-  have ht := taylor_germ hh
-  rw [taylor_mul ha (hf.mul hf),taylor_mul hf hf,taylor_const,map_one,←pow_two] at ht
-  have hn : taylorAtZero h ≠ 0 := by intro hz; simp [hz] at heq
+    change h z * (q45 h z * q45 h z) = 1
+    simpa only [pow_two] using q48 hz
+  have ht := q40 hh
+  rw [q44 ha (hf.mul hf),q44 hf hf,q41,map_one,←pow_two] at ht
+  have hn : q39 h ≠ 0 := by intro hz; simp [hz] at heq
   have hs := mul_left_cancel₀ hn (ht.trans heq.symm)
   rcases sq_eq_sq_iff_eq_or_eq_neg.mp hs with e | e
   · exact e
   · have hh' := congrArg (coeff 0) e
-    simp [taylorAtZero,f,inverseRoot_at_zero h₀,coeff_zero_eq_constantCoeff_apply,hp] at hh'
+    simp [q39,f,q46 h₀,coeff_zero_eq_constantCoeff_apply,hp] at hh'
     norm_num at hh'
 
 end RadicalIteration
@@ -546,12 +546,12 @@ open PowerSeries
 
 /-- A perturbation starting at degree r+1 agrees with the linear term of the
     binomial series through degree 2r+1. -/
-theorem root_linear_range (G : PowerSeries ℚ) (r k : ℕ) (hk : k < 2*(r+1)) :
-    coeff k (rootSeries (X^r*G)) = coeff k (1 + C (-1/2:ℚ)*(X^(r+1)*G)) := by
-  rw [←bin_stable _ k (k+2) (by omega),binSum,map_sum]
+theorem q50 (G : PowerSeries ℚ) (r k : ℕ) (hk : k < 2*(r+1)) :
+    coeff k (q30 (X^r*G)) = coeff k (1 + C (-1/2:ℚ)*(X^(r+1)*G)) := by
+  rw [←q31 _ k (k+2) (by omega),q26,map_sum]
   have hX : X*(X^r*G) = X^(r+1)*G := by rw [pow_succ]; ring
   rw [hX]
-  let term (j : ℕ) := coeff k (C (binWeight j)*(X^(r+1)*G)^j)
+  let term (j : ℕ) := coeff k (C (q25 j)*(X^(r+1)*G)^j)
   change (∑ j ∈ Finset.range (k+2),term j) = _
   rw [Finset.sum_range_succ',Finset.sum_range_succ']
   have z (j : ℕ) : term (j+1+1) = 0 := by
@@ -559,32 +559,32 @@ theorem root_linear_range (G : PowerSeries ℚ) (r k : ℕ) (hk : k < 2*(r+1)) :
     simp [term,coeff_C_mul,mul_pow,←pow_mul,coeff_X_pow_mul',Nat.not_le.mpr h]
   simp only [z,Finset.sum_const_zero,zero_add,term,zero_add,add_zero,pow_zero,pow_one,mul_one]
   rw [map_add]
-  norm_num [binWeight, Nat.choose] <;> ring
+  norm_num [q25, Nat.choose] <;> ring
 
-theorem iterate_order (m : ℕ) : (X : PowerSeries ℚ)^(m+1) ∣ iterateSeries m - 1 := by
+theorem q51 (m : ℕ) : (X : PowerSeries ℚ)^(m+1) ∣ q32 m - 1 := by
   induction m with
   | zero =>
     apply X_pow_dvd_iff.mpr
     intro k hk
     have : k = 0 := by omega
     subst k
-    have h := root_linear_range (-4) 0 0 (by decide)
-    simp [iterateSeries,coeff_zero_eq_constantCoeff_apply] at h ⊢
+    have h := q50 (-4) 0 0 (by decide)
+    simp [q32,coeff_zero_eq_constantCoeff_apply] at h ⊢
     exact sub_eq_zero.mpr h
   | succ m ih =>
     obtain ⟨G,hG⟩ := ih
     apply X_pow_dvd_iff.mpr
     intro k hk
-    have h := root_linear_range (4*G) (m+1) k (by omega)
-    rw [map_sub,iterateSeries,hG,show 4*(X^(m+1)*G) = X^(m+1)*(4*G) by ring,h,
+    have h := q50 (4*G) (m+1) k (by omega)
+    rw [map_sub,q32,hG,show 4*(X^(m+1)*G) = X^(m+1)*(4*G) by ring,h,
       map_add,coeff_C_mul,coeff_X_pow_mul',if_neg (by omega)]
     ring
 
-theorem iterate_linear (m k : ℕ) (hk : k+1 < 2*(m+2)) :
-    coeff (k+1) (iterateSeries (m+1)) = -2*coeff k (iterateSeries m-1) := by
-  obtain ⟨G,hG⟩ := iterate_order m
-  have h := root_linear_range (4*G) (m+1) (k+1) hk
-  rw [iterateSeries,hG,show 4*(X^(m+1)*G) = X^(m+1)*(4*G) by ring,h,map_add,
+theorem q52 (m k : ℕ) (hk : k+1 < 2*(m+2)) :
+    coeff (k+1) (q32 (m+1)) = -2*coeff k (q32 m-1) := by
+  obtain ⟨G,hG⟩ := q51 m
+  have h := q50 (4*G) (m+1) (k+1) hk
+  rw [q32,hG,show 4*(X^(m+1)*G) = X^(m+1)*(4*G) by ring,h,map_add,
     coeff_one,if_neg (by omega),zero_add]
   have hr : C (-1/2:ℚ)*(X^(m+1+1)*(4*G)) = X*(C (-2:ℚ)*(X^(m+1)*G)) := by
     have hc : C (-1/2:ℚ)*(4 : PowerSeries ℚ) = C (-2:ℚ) := by
@@ -593,13 +593,13 @@ theorem iterate_linear (m k : ℕ) (hk : k+1 < 2*(m+2)) :
   rw [hr,show X*(C (-2:ℚ)*(X^(m+1)*G)) = (C (-2:ℚ)*(X^(m+1)*G))*X^1 by simp [mul_comm],
     coeff_mul_X_pow,coeff_C_mul]
 
-theorem diagonal_stable (n m : ℕ) (hn : n ≤ m) :
-    OMA.S_oeis_a351510.a n = -coeff (m+n+1) (iterateSeries m) / (-2:ℚ)^(m+1) := by
+theorem q53 (n m : ℕ) (hn : n ≤ m) :
+    OMA.S_oeis_a351510.a n = -coeff (m+n+1) (q32 m) / (-2:ℚ)^(m+1) := by
   induction m,hn using Nat.le_induction with
-  | base => simpa [two_mul] using diagonal_coeff n
+  | base => simpa [two_mul] using q34 n
   | succ m hm ih =>
     rw [ih,show m+1+n+1 = (m+n+1)+1 by omega,
-      iterate_linear m (m+n+1) (by omega),map_sub,coeff_one,if_neg (by omega),sub_zero,
+      q52 m (m+n+1) (by omega),map_sub,coeff_one,if_neg (by omega),sub_zero,
       pow_succ (-2:ℚ) (m+1)]
     field_simp <;> ring
 
@@ -612,60 +612,60 @@ section
 namespace RadicalIteration
 open PowerSeries
 
-noncomputable def liftSeries : PowerSeries ℚ →+* PowerSeries ℂ := PowerSeries.map (algebraMap ℚ ℂ)
+noncomputable def q54 : PowerSeries ℚ →+* PowerSeries ℂ := PowerSeries.map (algebraMap ℚ ℂ)
 
-noncomputable def radicand (g : ℂ → ℂ) := (fun _ => (1:ℂ)) + (fun z => z)*g
+noncomputable def q55 (g : ℂ → ℂ) := (fun _ => (1:ℂ)) + (fun z => z)*g
 
-theorem radicand_analytic {g : ℂ → ℂ} (hg : AnalyticAt ℂ g 0) : AnalyticAt ℂ (radicand g) 0 :=
+theorem q56 {g : ℂ → ℂ} (hg : AnalyticAt ℂ g 0) : AnalyticAt ℂ (q55 g) 0 :=
   analyticAt_const.add (analyticAt_id.mul hg)
 
-theorem radicand_zero (g : ℂ → ℂ) : radicand g 0 = 1 := by simp [radicand]
+theorem q57 (g : ℂ → ℂ) : q55 g 0 = 1 := by simp [q55]
 
-theorem taylor_inverse_germ {g : ℂ → ℂ} (hg : AnalyticAt ℂ g 0) {G : PowerSeries ℚ}
-    (hG : taylorAtZero g = liftSeries G) :
-    taylorAtZero (inverseRoot (radicand g)) = liftSeries (rootSeries G) := by
-  apply taylor_root_unique (radicand_analytic hg) (radicand_zero _)
-  · have h := root_linear_range G 0 0 (by decide)
-    rw [←coeff_zero_eq_constantCoeff_apply,liftSeries,coeff_map]
-    simpa [liftSeries,coeff_zero_eq_constantCoeff_apply] using congrArg (algebraMap ℚ ℂ) h
+theorem q58 {g : ℂ → ℂ} (hg : AnalyticAt ℂ g 0) {G : PowerSeries ℚ}
+    (hG : q39 g = q54 G) :
+    q39 (q45 (q55 g)) = q54 (q30 G) := by
+  apply q49 (q56 hg) (q57 _)
+  · have h := q50 G 0 0 (by decide)
+    rw [←coeff_zero_eq_constantCoeff_apply,q54,coeff_map]
+    simpa [q54,coeff_zero_eq_constantCoeff_apply] using congrArg (algebraMap ℚ ℂ) h
   · have hi : AnalyticAt ℂ (fun z : ℂ => z) 0 := analyticAt_id
     have hc : AnalyticAt ℂ (fun _ : ℂ => (1:ℂ)) 0 := analyticAt_const
-    rw [radicand,taylor_add hc (hi.mul hg),taylor_mul hi hg,taylor_const,map_one,taylor_id,hG]
-    have h := congrArg liftSeries (root_algebraic G)
-    simpa [liftSeries] using h
+    rw [q55,q43 hc (hi.mul hg),q44 hi hg,q41,map_one,q42,hG]
+    have h := congrArg q54 (q38 G)
+    simpa [q54] using h
 
-noncomputable def germIterate : ℕ → ℂ → ℂ
-  | 0 => inverseRoot (radicand (fun _ => -4))
-  | m+1 => inverseRoot (radicand ((fun _ => 4)*((germIterate m)+(fun _ => -1))))
+noncomputable def q59 : ℕ → ℂ → ℂ
+  | 0 => q45 (q55 (fun _ => -4))
+  | m+1 => q45 (q55 ((fun _ => 4)*((q59 m)+(fun _ => -1))))
 
-theorem germ_matches (m : ℕ) : AnalyticAt ℂ (germIterate m) 0 ∧
-    taylorAtZero (germIterate m) = liftSeries (iterateSeries m) := by
+theorem q60 (m : ℕ) : AnalyticAt ℂ (q59 m) 0 ∧
+    q39 (q59 m) = q54 (q32 m) := by
   induction m with
   | zero =>
     constructor
-    · exact inverseRoot_analytic (radicand_analytic analyticAt_const) (radicand_zero _)
-    · apply taylor_inverse_germ analyticAt_const
-      rw [taylor_const]
+    · exact q47 (q56 analyticAt_const) (q57 _)
+    · apply q58 analyticAt_const
+      rw [q41]
       simp only [map_neg,map_ofNat]
   | succ m ih =>
     have ha := (analyticAt_const (v := (4:ℂ))).mul
       (ih.1.add (analyticAt_const (v := (-1:ℂ))))
     constructor
-    · exact inverseRoot_analytic (radicand_analytic ha) (radicand_zero _)
-    · apply taylor_inverse_germ ha
-      rw [taylor_mul analyticAt_const (ih.1.add analyticAt_const),
-        taylor_add ih.1 analyticAt_const,taylor_const,taylor_const,ih.2]
+    · exact q47 (q56 ha) (q57 _)
+    · apply q58 ha
+      rw [q44 analyticAt_const (ih.1.add analyticAt_const),
+        q43 ih.1 analyticAt_const,q41,q41,ih.2]
       simp [map_ofNat,sub_eq_add_neg]
 
 /-- Every sufficiently deep analytic iterate already gives the required diagonal entry. -/
-theorem analytic_diagonal (n m : ℕ) (hn : n ≤ m) :
+theorem q61 (n m : ℕ) (hn : n ≤ m) :
     (OMA.S_oeis_a351510.a n : ℂ) =
-    -iteratedDeriv (m+n+1) (germIterate m) 0 / ((m+n+1).factorial : ℂ) / (-2:ℂ)^(m+1) := by
-  have h := congrArg (coeff (m+n+1)) (germ_matches m).2
-  simp only [taylorAtZero,coeff_mk,liftSeries,coeff_map] at h
+    -iteratedDeriv (m+n+1) (q59 m) 0 / ((m+n+1).factorial : ℂ) / (-2:ℂ)^(m+1) := by
+  have h := congrArg (coeff (m+n+1)) (q60 m).2
+  simp only [q39,coeff_mk,q54,coeff_map] at h
   rw [neg_div, h]
   simpa only [map_div₀,map_neg,map_pow,map_ofNat,eq_ratCast] using
-    congrArg (algebraMap ℚ ℂ) (diagonal_stable n m hn)
+    congrArg (algebraMap ℚ ℂ) (q53 n m hn)
 
 end RadicalIteration
 
@@ -677,22 +677,22 @@ open Complex Filter
 open scoped Topology ComplexConjugate
 namespace RadicalIteration
 
-noncomputable def rotatedStep (ρ : ℝ) (c w : ℂ) :=
+noncomputable def q62 (ρ : ℝ) (c w : ℂ) :=
   c*Complex.exp ((-1/2:ℂ)*Complex.log (1-(ρ:ℂ)*c^2+(ρ:ℂ)*c*w))
 
-theorem rotated_orbit {ρ : ℝ} {c w : ℂ} (hc : 0 < c.re) (hu : c*conj c = 1)
+theorem q63 {ρ : ℝ} {c w : ℂ} (hc : 0 < c.re) (hu : c*conj c = 1)
     (hr : 0 < ρ) (hr' : ρ ≤ 1) (hw : 0 < w.re) :
-    Tendsto (fun n : ℕ => (rotatedStep ρ c)^[n] w) atTop (𝓝 c) := by
+    Tendsto (fun n : ℕ => (q62 ρ c)^[n] w) atTop (𝓝 c) := by
   have hc₀ : c ≠ 0 := by rintro rfl; simp at hc
   let h := fun x : ℂ => 1-(ρ:ℂ)*c^2+(ρ:ℂ)*c*x
   have hder (x : ℂ) : HasDerivAt h ((ρ:ℂ)*c) x := by
     simpa [h] using (((hasDerivAt_id x).const_mul ((ρ:ℂ)*c)).const_add (1-(ρ:ℂ)*c^2))
-  have hin (v : ℂ) (hv : 0 < v.re) : h v ∈ slitPlane ∧ 0 < (rotatedStep ρ c v).re := by
+  have hin (v : ℂ) (hv : 0 < v.re) : h v ∈ slitPlane ∧ 0 < (q62 ρ c v).re := by
     have hp : 0 < (c*(v/c)).re := by rw [show c*(v/c) = v by field_simp]; exact hv
     have eqv : (ρ:ℂ)*c^2*(v/c) = (ρ:ℂ)*c*v := by field_simp
-    simpa only [h,rotatedStep,eqv] using half_plane_step hc hu hr hr' hp
+    simpa only [h,q62,eqv] using q17 hc hu hr hr' hp
   have hbase : h c = 1 := by dsimp [h]; ring
-  have hd (v : ℂ) (hv : 0 < v.re) : HasDerivAt (rotatedStep ρ c)
+  have hd (v : ℂ) (hv : 0 < v.re) : HasDerivAt (q62 ρ c)
       (c*(Complex.exp ((-1/2:ℂ)*Complex.log (h v))*((-1/2:ℂ)*((h v)⁻¹*((ρ:ℂ)*c))))) v := by
     have hlog := (Complex.hasDerivAt_log (hin v hv).1).comp v (hder v)
     exact ((hlog.const_mul (-1/2:ℂ)).cexp).const_mul c
@@ -700,7 +700,7 @@ theorem rotated_orbit {ρ : ℝ} {c w : ℂ} (hc : 0 < c.re) (hu : c*conj c = 1)
     have hh := congrArg norm hu
     simp at hh
     nlinarith [norm_nonneg c]
-  apply right_plane_attracts hc hw (d := -((ρ:ℂ)*c^2)/2)
+  apply q20 hc hw (d := -((ρ:ℂ)*c^2)/2)
   · change c*Complex.exp ((-1/2:ℂ)*Complex.log (h c)) = c
     simp [hbase]
   · intro v hv; exact ⟨(hin v hv).2,(hd v hv).differentiableAt⟩
@@ -718,11 +718,11 @@ open Complex Filter
 open scoped Topology
 namespace RadicalIteration
 
-noncomputable def parameterStep (t p : ℂ) :=
+noncomputable def q64 (t p : ℂ) :=
   Complex.exp ((-1/2:ℂ)*Complex.log (1-t+t*p))
 
-theorem germ_orbit (t : ℂ) (m : ℕ) :
-    germIterate m (t/4) = (parameterStep t)^[m+1] 0 := by
+theorem q65 (t : ℂ) (m : ℕ) :
+    q59 m (t/4) = (q64 t)^[m+1] 0 := by
   induction m with
   | zero =>
     change Complex.exp ((-1/2:ℂ)*Complex.log (1+(t/4)*(-4))) =
@@ -730,22 +730,22 @@ theorem germ_orbit (t : ℂ) (m : ℕ) :
     rw [show 1+(t/4)*(-4) = 1-t+t*0 by ring]
   | succ m ih =>
     rw [Function.iterate_succ_apply',←ih]
-    change Complex.exp ((-1/2:ℂ)*Complex.log (1+(t/4)*(4*(germIterate m (t/4)+(-1))))) =
-      Complex.exp ((-1/2:ℂ)*Complex.log (1-t+t*germIterate m (t/4)))
-    rw [show 1+(t/4)*(4*(germIterate m (t/4)+(-1))) = 1-t+t*germIterate m (t/4) by ring]
+    change Complex.exp ((-1/2:ℂ)*Complex.log (1+(t/4)*(4*(q59 m (t/4)+(-1))))) =
+      Complex.exp ((-1/2:ℂ)*Complex.log (1-t+t*q59 m (t/4)))
+    rw [show 1+(t/4)*(4*(q59 m (t/4)+(-1))) = 1-t+t*q59 m (t/4) by ring]
 
-theorem neg_radius_step {r x : ℝ} (hr : 0 ≤ r) (hx : x ≤ 1) :
-    parameterStep (-(r:ℂ)) (x:ℂ) = ((Real.sqrt (1+r*(1-x)))⁻¹ : ℝ) := by
+theorem q66 {r x : ℝ} (hr : 0 ≤ r) (hx : x ≤ 1) :
+    q64 (-(r:ℂ)) (x:ℂ) = ((Real.sqrt (1+r*(1-x)))⁻¹ : ℝ) := by
   let a := 1+r*(1-x)
   have ha : 0 < a := by dsimp [a]; nlinarith [mul_nonneg hr (sub_nonneg.mpr hx)]
-  rw [parameterStep,show 1-(-(r:ℂ))+(-(r:ℂ))*(x:ℂ) = (a:ℂ) by dsimp [a]; push_cast; ring,
+  rw [q64,show 1-(-(r:ℂ))+(-(r:ℂ))*(x:ℂ) = (a:ℂ) by dsimp [a]; push_cast; ring,
       ←Complex.ofReal_log ha.le]
   change _ = (((Real.sqrt a)⁻¹ : ℝ) : ℂ)
   rw [Real.sqrt_eq_rpow,Real.rpow_def_of_pos ha,←Real.exp_neg,Complex.ofReal_exp]
   congr 1; push_cast; ring
 
-theorem neg_radius_bound {r : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 1) (n : ℕ) :
-    ∃ x : ℝ, (parameterStep (-(r:ℂ)))^[n] 0 = (x:ℂ) ∧
+theorem q67 {r : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 1) (n : ℕ) :
+    ∃ x : ℝ, (q64 (-(r:ℂ)))^[n] 0 = (x:ℂ) ∧
       x ≤ 1 ∧ 1-x ≤ (1/2:ℝ)^n := by
   induction n with
   | zero => exact ⟨0,by simp,by norm_num,by norm_num⟩
@@ -758,7 +758,7 @@ theorem neg_radius_bound {r : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 1) (n : ℕ) :
     have hs₀ : 0 < s := by linarith
     have hs₂ : s^2 = a := Real.sq_sqrt (by linarith)
     refine ⟨s⁻¹,?_,(inv_le_one₀ hs₀).mpr hs,?_⟩
-    · rw [Function.iterate_succ_apply',he,neg_radius_step hr hx]
+    · rw [Function.iterate_succ_apply',he,q66 hr hx]
     · have hsq : 2*(s-1) ≤ r*(1-x) := by
         change s^2 = 1+r*(1-x) at hs₂
         nlinarith [sq_nonneg (s-1)]
@@ -779,21 +779,21 @@ open Complex Filter
 open scoped Topology ComplexConjugate
 namespace RadicalIteration
 
-theorem orbit_basin {t : ℂ} (ht : ‖t‖ ≤ 1) (hone : t ≠ 1) :
-    Tendsto (fun n : ℕ => (parameterStep t)^[n] 0) atTop (𝓝 1) ∧
-    ∀ n : ℕ, 1-t+t*((parameterStep t)^[n] 0) ∈ slitPlane := by
+theorem q68 {t : ℂ} (ht : ‖t‖ ≤ 1) (hone : t ≠ 1) :
+    Tendsto (fun n : ℕ => (q64 t)^[n] 0) atTop (𝓝 1) ∧
+    ∀ n : ℕ, 1-t+t*((q64 t)^[n] 0) ∈ slitPlane := by
   by_cases hcut : t ∈ slitPlane
-  · obtain ⟨c,hc,hu,he⟩ := polar_half_phase hcut
+  · obtain ⟨c,hc,hu,he⟩ := q19 hcut
     have hc₀ : c ≠ 0 := by rintro rfl; simp at hc
     have hr := norm_pos_iff.mpr (Complex.slitPlane_ne_zero hcut)
-    have hs := half_plane_start hc hu ht (by rwa [he])
+    have hs := q18 hc hu ht (by rwa [he])
     rw [he] at hs
-    let F := parameterStep t
-    have first : 0 < (c * F 0).re := by simpa [F,parameterStep] using hs.2
-    have hmul (p : ℂ) : rotatedStep ‖t‖ c (c*p) = c*F p := by
-      dsimp [rotatedStep,F,parameterStep]
+    let F := q64 t
+    have first : 0 < (c * F 0).re := by simpa [F,q64] using hs.2
+    have hmul (p : ℂ) : q62 ‖t‖ c (c*p) = c*F p := by
+      dsimp [q62,F,q64]
       rw [show (‖t‖:ℂ)*c*(c*p) = ((‖t‖:ℂ)*c^2)*p by ring,he]
-    have heq (n : ℕ) : (rotatedStep ‖t‖ c)^[n] (c*F 0) = c * F^[n+1] 0 := by
+    have heq (n : ℕ) : (q62 ‖t‖ c)^[n] (c*F 0) = c * F^[n+1] 0 := by
       induction n with
       | zero => simp
       | succ n ih => rw [Function.iterate_succ_apply',ih,hmul,Function.iterate_succ_apply' F (n+1)]
@@ -801,19 +801,19 @@ theorem orbit_basin {t : ℂ} (ht : ‖t‖ ≤ 1) (hone : t ≠ 1) :
       induction n with
       | zero => exact first
       | succ n ih =>
-        have h := half_plane_step hc hu hr ht ih
+        have h := q17 hc hu hr ht ih
         rw [he] at h
         rw [Function.iterate_succ_apply' F (n+1)]
         exact h.2
     constructor
-    · have hv := (rotated_orbit hc hu hr ht first).const_mul c⁻¹
+    · have hv := (q63 hc hu hr ht first).const_mul c⁻¹
       have htend : Tendsto (fun n : ℕ => F^[n+1] 0) atTop (𝓝 1) := by
         simpa only [heq,←mul_assoc,inv_mul_cancel₀ hc₀,one_mul] using hv
       exact (Filter.tendsto_add_atTop_iff_nat 1).mp htend
     · intro n; cases n with
       | zero => simpa using hs.1
       | succ n =>
-        have h := half_plane_step hc hu hr ht (hpos n)
+        have h := q17 hc hu hr ht (hpos n)
         rw [he] at h
         exact h.1
   · have hcut' := mt Complex.mem_slitPlane_iff.mpr hcut
@@ -828,24 +828,24 @@ theorem orbit_basin {t : ℂ} (ht : ‖t‖ ≤ 1) (hone : t ≠ 1) :
     · apply tendsto_iff_norm_sub_tendsto_zero.mpr
       apply squeeze_zero (fun _ => norm_nonneg _) (fun n => ?_)
         (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num))
-      obtain ⟨x,hx,hx₁,hx₂⟩ := neg_radius_bound hr hr' n
+      obtain ⟨x,hx,hx₁,hx₂⟩ := q67 hr hr' n
       rw [hx,←Complex.ofReal_one,←Complex.ofReal_sub,Complex.norm_real,Real.norm_eq_abs,
         abs_of_nonpos (sub_nonpos.mpr hx₁)]
       linarith
     · intro n
-      obtain ⟨x,hx,hx₁,_⟩ := neg_radius_bound hr hr' n
+      obtain ⟨x,hx,hx₁,_⟩ := q67 hr hr' n
       rw [hx,show 1-(-(r:ℂ))+(-(r:ℂ))*(x:ℂ) = ((1+r*(1-x):ℝ):ℂ) by push_cast; ring]
       apply Complex.ofReal_mem_slitPlane.mpr
       nlinarith [mul_nonneg hr (sub_nonneg.mpr hx₁)]
 
-theorem orbit_analytic {t : ℂ} (ht : ‖t‖ ≤ 1) (hone : t ≠ 1) (n : ℕ) :
-    AnalyticAt ℂ (fun v : ℂ => (parameterStep v)^[n] 0) t := by
+theorem q69 {t : ℂ} (ht : ‖t‖ ≤ 1) (hone : t ≠ 1) (n : ℕ) :
+    AnalyticAt ℂ (fun v : ℂ => (q64 v)^[n] 0) t := by
   induction n with
   | zero => exact analyticAt_const
   | succ n ih =>
-    simp only [Function.iterate_succ_apply',parameterStep]
+    simp only [Function.iterate_succ_apply',q64]
     exact (analyticAt_const.mul (((analyticAt_const.sub analyticAt_id).add
-      (analyticAt_id.mul ih)).clog ((orbit_basin ht hone).2 n))).cexp
+      (analyticAt_id.mul ih)).clog ((q68 ht hone).2 n))).cexp
 
 end RadicalIteration
 
@@ -857,7 +857,7 @@ open Complex Metric
 open scoped Real
 namespace RadicalIteration
 
-theorem scaled_deriv (f : ℂ → ℂ) (c : ℂ) (n : ℕ) :
+theorem q70 (f : ℂ → ℂ) (c : ℂ) (n : ℕ) :
     iteratedDeriv n (fun x => f (c*x)) = fun x => c^n*iteratedDeriv n f (c*x) := by
   induction n with
   | zero => ext x; simp
@@ -866,19 +866,19 @@ theorem scaled_deriv (f : ℂ → ℂ) (c : ℂ) (n : ℕ) :
     rw [iteratedDeriv_succ,ih,deriv_const_mul_field,deriv_comp_mul_left,iteratedDeriv_succ,pow_succ]
     simp [smul_eq_mul,mul_assoc]
 
-noncomputable def rawStage (m : ℕ) (t : ℂ) := 1-germIterate m (t/4)
+noncomputable def q71 (m : ℕ) (t : ℂ) := 1-q59 m (t/4)
 
-theorem stage_deriv_entry (m n : ℕ) (hm : n ≤ m) :
-    iteratedDeriv (m+n+1) (rawStage m) 0 / ((m+n+1).factorial:ℂ) / (-1/2:ℂ)^(m+1) =
+theorem q72 (m n : ℕ) (hm : n ≤ m) :
+    iteratedDeriv (m+n+1) (q71 m) 0 / ((m+n+1).factorial:ℂ) / (-1/2:ℂ)^(m+1) =
       (OMA.S_oeis_a351510.a n:ℂ)/4^n := by
-  have hscale : (fun t : ℂ => germIterate m (t/4)) = fun t => germIterate m ((1/4:ℂ)*t) :=
+  have hscale : (fun t : ℂ => q59 m (t/4)) = fun t => q59 m ((1/4:ℂ)*t) :=
     funext fun t => by congr 1; ring
-  have h := analytic_diagonal n m hm
-  unfold rawStage
-  rw [iteratedDeriv_const_sub (f := fun z => germIterate m (z/4)) (by omega),
-      iteratedDeriv_neg,hscale,scaled_deriv,h]
+  have h := q61 n m hm
+  unfold q71
+  rw [iteratedDeriv_const_sub (f := fun z => q59 m (z/4)) (by omega),
+      iteratedDeriv_neg,hscale,q70,h]
   simp only [mul_zero]
-  let X := iteratedDeriv (m+n+1) (germIterate m) 0
+  let X := iteratedDeriv (m+n+1) (q59 m) 0
   let Y : ℂ := (m+n+1).factorial
   change -((1/4:ℂ)^(m+n+1)*X)/Y/(-1/2)^(m+1) = -X/Y/(-2)^(m+1)/4^n
   have hratio : (1/4:ℂ)^(m+n+1)/(-1/2)^(m+1) = (1/4:ℂ)^n*(1/(-2:ℂ))^(m+1) := by
@@ -888,27 +888,27 @@ theorem stage_deriv_entry (m n : ℕ) (hm : n ≤ m) :
     _ = -X/Y*((1/4:ℂ)^(m+n+1)/(-1/2)^(m+1)) := by ring
     _ = _ := by rw [hratio,one_div_pow,one_div_pow]; ring
 
-theorem rawStage_analytic {t : ℂ} (ht : ‖t‖ < 1) (m : ℕ) : AnalyticAt ℂ (rawStage m) t := by
-  have heq : rawStage m = fun z => 1-(parameterStep z)^[m+1] 0 := funext (fun z => by rw [rawStage,germ_orbit])
+theorem q73 {t : ℂ} (ht : ‖t‖ < 1) (m : ℕ) : AnalyticAt ℂ (q71 m) t := by
+  have heq : q71 m = fun z => 1-(q64 z)^[m+1] 0 := funext (fun z => by rw [q71,q65])
   rw [heq]
-  exact analyticAt_const.sub (orbit_analytic ht.le (by rintro rfl; simp at ht) _)
+  exact analyticAt_const.sub (q69 ht.le (by rintro rfl; simp at ht) _)
 
-theorem stage_circle_entry {r : ℝ} (hr : 0 < r) (hr' : r < 1) (m n : ℕ) (hm : n ≤ m) :
-    (∮ z in C(0,r), (1/z^(n+1))*(rawStage m z/(-z/2)^(m+1))) =
+theorem q74 {r : ℝ} (hr : 0 < r) (hr' : r < 1) (m n : ℕ) (hm : n ≤ m) :
+    (∮ z in C(0,r), (1/z^(n+1))*(q71 m z/(-z/2)^(m+1))) =
       (2*(Real.pi:ℂ)*Complex.I)*((OMA.S_oeis_a351510.a n:ℂ)/4^n) := by
   let k := m+n+1
-  have hd : DifferentiableOn ℂ (rawStage m) (closedBall 0 r) := by
+  have hd : DifferentiableOn ℂ (q71 m) (closedBall 0 r) := by
     intro z hz
-    exact (rawStage_analytic ((show ‖z‖ ≤ r by simpa using hz).trans_lt hr') m).differentiableAt.differentiableWithinAt
+    exact (q73 ((show ‖z‖ ≤ r by simpa using hz).trans_lt hr') m).differentiableAt.differentiableWithinAt
   have hc := hd.circleIntegral_one_div_sub_center_pow_smul hr k
   simp only [sub_zero,smul_eq_mul] at hc
-  have heq (z : ℂ) : (1/z^(n+1))*(rawStage m z/(-z/2)^(m+1)) =
-      (1/(-1/2:ℂ)^(m+1))*((1/z^(k+1))*rawStage m z) := by
+  have heq (z : ℂ) : (1/z^(n+1))*(q71 m z/(-z/2)^(m+1)) =
+      (1/(-1/2:ℂ)^(m+1))*((1/z^(k+1))*q71 m z) := by
     rw [show -z/2 = (-1/2:ℂ)*z by ring,mul_pow,
       show k+1 = (n+1)+(m+1) by dsimp [k]; omega,pow_add]
     simp only [div_eq_mul_inv,mul_inv_rev]; ring
   simp_rw [heq]
-  rw [circleIntegral.integral_const_mul,hc,←stage_deriv_entry m n hm]
+  rw [circleIntegral.integral_const_mul,hc,←q72 m n hm]
   dsimp only [k]; ring
 
 end RadicalIteration
@@ -921,12 +921,12 @@ open Complex Metric Set
 open scoped Real
 namespace RadicalIteration
 
-noncomputable def contourCoeff (f : ℂ → ℂ) (n : ℕ) (r : ℝ) :=
+noncomputable def q75 (f : ℂ → ℂ) (n : ℕ) (r : ℝ) :=
   ∮ z in C(0,r), (1/z^(n+1))*f z
 
-theorem contour_shift {f : ℂ → ℂ} {r R : ℝ} (hr : 0 < r) (hR : r ≤ R)
+theorem q76 {f : ℂ → ℂ} {r R : ℝ} (hr : 0 < r) (hR : r ≤ R)
     (hf : ∀ z : ℂ, r ≤ ‖z‖ → ‖z‖ ≤ R → DifferentiableAt ℂ f z) (n : ℕ) :
-    contourCoeff f n R = contourCoeff f n r := by
+    q75 f n R = q75 f n r := by
   let g := fun z : ℂ => z⁻¹^n*f z
   have hdiff {z : ℂ} (hz : r ≤ ‖z‖) (hz' : ‖z‖ ≤ R) : DifferentiableAt ℂ g z :=
     (((differentiableAt_id.inv (norm_pos_iff.mp (hr.trans_le hz))).pow n).mul (hf z hz hz'))
@@ -946,8 +946,8 @@ theorem contour_shift {f : ℂ → ℂ} {r R : ℝ} (hr : 0 < r) (hR : r ≤ R)
   rw [heq] at h
   exact h
 
-theorem log_circle_succ {r : ℝ} (hr : 0 < r) (hr' : r < 1) (n : ℕ) :
-    contourCoeff (fun z => Complex.log (1-z)) (n+1) r =
+theorem q77 {r : ℝ} (hr : 0 < r) (hr' : r < 1) (n : ℕ) :
+    q75 (fun z => Complex.log (1-z)) (n+1) r =
       -(2*(Real.pi:ℂ)*I)/(n+1:ℂ) := by
   have hd : DifferentiableOn ℂ (fun z : ℂ => Complex.log (1-z)) (closedBall 0 r) := by
     intro z hz
@@ -976,10 +976,10 @@ open Complex Real Filter MeasureTheory Set
 open scoped Topology FourierTransform
 namespace RadicalIteration
 
-noncomputable def frequency (n : ℕ) (θ : ℝ) := Complex.exp (((-(n:ℝ)*θ:ℝ):ℂ)*Complex.I)
+noncomputable def q78 (n : ℕ) (θ : ℝ) := Complex.exp (((-(n:ℝ)*θ:ℝ):ℂ)*Complex.I)
 
-theorem boundary_fourier_decay (f : ℝ → ℂ) :
-    Tendsto (fun n : ℕ => ∫ θ in -π..π, frequency n θ*f θ) atTop (𝓝 0) := by
+theorem q79 (f : ℝ → ℂ) :
+    Tendsto (fun n : ℕ => ∫ θ in -π..π, q78 n θ*f θ) atTop (𝓝 0) := by
   let s := Ioc (-π) π
   let g := s.indicator f
   have hπ : 0 < 2*π := by positivity
@@ -990,12 +990,12 @@ theorem boundary_fourier_decay (f : ℝ → ℂ) :
   intro n
   change 𝓕 g ((n:ℝ)/(2*π)) = _
   rw [Real.fourier_real_eq_integral_exp_smul,intervalIntegral.integral_of_le (by linarith [Real.pi_pos])]
-  change _ = ∫ θ in s, frequency n θ*f θ
+  change _ = ∫ θ in s, q78 n θ*f θ
   rw [←MeasureTheory.integral_indicator (show MeasurableSet s from measurableSet_Ioc)]
   apply integral_congr_ae
   filter_upwards with θ
   by_cases hθ : θ ∈ s
-  · simp only [g,indicator_of_mem hθ,smul_eq_mul,frequency]
+  · simp only [g,indicator_of_mem hθ,smul_eq_mul,q78]
     rw [show -2*π*θ*((n:ℝ)/(2*π)) = -(n:ℝ)*θ by field_simp]
   · simp [g,hθ]
 
@@ -1009,43 +1009,43 @@ open Complex Real Filter
 open scoped Topology
 namespace RadicalIteration
 
-noncomputable def waveIntegral (f : ℂ → ℂ) (n : ℕ) (r : ℝ) :=
-  ∫ θ in -π..π, frequency n θ*f (circleMap 0 r θ)
+noncomputable def q80 (f : ℂ → ℂ) (n : ℕ) (r : ℝ) :=
+  ∫ θ in -π..π, q78 n θ*f (circleMap 0 r θ)
 
-theorem frequency_eq (n : ℕ) (θ : ℝ) : frequency n θ = (Complex.exp ((θ:ℂ)*I)^n)⁻¹ := by
+theorem q81 (n : ℕ) (θ : ℝ) : q78 n θ = (Complex.exp ((θ:ℂ)*I)^n)⁻¹ := by
   rw [←Complex.exp_nat_mul,←Complex.exp_neg]
-  unfold frequency; congr 1; push_cast; ring
+  unfold q78; congr 1; push_cast; ring
 
-theorem polar_integral (f : ℂ → ℂ) (n : ℕ) {r : ℝ} (hr : 0 < r) :
-    (r:ℂ)^n * contourCoeff f n r = I*waveIntegral f n r := by
+theorem q82 (f : ℂ → ℂ) (n : ℕ) {r : ℝ} (hr : 0 < r) :
+    (r:ℂ)^n * q75 f n r = I*q80 f n r := by
   let p := circleMap 0 r
   let H := fun z : ℂ => (r:ℂ)^n*((z*I)*((1/z^(n+1))*f z))
-  have heq (θ : ℝ) : H (p θ) = I*(frequency n θ*f (p θ)) := by
+  have heq (θ : ℝ) : H (p θ) = I*(q78 n θ*f (p θ)) := by
     let u := Complex.exp ((θ:ℂ)*I)
     have hp : p θ = (r:ℂ)*u := by simp [p,circleMap,u]
     have hu : u ≠ 0 := Complex.exp_ne_zero _
     have hr₀ : (r:ℂ) ≠ 0 := by exact_mod_cast hr.ne'
-    dsimp only [H]; rw [frequency_eq]
+    dsimp only [H]; rw [q81]
     change (r:ℂ)^n*(p θ*I*(1/p θ^(n+1)*f (p θ))) = I*((u^n)⁻¹*f (p θ))
     rw [hp,pow_succ,mul_pow]; field_simp [hr₀,hu] <;> ring
   have hperiod := ((periodic_circleMap 0 r).comp H).intervalIntegral_add_eq 0 (-π)
   simp only [zero_add,show -π+2*π=π by ring,Function.comp_apply] at hperiod
-  unfold contourCoeff circleIntegral waveIntegral
+  unfold q75 circleIntegral q80
   simp only [deriv_circleMap,smul_eq_mul]
   rw [←intervalIntegral.integral_const_mul,←intervalIntegral.integral_const_mul]
   change (∫ θ in 0..2*π,H (p θ)) = _
   rw [hperiod]; exact intervalIntegral.integral_congr (fun θ _ => heq θ)
 
-noncomputable def radialScale (k : ℕ) : ℝ := 1-(1/2)*(1/((k:ℝ)+1))
+noncomputable def q83 (k : ℕ) : ℝ := 1-(1/2)*(1/((k:ℝ)+1))
 
-theorem radialScale_bounds (k : ℕ) : 1/2 ≤ radialScale k ∧ radialScale k < 1 := by
+theorem q84 (k : ℕ) : 1/2 ≤ q83 k ∧ q83 k < 1 := by
   have hk : (1:ℝ) ≤ k+1 := by linarith [Nat.cast_nonneg (α := ℝ) k]
   have hh := one_div_le_one_div_of_le (by norm_num : (0:ℝ)<1) hk
   have hp : 0 < 1/((k:ℝ)+1) := by positivity
-  dsimp [radialScale]; constructor <;> linarith
+  dsimp [q83]; constructor <;> linarith
 
-theorem radialScale_limit : Tendsto radialScale atTop (𝓝 1) := by
-  unfold radialScale
+theorem q85 : Tendsto q83 atTop (𝓝 1) := by
+  unfold q83
   simpa using (tendsto_const_nhds (x := (1:ℝ))).sub
     ((tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (1/2:ℝ))
 
@@ -1061,7 +1061,7 @@ open scoped Topology
 
 /-- The normalized iterates have summable successive differences once the squared
     contraction is smaller than the linear multiplier. -/
-theorem normalized_iterate_limit (u : ℕ → ℂ) {l : ℂ} (hl : l ≠ 0)
+theorem q86 (u : ℕ → ℂ) {l : ℂ} (hl : l ≠ 0)
     {q U D : ℝ} (hq : 0 ≤ q) (hU : 0 ≤ U) (hD : 0 ≤ D) (hr : q^2 < ‖l‖)
     (hu : ∀ n, ‖u n‖ ≤ U*q^n)
     (he : ∀ n, ‖u (n+1)-l*u n‖ ≤ D*‖u n‖^2) :
@@ -1102,7 +1102,7 @@ theorem normalized_iterate_limit (u : ℕ → ℂ) {l : ℂ} (hl : l ≠ 0)
     rw [tsum_mul_left,tsum_geometric_of_lt_one hr0 hr1]
     rfl
 
-theorem normalized_orbit (F : ℂ → ℂ) (u₀ l : ℂ) {U D q : ℝ}
+theorem q87 (F : ℂ → ℂ) (u₀ l : ℂ) {U D q : ℝ}
     (hinit : ‖u₀‖ ≤ U) (hD : 0 ≤ D) (hl : l ≠ 0) (hq : 0 ≤ q) (hq' : q ≤ 1)
     (hcontract : ‖l‖+D*U ≤ q) (hr : q^2 < ‖l‖)
     (he : ∀ u, ‖u‖ ≤ U → ‖F u - l*u‖ ≤ D*‖u‖^2) :
@@ -1127,7 +1127,7 @@ theorem normalized_orbit (F : ℂ → ℂ) (u₀ l : ℂ) {U D q : ℝ}
           nlinarith [mul_le_mul_of_nonneg_right hz (mul_nonneg hD (norm_nonneg z))]
         _ ≤ q*(U*q^n) := mul_le_mul hcontract ih (norm_nonneg z) hq
         _ = _ := by ring
-  exact normalized_iterate_limit (fun n => F^[n] u₀) hl hq hU hD hr bound
+  exact q86 (fun n => F^[n] u₀) hl hq hU hD hr bound
     (fun n => by simpa only [Function.iterate_succ_apply'] using he _ ((bound n).trans (hpow n)))
 
 end RadicalIteration
@@ -1138,11 +1138,11 @@ section
 
 namespace RadicalIteration
 
-noncomputable def deltaStep (t w : ℂ) :=
+noncomputable def q88 (t w : ℂ) :=
   Complex.exp ((-1/2:ℂ)*Complex.log (1+t*w))-1
 
-theorem delta_quadratic (t w : ℂ) (hz : ‖t*w‖ ≤ 1/8) :
-    ‖deltaStep t w - (-t/2)*w‖ ≤ ‖t*w‖^2 := by
+theorem q89 (t w : ℂ) (hz : ‖t*w‖ ≤ 1/8) :
+    ‖q88 t w - (-t/2)*w‖ ≤ ‖t*w‖^2 := by
   let z := t*w
   have hz' : ‖z‖ ≤ 1/8 := hz
   have hlog : ‖Complex.log (1+z)-z‖ ≤ ‖z‖^2 := by
@@ -1157,9 +1157,9 @@ theorem delta_quadratic (t w : ℂ) (hz : ‖t*w‖ ≤ 1/8) :
     simp only [y,norm_div,norm_neg,Complex.norm_ofNat]
     nlinarith [mul_le_mul_of_nonneg_right hz' (norm_nonneg z)]
   have hexp := Complex.norm_exp_sub_one_sub_id_le (by linarith : ‖y‖ ≤ 1)
-  have ht : deltaStep t w - (-t/2)*w =
+  have ht : q88 t w - (-t/2)*w =
       (Complex.exp y - 1 - y) - (Complex.log (1+z)-z)/2 := by
-    dsimp [deltaStep,y,z]
+    dsimp [q88,y,z]
     rw [show (-1/2:ℂ)*Complex.log (1+t*w) = -Complex.log (1+t*w)/2 by ring]
     ring
   rw [ht]
@@ -1167,19 +1167,19 @@ theorem delta_quadratic (t w : ℂ) (hz : ‖t*w‖ ≤ 1/8) :
   rw [norm_div,Complex.norm_ofNat]
   nlinarith [mul_self_le_mul_self (norm_nonneg y) hy,sq_nonneg ‖z‖]
 
-theorem delta_attracts (t w : ℂ) (ht : t ≠ 0) (ht' : ‖t‖ ≤ 17/16) (hw : ‖w‖ ≤ 1/16) :
-    ∃ L : ℂ, Filter.Tendsto (fun n => (deltaStep t)^[n] w / (-t/2)^n)
+theorem q90 (t w : ℂ) (ht : t ≠ 0) (ht' : ‖t‖ ≤ 17/16) (hw : ‖w‖ ≤ 1/16) :
+    ∃ L : ℂ, Filter.Tendsto (fun n => (q88 t)^[n] w / (-t/2)^n)
       Filter.atTop (nhds L) ∧ ‖L-w‖ ≤
       (‖t‖^2 * (1/16:ℝ)^2 / ‖-t/2‖)/(1-(3/5*‖t‖)^2/‖-t/2‖) := by
   have ht₀ := norm_pos_iff.mpr ht
   have hn : ‖-t/2‖ = ‖t‖/2 := by simp only [norm_div,norm_neg,Complex.norm_ofNat]
-  apply normalized_orbit (q := 3/5*‖t‖) (D := ‖t‖^2) (U := 1/16) (deltaStep t) w (-t/2)
+  apply q87 (q := 3/5*‖t‖) (D := ‖t‖^2) (U := 1/16) (q88 t) w (-t/2)
     hw (sq_nonneg _) (div_ne_zero (neg_ne_zero.mpr ht) (by norm_num)) (by positivity) (by linarith)
   · rw [hn]; nlinarith [mul_le_mul_of_nonneg_right ht' ht₀.le]
   · rw [hn]; nlinarith [mul_le_mul_of_nonneg_right ht' ht₀.le]
   · intro z hz
     rw [←mul_pow,←norm_mul]
-    apply delta_quadratic
+    apply q89
     rw [norm_mul]
     exact (mul_le_mul ht' hz (norm_nonneg _) (by norm_num)).trans (by norm_num)
 
@@ -1193,38 +1193,38 @@ open Filter Set
 open scoped Topology
 namespace RadicalIteration
 
-theorem delta_orbit_bound {t w : ℂ} (ht : ‖t‖ ≤ 17/16) (hw : ‖w‖ ≤ 1/16) (n : ℕ) :
-    ‖(deltaStep t)^[n] w‖ ≤ (1/16:ℝ)*(3/5*‖t‖)^n := by
+theorem q91 {t w : ℂ} (ht : ‖t‖ ≤ 17/16) (hw : ‖w‖ ≤ 1/16) (n : ℕ) :
+    ‖(q88 t)^[n] w‖ ≤ (1/16:ℝ)*(3/5*‖t‖)^n := by
   let q := 3/5*‖t‖
   have hq : 0 ≤ q := by dsimp [q]; positivity
   have hq' : q ≤ 1 := by dsimp [q]; linarith
   induction n with
   | zero => simpa using hw
   | succ n ih =>
-    let z := (deltaStep t)^[n] w
+    let z := (q88 t)^[n] w
     have hz : ‖z‖ ≤ 1/16 := ih.trans (by
       simpa [q] using mul_le_mul_of_nonneg_left (pow_le_one₀ hq hq' : q^n ≤ 1) (by norm_num : (0:ℝ) ≤ 1/16))
     have htw : ‖t*z‖ ≤ 1/8 := by
       rw [norm_mul]; exact (mul_le_mul ht hz (norm_nonneg _) (by norm_num)).trans (by norm_num)
-    have he := delta_quadratic t z htw
-    have hadd := norm_add_le (deltaStep t z-(-t/2)*z) ((-t/2)*z)
+    have he := q89 t z htw
+    have hadd := norm_add_le (q88 t z-(-t/2)*z) ((-t/2)*z)
     rw [sub_add_cancel] at hadd
     rw [norm_mul,norm_div,norm_neg,Complex.norm_ofNat] at hadd
     have ht' : ‖t*z‖ ≤ 1/10 := by
       rw [norm_mul]; exact (mul_le_mul ht hz (norm_nonneg _) (by norm_num)).trans (by norm_num)
     have hs := mul_le_mul_of_nonneg_right ht' (norm_nonneg (t*z))
     rw [norm_mul] at hs he
-    have hlin : ‖deltaStep t z‖ ≤ q*‖z‖ := by dsimp [q]; nlinarith
+    have hlin : ‖q88 t z‖ ≤ q*‖z‖ := by dsimp [q]; nlinarith
     rw [Function.iterate_succ_apply',pow_succ]
     exact hlin.trans (by simpa [q,mul_left_comm,mul_comm,mul_assoc] using mul_le_mul_of_nonneg_left ih hq)
 
 /-- A single summable majorant works all the way down to parameters arbitrarily close to zero. -/
-theorem delta_difference_bound {t w : ℂ} (ht₀ : t ≠ 0) (ht : ‖t‖ ≤ 17/16)
+theorem q92 {t w : ℂ} (ht₀ : t ≠ 0) (ht : ‖t‖ ≤ 17/16)
     (hw : ‖w‖ ≤ 1/16) (n : ℕ) :
-    let u := fun k : ℕ => (deltaStep t)^[k] w
+    let u := fun k : ℕ => (q88 t)^[k] w
     let l := -t/2
     ‖u (n+1)/l^(n+1)-u n/l^n‖ ≤ (4/5:ℝ)^n := by
-  let u := fun k : ℕ => (deltaStep t)^[k] w
+  let u := fun k : ℕ => (q88 t)^[k] w
   let l := -t/2
   let q := 3/5*‖t‖
   have hl : l ≠ 0 := div_ne_zero (neg_ne_zero.mpr ht₀) (by norm_num)
@@ -1232,15 +1232,15 @@ theorem delta_difference_bound {t w : ℂ} (ht₀ : t ≠ 0) (ht : ‖t‖ ≤ 1
   have htpos := norm_pos_iff.mpr ht₀
   have hq : 0 ≤ q := by dsimp [q]; positivity
   have hq' : q ≤ 1 := by dsimp [q]; linarith
-  have hn := delta_orbit_bound ht hw n
+  have hn := q91 ht hw n
   have hz : ‖u n‖ ≤ 1/16 := hn.trans (by
     simpa [q] using mul_le_mul_of_nonneg_left (pow_le_one₀ hq hq' : q^n ≤ 1) (by norm_num : (0:ℝ) ≤ 1/16))
   have htw : ‖t*u n‖ ≤ 1/8 := by
     rw [norm_mul]; exact (mul_le_mul ht hz (norm_nonneg _) (by norm_num)).trans (by norm_num)
-  have he := delta_quadratic t (u n) htw
+  have he := q89 t (u n) htw
   have hs := pow_le_pow_left₀ (norm_nonneg (t*u n))
     (show ‖t*u n‖ ≤ ‖t‖*((1/16)*q^n) by rw [norm_mul]; exact mul_le_mul_of_nonneg_left hn (norm_nonneg _)) 2
-  have hsucc : u (n+1) = deltaStep t (u n) := Function.iterate_succ_apply' _ _ _
+  have hsucc : u (n+1) = q88 t (u n) := Function.iterate_succ_apply' _ _ _
   change ‖u (n+1)/l^(n+1)-u n/l^n‖ ≤ _
   rw [show u (n+1)/l^(n+1)-u n/l^n = (u (n+1)-l*u n)/l^(n+1) by rw [pow_succ]; field_simp,
       norm_div,norm_pow,hsucc]
@@ -1266,47 +1266,47 @@ open Complex Filter Set
 open scoped Topology
 namespace RadicalIteration
 
-noncomputable def chartIterate (w : ℂ → ℂ) (n : ℕ) (t : ℂ) := (deltaStep t)^[n] (w t)
-noncomputable def chartValue (w : ℂ → ℂ) (n : ℕ) (t : ℂ) := chartIterate w n t/(-t/2)^n
-noncomputable def chartLimit (w : ℂ → ℂ) (t : ℂ) :=
-  w t + ∑' n : ℕ, (chartValue w (n+1) t-chartValue w n t)
+noncomputable def q93 (w : ℂ → ℂ) (n : ℕ) (t : ℂ) := (q88 t)^[n] (w t)
+noncomputable def q94 (w : ℂ → ℂ) (n : ℕ) (t : ℂ) := q93 w n t/(-t/2)^n
+noncomputable def q95 (w : ℂ → ℂ) (t : ℂ) :=
+  w t + ∑' n : ℕ, (q94 w (n+1) t-q94 w n t)
 
-theorem chart_limit_spec {w : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
+theorem q96 {w : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
     (ha : DifferentiableOn ℂ w U)
     (hp : ∀ t ∈ U, t ≠ 0 ∧ ‖t‖ ≤ 17/16 ∧ ‖w t‖ ≤ 1/16) :
-    DifferentiableOn ℂ (chartLimit w) U ∧ ∀ t ∈ U,
-      Tendsto (fun n => chartValue w n t) atTop (𝓝 (chartLimit w t)) := by
-  have hsmall (n : ℕ) {t : ℂ} (ht : t ∈ U) : ‖t * chartIterate w n t‖ < 1 := by
+    DifferentiableOn ℂ (q95 w) U ∧ ∀ t ∈ U,
+      Tendsto (fun n => q94 w n t) atTop (𝓝 (q95 w t)) := by
+  have hsmall (n : ℕ) {t : ℂ} (ht : t ∈ U) : ‖t * q93 w n t‖ < 1 := by
     obtain ⟨_,ht',hw⟩ := hp t ht
     have hq : (3/5)*‖t‖ ≤ 1 := by linarith
-    have hz := delta_orbit_bound ht' hw n
-    have hz' : ‖chartIterate w n t‖ ≤ 1/16 := hz.trans (by
+    have hz := q91 ht' hw n
+    have hz' : ‖q93 w n t‖ ≤ 1/16 := hz.trans (by
       simpa using mul_le_mul_of_nonneg_left (pow_le_one₀ (by positivity) hq : ((3/5)*‖t‖)^n ≤ 1)
         (by norm_num : (0:ℝ) ≤ 1/16))
     rw [norm_mul]; exact lt_of_le_of_lt (mul_le_mul ht' hz' (norm_nonneg _) (by norm_num)) (by norm_num)
-  have hd (n : ℕ) : DifferentiableOn ℂ (chartIterate w n) U := by
+  have hd (n : ℕ) : DifferentiableOn ℂ (q93 w n) U := by
     induction n with
     | zero => exact ha
     | succ n ih =>
       intro t ht
       have hv := ih.differentiableAt (hU.mem_nhds ht)
-      have hrad : DifferentiableAt ℂ (fun x : ℂ => 1+x*chartIterate w n x) t :=
+      have hrad : DifferentiableAt ℂ (fun x : ℂ => 1+x*q93 w n x) t :=
         (differentiableAt_id.mul hv).const_add (1:ℂ)
-      have hmem : 1+t*chartIterate w n t ∈ Complex.slitPlane :=
+      have hmem : 1+t*q93 w n t ∈ Complex.slitPlane :=
         Complex.mem_slitPlane_of_norm_lt_one (hsmall n ht)
       have hl := hrad.clog hmem
-      have heq : chartIterate w (n+1) = fun x => deltaStep x (chartIterate w n x) :=
+      have heq : q93 w (n+1) = fun x => q88 x (q93 w n x) :=
         funext fun x => Function.iterate_succ_apply' _ _ _
       rw [heq]
       exact (((hl.const_mul (-1/2:ℂ)).cexp).sub_const (1:ℂ)).differentiableWithinAt
-  have hdv (n : ℕ) : DifferentiableOn ℂ (chartValue w n) U := by
+  have hdv (n : ℕ) : DifferentiableOn ℂ (q94 w n) U := by
     apply (hd n).div (((differentiableOn_id.neg).div_const (2:ℂ)).pow n)
     intro t ht
     exact pow_ne_zero _ (div_ne_zero (neg_ne_zero.mpr (hp t ht).1) (by norm_num))
-  let d := fun (n : ℕ) (t : ℂ) => chartValue w (n+1) t-chartValue w n t
+  let d := fun (n : ℕ) (t : ℂ) => q94 w (n+1) t-q94 w n t
   have hg := summable_geometric_of_lt_one (by norm_num : (0:ℝ) ≤ 4/5) (by norm_num)
   have hb (n : ℕ) (t : ℂ) (ht : t ∈ U) : ‖d n t‖ ≤ (4/5:ℝ)^n :=
-    delta_difference_bound (hp t ht).1 (hp t ht).2.1 (hp t ht).2.2 n
+    q92 (hp t ht).1 (hp t ht).2.1 (hp t ht).2.2 n
   refine ⟨ha.add (Complex.differentiableOn_tsum_of_summable_norm hg
     (fun n => (hdv (n+1)).sub (hdv n)) hU hb),?_⟩
   intro t ht
@@ -1314,8 +1314,8 @@ theorem chart_limit_spec {w : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
   apply ((tendsto_const_nhds (x := w t)).add hs.hasSum.tendsto_sum_nat).congr
   intro n
   dsimp only [d]
-  rw [Finset.sum_range_sub (fun i => chartValue w i t)]
-  simp [chartValue,chartIterate]
+  rw [Finset.sum_range_sub (fun i => q94 w i t)]
+  simp [q94,q93]
 
 end RadicalIteration
 
@@ -1327,46 +1327,46 @@ open Filter Complex Set
 open scoped Topology
 namespace RadicalIteration
 
-noncomputable def orbitValue (k : ℕ) (t : ℂ) :=
-  (1-(parameterStep t)^[k] 0)/(-t/2)^k
-noncomputable def basinValue (t : ℂ) := limUnder atTop (fun k : ℕ => orbitValue k t)
-noncomputable def stageOffset (k : ℕ) (t : ℂ) := (parameterStep t)^[k] 0-1
+noncomputable def q97 (k : ℕ) (t : ℂ) :=
+  (1-(q64 t)^[k] 0)/(-t/2)^k
+noncomputable def q98 (t : ℂ) := limUnder atTop (fun k : ℕ => q97 k t)
+noncomputable def q99 (k : ℕ) (t : ℂ) := (q64 t)^[k] 0-1
 
-theorem chart_orbit (k n : ℕ) (t : ℂ) :
-    chartIterate (stageOffset k) n t = (parameterStep t)^[n+k] 0-1 := by
+theorem q100 (k n : ℕ) (t : ℂ) :
+    q93 (q99 k) n t = (q64 t)^[n+k] 0-1 := by
   induction n with
-  | zero => simp [chartIterate,stageOffset]
+  | zero => simp [q93,q99]
   | succ n ih =>
     rw [Nat.succ_add,Function.iterate_succ_apply']
-    rw [show chartIterate (stageOffset k) (n+1) t =
-        deltaStep t (chartIterate (stageOffset k) n t) from Function.iterate_succ_apply' _ _ _]
+    rw [show q93 (q99 k) (n+1) t =
+        q88 t (q93 (q99 k) n t) from Function.iterate_succ_apply' _ _ _]
     rw [ih]
-    change Complex.exp ((-1/2:ℂ)*Complex.log (1+t*((parameterStep t)^[n+k] 0-1)))-1 =
-      Complex.exp ((-1/2:ℂ)*Complex.log (1-t+t*((parameterStep t)^[n+k] 0)))-1
-    rw [show 1+t*((parameterStep t)^[n+k] 0-1) = 1-t+t*((parameterStep t)^[n+k] 0) by ring]
+    change Complex.exp ((-1/2:ℂ)*Complex.log (1+t*((q64 t)^[n+k] 0-1)))-1 =
+      Complex.exp ((-1/2:ℂ)*Complex.log (1-t+t*((q64 t)^[n+k] 0)))-1
+    rw [show 1+t*((q64 t)^[n+k] 0-1) = 1-t+t*((q64 t)^[n+k] 0) by ring]
 
-theorem chart_agrees (k n : ℕ) (t : ℂ) :
-    -chartValue (stageOffset k) n t/(-t/2)^k = orbitValue (n+k) t := by
-  rw [chartValue,chart_orbit,orbitValue,pow_add]; ring
+theorem q101 (k n : ℕ) (t : ℂ) :
+    -q94 (q99 k) n t/(-t/2)^k = q97 (n+k) t := by
+  rw [q94,q100,q97,pow_add]; ring
 
-theorem stage_continuation {t : ℂ} (ht : t ≠ 0) (hr : ‖t‖ < 17/16) {k : ℕ}
-    (ha : AnalyticAt ℂ (stageOffset k) t) (hw : ‖stageOffset k t‖ < 1/16) :
-    AnalyticAt ℂ basinValue t ∧ Tendsto (fun n => orbitValue n t) atTop (𝓝 (basinValue t)) := by
-  let w := stageOffset k
+theorem q102 {t : ℂ} (ht : t ≠ 0) (hr : ‖t‖ < 17/16) {k : ℕ}
+    (ha : AnalyticAt ℂ (q99 k) t) (hw : ‖q99 k t‖ < 1/16) :
+    AnalyticAt ℂ q98 t ∧ Tendsto (fun n => q97 n t) atTop (𝓝 (q98 t)) := by
+  let w := q99 k
   have hn : ∀ᶠ z : ℂ in 𝓝 t, z ≠ 0 := isOpen_ne.mem_nhds ht
   have hp : ∀ᶠ z : ℂ in 𝓝 t, z ≠ 0 ∧ ‖z‖ < 17/16 ∧ ‖w z‖ < 1/16 ∧ AnalyticAt ℂ w z := by
     filter_upwards [hn,continuous_norm.continuousAt.eventually_lt_const hr,
       ha.continuousAt.norm.eventually_lt_const hw,ha.eventually_analyticAt] with z hz h₁ h₂ h₃
     exact ⟨hz,h₁,h₂,h₃⟩
   obtain ⟨U,hpU,hU,htU⟩ := eventually_nhds_iff.mp hp
-  have hspec := chart_limit_spec hU (fun z hz => (hpU z hz).2.2.2.differentiableAt.differentiableWithinAt)
+  have hspec := q96 hU (fun z hz => (hpU z hz).2.2.2.differentiableAt.differentiableWithinAt)
     (fun z hz => ⟨(hpU z hz).1,(hpU z hz).2.1.le,(hpU z hz).2.2.1.le⟩)
-  let b := fun z : ℂ => -chartLimit w z/(-z/2)^k
-  have hlim (z : ℂ) (hz : z ∈ U) : Tendsto (fun n => orbitValue n z) atTop (𝓝 (b z)) := by
+  let b := fun z : ℂ => -q95 w z/(-z/2)^k
+  have hlim (z : ℂ) (hz : z ∈ U) : Tendsto (fun n => q97 n z) atTop (𝓝 (b z)) := by
     apply (tendsto_add_atTop_iff_nat k).mp
     apply (((hspec.2 z hz).neg).div_const ((-z/2)^k)).congr
-    intro n; exact chart_agrees k n z
-  have heq : basinValue =ᶠ[𝓝 t] b := by
+    intro n; exact q101 k n z
+  have heq : q98 =ᶠ[𝓝 t] b := by
     filter_upwards [hU.mem_nhds htU] with z hz
     exact (hlim z hz).limUnder_eq
   refine ⟨?_,heq.self_of_nhds ▸ hlim t htU⟩
@@ -1376,12 +1376,12 @@ theorem stage_continuation {t : ℂ} (ht : t ≠ 0) (hr : ‖t‖ < 17/16) {k : 
   exact hh.neg.div (hl.pow k)
     (pow_ne_zero _ (div_ne_zero (neg_ne_zero.mpr ht) (by norm_num)))
 
-theorem basin_punctured {t : ℂ} (h₀ : t ≠ 0) (ht : ‖t‖ ≤ 1) (h₁ : t ≠ 1) :
-    AnalyticAt ℂ basinValue t ∧ Tendsto (fun n => orbitValue n t) atTop (𝓝 (basinValue t)) := by
-  have hc := (orbit_basin ht h₁).1.sub_const (1:ℂ)
-  have hlim : Tendsto (fun n => stageOffset n t) atTop (𝓝 0) := by simpa [stageOffset] using hc
+theorem q103 {t : ℂ} (h₀ : t ≠ 0) (ht : ‖t‖ ≤ 1) (h₁ : t ≠ 1) :
+    AnalyticAt ℂ q98 t ∧ Tendsto (fun n => q97 n t) atTop (𝓝 (q98 t)) := by
+  have hc := (q68 ht h₁).1.sub_const (1:ℂ)
+  have hlim : Tendsto (fun n => q99 n t) atTop (𝓝 0) := by simpa [q99] using hc
   obtain ⟨k,hk⟩ := (hlim.norm.eventually_lt_const (by norm_num : ‖(0:ℂ)‖ < 1/16)).exists
-  exact stage_continuation h₀ (by linarith) ((orbit_analytic ht h₁ k).sub analyticAt_const) hk
+  exact q102 h₀ (by linarith) ((q69 ht h₁ k).sub analyticAt_const) hk
 
 end RadicalIteration
 
@@ -1392,12 +1392,12 @@ section
 namespace RadicalIteration
 
 /-- Near the singular point t=1 use e=1-t and the logarithm of the iterate. -/
-noncomputable def logStep (e u : ℂ) :=
+noncomputable def q104 (e u : ℂ) :=
   -(u + Complex.log (1+e*(Complex.exp (-u)-1)))/2
 
-theorem logStep_error (e u : ℂ) {M : ℝ} (hM : Real.exp ‖u‖ ≤ M)
+theorem q105 (e u : ℂ) {M : ℝ} (hM : Real.exp ‖u‖ ≤ M)
     (hsmall : ‖e‖*‖u‖*M ≤ 1/2) :
-    ‖logStep e u - (-(1-e)/2)*u‖ ≤
+    ‖q104 e u - (-(1-e)/2)*u‖ ≤
       ((‖e‖^2*M^2 + ‖e‖*M)/2)*‖u‖^2 := by
   have hM0 : 0 ≤ M := (Real.exp_pos _).le.trans hM
   let v := e*(Complex.exp (-u)-1)
@@ -1420,9 +1420,9 @@ theorem logStep_error (e u : ℂ) {M : ℝ} (hM : Real.exp ‖u‖ ≤ M)
     have hinv : (1-‖v‖)⁻¹ ≤ 2 := by
       rw [inv_eq_one_div,div_le_iff₀ (by linarith)]; linarith
     nlinarith [mul_le_mul_of_nonneg_left hinv (sq_nonneg ‖v‖)]
-  have hrewrite : logStep e u - (-(1-e)/2)*u =
+  have hrewrite : q104 e u - (-(1-e)/2)*u =
       -((Complex.log (1+v)-v)+e*(Complex.exp (-u)-1+u))/2 := by
-    dsimp [logStep,v]; ring
+    dsimp [q104,v]; ring
   rw [hrewrite,norm_div,norm_neg]
   norm_num only [Complex.norm_ofNat]
   have ht := norm_add_le (Complex.log (1+v)-v) (e*(Complex.exp (-u)-1+u))
@@ -1433,10 +1433,10 @@ theorem logStep_error (e u : ℂ) {M : ℝ} (hM : Real.exp ‖u‖ ≤ M)
 
 /-- The orbit estimate is uniform for starting values of size U, including U
     growing logarithmically as e tends to zero. -/
-theorem logStep_limit (e u₀ : ℂ) (U : ℝ) (hU : ‖u₀‖ ≤ U)
+theorem q106 (e u₀ : ℂ) (U : ℝ) (hU : ‖u₀‖ ≤ U)
     (he : ‖e‖ ≤ 1/16) (hA : ‖e‖*Real.exp U ≤ 1)
     (hAU : ‖e‖*Real.exp U*U ≤ 1/32) :
-    ∃ L : ℂ, Filter.Tendsto (fun n => (logStep e)^[n] u₀ / (-(1-e)/2)^n)
+    ∃ L : ℂ, Filter.Tendsto (fun n => (q104 e)^[n] u₀ / (-(1-e)/2)^n)
       Filter.atTop (nhds L) ∧ ‖L-u₀‖ ≤ 10*(‖e‖*Real.exp U)*U^2 := by
   let A := ‖e‖*Real.exp U
   let l := -(1-e)/2
@@ -1448,13 +1448,13 @@ theorem logStep_limit (e u₀ : ℂ) (U : ℝ) (hU : ‖u₀‖ ≤ U)
   have hl : ‖l‖ = ‖1-e‖/2 := by simp only [l,norm_div,norm_neg,Complex.norm_ofNat]
   have hlow : 15/32 ≤ ‖l‖ := by linarith
   have hhigh : ‖l‖ ≤ 17/32 := by linarith
-  have hD (u : ℂ) (hu : ‖u‖ ≤ U) : ‖logStep e u-l*u‖ ≤ A*‖u‖^2 := by
+  have hD (u : ℂ) (hu : ‖u‖ ≤ U) : ‖q104 e u-l*u‖ ≤ A*‖u‖^2 := by
     have hM := Real.exp_le_exp.mpr hu
     have hsmall : ‖e‖*‖u‖*Real.exp U ≤ 1/2 := by
       have hh := mul_le_mul_of_nonneg_left hu hA₀
       dsimp [A] at hh
       linarith
-    apply (logStep_error e u hM hsmall).trans
+    apply (q105 e u hM hsmall).trans
     apply mul_le_mul_of_nonneg_right _ (sq_nonneg _)
     change (‖e‖^2*Real.exp U^2+A)/2 ≤ A
     have hs : A*A ≤ A*1 := mul_le_mul_of_nonneg_left hA hA₀
@@ -1462,7 +1462,7 @@ theorem logStep_limit (e u₀ : ℂ) (U : ℝ) (hU : ‖u₀‖ ≤ U)
     nlinarith only [hs]
   have hlp : 0 < ‖l‖ := by linarith
   have hAU' : A*U ≤ 1/32 := hAU
-  obtain ⟨L,ht,hn⟩ := normalized_orbit (logStep e) u₀ l (U := U) (D := A) (q := 3/5)
+  obtain ⟨L,ht,hn⟩ := q87 (q104 e) u₀ l (U := U) (D := A) (q := 3/5)
     hU hA₀ (norm_pos_iff.mp hlp) (by norm_num) (by norm_num) (by linarith) (by linarith) hD
   refine ⟨L,ht,hn.trans ?_⟩
   have hp : 0 < 1-(3/5:ℝ)^2/‖l‖ := by
@@ -1483,10 +1483,10 @@ section
 
 namespace RadicalIteration
 
-theorem principal_step (e u : ℂ) (hu : |u.im| ≤ Real.pi/2)
+theorem q107 (e u : ℂ) (hu : |u.im| ≤ Real.pi/2)
     (hv : ‖e*(Complex.exp (-u)-1)‖ < 1) :
-    |(logStep e u).im| ≤ Real.pi/2 ∧
-      Complex.exp (logStep e u) =
+    |(q104 e u).im| ≤ Real.pi/2 ∧
+      Complex.exp (q104 e u) =
         Complex.exp ((-1/2:ℂ)*Complex.log (e+(1-e)*Complex.exp u)) := by
   let v := e*(Complex.exp (-u)-1)
   have hv' : ‖v‖ < 1 := hv
@@ -1512,24 +1512,24 @@ theorem principal_step (e u : ℂ) (hu : |u.im| ≤ Real.pi/2)
     norm_num; linarith [le_of_lt hw]
   · rw [←hwexp,hl]; congr 1; ring
 
-theorem principal_orbit (e u₀ : ℂ) (hangle : |u₀.im| ≤ Real.pi/2)
-    (hs : ∀ n : ℕ, ‖e*(Complex.exp (-((logStep e)^[n] u₀))-1)‖ < 1)
-    (hfirst : Complex.exp u₀ = germIterate 0 ((1-e)/4)) (n : ℕ) :
-    |((logStep e)^[n] u₀).im| ≤ Real.pi/2 ∧
-    Complex.exp ((logStep e)^[n] u₀) = germIterate n ((1-e)/4) := by
+theorem q108 (e u₀ : ℂ) (hangle : |u₀.im| ≤ Real.pi/2)
+    (hs : ∀ n : ℕ, ‖e*(Complex.exp (-((q104 e)^[n] u₀))-1)‖ < 1)
+    (hfirst : Complex.exp u₀ = q59 0 ((1-e)/4)) (n : ℕ) :
+    |((q104 e)^[n] u₀).im| ≤ Real.pi/2 ∧
+    Complex.exp ((q104 e)^[n] u₀) = q59 n ((1-e)/4) := by
   induction n with
   | zero => exact ⟨hangle,hfirst⟩
   | succ n ih =>
     rw [Function.iterate_succ_apply']
-    obtain ⟨ha,hp⟩ := principal_step e _ ih.1 (hs n)
+    obtain ⟨ha,hp⟩ := q107 e _ ih.1 (hs n)
     refine ⟨ha,hp.trans ?_⟩
     rw [ih.2]
-    dsimp [germIterate,inverseRoot,radicand]
+    dsimp [q59,q45,q55]
     congr 3 <;> ring
 
-theorem small_correction (e u₀ : ℂ) (U : ℝ) (hinit : ‖u₀‖ ≤ U)
+theorem q109 (e u₀ : ℂ) (U : ℝ) (hinit : ‖u₀‖ ≤ U)
     (he : ‖e‖ ≤ 1/16) (hM : ‖e‖*Real.exp U ≤ 1) (hMU : ‖e‖*Real.exp U*U ≤ 1/32)
-    (n : ℕ) : ‖e*(Complex.exp (-((logStep e)^[n] u₀))-1)‖ < 1 := by
+    (n : ℕ) : ‖e*(Complex.exp (-((q104 e)^[n] u₀))-1)‖ < 1 := by
   let A := ‖e‖*Real.exp U
   have ha₀ : 0 ≤ A := by dsimp [A]; positivity
   have haU : A*U ≤ 1/32 := hMU
@@ -1537,11 +1537,11 @@ theorem small_correction (e u₀ : ℂ) (U : ℝ) (hinit : ‖u₀‖ ≤ U)
   have hg (u : ℂ) (hu : ‖u‖ ≤ U) : ‖e‖*‖u‖*Real.exp U ≤ 1/32 := by
     have hh := mul_le_mul_of_nonneg_left hu ha₀
     dsimp [A] at hh; linarith
-  have radius (k : ℕ) : ‖(logStep e)^[k] u₀‖ ≤ U := by
+  have radius (k : ℕ) : ‖(q104 e)^[k] u₀‖ ≤ U := by
     induction k with
     | zero => exact hinit
     | succ k ih =>
-      let u := (logStep e)^[k] u₀
+      let u := (q104 e)^[k] u₀
       have hu : ‖u‖ ≤ U := ih
       let l := -(1-e)/2
       have hl : ‖l‖ ≤ 17/32 := by
@@ -1549,19 +1549,19 @@ theorem small_correction (e u₀ : ℂ) (U : ℝ) (hinit : ‖u₀‖ ≤ U)
         have h := norm_sub_le (1:ℂ) e
         rw [norm_one] at h
         linarith
-      have hd := logStep_error e u (Real.exp_le_exp.mpr hu) (by linarith [hg u hu])
-      have hd' : ‖logStep e u-l*u‖ ≤ A*‖u‖^2 := by
+      have hd := q105 e u (Real.exp_le_exp.mpr hu) (by linarith [hg u hu])
+      have hd' : ‖q104 e u-l*u‖ ≤ A*‖u‖^2 := by
         apply hd.trans; apply mul_le_mul_of_nonneg_right _ (sq_nonneg _)
         have hs := mul_le_mul_of_nonneg_left hM ha₀
         dsimp [A] at hs ⊢; nlinarith
-      have hnorm := norm_add_le (logStep e u-l*u) (l*u)
+      have hnorm := norm_add_le (q104 e u-l*u) (l*u)
       rw [sub_add_cancel,norm_mul] at hnorm
       have hsmall : A*‖u‖ ≤ 1/32 := (mul_le_mul_of_nonneg_left hu ha₀).trans haU
       rw [Function.iterate_succ_apply']
-      change ‖logStep e u‖ ≤ U
+      change ‖q104 e u‖ ≤ U
       nlinarith [mul_le_mul_of_nonneg_right hl (norm_nonneg u),
         mul_le_mul_of_nonneg_right hsmall (norm_nonneg u)]
-  let u := (logStep e)^[n] u₀
+  let u := (q104 e)^[n] u₀
   have hh := Complex.norm_exp_sub_sum_le_norm_mul_exp (-u) 1
   simp only [Finset.sum_range_one,pow_zero,pow_one,Nat.factorial_zero,Nat.cast_one,
     div_one,norm_neg] at hh
@@ -1571,7 +1571,7 @@ theorem small_correction (e u₀ : ℂ) (U : ℝ) (hinit : ‖u₀‖ ≤ U)
   rw [norm_mul]
   linarith [mul_le_mul_of_nonneg_left h' (norm_nonneg e),hg u (radius n)]
 
-theorem principal_radicand_slit {e u : ℂ} (hu : |u.im| ≤ Real.pi/2)
+theorem q110 {e u : ℂ} (hu : |u.im| ≤ Real.pi/2)
     (hv : ‖e*(Complex.exp (-u)-1)‖ < 1) :
     e+(1-e)*Complex.exp u ∈ Complex.slitPlane := by
   let v := e*(Complex.exp (-u)-1)
@@ -1591,24 +1591,24 @@ theorem principal_radicand_slit {e u : ℂ} (hu : |u.im| ≤ Real.pi/2)
   have him := congrArg Complex.im (Complex.log_exp (abs_lt.mp harg).1 (abs_lt.mp harg).2.le)
   simpa only [Complex.log_im] using him.trans_ne (ne_of_lt (abs_lt.mp harg).2)
 
-theorem orbit_analytic_at_singularity {e u : ℂ} (he : e ∈ Complex.slitPlane)
-    (ha : ∀ n : ℕ, |((logStep e)^[n] u).im| ≤ Real.pi/2 ∧
-      Complex.exp ((logStep e)^[n] u) = germIterate n ((1-e)/4))
-    (hs : ∀ n : ℕ, ‖e*(Complex.exp (-((logStep e)^[n] u))-1)‖ < 1) (n : ℕ) :
-    AnalyticAt ℂ (germIterate n) ((1-e)/4) := by
+theorem q111 {e u : ℂ} (he : e ∈ Complex.slitPlane)
+    (ha : ∀ n : ℕ, |((q104 e)^[n] u).im| ≤ Real.pi/2 ∧
+      Complex.exp ((q104 e)^[n] u) = q59 n ((1-e)/4))
+    (hs : ∀ n : ℕ, ‖e*(Complex.exp (-((q104 e)^[n] u))-1)‖ < 1) (n : ℕ) :
+    AnalyticAt ℂ (q59 n) ((1-e)/4) := by
   induction n with
   | zero =>
-    have h : radicand (fun _ : ℂ => -4) ((1-e)/4) = e := by dsimp [radicand]; ring
-    have hr : AnalyticAt ℂ (radicand (fun _ : ℂ => -4)) ((1-e)/4) :=
+    have h : q55 (fun _ : ℂ => -4) ((1-e)/4) = e := by dsimp [q55]; ring
+    have hr : AnalyticAt ℂ (q55 (fun _ : ℂ => -4)) ((1-e)/4) :=
       analyticAt_const.add (analyticAt_id.mul analyticAt_const)
     exact (analyticAt_const.mul (hr.clog (by rwa [h]))).cexp
   | succ n ih =>
-    let g := (fun _ : ℂ => (4:ℂ))*((germIterate n)+(fun _ => -1))
-    have hg : AnalyticAt ℂ (radicand g) ((1-e)/4) :=
+    let g := (fun _ : ℂ => (4:ℂ))*((q59 n)+(fun _ => -1))
+    have hg : AnalyticAt ℂ (q55 g) ((1-e)/4) :=
       analyticAt_const.add (analyticAt_id.mul (analyticAt_const.mul (ih.add analyticAt_const)))
-    have h := principal_radicand_slit (ha n).1 (hs n)
+    have h := q110 (ha n).1 (hs n)
     rw [(ha n).2] at h
-    have heq : radicand g ((1-e)/4) = e+(1-e)*germIterate n ((1-e)/4) := by dsimp [radicand,g]; ring
+    have heq : q55 g ((1-e)/4) = e+(1-e)*q59 n ((1-e)/4) := by dsimp [q55,g]; ring
     exact (analyticAt_const.mul (hg.clog (heq ▸ h))).cexp
 
 end RadicalIteration
@@ -1621,7 +1621,7 @@ namespace RadicalIteration
 open Filter
 open scoped Topology
 
-theorem exp_normalized {u : ℕ → ℂ} {l L : ℂ} (hl : l ≠ 0) (hl' : ‖l‖ < 1)
+theorem q112 {u : ℕ → ℂ} {l L : ℂ} (hl : l ≠ 0) (hl' : ‖l‖ < 1)
     (h : Tendsto (fun n => u n/l^n) atTop (𝓝 L)) :
     Tendsto (fun n => (Complex.exp (u n)-1)/l^n) atTop (𝓝 L) := by
   have hu : Tendsto u atTop (𝓝 0) := by
@@ -1656,11 +1656,11 @@ open scoped Topology
 
 /-- At distance exp(-s) from the singularity, the limit of the normalized
     logarithmic recursion differs from its initial logarithm by O(exp(-s/4)). -/
-theorem singular_normalization_with_analyticity :
+theorem q113 :
     ∀ᶠ s : ℝ in atTop, ∀ e : ℂ, ‖e‖ = Real.exp (-s) →
-      ∃ B : ℂ, Tendsto (fun n => (1-germIterate n ((1-e)/4)) / (-(1-e)/2)^(n+1))
+      ∃ B : ℂ, Tendsto (fun n => (1-q59 n ((1-e)/4)) / (-(1-e)/2)^(n+1))
           atTop (𝓝 B) ∧ ‖B+Complex.log e‖ ≤ 4*Real.exp (-s/4) ∧
-        (e ∈ Complex.slitPlane → ∀ n : ℕ, AnalyticAt ℂ (germIterate n) ((1-e)/4)) := by
+        (e ∈ Complex.slitPlane → ∀ n : ℕ, AnalyticAt ℂ (q59 n) ((1-e)/4)) := by
   let K := Real.exp (Real.pi/2)
   have ht : Tendsto (fun s : ℝ => 32*K*(s^2*Real.exp (-(1/4:ℝ)*s))) atTop (𝓝 0) := by
     simpa [Real.rpow_ofNat] using
@@ -1700,7 +1700,7 @@ theorem singular_normalization_with_analyticity :
     mul_le_mul_of_nonneg_left (by nlinarith [mul_nonneg (sub_nonneg.mpr hs₁) (by linarith : 0 ≤ s)]) hA
   have hAone : ‖e‖*Real.exp U ≤ 1 := by rw [hmag]; linarith
   have hAtiny : ‖e‖*Real.exp U*U ≤ 1/32 := by rw [hmag]; linarith
-  obtain ⟨L,hl,hb⟩ := logStep_limit e _ U hlog he' hAone hAtiny
+  obtain ⟨L,hl,hb⟩ := q106 e _ U hlog he' hAone hAtiny
   have hsq : U^2 ≤ s^2 := by simpa only [sq] using mul_self_le_mul_self hU₀ hUs
   have herr : ‖L-(-Complex.log e/2)‖ ≤ T := by
     rw [hmag] at hb; nlinarith [mul_le_mul_of_nonneg_left hsq hA]
@@ -1716,13 +1716,13 @@ theorem singular_normalization_with_analyticity :
   have hangle : |(-(Complex.log e)/2).im| ≤ Real.pi/2 := by
     rw [show (2:ℂ) = ((2:ℝ):ℂ) by norm_num,Complex.div_ofReal_im,Complex.neg_im,abs_div,
       abs_neg,Complex.log_im]; norm_num; linarith [Complex.abs_arg_le_pi e]
-  have hfirst : Complex.exp (-(Complex.log e)/2) = germIterate 0 ((1-e)/4) := by
-    dsimp [germIterate,inverseRoot,radicand]
+  have hfirst : Complex.exp (-(Complex.log e)/2) = q59 0 ((1-e)/4) := by
+    dsimp [q59,q45,q55]
     rw [show 1+(1-e)/4*(-4) = e by ring]; congr 1; ring
-  have horb := principal_orbit e _ hangle (small_correction e _ U hlog he' hAone hAtiny) hfirst
-  have hlim := exp_normalized (l := l) hn hhi hl
-  refine ⟨-L/l,?_,?_,fun hecut => orbit_analytic_at_singularity hecut horb
-    (small_correction e _ U hlog he' hAone hAtiny)⟩
+  have horb := q108 e _ hangle (q109 e _ U hlog he' hAone hAtiny) hfirst
+  have hlim := q112 (l := l) hn hhi hl
+  refine ⟨-L/l,?_,?_,fun hecut => q111 hecut horb
+    (q109 e _ U hlog he' hAone hAtiny)⟩
   · apply (hlim.neg.div_const l).congr
     intro n
     change -((Complex.exp _-1)/l^n)/l = _
@@ -1746,11 +1746,11 @@ theorem singular_normalization_with_analyticity :
     nlinarith [mul_le_mul_of_nonneg_left hnlog (norm_nonneg e),
       mul_le_mul_of_nonneg_left hlo hpos.le]
 
-theorem singular_normalization :
+theorem q114 :
     ∀ᶠ s : ℝ in atTop, ∀ e : ℂ, ‖e‖ = Real.exp (-s) →
-      ∃ B : ℂ, Tendsto (fun n => (1-germIterate n ((1-e)/4)) / (-(1-e)/2)^(n+1))
+      ∃ B : ℂ, Tendsto (fun n => (1-q59 n ((1-e)/4)) / (-(1-e)/2)^(n+1))
           atTop (𝓝 B) ∧ ‖B+Complex.log e‖ ≤ 4*Real.exp (-s/4) := by
-  filter_upwards [singular_normalization_with_analyticity] with s hs
+  filter_upwards [q113] with s hs
   intro e he
   obtain ⟨B,hB,herr,_⟩ := hs e he
   exact ⟨B,hB,herr⟩
@@ -1765,9 +1765,9 @@ open Complex Filter
 open scoped Topology
 namespace RadicalIteration
 
-theorem basin_slit_estimate : ∃ δ : ℝ, 0 < δ ∧ ∀ e : ℂ, e ∈ slitPlane → ‖e‖ < δ →
-    AnalyticAt ℂ basinValue (1-e) ∧ ‖basinValue (1-e)+Complex.log e‖ ≤ 4*‖e‖^(1/4:ℝ) := by
-  obtain ⟨S,hS⟩ := eventually_atTop.mp singular_normalization_with_analyticity
+theorem q115 : ∃ δ : ℝ, 0 < δ ∧ ∀ e : ℂ, e ∈ slitPlane → ‖e‖ < δ →
+    AnalyticAt ℂ q98 (1-e) ∧ ‖q98 (1-e)+Complex.log e‖ ≤ 4*‖e‖^(1/4:ℝ) := by
+  obtain ⟨S,hS⟩ := eventually_atTop.mp q113
   refine ⟨min (1/32) (Real.exp (-S)),lt_min (by norm_num) (Real.exp_pos _),?_⟩
   intro e he hδ
   have hepos := norm_pos_iff.mpr (slitPlane_ne_zero he)
@@ -1792,26 +1792,26 @@ theorem basin_slit_estimate : ∃ δ : ℝ, 0 < δ ∧ ∀ e : ℂ, e ∈ slitPl
   have hl : ‖l‖ < 1 := by dsimp [l]; rw [norm_div,norm_neg,Complex.norm_ofNat]; linarith
   have hpow := tendsto_pow_atTop_nhds_zero_of_norm_lt_one hl
   have hv := hB.mul (hpow.mul_const l)
-  have hw : Tendsto (fun n => stageOffset (n+1) t) atTop (𝓝 0) := by
+  have hw : Tendsto (fun n => q99 (n+1) t) atTop (𝓝 0) := by
     convert hv.neg using 1
     · funext n
-      change (parameterStep t)^[n+1] 0-1 = -((1-germIterate n (t/4))/l^(n+1)*(l^n*l))
-      rw [germ_orbit,pow_succ]; field_simp; ring
+      change (q64 t)^[n+1] 0-1 = -((1-q59 n (t/4))/l^(n+1)*(l^n*l))
+      rw [q65,pow_succ]; field_simp; ring
     · simp
   obtain ⟨k,hk⟩ := (hw.norm.eventually_lt_const (by norm_num : ‖(0:ℂ)‖ < 1/16)).exists
-  have hg : AnalyticAt ℂ (stageOffset (k+1)) t := by
-    have heq' : stageOffset (k+1) = fun z => germIterate k (z/4)-1 :=
-      funext fun z => by rw [stageOffset,germ_orbit]
+  have hg : AnalyticAt ℂ (q99 (k+1)) t := by
+    have heq' : q99 (k+1) = fun z => q59 k (z/4)-1 :=
+      funext fun z => by rw [q99,q65]
     rw [heq']
     have hc : AnalyticAt ℂ (fun z : ℂ => z/4) t := analyticAt_id.div_const
     exact ((ha he k).comp (f := fun z : ℂ => z/4) hc).sub analyticAt_const
-  have hcont := stage_continuation ht₀ ht hg hk
-  have hB' : Tendsto (fun n => orbitValue (n+1) t) atTop (𝓝 B) := by
+  have hcont := q102 ht₀ ht hg hk
+  have hB' : Tendsto (fun n => q97 (n+1) t) atTop (𝓝 B) := by
     apply hB.congr
-    intro n; rw [orbitValue,←germ_orbit]
+    intro n; rw [q97,←q65]
   have hident := tendsto_nhds_unique ((tendsto_add_atTop_iff_nat 1).mpr hcont.2) hB'
   refine ⟨hcont.1,?_⟩
-  change ‖basinValue t+Complex.log e‖ ≤ _
+  change ‖q98 t+Complex.log e‖ ≤ _
   rw [hident,Real.rpow_def_of_pos hepos]
   convert herr using 2
   dsimp [s]; ring
@@ -1826,9 +1826,9 @@ open Complex Metric Set
 open scoped Real
 namespace RadicalIteration
 
-noncomputable def remainder (z : ℂ) := basinValue z + Complex.log (1-z)
+noncomputable def q116 (z : ℂ) := q98 z + Complex.log (1-z)
 
-theorem slit_ball {e v : ℂ} (he : 0 ≤ e.re) (hv : ‖v-e‖ < ‖e‖) : v ∈ slitPlane := by
+theorem q117 {e v : ℂ} (he : 0 ≤ e.re) (hv : ‖v-e‖ < ‖e‖) : v ∈ slitPlane := by
   by_contra hh
   have hn := mt Complex.mem_slitPlane_iff.mpr hh
   push Not at hn
@@ -1837,9 +1837,9 @@ theorem slit_ball {e v : ℂ} (he : 0 ≤ e.re) (hv : ‖v-e‖ < ‖e‖) : v �
   simp only [←sq,Complex.sq_norm,Complex.normSq_apply,Complex.sub_re,Complex.sub_im,him] at hsq
   nlinarith [mul_nonpos_of_nonpos_of_nonneg hv' he,sq_nonneg v.re]
 
-theorem remainder_boundary_deriv : ∃ δ : ℝ, 0 < δ ∧ ∀ z : ℂ, ‖z‖ ≤ 1 → z ≠ 1 →
-    ‖1-z‖ < δ → ‖deriv remainder z‖ ≤ 16*‖1-z‖^(-(3/4):ℝ) := by
-  obtain ⟨D,hD,hs⟩ := basin_slit_estimate
+theorem q118 : ∃ δ : ℝ, 0 < δ ∧ ∀ z : ℂ, ‖z‖ ≤ 1 → z ≠ 1 →
+    ‖1-z‖ < δ → ‖deriv q116 z‖ ≤ 16*‖1-z‖^(-(3/4):ℝ) := by
+  obtain ⟨D,hD,hs⟩ := q115
   refine ⟨D/2,by positivity,?_⟩
   intro z hz hz₁ hδ
   let e := 1-z
@@ -1853,14 +1853,14 @@ theorem remainder_boundary_deriv : ∃ δ : ℝ, 0 < δ ∧ ∀ z : ℂ, ‖z‖
     have hw' : ‖w-z‖ ≤ r/2 := mem_closedBall_iff_norm.mp hw
     have hd : ‖(1-w)-e‖ = ‖w-z‖ := by
       rw [show 1-w-e = -(w-z) by dsimp [e]; ring,norm_neg]
-    have hsl := slit_ball hp (show ‖(1-w)-e‖ < ‖e‖ by rw [hd]; change _ < r; linarith)
+    have hsl := q117 hp (show ‖(1-w)-e‖ < ‖e‖ by rw [hd]; change _ < r; linarith)
     have hnorm := norm_add_le ((1-w)-e) e
     rw [sub_add_cancel,hd] at hnorm
     change ‖1-w‖ ≤ ‖w-z‖+r at hnorm
     change r < D/2 at hδ
     exact ⟨hsl,by linarith,by linarith⟩
   have hball (w : ℂ) (hw : w ∈ closedBall z (r/2)) :
-      AnalyticAt ℂ remainder w ∧ ‖remainder w‖ ≤ 8*r^(1/4:ℝ) := by
+      AnalyticAt ℂ q116 w ∧ ‖q116 w‖ ≤ 8*r^(1/4:ℝ) := by
     obtain ⟨hsl,h₂,h₃⟩ := hgeom w hw
     have h := hs (1-w) hsl h₃
     rw [sub_sub_cancel] at h
@@ -1870,7 +1870,7 @@ theorem remainder_boundary_deriv : ∃ δ : ℝ, 0 < δ ∧ ∀ z : ℂ, ‖z‖
     have htwo : (2:ℝ)^(1/4:ℝ) ≤ 2 := by
       simpa using Real.rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2) (by norm_num : (1/4:ℝ) ≤ 1)
     nlinarith [mul_le_mul_of_nonneg_right htwo (Real.rpow_nonneg hr.le (1/4))]
-  have hd : DifferentiableOn ℂ remainder (closedBall z (r/2)) :=
+  have hd : DifferentiableOn ℂ q116 (closedBall z (r/2)) :=
     fun w hw => (hball w hw).1.differentiableAt.differentiableWithinAt
   have h := Complex.norm_deriv_le_of_forall_mem_sphere_norm_le (half_pos hr)
     (hd.mono closure_ball_subset_closedBall).diffContOnCl (fun w hw => (hball w (sphere_subset_closedBall hw)).2)
@@ -1889,7 +1889,7 @@ open Real Complex Set Metric MeasureTheory
 open scoped Topology
 namespace RadicalIteration
 
-theorem radial_chord {r θ : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 1) (hθ : |θ| ≤ π) :
+theorem q119 {r θ : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 1) (hθ : |θ| ≤ π) :
     |θ|/π ≤ ‖1-circleMap 0 r θ‖ := by
   let u := Complex.exp ((θ:ℂ)*I)
   have hu : ‖u‖ = 1 := by simp [u,Complex.norm_exp]
@@ -1908,9 +1908,9 @@ theorem radial_chord {r θ : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 1) (hθ : |θ| ≤
   rw [show 2/π*(|θ|/2) = |θ|/π by ring] at hj
   rw [hc]; linarith [heq]
 
-theorem closed_remainder_analytic {z : ℂ} (hz : ‖z‖ ≤ 1) (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) :
-    AnalyticAt ℂ remainder z := by
-  apply (basin_punctured hz₀ hz hz₁).1.add
+theorem q120 {z : ℂ} (hz : ‖z‖ ≤ 1) (hz₀ : z ≠ 0) (hz₁ : z ≠ 1) :
+    AnalyticAt ℂ q116 z := by
+  apply (q103 hz₀ hz hz₁).1.add
   apply (analyticAt_const.sub analyticAt_id).clog
   rw [Complex.mem_slitPlane_iff]
   by_contra! h
@@ -1920,29 +1920,29 @@ theorem closed_remainder_analytic {z : ℂ} (hz : ‖z‖ ≤ 1) (hz₀ : z ≠ 
   have hi : z.im = 0 := by simpa using h.2
   exact hz₁ (Complex.ext hr hi)
 
-theorem radial_global_bound : ∃ C : ℝ, 0 ≤ C ∧ ∀ z : ℂ, 1/2 ≤ ‖z‖ → ‖z‖ ≤ 1 → z ≠ 1 →
-    ‖deriv remainder z‖ ≤ C+16*‖1-z‖^(-(3/4):ℝ) := by
-  obtain ⟨δ,hδ,hs⟩ := remainder_boundary_deriv
+theorem q121 : ∃ C : ℝ, 0 ≤ C ∧ ∀ z : ℂ, 1/2 ≤ ‖z‖ → ‖z‖ ≤ 1 → z ≠ 1 →
+    ‖deriv q116 z‖ ≤ C+16*‖1-z‖^(-(3/4):ℝ) := by
+  obtain ⟨δ,hδ,hs⟩ := q118
   let K := closedBall (0:ℂ) 1 ∩ {z : ℂ | 1/2 ≤ ‖z‖ ∧ δ ≤ ‖1-z‖}
   have hK : IsCompact K := (isCompact_closedBall (0:ℂ) 1).inter_right
     ((isClosed_le continuous_const continuous_norm).inter
       (isClosed_le continuous_const (continuous_const.sub continuous_id).norm))
-  have hc : ContinuousOn (fun z : ℂ => ‖deriv remainder z‖) K := by
+  have hc : ContinuousOn (fun z : ℂ => ‖deriv q116 z‖) K := by
     intro z hz
     obtain ⟨h₁,h₂,h₃⟩ := hz
     have hz₀ : z ≠ 0 := norm_pos_iff.mp (by change 1/2 ≤ ‖z‖ at h₂; linarith)
     have hz₁ : z ≠ 1 := by rintro rfl; simp at h₃; linarith
-    exact (closed_remainder_analytic (by simpa using h₁) hz₀ hz₁).deriv.continuousAt.norm.continuousWithinAt
+    exact (q120 (by simpa using h₁) hz₀ hz₁).deriv.continuousAt.norm.continuousWithinAt
   obtain ⟨C,hC⟩ := hK.bddAbove_image hc
   refine ⟨max C 0,le_max_right _ _,?_⟩
   intro z hlo hhi hz₁
   by_cases hnear : ‖1-z‖ < δ
   · linarith [hs z hhi hz₁ hnear,le_max_right C 0]
   · have hz : z ∈ K := ⟨by simpa using hhi,hlo,le_of_not_gt hnear⟩
-    have hb : ‖deriv remainder z‖ ≤ C := hC ⟨z,hz,rfl⟩
+    have hb : ‖deriv q116 z‖ ≤ C := hC ⟨z,hz,rfl⟩
     linarith [le_max_left C 0,Real.rpow_nonneg (norm_nonneg (1-z)) (-(3/4):ℝ)]
 
-theorem integrable_abs_power : IntervalIntegrable (fun θ : ℝ => |θ|^(-(3/4):ℝ)) volume (-π) π := by
+theorem q122 : IntervalIntegrable (fun θ : ℝ => |θ|^(-(3/4):ℝ)) volume (-π) π := by
   have hpos : IntervalIntegrable (fun θ : ℝ => |θ|^(-(3/4):ℝ)) volume 0 π := by
     have h := intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := π) (by norm_num : (-1:ℝ) < -(3/4))
     rw [intervalIntegrable_iff] at h ⊢
@@ -1962,26 +1962,26 @@ open Filter Real Complex Metric Set MeasureTheory
 open scoped Topology
 namespace RadicalIteration
 
-theorem radial_trace (n : ℕ) :
-    Tendsto (fun k => waveIntegral (deriv remainder) n (radialScale k)) atTop
-      (𝓝 (waveIntegral (deriv remainder) n 1)) := by
-  obtain ⟨C,hC,hg⟩ := radial_global_bound
+theorem q123 (n : ℕ) :
+    Tendsto (fun k => q80 (deriv q116) n (q83 k)) atTop
+      (𝓝 (q80 (deriv q116) n 1)) := by
+  obtain ⟨C,hC,hg⟩ := q121
   let α : ℝ := -(3/4)
-  let p := fun (k : ℕ) (θ : ℝ) => circleMap 0 (radialScale k) θ
-  have hn (k : ℕ) (θ : ℝ) : ‖p k θ‖ = radialScale k := by
-    have h := circleMap_mem_sphere (0:ℂ) (by linarith [(radialScale_bounds k).1] : 0 ≤ radialScale k) θ
+  let p := fun (k : ℕ) (θ : ℝ) => circleMap 0 (q83 k) θ
+  have hn (k : ℕ) (θ : ℝ) : ‖p k θ‖ = q83 k := by
+    have h := circleMap_mem_sphere (0:ℂ) (by linarith [(q84 k).1] : 0 ≤ q83 k) θ
     simpa [p] using h
-  have hd (k : ℕ) (θ : ℝ) : AnalyticAt ℂ remainder (p k θ) := by
-    have hr := radialScale_bounds k
+  have hd (k : ℕ) (θ : ℝ) : AnalyticAt ℂ q116 (p k θ) := by
+    have hr := q84 k
     have hnorm := hn k θ
-    apply closed_remainder_analytic (by linarith) (norm_pos_iff.mp (by linarith))
+    apply q120 (by linarith) (norm_pos_iff.mp (by linarith))
     intro h; rw [h,norm_one] at hnorm; linarith
-  have hfreq : Continuous (frequency n) := by unfold frequency; fun_prop
-  have hfn (θ : ℝ) : ‖frequency n θ‖ = 1 := by simp [frequency,Complex.norm_exp]
+  have hfreq : Continuous (q78 n) := by unfold q78; fun_prop
+  have hfn (θ : ℝ) : ‖q78 n θ‖ = 1 := by simp [q78,Complex.norm_exp]
   have hπ : -π ≤ π := by linarith [Real.pi_pos]
   have hθabs {θ : ℝ} (hθ : θ ∈ Set.uIoc (-π) π) : |θ| ≤ π :=
     abs_le.mpr (by rw [Set.uIoc_of_le hπ] at hθ; exact ⟨hθ.1.le,hθ.2⟩)
-  unfold waveIntegral
+  unfold q80
   apply intervalIntegral.tendsto_integral_filter_of_dominated_convergence
     (fun θ : ℝ => C + (16/(π^α))*|θ|^α)
   · apply Eventually.of_forall; intro k
@@ -1991,30 +1991,30 @@ theorem radial_trace (n : ℕ) :
       (hd k θ).deriv.continuousAt.comp (continuous_circleMap 0 _).continuousAt
   · apply Eventually.of_forall; intro k
     filter_upwards [volume.ae_ne (0:ℝ)] with θ hne hθ
-    have hr := radialScale_bounds k
+    have hr := q84 k
     have ht := hn k θ
     have hz₁ : p k θ ≠ 1 := by intro h; rw [h,norm_one] at ht; linarith [hr.2]
-    have hdist := radial_chord (by linarith [hr.1] : 0 ≤ radialScale k) hr.2.le (hθabs hθ)
+    have hdist := q119 (by linarith [hr.1] : 0 ≤ q83 k) hr.2.le (hθabs hθ)
     have hpos : 0 < |θ|/π := div_pos (abs_pos.mpr hne) Real.pi_pos
     have hpow := Real.rpow_le_rpow_of_nonpos hpos hdist (by norm_num : α ≤ 0)
     rw [Real.div_rpow (abs_nonneg _) Real.pi_pos.le] at hpow
     rw [norm_mul,hfn,one_mul]
     apply (hg (p k θ) (ht.symm ▸ hr.1) (ht.symm ▸ hr.2.le) hz₁).trans
-    change C+16*‖1-circleMap 0 (radialScale k) θ‖^α ≤ _
+    change C+16*‖1-circleMap 0 (q83 k) θ‖^α ≤ _
     linarith [show 16*(|θ|^α/π^α) = 16/π^α*|θ|^α by ring]
-  · exact intervalIntegrable_const.add (integrable_abs_power.const_mul _)
+  · exact intervalIntegrable_const.add (q122.const_mul _)
   · filter_upwards [volume.ae_ne (0:ℝ)] with θ hne hθ
     let z := circleMap 0 1 θ
     have hz : ‖z‖ = 1 := by simpa [z] using (circleMap_mem_sphere (0:ℂ) (by norm_num : (0:ℝ) ≤ 1) θ)
     have hz₁ : z ≠ 1 := by
-      have h := radial_chord (r := 1) zero_le_one le_rfl (hθabs hθ)
+      have h := q119 (r := 1) zero_le_one le_rfl (hθabs hθ)
       change |θ|/π ≤ ‖1-z‖ at h
       intro heq; rw [heq,sub_self,norm_zero] at h
       exact (not_lt_of_ge h) (div_pos (abs_pos.mpr hne) Real.pi_pos)
     have hp : Tendsto (fun k => p k θ) atTop (𝓝 z) := by
-      simpa [p,z,circleMap] using ((Complex.continuous_ofReal.tendsto _).comp radialScale_limit).mul_const
+      simpa [p,z,circleMap] using ((Complex.continuous_ofReal.tendsto _).comp q85).mul_const
         (Complex.exp ((θ:ℂ)*I))
-    have hcont := (closed_remainder_analytic hz.le (norm_ne_zero_iff.mp (hz.trans_ne one_ne_zero)) hz₁).deriv.continuousAt
+    have hcont := (q120 hz.le (norm_ne_zero_iff.mp (hz.trans_ne one_ne_zero)) hz₁).deriv.continuousAt
     exact (hcont.tendsto.comp hp).const_mul _
 
 end RadicalIteration
@@ -2027,33 +2027,33 @@ open Complex Metric MeasureTheory Filter Set
 open scoped Topology Real
 namespace RadicalIteration
 
-theorem small_stage {t : ℂ} (ht : ‖t‖ ≤ 1/32) : ‖stageOffset 1 t‖ ≤ 1/16 := by
-  have hx : stageOffset 1 t = deltaStep t (-1) := by
-    simp [stageOffset,parameterStep,deltaStep,sub_eq_add_neg]
-  have he := delta_quadratic t (-1) (by simpa using ht.trans (by norm_num : (1/32:ℝ) ≤ 1/8))
+theorem q124 {t : ℂ} (ht : ‖t‖ ≤ 1/32) : ‖q99 1 t‖ ≤ 1/16 := by
+  have hx : q99 1 t = q88 t (-1) := by
+    simp [q99,q64,q88,sub_eq_add_neg]
+  have he := q89 t (-1) (by simpa using ht.trans (by norm_num : (1/32:ℝ) ≤ 1/8))
   simp only [mul_neg_one,norm_neg,neg_div,neg_neg] at he
-  have ha := norm_add_le (deltaStep t (-1)-t/2) (t/2)
+  have ha := norm_add_le (q88 t (-1)-t/2) (t/2)
   rw [sub_add_cancel,norm_div,Complex.norm_ofNat] at ha
   rw [hx]; nlinarith [mul_le_mul_of_nonneg_right ht (norm_nonneg t)]
 
-theorem chart_bounded {w : ℂ → ℂ} {t : ℂ} (ht₀ : t ≠ 0) (ht : ‖t‖ ≤ 17/16)
-    (hw : ‖w t‖ ≤ 1/16) (n : ℕ) : ‖chartValue w n t‖ ≤ 6 := by
-  have hb (k : ℕ) : ‖chartValue w k t‖ ≤ 6-5*(4/5:ℝ)^k := by
+theorem q125 {w : ℂ → ℂ} {t : ℂ} (ht₀ : t ≠ 0) (ht : ‖t‖ ≤ 17/16)
+    (hw : ‖w t‖ ≤ 1/16) (n : ℕ) : ‖q94 w n t‖ ≤ 6 := by
+  have hb (k : ℕ) : ‖q94 w k t‖ ≤ 6-5*(4/5:ℝ)^k := by
     induction k with
-    | zero => simpa [chartValue,chartIterate] using hw.trans (by norm_num : (1/16:ℝ) ≤ 6-5*1)
+    | zero => simpa [q94,q93] using hw.trans (by norm_num : (1/16:ℝ) ≤ 6-5*1)
     | succ k ih =>
-      have he := delta_difference_bound ht₀ ht hw k
-      change ‖chartValue w (k+1) t-chartValue w k t‖ ≤ (4/5:ℝ)^k at he
-      have hadd := norm_add_le (chartValue w (k+1) t-chartValue w k t) (chartValue w k t)
+      have he := q92 ht₀ ht hw k
+      change ‖q94 w (k+1) t-q94 w k t‖ ≤ (4/5:ℝ)^k at he
+      have hadd := norm_add_le (q94 w (k+1) t-q94 w k t) (q94 w k t)
       rw [sub_add_cancel] at hadd
       rw [pow_succ]; linarith
   exact (hb n).trans (by linarith [pow_nonneg (by norm_num : (0:ℝ) ≤ 4/5) n])
 
-theorem small_circle_bound {t : ℂ} (ht : ‖t‖ = 1/32) (n : ℕ) :
-    ‖orbitValue (n+1) t‖ ≤ 384 := by
+theorem q126 {t : ℂ} (ht : ‖t‖ = 1/32) (n : ℕ) :
+    ‖q97 (n+1) t‖ ≤ 384 := by
   have ht₀ := norm_pos_iff.mp (show 0 < ‖t‖ by rw [ht]; norm_num)
-  rw [←chart_agrees 1 n,norm_div,norm_neg,pow_one,norm_div,norm_neg,Complex.norm_ofNat,ht]
-  have h := chart_bounded ht₀ (ht.le.trans (by norm_num : (1/32:ℝ) ≤ 17/16)) (small_stage ht.le) n
+  rw [←q101 1 n,norm_div,norm_neg,pow_one,norm_div,norm_neg,Complex.norm_ofNat,ht]
+  have h := q125 ht₀ (ht.le.trans (by norm_num : (1/32:ℝ) ≤ 17/16)) (q124 ht.le) n
   linarith
 
 end RadicalIteration
@@ -2066,7 +2066,7 @@ open Complex Metric MeasureTheory Filter Set
 open scoped Topology Real
 namespace RadicalIteration
 
-theorem circle_limit_of_bounded {r : ℝ} (hr : 0 < r) {f : ℕ → ℂ → ℂ} {g : ℂ → ℂ} {C : ℝ}
+theorem q127 {r : ℝ} (hr : 0 < r) {f : ℕ → ℂ → ℂ} {g : ℂ → ℂ} {C : ℝ}
     (hc : ∀ n, ContinuousOn (f n) (sphere 0 r))
     (hb : ∀ n z, ‖z‖ = r → ‖f n z‖ ≤ C)
     (hl : ∀ z : ℂ, ‖z‖ = r → Tendsto (fun n => f n z) atTop (𝓝 (g z))) :
@@ -2088,36 +2088,36 @@ theorem circle_limit_of_bounded {r : ℝ} (hr : 0 < r) {f : ℕ → ℂ → ℂ}
   · filter_upwards with θ _
     exact (hl _ (hn θ)).const_mul _
 
-theorem small_circle_entry (n : ℕ) :
-    (∮ z in C(0,1/32), (1/z^(n+1))*basinValue z) =
+theorem q128 (n : ℕ) :
+    (∮ z in C(0,1/32), (1/z^(n+1))*q98 z) =
       (2*(Real.pi:ℂ)*Complex.I)*((OMA.S_oeis_a351510.a n:ℂ)/4^n) := by
   let r : ℝ := 1/32
-  let f := fun (m : ℕ) (z : ℂ) => (1/z^(n+1))*(rawStage m z/(-z/2)^(m+1))
-  have hv (m : ℕ) (z : ℂ) : rawStage m z/(-z/2)^(m+1) = orbitValue (m+1) z := by
-    rw [rawStage,germ_orbit,orbitValue]
+  let f := fun (m : ℕ) (z : ℂ) => (1/z^(n+1))*(q71 m z/(-z/2)^(m+1))
+  have hv (m : ℕ) (z : ℂ) : q71 m z/(-z/2)^(m+1) = q97 (m+1) z := by
+    rw [q71,q65,q97]
   have hr : 0 < r := by norm_num [r]
   have hr' : r < 1 := by norm_num [r]
   have hc (m : ℕ) : ContinuousOn (f m) (sphere 0 r) := by
     intro z hz
     have hz' : ‖z‖ = r := by simpa using hz
     have hz₀ : z ≠ 0 := norm_pos_iff.mp (hz' ▸ hr)
-    have hraw := (rawStage_analytic (hz'.trans_lt hr') m).continuousAt
+    have hraw := (q73 (hz'.trans_lt hr') m).continuousAt
     exact ((continuousAt_const.div (continuousAt_id.pow _) (pow_ne_zero _ hz₀)).mul
       (hraw.div (((continuousAt_id.neg).div_const (2:ℂ)).pow _) (pow_ne_zero _
         (div_ne_zero (neg_ne_zero.mpr hz₀) (by norm_num))))).continuousWithinAt
   have hb (m : ℕ) (z : ℂ) (hz : ‖z‖ = r) : ‖f m z‖ ≤ (1/r^(n+1))*384 := by
     dsimp only [f]; rw [hv,norm_mul,norm_div,norm_one,norm_pow,hz]
-    exact mul_le_mul_of_nonneg_left (small_circle_bound hz m) (by positivity)
+    exact mul_le_mul_of_nonneg_left (q126 hz m) (by positivity)
   have hlim (z : ℂ) (hz : ‖z‖ = r) :
-      Tendsto (fun m => f m z) atTop (𝓝 ((1/z^(n+1))*basinValue z)) := by
+      Tendsto (fun m => f m z) atTop (𝓝 ((1/z^(n+1))*q98 z)) := by
     have hz₀ : z ≠ 0 := norm_pos_iff.mp (hz ▸ hr)
     have hz₁ : z ≠ 1 := by rintro rfl; simp [r] at hz
-    have horb := (basin_punctured hz₀ (hz.le.trans hr'.le) hz₁).2
+    have horb := (q103 hz₀ (hz.le.trans hr'.le) hz₁).2
     simpa only [f,hv] using ((tendsto_add_atTop_iff_nat 1).mpr horb).const_mul (1/z^(n+1))
-  apply tendsto_nhds_unique (circle_limit_of_bounded hr hc hb hlim)
+  apply tendsto_nhds_unique (q127 hr hc hb hlim)
   apply tendsto_const_nhds.congr'
   filter_upwards [eventually_ge_atTop n] with m hm
-  exact (stage_circle_entry hr hr' m n hm).symm
+  exact (q74 hr hr' m n hm).symm
 
 end RadicalIteration
 
@@ -2129,9 +2129,9 @@ open Complex Metric Set
 open scoped Real
 namespace RadicalIteration
 
-theorem deriv_contour {f : ℂ → ℂ} {r : ℝ} (hr : 0 < r)
+theorem q129 {f : ℂ → ℂ} {r : ℝ} (hr : 0 < r)
     (ha : ∀ z ∈ sphere (0:ℂ) r, AnalyticAt ℂ f z) (n : ℕ) :
-    contourCoeff (deriv f) n r = (n+1:ℂ)*contourCoeff f (n+1) r := by
+    q75 (deriv f) n r = (n+1:ℂ)*q75 f (n+1) r := by
   let a := fun z : ℂ => (1/z^(n+1))*deriv f z
   let b := fun z : ℂ => (1/z^(n+1+1))*f z
   have hn {z : ℂ} (hz : z ∈ sphere 0 r) : z ≠ 0 := by
@@ -2155,27 +2155,27 @@ theorem deriv_contour {f : ℂ → ℂ} {r : ℝ} (hr : 0 < r)
       circleIntegral.integral_const_mul] at hz
   exact sub_eq_zero.mp hz
 
-theorem remainder_on_circle {t : ℂ} (ht₀ : t ≠ 0) (ht : ‖t‖ < 1) : AnalyticAt ℂ remainder t := by
+theorem q130 {t : ℂ} (ht₀ : t ≠ 0) (ht : ‖t‖ < 1) : AnalyticAt ℂ q116 t := by
   have ht₁ : t ≠ 1 := by rintro rfl; simp at ht
-  apply (basin_punctured ht₀ ht.le ht₁).1.add
+  apply (q103 ht₀ ht.le ht₁).1.add
   apply (analyticAt_const.sub analyticAt_id).clog
   simpa [sub_eq_add_neg] using Complex.mem_slitPlane_of_norm_lt_one (z := -t) (by simpa)
 
-theorem radial_deriv_entry {r : ℝ} (hr₀ : 1/32 ≤ r) (hr : r < 1) (n : ℕ) :
-    contourCoeff (deriv remainder) n r =
+theorem q131 {r : ℝ} (hr₀ : 1/32 ≤ r) (hr : r < 1) (n : ℕ) :
+    q75 (deriv q116) n r =
       (2*(Real.pi:ℂ)*I)*((n+1:ℂ)*((OMA.S_oeis_a351510.a (n+1):ℂ)/4^(n+1))-1) := by
   have hrpos : 0 < r := by linarith
-  have hall {z : ℂ} (h₁ : (1/32:ℝ) ≤ ‖z‖) (h₂ : ‖z‖ ≤ r) : AnalyticAt ℂ basinValue z := by
+  have hall {z : ℂ} (h₁ : (1/32:ℝ) ≤ ‖z‖) (h₂ : ‖z‖ ≤ r) : AnalyticAt ℂ q98 z := by
     have hz := h₂.trans_lt hr
-    exact (basin_punctured (norm_pos_iff.mp (by linarith)) hz.le (by rintro rfl; simp at hz)).1
+    exact (q103 (norm_pos_iff.mp (by linarith)) hz.le (by rintro rfl; simp at hz)).1
   have hnorm {z : ℂ} (hz : z ∈ sphere 0 r) : ‖z‖ = r := by simpa using hz
   have hz₀ {z : ℂ} (hz : z ∈ sphere 0 r) : z ≠ 0 := norm_pos_iff.mp ((hnorm hz).symm ▸ hrpos)
-  rw [deriv_contour hrpos (fun z hz => remainder_on_circle (hz₀ hz) ((hnorm hz).trans_lt hr))]
-  have hbase := contour_shift (f := basinValue) (by norm_num : (0:ℝ) < 1/32) hr₀
+  rw [q129 hrpos (fun z hz => q130 (hz₀ hz) ((hnorm hz).trans_lt hr))]
+  have hbase := q76 (f := q98) (by norm_num : (0:ℝ) < 1/32) hr₀
     (fun _ h₁ h₂ => (hall h₁ h₂).differentiableAt) (n+1)
-  have heq : contourCoeff remainder (n+1) r =
-      contourCoeff basinValue (n+1) r + contourCoeff (fun z => Complex.log (1-z)) (n+1) r := by
-    unfold contourCoeff remainder
+  have heq : q75 q116 (n+1) r =
+      q75 q98 (n+1) r + q75 (fun z => Complex.log (1-z)) (n+1) r := by
+    unfold q75 q116
     simp_rw [mul_add]
     apply circleIntegral.integral_add
     · apply ContinuousOn.circleIntegrable hrpos.le
@@ -2189,7 +2189,7 @@ theorem radial_deriv_entry {r : ℝ} (hr₀ : 1/32 ≤ r) (hr : r < 1) (n : ℕ)
       apply (continuousAt_const.div (continuousAt_id.pow _) (pow_ne_zero _ (hz₀ hz))).mul
       apply (continuousAt_id.const_sub (1:ℂ)).clog
       simpa [sub_eq_add_neg] using Complex.mem_slitPlane_of_norm_lt_one (z := -z) (by simpa using (hnorm hz).trans_lt hr)
-  rw [heq,hbase,log_circle_succ hrpos hr,show contourCoeff basinValue (n+1) (1/32) = _ from small_circle_entry (n+1)]
+  rw [heq,hbase,q77 hrpos hr,show q75 q98 (n+1) (1/32) = _ from q128 (n+1)]
   have hn : (n+1:ℂ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
   field_simp [hn] <;> ring
 
@@ -2203,39 +2203,39 @@ open Complex Filter
 open scoped Topology
 namespace RadicalIteration
 
-noncomputable def ratioError (n : ℕ) : ℂ :=
+noncomputable def q132 (n : ℕ) : ℂ :=
   (n+1:ℂ)*((OMA.S_oeis_a351510.a (n+1):ℂ)/4^(n+1))-1
 
-theorem boundary_entry (n : ℕ) :
-    I*waveIntegral (deriv remainder) n 1 = (2*(Real.pi:ℂ)*I)*ratioError n := by
-  have hr : Tendsto (fun k => (radialScale k:ℂ)^n) atTop (𝓝 (1:ℂ)) := by
-    simpa using ((Complex.continuous_ofReal.tendsto _).comp radialScale_limit).pow n
-  have hv := (radial_trace n).const_mul I
-  have he := hr.mul_const ((2*(Real.pi:ℂ)*I)*ratioError n)
+theorem q133 (n : ℕ) :
+    I*q80 (deriv q116) n 1 = (2*(Real.pi:ℂ)*I)*q132 n := by
+  have hr : Tendsto (fun k => (q83 k:ℂ)^n) atTop (𝓝 (1:ℂ)) := by
+    simpa using ((Complex.continuous_ofReal.tendsto _).comp q85).pow n
+  have hv := (q123 n).const_mul I
+  have he := hr.mul_const ((2*(Real.pi:ℂ)*I)*q132 n)
   apply tendsto_nhds_unique hv
-  apply (show Tendsto (fun k => (radialScale k:ℂ)^n*((2*(Real.pi:ℂ)*I)*ratioError n))
-    atTop (𝓝 ((2*(Real.pi:ℂ)*I)*ratioError n)) by simpa using he).congr
+  apply (show Tendsto (fun k => (q83 k:ℂ)^n*((2*(Real.pi:ℂ)*I)*q132 n))
+    atTop (𝓝 ((2*(Real.pi:ℂ)*I)*q132 n)) by simpa using he).congr
   intro k
-  have h := radialScale_bounds k
-  rw [←polar_integral _ _ (by linarith [h.1] : 0 < radialScale k),
-      radial_deriv_entry (by linarith [h.1]) h.2]; rfl
+  have h := q84 k
+  rw [←q82 _ _ (by linarith [h.1] : 0 < q83 k),
+      q131 (by linarith [h.1]) h.2]; rfl
 
-theorem radical_ratio_limit :
+theorem q134 :
     Tendsto (fun n : ℕ => (OMA.S_oeis_a351510.a n:ℝ)/((4:ℝ)^n/(n:ℝ))) atTop (𝓝 1) := by
   let C : ℂ := 2*(Real.pi:ℂ)*I
   have hC : C ≠ 0 := by simp [C,Real.pi_ne_zero]
-  have hf := boundary_fourier_decay (fun θ => deriv remainder (circleMap 0 1 θ))
-  have hc : Tendsto (fun n => ratioError n) atTop (𝓝 0) := by
+  have hf := q79 (fun θ => deriv q116 (circleMap 0 1 θ))
+  have hc : Tendsto (fun n => q132 n) atTop (𝓝 0) := by
     have hh := (hf.const_mul I).div_const C
-    apply (show Tendsto (fun n => I*waveIntegral (deriv remainder) n 1/C) atTop (𝓝 0) by simpa [waveIntegral] using hh).congr
-    intro n; rw [boundary_entry]; change C*ratioError n/C = _; field_simp
+    apply (show Tendsto (fun n => I*q80 (deriv q116) n 1/C) atTop (𝓝 0) by simpa [q80] using hh).congr
+    intro n; rw [q133]; change C*q132 n/C = _; field_simp
   have hv := Complex.continuous_re.continuousAt.tendsto.comp (hc.add_const 1)
   apply (tendsto_add_atTop_iff_nat 1).mp
-  have hh : Tendsto (fun n => (ratioError n+1).re) atTop (𝓝 1) := by
+  have hh : Tendsto (fun n => (q132 n+1).re) atTop (𝓝 1) := by
     simpa only [Function.comp_def,zero_add,Complex.one_re] using hv
   apply hh.congr
   intro n
-  unfold ratioError
+  unfold q132
   rw [sub_add_cancel]
   have heq : ((n+1:ℂ)*((OMA.S_oeis_a351510.a (n+1):ℂ)/4^(n+1))) =
       (((n+1:ℝ)*((OMA.S_oeis_a351510.a (n+1):ℝ)/4^(n+1)):ℝ):ℂ) := by push_cast; rfl
@@ -2245,6 +2245,6 @@ theorem radical_ratio_limit :
 end RadicalIteration
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a351510.main :=
-  RadicalIteration.radical_ratio_limit
+  RadicalIteration.q134
 
 end

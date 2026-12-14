@@ -22,15 +22,15 @@ namespace OMA.Erdos470R2H2R1H1
 open Finset
 open OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_H2_R1
 
-private def divs315List : List ℕ := [315, 105, 63, 45, 35, 21, 15, 9, 7, 5, 3, 1]
+def divs315List : List ℕ := [315, 105, 63, 45, 35, 21, 15, 9, 7, 5, 3, 1]
 
-private def greedy315 : List ℕ → ℕ → List ℕ
+def greedy315 : List ℕ → ℕ → List ℕ
   | [], _ => []
   | d :: ds, rem =>
       if d ≤ rem ∧ rem - d ≠ 2 then d :: greedy315 ds (rem - d)
       else greedy315 ds rem
 
-private lemma greedy315_sublist : ∀ (ds : List ℕ) (rem : ℕ), (greedy315 ds rem).Sublist ds
+lemma greedy315_sublist : ∀ (ds : List ℕ) (rem : ℕ), (greedy315 ds rem).Sublist ds
   | [], _ => List.Sublist.slnil
   | d :: ds, rem => by
       unfold greedy315
@@ -38,14 +38,14 @@ private lemma greedy315_sublist : ∀ (ds : List ℕ) (rem : ℕ), (greedy315 ds
       · exact List.Sublist.cons_cons d (greedy315_sublist ds (rem - d))
       · exact List.Sublist.cons d (greedy315_sublist ds rem)
 
-private def checkGood (c : ℕ) : Bool :=
+def checkGood (c : ℕ) : Bool :=
   decide (624 < c ∨ c = 2 ∨ c = 622 ∨ (307 ≤ c ∧ c ≤ 317) ∨ (greedy315 divs315List c).sum = c)
 
-private def checkTree : ℕ → ℕ → Bool
+def checkTree : ℕ → ℕ → Bool
   | 0, lo => checkGood lo
   | d + 1, lo => checkTree d lo && checkTree d (lo + 2 ^ d)
 
-private lemma checkTree_spec (d : ℕ) :
+lemma checkTree_spec (d : ℕ) :
     ∀ lo c, lo ≤ c → c < lo + 2 ^ d → checkTree d lo = true → checkGood c = true := by
   induction d with
   | zero =>
@@ -58,12 +58,11 @@ private lemma checkTree_spec (d : ℕ) :
       simp only [checkTree, Bool.and_eq_true] at hct
       by_cases hc : c < lo + 2 ^ d
       · exact ih lo c hlo hc hct.1
-      · have h2 : 2 ^ (d + 1) = 2 ^ d + 2 ^ d := by rw [pow_succ]; ring
-        exact ih (lo + 2 ^ d) c (by omega) (by omega) hct.2
+      · grind
 
-private lemma checkTree_10 : checkTree 10 0 = true := by decide
+lemma checkTree_10 : checkTree 10 0 = true := by decide
 
-private lemma greedy315_sum_ok {c : ℕ} (hle : c ≤ 624) (h2 : c ≠ 2) (h622 : c ≠ 622)
+lemma greedy315_sum_ok {c : ℕ} (hle : c ≤ 624) (h2 : c ≠ 2) (h622 : c ≠ 622)
     (hmid : c < 307 ∨ 317 < c) :
     (greedy315 divs315List c).sum = c := by
   have hcg := checkTree_spec 10 0 c (Nat.zero_le c) (by omega) checkTree_10
@@ -75,20 +74,20 @@ private lemma greedy315_sum_ok {c : ℕ} (hle : c ≤ 624) (h2 : c ≠ 2) (h622 
   · omega
   · exact h
 
-private lemma divs315List_nodup : divs315List.Nodup := by decide
+lemma divs315List_nodup : divs315List.Nodup := by decide
 
-private lemma divs315List_mem_divisors :
+lemma divs315List_mem_divisors :
     ∀ d ∈ divs315List, d ∈ (315 : ℕ).divisors := by
   intro d hd
   have hd' : d ∣ 315 := by
     have htest : divs315List.all (fun x => decide (x ∣ 315)) = true := by decide
-    exact of_decide_eq_true (List.all_eq_true.mp htest d hd)
+    grind
   exact Nat.mem_divisors.mpr ⟨hd', by decide⟩
 
-private def GoodDigit (c : ℕ) : Prop :=
+def GoodDigit (c : ℕ) : Prop :=
   c ≤ 624 ∧ c ≠ 2 ∧ c ≠ 622 ∧ (c < 307 ∨ 317 < c)
 
-private lemma subset_sum_315 {c : ℕ} (hc : GoodDigit c) :
+lemma subset_sum_315 {c : ℕ} (hc : GoodDigit c) :
     ∃ s ⊆ (315 : ℕ).divisors, ∑ d ∈ s, d = c := by
   rcases hc with ⟨hle, h2, h622, hmid⟩
   let l := greedy315 divs315List c
@@ -103,19 +102,18 @@ private lemma subset_sum_315 {c : ℕ} (hc : GoodDigit c) :
       _ = l.sum := by simp
       _ = c := hsum
 
-private def geomSum (p a : ℕ) : ℕ :=
+def geomSum (p a : ℕ) : ℕ :=
   ∑ k ∈ range (a + 1), p ^ k
 
-private def Mval (p a : ℕ) : ℕ :=
+def Mval (p a : ℕ) : ℕ :=
   624 * geomSum p a
 
-private lemma geomSum_zero (p : ℕ) : geomSum p 0 = 1 := by
-  simp [geomSum]
+lemma geomSum_zero (p : ℕ) : geomSum p 0 = 1 := by tauto
 
-private lemma geomSum_succ (p a : ℕ) : geomSum p (a + 1) = geomSum p a + p ^ (a + 1) := by
+lemma geomSum_succ (p a : ℕ) : geomSum p (a + 1) = geomSum p a + p ^ (a + 1) := by
   simp [geomSum, Finset.sum_range_succ]
 
-private lemma geomSum_mul_pred (p a : ℕ) (hp : 1 ≤ p) :
+lemma geomSum_mul_pred (p a : ℕ) (hp : 1 ≤ p) :
     (p - 1) * geomSum p a + 1 = p ^ (a + 1) := by
   induction a with
   | zero =>
@@ -125,39 +123,31 @@ private lemma geomSum_mul_pred (p a : ℕ) (hp : 1 ≤ p) :
       rw [geomSum_succ, mul_add, add_assoc]
       have h1 : (p - 1) * p ^ (a + 1) + p ^ (a + 1) = p ^ (a + 1 + 1) := by
         rw [show (p - 1) * p ^ (a + 1) + p ^ (a + 1) = ((p - 1) + 1) * p ^ (a + 1) by ring]
-        rw [Nat.sub_add_cancel hp, ← pow_succ']
+        grind
       omega
 
-private lemma geomSum_ge_pow (p a : ℕ) : p ^ a ≤ geomSum p a := by
-  unfold geomSum
-  exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr (Nat.lt_succ_self a))
+lemma geomSum_ge_pow (p a : ℕ) : p ^ a ≤ geomSum p a := by simp [geomSum, Finset.single_le_sum]
 
-private lemma Mval_zero (p : ℕ) : Mval p 0 = 624 := by
-  simp [Mval, geomSum_zero]
+lemma Mval_zero (p : ℕ) : Mval p 0 = 624 := by tauto
 
-private lemma Mval_succ (p a : ℕ) : Mval p (a + 1) = 624 * p ^ (a + 1) + Mval p a := by
-  simp [Mval, geomSum_succ]
-  ring
+lemma Mval_succ (p a : ℕ) : Mval p (a + 1) = 624 * p ^ (a + 1) + Mval p a := by grind [Mval, geomSum_succ]
 
-private lemma Mval_ge_three_mul (p a : ℕ) (hp1 : 1 ≤ p) (hp2 : p ≤ 209) :
+lemma Mval_ge_three_mul (p a : ℕ) (hp1 : 1 ≤ p) (hp2 : p ≤ 209) :
     3 * p ^ (a + 1) ≤ Mval p a + 3 := by
   have h1 := geomSum_mul_pred p a hp1
   have h2 : 3 * (p - 1) ≤ 624 := by omega
-  have h3 : 3 * ((p - 1) * geomSum p a) ≤ 624 * geomSum p a := by
-    calc
-      3 * ((p - 1) * geomSum p a) = (3 * (p - 1)) * geomSum p a := by ring
-      _ ≤ 624 * geomSum p a := Nat.mul_le_mul_right _ h2
+  have h3 : 3 * ((p - 1) * geomSum p a) ≤ 624 * geomSum p a := by nlinarith
   unfold Mval
   omega
 
-private lemma Mval_ge_624_mul (p a : ℕ) : 624 * p ^ a ≤ Mval p a := by
+lemma Mval_ge_624_mul (p a : ℕ) : 624 * p ^ a ≤ Mval p a := by
   unfold Mval
   exact Nat.mul_le_mul_left 624 (geomSum_ge_pow p a)
 
-private def Good (p a x : ℕ) : Prop :=
+def Good (p a x : ℕ) : Prop :=
   x ≤ Mval p a ∧ x ≠ 2 ∧ x ≠ Mval p a - 2 ∧ (x < 307 * p ^ a ∨ 319 * p ^ a < x)
 
-private lemma not_both_bad {p a y : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209)
+lemma not_both_bad {p a y : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209)
     (hle : y + p ^ (a + 1) ≤ Mval p a) :
     Good p a y ∨ Good p a (y + p ^ (a + 1)) := by
   by_cases hy : Good p a y
@@ -166,19 +156,13 @@ private lemma not_both_bad {p a y : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209)
     set Q := p ^ a
     set P := p ^ (a + 1)
     have hQpos : 1 ≤ Q := Nat.one_le_pow a p (by omega)
-    have hPeq : P = p * Q := by simp [P, Q, pow_succ']
-    have hPlo : 107 * Q ≤ P := by rw [hPeq]; exact Nat.mul_le_mul_right Q hlo
-    have hPhi : P ≤ 209 * Q := by rw [hPeq]; exact Nat.mul_le_mul_right Q hhi
+    have hPeq : P = p * Q := by grind
+    have hPlo : 107 * Q ≤ P := by nlinarith
+    have hPhi : P ≤ 209 * Q := by nlinarith
     have hMge : 624 * Q ≤ Mval p a := Mval_ge_624_mul p a
-    have hyle : y ≤ Mval p a := by omega
     have hybad : y = 2 ∨ y = Mval p a - 2 ∨ (307 * Q ≤ y ∧ y ≤ 319 * Q) := by
       unfold Good at hy
-      push Not at hy
-      by_cases h2 : y = 2
-      · exact Or.inl h2
-      · by_cases hM : y = Mval p a - 2
-        · exact Or.inr (Or.inl hM)
-        · exact Or.inr (Or.inr (hy hyle h2 hM))
+      omega
     refine ⟨hle, ?_, ?_, ?_⟩
     · omega
     · rcases hybad with rfl | hM | ⟨h1, h2⟩
@@ -190,17 +174,15 @@ private lemma not_both_bad {p a y : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209)
       · omega
       · right; omega
 
-private lemma good_step {p a x : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209)
+lemma good_step {p a x : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209)
     (hx : Good p (a + 1) x) :
     ∃ c y : ℕ, GoodDigit c ∧ Good p a y ∧ c * p ^ (a + 1) + y = x := by
   set Q := p ^ a
   set P := p ^ (a + 1)
   set M := Mval p a
-  have hQpos : 1 ≤ Q := Nat.one_le_pow a p (by omega)
-  have hPeq : P = p * Q := by simp [P, Q, pow_succ']
-  have hPlo : 107 * Q ≤ P := by rw [hPeq]; exact Nat.mul_le_mul_right Q hlo
-  have hPhi : P ≤ 209 * Q := by rw [hPeq]; exact Nat.mul_le_mul_right Q hhi
-  have hM3 : 3 * P ≤ M + 3 := Mval_ge_three_mul p a (by omega) hhi
+  have hPeq : P = p * Q := by grind
+  have hPlo : 107 * Q ≤ P := by nlinarith
+  have hPhi : P ≤ 209 * Q := by nlinarith
   have hM624 : 624 * Q ≤ M := Mval_ge_624_mul p a
   have hMsucc : Mval p (a + 1) = 624 * P + M := Mval_succ p a
   rcases hx with ⟨hxle, hx2, hxM2, hxmid⟩
@@ -228,14 +210,10 @@ private lemma good_step {p a x : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209)
           exact Nat.div_add_mod x P
         have hc0_lo : 3 ≤ c0 := by
           by_contra hc
-          have : c0 ≤ 2 := by omega
-          have : c0 * P ≤ 2 * P := Nat.mul_le_mul_right P this
-          omega
+          nlinarith
         have hc0_hi : c0 ≤ 306 := by
           by_contra hc
-          have : 307 ≤ c0 := by omega
-          have : 307 * P ≤ c0 * P := Nat.mul_le_mul_right P this
-          omega
+          nlinarith
         by_cases hc3 : c0 = 3
         · rw [hc3] at hdiv
           by_cases hr2 : r = 2
@@ -263,14 +241,10 @@ private lemma good_step {p a x : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209)
             exact Nat.div_add_mod x P
           have hc0_lo : 319 ≤ c0 := by
             by_contra hc
-            have : c0 ≤ 318 := by omega
-            have : c0 * P ≤ 318 * P := Nat.mul_le_mul_right P this
-            omega
+            nlinarith
           have hc0_hi : c0 ≤ 622 := by
             by_contra hc
-            have : 623 ≤ c0 := by omega
-            have : 623 * P ≤ c0 * P := Nat.mul_le_mul_right P this
-            omega
+            nlinarith
           by_cases hc622 : c0 = 622
           · rw [hc622] at hdiv
             by_cases hfit : r + 2 * P ≤ M
@@ -312,7 +286,7 @@ private lemma good_step {p a x : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209)
             · refine ⟨623, r, ⟨by omega, by omega, by omega, Or.inr (by omega)⟩,
                 ⟨by omega, hr2, by omega, Or.inl (by omega)⟩, by omega⟩
 
-private lemma rep_base_p {p : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209) :
+lemma rep_base_p {p : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209) :
     ∀ (a x : ℕ), Good p a x →
       ∃ c : ℕ → ℕ, (∀ k ≤ a, GoodDigit (c k)) ∧ ∑ k ∈ range (a + 1), c k * p ^ k = x := by
   intro a
@@ -335,10 +309,7 @@ private lemma rep_base_p {p : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209) :
       obtain ⟨c_top, y, hctop, hy, hsum⟩ := good_step hlo hhi hx
       obtain ⟨c, hc, hcsum⟩ := ih y hy
       refine ⟨fun k => if k = a + 1 then c_top else c k, ?_, ?_⟩
-      · intro k hk
-        by_cases hka : k = a + 1
-        · simpa [hka] using hctop
-        · simpa [hka] using hc k (by omega)
+      · grind
       · rw [Finset.sum_range_succ]
         simp only [ite_true]
         have hcongr :
@@ -351,7 +322,7 @@ private lemma rep_base_p {p : ℕ} (hlo : 107 ≤ p) (hhi : p ≤ 209) :
         rw [hcongr, hcsum]
         omega
 
-private lemma rep_layer_divisors {p a x : ℕ} (hp : p.Prime) (hlo : 107 ≤ p) (hhi : p ≤ 209)
+lemma rep_layer_divisors {p a x : ℕ} (hp : p.Prime) (hlo : 107 ≤ p) (hhi : p ≤ 209)
     (hx : Good p a x) :
     ∃ S : Finset ℕ, S ⊆ (315 * p ^ a).divisors ∧ ∑ d ∈ S, d = x := by
   classical
@@ -360,14 +331,8 @@ private lemma rep_layer_divisors {p a x : ℕ} (hp : p.Prime) (hlo : 107 ≤ p) 
     fun k hk => subset_sum_315 (hc k hk)
   let s : ℕ → Finset ℕ := fun k =>
     if h : k ≤ a then (hsub315 k h).choose else ∅
-  have hs_sub : ∀ k, k ≤ a → s k ⊆ (315 : ℕ).divisors := by
-    intro k hk
-    simp only [s, dif_pos hk]
-    exact (hsub315 k hk).choose_spec.1
-  have hs_sum : ∀ k, k ≤ a → ∑ d ∈ s k, d = c k := by
-    intro k hk
-    simp only [s, dif_pos hk]
-    exact (hsub315 k hk).choose_spec.2
+  have hs_sub : ∀ k, k ≤ a → s k ⊆ (315 : ℕ).divisors := by grind
+  have hs_sum : ∀ k, k ≤ a → ∑ d ∈ s k, d = c k := by grind
   let layer : ℕ → Finset ℕ := fun k => (s k).image (fun d => d * p ^ k)
   let S : Finset ℕ := (range (a + 1)).biUnion layer
   have hcop315 : (315 : ℕ).Coprime p := by
@@ -435,7 +400,7 @@ private lemma rep_layer_divisors {p a x : ℕ} (hp : p.Prime) (hlo : 107 ≤ p) 
       rw [Finset.sum_image hinj, ← Finset.sum_mul, hs_sum k hk']
     rw [Finset.sum_congr rfl hlayer_sum, hcsum]
 
-private lemma coprime_315_of_prime_gt_seven {r : ℕ} (hr : r.Prime) (hgt : 7 < r) :
+lemma coprime_315_of_prime_gt_seven {r : ℕ} (hr : r.Prime) (hgt : 7 < r) :
     (315 : ℕ).Coprime r := by
   rw [Nat.coprime_comm, hr.coprime_iff_not_dvd]
   intro hdvd
@@ -444,18 +409,9 @@ private lemma coprime_315_of_prime_gt_seven {r : ℕ} (hr : r.Prime) (hgt : 7 < 
     simpa only [hr.dvd_mul] using hdvd
   rcases hcases with h | h | h | h <;> have := Nat.le_of_dvd (by decide) h <;> omega
 
-private lemma sum_divisors_315 : ∑ d ∈ (315 : ℕ).divisors, d = 624 := by
-  have h9 : ∑ d ∈ (3 ^ 2 : ℕ).divisors, d = 13 :=
-    factored_power 3 2 13 (by decide) (by decide)
-  have h5 : ∑ d ∈ (5 ^ 1 : ℕ).divisors, d = 6 :=
-    factored_power 5 1 6 (by decide) (by decide)
-  have h7 : ∑ d ∈ (7 ^ 1 : ℕ).divisors, d = 8 :=
-    factored_power 7 1 8 (by decide) (by decide)
-  have h35 : ∑ d ∈ (5 * 7 : ℕ).divisors, d = 48 :=
-    factored_pair 5 7 6 8 (by decide) (by simpa using h5) (by simpa using h7)
-  exact factored_pair 9 35 13 48 (by decide) (by simpa using h9) h35
+lemma sum_divisors_315 : ∑ d ∈ (315 : ℕ).divisors, d = 624 := by tauto
 
-private lemma pseudoperfect_of_excess_subset {m : ℕ} (hm : 0 < m) {T : Finset ℕ}
+lemma pseudoperfect_of_excess_subset {m : ℕ} (hm : 0 < m) {T : Finset ℕ}
     (hTsub : T ⊆ m.properDivisors)
     (hTsum : ∑ d ∈ T, d + 2 * m = ∑ d ∈ m.divisors, d) :
     m.Pseudoperfect := by
@@ -466,7 +422,7 @@ private lemma pseudoperfect_of_excess_subset {m : ℕ} (hm : 0 < m) {T : Finset 
   refine ⟨hm, m.properDivisors \ T, Finset.sdiff_subset, ?_⟩
   omega
 
-private lemma choose_shift_div {q : ℕ} (hq_lo : 107 ≤ q) (hq_hi : q < 5565) :
+lemma choose_shift_div {q : ℕ} (hq_lo : 107 ≤ q) (hq_hi : q < 5565) :
     ∃ d0 : ℕ, d0 ∣ 315 ∧ d0 ≤ 35 ∧ 2600 ≤ d0 * q ∧ d0 * q ≤ 13020 := by
   by_cases h1 : 2600 ≤ q
   · exact ⟨1, by decide, by omega, by omega, by omega⟩
@@ -491,7 +447,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_
     rw [Nat.mem_primeFactors]
     refine ⟨by decide, ?_, hn0⟩
     have h1 : 3 ^ 2 ∣ n := (Nat.Prime.pow_dvd_iff_le_factorization (by decide) hn0).mpr (by omega)
-    exact dvd_trans (by decide : 3 ∣ 3 ^ 2) h1
+    omega
   have m5 : 5 ∈ n.primeFactors := by
     rw [Nat.mem_primeFactors]
     refine ⟨by decide, ?_, hn0⟩
@@ -503,53 +459,31 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_
   have mp : p ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨hp, hp_dvd, hn0⟩
   have h315_dvd : 315 ∣ n := by
     have d9 : 9 ∣ n := (Nat.Prime.pow_dvd_iff_le_factorization (by decide : Nat.Prime 3) hn0 (k := 2)).mpr (by omega)
-    have d5 : 5 ∣ n := Nat.dvd_of_mem_primeFactors m5
-    have d7 : 7 ∣ n := Nat.dvd_of_mem_primeFactors m7
-    exact combine_dvd (combine_dvd d9 d5 (by decide)) d7 (by decide)
+    grind
   let base4 : Finset ℕ := {3, 5, 7, p}
-  have hbase4_sub : base4 ⊆ n.primeFactors := by
-    intro r hr
-    simp only [base4, mem_insert, mem_singleton] at hr
-    rcases hr with rfl | rfl | rfl | rfl <;> assumption
-  have hbase4_card : base4.card = 4 := by
-    change ({3, 5, 7, p} : Finset ℕ).card = 4
-    rw [card_insert_of_notMem (by simp; omega),
-        card_insert_of_notMem (by simp; omega),
-        card_insert_of_notMem (by simp; omega),
-        card_singleton]
-  have hdiff_card : (n.primeFactors \ base4).card = 1 := by
-    rw [Finset.card_sdiff_of_subset hbase4_sub, hcard, hbase4_card]
+  have hdiff_card : (n.primeFactors \ base4).card = 1 := by grind
   obtain ⟨q, hq_eq⟩ := Finset.card_eq_one.mp hdiff_card
-  have hq_mem_diff : q ∈ n.primeFactors \ base4 := by rw [hq_eq]; exact mem_singleton_self q
+  have hq_mem_diff : q ∈ n.primeFactors \ base4 := by grind
   obtain ⟨mq, hq_not_base4⟩ := mem_sdiff.mp hq_mem_diff
   have hq : q.Prime := Nat.prime_of_mem_primeFactors mq
   have hq_dvd : q ∣ n := Nat.dvd_of_mem_primeFactors mq
   have hq_lt5565 : q < 5565 := hbound q mq
-  have hq_ne : q ≠ 3 ∧ q ≠ 5 ∧ q ≠ 7 ∧ q ≠ p := by
-    simpa [base4, mem_insert, mem_singleton, not_or] using hq_not_base4
+  have hq_ne : q ≠ 3 ∧ q ≠ 5 ∧ q ≠ 7 ∧ q ≠ p := by grind
   have hq_ne2 : q ≠ 2 := fun h => hodd.not_two_dvd_nat (h ▸ hq_dvd)
   have hq_gt7 : 7 < q := by
     by_contra! hle
     have cert : ∀ j : Fin 8, j.val.Prime → j.val ∈ ([2, 3, 5, 7] : List ℕ) := by decide
     have hv := cert ⟨q, by omega⟩ hq
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
-    omega
+    grind
   by_cases hq_small : q < 107
   · have hcop : (315 : ℕ).Coprime q := coprime_315_of_prime_gt_seven hq hq_gt7
     exact pseudoperfect_multiple (combine_dvd h315_dvd hq_dvd hcop) hn
       (small_multiple q hq hq_gt7 hq_small)
   · have hq_lo : 107 ≤ q := by omega
-    have hpf_eq : n.primeFactors = {3, 5, 7, p, q} := by
-      have hu : base4 ∪ (n.primeFactors \ base4) = n.primeFactors := Finset.union_sdiff_of_subset hbase4_sub
-      rw [hq_eq] at hu
-      rw [← hu]
-      ext r
-      simp only [base4, mem_union, mem_insert, mem_singleton]
-      tauto
+    have hpf_eq : n.primeFactors = {3, 5, 7, p, q} := by grind
     let a := n.factorization p
     let b := n.factorization q
     have ha_pos : 1 ≤ a := at_least_one mp
-    have hb_pos : 1 ≤ b := at_least_one mq
     have hn_eq : n = 315 * p ^ a * q ^ b := by
       have hprod := Nat.prod_primeFactors_pow_factorization hn0
       rw [hpf_eq] at hprod
@@ -559,17 +493,14 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_
       have hp_ni : p ∉ ({q} : Finset ℕ) := by simp; omega
       rw [prod_insert h3_ni, prod_insert h5_ni, prod_insert h7_ni, prod_insert hp_ni, prod_singleton] at hprod
       rw [he3, he5, he7] at hprod
-      change n = 3 ^ 2 * (5 ^ 1 * (7 ^ 1 * (p ^ a * q ^ b))) at hprod
-      linarith
+      grind
     have hcop_315_p : (315 : ℕ).Coprime p := coprime_315_of_prime_gt_seven hp (by omega)
     have hcop_315_q : (315 : ℕ).Coprime q := coprime_315_of_prime_gt_seven hq hq_gt7
     have hcop_pq : p.Coprime q := (Nat.coprime_primes hp hq).mpr hq_ne.2.2.2.symm
     have hcop_315pa_q : (315 * p ^ a).Coprime q :=
       (hcop_315_q).mul_left (hcop_pq.pow_left a)
     let f : ℕ → ℕ := fun k => 315 * p ^ a * q ^ k
-    have hf_pos : ∀ k, 0 < f k := fun k => by
-      dsimp [f]
-      exact Nat.mul_pos (Nat.mul_pos (by decide) (pow_pos hp.pos a)) (pow_pos hq.pos k)
+    have hf_pos : ∀ k, 0 < f k := fun k => by positivity
     have hsigma_315pa : ∑ d ∈ (315 * p ^ a).divisors, d = 624 * geomSum p a := by
       rw [factored_pair 315 (p ^ a) 624 (geomSum p a) (hcop_315_p.pow_right a)
         sum_divisors_315 (power_sum p a hp)]
@@ -583,27 +514,21 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_
       have hpa : f 0 = 315 * p ^ a := by simp [f]
       rw [hpa]
       have hkey : (p - 1) * (624 * geomSum p a) < (p - 1) * (2 * (315 * p ^ a)) := by
-        have h1 : (p - 1) * (624 * geomSum p a) + 624 = 624 * p ^ (a + 1) := by
-          calc
-            (p - 1) * (624 * geomSum p a) + 624 = 624 * ((p - 1) * geomSum p a + 1) := by ring
-            _ = 624 * p ^ (a + 1) := by rw [hg]
+        have h1 : (p - 1) * (624 * geomSum p a) + 624 = 624 * p ^ (a + 1) := by grind
         have h2 : 624 * p ≤ 630 * (p - 1) := by omega
         have h3 : 624 * p ^ (a + 1) ≤ (p - 1) * (2 * (315 * p ^ a)) := by
           calc
-            624 * p ^ (a + 1) = (624 * p) * p ^ a := by rw [pow_succ']; ring
+            624 * p ^ (a + 1) = (624 * p) * p ^ a := by grind
             _ ≤ (630 * (p - 1)) * p ^ a := Nat.mul_le_mul_right _ h2
             _ = (p - 1) * (2 * (315 * p ^ a)) := by ring
         omega
-      intro hlt
-      have hpm := Nat.mul_lt_mul_of_pos_left hlt (show 0 < p - 1 by omega)
-      omega
+      nlinarith
     have hfb_ab : 2 * f b < ∑ d ∈ (f b).divisors, d := by
       have hfb_eq : f b = n := hn_eq.symm
       rw [hfb_eq]
       have h := Nat.abundant_iff_two_lt_abundancyIndex.mp hab
       rw [Nat.abundancyIndex, lt_div_iff₀ (show (0 : ℚ) < n by exact_mod_cast hn)] at h
-      have h' : ((2 * n : ℕ) : ℚ) < ((∑ d ∈ n.divisors, d : ℕ) : ℚ) := by
-        simpa [Nat.cast_mul, Nat.cast_sum] using h
+      have h' : ((2 * n : ℕ) : ℚ) < ((∑ d ∈ n.divisors, d : ℕ) : ℚ) := by grind
       exact_mod_cast h'
     have hex : ∃ k, 2 * f k < ∑ d ∈ (f k).divisors, d := ⟨b, hfb_ab⟩
     let k0 := Nat.find hex
@@ -612,7 +537,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_
     have hk0_ne0 : k0 ≠ 0 := by
       intro h0
       rw [h0] at hk0_spec
-      exact hf0_not_ab hk0_spec
+      omega
     obtain ⟨j, hj_eq⟩ := Nat.exists_eq_succ_of_ne_zero hk0_ne0
     have hj_not_ab : ∑ d ∈ (f j).divisors, d ≤ 2 * f j := by
       have hlt : j < k0 := by omega
@@ -636,8 +561,7 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_
         exact Nat.mul_dvd_mul_left (315 * p ^ a) (pow_dvd_pow q (by omega))
       have hm_ab : 2 * m < ∑ d ∈ m.divisors, d := by
         dsimp [m]
-        rw [show j + 1 = k0 from hj_eq.symm]
-        exact hk0_spec
+        grind
       have hgeom_q : geomSum q (j + 1) = q * geomSum q j + 1 := by
         have h1 := geomSum_mul_pred q j (by omega)
         have h2 := geomSum_succ q j
@@ -647,30 +571,16 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_
         omega
       have hsigma_step : ∑ d ∈ m.divisors, d = q * (∑ d ∈ (f j).divisors, d) + Mval p a := by
         dsimp [m, Mval]
-        rw [hsigma_f (j + 1), hsigma_f j, hgeom_q]
-        ring
+        grind
       have h2m_step : 2 * m = q * (2 * f j) := by
         dsimp [m, f]
-        rw [pow_succ]
         ring
       let E := (∑ d ∈ m.divisors, d) - 2 * m
-      have hE_sum : E + 2 * m = ∑ d ∈ m.divisors, d := Nat.sub_add_cancel hm_ab.le
-      have hE_pos : 1 ≤ E := by omega
       have h6_dvd_E : 6 ∣ E := by
-        have h6_sig : 6 ∣ ∑ d ∈ m.divisors, d := by
-          dsimp [m]
-          rw [hsigma_f (j + 1)]
-          exact dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (by decide : 6 ∣ 624) _) _
-        have h6_2m : 6 ∣ 2 * m := by
-          dsimp [m, f]
-          have : 2 * (315 * p ^ a * q ^ (j + 1)) = 6 * (105 * p ^ a * q ^ (j + 1)) := by ring
-          rw [this]
-          exact dvd_mul_right 6 _
-        exact (Nat.dvd_add_left h6_2m).mp (hE_sum.symm ▸ h6_sig)
+        grind
       have hE_ne2 : E ≠ 2 := by
         intro h2
-        rw [h2] at h6_dvd_E
-        exact absurd h6_dvd_E (by decide)
+        omega
       have hE_hi : E + q ≤ Mval p a := by
         have hmul : q * (∑ d ∈ (f j).divisors, d) + q ≤ q * (2 * f j) := by
           calc
@@ -695,13 +605,12 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_
             rep_layer_divisors hp hp_lo (by omega) ⟨hE_le, hE_ne2, hE_neM2, hmid⟩
           exact pseudoperfect_of_excess_subset hm_pos (hSsub.trans hsub_prop) (by omega)
         · have hE_lo_mid : 307 * p ^ a ≤ E := by omega
-          have hE_hi_mid : E ≤ 319 * p ^ a := by omega
           obtain ⟨d0, hd0_dvd, hd0_le, hd0_lo, hd0_hi⟩ := choose_shift_div hq_lo hq_lt5565
           let Q := p ^ (a - 1)
           have hQ_pos : 1 ≤ Q := Nat.one_le_pow (a - 1) p hp.pos
           have hpa_eq : p ^ a = p * Q := by
             have : a = (a - 1) + 1 := by omega
-            conv_lhs => rw [this, pow_succ']
+            grind
           let Δ := d0 * Q * q
           have hΔ_lo : 12 * p ^ a < Δ := by
             have h1 : 12 * p < 2600 := by omega
@@ -719,8 +628,6 @@ theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_prime_div_R2_
               _ = 122 * p ^ a := by rw [hpa_eq]; ring
           let E' := E - Δ
           have hE'_good : Good p a E' := by
-            have hM624 : 624 * p ^ a ≤ Mval p a := Mval_ge_624_mul p a
-            have hpa_pos : 1 ≤ p ^ a := Nat.one_le_pow a p hp.pos
             refine ⟨by omega, by omega, by omega, Or.inl (by omega)⟩
           obtain ⟨S, hSsub, hSsum⟩ := rep_layer_divisors hp hp_lo (by omega) hE'_good
           have hΔ_notMem : Δ ∉ S := by

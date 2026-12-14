@@ -1,0 +1,18 @@
+{
+  "id": "ross-macdonald-waning-immunity-global-stability",
+  "title": "Global asymptotic stability of the endemic equilibrium of the Ross-Macdonald SIRS-SI model with waning immunity",
+  "statement": "Consider $S_h'=\\Lambda_h-\\beta_v I_v S_h-\\mu_h S_h+r_2R_h$, $I_h'=\\beta_v I_v S_h-(\\mu_h+\\delta+r_1)I_h$, $R_h'=r_1I_h-(r_2+\\mu_h)R_h$, $S_v'=\\Lambda_v-\\beta_h S_vI_h-\\mu_vS_v$, $I_v'=\\beta_hS_vI_h-\\mu_vI_v$, with all parameters positive ($\\delta\\ge0$ disease-induced death). When $R_0>1$ there is a unique endemic equilibrium $E^*$. Problem: prove that $E^*$ is globally asymptotically stable in the interior of the feasible region for all parameters with $r_2>0$, or exhibit parameters with $r_2>0$, $R_0>1$ at which $E^*$ is unstable or coexists with a periodic orbit. A first target is $\\delta=0$. (Local stability of $E^*$ for $r_2>0$ is not proved in the source either; it may be an easy Routh-Hurwitz sub-target.)\n\n**Why it matters.** Ross-Macdonald models underpin malaria elimination planning, and loss of clinical immunity is a defining feature of malaria epidemiology. A global-stability theorem (or a counterexample with sustained oscillations) settles whether the basic model can by itself produce intrinsic cycles in prevalence, which matters when interpreting seasonal and multi-annual malaria fluctuations.",
+  "why_open": "S. Djaoue, Q. Richard, A. Perasso & I. Damakoa, 'Global stability in an age-structured SIRS malaria transmission model', Nonlinear Anal. Real World Appl. (2026), doi:10.1016/j.nonrwa.2026.104716, arXiv:2603.15201. The system above is the age-integrated ODE (4) of that paper. For it they prove uniqueness of $E^*$ when $R_0>1$ (Thm 7) and local stability (Thm 8, written for $r_2=0$). They point out gaps in earlier global-stability proofs (Niger & Gumel 2008; Roop-O et al.), and their simulations suggesting global stability concern the age-structured PDE. No proof of GAS for $r_2>0$ was found (Dec 2026). A curator scan (Dec 2026, floating point) of 30,516 random parameter sets with $r_2>0$ and $R_0>1$ found every $E^*$ locally stable, so a counterexample would need a periodic orbit away from $E^*$.",
+  "references": [
+    "https://doi.org/10.1016/j.nonrwa.2026.104716",
+    "https://arxiv.org/abs/2603.15201"
+  ],
+  "fields": [
+    "Diseases & Epidemiology",
+    "Dynamical Systems"
+  ],
+  "verify": "lean",
+  "verify_note": "Positive direction (Lean): a Lyapunov function or Li-Muldowney second-compound condition with a formal proof that its derivative is non-positive on the invariant region; the verification is symbolic inequality reasoning. Negative direction (certified alternative): an interval-arithmetic proof that E* has eigenvalues with positive real part at some explicit parameter point (Routh-Hurwitz on a 4x4 reduced Jacobian, milliseconds), or a Krawczyk-certified periodic orbit (seconds to minutes in a 4D ODE).",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "In the classic Ross–Macdonald model of malaria passing between people and mosquitoes, with immunity that wears off, prove that whenever malaria persists it settles to one steady level, or find parameters where it oscillates by itself."
+}

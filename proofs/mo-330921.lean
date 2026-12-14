@@ -3,7 +3,7 @@ import Mathlib
 open OMA.S_mo_330921
 private lemma timelike {n} (v : Hyp n) : ‖v.val.2‖ < v.val.1 := by
   have h := v.property
-  nlinarith [norm_nonneg v.val.2, sq_nonneg (v.val.1 + ‖v.val.2‖)]
+  nlinarith
 theorem OMA.solution : type_of% @OMA.S_mo_330921.main := by
   intro n hn x y z p hp a ha
   obtain ⟨r,s,hr,hs,hp⟩ := hp
@@ -24,8 +24,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_330921.main := by
     have hz := timelike z
     rcases hb.eq_or_lt with e|e
     · have eu : 0 < u := lt_of_le_of_ne hu (fun k => h ⟨e.symm,k.symm⟩)
-      nlinarith [mul_pos eu (sub_pos.mpr hz)]
-    · nlinarith [mul_pos e (sub_pos.mpr hy),mul_nonneg hu (sub_nonneg.mpr hz.le)]
+      nlinarith
+    · nlinarith
   let d := Real.sqrt (w.1^2 - ‖w.2‖^2)
   have hd2 : 0 < w.1^2 - ‖w.2‖^2 := by nlinarith [norm_nonneg w.2, mul_pos (sub_pos.mpr hlt) (show 0 < w.1 + ‖w.2‖ by linarith [norm_nonneg w.2])]
   have hd : 0 < d := Real.sqrt_pos.2 hd2

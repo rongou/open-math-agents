@@ -1,113 +1,114 @@
 import OMAStatements.S_mo_112703
-import Mathlib
 
-
-theorem Y112703_inter {Ω : Type*} [MeasurableSpace Ω] (μ : MeasureTheory.Measure Ω)
-    [MeasureTheory.IsProbabilityMeasure μ] {m : ℕ} (X : Fin m → Ω → ℝ) (t p : ℝ)
-    (hX : ∀ j, Measurable (X j)) (hind : ProbabilityTheory.iIndepFun X μ)
-    (hp : ∀ j, μ.real (X j ⁻¹' Set.Ioi t) = p) :
-    μ.real (⋂ j, X j ⁻¹' Set.Iic t) = (1 - p) ^ m := by
-  have h := hind.measure_inter_preimage_eq_mul Finset.univ (sets := fun _ => Set.Iic t)
-    (fun i _ => measurableSet_Iic)
-  simp only [Finset.mem_univ, Set.iInter_true] at h
-  rw [MeasureTheory.measureReal_def, h, ENNReal.toReal_prod]
-  have hc : ∀ j, (μ (X j ⁻¹' Set.Iic t)).toReal = 1 - p := by
-    intro j
-    rw [← MeasureTheory.measureReal_def, ← Set.compl_Ioi, Set.preimage_compl,
-      MeasureTheory.measureReal_compl ((hX j) measurableSet_Ioi), MeasureTheory.probReal_univ, hp j]
-  simp only [hc, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+open scoped BigOperators
+open MeasureTheory ProbabilityTheory Set
+open OMA.S_mo_112703
 
 theorem OMA.solution : type_of% @OMA.S_mo_112703.main := by
-  intro N T w δ hN hT hw hw1 hδ hδ1 C t m
-  have hC : C = (N : ℝ) * Real.log (1 / δ) + 1 := rfl
-  have ht : t = Real.log (C / δ) / (T / w - T) := rfl
-  have hm : m = ⌈(N : ℝ) * Real.log (1 / δ) * Real.exp (T * t)⌉₊ := rfl
-  have hL : 0 < Real.log (1 / δ) := Real.log_pos (by rw [lt_div_iff₀ hδ]; linarith)
+  intro N target w δ hN htarg hw hw1 hδ hδ1 C t m
+  classical
+  let L := Real.log (1 / δ)
+  let A := (N : ℝ) * L
+  let E := Real.exp (target * t)
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
-  have hC1 : 1 ≤ C := by rw [hC]; nlinarith
-  have hD : 0 < T / w - T := by
-    have : T < T / w := by rw [lt_div_iff₀ hw]; nlinarith
-    linarith
-  have hCd : 1 < C / δ := by rw [lt_div_iff₀ hδ]; linarith
-  have hlog : 0 < Real.log (C / δ) := Real.log_pos hCd
-  have ht0 : 0 < t := by rw [ht]; exact div_pos hlog hD
-  have hDt : (T / w - T) * t = Real.log (C / δ) := by
-    have hw' : (1 : ℝ) - w ≠ 0 := by linarith
-    rw [ht]; field_simp
-  have hexpD : Real.exp (-((T / w - T) * t)) = δ / C := by
-    rw [hDt, Real.exp_neg, Real.exp_log (by linarith)]
-    field_simp
-  refine ⟨ht0.le, ?_⟩
-  intro rates hr Ω _ μ _ X hXm hind htail
-  have htail0 : 0 ≤ OMA.S_mo_112703.mixtureTail N rates t := by
-    unfold OMA.S_mo_112703.mixtureTail; positivity
-  constructor
-  · intro hne
-    have hge : ∀ j, T / w ≤ rates j := fun j => (hr j).resolve_left (hne j)
-    have hle : OMA.S_mo_112703.mixtureTail N rates t ≤ Real.exp (-(T / w) * t) := by
-      unfold OMA.S_mo_112703.mixtureTail
-      rw [div_le_iff₀ hNr]
-      have : ∑ j, Real.exp (-(rates j) * t) ≤ ∑ _j : Fin N, Real.exp (-(T / w) * t) := by
-        apply Finset.sum_le_sum
-        intro j _
-        apply Real.exp_le_exp.2
-        nlinarith [hge j]
-      rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at this
-      linarith
-    have hU := MeasureTheory.measureReal_iUnion_fintype_le (μ := μ) (fun j => X j ⁻¹' Set.Ioi t)
-    simp only [htail, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hU
-    have hmle : (m : ℝ) ≤ (N : ℝ) * Real.log (1 / δ) * Real.exp (T * t) + 1 := by
-      rw [hm]; exact (Nat.ceil_lt_add_one (by positivity)).le
-    have he1 : Real.exp (-(T / w) * t) ≤ δ / C := by
-      rw [← hexpD]; apply Real.exp_le_exp.2; nlinarith
-    have he2 : Real.exp (T * t) * Real.exp (-(T / w) * t) = δ / C := by
-      rw [← Real.exp_add, ← hexpD]; congr 1; ring
-    have hδC : δ / C * C = δ := by field_simp
-    calc μ.real (⋃ j, X j ⁻¹' Set.Ioi t) ≤ m * OMA.S_mo_112703.mixtureTail N rates t := hU
-      _ ≤ ((N : ℝ) * Real.log (1 / δ) * Real.exp (T * t) + 1) * Real.exp (-(T / w) * t) :=
-          mul_le_mul hmle hle htail0 (by positivity)
-      _ = (N : ℝ) * Real.log (1 / δ) * (Real.exp (T * t) * Real.exp (-(T / w) * t)) +
-          Real.exp (-(T / w) * t) := by ring
-      _ ≤ (N : ℝ) * Real.log (1 / δ) * (δ / C) + δ / C := by rw [he2]; linarith
-      _ = δ := by
-          have hC0 : C ≠ 0 := by linarith
-          field_simp; rw [hC]
-  · rintro ⟨j0, hj0⟩
-    rw [Y112703_inter μ X t _ hXm hind htail]
-    set p := OMA.S_mo_112703.mixtureTail N rates t
-    have hp1 : p ≤ 1 := by
-      rw [← htail ⟨0, by
-        rcases Nat.eq_zero_or_pos m with h0 | h0
-        · exfalso
-          have : (0 : ℝ) < (N : ℝ) * Real.log (1 / δ) * Real.exp (T * t) := by positivity
-          rw [hm, Nat.ceil_eq_zero] at h0
-          linarith
-        · exact h0⟩]
-      exact MeasureTheory.measureReal_le_one
-    have hpge : Real.exp (-T * t) / N ≤ p := by
-      simp only [p]
-      unfold OMA.S_mo_112703.mixtureTail
-      apply div_le_div_of_nonneg_right _ hNr.le
-      have := Finset.single_le_sum (f := fun j => Real.exp (-(rates j) * t))
-        (fun j _ => (Real.exp_pos _).le) (Finset.mem_univ j0)
-      simp only [hj0] at this
-      exact this
-    have hmge : (N : ℝ) * Real.log (1 / δ) * Real.exp (T * t) ≤ m := by
-      rw [hm]; exact Nat.le_ceil _
-    have hpm : Real.log (1 / δ) ≤ m * p := by
-      have h1 : Real.log (1 / δ) = ((N : ℝ) * Real.log (1 / δ) * Real.exp (T * t)) *
-          (Real.exp (-T * t) / N) := by
-        have : Real.exp (T * t) * Real.exp (-T * t) = 1 := by
-          rw [← Real.exp_add]; simp
-        rw [show ((N : ℝ) * Real.log (1 / δ) * Real.exp (T * t)) * (Real.exp (-T * t) / N) =
-          Real.log (1 / δ) * (Real.exp (T * t) * Real.exp (-T * t)) * ((N : ℝ) / N) by ring,
-          this, div_self hNr.ne']
+  have hL : 0 < L := Real.log_pos (by rw [lt_div_iff₀ hδ]; simpa using hδ1)
+  have hA : 0 < A := mul_pos hNr hL
+  have hC : 1 < C := by change 1 < A + 1; linarith
+  have hCpos : 0 < C := by linarith
+  have hgap : 0 < target / w - target := by
+    apply sub_pos.mpr
+    apply (lt_div_iff₀ hw).mpr
+    simpa using mul_lt_mul_of_pos_left hw1 htarg
+  have ht : 0 ≤ t := by
+    apply div_nonneg _ hgap.le
+    exact (Real.log_pos (by rw [lt_div_iff₀ hδ]; linarith)).le
+  have hE : 0 < E := Real.exp_pos _
+  have hE1 : 1 ≤ E := Real.one_le_exp (mul_nonneg htarg.le ht)
+  have hmlo : A * E ≤ (m : ℝ) := Nat.le_ceil _
+  have hmhi : (m : ℝ) ≤ C * E := by
+    calc
+      (m : ℝ) ≤ A * E + 1 := (Nat.ceil_lt_add_one (mul_nonneg hA.le hE.le)).le
+      _ ≤ A * E + E := by linarith
+      _ = C * E := by change _ = (A + 1) * E; ring
+  have hmp : 0 < m := by
+    exact_mod_cast (mul_pos hA hE).trans_le hmlo
+  have hinv : E * Real.exp (-target * t) = 1 := by
+    change Real.exp (target * t) * Real.exp (-target * t) = 1
+    rw [← Real.exp_add, show target * t + -target * t = 0 by ring, Real.exp_zero]
+  have hfast : C * E * Real.exp (-(target / w) * t) = δ := by
+    have hlog : (target / w - target) * t = Real.log (C / δ) := by
+      change (target / w - target) * (Real.log (C / δ) / (target / w - target)) = _
+      rw [← mul_div_assoc, mul_div_cancel_left₀ _ hgap.ne']
+    calc
+      C * E * Real.exp (-(target / w) * t) =
+          C * Real.exp (-((target / w - target) * t)) := by
+        change C * Real.exp (target * t) * _ = _
+        rw [mul_assoc, ← Real.exp_add]
+        congr 2
         ring
-      rw [h1]
-      exact mul_le_mul hmge hpge (by positivity) (by positivity)
-    calc (1 - p) ^ m ≤ Real.exp (-p) ^ m := by
-          apply pow_le_pow_left₀ (by linarith)
-          linarith [Real.add_one_le_exp (-p)]
-      _ = Real.exp (-(m * p)) := by rw [← Real.exp_nat_mul]; ring_nf
-      _ ≤ Real.exp (-Real.log (1 / δ)) := Real.exp_le_exp.2 (by linarith)
-      _ = δ := by rw [Real.exp_neg, Real.exp_log (by positivity)]; field_simp
+      _ = δ := by
+        rw [hlog, Real.exp_neg, Real.exp_log (div_pos hCpos hδ)]
+        field_simp [hCpos.ne', hδ.ne']
+  have hslow : L ≤ (m : ℝ) * (Real.exp (-target * t) / N) := by
+    rw [← mul_div_assoc, le_div_iff₀ hNr]
+    calc
+      L * (N : ℝ) = (A * E) * Real.exp (-target * t) := by
+        rw [mul_assoc, hinv, mul_one, mul_comm]
+      _ ≤ (m : ℝ) * Real.exp (-target * t) :=
+        mul_le_mul_of_nonneg_right hmlo (Real.exp_pos _).le
+  refine ⟨ht, ?_⟩
+  intro rates hsep Ω _ μ _ X hX hInd hTail
+  let p := mixtureTail N rates t
+  constructor
+  · intro habs
+    have hp : p ≤ Real.exp (-(target / w) * t) := by
+      unfold p mixtureTail
+      apply (div_le_iff₀ hNr).mpr
+      calc
+        (∑ j : Fin N, Real.exp (-(rates j) * t)) ≤
+            ∑ _j : Fin N, Real.exp (-(target / w) * t) := by
+          apply Finset.sum_le_sum
+          intro j _
+          exact Real.exp_le_exp.mpr
+            (mul_le_mul_of_nonneg_right (neg_le_neg ((hsep j).resolve_left (habs j))) ht)
+        _ = _ := by simp [mul_comm]
+    calc
+      μ.real (⋃ j, X j ⁻¹' Ioi t) ≤ ∑ j, μ.real (X j ⁻¹' Ioi t) :=
+        measureReal_iUnion_fintype_le _
+      _ = (m : ℝ) * p := by simp [hTail, p]
+      _ ≤ (m : ℝ) * Real.exp (-(target / w) * t) :=
+        mul_le_mul_of_nonneg_left hp (Nat.cast_nonneg _)
+      _ ≤ C * E * Real.exp (-(target / w) * t) :=
+        mul_le_mul_of_nonneg_right hmhi (Real.exp_pos _).le
+      _ = δ := hfast
+  · rintro ⟨k, hk⟩
+    have hp : Real.exp (-target * t) / N ≤ p := by
+      unfold p mixtureTail
+      apply div_le_div_of_nonneg_right _ hNr.le
+      rw [← hk]
+      exact Finset.single_le_sum (f := fun j : Fin N => Real.exp (-(rates j) * t))
+        (fun j _ => (Real.exp_pos _).le) (Finset.mem_univ k)
+    have hc (j : Fin m) : μ.real (X j ⁻¹' Iic t) = 1 - p := by
+      rw [← compl_Ioi, preimage_compl, probReal_compl_eq_one_sub ((hX j) measurableSet_Ioi),
+        hTail j]
+    have hp' : 0 ≤ 1 - p := by
+      rw [← hc ⟨0, hmp⟩]
+      exact measureReal_nonneg
+    have hprod : μ.real (⋂ j, X j ⁻¹' Iic t) = (1 - p) ^ m := by
+      have h := hInd.measure_inter_preimage_eq_mul Finset.univ
+        (sets := fun _ => Iic t) (fun _ _ => measurableSet_Iic)
+      simpa only [Finset.mem_univ, iInter_true, ENNReal.toReal_prod, ← measureReal_def, hc,
+        Fin.prod_const] using congrArg ENNReal.toReal h
+    rw [hprod]
+    calc
+      (1 - p) ^ m ≤ Real.exp (-p) ^ m :=
+        pow_le_pow_left₀ hp' (by simpa [sub_eq_add_neg, add_comm] using Real.add_one_le_exp (-p)) _
+      _ = Real.exp ((m : ℝ) * -p) := (Real.exp_nat_mul _ _).symm
+      _ ≤ Real.exp (-L) := by
+        apply Real.exp_le_exp.mpr
+        have h := hslow.trans (mul_le_mul_of_nonneg_left hp (Nat.cast_nonneg m))
+        simpa only [mul_neg, neg_le_neg_iff] using h
+      _ = δ := by
+        dsimp [L]
+        rw [one_div, Real.log_inv, neg_neg, Real.exp_log hδ]
+

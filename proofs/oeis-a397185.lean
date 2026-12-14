@@ -10,6 +10,8 @@ def P (n x : ℕ) : Prop := 1≤x ∧ x≤n ∧
 instance (n x : ℕ) : Decidable (P n x) := by unfold P; infer_instance
 
 def pairAt (n s x : ℕ) : Prop := x ≤ s ∧ P n x ∧ P n (s-x)
+/-- Witness for the pair summing to `2 * t`: `s` covers `t ≤ 3`, then `n` itself, then the low and high cases. -/
+def W (n t s d e f : ℕ) : ℕ := if t ≤ 3 then s else if t = n then n else if 2*t ≤ n+d then e else f
 
 set_option maxHeartbeats 2800000 in
 theorem coverage (n t : ℕ) (hn : 9 ≤ n) (ht : 1 ≤ t) (hu : t ≤ n) :
@@ -18,70 +20,14 @@ theorem coverage (n t : ℕ) (hn : 9 ≤ n) (ht : 1 ≤ t) (hu : t ≤ n) :
       ∃ i j : ℕ, P n i ∧ P n j ∧ i+j=2*t := ⟨x,2*t-x,hx.2.1,hx.2.2,by have := hx.1; omega⟩
   rcases (by omega : n%4 = 0 ∨ n%4 = 1 ∨ n%4 = 2 ∨ n%4 = 3) with h|h|h|h <;>
     rcases (by omega : t%2 = 0 ∨ t%2 = 1) with g|g
-  · by_cases small2 : t = 2
-    · subst t; exact wit 2 (by unfold pairAt P; omega)
-    by_cases last : t = n
-    · subst t; exact wit n (by unfold pairAt P; omega)
-    by_cases low : 2*t ≤ n+2
-    · exact wit 2 (by unfold pairAt P; omega)
-    · exact wit (n-2) (by unfold pairAt P; omega)
-  · by_cases small1 : t = 1
-    · subst t; exact wit 1 (by unfold pairAt P; omega)
-    by_cases small3 : t = 3
-    · subst t; exact wit 2 (by unfold pairAt P; omega)
-    by_cases last : t = n
-    · subst t; exact wit n (by unfold pairAt P; omega)
-    by_cases low : 2*t ≤ n+4
-    · exact wit 4 (by unfold pairAt P; omega)
-    · exact wit n (by unfold pairAt P; omega)
-  · by_cases small2 : t = 2
-    · subst t; exact wit 1 (by unfold pairAt P; omega)
-    by_cases last : t = n
-    · subst t; exact wit n (by unfold pairAt P; omega)
-    by_cases low : 2*t ≤ n+1
-    · exact wit 1 (by unfold pairAt P; omega)
-    · exact wit n (by unfold pairAt P; omega)
-  · by_cases small1 : t = 1
-    · subst t; exact wit 1 (by unfold pairAt P; omega)
-    by_cases small3 : t = 3
-    · subst t; exact wit 3 (by unfold pairAt P; omega)
-    by_cases last : t = n
-    · subst t; exact wit n (by unfold pairAt P; omega)
-    by_cases low : 2*t ≤ n+3
-    · exact wit 3 (by unfold pairAt P; omega)
-    · exact wit (n-2) (by unfold pairAt P; omega)
-  · by_cases small2 : t = 2
-    · subst t; exact wit 2 (by unfold pairAt P; omega)
-    by_cases last : t = n
-    · subst t; exact wit n (by unfold pairAt P; omega)
-    by_cases low : 2*t ≤ n+4
-    · exact wit 4 (by unfold pairAt P; omega)
-    · exact wit (n-2) (by unfold pairAt P; omega)
-  · by_cases small1 : t = 1
-    · subst t; exact wit 1 (by unfold pairAt P; omega)
-    by_cases small3 : t = 3
-    · subst t; exact wit 2 (by unfold pairAt P; omega)
-    by_cases last : t = n
-    · subst t; exact wit n (by unfold pairAt P; omega)
-    by_cases low : 2*t ≤ n+2
-    · exact wit 2 (by unfold pairAt P; omega)
-    · exact wit n (by unfold pairAt P; omega)
-  · by_cases small2 : t = 2
-    · subst t; exact wit 1 (by unfold pairAt P; omega)
-    by_cases last : t = n
-    · subst t; exact wit n (by unfold pairAt P; omega)
-    by_cases low : 2*t ≤ n+3
-    · exact wit 3 (by unfold pairAt P; omega)
-    · exact wit n (by unfold pairAt P; omega)
-  · by_cases small1 : t = 1
-    · subst t; exact wit 1 (by unfold pairAt P; omega)
-    by_cases small3 : t = 3
-    · subst t; exact wit 1 (by unfold pairAt P; omega)
-    by_cases last : t = n
-    · subst t; exact wit n (by unfold pairAt P; omega)
-    by_cases low : 2*t ≤ n+1
-    · exact wit 1 (by unfold pairAt P; omega)
-    · exact wit (n-2) (by unfold pairAt P; omega)
+  · exact wit (W n t 2 2 2 (n-2)) (by unfold pairAt P W; split_ifs <;> omega)
+  · exact wit (W n t ((t+1)/2) 4 4 n) (by unfold pairAt P W; split_ifs <;> omega)
+  · exact wit (W n t 1 1 1 n) (by unfold pairAt P W; split_ifs <;> omega)
+  · exact wit (W n t t 3 3 (n-2)) (by unfold pairAt P W; split_ifs <;> omega)
+  · exact wit (W n t 2 4 4 (n-2)) (by unfold pairAt P W; split_ifs <;> omega)
+  · exact wit (W n t ((t+1)/2) 2 2 n) (by unfold pairAt P W; split_ifs <;> omega)
+  · exact wit (W n t 1 3 3 n) (by unfold pairAt P W; split_ifs <;> omega)
+  · exact wit (W n t 1 1 1 (n-2)) (by unfold pairAt P W; split_ifs <;> omega)
 
 def below (n x i : ℕ) : Prop := 1 ≤ i ∧ (i < x ∨ (x < i ∧ P n i))
 

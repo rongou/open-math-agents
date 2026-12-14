@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R2_H1_R1_H1_R1_H1_R2_H2_R3_H2_R2
+open Finset
 
 -- Step Erdos101.erdos_101.R2.H1.R1.H1.R1.H1.R2.H2.R3.H2.R2.H1: hypothesis H1 of reduction Erdos101.erdos_101.R2.H1.R1.H1.R1.H1.R2.H2.R3.H2.R2
 -- Credit: @josusanmartin
@@ -9,85 +10,85 @@ lemma oma_w31_c4 {X : Type*} [Fintype X] (E : Finset (X × X)) (G : Finset ((X �
     E.card ^ 4 ≤ (Fintype.card X) ^ 4 * (G.card + 2 * (Fintype.card X) ^ 3) := by
   classical
   set n := Fintype.card X with hn
-  let d : X → ℕ := fun y => (Finset.univ.filter (fun x => (x, y) ∈ E)).card
-  let cod : X × X → ℕ := fun c => (Finset.univ.filter (fun y => (c.1, y) ∈ E ∧ (c.2, y) ∈ E)).card
+  let d : X → ℕ := fun y => (univ.filter (fun x => (x, y) ∈ E)).card
+  let cod : X × X → ℕ := fun c => (univ.filter (fun y => (c.1, y) ∈ E ∧ (c.2, y) ∈ E)).card
   let W := (E ×ˢ E).filter (fun q => (q.1.1, q.2.2) ∈ E ∧ (q.2.1, q.1.2) ∈ E)
   have hEn : E.card ≤ n * n := by
-    have := Finset.card_le_univ E
+    have := card_le_univ E
     rwa [Fintype.card_prod] at this
   -- step 1
   have h1 : ∑ y : X, d y = E.card := by
-    rw [Finset.card_eq_sum_card_fiberwise (f := fun e => e.2) (t := Finset.univ)
-      (fun e _ => Finset.mem_univ _)]
-    apply Finset.sum_congr rfl
+    rw [card_eq_sum_card_fiberwise (f := fun e => e.2) (t := univ)
+      (fun e _ => mem_univ _)]
+    apply sum_congr rfl
     intro t _
-    apply Finset.card_nbij' (fun x => (x, t)) (fun e => e.1)
+    apply card_nbij' (fun x => (x, t)) (fun e => e.1)
     · intro x hx
-      try simp only [Finset.mem_coe] at hx ⊢
-      exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hx).2, rfl⟩
+      try simp only [mem_coe] at hx ⊢
+      exact mem_filter.mpr ⟨(mem_filter.mp hx).2, rfl⟩
     · intro e he
-      try simp only [Finset.mem_coe] at he ⊢
-      have he' := Finset.mem_filter.mp he
-      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+      try simp only [mem_coe] at he ⊢
+      have he' := mem_filter.mp he
+      refine mem_filter.mpr ⟨mem_univ _, ?_⟩
       have : (e.1, t) = e := Prod.ext rfl he'.2.symm
       rw [this]
       exact he'.1
     · intro x _
       rfl
     · intro e he
-      try simp only [Finset.mem_coe] at he
-      exact Prod.ext rfl (Finset.mem_filter.mp he).2.symm
+      try simp only [mem_coe] at he
+      exact Prod.ext rfl (mem_filter.mp he).2.symm
   -- step 2
-  have h2 : ∑ y : X, d y ^ 2 = ∑ c ∈ (Finset.univ : Finset X) ×ˢ (Finset.univ : Finset X), cod c := by
-    have e1 : ∀ t, d t ^ 2 = ∑ c ∈ (Finset.univ : Finset X) ×ˢ (Finset.univ : Finset X),
+  have h2 : ∑ y : X, d y ^ 2 = ∑ c ∈ (univ : Finset X) ×ˢ (univ : Finset X), cod c := by
+    have e1 : ∀ t, d t ^ 2 = ∑ c ∈ (univ : Finset X) ×ˢ (univ : Finset X),
         if (c.1, t) ∈ E ∧ (c.2, t) ∈ E then 1 else 0 := by
       intro t
-      rw [← Finset.card_filter, Finset.filter_product (fun x => (x, t) ∈ E) (fun x => (x, t) ∈ E),
-        Finset.card_product, sq]
+      rw [← card_filter, filter_product (fun x => (x, t) ∈ E) (fun x => (x, t) ∈ E),
+        card_product, sq]
     have e2 : ∀ c, cod c = ∑ t : X, if (c.1, t) ∈ E ∧ (c.2, t) ∈ E then 1 else 0 := by
       intro c
-      rw [← Finset.card_filter]
-    rw [Finset.sum_congr rfl (fun t _ => e1 t), Finset.sum_comm]
-    exact Finset.sum_congr rfl (fun c _ => (e2 c).symm)
+      rw [← card_filter]
+    rw [sum_congr rfl (fun t _ => e1 t), sum_comm]
+    exact sum_congr rfl (fun c _ => (e2 c).symm)
   -- step 3
   have h3 : E.card ^ 2 ≤ n * ∑ y : X, d y ^ 2 := by
     rw [← h1]
-    have := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset X)) (f := d)
+    have := sq_sum_le_card_mul_sum_sq (s := (univ : Finset X)) (f := d)
     simpa [hn] using this
-  have h4 : (∑ c ∈ (Finset.univ : Finset X) ×ˢ (Finset.univ : Finset X), cod c) ^ 2 ≤
-      (n * n) * ∑ c ∈ (Finset.univ : Finset X) ×ˢ (Finset.univ : Finset X), cod c ^ 2 := by
-    have := sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset X) ×ˢ (Finset.univ : Finset X)) (f := cod)
-    rwa [Finset.card_product, Finset.card_univ] at this
+  have h4 : (∑ c ∈ (univ : Finset X) ×ˢ (univ : Finset X), cod c) ^ 2 ≤
+      (n * n) * ∑ c ∈ (univ : Finset X) ×ˢ (univ : Finset X), cod c ^ 2 := by
+    have := sq_sum_le_card_mul_sum_sq (s := (univ : Finset X) ×ˢ (univ : Finset X)) (f := cod)
+    rwa [card_product, card_univ] at this
   -- step 5
-  have h5 : W.card = ∑ c ∈ (Finset.univ : Finset X) ×ˢ (Finset.univ : Finset X), cod c ^ 2 := by
-    rw [Finset.card_eq_sum_card_fiberwise (f := fun q => (q.1.1, q.2.1))
-      (t := (Finset.univ : Finset X) ×ˢ (Finset.univ : Finset X)) (fun q _ => by simp)]
-    apply Finset.sum_congr rfl
+  have h5 : W.card = ∑ c ∈ (univ : Finset X) ×ˢ (univ : Finset X), cod c ^ 2 := by
+    rw [card_eq_sum_card_fiberwise (f := fun q => (q.1.1, q.2.1))
+      (t := (univ : Finset X) ×ˢ (univ : Finset X)) (fun q _ => by simp)]
+    apply sum_congr rfl
     intro c _
-    rw [sq, ← Finset.card_product]
-    apply Finset.card_nbij' (fun q => (q.1.2, q.2.2)) (fun yy => ((c.1, yy.1), (c.2, yy.2)))
+    rw [sq, ← card_product]
+    apply card_nbij' (fun q => (q.1.2, q.2.2)) (fun yy => ((c.1, yy.1), (c.2, yy.2)))
     · intro q hq
-      try simp only [Finset.mem_coe] at hq ⊢
-      obtain ⟨hqW, hqc⟩ := Finset.mem_filter.mp hq
-      obtain ⟨hq1, hq2, hq3⟩ := Finset.mem_filter.mp hqW
-      obtain ⟨ha, hb⟩ := Finset.mem_product.mp hq1
+      try simp only [mem_coe] at hq ⊢
+      obtain ⟨hqW, hqc⟩ := mem_filter.mp hq
+      obtain ⟨hq1, hq2, hq3⟩ := mem_filter.mp hqW
+      obtain ⟨ha, hb⟩ := mem_product.mp hq1
       have hc1 : q.1.1 = c.1 := by rw [← hqc]
       have hc2 : q.2.1 = c.2 := by rw [← hqc]
-      refine Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩,
-        Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_⟩⟩
+      refine mem_product.mpr ⟨mem_filter.mpr ⟨mem_univ _, ?_, ?_⟩,
+        mem_filter.mpr ⟨mem_univ _, ?_, ?_⟩⟩
       · rw [← hc1]; exact ha
       · rw [← hc2]; exact hq3
       · rw [← hc1]; exact hq2
       · rw [← hc2]; exact hb
     · intro yy hyy
-      try simp only [Finset.mem_coe] at hyy ⊢
-      obtain ⟨h1', h2'⟩ := Finset.mem_product.mp hyy
-      obtain ⟨_, a1, a2⟩ := Finset.mem_filter.mp h1'
-      obtain ⟨_, b1, b2⟩ := Finset.mem_filter.mp h2'
-      refine Finset.mem_filter.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨a1, b2⟩, b1, a2⟩, rfl⟩
+      try simp only [mem_coe] at hyy ⊢
+      obtain ⟨h1', h2'⟩ := mem_product.mp hyy
+      obtain ⟨_, a1, a2⟩ := mem_filter.mp h1'
+      obtain ⟨_, b1, b2⟩ := mem_filter.mp h2'
+      refine mem_filter.mpr ⟨mem_filter.mpr ⟨mem_product.mpr ⟨a1, b2⟩, b1, a2⟩, rfl⟩
     · intro q hq
-      try simp only [Finset.mem_coe] at hq
-      have hqc := (Finset.mem_filter.mp hq).2
+      try simp only [mem_coe] at hq
+      have hqc := (mem_filter.mp hq).2
       have hc1 : q.1.1 = c.1 := by rw [← hqc]
       have hc2 : q.2.1 = c.2 := by rw [← hqc]
       simp only
@@ -101,55 +102,55 @@ lemma oma_w31_c4 {X : Type*} [Fintype X] (E : Finset (X × X)) (G : Finset ((X �
     have hsub : W ⊆ G ∪ A ∪ B := by
       intro q hq
       by_cases ha : q.1.1 = q.2.1
-      · exact Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hq, ha⟩))
+      · exact mem_union_left _ (mem_union_right _ (mem_filter.mpr ⟨hq, ha⟩))
       by_cases hb : q.1.2 = q.2.2
-      · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hq, hb⟩)
-      obtain ⟨hq1, hq2, hq3⟩ := Finset.mem_filter.mp hq
-      exact Finset.mem_union_left _ (Finset.mem_union_left _ ((hG q).mpr ⟨hq1, ha, hb, hq2, hq3⟩))
+      · exact mem_union_right _ (mem_filter.mpr ⟨hq, hb⟩)
+      obtain ⟨hq1, hq2, hq3⟩ := mem_filter.mp hq
+      exact mem_union_left _ (mem_union_left _ ((hG q).mpr ⟨hq1, ha, hb, hq2, hq3⟩))
     have hA : A.card ≤ n ^ 3 := by
-      have : A.card ≤ (E ×ˢ (Finset.univ : Finset X)).card := by
-        apply Finset.card_le_card_of_injOn (fun q => (q.1, q.2.2))
+      have : A.card ≤ (E ×ˢ (univ : Finset X)).card := by
+        apply card_le_card_of_injOn (fun q => (q.1, q.2.2))
         · intro q hq
-          try simp only [Finset.mem_coe] at hq ⊢
-          have := Finset.mem_product.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
-          exact Finset.mem_product.mpr ⟨this.1, Finset.mem_univ _⟩
+          try simp only [mem_coe] at hq ⊢
+          have := mem_product.mp (mem_filter.mp (mem_filter.mp hq).1).1
+          exact mem_product.mpr ⟨this.1, mem_univ _⟩
         · intro q hq q' hq' hqq
-          have e1 := (Finset.mem_filter.mp hq).2
-          have e2 := (Finset.mem_filter.mp hq').2
+          have e1 := (mem_filter.mp hq).2
+          have e2 := (mem_filter.mp hq').2
           have hh : (q.1, q.2.2) = (q'.1, q'.2.2) := hqq
           have k1 := (Prod.mk.inj hh).1
           have k2 := (Prod.mk.inj hh).2
           refine Prod.ext k1 (Prod.ext ?_ k2)
           rw [← e1, ← e2, k1]
-      rw [Finset.card_product, Finset.card_univ] at this
+      rw [card_product, card_univ] at this
       calc A.card ≤ E.card * n := this
         _ ≤ n * n * n := Nat.mul_le_mul_right _ hEn
         _ = n ^ 3 := by ring
     have hB : B.card ≤ n ^ 3 := by
-      have : B.card ≤ (E ×ˢ (Finset.univ : Finset X)).card := by
-        apply Finset.card_le_card_of_injOn (fun q => (q.1, q.2.1))
+      have : B.card ≤ (E ×ˢ (univ : Finset X)).card := by
+        apply card_le_card_of_injOn (fun q => (q.1, q.2.1))
         · intro q hq
-          try simp only [Finset.mem_coe] at hq ⊢
-          have := Finset.mem_product.mp (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
-          exact Finset.mem_product.mpr ⟨this.1, Finset.mem_univ _⟩
+          try simp only [mem_coe] at hq ⊢
+          have := mem_product.mp (mem_filter.mp (mem_filter.mp hq).1).1
+          exact mem_product.mpr ⟨this.1, mem_univ _⟩
         · intro q hq q' hq' hqq
-          have e1 := (Finset.mem_filter.mp hq).2
-          have e2 := (Finset.mem_filter.mp hq').2
+          have e1 := (mem_filter.mp hq).2
+          have e2 := (mem_filter.mp hq').2
           have hh : (q.1, q.2.1) = (q'.1, q'.2.1) := hqq
           have k1 := (Prod.mk.inj hh).1
           have k2 := (Prod.mk.inj hh).2
           refine Prod.ext k1 (Prod.ext k2 ?_)
           rw [← e1, ← e2, k1]
-      rw [Finset.card_product, Finset.card_univ] at this
+      rw [card_product, card_univ] at this
       calc B.card ≤ E.card * n := this
         _ ≤ n * n * n := Nat.mul_le_mul_right _ hEn
         _ = n ^ 3 := by ring
-    have := Finset.card_le_card hsub
-    have h' := Finset.card_union_le (G ∪ A) B
-    have h'' := Finset.card_union_le G A
+    have := card_le_card hsub
+    have h' := card_union_le (G ∪ A) B
+    have h'' := card_union_le G A
     omega
   -- combine
-  set S1 := ∑ c ∈ (Finset.univ : Finset X) ×ˢ (Finset.univ : Finset X), cod c
+  set S1 := ∑ c ∈ (univ : Finset X) ×ˢ (univ : Finset X), cod c
   rw [h2] at h3
   rw [← h5] at h4
   calc E.card ^ 4 = (E.card ^ 2) ^ 2 := by ring
@@ -168,7 +169,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R1_H1_R2_H2_R3_H2_R2
   suffices hs : ∀ G : Finset ((X × X) × (X × X)), (∀ q, q ∈ G ↔ q ∈ E ×ˢ E ∧
       (q.1.1 ≠ q.2.1 ∧ q.1.2 ≠ q.2.2 ∧ (q.1.1, q.2.2) ∈ E ∧ (q.2.1, q.1.2) ∈ E)) →
       μ ^ 4 / 2 * (Fintype.card X : ℝ) ^ 4 ≤ (G.card : ℝ) from
-    hs _ (fun q => Finset.mem_filter)
+    hs _ (fun q => mem_filter)
   intro G hG
   have key := oma_w31_c4 E G hG
   set n := Fintype.card X

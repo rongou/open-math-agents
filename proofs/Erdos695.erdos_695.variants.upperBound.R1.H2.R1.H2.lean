@@ -1,72 +1,73 @@
 import OMAReductions.R_Erdos695_erdos_695_variants_upperBound_R1_H2_R1
-import Mathlib
 
--- Induction: y n <= K^2 (n+1) log(n+2) with K = 4C+2, using log x <= x - 1.
+-- Step Erdos695.erdos_695.variants.upperBound.R1.H2.R1.H2: hypothesis H2 of reduction Erdos695.erdos_695.variants.upperBound.R1.H2.R1
+-- Credit: @markgoho
+-- H2 := ∀ (C : ℝ), 0 ≤ C → ∀ y : ℕ → ℝ,     y 0 ≤ 1 + log 2 → (∀ n, 0 < y n) →     (∀ n, y (n + 1) ≤ y n + C * log (y n)) →     ∃ D : ℝ, 0 < D ∧ ∀ n, y n ≤ D * ((n : ℝ) + 1) * log ((n : ℝ) + 2)
 
-namespace OMA.P_E695ubR1H2R1H2
-
-open Filter Real
-
-theorem one_lt_log_three : 1 < log 3 := by
-  have he : exp 1 < 3 := lt_trans exp_one_lt_d9 (by norm_num)
-  have := log_lt_log (exp_pos 1) he
-  rwa [log_exp] at this
-
-theorem h2 : OMA.R_Erdos695_erdos_695_variants_upperBound_R1_H2_R1.H2 := by
-  intro C hC y hy0 hpos hrec
-  have hK2 : (2:ℝ) ≤ 4 * C + 2 := by linarith
-  refine ⟨(4 * C + 2) ^ 2, by positivity, ?_⟩
-  have hl2 := log_two_gt_d9
-  have hl3 := one_lt_log_three
-  have hKC : 2 * C * ((4 * C + 2) + 1) ≤ (4 * C + 2) ^ 2 := by nlinarith
+theorem OMA.solution : OMA.R_Erdos695_erdos_695_variants_upperBound_R1_H2_R1.H2 := by
+  intro C hC y hy0 hpos hstep
+  have hl2 : (0.5 : ℝ) < Real.log 2 := by
+    have := Real.log_two_gt_d9
+    linarith
+  have hl2' : Real.log 2 < 1 := by
+    have := Real.log_two_lt_d9
+    linarith
+  obtain ⟨s, hs⟩ : ∃ s : ℝ, s = 4 * C + 3 := ⟨_, rfl⟩
+  have hs3 : 3 ≤ s := by linarith
+  have hlogs : Real.log s ≤ s - 1 := Real.log_le_sub_one_of_pos (by linarith)
+  have hK : C * (4 * s - 2) ≤ s * s := by
+    have : s * s - C * (4 * s - 2) = 3 * s + 2 * C := by
+      rw [hs]
+      ring
+    linarith
+  refine ⟨s * s, by positivity, ?_⟩
   intro n
   induction n with
   | zero =>
-    norm_num
-    have h4 : (4:ℝ) ≤ (4 * C + 2) ^ 2 := by nlinarith
-    have hl2' : (0:ℝ) ≤ log 2 := by linarith
-    nlinarith [mul_le_mul_of_nonneg_right h4 hl2']
+    simp only [Nat.cast_zero, zero_add, mul_one]
+    have h9 : 9 ≤ s * s := by nlinarith
+    have h := mul_le_mul_of_nonneg_right h9 (by linarith : (0 : ℝ) ≤ Real.log 2)
+    linarith
   | succ n ih =>
-    have hn0 : (0:ℝ) ≤ n := n.cast_nonneg
-    have c1 : ((n + 1 : ℕ) : ℝ) + 1 = (n:ℝ) + 2 := by push_cast; ring
-    have c2 : ((n + 1 : ℕ) : ℝ) + 2 = (n:ℝ) + 3 := by push_cast; ring
-    rw [c1, c2]
-    have hlog2 : 0 < log ((n:ℝ) + 2) := log_pos (by linarith)
-    have h1 : log (y n) ≤ log ((4 * C + 2) ^ 2 * ((n:ℝ) + 1) * log ((n:ℝ) + 2)) :=
-      log_le_log (hpos n) ih
-    have hA : (4 * C + 2) ^ 2 * ((n:ℝ) + 1) ≠ 0 := by positivity
-    have hB : (4 * C + 2) ^ 2 ≠ 0 := by positivity
-    have hN : (n:ℝ) + 1 ≠ 0 := by positivity
-    have h2 : log ((4 * C + 2) ^ 2 * ((n:ℝ) + 1) * log ((n:ℝ) + 2)) =
-        2 * log (4 * C + 2) + log ((n:ℝ) + 1) + log (log ((n:ℝ) + 2)) := by
-      rw [log_mul hA hlog2.ne', log_mul hB hN, log_pow]
+    obtain ⟨x, hx⟩ : ∃ x : ℝ, x = (n : ℝ) := ⟨_, rfl⟩
+    have hx0 : 0 ≤ x := by
+      rw [hx]
+      exact Nat.cast_nonneg n
+    have e1 : ((n + 1 : ℕ) : ℝ) = x + 1 := by
+      rw [hx]
       push_cast
       ring
-    have hK1 : log (4 * C + 2) ≤ (4 * C + 2) - 1 := log_le_sub_one_of_pos (by linarith)
-    have hL : 1 ≤ log ((n:ℝ) + 3) :=
-      le_trans hl3.le (log_le_log (by norm_num) (by linarith))
-    have hn1 : log ((n:ℝ) + 1) ≤ log ((n:ℝ) + 3) := log_le_log (by positivity) (by linarith)
-    have hll : log (log ((n:ℝ) + 2)) ≤ log ((n:ℝ) + 2) - 1 := log_le_sub_one_of_pos hlog2
-    have hn2 : log ((n:ℝ) + 2) ≤ log ((n:ℝ) + 3) := log_le_log (by positivity) (by linarith)
-    have hmono : ((n:ℝ) + 1) * log ((n:ℝ) + 2) ≤ ((n:ℝ) + 1) * log ((n:ℝ) + 3) :=
-      mul_le_mul_of_nonneg_left hn2 (by positivity)
-    have hr := hrec n
-    have hClog : C * log (y n) ≤ C * (2 * ((4 * C + 2) - 1) + 2 * log ((n:ℝ) + 3)) := by
-      refine mul_le_mul_of_nonneg_left ?_ hC
-      rw [h2] at h1
+    rw [e1]
+    rw [← hx] at ih
+    have hL2 : Real.log 2 ≤ Real.log (x + 2) :=
+      Real.log_le_log (by norm_num) (by linarith)
+    have hL : (0.5 : ℝ) < Real.log (x + 2) := by linarith
+    have hLL : Real.log (x + 2) ≤ Real.log (x + 1 + 2) :=
+      Real.log_le_log (by linarith) (by linarith)
+    have hss : 0 < s * s := by positivity
+    have hx1 : 0 < x + 1 := by linarith
+    have hLpos : 0 < Real.log (x + 2) := by linarith
+    have hB : 0 < s * s * (x + 1) * Real.log (x + 2) := by positivity
+    have h1 := hstep n
+    have h2 : Real.log (y n) ≤ Real.log (s * s * (x + 1) * Real.log (x + 2)) :=
+      Real.log_le_log (hpos n) ih
+    have h3 : Real.log (s * s * (x + 1) * Real.log (x + 2)) =
+        Real.log s + Real.log s + Real.log (x + 1) + Real.log (Real.log (x + 2)) := by
+      rw [Real.log_mul (by positivity) hLpos.ne', Real.log_mul hss.ne' hx1.ne',
+        Real.log_mul (by linarith) (by linarith)]
+    have h4 : Real.log (x + 1) ≤ Real.log (x + 2) :=
+      Real.log_le_log hx1 (by linarith)
+    have h5 : Real.log (Real.log (x + 2)) ≤ Real.log (x + 2) - 1 :=
+      Real.log_le_sub_one_of_pos hLpos
+    have h6 := mul_le_mul_of_nonneg_left hL.le (by linarith : (0 : ℝ) ≤ 4 * s - 4)
+    have hA : Real.log (s * s * (x + 1) * Real.log (x + 2)) ≤ (4 * s - 2) * Real.log (x + 2) := by
+      rw [h3]
       linarith
-    have hstep : (4 * C + 2) ^ 2 * ((n:ℝ) + 1) * log ((n:ℝ) + 2) +
-        (4 * C + 2) ^ 2 * log ((n:ℝ) + 3) ≤ (4 * C + 2) ^ 2 * ((n:ℝ) + 2) * log ((n:ℝ) + 3) := by
-      have := mul_le_mul_of_nonneg_left hmono (sq_nonneg (4 * C + 2))
-      nlinarith
-    have hfin : C * (2 * ((4 * C + 2) - 1) + 2 * log ((n:ℝ) + 3)) ≤
-        (4 * C + 2) ^ 2 * log ((n:ℝ) + 3) := by
-      nlinarith [mul_nonneg (mul_nonneg hC (by linarith : (0:ℝ) ≤ 4 * C + 2))
-          (by linarith : (0:ℝ) ≤ log ((n:ℝ) + 3) - 1),
-        mul_nonneg (by linarith : (0:ℝ) ≤ (4 * C + 2) ^ 2 - 2 * C * ((4 * C + 2) + 1))
-          (by linarith : (0:ℝ) ≤ log ((n:ℝ) + 3))]
+    have hCB : C * Real.log (y n) ≤ C * ((4 * s - 2) * Real.log (x + 2)) :=
+      mul_le_mul_of_nonneg_left (h2.trans hA) hC
+    have hCL := mul_le_mul_of_nonneg_right hK hLpos.le
+    have h7 : y (n + 1) ≤ s * s * (x + 1 + 1) * Real.log (x + 2) := by linarith
+    have h8 : s * s * (x + 1 + 1) * Real.log (x + 2) ≤
+        s * s * (x + 1 + 1) * Real.log (x + 1 + 2) :=
+      mul_le_mul_of_nonneg_left hLL (by positivity)
     linarith
-
-end OMA.P_E695ubR1H2R1H2
-
-theorem OMA.solution : OMA.R_Erdos695_erdos_695_variants_upperBound_R1_H2_R1.H2 := OMA.P_E695ubR1H2R1H2.h2

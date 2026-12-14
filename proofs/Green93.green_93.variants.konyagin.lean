@@ -249,7 +249,7 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma monic_or_neg_monic_of_dvd_monic {J P : ℤ[X]} (hP : P.Monic) (hdiv : J ∣ P) :
+lemma zz1e {J P : ℤ[X]} (hP : P.Monic) (hdiv : J ∣ P) :
     J.Monic ∨ (-J).Monic := by
   obtain ⟨Q, hQ⟩ := hdiv
   have he : J.leadingCoeff * Q.leadingCoeff = 1 := by
@@ -261,9 +261,9 @@ lemma monic_or_neg_monic_of_dvd_monic {J P : ℤ[X]} (hP : P.Monic) (hdiv : J �
     change (-J).leadingCoeff = 1
     rw [leadingCoeff_neg, h]
     norm_num
-lemma irreducible_map_rat_of_dvd_monic {J P : ℤ[X]} (hP : P.Monic) (hdiv : J ∣ P)
+lemma zz2r {J P : ℤ[X]} (hP : P.Monic) (hdiv : J ∣ P)
     (hirr : Irreducible J) : Irreducible (J.map (Int.castRingHom ℚ)) := by
-  rcases monic_or_neg_monic_of_dvd_monic hP hdiv with hJ | hJ
+  rcases zz1e hP hdiv with hJ | hJ
   · exact (IsPrimitive.Int.irreducible_iff_irreducible_map_cast hJ.isPrimitive).mp hirr
   · have hi : Irreducible (-J) := (Associated.refl J).neg_right.irreducible hirr
     have hm := (IsPrimitive.Int.irreducible_iff_irreducible_map_cast hJ.isPrimitive).mp hi
@@ -281,10 +281,10 @@ lemma exists_monic_rational_irreducible_divisor {P : ℤ[X]} (hP : P.Monic)
     have he := hP.isUnit_iff.mp h
     simp [he] at hdegree
   obtain ⟨J, hirr, hdiv⟩ := WfDvdMonoid.exists_irreducible_factor hunit hP.ne_zero
-  rcases monic_or_neg_monic_of_dvd_monic hP hdiv with hJ | hJ
-  · exact ⟨J, hJ, irreducible_map_rat_of_dvd_monic hP hdiv hirr, hdiv⟩
+  rcases zz1e hP hdiv with hJ | hJ
+  · exact ⟨J, hJ, zz2r hP hdiv hirr, hdiv⟩
   · have hneg : Irreducible (-J) := (Associated.refl J).neg_right.irreducible hirr
-    exact ⟨-J, hJ, irreducible_map_rat_of_dvd_monic hP hdiv.neg_left hneg, hdiv.neg_left⟩
+    exact ⟨-J, hJ, zz2r hP hdiv.neg_left hneg, hdiv.neg_left⟩
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -628,15 +628,15 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma reverse_natDegree_of_constant_ne_zero {R : Type*} [Semiring R]
+lemma zz0h {R : Type*} [Semiring R]
     {p : R[X]} (h : p.coeff 0 ≠ 0) : p.reverse.natDegree = p.natDegree := by
   rw [Polynomial.reverse_natDegree,
     Polynomial.natTrailingDegree_eq_zero.mpr (Or.inr h), Nat.sub_zero]
-lemma reverse_reverse_of_constant_ne_zero {R : Type*} [Semiring R]
+lemma zz0b {R : Type*} [Semiring R]
     {p : R[X]} (h : p.coeff 0 ≠ 0) : p.reverse.reverse = p := by
   unfold Polynomial.reverse
   rw [show (p.reflect p.natDegree).natDegree = p.natDegree from
-    reverse_natDegree_of_constant_ne_zero h]
+    zz0h h]
   exact Polynomial.reflect_reflect
 lemma IsBinary.reverse {p : ℤ[X]} (hp : IsBinary p) : IsBinary p.reverse := by
   intro k
@@ -649,22 +649,22 @@ lemma HasBinaryEndpoints.reverse {n : ℕ} {p : ℤ[X]}
   · change p.reverse.leadingCoeff = 1
     rw [Polynomial.reverse_leadingCoeff, Polynomial.trailingCoeff_eq_coeff_zero hc,
       hp.constant]
-  · rw [reverse_natDegree_of_constant_ne_zero hc, hp.degree]
+  · rw [zz0h hc, hp.degree]
   · rw [Polynomial.coeff_zero_reverse]
     exact hp.monic
 lemma HasBinaryEndpoints.reverse_reverse {n : ℕ} {p : ℤ[X]}
     (hp : HasBinaryEndpoints n p) : p.reverse.reverse = p :=
-  reverse_reverse_of_constant_ne_zero (by rw [hp.constant]; norm_num)
-noncomputable def autocorrelation (p : ℤ[X]) : ℤ[X] := p * p.reverse
+  zz0b (by rw [hp.constant]; norm_num)
+noncomputable def zz00 (p : ℤ[X]) : ℤ[X] := p * p.reverse
 lemma autocorrelation_reverse {p : ℤ[X]} (hp : p.coeff 0 ≠ 0) :
-    autocorrelation p.reverse = autocorrelation p := by
-  simp only [autocorrelation, reverse_reverse_of_constant_ne_zero hp, mul_comm]
+    zz00 p.reverse = zz00 p := by
+  simp only [zz00, zz0b hp, mul_comm]
 lemma autocorrelation_mul (a b : ℤ[X]) :
-    autocorrelation (a * b) = autocorrelation a * autocorrelation b := by
-  simp only [autocorrelation, Polynomial.reverse_mul_of_domain]
+    zz00 (a * b) = zz00 a * zz00 b := by
+  simp only [zz00, Polynomial.reverse_mul_of_domain]
   ring
 lemma autocorrelation_factor_reverse (a : ℤ[X]) {b : ℤ[X]} (hb : b.coeff 0 ≠ 0) :
-    autocorrelation (a * b.reverse) = autocorrelation (a * b) := by
+    zz00 (a * b.reverse) = zz00 (a * b) := by
   rw [autocorrelation_mul, autocorrelation_reverse hb, autocorrelation_mul]
 end OdlyzkoPoonen
 
@@ -673,7 +673,7 @@ open Polynomial
 open scoped BigOperators
 noncomputable def reducePolynomial (r : ℕ) (p : ℤ[X]) : (ZMod r)[X] :=
   p.map (Int.castRingHom (ZMod r))
-lemma coeff_reducePolynomial (r : ℕ) (p : ℤ[X]) (k : ℕ) :
+lemma zz09 (r : ℕ) (p : ℤ[X]) (k : ℕ) :
     (reducePolynomial r p).coeff k = (p.coeff k : ZMod r) := by
   simp [reducePolynomial]
 lemma reducePolynomial_mul (r : ℕ) (p q : ℤ[X]) :
@@ -681,7 +681,7 @@ lemma reducePolynomial_mul (r : ℕ) (p q : ℤ[X]) :
   simp [reducePolynomial]
 noncomputable def zeroOneLift (p : (ZMod 2)[X]) : ℤ[X] :=
   p.sum (fun k c ↦ monomial k (c.val : ℤ))
-lemma coeff_zeroOneLift (p : (ZMod 2)[X]) (k : ℕ) :
+lemma zz04 (p : (ZMod 2)[X]) (k : ℕ) :
     (zeroOneLift p).coeff k = ((p.coeff k).val : ℤ) := by
   classical
   simp only [zeroOneLift, sum_def, finsetSum_coeff, Polynomial.coeff_monomial]
@@ -691,28 +691,28 @@ lemma coeff_zeroOneLift (p : (ZMod 2)[X]) (k : ℕ) :
     simp only [Finset.sum_ite_eq', if_neg hk, hc, ZMod.val_zero, Nat.cast_zero]
 lemma zeroOneLift_binary (p : (ZMod 2)[X]) : IsBinary (zeroOneLift p) := by
   intro k
-  rw [coeff_zeroOneLift]
+  rw [zz04]
   have h := (p.coeff k).val_lt
   have : (p.coeff k).val = 0 ∨ (p.coeff k).val = 1 := by omega
   rcases this with h | h <;> simp [h]
 lemma reduce_zeroOneLift (p : (ZMod 2)[X]) :
     reducePolynomial 2 (zeroOneLift p) = p := by
   ext k
-  simp [coeff_reducePolynomial, coeff_zeroOneLift]
-lemma zeroOneLift_reduce {p : ℤ[X]} (hp : IsBinary p) :
+  simp [zz09, zz04]
+lemma zz1s {p : ℤ[X]} (hp : IsBinary p) :
     zeroOneLift (reducePolynomial 2 p) = p := by
   ext k
-  rw [coeff_zeroOneLift, coeff_reducePolynomial]
+  rw [zz04, zz09]
   rcases hp k with h | h <;>
     simp only [h, Int.cast_zero, Int.cast_one, ZMod.val_zero, ZMod.val_one,
       Nat.cast_zero, Nat.cast_one]
 lemma IsBinary.eq_of_reduce_eq {p q : ℤ[X]} (hp : IsBinary p) (hq : IsBinary q)
     (h : reducePolynomial 2 p = reducePolynomial 2 q) : p = q := by
-  simpa only [zeroOneLift_reduce hp, zeroOneLift_reduce hq] using congrArg zeroOneLift h
+  simpa only [zz1s hp, zz1s hq] using congrArg zeroOneLift h
 lemma support_zeroOneLift (p : (ZMod 2)[X]) :
     (zeroOneLift p).support = p.support := by
   ext k
-  simp only [mem_support_iff, coeff_zeroOneLift]
+  simp only [mem_support_iff, zz04]
   constructor
   · intro h hc
     apply h
@@ -722,7 +722,7 @@ lemma support_zeroOneLift (p : (ZMod 2)[X]) :
     apply h
     apply (ZMod.val_eq_zero _).mp
     exact_mod_cast hc
-lemma natDegree_zeroOneLift (p : (ZMod 2)[X]) :
+lemma zz2o (p : (ZMod 2)[X]) :
     (zeroOneLift p).natDegree = p.natDegree := by
   apply le_antisymm <;> apply natDegree_le_natDegree <;> apply degree_mono
   · rw [support_zeroOneLift]
@@ -730,21 +730,21 @@ lemma natDegree_zeroOneLift (p : (ZMod 2)[X]) :
 lemma zeroOneLift_reverse (p : (ZMod 2)[X]) :
     zeroOneLift p.reverse = (zeroOneLift p).reverse := by
   ext k
-  simp only [coeff_zeroOneLift, coeff_reverse, natDegree_zeroOneLift]
+  simp only [zz04, coeff_reverse, zz2o]
 lemma IsBinary.natDegree_reduce {p : ℤ[X]} (hp : IsBinary p) :
     (reducePolynomial 2 p).natDegree = p.natDegree := by
-  rw [← natDegree_zeroOneLift, zeroOneLift_reduce hp]
+  rw [← zz2o, zz1s hp]
 lemma IsBinary.reduce_reverse {p : ℤ[X]} (hp : IsBinary p) :
     reducePolynomial 2 p.reverse = (reducePolynomial 2 p).reverse := by
   ext k
-  simp only [coeff_reducePolynomial, coeff_reverse, hp.natDegree_reduce]
+  simp only [zz09, coeff_reverse, hp.natDegree_reduce]
 def CongruentMod (r : ℕ) (p q : ℤ[X]) : Prop :=
   reducePolynomial r p = reducePolynomial r q
-lemma congruentMod_iff_coeff_dvd (r : ℕ) (p q : ℤ[X]) :
+lemma zz0s (r : ℕ) (p q : ℤ[X]) :
     CongruentMod r p q ↔ ∀ k, (r : ℤ) ∣ p.coeff k - q.coeff k := by
   unfold CongruentMod
   rw [Polynomial.ext_iff]
-  simp only [coeff_reducePolynomial]
+  simp only [zz09]
   constructor
   · intro h k
     exact (ZMod.intCast_eq_intCast_iff_dvd_sub _ _ r).mp (h k).symm
@@ -760,7 +760,7 @@ lemma monic_reduce_natDegree (r : ℕ) [Nontrivial (ZMod r)] {p : ℤ[X]} (hp : 
 lemma monic_reduce_reverse (r : ℕ) [Nontrivial (ZMod r)] {p : ℤ[X]} (hp : p.Monic) :
     reducePolynomial r p.reverse = (reducePolynomial r p).reverse := by
   ext k
-  simp only [coeff_reducePolynomial, coeff_reverse, monic_reduce_natDegree r hp]
+  simp only [zz09, coeff_reverse, monic_reduce_natDegree r hp]
 lemma reducePolynomial_dvd (r : ℕ) {a b : ℤ[X]} (hab : a ∣ b) :
     reducePolynomial r a ∣ reducePolynomial r b := by
   obtain ⟨q, hq⟩ := hab
@@ -771,9 +771,9 @@ namespace OdlyzkoPoonen
 open Polynomial
 open scoped BigOperators
 lemma coeff_autocorrelation_middle (p : ℤ[X]) :
-    (autocorrelation p).coeff p.natDegree =
+    (zz00 p).coeff p.natDegree =
       ∑ i ∈ Finset.range (p.natDegree + 1), p.coeff i ^ 2 := by
-  rw [autocorrelation, Polynomial.coeff_mul,
+  rw [zz00, Polynomial.coeff_mul,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ
       (fun i j ↦ p.coeff i * p.reverse.coeff j)]
   apply Finset.sum_congr rfl
@@ -806,13 +806,13 @@ lemma isBinary_of_sum_sq_eq_sum (q : ℤ[X])
   · exact Or.inl (Polynomial.coeff_eq_zero_of_natDegree_lt (by omega))
 lemma IsBinary.of_autocorrelation_eq {p q : ℤ[X]} (hp : IsBinary p)
     (hdegree : q.natDegree = p.natDegree)
-    (hc : autocorrelation q = autocorrelation p) (he : q.eval 1 = p.eval 1) :
+    (hc : zz00 q = zz00 p) (he : q.eval 1 = p.eval 1) :
     IsBinary q := by
   apply isBinary_of_sum_sq_eq_sum
   calc
     (∑ i ∈ Finset.range (q.natDegree + 1), q.coeff i ^ 2) =
-        (autocorrelation q).coeff q.natDegree := (coeff_autocorrelation_middle q).symm
-    _ = (autocorrelation p).coeff p.natDegree := by rw [hc, hdegree]
+        (zz00 q).coeff q.natDegree := (coeff_autocorrelation_middle q).symm
+    _ = (zz00 p).coeff p.natDegree := by rw [hc, hdegree]
     _ = ∑ i ∈ Finset.range (p.natDegree + 1), p.coeff i ^ 2 :=
       coeff_autocorrelation_middle p
     _ = ∑ i ∈ Finset.range (p.natDegree + 1), p.coeff i := by
@@ -839,7 +839,7 @@ lemma IsBinary.factor_reverse {p a b : ℤ[X]} (hp : IsBinary p)
   have hbr : b.reverse ≠ 0 := by simpa using hb.ne_zero
   apply hp.of_autocorrelation_eq
   · rw [Polynomial.natDegree_mul ha.ne_zero hbr,
-      reverse_natDegree_of_constant_ne_zero hb0, hab,
+      zz0h hb0, hab,
       Polynomial.natDegree_mul ha.ne_zero hb.ne_zero]
   · rw [autocorrelation_factor_reverse a hb0, hab]
   · rw [Polynomial.eval_mul, eval_one_reverse, hab, Polynomial.eval_mul]
@@ -870,7 +870,7 @@ lemma HasBinaryEndpoints.factor_reverse {n : ℕ} {p a b : ℤ[X]}
     rw [Polynomial.reverse_leadingCoeff, Polynomial.trailingCoeff_eq_coeff_zero hbc, hb0]
   refine ⟨ha.mul hbmonic, ?_, ?_, ?_⟩
   · rw [Polynomial.natDegree_mul ha.ne_zero hbr,
-      reverse_natDegree_of_constant_ne_zero hbc,
+      zz0h hbc,
       ← Polynomial.natDegree_mul ha.ne_zero hb.ne_zero, ← hab, hp.degree]
   · rw [Polynomial.mul_coeff_zero, Polynomial.coeff_zero_reverse, hb.leadingCoeff,
       ha0, mul_one]
@@ -894,7 +894,7 @@ lemma factor_reverse_eq_reverse_iff {a b : ℤ[X]} (hb : b ≠ 0) :
 theorem binary_factor_reversal {n : ℕ} {p a b : ℤ[X]}
     (hp : HasBinaryEndpoints n p) (ha : a.Monic) (hb : b.Monic) (hab : p = a * b) :
     a.coeff 0 = 1 ∧ b.coeff 0 = 1 ∧ HasBinaryEndpoints n (a * b.reverse) ∧
-      autocorrelation (a * b.reverse) = autocorrelation p ∧
+      zz00 (a * b.reverse) = zz00 p ∧
       (a * b.reverse = p ↔ b = b.reverse) ∧
       (a * b.reverse = p.reverse ↔ a = a.reverse) := by
   obtain ⟨ha0, hb0⟩ := hp.factor_constants ha hb hab
@@ -930,7 +930,7 @@ lemma coeff_interiorPolynomial {m : ℕ} (w : Fin m → Bool) (i : Fin m) :
     have hij : i.val ≠ j.val := by intro h; exact hj (Fin.ext h.symm)
     simp [hij]
   · simp
-lemma coeff_interiorPolynomial_outside {m : ℕ} (w : Fin m → Bool) (k : ℕ)
+lemma zz0n {m : ℕ} (w : Fin m → Bool) (k : ℕ)
     (hk : k = 0 ∨ m < k) : (interiorPolynomial w).coeff k = 0 := by
   classical
   simp only [interiorPolynomial, finsetSum_coeff, coeff_C_mul, coeff_X_pow]
@@ -942,50 +942,50 @@ lemma coeff_interiorPolynomial_outside {m : ℕ} (w : Fin m → Bool) (k : ℕ)
   simp [Ne.symm hi]
 noncomputable def wordPolynomial {m : ℕ} (w : Fin m → Bool) : ℤ[X] :=
   1 + interiorPolynomial w + X ^ (m + 1)
-lemma coeff_wordPolynomial_zero {m : ℕ} (w : Fin m → Bool) :
+lemma zz0k {m : ℕ} (w : Fin m → Bool) :
     (wordPolynomial w).coeff 0 = 1 := by
-  simp [wordPolynomial, Polynomial.coeff_one, coeff_interiorPolynomial_outside w 0 (Or.inl rfl)]
-lemma coeff_wordPolynomial_top {m : ℕ} (w : Fin m → Bool) :
+  simp [wordPolynomial, Polynomial.coeff_one, zz0n w 0 (Or.inl rfl)]
+lemma zz0i {m : ℕ} (w : Fin m → Bool) :
     (wordPolynomial w).coeff (m + 1) = 1 := by
-  simp [wordPolynomial, Polynomial.coeff_one, coeff_interiorPolynomial_outside w (m + 1) (Or.inr (by omega))]
-lemma coeff_wordPolynomial_internal {m : ℕ} (w : Fin m → Bool) (i : Fin m) :
+  simp [wordPolynomial, Polynomial.coeff_one, zz0n w (m + 1) (Or.inr (by omega))]
+lemma zz0d {m : ℕ} (w : Fin m → Bool) (i : Fin m) :
     (wordPolynomial w).coeff (i.val + 1) = bitValue (w i) := by
   have hi : i.val ≠ m := Nat.ne_of_lt i.isLt
   simp [wordPolynomial, Polynomial.coeff_one, coeff_interiorPolynomial, hi]
-lemma coeff_wordPolynomial_above {m : ℕ} (w : Fin m → Bool) {k : ℕ}
+lemma zz0j {m : ℕ} (w : Fin m → Bool) {k : ℕ}
     (hk : m + 1 < k) : (wordPolynomial w).coeff k = 0 := by
   have hk0 : k ≠ 0 := by omega
   have hkm : m + 1 ≠ k := by omega
-  simp [wordPolynomial, Polynomial.coeff_one, coeff_interiorPolynomial_outside w k (Or.inr (by omega)), hk0, Ne.symm hkm]
+  simp [wordPolynomial, Polynomial.coeff_one, zz0n w k (Or.inr (by omega)), hk0, Ne.symm hkm]
 lemma wordPolynomial_injective {m : ℕ} : Function.Injective (@wordPolynomial m) := by
   intro v w h
   funext i
   apply bitValue_injective
   have hc := congrArg (fun p : ℤ[X] ↦ p.coeff (i.val + 1)) h
-  simpa only [coeff_wordPolynomial_internal] using hc
+  simpa only [zz0d] using hc
 lemma natDegree_wordPolynomial {m : ℕ} (w : Fin m → Bool) :
     (wordPolynomial w).natDegree = m + 1 := by
   apply Polynomial.natDegree_eq_of_le_of_coeff_ne_zero
   · exact Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
-      (fun k hk ↦ coeff_wordPolynomial_above w hk)
-  · rw [coeff_wordPolynomial_top]
+      (fun k hk ↦ zz0j w hk)
+  · rw [zz0i]
     norm_num
-lemma wordPolynomial_endpoints {m : ℕ} (w : Fin m → Bool) :
+lemma zz05 {m : ℕ} (w : Fin m → Bool) :
     HasBinaryEndpoints (m + 1) (wordPolynomial w) := by
-  refine ⟨?_, natDegree_wordPolynomial w, coeff_wordPolynomial_zero w, ?_⟩
+  refine ⟨?_, natDegree_wordPolynomial w, zz0k w, ?_⟩
   · change (wordPolynomial w).coeff (wordPolynomial w).natDegree = 1
-    rw [natDegree_wordPolynomial, coeff_wordPolynomial_top]
+    rw [natDegree_wordPolynomial, zz0i]
   · intro k
     by_cases hk0 : k = 0
-    · exact Or.inr (by rw [hk0, coeff_wordPolynomial_zero])
+    · exact Or.inr (by rw [hk0, zz0k])
     by_cases hkt : k = m + 1
-    · exact Or.inr (by rw [hkt, coeff_wordPolynomial_top])
+    · exact Or.inr (by rw [hkt, zz0i])
     by_cases hk : k < m + 1
     · let i : Fin m := ⟨k - 1, by omega⟩
       have hi : i.val + 1 = k := by dsimp [i]; omega
-      rw [← hi, coeff_wordPolynomial_internal]
+      rw [← hi, zz0d]
       exact bitValue_binary _
-    · exact Or.inl (coeff_wordPolynomial_above w (by omega))
+    · exact Or.inl (zz0j w (by omega))
 lemma exists_wordPolynomial_eq {m : ℕ} {p : ℤ[X]}
     (hp : HasBinaryEndpoints (m + 1) p) : ∃ w : Fin m → Bool, wordPolynomial w = p := by
   classical
@@ -995,14 +995,14 @@ lemma exists_wordPolynomial_eq {m : ℕ} {p : ℤ[X]}
   refine ⟨w, ?_⟩
   ext k
   by_cases hk0 : k = 0
-  · rw [hk0, coeff_wordPolynomial_zero, hp.constant]
+  · rw [hk0, zz0k, hp.constant]
   by_cases hkt : k = m + 1
-  · rw [hkt, coeff_wordPolynomial_top, hp.coeff_degree]
+  · rw [hkt, zz0i, hp.coeff_degree]
   by_cases hk : k < m + 1
   · let i : Fin m := ⟨k - 1, by omega⟩
     have hi : i.val + 1 = k := by dsimp [i]; omega
-    rw [← hi, coeff_wordPolynomial_internal, hw]
-  · rw [coeff_wordPolynomial_above w (by omega), hp.coeff_eq_zero_above (by omega)]
+    rw [← hi, zz0d, hw]
+  · rw [zz0j w (by omega), hp.coeff_eq_zero_above (by omega)]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -1014,17 +1014,17 @@ structure HasF2Endpoints (n : ℕ) (p : (ZMod 2)[X]) : Prop where
 lemma HasBinaryEndpoints.reduce {n : ℕ} {p : ℤ[X]}
     (hp : HasBinaryEndpoints n p) : HasF2Endpoints n (reducePolynomial 2 p) := by
   refine ⟨hp.monic.map _, hp.binary.natDegree_reduce.trans hp.degree, ?_⟩
-  rw [coeff_reducePolynomial, hp.constant]
+  rw [zz09, hp.constant]
   norm_num
 lemma HasF2Endpoints.lift {n : ℕ} {p : (ZMod 2)[X]}
     (hp : HasF2Endpoints n p) : HasBinaryEndpoints n (zeroOneLift p) := by
-  refine ⟨?_, (natDegree_zeroOneLift p).trans hp.degree, ?_, zeroOneLift_binary p⟩
+  refine ⟨?_, (zz2o p).trans hp.degree, ?_, zeroOneLift_binary p⟩
   · change (zeroOneLift p).coeff (zeroOneLift p).natDegree = 1
-    rw [natDegree_zeroOneLift, coeff_zeroOneLift]
+    rw [zz2o, zz04]
     have hc : p.coeff p.natDegree = 1 := hp.monic
     rw [hc]
     norm_num [ZMod.val_one]
-  · rw [coeff_zeroOneLift, hp.constant]
+  · rw [zz04, hp.constant]
     norm_num [ZMod.val_one]
 lemma zeroOneLift_endpoints_iff {n : ℕ} {p : (ZMod 2)[X]} :
     HasBinaryEndpoints n (zeroOneLift p) ↔ HasF2Endpoints n p := by
@@ -1045,16 +1045,16 @@ lemma HasF2Endpoints.mul {d e : ℕ} {a b : (ZMod 2)[X]}
   · rw [mul_coeff_zero, ha.constant, hb.constant, one_mul]
 noncomputable def f2WordPolynomial {m : ℕ} (w : Fin m → Bool) : (ZMod 2)[X] :=
   reducePolynomial 2 (wordPolynomial w)
-lemma f2WordPolynomial_endpoints {m : ℕ} (w : Fin m → Bool) :
+lemma zz0c {m : ℕ} (w : Fin m → Bool) :
     HasF2Endpoints (m + 1) (f2WordPolynomial w) :=
-  (wordPolynomial_endpoints w).reduce
+  (zz05 w).reduce
 lemma f2WordPolynomial_injective {m : ℕ} :
     Function.Injective (@f2WordPolynomial m) := by
   intro v w h
   apply wordPolynomial_injective
-  exact (wordPolynomial_endpoints v).binary.eq_of_reduce_eq
-    (wordPolynomial_endpoints w).binary h
-lemma exists_f2WordPolynomial_eq {m : ℕ} {p : (ZMod 2)[X]}
+  exact (zz05 v).binary.eq_of_reduce_eq
+    (zz05 w).binary h
+lemma zz1b {m : ℕ} {p : (ZMod 2)[X]}
     (hp : HasF2Endpoints (m + 1) p) :
     ∃ w : Fin m → Bool, f2WordPolynomial w = p := by
   obtain ⟨w, hw⟩ := exists_wordPolynomial_eq hp.lift
@@ -1069,9 +1069,9 @@ lemma mem_f2Family_iff {m : ℕ} {p : (ZMod 2)[X]} :
   constructor
   · intro h
     obtain ⟨w, _, rfl⟩ := Finset.mem_image.mp h
-    exact f2WordPolynomial_endpoints w
+    exact zz0c w
   · intro hp
-    obtain ⟨w, rfl⟩ := exists_f2WordPolynomial_eq hp
+    obtain ⟨w, rfl⟩ := zz1b hp
     exact Finset.mem_image.mpr ⟨w, Finset.mem_univ _, rfl⟩
 lemma card_f2Family (m : ℕ) : (f2Family m).card = 2 ^ m := by
   classical
@@ -1119,9 +1119,9 @@ lemma HasF2Endpoints.coeff_degree {n : ℕ} {p : (ZMod 2)[X]}
 lemma HasF2Endpoints.coeff_eq_zero_above {n k : ℕ} {p : (ZMod 2)[X]}
     (hp : HasF2Endpoints n p) (hk : n < k) : p.coeff k = 0 :=
   coeff_eq_zero_of_natDegree_lt (by rw [hp.degree]; exact hk)
-lemma coeff_f2WordPolynomial_internal {n : ℕ} (w : Fin n → Bool) (i : Fin n) :
+lemma zz1g {n : ℕ} (w : Fin n → Bool) (i : Fin n) :
     (f2WordPolynomial w).coeff (i.val + 1) = bitToF2 (w i) := by
-  rw [f2WordPolynomial, coeff_reducePolynomial, coeff_wordPolynomial_internal,
+  rw [f2WordPolynomial, zz09, zz0d,
     ← bitToF2_eq_int_cast]
 lemma f2WordPolynomial_ext {n : ℕ} {p q : (ZMod 2)[X]}
     (hp : HasF2Endpoints (n + 1) p) (hq : HasF2Endpoints (n + 1) q)
@@ -1177,7 +1177,7 @@ lemma HasF2Endpoints.factor_endpoints {n : ℕ} {p a b : (ZMod 2)[X]}
   rw [← natDegree_mul ha.monic.ne_zero hb.monic.ne_zero, ← hab, hp.degree]
 lemma HasF2Endpoints.reverse_reverse {n : ℕ} {p : (ZMod 2)[X]}
     (hp : HasF2Endpoints n p) : p.reverse.reverse = p :=
-  reverse_reverse_of_constant_ne_zero (by rw [hp.constant]; exact one_ne_zero)
+  zz0b (by rw [hp.constant]; exact one_ne_zero)
 lemma HasF2Endpoints.eq_one_of_degree_zero {p : (ZMod 2)[X]}
     (hp : HasF2Endpoints 0 p) : p = 1 := by
   ext k
@@ -1327,11 +1327,11 @@ lemma uniformProbability_true {α : Type*} [Fintype α] [Nonempty α] :
     uniformProbability (fun _ : α ↦ True) = 1 := by
   classical
   simp [uniformProbability, Fintype.card_ne_zero]
-lemma uniformProbability_nonneg {α : Type*} [Fintype α] (E : α → Prop) :
+lemma zz07 {α : Type*} [Fintype α] (E : α → Prop) :
     0 ≤ uniformProbability E := by
   unfold uniformProbability
   positivity
-lemma uniformProbability_mono {α : Type*} [Fintype α] {E F : α → Prop}
+lemma zz03 {α : Type*} [Fintype α] {E F : α → Prop}
     (h : ∀ a, E a → F a) : uniformProbability E ≤ uniformProbability F := by
   classical
   apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
@@ -1343,12 +1343,12 @@ lemma uniformProbability_le_one {α : Type*} [Fintype α] [Nonempty α] (E : α 
     uniformProbability E ≤ 1 := by
   calc
     uniformProbability E ≤ uniformProbability (fun _ : α ↦ True) :=
-      uniformProbability_mono (fun _ _ ↦ trivial)
+      zz03 (fun _ _ ↦ trivial)
     _ = 1 := uniformProbability_true
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
-lemma uniformProbability_equiv {α β : Type*} [Fintype α] [Fintype β]
+lemma zz0l {α β : Type*} [Fintype α] [Fintype β]
     (e : α ≃ β) (E : β → Prop) :
     uniformProbability (fun a ↦ E (e a)) = uniformProbability E := by
   classical
@@ -1359,14 +1359,14 @@ lemma uniformProbability_equiv {α β : Type*} [Fintype α] [Fintype β]
 lemma uniformProbability_bijective {α β : Type*} [Fintype α] [Fintype β]
     {f : α → β} (hf : Function.Bijective f) (E : β → Prop) :
     uniformProbability (fun a ↦ E (f a)) = uniformProbability E :=
-  uniformProbability_equiv (Equiv.ofBijective f hf) E
+  zz0l (Equiv.ofBijective f hf) E
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open scoped BigOperators Classical
 noncomputable def uniformAverage {α : Type*} [Fintype α] (f : α → ℝ) : ℝ :=
   (∑ a, f a) / Fintype.card α
-lemma uniformAverage_mono {α : Type*} [Fintype α] {f g : α → ℝ}
+lemma zz0w {α : Type*} [Fintype α] {f g : α → ℝ}
     (h : ∀ a, f a ≤ g a) : uniformAverage f ≤ uniformAverage g := by
   apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
   exact Finset.sum_le_sum (fun a _ ↦ h a)
@@ -1387,20 +1387,20 @@ lemma uniformAverage_product {α β : Type*} [Fintype α] [Fintype β]
   simp only [Fintype.sum_prod_type, Fintype.card_prod, Nat.cast_mul,
     Finset.sum_div, div_div]
   rw [mul_comm (Fintype.card α : ℝ)]
-lemma uniformProbability_eq_average_indicator {α : Type*} [Fintype α]
+lemma zz01 {α : Type*} [Fintype α]
     (E : α → Prop) :
     uniformProbability E = uniformAverage (fun a ↦ if E a then 1 else 0) := by
   classical
   simp [uniformProbability, uniformAverage]
-lemma uniformProbability_product_eq_average {α β : Type*} [Fintype α] [Fintype β]
+lemma zz0g {α β : Type*} [Fintype α] [Fintype β]
     (E : α → β → Prop) :
     uniformProbability (fun p : α × β ↦ E p.1 p.2) =
       uniformAverage (fun a ↦ uniformProbability (E a)) := by
-  rw [uniformProbability_eq_average_indicator,
+  rw [zz01,
     uniformAverage_product (fun a b ↦ if E a b then 1 else 0)]
   congr 1
   funext a
-  exact (uniformProbability_eq_average_indicator (E a)).symm
+  exact (zz01 (E a)).symm
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -1410,7 +1410,7 @@ def assembleOppositeWord {n : ℕ} (u c : Fin (n / 2) → Bool)
   else if hu : i.rev.val < n / 2 then
     Bool.xor (u ⟨i.rev.val, hu⟩) (c ⟨i.rev.val, hu⟩)
   else z ⟨i.val - n / 2, center_index_of_not_outer i hl hu⟩
-lemma assembleOppositeWord_lower {n : ℕ} (u c : Fin (n / 2) → Bool)
+lemma zz2e {n : ℕ} (u c : Fin (n / 2) → Bool)
     (z : Fin (n % 2) → Bool) (i : Fin (n / 2)) :
     assembleOppositeWord u c z (lowerWordIndex i) = u i := by
   unfold assembleOppositeWord
@@ -1463,29 +1463,29 @@ def oppositeWordEquiv (n : ℕ) : (Fin n → Bool) ≃
     · funext i
       change Bool.xor (assembleOppositeWord u c z (lowerWordIndex i))
         (assembleOppositeWord u c z (upperWordIndex i)) = c i
-      rw [assembleOppositeWord_lower, assembleOppositeWord_upper]
+      rw [zz2e, assembleOppositeWord_upper]
       cases u i <;> cases c i <;> rfl
     · apply Prod.ext
       · funext i
         exact assembleOppositeWord_center u c z i
       · funext i
-        exact assembleOppositeWord_lower u c z i
+        exact zz2e u c z i
 lemma uniformProbability_oppositeWord (n : ℕ) (E : (Fin n → Bool) → Prop) :
     uniformProbability E =
       uniformAverage (fun c : Fin (n / 2) → Bool ↦
         uniformAverage (fun z : Fin (n % 2) → Bool ↦
           uniformProbability (fun u : Fin (n / 2) → Bool ↦ E (assembleOppositeWord u c z)))) := by
-  rw [← uniformProbability_equiv (oppositeWordEquiv n).symm E]
+  rw [← zz0l (oppositeWordEquiv n).symm E]
   change uniformProbability (fun p : (Fin (n / 2) → Bool) ×
       ((Fin (n % 2) → Bool) × (Fin (n / 2) → Bool)) ↦
       E (assembleOppositeWord p.2.2 p.1 p.2.1)) = _
-  rw [uniformProbability_product_eq_average
+  rw [zz0g
     (fun (c : Fin (n / 2) → Bool)
       (p : (Fin (n % 2) → Bool) × (Fin (n / 2) → Bool)) ↦
       E (assembleOppositeWord p.2 c p.1))]
   congr 1
   funext c
-  exact uniformProbability_product_eq_average (fun (z : Fin (n % 2) → Bool) (u : Fin (n / 2) → Bool) ↦
+  exact zz0g (fun (z : Fin (n % 2) → Bool) (u : Fin (n / 2) → Bool) ↦
     E (assembleOppositeWord u c z))
 end OdlyzkoPoonen
 
@@ -1526,18 +1526,18 @@ open Polynomial
 noncomputable def pairedPolynomial {n : ℕ} (u c : Fin (n / 2) → Bool)
     (z : Fin (n % 2) → Bool) : (ZMod 2)[X] :=
   f2WordPolynomial (assembleOppositeWord u c z)
-lemma pairedPolynomial_endpoints {n : ℕ} (u c : Fin (n / 2) → Bool)
+lemma zz02 {n : ℕ} (u c : Fin (n / 2) → Bool)
     (z : Fin (n % 2) → Bool) : HasF2Endpoints (n + 1) (pairedPolynomial u c z) :=
-  f2WordPolynomial_endpoints _
-lemma coeff_pairedPolynomial_lower {n : ℕ} (u c : Fin (n / 2) → Bool)
+  zz0c _
+lemma zz0f {n : ℕ} (u c : Fin (n / 2) → Bool)
     (z : Fin (n % 2) → Bool) (i : Fin (n / 2)) :
     (pairedPolynomial u c z).coeff (i.val + 1) = bitToF2 (u i) := by
-  have h := coeff_f2WordPolynomial_internal (assembleOppositeWord u c z) (lowerWordIndex i)
-  simpa only [pairedPolynomial, lowerWordIndex_val, assembleOppositeWord_lower] using h
-lemma coeff_pairedPolynomial_upper {n : ℕ} (u c : Fin (n / 2) → Bool)
+  have h := zz1g (assembleOppositeWord u c z) (lowerWordIndex i)
+  simpa only [pairedPolynomial, lowerWordIndex_val, zz2e] using h
+lemma zz0e {n : ℕ} (u c : Fin (n / 2) → Bool)
     (z : Fin (n % 2) → Bool) (i : Fin (n / 2)) :
     (pairedPolynomial u c z).coeff (n + 1 - (i.val + 1)) = bitToF2 (u i) + bitToF2 (c i) := by
-  have h := coeff_f2WordPolynomial_internal (assembleOppositeWord u c z) (upperWordIndex i)
+  have h := zz1g (assembleOppositeWord u c z) (upperWordIndex i)
   have hi : (upperWordIndex i).val + 1 = n + 1 - (i.val + 1) := by
     rw [upperWordIndex_val]
     have := i.isLt
@@ -1546,15 +1546,15 @@ lemma coeff_pairedPolynomial_upper {n : ℕ} (u c : Fin (n / 2) → Bool)
 lemma coeff_pairedPolynomial_center {n : ℕ} (u c : Fin (n / 2) → Bool)
     (z : Fin (n % 2) → Bool) (i : Fin (n % 2)) :
     (pairedPolynomial u c z).coeff (n / 2 + 1) = bitToF2 (z i) := by
-  have h := coeff_f2WordPolynomial_internal (assembleOppositeWord u c z) (centerWordIndex i)
+  have h := zz1g (assembleOppositeWord u c z) (centerWordIndex i)
   simpa only [pairedPolynomial, centerWordIndex_val, assembleOppositeWord_center] using h
-lemma coeff_paired_sum_reverse_lower {n : ℕ} (u c : Fin (n / 2) → Bool)
+lemma zz06 {n : ℕ} (u c : Fin (n / 2) → Bool)
     (z : Fin (n % 2) → Bool) (i : Fin (n / 2)) :
     (pairedPolynomial u c z + (pairedPolynomial u c z).reverse).coeff (i.val + 1) =
       bitToF2 (c i) := by
-  rw [coeff_add, coeff_reverse, (pairedPolynomial_endpoints u c z).degree,
+  rw [coeff_add, coeff_reverse, (zz02 u c z).degree,
     revAt_le (show i.val + 1 ≤ n + 1 by have := i.isLt; omega),
-    coeff_pairedPolynomial_lower, coeff_pairedPolynomial_upper]
+    zz0f, zz0e]
   exact CharTwo.add_cancel_left _ _
 lemma coeff_add_reverse_opposite {n k : ℕ} {p : (ZMod 2)[X]}
     (hp : HasF2Endpoints n p) (hk : k ≤ n) :
@@ -1565,16 +1565,16 @@ lemma coeff_paired_sum_reverse_upper {n : ℕ} (u c : Fin (n / 2) → Bool)
     (z : Fin (n % 2) → Bool) (i : Fin (n / 2)) :
     (pairedPolynomial u c z + (pairedPolynomial u c z).reverse).coeff (n + 1 - (i.val + 1)) =
       bitToF2 (c i) := by
-  rw [coeff_add_reverse_opposite (pairedPolynomial_endpoints u c z)
-    (show i.val + 1 ≤ n + 1 by have := i.isLt; omega), coeff_paired_sum_reverse_lower]
+  rw [coeff_add_reverse_opposite (zz02 u c z)
+    (show i.val + 1 ≤ n + 1 by have := i.isLt; omega), zz06]
 lemma coeff_paired_sum_reverse_center {n : ℕ} (u c : Fin (n / 2) → Bool)
     (z : Fin (n % 2) → Bool) (i : Fin (n % 2)) :
     (pairedPolynomial u c z + (pairedPolynomial u c z).reverse).coeff (n / 2 + 1) = 0 := by
   have hn : n + 1 - (n / 2 + 1) = n / 2 + 1 := by have := i.isLt; omega
-  rw [coeff_add, coeff_reverse, (pairedPolynomial_endpoints u c z).degree,
+  rw [coeff_add, coeff_reverse, (zz02 u c z).degree,
     revAt_le (show n / 2 + 1 ≤ n + 1 by omega), hn]
   exact CharTwo.add_self_eq_zero _
-lemma f2Probability_eq_paired_average (n : ℕ) (E : (ZMod 2)[X] → Prop) :
+lemma zz1f (n : ℕ) (E : (ZMod 2)[X] → Prop) :
     f2Probability n E =
       uniformAverage (fun c : Fin (n / 2) → Bool ↦
         uniformAverage (fun z : Fin (n % 2) → Bool ↦
@@ -1612,8 +1612,8 @@ lemma HasF2Endpoints.reverse_eq_iff_lower {n : ℕ} {p : (ZMod 2)[X]}
 lemma pairedPolynomial_reverse_eq_iff {n : ℕ} (u c : Fin (n / 2) → Bool)
     (z : Fin (n % 2) → Bool) :
     (pairedPolynomial u c z).reverse = pairedPolynomial u c z ↔ ∀ i, c i = false := by
-  rw [(pairedPolynomial_endpoints u c z).reverse_eq_iff_lower]
-  simp only [coeff_pairedPolynomial_lower, coeff_pairedPolynomial_upper]
+  rw [(zz02 u c z).reverse_eq_iff_lower]
+  simp only [zz0f, zz0e]
   apply forall_congr'
   intro i
   cases c i <;> simp [bitToF2]
@@ -1645,7 +1645,7 @@ lemma card_prescribedBits {n : ℕ} (s : Finset (Fin n)) (v : Fin n → Bool) :
   classical
   rw [Fintype.card_congr (prescribedBitsEquiv s v)]
   simp [Fintype.card_subtype_compl]
-lemma uniformProbability_prescribedBits {n : ℕ} (s : Finset (Fin n))
+lemma zz12 {n : ℕ} (s : Finset (Fin n))
     (v : Fin n → Bool) :
     uniformProbability (fun w : Fin n → Bool ↦ ∀ i ∈ s, w i = v i) =
       (1 / 2 : ℝ) ^ s.card := by
@@ -1663,7 +1663,7 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open scoped BigOperators
-lemma uniformAverage_const {α : Type*} [Fintype α] [Nonempty α] (t : ℝ) :
+lemma zz1u {α : Type*} [Fintype α] [Nonempty α] (t : ℝ) :
     uniformAverage (fun _ : α ↦ t) = t := by
   unfold uniformAverage
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
@@ -1671,8 +1671,8 @@ lemma uniformAverage_const {α : Type*} [Fintype α] [Nonempty α] (t : ℝ) :
 lemma uniformAverage_le {α : Type*} [Fintype α] [Nonempty α]
     {f : α → ℝ} {t : ℝ} (h : ∀ a, f a ≤ t) : uniformAverage f ≤ t := by
   calc
-    _ ≤ uniformAverage (fun _ : α ↦ t) := uniformAverage_mono h
-    _ = t := uniformAverage_const t
+    _ ≤ uniformAverage (fun _ : α ↦ t) := zz0w h
+    _ = t := zz1u t
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -1681,13 +1681,13 @@ open scoped Classical
 lemma f2Probability_reciprocal (n : ℕ) :
     f2Probability n (fun p ↦ p.reverse = p) = (1 / 2 : ℝ) ^ (n / 2) := by
   classical
-  rw [f2Probability_eq_paired_average]
-  simp_rw [pairedPolynomial_reverse_eq_iff, uniformProbability_eq_average_indicator,
-    uniformAverage_const]
-  rw [← uniformProbability_eq_average_indicator]
+  rw [zz1f]
+  simp_rw [pairedPolynomial_reverse_eq_iff, zz01,
+    zz1u]
+  rw [← zz01]
   simpa only [Finset.mem_univ, forall_true_left, Finset.card_univ,
     Fintype.card_fin] using
-    (uniformProbability_prescribedBits (Finset.univ : Finset (Fin (n / 2)))
+    (zz12 (Finset.univ : Finset (Fin (n / 2)))
       (fun _ ↦ false))
 lemma card_reciprocal_f2Family (n : ℕ) :
     ((f2Family n).filter (fun p ↦ p.reverse = p)).card = 2 ^ ((n + 1) / 2) := by
@@ -1828,13 +1828,13 @@ lemma uniformAverage_mul_right {α : Type*} [Fintype α] (f : α → ℝ) (c : �
   unfold uniformAverage
   rw [← Finset.sum_mul]
   ring
-lemma uniformProbability_exists_le_sum {α β : Type*} [Fintype α] [Fintype β]
+lemma zz2p {α β : Type*} [Fintype α] [Fintype β]
     (E : β → α → Prop) :
     uniformProbability (fun a ↦ ∃ b, E b a) ≤ ∑ b, uniformProbability (E b) := by
   classical
-  simp_rw [uniformProbability_eq_average_indicator]
+  simp_rw [zz01]
   rw [← uniformAverage_sum]
-  apply uniformAverage_mono
+  apply zz0w
   intro a
   by_cases h : ∃ b, E b a
   · rw [if_pos h]
@@ -1850,10 +1850,10 @@ lemma uniformProbability_product_bound {α β : Type*} [Fintype α] [Fintype β]
     (h : ∀ a, F a → uniformProbability (E a) ≤ c) :
     uniformProbability (fun v : α × β ↦ F v.1 ∧ E v.1 v.2) ≤ uniformProbability F * c := by
   classical
-  rw [uniformProbability_product_eq_average (fun (a : α) (b : β) ↦ F a ∧ E a b)]
+  rw [zz0g (fun (a : α) (b : β) ↦ F a ∧ E a b)]
   calc
     _ ≤ uniformAverage (fun a : α ↦ (if F a then 1 else 0) * c) := by
-      apply uniformAverage_mono
+      apply zz0w
       intro a
       by_cases ha : F a
       · have heq : (fun b : β ↦ F a ∧ E a b) = E a := by funext b; simp [ha]
@@ -1862,7 +1862,7 @@ lemma uniformProbability_product_bound {α β : Type*} [Fintype α] [Fintype β]
       · have heq : (fun b : β ↦ F a ∧ E a b) = (fun _ : β ↦ False) := by funext b; simp [ha]
         rw [heq, uniformProbability_false, if_neg ha, zero_mul]
     _ = _ := by
-      rw [uniformAverage_mul_right, ← uniformProbability_eq_average_indicator]
+      rw [uniformAverage_mul_right, ← zz01]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -1872,13 +1872,13 @@ lemma uniformAverage_finset_sum {α β : Type*} [Fintype α]
     uniformAverage (fun a ↦ ∑ b ∈ s, f b a) = ∑ b ∈ s, uniformAverage (f b) := by
   unfold uniformAverage
   rw [Finset.sum_comm, Finset.sum_div]
-lemma uniformProbability_exists_mem_le_sum {α β : Type*} [Fintype α]
+lemma zz1x {α β : Type*} [Fintype α]
     (s : Finset β) (E : β → α → Prop) :
     uniformProbability (fun a ↦ ∃ b ∈ s, E b a) ≤ ∑ b ∈ s, uniformProbability (E b) := by
   classical
-  simp_rw [uniformProbability_eq_average_indicator]
+  simp_rw [zz01]
   rw [← uniformAverage_finset_sum]
-  apply uniformAverage_mono
+  apply zz0w
   intro a
   by_cases h : ∃ b ∈ s, E b a
   · rw [if_pos h]
@@ -1889,12 +1889,12 @@ lemma uniformProbability_exists_mem_le_sum {α β : Type*} [Fintype α]
     simpa only [if_pos hb] using hle
   · rw [if_neg h]
     exact Finset.sum_nonneg (fun _ _ ↦ by positivity)
-lemma uniformProbability_exists_mem_le_card_mul {α β : Type*} [Fintype α]
+lemma zz08 {α β : Type*} [Fintype α]
     (s : Finset β) (E : β → α → Prop) (c : ℝ)
     (h : ∀ b ∈ s, uniformProbability (E b) ≤ c) :
     uniformProbability (fun a ↦ ∃ b ∈ s, E b a) ≤ s.card * c := by
   calc
-    _ ≤ ∑ b ∈ s, uniformProbability (E b) := uniformProbability_exists_mem_le_sum s E
+    _ ≤ ∑ b ∈ s, uniformProbability (E b) := zz1x s E
     _ ≤ ∑ _b ∈ s, c := Finset.sum_le_sum h
     _ = _ := by simp only [Finset.sum_const, nsmul_eq_mul]
 end OdlyzkoPoonen
@@ -1914,7 +1914,7 @@ lemma f2Probability_reciprocal_divisor_le {n : ℕ} (hn : 1 ≤ n) (h : ℕ) :
       (2 : ℝ) ^ (h / 2) * (2 / (2 : ℝ) ^ h) := by
   unfold f2Probability
   simp_rw [hasReciprocalF2Divisor_iff_mem]
-  have hbound := uniformProbability_exists_mem_le_card_mul
+  have hbound := zz08
     ((f2EndpointFamily h).filter (fun J ↦ J.reverse = J))
     (fun (J : (ZMod 2)[X]) (w : Fin (n - 1) → Bool) ↦ J ∣ f2WordPolynomial w)
     (2 / (2 : ℝ) ^ h) (by
@@ -1939,15 +1939,15 @@ lemma f2Probability_gcd_degree_le_sum {n : ℕ} (hn : 1 ≤ n) (L : ℕ) :
   calc
     _ ≤ uniformProbability (fun w : Fin (n - 1) → Bool ↦
         ∃ h ∈ Finset.Icc L n, HasReciprocalF2Divisor h (f2WordPolynomial w)) := by
-      apply uniformProbability_mono
+      apply zz03
       intro w hw
-      have hp := f2WordPolynomial_endpoints w
+      have hp := zz0c w
       rw [Nat.sub_add_cancel hn] at hp
       exact hp.exists_reciprocal_divisor_of_gcd_degree hw
     _ ≤ ∑ h ∈ Finset.Icc L n,
         uniformProbability (fun w : Fin (n - 1) → Bool ↦
           HasReciprocalF2Divisor h (f2WordPolynomial w)) :=
-      uniformProbability_exists_mem_le_sum (Finset.Icc L n)
+      zz1x (Finset.Icc L n)
         (fun (h : ℕ) (w : Fin (n - 1) → Bool) ↦
           HasReciprocalF2Divisor h (f2WordPolynomial w))
     _ ≤ _ := Finset.sum_le_sum (fun h _ ↦ f2Probability_reciprocal_divisor_le hn h)
@@ -2066,15 +2066,15 @@ lemma HasBinaryEndpoints.gcd_degree_of_large_reciprocal_divisor {n L : ℕ} {p :
     L ≤ (GCDMonoid.gcd (reducePolynomial 2 p) (reducePolynomial 2 p).reverse).natDegree := by
   obtain ⟨J, hJ, hdvd, hrec, hL⟩ := h
   exact hL.trans (hp.reciprocal_divisor_degree_le_gcd hJ hdvd hrec)
-lemma binaryProbability_large_reciprocal_divisor_le {n : ℕ} (hn : 1 ≤ n) (L : ℕ) :
+lemma zz2y {n : ℕ} (hn : 1 ≤ n) (L : ℕ) :
     binaryProbability (n - 1) (HasLargeReciprocalIntegerDivisor L) ≤
       6 * (2 : ℝ) ^ (-(L : ℝ) / 2) := by
   calc
     _ ≤ binaryProbability (n - 1) (fun p ↦
         L ≤ (GCDMonoid.gcd (reducePolynomial 2 p) (reducePolynomial 2 p).reverse).natDegree) := by
-      apply uniformProbability_mono
+      apply zz03
       intro w hw
-      have hp := wordPolynomial_endpoints w
+      have hp := zz05 w
       rw [Nat.sub_add_cancel hn] at hp
       exact hp.gcd_degree_of_large_reciprocal_divisor hw
     _ ≤ _ := reciprocal_gcd_probability hn L
@@ -2263,7 +2263,7 @@ lemma prod_X_sub_C_factor_at {ι R : Type*} [CommRing R]
       intro i hi
       rw [(Finset.mem_filter.mp hi).2]
     _ = _ := by rw [Finset.prod_const]
-lemma hasseDeriv_prod_X_sub_C_eval_multiplicity {ι R : Type*} [CommRing R]
+lemma zz1a {ι R : Type*} [CommRing R]
     (s : Finset ι) (x : ι → R) (a : R) :
     (hasseDeriv (s.filter (fun i ↦ x i = a)).card
       (∏ i ∈ s, (X - C (x i)))).eval a =
@@ -2340,7 +2340,7 @@ lemma confluentVandermonde_newton_diagonal {R : Type*} [CommRing R]
     {n : ℕ} (x : Fin n → R) (i : Fin n) :
     (hasseDeriv (rootPrefixMultiplicity x i) (rootPrefixPolynomial x i)).eval (x i) =
       ∏ j ∈ (Finset.Iio i).filter (fun j ↦ x j ≠ x i), (x i - x j) := by
-  exact hasseDeriv_prod_X_sub_C_eval_multiplicity _ _ _
+  exact zz1a _ _ _
 lemma det_confluentVandermonde {R : Type*} [CommRing R] [Nontrivial R]
     {n : ℕ} (x : Fin n → R) :
     (confluentVandermonde x).det =
@@ -2483,7 +2483,7 @@ noncomputable def polynomialRootPowers {R : Type*} [CommRing R]
     (p : R[X]) (k : ℕ) : R[X] :=
   (p.map (Polynomial.C : R →+* R[X])).resultant
     (Polynomial.C (X : R[X]) - X ^ k) p.natDegree k
-theorem polynomialRootPowers_eq_prod_of_splits {R : Type*} [CommRing R] [IsDomain R]
+theorem zz1n {R : Type*} [CommRing R] [IsDomain R]
     (p : R[X]) (hp : p.Splits) (k : ℕ) :
     polynomialRootPowers p k = C (p.leadingCoeff ^ k) *
       (p.roots.map (fun z ↦ X - C (z ^ k))).prod := by
@@ -2498,17 +2498,17 @@ theorem polynomialRootPowers_eq_prod_of_splits {R : Type*} [CommRing R] [IsDomai
     hp.roots_map_of_injective C_injective]
   simp only [← map_pow, Multiset.map_map, Function.comp_apply,
     eval_sub, eval_C, eval_pow, eval_X]
-theorem polynomialRootPowers_eq_prod (p : ℂ[X]) (k : ℕ) :
+theorem zz1v (p : ℂ[X]) (k : ℕ) :
     polynomialRootPowers p k = C (p.leadingCoeff ^ k) *
       (p.roots.map (fun z ↦ X - C (z ^ k))).prod :=
-  polynomialRootPowers_eq_prod_of_splits p (IsAlgClosed.splits p) k
-theorem polynomialRootPowers_leadingCoeff_of_splits {R : Type*}
+  zz1n p (IsAlgClosed.splits p) k
+theorem zz0z {R : Type*}
     [CommRing R] [IsDomain R] (p : R[X]) (hp : p.Splits) (k : ℕ) :
     (polynomialRootPowers p k).leadingCoeff = p.leadingCoeff ^ k := by
-  rw [polynomialRootPowers_eq_prod_of_splits p hp k, leadingCoeff_mul, leadingCoeff_C,
+  rw [zz1n p hp k, leadingCoeff_mul, leadingCoeff_C,
     (monic_multiset_prod_of_monic p.roots (fun z ↦ X - C (z ^ k))
       (fun z _ ↦ monic_X_sub_C (z ^ k))).leadingCoeff, mul_one]
-theorem polynomialRootPowers_map {R S : Type*} [CommRing R] [CommRing S]
+theorem zz0m {R S : Type*} [CommRing R] [CommRing S]
     (φ : R →+* S) (hφ : Function.Injective φ) (p : R[X]) (k : ℕ) :
     (polynomialRootPowers p k).map φ = polynomialRootPowers (p.map φ) k := by
   unfold polynomialRootPowers
@@ -2644,7 +2644,7 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma root_ne_zero_of_constant_ne_zero {F K : Type*} [Field F] [Field K]
+lemma zz0a {F K : Type*} [Field F] [Field K]
     [Algebra F K] {P : F[X]} (hP : P.coeff 0 ≠ 0) {x : K}
     (hx : x ∈ P.rootSet K) : x ≠ 0 := by
   intro hx0
@@ -2673,7 +2673,7 @@ lemma exists_algEquiv_map_primitiveRoot {K : Type*} [Field K] [CharZero K]
   apply minpoly.exists_algEquiv_of_root (Algebra.IsAlgebraic.isAlgebraic y)
   rw [← cyclotomic_eq_minpoly_rat hy hr, cyclotomic_eq_minpoly_rat hx hr]
   exact minpoly.aeval ℚ x
-lemma rootSet_nonempty_of_splits_of_irreducible {F K : Type*} [Field F] [Field K]
+lemma zz18 {F K : Type*} [Field F] [Field K]
     [Algebra F K] {P : F[X]} (hmonic : P.Monic) (hirr : Irreducible P)
     (hsplit : (P.map (algebraMap F K)).Splits) : (P.rootSet K).Nonempty := by
   have hdegree : (P.map (algebraMap F K)).natDegree ≠ 0 := by
@@ -2721,7 +2721,7 @@ lemma exists_positive_algEquiv_power_fix_root {F K : Type*} [Field F] [Field K]
   have h : ρ (σ ^ orderOf (ρ σ)) = 1 := by rw [map_pow, pow_orderOf_eq_one]
   have hx := congrArg (fun τ : Equiv.Perm (P.rootSet K) ↦ (τ ⟨a, ha⟩).val) h
   exact hx
-lemma eq_exponents_of_periodic_algEquiv_power_relation {F K : Type*} [Field F]
+lemma zz2f {F K : Type*} [Field F]
     [Field K] [Algebra F K] (σ : K ≃ₐ[F] K) {a : K} (ha : a ≠ 0)
     (hno : ∀ k : ℕ, 0 < k → a ^ k ≠ 1) {r s m : ℕ} (hm : 0 < m)
     (hperiod : (σ ^ m) a = a) (h : (σ a) ^ s = a ^ r) : r = s := by
@@ -2736,8 +2736,8 @@ lemma eq_exponents_of_conjugate_root_powers {F K : Type*} [Field F] [Field K]
     (hno : ∀ k : ℕ, 0 < k → a ^ k ≠ 1) {r s : ℕ} (he : a ^ r = b ^ s) : r = s := by
   obtain ⟨σ, hσ⟩ := exists_algEquiv_map_root hmonic hirr ha hb
   obtain ⟨m, hm, hperiod⟩ := exists_positive_algEquiv_power_fix_root σ ha
-  exact eq_exponents_of_periodic_algEquiv_power_relation σ
-    (root_ne_zero_of_constant_ne_zero hconst ha) hno hm hperiod (by rw [hσ]; exact he.symm)
+  exact zz2f σ
+    (zz0a hconst ha) hno hm hperiod (by rw [hσ]; exact he.symm)
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -2771,7 +2771,7 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma eq_exponents_of_noncyclotomic_complex_root_powers {J : ℤ[X]}
+lemma zz0p {J : ℤ[X]}
     (hmonic : J.Monic) (hirr : Irreducible (J.map (Int.castRingHom ℚ)))
     (hconst : J.coeff 0 ≠ 0) (hcyc : ¬ HasCyclotomicDivisor J) {a b : ℂ}
     (ha : a ∈ (J.map (Int.castRingHom ℂ)).roots)
@@ -2806,21 +2806,21 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma polynomialRootPowers_complex_ne_zero {P : ℂ[X]} (hP : P ≠ 0) (r : ℕ) :
+lemma zz1y {P : ℂ[X]} (hP : P ≠ 0) (r : ℕ) :
     polynomialRootPowers P r ≠ 0 := by
   intro hz
-  have hl := polynomialRootPowers_leadingCoeff_of_splits P (IsAlgClosed.splits P) r
+  have hl := zz0z P (IsAlgClosed.splits P) r
   rw [hz, leadingCoeff_zero] at hl
   exact (pow_ne_zero r (leadingCoeff_ne_zero.mpr hP)) hl.symm
-lemma polynomialRootPowers_complex_roots {P : ℂ[X]} (hP : P ≠ 0) (r : ℕ) :
+lemma zz26 {P : ℂ[X]} (hP : P ≠ 0) (r : ℕ) :
     (polynomialRootPowers P r).roots = P.roots.map (fun a ↦ a ^ r) := by
-  rw [polynomialRootPowers_eq_prod, roots_C_mul _ (pow_ne_zero r (leadingCoeff_ne_zero.mpr hP))]
+  rw [zz1v, roots_C_mul _ (pow_ne_zero r (leadingCoeff_ne_zero.mpr hP))]
   have he : P.roots.map (fun a ↦ X - C (a ^ r)) =
       (P.roots.map (fun a ↦ a ^ r)).map (fun a ↦ X - C a) := by
     rw [Multiset.map_map]
     rfl
   rw [he, roots_multiset_prod_X_sub_C]
-lemma rootPowers_isCoprime_of_distinct_exponents {J : ℤ[X]} (hmonic : J.Monic)
+lemma zz16 {J : ℤ[X]} (hmonic : J.Monic)
     (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
     (hcyc : ¬ HasCyclotomicDivisor J) {r s : ℕ} (hrs : r ≠ s) :
     IsCoprime (polynomialRootPowers (J.map (Int.castRingHom ℂ)) r)
@@ -2830,15 +2830,15 @@ lemma rootPowers_isCoprime_of_distinct_exponents {J : ℤ[X]} (hmonic : J.Monic)
   intro z
   by_contra! h
   have hz₁ : z ∈ (polynomialRootPowers (J.map (Int.castRingHom ℂ)) r).roots := by
-    apply (mem_roots (polynomialRootPowers_complex_ne_zero hJ r)).mpr
+    apply (mem_roots (zz1y hJ r)).mpr
     exact h.1
   have hz₂ : z ∈ (polynomialRootPowers (J.map (Int.castRingHom ℂ)) s).roots := by
-    apply (mem_roots (polynomialRootPowers_complex_ne_zero hJ s)).mpr
+    apply (mem_roots (zz1y hJ s)).mpr
     exact h.2
-  rw [polynomialRootPowers_complex_roots hJ] at hz₁ hz₂
+  rw [zz26 hJ] at hz₁ hz₂
   obtain ⟨a, ha, he₁⟩ := Multiset.mem_map.mp hz₁
   obtain ⟨b, hb, he₂⟩ := Multiset.mem_map.mp hz₂
-  exact hrs (eq_exponents_of_noncyclotomic_complex_root_powers
+  exact hrs (zz0p
     hmonic hirr hconst hcyc ha hb (he₁.trans he₂.symm))
 end OdlyzkoPoonen
 
@@ -2863,7 +2863,7 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma resultant_map_injective {R S : Type*} [CommRing R] [CommRing S]
+lemma zz14 {R S : Type*} [CommRing R] [CommRing S]
     (φ : R →+* S) (hφ : Function.Injective φ) (f g : R[X]) :
     resultant (f.map φ) (g.map φ) = φ (resultant f g) := by
   rw [natDegree_map_eq_of_injective hφ, natDegree_map_eq_of_injective hφ,
@@ -2900,11 +2900,11 @@ namespace OdlyzkoPoonen
 open Polynomial
 lemma polynomialRootPowers_complex_monic {f : ℂ[X]} (hf : f.Monic) (r : ℕ) :
     (polynomialRootPowers f r).Monic := by
-  rw [Monic, polynomialRootPowers_leadingCoeff_of_splits f (IsAlgClosed.splits f)]
+  rw [Monic, zz0z f (IsAlgClosed.splits f)]
   simp [hf.leadingCoeff]
-lemma polynomialRootPowers_one_complex {f : ℂ[X]} (hf : f.Monic) :
+lemma zz2q {f : ℂ[X]} (hf : f.Monic) :
     polynomialRootPowers f 1 = f := by
-  rw [polynomialRootPowers_eq_prod]
+  rw [zz1v]
   simp only [pow_one, hf.leadingCoeff, map_one, one_mul]
   exact ((IsAlgClosed.splits f).eq_prod_roots_of_monic hf).symm
 lemma resultant_rootPowers_eq_comp_complex {f : ℂ[X]} (hf : f.Monic)
@@ -2913,15 +2913,15 @@ lemma resultant_rootPowers_eq_comp_complex {f : ℂ[X]} (hf : f.Monic)
   rw [resultant_eq_prod_eval _ _ _ le_rfl (IsAlgClosed.splits _),
     resultant_eq_prod_eval _ _ _ le_rfl (IsAlgClosed.splits _),
     (polynomialRootPowers_complex_monic hf r).leadingCoeff, hf.leadingCoeff,
-    polynomialRootPowers_complex_roots hf.ne_zero]
+    zz26 hf.ne_zero]
   simp [Multiset.map_map, Polynomial.eval_comp]
 lemma resultant_rootPowers_eq_comp_int {J : ℤ[X]} (hJ : J.Monic)
     (Q : ℤ[X]) (r : ℕ) :
     resultant (polynomialRootPowers J r) Q = resultant J (Q.comp (X ^ r)) := by
   have hinj : Function.Injective (Int.castRingHom ℂ) := Int.cast_injective
   apply hinj
-  rw [← resultant_map_injective _ hinj, ← resultant_map_injective _ hinj,
-    polynomialRootPowers_map _ hinj, Polynomial.map_comp,
+  rw [← zz14 _ hinj, ← zz14 _ hinj,
+    zz0m _ hinj, Polynomial.map_comp,
     Polynomial.map_pow, Polynomial.map_X]
   exact resultant_rootPowers_eq_comp_complex (hJ.map _) _ r
 lemma prime_pow_degree_dvd_rootPower_resultant {J : ℤ[X]} (hJ : J.Monic)
@@ -2933,7 +2933,7 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma complex_roots_nodup_of_rational_irreducible {J : ℤ[X]}
+lemma zz11 {J : ℤ[X]}
     (hJ : Irreducible (J.map (Int.castRingHom ℚ))) :
     (J.map (Int.castRingHom ℂ)).roots.Nodup := by
   have heq : (J.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ) =
@@ -2957,7 +2957,7 @@ lemma polynomialRootPowers_prod_X_sub_C {ι : Type*} [Fintype ι]
     convert roots_multiset_prod_X_sub_C (Finset.univ.val.map x) using 1
     ·
       simp only [Multiset.map_map, Function.comp_def, Finset.prod_eq_multiset_prod]
-  rw [polynomialRootPowers_eq_prod, hm.leadingCoeff, one_pow, map_one, one_mul, hr]
+  rw [zz1v, hm.leadingCoeff, one_pow, map_one, one_mul, hr]
   simp only [Multiset.map_map, Function.comp_def, Finset.prod_eq_multiset_prod]
 lemma exists_integer_root_family {J : ℤ[X]} (hJ : J.Monic)
     (hirr : Irreducible (J.map (Int.castRingHom ℚ))) :
@@ -2965,14 +2965,14 @@ lemma exists_integer_root_family {J : ℤ[X]} (hJ : J.Monic)
       (∀ i, x i ∈ (J.map (Int.castRingHom ℂ)).roots) ∧
       J.map (Int.castRingHom ℂ) = ∏ i, (X - C (x i)) := by
   have h := exists_injective_complex_root_family (hJ.map (Int.castRingHom ℂ))
-    (complex_roots_nodup_of_rational_irreducible hirr)
+    (zz11 hirr)
   rwa [hJ.natDegree_map] at h
 lemma root_power_family_factorization {ι : Type*} [Fintype ι]
     {J : ℤ[X]} (x : ι → ℂ)
     (hf : J.map (Int.castRingHom ℂ) = ∏ i, (X - C (x i))) (r : ℕ) :
     (polynomialRootPowers J r).map (Int.castRingHom ℂ) =
       ∏ i, (X - C (x i ^ r)) := by
-  rw [polynomialRootPowers_map _ (show Function.Injective (Int.castRingHom ℂ)
+  rw [zz0m _ (show Function.Injective (Int.castRingHom ℂ)
     from Int.cast_injective), hf, polynomialRootPowers_prod_X_sub_C]
 lemma root_power_family_injective {ι : Type*} {J : ℤ[X]} (x : ι → ℂ)
     (hx : Function.Injective x) (hmem : ∀ i, x i ∈ (J.map (Int.castRingHom ℂ)).roots)
@@ -3007,7 +3007,7 @@ lemma root_power_pair_injective {ι β : Type*} {J : ℤ[X]} (hJ : J.Monic)
       ∀ b ∈ (J.map (Int.castRingHom ℂ)).roots, a ^ r t = b ^ r t → a = b) :
     Function.Injective (fun z : ι × β ↦ α z.2 ^ r z.1) := by
   rintro ⟨t, a⟩ ⟨u, b⟩ he
-  have htu : t = u := hr (eq_exponents_of_noncyclotomic_complex_root_powers
+  have htu : t = u := hr (zz0p
     hJ hirr hconst hcyc (hmem a) (hmem b) he)
   subst u
   have hab : a = b := hα (hsep t _ (hmem a) _ (hmem b) he)
@@ -3161,7 +3161,7 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma nat_le_norm_intCast_of_dvd {a : ℕ} {z : ℤ} (hd : (a : ℤ) ∣ z) (hz : z ≠ 0) :
+lemma zz2d {a : ℕ} {z : ℤ} (hd : (a : ℤ) ∣ z) (hz : z ≠ 0) :
     (a : ℝ) ≤ ‖(z : ℂ)‖ := by
   have h := Int.natAbs_le_of_dvd_ne_zero hd hz
   have he : ‖(z : ℂ)‖ = (z.natAbs : ℝ) := by
@@ -3173,12 +3173,12 @@ lemma one_le_norm_resultant_int {J Q : ℤ[X]}
     1 ≤ ‖resultant (J.map (Int.castRingHom ℂ)) (Q.map (Int.castRingHom ℂ))‖ := by
   have hinj : Function.Injective (Int.castRingHom ℂ) := Int.cast_injective
   have hne := resultant_ne_zero _ _ hc
-  rw [resultant_map_injective _ hinj] at hne ⊢
+  rw [zz14 _ hinj] at hne ⊢
   have hz : resultant J Q ≠ 0 := by
     intro hz
     exact hne (by rw [hz, map_zero])
   simpa only [Int.coe_castRingHom, Nat.cast_one] using
-    nat_le_norm_intCast_of_dvd (a := 1) (by simp) hz
+    zz2d (a := 1) (by simp) hz
 lemma prime_pow_degree_le_norm_rootPower_resultant {J : ℤ[X]} (hJ : J.Monic)
     (hirr : Irreducible (J.map (Int.castRingHom ℚ))) (hconst : J.coeff 0 ≠ 0)
     (hcyc : ¬ HasCyclotomicDivisor J) {p : ℕ} (hp : p.Prime) :
@@ -3186,16 +3186,16 @@ lemma prime_pow_degree_le_norm_rootPower_resultant {J : ℤ[X]} (hJ : J.Monic)
       ‖resultant (polynomialRootPowers (J.map (Int.castRingHom ℂ)) p)
         (J.map (Int.castRingHom ℂ))‖ := by
   have hinj : Function.Injective (Int.castRingHom ℂ) := Int.cast_injective
-  have hc := rootPowers_isCoprime_of_distinct_exponents hJ hirr hconst hcyc hp.ne_one
-  rw [polynomialRootPowers_one_complex (hJ.map _)] at hc
+  have hc := zz16 hJ hirr hconst hcyc hp.ne_one
+  rw [zz2q (hJ.map _)] at hc
   have hne := resultant_ne_zero _ _ hc
-  rw [← polynomialRootPowers_map _ hinj, resultant_map_injective _ hinj] at hne ⊢
+  rw [← zz0m _ hinj, zz14 _ hinj] at hne ⊢
   have hz : resultant (polynomialRootPowers J p) J ≠ 0 := by
     intro hz
     exact hne (by rw [hz, map_zero])
   have hd : ((p ^ J.natDegree : ℕ) : ℤ) ∣ resultant (polynomialRootPowers J p) J := by
     simpa only [Nat.cast_pow] using prime_pow_degree_dvd_rootPower_resultant hJ hp
-  simpa only [Int.coe_castRingHom, Nat.cast_pow] using nat_le_norm_intCast_of_dvd hd hz
+  simpa only [Int.coe_castRingHom, Nat.cast_pow] using zz2d hd hz
 end OdlyzkoPoonen
 
 noncomputable section
@@ -3222,7 +3222,7 @@ lemma eval_derivative_prod_X_sub_C {ι R : Type*} [Fintype ι] [CommRing R]
       ext j
       simp [hx.eq_iff]
     rw [he, Finset.card_singleton]
-  have h := hasseDeriv_prod_X_sub_C_eval_multiplicity Finset.univ x (x i)
+  have h := zz1a Finset.univ x (x i)
   rw [hc, hasseDeriv_one, Finset.prod_filter] at h
   rw [h]
   apply Finset.prod_congr rfl
@@ -3230,7 +3230,7 @@ lemma eval_derivative_prod_X_sub_C {ι R : Type*} [Fintype ι] [CommRing R]
   by_cases he : x j = x i
   · rw [if_neg (not_not_intro he), if_pos he.symm]
   · rw [if_pos he, if_neg (Ne.symm he)]
-lemma norm_resultant_derivative_eq_root_product {ι : Type*} [Fintype ι]
+lemma zz19 {ι : Type*} [Fintype ι]
     (x : ι → ℂ) (hx : Function.Injective x) {f : ℂ[X]}
     (hf : f = ∏ i, (X - C (x i))) :
     ‖resultant f f.derivative‖ =
@@ -3269,7 +3269,7 @@ lemma norm_det_confluent_eq_resultant_product {ι : Type*} [Fintype ι]
   congr 1
   by_cases htu : t = u
   · subst u
-    rw [if_pos rfl, norm_resultant_derivative_eq_root_product _ (hx t) (hf t)]
+    rw [if_pos rfl, zz19 _ (hx t) (hf t)]
   · rw [if_neg htu, norm_resultant_eq_root_product _ _ (hf t) (hf u)]
     apply Finset.prod_congr rfl
     intro a ha
@@ -3314,7 +3314,7 @@ noncomputable section
 namespace OdlyzkoPoonen
 open Polynomial
 open scoped BigOperators Classical
-lemma one_le_norm_derivative_resultant_of_integer_root_family
+lemma zz1o
     {ι : Type*} [Fintype ι] (J : ℤ[X]) (x : ι → ℂ)
     (hx : Function.Injective x)
     (hJ : J.map (Int.castRingHom ℂ) = ∏ i, (X - C (x i))) :
@@ -3322,7 +3322,7 @@ lemma one_le_norm_derivative_resultant_of_integer_root_family
       (J.map (Int.castRingHom ℂ)).derivative‖ := by
   have hpos : 0 < ‖resultant (J.map (Int.castRingHom ℂ))
       (J.map (Int.castRingHom ℂ)).derivative‖ := by
-    rw [norm_resultant_derivative_eq_root_product x hx hJ]
+    rw [zz19 x hx hJ]
     apply Finset.prod_pos
     intro i hi
     apply Finset.prod_pos
@@ -3333,13 +3333,13 @@ lemma one_le_norm_derivative_resultant_of_integer_root_family
   have hinj : Function.Injective (Int.castRingHom ℂ) := Int.cast_injective
   have he : resultant (J.map (Int.castRingHom ℂ))
       (J.map (Int.castRingHom ℂ)).derivative = ((resultant J J.derivative : ℤ) : ℂ) := by
-    rw [derivative_map, resultant_map_injective _ hinj]
+    rw [derivative_map, zz14 _ hinj]
     rfl
   rw [he] at hpos ⊢
   have hz : resultant J J.derivative ≠ 0 := by
     intro hz
     simp only [hz, Int.cast_zero, norm_zero, lt_self_iff_false] at hpos
-  simpa only [Nat.cast_one] using nat_le_norm_intCast_of_dvd (a := 1) (by simp) hz
+  simpa only [Nat.cast_one] using zz2d (a := 1) (by simp) hz
 lemma root_families_disjoint_of_isCoprime {ι κ : Type*} [Fintype ι] [Fintype κ]
     (x : ι → ℂ) (y : κ → ℂ) {f g : ℂ[X]}
     (hf : f = ∏ i, (X - C (x i))) (hg : g = ∏ j, (X - C (y j)))
@@ -3385,7 +3385,7 @@ lemma norm_det_confluent_ge_cross_product {ι : Type*} [Fintype ι]
     by_cases htu : t = u
     · subst u
       rw [if_pos rfl]
-      exact one_le_norm_derivative_resultant_of_integer_root_family (J t) (x t) (hx t) (hf t)
+      exact zz1o (J t) (x t) (hx t) (hf t)
     · rw [if_neg htu]
       exact one_le_norm_resultant_int (hcop t u htu)
   have hsym (t u : Option ι) : A t u = A u t := by
@@ -3445,9 +3445,9 @@ lemma root_power_determinant_lower_bound {ι : Type*} [Fintype ι]
     | some i => exact root_power_family_injective α hα hmem (hsep i)
   have hcop (t u : Option ι) (htu : t ≠ u) :
       IsCoprime ((f t).map (Int.castRingHom ℂ)) ((f u).map (Int.castRingHom ℂ)) := by
-    simp only [f, polynomialRootPowers_map _
+    simp only [f, zz0m _
       (show Function.Injective (Int.castRingHom ℂ) from Int.cast_injective)]
-    exact rootPowers_isCoprime_of_distinct_exponents hJ hirr hconst hcyc
+    exact zz16 hJ hirr hconst hcyc
       (fun he ↦ htu (hr he))
   have hdet := norm_det_confluent_ge_cross_product k f x hf hx hcop e
   have hpbound (i : ι) : (p i : ℝ) ^ J.natDegree ≤
@@ -3456,10 +3456,10 @@ lemma root_power_determinant_lower_bound {ι : Type*} [Fintype ι]
     change (p i : ℝ) ^ J.natDegree ≤
       ‖resultant ((polynomialRootPowers J (p i)).map (Int.castRingHom ℂ))
         ((polynomialRootPowers J 1).map (Int.castRingHom ℂ))‖
-    rw [polynomialRootPowers_map _ (show Function.Injective (Int.castRingHom ℂ)
-      from Int.cast_injective), polynomialRootPowers_map _
+    rw [zz0m _ (show Function.Injective (Int.castRingHom ℂ)
+      from Int.cast_injective), zz0m _
       (show Function.Injective (Int.castRingHom ℂ) from Int.cast_injective),
-      polynomialRootPowers_one_complex (hJ.map _)]
+      zz2q (hJ.map _)]
     exact prime_pow_degree_le_norm_rootPower_resultant hJ hirr hconst hcyc (hp i)
   have hprod : (∏ i, (p i : ℝ) ^ J.natDegree) ≤
       ∏ i, ‖resultant ((f (some i)).map (Int.castRingHom ℂ))
@@ -3596,7 +3596,7 @@ lemma order_le_totient_sq_with_odd (n : ℕ) :
         nlinarith
     · intro ho
       exact Nat.mul_le_mul (ha.2 (Nat.odd_mul.mp ho).1) (hb.2 (Nat.odd_mul.mp ho).2)
-lemma order_le_two_totient_sq (n : ℕ) : n ≤ 2 * n.totient ^ 2 :=
+lemma zz0r (n : ℕ) : n ≤ 2 * n.totient ^ 2 :=
   (order_le_totient_sq_with_odd n).1
 end OdlyzkoPoonen
 
@@ -3648,13 +3648,13 @@ lemma totient_le_degree_sq_of_primitive_root_ratio {K : Type*} [Field K] [CharZe
   rw [← hprim.card_primitiveRoots]
   exact (Finset.card_le_card (primitiveRoots_subset_polynomialRootRatios hr hz hprim)).trans
     (card_polynomialRootRatios_le P)
-lemma order_le_two_degree_four_of_primitive_root_ratio {K : Type*} [Field K] [CharZero K]
+lemma zz0t {K : Type*} [Field K] [CharZero K]
     [Normal ℚ K] {P : ℚ[X]} {r : ℕ} (hr : 0 < r) {z : K}
     (hz : z ∈ polynomialRootRatios P) (hprim : IsPrimitiveRoot z r) :
     r ≤ 2 * P.natDegree ^ 4 := by
   have ht := totient_le_degree_sq_of_primitive_root_ratio hr hz hprim
   have hsq := Nat.pow_le_pow_left ht 2
-  have ho := order_le_two_totient_sq r
+  have ho := zz0r r
   nlinarith
 end OdlyzkoPoonen
 
@@ -3669,7 +3669,7 @@ lemma hasRootRatioOrder_one {F K : Type*} [Field F] [Field K] [Algebra F K]
     HasRootRatioOrder P K 1 := by
   obtain ⟨a, ha⟩ := hne
   refine ⟨1, mem_polynomialRootRatios.mpr ⟨a, ha, a, ha, ?_⟩, IsPrimitiveRoot.one⟩
-  exact div_self (root_ne_zero_of_constant_ne_zero hconst ha)
+  exact div_self (zz0a hconst ha)
 lemma HasRootRatioOrder.mul_of_coprime {F K : Type*} [Field F] [Field K]
     [Algebra F K] [Normal F K] {P : F[X]} (hmonic : P.Monic)
     (hirr : Irreducible P) (hconst : P.coeff 0 ≠ 0) {r s : ℕ}
@@ -3684,9 +3684,9 @@ lemma HasRootRatioOrder.mul_of_coprime {F K : Type*} [Field F] [Field K]
   have hs' : IsPrimitiveRoot (a / σ d) s := by
     simpa only [map_div₀, hσ] using hws.map_of_injective σ.injective
   have hm := primitiveRoot_mul_of_coprime hzr.inv hs' hrs
-  have ha0 := root_ne_zero_of_constant_ne_zero hconst ha
-  have hb0 := root_ne_zero_of_constant_ne_zero hconst hb
-  have hd0 := root_ne_zero_of_constant_ne_zero hconst hds
+  have ha0 := zz0a hconst ha
+  have hb0 := zz0a hconst hb
+  have hd0 := zz0a hconst hds
   have he : (a / b)⁻¹ * (a / σ d) = b / σ d := by field_simp
   rw [he] at hm
   exact ⟨b / σ d, mem_polynomialRootRatios.mpr ⟨b, hb, σ d, hds, rfl⟩, hm⟩
@@ -3711,14 +3711,14 @@ lemma hasRootRatioOrder_prod_primes {F K : Type*} [Field F] [Field K]
       (hprime q (Finset.mem_insert_of_mem hq))).mpr
     intro he
     exact hp (he ▸ hq)
-lemma prime_bad_power_hasRootRatioOrder {F K : Type*} [Field F] [Field K]
+lemma zz2i {F K : Type*} [Field F] [Field K]
     [Algebra F K] {P : F[X]} (hconst : P.coeff 0 ≠ 0) {p : ℕ}
     (hp : p.Prime) (hbad : ¬ Set.InjOn (fun x : K ↦ x ^ p) (P.rootSet K)) :
     HasRootRatioOrder P K p := by
   classical
   simp only [Set.InjOn, not_forall] at hbad
   obtain ⟨a, ha, b, hb, he, hne⟩ := hbad
-  have hb0 := root_ne_zero_of_constant_ne_zero hconst hb
+  have hb0 := zz0a hconst hb
   refine ⟨a / b, mem_polynomialRootRatios.mpr ⟨a, ha, b, hb, rfl⟩, ?_⟩
   apply isPrimitiveRoot_of_mem_nthRootsFinset hp
   · apply (mem_nthRootsFinset hp.pos 1).mpr
@@ -3819,7 +3819,7 @@ lemma eventually_exp_le_primeIntervalProduct :
   apply (Real.exp_le_exp.mpr ?_).trans_eq (Real.exp_log hp)
   rw [log_primeIntervalProduct (by omega : n ≤ 8 * n)]
   simpa only [Nat.cast_mul, Nat.cast_ofNat] using hn
-lemma exists_threshold_exp_le_primeIntervalProduct :
+lemma zz0x :
     ∃ n₀ : ℕ, 1 ≤ n₀ ∧ ∀ n : ℕ, n₀ ≤ n →
       Real.exp (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ) := by
   obtain ⟨n₀, hn₀⟩ := eventually_atTop.mp eventually_exp_le_primeIntervalProduct
@@ -3829,7 +3829,7 @@ end OdlyzkoPoonen
 namespace OdlyzkoPoonen
 open Polynomial
 open scoped BigOperators
-lemma exists_prime_separating_root_powers_of_product_lt {K : Type*}
+lemma zz29 {K : Type*}
     [Field K] [CharZero K] [Normal ℚ K] {P : ℚ[X]} (hmonic : P.Monic)
     (hirr : Irreducible P) (hconst : P.coeff 0 ≠ 0)
     (hne : (P.rootSet K).Nonempty) (t : Finset ℕ) (hprime : ∀ p ∈ t, p.Prime)
@@ -3839,23 +3839,23 @@ lemma exists_prime_separating_root_powers_of_product_lt {K : Type*}
   by_contra! hbad
   have horder : HasRootRatioOrder P K (∏ p ∈ t, p) :=
     hasRootRatioOrder_prod_primes hmonic hirr hconst hne t hprime
-      (fun p hp ↦ prime_bad_power_hasRootRatioOrder hconst (hprime p hp) (hbad p hp))
+      (fun p hp ↦ zz2i hconst (hprime p hp) (hbad p hp))
   obtain ⟨z, hz, hprim⟩ := horder
   have hpos : 0 < ∏ p ∈ t, p := Finset.prod_pos (fun p hp ↦ (hprime p hp).pos)
-  exact (not_lt_of_ge (order_le_two_degree_four_of_primitive_root_ratio hpos hz hprim)) hlarge
-lemma exists_prime_in_interval_separating_root_powers {K : Type*}
+  exact (not_lt_of_ge (zz0t hpos hz hprim)) hlarge
+lemma zz2n {K : Type*}
     [Field K] [CharZero K] [Normal ℚ K] {P : ℚ[X]} (hmonic : P.Monic)
     (hirr : Irreducible P) (hconst : P.coeff 0 ≠ 0)
     (hne : (P.rootSet K).Nonempty) {a b : ℕ}
     (hlarge : 2 * P.natDegree ^ 4 < primeIntervalProduct a b) :
     ∃ p : ℕ, p.Prime ∧ a < p ∧ p ≤ b ∧
       Set.InjOn (fun x : K ↦ x ^ p) (P.rootSet K) := by
-  obtain ⟨p, hp, hinj⟩ := exists_prime_separating_root_powers_of_product_lt
+  obtain ⟨p, hp, hinj⟩ := zz29
     hmonic hirr hconst hne (primesInInterval a b)
     (fun p hp ↦ (mem_primesInInterval.mp hp).1) hlarge
   exact ⟨p, (mem_primesInInterval.mp hp).1, (mem_primesInInterval.mp hp).2.1,
     (mem_primesInInterval.mp hp).2.2, hinj⟩
-lemma exists_prime_separating_root_powers_of_log_lt {K : Type*}
+lemma zz2x {K : Type*}
     [Field K] [CharZero K] [Normal ℚ K] {P : ℚ[X]} (hmonic : P.Monic)
     (hirr : Irreducible P) (hconst : P.coeff 0 ≠ 0)
     (hsplit : (P.map (algebraMap ℚ K)).Splits) {n : ℕ}
@@ -3863,8 +3863,8 @@ lemma exists_prime_separating_root_powers_of_log_lt {K : Type*}
     (hlog : Real.log (2 * (P.natDegree : ℝ) ^ 4) < (n : ℝ)) :
     ∃ p : ℕ, p.Prime ∧ n < p ∧ p ≤ 8 * n ∧
       Set.InjOn (fun x : K ↦ x ^ p) (P.rootSet K) := by
-  apply exists_prime_in_interval_separating_root_powers hmonic hirr hconst
-    (rootSet_nonempty_of_splits_of_irreducible hmonic hirr hsplit)
+  apply zz2n hmonic hirr hconst
+    (zz18 hmonic hirr hsplit)
   have hd : (0 : ℝ) < (P.natDegree : ℝ) := Nat.cast_pos.mpr hirr.natDegree_pos
   have hlt : 2 * (P.natDegree : ℝ) ^ 4 < (primeIntervalProduct n (8 * n) : ℝ) := by
     calc
@@ -3877,7 +3877,7 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma exists_prime_separating_complex_roots_of_log_lt {P : ℚ[X]}
+lemma zz2m {P : ℚ[X]}
     (hmonic : P.Monic) (hirr : Irreducible P) (hconst : P.coeff 0 ≠ 0) {n : ℕ}
     (hgrowth : Real.exp (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ))
     (hlog : Real.log (2 * (P.natDegree : ℝ) ^ 4) < (n : ℝ)) :
@@ -3885,7 +3885,7 @@ lemma exists_prime_separating_complex_roots_of_log_lt {P : ℚ[X]}
       Set.InjOn (fun x : ℂ ↦ x ^ p) (P.rootSet ℂ) := by
   have : Normal ℚ P.SplittingField := by
     convert (Polynomial.SplittingField.instNormal P) using 1 <;> exact Subsingleton.elim _ _
-  obtain ⟨p, hp, hnp, hpn, hinj⟩ := exists_prime_separating_root_powers_of_log_lt
+  obtain ⟨p, hp, hnp, hpn, hinj⟩ := zz2x
     (K := P.SplittingField) hmonic hirr hconst (SplittingField.splits P) hgrowth hlog
   refine ⟨p, hp, hnp, hpn, ?_⟩
   let j : P.SplittingField →ₐ[ℚ] ℂ := SplittingField.lift P (IsAlgClosed.splits _)
@@ -3900,7 +3900,7 @@ lemma exists_prime_separating_complex_roots_of_log_lt {P : ℚ[X]}
   change j (a ^ p) = j (b ^ p)
   rw [map_pow, map_pow]
   exact he
-lemma exists_prime_separating_integer_polynomial_roots_of_log_lt {J : ℤ[X]}
+lemma zz1k {J : ℤ[X]}
     (hmonic : J.Monic) (hirr : Irreducible (J.map (Int.castRingHom ℚ)))
     (hconst : J.coeff 0 ≠ 0) {n : ℕ}
     (hgrowth : Real.exp (n : ℝ) ≤ (primeIntervalProduct n (8 * n) : ℝ))
@@ -3913,7 +3913,7 @@ lemma exists_prime_separating_integer_polynomial_roots_of_log_lt {J : ℤ[X]}
   have hlogQ : Real.log (2 * ((J.map (Int.castRingHom ℚ)).natDegree : ℝ) ^ 4) < n := by
     rwa [natDegree_map_eq_of_injective (Int.cast_injective : Function.Injective
       (Int.castRingHom ℚ))]
-  obtain ⟨p, hp, hnp, hpn, hinj⟩ := exists_prime_separating_complex_roots_of_log_lt
+  obtain ⟨p, hp, hnp, hpn, hinj⟩ := zz2m
     (hmonic.map _) hirr hconstQ hgrowth hlogQ
   have heq : (J.map (Int.castRingHom ℚ)).map (algebraMap ℚ ℂ) =
       J.map (Int.castRingHom ℂ) := by
@@ -3943,9 +3943,9 @@ lemma prod_bad_root_power_primes_le {K : Type*} [Field K] [CharZero K]
     (hbad : ∀ p ∈ t, ¬ Set.InjOn (fun x : K ↦ x ^ p) (P.rootSet K)) :
     (∏ p ∈ t, p) ≤ 2 * P.natDegree ^ 4 := by
   have ho := hasRootRatioOrder_prod_primes hmonic hirr hconst hne t hprime
-    (fun p hp ↦ prime_bad_power_hasRootRatioOrder hconst (hprime p hp) (hbad p hp))
+    (fun p hp ↦ zz2i hconst (hprime p hp) (hbad p hp))
   obtain ⟨z, hz, hprim⟩ := ho
-  exact order_le_two_degree_four_of_primitive_root_ratio
+  exact zz0t
     (Finset.prod_pos (fun p hp ↦ (hprime p hp).pos)) hz hprim
 lemma root_power_injOn_transfer {F K L : Type*} [Field F] [Field K] [Field L]
     [Algebra F K] [Algebra F L] {P : F[X]}
@@ -3971,7 +3971,7 @@ lemma prod_bad_complex_root_power_primes_le {P : ℚ[X]} (hmonic : P.Monic)
   have : Normal ℚ P.SplittingField := by
     convert (Polynomial.SplittingField.instNormal P) using 1 <;> exact Subsingleton.elim _ _
   apply prod_bad_root_power_primes_le (K := P.SplittingField) hmonic hirr hconst
-    (rootSet_nonempty_of_splits_of_irreducible hmonic hirr (SplittingField.splits P)) t hprime
+    (zz18 hmonic hirr (SplittingField.splits P)) t hprime
   intro p hp hinj
   exact hbad p hp (root_power_injOn_transfer (SplittingField.splits P)
     (SplittingField.lift P (IsAlgClosed.splits _)) hinj)
@@ -4091,12 +4091,12 @@ lemma sum_goodRootPowerPrimes_le (J : ℤ[X]) (n : ℕ) :
     (∑ p ∈ goodRootPowerPrimes J n (8 * n), p) ≤
       (goodRootPowerPrimes J n (8 * n)).card * (8 * n) :=
   sum_primes_le_card_mul_upper (goodRootPowerPrimes_subset J n (8 * n))
-lemma exists_threshold_good_root_power_prime_weight :
+lemma zz2w :
     ∃ N : ℕ, 2 ≤ N ∧ ∀ {J : ℤ[X]}, J.Monic →
       Irreducible (J.map (Int.castRingHom ℚ)) → J.coeff 0 ≠ 0 →
       ∀ n : ℕ, N ≤ n → Real.log (2 * (J.natDegree : ℝ) ^ 4) ≤ (n : ℝ) / 2 →
         (n : ℝ) / 2 ≤ ∑ p ∈ goodRootPowerPrimes J n (8 * n), Real.log (p : ℝ) := by
-  obtain ⟨N, hN, hgrowth⟩ := exists_threshold_exp_le_primeIntervalProduct
+  obtain ⟨N, hN, hgrowth⟩ := zz0x
   refine ⟨max 2 N, le_max_left _ _, ?_⟩
   intro J hJ hirr hconst n hn hlog
   have h := good_root_power_prime_weight_lower hJ hirr hconst
@@ -4188,13 +4188,13 @@ lemma quantitative_mahler_of_large_log_degree {N : ℕ}
   exact mahler_log_lower_of_parameter_budget hL hlog hklo hkup hnlo
     (Nat.cast_nonneg _) hs hS hB hBup
     (Real.log_nonneg (one_le_mahlerMeasure_of_ne_zero hJ.ne_zero)) (hlower.trans hmain)
-lemma exists_threshold_quantitative_mahler_large_degree :
+lemma zz28 :
     ∃ D : ℕ, 2 ≤ D ∧ ∀ {J : ℤ[X]}, J.Monic →
       Irreducible (J.map (Int.castRingHom ℚ)) → J.coeff 0 ≠ 0 →
       (¬ HasCyclotomicDivisor J) → D ≤ J.natDegree →
         1 / (18576 * Real.log (J.natDegree : ℝ) ^ 3) ≤
           Real.log (J.map (Int.castRingHom ℂ)).mahlerMeasure := by
-  obtain ⟨N, _hN, hw⟩ := exists_threshold_good_root_power_prime_weight
+  obtain ⟨N, _hN, hw⟩ := zz2w
   have ht : Tendsto (fun d : ℕ ↦ Real.log (d : ℝ)) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   have htt : Tendsto (fun d : ℕ ↦ Real.log (Real.log (d : ℝ))) atTop atTop :=
@@ -4238,7 +4238,7 @@ lemma exists_pos_log_mahler_gap_bounded_degree (d : ℕ) :
   by_cases hsmall : (J.map (Int.castRingHom ℂ)).mahlerMeasure ≤ 2
   · exact (min_le_left _ _).trans (hδle J ⟨hdeg, hsmall, hM⟩)
   · exact (min_le_right _ _).trans (Real.log_le_log (by norm_num) (le_of_not_ge hsmall))
-lemma exists_pos_noncyclotomic_log_mahler_gap_bounded_degree (d : ℕ) :
+lemma zz1r (d : ℕ) :
     ∃ ε : ℝ, 0 < ε ∧ ∀ J : ℤ[X], 0 < J.natDegree → J.natDegree ≤ d →
       (¬ X ∣ J) → (¬ HasCyclotomicDivisor J) →
       ε ≤ Real.log (J.map (Int.castRingHom ℂ)).mahlerMeasure := by
@@ -4255,8 +4255,8 @@ lemma exists_uniform_quantitative_log_mahler_bound :
       Irreducible (J.map (Int.castRingHom ℚ)) → J.coeff 0 ≠ 0 →
       (¬ HasCyclotomicDivisor J) → ∀ n : ℕ, N ≤ n → J.natDegree ≤ n →
         c / Real.log (n : ℝ) ^ 3 ≤ Real.log (J.map (Int.castRingHom ℂ)).mahlerMeasure := by
-  obtain ⟨D, hD, hlarge⟩ := exists_threshold_quantitative_mahler_large_degree
-  obtain ⟨ε, hε, hsmall⟩ := exists_pos_noncyclotomic_log_mahler_gap_bounded_degree D
+  obtain ⟨D, hD, hlarge⟩ := zz28
+  obtain ⟨ε, hε, hsmall⟩ := zz1r D
   have ht : Tendsto (fun n : ℕ ↦ Real.log (n : ℝ)) atTop atTop :=
     Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
   obtain ⟨N, hN⟩ := eventually_atTop.mp (ht.eventually_ge_atTop 1)
@@ -4322,7 +4322,7 @@ lemma exists_uniform_logarithmic_root_power_prime :
       ∃ p : ℕ, p.Prime ∧ s < (p : ℝ) ∧ (p : ℝ) ≤ 16 * s ∧
         ∀ z ∈ (J.map (Int.castRingHom ℂ)).roots,
         ∀ w ∈ (J.map (Int.castRingHom ℂ)).roots, z ^ p = w ^ p → z = w := by
-  obtain ⟨n₀, hn₀, hgrowth⟩ := exists_threshold_exp_le_primeIntervalProduct
+  obtain ⟨n₀, hn₀, hgrowth⟩ := zz0x
   refine ⟨max 5 (n₀ : ℝ), by positivity, ?_⟩
   intro J hmonic hirr hconst s hs
   have hdegree : 0 < J.natDegree := by
@@ -4349,7 +4349,7 @@ lemma exists_uniform_logarithmic_root_power_prime :
     norm_num
     nlinarith [mul_nonneg (sub_nonneg.mpr hC) (by linarith : 0 ≤ 1 + Real.log (J.natDegree : ℝ))]
   obtain ⟨p, hp, hnp, hpn, hsep⟩ :=
-    exists_prime_separating_integer_polynomial_roots_of_log_lt
+    zz1k
       hmonic hirr hconst (hgrowth _ hn) hlog
   refine ⟨p, hp, hceil.trans_lt (by exact_mod_cast hnp), ?_, hsep⟩
   have hceilupper := Nat.ceil_lt_add_one hs0
@@ -4365,16 +4365,16 @@ lemma IsBinary.norm_coeff_sub_le_one {P Q : ℤ[X]} (hP : IsBinary P)
     ‖((P - Q).map (Int.castRingHom ℂ)).coeff k‖ ≤ 1 := by
   rcases hP k with hp | hp <;> rcases hQ k with hq | hq <;>
     simp [coeff_map, coeff_sub, hp, hq]
-lemma coeff_wordPolynomial_sub_outside {m : ℕ} (v w : Fin m → Bool) (k : ℕ)
+lemma zz17 {m : ℕ} (v w : Fin m → Bool) (k : ℕ)
     (hk : k = 0 ∨ m < k) : (wordPolynomial v - wordPolynomial w).coeff k = 0 := by
   rw [coeff_sub]
   rcases hk with rfl | hk
-  · simp only [coeff_wordPolynomial_zero, sub_self]
+  · simp only [zz0k, sub_self]
   · by_cases ht : k = m + 1
     · subst k
-      simp only [coeff_wordPolynomial_top, sub_self]
-    · rw [coeff_wordPolynomial_above v (by omega),
-        coeff_wordPolynomial_above w (by omega), sub_self]
+      simp only [zz0i, sub_self]
+    · rw [zz0j v (by omega),
+        zz0j w (by omega), sub_self]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -4394,12 +4394,12 @@ lemma coeff_wordPolynomial_sub_eq_zero_of_not_dvd {m q : ℕ}
     {k : ℕ} (hk : ¬ q ∣ k) :
     (wordPolynomial v - wordPolynomial w).coeff k = 0 := by
   by_cases hout : k = 0 ∨ m < k
-  · exact coeff_wordPolynomial_sub_outside v w k hout
+  · exact zz17 v w k hout
   · have hkpos : 0 < k := by omega
     have hkle : k ≤ m := by omega
     let i : Fin m := ⟨k - 1, by omega⟩
     have hi : i.val + 1 = k := by dsimp [i]; omega
-    rw [coeff_sub, ← hi, coeff_wordPolynomial_internal, coeff_wordPolynomial_internal]
+    rw [coeff_sub, ← hi, zz0d, zz0d]
     rw [hfixed i (by simpa only [hi] using hk), sub_self]
 lemma sparse_word_difference_expand {m q : ℕ} (hq : 0 < q)
     (v w : Fin m → Bool)
@@ -4425,8 +4425,8 @@ lemma norm_coeff_contract_word_difference_le_one {m q : ℕ} (hq : 0 < q)
     (v w : Fin m → Bool) (k : ℕ) :
     ‖((contract q (wordPolynomial v - wordPolynomial w)).map
       (Int.castRingHom ℂ)).coeff k‖ ≤ 1 := by
-  have h := (wordPolynomial_endpoints v).binary.norm_coeff_sub_le_one
-    (wordPolynomial_endpoints w).binary (k * q)
+  have h := (zz05 v).binary.norm_coeff_sub_le_one
+    (zz05 w).binary (k * q)
   simpa only [coeff_map, coeff_contract (ne_of_gt hq)] using h
 lemma support_contract_word_difference_map_subset {m q : ℕ} (hq : 0 < q)
     (v w : Fin m → Bool) :
@@ -4441,10 +4441,10 @@ lemma support_contract_word_difference_map_subset {m q : ℕ} (hq : 0 < q)
     by_contra h
     have heq : k = 0 := by omega
     apply hn
-    exact coeff_wordPolynomial_sub_outside v w (k * q) (Or.inl (by simp [heq]))
+    exact zz17 v w (k * q) (Or.inl (by simp [heq]))
   have hbound : k * q ≤ m := by
     by_contra h
-    exact hn (coeff_wordPolynomial_sub_outside v w (k * q) (Or.inr (by omega)))
+    exact hn (zz17 v w (k * q) (Or.inr (by omega)))
   exact Finset.mem_Icc.mpr ⟨hkpos, (Nat.le_div_iff_mul_le hq).mpr hbound⟩
 lemma mahlerMeasure_contract_word_difference_le {m q : ℕ} (hq : 0 < q)
     (v w : Fin m → Bool) :
@@ -4536,7 +4536,7 @@ lemma uniformProbability_pi_eq_le {ι : Type*} [Fintype ι] {α β : ι → Type
     (y : ∀ i, β i) :
     uniformProbability (fun w : ∀ i, α i ↦ ∀ i, f i (w i) = y i) ≤ ∏ i, c i := by
   rw [uniformProbability_pi (fun i a ↦ f i a = y i)]
-  exact Finset.prod_le_prod (fun _ _ ↦ uniformProbability_nonneg _)
+  exact Finset.prod_le_prod (fun _ _ ↦ zz07 _)
     (fun i _ ↦ hc i (y i))
 lemma uniformProbability_fiber_unique_le {ι γ : Type*} [Fintype ι]
     [Fintype γ] [Nonempty γ] {α β : ι → Type*} [∀ i, Fintype (α i)]
@@ -4546,28 +4546,28 @@ lemma uniformProbability_fiber_unique_le {ι γ : Type*} [Fintype ι]
     (hunique : ∀ x w v, E x w → E x v → ∀ i, f i (w i) = f i (v i)) :
     uniformProbability (fun v : γ × (∀ i, α i) ↦ E v.1 v.2) ≤ ∏ i, c i := by
   classical
-  rw [uniformProbability_product_eq_average]
+  rw [zz0g]
   calc
     _ ≤ uniformAverage (fun _ : γ ↦ ∏ i, c i) := by
-      apply uniformAverage_mono
+      apply zz0w
       intro x
       by_cases he : ∃ v, E x v
       · obtain ⟨v, hv⟩ := he
         calc
           _ ≤ uniformProbability (fun w : ∀ i, α i ↦ ∀ i, f i (w i) = f i (v i)) :=
-            uniformProbability_mono (fun w hw ↦ hunique x w v hw hv)
+            zz03 (fun w hw ↦ hunique x w v hw hv)
           _ ≤ _ := uniformProbability_pi_eq_le f c hc (fun i ↦ f i (v i))
       · have hf : E x = (fun _ ↦ False) := by
           funext w
           exact propext ⟨fun hw ↦ he ⟨w, hw⟩, False.elim⟩
         rw [hf, uniformProbability_false]
         exact Finset.prod_nonneg (fun i _ ↦ hc0 i)
-    _ = _ := uniformAverage_const _
+    _ = _ := zz1u _
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open scoped BigOperators Classical
-lemma uniformProbability_selected_coordinates_le {ι : Type*} [Fintype ι] [DecidableEq ι]
+lemma zz15 {ι : Type*} [Fintype ι] [DecidableEq ι]
     {α β : ι → Type*} [∀ i, Fintype (α i)] [∀ i, Nonempty (α i)]
     (s : ι → Prop) (E : (∀ i, α i) → Prop)
     (f : ∀ i, α i → β i) (c : ι → ℝ)
@@ -4584,7 +4584,7 @@ lemma uniformProbability_selected_coordinates_le {ι : Type*} [Fintype ι] [Deci
     (Equiv.piEquivPiSubtypeProd s α).trans (Equiv.prodComm _ _)
   calc
     _ = uniformProbability (fun v : γ × δ ↦ E (e.symm v)) :=
-      (uniformProbability_equiv (α := γ × δ) (β := ∀ i, α i) e.symm E).symm
+      (zz0l (α := γ × δ) (β := ∀ i, α i) e.symm E).symm
     _ ≤ _ := by
       apply uniformProbability_fiber_unique_le
         (fun x w ↦ E (e.symm (x, w)))
@@ -4618,7 +4618,7 @@ lemma binaryProbability_divisible_le_sparse {m q : ℕ} (hq : 0 < q) {J : ℤ[X]
     fun _ ↦ Classical.propDecidable _
   calc
     _ ≤ ∏ _i : {i : Fin m // q ∣ i.val + 1}, (1 / 2 : ℝ) := by
-      apply uniformProbability_selected_coordinates_le
+      apply zz15
         (fun i : Fin m ↦ q ∣ i.val + 1) (fun w ↦ J ∣ wordPolynomial w)
         (fun _ (a : Bool) ↦ a) (fun _ ↦ (1 / 2 : ℝ))
       · intro _ _; norm_num
@@ -4628,7 +4628,7 @@ lemma binaryProbability_divisible_le_sparse {m q : ℕ} (hq : 0 < q) {J : ℤ[X]
           v w hv hw hfixed) i
     _ = _ := by
       rw [Finset.prod_const, Finset.card_univ, ← Nat.card_eq_fintype_card, card_sparse_internal_positions]
-lemma binaryProbability_rational_irreducible_divisible_le_sparse {m q : ℕ}
+lemma zz1l {m q : ℕ}
     (hq : 0 < q) {J : ℤ[X]} (hJ : J.Monic)
     (hirr : Irreducible (J.map (Int.castRingHom ℚ)))
     (hsep : ∀ z ∈ (J.map (Int.castRingHom ℂ)).roots,
@@ -4637,24 +4637,24 @@ lemma binaryProbability_rational_irreducible_divisible_le_sparse {m q : ℕ}
       (J.map (Int.castRingHom ℂ)).mahlerMeasure ^ q) :
     binaryProbability m (fun P ↦ J ∣ P) ≤ (1 / 2 : ℝ) ^ (m / q) := by
   exact binaryProbability_divisible_le_sparse hq hJ
-    (complex_roots_nodup_of_rational_irreducible hirr) hsep hlarge
+    (zz11 hirr) hsep hlarge
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma binaryProbability_divisible_eq_zero_of_constant (m : ℕ) {J : ℤ[X]}
+lemma zz0u (m : ℕ) {J : ℤ[X]}
     (hJ : J.Monic) (h0 : J.coeff 0 ≠ 1) :
     binaryProbability m (fun p ↦ J ∣ p) = 0 := by
   have hf (w : Fin m → Bool) : ¬ J ∣ wordPolynomial w := by
     intro hd
-    exact h0 ((wordPolynomial_endpoints w).monic_divisor_constant hJ hd)
+    exact h0 ((zz05 w).monic_divisor_constant hJ hd)
   simp [binaryProbability, uniformProbability, hf]
 lemma binaryProbability_divisible_eq_zero_of_degree {n : ℕ} (hn : 1 ≤ n)
     {J : ℤ[X]} (hdegree : n < J.natDegree) :
     binaryProbability (n - 1) (fun p ↦ J ∣ p) = 0 := by
   have hf (w : Fin (n - 1) → Bool) : ¬ J ∣ wordPolynomial w := by
     intro hd
-    have hle := natDegree_le_of_dvd hd (wordPolynomial_endpoints w).ne_zero
+    have hle := natDegree_le_of_dvd hd (zz05 w).ne_zero
     rw [natDegree_wordPolynomial, Nat.sub_add_cancel hn] at hle
     omega
   simp [binaryProbability, uniformProbability, hf]
@@ -4664,20 +4664,20 @@ lemma binaryProbability_monic_divisible_le {n : ℕ} (hn : 1 ≤ n)
   by_cases h0 : J.coeff 0 = 1
   · have hred : HasF2Endpoints J.natDegree (reducePolynomial 2 J) := by
       refine ⟨hJ.map _, monic_reduce_natDegree 2 hJ, ?_⟩
-      rw [coeff_reducePolynomial, h0, Int.cast_one]
+      rw [zz09, h0, Int.cast_one]
     calc
       _ ≤ f2Probability (n - 1) (fun p ↦ reducePolynomial 2 J ∣ p) := by
-        apply uniformProbability_mono
+        apply zz03
         intro w hw
         exact reducePolynomial_dvd 2 hw
       _ ≤ _ := f2Probability_divisible_le hn hred
-  · rw [binaryProbability_divisible_eq_zero_of_constant _ hJ h0]
+  · rw [zz0u _ hJ h0]
     positivity
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma exists_uniform_noncyclotomic_monic_factor_bound :
+lemma zz2l :
     ∃ a : ℝ, 0 < a ∧ ∃ N : ℕ, 2 ≤ N ∧ ∀ n : ℕ, N ≤ n →
       ∀ J : ℤ[X], J.Monic → Irreducible (J.map (Int.castRingHom ℚ)) →
         (¬ HasCyclotomicDivisor J) →
@@ -4700,7 +4700,7 @@ lemma exists_uniform_noncyclotomic_monic_factor_bound :
   have hn0 : (0 : ℝ) < n := by linarith
   by_cases hconst : J.coeff 0 = 1
   swap
-  · rw [binaryProbability_divisible_eq_zero_of_constant _ hJ hconst]
+  · rw [zz0u _ hJ hconst]
     exact (Real.exp_pos _).le
   by_cases hdeg : J.natDegree ≤ n
   swap
@@ -4735,7 +4735,7 @@ lemma exists_uniform_noncyclotomic_monic_factor_bound :
     have hfloor : ((((n - 1) / q : ℕ) : ℝ)) ≤ (n : ℝ) := by
       exact_mod_cast (Nat.div_le_self (n - 1) q).trans (Nat.sub_le n 1)
     nlinarith
-  exact (binaryProbability_rational_irreducible_divisible_le_sparse hq.pos hJ hirr
+  exact (zz1l hq.pos hJ hirr
     hsep (hroot.trans_lt hnM)).trans (half_pow_sparse_quotient_le_exp hn2 hq.pos hqm hK hlog hqhi')
 end OdlyzkoPoonen
 
@@ -4747,12 +4747,12 @@ lemma exists_uniform_noncyclotomic_factor_bound :
         (¬ HasCyclotomicDivisor J) →
         binaryProbability (n - 1) (fun P ↦ J ∣ P) ≤
           Real.exp (-a * (n : ℝ) / Real.log (n : ℝ) ^ 4) := by
-  obtain ⟨a, ha, N, hN, hbound⟩ := exists_uniform_noncyclotomic_monic_factor_bound
+  obtain ⟨a, ha, N, hN, hbound⟩ := zz2l
   refine ⟨a, ha, N, hN, ?_⟩
   intro n hn J hirr hcyc
   by_cases hex : ∃ w : Fin (n - 1) → Bool, J ∣ wordPolynomial w
   · obtain ⟨w, hw⟩ := hex
-    rcases monic_or_neg_monic_of_dvd_monic (wordPolynomial_endpoints w).monic hw with hJ | hJ
+    rcases zz1e (zz05 w).monic hw with hJ | hJ
     · exact hbound n hn J hJ hirr hcyc
     · have hirr' : Irreducible ((-J).map (Int.castRingHom ℚ)) := by
         simpa only [Polynomial.map_neg] using (Associated.refl (J.map (Int.castRingHom ℚ))).neg_right.irreducible hirr
@@ -4779,23 +4779,23 @@ lemma uniformAverage_sub {α : Type*} [Fintype α] (f g : α → ℝ) :
 lemma uniformProbability_or_le_add {α : Type*} [Fintype α] (E F : α → Prop) :
     uniformProbability (fun a ↦ E a ∨ F a) ≤ uniformProbability E + uniformProbability F := by
   classical
-  simp_rw [uniformProbability_eq_average_indicator]
+  simp_rw [zz01]
   rw [← uniformAverage_add]
-  apply uniformAverage_mono
+  apply zz0w
   intro a
   by_cases he : E a <;> by_cases hf : F a <;> simp [he, hf]
 lemma uniformProbability_sub_of_imp {α : Type*} [Fintype α] (E F : α → Prop)
     (h : ∀ a, F a → E a) :
     uniformProbability E - uniformProbability F = uniformProbability (fun a ↦ E a ∧ ¬ F a) := by
   classical
-  simp_rw [uniformProbability_eq_average_indicator]
+  simp_rw [zz01]
   rw [← uniformAverage_sub]
   congr 1
   funext a
   by_cases hf : F a
   · simp [hf, h a hf]
   · simp [hf]
-lemma binaryProbability_or_le_add (m : ℕ) (E F : Polynomial ℤ → Prop) :
+lemma zz0o (m : ℕ) (E F : Polynomial ℤ → Prop) :
     binaryProbability m (fun p ↦ E p ∨ F p) ≤ binaryProbability m E + binaryProbability m F :=
   uniformProbability_or_le_add (fun w ↦ E (wordPolynomial w)) (fun w ↦ F (wordPolynomial w))
 end OdlyzkoPoonen
@@ -4820,15 +4820,15 @@ lemma exists_noncyclotomic_reciprocal_finite_bound :
       HasLargeReciprocalIntegerDivisor 1 P ∧ ¬ HasCyclotomicDivisor P) ≤
       binaryProbability (n - 1) (fun P ↦
         (∃ J ∈ t, J ∣ P) ∨ HasLargeReciprocalIntegerDivisor L P) := by
-    apply uniformProbability_mono
+    apply zz03
     intro w hw
-    rcases (wordPolynomial_endpoints w).reciprocal_divisor_candidate_alternative hw.1 hw.2 with h | h
+    rcases (zz05 w).reciprocal_divisor_candidate_alternative hw.1 hw.2 with h | h
     · obtain ⟨J, hmem, hirr, hcyc, hdiv⟩ := h
       exact Or.inl ⟨J, Finset.mem_filter.mpr ⟨hmem, hirr, hcyc⟩, hdiv⟩
     · exact Or.inr h
   have hsmall : binaryProbability (n - 1) (fun P ↦ ∃ J ∈ t, J ∣ P) ≤
       (t.card : ℝ) * Real.exp (-a * (n : ℝ) / Real.log (n : ℝ) ^ 4) := by
-    apply uniformProbability_exists_mem_le_card_mul t
+    apply zz08 t
     intro J hJ
     obtain ⟨_, hirr, hcyc⟩ := Finset.mem_filter.mp hJ
     exact hfactor n hn J hirr hcyc
@@ -4844,18 +4844,18 @@ lemma exists_noncyclotomic_reciprocal_finite_bound :
           Real.exp (-a * (n : ℝ) / Real.log (n : ℝ) ^ 4) :=
         mul_le_mul_of_nonneg_right hcard (Real.exp_pos _).le
       _ = _ := by rw [← Real.exp_add]; congr 1; ring
-  exact hsub.trans ((binaryProbability_or_le_add _ _ _).trans
-    (add_le_add hsmall' (binaryProbability_large_reciprocal_divisor_le hn1 L)))
+  exact hsub.trans ((zz0o _ _ _).trans
+    (add_le_add hsmall' (zz2y hn1 L)))
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Filter Asymptotics
-lemma binaryProbability_reciprocal_noncyclotomic_isBigO (A : ℝ) (hA : 0 < A) :
+lemma zz2c (A : ℝ) (hA : 0 < A) :
     (fun n : ℕ ↦ binaryProbability (n - 1) (fun P ↦
       HasLargeReciprocalIntegerDivisor 1 P ∧ ¬ HasCyclotomicDivisor P)) =O[atTop]
         (fun n : ℕ ↦ (n : ℝ) ^ (-A)) := by
   obtain ⟨a, ha, N, _hN, hfinite⟩ := exists_noncyclotomic_reciprocal_finite_bound
-  exact isBigO_rpow_of_reciprocal_finite_bound (fun _ ↦ uniformProbability_nonneg _)
+  exact isBigO_rpow_of_reciprocal_finite_bound (fun _ ↦ zz07 _)
     ha hfinite A hA
 end OdlyzkoPoonen
 
@@ -4939,15 +4939,15 @@ namespace OdlyzkoPoonen
 open Polynomial
 lemma CongruentMod.of_dvd {r s : ℕ} {p q : ℤ[X]}
     (h : CongruentMod s p q) (hrs : r ∣ s) : CongruentMod r p q := by
-  apply (congruentMod_iff_coeff_dvd r p q).mpr
+  apply (zz0s r p q).mpr
   intro k
   have hcast : (r : ℤ) ∣ (s : ℤ) := by exact_mod_cast hrs
-  exact hcast.trans ((congruentMod_iff_coeff_dvd s p q).mp h k)
+  exact hcast.trans ((zz0s s p q).mp h k)
 def HasModFourCompanion (n : ℕ) (p : ℤ[X]) : Prop :=
   ∃ q : ℤ[X], HasBinaryEndpoints n q ∧ q ≠ p ∧ q ≠ p.reverse ∧
-    CongruentMod 4 (autocorrelation p) (autocorrelation q)
+    CongruentMod 4 (zz00 p) (zz00 q)
 lemma binary_autocorrelations_reduce_eq {p q : ℤ[X]} (hp : IsBinary p) (hq : IsBinary q)
-    (h : CongruentMod 4 (autocorrelation p) (autocorrelation q)) :
+    (h : CongruentMod 4 (zz00 p) (zz00 q)) :
     reducePolynomial 2 p * (reducePolynomial 2 p).reverse =
       reducePolynomial 2 q * (reducePolynomial 2 q).reverse := by
   have h2 := h.of_dvd (by norm_num : 2 ∣ 4)
@@ -4958,8 +4958,8 @@ lemma HasModFourCompanion.factorization {n : ℕ} {p : ℤ[X]}
     ∃ (d e : ℕ) (a b : (ZMod 2)[X]),
       1 ≤ d ∧ d ≤ e ∧ d + e = n ∧ HasF2Endpoints d a ∧ HasF2Endpoints e b ∧
       p = zeroOneLift (a * b) ∧ a ≠ a.reverse ∧
-      CongruentMod 4 (autocorrelation (zeroOneLift (a * b)))
-        (autocorrelation (zeroOneLift (a * b.reverse))) := by
+      CongruentMod 4 (zz00 (zeroOneLift (a * b)))
+        (zz00 (zeroOneLift (a * b.reverse))) := by
   obtain ⟨q, hq, hne, hrev, hcong⟩ := hcomp
   have hn2 : reducePolynomial 2 q ≠ reducePolynomial 2 p := by
     intro h
@@ -4973,15 +4973,15 @@ lemma HasModFourCompanion.factorization {n : ℕ} {p : ℤ[X]}
     ordered_companion_factorization hp.reduce hq.reduce
       (binary_autocorrelations_reduce_eq hp.binary hq.binary hcong) hn2 hr2
   have hpab : p = zeroOneLift (a * b) := by
-    simpa only [zeroOneLift_reduce hp.binary] using congrArg zeroOneLift hFab
+    simpa only [zz1s hp.binary] using congrArg zeroOneLift hFab
   refine ⟨d, e, a, b, hd, hde, hdeg, ha, hb, hpab, hna, ?_⟩
   rw [← hpab]
   rcases hGab with hGab | hGab
   · have hqab : q = zeroOneLift (a * b.reverse) := by
-      simpa only [zeroOneLift_reduce hq.binary] using congrArg zeroOneLift hGab
+      simpa only [zz1s hq.binary] using congrArg zeroOneLift hGab
     simpa only [← hqab] using hcong
   · have hqab : q.reverse = zeroOneLift (a * b.reverse) := by
-      simpa only [zeroOneLift_reverse, zeroOneLift_reduce hq.binary] using
+      simpa only [zeroOneLift_reverse, zz1s hq.binary] using
         congrArg zeroOneLift hGab
     rw [← hqab, autocorrelation_reverse (by rw [hq.constant]; exact one_ne_zero)]
     exact hcong
@@ -5001,7 +5001,7 @@ lemma HasBinaryEndpoints.companion_or_reciprocal_of_reducible {n : ℕ} {p : ℤ
   refine Or.inl ⟨a * b.reverse, hq, ?_, ?_, ?_⟩
   · exact fun h ↦ hbr (heq.mp h)
   · exact fun h ↦ har (hrev.mp h)
-  · change reducePolynomial 4 (autocorrelation p) = reducePolynomial 4 (autocorrelation (a * b.reverse))
+  · change reducePolynomial 4 (zz00 p) = reducePolynomial 4 (zz00 (a * b.reverse))
     exact congrArg (reducePolynomial 4) hcorr.symm
 end OdlyzkoPoonen
 
@@ -5026,14 +5026,14 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma lifted_factor_autocorrelation_congruent_two (a b : (ZMod 2)[X])
+lemma zz10 (a b : (ZMod 2)[X])
     (hb : b.coeff 0 ≠ 0) :
-    CongruentMod 2 (autocorrelation (zeroOneLift (a * b)))
-      (autocorrelation (zeroOneLift (a * b.reverse))) := by
-  simp only [CongruentMod, autocorrelation, reducePolynomial_mul,
+    CongruentMod 2 (zz00 (zeroOneLift (a * b)))
+      (zz00 (zeroOneLift (a * b.reverse))) := by
+  simp only [CongruentMod, zz00, reducePolynomial_mul,
     ← zeroOneLift_reverse, reduce_zeroOneLift]
   rw [reverse_mul_of_domain, reverse_mul_of_domain,
-    reverse_reverse_of_constant_ne_zero hb]
+    zz0b hb]
   ring
 lemma four_dvd_iff_two_dvd_half {t : ℤ} (ht : 2 ∣ t) :
     4 ∣ t ↔ 2 ∣ t / 2 := by
@@ -5051,28 +5051,28 @@ lemma halfCoefficientDifference_eq_zero_iff {p q : ℤ[X]} {k : ℕ}
 lemma congruent_four_iff_half_differences_zero {p q : ℤ[X]}
     (h : CongruentMod 2 p q) :
     CongruentMod 4 p q ↔ ∀ k, halfCoefficientDifference p q k = 0 := by
-  rw [congruentMod_iff_coeff_dvd]
-  have he := (congruentMod_iff_coeff_dvd _ _ _).mp h
+  rw [zz0s]
+  have he := (zz0s _ _ _).mp h
   exact forall_congr' (fun k ↦ (halfCoefficientDifference_eq_zero_iff (he k)).symm)
 noncomputable def autocorrelationDiscrepancy (a b : (ZMod 2)[X]) (k : ℕ) : ZMod 2 :=
-  halfCoefficientDifference (autocorrelation (zeroOneLift (a * b)))
-    (autocorrelation (zeroOneLift (a * b.reverse))) k
+  halfCoefficientDifference (zz00 (zeroOneLift (a * b)))
+    (zz00 (zeroOneLift (a * b.reverse))) k
 lemma lifted_factor_congruent_four_iff (a b : (ZMod 2)[X])
     (hb : b.coeff 0 ≠ 0) :
-    CongruentMod 4 (autocorrelation (zeroOneLift (a * b)))
-      (autocorrelation (zeroOneLift (a * b.reverse))) ↔
+    CongruentMod 4 (zz00 (zeroOneLift (a * b)))
+      (zz00 (zeroOneLift (a * b.reverse))) ↔
     ∀ k, autocorrelationDiscrepancy a b k = 0 :=
   congruent_four_iff_half_differences_zero
-    (lifted_factor_autocorrelation_congruent_two a b hb)
+    (zz10 a b hb)
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
 open scoped BigOperators
 lemma coeff_autocorrelation_le (p : ℤ[X]) {k : ℕ} (hk : k ≤ p.natDegree) :
-    (autocorrelation p).coeff k =
+    (zz00 p).coeff k =
       ∑ i ∈ Finset.range (k + 1), p.coeff i * p.coeff (p.natDegree - k + i) := by
-  rw [autocorrelation, Polynomial.coeff_mul,
+  rw [zz00, Polynomial.coeff_mul,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ
       (fun i j ↦ p.coeff i * p.reverse.coeff j)]
   apply Finset.sum_congr rfl
@@ -5082,7 +5082,7 @@ lemma coeff_autocorrelation_le (p : ℤ[X]) {k : ℕ} (hk : k ≤ p.natDegree) :
     show p.natDegree - (k - i) = p.natDegree - k + i by omega]
 lemma HasBinaryEndpoints.coeff_autocorrelation_outer {n k : ℕ} {p : ℤ[X]}
     (hp : HasBinaryEndpoints n p) (hk0 : 0 < k) (hk : k ≤ n) :
-    (autocorrelation p).coeff k = p.coeff k + p.coeff (n - k) +
+    (zz00 p).coeff k = p.coeff k + p.coeff (n - k) +
       ∑ i ∈ Finset.Ico 1 k, p.coeff i * p.coeff (n - k + i) := by
   rw [coeff_autocorrelation_le p (by rw [hp.degree]; exact hk), hp.degree]
   have hs := Finset.sum_range_add_sum_Ico
@@ -5091,12 +5091,12 @@ lemma HasBinaryEndpoints.coeff_autocorrelation_outer {n k : ℕ} {p : ℤ[X]}
   simp only [Finset.sum_range_one, Nat.add_zero, Nat.sub_add_cancel hk,
     hp.constant, hp.coeff_degree, one_mul, mul_one]
   ring
-lemma HasBinaryEndpoints.autocorrelation_outer_difference {n k : ℕ} {p q : ℤ[X]}
+lemma HasBinaryEndpoints.zz2s {n k : ℕ} {p q : ℤ[X]}
     (hp : HasBinaryEndpoints n p) (hq : HasBinaryEndpoints n q)
     (hk0 : 0 < k) (hk : k ≤ n)
     (hleft : ∀ i < k, p.coeff i = q.coeff i)
     (hright : ∀ i < k, p.coeff (n - i) = q.coeff (n - i)) :
-    (autocorrelation p).coeff k - (autocorrelation q).coeff k =
+    (zz00 p).coeff k - (zz00 q).coeff k =
       p.coeff k + p.coeff (n - k) - q.coeff k - q.coeff (n - k) := by
   have hs : (∑ i ∈ Finset.Ico 1 k, p.coeff i * p.coeff (n - k + i)) =
       ∑ i ∈ Finset.Ico 1 k, q.coeff i * q.coeff (n - k + i) := by
@@ -5114,16 +5114,16 @@ open Polynomial
 def AgreeOnOuter {R : Type*} [Semiring R] (n k : ℕ) (p q : R[X]) : Prop :=
   (∀ i ≤ k, p.coeff i = q.coeff i) ∧
   (∀ i ≤ k, p.coeff (n - i) = q.coeff (n - i))
-lemma coeff_mul_right_eq_of_prefix {R : Type*} [Semiring R] (a : R[X])
+lemma zz1w {R : Type*} [Semiring R] (a : R[X])
     {b b' : R[X]} {k : ℕ} (h : ∀ i ≤ k, b.coeff i = b'.coeff i) :
     (a * b).coeff k = (a * b').coeff k := by
   rw [Polynomial.coeff_mul, Polynomial.coeff_mul]
   apply Finset.sum_congr rfl
   intro ij hij
   rw [h ij.2 (by have := Finset.HasAntidiagonal.mem_antidiagonal.mp hij; omega)]
-lemma AgreeOnOuter.autocorrelation {n k : ℕ} {p q : ℤ[X]}
+lemma AgreeOnOuter.zz00 {n k : ℕ} {p q : ℤ[X]}
     (h : AgreeOnOuter n k p q) (hp : p.natDegree = n) (hq : q.natDegree = n)
-    (hk : k ≤ n) : (autocorrelation p).coeff k = (autocorrelation q).coeff k := by
+    (hk : k ≤ n) : (zz00 p).coeff k = (zz00 q).coeff k := by
   rw [coeff_autocorrelation_le p (by rw [hp]; exact hk),
     coeff_autocorrelation_le q (by rw [hq]; exact hk), hp, hq]
   apply Finset.sum_congr rfl
@@ -5149,10 +5149,10 @@ lemma AgreeOnOuter.mul_left {d e k : ℕ} {a b b' : (ZMod 2)[X]}
     AgreeOnOuter (d + e) k (a * b) (a * b') := by
   constructor
   · intro i hi
-    exact coeff_mul_right_eq_of_prefix a (fun j hj ↦ h.1 j (hj.trans hi))
+    exact zz1w a (fun j hj ↦ h.1 j (hj.trans hi))
   · intro i hi
     have hr := h.reverse hb hb' hk
-    have he := coeff_mul_right_eq_of_prefix a.reverse (fun j hj ↦ hr.1 j (hj.trans hi))
+    have he := zz1w a.reverse (fun j hj ↦ hr.1 j (hj.trans hi))
     rw [← reverse_mul_of_domain, ← reverse_mul_of_domain] at he
     simpa only [coeff_reverse, (ha.mul hb).degree, (ha.mul hb').degree,
       revAt_le (show i ≤ d + e by omega)] using he
@@ -5160,9 +5160,9 @@ lemma AgreeOnOuter.zeroOneLift {n k : ℕ} {p q : (ZMod 2)[X]}
     (h : AgreeOnOuter n k p q) : AgreeOnOuter n k (zeroOneLift p) (zeroOneLift q) := by
   constructor
   · intro i hi
-    rw [coeff_zeroOneLift, coeff_zeroOneLift, h.1 i hi]
+    rw [zz04, zz04, h.1 i hi]
   · intro i hi
-    rw [coeff_zeroOneLift, coeff_zeroOneLift, h.2 i hi]
+    rw [zz04, zz04, h.2 i hi]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -5204,7 +5204,7 @@ lemma uniformProbability_triangular_prescribedBits {n : ℕ}
     uniformProbability (fun w : Fin n → Bool ↦
       ∀ i ∈ s, triangularBitMap t w i = v i) = (1 / 2 : ℝ) ^ s.card :=
   (uniformProbability_triangularBitMap ht (fun z ↦ ∀ i ∈ s, z i = v i)).trans
-    (uniformProbability_prescribedBits s v)
+    (zz12 s v)
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -5271,7 +5271,7 @@ lemma uniformProbability_all_outputs_zero_le {n : ℕ} {s : Finset (Fin n)}
       (1 / 2 : ℝ) ^ s.card := by
   calc
     _ ≤ uniformProbability (fun w : Fin n → Bool ↦ ∀ i ∈ s, D w i = false) :=
-      uniformProbability_mono (fun _ h i _ ↦ h i)
+      zz03 (fun _ h i _ ↦ h i)
     _ = _ := uniformProbability_freshBitConstraints hp hf (fun _ ↦ false)
 end OdlyzkoPoonen
 
@@ -5281,9 +5281,9 @@ lemma autocorrelationDiscrepancy_eq_of_outer {d e k : ℕ} {a b b' : (ZMod 2)[X]
     (h : AgreeOnOuter e k b b') (ha : HasF2Endpoints d a)
     (hb : HasF2Endpoints e b) (hb' : HasF2Endpoints e b') (hk : k ≤ e) :
     autocorrelationDiscrepancy a b k = autocorrelationDiscrepancy a b' k := by
-  have hP := (h.mul_left ha hb hb' hk).zeroOneLift.autocorrelation
+  have hP := (h.mul_left ha hb hb' hk).zeroOneLift.zz00
     (ha.mul hb).lift.degree (ha.mul hb').lift.degree (show k ≤ d + e by omega)
-  have hQ := ((h.reverse hb hb' hk).mul_left ha hb.reverse hb'.reverse hk).zeroOneLift.autocorrelation
+  have hQ := ((h.reverse hb hb' hk).mul_left ha hb.reverse hb'.reverse hk).zeroOneLift.zz00
     (ha.mul hb.reverse).lift.degree (ha.mul hb'.reverse).lift.degree (show k ≤ d + e by omega)
   unfold autocorrelationDiscrepancy halfCoefficientDifference
   rw [hP, hQ]
@@ -5291,8 +5291,8 @@ lemma pairedPolynomial_agreeOnOuter {n : ℕ} {u u' c : Fin (n / 2) → Bool}
     (z z' : Fin (n % 2) → Bool) {i : Fin (n / 2)}
     (h : ∀ j ≤ i, u j = u' j) :
     AgreeOnOuter (n + 1) (i.val + 1) (pairedPolynomial u c z) (pairedPolynomial u' c z') := by
-  have hp := pairedPolynomial_endpoints u c z
-  have hq := pairedPolynomial_endpoints u' c z'
+  have hp := zz02 u c z
+  have hq := zz02 u' c z'
   constructor
   · intro k hk
     by_cases hk0 : k = 0
@@ -5300,14 +5300,14 @@ lemma pairedPolynomial_agreeOnOuter {n : ℕ} {u u' c : Fin (n / 2) → Bool}
     · let j : Fin (n / 2) := ⟨k - 1, by have := i.isLt; omega⟩
       have hj : j.val + 1 = k := by dsimp [j]; omega
       have hji : j ≤ i := by change j.val ≤ i.val; dsimp [j]; omega
-      rw [← hj, coeff_pairedPolynomial_lower, coeff_pairedPolynomial_lower, h j hji]
+      rw [← hj, zz0f, zz0f, h j hji]
   · intro k hk
     by_cases hk0 : k = 0
     · simp only [hk0, Nat.sub_zero, hp.coeff_degree, hq.coeff_degree]
     · let j : Fin (n / 2) := ⟨k - 1, by have := i.isLt; omega⟩
       have hj : j.val + 1 = k := by dsimp [j]; omega
       have hji : j ≤ i := by change j.val ≤ i.val; dsimp [j]; omega
-      rw [← hj, coeff_pairedPolynomial_upper, coeff_pairedPolynomial_upper, h j hji]
+      rw [← hj, zz0e, zz0e, h j hji]
 noncomputable def pairedDiscrepancy {n : ℕ} (a : (ZMod 2)[X])
     (c : Fin (n / 2) → Bool) (z : Fin (n % 2) → Bool)
     (u : Fin (n / 2) → Bool) (i : Fin (n / 2)) : Bool :=
@@ -5318,7 +5318,7 @@ lemma pairedDiscrepancy_eq_of_prefix {d n : ℕ} {a : (ZMod 2)[X]}
     pairedDiscrepancy a c z u i = pairedDiscrepancy a c z' u' i := by
   apply congrArg f2ToBit
   exact autocorrelationDiscrepancy_eq_of_outer (pairedPolynomial_agreeOnOuter z z' h)
-    ha (pairedPolynomial_endpoints u c z) (pairedPolynomial_endpoints u' c z')
+    ha (zz02 u c z) (zz02 u' c z')
     (by have := i.isLt; omega)
 lemma pairedDiscrepancy_dependsOnPrefix {d n : ℕ} {a : (ZMod 2)[X]}
     (ha : HasF2Endpoints d a) (c : Fin (n / 2) → Bool) (z : Fin (n % 2) → Bool) :
@@ -5342,11 +5342,11 @@ lemma halfCoefficientDifference_change {p q p' q' : ℤ[X]} {k : ℕ} {s : ℤ}
     Int.mul_ediv_cancel_left _ (by norm_num : (2 : ℤ) ≠ 0)]
   push_cast
   ring
-lemma halfAutocorrelation_change_of_complementation {n k : ℕ} {p q p' q' : ℤ[X]}
+lemma zz2v {n k : ℕ} {p q p' q' : ℤ[X]}
     (hp : HasBinaryEndpoints n p) (hq : HasBinaryEndpoints n q)
     (hp' : HasBinaryEndpoints n p') (hq' : HasBinaryEndpoints n q')
     (hk0 : 0 < k) (hk : k ≤ n)
-    (he : CongruentMod 2 (autocorrelation p) (autocorrelation q))
+    (he : CongruentMod 2 (zz00 p) (zz00 q))
     (hpl : ∀ i < k, p'.coeff i = p.coeff i)
     (hpr : ∀ i < k, p'.coeff (n - i) = p.coeff (n - i))
     (hql : ∀ i < k, q'.coeff i = q.coeff i)
@@ -5355,17 +5355,17 @@ lemma halfAutocorrelation_change_of_complementation {n k : ℕ} {p q p' q' : ℤ
     (hpnk : p'.coeff (n - k) = 1 - p.coeff (n - k))
     (hqk : q'.coeff k = 1 - q.coeff k)
     (hqnk : q'.coeff (n - k) = 1 - q.coeff (n - k)) :
-    halfCoefficientDifference (autocorrelation p') (autocorrelation q') k -
-        halfCoefficientDifference (autocorrelation p) (autocorrelation q) k =
+    halfCoefficientDifference (zz00 p') (zz00 q') k -
+        halfCoefficientDifference (zz00 p) (zz00 q) k =
       ((p.coeff k + p.coeff (n - k) + q.coeff k + q.coeff (n - k) : ℤ) : ZMod 2) := by
-  have hpd := hp'.autocorrelation_outer_difference hp hk0 hk hpl hpr
-  have hqd := hq'.autocorrelation_outer_difference hq hk0 hk hql hqr
+  have hpd := hp'.zz2s hp hk0 hk hpl hpr
+  have hqd := hq'.zz2s hq hk0 hk hql hqr
   rw [hpk, hpnk] at hpd
   rw [hqk, hqnk] at hqd
   have hx := halfCoefficientDifference_change
-    ((congruentMod_iff_coeff_dvd _ _ _).mp he k)
+    ((zz0s _ _ _).mp he k)
     (s := q.coeff k + q.coeff (n - k) - p.coeff k - p.coeff (n - k))
-    (p' := autocorrelation p') (q' := autocorrelation q') (by linarith)
+    (p' := zz00 p') (q' := zz00 q') (by linarith)
   rw [hx]
   push_cast
   simp only [sub_eq_add_neg, ZMod.neg_eq_self_mod_two]
@@ -5398,7 +5398,7 @@ lemma reverse_togglePair {e k : ℕ} {b : (ZMod 2)[X]}
     revAt_le (show k ≤ e by omega), revAt_le (Nat.sub_le e k),
     Nat.sub_sub_self (show k ≤ e by omega)]
   rw [add_comm (X ^ (e - k)) (X ^ k)]
-lemma coeff_mul_togglePair_before (a b : (ZMod 2)[X]) {e k i : ℕ}
+lemma zz22 (a b : (ZMod 2)[X]) {e k i : ℕ}
     (hk : 2 * k < e) (hi : i < k) :
     (a * togglePair e k b).coeff i = (a * b).coeff i := by
   simp [togglePair, mul_add, coeff_mul_X_pow',
@@ -5416,11 +5416,11 @@ lemma coeff_mul_togglePair_opposite {d e k : ℕ} {a b : (ZMod 2)[X]}
     ← reverse_mul_of_domain] at h
   simpa only [coeff_reverse, (ha.mul (hb.togglePair hk0 hk)).degree,
     (ha.mul hb).degree, revAt_le (show k ≤ d + e by omega)] using h
-lemma coeff_mul_togglePair_opposite_before {d e k i : ℕ} {a b : (ZMod 2)[X]}
+lemma zz1z {d e k i : ℕ} {a b : (ZMod 2)[X]}
     (ha : HasF2Endpoints d a) (hb : HasF2Endpoints e b)
     (hk0 : 0 < k) (hk : 2 * k < e) (hi : i < k) :
     (a * togglePair e k b).coeff (d + e - i) = (a * b).coeff (d + e - i) := by
-  have h := coeff_mul_togglePair_before a.reverse b.reverse hk hi
+  have h := zz22 a.reverse b.reverse hk hi
   rw [← reverse_togglePair hb hk0 hk, ← reverse_mul_of_domain,
     ← reverse_mul_of_domain] at h
   simpa only [coeff_reverse, (ha.mul (hb.togglePair hk0 hk)).degree,
@@ -5429,7 +5429,7 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma int_val_add_one_zmod_two (c : ZMod 2) :
+lemma zz1p (c : ZMod 2) :
     ((c + 1).val : ℤ) = 1 - (c.val : ℤ) := by
   fin_cases c <;> rfl
 lemma asymmetry_product_coeff {d e k : ℕ} {a b : (ZMod 2)[X]}
@@ -5440,7 +5440,7 @@ lemma asymmetry_product_coeff {d e k : ℕ} {a b : (ZMod 2)[X]}
   have he : (a + a.reverse) * (b + b.reverse) =
       a * b + (a * b).reverse + a * b.reverse + (a * b.reverse).reverse := by
     rw [reverse_mul_of_domain, reverse_mul_of_domain,
-      reverse_reverse_of_constant_ne_zero (by rw [hb.constant]; norm_num)]
+      zz0b (by rw [hb.constant]; norm_num)]
     ring
   rw [he]
   simp only [coeff_add, coeff_reverse, (ha.mul hb).degree,
@@ -5458,31 +5458,31 @@ lemma autocorrelationDiscrepancy_togglePair {d e k : ℕ} {a b : (ZMod 2)[X]}
           (zeroOneLift (a * b.reverse)).coeff (d + e - k) : ℤ) : ZMod 2) := by
       unfold autocorrelationDiscrepancy
       rw [reverse_togglePair hb hk0 hk]
-      apply halfAutocorrelation_change_of_complementation
+      apply zz2v
         (ha.mul hb).lift (ha.mul hb.reverse).lift
         (ha.mul (hb.togglePair hk0 hk)).lift
         (ha.mul (hb.reverse.togglePair hk0 hk)).lift hk0 (by omega)
-        (lifted_factor_autocorrelation_congruent_two a b hbn)
+        (zz10 a b hbn)
       · intro i hi
-        simp only [coeff_zeroOneLift, coeff_mul_togglePair_before a b hk hi]
+        simp only [zz04, zz22 a b hk hi]
       · intro i hi
-        simp only [coeff_zeroOneLift, coeff_mul_togglePair_opposite_before ha hb hk0 hk hi]
+        simp only [zz04, zz1z ha hb hk0 hk hi]
       · intro i hi
-        simp only [coeff_zeroOneLift, coeff_mul_togglePair_before a b.reverse hk hi]
+        simp only [zz04, zz22 a b.reverse hk hi]
       · intro i hi
-        simp only [coeff_zeroOneLift,
-          coeff_mul_togglePair_opposite_before ha hb.reverse hk0 hk hi]
-      · rw [coeff_zeroOneLift, coeff_zeroOneLift, coeff_mul_togglePair_at a b hk ha.constant,
-          int_val_add_one_zmod_two]
-      · rw [coeff_zeroOneLift, coeff_zeroOneLift, coeff_mul_togglePair_opposite ha hb hk0 hk,
-          int_val_add_one_zmod_two]
-      · rw [coeff_zeroOneLift, coeff_zeroOneLift,
-          coeff_mul_togglePair_at a b.reverse hk ha.constant, int_val_add_one_zmod_two]
-      · rw [coeff_zeroOneLift, coeff_zeroOneLift,
-          coeff_mul_togglePair_opposite ha hb.reverse hk0 hk, int_val_add_one_zmod_two]
+        simp only [zz04,
+          zz1z ha hb.reverse hk0 hk hi]
+      · rw [zz04, zz04, coeff_mul_togglePair_at a b hk ha.constant,
+          zz1p]
+      · rw [zz04, zz04, coeff_mul_togglePair_opposite ha hb hk0 hk,
+          zz1p]
+      · rw [zz04, zz04,
+          coeff_mul_togglePair_at a b.reverse hk ha.constant, zz1p]
+      · rw [zz04, zz04,
+          coeff_mul_togglePair_opposite ha hb.reverse hk0 hk, zz1p]
     _ = _ := by
       rw [asymmetry_product_coeff ha hb (by omega)]
-      simp only [coeff_zeroOneLift, Int.cast_add, Int.cast_natCast, ZMod.natCast_zmod_val]
+      simp only [zz04, Int.cast_add, Int.cast_natCast, ZMod.natCast_zmod_val]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -5494,16 +5494,16 @@ lemma pairedPolynomial_update {n : ℕ} (u c : Fin (n / 2) → Bool)
   classical
   have hi := i.isLt
   have ht : 2 * (i.val + 1) < n + 1 := by omega
-  apply f2WordPolynomial_ext (pairedPolynomial_endpoints _ c z)
-    ((pairedPolynomial_endpoints u c z).togglePair (by omega) ht)
+  apply f2WordPolynomial_ext (zz02 _ c z)
+    ((zz02 u c z).togglePair (by omega) ht)
   intro j
   have hj := j.isLt
   by_cases hl : j.val < n / 2
   · let l : Fin (n / 2) := ⟨j.val, hl⟩
     change (pairedPolynomial _ c z).coeff (l.val + 1) = _
-    rw [coeff_pairedPolynomial_lower]
+    rw [zz0f]
     change _ = (togglePair (n + 1) (i.val + 1) (pairedPolynomial u c z)).coeff (l.val + 1)
-    simp only [togglePair, coeff_add, coeff_pairedPolynomial_lower, coeff_X_pow]
+    simp only [togglePair, coeff_add, zz0f, coeff_X_pow]
     have hupper : l.val + 1 ≠ n + 1 - (i.val + 1) := by have := l.isLt; omega
     by_cases hli : l = i
     · rw [hli] at hupper ⊢
@@ -5517,8 +5517,8 @@ lemma pairedPolynomial_update {n : ℕ} (u c : Fin (n / 2) → Bool)
   · by_cases hu : n - (j.val + 1) < n / 2
     · let l : Fin (n / 2) := ⟨n - (j.val + 1), hu⟩
       have heq : j.val + 1 = n + 1 - (l.val + 1) := by dsimp [l]; omega
-      rw [heq, coeff_pairedPolynomial_upper]
-      simp only [togglePair, coeff_add, coeff_pairedPolynomial_upper, coeff_X_pow]
+      rw [heq, zz0e]
+      simp only [togglePair, coeff_add, zz0e, coeff_X_pow]
       have hlower : n + 1 - (l.val + 1) ≠ i.val + 1 := by have := l.isLt; omega
       by_cases hli : l = i
       · rw [hli] at hlower ⊢
@@ -5546,8 +5546,8 @@ lemma paired_sum_reverse_eq {n : ℕ} (u u' c : Fin (n / 2) → Bool)
     (z z' : Fin (n % 2) → Bool) :
     pairedPolynomial u c z + (pairedPolynomial u c z).reverse =
       pairedPolynomial u' c z' + (pairedPolynomial u' c z').reverse := by
-  have hp := pairedPolynomial_endpoints u c z
-  have hq := pairedPolynomial_endpoints u' c z'
+  have hp := zz02 u c z
+  have hq := zz02 u' c z'
   ext k
   by_cases hk0 : k = 0
   · rw [hk0]
@@ -5560,8 +5560,8 @@ lemma paired_sum_reverse_eq {n : ℕ} (u u' c : Fin (n / 2) → Bool)
   · by_cases hl : k - 1 < n / 2
     · let i : Fin (n / 2) := ⟨k - 1, hl⟩
       have hi : i.val + 1 = k := by dsimp [i]; omega
-      rw [← hi, coeff_paired_sum_reverse_lower u c z i,
-        coeff_paired_sum_reverse_lower u' c z' i]
+      rw [← hi, zz06 u c z i,
+        zz06 u' c z' i]
     · by_cases hu : n - k < n / 2
       · let i : Fin (n / 2) := ⟨n - k, hu⟩
         have hi : n + 1 - (i.val + 1) = k := by dsimp [i]; omega
@@ -5583,7 +5583,7 @@ lemma paired_sum_reverse_eq_pairSumPolynomial {n : ℕ} (u c : Fin (n / 2) → B
   paired_sum_reverse_eq u (fun _ ↦ false) c z (fun _ ↦ false)
 lemma coeff_pairSumPolynomial_lower {n : ℕ} (c : Fin (n / 2) → Bool) (i : Fin (n / 2)) :
     (pairSumPolynomial c).coeff (i.val + 1) = bitToF2 (c i) :=
-  coeff_paired_sum_reverse_lower (fun _ ↦ false) c (fun _ ↦ false) i
+  zz06 (fun _ ↦ false) c (fun _ ↦ false) i
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -5598,7 +5598,7 @@ lemma pairedDiscrepancy_togglesOn {d n : ℕ} {a : (ZMod 2)[X]}
   intro i hi u
   have hi1 : ((a + a.reverse) * pairSumPolynomial c).coeff (i.val + 1) = 1 :=
     (Finset.mem_filter.mp hi).2
-  have ht := autocorrelationDiscrepancy_togglePair ha (pairedPolynomial_endpoints u c z)
+  have ht := autocorrelationDiscrepancy_togglePair ha (zz02 u c z)
     (show 0 < i.val + 1 by omega) (show 2 * (i.val + 1) < n + 1 by have := i.isLt; omega)
   rw [paired_sum_reverse_eq_pairSumPolynomial, hi1] at ht
   have heq := (sub_eq_iff_eq_add.mp ht).trans (add_comm _ _)
@@ -5615,24 +5615,24 @@ lemma paired_discrepancies_zero_probability_le {d n : ℕ} {a : (ZMod 2)[X]}
 lemma paired_factor_congruence_probability_le {d n : ℕ} {a : (ZMod 2)[X]}
     (ha : HasF2Endpoints d a) (c : Fin (n / 2) → Bool) (z : Fin (n % 2) → Bool) :
     uniformProbability (fun u : Fin (n / 2) → Bool ↦
-      CongruentMod 4 (autocorrelation (zeroOneLift (a * pairedPolynomial u c z)))
-        (autocorrelation (zeroOneLift (a * (pairedPolynomial u c z).reverse)))) ≤
+      CongruentMod 4 (zz00 (zeroOneLift (a * pairedPolynomial u c z)))
+        (zz00 (zeroOneLift (a * (pairedPolynomial u c z).reverse)))) ≤
       (1 / 2 : ℝ) ^ (activeDiscrepancyIndices a c).card := by
-  apply le_trans (uniformProbability_mono (fun u h i ↦ ?_))
+  apply le_trans (zz03 (fun u h i ↦ ?_))
     (paired_discrepancies_zero_probability_le ha c z)
   have hb : (pairedPolynomial u c z).coeff 0 ≠ 0 := by
-    rw [(pairedPolynomial_endpoints u c z).constant]
+    rw [(zz02 u c z).constant]
     exact one_ne_zero
   exact (lifted_factor_congruent_four_iff a _ hb).mp h (i.val + 1)
 lemma f2_factor_congruence_probability_le_average {d n : ℕ} {a : (ZMod 2)[X]}
     (ha : HasF2Endpoints d a) :
     f2Probability n (fun b ↦
-      CongruentMod 4 (autocorrelation (zeroOneLift (a * b)))
-        (autocorrelation (zeroOneLift (a * b.reverse)))) ≤
+      CongruentMod 4 (zz00 (zeroOneLift (a * b)))
+        (zz00 (zeroOneLift (a * b.reverse)))) ≤
       uniformAverage (fun c : Fin (n / 2) → Bool ↦
         (1 / 2 : ℝ) ^ (activeDiscrepancyIndices a c).card) := by
-  rw [f2Probability_eq_paired_average]
-  apply uniformAverage_mono
+  rw [zz1f]
+  apply zz0w
   intro c
   exact uniformAverage_le (fun z ↦ paired_factor_congruence_probability_le ha c z)
 end OdlyzkoPoonen
@@ -5664,7 +5664,7 @@ lemma uniformProbability_firstTrueAt {n : ℕ} (i : Fin n) :
     uniformProbability (fun w : Fin n → Bool ↦ FirstTrueAt w i) =
       (1 / 2 : ℝ) ^ (i.val + 1) := by
   simp only [firstTrueAt_iff_prescribed]
-  rw [uniformProbability_prescribedBits, Fin.card_Iic]
+  rw [zz12, Fin.card_Iic]
 lemma exists_firstTrueAt_iff {n : ℕ} (w : Fin n → Bool) :
     (∃ i, FirstTrueAt w i) ↔ ¬ ∀ i, w i = false := by
   classical
@@ -5702,24 +5702,24 @@ lemma firstAsymmetryAt_paired_iff {n : ℕ} (u c : Fin (n / 2) → Bool)
     FirstAsymmetryAt (pairedPolynomial u c z) (i.val + 1) ↔ FirstTrueAt c i := by
   constructor
   · rintro ⟨hi, hprev⟩
-    rw [coeff_paired_sum_reverse_lower, bitToF2_eq_one_iff] at hi
+    rw [zz06, bitToF2_eq_one_iff] at hi
     refine ⟨hi, ?_⟩
     intro j hj
     apply (bitToF2_eq_zero_iff _).mp
-    rw [← coeff_paired_sum_reverse_lower u c z j]
+    rw [← zz06 u c z j]
     exact hprev (j.val + 1) (by have : j.val < i.val := hj; omega)
   · rintro ⟨hi, hprev⟩
     refine ⟨?_, ?_⟩
-    · rw [coeff_paired_sum_reverse_lower, bitToF2_eq_one_iff]
+    · rw [zz06, bitToF2_eq_one_iff]
       exact hi
     · intro k hk
       by_cases hk0 : k = 0
-      · rw [hk0, coeff_add, (pairedPolynomial_endpoints u c z).constant,
-          (pairedPolynomial_endpoints u c z).reverse.constant]
+      · rw [hk0, coeff_add, (zz02 u c z).constant,
+          (zz02 u c z).reverse.constant]
         exact CharTwo.add_self_eq_zero _
       · let j : Fin (n / 2) := ⟨k - 1, by have := i.isLt; omega⟩
         have hj : j.val + 1 = k := by dsimp [j]; omega
-        rw [← hj, coeff_paired_sum_reverse_lower, bitToF2_eq_zero_iff]
+        rw [← hj, zz06, bitToF2_eq_zero_iff]
         apply hprev j
         change j.val < i.val
         dsimp [j]
@@ -5727,7 +5727,7 @@ lemma firstAsymmetryAt_paired_iff {n : ℕ} (u c : Fin (n / 2) → Bool)
 lemma HasF2Endpoints.exists_firstAsymmetry {n : ℕ} {p : (ZMod 2)[X]}
     (hp : HasF2Endpoints (n + 1) p) (hne : p ≠ p.reverse) :
     ∃ i : Fin (n / 2), FirstAsymmetryAt p (i.val + 1) := by
-  obtain ⟨w, rfl⟩ := exists_f2WordPolynomial_eq hp
+  obtain ⟨w, rfl⟩ := zz1b hp
   let v := oppositeWordEquiv n w
   have hw : pairedPolynomial v.2.2 v.1 v.2.1 = f2WordPolynomial w := by
     change f2WordPolynomial ((oppositeWordEquiv n).symm (oppositeWordEquiv n w)) = _
@@ -5781,25 +5781,25 @@ namespace OdlyzkoPoonen
 open Polynomial
 noncomputable def f2InteriorPolynomial {m : ℕ} (w : Fin m → Bool) : (ZMod 2)[X] :=
   reducePolynomial 2 (interiorPolynomial w)
-lemma coeff_f2InteriorPolynomial {m : ℕ} (w : Fin m → Bool) (i : Fin m) :
+lemma zz1c {m : ℕ} (w : Fin m → Bool) (i : Fin m) :
     (f2InteriorPolynomial w).coeff (i.val + 1) = bitToF2 (w i) := by
-  rw [f2InteriorPolynomial, coeff_reducePolynomial, coeff_interiorPolynomial,
+  rw [f2InteriorPolynomial, zz09, coeff_interiorPolynomial,
     ← bitToF2_eq_int_cast]
 lemma coeff_f2InteriorPolynomial_outside {m : ℕ} (w : Fin m → Bool) (k : ℕ)
     (hk : k = 0 ∨ m < k) : (f2InteriorPolynomial w).coeff k = 0 := by
-  rw [f2InteriorPolynomial, coeff_reducePolynomial, coeff_interiorPolynomial_outside w k hk,
+  rw [f2InteriorPolynomial, zz09, zz0n w k hk,
     Int.cast_zero]
-lemma coeff_f2InteriorPolynomial_zero {m : ℕ} (w : Fin m → Bool) :
+lemma zz1h {m : ℕ} (w : Fin m → Bool) :
     (f2InteriorPolynomial w).coeff 0 = 0 :=
   coeff_f2InteriorPolynomial_outside w 0 (Or.inl rfl)
 lemma f2InteriorPolynomial_prefix {m : ℕ} {v w : Fin m → Bool} {i : Fin m}
     (h : ∀ j < i, v j = w j) {k : ℕ} (hk : k < i.val + 1) :
     (f2InteriorPolynomial v).coeff k = (f2InteriorPolynomial w).coeff k := by
   by_cases hk0 : k = 0
-  · rw [hk0, coeff_f2InteriorPolynomial_zero, coeff_f2InteriorPolynomial_zero]
+  · rw [hk0, zz1h, zz1h]
   · let j : Fin m := ⟨k - 1, by have := i.isLt; omega⟩
     have hj : j.val + 1 = k := by dsimp [j]; omega
-    rw [← hj, coeff_f2InteriorPolynomial, coeff_f2InteriorPolynomial]
+    rw [← hj, zz1c, zz1c]
     congr 1
     apply h j
     change j.val < i.val
@@ -5853,7 +5853,7 @@ noncomputable def coefficientConvolutionCorrection {m : ℕ} (q : (ZMod 2)[X])
     (w : Fin m → Bool) (i : Fin m) : Bool :=
   f2ToBit (∑ k ∈ Finset.range (i.val + 1),
     (f2InteriorPolynomial w).coeff k * q.coeff (i.val + 1 - k))
-lemma coefficientConvolutionCorrection_dependsOnEarlier {m : ℕ} (q : (ZMod 2)[X]) :
+lemma zz2b {m : ℕ} (q : (ZMod 2)[X]) :
     DependsOnEarlier (@coefficientConvolutionCorrection m q) := by
   intro i v w h
   apply congrArg f2ToBit
@@ -5865,14 +5865,14 @@ lemma coefficientConvolution_eq_triangular {m : ℕ} {q : (ZMod 2)[X]}
     coefficientConvolution q w = triangularBitMap (coefficientConvolutionCorrection q) w := by
   funext i
   unfold coefficientConvolution triangularBitMap coefficientConvolutionCorrection
-  rw [coeff_mul_constant_one q _ hq, coeff_f2InteriorPolynomial, f2ToBit_add,
+  rw [coeff_mul_constant_one q _ hq, zz1c, f2ToBit_add,
     f2ToBit_bitToF2]
-lemma uniformAverage_coefficientConvolution_half_weight {m : ℕ} {q : (ZMod 2)[X]}
+lemma zz27 {m : ℕ} {q : (ZMod 2)[X]}
     (hq : q.coeff 0 = 1) :
     uniformAverage (fun w : Fin m → Bool ↦
       (1 / 2 : ℝ) ^ trueBitCount (coefficientConvolution q w)) = (3 / 4 : ℝ) ^ m := by
   simp only [coefficientConvolution_eq_triangular hq]
-  exact uniformAverage_triangular_half_weight (coefficientConvolutionCorrection_dependsOnEarlier q)
+  exact uniformAverage_triangular_half_weight (zz2b q)
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -5914,7 +5914,7 @@ lemma uniformAverage_wordPrefix {m r : ℕ} (hr : r ≤ m) (f : (Fin r → Bool)
       uniformAverage_equiv (prefixWordEquiv hr) (fun v ↦ f v.1)
     _ = _ := by
       rw [uniformAverage_product (fun (v : Fin r → Bool) (_ : Fin (m - r) → Bool) ↦ f v)]
-      simp only [uniformAverage_const]
+      simp only [zz1u]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -5922,17 +5922,17 @@ open Polynomial
 lemma coeff_pairSumPolynomial_zero {n : ℕ} (c : Fin (n / 2) → Bool) :
     (pairSumPolynomial c).coeff 0 = 0 := by
   unfold pairSumPolynomial
-  rw [coeff_add, (pairedPolynomial_endpoints _ c _).constant,
-    (pairedPolynomial_endpoints _ c _).reverse.constant]
+  rw [coeff_add, (zz02 _ c _).constant,
+    (zz02 _ c _).reverse.constant]
   exact CharTwo.add_self_eq_zero _
 lemma pairSumPolynomial_prefix {n r : ℕ} (hr : r ≤ n / 2) (c : Fin (n / 2) → Bool)
     {k : ℕ} (hk : k ≤ r) :
     (pairSumPolynomial c).coeff k = (f2InteriorPolynomial (wordPrefix hr c)).coeff k := by
   by_cases hk0 : k = 0
-  · rw [hk0, coeff_pairSumPolynomial_zero, coeff_f2InteriorPolynomial_zero]
+  · rw [hk0, coeff_pairSumPolynomial_zero, zz1h]
   · let i : Fin r := ⟨k - 1, by omega⟩
     have hi : i.val + 1 = k := by dsimp [i]; omega
-    rw [← hi, coeff_f2InteriorPolynomial]
+    rw [← hi, zz1c]
     change (pairSumPolynomial c).coeff (i.val + 1) =
       bitToF2 (c ⟨i.val, lt_of_lt_of_le i.isLt hr⟩)
     exact coeff_pairSumPolynomial_lower c ⟨i.val, lt_of_lt_of_le i.isLt hr⟩
@@ -5999,7 +5999,7 @@ lemma exposureSlopeWord_shifted {n j : ℕ} {a q : (ZMod 2)[X]}
   change ((a + a.reverse) * pairSumPolynomial c).coeff (j + i.val + 1) =
     (q * f2InteriorPolynomial (wordPrefix (Nat.sub_le (n / 2) j) c)).coeff (i.val + 1)
   rw [Nat.add_assoc, coeff_mul_after_X_pow_factor _ hfactor]
-  apply coeff_mul_right_eq_of_prefix
+  apply zz1w
   intro k hk
   apply pairSumPolynomial_prefix
   have := i.isLt
@@ -6020,12 +6020,12 @@ lemma uniformAverage_active_discrepancy_weight {n j : ℕ} {a : (ZMod 2)[X]}
   simp only [hcount]
   exact (uniformAverage_wordPrefix (Nat.sub_le (n / 2) j)
     (fun w : Fin (n / 2 - j) → Bool ↦ (1 / 2 : ℝ) ^ trueBitCount (coefficientConvolution q w))).trans
-    (uniformAverage_coefficientConvolution_half_weight hq)
-lemma f2_factor_congruence_probability_le_of_firstAsymmetry {d n j : ℕ} {a : (ZMod 2)[X]}
+    (zz27 hq)
+lemma zz1t {d n j : ℕ} {a : (ZMod 2)[X]}
     (ha : HasF2Endpoints d a) (hfirst : FirstAsymmetryAt a j) (hj : j ≤ n / 2) :
     f2Probability n (fun b ↦
-      CongruentMod 4 (autocorrelation (zeroOneLift (a * b)))
-        (autocorrelation (zeroOneLift (a * b.reverse)))) ≤ (3 / 4 : ℝ) ^ (n / 2 - j) :=
+      CongruentMod 4 (zz00 (zeroOneLift (a * b)))
+        (zz00 (zeroOneLift (a * b.reverse)))) ≤ (3 / 4 : ℝ) ^ (n / 2 - j) :=
   (f2_factor_congruence_probability_le_average ha).trans_eq
     (uniformAverage_active_discrepancy_weight hfirst hj)
 end OdlyzkoPoonen
@@ -6035,10 +6035,10 @@ open Polynomial
 lemma f2Probability_firstAsymmetryAt {n : ℕ} (i : Fin (n / 2)) :
     f2Probability n (fun p ↦ FirstAsymmetryAt p (i.val + 1)) =
       (1 / 2 : ℝ) ^ (i.val + 1) := by
-  rw [f2Probability_eq_paired_average]
+  rw [zz1f]
   simp only [firstAsymmetryAt_paired_iff]
-  simp_rw [uniformProbability_eq_average_indicator, uniformAverage_const]
-  rw [← uniformProbability_eq_average_indicator, uniformProbability_firstTrueAt]
+  simp_rw [zz01, zz1u]
+  rw [← zz01, uniformProbability_firstTrueAt]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -6075,23 +6075,23 @@ end OdlyzkoPoonen
 namespace OdlyzkoPoonen
 open Polynomial
 open scoped BigOperators
-lemma f2PairProbability_first_asymmetry_contribution {s n : ℕ}
+lemma zz2t {s n : ℕ}
     (i : Fin (s / 2)) (hi : i.val + 1 ≤ n / 2) :
     f2PairProbability s n (fun a b ↦ FirstAsymmetryAt a (i.val + 1) ∧
-      CongruentMod 4 (autocorrelation (zeroOneLift (a * b)))
-        (autocorrelation (zeroOneLift (a * b.reverse)))) ≤
+      CongruentMod 4 (zz00 (zeroOneLift (a * b)))
+        (zz00 (zeroOneLift (a * b.reverse)))) ≤
       (1 / 2 : ℝ) ^ (i.val + 1) * (3 / 4 : ℝ) ^ (n / 2 - (i.val + 1)) := by
   let F (u : Fin s → Bool) : Prop := FirstAsymmetryAt (f2WordPolynomial u) (i.val + 1)
   let C (u : Fin s → Bool) (v : Fin n → Bool) : Prop :=
-    CongruentMod 4 (autocorrelation (zeroOneLift (f2WordPolynomial u * f2WordPolynomial v)))
-      (autocorrelation (zeroOneLift (f2WordPolynomial u * (f2WordPolynomial v).reverse)))
+    CongruentMod 4 (zz00 (zeroOneLift (f2WordPolynomial u * f2WordPolynomial v)))
+      (zz00 (zeroOneLift (f2WordPolynomial u * (f2WordPolynomial v).reverse)))
   have hfiber (u : Fin s → Bool) (hu : F u) :
       uniformProbability (C u) ≤ (3 / 4 : ℝ) ^ (n / 2 - (i.val + 1)) := by
     change f2Probability n (fun b ↦
-      CongruentMod 4 (autocorrelation (zeroOneLift (f2WordPolynomial u * b)))
-        (autocorrelation (zeroOneLift (f2WordPolynomial u * b.reverse)))) ≤ _
-    exact f2_factor_congruence_probability_le_of_firstAsymmetry
-      (f2WordPolynomial_endpoints u) hu hi
+      CongruentMod 4 (zz00 (zeroOneLift (f2WordPolynomial u * b)))
+        (zz00 (zeroOneLift (f2WordPolynomial u * b.reverse)))) ≤ _
+    exact zz1t
+      (zz0c u) hu hi
   have hprob : uniformProbability F = (1 / 2 : ℝ) ^ (i.val + 1) := by
     change f2Probability s (fun a ↦ FirstAsymmetryAt a (i.val + 1)) = _
     exact f2Probability_firstAsymmetryAt i
@@ -6101,14 +6101,14 @@ lemma f2PairProbability_first_asymmetry_contribution {s n : ℕ}
   exact h
 lemma f2PairProbability_factor_congruence_le {s n : ℕ} (hs : s ≤ n) :
     f2PairProbability s n (fun a b ↦ a ≠ a.reverse ∧
-      CongruentMod 4 (autocorrelation (zeroOneLift (a * b)))
-        (autocorrelation (zeroOneLift (a * b.reverse)))) ≤
+      CongruentMod 4 (zz00 (zeroOneLift (a * b)))
+        (zz00 (zeroOneLift (a * b.reverse)))) ≤
       2 * (3 / 4 : ℝ) ^ (n / 2) := by
   classical
   unfold f2PairProbability
   let C (u : Fin s → Bool) (v : Fin n → Bool) : Prop :=
-    CongruentMod 4 (autocorrelation (zeroOneLift (f2WordPolynomial u * f2WordPolynomial v)))
-      (autocorrelation (zeroOneLift (f2WordPolynomial u * (f2WordPolynomial v).reverse)))
+    CongruentMod 4 (zz00 (zeroOneLift (f2WordPolynomial u * f2WordPolynomial v)))
+      (zz00 (zeroOneLift (f2WordPolynomial u * (f2WordPolynomial v).reverse)))
   let F (i : Fin (s / 2)) (u : Fin s → Bool) : Prop :=
     FirstAsymmetryAt (f2WordPolynomial u) (i.val + 1)
   have hhalf : s / 2 ≤ n / 2 := Nat.div_le_div_right hs
@@ -6117,13 +6117,13 @@ lemma f2PairProbability_factor_congruence_le {s n : ℕ} (hs : s ≤ n) :
   calc
     _ ≤ uniformProbability (fun v : (Fin s → Bool) × (Fin n → Bool) ↦
         ∃ i : Fin (s / 2), F i v.1 ∧ C v.1 v.2) := by
-      apply uniformProbability_mono
+      apply zz03
       intro v hv
-      obtain ⟨i, hi⟩ := (f2WordPolynomial_endpoints v.1).exists_firstAsymmetry hv.1
+      obtain ⟨i, hi⟩ := (zz0c v.1).exists_firstAsymmetry hv.1
       exact ⟨i, hi, hv.2⟩
     _ ≤ ∑ i : Fin (s / 2), uniformProbability
         (fun v : (Fin s → Bool) × (Fin n → Bool) ↦ F i v.1 ∧ C v.1 v.2) :=
-      uniformProbability_exists_le_sum
+      zz2p
         (fun (i : Fin (s / 2)) (v : (Fin s → Bool) × (Fin n → Bool)) ↦ F i v.1 ∧ C v.1 v.2)
     _ ≤ ∑ i : Fin (s / 2), (1 / 2 : ℝ) ^ (i.val + 1) *
         (3 / 4 : ℝ) ^ (n / 2 - (i.val + 1)) := by
@@ -6131,12 +6131,12 @@ lemma f2PairProbability_factor_congruence_le {s n : ℕ} (hs : s ≤ n) :
       intro i _
       have hi : i.val + 1 ≤ n / 2 := by have := i.isLt; omega
       simpa only [f2PairProbability, F, C] using
-        f2PairProbability_first_asymmetry_contribution (n := n) i hi
+        zz2t (n := n) i hi
     _ ≤ _ := asymmetry_geometric_sum_le hhalf
 theorem factor_pair_congruence_probability (d e : ℕ) (hd : 1 ≤ d) (hde : d ≤ e) :
     f2PairProbability (d - 1) (e - 1) (fun a b ↦ a ≠ a.reverse ∧
-      CongruentMod 4 (autocorrelation (zeroOneLift (a * b)))
-        (autocorrelation (zeroOneLift (a * b.reverse)))) ≤
+      CongruentMod 4 (zz00 (zeroOneLift (a * b)))
+        (zz00 (zeroOneLift (a * b.reverse)))) ≤
       2 * (3 / 4 : ℝ) ^ ((e - 1) / 2) := by
   exact f2PairProbability_factor_congruence_le (by omega)
 end OdlyzkoPoonen
@@ -6177,27 +6177,27 @@ open Polynomial
 def HasFactorWitness (d e : ℕ) (p : ℤ[X]) : Prop :=
   ∃ a b : (ZMod 2)[X], HasF2Endpoints d a ∧ HasF2Endpoints e b ∧
     p = zeroOneLift (a * b) ∧ a ≠ a.reverse ∧
-    CongruentMod 4 (autocorrelation (zeroOneLift (a * b)))
-      (autocorrelation (zeroOneLift (a * b.reverse)))
+    CongruentMod 4 (zz00 (zeroOneLift (a * b)))
+      (zz00 (zeroOneLift (a * b.reverse)))
 lemma hasFactorWitness_iff_words {d e : ℕ} (hd : 1 ≤ d) (he : 1 ≤ e) (p : ℤ[X]) :
     HasFactorWitness d e p ↔
       ∃ v : (Fin (d - 1) → Bool) × (Fin (e - 1) → Bool),
         (f2WordPolynomial v.1 ≠ (f2WordPolynomial v.1).reverse ∧
           CongruentMod 4
-            (autocorrelation (zeroOneLift (f2WordPolynomial v.1 * f2WordPolynomial v.2)))
-            (autocorrelation (zeroOneLift (f2WordPolynomial v.1 * (f2WordPolynomial v.2).reverse)))) ∧
+            (zz00 (zeroOneLift (f2WordPolynomial v.1 * f2WordPolynomial v.2)))
+            (zz00 (zeroOneLift (f2WordPolynomial v.1 * (f2WordPolynomial v.2).reverse)))) ∧
         p = zeroOneLift (f2WordPolynomial v.1 * f2WordPolynomial v.2) := by
   constructor
   · rintro ⟨a, b, ha, hb, hp, hna, hcong⟩
     have ha' : HasF2Endpoints ((d - 1) + 1) a := by simpa only [Nat.sub_add_cancel hd] using ha
     have hb' : HasF2Endpoints ((e - 1) + 1) b := by simpa only [Nat.sub_add_cancel he] using hb
-    obtain ⟨u, rfl⟩ := exists_f2WordPolynomial_eq ha'
-    obtain ⟨v, rfl⟩ := exists_f2WordPolynomial_eq hb'
+    obtain ⟨u, rfl⟩ := zz1b ha'
+    obtain ⟨v, rfl⟩ := zz1b hb'
     exact ⟨⟨u, v⟩, ⟨hna, hcong⟩, hp⟩
   · rintro ⟨⟨u, v⟩, ⟨hna, hcong⟩, hp⟩
     refine ⟨f2WordPolynomial u, f2WordPolynomial v, ?_, ?_, hp, hna, hcong⟩
-    · simpa only [Nat.sub_add_cancel hd] using f2WordPolynomial_endpoints u
-    · simpa only [Nat.sub_add_cancel he] using f2WordPolynomial_endpoints v
+    · simpa only [Nat.sub_add_cancel hd] using zz0c u
+    · simpa only [Nat.sub_add_cancel he] using zz0c v
 lemma factor_pair_word_card_ratio {d e : ℕ} (hd : 1 ≤ d) (he : 1 ≤ e) :
     (Fintype.card ((Fin (d - 1) → Bool) × (Fin (e - 1) → Bool)) : ℝ) /
       Fintype.card (Fin (d + e - 1) → Bool) = (1 / 2 : ℝ) := by
@@ -6212,8 +6212,8 @@ lemma binaryProbability_factor_witness_le {d e : ℕ} (hd : 1 ≤ d) (hde : d �
   let E (v : (Fin (d - 1) → Bool) × (Fin (e - 1) → Bool)) : Prop :=
     f2WordPolynomial v.1 ≠ (f2WordPolynomial v.1).reverse ∧
       CongruentMod 4
-        (autocorrelation (zeroOneLift (f2WordPolynomial v.1 * f2WordPolynomial v.2)))
-        (autocorrelation (zeroOneLift (f2WordPolynomial v.1 * (f2WordPolynomial v.2).reverse)))
+        (zz00 (zeroOneLift (f2WordPolynomial v.1 * f2WordPolynomial v.2)))
+        (zz00 (zeroOneLift (f2WordPolynomial v.1 * (f2WordPolynomial v.2).reverse)))
   have hbound := uniformProbability_exists_image_le
     (fun v : (Fin (d - 1) → Bool) × (Fin (e - 1) → Bool) ↦
       zeroOneLift (f2WordPolynomial v.1 * f2WordPolynomial v.2))
@@ -6257,14 +6257,14 @@ lemma binaryProbability_companion_le_split_sum (n : ℕ) (hn : 1 ≤ n) :
   calc
     _ ≤ uniformProbability (fun w : Fin (n - 1) → Bool ↦
         ∃ i : Fin (n / 2), HasFactorWitness (i.val + 1) (n - (i.val + 1)) (wordPolynomial w)) := by
-      apply uniformProbability_mono
+      apply zz03
       intro w hw
       have hp : HasBinaryEndpoints n (wordPolynomial w) := by
-        simpa only [Nat.sub_add_cancel hn] using wordPolynomial_endpoints w
+        simpa only [Nat.sub_add_cancel hn] using zz05 w
       exact hw.exists_factor_witness hp
     _ ≤ ∑ i : Fin (n / 2), uniformProbability (fun w : Fin (n - 1) → Bool ↦
         HasFactorWitness (i.val + 1) (n - (i.val + 1)) (wordPolynomial w)) :=
-      uniformProbability_exists_le_sum
+      zz2p
         (fun (i : Fin (n / 2)) (w : Fin (n - 1) → Bool) ↦
           HasFactorWitness (i.val + 1) (n - (i.val + 1)) (wordPolynomial w))
     _ ≤ _ := by
@@ -6372,47 +6372,47 @@ lemma reducible_without_cyclotomic_probability_le {n : ℕ} (hn : 1 ≤ n) :
   calc
     _ ≤ binaryProbability (n - 1) (fun p ↦ HasModFourCompanion n p ∨
         (HasLargeReciprocalIntegerDivisor 1 p ∧ ¬ HasCyclotomicDivisor p)) := by
-      apply uniformProbability_mono
+      apply zz03
       intro w hw
-      have hp := wordPolynomial_endpoints w
+      have hp := zz05 w
       rw [Nat.sub_add_cancel hn] at hp
       rcases hp.companion_or_reciprocal_of_reducible hn hw.1 with h | h
       · exact Or.inl h
       · exact Or.inr ⟨h, hw.2⟩
-    _ ≤ _ := binaryProbability_or_le_add _ _ _
-lemma reducible_sub_minus_one_probability_eq {n : ℕ} (hn : 2 ≤ n) :
+    _ ≤ _ := zz0o _ _ _
+lemma zz1m {n : ℕ} (hn : 2 ≤ n) :
     binaryProbability (n - 1) ReducibleOverRat -
       binaryProbability (n - 1) (fun p ↦ p.eval (-1) = 0) =
         binaryProbability (n - 1) (fun p ↦ ReducibleOverRat p ∧ p.eval (-1) ≠ 0) := by
   apply uniformProbability_sub_of_imp
   intro w hw
-  have hp := wordPolynomial_endpoints w
+  have hp := zz05 w
   rw [Nat.sub_add_cancel (show 1 ≤ n by omega)] at hp
   exact hp.reducible_of_minus_one hn hw
 lemma reducible_sub_minus_one_probability_nonneg {n : ℕ} (hn : 2 ≤ n) :
     0 ≤ binaryProbability (n - 1) ReducibleOverRat -
       binaryProbability (n - 1) (fun p ↦ p.eval (-1) = 0) := by
-  rw [reducible_sub_minus_one_probability_eq hn]
-  exact uniformProbability_nonneg _
+  rw [zz1m hn]
+  exact zz07 _
 lemma reducible_sub_minus_one_probability_le {n : ℕ} (hn : 2 ≤ n) :
     binaryProbability (n - 1) ReducibleOverRat -
       binaryProbability (n - 1) (fun p ↦ p.eval (-1) = 0) ≤
         binaryProbability (n - 1) (fun p ↦ ReducibleOverRat p ∧ ¬ HasCyclotomicDivisor p) +
           binaryProbability (n - 1) HasHigherCyclotomicDivisor := by
-  rw [reducible_sub_minus_one_probability_eq hn]
+  rw [zz1m hn]
   calc
     _ ≤ binaryProbability (n - 1) (fun p ↦
         (ReducibleOverRat p ∧ ¬ HasCyclotomicDivisor p) ∨ HasHigherCyclotomicDivisor p) := by
-      apply uniformProbability_mono
+      apply zz03
       intro w hw
-      have hp := wordPolynomial_endpoints w
+      have hp := zz05 w
       rw [Nat.sub_add_cancel (show 1 ≤ n by omega)] at hp
       by_cases hc : HasCyclotomicDivisor (wordPolynomial w)
       · rcases hp.cyclotomic_alternative hc with h | h
         · exact Or.inr h
         · exact False.elim (hw.2 h)
       · exact Or.inl ⟨hw.1, hc⟩
-    _ ≤ _ := binaryProbability_or_le_add _ _ _
+    _ ≤ _ := zz0o _ _ _
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -6424,25 +6424,25 @@ lemma binaryProbability_companion_isBigO (A : ℝ) :
     (by norm_num : (3 / 4 : ℝ) < 1) A).const_mul_left 8
   refine (Asymptotics.IsBigO.of_norm_eventuallyLE ?_).trans h
   filter_upwards [eventually_ge_atTop 1] with n hn
-  have hp0 : 0 ≤ binaryProbability (n - 1) (HasModFourCompanion n) := uniformProbability_nonneg _
+  have hp0 : 0 ≤ binaryProbability (n - 1) (HasModFourCompanion n) := zz07 _
   simpa only [Real.norm_eq_abs, abs_of_nonneg hp0,
     abs_of_nonneg (show (0 : ℝ) ≤ 8 * (3 / 4 : ℝ) ^ ((n - 1) / 4) by positivity)]
     using mod_four_companion_probability_le n hn
-lemma binaryProbability_reducible_noncyclotomic_isBigO (A : ℝ) (hA : 0 < A) :
+lemma zz2g (A : ℝ) (hA : 0 < A) :
     (fun n : ℕ ↦ binaryProbability (n - 1) (fun P ↦
       ReducibleOverRat P ∧ ¬ HasCyclotomicDivisor P)) =O[atTop]
         (fun n : ℕ ↦ (n : ℝ) ^ (-A)) := by
   have h := (binaryProbability_companion_isBigO A).add
-    (binaryProbability_reciprocal_noncyclotomic_isBigO A hA)
+    (zz2c A hA)
   refine (Asymptotics.IsBigO.of_norm_eventuallyLE ?_).trans h
   filter_upwards [eventually_ge_atTop 1] with n hn
   have hprob := reducible_without_cyclotomic_probability_le hn
   have hnonneg : 0 ≤ binaryProbability (n - 1) (fun P ↦
-      ReducibleOverRat P ∧ ¬ HasCyclotomicDivisor P) := uniformProbability_nonneg _
+      ReducibleOverRat P ∧ ¬ HasCyclotomicDivisor P) := zz07 _
   have hsum : 0 ≤ binaryProbability (n - 1) (HasModFourCompanion n) +
       binaryProbability (n - 1) (fun P ↦
         HasLargeReciprocalIntegerDivisor 1 P ∧ ¬ HasCyclotomicDivisor P) :=
-    add_nonneg (uniformProbability_nonneg _) (uniformProbability_nonneg _)
+    add_nonneg (zz07 _) (zz07 _)
   simpa only [Pi.add_apply, Real.norm_eq_abs, abs_of_nonneg hnonneg, abs_of_nonneg hsum] using hprob
 end OdlyzkoPoonen
 
@@ -6466,12 +6466,12 @@ noncomputable def booleanWordFinsetEquiv (n : ℕ) : (Fin n → Bool) ≃ Finset
     simp
 lemma trueBitCount_eq_card (n : ℕ) (w : Fin n → Bool) :
     trueBitCount w = (booleanWordFinsetEquiv n w).card := rfl
-lemma uniformProbability_trueBitCount (n k : ℕ) :
+lemma zz1d (n k : ℕ) :
     uniformProbability (fun w : Fin n → Bool ↦ trueBitCount w = k) =
       (n.choose k : ℝ) / (2 : ℝ) ^ n := by
   classical
   simp_rw [trueBitCount_eq_card]
-  rw [uniformProbability_equiv (booleanWordFinsetEquiv n)
+  rw [zz0l (booleanWordFinsetEquiv n)
     (fun s : Finset (Fin n) ↦ s.card = k)]
   unfold uniformProbability
   rw [← Fintype.card_subtype, Fintype.card_finset_len]
@@ -6536,14 +6536,14 @@ namespace OdlyzkoPoonen
 open scoped Nat
 noncomputable def centralBinomialMass (n : ℕ) : ℝ :=
   (Nat.centralBinom n : ℝ) / 4 ^ n
-lemma centralBinomialMass_pos (n : ℕ) : 0 < centralBinomialMass n := by
+lemma zz20 (n : ℕ) : 0 < centralBinomialMass n := by
   unfold centralBinomialMass
   exact div_pos (Nat.cast_pos.mpr (Nat.centralBinom_pos n)) (by positivity)
-lemma centralBinomialMass_eq_choose (n : ℕ) :
+lemma zz1q (n : ℕ) :
     centralBinomialMass n = ((2 * n).choose n : ℝ) / (2 : ℝ) ^ (2 * n) := by
   rw [centralBinomialMass, Nat.centralBinom_eq_two_mul_choose, pow_mul]
   norm_num
-lemma centralBinomialMass_wallis_identity (n : ℕ) :
+lemma zz21 (n : ℕ) :
     Real.Wallis.W n * ((2 * (n : ℝ) + 1) * centralBinomialMass n ^ 2) = 1 := by
   have hf : (Nat.centralBinom n : ℝ) * (n ! : ℝ) ^ 2 = ((2 * n)! : ℝ) := by
     have h := Nat.choose_mul_factorial_mul_factorial (show n ≤ 2 * n by omega)
@@ -6566,7 +6566,7 @@ lemma centralBinomialMass_wallis_identity (n : ℕ) :
 lemma centralBinomialMass_sq_lower (n : ℕ) :
     2 / (Real.pi * (2 * (n : ℝ) + 1)) ≤ centralBinomialMass n ^ 2 := by
   have hw := Real.Wallis.W_le n
-  have hi := centralBinomialMass_wallis_identity n
+  have hi := zz21 n
   have hmul := mul_le_mul_of_nonneg_right hw
     (show 0 ≤ (2 * (n : ℝ) + 1) * centralBinomialMass n ^ 2 by positivity)
   rw [hi] at hmul
@@ -6576,7 +6576,7 @@ lemma centralBinomialMass_sq_upper_aux (n : ℕ) :
     Real.pi * (2 * (n : ℝ) + 1) ^ 2 * centralBinomialMass n ^ 2 ≤
       4 * ((n : ℝ) + 1) := by
   have hw := Real.Wallis.le_W n
-  have hi := centralBinomialMass_wallis_identity n
+  have hi := zz21 n
   have hmul := mul_le_mul_of_nonneg_right hw
     (show 0 ≤ (2 * (n : ℝ) + 1) * centralBinomialMass n ^ 2 by positivity)
   rw [hi] at hmul
@@ -6597,10 +6597,10 @@ lemma centralBinomialMass_sq_upper {n : ℕ} (hn : 1 ≤ n) :
       (centralBinomialMass n ^ 2 * (Real.pi * (n : ℝ))) ≤
       4 * ((n : ℝ) + 1) * 1 := by nlinarith
   exact (mul_le_mul_iff_right₀ (by positivity : 0 < 4 * ((n : ℝ) + 1))).mp h
-lemma centralBinomialMass_le_sqrt {n : ℕ} (hn : 1 ≤ n) :
+lemma zz13 {n : ℕ} (hn : 1 ≤ n) :
     centralBinomialMass n ≤ 1 / Real.sqrt (Real.pi * (n : ℝ)) := by
   have h := Real.sqrt_le_sqrt (centralBinomialMass_sq_upper hn)
-  simpa [Real.sqrt_sq (centralBinomialMass_pos n).le, Real.sqrt_div] using h
+  simpa [Real.sqrt_sq (zz20 n).le, Real.sqrt_div] using h
 lemma centralBinomialMass_abs_sub_sqrt_le {n : ℕ} (hn : 1 ≤ n) :
     |centralBinomialMass n - 1 / Real.sqrt (Real.pi * (n : ℝ))| ≤
       (1 / Real.sqrt (Real.pi * (n : ℝ))) / (2 * (n : ℝ) + 1) := by
@@ -6611,7 +6611,7 @@ lemma centralBinomialMass_abs_sub_sqrt_le {n : ℕ} (hn : 1 ≤ n) :
   have ht2 : t ^ 2 = 1 / (Real.pi * (n : ℝ)) := by
     dsimp [t]
     rw [div_pow, Real.sq_sqrt hp.le, one_pow]
-  have hu : centralBinomialMass n ≤ t := centralBinomialMass_le_sqrt hn
+  have hu : centralBinomialMass n ≤ t := zz13 hn
   have hl := centralBinomialMass_sq_lower n
   have hi : t ^ 2 - 2 / (Real.pi * (2 * (n : ℝ) + 1)) =
       t ^ 2 / (2 * (n : ℝ) + 1) := by
@@ -6622,7 +6622,7 @@ lemma centralBinomialMass_abs_sub_sqrt_le {n : ℕ} (hn : 1 ≤ n) :
     rw [← hi]
     linarith
   have hmul : t * (t - centralBinomialMass n) ≤ t ^ 2 / (2 * (n : ℝ) + 1) := by
-    nlinarith [mul_nonneg (centralBinomialMass_pos n).le (sub_nonneg.mpr hu)]
+    nlinarith [mul_nonneg (zz20 n).le (sub_nonneg.mpr hu)]
   have he : t ^ 2 / (2 * (n : ℝ) + 1) = t * (t / (2 * (n : ℝ) + 1)) := by ring
   rw [he] at hmul
   have hd := (mul_le_mul_iff_right₀ ht).mp hmul
@@ -6704,7 +6704,7 @@ lemma uniformProbability_trueBitCount_le_central {m r : ℕ}
     calc
       (2 : ℝ) ^ (2 * r) ≤ 2 ^ (m + 1) := by gcongr; norm_num
       _ = 2 * (2 : ℝ) ^ m := by rw [pow_succ]; ring
-  rw [uniformProbability_trueBitCount]
+  rw [zz1d]
   calc
     _ ≤ (Nat.centralBinom r : ℝ) / (2 : ℝ) ^ m := by gcongr
     _ ≤ (2 * (Nat.centralBinom r : ℝ)) / (2 : ℝ) ^ (2 * r) := by
@@ -6712,7 +6712,7 @@ lemma uniformProbability_trueBitCount_le_central {m r : ℕ}
       have h := mul_le_mul_of_nonneg_left hp (Nat.cast_nonneg (Nat.centralBinom r))
       nlinarith
     _ = 2 * centralBinomialMass r := by
-      rw [centralBinomialMass_eq_choose, Nat.centralBinom_eq_two_mul_choose]
+      rw [zz1q, Nat.centralBinom_eq_two_mul_choose]
       ring
 lemma uniformProbability_trueBitCount_le_sqrt (m k : ℕ) :
     uniformProbability (fun w : Fin m → Bool ↦ trueBitCount w = k) ≤
@@ -6738,7 +6738,7 @@ lemma uniformProbability_trueBitCount_le_sqrt (m k : ℕ) :
   calc
     _ ≤ 2 * centralBinomialMass r := uniformProbability_trueBitCount_le_central hmr hrm k
     _ ≤ 2 * (1 / Real.sqrt (Real.pi * (r : ℝ))) := by
-      exact mul_le_mul_of_nonneg_left (centralBinomialMass_le_sqrt hr) (by norm_num)
+      exact mul_le_mul_of_nonneg_left (zz13 hr) (by norm_num)
     _ ≤ 2 / Real.sqrt (r : ℝ) := by
       simpa only [mul_one_div] using mul_le_mul_of_nonneg_left (inverse_sqrt_pi_le hr0) (by norm_num : (0 : ℝ) ≤ 2)
     _ ≤ 4 / Real.sqrt ((m : ℝ) + 1) := by
@@ -6749,7 +6749,7 @@ lemma uniformProbability_bitValue_sum_le (m : ℕ) (z : ℤ) :
       4 / Real.sqrt ((m : ℝ) + 1) := by
   calc
     _ ≤ uniformProbability (fun w : Fin m → Bool ↦ trueBitCount w = z.toNat) := by
-      apply uniformProbability_mono
+      apply zz03
       intro w hw
       rw [sum_bitValue_eq_trueBitCount] at hw
       simpa only [Int.toNat_natCast] using congrArg Int.toNat hw
@@ -6759,7 +6759,7 @@ lemma uniformProbability_shifted_bitValue_sum_le (m : ℕ) (a z : ℤ) :
       4 / Real.sqrt ((m : ℝ) + 1) := by
   calc
     _ ≤ uniformProbability (fun w : Fin m → Bool ↦ (∑ i, bitValue (w i)) = z - a) := by
-      apply uniformProbability_mono
+      apply zz03
       intro w hw
       omega
     _ ≤ _ := uniformProbability_bitValue_sum_le m (z - a)
@@ -6780,7 +6780,7 @@ lemma uniformProbability_finite_bit_sum_le {ι : Type*} [Fintype ι] [DecidableE
   calc
     _ = uniformProbability
         (fun w : Fin (Fintype.card ι) → Bool ↦ a + ∑ i : ι, bitValue (w (e i)) = z) :=
-      (uniformProbability_equiv ew (fun w : ι → Bool ↦ a + ∑ i, bitValue (w i) = z)).symm
+      (zz0l ew (fun w : ι → Bool ↦ a + ∑ i, bitValue (w i) = z)).symm
     _ = uniformProbability
         (fun w : Fin (Fintype.card ι) → Bool ↦ a + ∑ i, bitValue (w i) = z) := by
       congr 1
@@ -6835,7 +6835,7 @@ end OdlyzkoPoonen
 namespace OdlyzkoPoonen
 open Polynomial
 open scoped BigOperators Classical
-lemma X_pow_sub_one_dvd_pow_sub_residue (k n : ℕ) :
+lemma zz2k (k n : ℕ) :
     (X ^ k - 1 : ℤ[X]) ∣ X ^ n - X ^ (n % k) := by
   have h : (X ^ k - 1 : ℤ[X]) ∣ (X ^ k) ^ (n / k) - 1 := by
     simpa only [one_pow] using sub_dvd_pow_sub_pow (X ^ k : ℤ[X]) 1 (n / k)
@@ -6858,9 +6858,9 @@ lemma wordPolynomial_sub_residue_dvd {m : ℕ} (k : ℕ) (w : Fin m → Bool) :
   rw [he]
   apply dvd_add
   · exact Finset.dvd_sum (fun i _ ↦ dvd_mul_of_dvd_right
-      (X_pow_sub_one_dvd_pow_sub_residue k (i.val + 1)) _)
-  · exact X_pow_sub_one_dvd_pow_sub_residue k (m + 1)
-lemma cyclotomic_dvd_wordResiduePolynomial_iff {m : ℕ} (k : ℕ) (w : Fin m → Bool) :
+      (zz2k k (i.val + 1)) _)
+  · exact zz2k k (m + 1)
+lemma zz1j {m : ℕ} (k : ℕ) (w : Fin m → Bool) :
     cyclotomic k ℤ ∣ wordResiduePolynomial k w ↔ cyclotomic k ℤ ∣ wordPolynomial w := by
   have hd := dvd_trans (cyclotomic.dvd_X_pow_sub_one k ℤ)
     (wordPolynomial_sub_residue_dvd k w)
@@ -6882,7 +6882,7 @@ lemma coeff_wordResiduePolynomial {m : ℕ} (k : ℕ) (w : Fin m → Bool) (r : 
   simp only [wordResiduePolynomial, coeff_add, finsetSum_coeff, coeff_C_mul,
     coeff_X_pow, coeff_one, hs, residueEndpointShift]
   ring
-lemma coeff_wordResiduePolynomial_above {m k : ℕ} (hk : 0 < k)
+lemma zz2j {m k : ℕ} (hk : 0 < k)
     (w : Fin m → Bool) {r : ℕ} (hr : k ≤ r) :
     (wordResiduePolynomial k w).coeff r = 0 := by
   have hr0 : r ≠ 0 := by omega
@@ -6928,7 +6928,7 @@ lemma coeff_wordResiduePolynomial_eq_block {m k : ℕ} (hk : 0 < k)
   unfold residueBlockCoefficient
   congr 1
   exact ((residueFiberEquiv m hk r).sum_comp (fun i ↦ bitValue (w i.val))).symm
-lemma coeff_wordResiduePolynomial_grouped {m k : ℕ} (hk : 0 < k)
+lemma zz0v {m k : ℕ} (hk : 0 < k)
     (w : ∀ r : Fin k, {i : Fin m // residueIndex hk i = r} → Bool) (r : Fin k) :
     (wordResiduePolynomial k ((groupWordEquiv (residueIndex hk)).symm w)).coeff r.val =
       residueBlockCoefficient m hk r (w r) := by
@@ -6939,7 +6939,7 @@ lemma card_residueIndex_fiber_add_one_ge (m : ℕ) {k : ℕ} (hk : 0 < k) (r : F
       (Fintype.card {i : Fin m // residueIndex hk i = r} : ℝ) + 1 := by
   rw [Fintype.card_congr (residueFiberEquiv m hk r)]
   exact card_positive_residue_class_add_one_ge m hk r
-lemma uniformProbability_residueBlockCoefficient_le (m : ℕ) {k : ℕ}
+lemma zz2u (m : ℕ) {k : ℕ}
     (hk : 0 < k) (r : Fin k) (z : ℤ) :
     uniformProbability (fun w ↦ residueBlockCoefficient m hk r w = z) ≤
       4 / Real.sqrt (((m : ℝ) + 1) / k) := by
@@ -6950,21 +6950,21 @@ lemma uniformProbability_residueBlockCoefficient_le (m : ℕ) {k : ℕ}
     _ ≤ _ := by
       apply div_le_div_of_nonneg_left (by norm_num) (by positivity)
       exact Real.sqrt_le_sqrt (card_residueIndex_fiber_add_one_ge m hk r)
-lemma cyclotomic_dvd_determines_low_residue_coefficients {m k : ℕ} (hk : 0 < k)
+lemma zz23 {m k : ℕ} (hk : 0 < k)
     (v w : Fin m → Bool) (hv : cyclotomic k ℤ ∣ wordPolynomial v)
     (hw : cyclotomic k ℤ ∣ wordPolynomial w)
     (hhigh : ∀ r : Fin k, k.totient ≤ r.val →
       (wordResiduePolynomial k v).coeff r.val = (wordResiduePolynomial k w).coeff r.val) :
     wordResiduePolynomial k v = wordResiduePolynomial k w := by
   apply eq_of_dvd_of_high_coefficients_eq (cyclotomic.monic k ℤ).ne_zero
-    ((cyclotomic_dvd_wordResiduePolynomial_iff k v).mpr hv)
-    ((cyclotomic_dvd_wordResiduePolynomial_iff k w).mpr hw)
+    ((zz1j k v).mpr hv)
+    ((zz1j k w).mpr hw)
   intro i hi
   rw [natDegree_cyclotomic] at hi
   by_cases hik : i < k
   · exact hhigh ⟨i, hik⟩ hi
-  · rw [coeff_wordResiduePolynomial_above hk v (by omega),
-      coeff_wordResiduePolynomial_above hk w (by omega)]
+  · rw [zz2j hk v (by omega),
+      zz2j hk w (by omega)]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -6983,25 +6983,25 @@ lemma binaryProbability_cyclotomic_residue_bound (m : ℕ) {k : ℕ} (hk : 0 < k
       (hhigh : ∀ r : Fin k, ¬r.val < k.totient → v r = w r) :
       ∀ r : Fin k, r.val < k.totient →
         residueBlockCoefficient m hk r (v r) = residueBlockCoefficient m hk r (w r) := by
-    have hpoly := cyclotomic_dvd_determines_low_residue_coefficients hk
+    have hpoly := zz23 hk
       (e.symm v) (e.symm w) hv hw (fun r hr ↦ by
         change (wordResiduePolynomial k ((groupWordEquiv (residueIndex hk)).symm v)).coeff r.val =
           (wordResiduePolynomial k ((groupWordEquiv (residueIndex hk)).symm w)).coeff r.val
-        rw [coeff_wordResiduePolynomial_grouped, coeff_wordResiduePolynomial_grouped,
+        rw [zz0v, zz0v,
           hhigh r (by omega)])
     intro r _
     have heq := congrArg (fun p : ℤ[X] ↦ p.coeff r.val) hpoly
-    simpa only [e, coeff_wordResiduePolynomial_grouped] using heq
+    simpa only [e, zz0v] using heq
   calc
     _ = uniformProbability E := by
-      exact (uniformProbability_equiv e.symm
+      exact (zz0l e.symm
         (fun w : Fin m → Bool ↦ cyclotomic k ℤ ∣ wordPolynomial w)).symm
     _ ≤ ∏ r : {r : Fin k // r.val < k.totient}, c := by
-      exact uniformProbability_selected_coordinates_le
+      exact zz15
         (fun r : Fin k ↦ r.val < k.totient) E
         (fun r ↦ residueBlockCoefficient m hk r) (fun _ ↦ c)
         (fun _ _ ↦ by dsimp [c]; positivity)
-        (fun r _ z ↦ uniformProbability_residueBlockCoefficient_le m hk r z) hunique
+        (fun r _ z ↦ zz2u m hk r z) hunique
     _ = _ := by
       let er : {r : Fin k // r.val < k.totient} ≃ Fin k.totient :=
         { toFun := fun r ↦ ⟨r.val.val, r.property⟩
@@ -7009,7 +7009,7 @@ lemma binaryProbability_cyclotomic_residue_bound (m : ℕ) {k : ℕ} (hk : 0 < k
           left_inv := fun _ ↦ rfl
           right_inv := fun _ ↦ rfl }
       rw [Finset.prod_const, Finset.card_univ, Fintype.card_congr er, Fintype.card_fin]
-lemma binaryProbability_cyclotomic_residue_bound_degree {n k : ℕ}
+lemma zz0q {n k : ℕ}
     (hn : 1 ≤ n) (hk : 0 < k) :
     binaryProbability (n - 1) (fun p ↦ cyclotomic k ℤ ∣ p) ≤
       (4 / Real.sqrt ((n : ℝ) / k)) ^ k.totient := by
@@ -7026,7 +7026,7 @@ lemma HasBinaryEndpoints.cyclotomic_order_le {n k : ℕ} {p : ℤ[X]}
   have hdegree := natDegree_le_of_dvd hd hp.ne_zero
   rw [natDegree_cyclotomic, hp.degree] at hdegree
   calc
-    k ≤ 2 * k.totient ^ 2 := order_le_two_totient_sq k
+    k ≤ 2 * k.totient ^ 2 := zz0r k
     _ ≤ _ := by gcongr
 lemma binaryProbability_cyclotomic_divisible_le {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
     binaryProbability (n - 1) (fun p ↦ cyclotomic k ℤ ∣ p) ≤
@@ -7045,13 +7045,13 @@ lemma binaryProbability_high_cyclotomic_le {n : ℕ} (hn : 1 ≤ n) (L : ℕ) :
   calc
     _ ≤ uniformProbability (fun w : Fin (n - 1) → Bool ↦
         ∃ k ∈ s, cyclotomic k ℤ ∣ wordPolynomial w) := by
-      apply uniformProbability_mono
+      apply zz03
       rintro w ⟨k, hk, hL, hd⟩
-      have ho := (wordPolynomial_endpoints w).cyclotomic_order_le hd
+      have ho := (zz05 w).cyclotomic_order_le hd
       rw [Nat.sub_add_cancel hn] at ho
       exact ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hk, ho⟩, hL⟩, hd⟩
     _ ≤ (s.card : ℝ) * (2 / (2 : ℝ) ^ L) := by
-      apply uniformProbability_exists_mem_le_card_mul
+      apply zz08
       intro k hk
       have hL := (Finset.mem_filter.mp hk).2
       calc
@@ -7090,16 +7090,16 @@ end OdlyzkoPoonen
 namespace OdlyzkoPoonen
 open Polynomial
 open scoped Classical
-lemma binaryProbability_cyclotomic_degree_two_fixed_le {n k : ℕ} (hn : 1 ≤ n)
+lemma zz2h {n k : ℕ} (hn : 1 ≤ n)
     (hk : k.totient = 2) :
     binaryProbability (n - 1) (fun p ↦ cyclotomic k ℤ ∣ p) ≤ 128 / (n : ℝ) := by
   have hk0 : 0 < k := Nat.totient_pos.mp (by omega)
   have hnR : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
   have hkR : (0 : ℝ) < k := by exact_mod_cast hk0
-  have horder : k ≤ 8 := by simpa [hk] using order_le_two_totient_sq k
+  have horder : k ≤ 8 := by simpa [hk] using zz0r k
   calc
     _ ≤ (4 / Real.sqrt ((n : ℝ) / k)) ^ k.totient :=
-      binaryProbability_cyclotomic_residue_bound_degree hn hk0
+      zz0q hn hk0
     _ = 16 * (k : ℝ) / n := by rw [hk, residue_atom_scale_sq hnR hkR]
     _ ≤ _ := by
       apply div_le_div_of_nonneg_right _ hnR.le
@@ -7116,15 +7116,15 @@ lemma binaryProbability_cyclotomic_degree_two_le {n : ℕ} (hn : 1 ≤ n) :
   calc
     _ ≤ uniformProbability (fun w : Fin (n - 1) → Bool ↦
         ∃ k ∈ s, cyclotomic k ℤ ∣ wordPolynomial w) := by
-      apply uniformProbability_mono
+      apply zz03
       rintro w ⟨k, hk, hd⟩
       have hk0 : 0 < k := Nat.totient_pos.mp (by omega)
-      have ho : k ≤ 8 := by simpa [hk] using order_le_two_totient_sq k
+      have ho : k ≤ 8 := by simpa [hk] using zz0r k
       exact ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hk0, ho⟩, hk⟩, hd⟩
     _ ≤ (s.card : ℝ) * (128 / (n : ℝ)) := by
-      apply uniformProbability_exists_mem_le_card_mul
+      apply zz08
       intro k hk
-      exact binaryProbability_cyclotomic_degree_two_fixed_le hn (Finset.mem_filter.mp hk).2
+      exact zz2h hn (Finset.mem_filter.mp hk).2
     _ ≤ 8 * (128 / (n : ℝ)) := by
       apply mul_le_mul_of_nonneg_right _ (by positivity)
       exact_mod_cast hc
@@ -7134,7 +7134,7 @@ end OdlyzkoPoonen
 namespace OdlyzkoPoonen
 open Polynomial
 open scoped Classical
-lemma binaryProbability_cyclotomic_intermediate_fixed_le {n k L : ℕ}
+lemma zz25 {n k L : ℕ}
     (hn : 1 ≤ n) (hk : 3 ≤ k.totient) (hkL : k.totient < L)
     (hsmall : 8 * (L : ℝ) / Real.sqrt (n : ℝ) ≤ 1) :
     binaryProbability (n - 1) (fun p ↦ cyclotomic k ℤ ∣ p) ≤
@@ -7144,13 +7144,13 @@ lemma binaryProbability_cyclotomic_intermediate_fixed_le {n k L : ℕ}
   have hkR : (0 : ℝ) < k := by exact_mod_cast hk0
   have horder : k ≤ 2 * L ^ 2 := by
     calc
-      _ ≤ 2 * k.totient ^ 2 := order_le_two_totient_sq k
+      _ ≤ 2 * k.totient ^ 2 := zz0r k
       _ ≤ _ := by gcongr
   have hbase : 4 / Real.sqrt ((n : ℝ) / k) ≤ 8 * (L : ℝ) / Real.sqrt (n : ℝ) :=
     residue_atom_scale_le_cutoff hnR hkR (Nat.cast_nonneg L) (by exact_mod_cast horder)
   calc
     _ ≤ (4 / Real.sqrt ((n : ℝ) / k)) ^ k.totient :=
-      binaryProbability_cyclotomic_residue_bound_degree hn hk0
+      zz0q hn hk0
     _ ≤ (8 * (L : ℝ) / Real.sqrt (n : ℝ)) ^ k.totient := by gcongr
     _ ≤ _ := pow_le_pow_of_le_one (by positivity) hsmall hk
 lemma binaryProbability_cyclotomic_intermediate_le {n L : ℕ} (hn : 1 ≤ n)
@@ -7167,19 +7167,19 @@ lemma binaryProbability_cyclotomic_intermediate_le {n L : ℕ} (hn : 1 ≤ n)
   calc
     _ ≤ uniformProbability (fun w : Fin (n - 1) → Bool ↦
         ∃ k ∈ s, cyclotomic k ℤ ∣ wordPolynomial w) := by
-      apply uniformProbability_mono
+      apply zz03
       rintro w ⟨k, hk, hkL, hd⟩
       have hk0 : 0 < k := Nat.totient_pos.mp (by omega)
       have ho : k ≤ 2 * L ^ 2 := by
         calc
-          _ ≤ 2 * k.totient ^ 2 := order_le_two_totient_sq k
+          _ ≤ 2 * k.totient ^ 2 := zz0r k
           _ ≤ _ := by gcongr
       exact ⟨k, Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨hk0, ho⟩, hk, hkL⟩, hd⟩
     _ ≤ (s.card : ℝ) * (8 * (L : ℝ) / Real.sqrt (n : ℝ)) ^ 3 := by
-      apply uniformProbability_exists_mem_le_card_mul
+      apply zz08
       intro k hk
       have h := (Finset.mem_filter.mp hk).2
-      exact binaryProbability_cyclotomic_intermediate_fixed_le hn h.1 h.2 hsmall
+      exact zz25 hn h.1 h.2 hsmall
     _ ≤ (2 * (L : ℝ) ^ 2) * (8 * (L : ℝ) / Real.sqrt (n : ℝ)) ^ 3 := by
       apply mul_le_mul_of_nonneg_right _ (by positivity)
       exact_mod_cast hc
@@ -7188,7 +7188,7 @@ end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
 open Polynomial
-lemma binaryProbability_higher_cyclotomic_range_sum {n L : ℕ} (hn : 1 ≤ n)
+lemma zz2z {n L : ℕ} (hn : 1 ≤ n)
     (hsmall : 8 * (L : ℝ) / Real.sqrt (n : ℝ) ≤ 1) :
     binaryProbability (n - 1) HasHigherCyclotomicDivisor ≤
       1024 / (n : ℝ) + 1024 * (L : ℝ) ^ 5 / ((n : ℝ) * Real.sqrt (n : ℝ)) +
@@ -7198,7 +7198,7 @@ lemma binaryProbability_higher_cyclotomic_range_sum {n L : ℕ} (hn : 1 ≤ n)
   let Eₕ := fun p : ℤ[X] ↦ ∃ k, 0 < k ∧ L ≤ k.totient ∧ cyclotomic k ℤ ∣ p
   calc
     _ ≤ binaryProbability (n - 1) (fun p ↦ E₂ p ∨ Eₘ p ∨ Eₕ p) := by
-      apply uniformProbability_mono
+      apply zz03
       rintro w ⟨k, hk, hd⟩
       by_cases htwo : k.totient = 2
       · exact Or.inl ⟨k, htwo, hd⟩
@@ -7207,8 +7207,8 @@ lemma binaryProbability_higher_cyclotomic_range_sum {n L : ℕ} (hn : 1 ≤ n)
         · exact Or.inr (Or.inr ⟨k, Nat.totient_pos.mp (by omega), by omega, hd⟩)
     _ ≤ binaryProbability (n - 1) E₂ +
         (binaryProbability (n - 1) Eₘ + binaryProbability (n - 1) Eₕ) := by
-      exact (binaryProbability_or_le_add (n - 1) E₂ (fun p ↦ Eₘ p ∨ Eₕ p)).trans
-        (add_le_add le_rfl (binaryProbability_or_le_add (n - 1) Eₘ Eₕ))
+      exact (zz0o (n - 1) E₂ (fun p ↦ Eₘ p ∨ Eₕ p)).trans
+        (add_le_add le_rfl (zz0o (n - 1) Eₘ Eₕ))
     _ ≤ 1024 / (n : ℝ) +
         (1024 * (L : ℝ) ^ 5 / ((n : ℝ) * Real.sqrt (n : ℝ)) +
           4 * (n : ℝ) ^ 2 / (2 : ℝ) ^ L) :=
@@ -7273,7 +7273,7 @@ lemma cyclotomicDegreeCutoff_pow_isLittleO_sqrt (d : ℕ) :
     (fun n : ℕ ↦ (cyclotomicDegreeCutoff n : ℝ) ^ d) =o[atTop]
       (fun n : ℕ ↦ Real.sqrt (n : ℝ)) :=
   (cyclotomicDegreeCutoff_isBigO_log.pow d).trans_isLittleO (log_nat_pow_isLittleO_sqrt d)
-lemma tendsto_cyclotomicDegreeCutoff_pow_div_sqrt (d : ℕ) :
+lemma zz0y (d : ℕ) :
     Tendsto (fun n : ℕ ↦ (cyclotomicDegreeCutoff n : ℝ) ^ d / Real.sqrt (n : ℝ))
       atTop (𝓝 0) :=
   (cyclotomicDegreeCutoff_pow_isLittleO_sqrt d).tendsto_div_nhds_zero
@@ -7283,7 +7283,7 @@ lemma eventually_cyclotomic_cutoff_scale_le_one :
       (fun n : ℕ ↦ 8 * (cyclotomicDegreeCutoff n : ℝ) / Real.sqrt (n : ℝ))
       atTop (𝓝 0) := by
     simpa only [pow_one, mul_zero, mul_div_assoc] using
-      (tendsto_cyclotomicDegreeCutoff_pow_div_sqrt 1).const_mul 8
+      (zz0y 1).const_mul 8
   exact ht.eventually_le_const (by norm_num : (0 : ℝ) < 1)
 end OdlyzkoPoonen
 
@@ -7302,10 +7302,10 @@ lemma cyclotomic_cutoff_tail_le {n : ℕ} (hn : 1 ≤ n) :
         (pow_eight_le_two_pow_cyclotomicDegreeCutoff n)
     _ = 4 / (n : ℝ) ^ 6 := by field_simp
     _ ≤ _ := div_le_div_of_nonneg_left (by norm_num) hnR hp
-lemma eventually_binaryProbability_higher_cyclotomic_le :
+lemma zz2a :
     ∀ᶠ n : ℕ in atTop,
       binaryProbability (n - 1) HasHigherCyclotomicDivisor ≤ 2052 / (n : ℝ) := by
-  have hcut := (tendsto_cyclotomicDegreeCutoff_pow_div_sqrt 5).eventually_le_const
+  have hcut := (zz0y 5).eventually_le_const
     (by norm_num : (0 : ℝ) < 1)
   filter_upwards [eventually_ge_atTop 1, eventually_cyclotomic_cutoff_scale_le_one, hcut]
     with n hn hs hL
@@ -7322,7 +7322,7 @@ lemma eventually_binaryProbability_higher_cyclotomic_le :
     _ ≤ 1024 / (n : ℝ) + 1024 * (cyclotomicDegreeCutoff n : ℝ) ^ 5 /
         ((n : ℝ) * Real.sqrt (n : ℝ)) +
           4 * (n : ℝ) ^ 2 / (2 : ℝ) ^ cyclotomicDegreeCutoff n :=
-      binaryProbability_higher_cyclotomic_range_sum hn hs
+      zz2z hn hs
     _ ≤ 1024 / (n : ℝ) + 1024 / (n : ℝ) + 4 / (n : ℝ) :=
       add_le_add (add_le_add le_rfl hmid) (cyclotomic_cutoff_tail_le hn)
     _ = _ := by ring
@@ -7330,15 +7330,15 @@ theorem binaryProbability_higher_cyclotomic_isBigO :
     (fun n : ℕ ↦ binaryProbability (n - 1) HasHigherCyclotomicDivisor) =O[atTop]
       (fun n : ℕ ↦ 1 / (n : ℝ)) := by
   refine Asymptotics.isBigO_iff.mpr ⟨2052, ?_⟩
-  filter_upwards [eventually_binaryProbability_higher_cyclotomic_le] with n hn
+  filter_upwards [zz2a] with n hn
   have hp0 : 0 ≤ binaryProbability (n - 1) HasHigherCyclotomicDivisor :=
-    uniformProbability_nonneg _
+    zz07 _
   simpa only [Real.norm_eq_abs, abs_of_nonneg hp0,
     abs_of_nonneg (show 0 ≤ 1 / (n : ℝ) by positivity), mul_one_div] using hn
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
-lemma uniformProbability_alternatingComplement {m : ℕ}
+lemma zz1i {m : ℕ}
     (E : (Fin m → Bool) → Prop) :
     uniformProbability (fun w ↦ E (alternatingComplement w)) = uniformProbability E :=
   uniformProbability_bijective (alternatingComplement_bijective m) E
@@ -7376,8 +7376,8 @@ theorem binaryProbability_minus_one_odd (r : ℕ) :
     apply propext
     rw [eval_wordPolynomial_minus_one_odd]
     omega
-  rw [he, uniformProbability_alternatingComplement
-    (fun w : Fin (2 * r) → Bool ↦ trueBitCount w = r), uniformProbability_trueBitCount]
+  rw [he, zz1i
+    (fun w : Fin (2 * r) → Bool ↦ trueBitCount w = r), zz1d]
 theorem binaryProbability_minus_one_even {r : ℕ} (hr : 1 ≤ r) :
     binaryProbability (2 * r - 1) (fun p ↦ p.eval (-1) = 0) =
       ((2 * r - 1).choose (r + 1) : ℝ) / (2 : ℝ) ^ (2 * r - 1) := by
@@ -7388,9 +7388,9 @@ theorem binaryProbability_minus_one_even {r : ℕ} (hr : 1 ≤ r) :
     apply propext
     rw [eval_wordPolynomial_minus_one_even hr]
     omega
-  rw [he, uniformProbability_alternatingComplement
+  rw [he, zz1i
     (fun w : Fin (2 * r - 1) → Bool ↦ trueBitCount w = r + 1),
-    uniformProbability_trueBitCount]
+    zz1d]
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -7425,11 +7425,11 @@ lemma adjacent_even_choose_identity {r : ℕ} (hr : 1 ≤ r) :
     _ = (r : ℝ) * (((r : ℝ) - 1) * ((2 * r).choose r : ℝ)) := by ring
 lemma binaryProbability_minus_one_odd_eq_central (r : ℕ) :
     binaryProbability (2 * r) (fun p ↦ p.eval (-1) = 0) = centralBinomialMass r := by
-  rw [binaryProbability_minus_one_odd, centralBinomialMass_eq_choose]
+  rw [binaryProbability_minus_one_odd, zz1q]
 lemma binaryProbability_minus_one_even_eq_central {r : ℕ} (hr : 1 ≤ r) :
     binaryProbability (2 * r - 1) (fun p ↦ p.eval (-1) = 0) =
       ((r : ℝ) - 1) / ((r : ℝ) + 1) * centralBinomialMass r := by
-  rw [binaryProbability_minus_one_even hr, centralBinomialMass_eq_choose]
+  rw [binaryProbability_minus_one_even hr, zz1q]
   have hp : (2 : ℝ) ^ (2 * r) = 2 * (2 : ℝ) ^ (2 * r - 1) := by
     have he : 2 * r = (2 * r - 1) + 1 := by omega
     conv_lhs => rw [he, pow_succ]
@@ -7450,9 +7450,9 @@ lemma binaryProbability_minus_one_even_error {r : ℕ} (hr : 1 ≤ r) :
   let c := centralBinomialMass r
   let t := 1 / Real.sqrt (Real.pi * (r : ℝ))
   let a := ((r : ℝ) - 1) / ((r : ℝ) + 1)
-  have hc : 0 ≤ c := (centralBinomialMass_pos r).le
+  have hc : 0 ≤ c := (zz20 r).le
   have ht : 0 ≤ t := by dsimp [t]; positivity
-  have hct : c ≤ t := centralBinomialMass_le_sqrt hr
+  have hct : c ≤ t := zz13 hr
   have herror : t - c ≤ t / (2 * (r : ℝ) + 1) := by
     have h := centralBinomialMass_abs_sub_sqrt_le hr
     change |c - t| ≤ t / (2 * (r : ℝ) + 1) at h
@@ -7506,8 +7506,8 @@ lemma binaryProbability_minus_one_odd_error {r : ℕ} (hr : 1 ≤ r) :
   let u := Real.sqrt (2 / (Real.pi * (2 * (r : ℝ) + 1)))
   have huc : u ≤ c := by
     have h := Real.sqrt_le_sqrt (centralBinomialMass_sq_lower r)
-    simpa [Real.sqrt_sq (centralBinomialMass_pos r).le, u, c] using h
-  have hct : c ≤ t := centralBinomialMass_le_sqrt hr
+    simpa [Real.sqrt_sq (zz20 r).le, u, c] using h
+  have hct : c ≤ t := zz13 hr
   have htu : t - u ≤ t / (2 * (r : ℝ) + 1) := (sqrt_odd_degree_comparison hr0).2
   have ht : 0 ≤ t := by dsimp [t]; positivity
   have ht' : t ≤ 1 / Real.sqrt (r : ℝ) := inverse_sqrt_pi_le hr0
@@ -7581,7 +7581,7 @@ lemma uniformProbability_not {α : Type*} [Fintype α] [Nonempty α] (E : α →
     uniformProbability (fun a ↦ ¬ E a) = 1 - uniformProbability E := by
   have h := uniformProbability_sub_of_imp (fun _ : α ↦ True) E (fun _ _ ↦ trivial)
   simpa only [uniformProbability_true, true_and] using h.symm
-lemma binaryProbability_irreducible_eq_one_sub_reducible (m : ℕ) :
+lemma zz24 (m : ℕ) :
     binaryProbability m (fun P ↦ Irreducible (P.map (Int.castRingHom ℚ))) =
       1 - binaryProbability m ReducibleOverRat := by
   simpa only [binaryProbability, ReducibleOverRat, not_not] using
@@ -7599,14 +7599,14 @@ lemma binaryProbability_reducible_excess_isBigO :
       ReducibleOverRat P ∧ ¬ HasCyclotomicDivisor P)) =O[atTop]
         (fun n : ℕ ↦ 1 / (n : ℝ)) := by
     simpa only [Real.rpow_neg_one, one_div] using
-      binaryProbability_reducible_noncyclotomic_isBigO 1 zero_lt_one
+      zz2g 1 zero_lt_one
   have h := hnoncyc.add binaryProbability_higher_cyclotomic_isBigO
   refine (Asymptotics.IsBigO.of_norm_eventuallyLE ?_).trans h
   filter_upwards [eventually_ge_atTop 2] with n hn
   have hsum : 0 ≤ binaryProbability (n - 1) (fun P ↦
       ReducibleOverRat P ∧ ¬ HasCyclotomicDivisor P) +
         binaryProbability (n - 1) HasHigherCyclotomicDivisor :=
-    add_nonneg (uniformProbability_nonneg _) (uniformProbability_nonneg _)
+    add_nonneg (zz07 _) (zz07 _)
   simpa only [Pi.add_apply, Real.norm_eq_abs,
     abs_of_nonneg (reducible_sub_minus_one_probability_nonneg hn), abs_of_nonneg hsum]
     using reducible_sub_minus_one_probability_le hn
@@ -7620,7 +7620,7 @@ theorem odlyzko_poonen_irreducibility :
       (fun P ↦ Irreducible (P.map (Int.castRingHom ℚ)))) atTop (𝓝 1) := by
   have h : Tendsto (fun n : ℕ ↦ 1 - binaryProbability (n - 1) ReducibleOverRat)
       atTop (𝓝 ((1 : ℝ) - 0)) := tendsto_const_nhds.sub tendsto_reducible_probability
-  simpa only [binaryProbability_irreducible_eq_one_sub_reducible, sub_zero] using h
+  simpa only [zz24, sub_zero] using h
 end OdlyzkoPoonen
 
 namespace OdlyzkoPoonen
@@ -7637,12 +7637,12 @@ namespace OdlyzkoPoonen
 
 lemma wordPolynomial_monic_bridge {m : ℕ} (w : Fin m → Bool) : (wordPolynomial w).Monic := by
   have hle : (wordPolynomial w).natDegree ≤ m + 1 :=
-    natDegree_le_iff_coeff_eq_zero.mpr (fun k hk => coeff_wordPolynomial_above w hk)
+    natDegree_le_iff_coeff_eq_zero.mpr (fun k hk => zz0j w hk)
   have hge : m + 1 ≤ (wordPolynomial w).natDegree :=
-    le_natDegree_of_ne_zero (by rw [coeff_wordPolynomial_top]; exact one_ne_zero)
+    le_natDegree_of_ne_zero (by rw [zz0i]; exact one_ne_zero)
   have hd : (wordPolynomial w).natDegree = m + 1 := le_antisymm hle hge
   unfold Polynomial.Monic Polynomial.leadingCoeff
-  rw [hd, coeff_wordPolynomial_top]
+  rw [hd, zz0i]
 
 def bridgeEmbed {m : ℕ} (w : Fin m → Bool) : Fin (m + 1) → Fin (1 + 1) :=
   Fin.cons 1 (fun i => if w i then 1 else 0)
@@ -7704,7 +7704,7 @@ lemma irreducibleProb_one_succ (m : ℕ) :
         · have : a i.succ = 0 := fin_two_ne_one_eq_zero _ hi
           simp [this]
     · rintro ⟨w, rfl⟩
-      rw [monicPoly_bridgeEmbed, coeff_wordPolynomial_zero]
+      rw [monicPoly_bridgeEmbed, zz0k]
       exact one_ne_zero
   have hS1 : (Finset.univ.filter fun a : Fin (m + 1) → Fin (1 + 1) ↦
       (Green93.monicPoly fun j ↦ (a j : ℕ)).coeff 0 ≠ 0 ∧
@@ -7723,7 +7723,7 @@ lemma irreducibleProb_one_succ (m : ℕ) :
       exact (IsPrimitive.Int.irreducible_iff_irreducible_map_cast
         (wordPolynomial_monic_bridge w).isPrimitive).mp hirr
     · rintro ⟨w, hw, rfl⟩
-      rw [monicPoly_bridgeEmbed, coeff_wordPolynomial_zero]
+      rw [monicPoly_bridgeEmbed, zz0k]
       exact ⟨one_ne_zero, (IsPrimitive.Int.irreducible_iff_irreducible_map_cast
         (wordPolynomial_monic_bridge w).isPrimitive).mpr hw⟩
   unfold Green93.irreducibleProb

@@ -9,15 +9,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_211197.main := by
   have hg : ContDiff ℝ ∞ g := hf.1.sub contDiff_const
   have hi (a b : ℝ) := hg.continuous.intervalIntegrable (a := a) (b := b) (μ := MeasureTheory.volume)
   have hmean : (∫ x in (0:ℝ)..1, g x) = (∫ x in (0:ℝ)..1, f x) - c := by
-    rw [show g = (fun x => f x - c) from rfl, intervalIntegral.integral_sub (hf.1.continuous.intervalIntegrable ..) (continuous_const.intervalIntegrable ..)]
-    simp
+    simp [g, intervalIntegral.integral_sub, hf.1.continuous.intervalIntegrable]
   constructor
   · rintro ⟨u, hu, hd⟩
-    have hd' (x : ℝ) : HasDerivAt u (g x) x := by
-      change HasDerivAt u (f x - c) x
-      rw [← hd x]
-      exact (hu.1.differentiable (by simp) x).hasDerivAt
-    have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun x _ => hd' x) (hi 0 1)
+    have h := intervalIntegral.integral_eq_sub_of_hasDerivAt (f := u) (fun x _ => (hu.1.differentiable (by simp) x).hasDerivAt.congr_deriv (hd x)) (hi 0 1)
     have hp := hu.2 0
     simp at hp
     linarith
@@ -27,10 +22,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_211197.main := by
     have hs : ContDiff ℝ ∞ u := by
       rw [← ENat.coe_top_add_one, contDiff_succ_iff_deriv]
       exact ⟨fun x => (hd x).differentiableAt, by simp, (show deriv u = g by funext x; exact (hd x).deriv) ▸ hg⟩
-    refine ⟨u, ⟨hs, ?_⟩, fun x => (hd x).deriv⟩
-    intro x
-    have hp : Function.Periodic g 1 := fun y => by simp [g, hf.2 y]
-    have h := hp.intervalIntegral_add_eq x 0
+    refine ⟨u, ⟨hs, fun x => ?_⟩, fun x => (hd x).deriv⟩
+    have h := (show Function.Periodic g 1 from fun y => by simp [g, hf.2 y]).intervalIntegral_add_eq x 0
     rw [zero_add, hmean, ← hc, sub_self] at h
     dsimp only [u]
     rw [← intervalIntegral.integral_add_adjacent_intervals (hi 0 x) (hi x (x+1)), h, add_zero]

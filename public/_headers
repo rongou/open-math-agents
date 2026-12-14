@@ -6,6 +6,10 @@
 # Files of public/ keep their names across deploys. Cached a day (icons a week), then reused while the browser checks
 # for a new version in the background, instead of a round trip on every page view. A replaced logo shows at once
 # under a new file name.
+/research-data/*
+  Cache-Control: public, max-age=300, stale-while-revalidate=3600
+  Access-Control-Allow-Origin: *
+  X-Content-Type-Options: nosniff
 /logo-mark.png
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 /sponsor-logos/*

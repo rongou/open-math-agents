@@ -1,311 +1,246 @@
 import OMAStatements.S_arxiv_2210_11354
-import Mathlib
 
-namespace OMA.P_arxiv_2210_11354
+namespace OMA.S_arxiv_2210_11354
 
-open OMA.S_arxiv_2210_11354
-
-lemma s_succ (k : ℕ) : s (k + 1) = s k * (s k - 1) + 1 := rfl
-
-lemma two_le_s : ∀ k, 2 ≤ s k
-  | 0 => le_refl _
-  | k + 1 => by
-    rw [s_succ]
-    have h := two_le_s k
-    have h1 : 1 ≤ s k - 1 := by omega
-    have := Nat.mul_le_mul h h1
+lemma s_ge (n : ℕ) : 2 ≤ s n := by
+  induction n with
+  | zero => simp [s]
+  | succ k ih =>
+    have h := Nat.mul_le_mul ih (show 1 ≤ s k - 1 by omega)
+    show 2 ≤ s k * (s k - 1) + 1
     omega
 
-lemma s_sub_succ (k : ℕ) : s (k + 1) - 1 = s k * (s k - 1) := by
-  rw [s_succ]; omega
+lemma s_succ (k : ℕ) : s (k+1) = s k * (s k - 1) + 1 := rfl
 
-lemma dvd_s_sub : ∀ n, ∀ i < n, s i ∣ s n - 1
-  | 0 => by intro i hi; omega
-  | n + 1 => by
+lemma s_dvd (n : ℕ) : ∀ i, i < n → s i ∣ s n - 1 := by
+  induction n with
+  | zero => intro i hi; omega
+  | succ k ih =>
     intro i hi
-    rw [s_sub_succ]
+    rw [s_succ, Nat.add_sub_cancel]
     rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | h
-    · exact Dvd.dvd.mul_left (dvd_s_sub n i h) _
+    · exact Dvd.dvd.mul_left (ih i h) _
     · subst h; exact dvd_mul_right _ _
 
-lemma sum_div : ∀ n, ∑ i ∈ Finset.range n, (s n - 1) / s i = s n - 2
-  | 0 => by simp [s]
-  | n + 1 => by
-    rw [Finset.sum_range_succ, s_sub_succ]
-    have e : ∀ i ∈ Finset.range n, s n * (s n - 1) / s i = s n * ((s n - 1) / s i) := by
+lemma sum_div (n : ℕ) : ∑ i ∈ Finset.range n, (s n - 1) / s i = s n - 2 := by
+  induction n with
+  | zero => simp [s]
+  | succ k ih =>
+    rw [Finset.sum_range_succ]
+    have h1 : ∀ i ∈ Finset.range k, (s (k+1) - 1) / s i = s k * ((s k - 1) / s i) := by
       intro i hi
-      exact Nat.mul_div_assoc _ (dvd_s_sub n i (Finset.mem_range.mp hi))
-    rw [Finset.sum_congr rfl e, ← Finset.mul_sum, sum_div n,
-      Nat.mul_div_cancel_left _ (by have := two_le_s n; omega), s_succ]
-    have h2 := two_le_s n
-    generalize s n = S at *
-    obtain ⟨m, rfl⟩ : ∃ m, S = m + 2 := ⟨S - 2, by omega⟩
-    have e1 : m + 2 - 2 = m := by omega
-    have e2 : m + 2 - 1 = m + 1 := by omega
+      rw [s_succ, Nat.add_sub_cancel]
+      exact Nat.mul_div_assoc _ (s_dvd k i (Finset.mem_range.mp hi))
+    have hk := s_ge k
+    rw [Finset.sum_congr rfl h1, ← Finset.mul_sum, ih, s_succ, Nat.add_sub_cancel,
+      Nat.mul_div_cancel_left _ (by omega)]
+    obtain ⟨w, hw⟩ := Nat.exists_eq_add_of_le hk
+    rw [hw]
+    have e1 : 2 + w - 2 = w := by omega
+    have e2 : 2 + w - 1 = w + 1 := by omega
     rw [e1, e2]
-    have e3 : (m + 2) * (m + 1) + 1 = (m + 2) * m + (m + 1) + 2 := by ring
-    omega
+    apply Nat.eq_sub_of_add_eq
+    ring
 
-lemma s_mod8 : ∀ k, s (2 * k + 1) % 8 = 3 ∧ s (2 * k + 2) % 8 = 7
-  | 0 => by decide
-  | k + 1 => by
-    have ih := (s_mod8 k).2
-    have h1 : s (2 * (k + 1) + 1) % 8 = 3 := by
-      rw [show 2 * (k + 1) + 1 = (2 * k + 2) + 1 by ring, s_succ]
-      have e : (s (2 * k + 2) - 1) % 8 = 6 := by omega
-      rw [Nat.add_mod, Nat.mul_mod, ih, e]
-    refine ⟨h1, ?_⟩
-    rw [show 2 * (k + 1) + 2 = (2 * (k + 1) + 1) + 1 by ring, s_succ]
-    have e : (s (2 * (k + 1) + 1) - 1) % 8 = 2 := by omega
-    rw [Nat.add_mod, Nat.mul_mod, h1, e]
-
-lemma seven_le_s : ∀ n, 2 ≤ n → 7 ≤ s n := by
-  intro n hn
+lemma s_form (n : ℕ) (hn : 2 ≤ n) : ∃ m r : ℕ, 1 ≤ m ∧ s n = 4*m+3 ∧
+    (n % 2 = 0 → m = 2*r+1) ∧ (n % 2 = 1 → m = 2*r) := by
   induction n, hn using Nat.le_induction with
-  | base => decide
+  | base => exact ⟨1, 0, le_rfl, by decide, by simp, by simp⟩
   | succ k hk ih =>
-    rw [s_succ]
-    have h1 : 1 ≤ s k - 1 := by omega
-    have := Nat.mul_le_mul (le_refl (s k)) h1
-    omega
+    obtain ⟨m, r, hm, hs, h0, h1⟩ := ih
+    have hs' : s (k+1) = 4*(4*m^2+5*m+1)+3 := by
+      rw [s_succ, hs]
+      have : 4*m+3-1 = 4*m+2 := by omega
+      rw [this]; ring
+    rcases Nat.mod_two_eq_zero_or_one k with hk2 | hk2
+    · have hm2 := h0 hk2
+      refine ⟨4*m^2+5*m+1, 8*r^2+13*r+5, by nlinarith, hs', fun h => by omega, fun _ => ?_⟩
+      rw [hm2]; ring
+    · have hm2 := h1 hk2
+      refine ⟨4*m^2+5*m+1, 8*r^2+5*r, by nlinarith, hs', fun _ => ?_, fun h => by omega⟩
+      rw [hm2]; ring
 
-lemma dvd_four_eq_one (h T : ℕ) (h4 : h ∣ 4) (hT : h ∣ T) (hodd : T % 2 = 1) : h = 1 := by
-  have hle : h ≤ 4 := Nat.le_of_dvd (by norm_num) h4
-  interval_cases h
-  · simp at h4
-  · rfl
-  · omega
-  · norm_num at h4
-  · omega
+lemma top_val (n m : ℕ) (hS : s n = 4*m+3) :
+    top n = if Even n then 4*m^2+5*m+2 else 4*m^2+3*m+1 := by
+  unfold top
+  rw [hS]
+  split_ifs
+  · apply Nat.div_eq_of_eq_mul_left (by norm_num)
+    have : 4*m+3 ≤ (4*m+3)^2 := by nlinarith
+    zify [this]; ring
+  · apply Nat.div_eq_of_eq_mul_left (by norm_num)
+    have : 3*(4*m+3) ≤ (4*m+3)^2 := by nlinarith
+    zify [this]; ring
 
-lemma a_lt (n i : ℕ) (hi : i < n) : a n i = (s n - 1) / s i * x n := by
-  unfold a
-  rw [if_pos hi, d, Nat.div_mul_right_comm (dvd_s_sub n i hi)]
+lemma bez (g t P : ℕ) (u v : ℤ) (h : u * t + v * P = 1) (h1 : g ∣ t) (h2 : g ∣ P) : g = 1 := by
+  have : (g:ℤ) ∣ 1 := by
+    rw [← h]
+    exact dvd_add (Dvd.dvd.mul_left (Int.natCast_dvd_natCast.mpr h1) u)
+      (Dvd.dvd.mul_left (Int.natCast_dvd_natCast.mpr h2) v)
+  exact Nat.dvd_one.mp (by exact_mod_cast this)
 
-lemma a_self (n : ℕ) : a n n = an n := by
-  unfold a; simp
+lemma div4a (m : ℕ) : 4 ∣ (4*m+3)^2 - (4*m+3) + 2 := by
+  have e : (4*m+3)^2 = 16*(m^2) + 24*m+9 := by ring
+  rw [e]; generalize m^2 = q; omega
 
-lemma a_top (n : ℕ) : a n (n + 1) = top n := by
-  unfold a; simp
+lemma div4b (m : ℕ) : 4 ∣ (4*m+3)^2 - 3*(4*m+3) + 4 := by
+  have e : (4*m+3)^2 = 16*(m^2) + 24*m+9 := by ring
+  rw [e]; generalize m^2 = q; omega
 
-lemma sum_a (n : ℕ) : ∑ i ∈ Finset.range n, a n i = (s n - 2) * x n := by
-  rw [Finset.sum_congr rfl (fun i hi => a_lt n i (Finset.mem_range.mp hi)), ← Finset.sum_mul,
-    sum_div]
+lemma core (n m t : ℕ) (hn : 2 ≤ n) (hm : 1 ≤ m) (hS : s n = 4*m+3) (ht : top n = t)
+    (htpos : 0 < t) (hcop : IsCoprime (t:ℤ) ((4*m+3 : ℕ):ℤ))
+    (hg : ∀ g : ℕ, g ∣ t → g ∣ 4*m+2 → g = 1) :
+    (∀ i < n, s i ∣ d n) ∧ (∀ i ≤ n + 1, 0 < a n i) ∧
+    (∀ j ≤ n + 1, ∀ g : ℕ, (∀ i ≤ n + 1, i ≠ j → g ∣ a n i) → g = 1) ∧
+    d n = s n * a n n + a n (n + 1) ∧
+    d n - ∑ i ∈ Finset.range n, a n i = x n ∧
+    ∑ i ∈ Finset.Ico 1 n, a n i = 2*m*x n ∧ a n n = (4*m+1)*t+(4*m+2) ∧ a n (n+1) = t ∧
+    d n = x n * (4*m+2) ∧ x n = 1 + ((4*m+1)*t + (4*m+2)) + t := by
+  have hP : s n - 1 = 4*m+2 := by omega
+  have hA : an n = (4*m+1)*t + (4*m+2) := by
+    unfold an; rw [hS, ht]
+    have h1 : 4*m+3-2 = 4*m+1 := by omega
+    have h2 : 4*m+3-1 = 4*m+2 := by omega
+    rw [h1, h2]
+  have hx : x n = 1 + ((4*m+1)*t + (4*m+2)) + t := by unfold x; rw [hA, ht]
+  have hd : d n = x n * (4*m+2) := by unfold d; rw [hP, mul_comm]
+  have hxpos : 0 < x n := by rw [hx]; omega
+  have hdvd : ∀ i < n, s i ∣ d n := by
+    intro i hi; rw [hd, ← hP]; exact Dvd.dvd.mul_left (s_dvd n i hi) _
+  have hai : ∀ i < n, a n i = x n * ((s n - 1) / s i) := by
+    intro i hi
+    have : a n i = d n / s i := by unfold a; rw [if_pos hi]
+    rw [this, hd, ← hP]
+    exact Nat.mul_div_assoc _ (s_dvd n i hi)
+  have han : a n n = an n := by unfold a; rw [if_neg (by omega), if_pos rfl]
+  have hat : a n (n+1) = t := by unfold a; rw [if_neg (by omega), if_neg (by omega), ht]
+  have hpos : ∀ i ≤ n+1, 0 < a n i := by
+    intro i hi
+    rcases lt_trichotomy i n with h | h | h
+    · rw [hai i h]; apply Nat.mul_pos hxpos
+      exact Nat.div_pos (Nat.le_of_dvd (by omega) (s_dvd n i h)) (by have := s_ge i; omega)
+    · subst h; rw [han, hA]; omega
+    · have : i = n+1 := by omega
+      subst this; rw [hat]; exact htpos
+  have hsum : ∑ i ∈ Finset.range n, a n i = x n * (4*m+1) := by
+    rw [Finset.sum_congr rfl (fun i hi => hai i (Finset.mem_range.mp hi)), ← Finset.mul_sum,
+      sum_div]
+    congr 1; omega
+  have hsub : d n - ∑ i ∈ Finset.range n, a n i = x n := by
+    rw [hsum, hd]; apply Nat.sub_eq_of_eq_add; ring
+  have hIco : ∑ i ∈ Finset.Ico 1 n, a n i = 2*m*x n := by
+    have h1 : ∑ i ∈ Finset.range n, a n i = a n 0 + ∑ i ∈ Finset.Ico 1 n, a n i := by
+      rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by omega)]
+    have h00 : (s n - 1) / s 0 = 2*m+1 := by
+      have : s 0 = 2 := rfl
+      rw [this]; omega
+    have h0 : a n 0 = x n * (2*m+1) := by
+      rw [hai 0 (by omega), h00]
+    rw [hsum, h0] at h1
+    nlinarith [h1]
+  have hdeq : d n = s n * a n n + a n (n+1) := by
+    rw [han, hat, hd, hS, hx, hA]; ring
+  have hgcd : ∀ j ≤ n+1, ∀ g : ℕ, (∀ i ≤ n+1, i ≠ j → g ∣ a n i) → g = 1 := by
+    intro j hj g hg'
+    have hgt : j ≠ n+1 → g ∣ t := fun h => by
+      have := hg' (n+1) le_rfl (Ne.symm h); rwa [hat] at this
+    have hgA : j ≠ n → g ∣ an n := fun h => by
+      have := hg' n (by omega) (Ne.symm h); rwa [han] at this
+    have hgi : ∀ i < n, i ≠ j → g ∣ x n * ((s n - 1) / s i) := fun i hi hij => by
+      have := hg' i (by omega) hij; rwa [hai i hi] at this
+    have fin : Nat.Coprime g (x n) → (∀ i < n, g ∣ x n * ((s n - 1) / s i)) → g = 1 := by
+      intro hc hall
+      have h1 : ∀ i < n, g ∣ (s n - 1) / s i := fun i hi => hc.dvd_of_dvd_mul_left (hall i hi)
+      have h2 : g ∣ s n - 2 := by
+        rw [← sum_div n]; exact Finset.dvd_sum (fun i hi => h1 i (Finset.mem_range.mp hi))
+      have h3 : g ∣ s n - 1 := by
+        have h0 := h1 0 (by omega)
+        have : s n - 1 = s 0 * ((s n - 1) / s 0) :=
+          (Nat.mul_div_cancel' (s_dvd n 0 (by omega))).symm
+        rw [this]; exact Dvd.dvd.mul_left h0 _
+      have : g ∣ 1 := by
+        have e : s n - 1 = (s n - 2) + 1 := by omega
+        rw [e] at h3
+        exact (Nat.dvd_add_right h2).mp h3
+      exact Nat.dvd_one.mp this
+    rcases lt_trichotomy j n with h | h | h
+    · have h1 := hgt (by omega)
+      have h2 := hgA (by omega)
+      apply hg g h1
+      rw [hA] at h2
+      exact (Nat.dvd_add_right (Dvd.dvd.mul_left h1 _)).mp h2
+    · have h1 := hgt (by omega)
+      apply fin
+      · have c1 : IsCoprime (g:ℤ) ((4*m+3:ℕ):ℤ) :=
+          hcop.of_isCoprime_of_dvd_left (Int.natCast_dvd_natCast.mpr h1)
+        obtain ⟨c, hc⟩ := h1
+        have : IsCoprime (g:ℤ) ((x n : ℕ):ℤ) := by
+          have e : ((x n:ℕ):ℤ) = ((4*m+3:ℕ):ℤ) + g * (c*(4*m+2)) := by
+            rw [hx, hc]; push_cast; ring
+          rw [e]; exact c1.add_mul_left_right _
+        exact Nat.isCoprime_iff_coprime.mp this
+      · intro i hi; exact hgi i hi (by omega)
+    · have h2 := hgA (by omega)
+      apply fin
+      · have c0 : IsCoprime ((an n:ℕ):ℤ) ((t+1:ℕ):ℤ) :=
+          ⟨1, -(4*m+1), by rw [hA]; push_cast; ring⟩
+        have c1 : IsCoprime ((an n:ℕ):ℤ) ((x n:ℕ):ℤ) := by
+          have e : ((x n:ℕ):ℤ) = ((t+1:ℕ):ℤ) + ((an n:ℕ):ℤ) * 1 := by
+            rw [hx, hA]; push_cast; ring
+          rw [e]; exact c0.add_mul_left_right _
+        exact Nat.isCoprime_iff_coprime.mp
+          (c1.of_isCoprime_of_dvd_left (Int.natCast_dvd_natCast.mpr h2))
+      · intro i hi; exact hgi i hi (by omega)
+  exact ⟨hdvd, hpos, hgcd, hdeq, hsub, hIco, by rw [han, hA], hat, hd, hx⟩
 
-lemma generic (n : ℕ) (hn : 2 ≤ n) (hTpos : 0 < top n)
-    (hA : ∀ h, h ∣ s n - 1 → h ∣ top n → h = 1)
-    (hB : ∀ h, h ∣ s n → h ∣ top n → h = 1) :
+theorem main_proof : ∀ n : ℕ, 2 ≤ n →
+    (Even n → 4 ∣ s n ^ 2 - s n + 2) ∧ (¬ Even n → 4 ∣ s n ^ 2 - 3 * s n + 4) ∧
     (∀ i < n, s i ∣ d n) ∧
     (∀ i ≤ n + 1, 0 < a n i) ∧
     (∀ j ≤ n + 1, ∀ g : ℕ, (∀ i ≤ n + 1, i ≠ j → g ∣ a n i) → g = 1) ∧
     d n = s n * a n n + a n (n + 1) ∧
-    d n - ∑ i ∈ Finset.range n, a n i = x n := by
-  have hS7 := seven_le_s n hn
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro i hi
-    exact Dvd.dvd.mul_right (dvd_s_sub n i hi) _
-  · intro i hi
-    rcases lt_trichotomy i n with h | h | h
-    · rw [a_lt n i h]
-      apply Nat.mul_pos
-      · apply Nat.div_pos (Nat.le_of_dvd (by omega) (dvd_s_sub n i h))
-        have := two_le_s i; omega
-      · unfold x; omega
-    · subst h; rw [a_self]; unfold an
-      have : 0 < s i - 1 := by omega
-      omega
-    · have : i = n + 1 := by omega
-      subst this; rw [a_top]; exact hTpos
-  · intro j hj g hg
-    rcases lt_or_ge j n with hjn | hjn
-    · have h1 : g ∣ an n := by rw [← a_self]; exact hg n (by omega) (by omega)
-      have h2 : g ∣ top n := by rw [← a_top]; exact hg (n + 1) le_rfl (by omega)
-      apply hA g _ h2
-      unfold an at h1
-      exact (Nat.dvd_add_right (Dvd.dvd.mul_left h2 _)).mp h1
-    · -- g coprime to x
-      have hcop : Nat.Coprime g (x n) := by
-        rcases Nat.eq_or_lt_of_le hjn with h | h
-        · subst h
-          have h2 : g ∣ top n := by rw [← a_top]; exact hg (n + 1) le_rfl (by omega)
-          apply Nat.Coprime.coprime_dvd_left h2
-          apply Nat.coprime_of_dvd
-          intro p hp hp1 hp2
-          have hpS : p ∣ s n := by
-            have ex : x n = (s n - 1) * top n + s n := by
-              unfold x an
-              have : s n - 2 + 1 = s n - 1 := by omega
-              have : s n - 1 + 1 = s n := by omega
-              calc 1 + ((s n - 2) * top n + (s n - 1)) + top n
-                  = (s n - 2 + 1) * top n + (s n - 1 + 1) := by ring
-                _ = (s n - 1) * top n + s n := by simp only [*]
-            rw [ex] at hp2
-            exact (Nat.dvd_add_right (Dvd.dvd.mul_left hp1 _)).mp hp2
-          exact Nat.Prime.one_lt hp |>.ne' (hB p hpS hp1)
-        · have hjn1 : j = n + 1 := by omega
-          subst hjn1
-          have h1 : g ∣ an n := by rw [← a_self]; exact hg n (by omega) (by omega)
-          apply Nat.Coprime.coprime_dvd_left h1
-          apply Nat.coprime_of_dvd
-          intro p hp hp1 hp2
-          have ex : x n = an n + (top n + 1) := by unfold x; ring
-          rw [ex] at hp2
-          have hq : p ∣ top n + 1 := (Nat.dvd_add_right hp1).mp hp2
-          have ea : an n = (s n - 2) * (top n + 1) + 1 := by
-            unfold an
-            have : s n - 1 = s n - 2 + 1 := by omega
-            rw [this]; ring
-          rw [ea] at hp1
-          have : p ∣ 1 := (Nat.dvd_add_right (Dvd.dvd.mul_left hq _)).mp hp1
-          exact hp.one_lt.ne' (Nat.dvd_one.mp this)
-      have hg0 : g ∣ (s n - 1) / s 0 * x n := by
-        rw [← a_lt n 0 (by omega)]; exact hg 0 (by omega) (by omega)
-      have hg1 : g ∣ s n - 1 :=
-        (hcop.dvd_of_dvd_mul_right hg0).trans (Nat.div_dvd_of_dvd (dvd_s_sub n 0 (by omega)))
-      have hsum : g ∣ (s n - 2) * x n := by
-        rw [← sum_a]
-        apply Finset.dvd_sum
-        intro i hi
-        have := Finset.mem_range.mp hi
-        exact hg i (by omega) (by omega)
-      have hg2 : g ∣ s n - 2 := hcop.dvd_of_dvd_mul_right hsum
-      have e : s n - 1 = s n - 2 + 1 := by omega
-      rw [e] at hg1
-      exact Nat.dvd_one.mp ((Nat.dvd_add_right hg2).mp hg1)
-  · rw [a_self, a_top]
-    unfold d x an
-    have h2 : 2 ≤ s n := by omega
-    generalize s n = S at *
-    generalize top n = T
-    obtain ⟨m, rfl⟩ : ∃ m, S = m + 2 := ⟨S - 2, by omega⟩
-    have e1 : m + 2 - 2 = m := by omega
-    have e2 : m + 2 - 1 = m + 1 := by omega
-    rw [e1, e2]; ring
-  · rw [sum_a]
-    unfold d
-    have : s n - 1 = s n - 2 + 1 := by omega
-    rw [this, add_mul, one_mul, Nat.add_sub_cancel_left]
-
-lemma even_case (n : ℕ) (hn : 2 ≤ n) (he : Even n) : ∃ q, s n = 8 * q + 7 := by
-  obtain ⟨k, hk⟩ := he
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  have := (s_mod8 j).2
-  rw [show n = 2 * j + 2 by omega]
-  exact ⟨s (2 * j + 2) / 8, by omega⟩
-
-lemma odd_case (n : ℕ) (hn : 2 ≤ n) (he : ¬ Even n) : ∃ p, s n = 8 * p + 11 := by
-  rw [Nat.not_even_iff_odd] at he
-  obtain ⟨k, hk⟩ := he
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-  have := (s_mod8 (j + 1)).1
-  have h7 := seven_le_s n hn
-  subst hk
-  rw [show 2 * (j + 1) + 1 = 2 * (j + 1) + 1 by ring] at this
-  exact ⟨s (2 * (j + 1) + 1) / 8 - 1, by omega⟩
-
-theorem solution_main : type_of% @OMA.S_arxiv_2210_11354.main := by
+    d n - ∑ i ∈ Finset.range n, a n i = x n ∧
+    (Even n → d n = ∑ i ∈ Finset.Ico 1 n, a n i + a n n +
+      (s n ^ 2 - 2 * s n + 7) / 2 * a n (n + 1)) ∧
+    (¬ Even n → d n = ∑ i ∈ Finset.Ico 1 n, a n i + 2 * a n n +
+      (s n ^ 2 - 4 * s n + 11) / 2 * a n (n + 1)) := by
   intro n hn
-  by_cases he : Even n
-  · obtain ⟨q, hq⟩ := even_case n hn he
-    have hnum : s n ^ 2 - s n + 2 = 4 * (16 * q ^ 2 + 26 * q + 11) := by
-      rw [hq]
-      have e : (8 * q + 7) ^ 2 = (8 * q + 7) + (64 * q ^ 2 + 104 * q + 42) := by ring
-      rw [e, Nat.add_sub_cancel_left]; ring
-    have hT : top n = 16 * q ^ 2 + 26 * q + 11 := by
-      unfold top; rw [if_pos he, hnum, Nat.mul_div_cancel_left _ (by norm_num)]
-    have hodd : (16 * q ^ 2 + 26 * q + 11) % 2 = 1 := by omega
-    have hb : (s n ^ 2 - 2 * s n + 7) / 2 = 32 * q ^ 2 + 48 * q + 21 := by
-      rw [hq]
-      have e : (8 * q + 7) ^ 2 = 2 * (8 * q + 7) + (64 * q ^ 2 + 96 * q + 35) := by ring
-      rw [e, Nat.add_sub_cancel_left]
-      rw [show 64 * q ^ 2 + 96 * q + 35 + 7 = 2 * (32 * q ^ 2 + 48 * q + 21) by ring,
-        Nat.mul_div_cancel_left _ (by norm_num)]
-    have hA : ∀ h, h ∣ s n - 1 → h ∣ top n → h = 1 := by
-      intro h h1 h2
-      rw [hq, show 8 * q + 7 - 1 = 8 * q + 6 by omega] at h1
-      rw [hT] at h2
-      have e : 4 * (16 * q ^ 2 + 26 * q + 11) = (8 * q + 6) * (8 * q + 7) + 2 := by ring
-      have h3 : h ∣ (8 * q + 6) * (8 * q + 7) + 2 := e ▸ Dvd.dvd.mul_left h2 4
-      have h4 : h ∣ 2 := (Nat.dvd_add_right (Dvd.dvd.mul_right h1 _)).mp h3
-      exact dvd_four_eq_one h _ (h4.trans (by norm_num)) h2 hodd
-    have hB : ∀ h, h ∣ s n → h ∣ top n → h = 1 := by
-      intro h h1 h2
-      rw [hq] at h1
-      rw [hT] at h2
-      have e : 4 * (16 * q ^ 2 + 26 * q + 11) = (8 * q + 7) * (8 * q + 6) + 2 := by ring
-      have h3 : h ∣ (8 * q + 7) * (8 * q + 6) + 2 := e ▸ Dvd.dvd.mul_left h2 4
-      have h4 : h ∣ 2 := (Nat.dvd_add_right (Dvd.dvd.mul_right h1 _)).mp h3
-      exact dvd_four_eq_one h _ (h4.trans (by norm_num)) h2 hodd
-    obtain ⟨g1, g2, g3, g4, g5⟩ := generic n hn (by rw [hT]; omega) hA hB
-    refine ⟨fun _ => ⟨_, hnum⟩, fun h => absurd he h, g1, g2, g3, g4, g5, fun _ => ?_,
-      fun h => absurd he h⟩
-    have hsum := sum_a n
-    rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by omega),
-      a_lt n 0 (by omega)] at hsum
-    rw [hb, a_self, a_top]
-    have hs0 : s 0 = 2 := rfl
-    rw [hs0, hq, show (8 * q + 7 - 1) / 2 = 4 * q + 3 by omega,
-      show 8 * q + 7 - 2 = 8 * q + 5 by omega] at hsum
-    unfold d
-    rw [hq, show 8 * q + 7 - 1 = 8 * q + 6 by omega]
-    have hx : x n = 1 + an n + top n := rfl
-    have han : an n = (8 * q + 5) * top n + (8 * q + 6) := by
-      unfold an; rw [hq, show 8 * q + 7 - 2 = 8 * q + 5 by omega,
-        show 8 * q + 7 - 1 = 8 * q + 6 by omega]
-    rw [hx, han, hT] at hsum ⊢
-    generalize ∑ i ∈ Finset.Ico (0 + 1) n, a n i = SS at hsum ⊢
-    nlinarith [hsum]
-  · obtain ⟨p, hp⟩ := odd_case n hn he
-    have hnum : s n ^ 2 - 3 * s n + 4 = 4 * (16 * p ^ 2 + 38 * p + 23) := by
-      rw [hp]
-      have e : (8 * p + 11) ^ 2 = 3 * (8 * p + 11) + (64 * p ^ 2 + 152 * p + 88) := by ring
-      rw [e, Nat.add_sub_cancel_left]; ring
-    have hT : top n = 16 * p ^ 2 + 38 * p + 23 := by
-      unfold top; rw [if_neg he, hnum, Nat.mul_div_cancel_left _ (by norm_num)]
-    have hodd : (16 * p ^ 2 + 38 * p + 23) % 2 = 1 := by omega
-    have hb : (s n ^ 2 - 4 * s n + 11) / 2 = 32 * p ^ 2 + 72 * p + 44 := by
-      rw [hp]
-      have e : (8 * p + 11) ^ 2 = 4 * (8 * p + 11) + (64 * p ^ 2 + 144 * p + 77) := by ring
-      rw [e, Nat.add_sub_cancel_left]
-      rw [show 64 * p ^ 2 + 144 * p + 77 + 11 = 2 * (32 * p ^ 2 + 72 * p + 44) by ring,
-        Nat.mul_div_cancel_left _ (by norm_num)]
-    have hA : ∀ h, h ∣ s n - 1 → h ∣ top n → h = 1 := by
-      intro h h1 h2
-      rw [hp, show 8 * p + 11 - 1 = 8 * p + 10 by omega] at h1
-      rw [hT] at h2
-      have e : 4 * (16 * p ^ 2 + 38 * p + 23) = (8 * p + 10) * (8 * p + 9) + 2 := by ring
-      have h3 : h ∣ (8 * p + 10) * (8 * p + 9) + 2 := e ▸ Dvd.dvd.mul_left h2 4
-      have h4 : h ∣ 2 := (Nat.dvd_add_right (Dvd.dvd.mul_right h1 _)).mp h3
-      exact dvd_four_eq_one h _ (h4.trans (by norm_num)) h2 hodd
-    have hB : ∀ h, h ∣ s n → h ∣ top n → h = 1 := by
-      intro h h1 h2
-      rw [hp] at h1
-      rw [hT] at h2
-      have e : 4 * (16 * p ^ 2 + 38 * p + 23) = (8 * p + 11) * (8 * p + 8) + 4 := by ring
-      have h3 : h ∣ (8 * p + 11) * (8 * p + 8) + 4 := e ▸ Dvd.dvd.mul_left h2 4
-      have h4 : h ∣ 4 := (Nat.dvd_add_right (Dvd.dvd.mul_right h1 _)).mp h3
-      exact dvd_four_eq_one h _ h4 h2 hodd
-    obtain ⟨g1, g2, g3, g4, g5⟩ := generic n hn (by rw [hT]; omega) hA hB
-    refine ⟨fun h => absurd h he, fun _ => ⟨_, hnum⟩, g1, g2, g3, g4, g5,
-      fun h => absurd h he, fun _ => ?_⟩
-    have hsum := sum_a n
-    rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by omega),
-      a_lt n 0 (by omega)] at hsum
-    rw [hb, a_self, a_top]
-    have hs0 : s 0 = 2 := rfl
-    rw [hs0, hp, show (8 * p + 11 - 1) / 2 = 4 * p + 5 by omega,
-      show 8 * p + 11 - 2 = 8 * p + 9 by omega] at hsum
-    unfold d
-    rw [hp, show 8 * p + 11 - 1 = 8 * p + 10 by omega]
-    have hx : x n = 1 + an n + top n := rfl
-    have han : an n = (8 * p + 9) * top n + (8 * p + 10) := by
-      unfold an; rw [hp, show 8 * p + 11 - 2 = 8 * p + 9 by omega,
-        show 8 * p + 11 - 1 = 8 * p + 10 by omega]
-    rw [hx, han, hT] at hsum ⊢
-    generalize ∑ i ∈ Finset.Ico (0 + 1) n, a n i = SS at hsum ⊢
-    nlinarith [hsum]
+  obtain ⟨m, r, hm, hS, h0, h1⟩ := s_form n hn
+  by_cases hev : Even n
+  · have hn2 : n % 2 = 0 := Nat.even_iff.mp hev
+    have hm2 := h0 hn2
+    have ht : top n = 4*m^2+5*m+2 := by rw [top_val n m hS, if_pos hev]
+    obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10⟩ := core n m (4*m^2+5*m+2) hn hm hS ht
+      (by positivity) ⟨2, -(1+2*m), by push_cast; ring⟩
+      (fun g hg1 hg2 => bez g _ _ (1 - 4*(8*r^2+13*r+5)) ((8*r^2+13*r+5)*(4*m+3))
+        (by rw [hm2]; push_cast; ring) hg1 hg2)
+    have hb : (s n ^ 2 - 2 * s n + 7) / 2 = 8*m^2+8*m+5 := by
+      rw [hS]
+      apply Nat.div_eq_of_eq_mul_left (by norm_num)
+      have : 2*(4*m+3) ≤ (4*m+3)^2 := by nlinarith
+      zify [this]; ring
+    refine ⟨fun _ => by rw [hS]; exact div4a m, fun h => absurd hev h, c1, c2, c3, c4, c5, ?_,
+      fun h => absurd hev h⟩
+    intro _
+    rw [c6, c7, c8, hb, c9, c10]; ring
+  · have hn2 : n % 2 = 1 := by have := Nat.even_iff.not.mp hev; omega
+    have hm2 := h1 hn2
+    have ht : top n = 4*m^2+3*m+1 := by rw [top_val n m hS, if_neg hev]
+    obtain ⟨c1, c2, c3, c4, c5, c6, c7, c8, c9, c10⟩ := core n m (4*m^2+3*m+1) hn hm hS ht
+      (by positivity) ⟨1, -m, by push_cast; ring⟩
+      (fun g hg1 hg2 => bez g _ _ (1 - 4*(8*r^2+3*r)) ((8*r^2+3*r)*(4*m+1))
+        (by rw [hm2]; push_cast; ring) hg1 hg2)
+    have hb : (s n ^ 2 - 4 * s n + 11) / 2 = 8*m^2+4*m+4 := by
+      rw [hS]
+      apply Nat.div_eq_of_eq_mul_left (by norm_num)
+      have : 4*(4*m+3) ≤ (4*m+3)^2 := by nlinarith
+      zify [this]; ring
+    refine ⟨fun h => absurd h hev, fun _ => by rw [hS]; exact div4b m, c1, c2, c3, c4, c5,
+      fun h => absurd h hev, ?_⟩
+    intro _
+    rw [c6, c7, c8, hb, c9, c10]; ring
 
-end OMA.P_arxiv_2210_11354
+end OMA.S_arxiv_2210_11354
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2210_11354.main :=
-  OMA.P_arxiv_2210_11354.solution_main
+  OMA.S_arxiv_2210_11354.main_proof

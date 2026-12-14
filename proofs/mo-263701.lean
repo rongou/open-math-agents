@@ -1,680 +1,461 @@
 import OMAStatements.S_mo_263701
+import Mathlib
 
-/-!
-Collapse of the finite-variable hierarchy for Δ₀-definable sets of natural numbers:
-using the polynomial pairing function (a + b)^2 + a, any bounded-quantifier formula
-with variables below N is translated into an equivalent Δ₀ formula using at most 6 variables.
--/
-
-namespace Mo263701Proof
-
+namespace OMA.MoSol
 open OMA.S_mo_263701
 
-private def pair (a b : ℕ) : ℕ := (a + b) * (a + b) + a
+/-! Renaming of variables. -/
 
-private def tmPair (s t : Tm) : Tm := .add (.mul (.add s t) (.add s t)) s
+def tren (σ : ℕ → ℕ) : Tm → Tm
+  | .var i => .var (σ i)
+  | .zero => .zero
+  | .one => .one
+  | .add s t => .add (tren σ s) (tren σ t)
+  | .mul s t => .mul (tren σ s) (tren σ t)
 
-private lemma tmPair_eval (s t : Tm) (v : ℕ → ℕ) :
-    (tmPair s t).eval v = pair (s.eval v) (t.eval v) := rfl
+lemma eval_tren (σ : ℕ → ℕ) (t : Tm) (v : ℕ → ℕ) : (tren σ t).eval v = t.eval (v ∘ σ) := by
+  induction t with
+  | var i => rfl
+  | zero => rfl
+  | one => rfl
+  | add s t hs ht => simp [tren, Tm.eval, hs, ht]
+  | mul s t hs ht => simp [tren, Tm.eval, hs, ht]
 
-private lemma tmPair_vars (s t : Tm) :
-    (tmPair s t).vars = s.vars ∪ t.vars := by
-  ext i
-  simp [tmPair, Tm.vars]
-  tauto
+lemma vars_tren (σ : ℕ → ℕ) (t : Tm) : (tren σ t).vars = t.vars.image σ := by
+  induction t with
+  | var i => simp [tren, Tm.vars]
+  | zero => simp [tren, Tm.vars]
+  | one => simp [tren, Tm.vars]
+  | add s t hs ht => simp [tren, Tm.vars, hs, ht, Finset.image_union]
+  | mul s t hs ht => simp [tren, Tm.vars, hs, ht, Finset.image_union]
 
-private lemma le_pair_left (a b : ℕ) : a ≤ pair a b :=
-  Nat.le_add_left _ _
+def fren (σ : ℕ → ℕ) : Fm → Fm
+  | .eq s t => .eq (tren σ s) (tren σ t)
+  | .neg φ => .neg (fren σ φ)
+  | .and φ ψ => .and (fren σ φ) (fren σ ψ)
+  | .bex i t φ => .bex (σ i) (tren σ t) (fren σ φ)
 
-private lemma le_pair_right (a b : ℕ) : b ≤ pair a b := by
-  rcases b with _ | b
-  · simp [pair]
-  · unfold pair
-    nlinarith
+lemma holds_fren {σ : ℕ → ℕ} (hσ : Function.Injective σ) (φ : Fm) :
+    ∀ v, (fren σ φ).Holds v ↔ φ.Holds (v ∘ σ) := by
+  induction φ with
+  | eq s t => intro v; simp [fren, Fm.Holds, eval_tren]
+  | neg φ ih => intro v; simp [fren, Fm.Holds, ih]
+  | and φ ψ h1 h2 => intro v; simp [fren, Fm.Holds, h1, h2]
+  | bex i t φ ih =>
+    intro v
+    simp only [fren, Fm.Holds, ih, eval_tren]
+    simp only [Function.update_comp_eq_of_injective _ hσ]
 
-private lemma pair_mono {a₁ a₂ b₁ b₂ : ℕ} (ha : a₁ ≤ a₂) (hb : b₁ ≤ b₂) :
-    pair a₁ b₁ ≤ pair a₂ b₂ := by
-  unfold pair
-  nlinarith
+lemma proper_fren {σ : ℕ → ℕ} (hσ : Function.Injective σ) (φ : Fm) (h : φ.Proper) :
+    (fren σ φ).Proper := by
+  induction φ with
+  | eq s t => trivial
+  | neg φ ih => exact ih h
+  | and φ ψ h1 h2 => exact ⟨h1 h.1, h2 h.2⟩
+  | bex i t φ ih =>
+    refine ⟨?_, ih h.2⟩
+    rw [vars_tren]; intro hm
+    obtain ⟨j, hj, hji⟩ := Finset.mem_image.1 hm
+    exact h.1 (hσ hji ▸ hj)
 
-private lemma pair_inj {a₁ b₁ a₂ b₂ : ℕ} (h : pair a₁ b₁ = pair a₂ b₂) :
-    a₁ = a₂ ∧ b₁ = b₂ := by
-  unfold pair at h
-  have hs : a₁ + b₁ = a₂ + b₂ := by
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hlt
-    · have h1 : a₁ + b₁ + 1 ≤ a₂ + b₂ := hlt
-      nlinarith
-    · have h1 : a₂ + b₂ + 1 ≤ a₁ + b₁ := hlt
-      nlinarith
-  rw [hs] at h
-  omega
+lemma vars_fren (σ : ℕ → ℕ) (φ : Fm) : (fren σ φ).vars = φ.vars.image σ := by
+  induction φ with
+  | eq s t => simp [fren, Fm.vars, vars_tren, Finset.image_union]
+  | neg φ ih => simp [fren, Fm.vars, ih]
+  | and φ ψ h1 h2 => simp [fren, Fm.vars, h1, h2, Finset.image_union]
+  | bex i t φ ih => simp [fren, Fm.vars, ih, vars_tren, Finset.image_union, Finset.image_insert]
 
-private def encode : ℕ → (ℕ → ℕ) → ℕ
-  | 0, _ => 0
-  | n + 1, v => pair (v 0) (encode n (fun i => v (i + 1)))
+/-! Definability with variables in `range 6`. -/
 
-private def termBound : Tm → Tm
+def D (P : (ℕ → ℕ) → Prop) : Prop :=
+  ∃ φ : Fm, φ.Proper ∧ φ.vars ⊆ Finset.range 6 ∧ ∀ v, φ.Holds v ↔ P v
+
+lemma D_ext {P Q : (ℕ → ℕ) → Prop} (h : D P) (e : ∀ v, P v ↔ Q v) : D Q := by
+  obtain ⟨φ, h1, h2, h3⟩ := h
+  exact ⟨φ, h1, h2, fun v => (h3 v).trans (e v)⟩
+
+lemma D_eq (s t : Tm) (hs : s.vars ⊆ Finset.range 6) (ht : t.vars ⊆ Finset.range 6) :
+    D (fun v => s.eval v = t.eval v) :=
+  ⟨.eq s t, trivial, Finset.union_subset hs ht, fun _ => Iff.rfl⟩
+
+lemma D_neg {P : (ℕ → ℕ) → Prop} (h : D P) : D (fun v => ¬ P v) := by
+  obtain ⟨φ, h1, h2, h3⟩ := h
+  exact ⟨.neg φ, h1, h2, fun v => not_congr (h3 v)⟩
+
+lemma D_and {P Q : (ℕ → ℕ) → Prop} (hP : D P) (hQ : D Q) : D (fun v => P v ∧ Q v) := by
+  obtain ⟨φ, h1, h2, h3⟩ := hP
+  obtain ⟨ψ, g1, g2, g3⟩ := hQ
+  exact ⟨.and φ ψ, ⟨h1, g1⟩, Finset.union_subset h2 g2, fun v => and_congr (h3 v) (g3 v)⟩
+
+lemma D_or {P Q : (ℕ → ℕ) → Prop} (hP : D P) (hQ : D Q) : D (fun v => P v ∨ Q v) :=
+  D_ext (D_neg (D_and (D_neg hP) (D_neg hQ))) (fun v => by tauto)
+
+lemma D_bex {P : (ℕ → ℕ) → Prop} (i : ℕ) (hi : i < 6) (t : Tm) (ht : t.vars ⊆ Finset.range 6)
+    (hit : i ∉ t.vars) (h : D P) :
+    D (fun v => ∃ m, m ≤ t.eval v ∧ P (Function.update v i m)) := by
+  obtain ⟨φ, h1, h2, h3⟩ := h
+  refine ⟨.bex i t φ, ⟨hit, h1⟩, ?_, fun v => ?_⟩
+  · simp only [Fm.vars]
+    exact Finset.insert_subset (Finset.mem_range.2 hi) (Finset.union_subset ht h2)
+  · simp only [Fm.Holds, h3]
+
+lemma D_ren {P : (ℕ → ℕ) → Prop} (σ : ℕ → ℕ) (hσ : Function.Injective σ)
+    (hK : ∀ i < 6, σ i < 6) (h : D P) : D (fun v => P (v ∘ σ)) := by
+  obtain ⟨φ, h1, h2, h3⟩ := h
+  refine ⟨fren σ φ, proper_fren hσ φ h1, ?_, fun v => (holds_fren hσ φ v).trans (h3 _)⟩
+  rw [vars_fren]
+  intro x hx
+  obtain ⟨j, hj, rfl⟩ := Finset.mem_image.1 hx
+  exact Finset.mem_range.2 (hK j (Finset.mem_range.1 (h2 hj)))
+
+lemma D_sw {P : (ℕ → ℕ) → Prop} (a b : ℕ) (ha : a < 6) (hb : b < 6) (h : D P) :
+    D (fun v => P (v ∘ Equiv.swap a b)) :=
+  D_ren _ (Equiv.injective _) (fun i hi => by rw [Equiv.swap_apply_def]; split_ifs <;> omega) h
+
+/-! Pairing. -/
+
+def L (z : ℕ) : ℕ := z.unpair.1
+def R (z : ℕ) : ℕ := z.unpair.2
+
+lemma L_le (z : ℕ) : L z ≤ z := Nat.unpair_left_le z
+lemma R_le (z : ℕ) : R z ≤ z := Nat.unpair_right_le z
+lemma L_pair (a b : ℕ) : L (Nat.pair a b) = a := by simp [L]
+lemma R_pair (a b : ℕ) : R (Nat.pair a b) = b := by simp [R]
+
+lemma pair_le (a b : ℕ) : Nat.pair a b ≤ (a + b + 1) * (a + b + 1) := by
+  unfold Nat.pair; split_ifs <;> nlinarith
+
+lemma pair_zero_left (x : ℕ) : Nat.pair 0 x = x * x := by
+  unfold Nat.pair
+  split_ifs with h
+  · simp
+  · have : x = 0 := by omega
+    subst this; rfl
+
+lemma lt_iff_ex (a b : ℕ) : (∃ m, m ≤ b ∧ a + m + 1 = b) ↔ a < b :=
+  ⟨fun ⟨m, _, h⟩ => by omega, fun h => ⟨b - a - 1, by omega, by omega⟩⟩
+
+lemma PairR : D (fun v => v 2 = Nat.pair (v 0) (v 1)) := by
+  have hlt := D_bex 3 (by norm_num) (.var 1) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by simp [Tm.vars])
+    (D_eq (.add (.add (.var 0) (.var 3)) .one) (.var 1) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega))
+  have h1 := D_and hlt (D_eq (.var 2) (.add (.mul (.var 1) (.var 1)) (.var 0)) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega))
+  have h2 := D_and (D_neg hlt)
+    (D_eq (.var 2) (.add (.add (.mul (.var 0) (.var 0)) (.var 0)) (.var 1)) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega))
+  refine D_ext (D_or h1 h2) (fun v => ?_)
+  simp only [Tm.eval, Function.update_apply]
+  simp only [show (0:ℕ) = 3 ↔ False by decide, show (1:ℕ) = 3 ↔ False by decide,
+    show (2:ℕ) = 3 ↔ False by decide, if_true, if_false, lt_iff_ex]
+  by_cases h : v 0 < v 1 <;> simp [Nat.pair, h]
+
+lemma FL : D (fun v => v 1 = L (v 0)) := by
+  refine D_ext (D_bex 2 (by norm_num) (.var 0) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by simp [Tm.vars])
+    (D_sw 0 1 (by norm_num) (by norm_num) (D_sw 1 2 (by norm_num) (by norm_num) PairR))) ?_
+  intro v
+  constructor
+  · rintro ⟨m, hm, h⟩
+    simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval] at hm h
+    rw [h, L_pair]
+  · intro h
+    refine ⟨R (v 0), R_le _, ?_⟩
+    simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval, h, L, R]
+
+lemma FR : D (fun v => v 1 = R (v 0)) := by
+  refine D_ext (D_bex 2 (by norm_num) (.var 0) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by simp [Tm.vars])
+    (D_sw 0 2 (by norm_num) (by norm_num) PairR)) ?_
+  intro v
+  constructor
+  · rintro ⟨m, hm, h⟩
+    simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval] at hm h
+    rw [h, R_pair]
+  · intro h
+    refine ⟨L (v 0), L_le _, ?_⟩
+    simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval, h, L, R]
+
+lemma Fn_comp {f g : ℕ → ℕ} (hf : D (fun v => v 1 = f (v 0))) (hg : D (fun v => v 1 = g (v 0)))
+    (hle : ∀ x, f x ≤ x) : D (fun v => v 1 = g (f (v 0))) := by
+  refine D_ext (D_bex 2 (by norm_num) (.var 0) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by simp [Tm.vars])
+    (D_and (D_sw 1 2 (by norm_num) (by norm_num) hf)
+      (D_sw 0 2 (by norm_num) (by norm_num) hg))) ?_
+  intro v
+  constructor
+  · rintro ⟨m, hm, h1, h2⟩
+    simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval] at hm h1 h2
+    rw [h2, h1]
+  · intro h
+    refine ⟨f (v 0), hle _, ?_, ?_⟩ <;>
+      simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval, h]
+
+lemma itL_le (j : ℕ) : ∀ z, L^[j] z ≤ z := by
+  induction j with
+  | zero => intro z; exact le_rfl
+  | succ j ih => intro z; exact (ih (L z)).trans (L_le z)
+
+lemma FIt (j : ℕ) : D (fun v => v 1 = L^[j] (v 0)) := by
+  induction j with
+  | zero => exact D_ext (D_eq (.var 1) (.var 0) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega)) (fun v => Iff.rfl)
+  | succ j ih => exact D_ext (Fn_comp FL ih L_le) (fun v => Iff.rfl)
+
+def dec (z j : ℕ) : ℕ := R (L^[j] z)
+
+lemma dec_succ (z j : ℕ) : dec z (j + 1) = dec (L z) j := rfl
+lemma dec_le (z j : ℕ) : dec z j ≤ z := (R_le _).trans (itL_le j z)
+
+lemma Fdec (j : ℕ) : D (fun v => v 1 = dec (v 0) j) :=
+  D_ext (Fn_comp (FIt j) FR (itL_le j)) (fun v => Iff.rfl)
+
+def upd : ℕ → ℕ → ℕ → ℕ
+  | 0, z, m => Nat.pair (L z) m
+  | i + 1, z, m => Nat.pair (upd i (L z) m) (R z)
+
+lemma dec_upd : ∀ i z m, dec (upd i z m) = Function.update (dec z) i m
+  | 0, z, m => by
+    funext j
+    cases j with
+    | zero => simp [dec, upd, R]
+    | succ j =>
+      rw [dec_succ, Function.update_of_ne (Nat.succ_ne_zero j), dec_succ]
+      simp [upd, L_pair]
+  | i + 1, z, m => by
+    funext j
+    cases j with
+    | zero =>
+      rw [Function.update_of_ne (Nat.succ_ne_zero i).symm]
+      simp [dec, upd, R]
+    | succ j =>
+      rw [dec_succ]
+      simp only [upd, L_pair]
+      rw [dec_upd i]
+      simp [Function.update_apply, dec_succ]
+
+/-! Terms. -/
+
+def tcol : Tm → Tm
   | .var _ => .var 0
   | .zero => .zero
   | .one => .one
-  | .add s t => .add (termBound s) (termBound t)
-  | .mul s t => .mul (termBound s) (termBound t)
+  | .add s t => .add (tcol s) (tcol t)
+  | .mul s t => .mul (tcol s) (tcol t)
 
-private def codeBound : ℕ → Tm → Tm
-  | 0, _ => .zero
-  | n + 1, b => tmPair b (codeBound n b)
-
-private def zeroCode : ℕ → Tm
-  | 0 => .zero
-  | n + 1 => tmPair .zero (zeroCode n)
-
-private lemma le_encode {N i : ℕ} (hi : i < N) (v : ℕ → ℕ) : v i ≤ encode N v := by
-  induction N generalizing i v with
-  | zero => exact absurd hi (Nat.not_lt_zero _)
-  | succ n ih =>
-    rcases i with _ | i
-    · exact le_pair_left _ _
-    · exact le_trans (ih (Nat.succ_lt_succ_iff.mp hi) (fun k => v (k + 1))) (le_pair_right _ _)
-
-private lemma termBound_vars (t : Tm) : (termBound t).vars ⊆ {0} := by
+lemma eval_tcol (t : Tm) (v : ℕ → ℕ) : (tcol t).eval v = t.eval (fun _ => v 0) := by
   induction t with
-  | var _ => simp [termBound, Tm.vars]
-  | zero => simp [termBound, Tm.vars]
-  | one => simp [termBound, Tm.vars]
-  | add s t ihs iht =>
-    simp only [termBound, Tm.vars]
-    exact Finset.union_subset ihs iht
-  | mul s t ihs iht =>
-    simp only [termBound, Tm.vars]
-    exact Finset.union_subset ihs iht
+  | var i => rfl
+  | zero => rfl
+  | one => rfl
+  | add s t hs ht => simp [tcol, Tm.eval, hs, ht]
+  | mul s t hs ht => simp [tcol, Tm.eval, hs, ht]
 
-private lemma eval_le_termBound {N : ℕ} {t : Tm} (ht : ∀ i ∈ t.vars, i < N)
-    (v env : ℕ → ℕ) (h0 : env 0 = encode N v) :
-    t.eval v ≤ (termBound t).eval env := by
+lemma vars_tcol (t : Tm) : ∀ x ∈ (tcol t).vars, x = 0 := by
   induction t with
-  | var i =>
-    simp only [Tm.eval, termBound]
-    rw [h0]
-    exact le_encode (ht i (by simp [Tm.vars])) v
-  | zero => simp [Tm.eval, termBound]
-  | one => simp [Tm.eval, termBound]
-  | add s t ihs iht =>
-    simp only [Tm.eval, termBound]
-    exact Nat.add_le_add
-      (ihs fun i hi => ht i (Finset.mem_union_left _ hi))
-      (iht fun i hi => ht i (Finset.mem_union_right _ hi))
-  | mul s t ihs iht =>
-    simp only [Tm.eval, termBound]
-    exact Nat.mul_le_mul
-      (ihs fun i hi => ht i (Finset.mem_union_left _ hi))
-      (iht fun i hi => ht i (Finset.mem_union_right _ hi))
+  | var i => simp [tcol, Tm.vars]
+  | zero => simp [tcol, Tm.vars]
+  | one => simp [tcol, Tm.vars]
+  | add s t hs ht =>
+    intro x hx; simp only [tcol, Tm.vars, Finset.mem_union] at hx
+    rcases hx with hx | hx
+    · exact hs x hx
+    · exact ht x hx
+  | mul s t hs ht =>
+    intro x hx; simp only [tcol, Tm.vars, Finset.mem_union] at hx
+    rcases hx with hx | hx
+    · exact hs x hx
+    · exact ht x hx
 
-private lemma codeBound_vars (N : ℕ) (b : Tm) : (codeBound N b).vars ⊆ b.vars := by
-  induction N with
-  | zero => simp [codeBound, Tm.vars]
-  | succ n ih =>
-    simp only [codeBound, tmPair_vars]
-    exact Finset.union_subset Finset.Subset.rfl ih
+lemma tcol_sub (t : Tm) : (tcol t).vars ⊆ Finset.range 6 := fun x hx => by
+  have := vars_tcol t x hx; subst this; simp
 
-private lemma encode_le_codeBound {N : ℕ} {v : ℕ → ℕ} {b : Tm} {env : ℕ → ℕ}
-    (h : ∀ i < N, v i ≤ b.eval env) :
-    encode N v ≤ (codeBound N b).eval env := by
-  induction N generalizing v with
-  | zero => simp [encode, codeBound, Tm.eval]
-  | succ n ih =>
-    simp only [encode, codeBound, tmPair_eval]
-    refine pair_mono (h 0 (Nat.zero_lt_succ n)) ?_
-    exact ih fun i hi => h (i + 1) (Nat.succ_lt_succ hi)
+lemma tcol_nm (t : Tm) (i : ℕ) (hi : i ≠ 0) : i ∉ (tcol t).vars := fun hx =>
+  hi (vars_tcol t i hx)
 
-private lemma zeroCode_vars (n : ℕ) : (zeroCode n).vars = ∅ := by
-  induction n with
-  | zero => simp [zeroCode, Tm.vars]
-  | succ n ih => simp [zeroCode, tmPair_vars, Tm.vars, ih]
-
-private lemma zeroCode_eval (n : ℕ) (v : ℕ → ℕ) :
-    (zeroCode n).eval v = encode n (fun _ => 0) := by
-  induction n with
-  | zero => simp [zeroCode, encode, Tm.eval]
-  | succ n ih => simp [zeroCode, encode, tmPair_eval, Tm.eval, ih]
-
-private lemma encode_update_zero {n : ℕ} (v : ℕ → ℕ) (m : ℕ) :
-    encode (n + 1) (Function.update v 0 m) = pair m (encode n (fun i => v (i + 1))) := by
-  simp only [encode, Function.update_self]
-  exact congrArg (pair m) (congrArg (encode n) (funext fun i =>
-    Function.update_of_ne (Nat.succ_ne_zero i) m v))
-
-private lemma encode_update_succ {n i : ℕ} (v : ℕ → ℕ) (m : ℕ) :
-    encode (n + 1) (Function.update v (i + 1) m) =
-      pair (v 0) (encode n (Function.update (fun k => v (k + 1)) i m)) := by
-  simp only [encode]
-  rw [Function.update_of_ne (Ne.symm (Nat.succ_ne_zero i))]
-  congr 2
-  funext k
-  by_cases hk : k = i
-  · subst hk; simp [Function.update]
-  · simp [Function.update, hk]
-
-private def getVar : ℕ → Fm
-  | 0 => .bex 2 (.var 0) (.eq (tmPair (.var 1) (.var 2)) (.var 0))
-  | i + 1 =>
-    .bex 2 (.var 0)
-      (.bex 3 (.var 0)
-        (.and (.eq (tmPair (.var 2) (.var 3)) (.var 0))
-          (.bex 0 (.var 3) (.and (.eq (.var 0) (.var 3)) (getVar i)))))
-
-private lemma getVar_proper (i : ℕ) : (getVar i).Proper := by
-  induction i with
-  | zero => simp [getVar, Fm.Proper, Tm.vars]
-  | succ i ih => simp [getVar, Fm.Proper, Tm.vars, ih]
-
-private lemma getVar_vars (i : ℕ) : (getVar i).vars ⊆ {0, 1, 2, 3} := by
-  induction i with
-  | zero =>
-    simp [getVar, Fm.vars, tmPair_vars, Tm.vars, Finset.insert_subset_iff,
-      Finset.singleton_subset_iff]
-  | succ i ih =>
-    simp [getVar, Fm.vars, tmPair_vars, Tm.vars, Finset.insert_subset_iff, ih]
-
-private lemma getVar_holds {N i : ℕ} (hi : i < N) (v env : ℕ → ℕ)
-    (h0 : env 0 = encode N v) :
-    (getVar i).Holds env ↔ env 1 = v i := by
-  induction i generalizing N v env with
-  | zero =>
-    rcases N with _ | n
-    · exact absurd hi (Nat.not_lt_zero _)
-    · simp only [getVar, Fm.Holds, Tm.eval, tmPair_eval, Function.update_of_ne (by decide : (1 : ℕ) ≠ 2),
-        Function.update_self, Function.update_of_ne (by decide : (0 : ℕ) ≠ 2), h0, encode]
-      constructor
-      · rintro ⟨c, _, hc⟩
-        exact (pair_inj hc).1
-      · intro heq
-        refine ⟨encode n (fun k => v (k + 1)), le_pair_right _ _, ?_⟩
-        rw [heq]
-  | succ i ih =>
-    rcases N with _ | n
-    · exact absurd hi (Nat.not_lt_zero _)
-    · simp only [getVar, Fm.Holds, Tm.eval, tmPair_eval,
-        Function.update_of_ne (by decide : (0 : ℕ) ≠ 3),
-        Function.update_of_ne (by decide : (0 : ℕ) ≠ 2),
-        Function.update_of_ne (by decide : (2 : ℕ) ≠ 3),
-        Function.update_self, h0, encode]
-      constructor
-      · rintro ⟨a, _, b, _, hab, c, hc, hcb, hget⟩
-        simp [Function.update] at hcb
-        subst c
-        have hpair := pair_inj hab
-        have hsub : (Function.update (Function.update (Function.update env 2 a) 3 b) 0 b) 0 =
-            encode n (fun k => v (k + 1)) := by
-          simp [← hpair.2]
-        have h1 : (Function.update (Function.update (Function.update env 2 a) 3 b) 0 b) 1 =
-            env 1 := by
-          simp [Function.update]
-        rw [ih (Nat.succ_lt_succ_iff.mp hi) (fun k => v (k + 1)) _ hsub, h1] at hget
-        exact hget
-      · intro heq
-        refine ⟨v 0, le_pair_left _ _, encode n (fun k => v (k + 1)), le_pair_right _ _, rfl,
-          encode n (fun k => v (k + 1)), le_rfl, rfl, ?_⟩
-        have hsub : (Function.update
-            (Function.update (Function.update env 2 (v 0)) 3 (encode n (fun k => v (k + 1))))
-            0 (encode n (fun k => v (k + 1)))) 0 = encode n (fun k => v (k + 1)) := by
-          simp
-        rw [ih (Nat.succ_lt_succ_iff.mp hi) (fun k => v (k + 1)) _ hsub]
-        simpa [Function.update] using heq
-
-private def evalEq : Tm → Fm
-  | .var i => getVar i
-  | .zero => .eq (.var 1) .zero
-  | .one => .eq (.var 1) .one
-  | .add s₁ s₂ =>
-    .bex 2 (termBound s₁)
-      (.and
-        (.bex 3 (termBound s₂)
-          (.and (.eq (.add (.var 2) (.var 3)) (.var 1))
-            (.bex 1 (.var 3) (.and (.eq (.var 1) (.var 3)) (evalEq s₂)))))
-        (.bex 1 (.var 2) (.and (.eq (.var 1) (.var 2)) (evalEq s₁))))
-  | .mul s₁ s₂ =>
-    .bex 2 (termBound s₁)
-      (.and
-        (.bex 3 (termBound s₂)
-          (.and (.eq (.mul (.var 2) (.var 3)) (.var 1))
-            (.bex 1 (.var 3) (.and (.eq (.var 1) (.var 3)) (evalEq s₂)))))
-        (.bex 1 (.var 2) (.and (.eq (.var 1) (.var 2)) (evalEq s₁))))
-
-private lemma evalEq_proper (t : Tm) : (evalEq t).Proper := by
+lemma eval_mono (t : Tm) {v w : ℕ → ℕ} (h : ∀ j, v j ≤ w j) : t.eval v ≤ t.eval w := by
   induction t with
-  | var i => exact getVar_proper i
-  | zero => simp [evalEq, Fm.Proper]
-  | one => simp [evalEq, Fm.Proper]
-  | add s₁ s₂ ih₁ ih₂ =>
-    have h2 : 2 ∉ (termBound s₁).vars := fun h => by
-      have := termBound_vars s₁ h
-      simp at this
-    have h3 : 3 ∉ (termBound s₂).vars := fun h => by
-      have := termBound_vars s₂ h
-      simp at this
-    simp [evalEq, Fm.Proper, Tm.vars, h2, h3, ih₁, ih₂]
-  | mul s₁ s₂ ih₁ ih₂ =>
-    have h2 : 2 ∉ (termBound s₁).vars := fun h => by
-      have := termBound_vars s₁ h
-      simp at this
-    have h3 : 3 ∉ (termBound s₂).vars := fun h => by
-      have := termBound_vars s₂ h
-      simp at this
-    simp [evalEq, Fm.Proper, Tm.vars, h2, h3, ih₁, ih₂]
+  | var i => simp only [Tm.eval]; exact h i
+  | zero => exact le_rfl
+  | one => exact le_rfl
+  | add s t hs ht => simp only [Tm.eval]; exact Nat.add_le_add hs ht
+  | mul s t hs ht => simp only [Tm.eval]; exact Nat.mul_le_mul hs ht
 
-private lemma evalEq_vars (t : Tm) : (evalEq t).vars ⊆ {0, 1, 2, 3} := by
+lemma eval_dec_le (t : Tm) (v : ℕ → ℕ) : t.eval (dec (v 0)) ≤ (tcol t).eval v := by
+  rw [eval_tcol]; exact eval_mono t (fun j => dec_le _ j)
+
+lemma Ev (t : Tm) : D (fun v => v 1 = t.eval (dec (v 0))) := by
   induction t with
-  | var i => exact getVar_vars i
-  | zero => simp [evalEq, Fm.vars, Tm.vars]
-  | one => simp [evalEq, Fm.vars, Tm.vars]
-  | add s₁ s₂ ih₁ ih₂ =>
-    have hs₁ : (termBound s₁).vars ⊆ {0, 1, 2, 3} :=
-      Finset.Subset.trans (termBound_vars s₁) (by decide)
-    have hs₂ : (termBound s₂).vars ⊆ {0, 1, 2, 3} :=
-      Finset.Subset.trans (termBound_vars s₂) (by decide)
-    simp [evalEq, Fm.vars, Tm.vars, Finset.insert_subset_iff,
-      Finset.union_subset_iff, hs₁, hs₂, ih₁, ih₂]
-  | mul s₁ s₂ ih₁ ih₂ =>
-    have hs₁ : (termBound s₁).vars ⊆ {0, 1, 2, 3} :=
-      Finset.Subset.trans (termBound_vars s₁) (by decide)
-    have hs₂ : (termBound s₂).vars ⊆ {0, 1, 2, 3} :=
-      Finset.Subset.trans (termBound_vars s₂) (by decide)
-    simp [evalEq, Fm.vars, Tm.vars, Finset.insert_subset_iff,
-      Finset.union_subset_iff, hs₁, hs₂, ih₁, ih₂]
-
-private lemma evalEq_holds {N : ℕ} {t : Tm} (ht : ∀ i ∈ t.vars, i < N)
-    (v env : ℕ → ℕ) (h0 : env 0 = encode N v) :
-    (evalEq t).Holds env ↔ env 1 = t.eval v := by
-  induction t generalizing env with
-  | var i => exact getVar_holds (ht i (by simp [Tm.vars])) v env h0
-  | zero => simp [evalEq, Fm.Holds, Tm.eval]
-  | one => simp [evalEq, Fm.Holds, Tm.eval]
-  | add s₁ s₂ ih₁ ih₂ =>
-    have hs₁ : ∀ i ∈ s₁.vars, i < N := fun i hi => ht i (Finset.mem_union_left _ hi)
-    have hs₂ : ∀ i ∈ s₂.vars, i < N := fun i hi => ht i (Finset.mem_union_right _ hi)
-    simp only [evalEq, Fm.Holds, Tm.eval,
-      Function.update_of_ne (by decide : (1 : ℕ) ≠ 2),
-      Function.update_of_ne (by decide : (1 : ℕ) ≠ 3),
-      Function.update_of_ne (by decide : (2 : ℕ) ≠ 3),
-      Function.update_self]
+  | var j => exact D_ext (Fdec j) (fun v => Iff.rfl)
+  | zero => exact D_ext (D_eq (.var 1) .zero (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega)) (fun v => Iff.rfl)
+  | one => exact D_ext (D_eq (.var 1) .one (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega)) (fun v => Iff.rfl)
+  | add s t hs ht =>
+    refine D_ext (D_bex 2 (by norm_num) (tcol s) (tcol_sub s) (tcol_nm s 2 (by norm_num))
+      (D_bex 3 (by norm_num) (tcol t) (tcol_sub t) (tcol_nm t 3 (by norm_num))
+        (D_and (D_sw 1 2 (by norm_num) (by norm_num) hs)
+          (D_and (D_sw 1 3 (by norm_num) (by norm_num) ht)
+            (D_eq (.var 1) (.add (.var 2) (.var 3)) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega)))))) ?_
+    intro v
     constructor
-    · rintro ⟨y₁, _, ⟨⟨y₂, _, hsum, z₂, _, hz₂, he₂⟩, z₁, _, hz₁, he₁⟩⟩
-      simp [Function.update] at hz₁ hz₂
-      subst z₁
-      subst z₂
-      have h0₁ : (Function.update (Function.update env 2 y₁) 1 y₁) 0 = encode N v := by
-        simp [Function.update, h0]
-      have h0₂ : (Function.update (Function.update (Function.update env 2 y₁) 3 y₂) 1 y₂) 0 =
-          encode N v := by
-        simp [Function.update, h0]
-      rw [ih₁ hs₁ _ h0₁, Function.update_self] at he₁
-      rw [ih₂ hs₂ _ h0₂, Function.update_self] at he₂
-      rw [← he₁, ← he₂, hsum]
-    · intro heq
-      have hb₁ : s₁.eval v ≤ (termBound s₁).eval env := eval_le_termBound hs₁ v env h0
-      refine ⟨s₁.eval v, hb₁, ⟨?_, ?_⟩⟩
-      · have h0' : (Function.update env 2 (s₁.eval v)) 0 = encode N v := by
-          simp [Function.update, h0]
-        have hb₂ : s₂.eval v ≤ (termBound s₂).eval (Function.update env 2 (s₁.eval v)) :=
-          eval_le_termBound hs₂ v _ h0'
-        refine ⟨s₂.eval v, hb₂, heq.symm, s₂.eval v, le_rfl, rfl, ?_⟩
-        have h0₂ : (Function.update
-            (Function.update (Function.update env 2 (s₁.eval v)) 3 (s₂.eval v))
-            1 (s₂.eval v)) 0 = encode N v := by
-          simp [Function.update, h0]
-        rw [ih₂ hs₂ _ h0₂, Function.update_self]
-      · refine ⟨s₁.eval v, le_rfl, rfl, ?_⟩
-        have h0₁ : (Function.update (Function.update env 2 (s₁.eval v)) 1 (s₁.eval v)) 0 =
-            encode N v := by
-          simp [Function.update, h0]
-        rw [ih₁ hs₁ _ h0₁, Function.update_self]
-  | mul s₁ s₂ ih₁ ih₂ =>
-    have hs₁ : ∀ i ∈ s₁.vars, i < N := fun i hi => ht i (Finset.mem_union_left _ hi)
-    have hs₂ : ∀ i ∈ s₂.vars, i < N := fun i hi => ht i (Finset.mem_union_right _ hi)
-    simp only [evalEq, Fm.Holds, Tm.eval,
-      Function.update_of_ne (by decide : (1 : ℕ) ≠ 2),
-      Function.update_of_ne (by decide : (1 : ℕ) ≠ 3),
-      Function.update_of_ne (by decide : (2 : ℕ) ≠ 3),
-      Function.update_self]
+    · rintro ⟨a, ha, b, hb, h1, h2, h3⟩
+      simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval] at h1 h2 h3
+      simp only [Tm.eval]; rw [h3, h1, h2]
+    · intro h
+      refine ⟨s.eval (dec (v 0)), eval_dec_le s v, t.eval (dec (v 0)), ?_, ?_, ?_, ?_⟩
+      · have := eval_dec_le t (Function.update v 2 (s.eval (dec (v 0))))
+        simpa [Function.update_apply] using this
+      all_goals simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval]
+      simpa [Tm.eval] using h
+  | mul s t hs ht =>
+    refine D_ext (D_bex 2 (by norm_num) (tcol s) (tcol_sub s) (tcol_nm s 2 (by norm_num))
+      (D_bex 3 (by norm_num) (tcol t) (tcol_sub t) (tcol_nm t 3 (by norm_num))
+        (D_and (D_sw 1 2 (by norm_num) (by norm_num) hs)
+          (D_and (D_sw 1 3 (by norm_num) (by norm_num) ht)
+            (D_eq (.var 1) (.mul (.var 2) (.var 3)) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega)))))) ?_
+    intro v
     constructor
-    · rintro ⟨y₁, _, ⟨⟨y₂, _, hprod, z₂, _, hz₂, he₂⟩, z₁, _, hz₁, he₁⟩⟩
-      simp [Function.update] at hz₁ hz₂
-      subst z₁
-      subst z₂
-      have h0₁ : (Function.update (Function.update env 2 y₁) 1 y₁) 0 = encode N v := by
-        simp [Function.update, h0]
-      have h0₂ : (Function.update (Function.update (Function.update env 2 y₁) 3 y₂) 1 y₂) 0 =
-          encode N v := by
-        simp [Function.update, h0]
-      rw [ih₁ hs₁ _ h0₁, Function.update_self] at he₁
-      rw [ih₂ hs₂ _ h0₂, Function.update_self] at he₂
-      rw [← he₁, ← he₂, hprod]
-    · intro heq
-      have hb₁ : s₁.eval v ≤ (termBound s₁).eval env := eval_le_termBound hs₁ v env h0
-      refine ⟨s₁.eval v, hb₁, ⟨?_, ?_⟩⟩
-      · have h0' : (Function.update env 2 (s₁.eval v)) 0 = encode N v := by
-          simp [Function.update, h0]
-        have hb₂ : s₂.eval v ≤ (termBound s₂).eval (Function.update env 2 (s₁.eval v)) :=
-          eval_le_termBound hs₂ v _ h0'
-        refine ⟨s₂.eval v, hb₂, heq.symm, s₂.eval v, le_rfl, rfl, ?_⟩
-        have h0₂ : (Function.update
-            (Function.update (Function.update env 2 (s₁.eval v)) 3 (s₂.eval v))
-            1 (s₂.eval v)) 0 = encode N v := by
-          simp [Function.update, h0]
-        rw [ih₂ hs₂ _ h0₂, Function.update_self]
-      · refine ⟨s₁.eval v, le_rfl, rfl, ?_⟩
-        have h0₁ : (Function.update (Function.update env 2 (s₁.eval v)) 1 (s₁.eval v)) 0 =
-            encode N v := by
-          simp [Function.update, h0]
-        rw [ih₁ hs₁ _ h0₁, Function.update_self]
+    · rintro ⟨a, ha, b, hb, h1, h2, h3⟩
+      simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval] at h1 h2 h3
+      simp only [Tm.eval]; rw [h3, h1, h2]
+    · intro h
+      refine ⟨s.eval (dec (v 0)), eval_dec_le s v, t.eval (dec (v 0)), ?_, ?_, ?_, ?_⟩
+      · have := eval_dec_le t (Function.update v 2 (s.eval (dec (v 0))))
+        simpa [Function.update_apply] using this
+      all_goals simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval]
+      simpa [Tm.eval] using h
 
-private def updCode : ℕ → Fm
-  | 0 =>
-    .bex 3 (.var 0)
-      (.bex 4 (.var 0)
-        (.and (.eq (tmPair (.var 3) (.var 4)) (.var 0))
-          (.eq (tmPair (.var 2) (.var 4)) (.var 1))))
-  | i + 1 =>
-    .bex 3 (.var 0)
-      (.bex 4 (.var 0)
-        (.bex 5 (.var 1)
-          (.and (.eq (tmPair (.var 3) (.var 4)) (.var 0))
-            (.and (.eq (tmPair (.var 3) (.var 5)) (.var 1))
-              (.bex 0 (.var 4)
-                (.and (.eq (.var 0) (.var 4))
-                  (.bex 1 (.var 5)
-                    (.and (.eq (.var 1) (.var 5)) (updCode i)))))))))
+/-! The update relation. -/
 
-private lemma updCode_proper (i : ℕ) : (updCode i).Proper := by
-  induction i with
-  | zero => simp [updCode, Fm.Proper, Tm.vars]
-  | succ i ih => simp [updCode, Fm.Proper, Tm.vars, ih]
-
-private lemma updCode_vars (i : ℕ) : (updCode i).vars ⊆ {0, 1, 2, 3, 4, 5} := by
+lemma U (i : ℕ) : D (fun v => v 2 = upd i (v 0) (v 1)) := by
   induction i with
   | zero =>
-    simp [updCode, Fm.vars, tmPair_vars, Tm.vars, Finset.insert_subset_iff,
-      Finset.singleton_subset_iff]
+    refine D_ext (D_bex 3 (by norm_num) (.var 0) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by simp [Tm.vars])
+      (D_and (D_sw 1 3 (by norm_num) (by norm_num) FL)
+        (D_sw 0 3 (by norm_num) (by norm_num) PairR))) ?_
+    intro v
+    constructor
+    · rintro ⟨a, ha, h1, h2⟩
+      simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval] at h1 h2
+      rw [h2, h1, upd]
+    · intro h
+      refine ⟨L (v 0), L_le _, ?_, ?_⟩ <;>
+        simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval, h, upd]
   | succ i ih =>
-    simp [updCode, Fm.vars, tmPair_vars, Tm.vars, Finset.insert_subset_iff, ih]
+    refine D_ext (D_bex 3 (by norm_num) (.var 0) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by simp [Tm.vars])
+      (D_and (D_sw 1 3 (by norm_num) (by norm_num) FL)
+        (D_bex 4 (by norm_num) (.var 2) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by simp [Tm.vars])
+          (D_and (D_sw 2 4 (by norm_num) (by norm_num) (D_sw 0 3 (by norm_num) (by norm_num) ih))
+            (D_bex 5 (by norm_num) (.var 0) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by simp [Tm.vars])
+              (D_and (D_sw 1 5 (by norm_num) (by norm_num) FR)
+                (D_sw 1 5 (by norm_num) (by norm_num)
+                  (D_sw 0 4 (by norm_num) (by norm_num) PairR)))))))) ?_
+    intro v
+    constructor
+    · rintro ⟨a, ha, h1, b, hb, h2, c, hc, h3, h4⟩
+      simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval] at h1 h2 h3 h4
+      rw [h4, h2, h3, h1, upd]
+    · intro h
+      refine ⟨L (v 0), L_le _, ?_, upd i (L (v 0)) (v 1), ?_, ?_, R (v 0), ?_, ?_, ?_⟩
+      · simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval]
+      · simp only [Tm.eval, Function.update_apply]
+        simp only [show (2:ℕ) = 3 ↔ False by decide, if_false]
+        rw [h, upd]; exact Nat.left_le_pair _ _
+      · simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval]
+      · simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval]
+        exact R_le _
+      · simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval]
+      · simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval, h, upd]
 
-private lemma updCode_holds {N i : ℕ} (hi : i < N) (v env : ℕ → ℕ)
-    (h0 : env 0 = encode N v) :
-    (updCode i).Holds env ↔ env 1 = encode N (Function.update v i (env 2)) := by
-  induction i generalizing N v env with
+def sq (t : Tm) : Tm := .mul t t
+
+def Bd : ℕ → Tm
+  | 0 => sq (.add (.add (.var 0) (.var 1)) .one)
+  | i + 1 => sq (.add (.add (Bd i) (.var 0)) .one)
+
+lemma vars_Bd (i : ℕ) : ∀ x ∈ (Bd i).vars, x ≤ 1 := by
+  induction i with
+  | zero => intro x hx; simp [Bd, sq, Tm.vars] at hx; omega
+  | succ i ih =>
+    intro x hx
+    by_cases h : x ∈ (Bd i).vars
+    · exact ih x h
+    · simp [Bd, sq, Tm.vars, h] at hx; omega
+
+lemma upd_le (i : ℕ) : ∀ z m (v : ℕ → ℕ), z ≤ v 0 → m ≤ v 1 → upd i z m ≤ (Bd i).eval v := by
+  induction i with
   | zero =>
-    rcases N with _ | n
-    · exact absurd hi (Nat.not_lt_zero _)
-    · rw [encode_update_zero]
-      simp only [updCode, Fm.Holds, Tm.eval, tmPair_eval,
-        Function.update_of_ne (by decide : (0 : ℕ) ≠ 4),
-        Function.update_of_ne (by decide : (0 : ℕ) ≠ 3),
-        Function.update_of_ne (by decide : (1 : ℕ) ≠ 4),
-        Function.update_of_ne (by decide : (1 : ℕ) ≠ 3),
-        Function.update_of_ne (by decide : (2 : ℕ) ≠ 4),
-        Function.update_of_ne (by decide : (2 : ℕ) ≠ 3),
-        Function.update_of_ne (by decide : (3 : ℕ) ≠ 4),
-        Function.update_self, h0, encode]
-      constructor
-      · rintro ⟨a, _, b, _, hab, h1⟩
-        have hb := (pair_inj hab).2
-        rw [hb] at h1
-        exact h1.symm
-      · intro heq
-        refine ⟨v 0, le_pair_left _ _, encode n (fun k => v (k + 1)), le_pair_right _ _, rfl, ?_⟩
-        exact heq.symm
+    intro z m v hz hm
+    simp only [upd, Bd, sq, Tm.eval]
+    have := L_le z
+    exact (pair_le _ _).trans (Nat.mul_le_mul (by omega) (by omega))
   | succ i ih =>
-    rcases N with _ | n
-    · exact absurd hi (Nat.not_lt_zero _)
-    · rw [encode_update_succ]
-      simp only [updCode, Fm.Holds, Tm.eval, tmPair_eval,
-        Function.update_of_ne (by decide : (0 : ℕ) ≠ 5),
-        Function.update_of_ne (by decide : (0 : ℕ) ≠ 4),
-        Function.update_of_ne (by decide : (0 : ℕ) ≠ 3),
-        Function.update_of_ne (by decide : (1 : ℕ) ≠ 5),
-        Function.update_of_ne (by decide : (1 : ℕ) ≠ 4),
-        Function.update_of_ne (by decide : (1 : ℕ) ≠ 3),
-        Function.update_of_ne (by decide : (3 : ℕ) ≠ 5),
-        Function.update_of_ne (by decide : (3 : ℕ) ≠ 4),
-        Function.update_of_ne (by decide : (4 : ℕ) ≠ 5),
-        Function.update_self, h0, encode]
-      constructor
-      · rintro ⟨a, _, b, _, c, _, h0eq, h1eq, x₀, _, hx₀, x₁, _, hx₁, hupd⟩
-        simp [Function.update] at hx₀ hx₁
-        subst x₀
-        subst x₁
-        have h0inj := pair_inj h0eq
-        have h0' : (Function.update
-            (Function.update (Function.update (Function.update (Function.update env 3 a) 4 b) 5 c) 0 b) 1 c) 0 =
-            encode n (fun k => v (k + 1)) := by
-          simp [Function.update, ← h0inj.2]
-        have h2' : (Function.update
-            (Function.update (Function.update (Function.update (Function.update env 3 a) 4 b) 5 c) 0 b) 1 c) 2 =
-            env 2 := by
-          simp [Function.update]
-        rw [ih (Nat.succ_lt_succ_iff.mp hi) (fun k => v (k + 1)) _ h0', h2', Function.update_self] at hupd
-        rw [← h1eq, h0inj.1, hupd]
-      · intro heq
-        let rest := encode n (Function.update (fun k => v (k + 1)) i (env 2))
-        refine ⟨v 0, le_pair_left _ _, encode n (fun k => v (k + 1)), le_pair_right _ _,
-          rest, ?_, rfl, heq.symm, encode n (fun k => v (k + 1)), le_rfl, rfl, rest, le_rfl, rfl, ?_⟩
-        · rw [heq]
-          exact le_pair_right _ _
-        · have h0' : (Function.update
-              (Function.update
-                (Function.update (Function.update (Function.update env 3 (v 0)) 4 (encode n (fun k => v (k + 1)))) 5 rest)
-                0 (encode n (fun k => v (k + 1))))
-              1 rest) 0 = encode n (fun k => v (k + 1)) := by
-            simp [Function.update]
-          rw [ih (Nat.succ_lt_succ_iff.mp hi) (fun k => v (k + 1)) _ h0']
-          simp [Function.update, rest]
+    intro z m v hz hm
+    simp only [upd, Bd, sq, Tm.eval]
+    have h1 := ih (L z) m v ((L_le z).trans hz) hm
+    have := R_le z
+    exact (pair_le _ _).trans (Nat.mul_le_mul (by omega) (by omega))
 
-private def tr (N : ℕ) : Fm → Fm
-  | .eq s t =>
-    .bex 1 (termBound s) (.and (evalEq s) (evalEq t))
-  | .neg φ => .neg (tr N φ)
-  | .and φ ψ => .and (tr N φ) (tr N ψ)
-  | .bex i t φ =>
-    .bex 1 (termBound t)
-      (.and (evalEq t)
-        (.bex 2 (.var 1)
-          (.bex 3 (codeBound N (.add (.var 0) (.var 2)))
-            (.and
-              (.bex 1 (.var 3) (.and (.eq (.var 1) (.var 3)) (updCode i)))
-              (.bex 0 (.var 3) (.and (.eq (.var 0) (.var 3)) (tr N φ)))))))
-
-private lemma tr_proper (N : ℕ) (φ : Fm) : (tr N φ).Proper := by
+lemma C (φ : Fm) : D (fun v => φ.Holds (dec (v 0))) := by
   induction φ with
   | eq s t =>
-    have h1 : 1 ∉ (termBound s).vars := fun h => by
-      have := termBound_vars s h
-      simp at this
-    simp [tr, Fm.Proper, h1, evalEq_proper]
-  | neg φ ih => simp [tr, Fm.Proper, ih]
-  | and φ ψ ih₁ ih₂ => simp [tr, Fm.Proper, ih₁, ih₂]
-  | bex i t φ ih =>
-    have h1 : 1 ∉ (termBound t).vars := fun h => by
-      have := termBound_vars t h
-      simp at this
-    have h3 : 3 ∉ (codeBound N (.add (.var 0) (.var 2))).vars := fun h => by
-      have := codeBound_vars N (.add (.var 0) (.var 2)) h
-      simp [Tm.vars] at this
-    simp [tr, Fm.Proper, Tm.vars, h1, h3, evalEq_proper, updCode_proper, ih]
-
-private lemma tr_vars (N : ℕ) (φ : Fm) : (tr N φ).vars ⊆ {0, 1, 2, 3, 4, 5} := by
-  induction φ with
-  | eq s t =>
-    have hs : (termBound s).vars ⊆ {0, 1, 2, 3, 4, 5} :=
-      Finset.Subset.trans (termBound_vars s) (by decide)
-    have hes : (evalEq s).vars ⊆ {0, 1, 2, 3, 4, 5} :=
-      Finset.Subset.trans (evalEq_vars s) (by decide)
-    have het : (evalEq t).vars ⊆ {0, 1, 2, 3, 4, 5} :=
-      Finset.Subset.trans (evalEq_vars t) (by decide)
-    simp [tr, Fm.vars, Finset.insert_subset_iff, Finset.union_subset_iff, hs, hes, het]
-  | neg φ ih => simpa [tr, Fm.vars] using ih
-  | and φ ψ ih₁ ih₂ =>
-    simp only [tr, Fm.vars]
-    exact Finset.union_subset ih₁ ih₂
-  | bex i t φ ih =>
-    have ht : (termBound t).vars ⊆ {0, 1, 2, 3, 4, 5} :=
-      Finset.Subset.trans (termBound_vars t) (by decide)
-    have het : (evalEq t).vars ⊆ {0, 1, 2, 3, 4, 5} :=
-      Finset.Subset.trans (evalEq_vars t) (by decide)
-    have hc : (codeBound N (.add (.var 0) (.var 2))).vars ⊆ {0, 1, 2, 3, 4, 5} := by
-      refine Finset.Subset.trans (codeBound_vars N (.add (.var 0) (.var 2))) ?_
-      simp [Tm.vars, Finset.singleton_subset_iff]
-    simp [tr, Fm.vars, Tm.vars, Finset.insert_subset_iff, Finset.union_subset_iff,
-      ht, het, hc, updCode_vars i, ih]
-
-private lemma tr_holds {N : ℕ} {φ : Fm} (hφ : ∀ i ∈ φ.vars, i < N)
-    (v env : ℕ → ℕ) (h0 : env 0 = encode N v) :
-    (tr N φ).Holds env ↔ φ.Holds v := by
-  induction φ generalizing v env with
-  | eq s t =>
-    have hs : ∀ i ∈ s.vars, i < N := fun i hi => hφ i (Finset.mem_union_left _ hi)
-    have ht : ∀ i ∈ t.vars, i < N := fun i hi => hφ i (Finset.mem_union_right _ hi)
-    simp only [tr, Fm.Holds]
+    refine D_ext (D_bex 1 (by norm_num) (tcol s) (tcol_sub s) (tcol_nm s 1 (by norm_num))
+      (D_and (Ev s) (Ev t))) ?_
+    intro v
     constructor
-    · rintro ⟨y, _, hes, het⟩
-      have h0' : (Function.update env 1 y) 0 = encode N v := by simp [Function.update, h0]
-      rw [evalEq_holds hs v _ h0', Function.update_self] at hes
-      rw [evalEq_holds ht v _ h0', Function.update_self] at het
-      exact hes.symm.trans het
-    · intro heq
-      refine ⟨s.eval v, eval_le_termBound hs v env h0, ?_, ?_⟩
-      · have h0' : (Function.update env 1 (s.eval v)) 0 = encode N v := by
-          simp [Function.update, h0]
-        rw [evalEq_holds hs v _ h0', Function.update_self]
-      · have h0' : (Function.update env 1 (s.eval v)) 0 = encode N v := by
-          simp [Function.update, h0]
-        rw [evalEq_holds ht v _ h0', Function.update_self]
-        exact heq
-  | neg φ ih =>
-    simp only [tr, Fm.Holds]
-    exact not_congr (ih hφ v env h0)
-  | and φ ψ ih₁ ih₂ =>
-    simp only [tr, Fm.Holds]
-    exact and_congr
-      (ih₁ (fun i hi => hφ i (Finset.mem_union_left _ hi)) v env h0)
-      (ih₂ (fun i hi => hφ i (Finset.mem_union_right _ hi)) v env h0)
-  | bex i t φ ih =>
-    have hi : i < N := hφ i (Finset.mem_insert_self _ _)
-    have ht : ∀ j ∈ t.vars, j < N := fun j hj =>
-      hφ j (Finset.mem_insert_of_mem (Finset.mem_union_left _ hj))
-    have hsub : ∀ j ∈ φ.vars, j < N := fun j hj =>
-      hφ j (Finset.mem_insert_of_mem (Finset.mem_union_right _ hj))
-    simp only [tr, Fm.Holds, Tm.eval, Function.update_self]
+    · rintro ⟨a, ha, h1, h2⟩
+      simp [Function.update_apply] at h1 h2
+      show s.eval _ = t.eval _
+      rw [← h1, ← h2]
+    · intro h
+      refine ⟨s.eval (dec (v 0)), eval_dec_le s v, ?_, ?_⟩
+      · simp [Function.update_apply]
+      · simp [Function.update_apply]; exact h
+  | neg φ ih => exact D_ext (D_neg ih) (fun v => Iff.rfl)
+  | and φ ψ h1 h2 => exact D_ext (D_and h1 h2) (fun v => Iff.rfl)
+  | bex i t ψ ih =>
+    have hB : (Bd i).vars ⊆ Finset.range 6 := fun x hx => by
+      have := vars_Bd i x hx; simp; omega
+    have hB2 : 2 ∉ (Bd i).vars := fun hx => by have := vars_Bd i 2 hx; omega
+    refine D_ext (D_bex 1 (by norm_num) (tcol t) (tcol_sub t) (tcol_nm t 1 (by norm_num))
+      (D_and
+        (D_bex 2 (by norm_num) (tcol t) (tcol_sub t) (tcol_nm t 2 (by norm_num))
+          (D_and (D_sw 1 2 (by norm_num) (by norm_num) (Ev t))
+            (D_bex 3 (by norm_num) (.var 2) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by simp [Tm.vars])
+              (D_eq (.add (.var 1) (.var 3)) (.var 2) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega)))))
+        (D_bex 2 (by norm_num) (Bd i) hB hB2
+          (D_and (U i) (D_sw 0 2 (by norm_num) (by norm_num) ih))))) ?_
+    intro v
     constructor
-    · rintro ⟨b, _, het, m, hm, c', _, ⟨y₁, _, hy₁, hupd⟩, ⟨y₀, _, hy₀, htr⟩⟩
-      simp [Function.update] at hy₁ hy₀
-      subst y₁
-      subst y₀
-      have h0₁ : (Function.update env 1 b) 0 = encode N v := by simp [Function.update, h0]
-      rw [evalEq_holds ht v _ h0₁, Function.update_self] at het
-      have h0_upd : (Function.update
-          (Function.update (Function.update (Function.update env 1 b) 2 m) 3 c') 1 c') 0 =
-          encode N v := by
-        simp [Function.update, h0]
-      rw [updCode_holds hi v _ h0_upd, Function.update_self] at hupd
-      have h2_upd : (Function.update
-          (Function.update (Function.update (Function.update env 1 b) 2 m) 3 c') 1 c') 2 = m := by
-        simp [Function.update]
-      rw [h2_upd] at hupd
-      have h0_tr : (Function.update
-          (Function.update (Function.update (Function.update env 1 b) 2 m) 3 c') 0 c') 0 =
-          encode N (Function.update v i m) := by
-        simp [hupd]
-      rw [ih hsub (Function.update v i m) _ h0_tr] at htr
-      exact ⟨m, het ▸ hm, htr⟩
-    · rintro ⟨m, hm, hhold⟩
-      let b := t.eval v
-      let env₁ := Function.update env 1 b
-      let env₂ := Function.update env₁ 2 m
-      let c' := encode N (Function.update v i m)
-      have hb : b ≤ (termBound t).eval env := eval_le_termBound ht v env h0
-      have h0₁ : env₁ 0 = encode N v := by simp [env₁, h0]
-      have het : (evalEq t).Holds env₁ := by
-        rw [evalEq_holds ht v env₁ h0₁]
-        simp [env₁, b]
-      have hc' : c' ≤ (codeBound N (.add (.var 0) (.var 2))).eval env₂ := by
-        apply encode_le_codeBound
-        intro j hj
-        simp only [Tm.eval, env₂, env₁, Function.update_self,
-          Function.update_of_ne (by decide : (0 : ℕ) ≠ 2),
-          Function.update_of_ne (by decide : (0 : ℕ) ≠ 1), h0]
-        by_cases hji : j = i
-        · subst hji
-          simp only [Function.update_self]
-          exact Nat.le_add_left _ _
-        · rw [Function.update_of_ne hji]
-          exact le_trans (le_encode hj v) (Nat.le_add_right _ _)
-      refine ⟨b, hb, het, m, hm, c', hc', ?_, ?_⟩
-      · refine ⟨c', le_rfl, rfl, ?_⟩
-        have h0_upd : (Function.update (Function.update env₂ 3 c') 1 c') 0 = encode N v := by
-          simp [env₂, env₁, Function.update, h0]
-        rw [updCode_holds hi v _ h0_upd, Function.update_self]
-        simp [env₂, c']
-      · refine ⟨c', le_rfl, rfl, ?_⟩
-        have h0_tr : (Function.update (Function.update env₂ 3 c') 0 c') 0 =
-            encode N (Function.update v i m) := by
-          simp [c']
-        rw [ih hsub (Function.update v i m) _ h0_tr]
-        exact hhold
+    · rintro ⟨m, hm, ⟨y, hy, h1, d, hd, h2⟩, w, hw, h3, h4⟩
+      simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval] at h1 hd h2 h3 h4
+      refine ⟨m, ?_, ?_⟩
+      · rw [← h1]; omega
+      · rw [← dec_upd, ← h3]; exact h4
+    · rintro ⟨m, hm, h⟩
+      refine ⟨m, hm.trans (eval_dec_le t v), ⟨t.eval (dec (v 0)), ?_, ?_, t.eval (dec (v 0)) - m, ?_, ?_⟩,
+        upd i (v 0) m, ?_, ?_, ?_⟩
+      · have := eval_dec_le t (Function.update v 1 m)
+        simpa [Function.update_apply] using this
+      · simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval]
+      · simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval]
+      · simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval]; omega
+      · exact upd_le i _ _ _ (by simp [Function.update_apply]) (by simp [Function.update_apply])
+      · simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval]
+      · simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval, dec_upd]; exact h
 
-private def wrap (n : ℕ) (φ : Fm) : Fm :=
-  .bex 1 (tmPair (.var 0) (zeroCode n))
-    (.and (.eq (.var 1) (tmPair (.var 0) (zeroCode n)))
-      (.bex 0 (.var 1) (.and (.eq (.var 0) (.var 1)) (tr (n + 1) φ))))
+lemma R_sq (x : ℕ) : R (x * x) = x := by
+  rw [← pair_zero_left, R_pair]
 
-private lemma wrap_proper (n : ℕ) (φ : Fm) : (wrap n φ).Proper := by
-  have h1 : 1 ∉ (tmPair (.var 0) (zeroCode n)).vars := by
-    simp [tmPair_vars, Tm.vars, zeroCode_vars]
-  simp [wrap, Fm.Proper, Tm.vars, h1, tr_proper]
+end OMA.MoSol
 
-private lemma wrap_vars (n : ℕ) (φ : Fm) : (wrap n φ).vars ⊆ {0, 1, 2, 3, 4, 5} := by
-  simp [wrap, Fm.vars, tmPair_vars, Tm.vars, zeroCode_vars, Finset.insert_subset_iff,
-    tr_vars (n + 1) φ]
-
-private lemma wrap_holds {n : ℕ} {φ : Fm} (hφ : ∀ i ∈ φ.vars, i < n + 1)
-    (v : ℕ → ℕ) :
-    (wrap n φ).Holds v ↔ φ.Holds (fun i => if i = 0 then v 0 else 0) := by
-  let v₀ : ℕ → ℕ := fun i => if i = 0 then v 0 else 0
-  have henc : encode (n + 1) v₀ = pair (v 0) (encode n (fun _ => 0)) := by
-    simp only [encode, v₀, if_pos rfl]
-    exact congrArg (pair (v 0)) (congrArg (encode n) (funext fun i =>
-      if_neg (Nat.succ_ne_zero i)))
-  simp only [wrap, Fm.Holds, Tm.eval, tmPair_eval, zeroCode_eval,
-    Function.update_of_ne (by decide : (0 : ℕ) ≠ 1),
-    Function.update_of_ne (by decide : (1 : ℕ) ≠ 0),
-    Function.update_self]
-  constructor
-  · rintro ⟨c₁, _, rfl, c₀, _, hc₀, htr⟩
-    subst c₀
-    have h0 : (Function.update (Function.update v 1 (pair (v 0) (encode n (fun _ => 0)))) 0
-        (pair (v 0) (encode n (fun _ => 0)))) 0 = encode (n + 1) v₀ := by
-      simp [henc]
-    rwa [tr_holds hφ v₀ _ h0] at htr
-  · intro hhold
-    let c := pair (v 0) (encode n (fun _ => 0))
-    refine ⟨c, le_rfl, rfl, c, le_rfl, rfl, ?_⟩
-    have h0 : (Function.update (Function.update v 1 c) 0 c) 0 = encode (n + 1) v₀ := by
-      simp [c, henc]
-    rwa [tr_holds hφ v₀ _ h0]
-
-theorem solution : type_of% @OMA.S_mo_263701.main := by
-  refine ⟨6, ?_⟩
-  rintro S ⟨k, ⟨φ, _, _, hdef⟩⟩
-  let n : ℕ := φ.vars.sup id
-  have hφ : ∀ i ∈ φ.vars, i < n + 1 := fun i hi =>
-    Nat.lt_succ_of_le (Finset.le_sup (f := id) hi)
-  refine ⟨wrap n φ, wrap_proper n φ, ?_, ?_⟩
-  · exact le_trans (Finset.card_le_card (wrap_vars n φ)) (by decide)
-  · intro v
-    rw [wrap_holds hφ v]
-    simpa using hdef (fun i => if i = 0 then v 0 else 0)
-
-end Mo263701Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_263701.main :=
-  Mo263701Proof.solution
+open OMA.S_mo_263701 OMA.MoSol in
+theorem OMA.solution : type_of% @OMA.S_mo_263701.main := by
+  refine ⟨6, fun S ⟨k, φ, _, _, hφ⟩ => ?_⟩
+  have hD := D_bex 1 (by norm_num) (.mul (.var 0) (.var 0)) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by simp [Tm.vars])
+    (D_and (D_eq (.var 1) (.mul (.var 0) (.var 0)) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega) (by intro x hx; simp [Tm.vars] at hx <;> simp only [Finset.mem_range] <;> omega))
+      (D_sw 0 1 (by norm_num) (by norm_num) (C φ)))
+  obtain ⟨ψ, h1, h2, h3⟩ := D_ext hD (Q := fun v => v 0 ∈ S) (fun v => by
+    constructor
+    · rintro ⟨m, hm, e, h⟩
+      simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval] at e h
+      rw [e, hφ, dec, Function.iterate_zero, id, R_sq] at h
+      exact h
+    · intro h
+      refine ⟨v 0 * v 0, le_rfl, ?_, ?_⟩
+      · simp [Function.update_apply, Tm.eval]
+      · simp [Function.update_apply, Equiv.swap_apply_def, Tm.eval]
+        rw [hφ, dec, Function.iterate_zero, id, R_sq]; exact h)
+  exact ⟨ψ, h1, (Finset.card_le_card h2).trans (by simp), h3⟩

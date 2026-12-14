@@ -1,95 +1,60 @@
 import OMAStatements.S_arxiv_2106_08084
 import Mathlib
-
-open Filter MeasureTheory Metric Set
+open MeasureTheory Metric Filter Set
 open scoped Topology
-
-namespace P2106
-
-lemma avg_bound {α : Type*} [MeasurableSpace α] (μ : Measure α) (g : α → ℝ) (c : ℝ)
-    (E B : Set α) (hEB : E ⊆ B) (hgi : IntegrableOn g B μ) (hBfin : μ B < ⊤)
-    (a : ℝ) (ha : 0 < a) (hEpos : 0 < μ.real E) (haB : a * μ.real B ≤ μ.real E) :
-    ‖(⨍ y in E, g y ∂μ) - c‖ ≤ 1 / a * ⨍ y in B, ‖g y - c‖ ∂μ := by
-  have hEfin : μ E < ⊤ := (measure_mono hEB).trans_lt hBfin
-  have hgE : IntegrableOn g E μ := hgi.mono_set hEB
-  have hcE : IntegrableOn (fun _ => c) E μ := integrableOn_const hEfin.ne
-  have hcB : IntegrableOn (fun _ => c) B μ := integrableOn_const hBfin.ne
-  have hBpos : 0 < μ.real B := by
-    have : μ.real E ≤ μ.real B := measureReal_mono hEB hBfin.ne
-    linarith
-  rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul]
-  have key : (μ.real E)⁻¹ * ∫ y in E, g y ∂μ - c = (μ.real E)⁻¹ * ∫ y in E, (g y - c) ∂μ := by
-    rw [integral_sub hgE hcE, setIntegral_const, smul_eq_mul]
-    field_simp
-  rw [key, norm_mul, norm_inv, Real.norm_of_nonneg hEpos.le]
-  have h1 : ‖∫ y in E, (g y - c) ∂μ‖ ≤ ∫ y in E, ‖g y - c‖ ∂μ := norm_integral_le_integral_norm _
-  have hnB : IntegrableOn (fun y => ‖g y - c‖) B μ := (hgi.sub hcB).norm
-  have h2 : ∫ y in E, ‖g y - c‖ ∂μ ≤ ∫ y in B, ‖g y - c‖ ∂μ :=
-    setIntegral_mono_set hnB (Eventually.of_forall fun y => norm_nonneg _)
-      (Eventually.of_forall hEB)
-  have hI : 0 ≤ ∫ y in B, ‖g y - c‖ ∂μ := setIntegral_nonneg_of_ae_restrict
-    (Eventually.of_forall fun y => norm_nonneg _) |>.trans_eq rfl
-  have h3 : (μ.real E)⁻¹ ≤ 1 / a * (μ.real B)⁻¹ := by
-    rw [one_div, ← mul_inv]
-    exact inv_anti₀ (by positivity) haB
-  calc (μ.real E)⁻¹ * ‖∫ y in E, (g y - c) ∂μ‖ ≤ (μ.real E)⁻¹ * ∫ y in B, ‖g y - c‖ ∂μ :=
-        mul_le_mul_of_nonneg_left (h1.trans h2) (by positivity)
-    _ ≤ 1 / a * (μ.real B)⁻¹ * ∫ y in B, ‖g y - c‖ ∂μ := mul_le_mul_of_nonneg_right h3 hI
-    _ = 1 / a * ((μ.real B)⁻¹ * ∫ y in B, ‖g y - c‖ ∂μ) := by ring
-
-end P2106
+open OMA.S_arxiv_2106_08084
+private lemma mc (d : ℕ) : MeasurableSet (cube d) := by
+  unfold cube
+  rw [setOf_forall]
+  exact MeasurableSet.iInter (fun i => measurableSet_Icc.preimage (by fun_prop : Measurable (fun x : Space d => x i)))
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2106_08084.main := by
   intro d f hf
-  have hcc : IsClosed (OMA.S_arxiv_2106_08084.cube d) := by
-    have : OMA.S_arxiv_2106_08084.cube d =
-        ⋂ i, (fun x : OMA.S_arxiv_2106_08084.Space d => x i) ⁻¹' Icc (0 : ℝ) 1 := by
-      ext x; simp [OMA.S_arxiv_2106_08084.cube]
-    rw [this]
-    exact isClosed_iInter fun i => isClosed_Icc.preimage (by fun_prop)
-  have hcm : MeasurableSet (OMA.S_arxiv_2106_08084.cube d) := hcc.measurableSet
-  set g := (OMA.S_arxiv_2106_08084.cube d).indicator f with hg
-  have hgi : Integrable g volume := (integrable_indicator_iff hcm).2 hf
-  have hL := IsUnifLocDoublingMeasure.ae_tendsto_average_norm_sub
-    (μ := (volume : Measure (OMA.S_arxiv_2106_08084.Space d))) hgi.locallyIntegrable 1
-  filter_upwards [ae_restrict_of_ae hL, ae_restrict_mem hcm] with x hx hxc
-  constructor
-  · have := hx (fun _ => x) id tendsto_id (by
-      filter_upwards [self_mem_nhdsWithin] with r hr
-      simp only [one_mul, id, Metric.mem_closedBall, dist_self]
-      exact le_of_lt hr)
-    exact this
-  · rintro E hE ⟨a, r, ha, hr, hEr⟩
-    have hrl : Tendsto r atTop (𝓝[>] 0) :=
-      tendsto_nhdsWithin_iff.2 ⟨hr, Eventually.of_forall fun n => (hEr n).1⟩
-    have hball := hx (fun _ => x) r hrl (Eventually.of_forall fun n => by
-      simp only [one_mul, Metric.mem_closedBall, dist_self]
-      exact (hEr n).1.le)
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    have hlim : Tendsto (fun n => 1 / a * ⨍ y in closedBall x (r n), ‖g y - g x‖) atTop
-        (𝓝 (1 / a * 0)) := hball.const_mul (1 / a)
-    rw [mul_zero] at hlim
-    apply squeeze_zero (fun n => norm_nonneg _) _ hlim
-    intro n
-    obtain ⟨hrn, hEb, haE⟩ := hEr n
-    have hEsub : E n ⊆ closedBall x (r n) := (hEb).trans ball_subset_closedBall
-    have hBfin : volume (closedBall x (r n)) < ⊤ := measure_closedBall_lt_top
-    have hballeq : volume.real (closedBall x (r n)) = volume.real (ball x (r n)) := by
-      simp only [Measure.real]
-      rw [Measure.addHaar_closedBall_eq_addHaar_ball]
-    have hballpos : 0 < volume.real (ball x (r n)) := by
-      rw [Measure.real, ENNReal.toReal_pos_iff]
-      exact ⟨measure_ball_pos _ _ hrn, measure_ball_lt_top⟩
-    have hEpos : 0 < volume.real (E n) := by
-      have : 0 < a * volume.real (ball x (r n)) := mul_pos ha hballpos
-      linarith
-    have hfg : (⨍ y in E n, f y) = ⨍ y in E n, g y := by
-      rw [setAverage_eq, setAverage_eq]
-      congr 1
-      apply setIntegral_congr_fun (hE n).1
-      intro y hy
-      simp only [hg, Set.indicator_of_mem ((hE n).2 hy)]
-    have hfx : f x = g x := by simp only [hg, Set.indicator_of_mem hxc]
-    rw [hfg, hfx]
-    exact P2106.avg_bound volume g (g x) (E n) (closedBall x (r n)) hEsub hgi.integrableOn hBfin
-      a ha hEpos (by rw [hballeq]; exact haE)
+  classical
+  let g := (cube d).indicator f
+  have hg : Integrable g := (integrable_indicator_iff (mc d)).2 hf
+  have H := (IsUnifLocDoublingMeasure.vitaliFamily (volume : Measure (Space d)) 1).ae_tendsto_average_norm_sub hg.locallyIntegrable
+  apply (ae_restrict_iff' (mc d)).2
+  filter_upwards [H] with x hx hxc
+  have hp : LebesguePointOnCube f x := by
+    apply hx.comp
+    apply IsUnifLocDoublingMeasure.tendsto_closedBall_filterAt
+    · exact tendsto_id
+    · filter_upwards [self_mem_nhdsWithin] with j hj
+      simpa using (le_of_lt (show 0 < j from hj))
+  refine ⟨hp, ?_⟩
+  intro E hE h
+  obtain ⟨a,r,ha,hr,hs⟩ := h
+  have hr' : Tendsto r atTop (𝓝[>] 0) := tendsto_nhdsWithin_iff.mpr ⟨hr,Eventually.of_forall fun n => (hs n).1⟩
+  have hlim := hp.comp hr'
+  apply tendsto_iff_norm_sub_tendsto_zero.mpr
+  apply squeeze_zero (fun n => norm_nonneg _) _ (show Tendsto (fun n => (⨍ y in closedBall x (r n), ‖g y - g x‖ ∂volume) / a) atTop (𝓝 0) by simpa using hlim.div_const a)
+  intro n
+  let B := closedBall x (r n)
+  have hEB : E n ⊆ B := (hs n).2.1.trans ball_subset_closedBall
+  have hm : a * volume.real B ≤ volume.real (E n) := by
+    simpa [B, Measure.real, Measure.addHaar_closedBall_eq_addHaar_ball] using (hs n).2.2
+  have hb : 0 < volume.real B := ENNReal.toReal_pos (measure_closedBall_pos volume x (hs n).1).ne' (measure_closedBall_lt_top.ne)
+  have he := lt_of_lt_of_le (mul_pos ha hb) hm
+  have hfin : volume (E n) ≠ ⊤ := ne_top_of_le_ne_top measure_closedBall_lt_top.ne (measure_mono hEB)
+  haveI : IsFiniteMeasure (volume.restrict (E n)) := ⟨by simpa using hfin.lt_top⟩
+
+  have hfE := hf.mono_set (hE n).2
+  change ‖(⨍ y in E n, f y) - f x‖ ≤ (⨍ y in B, ‖g y - g x‖) / a
+  simp only [average_eq, measureReal_restrict_apply_univ, smul_eq_mul]
+  rw [show (volume.real (E n))⁻¹ * (∫ y in E n, f y) - f x = (volume.real (E n))⁻¹ * (∫ y in E n, f y - f x) by rw [integral_sub hfE (integrable_const _),setIntegral_const,smul_eq_mul]; field_simp]
+  rw [Real.norm_eq_abs, abs_mul, abs_of_pos (inv_pos.mpr he)]
+  have h1 := norm_integral_le_integral_norm (μ := volume.restrict (E n)) (fun y => f y - f x)
+  have h2 : (∫ y in E n, ‖f y - f x‖) = ∫ y in E n, ‖g y - g x‖ := by
+    apply setIntegral_congr_fun (hE n).1
+    intro y hy
+    simp [g,indicator_of_mem hxc,indicator_of_mem ((hE n).2 hy)]
+  haveI : IsFiniteMeasure (volume.restrict B) := ⟨by simpa [B] using (measure_closedBall_lt_top (μ := volume) (x := x) (r := r n))⟩
+  have h3 := setIntegral_mono_set (μ := volume) ((hg.integrableOn.sub (integrable_const (g x))).norm : IntegrableOn _ B volume) (Eventually.of_forall fun y => norm_nonneg (g y - g x)) (Eventually.of_forall hEB)
+  rw [Real.norm_eq_abs, h2] at h1
+  have h4 := h1.trans h3
+  have h5 : 0 ≤ ∫ y in B, ‖g y - g x‖ := integral_nonneg fun y => norm_nonneg _
+  field_simp [ne_of_gt he,ne_of_gt hb,ne_of_gt ha]
+  have hh := mul_le_mul hm h4 (abs_nonneg _) he.le
+  simp only [Pi.sub_apply, mul_comm, mul_left_comm, mul_assoc] at hh ⊢
+  convert hh using 4 <;> try rfl <;> trace_state

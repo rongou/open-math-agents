@@ -1,61 +1,59 @@
 import FormalConjectures.Wikipedia.SquarePacking
 
--- Problem: Packing — twenty one circle packing in square bound
--- Upstream: formal-conjectures FormalConjectures/Wikipedia/SquarePacking.lean:188 (declaration SquarePacking.twenty_one_circle_packing_in_square_bound)
--- Credit: @Genbox (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
+/-!
+# A packing of 21 unit circles
 
-namespace A
+Use the integer coordinates from @Genbox's proof and interpret the translated
+circles as metric balls.
+-/
 
 open SquarePacking
 
-def cx : Fin 21 → ℤ := ![100009, 300028, 662222, 481125, 835881, 117015, 317034, 663100, 489857,
-  835881, 100009, 316241, 662638, 835881, 467945, 207563, 662638, 828522, 100009, 315116, 515135]
-def cy : Fin 21 → ℤ := ![100009, 100009, 100009, 184930, 199258, 299304, 299304, 300026, 399999,
-  400795, 498599, 499321, 500768, 600814, 637195, 667240, 700787, 828522, 835881, 835881, 835881]
+namespace OMA.CirclePacking
 
-lemma hsep : ∀ i j : Fin 21, i ≠ j →
-    40000000000 ≤ (cx i - cx j) ^ 2 + (cy i - cy j) ^ 2 := by
-  decide
+def coords (i : Fin 21) (k : Fin 2) : ℚ :=
+  (![![100009, 300028, 662222, 481125, 835881, 117015, 317034, 663100, 489857,
+      835881, 100009, 316241, 662638, 835881, 467945, 207563, 662638, 828522,
+      100009, 315116, 515135] i,
+    ![100009, 100009, 100009, 184930, 199258, 299304, 299304, 300026, 399999,
+      400795, 498599, 499321, 500768, 600814, 637195, 667240, 700787, 828522,
+      835881, 835881, 835881] i] k : ℚ) / 100000
 
-lemma hbd : ∀ i : Fin 21,
-    100000 ≤ cx i ∧ cx i ≤ 835900 ∧ 100000 ≤ cy i ∧ cy i ≤ 835900 := by
-  decide
+noncomputable def center (i : Fin 21) : EuclideanSpace ℝ (Fin 2) :=
+  WithLp.toLp 2 fun k => (coords i k : ℝ)
 
-noncomputable def c (i : Fin 21) : EuclideanSpace ℝ (Fin 2) := !₂[(cx i : ℝ) / 100000, (cy i : ℝ) / 100000]
+lemma image_ball (i : Fin 21) :
+    IsometryEquiv.addRight (center i) '' UnitCircle = Metric.ball (center i) 1 := by
+  have h : UnitCircle = Metric.ball 0 1 := by
+    ext p
+    simp [UnitCircle, SquarePacking.Circle, EuclideanSpace.norm_eq, Fin.sum_univ_two,
+      Real.norm_eq_abs, sq_abs, Real.sqrt_lt' zero_lt_one]
+  rw [h, IsometryEquiv.image_ball]
+  simp
 
-lemma mem_unit {p : EuclideanSpace ℝ (Fin 2)} (hp : p ∈ UnitCircle) : p 0 ^ 2 + p 1 ^ 2 < 1 := by
-  simpa [UnitCircle, SquarePacking.Circle] using hp
+lemma margin : ∀ i k, 1 ≤ coords i k ∧ 1000 * coords i k ≤ 8359 := by decide +kernel
 
-noncomputable def P : Packing 21 UnitCircle (Square 9.359) where
-  embeddings i := IsometryEquiv.addRight (c i)
-  disjoint := by
-    intro i j hij
-    rw [Set.disjoint_left]
-    rintro y ⟨p, hp, rfl⟩ ⟨q, hq, hpq⟩
-    have hp' := mem_unit hp
-    have hq' := mem_unit hq
-    have e0 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) => v 0) hpq
-    have e1 := congrArg (fun v : EuclideanSpace ℝ (Fin 2) => v 1) hpq
-    simp [c] at e0 e1
-    have hr : (40000000000 : ℝ) ≤ ((cx i : ℝ) - cx j) ^ 2 + ((cy i : ℝ) - cy j) ^ 2 := by
-      exact_mod_cast hsep i j hij
-    have d0 : (cx i : ℝ) - cx j = 100000 * (q 0 - p 0) := by linarith
-    have d1 : (cy i : ℝ) - cy j = 100000 * (q 1 - p 1) := by linarith
-    rw [d0, d1] at hr
-    nlinarith [sq_nonneg (p 0 + q 0), sq_nonneg (p 1 + q 1)]
-  inside := by
-    intro i
-    rintro y ⟨p, hp, rfl⟩
-    have hp' := mem_unit hp
-    obtain ⟨r1, r2, r3, r4⟩ : (100000 : ℝ) ≤ cx i ∧ (cx i : ℝ) ≤ 835900 ∧ (100000 : ℝ) ≤ cy i ∧ (cy i : ℝ) ≤ 835900 := by
-      exact_mod_cast hbd i
-    have b0 : -1 < p 0 ∧ p 0 < 1 := by constructor <;> nlinarith [sq_nonneg (p 1)]
-    have b1 : -1 < p 1 ∧ p 1 < 1 := by constructor <;> nlinarith [sq_nonneg (p 0)]
-    simp only [Square, Set.mem_ofPred_eq, IsometryEquiv.addRight_apply, PiLp.add_apply, c]
-    refine ⟨?_, ?_, ?_, ?_⟩ <;> norm_num <;> linarith [b0.1, b0.2, b1.1, b1.2]
+end OMA.CirclePacking
 
-end A
-
-theorem OMA.solution : type_of% @SquarePacking.twenty_one_circle_packing_in_square_bound :=
-  ⟨A.P⟩
+open OMA.CirclePacking in
+theorem OMA.solution : type_of% @SquarePacking.twenty_one_circle_packing_in_square_bound := by
+  refine ⟨⟨fun i => IsometryEquiv.addRight (center i), ?_, ?_⟩⟩
+  · intro i j h
+    simp only [image_ball]
+    apply Metric.ball_disjoint_ball
+    rw [one_add_one_eq_two, EuclideanSpace.dist_eq, Real.le_sqrt' (by norm_num)]
+    simp only [center, PiLp.toLp_apply, Real.dist_eq, sq_abs]
+    have cert : ∀ a b : Fin 21, a ≠ b →
+        (2 : ℚ) ^ 2 ≤ ∑ k : Fin 2, (coords a k - coords b k) ^ 2 := by decide +kernel
+    exact_mod_cast cert i j h
+  · intro i
+    rw [image_ball]
+    intro p hp
+    have strip (k : Fin 2) : 0 < p k ∧ p k < 9.359 := by
+      have h := (PiLp.dist_apply_le p (center i) k).trans_lt hp
+      rw [Real.dist_eq, abs_lt] at h
+      obtain ⟨lo, hi⟩ : 1 ≤ center i k ∧ 1000 * center i k ≤ 8359 := by
+        simp only [center, PiLp.toLp_apply]
+        exact_mod_cast margin i k
+      constructor <;> linarith [h.1, h.2]
+    exact ⟨(strip 0).1, (strip 0).2, strip 1⟩

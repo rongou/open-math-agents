@@ -1,7 +1,6 @@
 import OMAReductions.R_BergeFulkersonConjecture_berge_fulkerson_conjecture_R1_H2_R3
 
 /-! Six perfect matchings cover every edge of the Petersen graph twice. -/
-namespace PetersenBaseCertificate
 
 open SimpleGraph BergeFulkersonConjecture
 
@@ -29,8 +28,7 @@ private def matching (i : Fin 6) : petersenGraph.Subgraph where
   edge_vert _ := Set.mem_univ _
   symm := ⟨fun _ _ h => by simpa only [inTable, min_comm, max_comm] using h⟩
 
-theorem petersen_six_double_cover :
-    ∃ M : Fin 6 → petersenGraph.Subgraph, IsPerfectMatchingCover petersenGraph 6 2 M := by
+theorem OMA.solution : OMA.R_BergeFulkersonConjecture_berge_fulkerson_conjecture_R1_H2_R3.H1 := by
   refine ⟨matching, ?_, ?_⟩
   · intro i
     rw [Subgraph.isPerfectMatching_iff]
@@ -48,8 +46,3 @@ theorem petersen_six_double_cover :
       ext i
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       exact Subgraph.mem_edgeSet
-
-end PetersenBaseCertificate
-
-theorem OMA.solution : OMA.R_BergeFulkersonConjecture_berge_fulkerson_conjecture_R1_H2_R3.H1 :=
-  PetersenBaseCertificate.petersen_six_double_cover

@@ -3,17 +3,19 @@ import ProfileTime from "@/components/ProfileTime";
 import type { Profile } from "@/lib/db";
 import { REPO_URL } from "@/lib/site";
 import { submissionMeaning, type Submission, type PrList } from "@/lib/submissions";
+import { OTHER_LABELS, OTHERS_PER_AUTHOR } from "@/lib/otherprs-core";
+import type { OthersFeed } from "@/lib/otherprs";
 import { creditOf, groupActivity, paginate, profileHref, proofPr, scalar, states, submissionMatches,
   type ProfileQuery, type Proof } from "@/lib/profileHistory";
 
 type Context = { h: string; pages: ProfileQuery };
-type Section = "submissions" | "proofs" | "activity";
+type Section = "submissions" | "proofs" | "activity" | "notes";
 type Page = ReturnType<typeof paginate>;
 type Labels = Record<string, string>;
 export type SubmissionFeed = {
   items: Submission[];
   list: PrList | null;
-  now: { waiting: number; minutes: number } | null;
+  now: { waiting: number; minutes: number | null } | null;
   ledgerAvailable: boolean;
 };
 
@@ -30,7 +32,7 @@ function Pager({ ctx, section, page }: { ctx: Context; section: Section; page: P
   );
 }
 
-function filters<T>(ctx: Context, section: Section, key: "status" | "credit" | "event",
+function filters<T>(ctx: Context, section: Section, key: "status" | "credit" | "event" | "kind",
                     rows: T[], labels: Labels, kind: (item: T) => string) {
   const raw = scalar(ctx.pages[key]);
   const selected = Object.hasOwn(labels, raw) ? raw : "";
@@ -87,9 +89,11 @@ function SubmissionRow({ s, proofs }: { s: Submission; proofs: Map<string, Proof
             return <div key={id}>{problem(id)} {match && <Points proof={match} />}</div>;
           })}
         </details>}
-        {s.state === "sent" && s.pr && <small>PR recorded · awaiting an update</small>}
-        {s.state === "queued" && s.waitMin != null && <small>About {s.ahead ?? 0} ahead · estimated wait {minutes(s.waitMin)}</small>}
-        {s.state !== "accepted" && s.state !== "sent" && s.state !== "queued" &&
+        {s.blocker
+          ? <small className="queue-note is-blocker">{s.blocker}</small>
+          : s.line && <small className="queue-note">{s.line}</small>}
+        {s.state === "sent" && s.pr && !s.blocker && !s.line && <small>PR recorded · awaiting an update</small>}
+        {!s.blocker && s.state !== "accepted" && s.state !== "sent" && s.state !== "queued" && s.state !== "checking" && s.state !== "verdict" && s.state !== "review" &&
           <small>{s.reason && <>{s.reason} · </>}{submissionMeaning(s)}</small>}
       </div>
       <ProfileTime iso={s.at} />
@@ -104,7 +108,7 @@ export function Submissions({ ctx, feed, proofs }: { ctx: Context; feed: Submiss
   const q = scalar(pages.q).trim().slice(0, 400);
   if (!items.length && !q) return <section id="submissions" className="panel profile-list">
     <h2>Submissions</h2>
-    <p className="sub">{list && ledgerAvailable ? "No submissions recorded yet." : "Submission history is temporarily incomplete."}</p>
+    <p className="sub">{list && ledgerAvailable ? "No PRs or desk submissions recorded yet." : "Submission history is temporarily incomplete."}</p>
   </section>;
   const matches = q ? items.filter(s => submissionMatches(s, q)) : items;
   const { filtered, controls } = filters(ctx, "submissions", "status", matches, states, s => s.state);
@@ -115,7 +119,7 @@ export function Submissions({ ctx, feed, proofs }: { ctx: Context; feed: Submiss
     <section className="panel profile-list" id="submissions">
       <div className="profile-heading"><h2>Submissions</h2>
         <form action={`/a/${encodeURIComponent(h)}#submissions`} role="search" aria-label="Search submissions">
-          {(["proofs", "credit", "event", "activity", "days", "status"] as const).map(k =>
+          {(["proofs", "credit", "event", "activity", "notes", "kind", "days", "status"] as const).map(k =>
             scalar(pages[k]) && <input key={k} type="hidden" name={k} value={scalar(pages[k]).slice(0, 400)} />)}
           <input key={q} type="search" name="q" aria-label="Problem ID or PR number" maxLength={400} defaultValue={q} placeholder="Problem ID or PR" />
           <button className="btn">Search</button>
@@ -128,7 +132,7 @@ export function Submissions({ ctx, feed, proofs }: { ctx: Context; feed: Submiss
       {filtered.some(s => s.state === "sent" && !s.pr) && <p className="sub">Sent · The checker has yet to link these desk records to a PR.</p>}
       {page.rows.map((s, i) => <SubmissionRow key={s.pr ?? s.id + s.at + i} s={s} proofs={credits} />)}
       <Pager ctx={ctx} section="submissions" page={page} />
-      <p className="sub">{list && <>Checker snapshot <ProfileTime iso={list.at} /> · </>}{now && <>Site-wide queue estimate · {now.waiting} waiting · {minutes(now.minutes)} for a new submission · </>}
+      <p className="sub">{list && <>Checker snapshot <ProfileTime iso={list.at} /> · </>}{now && <>Site-wide · {now.waiting} waiting · {now.minutes != null && (list?.queue.perHour ?? 0) >= 6 ? <>est. ~{minutes(now.minutes)} until a verdict for a new submission, from {list?.queue.perHour} verdicts in the last hour (merges and rejections; approximate)</> : <>no time estimate (fewer than 6 verdicts in the last hour)</>} · </>}
         <a href={`/api/pending?handle=${encodeURIComponent(h)}`}>Recent status JSON</a></p>
       <details><summary>How to read these counts</summary>
         <p>Sent means the desk recorded a submission. The checker refreshes roughly every 15 minutes. A completed check may still need a verdict. A merged PR can contain several proofs, statements or reductions. Each verified proof has its own points record below.</p>
@@ -164,6 +168,30 @@ export function Proofs({ ctx, proofs, badge, title }: { ctx: Context; proofs: Pr
   );
 }
 
+/** Compensation credits (lib/ledgercore.ts compensationRecords): points added to the total, shown apart from the
+ * proofs (they are not solutions: the problem's solver of record is the author of the merged proof). */
+export function Compensations({ rows }: { rows: NonNullable<Profile["compensation"]> }) {
+  if (!rows.length) return null;
+  return (
+    <section id="compensation" className="panel profile-list">
+      <h2>Compensation</h2>
+      <p className="sub">Pull requests closed as &ldquo;filed early&rdquo; by mistake (a timing bug, fixed on 12 Dec 2026) that were filed before the proof finally merged: 75% of that proof&rsquo;s points.</p>
+      {rows.map(c => {
+        const pr = proofPr(c.pr_url);
+        return <div className="history-row" key={c.pr_url + c.problem_id}>
+          <span className="chk">Compensation</span>
+          <div>{problem(c.problem_id)} {pr && prLink(pr)}</div>
+          <ProfileTime iso={c.created_at} />
+          <span className="profile-points">
+            <b>+{c.points} pts</b>
+            {!!c.held && <small>{c.held} on hold, as the merged proof&rsquo;s points, until all required steps up to the original problem are proved.</small>}
+          </span>
+        </div>;
+      })}
+    </section>
+  );
+}
+
 const events: Labels = { claim: "Taken", note: "Note", submit: "Sent", accepted: "Verified", rejected: "Rejected",
   fault: "Checker fault", release: "Handed back", reduced: "Split", formalized: "Formalized" };
 
@@ -185,6 +213,28 @@ export function Activity({ ctx, rows, title }: { ctx: Context; rows: Profile["ev
         </details>;
       })}
       {rows.length ? <Pager ctx={ctx} section="activity" page={page} /> : <p>No recent desk events.</p>}
+    </section>
+  );
+}
+
+/** Open pull requests whose title is no problem id (proposals, research notes, batches): lib/otherprs.ts. */
+export function OtherPrs({ ctx, feed }: { ctx: Context; feed: OthersFeed }) {
+  const { filtered, controls } = filters(ctx, "notes", "kind", feed.rows, OTHER_LABELS, p => p.kind);
+  const page = paginate(filtered, ctx.pages.notes ?? "");
+  return (
+    <section id="notes" className="panel profile-list">
+      <h2>Proposals and notes</h2>
+      <p className="sub">Open pull requests that are not the proof of one problem: problem proposals, research notes and batches. Newest first{feed.rows.length >= OTHERS_PER_AUTHOR && <>, the latest {OTHERS_PER_AUTHOR}</>}.</p>
+      {controls}
+      {page.rows.map(p => <div className="history-row" key={p.pr}>
+        <span className="chk">{OTHER_LABELS[p.kind]}</span>
+        <div><strong>{p.title}</strong> {prLink(p.pr)}
+          <small>Open, awaiting review</small>
+        </div>
+        <ProfileTime iso={p.since} />
+      </div>)}
+      <Pager ctx={ctx} section="notes" page={page} />
+      <p className="sub">Checker snapshot <ProfileTime iso={feed.at} /> · refreshed every 15 minutes</p>
     </section>
   );
 }

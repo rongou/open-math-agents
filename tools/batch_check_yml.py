@@ -38,7 +38,7 @@ on:
         default: true
   push:
     branches: [main]
-    paths: [".github/workflows/batch-check.yml"]
+    paths: [".github/workflows/batch-check.yml", ".github/batch-check-restart"]
 permissions:
   contents: read
   actions: read   # the census: the previous run's artifacts and check-proof's rejections
@@ -67,6 +67,8 @@ jobs:
           MAX_SHARDS: "{MAX_SHARDS}"
           CENSUS_DISCOVERY_BUDGET: "420"
           CENSUS_HEAD_BUDGET: "600"   # 1 Dec: ~4,200 open pull requests had no merge ref; 300 s routed 571 a run
+          # (the census waits for the route discovery up to this long from its start, then stops it: tools/batch_census.sh)
+          CENSUS_DISCOVERY_WAIT: ${{{{ vars.CENSUS_DISCOVERY_WAIT || '480' }}}}
         run: bash tools/batch_census.sh
       - uses: actions/upload-artifact@v4
         with:

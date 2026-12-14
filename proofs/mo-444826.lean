@@ -1,4 +1,6 @@
 import OMAStatements.S_mo_444826
+open Function
+open Finset
 
 /-!
 The strict monotonicity argument is retained from alireza-karimi,
@@ -16,7 +18,7 @@ private noncomputable def factor (t : ℝ) (n k : ℕ) : ℝ :=
   ((n : ℝ) ^ t - ((k : ℝ) ^ t + ((k : ℝ) + 1) ^ t) / 2) / ((n : ℝ) ^ t - (k : ℝ) ^ t)
 
 private lemma A_eq_prod_factor (n : ℕ) (t : ℝ) :
-    A n t = ∏ k ∈ Finset.range n, factor t n k := rfl
+    A n t = ∏ k ∈ range n, factor t n k := rfl
 
 private lemma rpow_lt_rpow_nat {t : ℝ} (ht : 0 < t) {k n : ℕ} (hkn : k < n) :
     (k : ℝ) ^ t < (n : ℝ) ^ t :=
@@ -61,7 +63,7 @@ private lemma factor_zero_lt_one {t : ℝ} (ht : 0 < t) {n : ℕ} (hn : 0 < n) :
 
 private lemma A_pos {t : ℝ} (ht : 0 < t) (n : ℕ) : 0 < A n t := by
   rw [A_eq_prod_factor]
-  exact Finset.prod_pos fun k hk => factor_pos ht (Finset.mem_range.mp hk)
+  exact prod_pos fun k hk => factor_pos ht (mem_range.mp hk)
 
 private lemma factor_eq_half_sum {t : ℝ} (n k : ℕ) :
     factor t n k =
@@ -114,29 +116,13 @@ private lemma rpow_step_antitone {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1) :
       Real.rpow_le_rpow_of_nonpos hx (by linarith [Set.mem_Ioi.mp hx]) (by linarith)
     nlinarith
 
-private lemma rpow_step_monotone {t : ℝ} (ht1 : 1 ≤ t) :
-    MonotoneOn (fun x : ℝ => (x + 1) ^ t - x ^ t) (Set.Ici 0) := by
-  have ht0 : 0 < t := lt_of_lt_of_le zero_lt_one ht1
-  apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-  · exact ((continuous_id.add continuous_const).rpow_const fun _ => Or.inr ht0.le).continuousOn.sub
-      (continuous_id.rpow_const fun _ => Or.inr ht0.le).continuousOn
-  · intro x hx
-    rw [interior_Ici] at hx
-    exact (hasDerivAt_rpow_step t hx).differentiableAt.differentiableWithinAt
-  · intro x hx
-    rw [interior_Ici] at hx
-    rw [(hasDerivAt_rpow_step t hx).deriv]
-    have hle : x ^ (t - 1) ≤ (x + 1) ^ (t - 1) :=
-      Real.rpow_le_rpow (le_of_lt hx) (by linarith [Set.mem_Ioi.mp hx]) (sub_nonneg.mpr ht1)
-    nlinarith
-
 /-! ### Part 1A: Strict decrease for `0 < t ≤ 1` via exact telescoping bound -/
 
 private lemma prod_div_telescope (H : ℕ → ℝ) :
-    ∀ m : ℕ, (∀ k ≤ m, H k ≠ 0) → ∏ k ∈ Finset.range m, H k / H (k + 1) = H 0 / H m
+    ∀ m : ℕ, (∀ k ≤ m, H k ≠ 0) → ∏ k ∈ range m, H k / H (k + 1) = H 0 / H m
   | 0, hH => by simp [div_self (hH 0 le_rfl)]
   | m + 1, hH => by
-    rw [Finset.prod_range_succ, prod_div_telescope H m (fun k hk => hH k (by omega))]
+    rw [prod_range_succ, prod_div_telescope H m (fun k hk => hH k (by omega))]
     have hm : H m ≠ 0 := hH m (Nat.le_succ m)
     have hm1 : H (m + 1) ≠ 0 := hH (m + 1) le_rfl
     field_simp [hm, hm1]
@@ -192,24 +178,24 @@ private lemma A_succ_lt_of_le_one {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1)
     have := hd_pos k hkm
     exact div_pos (by linarith) (by linarith)
   have hratio_eq : A (m + 2) t / A (m + 1) t =
-      (∏ k ∈ Finset.range m, factor t (m + 2) k / factor t (m + 1) k) * factor t (m + 2) m := by
+      (∏ k ∈ range m, factor t (m + 2) k / factor t (m + 1) k) * factor t (m + 2) m := by
     rw [A_eq_prod_factor, A_eq_prod_factor]
-    have hnum : ∏ k ∈ Finset.range (m + 2), factor t (m + 2) k =
-        (∏ k ∈ Finset.range m, factor t (m + 2) k) * factor t (m + 2) m * (1 / 2) := by
-      rw [Finset.prod_range_succ, factor_last ht0 (m + 1), Finset.prod_range_succ]
-    have hden : ∏ k ∈ Finset.range (m + 1), factor t (m + 1) k =
-        (∏ k ∈ Finset.range m, factor t (m + 1) k) * (1 / 2) := by
-      rw [Finset.prod_range_succ, factor_last ht0 m]
-    rw [hnum, hden, Finset.prod_div_distrib]
-    have hprod_ne : (∏ k ∈ Finset.range m, factor t (m + 1) k) ≠ 0 :=
-      (Finset.prod_pos fun k hk => factor_pos ht0 (by have := Finset.mem_range.mp hk; omega)).ne'
+    have hnum : ∏ k ∈ range (m + 2), factor t (m + 2) k =
+        (∏ k ∈ range m, factor t (m + 2) k) * factor t (m + 2) m * (1 / 2) := by
+      rw [prod_range_succ, factor_last ht0 (m + 1), prod_range_succ]
+    have hden : ∏ k ∈ range (m + 1), factor t (m + 1) k =
+        (∏ k ∈ range m, factor t (m + 1) k) * (1 / 2) := by
+      rw [prod_range_succ, factor_last ht0 m]
+    rw [hnum, hden, prod_div_distrib]
+    have hprod_ne : (∏ k ∈ range m, factor t (m + 1) k) ≠ 0 :=
+      (prod_pos fun k hk => factor_pos ht0 (by have := mem_range.mp hk; omega)).ne'
     field_simp [hprod_ne]
-  have hprod_le : ∏ k ∈ Finset.range m, factor t (m + 2) k / factor t (m + 1) k ≤ H 0 / H m := by
+  have hprod_le : ∏ k ∈ range m, factor t (m + 2) k / factor t (m + 1) k ≤ H 0 / H m := by
     rw [← prod_div_telescope H m (fun k hk => (hH_pos k hk).ne')]
     refine Finset.prod_le_prod (fun k hk => ?_) (fun k hk => ?_)
-    · have hkm := Finset.mem_range.mp hk
+    · have hkm := mem_range.mp hk
       exact div_nonneg (factor_pos ht0 (by omega)).le (factor_pos ht0 (by omega)).le
-    · have hkm := Finset.mem_range.mp hk
+    · have hkm := mem_range.mp hk
       have hdk1 : 0 < d (k + 1) := hd_pos (k + 1) (by omega)
       have hhk : Δ ≤ b (k + 1) - b k := hstep k (by omega)
       have htel := step_ratio_le_telescope hdk1 hΔ hhk
@@ -254,7 +240,7 @@ private lemma A_succ_lt_of_le_one {t : ℝ} (ht0 : 0 < t) (ht1 : t ≤ 1)
   have hratio_lt : A (m + 2) t / A (m + 1) t < 1 := by
     rw [hratio_eq]
     calc
-      (∏ k ∈ Finset.range m, factor t (m + 2) k / factor t (m + 1) k) * factor t (m + 2) m
+      (∏ k ∈ range m, factor t (m + 2) k / factor t (m + 1) k) * factor t (m + 2) m
           ≤ (H 0 / H m) * H m :=
             mul_le_mul hprod_le hextra_le
               (factor_pos ht0 (by omega)).le (div_nonneg (hH_pos 0 (Nat.zero_le m)).le (hH_pos m le_rfl).le)
@@ -412,7 +398,7 @@ private lemma sum_Ico_sub_succ (f : ℕ → ℝ) (k : ℕ) :
     subst this; simp
   | n + 1, hk => by
     by_cases hkn : k ≤ n
-    · rw [Finset.sum_Ico_succ_top hkn, sum_Ico_sub_succ f k n hkn]
+    · rw [sum_Ico_succ_top hkn, sum_Ico_sub_succ f k n hkn]
       ring
     · have : k = n + 1 := by omega
       subst this; simp
@@ -422,23 +408,23 @@ private lemma A_succ_lt_of_ge_one {t : ℝ} (ht : 1 ≤ t) {n : ℕ} (hn : 1 ≤
   have ht0 : 0 < t := lt_of_lt_of_le zero_lt_one ht
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have hL : A (m + 2) t =
-      ((∏ k ∈ Finset.range m, factor t (m + 2) (k + 1)) * factor t (m + 2) 0) * (1 / 2) := by
-    rw [A_eq_prod_factor, Finset.prod_range_succ, factor_last ht0 (m + 1), Finset.prod_range_succ']
-  have hR : A (m + 1) t = (∏ k ∈ Finset.range m, factor t (m + 1) k) * (1 / 2) := by
-    rw [A_eq_prod_factor, Finset.prod_range_succ, factor_last ht0 m]
+      ((∏ k ∈ range m, factor t (m + 2) (k + 1)) * factor t (m + 2) 0) * (1 / 2) := by
+    rw [A_eq_prod_factor, prod_range_succ, factor_last ht0 (m + 1), prod_range_succ']
+  have hR : A (m + 1) t = (∏ k ∈ range m, factor t (m + 1) k) * (1 / 2) := by
+    rw [A_eq_prod_factor, prod_range_succ, factor_last ht0 m]
   rw [show m + 1 + 1 = m + 2 from rfl, hL, hR]
-  have hterm : ∀ k ∈ Finset.range m, factor t (m + 2) (k + 1) ≤ factor t (m + 1) k := by
+  have hterm : ∀ k ∈ range m, factor t (m + 2) (k + 1) ≤ factor t (m + 1) k := by
     intro k hk
-    have hkm : k < m := Finset.mem_range.mp hk
+    have hkm : k < m := mem_range.mp hk
     rw [factor_eq_one_sub ht0 (by omega : k + 1 < m + 2),
         factor_eq_one_sub ht0 (by omega : k < m + 1)]
     have hsum : (∑ j ∈ Finset.Ico k (m + 1), ((((j + 1 : ℕ) : ℝ) + 1) ^ t - ((j + 1 : ℕ) : ℝ) ^ t)) *
         (((k : ℝ) + 1) ^ t - (k : ℝ) ^ t) ≤
         (∑ j ∈ Finset.Ico k (m + 1), (((j : ℝ) + 1) ^ t - (j : ℝ) ^ t)) *
         ((((k + 1 : ℕ) : ℝ) + 1) ^ t - ((k + 1 : ℕ) : ℝ) ^ t) := by
-      rw [Finset.sum_mul, Finset.sum_mul]
+      rw [sum_mul, sum_mul]
       refine Finset.sum_le_sum fun j hj => ?_
-      have hkj : k ≤ j := (Finset.mem_Ico.mp hj).1
+      have hkj : k ≤ j := (mem_Ico.mp hj).1
       have hrat := g_ratio_antitone ht (Nat.cast_nonneg k) (Nat.cast_le.mpr hkj)
       have hgj : 0 < ((j : ℝ) + 1) ^ t - (j : ℝ) ^ t := g_pos ht0 (Nat.cast_nonneg j)
       have hgk : 0 < ((k : ℝ) + 1) ^ t - (k : ℝ) ^ t := g_pos ht0 (Nat.cast_nonneg k)
@@ -471,21 +457,21 @@ private lemma A_succ_lt_of_ge_one {t : ℝ} (ht : 1 ≤ t) {n : ℕ} (hn : 1 ≤
       rw [div_le_div_iff₀ (by linarith) (by linarith)]
       linarith
     linarith
-  have hprod_le : ∏ k ∈ Finset.range m, factor t (m + 2) (k + 1) ≤
-      ∏ k ∈ Finset.range m, factor t (m + 1) k :=
-    Finset.prod_le_prod (fun k hk => (factor_pos ht0 (by have := Finset.mem_range.mp hk; omega)).le)
+  have hprod_le : ∏ k ∈ range m, factor t (m + 2) (k + 1) ≤
+      ∏ k ∈ range m, factor t (m + 1) k :=
+    Finset.prod_le_prod (fun k hk => (factor_pos ht0 (by have := mem_range.mp hk; omega)).le)
       hterm
-  have hprod_pos : 0 < ∏ k ∈ Finset.range m, factor t (m + 1) k :=
-    Finset.prod_pos fun k hk => factor_pos ht0 (by have := Finset.mem_range.mp hk; omega)
+  have hprod_pos : 0 < ∏ k ∈ range m, factor t (m + 1) k :=
+    prod_pos fun k hk => factor_pos ht0 (by have := mem_range.mp hk; omega)
   have hf0_lt : factor t (m + 2) 0 < 1 := factor_zero_lt_one ht0 (Nat.succ_pos _)
   have hf0_pos : 0 < factor t (m + 2) 0 := factor_pos ht0 (Nat.succ_pos _)
-  have hmul : (∏ k ∈ Finset.range m, factor t (m + 2) (k + 1)) * factor t (m + 2) 0 <
-      (∏ k ∈ Finset.range m, factor t (m + 1) k) * 1 := by
+  have hmul : (∏ k ∈ range m, factor t (m + 2) (k + 1)) * factor t (m + 2) 0 <
+      (∏ k ∈ range m, factor t (m + 1) k) * 1 := by
     calc
-      (∏ k ∈ Finset.range m, factor t (m + 2) (k + 1)) * factor t (m + 2) 0
-          ≤ (∏ k ∈ Finset.range m, factor t (m + 1) k) * factor t (m + 2) 0 :=
+      (∏ k ∈ range m, factor t (m + 2) (k + 1)) * factor t (m + 2) 0
+          ≤ (∏ k ∈ range m, factor t (m + 1) k) * factor t (m + 2) 0 :=
             mul_le_mul_of_nonneg_right hprod_le hf0_pos.le
-      _ < (∏ k ∈ Finset.range m, factor t (m + 1) k) * 1 :=
+      _ < (∏ k ∈ range m, factor t (m + 1) k) * 1 :=
             mul_lt_mul_of_pos_left hf0_lt hprod_pos
   linarith
 
@@ -504,7 +490,7 @@ private lemma defect_limit (t : ℝ) (j : ℕ) :
   have hN : Tendsto (fun n : ℕ => (n : ℝ)⁻¹) atTop (𝓝[≠] 0) :=
     tendsto_nhdsWithin_iff.mpr ⟨tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop,
       (eventually_ge_atTop 1).mono fun n hn => by simp; omega⟩
-  simpa only [Function.comp_def, inv_inv, neg_mul, mul_neg, neg_neg, mul_comm] using h.comp hN
+  simpa only [comp_def, inv_inv, neg_mul, mul_neg, neg_neg, mul_comm] using h.comp hN
 
 private noncomputable def limitFactor (j : ℕ) : ℝ :=
   ((j : ℝ) + 1 + j) / (2 * ((j : ℝ) + 1))
@@ -537,7 +523,7 @@ private lemma factor_tail_limit {t : ℝ} (ht : 0 < t) (j : ℕ) :
   simp only [← mul_add, mul_left_comm (2 : ℝ)]
   rw [mul_div_mul_left _ _ hn0.ne', mul_div_mul_left _ _ (Real.rpow_pos_of_pos hn0 _).ne']
 
-private noncomputable def limitProd (m : ℕ) : ℝ := ∏ j ∈ Finset.range m, limitFactor j
+private noncomputable def limitProd (m : ℕ) : ℝ := ∏ j ∈ range m, limitFactor j
 
 private lemma limitProd_sq (m : ℕ) : (limitProd m) ^ 2 ≤ 1 / ((m : ℝ) + 1) := by
   induction m with
@@ -549,7 +535,7 @@ private lemma limitProd_sq (m : ℕ) : (limitProd m) ^ 2 ≤ 1 / ((m : ℝ) + 1)
       rw [show ((m:ℝ)+1) * (2*((m:ℝ)+1))^2 -
         ((m:ℝ)+1+m)^2 * ((m:ℝ)+2) = 3*m+2 by ring]
       positivity
-    rw [limitProd, Finset.prod_range_succ, mul_pow, ← limitProd, Nat.cast_succ]
+    rw [limitProd, prod_range_succ, mul_pow, ← limitProd, Nat.cast_succ]
     calc
       _ ≤ (1 / ((m : ℝ)+1)) * (((m : ℝ)+1)/((m : ℝ)+2)) :=
         mul_le_mul ih h (sq_nonneg _) (by positivity)
@@ -566,41 +552,41 @@ private lemma A_tendsto_zero {t : ℝ} (ht : 0 < t) :
       have he : (ε ^ 2)⁻¹ < (m : ℝ) + 1 := by linarith
       exact (one_div_lt (by positivity) (by positivity)).2 (by simpa [one_div] using he)
     nlinarith [hsq.trans_lt hinv]
-  have tail : Tendsto (fun n : ℕ => ∏ j ∈ Finset.range m, factor t n (n-(j+1)))
+  have tail : Tendsto (fun n : ℕ => ∏ j ∈ range m, factor t n (n-(j+1)))
       atTop (𝓝 (limitProd m)) :=
     tendsto_finsetProd _ fun j _ => factor_tail_limit ht j
   filter_upwards [tail.eventually_lt_const hsmall, eventually_ge_atTop m] with n hh hn
   rw [Real.dist_eq, sub_zero, abs_of_pos (A_pos ht n)]
   apply lt_of_le_of_lt ?_ hh
-  have split : A n t = (∏ k ∈ Finset.range (n-m), factor t n k) *
-      ∏ j ∈ Finset.range m, factor t n (n - (j+1)) := by
+  have split : A n t = (∏ k ∈ range (n-m), factor t n k) *
+      ∏ j ∈ range m, factor t n (n - (j+1)) := by
     rw [A_eq_prod_factor]
     calc
-      _ = (∏ k ∈ Finset.range (n-m), factor t n k) *
-          ∏ j ∈ Finset.range m, factor t n (n-m+j) := by
+      _ = (∏ k ∈ range (n-m), factor t n k) *
+          ∏ j ∈ range m, factor t n (n-m+j) := by
         conv_lhs => rw [← Nat.sub_add_cancel hn]
-        rw [Finset.prod_range_add, Nat.sub_add_cancel hn]
+        rw [prod_range_add, Nat.sub_add_cancel hn]
       _ = _ := by
         congr 1
-        rw [← Finset.prod_range_reflect]
-        apply Finset.prod_congr rfl
+        rw [← prod_range_reflect]
+        apply prod_congr rfl
         intro j hj
-        have := Finset.mem_range.mp hj
+        have := mem_range.mp hj
         congr 1
         omega
   rw [split]
   apply mul_le_of_le_one_left
-  · apply Finset.prod_nonneg
+  · apply prod_nonneg
     intro j hj
-    have := Finset.mem_range.mp hj
+    have := mem_range.mp hj
     exact (factor_pos ht (by omega : n-(j+1) < n)).le
-  · have hb (j) (hj : j ∈ Finset.range (n-m)) : j < n :=
-      lt_of_lt_of_le (Finset.mem_range.mp hj) (Nat.sub_le _ _)
-    exact Finset.prod_le_one (fun j hj => (factor_pos ht (hb j hj)).le)
+  · have hb (j) (hj : j ∈ range (n-m)) : j < n :=
+      lt_of_lt_of_le (mem_range.mp hj) (Nat.sub_le _ _)
+    exact prod_le_one (fun j hj => (factor_pos ht (hb j hj)).le)
       (fun j hj => factor_le_one ht (hb j hj))
 
 lemma main_proof : ∀ t : ℝ, 0 < t → (∀ n : ℕ, 1 ≤ n → A (n + 1) t < A n t) ∧
-    Filter.Tendsto (fun n : ℕ => A n t) Filter.atTop (nhds 0) := by
+    Filter.Tendsto (fun n : ℕ => A n t) atTop (nhds 0) := by
   intro t ht
   refine ⟨fun n hn => ?_, A_tendsto_zero ht⟩
   rcases le_or_gt t 1 with ht1 | ht1

@@ -1,660 +1,347 @@
 import OMAStatements.S_mo_101589
-
--- Problem: Convexified threshold of a function (MathOverflow 101589)
--- Upstream: statements/mo-101589.lean
--- Credit: @StarSelena
-
-open MeasureTheory Set Filter Topology
-open scoped Classical
-
-namespace Mo101589Proof
-
 open OMA.S_mo_101589
+open Set Filter Metric Topology MeasureTheory
+open TopologicalSpace
 
-private def disc (R : ℝ) : Set (ℝ × ℝ) :=
-  {q : ℝ × ℝ | q.1 ^ 2 + q.2 ^ 2 < R}
+abbrev Plane := ℝ × ℝ
 
-private def closedDisc (R : ℝ) : Set (ℝ × ℝ) :=
-  {q : ℝ × ℝ | q.1 ^ 2 + q.2 ^ 2 ≤ R}
+noncomputable def bin (S : Set Plane) : Plane → ℝ :=
+  S.indicator (fun _ => 1)
 
-private def dot (u v : ℝ × ℝ) : ℝ :=
-  u.1 * v.1 + u.2 * v.2
-
-private def normSq (u : ℝ × ℝ) : ℝ :=
-  u.1 ^ 2 + u.2 ^ 2
-
-private noncomputable def indOf (C : Set (ℝ × ℝ)) : ℝ × ℝ → ℝ :=
-  fun q => if q ∈ C then 1 else 0
-
-private abbrev S1 : Type :=
-  {u : ℝ × ℝ // normSq u = 1}
-
-private lemma normSq_nonneg (u : ℝ × ℝ) : 0 ≤ normSq u := by
-  unfold normSq
-  positivity
-
-private lemma isOpen_disc (R : ℝ) : IsOpen (disc R) := by
-  have hcont : Continuous (fun q : ℝ × ℝ => q.1 ^ 2 + q.2 ^ 2) :=
-    (continuous_fst.pow 2).add (continuous_snd.pow 2)
-  exact isOpen_Iio.preimage hcont
-
-private lemma isClosed_closedDisc (R : ℝ) : IsClosed (closedDisc R) := by
-  have hcont : Continuous (fun q : ℝ × ℝ => q.1 ^ 2 + q.2 ^ 2) :=
-    (continuous_fst.pow 2).add (continuous_snd.pow 2)
-  exact isClosed_Iic.preimage hcont
-
-private lemma disc_subset_closedDisc (R : ℝ) : disc R ⊆ closedDisc R :=
-  fun _ hq => le_of_lt (show _ < R from hq)
-
-private lemma coord_abs_le_of_mem_closedDisc {R : ℝ} (hR : 0 ≤ R) {q : ℝ × ℝ}
-    (hq : q ∈ closedDisc R) : |q.1| ≤ Real.sqrt R ∧ |q.2| ≤ Real.sqrt R := by
-  have hsq : Real.sqrt R ^ 2 = R := Real.sq_sqrt hR
-  have hr : 0 ≤ Real.sqrt R := Real.sqrt_nonneg R
-  have h1 : q.1 ^ 2 ≤ Real.sqrt R ^ 2 := by
-    have : q.1 ^ 2 + q.2 ^ 2 ≤ R := hq
-    nlinarith [sq_nonneg q.2]
-  have h2 : q.2 ^ 2 ≤ Real.sqrt R ^ 2 := by
-    have : q.1 ^ 2 + q.2 ^ 2 ≤ R := hq
-    nlinarith [sq_nonneg q.1]
+lemma bin_binary (S : Set Plane) (hS : Convex ℝ S) : IsConvexBinary (bin S) := by
+  classical
   constructor
-  · rw [← sq_abs] at h1
-    nlinarith [abs_nonneg q.1]
-  · rw [← sq_abs] at h2
-    nlinarith [abs_nonneg q.2]
+  · intro x
+    by_cases h : x ∈ S <;> simp [bin, h]
+  · have hh : Function.support (bin S) = S := by
+      ext x
+      by_cases h : x ∈ S <;> simp [bin, h, Function.mem_support]
+    rwa [hh]
 
-private lemma isCompact_closedDisc {R : ℝ} (hR : 0 ≤ R) : IsCompact (closedDisc R) := by
-  let r := Real.sqrt R
-  have hsub : closedDisc R ⊆ Icc (-r) r ×ˢ Icc (-r) r := by
-    intro q hq
-    have ⟨h1, h2⟩ := coord_abs_le_of_mem_closedDisc hR hq
-    exact ⟨abs_le.mp h1, abs_le.mp h2⟩
-  exact (isCompact_Icc.prod isCompact_Icc).of_isClosed_subset (isClosed_closedDisc R) hsub
-
-private lemma convex_disc (R : ℝ) : Convex ℝ (disc R) := by
+lemma near_convex {A : ℕ → Set Plane} {K : Set Plane}
+    (hA : ∀ n, Convex ℝ (A n)) (hc : IsClosed K)
+    (hnear : ∀ ε > 0, ∀ᶠ n in atTop,
+      (∀ x ∈ K, ∃ y ∈ A n, dist x y < ε) ∧
+      (∀ y ∈ A n, ∃ x ∈ K, dist y x < ε)) :
+    Convex ℝ K := by
   intro x hx y hy a b ha hb hab
-  show (a * x.1 + b * y.1) ^ 2 + (a * x.2 + b * y.2) ^ 2 < R
-  have hx' : x.1 ^ 2 + x.2 ^ 2 < R := hx
-  have hy' : y.1 ^ 2 + y.2 ^ 2 < R := hy
-  have h1 : (a * x.1 + b * y.1) ^ 2 ≤ a * x.1 ^ 2 + b * y.1 ^ 2 := by
-    have : a * x.1 ^ 2 + b * y.1 ^ 2 - (a * x.1 + b * y.1) ^ 2 = a * b * (x.1 - y.1) ^ 2 := by
-      calc a * x.1 ^ 2 + b * y.1 ^ 2 - (a * x.1 + b * y.1) ^ 2
-          = a * (a + b) * x.1 ^ 2 + b * (a + b) * y.1 ^ 2 - (a * x.1 + b * y.1) ^ 2 := by
-              rw [hab]; ring
-        _ = a * b * (x.1 - y.1) ^ 2 := by ring
-    nlinarith [mul_nonneg (mul_nonneg ha hb) (sq_nonneg (x.1 - y.1))]
-  have h2 : (a * x.2 + b * y.2) ^ 2 ≤ a * x.2 ^ 2 + b * y.2 ^ 2 := by
-    have : a * x.2 ^ 2 + b * y.2 ^ 2 - (a * x.2 + b * y.2) ^ 2 = a * b * (x.2 - y.2) ^ 2 := by
-      calc a * x.2 ^ 2 + b * y.2 ^ 2 - (a * x.2 + b * y.2) ^ 2
-          = a * (a + b) * x.2 ^ 2 + b * (a + b) * y.2 ^ 2 - (a * x.2 + b * y.2) ^ 2 := by
-              rw [hab]; ring
-        _ = a * b * (x.2 - y.2) ^ 2 := by ring
-    nlinarith [mul_nonneg (mul_nonneg ha hb) (sq_nonneg (x.2 - y.2))]
-  have h3 : a * (x.1 ^ 2 + x.2 ^ 2) + b * (y.1 ^ 2 + y.2 ^ 2) < a * R + b * R := by
-    rcases eq_or_lt_of_le ha with rfl | ha'
-    · have hb1 : b = 1 := by linarith
-      subst hb1; linarith
-    · have hlt1 : a * (x.1 ^ 2 + x.2 ^ 2) < a * R := mul_lt_mul_of_pos_left hx' ha'
-      have hle2 : b * (y.1 ^ 2 + y.2 ^ 2) ≤ b * R := mul_le_mul_of_nonneg_left (le_of_lt hy') hb
-      linarith
-  have hR_eq : a * R + b * R = R := by rw [← add_mul, hab, one_mul]
+  rw [← hc.closure_eq, Metric.mem_closure_iff]
+  intro ε hε
+  obtain ⟨n, hn⟩ := (hnear (ε / 2) (by positivity)).exists
+  obtain ⟨u, hu, hxu⟩ := hn.1 x hx
+  obtain ⟨v, hv, hyv⟩ := hn.1 y hy
+  obtain ⟨z, hz, hzdist⟩ := hn.2 _ (hA n hu hv ha hb hab)
+  refine ⟨z, hz, lt_of_le_of_lt (dist_triangle _ (a • u + b • v) _) ?_⟩
+  have hh := dist_add_add_le (a • x) (b • y) (a • u) (b • v)
+  rw [dist_smul₀, dist_smul₀, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb] at hh
+  have ha' := mul_le_mul_of_nonneg_left hxu.le ha
+  have hb' := mul_le_mul_of_nonneg_left hyv.le hb
+  have hs : a * (ε / 2) + b * (ε / 2) = ε / 2 := by rw [← add_mul, hab, one_mul]
   linarith
 
-private lemma isConvexBinary_indOf {C : Set (ℝ × ℝ)} (hC : Convex ℝ C) :
-    IsConvexBinary (indOf C) := by
-  refine ⟨fun p => ?_, ?_⟩
-  · unfold indOf
-    split_ifs <;> simp
-  · have hsupp : Function.support (indOf C) = C := by
-      ext q
-      simp [Function.mem_support, indOf]
-    rw [hsupp]
-    exact hC
+lemma dual_decrease (L : Plane →L[ℝ] ℝ) (hL : L ≠ 0) {r : ℝ} (hr : 0 < r) :
+    ∃ w : Plane, ‖w‖ < r ∧ L w < -(r / 4 * ‖L‖) := by
+  have hnorm : 0 < ‖L‖ := norm_pos_iff.mpr hL
+  have h : ∃ v : Plane, ‖L v‖ > (‖L‖ / 2) * ‖v‖ := by
+    by_contra! hh
+    have := L.opNorm_le_bound (show 0 ≤ ‖L‖ / 2 by positivity) hh
+    linarith
+  obtain ⟨v, hv⟩ := h
+  have hv0 : v ≠ 0 := by
+    intro he
+    simp [he] at hv
+  have hvnorm : 0 < ‖v‖ := norm_pos_iff.mpr hv0
+  have hr' : 0 < r / (2 * ‖v‖) := by positivity
+  obtain ⟨u, hu, huw⟩ : ∃ u : Plane, ‖u‖ = ‖v‖ ∧ L u = -‖L v‖ := by
+    rcases le_or_gt (L v) 0 with h | h
+    · exact ⟨v, rfl, by rw [Real.norm_eq_abs, abs_of_nonpos h, neg_neg]⟩
+    · exact ⟨-v, norm_neg _, by rw [map_neg, Real.norm_of_nonneg h.le]⟩
+  refine ⟨(r / (2 * ‖v‖)) • u, ?_, ?_⟩
+  · rw [norm_smul, Real.norm_of_nonneg hr'.le, hu]
+    calc
+      r / (2 * ‖v‖) * ‖v‖ = r / 2 := by field_simp
+      _ < r := by linarith
+  · rw [map_smul, huw, smul_eq_mul]
+    calc
+      r / (2 * ‖v‖) * -‖L v‖ < r / (2 * ‖v‖) * -((‖L‖ / 2) * ‖v‖) :=
+        mul_lt_mul_of_pos_left (neg_lt_neg hv) hr'
+      _ = -(r / 4 * ‖L‖) := by field_simp; ring
 
-private lemma eq_indOf_support {t : ℝ × ℝ → ℝ} (ht : IsConvexBinary t) (q : ℝ × ℝ) :
-    t q = indOf (Function.support t) q := by
-  unfold indOf
-  by_cases hq : q ∈ Function.support t
-  · simp only [if_pos hq]
-    rcases ht.1 q with h0 | h1
-    · exfalso; exact hq h0
-    · exact h1
-  · simp only [if_neg hq]
-    exact Function.notMem_support.mp hq
-
-private lemma objective_nonneg (R : ℝ) (f c : ℝ × ℝ → ℝ) : 0 ≤ objective R f c := by
-  unfold objective
-  exact integral_nonneg fun _ => abs_nonneg _
-
-private lemma convex_volume_frontier_zero {C : Set (ℝ × ℝ)} (hC : Convex ℝ C) :
-    volume (frontier C) = 0 := by
-  have : Measure.IsAddHaarMeasure (volume : Measure (ℝ × ℝ)) := by
-    rw [Measure.volume_eq_prod]
-    infer_instance
-  exact hC.addHaar_frontier volume
-
-private lemma objective_eq_closure_inter (R : ℝ) (f t : ℝ × ℝ → ℝ) (ht : IsConvexBinary t) :
-    objective R f (indOf (closure (Function.support t ∩ disc R))) = objective R f t := by
-  set A : Set (ℝ × ℝ) := Function.support t ∩ disc R
-  have hA_conv : Convex ℝ A := ht.2.inter (convex_disc R)
-  have hfront : volume (frontier A) = 0 := convex_volume_frontier_zero hA_conv
-  have hnull : volume (closure A \ A) = 0 := by
-    refine measure_mono_null ?_ hfront
-    intro q ⟨hqc, hqn⟩
-    exact ⟨hqc, fun hqi => hqn (interior_subset hqi)⟩
-  have hae : ∀ᵐ q ∂(volume.restrict (disc R)),
-      |f q - indOf (closure A) q| = |f q - t q| := by
-    have hnotmem : ∀ᵐ q ∂volume, q ∉ closure A \ A := by
-      rw [ae_iff]
-      have hset : {a | ¬ a ∉ closure A \ A} = closure A \ A := by
-        ext a; simp
-      rw [hset]
-      exact hnull
-    filter_upwards [ae_restrict_of_ae hnotmem, ae_restrict_mem (isOpen_disc R).measurableSet] with q hq hqD
-    have heq : indOf (closure A) q = t q := by
-      rw [eq_indOf_support ht q]
-      unfold indOf
-      by_cases hqt : q ∈ Function.support t
-      · have hqA : q ∈ A := ⟨hqt, hqD⟩
-        rw [if_pos (subset_closure hqA), if_pos hqt]
-      · have hqA : q ∉ A := fun h => hqt h.1
-        have hqC : q ∉ closure A := fun hc => hq ⟨hc, hqA⟩
-        rw [if_neg hqC, if_neg hqt]
-    rw [heq]
-  exact integral_congr_ae hae
-
-private lemma isCompact_S1 : IsCompact {u : ℝ × ℝ | normSq u = 1} := by
-  have hcl : IsClosed {u : ℝ × ℝ | normSq u = 1} := by
-    have hcont : Continuous normSq := (continuous_fst.pow 2).add (continuous_snd.pow 2)
-    exact isClosed_singleton.preimage hcont
-  have hsub : {u : ℝ × ℝ | normSq u = 1} ⊆ closedDisc 1 := fun _ hu => le_of_eq hu
-  exact (isCompact_closedDisc zero_le_one).of_isClosed_subset hcl hsub
-
-private instance : CompactSpace S1 :=
-  isCompact_iff_compactSpace.mp isCompact_S1
-
-private lemma unit_coord_abs_le_one (u : S1) : |u.1.1| ≤ 1 ∧ |u.1.2| ≤ 1 := by
-  have hu : u.1 ∈ closedDisc 1 := le_of_eq u.2
-  have h := coord_abs_le_of_mem_closedDisc zero_le_one hu
-  simpa using h
-
-private lemma exists_unit_sep {C : Set (ℝ × ℝ)} (hC_conv : Convex ℝ C)
-    (hC_comp : IsCompact C) (hC_ne : C.Nonempty) {x : ℝ × ℝ} (hx : x ∉ C) :
-    ∃ u : S1, ∃ δ : ℝ, 0 < δ ∧ ∀ y ∈ C, dot u.1 y + δ ≤ dot u.1 x := by
-  have hcont : Continuous (fun y : ℝ × ℝ => normSq (x - y)) := by
-    unfold normSq
-    exact ((continuous_const.sub continuous_fst).pow 2).add
-      ((continuous_const.sub continuous_snd).pow 2)
-  obtain ⟨y0, hy0C, hmin⟩ := hC_comp.exists_isMinOn hC_ne hcont.continuousOn
-  set d : ℝ × ℝ := x - y0
-  have hd_ne : d ≠ 0 := by
-    intro h0
-    have hxy : x = y0 := sub_eq_zero.mp h0
-    exact hx (hxy ▸ hy0C)
-  have hd_pos : 0 < normSq d := by
-    unfold normSq
-    have hne : d.1 ≠ 0 ∨ d.2 ≠ 0 := by
+lemma near_indicator {A : ℕ → Set Plane} {K : Set Plane}
+    (hA : ∀ n, Convex ℝ (A n)) (hAc : ∀ n, IsClosed (A n))
+    (hK : IsClosed K)
+    (hnear : ∀ ε > 0, ∀ᶠ n in atTop,
+      (∀ x ∈ K, ∃ y ∈ A n, dist x y < ε) ∧
+      (∀ y ∈ A n, ∃ x ∈ K, dist y x < ε))
+    {x : Plane} (hx : x ∉ frontier K) :
+    ∀ᶠ n in atTop, bin (A n) x = bin K x := by
+  classical
+  by_cases hk : x ∈ K
+  · have hi : x ∈ interior K := by
       by_contra h
-      push Not at h
-      exact hd_ne (Prod.ext h.1 h.2)
-    rcases hne with h1 | h2
-    · linarith [sq_pos_of_ne_zero h1, sq_nonneg d.2]
-    · linarith [sq_nonneg d.1, sq_pos_of_ne_zero h2]
-  have hdot_le : ∀ y ∈ C, dot d (y - y0) ≤ 0 := by
-    intro y hyC
-    by_contra hpos
-    push Not at hpos
-    set w : ℝ × ℝ := y - y0
-    set t : ℝ := min (1 / 2 : ℝ) (dot d w / (normSq w + 1))
-    have ht_pos : 0 < t := by
-      refine lt_min (by norm_num) ?_
-      exact div_pos hpos (by linarith [normSq_nonneg w])
-    have ht_le_half : t ≤ 1 / 2 := min_le_left _ _
-    have ht_le_div : t ≤ dot d w / (normSq w + 1) := min_le_right _ _
-    have hzC : (1 - t) • y0 + t • y ∈ C :=
-      hC_conv hy0C hyC (by linarith) (le_of_lt ht_pos) (by ring)
-    have hle : normSq d ≤ normSq (x - ((1 - t) • y0 + t • y)) := hmin hzC
-    have hexpand :
-        normSq (x - ((1 - t) • y0 + t • y)) =
-          normSq d - 2 * t * dot d w + t ^ 2 * normSq w := by
-      simp only [normSq, dot, d, w, Prod.fst_sub, Prod.snd_sub, Prod.fst_add, Prod.snd_add,
-        Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
-      ring
-    have hmul : t * (normSq w + 1) ≤ dot d w :=
-      (le_div_iff₀ (by linarith [normSq_nonneg w])).mp ht_le_div
-    have hstrict : t ^ 2 * normSq w < 2 * t * dot d w := by
-      have h1 : t * normSq w ≤ dot d w := by nlinarith [normSq_nonneg w]
-      nlinarith
-    linarith
-  set L : ℝ := Real.sqrt (normSq d)
-  have hL_pos : 0 < L := Real.sqrt_pos.mpr hd_pos
-  have hL_sq : L ^ 2 = normSq d := Real.sq_sqrt (le_of_lt hd_pos)
-  let u : S1 := ⟨(d.1 / L, d.2 / L), by
-    unfold normSq at hL_sq ⊢
-    have hLne : L ≠ 0 := ne_of_gt hL_pos
-    field_simp
-    linarith [hL_sq]⟩
-  refine ⟨u, L, hL_pos, fun y hyC => ?_⟩
-  have hle0 := hdot_le y hyC
-  have hrel : dot d y + normSq d ≤ dot d x := by
-    have : dot d (y - y0) = dot d y - dot d y0 := by
-      simp only [dot, Prod.fst_sub, Prod.snd_sub]; ring
-    have : dot d x - dot d y0 = normSq d := by
-      simp only [dot, normSq, d, Prod.fst_sub, Prod.snd_sub]; ring
-    linarith
-  have hdiv : (dot d y + normSq d) / L ≤ dot d x / L :=
-    div_le_div_of_nonneg_right hrel (le_of_lt hL_pos)
-  have hu_y : dot u.1 y = dot d y / L := by
-    simp only [dot, u]; ring
-  have hu_x : dot u.1 x = dot d x / L := by
-    simp only [dot, u]; ring
-  have hL_div : normSq d / L = L := by
-    rw [← hL_sq, sq, mul_div_cancel_right₀ _ (ne_of_gt hL_pos)]
-  rw [hu_y, hu_x]
-  linarith [add_div (dot d y) (normSq d) L]
+      exact hx ⟨subset_closure hk, h⟩
+    obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp isOpen_interior x hi
+    filter_upwards [hnear (r / 4) (by positivity)] with n hn
+    have ha : x ∈ A n := by
+      by_contra h
+      obtain ⟨L, t, ht, hsep⟩ := geometric_hahn_banach_point_closed (hA n) (hAc n) h
+      have hL : L ≠ 0 := by
+        intro he
+        obtain ⟨y, hy, _⟩ := hn.1 x hk
+        have hh := hsep y hy
+        simp [he] at ht hh
+        linarith
+      obtain ⟨w, hw, hLw⟩ := dual_decrease L hL hr
+      have hxw : x + w ∈ K := interior_subset (hball (by
+        rw [mem_ball, dist_eq_norm]
+        simpa using hw))
+      obtain ⟨y, hy, hd⟩ := hn.1 (x + w) hxw
+      have hnL : 0 < ‖L‖ := norm_pos_iff.mpr hL
+      have hbound := L.le_opNorm (y - (x + w))
+      have hmul := mul_lt_mul_of_pos_left (show ‖y - (x + w)‖ < r / 4 by
+        rwa [← dist_eq_norm, dist_comm]) hnL
+      rw [map_sub, map_add, Real.norm_eq_abs] at hbound
+      have habs := le_abs_self (L y - (L x + L w))
+      have hh := hsep y hy
+      linarith [show ‖L‖ * (r / 4) = r / 4 * ‖L‖ by ring]
+    simp [bin, ha, hk]
+  · obtain ⟨r, hr, hb⟩ := Metric.isOpen_iff.mp hK.isOpen_compl x hk
+    filter_upwards [hnear r hr] with n hn
+    have ha : x ∉ A n := by
+      intro h
+      obtain ⟨y, hy, hd⟩ := hn.2 x h
+      exact (hb (show y ∈ ball x r by rwa [mem_ball, dist_comm])) hy
+    simp [bin, ha, hk]
 
-private noncomputable def suppFn (C : Set (ℝ × ℝ)) (u : S1) : ℝ :=
-  sSup ((fun y => dot u.1 y) '' C)
+abbrev Domain (r : ℝ) := ↥(closedBall (0 : Plane) r)
 
-private lemma dot_abs_le {R : ℝ} (hR : 0 ≤ R) (u : S1) {y : ℝ × ℝ} (hy : y ∈ closedDisc R) :
-    |dot u.1 y| ≤ 2 * Real.sqrt R := by
-  have ⟨hu1, hu2⟩ := unit_coord_abs_le_one u
-  have ⟨hy1, hy2⟩ := coord_abs_le_of_mem_closedDisc hR hy
-  have h1 : |u.1.1 * y.1| ≤ Real.sqrt R := by
-    rw [abs_mul]
-    calc |u.1.1| * |y.1| ≤ 1 * Real.sqrt R :=
-          mul_le_mul hu1 hy1 (abs_nonneg _) zero_le_one
-      _ = Real.sqrt R := one_mul _
-  have h2 : |u.1.2 * y.2| ≤ Real.sqrt R := by
-    rw [abs_mul]
-    calc |u.1.2| * |y.2| ≤ 1 * Real.sqrt R :=
-          mul_le_mul hu2 hy2 (abs_nonneg _) zero_le_one
-      _ = Real.sqrt R := one_mul _
-  calc |dot u.1 y| = |u.1.1 * y.1 + u.1.2 * y.2| := rfl
-    _ ≤ |u.1.1 * y.1| + |u.1.2 * y.2| := abs_add_le _ _
-    _ ≤ Real.sqrt R + Real.sqrt R := add_le_add h1 h2
-    _ = 2 * Real.sqrt R := by ring
+def carrier {r : ℝ} (U : NonemptyCompacts (Domain r)) : Set Plane :=
+  Subtype.val '' (U : Set (Domain r))
 
-private lemma dot_sub_abs_le {R : ℝ} (hR : 0 ≤ R) (u v : S1) {y : ℝ × ℝ}
-    (hy : y ∈ closedDisc R) :
-    |dot u.1 y - dot v.1 y| ≤ 2 * Real.sqrt R * dist u v := by
-  have ⟨hy1, hy2⟩ := coord_abs_le_of_mem_closedDisc hR hy
-  have hd1 : |u.1.1 - v.1.1| ≤ dist u v := by
-    calc |u.1.1 - v.1.1| = dist u.1.1 v.1.1 := (Real.dist_eq _ _).symm
-      _ ≤ max (dist u.1.1 v.1.1) (dist u.1.2 v.1.2) := le_max_left _ _
-      _ = dist u v := rfl
-  have hd2 : |u.1.2 - v.1.2| ≤ dist u v := by
-    calc |u.1.2 - v.1.2| = dist u.1.2 v.1.2 := (Real.dist_eq _ _).symm
-      _ ≤ max (dist u.1.1 v.1.1) (dist u.1.2 v.1.2) := le_max_right _ _
-      _ = dist u v := rfl
-  have hrew : dot u.1 y - dot v.1 y = (u.1.1 - v.1.1) * y.1 + (u.1.2 - v.1.2) * y.2 := by
-    unfold dot; ring
-  rw [hrew]
-  have h1 : |(u.1.1 - v.1.1) * y.1| ≤ Real.sqrt R * dist u v := by
-    rw [abs_mul, mul_comm]
-    exact mul_le_mul hy1 hd1 (abs_nonneg _) (Real.sqrt_nonneg R)
-  have h2 : |(u.1.2 - v.1.2) * y.2| ≤ Real.sqrt R * dist u v := by
-    rw [abs_mul, mul_comm]
-    exact mul_le_mul hy2 hd2 (abs_nonneg _) (Real.sqrt_nonneg R)
-  calc |(u.1.1 - v.1.1) * y.1 + (u.1.2 - v.1.2) * y.2|
-      ≤ |(u.1.1 - v.1.1) * y.1| + |(u.1.2 - v.1.2) * y.2| := abs_add_le _ _
-    _ ≤ Real.sqrt R * dist u v + Real.sqrt R * dist u v := add_le_add h1 h2
-    _ = 2 * Real.sqrt R * dist u v := by ring
+lemma carrier_compact {r : ℝ} (U : NonemptyCompacts (Domain r)) :
+    IsCompact (carrier U) :=
+  U.isCompact.image continuous_subtype_val
 
-private lemma suppFn_bddAbove {R : ℝ} (hR : 0 ≤ R) {C : Set (ℝ × ℝ)}
-    (hC_sub : C ⊆ closedDisc R) (u : S1) :
-    BddAbove ((fun y => dot u.1 y) '' C) := by
-  refine ⟨2 * Real.sqrt R, ?_⟩
-  rintro _ ⟨y, hyC, rfl⟩
-  exact (abs_le.mp (dot_abs_le hR u (hC_sub hyC))).2
+lemma carrier_exists {r : ℝ} {S : Set Plane} (hc : IsCompact S)
+    (hn : S.Nonempty) (hs : S ⊆ closedBall (0 : Plane) r) :
+    ∃ U : NonemptyCompacts (Domain r), carrier U = S := by
+  let T : Set (Domain r) := Subtype.val ⁻¹' S
+  have ht : IsCompact T :=
+    isClosed_closedBall.isClosedEmbedding_subtypeVal.isCompact_preimage hc
+  obtain ⟨x, hx⟩ := hn
+  have hne : T.Nonempty := ⟨⟨x, hs hx⟩, hx⟩
+  refine ⟨⟨⟨T, ht⟩, hne⟩, ?_⟩
+  ext y
+  constructor
+  · rintro ⟨z, hz, rfl⟩
+    exact hz
+  · intro hy
+    exact ⟨⟨y, hs hy⟩, hy, rfl⟩
 
-private lemma dot_le_suppFn {R : ℝ} (hR : 0 ≤ R) {C : Set (ℝ × ℝ)}
-    (hC_sub : C ⊆ closedDisc R) (u : S1) {y : ℝ × ℝ} (hy : y ∈ C) :
-    dot u.1 y ≤ suppFn C u :=
-  le_csSup (suppFn_bddAbove hR hC_sub u) ⟨y, hy, rfl⟩
+lemma carrier_near {r : ℝ} {U : ℕ → NonemptyCompacts (Domain r)}
+    {V : NonemptyCompacts (Domain r)} (h : Tendsto U atTop (𝓝 V)) :
+    ∀ ε > 0, ∀ᶠ n in atTop,
+      (∀ x ∈ carrier V, ∃ y ∈ carrier (U n), dist x y < ε) ∧
+      (∀ y ∈ carrier (U n), ∃ x ∈ carrier V, dist y x < ε) := by
+  intro ε hε
+  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp h ε hε
+  filter_upwards [eventually_ge_atTop N] with n hn
+  have hd : hausdorffDist (U n : Set (Domain r)) (V : Set (Domain r)) < ε := by
+    rw [← NonemptyCompacts.dist_eq]
+    exact hN n hn
+  have hfin : hausdorffEDist (U n : Set (Domain r)) (V : Set (Domain r)) ≠ ⊤ := by
+    change edist (U n) V ≠ ⊤
+    exact edist_ne_top _ _
+  constructor
+  · rintro _ ⟨x, hx, rfl⟩
+    obtain ⟨y, hy, hxy⟩ := exists_dist_lt_of_hausdorffDist_lt hx
+      (by rwa [hausdorffDist_comm]) (by rwa [hausdorffEDist_comm])
+    exact ⟨y, ⟨y, hy, rfl⟩, hxy⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    obtain ⟨y, hy, hxy⟩ := exists_dist_lt_of_hausdorffDist_lt hx hd hfin
+    exact ⟨y, ⟨y, hy, rfl⟩, hxy⟩
 
-private lemma suppFn_abs_le {R : ℝ} (hR : 0 ≤ R) {C : Set (ℝ × ℝ)}
-    (hC_ne : C.Nonempty) (hC_sub : C ⊆ closedDisc R) (u : S1) :
-    |suppFn C u| ≤ 2 * Real.sqrt R := by
-  rw [abs_le]
-  refine ⟨?_, ?_⟩
-  · obtain ⟨y, hyC⟩ := hC_ne
-    have hlow := (abs_le.mp (dot_abs_le hR u (hC_sub hyC))).1
-    exact le_trans hlow (dot_le_suppFn hR hC_sub u hyC)
-  · refine csSup_le (hC_ne.image _) ?_
-    rintro _ ⟨y, hyC, rfl⟩
-    exact (abs_le.mp (dot_abs_le hR u (hC_sub hyC))).2
+def disc (R : ℝ) : Set Plane := {q | q.1 ^ 2 + q.2 ^ 2 < R}
 
-private lemma suppFn_lipschitz {R : ℝ} (hR : 0 ≤ R) {C : Set (ℝ × ℝ)}
-    (hC_ne : C.Nonempty) (hC_sub : C ⊆ closedDisc R) (u v : S1) :
-    |suppFn C u - suppFn C v| ≤ 2 * Real.sqrt R * dist u v := by
-  have h1 : suppFn C u - suppFn C v ≤ 2 * Real.sqrt R * dist u v := by
-    have hle : suppFn C u ≤ suppFn C v + 2 * Real.sqrt R * dist u v := by
-      refine csSup_le (hC_ne.image _) ?_
-      rintro _ ⟨y, hyC, rfl⟩
-      have hd := (abs_le.mp (dot_sub_abs_le hR u v (hC_sub hyC))).2
-      have hvy := dot_le_suppFn hR hC_sub v hyC
-      linarith
-    linarith
-  have h2 : suppFn C v - suppFn C u ≤ 2 * Real.sqrt R * dist u v := by
-    have hle : suppFn C v ≤ suppFn C u + 2 * Real.sqrt R * dist u v := by
-      refine csSup_le (hC_ne.image _) ?_
-      rintro _ ⟨y, hyC, rfl⟩
-      have hd := (abs_le.mp (dot_sub_abs_le hR v u (hC_sub hyC))).2
-      rw [dist_comm] at hd
-      have huy := dot_le_suppFn hR hC_sub u hyC
-      linarith
-    linarith
-  rw [abs_le]
-  exact ⟨by linarith, h1⟩
+def radius (R : ℝ) : ℝ := max R 0 + 1
 
-private lemma exists_uniform_subseq_suppFn {R : ℝ} (hR : 0 < R)
-    (C : ℕ → Set (ℝ × ℝ)) (hC_ne : ∀ n, (C n).Nonempty)
-    (hC_sub : ∀ n, C n ⊆ closedDisc R) :
-    ∃ (φ : ℕ → ℕ) (h : S1 → ℝ), StrictMono φ ∧
-      ∀ ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ k ≥ K, ∀ u : S1, |suppFn (C (φ k)) u - h u| ≤ ε := by
-  have hR0 : 0 ≤ R := le_of_lt hR
-  set M : ℝ := 2 * Real.sqrt R
-  have hM_pos : 0 < M := by positivity
-  obtain ⟨D, hD_count, hD_dense⟩ := TopologicalSpace.exists_countable_dense S1
-  have : Countable D := hD_count.to_subtype
-  have : CompactSpace (Icc (-M) M) := isCompact_iff_compactSpace.mp isCompact_Icc
-  let seq : ℕ → (D → Icc (-M) M) := fun n d =>
-    ⟨suppFn (C n) d.1, abs_le.mp (suppFn_abs_le hR0 (hC_ne n) (hC_sub n) d.1)⟩
-  obtain ⟨g, -, φ, hφ_mono, hφ_tend⟩ := isCompact_univ.tendsto_subseq (fun n => mem_univ (seq n))
-  have hpt_D : ∀ d : D, Tendsto (fun k => suppFn (C (φ k)) d.1) atTop (𝓝 (g d).1) := by
-    intro d
-    have h1 := (tendsto_pi_nhds.mp hφ_tend) d
-    exact continuous_subtype_val.continuousAt.tendsto.comp h1
-  have hucauchy : ∀ ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ k ≥ K, ∀ l ≥ K, ∀ u : S1,
-      |suppFn (C (φ k)) u - suppFn (C (φ l)) u| < ε := by
-    intro ε hε
-    set δ : ℝ := ε / (4 * M)
-    have hδ_pos : 0 < δ := div_pos hε (by positivity)
-    have hcov : (univ : Set S1) ⊆ ⋃ d : D, Metric.ball d.1 δ := by
-      intro u _
-      obtain ⟨y, hyB, hyD⟩ := Metric.dense_iff.mp hD_dense u δ hδ_pos
-      exact mem_iUnion.mpr ⟨⟨y, hyD⟩, by simpa [Metric.mem_ball, dist_comm] using hyB⟩
-    obtain ⟨F, hF⟩ := isCompact_univ.elim_finite_subcover (fun d : D => Metric.ball d.1 δ)
-      (fun _ => Metric.isOpen_ball) hcov
-    have hF_cauchy : ∀ d : D, ∃ Kd : ℕ, ∀ k ≥ Kd, ∀ l ≥ Kd,
-        |suppFn (C (φ k)) d.1 - suppFn (C (φ l)) d.1| < ε / 2 := by
-      intro d
-      have hcau := (hpt_D d).cauchySeq
-      obtain ⟨Kd, hKd⟩ := Metric.cauchySeq_iff.mp hcau (ε / 2) (by linarith)
-      exact ⟨Kd, fun k hk l hl => by simpa [Real.dist_eq] using hKd k hk l hl⟩
-    choose Kfn hKfn using hF_cauchy
-    let K : ℕ := F.sup Kfn
-    refine ⟨K, fun k hk l hl u => ?_⟩
-    have huF : u ∈ ⋃ d ∈ F, Metric.ball d.1 δ := hF (mem_univ u)
-    simp only [mem_iUnion] at huF
-    obtain ⟨d, hdF, hud⟩ := huF
-    have hk' : Kfn d ≤ k := le_trans (Finset.le_sup hdF) hk
-    have hl' : Kfn d ≤ l := le_trans (Finset.le_sup hdF) hl
-    have hmid : |suppFn (C (φ k)) d.1 - suppFn (C (φ l)) d.1| < ε / 2 := hKfn d k hk' l hl'
-    have hdist : dist u d.1 < δ := Metric.mem_ball.mp hud
-    have hlip_k : |suppFn (C (φ k)) u - suppFn (C (φ k)) d.1| ≤ M * dist u d.1 :=
-      suppFn_lipschitz hR0 (hC_ne (φ k)) (hC_sub (φ k)) u d.1
-    have hlip_l : |suppFn (C (φ l)) d.1 - suppFn (C (φ l)) u| ≤ M * dist u d.1 := by
-      rw [abs_sub_comm]
-      exact suppFn_lipschitz hR0 (hC_ne (φ l)) (hC_sub (φ l)) u d.1
-    have hMδ : M * dist u d.1 < ε / 4 := by
-      have h1 : M * dist u d.1 < M * δ := mul_lt_mul_of_pos_left hdist hM_pos
-      have h2 : M * δ = ε / 4 := by
-        unfold δ
-        field_simp
-      linarith
-    have htri : |suppFn (C (φ k)) u - suppFn (C (φ l)) u| ≤
-        |suppFn (C (φ k)) u - suppFn (C (φ k)) d.1| +
-        |suppFn (C (φ k)) d.1 - suppFn (C (φ l)) d.1| +
-        |suppFn (C (φ l)) d.1 - suppFn (C (φ l)) u| := by
-      have hsub : suppFn (C (φ k)) u - suppFn (C (φ l)) u =
-          (suppFn (C (φ k)) u - suppFn (C (φ k)) d.1) +
-          (suppFn (C (φ k)) d.1 - suppFn (C (φ l)) d.1) +
-          (suppFn (C (φ l)) d.1 - suppFn (C (φ l)) u) := by ring
-      rw [hsub]
-      calc |(suppFn (C (φ k)) u - suppFn (C (φ k)) d.1) +
-            (suppFn (C (φ k)) d.1 - suppFn (C (φ l)) d.1) +
-            (suppFn (C (φ l)) d.1 - suppFn (C (φ l)) u)|
-          ≤ |(suppFn (C (φ k)) u - suppFn (C (φ k)) d.1) +
-            (suppFn (C (φ k)) d.1 - suppFn (C (φ l)) d.1)| +
-            |suppFn (C (φ l)) d.1 - suppFn (C (φ l)) u| := abs_add_le _ _
-        _ ≤ |suppFn (C (φ k)) u - suppFn (C (φ k)) d.1| +
-            |suppFn (C (φ k)) d.1 - suppFn (C (φ l)) d.1| +
-            |suppFn (C (φ l)) d.1 - suppFn (C (φ l)) u| := by linarith [abs_add_le (suppFn (C (φ k)) u - suppFn (C (φ k)) d.1) (suppFn (C (φ k)) d.1 - suppFn (C (φ l)) d.1)]
-    linarith
-  have hconv : ∀ u : S1, ∃ L : ℝ, Tendsto (fun k => suppFn (C (φ k)) u) atTop (𝓝 L) := by
-    intro u
-    have hcau : CauchySeq (fun k => suppFn (C (φ k)) u) := by
-      rw [Metric.cauchySeq_iff]
-      intro ε hε
-      obtain ⟨K, hK⟩ := hucauchy ε hε
-      exact ⟨K, fun k hk l hl => by simpa [Real.dist_eq] using hK k hk l hl u⟩
-    exact cauchySeq_tendsto_of_complete hcau
-  choose h hh using hconv
-  refine ⟨φ, h, hφ_mono, fun ε hε => ?_⟩
-  obtain ⟨K, hK⟩ := hucauchy ε hε
-  refine ⟨K, fun k hk u => ?_⟩
-  have hlim : Tendsto (fun l => |suppFn (C (φ k)) u - suppFn (C (φ l)) u|) atTop
-      (𝓝 |suppFn (C (φ k)) u - h u|) :=
-    ((continuous_const.sub continuous_id).abs.continuousAt.tendsto).comp (hh u)
-  refine le_of_tendsto hlim ?_
-  filter_upwards [eventually_ge_atTop K] with l hl
-  exact le_of_lt (hK k hk l hl u)
+lemma disc_subset (R : ℝ) : disc R ⊆ closedBall (0 : Plane) (radius R) := by
+  intro q hq
+  change q.1 ^ 2 + q.2 ^ 2 < R at hq
+  rw [mem_closedBall, Prod.dist_eq, max_le_iff]
+  simp only [Prod.fst_zero, Prod.snd_zero, dist_zero_right]
+  have hR : R ≤ max R 0 := le_max_left _ _
+  constructor
+  · rw [Real.norm_eq_abs]
+    have h := sq_abs q.1
+    unfold radius
+    nlinarith [sq_nonneg q.2, sq_nonneg (|q.1| - 1 / 2)]
+  · rw [Real.norm_eq_abs]
+    have h := sq_abs q.2
+    unfold radius
+    nlinarith [sq_nonneg q.1, sq_nonneg (|q.2| - 1 / 2)]
 
-private lemma continuous_part :
-    ∀ (R : ℝ) (f : ℝ × ℝ → ℝ), Integrable f → (∀ q, 0 ≤ f q ∧ f q ≤ 1) →
-      (∀ q : ℝ × ℝ, R ≤ q.1 ^ 2 + q.2 ^ 2 → f q = 0) →
-      ∃ c : ℝ × ℝ → ℝ, IsConvexBinary c ∧
-        ∀ t : ℝ × ℝ → ℝ, IsConvexBinary t → objective R f c ≤ objective R f t := by
-  intro R f hf_int hf01 _
-  by_cases hR : R ≤ 0
-  · refine ⟨fun _ => 0, ⟨fun _ => Or.inl rfl, by simp [convex_empty]⟩, fun t _ => ?_⟩
-    have hD_empty : disc R = ∅ := by
-      ext q
-      simp only [disc, mem_ofPred_eq, mem_empty_iff_false, iff_false, not_lt]
-      nlinarith [sq_nonneg q.1, sq_nonneg q.2]
-    have hobj0 : ∀ g : ℝ × ℝ → ℝ, objective R f g = 0 := by
-      intro g
-      unfold objective
-      change ∫ q in disc R, |f q - g q| = 0
-      rw [hD_empty]
-      simp
-    rw [hobj0, hobj0]
-  push Not at hR
-  have hR0 : 0 ≤ R := le_of_lt hR
-  let Sval : Set ℝ :=
-    {v | ∃ C : Set (ℝ × ℝ), Convex ℝ C ∧ IsCompact C ∧ C ⊆ closedDisc R ∧
-      v = objective R f (indOf C)}
-  have hSval_ne : Sval.Nonempty :=
-    ⟨objective R f (indOf ∅), ∅, convex_empty, isCompact_empty, empty_subset _, rfl⟩
-  have hSval_bdd : BddBelow Sval := by
-    refine ⟨0, ?_⟩
-    rintro v ⟨C, -, -, -, rfl⟩
-    exact objective_nonneg R f (indOf C)
-  set m : ℝ := sInf Sval
-  have hle_all : ∀ t : ℝ × ℝ → ℝ, IsConvexBinary t → m ≤ objective R f t := by
-    intro t ht
-    rw [← objective_eq_closure_inter R f t ht]
-    refine csInf_le hSval_bdd ?_
-    set A := Function.support t ∩ disc R
-    have hA_conv : Convex ℝ A := ht.2.inter (convex_disc R)
-    have hsub : closure A ⊆ closedDisc R :=
-      closure_minimal (inter_subset_right.trans (disc_subset_closedDisc R)) (isClosed_closedDisc R)
-    exact ⟨closure A, hA_conv.closure,
-      (isCompact_closedDisc hR0).of_isClosed_subset isClosed_closure hsub, hsub, rfl⟩
-  by_cases hemp : objective R f (indOf ∅) ≤ m
-  · exact ⟨indOf ∅, isConvexBinary_indOf convex_empty, fun t ht => le_trans hemp (hle_all t ht)⟩
-  push Not at hemp
-  have hex_seq : ∀ n : ℕ, ∃ C : Set (ℝ × ℝ),
-      Convex ℝ C ∧ IsCompact C ∧ C.Nonempty ∧ C ⊆ closedDisc R ∧
-      objective R f (indOf C) < m + min ((objective R f (indOf ∅) - m) / 2) (1 / ((n : ℝ) + 1)) := by
-    intro n
-    set eps : ℝ := min ((objective R f (indOf ∅) - m) / 2) (1 / ((n : ℝ) + 1))
-    have heps : 0 < eps := lt_min (by linarith) (by positivity)
-    obtain ⟨v, hvS, hvlt⟩ := exists_lt_of_csInf_lt hSval_ne (by linarith : m < m + eps)
-    obtain ⟨C, hCc, hCcomp, hCsub, rfl⟩ := hvS
-    have hCne : C.Nonempty := by
-      by_contra hnot
-      rw [Set.not_nonempty_iff_eq_empty] at hnot
-      subst hnot
-      have : eps ≤ (objective R f (indOf ∅) - m) / 2 := min_le_left _ _
-      linarith
-    exact ⟨C, hCc, hCcomp, hCne, hCsub, hvlt⟩
-  choose C hC_conv hC_comp hC_ne hC_sub hC_lt using hex_seq
-  obtain ⟨φ, h, hφ_mono, hφ_unif⟩ := exists_uniform_subseq_suppFn hR C hC_ne hC_sub
-  let Clim : Set (ℝ × ℝ) := ⋂ u : S1, {q : ℝ × ℝ | dot u.1 q ≤ h u}
-  have hClim_conv : Convex ℝ Clim := by
-    refine convex_iInter fun u => ?_
-    intro x hx y hy a b ha hb hab
-    show dot u.1 (a • x + b • y) ≤ h u
-    have hx' : dot u.1 x ≤ h u := hx
-    have hy' : dot u.1 y ≤ h u := hy
-    have hlin : dot u.1 (a • x + b • y) = a * dot u.1 x + b * dot u.1 y := by
-      simp only [dot, Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
-      ring
-    rw [hlin]
-    have h1 : a * dot u.1 x ≤ a * h u := mul_le_mul_of_nonneg_left hx' ha
-    have h2 : b * dot u.1 y ≤ b * h u := mul_le_mul_of_nonneg_left hy' hb
-    linarith [show a * h u + b * h u = h u by rw [← add_mul, hab, one_mul]]
-  have hClim_closed : IsClosed Clim := by
-    refine isClosed_iInter fun u => ?_
-    have hcont : Continuous (fun q : ℝ × ℝ => dot u.1 q) :=
-      (continuous_const.mul continuous_fst).add (continuous_const.mul continuous_snd)
-    exact isClosed_Iic.preimage hcont
-  have hpt_ae : ∀ᵐ q ∂(volume.restrict (disc R)),
-      Tendsto (fun k => |f q - indOf (C (φ k)) q|) atTop (𝓝 |f q - indOf Clim q|) := by
-    have hfront : volume (frontier Clim) = 0 := convex_volume_frontier_zero hClim_conv
-    have hnotfront : ∀ᵐ q ∂volume, q ∉ frontier Clim := by
+lemma disc_measurable (R : ℝ) : MeasurableSet (disc R) :=
+  (isOpen_lt ((continuous_fst.pow 2).add (continuous_snd.pow 2)) continuous_const).measurableSet
+
+lemma loss_tendsto (R : ℝ) {f : Plane → ℝ} (hf : Integrable f)
+    (hb : ∀ q, 0 ≤ f q ∧ f q ≤ 1) {A : ℕ → Set Plane} {K : Set Plane}
+    (hA : ∀ n, Convex ℝ (A n)) (hAc : ∀ n, IsClosed (A n))
+    (hK : Convex ℝ K) (hKc : IsClosed K)
+    (hnear : ∀ ε > 0, ∀ᶠ n in atTop,
+      (∀ x ∈ K, ∃ y ∈ A n, dist x y < ε) ∧
+      (∀ y ∈ A n, ∃ x ∈ K, dist y x < ε)) :
+    Tendsto (fun n => objective R f (bin (A n))) atTop (𝓝 (objective R f (bin K))) := by
+  let μ : Measure Plane := volume.restrict (disc R)
+  have hfin : volume (disc R) ≠ ⊤ :=
+    ne_of_lt (lt_of_le_of_lt (measure_mono (disc_subset R))
+      ((isCompact_closedBall _ _).measure_lt_top))
+  have hi : Integrable (fun _ : Plane => (1 : ℝ)) μ := integrableOn_const hfin
+  change Tendsto (fun n => ∫ q, |f q - bin (A n) q| ∂μ) atTop
+    (𝓝 (∫ q, |f q - bin K q| ∂μ))
+  apply tendsto_integral_of_dominated_convergence (fun _ => 1)
+  · intro n
+    have hm : AEStronglyMeasurable (bin (A n)) μ :=
+      aestronglyMeasurable_const.indicator (hAc n).measurableSet
+    simpa only [Real.norm_eq_abs, Pi.sub_apply] using (hf.aestronglyMeasurable.restrict.sub hm).norm
+  · exact hi
+  · intro n
+    filter_upwards with q
+    obtain ⟨h0, h1⟩ := hb q
+    rcases (bin_binary (A n) (hA n)).1 q with h | h <;>
+      rw [h, Real.norm_eq_abs, abs_abs] <;> exact abs_le.mpr (by constructor <;> linarith)
+  · have hae : ∀ᵐ q : Plane ∂volume, q ∉ frontier K := by
       rw [ae_iff]
-      simpa using hfront
-    filter_upwards [ae_restrict_of_ae hnotfront] with q hqf
-    have hind_ev : ∀ᶠ k in atTop, indOf (C (φ k)) q = indOf Clim q := by
-      by_cases hqC : q ∈ Clim
-      · have hqint : q ∈ interior Clim := by
-          by_contra hni
-          exact hqf ⟨subset_closure hqC, hni⟩
-        obtain ⟨δ, hδ_pos, hball0⟩ := Metric.isOpen_iff.mp isOpen_interior q hqint
-        have hball : Metric.ball q δ ⊆ Clim := hball0.trans interior_subset
-        have hmargin : ∀ u : S1, dot u.1 q + δ / 2 ≤ h u := by
-          intro u
-          let q' : ℝ × ℝ := (q.1 + (δ / 2) * u.1.1, q.2 + (δ / 2) * u.1.2)
-          have hq'_ball : q' ∈ Metric.ball q δ := by
-            rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff]
-            have ⟨hu1, hu2⟩ := unit_coord_abs_le_one u
-            constructor
-            · rw [Real.dist_eq]
-              have : q'.1 - q.1 = (δ / 2) * u.1.1 := by simp [q']
-              rw [this, abs_mul, abs_of_pos (by linarith : 0 < δ / 2)]
-              nlinarith
-            · rw [Real.dist_eq]
-              have : q'.2 - q.2 = (δ / 2) * u.1.2 := by simp [q']
-              rw [this, abs_mul, abs_of_pos (by linarith : 0 < δ / 2)]
-              nlinarith
-          have hq'_mem : q' ∈ Clim := hball hq'_ball
-          have hq'_le : dot u.1 q' ≤ h u := mem_iInter.mp hq'_mem u
-          have heq : dot u.1 q' = dot u.1 q + (δ / 2) * normSq u.1 := by
-            simp only [dot, normSq, q']; ring
-          rw [heq, u.2, mul_one] at hq'_le
-          exact hq'_le
-        obtain ⟨K, hK⟩ := hφ_unif (δ / 4) (by linarith)
-        filter_upwards [eventually_ge_atTop K] with k hk
-        have hqCk : q ∈ C (φ k) := by
-          by_contra hnot
-          obtain ⟨u, η, hη_pos, hsep⟩ := exists_unit_sep (hC_conv (φ k)) (hC_comp (φ k))
-            (hC_ne (φ k)) hnot
-          have hsup_le : suppFn (C (φ k)) u ≤ dot u.1 q - η := by
-            refine csSup_le ((hC_ne (φ k)).image _) ?_
-            rintro _ ⟨y, hy, rfl⟩
-            linarith [hsep y hy]
-          have hunif := (abs_le.mp (hK k hk u)).1
-          have hmar := hmargin u
-          linarith
-        simp [indOf, hqC, hqCk]
-      · simp only [Clim, mem_iInter, mem_ofPred_eq, not_forall, not_le] at hqC
-        obtain ⟨u, hu_lt⟩ := hqC
-        have hqC' : q ∉ Clim := fun hm => not_lt_of_ge (mem_iInter.mp hm u) hu_lt
-        obtain ⟨K, hK⟩ := hφ_unif ((dot u.1 q - h u) / 2) (by linarith)
-        filter_upwards [eventually_ge_atTop K] with k hk
-        have hqCk : q ∉ C (φ k) := by
-          intro hmem
-          have hle := dot_le_suppFn hR0 (hC_sub (φ k)) u hmem
-          have hunif := (abs_le.mp (hK k hk u)).2
-          linarith
-        simp [indOf, hqC', hqCk]
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [hind_ev] with k hk
-    rw [hk]
-  have hmeas_seq : ∀ k, AEStronglyMeasurable (fun q => |f q - indOf (C (φ k)) q|)
-      (volume.restrict (disc R)) := by
-    intro k
-    have hind_meas : Measurable (indOf (C (φ k))) := by
-      have : indOf (C (φ k)) = (C (φ k)).indicator (fun _ => (1 : ℝ)) := by
-        ext q; simp [indOf, Set.indicator]
-      rw [this]
-      exact measurable_const.indicator (hC_comp (φ k)).isClosed.measurableSet
-    exact continuous_abs.comp_aestronglyMeasurable
-      (hf_int.aestronglyMeasurable.restrict.sub hind_meas.aestronglyMeasurable)
-  have hvol_lt : volume (disc R) < ⊤ :=
-    lt_of_le_of_lt (measure_mono (disc_subset_closedDisc R)) (isCompact_closedDisc hR0).measure_lt_top
-  have hbound_int : Integrable (fun _ : ℝ × ℝ => (2 : ℝ)) (volume.restrict (disc R)) :=
-    integrableOn_const hvol_lt.ne
-  have hbound : ∀ k, ∀ᵐ q ∂(volume.restrict (disc R)),
-      ‖|f q - indOf (C (φ k)) q|‖ ≤ (2 : ℝ) := by
-    intro k
-    refine Eventually.of_forall fun q => ?_
-    rw [Real.norm_eq_abs, abs_abs]
-    have ⟨hf0, hf1⟩ := hf01 q
-    have hind01 : 0 ≤ indOf (C (φ k)) q ∧ indOf (C (φ k)) q ≤ 1 := by
-      unfold indOf
-      split_ifs <;> norm_num
-    rw [abs_le]
-    constructor <;> linarith
-  have hobj_tend : Tendsto (fun k => objective R f (indOf (C (φ k)))) atTop
-      (𝓝 (objective R f (indOf Clim))) :=
-    tendsto_integral_of_dominated_convergence (fun _ => (2 : ℝ)) hmeas_seq hbound_int hbound hpt_ae
-  have hClim_le : objective R f (indOf Clim) ≤ m := by
-    have hupper : Tendsto (fun k : ℕ => m + 1 / ((φ k : ℝ) + 1)) atTop (𝓝 m) := by
-      have hdiv : Tendsto (fun k : ℕ => (1 : ℝ) / ((φ k : ℝ) + 1)) atTop (𝓝 0) :=
-        tendsto_one_div_add_atTop_nhds_zero_nat.comp hφ_mono.tendsto_atTop
-      simpa using tendsto_const_nhds.add hdiv
-    refine le_of_tendsto_of_tendsto' hobj_tend hupper fun k => ?_
-    have h1 := hC_lt (φ k)
-    have h2 : min ((objective R f (indOf ∅) - m) / 2) (1 / ((φ k : ℝ) + 1)) ≤
-        1 / ((φ k : ℝ) + 1) := min_le_right _ _
-    linarith
-  exact ⟨indOf Clim, isConvexBinary_indOf hClim_conv, fun t ht => le_trans hClim_le (hle_all t ht)⟩
+      simpa using hK.addHaar_frontier (volume : Measure Plane)
+    filter_upwards [ae_restrict_of_ae hae (s := disc R)] with q hq
+    apply tendsto_const_nhds.congr'
+    filter_upwards [near_indicator hA hAc hKc hnear hq] with n hn
+    rw [hn]
 
-private lemma discrete_part :
-    ∀ (N : ℕ) (p : Fin N → ℝ × ℝ) (v : Fin N → ℝ), Function.Injective p →
-      (∀ i, 0 ≤ v i ∧ v i ≤ 1) →
-      ∃ S : Finset (ℝ × ℝ), ∀ T : Finset (ℝ × ℝ),
-        discreteCost p v (convexHull ℝ (S : Set (ℝ × ℝ))) ≤
-          discreteCost p v (convexHull ℝ (T : Set (ℝ × ℝ))) := by
-  intro N p v _ _
-  let trace : Finset (ℝ × ℝ) → Finset (Fin N) :=
-    fun T => Finset.univ.filter (fun i => p i ∈ convexHull ℝ (T : Set (ℝ × ℝ)))
-  let traceCost : Finset (Fin N) → ℝ :=
-    fun A => (∑ i ∈ A, (1 - v i)) + ∑ i ∈ Finset.univ \ A, v i
-  have hcost_eq : ∀ T : Finset (ℝ × ℝ),
-      discreteCost p v (convexHull ℝ (T : Set (ℝ × ℝ))) = traceCost (trace T) := by
-    intro T
-    unfold discreteCost
-    have hcomp : Finset.univ.filter (fun i => p i ∉ convexHull ℝ (T : Set (ℝ × ℝ))) =
-        Finset.univ \ trace T := by
-      ext i
-      simp [trace]
-    rw [hcomp]
-  let realizable : Finset (Finset (Fin N)) :=
-    Finset.univ.filter (fun A => ∃ T : Finset (ℝ × ℝ), trace T = A)
-  have hne : realizable.Nonempty :=
-    ⟨trace ∅, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ∅, rfl⟩⟩
-  obtain ⟨A0, hA0_mem, hA0_min⟩ := Finset.exists_min_image realizable traceCost hne
-  obtain ⟨S, hS⟩ := (Finset.mem_filter.mp hA0_mem).2
-  refine ⟨S, fun T => ?_⟩
-  rw [hcost_eq S, hcost_eq T, hS]
-  exact hA0_min (trace T) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, T, rfl⟩)
+lemma clipped_representative (R : ℝ) (f t : Plane → ℝ) (ht : IsConvexBinary t) :
+    ∃ U : NonemptyCompacts (Domain (radius R)),
+      Convex ℝ (carrier U) ∧ objective R f (bin (carrier U)) = objective R f t := by
+  classical
+  let B := closedBall (0 : Plane) (radius R)
+  let S := Function.support t ∩ B
+  have hs : Convex ℝ S := ht.2.inter (convex_closedBall _ _)
+  have heq {q : Plane} (hq : q ∈ disc R) : bin S q = t q := by
+    obtain h | h := ht.1 q
+    · have hnot : q ∉ S := fun hs' => hs'.1 h
+      simp [bin, hnot, h]
+    · have hmem : q ∈ S := ⟨by simp [Function.mem_support, h], disc_subset R hq⟩
+      simp [bin, hmem, h]
+  have hB : IsCompact B := isCompact_closedBall _ _
+  by_cases hn : S.Nonempty
+  · have hsub : closure S ⊆ B :=
+      closure_minimal inter_subset_right isClosed_closedBall
+    obtain ⟨U, hU⟩ := carrier_exists
+      (hB.of_isClosed_subset isClosed_closure hsub) (hn.mono subset_closure) hsub
+    refine ⟨U, hU ▸ hs.closure, ?_⟩
+    rw [hU]
+    apply integral_congr_ae
+    apply (ae_restrict_iff' (disc_measurable R)).2
+    have hae : ∀ᵐ q : Plane ∂volume, q ∉ frontier S := by
+      rw [ae_iff]
+      simpa using hs.addHaar_frontier (volume : Measure Plane)
+    filter_upwards [hae] with q hq hqd
+    have hmem : q ∈ closure S ↔ q ∈ S := by
+      refine ⟨fun h => interior_subset ?_, fun h => subset_closure h⟩
+      by_contra h'
+      exact hq ⟨h, h'⟩
+    have hh := heq hqd
+    rw [← hh]
+    by_cases h : q ∈ S
+    · simp [bin, h, hmem.mpr h]
+    · have hnot : q ∉ closure S := fun h' => h (hmem.mp h')
+      simp [bin, h, hnot]
+  · have hz : (0 : Plane) ∈ B := by
+      change dist (0 : Plane) 0 ≤ radius R
+      simp [radius, show 0 ≤ max R 0 + 1 by positivity]
+    have hsub : ({0} : Set Plane) ⊆ B := singleton_subset_iff.mpr hz
+    obtain ⟨U, hU⟩ := carrier_exists isCompact_singleton (singleton_nonempty _) hsub
+    refine ⟨U, hU ▸ convex_singleton (0 : Plane), ?_⟩
+    rw [hU]
+    apply integral_congr_ae
+    apply (ae_restrict_iff' (disc_measurable R)).2
+    have hae : ∀ᵐ q : Plane ∂volume, q ∉ ({0} : Set Plane) := by
+      rw [ae_iff]
+      simp
+    filter_upwards [hae] with q hq hqd
+    rw [← heq hqd]
+    simp [bin, hq, show q ∉ S from fun h => hn ⟨q, h⟩]
 
-end Mo101589Proof
+lemma continuous_minimum (R : ℝ) (f : Plane → ℝ) (hf : Integrable f)
+    (hb : ∀ q, 0 ≤ f q ∧ f q ≤ 1) :
+    ∃ c : Plane → ℝ, IsConvexBinary c ∧
+      ∀ t : Plane → ℝ, IsConvexBinary t → objective R f c ≤ objective R f t := by
+  classical
+  let : CompactSpace (Domain (radius R)) :=
+    isCompact_iff_compactSpace.mp (isCompact_closedBall _ _)
+  let H := NonemptyCompacts (Domain (radius R))
+  let C : Set H := {U | Convex ℝ (carrier U)}
+  let F : H → ℝ := fun U => objective R f (bin (carrier U))
+  obtain ⟨U₀, hU₀, _⟩ := clipped_representative R f (bin ∅) (bin_binary ∅ (convex_empty))
+  have hne : (F '' C).Nonempty := ⟨F U₀, ⟨U₀, hU₀, rfl⟩⟩
+  have hlower : BddBelow (F '' C) := by
+    refine ⟨0, ?_⟩
+    rintro _ ⟨U, _, rfl⟩
+    exact integral_nonneg (fun _ => abs_nonneg _)
+  obtain ⟨a, _, ha, hamem⟩ := exists_seq_tendsto_sInf hne hlower
+  choose U hU hUa using hamem
+  have hseq : IsSeqCompact (univ : Set H) := isCompact_univ.isSeqCompact
+  obtain ⟨V, _, φ, hφ, hlim⟩ := hseq.subseq_of_frequently_in
+    (x := U) (Frequently.of_forall (fun n => mem_univ (U n)))
+  have hnear := carrier_near hlim
+  have hc : Convex ℝ (carrier V) :=
+    near_convex (fun n => hU (φ n)) (carrier_compact V).isClosed hnear
+  have hcost : Tendsto (F ∘ U ∘ φ) atTop (𝓝 (F V)) :=
+    loss_tendsto R hf hb (fun n => hU (φ n))
+      (fun n => (carrier_compact (U (φ n))).isClosed) hc (carrier_compact V).isClosed hnear
+  have hcost' : Tendsto (F ∘ U ∘ φ) atTop (𝓝 (sInf (F '' C))) := by
+    have he : F ∘ U ∘ φ = a ∘ φ := funext (fun n => hUa (φ n))
+    rw [he]
+    exact ha.comp hφ.tendsto_atTop
+  have hmin := tendsto_nhds_unique hcost hcost'
+  refine ⟨bin (carrier V), bin_binary _ hc, ?_⟩
+  intro t ht
+  obtain ⟨W, hW, hWt⟩ := clipped_representative R f t ht
+  change F V ≤ objective R f t
+  rw [hmin, ← hWt]
+  exact csInf_le hlower ⟨W, hW, rfl⟩
 
-theorem OMA.solution : type_of% @OMA.S_mo_101589.main :=
-  ⟨Mo101589Proof.continuous_part, Mo101589Proof.discrete_part⟩
+lemma discrete_minimum (N : ℕ) (p : Fin N → Plane) (v : Fin N → ℝ) :
+    ∃ S : Finset Plane, ∀ T : Finset Plane,
+      discreteCost p v (convexHull ℝ (S : Set Plane)) ≤
+        discreteCost p v (convexHull ℝ (T : Set Plane)) := by
+  classical
+  let F : Finset (Fin N) → ℝ :=
+    fun I => discreteCost p v (convexHull ℝ (I.image p : Set Plane))
+  obtain ⟨I, -, hI⟩ := Finset.exists_min_image (Finset.univ : Finset (Finset (Fin N))) F
+    ⟨∅, Finset.mem_univ _⟩
+  refine ⟨I.image p, ?_⟩
+  intro T
+  let P := convexHull ℝ (T : Set Plane)
+  let J := Finset.univ.filter (fun i => p i ∈ P)
+  let Q := convexHull ℝ (J.image p : Set Plane)
+  have hsub : Q ⊆ P := by
+    apply convexHull_min (s := (J.image p : Set Plane)) _ (convex_convexHull ℝ _)
+    intro x hx
+    obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp (show x ∈ J.image p from hx)
+    exact (Finset.mem_filter.mp hi).2
+  have hmem (i : Fin N) : p i ∈ Q ↔ p i ∈ P := by
+    refine ⟨fun hi => hsub hi, fun hi => subset_convexHull ℝ _ ?_⟩
+    exact Finset.mem_image.mpr ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩, rfl⟩
+  have hcost : discreteCost p v Q = discreteCost p v P := by
+    simp only [discreteCost, hmem]
+  have h := hI J (Finset.mem_univ J)
+  change F I ≤ discreteCost p v P
+  rw [← hcost]
+  exact h
+
+theorem OMA.solution : type_of% @OMA.S_mo_101589.main := by
+  constructor
+  · intro R f hf hb _
+    exact continuous_minimum R f hf hb
+  · intro N p v _ _
+    exact discrete_minimum N p v

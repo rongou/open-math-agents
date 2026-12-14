@@ -1,559 +1,551 @@
 import OMAStatements.S_mo_325909
-import Mathlib
 
-open MeasureTheory
+namespace OMA.Rect
+open Set MeasureTheory
 open scoped BigOperators ENNReal
+variable {ι : Type*}
 
-namespace H325909
+abbrev E (ι : Type*) := ι × Bool
 
-open Classical
+def ord (x z : E ι → ℝ) : Prop := ∀ i j, x i ≤ x j → z i ≤ z j
 
-/-- clamped position: the interval Icc (c - a) c contains 0. -/
-noncomputable def clamp (a x : ℝ) : ℝ := min (max x 0) a
+def seg (x : E ι → ℝ) (i : ι) := Icc (x (i, false)) (x (i, true))
 
-lemma clamp_mem {a x : ℝ} (ha : 0 ≤ a) : clamp a x ∈ Set.Icc 0 a := by
-  unfold clamp
-  constructor
-  · exact le_min (le_max_right _ _) ha
-  · exact min_le_right _ _
+def rects (x y : E ι → ℝ) : Set (ℝ × ℝ) := ⋃ i, seg x i ×ˢ seg y i
 
-/-- one dimensional clamp lemma: on the right half line the clamped union is no larger. -/
-lemma right_le {ι : Type*} (S : Finset ι) (a x : ι → ℝ) (ha : ∀ i, 0 ≤ a i) (i : ι) (hi : i ∈ S) :
-    volume (Set.Icc (0:ℝ) (clamp (a i) (x i))) ≤
-      volume ((⋃ j ∈ S, Set.Icc (x j - a j) (x j)) ∩ Set.Ici 0) := by
-  unfold clamp
-  rcases le_or_gt (x i) (a i) with h | h
-  · rcases le_or_gt 0 (x i) with h0 | h0
-    · apply measure_mono
-      intro t ht
-      refine ⟨Set.mem_biUnion hi ⟨by linarith [ht.1, ha i], ?_⟩, ht.1⟩
-      have := ht.2; simp only [max_eq_left h0, min_eq_left h] at this; exact this
-    · simp [max_eq_right h0.le, min_eq_left (ha i)]
-  · rw [max_eq_left (by linarith [ha i]), min_eq_right h.le, Real.volume_Icc]
-    calc ENNReal.ofReal (a i - 0) = volume (Set.Icc (x i - a i) (x i)) := by
-          rw [Real.volume_Icc]; congr 1; ring
-      _ ≤ _ := by
-          apply measure_mono
-          intro t ht
-          exact ⟨Set.mem_biUnion hi ht, by simp only [Set.mem_Ici]; linarith [ht.1]⟩
+noncomputable def ar (x y : E ι → ℝ) : ℝ := volume.real (rects x y)
 
-lemma left_le {ι : Type*} (S : Finset ι) (a x : ι → ℝ) (ha : ∀ i, 0 ≤ a i) (i : ι) (hi : i ∈ S) :
-    volume (Set.Icc (clamp (a i) (x i) - a i) 0) ≤
-      volume ((⋃ j ∈ S, Set.Icc (x j - a j) (x j)) ∩ Set.Iio 0) := by
-  unfold clamp
-  rcases le_or_gt (x i) (a i) with h | h
-  · rcases le_or_gt 0 (x i) with h0 | h0
-    · simp only [max_eq_left h0, min_eq_left h]
-      rw [Real.volume_Icc, ← Real.volume_Ico]
-      apply measure_mono
-      intro t ht
-      exact ⟨Set.mem_biUnion hi ⟨ht.1, by linarith [ht.2]⟩, ht.2⟩
-    · rw [max_eq_right h0.le, min_eq_left (ha i), Real.volume_Icc]
-      calc ENNReal.ofReal (0 - (0 - a i)) = volume (Set.Icc (x i - a i) (x i)) := by
-            rw [Real.volume_Icc]; congr 1; ring
-        _ ≤ _ := by
-            apply measure_mono
-            intro t ht
-            exact ⟨Set.mem_biUnion hi ht, by simp only [Set.mem_Iio]; linarith [ht.2]⟩
-  · rw [max_eq_left (by linarith [ha i]), min_eq_right h.le]
-    simp
+def wid (w : ι → ℝ) (x : E ι → ℝ) := ∀ i, x (i,true) = x (i,false) + w i
 
-lemma clamp_union_le {ι : Type*} (S : Finset ι) (a x : ι → ℝ) (ha : ∀ i, 0 ≤ a i) :
-    volume (⋃ j ∈ S, Set.Icc (clamp (a j) (x j) - a j) (clamp (a j) (x j))) ≤
-      volume (⋃ j ∈ S, Set.Icc (x j - a j) (x j)) := by
-  rcases S.eq_empty_or_nonempty with hS | hS
-  · simp [hS]
-  obtain ⟨i, hi, hmax⟩ := S.exists_max_image (fun j => clamp (a j) (x j)) hS
-  obtain ⟨k, hk, hmin⟩ := S.exists_min_image (fun j => clamp (a j) (x j) - a j) hS
-  set U := ⋃ j ∈ S, Set.Icc (x j - a j) (x j)
-  have hsub : (⋃ j ∈ S, Set.Icc (clamp (a j) (x j) - a j) (clamp (a j) (x j))) ⊆
-      Set.Icc 0 (clamp (a i) (x i)) ∪ Set.Icc (clamp (a k) (x k) - a k) 0 := by
+def ends (w p : ι → ℝ) : E ι → ℝ := fun i => if i.2 then p i.1 else p i.1 - w i.1
+
+noncomputable def clip (w r : ℝ) : ℝ := max 0 (min w r)
+
+lemma clip_mem {w r : ℝ} (hw : 0 ≤ w) : clip w r ∈ Icc 0 w :=
+  ⟨le_max_left _ _, max_le hw (min_le_left _ _)⟩
+
+lemma clip_split {w r : ℝ} (hw : 0 ≤ w) :
+    volume (Icc (r-w) r ∩ Iic 0) = volume (Icc (clip w r - w) 0) ∧
+    volume (Icc (r-w) r ∩ Ioi 0) = volume (Ioc 0 (clip w r)) := by
+  by_cases h : r ≤ 0
+  · have h₁ : Icc (r-w) r ∩ Iic 0 = Icc (r-w) r := inter_eq_left.mpr fun z hz => hz.2.trans h
+    have h₂ : Icc (r-w) r ∩ Ioi 0 = ∅ := by
+      ext z
+      simp only [mem_inter_iff, mem_Icc, mem_Ioi, mem_empty_iff_false, iff_false]
+      exact fun H => (not_lt_of_ge (H.1.2.trans h)) H.2
+    rw [h₁, h₂, clip, min_eq_right (h.trans hw), max_eq_left h]
+    simp only [Real.volume_Icc, Real.volume_Ioc, measure_empty, sub_self, ENNReal.ofReal_zero, and_true]
+    congr 1
+    ring
+  · by_cases h' : r ≤ w
+    · have h₁ : Icc (r-w) r ∩ Iic 0 = Icc (r-w) 0 := by
+        ext z
+        simp only [mem_inter_iff, mem_Icc, mem_Iic]
+        exact ⟨fun H => ⟨H.1.1,H.2⟩, fun H => ⟨⟨H.1,H.2.trans (le_of_not_ge h)⟩,H.2⟩⟩
+      have h₂ : Icc (r-w) r ∩ Ioi 0 = Ioc 0 r := by
+        ext z
+        simp only [mem_inter_iff, mem_Icc, mem_Ioi, mem_Ioc]
+        exact ⟨fun H => ⟨H.2,H.1.2⟩, fun H => ⟨⟨(sub_nonpos.mpr h').trans H.1.le,H.2⟩,H.1⟩⟩
+      rw [h₁, h₂, clip, min_eq_right h', max_eq_right (le_of_not_ge h)]
+      exact ⟨rfl,rfl⟩
+    · have h₁ : Icc (r-w) r ∩ Iic 0 = ∅ := by
+        ext z
+        simp only [mem_inter_iff, mem_Icc, mem_Iic, mem_empty_iff_false, iff_false]
+        exact fun H => (not_lt_of_ge (H.1.1.trans H.2)) (sub_pos.mpr (lt_of_not_ge h'))
+      have h₂ : Icc (r-w) r ∩ Ioi 0 = Icc (r-w) r :=
+        inter_eq_left.mpr fun z hz => (sub_pos.mpr (lt_of_not_ge h')).trans_le hz.1
+      rw [h₁,h₂,clip,min_eq_left (le_of_not_ge h'),max_eq_right hw]
+      simp only [Real.volume_Icc, Real.volume_Ioc, measure_empty, sub_self, sub_zero,
+        ENNReal.ofReal_zero, true_and]
+      congr 1
+      ring
+
+lemma meas_rects [Countable ι] (x y : E ι → ℝ) : MeasurableSet (rects x y) :=
+  MeasurableSet.iUnion fun _ => measurableSet_Icc.prod measurableSet_Icc
+
+lemma volume_ne [Finite ι] (x y : E ι → ℝ) : volume (rects x y) ≠ ∞ :=
+  ((isCompact_iUnion fun i => isCompact_Icc.prod (t := seg y i) isCompact_Icc :
+    IsCompact (rects x y)).measure_lt_top (μ := volume)).ne
+
+lemma slice_le [Fintype ι] (w r : ι → ℝ) (y : E ι → ℝ) (hw : ∀ i, 0 ≤ w i) (t : ℝ) :
+    volume ((fun u : ℝ => (u,t)) ⁻¹' rects (ends w (fun i => clip (w i) (r i))) y) ≤
+    volume ((fun u : ℝ => (u,t)) ⁻¹' rects (ends w r) y) := by
+  classical
+  let S : Finset ι := Finset.univ.filter fun i => t ∈ seg y i
+  let A := (fun u : ℝ => (u,t)) ⁻¹' rects (ends w r) y
+  let B := (fun u : ℝ => (u,t)) ⁻¹' rects (ends w (fun i => clip (w i) (r i))) y
+  have hS : ∀ i, i ∈ S ↔ t ∈ seg y i := by intro i; simp [S]
+  have hA : ∀ u, u ∈ A ↔ ∃ i ∈ S, u ∈ Icc (r i - w i) (r i) := by
+    intro u
+    simp only [A, mem_preimage, rects, mem_iUnion, mem_prod, seg, ends, Bool.false_eq_true,
+      ↓reduceIte, hS]
+    exact exists_congr fun _ => and_comm
+  have hB : ∀ u, u ∈ B ↔ ∃ i ∈ S, u ∈ Icc (clip (w i) (r i) - w i) (clip (w i) (r i)) := by
+    intro u
+    simp only [B, mem_preimage, rects, mem_iUnion, mem_prod, seg, ends, Bool.false_eq_true,
+      ↓reduceIte, hS]
+    exact exists_congr fun _ => and_comm
+  change volume B ≤ volume A
+  by_cases h : S.Nonempty
+  · obtain ⟨l, hl, hL⟩ := S.exists_min_image (fun i => clip (w i) (r i) - w i) h
+    obtain ⟨j, hj, hR⟩ := S.exists_max_image (fun i => clip (w i) (r i)) h
+    have hneg : B ∩ Iic 0 ⊆ Icc (clip (w l) (r l) - w l) 0 := by
+      intro u hu
+      obtain ⟨i,hi,hu'⟩ := (hB u).mp hu.1
+      exact ⟨(hL i hi).trans hu'.1, hu.2⟩
+    have hpos : B ∩ Ioi 0 ⊆ Ioc 0 (clip (w j) (r j)) := by
+      intro u hu
+      obtain ⟨i,hi,hu'⟩ := (hB u).mp hu.1
+      exact ⟨hu.2, hu'.2.trans (hR i hi)⟩
+    have split : ∀ C : Set ℝ, (C ∩ Iic 0) ∪ (C ∩ Ioi 0) = C := by
+      intro C
+      rw [← inter_union_distrib_left, Iic_union_Ioi, inter_univ]
+    have hm : MeasurableSet (A ∩ Ioi 0) :=
+      ((meas_rects _ _).preimage (measurable_id.prodMk measurable_const)).inter measurableSet_Ioi
+    have hd : Disjoint (A ∩ Iic 0) (A ∩ Ioi 0) := by
+      refine Set.disjoint_left.mpr fun u hu hv => ?_
+      exact (not_lt_of_ge (show u ≤ (0 : ℝ) from hu.2)) (show 0 < u from hv.2)
+    calc
+      volume B ≤ volume (B ∩ Iic 0) + volume (B ∩ Ioi 0) := by
+        simpa only [split] using (measure_union_le (μ := (volume : Measure ℝ)) (B ∩ Iic 0) (B ∩ Ioi 0))
+      _ ≤ volume (A ∩ Iic 0) + volume (A ∩ Ioi 0) := by
+        apply add_le_add
+        · refine (measure_mono hneg).trans ?_
+          rw [← (clip_split (r := r l) (hw l)).1]
+          exact measure_mono fun u hu => ⟨(hA u).mpr ⟨l,hl,hu.1⟩,hu.2⟩
+        · refine (measure_mono hpos).trans ?_
+          rw [← (clip_split (r := r j) (hw j)).2]
+          exact measure_mono fun u hu => ⟨(hA u).mpr ⟨j,hj,hu.1⟩,hu.2⟩
+      _ = volume A := by rw [← measure_union hd hm, split]
+  · have hb : B = ∅ := by
+      ext u
+      exact ⟨fun hu => by obtain ⟨i,hi,_⟩ := (hB u).mp hu; exact (h ⟨i,hi⟩).elim,
+        fun hu => hu.elim⟩
+    rw [hb, measure_empty]
+    exact bot_le
+
+lemma compress [Fintype ι] (w r : ι → ℝ) (y : E ι → ℝ) (hw : ∀ i, 0 ≤ w i) :
+    ar (ends w (fun i => clip (w i) (r i))) y ≤ ar (ends w r) y := by
+  change (volume (rects _ _)).toReal ≤ (volume (rects _ _)).toReal
+  apply (ENNReal.toReal_le_toReal (volume_ne _ _) (volume_ne _ _)).2
+  rw [Measure.volume_eq_prod, Measure.prod_apply_symm (meas_rects _ _),
+    Measure.prod_apply_symm (meas_rects _ _)]
+  exact lintegral_mono (slice_le w r y hw)
+
+noncomputable def wt (u : Finset ι) : ℝ := (-1) ^ (u.card + 1)
+
+lemma inter_prod (x y : E ι → ℝ) (u : Finset ι) :
+    (⋂ i ∈ u, seg x i ×ˢ seg y i) = (⋂ i ∈ u, seg x i) ×ˢ (⋂ i ∈ u, seg y i) := by
+  ext z
+  simp only [mem_iInter, mem_prod]
+  exact ⟨fun h => ⟨fun i hi => (h i hi).1, fun i hi => (h i hi).2⟩,
+    fun h i hi => ⟨h.1 i hi, h.2 i hi⟩⟩
+
+lemma inter_seg (x : E ι → ℝ) (u : Finset ι) (l r : ι)
+    (hl : l ∈ u) (hr : r ∈ u)
+    (hL : ∀ i ∈ u, x (i, false) ≤ x (l, false))
+    (hR : ∀ i ∈ u, x (r, true) ≤ x (i, true)) :
+    (⋂ i ∈ u, seg x i) = Icc (x (l, false)) (x (r, true)) := by
+  ext z
+  simp only [mem_iInter, seg, mem_Icc]
+  exact ⟨fun h => ⟨(h l hl).1, (h r hr).2⟩,
+    fun h i hi => ⟨(hL i hi).trans h.1, h.2.trans (hR i hi)⟩⟩
+
+lemma inter_line (x d : E ι → ℝ) (u : Finset ι) (hu : u.Nonempty) :
+    ∃ m : ℝ, ∀ t : ℝ, ord x (fun i => x i + t * d i) →
+      volume.real (⋂ i ∈ u, seg (fun j => x j + t * d j) i) =
+        volume.real (⋂ i ∈ u, seg x i) + t * m := by
+  obtain ⟨l, hl, hL⟩ := u.exists_max_image (fun i => x (i, false)) hu
+  obtain ⟨r, hr, hR⟩ := u.exists_min_image (fun i => x (i, true)) hu
+  by_cases h : x (l, false) ≤ x (r, true)
+  · refine ⟨d (r, true) - d (l, false), fun t ht => ?_⟩
+    rw [inter_seg _ _ l r hl hr (fun i hi => ht _ _ (hL i hi))
+      (fun i hi => ht _ _ (hR i hi)), inter_seg _ _ l r hl hr hL hR,
+      Real.volume_real_Icc_of_le (ht _ _ h), Real.volume_real_Icc_of_le h]
+    ring
+  · have h' := le_of_not_ge h
+    refine ⟨0, fun t ht => ?_⟩
+    rw [inter_seg _ _ l r hl hr (fun i hi => ht _ _ (hL i hi))
+      (fun i hi => ht _ _ (hR i hi)), inter_seg _ _ l r hl hr hL hR]
+    simp only [Real.volume_real_Icc, max_eq_right (sub_nonpos.mpr (ht _ _ h')),
+      max_eq_right (sub_nonpos.mpr h'), mul_zero, add_zero]
+
+def graph (x : E ι → ℝ) : SimpleGraph (E ι) where
+  Adj i j := i ≠ j ∧ (x i = x j ∨ i.1 = j.1)
+  symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.elim (fun e => Or.inl e.symm) (fun e => Or.inr e.symm)⟩⟩
+  loopless := ⟨fun _ h => h.1 rfl⟩
+
+lemma graph_mono {x z : E ι → ℝ} (h : ord x z) : graph x ≤ graph z := by
+  intro i j hij
+  exact ⟨hij.1, hij.2.imp (fun e => le_antisymm (h _ _ e.le) (h _ _ e.ge)) id⟩
+
+variable [Fintype ι]
+
+lemma ar_sum (x y : E ι → ℝ) :
+    ar x y = ∑ u ∈ (Finset.univ : Finset ι).powerset with u.Nonempty,
+      wt u * (volume.real (⋂ i ∈ u, seg x i) * volume.real (⋂ i ∈ u, seg y i)) := by
+  classical
+  have h := measureReal_biUnion_eq_sum_powerset (μ := (volume : Measure (ℝ × ℝ)))
+    (t := (Finset.univ : Finset ι)) (s := fun i => seg x i ×ˢ seg y i)
+    (fun i _ => measurableSet_Icc.prod measurableSet_Icc)
+    (fun i _ => ((isCompact_Icc.prod isCompact_Icc).measure_lt_top (μ := volume)
+      (K := seg x i ×ˢ seg y i)).ne)
+  simp only [Finset.mem_univ, iUnion_true] at h
+  rw [ar, rects, h]
+  apply Finset.sum_congr rfl
+  intro u hu
+  rw [inter_prod, Measure.volume_eq_prod, measureReal_prod_prod, wt]
+
+lemma ar_swap (x y : E ι → ℝ) : ar x y = ar y x := by
+  rw [ar_sum, ar_sum]
+  apply Finset.sum_congr rfl
+  intro u hu
+  rw [mul_comm (volume.real (⋂ i ∈ u, seg x i))]
+
+lemma ar_line (x y d : E ι → ℝ) :
+    ∃ m : ℝ, ∀ t : ℝ, ord x (fun i => x i + t * d i) →
+      ar (fun i => x i + t * d i) y = ar x y + t * m := by
+  classical
+  let S := (Finset.univ : Finset ι).powerset.filter Finset.Nonempty
+  have hm : ∀ u ∈ S, ∃ m : ℝ, ∀ t : ℝ, ord x (fun i => x i + t * d i) →
+      volume.real (⋂ i ∈ u, seg (fun j => x j + t * d j) i) =
+        volume.real (⋂ i ∈ u, seg x i) + t * m :=
+    fun u hu => inter_line x d u (Finset.mem_filter.mp hu).2
+  let m : Finset ι → ℝ := fun u => if h : u ∈ S then (hm u h).choose else 0
+  refine ⟨∑ u ∈ S, wt u * (m u * volume.real (⋂ i ∈ u, seg y i)), fun t ht => ?_⟩
+  rw [ar_sum, ar_sum]
+  change (∑ u ∈ S, _) = (∑ u ∈ S, _) + t * (∑ u ∈ S, _)
+  rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro u hu
+  rw [(hm u hu).choose_spec t ht]
+  simp only [m, dif_pos hu]
+  ring
+
+noncomputable def blockers (x d : E ι → ℝ) : Finset (E ι × E ι) := by
+  classical
+  exact Finset.univ.filter (fun ij => x ij.1 ≤ x ij.2 ∧ d ij.2 < d ij.1)
+
+lemma mem_blockers (x d : E ι → ℝ) (i j : E ι) :
+    (i,j) ∈ blockers x d ↔ x i ≤ x j ∧ d j < d i := by
+  classical
+  simp [blockers]
+
+lemma shift_ord (x d : E ι → ℝ) (t : ℝ) (ht : 0 ≤ t)
+    (hd : ∀ i j, d j < d i → d i - d j = 1)
+    (h : ∀ i j, (i,j) ∈ blockers x d → t ≤ x j - x i) :
+    ord x (fun i => x i + t * d i) := by
+  intro i j hij
+  by_cases h' : d j < d i
+  · have hgap := h i j ((mem_blockers x d i j).2 ⟨hij, h'⟩)
+    have he := congrArg (fun s : ℝ => t * s) (hd i j h')
+    rw [mul_sub, mul_one] at he
+    linarith
+  · have hh := mul_le_mul_of_nonneg_left (le_of_not_gt h') ht
+    linarith
+
+lemma hit (x d : E ι → ℝ)
+    (hd : ∀ i j, d j < d i → d i - d j = 1) (h : (blockers x d).Nonempty) :
+    ∃ (t : ℝ) (i j : E ι), 0 ≤ t ∧ ord x (fun k => x k + t * d k) ∧
+      d j < d i ∧ x i + t * d i = x j + t * d j := by
+  obtain ⟨⟨i,j⟩, hij, hmin⟩ := (blockers x d).exists_min_image (fun ij => x ij.2 - x ij.1) h
+  obtain ⟨hij', hdij⟩ := (mem_blockers x d i j).1 hij
+  refine ⟨x j - x i, i, j, sub_nonneg.mpr hij',
+    shift_ord x d _ (sub_nonneg.mpr hij') hd (fun k l hkl => hmin (k,l) hkl), hdij, ?_⟩
+  have he := congrArg (fun s : ℝ => (x j - x i) * s) (hd i j hdij)
+  rw [mul_sub, mul_one] at he
+  linarith
+
+lemma slope_of_no_block (x y d : E ι → ℝ) (m : ℝ)
+    (hm : ∀ t : ℝ, ord x (fun i => x i + t * d i) →
+      ar (fun i => x i + t * d i) y = ar x y + t * m)
+    (hd : ∀ i j, d j < d i → d i - d j = 1) (h : ¬ (blockers x d).Nonempty) : 0 ≤ m := by
+  by_contra! hneg
+  have hA : 0 ≤ ar x y := measureReal_nonneg
+  let t := -(ar x y + 1) / m
+  have ht : 0 ≤ t := div_nonneg_of_nonpos (by linarith) hneg.le
+  have he : t * m = -(ar x y + 1) := div_mul_cancel₀ _ hneg.ne
+  have H := hm t (shift_ord x d t ht hd fun i j hij => (h ⟨(i,j), hij⟩).elim)
+  have H' : 0 ≤ ar (fun i => x i + t * d i) y := measureReal_nonneg
+  linarith
+
+lemma move (x y : E ι → ℝ) (P : E ι → Prop) [DecidablePred P] (u v : E ι) (hu : P u) (hv : ¬ P v) :
+    ∃ (s : ℝ) (i j : E ι), let z := fun k => x k + if P k then s else 0
+      ord x z ∧ ar z y ≤ ar x y ∧ P i ∧ ¬ P j ∧ z i = z j := by
+  classical
+  let d : E ι → ℝ := fun i => if P i then 1 else 0
+  let e : E ι → ℝ := fun i => -d i
+  have hd : ∀ i j, d j < d i → P i ∧ ¬ P j := by
+    intro i j
+    by_cases hi : P i <;> by_cases hj : P j <;> simp [d, hi, hj]
+  have he : ∀ i j, e j < e i → P j ∧ ¬ P i := fun i j h => hd j i (neg_lt_neg_iff.mp h)
+  have hd₁ : ∀ i j, d j < d i → d i - d j = 1 := by
+    intro i j h
+    obtain ⟨hi, hj⟩ := hd i j h
+    simp [d, hi, hj]
+  have he₁ : ∀ i j, e j < e i → e i - e j = 1 := by
+    intro i j h
+    obtain ⟨hj, hi⟩ := he i j h
+    simp [e, d, hi, hj]
+  obtain ⟨m, hm⟩ := ar_line x y d
+  have hm' : ∀ t : ℝ, ord x (fun i => x i + t * e i) →
+      ar (fun i => x i + t * e i) y = ar x y + t * (-m) := by
     intro t ht
-    simp only [Set.mem_iUnion] at ht
-    obtain ⟨j, hj, ht1, ht2⟩ := ht
-    rcases le_or_gt 0 t with h0 | h0
-    · exact Or.inl ⟨h0, le_trans ht2 (hmax j hj)⟩
-    · exact Or.inr ⟨le_trans (hmin j hj) ht1, h0.le⟩
-  calc _ ≤ volume (Set.Icc 0 (clamp (a i) (x i)) ∪ Set.Icc (clamp (a k) (x k) - a k) 0) :=
-        measure_mono hsub
-    _ ≤ volume (Set.Icc 0 (clamp (a i) (x i))) + volume (Set.Icc (clamp (a k) (x k) - a k) 0) :=
-        measure_union_le _ _
-    _ ≤ volume (U ∩ Set.Ici 0) + volume (U \ Set.Ici 0) := by
-        refine add_le_add (right_le S a x ha i hi) ?_
-        · have : U \ Set.Ici 0 = U ∩ Set.Iio 0 := by
-            ext t; simp [not_le]
-          rw [this]; exact left_le S a x ha k hk
-    _ = volume U := measure_inter_add_sdiff U measurableSet_Ici
+    simpa only [e, mul_neg, neg_mul] using hm (-t) (by simpa only [e, mul_neg, neg_mul] using ht)
+  by_cases h : m ≤ 0 ∧ (blockers x d).Nonempty
+  · obtain ⟨t,i,j,ht,ho,hij,htie⟩ := hit x d hd₁ h.2
+    obtain ⟨hi,hj⟩ := hd i j hij
+    have hl : ar (fun k => x k + t * d k) y ≤ ar x y := by
+      rw [hm t ho]
+      linarith [mul_nonpos_of_nonneg_of_nonpos ht h.1]
+    have hz : (fun k => x k + t * d k) = (fun k => x k + if P k then t else 0) := by
+      funext k
+      by_cases hk : P k <;> simp [d, hk]
+    rw [hz] at ho hl
+    exact ⟨t,i,j,ho,hl,hi,hj,by simpa [d, hi, hj] using htie⟩
+  · have h₁ : 0 ≤ m := by
+      by_contra! hn
+      exact hn.not_ge (slope_of_no_block x y d m hm hd₁ fun hb => h ⟨hn.le, hb⟩)
+    have h₂ : (blockers x e).Nonempty := by
+      by_contra hn
+      have hm₀ : m ≤ 0 := by
+        have := slope_of_no_block x y e (-m) hm' he₁ hn
+        linarith
+      apply h
+      refine ⟨hm₀, ?_⟩
+      by_cases huv : x u ≤ x v
+      · exact ⟨(u,v), (mem_blockers x d u v).2 ⟨huv, by simp [d, hu, hv]⟩⟩
+      · exact (hn ⟨(v,u), (mem_blockers x e v u).2 ⟨(le_of_not_ge huv), by simp [e, d, hu, hv]⟩⟩).elim
+    obtain ⟨t,i,j,ht,ho,hij,htie⟩ := hit x e he₁ h₂
+    obtain ⟨hj,hi⟩ := he i j hij
+    have hl : ar (fun k => x k + t * e k) y ≤ ar x y := by
+      rw [hm' t ho]
+      linarith [mul_nonpos_of_nonneg_of_nonpos ht (neg_nonpos.mpr h₁)]
+    have hz : (fun k => x k + t * e k) = (fun k => x k + if P k then -t else 0) := by
+      funext k
+      by_cases hk : P k <;> simp [e, d, hk]
+    rw [hz] at ho hl
+    exact ⟨-t,j,i,ho,hl,hj,hi,by simpa [e, d, hi, hj] using htie.symm⟩
 
-lemma slice_eq {ι : Type*} [Fintype ι] (A B : ι → Set ℝ) (t : ℝ) :
-    Prod.mk t ⁻¹' (⋃ i, A i ×ˢ B i) = ⋃ i ∈ Finset.univ.filter (fun i => t ∈ A i), B i := by
-  ext u; simp
+noncomputable def missing (x : E ι → ℝ) (r : E ι) : Finset (E ι) := by
+  classical
+  exact Finset.univ.filter fun i => ¬ (graph x).Reachable r i
 
-lemma slice_eq' {ι : Type*} [Fintype ι] (A B : ι → Set ℝ) (u : ℝ) :
-    (fun t => (t, u)) ⁻¹' (⋃ i, A i ×ˢ B i) = ⋃ i ∈ Finset.univ.filter (fun i => u ∈ B i), A i := by
-  ext t; simp [and_comm]
+lemma mem_missing (x : E ι → ℝ) (r i : E ι) :
+    i ∈ missing x r ↔ ¬ (graph x).Reachable r i := by
+  classical
+  simp [missing]
 
-lemma meas_union {ι : Type*} [Fintype ι] (a b x y : ι → ℝ) :
-    MeasurableSet (⋃ i, Set.Icc (x i - a i) (x i) ×ˢ Set.Icc (y i - b i) (y i)) :=
-  MeasurableSet.iUnion fun i => measurableSet_Icc.prod measurableSet_Icc
+lemma snap (w : ι → ℝ) (y : E ι → ℝ) (r : E ι) (x : E ι → ℝ) (hw : wid w x) :
+    ∃ z, ord x z ∧ z r = x r ∧ wid w z ∧ ar z y ≤ ar x y ∧ ∀ i, (graph z).Reachable r i := by
+  classical
+  suffices ∀ k : ℕ, ∀ x : E ι → ℝ, (missing x r).card = k → wid w x →
+      ∃ z, ord x z ∧ z r = x r ∧ wid w z ∧ ar z y ≤ ar x y ∧ ∀ i, (graph z).Reachable r i from
+    this _ x rfl hw
+  intro k
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    intro x hk hw
+    by_cases h : ∀ i, (graph x).Reachable r i
+    · exact ⟨x, fun _ _ h' => h', rfl, hw, le_rfl, h⟩
+    push Not at h
+    obtain ⟨u, hu⟩ := h
+    let P := fun i => ¬ (graph x).Reachable r i
+    have hr : ¬ P r := fun h => h SimpleGraph.Reachable.rfl
+    obtain ⟨t,i,j,ho,ha,hi,hj,htie⟩ := move x y P u r hu hr
+    let z := fun k => x k + if P k then t else 0
+    change ord x z at ho
+    change ar z y ≤ ar x y at ha
+    change z i = z j at htie
+    have hzr : z r = x r := by simp [z, hr]
+    have hz : wid w z := by
+      intro i
+      have he : (graph x).Adj (i,false) (i,true) := ⟨by simp, Or.inr rfl⟩
+      have H : P (i,false) ↔ P (i,true) := by
+        exact ⟨fun h h' => h (h'.trans he.symm.reachable), fun h h' => h (h'.trans he.reachable)⟩
+      by_cases h' : P (i,false)
+      · simp only [z, if_pos h', if_pos (H.mp h')]
+        linarith [hw i]
+      · simp only [z, if_neg h', if_neg (fun h'' => h' (H.mpr h''))]
+        linarith [hw i]
+    have hm := graph_mono ho
+    have hsub : missing z r ⊆ missing x r := by
+      intro a ha
+      rw [mem_missing] at ha ⊢
+      exact fun h => ha (h.mono hm)
+    have hni : i ∉ missing z r := by
+      rw [mem_missing, not_not]
+      have hji : (graph z).Adj j i := ⟨fun e => hj (e.symm ▸ hi), Or.inl htie.symm⟩
+      exact ((not_not.mp hj).mono hm).trans hji.reachable
+    have hlt : (missing z r).card < k := by
+      rw [← hk]
+      apply Finset.card_lt_card
+      exact Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun e => hni (e.symm ▸ (mem_missing x r i).mpr hi)⟩
+    obtain ⟨v,hv,hvr,hvw,hva,hvg⟩ := ih _ hlt z rfl hz
+    exact ⟨v, fun i j h => hv _ _ (ho _ _ h), hvr.trans hzr, hvw, hva.trans ha, hvg⟩
 
-lemma clamp_y_le {ι : Type*} [Fintype ι] (a b x y : ι → ℝ) (hb : ∀ i, 0 ≤ b i) :
-    volume (⋃ i, Set.Icc (x i - a i) (x i) ×ˢ
-        Set.Icc (clamp (b i) (y i) - b i) (clamp (b i) (y i))) ≤
-      volume (⋃ i, Set.Icc (x i - a i) (x i) ×ˢ Set.Icc (y i - b i) (y i)) := by
-  rw [Measure.volume_eq_prod, Measure.prod_apply (meas_union _ _ _ _),
-    Measure.prod_apply (meas_union _ _ _ _)]
-  apply lintegral_mono
-  intro t
-  dsimp only
-  rw [slice_eq, slice_eq]
-  exact clamp_union_le _ b y hb
-
-lemma clamp_x_le {ι : Type*} [Fintype ι] (a b x y : ι → ℝ) (ha : ∀ i, 0 ≤ a i) :
-    volume (⋃ i, Set.Icc (clamp (a i) (x i) - a i) (clamp (a i) (x i)) ×ˢ
-        Set.Icc (y i - b i) (y i)) ≤
-      volume (⋃ i, Set.Icc (x i - a i) (x i) ×ˢ Set.Icc (y i - b i) (y i)) := by
-  rw [Measure.volume_eq_prod, Measure.prod_apply_symm (meas_union _ _ _ _),
-    Measure.prod_apply_symm (meas_union _ _ _ _)]
-  apply lintegral_mono
-  intro u
-  dsimp only
-  rw [slice_eq', slice_eq']
-  exact clamp_union_le _ a x ha
-
+lemma path_sum (w : ι → ℝ) (x : E ι → ℝ) (hw : wid w x) {u v : E ι}
+    (p : (graph x).Walk u v) (hp : p.IsPath) :
+    ∃ c : ι → Fin 3, x u - x v = ∑ i : ι, (((c i).val : ℝ) - 1) * w i ∧
+      ∀ i, (i,false) ∉ p.support ∨ (i,true) ∉ p.support → c i = 1 := by
+  classical
+  induction p with
+  | nil =>
+    exact ⟨fun _ => 1, by norm_num, fun _ _ => rfl⟩
+  | @cons u j v h p ih =>
+    obtain ⟨hp', hnot⟩ := (SimpleGraph.Walk.cons_isPath_iff h p).mp hp
+    obtain ⟨c, hc, hc0⟩ := ih hp'
+    have hkeep : ∀ i, (i,false) ∉ (SimpleGraph.Walk.cons h p).support ∨
+        (i,true) ∉ (SimpleGraph.Walk.cons h p).support → c i = 1 := by
+      intro i hi
+      simp only [SimpleGraph.Walk.support_cons, List.mem_cons, not_or] at hi
+      exact hc0 i (hi.imp And.right And.right)
+    change u ≠ j ∧ (x u = x j ∨ u.1 = j.1) at h
+    rcases h.2 with he | he
+    · refine ⟨c, ?_, hkeep⟩
+      linarith
+    · obtain ⟨i,b⟩ := u
+      obtain ⟨k,b'⟩ := j
+      change i = k at he
+      subst k
+      have aux : ∀ (a : Fin 3), ((∑ k : ι, (((Function.update c i a k).val : ℝ) - 1) * w k)) =
+          (((a.val : ℝ) - 1) * w i) + (∑ k : ι, (((c k).val : ℝ) - 1) * w k) := by
+        intro a
+        have hz : c i = 1 := hc0 i (by cases b <;> simp_all)
+        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
+          ← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
+        simp only [Function.update_self, hz, Fin.val_one, Nat.cast_one, sub_self, zero_mul, zero_add]
+        congr 1
+        apply Finset.sum_congr rfl
+        intro k hk
+        rw [Function.update_of_ne (Finset.ne_of_mem_erase hk)]
+      have hcases : b = false ∧ b' = true ∨ b = true ∧ b' = false := by
+        cases b <;> cases b' <;> simp_all
+      have hne : ∀ k, (k,false) ∉ (SimpleGraph.Walk.cons h p).support ∨
+          (k,true) ∉ (SimpleGraph.Walk.cons h p).support → k ≠ i := by
+        intro k hk hki
+        subst k
+        have hj : (i,b') ∈ p.support := SimpleGraph.Walk.start_mem_support p
+        change (i,false) ∉ (i,b) :: p.support ∨ (i,true) ∉ (i,b) :: p.support at hk
+        rcases hcases with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+        · exact hk.elim (fun H => H (List.mem_cons.mpr (Or.inl rfl)))
+            (fun H => H (List.mem_cons.mpr (Or.inr hj)))
+        · exact hk.elim (fun H => H (List.mem_cons.mpr (Or.inr hj)))
+            (fun H => H (List.mem_cons.mpr (Or.inl rfl)))
+      rcases hcases with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
+      · refine ⟨Function.update c i 0, ?_, fun k hk => ?_⟩
+        · rw [aux]
+          norm_num
+          linarith [hw i]
+        · rw [Function.update_of_ne (hne k hk)]
+          exact hkeep k hk
+      · refine ⟨Function.update c i 2, ?_, fun k hk => ?_⟩
+        · rw [aux]
+          norm_num
+          linarith [hw i]
+        · rw [Function.update_of_ne (hne k hk)]
+          exact hkeep k hk
 
 open OMA.S_mo_325909
 
-lemma clamp_self {a : ℝ} (ha : 0 ≤ a) : clamp a a = a := by
-  unfold clamp; rw [max_eq_left ha, min_self]
+lemma coord {k : ℕ} (w : Fin k → ℝ) (x : E (Fin k) → ℝ) (hw : wid w x)
+    {r u : E (Fin k)} (hr : x r = 0) (h : (graph x).Reachable r u) :
+    x u ∈ grid w := by
+  obtain ⟨p,hp⟩ := h.symm.exists_isPath
+  obtain ⟨c,hc,_⟩ := path_sum w x hw p hp
+  exact ⟨c, by simpa only [hr, sub_zero] using hc.symm⟩
 
-lemma clamp_zero {a : ℝ} (ha : 0 ≤ a) : clamp a 0 = 0 := by
-  unfold clamp; rw [max_self, min_eq_left ha]
+lemma ends_eq (w : ι → ℝ) (z : E ι → ℝ) (hz : wid w z) :
+    ends w (fun i => z (i,true)) = z := by
+  funext i
+  obtain ⟨i,b⟩ := i
+  cases b
+  · change z (i,true) - w i = z (i,false)
+    linarith [hz i]
+  · rfl
 
-lemma zero_mem_grid {k : ℕ} (a : Fin k → ℝ) : (0 : ℝ) ∈ grid a :=
-  ⟨fun _ => 1, by simp⟩
-
-lemma a0_mem_grid {n : ℕ} (a : Fin (n + 2) → ℝ) : a 0 ∈ grid a := by
-  refine ⟨fun i => if i = 0 then 2 else 1, ?_⟩
-  simp only
-  rw [Finset.sum_eq_single 0]
-  · simp; norm_num
-  · intro j _ hj; simp [hj]
-  · simp
-
-lemma area_swap {k : ℕ} (a b x y : Fin k → ℝ) : area a b x y = area b a y x := by
-  unfold area
-  have hs : (⋃ i : Fin k, (Set.Icc (y i - b i) (y i)) ×ˢ (Set.Icc (x i - a i) (x i))) =
-      Prod.swap ⁻¹' (⋃ i : Fin k, (Set.Icc (x i - a i) (x i)) ×ˢ (Set.Icc (y i - b i) (y i))) := by
-    ext p; simp [and_comm]
-  rw [hs, Measure.volume_eq_prod, (Measure.measurePreserving_swap (μ := (volume : Measure ℝ))
-    (ν := (volume : Measure ℝ))).measure_preimage
-    (meas_union a b x y).nullMeasurableSet]
-
-/-- shifting the class C by s does not change which side of a tie anything is on, so the
-maximum over S is affine in s on the interval. -/
-lemma sup_affine {ι : Type*} (C : Set ι) (x : ι → ℝ) (lo hi : ℝ)
-    (hne : ∀ i ∈ C, ∀ j ∉ C, x i ≠ x j)
-    (hhi : ∀ i ∈ C, ∀ j ∉ C, x i < x j → hi ≤ x j - x i)
-    (hlo : ∀ i ∈ C, ∀ j ∉ C, x j < x i → x j - x i ≤ lo)
-    (S : Finset ι) (hS : S.Nonempty) :
-    ∃ δ : ℝ, ∀ s, lo ≤ s → s ≤ hi →
-      S.sup' hS (fun i => x i + if i ∈ C then s else 0) = S.sup' hS x + s * δ := by
-  obtain ⟨i0, hi0, hmax⟩ := S.exists_max_image x hS
-  have hM : S.sup' hS x = x i0 :=
-    le_antisymm (Finset.sup'_le _ _ hmax) (Finset.le_sup' _ hi0)
-  by_cases hc : i0 ∈ C
-  · refine ⟨1, fun s hs1 hs2 => le_antisymm ?_ ?_⟩
-    · apply Finset.sup'_le
-      intro j hj
-      rw [hM]
-      by_cases hjc : j ∈ C
-      · simp only [hjc, if_true]; linarith [hmax j hj]
-      · simp only [hjc, if_false]
-        have hlt : x j < x i0 := lt_of_le_of_ne (hmax j hj) (fun h => hne i0 hc j hjc h.symm)
-        linarith [hlo i0 hc j hjc hlt]
-    · rw [hM]
-      calc x i0 + s * 1 = x i0 + (if i0 ∈ C then s else 0) := by simp [hc]
-        _ ≤ _ := Finset.le_sup' (fun i => x i + if i ∈ C then s else 0) hi0
-  · refine ⟨0, fun s hs1 hs2 => le_antisymm ?_ ?_⟩
-    · apply Finset.sup'_le
-      intro j hj
-      rw [hM]
-      by_cases hjc : j ∈ C
-      · simp only [hjc, if_true]
-        have hlt : x j < x i0 := lt_of_le_of_ne (hmax j hj) (hne j hjc i0 hc)
-        linarith [hhi j hjc i0 hc hlt]
-      · simp only [hjc, if_false]; linarith [hmax j hj]
-    · rw [hM]
-      calc x i0 + s * 0 = x i0 + (if i0 ∈ C then s else 0) := by simp [hc]
-        _ ≤ _ := Finset.le_sup' (fun i => x i + if i ∈ C then s else 0) hi0
-
-lemma union_eq_Icc {ι : Type*} (S : Finset ι) (hS : S.Nonempty) (a x : ι → ℝ)
-    (hx : ∀ i ∈ S, x i ∈ Set.Icc 0 (a i)) :
-    (⋃ i ∈ S, Set.Icc (x i - a i) (x i)) =
-      Set.Icc (-(S.sup' hS (fun i => a i - x i))) (S.sup' hS x) := by
-  ext t
-  simp only [Set.mem_iUnion, Set.mem_Icc]
-  constructor
-  · rintro ⟨i, hi, h1, h2⟩
-    have := Finset.le_sup' (fun i => a i - x i) hi
-    have := Finset.le_sup' x hi
-    constructor <;> linarith
-  · rintro ⟨h1, h2⟩
-    rcases le_or_gt 0 t with h0 | h0
-    · obtain ⟨i, hi, hmax⟩ := S.exists_max_image x hS
-      have hM : S.sup' hS x = x i :=
-        le_antisymm (Finset.sup'_le _ _ hmax) (Finset.le_sup' _ hi)
-      exact ⟨i, hi, by linarith [(hx i hi).2], by linarith⟩
-    · obtain ⟨i, hi, hmax⟩ := S.exists_max_image (fun i => a i - x i) hS
-      have hM : S.sup' hS (fun i => a i - x i) = a i - x i :=
-        le_antisymm (Finset.sup'_le _ _ hmax) (Finset.le_sup' (fun i => a i - x i) hi)
-      exact ⟨i, hi, by linarith, by linarith [(hx i hi).1]⟩
-
-noncomputable def sh {k : ℕ} (C : Set (Fin k)) (x : Fin k → ℝ) (s : ℝ) : Fin k → ℝ :=
-  fun i => x i + if i ∈ C then s else 0
-
-lemma sh_zero {k : ℕ} (C : Set (Fin k)) (x : Fin k → ℝ) : sh C x 0 = x := by
-  funext i; simp [sh]
-
-lemma shift_le {k : ℕ} (a b x y : Fin k → ℝ) (C : Set (Fin k)) (lo hi : ℝ)
-    (hlo : lo < 0) (hhi : 0 < hi)
-    (hbox : ∀ s, lo ≤ s → s ≤ hi → ∀ i, sh C x s i ∈ Set.Icc 0 (a i))
-    (hne1 : ∀ i ∈ C, ∀ j ∉ C, x i ≠ x j)
-    (hhi1 : ∀ i ∈ C, ∀ j ∉ C, x i < x j → hi ≤ x j - x i)
-    (hlo1 : ∀ i ∈ C, ∀ j ∉ C, x j < x i → x j - x i ≤ lo)
-    (hne2 : ∀ i ∈ C, ∀ j ∉ C, a i - x i ≠ a j - x j)
-    (hhi2 : ∀ i ∈ C, ∀ j ∉ C, a i - x i < a j - x j → -lo ≤ (a j - x j) - (a i - x i))
-    (hlo2 : ∀ i ∈ C, ∀ j ∉ C, a j - x j < a i - x i → (a j - x j) - (a i - x i) ≤ -hi) :
-    area a b (sh C x lo) y ≤ area a b x y ∨ area a b (sh C x hi) y ≤ area a b x y := by
-  set lam : ℝ := hi / (hi - lo)
-  set mu : ℝ := -lo / (hi - lo)
-  have hd : 0 < hi - lo := by linarith
-  have hlam : 0 ≤ lam := div_nonneg hhi.le hd.le
-  have hmu : 0 ≤ mu := div_nonneg (by linarith) hd.le
-  have hsum : lam + mu = 1 := by simp only [lam, mu]; field_simp; ring
-  let ℓ : ℝ → ℝ → ℝ≥0∞ := fun s u => volume ((fun t => (t, u)) ⁻¹'
-    ⋃ i, Set.Icc (sh C x s i - a i) (sh C x s i) ×ˢ Set.Icc (y i - b i) (y i))
-  have key_aux : ∀ T : Finset (Fin k),
-      volume (⋃ i ∈ T, Set.Icc (sh C x 0 i - a i) (sh C x 0 i)) =
-        ENNReal.ofReal lam * volume (⋃ i ∈ T, Set.Icc (sh C x lo i - a i) (sh C x lo i)) +
-        ENNReal.ofReal mu * volume (⋃ i ∈ T, Set.Icc (sh C x hi i - a i) (sh C x hi i)) := by
-    intro T
-    rcases T.eq_empty_or_nonempty with hT | hT
-    · rw [hT]; simp
-    have hb0 := hbox 0 hlo.le hhi.le
-    have hbl := hbox lo le_rfl (by linarith)
-    have hbh := hbox hi (by linarith) le_rfl
-    rw [union_eq_Icc T hT a _ (fun i _ => hb0 i), union_eq_Icc T hT a _ (fun i _ => hbl i),
-      union_eq_Icc T hT a _ (fun i _ => hbh i), Real.volume_Icc, Real.volume_Icc, Real.volume_Icc]
-    obtain ⟨d1, hd1⟩ := sup_affine C x lo hi hne1 hhi1 hlo1 T hT
-    obtain ⟨d2, hd2⟩ := sup_affine C (fun i => a i - x i) (-hi) (-lo) hne2 hhi2 hlo2 T hT
-    have hw : ∀ s, (fun i => a i - sh C x s i) =
-        (fun i => (a i - x i) + if i ∈ C then -s else 0) := by
-      intro s; funext i; simp only [sh]; split_ifs <;> ring
-    have e1 : ∀ s, lo ≤ s → s ≤ hi → T.sup' hT (sh C x s) = T.sup' hT x + s * d1 :=
-      fun s h1 h2 => hd1 s h1 h2
-    have e2 : ∀ s, lo ≤ s → s ≤ hi →
-        T.sup' hT (fun i => a i - sh C x s i) = T.sup' hT (fun i => a i - x i) + (-s) * d2 := by
-      intro s h1 h2; rw [hw s]; exact hd2 (-s) (by linarith) (by linarith)
-    obtain ⟨i0, hi0⟩ := hT
-    have pos : ∀ s, lo ≤ s → s ≤ hi →
-        0 ≤ T.sup' ⟨i0, hi0⟩ (sh C x s) - -T.sup' ⟨i0, hi0⟩ (fun i => a i - sh C x s i) := by
-      intro s h1 h2
-      have := Finset.le_sup' (sh C x s) hi0
-      have := Finset.le_sup' (fun i => a i - sh C x s i) hi0
-      have := hbox s h1 h2 i0
-      simp only [Set.mem_Icc] at *
-      linarith
-    rw [← ENNReal.ofReal_mul hlam, ← ENNReal.ofReal_mul hmu,
-      ← ENNReal.ofReal_add (mul_nonneg hlam (pos lo le_rfl (by linarith)))
-        (mul_nonneg hmu (pos hi (by linarith) le_rfl))]
-    congr 1
-    rw [e1 0 hlo.le hhi.le, e1 lo le_rfl (by linarith), e1 hi (by linarith) le_rfl,
-      e2 0 hlo.le hhi.le, e2 lo le_rfl (by linarith), e2 hi (by linarith) le_rfl]
-    simp only [lam, mu]
-    field_simp
+lemma roundAxis {n : ℕ} (w p : Fin (n+2) → ℝ) (y : E (Fin (n+2)) → ℝ)
+    (hw : ∀ i, 0 ≤ w i) (hp₀ : p 0 = w 0) (hp₁ : p 1 = 0) :
+    ∃ z : E (Fin (n+2)) → ℝ, wid w z ∧ z (0,true) = w 0 ∧ z (1,true) = 0 ∧
+      (∀ i, z (i,true) ∈ grid w ∧ z (i,true) ∈ Icc 0 (w i)) ∧
+      ar z y ≤ ar (ends w p) y := by
+  let x := ends w (fun i => clip (w i) (p i))
+  have hx : wid w x := by
+    intro i
+    change clip (w i) (p i) = clip (w i) (p i) - w i + w i
     ring
-  have key : ∀ u, ℓ 0 u = ENNReal.ofReal lam * ℓ lo u + ENNReal.ofReal mu * ℓ hi u := by
-    intro u
-    simp only [ℓ]
-    rw [slice_eq', slice_eq', slice_eq']
-    exact key_aux _
-  have hmeas : ∀ s, Measurable (ℓ s) := fun s =>
-    measurable_measure_prodMk_right (meas_union a b (sh C x s) y)
-  have harea : ∀ s, area a b (sh C x s) y = ∫⁻ u, ℓ s u := by
-    intro s
-    unfold area
-    rw [Measure.volume_eq_prod, Measure.prod_apply_symm (meas_union _ _ _ _)]
-  have htot : area a b x y =
-      ENNReal.ofReal lam * area a b (sh C x lo) y + ENNReal.ofReal mu * area a b (sh C x hi) y := by
-    conv_lhs => rw [← sh_zero C x]
-    rw [harea 0, harea lo, harea hi]
-    rw [← lintegral_const_mul _ (hmeas lo), ← lintegral_const_mul _ (hmeas hi),
-      ← lintegral_add_left ((hmeas lo).const_mul _)]
-    exact lintegral_congr fun u => key u
-  have h1 : ENNReal.ofReal lam + ENNReal.ofReal mu = 1 := by
-    rw [← ENNReal.ofReal_add hlam hmu, hsum, ENNReal.ofReal_one]
-  rcases le_total (area a b (sh C x lo) y) (area a b (sh C x hi) y) with h | h
-  · left
-    calc area a b (sh C x lo) y
-        = (ENNReal.ofReal lam + ENNReal.ofReal mu) * area a b (sh C x lo) y := by rw [h1, one_mul]
-      _ ≤ _ := by rw [htot, add_mul]; gcongr
-  · right
-    calc area a b (sh C x hi) y
-        = (ENNReal.ofReal lam + ENNReal.ofReal mu) * area a b (sh C x hi) y := by rw [h1, one_mul]
-      _ ≤ _ := by rw [htot, add_mul]; gcongr
+  have hx₀ : x (0,false) = 0 := by
+    change clip (w 0) (p 0) - w 0 = 0
+    rw [hp₀, clip, min_self, max_eq_right (hw 0), sub_self]
+  have hx₁ : x (1,true) = 0 := by
+    change clip (w 1) (p 1) = 0
+    rw [hp₁, clip, min_eq_right (hw 1), max_self]
+  obtain ⟨z,ho,hr,hzw,ha,hg⟩ := snap w y (0,false) x hx
+  have hz₀ := hr.trans hx₀
+  refine ⟨z,hzw,by linarith [hzw 0], ?_, ?_, ha.trans (compress w p y hw)⟩
+  · have he := hx₁.trans hx₀.symm
+    exact (le_antisymm (ho _ _ he.le) (ho _ _ he.ge)).trans hz₀
+  · intro i
+    have h := clip_mem (r := p i) (hw i)
+    have hl : x (i,false) ≤ x (0,false) := by
+      rw [hx₀]
+      exact sub_nonpos.mpr h.2
+    have hu : x (0,false) ≤ x (i,true) := by
+      rw [hx₀]
+      exact h.1
+    have hl' := ho _ _ hl
+    have hu' := ho _ _ hu
+    rw [hz₀] at hl' hu'
+    exact ⟨coord w z hzw hz₀ (hg _), hu', by linarith [hzw i]⟩
 
-def Cert {k : ℕ} (a x : Fin k → ℝ) (A : Finset (Fin k)) (i : Fin k) : Prop :=
-  ∃ c : Fin k → ℤ, (∀ j, -1 ≤ c j ∧ c j ≤ 1) ∧ (∀ j ∉ A, c j = 0) ∧ 0 ≤ c i ∧
-    x i = ∑ j, (c j : ℝ) * a j
+lemma approximation {n : ℕ} (a b p q : Fin (n+2) → ℝ)
+    (ha : ∀ i, 0 ≤ a i) (hb : ∀ i, 0 ≤ b i) (hpq : anchored a b p q) :
+    ∃ x y : Fin (n+2) → ℝ, anchored a b x y ∧
+      (∀ i, x i ∈ grid a ∧ x i ∈ Icc 0 (a i) ∧ y i ∈ grid b ∧ y i ∈ Icc 0 (b i)) ∧
+      area a b x y ≤ area a b p q := by
+  obtain ⟨hp₀,hq₀,hp₁,hq₁⟩ := hpq
+  obtain ⟨z,hza,hz₀,hz₁,hzg,hz⟩ := roundAxis a p (ends b q) ha hp₀ hp₁
+  obtain ⟨v,hvb,hv₀,hv₁,hvg,hv⟩ := roundAxis b q z hb hq₀ hq₁
+  refine ⟨fun i => z (i,true), fun i => v (i,true), ⟨hz₀,hv₀,hz₁,hv₁⟩,
+    fun i => ⟨(hzg i).1,(hzg i).2,(hvg i).1,(hvg i).2⟩, ?_⟩
+  change volume (rects (ends a (fun i => z (i,true))) (ends b (fun i => v (i,true)))) ≤
+    volume (rects (ends a p) (ends b q))
+  rw [ends_eq a z hza, ends_eq b v hvb]
+  apply (ENNReal.toReal_le_toReal (volume_ne _ _) (volume_ne _ _)).1
+  change ar z v ≤ ar (ends a p) (ends b q)
+  rw [ar_swap z v]
+  rw [ar_swap (ends b q) z] at hv
+  exact hv.trans hz
 
-lemma cert_mono {k : ℕ} {a x : Fin k → ℝ} {A A' : Finset (Fin k)} {i : Fin k} (h : A ⊆ A')
-    (hc : Cert a x A i) : Cert a x A' i := by
-  obtain ⟨c, h1, h2, h3, h4⟩ := hc
-  exact ⟨c, h1, fun j hj => h2 j (fun hj' => hj (h hj')), h3, h4⟩
+end OMA.Rect
 
-lemma cert_congr {k : ℕ} {a x x' : Fin k → ℝ} {A : Finset (Fin k)} {i : Fin k}
-    (h : x' i = x i) (hc : Cert a x A i) : Cert a x' A i := by
-  obtain ⟨c, h1, h2, h3, h4⟩ := hc
-  exact ⟨c, h1, h2, h3, h.trans h4⟩
+open Set OMA.S_mo_325909
 
-lemma cert_new {k : ℕ} {a x : Fin k → ℝ} {A : Finset (Fin k)} {i : Fin k} (hi : i ∉ A)
-    (h : x i = 0 ∨ x i = a i ∨ ∃ j ∈ A, Cert a x A j ∧ (x i = x j ∨ a i - x i = a j - x j)) :
-    Cert a x (insert i A) i := by
-  rcases h with h | h | ⟨j, hj, ⟨c, h1, h2, h3, h4⟩, h | h⟩
-  · exact ⟨0, fun j => by simp, fun j _ => rfl, le_rfl, by simp [h]⟩
-  · refine ⟨Pi.single i 1, fun j => ?_, fun j hj => ?_, by simp, ?_⟩
-    · by_cases hji : j = i
-      · subst hji; simp
-      · simp [hji]
-    · have : j ≠ i := fun e => hj (e ▸ Finset.mem_insert_self _ _)
-      simp [this]
-    · rw [h]; simp [Pi.single_apply]
-  · refine ⟨c, h1, fun j' hj' => h2 j' (fun e => hj' (Finset.mem_insert_of_mem e)), ?_, ?_⟩
-    · rw [h2 i hi]
-    · rw [h, h4]
-  · have hij : i ≠ j := fun e => hi (e ▸ hj)
-    refine ⟨fun l => c l + (if l = i then 1 else 0) - (if l = j then 1 else 0), fun l => ?_,
-      fun l hl => ?_, ?_, ?_⟩
-    · have := h1 l
-      by_cases hli : l = i
-      · subst hli; simp [hij, h2 l hi]
-      · by_cases hlj : l = j
-        · subst hlj; simp [hli]; constructor <;> linarith [h3, (h1 l).2]
-        · simp [hli, hlj]; exact this
-    · have hli : l ≠ i := fun e => hl (e ▸ Finset.mem_insert_self _ _)
-      have hlA : l ∉ A := fun e => hl (Finset.mem_insert_of_mem e)
-      have hlj : l ≠ j := fun e => hlA (e ▸ hj)
-      simp [hli, hlj, h2 l hlA]
-    · simp [hij, h2 i hi]
-    · have : x i = x j + a i - a j := by linarith
-      rw [this, h4]
-      simp only [Int.cast_sub, Int.cast_add, sub_mul, add_mul, Finset.sum_sub_distrib,
-        Finset.sum_add_distrib]
-      push_cast
-      simp [ite_mul]
-
-lemma grid_of_cert {k : ℕ} {a x : Fin k → ℝ} {A : Finset (Fin k)} {i : Fin k}
-    (hc : Cert a x A i) : x i ∈ grid a := by
-  obtain ⟨c, h1, -, -, h4⟩ := hc
-  refine ⟨fun j => ⟨(c j + 1).toNat, by have := h1 j; omega⟩, ?_⟩
-  rw [h4]
-  apply Finset.sum_congr rfl
-  intro j _
-  congr 1
-  have := h1 j
-  have h5 : ((c j + 1).toNat : ℤ) = c j + 1 := Int.toNat_of_nonneg (by omega)
-  have h6 : (((c j + 1).toNat : ℕ) : ℝ) = (c j : ℝ) + 1 := by exact_mod_cast h5
-  simp only [h6]; ring
-
-lemma grid_aux {k : ℕ} (a b y : Fin k → ℝ) (hpos : ∀ i, 0 < a i) (m : ℕ) :
-    ∀ (x : Fin k → ℝ) (A : Finset (Fin k)), Aᶜ.card ≤ m → (∀ i, x i ∈ Set.Icc 0 (a i)) →
-      (∀ i ∈ A, Cert a x A i) →
-      ∃ x'' : Fin k → ℝ, (∀ i, x'' i ∈ grid a ∧ x'' i ∈ Set.Icc 0 (a i)) ∧
-        (∀ i ∈ A, x'' i = x i) ∧ area a b x'' y ≤ area a b x y := by
-  induction m with
-  | zero =>
-    intro x A hc hbox hcert
-    have hA : ∀ i, i ∈ A := by
-      intro i; by_contra h
-      have : i ∈ Aᶜ := Finset.mem_compl.mpr h
-      have := Finset.card_pos.mpr ⟨i, this⟩; omega
-    exact ⟨x, fun i => ⟨grid_of_cert (hcert i (hA i)), hbox i⟩, fun _ _ => rfl, le_rfl⟩
-  | succ m ih =>
-    intro x A hc hbox hcert
-    have step : ∀ x' : Fin k → ℝ, (∀ i, x' i ∈ Set.Icc 0 (a i)) → (∀ i ∈ A, x' i = x i) →
-        area a b x' y ≤ area a b x y → ∀ i ∉ A,
-        (x' i = 0 ∨ x' i = a i ∨ ∃ j ∈ A, (x' i = x' j ∨ a i - x' i = a j - x' j)) →
-        ∃ x'' : Fin k → ℝ, (∀ i, x'' i ∈ grid a ∧ x'' i ∈ Set.Icc 0 (a i)) ∧
-          (∀ i ∈ A, x'' i = x i) ∧ area a b x'' y ≤ area a b x y := by
-      intro x' hbox' hfix harea i hi hcond
-      have hcert' : ∀ j ∈ insert i A, Cert a x' (insert i A) j := by
-        intro j hj
-        rcases Finset.mem_insert.mp hj with rfl | hj
-        · apply cert_new hi
-          rcases hcond with h | h | ⟨l, hl, h⟩
-          · exact Or.inl h
-          · exact Or.inr (Or.inl h)
-          · exact Or.inr (Or.inr ⟨l, hl, cert_congr (hfix l hl) (hcert l hl), h⟩)
-        · exact cert_mono (Finset.subset_insert _ _) (cert_congr (hfix j hj) (hcert j hj))
-      have hcard : (insert i A)ᶜ.card ≤ m := by
-        rw [Finset.compl_insert, Finset.card_erase_of_mem (Finset.mem_compl.mpr hi)]; omega
-      obtain ⟨x'', h1, h2, h3⟩ := ih x' (insert i A) hcard hbox' hcert'
-      exact ⟨x'', h1, fun j hj => (h2 j (Finset.mem_insert_of_mem hj)).trans (hfix j hj),
-        h3.trans harea⟩
-    by_cases hex : ∃ i ∉ A, (x i = 0 ∨ x i = a i ∨ ∃ j ∈ A, (x i = x j ∨ a i - x i = a j - x j))
-    · obtain ⟨i, hi, hcond⟩ := hex
-      exact step x hbox (fun _ _ => rfl) le_rfl i hi hcond
-    push Not at hex
-    by_cases hall : ∀ i, i ∈ A
-    · exact ⟨x, fun i => ⟨grid_of_cert (hcert i (hall i)), hbox i⟩, fun _ _ => rfl, le_rfl⟩
-    push Not at hall
-    obtain ⟨i0, hi0⟩ := hall
-    set D : Finset ℝ := (Aᶜ ×ˢ A).image (fun p => x p.2 - x p.1) ∪
-      (Aᶜ ×ˢ A).image (fun p => (a p.1 - x p.1) - (a p.2 - x p.2)) ∪
-      Aᶜ.image (fun i => a i - x i) ∪ Aᶜ.image (fun i => - x i) with hD
-    have hi0c : i0 ∈ Aᶜ := Finset.mem_compl.mpr hi0
-    have memD1 : ∀ i ∉ A, ∀ j ∈ A, x j - x i ∈ D := fun i hi j hj => by
-      simp only [hD, Finset.mem_union, Finset.mem_image]
-      exact Or.inl (Or.inl (Or.inl ⟨(i, j), Finset.mem_product.mpr ⟨Finset.mem_compl.mpr hi, hj⟩, rfl⟩))
-    have memD2 : ∀ i ∉ A, ∀ j ∈ A, (a i - x i) - (a j - x j) ∈ D := fun i hi j hj => by
-      simp only [hD, Finset.mem_union, Finset.mem_image]
-      exact Or.inl (Or.inl (Or.inr ⟨(i, j), Finset.mem_product.mpr ⟨Finset.mem_compl.mpr hi, hj⟩, rfl⟩))
-    have memD3 : ∀ i ∉ A, a i - x i ∈ D := fun i hi => by
-      simp only [hD, Finset.mem_union, Finset.mem_image]
-      exact Or.inl (Or.inr ⟨i, Finset.mem_compl.mpr hi, rfl⟩)
-    have memD4 : ∀ i ∉ A, - x i ∈ D := fun i hi => by
-      simp only [hD, Finset.mem_union, Finset.mem_image]
-      exact Or.inr ⟨i, Finset.mem_compl.mpr hi, rfl⟩
-    have hint : ∀ i ∉ A, 0 < x i ∧ x i < a i := fun i hi =>
-      ⟨lt_of_le_of_ne (hbox i).1 (fun e => (hex i hi).1 e.symm),
-        lt_of_le_of_ne (hbox i).2 (hex i hi).2.1⟩
-    have hPne : (D.filter (fun d => 0 < d)).Nonempty :=
-      ⟨a i0 - x i0, Finset.mem_filter.mpr ⟨memD3 i0 hi0, by linarith [(hint i0 hi0).2]⟩⟩
-    have hNne : (D.filter (fun d => d < 0)).Nonempty :=
-      ⟨- x i0, Finset.mem_filter.mpr ⟨memD4 i0 hi0, by linarith [(hint i0 hi0).1]⟩⟩
-    set hi := (D.filter (fun d => 0 < d)).min' hPne
-    set lo := (D.filter (fun d => d < 0)).max' hNne
-    have hhiD := Finset.mem_filter.mp (Finset.min'_mem _ hPne)
-    have hloD := Finset.mem_filter.mp (Finset.max'_mem _ hNne)
-    have hile : ∀ d ∈ D, 0 < d → hi ≤ d := fun d hd hp =>
-      Finset.min'_le _ _ (Finset.mem_filter.mpr ⟨hd, hp⟩)
-    have hlog : ∀ d ∈ D, d < 0 → d ≤ lo := fun d hd hp =>
-      Finset.le_max' _ _ (Finset.mem_filter.mpr ⟨hd, hp⟩)
-    set C : Set (Fin k) := {i | i ∉ A} with hC
-    have shA : ∀ s, ∀ i ∈ A, sh C x s i = x i := by
-      intro s i hi; simp [sh, hC, hi]
-    have shC : ∀ s, ∀ i ∉ A, sh C x s i = x i + s := by
-      intro s i hi; simp [sh, hC, hi]
-    have hbox' : ∀ s, lo ≤ s → s ≤ hi → ∀ i, sh C x s i ∈ Set.Icc 0 (a i) := by
-      intro s h1 h2 i
-      by_cases hi' : i ∈ A
-      · rw [shA s i hi']; exact hbox i
-      · rw [shC s i hi']
-        have := hlog _ (memD4 i hi') (by linarith [(hint i hi').1])
-        have := hile _ (memD3 i hi') (by linarith [(hint i hi').2])
-        constructor <;> linarith
-    have endpoint : ∀ s ∈ D, lo ≤ s → s ≤ hi → area a b (sh C x s) y ≤ area a b x y →
-        ∃ x'' : Fin k → ℝ, (∀ i, x'' i ∈ grid a ∧ x'' i ∈ Set.Icc 0 (a i)) ∧
-          (∀ i ∈ A, x'' i = x i) ∧ area a b x'' y ≤ area a b x y := by
-      intro s hs h1 h2 harea
-      simp only [hD, Finset.mem_union, Finset.mem_image, Finset.mem_product,
-        Finset.mem_compl] at hs
-      rcases hs with ((⟨⟨i, j⟩, ⟨hi, hj⟩, rfl⟩ | ⟨⟨i, j⟩, ⟨hi, hj⟩, rfl⟩) | ⟨i, hi, rfl⟩) |
-          ⟨i, hi, rfl⟩
-      · refine step _ (hbox' _ h1 h2) (shA _) harea i hi (Or.inr (Or.inr ⟨j, hj, Or.inl ?_⟩))
-        rw [shC _ i hi, shA _ j hj]; ring
-      · refine step _ (hbox' _ h1 h2) (shA _) harea i hi (Or.inr (Or.inr ⟨j, hj, Or.inr ?_⟩))
-        rw [shC _ i hi, shA _ j hj]; ring
-      · refine step _ (hbox' _ h1 h2) (shA _) harea i hi (Or.inr (Or.inl ?_))
-        rw [shC _ i hi]; ring
-      · refine step _ (hbox' _ h1 h2) (shA _) harea i hi (Or.inl ?_)
-        rw [shC _ i hi]; ring
-    have hmemC : ∀ i, i ∈ C ↔ i ∉ A := fun i => Iff.rfl
-    have hsh := shift_le a b x y C lo hi hloD.2 hhiD.2 hbox'
-      (fun i hi j hj => ((hex i hi).2.2 j (by simpa [hC] using hj)).1)
-      (fun i hi j hj h => hile _ (memD1 i hi j (by simpa [hC] using hj)) (by linarith))
-      (fun i hi j hj h => hlog _ (memD1 i hi j (by simpa [hC] using hj)) (by linarith))
-      (fun i hi j hj => ((hex i hi).2.2 j (by simpa [hC] using hj)).2)
-      (fun i hi j hj h => by
-        have := hlog _ (memD2 i hi j (by simpa [hC] using hj)) (by linarith); linarith)
-      (fun i hi j hj h => by
-        have := hile _ (memD2 i hi j (by simpa [hC] using hj)) (by linarith); linarith)
-    rcases hsh with h | h
-    · exact endpoint lo hloD.1 le_rfl (by linarith [hloD.2, hhiD.2]) h
-    · exact endpoint hi hhiD.1 (by linarith [hloD.2, hhiD.2]) le_rfl h
-
-/-- the missing step: shift free tie classes in the x direction (see PLAN.md). -/
-lemma grid_x (n : ℕ) (a b : Fin (n + 2) → ℝ) (hpos : ∀ i, 0 < a i ∧ 0 < b i)
-    (x y : Fin (n + 2) → ℝ) (hx : ∀ i, x i ∈ Set.Icc 0 (a i)) (h0 : x 0 = a 0) (h1 : x 1 = 0) :
-    ∃ x' : Fin (n + 2) → ℝ, (∀ i, x' i ∈ grid a ∧ x' i ∈ Set.Icc 0 (a i)) ∧
-      x' 0 = a 0 ∧ x' 1 = 0 ∧ area a b x' y ≤ area a b x y := by
-  have h01 : (0 : Fin (n + 2)) ≠ 1 := by simp [Fin.ext_iff]
-  have hcert : ∀ i ∈ ({0, 1} : Finset (Fin (n + 2))), Cert a x {0, 1} i := by
-    intro i hi
-    rcases Finset.mem_insert.mp hi with rfl | hi
-    · refine ⟨Pi.single 0 1, fun j => ?_, fun j hj => ?_, by simp, ?_⟩
-      · by_cases hj : j = 0
-        · subst hj; simp
-        · simp [hj]
-      · have : j ≠ 0 := fun e => hj (e ▸ Finset.mem_insert_self _ _)
-        simp [this]
-      · rw [h0]; simp [Pi.single_apply]
-    · rw [Finset.mem_singleton.mp hi]
-      exact ⟨0, fun j => by simp, fun j _ => rfl, le_rfl, by simp [h1]⟩
-  obtain ⟨x'', hg, hfix, harea⟩ :=
-    grid_aux a b y (fun i => (hpos i).1) _ x {0, 1} le_rfl hx hcert
-  exact ⟨x'', hg, by rw [hfix 0 (by simp), h0], by rw [hfix 1 (by simp), h1], harea⟩
-
-lemma grid_y (n : ℕ) (a b : Fin (n + 2) → ℝ) (hpos : ∀ i, 0 < a i ∧ 0 < b i)
-    (x y : Fin (n + 2) → ℝ) (hy : ∀ i, y i ∈ Set.Icc 0 (b i)) (h0 : y 0 = b 0) (h1 : y 1 = 0) :
-    ∃ y' : Fin (n + 2) → ℝ, (∀ i, y' i ∈ grid b ∧ y' i ∈ Set.Icc 0 (b i)) ∧
-      y' 0 = b 0 ∧ y' 1 = 0 ∧ area a b x y' ≤ area a b x y := by
-  obtain ⟨y', h1', h2', h3', h4'⟩ := grid_x n b a (fun i => ⟨(hpos i).2, (hpos i).1⟩) y x hy h0 h1
-  exact ⟨y', h1', h2', h3', by rwa [area_swap a b x y', area_swap a b x y]⟩
-
-theorem sol : type_of% @OMA.S_mo_325909.main := by
-  intro n a b hpos _hnot
-  set P : Set ((Fin (n + 2) → ℝ) × (Fin (n + 2) → ℝ)) := {p | anchored a b p.1 p.2 ∧
-      ∀ i, p.1 i ∈ grid a ∧ p.1 i ∈ Set.Icc 0 (a i) ∧ p.2 i ∈ grid b ∧ p.2 i ∈ Set.Icc 0 (b i)}
-  have hfin : P.Finite := by
-    apply Set.Finite.subset ((Set.Finite.pi (t := fun _ => grid a)
-      (fun _ => Set.finite_range _)).prod (Set.Finite.pi (t := fun _ => grid b)
-      (fun _ => Set.finite_range _)))
+theorem OMA.solution : type_of% @OMA.S_mo_325909.main := by
+  classical
+  intro n a b hpos _
+  have ha : ∀ i, 0 ≤ a i := fun i => (hpos i).1.le
+  have hb : ∀ i, 0 ≤ b i := fun i => (hpos i).2.le
+  let C : Set ((Fin (n+2) → ℝ) × (Fin (n+2) → ℝ)) := {p | anchored a b p.1 p.2 ∧
+    ∀ i, p.1 i ∈ grid a ∧ p.1 i ∈ Icc 0 (a i) ∧ p.2 i ∈ grid b ∧ p.2 i ∈ Icc 0 (b i)}
+  have hC : C.Finite := by
+    have hA : {x : Fin (n+2) → ℝ | ∀ i, x i ∈ grid a}.Finite :=
+      Set.Finite.pi' fun _ => Set.finite_range _
+    have hB : {y : Fin (n+2) → ℝ | ∀ i, y i ∈ grid b}.Finite :=
+      Set.Finite.pi' fun _ => Set.finite_range _
+    apply (hA.prod hB).subset
     intro p hp
-    exact ⟨fun i _ => (hp.2 i).1, fun i _ => (hp.2 i).2.2.1⟩
-  have hne : P.Nonempty := by
-    refine ⟨(fun i => if i = 0 then a 0 else 0, fun i => if i = 0 then b 0 else 0), ?_, ?_⟩
-    · refine ⟨by simp, by simp, by simp, by simp⟩
-    · intro i
-      by_cases hi : i = 0
-      · subst hi
-        simp only [if_true]
-        exact ⟨a0_mem_grid a, ⟨(hpos 0).1.le, le_rfl⟩, a0_mem_grid b, ⟨(hpos 0).2.le, le_rfl⟩⟩
-      · simp only [hi, if_false]
-        exact ⟨zero_mem_grid a, ⟨le_rfl, (hpos i).1.le⟩, zero_mem_grid b, ⟨le_rfl, (hpos i).2.le⟩⟩
-  obtain ⟨p, hp, hmin⟩ := Set.exists_min_image P (fun p => area a b p.1 p.2) hfin hne
-  refine ⟨p.1, p.2, hp.1, hp.2, ?_⟩
-  intro x' y' hanc
-  obtain ⟨hx0, hy0, hx1, hy1⟩ := hanc
-  set xc := fun i => clamp (a i) (x' i)
-  set yc := fun i => clamp (b i) (y' i)
-  have hA : area a b xc yc ≤ area a b x' y' :=
-    le_trans (clamp_y_le a b xc y' (fun i => (hpos i).2.le)) (clamp_x_le a b x' y' (fun i => (hpos i).1.le))
-  obtain ⟨x'', hx'', hx''0, hx''1, hx''A⟩ := grid_x n a b hpos xc yc
-    (fun i => clamp_mem (hpos i).1.le) (by simp [xc, hx0, clamp_self (hpos 0).1.le])
-    (by simp [xc, hx1, clamp_zero (hpos 1).1.le])
-  obtain ⟨y'', hy'', hy''0, hy''1, hy''A⟩ := grid_y n a b hpos x'' yc
-    (fun i => clamp_mem (hpos i).2.le) (by simp [yc, hy0, clamp_self (hpos 0).2.le])
-    (by simp [yc, hy1, clamp_zero (hpos 1).2.le])
-  have hmem : (x'', y'') ∈ P :=
-    ⟨⟨hx''0, hy''0, hx''1, hy''1⟩, fun i => ⟨(hx'' i).1, (hx'' i).2, (hy'' i).1, (hy'' i).2⟩⟩
-  calc area a b p.1 p.2 ≤ area a b x'' y'' := hmin _ hmem
-    _ ≤ area a b x'' yc := hy''A
-    _ ≤ area a b xc yc := hx''A
-    _ ≤ area a b x' y' := hA
-
-end H325909
-
-theorem OMA.solution : type_of% @OMA.S_mo_325909.main := H325909.sol
+    exact ⟨fun i => (hp.2 i).1, fun i => (hp.2 i).2.2.1⟩
+  let x₀ : Fin (n+2) → ℝ := fun i => if i = 0 then a 0 else 0
+  let y₀ : Fin (n+2) → ℝ := fun i => if i = 0 then b 0 else 0
+  have h₀ : anchored a b x₀ y₀ := by simp [anchored, x₀, y₀]
+  obtain ⟨u,v,huv,hg,_⟩ := OMA.Rect.approximation a b x₀ y₀ ha hb h₀
+  have hne : C.Nonempty := ⟨(u,v), huv, hg⟩
+  obtain ⟨q,hq,hmin⟩ := hC.toFinset.exists_min_image (fun z => area a b z.1 z.2)
+    (hC.toFinset_nonempty.mpr hne)
+  have hqC := hC.mem_toFinset.mp hq
+  refine ⟨q.1,q.2,hqC.1,hqC.2,?_⟩
+  intro x y hxy
+  obtain ⟨s,t,hst,hstg,hstle⟩ := OMA.Rect.approximation a b x y ha hb hxy
+  have hm := hmin (s,t) (hC.mem_toFinset.mpr ⟨hst,hstg⟩)
+  exact hm.trans hstle

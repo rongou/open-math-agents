@@ -61,10 +61,6 @@ theorem controller_diagonals :
 
 def dNat : Finset ℕ := {1, 2, 5, 13, 27, 36, 47}
 
-def seed : Finset ℕ :=
-  {1, 2, 3, 5, 7, 13, 22, 27, 28, 32, 36, 40, 47, 48,
-   52, 63, 71, 77, 81, 89, 97}
-
 def residue (n : ℕ) : R49 :=
   ⟨n % 49, Nat.mod_lt n (by omega)⟩
 
@@ -119,17 +115,6 @@ lemma selected_positive (C : Controller) {n : ℕ} (hn : Selected C n) : 0 < n :
   · omega
   · omega
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
-/-- The target formula has exactly the advertised prescribed prefix. -/
-theorem seed_prefix (C : Controller) :
-    ∀ n : ℕ, n ≤ 97 → (Selected C n ↔ n ∈ seed) := by
-  intro n hn
-  interval_cases n <;>
-    simp [Selected, residue, dNat, bResidues, seed,
-      C.y0_zero, C.y0_one_false, C.y1_zero_false, C.y1_one,
-      C.y2_zero, C.y2_one]
-
 lemma residue_add_val {a b r : R49} (h : a + b = r) :
     a.val + b.val = 49 * ((a.val + b.val) / 49) + r.val := by
   have hm : (a.val + b.val) % 49 = r.val := by
@@ -147,11 +132,6 @@ lemma residue_carry_le_one (a b : R49) :
 lemma nat_div_mod_decompose (n : ℕ) :
     n = 49 * (n / 49) + n % 49 := by
   omega
-
-lemma residue_eq_of_add {a b r : R49} (h : a + b = r) :
-    (a.val + b.val) % 49 = r.val := by
-  have hv := congrArg Fin.val h
-  simpa [Fin.add_def] using hv
 
 lemma residue_add (a b : ℕ) :
     residue (a + b) = residue a + residue b := by
@@ -316,38 +296,19 @@ lemma dNat_residue {n : ℕ} (hn : n ∈ dNat) : residue n ∈ dResidues := by
   rcases hn with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     decide
 
-lemma pResidue_of_mod7 {n : ℕ} (hn : n % 49 = 7) :
+lemma pResidue_of_mod {n r : ℕ} (h : n % 49 = r) (hr : r ∈ ({7, 14, 28} : Finset ℕ)) :
     residue n ∈ pResidues := by
-  have hr : residue n = (7 : R49) := by
-    apply Fin.ext
-    simpa [residue] using hn
-  rw [hr]
-  decide
-
-lemma pResidue_of_mod14 {n : ℕ} (hn : n % 49 = 14) :
-    residue n ∈ pResidues := by
-  have hr : residue n = (14 : R49) := by
-    apply Fin.ext
-    simpa [residue] using hn
-  rw [hr]
-  decide
-
-lemma pResidue_of_mod28 {n : ℕ} (hn : n % 49 = 28) :
-    residue n ∈ pResidues := by
-  have hr : residue n = (28 : R49) := by
-    apply Fin.ext
-    simpa [residue] using hn
-  rw [hr]
-  decide
+  simp only [Finset.mem_insert, Finset.mem_singleton] at hr
+  rcases hr with rfl | rfl | rfl <;> simp [residue, pResidues, h]
 
 lemma selected_coarse (C : Controller) {n : ℕ} (hn : Selected C n) :
     n ∈ dNat ∨ residue n ∈ bResidues ∨ residue n ∈ pResidues := by
   rcases hn with hnD | hnB | hn7 | hn14 | hn28
   · exact Or.inl hnD
   · exact Or.inr (Or.inl hnB)
-  · exact Or.inr (Or.inr (pResidue_of_mod7 hn7.1))
-  · exact Or.inr (Or.inr (pResidue_of_mod14 hn14.1))
-  · exact Or.inr (Or.inr (pResidue_of_mod28 hn28.1))
+  · exact Or.inr (Or.inr (pResidue_of_mod hn7.1 (by decide)))
+  · exact Or.inr (Or.inr (pResidue_of_mod hn14.1 (by decide)))
+  · exact Or.inr (Or.inr (pResidue_of_mod hn28.1 (by decide)))
 
 lemma selected_residue_of_large (C : Controller) {n : ℕ} (hn : 47 < n)
     (hS : Selected C n) : residue n ∈ bResidues ∪ pResidues := by
@@ -403,60 +364,30 @@ lemma avoid_DP {a b n : ℕ} (ha : residue a ∈ dResidues)
 
 lemma selected_at_7 (C : Controller) {n : ℕ}
     (hS : Selected C n) (hr : residue n = 7) : C.y0 (n / 49) := by
-  have hD : n ∉ dNat := by
-    intro h
-    have hdr := dNat_residue h
-    rw [hr] at hdr
-    exact (by decide : (7 : R49) ∉ dResidues) hdr
-  have hB : residue n ∉ bResidues := by
-    rw [hr]
-    decide
-  have hm : n % 49 = 7 := by
-    have hv := congrArg Fin.val hr
-    simpa [residue] using hv
+  have hm : n % 49 = 7 := by simpa [residue] using congrArg Fin.val hr
   rcases hS with h | h | h | h | h
-  · exact (hD h).elim
-  · exact (hB h).elim
+  · exact absurd (dNat_residue h) (by rw [hr]; decide)
+  · exact absurd h (by rw [hr]; decide)
   · exact h.2
   · omega
   · omega
 
 lemma selected_at_14 (C : Controller) {n : ℕ}
     (hS : Selected C n) (hr : residue n = 14) : C.y1 (n / 49) := by
-  have hD : n ∉ dNat := by
-    intro h
-    have hdr := dNat_residue h
-    rw [hr] at hdr
-    exact (by decide : (14 : R49) ∉ dResidues) hdr
-  have hB : residue n ∉ bResidues := by
-    rw [hr]
-    decide
-  have hm : n % 49 = 14 := by
-    have hv := congrArg Fin.val hr
-    simpa [residue] using hv
+  have hm : n % 49 = 14 := by simpa [residue] using congrArg Fin.val hr
   rcases hS with h | h | h | h | h
-  · exact (hD h).elim
-  · exact (hB h).elim
+  · exact absurd (dNat_residue h) (by rw [hr]; decide)
+  · exact absurd h (by rw [hr]; decide)
   · omega
   · exact h.2
   · omega
 
 lemma selected_at_28 (C : Controller) {n : ℕ}
     (hS : Selected C n) (hr : residue n = 28) : C.y2 (n / 49) := by
-  have hD : n ∉ dNat := by
-    intro h
-    have hdr := dNat_residue h
-    rw [hr] at hdr
-    exact (by decide : (28 : R49) ∉ dResidues) hdr
-  have hB : residue n ∉ bResidues := by
-    rw [hr]
-    decide
-  have hm : n % 49 = 28 := by
-    have hv := congrArg Fin.val hr
-    simpa [residue] using hv
+  have hm : n % 49 = 28 := by simpa [residue] using congrArg Fin.val hr
   rcases hS with h | h | h | h | h
-  · exact (hD h).elim
-  · exact (hB h).elim
+  · exact absurd (dNat_residue h) (by rw [hr]; decide)
+  · exact absurd h (by rw [hr]; decide)
   · omega
   · omega
   · exact h.2
@@ -633,15 +564,6 @@ theorem exact_recurrence (C : Controller) :
   · intro hnotSum
     by_contra hnotSelected
     exact hnotSum (omitted_pairSum C hn hnotSelected)
-
-def GreedyExtension (A X : ℕ → Prop) (N : ℕ) : Prop :=
-  (∀ n : ℕ, n ≤ N → (X n ↔ A n)) ∧
-  (∀ n : ℕ, N < n → (X n ↔ ¬ PairSum X n))
-
-theorem selected_is_greedy (C : Controller) :
-    GreedyExtension (fun n => n ∈ seed) (Selected C) 97 := by
-  exact ⟨seed_prefix C, exact_recurrence C⟩
-
 
 
 end Erdos341Shield
@@ -1115,21 +1037,10 @@ theorem controller_20 (n : ℕ) : Y0 (n + 1) ↔ ¬ PairSum Y2 n := by
 
 /-! ## The modulus-49 shield and the infinite selected set -/
 
-def P (r : Fin 49) : Prop := r.1 = 7 ∨ r.1 = 14 ∨ r.1 = 28
 def B (r : Fin 49) : Prop :=
   r.1 = 3 ∨ r.1 = 22 ∨ r.1 = 32 ∨ r.1 = 40 ∨ r.1 = 48
-def DResidue (r : Fin 49) : Prop :=
-  r.1 = 1 ∨ r.1 = 2 ∨ r.1 = 5 ∨ r.1 = 13 ∨ r.1 = 27 ∨ r.1 = 36 ∨ r.1 = 47
-def Q (r : Fin 49) : Prop := B r ∨ P r
-
 def D (n : ℕ) : Prop :=
   n = 1 ∨ n = 2 ∨ n = 5 ∨ n = 13 ∨ n = 27 ∨ n = 36 ∨ n = 47
-
-def Seed (n : ℕ) : Prop :=
-  n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 5 ∨ n = 7 ∨ n = 13 ∨
-  n = 22 ∨ n = 27 ∨ n = 28 ∨ n = 32 ∨ n = 36 ∨ n = 40 ∨
-  n = 47 ∨ n = 48 ∨ n = 52 ∨ n = 63 ∨ n = 71 ∨ n = 77 ∨
-  n = 81 ∨ n = 89 ∨ n = 97
 
 def residue (n : ℕ) : Fin 49 := ⟨n % 49, Nat.mod_lt _ (by omega)⟩
 
@@ -1141,16 +1052,6 @@ def S (n : ℕ) : Prop :=
 
 def EventuallyPeriodic {α : Type} (f : ℕ → α) : Prop :=
   ∃ N p : ℕ, 0 < p ∧ ∀ n : ℕ, N ≤ n → f (n + p) = f n
-
-def GreedyExtension (A X : ℕ → Prop) (N : ℕ) : Prop :=
-  (∀ n : ℕ, n ≤ N → (X n ↔ A n)) ∧
-  (∀ n : ℕ, N < n → (X n ↔ ¬ PairSum X n))
-
-theorem seed_prefix : ∀ n : ℕ, n ≤ 97 → (S n ↔ Seed n) := by
-  intro n hn
-  interval_cases n <;>
-    norm_num [S, D, B, residue, Seed, y0_zero, y1_one, y2_zero, y2_one,
-      not_y0_one, not_y1_zero]
 
 def shieldController : Erdos341Shield.Controller where
   y0 := Y0
@@ -1176,9 +1077,6 @@ theorem exact_recurrence : ∀ n : ℕ, 97 < n → (S n ↔ ¬ PairSum S n) := b
   intro n hn
   simpa [PairSum, Erdos341Shield.PairSum, S_iff_shieldSelected] using
     (Erdos341Shield.exact_recurrence shieldController n hn)
-
-theorem S_is_greedy : GreedyExtension Seed S 97 := by
-  exact ⟨seed_prefix, exact_recurrence⟩
 
 lemma rail_three_mem (q : ℕ) : S (49 * q + 3) := by
   right

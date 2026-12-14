@@ -42,8 +42,7 @@ theorem choose_sq_mul_le (N k : ℕ) : N.choose k ^ 2 * (N + 1) ≤ 4 ^ N := by
   · -- C(2n+1, k) ≤ C(2n+2, n+1) / 2
     have hk : (2 * n + 1).choose k ≤ (2 * n + 1).choose n := by
       have := Nat.choose_le_middle k (2 * n + 1)
-      have h2 : (2 * n + 1) / 2 = n := by omega
-      rwa [h2] at this
+      grind
     have hc : (n + 1).centralBinom = 2 * (2 * n + 1).choose n := by
       rw [Nat.centralBinom_eq_two_mul_choose, show 2 * (n + 1) = (2 * n + 1) + 1 by ring,
         Nat.choose_succ_succ, Nat.choose_symm_half]
@@ -84,18 +83,7 @@ theorem split_count (D R : Finset α) (hR : R ⊆ D) (P Q : Finset α → Prop)
   have hAD : A ⊆ D \ R := Finset.mem_powerset.mp hA
   have hAR : Disjoint A R := Finset.disjoint_of_subset_left hAD Finset.sdiff_disjoint
   -- the fibre of `A` is `{A ∪ B | B ⊆ R}`
-  have fib : ∀ E, (E ∈ D.powerset ∧ E \ R = A) ↔ ∃ B ∈ R.powerset, A ∪ B = E := by
-    intro E
-    constructor
-    · rintro ⟨hE, rfl⟩
-      refine ⟨E ∩ R, Finset.mem_powerset.mpr Finset.inter_subset_right, ?_⟩
-      exact Finset.sdiff_union_inter E R
-    · rintro ⟨B, hB, rfl⟩
-      have hB' := Finset.mem_powerset.mp hB
-      refine ⟨Finset.mem_powerset.mpr (Finset.union_subset (hAD.trans Finset.sdiff_subset)
-        (hB'.trans hR)), ?_⟩
-      rw [Finset.union_sdiff_distrib, Finset.sdiff_eq_empty_iff_subset.mpr hB', Finset.union_empty,
-        Finset.sdiff_eq_self_of_disjoint hAR]
+  have fib : ∀ E, (E ∈ D.powerset ∧ E \ R = A) ↔ ∃ B ∈ R.powerset, A ∪ B = E := by grind [Finset.union_sdiff_distrib, Finset.union_empty, Finset.sdiff_union_inter]
   have hinj : Set.InjOn (fun B => A ∪ B) (R.powerset : Set (Finset α)) := by
     intro B₁ h₁ B₂ h₂ h
     have h₁' : B₁ ⊆ R := Finset.mem_powerset.mp h₁
@@ -103,36 +91,22 @@ theorem split_count (D R : Finset α) (hR : R ⊆ D) (P Q : Finset α → Prop)
     have := congrArg (· ∩ R) h
     simp only [Finset.union_inter_distrib_right, Finset.disjoint_iff_inter_eq_empty.mp hAR,
       Finset.empty_union, Finset.inter_eq_left.mpr h₁', Finset.inter_eq_left.mpr h₂'] at this
-    exact this
-  have hPA : ∀ B ⊆ R, P (A ∪ B) ↔ P A := by
-    intro B hB
-    rw [hP]
-    congr 1
-    rw [Finset.union_sdiff_distrib, Finset.sdiff_eq_empty_iff_subset.mpr hB, Finset.union_empty,
-      Finset.sdiff_eq_self_of_disjoint hAR]
+    omega
   -- rewrite both fibres as images
   have e1 : ((D.powerset.filter fun E => P E ∧ Q E).filter fun E => E \ R = A) =
       ((R.powerset.filter fun B => P A ∧ Q (A ∪ B)).image fun B => A ∪ B) := by
     ext E
     simp only [Finset.mem_filter, Finset.mem_image]
     constructor
-    · rintro ⟨⟨hE, hPE, hQE⟩, hEA⟩
-      obtain ⟨B, hB, rfl⟩ := (fib E).mp ⟨hE, hEA⟩
-      exact ⟨B, ⟨hB, (hPA B (Finset.mem_powerset.mp hB)).mp hPE, hQE⟩, rfl⟩
-    · rintro ⟨B, ⟨hB, hPB, hQB⟩, rfl⟩
-      obtain ⟨hE, hEA⟩ := (fib (A ∪ B)).mpr ⟨B, hB, rfl⟩
-      exact ⟨⟨hE, (hPA B (Finset.mem_powerset.mp hB)).mpr hPB, hQB⟩, hEA⟩
+    · grind
+    · grind
   have e2 : ((D.powerset.filter P).filter fun E => E \ R = A) =
       ((R.powerset.filter fun _ => P A).image fun B => A ∪ B) := by
     ext E
     simp only [Finset.mem_filter, Finset.mem_image]
     constructor
-    · rintro ⟨⟨hE, hPE⟩, hEA⟩
-      obtain ⟨B, hB, rfl⟩ := (fib E).mp ⟨hE, hEA⟩
-      exact ⟨B, ⟨hB, (hPA B (Finset.mem_powerset.mp hB)).mp hPE⟩, rfl⟩
-    · rintro ⟨B, ⟨hB, hPB⟩, rfl⟩
-      obtain ⟨hE, hEA⟩ := (fib (A ∪ B)).mpr ⟨B, hB, rfl⟩
-      exact ⟨⟨hE, (hPA B (Finset.mem_powerset.mp hB)).mpr hPB⟩, hEA⟩
+    · grind
+    · grind
   rw [e1, e2, Finset.card_image_of_injOn (hinj.mono (Finset.coe_subset.mpr (Finset.filter_subset _ _))),
     Finset.card_image_of_injOn (hinj.mono (Finset.coe_subset.mpr (Finset.filter_subset _ _)))]
   by_cases hPA' : P A
@@ -165,17 +139,13 @@ theorem mk_mem_row {U : Finset (Fin n)} {u v w : Fin n} (hv : v ∈ U) :
     s(v, w) ∈ row U u ↔ v = u ∧ w ∉ U := by
   rw [mem_row]
   constructor
-  · rintro ⟨w', hw', h⟩
-    rcases Sym2.eq_iff.mp h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact ⟨h1.symm, h2 ▸ hw'⟩
-    · exact absurd hv (h2 ▸ hw')
-  · rintro ⟨rfl, hw⟩
-    exact ⟨w, hw, rfl⟩
+  · grind
+  · grind
 
 theorem card_row (U : Finset (Fin n)) (u : Fin n) : (row U u).card = Uᶜ.card := by
   apply card_image_of_injective
   intro a b h
-  exact Sym2.congr_right.mp h
+  grind
 
 /-- The count of one row: whatever happens off the row, the row is determined, up to a
 binomial coefficient, by the value of the friendliness of `u`. -/
@@ -217,9 +187,7 @@ theorem row_count (s U : Finset (Fin n)) (u : Fin n) (hu : u ∈ U)
     intro B hB w hw
     simp only [X, mem_filter, mem_univ, true_and] at hw
     rw [mem_compl]
-    rcases hw with ⟨h, _⟩ | ⟨h, _⟩
-    · exact hrowmem B hB w h
-    · exact h
+    grind
   set K : ℕ := (univ.filter fun w => w ∉ U ∧ ¬ same w).card with hK
   have hXcard : ∀ B ⊆ row U u, ((X B).card : ℤ) = g B + K := by
     intro B hB
@@ -228,12 +196,8 @@ theorem row_count (s U : Finset (Fin n)) (u : Fin n) (hu : u ∈ U)
       ext w
       simp only [X, mem_filter, mem_univ, true_and, mem_union, mem_sdiff]
       constructor
-      · rintro (h | ⟨h1, h2, h3⟩)
-        · exact Or.inl h
-        · exact Or.inr ⟨⟨h1, h2⟩, fun h => h3 h.1⟩
-      · rintro (h | ⟨⟨h1, h2⟩, h3⟩)
-        · exact Or.inl h
-        · exact Or.inr ⟨h1, h2, fun h => h3 ⟨h, h2⟩⟩
+      · grind
+      · grind
     have hsub : (univ.filter fun w => s(u, w) ∈ B ∧ ¬ same w) ⊆
         (univ.filter fun w => w ∉ U ∧ ¬ same w) := by
       intro w hw
@@ -254,9 +218,7 @@ theorem row_count (s U : Finset (Fin n)) (u : Fin n) (hu : u ∈ U)
     have key : ∀ w, w ∉ U → (s(u, w) ∈ B₁ ↔ s(u, w) ∈ B₂) := by
       intro w hw
       have hw' : w ∈ X B₁ ↔ w ∈ X B₂ := by rw [h]
-      simp only [X, mem_filter, mem_univ, true_and] at hw'
-      by_cases hs : same w <;> simp only [hs, and_true, not_true_eq_false, false_and, or_false,
-        and_false, false_or, not_false_eq_true, true_and, hw] at hw' <;> tauto
+      grind
     ext e
     constructor
     · intro he
@@ -293,8 +255,7 @@ theorem row_subset_D {U : Finset (Fin n)} {u : Fin n} (hu : u ∈ U) : row U u �
   intro e he
   obtain ⟨w, hw, rfl⟩ := mem_row.mp he
   simp only [D, mem_filter, mem_univ, true_and, Sym2.mk_isDiag_iff]
-  rintro rfl
-  exact hw hu
+  grind
 
 /-- Ties at all vertices of `U'` are rare. -/
 theorem all_tie_count (s U : Finset (Fin n)) : ∀ U' ⊆ U,
@@ -364,8 +325,7 @@ theorem graph_tie_count (s U : Finset (Fin n)) :
     intro e he
     simp only [D, mem_filter, mem_univ, true_and]
     exact SimpleGraph.not_isDiag_of_mem_edgeSet G (SimpleGraph.mem_edgeFinset.mp he)
-  · intro G _ H _ h
-    exact SimpleGraph.edgeFinset_inj.mp h
+  · simp
 
 
 theorem card_D (n : ℕ) : (D n).card = n.choose 2 := by
@@ -399,8 +359,7 @@ open MeasureTheory Classical in
 theorem prob_le_card (P : SimpleGraph (Fin n) → Prop) :
     Green91.prob n P ≤ ((univ.filter P).card : ENNReal) * (2⁻¹ : ENNReal) ^ n.choose 2 := by
   unfold Green91.prob
-  have hS : {G | P G} = ⋃ G ∈ univ.filter P, ({G} : Set (SimpleGraph (Fin n))) := by
-    ext G; simp
+  have hS : {G | P G} = ⋃ G ∈ univ.filter P, ({G} : Set (SimpleGraph (Fin n))) := by aesop
   rw [hS]
   refine (measure_biUnion_finset_le _ _).trans ?_
   simp only [binomialRandom_half_singleton, sum_const, nsmul_eq_mul]
@@ -428,29 +387,19 @@ theorem lim_aux (ε : ℝ) (hε : 0 < ε) (hε' : ε ≤ 1 / 4) :
     set t := ⌊ε * ((2 * m : ℕ) : ℝ)⌋₊ + 1 with ht
     have hmR : (2 : ℝ) ≤ m := by exact_mod_cast hm2
     have hcast : ((2 * m : ℕ) : ℝ) = 2 * m := by push_cast; ring
-    have htgt : ε * (2 * m) < t := by
-      rw [ht, ← hcast]; push_cast; exact Nat.lt_floor_add_one _
+    have htgt : ε * (2 * m) < t := by simp [ht, Nat.lt_floor_add_one]
     have htle : (t : ℝ) ≤ ε * (2 * m) + 1 := by
       rw [ht, ← hcast]; push_cast
       have := Nat.floor_le (show 0 ≤ ε * (2 * (m : ℝ)) by positivity)
-      linarith
+      grind
     have htm : t ≤ m := by
       have : (t : ℝ) ≤ m := by nlinarith
       exact_mod_cast this
-    have ht1 : 1 ≤ t := by omega
     have hN : m + 1 ≤ 2 * m - t + 1 := by omega
     have hmKt : m ≤ K * t := by
-      have : (m : ℝ) < K * t := by
-        calc (m : ℝ) ≤ (K * (2 * ε)) * m := by nlinarith
-          _ = K * (ε * (2 * m)) := by ring
-          _ < K * t := by
-            have hK0 : (0 : ℝ) < K := by
-              have : (0:ℝ) < 1 / (2 * ε) := by positivity
-              linarith
-            exact mul_lt_mul_of_pos_left htgt hK0
+      have : (m : ℝ) < K * t := by nlinarith
       exact_mod_cast this.le
     -- the estimate
-    have hpos : (0 : ℝ) < ((2 * m - t + 1 : ℕ) : ℝ) := by positivity
     calc (256 : ℝ) ^ m / ((2 * m - t + 1 : ℕ) : ℝ) ^ t
         ≤ (256 : ℝ) ^ (K * t) / ((m : ℝ) + 1) ^ t := by
           apply div_le_div₀ (by positivity) (pow_le_pow_right₀ (by norm_num) hmKt)
@@ -462,13 +411,13 @@ theorem lim_aux (ε : ℝ) (hε : 0 < ε) (hε' : ε ≤ 1 / 4) :
           apply pow_le_pow_left₀ (by positivity)
           rw [div_le_iff₀ (by positivity)]
           have : (2 : ℝ) * 256 ^ K ≤ m := by exact_mod_cast hmK
-          linarith
+          grind
       _ ≤ 1 / (t : ℝ) := by
           rw [one_div_pow, one_div_le_one_div (by positivity) (by positivity)]
           exact_mod_cast (Nat.lt_two_pow_self).le
       _ ≤ (1 / (2 * ε)) / (m : ℝ) := by
           rw [div_div, one_div_le_one_div (by positivity) (by positivity)]
-          linarith
+          grind
 
 
 open Filter Topology in
@@ -489,14 +438,7 @@ theorem sq_bound (N t T C M : ℕ) (h1 : 2 ^ (N * t) * T ≤ M ^ t * 2 ^ C)
     rw [mul_pow, mul_pow, ← pow_mul, ← pow_mul, Nat.mul_comm t 2]; ring
   have e4 : (4 ^ N) ^ t = (2 ^ (N * t)) ^ 2 := by
     rw [h4, ← pow_mul, ← pow_mul]; ring_nf
-  have e5 : (2 ^ (N * t) * T) ^ 2 * (N + 1) ^ t = (2 ^ (N * t)) ^ 2 * (T ^ 2 * (N + 1) ^ t) := by
-    ring
-  have : (2 ^ (N * t)) ^ 2 * (T ^ 2 * (N + 1) ^ t) ≤ (2 ^ (N * t)) ^ 2 * (2 ^ C) ^ 2 := by
-    rw [← e5]
-    calc _ ≤ (M ^ t * 2 ^ C) ^ 2 * (N + 1) ^ t := e1
-      _ = (M ^ 2 * (N + 1)) ^ t * (2 ^ C) ^ 2 := e3
-      _ ≤ (4 ^ N) ^ t * (2 ^ C) ^ 2 := Nat.mul_le_mul_right _ e2
-      _ = _ := by rw [e4]
+  have : (2 ^ (N * t)) ^ 2 * (T ^ 2 * (N + 1) ^ t) ≤ (2 ^ (N * t)) ^ 2 * (2 ^ C) ^ 2 := by nlinarith
   exact Nat.le_of_mul_le_mul_left this (by positivity)
 
 theorem ofReal_div_two_pow (T C : ℕ) :
@@ -545,7 +487,6 @@ theorem bad_le (ε : ℝ) (hε : 0 < ε) (m : ℕ) :
     rw [card_compl, Fintype.card_fin, hU, card_D] at hgc
     have hsq := sq_bound (n - t) t T C _ hgc (choose_sq_mul_le _ _)
     apply Real.le_sqrt_of_sq_le
-    have hpos : (0 : ℝ) < ((n - t + 1 : ℕ) : ℝ) ^ t := by positivity
     rw [div_pow, le_div_iff₀ (by positivity), div_mul_eq_mul_div, div_le_one (by positivity)]
     exact_mod_cast hsq
   -- assemble
@@ -576,12 +517,11 @@ theorem bad_le (ε : ℝ) (hε : 0 < ε) (m : ℕ) :
   apply ENNReal.ofReal_le_ofReal
   have hs256 : Real.sqrt ((256 : ℝ) ^ m) = 16 ^ m := by
     rw [show (256 : ℝ) ^ m = (16 ^ m) ^ 2 by rw [← pow_mul, show m * 2 = 2 * m by ring, pow_mul]; norm_num]
-    exact Real.sqrt_sq (by positivity)
+    simp
   have hsplit : Real.sqrt ((256 : ℝ) ^ m / (((n - t + 1 : ℕ) : ℝ)) ^ t) =
       16 ^ m * Real.sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t) := by
     rw [div_eq_mul_one_div, Real.sqrt_mul (by positivity), hs256]
   rw [hsplit]
-  have hsq0 : 0 ≤ Real.sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t) := Real.sqrt_nonneg _
   calc (n.choose m : ℝ) * ((n.choose t : ℝ) * Real.sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t))
       ≤ 4 ^ m * (4 ^ m * Real.sqrt (1 / (((n - t + 1 : ℕ) : ℝ)) ^ t)) := by
         gcongr

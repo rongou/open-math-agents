@@ -39,7 +39,7 @@ BATCH_DEADLINE=$(( $(date -u +%s) + 600 )); touch "$BC/stop"; : > "$scratch/fetc
 fetch_batch_refs > /dev/null
 [[ ! -s "$scratch/fetches" ]]; rm "$BC/stop"
 # the named-ref path (a shard count other than 64): 100 refs per fetch before the deadline, none after it
-SHARDS=48 SHARD=40
+SHARDS=48 SHARD=40 BATCH_DESCRIBE_MAX=500 # exercise both pinned chunks in one pass
 : > "$BC/rej.tsv"; : > "$BC/meta.tsv"; rm -f "$BC/reviewed.tsv" "$BC/other_routes.tsv"
 awk '{print $1, $2, $3}' "$BC/missing.txt" > "$BC/open.txt"
 : > "$scratch/fetches"; describe > /dev/null
@@ -50,4 +50,15 @@ describe > "$scratch/log"
 # no deadline set (by hand): fetches as before
 unset BATCH_DEADLINE; : > "$scratch/fetches"; describe > /dev/null
 [[ $(wc -l < "$scratch/fetches") == 5 ]]
+# In worker mode a pinned fetch also respects the remaining job budget.
+# Simulate a failed pinned fetch. Every named retry is bounded as well.
+timeout() {
+  [[ $1 == -k && $2 == 5 && $3 -gt 0 && $3 -le 60 ]] || exit 9
+  printf '%s\n' "$*" >> "$scratch/attempts"
+  [[ $* == *refs/pull/* ]]
+}
+CMD=worker; SHARDS=64; SHARD=40; BATCH_DEADLINE=$(( $(date -u +%s) + 60 ))
+fetch_batch_refs
+[[ $(wc -l < "$scratch/attempts") == 7 ]] # 2 pinned fetches, 5 named retries
+[[ $(grep -c refs/pull/ "$scratch/attempts") == 5 ]]
 echo "batch deadline: all 64 shards pin their refs, describe() stops fetching at the deadline: passed."

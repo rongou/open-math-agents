@@ -11,9 +11,9 @@ namespace OMA_A292728
 open OMA.S_oeis_a292728
 open Multiset
 
-private def phi (s : Multiset ℕ) : ℕ := (s.map (fun x => x * x)).sum
+def phi (s : Multiset ℕ) : ℕ := (s.map (fun x => x * x)).sum
 
-private lemma position_card_le {n : ℕ} {s : Multiset ℕ} (hs : position n s) : s.card ≤ n := by
+lemma position_card_le {n : ℕ} {s : Multiset ℕ} (hs : position n s) : s.card ≤ n := by
   have h1 : s.card = (s.map (fun _ => (1 : ℕ))).sum := by simp
   have h2 : (s.map (fun _ => (1 : ℕ))).sum ≤ s.sum := by
     have hle : ∀ x ∈ s, 1 ≤ x := fun x hx => hs.2 x hx
@@ -29,12 +29,12 @@ private lemma position_card_le {n : ℕ} {s : Multiset ℕ} (hs : position n s) 
   have hsum := hs.1
   omega
 
-private lemma position_le_of_mem {n : ℕ} {s : Multiset ℕ} (hs : position n s) {x : ℕ}
+lemma position_le_of_mem {n : ℕ} {s : Multiset ℕ} (hs : position n s) {x : ℕ}
     (hx : x ∈ s) : x ≤ n := by
   rw [← hs.1]
   exact le_sum_of_mem hx
 
-private lemma finite_position (n : ℕ) : {s : Multiset ℕ | position n s}.Finite := by
+lemma finite_position (n : ℕ) : {s : Multiset ℕ | position n s}.Finite := by
   let f : Multiset ℕ → (Fin (n + 1) → Fin (n + 1)) :=
     fun s i => ⟨min (s.count i.1) n, Nat.lt_succ_of_le (min_le_right _ _)⟩
   have hinj : Set.InjOn f {s : Multiset ℕ | position n s} := by
@@ -51,12 +51,12 @@ private lemma finite_position (n : ℕ) : {s : Multiset ℕ | position n s}.Fini
       rw [count_eq_zero_of_notMem hxs, count_eq_zero_of_notMem hxt]
   exact Set.Finite.of_finite_image (Set.toFinite _) hinj
 
-private lemma move_halve (x : ℕ) (hx : 0 < x) (rest : Multiset ℕ) :
+lemma move_halve (x : ℕ) (hx : 0 < x) (rest : Multiset ℕ) :
     move (x ::ₘ x ::ₘ rest) ((2 * x) ::ₘ rest) := by
   refine ⟨x, x, rest, hx, le_refl x, rfl, ?_⟩
   simp [two_mul]
 
-private lemma move_avg {a b : ℕ} (ha : 0 < a) (hab : a < b) (heven : (a + b) % 2 = 0)
+lemma move_avg {a b : ℕ} (ha : 0 < a) (hab : a < b) (heven : (a + b) % 2 = 0)
     (rest : Multiset ℕ) :
     move (((a + b) / 2) ::ₘ ((a + b) / 2) ::ₘ rest) (a ::ₘ b ::ₘ rest) := by
   refine ⟨(a + b) / 2, (a + b) / 2 - a, rest, by omega, by omega, rfl, ?_⟩
@@ -66,24 +66,21 @@ private lemma move_avg {a b : ℕ} (ha : 0 < a) (hab : a < b) (heven : (a + b) %
   have h2 : (a + b) / 2 + ((a + b) / 2 - a) = b := by omega
   rw [h1, h2]
 
-private lemma phi_halve {x : ℕ} (hx : 0 < x) (rest : Multiset ℕ) :
+lemma phi_halve {x : ℕ} (hx : 0 < x) (rest : Multiset ℕ) :
     phi (x ::ₘ x ::ₘ rest) < phi ((2 * x) ::ₘ rest) := by
   simp only [phi, map_cons, sum_cons]
   nlinarith
 
-private lemma phi_avg {a b : ℕ} (hab : a < b) (heven : (a + b) % 2 = 0) (rest : Multiset ℕ) :
+lemma phi_avg {a b : ℕ} (hab : a < b) (heven : (a + b) % 2 = 0) (rest : Multiset ℕ) :
     phi (((a + b) / 2) ::ₘ ((a + b) / 2) ::ₘ rest) < phi (a ::ₘ b ::ₘ rest) := by
   simp only [phi, map_cons, sum_cons]
   have h2m : 2 * ((a + b) / 2) = a + b := by omega
   nlinarith
 
-private lemma move_dvd_of_odd {d : ℕ} (hd : Odd d) {s t : Multiset ℕ} (hm : move s t)
+lemma move_dvd_of_odd {d : ℕ} (hd : Odd d) {s t : Multiset ℕ} (hm : move s t)
     (ht : ∀ x ∈ t, d ∣ x) : ∀ x ∈ s, d ∣ x := by
   rcases hm with ⟨x, y, rest, hy, hyx, rfl, rfl⟩
-  have hcop : Nat.Coprime d 2 := by
-    rcases hd with ⟨k, rfl⟩
-    rw [Nat.coprime_comm]
-    exact Nat.coprime_two_left.mpr (by exact ⟨k, rfl⟩)
+  have hcop : Nat.Coprime d 2 := by aesop
   have hdx : d ∣ x := by
     by_cases h : y = x
     · rw [if_pos h] at ht
@@ -99,33 +96,25 @@ private lemma move_dvd_of_odd {d : ℕ} (hd : Odd d) {s t : Multiset ℕ} (hm : 
         rw [← hsum]
         exact dvd_add h1 h2
       exact hcop.dvd_of_dvd_mul_left h2x
-  have hrest : ∀ z ∈ rest, d ∣ z := by
-    intro z hz
-    by_cases h : y = x
-    · rw [if_pos h] at ht
-      exact ht z (mem_cons_of_mem hz)
-    · rw [if_neg h] at ht
-      exact ht z (mem_cons_of_mem (mem_cons_of_mem hz))
+  have hrest : ∀ z ∈ rest, d ∣ z := by aesop
   intro z hz
   rcases mem_cons.mp hz with rfl | hz
   · exact hdx
-  · rcases mem_cons.mp hz with rfl | hz
-    · exact hdx
-    · exact hrest z hz
+  · grind
 
-private lemma reflTransGen_dvd_of_odd {d : ℕ} (hd : Odd d) {u v : Multiset ℕ}
+lemma reflTransGen_dvd_of_odd {d : ℕ} (hd : Odd d) {u v : Multiset ℕ}
     (h : Relation.ReflTransGen move u v) (hv : ∀ x ∈ v, d ∣ x) : ∀ x ∈ u, d ∣ x := by
   induction h with
   | refl => exact hv
   | tail _ hm ih => exact ih (move_dvd_of_odd hd hm hv)
 
-private lemma reachable_dvd_eq_one {n d : ℕ} (hn : 0 < n) (hd : Odd d) {s : Multiset ℕ}
+lemma reachable_dvd_eq_one {n d : ℕ} (hn : 0 < n) (hd : Odd d) {s : Multiset ℕ}
     (hr : reachable n s) (hs : ∀ x ∈ s, d ∣ x) : d = 1 := by
   have hrep := reflTransGen_dvd_of_odd hd hr hs
   have h1 : d ∣ 1 := hrep 1 (mem_replicate.mpr ⟨by omega, rfl⟩)
   exact Nat.eq_one_of_dvd_one h1
 
-private lemma not_reachable_pair_odd {a b d : ℕ} (ha : Odd a) (hb : Odd b) (hd : Odd d)
+lemma not_reachable_pair_odd {a b d : ℕ} (ha : Odd a) (hb : Odd b) (hd : Odd d)
     (hd1 : 1 < d) (hdab : d ∣ a + b) : ¬ reachable (a + b) ({a, b} : Multiset ℕ) := by
   intro hr
   generalize hs : ({a, b} : Multiset ℕ) = s at hr
@@ -134,9 +123,7 @@ private lemma not_reachable_pair_odd {a b d : ℕ} (ha : Odd a) (hb : Odd b) (hd
     have hcard := congrArg card hs
     simp only [card_replicate, insert_eq_cons, card_cons,
       card_singleton] at hcard
-    have hd3 : 3 ≤ d := by
-      rcases hd with ⟨k, rfl⟩
-      omega
+    have hd3 : 3 ≤ d := by grind
     have hle : d ≤ a + b := Nat.le_of_dvd (by omega) hdab
     omega
   | tail hprev hm =>
@@ -144,9 +131,7 @@ private lemma not_reachable_pair_odd {a b d : ℕ} (ha : Odd a) (hb : Odd b) (hd
     rcases hm with ⟨x, y, rest, hy, hyx, rfl, hpair⟩
     by_cases h : y = x
     · rw [if_pos h] at hpair
-      have hmem : x + y ∈ ({a, b} : Multiset ℕ) := by
-        rw [hpair]
-        exact mem_cons_self _ _
+      have hmem : x + y ∈ ({a, b} : Multiset ℕ) := by grind
       simp only [insert_eq_cons, mem_cons, mem_singleton] at hmem
       rcases ha with ⟨ka, rfl⟩
       rcases hb with ⟨kb, rfl⟩
@@ -159,23 +144,14 @@ private lemma not_reachable_pair_odd {a b d : ℕ} (ha : Odd a) (hb : Odd b) (hd
       simp only [hrest0, insert_eq_cons, sum_cons, sum_singleton,
         sum_zero, add_zero] at hsum
       have h2x : a + b = 2 * x := by omega
-      have hcop : Nat.Coprime d 2 := by
-        rcases hd with ⟨k, rfl⟩
-        rw [Nat.coprime_comm]
-        exact Nat.coprime_two_left.mpr ⟨k, rfl⟩
+      have hcop : Nat.Coprime d 2 := by aesop
       have hdx : d ∣ x := hcop.dvd_of_dvd_mul_left (h2x ▸ hdab)
-      have hall : ∀ z ∈ x ::ₘ x ::ₘ rest, d ∣ z := by
-        intro z hz
-        rw [hrest0] at hz
-        simp only [mem_cons, notMem_zero, or_false] at hz
-        rcases hz with rfl | rfl <;> exact hdx
-      have hn : 0 < a + b := by
-        rcases ha with ⟨ka, rfl⟩
-        omega
+      have hall : ∀ z ∈ x ::ₘ x ::ₘ rest, d ∣ z := by grind
+      have hn : 0 < a + b := by omega
       have hd_eq := reachable_dvd_eq_one hn hd hprev hall
       omega
 
-private lemma eq_replicate_one_of_forall_eq_one {n : ℕ} {s : Multiset ℕ}
+lemma eq_replicate_one_of_forall_eq_one {n : ℕ} {s : Multiset ℕ}
     (hsum : s.sum = n) (hall : ∀ x ∈ s, x = 1) : s = replicate n 1 := by
   have hcard : s.card = n := by
     have h1 : s.sum = s.card * 1 := by
@@ -185,34 +161,29 @@ private lemma eq_replicate_one_of_forall_eq_one {n : ℕ} {s : Multiset ℕ}
     omega
   exact eq_replicate.mpr ⟨hcard, hall⟩
 
-private lemma exists_pow_two_or_odd_prime_dvd (n : ℕ) (hn : 0 < n) :
+lemma exists_pow_two_or_odd_prime_dvd (n : ℕ) (hn : 0 < n) :
     (∃ k : ℕ, n = 2 ^ k) ∨ (∃ p : ℕ, Nat.Prime p ∧ Odd p ∧ p ∣ n) := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases h1 : n = 1
-    · left; exact ⟨0, by simp [h1]⟩
+    · tauto
     · by_cases h2 : 2 ∣ n
       · rcases h2 with ⟨m, rfl⟩
         have hm0 : 0 < m := by omega
         have hmlt : m < 2 * m := by omega
         rcases ih m hmlt hm0 with ⟨k, rfl⟩ | ⟨p, hp, hpo, hpd⟩
         · left; exact ⟨k + 1, by ring⟩
-        · right; exact ⟨p, hp, hpo, dvd_mul_of_dvd_right hpd 2⟩
+        · grind
       · right
         refine ⟨n.minFac, Nat.minFac_prime h1, ?_, Nat.minFac_dvd n⟩
-        have hne2 : n.minFac ≠ 2 := by
-          intro heq
-          apply h2
-          rw [← heq]
-          exact Nat.minFac_dvd n
+        have hne2 : n.minFac ≠ 2 := by aesop
         rcases (Nat.minFac_prime h1).eq_two_or_odd with h | h
         · exact absurd h hne2
         · exact Nat.odd_iff.mpr h
 
-private lemma reachable_of_pow_two (k : ℕ) :
+lemma reachable_of_pow_two (k : ℕ) :
     ∀ s : Multiset ℕ, position (2 ^ k) s → reachable (2 ^ k) s := by
-  suffices h : ∀ N s, phi s = N → position (2 ^ k) s → reachable (2 ^ k) s by
-    intro s hs; exact h (phi s) s rfl hs
+  suffices h : ∀ N s, phi s = N → position (2 ^ k) s → reachable (2 ^ k) s by grind
   intro N
   induction N using Nat.strong_induction_on with
   | h N ih =>
@@ -233,12 +204,7 @@ private lemma reachable_of_pow_two (k : ℕ) :
           · have hsum := hs.1
             simp only [t, sum_cons] at hsum ⊢
             omega
-          · intro z hz
-            simp only [t, mem_cons] at hz
-            rcases hz with rfl | rfl | hz
-            · exact hupos
-            · exact hupos
-            · exact hs.2 z (mem_cons_of_mem hz)
+          · simp_all [t, mem_cons, hs.2]
         have hphi_lt : phi t < N := by
           rw [← hphi, hxu]
           exact phi_halve hupos rest
@@ -248,8 +214,7 @@ private lemma reachable_of_pow_two (k : ℕ) :
         exact Relation.ReflTransGen.tail (ih (phi t) hphi_lt t rfl htpos) hmove
       · push Not at hall1 heven
         rcases hall1 with ⟨a, hamem, hane1⟩
-        have hodd_all : ∀ x ∈ s, x % 2 = 1 := fun x hx => by
-          have := heven x hx; omega
+        have hodd_all : ∀ x ∈ s, x % 2 = 1 := fun x hx => by grind
         have hex_ne : ∃ b ∈ s, b ≠ a := by
           by_contra hall_a
           push Not at hall_a
@@ -258,17 +223,14 @@ private lemma reachable_of_pow_two (k : ℕ) :
             refine ⟨s.card, ?_⟩
             have hsum := hs.1
             rw [hsrep, sum_replicate, smul_eq_mul] at hsum
-            linarith
+            grind
           have haodd : Odd a := Nat.odd_iff.mpr (hodd_all a hamem)
           have hcop : Nat.Coprime a (2 ^ k) :=
             (Nat.coprime_comm.mp (Nat.coprime_two_left.mpr haodd)).pow_right k
           exact hane1 (Nat.eq_one_of_dvd_one (hcop.dvd_of_dvd_mul_left (by simpa using hdvd)))
         rcases hex_ne with ⟨b, hbmem, hbne⟩
         rcases exists_cons_of_mem hamem with ⟨r1, rfl⟩
-        have hb_r1 : b ∈ r1 := by
-          rcases mem_cons.mp hbmem with rfl | h
-          · exact absurd rfl hbne
-          · exact h
+        have hb_r1 : b ∈ r1 := by grind
         rcases exists_cons_of_mem hb_r1 with ⟨rest, rfl⟩
         have ha_pos : 0 < a := hs.2 a (mem_cons_self _ _)
         have hb_pos : 0 < b := hs.2 b (mem_cons_of_mem (mem_cons_self _ _))
@@ -283,12 +245,7 @@ private lemma reachable_of_pow_two (k : ℕ) :
           · have hsum := hs.1
             simp only [t, sum_cons] at hsum ⊢
             omega
-          · intro z hz
-            simp only [t, mem_cons] at hz
-            rcases hz with rfl | rfl | hz
-            · exact hmpos
-            · exact hmpos
-            · exact hs.2 z (mem_cons_of_mem (mem_cons_of_mem hz))
+          · simp_all [t, mem_cons, hs.2]
         rcases lt_or_gt_of_ne hbne with hba | hab
         · have hphi_lt : phi t < N := by
             rw [← hphi, cons_swap]
@@ -305,7 +262,7 @@ private lemma reachable_of_pow_two (k : ℕ) :
           have hmove : move t (a ::ₘ b ::ₘ rest) := move_avg ha_pos hab hab_ev rest
           exact Relation.ReflTransGen.tail (ih (phi t) hphi_lt t rfl htpos) hmove
 
-private lemma reachable_of_pow_two_mul_prime (k p : ℕ) (hp : Nat.Prime p) (_hp_odd : Odd p) :
+lemma reachable_of_pow_two_mul_prime (k p : ℕ) (hp : Nat.Prime p) (_hp_odd : Odd p) :
     ∀ s : Multiset ℕ, position (2 ^ k * p) s →
       (¬ ∀ x ∈ s, p ∣ x) →
       (¬ ∃ a b, Odd a ∧ Odd b ∧ s = ({a, b} : Multiset ℕ)) →
@@ -335,12 +292,7 @@ private lemma reachable_of_pow_two_mul_prime (k p : ℕ) (hp : Nat.Prime p) (_hp
           · have hsum := hs.1
             simp only [t, sum_cons] at hsum ⊢
             omega
-          · intro z hz
-            simp only [t, mem_cons] at hz
-            rcases hz with rfl | rfl | hz
-            · exact hupos
-            · exact hupos
-            · exact hs.2 z (mem_cons_of_mem hz)
+          · simp_all [t, mem_cons, hs.2]
         have ht_ndvd : ¬ ∀ z ∈ t, p ∣ z := by
           intro htdvd
           apply hndvd
@@ -362,7 +314,7 @@ private lemma reachable_of_pow_two_mul_prime (k p : ℕ) (hp : Nat.Prime p) (_hp
           have hsum := hs.1
           rw [hrest0, sum_cons, sum_zero, add_zero] at hsum
           rw [hsum]
-          exact dvd_mul_left p (2 ^ k)
+          simp
         have hphi_lt : phi t < N := by
           rw [← hphi, hxu]
           exact phi_halve hupos rest
@@ -371,17 +323,11 @@ private lemma reachable_of_pow_two_mul_prime (k p : ℕ) (hp : Nat.Prime p) (_hp
           exact move_halve u hupos rest
         exact Relation.ReflTransGen.tail (ih (phi t) hphi_lt t rfl htpos ht_ndvd ht_not2) hmove
       · push Not at heven
-        have hodd_all : ∀ x ∈ s, x % 2 = 1 := fun x hx => by
-          have := heven x hx; omega
+        have hodd_all : ∀ x ∈ s, x % 2 = 1 := fun x hx => by grind
         have hcard_ge3 : 3 ≤ s.card := by
           by_contra hlt
-          have hle2 : s.card ≤ 2 := by omega
           interval_cases hc : s.card
-          · have hs0 : s = 0 := card_eq_zero.mp hc
-            have hsum := hs.1
-            rw [hs0, sum_zero] at hsum
-            have hpos : 0 < 2 ^ k * p := Nat.mul_pos (by positivity) hp.pos
-            omega
+          · aesop
           · rcases card_eq_one.mp hc with ⟨x, rfl⟩
             have hsum := hs.1
             simp only [sum_singleton] at hsum
@@ -393,10 +339,7 @@ private lemma reachable_of_pow_two_mul_prime (k p : ℕ) (hp : Nat.Prime p) (_hp
             apply hnot2
             refine ⟨a, b, Nat.odd_iff.mpr (hodd_all a (by simp)),
               Nat.odd_iff.mpr (hodd_all b (by simp)), rfl⟩
-        have hex_a : ∃ a ∈ s, ¬ p ∣ a := by
-          by_contra hall
-          push Not at hall
-          exact hndvd hall
+        have hex_a : ∃ a ∈ s, ¬ p ∣ a := by grind
         rcases hex_a with ⟨a, hamem, ha_ndvd⟩
         rcases exists_cons_of_mem hamem with ⟨r1, rfl⟩
         have hex_b : ∃ b ∈ r1, ¬ p ∣ b := by
@@ -407,7 +350,7 @@ private lemma reachable_of_pow_two_mul_prime (k p : ℕ) (hp : Nat.Prime p) (_hp
             have := hs.1
             rw [sum_cons] at this
             rw [this]
-            exact dvd_mul_left p (2 ^ k)
+            simp
           exact ha_ndvd ((Nat.dvd_add_left hr1_dvd).mp hsum_dvd)
         rcases hex_b with ⟨b, hbmem, hb_ndvd⟩
         rcases exists_cons_of_mem hbmem with ⟨r2, rfl⟩
@@ -420,42 +363,29 @@ private lemma reachable_of_pow_two_mul_prime (k p : ℕ) (hp : Nat.Prime p) (_hp
               have hex_z : ∃ z ∈ r2, z ≠ a := by
                 by_contra hall_z
                 push Not at hall_z
-                have hall_s : ∀ z ∈ a ::ₘ a ::ₘ r2, z = a := by
-                  intro z hz
-                  rcases mem_cons.mp hz with rfl | hz
-                  · rfl
-                  · rcases mem_cons.mp hz with rfl | hz
-                    · rfl
-                    · exact hall_z z hz
-                have ha_ne1 : a ≠ 1 := by
-                  intro ha1
-                  apply hall1
-                  intro z hz
-                  rw [hall_s z hz, ha1]
+                have hall_s : ∀ z ∈ a ::ₘ a ::ₘ r2, z = a := by grind
+                have ha_ne1 : a ≠ 1 := by grind
                 have hsrep : a ::ₘ a ::ₘ r2 = replicate (a ::ₘ a ::ₘ r2).card a :=
                   eq_replicate.mpr ⟨rfl, hall_s⟩
                 have hdvd : a ∣ 2 ^ k * p := by
                   refine ⟨(a ::ₘ a ::ₘ r2).card, ?_⟩
                   have hsum := hs.1
                   rw [hsrep, sum_replicate, smul_eq_mul] at hsum
-                  linarith
+                  grind
                 have haodd : Odd a := Nat.odd_iff.mpr (hodd_all a (mem_cons_self _ _))
                 have hcop : Nat.Coprime a (2 ^ k) :=
                   (Nat.coprime_comm.mp (Nat.coprime_two_left.mpr haodd)).pow_right k
                 have hap : a ∣ p := hcop.dvd_of_dvd_mul_left hdvd
                 rcases hp.eq_one_or_self_of_dvd a hap with h1 | h2
                 · exact ha_ne1 h1
-                · exact ha_ndvd (h2 ▸ dvd_refl p)
+                · grind
               rcases hex_z with ⟨z, hzmem, hzne⟩
               rcases exists_cons_of_mem hzmem with ⟨r3, rfl⟩
               refine ⟨a, z, a ::ₘ r3, ?_, hzne.symm, a, mem_cons_self _ _, ha_ndvd⟩
               rw [cons_swap a z r3]
-            · exact ⟨a, b, r2, rfl, hab, c, hcmem, hc_ndvd⟩
+            · grind
           · push Not at hc
-            have hr2_ne : r2 ≠ 0 := by
-              intro h0
-              rw [h0] at hcard_ge3
-              simp at hcard_ge3
+            have hr2_ne : r2 ≠ 0 := by aesop
             rcases exists_mem_of_ne_zero hr2_ne with ⟨c, hcmem⟩
             rcases exists_cons_of_mem hcmem with ⟨r3, rfl⟩
             have hc_dvd : p ∣ c := hc c (mem_cons_self _ _)
@@ -463,9 +393,8 @@ private lemma reachable_of_pow_two_mul_prime (k p : ℕ) (hp : Nat.Prime p) (_hp
             refine ⟨a, c, b ::ₘ r3, ?_, hac, b, mem_cons_self _ _, hb_ndvd⟩
             rw [cons_swap b c r3]
         rcases hstep_data with ⟨u, v, rest', hseq, huv_ne, w, hwmem, hw_ndvd⟩
-        have hu_mem : u ∈ a ::ₘ b ::ₘ r2 := by rw [hseq]; exact mem_cons_self _ _
-        have hv_mem : v ∈ a ::ₘ b ::ₘ r2 := by
-          rw [hseq]; exact mem_cons_of_mem (mem_cons_self _ _)
+        have hu_mem : u ∈ a ::ₘ b ::ₘ r2 := by grind
+        have hv_mem : v ∈ a ::ₘ b ::ₘ r2 := by grind
         have hu_pos : 0 < u := hs.2 u hu_mem
         have hv_pos : 0 < v := hs.2 v hv_mem
         have hu_odd : u % 2 = 1 := hodd_all u hu_mem
@@ -479,14 +408,7 @@ private lemma reachable_of_pow_two_mul_prime (k p : ℕ) (hp : Nat.Prime p) (_hp
             rw [hseq] at hsum
             simp only [t, sum_cons] at hsum ⊢
             omega
-          · intro z hz
-            simp only [t, mem_cons] at hz
-            rcases hz with rfl | rfl | hz
-            · exact hmpos
-            · exact hmpos
-            · apply hs.2 z
-              rw [hseq]
-              exact mem_cons_of_mem (mem_cons_of_mem hz)
+          · simp_all [t, mem_cons, hs.2]
         have ht_ndvd : ¬ ∀ z ∈ t, p ∣ z := by
           intro htdvd
           exact hw_ndvd (htdvd w (mem_cons_of_mem (mem_cons_of_mem hwmem)))
@@ -515,7 +437,7 @@ private lemma reachable_of_pow_two_mul_prime (k p : ℕ) (hp : Nat.Prime p) (_hp
             simpa only [t, hmeq] using move_avg hv_pos hvu (by omega) rest'
           exact Relation.ReflTransGen.tail (ih (phi t) hphi_lt t rfl htpos ht_ndvd ht_not2) hmove
 
-private lemma diff_eq_ncard_unreach (n : ℕ) :
+lemma diff_eq_ncard_unreach (n : ℕ) :
     distinctPartitions n - a n =
       Set.ncard {s : Multiset ℕ | position n s ∧ s.Nodup ∧ ¬ reachable n s} := by
   let D := {s : Multiset ℕ | position n s ∧ s.Nodup}
@@ -527,33 +449,28 @@ private lemma diff_eq_ncard_unreach (n : ℕ) :
   have hUfin : U.Finite := (finite_position n).subset (fun s hs => hs.1)
   have hunion : R ∪ U = D := by
     ext s
-    simp only [Set.mem_union, Set.mem_ofPred_eq, D, R, U]
-    tauto
-  have hdisj : Disjoint R U := by
-    rw [Set.disjoint_left]
-    intro s hsR hsU
-    exact hsU.2.2 hsR.2.2
+    grind
+  have hdisj : Disjoint R U := by grind
   have hadd : R.ncard + U.ncard = D.ncard := by
     rw [← Set.ncard_union_eq hdisj hRfin hUfin, hunion]
   change D.ncard - R.ncard = U.ncard
   omega
 
-private lemma a_le_distinctPartitions (n : ℕ) : a n ≤ distinctPartitions n := by
+lemma a_le_distinctPartitions (n : ℕ) : a n ≤ distinctPartitions n := by
   have hDfin : {s : Multiset ℕ | position n s ∧ s.Nodup}.Finite :=
     (finite_position n).subset (fun s hs => hs.1)
   exact Set.ncard_le_ncard (fun s hs => ⟨hs.1, hs.2.1⟩) hDfin
 
-private lemma singleton_mem_unreach {n p : ℕ} (hn : 0 < n) (hp : Nat.Prime p) (hp_odd : Odd p)
+lemma singleton_mem_unreach {n p : ℕ} (hn : 0 < n) (hp : Nat.Prime p) (hp_odd : Odd p)
     (hpd : p ∣ n) :
     ({n} : Multiset ℕ) ∈ {s : Multiset ℕ | position n s ∧ s.Nodup ∧ ¬ reachable n s} := by
   refine ⟨⟨by simp, fun x hx => by rw [mem_singleton.mp hx]; exact hn⟩,
     nodup_singleton n, ?_⟩
   intro hr
-  have hall : ∀ x ∈ ({n} : Multiset ℕ), p ∣ x := fun x hx => by
-    rw [mem_singleton.mp hx]; exact hpd
+  have hall : ∀ x ∈ ({n} : Multiset ℕ), p ∣ x := fun x hx => by aesop
   exact hp.ne_one (reachable_dvd_eq_one hn hp_odd hr hall)
 
-private lemma main_proof : ∀ n : ℕ, 0 < n →
+lemma main_proof : ∀ n : ℕ, 0 < n →
     (a n = distinctPartitions n ↔ ∃ k : ℕ, n = 2 ^ k) ∧
     (distinctPartitions n - a n = 1 ↔ Nat.Prime n ∧ Odd n) := by
   intro n hn
@@ -578,7 +495,7 @@ private lemma main_proof : ∀ n : ℕ, 0 < n →
         simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false, not_and, not_not, U]
         intro hs _
         exact reachable_of_pow_two k s hs
-      have hU0 : U.ncard = 0 := by rw [hUemp, Set.ncard_empty]
+      have hU0 : U.ncard = 0 := by simp_all
       omega
   · rw [hdiff]
     constructor
@@ -593,52 +510,30 @@ private lemma main_proof : ∀ n : ℕ, 0 < n →
         rw [hUemp, Set.ncard_empty] at hU1
         omega
       · rcases hpd with ⟨m, rfl⟩
-        have hmpos : 0 < m := by
-          rcases Nat.eq_zero_or_pos m with rfl | h
-          · simp at hn
-          · exact h
+        have hmpos : 0 < m := by grind
         by_cases hm1 : m = 1
-        · subst hm1; simpa using And.intro hp hpo
+        · grind
         · exfalso
           have hs1 : ({p * m} : Multiset ℕ) ∈ U :=
             singleton_mem_unreach hn hp hpo (dvd_mul_right p m)
-          have hp3 : 3 ≤ p := by
-            have := hp.two_le
-            rcases hpo with ⟨k, rfl⟩
-            omega
           have hex_s2 : ∃ s2 ∈ U, s2 ≠ ({p * m} : Multiset ℕ) := by
             by_cases hm2 : m = 2
             · subst hm2
               refine ⟨{2 * p - 1, 1}, ?_, ?_⟩
               · refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
-                · simp only [insert_eq_cons, sum_cons, sum_singleton]
-                  omega
-                · intro x hx
-                  simp only [insert_eq_cons, mem_cons,
-                    mem_singleton] at hx
-                  rcases hx with rfl | rfl <;> omega
-                · simp only [insert_eq_cons, nodup_cons,
-                    mem_singleton, nodup_singleton, and_true]
-                  omega
+                · grind [insert_eq_cons, sum_cons, sum_singleton]
+                · grind [insert_eq_cons, mem_cons, mem_singleton]
+                · aesop
                 · have hsum_eq : (2 * p - 1) + 1 = p * 2 := by omega
                   rw [← hsum_eq]
                   exact not_reachable_pair_odd
                     (by exact ⟨p - 1, by omega⟩)
                     ⟨0, rfl⟩ hpo hp.one_lt (by rw [hsum_eq]; exact dvd_mul_right p 2)
-              · intro heq
-                have hcard := congrArg card heq
-                simp only [insert_eq_cons, card_cons,
-                  card_singleton] at hcard
-                omega
+              · grind [insert_eq_cons, card_cons, card_singleton]
             · have hm3 : 3 ≤ m := by omega
               refine ⟨{p * (m - 1), p}, ?_, ?_⟩
               · refine ⟨⟨?_, ?_⟩, ?_, ?_⟩
-                · simp only [insert_eq_cons, sum_cons, sum_singleton]
-                  have : p * (m - 1) + p = p * m := by
-                    calc p * (m - 1) + p = p * (m - 1) + p * 1 := by ring
-                    _ = p * (m - 1 + 1) := by rw [← mul_add]
-                    _ = p * m := by rw [Nat.sub_add_cancel (by omega)]
-                  exact this
+                · grind [insert_eq_cons, sum_cons, sum_singleton, mul_add]
                 · intro x hx
                   simp only [insert_eq_cons, mem_cons,
                     mem_singleton] at hx
@@ -650,30 +545,12 @@ private lemma main_proof : ∀ n : ℕ, 0 < n →
                   have : p < p * (m - 1) := lt_mul_of_one_lt_right hp.pos (by omega)
                   omega
                 · intro hr
-                  have hall : ∀ x ∈ ({p * (m - 1), p} : Multiset ℕ), p ∣ x := by
-                    intro x hx
-                    simp only [insert_eq_cons, mem_cons,
-                      mem_singleton] at hx
-                    rcases hx with rfl | rfl
-                    · exact dvd_mul_right p (m - 1)
-                    · exact dvd_refl _
+                  have hall : ∀ x ∈ ({p * (m - 1), p} : Multiset ℕ), p ∣ x := by simp
                   exact hp.ne_one (reachable_dvd_eq_one hn hpo hr hall)
-              · intro heq
-                have hcard := congrArg card heq
-                simp only [insert_eq_cons, card_cons,
-                  card_singleton] at hcard
-                omega
+              · grind [insert_eq_cons, card_cons, card_singleton]
           rcases hex_s2 with ⟨s2, hs2, hne⟩
-          have hpair_sub : ({({p * m} : Multiset ℕ), s2} : Set (Multiset ℕ)) ⊆ U := by
-            intro x hx
-            rcases hx with rfl | rfl
-            · exact hs1
-            · exact hs2
-          have h2le : 2 ≤ U.ncard := by
-            have hpair_card : ({({p * m} : Multiset ℕ), s2} : Set (Multiset ℕ)).ncard = 2 := by
-              rw [Set.ncard_pair hne.symm]
-            rw [← hpair_card]
-            exact Set.ncard_le_ncard hpair_sub hUfin
+          have hpair_sub : ({({p * m} : Multiset ℕ), s2} : Set (Multiset ℕ)) ⊆ U := by grind
+          have h2le : 2 ≤ U.ncard := by aesop
           omega
     · rintro ⟨hp, hpo⟩
       have hUeq : U = {({n} : Multiset ℕ)} := by
@@ -685,10 +562,7 @@ private lemma main_proof : ∀ n : ℕ, 0 < n →
             rintro ⟨a, b, ha, hb, rfl⟩
             have hsum := hs.1
             simp only [insert_eq_cons, sum_cons, sum_singleton] at hsum
-            rcases ha with ⟨ka, rfl⟩
-            rcases hb with ⟨kb, rfl⟩
-            rcases hpo with ⟨kn, hkn⟩
-            omega
+            grind
           have hdvd_all : ∀ x ∈ s, n ∣ x := by
             by_contra hndvd
             apply hnr
@@ -698,15 +572,13 @@ private lemma main_proof : ∀ n : ℕ, 0 < n →
           have hs_ne : s ≠ 0 := by
             intro h0
             have := hs.1
-            rw [h0, sum_zero] at this
-            omega
+            grind
           rcases exists_mem_of_ne_zero hs_ne with ⟨x, hxmem⟩
           rcases exists_cons_of_mem hxmem with ⟨rest, rfl⟩
           have hxn : n ≤ x := Nat.le_of_dvd (hs.2 x (mem_cons_self _ _))
             (hdvd_all x (mem_cons_self _ _))
           have hsum := hs.1
           rw [sum_cons] at hsum
-          have hrest_sum : rest.sum = 0 := by omega
           have hrest0 : rest = 0 := by
             by_contra hne0
             rcases exists_mem_of_ne_zero hne0 with ⟨y, hymem⟩

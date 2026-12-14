@@ -52,31 +52,29 @@ lemma w_decomp_succ {m : ℕ} (q : Fin (m+1)) (e : Perm (Fin (m+1))) :
       rw [← h0]; simp
     simp [this]
 
-lemma W_succ (m : ℕ) : ∑ σ : Perm (Fin (m+2)), w σ = 2 * ∑ σ : Perm (Fin (m+1)), w σ := by
-  rw [← (Perm.decomposeFin).symm.sum_comp, Fintype.sum_prod_type, Fin.sum_univ_succ]
-  simp only [w_decomp_zero, w_decomp_succ]
-  rw [Finset.sum_comm]
-  simp [Finset.sum_ite_eq]
-  ring
+lemma sum_weighted {m : ℕ} (f : Fin (m + 2) → ℤ) :
+    ∑ σ : Perm (Fin (m + 2)), f (σ 0) * w σ =
+      ∑ e : Perm (Fin (m + 1)), (f 0 + f (e 0).succ) * w e := by
+  rw [← Perm.decomposeFin.symm.sum_comp, Fintype.sum_prod_type, Fin.sum_univ_succ]
+  simp only [Perm.decomposeFin_symm_apply_zero, w_decomp_zero, w_decomp_succ]
+  rw [sum_comm]
+  simp only [mul_ite, mul_zero, Fintype.sum_ite_eq, add_mul, sum_add_distrib]
 
 lemma W_eq (m : ℕ) : ∑ σ : Perm (Fin (m+1)), w σ = 2 ^ m := by
   induction m with
   | zero => simp [w, H]
-  | succ m ih => rw [W_succ, ih]; ring
-
-lemma V_succ (m : ℕ) : ∑ σ : Perm (Fin (m+2)), (if σ 0 = Fin.last (m+1) then w σ else 0)
-    = ∑ σ : Perm (Fin (m+1)), (if σ 0 = Fin.last m then w σ else 0) := by
-  rw [← (Perm.decomposeFin).symm.sum_comp, Fintype.sum_prod_type, Fin.sum_univ_succ]
-  simp only [Perm.decomposeFin_symm_apply_zero, w_decomp_succ, ← Fin.succ_last, Fin.succ_inj]
-  have h0 : (0 : Fin (m+2)) ≠ (Fin.last m).succ := (Fin.succ_ne_zero _).symm
-  simp only [h0, if_false, Finset.sum_const_zero, zero_add]
-  rw [Finset.sum_comm]
-  simp [Finset.sum_ite_eq']
+  | succ m ih =>
+    have step := sum_weighted (m := m) (fun _ => 1)
+    simp only [one_mul, one_add_one_eq_two, ← mul_sum, ih] at step
+    rw [step, pow_succ, mul_comm]
 
 lemma V_eq (m : ℕ) : ∑ σ : Perm (Fin (m+1)), (if σ 0 = Fin.last m then w σ else 0) = 1 := by
   induction m with
   | zero => simp [w, H, Fin.fin_one_eq_zero]
-  | succ m ih => rw [V_succ, ih]
+  | succ m ih =>
+    rw [← ih]
+    simpa [← Fin.succ_last, (Fin.succ_ne_zero _).symm, ite_mul] using
+      sum_weighted (m := m) (fun i => if i = Fin.last (m+1) then 1 else 0)
 
 lemma entry (n j k : ℕ) (hj : j ≤ n) (hk : k ≤ n) :
     -⌊(((j:ℚ)+1) - ((k:ℚ)+1) - 2)/((n:ℚ)+1)⌋ = H j k * (if j = 0 ∧ k = n then 2 else 1) := by
@@ -114,10 +112,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a000051.main := by
     have hM : ∀ j k : Fin (n+1), M j k = H j.val k.val * (if j = 0 ∧ k = Fin.last n then 2 else 1) := by
       intro j k
       have := entry n j.val k.val (Nat.lt_succ_iff.mp j.isLt) (Nat.lt_succ_iff.mp k.isLt)
-      have e1 : (j = 0 ∧ k = Fin.last n) ↔ (j.val = 0 ∧ k.val = n) := by
-        rw [Fin.ext_iff, Fin.ext_iff, Fin.val_zero, Fin.val_last]
-      simp only [e1]
-      exact this
+      simpa only [Fin.ext_iff, Fin.val_zero, Fin.val_last] using this
     simp only [hM]
     rw [Finset.prod_mul_distrib, Fin.prod_univ_succ (fun i => if i = 0 ∧ σ i = Fin.last n then (2:ℤ) else 1)]
     simp only [Fin.succ_ne_zero, false_and, if_false, Finset.prod_const_one, mul_one, true_and]

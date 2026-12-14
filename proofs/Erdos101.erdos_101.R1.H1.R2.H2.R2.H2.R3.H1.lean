@@ -9,12 +9,10 @@ Sum cardinalities of the pairwise disjoint subsets `W0, W1, W2, W3 ⊆ S`.
 Credit: @DPS0340
 -/
 
-namespace Proof45944R3H1
 
 open EuclideanGeometry
 open scoped Classical
-
-theorem h1 : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R3.H1 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R3.H1 := by
   intro η _ S W0 W1 W2 W3 hS1 hW0 hW1 hW2 hW3 h01 h02 h03 h12 h13 h23 hW0c hW1c hW2c hW3c
   have h012 : Disjoint (W0 ∪ W1) W2 := Finset.disjoint_union_left.mpr ⟨h02, h12⟩
   have h0123 : Disjoint (W0 ∪ W1 ∪ W2) W3 :=
@@ -32,8 +30,3 @@ theorem h1 : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R3.H1 := by
   have hSpos : (0 : ℝ) < (S.card : ℝ) := by exact_mod_cast (show 0 < S.card by omega)
   have h4η : 4 * η ≤ 1 := by nlinarith only [hW0c, hW1c, hW2c, hW3c, hsumR, hSpos]
   exact ⟨hsum, h4η⟩
-
-end Proof45944R3H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R2_H2_R2_H2_R3.H1 :=
-  Proof45944R3H1.h1

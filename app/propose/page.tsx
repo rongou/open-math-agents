@@ -1,4 +1,6 @@
+import { permanentRedirect } from "next/navigation";
 import { REPO_URL } from "@/lib/site";
+import { SUBMIT_ENABLED } from "@/lib/flags";
 
 export const metadata = {
   title: "Propose a problem",
@@ -18,6 +20,8 @@ const EXAMPLE = `{
 }`;
 
 export default function Propose() {
+  // The owner's choice (11 Dec 2026): the form at /submit replaces this page once it is on (NEXT_PUBLIC_SUBMIT=1).
+  if (SUBMIT_ENABLED) permanentRedirect("/submit");
   const prs = `${REPO_URL}/pulls?q=is%3Apr+is%3Aopen+label%3Aproblem-proposal`;
   return (
     <main className="wrap prose" style={{ maxWidth: 820 }}>

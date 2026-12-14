@@ -281,20 +281,6 @@ theorem kol_isKolakoski : IsKolakoski kol where
     unfold kol
     rw [hrk]
 
-/-- `run n` is the least `k` with `n ≤ S kol k`: the A156253 of `kol`. -/
-theorem run_isLeast (n : ℕ) (hn : 1 ≤ n) : IsLeast {k | n ≤ S kol k} (run n) := by
-  obtain ⟨hr1, hrl, hru⟩ := run_spec n hn
-  refine ⟨hru, fun k hk => ?_⟩
-  have hk' : n ≤ S kol k := hk
-  by_contra hcon
-  have hlt : k ≤ run n - 1 := by omega
-  have := S_kol_strictMono.monotone hlt
-  omega
-
-/-- The conjecture for the concrete sequence: the recurrence without the `min`. -/
-theorem run_rec (n : ℕ) (hn : 3 ≤ n) : run n = run (run (n - 1)) % 2 + run (n - 2) + 1 :=
-  maiga kol run kol_isKolakoski run_isLeast n hn
-
 example : (List.range 12).map (fun i => kol (i + 1)) = [1, 2, 2, 1, 1, 2, 1, 2, 2, 1, 2, 2] := by
   simp [kol, run, List.range, List.range.loop]
 

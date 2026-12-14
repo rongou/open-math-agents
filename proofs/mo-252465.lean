@@ -1,9 +1,8 @@
 import OMAStatements.S_mo_252465
 import Mathlib
 
-namespace MO252465
 
-theorem solution : type_of% @OMA.S_mo_252465.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_252465.main := by
   intro n hn
   have : NeZero n := ⟨by omega⟩
   refine ⟨?_, ?_⟩
@@ -19,6 +18,3 @@ theorem solution : type_of% @OMA.S_mo_252465.main := by
     · rintro ⟨a, b, h⟩; exact ⟨a, b, h⟩
     · rintro ⟨a, b, h⟩; exact ⟨a, b, h⟩
 
-end MO252465
-
-theorem OMA.solution : type_of% @OMA.S_mo_252465.main := MO252465.solution

@@ -224,161 +224,6 @@ theorem mem_bset_of_not_interior {u : ℂ} {a b c d : ℝ} (hu : u ∈ rect a b 
 theorem logDeriv_sub_const (i s : ℂ) : logDeriv (fun x : ℂ => x - i) s = 1 / (s - i) := by
   rw [logDeriv_apply, deriv_sub_const, deriv_id'']
 
-theorem arg_principle_weighted {f h : ℂ → ℂ} {U : Set ℂ} (hUo : IsOpen U)
-    (hf : AnalyticOnNhd ℂ f U) (hh : DifferentiableOn ℂ h U)
-    (hfin : ∀ z ∈ U, analyticOrderAt f z ≠ ⊤)
-    (hfinD : (MeromorphicOn.divisor f U).support.Finite)
-    {a b c d : ℝ} (hab : a < b) (hcd : c < d) (hRU : rect a b c d ⊆ U)
-    (hb : ∀ z ∈ bset a b c d, f z ≠ 0) :
-    bdry (fun s => logDeriv f s * h s) a b c d =
-      2 * π * I * ∑ᶠ u ∈ {u : ℂ | u ∈ rect a b c d ∧ f u = 0},
-        (analyticOrderNatAt f u : ℂ) * h u := by
-  classical
-  have hBR : bset a b c d ⊆ rect a b c d := bset_subset_rect a b c d hab.le hcd.le
-  have hord : ∀ u : U, meromorphicOrderAt f u ≠ ⊤ := by
-    intro u
-    rw [(hf u u.2).meromorphicOrderAt_eq]
-    rw [← Nat.cast_analyticOrderNatAt (hfin u u.2), ENat.map_natCast]
-    exact WithTop.coe_ne_top
-  obtain ⟨g, hg_an, hg_ne, hfg⟩ := hf.meromorphicOn.extract_zeros_poles hord hfinD
-  set D := MeromorphicOn.divisor f U with hD
-  set P : ℂ → ℂ := ∏ᶠ u, (· - u) ^ D u with hP
-  have hDnn : 0 ≤ D := MeromorphicOn.AnalyticOnNhd.divisor_nonneg hf
-  have hPan : ∀ x, AnalyticAt ℂ P x := fun x => Function.FactorizedRational.analyticAt (hDnn x)
-  have hDval : ∀ u ∈ U, D u = (analyticOrderNatAt f u : ℤ) := by
-    intro u hu
-    rw [hD, MeromorphicOn.AnalyticOnNhd.divisor_apply hf hu,
-      ← Nat.cast_analyticOrderNatAt (hfin u hu), ENat.map_natCast, WithTop.untop₀_coe]
-  have hDne : ∀ u ∈ U, (D u ≠ 0 ↔ f u = 0) := by
-    intro u hu
-    rw [hDval u hu, Nat.cast_ne_zero]
-    have h1 := (hf u hu).analyticOrderAt_eq_zero
-    rw [← Nat.cast_analyticOrderNatAt (hfin u hu), Nat.cast_eq_zero] at h1
-    rw [ne_eq, h1, not_not]
-  have heqU : EqOn f (P • g) U := by
-    intro x hx
-    have h1 := (mem_codiscreteWithin_iff_forall_mem_nhdsNE.1 hfg) x hx
-    have h2 : f =ᶠ[𝓝[≠] x] (P • g) := by
-      filter_upwards [h1, nhdsWithin_le_nhds (hUo.mem_nhds hx)] with z hz hzU
-      exact hz.resolve_right (not_not_intro hzU)
-    have t1 : Tendsto f (𝓝[≠] x) (𝓝 (f x)) :=
-      (hf x hx).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-    have t2 : Tendsto (P • g) (𝓝[≠] x) (𝓝 ((P • g) x)) :=
-      ((hPan x).continuousAt.smul (hg_an x hx).continuousAt).tendsto.mono_left nhdsWithin_le_nhds
-    exact tendsto_nhds_unique (t1.congr' h2) t2
-  set Fs := hfinD.toFinset with hFs
-  have hFsU : ∀ i ∈ Fs, i ∈ U := by
-    intro i hi
-    exact D.supportWithinDomain (hfinD.mem_toFinset.1 hi)
-  have hFs0 : ∀ i ∈ Fs, f i = 0 := by
-    intro i hi
-    exact (hDne i (hFsU i hi)).1 (hfinD.mem_toFinset.1 hi)
-  have hsi : ∀ s ∈ bset a b c d, ∀ i ∈ Fs, s ≠ i := by
-    intro s hs i hi h
-    exact hb s hs (h ▸ hFs0 i hi)
-  have hPfun : P = fun x => ∏ i ∈ Fs, (x - i) ^ D i := by
-    rw [hP, Function.FactorizedRational.finprod_eq_fun hfinD]
-    funext x
-    refine finprod_eq_prod_of_mulSupport_subset _ ?_
-    intro u hu
-    rw [hFs, Set.Finite.coe_toFinset]
-    intro h0
-    apply hu
-    simp [h0]
-  have hlog : ∀ s ∈ bset a b c d,
-      logDeriv f s = ∑ i ∈ Fs, (D i : ℂ) * (s - i)⁻¹ + logDeriv g s := by
-    intro s hs
-    have hsU : s ∈ U := hRU (hBR hs)
-    have hev : f =ᶠ[𝓝 s] (fun z => P z * g z) :=
-      Filter.eventuallyEq_of_mem (hUo.mem_nhds hsU) fun z hz => heqU hz
-    have hfs : f s = P s * g s := heqU hsU
-    have hPs : P s ≠ 0 := by
-      intro h0
-      apply hb s hs
-      rw [hfs, h0, zero_mul]
-    rw [(logDeriv_congr_nhds hev).eq_of_nhds, logDeriv_mul s hPs (hg_ne ⟨s, hsU⟩)
-      (hPan s).differentiableAt (hg_an s hsU).differentiableAt]
-    congr 1
-    rw [hPfun, logDeriv_prod]
-    · refine Finset.sum_congr rfl fun i hi => ?_
-      have hsi' : s - i ≠ 0 := sub_ne_zero.mpr (hsi s hs i hi)
-      rw [logDeriv_fun_zpow (f := fun x : ℂ => x - i) (by fun_prop), logDeriv_sub_const, one_div]
-    · intro i hi
-      exact zpow_ne_zero _ (sub_ne_zero.mpr (hsi s hs i hi))
-    · intro i hi
-      exact (differentiableAt_id.sub_const i).zpow (Or.inl (sub_ne_zero.mpr (hsi s hs i hi)))
-  have hdsl : ∀ i ∈ Fs, DifferentiableOn ℂ (dslope h i) U := fun i hi =>
-    (differentiableOn_dslope (hUo.mem_nhds (hFsU i hi))).mpr hh
-  have hlogd : ∀ s ∈ bset a b c d,
-      logDeriv f s * h s = ∑ i ∈ Fs, ((D i : ℂ) * h i) * (s - i)⁻¹ +
-        (∑ i ∈ Fs, (D i : ℂ) * dslope h i s + logDeriv g s * h s) := by
-    intro s hs
-    rw [hlog s hs, add_mul, Finset.sum_mul, ← add_assoc, ← Finset.sum_add_distrib]
-    congr 1
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hsi' : s - i ≠ 0 := sub_ne_zero.mpr (hsi s hs i hi)
-    rw [dslope_of_ne _ (hsi s hs i hi), slope_def_field]
-    field_simp
-    ring
-  have hgd : DifferentiableOn ℂ (logDeriv g) (rect a b c d) := by
-    intro s hs
-    have hsU := hRU hs
-    have h1 : DifferentiableAt ℂ (fun z => deriv g z / g z) s :=
-      (hg_an s hsU).deriv.differentiableAt.div (hg_an s hsU).differentiableAt (hg_ne ⟨s, hsU⟩)
-    exact h1.differentiableWithinAt
-  have hrest : DifferentiableOn ℂ
-      (fun s => ∑ i ∈ Fs, (D i : ℂ) * dslope h i s + logDeriv g s * h s) (rect a b c d) := by
-    refine DifferentiableOn.add ?_ (hgd.mul (hh.mono hRU))
-    have := DifferentiableOn.fun_sum (u := Fs) (fun i hi =>
-      ((hdsl i hi).mono hRU).const_mul (D i : ℂ))
-    exact this
-  have hBIsum : BI (fun s => ∑ i ∈ Fs, ((D i : ℂ) * h i) * (s - i)⁻¹) a b c d := by
-    refine BI_of_continuousOn hab.le hcd.le ?_
-    refine continuousOn_finsetSum _ fun i hi => ?_
-    exact continuousOn_const.mul ((continuousOn_id.sub continuousOn_const).inv₀
-      fun s hs => sub_ne_zero.mpr (hsi s hs i hi))
-  have hBIi : ∀ i ∈ Fs, BI (fun s => ((D i : ℂ) * h i) * (s - i)⁻¹) a b c d := by
-    intro i hi
-    refine BI_of_continuousOn hab.le hcd.le ?_
-    exact continuousOn_const.mul ((continuousOn_id.sub continuousOn_const).inv₀
-      fun s hs => sub_ne_zero.mpr (hsi s hs i hi))
-  have hBIr : BI (fun s => ∑ i ∈ Fs, (D i : ℂ) * dslope h i s + logDeriv g s * h s) a b c d :=
-    BI_of_continuousOn hab.le hcd.le (hrest.continuousOn.mono hBR)
-  have hwind : ∀ i ∈ Fs, bdry (fun s => ((D i : ℂ) * h i) * (s - i)⁻¹) a b c d =
-      if i ∈ rect a b c d then ((D i : ℂ) * h i) * (2 * π * I) else 0 := by
-    intro i hi
-    rw [bdry_const_mul]
-    split_ifs with hiR
-    · have hint : a < i.re ∧ i.re < b ∧ c < i.im ∧ i.im < d := by
-        by_contra hcon
-        exact hb i (mem_bset_of_not_interior hiR hcon) (hFs0 i hi)
-      rw [bdry_inv hint.1 hint.2.1 hint.2.2.1 hint.2.2.2]
-    · rw [bdry_cauchy hab.le hcd.le, mul_zero]
-      intro s hs
-      have hs' : s - i ≠ 0 := by
-        intro h0
-        apply hiR
-        rw [← sub_eq_zero.mp h0]
-        exact hs
-      exact ((differentiableAt_id.sub_const i).inv hs').differentiableWithinAt
-  rw [bdry_congr hab.le hcd.le hlogd, bdry_add hBIsum hBIr, bdry_cauchy hab.le hcd.le hrest,
-    add_zero, bdry_sum Fs _ hBIi, Finset.sum_congr rfl hwind, ← Finset.sum_filter]
-  have hset : {u : ℂ | u ∈ rect a b c d ∧ f u = 0} = ↑(Fs.filter (· ∈ rect a b c d)) := by
-    ext u
-    simp only [Set.mem_ofPred_eq, Finset.coe_filter, hFs, Set.Finite.mem_toFinset,
-      Function.mem_support]
-    constructor
-    · rintro ⟨huR, hu0⟩
-      exact ⟨(hDne u (hRU huR)).2 hu0, huR⟩
-    · rintro ⟨hu0, huR⟩
-      exact ⟨huR, (hDne u (hRU huR)).1 hu0⟩
-  rw [hset, finsum_mem_coe_finset, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun u hu => ?_
-  have huU : u ∈ U := hRU (Finset.mem_filter.1 hu).2
-  rw [hDval u huU]
-  push_cast
-  ring
-
 theorem convex_thick (a b c d : ℝ) :
     Convex ℝ (Ioo a b ×ℂ Ioo c d) := by
   have h : (Ioo a b ×ℂ Ioo c d) =
@@ -1016,11 +861,6 @@ lemma rectIntegral_eq_zero_of_differentiableOn {f : ℂ → ℂ} {a b T : ℝ}
     ((a : ℂ) + (-T : ℝ) * I) ((b : ℂ) + (T : ℝ) * I) (by simpa [hz, hzi, hw, hwi] using H)
   simpa [rectIntegral, hz, hzi, hw, hwi, smul_eq_mul] using h0
 
-lemma rectIntegral_const_mul (c : ℂ) (f : ℂ → ℂ) (a b T : ℝ) :
-    rectIntegral (fun s => c * f s) a b T = c * rectIntegral f a b T := by
-  simp only [rectIntegral, intervalIntegral.integral_const_mul]
-  ring
-
 lemma rectIntegral_sub {f g : ℂ → ℂ} {a b T : ℝ}
     (hf1 : IntervalIntegrable (fun x : ℝ => f ((x : ℂ) + (-T : ℝ) * I)) volume a b)
     (hg1 : IntervalIntegrable (fun x : ℝ => g ((x : ℂ) + (-T : ℝ) * I)) volume a b)
@@ -1037,24 +877,6 @@ lemma rectIntegral_sub {f g : ℂ → ℂ} {a b T : ℝ}
       intervalIntegral.integral_sub hf2 hg2,
       intervalIntegral.integral_sub hf3 hg3,
       intervalIntegral.integral_sub hf4 hg4]
-  ring
-
-lemma rectIntegral_add {f g : ℂ → ℂ} {a b T : ℝ}
-    (hf1 : IntervalIntegrable (fun x : ℝ => f ((x : ℂ) + (-T : ℝ) * I)) volume a b)
-    (hg1 : IntervalIntegrable (fun x : ℝ => g ((x : ℂ) + (-T : ℝ) * I)) volume a b)
-    (hf2 : IntervalIntegrable (fun x : ℝ => f ((x : ℂ) + (T : ℝ) * I)) volume a b)
-    (hg2 : IntervalIntegrable (fun x : ℝ => g ((x : ℂ) + (T : ℝ) * I)) volume a b)
-    (hf3 : IntervalIntegrable (fun y : ℝ => f ((b : ℂ) + (y : ℂ) * I)) volume (-T) T)
-    (hg3 : IntervalIntegrable (fun y : ℝ => g ((b : ℂ) + (y : ℂ) * I)) volume (-T) T)
-    (hf4 : IntervalIntegrable (fun y : ℝ => f ((a : ℂ) + (y : ℂ) * I)) volume (-T) T)
-    (hg4 : IntervalIntegrable (fun y : ℝ => g ((a : ℂ) + (y : ℂ) * I)) volume (-T) T) :
-    rectIntegral (fun s => f s + g s) a b T =
-      rectIntegral f a b T + rectIntegral g a b T := by
-  simp only [rectIntegral]
-  rw [intervalIntegral.integral_add hf1 hg1,
-      intervalIntegral.integral_add hf2 hg2,
-      intervalIntegral.integral_add hf3 hg3,
-      intervalIntegral.integral_add hf4 hg4]
   ring
 
 lemma integral_div_sq_add_sq {c : ℝ} (hc : 0 < c) (u v : ℝ) :
@@ -1206,74 +1028,6 @@ lemma rectIntegral_inv_sub {a b p T : ℝ} (hap : a < p) (hpb : p < b) (hT : 0 <
 
 /-- Boundary integral of `((s - p) ^ 2)⁻¹` around `[a, b] × [-T, T]` is zero when `a < p < b`
 and `0 < T`. -/
-lemma rectIntegral_inv_sub_sq {a b p T : ℝ} (hap : a < p) (hpb : p < b) (hT : 0 < T) :
-    rectIntegral (fun s => ((s - (p : ℂ)) ^ 2)⁻¹) a b T = 0 := by
-  let F : ℂ → ℂ := fun s => -((s - (p : ℂ))⁻¹)
-  have hderivF : ∀ s : ℂ, s ≠ (p : ℂ) → HasDerivAt F (((s - (p : ℂ)) ^ 2)⁻¹) s := by
-    intro s hs
-    have hne : s - (p : ℂ) ≠ 0 := sub_ne_zero.mpr hs
-    have h1 := (((hasDerivAt_id s).sub_const (p : ℂ)).inv hne).neg
-    refine h1.congr_deriv ?_
-    simp [div_eq_mul_inv]
-  have hbot : ∫ x : ℝ in a..b, (((x : ℂ) + (-T : ℝ) * I - (p : ℂ)) ^ 2)⁻¹ =
-      F ((b : ℂ) + (-T : ℝ) * I) - F ((a : ℂ) + (-T : ℝ) * I) := by
-    refine intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (f := fun t : ℝ => F ((t : ℂ) + (-T : ℝ) * I)) (fun x _ => ?_) ?_
-    · have hne : (x : ℂ) + (-T : ℝ) * I ≠ (p : ℂ) := fun h => by
-        have := congrArg Complex.im h; simp at this; linarith
-      have hc := ((hderivF _ hne).comp (x : ℂ)
-        ((hasDerivAt_id (x : ℂ)).add_const ((-T : ℝ) * I))).congr_deriv (mul_one _)
-      exact hc.comp_ofReal
-    · refine (Continuous.inv₀ (by fun_prop) (fun x h => ?_)).intervalIntegrable _ _
-      have := sq_eq_zero_iff.mp h
-      have h' := congrArg Complex.im this; simp at h'; linarith
-  have htop : ∫ x : ℝ in a..b, (((x : ℂ) + (T : ℝ) * I - (p : ℂ)) ^ 2)⁻¹ =
-      F ((b : ℂ) + (T : ℝ) * I) - F ((a : ℂ) + (T : ℝ) * I) := by
-    refine intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (f := fun t : ℝ => F ((t : ℂ) + (T : ℝ) * I)) (fun x _ => ?_) ?_
-    · have hne : (x : ℂ) + (T : ℝ) * I ≠ (p : ℂ) := fun h => by
-        have := congrArg Complex.im h; simp at this; linarith
-      have hc := ((hderivF _ hne).comp (x : ℂ)
-        ((hasDerivAt_id (x : ℂ)).add_const ((T : ℝ) * I))).congr_deriv (mul_one _)
-      exact hc.comp_ofReal
-    · refine (Continuous.inv₀ (by fun_prop) (fun x h => ?_)).intervalIntegrable _ _
-      have := sq_eq_zero_iff.mp h
-      have h' := congrArg Complex.im this; simp at h'; linarith
-  have hright : I * ∫ y : ℝ in (-T)..T, (((b : ℂ) + (y : ℂ) * I - (p : ℂ)) ^ 2)⁻¹ =
-      F ((b : ℂ) + (T : ℝ) * I) - F ((b : ℂ) + (-T : ℝ) * I) := by
-    rw [← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (f := fun t : ℝ => F ((b : ℂ) + (t : ℂ) * I)) (fun y _ => ?_) ?_
-    · have hne : (b : ℂ) + (y : ℂ) * I ≠ (p : ℂ) := fun h => by
-        have := congrArg Complex.re h; simp at this; linarith
-      have hpath : HasDerivAt (fun z : ℂ => (b : ℂ) + z * I) I (y : ℂ) := by
-        simpa using ((hasDerivAt_id (y : ℂ)).mul_const I).const_add (b : ℂ)
-      have hc := ((hderivF _ hne).comp (y : ℂ) hpath).congr_deriv (mul_comm _ _)
-      exact hc.comp_ofReal
-    · refine (continuous_const.mul (Continuous.inv₀ (by fun_prop) (fun y h => ?_))).intervalIntegrable _ _
-      have := sq_eq_zero_iff.mp h
-      have h' := congrArg Complex.re this; simp at h'; linarith
-  have hleft : I * ∫ y : ℝ in (-T)..T, (((a : ℂ) + (y : ℂ) * I - (p : ℂ)) ^ 2)⁻¹ =
-      F ((a : ℂ) + (T : ℝ) * I) - F ((a : ℂ) + (-T : ℝ) * I) := by
-    rw [← intervalIntegral.integral_const_mul]
-    refine intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (f := fun t : ℝ => F ((a : ℂ) + (t : ℂ) * I)) (fun y _ => ?_) ?_
-    · have hne : (a : ℂ) + (y : ℂ) * I ≠ (p : ℂ) := fun h => by
-        have := congrArg Complex.re h; simp at this; linarith
-      have hpath : HasDerivAt (fun z : ℂ => (a : ℂ) + z * I) I (y : ℂ) := by
-        simpa using ((hasDerivAt_id (y : ℂ)).mul_const I).const_add (a : ℂ)
-      have hc := ((hderivF _ hne).comp (y : ℂ) hpath).congr_deriv (mul_comm _ _)
-      exact hc.comp_ofReal
-    · refine (continuous_const.mul (Continuous.inv₀ (by fun_prop) (fun y h => ?_))).intervalIntegrable _ _
-      have := sq_eq_zero_iff.mp h
-      have h' := congrArg Complex.re this; simp at h'; linarith
-  unfold rectIntegral
-  rw [hbot, htop, hright, hleft]
-  ring
-/- Section 3: Effective Perron formula                                        -/
-/- ========================================================================== -/
-
-/-- Truncated Perron integral `(1 / (2 π)) ∫_{-T}^{T} y^{c + i t} / (c + i t) dt`. -/
 def perronInt (y c T : ℝ) : ℂ :=
   (1 / (2 * (π : ℂ))) *
     ∫ t : ℝ in (-T)..T, ((y : ℂ) ^ ((c : ℂ) + (t : ℂ) * I)) / ((c : ℂ) + (t : ℂ) * I)

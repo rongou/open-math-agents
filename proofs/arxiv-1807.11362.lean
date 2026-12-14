@@ -2,38 +2,38 @@ import OMAStatements.S_arxiv_1807_11362
 
 open OMA.S_arxiv_1807_11362
 
-private abbrev K := QuadraticAlgebra (ZMod 5) 2 0
+abbrev K := QuadraticAlgebra (ZMod 5) 2 0
 
-private instance : Fact (Nat.Prime 5) := ⟨by decide⟩
+instance : Fact (Nat.Prime 5) := ⟨by decide⟩
 
-private instance : Fact (∀ r : ZMod 5, r ^ 2 ≠ 2 + 0 * r) := ⟨by decide⟩
+instance : Fact (∀ r : ZMod 5, r ^ 2 ≠ 2 + 0 * r) := ⟨by decide⟩
 
-private instance : Fintype K := Fintype.ofEquiv (ZMod 5 × ZMod 5)
+instance : Fintype K := Fintype.ofEquiv (ZMod 5 × ZMod 5)
   (QuadraticAlgebra.equivProd (2 : ZMod 5) 0).symm
 
-private def first (x : K) : K :=
+def first (x : K) : K :=
   if x ^ 12 = 1 then x * ⟨4, 4⟩ else x * ⟨3, 2⟩
 
-private def firstInv (x : K) : K :=
+def firstInv (x : K) : K :=
   if x ^ 12 = 1 then x * ⟨1, 4⟩ else x * ⟨3, 3⟩
 
-private def firstPerm : K ≃ K where
+def firstPerm : K ≃ K where
   toFun := first
   invFun := firstInv
   left_inv := by rintro ⟨a, b⟩; revert a b; decide +kernel
   right_inv := by rintro ⟨a, b⟩; revert a b; decide +kernel
 
-private def secondPerm : K ≃ K where
+def secondPerm : K ≃ K where
   toFun x := ⟨2 * x.re, x.im⟩
   invFun x := ⟨3 * x.re, x.im⟩
   left_inv := by rintro ⟨a, b⟩; revert a b; decide +kernel
   right_inv := by rintro ⟨a, b⟩; revert a b; decide +kernel
 
-private theorem additive (x y : K) : secondPerm (x + y) = secondPerm x + secondPerm y := by
+theorem additive (x y : K) : secondPerm (x + y) = secondPerm x + secondPerm y := by
   ext <;> simp [secondPerm, mul_add]
 
 set_option maxHeartbeats 3000000 in
-private theorem monomials (x y : K) :
+theorem monomials (x y : K) :
     secondPerm (x ^ 3 * y ^ 6) = firstPerm x ^ 3 * firstPerm y ^ 18 := by
   rcases x with ⟨a,b⟩
   rcases y with ⟨c,d⟩
@@ -51,6 +51,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_1807_11362.main) := by
   have claim := h K 3 6 3 18
   dsimp only at claim
   rw [card] at claim
-  have witness := (claim (by decide) (by decide) (by decide) (by decide)).mp iso
+  have w := (claim (by decide) (by decide) (by decide) (by decide)).mp iso
   exact (by decide : ¬ ∃ k : Fin 24, Nat.Coprime k.val 24 ∧
-    3 ≡ k.val * 3 [MOD 24] ∧ 18 ≡ k.val * 6 [MOD 24]) witness
+    3 ≡ k.val * 3 [MOD 24] ∧ 18 ≡ k.val * 6 [MOD 24]) w
+

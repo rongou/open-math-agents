@@ -1,0 +1,19 @@
+{
+  "id": "hexagonal-grid-firefighter-one-per-turn",
+  "title": "Vaccinating against an outbreak on the hexagonal grid: can one vaccination per turn contain it?",
+  "statement": "Firefighter (vaccination) game: on the infinite hexagonal grid (the 3-regular graph of the hexagonal tiling) an infection starts at one vertex. Each turn the defender protects (vaccinates) one vertex that is not infected; then the infection spreads to every unprotected neighbour of an infected vertex. The grid is *1-containable* if the defender can stop the spread after finitely many turns. Gavenčiak–Kratochvíl–Prałat proved containment if two extra vaccinations are allowed at some turns, and Dean et al. reduced this to one extra vaccination on a single turn. That one vaccination per turn alone does not suffice was conjectured by Messinger (PhD thesis, Dalhousie 2004) and is Conjecture 5 of Gavenčiak–Kratochvíl–Prałat.\n\n**Question.** Decide whether the hexagonal grid is 1-containable. A positive answer is a finite certificate: an explicit sequence of protected vertices after which the infection has no unprotected neighbours (checked by direct simulation). A negative answer is a Lean 4 proof that no strategy contains the infection.",
+  "why_open": "Conjectured by Messinger (2004 thesis, as cited by Dean et al.) and stated as Conjecture 5 of Gavenčiak, Kratochvíl and Prałat (arXiv:1305.7076, Discrete Math. 2014). Dean, English, Huang, Krueger, Lee, Mizrahi and Wheaton-Werle (arXiv:2010.05060, 2021) state \"It is not known if the hexagonal grid is 1-containable\" and show the conjecture, if true, is sharp. Two searches in Dec 2026 for 2022–2026 work (hexagonal grid firefighter, one extra firefighter) found no resolution (only a 2022 distance-restricted variant, arXiv:2204.01908, which is not a resolution). Known: the surviving rate of the hexagonal grid is at least 2/3 (GKP Theorem 3). Related cases are settled: Z^d (Develin–Hartke), the square and strong grids (Feldheim–Hod, arXiv:1005.1694).",
+  "references": [
+    "https://arxiv.org/pdf/1305.7076",
+    "https://arxiv.org/pdf/2010.05060",
+    "https://arxiv.org/pdf/1005.1694"
+  ],
+  "fields": [
+    "Diseases & Epidemiology",
+    "Combinatorics"
+  ],
+  "verify": "lean",
+  "verify_note": "Negative direction (the conjecture) needs Lean: define the hexagonal grid on Z^2 coordinates, the game, and prove no strategy reaches a contained state. Positive direction is a certified computation: run.py outputs the protection sequence; the checker simulates the process exactly and confirms that after the last turn every boundary neighbour of the burnt set is protected. Partial progress worth recording: a Lean proof that one firefighter cannot contain the fire within the first T turns for large explicit T, or a strategy beating the 2/3 surviving rate.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "On an endless honeycomb network where an infection spreads to every unprotected neighbour each turn and one place can be vaccinated per turn, decide whether the outbreak can always be stopped."
+}

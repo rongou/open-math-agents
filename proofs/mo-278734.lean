@@ -1,229 +1,106 @@
 import OMAStatements.S_mo_278734
-import Mathlib
-
-/-!
-Proof of the positive invariance of Omega (MathOverflow 278734).
-
-Idea. Put p = 1 - q - r, so that p' = γ r - u p, q' = u p - δ q, r' = δ q - γ r almost everywhere:
-each variable x of the three has x' ≥ - (rate) * (negative part of another variable) wherever
-x < 0. A last-time argument (`neg_le_integral`) turns this into
-(negative part of x)(t) ≤ ∫_0^t K * Φ, where Φ is the sum of the three negative parts and
-K = γ + umax + δ. Hence Φ(t) ≤ 3 K ∫_0^t Φ, and the Gronwall lemma (`gronwall_zero`) gives Φ = 0.
--/
-
-namespace OMA.P_mo_278734
 
 open Set MeasureTheory
 
-/-- Last-time argument: if `x` is absolutely continuous on `[0, T]`, starts nonnegative, and its
-derivative is at least `-g` wherever `x` is negative, then `-x t ≤ ∫_0^t g`. -/
-lemma neg_le_integral {x f g : ℝ → ℝ} {T : ℝ}
-    (hx : AbsolutelyContinuousOnInterval x 0 T) (hx0 : 0 ≤ x 0)
-    (hx' : ∀ᵐ t, t ∈ Ioo 0 T → HasDerivAt x (f t) t)
-    (hg : ContinuousOn g (Icc 0 T)) (hg0 : ∀ t ∈ Icc 0 T, 0 ≤ g t)
-    (hfg : ∀ t ∈ Icc 0 T, x t < 0 → -g t ≤ f t) :
-    ∀ t ∈ Icc 0 T, -x t ≤ ∫ s in (0:ℝ)..t, g s := by
-  intro t ht
-  have hT : 0 ≤ T := ht.1.trans ht.2
-  have hgint : ∀ a b, a ∈ Icc 0 T → b ∈ Icc 0 T → IntervalIntegrable g volume a b := by
-    intro a b ha hb
-    apply ContinuousOn.intervalIntegrable
-    exact hg.mono (uIcc_subset_Icc ha hb)
-  have hnn : 0 ≤ ∫ s in (0:ℝ)..t, g s :=
-    intervalIntegral.integral_nonneg ht.1 (fun s hs => hg0 s ⟨hs.1, hs.2.trans ht.2⟩)
-  by_cases hxt : 0 ≤ x t
-  · linarith
-  push Not at hxt
-  have hcont : ContinuousOn x (Icc 0 t) := by
-    have := hx.continuousOn
-    rw [uIcc_of_le hT] at this
-    exact this.mono (Icc_subset_Icc_right ht.2)
-  have hSc : IsClosed (Icc 0 t ∩ x ⁻¹' (Ici 0)) :=
-    hcont.preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici
-  have hSn : (Icc 0 t ∩ x ⁻¹' (Ici 0)).Nonempty := ⟨0, ⟨le_rfl, ht.1⟩, hx0⟩
-  have hSb : BddAbove (Icc 0 t ∩ x ⁻¹' (Ici 0)) := ⟨t, fun s hs => hs.1.2⟩
-  have hs0 : sSup (Icc 0 t ∩ x ⁻¹' (Ici 0)) ∈ Icc 0 t ∩ x ⁻¹' (Ici 0) := hSc.csSup_mem hSn hSb
-  obtain ⟨s0, hs0def⟩ : ∃ s0, s0 = sSup (Icc 0 t ∩ x ⁻¹' (Ici 0)) := ⟨_, rfl⟩
-  rw [← hs0def] at hs0
-  have hxs0 : 0 ≤ x s0 := hs0.2
-  have hs0t : s0 < t := by
-    rcases lt_or_eq_of_le hs0.1.2 with h | h
-    · exact h
-    · exfalso
-      rw [h] at hxs0
-      linarith
-  have hneg : ∀ τ ∈ Ioc s0 t, x τ < 0 := by
-    intro τ hτ
-    by_contra hcon
-    push Not at hcon
-    have hmem : τ ∈ Icc 0 t ∩ x ⁻¹' (Ici 0) := ⟨⟨hs0.1.1.trans hτ.1.le, hτ.2⟩, hcon⟩
-    have := le_csSup hSb hmem
-    rw [← hs0def] at this
-    linarith [hτ.1]
-  have hsub : uIcc s0 t ⊆ uIcc 0 T := by
-    rw [uIcc_of_le hs0t.le, uIcc_of_le hT]
-    exact Icc_subset_Icc hs0.1.1 ht.2
-  have hac : AbsolutelyContinuousOnInterval x s0 t := hx.mono hsub
-  have hFTC := hac.integral_deriv_eq_sub
-  have hdi := hac.intervalIntegrable_deriv
-  have hs0T : s0 ∈ Icc 0 T := ⟨hs0.1.1, hs0.1.2.trans ht.2⟩
-  have hmono : ∫ s in s0..t, -g s ≤ ∫ s in s0..t, deriv x s := by
-    apply intervalIntegral.integral_mono_ae_restrict hs0t.le (hgint s0 t hs0T ht).neg hdi
-    rw [Filter.EventuallyLE, ae_restrict_iff' measurableSet_Icc]
-    have e1 : ∀ᵐ s : ℝ, s ≠ s0 := by
-      rw [ae_iff]; simp
-    have e2 : ∀ᵐ s : ℝ, s ≠ t := by
-      rw [ae_iff]; simp
-    filter_upwards [hx', e1, e2] with s hs h1 h2 hmem
-    have hs1 : s0 < s := lt_of_le_of_ne hmem.1 (Ne.symm h1)
-    have hs2 : s < t := lt_of_le_of_ne hmem.2 h2
-    have hsT : s ∈ Ioo 0 T := ⟨lt_of_le_of_lt hs0.1.1 hs1, lt_of_lt_of_le hs2 ht.2⟩
-    rw [(hs hsT).deriv]
-    exact hfg s ⟨hsT.1.le, hsT.2.le⟩ (hneg s ⟨hs1, hs2.le⟩)
-  have hint : ∫ s in s0..t, g s ≤ ∫ s in (0:ℝ)..t, g s := by
-    apply intervalIntegral.integral_mono_interval hs0.1.1 hs0t.le le_rfl _ (hgint 0 t ⟨le_rfl, hT⟩ ht)
-    rw [Filter.EventuallyLE, ae_restrict_iff' measurableSet_Ioc]
-    exact Filter.Eventually.of_forall (fun s hs => hg0 s ⟨hs.1.le, hs.2.trans ht.2⟩)
-  rw [intervalIntegral.integral_neg] at hmono
-  linarith
+private lemma ac_min0 {x : ℝ → ℝ} {T : ℝ} (hx : AbsolutelyContinuousOnInterval x 0 T) :
+    AbsolutelyContinuousOnInterval (fun t => min (x t) 0) 0 T :=
+  squeeze_zero (fun _ => Finset.sum_nonneg fun _ _ => dist_nonneg) (fun E =>
+    Finset.sum_le_sum fun i _ => by
+      simp only [Real.dist_eq, abs_le]
+      cases min_cases (x (E.2 i).1) 0 <;> cases min_cases (x (E.2 i).2) 0 <;>
+        constructor <;> linarith [le_abs_self (x (E.2 i).1 - x (E.2 i).2),
+          neg_le_abs (x (E.2 i).1 - x (E.2 i).2)]) hx
 
-/-- An integral form of the Gronwall lemma with zero initial value. -/
-lemma gronwall_zero {Φ : ℝ → ℝ} {T C : ℝ} (hΦ : ContinuousOn Φ (Icc 0 T))
-    (hΦ0 : ∀ t ∈ Icc 0 T, 0 ≤ Φ t)
-    (h : ∀ t ∈ Icc 0 T, Φ t ≤ C * ∫ s in (0:ℝ)..t, Φ s) : ∀ t ∈ Icc 0 T, Φ t ≤ 0 := by
-  intro t ht
-  have hT : 0 ≤ T := ht.1.trans ht.2
-  have hΨc : Continuous (fun s => Φ (max 0 (min s T))) :=
-    hΦ.comp_continuous (by fun_prop) (fun s => ⟨le_max_left _ _, max_le hT (min_le_right _ _)⟩)
-  have hΨeq : ∀ s ∈ Icc 0 T, Φ (max 0 (min s T)) = Φ s := by
-    intro s hs
-    rw [min_eq_left hs.2, max_eq_right hs.1]
-  have hGd : ∀ s, HasDerivAt (fun s => ∫ τ in (0:ℝ)..s, Φ (max 0 (min τ T)))
-      (Φ (max 0 (min s T))) s :=
-    fun s => (hΨc.integral_hasStrictDerivAt 0 s).hasDerivAt
-  have hGeq : ∀ s ∈ Icc 0 T,
-      (∫ τ in (0:ℝ)..s, Φ (max 0 (min τ T))) = ∫ τ in (0:ℝ)..s, Φ τ := by
-    intro s hs
-    apply intervalIntegral.integral_congr
-    intro τ hτ
-    rw [uIcc_of_le hs.1] at hτ
-    exact hΨeq τ ⟨hτ.1, hτ.2.trans hs.2⟩
-  have hGnn : ∀ s ∈ Icc 0 T, 0 ≤ ∫ τ in (0:ℝ)..s, Φ τ := by
-    intro s hs
-    exact intervalIntegral.integral_nonneg hs.1 (fun τ hτ => hΦ0 τ ⟨hτ.1, hτ.2.trans hs.2⟩)
-  have hz := eq_zero_of_abs_deriv_le_mul_abs_self_of_eq_zero_right
-    (f := fun s => ∫ τ in (0:ℝ)..s, Φ (max 0 (min τ T)))
-    (f' := fun s => Φ (max 0 (min s T))) (K := C) (a := 0) (b := T)
-    (fun s _ => (hGd s).continuousAt.continuousWithinAt) (fun s _ => (hGd s).hasDerivWithinAt)
-    (by simp) (fun s hs => by
-      have hs' : s ∈ Icc 0 T := ⟨hs.1, hs.2.le⟩
-      rw [Real.norm_eq_abs, Real.norm_eq_abs, hGeq s hs', abs_of_nonneg (hGnn s hs'),
-        hΨeq s hs', abs_of_nonneg (hΦ0 s hs')]
-      exact h s hs')
-  have h1 := hz t ht
-  have h2 := h t ht
-  simp only [hGeq t ht] at h1
-  rw [h1] at h2
-  simpa using h2
-
-end OMA.P_mo_278734
+private lemma hasDerivAt_min0_sq (x : ℝ) :
+    HasDerivAt (fun y => min y 0 * min y 0) (2 * min x 0) x := by
+  rcases lt_trichotomy x 0 with h | rfl | h
+  · have hev : (fun y => min y 0 * min y 0) =ᶠ[nhds x] fun y => y * y :=
+      Filter.eventually_of_mem (Iio_mem_nhds h) fun y hy => by
+        simp [min_eq_left (le_of_lt (mem_Iio.1 hy))]
+    exact (hev.hasDerivAt_iff.2 ((hasDerivAt_id x).mul (hasDerivAt_id x))).congr_deriv
+      (by simp [min_eq_left h.le]; ring)
+  · rw [min_self, mul_zero, hasDerivAt_iff_tendsto]
+    refine squeeze_zero (fun y => by positivity) (fun y => ?_)
+      (by simpa using continuous_abs.tendsto (0 : ℝ))
+    simp only [sub_zero, smul_zero, min_self, mul_zero, Real.norm_eq_abs, abs_mul]
+    have h1 : |min y 0| ≤ |y| := by cases min_cases y 0 <;> simp [*]
+    by_cases hy : y = 0
+    · simp [hy]
+    · calc |y|⁻¹ * (|min y 0| * |min y 0|) ≤ |y|⁻¹ * (|y| * |y|) := by gcongr
+        _ = |y| := by field_simp [abs_ne_zero.2 hy]
+  · have hev : (fun y => min y 0 * min y 0) =ᶠ[nhds x] fun _ => 0 :=
+      Filter.eventually_of_mem (Ioi_mem_nhds h) fun y hy => by
+        simp [min_eq_right (le_of_lt (mem_Ioi.1 hy))]
+    exact (hev.hasDerivAt_iff.2 (hasDerivAt_const x 0)).congr_deriv (by simp [min_eq_right h.le])
 
 theorem OMA.solution : type_of% @OMA.S_mo_278734.main := by
   intro δ γ umax T u q r hδ hγ hu hq hr hq' hr' h0 t ht
   obtain ⟨h0q, -, h0r, -, h0s⟩ := h0
-  have h0q : 0 ≤ q 0 := h0q
-  have h0r : 0 ≤ r 0 := h0r
-  have h0s : q 0 + r 0 ≤ 1 := h0s
   have hT : 0 ≤ T := ht.1.trans ht.2
-  have humax : 0 ≤ umax := (hu 0).1.trans (hu 0).2
-  -- the third variable p = 1 - q - r
-  have hpac : AbsolutelyContinuousOnInterval (fun t => 1 - q t - r t) 0 T := by
-    have h1 : AbsolutelyContinuousOnInterval (fun _ : ℝ => (1 : ℝ)) 0 T :=
-      (contDiffOn_const (c := (1 : ℝ))).absolutelyContinuousOnInterval
-    exact (h1.fun_sub hq).fun_sub hr
-  have hp' : ∀ᵐ t, t ∈ Set.Ioo 0 T →
-      HasDerivAt (fun t => 1 - q t - r t) (γ * r t - u t * (1 - q t - r t)) t := by
+  have hum : 0 ≤ umax := (hu 0).1.trans (hu 0).2
+  set p : ℝ → ℝ := fun s => 1 - q s - r s
+  set g : ℝ → ℝ := fun x => min x 0 * min x 0
+  set M : ℝ := δ + γ + umax
+  set E : ℝ → ℝ := fun s => g (p s) + g (q s) + g (r s)
+  set F : ℝ → ℝ := fun s => Real.exp (-M * s) * E s
+  have hp : AbsolutelyContinuousOnInterval p 0 T :=
+    (((contDiffOn_const (c := (1 : ℝ))).absolutelyContinuousOnInterval).fun_sub hq).fun_sub hr
+  have hF : AbsolutelyContinuousOnInterval F 0 T :=
+    ((ContDiffOn.exp (contDiffOn_const.mul contDiffOn_id)).absolutelyContinuousOnInterval).mul
+      ((((ac_min0 hp).mul (ac_min0 hp)).add ((ac_min0 hq).mul (ac_min0 hq))).add
+        ((ac_min0 hr).mul (ac_min0 hr)))
+  have hFt : AbsolutelyContinuousOnInterval F 0 t := hF.mono (by
+    rw [uIcc_of_le ht.1, uIcc_of_le hT]; exact Icc_subset_Icc_right ht.2)
+  have hF' : ∀ᵐ s, s ∈ Ioo 0 T → deriv F s ≤ 0 := by
     filter_upwards [hq', hr'] with s h1 h2 hs
-    have h := ((hasDerivAt_const s (1:ℝ)).sub (h1 hs)).sub (h2 hs)
-    have e : 0 - (u s * (1 - q s - r s) - δ * q s) - (δ * q s - γ * r s)
-        = γ * r s - u s * (1 - q s - r s) := by ring
-    rw [e] at h
-    exact h
-  have cq : ContinuousOn q (Set.Icc 0 T) := by
-    have := hq.continuousOn
-    rwa [Set.uIcc_of_le hT] at this
-  have cr : ContinuousOn r (Set.Icc 0 T) := by
-    have := hr.continuousOn
-    rwa [Set.uIcc_of_le hT] at this
-  have cΦ : ContinuousOn (fun t => max (-(1 - q t - r t)) 0 + max (-q t) 0 + max (-r t) 0)
-      (Set.Icc 0 T) := by
-    fun_prop
-  have cg : ContinuousOn (fun t => (γ + umax + δ) *
-      (max (-(1 - q t - r t)) 0 + max (-q t) 0 + max (-r t) 0)) (Set.Icc 0 T) :=
-    continuousOn_const.mul cΦ
-  have hΦ0 : ∀ t, 0 ≤ max (-(1 - q t - r t)) 0 + max (-q t) 0 + max (-r t) 0 := by
-    intro t
-    have := le_max_right (-(1 - q t - r t)) 0
-    have := le_max_right (-q t) 0
-    have := le_max_right (-r t) 0
-    linarith
-  have hg0 : ∀ t ∈ Set.Icc 0 T, 0 ≤ (γ + umax + δ) *
-      (max (-(1 - q t - r t)) 0 + max (-q t) 0 + max (-r t) 0) :=
-    fun t _ => mul_nonneg (by linarith) (hΦ0 t)
-  -- the three bounds
-  have Bp := OMA.P_mo_278734.neg_le_integral hpac (by linarith) hp' cg hg0 (by
-    intro s _ hlt
-    have a1 := le_max_right (-(1 - q s - r s)) 0
-    have a2 := le_max_right (-q s) 0
-    have a3 := le_max_right (-r s) 0
-    have a4 := le_max_left (-r s) 0
-    nlinarith [mul_nonneg hγ a1, mul_nonneg hγ a2, mul_nonneg hγ a3, mul_nonneg humax a1,
-      mul_nonneg humax a2, mul_nonneg humax a3, mul_nonneg hδ a1, mul_nonneg hδ a2,
-      mul_nonneg hδ a3, mul_le_mul_of_nonneg_left a4 hγ,
-      mul_nonneg (hu s).1 (neg_nonneg.mpr hlt.le)])
-  have Bq := OMA.P_mo_278734.neg_le_integral hq h0q hq' cg hg0 (by
-    intro s _ hlt
-    have a1 := le_max_right (-(1 - q s - r s)) 0
-    have a2 := le_max_right (-q s) 0
-    have a3 := le_max_right (-r s) 0
-    have a4 := le_max_left (-(1 - q s - r s)) 0
-    nlinarith [mul_nonneg hγ a1, mul_nonneg hγ a2, mul_nonneg hγ a3, mul_nonneg humax a1,
-      mul_nonneg humax a2, mul_nonneg humax a3, mul_nonneg hδ a1, mul_nonneg hδ a2,
-      mul_nonneg hδ a3, mul_nonneg hδ (neg_nonneg.mpr hlt.le),
-      mul_le_mul_of_nonneg_left a4 (hu s).1,
-      mul_le_mul_of_nonneg_right (hu s).2 a1])
-  have Br := OMA.P_mo_278734.neg_le_integral hr h0r hr' cg hg0 (by
-    intro s _ hlt
-    have a1 := le_max_right (-(1 - q s - r s)) 0
-    have a2 := le_max_right (-q s) 0
-    have a3 := le_max_right (-r s) 0
-    have a4 := le_max_left (-q s) 0
-    nlinarith [mul_nonneg hγ a1, mul_nonneg hγ a2, mul_nonneg hγ a3, mul_nonneg humax a1,
-      mul_nonneg humax a2, mul_nonneg humax a3, mul_nonneg hδ a1, mul_nonneg hδ a2,
-      mul_nonneg hδ a3, mul_nonneg hγ (neg_nonneg.mpr hlt.le),
-      mul_le_mul_of_nonneg_left a4 hδ])
-  have hG := OMA.P_mo_278734.gronwall_zero (C := 3 * (γ + umax + δ)) cΦ (fun t _ => hΦ0 t) (by
-    intro s hs
-    have b1 := Bp s hs
-    have b2 := Bq s hs
-    have b3 := Br s hs
-    rw [intervalIntegral.integral_const_mul] at b1 b2 b3
-    have hI : 0 ≤ (γ + umax + δ) * ∫ τ in (0:ℝ)..s,
-        (max (-(1 - q τ - r τ)) 0 + max (-q τ) 0 + max (-r τ) 0) :=
-      mul_nonneg (by linarith)
-        (intervalIntegral.integral_nonneg hs.1 (fun τ _ => hΦ0 τ))
-    have m1 : max (-(1 - q s - r s)) 0 ≤ (γ + umax + δ) * ∫ τ in (0:ℝ)..s,
-        (max (-(1 - q τ - r τ)) 0 + max (-q τ) 0 + max (-r τ) 0) := max_le b1 hI
-    have m2 : max (-q s) 0 ≤ (γ + umax + δ) * ∫ τ in (0:ℝ)..s,
-        (max (-(1 - q τ - r τ)) 0 + max (-q τ) 0 + max (-r τ) 0) := max_le b2 hI
-    have m3 : max (-r s) 0 ≤ (γ + umax + δ) * ∫ τ in (0:ℝ)..s,
-        (max (-(1 - q τ - r τ)) 0 + max (-q τ) 0 + max (-r τ) 0) := max_le b3 hI
-    linarith)
-  have hfin := hG t ht
-  have a1 := le_max_right (-(1 - q t - r t)) 0
-  have a2 := le_max_right (-q t) 0
-  have a3 := le_max_right (-r t) 0
-  have a4 := le_max_left (-(1 - q t - r t)) 0
-  have a5 := le_max_left (-q t) 0
-  have a6 := le_max_left (-r t) 0
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> simp only <;> linarith
+    have hdq := h1 hs
+    have hdr := h2 hs
+    have hdp : HasDerivAt p (γ * r s - u s * p s) s :=
+      (((hasDerivAt_const s (1 : ℝ)).sub hdq).sub hdr).congr_deriv (by dsimp [p]; ring)
+    have hdE : HasDerivAt E
+        (2 * min (p s) 0 * (γ * r s - u s * p s) +
+         2 * min (q s) 0 * (u s * p s - δ * q s) +
+         2 * min (r s) 0 * (δ * q s - γ * r s)) s :=
+      (((hasDerivAt_min0_sq (p s)).comp s hdp).add ((hasDerivAt_min0_sq (q s)).comp s hdq)).add
+        ((hasDerivAt_min0_sq (r s)).comp s hdr)
+    have hde : HasDerivAt (fun s => Real.exp (-M * s)) (Real.exp (-M * s) * (-M * 1)) s :=
+      ((hasDerivAt_id s).const_mul (-M)).exp
+    have hdF : HasDerivAt F _ s := hde.mul hdE
+    rw [hdF.deriv]
+    set a := min (p s) 0; set b := min (q s) 0; set c := min (r s) 0
+    have hap : a * p s = a * a := by cases min_cases (p s) 0 <;> simp [a, *]
+    have hbq : b * q s = b * b := by cases min_cases (q s) 0 <;> simp [b, *]
+    have hcr : c * r s = c * c := by cases min_cases (r s) 0 <;> simp [c, *]
+    have har : a * r s ≤ a * c := mul_le_mul_of_nonpos_left (min_le_left _ _) (min_le_right _ _)
+    have hbp : b * p s ≤ b * a := mul_le_mul_of_nonpos_left (min_le_left _ _) (min_le_right _ _)
+    have hcq : c * q s ≤ c * b := mul_le_mul_of_nonpos_left (min_le_left _ _) (min_le_right _ _)
+    have hu1 := (hu s).1; have hu2 := (hu s).2
+    have hle : 2 * a * (γ * r s - u s * p s) + 2 * b * (u s * p s - δ * q s) +
+        2 * c * (δ * q s - γ * r s) ≤ M * (a * a + b * b + c * c) := by
+      nlinarith [mul_nonneg hγ (sq_nonneg (a - c)), mul_nonneg hu1 (sq_nonneg (b - a)),
+        mul_nonneg hδ (sq_nonneg (c - b)),
+        mul_nonneg (sub_nonneg.2 hu2) (add_nonneg (mul_self_nonneg a) (mul_self_nonneg b)),
+        mul_nonneg hu1 (mul_self_nonneg a), mul_nonneg hδ (mul_self_nonneg b),
+        mul_nonneg hγ (mul_self_nonneg c), mul_nonneg hδ (mul_self_nonneg a),
+        mul_nonneg hγ (mul_self_nonneg b), mul_nonneg hum (mul_self_nonneg c)]
+    nlinarith [Real.exp_pos (-M * s)]
+  have hint : ∫ s in (0 : ℝ)..t, deriv F s ≤ 0 := by
+    have hmono : ∫ s in (0 : ℝ)..t, deriv F s ≤ ∫ _ in (0 : ℝ)..t, (0 : ℝ) := by
+      apply intervalIntegral.integral_mono_ae_restrict ht.1 hFt.intervalIntegrable_deriv
+        intervalIntegrable_const
+      rw [Filter.EventuallyLE, ae_restrict_iff' measurableSet_Icc]
+      filter_upwards [hF', show ∀ᵐ s : ℝ, s ≠ 0 by rw [ae_iff]; simp,
+        show ∀ᵐ s : ℝ, s ≠ t by rw [ae_iff]; simp] with s hs h0' ht' hm
+      exact hs ⟨lt_of_le_of_ne hm.1 (Ne.symm h0'), lt_of_lt_of_le (lt_of_le_of_ne hm.2 ht') ht.2⟩
+    simpa using hmono
+  have hF0 : F 0 = 0 := by
+    simp [F, E, g, p, min_eq_right h0q, min_eq_right h0r,
+      min_eq_right (show 0 ≤ 1 - q 0 - r 0 by linarith)]
+  have hE0 : E t ≤ 0 := by nlinarith [hFt.integral_deriv_eq_sub, Real.exp_pos (-M * t)]
+  have hmn : min (p t) 0 = 0 ∧ min (q t) 0 = 0 ∧ min (r t) 0 = 0 := by
+    refine ⟨?_, ?_, ?_⟩ <;> nlinarith [mul_self_nonneg (min (p t) 0),
+      mul_self_nonneg (min (q t) 0), mul_self_nonneg (min (r t) 0)]
+  have hp0 : 0 ≤ p t := by linarith [min_le_left (p t) 0]
+  have hq0 : 0 ≤ q t := by linarith [min_le_left (q t) 0]
+  have hr0 : 0 ≤ r t := by linarith [min_le_left (r t) 0]
+  exact ⟨hq0, by linarith, hr0, by linarith, by linarith⟩

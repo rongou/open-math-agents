@@ -1,23 +1,11 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R2_H1_R3_H2_R3
-import Mathlib
 
--- Step Erdos1052.erdos_1052.R2.H2.R2.H1.R2.H1.R3.H2.R3.H2
--- Credit: @dogaozden
-
+-- Adapted from the accepted proof of Erdos1052.erdos_1052.R1.H2.R3.H2.R2.H2.
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R2_H1_R3_H2_R3.H2 := by
   intro P e
-  have hne : ∀ p ∈ P, (1 + p ^ e p) ≠ 0 := fun p _ => by positivity
-  have key : (∏ p ∈ P, (1 + p ^ e p)).factorization 3 = ∑ p ∈ P, (1 + p ^ e p).factorization 3 := by
-    rw [Nat.factorization_prod hne, Finsupp.finsetSum_apply]
-  rw [key]
-  have one_le : ∀ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), 1 ≤ (1 + p ^ e p).factorization 3 := by
-    intro p hp
-    rw [Finset.mem_filter] at hp
-    obtain ⟨-, hp3, k, hk⟩ := hp
-    have hp2 : p ^ 2 % 3 = 1 := by rw [Nat.pow_mod, hp3] <;> norm_num
-    have h2 : p ^ (2 * k) % 3 = 1 := by rw [pow_mul, Nat.pow_mod, hp2, one_pow] <;> norm_num
-    have h3 : p ^ (2 * k + 1) % 3 = 2 := by rw [pow_succ, Nat.mul_mod, h2, hp3] <;> norm_num
-    rw [hk]
-    exact Nat.prime_three.factorization_pos_of_dvd (by positivity) (Nat.dvd_of_mod_eq_zero (by omega))
-  rw [Finset.card_eq_sum_ones]
-  exact (Finset.sum_le_sum one_le).trans (Finset.sum_le_sum_of_subset (Finset.filter_subset _ _))
+  refine (Nat.prime_three.pow_dvd_iff_le_factorization (by positivity)).1 ?_
+  rw [← Finset.prod_const]
+  refine (Finset.prod_dvd_prod_of_dvd _ _ fun p hp => ?_).trans
+    (Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset _ P))
+  obtain ⟨-, h1, h2⟩ := Finset.mem_filter.1 hp
+  simpa [add_comm] using (by omega : 3 ∣ p + 1).trans (h2.nat_add_dvd_pow_add_pow p 1)

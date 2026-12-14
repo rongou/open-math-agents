@@ -4,7 +4,7 @@ import OMAStatements.S_oeis_a069567
 OEIS Foundation, A069567, Smaller of two consecutive primes which are anagrams of each other, 2002, https://oeis.org/A069567
 William D. Banks, Tristan Freiberg and Caroline L. Turnage-Butterbaugh, Consecutive primes in tuples, Theorem 1, 2015, https://arxiv.org/abs/1311.7003
 James Maynard, Small gaps between primes, 2015, https://arxiv.org/abs/1311.4600
-OpenAI, LargePrimeGaps.bombieriVinogradov, 2026, https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6
+OpenAI, LargePrimeGaps.zz81, 2026, https://github.com/openai/math/tree/3344da59991ed94f9ba711217b29c1d760badfa6
 Lean adaptations from proofs/Erdos5.erdos_5.variants.hildebrand_maier.R1.H1.R1.H1.R1.H1.lean and proofs/Erdos6.erdos_6.variants.decreasing.R1.H2.lean.
 The CRT argument adapts reductions/Erdos6.erdos_6.variants.increasing.R1.lean.
 -/
@@ -49,10 +49,10 @@ open Filter
 open Set Filter MeasureTheory
 open scoped Topology ContDiff
 def divisorMultiplicity (k n:ℕ):ℕ:=(ArithmeticFunction.zeta^k) n
-theorem divisorMultiplicity_succ (k n:ℕ) :
+theorem zz3k (k n:ℕ) :
    divisorMultiplicity (k+1) n=∑ d∈n.divisors,divisorMultiplicity k d:=by
  simp only [divisorMultiplicity,pow_succ,mul_zeta_apply]
-theorem reciprocal_divisor_sum_le (f:ℕ -> ℝ) (hf:∀ n,0≤ f n) (Q:ℕ) :
+theorem zz8c (f:ℕ -> ℝ) (hf:∀ n,0≤ f n) (Q:ℕ) :
    (∑ q∈finIcc 1 Q,(∑ d∈q.divisors,f d)/(q:ℝ)) ≤
      (∑ d∈finIcc 1 Q,f d/(d:ℝ))*(harmonic Q:ℝ):=by
  classical
@@ -105,7 +105,7 @@ theorem reciprocal_divisor_sum_le (f:ℕ -> ℝ) (hf:∀ n,0≤ f n) (Q:ℕ) :
      simp only [t,Finset.sum_product,div_eq_mul_inv,Finset.sum_mul,Finset.mul_sum,
        harmonic_eq_sum_Icc,Rat.cast_sum,Rat.cast_inv,Rat.cast_natCast]
      rw [sum_comm]
-theorem sum_divisorMultiplicity_reciprocal_le (k Q:ℕ) :
+theorem zz2g (k Q:ℕ) :
    (∑ q∈finIcc 1 Q,(divisorMultiplicity k q:ℝ)/(q:ℝ)) ≤
      (harmonic Q:ℝ)^k:=by
  induction k with
@@ -115,9 +115,9 @@ theorem sum_divisorMultiplicity_reciprocal_le (k Q:ℕ) :
    · have hQ1:1≤ Q:=Nat.one_le_iff_ne_zero.mpr hQ
      simp [divisorMultiplicity,ArithmeticFunction.one_apply,ite_div,hQ1]
  | succ k ih=>
-   have h:=reciprocal_divisor_sum_le (fun n=>(divisorMultiplicity k n:ℝ))
+   have h:=zz8c (fun n=>(divisorMultiplicity k n:ℝ))
      (fun n=>cast_nonneg _) Q
-   simp only [divisorMultiplicity_succ,Nat.cast_sum] at ⊢
+   simp only [zz3k,Nat.cast_sum] at ⊢
    apply h.trans
    rw [pow_succ]
    exact mul_le_mul_of_nonneg_right ih (by
@@ -150,7 +150,7 @@ def BombieriVinogradov:Prop:=
    ∀ x:ℝ,x₀≤ x ->
      (∑ q∈finIcc 1 ⌊x^(1/2:ℝ)*(rlog x)^(-b)⌋₊,
        (endpointError x q:ℝ))≤ M*x*(rlog x)^(-A)
-theorem harmonic_le_twice_log {Q X:ℕ} (hQX:Q≤ X) (hL:1≤ rlog (X:ℝ)) :
+theorem zz5e {Q X:ℕ} (hQX:Q≤ X) (hL:1≤ rlog (X:ℝ)) :
    (harmonic Q:ℝ)≤2*rlog (X:ℝ):=by
  have hmono:(harmonic Q:ℝ)≤(harmonic X:ℝ):=by
    simp only [harmonic,Rat.cast_sum,Rat.cast_inv,Rat.cast_natCast]
@@ -172,7 +172,7 @@ noncomputable def primeCharPrefix (x:ℝ) {q:ℕ} (χ:ComplexChar q):ℂ:=
  ∑ n∈finIoc 0 ⌊x⌋₊,χ (n:ZMod q)*(Λ n:ℂ)
 noncomputable def primeCharError (x:ℝ) {q:ℕ} (χ:ComplexChar q):ℂ:=
  primeCharPrefix x χ-if χ=1 then (x:ℂ) else 0
-theorem character_prefix_orthogonality (x:ℝ) {q c:ℕ} (hq:0<q)
+theorem zz55 (x:ℝ) {q c:ℕ} (hq:0<q)
    (hc:c<q) (hcop:Coprime c q) :
    ∑ χ:ComplexChar q,χ (c:ZMod q)⁻¹*primeCharPrefix x χ=
      (q.totient:ℂ)*(residuePrefix Λ ⌊x⌋₊ q c:ℂ):=by
@@ -190,7 +190,7 @@ theorem character_prefix_orthogonality (x:ℝ) {q c:ℕ} (hq:0<q)
  apply sum_eq rfl
  intro n _
  split_ifs <;> simp
-theorem character_error_orthogonality (x:ℝ) {q c:ℕ} (hq:0<q)
+theorem zz5x (x:ℝ) {q c:ℕ} (hq:0<q)
    (hc:c<q) (hcop:Coprime c q) :
    ∑ χ:ComplexChar q,χ (c:ZMod q)⁻¹*primeCharError x χ=
      (q.totient:ℂ)*((residuePrefix Λ ⌊x⌋₊ q c-x/q.totient:ℝ):ℂ):=by
@@ -203,17 +203,17 @@ theorem character_error_orthogonality (x:ℝ) {q c:ℕ} (hq:0<q)
    exact (u⁻¹).isUnit
  have ht:(q.totient:ℂ)≠0:=by exact_mod_cast ne_of_gt (Nat.totient_pos.mpr hq)
  simp only [primeCharError,mul_sub,Finset.sum_sub_distrib]
- rw [character_prefix_orthogonality x hq hc hcop]
+ rw [zz55 x hq hc hcop]
  simp only [mul_ite,mul_zero,Finset.sum_ite_eq',Finset.mem_univ,↓reduceIte,MulChar.one_apply huinv,one_mul]
  push_cast
  field_simp
-theorem endpointClassError_le_character_sum (x:ℝ) {q c:ℕ} (hq:0<q)
+theorem zz3a (x:ℝ) {q c:ℕ} (hq:0<q)
    (hc:c<q) (hcop:Coprime c q) :
    |residuePrefix Λ ⌊x⌋₊ q c-x/q.totient|≤
      (∑ χ:ComplexChar q,‖primeCharError x χ‖)/(q.totient:ℝ):=by
  have hphi:(0:ℝ)<q.totient:=by exact_mod_cast Nat.totient_pos.mpr hq
  apply (le_div_iff₀ hphi).mpr
- have hh:=character_error_orthogonality x hq hc hcop
+ have hh:=zz5x x hq hc hcop
  calc
    _=‖(q.totient:ℂ)*((residuePrefix Λ ⌊x⌋₊ q c-x/q.totient:ℝ):ℂ)‖:=by
      rw [norm_mul,Complex.norm_natCast,norm_real,norm_eq_abs,mul_comm]
@@ -226,19 +226,19 @@ theorem endpointClassError_le_character_sum (x:ℝ) {q c:ℕ} (hq:0<q)
      exact mul_le_of_le_one_left (norm_nonneg _) (χ.norm_le_one _)
 noncomputable def characterMeanError (x:ℝ) (q:ℕ):ℝ:=
  (∑ χ:ComplexChar q,‖primeCharError x χ‖)/(q.totient:ℝ)
-theorem characterMeanError_nonneg (x:ℝ) (q:ℕ):0≤characterMeanError x q:=by
+theorem zz8p (x:ℝ) (q:ℕ):0≤characterMeanError x q:=by
  unfold characterMeanError
  positivity
-theorem endpointError_le_characterMeanError (x:ℝ) {q:ℕ} (hq:0<q) :
+theorem zz39 (x:ℝ) {q:ℕ} (hq:0<q) :
    (endpointError x q:ℝ)≤characterMeanError x q:=by
- change (endpointError x q:ℝ)≤(⟨characterMeanError x q,characterMeanError_nonneg x q⟩:NNReal)
+ change (endpointError x q:ℝ)≤(⟨characterMeanError x q,zz8p x q⟩:NNReal)
  apply NNReal.coe_le_coe.mpr
  apply Finset.sup_le
  intro c hc
  split_ifs with hcop
- · exact NNReal.coe_le_coe.mp (endpointClassError_le_character_sum x hq (Finset.mem_range.mp hc) hcop)
+ · exact NNReal.coe_le_coe.mp (zz3a x hq (Finset.mem_range.mp hc) hcop)
  · exact bot_le
-theorem vonMangoldt_noncoprime_sum_le (X:ℕ) {q:ℕ} (hq:0<q) :
+theorem zz5h (X:ℕ) {q:ℕ} (hq:0<q) :
    (∑ n∈(finIoc 0 X).filter (fun n=>¬Coprime n q),
      Λ n)≤(Nat.log 2 X:ℝ)*rlog q:=by
  classical
@@ -274,7 +274,7 @@ theorem vonMangoldt_noncoprime_sum_le (X:ℕ) {q:ℕ} (hq:0<q) :
      sum_le_of_subset hsub (fun _ _ _=>vonMangoldt_nonneg)
    _=rlog ((q^(Nat.log 2 X):ℕ):ℝ):=vonMangoldt_sum
    _=_:=by rw [Nat.cast_pow,log_pow]
-theorem primitiveCharacter_eq_one_iff {q:ℕ} (hq:0<q) (χ:ComplexChar q) :
+theorem zz5r {q:ℕ} (hq:0<q) (χ:ComplexChar q) :
    χ.primitiveCharacter=1 ↔ χ=1:=by
  have:NeZero q:=⟨ne_of_gt hq⟩
  constructor
@@ -282,7 +282,7 @@ theorem primitiveCharacter_eq_one_iff {q:ℕ} (hq:0<q) (χ:ComplexChar q) :
    rw [<-changeLevel_primitiveCharacter χ,h,DirichletCharacter.changeLevel_one]
  · rintro rfl
    exact DirichletCharacter.primitiveCharacter_one
-theorem primeCharPrefix_primitive_difference (x:ℝ) {q:ℕ} (hq:0<q)
+theorem zz2u (x:ℝ) {q:ℕ} (hq:0<q)
    (χ:ComplexChar q) :
    ‖primeCharPrefix x χ-primeCharPrefix x χ.primitiveCharacter‖≤
      (Nat.log 2 ⌊x⌋₊:ℝ)*rlog q:=by
@@ -308,26 +308,26 @@ theorem primeCharPrefix_primitive_difference (x:ℝ) {q:ℕ} (hq:0<q)
          abs_of_nonneg vonMangoldt_nonneg]
        exact mul_le_of_le_one_left vonMangoldt_nonneg
          (χ.primitiveCharacter.norm_le_one _)
-   _≤_:=vonMangoldt_noncoprime_sum_le _ hq
-theorem primeCharError_primitive_difference (x:ℝ) {q:ℕ} (hq:0<q)
+   _≤_:=zz5h _ hq
+theorem zz37 (x:ℝ) {q:ℕ} (hq:0<q)
    (χ:ComplexChar q) :
    ‖primeCharError x χ-primeCharError x χ.primitiveCharacter‖≤
      (Nat.log 2 ⌊x⌋₊:ℝ)*rlog q:=by
  have he:primeCharError x χ-primeCharError x χ.primitiveCharacter=
      primeCharPrefix x χ-primeCharPrefix x χ.primitiveCharacter:=by
-   simp only [primeCharError,primitiveCharacter_eq_one_iff hq χ]
+   simp only [primeCharError,zz5r hq χ]
    ring
  rw [he]
- exact primeCharPrefix_primitive_difference x hq χ
-theorem primeCharError_le_primitive (x:ℝ) {q:ℕ} (hq:0<q)
+ exact zz2u x hq χ
+theorem zz6x (x:ℝ) {q:ℕ} (hq:0<q)
    (χ:ComplexChar q) :
    ‖primeCharError x χ‖≤‖primeCharError x χ.primitiveCharacter‖+
      (Nat.log 2 ⌊x⌋₊:ℝ)*rlog q:=by
  have hn:=norm_add_le (primeCharError x χ.primitiveCharacter)
    (primeCharError x χ-primeCharError x χ.primitiveCharacter)
  rw [add_sub_cancel] at hn
- exact hn.trans (add_le_add_right (primeCharError_primitive_difference x hq χ) _)
-theorem characterMeanError_le_primitive_average (x:ℝ) {q:ℕ} (hq:0<q) :
+ exact hn.trans (add_le_add_right (zz37 x hq χ) _)
+theorem zz22 (x:ℝ) {q:ℕ} (hq:0<q) :
    characterMeanError x q≤
      (∑ χ:ComplexChar q,‖primeCharError x χ.primitiveCharacter‖)/(q.totient:ℝ)+
      (Nat.log 2 ⌊x⌋₊:ℝ)*rlog q:=by
@@ -340,7 +340,7 @@ theorem characterMeanError_le_primitive_average (x:ℝ) {q:ℕ} (hq:0<q) :
  calc
    _≤(∑ χ:ComplexChar q,(‖primeCharError x χ.primitiveCharacter‖+
        (Nat.log 2 ⌊x⌋₊:ℝ)*rlog q))/(q.totient:ℝ):=
-     div_le_div_of_nonneg_right (Finset.sum_le_sum (fun χ _=>primeCharError_le_primitive x hq χ)) hphi.le
+     div_le_div_of_nonneg_right (Finset.sum_le_sum (fun χ _=>zz6x x hq χ)) hphi.le
    _=_:=by
      rw [sum_add_distrib,Finset.sum_const,card_univ,hcard,nsmul_eq_mul,add_div]
      congr 1
@@ -348,7 +348,7 @@ theorem characterMeanError_le_primitive_average (x:ℝ) {q:ℕ} (hq:0<q) :
 noncomputable def primitiveError (x:ℝ) (d:ℕ):ℝ:=
  ∑ χ∈(Finset.univ:Finset (ComplexChar d)).filter IsPrimitive,
    ‖primeCharError x χ‖
-theorem primitiveError_nonneg (x:ℝ) (d:ℕ):0≤primitiveError x d:=by
+theorem zz5c (x:ℝ) (d:ℕ):0≤primitiveError x d:=by
  unfold primitiveError
  positivity
 theorem induced_primitive_sum_le (x:ℝ) {q:ℕ} (hq:0<q) :
@@ -378,13 +378,13 @@ theorem induced_primitive_sum_le (x:ℝ) {q:ℕ} (hq:0<q) :
    _≤∑ p∈S,‖primeCharError x p.2‖:=
      sum_le_of_subset hsub (fun _ _ _=>norm_nonneg _)
    _=_:=by rw [Finset.sum_sigma]; rfl
-theorem endpointError_le_primitive_conductors (x:ℝ) {q:ℕ} (hq:0<q) :
+theorem zz2i (x:ℝ) {q:ℕ} (hq:0<q) :
    (endpointError x q:ℝ)≤(∑ d∈q.divisors,primitiveError x d)/(q.totient:ℝ)+
      (Nat.log 2 ⌊x⌋₊:ℝ)*rlog q:=by
- apply (endpointError_le_characterMeanError x hq).trans
- apply (characterMeanError_le_primitive_average x hq).trans
+ apply (zz39 x hq).trans
+ apply (zz22 x hq).trans
  exact add_le_add_left (div_le_div_of_nonneg_right (induced_primitive_sum_le x hq) (cast_nonneg _)) _
-theorem nat_le_card_divisors_mul_totient (q:ℕ):q≤q.divisors.card*q.totient:=by
+theorem zz49 (q:ℕ):q≤q.divisors.card*q.totient:=by
  calc
    q=∑ d∈q.divisors,d.totient:=(Nat.sum_totient q).symm
    _≤∑ _d∈q.divisors,q.totient:=by
@@ -394,7 +394,7 @@ theorem nat_le_card_divisors_mul_totient (q:ℕ):q≤q.divisors.card*q.totient:=
        (Nat.totient_dvd_of_dvd (Nat.mem_divisors.mp hd).1)
    _=_:=by simp
 theorem divisorMultiplicity_two (q:ℕ):divisorMultiplicity 2 q=q.divisors.card:=by
- rw [show 2=1+1 from rfl,divisorMultiplicity_succ]
+ rw [show 2=1+1 from rfl,zz3k]
  calc
    _=∑ _d∈q.divisors,1:=by
      apply sum_eq rfl
@@ -402,16 +402,16 @@ theorem divisorMultiplicity_two (q:ℕ):divisorMultiplicity 2 q=q.divisors.card:
      simp [divisorMultiplicity,zeta_apply_ne
        (Nat.pos_of_dvd_of_pos (Nat.mem_divisors.mp hd).1 (Nat.pos_of_ne_zero (Nat.mem_divisors.mp hd).2)).ne']
    _=_:=by simp
-theorem sum_totient_reciprocal_le (Q:ℕ) :
+theorem zz2z (Q:ℕ) :
    (∑ q∈finIcc 1 Q,(1:ℝ)/(q.totient:ℝ))≤(harmonic Q:ℝ)^2:=by
  apply le_trans (Finset.sum_le_sum (g:=fun q=>(divisorMultiplicity 2 q:ℝ)/(q:ℝ)) ?_)
-   (sum_divisorMultiplicity_reciprocal_le 2 Q)
+   (zz2g 2 Q)
  intro q hq
  have hq0:(0:ℝ)<q:=by exact_mod_cast (Finset.mem_Icc.mp hq).1
  have hp:(0:ℝ)<q.totient:=by exact_mod_cast Nat.totient_pos.mpr (Finset.mem_Icc.mp hq).1
  rw [divisorMultiplicity_two,div_le_div_iff₀ hp hq0,one_mul]
- exact_mod_cast nat_le_card_divisors_mul_totient q
-theorem reciprocal_totient_divisor_sum_le (f:ℕ -> ℝ) (hf:∀ n,0≤ f n) (Q:ℕ) :
+ exact_mod_cast zz49 q
+theorem zz3r (f:ℕ -> ℝ) (hf:∀ n,0≤ f n) (Q:ℕ) :
    (∑ q∈finIcc 1 Q,(∑ d∈q.divisors,f d)/(q.totient:ℝ)) ≤
      (∑ d∈finIcc 1 Q,f d/(d.totient:ℝ))*(harmonic Q:ℝ)^2:=by
  classical
@@ -472,20 +472,20 @@ theorem reciprocal_totient_divisor_sum_le (f:ℕ -> ℝ) (hf:∀ n,0≤ f n) (Q:
    _=(∑ d∈finIcc 1 Q,f d/(d.totient:ℝ))*(∑ k∈finIcc 1 Q,(1:ℝ)/k.totient):=by
      simp only [t,Finset.sum_product,div_eq_mul_inv,one_mul,Finset.sum_mul,Finset.mul_sum]
      rw [sum_comm]
-   _≤_:=mul_le_mul_of_nonneg_left (sum_totient_reciprocal_le Q)
+   _≤_:=mul_le_mul_of_nonneg_left (zz2z Q)
      (Finset.sum_nonneg (fun _ _=>div_nonneg (hf _) (cast_nonneg _)))
-theorem endpointErrors_le_primitive_weighted_sum (x:ℝ) (Q:ℕ) :
+theorem zz1z (x:ℝ) (Q:ℕ) :
    (∑ q∈finIcc 1 Q,(endpointError x q:ℝ))≤
      (∑ d∈finIcc 1 Q,primitiveError x d/(d.totient:ℝ))*(harmonic Q:ℝ)^2+
      (Q:ℝ)*(Nat.log 2 ⌊x⌋₊:ℝ)*rlog Q:=by
  calc
    _≤∑ q∈finIcc 1 Q,((∑ d∈q.divisors,primitiveError x d)/(q.totient:ℝ)+
        (Nat.log 2 ⌊x⌋₊:ℝ)*rlog q):=
-     Finset.sum_le_sum (fun q hq=>endpointError_le_primitive_conductors x (Finset.mem_Icc.mp hq).1)
+     Finset.sum_le_sum (fun q hq=>zz2i x (Finset.mem_Icc.mp hq).1)
    _=(∑ q∈finIcc 1 Q,(∑ d∈q.divisors,primitiveError x d)/(q.totient:ℝ))+
        ∑ q∈finIcc 1 Q,(Nat.log 2 ⌊x⌋₊:ℝ)*rlog q:=sum_add_distrib
    _≤_:=by
-     apply add_le_add (reciprocal_totient_divisor_sum_le _ (primitiveError_nonneg x) Q)
+     apply add_le_add (zz3r _ (zz5c x) Q)
      calc
        _≤∑ _q∈finIcc 1 Q,(Nat.log 2 ⌊x⌋₊:ℝ)*rlog Q:=by
          apply Finset.sum_le_sum
@@ -496,7 +496,7 @@ theorem endpointErrors_le_primitive_weighted_sum (x:ℝ) (Q:ℕ) :
        _=_:=by simp [mul_assoc]
 noncomputable def cutoff (T:ℕ) (f:ArithmeticFunction ℝ):ArithmeticFunction ℝ:=
  ⟨fun n=>if n≤T then f n else 0,by simp⟩
-@[simp] theorem arithmeticCutoff_apply (T n:ℕ) (f:ArithmeticFunction ℝ) :
+@[simp] theorem zz09 (T n:ℕ) (f:ArithmeticFunction ℝ) :
    cutoff T f n=if n≤T then f n else 0:=rfl
 theorem vaughan_identity (U V:ℕ) :
    Λ =
@@ -515,7 +515,7 @@ theorem vaughan_identity (U V:ℕ) :
 noncomputable def typeIICoeff (U:ℕ):ArithmeticFunction ℝ:=
  (Λ-cutoff U Λ)*
    (ArithmeticFunction.zeta:ArithmeticFunction ℝ)
-theorem typeIICoeff_eq (U n:ℕ) :
+theorem zz8s (U n:ℕ) :
    typeIICoeff U n=
      ∑ d∈n.divisors,if U<d then Λ d else 0:=by
  rw [typeIICoeff,ArithmeticFunction.coe_mul_zeta_apply]
@@ -527,11 +527,11 @@ theorem typeIICoeff_eq (U n:ℕ) :
  · simp [hd,lt_of_not_ge hd]
 theorem typeIICoeff_nonneg (U n:ℕ) :
    0≤typeIICoeff U n:=by
- rw [typeIICoeff_eq]
+ rw [zz8s]
  exact Finset.sum_nonneg (fun _ _=>by split_ifs <;> positivity)
 theorem typeIICoeff_le_log (U n:ℕ) :
    typeIICoeff U n≤rlog n:=by
- rw [typeIICoeff_eq,<-vonMangoldt_sum]
+ rw [zz8s,<-vonMangoldt_sum]
  apply Finset.sum_le_sum
  intro d _
  split_ifs
@@ -539,7 +539,7 @@ theorem typeIICoeff_le_log (U n:ℕ) :
  · exact vonMangoldt_nonneg
 theorem typeIICoeff_zero_of_le {U n:ℕ} (hn:n≤U) :
    typeIICoeff U n=0:=by
- rw [typeIICoeff_eq]
+ rw [zz8s]
  apply sum_eq_zero
  intro d hd
  have hdle:=le_of_dvd (Nat.pos_of_ne_zero (Nat.mem_divisors.mp hd).2)
@@ -557,7 +557,7 @@ open scoped ContDiff
 open Topology
 open scoped Convolution ContDiff Pointwise
 open scoped ComplexConjugate
-theorem symmetric_kernel_quadratic_le {ι:Type*} (s:Finset ι) (a:ι->ℝ)
+theorem zz5j {ι:Type*} (s:Finset ι) (a:ι->ℝ)
    (w:ι->ι->ℝ) (hw:∀ i∈s,∀ j∈s,0≤w i j)
    (hs:∀ i∈s,∀ j∈s,w i j=w j i) :
    (∑ i∈s,∑ j∈s,a i*a j*w i j)≤∑ i∈s,a i^2*(∑ j∈s,w i j):=by
@@ -583,7 +583,7 @@ theorem symmetric_kernel_quadratic_le {ι:Type*} (s:Finset ι) (a:ι->ℝ)
      rw [hswap]
      simp only [Finset.mul_sum]
      ring
-theorem norm_sum_smul_sq_le_gram {ι E:Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
+theorem zz3j {ι E:Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
    (s:Finset ι) (v:ι->E) (c:ι->ℂ) :
    ‖∑ i∈s,c i • v i‖^2≤∑ i∈s,‖c i‖^2*(∑ j∈s,‖inner ℂ (v i) (v j)‖):=by
  calc
@@ -605,7 +605,7 @@ theorem norm_sum_smul_sq_le_gram {ι E:Type*} [NormedAddCommGroup E] [InnerProdu
      intro j _
      simpa only [norm_mul,norm_conj,mul_assoc] using
        re_le_norm (conj (c i)*(c j*inner ℂ (v i) (v j)))
-   _≤_:=symmetric_kernel_quadratic_le s (fun i=>‖c i‖)
+   _≤_:=zz5j s (fun i=>‖c i‖)
      (fun i j=>‖inner ℂ (v i) (v j)‖) (fun _ _ _ _=>norm_nonneg _)
      (fun i _ j _=>by rw [<-inner_conj_symm,norm_conj])
 theorem gram_large_sieve {ι E:Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
@@ -617,7 +617,7 @@ theorem gram_large_sieve {ι E:Type*} [NormedAddCommGroup E] [InnerProductSpace 
  let A:ℝ:=∑ i∈s,‖c i‖^2
  have hA:0≤A:=Finset.sum_nonneg (fun _ _=>sq_nonneg _)
  have hy:‖y‖^2≤B*A:=by
-   apply (norm_sum_smul_sq_le_gram s v c).trans
+   apply (zz3j s v c).trans
    calc
      _≤∑ i∈s,‖c i‖^2*B:=Finset.sum_le_sum
        (fun i hi=>mul_le_mul_of_nonneg_left (hrows i hi) (sq_nonneg _))
@@ -696,7 +696,7 @@ theorem exponential_sum_bound (N:ℕ) {x:ℝ} (hx:|x|≤1/2) (hx0:x≠0) :
  simp_rw [bvExp_nat_mul]
  apply (le_div_iff₀ (by positivity:(0:ℝ)<2*|x|)).mpr
  nlinarith
-theorem reciprocal_sum_le_harmonic {ι:Type*} (s:Finset ι) (t:ι->ℝ) (D:ℕ)
+theorem zz7j {ι:Type*} (s:Finset ι) (t:ι->ℝ) (D:ℕ)
    (ht:∀ i∈s,1≤t i ∧ t i≤D)
    (hsep:∀ i∈s,∀ j∈s,i≠j->1≤|t i-t j|) :
    (∑ i∈s,1/t i)≤(harmonic D:ℝ):=by
@@ -729,12 +729,12 @@ theorem reciprocal_sum_le_harmonic {ι:Type*} (s:Finset ι) (t:ι->ℝ) (D:ℕ)
      sum_le_of_subset (Finset.image_subset_iff.mpr hr)
        (fun _ _ _=>by positivity)
    _=_:=by simp [harmonic_eq_sum_Icc]
-theorem reciprocal_sum_le_scaled_harmonic {ι:Type*} (s:Finset ι) (t:ι->ℝ)
+theorem zz3s {ι:Type*} (s:Finset ι) (t:ι->ℝ)
    {D:ℕ} (hD:0<D) (ht:∀ i∈s,1/(D:ℝ)≤t i ∧ t i≤1)
    (hsep:∀ i∈s,∀ j∈s,i≠j->1/(D:ℝ)≤|t i-t j|) :
    (∑ i∈s,1/t i)≤(D:ℝ)*(harmonic D:ℝ):=by
  have hDr:0<(D:ℝ):=by exact_mod_cast hD
- have hh:=reciprocal_sum_le_harmonic s (fun i=>(D:ℝ)*t i) D
+ have hh:=zz7j s (fun i=>(D:ℝ)*t i) D
    (fun i hi=>⟨by
      have h:=mul_le_mul_of_nonneg_left (ht i hi).1 hDr.le
      field_simp at h
@@ -773,7 +773,7 @@ theorem exponential_sum_centered (N:ℕ) (x:ℝ) :
    (∑ n∈Finset.range N,bvExp ((n:ℝ)*bvCentered x))=
      ∑ n∈Finset.range N,bvExp ((n:ℝ)*x):=by
  simp_rw [bvExp_nat_mul,bvExp_centered]
-theorem centered_difference_separated {ι:Type*} (s:Finset ι) (θ:ι->ℝ) {D:ℕ}
+theorem zz5z {ι:Type*} (s:Finset ι) (θ:ι->ℝ) {D:ℕ}
    (hsep:∀ i∈s,∀ j∈s,i≠j->∀ m:ℤ,1/(D:ℝ)≤|θ i-θ j-m|)
    (a:ℝ) {i j:ι} (hi:i∈s) (hj:j∈s) (hij:i≠j) :
    1/(D:ℝ)≤|bvCentered (θ i-a)-bvCentered (θ j-a)|:=by
@@ -782,7 +782,7 @@ theorem centered_difference_separated {ι:Type*} (s:Finset ι) (θ:ι->ℝ) {D:�
  convert h using 2
  push_cast
  ring
-theorem exponential_kernel_row_bound {ι:Type*} (s:Finset ι) (θ:ι->ℝ)
+theorem zz1w {ι:Type*} (s:Finset ι) (θ:ι->ℝ)
    {D:ℕ} (hD:0<D)
    (hsep:∀ i∈s,∀ j∈s,i≠j->∀ m:ℤ,1/(D:ℝ)≤|θ i-θ j-m|)
    (N:ℕ) {i:ι} (hi:i∈s) :
@@ -803,12 +803,12 @@ theorem exponential_kernel_row_bound {ι:Type*} (s:Finset ι) (θ:ι->ℝ)
    exact (not_le_of_gt (one_div_pos.mpr hDr)) h
  have hpair:∀ j∈t,∀ k∈t,j≠k->1/(D:ℝ)≤|r j-r k|:=by
    intro j hj k hk hjk
-   exact centered_difference_separated s θ hsep (θ i)
+   exact zz5z s θ hsep (θ i)
      (Finset.mem_of_mem_erase hj) (Finset.mem_of_mem_erase hk) hjk
  have hhalf:∀ b:Bool,
      (∑ j∈t.filter (fun j=>decide (0≤r j)=b),1/|r j|)≤(D:ℝ)*(harmonic D:ℝ):=by
    intro b
-   apply reciprocal_sum_le_scaled_harmonic _ _ hD
+   apply zz3s _ _ hD
    · intro j hj
      exact ⟨hr j ((Finset.mem_filter.mp hj).1),(abs_bvCentered_le _).trans (by norm_num)⟩
    · intro j hj k hk hjk
@@ -844,7 +844,7 @@ theorem exponential_kernel_row_bound {ι:Type*} (s:Finset ι) (θ:ι->ℝ)
  linarith
 noncomputable def bvExponentialVector (N:ℕ) (θ:ℝ):EuclideanSpace ℂ (Fin N):=
  WithLp.toLp 2 (fun n=>bvExp (-((n:ℕ):ℝ)*θ))
-theorem inner_bvExponentialVector (N:ℕ) (θ η:ℝ) :
+theorem zz8j (N:ℕ) (θ η:ℝ) :
    inner ℂ (bvExponentialVector N θ) (bvExponentialVector N η)=
      ∑ n∈Finset.range N,bvExp ((n:ℝ)*(θ-η)):=by
  simp only [PiLp.inner_apply,RCLike.inner_apply,bvExponentialVector]
@@ -855,7 +855,7 @@ theorem inner_bvExponentialVector (N:ℕ) (θ η:ℝ) :
    ring
  simp_rw [he]
  exact sum_univ_eq_sum_range (fun n:ℕ=>bvExp ((n:ℝ)*(θ-η))) N
-theorem inner_bvExponentialVector_coefficients (N:ℕ) (θ:ℝ) (a:Fin N->ℂ) :
+theorem zz2b (N:ℕ) (θ:ℝ) (a:Fin N->ℂ) :
    inner ℂ (bvExponentialVector N θ) (WithLp.toLp 2 a)=
      ∑ n:Fin N,a n*bvExp (((n:ℕ):ℝ)*θ):=by
  simp only [PiLp.inner_apply,RCLike.inner_apply,bvExponentialVector]
@@ -877,8 +877,8 @@ theorem additive_large_sieve {ι:Type*} (s:Finset ι) (θ:ι->ℝ)
  have hr:∀ i∈s,(∑ j∈s,‖inner ℂ (bvExponentialVector N (θ i))
      (bvExponentialVector N (θ j))‖)≤(N:ℝ)+(D:ℝ)*(harmonic D:ℝ):=by
    intro i hi
-   simp_rw [inner_bvExponentialVector]
-   have hh:=exponential_kernel_row_bound s (fun i=>-θ i) hD
+   simp_rw [zz8j]
+   have hh:=zz1w s (fun i=>-θ i) hD
      (fun j hj k hk hjk m=>by
        have h:=hsep j hj k hk hjk (-m)
        have he:-θ j- -θ k-(m:ℝ)=-(θ j-θ k-(-m:ℤ)):=by
@@ -895,14 +895,14 @@ theorem additive_large_sieve {ι:Type*} (s:Finset ι) (θ:ι->ℝ)
    congr 1
    ring
  have h:=gram_large_sieve s (fun i=>bvExponentialVector N (θ i)) hB hr (WithLp.toLp 2 a)
- simpa only [inner_bvExponentialVector_coefficients,EuclideanSpace.norm_sq_eq,WithLp.ofLp_toLp] using h
+ simpa only [zz2b,EuclideanSpace.norm_sq_eq,WithLp.ofLp_toLp] using h
 theorem rat_abs_lower (r:ℚ) (hr:r≠0):1/(r.den:ℝ)≤|(r:ℝ)|:=by
  have hn:r.num≠0:=fun h=>hr (Rat.zero_of_num_zero h)
  have ha:(1:ℝ)≤|(r.num:ℝ)|:=by
    exact_mod_cast Int.one_le_abs hn
  rw [Rat.cast_def,abs_div,abs_of_pos (by exact_mod_cast r.den_pos:(0:ℝ)<r.den)]
  exact div_le_div_of_nonneg_right ha (cast_nonneg _)
-theorem rational_frequency_separation {r t:ℚ} {Q:ℕ}
+theorem zz5m {r t:ℚ} {Q:ℕ}
    (hr:0≤r ∧ r<1) (ht:0≤t ∧ t<1) (hrt:r≠t)
    (hrQ:r.den≤Q) (htQ:t.den≤Q) (m:ℤ) :
    1/((Q^2:ℕ):ℝ)≤|(r:ℝ)-(t:ℝ)-m|:=by
@@ -927,12 +927,12 @@ theorem rational_frequency_separation {r t:ℚ} {Q:ℕ}
  exact (one_div_le_one_div_of_le
    (by exact_mod_cast (r-t-(m:ℚ)).den_pos:(0:ℝ)<(r-t-(m:ℚ)).den)
    (by exact_mod_cast hd)).trans hl
-theorem rational_additive_large_sieve (s:Finset ℚ) {Q:ℕ} (hQ:0<Q)
+theorem zz5n (s:Finset ℚ) {Q:ℕ} (hQ:0<Q)
    (hs:∀ r∈s,0≤r ∧ r<1 ∧ r.den≤Q) (N:ℕ) (a:Fin N->ℂ) :
    (∑ r∈s,‖∑ n:Fin N,a n*bvExp (((n:ℕ):ℝ)*(r:ℝ))‖^2)≤
      ((N:ℝ)+(Q:ℝ)^2*(harmonic (Q^2):ℝ))*(∑ n:Fin N,‖a n‖^2):=by
  have h:=additive_large_sieve s (fun r=>(r:ℝ)) (pow_pos hQ 2)
-   (fun r hr t ht hrt m=>rational_frequency_separation
+   (fun r hr t ht hrt m=>zz5m
      ⟨(hs r hr).1,(hs r hr).2.1⟩ ⟨(hs t ht).1,(hs t ht).2.1⟩ hrt
      (hs r hr).2.2 (hs t ht).2.2 m) N a
  simpa only [Nat.cast_pow] using h
@@ -952,7 +952,7 @@ theorem conj_stdAddChar {q:ℕ} [NeZero q] (a:ZMod q) :
    conj (stdAddChar a)=stdAddChar (-a):=by
  rw [ZMod.stdAddChar_apply,ZMod.stdAddChar_apply,AddChar.map_neg_eq_inv]
  exact Circle.coe_inv_eq_conj (ZMod.toCircle a) |>.symm
-theorem conj_gaussSum_eq_dft_inverse {q:ℕ} [NeZero q] (χ:ComplexChar q) :
+theorem zz6o {q:ℕ} [NeZero q] (χ:ComplexChar q) :
    conj (gaussSum χ stdAddChar)=dft (χ⁻¹:ComplexChar q) 1:=by
  simp only [gaussSum,map_sum,map_mul,ZMod.dft_apply,smul_eq_mul,mul_one]
  apply sum_eq rfl
@@ -960,7 +960,7 @@ theorem conj_gaussSum_eq_dft_inverse {q:ℕ} [NeZero q] (χ:ComplexChar q) :
  rw [conj_stdAddChar]
  have h:conj (χ a)=(χ⁻¹) a:=MulChar.star_apply' χ a
  rw [h,mul_comm]
-theorem primitive_gauss_mul_conjugate {q:ℕ} [NeZero q] {χ:ComplexChar q}
+theorem zz5p {q:ℕ} [NeZero q] {χ:ComplexChar q}
    (hχ:χ.IsPrimitive) :
    gaussSum χ stdAddChar*conj (gaussSum χ stdAddChar)=(q:ℂ):=by
  have hf:dft χ=(fun k=>χ⁻¹ (-k)*gaussSum χ stdAddChar):=by
@@ -970,11 +970,11 @@ theorem primitive_gauss_mul_conjugate {q:ℕ} [NeZero q] {χ:ComplexChar q}
  rw [hf,ZMod.dft_mul_const,ZMod.dft_comp_neg] at hh
  change dft (χ⁻¹:ComplexChar q) (-(-1))*gaussSum χ stdAddChar=_ at hh
  simp only [neg_neg,map_one,smul_eq_mul,mul_one] at hh
- rw [conj_gaussSum_eq_dft_inverse,mul_comm]
+ rw [zz6o,mul_comm]
  exact hh
-theorem primitive_gauss_norm_sq {q:ℕ} [NeZero q] {χ:ComplexChar q}
+theorem zz3y {q:ℕ} [NeZero q] {χ:ComplexChar q}
    (hχ:χ.IsPrimitive):‖gaussSum χ stdAddChar‖^2=(q:ℝ):=by
- have h:=primitive_gauss_mul_conjugate hχ
+ have h:=zz5p hχ
  rw [mul_conj,Complex.normSq_eq_norm_sq] at h
  exact_mod_cast h
 noncomputable def characterUnitVector {q:ℕ} [NeZero q] (u:(ZMod q)ˣ) :
@@ -983,7 +983,7 @@ theorem conj_character_unit {q:ℕ} [NeZero q] (χ:ComplexChar q) (u:(ZMod q)ˣ)
    conj (χ u)=χ (u.val⁻¹):=by
  change star (χ (u:ZMod q))=_
  rw [MulChar.star_apply',MulChar.inv_apply,Ring.inverse_unit,ZMod.inv_coe_unit]
-theorem inner_characterUnitVector {q:ℕ} [NeZero q] (u v:(ZMod q)ˣ) :
+theorem zz8i {q:ℕ} [NeZero q] (u v:(ZMod q)ˣ) :
    inner ℂ (characterUnitVector u) (characterUnitVector v)=if u=v then (q.totient:ℂ) else 0:=by
  classical
  simp only [PiLp.inner_apply,RCLike.inner_apply,characterUnitVector]
@@ -995,17 +995,17 @@ theorem inner_characterUnitVector {q:ℕ} [NeZero q] (u v:(ZMod q)ˣ) :
    rw [mul_comm]
  rw [he,sum_char_inv_mul_char_eq ℂ u.isUnit]
  simp only [Units.val_inj]
-theorem character_transform_bound {q:ℕ} [NeZero q] (f:(ZMod q)ˣ->ℂ) :
+theorem zz8o {q:ℕ} [NeZero q] (f:(ZMod q)ˣ->ℂ) :
    (∑ χ:ComplexChar q,‖∑ u:(ZMod q)ˣ,f u*χ u‖^2)≤
      (q.totient:ℝ)*(∑ u:(ZMod q)ˣ,‖f u‖^2):=by
  classical
  have hv:∀ u:(ZMod q)ˣ,(∑ v:(ZMod q)ˣ,
      ‖inner ℂ (characterUnitVector u) (characterUnitVector v)‖)=(q.totient:ℝ):=by
    intro u
-   simp only [inner_characterUnitVector]
+   simp only [zz8i]
    simp_rw [apply_ite norm]
    simp
- have h:=norm_sum_smul_sq_le_gram Finset.univ (fun u:(ZMod q)ˣ=>characterUnitVector u) f
+ have h:=zz3j Finset.univ (fun u:(ZMod q)ˣ=>characterUnitVector u) f
  simp_rw [hv] at h
  rw [<-Finset.sum_mul,mul_comm] at h
  rw [EuclideanSpace.norm_sq_eq] at h
@@ -1015,7 +1015,7 @@ noncomputable def seqCharSum {q N:ℕ} (a:Fin N->ℂ) (χ:ComplexChar q):ℂ:=
  ∑ n:Fin N,a n*χ ((n:ℕ):ZMod q)
 noncomputable def fourierSum {q N:ℕ} [NeZero q] (a:Fin N->ℂ) (u:ZMod q):ℂ:=
  ∑ n:Fin N,a n*stdAddChar (((n:ℕ):ZMod q)*u)
-theorem primitive_inverse {q:ℕ} {χ:ComplexChar q} (hχ:χ.IsPrimitive) :
+theorem zz4q {q:ℕ} {χ:ComplexChar q} (hχ:χ.IsPrimitive) :
    (χ⁻¹).IsPrimitive:=by
  change (χ⁻¹).conductor=q
  rw [conductor_inv]
@@ -1031,12 +1031,12 @@ theorem multiply_sum_units {q:ℕ} [NeZero q] (χ:ComplexChar q) (f:ZMod q->ℂ)
    rw [MulChar.map_nonunit _ hu,zero_mul]
  · intro u
    rfl
-theorem primitive_character_gauss_expansion {q N:ℕ} [NeZero q]
+theorem zz0x {q N:ℕ} [NeZero q]
    (a:Fin N->ℂ) {χ:ComplexChar q} (hχ:χ.IsPrimitive) :
    gaussSum (χ⁻¹) stdAddChar*seqCharSum a χ=
      ∑ u:(ZMod q)ˣ,fourierSum (q:=q) a (u:ZMod q)*(χ⁻¹) u:=by
  have hg (n:Fin N):=gaussSum_mulShift_of_isPrimitive stdAddChar
-   (primitive_inverse hχ) (((n:ℕ):ZMod q))
+   (zz4q hχ) (((n:ℕ):ZMod q))
  simp only [inv_inv] at hg
  unfold seqCharSum
  rw [Finset.mul_sum]
@@ -1059,7 +1059,7 @@ theorem primitive_character_gauss_expansion {q N:ℕ} [NeZero q]
      apply sum_eq rfl
      intro u _
      rw [mul_comm]
-theorem primitive_character_energy_le {q N:ℕ} [NeZero q] (a:Fin N->ℂ) :
+theorem zz5q {q N:ℕ} [NeZero q] (a:Fin N->ℂ) :
    (q:ℝ)/(q.totient:ℝ)*
        (∑ χ∈(Finset.univ:Finset (ComplexChar q)).filter (fun χ=>χ.IsPrimitive),
          ‖seqCharSum a χ‖^2)≤
@@ -1077,14 +1077,14 @@ theorem primitive_character_energy_le {q N:ℕ} [NeZero q] (a:Fin N->ℂ) :
        apply sum_eq rfl
        intro χ hχ
        have hp:=(Finset.mem_filter.mp hχ).2
-       have h:=congrArg (fun z:ℂ=>‖z‖^2) (primitive_character_gauss_expansion a hp)
-       rwa [norm_mul,mul_pow,primitive_gauss_norm_sq (primitive_inverse hp)] at h
+       have h:=congrArg (fun z:ℂ=>‖z‖^2) (zz0x a hp)
+       rwa [norm_mul,mul_pow,zz3y (zz4q hp)] at h
      _≤∑ χ:ComplexChar q,‖∑ u:(ZMod q)ˣ,fourierSum (q:=q) a (u:ZMod q)*(χ⁻¹) u‖^2:=
        sum_le_of_subset (filter_subset _ _) (fun _ _ _=>sq_nonneg _)
      _=∑ χ:ComplexChar q,‖∑ u:(ZMod q)ˣ,fourierSum (q:=q) a (u:ZMod q)*χ u‖^2:=by
        exact Fintype.sum_bijective (fun χ:ComplexChar q=>χ⁻¹)
          inv_involutive.bijective _ _ (fun _=>rfl)
-     _≤_:=character_transform_bound _
+     _≤_:=zz8o _
  rw [div_mul_eq_mul_div]
  exact (div_le_iff₀ hφ).mpr (by simpa only [mul_comm] using hs)
 noncomputable def unitFrequency {q:ℕ} [NeZero q] (u:(ZMod q)ˣ):ℚ:=(u.val.val:ℚ)/q
@@ -1097,7 +1097,7 @@ theorem unitFrequency_den {q:ℕ} [NeZero q] (u:(ZMod q)ˣ):(unitFrequency u).de
  rw [he,Rat.den_divInt]
  simp only [if_neg (Int.natCast_ne_zero.mpr (NeZero.ne q)),Int.natAbs_natCast,
    Int.gcd_natCast_natCast,hc.symm.gcd_eq_one,Nat.div_one]
-theorem unitFrequency_bounds {q:ℕ} [NeZero q] (u:(ZMod q)ˣ) :
+theorem zz63 {q:ℕ} [NeZero q] (u:(ZMod q)ˣ) :
    0≤unitFrequency u ∧ unitFrequency u<1:=by
  have hq:(0:ℚ)<q:=by exact_mod_cast NeZero.pos q
  exact ⟨div_nonneg (cast_nonneg _) hq.le,(div_lt_one hq).mpr (by exact_mod_cast ZMod.val_lt u.val)⟩
@@ -1134,7 +1134,7 @@ theorem fourierSum_eq_bvExp {q N:ℕ} [NeZero q] (a:Fin N->ℂ) (u:(ZMod q)ˣ) :
  push_cast
  congr 1
  ring
-theorem multiplicative_large_sieve (Q N:ℕ) (a:Fin N->ℂ) :
+theorem zz12 (Q N:ℕ) (a:Fin N->ℂ) :
    (∑ q:Fin Q,((q.val+1:ℕ):ℝ)/((q.val+1).totient:ℝ)*
      (∑ χ∈(Finset.univ:Finset (ComplexChar (q.val+1))).filter (fun χ=>χ.IsPrimitive),
        ‖seqCharSum a χ‖^2))≤
@@ -1150,12 +1150,12 @@ theorem multiplicative_large_sieve (Q N:ℕ) (a:Fin N->ℂ) :
  have hs:∀ r∈s,0≤r ∧ r<1 ∧ r.den≤Q:=by
    intro r hr
    obtain ⟨⟨q,u⟩,_,rfl⟩:=Finset.mem_image.mp hr
-   exact ⟨(unitFrequency_bounds u).1,(unitFrequency_bounds u).2,by
+   exact ⟨(zz63 u).1,(zz63 u).2,by
      rw [fareyFrequency,unitFrequency_den]
      omega⟩
  calc
    _≤∑ q:Fin Q,∑ u:(ZMod (q.val+1))ˣ,‖fourierSum (q:=q.val+1) a (u:ZMod (q.val+1))‖^2:=
-     Finset.sum_le_sum (fun _ _=>primitive_character_energy_le a)
+     Finset.sum_le_sum (fun _ _=>zz5q a)
    _=∑ r∈s,‖∑ n:Fin N,a n*bvExp (((n:ℕ):ℝ)*(r:ℝ))‖^2:=by
      dsimp only [s]
      rw [sum_image (fareyFrequency_injective Q).injOn,Fintype.sum_sigma]
@@ -1165,7 +1165,7 @@ theorem multiplicative_large_sieve (Q N:ℕ) (a:Fin N->ℂ) :
      intro u _
      rw [fourierSum_eq_bvExp]
      rfl
-   _≤_:=rational_additive_large_sieve s hQpos hs N a
+   _≤_:=zz5n s hQpos hs N a
 theorem weighted_sum_mul_sq_le {ι:Type*} (s:Finset ι) (w f g:ι->ℝ)
    (hw:∀ i∈s,0≤w i) :
    (∑ i∈s,w i*(f i*g i))^2≤(∑ i∈s,w i*f i^2)*(∑ i∈s,w i*g i^2):=by
@@ -1180,7 +1180,7 @@ noncomputable def primitiveMean (Q:ℕ)
    (f:(q:Fin Q)->ComplexChar (q.val+1)->ℝ):ℝ:=
  ∑ q:Fin Q,((q.val+1:ℕ):ℝ)/((q.val+1).totient:ℝ)*
    ∑ χ∈(Finset.univ:Finset (ComplexChar (q.val+1))).filter (fun χ=>χ.IsPrimitive),f q χ
-theorem primitiveMean_nonneg {Q:ℕ}
+theorem zz2m {Q:ℕ}
    (f:(q:Fin Q)->ComplexChar (q.val+1)->ℝ)
    (hf:∀ q χ,0≤f q χ):0≤primitiveMean Q f:=by
  apply Finset.sum_nonneg
@@ -1214,28 +1214,28 @@ theorem primitiveMean_cauchy {Q:ℕ}
  rw [<-hsum (fun q χ=>f q χ*g q χ),<-hsum (fun q χ=>f q χ^2),
    <-hsum (fun q χ=>g q χ^2)]
  exact h
-theorem bilinear_multiplicative_large_sieve (Q M N:ℕ) (a:Fin M->ℂ) (b:Fin N->ℂ) :
+theorem zz3d (Q M N:ℕ) (a:Fin M->ℂ) (b:Fin N->ℂ) :
    (primitiveMean Q (fun _ χ=>‖seqCharSum a χ*seqCharSum b χ‖))^2≤
      (((M:ℝ)+(Q:ℝ)^2*(harmonic (Q^2):ℝ))*(∑ m:Fin M,‖a m‖^2))*
      (((N:ℝ)+(Q:ℝ)^2*(harmonic (Q^2):ℝ))*(∑ n:Fin N,‖b n‖^2)):=by
  have h:=primitiveMean_cauchy (Q:=Q)
    (fun _ χ=>‖seqCharSum a χ‖) (fun _ χ=>‖seqCharSum b χ‖)
  simp only [norm_mul]
- exact h.trans (mul_le_mul (multiplicative_large_sieve Q M a) (multiplicative_large_sieve Q N b)
-   (primitiveMean_nonneg _ (fun _ _=>sq_nonneg _))
-   ((primitiveMean_nonneg _ (fun _ _=>sq_nonneg _)).trans (multiplicative_large_sieve Q M a)))
-theorem exponential_kernel_offdiagonal_bound {ι:Type*} [DecidableEq ι] (s:Finset ι) (θ:ι->ℝ)
+ exact h.trans (mul_le_mul (zz12 Q M a) (zz12 Q N b)
+   (zz2m _ (fun _ _=>sq_nonneg _))
+   ((zz2m _ (fun _ _=>sq_nonneg _)).trans (zz12 Q M a)))
+theorem zz2v {ι:Type*} [DecidableEq ι] (s:Finset ι) (θ:ι->ℝ)
    {D:ℕ} (hD:0<D)
    (hsep:∀ i∈s,∀ j∈s,i≠j->∀ m:ℤ,1/(D:ℝ)≤|θ i-θ j-m|)
    (N:ℕ) {i:ι} (hi:i∈s) :
    (∑ j∈s.erase i,‖∑ n∈Finset.range N,bvExp ((n:ℝ)*(θ j-θ i))‖)≤
      (D:ℝ)*(harmonic D:ℝ):=by
- have h:=exponential_kernel_row_bound s θ hD hsep N hi
+ have h:=zz1w s θ hD hsep N hi
  rw [<-Finset.sum_erase_add _ _ hi] at h
  have hd:‖∑ n∈Finset.range N,bvExp ((n:ℝ)*(θ i-θ i))‖=(N:ℝ):=by simp
  rw [hd] at h
  linarith
-theorem residue_frequency_separation {q:ℕ} [NeZero q] {a b:ZMod q}
+theorem zz6h {q:ℕ} [NeZero q] {a b:ZMod q}
    (hab:a≠b) (m:ℤ) :
    1/(q:ℝ)≤|(a.val:ℝ)/q-(b.val:ℝ)/q-m|:=by
  have hz:(a.val:ℤ)-(b.val:ℤ)-m*(q:ℤ)≠0:=by
@@ -1271,7 +1271,7 @@ theorem fourierSum_one {q N:ℕ} [NeZero q] (u:ZMod q) :
  push_cast
  congr 1
  ring
-theorem primitive_polya_vinogradov {q:ℕ} (hq:1<q) {χ:ComplexChar q}
+theorem zz2e {q:ℕ} (hq:1<q) {χ:ComplexChar q}
    (hχ:χ.IsPrimitive) (N:ℕ) :
    ‖∑ n:Fin N,χ ((n:ℕ):ZMod q)‖≤ sqrt q*(harmonic q:ℝ):=by
  classical
@@ -1280,14 +1280,14 @@ theorem primitive_polya_vinogradov {q:ℕ} (hq:1<q) {χ:ComplexChar q}
  let θ:ZMod q->ℝ:=fun x=>(x.val:ℝ)/q
  let f:ZMod q->ℝ:=fun u=>‖∑ n∈Finset.range N,bvExp ((n:ℝ)*θ u)‖
  have hr:(∑ u∈(Finset.univ:Finset (ZMod q)).erase 0,f u)≤(q:ℝ)*(harmonic q:ℝ):=by
-   have h:=exponential_kernel_offdiagonal_bound Finset.univ θ (by omega:0<q)
-     (fun _ _ _ _ hne m=>residue_frequency_separation hne m) N (Finset.mem_univ (0:ZMod q))
+   have h:=zz2v Finset.univ θ (by omega:0<q)
+     (fun _ _ _ _ hne m=>zz6h hne m) N (Finset.mem_univ (0:ZMod q))
    simpa only [θ,ZMod.val_zero,Nat.cast_zero,zero_div,sub_zero,f] using h
  have hu:Finset.univ.image (fun u:(ZMod q)ˣ=>(u:ZMod q))⊆(Finset.univ:Finset (ZMod q)).erase 0:=by
    intro x hx
    obtain ⟨u,_,rfl⟩:=Finset.mem_image.mp hx
    exact Finset.mem_erase.mpr ⟨Units.ne_zero u,Finset.mem_univ _⟩
- have hg:=primitive_character_gauss_expansion (fun _:Fin N=>1) hχ
+ have hg:=zz0x (fun _:Fin N=>1) hχ
  have hnorm:‖gaussSum (χ⁻¹) stdAddChar‖*
      ‖∑ n:Fin N,χ ((n:ℕ):ZMod q)‖≤(q:ℝ)*(harmonic q:ℝ):=by
    calc
@@ -1305,7 +1305,7 @@ theorem primitive_polya_vinogradov {q:ℕ} (hq:1<q) {χ:ComplexChar q}
        sum_le_of_subset hu (fun _ _ _=>norm_nonneg _)
      _≤_:=hr
  have hgn:‖gaussSum (χ⁻¹) stdAddChar‖=sqrt q:=by
-   have hs:=primitive_gauss_norm_sq (primitive_inverse hχ)
+   have hs:=zz3y (zz4q hχ)
    rw [<-hs,Real.sqrt_sq (norm_nonneg _)]
  rw [hgn] at hnorm
  have hsq:(sqrt (q:ℝ))^2=(q:ℝ):=sq_sqrt (cast_nonneg _)
@@ -1328,7 +1328,7 @@ open scoped ContDiff
 open Topology
 open scoped Convolution ContDiff Pointwise
 open scoped ComplexConjugate
-theorem monotone_weighted_prefix_bound (g:ℕ->ℂ) (w:ℕ->ℝ) (hw:Monotone w)
+theorem zz4x (g:ℕ->ℂ) (w:ℕ->ℝ) (hw:Monotone w)
    (hw0:0≤w 0) {B:ℝ} (hB:0≤B) (N:ℕ)
    (hg:∀ n≤N,‖∑ i∈Finset.range n,g i‖≤B) :
    ‖∑ i∈Finset.range N,(w i:ℂ)*g i‖≤2*w (N-1)*B:=by
@@ -1351,7 +1351,7 @@ theorem monotone_weighted_prefix_bound (g:ℕ->ℂ) (w:ℕ->ℝ) (hw:Monotone w)
    _=w (N-1)*B+(w (N-1)-w 0)*B:=by
      rw [<-Finset.sum_mul,Finset.sum_range_sub]
    _≤_:=by nlinarith
-theorem log_nat_monotone:Monotone (fun n:ℕ=>rlog n):=by
+theorem zz00:Monotone (fun n:ℕ=>rlog n):=by
  intro n m hnm
  by_cases hn:n=0
  · subst n
@@ -1360,19 +1360,19 @@ theorem log_nat_monotone:Monotone (fun n:ℕ=>rlog n):=by
    · simp [hm]
    · exact log_nonneg (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hm)
  · exact log_le_log (by exact_mod_cast Nat.pos_of_ne_zero hn) (by exact_mod_cast hnm)
-theorem primitive_log_character_bound {q:ℕ} (hq:1<q) {χ:ComplexChar q}
+theorem zz5o {q:ℕ} (hq:1<q) {χ:ComplexChar q}
    (hχ:χ.IsPrimitive) (N:ℕ) :
    ‖∑ n∈Finset.range N,(rlog n:ℂ)*χ (n:ZMod q)‖≤
      2*rlog N*(sqrt q*(harmonic q:ℝ)):=by
  have hH:0≤(harmonic q:ℝ):=by exact_mod_cast (harmonic_pos (by omega:q≠0)).le
  have hB:0≤ sqrt q*(harmonic q:ℝ):=mul_nonneg (sqrt_nonneg _) hH
- have h:=monotone_weighted_prefix_bound (fun n=>χ (n:ZMod q)) (fun n:ℕ=>rlog n)
-   log_nat_monotone (by simp) hB N (fun n _=>by
+ have h:=zz4x (fun n=>χ (n:ZMod q)) (fun n:ℕ=>rlog n)
+   zz00 (by simp) hB N (fun n _=>by
      rw [<-sum_univ_eq_sum_range (fun i:ℕ=>χ (i:ZMod q)) n]
-     exact primitive_polya_vinogradov hq hχ n)
+     exact zz2e hq hχ n)
  exact h.trans (mul_le_mul_of_nonneg_right
-   (mul_le_mul_of_nonneg_left (log_nat_monotone (Nat.sub_le N 1)) (by norm_num)) hB)
-theorem primitive_typeI_log_bound {q:ℕ} (hq:1<q) {χ:ComplexChar q}
+   (mul_le_mul_of_nonneg_left (zz00 (Nat.sub_le N 1)) (by norm_num)) hB)
+theorem zz8e {q:ℕ} (hq:1<q) {χ:ComplexChar q}
    (hχ:χ.IsPrimitive) (X D:ℕ) (a:ℕ->ℂ) :
    ‖∑ d∈finIcc 1 D,a d*χ (d:ZMod q)*
      (∑ n∈Finset.range (X/d+1),(rlog n:ℂ)*χ (n:ZMod q))‖≤
@@ -1387,9 +1387,9 @@ theorem primitive_typeI_log_bound {q:ℕ} (hq:1<q) {χ:ComplexChar q}
      rw [norm_mul,norm_mul]
      apply mul_le_mul
      · exact mul_le_of_le_one_right (norm_nonneg _) (χ.norm_le_one _)
-     · exact (primitive_log_character_bound hq hχ _).trans
+     · exact (zz5o hq hχ _).trans
          (mul_le_mul_of_nonneg_right
-           (mul_le_mul_of_nonneg_left (log_nat_monotone (Nat.add_le_add_right (Nat.div_le_self X d) 1)) (by norm_num))
+           (mul_le_mul_of_nonneg_left (zz00 (Nat.add_le_add_right (Nat.div_le_self X d) 1)) (by norm_num))
            (mul_nonneg (sqrt_nonneg _) (by exact_mod_cast (harmonic_pos (by omega:q≠0)).le)))
      · exact norm_nonneg _
      · exact norm_nonneg _
@@ -1409,25 +1409,25 @@ theorem primitive_typeI_bound {q:ℕ} (hq:1<q) {χ:ComplexChar q}
      apply mul_le_mul
      · exact mul_le_of_le_one_right (norm_nonneg _) (χ.norm_le_one _)
      · rw [<-sum_univ_eq_sum_range (fun i:ℕ=>χ (i:ZMod q)) (X/d+1)]
-       exact primitive_polya_vinogradov hq hχ (X/d+1)
+       exact zz2e hq hχ (X/d+1)
      · exact norm_nonneg _
      · exact norm_nonneg _
    _=_:=by rw [Finset.sum_mul]
 noncomputable def seqSize {N:ℕ} (a:Fin N->ℂ):ℝ:=
  sqrt (∑ n:Fin N,‖a n‖^2)
-theorem seqSize_nonneg {N:ℕ} (a:Fin N->ℂ):0≤ seqSize a:=sqrt_nonneg _
+theorem zz0b {N:ℕ} (a:Fin N->ℂ):0≤ seqSize a:=sqrt_nonneg _
 theorem seqSize_sq {N:ℕ} (a:Fin N->ℂ) :
    seqSize a^2=∑ n:Fin N,‖a n‖^2:=sq_sqrt (Finset.sum_nonneg (fun _ _=>sq_nonneg _))
 noncomputable def seqMask {N:ℕ} (p:Fin N->Prop) (a:Fin N->ℂ):Fin N->ℂ:=
  fun n=>if p n then a n else 0
-theorem seqMask_size_le {N:ℕ} (p:Fin N->Prop) (a:Fin N->ℂ) :
+theorem zz2c {N:ℕ} (p:Fin N->Prop) (a:Fin N->ℂ) :
    seqSize (seqMask p a)≤ seqSize a:=by
  apply sqrt_le_sqrt
  apply Finset.sum_le_sum
  intro n _
  dsimp [seqMask]
  split <;> simp
-theorem seqMask_size_partition {N:ℕ} (p:Fin N->Prop) (a:Fin N->ℂ) :
+theorem zz4f {N:ℕ} (p:Fin N->Prop) (a:Fin N->ℂ) :
    seqSize (seqMask p a)^2+seqSize (seqMask (fun n=>¬p n) a)^2=
      seqSize a^2:=by
  rw [seqSize_sq,seqSize_sq,seqSize_sq,<-sum_add_distrib]
@@ -1443,19 +1443,19 @@ theorem seqMask_cauchy {M N:ℕ} (p:Fin M->Prop) (r:Fin N->Prop)
    (fun z=>if z then seqSize (seqMask p a) else seqSize (seqMask (fun m=>¬p m) a))
    (fun z=>if z then seqSize (seqMask r b) else seqSize (seqMask (fun n=>¬r n) b))
  simp at h
- rw [seqMask_size_partition,seqMask_size_partition,<-mul_pow] at h
- exact (sq_le_sq₀ (add_nonneg (mul_nonneg (seqSize_nonneg _) (seqSize_nonneg _))
-   (mul_nonneg (seqSize_nonneg _) (seqSize_nonneg _))) (mul_nonneg (seqSize_nonneg a) (seqSize_nonneg b))).mp h
+ rw [zz4f,zz4f,<-mul_pow] at h
+ exact (sq_le_sq₀ (add_nonneg (mul_nonneg (zz0b _) (zz0b _))
+   (mul_nonneg (zz0b _) (zz0b _))) (mul_nonneg (zz0b a) (zz0b b))).mp h
 noncomputable def bilinearConst (Q M N:ℕ):ℝ:=
  sqrt ((M:ℝ)+(Q:ℝ)^2*(harmonic (Q^2):ℝ))*
    sqrt ((N:ℝ)+(Q:ℝ)^2*(harmonic (Q^2):ℝ))
-theorem bilinearConst_nonneg (Q M N:ℕ):0≤ bilinearConst Q M N:=by
+theorem zz1c (Q M N:ℕ):0≤ bilinearConst Q M N:=by
  unfold bilinearConst
  positivity
-theorem bilinear_primitive_mean_le (Q M N:ℕ) (a:Fin M->ℂ) (b:Fin N->ℂ) :
+theorem zz2f (Q M N:ℕ) (a:Fin M->ℂ) (b:Fin N->ℂ) :
    primitiveMean Q (fun _ χ=>‖seqCharSum a χ*seqCharSum b χ‖) ≤
      bilinearConst Q M N*seqSize a*seqSize b:=by
- have h:=bilinear_multiplicative_large_sieve Q M N a b
+ have h:=zz3d Q M N a b
  have hH:0≤(harmonic (Q^2):ℝ):=by
    by_cases hh:Q=0
    · simp [hh]
@@ -1470,16 +1470,16 @@ theorem bilinear_primitive_mean_le (Q M N:ℕ) (a:Fin M->ℂ) (b:Fin N->ℂ) :
    rw [mul_pow,sq_sqrt hM,sq_sqrt hN]
    ring
  rw [<-he] at h
- exact (sq_le_sq₀ (primitiveMean_nonneg _ (fun _ _=>norm_nonneg _))
-   (mul_nonneg (mul_nonneg (bilinearConst_nonneg _ _ _) (seqSize_nonneg _))
-     (seqSize_nonneg _))).mp h
-theorem primitiveMean_mono {Q:ℕ}
+ exact (sq_le_sq₀ (zz2m _ (fun _ _=>norm_nonneg _))
+   (mul_nonneg (mul_nonneg (zz1c _ _ _) (zz0b _))
+     (zz0b _))).mp h
+theorem zz7z {Q:ℕ}
    {f g:(q:Fin Q)->ComplexChar (q.val+1)->ℝ}
    (h:∀ q χ,f q χ≤ g q χ):primitiveMean Q f≤ primitiveMean Q g:=by
  apply Finset.sum_le_sum
  intro q _
  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum (fun χ _=>h q χ)) (by positivity)
-theorem primitiveMean_add {Q:ℕ}
+theorem zz2k {Q:ℕ}
    (f g:(q:Fin Q)->ComplexChar (q.val+1)->ℝ) :
    primitiveMean Q (fun q χ=>f q χ+g q χ)=
      primitiveMean Q f+primitiveMean Q g:=by
@@ -1518,7 +1518,7 @@ theorem triangleSum_single {q M N L:ℕ} (a:Fin M->ℂ) (b:Fin N->ℂ)
  · simp [hn,seqMask]
  · have he:=hb n hn
    by_cases ht:L<t m <;> simp [seqMask,he,ht] ; ring
-theorem triangular_primitive_mean_dyadic (Q M N k L:ℕ) (a:Fin M->ℂ) (b:Fin N->ℂ)
+theorem zz47 (Q M N k L:ℕ) (a:Fin M->ℂ) (b:Fin N->ℂ)
    (t:Fin M->ℕ) (hb:∀ n,b n≠0->L≤ n.val ∧ n.val<L+2^k) :
    primitiveMean Q (fun _ χ=>‖triangleSum a b t χ‖) ≤
      ((k:ℝ)+1)*bilinearConst Q M N*seqSize a*seqSize b:=by
@@ -1527,10 +1527,10 @@ theorem triangular_primitive_mean_dyadic (Q M N k L:ℕ) (a:Fin M->ℂ) (b:Fin N
    have he (q:Fin Q) (χ:ComplexChar (q.val+1)):=
      triangleSum_single a b t χ (fun n hn=>by have h:=hb n hn; simpa using (by omega:n.val=L))
    simp only [he,Nat.cast_zero,zero_add,one_mul]
-   exact (bilinear_primitive_mean_le Q M N _ _).trans
+   exact (zz2f Q M N _ _).trans
      (mul_le_mul_of_nonneg_right
-       (mul_le_mul_of_nonneg_left (seqMask_size_le _ _) (bilinearConst_nonneg _ _ _))
-       (seqSize_nonneg _))
+       (mul_le_mul_of_nonneg_left (zz2c _ _) (zz1c _ _ _))
+       (zz0b _))
  | succ k ih=>
    let H:=L+2^k
    let p:Fin M->Prop:=fun m=>t m≤ H
@@ -1554,22 +1554,22 @@ theorem triangular_primitive_mean_dyadic (Q M N k L:ℕ) (a:Fin M->ℂ) (b:Fin N
      simp only [pow_succ] at h
      dsimp [H]
      omega
-   have hsplit:=primitiveMean_mono (Q:=Q)
+   have hsplit:=zz7z (Q:=Q)
      (f:=fun _ χ=>‖triangleSum a b t χ‖)
      (g:=fun _ χ=>‖triangleSum a₀ b₀ t χ‖+
        ‖seqCharSum a₁ χ*seqCharSum b₀ χ‖+
        ‖triangleSum a₁ b₁ t χ‖) (fun _ χ=>by
          rw [triangleSum_split a b t χ H]
          exact (norm_add_le _ _).trans (add_le_add_left (norm_add_le _ _) _))
-   rw [primitiveMean_add,primitiveMean_add] at hsplit
+   rw [zz2k,zz2k] at hsplit
    have h0:=ih L a₀ b₀ hb₀
    have h1:=ih H a₁ b₁ hb₁
-   have hR:=bilinear_primitive_mean_le Q M N a₁ b₀
+   have hR:=zz2f Q M N a₁ b₀
    have hpair:=seqMask_cauchy p r a b
    have hcross:seqSize a₁*seqSize b₀≤ seqSize a*seqSize b:=
-     mul_le_mul (seqMask_size_le _ _) (seqMask_size_le _ _)
-       (seqSize_nonneg _) (seqSize_nonneg _)
-   have hC:=bilinearConst_nonneg Q M N
+     mul_le_mul (zz2c _ _) (zz2c _ _)
+       (zz0b _) (zz0b _)
+   have hC:=zz1c Q M N
    have hk:0≤(k:ℝ)+1:=by positivity
    have hp:=mul_le_mul_of_nonneg_left hpair (mul_nonneg hk hC)
    have hc:=mul_le_mul_of_nonneg_left hcross hC
@@ -1578,14 +1578,14 @@ theorem triangular_primitive_mean_dyadic (Q M N k L:ℕ) (a:Fin M->ℂ) (b:Fin N
      (seqSize a₀*seqSize b₀+seqSize a₁*seqSize b₁)≤_ at hp
    push_cast
    nlinarith only [hsplit,h0,h1,hR,hp,hc]
-theorem triangular_primitive_mean_le (Q M N k:ℕ) (hk:N≤2^k)
+theorem zz6b (Q M N k:ℕ) (hk:N≤2^k)
    (a:Fin M->ℂ) (b:Fin N->ℂ) (t:Fin M->ℕ) :
    primitiveMean Q (fun _ χ=>‖triangleSum a b t χ‖) ≤
      ((k:ℝ)+1)*bilinearConst Q M N*seqSize a*seqSize b:=by
- apply triangular_primitive_mean_dyadic Q M N k 0 a b t
+ apply zz47 Q M N k 0 a b t
  intro n _
  exact ⟨zero_le _,by simpa only [zero_add] using n.isLt.trans_le hk⟩
-theorem sum_divisorsAntidiagonal_hyperbola (X:ℕ) (F:ℕ->ℕ->ℂ) :
+theorem zz3n (X:ℕ) (F:ℕ->ℕ->ℂ) :
    (∑ n∈finIcc 1 X,∑ p∈n.divisorsAntidiagonal,F p.1 p.2)=
      ∑ d∈finIcc 1 X,∑ m∈finIcc 1 (X/d),F d m:=by
  rw [Finset.sum_sigma',Finset.sum_sigma']
@@ -1628,7 +1628,7 @@ theorem sum_divisorsAntidiagonal_hyperbola (X:ℕ) (F:ℕ->ℕ->ℂ) :
 noncomputable def charSum {q:ℕ} (X:ℕ) (f:ArithmeticFunction ℝ)
    (χ:ComplexChar q):ℂ:=
  ∑ n∈finIcc 1 X,(f n:ℂ)*χ (n:ZMod q)
-theorem charSum_convolution {q:ℕ} (X:ℕ)
+theorem zz1j {q:ℕ} (X:ℕ)
    (f g:ArithmeticFunction ℝ) (χ:ComplexChar q) :
    charSum X (f*g) χ=
      ∑ d∈finIcc 1 X,(f d:ℂ)*χ (d:ZMod q)*
@@ -1648,13 +1648,13 @@ theorem charSum_convolution {q:ℕ} (X:ℕ)
      rw [<-he,Nat.cast_mul,map_mul]
      ring
    _=_:=by
-     rw [sum_divisorsAntidiagonal_hyperbola X (fun d m=>(f d:ℂ)*χ (d:ZMod q)*((g m:ℂ)*χ (m:ZMod q)))]
+     rw [zz3n X (fun d m=>(f d:ℂ)*χ (d:ZMod q)*((g m:ℂ)*χ (m:ZMod q)))]
      simp only [Finset.mul_sum,mul_assoc]
-@[simp] theorem arithmeticCharacterSum_add {q:ℕ} (X:ℕ)
+@[simp] theorem zz7u {q:ℕ} (X:ℕ)
    (f g:ArithmeticFunction ℝ) (χ:ComplexChar q) :
    charSum X (f+g) χ=charSum X f χ+charSum X g χ:=by
  simp [charSum,ArithmeticFunction.add_apply,add_mul,sum_add_distrib]
-@[simp] theorem arithmeticCharacterSum_sub {q:ℕ} (X:ℕ)
+@[simp] theorem zz7t {q:ℕ} (X:ℕ)
    (f g:ArithmeticFunction ℝ) (χ:ComplexChar q) :
    charSum X (f-g) χ=charSum X f χ-charSum X g χ:=by
  unfold charSum
@@ -1664,7 +1664,7 @@ theorem charSum_convolution {q:ℕ} (X:ℕ)
  change ((f n-g n:ℝ):ℂ)*χ (n:ZMod q)=_
  push_cast
  ring
-theorem vaughan_character_identity {q:ℕ} (X U V:ℕ) (χ:ComplexChar q) :
+theorem zz7c {q:ℕ} (X U V:ℕ) (χ:ComplexChar q) :
    charSum X Λ χ=
      charSum X (cutoff U Λ) χ+
      charSum X (cutoff V μ*ArithmeticFunction.log) χ-
@@ -1673,7 +1673,7 @@ theorem vaughan_character_identity {q:ℕ} (X U V:ℕ) (χ:ComplexChar q) :
      charSum X ((μ-cutoff V μ)*
        typeIICoeff U) χ:=by
  have h:=congrArg (fun f=>charSum X f χ) (vaughan_identity U V)
- simpa only [arithmeticCharacterSum_add,arithmeticCharacterSum_sub,typeIICoeff,mul_assoc] using h
+ simpa only [zz7u,zz7t,typeIICoeff,mul_assoc] using h
 end
 -- VaughanBounds
 section
@@ -1686,7 +1686,7 @@ open scoped ContDiff
 open Topology
 open scoped Convolution ContDiff Pointwise
 open scoped ComplexConjugate
-theorem seqSize_le_of_norm_le {N:ℕ} (a:Fin N->ℂ) {A:ℝ}
+theorem zz5b {N:ℕ} (a:Fin N->ℂ) {A:ℝ}
    (hA:0≤ A) (ha:∀ n,‖a n‖≤ A):seqSize a≤ sqrt N*A:=by
  have hh:seqSize a^2≤(N:ℝ)*A^2:=by
    rw [seqSize_sq]
@@ -1694,7 +1694,7 @@ theorem seqSize_le_of_norm_le {N:ℕ} (a:Fin N->ℂ) {A:ℝ}
      _≤∑ _n:Fin N,A^2:=Finset.sum_le_sum (fun n _=>pow_le_pow_left₀ (norm_nonneg _) (ha n) 2)
      _=_:=by simp
  have hs:(sqrt (N:ℝ))^2=(N:ℝ):=sq_sqrt (cast_nonneg _)
- apply (sq_le_sq₀ (seqSize_nonneg _) (mul_nonneg (sqrt_nonneg _) hA)).mp
+ apply (sq_le_sq₀ (zz0b _) (mul_nonneg (sqrt_nonneg _) hA)).mp
  simpa only [mul_pow,hs] using hh
 noncomputable def typeISeq (V M:ℕ):Fin M->ℂ:=
  fun m=>if V < m.val then (μ m.val:ℂ) else 0
@@ -1709,36 +1709,36 @@ theorem typeISeq_norm_le (V M:ℕ) (m:Fin M) :
  · simp
 theorem typeISeq_size_le (V M:ℕ) :
    seqSize (typeISeq V M)≤ sqrt M:=by
- simpa only [mul_one] using seqSize_le_of_norm_le (typeISeq V M)
+ simpa only [mul_one] using zz5b (typeISeq V M)
    zero_le_one (typeISeq_norm_le V M)
 theorem typeIISeq_norm_le (U N:ℕ) (n:Fin N) :
    ‖typeIISeq U N n‖≤ rlog N:=by
  rw [typeIISeq,norm_real,norm_eq_abs,
    abs_of_nonneg (typeIICoeff_nonneg _ _)]
- exact (typeIICoeff_le_log _ _).trans (log_nat_monotone n.isLt.le)
+ exact (typeIICoeff_le_log _ _).trans (zz00 n.isLt.le)
 theorem typeIISeq_size_le (U N:ℕ) :
    seqSize (typeIISeq U N)≤ sqrt N*rlog N:=by
- apply seqSize_le_of_norm_le _ _ (typeIISeq_norm_le U N)
- simpa using log_nat_monotone (zero_le N)
-theorem vaughan_typeII_block_mean (Q X U V M N k:ℕ) (hk:N≤2^k)
+ apply zz5b _ _ (typeIISeq_norm_le U N)
+ simpa using zz00 (zero_le N)
+theorem zz87 (Q X U V M N k:ℕ) (hk:N≤2^k)
    (p:Fin M->Prop) (r:Fin N->Prop) :
    primitiveMean Q (fun _ χ=>‖triangleSum
      (seqMask p (typeISeq V M))
      (seqMask r (typeIISeq U N)) (fun m=>X/m.val+1) χ‖) ≤
      ((k:ℝ)+1)*bilinearConst Q M N*sqrt M*(sqrt N*rlog N):=by
- have h:=triangular_primitive_mean_le Q M N k hk
+ have h:=zz6b Q M N k hk
    (seqMask p (typeISeq V M))
    (seqMask r (typeIISeq U N)) (fun m=>X/m.val+1)
  apply h.trans
  have hC:0≤((k:ℝ)+1)*bilinearConst Q M N:=
-   mul_nonneg (by positivity) (bilinearConst_nonneg _ _ _)
+   mul_nonneg (by positivity) (zz1c _ _ _)
  apply mul_le_mul
  · exact mul_le_mul_of_nonneg_left
-     ((seqMask_size_le _ _).trans (typeISeq_size_le _ _)) hC
- · exact (seqMask_size_le _ _).trans (typeIISeq_size_le _ _)
- · exact seqSize_nonneg _
+     ((zz2c _ _).trans (typeISeq_size_le _ _)) hC
+ · exact (zz2c _ _).trans (typeIISeq_size_le _ _)
+ · exact zz0b _
  · exact mul_nonneg hC (sqrt_nonneg _)
-theorem sum_Icc_one_eq_range_of_zero {E:Type*} [AddCommMonoid E]
+theorem zz0a {E:Type*} [AddCommMonoid E]
    (F:ℕ->E) (hF:F 0=0) (N:ℕ) :
    (∑ n∈finIcc 1 N,F n)=∑ n∈Finset.range (N+1),F n:=by
  apply sum_subset
@@ -1750,7 +1750,7 @@ theorem sum_Icc_one_eq_range_of_zero {E:Type*} [AddCommMonoid E]
    have hh:¬(1≤ n ∧ n≤ N):=by simpa using hn'
    have he:n=0:=by omega
    simpa [he] using hF
-theorem sum_range_filter_prefix {E:Type*} [AddCommMonoid E]
+theorem zz3w {E:Type*} [AddCommMonoid E]
    (F:ℕ->E) {N K:ℕ} (hK:K≤ N) :
    (∑ n∈Finset.range (N+1),if n<K+1 then F n else 0)=
      ∑ n∈Finset.range (K+1),F n:=by
@@ -1759,13 +1759,13 @@ theorem sum_range_filter_prefix {E:Type*} [AddCommMonoid E]
  ext n
  simp only [filter_mem,Finset.mem_range]
  omega
-theorem charSum_convolution_triangular {q:ℕ} (X:ℕ)
+theorem zz57 {q:ℕ} (X:ℕ)
    (f g:ArithmeticFunction ℝ) (χ:ComplexChar q) :
    charSum X (f*g) χ=
      triangleSum (fun m:Fin (X+1)=>(f m.val:ℂ))
        (fun n:Fin (X+1)=>(g n.val:ℂ)) (fun m=>X/m.val+1) χ:=by
- rw [charSum_convolution]
- rw [sum_Icc_one_eq_range_of_zero (fun d=>(f d:ℂ)*χ (d:ZMod q)*
+ rw [zz1j]
+ rw [zz0a (fun d=>(f d:ℂ)*χ (d:ZMod q)*
    (∑ m∈finIcc 1 (X/d),(g m:ℂ)*χ (m:ZMod q))) (by simp)]
  have he:triangleSum (fun m:Fin (X+1)=>(f m.val:ℂ))
      (fun n:Fin (X+1)=>(g n.val:ℂ)) (fun m=>X/m.val+1) χ=
@@ -1783,19 +1783,19 @@ theorem charSum_convolution_triangular {q:ℕ} (X:ℕ)
  rw [he]
  apply sum_eq rfl
  intro m _
- rw [sum_Icc_one_eq_range_of_zero (fun n=>(g n:ℂ)*χ (n:ZMod q)) (by simp)]
- rw [<-sum_range_filter_prefix (fun n=>(g n:ℂ)*χ (n:ZMod q)) (Nat.div_le_self X m)]
+ rw [zz0a (fun n=>(g n:ℂ)*χ (n:ZMod q)) (by simp)]
+ rw [<-zz3w (fun n=>(g n:ℂ)*χ (n:ZMod q)) (Nat.div_le_self X m)]
  rw [Finset.mul_sum]
  apply sum_eq rfl
  intro n _
  split_ifs <;> ring
-theorem vaughan_typeII_exact {q:ℕ} (X U V:ℕ) (χ:ComplexChar q) :
+theorem zz62 {q:ℕ} (X U V:ℕ) (χ:ComplexChar q) :
    charSum X
      ((μ-cutoff V μ)*
        typeIICoeff U) χ=
      triangleSum (typeISeq V (X+1))
        (typeIISeq U (X+1)) (fun m=>X/m.val+1) χ:=by
- rw [charSum_convolution_triangular]
+ rw [zz57]
  congr 1
  funext m
  change (((μ m.val:ℝ)-
@@ -1813,12 +1813,12 @@ theorem charSum_le_l1 {q:ℕ} (X:ℕ)
  intro n _
  rw [norm_mul,norm_real,norm_eq_abs]
  exact mul_le_of_le_one_right (abs_nonneg _) (χ.norm_le_one _)
-theorem arithmeticL1_cutoff_le (X D:ℕ) (f:ArithmeticFunction ℝ) {A:ℝ}
+theorem zz1q (X D:ℕ) (f:ArithmeticFunction ℝ) {A:ℝ}
    (hA:0≤ A) (hf:∀ n∈finIcc 1 D,|f n| ≤ A) :
    arithmeticL1 X (cutoff D f)≤(D:ℝ)*A:=by
  have he:arithmeticL1 X (cutoff D f)=
      ∑ n∈(finIcc 1 X).filter (fun n=>n≤ D),|f n|:=by
-   simp only [arithmeticL1,arithmeticCutoff_apply,sum_filter]
+   simp only [arithmeticL1,zz09,sum_filter]
    apply sum_eq rfl
    intro n _
    split_ifs <;> simp
@@ -1834,23 +1834,23 @@ theorem arithmeticL1_cutoff_le (X D:ℕ) (f:ArithmeticFunction ℝ) {A:ℝ}
    _≤(D:ℝ)*A:=by
      apply mul_le_mul_of_nonneg_right _ hA
      exact_mod_cast (by simpa using Finset.card_le_card hs)
-theorem charSum_log_convolution_bound {q:ℕ} (hq:1 < q)
+theorem zz5y {q:ℕ} (hq:1 < q)
    {χ:ComplexChar q} (hχ:χ.IsPrimitive) (X:ℕ) (f:ArithmeticFunction ℝ) :
    ‖charSum X (f*ArithmeticFunction.log) χ‖ ≤
      arithmeticL1 X f*(2*rlog (X+1:ℕ)*(sqrt q*(harmonic q:ℝ))):=by
- rw [charSum_convolution]
+ rw [zz1j]
  have he (d:ℕ):(∑ n∈finIcc 1 (X/d),
      (ArithmeticFunction.log n:ℂ)*χ (n:ZMod q))=
      ∑ n∈Finset.range (X/d+1),(rlog n:ℂ)*χ (n:ZMod q):=by
-   exact sum_Icc_one_eq_range_of_zero _ (by simp) _
+   exact zz0a _ (by simp) _
  simp only [he]
- have h:=primitive_typeI_log_bound hq hχ X X (fun d=>(f d:ℂ))
+ have h:=zz8e hq hχ X X (fun d=>(f d:ℂ))
  simpa only [arithmeticL1,norm_real,norm_eq_abs] using h
-theorem charSum_zeta_convolution_bound {q:ℕ} (hq:1 < q)
+theorem zz56 {q:ℕ} (hq:1 < q)
    {χ:ComplexChar q} (hχ:χ.IsPrimitive) (X:ℕ) (f:ArithmeticFunction ℝ) :
    ‖charSum X (f*(ArithmeticFunction.zeta:ArithmeticFunction ℝ)) χ‖ ≤
      arithmeticL1 X f*(sqrt q*(harmonic q:ℝ)):=by
- rw [charSum_convolution]
+ rw [zz1j]
  have he (d:ℕ):(∑ n∈finIcc 1 (X/d),
      ((ArithmeticFunction.zeta:ArithmeticFunction ℝ) n:ℂ)*χ (n:ZMod q))=
      ∑ n∈Finset.range (X/d+1),χ (n:ZMod q):=by
@@ -1859,7 +1859,7 @@ theorem charSum_zeta_convolution_bound {q:ℕ} (hq:1 < q)
      intro n hn
      have hn0:n≠0:=by have h:=(Finset.mem_Icc.mp hn).1; omega
      simp [natCoe_apply,zeta_apply_ne hn0]
-   · exact sum_Icc_one_eq_range_of_zero _ (by simpa using χ.map_zero' (by omega)) _
+   · exact zz0a _ (by simpa using χ.map_zero' (by omega)) _
  simp only [he]
  have h:=primitive_typeI_bound hq hχ X X (fun d=>(f d:ℂ))
  simpa only [arithmeticL1,norm_real,norm_eq_abs] using h
@@ -1873,9 +1873,9 @@ theorem cutoff_mul_support (U V n:ℕ) (f g:ArithmeticFunction ℝ)
  · by_cases h2:p.2≤ V
    · have h:=Nat.mul_le_mul h1 h2
      omega
-   · simp [arithmeticCutoff_apply,h2]
- · simp [arithmeticCutoff_apply,h1]
-theorem vaughanShortCoefficient_abs_le (U V n:ℕ) :
+   · simp [zz09,h2]
+ · simp [zz09,h1]
+theorem zz4u (U V n:ℕ) :
    |(cutoff V (μ:ArithmeticFunction ℝ)*
      cutoff U Λ) n| ≤ rlog n:=by
  rw [ArithmeticFunction.mul_apply]
@@ -1888,14 +1888,14 @@ theorem vaughanShortCoefficient_abs_le (U V n:ℕ) :
      intro p _
      rw [abs_mul]
      have hm:|cutoff V (μ:ArithmeticFunction ℝ) p.1| ≤ 1:=by
-       rw [arithmeticCutoff_apply]
+       rw [zz09]
        split_ifs
        · rw [intCoe_apply]
          exact_mod_cast (abs_moebius_le_one (n:=p.1))
        · simp
      have hl:|cutoff U Λ p.2| ≤
          Λ p.2:=by
-       rw [arithmeticCutoff_apply]
+       rw [zz09]
        split_ifs
        · exact (abs_of_nonneg vonMangoldt_nonneg).le
        · simp
@@ -1907,23 +1907,23 @@ theorem cutoff_eq_of_support (D:ℕ) (f:ArithmeticFunction ℝ)
    (hf:∀ n,D<n->f n=0):cutoff D f=f:=by
  ext n
  by_cases hn:n≤ D
- · simp [arithmeticCutoff_apply,hn]
- · simp [arithmeticCutoff_apply,hn,hf n (lt_of_not_ge hn)]
+ · simp [zz09,hn]
+ · simp [zz09,hn,hf n (lt_of_not_ge hn)]
 theorem vonMangoldt_cutoff_l1 (X U:ℕ) :
    arithmeticL1 X (cutoff U Λ)≤(U:ℝ)*rlog U:=by
- apply arithmeticL1_cutoff_le
- · simpa using log_nat_monotone (zero_le U)
+ apply zz1q
+ · simpa using zz00 (zero_le U)
  · intro n hn
    rw [abs_of_nonneg vonMangoldt_nonneg]
-   exact ArithmeticFunction.vonMangoldt_le_log.trans (log_nat_monotone (Finset.mem_Icc.mp hn).2)
+   exact ArithmeticFunction.vonMangoldt_le_log.trans (zz00 (Finset.mem_Icc.mp hn).2)
 theorem moebius_cutoff_l1 (X V:ℕ) :
    arithmeticL1 X (cutoff V (μ:ArithmeticFunction ℝ))≤ V:=by
- have h:=arithmeticL1_cutoff_le X V (μ:ArithmeticFunction ℝ)
+ have h:=zz1q X V (μ:ArithmeticFunction ℝ)
    zero_le_one (fun n _=>by
      rw [intCoe_apply]
      exact_mod_cast (abs_moebius_le_one (n:=n)))
  simpa only [mul_one] using h
-theorem vaughanShortCoefficient_l1 (X U V:ℕ) :
+theorem zz7d (X U V:ℕ) :
    arithmeticL1 X (cutoff V (μ:ArithmeticFunction ℝ)*
      cutoff U Λ)≤(V*U:ℕ)*rlog (V*U:ℕ):=by
  let f:=cutoff V (μ:ArithmeticFunction ℝ)*
@@ -1932,10 +1932,10 @@ theorem vaughanShortCoefficient_l1 (X U V:ℕ) :
    cutoff_eq_of_support _ _ (fun n hn=>cutoff_mul_support V U n _ _ hn)
  change arithmeticL1 X f≤_
  rw [<-he]
- apply arithmeticL1_cutoff_le
- · simpa using log_nat_monotone (zero_le (V*U))
+ apply zz1q
+ · simpa using zz00 (zero_le (V*U))
  · intro n hn
-   exact (vaughanShortCoefficient_abs_le U V n).trans (log_nat_monotone (Finset.mem_Icc.mp hn).2)
+   exact (zz4u U V n).trans (zz00 (Finset.mem_Icc.mp hn).2)
 theorem primitive_vaughan_bound {q:ℕ} (hq:1 < q)
    {χ:ComplexChar q} (hχ:χ.IsPrimitive) (X U V:ℕ) :
    ‖charSum X Λ χ‖ ≤
@@ -1950,14 +1950,14 @@ theorem primitive_vaughan_bound {q:ℕ} (hq:1 < q)
    mul_nonneg (mul_nonneg (by norm_num) (log_nonneg (by exact_mod_cast (show 1≤ X+1 by omega)))) hK
  have h0:=(charSum_le_l1 X (cutoff U Λ) χ).trans
    (vonMangoldt_cutoff_l1 X U)
- have h1:=(charSum_log_convolution_bound hq hχ X
+ have h1:=(zz5y hq hχ X
    (cutoff V (μ:ArithmeticFunction ℝ))).trans
      (mul_le_mul_of_nonneg_right (moebius_cutoff_l1 X V) hL)
- have h2:=(charSum_zeta_convolution_bound hq hχ X
+ have h2:=(zz56 hq hχ X
    (cutoff V (μ:ArithmeticFunction ℝ)*
      cutoff U Λ)).trans
-     (mul_le_mul_of_nonneg_right (vaughanShortCoefficient_l1 X U V) hK)
- rw [vaughan_character_identity,vaughan_typeII_exact]
+     (mul_le_mul_of_nonneg_right (zz7d X U V) hK)
+ rw [zz7c,zz62]
  apply le_trans (norm_add_le _ _)
  apply add_le_add _ le_rfl
  apply le_trans (norm_sub_le _ _)
@@ -1967,7 +1967,7 @@ noncomputable def hyperbolaBlock {q:ℕ} (X D E:ℕ)
    (a b:ℕ->ℂ) (χ:ComplexChar q):ℂ:=
  ∑ m∈finIco D E,a m*χ (m:ZMod q)*
    (∑ n∈Finset.range (X/m+1),b n*χ (n:ZMod q))
-theorem hyperbolaBlock_eq_triangle {q:ℕ} (X D E:ℕ) (hD:0 < D)
+theorem zz7o {q:ℕ} (X D E:ℕ) (hD:0 < D)
    (a b:ℕ->ℂ) (χ:ComplexChar q) :
    hyperbolaBlock X D E a b χ=
      triangleSum (seqMask (fun m:Fin E=>D≤ m.val) (fun m=>a m.val))
@@ -2000,7 +2000,7 @@ theorem hyperbolaBlock_eq_triangle {q:ℕ} (X D E:ℕ) (hD:0 < D)
  intro m _
  by_cases hm:D≤ m
  · simp only [hm,ite_true]
-   rw [<-sum_range_filter_prefix (fun n=>b n*χ (n:ZMod q)) (Nat.div_le_div_left hm hD)]
+   rw [<-zz3w (fun n=>b n*χ (n:ZMod q)) (Nat.div_le_div_left hm hD)]
    rw [Finset.mul_sum]
    apply sum_eq rfl
    intro n _
@@ -2015,14 +2015,14 @@ theorem sum_Ico_one_pow_two {A:Type*} [AddCommMonoid A] (F:ℕ->A) (k:ℕ) :
    rw [Finset.sum_range_succ,<-ih,Finset.sum_Ico_consecutive]
    · exact one_le_pow₀ (by omega)
    · exact pow_le_pow_right₀ (by omega) (le_succ k)
-theorem vaughan_hyperbolaBlock_mean (Q X U V D E k:ℕ) (hD:0 < D)
+theorem zz6r (Q X U V D E k:ℕ) (hD:0 < D)
    (hk:X/D+1≤2^k) :
    primitiveMean Q (fun _ χ=>‖hyperbolaBlock X D E
      (fun m=>if V < m then (μ m:ℂ) else 0)
      (fun n=>(typeIICoeff U n:ℂ)) χ‖) ≤
      ((k:ℝ)+1)*bilinearConst Q E (X/D+1)*sqrt E*
        (sqrt ((X/D+1:ℕ):ℝ)*rlog ((X/D+1:ℕ):ℝ)):=by
- have h:=vaughan_typeII_block_mean Q X U V E (X/D+1) k hk
+ have h:=zz87 Q X U V E (X/D+1) k hk
    (fun m=>D≤ m.val) (fun _=>True)
  have hr:seqMask (fun _:Fin (X/D+1)=>True)
      (typeIISeq U (X/D+1))=typeIISeq U (X/D+1):=by
@@ -2036,7 +2036,7 @@ theorem vaughan_hyperbolaBlock_mean (Q X U V D E k:ℕ) (hD:0 < D)
        (seqMask (fun m:Fin E=>D≤ m.val) (typeISeq V E))
        (typeIISeq U (X/D+1)) (fun m=>X/m.val+1) χ‖):=by
    funext q χ
-   rw [hyperbolaBlock_eq_triangle X D E hD]
+   rw [zz7o X D E hD]
    rfl
  rw [he]
  exact h
@@ -2054,12 +2054,12 @@ theorem hyperbolaBlock_extend {q:ℕ} (X E:ℕ) (hE:X+1≤ E)
      have hh:¬(1≤ m ∧ m < X+1):=by simpa only [Finset.mem_Ico] using hm'
      omega
    simp [Nat.div_eq_of_lt hx,hb]
-theorem charSum_convolution_dyadic {q:ℕ} (X k:ℕ)
+theorem zz7s {q:ℕ} (X k:ℕ)
    (hk:X+1≤2^k) (f g:ArithmeticFunction ℝ) (χ:ComplexChar q) :
    charSum X (f*g) χ=
      ∑ j∈Finset.range k,hyperbolaBlock X (2^j) (2^(j+1))
        (fun m=>(f m:ℂ)) (fun n=>(g n:ℂ)) χ:=by
- rw [charSum_convolution]
+ rw [zz1j]
  have he:(∑ m∈finIcc 1 X,(f m:ℂ)*χ (m:ZMod q)*
      ∑ n∈finIcc 1 (X/m),(g n:ℂ)*χ (n:ZMod q))=
      hyperbolaBlock X 1 (X+1) (fun m=>(f m:ℂ)) (fun n=>(g n:ℂ)) χ:=by
@@ -2067,7 +2067,7 @@ theorem charSum_convolution_dyadic {q:ℕ} (X k:ℕ)
    rw [show finIco 1 (X+1)=finIcc 1 X by ext m; simp]
    apply sum_eq rfl
    intro m _
-   rw [sum_Icc_one_eq_range_of_zero (fun n=>(g n:ℂ)*χ (n:ZMod q)) (by simp)]
+   rw [zz0a (fun n=>(g n:ℂ)*χ (n:ZMod q)) (by simp)]
  rw [he,hyperbolaBlock_extend X (2^k) hk _ _ (by simp)]
  exact sum_Ico_one_pow_two _ k
 theorem vaughan_typeII_dyadic {q:ℕ} (X U V k:ℕ) (hk:X+1≤2^k)
@@ -2078,7 +2078,7 @@ theorem vaughan_typeII_dyadic {q:ℕ} (X U V k:ℕ) (hk:X+1≤2^k)
      ∑ j∈Finset.range k,hyperbolaBlock X (2^j) (2^(j+1))
        (fun m=>if V < m then (μ m:ℂ) else 0)
        (fun n=>(typeIICoeff U n:ℂ)) χ:=by
- rw [charSum_convolution_dyadic X k hk]
+ rw [zz7s X k hk]
  have hf:(fun m=>(((μ-
        cutoff V μ):ArithmeticFunction ℝ) m:ℂ))=
      (fun m=>if V < m then (μ m:ℂ) else 0):=by
@@ -2108,8 +2108,8 @@ theorem primitiveMean_sum {ι:Type*} (Q:ℕ) (s:Finset ι)
  induction s using Finset.cons_induction with
  | empty=>simp [primitiveMean]
  | cons a s ha ih=>
-   simp only [Finset.sum_cons,primitiveMean_add,ih]
-theorem vaughan_hyperbolaBlock_zero_left {q:ℕ} (X U V D E:ℕ)
+   simp only [Finset.sum_cons,zz2k,ih]
+theorem zz46 {q:ℕ} (X U V D E:ℕ)
    (hE:E≤ V+1) (χ:ComplexChar q) :
    hyperbolaBlock X D E
      (fun m=>if V < m then (μ m:ℂ) else 0)
@@ -2119,7 +2119,7 @@ theorem vaughan_hyperbolaBlock_zero_left {q:ℕ} (X U V D E:ℕ)
  have h:=Finset.mem_Ico.mp hm
  have hn:¬V < m:=by omega
  simp [hn]
-theorem vaughan_hyperbolaBlock_zero_right {q:ℕ} (X U V D E:ℕ)
+theorem zz3q {q:ℕ} (X U V D E:ℕ)
    (hD:0 < D) (hU:X/D≤ U) (χ:ComplexChar q) :
    hyperbolaBlock X D E
      (fun m=>if V < m then (μ m:ℂ) else 0)
@@ -2134,7 +2134,7 @@ theorem vaughan_hyperbolaBlock_zero_right {q:ℕ} (X U V D E:ℕ)
    have hnle:n≤ U:=by have h:=Finset.mem_range.mp hn; omega
    simp [typeIICoeff_zero_of_le hnle]
  rw [hz,mul_zero]
-theorem vaughan_typeII_active_dyadic {q:ℕ} (X U V k:ℕ) (hk:X+1≤2^k)
+theorem zz6a {q:ℕ} (X U V k:ℕ) (hk:X+1≤2^k)
    (χ:ComplexChar q) :
    charSum X
      ((μ-cutoff V μ)*
@@ -2150,10 +2150,10 @@ theorem vaughan_typeII_active_dyadic {q:ℕ} (X U V k:ℕ) (hk:X+1≤2^k)
  have hneg:¬(V+1 < 2^(j+1) ∧ U < X/2^j):=by
    simpa only [filter_mem,hj,true_and] using hj'
  by_cases hl:V+1 < 2^(j+1)
- · exact vaughan_hyperbolaBlock_zero_right X U V (2^j) (2^(j+1))
+ · exact zz3q X U V (2^j) (2^(j+1))
      (pow_pos (by omega) _) (by omega) χ
- · exact vaughan_hyperbolaBlock_zero_left X U V (2^j) (2^(j+1)) (by omega) χ
-theorem vaughan_typeII_active_mean (Q X U V k:ℕ) (hk:X+1≤2^k) :
+ · exact zz46 X U V (2^j) (2^(j+1)) (by omega) χ
+theorem zz7b (Q X U V k:ℕ) (hk:X+1≤2^k) :
    primitiveMean Q (fun _ χ=>‖charSum X
      ((μ-cutoff V μ)*
        typeIICoeff U) χ‖) ≤
@@ -2161,7 +2161,7 @@ theorem vaughan_typeII_active_mean (Q X U V k:ℕ) (hk:X+1≤2^k) :
        ((k:ℝ)+1)*bilinearConst Q (2^(j+1)) (X/2^j+1)*
          sqrt ((2^(j+1):ℕ):ℝ)*
            (sqrt ((X/2^j+1:ℕ):ℝ)*rlog ((X/2^j+1:ℕ):ℝ)):=by
- have h:=primitiveMean_mono (Q:=Q)
+ have h:=zz7z (Q:=Q)
    (f:=fun _ χ=>‖charSum X
      ((μ-cutoff V μ)*
        typeIICoeff U) χ‖)
@@ -2169,15 +2169,15 @@ theorem vaughan_typeII_active_mean (Q X U V k:ℕ) (hk:X+1≤2^k) :
      ‖hyperbolaBlock X (2^j) (2^(j+1))
        (fun m=>if V < m then (μ m:ℂ) else 0)
        (fun n=>(typeIICoeff U n:ℂ)) χ‖) (fun _ χ=>by
-         rw [vaughan_typeII_active_dyadic X U V k hk]
+         rw [zz6a X U V k hk]
          exact norm_sum_le _ _)
  rw [primitiveMean_sum] at h
  apply h.trans
  apply Finset.sum_le_sum
  intro j _
- exact vaughan_hyperbolaBlock_mean Q X U V (2^j) (2^(j+1)) k
+ exact zz6r Q X U V (2^j) (2^(j+1)) k
    (pow_pos (by omega) _) ((Nat.add_le_add_right (Nat.div_le_self _ _) 1).trans hk)
-theorem sqrt_add_le_sqrt_add_sqrt {a b:ℝ} (ha:0≤ a) (hb:0≤ b) :
+theorem zz30 {a b:ℝ} (ha:0≤ a) (hb:0≤ b) :
    sqrt (a+b)≤ sqrt a+sqrt b:=by
  apply (sq_le_sq₀ (sqrt_nonneg _) (add_nonneg (sqrt_nonneg _) (sqrt_nonneg _))).mp
  rw [sq_sqrt (add_nonneg ha hb)]
@@ -2185,7 +2185,7 @@ theorem sqrt_add_le_sqrt_add_sqrt {a b:ℝ} (ha:0≤ a) (hb:0≤ b) :
 theorem sqrt_bilinear_expansion {m n z:ℝ} (hm:0≤ m) (hn:0≤ n) (hz:0≤ z) :
    (sqrt (m+z)*sqrt (n+z))*sqrt m*sqrt n ≤
      m*n+sqrt z*(m*sqrt n+n*sqrt m)+z*sqrt m*sqrt n:=by
- have h:=mul_le_mul (sqrt_add_le_sqrt_add_sqrt hm hz) (sqrt_add_le_sqrt_add_sqrt hn hz)
+ have h:=mul_le_mul (zz30 hm hz) (zz30 hn hz)
    (sqrt_nonneg _) (by positivity:0≤ sqrt m+sqrt z)
  calc
    _≤((sqrt m+sqrt z)*(sqrt n+sqrt z))*sqrt m*sqrt n:=
@@ -2194,21 +2194,21 @@ theorem sqrt_bilinear_expansion {m n z:ℝ} (hm:0≤ m) (hn:0≤ n) (hz:0≤ z) 
        sqrt z*((sqrt m)^2*sqrt n+(sqrt n)^2*sqrt m)+
        (sqrt z)^2*sqrt m*sqrt n:=by ring
    _=_:=by rw [sq_sqrt hm,sq_sqrt hn,sq_sqrt hz]
-theorem sqrt_product_le_twice {a b x:ℝ} (ha:0≤ a) (hb:0≤ b)
+theorem zz26 {a b x:ℝ} (ha:0≤ a) (hb:0≤ b)
    (hx:0≤ x) (hab:a*b≤4*x) :
    sqrt a*sqrt b≤2*sqrt x:=by
  apply (sq_le_sq₀ (by positivity) (by positivity)).mp
  rw [mul_pow,mul_pow,sq_sqrt ha,sq_sqrt hb,sq_sqrt hx]
  norm_num
  exact hab
-theorem sqrt_bilinear_hyperbolic_bound {m n x t z:ℝ}
+theorem zz4v {m n x t z:ℝ}
    (hm:0≤ m) (hn:0≤ n) (hx:0≤ x) (ht:0 < t) (hz:0≤ z)
    (hmn:m*n≤4*x) (hmt:m*t≤4*x) (hnt:n*t≤4*x) :
    (sqrt (m+z)*sqrt (n+z))*sqrt m*sqrt n ≤
      4*x+sqrt z*(8*x/sqrt t)+z*(2*sqrt x):=by
- have hmn':=sqrt_product_le_twice hm hn hx hmn
- have hmt':=sqrt_product_le_twice hm ht.le hx hmt
- have hnt':=sqrt_product_le_twice hn ht.le hx hnt
+ have hmn':=zz26 hm hn hx hmn
+ have hmt':=zz26 hm ht.le hx hmt
+ have hnt':=zz26 hn ht.le hx hnt
  have hcross:(m*sqrt n+n*sqrt m)*sqrt t≤8*x:=by
    calc
      _=(sqrt m*sqrt n)*
@@ -2226,7 +2226,7 @@ theorem sqrt_bilinear_hyperbolic_bound {m n x t z:ℝ}
  simpa only [mul_assoc] using
    (add_le_add (add_le_add hmn (mul_le_mul_of_nonneg_left hc (sqrt_nonneg _)))
      (mul_le_mul_of_nonneg_left hmn' hz))
-theorem vaughan_active_dimensions (X T j:ℕ)
+theorem zz88 (X T j:ℕ)
    (hleft:T+1 < 2^(j+1)) (hright:T < X/2^j) :
    (2^(j+1))*(X/2^j+1)≤4*X ∧
    (2^(j+1))*(T+1)≤4*X ∧ (X/2^j+1)*(T+1)≤4*X:=by
@@ -2243,42 +2243,42 @@ theorem vaughan_active_dimensions (X T j:ℕ)
 noncomputable def vaughanBound (Q X T:ℕ):ℝ:=
  let z:ℝ:=(Q:ℝ)^2*(harmonic (Q^2):ℝ)
  4*(X:ℝ)+sqrt z*(8*(X:ℝ)/sqrt (T+1:ℕ))+z*(2*sqrt X)
-theorem harmonic_real_nonneg (n:ℕ):0≤(harmonic n:ℝ):=by
+theorem zz0t (n:ℕ):0≤(harmonic n:ℝ):=by
  by_cases hn:n=0
  · simp [hn]
  · exact_mod_cast (harmonic_pos hn).le
-theorem vaughanBound_nonneg (Q X T:ℕ):0≤ vaughanBound Q X T:=by
- have hh:=harmonic_real_nonneg (Q^2)
+theorem zz75 (Q X T:ℕ):0≤ vaughanBound Q X T:=by
+ have hh:=zz0t (Q^2)
  unfold vaughanBound
  positivity
-theorem vaughan_active_bilinear_bound (Q X T j:ℕ)
+theorem zz5i (Q X T j:ℕ)
    (hleft:T+1 < 2^(j+1)) (hright:T < X/2^j) :
    bilinearConst Q (2^(j+1)) (X/2^j+1)*
      sqrt ((2^(j+1):ℕ):ℝ)*sqrt ((X/2^j+1:ℕ):ℝ) ≤
        vaughanBound Q X T:=by
- obtain ⟨hmn,hmt,hnt⟩:=vaughan_active_dimensions X T j hleft hright
- apply sqrt_bilinear_hyperbolic_bound (cast_nonneg _) (cast_nonneg _)
-   (cast_nonneg _) (by positivity) (mul_nonneg (sq_nonneg _) (harmonic_real_nonneg _))
+ obtain ⟨hmn,hmt,hnt⟩:=zz88 X T j hleft hright
+ apply zz4v (cast_nonneg _) (cast_nonneg _)
+   (cast_nonneg _) (by positivity) (mul_nonneg (sq_nonneg _) (zz0t _))
  · exact_mod_cast hmn
  · exact_mod_cast hmt
  · exact_mod_cast hnt
-theorem vaughan_typeII_equal_cutoff_mean (Q X T k:ℕ) (hk:X+1≤2^k) :
+theorem zz45 (Q X T k:ℕ) (hk:X+1≤2^k) :
    primitiveMean Q (fun _ χ=>‖charSum X
      ((μ-cutoff T μ)*
        typeIICoeff T) χ‖) ≤
      (k:ℝ)*((k:ℝ)+1)*vaughanBound Q X T*rlog (X+1:ℕ):=by
- apply (vaughan_typeII_active_mean Q X T T k hk).trans
+ apply (zz7b Q X T T k hk).trans
  let K:=((k:ℝ)+1)*vaughanBound Q X T*rlog (X+1:ℕ)
  have hK:0≤ K:=mul_nonneg
-   (mul_nonneg (by positivity) (vaughanBound_nonneg _ _ _))
+   (mul_nonneg (by positivity) (zz75 _ _ _))
      (log_nonneg (by exact_mod_cast (show 1≤ X+1 by omega)))
  apply le_trans (b:=∑ _j∈(Finset.range k).filter (fun j=>T+1 < 2^(j+1) ∧ T < X/2^j),K)
  · apply Finset.sum_le_sum
    intro j hj
    obtain ⟨hl,hr⟩:=(Finset.mem_filter.mp hj).2
-   have hb:=vaughan_active_bilinear_bound Q X T j hl hr
+   have hb:=zz5i Q X T j hl hr
    have hlog:rlog ((X/2^j+1:ℕ):ℝ)≤ rlog (X+1:ℕ):=
-     log_nat_monotone (Nat.add_le_add_right (Nat.div_le_self _ _) 1)
+     zz00 (Nat.add_le_add_right (Nat.div_le_self _ _) 1)
    have hlog0:0≤ rlog ((X/2^j+1:ℕ):ℝ):=
      log_nonneg (by exact_mod_cast (show 1≤ X/2^j+1 by omega))
    calc
@@ -2286,12 +2286,12 @@ theorem vaughan_typeII_equal_cutoff_mean (Q X T k:ℕ) (hk:X+1≤2^k) :
          sqrt ((2^(j+1):ℕ):ℝ)*sqrt ((X/2^j+1:ℕ):ℝ))*
            rlog ((X/2^j+1:ℕ):ℝ):=by ring
      _≤ K:=mul_le_mul (mul_le_mul_of_nonneg_left hb (by positivity)) hlog hlog0
-       (mul_nonneg (by positivity) (vaughanBound_nonneg _ _ _))
+       (mul_nonneg (by positivity) (zz75 _ _ _))
  · rw [Finset.sum_const,nsmul_eq_mul]
    have hc:(((Finset.range k).filter (fun j=>T+1 < 2^(j+1) ∧ T < X/2^j)).card:ℝ)≤ k:=by
      exact_mod_cast (Finset.card_filter_le (Finset.range k) _).trans_eq (Finset.card_range k)
    exact (mul_le_mul_of_nonneg_right hc hK).trans_eq (by dsimp [K]; ring)
-theorem primitiveMean_mono_primitive {Q:ℕ}
+theorem zz6j {Q:ℕ}
    {f g:(q:Fin Q)->ComplexChar (q.val+1)->ℝ}
    (h:∀ q χ,χ.IsPrimitive->f q χ≤ g q χ) :
    primitiveMean Q f≤ primitiveMean Q g:=by
@@ -2301,7 +2301,7 @@ theorem primitiveMean_mono_primitive {Q:ℕ}
  apply Finset.sum_le_sum
  intro χ hχ
  exact h q χ (Finset.mem_filter.mp hχ).2
-theorem primitiveMean_constant_le (Q:ℕ) {A:ℝ} (hA:0≤ A) :
+theorem zz8f (Q:ℕ) {A:ℝ} (hA:0≤ A) :
    primitiveMean Q (fun _ _=>A)≤(Q:ℝ)^2*A:=by
  classical
  calc
@@ -2332,43 +2332,43 @@ noncomputable def vaughanShortBound (Q X T:ℕ):ℝ:=
  let K:=sqrt Q*(1+rlog Q)
  (T:ℝ)*rlog T+(T:ℝ)*(2*rlog (X+1:ℕ)*K)+
    ((T*T:ℕ)*rlog (T*T:ℕ))*K
-theorem log_nat_nonneg (n:ℕ):0≤ rlog (n:ℝ):=by
- simpa using log_nat_monotone (zero_le n)
-theorem vaughanShortBound_nonneg (Q X T:ℕ):0≤ vaughanShortBound Q X T:=by
- have hQ:=log_nat_nonneg Q
- have hT:=log_nat_nonneg T
- have hX:=log_nat_nonneg (X+1)
- have hTT:=log_nat_nonneg (T*T)
+theorem zz06 (n:ℕ):0≤ rlog (n:ℝ):=by
+ simpa using zz00 (zero_le n)
+theorem zz0i (Q X T:ℕ):0≤ vaughanShortBound Q X T:=by
+ have hQ:=zz06 Q
+ have hT:=zz06 T
+ have hX:=zz06 (X+1)
+ have hTT:=zz06 (T*T)
  unfold vaughanShortBound
  positivity
 theorem polya_constant_le {q Q:ℕ} (hqQ:q≤ Q) :
    sqrt q*(harmonic q:ℝ)≤ sqrt Q*(1+rlog Q):=by
  apply mul_le_mul (sqrt_le_sqrt (by exact_mod_cast hqQ))
-   ((harmonic_le_one_add_log q).trans (add_le_add le_rfl (log_nat_monotone hqQ)))
-   (harmonic_real_nonneg _) (sqrt_nonneg _)
-theorem primitive_vaughan_bound_uniform {q Q:ℕ} (hq:1 < q) (hqQ:q≤ Q)
+   ((harmonic_le_one_add_log q).trans (add_le_add le_rfl (zz00 hqQ)))
+   (zz0t _) (sqrt_nonneg _)
+theorem zz4k {q Q:ℕ} (hq:1 < q) (hqQ:q≤ Q)
    {χ:ComplexChar q} (hχ:χ.IsPrimitive) (X T:ℕ) :
    ‖charSum X Λ χ‖ ≤
      vaughanShortBound Q X T+
      ‖charSum X
        ((μ-cutoff T μ)*
          typeIICoeff T) χ‖:=by
- rw [vaughan_typeII_exact]
+ rw [zz62]
  apply (primitive_vaughan_bound hq hχ X T T).trans
  apply add_le_add_left
  unfold vaughanShortBound
  apply add_le_add
  · apply add_le_add_right
    exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (polya_constant_le hqQ)
-     (mul_nonneg (by norm_num) (log_nat_nonneg _))) (cast_nonneg _)
+     (mul_nonneg (by norm_num) (zz06 _))) (cast_nonneg _)
  · exact mul_le_mul_of_nonneg_left (polya_constant_le hqQ)
-     (mul_nonneg (cast_nonneg _) (log_nat_nonneg _))
-theorem finite_vaughan_primitive_mean (Q X T k:ℕ) (hk:X+1≤2^k) :
+     (mul_nonneg (cast_nonneg _) (zz06 _))
+theorem zz5t (Q X T k:ℕ) (hk:X+1≤2^k) :
    primitiveMean Q (fun q χ=>if 1 < q.val+1 then
      ‖charSum X Λ χ‖ else 0) ≤
      (Q:ℝ)^2*vaughanShortBound Q X T+
        (k:ℝ)*((k:ℝ)+1)*vaughanBound Q X T*rlog (X+1:ℕ):=by
- have h:=primitiveMean_mono_primitive (Q:=Q)
+ have h:=zz6j (Q:=Q)
    (f:=fun q χ=>if 1 < q.val+1 then ‖charSum X Λ χ‖ else 0)
    (g:=fun _ χ=>vaughanShortBound Q X T+
      ‖charSum X
@@ -2376,12 +2376,12 @@ theorem finite_vaughan_primitive_mean (Q X T k:ℕ) (hk:X+1≤2^k) :
          typeIICoeff T) χ‖) (fun q χ hχ=>by
      by_cases hq:1 < q.val+1
      · rw [if_pos hq]
-       exact primitive_vaughan_bound_uniform hq (by omega) hχ X T
+       exact zz4k hq (by omega) hχ X T
      · rw [if_neg hq]
-       exact add_nonneg (vaughanShortBound_nonneg _ _ _) (norm_nonneg _))
- rw [primitiveMean_add] at h
- exact h.trans (add_le_add (primitiveMean_constant_le _ (vaughanShortBound_nonneg _ _ _))
-   (vaughan_typeII_equal_cutoff_mean Q X T k hk))
+       exact add_nonneg (zz0i _ _ _) (norm_nonneg _))
+ rw [zz2k] at h
+ exact h.trans (add_le_add (zz8f _ (zz0i _ _ _))
+   (zz45 Q X T k hk))
 theorem primitive_ne_one {q:ℕ} (hq:1 < q) {χ:ComplexChar q}
    (hχ:χ.IsPrimitive):χ≠1:=by
  let:NeZero q:=⟨by omega⟩
@@ -2393,7 +2393,7 @@ theorem primeCharPrefix_nat {q:ℕ} (X:ℕ) (χ:ComplexChar q) :
    primeCharPrefix (X:ℝ) χ=charSum X Λ χ:=by
  have he:finIoc 0 X=finIcc 1 X:=by ext n; simp; omega
  simp only [primeCharPrefix,charSum,floor_natCast,he,mul_comm]
-theorem primitiveError_eq_vonMangoldt_sum (X:ℕ) {q:ℕ} (hq:1 < q) :
+theorem zz3t (X:ℕ) {q:ℕ} (hq:1 < q) :
    primitiveError (X:ℝ) q=
      ∑ χ∈(Finset.univ:Finset (ComplexChar q)).filter IsPrimitive,
        ‖charSum X Λ χ‖:=by
@@ -2420,7 +2420,7 @@ theorem sum_Icc_one_eq_sum_fin {A:Type*} [AddCommMonoid A] (F:ℕ->A) (Q:ℕ) :
  · intro d hd
    have h:=Finset.mem_Icc.mp hd
    simp only [show d-1+1=d by omega]
-theorem conductor_interval_error_le_vaughan (Q X T k R:ℕ) (hR:1≤ R)
+theorem zz3b (Q X T k R:ℕ) (hR:1≤ R)
    (hk:X+1≤2^k) :
    (R:ℝ)*(∑ d∈finIoc R Q,primitiveError (X:ℝ) d/(d.totient:ℝ)) ≤
      (Q:ℝ)^2*vaughanShortBound Q X T+
@@ -2440,49 +2440,49 @@ theorem conductor_interval_error_le_vaughan (Q X T k R:ℕ) (hR:1≤ R)
    by_cases hq:R < q.val+1
    · have hq1:1 < q.val+1:=by omega
      simp only [if_pos hq,if_pos hq1]
-     rw [<-primitiveError_eq_vonMangoldt_sum X hq1]
+     rw [<-zz3t X hq1]
      have hrq:(R:ℝ)≤ q.val+1:=by exact_mod_cast hq.le
      calc
        _≤((q.val+1:ℕ):ℝ)*(primitiveError (X:ℝ) (q.val+1)/((q.val+1).totient:ℝ)):=
          mul_le_mul_of_nonneg_right (by exact_mod_cast hq.le)
-           (div_nonneg (primitiveError_nonneg _ _) (cast_nonneg _))
+           (div_nonneg (zz5c _ _) (cast_nonneg _))
        _=_:=by ring
    · simp only [if_neg hq,mul_zero]
      apply mul_nonneg (by positivity)
      apply Finset.sum_nonneg
      intro χ _
      split_ifs <;> positivity
- · exact finite_vaughan_primitive_mean Q X T k hk
+ · exact zz5t Q X T k hk
 theorem vaughanShortBound_mono {Q P:ℕ} (hQP:Q≤ P) (X T:ℕ) :
    vaughanShortBound Q X T≤ vaughanShortBound P X T:=by
  have hK:sqrt Q*(1+rlog Q)≤ sqrt P*(1+rlog P):=
    mul_le_mul (sqrt_le_sqrt (by exact_mod_cast hQP))
-     (add_le_add le_rfl (log_nat_monotone hQP))
-     (by have h:=log_nat_nonneg Q; positivity) (sqrt_nonneg _)
+     (add_le_add le_rfl (zz00 hQP))
+     (by have h:=zz06 Q; positivity) (sqrt_nonneg _)
  unfold vaughanShortBound
  exact add_le_add (add_le_add le_rfl
    (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hK
-     (mul_nonneg (by norm_num) (log_nat_nonneg _))) (cast_nonneg _)))
-   (mul_le_mul_of_nonneg_left hK (mul_nonneg (cast_nonneg _) (log_nat_nonneg _)))
+     (mul_nonneg (by norm_num) (zz06 _))) (cast_nonneg _)))
+   (mul_le_mul_of_nonneg_left hK (mul_nonneg (cast_nonneg _) (zz06 _)))
 noncomputable def conductorBound (Q:ℕ):ℝ:=1+rlog (Q^2:ℕ)
-theorem conductorBound_pos (Q:ℕ):0 < conductorBound Q:=by
+theorem zz43 (Q:ℕ):0 < conductorBound Q:=by
  unfold conductorBound
- have h:=log_nat_nonneg (Q^2)
+ have h:=zz06 (Q^2)
  linarith
 theorem conductor_harmonic_le {q Q:ℕ} (hqQ:q≤ Q) :
    (harmonic (q^2):ℝ)≤ conductorBound Q:=by
  exact (harmonic_le_one_add_log _).trans
-   (add_le_add le_rfl (log_nat_monotone (Nat.pow_le_pow_left hqQ 2)))
+   (add_le_add le_rfl (zz00 (Nat.pow_le_pow_left hqQ 2)))
 noncomputable def highConductorBound (Q X T R k:ℕ):ℝ:=
  2*(Q:ℝ)*vaughanShortBound Q X T+
    ((k:ℝ)*((k:ℝ)+1)*rlog (X+1:ℕ))*
      (4*(X:ℝ)/(R:ℝ)+16*sqrt (conductorBound Q)*(X:ℝ)/sqrt (T+1:ℕ)+
        4*(Q:ℝ)*conductorBound Q*sqrt X)
-theorem highConductorBound_nonneg (Q X T R k:ℕ) :
+theorem zz8k (Q X T R k:ℕ) :
    0≤ highConductorBound Q X T R k:=by
- have hs:=vaughanShortBound_nonneg Q X T
- have hh:=(conductorBound_pos Q).le
- have hl:=log_nat_nonneg (X+1)
+ have hs:=zz0i Q X T
+ have hh:=(zz43 Q).le
+ have hl:=zz06 (X+1)
  unfold highConductorBound
  positivity
 theorem vaughanBound_doubling (Q X T D:ℕ) (hD:1≤ D) (hQ:2*D≤ Q) :
@@ -2490,7 +2490,7 @@ theorem vaughanBound_doubling (Q X T D:ℕ) (hD:1≤ D) (hQ:2*D≤ Q) :
      (4*(X:ℝ)/(D:ℝ)+16*sqrt (conductorBound Q)*(X:ℝ)/sqrt (T+1:ℕ)+
        4*(Q:ℝ)*conductorBound Q*sqrt X):=by
  let H:=conductorBound Q
- have hH:0≤ H:=(conductorBound_pos Q).le
+ have hH:0≤ H:=(zz43 Q).le
  have hDr:0 < (D:ℝ):=by exact_mod_cast (show 0 < D by omega)
  have hQr:2*(D:ℝ)≤ Q:=by exact_mod_cast hQ
  have hz:((2*D:ℕ):ℝ)^2*(harmonic ((2*D)^2):ℝ)≤((2*D:ℕ):ℝ)^2*H:=
@@ -2532,7 +2532,7 @@ open scoped ContDiff
 open Topology
 open scoped Convolution ContDiff Pointwise
 open scoped ComplexConjugate
-theorem conductor_doubling_error_le (Q X T k D:ℕ) (hD:1≤ D)
+theorem zz73 (Q X T k D:ℕ) (hD:1≤ D)
    (hQ:2*D≤ Q) (hk:X+1≤2^k) :
    (∑ d∈finIoc D (2*D),primitiveError (X:ℝ) d/(d.totient:ℝ)) ≤
      highConductorBound Q X T D k:=by
@@ -2546,13 +2546,13 @@ theorem conductor_doubling_error_le (Q X T k D:ℕ) (hD:1≤ D)
      _≤(((2*D:ℕ):ℝ)^2)*vaughanShortBound Q X T:=
        mul_le_mul_of_nonneg_left (vaughanShortBound_mono hQ X T) (sq_nonneg _)
      _≤(((2*D:ℕ):ℝ)*(Q:ℝ))*vaughanShortBound Q X T:=
-       mul_le_mul_of_nonneg_right hsq (vaughanShortBound_nonneg _ _ _)
+       mul_le_mul_of_nonneg_right hsq (zz0i _ _ _)
      _=_:=by push_cast; ring
  have hbilin:=vaughanBound_doubling Q X T D hD hQ
  have hC:0≤(k:ℝ)*((k:ℝ)+1)*rlog (X+1:ℕ):=by
-   have h:=log_nat_nonneg (X+1)
+   have h:=zz06 (X+1)
    positivity
- have h:=(conductor_interval_error_le_vaughan (2*D) X T k D hD hk).trans
+ have h:=(zz3b (2*D) X T k D hD hk).trans
    (add_le_add hshort (by
      convert mul_le_mul_of_nonneg_left hbilin hC using 1
      ring))
@@ -2560,14 +2560,14 @@ theorem conductor_doubling_error_le (Q X T k D:ℕ) (hD:1≤ D)
  convert h using 1
  unfold highConductorBound
  ring
-theorem highConductorBound_antitone_radius (Q X T k:ℕ) {R D:ℕ}
+theorem zz3p (Q X T k:ℕ) {R D:ℕ}
    (hR:1≤ R) (hRD:R≤ D) :
    highConductorBound Q X T D k≤ highConductorBound Q X T R k:=by
  have hdiv:4*(X:ℝ)/(D:ℝ)≤4*(X:ℝ)/(R:ℝ):=
    div_le_div_of_nonneg_left (by positivity) (by exact_mod_cast (show 0 < R by omega))
      (by exact_mod_cast hRD)
  have hC:0≤(k:ℝ)*((k:ℝ)+1)*rlog (X+1:ℕ):=by
-   have h:=log_nat_nonneg (X+1)
+   have h:=zz06 (X+1)
    positivity
  unfold highConductorBound
  exact add_le_add le_rfl (mul_le_mul_of_nonneg_left
@@ -2594,13 +2594,13 @@ theorem high_conductor_error_le (X T k r n:ℕ) (hk:X+1≤2^k) :
      have hD:1≤2^(r+j):=one_le_pow₀ (by omega)
      have hpow:2^(r+j+1)=2*2^(r+j):=by rw [pow_succ]; omega
      rw [hpow]
-     apply (conductor_doubling_error_le (2^(r+n)) X T k (2^(r+j)) hD ?_ hk).trans
-     · exact highConductorBound_antitone_radius _ _ _ _ (one_le_pow₀ (by omega))
+     apply (zz73 (2^(r+n)) X T k (2^(r+j)) hD ?_ hk).trans
+     · exact zz3p _ _ _ _ (one_le_pow₀ (by omega))
          (pow_le_pow_right₀ (by omega) (by omega))
      · rw [<-hpow]
        exact pow_le_pow_right₀ (by omega) (by omega)
    _=_:=by simp
-theorem endpoint_errors_finite_vaughan_reduction (X T k r n:ℕ) (hk:X+1≤2^k) :
+theorem zz1y (X T k r n:ℕ) (hk:X+1≤2^k) :
    (∑ q∈finIcc 1 (2^(r+n)),(endpointError (X:ℝ) q:ℝ)) ≤
      ((∑ d∈finIcc 1 (2^r),primitiveError (X:ℝ) d/(d.totient:ℝ))+
        (n:ℝ)*highConductorBound (2^(r+n)) X T (2^r) k)*(harmonic (2^(r+n)):ℝ)^2+
@@ -2617,19 +2617,19 @@ theorem endpoint_errors_finite_vaughan_reduction (X T k r n:ℕ) (hk:X+1≤2^k) 
    have h1':=Finset.mem_Icc.mp h1
    have h2':=Finset.mem_Ioc.mp h2
    omega
- have h:=endpointErrors_le_primitive_weighted_sum (X:ℝ) (2^(r+n))
+ have h:=zz1z (X:ℝ) (2^(r+n))
  simp only [floor_natCast] at h
  apply h.trans
  rw [he,sum_union hd]
  exact add_le_add (mul_le_mul_of_nonneg_right
    (add_le_add le_rfl (high_conductor_error_le X T k r n hk)) (sq_nonneg _)) le_rfl
-theorem endpoint_errors_finite_vaughan_reduction_of_le (X T k r n Q:ℕ)
+theorem zz16 (X T k r n Q:ℕ)
    (hk:X+1≤2^k) (hQ:Q≤2^(r+n)) :
    (∑ q∈finIcc 1 Q,(endpointError (X:ℝ) q:ℝ)) ≤
      ((∑ d∈finIcc 1 (2^r),primitiveError (X:ℝ) d/(d.totient:ℝ))+
        (n:ℝ)*highConductorBound (2^(r+n)) X T (2^r) k)*(harmonic (2^(r+n)):ℝ)^2+
      ((2^(r+n):ℕ):ℝ)*(Nat.log 2 X:ℝ)*rlog (2^(r+n):ℕ):=by
- apply le_trans ?_ (endpoint_errors_finite_vaughan_reduction X T k r n hk)
+ apply le_trans ?_ (zz1y X T k r n hk)
  apply sum_le_of_subset
  · intro q hq
    have h:=Finset.mem_Icc.mp hq
@@ -2656,7 +2656,7 @@ theorem endpointError_le_floor (x:ℝ) (q:ℕ) :
        apply add_le_add (endpointClassError_le ⌊x⌋₊ (Finset.mem_range.mp hc) hcop)
        rw [<-sub_div,abs_div,abs_of_nonneg (show (0:ℝ)≤ q.totient from cast_nonneg _),abs_sub_comm]
  · exact bot_le
-theorem sum_endpointError_le_floor (x:ℝ) (Q:ℕ) :
+theorem zz7f (x:ℝ) (Q:ℕ) :
    (∑ q∈finIcc 1 Q,(endpointError x q:ℝ)) ≤
      (∑ q∈finIcc 1 Q,(endpointError (⌊x⌋₊:ℝ) q:ℝ))+
        |x-(⌊x⌋₊:ℝ)| *(harmonic Q:ℝ)^2:=by
@@ -2669,11 +2669,11 @@ theorem sum_endpointError_le_floor (x:ℝ) (Q:ℕ) :
      apply sum_eq rfl
      intro q _
      ring
-   _≤_:=mul_le_mul_of_nonneg_left (sum_totient_reciprocal_le Q) (abs_nonneg _)
-theorem sum_endpointError_le_floor_add_harmonic {x:ℝ} (hx:0≤ x) (Q:ℕ) :
+   _≤_:=mul_le_mul_of_nonneg_left (zz2z Q) (abs_nonneg _)
+theorem zz20 {x:ℝ} (hx:0≤ x) (Q:ℕ) :
    (∑ q∈finIcc 1 Q,(endpointError x q:ℝ)) ≤
      (∑ q∈finIcc 1 Q,(endpointError (⌊x⌋₊:ℝ) q:ℝ))+(harmonic Q:ℝ)^2:=by
- apply (sum_endpointError_le_floor x Q).trans
+ apply (zz7f x Q).trans
  apply add_le_add le_rfl
  have h1:0≤ x-(⌊x⌋₊:ℝ):=sub_nonneg.mpr (Nat.floor_le hx)
  have h2:|x-(⌊x⌋₊:ℝ)| ≤ 1:=by
@@ -2716,10 +2716,10 @@ theorem small_conductor_mass_le {x M:ℝ} (hM:0≤ M) (R:ℕ)
      exact primitiveError_div_le hM (by omega) (h d (by omega) hdR)
    _=_:=by simp
 noncomputable def dyadicExponent (x:ℝ):ℕ:=Nat.log 2 ⌊x⌋₊+1
-theorem dyadicExponent_mono:Monotone dyadicExponent:=by
+theorem zz77:Monotone dyadicExponent:=by
  intro x y hxy
  exact Nat.add_le_add_right (Nat.log_mono_right (Nat.floor_mono hxy)) 1
-theorem dyadicUpper_bounds {x:ℝ} (hx:1≤ x) :
+theorem zz42 {x:ℝ} (hx:1≤ x) :
    x < ((2^(dyadicExponent x):ℕ):ℝ) ∧ ((2^(dyadicExponent x):ℕ):ℝ)≤2*x:=by
  have hf:0 < ⌊x⌋₊:=Nat.floor_pos.mpr hx
  have hlo:=Nat.lt_pow_succ_log_self (by norm_num:1 < 2) ⌊x⌋₊
@@ -2735,28 +2735,28 @@ theorem dyadicUpper_bounds {x:ℝ} (hx:1≤ x) :
        (Nat.floor_le (by linarith))
    push_cast at hh
    nlinarith
-theorem log_add_one_le_twice {X:ℕ} (hX:2≤ X) :
+theorem zz19 {X:ℕ} (hX:2≤ X) :
    rlog (X+1:ℕ)≤2*rlog (X:ℝ):=by
  have hx:(2:ℝ)≤ X:=by exact_mod_cast hX
  calc
    _≤ rlog ((X:ℝ)^2):=log_le_log (by positivity) (by push_cast; nlinarith)
    _=_:=by rw [log_pow]; ring
-theorem vaughanBinaryExponent_bounds {X:ℕ} (hX:2≤ X) (hL:1≤ rlog (X:ℝ)) :
+theorem zz1r {X:ℕ} (hX:2≤ X) (hL:1≤ rlog (X:ℝ)) :
    X+1≤2^(dyadicExponent (X+1:ℕ)) ∧
      (dyadicExponent (X+1:ℕ):ℝ)≤6*rlog (X:ℝ):=by
  constructor
- · exact_mod_cast (dyadicUpper_bounds (show (1:ℝ)≤(X+1:ℕ) by exact_mod_cast (by omega:1≤ X+1))).1.le
+ · exact_mod_cast (zz42 (show (1:ℝ)≤(X+1:ℕ) by exact_mod_cast (by omega:1≤ X+1))).1.le
  · rw [dyadicExponent,floor_natCast]
    push_cast
    have hn:=Real.natLog_le_logb (X+1) 2
    have hl2:(1:ℝ)/2≤ rlog 2:=by linarith [Real.log_two_gt_d9]
    have hd:rlog (X+1:ℕ)/rlog 2≤4*rlog (X:ℝ):=by
      apply (div_le_iff₀ (log_pos (by norm_num:(1:ℝ)<2))).mpr
-     have h:=log_add_one_le_twice hX
+     have h:=zz19 hX
      nlinarith
    norm_num only [Real.logb,Nat.cast_ofNat] at hn
    linarith
-theorem vaughanShortBound_power_le {Q X T:ℕ} (hX:2≤ X)
+theorem zz7e {Q X T:ℕ} (hX:2≤ X)
    (hL:1≤ rlog (X:ℝ)) (hQX:Q≤ X)
    (hQ:(Q:ℝ)≤4*(X:ℝ)^(1/2:ℝ))
    (hT:(T:ℝ)≤(X:ℝ)^(1/16:ℝ)) :
@@ -2769,9 +2769,9 @@ theorem vaughanShortBound_power_le {Q X T:ℕ} (hX:2≤ X)
  have htX:(T:ℝ)≤ x:=hT.trans (by
    simpa only [rpow_one] using rpow_mono_exp hx1
      (by norm_num:(1/16:ℝ)≤1))
- have htL:rlog (T:ℝ)≤ L:=log_nat_monotone (by change (T:ℝ)≤(X:ℝ) at htX; exact_mod_cast htX)
- have hqL:rlog (Q:ℝ)≤ L:=log_nat_monotone hQX
- have hxxL:rlog (X+1:ℕ)≤2*L:=log_add_one_le_twice hX
+ have htL:rlog (T:ℝ)≤ L:=zz00 (by change (T:ℝ)≤(X:ℝ) at htX; exact_mod_cast htX)
+ have hqL:rlog (Q:ℝ)≤ L:=zz00 hQX
+ have hxxL:rlog (X+1:ℕ)≤2*L:=zz19 hX
  have hqroot:sqrt Q≤2*x^(1/4:ℝ):=by
    apply (sqrt_le_sqrt hQ).trans_eq
    rw [sqrt_mul (by norm_num:(0:ℝ)≤4),sqrt_eq_rpow,
@@ -2780,7 +2780,7 @@ theorem vaughanShortBound_power_le {Q X T:ℕ} (hX:2≤ X)
  have hK:sqrt Q*(1+rlog Q)≤4*x^(1/4:ℝ)*L:=by
    calc
      _≤(2*x^(1/4:ℝ))*(2*L):=mul_le_mul hqroot (by dsimp [L,x] at *; linarith)
-       (by have hh:=log_nat_nonneg Q; linarith) (by positivity)
+       (by have hh:=zz06 Q; linarith) (by positivity)
      _=_:=by ring
  have ht2:((T*T:ℕ):ℝ)≤ x^(1/8:ℝ):=by
    calc
@@ -2797,7 +2797,7 @@ theorem vaughanShortBound_power_le {Q X T:ℕ} (hX:2≤ X)
    rpow_mono_exp hx1 (by norm_num)
  have h1:(T:ℝ)*rlog T≤ x^(3/8:ℝ)*L^2:=by
    calc
-     _≤ x^(3/8:ℝ)*L:=mul_le_mul (hT.trans he1) htL (log_nat_nonneg _) (by positivity)
+     _≤ x^(3/8:ℝ)*L:=mul_le_mul (hT.trans he1) htL (zz06 _) (by positivity)
      _≤_:=mul_le_mul_of_nonneg_left (by dsimp [L,x] at *; nlinarith) (by positivity)
  have h2:(T:ℝ)*(2*rlog (X+1:ℕ)*(sqrt Q*(1+rlog Q))) ≤
      16*x^(3/8:ℝ)*L^2:=by
@@ -2820,7 +2820,7 @@ theorem conductorBound_le {Q X:ℕ} (hQ:Q≤ X)
    conductorBound Q≤3*rlog (X:ℝ):=by
  unfold conductorBound
  rw [Nat.cast_pow,log_pow]
- have h:=log_nat_monotone hQ
+ have h:=zz00 hQ
  norm_num only [Nat.cast_ofNat]
  linarith
 theorem sqrt_conductorBound_le {Q X:ℕ} (hQ:Q≤ X)
@@ -2838,19 +2838,19 @@ theorem rpow_absorption {x L a b c:ℝ} (hx:0 < x) (hL:0 < L)
      mul_le_mul_of_nonneg_left h (by positivity)
    _=_:=by
      rw [mul_right_comm,<-rpow_add hx,sub_add_cancel,rpow_one]
-theorem rpow_absorption_of_exponents {x L a b a' b' c:ℝ}
+theorem zz0u {x L a b a' b' c:ℝ}
    (hx:1≤ x) (hL:1≤ L) (h:L^a≤ x^b) (ha:a'≤ a) (hb:b≤ b') :
    x^(1-b')*L^c≤ x*L^(c-a'):=
  rpow_absorption (lt_of_lt_of_le zero_lt_one hx) (lt_of_lt_of_le zero_lt_one hL)
    ((rpow_mono_exp hL ha).trans
      (h.trans (rpow_mono_exp hx hb)))
-theorem eventually_log_rpow_le_rpow (a:ℝ) {s:ℝ} (hs:0 < s) :
+theorem zz24 (a:ℝ) {s:ℝ} (hs:0 < s) :
    ∀ᶠ x:ℝ in atTop,(rlog x)^a≤ x^s:=by
  filter_upwards [(isLittleO_log_rpow_rpow_atTop a hs).bound (by norm_num:(0:ℝ)<1),
    eventually_ge_atTop (1:ℝ)] with x h hx
  simpa only [norm_eq_abs,abs_of_nonneg (rpow_nonneg (log_nonneg hx) _),
    abs_of_nonneg (rpow_nonneg (by linarith:0≤x) _),one_mul] using h
-theorem highConductorBound_log_le {Q X T R k:ℕ} {A:ℝ}
+theorem zz8l {Q X T R k:ℕ} {A:ℝ}
    (hA:0 < A) (hX:2≤ X) (hL:1≤ rlog (X:ℝ)) (hQX:Q≤ X)
    (hQ:(Q:ℝ)≤4*(X:ℝ)^(1/2:ℝ)*(rlog (X:ℝ))^(-A-10))
    (hR:(rlog (X:ℝ))^(A+10)≤(R:ℝ))
@@ -2872,11 +2872,11 @@ theorem highConductorBound_log_le {Q X T R k:ℕ} {A:ℝ}
  have hQweak:(Q:ℝ)≤4*x^(1/2:ℝ):=by
    apply hQ.trans
    exact (mul_le_mul_of_nonneg_left hneg (by positivity)).trans_eq (mul_one _)
- have hsnonneg:=vaughanShortBound_nonneg Q X T
- have hHnonneg:=(conductorBound_pos Q).le
- have hshort:=vaughanShortBound_power_le hX hL hQX hQweak hT
+ have hsnonneg:=zz0i Q X T
+ have hHnonneg:=(zz43 Q).le
+ have hshort:=zz7e hX hL hQX hQweak hT
  have hshortAbs:x^(7/8:ℝ)*L^2≤ x*L^(-A-3):=by
-   convert rpow_absorption_of_exponents (c:=2) hx1 hL1 hpower
+   convert zz0u (c:=2) hx1 hL1 hpower
      (show A+5≤ A+10 by linarith) (show (1/32:ℝ)≤1/8 by norm_num) using 1 <;> norm_num
    all_goals ring_nf
    all_goals simp
@@ -2891,7 +2891,7 @@ theorem highConductorBound_log_le {Q X T R k:ℕ} {A:ℝ}
      _≤(6*L)*(7*L)*(2*L):=by
        gcongr
        · dsimp [L,x] at *; linarith
-       · exact log_add_one_le_twice hX
+       · exact zz19 hX
      _=_:=by ring
  have hRpos:0 < (R:ℝ):=(rpow_pos_of_pos hL0 _).trans_le hR
  have hb1:4*x/(R:ℝ)≤4*x*L^(-A-6):=by
@@ -2903,7 +2903,7 @@ theorem highConductorBound_log_le {Q X T R k:ℕ} {A:ℝ}
      _≤_:=mul_le_mul_of_nonneg_left
        (rpow_mono_exp hL1 (by linarith)) (by positivity)
  have habs2:x^(31/32:ℝ)*L≤ x*L^(-A-6):=by
-   convert rpow_absorption_of_exponents (c:=1) hx1 hL1 hpower
+   convert zz0u (c:=1) hx1 hL1 hpower
      (show A+7≤ A+10 by linarith) (le_refl (1/32:ℝ)) using 1 <;> norm_num
    all_goals ring_nf
    all_goals simp
@@ -2959,7 +2959,7 @@ open Topology
 open scoped Convolution ContDiff Pointwise
 open scoped ComplexConjugate
 open Filter Topology
-theorem exists_vaughan_log_parameters {A:ℝ} (hA:0 < A) {X:ℕ}
+theorem zz5u {A:ℝ} (hA:0 < A) {X:ℕ}
    (hX:16≤ X) (hL:2≤ rlog (X:ℝ))
    (hpower:(rlog (X:ℝ))^(A+10)≤(X:ℝ)^(1/32:ℝ)) :
    ∃ T k r n:ℕ,
@@ -3005,9 +3005,9 @@ theorem exists_vaughan_log_parameters {A:ℝ} (hA:0 < A) {X:ℕ}
      _≤ x^(1/2:ℝ)*L^(-B):=mul_le_mul_of_nonneg_right hLL (by positivity)
      _≤ y:=by dsimp [y]; nlinarith [mul_nonneg (rpow_nonneg hx.le (1/2:ℝ)) (rpow_nonneg hL0.le (-B))]
  have hy1:1≤ y:=hLB.trans hLy
- have hry:r≤ m:=dyadicExponent_mono hLy
- have hrbounds:=dyadicUpper_bounds hLB
- have hmbounds:=dyadicUpper_bounds hy1
+ have hry:r≤ m:=zz77 hLy
+ have hrbounds:=zz42 hLB
+ have hmbounds:=zz42 hy1
  have hsqrt:4*x^(1/2:ℝ)≤ x:=by
    rw [<-sqrt_eq_rpow]
    have hs:sqrt x≤ x/4:=by
@@ -3028,8 +3028,8 @@ theorem exists_vaughan_log_parameters {A:ℝ} (hA:0 < A) {X:ℕ}
    push_cast
    change y≤ x+1
    linarith
- have hmk:m≤ k:=dyadicExponent_mono hymk
- have hkbounds:=vaughanBinaryExponent_bounds (show 2≤ X by omega) (show 1≤ rlog (X:ℝ) by linarith)
+ have hmk:m≤ k:=zz77 hymk
+ have hkbounds:=zz1r (show 2≤ X by omega) (show 1≤ rlog (X:ℝ) by linarith)
  have hrnm:r+(m-r)=m:=Nat.add_sub_of_le hry
  refine ⟨T,k,r,m-r,hkbounds.1,?_,?_,?_,?_,?_,?_,hkbounds.2,?_,?_⟩
  · rw [hrnm,<-hyeq]
@@ -3049,7 +3049,7 @@ theorem exists_vaughan_log_parameters {A:ℝ} (hA:0 < A) {X:ℕ}
    rw [sqrt_eq_rpow,<-rpow_mul hx.le] at hh
    norm_num at hh
    simpa only [Nat.cast_add,cast_one] using hh
-theorem endpoint_errors_nat_log_bound {A M:ℝ} (hA:0 < A) (hM:0≤ M)
+theorem zz5w {A M:ℝ} (hA:0 < A) (hM:0≤ M)
    {X Q:ℕ} (hX:16≤ X) (hL:2≤ rlog (X:ℝ))
    (hpower:(rlog (X:ℝ))^(A+10)≤(X:ℝ)^(1/32:ℝ))
    (hQ:(Q:ℝ)≤2*(X:ℝ)^(1/2:ℝ)*(rlog (X:ℝ))^(-A-10))
@@ -3059,7 +3059,7 @@ theorem endpoint_errors_nat_log_bound {A M:ℝ} (hA:0 < A) (hM:0≤ M)
    (∑ q∈finIcc 1 Q,(endpointError (X:ℝ) q:ℝ)) ≤
      (8*M+192024)*(X:ℝ)*(rlog (X:ℝ))^(-A):=by
  obtain ⟨T,k,r,n,hk,hcover,hPX,hP,hRlo,hRhi,hn,hkL,hT,hTroot⟩:=
-   exists_vaughan_log_parameters hA hX hL hpower
+   zz5u hA hX hL hpower
  let P:ℕ:=2^(r+n)
  let R:ℕ:=2^r
  let x:ℝ:=X
@@ -3071,8 +3071,8 @@ theorem endpoint_errors_nat_log_bound {A M:ℝ} (hA:0 < A) (hM:0≤ M)
  have hQP:Q≤ P:=by
    change Q≤2^(r+n)
    exact_mod_cast hQ.trans hcover
- have hH:(harmonic P:ℝ)≤2*L:=harmonic_le_twice_log hPX hL1
- have hH2:(harmonic P:ℝ)^2≤4*L^2:=by nlinarith [harmonic_real_nonneg P]
+ have hH:(harmonic P:ℝ)≤2*L:=zz5e hPX hL1
+ have hH2:(harmonic P:ℝ)^2≤4*L^2:=by nlinarith [zz0t P]
  have hsmallR:(∑ d∈finIcc 1 R,primitiveError x d/(d.totient:ℝ)) ≤
      (R:ℝ)*(M*x*L^(-2*A-14)):=by
    apply small_conductor_mass_le (by positivity)
@@ -3095,13 +3095,13 @@ theorem endpoint_errors_nat_log_bound {A M:ℝ} (hA:0 < A) (hM:0≤ M)
        ring
      _≤_:=mul_le_mul_of_nonneg_left
        (rpow_mono_exp hL1 (by linarith)) (by positivity)
- have hhi:=highConductorBound_log_le hA (show 2≤ X by omega) hL1 hPX
+ have hhi:=zz8l hA (show 2≤ X by omega) hL1 hPX
    hP hRlo hkL hT hTroot hpower
  have hhighTotal:((n:ℝ)*highConductorBound P X T R k)*(harmonic P:ℝ)^2 ≤
      192000*x*L^(-A):=by
    calc
      _≤((6*L)*(8000*x*L^(-A-3)))*(4*L^2):=by
-       apply mul_le_mul (mul_le_mul hn hhi (highConductorBound_nonneg _ _ _ _ _) (by positivity))
+       apply mul_le_mul (mul_le_mul hn hhi (zz8k _ _ _ _ _) (by positivity))
          hH2 (sq_nonneg _) (by positivity)
      _=_:=by
        conv_rhs=>rw [show -A=(-A-3)+1+2 by ring,rpow_add hL0,rpow_add hL0,
@@ -3113,8 +3113,8 @@ theorem endpoint_errors_nat_log_bound {A M:ℝ} (hA:0 < A) (hM:0≤ M)
      rw [floor_natCast]
      exact (Nat.log_mono_right (le_succ X)).trans (le_succ _)
    exact (by exact_mod_cast hmono:(Nat.log 2 X:ℝ)≤(dyadicExponent (X+1:ℕ):ℝ)).trans
-     (vaughanBinaryExponent_bounds (show 2≤ X by omega) hL1).2
- have hlogP:rlog (P:ℝ)≤ L:=log_nat_monotone hPX
+     (zz1r (show 2≤ X by omega) hL1).2
+ have hlogP:rlog (P:ℝ)≤ L:=zz00 hPX
  have hcost:(P:ℝ)*(Nat.log 2 X:ℝ)*rlog P≤24*x*L^(-A):=by
    calc
      _≤(4*x^(1/2:ℝ)*L^(-A-10))*(6*L)*L:=by
@@ -3128,14 +3128,14 @@ theorem endpoint_errors_nat_log_bound {A M:ℝ} (hA:0 < A) (hM:0≤ M)
            (by norm_num:(1/2:ℝ)≤1))
        apply mul_le_mul (mul_le_mul_of_nonneg_left hsx (by norm_num:(0:ℝ)≤24))
          (rpow_mono_exp hL1 (by linarith)) (by positivity) (by positivity)
- have hfinite:=endpoint_errors_finite_vaughan_reduction_of_le X T k r n Q hk hQP
+ have hfinite:=zz16 X T k r n Q hk hQP
  apply hfinite.trans
  change ((∑ d∈finIcc 1 R,primitiveError x d/(d.totient:ℝ))+
    (n:ℝ)*highConductorBound P X T R k)*(harmonic P:ℝ)^2+
      (P:ℝ)*(Nat.log 2 X:ℝ)*rlog P≤(8*M+192024)*x*L^(-A)
  rw [add_mul]
  nlinarith [hsmallTotal,hhighTotal,hcost]
-theorem endpoint_errors_real_log_bound {A M x:ℝ} (hA:0 < A) (hM:0≤ M)
+theorem zz54 {A M x:ℝ} (hA:0 < A) (hM:0≤ M)
    (hx:0≤ x) (hX:16≤⌊x⌋₊) (hL:2≤ rlog (⌊x⌋₊:ℝ))
    (hpower:(rlog (⌊x⌋₊:ℝ))^(A+10)≤(⌊x⌋₊:ℝ)^(1/32:ℝ))
    (hsmall:∀ d:ℕ,0 < d -> (d:ℝ)≤(rlog (⌊x⌋₊:ℝ))^(A+11) ->
@@ -3160,7 +3160,7 @@ theorem endpoint_errors_real_log_bound {A M x:ℝ} (hA:0 < A) (hM:0≤ M)
  have hloghi:rlog x≤2*L:=
    calc
      _≤ rlog (X+1:ℕ):=log_le_log (hX0.trans_le hfloor) (by push_cast; linarith)
-     _≤_:=log_add_one_le_twice (by omega)
+     _≤_:=zz19 (by omega)
  have hroot:x^(1/2:ℝ)≤2*(X:ℝ)^(1/2:ℝ):=by
    rw [<-sqrt_eq_rpow,<-sqrt_eq_rpow]
    calc
@@ -3187,15 +3187,15 @@ theorem endpoint_errors_real_log_bound {A M x:ℝ} (hA:0 < A) (hM:0≤ M)
        (by positivity:0≤2*(X:ℝ)^(1/2:ℝ))
    have hh:(Q:ℝ)≤ X:=hQ.trans (hh₁.trans hrootsmall)
    exact_mod_cast hh
- have hnat:=endpoint_errors_nat_log_bound hA hM hX hL hpower hQ hsmall
- have hH:(harmonic Q:ℝ)≤2*L:=harmonic_le_twice_log hQX hL1
+ have hnat:=zz5w hA hM hX hL hpower hQ hsmall
+ have hH:(harmonic Q:ℝ)≤2*L:=zz5e hQX hL1
  have habs:L^2≤(X:ℝ)*L^(-A):=by
-   convert rpow_absorption_of_exponents (c:=2) hX1 hL1 hpower
+   convert zz0u (c:=2) hX1 hL1 hpower
      (show A+2≤ A+10 by linarith) (show (1/32:ℝ)≤1 by norm_num) using 1 <;> norm_num
  have htotal:(∑ q∈finIcc 1 Q,(endpointError x q:ℝ)) ≤
      (8*M+192028)*(X:ℝ)*L^(-A):=by
-   have hh:=sum_endpointError_le_floor_add_harmonic hx Q
-   have hH2:(harmonic Q:ℝ)^2≤4*L^2:=by nlinarith [harmonic_real_nonneg Q]
+   have hh:=zz20 hx Q
+   have hH2:(harmonic Q:ℝ)^2≤4*L^2:=by nlinarith [zz0t Q]
    nlinarith [hnat,hh,habs,hH2]
  have hlogscale:L^(-A)≤(2:ℝ)^A*(rlog x)^(-A):=by
    calc
@@ -3209,7 +3209,7 @@ theorem endpoint_errors_real_log_bound {A M x:ℝ} (hA:0 < A) (hM:0≤ M)
  calc
    _≤(8*M+192028)*x*((2:ℝ)^A*(rlog x)^(-A)):=by gcongr
    _=_:=by ring
-theorem bombieriVinogradov_of_siegelWalfisz (hs:SiegelWalfisz):BombieriVinogradov:=by
+theorem zz3c (hs:SiegelWalfisz):BombieriVinogradov:=by
  intro A hA
  obtain ⟨M,hM,x₀,hx₀,hSW⟩:=hs (2*A+14) (A+11) (by linarith) (by linarith)
  refine ⟨A+10,by linarith,(8*M+192028)*(2:ℝ)^A,by positivity,?_⟩
@@ -3222,9 +3222,9 @@ theorem bombieriVinogradov_of_siegelWalfisz (hs:SiegelWalfisz):BombieriVinogrado
      tendsto_nat_floor_atTop.eventually (eventually_ge_atTop (16:ℕ)),
      (Real.tendsto_log_atTop.comp hf).eventually_ge_atTop 2,
      hf.eventually_ge_atTop x₀,
-     hf.eventually (eventually_log_rpow_le_rpow (A+10) (by norm_num:(0:ℝ)<1/32))]
+     hf.eventually (zz24 (A+10) (by norm_num:(0:ℝ)<1/32))]
      with x hx hX hL hxsw hp
-   apply endpoint_errors_real_log_bound hA hM.le hx hX hL hp
+   apply zz54 hA hM.le hx hX hL hp
    intro d hd hdL χ hχ
    convert hSW (⌊x⌋₊:ℝ) hxsw d hd hdL χ hχ using 1
    congr 1
@@ -3240,13 +3240,13 @@ noncomputable def poleRemovedL {q:ℕ} [NeZero q] (χ:ComplexChar q):ℂ -> ℂ:
 noncomputable def primeLogDerivativeRegular {q:ℕ} [NeZero q]
    (χ:ComplexChar q) (s:ℂ):ℂ:=
  -deriv (poleRemovedL χ) s/poleRemovedL χ s
-theorem poleRemovedL_differentiable {q:ℕ} [NeZero q]
+theorem zz0y {q:ℕ} [NeZero q]
    (χ:ComplexChar q):Differentiable ℂ (poleRemovedL χ):=by
  unfold poleRemovedL
  split_ifs with hχ
  · exact differentiable_LFunctionTrivChar₁ q
  · exact diffL hχ
-theorem poleRemovedL_ne_zero {q:ℕ} [NeZero q]
+theorem zz2n {q:ℕ} [NeZero q]
    (χ:ComplexChar q) {s:ℂ} (hs:1≤ s.re) :
    poleRemovedL χ s≠0:=by
  unfold poleRemovedL
@@ -3257,12 +3257,12 @@ theorem poleRemovedL_ne_zero {q:ℕ} [NeZero q]
      refine mul_ne_zero (sub_ne_zero.mpr hs1) ?_
      exact LFunction_ne_zero_of_one_le_re 1 (.inr hs1) hs
  · exact LFunction_ne_zero_of_one_le_re χ (.inl hχ) hs
-theorem primeLogDerivativeRegular_analyticAt {q:ℕ} [NeZero q]
+theorem zz2t {q:ℕ} [NeZero q]
    (χ:ComplexChar q) {s:ℂ} (hs:poleRemovedL χ s≠0) :
    AnalyticAt ℂ (primeLogDerivativeRegular χ) s:=by
- have h:=(poleRemovedL_differentiable χ).analyticAt s
+ have h:=(zz0y χ).analyticAt s
  exact h.deriv.neg.div h hs
-theorem primeLogDerivativeRegular_eq {q:ℕ} [NeZero q]
+theorem zz6k {q:ℕ} [NeZero q]
    (χ:ComplexChar q) {s:ℂ} (hs:1 < s.re) :
    primeLogDerivativeRegular χ s =
      LSeries (fun n:ℕ=>χ (n:ZMod q)*(Λ n:ℂ)) s -
@@ -3304,7 +3304,7 @@ open Complex Filter Topology
 open Complex Filter Topology Set MeasureTheory Asymptotics
 noncomputable def errorTail (A:ℝ -> ℂ) (u:ℝ) (s:ℂ):ℂ:=
  ∫ t in Ioi u,A t*(t:ℂ)^(-(s+1))
-lemma errorTail_integrable {A:ℝ -> ℂ} {u D:ℝ} (hu:0 < u) (hD:0≤ D)
+lemma zz2q {A:ℝ -> ℂ} {u D:ℝ} (hu:0 < u) (hD:0≤ D)
    (hA:Measurable A) (hbound:∀ t,u < t -> ‖A t‖≤ D) {s:ℂ} (hs:0 < s.re) :
    IntegrableOn (fun t=>A t*(t:ℂ)^(-(s+1))) (Ioi u):=by
  have hp:(-(s+1)).re < -1:=by simp only [neg_re,add_re,one_re]; linarith
@@ -3344,7 +3344,7 @@ lemma errorTail_eq_mellin {A:ℝ -> ℂ} {u:ℝ} (hu:0≤ u) (s:ℂ) :
  rw [mul_comm]
  congr 2
  ring
-lemma errorTail_differentiableAt {A:ℝ -> ℂ} {u D:ℝ} (hu:0 < u) (hD:0≤ D)
+lemma zz7p {A:ℝ -> ℂ} {u D:ℝ} (hu:0 < u) (hD:0≤ D)
    (hA:Measurable A) (hbound:∀ t,u < t -> ‖A t‖≤ D) {s:ℂ} (hs:0 < s.re) :
    DifferentiableAt ℂ (errorTail A u) s:=by
  let B:=(Ioi u).indicator A
@@ -3386,7 +3386,7 @@ lemma periodic_sum_norm_le {f:ℕ -> ℂ} {q:ℕ} (hq:0 < q)
      rw [<-he,sum_range_add,hz,zero_add]
      simp_rw [hp]
      exact ih _ (Nat.sub_lt (lt_of_lt_of_le hq (not_lt.mp hN)) hq)
-lemma char_sum_range_zero {q:ℕ} [NeZero q] {χ:ComplexChar q}
+lemma zz78 {q:ℕ} [NeZero q] {χ:ComplexChar q}
    (hχ:χ≠1):∑ n∈range q,χ (n:ZMod q)=0:=by
  rw [<-sum_univ_eq_sum_range]
  have he:=(ZMod.finEquiv q).toEquiv.sum_comp χ
@@ -3406,7 +3406,7 @@ lemma char_sum_Icc_norm_le {q:ℕ} [NeZero q] {χ:ComplexChar q}
    (hχ:χ≠1) (N:ℕ):‖∑ n∈Icc 1 N,χ (n:ZMod q)‖≤ q+1:=by
  have hr:=periodic_sum_norm_le (NeZero.pos q)
    (f:=fun n=>χ (n:ZMod q)) (by intro n; simp)
-   (char_sum_range_zero hχ) (fun n=>χ.norm_le_one _) (N+1)
+   (zz78 hχ) (fun n=>χ.norm_le_one _) (N+1)
  have he:∑ n∈range (N+1),χ (n:ZMod q) =
      χ (0:ZMod q)+∑ n∈Icc 1 N,χ (n:ZMod q):=by
    rw [Nat.range_succ_eq_Icc_zero,<-Finset.insert_Icc_add_one_left_eq_Icc (zero_le N)]
@@ -3418,18 +3418,18 @@ lemma char_sum_Icc_norm_le {q:ℕ} [NeZero q] {χ:ComplexChar q}
    _≤ q+1:=add_le_add hr (χ.norm_le_one _)
 noncomputable def seriesError (f:ℕ -> ℂ) (c:ℂ) (t:ℝ):ℂ:=
  (∑ n∈Icc 1 ⌊t⌋₊,f n)-c*t
-lemma measurable_seriesError (f:ℕ -> ℂ) (c:ℂ) :
+lemma zz0g (f:ℕ -> ℂ) (c:ℂ) :
    Measurable (seriesError f c):=by
  exact ((measurable_of_countable (fun N:ℕ=>∑ n∈Icc 1 N,f n)).comp
    Nat.measurable_floor).sub (measurable_const.mul Complex.continuous_ofReal.measurable)
 noncomputable def regularSeries (f:ℕ -> ℂ) (c:ℂ) (s:ℂ):ℂ:=
  c+s*errorTail (seriesError f c) 1 s
-lemma regularSeries_differentiableAt {f:ℕ -> ℂ} {c:ℂ} {D:ℝ} (hD:0≤ D)
+lemma zz0p {f:ℕ -> ℂ} {c:ℂ} {D:ℝ} (hD:0≤ D)
    (hb:∀ t,1 < t -> ‖seriesError f c t‖≤ D) {s:ℂ} (hs:0 < s.re) :
    DifferentiableAt ℂ (regularSeries f c) s:=by
  exact (differentiableAt_const c).add (differentiableAt_id.mul
-   (errorTail_differentiableAt zero_lt_one hD (measurable_seriesError f c) hb hs))
-lemma regularSeries_eq_LSeries_sub {f:ℕ -> ℂ} {c:ℂ} {D:ℝ}
+   (zz7p zero_lt_one hD (zz0g f c) hb hs))
+lemma zz0v {f:ℕ -> ℂ} {c:ℂ} {D:ℝ}
    (hf:∀ n,‖f n‖≤1) (hD:0≤ D)
    (hb:∀ t,1 < t -> ‖seriesError f c t‖≤ D) {s:ℂ} (hs:1 < s.re) :
    regularSeries f c s=LSeries f s-c/(s-1):=by
@@ -3441,7 +3441,7 @@ lemma regularSeries_eq_LSeries_sub {f:ℕ -> ℂ} {c:ℂ} {D:ℝ}
      _≤∑ _k∈Icc 1 n,(1:ℝ):=sum_le_sum (fun n _=>hf n)
      _ ≤ |(n:ℝ)|:=by simp
  rw [LSeries_eq_mul_integral' f zero_le_one hs hO]
- have hiA:=errorTail_integrable zero_lt_one hD (measurable_seriesError f c) hb
+ have hiA:=zz2q zero_lt_one hD (zz0g f c) hb
    (zero_lt_one.trans hs)
  have hi:=integrableOn_Ioi_cpow_of_lt (by simpa using neg_lt_neg hs:(-s).re < -1) zero_lt_one
  have he (t:ℝ) (ht:1 < t) :
@@ -3510,7 +3510,7 @@ lemma weighted_sum_abel {f:ℕ -> ℂ} (hf:f 0=0) {N:ℕ} (hN:1≤ N)
  simp_rw [mul_comm (f _) ((_:ℂ)^(-s))]
  rw [ha]
  ring
-lemma cpow_sub_eq_mul_intervalIntegral {N:ℝ} (hN:1≤ N) (s:ℂ) :
+lemma zz4d {N:ℝ} (hN:1≤ N) (s:ℂ) :
    (N:ℂ)^(1-s)-1=(1-s)*∫ t in (1:ℝ)..N,(t:ℂ)^(-s):=by
  by_cases hs:s=1
  · subst s
@@ -3530,7 +3530,7 @@ lemma regularSeries_cutoff {f:ℕ -> ℂ} {c:ℂ} {D:ℝ} (hf:f 0=0)
      c*∫ t in (1:ℝ)..N,(t:ℂ)^(-s):=by
  have hNR:(1:ℝ)≤ N:=by exact_mod_cast hN
  have hn0:(N:ℂ)≠0:=by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hN).ne'
- have hi:=errorTail_integrable zero_lt_one hD (measurable_seriesError f c) hb hs
+ have hi:=zz2q zero_lt_one hD (zz0g f c) hb hs
  have htail:=intervalIntegral.integral_Ioi_sub_Ioi hi hNR
  have hp:∀ t∈Set.Icc (1:ℝ) (N:ℝ),
      (t:ℂ)*(t:ℂ)^(-(s+1))=(t:ℂ)^(-s):=by
@@ -3560,7 +3560,7 @@ lemma regularSeries_cutoff {f:ℕ -> ℂ} {c:ℂ} {D:ℝ} (hf:f 0=0)
    nth_rw 1 [<-cpow_one (N:ℂ)]
    rw [<-cpow_add _ _ hn0]
    congr 1
- have hc:=cpow_sub_eq_mul_intervalIntegral hNR s
+ have hc:=zz4d hNR s
  simp only [ofReal_nat] at hc
  dsimp [regularSeries,errorTail]
  rw [hab]
@@ -3594,7 +3594,7 @@ lemma sum_cpow_norm_le {f:ℕ -> ℂ} (hf:∀ n,‖f n‖≤1) {ε:ℝ} (hε:0 <
    _=(∑ n∈Icc 1 N,(n:ℝ)^(-1-ε))*(N:ℝ)^(2*ε):=by rw [sum_mul]
    _≤_:=mul_le_mul_of_nonneg_right (hsumm.sum_le_tsum _ (fun n _=>rpow_nonneg n.cast_nonneg _))
      (rpow_nonneg N.cast_nonneg _)
-lemma norm_intervalIntegral_cpow_le {ε N:ℝ} (hε:0 < ε) (hN:1≤ N)
+lemma zz5s {ε N:ℝ} (hε:0 < ε) (hN:1≤ N)
    {s:ℂ} (hs:1-ε≤ s.re) :
    ‖∫ t in (1:ℝ)..N,(t:ℂ)^(-s)‖≤ N^ε/ε:=by
  have hn:(0:ℝ) ∉ Set.uIcc 1 N:=by rw [uIcc_of_le hN]; simp
@@ -3609,7 +3609,7 @@ lemma norm_intervalIntegral_cpow_le {ε N:ℝ} (hε:0 < ε) (hN:1≤ N)
      have he:-1+ε+1=ε:=by ring
      simp [he]
    _≤_:=div_le_div_of_nonneg_right (by linarith) hε.le
-lemma regularSeries_norm_cutoff {f:ℕ -> ℂ} {c:ℂ} {D ε:ℝ}
+lemma zz8b {f:ℕ -> ℂ} {c:ℂ} {D ε:ℝ}
    (hf0:f 0=0) (hf:∀ n,‖f n‖≤1) (hc:‖c‖≤1) (hD:0≤ D)
    (hb:∀ t,1≤ t -> ‖seriesError f c t‖≤ D)
    (hε:0 < ε) (hε1:ε≤1/2) {N:ℕ} (hN:1≤ N) {s:ℂ}
@@ -3619,7 +3619,7 @@ lemma regularSeries_norm_cutoff {f:ℕ -> ℂ} {c:ℂ} {D ε:ℝ}
  have hNP:=zero_lt_one.trans_le hNR
  have hs0:0 < s.re:=by linarith
  have hhalf:1/2≤ s.re:=by linarith
- have htail:=errorTail_norm_le hNP hD (measurable_seriesError f c)
+ have htail:=errorTail_norm_le hNP hD (zz0g f c)
    (fun t ht=>hb t (hNR.trans ht.le)) hs0
  have hboundary:‖seriesError f c N*(N:ℂ)^(-s)‖≤ D*(N:ℝ)^(-s.re):=by
    rw [norm_mul,<-ofReal_nat N,Complex.norm_cpow_eq_rpow_re_of_pos hNP,Complex.neg_re]
@@ -3646,7 +3646,7 @@ lemma regularSeries_norm_cutoff {f:ℕ -> ℂ} {c:ℂ} {D ε:ℝ}
  have hi:‖c*∫ t in (1:ℝ)..N,(t:ℂ)^(-s)‖≤(N:ℝ)^ε/ε:=by
    rw [norm_mul]
    exact (mul_le_mul_of_nonneg_right hc (norm_nonneg _)).trans (by
-     simpa using norm_intervalIntegral_cpow_le hε hNR hs)
+     simpa using zz5s hε hNR hs)
  have hp:(N:ℝ)^ε≤(N:ℝ)^(2*ε):=rpow_mono_exp hNR (by linarith)
  rw [regularSeries_cutoff hf0 hD (fun t ht=>hb t ht.le) hN hs0]
  calc
@@ -3670,7 +3670,7 @@ lemma regularSeries_norm_cutoff {f:ℕ -> ℂ} {c:ℂ} {D ε:ℝ}
      2*(N:ℝ)^(2*ε)+(N:ℝ)^(2*ε)/ε:=by
        linarith [div_le_div_of_nonneg_right hp hε.le]
    _=_:=by ring
-lemma regularSeries_norm_small_power {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
+lemma zz0f {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
    ∃ K:ℝ,0 < K ∧ ∀ (f:ℕ -> ℂ) (c:ℂ) (D:ℝ),
      f 0=0 -> (∀ n,‖f n‖≤1) -> ‖c‖≤1 -> 0≤ D ->
      (∀ t,1≤ t -> ‖seriesError f c t‖≤ D) ->
@@ -3692,7 +3692,7 @@ lemma regularSeries_norm_small_power {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
    have:=Nat.ceil_lt_add_one (zero_lt_one.trans_le hB).le
    change (N:ℝ) < B+1 at this
    linarith
- have hcut:=regularSeries_norm_cutoff hf0 hf hc hD hb hε hε1 hN hs
+ have hcut:=zz8b hf0 hf hc hD hb hε hε1 hN hs
    (show D*(1+‖s‖)≤(N:ℝ) from (by dsimp [B] at hBN; nlinarith [norm_nonneg s]))
  calc
    _≤ K₀*(N:ℝ)^(2*ε):=hcut
@@ -3700,8 +3700,8 @@ lemma regularSeries_norm_small_power {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
      (rpow_le_rpow N.cast_nonneg hN2 (by positivity)) hK₀.le
    _=_:=by rw [mul_rpow (by norm_num) (by linarith:0≤ B)]; ring
 def posCoeffs (f:ℕ -> ℂ) (n:ℕ):ℂ:=if n=0 then 0 else f n
-lemma posCoeffs_zero (f:ℕ -> ℂ):posCoeffs f 0=0:=by simp [posCoeffs]
-lemma posCoeffs_norm_le {f:ℕ -> ℂ} (hf:∀ n,‖f n‖≤1) (n:ℕ) :
+lemma zz3e (f:ℕ -> ℂ):posCoeffs f 0=0:=by simp [posCoeffs]
+lemma zz0l {f:ℕ -> ℂ} (hf:∀ n,‖f n‖≤1) (n:ℕ) :
    ‖posCoeffs f n‖≤1:=by
  by_cases hn:n=0 <;> simp [posCoeffs,hn,hf]
 lemma sum_posCoeffs (f:ℕ -> ℂ) (N:ℕ) :
@@ -3709,16 +3709,16 @@ lemma sum_posCoeffs (f:ℕ -> ℂ) (N:ℕ) :
  apply sum_congr rfl
  intro n hn
  simp [posCoeffs,show n≠0 from Nat.ne_of_gt (mem_Icc.mp hn).1]
-lemma LSeries_posCoeffs (f:ℕ -> ℂ) (s:ℂ) :
+lemma zz4s (f:ℕ -> ℂ) (s:ℂ) :
    LSeries (posCoeffs f) s=LSeries f s:=by
  apply LSeries_congr
  intro n hn
  simp [posCoeffs,hn]
-lemma discrepancy_character_bound {q:ℕ} [NeZero q] {χ:ComplexChar q}
+lemma zz05 {q:ℕ} [NeZero q] {χ:ComplexChar q}
    (hχ:χ≠1) (t:ℝ) :
    ‖seriesError (posCoeffs (fun n=>χ (n:ZMod q))) 0 t‖≤ q+1:=by
  simpa [seriesError,sum_posCoeffs] using char_sum_Icc_norm_le hχ ⌊t⌋₊
-lemma discrepancy_constant_bound {t:ℝ} (ht:1≤ t) :
+lemma zz0e {t:ℝ} (ht:1≤ t) :
    ‖seriesError (posCoeffs (fun _=>1)) 1 t‖≤1:=by
  simp only [seriesError,sum_posCoeffs,Finset.sum_const,nsmul_eq_mul,
    mul_one,Nat.card_Icc,Nat.add_sub_cancel,one_mul]
@@ -3727,44 +3727,44 @@ lemma discrepancy_constant_bound {t:ℝ} (ht:1≤ t) :
  rw [abs_of_nonpos (sub_nonpos.mpr (Nat.floor_le ht0))]
  have:=Nat.lt_floor_add_one t
  linarith
-lemma regularSeries_character_eq {q:ℕ} [NeZero q] {χ:ComplexChar q}
+lemma zz0d {q:ℕ} [NeZero q] {χ:ComplexChar q}
    (hχ:χ≠1) {s:ℂ} (hs:0 < s.re) :
    regularSeries (posCoeffs (fun n=>χ (n:ZMod q))) 0 s=χ.LFunction s:=by
  let f:=posCoeffs (fun n=>χ (n:ZMod q))
  have hfrac:AnalyticOnNhd ℂ (regularSeries f 0) {s:ℂ | 0 < s.re}:=by
    apply DifferentiableOn.analyticOnNhd ?_ (continuous_re.isOpen_preimage _ isOpen_Ioi)
    intro s hs
-   exact (regularSeries_differentiableAt (by positivity:(0:ℝ)≤ q+1)
-     (fun t _=>discrepancy_character_bound hχ t) hs).differentiableWithinAt
+   exact (zz0p (by positivity:(0:ℝ)≤ q+1)
+     (fun t _=>zz05 hχ t) hs).differentiableWithinAt
  have hL:AnalyticOnNhd ℂ χ.LFunction {s:ℂ | 0 < s.re}:=
    fun s _=>(diffL hχ).analyticAt s
  have he:regularSeries f 0 =ᶠ[𝓝 (2:ℂ)] χ.LFunction:=by
    filter_upwards [(continuous_re.tendsto (2:ℂ)).eventually (lt_mem_nhds (by norm_num:(1:ℝ) < (2:ℂ).re))] with z hz
-   rw [regularSeries_eq_LSeries_sub (posCoeffs_norm_le (fun n=>χ.norm_le_one _))
-     (by positivity:(0:ℝ)≤ q+1) (fun t _=>discrepancy_character_bound hχ t) hz]
+   rw [zz0v (zz0l (fun n=>χ.norm_le_one _))
+     (by positivity:(0:ℝ)≤ q+1) (fun t _=>zz05 hχ t) hz]
    simp only [zero_div,sub_zero]
-   rw [LSeries_posCoeffs,LFunction_eq_LSeries χ hz]
+   rw [zz4s,LFunction_eq_LSeries χ hz]
  exact hfrac.eqOn_of_preconnected_of_eventuallyEq hL (convex_halfSpace_re_gt 0).isPreconnected
    (show (2:ℂ)∈{s:ℂ | 0<s.re} by norm_num) he hs
-lemma LFunction_norm_small_power {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
+lemma zz7w {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
    ∃ K:ℝ,0 < K ∧ ∀ (q:ℕ) [NeZero q] (χ:ComplexChar q),χ≠1 ->
      ∀ s:ℂ,1-ε≤ s.re ->
      ‖χ.LFunction s‖≤ K*((q+2)*(‖s‖+2))^(2*ε):=by
- obtain ⟨K,hK,h⟩:=regularSeries_norm_small_power hε hε1
+ obtain ⟨K,hK,h⟩:=zz0f hε hε1
  refine ⟨K,hK,fun q _ χ hχ s hs=>?_⟩
- have he:=h _ 0 (q+1) (posCoeffs_zero _) (posCoeffs_norm_le (fun n=>χ.norm_le_one _))
-   (by simp) (by positivity) (fun t _=>discrepancy_character_bound hχ t) s hs
- rw [regularSeries_character_eq hχ (by linarith)] at he
+ have he:=h _ 0 (q+1) (zz3e _) (zz0l (fun n=>χ.norm_le_one _))
+   (by simp) (by positivity) (fun t _=>zz05 hχ t) s hs
+ rw [zz0d hχ (by linarith)] at he
  convert he using 1
  congr 3
  ring
-lemma regularSeries_deriv_norm_small_power {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
+lemma zz0w {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
    ∃ K:ℝ,0 < K ∧ ∀ (f:ℕ -> ℂ) (c:ℂ) (D:ℝ),
      f 0=0 -> (∀ n,‖f n‖≤1) -> ‖c‖≤1 -> 0≤ D ->
      (∀ t,1≤ t -> ‖seriesError f c t‖≤ D) ->
      ∀ s:ℂ,1-ε/2≤ s.re ->
      ‖deriv (regularSeries f c) s‖≤ K*((D+1)*(‖s‖+2))^(2*ε):=by
- obtain ⟨K,hK,h⟩:=regularSeries_norm_small_power hε hε1
+ obtain ⟨K,hK,h⟩:=zz0f hε hε1
  refine ⟨K*2^(2*ε)/(ε/2),by positivity,?_⟩
  intro f c D hf0 hf hc hD hb s hs
  have hε2:0 < ε/2:=by positivity
@@ -3776,7 +3776,7 @@ lemma regularSeries_deriv_norm_small_power {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2)
    apply DifferentiableOn.diffContOnCl
    rw [closure_ball _ hε2.ne']
    intro z hz
-   exact (regularSeries_differentiableAt hD (fun t ht=>hb t ht.le) (by
+   exact (zz0p hD (fun t ht=>hb t ht.le) (by
      have:=hre z (Metric.mem_closedBall.mp hz)
      linarith)).differentiableWithinAt
  have hbnd (z:ℂ) (hz:z∈sphere s (ε/2)) :
@@ -3831,7 +3831,7 @@ lemma power_series_tail_bound {a:ℕ -> ℝ} {M r z:ℝ} (_hM:0≤ M)
    _≤∑' n:ℕ,‖a (n+N)*z^(n+N)‖:=norm_tsum_le_tsum_norm hn
    _≤∑' n:ℕ,(M*(z/r)^N)*(z/r)^n:=hn.tsum_le_tsum hbound hg
    _=_:=by rw [tsum_mul_left,tsum_geometric_of_lt_one hρ hρ1]; rfl
-lemma residue_lower_bound_of_taylor {a:ℕ -> ℝ} {R M r z:ℝ} {N:ℕ}
+lemma zz5l {a:ℕ -> ℝ} {R M r z:ℝ} {N:ℕ}
    (hM:0≤ M) (hr:0 < r) (hz:1 < z) (hzr:z < r)
    (hb:∀ n,|a n| ≤ M/r^n) (ha0:1-R≤ a 0)
    (ha:∀ n,-R≤ a n) (hN:1≤ N)
@@ -3930,7 +3930,7 @@ lemma signedCoeff_sub {F G:ℂ -> ℂ} (hF:AnalyticAt ℂ F 2)
  change iteratedDeriv n (fun s=>F s-G s) 2=_ at hd
  rw [hd,mul_sub,sub_re]
 open scoped ComplexOrder in
-lemma signedCoeff_LSeries_nonneg {a:ℕ -> ℂ} (ha:∀ n,0≤ a n)
+lemma zz7h {a:ℕ -> ℂ} (ha:∀ n,0≤ a n)
    (hc:LSeries.abscissaOfAbsConv a < (2:ℝ)) (n:ℕ) :
    0≤ signedCoeff (LSeries a) n:=by
  have h:=LSeries.iteratedDeriv_alternating ha hc n
@@ -3951,7 +3951,7 @@ lemma LSeries_two_re_ge_one {a:ℕ -> ℂ} (ha:∀ n,0≤ a n)
  rw [hterm] at hl
  exact (Complex.le_def.mp (ha1.trans hl)).1
 open scoped ComplexOrder in
-lemma signedCoeff_regular_nonneg {H:ℂ -> ℂ} {a:ℕ -> ℂ} {R:ℝ}
+lemma zz7g {H:ℂ -> ℂ} {a:ℕ -> ℂ} {R:ℝ}
    (ha:∀ n,0≤ a n) (ha1:1≤ a 1)
    (hc:LSeries.abscissaOfAbsConv a < (2:ℝ))
    (he:H =ᶠ[𝓝 (2:ℂ)] fun s=>LSeries a s-(R:ℂ)/(s-1)) :
@@ -3969,8 +3969,8 @@ lemma signedCoeff_regular_nonneg {H:ℂ -> ℂ} {a:ℕ -> ℂ} {R:ℝ}
    rw [he.iteratedDeriv_eq]
    change -R≤ signedCoeff (fun s=>LSeries a s-(R:ℂ)/(s-1)) n
    rw [signedCoeff_sub hL hP,signedCoeff_pole]
-   linarith [signedCoeff_LSeries_nonneg ha hc n]
-lemma residue_polynomial_lower {a:ℕ -> ℝ} {R A Q z ε:ℝ}
+   linarith [zz7h ha hc n]
+lemma zz8v {a:ℕ -> ℝ} {R A Q z ε:ℝ}
    (hA:0≤ A) (hQ:2≤ Q) (hQA:12*A≤ Q)
    (hz:1 < z) (hz1:z≤5/4) (hzε:60*(z-1)≤ ε)
    (hb:∀ n,|a n| ≤ (A*Q^4)/(3/2)^n)
@@ -4020,7 +4020,7 @@ lemma residue_polynomial_lower {a:ℕ -> ℝ} {R A Q z ε:ℝ}
    have hAQ:A/Q≤1/12:=(div_le_iff₀ hQ0).mpr (by linarith)
    apply (div_le_iff₀ hden).mpr
    nlinarith
- have hres:=residue_lower_bound_of_taylor (by positivity:(0:ℝ)≤ A*Q^4)
+ have hres:=zz5l (by positivity:(0:ℝ)≤ A*Q^4)
    (by norm_num:(0:ℝ) < 3/2) hz (by linarith:z < 3/2) hb ha0 ha hN hv htail
  have hzpow:z^N≤ z*Q^ε:=by
    have hlogz':60*rlog z≤ ε:=by
@@ -4046,22 +4046,22 @@ lemma residue_polynomial_lower {a:ℕ -> ℝ} {R A Q z ε:ℝ}
 open Complex Filter Topology Finset Set MeasureTheory
 noncomputable def zetaRegular:ℂ -> ℂ:=
  regularSeries (posCoeffs (fun _=>1)) 1
-lemma zetaRegular_differentiableAt {s:ℂ} (hs:0 < s.re) :
+lemma zz0k {s:ℂ} (hs:0 < s.re) :
    DifferentiableAt ℂ zetaRegular s:=
- regularSeries_differentiableAt zero_le_one (fun _ ht=>discrepancy_constant_bound ht.le) hs
-lemma zetaRegular_eq_of_one_lt_re {s:ℂ} (hs:1 < s.re) :
+ zz0p zero_le_one (fun _ ht=>zz0e ht.le) hs
+lemma zz6q {s:ℂ} (hs:1 < s.re) :
    zetaRegular s=riemannZeta s-1/(s-1):=by
- rw [zetaRegular,regularSeries_eq_LSeries_sub (posCoeffs_norm_le (by simp))
-   zero_le_one (fun _ ht=>discrepancy_constant_bound ht.le) hs,LSeries_posCoeffs]
+ rw [zetaRegular,zz0v (zz0l (by simp))
+   zero_le_one (fun _ ht=>zz0e ht.le) hs,zz4s]
  rw [show (fun _:ℕ=>(1:ℂ))=1 from rfl,LSeries_one_eq_riemannZeta hs]
-lemma poleRemovedZeta_eq {s:ℂ} (hs:0 < s.re) :
+lemma zz80 {s:ℂ} (hs:0 < s.re) :
    principalL₁ 1 s=(s-1)*zetaRegular s+1:=by
  have hF:AnalyticOnNhd ℂ (principalL₁ 1) {s:ℂ | 0 < s.re}:=
    fun z _=>(differentiable_LFunctionTrivChar₁ 1).analyticAt z
  have hG:AnalyticOnNhd ℂ (fun s:ℂ=>(s-1)*zetaRegular s+1) {s:ℂ | 0 < s.re}:=by
    apply DifferentiableOn.analyticOnNhd ?_ (continuous_re.isOpen_preimage _ isOpen_Ioi)
    intro z hz
-   exact (((differentiableAt_id.sub_const 1).mul (zetaRegular_differentiableAt hz)).add_const 1).differentiableWithinAt
+   exact (((differentiableAt_id.sub_const 1).mul (zz0k hz)).add_const 1).differentiableWithinAt
  have he:principalL₁ 1 =ᶠ[𝓝 (2:ℂ)]
      fun s:ℂ=>(s-1)*zetaRegular s+1:=by
    filter_upwards [(continuous_re.tendsto (2:ℂ)).eventually
@@ -4069,30 +4069,30 @@ lemma poleRemovedZeta_eq {s:ℂ} (hs:0 < s.re) :
    have hz1:z≠1:=by intro h; simp [h] at hz
    rw [principalL₁,update_of_ne hz1,
      principalL,LFunction_modOne_eq,
-     zetaRegular_eq_of_one_lt_re hz]
+     zz6q hz]
    field_simp
    ring
  exact hF.eqOn_of_preconnected_of_eventuallyEq hG (convex_halfSpace_re_gt 0).isPreconnected
    (show (2:ℂ)∈{s:ℂ | 0 < s.re} by norm_num) he hs
-lemma zetaRegular_eq {s:ℂ} (hs:0 < s.re) (hs1:s≠1) :
+lemma zz8r {s:ℂ} (hs:0 < s.re) (hs1:s≠1) :
    zetaRegular s=riemannZeta s-1/(s-1):=by
- have h:=poleRemovedZeta_eq hs
+ have h:=zz80 hs
  rw [principalL₁,update_of_ne hs1,
    principalL,LFunction_modOne_eq] at h
  have hn:s-1≠0:=sub_ne_zero.mpr hs1
  apply (mul_left_cancel₀ hn)
  rw [mul_sub,mul_div_cancel₀ _ hn]
  linear_combination -h
-lemma regularSeries_norm_simple {f:ℕ -> ℂ} {c:ℂ} {D:ℝ} (hD:0≤ D)
+lemma zz33 {f:ℕ -> ℂ} {c:ℂ} {D:ℝ} (hD:0≤ D)
    (hb:∀ t,1 < t -> ‖seriesError f c t‖≤ D) {s:ℂ} (hs:0 < s.re) :
    ‖regularSeries f c s‖≤‖c‖+‖s‖*D/s.re:=by
- have h:=errorTail_norm_le zero_lt_one hD (measurable_seriesError f c) hb hs
+ have h:=errorTail_norm_le zero_lt_one hD (zz0g f c) hb hs
  simp only [Real.one_rpow,mul_one] at h
  calc
    _≤‖c‖+‖s*errorTail (seriesError f c) 1 s‖:=norm_add_le _ _
    _≤‖c‖+‖s‖*(D/s.re):=by rw [norm_mul]; gcongr
    _=_:=by ring
-lemma closedBall_two_re_norm {s:ℂ} (hs:s∈closedBall 2 (7/4:ℝ)) :
+lemma zz1p {s:ℂ} (hs:s∈closedBall 2 (7/4:ℝ)) :
    (1/4:ℝ)≤ s.re ∧ ‖s‖≤4:=by
  have hd:=Metric.mem_closedBall.mp hs
  have hr:=re_le_norm ((2:ℂ)-s)
@@ -4100,49 +4100,49 @@ lemma closedBall_two_re_norm {s:ℂ} (hs:s∈closedBall 2 (7/4:ℝ)) :
  have hn:‖s‖≤ dist s 2+‖(2:ℂ)‖:=by simpa [dist_eq_norm] using norm_add_le (s-2) (2:ℂ)
  norm_num at hr hn
  constructor <;> linarith
-lemma zetaRegular_norm_le_seventeen {s:ℂ} (hs:s∈closedBall 2 (7/4:ℝ)) :
+lemma zz1k {s:ℂ} (hs:s∈closedBall 2 (7/4:ℝ)) :
    ‖zetaRegular s‖≤17:=by
- obtain ⟨hre,hnorm⟩:=closedBall_two_re_norm hs
+ obtain ⟨hre,hnorm⟩:=zz1p hs
  have hp:0 < s.re:=by linarith
- have h:=regularSeries_norm_simple zero_le_one (fun _ ht=>discrepancy_constant_bound ht.le) hp
+ have h:=zz33 zero_le_one (fun _ ht=>zz0e ht.le) hp
  change ‖zetaRegular s‖≤_ at h
  norm_num at h
  have hq:‖s‖/s.re≤16:=(div_le_iff₀ hp).mpr (by linarith)
  linarith
-lemma LFunction_norm_polynomial {q:ℕ} [NeZero q] {χ:ComplexChar q}
+lemma zz0o {q:ℕ} [NeZero q] {χ:ComplexChar q}
    (hχ:χ≠1) {s:ℂ} (hs:s∈closedBall 2 (7/4:ℝ)) :
    ‖χ.LFunction s‖≤16*((q:ℝ)+1):=by
- obtain ⟨hre,hnorm⟩:=closedBall_two_re_norm hs
+ obtain ⟨hre,hnorm⟩:=zz1p hs
  have hp:0 < s.re:=by linarith
- have hb:=regularSeries_norm_simple (by positivity:(0:ℝ)≤ q+1)
-   (fun t _=>discrepancy_character_bound hχ t) hp
- rw [regularSeries_character_eq hχ hp] at hb
+ have hb:=zz33 (by positivity:(0:ℝ)≤ q+1)
+   (fun t _=>zz05 hχ t) hp
+ rw [zz0d hχ hp] at hb
  simp only [norm_zero,zero_add] at hb
  apply hb.trans
  apply (div_le_iff₀ hp).mpr
  nlinarith [cast_nonneg (α:=ℝ) q]
 noncomputable def regularizedZetaProduct (P:ℂ -> ℂ) (s:ℂ):ℂ:=
  zetaRegular s*P s+dslope P 1 s
-lemma regularizedZetaProduct_differentiableOn {P:ℂ -> ℂ}
+lemma zz21 {P:ℂ -> ℂ}
    (hP:DifferentiableOn ℂ P {s:ℂ | 0 < s.re}) :
    DifferentiableOn ℂ (regularizedZetaProduct P) {s:ℂ | 0 < s.re}:=by
  have hs:{s:ℂ | 0 < s.re}∈𝓝 (1:ℂ):=
    (continuous_re.isOpen_preimage _ isOpen_Ioi).mem_nhds (by norm_num)
  have hd:=(Complex.differentiableOn_dslope hs).mpr hP
  have hz:DifferentiableOn ℂ zetaRegular {s:ℂ | 0 < s.re}:=
-   fun s hs=>(zetaRegular_differentiableAt hs).differentiableWithinAt
+   fun s hs=>(zz0k hs).differentiableWithinAt
  exact (hz.mul hP).add hd
-lemma regularizedZetaProduct_eq {P:ℂ -> ℂ} {s:ℂ} (hs:0 < s.re) (hs1:s≠1) :
+lemma zz32 {P:ℂ -> ℂ} {s:ℂ} (hs:0 < s.re) (hs1:s≠1) :
    regularizedZetaProduct P s=riemannZeta s*P s-P 1/(s-1):=by
- rw [regularizedZetaProduct,zetaRegular_eq hs hs1,dslope_of_ne P hs1,slope_def_field]
+ rw [regularizedZetaProduct,zz8r hs hs1,dslope_of_ne P hs1,slope_def_field]
  ring
-lemma regularizedZetaProduct_bound {P:ℂ -> ℂ} {B:ℝ}
+lemma zz6i {P:ℂ -> ℂ} {B:ℝ}
    (hP:DifferentiableOn ℂ P {s:ℂ | 0 < s.re}) (_hB:0≤ B)
    (hb:∀ s∈closedBall (2:ℂ) (7/4:ℝ),‖P s‖≤ B) :
    DiffContOnCl ℂ (regularizedZetaProduct P) (ball 2 (3/2:ℝ)) ∧
      ∀ s∈closedBall (2:ℂ) (3/2:ℝ),‖regularizedZetaProduct P s‖≤21*B:=by
  have hsRe (s:ℂ) (hs:s∈closedBall 2 (7/4:ℝ)):0 < s.re:=by
-   have:=(closedBall_two_re_norm hs).1
+   have:=(zz1p hs).1
    linarith
  have hder (s:ℂ) (hs:s∈closedBall 2 (3/2:ℝ)):‖deriv P s‖≤4*B:=by
    have hsub:closedBall s (1/4:ℝ) ⊆ closedBall (2:ℂ) (7/4:ℝ):=by
@@ -4174,13 +4174,13 @@ lemma regularizedZetaProduct_bound {P:ℂ -> ℂ} {B:ℝ}
  constructor
  · apply DifferentiableOn.diffContOnCl
    rw [closure_ball _ (by norm_num:(3/2:ℝ)≠0)]
-   exact (regularizedZetaProduct_differentiableOn hP).mono
+   exact (zz21 hP).mono
      (fun z hz=>hsRe z (Metric.closedBall_subset_closedBall (by norm_num) hz))
  · intro s hs
    have hs':=Metric.closedBall_subset_closedBall (by norm_num:(3/2:ℝ)≤7/4) hs
    calc
      _≤‖zetaRegular s*P s‖+‖dslope P 1 s‖:=norm_add_le _ _
-     _≤17*B+4*B:=by rw [norm_mul]; gcongr; exact zetaRegular_norm_le_seventeen hs'; exact hb s hs'; exact hdslope s hs
+     _≤17*B+4*B:=by rw [norm_mul]; gcongr; exact zz1k hs'; exact hb s hs'; exact hdslope s hs
      _=_:=by ring
 open Complex Finset ArithmeticFunction
 open scoped ComplexOrder
@@ -4210,10 +4210,10 @@ lemma primePower_one {p:ℕ} (hp:p.Prime) (k:ℕ) :
      have h:1 < p^(k+1):=one_lt_pow₀ hp.one_lt (by omega)
      omega
    simp [hp.ne_one]
-lemma primePower_character {q p:ℕ} (χ:ComplexChar q) (hp:p.Prime) (k:ℕ) :
+lemma zz07 {q p:ℕ} (χ:ComplexChar q) (hp:p.Prime) (k:ℕ) :
    toArithmeticFunction (χ ·) (p^k)=χ (p:ZMod q)^k:=by
  simp [toArithmeticFunction,hp.ne_zero]
-lemma arithmetic_convolution_nonneg {f g:ArithmeticFunction ℂ}
+lemma zz0q {f g:ArithmeticFunction ℂ}
    (hf:∀ n,0≤ f n) (hg:∀ n,0≤ g n) (n:ℕ):0≤(f*g) n:=by
  rw [ArithmeticFunction.mul_apply]
  exact Finset.sum_nonneg (fun x _=>mul_nonneg (hf x.1) (hg x.2))
@@ -4221,7 +4221,7 @@ noncomputable def biquadCoeffs {q r:ℕ}
    (χ:ComplexChar q) (ψ:ComplexChar r):ArithmeticFunction ℂ:=
  ArithmeticFunction.zeta*toArithmeticFunction (χ ·)*toArithmeticFunction (ψ ·) *
    (toArithmeticFunction (χ ·)).pmul (toArithmeticFunction (ψ ·))
-lemma biquadCoeffs_multiplicative {q r:ℕ}
+lemma zz25 {q r:ℕ}
    (χ:ComplexChar q) (ψ:ComplexChar r) :
    (biquadCoeffs χ ψ).IsMultiplicative:=by
  exact ((isMultiplicative_zeta.natCast.mul (isMultiplicative_toArithmeticFunction χ)).mul
@@ -4233,31 +4233,31 @@ lemma biquadCoeffs_comm {q r:ℕ}
  unfold biquadCoeffs
  rw [pmul_comm]
  ring
-lemma biquadratic_prime_zero {q r p:ℕ}
+lemma zz4j {q r p:ℕ}
    (χ:ComplexChar q) (ψ:ComplexChar r) (hp:p.Prime)
    (hχ:χ (p:ZMod q)=0) :
    PrimePowerEq p (biquadCoeffs χ ψ) ψ.zetaMul:=by
  have hf:PrimePowerEq p (toArithmeticFunction (χ ·)) 1:=by
    intro k
-   rw [primePower_character χ hp,hχ,primePower_one hp]
+   rw [zz07 χ hp,hχ,primePower_one hp]
  have hh:PrimePowerEq p ((toArithmeticFunction (χ ·)).pmul (toArithmeticFunction (ψ ·))) 1:=by
    intro k
-   rw [pmul_apply,primePower_character χ hp,primePower_character ψ hp,
+   rw [pmul_apply,zz07 χ hp,zz07 ψ hp,
      hχ,<-mul_pow,zero_mul,primePower_one hp]
  have h:=((PrimePowerEq.refl p (ArithmeticFunction.zeta:ArithmeticFunction ℂ)).mul hp hf).mul hp
    (PrimePowerEq.refl p (toArithmeticFunction (ψ ·))) |>.mul hp hh
  simpa only [mul_one,biquadCoeffs,zetaMul] using h
-lemma biquadratic_prime_one {q r p:ℕ}
+lemma zz5f {q r p:ℕ}
    (χ:ComplexChar q) (ψ:ComplexChar r) (hp:p.Prime)
    (hχ:χ (p:ZMod q)=1) :
    PrimePowerEq p (biquadCoeffs χ ψ) (ψ.zetaMul*ψ.zetaMul):=by
  have hf:PrimePowerEq p (toArithmeticFunction (χ ·)) ArithmeticFunction.zeta:=by
    intro k
-   rw [primePower_character χ hp,hχ,one_pow,primePower_zeta hp]
+   rw [zz07 χ hp,hχ,one_pow,primePower_zeta hp]
  have hh:PrimePowerEq p ((toArithmeticFunction (χ ·)).pmul (toArithmeticFunction (ψ ·)))
      (toArithmeticFunction (ψ ·)):=by
    intro k
-   rw [pmul_apply,primePower_character χ hp,hχ,one_pow,one_mul]
+   rw [pmul_apply,zz07 χ hp,hχ,one_pow,one_mul]
  have h:=((PrimePowerEq.refl p (ArithmeticFunction.zeta:ArithmeticFunction ℂ)).mul hp hf).mul hp
    (PrimePowerEq.refl p (toArithmeticFunction (ψ ·))) |>.mul hp hh
  have he:(ArithmeticFunction.zeta:ArithmeticFunction ℂ)*ArithmeticFunction.zeta*
@@ -4265,17 +4265,17 @@ lemma biquadratic_prime_one {q r p:ℕ}
    unfold zetaMul
    ring
  simpa only [he,biquadCoeffs] using h
-lemma biquadratic_prime_neg_one {q r p:ℕ}
+lemma zz8q {q r p:ℕ}
    (χ:ComplexChar q) (ψ:ComplexChar r) (hp:p.Prime)
    (hχ:χ (p:ZMod q) = -1) (hψ:ψ (p:ZMod r) = -1) :
    PrimePowerEq p (biquadCoeffs χ ψ) (χ.zetaMul*χ.zetaMul):=by
  have hg:PrimePowerEq p (toArithmeticFunction (ψ ·)) (toArithmeticFunction (χ ·)):=by
    intro k
-   rw [primePower_character ψ hp,primePower_character χ hp,hχ,hψ]
+   rw [zz07 ψ hp,zz07 χ hp,hχ,hψ]
  have hh:PrimePowerEq p ((toArithmeticFunction (χ ·)).pmul (toArithmeticFunction (ψ ·)))
      ArithmeticFunction.zeta:=by
    intro k
-   rw [pmul_apply,primePower_character χ hp,primePower_character ψ hp,
+   rw [pmul_apply,zz07 χ hp,zz07 ψ hp,
      hχ,hψ,<-mul_pow,neg_mul_neg,one_mul,one_pow,primePower_zeta hp]
  have h:=((PrimePowerEq.refl p (ArithmeticFunction.zeta:ArithmeticFunction ℂ)).mul hp
    (PrimePowerEq.refl p (toArithmeticFunction (χ ·)))).mul hp hg |>.mul hp hh
@@ -4289,23 +4289,23 @@ lemma biquadCoeffs_nonneg {q r:ℕ} {χ:ComplexChar q}
    0≤ biquadCoeffs χ ψ n:=by
  have hp (p:ℕ) (hp:p.Prime) (k:ℕ):0≤ biquadCoeffs χ ψ (p^k):=by
    rcases MulChar.isQuadratic_iff_sq_eq_one.mpr hχ (p:ZMod q) with h0|h1|hm
-   · rw [biquadratic_prime_zero χ ψ hp h0 k]
+   · rw [zz4j χ ψ hp h0 k]
      exact zetaMul_nonneg hψ _
-   · rw [biquadratic_prime_one χ ψ hp h1 k]
-     exact arithmetic_convolution_nonneg (zetaMul_nonneg hψ)
+   · rw [zz5f χ ψ hp h1 k]
+     exact zz0q (zetaMul_nonneg hψ)
        (zetaMul_nonneg hψ) _
    · rcases MulChar.isQuadratic_iff_sq_eq_one.mpr hψ (p:ZMod r) with h0|h1|hm'
-     · rw [biquadCoeffs_comm χ ψ,biquadratic_prime_zero ψ χ hp h0 k]
+     · rw [biquadCoeffs_comm χ ψ,zz4j ψ χ hp h0 k]
        exact zetaMul_nonneg hχ _
-     · rw [biquadCoeffs_comm χ ψ,biquadratic_prime_one ψ χ hp h1 k]
-       exact arithmetic_convolution_nonneg (zetaMul_nonneg hχ)
+     · rw [biquadCoeffs_comm χ ψ,zz5f ψ χ hp h1 k]
+       exact zz0q (zetaMul_nonneg hχ)
          (zetaMul_nonneg hχ) _
-     · rw [biquadratic_prime_neg_one χ ψ hp hm hm' k]
-       exact arithmetic_convolution_nonneg (zetaMul_nonneg hχ)
+     · rw [zz8q χ ψ hp hm hm' k]
+       exact zz0q (zetaMul_nonneg hχ)
          (zetaMul_nonneg hχ) _
  rcases eq_or_ne n 0 with rfl|hn
  · simp
- · simpa only [(biquadCoeffs_multiplicative χ ψ).multiplicative_factorization _ hn,
+ · simpa only [(zz25 χ ψ).multiplicative_factorization _ hn,
      Finsupp.prod,Nat.support_factorization] using
      Finset.prod_nonneg (fun p hp'=>hp p (Nat.prime_of_mem_primeFactors hp') _)
 end
@@ -4320,7 +4320,7 @@ lemma regularSeries_im_zero {f:ℕ -> ℂ} {c:ℂ} {D:ℝ}
    (hf:∀ n,(f n).im=0) (hc:c.im=0) (hD:0≤ D)
    (hb:∀ t,1<t -> ‖seriesError f c t‖≤ D) {x:ℝ} (hx:0<x) :
    (regularSeries f c x).im=0:=by
- have hi:=errorTail_integrable zero_lt_one hD (measurable_seriesError f c) hb
+ have hi:=zz2q zero_lt_one hD (zz0g f c) hb
    (show 0<(x:ℂ).re from hx)
  have he:(errorTail (seriesError f c) 1 x).im=0:=by
    unfold errorTail
@@ -4337,51 +4337,51 @@ lemma regularSeries_im_zero {f:ℕ -> ℂ} {c:ℂ} {D:ℝ}
    have hz:(seriesError f c t).im=0:=by simp [seriesError,mul_im,hc,hf]
    rw [hz,zero_mul]
  simp [regularSeries,mul_im,hc,he]
-lemma quadratic_LFunction_im {q:ℕ} [NeZero q] {χ:ComplexChar q}
+lemma zz08 {q:ℕ} [NeZero q] {χ:ComplexChar q}
    (hχ:χ≠1) (hχ2:χ^2=1) {x:ℝ} (hx:0<x):(χ.LFunction x).im=0:=by
- rw [<-regularSeries_character_eq hχ hx]
+ rw [<-zz0d hχ hx]
  apply regularSeries_im_zero _ (by simp) (by positivity:(0:ℝ)≤q+1)
-   (fun t _=>discrepancy_character_bound hχ t) hx
+   (fun t _=>zz05 hχ t) hx
  intro n
  simp only [posCoeffs]
  split_ifs <;> simp [quadratic_character_im hχ2]
-lemma LSeries_character_summable {q:ℕ} [NeZero q] (χ:ComplexChar q)
+lemma zz03 {q:ℕ} [NeZero q] (χ:ComplexChar q)
    {s:ℂ} (hs:1<s.re) :
    LSeriesSummable (toArithmeticFunction (fun n:ℕ=>χ (n:ZMod q))) s:=by
  apply (LSeriesSummable_congr _ (fun h=>(χ.apply_eq_toArithmeticFunction_apply h).symm)).mpr
  exact ZMod.LSeriesSummable_of_one_lt_re χ hs
-lemma LSeries_character_eq {q:ℕ} [NeZero q] (χ:ComplexChar q)
+lemma zz1d {q:ℕ} [NeZero q] (χ:ComplexChar q)
    {s:ℂ} (hs:1<s.re) :
    LSeries (toArithmeticFunction (fun n:ℕ=>χ (n:ZMod q))) s=χ.LFunction s:=by
  rw [χ.LFunction_eq_LSeries hs]
  exact (LSeries_congr χ.apply_eq_toArithmeticFunction_apply s).symm
-lemma LSeries_zeta_complex_eq {s:ℂ} (hs:1<s.re) :
+lemma zz3z {s:ℂ} (hs:1<s.re) :
    LSeries (ArithmeticFunction.zeta:ArithmeticFunction ℂ) s=riemannZeta s:=by
  rw [<-LSeries_one_eq_riemannZeta hs]
  apply LSeries_congr
  intro n hn
  simp [hn]
-lemma LSeries_zetaMul_eq {q:ℕ} [NeZero q] (χ:ComplexChar q)
+lemma zz82 {q:ℕ} [NeZero q] (χ:ComplexChar q)
    {s:ℂ} (hs:1<s.re):LSeries χ.zetaMul s=riemannZeta s*χ.LFunction s:=by
  have hz:LSeriesSummable (ArithmeticFunction.zeta:ArithmeticFunction ℂ) s:=by
    apply LSeriesSummable_of_bounded_of_one_lt_re (m:=1) _ hs
    intro n hn
    simp [hn]
  rw [zetaMul,LSeries_mul' hz
-   (LSeries_character_summable χ hs),LSeries_character_eq χ hs,LSeries_zeta_complex_eq hs]
+   (zz03 χ hs),zz1d χ hs,zz3z hs]
 open scoped ComplexOrder in
-lemma quadratic_LFunction_re_pos_of_one_lt {q:ℕ} [NeZero q]
+lemma zz2s {q:ℕ} [NeZero q]
    {χ:ComplexChar q} (hχ2:χ^2=1) {x:ℝ} (hx:1<x) :
    0<(χ.LFunction x).re:=by
  have hp:=LSeries.positive (zetaMul_nonneg hχ2)
    (χ.isMultiplicative_zetaMul.map_one ▸ zero_lt_one)
    (lt_of_le_of_lt (LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable
      (fun s hs=>χ.LSeriesSummable_zetaMul hs)) (show (1:EReal)<x by exact_mod_cast hx))
- rw [LSeries_zetaMul_eq χ hx] at hp
+ rw [zz82 χ hx] at hp
  have hr:=(Complex.pos_iff.mp hp).1
  rw [mul_re,riemannZeta_im_eq_zero_of_one_lt hx,zero_mul,sub_zero] at hr
  exact (mul_pos_iff.mp hr).resolve_right (fun h=>(riemannZeta_re_pos_of_one_lt hx).not_ge h.1.le) |>.2
-lemma quadratic_LFunction_re_pos_one {q:ℕ} [NeZero q] {χ:ComplexChar q}
+lemma zz4w {q:ℕ} [NeZero q] {χ:ComplexChar q}
    (hχ:χ≠1) (hχ2:χ^2=1):0<(χ.LFunction 1).re:=by
  have hc:Continuous (fun x:ℝ=>(χ.LFunction x).re):=
    Complex.continuous_re.comp ((diffL hχ).continuous.comp
@@ -4390,14 +4390,14 @@ lemma quadratic_LFunction_re_pos_one {q:ℕ} [NeZero q] {χ:ComplexChar q}
    apply ge_of_tendsto (hc.continuousAt.tendsto.mono_left nhdsWithin_le_nhds :
      Tendsto (fun x:ℝ=>(χ.LFunction x).re) (𝓝[>] 1) (𝓝 ((χ.LFunction 1).re)))
    filter_upwards [self_mem_nhdsWithin] with x hx
-   exact (quadratic_LFunction_re_pos_of_one_lt hχ2 hx).le
+   exact (zz2s hχ2 hx).le
  refine lt_of_le_of_ne hn ?_
  intro he
  apply LFunction_apply_one_ne_zero hχ
  apply Complex.ext
  · simpa using he.symm
- · simpa using quadratic_LFunction_im hχ hχ2 (x:=1) zero_lt_one
-lemma quadratic_LFunction_re_pos_of_no_root {q:ℕ} [NeZero q]
+ · simpa using zz08 hχ hχ2 (x:=1) zero_lt_one
+lemma zz2h {q:ℕ} [NeZero q]
    {χ:ComplexChar q} (hχ:χ≠1) (hχ2:χ^2=1)
    {β:ℝ} (hβ:0<β) (hβ1:β≤1)
    (hz:∀ x∈Set.Icc β 1,χ.LFunction x≠0):0<(χ.LFunction β).re:=by
@@ -4407,11 +4407,11 @@ lemma quadratic_LFunction_re_pos_of_no_root {q:ℕ} [NeZero q]
      Complex.continuous_ofReal)
  obtain ⟨x,hx,hxe⟩:=intermediate_value_Icc hβ1 hc.continuousOn
    (show (0:ℝ)∈Set.Icc ((χ.LFunction β).re) ((χ.LFunction 1).re) from
-     ⟨hn,(quadratic_LFunction_re_pos_one hχ hχ2).le⟩)
+     ⟨hn,(zz4w hχ hχ2).le⟩)
  apply hz x hx
  apply Complex.ext
  · simpa using hxe
- · simpa using quadratic_LFunction_im hχ hχ2 (hβ.trans_le hx.1)
+ · simpa using zz08 hχ hχ2 (hβ.trans_le hx.1)
 end
 section
 open Complex Finset ArithmeticFunction
@@ -4439,7 +4439,7 @@ lemma charProduct_quadratic {q r:ℕ} {χ:ComplexChar q}
    {ψ:ComplexChar r} (hχ:χ^2=1) (hψ:ψ^2=1) :
    (charProduct χ ψ)^2=1:=by
  simp [charProduct,mul_pow,<-map_pow,hχ,hψ]
-lemma charProduct_ne_one_of_levels_ne {q r:ℕ} [NeZero q] [NeZero r]
+lemma zz4o {q r:ℕ} [NeZero q] [NeZero r]
    {χ:ComplexChar q} {ψ:ComplexChar r}
    (hχ:χ.IsPrimitive) (hψ:ψ.IsPrimitive) (hψ2:ψ^2=1) (hqr:q≠r) :
    charProduct χ ψ≠1:=by
@@ -4454,7 +4454,7 @@ lemma charProduct_ne_one_of_levels_ne {q r:ℕ} [NeZero q] [NeZero r]
  rw [conductor_changeLevel,conductor_changeLevel,
    hχ,hψ] at hc
  exact hqr hc
-lemma charProduct_toArithmeticFunction {q r:ℕ} (χ:ComplexChar q)
+lemma zz14 {q r:ℕ} (χ:ComplexChar q)
    (ψ:ComplexChar r) :
    toArithmeticFunction (charProduct χ ψ ·)=
      (toArithmeticFunction (χ ·)).pmul (toArithmeticFunction (ψ ·)):=by
@@ -4467,7 +4467,7 @@ end
 section
 open Complex Filter Topology Set MeasureTheory Finset
 open scoped ComplexOrder in
-lemma zeta_product_residue_lower {P:ℂ -> ℂ} {a:ℕ -> ℂ} {A B Q β ε:ℝ}
+lemma zz2d {P:ℂ -> ℂ} {a:ℕ -> ℂ} {A B Q β ε:ℝ}
    (hP:DifferentiableOn ℂ P {s:ℂ | 0<s.re})
    (hB:0≤B) (hb:∀ s∈closedBall (2:ℂ) (7/4:ℝ),‖P s‖≤B)
    (hA:0≤A) (hQ:2≤Q) (hQA:12*A≤Q) (hBQ:21*B≤A*Q^4)
@@ -4478,16 +4478,16 @@ lemma zeta_product_residue_lower {P:ℂ -> ℂ} {a:ℕ -> ℂ} {A B Q β ε:ℝ}
    ((1-β)/(2*(2-β)))*Q^(-ε)≤(P 1).re:=by
  let H:=regularizedZetaProduct P
  have hR:P 1=((P 1).re:ℂ):=by apply Complex.ext <;> simp [hreal]
- obtain ⟨hf,hbound⟩:=regularizedZetaProduct_bound hP hB hb
+ obtain ⟨hf,hbound⟩:=zz6i hP hB hb
  have he:H =ᶠ[𝓝 (2:ℂ)] fun s=>LSeries a s-((P 1).re:ℂ)/(s-1):=by
    filter_upwards [(continuous_re.tendsto (2:ℂ)).eventually
      (lt_mem_nhds (by norm_num:(1:ℝ)<(2:ℂ).re))] with s hs
    have hs1:s≠1:=by intro h; simp [h] at hs
-   rw [show H s=regularizedZetaProduct P s from rfl,regularizedZetaProduct_eq (by linarith) hs1,
+   rw [show H s=regularizedZetaProduct P s from rfl,zz32 (by linarith) hs1,
      <-haP s hs,hR]
    simp only [ofReal_re]
  have hac:LSeries.abscissaOfAbsConv a<(2:ℝ):=haC.trans_lt (by exact_mod_cast (show (1:ℝ)<2 by norm_num))
- obtain ⟨ha0,han⟩:=signedCoeff_regular_nonneg ha ha1 hac he
+ obtain ⟨ha0,han⟩:=zz7g ha ha1 hac he
  have hz:1<2-β:=by linarith
  have hz0:0<2-β:=by linarith
  have hzr:2-β<(3/2:ℝ):=by linarith
@@ -4497,7 +4497,7 @@ lemma zeta_product_residue_lower {P:ℂ -> ℂ} {a:ℕ -> ℂ} {A B Q β ε:ℝ}
    have hβne:(β:ℂ)≠1:=by intro h; have:=congrArg Complex.re h; simp at this; linarith
    rw [show (2-(2-β):ℝ)=β by ring]
    change (regularizedZetaProduct P β).re≤_
-   rw [regularizedZetaProduct_eq hβ0 hβne,sub_re,hR,
+   rw [zz32 hβ0 hβne,sub_re,hR,
      <-Complex.ofReal_one,<-ofReal_sub,<-ofReal_div,ofReal_re]
    have hid:(P 1).re/(β-1) = -(P 1).re/((2-β)-1):=by
      rw [show β-1 = -((2-β)-1) by ring,div_neg,neg_div]
@@ -4507,7 +4507,7 @@ lemma zeta_product_residue_lower {P:ℂ -> ℂ} {a:ℕ -> ℂ} {A B Q β ε:ℝ}
  have hn (n:ℕ):|signedCoeff H n|≤(A*Q^4)/(3/2)^n:=by
    apply (signedCoeff_norm_bound (by norm_num:(0:ℝ)<3/2) hf
      (fun s hs=>(hbound s (Metric.sphere_subset_closedBall hs)).trans hBQ) n)
- have hr:=residue_polynomial_lower (ε:=ε) hA hQ hQA hz (by linarith) (by linarith) hn
+ have hr:=zz8v (ε:=ε) hA hQ hQA hz (by linarith) (by linarith) hn
    (by simpa [signedCoeff] using ha0) han hv
  convert hr using 1
  congr 2
@@ -4520,14 +4520,14 @@ lemma zeta_re_neg_near_one {β:ℝ} (hβ:99/100≤β) (hβ1:β<1) :
    rw [mem_closedBall,dist_eq_norm,<-Complex.ofReal_ofNat,<-ofReal_sub,
      norm_real,norm_eq_abs,abs_of_neg (by linarith:β-2<0)]
    linarith
- have hb:=(re_le_norm (zetaRegular β)).trans (zetaRegular_norm_le_seventeen hmem)
- rw [zetaRegular_eq hβ0 hβne,sub_re,<-Complex.ofReal_one,
+ have hb:=(re_le_norm (zetaRegular β)).trans (zz1k hmem)
+ rw [zz8r hβ0 hβne,sub_re,<-Complex.ofReal_one,
    <-ofReal_sub,<-ofReal_div,ofReal_re] at hb
  have hd:1/(β-1)≤-100:=(div_le_iff_of_neg (by linarith:β-1<0)).mpr (by linarith)
  linarith
 end
 open Complex Filter Topology Set MeasureTheory Finset ArithmeticFunction
-lemma LSeries_zeta_complex_summable {s:ℂ} (hs:1<s.re) :
+lemma zz1n {s:ℂ} (hs:1<s.re) :
    LSeriesSummable (ArithmeticFunction.zeta:ArithmeticFunction ℂ) s:=by
  apply LSeriesSummable_of_bounded_of_one_lt_re (m:=1) _ hs
  intro n hn
@@ -4535,27 +4535,27 @@ lemma LSeries_zeta_complex_summable {s:ℂ} (hs:1<s.re) :
 lemma biquadCoeffs_summable {q r:ℕ} [NeZero q] [NeZero r]
    (χ:ComplexChar q) (ψ:ComplexChar r) {s:ℂ} (hs:1<s.re) :
    LSeriesSummable (biquadCoeffs χ ψ) s:=by
- rw [biquadCoeffs,<-charProduct_toArithmeticFunction]
+ rw [biquadCoeffs,<-zz14]
  exact LSeriesSummable_mul
    (LSeriesSummable_mul
-     (LSeriesSummable_mul (LSeries_zeta_complex_summable hs) (LSeries_character_summable χ hs))
-     (LSeries_character_summable ψ hs)) (LSeries_character_summable (charProduct χ ψ) hs)
+     (LSeriesSummable_mul (zz1n hs) (zz03 χ hs))
+     (zz03 ψ hs)) (zz03 (charProduct χ ψ) hs)
 lemma LSeries_biquadratic_eq {q r:ℕ} [NeZero q] [NeZero r]
    (χ:ComplexChar q) (ψ:ComplexChar r) {s:ℂ} (hs:1<s.re) :
    LSeries (biquadCoeffs χ ψ) s=
      riemannZeta s*(χ.LFunction s*ψ.LFunction s*(charProduct χ ψ).LFunction s):=by
- have hz:=LSeries_zeta_complex_summable hs
- have hχ:=LSeries_character_summable χ hs
- have hψ:=LSeries_character_summable ψ hs
- have hp:=LSeries_character_summable (charProduct χ ψ) hs
- rw [biquadCoeffs,<-charProduct_toArithmeticFunction,
+ have hz:=zz1n hs
+ have hχ:=zz03 χ hs
+ have hψ:=zz03 ψ hs
+ have hp:=zz03 (charProduct χ ψ) hs
+ rw [biquadCoeffs,<-zz14,
    LSeries_mul' (LSeriesSummable_mul (LSeriesSummable_mul hz hχ) hψ) hp,
    LSeries_mul' (LSeriesSummable_mul hz hχ) hψ,
-   LSeries_mul' hz hχ,LSeries_zeta_complex_eq hs,
-   LSeries_character_eq χ hs,LSeries_character_eq ψ hs,
-   LSeries_character_eq (charProduct χ ψ) hs]
+   LSeries_mul' hz hχ,zz3z hs,
+   zz1d χ hs,zz1d ψ hs,
+   zz1d (charProduct χ ψ) hs]
  ring
-lemma quadratic_residue_lower_of_no_root {q:ℕ} [NeZero q]
+lemma zz3o {q:ℕ} [NeZero q]
    {χ:ComplexChar q} (hχ:χ≠1) (hχ2:χ^2=1)
    {β ε:ℝ} (hβ:99/100≤β) (hβ1:β<1) (hβε:60*(1-β)≤ε)
    (hq:(4032:ℝ)≤q+1) (hz:∀ x∈Set.Icc β 1,χ.LFunction x≠0) :
@@ -4563,19 +4563,19 @@ lemma quadratic_residue_lower_of_no_root {q:ℕ} [NeZero q]
  have hQ:(2:ℝ)≤q+1:=by linarith
  have hpow:(q:ℝ)+1≤((q:ℝ)+1)^4:=le_self_pow₀ (by linarith) (by norm_num)
  have hv:(riemannZeta β*χ.LFunction β).re≤0:=by
-   rw [mul_re,quadratic_LFunction_im hχ hχ2 (by linarith),mul_zero,sub_zero]
+   rw [mul_re,zz08 hχ hχ2 (by linarith),mul_zero,sub_zero]
    exact mul_nonpos_of_nonpos_of_nonneg (zeta_re_neg_near_one hβ hβ1).le
-     (quadratic_LFunction_re_pos_of_no_root hχ hχ2 (by linarith) hβ1.le hz).le
+     (zz2h hχ hχ2 (by linarith) hβ1.le hz).le
  apply le_trans _ (re_le_norm _)
- apply zeta_product_residue_lower (a:=χ.zetaMul) (A:=336) (B:=16*((q:ℝ)+1))
+ apply zz2d (a:=χ.zetaMul) (A:=336) (B:=16*((q:ℝ)+1))
    (diffL hχ).differentiableOn (by positivity)
-   (fun s hs=>LFunction_norm_polynomial hχ hs) (by norm_num) hQ
+   (fun s hs=>zz0o hχ hs) (by norm_num) hQ
    (by norm_num; exact hq) (by nlinarith) (by linarith) hβ1 hβε
    (zetaMul_nonneg hχ2)
    (by simp only [χ.isMultiplicative_zetaMul.map_one,le_refl])
    (LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable (fun s hs=>χ.LSeriesSummable_zetaMul hs))
-   (fun s hs=>LSeries_zetaMul_eq χ hs) hv
-   (by simpa using quadratic_LFunction_im hχ hχ2 (x:=1) zero_lt_one)
+   (fun s hs=>zz82 χ hs) hv
+   (by simpa using zz08 hχ hχ2 (x:=1) zero_lt_one)
 lemma biquadratic_norm_bound {q r:ℕ} [NeZero q] [NeZero r]
    {χ:ComplexChar q} {ψ:ComplexChar r}
    (hχ:χ≠1) (hψ:ψ≠1) (hp:charProduct χ ψ≠1)
@@ -4584,16 +4584,16 @@ lemma biquadratic_norm_bound {q r:ℕ} [NeZero q] [NeZero r]
      16^3*((q:ℝ)+1)^2*((r:ℝ)+1)^2:=by
  have hq0:(0:ℝ)≤q:=cast_nonneg q
  have hr0:(0:ℝ)≤r:=cast_nonneg r
- have hp':=LFunction_norm_polynomial hp hs
+ have hp':=zz0o hp hs
  simp only [Nat.cast_mul] at hp'
  calc
    _≤(16*((q:ℝ)+1))*(16*((r:ℝ)+1))*(16*((q:ℝ)*r+1)):=by
      simp only [norm_mul]
      gcongr
-     · exact LFunction_norm_polynomial hχ hs
-     · exact LFunction_norm_polynomial hψ hs
+     · exact zz0o hχ hs
+     · exact zz0o hψ hs
    _≤_:=by nlinarith [mul_nonneg hq0 hr0]
-lemma biquadratic_residue_lower_of_root {q r:ℕ} [NeZero q] [NeZero r]
+lemma zz3u {q r:ℕ} [NeZero q] [NeZero r]
    {χ:ComplexChar q} {ψ:ComplexChar r}
    (hχ:χ≠1) (hχ2:χ^2=1) (hψ:ψ≠1) (hψ2:ψ^2=1)
    (hp:charProduct ψ χ≠1) {β ε:ℝ}
@@ -4611,23 +4611,23 @@ lemma biquadratic_residue_lower_of_root {q r:ℕ} [NeZero q] [NeZero r]
    pow_le_pow_right₀ (by linarith) (by norm_num)
  have hb:∀ s∈closedBall (2:ℂ) (7/4:ℝ),
      ‖P s‖≤16^3*((r:ℝ)+1)^2*((q:ℝ)+1)^2:=fun s hs=>biquadratic_norm_bound hψ hχ hp hs
- have hiψ:(ψ.LFunction 1).im=0:=by simpa using quadratic_LFunction_im hψ hψ2 (x:=1) zero_lt_one
- have hiχ:(χ.LFunction 1).im=0:=by simpa using quadratic_LFunction_im hχ hχ2 (x:=1) zero_lt_one
+ have hiψ:(ψ.LFunction 1).im=0:=by simpa using zz08 hψ hψ2 (x:=1) zero_lt_one
+ have hiχ:(χ.LFunction 1).im=0:=by simpa using zz08 hχ hχ2 (x:=1) zero_lt_one
  have hip:((charProduct ψ χ).LFunction 1).im=0:=by
-   simpa using quadratic_LFunction_im hp (charProduct_quadratic hψ2 hχ2) (x:=1) zero_lt_one
+   simpa using zz08 hp (charProduct_quadratic hψ2 hχ2) (x:=1) zero_lt_one
  have hreal:(P 1).im=0:=by simp [P,mul_im,hiψ,hiχ,hip]
- have hR:=zeta_product_residue_lower (P:=P) (a:=biquadCoeffs ψ χ)
+ have hR:=zz2d (P:=P) (a:=biquadCoeffs ψ χ)
    (A:=21*16^3*((r:ℝ)+1)^2) (B:=16^3*((r:ℝ)+1)^2*((q:ℝ)+1)^2)
    hd.differentiableOn (by positivity) hb (by positivity) hq1 hq
    (by nlinarith [mul_le_mul_of_nonneg_left hpow (by positivity:(0:ℝ)≤21*16^3*((r:ℝ)+1)^2)])
    hβ hβ1 hβε (biquadCoeffs_nonneg hψ2 hχ2)
-   (by simp only [(biquadCoeffs_multiplicative ψ χ).map_one,le_refl])
+   (by simp only [(zz25 ψ χ).map_one,le_refl])
    (LSeries.abscissaOfAbsConv_le_of_forall_lt_LSeriesSummable
      (fun s hs=>biquadCoeffs_summable ψ χ hs))
    (fun s hs=>LSeries_biquadratic_eq ψ χ hs) (by simp [P,hz]) hreal
  have:=hR.trans (re_le_norm (P 1))
  simpa only [P,norm_mul] using this
-lemma quadratic_siegel_eventual {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
+lemma zz8d {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
    ∃ c Q₀:ℝ,0<c ∧ ∀ (q:ℕ) [NeZero q] (χ:ComplexChar q),
      χ.IsPrimitive -> χ≠1 -> χ^2=1 -> Q₀≤(q:ℝ)+1 -> c*((q:ℝ)+1)^(-ε)≤‖χ.LFunction 1‖:=by
  classical
@@ -4643,7 +4643,7 @@ lemma quadratic_siegel_eventual {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
      simpa [he] using hzero)
    have hβ:99/100≤β:=hβ₀.trans hβI.1
    have hβε:60*(1-β)≤ε/2:=by dsimp [β₀] at hβI; linarith [hβI.1]
-   obtain ⟨K,hK,hgrowth⟩:=LFunction_norm_small_power (by linarith:0<ε/4)
+   obtain ⟨K,hK,hgrowth⟩:=zz7w (by linarith:0<ε/4)
      (by linarith:ε/4≤1/2)
    let D:ℝ:=3*((r:ℝ)+3)
    let U:ℝ:=‖ψ.LFunction 1‖*K*D^(ε/2)
@@ -4663,8 +4663,8 @@ lemma quadratic_siegel_eventual {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
      push_cast at hr
      linarith
    have hp:charProduct ψ χ≠1:=
-     charProduct_ne_one_of_levels_ne hψprim hχprim hχ2 hqr
-   have hl:=biquadratic_residue_lower_of_root hχ hχ2 hψ hψ2 hp
+     zz4o hψprim hχprim hχ2 hqr
+   have hl:=zz3u hχ hχ2 hψ hψ2 hp
      (by linarith) hβ1 hβε ((le_max_left _ _).trans hq) hq1 hzero
    have hb:=hgrowth ((r+1)*q) (charProduct ψ χ) hp 1 (by simp; linarith)
    have hQ0:0<(q:ℝ)+1:=by positivity
@@ -4702,7 +4702,7 @@ lemma quadratic_siegel_eventual {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
    exact (mul_le_mul_iff_left₀ hQp).mp ((mul_le_mul_iff_right₀ hU).mp hfinal)
  · refine ⟨(1-β₀)/(2*(2-β₀)),4032,div_pos (by linarith) (by linarith),?_⟩
    intro q hq χ hχprim hχ hχ2 hqbig
-   apply quadratic_residue_lower_of_no_root hχ hχ2 hβ₀ hβ₀1
+   apply zz3o hχ hχ2 hβ₀ hβ₀1
      (by dsimp [β₀]; linarith) hqbig
    intro x hx hz
    apply hex
@@ -4721,7 +4721,7 @@ lemma finite_positive_lower {ι:Type*} (S:Finset ι) (f:ι -> ℝ)
    rcases Finset.mem_insert.mp hi with rfl|hi
    · exact min_le_right _ _
    · exact (min_le_left _ _).trans (hcb i hi)
-lemma LFunction_one_finite_lower (N:ℕ) :
+lemma zz7v (N:ℕ) :
    ∃ c:ℝ,0<c ∧ ∀ (q:ℕ) [NeZero q] (χ:ComplexChar q),
      q≤N -> χ≠1 -> c≤‖χ.LFunction 1‖:=by
  classical
@@ -4741,8 +4741,8 @@ lemma LFunction_one_finite_lower (N:ℕ) :
 theorem quadratic_siegel {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
    ∃ c:ℝ,0<c ∧ ∀ (q:ℕ) [NeZero q] (χ:ComplexChar q),
      χ.IsPrimitive -> χ≠1 -> χ^2=1 -> c*((q:ℝ)+1)^(-ε)≤‖χ.LFunction 1‖:=by
- obtain ⟨c,Q₀,hc,hcb⟩:=quadratic_siegel_eventual hε hε1
- obtain ⟨d,hd,hdb⟩:=LFunction_one_finite_lower ⌈Q₀⌉₊
+ obtain ⟨c,Q₀,hc,hcb⟩:=zz8d hε hε1
+ obtain ⟨d,hd,hdb⟩:=zz7v ⌈Q₀⌉₊
  refine ⟨min c d,lt_min hc hd,?_⟩
  intro q _ χ hχp hχ hχ2
  by_cases hq:Q₀≤(q:ℝ)+1
@@ -4777,7 +4777,7 @@ lemma periodic_sum_norm_le_mul {f:ℕ -> ℂ} {q:ℕ} {D:ℝ} (hq:0<q) (hD:0≤D
      exact ih _ (Nat.sub_lt (lt_of_lt_of_le hq (not_lt.mp hN)) hq)
 noncomputable def characterMean {q:ℕ} (χ:ComplexChar q):ℂ:=
  (∑ n∈range q,χ (n:ZMod q))/(q:ℂ)
-lemma characterMean_norm_le {q:ℕ} [NeZero q] (χ:ComplexChar q) :
+lemma zz29 {q:ℕ} [NeZero q] (χ:ComplexChar q) :
    ‖characterMean χ‖≤1:=by
  rw [characterMean,norm_div,Complex.norm_natCast]
  apply (div_le_one (by exact_mod_cast NeZero.pos q:(0:ℝ)<q)).mpr
@@ -4786,12 +4786,12 @@ lemma characterMean_norm_le {q:ℕ} [NeZero q] (χ:ComplexChar q) :
    _≤∑ _n∈range q,(1:ℝ):=sum_le_sum (fun n _=>χ.norm_le_one _)
    _=q:=by simp
 lemma characterMean_eq_zero {q:ℕ} [NeZero q] {χ:ComplexChar q} (hχ:χ≠1) :
-   characterMean χ=0:=by simp [characterMean,char_sum_range_zero hχ]
-lemma discrepancy_characterMean_bound {q:ℕ} [NeZero q] (χ:ComplexChar q)
+   characterMean χ=0:=by simp [characterMean,zz78 hχ]
+lemma zz18 {q:ℕ} [NeZero q] (χ:ComplexChar q)
    {t:ℝ} (ht:1≤t) :
    ‖seriesError (posCoeffs (fun n=>χ (n:ZMod q))) (characterMean χ) t‖≤2*q+3:=by
  let c:=characterMean χ
- have hc:‖c‖≤1:=characterMean_norm_le χ
+ have hc:‖c‖≤1:=zz29 χ
  have hb (n:ℕ):‖χ (n:ZMod q)-c‖≤2:=(norm_sub_le _ _).trans (by linarith [χ.norm_le_one (n:ZMod q)])
  have hz:∑ n∈range q,(χ (n:ZMod q)-c)=0:=by
    rw [sum_sub_distrib,sum_const,card_range,nsmul_eq_mul]
@@ -4827,38 +4827,38 @@ lemma discrepancy_characterMean_bound {q:ℕ} [NeZero q] (χ:ComplexChar q)
      · simpa using hb 0
      · rw [norm_mul]; exact (mul_le_mul hc hfloor (norm_nonneg _) zero_le_one).trans_eq (by ring)
    _=_:=by ring
-lemma LFunction_regularSeries_characterMean {q:ℕ} [NeZero q] (χ:ComplexChar q)
+lemma zz2j {q:ℕ} [NeZero q] (χ:ComplexChar q)
    {s:ℂ} (hs:1<s.re) :
    χ.LFunction s=regularSeries (posCoeffs (fun n=>χ (n:ZMod q))) (characterMean χ) s+
      characterMean χ/(s-1):=by
- rw [regularSeries_eq_LSeries_sub (posCoeffs_norm_le (fun n=>χ.norm_le_one _))
-   (by positivity:(0:ℝ)≤2*q+3) (fun t ht=>discrepancy_characterMean_bound χ ht.le) hs,
-   sub_add_cancel,LSeries_posCoeffs,<-χ.LFunction_eq_LSeries hs]
-lemma LFunction_deriv_norm_small_power {ε:ℝ} (hε:0<ε) (hε1:ε≤1/2) :
+ rw [zz0v (zz0l (fun n=>χ.norm_le_one _))
+   (by positivity:(0:ℝ)≤2*q+3) (fun t ht=>zz18 χ ht.le) hs,
+   sub_add_cancel,zz4s,<-χ.LFunction_eq_LSeries hs]
+lemma zz15 {ε:ℝ} (hε:0<ε) (hε1:ε≤1/2) :
    ∃ K:ℝ,0<K ∧ ∀ (q:ℕ) [NeZero q] (χ:ComplexChar q),χ≠1 ->
      ∀ s:ℂ,1-ε/2≤ s.re -> ‖deriv χ.LFunction s‖≤K*((q+2)*(‖s‖+2))^(2*ε):=by
- obtain ⟨K,hK,h⟩:=regularSeries_deriv_norm_small_power hε hε1
+ obtain ⟨K,hK,h⟩:=zz0w hε hε1
  refine ⟨K,hK,?_⟩
  intro q _ χ hχ s hs
  have he:regularSeries (posCoeffs (fun n=>χ (n:ZMod q))) 0 =ᶠ[𝓝 s] χ.LFunction:=by
    filter_upwards [(continuous_re.tendsto s).eventually (lt_mem_nhds (by linarith:0<s.re))] with z hz
-   exact regularSeries_character_eq hχ hz
+   exact zz0d hχ hz
  rw [<-he.deriv_eq]
- have hb:=h _ 0 (q+1) (posCoeffs_zero _) (posCoeffs_norm_le (fun n=>χ.norm_le_one _))
-   (by simp) (by positivity) (fun t _=>discrepancy_character_bound hχ t) s hs
+ have hb:=h _ 0 (q+1) (zz3e _) (zz0l (fun n=>χ.norm_le_one _))
+   (by simp) (by positivity) (fun t _=>zz05 hχ t) s hs
  convert hb using 1
  congr 3
  ring
 noncomputable def regularL {q:ℕ} (χ:ComplexChar q):ℂ -> ℂ:=
  regularSeries (posCoeffs (fun n=>χ (n:ZMod q))) (characterMean χ)
-lemma character_line_bounds {ε:ℝ} (hε:0<ε) (hε1:ε≤1/2) :
+lemma zz28 {ε:ℝ} (hε:0<ε) (hε1:ε≤1/2) :
    ∃ K:ℝ,1≤K ∧ ∀ (q:ℕ) [NeZero q] (χ:ComplexChar q) (t:ℝ),
      (∀ s:ℂ,1≤ s.re -> ‖s‖+2≤4*(|t|+2) ->
        ‖regularL χ s‖≤K*((q+2)*(|t|+2))^(2*ε)) ∧
      (χ≠1 -> ∀ s:ℂ,1≤ s.re -> ‖s‖+2≤4*(|t|+2) ->
        ‖deriv χ.LFunction s‖≤K*((q+2)*(|t|+2))^(2*ε)):=by
- obtain ⟨K₀,hK₀,h₀⟩:=regularSeries_norm_small_power hε hε1
- obtain ⟨K₁,hK₁,h₁⟩:=LFunction_deriv_norm_small_power hε hε1
+ obtain ⟨K₀,hK₀,h₀⟩:=zz0f hε hε1
+ obtain ⟨K₁,hK₁,h₁⟩:=zz15 hε hε1
  let K:=1+K₀*8^(2*ε)+K₁*4^(2*ε)
  have hp₀:0≤K₀*8^(2*ε):=by positivity
  have hp₁:0≤K₁*4^(2*ε):=by positivity
@@ -4871,9 +4871,9 @@ lemma character_line_bounds {ε:ℝ} (hε:0<ε) (hε1:ε≤1/2) :
  have he:0≤2*ε:=by positivity
  constructor
  · intro s hs hn
-   have hb:=h₀ _ (characterMean χ) (2*q+3) (posCoeffs_zero _)
-     (posCoeffs_norm_le (fun n=>χ.norm_le_one _)) (characterMean_norm_le χ)
-     (by positivity) (fun t ht=>discrepancy_characterMean_bound χ ht) s (by linarith)
+   have hb:=h₀ _ (characterMean χ) (2*q+3) (zz3e _)
+     (zz0l (fun n=>χ.norm_le_one _)) (zz29 χ)
+     (by positivity) (fun t ht=>zz18 χ ht) s (by linarith)
    change ‖regularL χ s‖≤_ at hb
    have hb':(2*q+3+1)*(‖s‖+2)≤8*(((q:ℝ)+2)*(|t|+2)):=by
      nlinarith [mul_nonneg (show (0:ℝ)≤2*q+4 by positivity) (sub_nonneg.mpr hn)]
@@ -4893,7 +4893,7 @@ lemma character_line_bounds {ε:ℝ} (hε:0<ε) (hε1:ε≤1/2) :
        mul_le_mul_of_nonneg_left (rpow_le_rpow (by positivity) hb' he) hK₁.le
      _=(K₁*4^(2*ε))*(((q:ℝ)+2)*(|t|+2))^(2*ε):=by rw [mul_rpow (by norm_num) hp]; ring
      _≤_:=by gcongr; dsimp [K]; linarith
-lemma line_growth_lipschitz {f:ℂ -> ℂ} {t D:ℝ} (hf:Differentiable ℂ f)
+lemma zz27 {f:ℂ -> ℂ} {t D:ℝ} (hf:Differentiable ℂ f)
    (hb:∀ s:ℂ,1≤ s.re -> ‖s‖+2≤4*(|t|+2) -> ‖deriv f s‖≤D)
    {z w:ℂ} (hz:1≤ z.re) (hw:1≤ w.re)
    (hzn:‖z‖+2≤4*(|t|+2)) (hwn:‖w‖+2≤4*(|t|+2)) :
@@ -4906,7 +4906,7 @@ lemma line_growth_lipschitz {f:ℂ -> ℂ} {t D:ℝ} (hf:Differentiable ℂ f)
  intro s hs
  exact hb s hs.1 (by have:=hs.2; simp only [mem_closedBall,dist_zero_right] at this; linarith)
 end
-lemma three_four_one_lower {a D E:ℝ} (ha:0≤a) (hD:1≤D) (hE:1≤E)
+lemma zz64 {a D E:ℝ} (ha:0≤a) (hD:1≤D) (hE:1≤E)
    (h:∀ δ:ℝ,0<δ -> δ≤1 -> 1≤(2*D/δ)^3*(a+D*δ)^4*E) :
    1/(256*D^6*E)≤a:=by
  have hD0:0<D:=by linarith
@@ -4929,7 +4929,7 @@ lemma three_four_one_lower {a D E:ℝ} (ha:0≤a) (hD:1≤D) (hE:1≤E)
  rw [hv] at hu
  linarith
 open Complex Filter Topology Finset
-lemma line_sample_norm {δ t u:ℝ} (hδ:0≤δ) (hδ1:δ≤1) (hu:|u|≤2*|t|) :
+lemma zz04 {δ t u:ℝ} (hδ:0≤δ) (hδ1:δ≤1) (hu:|u|≤2*|t|) :
    ‖(1:ℂ)+δ+I*u‖+2≤4*(|t|+2):=by
  have h:=Complex.norm_le_abs_re_add_abs_im ((1:ℂ)+δ+I*u)
  simp only [Complex.add_re,Complex.one_re,ofReal_re,mul_re,I_re,
@@ -4937,19 +4937,19 @@ lemma line_sample_norm {δ t u:ℝ} (hδ:0≤δ) (hδ1:δ≤1) (hu:|u|≤2*|t|) 
    one_im,mul_im,one_mul,zero_add] at h
  rw [abs_of_nonneg (by linarith:(0:ℝ)≤1+δ)] at h
  linarith [abs_nonneg t]
-lemma LFunction_norm_le_regular_add_pole {q:ℕ} [NeZero q] (χ:ComplexChar q)
+lemma zz02 {q:ℕ} [NeZero q] (χ:ComplexChar q)
    {s:ℂ} (hs:1<s.re) :
    ‖χ.LFunction s‖≤‖regularL χ s‖+1/‖s-1‖:=by
- rw [LFunction_regularSeries_characterMean χ hs]
+ rw [zz2j χ hs]
  apply (norm_add_le _ _).trans
  dsimp [regularL]
  apply add_le_add le_rfl
  rw [norm_div]
- exact div_le_div_of_nonneg_right (characterMean_norm_le χ) (norm_nonneg _)
+ exact div_le_div_of_nonneg_right (zz29 χ) (norm_nonneg _)
 lemma regularL_eq_nonprincipal {q:ℕ} [NeZero q] {χ:ComplexChar q}
    (hχ:χ≠1) {s:ℂ} (hs:0<s.re):regularL χ s=χ.LFunction s:=by
- rw [regularL,characterMean_eq_zero hχ,regularSeries_character_eq hχ hs]
-lemma nonprincipal_line_lower_aux {q:ℕ} [NeZero q] {χ:ComplexChar q}
+ rw [regularL,characterMean_eq_zero hχ,zz0d hχ hs]
+lemma zz70 {q:ℕ} [NeZero q] {χ:ComplexChar q}
    (hχ:χ≠1) {t c K P:ℝ} (hc:0<c) (_hc1:c≤1) (hK:1≤K) (hP:1≤P)
    (hr:∀ ψ:ComplexChar q,∀ s:ℂ,1≤ s.re -> ‖s‖+2≤4*(|t|+2) ->
      ‖regularL ψ s‖≤K*P)
@@ -4961,10 +4961,10 @@ lemma nonprincipal_line_lower_aux {q:ℕ} [NeZero q] {χ:ComplexChar q}
  have hhc:0<K+K/c:=by positivity
  have hKP:1≤K*P:=one_le_mul_of_one_le_of_one_le hK hP
  have hn0:‖(1:ℂ)+I*t‖+2≤4*(|t|+2):=by
-   simpa using line_sample_norm (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
+   simpa using zz04 (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
  have hn1:‖(1:ℂ)‖+2≤4*(|t|+2):=by norm_num; linarith [abs_nonneg t]
  by_cases hsmall:χ^2=1 ∧ |t|≤c/(2*K*P^2)
- · have hdiff:=line_growth_lipschitz (diffL hχ) hd
+ · have hdiff:=zz27 (diffL hχ) hd
      (z:=1) (w:=1+I*t) (by simp) (by simp) hn1 hn0
    have hnorm:‖(1:ℂ)-(1+I*t)‖=|t|:=by
      rw [show (1:ℂ)-(1+I*t)=-(I*t) by ring,norm_neg,norm_mul,Complex.norm_I,one_mul,
@@ -4989,20 +4989,20 @@ lemma nonprincipal_line_lower_aux {q:ℕ} [NeZero q] {χ:ComplexChar q}
      _=c/(2*P):=by ring
      _≤_:=hval
  · have hLo:1/(256*(K*P)^6*((K+K/c)*P^2))≤‖χ.LFunction (1+I*t)‖:=by
-     apply three_four_one_lower (norm_nonneg _) hKP
+     apply zz64 (norm_nonneg _) hKP
        (one_le_mul_of_one_le_of_one_le (by linarith [div_pos hK0 hc]) (one_le_pow₀ hP))
      intro δ hδ hδ1
      have hrδ:((1:ℂ)+δ+I*t).re=1+δ:=by simp
      have hrδ2:((1:ℂ)+δ+2*I*t).re=1+δ:=by simp
-     have hnδ:=line_sample_norm hδ.le hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
+     have hnδ:=zz04 hδ.le hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
      have hnδ2:‖(1:ℂ)+δ+2*I*t‖+2≤4*(|t|+2):=by
        simpa only [show I*((2*t:ℝ):ℂ)=2*I*t by push_cast; ring] using
-         line_sample_norm hδ.le hδ1 (t:=t) (u:=2*t) (by rw [abs_mul]; norm_num)
+         zz04 hδ.le hδ1 (t:=t) (u:=2*t) (by rw [abs_mul]; norm_num)
      have hL0:‖principalL q (1+δ)‖≤2*(K*P)/δ:=by
        have hn:‖(1:ℂ)+δ‖+2≤4*(|t|+2):=by
-         simpa using line_sample_norm hδ.le hδ1 (t:=t) (u:=0) (by simp)
+         simpa using zz04 hδ.le hδ1 (t:=t) (u:=0) (by simp)
        have hreg:=hr (1:ComplexChar q) (1+δ) (by simp; linarith) hn
-       have hp:=LFunction_norm_le_regular_add_pole (1:ComplexChar q)
+       have hp:=zz02 (1:ComplexChar q)
          (s:=1+δ) (by simp; linarith)
        have hden:‖(1:ℂ)+δ-1‖=δ:=by simp [norm_real,norm_eq_abs,abs_of_pos hδ]
        rw [hden] at hp
@@ -5013,7 +5013,7 @@ lemma nonprincipal_line_lower_aux {q:ℕ} [NeZero q] {χ:ComplexChar q}
        field_simp
        nlinarith
      have hLχ:‖χ.LFunction (1+δ+I*t)‖≤‖χ.LFunction (1+I*t)‖+(K*P)*δ:=by
-       have hl:=line_growth_lipschitz (diffL hχ) hd
+       have hl:=zz27 (diffL hχ) hd
          (z:=1+δ+I*t) (w:=1+I*t) (by simp; linarith) (by simp) hnδ hn0
        have hden:‖(1:ℂ)+δ+I*t-(1+I*t)‖=δ:=by
          rw [show (1:ℂ)+δ+I*t-(1+I*t)=(δ:ℂ) by ring,norm_real,norm_eq_abs,abs_of_pos hδ]
@@ -5025,7 +5025,7 @@ lemma nonprincipal_line_lower_aux {q:ℕ} [NeZero q] {χ:ComplexChar q}
        by_cases hχ2:χ^2=1
        · have ht:c/(2*K*P^2)< |t|:=lt_of_not_ge (fun ht=>hsmall ⟨hχ2,ht⟩)
          have ht0:0< |t|:=(by positivity:0<c/(2*K*P^2)).trans ht
-         have hp:=LFunction_norm_le_regular_add_pole (χ^2) (s:=1+δ+2*I*t) (by rw [hrδ2]; linarith)
+         have hp:=zz02 (χ^2) (s:=1+δ+2*I*t) (by rw [hrδ2]; linarith)
          have hn:2*|t|≤‖(1:ℂ)+δ+2*I*t-1‖:=by
            have h:=abs_im_le_norm ((1:ℂ)+δ+2*I*t-1)
            simpa [abs_mul] using h
@@ -5058,7 +5058,7 @@ lemma nonprincipal_line_lower {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
    ∃ c:ℝ,0<c ∧ ∀ (q:ℕ) [NeZero q] (χ:ComplexChar q),
      χ.IsPrimitive -> χ≠1 -> ∀ t:ℝ,
        c*(((q:ℝ)+2)*(|t|+2))^(-ε)≤‖χ.LFunction (1+I*t)‖:=by
- obtain ⟨K,hK,hgrowth⟩:=character_line_bounds (by linarith:0<ε/16) (by linarith:ε/16≤1/2)
+ obtain ⟨K,hK,hgrowth⟩:=zz28 (by linarith:0<ε/16) (by linarith:ε/16≤1/2)
  obtain ⟨c₀,hc₀,hsiegel⟩:=quadratic_siegel (by linarith:0<ε/8) (by linarith:ε/8≤1)
  let c:=min c₀ 1
  have hc:0<c:=lt_min hc₀ zero_lt_one
@@ -5083,7 +5083,7 @@ lemma nonprincipal_line_lower {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
        apply mul_le_mul (min_le_left _ _) (Real.rpow_le_rpow_of_nonpos (by positivity) hq (by linarith))
          (rpow_nonneg hX0.le _) hc₀.le
      _≤_:=hsiegel q χ hχp hχ hχ2
- have hh:=nonprincipal_line_lower_aux hχ hc hc1 hK hP
+ have hh:=zz70 hχ hc hc1 hK hP
    (fun ψ s hs hn=>by simpa only [he] using (hgrowth q ψ t).1 s hs hn)
    (fun s hs hn=>by simpa only [he] using (hgrowth q χ t).2 hχ s hs hn) hsi
  have hP8:P^8=X^ε:=by
@@ -5095,7 +5095,7 @@ lemma nonprincipal_line_lower {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
  rw [hP8] at hh
  change d*X^(-ε)≤_
  simpa only [rpow_neg hX0.le,div_eq_mul_inv] using hh
-lemma character_interior_lower {q:ℕ} [NeZero q] (χ:ComplexChar q)
+lemma zz3m {q:ℕ} [NeZero q] (χ:ComplexChar q)
    {t K P δ:ℝ} (hK:1≤K) (hP:1≤P) (hδ:0<δ) (hδ1:δ≤1)
    (hr:∀ ψ:ComplexChar q,∀ s:ℂ,1≤ s.re -> ‖s‖+2≤4*(|t|+2) ->
      ‖regularL ψ s‖≤K*P) :
@@ -5104,10 +5104,10 @@ lemma character_interior_lower {q:ℕ} [NeZero q] (χ:ComplexChar q)
  have hKP0:0<K*P:=by linarith
  have hb (ψ:ComplexChar q) (u:ℝ) (hu:|u|≤2*|t|) :
      ‖ψ.LFunction (1+δ+I*u)‖≤2*K*P/δ:=by
-   have hp:=LFunction_norm_le_regular_add_pole ψ (s:=1+δ+I*u) (by simp; linarith)
+   have hp:=zz02 ψ (s:=1+δ+I*u) (by simp; linarith)
    have hn:δ≤‖(1:ℂ)+δ+I*u-1‖:=by
      simpa using re_le_norm ((1:ℂ)+δ+I*u-1)
-   have hreg:=hr ψ (1+δ+I*u) (by simp; linarith) (line_sample_norm hδ.le hδ1 hu)
+   have hreg:=hr ψ (1+δ+I*u) (by simp; linarith) (zz04 hδ.le hδ1 hu)
    have hfrac:=div_le_div_of_nonneg_left zero_le_one hδ hn
    apply (hp.trans (add_le_add hreg hfrac)).trans
    apply (le_div_iff₀ hδ).mpr
@@ -5128,7 +5128,7 @@ lemma character_interior_lower {q:ℕ} [NeZero q] (χ:ComplexChar q)
  have he:(2*K*P/δ)*‖χ.LFunction (1+δ+I*t)‖=(‖χ.LFunction (1+δ+I*t)‖*(2*K*P))/δ:=by ring
  rw [he] at hv
  simpa only [one_mul] using (le_div_iff₀ hδ).mp hv
-lemma nonprincipal_strip_lower_aux {q:ℕ} [NeZero q] {χ:ComplexChar q}
+lemma zz6m {q:ℕ} [NeZero q] {χ:ComplexChar q}
    (hχ:χ≠1) {t c K P δ:ℝ} (hc:0<c) (hK:1≤K) (hP:1≤P)
    (hδ:0≤δ) (hδ1:δ≤1)
    (hr:∀ ψ:ComplexChar q,∀ s:ℂ,1≤ s.re -> ‖s‖+2≤4*(|t|+2) ->
@@ -5140,9 +5140,9 @@ lemma nonprincipal_strip_lower_aux {q:ℕ} [NeZero q] {χ:ComplexChar q}
  have hP0:0<P:=by linarith
  by_cases hnear:δ≤c/(2*K*P^2)
  · have hn0:‖(1:ℂ)+I*t‖+2≤4*(|t|+2):=by
-     simpa using line_sample_norm (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
-   have hnδ:=line_sample_norm hδ hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
-   have hdif:=line_growth_lipschitz (diffL hχ) hd
+     simpa using zz04 (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
+   have hnδ:=zz04 hδ hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
+   have hdif:=zz27 (diffL hχ) hd
      (z:=1+I*t) (w:=1+δ+I*t) (by simp) (by simp; linarith) hn0 hnδ
    have hnorm:‖(1:ℂ)+I*t-(1+δ+I*t)‖=δ:=by
      rw [show (1:ℂ)+I*t-(1+δ+I*t)=-(δ:ℂ) by ring,norm_neg,norm_real,norm_eq_abs,abs_of_nonneg hδ]
@@ -5165,7 +5165,7 @@ lemma nonprincipal_strip_lower_aux {q:ℕ} [NeZero q] {χ:ComplexChar q}
    have hK2:1≤K^2:=one_le_pow₀ hK
    nlinarith [mul_le_mul_of_nonneg_left hP3 (show (0:ℝ)≤4*K^2 by positivity)]
  · have hδ0:0<δ:=(by positivity:0<c/(2*K*P^2)).trans (lt_of_not_ge hnear)
-   apply le_trans ?_ (character_interior_lower χ hK hP hδ0 hδ1 hr)
+   apply le_trans ?_ (zz3m χ hK hP hδ0 hδ1 hr)
    calc
      (c/(4*K^2))/P^3=(c/(2*K*P^2))/(2*K*P):=by field_simp; norm_num
      _≤ δ/(2*K*P):=div_le_div_of_nonneg_right (le_of_not_ge hnear) (by positivity)
@@ -5173,7 +5173,7 @@ lemma nonprincipal_strip_lower {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
    ∃ c:ℝ,0<c ∧ ∀ (q:ℕ) [NeZero q] (χ:ComplexChar q),
      χ.IsPrimitive -> χ≠1 -> ∀ σ t:ℝ,1≤σ -> σ≤2 ->
        c*(((q:ℝ)+2)*(|t|+2))^(-ε)≤‖χ.LFunction (σ+I*t)‖:=by
- obtain ⟨K,hK,hg⟩:=character_line_bounds (by linarith:0<ε/6) (by linarith:ε/6≤1/2)
+ obtain ⟨K,hK,hg⟩:=zz28 (by linarith:0<ε/6) (by linarith:ε/6≤1/2)
  obtain ⟨c,hc,hl⟩:=nonprincipal_line_lower (by linarith:0<ε/3) (by linarith:ε/3≤1)
  have hK0:0<K:=by linarith
  refine ⟨c/(4*K^2),by positivity,?_⟩
@@ -5189,7 +5189,7 @@ lemma nonprincipal_strip_lower {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
    change c*X^(-(ε/3))≤_ at hh
    change c/X^(ε/3)≤_
    simpa only [rpow_neg hX0.le,div_eq_mul_inv] using hh
- have hb:=nonprincipal_strip_lower_aux hχ hc hK hP (δ:=σ-1) (by linarith) (by linarith)
+ have hb:=zz6m hχ hc hK hP (δ:=σ-1) (by linarith) (by linarith)
    (fun ψ s hs hn=>by simpa only [he] using (hg q ψ t).1 s hs hn)
    (fun s hs hn=>by simpa only [he] using (hg q χ t).2 hχ s hs hn) hl'
  have hP3:P^3=X^ε:=by dsimp [P]; rw [<-rpow_mul_natCast hX0.le]; congr 1; norm_num
@@ -5202,20 +5202,20 @@ end
 -- PrincipalGrowth
 section
 open Complex Filter Topology
-lemma zetaRegular_bounds {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
+lemma zz7x {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
    ∃ K:ℝ,1≤ K ∧ ∀ s:ℂ,1-ε/2≤ s.re ->
      ‖zetaRegular s‖≤ K*(‖s‖+2)^(2*ε) ∧
      ‖deriv zetaRegular s‖≤ K*(‖s‖+2)^(2*ε):=by
- obtain ⟨K₀,hK₀,h₀⟩:=regularSeries_norm_small_power hε hε1
- obtain ⟨K₁,hK₁,h₁⟩:=regularSeries_deriv_norm_small_power hε hε1
+ obtain ⟨K₀,hK₀,h₀⟩:=zz0f hε hε1
+ obtain ⟨K₁,hK₁,h₁⟩:=zz0w hε hε1
  let K:=1+(K₀+K₁)*2^(2*ε)
  have hK:1≤ K:=by dsimp [K]; linarith [show 0 < (K₀+K₁)*2^(2*ε) by positivity]
  refine ⟨K,hK,?_⟩
  intro s hs
- have hb₀:=h₀ _ 1 1 (posCoeffs_zero _) (posCoeffs_norm_le (by simp))
-   (by simp) zero_le_one (fun t ht=>discrepancy_constant_bound ht) s (by linarith)
- have hb₁:=h₁ _ 1 1 (posCoeffs_zero _) (posCoeffs_norm_le (by simp))
-   (by simp) zero_le_one (fun t ht=>discrepancy_constant_bound ht) s hs
+ have hb₀:=h₀ _ 1 1 (zz3e _) (zz0l (by simp))
+   (by simp) zero_le_one (fun t ht=>zz0e ht) s (by linarith)
+ have hb₁:=h₁ _ 1 1 (zz3e _) (zz0l (by simp))
+   (by simp) zero_le_one (fun t ht=>zz0e ht) s hs
  change ‖zetaRegular s‖≤_ at hb₀
  change ‖deriv zetaRegular s‖≤_ at hb₁
  norm_num only [one_add_one_eq_two] at hb₀ hb₁
@@ -5236,12 +5236,12 @@ lemma zeta_deriv_eq_regular {s:ℂ} (hs:0 < s.re) (hs1:s≠1) :
  have he:riemannZeta =ᶠ[𝓝 s] fun z=>zetaRegular z+1/(z-1):=by
    filter_upwards [(continuous_re.tendsto s).eventually (lt_mem_nhds hs),
      eventually_ne_nhds hs1] with z hz hz1
-   rw [zetaRegular_eq hz hz1,sub_add_cancel]
+   rw [zz8r hz hz1,sub_add_cancel]
  rw [he.deriv_eq]
  have hd:=(hasDerivAt_const s (1:ℂ)).div ((hasDerivAt_id s).sub_const 1) (sub_ne_zero.mpr hs1)
- have hh:=(zetaRegular_differentiableAt hs).hasDerivAt.add hd
+ have hh:=(zz0k hs).hasDerivAt.add hd
  simpa only [Pi.add_def,Pi.div_def,id_eq,zero_mul,one_mul,zero_sub,neg_div,sub_eq_add_neg,zero_add] using hh.deriv
-lemma horizontal_lipschitz {f:ℂ -> ℂ} {t D:ℝ}
+lemma zz67 {f:ℂ -> ℂ} {t D:ℝ}
    (hf:∀ s:ℂ,1≤ s.re -> s.im=t -> DifferentiableAt ℂ f s)
    (hb:∀ s:ℂ,1≤ s.re -> s.im=t -> ‖s‖+2≤4*(|t|+2) -> ‖deriv f s‖≤ D)
    {z w:ℂ} (hz:1≤ z.re) (hw:1≤ w.re) (hzt:z.im=t) (hwt:w.im=t)
@@ -5255,14 +5255,14 @@ lemma horizontal_lipschitz {f:ℂ -> ℂ} {t D:ℝ}
    ⟨⟨hz,hzt⟩,by simp [mem_closedBall,dist_zero_right]; linarith⟩
  intro s hs
  exact hb s hs.1.1 hs.1.2 (by have:=hs.2; simp only [mem_closedBall,dist_zero_right] at this; linarith)
-lemma zeta_high_line_bounds {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
+lemma zz59 {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
    ∃ K:ℝ,1≤ K ∧ ∀ t:ℝ,1 ≤ |t| ->
      (∀ ψ:ComplexChar 1,∀ s:ℂ,1≤ s.re -> ‖s‖+2≤4*(|t|+2) ->
        ‖regularL ψ s‖≤ K*(|t|+2)^(2*ε)) ∧
      (∀ s:ℂ,1≤ s.re -> s.im=t -> ‖s‖+2≤4*(|t|+2) ->
        ‖deriv riemannZeta s‖≤ K*(|t|+2)^(2*ε)):=by
- obtain ⟨K₀,hK₀,h₀⟩:=character_line_bounds hε hε1
- obtain ⟨K₁,hK₁,h₁⟩:=zetaRegular_bounds hε hε1
+ obtain ⟨K₀,hK₀,h₀⟩:=zz28 hε hε1
+ obtain ⟨K₁,hK₁,h₁⟩:=zz7x hε hε1
  let K:=K₀*3^(2*ε)+K₁*4^(2*ε)+1
  have hK₀':0 < K₀:=by linarith
  have hK₁':0 < K₁:=by linarith
@@ -5299,7 +5299,7 @@ lemma zeta_high_line_bounds {ε:ℝ} (hε:0 < ε) (hε1:ε≤1/2) :
      _≤(K₁*4^(2*ε))*(|t|+2)^(2*ε)+(|t|+2)^(2*ε):=by nlinarith
      _=(K₁*4^(2*ε)+1)*(|t|+2)^(2*ε):=by ring
      _≤_:=mul_le_mul_of_nonneg_right hc (by positivity)
-lemma zeta_high_line_lower_aux {t K P:ℝ} (ht:1 ≤ |t|) (hK:1≤ K) (hP:1≤ P)
+lemma zz8t {t K P:ℝ} (ht:1 ≤ |t|) (hK:1≤ K) (hP:1≤ P)
    (hr:∀ ψ:ComplexChar 1,∀ s:ℂ,1≤ s.re -> ‖s‖+2≤4*(|t|+2) ->
      ‖regularL ψ s‖≤ K*P)
    (hd:∀ s:ℂ,1≤ s.re -> s.im=t -> ‖s‖+2≤4*(|t|+2) -> ‖deriv riemannZeta s‖≤ K*P) :
@@ -5308,16 +5308,16 @@ lemma zeta_high_line_lower_aux {t K P:ℝ} (ht:1 ≤ |t|) (hK:1≤ K) (hP:1≤ P
  have hP0:0 < P:=by linarith
  have hKP:1≤ K*P:=one_le_mul_of_one_le_of_one_le hK hP
  have hh:1/(256*(K*P)^6*(2*K*P))≤‖riemannZeta (1+I*t)‖:=by
-   apply three_four_one_lower (norm_nonneg _) hKP (by linarith)
+   apply zz64 (norm_nonneg _) hKP (by linarith)
    intro δ hδ hδ1
    have hn0:‖(1:ℂ)+I*t‖+2≤4*(|t|+2):=by
-     simpa using line_sample_norm (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
-   have hnδ:=line_sample_norm hδ.le hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
+     simpa using zz04 (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
+   have hnδ:=zz04 hδ.le hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
    have hL0:‖principalL 1 (1+δ)‖≤2*(K*P)/δ:=by
      have hn:‖(1:ℂ)+δ‖+2≤4*(|t|+2):=by
-       simpa using line_sample_norm hδ.le hδ1 (t:=t) (u:=0) (by simp)
+       simpa using zz04 hδ.le hδ1 (t:=t) (u:=0) (by simp)
      have hreg:=hr 1 (1+δ) (by simp; linarith) hn
-     have hp:=LFunction_norm_le_regular_add_pole (1:ComplexChar 1)
+     have hp:=zz02 (1:ComplexChar 1)
        (s:=1+δ) (by simp; linarith)
      have hden:‖(1:ℂ)+δ-1‖=δ:=by simp [norm_real,norm_eq_abs,abs_of_pos hδ]
      rw [hden] at hp
@@ -5334,7 +5334,7 @@ lemma zeta_high_line_lower_aux {t K P:ℝ} (ht:1 ≤ |t|) (hK:1≤ K) (hP:1≤ P
        simp [hs] at him
        rw [<-him] at ht
        norm_num at ht
-     have hl:=horizontal_lipschitz hf hd (z:=1+δ+I*t) (w:=1+I*t)
+     have hl:=zz67 hf hd (z:=1+δ+I*t) (w:=1+I*t)
        (by simp; linarith) (by simp) (by simp) (by simp) hnδ hn0
      have hden:‖(1:ℂ)+δ+I*t-(1+I*t)‖=δ:=by
        rw [show (1:ℂ)+δ+I*t-(1+I*t)=(δ:ℂ) by ring,norm_real,norm_eq_abs,abs_of_pos hδ]
@@ -5345,8 +5345,8 @@ lemma zeta_high_line_lower_aux {t K P:ℝ} (ht:1 ≤ |t|) (hK:1≤ K) (hP:1≤ P
    have hL2:‖riemannZeta (1+δ+2*I*t)‖≤2*K*P:=by
      have hn:‖(1:ℂ)+δ+2*I*t‖+2≤4*(|t|+2):=by
        simpa only [show I*((2*t:ℝ):ℂ)=2*I*t by push_cast; ring] using
-         line_sample_norm hδ.le hδ1 (t:=t) (u:=2*t) (by rw [abs_mul]; norm_num)
-     have hp:=LFunction_norm_le_regular_add_pole (1:ComplexChar 1)
+         zz04 hδ.le hδ1 (t:=t) (u:=2*t) (by rw [abs_mul]; norm_num)
+     have hp:=zz02 (1:ComplexChar 1)
        (s:=1+δ+2*I*t) (by simp; linarith)
      rw [LFunction_modOne_eq] at hp
      have hreg:=hr 1 (1+δ+2*I*t) (by simp; linarith) hn
@@ -5367,14 +5367,14 @@ lemma zeta_high_line_lower_aux {t K P:ℝ} (ht:1 ≤ |t|) (hK:1≤ K) (hP:1≤ P
 lemma zeta_high_line_lower {ε:ℝ} (hε:0 < ε) (hε1:ε≤1) :
    ∃ c:ℝ,0 < c ∧ ∀ t:ℝ,1 ≤ |t| ->
      c*(|t|+2)^(-ε)≤‖riemannZeta (1+I*t)‖:=by
- obtain ⟨K,hK,hg⟩:=zeta_high_line_bounds (by linarith:0 < ε/14) (by linarith:ε/14≤1/2)
+ obtain ⟨K,hK,hg⟩:=zz59 (by linarith:0 < ε/14) (by linarith:ε/14≤1/2)
  have hK0:0 < K:=by linarith
  refine ⟨1/(512*K^7),by positivity,?_⟩
  intro t ht
  let P:ℝ:=(|t|+2)^(ε/7)
  have hP:1≤ P:=one_le_rpow (by linarith [abs_nonneg t]) (by positivity)
  have he:2*(ε/14)=ε/7:=by ring
- have hh:=zeta_high_line_lower_aux ht hK hP
+ have hh:=zz8t ht hK hP
    (fun ψ s hs hn=>by simpa only [he] using (hg t ht).1 ψ s hs hn)
    (fun s hs him hn=>by simpa only [he] using (hg t ht).2 s hs him hn)
  have hP7:P^7=(|t|+2)^ε:=by
@@ -5384,7 +5384,7 @@ lemma zeta_high_line_lower {ε:ℝ} (hε:0 < ε) (hε1:ε≤1) :
    norm_num
  rw [hP7] at hh
  simpa only [rpow_neg (by positivity:0 ≤ |t|+2),div_eq_mul_inv] using hh
-lemma zeta_high_strip_lower_aux {t c K P δ:ℝ} (ht:1 ≤ |t|) (hc:0<c) (hK:1≤K) (hP:1≤P)
+lemma zz83 {t c K P δ:ℝ} (ht:1 ≤ |t|) (hc:0<c) (hK:1≤K) (hP:1≤P)
    (hδ:0≤δ) (hδ1:δ≤1)
    (hr:∀ ψ:ComplexChar 1,∀ s:ℂ,1≤ s.re -> ‖s‖+2≤4*(|t|+2) ->
      ‖regularL ψ s‖≤K*P)
@@ -5395,15 +5395,15 @@ lemma zeta_high_strip_lower_aux {t c K P δ:ℝ} (ht:1 ≤ |t|) (hc:0<c) (hK:1�
  have hP0:0<P:=by linarith
  by_cases hnear:δ≤c/(2*K*P^2)
  · have hn0:‖(1:ℂ)+I*t‖+2≤4*(|t|+2):=by
-     simpa using line_sample_norm (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
-   have hnδ:=line_sample_norm hδ hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
+     simpa using zz04 (t:=t) (u:=t) (δ:=0) le_rfl zero_le_one (by linarith [abs_nonneg t])
+   have hnδ:=zz04 hδ hδ1 (t:=t) (u:=t) (by linarith [abs_nonneg t])
    have hf (s:ℂ) (_hs:1≤ s.re) (him:s.im=t):DifferentiableAt ℂ riemannZeta s:=by
      apply differentiableAt_riemannZeta
      intro hs
      simp [hs] at him
      rw [<-him] at ht
      norm_num at ht
-   have hdif:=horizontal_lipschitz hf hd
+   have hdif:=zz67 hf hd
      (z:=1+I*t) (w:=1+δ+I*t) (by simp) (by simp; linarith) (by simp) (by simp) hn0 hnδ
    have hnorm:‖(1:ℂ)+I*t-(1+δ+I*t)‖=δ:=by
      rw [show (1:ℂ)+I*t-(1+δ+I*t)=-(δ:ℂ) by ring,norm_neg,norm_real,norm_eq_abs,abs_of_nonneg hδ]
@@ -5426,7 +5426,7 @@ lemma zeta_high_strip_lower_aux {t c K P δ:ℝ} (ht:1 ≤ |t|) (hc:0<c) (hK:1�
    have hK2:1≤K^2:=one_le_pow₀ hK
    nlinarith [mul_le_mul_of_nonneg_left hP3 (show (0:ℝ)≤4*K^2 by positivity)]
  · have hδ0:0<δ:=(by positivity:0<c/(2*K*P^2)).trans (lt_of_not_ge hnear)
-   have hInt:=character_interior_lower (1:ComplexChar 1) hK hP hδ0 hδ1 hr
+   have hInt:=zz3m (1:ComplexChar 1) hK hP hδ0 hδ1 hr
    rw [LFunction_modOne_eq] at hInt
    apply le_trans ?_ hInt
    calc
@@ -5435,7 +5435,7 @@ lemma zeta_high_strip_lower_aux {t c K P δ:ℝ} (ht:1 ≤ |t|) (hc:0<c) (hK:1�
 lemma zeta_high_strip_lower {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
    ∃ c:ℝ,0<c ∧ ∀ σ t:ℝ,1≤σ -> σ≤2 -> 1 ≤ |t| ->
        c*(|t|+2)^(-ε)≤‖riemannZeta (σ+I*t)‖:=by
- obtain ⟨K,hK,hg⟩:=zeta_high_line_bounds (by linarith:0<ε/6) (by linarith:ε/6≤1/2)
+ obtain ⟨K,hK,hg⟩:=zz59 (by linarith:0<ε/6) (by linarith:ε/6≤1/2)
  obtain ⟨c,hc,hl⟩:=zeta_high_line_lower (by linarith:0<ε/3) (by linarith:ε/3≤1)
  have hK0:0<K:=by linarith
  refine ⟨c/(4*K^2),by positivity,?_⟩
@@ -5451,7 +5451,7 @@ lemma zeta_high_strip_lower {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
    change c*X^(-(ε/3))≤_ at hh
    change c/X^(ε/3)≤_
    simpa only [rpow_neg hX0.le,div_eq_mul_inv] using hh
- have hb:=zeta_high_strip_lower_aux ht hc hK hP (δ:=σ-1) (by linarith) (by linarith)
+ have hb:=zz83 ht hc hK hP (δ:=σ-1) (by linarith) (by linarith)
    (fun ψ s hs hn=>by simpa only [he] using (hg t ht).1 ψ s hs hn)
    (fun s hs him hn=>by simpa only [he] using (hg t ht).2 s hs him hn) hl'
  have hP3:P^3=X^ε:=by dsimp [P]; rw [<-rpow_mul_natCast hX0.le]; congr 1; norm_num
@@ -5460,24 +5460,24 @@ lemma zeta_high_strip_lower {ε:ℝ} (hε:0<ε) (hε1:ε≤1) :
  rw [hs] at hb
  change (c/(4*K^2))*X^(-ε)≤_
  simpa only [rpow_neg hX0.le,div_eq_mul_inv] using hb
-lemma principal_deriv_eq_regular {s:ℂ} (hs:0 < s.re) :
+lemma zz7l {s:ℂ} (hs:0 < s.re) :
    deriv (poleRemovedL (1:ComplexChar 1)) s=zetaRegular s+(s-1)*deriv zetaRegular s:=by
  have he:poleRemovedL (1:ComplexChar 1) =ᶠ[𝓝 s] (fun z=>(z-1)*zetaRegular z+1):=by
    filter_upwards [(continuous_re.tendsto s).eventually (lt_mem_nhds hs)] with z hz
-   simpa only [poleRemovedL,ite_true] using poleRemovedZeta_eq hz
- have hh:=(((hasDerivAt_id s).sub_const 1).mul (zetaRegular_differentiableAt hs).hasDerivAt).add_const 1
+   simpa only [poleRemovedL,ite_true] using zz80 hz
+ have hh:=(((hasDerivAt_id s).sub_const 1).mul (zz0k hs).hasDerivAt).add_const 1
  rw [he.deriv_eq]
  simpa only [id_eq,one_mul,Pi.mul_apply] using hh.deriv
 lemma principal_deriv_growth {ε:ℝ} (hε:0 < ε) (hε1:ε≤1) :
    ∃ K:ℝ,0 < K ∧ ∀ s:ℂ,1-ε/4≤ s.re ->
      ‖deriv (poleRemovedL (1:ComplexChar 1)) s‖≤ K*(‖s‖+2)*(‖s‖+2)^ε:=by
- obtain ⟨K,hK,hb⟩:=zetaRegular_bounds (by linarith:0 < ε/2) (by linarith:ε/2≤1/2)
+ obtain ⟨K,hK,hb⟩:=zz7x (by linarith:0 < ε/2) (by linarith:ε/2≤1/2)
  have hK0:0 < K:=by linarith
  refine ⟨K,hK0,?_⟩
  intro s hs
  obtain ⟨hl,hd⟩:=hb s (by linarith)
  rw [show 2*(ε/2)=ε by ring] at hl hd
- rw [principal_deriv_eq_regular (by linarith)]
+ rw [zz7l (by linarith)]
  have hn:‖s-1‖≤‖s‖+1:=by simpa using norm_sub_le s 1
  calc
    _≤‖zetaRegular s‖+‖s-1‖*‖deriv zetaRegular s‖:=by
@@ -5501,8 +5501,8 @@ lemma principal_strip_lower {ε:ℝ} (hε:0 < ε) (hε1:ε≤1) :
      simpa only [mul_comm] using Complex.re_add_im z
  have hc:ContinuousOn (fun z=>(F z)⁻¹) S:=by
    intro z hz
-   exact (((poleRemovedL_differentiable 1).continuous.continuousAt).inv₀
-     (poleRemovedL_ne_zero 1 ((hmem z).mp hz).1)).continuousWithinAt
+   exact (((zz0y 1).continuous.continuousAt).inv₀
+     (zz2n 1 ((hmem z).mp hz).1)).continuousWithinAt
  obtain ⟨M,hM⟩:=hS.exists_bound_of_continuousOn hc
  let D:=max M 1
  have hD:0 < D:=lt_of_lt_of_le zero_lt_one (le_max_right _ _)
@@ -5535,7 +5535,7 @@ lemma principal_strip_lower {ε:ℝ} (hε:0 < ε) (hε1:ε≤1) :
  · have ht1:|t| ≤ 1:=le_of_not_ge ht
    have hzS:z∈S:=(hmem z).mpr ⟨hz,by simpa [z] using hσ2,by simpa [z] using ht1⟩
    have hb:=(hM z hzS).trans (le_max_left M 1)
-   have hn:0 < ‖F z‖:=norm_pos_iff.mpr (poleRemovedL_ne_zero 1 hz)
+   have hn:0 < ‖F z‖:=norm_pos_iff.mpr (zz2n 1 hz)
    rw [norm_inv,inv_eq_one_div] at hb
    have hlow:1/D≤‖F z‖:=by
      apply (div_le_iff₀ hD).mpr
@@ -5552,7 +5552,7 @@ end
 section
 open Complex Filter Topology
 noncomputable def logRiesz (f:ℂ -> ℂ) (s:ℂ):ℂ:=(-deriv f s/f s)/(s*(s+1))
-lemma near_line_denominator {z w:ℂ} {r:ℝ} (hz:1≤ z.re) (hr:r≤1/4)
+lemma zz5d {z w:ℂ} {r:ℝ} (hz:1≤ z.re) (hr:r≤1/4)
    (hw:w∈closedBall z r) :
    w≠0 ∧ w+1≠0 ∧ (|z.im|+2)^2≤16*‖w‖*‖w+1‖:=by
  have hd:‖w-z‖≤ r:=by simpa only [mem_closedBall,dist_eq_norm] using hw
@@ -5608,11 +5608,11 @@ lemma logRiesz_local {f:ℂ -> ℂ} {z:ℂ} {r m M:ℝ}
  · apply DifferentiableOn.diffContOnCl
    rw [closure_ball _ hr.ne']
    intro w hw
-   obtain ⟨hw0,hw1,_⟩:=near_line_denominator hz hr1 hw
+   obtain ⟨hw0,hw1,_⟩:=zz5d hz hr1 hw
    exact (((hf w hw).deriv.neg.div (hf w hw) (hne w hw)).div
      (analyticAt_id.mul (analyticAt_id.add analyticAt_const)) (mul_ne_zero hw0 hw1)).differentiableWithinAt
  · intro w hw
-   obtain ⟨hw0,hw1,hden⟩:=near_line_denominator hz hr1 hw
+   obtain ⟨hw0,hw1,hden⟩:=zz5d hz hr1 hw
    have hnorm:0 < ‖w‖*‖w+1‖:=mul_pos (norm_pos_iff.mpr hw0) (norm_pos_iff.mpr hw1)
    have hb₀:‖deriv f w‖/‖f w‖≤2*M/m:=by
      apply (div_le_div₀ hM (hb w hw) (by positivity:0 < m/2) (hlo w hw)).trans_eq
@@ -5625,7 +5625,7 @@ lemma logRiesz_local {f:ℂ -> ℂ} {z:ℂ} {r m M:ℝ}
      _=(‖deriv f w‖/‖f w‖)*(1/(‖w‖*‖w+1‖)):=by ring
      _ ≤ (2*M/m)*(16/(|z.im|+2)^2):=mul_le_mul hb₀ hb₁ (by positivity) (by positivity)
      _=_:=by ring
-lemma logRiesz_iteratedDeriv_bound {f:ℂ -> ℂ} {z:ℂ} {r m M:ℝ}
+lemma zz6n {f:ℂ -> ℂ} {z:ℂ} {r m M:ℝ}
    (n:ℕ) (hr:0 < r) (hr1:r≤1/4) (hm:0 < m) (hM:0≤ M) (hz:1≤ z.re)
    (hf:∀ w∈closedBall z r,AnalyticAt ℂ f w)
    (hb:∀ w∈closedBall z r,‖deriv f w‖≤ M)
@@ -5634,7 +5634,7 @@ lemma logRiesz_iteratedDeriv_bound {f:ℂ -> ℂ} {z:ℂ} {r m M:ℝ}
  have hh:=logRiesz_local hr hr1 hm hM hz hf hb hl hMr
  exact Complex.norm_iteratedDeriv_le_of_forall_mem_sphere_norm_le n hr hh.2.1
    (fun w hw=>hh.2.2 w (Metric.sphere_subset_closedBall hw))
-lemma logRiesz_power_bound {f:ℂ -> ℂ} {z:ℂ} {P W c K d:ℝ} (n:ℕ)
+lemma zz66 {f:ℂ -> ℂ} {z:ℂ} {P W c K d:ℝ} (n:ℕ)
    (hP:1≤ P) (hW:0 < W) (hc:0 < c) (hK:0 < K) (hd:0 < d)
    (hd1:d≤1/4) (hKd:K*d≤ c/2) (hz:1≤ z.re)
    (hf:∀ w∈closedBall z (d/P^2),AnalyticAt ℂ f w)
@@ -5650,12 +5650,12 @@ lemma logRiesz_power_bound {f:ℂ -> ℂ} {z:ℂ} {P W c K d:ℝ} (n:ℕ)
      _=(K*d)*W/P:=by field_simp
      _≤(c/2)*W/P:=div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right hKd hW.le) hP0.le
      _=_:=by ring
- have hh:=logRiesz_iteratedDeriv_bound n (by positivity:0 < d/P^2) hr1
+ have hh:=zz6n n (by positivity:0 < d/P^2) hr1
    (by positivity:0 < c*W/P) (by positivity:0≤ K*W*P) hz hf hb hl hMr
  apply hh.trans_eq
  rw [div_pow,pow_add,pow_mul]
  field_simp
-lemma near_strip_geometry {σ t d P η:ℝ} (hσ:1≤ σ) (hσ2:σ≤2)
+lemma zz76 {σ t d P η:ℝ} (hσ:1≤ σ) (hσ2:σ≤2)
    (hP:1≤ P) (hd:0≤ d) (hd1:d≤1/4) (hdη:d≤ η/4)
    {w:ℂ} (hw:w∈closedBall ((σ:ℂ)+I*t) (d/P^2)) :
    1-η/4≤ w.re ∧ ‖w‖+2≤3*(|t|+2):=by
@@ -5672,7 +5672,7 @@ lemma near_strip_geometry {σ t d P η:ℝ} (hσ:1≤ σ) (hσ2:σ≤2)
    mul_re,mul_im,I_re,I_im,zero_mul,mul_zero,
    one_mul,sub_self,zero_add,add_zero,abs_of_nonneg (by linarith:0≤ σ)] at hnz
  constructor <;> linarith [abs_nonneg t]
-lemma nonprincipal_logRiesz_bound (n:ℕ) :
+lemma zz6z (n:ℕ) :
    ∃ D:ℝ,0 < D ∧ ∀ (q:ℕ) [NeZero q] (χ:ComplexChar q),
      χ.IsPrimitive -> χ≠1 -> ∀ σ t:ℝ,1≤ σ -> σ≤2 ->
        ‖iteratedDeriv n (logRiesz χ.LFunction) (σ+I*t)‖ ≤
@@ -5685,7 +5685,7 @@ lemma nonprincipal_logRiesz_bound (n:ℕ) :
    have hn:(1:ℝ)≤(n+1:ℕ):=by exact_mod_cast (Nat.succ_pos n)
    linarith
  obtain ⟨c,hc,hl⟩:=nonprincipal_strip_lower hε hε1
- obtain ⟨K₀,hK₀,hb⟩:=LFunction_deriv_norm_small_power (by linarith:0 < ε/2) (by linarith:ε/2≤1/2)
+ obtain ⟨K₀,hK₀,hb⟩:=zz15 (by linarith:0 < ε/2) (by linarith:ε/2≤1/2)
  let K:=K₀*3^ε
  have hK:0 < K:=by dsimp [K]; positivity
  let d:=min (min (1/4) (ε/4)) (c/(2*K))
@@ -5713,7 +5713,7 @@ lemma nonprincipal_logRiesz_bound (n:ℕ) :
    simpa only [mul_one,rpow_neg hX0.le,div_eq_mul_inv] using h
  have hbound:∀ w∈closedBall ((σ:ℂ)+I*t) (d/P^2),‖deriv χ.LFunction w‖≤ K*1*P:=by
    intro w hw
-   obtain ⟨hre,hnorm⟩:=near_strip_geometry hσ hσ2 hP hd.le hd1 hdε hw
+   obtain ⟨hre,hnorm⟩:=zz76 hσ hσ2 hP hd.le hd1 hdε hw
    have h:=hb q χ hχ w (by linarith)
    rw [show 2*(ε/2)=ε by ring] at h
    have hn:((q:ℝ)+2)*(‖w‖+2)≤3*X:=by
@@ -5723,7 +5723,7 @@ lemma nonprincipal_logRiesz_bound (n:ℕ) :
      _≤ K₀*((q+2)*(‖w‖+2))^ε:=h
      _≤ K₀*(3*X)^ε:=mul_le_mul_of_nonneg_left (rpow_le_rpow (by positivity) hn hε.le) hK₀.le
      _=K*1*P:=by rw [mul_rpow (by norm_num) hX0.le]; dsimp [K,P]; ring
- have hh:=logRiesz_power_bound n hP zero_lt_one hc hK hd hd1 hKd (by simpa using hσ)
+ have hh:=zz66 n hP zero_lt_one hc hK hd hd1 hKd (by simpa using hσ)
    (fun w _=>(diffL hχ).analyticAt w) hbound hlow
  have he:ε*(2*n+2:ℕ)=1/2:=by
    dsimp [ε]
@@ -5750,7 +5750,7 @@ end
 section
 open Complex Real Set MeasureTheory Filter Topology
 noncomputable def rieszKernel:ℝ -> ℂ:=(Ioc 0 1).indicator (fun t=>1-(t:ℂ))
-lemma hasMellin_rieszKernel {s:ℂ} (hs:0<s.re) :
+lemma zz13 {s:ℂ} (hs:0<s.re) :
    HasMellin rieszKernel s (1/(s*(s+1))):=by
  have h₀:=hasMellin_one_Ioc hs
  have h₁:=hasMellin_cpow_Ioc 1 (by simp; linarith:0<s.re+(1:ℂ).re)
@@ -5765,14 +5765,14 @@ lemma hasMellin_rieszKernel {s:ℂ} (hs:0<s.re) :
  have hs1:s+1≠0:=by intro h; have:=congrArg Complex.re h; simp at this; linarith
  have heval:1/s-1/(s+1)=1/(s*(s+1)):=by field_simp; ring
  rwa [heval] at hh
-lemma rieszKernel_eq_max {x:ℝ} (hx:0<x):rieszKernel x=(max (1-x) 0:ℝ):=by
+lemma zz7y {x:ℝ} (hx:0<x):rieszKernel x=(max (1-x) 0:ℝ):=by
  by_cases hx1:x≤1
  · simp [rieszKernel,Set.mem_Ioc,hx,hx1]
  · simp [rieszKernel,Set.mem_Ioc,hx,hx1,max_eq_right (by linarith:1-x≤(0:ℝ))]
-lemma rieszKernel_continuousAt {x:ℝ} (hx:0<x):ContinuousAt rieszKernel x:=by
+lemma zz1f {x:ℝ} (hx:0<x):ContinuousAt rieszKernel x:=by
  have he:rieszKernel =ᶠ[𝓝 x] (fun x:ℝ=>((max (1-x) 0:ℝ):ℂ)):=by
    filter_upwards [Ioi_mem_nhds hx] with y hy
-   exact rieszKernel_eq_max hy
+   exact zz7y hy
  exact (show ContinuousAt (fun x:ℝ=>((max (1-x) 0:ℝ):ℂ)) x by fun_prop).congr he.symm
 lemma rieszDenominator_bound {s:ℂ} (hs:1≤ s.re) :
    ‖1/(s*(s+1))‖≤2/(1+s.im^2):=by
@@ -5786,7 +5786,7 @@ lemma rieszDenominator_bound {s:ℂ} (hs:1≤ s.re) :
  rw [norm_div,norm_one,norm_mul]
  apply (div_le_div_iff₀ (by positivity:0<‖s‖*‖s+1‖) (by positivity:0<1+s.im^2)).mpr
  nlinarith
-lemma rieszDenominator_verticalIntegrable {σ:ℝ} (hσ:1≤σ) :
+lemma zz0h {σ:ℝ} (hσ:1≤σ) :
    VerticalIntegrable (fun s:ℂ=>1/(s*(s+1))) σ:=by
  have hne (t:ℝ):(σ:ℂ)+(t:ℂ)*I≠0:=by
    intro h
@@ -5811,13 +5811,13 @@ lemma rieszKernel_mellinInv {σ x:ℝ} (hσ:1≤σ) (hx:0<x) :
    mellinInv σ (fun s:ℂ=>1/(s*(s+1))) x=rieszKernel x:=by
  have hσ0:(0:ℝ)<σ:=by linarith
  have hm (t:ℝ):mellin rieszKernel (σ+t*I)=1/((σ+t*I)*(σ+t*I+1)):=
-   (hasMellin_rieszKernel (by simpa using hσ0)).2
+   (zz13 (by simpa using hσ0)).2
  have hF:VerticalIntegrable (mellin rieszKernel) σ:=by
    unfold VerticalIntegrable
    simp_rw [hm]
-   exact rieszDenominator_verticalIntegrable hσ
- rw [<-mellinInv_mellin_eq σ rieszKernel hx (hasMellin_rieszKernel (by simpa using hσ0)).1 hF
-   (rieszKernel_continuousAt hx)]
+   exact zz0h hσ
+ rw [<-mellinInv_mellin_eq σ rieszKernel hx (zz13 (by simpa using hσ0)).1 hF
+   (zz1f hx)]
  simp only [mellinInv,hm]
 open Complex Filter Topology
 lemma principal_logRiesz_bound (n:ℕ) :
@@ -5858,14 +5858,14 @@ lemma principal_logRiesz_bound (n:ℕ) :
  have hbound:∀ w∈closedBall ((σ:ℂ)+I*t) (d/P^2),
      ‖deriv (poleRemovedL (1:ComplexChar 1)) w‖≤ K*(|t|+2)*P:=by
    intro w hw
-   obtain ⟨hre,hnorm⟩:=near_strip_geometry hσ hσ2 hP hd.le hd1 hdε hw
+   obtain ⟨hre,hnorm⟩:=zz76 hσ hσ2 hP hd.le hd1 hdε hw
    have h:=hb w hre
    calc
      _≤ K₀*(‖w‖+2)*(‖w‖+2)^ε:=h
      _≤ K₀*(3*X)*(3*X)^ε:=by gcongr
      _=K*(|t|+2)*P:=by rw [mul_rpow (by norm_num) hX0.le]; dsimp [K,P,X]; ring
- have hh:=logRiesz_power_bound n hP (by positivity:0 < |t|+2) hc hK hd hd1 hKd (by simpa using hσ)
-   (fun w _=>(poleRemovedL_differentiable (1:ComplexChar 1)).analyticAt w) hbound hlow
+ have hh:=zz66 n hP (by positivity:0 < |t|+2) hc hK hd hd1 hKd (by simpa using hσ)
+   (fun w _=>(zz0y (1:ComplexChar 1)).analyticAt w) hbound hlow
  have he:ε*(2*n+2:ℕ)=1/2:=by
    dsimp [ε]
    push_cast
@@ -5891,7 +5891,7 @@ lemma primitive_logRiesz_bound (n:ℕ) :
      χ.IsPrimitive -> ∀ σ t:ℝ,1≤ σ -> σ≤2 ->
        ‖iteratedDeriv n (logRiesz (poleRemovedL χ)) (σ+I*t)‖ ≤
          D*((q:ℝ)+2)^(1/2:ℝ)*(|t|+2)^(-(3/2:ℝ)):=by
- obtain ⟨D₀,hD₀,h₀⟩:=nonprincipal_logRiesz_bound n
+ obtain ⟨D₀,hD₀,h₀⟩:=zz6z n
  obtain ⟨D₁,hD₁,h₁⟩:=principal_logRiesz_bound n
  refine ⟨max D₀ D₁,lt_of_lt_of_le hD₀ (le_max_left _ _),?_⟩
  intro q _ χ hχp σ t hσ hσ2
@@ -5912,7 +5912,7 @@ lemma primitive_logRiesz_bound (n:ℕ) :
    simp only [poleRemovedL,hχ,ite_false]
    apply hb.trans
    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)) (by positivity)
-lemma logRiesz_poleRemoved_analyticAt {q:ℕ} [NeZero q] (χ:ComplexChar q)
+lemma zz17 {q:ℕ} [NeZero q] (χ:ComplexChar q)
    {s:ℂ} (hs:1≤ s.re):AnalyticAt ℂ (logRiesz (poleRemovedL χ)) s:=by
  have h₀:s≠0:=by intro h; simp [h] at hs; norm_num at hs
  have h₁:s+1≠0:=by
@@ -5920,11 +5920,11 @@ lemma logRiesz_poleRemoved_analyticAt {q:ℕ} [NeZero q] (χ:ComplexChar q)
    have hh:=congrArg Complex.re h
    simp at hh
    linarith
- exact (primeLogDerivativeRegular_analyticAt χ (poleRemovedL_ne_zero χ hs)).div
+ exact (zz2t χ (zz2n χ hs)).div
    (analyticAt_id.mul (analyticAt_id.add analyticAt_const)) (mul_ne_zero h₀ h₁)
 open Complex Filter Topology MeasureTheory
 open scoped FourierTransform
-lemma analyticAt_iteratedDeriv_local {f:ℂ -> ℂ} {z:ℂ} (h:AnalyticAt ℂ f z) (n:ℕ) :
+lemma zz58 {f:ℂ -> ℂ} {z:ℂ} (h:AnalyticAt ℂ f z) (n:ℕ) :
    AnalyticAt ℂ (iteratedDeriv n f) z:=by
  induction n with
  | zero=>simpa using h
@@ -5948,7 +5948,7 @@ lemma vertical_iteratedDeriv {f:ℂ -> ℂ} {z a:ℂ}
    funext t
    have ha:HasDerivAt (fun t:ℝ=>z+a*t) a t:=by
      convert (((hasDerivAt_id (t:ℂ)).const_mul a).const_add z).comp_ofReal using 1 <;> simp
-   have hd:=((analyticAt_iteratedDeriv_local (hf t) n).differentiableAt.hasDerivAt.comp t ha).const_mul (a^n)
+   have hd:=((zz58 (hf t) n).differentiableAt.hasDerivAt.comp t ha).const_mul (a^n)
    rw [iteratedDeriv_succ]
    simpa only [Function.comp_def,pow_succ,mul_assoc,mul_comm,mul_left_comm] using hd.deriv
 noncomputable def decayMajorant (t:ℝ):ℝ:=(1+|t|)^(-(3/2:ℝ))
@@ -5956,14 +5956,14 @@ lemma decayMajorant_integrable:Integrable decayMajorant:=by
  change Integrable (fun t:ℝ=>(1+|t|)^(-(3/2:ℝ)))
  simpa only [norm_eq_abs] using
    (integrable_one_add_norm (E:=ℝ) (by norm_num:(Module.finrank ℝ ℝ:ℝ) < 3/2))
-lemma integrable_of_decay_bound {g:ℝ -> ℂ} {M:ℝ} (hg:Continuous g)
+lemma zz35 {g:ℝ -> ℂ} {M:ℝ} (hg:Continuous g)
    (hb:∀ t,‖g t‖≤ M*decayMajorant t):Integrable g:=by
  exact (decayMajorant_integrable.const_mul M).mono' hg.aestronglyMeasurable (Filter.Eventually.of_forall hb)
-lemma integral_norm_le_of_decay_bound {g:ℝ -> ℂ} {M:ℝ} (hg:Continuous g)
+lemma zz4m {g:ℝ -> ℂ} {M:ℝ} (hg:Continuous g)
    (hb:∀ t,‖g t‖≤ M*decayMajorant t) :
    ∫ t,‖g t‖≤ M*(∫ t,decayMajorant t):=by
  rw [<-integral_const_mul]
- exact integral_mono (integrable_of_decay_bound hg hb).norm
+ exact integral_mono (zz35 hg hb).norm
    (decayMajorant_integrable.const_mul M) hb
 lemma fourierInv_decay {g:ℝ -> ℂ} (hg:ContDiff ℝ ⊤ g)
    (hi:∀ n:ℕ,Integrable (iteratedDeriv n g)) (n:ℕ) {M u:ℝ}
@@ -6008,14 +6008,14 @@ lemma mellinInv_term_riesz {σ y:ℝ} (hσ:1≤σ) (hy:0<y)
  rw [ofReal_mul,Complex.mul_cpow_ofReal_nonneg (cast_nonneg n) hy.le]
  simp only [ofReal_nat,Complex.cpow_neg]
  ring
-lemma riesz_inverse_integrand_norm {σ y:ℝ} (hy:0<y) (a:ℕ -> ℂ) (n:ℕ) (t:ℝ) :
+lemma zz1u {σ y:ℝ} (hy:0<y) (a:ℕ -> ℂ) (n:ℕ) (t:ℝ) :
    ‖(y:ℂ)^(-((σ:ℂ)+t*I))*(LSeries.term a ((σ:ℂ)+t*I) n/(((σ:ℂ)+t*I)*((σ:ℂ)+t*I+1)))‖=
      (y^(-σ)*‖LSeries.term a (σ:ℂ) n‖)*‖1/(((σ:ℂ)+t*I)*((σ:ℂ)+t*I+1))‖:=by
  simp only [norm_mul,norm_div,norm_one,Complex.norm_cpow_eq_rpow_re_of_pos hy,
    Complex.neg_re,Complex.add_re,ofReal_re,mul_re,ofReal_im,
    I_re,I_im,mul_zero,zero_mul,sub_self,add_zero,LSeries.norm_term_eq]
  ring
-lemma riesz_inverse_integrand_summable {σ y:ℝ} (hσ:1≤σ) (hy:0<y)
+lemma zz48 {σ y:ℝ} (hσ:1≤σ) (hy:0<y)
    (a:ℕ -> ℂ) (ha:LSeriesSummable a (σ:ℂ)) :
    (∀ n:ℕ,Integrable (fun t:ℝ=>(y:ℂ)^(-((σ:ℂ)+t*I))*
        (LSeries.term a ((σ:ℂ)+t*I) n/(((σ:ℂ)+t*I)*((σ:ℂ)+t*I+1))))) ∧
@@ -6040,16 +6040,16 @@ lemma riesz_inverse_integrand_summable {σ y:ℝ} (hσ:1≤σ) (hy:0<y)
      · intro t; exact Complex.cpow_ne_zero_iff.mpr (.inl (Nat.cast_ne_zero.mpr hn))
  have hnorm (n:ℕ):Integrable (fun t:ℝ=>‖(y:ℂ)^(-((σ:ℂ)+t*I))*
      (LSeries.term a ((σ:ℂ)+t*I) n/(((σ:ℂ)+t*I)*((σ:ℂ)+t*I+1)))‖):=by
-   simp_rw [riesz_inverse_integrand_norm hy]
-   exact (rieszDenominator_verticalIntegrable hσ).norm.const_mul _
+   simp_rw [zz1u hy]
+   exact (zz0h hσ).norm.const_mul _
  refine ⟨fun n=>(integrable_norm_iff (hc n).aestronglyMeasurable).mp (hnorm n),?_⟩
- simp_rw [riesz_inverse_integrand_norm hy,integral_const_mul]
+ simp_rw [zz1u hy,integral_const_mul]
  exact (ha.norm.mul_left (y^(-σ))).mul_right _
 lemma mellinInv_LSeries_riesz {σ y:ℝ} (hσ:1≤σ) (hy:0<y)
    (a:ℕ -> ℂ) (ha:LSeriesSummable a (σ:ℂ)) :
    mellinInv σ (fun s=>LSeries a s/(s*(s+1))) y=
      ∑' n:ℕ,if n=0 then 0 else a n*rieszKernel ((n:ℝ)*y):=by
- obtain ⟨hi,hs⟩:=riesz_inverse_integrand_summable hσ hy a ha
+ obtain ⟨hi,hs⟩:=zz48 hσ hy a ha
  have he:=integral_tsum_of_summable_integral_norm hi hs
  simp only [mellinInv,smul_eq_mul,real_smul]
  simp only [LSeries,<-tsum_div_const,<-tsum_mul_left]
@@ -6090,10 +6090,10 @@ lemma rieszSum_mellinInv {σ x:ℝ} (hσ:1≤σ) (hx:0<x)
 open Complex Real Set MeasureTheory Filter Topology
 noncomputable def poleRieszKernel (y:ℝ):ℂ:=
  (1/2:ℂ)*((y:ℂ)^(-1:ℂ)*rieszKernel y-rieszKernel y)
-lemma hasMellin_poleRieszKernel {s:ℂ} (hs:1<s.re) :
+lemma zz36 {s:ℂ} (hs:1<s.re) :
    HasMellin poleRieszKernel s (1/((s-1)*s*(s+1))):=by
- have h₀:=hasMellin_rieszKernel (s:=s) (by linarith)
- have h₁:=hasMellin_rieszKernel (s:=s+(-1)) (by simp; linarith)
+ have h₀:=zz13 (s:=s) (by linarith)
+ have h₁:=zz13 (s:=s+(-1)) (by simp; linarith)
  have hshift:MellinConvergent (fun t:ℝ=>(t:ℂ)^(-1:ℂ) • rieszKernel t) s:=
    MellinConvergent.cpow_smul.mpr h₁.1
  have hm:=mellin_cpow_smul rieszKernel s (-1)
@@ -6113,15 +6113,15 @@ lemma hasMellin_poleRieszKernel {s:ℂ} (hs:1<s.re) :
  rw [he] at hhalf
  change HasMellin (fun t:ℝ=>(1/2:ℂ)*((t:ℂ)^(-1:ℂ)*rieszKernel t-rieszKernel t)) s _
  simpa only [smul_eq_mul] using hhalf
-lemma poleRieszKernel_continuousAt {y:ℝ} (hy:0<y) :
+lemma zz6l {y:ℝ} (hy:0<y) :
    ContinuousAt poleRieszKernel y:=by
  apply continuousAt_const.mul
- apply ContinuousAt.sub _ (rieszKernel_continuousAt hy)
- apply ContinuousAt.mul _ (rieszKernel_continuousAt hy)
+ apply ContinuousAt.sub _ (zz1f hy)
+ apply ContinuousAt.mul _ (zz1f hy)
  simp only [Complex.cpow_neg_one]
  have hr:ContinuousAt (fun t:ℝ=>(t:ℂ)) y:=Complex.continuous_ofReal.continuousAt
  exact hr.inv₀ (Complex.ofReal_ne_zero.mpr hy.ne')
-lemma poleRiesz_verticalIntegrable {σ:ℝ} (hσ:1<σ) :
+lemma zz1v {σ:ℝ} (hσ:1<σ) :
    VerticalIntegrable (fun s:ℂ=>1/((s-1)*s*(s+1))) σ:=by
  have hn (t:ℝ):((σ:ℂ)+t*I-1)*((σ:ℂ)+t*I)*((σ:ℂ)+t*I+1)≠0:=by
    apply mul_ne_zero
@@ -6131,7 +6131,7 @@ lemma poleRiesz_verticalIntegrable {σ:ℝ} (hσ:1<σ) :
    · intro h; have:=congrArg Complex.re h; simp at this; linarith
  have hc:Continuous (fun t:ℝ=>1/(((σ:ℂ)+t*I-1)*((σ:ℂ)+t*I)*((σ:ℂ)+t*I+1))):=
    continuous_const.div (by fun_prop) hn
- apply ((rieszDenominator_verticalIntegrable hσ.le).norm.const_mul (1/(σ-1))).mono'
+ apply ((zz0h hσ.le).norm.const_mul (1/(σ-1))).mono'
    hc.aestronglyMeasurable
  filter_upwards [] with t
  rw [norm_div,norm_one,norm_mul,norm_mul]
@@ -6143,26 +6143,26 @@ lemma poleRiesz_verticalIntegrable {σ:ℝ} (hσ:1<σ) :
 lemma poleRiesz_mellinInv {σ y:ℝ} (hσ:1<σ) (hy:0<y) :
    mellinInv σ (fun s:ℂ=>1/((s-1)*s*(s+1))) y=poleRieszKernel y:=by
  have hm (t:ℝ):mellin poleRieszKernel (σ+t*I)=1/((σ+t*I-1)*(σ+t*I)*(σ+t*I+1)):=
-   (hasMellin_poleRieszKernel (by simpa using hσ)).2
+   (zz36 (by simpa using hσ)).2
  have hf:VerticalIntegrable (mellin poleRieszKernel) σ:=by
    unfold VerticalIntegrable
    simp_rw [hm]
-   exact poleRiesz_verticalIntegrable hσ
+   exact zz1v hσ
  rw [<-mellinInv_mellin_eq σ poleRieszKernel hy
-   (hasMellin_poleRieszKernel (by simpa using hσ)).1 hf (poleRieszKernel_continuousAt hy)]
+   (zz36 (by simpa using hσ)).1 hf (zz6l hy)]
  simp only [mellinInv,hm]
 lemma poleRieszKernel_inv {x:ℝ} (hx:1≤x) :
    poleRieszKernel (1/x)=((x/2-1+1/(2*x):ℝ):ℂ):=by
  have hx0:0<x:=by linarith
  have hy:0<1/x:=one_div_pos.mpr hx0
  have hy1:1/x≤1:=(div_le_one hx0).mpr hx
- rw [poleRieszKernel,rieszKernel_eq_max hy,max_eq_left (by linarith:0≤1-1/x)]
+ rw [poleRieszKernel,zz7y hy,max_eq_left (by linarith:0≤1-1/x)]
  simp only [Complex.cpow_neg_one,ofReal_div,Complex.ofReal_one,inv_div,div_one,
    ofReal_sub,Complex.ofReal_add,ofReal_mul,Complex.ofReal_ofNat]
  have hn:(x:ℂ)≠0:=Complex.ofReal_ne_zero.mpr hx0.ne'
  field_simp
  ring
-lemma mellinInv_integrable {σ y:ℝ} (hy:0<y) {f:ℂ -> ℂ}
+lemma zz65 {σ y:ℝ} (hy:0<y) {f:ℂ -> ℂ}
    (hf:VerticalIntegrable f σ) :
    Integrable (fun t:ℝ=>(y:ℂ)^(-((σ:ℂ)+t*I))*f ((σ:ℂ)+t*I)):=by
  have he:Continuous (fun t:ℝ=>-((σ:ℂ)+t*I)):=by fun_prop
@@ -6173,11 +6173,11 @@ lemma mellinInv_integrable {σ y:ℝ} (hy:0<y) {f:ℂ -> ℂ}
  simp only [norm_mul,Complex.norm_cpow_eq_rpow_re_of_pos hy,Complex.neg_re,
    Complex.add_re,ofReal_re,mul_re,ofReal_im,I_re,I_im,
    mul_zero,zero_mul,sub_self,add_zero,le_refl]
-lemma mellinInv_add_of_verticalIntegrable {σ y:ℝ} (hy:0<y) {f g:ℂ -> ℂ}
+lemma zz38 {σ y:ℝ} (hy:0<y) {f g:ℂ -> ℂ}
    (hf:VerticalIntegrable f σ) (hg:VerticalIntegrable g σ) :
    mellinInv σ (fun s=>f s+g s) y=mellinInv σ f y+mellinInv σ g y:=by
  simp only [mellinInv,smul_eq_mul,real_smul,mul_add]
- rw [integral_add (mellinInv_integrable hy hf) (mellinInv_integrable hy hg),mul_add]
+ rw [integral_add (zz65 hy hf) (zz65 hy hg),mul_add]
 open Complex Real Set MeasureTheory Filter Topology
 open scoped FourierTransform
 end
@@ -6191,24 +6191,24 @@ open Complex Real Set MeasureTheory Filter Topology
 open scoped FourierTransform
 noncomputable def logRieszVertical {q:ℕ} [NeZero q] (χ:ComplexChar q)
    (σ t:ℝ):ℂ:=logRiesz (poleRemovedL χ) (σ+2*π*t*I)
-lemma logRieszVertical_contDiff {q:ℕ} [NeZero q] (χ:ComplexChar q)
+lemma zz34 {q:ℕ} [NeZero q] (χ:ComplexChar q)
    {σ:ℝ} (hσ:1≤σ):ContDiff ℝ ⊤ (logRieszVertical χ σ):=by
  have h:∀ t:ℝ,AnalyticAt ℂ (logRiesz (poleRemovedL χ)) ((σ:ℂ)+(2*π*I)*(t:ℂ)):=by
    intro t
-   apply logRiesz_poleRemoved_analyticAt
+   apply zz17
    simpa using hσ
  convert vertical_contDiff h using 1
  ext t
  dsimp [logRieszVertical]
  congr 1
  ring
-lemma logRieszVertical_iteratedDeriv {q:ℕ} [NeZero q] (χ:ComplexChar q)
+lemma zz4y {q:ℕ} [NeZero q] (χ:ComplexChar q)
    {σ:ℝ} (hσ:1≤σ) (n:ℕ) (t:ℝ) :
    iteratedDeriv n (logRieszVertical χ σ) t=
      ((2:ℂ)*π*I)^n*iteratedDeriv n (logRiesz (poleRemovedL χ)) (σ+2*π*t*I):=by
  have h:∀ t:ℝ,AnalyticAt ℂ (logRiesz (poleRemovedL χ)) ((σ:ℂ)+(2*π*I)*(t:ℂ)):=by
    intro t
-   apply logRiesz_poleRemoved_analyticAt
+   apply zz17
    simpa using hσ
  have he:logRieszVertical χ σ=(fun t:ℝ=>logRiesz (poleRemovedL χ) ((σ:ℂ)+(2*π*I)*(t:ℂ))):=by
    ext t
@@ -6216,7 +6216,7 @@ lemma logRieszVertical_iteratedDeriv {q:ℕ} [NeZero q] (χ:ComplexChar q)
    congr 1
    ring
  simpa only [he,mul_assoc,mul_comm,mul_left_comm] using congrFun (vertical_iteratedDeriv h n) t
-lemma logRieszVertical_bound (n:ℕ) :
+lemma zz4g (n:ℕ) :
    ∃ D:ℝ,0<D ∧ ∀ (q:ℕ) [NeZero q] (χ:ComplexChar q),χ.IsPrimitive ->
      ∀ σ t:ℝ,1≤σ -> σ≤2 ->
        ‖iteratedDeriv n (logRieszVertical χ σ) t‖ ≤
@@ -6225,7 +6225,7 @@ lemma logRieszVertical_bound (n:ℕ) :
  refine ⟨(2*π)^n*D,by positivity,?_⟩
  intro q _ χ hp σ t hσ hσ2
  have he:(σ:ℂ)+2*π*t*I=(σ:ℂ)+I*((2*π*t:ℝ):ℂ):=by push_cast; ring
- rw [logRieszVertical_iteratedDeriv χ hσ,norm_mul,norm_pow,he]
+ rw [zz4y χ hσ,norm_mul,norm_pow,he]
  have hc:‖(2:ℂ)*π*I‖=2*π:=by simp [abs_of_pos pi_pos]
  rw [hc]
  have ht:(|2*π*t|+2)^(-(3/2:ℝ))≤ decayMajorant t:=by
@@ -6240,28 +6240,28 @@ lemma logRieszVertical_bound (n:ℕ) :
      mul_le_mul_of_nonneg_left (hb q χ hp σ (2*π*t) hσ hσ2) (by positivity)
    _≤(2*π)^n*(D*((q:ℝ)+2)^(1/2:ℝ)*decayMajorant t):=by gcongr
    _=_:=by ring
-lemma logRieszVertical_integrable {q:ℕ} [NeZero q] (χ:ComplexChar q)
+lemma zz23 {q:ℕ} [NeZero q] (χ:ComplexChar q)
    (hp:χ.IsPrimitive) {σ:ℝ} (hσ:1≤σ) (hσ2:σ≤2) (n:ℕ) :
    Integrable (iteratedDeriv n (logRieszVertical χ σ)):=by
- obtain ⟨D,hD,hb⟩:=logRieszVertical_bound n
- exact integrable_of_decay_bound
-   ((logRieszVertical_contDiff χ hσ).continuous_iteratedDeriv n (by simp))
+ obtain ⟨D,hD,hb⟩:=zz4g n
+ exact zz35
+   ((zz34 χ hσ).continuous_iteratedDeriv n (by simp))
    (hb q χ hp σ · hσ hσ2)
 lemma logRiesz_mellinInv_bound (n:ℕ) :
    ∃ D:ℝ,0<D ∧ ∀ (q:ℕ) [NeZero q] (χ:ComplexChar q),χ.IsPrimitive ->
      ∀ σ x:ℝ,1≤σ -> σ≤2 -> 1<x ->
        ‖mellinInv σ (logRiesz (poleRemovedL χ)) (1/x)‖ ≤
          D*((q:ℝ)+2)^(1/2:ℝ)*x^σ/(rlog x)^n:=by
- obtain ⟨D,hD,hb⟩:=logRieszVertical_bound n
+ obtain ⟨D,hD,hb⟩:=zz4g n
  let J:ℝ:=∫ t,decayMajorant t
  refine ⟨D*(|J|+1),by dsimp [J]; positivity,?_⟩
  intro q _ χ hp σ x hσ hσ2 hx
  have hx0:0<x:=by linarith
  have hlog:0<rlog x:=log_pos hx
- have hi:=logRieszVertical_integrable χ hp hσ hσ2
- have hg:=logRieszVertical_contDiff χ hσ
+ have hi:=zz23 χ hp hσ hσ2
+ have hg:=zz34 χ hσ
  have hb':(∫ t,‖iteratedDeriv n (logRieszVertical χ σ) t‖)≤ D*((q:ℝ)+2)^(1/2:ℝ)*J:=
-   integral_norm_le_of_decay_bound (hg.continuous_iteratedDeriv n (by simp)) (hb q χ hp σ · hσ hσ2)
+   zz4m (hg.continuous_iteratedDeriv n (by simp)) (hb q χ hp σ · hσ hσ2)
  have hf:=fourierInv_decay hg hi n hb' (u:=rlog x) (by rwa [abs_of_pos hlog])
  rw [mellinInv_eq_fourierInv σ _ (one_div_pos.mpr hx0),norm_smul,
    Complex.norm_cpow_eq_rpow_re_of_pos (one_div_pos.mpr hx0)]
@@ -6297,7 +6297,7 @@ lemma primeCoeffs_norm_le {q:ℕ} [NeZero q] (χ:ComplexChar q) (n:ℕ) :
 lemma primeRiesz_identity {q:ℕ} [NeZero q] (χ:ComplexChar q) {s:ℂ} (hs:1<s.re) :
    LSeries (primeCoeffs χ) s/(s*(s+1))=
      logRiesz (poleRemovedL χ) s+mainTerm χ*(1/((s-1)*s*(s+1))):=by
- have he:=primeLogDerivativeRegular_eq χ hs
+ have he:=zz6k χ hs
  change primeLogDerivativeRegular χ s=LSeries (primeCoeffs χ) s-_ at he
  have hlog:logRiesz (poleRemovedL χ) s=primeLogDerivativeRegular χ s/(s*(s+1)):=rfl
  have hs0:s≠0:=by intro h; simp [h] at hs; norm_num at hs
@@ -6305,11 +6305,11 @@ lemma primeRiesz_identity {q:ℕ} [NeZero q] (χ:ComplexChar q) {s:ℂ} (hs:1<s.
  have hs2:s+1≠0:=by intro h; have:=congrArg Complex.re h; simp at this; linarith
  rw [hlog,he,mainTerm]
  split_ifs <;> field_simp <;> ring
-lemma logRiesz_verticalIntegrable {q:ℕ} [NeZero q] (χ:ComplexChar q)
+lemma zz72 {q:ℕ} [NeZero q] (χ:ComplexChar q)
    (hp:χ.IsPrimitive) {σ:ℝ} (hσ:1≤σ) (hσ2:σ≤2) :
    VerticalIntegrable (logRiesz (poleRemovedL χ)) σ:=by
  have hπ:(2*π:ℝ)≠0:=by positivity
- have hi:=(logRieszVertical_integrable χ hp hσ hσ2 0).comp_mul_left' (inv_ne_zero hπ)
+ have hi:=(zz23 χ hp hσ hσ2 0).comp_mul_left' (inv_ne_zero hπ)
  simp only [iteratedDeriv_zero] at hi
  have he:(fun t:ℝ=>logRieszVertical χ σ ((2*π)⁻¹*t))=
      (fun t:ℝ=>logRiesz (poleRemovedL χ) (σ+t*I)):=by
@@ -6336,8 +6336,8 @@ lemma primeRiesz_mellinInv {q:ℕ} [NeZero q] (χ:ComplexChar q)
        rw [primeRiesz_identity χ (by simpa using hσ)]
      _=mellinInv σ (logRiesz (poleRemovedL χ)) (1/x)+
          mellinInv σ (fun s=>mainTerm χ*(1/((s-1)*s*(s+1)))) (1/x):=
-       mellinInv_add_of_verticalIntegrable (one_div_pos.mpr hx)
-         (logRiesz_verticalIntegrable χ hp hσ.le hσ2) ((poleRiesz_verticalIntegrable hσ).const_mul _)
+       zz38 (one_div_pos.mpr hx)
+         (zz72 χ hp hσ.le hσ2) ((zz1v hσ).const_mul _)
      _=_:=by rw [mellinInv_const_mul,poleRiesz_mellinInv hσ (one_div_pos.mpr hx)]
  linear_combination -he
 lemma primeRiesz_error_bound (n:ℕ) :
@@ -6368,7 +6368,7 @@ lemma primeRiesz_error_bound (n:ℕ) :
 open Complex Real Set MeasureTheory Filter Topology
 noncomputable def weightedPrefix (a:ℕ -> ℂ) (x:ℝ):ℂ:=
  ∑ n∈finIoc 0 ⌊x⌋₊,((x-(n:ℝ):ℝ):ℂ)*a n
-lemma weightedPrefix_difference {x h:ℝ} (hh:0≤h) (a:ℕ -> ℂ) :
+lemma zz86 {x h:ℝ} (hh:0≤h) (a:ℕ -> ℂ) :
    weightedPrefix a (x+h)-weightedPrefix a x=
      (h:ℂ)*(∑ n∈finIoc 0 ⌊x⌋₊,a n)+
      ∑ n∈finIoc ⌊x⌋₊ ⌊x+h⌋₊,((x+h-(n:ℝ):ℝ):ℂ)*a n:=by
@@ -6395,7 +6395,7 @@ lemma weightedPrefix_difference {x h:ℝ} (hh:0≤h) (a:ℕ -> ℂ) :
    ring
  rw [hs]
  ring
-lemma weightedPrefix_tail_bound {x h L:ℝ} (hx:0≤x) (hh:0≤h) (hL:0≤L)
+lemma zz85 {x h L:ℝ} (hx:0≤x) (hh:0≤h) (hL:0≤L)
    (a:ℕ -> ℂ) (ha:∀ n∈finIoc ⌊x⌋₊ ⌊x+h⌋₊,‖a n‖≤L) :
    ‖∑ n∈finIoc ⌊x⌋₊ ⌊x+h⌋₊,((x+h-(n:ℝ):ℝ):ℂ)*a n‖≤(h+1)*(h*L):=by
  have hfloor:⌊x⌋₊≤⌊x+h⌋₊:=Nat.floor_mono (by linarith)
@@ -6430,7 +6430,7 @@ lemma prefix_unsmoothing {x h L:ℝ} (hx:0≤x) (hh:0<h) (hL:0≤L)
  let E (y:ℝ):=weightedPrefix a y-δ*(y:ℂ)^2/2
  have he:(h:ℂ)*((∑ n∈finIoc 0 ⌊x⌋₊,a n)-δ*(x:ℂ))=
      (E (x+h)-E x)-T+δ*(h:ℂ)^2/2:=by
-   have hd:=weightedPrefix_difference (x:=x) hh.le a
+   have hd:=zz86 (x:=x) hh.le a
    change weightedPrefix a (x+h)-weightedPrefix a x=_+T at hd
    dsimp [E]
    push_cast
@@ -6444,7 +6444,7 @@ lemma prefix_unsmoothing {x h L:ℝ} (hx:0≤x) (hh:0<h) (hL:0≤L)
      _≤‖E (x+h)-E x‖+‖T‖+‖δ*(h:ℂ)^2/2‖:=
        (norm_add_le _ _).trans (add_le_add (norm_sub_le _ _) le_rfl)
      _≤(‖E (x+h)‖+‖E x‖)+((h+1)*(h*L))+‖δ‖*h^2/2:=by
-       have hT:‖T‖≤(h+1)*(h*L):=weightedPrefix_tail_bound hx hh.le hL a ha
+       have hT:‖T‖≤(h+1)*(h*L):=zz85 hx hh.le hL a ha
        have hδ:‖δ*(h:ℂ)^2/2‖=‖δ‖*h^2/2:=by
          simp [norm_pow,norm_real,norm_eq_abs,abs_of_pos hh]
        rw [hδ]
@@ -6456,7 +6456,7 @@ lemma prefix_unsmoothing {x h L:ℝ} (hx:0≤x) (hh:0<h) (hL:0≤L)
  rw [mul_comm _ h,mul_comm _ h,hd]
  exact hn
 open Complex Real Set MeasureTheory Filter Topology
-lemma weightedPrefix_eq_mul_rieszSum (a:ℕ -> ℂ) {x:ℝ} (hx:0<x) :
+lemma zz4t (a:ℕ -> ℂ) {x:ℝ} (hx:0<x) :
    weightedPrefix a x=(x:ℂ)*rieszSum a x:=by
  unfold weightedPrefix rieszSum
  rw [Finset.mul_sum]
@@ -6472,7 +6472,7 @@ lemma rpow_one_add_inv_log {x:ℝ} (hx:1<x) :
  rw [rpow_add hx0,rpow_one,rpow_def_of_pos hx0]
  rw [mul_one_div_cancel hlog]
  ring
-lemma primeWeighted_error_bound (a:ℝ) :
+lemma zz8g (a:ℝ) :
    ∃ D:ℝ,0<D ∧ ∀ (q:ℕ) [NeZero q] (χ:ComplexChar q),χ.IsPrimitive ->
      ∀ x:ℝ,1<x -> 1≤rlog x ->
        ‖weightedPrefix (primeCoeffs χ) x-mainTerm χ*(x:ℂ)^2/2‖ ≤
@@ -6488,7 +6488,7 @@ lemma primeWeighted_error_bound (a:ℝ) :
    linarith
  have he:weightedPrefix (primeCoeffs χ) x-mainTerm χ*(x:ℂ)^2/2=
      (x:ℂ)*(rieszSum (primeCoeffs χ) x-mainTerm χ*(x:ℂ)/2):=by
-   rw [weightedPrefix_eq_mul_rieszSum _ hx0]
+   rw [zz4t _ hx0]
    ring
  rw [he,norm_mul,norm_real,norm_eq_abs,abs_of_pos hx0]
  calc
@@ -6515,7 +6515,7 @@ lemma primeCharError_log_bound (A B:ℝ) (hA:0<A) (hB:0<B) :
      ∀ x:ℝ,2≤x -> 1≤rlog x -> (rlog x)^(2*A+2)≤x ->
        (q:ℝ)≤(rlog x)^B ->
        ‖primeCharError x χ‖≤M*x*(rlog x)^(-A):=by
- obtain ⟨D,hD,hb⟩:=primeWeighted_error_bound (B+2*A+2)
+ obtain ⟨D,hD,hb⟩:=zz8g (B+2*A+2)
  refine ⟨15*D+8,by positivity,?_⟩
  intro q _ χ hp x hx hL hpower hq
  let L:=rlog x
@@ -6627,7 +6627,7 @@ theorem siegelWalfisz:SiegelWalfisz:=by
  obtain ⟨M,hM,hb⟩:=primeCharError_log_bound A B hA hB
  have hevent:∀ᶠ x:ℝ in atTop,2≤x ∧ 1≤rlog x ∧ (rlog x)^(2*A+2)≤x:=by
    filter_upwards [eventually_ge_atTop (2:ℝ),eventually_ge_atTop (Real.exp 1),
-     eventually_log_rpow_le_rpow (2*A+2) (by norm_num:(0:ℝ)<1)] with x hx hex hp
+     zz24 (2*A+2) (by norm_num:(0:ℝ)<1)] with x hx hex hp
    refine ⟨hx,?_,by simpa only [rpow_one] using hp⟩
    rw [<-Real.log_exp (1:ℝ)]
    exact log_le_log (Real.exp_pos _) hex
@@ -6637,8 +6637,8 @@ theorem siegelWalfisz:SiegelWalfisz:=by
  let:NeZero d:=⟨ne_of_gt hd⟩
  obtain ⟨hx2,hlog,hpower⟩:=hx₀ x ((le_max_left _ _).trans hx)
  exact hb d χ hχ x hx2 hlog hpower hdlog
-theorem bombieriVinogradov:BombieriVinogradov:=
- bombieriVinogradov_of_siegelWalfisz siegelWalfisz
+theorem zz81:BombieriVinogradov:=
+ zz3c siegelWalfisz
 end
 end
 end OAI.LargePrimeGaps
@@ -6721,7 +6721,7 @@ private lemma sum_inv_sq_bounds (B:ℕ) (hB:1≤ B) :
          nlinarith
        linarith
 
-private lemma pi_sum_weight_factor {k L:ℕ} (hL:1≤ L) (m:Fin k)
+private lemma zz2o {k L:ℕ} (hL:1≤ L) (m:Fin k)
    (w:Fin k -> Fin L -> ℝ) :
    ∑ a∈(Finset.univ:Finset (Fin k -> Fin L)).filter (fun a=>a m=⟨0,hL⟩),
      ∏ i∈Finset.univ.erase m,w i (a i) =
@@ -6758,7 +6758,7 @@ private lemma pi_sum_weight_factor {k L:ℕ} (hL:1≤ L) (m:Fin k)
      exact (Finset.prod_attach S (fun i=>w i (f i))).symm
  exact hprod.symm
 
-private lemma maynard_weights_from_params (M_target:ℝ) (B k L:ℕ)
+private lemma zz71 (M_target:ℝ) (B k L:ℕ)
    (hB4:4≤ B) (hkB:k=4*B)
    (hS1_gt:8*max M_target 0+16 < ∑ j∈Finset.range B,(1:ℝ)/((j+1:ℕ):ℝ))
    (hL_def:L=ceil (2*(k:ℝ) *
@@ -6923,7 +6923,7 @@ private lemma maynard_weights_from_params (M_target:ℝ) (B k L:ℕ)
      have hW_nonneg:∀ a,0≤ W a:=fun a=>prod_nonneg (fun i _=>sq_nonneg _)
      have hW_sum:∑ a∈Um,W a=S0^(k-1):=by
        calc ∑ a∈Um,W a
-          =∏ _i∈Sm,∑ b:Fin L,(g b)^2:=pi_sum_weight_factor hL1 m (fun _ b=>(g b)^2)
+          =∏ _i∈Sm,∑ b:Fin L,(g b)^2:=zz2o hL1 m (fun _ b=>(g b)^2)
          _=S0^(k-1):=by simp [hg_sum_sq,hSm_card]
      let Y:(Fin k -> Fin L) -> ℕ:=fun a=>∑ i∈Sm,((a i).val+1)
      have hgood:∀ a∈Um,Y a≤ L-B ->
@@ -7012,7 +7012,7 @@ private lemma maynard_weights_from_params (M_target:ℝ) (B k L:ℕ)
                  simp [w,hne]
                rw [h1,h2]; ring
              simp_rw [hrew]
-             rw [pi_sum_weight_factor hL1 m w]
+             rw [zz2o hL1 m w]
              rw [<- mul_prod_erase Sm _ hi]
              have h1:∑ b:Fin L,w i b =
                  ∑ b:Fin L,(((b.val+1:ℕ):ℝ)-mu)^2*(g b)^2:=by
@@ -7052,7 +7052,7 @@ private lemma maynard_weights_from_params (M_target:ℝ) (B k L:ℕ)
                  simp [w,hnei,hnej]
                rw [h1,h2,h3]; ring
              simp_rw [hrew]
-             rw [pi_sum_weight_factor hL1 m w]
+             rw [zz2o hL1 m w]
              refine prod_eq_zero hi ?_
              simp only [w,true_or,↓reduceIte]
              exact hg_centered
@@ -7204,7 +7204,7 @@ private lemma exists_maynard_weights (M_target:ℝ) :
  let L:ℕ:=ceil (2*(k:ℝ) *
    ((∑ j∈Finset.range B,(1:ℝ)/((j+1:ℕ):ℝ)) /
     (∑ j∈Finset.range B,(1:ℝ)/((j+1:ℕ):ℝ)^2)))+B
- obtain ⟨hk1,hL1,c,hc⟩:=maynard_weights_from_params M_target B k L hB4 rfl hS1_gt rfl
+ obtain ⟨hk1,hL1,c,hc⟩:=zz71 M_target B k L hB4 rfl hS1_gt rfl
  exact ⟨k,L,hk1,hL1,c,hc⟩
 
 /-! ### Module 2:Harmonic convolution for the reciprocal totient weights -/
@@ -7223,7 +7223,7 @@ private lemma reciprocal_mul (a b:ℕ) :
 private lemma reciprocal_mult:reciprocal.IsMultiplicative:=
  ⟨by simp [reciprocal],fun {_ _} _=>reciprocal_mul _ _⟩
 
-private lemma reciprocal_pmul_convolution (f g:ArithmeticFunction ℝ) :
+private lemma zz6w (f g:ArithmeticFunction ℝ) :
    (f*g).pmul reciprocal=f.pmul reciprocal*g.pmul reciprocal:=by
  ext n
  simp only [pmul_apply,mul_apply,sum_mul]
@@ -7235,7 +7235,7 @@ private noncomputable def sqfreeTotient (W:ℕ):ArithmeticFunction ℝ:=by
  classical
  exact ⟨fun n=>if Squarefree n ∧ n.Coprime W then ((n.totient:ℝ))⁻¹ else 0,by simp⟩
 
-private lemma sqfreeTotient_mult (W:ℕ):(sqfreeTotient W).IsMultiplicative:=by
+private lemma zz40 (W:ℕ):(sqfreeTotient W).IsMultiplicative:=by
  classical
  refine ⟨by simp [sqfreeTotient],?_⟩
  intro a b hab
@@ -7257,8 +7257,8 @@ private lemma sqfreeTotient_mult (W:ℕ):(sqfreeTotient W).IsMultiplicative:=by
 private noncomputable def totientCorr (W:ℕ):ArithmeticFunction ℝ:=
  ((μ:ArithmeticFunction ℝ).pmul reciprocal)*sqfreeTotient W
 
-private lemma totientCorr_mult (W:ℕ):(totientCorr W).IsMultiplicative:=
- (isMultiplicative_moebius.intCast.pmul reciprocal_mult).mul (sqfreeTotient_mult W)
+private lemma zz3g (W:ℕ):(totientCorr W).IsMultiplicative:=
+ (isMultiplicative_moebius.intCast.pmul reciprocal_mult).mul (zz40 W)
 
 private lemma totientCorr_convolution (W:ℕ) :
    totientCorr W*reciprocal=sqfreeTotient W:=by
@@ -7271,10 +7271,10 @@ private lemma totientCorr_convolution (W:ℕ) :
    calc
      _=(μ:ArithmeticFunction ℝ).pmul reciprocal*(ζ:ArithmeticFunction ℝ).pmul reciprocal:=by
        rw [hzeta]
-     _=1:=by rw [<- reciprocal_pmul_convolution,coe_moebius_mul_coe_zeta,hone]
+     _=1:=by rw [<- zz6w,coe_moebius_mul_coe_zeta,hone]
  rw [totientCorr,mul_right_comm,hinv,one_mul]
 
-private lemma convolution_prime_pow_succ (f g:ArithmeticFunction ℝ) {p:ℕ}
+private lemma zz7q (f g:ArithmeticFunction ℝ) {p:ℕ}
    (hp:p.Prime) (k:ℕ)
    (hf₁:f 1=1) (hf:∀ j:ℕ,2≤ j -> f (p^j)=0) :
    (f*g) (p^(k+1))=g (p^(k+1))+f p*g (p^k):=by
@@ -7286,11 +7286,11 @@ private lemma convolution_prime_pow_succ (f g:ArithmeticFunction ℝ) {p:ℕ}
  rw [hzero,zero_add,pow_one,pow_succ,Nat.mul_div_cancel _ hp.pos]
  ac_rfl
 
-private lemma totientCorr_prime_pow_succ (W:ℕ) {p:ℕ} (hp:p.Prime) (k:ℕ) :
+private lemma zz11 (W:ℕ) {p:ℕ} (hp:p.Prime) (k:ℕ) :
    totientCorr W (p^(k+1)) =
      sqfreeTotient W (p^(k+1))-reciprocal p*sqfreeTotient W (p^k):=by
  unfold totientCorr
- rw [convolution_prime_pow_succ _ _ hp k]
+ rw [zz7q _ _ hp k]
  · rw [pmul_apply,intCoe_apply,moebius_apply_prime hp,Int.cast_neg,Int.cast_one]
    ring
  · rw [pmul_apply]
@@ -7300,9 +7300,9 @@ private lemma totientCorr_prime_pow_succ (W:ℕ) {p:ℕ} (hp:p.Prime) (k:ℕ) :
      Int.cast_zero,zero_mul]
 
 private lemma sqfreeTotient_one (W:ℕ):sqfreeTotient W 1=1:=
- (sqfreeTotient_mult W).1
+ (zz40 W).1
 
-private lemma sqfreeTotient_prime (W:ℕ) {p:ℕ} (hp:p.Prime) :
+private lemma zz3i (W:ℕ) {p:ℕ} (hp:p.Prime) :
    sqfreeTotient W p=if p∣W then 0 else ((p:ℝ)-1)⁻¹:=by
  classical
  unfold sqfreeTotient
@@ -7313,19 +7313,19 @@ private lemma sqfreeTotient_prime (W:ℕ) {p:ℕ} (hp:p.Prime) :
      (hp.coprime_iff_not_dvd.mp hc.2) h)]
  · rw [if_neg h,if_pos ⟨hp.squarefree,hp.coprime_iff_not_dvd.mpr h⟩]
 
-private lemma sqfreeTotient_prime_pow (W:ℕ) {p k:ℕ} (hp:p.Prime) (hk:2≤ k) :
+private lemma zz1h (W:ℕ) {p k:ℕ} (hp:p.Prime) (hk:2≤ k) :
    sqfreeTotient W (p^k)=0:=by
  have hsf:¬ Squarefree (p^k):=by
    rw [Nat.squarefree_pow_iff hp.ne_one (by omega)]
    exact fun h=>by omega
  simp [sqfreeTotient,hsf]
 
-private lemma totientCorr_prime (W:ℕ) {p:ℕ} (hp:p.Prime) :
+private lemma zz4p (W:ℕ) {p:ℕ} (hp:p.Prime) :
    totientCorr W p =
      if p∣W then-(p:ℝ)⁻¹ else ((p:ℝ)*((p:ℝ)-1))⁻¹:=by
- have h:=totientCorr_prime_pow_succ W hp 0
+ have h:=zz11 W hp 0
  simp only [pow_zero,zero_add,pow_one] at h
- rw [h,sqfreeTotient_one,mul_one,sqfreeTotient_prime W hp]
+ rw [h,sqfreeTotient_one,mul_one,zz3i W hp]
  change (if p∣W then 0 else ((p:ℝ)-1)⁻¹)-(p:ℝ)⁻¹=_
  by_cases hd:p∣W
  · simp [hd]
@@ -7336,21 +7336,21 @@ private lemma totientCorr_prime (W:ℕ) {p:ℕ} (hp:p.Prime) :
    field_simp
    ring
 
-private lemma totientCorr_prime_sq (W:ℕ) {p:ℕ} (hp:p.Prime) :
+private lemma zz2l (W:ℕ) {p:ℕ} (hp:p.Prime) :
    totientCorr W (p^2) =
      if p∣W then 0 else-((p:ℝ)*((p:ℝ)-1))⁻¹:=by
- rw [show (2:ℕ)=1+1 by rfl,totientCorr_prime_pow_succ W hp,
-   sqfreeTotient_prime_pow W hp (by decide),pow_one,sqfreeTotient_prime W hp]
+ rw [show (2:ℕ)=1+1 by rfl,zz11 W hp,
+   zz1h W hp (by decide),pow_one,zz3i W hp]
  change 0-(p:ℝ)⁻¹*(if p∣W then 0 else ((p:ℝ)-1)⁻¹)=_
  by_cases hd:p∣W <;> simp [hd,mul_comm]
 
-private lemma totientCorr_prime_pow_ge_three (W:ℕ) {p k:ℕ}
+private lemma zz1g (W:ℕ) {p k:ℕ}
    (hp:p.Prime) (hk:3≤ k):totientCorr W (p^k)=0:=by
  obtain ⟨j,rfl⟩:=Nat.exists_eq_succ_of_ne_zero (by omega:k≠0)
- rw [totientCorr_prime_pow_succ W hp,sqfreeTotient_prime_pow W hp (by omega),
-   sqfreeTotient_prime_pow W hp (by omega),mul_zero,sub_zero]
+ rw [zz11 W hp,zz1h W hp (by omega),
+   zz1h W hp (by omega),mul_zero,sub_zero]
 
-private lemma tsum_prime_pow_of_vanish {f:ℕ -> ℝ} {p:ℕ}
+private lemma zz1e {f:ℕ -> ℝ} {p:ℕ}
    (hf:∀ k,3≤ k -> f (p^k)=0) :
    Summable (fun k:ℕ=>f (p^k)) ∧
    (∑' k:ℕ,f (p^k))=f 1+f p+f (p^2):=by
@@ -7360,14 +7360,14 @@ private lemma tsum_prime_pow_of_vanish {f:ℕ -> ℝ} {p:ℕ}
  rw [tsum_eq_sum hzero]
  simp [sum_range_succ]
 
-private lemma totientCorr_local_mass (W:ℕ) {p:ℕ} (hp:p.Prime) :
+private lemma zz4e (W:ℕ) {p:ℕ} (hp:p.Prime) :
    (∑' k:ℕ,totientCorr W (p^k)) =
      if p∣W then 1-(p:ℝ)⁻¹ else 1:=by
- rw [(tsum_prime_pow_of_vanish (fun _ hk=>totientCorr_prime_pow_ge_three W hp hk)).2,
-   (totientCorr_mult W).1,totientCorr_prime W hp,totientCorr_prime_sq W hp]
+ rw [(zz1e (fun _ hk=>zz1g W hp hk)).2,
+   (zz3g W).1,zz4p W hp,zz2l W hp]
  by_cases hd:p∣W <;> simp [hd,sub_eq_add_neg]
 
-private lemma summable_of_local_mass_bound {f:ℕ -> ℝ} (hf₀:f 0=0) (hf₁:f 1=1)
+private lemma zz6e {f:ℕ -> ℝ} (hf₀:f 0=0) (hf₁:f 1=1)
    (hf:∀ n,0≤ f n) (hmul:∀ {m n},m.Coprime n -> f (m*n)=f m*f n)
    {b:ℕ -> ℝ} (hb:∀ n,0≤ b n) (hbs:Summable b)
    (hs:∀ p:ℕ,p.Prime -> Summable (fun k:ℕ=>f (p^k)))
@@ -7411,23 +7411,23 @@ private lemma weightedCorr_nonneg (W n:ℕ):0≤ weightedCorr W n:=
  mul_nonneg (abs_nonneg _) (rpow_nonneg (cast_nonneg n) _)
 
 private lemma weightedCorr_one (W:ℕ):weightedCorr W 1=1:=by
- simp [weightedCorr,(totientCorr_mult W).1]
+ simp [weightedCorr,(zz3g W).1]
 
 private lemma weightedCorr_mul (W:ℕ) {a b:ℕ} (h:a.Coprime b) :
    weightedCorr W (a*b)=weightedCorr W a*weightedCorr W b:=by
  rw [weightedCorr,weightedCorr,weightedCorr,
-   (totientCorr_mult W).2 h,abs_mul,cast_mul,
+   (zz3g W).2 h,abs_mul,cast_mul,
    Real.mul_rpow (cast_nonneg a) (cast_nonneg b)]
  ring
 
-private lemma weightedCorr_pow_ge_three (W:ℕ) {p k:ℕ} (hp:p.Prime) (hk:3≤ k) :
+private lemma zz2w (W:ℕ) {p k:ℕ} (hp:p.Prime) (hk:3≤ k) :
    weightedCorr W (p^k)=0:=by
- simp [weightedCorr,totientCorr_prime_pow_ge_three W hp hk]
+ simp [weightedCorr,zz1g W hp hk]
 
-private lemma weightedCorr_local_mass_le {W:ℕ} (hW:0 < W) {p:ℕ} (hp:p.Prime) :
+private lemma zz7a {W:ℕ} (hW:0 < W) {p:ℕ} (hp:p.Prime) :
    (∑' k:ℕ,weightedCorr W (p^k)) ≤
      1+max 4 (W:ℝ)*(p:ℝ)^(-3/2:ℝ):=by
- rw [(tsum_prime_pow_of_vanish (fun _ hk=>weightedCorr_pow_ge_three W hp hk)).2,
+ rw [(zz1e (fun _ hk=>zz2w W hp hk)).2,
    weightedCorr_one]
  have hp2:(2:ℝ)≤ p:=by exact_mod_cast hp.two_le
  have hp0:(0:ℝ) < p:=by linarith
@@ -7440,7 +7440,7 @@ private lemma weightedCorr_local_mass_le {W:ℕ} (hW:0 < W) {p:ℕ} (hp:p.Prime)
    norm_num
  have hnn:0≤(p:ℝ)^(-3/2:ℝ):=rpow_nonneg hp0.le _
  by_cases hd:p∣W
- · simp only [weightedCorr,totientCorr_prime W hp,totientCorr_prime_sq W hp,
+ · simp only [weightedCorr,zz4p W hp,zz2l W hp,
      if_pos hd,abs_neg,abs_of_pos (inv_pos.mpr hp0),abs_zero,zero_mul,add_zero]
    have hpW:(p:ℝ)≤ W:=by exact_mod_cast Nat.le_of_dvd hW hd
    have he:(p:ℝ)⁻¹*(p:ℝ)^(1/2:ℝ)=(p:ℝ)*(p:ℝ)^(-3/2:ℝ):=by
@@ -7451,11 +7451,11 @@ private lemma weightedCorr_local_mass_le {W:ℕ} (hW:0 < W) {p:ℕ} (hp:p.Prime)
    linarith
  · rw [show weightedCorr W p =
        ((p:ℝ)*((p:ℝ)-1))⁻¹*(p:ℝ)^(1/4:ℝ) by
-     rw [weightedCorr,totientCorr_prime W hp,if_neg hd,
+     rw [weightedCorr,zz4p W hp,if_neg hd,
        abs_of_pos (inv_pos.mpr (mul_pos hp0 ha))]]
    rw [show weightedCorr W (p^2) =
        ((p:ℝ)*((p:ℝ)-1))⁻¹*(p:ℝ)^(1/2:ℝ) by
-     rw [weightedCorr,totientCorr_prime_sq W hp,if_neg hd,abs_neg,
+     rw [weightedCorr,zz2l W hp,if_neg hd,abs_neg,
        abs_of_pos (inv_pos.mpr (mul_pos hp0 ha)),hsq]]
    have hden:((p:ℝ)*((p:ℝ)-1))⁻¹≤2*((p:ℝ)^2)⁻¹:=by
      rw [inv_eq_one_div,inv_eq_one_div,mul_one_div,div_le_div_iff₀ (mul_pos hp0 ha) (sq_pos_of_pos hp0)]
@@ -7471,17 +7471,17 @@ private lemma weightedCorr_local_mass_le {W:ℕ} (hW:0 < W) {p:ℕ} (hp:p.Prime)
 
 private lemma weightedCorr_summable {W:ℕ} (hW:0 < W) :
    Summable (weightedCorr W):=by
- apply summable_of_local_mass_bound (by simp [weightedCorr]) (weightedCorr_one W)
+ apply zz6e (by simp [weightedCorr]) (weightedCorr_one W)
    (weightedCorr_nonneg W) (fun h=>weightedCorr_mul W h)
    (b:=fun p:ℕ=>max 4 (W:ℝ)*(p:ℝ)^(-3/2:ℝ))
  · exact fun n=>mul_nonneg (le_trans (by norm_num) (le_max_left _ _))
      (rpow_nonneg (cast_nonneg n) _)
  · exact (Real.summable_nat_rpow.mpr (by norm_num)).mul_left _
- · exact fun _ hp=>(tsum_prime_pow_of_vanish
-     (fun _ hk=>weightedCorr_pow_ge_three W hp hk)).1
- · exact fun _ hp=>weightedCorr_local_mass_le hW hp
+ · exact fun _ hp=>(zz1e
+     (fun _ hk=>zz2w W hp hk)).1
+ · exact fun _ hp=>zz7a hW hp
 
-private lemma totientCorr_norm_moment {W:ℕ} (hW:0 < W) :
+private lemma zz3v {W:ℕ} (hW:0 < W) :
    Summable (fun n:ℕ=>|totientCorr W n| * (1+rlog n)):=by
  refine ((weightedCorr_summable hW).mul_left 5).of_nonneg_of_le
    (fun n=>mul_nonneg (abs_nonneg _) (by linarith [log_natCast_nonneg n])) ?_
@@ -7497,14 +7497,14 @@ private lemma totientCorr_norm_moment {W:ℕ} (hW:0 < W) :
  rw [mul_left_comm]
  exact mul_le_mul_of_nonneg_left (by linarith) (abs_nonneg _)
 
-private lemma totientCorr_norm_summable {W:ℕ} (hW:0 < W) :
+private lemma zz2x {W:ℕ} (hW:0 < W) :
    Summable (fun n:ℕ=>‖totientCorr W n‖):=by
- refine (totientCorr_norm_moment hW).of_nonneg_of_le (fun n=>norm_nonneg _) (fun n=>?_)
+ refine (zz3v hW).of_nonneg_of_le (fun n=>norm_nonneg _) (fun n=>?_)
  rw [norm_eq_abs]
  conv_lhs=>rw [<- mul_one |totientCorr W n|]
  exact mul_le_mul_of_nonneg_left (by linarith [log_natCast_nonneg n]) (abs_nonneg _)
 
-private lemma totient_prime_factor_product {W:ℕ} (hW:0 < W) :
+private lemma zz6c {W:ℕ} (hW:0 < W) :
    ∏ p∈W.primeFactors,(1-(p:ℝ)⁻¹)=(W.totient:ℝ)/W:=by
  have hprod:(0:ℝ) < ∏ p∈W.primeFactors,(p:ℝ):=
    prod_pos (fun p hp=>Nat.cast_pos.mpr (Nat.pos_of_mem_primeFactors hp))
@@ -7528,11 +7528,11 @@ open scoped Topology
 
 private lemma totientCorr_mass {W:ℕ} (hW:0 < W) :
    (∑' n:ℕ,totientCorr W n)=(W.totient:ℝ)/W:=by
- have ht:=(totientCorr_mult W).eulerProduct (totientCorr_norm_summable hW)
+ have ht:=(zz3g W).eulerProduct (zz2x hW)
  have he:(fun N:ℕ=>∏ p∈N.primesBelow,∑' k:ℕ,totientCorr W (p^k))
      =ᶠ[atTop] (fun _=>(W.totient:ℝ)/W):=by
    filter_upwards [eventually_gt_atTop W] with N hN
-   rw [<- totient_prime_factor_product hW]
+   rw [<- zz6c hW]
    have hsub:W.primeFactors ⊆ N.primesBelow:=by
      intro p hp
      obtain ⟨hpp,hd,_⟩:=Nat.mem_primeFactors.mp hp
@@ -7543,11 +7543,11 @@ private lemma totientCorr_mass {W:ℕ} (hW:0 < W) :
        symm
        refine Finset.prod_subset hsub (fun p hp hpW=>?_)
        have hpp:=Nat.prime_of_mem_primesBelow hp
-       rw [totientCorr_local_mass W hpp,
+       rw [zz4e W hpp,
          if_neg (fun hd=>hpW (Nat.mem_primeFactors.mpr ⟨hpp,hd,hW.ne'⟩))]
      _=_:=prod_congr rfl (fun p hp=>by
        obtain ⟨hpp,hd,_⟩:=Nat.mem_primeFactors.mp hp
-       rw [totientCorr_local_mass W hpp,if_pos hd])
+       rw [zz4e W hpp,if_pos hd])
  exact tendsto_nhds_unique ht (tendsto_const_nhds.congr' he.symm)
 
 private lemma harmonic_reciprocal (N:ℕ) :
@@ -7574,12 +7574,12 @@ private lemma harmonic_div_log_error {x:ℝ} (hx:1≤ x) {n:ℕ} (hn:0 < n) :
    rw [abs_of_nonneg (log_nonneg hx)]
    linarith [log_le_log (by positivity:0 < x) hle]
 
-private lemma sum_inv_totient_asymp {W:ℕ} (hW:0 < W) :
+private lemma zz5a {W:ℕ} (hW:0 < W) :
    ∃ C:ℝ,∀ x:ℝ,1≤ x ->
      |(∑ d∈finIoc 0 ⌊x⌋₊,sqfreeTotient W d) -
        (W.totient:ℝ)/W*rlog x| ≤ C:=by
  let g:=totientCorr W
- have hg:=totientCorr_norm_moment hW
+ have hg:=zz3v hW
  refine ⟨∑' n:ℕ,|g n| * (1+rlog n),fun x hx=>?_⟩
  let F:ℕ -> ℝ:=fun n=>g n*(harmonic ⌊x/(n:ℝ)⌋₊:ℝ)
  have hz:∀ n ∉ finIoc 0 ⌊x⌋₊,F n=0:=by
@@ -7600,7 +7600,7 @@ private lemma sum_inv_totient_asymp {W:ℕ} (hW:0 < W) :
    refine sum_eq rfl (fun n _=>?_)
    change _=g n*(harmonic ⌊x/(n:ℝ)⌋₊:ℝ)
    rw [harmonic_reciprocal,Nat.floor_div_natCast]
- have hsum:=(totientCorr_norm_summable hW).of_norm.mul_right (rlog x)
+ have hsum:=(zz2x hW).of_norm.mul_right (rlog x)
  rw [he,<- totientCorr_mass hW,<- tsum_mul_right]
  rw [<- (summable_of_ne_finset_zero hz).tsum_sub hsum]
  have hpoint:∀ n:ℕ,
@@ -7631,7 +7631,7 @@ private lemma cast_div_lower_bound {N d:ℕ} (hd:0 < d) (hdN:d≤ N) :
    omega
  exact_mod_cast (show N≤2*(N/d)*d by rwa [mul_assoc])
 
-private lemma sum_prime_log_over_prime_le (N:ℕ) (hN:0 < N) :
+private lemma zz6s (N:ℕ) (hN:0 < N) :
    ∑ p∈(finIoc 0 N).filter Nat.Prime,rlog p/(p:ℝ)≤2*rlog N:=by
  classical
  have he:∑ d∈finIoc 0 N,vonMangoldt d*((N/d:ℕ):ℝ) =
@@ -7684,12 +7684,12 @@ private lemma powerset_weighted_sum {ι:Type*} [DecidableEq ι] (S:Finset ι)
      rw [mul_comm (1+w a) (∏ i∈S,(1+w i)),mul_assoc,mul_add,hcancel]
    ring
 
-private lemma sqfreeTotient_prod_primes {W:ℕ} {s:Finset ℕ}
+private lemma zz31 {W:ℕ} {s:Finset ℕ}
    (hprime:∀ p∈s,p.Prime) (hW:∀ p∈s,¬ p∣W) :
    sqfreeTotient W (∏ p∈s,p)=∏ p∈s,((p:ℝ)-1)⁻¹:=by
- rw [(sqfreeTotient_mult W).map_prod_of_prime s hprime]
+ rw [(zz40 W).map_prod_of_prime s hprime]
  exact prod_congr rfl (fun p hp=>by
-   rw [sqfreeTotient_prime W (hprime p hp),if_neg (hW p hp)])
+   rw [zz3i W (hprime p hp),if_neg (hW p hp)])
 
 private lemma sum_small_products_le {W:ℕ} {T:Finset ℕ}
    (hp:∀ p∈T,p.Prime) (hc:∀ p∈T,¬ p∣W) {x:ℝ} :
@@ -7714,20 +7714,20 @@ private lemma sum_small_products_le {W:ℕ} {T:Finset ℕ}
  calc
    _=∑ s∈S,sqfreeTotient W (g s):=by
      refine sum_eq rfl (fun s hs=>?_)
-     exact (sqfreeTotient_prod_primes (hprime s hs) (fun p hp=>
+     exact (zz31 (hprime s hs) (fun p hp=>
        hc p (Finset.mem_powerset.mp (Finset.mem_filter.mp hs).1 hp))).symm
    _=∑ a∈S.image g,sqfreeTotient W a:=(sum_image hg).symm
    _≤_:=sum_le_of_subset hsub (fun n _ _=>by
      change 0≤ if Squarefree n ∧ n.Coprime W then (n.totient:ℝ)⁻¹ else 0
      split <;> positivity)
 
-private lemma sifted_euler_product_le {W:ℕ} (hW:0 < W) :
+private lemma zz3x {W:ℕ} (hW:0 < W) :
    ∃ C:ℝ,∀ R:ℝ,2≤ R ->
      ∏ p∈((finIoc 0 ⌊R⌋₊).filter fun p=>p.Prime ∧ ¬ p∣W),
          (1+((p:ℝ)-1)⁻¹) ≤
        8*((W.totient:ℝ)/W)*rlog R+C:=by
  classical
- obtain ⟨C,hC⟩:=sum_inv_totient_asymp hW
+ obtain ⟨C,hC⟩:=zz5a hW
  refine ⟨2*C,fun R hR=>?_⟩
  let T:=(finIoc 0 ⌊R⌋₊).filter fun p=>p.Prime ∧ ¬ p∣W
  let w:ℕ -> ℝ:=fun p=>((p:ℝ)-1)⁻¹
@@ -7768,7 +7768,7 @@ private lemma sifted_euler_product_le {W:ℕ} (hW:0 < W) :
      fun p h=>Finset.mem_filter.mpr ⟨mem_of_mem_filter p h,hp p h⟩
    exact (sum_le_of_subset hs (fun p _ _=>
      div_nonneg (log_natCast_nonneg p) (cast_nonneg _))).trans
-     ((sum_prime_log_over_prime_le ⌊R⌋₊ hN1).trans (mul_le_mul_of_nonneg_left
+     ((zz6s ⌊R⌋₊ hN1).trans (mul_le_mul_of_nonneg_left
        (log_le_log (Nat.cast_pos.mpr hN1) (floor_le (by linarith))) (by norm_num)))
  let bad:=T.powerset.filter (fun s=>¬ value s≤ R^4)
  have hbad:∑ s∈bad,weight s≤ A/2:=by
@@ -7844,7 +7844,7 @@ private lemma prod_add_sub_prod_le {ι:Type*} (s:Finset ι) (b δ:ι -> ℝ)
    _≤ b i*exp (δ i):=mul_le_mul_of_nonneg_left
      (by simpa [add_comm] using Real.add_one_le_exp (δ i)) (by linarith [hb i hi])
 
-private lemma abs_sum_kernel_difference_le {ι:Type*} [Fintype ι] [DecidableEq ι]
+private lemma zz6p {ι:Type*} [Fintype ι] [DecidableEq ι]
    {α:ι -> Type*} [∀ i,Fintype (α i)] (f g:∀ i,α i -> ℝ)
    (w:(∀ i,α i) -> ℝ) (C:ℝ) (hC₀:0≤ C) (hC:∀ a,|w a| ≤ C)
    (b δ:ι -> ℝ) (hb:∀ i,b i=∑ a:α i,|g i a|)
@@ -7900,7 +7900,7 @@ private lemma inv_square_tail_le (D n:ℕ) (hD:0 < D) :
 private def sieveMask {ι:Type*} [DecidableEq ι] (m:Option ι) (a:Finset ι):Finset ι:=
  m.elim a (fun i=>a.erase i)
 
-private lemma sieveMask_subset {ι:Type*} [DecidableEq ι] (m:Option ι) (a:Finset ι) :
+private lemma zz60 {ι:Type*} [DecidableEq ι] (m:Option ι) (a:Finset ι) :
    sieveMask m a ⊆ a:=by
  cases m with
  | none=>exact Finset.Subset.rfl
@@ -7922,7 +7922,7 @@ private noncomputable def diagonal {ι:Type*} [DecidableEq ι]
    w^(ab.1.card+ab.2.card-(sieveMask m ab.1).card)
  else 0
 
-private lemma sieveKernel_sub_diagonal_le {ι:Type*} [DecidableEq ι]
+private lemma zz6v {ι:Type*} [DecidableEq ι]
    {p:ℝ} (hp:3≤ p) (m:Option ι) (ab:Finset ι × Finset ι) :
    |sieveKernel p m ab-diagonal ((p-1)⁻¹) m ab| ≤
      2*(((p-1)⁻¹)^(2:ℕ)):=by
@@ -7934,8 +7934,8 @@ private lemma sieveKernel_sub_diagonal_le {ι:Type*} [DecidableEq ι]
  have hq:0 < q:=by cases m <;> dsimp [q] <;> linarith
  have hw₀:0 < w:=inv_pos.mpr (by linarith)
  have hw₁:w≤1:=inv_le_one_of_one_le₀ (by linarith)
- have ha:a'.card≤ a.card:=card_le_card (sieveMask_subset _ _)
- have hb:b'.card≤ b.card:=card_le_card (sieveMask_subset _ _)
+ have ha:a'.card≤ a.card:=card_le_card (zz60 _ _)
+ have hb:b'.card≤ b.card:=card_le_card (zz60 _ _)
  have hia:(a' ∩ b').card≤ a'.card:=card_le_card Finset.inter_subset_left
  have hib:(a' ∩ b').card≤ b'.card:=card_le_card Finset.inter_subset_right
  have hsquare:0≤ w^2:=sq_nonneg w
@@ -8036,7 +8036,7 @@ private lemma diagonal_nonneg {ι:Type*} [DecidableEq ι] {w:ℝ} (hw:0≤ w)
  · exact pow_nonneg hw _
  · exact le_rfl
 
-private lemma sum_pow_card_finset {ι:Type*} [Fintype ι] [DecidableEq ι] (w:ℝ) :
+private lemma zz3h {ι:Type*} [Fintype ι] [DecidableEq ι] (w:ℝ) :
    (∑ a:Finset ι,w^a.card)=(1+w)^Fintype.card ι:=by
  calc
    _=∑ a∈(Finset.univ:Finset ι).powerset,∏ _i∈a,w:=by
@@ -8098,16 +8098,16 @@ private lemma diagonal_mass {ι:Type*} [Fintype ι] [DecidableEq ι] {w:ℝ} (hw
    (∑ ab:Finset ι × Finset ι,|diagonal w m ab|) =
      (1+w)^(Fintype.card ι+m.elim 0 (fun _=>1)):=by
  simp only [abs_of_nonneg (diagonal_nonneg hw _ _),sum_prod_type,
-   diagonal_inner,<- sum_mul,sum_pow_card_finset]
+   diagonal_inner,<- sum_mul,zz3h]
  cases m <;> simp [pow_succ]
 
-private lemma sieveKernel_local_mass_bound {ι:Type*} [Fintype ι] [DecidableEq ι] {p:ℝ} (hp:3≤ p)
+private lemma zz6g {ι:Type*} [Fintype ι] [DecidableEq ι] {p:ℝ} (hp:3≤ p)
    (m:Option ι) :
    (∑ ab:Finset ι × Finset ι,|sieveKernel p m ab-diagonal ((p-1)⁻¹) m ab|) ≤
      2*((Fintype.card (Finset ι × Finset ι):ℕ):ℝ)*((p-1)⁻¹)^(2:ℕ):=by
  calc
    _≤∑ _ab:Finset ι × Finset ι,2*((p-1)⁻¹)^(2:ℕ):=
-     sum_le_sum (fun ab _=>sieveKernel_sub_diagonal_le hp m ab)
+     sum_le_sum (fun ab _=>zz6v hp m ab)
    _=_:=by rw [sum_const,card_univ,nsmul_eq_mul]; ring
 
 private lemma sum_inv_square_Ioc_le (D N:ℕ) (hD:0 < D) :
@@ -8135,15 +8135,15 @@ private lemma sum_inv_square_Ioc_le (D N:ℕ) (hD:0 < D) :
 private noncomputable def siftPrimes (W:ℕ) (R:ℝ):Finset ℕ:=
  (finIoc 0 ⌊R⌋₊).filter (fun p=>p.Prime ∧ ¬ p∣W)
 
-private lemma siftPrimes_prime {W:ℕ} {R:ℝ} {p:ℕ} (hp:p∈siftPrimes W R) :
+private lemma zz01 {W:ℕ} {R:ℝ} {p:ℕ} (hp:p∈siftPrimes W R) :
    p.Prime:=(Finset.mem_filter.mp hp).2.1
 
-private lemma siftPrimes_not_dvd {W:ℕ} {R:ℝ} {p:ℕ} (hp:p∈siftPrimes W R) :
+private lemma zz0r {W:ℕ} {R:ℝ} {p:ℕ} (hp:p∈siftPrimes W R) :
    ¬ p∣W:=(Finset.mem_filter.mp hp).2.2
 
 private noncomputable def primeFactor (p:ℕ):ℝ:=((p:ℝ)-1)⁻¹
 
-private lemma primeFactor_nonneg {p:ℕ} (hp:p.Prime):0≤ primeFactor p:=by
+private lemma zz0s {p:ℕ} (hp:p.Prime):0≤ primeFactor p:=by
  have hp₂:(2:ℝ)≤ p:=by exact_mod_cast hp.two_le
  exact inv_nonneg.mpr (by linarith)
 
@@ -8152,17 +8152,17 @@ private lemma siftedPrime_square_tail {D W:ℕ} (hD:0 < D)
    ∑ p∈siftPrimes W R,(primeFactor p)^2≤4/(D:ℝ):=by
  have hsub:siftPrimes W R ⊆ finIoc D ⌊R⌋₊:=by
    intro p hp
-   have hbound:D < p:=lt_of_not_ge (fun h=>siftPrimes_not_dvd hp (hW p h (siftPrimes_prime hp)))
+   have hbound:D < p:=lt_of_not_ge (fun h=>zz0r hp (hW p h (zz01 hp)))
    exact Finset.mem_Ioc.mpr ⟨hbound,(Finset.mem_Ioc.mp (mem_of_mem_filter p hp)).2⟩
  have hpoint:∀ p∈siftPrimes W R,(primeFactor p)^2≤4*((p:ℝ)⁻¹)^2:=by
    intro p hp
-   have hp₂:(2:ℝ)≤ p:=by exact_mod_cast (siftPrimes_prime hp).two_le
+   have hp₂:(2:ℝ)≤ p:=by exact_mod_cast (zz01 hp).two_le
    have hp₀:(0:ℝ) < p:=by linarith
    have hle:primeFactor p≤2*(p:ℝ)⁻¹:=by
      unfold primeFactor
      rw [inv_eq_one_div,inv_eq_one_div,mul_one_div,div_le_div_iff₀ (by linarith) hp₀,one_mul]
      linarith
-   have hs:=pow_le_pow_left₀ (primeFactor_nonneg (siftPrimes_prime hp)) hle 2
+   have hs:=pow_le_pow_left₀ (zz0s (zz01 hp)) hle 2
    exact hs.trans_eq (by ring)
  calc
    _≤∑ p∈siftPrimes W R,4*((p:ℝ)⁻¹)^2:=sum_le_sum hpoint
@@ -8172,7 +8172,7 @@ private lemma siftedPrime_square_tail {D W:ℕ} (hD:0 < D)
      rw [<- mul_sum,div_eq_mul_inv]
      exact mul_le_mul_of_nonneg_left (sum_inv_square_Ioc_le D ⌊R⌋₊ hD) (by norm_num)
 
-private lemma global_sieve_kernel_difference {ι:Type*} [Fintype ι] [DecidableEq ι]
+private lemma zz4z {ι:Type*} [Fintype ι] [DecidableEq ι]
    {D W:ℕ} (hD:2≤ D) (hW:∀ p≤ D,p.Prime -> p∣W) (R:ℝ) (m:Option ι)
    (v:(siftPrimes W R -> Finset ι × Finset ι) -> ℝ) {C:ℝ} (hC:0≤ C)
    (hv:∀ a,|v a| ≤ C) :
@@ -8189,20 +8189,20 @@ private lemma global_sieve_kernel_difference {ι:Type*} [Fintype ι] [DecidableE
  let δ:T -> ℝ:=fun p=>∑ ab:Finset ι × Finset ι,
    |sieveKernel (p:ℕ) m ab-diagonal (primeFactor p) m ab|
  have hb:∀ p:T,1≤ b p:=fun p=>one_le_pow₀
-   (by linarith [primeFactor_nonneg (siftPrimes_prime p.2)])
- have h:=abs_sum_kernel_difference_le (ι:=T) (α:=fun _=>Finset ι × Finset ι)
+   (by linarith [zz0s (zz01 p.2)])
+ have h:=zz6p (ι:=T) (α:=fun _=>Finset ι × Finset ι)
    (fun p=>sieveKernel (p:ℕ) m) (fun p=>diagonal (primeFactor p) m)
    v C hC hv b δ (fun p=>(diagonal_mass
-     (primeFactor_nonneg (siftPrimes_prime p.2)) m).symm) (fun _=>rfl) hb
+     (zz0s (zz01 p.2)) m).symm) (fun _=>rfl) hb
  have hδ:∑ p:T,δ p≤8*K/(D:ℝ):=by
    calc
      _≤∑ p:T,(2*K)*(primeFactor p)^2:=by
        refine sum_le_sum (fun p _=>?_)
-       have hprime:=siftPrimes_prime p.2
-       have hdvd:=siftPrimes_not_dvd p.2
+       have hprime:=zz01 p.2
+       have hdvd:=zz0r p.2
        have hgt:D < (p:ℕ):=lt_of_not_ge (fun he=>hdvd (hW p he hprime))
        have hp3:3≤(p:ℕ):=by omega
-       exact sieveKernel_local_mass_bound (by exact_mod_cast hp3) m
+       exact zz6g (by exact_mod_cast hp3) m
      _=2*K*∑ p∈T,(primeFactor p)^2:=by
        rw [<- mul_sum]
        exact congrArg (fun x:ℝ=>2*K*x)
@@ -8217,11 +8217,11 @@ private lemma global_sieve_kernel_difference {ι:Type*} [Fintype ι] [DecidableE
  exact h.trans (mul_le_mul_of_nonneg_left
    (sub_le_sub_right (Real.exp_le_exp.mpr hδ) 1)
    (mul_nonneg hC (pow_nonneg (prod_nonneg (fun p hp=>
-     by linarith [primeFactor_nonneg (siftPrimes_prime hp)])) _)))
+     by linarith [zz0s (zz01 hp)])) _)))
 
 /- ### Affine progressions and the prime-count conclusion -/
 
-private lemma exists_sifted_affine_progression {ι:Type*} [Fintype ι] [DecidableEq ι]
+private lemma zz4a {ι:Type*} [Fintype ι] [DecidableEq ι]
    (h:ι -> ℕ) (hh:Injective h) {M b:ℕ} (hM:0 < M)
    (hadm:∀ p,p.Prime -> ∃ x,∀ i,¬ p∣M*x+b+h i) (D:ℕ) :
    ∃ W ν:ℕ,0 < W ∧ M∣W ∧ ν < W ∧ ν ≡ b [MOD M] ∧
@@ -8290,7 +8290,7 @@ private lemma primeLog_sum_le_card {ι:Type*} [Fintype ι] (n:ι -> ℕ) {L:ℝ}
      sum_le_sum (fun i hi=>hL i (Finset.mem_filter.mp hi).2)
    _=_:=by rw [sum_const,nsmul_eq_mul]
 
-private lemma exists_prime_count_of_moments {ι:Type*} [Fintype ι] (r:ℕ) (S:Finset ℕ)
+private lemma zz5v {ι:Type*} [Fintype ι] (r:ℕ) (S:Finset ℕ)
    (f:ℕ -> ι -> ℕ) (u:ℕ -> ℝ) {L:ℝ} (hL:0≤ L)
    (hlog:∀ n∈S,∀ i,(f n i).Prime -> rlog (f n i)≤ L)
    (h:(r:ℝ)*L*(∑ n∈S,u n^2) <
@@ -8383,7 +8383,7 @@ private lemma logBox_mass_asymp {W:ℕ} (hW:0 < W) :
    ∃ C:ℝ,0≤ C ∧ ∀ {L:ℕ} (R:ℝ),1≤ R -> ∀ j:Fin L,
      |(∑ d∈logBox R j,sqfreeTotient W d) -
        (W.totient:ℝ)/(W:ℝ)*rlog R/(L:ℝ)| ≤ C:=by
- obtain ⟨C,hC⟩:=sum_inv_totient_asymp hW
+ obtain ⟨C,hC⟩:=zz5a hW
  have hC₀:0≤ C:=(abs_nonneg _).trans (hC 1 le_rfl)
  refine ⟨2*C,by linarith,fun {L} R hR j=>?_⟩
  have hR₀:0 < R:=by linarith
@@ -8448,11 +8448,11 @@ private lemma sum_sifted_subsets_eq (W:ℕ) (R:ℝ) (A:Finset ℕ)
  have hprime:∀ s:Finset T,∀ p∈s.map e,p.Prime:=by
    intro s p hp
    obtain ⟨p,_,rfl⟩:=Finset.mem_map.mp hp
-   exact siftPrimes_prime p.2
+   exact zz01 p.2
  have hndvd:∀ s:Finset T,∀ p∈s.map e,¬ p∣W:=by
    intro s p hp
    obtain ⟨p,_,rfl⟩:=Finset.mem_map.mp hp
-   exact siftPrimes_not_dvd p.2
+   exact zz0r p.2
  have hval (s:Finset T):(∏ p∈s.map e,p)=primeProd s:=by
    rw [prod_map]; rfl
  have hinj:Injective (primeProd (T:=T)):=by
@@ -8460,7 +8460,7 @@ private lemma sum_sifted_subsets_eq (W:ℕ) (R:ℝ) (A:Finset ℕ)
    apply Finset.map_injective e
    rw [<- primeFactors_prod (hprime s),<- primeFactors_prod (hprime t),hval,hval,hst]
  have hweight (s:Finset T):sqfreeTotient W (primeProd s)=primeWeight s:=by
-   rw [<- hval s,sqfreeTotient_prod_primes (hprime s) (hndvd s),prod_map]
+   rw [<- hval s,zz31 (hprime s) (hndvd s),prod_map]
    rfl
  change (∑ s∈S,primeWeight s)=_
  calc
@@ -8563,7 +8563,7 @@ private lemma diagonal_eq_cells {ι:Type*} [Fintype ι] [DecidableEq ι]
      rw [herase] at hsplit
      omega
    rw [hcard,<- pow_add,<- h]
-   have hle:(sieveMask m a).card≤ b.card:=h ▸ card_le_card (sieveMask_subset m b)
+   have hle:(sieveMask m a).card≤ b.card:=h ▸ card_le_card (zz60 m b)
    congr 1
    omega
  · unfold diagonal
@@ -8651,7 +8651,7 @@ private lemma residueRange_card_bounds {N q a:ℕ} (hq:0 < q) :
        (Finset.mem_filter.mp hm).2.trans (Finset.mem_filter.mp hn).2.symm
      rw [<- div_add_mod m q,<- div_add_mod n q,h,he]
 
-private lemma residueRange_error {x:ℝ} (hx:0≤ x) {q a:ℕ} (hq:0 < q) :
+private lemma zz41 {x:ℝ} (hx:0≤ x) {q a:ℕ} (hq:0 < q) :
    |((residueRange ⌊x⌋₊ q a).card:ℝ)-x/(q:ℝ)| ≤ 1:=by
  obtain ⟨hl,hu⟩:=residueRange_card_bounds (N:=⌊x⌋₊) (a:=a) hq
  have hnn:0≤ x/(q:ℝ):=div_nonneg hx (cast_nonneg q)
@@ -8701,8 +8701,8 @@ private lemma residueInterval_error {x y:ℝ} (hx:0≤ x) (hxy:x≤ y) {q a:ℕ}
    (((residueRange ⌊x⌋₊ q a).card:ℝ)-x/(q:ℝ))
  simp only [sub_zero,zero_sub,abs_neg] at htri
  exact htri.trans (by
-   have h:=add_le_add (residueRange_error (hx.trans hxy) (a:=a) hq)
-     (residueRange_error hx (a:=a) hq)
+   have h:=add_le_add (zz41 (hx.trans hxy) (a:=a) hq)
+     (zz41 hx (a:=a) hq)
    norm_num at h ⊢
    exact h)
 
@@ -8715,22 +8715,22 @@ private noncomputable def apError (x:ℝ) (q a:ℕ):ℝ:=
 private def coprimeResidues (q:ℕ):Finset ℕ:=
  (Finset.range (q+2)).filter (fun a=>a.Coprime q)
 
-private lemma coprimeResidues_nonempty (q:ℕ):(coprimeResidues q).Nonempty:=
+private lemma zz3l (q:ℕ):(coprimeResidues q).Nonempty:=
  ⟨1,Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),Nat.coprime_one_left _⟩⟩
 
 private noncomputable def maxAPError (x:ℝ) (q:ℕ):ℝ:=
  ((coprimeResidues q).image (apError x q)).max'
-   ((coprimeResidues_nonempty q).image _)
+   ((zz3l q).image _)
 
-private lemma exists_worst_progression_residue (x:ℝ) (q:ℕ) :
+private lemma zz0n (x:ℝ) (q:ℕ) :
    ∃ a:ℕ,a.Coprime q ∧ maxAPError x q=apError x q a:=by
  have h:=Finset.max'_mem ((coprimeResidues q).image (apError x q))
-   ((coprimeResidues_nonempty q).image _)
+   ((zz3l q).image _)
  obtain ⟨a,ha,he⟩:=Finset.mem_image.mp h
  exact ⟨a,(Finset.mem_filter.mp ha).2,he.symm⟩
 
-private lemma maxAPError_nonneg (x:ℝ) (q:ℕ):0≤ maxAPError x q:=by
- obtain ⟨a,-,ha⟩:=exists_worst_progression_residue x q
+private lemma zz0m (x:ℝ) (q:ℕ):0≤ maxAPError x q:=by
+ obtain ⟨a,-,ha⟩:=zz0n x q
  exact ha ▸ abs_nonneg _
 
 private lemma apError_le_worst {x:ℝ} {q a:ℕ} (hq:0 < q) (ha:a.Coprime q) :
@@ -8760,7 +8760,7 @@ private lemma apError_crude {x:ℝ} (hx:2≤ x) {q a:ℕ} (hq:0 < q)
  have hφ:(0:ℝ) < q.totient:=Nat.cast_pos.mpr (Nat.totient_pos.mpr hq)
  have hlog:0≤ rlog x:=log_nonneg (by linarith)
  have hpos:0≤ thetaAP x q a:=sum_nonneg (fun p _=>log_natCast_nonneg p)
- have hsize:=(abs_le.mp (residueRange_error (by linarith:0≤ x) (a:=a) hq)).2
+ have hsize:=(abs_le.mp (zz41 (by linarith:0≤ x) (a:=a) hq)).2
  have hsz:((residueRange ⌊x⌋₊ q a).card:ℝ)≤2*(x/(q.totient:ℝ)):=by
    have h₁:1≤ x/(q:ℝ):=(le_div_iff₀ hq').mpr (by simpa using hqx)
    have h₂:x/(q:ℝ)≤ x/(q.totient:ℝ):=
@@ -8790,7 +8790,7 @@ private lemma apError_crude {x:ℝ} (hx:2≤ x) {q a:ℕ} (hq:0 < q)
 private lemma maxAPError_crude {x:ℝ} (hx:2≤ x) {q:ℕ} (hq:0 < q)
    (hqx:(q:ℝ)≤ x) :
    maxAPError x q≤(2*rlog x+1)*(x/(q.totient:ℝ)):=by
- obtain ⟨a,-,ha⟩:=exists_worst_progression_residue x q
+ obtain ⟨a,-,ha⟩:=zz0n x q
  rw [ha]
  exact apError_crude hx hq hqx
 
@@ -8805,20 +8805,20 @@ private lemma sum_maxAPError {hbv:HasBombieriVinogradov} {A:ℝ} (hA:0 < A) :
      ∑ q∈finIcc 1 Q,maxAPError x q≤ C*x/rlog x^A:=by
  obtain ⟨B,C,h⟩:=hbv A hA
  refine ⟨B,C,fun x hx Q hQ=>?_⟩
- choose a ha he using (exists_worst_progression_residue x)
+ choose a ha he using (zz0n x)
  have hsum:=h x hx a ha
  calc
    _≤∑ q∈finIcc 1 ⌊sqrt x/rlog x^B⌋₊,maxAPError x q:=
      sum_le_of_subset
        (fun q hq=>Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hq).1,(Finset.mem_Icc.mp hq).2.trans hQ⟩)
-       (fun q _ _=>maxAPError_nonneg x q)
+       (fun q _ _=>zz0m x q)
    _≤_:=by simp_rw [he]; exact hsum
 
 private noncomputable def tupleBoxWeight {ι:Type*} [Fintype ι] [DecidableEq ι] {L:ℕ}
    (R:ℝ) (c:(ι -> Fin L) -> ℝ) (n:ι -> ℕ):ℝ:=
  ∑ a:ι -> Fin L,c a*∏ i:ι,(if n i∈logBox R (a i) then 1 else 0)
 
-private lemma tupleBoxWeight_eq_sum_filter {ι:Type*} [Fintype ι] [DecidableEq ι] {L:ℕ}
+private lemma zz1s {ι:Type*} [Fintype ι] [DecidableEq ι] {L:ℕ}
    (R:ℝ) (c:(ι -> Fin L) -> ℝ) (n:ι -> ℕ) :
    tupleBoxWeight R c n=∑ a∈Finset.univ.filter (fun a=>∀ i,n i∈logBox R (a i)),c a:=by
  classical
@@ -8833,12 +8833,12 @@ private lemma tupleBoxWeight_eq_sum_filter {ι:Type*} [Fintype ι] [DecidableEq 
    rw [he,mul_zero]
    exact (if_neg ha).symm
 
-private lemma abs_tupleBoxWeight_le {ι:Type*} [Fintype ι] [DecidableEq ι] {L:ℕ}
+private lemma zz2a {ι:Type*} [Fintype ι] [DecidableEq ι] {L:ℕ}
    {R:ℝ} (hR:1≤ R) (c:(ι -> Fin L) -> ℝ) {C:ℝ} (hC:0≤ C)
    (hc:∀ a,|c a| ≤ C) (n:ι -> ℕ) :
    |tupleBoxWeight R c n| ≤ C:=by
  classical
- rw [tupleBoxWeight_eq_sum_filter]
+ rw [zz1s]
  let S:Finset (ι -> Fin L):=Finset.univ.filter (fun a=>∀ i,n i∈logBox R (a i))
  have hsub:S.card≤1:=by
    apply Finset.card_le_one.mpr
@@ -8860,13 +8860,13 @@ private lemma tupleBoxWeight_support {ι:Type*} [Fintype ι] [DecidableEq ι] {L
    (hc:∀ a,L < ∑ i,((a i).val+1) -> c a=0) (n:ι -> ℕ)
    (hn:R < ∏ i,(n i:ℝ)):tupleBoxWeight R c n=0:=by
  classical
- rw [tupleBoxWeight_eq_sum_filter]
+ rw [zz1s]
  refine sum_eq_zero (fun a ha=>?_)
  apply hc
  by_contra! h
  exact (not_le_of_gt hn) (logBox_product_le hL hR h (Finset.mem_filter.mp ha).2)
 
-private lemma integrate_two_product_weights {ι:Type*} [Fintype ι] [DecidableEq ι]
+private lemma zz1l {ι:Type*} [Fintype ι] [DecidableEq ι]
    {σ δ:Type*} [Fintype σ] [Fintype δ]
    (a b:(ι -> σ) -> ℝ) (f g:ι -> σ -> δ -> ℝ) (K:ι -> δ -> ℝ) :
    ∑ z:ι -> δ,
@@ -8893,7 +8893,7 @@ private lemma integrate_two_product_weights {ι:Type*} [Fintype ι] [DecidableEq
 private noncomputable def boxMass {L:ℕ} (W:ℕ) (R:ℝ) (j:Fin L):ℝ:=
  ∑ n∈logBox R j,sqfreeTotient W n
 
-private lemma sifted_box_mass {L W:ℕ} {R:ℝ} (hR:1≤ R) (j:Fin L) :
+private lemma zz79 {L W:ℕ} {R:ℝ} (hR:1≤ R) (j:Fin L) :
    (∑ s:Finset (siftPrimes W R),
      (if primeProd s∈logBox R j then 1 else 0)*primeWeight s) =
      boxMass W R j:=by
@@ -8924,7 +8924,7 @@ private lemma coordDiag_box_integral {ι:Type*} [DecidableEq ι]
    change (∑ s:Finset T,∑ t:Finset T,
      f s*g t*(primeWeight s*primeWeight t))=_
    simp_rw [hp]
-   rw [<- sum_mul_sum,sifted_box_mass hR a,sifted_box_mass hR b]
+   rw [<- sum_mul_sum,zz79 hR a,zz79 hR b]
  · simp only [coordDiag,if_neg hi]
    have hs:∀ s:Finset T,
         (∑ t:Finset T,f s*g t*(if s=t then primeWeight s else 0)) =
@@ -8940,7 +8940,7 @@ private lemma coordDiag_box_integral {ι:Type*} [DecidableEq ι]
    simp_rw [hs]
    by_cases hab:a=b
    · subst b
-     rw [if_pos rfl,<- sifted_box_mass hR a]
+     rw [if_pos rfl,<- zz79 hR a]
      refine sum_eq rfl (fun s _=>?_)
      change (if primeProd s∈logBox R a then (1:ℝ) else 0) *
          (if primeProd s∈logBox R a then (1:ℝ) else 0)*primeWeight s =
@@ -8972,7 +8972,7 @@ private lemma diagonal_eq_boxMoment {ι:Type*} [Fintype ι] [DecidableEq ι]
    tupleBoxWeight R c (fun i=>primeProd (z i).2))]
  unfold tupleBoxWeight boxMoment
  let T:=siftPrimes W R
- rw [integrate_two_product_weights c c
+ rw [zz1l c c
    (fun _ j (s:Finset T × Finset T)=>if primeProd s.1∈logBox R j then 1 else 0)
    (fun _ j (s:Finset T × Finset T)=>if primeProd s.2∈logBox R j then 1 else 0)
    (fun i=>coordDiag (fun p:T=>primeFactor p) m i)]
@@ -9054,7 +9054,7 @@ private lemma exists_sieve_residue {W ν:ℕ} (hW:0 < W) (S:Finset ℕ)
    · simpa [q,r] using hn
    · exact (hroot p hp).mpr (hs p hp)
 
-private lemma sieve_residue_shift_coprime {W ν:ℕ} (S:Finset ℕ)
+private lemma zz6u {W ν:ℕ} (S:Finset ℕ)
    (hp:∀ p∈S,p.Prime) (hn:∀ p∈S,¬ p∣W) (a:ℕ -> ℕ)
    {z c:ℕ} (hz:z ≡ ν [MOD W] ∧ ∀ p∈S,p∣z+a p)
    (hc:(ν+c).Coprime W)
@@ -9134,7 +9134,7 @@ private lemma thetaAP_interval {x y:ℝ} (hx:0≤ x) (hxy:x≤ y)
    omega
  rw [<- hu,sum_union hd,add_sub_cancel_left]
 
-private lemma primeResidueInterval_error {x y:ℝ} (hx:0≤ x) (hxy:x≤ y)
+private lemma zz7m {x y:ℝ} (hx:0≤ x) (hxy:x≤ y)
    {q a c:ℕ} (hq:0 < q) (ha:(a+c).Coprime q) :
    |(∑ n∈(finIoc ⌊x⌋₊ ⌊y⌋₊).filter (fun n=>n ≡ a [MOD q]),primeLog (n+c)) -
      (y-x)/(q.totient:ℝ)| ≤
@@ -9155,7 +9155,7 @@ private lemma primeResidueInterval_error {x y:ℝ} (hx:0≤ x) (hxy:x≤ y)
 
 /- ### Expanding the sieve weights into congruence conditions -/
 
-private lemma card_le_one_cases {ι:Type*} [DecidableEq ι] {s:Finset ι} (h:s.card≤1) :
+private lemma zz4r {ι:Type*} [DecidableEq ι] {s:Finset ι} (h:s.card≤1) :
    s=∅ ∨ ∃ i,s={i}:=by
  rcases s.eq_empty_or_nonempty with he | ⟨i,hi⟩
  · exact Or.inl he
@@ -9172,7 +9172,7 @@ private noncomputable def pairMean {ι:Type*} [DecidableEq ι]
  else if (d ∪ e).card=1 ∧ sieveMask m (d ∪ e)=d ∪ e
    then (m.elim p (fun _=>p-1))⁻¹ else 0
 
-private lemma localCoeff_empty {ι:Type*} [Fintype ι] [DecidableEq ι]
+private lemma zz61 {ι:Type*} [Fintype ι] [DecidableEq ι]
    (p:ℝ) (f:Finset ι -> ℝ) :
    (∑ d:Finset ι,localCoeff p ∅ d*f d)=f ∅:=by
  rw [sum_eq_single ∅]
@@ -9182,7 +9182,7 @@ private lemma localCoeff_empty {ι:Type*} [Fintype ι] [DecidableEq ι]
    simp [localCoeff,hn]
  · simp
 
-private lemma localCoeff_singleton {ι:Type*} [Fintype ι] [DecidableEq ι]
+private lemma zz1a {ι:Type*} [Fintype ι] [DecidableEq ι]
    (p:ℝ) (i:ι) (f:Finset ι -> ℝ) :
    (∑ d:Finset ι,localCoeff p {i} d*f d)=(p-1)⁻¹*(f ∅-p*f {i}):=by
  classical
@@ -9205,7 +9205,7 @@ private lemma localCoeff_singleton {ι:Type*} [Fintype ι] [DecidableEq ι]
    have hn:¬ d ⊆ {i}:=fun h=>hd (Finset.mem_filter.mpr ⟨mem_univ _,h⟩)
    simp [localCoeff,hn]
 
-private lemma sieveMask_singleton {ι:Type*} [DecidableEq ι] (m:Option ι) (i:ι) :
+private lemma zz0z {ι:Type*} [DecidableEq ι] (m:Option ι) (i:ι) :
    sieveMask m {i}=if some i=m then ∅ else {i}:=by
  by_cases h:some i=m
  · subst m
@@ -9219,14 +9219,14 @@ private lemma sieveMask_singleton {ι:Type*} [DecidableEq ι] (m:Option ι) (i:�
      simp [sieveMask,Finset.mem_erase,Finset.mem_singleton,and_iff_right_of_imp
        (fun ha:a=i=>ha ▸ hij)]
 
-private lemma pairMean_empty {ι:Type*} [DecidableEq ι] (p:ℝ) (m:Option ι) :
+private lemma zz3f {ι:Type*} [DecidableEq ι] (p:ℝ) (m:Option ι) :
    pairMean p m (∅:Finset ι) ∅=1:=by simp [pairMean]
 
-private lemma pairMean_union_singleton {ι:Type*} [DecidableEq ι] (p:ℝ) (m:Option ι)
+private lemma zz0j {ι:Type*} [DecidableEq ι] (p:ℝ) (m:Option ι)
    {d e:Finset ι} {i:ι} (h:d ∪ e={i}) :
    pairMean p m d e=if some i=m then 0 else (m.elim p (fun _=>p-1))⁻¹:=by
  unfold pairMean
- rw [h,sieveMask_singleton]
+ rw [h,zz0z]
  by_cases hi:some i=m <;> simp [hi]
 
 private lemma pairMean_two {ι:Type*} [DecidableEq ι] (p:ℝ) (m:Option ι)
@@ -9239,7 +9239,7 @@ private lemma pairMean_two {ι:Type*} [DecidableEq ι] (p:ℝ) (m:Option ι)
  unfold pairMean
  rw [if_neg he,if_neg (fun h=>by have:=h.1; omega)]
 
-private lemma local_kernel_as_coefficient_sum {ι:Type*} [Fintype ι] [DecidableEq ι]
+private lemma zz4l {ι:Type*} [Fintype ι] [DecidableEq ι]
    (p:ℝ) (m:Option ι) (a b:Finset ι) :
    (∑ d:Finset ι,∑ e:Finset ι,localCoeff p a d*localCoeff p b e *
      pairMean p m d e)=sieveKernel p m (a,b):=by
@@ -9255,37 +9255,37 @@ private lemma local_kernel_as_coefficient_sum {ι:Type*} [Fintype ι] [Decidable
        simp only [mul_sum,mul_assoc]
      change (∑ d:Finset ι,∑ e:Finset ι,C a d*C b e*M d e)=_
      rw [hsum]
-     rcases card_le_one_cases ha with (rfl | ⟨i,rfl⟩) <;>
-       rcases card_le_one_cases hb with (rfl | ⟨j,rfl⟩)
-     · cases m <;> simp [C,M,localCoeff_empty,pairMean_empty,sieveKernel,sieveMask]
+     rcases zz4r ha with (rfl | ⟨i,rfl⟩) <;>
+       rcases zz4r hb with (rfl | ⟨j,rfl⟩)
+     · cases m <;> simp [C,M,zz61,zz3f,sieveKernel,sieveMask]
      · dsimp only [C,M]
-       rw [localCoeff_empty,localCoeff_singleton,pairMean_empty,
-         pairMean_union_singleton p m (by simp:(∅:Finset ι) ∪ {j}={j})]
+       rw [zz61,zz1a,zz3f,
+         zz0j p m (by simp:(∅:Finset ι) ∪ {j}={j})]
        by_cases h:some j=m <;>
-         simp [sieveKernel,sieveMask_singleton,h,show sieveMask m (∅:Finset ι)=∅ by cases m <;> simp [sieveMask],
+         simp [sieveKernel,zz0z,h,show sieveMask m (∅:Finset ι)=∅ by cases m <;> simp [sieveMask],
            div_eq_mul_inv] <;> ring_nf <;> simp
      · dsimp only [C,M]
-       rw [localCoeff_singleton]
-       simp_rw [localCoeff_empty]
-       rw [pairMean_empty,pairMean_union_singleton p m (by simp:({i}:Finset ι) ∪ ∅={i})]
+       rw [zz1a]
+       simp_rw [zz61]
+       rw [zz3f,zz0j p m (by simp:({i}:Finset ι) ∪ ∅={i})]
        by_cases h:some i=m <;>
-         simp [sieveKernel,sieveMask_singleton,h,show sieveMask m (∅:Finset ι)=∅ by cases m <;> simp [sieveMask],
+         simp [sieveKernel,zz0z,h,show sieveMask m (∅:Finset ι)=∅ by cases m <;> simp [sieveMask],
            div_eq_mul_inv] <;> ring_nf <;> simp
      · dsimp only [C,M]
-       rw [localCoeff_singleton]
-       simp_rw [localCoeff_singleton]
-       rw [pairMean_empty,
-         pairMean_union_singleton p m (by simp:(∅:Finset ι) ∪ {j}={j}),
-         pairMean_union_singleton p m (by simp:({i}:Finset ι) ∪ ∅={i})]
+       rw [zz1a]
+       simp_rw [zz1a]
+       rw [zz3f,
+         zz0j p m (by simp:(∅:Finset ι) ∪ {j}={j}),
+         zz0j p m (by simp:({i}:Finset ι) ∪ ∅={i})]
        by_cases hij:i=j
        · subst j
-         rw [pairMean_union_singleton p m (by simp:({i}:Finset ι) ∪ {i}={i})]
+         rw [zz0j p m (by simp:({i}:Finset ι) ∪ {i}={i})]
          by_cases hi:some i=m <;>
-           simp [sieveKernel,sieveMask_singleton,hi,div_eq_mul_inv,pow_succ] <;> ring
+           simp [sieveKernel,zz0z,hi,div_eq_mul_inv,pow_succ] <;> ring
        · rw [pairMean_two p m hij]
          by_cases hi:some i=m <;> by_cases hj:some j=m
          · exact (hij (Option.some.inj (hi.trans hj.symm))).elim
-         all_goals simp [sieveKernel,sieveMask_singleton,hi,hj,Ne.symm hij,Finset.inter_singleton,
+         all_goals simp [sieveKernel,zz0z,hi,hj,Ne.symm hij,Finset.inter_singleton,
            div_eq_mul_inv,pow_succ] <;> ring
    · simp [localCoeff,sieveKernel,hb]
  · simp [localCoeff,sieveKernel,ha]
@@ -9302,7 +9302,7 @@ private def sievePairEquiv (β ι:Type*) :
  left_inv d:=Prod.ext rfl rfl
  right_inv z:=funext (fun _=>Prod.eta _)
 
-private lemma expanded_modelMoment_eq_kernel {β ι:Type*} [Fintype β] [DecidableEq β]
+private lemma zz50 {β ι:Type*} [Fintype β] [DecidableEq β]
    [Fintype ι] [DecidableEq ι] (p:β -> ℝ) (y:(β -> Finset ι) -> ℝ) (m:Option ι) :
    (∑ d:β -> Finset ι,∑ e:β -> Finset ι,
      expandedWeight p y d*expandedWeight p y e *
@@ -9323,7 +9323,7 @@ private lemma expanded_modelMoment_eq_kernel {β ι:Type*} [Fintype β] [Decidab
    _=∑ r:β -> Finset ι,∑ s:β -> Finset ι,y r*y s *
        ∏ j:β,sieveKernel (p j) m (r j,s j):=by
      unfold expandedWeight
-     rw [integrate_two_product_weights y y
+     rw [zz1l y y
        (fun j r (z:Finset ι × Finset ι)=>localCoeff (p j) r z.1)
        (fun j s (z:Finset ι × Finset ι)=>localCoeff (p j) s z.2)
        (fun j z=>pairMean (p j) m z.1 z.2)]
@@ -9331,7 +9331,7 @@ private lemma expanded_modelMoment_eq_kernel {β ι:Type*} [Fintype β] [Decidab
      congr 1
      refine prod_congr rfl (fun j _=>?_)
      rw [sum_prod_type]
-     exact local_kernel_as_coefficient_sum (p j) m (r j) (s j)
+     exact zz4l (p j) m (r j) (s j)
    _=_:=by
      rw [<- sum_prod_type' (fun (r s:β -> Finset ι)=>
        y r*y s*∏ j:β,sieveKernel (p j) m (r j,s j))]
@@ -9350,7 +9350,7 @@ private lemma primeProd_mono {T:Finset ℕ}
    primeProd s≤ primeProd t:=
  Finset.prod_le_prod_of_subset_of_one_le' hst (fun p _ _=>hT p p.2)
 
-private lemma selectedPrimes_le_product {ι:Type*} [Fintype ι] [DecidableEq ι]
+private lemma zz8a {ι:Type*} [Fintype ι] [DecidableEq ι]
    {T:Finset ℕ} (hT:∀ p∈T,0 < p) (a:T -> Finset ι) :
    primeProd (selectedPrimes a) ≤
      ∏ i:ι,primeProd (transposeSieveSets a i):=by
@@ -9371,7 +9371,7 @@ private noncomputable def boxArrayWeight {T:Finset ℕ} {ι:Type*} [Fintype ι] 
    {L:ℕ} (R:ℝ) (c:(ι -> Fin L) -> ℝ) (a:T -> Finset ι):ℝ:=
  tupleBoxWeight R c (fun i=>primeProd (transposeSieveSets a i))
 
-private lemma boxArrayWeight_support {ι:Type*} [Fintype ι] [DecidableEq ι] {T:Finset ℕ}
+private lemma zz4i {ι:Type*} [Fintype ι] [DecidableEq ι] {T:Finset ℕ}
    (hT:∀ p∈T,0 < p) {L:ℕ} (hL:0 < L) {R:ℝ} (hR:1≤ R)
    (c:(ι -> Fin L) -> ℝ) (hc:∀ a,L < ∑ i,((a i).val+1) -> c a=0)
    {r:T -> Finset ι} (hr:boxArrayWeight R c r≠0) :
@@ -9382,9 +9382,9 @@ private lemma boxArrayWeight_support {ι:Type*} [Fintype ι] [DecidableEq ι] {T
  apply tupleBoxWeight_support hL hR c hc
  apply h.trans_le
  rw [<- cast_prod]
- exact_mod_cast selectedPrimes_le_product hT r
+ exact_mod_cast zz8a hT r
 
-private lemma expandedWeight_support {ι:Type*} [Fintype ι] [DecidableEq ι] {T:Finset ℕ}
+private lemma zz4h {ι:Type*} [Fintype ι] [DecidableEq ι] {T:Finset ℕ}
    (hT:∀ p∈T,0 < p) (y:(T -> Finset ι) -> ℝ) (R:ℝ)
    (hy:∀ r,y r≠0 -> (primeProd (selectedPrimes r):ℝ)≤ R)
    {d:T -> Finset ι} (hd:expandedWeight (fun p:T=>(p:ℕ)) y d≠0) :
@@ -9417,14 +9417,14 @@ private lemma boxScale_pos {W L:ℕ} (hW:0 < W) (hL:0 < L) {R:ℝ} (hR:1 < R) :
  div_pos (mul_pos (div_pos (Nat.cast_pos.mpr (Nat.totient_pos.mpr hW)) (Nat.cast_pos.mpr hW))
    (log_pos hR)) (Nat.cast_pos.mpr hL)
 
-private lemma tendsto_boxScale_atTop {W L:ℕ} (hW:0 < W) (hL:0 < L) :
+private lemma zz1o {W L:ℕ} (hW:0 < W) (hL:0 < L) :
    Tendsto (boxScale W L) atTop atTop:=by
  have hρ:(0:ℝ) < W.totient/(W:ℝ):=
    div_pos (Nat.cast_pos.mpr (Nat.totient_pos.mpr hW)) (Nat.cast_pos.mpr hW)
  have ht:=Real.tendsto_log_atTop.const_mul_atTop hρ
  exact ht.atTop_div_const (Nat.cast_pos.mpr hL)
 
-private lemma tendsto_boxMass_div_scale {W L:ℕ} (hW:0 < W) (j:Fin L) :
+private lemma zz2y {W L:ℕ} (hW:0 < W) (j:Fin L) :
    Tendsto (fun R:ℝ=>boxMass W R j/boxScale W L R) atTop (𝓝 1):=by
  obtain ⟨C,_,hC⟩:=logBox_mass_asymp hW
  have hL:0 < L:=Nat.zero_lt_of_lt j.isLt
@@ -9436,7 +9436,7 @@ private lemma tendsto_boxMass_div_scale {W L:ℕ} (hW:0 < W) (j:Fin L) :
    tendsto_bdd_div_atTop_nhds_zero
      (habs.mono (fun t h=>(abs_le.mp h).1))
      (habs.mono (fun t h=>(abs_le.mp h).2))
-     (tendsto_boxScale_atTop hW hL)
+     (zz1o hW hL)
  have ht':=ht.add (tendsto_const_nhds (x:=(1:ℝ)) (f:=(atTop:Filter ℝ)))
  have he:(fun R:ℝ=>(boxMass W R j-boxScale W L R)/boxScale W L R+1)
      =ᶠ[atTop] (fun R:ℝ=>boxMass W R j/boxScale W L R):=by
@@ -9480,7 +9480,7 @@ private lemma boxMoment_scale {ι:Type*} [Fintype ι] [DecidableEq ι] {L:ℕ}
  simp only [hpoint,prod_mul_distrib,hprod]
  ring
 
-private lemma tendsto_normalized_boxMoment {ι:Type*} [Fintype ι] [DecidableEq ι]
+private lemma zz6d {ι:Type*} [Fintype ι] [DecidableEq ι]
    {W L:ℕ} (hW:0 < W) (c:(ι -> Fin L) -> ℝ) (m:Option ι) :
    Tendsto (fun R:ℝ=>boxMoment c m (fun j=>boxMass W R j/boxScale W L R))
      atTop (𝓝 (boxMoment c m (fun _=>1))):=by
@@ -9489,8 +9489,8 @@ private lemma tendsto_normalized_boxMoment {ι:Type*} [Fintype ι] [DecidableEq 
  apply tendsto_finsetSum _ (fun b _=>?_)
  apply Tendsto.const_mul
  apply tendsto_finsetProd _ (fun i _=>?_)
- have h₁:=tendsto_boxMass_div_scale hW (a i)
- have h₂:=tendsto_boxMass_div_scale hW (b i)
+ have h₁:=zz2y hW (a i)
+ have h₂:=zz2y hW (b i)
  by_cases hi:some i=m
  · simpa only [hi,if_true] using h₁.mul h₂
  · by_cases hab:a i=b i
@@ -9513,7 +9513,7 @@ private lemma boxMoment_one_none {ι:Type*} [Fintype ι] [DecidableEq ι] {L:ℕ
    rw [prod_eq_zero (mem_univ i) (if_neg hi),mul_zero]
  · simp
 
-private lemma sum_agree_off_coordinate {ι σ:Type*} [Fintype ι] [DecidableEq ι] [Fintype σ] [DecidableEq σ]
+private lemma zz8u {ι σ:Type*} [Fintype ι] [DecidableEq ι] [Fintype σ] [DecidableEq σ]
    (a:ι -> σ) (m:ι) (c:(ι -> σ) -> ℝ) :
    (∑ b∈(Finset.univ:Finset (ι -> σ)).filter (fun b=>∀ i,i≠m -> a i=b i),c b) =
      ∑ j:σ,c (update a m j):=by
@@ -9569,7 +9569,7 @@ private lemma boxMoment_one_some {ι:Type*} [Fintype ι] [DecidableEq ι] {L:ℕ
        ∑ j:Fin L,c (update a m j):=by
    simp only [mul_ite,mul_one,mul_zero]
    rw [<- sum_filter]
-   exact sum_agree_off_coordinate a m c
+   exact zz8u a m c
  simp_rw [hinner]
  let U:=(Finset.univ:Finset (ι -> Fin L)).filter (fun a=>a m=j₀)
  let e:(ι -> Fin L) ≃ U × Fin L:=
@@ -9609,8 +9609,8 @@ private lemma localCoeff_sum_abs_le {ι:Type*} [Fintype ι] [DecidableEq ι]
  let w:=(p-1)⁻¹
  have hw:0≤ w:=inv_nonneg.mpr (by linarith)
  by_cases hd:d.card≤1
- · rcases card_le_one_cases hd with (rfl | ⟨i,rfl⟩)
-   · rw [<- sum_pow_card_finset w]
+ · rcases zz4r hd with (rfl | ⟨i,rfl⟩)
+   · rw [<- zz3h w]
      refine sum_le_sum (fun r _=>?_)
      unfold localCoeff
      split
@@ -9664,7 +9664,7 @@ private lemma expandedWeight_abs_le {ι:Type*} [Fintype ι] [DecidableEq ι] {T:
        refine prod_le_prod (fun p _=>sum_nonneg (fun _ _=>abs_nonneg _)) (fun p _=>?_)
        exact localCoeff_sum_abs_le (by exact_mod_cast hT p p.2) (d p)
 
-private lemma selectedPrimes_union_value_le {T:Finset ℕ} (hT:∀ p∈T,0 < p)
+private lemma zz5k {T:Finset ℕ} (hT:∀ p∈T,0 < p)
    (s t:Finset T) :
    primeProd (s ∪ t)≤ primeProd s*primeProd t:=by
  classical
@@ -9674,7 +9674,7 @@ private lemma selectedPrimes_union_value_le {T:Finset ℕ} (hT:∀ p∈T,0 < p)
  rw [<- he]
  exact Nat.le_mul_of_pos_right _ (prod_pos (fun p _=>hT p p.2))
 
-private lemma count_supported_selectors {ι:Type*} [Fintype ι] [DecidableEq ι] {T:Finset ℕ}
+private lemma zz8n {ι:Type*} [Fintype ι] [DecidableEq ι] {T:Finset ℕ}
    (hT:∀ p∈T,2≤ p) {R:ℝ} (hR:0≤ R) (S:Finset (T -> Finset ι))
    (hS:∀ d∈S,(∀ p,(d p).card≤1) ∧ (primeProd (selectedPrimes d):ℝ)≤ R) :
    (S.card:ℝ)≤ R*(∏ p:T,(1+primeFactor p))^Fintype.card ι:=by
@@ -9710,7 +9710,7 @@ private lemma count_supported_selectors {ι:Type*} [Fintype ι] [DecidableEq ι]
        mul_nonneg hR (prod_nonneg (fun p _=>pow_nonneg (hlocal p) _)))
    _=_:=by
      rw [<- mul_sum,<- Fintype.prod_sum g,<- prod_pow]
-     simp only [g,sum_pow_card_finset]
+     simp only [g,zz3h]
 
 private noncomputable def rootWeight {ι:Type*} {T:Finset ℕ}
    (h:ι -> ℕ) (n:ℕ) (d:T -> Finset ι):ℝ:=by
@@ -9743,7 +9743,7 @@ private noncomputable def observedWeight {ι:Type*} [Fintype ι] [DecidableEq ι
    (h:ι -> ℕ) (coeff:(T -> Finset ι) -> ℝ) (n:ℕ):ℝ:=
  ∑ d:T -> Finset ι,coeff d*rootWeight h n d
 
-private lemma sum_observedMoment_expanded {ι:Type*} [Fintype ι] [DecidableEq ι]
+private lemma zz6t {ι:Type*} [Fintype ι] [DecidableEq ι]
    {T:Finset ℕ} (h:ι -> ℕ) (coeff:(T -> Finset ι) -> ℝ) (S:Finset ℕ) (m:Option ι) :
    (∑ n∈S,observedWeight h coeff n^2*observable h m n) =
      ∑ d:T -> Finset ι,∑ e:T -> Finset ι,coeff d*coeff e *
@@ -9798,9 +9798,9 @@ private lemma termError_nonneg {ι:Type*} (h:ι -> ℕ) (m:Option ι)
    (x y:ℝ) (q:ℕ):0≤ termError h m x y q:=by
  cases m with
  | none=>norm_num [termError]
- | some i=>exact add_nonneg (maxAPError_nonneg _ _) (maxAPError_nonneg _ _)
+ | some i=>exact add_nonneg (zz0m _ _) (zz0m _ _)
 
-private lemma sieve_single_term_estimate {ι:Type*} [DecidableEq ι] {W ν:ℕ}
+private lemma zz7i {ι:Type*} [DecidableEq ι] {W ν:ℕ}
    (hW:0 < W) (h:ι -> ℕ) (hcop:∀ i,(ν+h i).Coprime W)
    {R x y:ℝ} (hx:0≤ x) (hxy:x≤ y) (hRx:R≤ x)
    (hsep:∀ p∈siftPrimes W R,Injective (fun i=>h i % p))
@@ -9816,8 +9816,8 @@ private lemma sieve_single_term_estimate {ι:Type*} [DecidableEq ι] {W ν:ℕ}
  let Q:=modulus W d
  let I:=(finIoc ⌊x⌋₊ ⌊y⌋₊).filter (fun n=>n ≡ ν [MOD W])
  let e:T ↪ ℕ:=⟨Subtype.val,Subtype.val_injective⟩
- have hp:∀ p∈T,p.Prime:=fun p hp=>siftPrimes_prime hp
- have hn:∀ p∈T,¬ p∣W:=fun p hp=>siftPrimes_not_dvd hp
+ have hp:∀ p∈T,p.Prime:=fun p hp=>zz01 hp
+ have hn:∀ p∈T,¬ p∣W:=fun p hp=>zz0r hp
  by_cases hg:∀ p:T,(d p).card≤1 ∧ sieveMask m (d p)=d p
  · let iₚ:(p:T) -> p∈P -> ι:=fun p hp=>
      (Finset.nonempty_iff_ne_empty.mpr (Finset.mem_filter.mp hp).2).choose
@@ -9864,7 +9864,7 @@ private lemma sieve_single_term_estimate {ι:Type*} [DecidableEq ι] {W ν:ℕ}
      rw [show P=Finset.univ.filter (fun p=>d p≠∅) from rfl,prod_filter]
      refine prod_congr rfl (fun p _=>?_)
      by_cases hu:d p=∅
-     · simp [hu,pairMean_empty]
+     · simp [hu,zz3f]
      · have hc:(d p).card=1:=le_antisymm (hg p).1
          (Finset.card_pos.mpr (Finset.nonempty_iff_ne_empty.mpr hu))
        simp [pairMean,hu,hc,(hg p).2]
@@ -9891,11 +9891,11 @@ private lemma sieve_single_term_estimate {ι:Type*} [DecidableEq ι] {W ν:ℕ}
        apply congrArg (fun x:ℝ=>(W.totient:ℝ)*x)
        exact prod_congr rfl (fun p _=>by rw [cast_sub (hp p p.2).one_le,Nat.cast_one])
      rw [hscale]
-     apply primeResidueInterval_error hx hxy hQpos
+     apply zz7m hx hxy hQpos
      change (z+h j).Coprime Q
      rw [hQ]
      have hzm:=(hz z).mp (Nat.ModEq.refl _)
-     apply sieve_residue_shift_coprime _ (fun p hp'=>by
+     apply zz6u _ (fun p hp'=>by
        obtain ⟨p,_,rfl⟩:=Finset.mem_map.mp hp'
        exact hp p p.2) (fun p hp'=>by
        obtain ⟨p,_,rfl⟩:=Finset.mem_map.mp hp'
@@ -9957,7 +9957,7 @@ private lemma sieve_single_term_estimate {ι:Type*} [DecidableEq ι] {W ν:ℕ}
    rw [hzero,prod_eq_zero (mem_univ p) hpzero,mul_zero,sub_zero,abs_zero]
    exact termError_nonneg _ _ _ _ _
 
-private lemma weighted_pair_discrepancy {α:Type*} [Fintype α] (coeff:α -> ℝ)
+private lemma zz84 {α:Type*} [Fintype α] (coeff:α -> ℝ)
    (obs pred err:α × α -> ℝ) {B:ℝ} (hB:0≤ B) (hc:∀ d,|coeff d| ≤ B)
    (he:∀ d,|obs d-pred d| ≤ err d) :
    |(∑ d:α × α,coeff d.1*coeff d.2*obs d) -
@@ -9997,7 +9997,7 @@ private noncomputable def modelMoment {ι:Type*} [Fintype ι] [DecidableEq ι]
  ∑ a:siftPrimes W R -> Finset ι × Finset ι,y (fun p=>(a p).1)*y (fun p=>(a p).2) *
    ∏ p:siftPrimes W R,sieveKernel (p:ℕ) m (a p)
 
-private lemma sieve_observed_difference_le {ι:Type*} [Fintype ι] [DecidableEq ι] {W ν:ℕ}
+private lemma zz6f {ι:Type*} [Fintype ι] [DecidableEq ι] {W ν:ℕ}
    (hW:0 < W) (h:ι -> ℕ) (hcop:∀ i,(ν+h i).Coprime W)
    {R x y:ℝ} (hx:0≤ x) (hxy:x≤ y) (hRx:R≤ x)
    (hsep:∀ p∈siftPrimes W R,Injective (fun i=>h i % p))
@@ -10030,10 +10030,10 @@ private lemma sieve_observed_difference_le {ι:Type*} [Fintype ι] [DecidableEq 
        ∏ p:T,pairMean (p:ℕ) m (de.1 p ∪ de.2 p) ∅:=
      prod_congr rfl (fun p _=>pairMean_union _ _ _ _)
    rw [he']
-   exact sieve_single_term_estimate hW h hcop hx hxy hRx hsep m _
+   exact zz7i hW h hcop hx hxy hRx hsep m _
  change |(∑ n∈I,observedWeight h coeff n^2*observable h m n) -
    F*modelMoment W R a m| ≤ _
- rw [sum_observedMoment_expanded,modelMoment,<- expanded_modelMoment_eq_kernel]
+ rw [zz6t,modelMoment,<- zz50]
  have hobs:(∑ d:T -> Finset ι,∑ e:T -> Finset ι,coeff d*coeff e*obs (d,e)) =
      ∑ de:(T -> Finset ι) × (T -> Finset ι),coeff de.1*coeff de.2*obs de:=
    (sum_prod_type' (fun (d e:T -> Finset ι)=>coeff d*coeff e*obs (d,e))).symm
@@ -10047,7 +10047,7 @@ private lemma sieve_observed_difference_le {ι:Type*} [Fintype ι] [DecidableEq 
    F*(∑ d:T -> Finset ι,∑ e:T -> Finset ι,coeff d*coeff e *
      ∏ p:T,pairMean (p:ℕ) m (d p) (e p))| ≤ _
  rw [hobs,hpred]
- exact weighted_pair_discrepancy coeff obs pred err hB hcoeff he
+ exact zz84 coeff obs pred err hB hcoeff he
 
 private lemma selectedPrimes_of_union {ι:Type*} [DecidableEq ι] {T:Finset ℕ}
    (d e:T -> Finset ι) :
@@ -10057,7 +10057,7 @@ private lemma selectedPrimes_of_union {ι:Type*} [DecidableEq ι] {T:Finset ℕ}
  simp [selectedPrimes,Finset.union_eq_empty]
  tauto
 
-private lemma selector_pair_sum_by_modulus {ι:Type*} [Fintype ι] [DecidableEq ι] {T:Finset ℕ}
+private lemma zz1t {ι:Type*} [Fintype ι] [DecidableEq ι] {T:Finset ℕ}
    (hT:∀ p∈T,0 < p) (S:Finset (T -> Finset ι)) (W:ℕ) {R:ℝ}
    (hS:∀ d∈S,(primeProd (selectedPrimes d):ℝ)≤ R)
    (E:ℕ -> ℝ) (hE:∀ q,0≤ E q) :
@@ -10074,7 +10074,7 @@ private lemma selector_pair_sum_by_modulus {ι:Type*} [Fintype ι] [DecidableEq 
    have hna:=cast_nonneg (α:=ℝ) (primeProd (selectedPrimes de.2))
    have hR:0≤ R:=hna.trans (hS _ he)
    refine Finset.mem_filter.mpr ⟨mem_univ _,?_⟩
-   have hu:=(Nat.cast_le.mpr (selectedPrimes_union_value_le hT _ _) :
+   have hu:=(Nat.cast_le.mpr (zz5k hT _ _) :
      ((primeProd (P de):ℕ):ℝ) ≤
        ↑(primeProd (selectedPrimes de.1)*primeProd (selectedPrimes de.2)))
    rw [cast_mul] at hu
@@ -10127,7 +10127,7 @@ private lemma primeProd_injective {T:Finset ℕ} (hp:∀ p∈T,p.Prime) :
  apply Finset.map_injective e
  rw [<- he,<- he,h]
 
-private lemma totient_moment_subsets_le {W:ℕ} {T:Finset ℕ}
+private lemma zz89 {W:ℕ} {T:Finset ℕ}
    (hW:0 < W) (hp:∀ p∈T,p.Prime) (hndvd:∀ p∈T,¬ p∣W)
    (K:ℕ) (Z:Finset (Finset T)) :
    (∑ s∈Z,((K:ℝ)^s.card)^2/((W*primeProd s).totient:ℝ)) ≤
@@ -10135,7 +10135,7 @@ private lemma totient_moment_subsets_le {W:ℕ} {T:Finset ℕ}
  let w:T -> ℝ:=fun p=>primeFactor p
  let z:T -> ℝ:=fun p=>(K:ℝ)^2*w p
  have hφ:(0:ℝ) < W.totient:=Nat.cast_pos.mpr (Nat.totient_pos.mpr hW)
- have hw:∀ p:T,0≤ w p:=fun p=>primeFactor_nonneg (hp p p.2)
+ have hw:∀ p:T,0≤ w p:=fun p=>zz0s (hp p p.2)
  have he (s:Finset T):((K:ℝ)^s.card)^2/((W*primeProd s).totient:ℝ) =
      (1/(W.totient:ℝ))*∏ p∈s,z p:=by
    rw [totient_modulus hp hndvd,cast_mul,cast_prod]
@@ -10161,7 +10161,7 @@ private lemma totient_moment_subsets_le {W:ℕ} {T:Finset ℕ}
      have h:=one_add_mul_le_pow (a:=w p) (show -2≤ w p by linarith [hw p]) (K^2)
      simpa [z,Nat.cast_pow] using h
 
-private lemma weighted_progression_sq_of_injection {α:Type*} (S:Finset α)
+private lemma zz2r {α:Type*} (S:Finset α)
    (q:α -> ℕ) (hq:InjOn q S) (w:α -> ℝ) {x:ℝ} (hx:2≤ x) {Q:ℕ}
    (hQ:(Q:ℝ)≤ x) (hmap:∀ s∈S,q s∈finIcc 1 Q) :
    (∑ s∈S,w s*maxAPError x (q s))^2 ≤
@@ -10169,7 +10169,7 @@ private lemma weighted_progression_sq_of_injection {α:Type*} (S:Finset α)
      ∑ s∈S,(w s)^2/((q s).totient:ℝ):=by
  classical
  let E:=maxAPError x
- have hE:∀ j,0≤ E j:=maxAPError_nonneg x
+ have hE:∀ j,0≤ E j:=zz0m x
  have hs:∑ s∈S,E (q s)≤∑ j∈finIcc 1 Q,E j:=by
    rw [<- sum_image hq]
    exact sum_le_of_subset
@@ -10219,7 +10219,7 @@ private lemma weighted_bv_algebra {x z C D l A B:ℝ} {d j:ℕ}
  rw [mul_pow,Real.sq_sqrt hnn]
  exact hbound
 
-private lemma weighted_progression_from_bv (hbv:HasBombieriVinogradov) (d j:ℕ) :
+private lemma zz69 (hbv:HasBombieriVinogradov) (d j:ℕ) :
    ∃ B C:ℝ,0≤ C ∧ ∀ {α:Type} (S:Finset α) (q:α -> ℕ) (w:α -> ℝ)
      {t D:ℝ} {Q:ℕ},2≤ t -> 1≤ rlog t -> (Q:ℝ)≤ t ->
      Q≤⌊sqrt t/rlog t^B⌋₊ ->
@@ -10237,19 +10237,19 @@ private lemma weighted_progression_from_bv (hbv:HasBombieriVinogradov) (d j:ℕ)
      max C 0*t/(rlog t)^(d+2*j+1):=ha.trans
    (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left _ _) (by linarith)) (by positivity))
  exact weighted_bv_algebra (show 0≤ t by linarith) hlog (le_max_right _ _) hD
-   (sum_nonneg (fun _ _=>maxAPError_nonneg _ _))
+   (sum_nonneg (fun _ _=>zz0m _ _))
    (sum_nonneg (fun s _=>div_nonneg (sq_nonneg _) (cast_nonneg _)))
-   ham htot (weighted_progression_sq_of_injection S q hinj w ht hQt hmap)
+   ham htot (zz2r S q hinj w ht hQt hmap)
 
 private noncomputable def coefficientBound {α:Type*} [Fintype α] (c:α -> ℝ):ℝ:=
  1+∑ a:α,|c a|
 
-private lemma coefficientBound_pos {α:Type*} [Fintype α] (c:α -> ℝ) :
+private lemma zz1b {α:Type*} [Fintype α] (c:α -> ℝ) :
    0 < coefficientBound c:=by
  unfold coefficientBound
  linarith [sum_nonneg (s:=(Finset.univ:Finset α)) (fun a _=>abs_nonneg (c a))]
 
-private lemma abs_coeff_le_bound {α:Type*} [Fintype α] (c:α -> ℝ) (a:α) :
+private lemma zz44 {α:Type*} [Fintype α] (c:α -> ℝ) (a:α) :
    |c a| ≤ coefficientBound c:=
  (Finset.single_le_sum (fun a _=>abs_nonneg (c a)) (mem_univ a)).trans
    (by unfold coefficientBound; linarith)
@@ -10257,16 +10257,16 @@ private lemma abs_coeff_le_bound {α:Type*} [Fintype α] (c:α -> ℝ) (a:α) :
 private noncomputable def eulerProduct (W:ℕ) (R:ℝ):ℝ:=
  ∏ p∈siftPrimes W R,(1+primeFactor p)
 
-private lemma eulerProduct_ge_one (W:ℕ) (R:ℝ):1≤ eulerProduct W R:=
- Finset.one_le_prod (fun p hp=>by linarith [primeFactor_nonneg (siftPrimes_prime hp)])
+private lemma zz1i (W:ℕ) (R:ℝ):1≤ eulerProduct W R:=
+ Finset.one_le_prod (fun p hp=>by linarith [zz0s (zz01 hp)])
 
-private lemma eulerProduct_subtype (W:ℕ) (R:ℝ) :
+private lemma zz2p (W:ℕ) (R:ℝ) :
    (∏ p:siftPrimes W R,(1+primeFactor p))=eulerProduct W R:=
  (Finset.prod_subtype (siftPrimes W R) (fun _=>Iff.rfl) (fun p=>1+primeFactor p)).symm
 
-private lemma exists_eulerProduct_log_bound {W:ℕ} (hW:0 < W) :
+private lemma zz1m {W:ℕ} (hW:0 < W) :
    ∃ A:ℝ,0 < A ∧ ∀ R:ℝ,2≤ R -> eulerProduct W R≤ A*rlog R:=by
- obtain ⟨C,hC⟩:=sifted_euler_product_le hW
+ obtain ⟨C,hC⟩:=zz3x hW
  let ρ:=(W.totient:ℝ)/W
  have hρ:0≤ ρ:=by positivity
  let A:=8*ρ+max C 0/rlog 2+1
@@ -10282,10 +10282,10 @@ private lemma exists_eulerProduct_log_bound {W:ℕ} (hW:0 < W) :
  dsimp [A]
  linarith [le_max_left C 0]
 
-private lemma eventual_eulerProduct_le_scale {W L:ℕ} (hW:0 < W) (hL:0 < L) :
+private lemma zz53 {W L:ℕ} (hW:0 < W) (hL:0 < L) :
    ∀ᶠ R:ℝ in atTop,eulerProduct W R≤(9*(L:ℝ))*boxScale W L R:=by
- obtain ⟨C,hC⟩:=sifted_euler_product_le hW
- have hg:=(tendsto_boxScale_atTop (L:=1) hW Nat.one_pos).eventually_ge_atTop C
+ obtain ⟨C,hC⟩:=zz3x hW
+ have hg:=(zz1o (L:=1) hW Nat.one_pos).eventually_ge_atTop C
  filter_upwards [eventually_ge_atTop (2:ℝ),hg] with R hR hc
  have hmain:eulerProduct W R≤8*((W.totient:ℝ)/W)*rlog R+C:=hC R hR
  simp only [boxScale,Nat.cast_one,div_one] at hc
@@ -10309,7 +10309,7 @@ private lemma normalized_error_bound {a b A U K C ε:ℝ} {n:ℕ}
      mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hA hAK _) hC) hε
    _=_:=by rw [mul_pow]; ring
 
-private lemma exists_sieve_model_approximation {ι:Type*} [Fintype ι] [DecidableEq ι]
+private lemma zz4b {ι:Type*} [Fintype ι] [DecidableEq ι]
    {L:ℕ} (hL:0 < L) (c:(ι -> Fin L) -> ℝ) {ε:ℝ} (hε:0 < ε) :
    ∃ D:ℕ,2≤ D ∧ ∀ W:ℕ,0 < W -> (∀ p≤ D,p.Prime -> p∣W) ->
      ∀ᶠ R:ℝ in atTop,∀ m:Option ι,
@@ -10338,16 +10338,16 @@ private lemma exists_sieve_model_approximation {ι:Type*} [Fintype ι] [Decidabl
    have hh:(1:ℝ)≤ L:=by exact_mod_cast hL
    linarith
  have hn:n≤ Fintype.card ι+1:=by cases m <;> simp [n,sieveDegree]
- have hlim:=tendsto_normalized_boxMoment hW c m
+ have hlim:=zz6d hW c m
  have herr:∀ᶠ R:ℝ in atTop,
      |boxMoment c m (fun j=>boxMass W R j/U R) -
        boxMoment c m (fun _=>1)| < ε/2:=by
    simpa only [Real.dist_eq] using Metric.tendsto_nhds.mp hlim _ (show (0:ℝ) < ε/2 by linarith)
- filter_upwards [eventually_gt_atTop (1:ℝ),eventual_eulerProduct_le_scale hW hL,herr]
+ filter_upwards [eventually_gt_atTop (1:ℝ),zz53 hW hL,herr]
    with R hR hA hlimR
  have hU:0 < U R:=boxScale_pos hW hL hR
  have hUn:0 < U R^n:=pow_pos hU _
- have hC:0≤ C:=(coefficientBound_pos c).le
+ have hC:0≤ C:=(zz1b c).le
  let T:=siftPrimes W R
  let v:(T -> Finset ι × Finset ι) -> ℝ:=fun z=>
    boxArrayWeight R c (fun p=>(z p).1)*boxArrayWeight R c (fun p=>(z p).2)
@@ -10356,9 +10356,9 @@ private lemma exists_sieve_model_approximation {ι:Type*} [Fintype ι] [Decidabl
    dsimp only [v]
    rw [abs_mul,pow_two]
    exact mul_le_mul
-     (abs_tupleBoxWeight_le hR.le c hC (abs_coeff_le_bound c) _)
-     (abs_tupleBoxWeight_le hR.le c hC (abs_coeff_le_bound c) _) (abs_nonneg _) hC
- have h:=global_sieve_kernel_difference hD hWD R m v (sq_nonneg C) hv
+     (zz2a hR.le c hC (zz44 c) _)
+     (zz2a hR.le c hC (zz44 c) _) (abs_nonneg _) hC
+ have h:=zz4z hD hWD R m v (sq_nonneg C) hv
  have hd:(∑ z:T -> Finset ι × Finset ι,v z *
      ∏ p:T,diagonal (primeFactor p) m (z p))=boxMoment c m (boxMass W R):=
    diagonal_eq_boxMoment hR.le c m
@@ -10373,7 +10373,7 @@ private lemma exists_sieve_model_approximation {ι:Type*} [Fintype ι] [Decidabl
    have hm:=boxMoment_scale c m (U R) (fun j=>boxMass W R j/U R)
    rw [<- he] at hm
    exact (eq_div_iff hUn.ne').mpr (by rw [mul_comm]; exact hm.symm)
- have hnorm:=normalized_error_bound hU (le_trans zero_le_one (eulerProduct_ge_one W R))
+ have hnorm:=normalized_error_bound hU (le_trans zero_le_one (zz1i W R))
    (zero_le_one.trans hK) (sq_nonneg C) hTail hlhs hA
  rw [<- hpoly] at hnorm
  have hnorm':_≤ B*Tail:=hnorm.trans
@@ -10395,7 +10395,7 @@ private lemma sieveRadius_sq {X:ℝ} (hX:0≤ X) :
  rw [<- rpow_natCast,<- Real.rpow_mul hX]
  norm_num
 
-private lemma eventually_sieveRadius_geometry :
+private lemma zz0c :
    ∀ᶠ X:ℝ in atTop,2≤ sieveRadius X ∧ sieveRadius X≤ X/2:=by
  have hlarge:=(tendsto_rpow_atTop (y:=7/8) (by norm_num)).eventually_ge_atTop 2
  filter_upwards [tendsto_sieveRadius.eventually_ge_atTop 2,hlarge,eventually_ge_atTop (0:ℝ)]
@@ -10406,7 +10406,7 @@ private lemma eventually_sieveRadius_geometry :
      mul_le_mul_of_nonneg_left hpow (by exact zero_le_two.trans hX)
    _=X:=by rw [<- Real.rpow_add_of_nonneg hX₀ (by norm_num) (by norm_num)]; norm_num
 
-private lemma eventually_log_power_le_rpow (a:ℝ) {b c:ℝ} (hb:0 < b) (hc:0 < c) :
+private lemma zz1x (a:ℝ) {b c:ℝ} (hb:0 < b) (hc:0 < c) :
    ∀ᶠ t:ℝ in atTop,rlog t^a≤ c*t^b:=by
  have ht:=(isLittleO_log_rpow_rpow_atTop a hb).bound hc
  filter_upwards [ht,eventually_ge_atTop (1:ℝ)] with t h ht₁
@@ -10414,11 +10414,11 @@ private lemma eventually_log_power_le_rpow (a:ℝ) {b c:ℝ} (hb:0 < b) (hc:0 < 
  simpa only [Real.norm_of_nonneg (rpow_nonneg hn _),
    Real.norm_of_nonneg (rpow_nonneg (zero_le_one.trans ht₁) _)] using h
 
-private lemma eventually_rpow_quarter_bv_range {A B:ℝ} (hA:0 < A) :
+private lemma zz4c {A B:ℝ} (hA:0 < A) :
    ∀ᶠ t:ℝ in atTop,
      A*t^(1/4:ℝ)≤ t ∧ A*t^(1/4:ℝ)≤ sqrt t/rlog t^B:=by
  have h₁:=(tendsto_rpow_atTop (y:=3/4) (by norm_num)).eventually_ge_atTop A
- have h₂:=eventually_log_power_le_rpow B (b:=1/4) (by norm_num) (inv_pos.mpr hA)
+ have h₂:=zz1x B (b:=1/4) (by norm_num) (inv_pos.mpr hA)
  filter_upwards [h₁,h₂,eventually_gt_atTop (1:ℝ)] with t ht₁ ht₂ ht
  have ht₀:0 < t:=by linarith
  have hpow:0≤ t^(1/4:ℝ):=rpow_nonneg ht₀.le _
@@ -10436,7 +10436,7 @@ private lemma eventually_rpow_quarter_bv_range {A B:ℝ} (hA:0 < A) :
        rw [mul_mul_mul_comm,mul_inv_cancel₀ hA.ne',one_mul]
      _=t^(1/2:ℝ):=by rw [<- rpow_add ht₀]; norm_num
 
-private lemma quarter_growth_of_endpoint {X t:ℝ} (hX:0≤ X) (ht:X/2≤ t) :
+private lemma zz7k {X t:ℝ} (hX:0≤ X) (ht:X/2≤ t) :
    sieveRadius X^(2:ℕ)≤2*t^(1/4:ℝ):=by
  have ht':0≤ t:=by linarith
  rw [sieveRadius_sq hX]
@@ -10462,14 +10462,14 @@ private lemma eventual_bv_sieve_cutoff {W:ℕ} (hW:0 < W) (B:ℝ) {η:ℝ}
  have hη':0 < η:=by linarith
  have hW':(0:ℝ) < W:=Nat.cast_pos.mpr hW
  have h:=(tendsto_endpoint hη' c).eventually
-   (eventually_rpow_quarter_bv_range (B:=B) (show 0 < 2*(W:ℝ) by positivity))
+   (zz4c (B:=B) (show 0 < 2*(W:ℝ) by positivity))
  filter_upwards [h,eventually_ge_atTop (0:ℝ)] with X hQ hX
  let t:=η*X+(c:ℝ)
  have ht:X/2≤ t:=by
    dsimp [t]
    nlinarith [mul_nonneg (sub_nonneg.mpr hη) hX,cast_nonneg (α:=ℝ) c]
  have hbound:(W:ℝ)*sieveRadius X^(2:ℕ)≤(2*(W:ℝ))*t^(1/4:ℝ):=by
-   have hmul:=mul_le_mul_of_nonneg_left (quarter_growth_of_endpoint hX ht) hW'.le
+   have hmul:=mul_le_mul_of_nonneg_left (zz7k hX ht) hW'.le
    simpa only [<- mul_assoc,mul_comm (W:ℝ) 2] using hmul
  have hf:(⌊(W:ℝ)*sieveRadius X^(2:ℕ)⌋₊:ℝ)≤(W:ℝ)*sieveRadius X^(2:ℕ):=
    floor_le (by positivity)
@@ -10486,7 +10486,7 @@ private noncomputable def observedMomentAt {ι:Type*} [Fintype ι] [DecidableEq 
    (W ν:ℕ) (X:ℝ) (c:(ι -> Fin L) -> ℝ) (h:ι -> ℕ) (m:Option ι):ℝ:=
  ∑ n∈sieveInterval W ν X,sieveWeightAt W (sieveRadius X) c h n^2*observable h m n
 
-private lemma apply_observed_error {ι:Type*} [Fintype ι] [DecidableEq ι] {L W ν:ℕ}
+private lemma zz68 {ι:Type*} [Fintype ι] [DecidableEq ι] {L W ν:ℕ}
    (hW:0 < W) (h:ι -> ℕ) (hcop:∀ i,(ν+h i).Coprime W) {X:ℝ}
    (hX:0≤ X) (hR:1≤ sieveRadius X) (hRX:sieveRadius X≤ X/2)
    (hsep:∀ p,p.Prime -> ¬ p∣W -> Injective (fun i=>h i % p))
@@ -10506,23 +10506,23 @@ private lemma apply_observed_error {ι:Type*} [Fintype ι] [DecidableEq ι] {L W
  let T:=siftPrimes W R
  let C:=coefficientBound c
  let A:=eulerProduct W R
- have hC:=(coefficientBound_pos c).le
- have hA:=(eulerProduct_ge_one W R).trans' zero_le_one
+ have hC:=(zz1b c).le
+ have hA:=(zz1i W R).trans' zero_le_one
  have ha:∀ d,|expandedWeight (fun p:T=>(p:ℕ)) (boxArrayWeight R c) d| ≤ C*A^Fintype.card ι:=by
    intro d
    change _≤ C*eulerProduct W R^Fintype.card ι
-   rw [<- eulerProduct_subtype W R]
-   exact expandedWeight_abs_le (fun p hp=>(siftPrimes_prime hp).two_le)
-     (boxArrayWeight R c) hC (fun a=>abs_tupleBoxWeight_le hR c hC (abs_coeff_le_bound c) _) d
- have he:=sieve_observed_difference_le hW h hcop (show 0≤ X/2 by linarith)
+   rw [<- zz2p W R]
+   exact expandedWeight_abs_le (fun p hp=>(zz01 hp).two_le)
+     (boxArrayWeight R c) hC (fun a=>zz2a hR c hC (zz44 c) _) d
+ have he:=zz6f hW h hcop (show 0≤ X/2 by linarith)
    (show X/2≤ X by linarith) hRX
-   (fun p hp=>hsep p (siftPrimes_prime hp) (siftPrimes_not_dvd hp))
+   (fun p hp=>hsep p (zz01 hp) (zz0r hp))
    (boxArrayWeight R c) m (mul_nonneg hC (pow_nonneg hA _)) ha
  dsimp only at he
  rw [show X-X/2=X/2 by ring] at he
  exact he
 
-private lemma eventually_observed_none_error {ι:Type*} [Fintype ι] [DecidableEq ι] {W ν L:ℕ}
+private lemma zz52 {ι:Type*} [Fintype ι] [DecidableEq ι] {W ν L:ℕ}
    (hW:0 < W) (hL:0 < L) (h:ι -> ℕ) (hcop:∀ i,(ν+h i).Coprime W)
    (hsep:∀ p,p.Prime -> ¬ p∣W -> Injective (fun i=>h i % p))
    (c:(ι -> Fin L) -> ℝ) (hc:∀ a,L < ∑ i,((a i).val+1) -> c a=0) :
@@ -10531,16 +10531,16 @@ private lemma eventually_observed_none_error {ι:Type*} [Fintype ι] [DecidableE
        (X/2/(W:ℝ)) *
        modelMoment W (sieveRadius X) (boxArrayWeight (sieveRadius X) c) none| ≤ X:=by
  classical
- obtain ⟨A₀,hA₀,hA⟩:=exists_eulerProduct_log_bound hW
+ obtain ⟨A₀,hA₀,hA⟩:=zz1m hW
  let k:=Fintype.card ι
  let C:=coefficientBound c
  let K:=2*C^2*A₀^(4*k)
  have hK:0 < K:=by
-   have hC:0 < C:=coefficientBound_pos c
+   have hC:0 < C:=zz1b c
    dsimp [K]
    positivity
- have hlog:=eventually_log_power_le_rpow (↑(4*k:ℕ)) (b:=1/2) (by norm_num) (inv_pos.mpr hK)
- filter_upwards [eventually_sieveRadius_geometry,eventually_ge_atTop (1:ℝ),hlog] with X hgeom hX hlogX
+ have hlog:=zz1x (↑(4*k:ℕ)) (b:=1/2) (by norm_num) (inv_pos.mpr hK)
+ filter_upwards [zz0c,eventually_ge_atTop (1:ℝ),hlog] with X hgeom hX hlogX
  let R:=sieveRadius X
  let A:=eulerProduct W R
  let T:=siftPrimes W R
@@ -10548,14 +10548,14 @@ private lemma eventually_observed_none_error {ι:Type*} [Fintype ι] [DecidableE
  let S:Finset (T -> Finset ι):=Finset.univ.filter (fun d=>coeff d≠0)
  have hR1:1≤ R:=one_le_two.trans hgeom.1
  have hR0:0≤ R:=zero_le_one.trans hR1
- have hA':0≤ A:=zero_le_one.trans (eulerProduct_ge_one W R)
- have hp:∀ p∈T,Nat.Prime p:=fun p hp=>siftPrimes_prime hp
- have hcount:=count_supported_selectors (T:=T) (fun p hp'=>(hp p hp').two_le) hR0 S
-   (fun d hd=>expandedWeight_support (fun p hp'=>(hp p hp').pos)
-     (boxArrayWeight R c) R (fun _ hr=>boxArrayWeight_support (fun p hp'=>(hp p hp').pos)
+ have hA':0≤ A:=zero_le_one.trans (zz1i W R)
+ have hp:∀ p∈T,Nat.Prime p:=fun p hp=>zz01 hp
+ have hcount:=zz8n (T:=T) (fun p hp'=>(hp p hp').two_le) hR0 S
+   (fun d hd=>zz4h (fun p hp'=>(hp p hp').pos)
+     (boxArrayWeight R c) R (fun _ hr=>zz4i (fun p hp'=>(hp p hp').pos)
        hL hR1 c hc hr) (Finset.mem_filter.mp hd).2)
- rw [eulerProduct_subtype] at hcount
- have herror:=apply_observed_error hW h hcop (zero_le_one.trans hX) hR1 hgeom.2 hsep c none
+ rw [zz2p] at hcount
+ have herror:=zz68 hW h hcop (zero_le_one.trans hX) hR1 hgeom.2 hsep c none
  dsimp only at herror
  have hsum:(∑ de∈S ×ˢ S,termError h none (X/2) X
      (modulus W (fun p=>de.1 p ∪ de.2 p)))=2*(S.card:ℝ)^2:=by
@@ -10589,7 +10589,7 @@ private lemma eventually_observed_none_error {ι:Type*} [Fintype ι] [DecidableE
        _=_:=by rw [mul_inv_cancel₀ hK.ne',one_mul,<- rpow_add (by linarith)]; norm_num
    _≤ X:=(rpow_mono_exp hX (by norm_num:(3/4:ℝ)≤1)).trans_eq (rpow_one _)
 
-private lemma bv_coefficient_cancellation {C A D t l:ℝ} (hl:0 < l) (k:ℕ) :
+private lemma zz74 {C A D t l:ℝ} (hl:0 < l) (k:ℕ) :
    (C*(A*l)^k)^2*(D*(t/l^(2*k+2))) =
      ((C*A^k)^2*D)*(t/l^2):=by
  have he:l^(2*k)=(l^k)^2:=by rw [<- pow_mul,Nat.mul_comm]
@@ -10597,7 +10597,7 @@ private lemma bv_coefficient_cancellation {C A D t l:ℝ} (hl:0 < l) (k:ℕ) :
  field_simp
  ring
 
-private lemma endpoint_error_arithmetic {X t l K:ℝ} (hX:0≤ X) (ht:0≤ t) (htX:t≤2*X)
+private lemma zz8m {X t l K:ℝ} (hX:0≤ X) (ht:0≤ t) (htX:t≤2*X)
    (hl:1≤ l) (hK:0≤ K) (hKl:4*K≤ l):K*(t/l^2)≤ X/2:=by
  have hl₀:0 < l:=by linarith
  have hl':l≤ l^2:=by nlinarith [mul_nonneg hl₀.le (sub_nonneg.mpr hl)]
@@ -10606,7 +10606,7 @@ private lemma endpoint_error_arithmetic {X t l K:ℝ} (hX:0≤ X) (ht:0≤ t) (h
  have h₂:=mul_le_mul_of_nonneg_right (hKl.trans hl') (show 0≤ X/2 by linarith)
  nlinarith only [h₁,h₂]
 
-private lemma eventually_endpoint_weighted_error {ι:Type*} [Fintype ι] [DecidableEq ι] {W L:ℕ}
+private lemma zz10 {ι:Type*} [Fintype ι] [DecidableEq ι] {W L:ℕ}
    (hW:0 < W) (hbv:HasBombieriVinogradov) (c:(ι -> Fin L) -> ℝ)
    {η:ℝ} (hη₀:(1/2:ℝ)≤ η) (hη₁:η≤1) (v:ℕ) :
    ∀ᶠ X:ℝ in atTop,
@@ -10623,9 +10623,9 @@ private lemma eventually_endpoint_weighted_error {ι:Type*} [Fintype ι] [Decida
  let j:=2*k+2
  let d:=K^2
  let C:=coefficientBound c
- have hC:0≤ C:=(coefficientBound_pos c).le
- obtain ⟨A₀,hA₀,hEuler⟩:=exists_eulerProduct_log_bound hW
- obtain ⟨B,Cbv,hCbv,hbound⟩:=weighted_progression_from_bv hbv d j
+ have hC:0≤ C:=(zz1b c).le
+ obtain ⟨A₀,hA₀,hEuler⟩:=zz1m hW
+ obtain ⟨B,Cbv,hCbv,hbound⟩:=zz69 hbv d j
  let D:=(1/(W.totient:ℝ))*A₀^d
  have hD:0≤ D:=by dsimp [D]; positivity
  let N:=sqrt (3*Cbv*D)
@@ -10634,7 +10634,7 @@ private lemma eventually_endpoint_weighted_error {ι:Type*} [Fintype ι] [Decida
  have hη:0 < η:=by linarith
  have ht:=tendsto_endpoint hη v
  have hlog:=Real.tendsto_log_atTop.comp ht
- filter_upwards [eventually_sieveRadius_geometry,eventually_ge_atTop ((v:ℝ)+1),
+ filter_upwards [zz0c,eventually_ge_atTop ((v:ℝ)+1),
    eventual_bv_sieve_cutoff hW B hη₀ v,ht.eventually_ge_atTop 2,
    hlog.eventually_ge_atTop 1,hlog.eventually_ge_atTop (4*Tail)] with X hgeom hX hcut ht₂ hlog₁ hlogTail
  dsimp only [Function.comp_apply] at ht₂ hlog₁ hlogTail
@@ -10656,11 +10656,11 @@ private lemma eventually_endpoint_weighted_error {ι:Type*} [Fintype ι] [Decida
  have hRt:R≤ t:=hgeom.2.trans (by
    dsimp [t]
    nlinarith [mul_nonneg (sub_nonneg.mpr hη₀) hX₀,cast_nonneg (α:=ℝ) v])
- have hA:0≤ A:=zero_le_one.trans (eulerProduct_ge_one W R)
+ have hA:0≤ A:=zero_le_one.trans (zz1i W R)
  have hAbound:A≤ A₀*rlog t:=(hEuler R hgeom.1).trans
    (mul_le_mul_of_nonneg_left (log_le_log (by linarith only [hgeom.1]) hRt) hA₀.le)
- have hp:∀ p∈T,p.Prime:=fun p hp=>siftPrimes_prime hp
- have hnot:∀ p∈T,¬ p∣W:=fun p hp=>siftPrimes_not_dvd hp
+ have hp:∀ p∈T,p.Prime:=fun p hp=>zz01 hp
+ have hnot:∀ p∈T,¬ p∣W:=fun p hp=>zz0r hp
  have hinj:Injective q:=fun s t he=>
    primeProd_injective hp (Nat.eq_of_mul_eq_mul_left hW he)
  have hmap:∀ s∈Z,q s∈finIcc 1 Q:=by
@@ -10670,8 +10670,8 @@ private lemma eventually_endpoint_weighted_error {ι:Type*} [Fintype ι] [Decida
    change (↑(W*primeProd s):ℝ)≤_
    rw [cast_mul]
    exact mul_le_mul_of_nonneg_left (Finset.mem_filter.mp hs).2 (cast_nonneg W)
- have htot:=totient_moment_subsets_le hW hp hnot K Z
- rw [eulerProduct_subtype] at htot
+ have htot:=zz89 hW hp hnot K Z
+ rw [zz2p] at htot
  have htotal:∑ s∈Z,(w s)^2/((q s).totient:ℝ)≤ D*rlog t^d:=
    htot.trans (by
      calc
@@ -10681,7 +10681,7 @@ private lemma eventually_endpoint_weighted_error {ι:Type*} [Fintype ι] [Decida
  have hBV:∑ s∈Z,w s*maxAPError t (q s)≤ N*(t/(rlog t)^j):=
    hbound Z q w ht₂ hlog₁ hcut.1 hcut.2 hinj.injOn hmap hD htotal
  have hE:0≤∑ s∈Z,w s*maxAPError t (q s):=
-   sum_nonneg (fun s _=>mul_nonneg (pow_nonneg (cast_nonneg K) _) (maxAPError_nonneg _ _))
+   sum_nonneg (fun s _=>mul_nonneg (pow_nonneg (cast_nonneg K) _) (zz0m _ _))
  have hcoef:(C*A^k)^2≤(C*(A₀*rlog t)^k)^2:=
    pow_le_pow_left₀ (mul_nonneg hC (pow_nonneg hA _))
      (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hA hAbound _) hC) 2
@@ -10689,10 +10689,10 @@ private lemma eventually_endpoint_weighted_error {ι:Type*} [Fintype ι] [Decida
  calc
    _≤(C*(A₀*rlog t)^k)^2*(N*(t/(rlog t)^j)):=
      mul_le_mul hcoef hBV hE (sq_nonneg _)
-   _=Tail*(t/rlog t^2):=bv_coefficient_cancellation (by linarith) k
-   _≤_:=endpoint_error_arithmetic hX₀ ht₀ htX hlog₁ hTail hlogTail
+   _=Tail*(t/rlog t^2):=zz74 (by linarith) k
+   _≤_:=zz8m hX₀ ht₀ htX hlog₁ hTail hlogTail
 
-private lemma eventually_observed_some_error {ι:Type*} [Fintype ι] [DecidableEq ι] {W ν L:ℕ}
+private lemma zz51 {ι:Type*} [Fintype ι] [DecidableEq ι] {W ν L:ℕ}
    (hW:0 < W) (hL:0 < L) (hbv:HasBombieriVinogradov)
    (h:ι -> ℕ) (hcop:∀ i,(ν+h i).Coprime W)
    (hsep:∀ p,p.Prime -> ¬ p∣W -> Injective (fun i=>h i % p))
@@ -10702,9 +10702,9 @@ private lemma eventually_observed_some_error {ι:Type*} [Fintype ι] [DecidableE
        (X/2/(W.totient:ℝ)) *
        modelMoment W (sieveRadius X) (boxArrayWeight (sieveRadius X) c) (some m)| ≤ X:=by
  classical
- have he₁:=eventually_endpoint_weighted_error hW hbv c (η:=1) (by norm_num) le_rfl (h m)
- have he₂:=eventually_endpoint_weighted_error hW hbv c (η:=1/2) le_rfl (by norm_num) (h m)
- filter_upwards [eventually_sieveRadius_geometry,eventually_ge_atTop (0:ℝ),he₁,he₂]
+ have he₁:=zz10 hW hbv c (η:=1) (by norm_num) le_rfl (h m)
+ have he₂:=zz10 hW hbv c (η:=1/2) le_rfl (by norm_num) (h m)
+ filter_upwards [zz0c,eventually_ge_atTop (0:ℝ),he₁,he₂]
    with X hgeom hX he₁ he₂
  dsimp only at he₁ he₂
  let R:=sieveRadius X
@@ -10713,16 +10713,16 @@ private lemma eventually_observed_some_error {ι:Type*} [Fintype ι] [DecidableE
  let S:Finset (T -> Finset ι):=Finset.univ.filter (fun d=>coeff d≠0)
  let F:=(coefficientBound c*eulerProduct W R^Fintype.card ι)^2
  have hR1:1≤ R:=one_le_two.trans hgeom.1
- have hp:∀ p∈T,Nat.Prime p:=fun p hp=>siftPrimes_prime hp
+ have hp:∀ p∈T,Nat.Prime p:=fun p hp=>zz01 hp
  have hs:∀ d∈S,(primeProd (selectedPrimes d):ℝ)≤ R:=fun d hd=>
-   (expandedWeight_support (fun p hp'=>(hp p hp').pos)
-     (boxArrayWeight R c) R (fun _ hr=>boxArrayWeight_support (fun p hp'=>(hp p hp').pos)
+   (zz4h (fun p hp'=>(hp p hp').pos)
+     (boxArrayWeight R c) R (fun _ hr=>zz4i (fun p hp'=>(hp p hp').pos)
        hL hR1 c hc hr) (Finset.mem_filter.mp hd).2).2
- have hs₁:=selector_pair_sum_by_modulus (fun p hp'=>(hp p hp').pos) S W hs
-   (maxAPError (X+h m)) (maxAPError_nonneg _)
- have hs₂:=selector_pair_sum_by_modulus (fun p hp'=>(hp p hp').pos) S W hs
-   (maxAPError (X/2+h m)) (maxAPError_nonneg _)
- have herror:=apply_observed_error hW h hcop hX hR1 hgeom.2 hsep c (some m)
+ have hs₁:=zz1t (fun p hp'=>(hp p hp').pos) S W hs
+   (maxAPError (X+h m)) (zz0m _)
+ have hs₂:=zz1t (fun p hp'=>(hp p hp').pos) S W hs
+   (maxAPError (X/2+h m)) (zz0m _)
+ have herror:=zz68 hW h hcop hX hR1 hgeom.2 hsep c (some m)
  dsimp only at herror
  refine herror.trans ?_
  change F*(∑ de∈S ×ˢ S,
@@ -10757,7 +10757,7 @@ private lemma sieveMomentScale_ratio {ι:Type*} [Fintype ι] {W L:ℕ}
  rw [he]
  field_simp
 
-private lemma combine_model_and_observed {e X α U a b c:ℝ} {d:ℕ}
+private lemma zz7r {e X α U a b c:ℝ} {d:ℕ}
    (hα:0≤ α) (hU:0 < U) (hX:X≤ e*(α*U^d))
    (hab:|a-α*b| ≤ X) (hbc:|b/U^d-c| ≤ e) :
    (c-2*e)*(α*U^d)≤ a ∧ a≤(c+2*e)*(α*U^d):=by
@@ -10770,7 +10770,7 @@ private lemma combine_model_and_observed {e X α U a b c:ℝ} {d:ℕ}
  obtain ⟨hal,hau⟩:=abs_le.mp hab
  constructor <;> nlinarith only [hlo',hhi',hal,hau,hX]
 
-private lemma eventually_sieve_moment_between {ι:Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
+private lemma zz4n {ι:Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι]
    {W ν L:ℕ} (hW:0 < W) (hL:0 < L) (hbv:HasBombieriVinogradov)
    (h:ι -> ℕ) (hcop:∀ i,(ν+h i).Coprime W)
    (hsep:∀ p,p.Prime -> ¬ p∣W -> Injective (fun i=>h i % p))
@@ -10784,7 +10784,7 @@ private lemma eventually_sieve_moment_between {ι:Type*} [Fintype ι] [Decidable
      observedMomentAt W ν X c h m
       ≤(boxMoment c m (fun _=>1)+2*ε)*sieveMomentScale W L X m:=by
  let U:ℝ -> ℝ:=fun X=>boxScale W L (sieveRadius X)
- have hU:=(tendsto_boxScale_atTop hW hL).comp tendsto_sieveRadius
+ have hU:=(zz1o hW hL).comp tendsto_sieveRadius
  have hobs:∀ᶠ X:ℝ in atTop,∀ m:Option ι,
      |observedMomentAt W ν X c h m -
        (X/2/m.elim (W:ℝ) (fun _=>(W.totient:ℝ))) *
@@ -10792,8 +10792,8 @@ private lemma eventually_sieve_moment_between {ι:Type*} [Fintype ι] [Decidable
    apply eventually_all.mpr
    intro m
    cases m with
-   | none=>exact eventually_observed_none_error hW hL h hcop hsep c hc
-   | some m=>exact eventually_observed_some_error hW hL hbv h hcop hsep c hc m
+   | none=>exact zz52 hW hL h hcop hsep c hc
+   | some m=>exact zz51 hW hL hbv h hcop hsep c hc m
  filter_upwards [eventually_gt_atTop (0:ℝ),tendsto_sieveRadius.eventually hmodel,
    hU.eventually_ge_atTop (1:ℝ),hU.eventually_ge_atTop (2*(W:ℝ)/ε),hobs]
    with X hX hb hU₁ hU₂ ha
@@ -10830,9 +10830,9 @@ private lemma eventually_sieve_moment_between {ι:Type*} [Fintype ι] [Decidable
        _=X:=by ring
    rw [he] at hh
    exact hh.trans_eq (by ring)
- exact combine_model_and_observed hα hUpos hXs (ha m) (hb m)
+ exact zz7r hα hUpos hXs (ha m) (hb m)
 
-private lemma maynard_moment_gap_algebra {r I J L s ℓ b c:ℝ}
+private lemma zz7n {r I J L s ℓ b c:ℝ}
    (hr:0≤ r) (hI:0 < I) (hL:0 < L) (hs:0 < s) (hℓ:0 < ℓ)
    (hJ:128*(r+1)*I < J/L) (hb:b≤2*I*s)
    (hc:(J/2)*(s*(ℓ/(8*L)))≤ c) :
@@ -10863,7 +10863,7 @@ private lemma small_error_budget {k:ℕ} {I:ℝ} (hI:0 < I) :
    ring_nf
    linarith
 
-private lemma maynard_affine_for_weight {r k L:ℕ} (hk:0 < k) (hL:0 < L)
+private lemma zz8h {r k L:ℕ} (hk:0 < k) (hL:0 < L)
    (c:(Fin k -> Fin L) -> ℝ)
    (hc:∀ a,L < ∑ i:Fin k,((a i).val+1) -> c a=0)
    (hI:0 < ∑ a:Fin k -> Fin L,(c a)^2)
@@ -10898,10 +10898,10 @@ private lemma maynard_affine_for_weight {r k L:ℕ} (hk:0 < k) (hL:0 < L)
    have hh:=mul_le_mul_of_nonneg_right h₂ hI'.le
    nlinarith only [h₁,hh]
  obtain ⟨ε,hε,hεI,hεJ⟩:=small_error_budget (k:=k) hI'
- obtain ⟨D,_,hmodel⟩:=exists_sieve_model_approximation hL c hε
+ obtain ⟨D,_,hmodel⟩:=zz4b hL c hε
  obtain ⟨W,ν,hW,hMW,_,hν,hWD,hcop,hsep⟩:=
-   exists_sifted_affine_progression h hinj hM hadm D
- have he:=eventually_sieve_moment_between hW hL hbv h hcop hsep c hc hε (hmodel W hW hWD)
+   zz4a h hinj hM hadm D
+ have he:=zz4n hW hL hbv h hcop hsep c hc hε (hmodel W hW hWD)
  let B:ℕ:=Finset.univ.sup h
  have hB:∀ i,h i≤ B:=fun i=>Finset.le_sup (f:=h) (mem_univ i)
  have hall:∀ᶠ X:ℝ in atTop,
@@ -10911,7 +10911,7 @@ private lemma maynard_affine_for_weight {r k L:ℕ} (hk:0 < k) (hL:0 < L)
        observedMomentAt W ν X c h m
         ≤(boxMoment c m (fun _=>1)+2*ε)*sieveMomentScale W L X m) ∧
      2≤ sieveRadius X ∧ 2≤ X ∧ (B:ℝ)≤ X ∧ 2*((M*N+b:ℕ):ℝ)≤ X:=by
-   filter_upwards [he,eventually_sieveRadius_geometry,eventually_ge_atTop (2:ℝ),
+   filter_upwards [he,zz0c,eventually_ge_atTop (2:ℝ),
      eventually_ge_atTop (B:ℝ),eventually_ge_atTop (2*((M*N+b:ℕ):ℝ))]
      with X hmom hR hX hBX hXN
    exact ⟨hmom,hR.1,hX,hBX,hXN⟩
@@ -10940,7 +10940,7 @@ private lemma maynard_affine_for_weight {r k L:ℕ} (hk:0 < k) (hL:0 < L)
      card_univ,card_fin,nsmul_eq_mul] at hh
    exact (mul_le_mul_of_nonneg_right
      (show J/2≤ J-(k:ℝ)*(2*ε) by linarith only [hI_J,hεJ]) hv).trans hh
- have hgap:=maynard_moment_gap_algebra hr hI' hL' hs hℓ hIJ hs1 hs2
+ have hgap:=zz7n hr hI' hL' hs hℓ hIJ hs1 hs2
  let S:=sieveInterval W ν X
  let u:=sieveWeightAt W (sieveRadius X) c h
  have hnone:observedMomentAt W ν X c h none=∑ n∈S,u n^2:=by
@@ -10962,7 +10962,7 @@ private lemma maynard_affine_for_weight {r k L:ℕ} (hk:0 < k) (hL:0 < L)
    have hh:=log_le_log (Nat.cast_pos.mpr hp.pos) hsum
    rw [log_pow] at hh
    exact hh
- obtain ⟨n,hn,hrn⟩:=exists_prime_count_of_moments r S (fun n i=>n+h i) u
+ obtain ⟨n,hn,hrn⟩:=zz5v r S (fun n i=>n+h i) u
    (show 0≤2*rlog X by positivity) hlog hgap
  have hmod:n ≡ b [MOD M]:=((Finset.mem_filter.mp hn).2.of_dvd hMW).trans hν
  have hbig:M*N+b < n:=by
@@ -10991,7 +10991,7 @@ theorem affine_clusters:HasBombieriVinogradov ->
    intro p hp
    obtain ⟨x,hx⟩:=hAdmissible p hp
    exact ⟨x,fun i=>hx (h i) (hmem i)⟩
- obtain ⟨x,hx,hr⟩:=MaynardH2.maynard_affine_for_weight hk hL c hc hI hvar hbv h hinj hM hadm N
+ obtain ⟨x,hx,hr⟩:=MaynardH2.zz8h hk hL c hc hI hvar hbv h hinj hM hadm N
  let I:=(Finset.univ:Finset (Fin k)).filter (fun i=>(M*x+b+h i).Prime)
  let f:Fin k ↪ ℕ:=⟨h,hinj⟩
  have hmap:I.map f ⊆ H.filter (fun a=>(M*x+b+a).Prime):=by
@@ -11161,7 +11161,7 @@ private lemma place_pos {k : ℕ} (i : Fin k) : 0 < place i := by
   unfold place
   positivity
 
-private lemma place_lt_width {k : ℕ} (i : Fin k) : place i < width k := by
+private lemma zz5g {k : ℕ} (i : Fin k) : place i < width k := by
   unfold place width
   have h := Nat.mul_le_mul_left k.factorial (show i.val + 1 ≤ k by omega)
   omega
@@ -11169,7 +11169,7 @@ private lemma place_lt_width {k : ℕ} (i : Fin k) : place i < width k := by
 private lemma length_word {k : ℕ} (i : Fin k) : (word i).length = width k := by
   simp only [word, List.length_append, List.length_cons, List.length_nil, List.length_replicate]
   have := place_pos i
-  have := place_lt_width i
+  have := zz5g i
   omega
 
 private lemma ofDigits_word {k : ℕ} (i : Fin k) : Nat.ofDigits 10 (word i) = shift i := by
@@ -11186,8 +11186,8 @@ private lemma perm_word {k : ℕ} (i j : Fin k) : (word i).Perm (word j) := by
   simp only [word, List.count_append, List.count_replicate]
   have := place_pos i
   have := place_pos j
-  have := place_lt_width i
-  have := place_lt_width j
+  have := zz5g i
+  have := zz5g j
   split <;> omega
 
 private lemma shift_injective (k : ℕ) : Function.Injective (@shift k) := by
@@ -11199,7 +11199,7 @@ private lemma shift_injective (k : ℕ) : Function.Injective (@shift k) := by
 
 private lemma shift_lt_modulus {k : ℕ} (i : Fin k) : shift i < 10 ^ width k := by
   have h := pow_le_pow_right₀ (by decide : 1 ≤ (10 : ℕ))
-    (show place i + 1 ≤ width k from place_lt_width i)
+    (show place i + 1 ≤ width k from zz5g i)
   have hpos : 0 < (10 : ℕ) ^ place i := by positivity
   rw [pow_succ] at h
   unfold shift
@@ -11377,7 +11377,7 @@ def AffineClusters : Prop :=
     (∀ p, p.Prime → ∃ x, ∀ a ∈ H, ¬ p ∣ M * x + b + a) →
     ∀ N : ℕ, ∃ x, N < x ∧ r ≤ (H.filter fun a => (M * x + b + a).Prime).card
 
-theorem ormiston_of_affine_clusters (hcluster : AffineClusters) :
+theorem zz6y (hcluster : AffineClusters) :
     {p : ℕ | ∃ q : ℕ, IsConsecPrimes p q ∧ IsAnagram10 p q}.Infinite := by
   obtain ⟨k, hk⟩ := hcluster 2
   obtain ⟨M, b, hM, hadm, hsieve⟩ := cover k
@@ -11432,6 +11432,6 @@ theorem ormiston_of_affine_clusters (hcluster : AffineClusters) :
 end Ormiston
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a069567.main := by
-  apply Ormiston.ormiston_of_affine_clusters
+  apply Ormiston.zz6y
   exact MaynardH2.affine_clusters
-    (Ormiston.theta_bv_of_psi_bv OAI.LargePrimeGaps.bombieriVinogradov)
+    (Ormiston.theta_bv_of_psi_bv OAI.LargePrimeGaps.zz81)

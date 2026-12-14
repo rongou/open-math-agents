@@ -31,17 +31,13 @@ private theorem formula (a b : ℝ) (ha : 0 ≤ a) : D a b = F a := by
     simp [h1,h0,F] at h
     change a + _ ≤ _
     rw [← h]
-    apply intervalIntegral.integral_mono_on (by norm_num)
-    · exact ((continuous_const.add (Real.continuous_sqrt.comp hx.continuous)).mul (hx.continuous_deriv le_rfl)).intervalIntegrable ..
-    · have hdx := hx.continuous_deriv le_rfl
-      have hdy := hy.continuous_deriv le_rfl
-      have hxc := hx.continuous
-      unfold speed
-      apply Continuous.intervalIntegrable
-      fun_prop
-    · intro t _
-      unfold speed
-      exact le_trans (le_abs_self _) (by rw [← Real.sqrt_sq_eq_abs]; apply Real.sqrt_le_sqrt; nlinarith [sq_nonneg (x t * deriv y t)])
+    have := hx.continuous_deriv le_rfl
+    have := hy.continuous_deriv le_rfl
+    have := hx.continuous
+    unfold speed
+    refine intervalIntegral.integral_mono_on (by norm_num) (Continuous.intervalIntegrable ?_ _ _) (Continuous.intervalIntegrable ?_ _ _) fun t _ => ?_
+    any_goals fun_prop
+    exact (le_abs_self _).trans (Real.abs_le_sqrt (by nlinarith [sq_nonneg (x t * deriv y t)]))
 theorem OMA.solution : type_of% @OMA.S_mo_228935.main := by
   refine ⟨formula, ?_⟩
   intro r hr h

@@ -1,13 +1,12 @@
 import OMAStatements.S_oeis_a217626
 
-namespace A217626
 open OMA.S_oeis_a217626
 
-private def hits : List ℤ → ℕ
+def hits : List ℤ → ℕ
   | a :: b :: l => (if (b-a)/9 = 1 then 1 else 0) + hits (b :: l)
   | _ => 0
 
-private theorem windows_eq (l : List ℤ) :
+lemma windows_eq (l : List ℤ) :
     windows 2 (matchWord 2 0) l = hits l := by
   induction l with
   | nil => rfl
@@ -21,7 +20,7 @@ private theorem windows_eq (l : List ℤ) :
         simp
       simp [h]
 
-private theorem append_le (l r : List ℤ) : hits l + hits r ≤ hits (l ++ r) := by
+lemma append_le (l r : List ℤ) : hits l + hits r ≤ hits (l ++ r) := by
   induction l with
   | nil => simp [hits]
   | cons a l ih =>
@@ -34,14 +33,14 @@ private theorem append_le (l r : List ℤ) : hits l + hits r ≤ hits (l ++ r) :
       simp only [hits, List.cons_append] at *
       omega
 
-private theorem flat_le {α : Type} (l : List α) (f : α → List ℤ) :
+lemma flat_le {α : Type} (l : List α) (f : α → List ℤ) :
     (l.map fun a => hits (f a)).sum ≤ hits (l.flatMap f) := by
   induction l with
   | nil => simp [hits]
   | cons a l ih =>
     simpa using (Nat.add_le_add_left ih (hits (f a))).trans (append_le (f a) (l.flatMap f))
 
-private theorem hits_shift (l : List ℤ) (c : ℤ) :
+lemma hits_shift (l : List ℤ) (c : ℤ) :
     hits (l.map fun a => a+c) = hits l := by
   induction l with
   | nil => rfl
@@ -52,7 +51,7 @@ private theorem hits_shift (l : List ℤ) (c : ℤ) :
       simp only [List.map_cons, hits] at *
       rw [show b+c-(a+c) = b-a by ring, ih]
 
-private theorem rows_shift (m k mask : ℕ) (p c : ℤ) :
+lemma rows_shift (m k mask : ℕ) (p c : ℤ) :
     lexRows m k mask (p+c) = (lexRows m k mask p).map (fun a => a+10^k*c) := by
   induction k generalizing mask p c with
   | zero => simp [lexRows]
@@ -69,19 +68,19 @@ private theorem rows_shift (m k mask : ℕ) (p c : ℤ) :
 /- Each consecutive pair of remaining letters contributes one hit for each
    ordering of the other letters. The triple {0, 1, 10} contributes an
    additional hit from [0, 10, 1] to [1, 0, 10]. -/
-private def adj (mask : ℕ) : ℕ :=
+def adj (mask : ℕ) : ℕ :=
   ((List.range 10).filter fun d => mask.testBit d && mask.testBit (d+1)).length
 
-private def bound (k mask : ℕ) : ℕ :=
+def bound (k mask : ℕ) : ℕ :=
   (k-2).factorial * adj mask + (if mask.testBit 0 && mask.testBit 1 && mask.testBit 10 then 1 else 0)
 
-private abbrev valid (k mask : ℕ) : Prop := mask < 2048 ∧ (letters 11 mask).length = k
+abbrev valid (k mask : ℕ) : Prop := mask < 2048 ∧ (letters 11 mask).length = k
 
-private def baseCheck (mask : ℕ) : Bool :=
+def baseCheck (mask : ℕ) : Bool :=
   if (letters 11 mask).length = 3 then decide (bound 3 mask ≤ hits (lexRows 11 3 mask 0))
   else true
 
-private def stepCheck (mask : ℕ) : Bool :=
+def stepCheck (mask : ℕ) : Bool :=
   let l := letters 11 mask
   let k := l.length
   if 3 < k then
@@ -92,10 +91,10 @@ private def stepCheck (mask : ℕ) : Bool :=
 -- Check the three-letter cases and the transfer of the bound to child masks.
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 0 in
-private theorem checks : (List.range 2048).all (fun m => baseCheck m && stepCheck m) = true := by
+lemma checks : (List.range 2048).all (fun m => baseCheck m && stepCheck m) = true := by
   decide +kernel
 
-private theorem lower (k mask : ℕ) (p : ℤ) (hk : 3 ≤ k) (hv : valid k mask) :
+lemma lower (k mask : ℕ) (p : ℤ) (hk : 3 ≤ k) (hv : valid k mask) :
     bound k mask ≤ hits (lexRows 11 k mask p) := by
   have h := List.all_eq_true.mp checks mask (List.mem_range.mpr hv.1)
   have hlen := hv.2
@@ -118,7 +117,6 @@ private theorem lower (k mask : ℕ) (p : ℤ) (hk : 3 ≤ k) (hv : valid k mask
     exact lower j (mask-2^d) (10*p+d) (by omega) (hs.2 d hd)
 termination_by k
 
-end A217626
 
 open OMA.S_oeis_a217626
 
@@ -126,7 +124,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a217626.main) := by
   intro h
   have hw := (h 2 11 0 (by decide) (by decide) (by decide)).1
   change windows 2 (matchWord 2 0) (lexRows 11 11 2047 0) = 3628800 at hw
-  rw [A217626.windows_eq] at hw
-  have hb := A217626.lower 11 2047 0 (by decide) (by decide)
-  have hn : A217626.bound 11 2047 = 3628801 := by decide
+  rw [windows_eq] at hw
+  have hb := lower 11 2047 0 (by decide) (by decide)
+  have hn : bound 11 2047 = 3628801 := by decide
   omega

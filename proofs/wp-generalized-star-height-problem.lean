@@ -157,10 +157,10 @@ lemma AllIn.of_append_right {D : Language Alphabet} {es fs : List (List Alphabet
     (h : AllIn D (es ++ fs)) : AllIn D fs := fun e he => h e (List.mem_append_right _ he)
 @[simp] lemma updateWord_nil (G : List Alphabet → S → S) (x : S) :
     updateWord G x [] = x := rfl
-@[simp] lemma updateWord_cons (G : List Alphabet → S → S) (x : S)
+@[simp] lemma zz0l (G : List Alphabet → S → S) (x : S)
     (e : List Alphabet) (es : List (List Alphabet)) :
     updateWord G x (e :: es) = updateWord G (G e x) es := rfl
-lemma updateWord_append (G : List Alphabet → S → S) (x : S)
+lemma zz2z (G : List Alphabet → S → S) (x : S)
     (es fs : List (List Alphabet)) :
     updateWord G x (es ++ fs) = updateWord G (updateWord G x es) fs :=
   List.foldl_append
@@ -179,8 +179,8 @@ lemma graph_concat {D : Language Alphabet} {G : List Alphabet → S → S}
   obtain ⟨es, he, rfl, hx⟩ := hu
   obtain ⟨fs, hf, rfl, hy⟩ := hv
   exact ⟨es ++ fs, he.append hf, List.flatten_append,
-    by rw [updateWord_append, hx, hy]⟩
-lemma flatten_prefix {E : Language Alphabet} (hE : PrefixCode E)
+    by rw [zz2z, hx, hy]⟩
+lemma zz2w {E : Language Alphabet} (hE : PrefixCode E)
     {es fs : List (List Alphabet)} (he : AllIn E es) (hf : AllIn E fs)
     (hp : es.flatten <+: fs.flatten) : es <+: fs := by
   induction es generalizing fs with
@@ -212,31 +212,31 @@ lemma flatten_prefix {E : Language Alphabet} (hE : PrefixCode E)
             (fun a ha => hf a (by simp [ha])) ⟨r, htail⟩
           obtain ⟨gs, hgs⟩ := hrec
           exact ⟨gs, by simp [hgs]⟩
-lemma consume_graph_prefix {E D D' : Language Alphabet} (hE : PrefixCode E)
+lemma zz1u {E D D' : Language Alphabet} (hE : PrefixCode E)
     (hDE : D ≤ E) (hD'D : D' ≤ D) {G : List Alphabet → S → S}
     {x z : S} {u v : List Alphabet} {es : List (List Alphabet)}
     (hu : u ∈ graph D' G x z) (hes : AllIn D es) (hword : u ++ v = es.flatten) :
     ∃ fs, AllIn D fs ∧ fs.flatten = v ∧ updateWord G x es = updateWord G z fs := by
   obtain ⟨pre, hp, hu, hx⟩ := hu
-  have hpre := flatten_prefix hE (hp.mono (hD'D.trans hDE)) (hes.mono hDE)
+  have hpre := zz2w hE (hp.mono (hD'D.trans hDE)) (hes.mono hDE)
     (show pre.flatten <+: es.flatten from ⟨v, by rw [hu, hword]⟩)
   obtain ⟨fs, rfl⟩ := hpre
   refine ⟨fs, hes.of_append_right, ?_, ?_⟩
   · apply List.append_cancel_left (as := u)
     simpa only [List.flatten_append, hu] using hword.symm
-  · rw [updateWord_append, hx]
-lemma flatten_injective {E : Language Alphabet} (hE : PrefixCode E)
+  · rw [zz2z, hx]
+lemma zz35 {E : Language Alphabet} (hE : PrefixCode E)
     {es fs : List (List Alphabet)} (he : AllIn E es) (hf : AllIn E fs)
     (h : es.flatten = fs.flatten) : es = fs := by
-  have hp := flatten_prefix hE he hf (h ▸ List.prefix_rfl)
-  have hq := flatten_prefix hE hf he (h.symm ▸ List.prefix_rfl)
+  have hp := zz2w hE he hf (h ▸ List.prefix_rfl)
+  have hq := zz2w hE hf he (h.symm ▸ List.prefix_rfl)
   exact hp.sublist.antisymm hq.sublist
-lemma graph_iff_update {E D : Language Alphabet} (hE : PrefixCode E) (hDE : D ≤ E)
+lemma zz40 {E D : Language Alphabet} (hE : PrefixCode E) (hDE : D ≤ E)
     (G : List Alphabet → S → S) (x y : S) {es : List (List Alphabet)}
     (he : AllIn D es) : es.flatten ∈ graph D G x y ↔ updateWord G x es = y := by
   constructor
   · rintro ⟨fs, hf, hw, hx⟩
-    have hfs := flatten_injective hE (hf.mono hDE) (he.mono hDE) hw
+    have hfs := zz35 hE (hf.mono hDE) (he.mono hDE) hw
     simpa only [hfs] using hx
   · exact fun hx => ⟨es, he, rfl, hx⟩
 def SplitSound (D : Language Alphabet) (G : List Alphabet → S → S)
@@ -247,7 +247,7 @@ def SplitSound (D : Language Alphabet) (G : List Alphabet → S → S)
 def SplitAvailable (D D' : Language Alphabet) (G : List Alphabet → S → S)
     (P Q : S → Language Alphabet) : Prop :=
   ∀ e ∈ D, e ∉ D' → ∀ x, e ∈ P x * Q (G e x)
-lemma consume_pair_prefix {D : Language Alphabet} {G : List Alphabet → S → S}
+lemma zz25 {D : Language Alphabet} {G : List Alphabet → S → S}
     {P Q : S → Language Alphabet} (hs : SplitSound D G P Q)
     {x y : S} {u v r : List Alphabet} {es : List (List Alphabet)}
     (he : AllIn D es) (hu : u ∈ P x) (hv : v ∈ Q y)
@@ -257,7 +257,7 @@ lemma consume_pair_prefix {D : Language Alphabet} {G : List Alphabet → S → S
   refine ⟨fs, fun a ha => he a (by simp [ha]), ?_, ?_⟩
   · apply List.append_cancel_left (as := e)
     simpa only [List.flatten_cons, huv] using hw.symm
-  · simp only [updateWord_cons, hxy]
+  · simp only [zz0l, hxy]
 def start (W : S → S → Language Alphabet) (P : S → Language Alphabet) (x : S) :=
   ⨆ i, W x i * P i
 def middle (W : S → S → Language Alphabet) (P Q : S → Language Alphabet) :=
@@ -309,9 +309,9 @@ lemma suffix_sound {E D D' : Language Alphabet} (hE : PrefixCode E)
   | nil =>
       obtain ⟨j, q, w, hq, hwg, rfl⟩ := mem_finish_iff.mp hb
       have hw' : (p ++ q) ++ w = es.flatten := by simpa [List.append_assoc] using hw
-      obtain ⟨fs, hf, hfw, hxy⟩ := consume_pair_prefix hs he hp hq hw'
+      obtain ⟨fs, hf, hfw, hxy⟩ := zz25 hs he hp hq hw'
       rw [hxy]
-      apply (graph_iff_update hE hDE G j y hf).mp
+      apply (zz40 hE hDE G j y hf).mp
       rw [hfw]
       exact graph_mono hD'D G j y hwg
   | cons m ms ih =>
@@ -319,8 +319,8 @@ lemma suffix_sound {E D D' : Language Alphabet} (hE : PrefixCode E)
         mem_middle_iff.mp (hm m (by simp))
       have hw' : (p ++ q) ++ (w ++ ((p' ++ ms.flatten) ++ b)) = es.flatten := by
         simpa only [List.flatten_cons, List.append_assoc] using hw
-      obtain ⟨fs, hf, hfw, hxy⟩ := consume_pair_prefix hs he hp hq hw'
-      obtain ⟨gs, hg, hgw, hj⟩ := consume_graph_prefix hE hDE hD'D hwg hf hfw.symm
+      obtain ⟨fs, hf, hfw, hxy⟩ := zz25 hs he hp hq hw'
+      obtain ⟨gs, hg, hgw, hj⟩ := zz1u hE hDE hD'D hwg hf hfw.symm
       rw [hxy, hj]
       exact ih (fun a ha => hm a (by simp [ha])) hp' hg hgw.symm
 lemma body_sound {E D D' : Language Alphabet} (hE : PrefixCode E)
@@ -329,11 +329,11 @@ lemma body_sound {E D D' : Language Alphabet} (hE : PrefixCode E)
     {x y : S} {es : List (List Alphabet)} (he : AllIn D es)
     (hb : es.flatten ∈ body (graph D' G) P Q x y) : updateWord G x es = y := by
   rcases mem_body_iff.mp hb with hw | ⟨a, ms, b, ha, hm, hb, hword⟩
-  · exact (graph_iff_update hE hDE G x y he).mp (graph_mono hD'D G x y hw)
+  · exact (zz40 hE hDE G x y he).mp (graph_mono hD'D G x y hw)
   · obtain ⟨i, w, p, hw, hp, rfl⟩ := mem_start_iff.mp ha
     have hword' : w ++ ((p ++ ms.flatten) ++ b) = es.flatten := by
       simpa only [List.append_assoc] using hword
-    obtain ⟨fs, hf, hfw, hxy⟩ := consume_graph_prefix hE hDE hD'D hw he hword'
+    obtain ⟨fs, hf, hfw, hxy⟩ := zz1u hE hDE hD'D hw he hword'
     rw [hxy]
     exact suffix_sound hE hDE hD'D hs ms hm hp hb hf hfw.symm
 lemma body_prepend_skip {D' : Language Alphabet} {G : List Alphabet → S → S}
@@ -382,7 +382,7 @@ lemma body_available {D D' : Language Alphabet} {G : List Alphabet → S → S}
       by_cases he' : e ∈ D'
       · exact body_prepend_skip (graph_singleton G x he') hind
       · obtain ⟨p, hp, q, hq, heq⟩ := Language.mem_mul.mp (ha e heD he' x)
-        simpa only [heq, List.flatten_cons, updateWord_cons] using body_prepend_pair hp hq hind
+        simpa only [heq, List.flatten_cons, zz0l] using body_prepend_pair hp hq hind
 theorem split_identity {E D D' : Language Alphabet} (hE : PrefixCode E)
     (hDE : D ≤ E) (hD'D : D' ≤ D) (G : List Alphabet → S → S)
     (P Q : S → Language Alphabet) (hs : SplitSound D G P Q)
@@ -470,11 +470,11 @@ lemma update_add (L : List Alphabet → S →+ S) (b : List Alphabet → S)
   induction es generalizing x z with
   | nil => rfl
   | cons e es ih =>
-      simp only [updateWord_cons]
+      simp only [zz0l]
       have hh : affine L b e (x + z) = L e x + affine L b e z := by
         simp only [affine, map_add, add_assoc]
       rw [hh, ih]
-lemma update_eq_linear_add (L : List Alphabet → S →+ S) (b : List Alphabet → S)
+lemma zz1q (L : List Alphabet → S →+ S) (b : List Alphabet → S)
     (es : List (List Alphabet)) (x : S) :
     updateWord (affine L b) x es =
       updateWord (fun e => L e) x es + updateWord (affine L b) 0 es := by
@@ -488,14 +488,14 @@ theorem recovery {E D : Language Alphabet} (hE : PrefixCode E) (hDE : D ≤ E)
   constructor
   · rintro ⟨es, he, rfl, hxy⟩
     refine ⟨updateWord (affine L b) 0 es, ⟨es, he, rfl, ?_⟩, es, he, rfl, rfl⟩
-    rw [update_eq_linear_add, hxy]
+    rw [zz1q, hxy]
   · rintro ⟨c, ⟨es, he, hw, hx⟩, fs, hf, hfw, hzero⟩
-    have hef := flatten_injective hE (he.mono hDE) (hf.mono hDE) (hw.trans hfw.symm)
+    have hef := zz35 hE (he.mono hDE) (hf.mono hDE) (hw.trans hfw.symm)
     subst fs
     refine ⟨es, he, hw, ?_⟩
-    rw [update_eq_linear_add, hzero] at hx
+    rw [zz1q, hzero] at hx
     exact add_right_cancel hx
-theorem recovery_height [Finite S] {E D : Language Alphabet}
+theorem zz4e [Finite S] {E D : Language Alphabet}
     (hE : PrefixCode E) (hDE : D ≤ E)
     (L : List Alphabet → S →+ S) (b : List Alphabet → S) (H : ℕ)
     (hG : ∀ x y, HasHeightAtMost (graph D (affine L b) x y) H) (x y : S) :
@@ -521,11 +521,6 @@ lemma action_mul (d e : M) : action M (d * e) = (action M e).comp (action M d) :
   simp [mul_assoc]
 omit [Monoid M] in
 lemma basis_injective : Function.Injective (basis M) := (basis M).injective
-lemma action_faithful : Function.Injective (action M) := by
-  intro d e h
-  have hh := LinearMap.congr_fun h (basis M 1)
-  simp only [action_basis, one_mul] at hh
-  exact basis_injective M hh
 lemma value_recovery (d e : M) : action M d (basis M 1) = basis M e ↔ d = e := by
   simp only [action_basis, one_mul, (basis_injective M).eq_iff]
 end RightRegular
@@ -541,9 +536,6 @@ def lift (L : S →ₗ[K] S) (b : S) : (S × K) →ₗ[K] (S × K) where
     lift L b (x, 1) = (L x + b, 1) := by simp [lift]
 @[simp] lemma lift_apply_zero (L : S →ₗ[K] S) (b : S) (x : S) :
     lift L b (x, 0) = (L x, 0) := by simp [lift]
-lemma lift_comp (L A : S →ₗ[K] S) (b c : S) :
-    (lift A c).comp (lift L b) = lift (A.comp L) (A b + c) := by
-  ext u <;> simp [lift, smul_add]
 end Homogenization
 end GeneralizedStarHeight
 end OAI
@@ -599,7 +591,7 @@ lemma avoids_insert [DecidableEq ι] (B : ι → Set Ω) (J : Finset ι) (i : ι
   simp only [avoids, Set.mem_ofPred_eq, Finset.mem_insert, forall_eq_or_imp,
     Set.mem_sdiff]
   exact and_comm
-lemma mass_avoids_insert [DecidableEq ι] (w : Ω → ℝ) (B : ι → Set Ω)
+lemma zz2h [DecidableEq ι] (w : Ω → ℝ) (B : ι → Set Ω)
     (J : Finset ι) (i : ι) :
     mass w (avoids B (insert i J)) =
       mass w (avoids B J) - mass w (B i ∩ avoids B J) := by
@@ -634,7 +626,7 @@ lemma avoid_union_lower [DecidableEq ι] (w : Ω → ℝ) (B : ι → Set Ω)
             ≤ (1 - s) * mass w (avoids B (J ∪ K)) :=
               mul_le_mul_of_nonneg_left hrec (sub_nonneg.mpr hs)
         _ ≤ mass w (avoids B (J ∪ insert i K)) := by
-          rw [Finset.union_insert, mass_avoids_insert]
+          rw [Finset.union_insert, zz2h]
           linarith
 theorem local_lemma [DecidableEq ι] (w : Ω → ℝ) (hw : ∀ x, 0 ≤ w x)
     (htotal : 0 < mass w Set.univ) (B : ι → Set Ω)
@@ -662,7 +654,7 @@ theorem local_lemma [DecidableEq ι] (w : Ω → ℝ) (hw : ∀ x, 0 ≤ w x)
           have hprev := ih (K.erase i).card hsmall (K.erase i) rfl
           have hb := hprev.2 i (Finset.notMem_erase i K)
           have hins : insert i (K.erase i) = K := Finset.insert_erase hi
-          rw [← hins, mass_avoids_insert]
+          rw [← hins, zz2h]
           have hp : 0 < (1 - s) * mass w (avoids B (K.erase i)) :=
             mul_pos (sub_pos.mpr hs1) hprev.1
           linarith
@@ -716,11 +708,11 @@ theorem local_lemma [DecidableEq ι] (w : Ω → ℝ) (hw : ∀ x, 0 ≤ w x)
           simpa only [mul_assoc] using hh
         _ ≤ s * mass w (avoids B K) := mul_le_mul_of_nonneg_left hchain hs0.le
   exact (hconditional J.card J rfl).1
-lemma mass_one_eq_card (A : Set Ω) :
+lemma zz10 (A : Set Ω) :
     mass (fun _ : Ω => (1 : ℝ)) A = Nat.card A := by
   classical
   simp [mass, Nat.card_eq_fintype_card, Fintype.card_subtype]
-@[simp] lemma mass_one_univ :
+@[simp] lemma zz20 :
     mass (fun _ : Ω => (1 : ℝ)) Set.univ = Fintype.card Ω := by
   classical
   simp [mass]
@@ -729,24 +721,24 @@ noncomputable def probability (E : Set Ω) : ℝ :=
 @[simp] lemma probability_univ [Nonempty Ω] :
     probability (Set.univ : Set Ω) = 1 := by
   simp [probability, ne_of_gt Fintype.card_pos]
-lemma probability_compl [Nonempty Ω] (E : Set Ω) :
+lemma zz33 [Nonempty Ω] (E : Set Ω) :
     probability Eᶜ = 1 - probability E := by
   have hd := mass_diff (fun _ : Ω => (1 : ℝ)) Set.univ E
-  simp only [← Set.compl_eq_univ_sdiff, Set.inter_univ, mass_one_univ] at hd
+  simp only [← Set.compl_eq_univ_sdiff, Set.inter_univ, zz20] at hd
   unfold probability
   rw [hd, sub_div, div_self (by exact_mod_cast ne_of_gt Fintype.card_pos)]
-lemma probability_eq_of_equiv (E F : Set Ω) (e : E ≃ F) :
+lemma zz3d (E F : Set Ω) (e : E ≃ F) :
     probability E = probability F := by
   unfold probability
-  rw [mass_one_eq_card, mass_one_eq_card, Nat.card_congr e]
-lemma probability_inter_of_independent [Nonempty Ω] (E F : Set Ω)
+  rw [zz10, zz10, Nat.card_congr e]
+lemma zz15 [Nonempty Ω] (E F : Set Ω)
     (hind : mass (fun _ : Ω => (1 : ℝ)) (E ∩ F) *
         mass (fun _ : Ω => (1 : ℝ)) Set.univ =
       mass (fun _ : Ω => (1 : ℝ)) E * mass (fun _ : Ω => (1 : ℝ)) F) :
     probability (E ∩ F) = probability E * probability F := by
   have hp : (Fintype.card Ω : ℝ) ≠ 0 := by
     exact_mod_cast ne_of_gt Fintype.card_pos
-  simp only [mass_one_univ] at hind
+  simp only [zz20] at hind
   unfold probability
   field_simp
   exact hind
@@ -797,18 +789,18 @@ lemma DependsOn.mono {E : Set (C → S)} {s t : Set C}
 noncomputable def splice (s : Set C) (β γ : C → S) : C → S := by
   classical
   exact fun c => if c ∈ s then β c else γ c
-lemma splice_eqOn_left (s : Set C) (β γ : C → S) :
+lemma zz3s (s : Set C) (β γ : C → S) :
     Set.EqOn (splice s β γ) β s := by
   classical
   intro c hc
   simp [splice, hc]
-lemma splice_eqOn_right (s : Set C) (β γ : C → S) :
+lemma zz30 (s : Set C) (β γ : C → S) :
     Set.EqOn (splice s β γ) γ sᶜ := by
   classical
   intro c hc
   simp only [Set.mem_compl_iff] at hc
   simp [splice, hc]
-lemma splice_splice (s : Set C) (β γ : C → S) :
+lemma zz3i (s : Set C) (β γ : C → S) :
     splice s (splice s β γ) (splice s γ β) = β := by
   classical
   funext c
@@ -818,21 +810,21 @@ noncomputable def cylinderEquiv (E F : Set (C → S)) (s : Set C)
     ↥(E ∩ F) × (C → S) ≃ E × F where
   toFun p :=
     (⟨splice s p.1.1 p.2,
-      (hE _ _ (splice_eqOn_left _ _ _)).mpr p.1.2.1⟩,
+      (hE _ _ (zz3s _ _ _)).mpr p.1.2.1⟩,
      ⟨splice s p.2 p.1.1,
-      (hF _ _ (splice_eqOn_right _ _ _)).mpr p.1.2.2⟩)
+      (hF _ _ (zz30 _ _ _)).mpr p.1.2.2⟩)
   invFun p :=
     (⟨splice s p.1.1 p.2.1,
-      ⟨(hE _ _ (splice_eqOn_left _ _ _)).mpr p.1.2,
-       (hF _ _ (splice_eqOn_right _ _ _)).mpr p.2.2⟩⟩,
+      ⟨(hE _ _ (zz3s _ _ _)).mpr p.1.2,
+       (hF _ _ (zz30 _ _ _)).mpr p.2.2⟩⟩,
      splice s p.2.1 p.1.1)
   left_inv p := by
     apply Prod.ext
-    · exact Subtype.ext (splice_splice _ _ _)
-    · exact splice_splice _ _ _
+    · exact Subtype.ext (zz3i _ _ _)
+    · exact zz3i _ _ _
   right_inv p := by
-    apply Prod.ext <;> exact Subtype.ext (splice_splice _ _ _)
-lemma independent_of_disjoint_support [Fintype C] [Fintype S] [DecidableEq C]
+    apply Prod.ext <;> exact Subtype.ext (zz3i _ _ _)
+lemma zz0j [Fintype C] [Fintype S] [DecidableEq C]
     (E F : Set (C → S)) (s t : Set C)
     (hE : DependsOn E s) (hF : DependsOn F t) (hst : Disjoint s t) :
     FiniteAvoidance.mass (fun _ => (1 : ℝ)) (E ∩ F) *
@@ -845,7 +837,7 @@ lemma independent_of_disjoint_support [Fintype C] [Fintype S] [DecidableEq C]
     exact Set.disjoint_left.mp hst hs hc
   have hcard := Fintype.card_congr (cylinderEquiv E F s hE (hF.mono htc))
   simp only [Fintype.card_prod] at hcard
-  simpa only [FiniteAvoidance.mass_one_eq_card, Nat.card_eq_fintype_card,
+  simpa only [FiniteAvoidance.zz10, Nat.card_eq_fintype_card,
     Fintype.card_setUniv, Nat.cast_mul] using congrArg (fun n : ℕ => (n : ℝ)) hcard
 lemma DependsOn.compl {E : Set (C → S)} {s : Set C}
     (h : DependsOn E s) : DependsOn Eᶜ s := by
@@ -861,8 +853,8 @@ lemma probability_inter [Fintype C] [Fintype S] [DecidableEq C] [Nonempty S]
     (hE : DependsOn E s) (hF : DependsOn F t) (hst : Disjoint s t) :
     FiniteAvoidance.probability (E ∩ F) =
       FiniteAvoidance.probability E * FiniteAvoidance.probability F :=
-  FiniteAvoidance.probability_inter_of_independent _ _
-    (independent_of_disjoint_support E F s t hE hF hst)
+  FiniteAvoidance.zz15 _ _
+    (zz0j E F s t hE hF hst)
 noncomputable def agreementEquiv (s : Set C) (d : C → S) :
     {β : C → S // Set.EqOn β d s} ≃ (↥(sᶜ) → S) := by
   classical
@@ -883,7 +875,7 @@ noncomputable def agreementEquiv (s : Set C) (d : C → S) :
     have hc : (c : C) ∉ s := c.2
     simp [hc]
   }
-lemma probability_agreement [Fintype C] [Fintype S] [DecidableEq C] [Nonempty S]
+lemma zz1c [Fintype C] [Fintype S] [DecidableEq C] [Nonempty S]
     (s : Set C) (d : C → S) :
     FiniteAvoidance.probability {β : C → S | Set.EqOn β d s} =
       ((Fintype.card S : ℝ) ^ Nat.card s)⁻¹ := by
@@ -892,7 +884,7 @@ lemma probability_agreement [Fintype C] [Fintype S] [DecidableEq C] [Nonempty S]
   simp only [Fintype.card_prod, Fintype.card_fun] at hsplit
   have hc := Nat.card_congr (agreementEquiv s d)
   unfold FiniteAvoidance.probability
-  rw [FiniteAvoidance.mass_one_eq_card]
+  rw [FiniteAvoidance.zz10]
   change (Nat.card {β : C → S // Set.EqOn β d s} : ℝ) /
     Fintype.card (C → S) = _
   rw [hc]
@@ -913,7 +905,7 @@ def allEvents {ι : Type uι} (E : ι → Set (C → S)) (J : Finset ι) : Set (
   {β | ∀ i ∈ J, β ∈ E i}
 def supportUnion {ι : Type uι2} (s : ι → Set C) (J : Finset ι) : Set C :=
   {c | ∃ i ∈ J, c ∈ s i}
-lemma allEvents_dependsOn {ι : Type uι3} (E : ι → Set (C → S))
+lemma zz26 {ι : Type uι3} (E : ι → Set (C → S))
     (s : ι → Set C) (hE : ∀ i, DependsOn (E i) (s i)) (J : Finset ι) :
     DependsOn (allEvents E J) (supportUnion s J) := by
   intro β γ he
@@ -922,7 +914,7 @@ lemma allEvents_dependsOn {ι : Type uι3} (E : ι → Set (C → S))
     exact hE i β γ (he.mono hs)
   exact ⟨fun hb i hm => (hi i hm).mp (hb i hm),
     fun hg i hm => (hi i hm).mpr (hg i hm)⟩
-lemma probability_allEvents {ι : Type uι4} [Fintype C] [Fintype S]
+lemma zz1b {ι : Type uι4} [Fintype C] [Fintype S]
     [DecidableEq C] [Nonempty S]
     (E : ι → Set (C → S)) (s : ι → Set C)
     (hE : ∀ i, DependsOn (E i) (s i))
@@ -942,7 +934,7 @@ lemma probability_allEvents {ι : Type uι4} [Fintype C] [Fintype S]
         have hij : i ≠ j := fun he => hi (he ▸ hj)
         exact Set.disjoint_left.mp (hd hij) hc hcj
       rw [heq, probability_inter _ _ _ _ (hE i)
-        (allEvents_dependsOn E s hE J) hdisj, ih, Finset.prod_insert hi]
+        (zz26 E s hE J) hdisj, ih, Finset.prod_insert hi]
 section Centering
 variable [AddCommGroup S] [DecidableEq C]
 def centeredEquiv (a : C) : (C → S) ≃ (C → S) where
@@ -969,7 +961,7 @@ namespace ShiftCombinatorics
 variable {A : Type uA} {I : Type uI} [DecidableEq I]
 def offLine (a : I → A) (i : I) : Set (I → A) :=
   Set.range (fun b : {b : A // b ≠ a i} => Function.update a i b.1)
-lemma update_ne_center (a : I → A) (i : I) {b : A} (hb : b ≠ a i) :
+lemma zz3p (a : I → A) (i : I) {b : A} (hb : b ≠ a i) :
     Function.update a i b ≠ a := by
   intro he
   exact hb (by simpa using congrFun he i)
@@ -1003,17 +995,17 @@ lemma centered_line_iff {S : Type uS2} [AddCommGroup S] [DecidableEq (I → A)]
     · simp [hb]
     · have hc := h (show Function.update a i b ∈ offLine a i from
         ⟨⟨b, hb⟩, rfl⟩)
-      simpa [FiniteProduct.centeredEquiv, update_ne_center a i hb, sub_eq_zero] using hc
+      simpa [FiniteProduct.centeredEquiv, zz3p a i hb, sub_eq_zero] using hc
   · intro h c hc
     obtain ⟨b, rfl⟩ := hc
-    simpa [FiniteProduct.centeredEquiv, update_ne_center a i b.2, sub_eq_zero] using h b
+    simpa [FiniteProduct.centeredEquiv, zz3p a i b.2, sub_eq_zero] using h b
 def starSupport (a : I → A) : Set (I → A) :=
   {c | c = a ∨ ∃ i b, c = Function.update a i b}
 def badEvent {S : Type uS3} [AddCommGroup S] (g : (I → A) → S) (a : I → A) :
     Set ((I → A) → S) :=
   {β | ¬∃ i : I, ∀ b : A,
     g (Function.update a i b) + β (Function.update a i b) = g a + β a}
-lemma badEvent_dependsOn {S : Type uS4} [AddCommGroup S]
+lemma zz2k {S : Type uS4} [AddCommGroup S]
     (g : (I → A) → S) (a : I → A) :
     FiniteProduct.DependsOn (badEvent g a) (starSupport a) := by
   intro β γ he
@@ -1041,12 +1033,12 @@ lemma probability_badEvent {S : Type uS5} [AddCommGroup S]
     apply forall_congr'
     intro i
     exact not_congr (centered_line_iff a (FiniteProduct.translationEquiv g β) i).symm
-  rw [FiniteAvoidance.probability_eq_of_equiv _ _ (e.subtypeEquiv he)]
-  rw [FiniteProduct.probability_allEvents E (offLine a)
+  rw [FiniteAvoidance.zz3d _ _ (e.subtypeEquiv he)]
+  rw [FiniteProduct.zz1b E (offLine a)
     (fun i => (FiniteProduct.agreement_dependsOn _ _).compl) (offLine_pairwise a)]
   have hE (i : I) : FiniteAvoidance.probability (E i) =
       1 - ((Fintype.card S : ℝ) ^ (Fintype.card A - 1))⁻¹ := by
-    rw [FiniteAvoidance.probability_compl, FiniteProduct.probability_agreement,
+    rw [FiniteAvoidance.zz33, FiniteProduct.zz1c,
       card_offLine]
   simp only [hE, Finset.prod_const, Finset.card_univ]
 abbrev CenterCode (I : Type uI2) (A : Type uA2) := Unit ⊕ ((I × A) ⊕ ((I × A) × (I × A)))
@@ -1057,7 +1049,7 @@ def centerOfCode (a : I → A) : CenterCode I A → (I → A)
 noncomputable def nearCenters [Fintype I] [Fintype A] (a : I → A) : Finset (I → A) := by
   classical
   exact Finset.univ.image (centerOfCode a)
-lemma mem_nearCenters [Fintype I] [Fintype A] (a : I → A) (k : CenterCode I A) :
+lemma zz17 [Fintype I] [Fintype A] (a : I → A) (k : CenterCode I A) :
     centerOfCode a k ∈ nearCenters a := by
   classical
   exact Finset.mem_image.mpr ⟨k, Finset.mem_univ _, rfl⟩
@@ -1075,24 +1067,24 @@ lemma restore_center (d c : I → A) (j : I) (b : A)
     (h : c = Function.update d j b) : d = Function.update c j (d j) := by
   rw [h]
   simp
-lemma mem_nearCenters_of_shared [Fintype I] [Fintype A]
+lemma zz2l [Fintype I] [Fintype A]
     {a d c : I → A} (ha : c ∈ starSupport a) (hd : c ∈ starSupport d) :
     d ∈ nearCenters a := by
   rcases ha with ha | ⟨i, b, ha⟩
   · rcases hd with hd | ⟨j, b, hj⟩
     · have he : d = a := hd.symm.trans ha
       rw [he]
-      exact mem_nearCenters a (.inl ())
+      exact zz17 a (.inl ())
     · have he := restore_center d a j b (ha.symm.trans hj)
       rw [he]
-      exact mem_nearCenters a (.inr (.inl (j, d j)))
+      exact zz17 a (.inr (.inl (j, d j)))
   · rcases hd with hd | ⟨j, e, hj⟩
     · have he : d = Function.update a i b := hd.symm.trans ha
       rw [he]
-      exact mem_nearCenters a (.inr (.inl (i, b)))
+      exact zz17 a (.inr (.inl (i, b)))
     · have he := restore_center d (Function.update a i b) j e (ha.symm.trans hj)
       rw [he]
-      exact mem_nearCenters a (.inr (.inr ((i, b), (j, d j))))
+      exact zz17 a (.inr (.inr ((i, b), (j, d j))))
 end ShiftCombinatorics
 section ShiftTable
 variable {A : Type uA3} {K : Type uK} {S : Type uS6} [Field K] [AddCommGroup S] [Module K S]
@@ -1100,7 +1092,7 @@ def ShiftTableProperty (l : ℕ) (f : (Fin l → A) → (S →ₗ[K] S))
     (β : (Fin l → A) → S) : Prop :=
   ∀ (a : Fin l → A) (x : S), ∃ i : Fin l, ∀ b : A,
     f (Function.update a i b) x + β (Function.update a i b) = f a x + β a
-theorem exists_shift_table_length (a q r : ℝ) (hr : 0 ≤ r) (hr' : r < 1) :
+theorem zz2n (a q r : ℝ) (hr : 0 ≤ r) (hr' : r < 1) :
     ∃ l : ℕ, 1 ≤ l ∧
       4 * (q * (1 + l * a + (l : ℝ) ^ 2 * a ^ 2) + 1) * r ^ l ≤ 1 := by
   have h0 := tendsto_pow_atTop_nhds_zero_of_lt_one hr hr'
@@ -1121,7 +1113,7 @@ theorem exists_shift_table_length (a q r : ℝ) (hr : 0 ≤ r) (hr' : r < 1) :
     (Filter.eventually_ge_atTop 1).and (ht.eventually (gt_mem_nhds zero_lt_one))
   obtain ⟨l, hl, hb⟩ := he.exists
   exact ⟨l, hl, hb.le⟩
-theorem shift_table_at_length [Fintype A] [Fintype S] [DecidableEq A]
+theorem zz46 [Fintype A] [Fintype S] [DecidableEq A]
     (l : ℕ)
     (hnum : 4 * ((Fintype.card S : ℝ) *
       (1 + l * (Fintype.card A : ℝ) + (l : ℝ) ^ 2 * (Fintype.card A : ℝ) ^ 2) + 1) *
@@ -1140,7 +1132,7 @@ theorem shift_table_at_length [Fintype A] [Fintype S] [DecidableEq A]
     simpa only [D, p, Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_pow] using hnum
   obtain ⟨s, hs0, hs1, hps⟩ := FiniteAvoidance.local_parameter D p hp
   have htotal : 0 < FiniteAvoidance.mass (fun _ : Ω => (1 : ℝ)) Set.univ := by
-    rw [FiniteAvoidance.mass_one_univ]
+    rw [FiniteAvoidance.zz20]
     exact_mod_cast Fintype.card_pos
   have hdegree (j : S × C) : (N j).card ≤ D := by
     rw [Finset.card_product, Finset.card_univ]
@@ -1153,31 +1145,31 @@ theorem shift_table_at_length [Fintype A] [Fintype S] [DecidableEq A]
         ShiftCombinatorics.probability_badEvent (fun c => f c j.1) j.2
     have hc : (Fintype.card Ω : ℝ) ≠ 0 := by exact_mod_cast ne_of_gt Fintype.card_pos
     have he' := (div_eq_iff hc).mp he
-    rw [FiniteAvoidance.mass_one_univ, he']
+    rw [FiniteAvoidance.zz20, he']
     exact mul_le_mul_of_nonneg_right hps (by positivity)
   have hind (j : S × C) (J : Finset (S × C)) (_hj : j ∉ J) (hJ : Disjoint J (N j)) :
       FiniteAvoidance.mass (fun _ : Ω => (1 : ℝ)) (B j ∩ FiniteAvoidance.avoids B J) *
           FiniteAvoidance.mass (fun _ : Ω => (1 : ℝ)) Set.univ =
         FiniteAvoidance.mass (fun _ : Ω => (1 : ℝ)) (B j) *
           FiniteAvoidance.mass (fun _ : Ω => (1 : ℝ)) (FiniteAvoidance.avoids B J) := by
-    apply FiniteProduct.independent_of_disjoint_support _ _
+    apply FiniteProduct.zz0j _ _
       (ShiftCombinatorics.starSupport j.2)
       (FiniteProduct.supportUnion (fun k : S × C => ShiftCombinatorics.starSupport k.2) J)
-    · exact ShiftCombinatorics.badEvent_dependsOn _ _
-    · exact FiniteProduct.allEvents_dependsOn (fun k => (B k)ᶜ) _
-        (fun k => (ShiftCombinatorics.badEvent_dependsOn _ _).compl) J
+    · exact ShiftCombinatorics.zz2k _ _
+    · exact FiniteProduct.zz26 (fun k => (B k)ᶜ) _
+        (fun k => (ShiftCombinatorics.zz2k _ _).compl) J
     · apply Set.disjoint_left.mpr
       rintro c hc ⟨k, hk, hck⟩
       apply Finset.disjoint_left.mp hJ hk
       exact Finset.mem_product.mpr ⟨Finset.mem_univ _,
-        ShiftCombinatorics.mem_nearCenters_of_shared hc hck⟩
+        ShiftCombinatorics.zz2l hc hck⟩
   have hav := FiniteAvoidance.local_lemma (fun _ : Ω => (1 : ℝ))
     (fun _ => zero_le_one) htotal B N D s hs0 hs1 hdegree hbad hind Finset.univ
   obtain ⟨β, hβ⟩ := FiniteAvoidance.nonempty_of_mass_pos hav
   refine ⟨β, ?_⟩
   intro a x
   exact not_not.mp (hβ (x, a) (Finset.mem_univ _))
-theorem exists_shift_table [Fintype A] [Nonempty A] [Fintype S] :
+theorem zz2j [Fintype A] [Nonempty A] [Fintype S] :
     ∃ l : ℕ, 1 ≤ l ∧ ∀ f : (Fin l → A) → (S →ₗ[K] S),
       ∃ β : (Fin l → A) → S, ShiftTableProperty l f β := by
   classical
@@ -1190,8 +1182,8 @@ theorem exists_shift_table [Fintype A] [Nonempty A] [Fintype S] :
     have hi := inv_pos.mpr (lt_of_lt_of_le zero_lt_one hpow)
     dsimp [r]
     linarith
-  obtain ⟨l, hl, hnum⟩ := exists_shift_table_length (Fintype.card A) (Fintype.card S) r hr0 hr1
-  exact ⟨l, hl, fun f => shift_table_at_length l hnum f⟩
+  obtain ⟨l, hl, hnum⟩ := zz2n (Fintype.card A) (Fintype.card S) r hr0 hr1
+  exact ⟨l, hl, fun f => zz46 l hnum f⟩
 end ShiftTable
 end GeneralizedStarHeight
 end OAI
@@ -1205,7 +1197,7 @@ namespace FiniteAvoidance
 variable {Ω : Type uΩ} {ι : Type uι} [Fintype Ω]
 lemma probability_nonneg (E : Set Ω) : 0 ≤ probability E :=
   div_nonneg (mass_nonneg (by intro; norm_num) _) (Nat.cast_nonneg _)
-lemma probability_mono {E F : Set Ω} (hEF : E ⊆ F) :
+lemma zz3w {E F : Set Ω} (hEF : E ⊆ F) :
     probability E ≤ probability F :=
   div_le_div_of_nonneg_right (mass_mono (by intro; norm_num) hEF) (Nat.cast_nonneg _)
 lemma probability_union_le (E F : Set Ω) :
@@ -1218,7 +1210,7 @@ lemma probability_union_le (E F : Set Ω) :
   apply Finset.sum_le_sum
   intro x _
   by_cases he : x ∈ E <;> by_cases hf : x ∈ F <;> simp [he, hf]
-lemma probability_iUnion_finset_le (E : ι → Set Ω) (J : Finset ι) :
+lemma zz1w (E : ι → Set Ω) (J : Finset ι) :
     probability (⋃ i ∈ J, E i) ≤ ∑ i ∈ J, probability (E i) := by
   classical
   induction J using Finset.induction_on with
@@ -1235,7 +1227,7 @@ lemma exists_avoiding [Nonempty Ω] [Fintype ι] (E : ι → Set Ω)
     simp only [Set.mem_iUnion, Finset.mem_univ, exists_const, Set.mem_univ, iff_true]
     by_contra hx
     exact hn ⟨x, by simpa only [not_exists] using hx⟩
-  have hh := probability_iUnion_finset_le E Finset.univ
+  have hh := zz1w E Finset.univ
   rw [hcover, probability_univ] at hh
   linarith
 end FiniteAvoidance
@@ -1290,16 +1282,7 @@ lemma repetitions_bound {m : ℕ} (hm : 0 < m) :
   have hceil := Nat.ceil_lt_add_one (show 0 ≤ 64 * Real.log (2 * m) by positivity)
   change (repetitions m : ℝ) < _ at hceil
   linarith
-lemma repetitions_pos {m : ℕ} (hm : 0 < m) : 0 < repetitions m := by
-  have hm1 : (1 : ℝ) ≤ m := by exact_mod_cast hm
-  have hlog : 0 < Real.log (2 * m) := Real.log_pos (by linarith)
-  have hn := Nat.le_ceil (64 * Real.log (2 * m))
-  change 64 * Real.log (2 * m) ≤ (repetitions m : ℝ) at hn
-  by_contra hn0
-  have hz : repetitions m = 0 := by omega
-  simp [hz] at hn
-  linarith
-lemma probability_satisfies [Fintype T] (N : ℕ) (i : Fin N)
+lemma zz47 [Fintype T] (N : ℕ) (i : Fin N)
     {a l g n : T} (h : Feasible a l g n) :
     1 / 16 ≤ FiniteAvoidance.probability
       {β : (Fin N × T) → Bool | Satisfies a l g n (fun t => β (i, t))} := by
@@ -1315,8 +1298,8 @@ lemma probability_satisfies [Fintype T] (N : ℕ) (i : Fin N)
     have he (t) (ht : (i, t) ∈ s) : β (i, t) = p t := hβ ht
     rw [he a (by simp [s]), he l (by simp [s]), he g (by simp [s]), he n (by simp [s])]
     exact ⟨ha, hl, hgn⟩
-  have hprob := FiniteAvoidance.probability_mono hsub
-  rw [FiniteProduct.probability_agreement] at hprob
+  have hprob := FiniteAvoidance.zz3w hsub
+  rw [FiniteProduct.zz1c] at hprob
   simp only [Fintype.card_bool, Nat.cast_ofNat, Nat.card_coe_set_eq, Set.ncard_coe_finset] at hprob
   have hcard : s.card ≤ 4 := by
     dsimp [s]
@@ -1356,7 +1339,7 @@ lemma probability_failure [Fintype T] (N : ℕ) {a l g n : T}
     exact Set.disjoint_left.mpr (by intro c hi hj; exact hij (hi.symm.trans hj))
   have heq : {β : (Fin N × T) → Bool | ∀ i, ¬ Satisfies a l g n (fun t => β (i, t))} =
       FiniteProduct.allEvents E Finset.univ := by ext β; simp [FiniteProduct.allEvents, E]
-  rw [heq, FiniteProduct.probability_allEvents E _ hdep hd]
+  rw [heq, FiniteProduct.zz1b E _ hdep hd]
   calc
     _ ≤ ∏ _i : Fin N, ((15 : ℝ) / 16) := by
       apply Finset.prod_le_prod
@@ -1364,8 +1347,8 @@ lemma probability_failure [Fintype T] (N : ℕ) {a l g n : T}
       · intro i _
         change FiniteAvoidance.probability
           ({β : (Fin N × T) → Bool | Satisfies a l g n (fun t => β (i, t))}ᶜ) ≤ _
-        rw [FiniteAvoidance.probability_compl]
-        linarith [probability_satisfies N i h]
+        rw [FiniteAvoidance.zz33]
+        linarith [zz47 N i h]
     _ = _ := by simp only [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
 theorem exists_partitions [Fintype T] [Nonempty T] :
     ∃ p : Fin (repetitions (Fintype.card T)) → T → Bool,
@@ -1378,7 +1361,7 @@ theorem exists_partitions [Fintype T] [Nonempty T] :
       ∀ i, ¬ Satisfies q.1 q.2.1 q.2.2.1 q.2.2.2 (fun t => β (i, t))}
   have hbound (q) : FiniteAvoidance.probability (E q) ≤ ((15 : ℝ) / 16) ^ N := by
     by_cases hq : Feasible q.1 q.2.1 q.2.2.1 q.2.2.2
-    · exact (FiniteAvoidance.probability_mono (by intro β hβ; exact hβ.2)).trans
+    · exact (FiniteAvoidance.zz3w (by intro β hβ; exact hβ.2)).trans
         (probability_failure N hq)
     · simp [E, hq, FiniteAvoidance.probability, FiniteAvoidance.mass]
       positivity
@@ -1471,7 +1454,7 @@ def vertices : List (P × P) → Finset P
 def FreshPairs : List (P × P) → Prop
   | [] => True
   | e :: es => e.1 ≠ e.2 ∧ (e.1 ∉ vertices es ∨ e.2 ∉ vertices es) ∧ FreshPairs es
-lemma mem_vertices {es : List (P × P)} {e : P × P} (he : e ∈ es) :
+lemma zz4m {es : List (P × P)} {e : P × P} (he : e ∈ es) :
     e.1 ∈ vertices es ∧ e.2 ∈ vertices es := by
   induction es with
   | nil => simp at he
@@ -1494,7 +1477,7 @@ lemma FreshPairs.nodup {es : List (P × P)} (h : FreshPairs es) : es.Nodup := by
   | cons e es ih =>
       refine List.nodup_cons.mpr ⟨?_, ih h.2.2⟩
       intro he
-      obtain ⟨h1, h2⟩ := mem_vertices he
+      obtain ⟨h1, h2⟩ := zz4m he
       exact h.2.1.elim (fun hn => hn h1) (fun hn => hn h2)
 lemma FreshPairs.realize {A : Type uA} [AddCommGroup A]
     {es : List (P × P)} (h : FreshPairs es) (d : P × P → A) :
@@ -1510,7 +1493,7 @@ lemma FreshPairs.realize {A : Type uA} [AddCommGroup A]
         rcases List.mem_cons.mp ha with rfl | ha
         · simp only [Function.update_self, Function.update_of_ne h.1.symm]
           abel
-        · obtain ⟨ha1, ha2⟩ := mem_vertices ha
+        · obtain ⟨ha1, ha2⟩ := zz4m ha
           have hn1 : a.1 ≠ e.1 := fun hh => hnew (hh ▸ ha1)
           have hn2 : a.2 ≠ e.1 := fun hh => hnew (hh ▸ ha2)
           simp only [Function.update_of_ne hn1, Function.update_of_ne hn2]
@@ -1520,12 +1503,12 @@ lemma FreshPairs.realize {A : Type uA} [AddCommGroup A]
         rcases List.mem_cons.mp ha with rfl | ha
         · simp only [Function.update_self, Function.update_of_ne h.1]
           abel
-        · obtain ⟨ha1, ha2⟩ := mem_vertices ha
+        · obtain ⟨ha1, ha2⟩ := zz4m ha
           have hn1 : a.1 ≠ e.2 := fun hh => hnew (hh ▸ ha1)
           have hn2 : a.2 ≠ e.2 := fun hh => hnew (hh ▸ ha2)
           simp only [Function.update_of_ne hn1, Function.update_of_ne hn2]
           exact hv a ha
-lemma realize_sequence {A : Type uA2} [AddCommGroup A] {F : ℕ} (f : Fin F → P × P)
+lemma zz3t {A : Type uA2} [AddCommGroup A] {F : ℕ} (f : Fin F → P × P)
     (hf : FreshPairs (List.ofFn f)) (d : Fin F → A) :
     ∃ v : P → A, ∀ j, v (f j).2 - v (f j).1 = d j := by
   classical
@@ -1575,15 +1558,15 @@ abbrev Circle := UnitAddCircle
 @[simp] lemma coe_integer (k : ℤ) : (((k : ℝ) : Circle)) = 0 := by
   rw [AddCircle.coe_eq_zero_iff]
   exact ⟨k, by simp⟩
-lemma representative (a : Circle) : ∃ r : ℝ, (r : Circle) = a ∧ |r| = ‖a‖ := by
+lemma zz00 (a : Circle) : ∃ r : ℝ, (r : Circle) = a ∧ |r| = ‖a‖ := by
   obtain ⟨x⟩ := a
   change ∃ r : ℝ, (r : Circle) = (x : Circle) ∧ |r| = ‖(x : Circle)‖
   refine ⟨x - round x, ?_, ?_⟩
   · rw [AddCircle.coe_sub, coe_integer, sub_zero]
   · simpa using (AddCircle.norm_eq (1 : ℝ) (x := x)).symm
-lemma norm_coe_le_abs (r : ℝ) : ‖(r : Circle)‖ ≤ |r| :=
+lemma zz2b (r : ℝ) : ‖(r : Circle)‖ ≤ |r| :=
   QuotientAddGroup.norm_mk_le_norm
-lemma coe_mod_fraction (n : ℕ) (hn : 0 < n) (k : ℤ) :
+lemma zz41 (n : ℕ) (hn : 0 < n) (k : ℤ) :
     ((((k % (n : ℤ) : ℤ) : ℝ) / n : ℝ) : Circle) = (((k : ℝ) / n : ℝ) : Circle) := by
   have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast ne_of_gt hn
   have hc : ((k % (n : ℤ) : ℤ) : ℝ) + (n : ℝ) * ((k / (n : ℤ) : ℤ) : ℝ) = k := by
@@ -1595,7 +1578,7 @@ lemma coe_mod_fraction (n : ℕ) (hn : 0 < n) (k : ℤ) :
   rw [hh, AddCircle.coe_sub, coe_integer, sub_zero]
 lemma grid_near (n : ℕ) (hn : 0 < n) (a : Circle) :
     ∃ j : Fin n, ‖a + (((j : ℝ) / n : ℝ) : Circle)‖ ≤ 1 / (2 * n) := by
-  obtain ⟨r, rfl, _⟩ := representative a
+  obtain ⟨r, rfl, _⟩ := zz00 a
   let k : ℤ := -round ((n : ℝ) * r)
   have hnZ : (0 : ℤ) < n := by exact_mod_cast hn
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
@@ -1606,8 +1589,8 @@ lemma grid_near (n : ℕ) (hn : 0 < n) (a : Circle) :
     change (((k % (n : ℤ)).toNat : ℕ) : ℝ) = _
     exact_mod_cast Int.toNat_of_nonneg hk0
   refine ⟨j, ?_⟩
-  rw [hj, coe_mod_fraction n hn, ← AddCircle.coe_add]
-  apply (norm_coe_le_abs _).trans
+  rw [hj, zz41 n hn, ← AddCircle.coe_add]
+  apply (zz2b _).trans
   have hh : r + (k : ℝ) / n = ((n : ℝ) * r - round ((n : ℝ) * r)) / n := by
     dsimp [k]
     push_cast
@@ -1650,7 +1633,7 @@ lemma center_sums (j : Fin 6) : ∃ c ∈ centersI, ∃ d ∈ centersJ,
       ((4 / 6 : ℝ) : Circle), by simp [centersJ], by simp⟩
   · exact ⟨((0 : ℝ) : Circle), by simp [centersI],
       ((5 / 6 : ℝ) : Circle), by simp [centersJ], by simp⟩
-lemma type_one_difference {i j : Circle}
+lemma zz23 {i j : Circle}
     (hi : i ∈ Near centersI (1 / 16)) (hj : j ∈ Near centersJ (1 / 16)) :
     1 / 24 ≤ ‖i - j‖ := by
   obtain ⟨c, hc, hic⟩ := hi
@@ -1667,10 +1650,10 @@ lemma type_one_interior (z : Circle) :
   have herr : ‖z - (c + d)‖ ≤ 1 / 12 := by
     rw [hsum, ← norm_neg, neg_sub, sub_eq_add_neg]
     simpa only [Nat.cast_ofNat, show (1 : ℝ) / (2 * 6) = 1 / 12 by norm_num, add_comm] using hk
-  obtain ⟨δ, hδ, hnorm⟩ := representative (z - (c + d))
+  obtain ⟨δ, hδ, hnorm⟩ := zz00 (z - (c + d))
   let t : Circle := ((δ / 2 : ℝ) : Circle)
   have ht : ‖t‖ ≤ 1 / 24 := by
-    apply (norm_coe_le_abs _).trans
+    apply (zz2b _).trans
     rw [abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 2), hnorm]
     linarith
   refine ⟨c + t, d + t, ?_, ?_⟩
@@ -1695,13 +1678,13 @@ lemma type_one_interior (z : Circle) :
 noncomputable def smallCoords {C : Type uC} [Fintype C] (x : C → Circle) (r : ℝ) : Finset C := by
   classical
   exact Finset.univ.filter (fun c => ‖x c‖ ≤ r)
-lemma mem_smallCoords {C : Type uC2} [Fintype C] (x : C → Circle) (r : ℝ) (c : C) :
+lemma zz16 {C : Type uC2} [Fintype C] (x : C → Circle) (r : ℝ) (c : C) :
     c ∈ smallCoords x r ↔ ‖x c‖ ≤ r := by
   classical
   simp [smallCoords]
 def TypeTwo {C : Type uC3} [Fintype C] (s : ℕ) : Set (C → Circle) :=
   {x | s + 1 ≤ (smallCoords x (1 / 100)).card}
-lemma type_two_difference {C : Type uC4} [Fintype C] (s : ℕ)
+lemma zz22 {C : Type uC4} [Fintype C] (s : ℕ)
     (hC : Fintype.card C = 2 * s + 1) {i j : C → Circle}
     (hi : i ∈ TypeTwo s) (hj : j ∈ TypeTwo s) :
     ∃ c, ‖i c - j c‖ ≤ 2 / 100 := by
@@ -1714,8 +1697,8 @@ lemma type_two_difference {C : Type uC4} [Fintype C] (s : ℕ)
   obtain ⟨c, hc'⟩ := Finset.inter_nonempty_of_card_lt_card_add_card
     (Finset.subset_univ _) (Finset.subset_univ _) hc
   obtain ⟨hci, hcj⟩ := Finset.mem_inter.mp hc'
-  have hic := (mem_smallCoords _ _ _).mp hci
-  have hjc := (mem_smallCoords _ _ _).mp hcj
+  have hic := (zz16 _ _ _).mp hci
+  have hjc := (zz16 _ _ _).mp hcj
   refine ⟨c, ?_⟩
   have hh := norm_sub_le (i c) (j c)
   linarith
@@ -1741,7 +1724,7 @@ lemma type_two_interior {C : Type uC5} [Fintype C] (s : ℕ)
     · change s + 1 ≤ (smallCoords (i + h) (1 / 100)).card
       have hsub : insert c₀ A ⊆ smallCoords (i + h) (1 / 100) := by
         intro c hc
-        apply (mem_smallCoords _ _ _).mpr
+        apply (zz16 _ _ _).mpr
         rcases Finset.mem_insert.mp hc with hcc | hc
         · subst c
           have hnorm := norm_add_le (z c₀) (h c₀)
@@ -1758,7 +1741,7 @@ lemma type_two_interior {C : Type uC5} [Fintype C] (s : ℕ)
       have hsub : Aᶜ ⊆ smallCoords (j - h) (1 / 100) := by
         intro c hc
         have hc' := Finset.mem_compl.mp hc
-        apply (mem_smallCoords _ _ _).mpr
+        apply (zz16 _ _ _).mpr
         change ‖z c - i c - h c‖ ≤ _
         simp only [i, hc', ite_false, sub_self, zero_sub, norm_neg]
         linarith [hh c]
@@ -1803,21 +1786,21 @@ lemma first_interior {ε : ℝ} (hε : 0 < ε) (side : Bool) (z : Circle)
     constructor
     · linarith [norm_sub_le_norm_add z h]
     · linarith
-lemma pow_two_half {a b : ℕ} (h : a < b) :
+lemma zz2p {a b : ℕ} (h : a < b) :
     2 * (2 : ℝ) ^ a ≤ (2 : ℝ) ^ b := by
   rw [mul_comm, ← pow_succ]
   exact pow_le_pow_right₀ (by norm_num) h
-lemma pow_two_pos_diff_inj {a b c d : ℕ} (hab : a < b) (hcd : c < d)
+lemma zz1r {a b c d : ℕ} (hab : a < b) (hcd : c < d)
     (h : (2 : ℝ) ^ b - 2 ^ a = 2 ^ d - 2 ^ c) : a = c ∧ b = d := by
   have hbd : b = d := by
     rcases lt_trichotomy b d with hbd | hbd | hbd
-    · have h1 := pow_two_half hbd
-      have h2 := pow_two_half hcd
+    · have h1 := zz2p hbd
+      have h2 := zz2p hcd
       have h3 := pow_pos (by norm_num : (0 : ℝ) < 2) a
       linarith
     · exact hbd
-    · have h1 := pow_two_half hbd
-      have h2 := pow_two_half hab
+    · have h1 := zz2p hbd
+      have h2 := zz2p hab
       have h3 := pow_pos (by norm_num : (0 : ℝ) < 2) c
       linarith
   have hac : (2 : ℝ) ^ a = 2 ^ c := by rw [hbd] at h; linarith
@@ -1835,19 +1818,19 @@ lemma pow_two_diff_inj {a b c d : ℕ} (hab : a ≠ b) (_hcd : c ≠ d)
       by_contra hn
       have hle := pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (Nat.le_of_not_gt hn)
       linarith
-    exact pow_two_pos_diff_inj hab hcd' h
+    exact zz1r hab hcd' h
   · have hp : (2 : ℝ) ^ b < 2 ^ a := pow_lt_pow_right₀ (by norm_num) hab
     have hcd' : d < c := by
       by_contra hn
       have hle := pow_le_pow_right₀ (by norm_num : (1 : ℝ) ≤ 2) (Nat.le_of_not_gt hn)
       linarith
     have he : (2 : ℝ) ^ a - 2 ^ b = 2 ^ c - 2 ^ d := by linarith
-    obtain ⟨hbd, hac⟩ := pow_two_pos_diff_inj hab hcd' he
+    obtain ⟨hbd, hac⟩ := zz1r hab hcd' he
     exact ⟨hac, hbd⟩
 noncomputable def realRoster [Fintype P] (p : P) : ℝ :=
   (2 : ℝ) ^ (Fintype.equivFin P p).val / (16 * 2 ^ Fintype.card P)
 omit [DecidableEq P] in
-lemma realRoster_range [Fintype P] (p : P) : 0 < realRoster p ∧ realRoster p < 1 / 16 := by
+lemma zz3u [Fintype P] (p : P) : 0 < realRoster p ∧ realRoster p < 1 / 16 := by
   have hd : (0 : ℝ) < 16 * 2 ^ Fintype.card P := by positivity
   constructor
   · exact div_pos (by positivity) hd
@@ -1855,7 +1838,7 @@ lemma realRoster_range [Fintype P] (p : P) : 0 < realRoster p ∧ realRoster p <
     have hh := pow_lt_pow_right₀ (by norm_num : (1 : ℝ) < 2) (Fintype.equivFin P p).isLt
     nlinarith
 omit [DecidableEq P] in
-lemma realRoster_diff_ne_zero [Fintype P] {p q : P} (hpq : p ≠ q) :
+lemma zz3b [Fintype P] {p q : P} (hpq : p ≠ q) :
     realRoster q - realRoster p ≠ 0 := by
   have hindex : (Fintype.equivFin P p).val ≠ (Fintype.equivFin P q).val := by
     intro h
@@ -1877,21 +1860,21 @@ lemma realRoster_diff_inj [Fintype P] {p q r s : P} (hpq : p ≠ q) (hrs : r ≠
   exact ⟨(Fintype.equivFin P).injective (Fin.ext ha), (Fintype.equivFin P).injective (Fin.ext hb)⟩
 noncomputable def firstRoster [Fintype P] (p : P) : Circle := (realRoster p : Circle)
 omit [DecidableEq P] in
-lemma realRoster_diff_range [Fintype P] (p q : P) :
+lemma zz0u [Fintype P] (p q : P) :
     realRoster q - realRoster p ∈ Set.Ico (-(1 / 8 : ℝ)) (-(1 / 8 : ℝ) + 1) := by
-  have hp := realRoster_range p
-  have hq := realRoster_range q
+  have hp := zz3u p
+  have hq := zz3u q
   constructor <;> linarith
 omit [DecidableEq P] in
-lemma firstRoster_diff_ne_zero [Fintype P] {p q : P} (hpq : p ≠ q) :
+lemma zz2y [Fintype P] {p q : P} (hpq : p ≠ q) :
     firstRoster q - firstRoster p ≠ 0 := by
   intro h
   have he : ((realRoster q - realRoster p : ℝ) : Circle) = ((0 : ℝ) : Circle) := by
     simpa only [AddCircle.coe_sub, AddCircle.coe_zero, firstRoster] using h
   have hz : (0 : ℝ) ∈ Set.Ico (-(1 / 8 : ℝ)) (-(1 / 8 : ℝ) + 1) := by constructor <;> norm_num
   have hr := (AddCircle.coe_eq_coe_iff_of_mem_Ico (p := (1 : ℝ))
-    (realRoster_diff_range p q) hz).mp he
-  exact realRoster_diff_ne_zero hpq hr
+    (zz0u p q) hz).mp he
+  exact zz3b hpq hr
 omit [DecidableEq P] in
 lemma firstRoster_diff_inj [Fintype P] {p q r s : P} (hpq : p ≠ q) (hrs : r ≠ s)
     (h : firstRoster q - firstRoster p = firstRoster s - firstRoster r) : p = r ∧ q = s := by
@@ -1899,8 +1882,8 @@ lemma firstRoster_diff_inj [Fintype P] {p q r s : P} (hpq : p ≠ q) (hrs : r �
       ((realRoster s - realRoster r : ℝ) : Circle) := by
     simpa only [AddCircle.coe_sub, firstRoster] using h
   exact realRoster_diff_inj hpq hrs ((AddCircle.coe_eq_coe_iff_of_mem_Ico
-    (p := (1 : ℝ)) (realRoster_diff_range p q) (realRoster_diff_range r s)).mp he)
-lemma finite_positive_lower {ι : Type uι} [Fintype ι] (f : ι → ℝ) (hf : ∀ i, 0 < f i) :
+    (p := (1 : ℝ)) (zz0u p q) (zz0u r s)).mp he)
+lemma zz1e {ι : Type uι} [Fintype ι] (f : ι → ℝ) (hf : ∀ i, 0 < f i) :
     ∃ r : ℝ, 0 < r ∧ ∀ i, r < f i := by
   classical
   have aux (J : Finset ι) : ∃ r : ℝ, 0 < r ∧ ∀ i ∈ J, r < f i := by
@@ -1922,22 +1905,22 @@ noncomputable instance [Fintype P] : Fintype (OffPair P) := by
   unfold OffPair
   infer_instance
 omit [DecidableEq P] in
-lemma firstRoster_parameters [Fintype P] :
+lemma zz44 [Fintype P] :
     ∃ ε : ℝ, 0 < ε ∧ ε < 1 / 100 ∧
       (∀ p q : P, p ≠ q → 16 * ε < ‖firstRoster q - firstRoster p‖) ∧
       (∀ p q r s : P, p ≠ q → r ≠ s → (p, q) ≠ (r, s) →
         16 * ε < ‖(firstRoster q - firstRoster p) - (firstRoster s - firstRoster r)‖) := by
   classical
   let d (e : OffPair P) : Circle := firstRoster e.1.2 - firstRoster e.1.1
-  have hd (e : OffPair P) : 0 < ‖d e‖ := norm_pos_iff.mpr (firstRoster_diff_ne_zero e.2)
-  obtain ⟨δ, hδ, hδd⟩ := finite_positive_lower (fun e => ‖d e‖) hd
+  have hd (e : OffPair P) : 0 < ‖d e‖ := norm_pos_iff.mpr (zz2y e.2)
+  obtain ⟨δ, hδ, hδd⟩ := zz1e (fun e => ‖d e‖) hd
   have hdd (es : {es : OffPair P × OffPair P // es.1 ≠ es.2}) :
       0 < ‖d es.1.1 - d es.1.2‖ := by
     apply norm_pos_iff.mpr
     intro h
     obtain ⟨ha, hb⟩ := firstRoster_diff_inj es.1.1.2 es.1.2.2 (sub_eq_zero.mp h)
     exact es.2 (Subtype.ext (Prod.ext ha hb))
-  obtain ⟨δ', hδ', hδd'⟩ := finite_positive_lower
+  obtain ⟨δ', hδ', hδd'⟩ := zz1e
     (fun es : {es : OffPair P × OffPair P // es.1 ≠ es.2} => ‖d es.1.1 - d es.1.2‖) hdd
   let ε := min (1 / 200 : ℝ) (min δ δ') / 32
   have hε : 0 < ε := div_pos (lt_min (by norm_num) (lt_min hδ hδ')) (by norm_num)
@@ -1961,25 +1944,25 @@ lemma firstRoster_parameters [Fintype P] :
     have hh := hδd' ⟨(⟨(p, q), hpq⟩, ⟨(r, s), hrs⟩), he⟩
     change δ' < ‖(firstRoster q - firstRoster p) - (firstRoster s - firstRoster r)‖ at hh
     linarith
-lemma norm_difference_perturb (p q p' q' : Circle) :
+lemma zz0c (p q p' q' : Circle) :
     ‖(q' - p') - (q - p)‖ ≤ ‖q' - q‖ + ‖p' - p‖ := by
   convert norm_sub_le (q' - q) (p' - p) using 1
   congr 1
   abel
 omit [DecidableEq P] in
-lemma first_roster_separation {ε η : ℝ} (hε : 0 < ε) (hη : η ≤ ε / 2)
+lemma zz3f {ε η : ℝ} (hε : 0 < ε) (hη : η ≤ ε / 2)
     (v v' : P → Circle) (hv' : ∀ p, ‖v' p - v p‖ < η)
     {p q r s : P} (hsep : 16 * ε < ‖(v q - v p) - (v s - v r)‖) :
     12 * ε < ‖(v' q - v' p) - (v' s - v' r)‖ := by
-  have hpq := norm_difference_perturb (v p) (v q) (v' p) (v' q)
-  have hrs := norm_difference_perturb (v r) (v s) (v' r) (v' s)
-  have hall := norm_difference_perturb (v s - v r) (v q - v p)
+  have hpq := zz0c (v p) (v q) (v' p) (v' q)
+  have hrs := zz0c (v r) (v s) (v' r) (v' s)
+  have hall := zz0c (v s - v r) (v q - v p)
     (v' s - v' r) (v' q - v' p)
   have hn := norm_sub_norm_le ((v q - v p) - (v s - v r))
     ((v' q - v' p) - (v' s - v' r))
   rw [norm_sub_rev ((v q - v p) - (v s - v r))] at hn
   linarith [hv' p, hv' q, hv' r, hv' s]
-lemma first_obstruction_count [Fintype P] {ε η : ℝ} (hε : 0 < ε) (hη : η ≤ ε / 2)
+lemma zz3g [Fintype P] {ε η : ℝ} (hε : 0 < ε) (hη : η ≤ ε / 2)
     (v' : P → Circle) (hv' : ∀ p, ‖v' p - firstRoster p‖ < η)
     (hsep : ∀ p q r s : P, p ≠ q → r ≠ s → (p, q) ≠ (r, s) →
       16 * ε < ‖(firstRoster q - firstRoster p) - (firstRoster s - firstRoster r)‖)
@@ -1989,7 +1972,7 @@ lemma first_obstruction_count [Fintype P] {ε η : ℝ} (hε : 0 < ε) (hη : η
   intro e he f hf
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he hf
   by_contra hne
-  have hs := first_roster_separation hε hη firstRoster v' hv' (hsep e.1 e.2 f.1 f.2 he.1 hf.1 hne)
+  have hs := zz3f hε hη firstRoster v' hv' (hsep e.1 e.2 f.1 f.2 he.1 hf.1 hne)
   have hn := norm_sub_le (a + v' e.2 - v' e.1) (a + v' f.2 - v' f.1)
   have heq : (a + v' e.2 - v' e.1) - (a + v' f.2 - v' f.1) =
       (v' e.2 - v' e.1) - (v' f.2 - v' f.1) := by abel
@@ -2009,10 +1992,10 @@ lemma batch_card [Fintype P] : Fintype.card (Batch P) = 2 * Fintype.card (Forest
   simp only [Batch, Fintype.card_option, Fintype.card_prod, Fintype.card_bool]
   omega
 noncomputable def forestRoster (f : Forest P) : P → Circle :=
-  Classical.choose (realize_sequence f.1 f.2 (fun j => (((j : ℝ) / 400 : ℝ) : Circle)))
+  Classical.choose (zz3t f.1 f.2 (fun j => (((j : ℝ) / 400 : ℝ) : Circle)))
 lemma forestRoster_spec (f : Forest P) (j : Fin 400) :
     forestRoster f (f.1 j).2 - forestRoster f (f.1 j).1 = (((j : ℝ) / 400 : ℝ) : Circle) :=
-  Classical.choose_spec (realize_sequence f.1 f.2 (fun j => (((j : ℝ) / 400 : ℝ) : Circle))) j
+  Classical.choose_spec (zz3t f.1 f.2 (fun j => (((j : ℝ) / 400 : ℝ) : Circle))) j
 noncomputable def batchRoster (p : P) : Batch P → Circle
   | none => 0
   | some (f, _) => forestRoster f p
@@ -2029,7 +2012,7 @@ lemma batch_forest_hit {η : ℝ} (hη : η ≤ 1 / 1600)
     rw [add_sub_assoc, heq]
     norm_num at hj ⊢
     exact hj
-  have hh := norm_difference_perturb
+  have hh := zz0c
     (batchRoster (f.1 j).1 c) (batchRoster (f.1 j).2 c)
     (v' (f.1 j).1 c) (v' (f.1 j).2 c)
   have hn := norm_add_le (a c + batchRoster (f.1 j).2 c - batchRoster (f.1 j).1 c)
@@ -2042,7 +2025,7 @@ lemma batch_forest_hit {η : ℝ} (hη : η ≤ 1 / 1600)
   rw [halg] at hn
   refine ⟨j, c, ?_⟩
   linarith [hv' (f.1 j).1 c, hv' (f.1 j).2 c]
-lemma batch_obstruction_count [Fintype P] {η : ℝ} (hη : η ≤ 1 / 1600)
+lemma zz3h [Fintype P] {η : ℝ} (hη : η ≤ 1 / 1600)
     (v' : P → Batch P → Circle) (hv' : ∀ p c, ‖v' p c - batchRoster p c‖ < η)
     (a : Batch P → Circle) :
     (Finset.univ.filter (fun e : P × P => e.1 ≠ e.2 ∧
@@ -2075,12 +2058,12 @@ lemma block_reversal_false {C : Type uC8} [Fintype C] (s : ℕ)
       _ = i' c - j' c := by abel
   cases t <;> cases u
   · exact htu rfl
-  · obtain ⟨c, hc⟩ := type_two_difference s hC hi' hj'
-    have hs := type_one_difference (hi c) (hj c)
+  · obtain ⟨c, hc⟩ := zz22 s hC hi' hj'
+    have hs := zz23 (hi c) (hj c)
     rw [hd c] at hs
     linarith
-  · obtain ⟨c, hc⟩ := type_two_difference s hC hi hj
-    have hs := type_one_difference (hi' c) (hj' c)
+  · obtain ⟨c, hc⟩ := zz22 s hC hi hj
+    have hs := zz23 (hi' c) (hj' c)
     rw [← hd c] at hs
     linarith
   · exact htu rfl
@@ -2249,9 +2232,9 @@ lemma roster_estimate [Fintype P] {A : Type uA13} {B : Type uB11} [Fintype A] [F
     ‖a (Sum.inl c) + v' e.2 (Sum.inl c) - v' e.1 (Sum.inl c)‖ ≤ 6 * ε)
   let EB (b : B) : Finset (P × P) := Finset.univ.filter (fun e => e.1 ≠ e.2 ∧
     ∀ c : Batch P, 1 / 200 < ‖a (Sum.inr (b, c)) + v' e.2 (Sum.inr (b, c)) - v' e.1 (Sum.inr (b, c))‖)
-  have hEA (c : A) : (EA c).card ≤ 1 := first_obstruction_count hε hηε
+  have hEA (c : A) : (EA c).card ≤ 1 := zz3g hε hηε
     (fun p => v' p (Sum.inl c)) (fun p => hnorm p (Sum.inl c)) hsep (a (Sum.inl c))
-  have hEB (b : B) : (EB b).card ≤ 4 * 400 ^ 2 := batch_obstruction_count hη0
+  have hEB (b : B) : (EB b).card ≤ 4 * 400 ^ 2 := zz3h hη0
     (fun p c => v' p (Sum.inr (b, c))) (fun p c => hnorm p (Sum.inr (b, c)))
     (fun c => a (Sum.inr (b, c)))
   have hcover : Finset.univ.filter (fun e : P × P => e.1 ≠ e.2 ∧
@@ -2299,7 +2282,7 @@ theorem exists_clock (T : Type uT10) (P : Type uP8) [Fintype T] [Nonempty T] [Fi
   classical
   obtain ⟨p, hp⟩ := TagPartitions.exists_partitions (T := T)
   obtain ⟨t, ht⟩ := TagPartitions.exists_types (T := T)
-  obtain ⟨ε, hε, _, _, hsep⟩ := firstRoster_parameters (P := P)
+  obtain ⟨ε, hε, _, _, hsep⟩ := zz44 (P := P)
   let η := min (ε / 2) (1 / 1600 : ℝ)
   let ρ := min (ε / 2) (min (1 / 96 : ℝ) (1 / 400))
   have hη : 0 < η := lt_min (half_pos hε) (by norm_num)
@@ -2485,7 +2468,7 @@ lemma translate (vs : List (Fin K → Alphabet)) (w : ℤ → Alphabet) (a x : �
 noncomputable def priorityList [Fintype Alphabet] (d K : ℕ) : List (Fin K → Alphabet) := by
   classical
   exact (Finset.univ.filter (Aperiodic d)).toList
-lemma mem_priorityList [Fintype Alphabet] (v : Fin K → Alphabet) :
+lemma zz3z [Fintype Alphabet] (v : Fin K → Alphabet) :
     v ∈ priorityList d K ↔ Aperiodic d v := by
   classical
   simp [priorityList]
@@ -2502,7 +2485,7 @@ theorem exists_markers [Fintype Alphabet] (hd : 2 ≤ d) (hK : 3 * d ^ 2 < K) :
   have hd0 : 0 < d := by omega
   have hK0 : 0 < K := by omega
   refine ⟨radius d K vs.length, radius_ge hd0 _, (fun w => markers d w vs), ?_, ?_, ?_, ?_⟩
-  · exact fun w => separated vs (fun v hv => mem_priorityList v |>.mp hv) w
+  · exact fun w => separated vs (fun v hv => zz3z v |>.mp hv) w
   · exact fun w w' x hw => locality hd0 hK0 vs w w' x hw
   · exact fun w a x => translate vs w a x
   · intro w z hz
@@ -2511,13 +2494,13 @@ theorem exists_markers [Fintype Alphabet] (hd : 2 ≤ d) (hK : 3 * d ^ 2 < K) :
       intro a ha had hp
       exact hn ⟨a, ha, had, hp⟩
     obtain ⟨x, hx, hdist⟩ := occurrence_near hd0 vs w
-      ((mem_priorityList _).mpr hv) (fun _ => rfl)
+      ((zz3z _).mpr hv) (fun _ => rfl)
     have hb := abs_lt.mp hdist
     exact hz x (by omega) (by omega) hx
 end LocalMarkers
 namespace LocalMarkers
 variable {Alphabet : Type uAlphabet2} {K : ℕ}
-lemma periodic_remainder {w : ℤ → Alphabet} {a : ℤ} (hw : Function.Periodic w a)
+lemma zz13 {w : ℤ → Alphabet} {a : ℤ} (hw : Function.Periodic w a)
     (z x : ℤ) : w x = w (z + (x - z) % a) := by
   have he := Int.emod_add_mul_ediv (x - z) a
   have hx : x = z + (x - z) % a + ((x - z) / a) * a := by
@@ -2533,7 +2516,7 @@ lemma periodic_agree {w w' : ℤ → Alphabet} {a b : ℤ}
   have hp : Function.Periodic w (a * b) := by simpa [mul_comm] using hw.int_mul b
   have hp' : Function.Periodic w' (a * b) := by simpa using hw'.int_mul a
   funext x
-  rw [periodic_remainder hp z x, periodic_remainder hp' z x]
+  rw [zz13 hp z x, zz13 hp' z x]
   have h₀ := Int.emod_nonneg (x - z) (ne_of_gt (mul_pos ha hb))
   have h₁ := Int.emod_lt_of_pos (x - z) (mul_pos ha hb)
   exact he _ (by omega) (by omega)
@@ -2560,47 +2543,34 @@ lemma period_mod {v : Fin K → Alphabet} {a : ℕ} (ha : 0 < a) (haK : a ≤ K)
         congr 1
         exact Fin.ext hm
   exact aux i.val i.isLt
-noncomputable def continuation (v : Fin K → Alphabet) (z : ℤ) (a : ℕ)
+noncomputable def zz0w (v : Fin K → Alphabet) (z : ℤ) (a : ℕ)
     (ha : 0 < a) (haK : a ≤ K) : ℤ → Alphabet := fun x =>
   v ⟨((x - z) % (a : ℤ)).toNat, by
     have h₀ := Int.emod_nonneg (x - z) (by omega : (a : ℤ) ≠ 0)
     have h₁ := Int.emod_lt_of_pos (x - z) (by omega : 0 < (a : ℤ))
     have hcast := Int.toNat_of_nonneg h₀
     omega⟩
-lemma continuation_periodic (v : Fin K → Alphabet) (z : ℤ) (a : ℕ)
+lemma zz4c (v : Fin K → Alphabet) (z : ℤ) (a : ℕ)
     (ha : 0 < a) (haK : a ≤ K) :
-    Function.Periodic (continuation v z a ha haK) (a : ℤ) := by
+    Function.Periodic (zz0w v z a ha haK) (a : ℤ) := by
   intro x
-  unfold continuation
+  unfold zz0w
   congr 2
   have he : x + (a : ℤ) - z = (x - z) + a := by omega
   rw [he, Int.add_emod_right]
 lemma continuation_agrees {v : Fin K → Alphabet} (z : ℤ) {a : ℕ}
     (ha : 0 < a) (haK : a ≤ K) (hp : Period v a) (i : Fin K) :
-    continuation v z a ha haK (z + i.val) = v i := by
+    zz0w v z a ha haK (z + i.val) = v i := by
   rw [period_mod ha haK hp i]
-  unfold continuation
+  unfold zz0w
   congr 2
   simp only [add_sub_cancel_left]
   rw [← Int.natCast_emod, Int.toNat_natCast]
 lemma exists_continuation {v : Fin K → Alphabet} (z : ℤ) {a : ℕ}
     (ha : 0 < a) (haK : a ≤ K) (hp : Period v a) :
     ∃ w : ℤ → Alphabet, Function.Periodic w (a : ℤ) ∧ Occurs w v z :=
-  ⟨continuation v z a ha haK, continuation_periodic v z a ha haK,
+  ⟨zz0w v z a ha haK, zz4c v z a ha haK,
     continuation_agrees z ha haK hp⟩
-lemma continuation_unique {d : ℕ} (hd : 2 ≤ d) (hK : d ^ 2 ≤ K)
-    {v : Fin K → Alphabet} {z : ℤ} {w w' : ℤ → Alphabet}
-    {a b : ℕ} (ha : 0 < a) (had : a < d) (hb : 0 < b) (hbd : b < d)
-    (hw : Function.Periodic w (a : ℤ)) (hw' : Function.Periodic w' (b : ℤ))
-    (he : Occurs w v z) (he' : Occurs w' v z) : w = w' := by
-  have hab : a * b ≤ K := by nlinarith
-  apply periodic_agree (by exact_mod_cast ha) (by exact_mod_cast hb) hw hw' z
-  intro i hi hi'
-  have habZ : (a : ℤ) * b ≤ K := by exact_mod_cast hab
-  have hn : ((i - z).toNat : ℤ) = i - z := Int.toNat_of_nonneg (by omega)
-  let j : Fin K := ⟨(i - z).toNat, by omega⟩
-  have hj : z + (j.val : ℤ) = i := by dsimp [j]; omega
-  rw [← hj, he j, he' j]
 end LocalMarkers
 namespace FiniteMonoidPeriod
 variable {M : Type uM} [Monoid M]
@@ -2652,7 +2622,7 @@ def AgreesOn (f g : ℤ → Alphabet) (l r : ℤ) : Prop :=
 def ShortContinuation (d K : ℕ) (w : ℤ → Alphabet) (z : ℤ) (v : ℤ → Alphabet) : Prop :=
   (∃ a : ℕ, 0 < a ∧ a < d ∧ Function.Periodic v (a : ℤ)) ∧
     AgreesOn w v z (z + K)
-lemma short_continuation_exists {d K : ℕ} (hK : d ≤ K) (w : ℤ → Alphabet) (z : ℤ)
+lemma zz0y {d K : ℕ} (hK : d ≤ K) (w : ℤ → Alphabet) (z : ℤ)
     (hp : ∃ a : ℕ, 0 < a ∧ a < d ∧ Period (fun i : Fin K => w (z + i.val)) a) :
     ∃ v : ℤ → Alphabet, ShortContinuation d K w z v := by
   obtain ⟨a, ha, had, hp⟩ := hp
@@ -2663,7 +2633,7 @@ lemma short_continuation_exists {d K : ℕ} (hK : d ≤ K) (w : ℤ → Alphabet
   let i : Fin K := ⟨(x - z).toNat, by omega⟩
   have hi : z + (i.val : ℤ) = x := by dsimp [i]; omega
   simpa only [hi] using (he i).symm
-lemma short_continuations_equal {d K : ℕ} {w v v' : ℤ → Alphabet} {z z' : ℤ}
+lemma zz07 {d K : ℕ} {w v v' : ℤ → Alphabet} {z z' : ℤ}
     (hv : ShortContinuation d K w z v) (hv' : ShortContinuation d K w z' v')
     (hover : (d : ℤ) ^ 2 ≤ (K : ℤ) - |z - z'|) : v = v' := by
   obtain ⟨⟨a, ha, had, hva⟩, he⟩ := hv
@@ -2692,17 +2662,6 @@ lemma short_continuations_equal {d K : ℕ} {w v v' : ℤ → Alphabet} {z z' : 
     · rw [abs_of_nonneg (by omega)] at hover
       omega
   exact (he x hz hu).symm.trans (he' x hz' hu')
-lemma common_continuation {d K : ℕ} (w : ℤ → Alphabet) (S : Finset ℤ)
-    (hne : S.Nonempty) (v : ℤ → ℤ → Alphabet)
-    (hv : ∀ z ∈ S, ShortContinuation d K w z (v z))
-    (hover : ∀ z ∈ S, ∀ z' ∈ S, (d : ℤ) ^ 2 ≤ (K : ℤ) - |z - z'|) :
-    ∃ u : ℤ → Alphabet, (∃ a : ℕ, 0 < a ∧ a < d ∧ Function.Periodic u (a : ℤ)) ∧
-      ∀ z ∈ S, v z = u ∧ AgreesOn w u z (z + K) := by
-  obtain ⟨z, hz⟩ := hne
-  refine ⟨v z, (hv z hz).1, ?_⟩
-  intro z' hz'
-  have he := short_continuations_equal (hv z' hz') (hv z hz) (hover z' hz' z hz)
-  exact ⟨he, he ▸ (hv z' hz').2⟩
 lemma periodic_run {d K : ℕ} (hd : 2 ≤ d) (hK : 3 * d ^ 2 < K)
     (w : ℤ → Alphabet) (l u : ℤ) (hlu : l ≤ u)
     (hp : ∀ x : ℤ, l ≤ x → x ≤ u →
@@ -2714,7 +2673,7 @@ lemma periodic_run {d K : ℕ} (hd : 2 ≤ d) (hK : 3 * d ^ 2 < K)
   have hex : ∀ x : {x : ℤ // l ≤ x ∧ x ≤ u},
       ∃ v : ℤ → Alphabet, ShortContinuation d K w x.val v := by
     intro x
-    exact short_continuation_exists hdK w x.val (hp x.val x.2.1 x.2.2)
+    exact zz0y hdK w x.val (hp x.val x.2.1 x.2.2)
   choose v hv using hex
   let x₀ : {x : ℤ // l ≤ x ∧ x ≤ u} := ⟨l, le_refl _, hlu⟩
   have heq : ∀ (n : ℕ) (hn : l + n ≤ u),
@@ -2734,7 +2693,7 @@ lemma periodic_run {d K : ℕ} (hd : 2 ≤ d) (hK : 3 * d ^ 2 < K)
           norm_num
         rw [habs]
         nlinarith [sq_nonneg (d : ℤ)]
-      exact (short_continuations_equal (hv ⟨l + ((n + 1 : ℕ) : ℤ), by omega, hn⟩)
+      exact (zz07 (hv ⟨l + ((n + 1 : ℕ) : ℤ), by omega, hn⟩)
         (hv ⟨l + n, by omega, hn'⟩) hover).trans (ih hn')
   refine ⟨v x₀, (hv x₀).1, ?_⟩
   intro i hi hi'
@@ -2815,21 +2774,7 @@ lemma search_some_or_none (S : Set ℤ) (l r : ℤ) :
   cases h : search S l r with
   | none => exact Or.inl (search_none.mp h)
   | some m => exact Or.inr ⟨m, search_some.mp h⟩
-lemma search_ext {S : Set ℤ} {l r l' r' : ℤ}
-    (he : ∀ m ∈ S, (l ≤ m ∧ m ≤ r) ↔ (l' ≤ m ∧ m ≤ r')) :
-    search S l r = search S l' r' := by
-  classical
-  have hf : (Finset.Icc l r).filter (· ∈ S) = (Finset.Icc l' r').filter (· ∈ S) := by
-    ext m
-    simp only [Finset.mem_filter, Finset.mem_Icc]
-    constructor
-    · rintro ⟨h, hS⟩
-      exact ⟨(he m hS).mp h, hS⟩
-    · rintro ⟨h, hS⟩
-      exact ⟨(he m hS).mpr h, hS⟩
-  dsimp only [search]
-  simp only [hf]
-lemma firstAfter_shift {S : Set ℤ} {l v m w : ℤ} (_hw : 0 ≤ w) (hv : |v| ≤ w)
+lemma zz1o {S : Set ℤ} {l v m w : ℤ} (_hw : 0 ≤ w) (hv : |v| ≤ w)
     (hleft : ∀ m ∈ S, w < |m - l|) :
     FirstAfter S (l + v) m ↔ FirstAfter S l m := by
   have hv' := abs_le.mp hv
@@ -2876,7 +2821,7 @@ lemma instability_charge {S : Set ℤ} {l r v w : ℤ} (hw : 0 ≤ w) (hv : |v| 
       | none => exact False.elim (hne (h₀.trans h₁.symm))
       | some m =>
         obtain ⟨hm, hmr⟩ := search_some.mp h₁
-        have hm' := (firstAfter_shift hw hv hleft).mp hm
+        have hm' := (zz1o hw hv hleft).mp hm
         have hlarge : r < m := by
           by_contra he
           exact search_none.mp h₀ m hm'.1 hm'.2.1 (le_of_not_gt he)
@@ -2887,7 +2832,7 @@ lemma instability_charge {S : Set ℤ} {l r v w : ℤ} (hw : 0 ≤ w) (hv : |v| 
       obtain ⟨hm, hmr⟩ := search_some.mp h₀
       cases h₁ : search S (l + v) (r + v) with
       | none =>
-        have hm' := (firstAfter_shift hw hv hleft).mpr hm
+        have hm' := (zz1o hw hv hleft).mpr hm
         have hlarge : r + v < m := by
           by_contra he
           exact search_none.mp h₁ m hm'.1 hm'.2.1 (le_of_not_gt he)
@@ -2895,7 +2840,7 @@ lemma instability_charge {S : Set ℤ} {l r v w : ℤ} (hw : 0 ≤ w) (hv : |v| 
         rw [abs_of_nonpos (by omega)]
         omega
       | some m' =>
-        have hm' := (firstAfter_shift hw hv hleft).mp (search_some.mp h₁).1
+        have hm' := (zz1o hw hv hleft).mp (search_some.mp h₁).1
         have he := firstAfter_unique hm hm'
         exact False.elim (hne (h₀.trans ((congrArg some he).trans h₁.symm)))
 lemma extension_charge {S : Set ℤ} {l r H : ℤ}
@@ -2921,7 +2866,7 @@ lemma close_unique {a b c w : ℤ} (ha : |a - c| ≤ w) (hb : |b - c| ≤ w)
   have h := abs_sub_le a c b
   rw [abs_sub_comm c b] at h
   omega
-lemma separated_interval_unique {S : Set ℤ} {d l r x y : ℤ}
+lemma zz08 {S : Set ℤ} {d l r x y : ℤ}
     (hS : Separated S d) (hlen : r - l < d)
     (hx : x ∈ S) (hy : y ∈ S) (hxl : l ≤ x) (hxr : x ≤ r)
     (hyl : l ≤ y) (hyr : y ≤ r) : x = y := by
@@ -2935,7 +2880,7 @@ lemma firstAfter_same_side {S : Set ℤ} {d l r z z' m m' : ℤ}
     (hm : FirstAfter S z m) (hm' : FirstAfter S z' m')
     (hside : (m ≤ r) ↔ (m' ≤ r)) : m = m' := by
   by_cases h : m ≤ r
-  · exact separated_interval_unique hS hlen hm.1 hm'.1
+  · exact zz08 hS hlen hm.1 hm'.1
       (hz.1.trans hm.2.1) h (hz'.1.trans hm'.2.1) (hside.mp h)
   · have h' : r < m' := lt_of_not_ge (fun hh => h (hside.mpr hh))
     exact le_antisymm (hm.2.2 m' hm'.1 (by omega))
@@ -2955,7 +2900,7 @@ lemma left_charge_card {ι : Type uι} (s : Finset ι) {S : Set ℤ}
   have hjδ := abs_le.mp (hδ j hj)
   have hmδ := abs_le.mp hmclose
   have hmδ' := abs_le.mp hmclose'
-  have he : m = m' := separated_interval_unique hS (by omega) hm hm'
+  have he : m = m' := zz08 hS (by omega) hm hm'
     (show z - h - w ≤ m by omega) (show m ≤ z + h + w by omega)
     (by omega) (by omega)
   subst m'
@@ -3053,7 +2998,7 @@ open scoped Classical
 def width (B S a x : ℤ) : ℤ := a + x % B * S
 def Eligible (markers : Set ℤ) (B S a z m : ℤ) : Prop :=
   m ∈ markers ∧ |m - z| ≤ width B S a (m - z)
-lemma width_bounds {B S a x : ℤ} (hB : 0 < B) (hS : 0 ≤ S) :
+lemma zz0a {B S a x : ℤ} (hB : 0 < B) (hS : 0 ≤ S) :
     a ≤ width B S a x ∧ width B S a x ≤ a + (B - 1) * S := by
   have hlo := Int.emod_nonneg x (ne_of_gt hB)
   have hhi := Int.emod_lt_of_pos x hB
@@ -3064,13 +3009,13 @@ lemma width_bounds {B S a x : ℤ} (hB : 0 < B) (hS : 0 ≤ S) :
 noncomputable def eligibleSet (markers : Set ℤ) (B S a z : ℤ) : Finset ℤ :=
   (Finset.Icc (z - (a + (B - 1) * S)) (z + (a + (B - 1) * S))).filter
     (Eligible markers B S a z)
-lemma mem_eligibleSet {markers : Set ℤ} {B S a z m : ℤ}
+lemma zz06 {markers : Set ℤ} {B S a z m : ℤ}
     (hB : 0 < B) (hS : 0 ≤ S) :
     m ∈ eligibleSet markers B S a z ↔ Eligible markers B S a z m := by
   constructor
   · exact fun h => (Finset.mem_filter.mp h).2
   · intro hm
-    have hb := abs_le.mp (hm.2.trans (width_bounds hB hS).2)
+    have hb := abs_le.mp (hm.2.trans (zz0a hB hS).2)
     exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by omega, by omega⟩, hm⟩
 noncomputable def search (markers : Set ℤ) (B S a z : ℤ) : Option ℤ :=
   let F := eligibleSet markers B S a z
@@ -3081,9 +3026,9 @@ lemma search_none {markers : Set ℤ} {B S a z : ℤ} (hB : 0 < B) (hS : 0 ≤ S
   split_ifs with h
   · simp only [false_iff]
     obtain ⟨m, hm⟩ := h
-    exact fun hn => hn m ((mem_eligibleSet hB hS).mp hm)
+    exact fun hn => hn m ((zz06 hB hS).mp hm)
   · simp only [true_iff]
-    exact fun m hm => h ⟨m, (mem_eligibleSet hB hS).mpr hm⟩
+    exact fun m hm => h ⟨m, (zz06 hB hS).mpr hm⟩
 lemma search_some {markers : Set ℤ} {B S a z m : ℤ} (hB : 0 < B) (hS : 0 ≤ S) :
     search markers B S a z = some m ↔ Eligible markers B S a z m ∧
       ∀ m', Eligible markers B S a z m' → m ≤ m' := by
@@ -3092,17 +3037,17 @@ lemma search_some {markers : Set ℤ} {B S a z m : ℤ} (hB : 0 < B) (hS : 0 ≤
   · constructor
     · intro he
       obtain rfl := Option.some.inj he
-      exact ⟨(mem_eligibleSet hB hS).mp (Finset.min'_mem _ h),
-        fun m' hm' => Finset.min'_le _ _ ((mem_eligibleSet hB hS).mpr hm')⟩
+      exact ⟨(zz06 hB hS).mp (Finset.min'_mem _ h),
+        fun m' hm' => Finset.min'_le _ _ ((zz06 hB hS).mpr hm')⟩
     · rintro ⟨hm, hmin⟩
       congr 1
-      exact le_antisymm (Finset.min'_le _ _ ((mem_eligibleSet hB hS).mpr hm))
-        (hmin _ ((mem_eligibleSet hB hS).mp (Finset.min'_mem _ h)))
+      exact le_antisymm (Finset.min'_le _ _ ((zz06 hB hS).mpr hm))
+        (hmin _ ((zz06 hB hS).mp (Finset.min'_mem _ h)))
   · constructor
     · intro he
       cases he
     · rintro ⟨hm, _⟩
-      exact False.elim (h ⟨m, (mem_eligibleSet hB hS).mpr hm⟩)
+      exact False.elim (h ⟨m, (zz06 hB hS).mpr hm⟩)
 lemma width_shift {B S a x v : ℤ} (hv : B ∣ v) :
     width B S a (x - v) = width B S a x := by
   dsimp [width]
@@ -3115,7 +3060,7 @@ lemma changed_eligibility {markers : Set ℤ} {B S a z v : ℤ}
   apply hne
   have he : eligibleSet markers B S a z = eligibleSet markers B S a (z + v) := by
     ext m
-    exact (mem_eligibleSet hB hS).trans ((hn m).trans (mem_eligibleSet hB hS).symm)
+    exact (zz06 hB hS).trans ((hn m).trans (zz06 hB hS).symm)
   simp only [search, he]
 lemma crossing {x D v w : ℤ} (hv : |v| ≤ w)
     (hne : ¬(|x| ≤ D ↔ |x - v| ≤ D)) :
@@ -3161,7 +3106,7 @@ namespace EndSearch
 open scoped Classical
 def Boundary (B S a z m : ℤ) (positive : Bool) : ℤ :=
   if positive then z + width B S a (m - z) else z - width B S a (m - z)
-lemma boundary_charge_card {ι : Type uι} (s : Finset ι) {markers : Set ℤ}
+lemma zz1v {ι : Type uι} (s : Finset ι) {markers : Set ℤ}
     {B S a z h w d : ℤ} (δ : ι → ℤ) (positive : Bool)
     (hB : 0 < B) (hS : 2 * h + 2 * w < S) (hSn : 0 ≤ S)
     (hmarkers : MarkerSearch.Separated markers d)
@@ -3175,18 +3120,18 @@ lemma boundary_charge_card {ι : Type uι} (s : Finset ι) {markers : Set ℤ}
   obtain ⟨hj, m', hm', hc'⟩ := Finset.mem_filter.mp hj
   have hiδ := abs_le.mp (hδ i hi)
   have hjδ := abs_le.mp (hδ j hj)
-  have hmi := width_bounds (x := m - (z + δ i)) (a := a) hB hSn
-  have hmj := width_bounds (x := m' - (z + δ j)) (a := a) hB hSn
+  have hmi := zz0a (x := m - (z + δ i)) (a := a) hB hSn
+  have hmj := zz0a (x := m' - (z + δ j)) (a := a) hB hSn
   have hcb := abs_le.mp hc
   have hcb' := abs_le.mp hc'
   have he : m = m' := by
     cases positive
     · dsimp [Boundary] at hcb hcb'
-      exact MarkerSearch.separated_interval_unique hmarkers (by omega) hm hm'
+      exact MarkerSearch.zz08 hmarkers (by omega) hm hm'
         (show z - a - h - (B - 1) * S - w ≤ m by omega)
         (show m ≤ z - a + h + w by omega) (by omega) (by omega)
     · dsimp [Boundary] at hcb hcb'
-      exact MarkerSearch.separated_interval_unique hmarkers (by omega) hm hm'
+      exact MarkerSearch.zz08 hmarkers (by omega) hm hm'
         (show z + a - h - w ≤ m by omega)
         (show m ≤ z + a + h + (B - 1) * S + w by omega) (by omega) (by omega)
   subst m'
@@ -3219,8 +3164,8 @@ lemma unstable_card {ι : Type uι2} (s : Finset ι) {markers : Set ℤ}
     obtain ⟨m, hm, hc | hc⟩ := instability_charge hB hSn hvB hv hn
     · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hi, m, hm, hc⟩)
     · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hi, m, hm, hc⟩)
-  have ht : (F true).card ≤ 1 := boundary_charge_card s δ true hB hS hSn hmarkers hlen hδ hmod
-  have hf : (F false).card ≤ 1 := boundary_charge_card s δ false hB hS hSn hmarkers hlen hδ hmod
+  have ht : (F true).card ≤ 1 := zz1v s δ true hB hS hSn hmarkers hlen hδ hmod
+  have hf : (F false).card ≤ 1 := zz1v s δ false hB hS hSn hmarkers hlen hδ hmod
   exact (Finset.card_le_card hsub).trans ((Finset.card_union_le _ _).trans (by omega))
 lemma two_searches_card {ι : Type uι3} (s : Finset ι) {markers : Set ℤ}
     {B S a₀ a₁ z h w d : ℤ} (δ : ι → ℤ)
@@ -3285,8 +3230,8 @@ lemma nested {markers : Set ℤ} {B S a₀ a₁ z z' H : ℤ}
     refine ⟨hm.1.1, ?_⟩
     have hdist : |m - z| ≤ |m - z'| + |z - z'| := by
       simpa only [abs_sub_comm z' z] using abs_sub_le m z' z
-    exact (hdist.trans (add_le_add (hm.1.2.trans (width_bounds hB hS).2) hzz)).trans
-      (hwidth.trans (width_bounds hB hS).1)
+    exact (hdist.trans (add_le_add (hm.1.2.trans (zz0a hB hS).2) hzz)).trans
+      (hwidth.trans (zz0a hB hS).1)
 lemma anchor_card {ι : Type uι4} (s : Finset ι) {markers : Set ℤ}
     {B S d z h q₀ : ℤ} (δ : ι → ℤ)
     (hB : 0 < B) (hS : 0 ≤ S) (hd : 0 < d)
@@ -3313,7 +3258,7 @@ lemma anchor_card {ι : Type uι4} (s : Finset ι) {markers : Set ℤ}
       simp only [Option.getD_some, Finset.mem_insert]
       right
       have hm := (search_some hB hS).mp he
-      have hb := abs_le.mp (hm.1.2.trans (width_bounds hB hS).2)
+      have hb := abs_le.mp (hm.1.2.trans (zz0a hB hS).2)
       have hiδ := abs_le.mp (hδ i hi)
       exact Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by dsimp [l]; omega,
         by dsimp [r]; omega⟩, hm.1.1⟩
@@ -3321,7 +3266,7 @@ lemma anchor_card {ι : Type uι4} (s : Finset ι) {markers : Set ℤ}
 end EndSearch
 namespace StencilSparsity
 open scoped Classical
-lemma biUnion_card_real {Q : Type uQ} {P : Type uP} (s : Finset Q) (F : Q → Finset P)
+lemma zz37 {Q : Type uQ} {P : Type uP} (s : Finset Q) (F : Q → Finset P)
     (c : ℝ) (h : ∀ q ∈ s, ((F q).card : ℝ) ≤ c) :
     ((s.biUnion F).card : ℝ) ≤ s.card * c := by
   classical
@@ -3348,10 +3293,10 @@ lemma whole_stencil {P : Type uP2} {Q : Type uQ2} {J : Type uJ} (bad instability
     have ht := Finset.card_union_le (clock q) (labels.biUnion (inner q))
     have ht' : (((clock q ∪ labels.biUnion (inner q)).card : ℕ) : ℝ) ≤
         (clock q).card + (labels.biUnion (inner q)).card := by exact_mod_cast ht
-    have hi := biUnion_card_real labels (inner q) 3 (fun j hj => by
+    have hi := zz37 labels (inner q) 3 (fun j hj => by
       exact_mod_cast hinner q hq j hj)
     nlinarith [hclock q hq]
-  have hall := biUnion_card_real anchors
+  have hall := zz37 anchors
     (fun q => clock q ∪ labels.biUnion (inner q)) (c + 3 * labels.card) hrow
   have hu := Finset.card_union_le instability
     (anchors.biUnion (fun q => clock q ∪ labels.biUnion (inner q)))
@@ -3381,25 +3326,6 @@ lemma good_copy {Kind : Type uKind} [Fintype Kind] (μ : ℕ)
   omega
 noncomputable def decode {P : Type uP3} (witness : P → Prop) : Option P :=
   if h : ∃! p, witness p then some h.choose else none
-lemma decode_eq_some {P : Type uP4} {witness : P → Prop} {p : P} :
-    decode witness = some p ↔ witness p ∧ ∀ q, witness q → q = p := by
-  classical
-  dsimp only [decode]
-  split_ifs with h
-  · constructor
-    · intro he
-      have hp := Option.some.inj he
-      exact hp ▸ h.choose_spec
-    · rintro ⟨hp, huniq⟩
-      exact congrArg some (huniq _ h.choose_spec.1)
-  · constructor
-    · intro he
-      cases he
-    · rintro ⟨hp, huniq⟩
-      exact False.elim (h ⟨p, hp, huniq⟩)
-lemma decode_sound {P : Type uP5} {witness : P → Prop} {actual decoded : P}
-    (hactual : witness actual) (hdecode : decode witness = some decoded) : decoded = actual := by
-  exact ((decode_eq_some.mp hdecode).2 actual hactual).symm
 end StencilSparsity
 end GeneralizedStarHeight
 end OAI
@@ -3415,7 +3341,7 @@ variable {Alphabet : Type u}
 def wordPower (c : List Alphabet) (i : ℕ) : List Alphabet :=
   ((FreeMonoid.ofList c) ^ i).toList
 @[simp] lemma wordPower_zero (c : List Alphabet) : wordPower c 0 = [] := rfl
-lemma wordPower_add (c : List Alphabet) (i j : ℕ) :
+lemma zz1y (c : List Alphabet) (i j : ℕ) :
     wordPower c (i + j) = wordPower c i ++ wordPower c j := by
   simp only [wordPower, pow_add, FreeMonoid.toList_mul]
 @[simp] lemma wordPower_one (c : List Alphabet) : wordPower c 1 = c := by
@@ -3423,11 +3349,11 @@ lemma wordPower_add (c : List Alphabet) (i j : ℕ) :
 lemma wordPower_mul (c : List Alphabet) (i j : ℕ) :
     wordPower (wordPower c i) j = wordPower c (i * j) := by
   simp only [wordPower, FreeMonoid.ofList_toList, pow_mul]
-lemma wordPower_replicate (c : List Alphabet) (i : ℕ) :
+lemma zz21 (c : List Alphabet) (i : ℕ) :
     wordPower c i = (List.replicate i c).flatten := by
   induction i with
   | zero => rfl
-  | succ i hi => simp [wordPower_add, List.replicate_add, hi]
+  | succ i hi => simp [zz1y, List.replicate_add, hi]
 lemma singleton_star (c : List Alphabet) (w : List Alphabet) :
     w ∈ ({c} : Language Alphabet)∗ ↔ ∃ i, w = wordPower c i := by
   rw [Language.mem_kstar]
@@ -3435,15 +3361,15 @@ lemma singleton_star (c : List Alphabet) (w : List Alphabet) :
   · rintro ⟨pieces, rfl, hp⟩
     have he : pieces = List.replicate pieces.length c :=
       List.eq_replicate_iff.mpr ⟨rfl, fun v hv => hp v hv⟩
-    exact ⟨pieces.length, by rw [wordPower_replicate, he]; simp⟩
+    exact ⟨pieces.length, by rw [zz21, he]; simp⟩
   · rintro ⟨i, rfl⟩
-    refine ⟨List.replicate i c, wordPower_replicate c i, ?_⟩
+    refine ⟨List.replicate i c, zz21 c i, ?_⟩
     intro v hv
     change v = c
     exact (List.mem_replicate.mp hv).2
  def progression (a c b : List Alphabet) (i p : ℕ) : Language Alphabet :=
   {a ++ wordPower c i} * ({wordPower c p} : Language Alphabet)∗ * {b}
-lemma mem_progression (a c b : List Alphabet) (i p : ℕ) (w : List Alphabet) :
+lemma zz4h (a c b : List Alphabet) (i p : ℕ) (w : List Alphabet) :
     w ∈ progression a c b i p ↔ ∃ q, w = a ++ wordPower c (i + q * p) ++ b := by
   simp only [progression, Language.mem_mul]
   constructor
@@ -3451,13 +3377,13 @@ lemma mem_progression (a c b : List Alphabet) (i p : ℕ) (w : List Alphabet) :
     subst a'
     subst b'
     obtain ⟨q, rfl⟩ := (singleton_star _ _).mp hm
-    exact ⟨q, by rw [wordPower_mul, wordPower_add, Nat.mul_comm q p]; simp only [List.append_assoc]⟩
+    exact ⟨q, by rw [wordPower_mul, zz1y, Nat.mul_comm q p]; simp only [List.append_assoc]⟩
   · rintro ⟨q, rfl⟩
     refine ⟨(a ++ wordPower c i) ++ wordPower c (p * q), ?_, b, rfl, ?_⟩
     · refine ⟨a ++ wordPower c i, rfl, wordPower c (p * q), ?_, rfl⟩
       apply (singleton_star _ _).mpr
       exact ⟨q, (wordPower_mul c p q).symm⟩
-    · rw [wordPower_add, Nat.mul_comm q p]
+    · rw [zz1y, Nat.mul_comm q p]
       simp only [List.append_assoc]
 lemma progression_height (a c b : List Alphabet) (i p : ℕ) :
     HasHeightAtMost (progression a c b i p) 1 :=
@@ -3500,19 +3426,19 @@ lemma accepted_height (a c b : List Alphabet) (P : ℕ → Prop) (N p : ℕ)
           rwa [← hir]
         exact Language.mem_iSup.mpr ⟨r, Language.mem_iSup.mpr
           ⟨Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hr, hrP⟩,
-            (mem_progression _ _ _ _ _ _).mpr ⟨q, by rw [← hir]⟩⟩⟩
+            (zz4h _ _ _ _ _ _).mpr ⟨q, by rw [← hir]⟩⟩⟩
     · rintro (hw | hw)
       · obtain ⟨i, hw⟩ := Language.mem_iSup.mp hw
         obtain ⟨hi, he⟩ := Language.mem_iSup.mp hw
         exact ⟨i, (Finset.mem_filter.mp hi).2, he⟩
       · obtain ⟨r, hw⟩ := Language.mem_iSup.mp hw
         obtain ⟨hr, hw⟩ := Language.mem_iSup.mp hw
-        obtain ⟨q, he⟩ := (mem_progression _ _ _ _ _ _).mp hw
+        obtain ⟨q, he⟩ := (zz4h _ _ _ _ _ _).mp hw
         exact ⟨N + r + q * p, (hperiod _ (by omega) q).mpr
           (Finset.mem_filter.mp hr).2, he⟩
   rw [he]
   exact h₀.union h₁
-lemma recognized_template_height {M : Type uM} [Monoid M] [Fintype M]
+lemma zz2c {M : Type uM} [Monoid M] [Fintype M]
     (T : FreeMonoid Alphabet →* M) (F : Set M) (a c b : List Alphabet) :
     HasHeightAtMost (accepted a c b (fun i =>
       T (FreeMonoid.ofList a) * (T (FreeMonoid.ofList c)) ^ i * T (FreeMonoid.ofList b) ∈ F)) 1 := by
@@ -3551,7 +3477,7 @@ variable {Alphabet : Type u}
 abbrev Template (Alphabet : Type u) := List Alphabet × List Alphabet × List Alphabet
 def instanceWord (t : Template Alphabet) (i : ℕ) : List Alphabet :=
   t.1 ++ wordPower t.2.1 i ++ t.2.2
-lemma recognized_cover_height {M : Type uM2} [Monoid M] [Fintype M]
+lemma zz3a {M : Type uM2} [Monoid M] [Fintype M]
     (T : FreeMonoid Alphabet →* M) (F : Set M)
     (L : Language Alphabet) (hL : ∀ w, w ∈ L ↔ T (FreeMonoid.ofList w) ∈ F)
     (templates : Finset (Template Alphabet))
@@ -3561,7 +3487,7 @@ lemma recognized_cover_height {M : Type uM2} [Monoid M] [Fintype M]
     T (FreeMonoid.ofList t.1) * (T (FreeMonoid.ofList t.2.1)) ^ i *
       T (FreeMonoid.ofList t.2.2) ∈ F)
   have hc : ∀ t ∈ templates, HasHeightAtMost (component t) 1 :=
-    fun t _ => recognized_template_height T F t.1 t.2.1 t.2.2
+    fun t _ => zz2c T F t.1 t.2.1 t.2.2
   have beq : ∀ t i, T (FreeMonoid.ofList (instanceWord t i)) =
       T (FreeMonoid.ofList t.1) * (T (FreeMonoid.ofList t.2.1)) ^ i *
         T (FreeMonoid.ofList t.2.2) := by
@@ -3590,7 +3516,7 @@ lemma regular_cover_height (L : Language Alphabet) (hL : L.IsRegular)
     (hcover : ∀ w ∈ L, ∃ t ∈ templates, ∃ i, w = instanceWord t i) :
     HasHeightAtMost L 1 := by
   obtain ⟨M, hM, hF, T, F, hT⟩ := FiniteRecognition.of_regular hL
-  exact recognized_cover_height T F L hT templates hcover
+  exact zz3a T F L hT templates hcover
 end PeriodicTemplates
 end GeneralizedStarHeight
 end OAI
@@ -3602,31 +3528,31 @@ universe u
 universe uC uC2 uC3 uC4 uC5 uI
 namespace SlotResidues
 def modulus (N : ℤ) : ℤ := 20 * (N + 1) ^ 3
-def representative (N i : ℤ) : ℤ := 4 * N ^ 2 * i + i ^ 2
-lemma representative_strict {N i j : ℤ} (_hN : 0 < N) (hi : 0 ≤ i) (hij : i < j) :
-    representative N i < representative N j := by
+def zz00 (N i : ℤ) : ℤ := 4 * N ^ 2 * i + i ^ 2
+lemma zz0g {N i j : ℤ} (_hN : 0 < N) (hi : 0 ≤ i) (hij : i < j) :
+    zz00 N i < zz00 N j := by
   have hp : 0 < (j - i) * (4 * N ^ 2 + i + j) := mul_pos (by omega) (by nlinarith)
-  dsimp [representative]
+  dsimp [zz00]
   nlinarith
-lemma positive_quotient {N i j : ℤ} (hN : 0 < N)
+lemma zz34 {N i j : ℤ} (hN : 0 < N)
     (hj : 1 ≤ j) (hji : j < i) (hi : i ≤ N) :
-    (representative N i - representative N j) / (4 * N ^ 2) = i - j := by
+    (zz00 N i - zz00 N j) / (4 * N ^ 2) = i - j := by
   rw [Int.ediv_eq_iff_of_pos (by positivity : 0 < 4 * N ^ 2)]
   have hsq : j ^ 2 < i ^ 2 := by nlinarith
   have hisq : i ^ 2 ≤ N ^ 2 := by nlinarith
-  dsimp [representative]
+  dsimp [zz00]
   constructor <;> nlinarith [sq_nonneg j]
-lemma positive_unique {N i j k l : ℤ} (hN : 0 < N)
+lemma zz4g {N i j k l : ℤ} (hN : 0 < N)
     (hj : 1 ≤ j) (hji : j < i) (hi : i ≤ N)
     (hl : 1 ≤ l) (hlk : l < k) (hk : k ≤ N)
-    (he : representative N i - representative N j =
-      representative N k - representative N l) : i = k ∧ j = l := by
+    (he : zz00 N i - zz00 N j =
+      zz00 N k - zz00 N l) : i = k ∧ j = l := by
   have hd : i - j = k - l := by
-    rw [← positive_quotient hN hj hji hi, he, positive_quotient hN hl hlk hk]
+    rw [← zz34 hN hj hji hi, he, zz34 hN hl hlk hk]
   have hp : (i - j) * (i + j) = (i - j) * (k + l) := by
     calc
       _ = i ^ 2 - j ^ 2 := by ring
-      _ = k ^ 2 - l ^ 2 := by dsimp [representative] at he; nlinarith [hd]
+      _ = k ^ 2 - l ^ 2 := by dsimp [zz00] at he; nlinarith [hd]
       _ = (k - l) * (k + l) := by ring
       _ = _ := by rw [hd]
   have hs : i + j = k + l := mul_left_cancel₀ (by omega) hp
@@ -3635,24 +3561,24 @@ lemma signed_unique {N i j k l : ℤ} (hN : 0 < N)
     (hi : 1 ≤ i) (hiN : i ≤ N) (hj : 1 ≤ j) (hjN : j ≤ N)
     (hk : 1 ≤ k) (hkN : k ≤ N) (hl : 1 ≤ l) (hlN : l ≤ N)
     (hij : i ≠ j) (hkl : k ≠ l)
-    (he : representative N i - representative N j =
-      representative N k - representative N l) : i = k ∧ j = l := by
+    (he : zz00 N i - zz00 N j =
+      zz00 N k - zz00 N l) : i = k ∧ j = l := by
   rcases lt_or_gt_of_ne hij with hij | hji
-  · have hlt := representative_strict hN (by omega) hij
+  · have hlt := zz0g hN (by omega) hij
     have hkl' : k < l := by
       by_contra hn
-      have hgt := representative_strict hN (by omega) (by omega : l < k)
+      have hgt := zz0g hN (by omega) (by omega : l < k)
       omega
-    have hh := positive_unique hN hi hij hjN hk hkl' hlN (by omega)
+    have hh := zz4g hN hi hij hjN hk hkl' hlN (by omega)
     exact ⟨hh.2, hh.1⟩
-  · have hlt := representative_strict hN (by omega) hji
+  · have hlt := zz0g hN (by omega) hji
     have hlk : l < k := by
       by_contra hn
-      have hgt := representative_strict hN (by omega) (by omega : k < l)
+      have hgt := zz0g hN (by omega) (by omega : k < l)
       omega
-    exact positive_unique hN hj hji hiN hl hlk hkN he
-lemma representative_bounds {N i : ℤ} (hN : 0 < N) (hi : 1 ≤ i) (hiN : i ≤ N) :
-    0 < representative N i ∧ representative N i < modulus N / 2 := by
+    exact zz4g hN hj hji hiN hl hlk hkN he
+lemma zz0h {N i : ℤ} (hN : 0 < N) (hi : 1 ≤ i) (hiN : i ≤ N) :
+    0 < zz00 N i ∧ zz00 N i < modulus N / 2 := by
   have hsq : i ^ 2 ≤ N ^ 2 := by nlinarith
   have hmul : 4 * N ^ 2 * i ≤ 4 * N ^ 2 * N :=
     mul_le_mul_of_nonneg_left hiN (by positivity)
@@ -3660,23 +3586,23 @@ lemma representative_bounds {N i : ℤ} (hN : 0 < N) (hi : 1 ≤ i) (hiN : i ≤
     dsimp [modulus]
     omega
   rw [hm]
-  dsimp [representative]
+  dsimp [zz00]
   constructor
   · positivity
   · nlinarith [sq_nonneg N, mul_nonneg (by omega : 0 ≤ N) (sq_nonneg N)]
 lemma mod_difference_eq {N i j k l : ℤ} (hN : 0 < N)
     (hi : 1 ≤ i) (hiN : i ≤ N) (hj : 1 ≤ j) (hjN : j ≤ N)
     (hk : 1 ≤ k) (hkN : k ≤ N) (hl : 1 ≤ l) (hlN : l ≤ N)
-    (he : (representative N i - representative N j) % modulus N =
-      (representative N k - representative N l) % modulus N) :
-    representative N i - representative N j = representative N k - representative N l := by
-  have hb₁ := representative_bounds hN hi hiN
-  have hb₂ := representative_bounds hN hj hjN
-  have hb₃ := representative_bounds hN hk hkN
-  have hb₄ := representative_bounds hN hl hlN
+    (he : (zz00 N i - zz00 N j) % modulus N =
+      (zz00 N k - zz00 N l) % modulus N) :
+    zz00 N i - zz00 N j = zz00 N k - zz00 N l := by
+  have hb₁ := zz0h hN hi hiN
+  have hb₂ := zz0h hN hj hjN
+  have hb₃ := zz0h hN hk hkN
+  have hb₄ := zz0h hN hl hlN
   have hB : 0 < modulus N := by dsimp [modulus]; positivity
-  have hh : |(representative N i - representative N j) -
-      (representative N k - representative N l)| < modulus N := by
+  have hh : |(zz00 N i - zz00 N j) -
+      (zz00 N k - zz00 N l)| < modulus N := by
     apply abs_lt.mpr
     constructor <;> omega
   exact sub_eq_zero.mp (Int.eq_zero_of_abs_lt_dvd (by
@@ -3685,22 +3611,10 @@ lemma distinct_differences {N i j k l : ℤ} (hN : 0 < N)
     (hi : 1 ≤ i) (hiN : i ≤ N) (hj : 1 ≤ j) (hjN : j ≤ N)
     (hk : 1 ≤ k) (hkN : k ≤ N) (hl : 1 ≤ l) (hlN : l ≤ N)
     (hij : i ≠ j) (hkl : k ≠ l)
-    (he : (representative N i - representative N j) % modulus N =
-      (representative N k - representative N l) % modulus N) : i = k ∧ j = l :=
+    (he : (zz00 N i - zz00 N j) % modulus N =
+      (zz00 N k - zz00 N l) % modulus N) : i = k ∧ j = l :=
   signed_unique hN hi hiN hj hjN hk hkN hl hlN hij hkl
     (mod_difference_eq hN hi hiN hj hjN hk hkN hl hlN he)
-lemma nonzero_difference {N i j : ℤ} (hN : 0 < N)
-    (hi : 1 ≤ i) (hiN : i ≤ N) (hj : 1 ≤ j) (hjN : j ≤ N) (hij : i ≠ j) :
-    (representative N i - representative N j) % modulus N ≠ 0 := by
-  intro he
-  have he' : (representative N i - representative N j) % modulus N =
-      (representative N i - representative N i) % modulus N := by simpa using he
-  have hh := mod_difference_eq hN hi hiN hj hjN hi hiN hi hiN he'
-  rcases lt_or_gt_of_ne hij with hij | hji
-  · have hlt := representative_strict hN (by omega) hij
-    omega
-  · have hlt := representative_strict hN (by omega) hji
-    omega
 end SlotResidues
 namespace PeriodicClock
 open RobustClock
@@ -3723,7 +3637,7 @@ def speedMap (v : C → ℝ) : ℤ →+ (C → RobustClock.Circle) where
   map_zero' := by ext c; simp
   map_add' x y := by ext c; simp [add_mul]
 omit [Fintype C] in
-@[simp] lemma speedMap_apply (v : C → ℝ) (z : ℤ) (c : C) :
+@[simp] lemma zz2t (v : C → ℝ) (z : ℤ) (c : C) :
     speedMap v z c = (((z : ℝ) * v c : ℝ) : RobustClock.Circle) := rfl
 lemma period (n a : C → ℕ) (hn : ∀ c, 0 < n c) :
     speedMap (fun c => (a c : ℝ) / n c) ((∏ c, n c : ℕ) : ℤ) = 0 := by
@@ -3778,7 +3692,7 @@ lemma net (n : C → ℕ) (hn : ∀ c, 0 < n c)
   push_cast at heZ
   have hh : speedMap (fun c => 1 / (n c : ℝ)) (a * B) c =
       ((((j c : ℕ) : ℝ) / n c : ℝ) : RobustClock.Circle) := by
-    rw [speedMap_apply, mul_one_div, ← coe_mod_fraction (n c) (hn c), heZ]
+    rw [zz2t, mul_one_div, ← zz41 (n c) (hn c), heZ]
     simp only [Int.cast_natCast]
   rw [hh, dist_eq_norm]
   have hnorm := hj c
@@ -3804,7 +3718,7 @@ lemma exists_log_linear (A C : ℝ) (hA : 0 < A) :
     _ ≤ A * ((1 / (2 * A)) * μ) := mul_le_mul_of_nonneg_left hh hA.le
     _ = (μ : ℝ) / 2 := by field_simp
   exact ⟨μ, by exact_mod_cast hm0, by linarith⟩
-lemma exists_log_polynomial (κ D A C : ℝ) (hκ : 0 ≤ κ) (hD : 0 < D) (hA : 0 < A) :
+lemma zz4a (κ D A C : ℝ) (hκ : 0 ≤ κ) (hD : 0 < D) (hA : 0 < A) :
     ∃ μ : ℕ, 0 < μ ∧ A * Real.log (D * (κ * μ + 1) ^ 3) + C < μ := by
   let D' := D * (κ + 1) ^ 3
   have hD' : 0 < D' := by dsimp [D']; positivity
@@ -3865,8 +3779,8 @@ lemma approximate_speeds {C : Type uC2} [Fintype C] (v : C → ℝ)
     fun c => (hclose c).2.2⟩
 lemma dist_coordinate_le {C : Type uC3} (v w : C → ℝ) (z : ℤ) (c : C) :
     dist (speedMap v z c) (speedMap w z c) ≤ |(z : ℝ)| * |v c - w c| := by
-  rw [speedMap_apply, speedMap_apply, dist_eq_norm, ← AddCircle.coe_sub]
-  exact (norm_coe_le_abs _).trans_eq (by rw [← mul_sub, abs_mul])
+  rw [zz2t, zz2t, dist_eq_norm, ← AddCircle.coe_sub]
+  exact (zz2b _).trans_eq (by rw [← mul_sub, abs_mul])
 lemma approximate_finite {C : Type uC4} [Fintype C] (v : C → ℝ)
     (hv : ∀ c, 0 < v c ∧ v c < 1) (L : ℕ) (F : Finset ℤ)
     {ε : ℝ} (hε : 0 < ε) :
@@ -3890,7 +3804,7 @@ lemma approximate_finite {C : Type uC4} [Fintype C] (v : C → ℝ)
       mul_le_mul_of_nonneg_right hzD (abs_nonneg _)
     _ < D * (ε / D) := mul_lt_mul_of_pos_left (he c) hD
     _ = ε := by field_simp
-lemma coprime_product_of_small {C : Type uC5} [Fintype C] (n : C → ℕ)
+lemma zz0k {C : Type uC5} [Fintype C] (n : C → ℕ)
     (hn : ∀ c, Nat.Prime (n c)) {k : ℕ} (hk : 0 < k) (hkn : ∀ c, k < n c) :
     Nat.Coprime k (∏ c, n c) := by
   apply Nat.Coprime.prod_right
@@ -3936,13 +3850,13 @@ lemma exists_points (N : ℕ) (K : ℤ) (U : Fin N → ℤ → Prop)
           omega
         · simpa only [Fin.lastCases_castSucc, Fin.castSucc_lt_castSucc_iff] using hg i j
 variable {I : Type uI} [LinearOrder I] {p : I → ℤ} {K : ℤ}
-lemma positive_gap (hK : 0 ≤ K) (hp : ∀ i, K < p i)
+lemma zz0p (hK : 0 ≤ K) (hp : ∀ i, K < p i)
     (hg : ∀ i j, i < j → 2 * p i + K < p j) {i j : I} (hij : i < j) :
     K < p j - p i := by
   have h := hg i j hij
   have hi := hp i
   omega
-lemma positive_differences (hK : 0 ≤ K) (hp : ∀ i, K < p i)
+lemma zz1s (hK : 0 ≤ K) (hp : ∀ i, K < p i)
     (hg : ∀ i j, i < j → 2 * p i + K < p j)
     {i j k l : I} (hji : j < i) (hlk : l < k) (hne : (i, j) ≠ (k, l)) :
     K < |(p i - p j) - (p k - p l)| := by
@@ -3955,9 +3869,9 @@ lemma positive_differences (hK : 0 ≤ K) (hp : ∀ i, K < p i)
   · subst k
     have hjl : j ≠ l := by intro h; exact hne (by simp [h])
     rcases lt_or_gt_of_ne hjl with hjl | hlj
-    · have hh := positive_gap hK hp hg hjl
+    · have hh := zz0p hK hp hg hjl
       exact (lt_abs).mpr (Or.inl (by omega))
-    · have hh := positive_gap hK hp hg hlj
+    · have hh := zz0p hK hp hg hlj
       exact (lt_abs).mpr (Or.inr (by omega))
   · have h1 := hg k i hki
     have h2 := hg j i hji
@@ -3969,27 +3883,27 @@ lemma ordered_differences (hK : 0 ≤ K) (hp : ∀ i, K < p i)
     K < |(p i - p j) - (p k - p l)| := by
   rcases lt_or_gt_of_ne hij with hij | hji
   · rcases lt_or_gt_of_ne hkl with hkl | hlk
-    · have hh := positive_differences hK hp hg hij hkl (by
+    · have hh := zz1s hK hp hg hij hkl (by
         intro h
         have hh := Prod.mk.inj h
         exact hne (Prod.ext hh.2 hh.1))
       simpa only [show (p j - p i) - (p l - p k) = -((p i - p j) - (p k - p l)) by ring,
         abs_neg] using hh
-    · have h1 := positive_gap hK hp hg hij
-      have h2 := positive_gap hK hp hg hlk
+    · have h1 := zz0p hK hp hg hij
+      have h2 := zz0p hK hp hg hlk
       exact (lt_abs).mpr (Or.inr (by omega))
   · rcases lt_or_gt_of_ne hkl with hkl | hlk
-    · have h1 := positive_gap hK hp hg hji
-      have h2 := positive_gap hK hp hg hkl
+    · have h1 := zz0p hK hp hg hji
+      have h2 := zz0p hK hp hg hkl
       exact (lt_abs).mpr (Or.inl (by omega))
-    · exact positive_differences hK hp hg hji hlk hne
+    · exact zz1s hK hp hg hji hlk hne
 lemma nonzero_differences (hK : 0 ≤ K) (hp : ∀ i, K < p i)
     (hg : ∀ i j, i < j → 2 * p i + K < p j) {i j : I} (hij : i ≠ j) :
     K < |p i - p j| := by
   rcases lt_or_gt_of_ne hij with hij | hji
-  · have hh := positive_gap hK hp hg hij
+  · have hh := zz0p hK hp hg hij
     exact (lt_abs).mpr (Or.inr (by omega))
-  · exact (lt_abs).mpr (Or.inl (positive_gap hK hp hg hji))
+  · exact (lt_abs).mpr (Or.inl (zz0p hK hp hg hji))
 end SpacedStencil
 end GeneralizedStarHeight
 end OAI
@@ -4080,56 +3994,6 @@ end PeriodicClock
 namespace ScheduleClock
 open RobustClock PeriodicClock
 open scoped BigOperators
-theorem exists_stencil_clock {T : Type uT} {C : Type uC4} [Fintype T] [Fintype C]
-    (N : ℕ) (S : Specification T (Fin N) C) (B : ℕ) (hB : 0 < B)
-    (r : Fin N → ℤ) (lower : (Fin N → ℤ) → ℕ → ℕ) :
-    ∃ (R : ℕ) (p : Fin N → ℤ) (n a : C → ℕ),
-      0 < R ∧
-      (∀ i, p i % B = r i % B ∧ (2 * (B * R) + 2 : ℤ) < p i) ∧
-      (∀ i j, i < j → 2 * p i + (2 * (B * R) + 2 : ℤ) < p j) ∧
-      Function.Injective n ∧
-      (∀ c, Nat.Prime (n c) ∧ lower p (B * R) < n c ∧ 1 ≤ a c ∧ a c < n c) ∧
-      (∀ i, dist (speedMap (fun c => (a c : ℝ) / n c) (p i)) (S.v i) < S.η) ∧
-      (∀ v : C → RobustClock.Circle, ∃ j : ℕ, j < R ∧
-        dist (speedMap (fun c => (a c : ℝ) / n c) (j * B)) v < S.ρ) := by
-  classical
-  let ε := min (S.ρ / 3) (S.η / 3)
-  have hε : 0 < ε := lt_min (div_pos S.radius_pos (by norm_num))
-    (div_pos S.tolerance_pos (by norm_num))
-  obtain ⟨n₀, hn₀inj, hn₀⟩ := prime_mesh (C := C) B hε
-  have hprim c := (hn₀ c).1
-  have hn₀pos c := (hprim c).pos
-  have hpair := prime_pairwise n₀ hn₀inj hprim
-  have hcop c := small_coprime (hprim c) hB (hn₀ c).2.1
-  let R := ∏ c, n₀ c
-  have hR : 0 < R := Finset.prod_pos (fun c _ => hn₀pos c)
-  obtain ⟨p, hp, hspread⟩ := SpacedStencil.exists_points N (2 * (B * R : ℕ) + 2)
-    (fun i z => z % B = r i % B ∧
-      dist (speedMap (fun c => 1 / (n₀ c : ℝ)) z) (S.v i) < ε)
-    (fun i L => unbounded_residue n₀ hn₀pos hpair hB hcop hε
-      (fun c => (hn₀ c).2.2) (r i) (S.v i) L)
-  let F : Finset ℤ := Finset.univ.image p ∪ (Finset.range R).image (fun j => (j * B : ℕ))
-  have hs c : 0 < (1 / (n₀ c : ℝ)) ∧ 1 / (n₀ c : ℝ) < 1 := by
-    have hh : (1 : ℝ) < n₀ c := by exact_mod_cast (hprim c).one_lt
-    exact ⟨by positivity, (div_lt_one (by positivity)).mpr hh⟩
-  obtain ⟨n, a, hn, hna, hclose⟩ := approximate_finite (fun c => 1 / (n₀ c : ℝ)) hs
-    (lower p (B * R)) F hε
-  refine ⟨R, p, n, a, hR, fun i => ⟨(hp i).1.1, (hp i).2⟩, hspread,
-    hn, hna, ?_, ?_⟩
-  · intro i
-    have hc := hclose (p i) (Finset.mem_union_left _ (Finset.mem_image.mpr
-      ⟨i, Finset.mem_univ i, rfl⟩))
-    have ht := (dist_triangle _ _ _).trans_lt (add_lt_add hc (hp i).1.2)
-    have he : ε ≤ S.η / 3 := min_le_right _ _
-    exact ht.trans (by linarith [S.tolerance_pos])
-  · intro v
-    obtain ⟨j, hj, hjv⟩ := net n₀ hn₀pos hpair B hcop hε (fun c => (hn₀ c).2.2) v
-    have hc := hclose ((j * B : ℕ) : ℤ) (Finset.mem_union_right _ (Finset.mem_image.mpr
-      ⟨j, Finset.mem_range.mpr hj, rfl⟩))
-    refine ⟨j, hj, ?_⟩
-    have ht := (dist_triangle _ _ _).trans_lt (add_lt_add hc hjv)
-    have he : ε ≤ S.ρ / 3 := min_le_left _ _
-    exact ht.trans (by linarith [S.radius_pos])
 end ScheduleClock
 namespace EpisodeEnd
 open LocalMarkers
@@ -4151,7 +4015,7 @@ lemma firstMismatch_unique {w v : ℤ → Alphabet} {z z' q q' : ℤ} {K : ℕ}
   · exact False.elim (h.2.1 (h'.2.2 q hz' hq))
   · exact hq
   · exact False.elim (h'.2.1 (h.2.2 q' hz hq))
-lemma shortCont_congr {d K : ℕ} {w w' v : ℤ → Alphabet} {z : ℤ}
+lemma zz28 {d K : ℕ} {w w' v : ℤ → Alphabet} {z : ℤ}
     (he : AgreesOn w w' z (z + K)) :
     ShortContinuation d K w z v ↔ ShortContinuation d K w' z v := by
   constructor <;> intro h
@@ -4173,7 +4037,7 @@ lemma EndAt.unique {d K : ℕ} {tail z b b' : ℤ} {w : ℤ → Alphabet} {η : 
   | none =>
     obtain ⟨v, hv, hm⟩ := h
     obtain ⟨v', hv', hm'⟩ := h'
-    have he := short_continuations_equal hv hv' (by simpa using hK)
+    have he := zz07 hv hv' (by simpa using hK)
     subst v'
     have hh := firstMismatch_unique hm hm' (by simpa using hKpos)
     omega
@@ -4193,8 +4057,8 @@ lemma shared_end {d K : ℕ} {tail s z z' b b' : ℤ}
     have hseed' : AgreesOn w w' z' (z' + K) := by
       intro x hx hx'
       exact he x (hseed.2.2.1.trans hx) (lt_of_lt_of_le hx' hseed.2.2.2)
-    have hvw : ShortContinuation d K w z' v' := (shortCont_congr hseed').mpr hv'
-    have hvv := short_continuations_equal hv hvw hover
+    have hvw : ShortContinuation d K w z' v' := (zz28 hseed').mpr hv'
+    have hvv := zz07 hv hvw hover
     subst v'
     have hmlo := hm.1
     have hmlo' := hm'.1
@@ -4224,7 +4088,7 @@ lemma transfer_end {d K : ℕ} {tail z z' b : ℤ} {w : ℤ → Alphabet} {η : 
   | none =>
     obtain ⟨v, hv, hm⟩ := h
     obtain ⟨v', hv'⟩ := hseed rfl
-    have he := short_continuations_equal hv hv' hover
+    have he := zz07 hv hv' hover
     subst v'
     refine ⟨v, hv', ?_⟩
     have hmlo := hm.1
@@ -4273,7 +4137,7 @@ lemma search_congr {S S' : Set ℤ} {B D a z : ℤ}
     · rintro ⟨⟨hl, hr⟩, hm, hw⟩
       exact ⟨⟨hl, hr⟩, (he m hl hr).mpr hm, hw⟩
   simp only [search, hf]
-lemma search_local {Alphabet : Type uAlphabet3} {d K : ℕ} (R : Rule Alphabet d K)
+lemma zz2o {Alphabet : Type uAlphabet3} {d K : ℕ} (R : Rule Alphabet d K)
     (B D a z : ℤ) {w w' : ℤ → Alphabet}
     (he : AgreesOn w w' (z - (a + (B - 1) * D) - R.r)
       (z + (a + (B - 1) * D) + R.r)) :
@@ -4283,16 +4147,16 @@ lemma search_local {Alphabet : Type uAlphabet3} {d K : ℕ} (R : Rule Alphabet d
   apply R.locality
   intro x hx hx'
   exact he x (by omega) (by omega)
-lemma absent_continuation {Alphabet : Type uAlphabet4} {d K : ℕ} (R : Rule Alphabet d K)
+lemma zz12 {Alphabet : Type uAlphabet4} {d K : ℕ} (R : Rule Alphabet d K)
     (hK : d ≤ K) {B D z : ℤ} {w : ℤ → Alphabet} (hB : 0 < B) (hD : 0 ≤ D)
     (hn : search (R.markers w) B D d z = none) :
     ∃ v, ShortContinuation d K w z v := by
-  apply short_continuation_exists hK
+  apply zz0y hK
   apply R.periodic
   intro m hlo hhi hm
   apply (search_none hB hD).mp hn m
   exact ⟨hm, (abs_le.mpr (show -(d : ℤ) ≤ m - z ∧ m - z ≤ d by omega)).trans
-    (width_bounds hB hD).1⟩
+    (zz0a hB hD).1⟩
 end EndSearch
 end GeneralizedStarHeight
 end OAI
@@ -4307,7 +4171,7 @@ open LocalMarkers
 variable {Alphabet : Type uAlphabet}
 def segment (f : ℤ → Alphabet) (s : ℤ) (n : ℕ) : List Alphabet :=
   List.ofFn (fun i : Fin n => f (s + i.val))
-@[simp] lemma length_segment (f : ℤ → Alphabet) (s : ℤ) (n : ℕ) :
+@[simp] lemma zz2v (f : ℤ → Alphabet) (s : ℤ) (n : ℕ) :
     (segment f s n).length = n := List.length_ofFn
 lemma segment_add (f : ℤ → Alphabet) (s : ℤ) (n m : ℕ) :
     segment f s (n + m) = segment f s n ++ segment f (s + n) m := by
@@ -4323,13 +4187,6 @@ lemma segment_congr {f g : ℤ → Alphabet} {s : ℤ} {n : ℕ}
   apply List.ofFn_inj.mpr
   funext i
   exact he _ (by omega) (by omega)
-lemma segment_translate (f : ℤ → Alphabet) (s a : ℤ) (n : ℕ) :
-    segment (fun x => f (x + a)) s n = segment f (s + a) n := by
-  apply List.ofFn_inj.mpr
-  funext i
-  change f (s + (i.val : ℤ) + a) = f (s + a + i.val)
-  congr 1
-  omega
 def Realizes (w : List Alphabet) (s : ℤ) (f : ℤ → Alphabet) : Prop :=
   ∀ i : Fin w.length, f (s + i.val) = w[i.val]
 lemma realizes_iff_segment {w : List Alphabet} {s : ℤ} {f : ℤ → Alphabet} :
@@ -4343,11 +4200,7 @@ lemma realizes_iff_segment {w : List Alphabet} {s : ℤ} {f : ℤ → Alphabet} 
   · intro h i
     have he := congrArg (fun w => w[i.val]?) h
     simpa [segment, List.getElem?_eq_getElem, i.isLt] using he
-lemma realizes_segment (f : ℤ → Alphabet) (s : ℤ) (n : ℕ) :
-    Realizes (segment f s n) s f := by
-  apply realizes_iff_segment.mpr
-  simp
-lemma realizes_exists [Nonempty Alphabet] (w : List Alphabet) (s : ℤ) :
+lemma zz29 [Nonempty Alphabet] (w : List Alphabet) (s : ℤ) :
     ∃ f, Realizes w s f := by
   classical
   let f (x : ℤ) : Alphabet :=
@@ -4375,7 +4228,7 @@ lemma Realizes.append {u v : List Alphabet} {s : ℤ} {f : ℤ → Alphabet}
   rw [List.length_append, segment_add, realizes_iff_segment.mp hu, realizes_iff_segment.mp hv]
 lemma Realizes.append_left {u v : List Alphabet} {s : ℤ} {f : ℤ → Alphabet}
     (h : Realizes (u ++ v) s f) : Realizes u s f := h.pfx ⟨v, rfl⟩
-lemma Realizes.append_right {u v : List Alphabet} {s : ℤ} {f : ℤ → Alphabet}
+lemma Realizes.zz1m {u v : List Alphabet} {s : ℤ} {f : ℤ → Alphabet}
     (h : Realizes (u ++ v) s f) : Realizes v (s + u.length) f := by
   intro i
   have he := h ⟨u.length + i.val, by simp only [List.length_append]; omega⟩
@@ -4384,11 +4237,7 @@ lemma Realizes.append_right {u v : List Alphabet} {s : ℤ} {f : ℤ → Alphabe
   rw [hp, List.getElem_append_right (show u.length ≤ u.length + i.val by omega)] at he
   simpa only [Nat.add_sub_cancel_left] using he
 def piece (f : ℤ → Alphabet) (s t : ℤ) : List Alphabet := segment f s (t - s).toNat
-lemma length_piece {f : ℤ → Alphabet} {s t : ℤ} (hst : s ≤ t) :
-    ((piece f s t).length : ℤ) = t - s := by
-  simp only [piece, length_segment]
-  exact Int.toNat_of_nonneg (by omega)
-lemma piece_append (f : ℤ → Alphabet) {s t u : ℤ} (hst : s ≤ t) (htu : t ≤ u) :
+lemma zz1l (f : ℤ → Alphabet) {s t u : ℤ} (hst : s ≤ t) (htu : t ≤ u) :
     piece f s u = piece f s t ++ piece f t u := by
   have hn : (u - s).toNat = (t - s).toNat + (u - t).toNat := by omega
   have hs : s + ((t - s).toNat : ℤ) = t := by omega
@@ -4398,18 +4247,18 @@ lemma piece_congr {f g : ℤ → Alphabet} {s t : ℤ} (hst : s ≤ t)
   apply segment_congr
   have hs : s + ((t - s).toNat : ℤ) = t := by omega
   simpa only [hs] using he
-lemma realizes_piece {f : ℤ → Alphabet} {w : List Alphabet} {s : ℤ}
+lemma zz1j {f : ℤ → Alphabet} {w : List Alphabet} {s : ℤ}
     (h : Realizes w s f) : piece f s (s + w.length) = w := by
   simpa only [piece, add_sub_cancel_left, Int.toNat_natCast] using realizes_iff_segment.mp h
 variable {M : Type uM} [Monoid M]
 def product (h : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet) (s t : ℤ) : M := h (piece f s t)
-lemma product_append (h : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
+lemma zz09 (h : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
     {s t u : ℤ} (hst : s ≤ t) (htu : t ≤ u) :
     product h f s u = product h f s t * product h f t u := by
   unfold product
-  rw [piece_append f hst htu]
+  rw [zz1l f hst htu]
   exact map_mul h _ _
-lemma product_congr (h : FreeMonoid Alphabet →* M) {f g : ℤ → Alphabet} {s t : ℤ}
+lemma zz02 (h : FreeMonoid Alphabet →* M) {f g : ℤ → Alphabet} {s t : ℤ}
     (hst : s ≤ t) (he : AgreesOn f g s t) : product h f s t = product h g s t :=
   congrArg h (piece_congr hst he)
 end WordIntervals
@@ -4443,24 +4292,24 @@ lemma Visible.mono {s b s' b' z : ℤ} (h : C.Visible s b z)
     (hs : s' ≤ s) (hb : b ≤ b') : C.Visible s' b' z := by
   rcases h with ⟨h₁,h₂,h₃,h₄⟩
   exact ⟨hs.trans h₁,h₂.trans hb,hs.trans h₃,h₄.trans hb⟩
-lemma width_nonneg : 0 ≤ C.width := by
+lemma zz0o : 0 ≤ C.width := by
   have hB : 0 ≤ C.B - 1 := by have := C.B_pos; omega
   have hS := C.S_nonneg
   dsimp [width]
   positivity
-lemma small_width_le : (C.d : ℤ) + (C.B - 1) * C.S ≤ C.width := by
+lemma zz1g : (C.d : ℤ) + (C.B - 1) * C.S ≤ C.width := by
   dsimp [width]
   omega
-lemma searches_congr {f g : ℤ → Alphabet} {s b z : ℤ}
+lemma zz05 {f g : ℤ → Alphabet} {s b z : ℤ}
     (hv : C.Visible s b z) (he : AgreesOn f g s b) :
     C.small f z = C.small g z ∧ C.large f z = C.large g z := by
-  have hw := C.small_width_le
+  have hw := C.zz1g
   rcases hv with ⟨hv₁,hv₂,hv₃,hv₄⟩
   constructor
-  · apply EndSearch.search_local C.rule
+  · apply EndSearch.zz2o C.rule
     intro x hx hx'
     exact he x (by omega) (by omega)
-  · apply EndSearch.search_local C.rule
+  · apply EndSearch.zz2o C.rule
     intro x hx hx'
     exact he x (by dsimp [width] at hv₁; omega) (by dsimp [width] at hv₂; omega)
 lemma seed_pos : 0 < C.K := lt_of_le_of_lt (Nat.zero_le _) C.seed_long
@@ -4484,7 +4333,7 @@ lemma prefix_code (lag : ℤ) : EpisodeAlgebra.PrefixCode (C.complete lag) := by
   rintro u ⟨f,hf,hvf,hu⟩ v ⟨g,hg,hvg,hv⟩ hp
   have hl := hp.length_le
   have he : AgreesOn f g 0 (u.length : ℤ) := by simpa using hf.agrees hg hp
-  have hη := (C.searches_congr hvf he).1
+  have hη := (C.zz05 hvf he).1
   have hmin : min (u.length : ℤ) (v.length : ℤ) = u.length := min_eq_left (by exact_mod_cast hl)
   have hseed : 0 ≤ (lag + C.offset) ∧ (lag + C.offset) + C.K ≤ min (u.length : ℤ) v.length ∧
       0 ≤ (lag + C.offset) ∧ (lag + C.offset) + C.K ≤ min (u.length : ℤ) v.length := by
@@ -4515,7 +4364,7 @@ lemma guard_shared_end {O : Finset ℤ} {reference t s b b' : ℤ}
   have hvr' := hguard.2.1 reference hguard.1
   have hvtmin : C.Visible s (min b b') (t + C.offset) := by
     exact ⟨hvt.1, le_min hvt.2.1 hvt'.2.1, hvt.2.2.1, le_min hvt.2.2.2 hvt'.2.2.2⟩
-  have hsearch := C.searches_congr hvtmin he
+  have hsearch := C.zz05 hvtmin he
   have hη := hsearch.1.trans (hguard.2.2.1 t ht).1
   have hζ := hsearch.2.trans (hguard.2.2.1 t ht).2
   have hseed : s ≤ t + C.offset ∧ t + C.offset + C.K ≤ min b b' ∧
@@ -4543,7 +4392,7 @@ lemma guard_available {O : Finset ℤ} {reference t s b : ℤ} {f : ℤ → Alph
   apply transfer_end (by simpa only [hh] using hover) (by simpa only [hh] using hover')
     (h := hend)
   intro hn
-  apply EndSearch.absent_continuation C.rule (by nlinarith [C.seed_long]) C.B_pos C.S_nonneg
+  apply EndSearch.zz12 C.rule (by nlinarith [C.seed_long]) C.B_pos C.S_nonneg
   exact href.1.trans hn
 end Parameters
 end CanonicalEpisodes
@@ -4563,8 +4412,6 @@ def insert {g : ℕ} (j : Fin g) (d : Omitted M g j) (a : M) : Fin g → M :=
   fun i => if h : i = j then a else d ⟨i,h⟩
 @[simp] lemma insert_at {g : ℕ} (j : Fin g) (d : Omitted M g j) (a : M) :
     insert j d a j = a := by simp [insert]
-lemma insert_away {g : ℕ} (j i : Fin g) (d : Omitted M g j) (a : M) (h : i ≠ j) :
-    insert j d a i = d ⟨i,h⟩ := by simp [insert,h]
 lemma insert_actual {g : ℕ} (j : Fin g) (d : Fin g → M) :
     insert j (fun i => d i) (d j) = d := by
   funext i
@@ -4642,12 +4489,7 @@ noncomputable instance [Fintype M] [Fintype S] {g : ℕ} : Fintype (Kind M S K g
       rfl
 abbrev Roster (M : Type uM7) (S : Type uS6) (K : Type uK3) [CommSemiring K] [AddCommMonoid S] [Module K S]
     (g μ : ℕ) := Kind M S K g × Fin μ
-lemma certificate_at_actual {g : ℕ} (f : (Fin g → M) → (S →ₗ[K] S))
-    (β : (Fin g → M) → S) (d : Fin g → M) (j : Fin g) (x y : S)
-    (h : ∀ a, f (insert j (fun i => d i) a) x + β (insert j (fun i => d i) a) = y) :
-    f d x + β d = y := by
-  simpa only [insert_actual] using h (d j)
-lemma certificate_available {g : ℕ} (f : (Fin g → M) → (S →ₗ[K] S))
+lemma zz1f {g : ℕ} (f : (Fin g → M) → (S →ₗ[K] S))
     (β : (Fin g → M) → S) (hβ : ShiftTableProperty g f β)
     (d : Fin g → M) (x : S) :
     ∃ j : Fin g, ∀ a, f (insert j (fun i => d i) a) x +
@@ -4728,7 +4570,7 @@ lemma extension_pos : 0 < S.extension := by
   omega
 lemma max_pos (hB : 0 < B) : 0 < S.Hmax :=
   (S.H_pos ⟨0,hB⟩).trans_le (S.H_bounded _)
-lemma halfGap_large (hB : 0 < B) (hr : 0 ≤ r) :
+lemma zz3m (hB : 0 < B) (hr : 0 ≤ r) :
     S.Hmax + r < S.halfGap ∧ (B * R : ℕ) + r < S.halfGap := by
   have hp := S.max_pos hB
   have he := S.extension_pos
@@ -4753,7 +4595,7 @@ lemma periodic_multiple (j : ℕ) (u : Fin B) (a : ℕ) :
   · exact dvd_mul_left _ _
 lemma main_before (hB : 0 < B) (hr : 0 ≤ r) (i j a : ℕ) (u : Fin B) (hij : i ≤ j) :
     S.boundary i + S.H u + r < S.mainOffset j a := by
-  have hh := (S.halfGap_large hB hr).1
+  have hh := (S.zz3m hB hr).1
   have hwidth := S.H_bounded u
   have hgap := S.gap_pos
   have hi : ((i + 1 : ℕ) : ℤ) ≤ (j + 1 : ℕ) := by exact_mod_cast Nat.add_le_add_right hij 1
@@ -4765,7 +4607,7 @@ lemma main_before (hB : 0 < B) (hr : 0 ≤ r) (i j a : ℕ) (u : Fin B) (hij : i
 lemma main_after (hB : 0 < B) (hr : 0 ≤ r) (i j a' : ℕ) (k : ℤ)
     (hji : j + 1 ≤ i) (ha : a' < R) :
     k < (k - S.mainBase j - a' * B) + S.boundary i - r := by
-  have hh := (S.halfGap_large hB hr).2
+  have hh := (S.zz3m hB hr).2
   have hgap := S.gap_pos
   have hi : ((j + 2 : ℕ) : ℤ) ≤ (i + 1 : ℕ) := by exact_mod_cast (by omega : j + 2 ≤ i + 1)
   have hmul := mul_le_mul_of_nonneg_right hi (by positivity : 0 ≤ 2 * S.halfGap)
@@ -4802,7 +4644,7 @@ def Edge (z : C → RobustClock.Circle) (a b : T) : Prop :=
   ∃ i ∈ clock.I a, ∃ j ∈ clock.J b, i + j = z
 noncomputable def offChoice (z : C → RobustClock.Circle) : Option (T × T) :=
   if h : ∃ ab : T × T, ab.1 ≠ ab.2 ∧ Edge clock z ab.1 ab.2 then some h.choose else none
-lemma offChoice_some {z : C → RobustClock.Circle} {ab : T × T}
+lemma zz2u {z : C → RobustClock.Circle} {ab : T × T}
     (he : offChoice clock z = some ab) :
     ab.1 ≠ ab.2 ∧ Edge clock z ab.1 ab.2 ∧
       ∀ a b, Edge clock z a b → a = ab.1 ∧ b = ab.2 := by
@@ -4829,7 +4671,7 @@ lemma offChoice_of_offedge {z : C → RobustClock.Circle} {a b : T}
   cases hh : offChoice clock z with
   | none => exact False.elim (hn (offChoice_none clock hh he))
   | some ab =>
-    have hp := (offChoice_some clock hh).2.2 _ _ he
+    have hp := (zz2u clock hh).2.2 _ _ he
     rcases ab with ⟨a',b'⟩
     dsimp at hp
     rcases hp with ⟨rfl,rfl⟩
@@ -4867,10 +4709,6 @@ lemma update_off {z : C → RobustClock.Circle} {a b : T} (D : Snapshot M g)
     update clock ρ β X Y z D (X a) = Y b := by
   simp only [update,shift,offChoice_of_offedge clock hn he]
   abel
-lemma update_main {z : C → RobustClock.Circle} {f : Factors M g} (D : Snapshot M g)
-    (hc : offChoice clock z = none) (hf : D.boundaries = some f) (x : S) :
-    update clock ρ β X Y z D x = productTable ρ f.A f.C f.entries x + β f.A f.C f.entries := by
-  simp only [update,shift,hc,hf,productTable,D.product_eq f hf]
 lemma update_periodic {z : C → RobustClock.Circle} (D : Snapshot M g)
     (hc : offChoice clock z = none) (hf : D.boundaries = none) (x : S) :
     update clock ρ β X Y z D x = ρ D.product x := by
@@ -4887,7 +4725,7 @@ lemma independent_pair {z : C → RobustClock.Circle} {a b : T} (D : Snapshot M 
     have hab := offChoice_none clock hc he
     simpa only [update,shift,hc] using hdiag hab hc
   | some ab =>
-    have hh := offChoice_some clock hc
+    have hh := zz2u clock hc
     have hab := hh.2.2 _ _ he
     have hn : a ≠ b := fun heq => hh.1 (hab.1.symm.trans (heq.trans hab.2))
     exact update_off clock ρ β X Y D hn he
@@ -4907,10 +4745,6 @@ noncomputable def hypothetical (z : C → RobustClock.Circle) (D : Later M g) :
     M → (S × K →ₗ[K] S × K) := fun m =>
   Homogenization.lift (ρ (m * D.tailProduct))
     (shift clock ρ β X Y z (D.substitute m))
-lemma hypothetical_at (z : C → RobustClock.Circle) (D : Later M g) (m : M) (x : S) :
-    hypothetical clock ρ β X Y z D m (x,1) =
-      (update clock ρ β X Y z (D.substitute m) x,1) := by
-  simp only [hypothetical,Homogenization.lift_apply_one,update,Later.substitute]
 lemma hypothetical_actual (z : C → RobustClock.Circle) (D : Later M g) (m : M) :
     hypothetical clock ρ β X Y z D m =
       Homogenization.lift (ρ (D.substitute m).product)
@@ -5170,18 +5004,18 @@ lemma Visible.min {s b b' t Q : ℤ} (hv : A.Visible s b t Q)
     exact ⟨(hv.inner j).1,le_min (hv.inner j).2 (hv'.inner j).2⟩
 lemma Z_congr {s b t Q : ℤ} {f g : ℤ → Alphabet}
     (hv : A.Visible s b t Q) (he : AgreesOn f g s b) : A.Z f t ↔ A.Z g t := by
-  have h0 := A.endRule.searches_congr hv.base he
+  have h0 := A.endRule.zz05 hv.base he
   have hsh : ∀ v, (A.B : ℤ) ∣ v → |v| ≤ A.w →
       A.endRule.small f (t + A.endRule.offset + v) = A.endRule.small g (t + A.endRule.offset + v) ∧
       A.endRule.large f (t + A.endRule.offset + v) = A.endRule.large g (t + A.endRule.offset + v) := by
     intro v hd hw
     have hbounds := hv.ends v hd hw
-    have hwidth := A.endRule.small_width_le
+    have hwidth := A.endRule.zz1g
     constructor
-    · apply EndSearch.search_local A.endRule.rule
+    · apply EndSearch.zz2o A.endRule.rule
       intro x hx hx'
       exact he x (by omega) (by omega)
-    · apply EndSearch.search_local A.endRule.rule
+    · apply EndSearch.zz2o A.endRule.rule
       intro x hx hx'
       exact he x (by dsimp [CanonicalEpisodes.Parameters.width] at hbounds; omega)
         (by dsimp [CanonicalEpisodes.Parameters.width] at hbounds; omega)
@@ -5231,7 +5065,7 @@ structure Test (τ : P → ℤ) (reference : P) (k b : ℤ) (f : ℤ → Alphabe
     ∀ i, A.Failed f (τ i) (A.anchor f (b-A.endRule.tail) (τ i)) → i = decoded
   final_guard : EndAt A.endRule.d A.endRule.K A.endRule.tail f
     (τ decoded + A.endRule.offset) (A.endRule.small f (τ decoded + A.endRule.offset)) b
-lemma searches_agree {τ : P → ℤ} {reference decoded : P} {k b b' : ℤ}
+lemma zz1h {τ : P → ℤ} {reference decoded : P} {k b b' : ℤ}
     {f g : ℤ → Alphabet} (htest : Test A τ reference k b' g decoded)
     (hvis : ∀ i, A.Visible k b (τ i) (A.anchor f (b-A.endRule.tail) (τ i)))
     (he : AgreesOn f g k (min b b')) (i : P) :
@@ -5239,7 +5073,7 @@ lemma searches_agree {τ : P → ℤ} {reference decoded : P} {k b b' : ℤ}
       A.endRule.large f (τ i + A.endRule.offset) = A.endRule.large g (τ i + A.endRule.offset) := by
   have hv := (hvis i).base
   have hv' := (htest.visible i).base
-  apply A.endRule.searches_congr
+  apply A.endRule.zz05
     (show A.endRule.Visible k (min b b') (τ i + A.endRule.offset) from
       ⟨hv.1,le_min hv.2.1 hv'.2.1,hv.2.2.1,le_min hv.2.2.2 hv'.2.2.2⟩) he
 lemma reference_forces_end {τ : P → ℤ} {reference actual decoded : P} {k b b' : ℤ}
@@ -5252,7 +5086,7 @@ lemma reference_forces_end {τ : P → ℤ} {reference actual decoded : P} {k b 
       (τ actual + A.endRule.offset) (A.endRule.small f (τ actual + A.endRule.offset)) b)
     (habsent : ∃ i, A.endRule.large g (τ i + A.endRule.offset) = none) : b = b' := by
   obtain ⟨hsmall,href⟩ := htest.reference_guard habsent
-  have hη := (searches_agree A htest hvis he actual).1.trans (hsmall actual)
+  have hη := (zz1h A htest hvis he actual).1.trans (hsmall actual)
   rw [hη] at hend
   rw [hsmall reference] at href
   have hv := (hvis actual).base
@@ -5271,7 +5105,7 @@ lemma true_anchor {τ : P → ℤ} {reference actual decoded : P} {k b b' : ℤ}
     (hend : EndAt A.endRule.d A.endRule.K A.endRule.tail f
       (τ actual + A.endRule.offset) (A.endRule.small f (τ actual + A.endRule.offset)) b) :
     A.anchor f (b-A.endRule.tail) (τ actual) = A.anchor g (b'-A.endRule.tail) (τ actual) := by
-  have hs := (searches_agree A htest hvis he actual).2
+  have hs := (zz1h A htest hvis he actual).2
   cases hz : A.endRule.large g (τ actual + A.endRule.offset) with
   | none =>
     have hb := reference_forces_end A htest hvis he hover hover' hend ⟨actual,hz⟩
@@ -5296,7 +5130,7 @@ lemma sound {τ : P → ℤ} {reference actual decoded : P} {k b b' : ℤ}
   have hd := htest.unique.2 actual hf
   subst decoded
   refine ⟨rfl,?_⟩
-  have hη := (searches_agree A htest hvis he actual).1
+  have hη := (zz1h A htest hvis he actual).1
   have hguard := htest.final_guard
   rw [← hη] at hguard
   have hb := (hvis actual).base
@@ -5339,7 +5173,7 @@ lemma available_at {τ : P → ℤ} {reference actual : P} {k b H : ℤ} {f : �
     apply transfer_end (by simpa only [add_sub_add_right_eq_sub] using hover)
       (by simpa only [add_sub_add_right_eq_sub] using hover') (h := he)
     intro _
-    exact EndSearch.absent_continuation A.endRule.rule
+    exact EndSearch.zz12 A.endRule.rule
       (by nlinarith [A.endRule.seed_long]) A.endRule.B_pos A.endRule.S_nonneg (hsmall reference)
   · intro i hi
     by_contra hn
@@ -5359,14 +5193,14 @@ lemma markerless_run {d K : ℕ} (R : Rule Alphabet d K) (hd : 2 ≤ d)
   apply R.periodic
   intro y hy hy'
   exact hn y (by omega) (by omega)
-lemma segment_shift_period {v : ℤ → Alphabet} {p : ℕ}
+lemma zz0x {v : ℤ → Alphabet} {p : ℕ}
     (hp : Function.Periodic v (p : ℤ)) (s : ℤ) (m n : ℕ) :
     segment v (s + m * p) n = segment v s n := by
   apply List.ofFn_inj.mpr
   funext i
   simpa only [add_right_comm] using hp.nat_mul m (s + i.val)
 omit [Fintype M] in
-lemma product_periods (T : FreeMonoid Alphabet →* M) {v : ℤ → Alphabet} {p : ℕ}
+lemma zz4f (T : FreeMonoid Alphabet →* M) {v : ℤ → Alphabet} {p : ℕ}
     (hp : Function.Periodic v (p : ℤ)) (s : ℤ) (m : ℕ) :
     T (segment v s (m * p)) = T (segment v s p) ^ m := by
   induction m with
@@ -5378,7 +5212,7 @@ lemma product_periods (T : FreeMonoid Alphabet →* M) {v : ℤ → Alphabet} {p
     rw [show T (segment v s (m*p) ++ segment v (s + (m*p : ℕ)) p) =
       T (segment v s (m*p)) * T (segment v (s + (m*p : ℕ)) p) from map_mul T _ _,ih]
     push_cast
-    rw [segment_shift_period hp, pow_succ]
+    rw [zz0x hp, pow_succ]
 lemma fixed_prefix (T : FreeMonoid Alphabet →* M) {f v : ℤ → Alphabet}
     {p : ℕ} (hp : Function.Periodic v (p : ℤ)) (s k₀ : ℤ) (q : ℕ)
     (hs : s ≤ k₀ - Fintype.card M * p)
@@ -5396,18 +5230,18 @@ lemma fixed_prefix (T : FreeMonoid Alphabet →* M) {f v : ℤ → Alphabet}
     have hn : (0 : ℤ) ≤ (q * N.factorial : ℕ) * p := by positivity
     omega
   have hleft : product T f x k₀ = T (segment v x p) ^ N := by
-    rw [product_congr T hxp (fun i hi hi' => he i hi (hi'.trans_le hk))]
+    rw [zz02 T hxp (fun i hi hi' => he i hi (hi'.trans_le hk))]
     have hh : k₀ - x = (N*p : ℕ) := by dsimp [x]; ring
     simp only [product,piece,hh,Int.toNat_natCast]
-    exact product_periods T hp x N
+    exact zz4f T hp x N
   have hright : product T f x (k₀ + (q * N.factorial : ℕ) * p) =
       T (segment v x p) ^ (N + q * N.factorial) := by
-    rw [product_congr T (hxp.trans hk) he]
+    rw [zz02 T (hxp.trans hk) he]
     have hh : k₀ + (q * N.factorial : ℕ) * p - x = ((N + q * N.factorial)*p : ℕ) := by
       dsimp [x]; ring
     simp only [product,piece,hh,Int.toNat_natCast]
-    exact product_periods T hp x _
-  rw [product_append T f hs (hxp.trans hk),product_append T f hs hxp,hright,hleft]
+    exact zz4f T hp x _
+  rw [zz09 T f hs (hxp.trans hk),zz09 T f hs hxp,hright,hleft]
   rw [FiniteMonoidPeriod.pow_factorial _ (le_refl _) q]
 lemma progression {B n R d K : ℕ} {r h : ℤ}
     (S : IntegerSchedules.Inner B n R (Fintype.card M) d K r h)
@@ -5479,9 +5313,9 @@ lemma progression_coprime {C : Type uC2} [Fintype C] (n : C → ℕ)
     (hp : 0 < p) (hpd : p < d) (hN : 0 < N) (hB : 0 < B)
     (hlarge : ∀ c, d < n c ∧ N < n c ∧ B < n c) :
     Nat.Coprime (p*N*B) (∏ c, n c) := by
-  exact (coprime_product_of_small n hn hp (fun c => hpd.trans (hlarge c).1)).mul_left
-    (coprime_product_of_small n hn hN (fun c => (hlarge c).2.1)) |>.mul_left
-    (coprime_product_of_small n hn hB (fun c => (hlarge c).2.2))
+  exact (zz0k n hn hp (fun c => hpd.trans (hlarge c).1)).mul_left
+    (zz0k n hn hN (fun c => (hlarge c).2.1)) |>.mul_left
+    (zz0k n hn hB (fun c => (hlarge c).2.2))
 end PeriodicClock
 namespace SuffixDecoder
 open ExceptionalOrigins EpisodeEnd
@@ -5534,7 +5368,7 @@ lemma available_copy (p : Kind × Fin μ → ℤ) (lag s b H : ℤ)
     simpa only [ht] using hfail
 end SuffixDecoder
 namespace SpacedStencil
-lemma exists_points_fintype {P : Type uP2} [Fintype P] [LinearOrder P]
+lemma zz49 {P : Type uP2} [Fintype P] [LinearOrder P]
     (K : ℤ) (U : P → ℤ → Prop) (hU : ∀ i L, ∃ q, L < q ∧ U i q) :
     ∃ p : P → ℤ, (∀ i, U i (p i) ∧ K < p i) ∧
       ∀ i j, i < j → 2*p i+K < p j := by
@@ -5614,21 +5448,21 @@ lemma product_chain (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
     change product T f (p 0) (p 1) *
       (List.ofFn (fun i : Fin g => product T f (p i.castSucc.succ) (p i.succ.succ))).prod = _
     rw [htail]
-    exact (product_append T f (hp (Fin.zero_le _)) (hp (Fin.le_last _))).symm
-lemma product_chain_with_ends (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
+    exact (zz09 T f (hp (Fin.zero_le _)) (hp (Fin.le_last _))).symm
+lemma zz3c (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
     {g : ℕ} (p : Fin (g+1) → ℤ) (hp : Monotone p) {s b : ℤ}
     (hs : s ≤ p 0) (hb : p (Fin.last g) ≤ b) :
     product T f s b = product T f s (p 0) *
       (List.ofFn (fun i : Fin g => product T f (p i.castSucc) (p i.succ))).prod *
       product T f (p (Fin.last g)) b := by
   rw [product_chain T f p hp]
-  rw [← product_append T f hs (hp (Fin.zero_le _))]
-  exact product_append T f (hs.trans (hp (Fin.zero_le _))) hb
+  rw [← zz09 T f hs (hp (Fin.zero_le _))]
+  exact zz09 T f (hs.trans (hp (Fin.zero_le _))) hb
 end WordIntervals
 namespace ScheduleClock
 open RobustClock PeriodicClock
 open scoped BigOperators
-theorem exists_ordered_stencil_clock {T : Type uT} {P : Type uP} {C : Type uC} [Fintype T] [Fintype P]
+theorem zz1x {T : Type uT} {P : Type uP} {C : Type uC} [Fintype T] [Fintype P]
     [LinearOrder P] [Fintype C] (S : Specification T P C) (B : ℕ) (hB : 0 < B)
     (r : P → ℤ) (lower : (P → ℤ) → ℕ → ℕ) :
     ∃ (R : ℕ) (p : P → ℤ) (n a : C → ℕ),
@@ -5651,7 +5485,7 @@ theorem exists_ordered_stencil_clock {T : Type uT} {P : Type uP} {C : Type uC} [
   have hcop c := small_coprime (hprim c) hB (hn₀ c).2.1
   let R := ∏ c, n₀ c
   have hR : 0 < R := Finset.prod_pos (fun c _ => hn₀pos c)
-  obtain ⟨p, hp, hspread⟩ := SpacedStencil.exists_points_fintype (2 * (B * R : ℕ) + 2)
+  obtain ⟨p, hp, hspread⟩ := SpacedStencil.zz49 (2 * (B * R : ℕ) + 2)
     (fun i z => z % B = r i % B ∧
       dist (speedMap (fun c => 1 / (n₀ c : ℝ)) z) (S.v i) < ε)
     (fun i L => unbounded_residue n₀ hn₀pos hpair hB hcop hε
@@ -5702,7 +5536,7 @@ noncomputable def factors (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet
       (fun i => product T f (h.choose i.castSucc) (h.choose i.succ)),
       product T f (h.choose (Fin.last g)) b⟩
   else none
-lemma factors_present (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
+lemma zz0e (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
     {s b : ℤ} {search : Fin (g+1) → Option ℤ} {p : Fin (g+1) → ℤ}
     (hp : ∀ i, search i = some (p i)) (hmono : Monotone p)
     (hs : s ≤ p 0) (hb : p (Fin.last g) ≤ b) :
@@ -5729,7 +5563,7 @@ noncomputable def actual (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
     unfold factors at hd
     split_ifs at hd with hp
     · cases Option.some.inj hd
-      exact product_chain_with_ends T f hp.choose hp.choose_spec.2.1
+      exact zz3c T f hp.choose hp.choose_spec.2.1
         hp.choose_spec.2.2.1 hp.choose_spec.2.2.2
 noncomputable def later (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
     (a b : ℤ) (search : Fin (g+1) → Option ℤ) : ClockAffine.Later M g where
@@ -5749,19 +5583,19 @@ lemma actual_eq_substitute (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabe
       exact ⟨p,hp,hm,hstart 0 _ (hp 0),hb⟩
     · rintro ⟨p,hp,hm,ha,hb⟩
       exact ⟨p,hp,hm,hsa.trans ha,hb⟩
-  have hprod := product_append T f hsa hab
+  have hprod := zz09 T f hsa hab
   apply ClockAffine.Snapshot.ext
   · exact hprod
   · change factors T f s b search = (factors T f a b search).map _
     by_cases hh : Present search a b
     · let p := hh.choose
       have hp : ∀ i, search i = some (p i) := hh.choose_spec.1
-      rw [factors_present T f hp hh.choose_spec.2.1
+      rw [zz0e T f hp hh.choose_spec.2.1
         (hsa.trans hh.choose_spec.2.2.1) hh.choose_spec.2.2.2,
-        factors_present T f hp hh.choose_spec.2.1 hh.choose_spec.2.2.1 hh.choose_spec.2.2.2]
+        zz0e T f hp hh.choose_spec.2.1 hh.choose_spec.2.2.1 hh.choose_spec.2.2.2]
       simp only [Option.map_some]
       congr 2
-      exact product_append T f hsa hh.choose_spec.2.2.1
+      exact zz09 T f hsa hh.choose_spec.2.2.1
     · simp only [factors,dif_neg hh,dif_neg (fun h => hh (hpres.mp h)),Option.map_none]
 end BoundarySnapshot
 namespace CanonicalEpisodes.Parameters
@@ -5783,7 +5617,7 @@ lemma end_lower {f : ℤ → Alphabet} {t b : ℤ}
   | some q =>
     rw [h] at he
     have hq := ((EndSearch.search_some C.B_pos C.S_nonneg).mp h).1.2
-    have hw := (EndSearch.width_bounds (x := q-(t+C.offset)) (a := C.d)
+    have hw := (EndSearch.zz0a (x := q-(t+C.offset)) (a := C.d)
       C.B_pos C.S_nonneg).2
     have hl := (abs_le.mp (hq.trans hw)).1
     dsimp only [EndAt] at he
@@ -5798,7 +5632,7 @@ lemma no_off_outside {z : C → RobustClock.Circle} (hz : z ∉ clock.W) :
   cases hc : offChoice clock z with
   | none => rfl
   | some ab =>
-    have hh := offChoice_some clock hc
+    have hh := zz2u clock hc
     exact False.elim (hh.1 ((clock.diagonal z hz ab.1 ab.2).mp hh.2.1))
 lemma net_cut (φ : ℤ →+ (C → RobustClock.Circle)) (B : ℕ) {R : ℕ}
     (hnet : ∀ v : C → RobustClock.Circle, ∃ a : ℕ, a < R ∧ dist (φ (a*B)) v < clock.ρ)
@@ -5816,7 +5650,7 @@ namespace BoundarySnapshot
 variable {g : ℕ}
 def positions (search : Fin (g+1) → Option ℤ) : Fin (g+1) → ℤ :=
   fun i => (search i).getD 0
-lemma positions_return {search : Fin (g+1) → Option ℤ} {i : Fin (g+1)}
+lemma zz0b {search : Fin (g+1) → Option ℤ} {i : Fin (g+1)}
     (hi : search i ≠ none) : search i = some (positions search i) := by
   cases h : search i with
   | none => exact False.elim (hi h)
@@ -5827,10 +5661,10 @@ lemma present_of_bounds {search : Fin (g+1) → Option ℤ} {s b : ℤ}
     (hend : ∀ i p, search i = some p → p ≤ b)
     (horder : ∀ i j p q, i ≤ j → search i = some p → search j = some q → p ≤ q) :
     Present search s b :=
-  ⟨positions search,fun i => positions_return (hp i),
-    fun i j hij => horder i j _ _ hij (positions_return (hp i)) (positions_return (hp j)),
-    hstart _ _ (positions_return (hp _)),hend _ _ (positions_return (hp _))⟩
-lemma factors_positions {Alphabet : Type uAlphabet4} {M : Type uM4} [Monoid M]
+  ⟨positions search,fun i => zz0b (hp i),
+    fun i j hij => horder i j _ _ hij (zz0b (hp i)) (zz0b (hp j)),
+    hstart _ _ (zz0b (hp _)),hend _ _ (zz0b (hp _))⟩
+lemma zz19 {Alphabet : Type uAlphabet4} {M : Type uM4} [Monoid M]
     (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
     {search : Fin (g+1) → Option ℤ} {s b : ℤ} (hp : Present search s b) :
     factors T f s b search = some ⟨WordIntervals.product T f s (positions search 0),
@@ -5840,7 +5674,7 @@ lemma factors_positions {Alphabet : Type uAlphabet4} {M : Type uM4} [Monoid M]
   have he : positions search = p := by
     funext i
     simp only [positions,hp,Option.getD_some]
-  simpa only [he] using factors_present T f hp hm hs hb
+  simpa only [he] using zz0e T f hp hm hs hb
 end BoundarySnapshot
 end GeneralizedStarHeight
 end OAI
@@ -5898,7 +5732,7 @@ lemma pair_sound {tag : MainTag M S g B} {f : ℤ → Alphabet} {s b : ℤ}
       (match (actual T f s b search).boundaries with
         | none => 0
         | some a => β a.A a.C a.entries) = tag.output := by
-  have hf := factors_positions T f hm
+  have hf := zz19 T f hm
   let d : Fin g → M := fun i => product T f (positions search i.castSucc) (positions search i.succ)
   have hentries : tag.entries = fun i => d i.val := by
     funext i
@@ -5923,7 +5757,7 @@ lemma available (f : ℤ → Alphabet) (s b : ℤ) (search : Fin (g+1) → Optio
   let A := product T f s (positions search 0)
   let C' := product T f (positions search (Fin.last g)) b
   let d : Fin g → M := fun i => product T f (positions search i.castSucc) (positions search i.succ)
-  obtain ⟨j,hj⟩ := certificate_available (productTable ρ A C') (β A C') (hβ A C') d x
+  obtain ⟨j,hj⟩ := zz1f (productTable ρ A C') (β A C') (hβ A C') d x
   let tag : MainTag M S g B := ⟨j,u,A,C',fun i => d i.val,x,
     productTable ρ A C' d x + β A C' d⟩
   have hp : ∀ i, search i ≠ none := by
@@ -5984,7 +5818,7 @@ lemma exists_copies (g κ : ℕ) [Nonempty M] [Nonempty S] (hg : 0 < g) :
       20 * (10000000 * Real.log
         (2 * Fintype.card (Tag M S g (20*(κ*μ+1)^3))) + 4*(g+1)) + 10 < μ := by
   have hD := tagCoefficient_pos (M := M) (S := S) g
-  obtain ⟨μ,hμ,hbound⟩ := ScheduleCopies.exists_log_polynomial (κ : ℝ)
+  obtain ⟨μ,hμ,hbound⟩ := ScheduleCopies.zz4a (κ : ℝ)
     (40 * tagCoefficient M S g) 200000000 (80*(g+1)+10)
     (by positivity) (by positivity) (by norm_num)
   refine ⟨μ,hμ,?_⟩
@@ -6009,14 +5843,14 @@ lemma block_lt {P : Type uP2} [Fintype P] {g : ℕ} (label : P → Fin g)
   Prod.Lex.left _ _ hab
 noncomputable def absoluteBound {P : Type uP3} [Fintype P] (p : P → ℤ) : ℕ :=
   Finset.univ.sup (fun i => (p i).natAbs)
-lemma abs_le_absoluteBound {P : Type uP4} [Fintype P] (p : P → ℤ) (i : P) :
+lemma zz01 {P : Type uP4} [Fintype P] (p : P → ℤ) (i : P) :
     |p i| ≤ (absoluteBound p : ℤ) := by
   have hh : (p i).natAbs ≤ absoluteBound p :=
     Finset.le_sup (f := fun i => (p i).natAbs) (Finset.mem_univ i)
   simpa only [Int.natCast_natAbs] using (show ((p i).natAbs : ℤ) ≤ absoluteBound p by exact_mod_cast hh)
-lemma difference_bound {P : Type uP5} [Fintype P] (p : P → ℤ) (i j : P) :
+lemma zz0s {P : Type uP5} [Fintype P] (p : P → ℤ) (i j : P) :
     |p i-p j| ≤ 2 * (absoluteBound p : ℤ)+1 := by
-  exact (abs_sub _ _).trans (by linarith [abs_le_absoluteBound p i,abs_le_absoluteBound p j])
+  exact (abs_sub _ _).trans (by linarith [zz01 p i,zz01 p j])
 noncomputable def innerD {P : Type uP6} [Fintype P] (p : P → ℤ) (w₀ : ℕ) : ℕ :=
   10*(2*(2*absoluteBound p+1)+2*w₀+5)+1
 lemma innerD_ge {P : Type uP7} [Fintype P] (p : P → ℤ) (w₀ : ℕ) : 2 ≤ innerD p w₀ := by
@@ -6061,7 +5895,7 @@ lemma exists_early {Alphabet : Type uAlphabet3} {T : Type uT2} {P : Type uP10} {
   classical
   let : LinearOrder P := blockOrder label
   obtain ⟨R,p,n,a,hR,hp,hspread,hn,hna,hpert,hnet⟩ :=
-    ScheduleClock.exists_ordered_stencil_clock clock B hB reserved
+    ScheduleClock.zz1x clock B hB reserved
       (fun p w₀ => max B (max (innerD p w₀) size.factorial))
   have hK : (0 : ℤ) ≤ 2*(B*R)+2 := by positivity
   have hp' : ∀ i, (2*(B*R)+2 : ℤ) < p i := fun i => (hp i).2
@@ -6112,7 +5946,7 @@ lemma prefix_congr {kind : Kind M U K g} {f f' : ℤ → Alphabet}
   refine ⟨?_,hp.certificate⟩
   intro i hi
   rw [← hp.earlier i hi]
-  apply product_congr T (hm (Fin.castSucc_le_succ i.val))
+  apply zz02 T (hm (Fin.castSucc_le_succ i.val))
   intro x hx hx'
   exact (he x ((hm (Fin.zero_le _)).trans hx) (hx'.trans_le ((hm (by
     change i.val.val + 1 ≤ kind.j.val
@@ -6125,7 +5959,7 @@ lemma suffix_congr {kind : Kind M U K g} {f f' : ℤ → Alphabet}
   refine ⟨?_,hq.hypothetical_eq⟩
   intro i hi
   rw [← hq.later i hi]
-  apply product_congr T (hm (Fin.castSucc_le_succ i.val))
+  apply zz02 T (hm (Fin.castSucc_le_succ i.val))
   intro x hx hx'
   exact (he x ((hk.trans (hm (by change kind.j.val + 1 ≤ i.val.val; exact hi))).trans hx)
     (hx'.trans_le (hm (Fin.le_last _)))).symm
@@ -6152,14 +5986,9 @@ lemma available (f : ℤ → Alphabet) (boundary : Fin (g+1) → ℤ)
         (fun i => product T f (boundary i.castSucc) (boundary i.succ)) x +
         β ψ (fun i => product T f (boundary i.castSucc) (boundary i.succ)) := by
   let d := fun i : Fin g => product T f (boundary i.castSucc) (boundary i.succ)
-  obtain ⟨j,hj⟩ := certificate_available (table ψ) (β ψ) hβ d x
+  obtain ⟨j,hj⟩ := zz1f (table ψ) (β ψ) hβ d x
   let kind : Kind M U K g := ⟨j,x,table ψ d x + β ψ d,fun i => d i.val,ψ⟩
   exact ⟨kind,rfl,⟨fun _ _ => rfl,hj⟩,⟨fun _ _ => rfl,rfl⟩,rfl⟩
-lemma linear_part (f : ℤ → Alphabet) (boundary : Fin (g+1) → ℤ)
-    (hm : Monotone boundary) (ψ : M → (U →ₗ[K] U)) :
-    table ψ (fun i => product T f (boundary i.castSucc) (boundary i.succ)) =
-      ψ (product T f (boundary 0) (boundary (Fin.last g))) := by
-  exact congrArg ψ (product_chain T f boundary hm)
 end ObservedInner
 end GeneralizedStarHeight
 end OAI
@@ -6180,9 +6009,9 @@ lemma segment_power {v : ℤ → Alphabet} {p : ℕ}
   induction q with
   | zero => simp [WordIntervals.segment]
   | succ q ih =>
-    rw [Nat.succ_mul,segment_add,ih,wordPower_add,wordPower_one]
+    rw [Nat.succ_mul,segment_add,ih,zz1y,wordPower_one]
     congr 1
-    simpa only [Nat.cast_mul] using PeriodicCuts.segment_shift_period hp s q p
+    simpa only [Nat.cast_mul] using PeriodicCuts.zz0x hp s q p
 lemma decompose_middle {w : List Alphabet} {f v : ℤ → Alphabet} {N tail p : ℕ}
     (hf : Realizes w 0 f) (hlen : N+tail ≤ w.length) (hp : 0 < p)
     (hper : Function.Periodic v (p : ℤ))
@@ -6201,8 +6030,8 @@ lemma decompose_middle {w : List Alphabet} {f v : ℤ → Alphabet} {N tail p : 
   let a := segment f 0 N
   let c := segment v N p
   let b := segment v N r ++ segment f (N+m) tail
-  refine ⟨a,c,b,length_segment _ _ _,length_segment _ _ _,?_,q,?_⟩
-  · simpa only [b,List.length_append,length_segment] using Nat.add_lt_add_right hr tail
+  refine ⟨a,c,b,zz2v _ _ _,zz2v _ _ _,?_,q,?_⟩
+  · simpa only [b,List.length_append,zz2v] using Nat.add_lt_add_right hr tail
   · have hw : w = segment f 0 w.length := (realizes_iff_segment.mp hf).symm
     rw [hw,hlen',segment_add,segment_add]
     simp only [zero_add,Nat.cast_add]
@@ -6215,7 +6044,7 @@ lemma decompose_middle {w : List Alphabet} {f v : ℤ → Alphabet} {N tail p : 
       omega
     rw [he',hm,segment_add,segment_power hper]
     have hs : segment v ((N : ℤ)+(q*p : ℕ)) r = segment v N r := by
-      simpa only [Nat.cast_mul] using PeriodicCuts.segment_shift_period hper N q r
+      simpa only [Nat.cast_mul] using PeriodicCuts.zz0x hper N q r
     rw [hs]
     simp only [a,c,b,List.append_assoc]
     rw [← hm]
@@ -6224,10 +6053,10 @@ noncomputable def boundedTemplates [Finite Alphabet] (A C B : ℕ) :
   (List.finite_length_le Alphabet A).toFinset ×ˢ
     ((List.finite_length_le Alphabet C).toFinset ×ˢ
       (List.finite_length_le Alphabet B).toFinset)
-lemma mem_boundedTemplates [Finite Alphabet] (A C B : ℕ) (a c b : List Alphabet) :
+lemma zz1t [Finite Alphabet] (A C B : ℕ) (a c b : List Alphabet) :
     (a,c,b) ∈ boundedTemplates A C B ↔ a.length≤A ∧ c.length≤C ∧ b.length≤B := by
   simp only [boundedTemplates,Finset.mem_product,Set.Finite.mem_toFinset,Set.mem_ofPred_eq]
-lemma finite_cover_of_middle [Finite Alphabet] (L : Language Alphabet) (short N tail d : ℕ)
+lemma zz45 [Finite Alphabet] (L : Language Alphabet) (short N tail d : ℕ)
     (h : ∀ w ∈ L, w.length ≤ short ∨
       ∃ (f v : ℤ → Alphabet) (p : ℕ), Realizes w 0 f ∧ N+tail≤w.length ∧
         0<p ∧ p≤d ∧ Function.Periodic v (p : ℤ) ∧
@@ -6237,19 +6066,19 @@ lemma finite_cover_of_middle [Finite Alphabet] (L : Language Alphabet) (short N 
   refine ⟨boundedTemplates (max short N) d (d+tail),?_⟩
   intro w hw
   rcases h w hw with hs | ⟨f,v,p,hf,hlen,hp,hpd,hper,he⟩
-  · refine ⟨(w,[],[]),(mem_boundedTemplates _ _ _ _ _ _).mpr ?_,0,?_⟩
+  · refine ⟨(w,[],[]),(zz1t _ _ _ _ _ _).mpr ?_,0,?_⟩
     · exact ⟨hs.trans (le_max_left _ _),by simp,by simp⟩
     · simp [instanceWord]
   · obtain ⟨a,c,b,ha,hc,hb,q,hq⟩ := decompose_middle hf hlen hp hper he
-    refine ⟨(a,c,b),(mem_boundedTemplates _ _ _ _ _ _).mpr ?_,q,hq⟩
+    refine ⟨(a,c,b),(zz1t _ _ _ _ _ _).mpr ?_,q,hq⟩
     exact ⟨ha ▸ le_max_right _ _,hc ▸ hpd,hb.le.trans (Nat.add_le_add_right hpd tail)⟩
-lemma regular_middle_height [Finite Alphabet] (L : Language Alphabet) (hL : L.IsRegular)
+lemma zz1a [Finite Alphabet] (L : Language Alphabet) (hL : L.IsRegular)
     (short N tail d : ℕ)
     (h : ∀ w ∈ L, w.length ≤ short ∨
       ∃ (f v : ℤ → Alphabet) (p : ℕ), Realizes w 0 f ∧ N+tail≤w.length ∧
         0<p ∧ p≤d ∧ Function.Periodic v (p : ℤ) ∧
         AgreesOn f v N (w.length-tail)) : HasHeightAtMost L 1 := by
-  obtain ⟨templates,hcover⟩ := finite_cover_of_middle L short N tail d h
+  obtain ⟨templates,hcover⟩ := zz45 L short N tail d h
   exact regular_cover_height L hL templates hcover
 end PeriodicTemplates
 namespace ExceptionalOrigins.Parameters
@@ -6265,16 +6094,16 @@ lemma inner_congr {f g : ℤ → Alphabet} {s b t : ℤ} {j : J} {u : Fin A.B}
   apply A.innerRule.locality
   intro x hx hx'
   exact he x (by have := hv.1; omega) (by have := hv.2; omega)
-lemma inner_bounds {f : ℤ → Alphabet} {j : J} {u : Fin A.B} {t p : ℤ}
+lemma zz0q {f : ℤ → Alphabet} {j : J} {u : Fin A.B} {t p : ℤ}
     (hp : A.inner f j u t = some p) : t+A.offset j ≤ p ∧ p ≤ t+A.offset j+A.H u := by
   exact ⟨(MarkerSearch.search_some.mp hp).1.2.1,(MarkerSearch.search_some.mp hp).2⟩
-lemma inner_position_bounds {g : ℕ} (A : ExceptionalOrigins.Parameters Alphabet (Fin (g+1)) C)
+lemma zz1d {g : ℕ} (A : ExceptionalOrigins.Parameters Alphabet (Fin (g+1)) C)
     {f : ℤ → Alphabet} {u : Fin A.B} {s b t : ℤ} {j : Fin (g+1)}
     (hv : A.InnerVisible s b t j u) (hp : A.inner f j u t ≠ none) :
     s ≤ BoundarySnapshot.positions (fun i => A.inner f i u t) j ∧
       BoundarySnapshot.positions (fun i => A.inner f i u t) j ≤ b := by
-  have hb := A.inner_bounds (f := f) (t := t) (j := j) (u := u)
-    (BoundarySnapshot.positions_return (search := fun i => A.inner f i u t) (i := j) hp)
+  have hb := A.zz0q (f := f) (t := t) (j := j) (u := u)
+    (BoundarySnapshot.zz0b (search := fun i => A.inner f i u t) (i := j) hp)
   have hr := A.innerRule.radius_ge
   exact ⟨by have := hv.1;omega,by have := hv.2;omega⟩
 end ExceptionalOrigins.Parameters
@@ -6306,7 +6135,7 @@ lemma PrefixRead.transfer {tag : MainTag M S g B} {f f' : ℤ → Alphabet} {s k
   · intro i hi; rw [←hs i hi]; exact hp.present i hi
   · rw [←hpos 0 hzero,←hp.initial]
     symm
-    apply product_congr T hp0.1
+    apply zz02 T hp0.1
     intro z hz hz'
     exact he z hz (hz'.trans_le hp0.2)
   · intro i hi
@@ -6314,7 +6143,7 @@ lemma PrefixRead.transfer {tag : MainTag M S g B} {f f' : ℤ → Alphabet} {s k
     have h₂ : i.val.succ.val ≤ tag.j.val := hi
     rw [←hpos _ h₁,←hpos _ h₂,←hp.earlier i hi]
     symm
-    apply product_congr T (hp.ordered i.val hi)
+    apply zz02 T (hp.ordered i.val hi)
     intro z hz hz'
     exact he z ((hp.bounds _ h₁).1.trans hz) (hz'.trans_le (hp.bounds _ h₂).2)
   · intro i hi; rw [←hpos i hi]; exact hp.bounds i hi
@@ -6336,7 +6165,7 @@ lemma SuffixRead.transfer {tag : MainTag M S g B} {f f' : ℤ → Alphabet} {k b
   · intro i hi; rw [←hs i hi]; exact hq.present i hi
   · rw [←hpos _ hlast,←hq.final]
     symm
-    apply product_congr T hp0.2
+    apply zz02 T hp0.2
     intro z hz hz'
     exact he z (hp0.1.trans hz) hz'
   · intro i hi
@@ -6344,7 +6173,7 @@ lemma SuffixRead.transfer {tag : MainTag M S g B} {f f' : ℤ → Alphabet} {k b
     have h₂ : tag.j.val < i.val.succ.val := Nat.lt_succ_of_lt hi
     rw [←hpos _ h₁,←hpos _ h₂,←hq.later i hi]
     symm
-    apply product_congr T (hq.ordered i.val hi)
+    apply zz02 T (hq.ordered i.val hi)
     intro z hz hz'
     exact he z ((hq.bounds _ h₁).1.trans hz) (hz'.trans_le (hq.bounds _ h₂).2)
   · intro i hi; rw [←hpos i hi]; exact hq.bounds i hi
@@ -6468,7 +6297,7 @@ structure Geometry : Prop where
     (A.endRule.d : ℤ)^2 + |h-h'| ≤ A.endRule.K
 variable {A H}
 omit [Monoid M] [AddCommGroup V] [Fintype M] [Fintype V] [Fintype C] in
-lemma Geometry.actual_visibility (G : Geometry A H) {f : ℤ → Alphabet} {t k b : ℤ}
+lemma Geometry.zz38 (G : Geometry A H) {f : ℤ → Alphabet} {t k b : ℤ}
     {tag : Tag M V g A.B}
     (hc : ∃ a : ℕ, a < H.count (H.tagRole tag) ∧ k=t+H.base (H.tagRole tag)+a*A.B)
     (he : EpisodeEnd.EndAt A.endRule.d A.endRule.K A.endRule.tail f (t+A.endRule.offset)
@@ -6477,7 +6306,7 @@ lemma Geometry.actual_visibility (G : Geometry A H) {f : ℤ → Alphabet} {t k 
   obtain ⟨a,ha,hk⟩ := hc
   have hmem := H.offset_mem (H.tagRole tag) a ha
   have hb := A.endRule.end_lower he
-  have hw := A.endRule.width_nonneg
+  have hw := A.endRule.zz0o
   have hr := A.endRule.rule.radius_ge
   intro o ho
   obtain ⟨h,hh,rfl⟩ := Finset.mem_image.mp ho
@@ -6505,20 +6334,20 @@ lemma Geometry.present (G : Geometry A H) {f : ℤ → Alphabet} {u : Fin A.B} {
     Present (search A f u t) s b := by
   apply present_of_bounds hp
   · intro i p he
-    have hb := A.inner_bounds he
+    have hb := A.zz0q he
     have hh := (hv i).1
     have hr := A.innerRule.radius_ge
     omega
   · intro i p he
-    have hb := A.inner_bounds he
+    have hb := A.zz0q he
     have hh := (hv i).2
     have hr := A.innerRule.radius_ge
     omega
   · intro i j p q hij hi hj
     rcases eq_or_lt_of_le hij with rfl | hij
     · exact le_of_eq (Option.some.inj (hi.symm.trans hj))
-    · have hp' := A.inner_bounds hi
-      have hq' := A.inner_bounds hj
+    · have hp' := A.zz0q hi
+      have hq' := A.zz0q hj
       have ho := G.boundary_order u i j hij
       omega
 lemma consumes (G : Geometry A H) {reference s t k b b' : ℤ}
@@ -6531,16 +6360,16 @@ lemma consumes (G : Geometry A H) {reference s t k b b' : ℤ}
     b=b' ∧ A.anchor f (b-A.endRule.tail) t = suffixAnchor A reference k b' fq := by
   have hover := G.origin_overlap hp.cut hq.guard.1
   exact A.endRule.guard_shared_end (H.true_origin a hp.cut) hq.guard
-    (G.actual_visibility hp.cut he) hag hover.1 hover.2 he
+    (G.zz38 hp.cut he) hag hover.1 hover.2 he
 omit [Monoid M] [AddCommGroup V] [Fintype M] [Fintype V] [Fintype C] in
-lemma Geometry.cut_multiple (G : Geometry A H) {tag : Tag M V g A.B} {t k : ℤ}
+lemma Geometry.zz4o (G : Geometry A H) {tag : Tag M V g A.B} {t k : ℤ}
     (hc : ∃ a : ℕ, a < H.count (H.tagRole tag) ∧ k=t+H.base (H.tagRole tag)+a*A.B) :
     (A.B : ℤ) ∣ k-t := by
   obtain ⟨a,ha,rfl⟩ := hc
   rw [show t+H.base (H.tagRole tag)+(a:ℤ)*A.B-t = H.base (H.tagRole tag)+(a:ℤ)*A.B by ring]
   exact dvd_add (G.multiple (H.tagRole tag)) (dvd_mul_left (A.B:ℤ) (a:ℤ))
 omit [Fintype C] in
-lemma residue_shift {q t k : ℤ} (hm : (A.B:ℤ) ∣ k-t) :
+lemma zz3j {q t k : ℤ} (hm : (A.B:ℤ) ∣ k-t) :
     A.residue (q-t) = A.residue (q-k) := by
   apply Fin.ext
   apply Int.ofNat_inj.mp
@@ -6569,7 +6398,7 @@ lemma pair_sound (G : Geometry A H) {reference s t k b b' : ℤ}
   intro hab _
   subst btag
   have hu : A.residue (A.anchor f (b-A.endRule.tail) t-t) = a.residue := by
-    rw [residue_shift (G.cut_multiple hp.cut),hconsume.2]
+    rw [zz3j (G.zz4o hp.cut),hconsume.2]
     exact hq.residue_eq
   cases a with
   | inl tag =>
@@ -6606,9 +6435,9 @@ lemma pair_sound (G : Geometry A H) {reference s t k b b' : ℤ}
     change PrefixPeriodic A T tag fp s t k at hp'
     have hn : A.inner f tag.j tag.u t = none :=
       (A.inner_congr hp'.visible hprefix).symm.trans hp'.absent
-    have hprod := product_congr T hp.positive.le hprefix
-    have hsprod := product_congr T hq.ordered hsuffix'
-    have happ := product_append T f hp.positive.le hq.ordered
+    have hprod := zz02 T hp.positive.le hprefix
+    have hsprod := zz02 T hq.ordered hsuffix'
+    have happ := zz09 T f hp.positive.le hq.ordered
     have hnone := factors_absent T f (s := s) (b := b) (search := search A f tag.u t)
       (i := tag.j) hn
     have hout := hq.letter_test
@@ -6624,20 +6453,20 @@ lemma factors_congr (T : FreeMonoid Alphabet →* M) {f f' : ℤ → Alphabet}
     factors T f a b search = factors T f' a b search := by
   classical
   by_cases hp : Present search a b
-  · rw [factors_positions T f hp,factors_positions T f' hp]
+  · rw [zz19 T f hp,zz19 T f' hp]
     obtain ⟨p,hp,hm,ha,hb⟩ := hp
     have hpos : positions search = p := by funext i;simp [positions,hp]
     simp only [hpos]
     congr 2
-    · apply product_congr T ha
+    · apply zz02 T ha
       intro z hz hz'
       exact he z hz (hz'.trans_le ((hm (Fin.zero_le _)).trans hb))
     · funext i
-      apply product_congr T (hm (Fin.castSucc_le_succ i))
+      apply zz02 T (hm (Fin.castSucc_le_succ i))
       intro z hz hz'
       exact he z ((ha.trans (hm (Fin.zero_le _))).trans hz)
         (hz'.trans_le ((hm (Fin.le_last _)).trans hb))
-    · apply product_congr T hb
+    · apply zz02 T hb
       intro z hz hz'
       exact he z ((ha.trans (hm (Fin.zero_le _))).trans hz) hz'
   · simp only [factors,dif_neg hp]
@@ -6650,12 +6479,12 @@ lemma later_congr (T : FreeMonoid Alphabet →* M) {f f' : ℤ → Alphabet}
     later T f a b search = later T f' a b search' := by
   subst search'
   apply later_ext
-  · exact product_congr T hab he
+  · exact zz02 T hab he
   · exact factors_congr T he
 end BoundarySnapshot
 namespace ExceptionalOrigins.Parameters
 variable {Alphabet : Type uAlphabet3} {J : Type uJ} {C : Type uC2} (A : ExceptionalOrigins.Parameters Alphabet J C)
-lemma Visible.innerVisible {s b t Q : ℤ} (hv : A.Visible s b t Q)
+lemma Visible.zz2q {s b t Q : ℤ} (hv : A.Visible s b t Q)
     (hw : 0 ≤ A.w₀) (j : J) : A.InnerVisible s b t j (A.residue (Q-t)) := by
   have hi := hv.inner j
   have hm := le_max_right A.ext A.w₀
@@ -6680,7 +6509,7 @@ noncomputable def update (f : ℤ → Alphabet) (s b t : ℤ) (x : V × K) : V �
   let ψ := hypothetical A clock T ρ β early f s b t
   let d := fun i : Fin g' => product T f (s+early i.castSucc) (s+early i.succ)
   ObservedInner.table ψ d x + γ ψ d
-lemma hypothetical_congr {f f' : ℤ → Alphabet} {s b t k : ℤ}
+lemma zz2i {f f' : ℤ → Alphabet} {s b t k : ℤ}
     (hk : k ≤ s+early (Fin.last g')) (hb : s+early (Fin.last g') ≤ b)
     (he : AgreesOn f f' k b)
     (hq : A.anchor f (b-A.endRule.tail) t = A.anchor f' (b-A.endRule.tail) t)
@@ -6729,12 +6558,12 @@ lemma suffix_actual (hearly : StrictMono early)
     rw [hcut]
     exact add_le_add_right ((hblock actual).2.le.trans (hearly.monotone (Fin.le_last _))) s
   have hqeq : A.anchor f (b-A.endRule.tail) (s+lag) = A.anchor fq (b-A.endRule.tail) (s+lag) := by
-    have hh := (SuffixDecoder.searches_agree A hq.decoder hvis (by simpa using hsuffix) actual).2
+    have hh := (SuffixDecoder.zz1h A hq.decoder hvis (by simpa using hsuffix) actual).2
     rw [ht] at hh
     simp only [ExceptionalOrigins.Parameters.anchor,hh]
-  have hψ := hypothetical_congr A clock T ρ β early hk hb hsuffix hqeq (by
+  have hψ := zz2i A clock T ρ β early hk hb hsuffix hqeq (by
     intro j
-    have hh := ExceptionalOrigins.Parameters.Visible.innerVisible A (hvis actual) hw j
+    have hh := ExceptionalOrigins.Parameters.Visible.zz2q A (hvis actual) hw j
     simpa only [ht] using hh)
   have hx : k-p actual=s := by rw [hcut];ring
   have hh := hq.observed
@@ -6868,7 +6697,7 @@ lemma exists_late {Alphabet : Type uAlphabet2} [Fintype Alphabet] (B : ℕ) (hB 
 namespace Late
 variable {Alphabet : Type uAlphabet3} {B : ℕ} {h w E earlyLast : ℤ}
     (L : Late Alphabet B h w E earlyLast)
-lemma radius_nonneg : 0 ≤ L.endRule.rule.r :=
+lemma zz1z : 0 ≤ L.endRule.rule.r :=
   (show (0:ℤ) ≤ L.endRule.K by positivity).trans L.endRule.rule.radius_ge
 lemma overlap (hh : 0 ≤ h) (hw : 0 ≤ w) :
     (L.endRule.d:ℤ)^2+w ≤ L.endRule.K := by
@@ -6878,7 +6707,7 @@ lemma overlap (hh : 0 ≤ h) (hw : 0 ≤ w) :
   have hseed : 3*(L.endRule.d:ℤ)^2 < L.endRule.K := by exact_mod_cast L.endRule.seed_long
   have hd₂ : (2:ℤ) ≤ L.endRule.d := by exact_mod_cast L.endRule.d_ge
   nlinarith
-lemma complete_lower {f : ℤ → Alphabet} {s b : ℤ}
+lemma zz2x {f : ℤ → Alphabet} {s b : ℤ}
     (he : EpisodeEnd.EndAt L.endRule.d L.endRule.K L.endRule.tail f
       (s+L.lag+L.endRule.offset) (L.endRule.small f (s+L.lag+L.endRule.offset)) b) :
     s+L.lag+L.endRule.offset+(2*w+L.endRule.width+L.endRule.rule.r+L.endRule.K+1) < b := by
@@ -6895,10 +6724,10 @@ lemma visible {J : Type uJ} {C : Type uC} (A : ExceptionalOrigins.Parameters Alp
     A.Visible (s+earlyLast) b (s+L.lag+δ) Q := by
   have hlo := L.lag_margin
   have hoff := L.offset_margin
-  have hb := L.complete_lower he
+  have hb := L.zz2x he
   have hδ' := abs_le.mp hδ
-  have hr := L.radius_nonneg
-  have hwidth := L.endRule.width_nonneg
+  have hr := L.zz1z
+  have hwidth := L.endRule.zz0o
   have hK : (0:ℤ) ≤ L.endRule.K := by positivity
   have hlower : s+earlyLast < s+L.lag-E := by omega
   refine ⟨?_,?_,?_⟩
@@ -6918,7 +6747,7 @@ end Late
 end SourceSchedule
 namespace SourceSchedule
 noncomputable def finiteBound (F : Finset ℤ) : ℕ := F.sup Int.natAbs
-lemma abs_le_finiteBound {F : Finset ℤ} {x : ℤ} (hx : x ∈ F) :
+lemma zz0t {F : Finset ℤ} {x : ℤ} (hx : x ∈ F) :
     |x| ≤ (finiteBound F:ℤ) := by
   have hh : x.natAbs ≤ finiteBound F := Finset.le_sup (f := Int.natAbs) hx
   simpa only [Int.natCast_natAbs] using (show (x.natAbs:ℤ) ≤ finiteBound F by exact_mod_cast hh)
@@ -6942,21 +6771,21 @@ noncomputable def diameter : ℤ := 2*(absoluteBound S.p:ℤ)+1
 lemma diameter_pos : 0 < S.diameter := by dsimp [diameter];positivity
 noncomputable def sweepWidth (g : ℕ) : ℤ :=
   2*S.diameter+2*(finiteBound (S.cuts g).offsets:ℤ)+1
-lemma sweepWidth_large (g : ℕ) : 2*S.diameter < S.sweepWidth g := by
+lemma zz3r (g : ℕ) : 2*S.diameter < S.sweepWidth g := by
   dsimp [sweepWidth];omega
-lemma sweepWidth_pos (g : ℕ) : 0 < S.sweepWidth g := by
-  have := S.diameter_pos;have := S.sweepWidth_large g;omega
-lemma offsets_difference (g : ℕ) {a b : ℤ} (ha : a ∈ (S.cuts g).offsets)
+lemma zz03 (g : ℕ) : 0 < S.sweepWidth g := by
+  have := S.diameter_pos;have := S.zz3r g;omega
+lemma zz0i (g : ℕ) {a b : ℤ} (ha : a ∈ (S.cuts g).offsets)
     (hb : b ∈ (S.cuts g).offsets) : |a-b| < S.sweepWidth g := by
-  have ha' := abs_le_finiteBound ha
-  have hb' := abs_le_finiteBound hb
+  have ha' := zz0t ha
+  have hb' := zz0t hb
   have hh := abs_sub a b
   have hd := S.diameter_pos
   dsimp [sweepWidth]
   omega
 lemma stencil_difference (g : ℕ) (i j : P) : |S.p i-S.p j| < S.sweepWidth g := by
-  have hh := difference_bound S.p i j
-  have hw := S.sweepWidth_large g
+  have hh := zz0s S.p i j
+  have hw := S.zz3r g
   have hd := S.diameter_pos
   change |S.p i-S.p j| ≤ S.diameter at hh
   omega
@@ -6966,12 +6795,12 @@ noncomputable def envelope (g : ℕ) : ℤ :=
     (absoluteBound S.inner.H:ℤ)+|S.inner.extension|+
     (3*(innerD S.p (B*S.R))^2+1:ℕ)+
     (size*innerD S.p (B*S.R):ℕ)+(finiteBound (S.cuts g).offsets:ℤ)+1
-lemma envelope_pos (g : ℕ) : 0 < S.envelope g := by
-  have := S.sweepWidth_pos g
+lemma zz2r (g : ℕ) : 0 < S.envelope g := by
+  have := S.zz03 g
   dsimp [envelope];positivity
 lemma inner_left (g : ℕ) (j : Fin (g+1)) :
     -S.envelope g ≤ S.inner.boundary j.val-S.sweepWidth g-(B*S.R:ℕ)-S.rule.r := by
-  have hj := abs_le_absoluteBound (fun j : Fin (g+1) => S.inner.boundary j.val) j
+  have hj := zz01 (fun j : Fin (g+1) => S.inner.boundary j.val) j
   have hab := neg_abs_le (S.inner.boundary j.val)
   have hr := le_abs_self S.rule.r
   have hw := le_abs_self ((B*S.R:ℕ):ℤ)
@@ -6988,8 +6817,8 @@ lemma inner_right (g : ℕ) (j : Fin (g+1)) (u : Fin B) :
     S.inner.boundary j.val+S.sweepWidth g+S.inner.H u+
       max S.inner.extension (B*S.R:ℕ)+S.rule.r ≤ S.envelope g := by
   have hj := (le_abs_self (S.inner.boundary j.val)).trans
-    (abs_le_absoluteBound (fun j : Fin (g+1) => S.inner.boundary j.val) j)
-  have hH := (le_abs_self (S.inner.H u)).trans (abs_le_absoluteBound S.inner.H u)
+    (zz01 (fun j : Fin (g+1) => S.inner.boundary j.val) j)
+  have hH := (le_abs_self (S.inner.H u)).trans (zz01 S.inner.H u)
   have hr := le_abs_self S.rule.r
   have he := le_abs_self S.inner.extension
   have hw := le_abs_self ((B*S.R:ℕ):ℤ)
@@ -7005,7 +6834,7 @@ lemma inner_right (g : ℕ) (j : Fin (g+1)) (u : Fin B) :
   omega
 lemma exists_full_late [Fintype Alphabet] (hB : 0 < B) (g : ℕ) :
     Nonempty (Late Alphabet B S.diameter (S.sweepWidth g) (S.envelope g) (S.β (Fin.last g'))) :=
-  exists_late B hB _ _ _ _ S.diameter_pos.le (S.sweepWidth_pos g).le (S.envelope_pos g).le
+  exists_late B hB _ _ _ _ S.diameter_pos.le (S.zz03 g).le (S.zz2r g).le
 variable (g : ℕ) (L : Late Alphabet B S.diameter (S.sweepWidth g) (S.envelope g) (S.β (Fin.last g')))
 noncomputable def parameters (hB : 0 < B) : ExceptionalOrigins.Parameters Alphabet (Fin (g+1)) C where
   endRule := L.endRule
@@ -7023,15 +6852,15 @@ noncomputable def parameters (hB : 0 < B) : ExceptionalOrigins.Parameters Alphab
   φ := PeriodicClock.speedMap (fun c => (S.numerator c:ℝ)/S.denominator c)
   W := clock.W
 lemma geometry (hB : 0 < B) : OuterStream.Geometry (S.parameters g L hB) (S.cuts g) := by
-  have hw := (S.sweepWidth_pos g).le
-  have hr := L.radius_nonneg
-  have hwidth := L.endRule.width_nonneg
+  have hw := (S.zz03 g).le
+  have hr := L.zz1z
+  have hwidth := L.endRule.zz0o
   have hK : (0:ℤ) ≤ L.endRule.K := by positivity
-  have he := (S.envelope_pos g).le
+  have he := (S.zz2r g).le
   have hbound : ∀ a ∈ (S.cuts g).offsets, |a| ≤ S.envelope g := by
     intro a ha
-    have hh := abs_le_finiteBound ha
-    have hw' := S.sweepWidth_pos g
+    have hh := zz0t ha
+    have hw' := S.zz03 g
     dsimp [envelope]
     have hrest : 0 ≤ 2*|((B*S.R:ℕ):ℤ)|+|S.rule.r|+
         (absoluteBound (fun j : Fin (g+1) => S.inner.boundary j.val):ℤ)+
@@ -7046,7 +6875,7 @@ lemma geometry (hB : 0 < B) : OuterStream.Geometry (S.parameters g L hB) (S.cuts
         using S.inner.main_multiple j.val 0
     | inr ju => exact S.inner.periodic_multiple ju.1.val ju.2 0
   · intro u i j hij
-    have hh := (S.inner.halfGap_large hB (by have := S.rule.radius_ge;omega)).1
+    have hh := (S.inner.zz3m hB (by have := S.rule.radius_ge;omega)).1
     have hH := S.inner.H_bounded u
     have hgap := S.inner.gap_pos
     have hrule : 0 ≤ S.rule.r := (show (0:ℤ) ≤ 3*(innerD S.p (B*S.R))^2+1 by positivity).trans S.rule.radius_ge
@@ -7061,31 +6890,31 @@ lemma geometry (hB : 0 < B) : OuterStream.Geometry (S.parameters g L hB) (S.cuts
     change a+L.endRule.width+L.endRule.rule.r ≤ L.endRule.offset
     omega
   · intro a ha b hb
-    have hh := (le_abs_self (a-b)).trans (S.offsets_difference g ha hb).le
+    have hh := (le_abs_self (a-b)).trans (S.zz0i g ha hb).le
     have ht := L.tail_margin
     change a-b+L.endRule.width+L.endRule.rule.r+
       ((L.endRule.d:ℤ)+(L.endRule.B-1)*L.endRule.S) ≤ L.endRule.tail
     omega
   · intro a ha b hb
-    have hh := (le_abs_self (a-b)).trans (S.offsets_difference g ha hb).le
+    have hh := (le_abs_self (a-b)).trans (S.zz0i g ha hb).le
     have ht := L.tail_margin
     change a-b+L.endRule.K+((L.endRule.d:ℤ)+(L.endRule.B-1)*L.endRule.S) ≤ L.endRule.tail
     omega
   · intro a ha b hb
-    exact (add_le_add_right (S.offsets_difference g ha hb).le _).trans
+    exact (add_le_add_right (S.zz0i g ha hb).le _).trans
       (L.overlap S.diameter_pos.le hw)
-lemma actual_visible (hB : 0 < B) {f : ℤ → Alphabet} {s b δ Q : ℤ}
+lemma zz1k (hB : 0 < B) {f : ℤ → Alphabet} {s b δ Q : ℤ}
     (hδ : |δ| ≤ S.sweepWidth g)
     (he : EpisodeEnd.EndAt L.endRule.d L.endRule.K L.endRule.tail f
       (s+L.lag+L.endRule.offset) (L.endRule.small f (s+L.lag+L.endRule.offset)) b) :
     (S.parameters g L hB).Visible (s+S.β (Fin.last g')) b (s+L.lag+δ) Q :=
-  L.visible (S.parameters g L hB) rfl rfl (S.sweepWidth_pos g).le (S.envelope_pos g).le
+  L.visible (S.parameters g L hB) rfl rfl (S.zz03 g).le (S.zz2r g).le
     (S.inner_left g) (S.inner_right g) hδ he
 end Early
 end SourceSchedule
 namespace ExceptionalOrigins.Parameters
 variable {Alphabet : Type uAlphabet5} {J : Type uJ2} {C : Type uC3} (A : ExceptionalOrigins.Parameters Alphabet J C)
-lemma not_failed_clock {f : ℤ → Alphabet} {t Q : ℤ} (hn : ¬A.Failed f t Q) :
+lemma zz3y {f : ℤ → Alphabet} {t Q : ℤ} (hn : ¬A.Failed f t Q) :
     A.φ (Q-t) ∉ A.W := fun h => hn (Or.inr (Or.inl h))
 lemma not_failed_inner {f : ℤ → Alphabet} {t Q δ : ℤ} (hn : ¬A.Failed f t Q)
     (hδ : |δ| ≤ A.w₀) (j : J) :
@@ -7145,7 +6974,7 @@ lemma Cuts.multiple (G : Geometry A H) {h : ℤ} (hh : h ∈ H.offsets) : (A.B:�
   obtain ⟨n,_,rfl⟩ := Finset.mem_image.mp hh
   exact dvd_add (G.multiple role) (dvd_mul_left _ _)
 omit [Monoid M] [AddCommGroup V] [Fintype M] [Fintype V] [Fintype C] in
-lemma available_guard (G : Geometry A H)
+lemma zz4k (G : Geometry A H)
     (hwidth : ∀ h ∈ H.offsets, ∀ h' ∈ H.offsets, |h-h'| ≤ A.w)
     {t k b Q reference : ℤ} {f : ℤ → Alphabet} {tag : Tag M V g A.B}
     (hc : ∃ a : ℕ, a < H.count (H.tagRole tag) ∧ k=t+H.base (H.tagRole tag)+a*A.B)
@@ -7167,7 +6996,7 @@ lemma available_guard (G : Geometry A H)
     exact A.not_failed_end hn (hwidth _ hmem h hh)
       (dvd_sub (H.multiple A G hmem) (H.multiple A G hh))
   have hover := G.origin_overlap hc hm
-  refine ⟨A.endRule.guard_available hm (G.actual_visibility hc he) hstable hover.1 hover.2 he,?_⟩
+  refine ⟨A.endRule.guard_available hm (G.zz38 hc he) hstable hover.1 hover.2 he,?_⟩
   simp only [suffixAnchor,ExceptionalOrigins.Parameters.anchor,(hstable _ hm).2]
 end OuterStream
 namespace OuterStream
@@ -7214,7 +7043,7 @@ lemma available_main (G : Geometry A H) (hW : A.W=clock.W)
       tag.output=update A clock T ρ β f s b t x := by
   let q := A.anchor f (b-A.endRule.tail) t
   let u := A.residue (q-t)
-  have hz : A.φ (q-t) ∉ clock.W := by rw [←hW]; exact A.not_failed_clock hn
+  have hz : A.φ (q-t) ∉ clock.W := by rw [←hW]; exact A.zz3y hn
   have hpres := G.present hv hp
   obtain ⟨tag,hu,hx,hp',hq',hout⟩ := ObservedMain.available T ρ β f s b (search A f u t) hpres u x hβ
   obtain ⟨a,ha,hi,hj⟩ := ClockAffine.net_cut clock A.φ A.B hnet hz (.inl tag) (H.main tag.j)
@@ -7245,10 +7074,10 @@ lemma available_main (G : Geometry A H) (hW : A.W=clock.W)
       · rw [hu]
         refine ⟨hp',?_,?_⟩
         · intro i hii
-          exact A.inner_position_bounds (hpre tag.j a ha i hii) (hp i)
+          exact A.zz1d (hpre tag.j a ha i hii) (hp i)
         · intro i _
           exact hmpos (Fin.castSucc_le_succ i)
-  obtain ⟨hguard,hanchor⟩ := available_guard A H G hwidth hc hr hn he
+  obtain ⟨hguard,hanchor⟩ := zz4k A H G hwidth hc hr hn he
   have hsuffix : Suffix A H clock T ρ reference (.inl tag) f k b := by
     refine ⟨(hpos tag.j a ha).2,hguard,?_,?_,?_⟩
     · rw [hanchor]
@@ -7259,7 +7088,7 @@ lemma available_main (G : Geometry A H) (hW : A.W=clock.W)
       ring
     · rw [hanchor]
       change A.residue (q-k)=tag.u
-      exact (residue_shift (A := A) (G.cut_multiple hc)).symm.trans hu.symm
+      exact (zz3j (A := A) (G.zz4o hc)).symm.trans hu.symm
     · change SuffixMain A H T tag f k b
       refine ⟨?_,?_,?_⟩
       · rw [hu]
@@ -7275,7 +7104,7 @@ lemma available_main (G : Geometry A H) (hW : A.W=clock.W)
           · intro i hii
             have hvis := hpost tag.j a ha a ha i hii
             rw [sub_self,add_zero] at hvis
-            exact A.inner_position_bounds hvis (hp i)
+            exact A.zz1d hvis (hp i)
           · intro i _; exact hmpos (Fin.castSucc_le_succ i)
         apply hread.transfer T (fun _ _ _ => rfl)
         intro i _
@@ -7324,7 +7153,7 @@ lemma available_periodic (G : Geometry A H) (hW : A.W=clock.W)
   let q := A.anchor f (b-A.endRule.tail) t
   let u := A.residue (q-t)
   let tag : PeriodicTag M V g A.B := ⟨j,u,product T f s (t+H.periodic j u),x,ρ (product T f s b) x⟩
-  have hz : A.φ (q-t) ∉ clock.W := by rw [←hW]; exact A.not_failed_clock hn
+  have hz : A.φ (q-t) ∉ clock.W := by rw [←hW]; exact A.zz3y hn
   obtain ⟨a₀,_,hi,hj⟩ := ClockAffine.net_cut clock A.φ A.B hnet hz (.inr tag) (H.periodic j u)
   obtain ⟨a,ha,hclock⟩ := PeriodicClock.sweep A.φ hnpos hnperiod hcop (H.periodic j u) (a₀*A.B)
   have hindex := (hprog a ha).1
@@ -7343,14 +7172,14 @@ lemma available_periodic (G : Geometry A H) (hW : A.W=clock.W)
   have hk := hpos j u (a*step) hindex
   have hprefix : Prefix A H clock T ρ β (.inr tag) f s t k :=
     ⟨hk.1,hc,hpreclock,⟨hpre j (a*step) hindex,hp,hprod⟩⟩
-  obtain ⟨hguard,hanchor⟩ := available_guard A H G hwidth hc hr hn he
+  obtain ⟨hguard,hanchor⟩ := zz4k A H G hwidth hc hr hn he
   have hsuffix : Suffix A H clock T ρ reference (.inr tag) f k b := by
     refine ⟨hk.2,hguard,?_,?_,?_⟩
     · rw [hanchor];exact hpostclock
     · rw [hanchor]
-      exact (residue_shift (A := A) (G.cut_multiple hc)).symm
+      exact (zz3j (A := A) (G.zz4o hc)).symm
     · change ρ (product T f s b) x = ρ (tag.prefixProduct*product T f k b) x
-      rw [←hprod,←product_append T f hk.1.le hk.2]
+      rw [←hprod,←zz09 T f hk.1.le hk.2]
   refine ⟨tag,k,rfl,hprefix,hsuffix,?_⟩
   have hnone := factors_absent T f (s := s) (b := b) (search := search A f u t) (i := j) hp
   change ρ (product T f s b) x = ClockAffine.update clock ρ β Tag.input Tag.output
@@ -7374,12 +7203,12 @@ variable {Alphabet : Type uAlphabet5} {T : Type uT} {P : Type uP4} {C : Type uC5
     {label : P → Fin g'} {reserved : P → ℤ}
     (S : Early (Alphabet := Alphabet) clock B size label reserved)
     (g : ℕ) (L : Late Alphabet B S.diameter (S.sweepWidth g) (S.envelope g) (S.β (Fin.last g')))
-lemma earlyLast_nonneg : 0 ≤ S.β (Fin.last g') := by
+lemma zz0r : 0 ≤ S.β (Fin.last g') := by
   rw [←S.β_zero]
   exact S.β_strict.monotone (Fin.zero_le _)
 lemma offset_envelope {a : ℤ} (ha : a ∈ (S.cuts g).offsets) : |a| ≤ S.envelope g := by
-  have hh := abs_le_finiteBound ha
-  have hw' := S.sweepWidth_pos g
+  have hh := zz0t ha
+  have hw' := S.zz03 g
   have hrest : 0 ≤ 2*|((B*S.R:ℕ):ℤ)|+|S.rule.r|+
       (absoluteBound (fun j : Fin (g+1) => S.inner.boundary j.val):ℤ)+
       (absoluteBound S.inner.H:ℤ)+|S.inner.extension|+
@@ -7392,24 +7221,24 @@ lemma cut_bounds {f : ℤ → Alphabet} {s b a : ℤ} (ha : a ∈ (S.cuts g).off
     s<s+L.lag+a ∧ s+L.lag+a<b := by
   have hbound := abs_le.mp (S.offset_envelope g ha)
   have hlag := L.lag_margin
-  have hlast := S.earlyLast_nonneg
+  have hlast := S.zz0r
   have hoff := L.offset_margin
-  have hb := L.complete_lower he
-  have hw := (S.sweepWidth_pos g).le
-  have hwidth := L.endRule.width_nonneg
-  have hr := L.radius_nonneg
+  have hb := L.zz2x he
+  have hw := (S.zz03 g).le
+  have hwidth := L.endRule.zz0o
+  have hr := L.zz1z
   have hK : (0:ℤ) ≤ L.endRule.K := Int.natCast_nonneg _
   constructor <;> omega
-lemma shifted_inner_visible (hB : 0<B) {f : ℤ → Alphabet} {s b δ : ℤ}
+lemma zz0f (hB : 0<B) {f : ℤ → Alphabet} {s b δ : ℤ}
     (hδ : |δ| ≤ S.sweepWidth g)
     (he : EpisodeEnd.EndAt L.endRule.d L.endRule.K L.endRule.tail f
       (s+L.lag+L.endRule.offset) (L.endRule.small f (s+L.lag+L.endRule.offset)) b)
     (j : Fin (g+1)) (u : Fin B) :
     (S.parameters g L hB).InnerVisible (s+S.β (Fin.last g')) b (s+L.lag+δ) j u := by
   let A := S.parameters g L hB
-  have hh := S.actual_visible g L hB (Q := s+L.lag+δ+u) hδ he
+  have hh := S.zz1k g L hB (Q := s+L.lag+δ+u) hδ he
   have hw : 0 ≤ A.w₀ := Int.natCast_nonneg _
-  have hv := ExceptionalOrigins.Parameters.Visible.innerVisible A hh hw j
+  have hv := ExceptionalOrigins.Parameters.Visible.zz2q A hh hw j
   rw [show s+L.lag+δ+(u:ℤ)-(s+L.lag+δ)=(u:ℤ) by ring] at hv
   have hres : A.residue (u:ℤ)=u := A.residue_cast u
   rw [hres] at hv
@@ -7419,10 +7248,10 @@ lemma main_prefix_visible (hB : 0<B) {f : ℤ → Alphabet} {s b : ℤ}
       (s+L.lag+L.endRule.offset) (L.endRule.small f (s+L.lag+L.endRule.offset)) b)
     (j : Fin g) (a : ℕ) (i : Fin (g+1)) (hi : i.val≤j.val) (u : Fin B) :
     (S.parameters g L hB).InnerVisible s (s+L.lag+(S.cuts g).main j+a*B) (s+L.lag) i u := by
-  have hw : |(0:ℤ)|≤S.sweepWidth g := by simpa using (S.sweepWidth_pos g).le
-  have hv := S.shifted_inner_visible g L hB hw he i u
+  have hw : |(0:ℤ)|≤S.sweepWidth g := by simpa using (S.zz03 g).le
+  have hv := S.zz0f g L hB hw he i u
   have hm := S.inner.main_before hB (by have := S.rule.radius_ge;omega) i.val j.val a u hi
-  have hlast := S.earlyLast_nonneg
+  have hlast := S.zz0r
   constructor
   · have hh := hv.1
     change s + S.β (Fin.last g') ≤ s + L.lag + 0 + S.inner.boundary i.val - S.rule.r at hh
@@ -7440,12 +7269,12 @@ lemma main_suffix_visible (hB : 0<B) {f : ℤ → Alphabet} {s b : ℤ}
     (S.parameters g L hB).InnerVisible (s+L.lag+(S.cuts g).main j+a*B) b
       (s+L.lag+(a*B-a'*B)) i u := by
   have hδ : |(a:ℤ)*B-a'*B|≤S.sweepWidth g := by
-    have hh := S.offsets_difference g ((S.cuts g).offset_mem (.inl j) a ha)
+    have hh := S.zz0i g ((S.cuts g).offset_mem (.inl j) a ha)
       ((S.cuts g).offset_mem (.inl j) a' ha')
     change |(S.cuts g).main j+a*B-((S.cuts g).main j+a'*B)|<S.sweepWidth g at hh
     rw [show (S.cuts g).main j+(a:ℤ)*B-((S.cuts g).main j+a'*B)=a*B-a'*B by ring] at hh
     exact hh.le
-  have hv := S.shifted_inner_visible g L hB hδ he i u
+  have hv := S.zz0f g L hB hδ he i u
   have hm := S.inner.main_after hB (by have := S.rule.radius_ge;omega)
     i.val j.val a' (s+L.lag+S.inner.mainBase j.val+a*B) hi ha'
   constructor
@@ -7453,15 +7282,15 @@ lemma main_suffix_visible (hB : 0<B) {f : ℤ → Alphabet} {s b : ℤ}
       s+L.lag+(a*B-a'*B)+S.inner.boundary i.val-S.rule.r
     omega
   · exact hv.2
-lemma periodic_prefix_visible (hB : 0<B) {f : ℤ → Alphabet} {s b : ℤ}
+lemma zz3e (hB : 0<B) {f : ℤ → Alphabet} {s b : ℤ}
     (he : EpisodeEnd.EndAt L.endRule.d L.endRule.K L.endRule.tail f
       (s+L.lag+L.endRule.offset) (L.endRule.small f (s+L.lag+L.endRule.offset)) b)
     (j : Fin (g+1)) (u : Fin B) (a : ℕ) :
     (S.parameters g L hB).InnerVisible s (s+L.lag+(S.cuts g).periodic j u+a*B) (s+L.lag) j u := by
-  have hw : |(0:ℤ)|≤S.sweepWidth g := by simpa using (S.sweepWidth_pos g).le
-  have hv := S.shifted_inner_visible g L hB hw he j u
+  have hw : |(0:ℤ)|≤S.sweepWidth g := by simpa using (S.zz03 g).le
+  have hv := S.zz0f g L hB hw he j u
   have hm := S.inner.periodic_before j.val a u
-  have hlast := S.earlyLast_nonneg
+  have hlast := S.zz0r
   constructor
   · have hh := hv.1
     change s + S.β (Fin.last g') ≤ s + L.lag + 0 + S.inner.boundary j.val - S.rule.r at hh
@@ -7519,14 +7348,14 @@ lemma outer_available
     exact ⟨by omega,by omega⟩
   have hvis : ∀ i, A.InnerVisible s b t i u := by
     intro i
-    have hh := S.shifted_inner_visible g L hB
-      (δ := 0) (by simpa using (S.sweepWidth_pos g).le) he i u
+    have hh := S.zz0f g L hB
+      (δ := 0) (by simpa using (S.zz03 g).le) he i u
     simp only [add_zero] at hh
-    have hlast := S.earlyLast_nonneg
+    have hlast := S.zz0r
     exact ⟨by have := hh.1;dsimp only [A,t] at *;omega,hh.2⟩
   have hwidth : ∀ a ∈ H.offsets, ∀ a' ∈ H.offsets, |a-a'| ≤ A.w := by
     intro a ha a' ha'
-    exact (S.offsets_difference g ha ha').le
+    exact (S.zz0i g ha ha').le
   by_cases hp : ∀ i, A.inner f i u t ≠ none
   · obtain ⟨tag,k,hx,hpre,hsuf,hout⟩ := OuterStream.available_main A H clock T ρ β
       (S.geometry g L hB) rfl S.net (le_refl _) hwidth hβ hr he hn
@@ -7577,7 +7406,7 @@ lemma outer_available
     obtain ⟨tag,k,hx,hpre,hsuf,hout⟩ := OuterStream.available_periodic A H clock T ρ β
       (S.geometry g L hB) rfl S.net hwidth hr he hn
       (fun j u a ha => hpos (.inr (j,u)) a ha)
-      (fun j a _ => S.periodic_prefix_visible g L hB he j u a) j hj S.period_pos
+      (fun j a _ => S.zz3e g L hB he j u a) j hj S.period_pos
       (PeriodicClock.period S.denominator S.numerator (fun c => (S.prime c).pos)) hcop hprog x
     exact ⟨.inr tag,k,hx,hpre,hsuf,hout⟩
 end SourceSchedule.Early
@@ -7631,7 +7460,7 @@ lemma count_margins (hB : 0<B) (hh : 0 ≤ h) (hw : 0 ≤ w) :
   constructor
   · omega
   constructor <;> nlinarith
-lemma decoder_margins (hB : 0<B) (hh : 0 ≤ h) (hw : 0 ≤ w) :
+lemma zz4i (hB : 0<B) (hh : 0 ≤ h) (hw : 0 ≤ w) :
     (L.endRule.d:ℤ)+(L.endRule.B-1)*L.endRule.S+h ≤ 3*L.endRule.d ∧
     (L.endRule.d:ℤ)^2 ≤ L.endRule.K-h ∧ h<L.endRule.K := by
   have hBi : (1:ℤ) ≤ B := by exact_mod_cast hB
@@ -7662,7 +7491,7 @@ lemma full_bad_card
   have hm : ∀ i j, (S.p i-S.p j)%B=(reserved i-reserved j)%B := by
     intro i j
     rw [Int.sub_emod,S.reserved_eq,S.reserved_eq,←Int.sub_emod]
-  have hmar := L.count_margins hB S.diameter_pos.le (S.sweepWidth_pos g).le
+  have hmar := L.count_margins hB S.diameter_pos.le (S.zz03 g).le
   have hmod' : ∀ i j i' j', i ≠ j → i' ≠ j' → (i,j) ≠ (i',j') →
       (S.p i-S.p j)%(S.parameters g L hB).B ≠
         (S.p i'-S.p j')%(S.parameters g L hB).B := by
@@ -7690,7 +7519,7 @@ lemma full_bad_card
     omega
   exact ExceptionalOrigins.Parameters.bad_card (S.parameters g L hB) clock S.p S.diameter
     (2*(B*S.R)+2) rfl S.approximate
-    (fun i j => difference_bound S.p i j) hmod' S.separated (Int.natCast_nonneg _)
+    (fun i j => zz0s S.p i j) hmod' S.separated (Int.natCast_nonneg _)
     hgap₀ hinner hwidth hmar.1 hmar.2.1 hmar.2.2 μ
     (by simpa only [Fintype.card_fin,Nat.cast_add,Nat.cast_one] using hμ) f t q₀
 end SourceSchedule.Early
@@ -7714,7 +7543,7 @@ lemma roster_visible {f : ℤ → Alphabet} {s b : ℤ}
     (S.parameters g L hB).Visible (s+S.p a) b (s+L.lag+(S.p a-S.p i))
       ((S.parameters g L hB).anchor f (b-L.endRule.tail) (s+L.lag+(S.p a-S.p i))) := by
   apply ExceptionalOrigins.Parameters.Visible.mono _
-    (S.actual_visible g L hB (S.stencil_difference g a i).le he) _ (le_refl _)
+    (S.zz1k g L hB (S.stencil_difference g a i).le he) _ (le_refl _)
   have hb := (S.block a).2.trans_le (S.β_strict.monotone (Fin.le_last _))
   omega
 lemma inner_available
@@ -7731,21 +7560,21 @@ lemma inner_available
       InnerStream.Prefix T S.β γ S.p slot f s k ∧
       InnerStream.Suffix (S.parameters g L hB) clock T ρ β S.β S.p L.lag reference slot f k b ∧
       slot.1.output=InnerStream.update (S.parameters g L hB) clock T ρ β S.β γ f s b (s+L.lag) x := by
-  have hm := L.decoder_margins hB S.diameter_pos.le (S.sweepWidth_pos g).le
+  have hm := L.zz4i hB S.diameter_pos.le (S.zz03 g).le
   exact InnerStream.available (S.parameters g L hB) clock T ρ β S.β γ S.p L.lag hγ reference
     (S.full_bad_card g L hB hmod μ hμ f (s+L.lag) (b-L.endRule.tail))
-    (S.roster_visible L hB he) (difference_bound S.p) hm.1 hm.2.1 hm.2.2 he hf x
+    (S.roster_visible L hB he) (zz0s S.p) hm.1 hm.2.1 hm.2.2 he hf x
 end SourceSchedule.Early
 namespace SlotResidues
 variable (P : Type uP4) [Fintype P]
 noncomputable def slotIndex (p : P) : ℤ := ((Fintype.equivFin P) p).val+1
-noncomputable def reserved (p : P) : ℤ := representative (Fintype.card P) (slotIndex P p)
+noncomputable def reserved (p : P) : ℤ := zz00 (Fintype.card P) (slotIndex P p)
 noncomputable def slotModulus : ℕ := 20*(Fintype.card P+1)^3
-lemma slotIndex_bounds (p : P) : 1 ≤ slotIndex P p ∧ slotIndex P p ≤ Fintype.card P := by
+lemma zz0z (p : P) : 1 ≤ slotIndex P p ∧ slotIndex P p ≤ Fintype.card P := by
   have hh := ((Fintype.equivFin P) p).isLt
   dsimp [slotIndex]
   omega
-lemma slotIndex_injective : Function.Injective (slotIndex P) := by
+lemma zz0m : Function.Injective (slotIndex P) := by
   intro a b hh
   apply (Fintype.equivFin P).injective
   apply Fin.ext
@@ -7755,18 +7584,18 @@ lemma reserved_distinct (i j i' j' : P) (hij : i ≠ j) (hij' : i' ≠ j')
     (hn : (i,j) ≠ (i',j')) :
     (reserved P i-reserved P j)%slotModulus P ≠
       (reserved P i'-reserved P j')%slotModulus P := by
-  have hi := slotIndex_bounds P i
-  have hj := slotIndex_bounds P j
-  have hi' := slotIndex_bounds P i'
-  have hj' := slotIndex_bounds P j'
+  have hi := zz0z P i
+  have hj := zz0z P j
+  have hi' := zz0z P i'
+  have hj' := zz0z P j'
   have hN : (0:ℤ)<Fintype.card P := by omega
   intro hh
   have hB : (slotModulus P:ℤ)=modulus (Fintype.card P) := by
     simp only [slotModulus,modulus,Nat.cast_mul,Nat.cast_add,Nat.cast_pow,Nat.cast_ofNat,Nat.cast_one]
   rw [hB] at hh
   obtain ⟨h₁,h₂⟩ := distinct_differences hN hi.1 hi.2 hj.1 hj.2 hi'.1 hi'.2 hj'.1 hj'.2
-    ((slotIndex_injective P).ne hij) ((slotIndex_injective P).ne hij') hh
-  exact hn (Prod.ext ((slotIndex_injective P) h₁) ((slotIndex_injective P) h₂))
+    ((zz0m P).ne hij) ((zz0m P).ne hij') hh
+  exact hn (Prod.ext ((zz0m P) h₁) ((zz0m P) h₂))
 lemma slotModulus_pos : 0<slotModulus P := by dsimp [slotModulus];positivity
 end SlotResidues
 end GeneralizedStarHeight
@@ -7811,7 +7640,7 @@ lemma regular_mul {L R : Language Alphabet} (hL : L.IsRegular) (hR : R.IsRegular
         change a++y∈R
         rw [←hv']
         exact hv
-lemma regular_finite {L : Language Alphabet} (hL : (L : Set (List Alphabet)).Finite) :
+lemma zz1i {L : Language Alphabet} (hL : (L : Set (List Alphabet)).Finite) :
     L.IsRegular := by
   let S : Set (List Alphabet) := ⋃ w∈L, {v | v∈w.tails}
   have hS : S.Finite := hL.biUnion (fun w _ => w.tails.finite_toSet)
@@ -7820,15 +7649,15 @@ lemma regular_finite {L : Language Alphabet} (hL : (L : Set (List Alphabet)).Fin
   rintro _ ⟨x,rfl⟩ y hy
   exact Set.mem_iUnion_of_mem (x++y) (Set.mem_iUnion_of_mem hy
     ((List.mem_tails _ _).mpr ⟨x,rfl⟩))
-lemma regular_singleton (w : List Alphabet) : ({w} : Language Alphabet).IsRegular :=
-  regular_finite (Set.finite_singleton w)
-lemma regular_finset_iSup {I : Type uI} (s : Finset I) (L : I → Language Alphabet)
+lemma zz32 (w : List Alphabet) : ({w} : Language Alphabet).IsRegular :=
+  zz1i (Set.finite_singleton w)
+lemma zz11 {I : Type uI} (s : Finset I) (L : I → Language Alphabet)
     (h : ∀ i∈s, (L i).IsRegular) : (⨆ i∈s,L i).IsRegular := by
   classical
   induction s using Finset.induction_on with
   | empty =>
     simp only [Finset.notMem_empty,iSup_false,iSup_bot]
-    exact regular_finite Set.finite_empty
+    exact zz1i Set.finite_empty
   | @insert i s hi ih =>
     have he : (⨆ j∈insert i s,L j)=L i+(⨆ j∈s,L j) := by
       ext w
@@ -7842,8 +7671,8 @@ lemma regular_iSup {I : Type uI2} [Finite I] (L : I → Language Alphabet)
   classical
   let := Fintype.ofFinite I
   simpa only [Finset.mem_univ, iSup_pos] using
-    regular_finset_iSup (Finset.univ : Finset I) L (fun i _ => h i)
-lemma regular_recognized {M : Type uM} [Monoid M] [Fintype M]
+    zz11 (Finset.univ : Finset I) L (fun i _ => h i)
+lemma zz2g {M : Type uM} [Monoid M] [Fintype M]
     (T : FreeMonoid Alphabet →* M) (F : Set M) :
     Language.IsRegular ({w | T (FreeMonoid.ofList w)∈F} : Language Alphabet) := by
   let A : DFA Alphabet M := ⟨fun q a => q*T (FreeMonoid.of a),1,F⟩
@@ -7862,14 +7691,14 @@ lemma regular_recognized {M : Type uM} [Monoid M] [Fintype M]
   simp only [DFA.mem_accepts,DFA.eval,he]
   change 1*T (FreeMonoid.ofList w)∈F ↔ T (FreeMonoid.ofList w)∈F
   rw [one_mul]
-lemma regular_sandwich [Finite Alphabet] {M : Type uM2} [Monoid M] [Fintype M]
+lemma zz1n [Finite Alphabet] {M : Type uM2} [Monoid M] [Fintype M]
     (T : FreeMonoid Alphabet →* M) (N tail : ℕ) (L : Language Alphabet)
     (hc : ∀ (a b x y : List Alphabet), a.length=N → b.length=tail →
       T (FreeMonoid.ofList x)=T (FreeMonoid.ofList y) →
       (a++x++b∈L ↔ a++y++b∈L)) : L.IsRegular := by
   classical
   let small : Language Alphabet := {w | w.length<N+tail ∧ w∈L}
-  have hsmall : small.IsRegular := regular_finite
+  have hsmall : small.IsRegular := zz1i
     ((List.finite_length_le Alphabet (N+tail)).subset (fun w hw => hw.1.le))
   let As := (List.finite_length_le Alphabet N).toFinset.filter (fun a => a.length=N)
   let Bs := (List.finite_length_le Alphabet tail).toFinset.filter (fun b => b.length=tail)
@@ -7878,8 +7707,8 @@ lemma regular_sandwich [Finite Alphabet] {M : Type uM2} [Monoid M] [Fintype M]
     let mid : Language Alphabet := {x | T (FreeMonoid.ofList x)∈F a b}
     ({a} : Language Alphabet)*mid*({b} : Language Alphabet)
   have hR : ∀ a b, (R a b).IsRegular := fun a b =>
-    regular_mul (regular_mul (regular_singleton a) (regular_recognized T (F a b)))
-      (regular_singleton b)
+    regular_mul (regular_mul (zz32 a) (zz2g T (F a b)))
+      (zz32 b)
   have he : L=small+(⨆ a∈As,⨆ b∈Bs,R a b) := by
     ext w
     constructor
@@ -7918,8 +7747,8 @@ lemma regular_sandwich [Finite Alphabet] {M : Type uM2} [Monoid M] [Fintype M]
         obtain ⟨y,hy,hyL⟩ := hx
         exact (hc a b y x (Finset.mem_filter.mp ha).2 (Finset.mem_filter.mp hb).2 hy).mp hyL
   rw [he]
-  exact hsmall.add (regular_finset_iSup As _ (fun a _ =>
-    regular_finset_iSup Bs _ (fun b _ => hR a b)))
+  exact hsmall.add (zz11 As _ (fun a _ =>
+    zz11 Bs _ (fun b _ => hR a b)))
 end FiniteRecognition
 namespace PeriodicSummary
 variable {Alphabet : Type uAlphabet2} {p : ℕ}
@@ -7979,7 +7808,7 @@ def lengthMod (n : ℕ) : FreeMonoid Alphabet →* Multiplicative (ZMod n) where
     change Multiplicative.ofAdd ((x.toList++y.toList).length:ZMod n)=_
     simp only [List.length_append,Nat.cast_add]
     rfl
-lemma lengthMod_dvd {n : ℕ} {x y : List Alphabet}
+lemma zz3l {n : ℕ} {x y : List Alphabet}
     (h : lengthMod n (FreeMonoid.ofList x)=lengthMod n (FreeMonoid.ofList y)) :
     (n:ℤ) ∣ (y.length:ℤ)-x.length := by
   have he : (x.length:ZMod n)=(y.length:ZMod n) := congrArg Multiplicative.toAdd h
@@ -8004,11 +7833,11 @@ lemma splice_middle (f : ℤ → Alphabet) (N : ℤ) (x y : List Alphabet) :
   rw [splice,dif_neg (show ¬N+(i.val:ℤ)<N by omega),
     dif_pos (show N+(i.val:ℤ)<N+y.length by omega)]
   simp only [add_sub_cancel_left,Int.toNat_natCast]
-lemma splice_realizes {f : ℤ → Alphabet} {a b x : List Alphabet}
+lemma zz27 {f : ℤ → Alphabet} {a b x : List Alphabet}
     (hf : Realizes (a++x++b) 0 f) (y : List Alphabet) :
     Realizes (a++y++b) 0 (splice f a.length x y) := by
   have ha := hf.append_left.append_left
-  have hb := hf.append_right
+  have hb := hf.zz1m
   apply Realizes.append
   · apply Realizes.append
     · intro i
@@ -8026,12 +7855,12 @@ structure Frame (f f' : ℤ → Alphabet) (N : ℤ) (x y : List Alphabet) : Prop
   oldMiddle : Realizes x N f
   newMiddle : Realizes y N f'
   right : ∀ z, N+y.length≤z → f' z=f (z-((y.length:ℤ)-x.length))
-lemma splice_frame {f : ℤ → Alphabet} {a b x : List Alphabet}
+lemma zz4l {f : ℤ → Alphabet} {a b x : List Alphabet}
     (hf : Realizes (a++x++b) 0 f) (y : List Alphabet) :
     Frame f (splice f a.length x y) a.length x y := by
   refine ⟨fun z hz => splice_left f a.length x y hz,?_,splice_middle f a.length x y,
     fun z hz => splice_right f a.length x y hz⟩
-  simpa only [zero_add] using hf.append_left.append_right
+  simpa only [zero_add] using hf.append_left.zz1m
 namespace Frame
 variable {f f' : ℤ → Alphabet} {N : ℤ} {x y : List Alphabet} (H : Frame f f' N x y)
 include H
@@ -8059,10 +7888,10 @@ lemma product {M : Type uM3} [Monoid M] (T : FreeMonoid Alphabet →* M)
   have hy : N≤N+(y.length:ℤ) := by omega
   have hb' : N+(y.length:ℤ)≤b+((y.length:ℤ)-x.length) := by omega
   unfold WordIntervals.product
-  rw [piece_append f' hs (hy.trans hb'),piece_append f hs (hx.trans hb)]
-  rw [piece_append f' hy hb',piece_append f hx hb]
-  rw [H.piece_left hs (le_refl _),WordIntervals.realizes_piece H.oldMiddle,
-    WordIntervals.realizes_piece H.newMiddle]
+  rw [zz1l f' hs (hy.trans hb'),zz1l f hs (hx.trans hb)]
+  rw [zz1l f' hy hb',zz1l f hx hb]
+  rw [H.piece_left hs (le_refl _),WordIntervals.zz1j H.oldMiddle,
+    WordIntervals.zz1j H.newMiddle]
   have ht : piece f' (N+y.length) (b+((y.length:ℤ)-x.length))=piece f (N+x.length) b := by
     have hh := H.piece_right (s := N+x.length) (t := b) (le_refl _)
     simpa only [show N+(x.length:ℤ)+((y.length:ℤ)-x.length)=N+y.length by ring] using hh
@@ -8086,17 +7915,17 @@ universe uC
 namespace StreamSplice
 open LocalMarkers WordIntervals PeriodicSummary
 variable {Alphabet : Type uAlphabet}
-lemma periodic_of_dvd {v : ℤ → Alphabet} {p δ : ℤ} (h : Function.Periodic v p)
+lemma zz2a {v : ℤ → Alphabet} {p δ : ℤ} (h : Function.Periodic v p)
     (hd : p∣δ) : Function.Periodic v δ := by
   obtain ⟨k,rfl⟩ := hd
   simpa only [Int.cast_id,mul_comm] using h.int_mul k
-lemma periodic_pattern {p : ℕ} [NeZero p] {v : ℤ → Alphabet}
+lemma zz3x {p : ℕ} [NeZero p] {v : ℤ → Alphabet}
     (h : Function.Periodic v (p:ℤ)) (N : ℤ) (i : ℕ) :
     v (N+(((i:ZMod p).val:ℕ):ℤ))=v (N+i) := by
   have he := ZMod.val_intCast (n := p) (i:ℤ)
   simp only [Int.cast_natCast] at he
   rw [he]
-  exact (periodic_remainder h N (N+i) |>.trans (by rw [add_sub_cancel_left])).symm
+  exact (zz13 h N (N+i) |>.trans (by rw [add_sub_cancel_left])).symm
 lemma fits_realizes {p : ℕ} [NeZero p] {v f : ℤ → Alphabet} {N : ℤ} {w : List Alphabet}
     (hp : Function.Periodic v (p:ℤ)) (hf : Realizes w N f) :
     Fits (fun q : ZMod p => v (N+q.val)) 0 w ↔ AgreesOn f v N (N+w.length) := by
@@ -8106,9 +7935,9 @@ lemma fits_realizes {p : ℕ} [NeZero p] {v f : ℤ → Alphabet} {N : ℤ} {w :
   · intro h z hz hz'
     let i : Fin w.length := ⟨(z-N).toNat,by omega⟩
     have hi : N+(i.val:ℤ)=z := by dsimp [i];omega
-    rw [←hi,hf i,h i,periodic_pattern hp]
+    rw [←hi,hf i,h i,zz3x hp]
   · intro h i
-    rw [←hf i,periodic_pattern hp]
+    rw [←hf i,zz3x hp]
     exact h _ (by omega) (by omega)
 namespace Frame
 variable {f f' : ℤ → Alphabet} {N : ℤ} {x y : List Alphabet} (H : Frame f f' N x y)
@@ -8132,7 +7961,7 @@ lemma agrees_periodic {p : ℕ} [NeZero p] {v : ℤ → Alphabet}
     exact ha t (hz.trans ht) (ht'.trans_le hq)
   have hmidx' := (fits_realizes hp H.oldMiddle).mpr hmidx
   have hmidy := (fits_realizes hp H.newMiddle).mp ((fits_congr hm _ 0).mp hmidx')
-  have hδ := periodic_of_dvd hp hd
+  have hδ := zz2a hp hd
   intro t ht ht'
   by_cases htN : t<N
   · rw [H.left t htN]
@@ -8149,17 +7978,17 @@ lemma mismatch_periodic {p : ℕ} [NeZero p] {v : ℤ → Alphabet}
     {q : ℤ} (hq : N+x.length≤q) :
     f' (q+((y.length:ℤ)-x.length)) ≠ v (q+((y.length:ℤ)-x.length)) ↔ f q ≠ v q := by
   rw [H.right _ (by omega)]
-  rw [add_sub_cancel_right,(periodic_of_dvd hp hd) q]
+  rw [add_sub_cancel_right,(zz2a hp hd) q]
 end Frame
 end StreamSplice
 namespace StreamSplice.Frame
 open LocalMarkers WordIntervals EpisodeEnd
 variable {Alphabet : Type uAlphabet2} {f f' : ℤ → Alphabet} {N : ℤ} {x y : List Alphabet}
     (H : Frame f f' N x y)
-lemma short_period_factorial {d K : ℕ} {v : ℤ → Alphabet} {z : ℤ}
+lemma zz42 {d K : ℕ} {v : ℤ → Alphabet} {z : ℤ}
     (hv : ShortContinuation d K f z v) : Function.Periodic v (d.factorial:ℤ) := by
   obtain ⟨p,hp,hpd,hper⟩ := hv.1
-  apply periodic_of_dvd hper
+  apply zz2a hper
   exact_mod_cast Nat.dvd_factorial hp hpd.le
 include H
 lemma endAt_none {d K : ℕ} {tail z b : ℤ}
@@ -8171,8 +8000,8 @@ lemma endAt_none {d K : ℕ} {tail z b : ℤ}
     EndAt d K tail f' z none (b+((y.length:ℤ)-x.length)) := by
   obtain ⟨v,hv,hmis⟩ := he
   have : NeZero d.factorial := ⟨Nat.factorial_ne_zero d⟩
-  have hp := short_period_factorial hv
-  refine ⟨v,(shortCont_congr (H.agrees_left hseed)).mp hv,?_,?_,?_⟩
+  have hp := zz42 hv
+  refine ⟨v,(zz28 (H.agrees_left hseed)).mp hv,?_,?_,?_⟩
   · omega
   · have hh := (H.mismatch_periodic hp hd hb).mpr hmis.2.1
     convert hh using 1 <;> congr 1 <;> ring
@@ -8186,12 +8015,12 @@ lemma endAt {C : CanonicalEpisodes.Parameters Alphabet} {z b : ℤ}
       PeriodicSummary.transition (FreeMonoid.ofList y))
     (he : EndAt C.d C.K C.tail f z (C.small f z) b) :
     EndAt C.d C.K C.tail f' z (C.small f' z) (b+((y.length:ℤ)-x.length)) := by
-  have hs := (C.searches_congr hvis (H.agrees_left (le_refl N))).1
+  have hs := (C.zz05 hvis (H.agrees_left (le_refl N))).1
   rw [←hs]
   cases hη : C.small f z with
   | some q =>
     have hq := (EndSearch.search_some C.B_pos C.S_nonneg).mp hη
-    have hw := (EndSearch.width_bounds (x := q-z) (a := C.d) C.B_pos C.S_nonneg).2
+    have hw := (EndSearch.zz0a (x := q-z) (a := C.d) C.B_pos C.S_nonneg).2
     have hbd := (abs_le.mp (hq.1.2.trans hw)).2
     rw [hη] at he
     change b=q+C.tail at he
@@ -8208,13 +8037,13 @@ lemma exists_horizon (z : ℤ) : ∃ N : ℕ,
   obtain ⟨N,hN⟩ := exists_nat_gt (|z|+C.width+|C.rule.r|+C.K+1)
   have hz := abs_le.mp (le_refl |z|)
   have hr := abs_le.mp (le_refl |C.rule.r|)
-  have hw := C.width_nonneg
-  have hs := C.small_width_le
+  have hw := C.zz0o
+  have hs := C.zz1g
   refine ⟨N,⟨by omega,by omega,by omega,by omega⟩,by omega⟩
 lemma visible_long {z : ℤ} {N : ℕ} (h : C.Visible (-(N:ℤ)) N z)
     {b : ℤ} (hb : (N:ℤ)≤b) (hl : 0≤z-C.width-C.rule.r) (hz : 0≤z) :
     C.Visible 0 b z := ⟨hl,h.2.1.trans hb,hz,h.2.2.2.trans hb⟩
-lemma complete_regular [Finite Alphabet] (lag : ℤ) : (C.complete lag).IsRegular := by
+lemma zz1p [Finite Alphabet] (lag : ℤ) : (C.complete lag).IsRegular := by
   classical
   obtain ⟨N,hN,hs⟩ := C.exists_horizon (lag+C.offset)
   let : NeZero C.d.factorial := ⟨Nat.factorial_ne_zero C.d⟩
@@ -8224,7 +8053,7 @@ lemma complete_regular [Finite Alphabet] (lag : ℤ) : (C.complete lag).IsRegula
   let : Fintype (Function.End (Option (ZMod C.d.factorial)))ᵐᵒᵖ :=
     Fintype.ofEquiv (Option (ZMod C.d.factorial) → Option (ZMod C.d.factorial))
       (Equiv.refl _ |>.trans MulOpposite.opEquiv)
-  apply FiniteRecognition.regular_sandwich T N C.tail.toNat
+  apply FiniteRecognition.zz1n T N C.tail.toNat
   intro a b x y ha hb he
   have hh : C.tail.toNat=C.tail := Int.toNat_of_nonneg C.tail_pos.le
   have trans : ∀ (x y : List Alphabet), T (FreeMonoid.ofList x)=T (FreeMonoid.ofList y) →
@@ -8232,11 +8061,11 @@ lemma complete_regular [Finite Alphabet] (lag : ℤ) : (C.complete lag).IsRegula
     intro x y he hw
     obtain ⟨f,hf,hv,hend⟩ := hw
     let f' := splice f N x y
-    have H : Frame f f' N x y := by simpa only [ha] using splice_frame hf y
+    have H : Frame f f' N x y := by simpa only [ha] using zz4l hf y
     have hnew := H.endAt hN hs (by simp only [List.length_append,Nat.cast_add,ha,hb];omega)
-      (PeriodicSummary.lengthMod_dvd (congrArg Prod.fst he)) (congrArg Prod.snd he) hend
+      (PeriodicSummary.zz3l (congrArg Prod.fst he)) (congrArg Prod.snd he) hend
     refine ⟨f',?_,?_,?_⟩
-    · simpa only [f',ha] using splice_realizes hf y
+    · simpa only [f',ha] using zz27 hf y
     · exact C.visible_long hN (by simp only [List.length_append,Nat.cast_add,ha,hb];omega)
         hv.1 hv.2.2.1
     · convert hnew using 1
@@ -8280,7 +8109,7 @@ end EpisodeAlgebra
 namespace EpisodeEnd
 open LocalMarkers
 variable {Alphabet : Type uAlphabet5}
-lemma firstMismatch_of_disagrees {d K : ℕ} {f v : ℤ → Alphabet} {z q : ℤ}
+lemma zz2d {d K : ℕ} {f v : ℤ → Alphabet} {z q : ℤ}
     (hv : ShortContinuation d K f z v) (hq : z≤q) (hm : f q≠v q) :
     ∃ q', q'≤q ∧ FirstMismatch f v z K q' := by
   rcases MarkerSearch.search_some_or_none {x | f x≠v x} z q with hn|⟨q',hq',hle⟩
@@ -8295,7 +8124,7 @@ end EpisodeEnd
 namespace CanonicalEpisodes.Parameters
 open LocalMarkers WordIntervals EpisodeEnd EpisodeAlgebra
 variable {Alphabet : Type uAlphabet6} (C : CanonicalEpisodes.Parameters Alphabet)
-lemma complete_prefix {lag b : ℤ} {w : List Alphabet} {f : ℤ → Alphabet}
+lemma zz4j {lag b : ℤ} {w : List Alphabet} {f : ℤ → Alphabet}
     (hf : Realizes w 0 f) (hv : C.Visible 0 b (lag+C.offset))
     (he : EndAt C.d C.K C.tail f (lag+C.offset) (C.small f (lag+C.offset)) b)
     (hb : b≤w.length) : ∃ e∈C.complete lag, e<+:w := by
@@ -8321,58 +8150,50 @@ lemma remainder_middle [Nonempty Alphabet] (lag : ℤ)
   by_cases hlen : w.length≤N+C.tail.toNat
   · exact Or.inl hlen
   · right
-    obtain ⟨f,hf⟩ := realizes_exists w 0
+    obtain ⟨f,hf⟩ := zz29 w 0
     have htail : (C.tail.toNat:ℤ)=C.tail := Int.toNat_of_nonneg C.tail_pos.le
     have hnone : C.small f (lag+C.offset)=none := by
       cases hη : C.small f (lag+C.offset) with
       | none => rfl
       | some q =>
         have hq := ((EndSearch.search_some C.B_pos C.S_nonneg).mp hη).1.2
-        have hwidth := (EndSearch.width_bounds (x := q-(lag+C.offset)) (a := C.d)
+        have hwidth := (EndSearch.zz0a (x := q-(lag+C.offset)) (a := C.d)
           C.B_pos C.S_nonneg).2
         have hright := (abs_le.mp (hq.trans hwidth)).2
         have he : EndAt C.d C.K C.tail f (lag+C.offset)
             (C.small f (lag+C.offset)) (q+C.tail) := by rw [hη];rfl
-        obtain ⟨e,he,hp⟩ := C.complete_prefix hf (hvisible f _ he) he (by omega)
+        obtain ⟨e,he,hp⟩ := C.zz4j hf (hvisible f _ he) he (by omega)
         exact False.elim (hw e he hp)
-    obtain ⟨v,hv⟩ := EndSearch.absent_continuation C.rule
+    obtain ⟨v,hv⟩ := EndSearch.zz12 C.rule
       (by nlinarith [C.seed_long]) C.B_pos C.S_nonneg hnone
     obtain ⟨p,hp,hpd,hper⟩ := hv.1
     refine ⟨f,v,p,hf,by omega,hp,hpd.le,hper,?_⟩
     intro q hq hq'
     by_contra hm
     have hzq : lag+C.offset≤q := by have := hN.2.2.2;omega
-    obtain ⟨q',hle,hm'⟩ := firstMismatch_of_disagrees hv hzq hm
+    obtain ⟨q',hle,hm'⟩ := zz2d hv hzq hm
     have he : EndAt C.d C.K C.tail f (lag+C.offset)
         (C.small f (lag+C.offset)) (q'+C.tail) := by
       rw [hnone]
       exact ⟨v,hv,by simpa only [add_sub_cancel_right] using hm'⟩
-    obtain ⟨e,he,hpre⟩ := C.complete_prefix hf (hvisible f _ he) he (by omega)
+    obtain ⟨e,he,hpre⟩ := C.zz4j hf (hvisible f _ he) he (by omega)
     exact hw e he hpre
 lemma remainder_regular [Finite Alphabet] (lag : ℤ) :
     (remainder (C.complete lag)).IsRegular := by
   rw [remainder_eq]
   apply Language.IsRegular.compl
-  apply FiniteRecognition.regular_mul (C.complete_regular lag)
+  apply FiniteRecognition.regular_mul (C.zz1p lag)
   have ht : (⊤ : Language Alphabet)=(0 : Language Alphabet)ᶜ := by
     ext w
     change True ↔ ¬False
     simp
   rw [ht]
-  exact Language.IsRegular.compl (FiniteRecognition.regular_finite Set.finite_empty)
-lemma remainder_height [Finite Alphabet] [Nonempty Alphabet] (lag : ℤ)
-    (hvisible : ∀ (f : ℤ → Alphabet) b,
-      EndAt C.d C.K C.tail f (lag+C.offset) (C.small f (lag+C.offset)) b →
-      C.Visible 0 b (lag+C.offset)) :
-    HasHeightAtMost (remainder (C.complete lag)) 1 := by
-  obtain ⟨N,hN⟩ := C.remainder_middle lag hvisible
-  exact PeriodicTemplates.regular_middle_height _ (C.remainder_regular lag)
-    (N+C.tail.toNat) N C.tail.toNat C.d hN
+  exact Language.IsRegular.compl (FiniteRecognition.zz1i Set.finite_empty)
 end CanonicalEpisodes.Parameters
 namespace ExceptionalOrigins.Parameters
 open LocalMarkers
 variable {Alphabet : Type uAlphabet7} {J : Type uJ} {C : Type uC} (A : ExceptionalOrigins.Parameters Alphabet J C)
-lemma residue_eq_of_dvd {x y : ℤ} (h : (A.B:ℤ)∣y-x) : A.residue x=A.residue y := by
+lemma zz31 {x y : ℤ} (h : (A.B:ℤ)∣y-x) : A.residue x=A.residue y := by
   apply Fin.ext
   have he : x%A.B=y%A.B := Int.modEq_iff_dvd.mpr h
   exact congrArg Int.toNat he
@@ -8382,7 +8203,7 @@ lemma exists_horizon [Fintype J] (D : ℕ) : ∃ N : ℕ, D<N ∧
   let H : ℤ := (SourceSchedule.absoluteBound A.H:ℤ)
   obtain ⟨N,hN⟩ := exists_nat_gt ((D:ℤ)+|A.endRule.offset|+A.endRule.width+
     |A.endRule.rule.r|+A.endRule.K+|A.w|+U+H+|A.w₀|+|A.ext|+|A.innerRule.r|+1)
-  have hwidth := A.endRule.width_nonneg
+  have hwidth := A.endRule.zz0o
   have hU : 0≤U := by dsimp [U];positivity
   have hH : 0≤H := by dsimp [H];positivity
   have hoff := abs_le.mp (le_refl |A.endRule.offset|)
@@ -8399,8 +8220,8 @@ lemma exists_horizon [Fintype J] (D : ℕ) : ∃ N : ℕ, D<N ∧
     have hv' := abs_le.mp hv
     constructor <;> omega
   · intro j
-    have hj : |A.offset j|≤U := SourceSchedule.abs_le_absoluteBound A.offset j
-    have hH' : |A.H (A.residue (Q-t))|≤H := SourceSchedule.abs_le_absoluteBound A.H _
+    have hj : |A.offset j|≤U := SourceSchedule.zz01 A.offset j
+    have hH' : |A.H (A.residue (Q-t))|≤H := SourceSchedule.zz01 A.H _
     have hj' := abs_le.mp hj
     have hH'' := abs_le.mp hH'
     have hmax : max A.ext A.w₀≤|A.ext|+|A.w₀| := by apply max_le <;> omega
@@ -8434,7 +8255,7 @@ lemma anchor_phase {t b : ℤ} (hv : A.endRule.Visible (-N) N (t+A.endRule.offse
       A.residue (A.anchor f' (b+((y.length:ℤ)-x.length)-A.endRule.tail) t-t) ∧
     A.φ (A.anchor f (b-A.endRule.tail) t-t)=
       A.φ (A.anchor f' (b+((y.length:ℤ)-x.length)-A.endRule.tail) t-t) := by
-  have hs := (A.endRule.searches_congr hv (H.agrees_left (le_refl N))).2
+  have hs := (A.endRule.zz05 hv (H.agrees_left (le_refl N))).2
   unfold ExceptionalOrigins.Parameters.anchor
   rw [←hs]
   cases hζ : A.endRule.large f (t+A.endRule.offset) with
@@ -8442,7 +8263,7 @@ lemma anchor_phase {t b : ℤ} (hv : A.endRule.Visible (-N) N (t+A.endRule.offse
   | none =>
     simp only [Option.getD_none]
     constructor
-    · apply A.residue_eq_of_dvd
+    · apply A.zz31
       convert hd using 1
       ring
     · rw [show b+((y.length:ℤ)-x.length)-A.endRule.tail-t=
@@ -8468,7 +8289,7 @@ lemma failed_regular [Finite Alphabet] [Fintype J] (n : ℕ) (hn : 0<n)
   have ht : |t|≤(t.natAbs:ℤ) := by rw [Int.natCast_natAbs]
   let : NeZero (A.B*n) := ⟨Nat.ne_of_gt (Nat.mul_pos A.B_pos hn)⟩
   let T := PeriodicSummary.lengthMod (Alphabet := Alphabet) (A.B*n)
-  apply FiniteRecognition.regular_sandwich T N 0
+  apply FiniteRecognition.zz1n T N 0
   intro a b x y ha hb he
   have hbnil : b=[] := List.length_eq_zero_iff.mp hb
   subst b
@@ -8476,8 +8297,8 @@ lemma failed_regular [Finite Alphabet] [Fintype J] (n : ℕ) (hn : 0<n)
       a++x++[]∈A.failedLanguage t → a++y++[]∈A.failedLanguage t := by
     intro x y he ⟨f,hf,hfail⟩
     let f' := splice f N x y
-    have H : Frame f f' N x y := by simpa only [ha] using splice_frame hf y
-    have hdiv := PeriodicSummary.lengthMod_dvd he
+    have H : Frame f f' N x y := by simpa only [ha] using zz4l hf y
+    have hdiv := PeriodicSummary.zz3l he
     have hB : (A.B:ℤ)∣(y.length:ℤ)-x.length :=
       (show (A.B:ℤ)∣(A.B*n:ℕ) by exact_mod_cast dvd_mul_right A.B n).trans hdiv
     have hn' : (n:ℤ)∣(y.length:ℤ)-x.length :=
@@ -8486,7 +8307,7 @@ lemma failed_regular [Finite Alphabet] [Fintype J] (n : ℕ) (hn : 0<n)
       obtain ⟨k,hk⟩ := hn'
       rw [hk,mul_comm,←Int.zsmul_eq_mul,map_zsmul,hφ,smul_zero]
     have hh := (H.failed A hw₀ (hN t ht _) hB hδ).mp hfail
-    refine ⟨f',by simpa only [ha] using splice_realizes hf y,?_⟩
+    refine ⟨f',by simpa only [ha] using zz27 hf y,?_⟩
     have hl : ((a++y++[]).length:ℤ)=((a++x++[]).length:ℤ)+((y.length:ℤ)-x.length) := by
       simp only [List.length_append,List.length_nil,Nat.cast_add,Nat.cast_zero]
       omega
@@ -8497,14 +8318,14 @@ end ExceptionalOrigins.Parameters
 namespace CanonicalEpisodes.Parameters
 open LocalMarkers
 variable {Alphabet : Type uAlphabet3} (C : CanonicalEpisodes.Parameters Alphabet)
-lemma exists_uniform_horizon (D : ℕ) : ∃ N : ℕ, D<N ∧ ∀ (t : ℤ), |t|≤(D:ℤ) →
+lemma zz18 (D : ℕ) : ∃ N : ℕ, D<N ∧ ∀ (t : ℤ), |t|≤(D:ℤ) →
     C.Visible (-(N:ℤ)) N (t+C.offset) ∧
       t+C.offset+(C.d:ℤ)+(C.B-1)*C.S<N := by
   obtain ⟨N,hN⟩ := exists_nat_gt ((D:ℤ)+|C.offset|+C.width+|C.rule.r|+C.K+1)
   have ho := abs_le.mp (le_refl |C.offset|)
   have hr := abs_le.mp (le_refl |C.rule.r|)
-  have hw := C.width_nonneg
-  have hs := C.small_width_le
+  have hw := C.zz0o
+  have hs := C.zz1g
   refine ⟨N,by omega,?_⟩
   intro t ht
   have ht' := abs_le.mp ht
@@ -8524,8 +8345,8 @@ lemma exists_inner_horizon [Fintype J] (D : ℕ) : ∃ N : ℕ, D<N ∧
   refine ⟨N,by omega,?_⟩
   intro t ht j u
   have ht' := abs_le.mp ht
-  have hj' := abs_le.mp (SourceSchedule.abs_le_absoluteBound A.offset j)
-  have hu' := abs_le.mp (SourceSchedule.abs_le_absoluteBound A.H u)
+  have hj' := abs_le.mp (SourceSchedule.zz01 A.offset j)
+  have hu' := abs_le.mp (SourceSchedule.zz01 A.H u)
   change -↑N≤t+A.offset j-A.innerRule.r ∧ t+A.offset j+A.H u+A.innerRule.r≤N
   dsimp [U,H] at hN
   constructor <;> omega
@@ -8562,12 +8383,12 @@ lemma factors {g : ℕ} {s b : ℤ} (hb : N+x.length≤b)
       exact ⟨p,hp,hm,hs,(hsearch _ _ (hp _)).trans hbN⟩
   by_cases hpres : Present search s b
   · obtain ⟨p,hp',hm,hs',hb'⟩ := hpres
-    rw [factors_present T f hp' hm hs' hb',
-      factors_present T f' hp' hm hs' ((hsearch _ _ (hp' _)).trans hbN')]
+    rw [zz0e T f hp' hm hs' hb',
+      zz0e T f' hp' hm hs' ((hsearch _ _ (hp' _)).trans hbN')]
     congr 2
-    · exact (product_congr T hs' (H.agrees_left (hsearch _ _ (hp' _)))).symm
+    · exact (zz02 T hs' (H.agrees_left (hsearch _ _ (hp' _)))).symm
     · funext i
-      exact (product_congr T (hm (Fin.castSucc_le_succ i))
+      exact (zz02 T (hm (Fin.castSucc_le_succ i))
         (H.agrees_left (hsearch _ _ (hp' _)))).symm
     · exact H.product T hT (hsearch _ _ (hp' _)) hb
   · simp only [BoundarySnapshot.factors,dif_neg hpres,dif_neg (mt hp.mpr hpres)]
@@ -8594,7 +8415,7 @@ lemma guard (E : CanonicalEpisodes.Parameters Alphabet) {O : Finset ℤ} {r k b 
       PeriodicSummary.transition (FreeMonoid.ofList y))
     (hg : E.Guard O r k b f) : E.Guard O r k (b+((y.length:ℤ)-x.length)) f' := by
   have hbN : N≤b+((y.length:ℤ)-x.length) := by have := E.tail_pos;omega
-  have hs := fun t ht => E.searches_congr (hN t ht).1 (H.agrees_left (le_refl N))
+  have hs := fun t ht => E.zz05 (hN t ht).1 (H.agrees_left (le_refl N))
   refine ⟨hg.1,?_,?_,H.endAt (hN r hg.1).1 (hN r hg.1).2 hb hd hm hg.2.2.2⟩
   · intro t ht
     have hv := hg.2.1 t ht
@@ -8603,7 +8424,7 @@ lemma guard (E : CanonicalEpisodes.Parameters Alphabet) {O : Finset ℤ} {r k b 
   · intro t ht
     rw [←(hs t ht).1,←(hs r hg.1).1,←(hs t ht).2,←(hs r hg.1).2]
     exact hg.2.2.1 t ht
-lemma anchor_relative_phase (A : ExceptionalOrigins.Parameters Alphabet J C) {t b r : ℤ}
+lemma zz4d (A : ExceptionalOrigins.Parameters Alphabet J C) {t b r : ℤ}
     (hv : A.endRule.Visible (-N) N (t+A.endRule.offset))
     (hd : (A.B:ℤ)∣(y.length:ℤ)-x.length)
     (hφ : A.φ ((y.length:ℤ)-x.length)=0) :
@@ -8611,7 +8432,7 @@ lemma anchor_relative_phase (A : ExceptionalOrigins.Parameters Alphabet J C) {t 
       A.residue (A.anchor f' (b+((y.length:ℤ)-x.length)-A.endRule.tail) t-r) ∧
     A.φ (A.anchor f (b-A.endRule.tail) t-r)=
       A.φ (A.anchor f' (b+((y.length:ℤ)-x.length)-A.endRule.tail) t-r) := by
-  have hs := (A.endRule.searches_congr hv (H.agrees_left (le_refl N))).2
+  have hs := (A.endRule.zz05 hv (H.agrees_left (le_refl N))).2
   unfold ExceptionalOrigins.Parameters.anchor
   rw [←hs]
   cases A.endRule.large f (t+A.endRule.offset) with
@@ -8619,7 +8440,7 @@ lemma anchor_relative_phase (A : ExceptionalOrigins.Parameters Alphabet J C) {t 
   | none =>
     simp only [Option.getD_none]
     constructor
-    · apply A.residue_eq_of_dvd
+    · apply A.zz31
       convert hd using 1
       ring
     · rw [show b+((y.length:ℤ)-x.length)-A.endRule.tail-r=
@@ -8638,7 +8459,7 @@ lemma decoder (A : ExceptionalOrigins.Parameters Alphabet J C) {P : Type uP}
     (ht : SuffixDecoder.Test A τ reference k b f decoded) :
     SuffixDecoder.Test A τ reference k (b+((y.length:ℤ)-x.length)) f' decoded := by
   have hbN : N≤b+((y.length:ℤ)-x.length) := by have := A.endRule.tail_pos;omega
-  have hs := fun t => A.endRule.searches_congr (hN t).base (H.agrees_left (le_refl N))
+  have hs := fun t => A.endRule.zz05 (hN t).base (H.agrees_left (le_refl N))
   have hfail := fun t => H.failed A hw₀ (hN t) hB hφ
   refine ⟨?_,?_,⟨(hfail decoded).mp ht.unique.1,?_⟩,?_⟩
   · intro t
@@ -8671,7 +8492,7 @@ lemma clock_eq_of_dvd (φ : ℤ →+ (C → RobustClock.Circle)) {n : ℕ}
     (hφ : φ (n:ℤ)=0) {δ : ℤ} (hδ : (n:ℤ)∣δ) : φ δ=0 := by
   obtain ⟨k,rfl⟩ := hδ
   rw [mul_comm,←Int.zsmul_eq_mul,map_zsmul,hφ,smul_zero]
-lemma wordTest_regular [Finite Alphabet] [Finite M]
+lemma zz3o [Finite Alphabet] [Finite M]
     (A : ExceptionalOrigins.Parameters Alphabet J C) (T : FreeMonoid Alphabet →* M)
     (n : ℕ) (hn : 0<n) (hφ : A.φ (n:ℤ)=0) (N : ℕ)
     (R : (ℤ → Alphabet) → ℤ → Prop)
@@ -8692,15 +8513,15 @@ lemma wordTest_regular [Finite Alphabet] [Finite M]
     Fintype.ofEquiv (Option (ZMod p) → Option (ZMod p))
       (Equiv.refl _ |>.trans MulOpposite.opEquiv)
   let U := (T.prod (PeriodicSummary.lengthMod m)).prod (PeriodicSummary.transition (p := p))
-  apply FiniteRecognition.regular_sandwich U N A.endRule.tail.toNat
+  apply FiniteRecognition.zz1n U N A.endRule.tail.toNat
   intro a b x y ha hb he
   have ht : (A.endRule.tail.toNat:ℤ)=A.endRule.tail := Int.toNat_of_nonneg A.endRule.tail_pos.le
   have trans : ∀ (x y : List Alphabet), U (FreeMonoid.ofList x)=U (FreeMonoid.ofList y) →
       a++x++b∈wordTest R → a++y++b∈wordTest R := by
     intro x y he ⟨f,hf,hw⟩
     let f' := splice f N x y
-    have H : Frame f f' N x y := by simpa only [ha] using splice_frame hf y
-    have hdiv := PeriodicSummary.lengthMod_dvd (congrArg (Prod.snd ∘ Prod.fst) he)
+    have H : Frame f f' N x y := by simpa only [ha] using zz4l hf y
+    have hdiv := PeriodicSummary.zz3l (congrArg (Prod.snd ∘ Prod.fst) he)
     have hB : (A.B:ℤ)∣(y.length:ℤ)-x.length :=
       (show (A.B:ℤ)∣(m:ℤ) by exact_mod_cast dvd_mul_of_dvd_left (dvd_mul_right A.B n) p).trans hdiv
     have hn' : (n:ℤ)∣(y.length:ℤ)-x.length :=
@@ -8709,7 +8530,7 @@ lemma wordTest_regular [Finite Alphabet] [Finite M]
       (show (p:ℤ)∣(m:ℤ) by exact_mod_cast dvd_mul_left p (A.B*n)).trans hdiv
     have hh := hc f f' _ x y H (by simp only [List.length_append,Nat.cast_add,ha,hb];omega)
       ⟨congrArg (Prod.fst ∘ Prod.fst) he,hB,hp',congrArg Prod.snd he,clock_eq_of_dvd A.φ hφ hn'⟩ hw
-    refine ⟨f',by simpa only [ha] using splice_realizes hf y,?_⟩
+    refine ⟨f',by simpa only [ha] using zz27 hf y,?_⟩
     have hl : ((a++y++b).length:ℤ)=((a++x++b).length:ℤ)+((y.length:ℤ)-x.length) := by
       simp only [List.length_append,Nat.cast_add]
       omega
@@ -8726,7 +8547,7 @@ lemma ending_middle (L : Language Alphabet) (D : ℕ)
     ∃ N : ℕ, ∀ w∈L, w.length≤N+C.tail.toNat ∨ ∃ (f v : ℤ → Alphabet) (p : ℕ),
       Realizes w 0 f ∧ N+C.tail.toNat≤w.length ∧ 0<p ∧ p≤C.d ∧
         Function.Periodic v (p:ℤ) ∧ AgreesOn f v N (w.length-C.tail.toNat) := by
-  obtain ⟨N,_,hN⟩ := C.exists_uniform_horizon D
+  obtain ⟨N,_,hN⟩ := C.zz18 D
   refine ⟨N,?_⟩
   intro w hw
   by_cases hl : w.length≤N+C.tail.toNat
@@ -8737,7 +8558,7 @@ lemma ending_middle (L : Language Alphabet) (D : ℕ)
     cases hη : C.small f (t+C.offset) with
     | some q =>
       have hq := ((EndSearch.search_some C.B_pos C.S_nonneg).mp hη).1.2
-      have hwidth := (EndSearch.width_bounds (x := q-(t+C.offset)) (a := C.d)
+      have hwidth := (EndSearch.zz0a (x := q-(t+C.offset)) (a := C.d)
         C.B_pos C.S_nonneg).2
       have hright := (abs_le.mp (hq.trans hwidth)).2
       rw [hη] at he
@@ -8752,12 +8573,12 @@ lemma ending_middle (L : Language Alphabet) (D : ℕ)
       intro z hz hz'
       have hseed := (hN t ht).1.2.2.2
       exact hmis.2.2 z (by omega) (by omega)
-lemma ending_height [Finite Alphabet] (L : Language Alphabet) (hreg : L.IsRegular) (D : ℕ)
+lemma zz3n [Finite Alphabet] (L : Language Alphabet) (hreg : L.IsRegular) (D : ℕ)
     (hL : ∀ w∈L, ∃ f t, Realizes w 0 f ∧ |t|≤(D:ℤ) ∧
       EndAt C.d C.K C.tail f (t+C.offset) (C.small f (t+C.offset)) w.length) :
     HasHeightAtMost L 1 := by
   obtain ⟨N,hN⟩ := C.ending_middle L D hL
-  exact PeriodicTemplates.regular_middle_height L hreg
+  exact PeriodicTemplates.zz1a L hreg
     (N+C.tail.toNat) N C.tail.toNat C.d hN
 end CanonicalEpisodes.Parameters
 namespace ExceptionalOrigins.Parameters
@@ -8769,10 +8590,10 @@ structure Inspection (D N : ℕ) : Prop where
   inner : ∀ (t : ℤ), |t|≤(D:ℤ) → ∀ j u, A.InnerVisible (-(N:ℤ)) N t j u
   strict : ∀ (t : ℤ), |t|≤(D:ℤ) →
     t+A.endRule.offset+(A.endRule.d:ℤ)+(A.endRule.B-1)*A.endRule.S<N
-lemma exists_inspection [Fintype J] (D : ℕ) : ∃ N : ℕ, A.Inspection D N := by
+lemma zz36 [Fintype J] (D : ℕ) : ∃ N : ℕ, A.Inspection D N := by
   obtain ⟨N₁,h₁,V₁⟩ := A.exists_horizon D
   obtain ⟨N₂,h₂,V₂⟩ := A.exists_inner_horizon D
-  obtain ⟨N₃,h₃,V₃⟩ := A.endRule.exists_uniform_horizon D
+  obtain ⟨N₃,h₃,V₃⟩ := A.endRule.zz18 D
   let N := max N₁ (max N₂ N₃)
   have n₁ : N₁≤N := le_max_left _ _
   have n₂ : N₂≤N := (le_max_left _ _).trans (le_max_right _ _)
@@ -8806,7 +8627,7 @@ lemma piece_left_any {s t : ℤ} (ht : t≤N) : piece f s t=piece f' s t := by
   apply List.ofFn_inj.mpr
   funext i
   exact (H.left _ (by have hi := i.isLt;omega)).symm
-lemma product_left_any (T : FreeMonoid Alphabet →* M) {s t : ℤ} (ht : t≤N) :
+lemma zz3v (T : FreeMonoid Alphabet →* M) {s t : ℤ} (ht : t≤N) :
     WordIntervals.product T f s t=WordIntervals.product T f' s t :=
   congrArg (fun w => T (FreeMonoid.ofList w)) (H.piece_left_any ht)
 lemma observedSuffix {V : Type uV}
@@ -8819,14 +8640,14 @@ lemma observedSuffix {V : Type uV}
   subst search'
   have hpos : ∀ i, tag.j.val < i.val → BoundarySnapshot.positions search i≤N := by
     intro i hi
-    exact hsearch i _ (BoundarySnapshot.positions_return (hq.present i hi))
+    exact hsearch i _ (BoundarySnapshot.zz0b (hq.present i hi))
   have hg : tag.j.val < (Fin.last g).val := tag.j.isLt
   have hbN : N≤b+((y.length:ℤ)-x.length) := by omega
   refine ⟨⟨hq.present,?_,?_⟩,?_,hq.ordered⟩
   · rw [H.product T hT (hpos _ hg) hb]
     exact hq.final
   · intro i hi
-    rw [←H.product_left_any T (hpos _ (by exact Nat.lt_succ_of_lt hi))]
+    rw [←H.zz3v T (hpos _ (by exact Nat.lt_succ_of_lt hi))]
     exact hq.later i hi
   · intro i hi
     exact ⟨(hq.bounds i hi).1,(hpos i hi).trans hbN⟩
@@ -8861,7 +8682,7 @@ lemma suffix_splice {N : ℕ} (HN : A.Inspection (originBound A H) N)
   have hbn : (N:ℤ)+x.length≤b := by have := A.endRule.tail_pos;omega
   have hvis := fun t ht => (HN.full t (origin_bound A H ht) (0:ℤ)).base
   have href : -reference∈H.origins 0 := by simpa only [zero_sub] using hq.guard.1
-  have hphase := HF.anchor_relative_phase A (t := -reference) (b := b) (r := 0)
+  have hphase := HF.zz4d A (t := -reference) (b := b) (r := 0)
     (hvis _ href) hsum.residue_dvd hsum.clock_eq
   simp only [sub_zero] at hphase
   have hbN : (N:ℤ)≤b+((y.length:ℤ)-x.length) := by omega
@@ -8899,7 +8720,7 @@ lemma suffix_splice {N : ℕ} (HN : A.Inspection (originBound A H) N)
         simp only [zero_sub] at ho ⊢
         exact hs.symm.trans (ho.trans (congrFun hsearch i))
       · have hh := HF.observedSuffix T hsum.monoid_eq hbn hsearch (fun i q hq => by
-          have hb' := A.inner_bounds hq
+          have hb' := A.zz0q hq
           have hv' := (hbase i).2
           have hr := A.innerRule.radius_ge
           omega) (by simpa only [zero_sub] using present.observed)
@@ -8925,7 +8746,7 @@ lemma hypothetical_splice {N : ℕ} {f f' : ℤ → Alphabet} {x y : List Alphab
     funext j
     exact A.inner_congr (hv j u) (HF.agrees_left (le_refl _))
   have hl := HF.later T ha hb hsum.monoid_eq (OuterStream.search A f u t) (fun j q hq => by
-    have hq' := A.inner_bounds hq
+    have hq' := A.zz0q hq
     have hv' := (hv j u).2
     have hr := A.innerRule.radius_ge
     omega)
@@ -8938,7 +8759,7 @@ noncomputable def inspectionBound : ℕ :=
 omit [Monoid M] in
 lemma origin_bound (slot : Roster M (V × K) K g' μ) :
     |SuffixDecoder.origin p lag 0 slot|≤(inspectionBound early p lag:ℤ) := by
-  have hp := abs_le.mp (SourceSchedule.abs_le_absoluteBound p slot)
+  have hp := abs_le.mp (SourceSchedule.zz01 p slot)
   have hl := abs_le.mp (le_refl |lag|)
   have hn : (0:ℤ)≤SourceSchedule.absoluteBound early := Int.natCast_nonneg _
   rw [abs_le]
@@ -8947,8 +8768,8 @@ lemma origin_bound (slot : Roster M (V × K) K g' μ) :
 omit [Monoid M] in
 lemma boundary_bound (slot : Roster M (V × K) K g' μ) (i : Fin (g'+1)) :
     -p slot+early i≤(inspectionBound early p lag:ℤ) := by
-  have hp := abs_le.mp (SourceSchedule.abs_le_absoluteBound p slot)
-  have he := abs_le.mp (SourceSchedule.abs_le_absoluteBound early i)
+  have hp := abs_le.mp (SourceSchedule.zz01 p slot)
+  have he := abs_le.mp (SourceSchedule.zz01 early i)
   have hl : (0:ℤ)≤lag.natAbs := Int.natCast_nonneg _
   simp only [inspectionBound,Nat.cast_add]
   omega
@@ -8967,7 +8788,7 @@ lemma suffix_splice {N : ℕ} (HN : A.Inspection (inspectionBound early p lag) N
     hsum.residue_dvd hsum.clock_eq hq.decoder,?_,?_⟩
   · intro i hi
     have hb' := (boundary_bound early p lag slot i.val.succ).trans hD
-    simpa only [zero_sub] using (HF.product_left_any T hb').symm.trans (by simpa only [zero_sub] using hq.observed.later i hi)
+    simpa only [zero_sub] using (HF.zz3v T hb').symm.trans (by simpa only [zero_sub] using hq.observed.later i hi)
   · have hend : A.endRule.Visible (-(N:ℤ)) N (-p slot+lag+A.endRule.offset) := by
       simpa only [SuffixDecoder.origin,zero_add,add_zero,sub_eq_add_neg,add_assoc,add_comm,add_left_comm] using hbase slot
     have hi : ∀ j u, A.InnerVisible (-(N:ℤ)) N (-p slot+lag) j u := by
@@ -8982,11 +8803,6 @@ lemma suffix_splice {N : ℕ} (HN : A.Inspection (inspectionBound early p lag) N
 end InnerStream
 namespace StreamSplice
 variable {Alphabet : Type uAlphabet4}
-lemma wordTest_finite [Finite Alphabet] {R : (ℤ → Alphabet) → ℤ → Prop} (N : ℕ)
-    (hR : ∀ f b, R f b → b≤N) : (wordTest R : Set (List Alphabet)).Finite := by
-  apply (List.finite_length_le Alphabet N).subset
-  rintro w ⟨f,_,hw⟩
-  exact_mod_cast hR f _ hw
 end StreamSplice
 namespace OuterStream
 open WordIntervals LocalMarkers StreamSplice SplitMetadata BoundarySnapshot
@@ -9023,14 +8839,14 @@ lemma prefix_height [Finite Alphabet] (lag : ℤ) (x : V) :
   HasHeightAtMost.finite _ (prefix_finite A H clock T ρ β lag x) 0
 lemma suffix_regular [Finite Alphabet] (n : ℕ) (hn : 0<n) (hφ : A.φ (n:ℤ)=0)
     (reference : ℤ) (y : V) : (suffixLanguage A H clock T ρ reference y).IsRegular := by
-  obtain ⟨N,HN⟩ := A.exists_inspection (originBound A H)
+  obtain ⟨N,HN⟩ := A.zz36 (originBound A H)
   apply FiniteRecognition.regular_iSup
   intro tag
-  exact wordTest_regular A T n hn hφ N _ (fun f f' b x y HF hb hs hq =>
+  exact zz3o A T n hn hφ N _ (fun f f' b x y HF hb hs hq =>
     suffix_splice A H clock T ρ HN HF hb hs hq)
 lemma suffix_height [Finite Alphabet] (n : ℕ) (hn : 0<n) (hφ : A.φ (n:ℤ)=0)
     (reference : ℤ) (y : V) : HasHeightAtMost (suffixLanguage A H clock T ρ reference y) 1 := by
-  apply A.endRule.ending_height _ (suffix_regular A H clock T ρ n hn hφ reference y)
+  apply A.endRule.zz3n _ (suffix_regular A H clock T ρ n hn hφ reference y)
     (originBound A H)
   intro w hw
   obtain ⟨tag,f,hf,hq⟩ := Language.mem_iSup.mp hw
@@ -9059,7 +8875,7 @@ lemma prefix_finite [Finite Alphabet] (x : V × K) :
   apply (List.finite_length_le Alphabet (SourceSchedule.absoluteBound p)).subset
   intro w hw
   obtain ⟨slot,f,_,hp⟩ := Language.mem_iSup.mp hw
-  have hb := (abs_le.mp (SourceSchedule.abs_le_absoluteBound p slot.val)).2
+  have hb := (abs_le.mp (SourceSchedule.zz01 p slot.val)).2
   have hwlen : (w.length:ℤ)≤SourceSchedule.absoluteBound p := by rw [hp.cut];simpa only [zero_add] using hb
   exact_mod_cast hwlen
 lemma prefix_height [Finite Alphabet] (x : V × K) :
@@ -9068,15 +8884,15 @@ lemma prefix_height [Finite Alphabet] (x : V × K) :
 lemma suffix_regular [Finite Alphabet] (n : ℕ) (hn : 0<n) (hφ : A.φ (n:ℤ)=0)
     (hw₀ : 0≤A.w₀) (reference : Roster M (V × K) K g' μ) (y : V × K) :
     (suffixLanguage A clock T ρ β early p lag reference y).IsRegular := by
-  obtain ⟨N,HN⟩ := A.exists_inspection (inspectionBound early p lag)
+  obtain ⟨N,HN⟩ := A.zz36 (inspectionBound early p lag)
   apply FiniteRecognition.regular_iSup
   intro slot
-  exact wordTest_regular A T n hn hφ N _ (fun f f' b x y HF hb hs hq =>
+  exact zz3o A T n hn hφ N _ (fun f f' b x y HF hb hs hq =>
     suffix_splice A clock T ρ β early p lag HN hw₀ HF hb hs hq)
 lemma suffix_height [Finite Alphabet] (n : ℕ) (hn : 0<n) (hφ : A.φ (n:ℤ)=0)
     (hw₀ : 0≤A.w₀) (reference : Roster M (V × K) K g' μ) (y : V × K) :
     HasHeightAtMost (suffixLanguage A clock T ρ β early p lag reference y) 1 := by
-  apply A.endRule.ending_height _ (suffix_regular A clock T ρ β early p lag n hn hφ hw₀ reference y)
+  apply A.endRule.zz3n _ (suffix_regular A clock T ρ β early p lag n hn hφ hw₀ reference y)
     (inspectionBound early p lag)
   intro w hw
   obtain ⟨slot,f,hf,hq⟩ := Language.mem_iSup.mp hw
@@ -9122,7 +8938,7 @@ lemma markers {d K : ℕ} (R : Rule Alphabet d K) (f : ℤ → Alphabet) (a x : 
     x∈R.markers (shift f a) ↔ x-a∈R.markers f := by
   change x∈R.markers (fun i => f (i-a)) ↔ x-a∈R.markers f
   simpa only [sub_eq_add_neg] using R.translate f (-a) x
-lemma marker_search {S S' : Set ℤ} (a : ℤ) (hS : ∀ x, x∈S' ↔ x-a∈S) (l r : ℤ) :
+lemma zz3k {S S' : Set ℤ} (a : ℤ) (hS : ∀ x, x∈S' ↔ x-a∈S) (l r : ℤ) :
     MarkerSearch.search S' (l+a) (r+a)=(MarkerSearch.search S l r).map (fun x => x+a) := by
   cases he : MarkerSearch.search S l r with
   | none =>
@@ -9162,7 +8978,7 @@ lemma agrees {f v : ℤ → Alphabet} {s b : ℤ} (hf : AgreesOn f v s b) (a : �
     AgreesOn (shift f a) (shift v a) (s+a) (b+a) := by
   intro x hx hx'
   exact hf (x-a) (by omega) (by omega)
-lemma continuation {d K : ℕ} {f v : ℤ → Alphabet} {z : ℤ}
+lemma zz0w {d K : ℕ} {f v : ℤ → Alphabet} {z : ℤ}
     (hv : ShortContinuation d K f z v) (a : ℤ) :
     ShortContinuation d K (shift f a) (z+a) (shift v a) := by
   obtain ⟨⟨p,hp,hpd,hper⟩,hv⟩ := hv
@@ -9182,18 +8998,18 @@ lemma ending {d K : ℕ} {tail z b : ℤ} {f : ℤ → Alphabet} {op : Option �
   | some q => dsimp [EpisodeEnd.EndAt] at he ⊢;omega
   | none =>
     obtain ⟨v,hv,hm⟩ := he
-    refine ⟨shift v a,continuation hv a,?_⟩
+    refine ⟨shift v a,zz0w hv a,?_⟩
     simpa only [show b-tail+a=b+a-tail by ring] using mismatch hm a
 lemma inner_failure {S S' : Set ℤ} (a : ℤ) (hS : ∀ x, x∈S' ↔ x-a∈S) (z H w E : ℤ) :
     MarkerSearch.InnerFailure S' (z+a) H w E ↔ MarkerSearch.InnerFailure S z H w E := by
   have hs (v : ℤ) : MarkerSearch.search S' (z+a+v) (z+a+H+v)=
       (MarkerSearch.search S (z+v) (z+H+v)).map (fun x => x+a) := by
     rw [show z+a+v=(z+v)+a by ring,show z+a+H+v=(z+H+v)+a by ring]
-    exact marker_search a hS (z+v) (z+H+v)
+    exact zz3k a hS (z+v) (z+H+v)
   have hz : MarkerSearch.search S' (z+a) (z+a+H)=
       (MarkerSearch.search S z (z+H)).map (fun x => x+a) := by
     rw [show z+a+H=(z+H)+a by ring]
-    exact marker_search a hS z (z+H)
+    exact zz3k a hS z (z+H)
   unfold MarkerSearch.InnerFailure
   rw [hz]
   apply or_congr
@@ -9267,7 +9083,7 @@ lemma inner_shift (f : ℤ → Alphabet) (j : J) (u : Fin A.B) (t a : ℤ) :
   unfold inner
   rw [show t+a+A.offset j=(t+A.offset j)+a by ring,
     show t+A.offset j+a+A.H u=(t+A.offset j+A.H u)+a by ring]
-  exact marker_search a (markers A.innerRule f a) (t+A.offset j) (t+A.offset j+A.H u)
+  exact zz3k a (markers A.innerRule f a) (t+A.offset j) (t+A.offset j+A.H u)
 lemma anchor_shift (f : ℤ → Alphabet) (q t a : ℤ) :
     A.anchor (shift f a) (q+a) (t+a)=A.anchor f q t+a := by
   unfold anchor
@@ -9374,16 +9190,11 @@ lemma factors_shift (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
   by_cases hp : Present search s b
   · obtain ⟨p,hp,hm,hs,hb⟩ := hp
     have hps (i) : translated search a i=some (p i+a) := by simp only [translated,hp,Option.map_some]
-    rw [factors_present T (shift f a) hps (by intro i j h; have := hm h; dsimp; omega)
-      (by omega) (by omega),factors_present T f hp hm hs hb]
+    rw [zz0e T (shift f a) hps (by intro i j h; have := hm h; dsimp; omega)
+      (by omega) (by omega),zz0e T f hp hm hs hb]
     simp only [StreamShift.product]
   · have hn := mt (present_shift_iff search s b a).mp hp
     simp only [factors,dif_neg hp,dif_neg hn]
-lemma actual_shift (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
-    (search : Fin (g+1) → Option ℤ) (s b a : ℤ) :
-    actual T (shift f a) (s+a) (b+a) (translated search a)=actual T f s b search := by
-  apply ClockAffine.Snapshot.ext (StreamShift.product T f s b a)
-  exact factors_shift T f search s b a
 lemma later_shift (T : FreeMonoid Alphabet →* M) (f : ℤ → Alphabet)
     (search : Fin (g+1) → Option ℤ) (s b a : ℤ) :
     later T (shift f a) (s+a) (b+a) (translated search a)=later T f s b search := by
@@ -9412,25 +9223,6 @@ open StreamShift BoundarySnapshot
 variable {Alphabet : Type uAlphabet} {M : Type uM} {S : Type uS} {K : Type uK} [Monoid M] [Field K] [AddCommGroup S] [Module K S]
     {g B : ℕ} (T : FreeMonoid Alphabet →* M) (ρ : M → (S →ₗ[K] S))
     (β : M → M → (Fin g → M) → S)
-lemma prefix_shift {tag : SplitMetadata.MainTag M S g B} {f : ℤ → Alphabet} {s k : ℤ}
-    {search : Fin (g+1) → Option ℤ} (hp : PrefixRead T ρ β tag f s k search) (a : ℤ) :
-    PrefixRead T ρ β tag (shift f a) (s+a) (k+a) (translated search a) := by
-  have hpos (i : Fin (g+1)) (hi : i.val≤tag.j.val) := translated_position (hp.present i hi) a
-  have hz : (0 : Fin (g+1)).val≤tag.j.val := Nat.zero_le _
-  refine ⟨⟨fun i hi h => hp.present i hi ((translated_none search a i).mp h),?_,?_,hp.certificate⟩,?_,?_⟩
-  · rw [hpos 0 hz,StreamShift.product]
-    exact hp.initial
-  · intro i hi
-    rw [hpos i.val.castSucc (by exact hi.le),hpos i.val.succ (by exact hi),StreamShift.product]
-    exact hp.earlier i hi
-  · intro i hi
-    rw [hpos i hi]
-    have := hp.bounds i hi
-    constructor <;> omega
-  · intro i hi
-    rw [hpos i.castSucc (by exact hi.le),hpos i.succ (by exact hi)]
-    have := hp.ordered i hi
-    omega
 omit [Field K] [AddCommGroup S] [Module K S] in
 lemma suffix_shift {tag : SplitMetadata.MainTag M S g B} {f : ℤ → Alphabet} {k b : ℤ}
     {search : Fin (g+1) → Option ℤ} (hq : SuffixRead T tag f k b search) (a : ℤ) :
@@ -9465,36 +9257,6 @@ lemma search_shift (f : ℤ → Alphabet) (u : Fin A.B) (t a : ℤ) :
     search A (shift f a) u (t+a)=translated (search A f u t) a := by
   funext i
   exact A.inner_shift f i u t a
-omit [Fintype M] [Fintype C] in
-lemma snapshot_shift (f : ℤ → Alphabet) (s b t a : ℤ) :
-    snapshot A T (shift f a) (s+a) (b+a) (t+a)=snapshot A T f s b t := by
-  unfold snapshot
-  rw [show b+a-A.endRule.tail=(b-A.endRule.tail)+a by ring,A.anchor_shift,
-    add_sub_add_right_eq_sub,search_shift,actual_shift]
-lemma update_shift (f : ℤ → Alphabet) (s b t a : ℤ) (x : V) :
-    update A clock T ρ β (shift f a) (s+a) (b+a) (t+a) x=update A clock T ρ β f s b t x := by
-  unfold update
-  rw [show b+a-A.endRule.tail=(b-A.endRule.tail)+a by ring,A.anchor_shift,
-    add_sub_add_right_eq_sub,snapshot_shift]
-lemma prefix_shift {tag : Tag M V g A.B} {f : ℤ → Alphabet} {s t k : ℤ}
-    (hp : Prefix A H clock T ρ β tag f s t k) (a : ℤ) :
-    Prefix A H clock T ρ β tag (shift f a) (s+a) (t+a) (k+a) := by
-  refine ⟨by have := hp.positive;omega,?_,?_,?_⟩
-  · obtain ⟨i,hi,hcut⟩ := hp.cut
-    exact ⟨i,hi,by omega⟩
-  · simpa only [add_sub_add_right_eq_sub] using hp.clock_mem
-  · cases tag with
-    | inl tag =>
-      have hm : PrefixMain A T ρ β tag f s t k := hp.letter_test
-      refine ⟨fun i hi => A.innerVisible_shift (hm.visible i hi) a,?_⟩
-      rw [search_shift]
-      exact ObservedMain.prefix_shift T ρ β hm.observed a
-    | inr tag =>
-      have hm : PrefixPeriodic A T tag f s t k := hp.letter_test
-      refine ⟨A.innerVisible_shift hm.visible a,?_,?_⟩
-      · rw [A.inner_shift,hm.absent,Option.map_none]
-      · rw [StreamShift.product]
-        exact hm.product_eq
 omit [Monoid M] [Field K] [AddCommGroup V] [Module K V] [Fintype M] [Fintype V]
   [Fintype P] [Fintype C] in
 lemma origins_shift (k a : ℤ) : H.origins (k+a)=(H.origins k).image (fun x => x+a) := by
@@ -9504,7 +9266,7 @@ lemma origins_shift (k a : ℤ) : H.origins (k+a)=(H.origins k).image (fun x => 
   dsimp
   ring
 omit [Fintype C] in
-lemma suffixAnchor_shift (f : ℤ → Alphabet) (reference k b a : ℤ) :
+lemma zz2f (f : ℤ → Alphabet) (reference k b a : ℤ) :
     suffixAnchor A reference (k+a) (b+a) (shift f a)=suffixAnchor A reference k b f+a := by
   unfold suffixAnchor
   rw [show b+a-A.endRule.tail=(b-A.endRule.tail)+a by ring,
@@ -9515,9 +9277,9 @@ lemma suffix_shift {tag : Tag M V g A.B} {f : ℤ → Alphabet} {reference k b :
   refine ⟨by have := hq.ordered;omega,?_,?_,?_,?_⟩
   · rw [origins_shift,show k+a-reference=(k-reference)+a by ring]
     exact A.endRule.guard_shift hq.guard a
-  · rw [suffixAnchor_shift,add_sub_add_right_eq_sub]
+  · rw [zz2f,add_sub_add_right_eq_sub]
     exact hq.clock_mem
-  · rw [suffixAnchor_shift,add_sub_add_right_eq_sub]
+  · rw [zz2f,add_sub_add_right_eq_sub]
     exact hq.residue_eq
   · cases tag with
     | inr tag =>
@@ -9554,24 +9316,6 @@ lemma hypothetical_shift (f : ℤ → Alphabet) (s b t a : ℤ) :
   dsimp only
   rw [add_sub_add_right_eq_sub,OuterStream.search_shift,
     show s+a+early (Fin.last g')=(s+early (Fin.last g'))+a by ring,later_shift]
-lemma update_shift (f : ℤ → Alphabet) (s b t a : ℤ) (x : V × K) :
-    update A clock T ρ β early γ (shift f a) (s+a) (b+a) (t+a) x=
-      update A clock T ρ β early γ f s b t x := by
-  have hd (i : Fin g') :
-      WordIntervals.product T (shift f a) (s+a+early i.castSucc) (s+a+early i.succ)=
-      WordIntervals.product T f (s+early i.castSucc) (s+early i.succ) := by
-    rw [show s+a+early i.castSucc=(s+early i.castSucc)+a by ring,
-      show s+a+early i.succ=(s+early i.succ)+a by ring,StreamShift.product]
-  simp only [update,hypothetical_shift,hd]
-omit [Fintype M] [Fintype V] in
-lemma prefix_shift {slot : Roster M (V × K) K g' μ} {f : ℤ → Alphabet} {s k : ℤ}
-    (hp : Prefix T early γ p slot f s k) (a : ℤ) :
-    Prefix T early γ p slot (shift f a) (s+a) (k+a) := by
-  refine ⟨by have := hp.cut;omega,⟨?_,hp.observed.certificate⟩⟩
-  intro i hi
-  rw [show s+a+early i.val.castSucc=(s+early i.val.castSucc)+a by ring,
-    show s+a+early i.val.succ=(s+early i.val.succ)+a by ring,StreamShift.product]
-  exact hp.observed.earlier i hi
 lemma suffix_shift {reference slot : Roster M (V × K) K g' μ} {f : ℤ → Alphabet} {k b : ℤ}
     (hq : Suffix A clock T ρ β early p lag reference slot f k b) (a : ℤ) :
     Suffix A clock T ρ β early p lag reference slot (shift f a) (k+a) (b+a) := by
@@ -9593,15 +9337,12 @@ end InnerStream
 namespace WordIntervals
 variable {Alphabet : Type uAlphabet4}
 noncomputable def stream [Nonempty Alphabet] (w : List Alphabet) : ℤ → Alphabet :=
-  Classical.choose (realizes_exists w 0)
-lemma stream_realizes [Nonempty Alphabet] (w : List Alphabet) : Realizes w 0 (stream w) :=
-  Classical.choose_spec (realizes_exists w 0)
+  Classical.choose (zz29 w 0)
+lemma zz04 [Nonempty Alphabet] (w : List Alphabet) : Realizes w 0 (stream w) :=
+  Classical.choose_spec (zz29 w 0)
 lemma Realizes.same {w : List Alphabet} {f g : ℤ → Alphabet} {s : ℤ}
     (hf : Realizes w s f) (hg : Realizes w s g) : LocalMarkers.AgreesOn f g s (s+w.length) :=
   hf.agrees hg List.prefix_rfl
-lemma Realizes.pair_prefix {u v w : List Alphabet} {f : ℤ → Alphabet}
-    (hf : Realizes w 0 f) (hpair : u++v <+: w) : Realizes u 0 f :=
-  (hf.pfx hpair).append_left
 end WordIntervals
 end GeneralizedStarHeight
 end OAI
@@ -9620,20 +9361,20 @@ lemma end_congr {f g : ℤ → Alphabet} {s b z : ℤ}
     (hv : C.Visible s b z) (he : AgreesOn f g s b)
     (hf : EndAt C.d C.K C.tail f z (C.small f z) b) :
     EndAt C.d C.K C.tail g z (C.small g z) b := by
-  rw [←(C.searches_congr hv he).1]
+  rw [←(C.zz05 hv he).1]
   cases hη : C.small f z with
   | some q => simpa only [hη,EndAt] using hf
   | none =>
     rw [hη] at hf
     obtain ⟨v,hv',hm⟩ := hf
-    refine ⟨v,(shortCont_congr (fun x hx hx' => he x (hv.2.2.1.trans hx)
+    refine ⟨v,(zz28 (fun x hx hx' => he x (hv.2.2.1.trans hx)
       (hx'.trans_le hv.2.2.2))).mp hv',hm.1,?_,?_⟩
     · intro h
       apply hm.2.1
       exact (he _ (by have := hm.1; have := hv.2.2.1;omega) (by have := C.tail_pos;omega)).trans h
     · intro x hx hx'
       exact (he x (hv.2.2.1.trans hx) (by have := C.tail_pos;omega)).symm.trans (hm.2.2 x hx hx')
-lemma complete_realizes {lag : ℤ} {w : List Alphabet} (hw : w∈C.complete lag)
+lemma zz0d {lag : ℤ} {w : List Alphabet} (hw : w∈C.complete lag)
     {f : ℤ → Alphabet} (hf : Realizes w 0 f) :
     C.Visible 0 w.length (lag+C.offset) ∧
       EndAt C.d C.K C.tail f (lag+C.offset) (C.small f (lag+C.offset)) w.length := by
@@ -9644,18 +9385,18 @@ end CanonicalEpisodes.Parameters
 namespace ExceptionalOrigins.Parameters
 open WordIntervals LocalMarkers
 variable {Alphabet : Type uAlphabet2} {J : Type uJ} {C : Type uC} (A : ExceptionalOrigins.Parameters Alphabet J C)
-lemma anchor_congr {f g : ℤ → Alphabet} {s b t Q : ℤ}
+lemma zz2s {f g : ℤ → Alphabet} {s b t Q : ℤ}
     (hv : A.Visible s b t Q) (he : AgreesOn f g s b) :
     A.anchor f (b-A.endRule.tail) t=A.anchor g (b-A.endRule.tail) t := by
   unfold anchor
-  rw [(A.endRule.searches_congr hv.base he).2]
-lemma failedLanguage_iff {f : ℤ → Alphabet} {w : List Alphabet} {t : ℤ}
+  rw [(A.endRule.zz05 hv.base he).2]
+lemma zz14 {f : ℤ → Alphabet} {w : List Alphabet} {t : ℤ}
     (hw₀ : 0≤A.w₀) (hv : A.Visible 0 w.length t (A.anchor f (w.length-A.endRule.tail) t)) (hf : Realizes w 0 f) :
     w∈A.failedLanguage t ↔ A.Failed f t (A.anchor f (w.length-A.endRule.tail) t) := by
   constructor
   · rintro ⟨g,hg,hg'⟩
     have he : AgreesOn g f 0 w.length := by simpa only [zero_add] using hg.same hf
-    have hq := A.anchor_congr hv he
+    have hq := A.zz2s hv he
     rw [hq] at hg'
     exact (A.Failed_congr hw₀ hv he).mp hg'
   · exact fun hh => ⟨f,hf,hh⟩
@@ -9673,13 +9414,13 @@ lemma snapshot_congr {f f' : ℤ → Alphabet} {s b t : ℤ} (hs : s≤b)
     (he : AgreesOn f f' s b) (hw₀ : 0≤A.w₀)
     (hv : A.Visible s b t (A.anchor f (b-A.endRule.tail) t)) :
     snapshot A T f s b t=snapshot A T f' s b t := by
-  have hq := A.anchor_congr hv he
+  have hq := A.zz2s hv he
   have hsearch : search A f (A.residue (A.anchor f (b-A.endRule.tail) t-t)) t=
       search A f' (A.residue (A.anchor f' (b-A.endRule.tail) t-t)) t := by
     rw [←hq]
     funext j
-    exact A.inner_congr (hv.innerVisible A hw₀ j) he
-  apply ClockAffine.Snapshot.ext (product_congr T hs he)
+    exact A.inner_congr (hv.zz2q A hw₀ j) he
+  apply ClockAffine.Snapshot.ext (zz02 T hs he)
   change factors T f s b _=factors T f' s b _
   rw [←hsearch]
   exact factors_congr T he
@@ -9688,7 +9429,7 @@ lemma update_congr {f f' : ℤ → Alphabet} {s b t : ℤ} (hs : s≤b)
     (hv : A.Visible s b t (A.anchor f (b-A.endRule.tail) t)) (x : V) :
     update A clock T ρ β f s b t x=update A clock T ρ β f' s b t x := by
   unfold update
-  rw [A.anchor_congr hv he,snapshot_congr A T hs he hw₀ hv]
+  rw [A.zz2s hv he,snapshot_congr A T hs he hw₀ hv]
 noncomputable def wordUpdate [Nonempty Alphabet] (lag : ℤ) (w : List Alphabet) (x : V) : V :=
   update A clock T ρ β (stream w) 0 w.length lag x
 lemma wordUpdate_eq [Nonempty Alphabet] {lag : ℤ} {w : List Alphabet} {f : ℤ → Alphabet}
@@ -9697,7 +9438,7 @@ lemma wordUpdate_eq [Nonempty Alphabet] {lag : ℤ} {w : List Alphabet} {f : ℤ
     wordUpdate A clock T ρ β lag w x=update A clock T ρ β f 0 w.length lag x := by
   symm
   apply update_congr A clock T ρ β (Int.natCast_nonneg _) _ hw₀ hv
-  simpa only [zero_add] using hf.same (stream_realizes w)
+  simpa only [zero_add] using hf.same (zz04 w)
 end OuterStream
 namespace InnerStream
 open WordIntervals LocalMarkers SplitMetadata
@@ -9714,12 +9455,12 @@ lemma update_congr (hm : Monotone early) (h₀ : early 0=0)
     (hv : A.Visible s b t (A.anchor f (b-A.endRule.tail) t)) (x : V × K) :
     update A clock T ρ β early γ f s b t x=update A clock T ρ β early γ f' s b t x := by
   have hmin (i : Fin (g'+1)) : 0≤early i := by rw [←h₀];exact hm (Fin.zero_le i)
-  have hψ := hypothetical_congr A clock T ρ β early (by have := hmin (Fin.last g');omega)
-    hb he (A.anchor_congr hv he) (fun j => hv.innerVisible A hw₀ j)
+  have hψ := zz2i A clock T ρ β early (by have := hmin (Fin.last g');omega)
+    hb he (A.zz2s hv he) (fun j => hv.zz2q A hw₀ j)
   have hd : (fun i : Fin g' => product T f (s+early i.castSucc) (s+early i.succ))=
       fun i : Fin g' => product T f' (s+early i.castSucc) (s+early i.succ) := by
     funext i
-    apply product_congr T (by have := hm (Fin.castSucc_le_succ i);omega)
+    apply zz02 T (by have := hm (Fin.castSucc_le_succ i);omega)
     intro z hz hz'
     exact he z (by have := hmin i.castSucc;omega) (by have := hm (Fin.le_last i.succ);omega)
   unfold update
@@ -9733,28 +9474,28 @@ lemma wordUpdate_eq [Nonempty Alphabet] (hm : Monotone early) (h₀ : early 0=0)
     wordUpdate A clock T ρ β early γ lag w x=update A clock T ρ β early γ f 0 w.length lag x := by
   symm
   apply update_congr A clock T ρ β early γ hm h₀ (by simpa only [zero_add] using hb) _ hw₀ hv
-  simpa only [zero_add] using hf.same (stream_realizes w)
+  simpa only [zero_add] using hf.same (zz04 w)
 end InnerStream
 namespace CanonicalEpisodes.Parameters
 open WordIntervals
 variable {Alphabet : Type uAlphabet5} (C : CanonicalEpisodes.Parameters Alphabet)
 lemma subset_height [Finite Alphabet] {L : Language Alphabet} (lag : ℤ)
     (hreg : L.IsRegular) (hL : L≤C.complete lag) : HasHeightAtMost L 1 := by
-  apply C.ending_height L hreg lag.natAbs
+  apply C.zz3n L hreg lag.natAbs
   intro w hw
   obtain ⟨f,hf,_,he⟩ := hL hw
   exact ⟨f,lag,hf,by simp only [Int.natCast_natAbs];exact le_rfl,he⟩
 lemma complete_height [Finite Alphabet] (lag : ℤ) : HasHeightAtMost (C.complete lag) 1 :=
-  C.subset_height lag (C.complete_regular lag) le_rfl
+  C.subset_height lag (C.zz1p lag) le_rfl
 end CanonicalEpisodes.Parameters
 namespace ExceptionalOrigins.Parameters
 variable {Alphabet : Type uAlphabet6} {J : Type uJ2} {C : Type uC4} (A : ExceptionalOrigins.Parameters Alphabet J C)
 def failedDomain (lag : ℤ) : Language Alphabet := A.endRule.complete lag ⊓ A.failedLanguage lag
-lemma failedDomain_subset (lag : ℤ) : A.failedDomain lag≤A.endRule.complete lag := inf_le_left
+lemma zz0n (lag : ℤ) : A.failedDomain lag≤A.endRule.complete lag := inf_le_left
 lemma failedDomain_height [Finite Alphabet] [Fintype J] (n : ℕ) (hn : 0<n)
     (hφ : A.φ (n:ℤ)=0) (hw₀ : 0≤A.w₀) (lag : ℤ) : HasHeightAtMost (A.failedDomain lag) 1 :=
-  A.endRule.subset_height lag ((A.endRule.complete_regular lag).inf (A.failed_regular n hn hφ hw₀ lag))
-    (A.failedDomain_subset lag)
+  A.endRule.subset_height lag ((A.endRule.zz1p lag).inf (A.failed_regular n hn hφ hw₀ lag))
+    (A.zz0n lag)
 end ExceptionalOrigins.Parameters
 namespace WordIntervals
 variable {Alphabet : Type uAlphabet7}
@@ -9767,8 +9508,8 @@ lemma realizes_cut {w : List Alphabet} {f : ℤ → Alphabet} (hf : Realizes w 0
   have hu : (u.length:ℤ)=k := by simp only [u,List.length_take];omega
   have hh : Realizes (u++v) 0 f := hw ▸ hf
   refine ⟨u,v,hw,hu,hh.append_left,?_⟩
-  simpa only [zero_add,hu] using hh.append_right
-lemma prefix_eq_of_length {u v w : List Alphabet} (hu : u<+:w) (hv : v<+:w)
+  simpa only [zero_add,hu] using hh.zz1m
+lemma zz24 {u v w : List Alphabet} (hu : u<+:w) (hv : v<+:w)
     (hl : u.length=v.length) : u=v := by
   rcases List.prefix_or_prefix_of_prefix hu hv with h|h
   · exact h.eq_of_length hl
@@ -9824,14 +9565,14 @@ lemma word_sound [Nonempty Alphabet] (G : Geometry A H) (lag reference : ℤ) (h
   | cons e fs =>
     have he : e∈A.endRule.complete lag := hes e (by simp)
     let f := stream ((e::fs).flatten)
-    have hf : Realizes ((e::fs).flatten) 0 f := stream_realizes _
+    have hf : Realizes ((e::fs).flatten) 0 f := zz04 _
     have hep : e<+:(e::fs).flatten := by exact ⟨fs.flatten,rfl⟩
     have hef := hf.pfx hep
-    have hend := (A.endRule.complete_realizes he hef).2
+    have hend := (A.endRule.zz0d he hef).2
     have hvis := hvisible f e.length hend
     have hpairf := hf.pfx hpair
     have hpre : AgreesOn fp f 0 u.length := by simpa only [zero_add] using hfp.same hpairf.append_left
-    have hfv : Realizes v (u.length:ℤ) f := by simpa only [zero_add] using hpairf.append_right
+    have hfv : Realizes v (u.length:ℤ) f := by simpa only [zero_add] using hpairf.zz1m
     have hqs : Suffix A H clock T ρ reference btag.val (shift fq u.length) u.length
         ((u.length:ℤ)+v.length) := by
       simpa only [zero_add,add_comm (v.length:ℤ)] using suffix_shift A H clock T ρ hq u.length
@@ -9842,7 +9583,7 @@ lemma word_sound [Nonempty Alphabet] (G : Geometry A H) (lag reference : ℤ) (h
       intro z hz hz'
       exact hqfs.same hfv z hz (hz'.trans_le (min_le_right _ _))
     obtain ⟨hb,hup⟩ := pair_sound clock T ρ β G hp hqs hend hpre hsuf
-    have huv : u++v=e := prefix_eq_of_length hpair hep (by simp only [List.length_append];exact_mod_cast hb.symm)
+    have huv : u++v=e := zz24 hpair hep (by simp only [List.length_append];exact_mod_cast hb.symm)
     refine ⟨e,fs,rfl,huv,?_⟩
     rw [wordUpdate_eq A clock T ρ β hef hw₀ hvis]
     simpa only [a.property,btag.property] using hup
@@ -9862,12 +9603,12 @@ lemma word_available [Nonempty Alphabet] (lag reference : ℤ) (hw₀ : 0≤A.w�
       (prefixLanguage A H clock T ρ β lag) (suffixLanguage A H clock T ρ reference) := by
   intro e he hn x
   let f := stream e
-  have hf : Realizes e 0 f := stream_realizes e
-  have hend := (A.endRule.complete_realizes he hf).2
+  have hf : Realizes e 0 f := zz04 e
+  have hend := (A.endRule.zz0d he hf).2
   have hvis := hvisible f e.length hend
   have hfail : ¬A.Failed f lag (A.anchor f (e.length-A.endRule.tail) lag) := by
     intro h
-    exact hn ⟨he,(A.failedLanguage_iff hw₀ hvis hf).mpr h⟩
+    exact hn ⟨he,(A.zz14 hw₀ hvis hf).mpr h⟩
   obtain ⟨tag,k,hx,hp,hq,hy⟩ := havail f e.length hend hfail x
   have hh := word_pair A H clock T ρ β hf hp hq
   rw [hx,hy] at hh
@@ -9940,16 +9681,16 @@ lemma word_sound [Nonempty Alphabet] (reference : Roster M (V × K) K g' μ)
   | cons e fs =>
     have he : e∈A.failedDomain lag := hes e (by simp)
     let f := stream ((e::fs).flatten)
-    have hf : Realizes ((e::fs).flatten) 0 f := stream_realizes _
+    have hf : Realizes ((e::fs).flatten) 0 f := zz04 _
     have hep : e<+:(e::fs).flatten := ⟨fs.flatten,rfl⟩
     have hef := hf.pfx hep
-    have hend := (A.endRule.complete_realizes he.1 hef).2
+    have hend := (A.endRule.zz0d he.1 hef).2
     have hvis := hvisible f e.length hend
-    have hfailed := (A.failedLanguage_iff hw₀ hvis hef).mp he.2
+    have hfailed := (A.zz14 hw₀ hvis hef).mp he.2
     have hlast := hendlast f e.length hend
     have hpairf := hf.pfx hpair
     have hpre : AgreesOn fp f 0 u.length := by simpa only [zero_add] using hfp.same hpairf.append_left
-    have hfv : Realizes v (u.length:ℤ) f := by simpa only [zero_add] using hpairf.append_right
+    have hfv : Realizes v (u.length:ℤ) f := by simpa only [zero_add] using hpairf.zz1m
     have hqs : Suffix A clock T ρ β early p lag reference btag.val (shift fq u.length) u.length
         ((u.length:ℤ)+v.length) := by
       simpa only [zero_add,add_comm (v.length:ℤ)] using suffix_shift A clock T ρ β early p lag hq u.length
@@ -9966,7 +9707,7 @@ lemma word_sound [Nonempty Alphabet] (reference : Roster M (V × K) K g' μ)
     obtain ⟨_,hb,hup⟩ := pair_sound A clock T ρ β early γ p lag hearly h₀ hblock hw₀ hp hqs hrv
       (hover a.val) (hover' a.val) (by simpa only [zero_add] using hlast)
       (by simpa only [zero_add] using hend) (by simpa only [zero_add] using hfailed) hpre hsuf
-    have huv : u++v=e := prefix_eq_of_length hpair hep (by simp only [List.length_append];exact_mod_cast hb)
+    have huv : u++v=e := zz24 hpair hep (by simp only [List.length_append];exact_mod_cast hb)
     refine ⟨e,fs,rfl,huv,?_⟩
     rw [wordUpdate_eq A clock T ρ β early γ hearly.monotone h₀ hlast hef hw₀ hvis]
     simpa only [zero_add,a.property,btag.property] using hup
@@ -9993,10 +9734,10 @@ lemma word_available [Nonempty Alphabet] (reference : Roster M (V × K) K g' μ)
       (prefixLanguage T early γ p) (suffixLanguage A clock T ρ β early p lag reference) := by
   intro e he _ x
   let f := stream e
-  have hf : Realizes e 0 f := stream_realizes e
-  have hend := (A.endRule.complete_realizes he.1 hf).2
+  have hf : Realizes e 0 f := zz04 e
+  have hend := (A.endRule.zz0d he.1 hf).2
   have hvis := hvisible f e.length hend
-  have hfail := (A.failedLanguage_iff hw₀ hvis hf).mp he.2
+  have hfail := (A.zz14 hw₀ hvis hf).mp he.2
   obtain ⟨slot,k,hx,hp,hq,hy⟩ := havail f e.length hend hfail x
   have hc : k=p slot := by simpa only [zero_add] using hp.cut
   have hbounds := block_bounds early p hearly h₀ hblock slot
@@ -10007,28 +9748,14 @@ lemma word_available [Nonempty Alphabet] (reference : Roster M (V × K) K g' μ)
 end InnerStream
 namespace EpisodeAlgebra
 variable {Alphabet : Type uAlphabet3} {S : Type uS} {U : Type uU}
-lemma updateWord_congr {D : Language Alphabet} {G G' : List Alphabet → S → S}
-    (heq : ∀ e∈D, ∀ x, G e x=G' e x) {es : List (List Alphabet)} (he : AllIn D es) (x : S) :
-    updateWord G x es=updateWord G' x es := by
-  induction es generalizing x with
-  | nil => rfl
-  | cons e es ih =>
-    rw [updateWord_cons,updateWord_cons,heq e (he e (by simp))]
-    exact ih (fun a ha => he a (by simp [ha])) _
-lemma graph_congr {D : Language Alphabet} {G G' : List Alphabet → S → S}
-    (heq : ∀ e∈D, ∀ x, G e x=G' e x) (x y : S) : graph D G x y=graph D G' x y := by
-  ext w
-  constructor <;> rintro ⟨es,he,hw,hxy⟩
-  · exact ⟨es,he,hw,(updateWord_congr heq he x).symm.trans hxy⟩
-  · exact ⟨es,he,hw,(updateWord_congr heq he x).trans hxy⟩
-lemma updateWord_embed {D : Language Alphabet} {G : List Alphabet → S → S}
+lemma zz3q {D : Language Alphabet} {G : List Alphabet → S → S}
     {J : List Alphabet → U → U} (ι : S → U)
     (heq : ∀ e∈D, ∀ x, J e (ι x)=ι (G e x)) {es : List (List Alphabet)}
     (he : AllIn D es) (x : S) : updateWord J (ι x) es=ι (updateWord G x es) := by
   induction es generalizing x with
   | nil => rfl
   | cons e es ih =>
-    rw [updateWord_cons,updateWord_cons,heq e (he e (by simp))]
+    rw [zz0l,zz0l,heq e (he e (by simp))]
     exact ih (fun a ha => he a (by simp [ha])) _
 lemma graph_embed {D : Language Alphabet} {G : List Alphabet → S → S}
     {J : List Alphabet → U → U} (ι : S → U) (hi : Function.Injective ι)
@@ -10036,8 +9763,8 @@ lemma graph_embed {D : Language Alphabet} {G : List Alphabet → S → S}
     graph D G x y=graph D J (ι x) (ι y) := by
   ext w
   constructor <;> rintro ⟨es,he,hw,hxy⟩
-  · exact ⟨es,he,hw,(updateWord_embed ι heq he x).trans (congrArg ι hxy)⟩
-  · exact ⟨es,he,hw,hi ((updateWord_embed ι heq he x).symm.trans hxy)⟩
+  · exact ⟨es,he,hw,(zz3q ι heq he x).trans (congrArg ι hxy)⟩
+  · exact ⟨es,he,hw,hi ((zz3q ι heq he x).symm.trans hxy)⟩
 end EpisodeAlgebra
 namespace OuterStream
 open WordIntervals SplitMetadata BoundarySnapshot
@@ -10057,7 +9784,7 @@ lemma wordUpdate_affine [Nonempty Alphabet] (lag : ℤ) :
   funext w x
   have hp : product T (stream w) 0 w.length=T w := by
     unfold product
-    rw [show (w.length:ℤ)=0+(w.length:ℤ) by omega,realizes_piece (stream_realizes w)]
+    rw [show (w.length:ℤ)=0+(w.length:ℤ) by omega,zz1j (zz04 w)]
   change ρ (product T (stream w) 0 w.length) x+_=ρ (T w) x+_
   rw [hp]
   rfl
@@ -10099,9 +9826,9 @@ lemma wordLinear_lift [Nonempty Alphabet] (hm : Monotone early) (h₀ : early 0=
     (by simpa only [zero_add] using hstart)
   have hp : product T (stream w) 0 w.length=T w := by
     unfold product
-    rw [show (w.length:ℤ)=0+(w.length:ℤ) by omega,realizes_piece (stream_realizes w)]
+    rw [show (w.length:ℤ)=0+(w.length:ℤ) by omega,zz1j (zz04 w)]
   simpa only [wordLinear,ObservedInner.table,hprod,zero_add,hp,OuterStream.wordShift] using hh
-lemma linear_graph_recovery [Nonempty Alphabet] (hm : Monotone early) (h₀ : early 0=0)
+lemma zz48 [Nonempty Alphabet] (hm : Monotone early) (h₀ : early 0=0)
     (lag : ℤ) (H : ℕ)
     (hb : ∀ w∈A.failedDomain lag, early (Fin.last g')≤w.length)
     (hstart : ∀ w∈A.failedDomain lag, ∀ i q, A.inner (stream w) i
@@ -10136,32 +9863,32 @@ variable {Alphabet : Type uAlphabet} {T : Type uT} {P : Type uP} {C : Type uC} [
     (S : Early (Alphabet := Alphabet) clock B size label reserved)
     (g : ℕ) (L : Late Alphabet B S.diameter (S.sweepWidth g) (S.envelope g) (S.β (Fin.last g')))
     (hB : 0<B)
-lemma clock_period : (S.parameters g L hB).φ (S.period:ℤ)=0 :=
+lemma zz4p : (S.parameters g L hB).φ (S.period:ℤ)=0 :=
   PeriodicClock.period S.denominator S.numerator (fun c => (S.prime c).pos)
-lemma episode_last {f : ℤ → Alphabet} {b : ℤ}
+lemma zz4n {f : ℤ → Alphabet} {b : ℤ}
     (he : EpisodeEnd.EndAt L.endRule.d L.endRule.K L.endRule.tail f
       (L.lag+L.endRule.offset) (L.endRule.small f (L.lag+L.endRule.offset)) b) :
     S.β (Fin.last g')≤b := by
-  have hb := L.complete_lower (s := 0) (by simpa only [zero_add] using he)
+  have hb := L.zz2x (s := 0) (by simpa only [zero_add] using he)
   have hlag := L.lag_margin
   have hoff := L.offset_margin
-  have hE := (S.envelope_pos g).le
-  have hw := (S.sweepWidth_pos g).le
-  have hr := L.radius_nonneg
-  have hwidth := L.endRule.width_nonneg
+  have hE := (S.zz2r g).le
+  have hw := (S.zz03 g).le
+  have hr := L.zz1z
+  have hwidth := L.endRule.zz0o
   have hK : (0:ℤ)≤L.endRule.K := Int.natCast_nonneg _
   omega
-lemma episode_visible {f : ℤ → Alphabet} {b : ℤ}
+lemma zz0v {f : ℤ → Alphabet} {b : ℤ}
     (he : EpisodeEnd.EndAt L.endRule.d L.endRule.K L.endRule.tail f
       (L.lag+L.endRule.offset) (L.endRule.small f (L.lag+L.endRule.offset)) b) :
     (S.parameters g L hB).Visible 0 b L.lag
       ((S.parameters g L hB).anchor f (b-L.endRule.tail) L.lag) := by
-  have hh := S.actual_visible g L hB (s := 0) (δ := 0)
+  have hh := S.zz1k g L hB (s := 0) (δ := 0)
     (Q := (S.parameters g L hB).anchor f (b-L.endRule.tail) L.lag)
-    (by simpa only [abs_zero] using (S.sweepWidth_pos g).le)
+    (by simpa only [abs_zero] using (S.zz03 g).le)
     (by simpa only [zero_add] using he)
   simp only [zero_add,add_zero] at hh
-  exact hh.mono _ S.earlyLast_nonneg (le_refl b)
+  exact hh.mono _ S.zz0r (le_refl b)
 lemma episode_inner_start {f : ℤ → Alphabet} {b : ℤ}
     (he : EpisodeEnd.EndAt L.endRule.d L.endRule.K L.endRule.tail f
       (L.lag+L.endRule.offset) (L.endRule.small f (L.lag+L.endRule.offset)) b)
@@ -10169,12 +9896,12 @@ lemma episode_inner_start {f : ℤ → Alphabet} {b : ℤ}
     (hq : (S.parameters g L hB).inner f i
       ((S.parameters g L hB).residue ((S.parameters g L hB).anchor f (b-L.endRule.tail) L.lag-L.lag))
       L.lag=some q) : S.β (Fin.last g')≤q := by
-  have hv := S.actual_visible g L hB (s := 0) (δ := 0)
+  have hv := S.zz1k g L hB (s := 0) (δ := 0)
     (Q := (S.parameters g L hB).anchor f (b-L.endRule.tail) L.lag)
-    (by simpa only [abs_zero] using (S.sweepWidth_pos g).le)
+    (by simpa only [abs_zero] using (S.zz03 g).le)
     (by simpa only [zero_add] using he)
   have hh := (hv.inner i).1
-  have hq' := (S.parameters g L hB).inner_bounds hq
+  have hq' := (S.parameters g L hB).zz0q hq
   have hr : 0≤(S.parameters g L hB).innerRule.r :=
     (Int.natCast_nonneg _).trans (S.parameters g L hB).innerRule.radius_ge
   have hw : 0≤(S.parameters g L hB).w₀ := Int.natCast_nonneg _
@@ -10203,41 +9930,41 @@ lemma inner_graph_height
       (InnerStream.wordUpdate (S.parameters g L hB) clock T ρ β S.β γ L.lag) x y) 2 := by
   let A := S.parameters g L hB
   have hw₀ : 0≤A.w₀ := Int.natCast_nonneg _
-  have hm := L.decoder_margins hB S.diameter_pos.le (S.sweepWidth_pos g).le
+  have hm := L.zz4i hB S.diameter_pos.le (S.zz03 g).le
   have hs : SplitSound (A.failedDomain L.lag) (InnerStream.wordUpdate A clock T ρ β S.β γ L.lag)
       (InnerStream.prefixLanguage T S.β γ S.p)
       (InnerStream.suffixLanguage A clock T ρ β S.β S.p L.lag reference) := by
     apply InnerStream.word_sound A clock T ρ β S.β γ S.p L.lag reference
-        S.β_strict S.β_zero S.block hw₀ (fun f b he => S.episode_visible g L hB he)
+        S.β_strict S.β_zero S.block hw₀ (fun f b he => S.zz0v g L hB he)
     · intro f b he a i
       have hh := S.roster_visible L hB (s := 0) (by simpa only [A,parameters,zero_add] using he) a i
       convert hh using 1 <;> simp only [SuffixDecoder.origin,zero_add] <;> congr 1 <;> ring
     · intro a
-      have hh := difference_bound S.p a reference
+      have hh := zz0s S.p a reference
       change |S.p a-S.p reference|≤S.diameter at hh
       change (L.endRule.d:ℤ)^2≤L.endRule.K-_
       omega
     · intro a
-      exact (difference_bound S.p a reference).trans_lt hm.2.2
-    · exact fun f b he => S.episode_last g L he
+      exact (zz0s S.p a reference).trans_lt hm.2.2
+    · exact fun f b he => S.zz4n g L he
   have ha : SplitAvailable (A.failedDomain L.lag) 0 (InnerStream.wordUpdate A clock T ρ β S.β γ L.lag)
       (InnerStream.prefixLanguage T S.β γ S.p)
       (InnerStream.suffixLanguage A clock T ρ β S.β S.p L.lag reference) := by
     apply InnerStream.word_available A clock T ρ β S.β γ S.p L.lag reference
-      S.β_strict.monotone S.β_zero S.block hw₀ (fun f b he => S.episode_visible g L hB he) (fun f b he => S.episode_last g L he)
+      S.β_strict.monotone S.β_zero S.block hw₀ (fun f b he => S.zz0v g L hB he) (fun f b he => S.zz4n g L he)
     intro f b he hf x
     simpa only [zero_add] using S.inner_available L hB T ρ β γ hmod hμ hγ reference
       (s := 0) (by simpa only [A,parameters,zero_add] using he) (by simpa only [A,parameters,zero_add] using hf) x
-  exact split_height (L.endRule.prefix_code L.lag) (A.failedDomain_subset L.lag) bot_le
+  exact split_height (L.endRule.prefix_code L.lag) (A.zz0n L.lag) bot_le
     (InnerStream.wordUpdate A clock T ρ β S.β γ L.lag)
     (InnerStream.prefixLanguage T S.β γ S.p)
     (InnerStream.suffixLanguage A clock T ρ β S.β S.p L.lag reference) hs ha 0
-    (A.failedDomain_height S.period S.period_pos (S.clock_period g L hB) hw₀ L.lag)
+    (A.failedDomain_height S.period S.period_pos (S.zz4p g L hB) hw₀ L.lag)
     (fun x => (InnerStream.prefix_height T S.β γ S.p x).mono (by decide))
     (InnerStream.suffix_height A clock T ρ β S.β S.p L.lag S.period S.period_pos
-      (S.clock_period g L hB) hw₀ reference)
+      (S.zz4p g L hB) hw₀ reference)
     (empty_skip_height _) x y
-lemma failed_outer_graph_height
+lemma zz2m
     (hmod : ∀ i j i' j', i ≠ j → i' ≠ j' → (i,j) ≠ (i',j') →
       (reserved i-reserved j)%B ≠ (reserved i'-reserved j')%B)
     (hμ : 20*(10000000*Real.log (2*Fintype.card (Tag M V g B))+4*(g+1))+10<μ)
@@ -10247,15 +9974,15 @@ lemma failed_outer_graph_height
       (OuterStream.wordUpdate (S.parameters g L hB) clock T ρ β L.lag) x y) 2 := by
   let A := S.parameters g L hB
   have hG := S.inner_graph_height L hB T ρ β γ hmod hμ hγ reference
-  have hlin := AffineRecovery.recovery_height (L.endRule.prefix_code L.lag)
-    (A.failedDomain_subset L.lag)
+  have hlin := AffineRecovery.zz4e (L.endRule.prefix_code L.lag)
+    (A.zz0n L.lag)
     (fun w => (InnerStream.wordLinear A clock T ρ β S.β L.lag w).toAddMonoidHom)
     (InnerStream.wordShift A clock T ρ β S.β γ L.lag) 2 (fun x y => by
       rw [←InnerStream.wordUpdate_affine A clock T ρ β S.β γ L.lag]
       exact hG x y)
-  apply InnerStream.linear_graph_recovery A clock T ρ β S.β S.β_strict.monotone S.β_zero L.lag 2
-    (fun w hw => S.episode_last g L (A.endRule.complete_realizes hw.1 (stream_realizes w)).2)
-    (fun w hw => S.episode_inner_start g L hB (A.endRule.complete_realizes hw.1 (stream_realizes w)).2)
+  apply InnerStream.zz48 A clock T ρ β S.β S.β_strict.monotone S.β_zero L.lag 2
+    (fun w hw => S.zz4n g L (A.endRule.zz0d hw.1 (zz04 w)).2)
+    (fun w hw => S.episode_inner_start g L hB (A.endRule.zz0d hw.1 (zz04 w)).2)
     hlin x y
 lemma outer_graph_height
     (hmod : ∀ i j i' j', i ≠ j → i' ≠ j' → (i,j) ≠ (i',j') →
@@ -10270,30 +9997,30 @@ lemma outer_graph_height
   let A := S.parameters g L hB
   have hw₀ : 0≤A.w₀ := Int.natCast_nonneg _
   have hs := OuterStream.word_sound A (S.cuts g) clock T ρ β (S.geometry g L hB)
-    L.lag outerReference hw₀ (fun f b he => S.episode_visible g L hB he)
+    L.lag outerReference hw₀ (fun f b he => S.zz0v g L hB he)
   have ha : SplitAvailable (L.endRule.complete L.lag) (A.failedDomain L.lag)
       (OuterStream.wordUpdate A clock T ρ β L.lag)
       (OuterStream.prefixLanguage A (S.cuts g) clock T ρ β L.lag)
       (OuterStream.suffixLanguage A (S.cuts g) clock T ρ outerReference) := by
     apply OuterStream.word_available A (S.cuts g) clock T ρ β L.lag outerReference hw₀
-      (fun f b he => S.episode_visible g L hB he)
+      (fun f b he => S.zz0v g L hB he)
     intro f b he hn x
     simpa only [A,parameters,zero_add] using S.outer_available L hB T ρ β hβ hr
       (s := 0) (by simpa only [A,parameters,zero_add] using he) (by simpa only [A,parameters,zero_add] using hn) x
-  exact split_height (L.endRule.prefix_code L.lag) le_rfl (A.failedDomain_subset L.lag)
+  exact split_height (L.endRule.prefix_code L.lag) le_rfl (A.zz0n L.lag)
     (OuterStream.wordUpdate A clock T ρ β L.lag)
     (OuterStream.prefixLanguage A (S.cuts g) clock T ρ β L.lag)
     (OuterStream.suffixLanguage A (S.cuts g) clock T ρ outerReference) hs ha 2
     (L.endRule.complete_height L.lag)
     (fun x => (OuterStream.prefix_height A (S.cuts g) clock T ρ β L.lag x).mono (by decide))
     (OuterStream.suffix_height A (S.cuts g) clock T ρ S.period S.period_pos
-      (S.clock_period g L hB) outerReference)
-    (S.failed_outer_graph_height L hB T ρ β γ hmod hμ hγ innerReference) x y
+      (S.zz4p g L hB) outerReference)
+    (S.zz2m L hB T ρ β γ hmod hμ hγ innerReference) x y
 end SourceSchedule.Early
 namespace CanonicalEpisodes.Parameters
 open LocalMarkers WordIntervals EpisodeEnd EpisodeAlgebra
 variable {Alphabet : Type uAlphabet3} (C : CanonicalEpisodes.Parameters Alphabet)
-lemma remainder_fiber_height [Finite Alphabet] [Nonempty Alphabet] {M : Type uM2}
+lemma zz43 [Finite Alphabet] [Nonempty Alphabet] {M : Type uM2}
     [Monoid M] [Fintype M] (T : FreeMonoid Alphabet →* M) (d : M) (lag : ℤ)
     (hvisible : ∀ (f : ℤ → Alphabet) b,
       EndAt C.d C.K C.tail f (lag+C.offset) (C.small f (lag+C.offset)) b →
@@ -10302,13 +10029,13 @@ lemma remainder_fiber_height [Finite Alphabet] [Nonempty Alphabet] {M : Type uM2
   obtain ⟨N,hN⟩ := C.remainder_middle lag hvisible
   have hreg : Language.IsRegular
       ({w | w∈remainder (C.complete lag) ∧ T (FreeMonoid.ofList w)=d} : Language Alphabet) :=
-    (C.remainder_regular lag).inf (FiniteRecognition.regular_recognized T {d})
-  exact PeriodicTemplates.regular_middle_height _ hreg
+    (C.remainder_regular lag).inf (FiniteRecognition.zz2g T {d})
+  exact PeriodicTemplates.zz1a _ hreg
     (N+C.tail.toNat) N C.tail.toNat C.d (fun w hw => hN w hw.1)
 end CanonicalEpisodes.Parameters
 namespace SourceSchedule
 open SplitMetadata EpisodeAlgebra
-theorem episode_linear_graphs {Alphabet : Type uAlphabet4} {M : Type uM3} {V : Type uV2} {K : Type uK2}
+theorem zz4b {Alphabet : Type uAlphabet4} {M : Type uM3} {V : Type uV2} {K : Type uK2}
     [Finite Alphabet] [Nonempty Alphabet] [Monoid M] [Fintype M]
     [Field K] [Fintype K] [AddCommGroup V] [Module K V] [Fintype V]
     (T : FreeMonoid Alphabet →* M) (ρ : M → (V →ₗ[K] V)) :
@@ -10317,11 +10044,11 @@ theorem episode_linear_graphs {Alphabet : Type uAlphabet4} {M : Type uM3} {V : T
       ∀ x y : V, HasHeightAtMost (graph E (fun w => ρ (T (FreeMonoid.ofList w))) x y) 3 := by
   classical
   let : Fintype Alphabet := Fintype.ofFinite Alphabet
-  obtain ⟨g,hg,hs₁⟩ := exists_shift_table (A := M) (K := K) (S := V)
+  obtain ⟨g,hg,hs₁⟩ := zz2j (A := M) (K := K) (S := V)
   let β : M → M → (Fin g → M) → V := fun a c => (hs₁ (ClockAffine.productTable ρ a c)).choose
   have hβ : ∀ a c, ShiftTableProperty g (ClockAffine.productTable ρ a c) (β a c) :=
     fun a c => (hs₁ (ClockAffine.productTable ρ a c)).choose_spec
-  obtain ⟨g',hg',hs₂⟩ := exists_shift_table (A := M) (K := K) (S := V × K)
+  obtain ⟨g',hg',hs₂⟩ := zz2j (A := M) (K := K) (S := V × K)
   let γ : (M → (V × K →ₗ[K] V × K)) → (Fin g' → M) → V × K :=
     fun ψ => (hs₂ (ObservedInner.table ψ)).choose
   have hγ : ∀ ψ, ShiftTableProperty g' (ObservedInner.table ψ) (γ ψ) :=
@@ -10349,15 +10076,15 @@ theorem episode_linear_graphs {Alphabet : Type uAlphabet4} {M : Type uM3} {V : T
       (S.cuts g).offset_mem (.inl j) 0 S.R_pos
   have hG := S.outer_graph_height L hB T ρ β γ
     (SlotResidues.reserved_distinct P) hμ' hβ hγ reference ((S.cuts g).main j) hr
-  have hlin := AffineRecovery.recovery_height (L.endRule.prefix_code L.lag) le_rfl
+  have hlin := AffineRecovery.zz4e (L.endRule.prefix_code L.lag) le_rfl
     (fun w => (ρ (T w)).toAddMonoidHom) (OuterStream.wordShift A clock T ρ β L.lag) 3
     (fun x y => by
       rw [←OuterStream.wordUpdate_affine A clock T ρ β L.lag]
       exact hG x y)
   refine ⟨L.endRule.complete L.lag,L.endRule.prefix_code L.lag,?_,hlin⟩
   intro d
-  exact L.endRule.remainder_fiber_height T d L.lag
-    (fun f b he => (S.episode_visible g L hB he).base)
+  exact L.endRule.zz43 T d L.lag
+    (fun f b he => (S.zz0v g L hB he).base)
 end SourceSchedule
 end GeneralizedStarHeight
 end OAI
@@ -10371,7 +10098,7 @@ namespace RightRegular
 open EpisodeAlgebra
 open scoped Computability
 variable {Alphabet : Type uAlphabet} {M : Type uM} [Monoid M] [Fintype M]
-lemma updateWord_product (T : FreeMonoid Alphabet →* M)
+lemma zz2e (T : FreeMonoid Alphabet →* M)
     (es : List (List Alphabet)) (x : V M) :
     updateWord (fun w => action M (T (FreeMonoid.ofList w))) x es =
       action M (T (FreeMonoid.ofList es.flatten)) x := by
@@ -10381,7 +10108,7 @@ lemma updateWord_product (T : FreeMonoid Alphabet →* M)
     rw [map_one,action_one]
     rfl
   | cons e es ih =>
-    rw [updateWord_cons,ih]
+    rw [zz0l,ih]
     change action M (T (FreeMonoid.ofList es.flatten))
       (action M (T (FreeMonoid.ofList e)) x) =
       action M (T (FreeMonoid.ofList e * FreeMonoid.ofList es.flatten)) x
@@ -10394,22 +10121,22 @@ lemma graph_fiber (T : FreeMonoid Alphabet →* M) (E : Language Alphabet) (d : 
   constructor
   · rintro ⟨es,hes,rfl,h⟩
     refine ⟨Language.join_mem_kstar hes,?_⟩
-    rw [updateWord_product] at h
+    rw [zz2e] at h
     exact (value_recovery M _ _).mp h
   · rintro ⟨hw,hd⟩
     obtain ⟨es,rfl,hes⟩ := Language.mem_kstar.mp hw
     refine ⟨es,hes,rfl,?_⟩
-    rw [updateWord_product]
+    rw [zz2e]
     exact (value_recovery M _ _).mpr hd
 end RightRegular
 namespace FiniteRecognition
 open EpisodeAlgebra
 open scoped Computability
-theorem recognized_height_three {Alphabet : Type uAlphabet2} {M : Type uM2} [Finite Alphabet] [Nonempty Alphabet]
+theorem zz39 {Alphabet : Type uAlphabet2} {M : Type uM2} [Finite Alphabet] [Nonempty Alphabet]
     [Monoid M] [Fintype M] (T : FreeMonoid Alphabet →* M) (F : Set M) :
     HasHeightAtMost ({w | T (FreeMonoid.ofList w)∈F} : Language Alphabet) 3 := by
   classical
-  obtain ⟨E,hE,hB,hG⟩ := SourceSchedule.episode_linear_graphs T (RightRegular.action M)
+  obtain ⟨E,hE,hB,hG⟩ := SourceSchedule.zz4b T (RightRegular.action M)
   let A : M → Language Alphabet := fun d => {w | w∈E∗ ∧ T (FreeMonoid.ofList w)=d}
   let B : M → Language Alphabet := fun f => {w | w∈remainder E ∧ T (FreeMonoid.ofList w)=f}
   have hA : ∀ d, HasHeightAtMost (A d) 3 := by
@@ -10472,7 +10199,7 @@ theorem main {Alphabet : Type u} [Finite Alphabet] (L : Language Alphabet) (hL :
       ext w
       exact hTF w
     rw [heq]
-    exact FiniteRecognition.recognized_height_three T F
+    exact FiniteRecognition.zz39 T F
 end GeneralizedStarHeight
 end OAI
 end

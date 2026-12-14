@@ -24,24 +24,16 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_82391.main) := by
         filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
         filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
         rw [norm_mul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-        have : Real.exp (-(x * t)) ≤ 1 := by
-          rw [Real.exp_le_one_iff]
-          have : 0 ≤ x * t := mul_nonneg hx (le_of_lt ht)
-          linarith
-        have := norm_nonneg (g t)
-        nlinarith)
+        have : Real.exp (-(x * t)) ≤ 1 := Real.exp_le_one_iff.2 (neg_nonpos.2 (mul_nonneg hx ht.le))
+        nlinarith [norm_nonneg (g t)])
       hg.norm
       (by
         filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
         have h1 : Tendsto (fun x : ℝ => -(x * t)) atTop atBot :=
           tendsto_neg_atTop_atBot.comp (tendsto_id.atTop_mul_const ht)
-        have h2 := (Real.tendsto_exp_atBot.comp h1).mul_const (g t)
-        simpa using h2)
+        simpa using (Real.tendsto_exp_atBot.comp h1).mul_const (g t))
     simpa using this
   have hone : Tendsto (fun x : ℝ => ∫ t in Set.Ioi 0, Real.exp (-(x * t)) * g t) atTop
-      (𝓝 1) := by
-    refine tendsto_const_nhds.congr' ?_
-    filter_upwards [eventually_gt_atTop (0 : ℝ)] with x hx
-    exact hfg x hx
+      (𝓝 1) := tendsto_const_nhds.congr' ((eventually_gt_atTop 0).mono hfg)
   have := tendsto_nhds_unique hone hlim
-  norm_num at this
+  simp at this

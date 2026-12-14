@@ -6,7 +6,6 @@ open MulOpposite
 
 theorem OMA.solution : type_of% @OMA.S_mo_455764.main := by
   intro K A _ _ _ φ hφ
-  dsimp only
   let J := Ideal.span (Set.range (fun a : A => (1 : A) ⊗ₜ[K] op a - a ⊗ₜ[K] (1 : Aᵐᵒᵖ)))
   have reduce (t : TensorProduct K A Aᵐᵒᵖ) : t - (φ t 1) ⊗ₜ[K] (1 : Aᵐᵒᵖ) ∈ J := by
     induction t using TensorProduct.induction_on with
@@ -23,16 +22,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_455764.main := by
       | mem x hx => obtain ⟨a,rfl⟩ := hx; simp [hφ]
       | zero => simp
       | add x y _ _ hx hy => simp [hx, hy]
-      | smul c x _ hx => change φ (c * x) 1 = 0; simp [Module.End.mul_apply, hx]
+      | smul c x _ hx => simp [hx]
     · intro h
       simpa [h] using reduce t
-  refine ⟨hJ, fun t => ⟨?_, ?_⟩⟩
-  · intro ht s
-    change φ t = 0 at ht
-    apply (hJ _).2
-    simp [ht]
-  · intro ht
-    change φ t = 0
-    ext x
-    have h := (hJ _).1 (ht (x ⊗ₜ[K] (1 : Aᵐᵒᵖ)))
-    simpa [Module.End.mul_apply, hφ] using h
+  refine ⟨hJ, fun t => ⟨fun ht s => (hJ _).2 (by simp [show φ t = 0 from ht]),
+    fun ht => LinearMap.ext fun x => by simpa [Module.End.mul_apply, hφ] using (hJ _).1 (ht (x ⊗ₜ[K] (1 : Aᵐᵒᵖ)))⟩⟩

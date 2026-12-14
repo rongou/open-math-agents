@@ -1,270 +1,278 @@
 import OMAStatements.S_mo_237188
 
-open scoped Ordinal
+/-!
+# MathOverflow 237188, Comment 1 (statement by @AlexxRussell)
 
-namespace OMA.S_mo_237188
+Neither the length generating function nor the maximal subword order type of a regular
+language determines the other. Over the alphabet `Bool`:
 
-private def unary (a : Bool) (k c : ℕ) : Language Bool :=
-  Set.range (fun n : ℕ => List.replicate (k * n + c) a)
+* `a*` and `(aa)* ∪ {b^n : n odd}` have one word of each length, but maximal types
+  `ω` and `> ω` (the second is two incomparable infinite chains).
+* `a*` and `(aa)*` both have maximal type `ω` but different length profiles.
+-/
 
-private abbrev allA : Language Bool := unary false 1 0
-private abbrev evenA : Language Bool := unary false 2 0
-private abbrev oddB : Language Bool := unary true 2 1
-private abbrev mixed : Language Bool := evenA + oddB
+namespace OMA.P237188
+open OMA.S_mo_237188 Ordinal Cardinal
 
-private theorem chainMaximal (a : Bool) (k c : ℕ) (hk : 0 < k) :
-    maximalType (unary a k c) = ω := by
-  classical
-  let f : ℕ → List Bool := fun n => List.replicate (k * n + c) a
-  have hmono : StrictMono (fun n : ℕ => k * n + c) := fun _ _ h =>
-    Nat.add_lt_add_right (Nat.mul_lt_mul_of_pos_left h hk) _
-  have hf : Function.Injective f := by
-    intro m n heq
-    apply hmono.injective
-    simpa [f] using congrArg List.length heq
-  let W := {w : List Bool // w ∈ unary a k c}
-  let e : ℕ ≃ W := Equiv.ofInjective f hf
-  have hs (m n : ℕ) : (e m).val.Sublist (e n).val ↔ m ≤ n := by
-    change (List.replicate (k * m + c) a).Sublist (List.replicate (k * n + c) a) ↔ m ≤ n
-    rw [List.replicate_sublist_replicate]
-    exact hmono.le_iff_le
-  have htypes : extensionTypes (unary a k c) = {ω} := by
-    ext o
-    constructor
-    · rintro ⟨r, hr, hExt, rfl⟩
-      have : IsWellOrder W r := hr
-      have hrel (m n : ℕ) : r (e m) (e n) ↔ m < n := by
-        constructor
-        · intro h
-          rcases lt_trichotomy m n with hlt | heq | hgt
-          · exact hlt
-          · subst n
-            exact (irrefl_of r _ h).elim
-          · have hne : e n ≠ e m := fun heq => (Nat.ne_of_lt hgt) (e.injective heq)
-            exact (asymm_of r h (hExt _ _ ((hs n m).2 hgt.le) hne)).elim
-        · intro h
-          have hne : e m ≠ e n := fun heq => (Nat.ne_of_lt h) (e.injective heq)
-          exact hExt _ _ ((hs m n).2 h.le) hne
-      let iso : ((· < ·) : ℕ → ℕ → Prop) ≃r r := ⟨e, by intro m n; exact hrel m n⟩
-      exact Set.mem_singleton_iff.mpr (iso.ordinalType_congr.symm.trans Ordinal.type_nat_lt)
-    · intro h
-      have ho : o = ω := Set.mem_singleton_iff.mp h
-      subst o
-      let r : W → W → Prop := InvImage ((· < ·) : ℕ → ℕ → Prop) e.symm
-      have hr : IsWellOrder W r := RelIso.IsWellOrder.preimage _ e.symm
-      refine ⟨r, hr, ?_, ?_⟩
-      · intro x y hxy hne
-        change e.symm x < e.symm y
-        have hle := (hs (e.symm x) (e.symm y)).mp (by simpa using hxy)
-        exact lt_of_le_of_ne hle (fun heq => hne (e.symm.injective heq))
-      · exact (RelIso.preimage e.symm ((· < ·) : ℕ → ℕ → Prop)).ordinalType_congr.trans
-          Ordinal.type_nat_lt
-  rw [maximalType, htypes, csSup_singleton]
+def allEq (c : Bool) : Language Bool := {w | ∀ x ∈ w, x = c}
+def evenL : Language Bool := {w | Even w.length}
 
-private def unaryDFA (a : Bool) (k c : ℕ) (hk : 0 < k) : DFA Bool (Option (Fin k)) where
-  step s b := if b = a then s.map (fun q => ⟨(q.val + 1) % k, Nat.mod_lt _ hk⟩) else none
-  start := some ⟨0, hk⟩
-  accept := {s | ∃ q : Fin k, s = some q ∧ q.val = c}
-
-private theorem unaryEvalNone (a : Bool) (k c : ℕ) (hk : 0 < k) (w : List Bool) :
-    (unaryDFA a k c hk).evalFrom none w = none := by
-  induction w with
-  | nil => rfl
-  | cons b w ih =>
-    rw [DFA.evalFrom_cons]
-    simpa [unaryDFA] using ih
-
-private theorem unaryEval (a : Bool) (k c : ℕ) (hk : 0 < k) (w : List Bool) (i : ℕ) :
-    (unaryDFA a k c hk).evalFrom (some ⟨i % k, Nat.mod_lt _ hk⟩) w =
-      if ∀ b ∈ w, b = a then some ⟨(i + w.length) % k, Nat.mod_lt _ hk⟩ else none := by
-  induction w generalizing i with
+theorem foldl_and (c : Bool) (w : List Bool) (s : Bool) :
+    w.foldl (fun s x => s && (x == c)) s = (s && w.all (· == c)) := by
+  induction w generalizing s with
   | nil => simp
-  | cons b w ih =>
-    by_cases hb : b = a
-    · subst b
-      rw [DFA.evalFrom_cons]
-      rw [show (unaryDFA a k c hk).step (some ⟨i % k, Nat.mod_lt _ hk⟩) a =
-        some ⟨(i % k + 1) % k, Nat.mod_lt _ hk⟩ by simp [unaryDFA]]
-      simpa [Nat.mod_add_mod, Nat.add_left_comm, Nat.add_assoc, Nat.add_comm]
-        using ih (i + 1)
-    · rw [DFA.evalFrom_cons]
-      simpa [unaryDFA, hb] using unaryEvalNone a k c hk w
+  | cons a t ih => simp [ih, Bool.and_assoc]
 
-private theorem unaryRegular (a : Bool) (k c : ℕ) (hc : c < k) : (unary a k c).IsRegular := by
-  have hk : 0 < k := Nat.zero_lt_of_lt hc
-  refine ⟨Option (Fin k), inferInstance, unaryDFA a k c hk, ?_⟩
+theorem allEq_regular (c : Bool) : (allEq c).IsRegular := by
+  refine ⟨Bool, inferInstance, ⟨fun s x => s && (x == c), true, {true}⟩, ?_⟩
   ext w
-  change (∃ q : Fin k, (unaryDFA a k c hk).evalFrom (some ⟨0, hk⟩) w = some q ∧
-    q.val = c) ↔ ∃ n : ℕ, List.replicate (k * n + c) a = w
-  rw [show (some (⟨0, hk⟩ : Fin k)) = some ⟨0 % k, Nat.mod_lt _ hk⟩ by simp,
-    unaryEval]
-  by_cases hw : ∀ b ∈ w, b = a
-  · rw [if_pos hw]
-    simp only [Nat.zero_add, Option.some.injEq, exists_eq_left']
+  show _ ↔ ∀ x ∈ w, x = c
+  simp [DFA.mem_accepts, DFA.eval, DFA.evalFrom, foldl_and]
+
+theorem foldl_not (w : List Bool) (s : Bool) :
+    w.foldl (fun s _ => !s) s = (if Even w.length then s else !s) := by
+  induction w generalizing s with
+  | nil => simp
+  | cons a t ih =>
+    rw [List.foldl_cons, ih, List.length_cons]
+    by_cases h : Even t.length <;> simp [h, Nat.even_add_one]
+
+theorem evenL_regular : evenL.IsRegular := by
+  refine ⟨Bool, inferInstance, ⟨fun s _ => !s, true, {true}⟩, ?_⟩
+  ext w
+  show _ ↔ Even w.length
+  by_cases h : Even w.length <;> simp [DFA.mem_accepts, DFA.eval, DFA.evalFrom, foldl_not, h]
+
+theorem ext_bdd {α : Type} (L : Language α) : BddAbove (extensionTypes L) := by
+  refine (Ordinal.bddAbove_range.{0, 0}
+    (fun r : {r : Words L → Words L → Prop // IsWellOrder _ r} => @Ordinal.type _ r.1 r.2)).mono ?_
+  rintro o ⟨r, hr, -, rfl⟩
+  exact ⟨⟨r, hr⟩, rfl⟩
+
+theorem maximalType_chain {α : Type} (L : Language α) (f : Words L ≃ ℕ)
+    (hf : ∀ a b : Words L, (a.val.Sublist b.val ∧ a ≠ b) ↔ f a < f b) :
+    maximalType L = ω := by
+  have key : extensionTypes L = {ω} := by
+    ext o
+    simp only [extensionTypes, Set.mem_setOf_eq, Set.mem_singleton_iff]
     constructor
-    · intro hlen
-      refine ⟨w.length / k, ?_⟩
-      have h := Nat.mod_add_div w.length k
-      rw [hlen] at h
-      rw [add_comm] at h
-      rw [h]
-      exact (List.eq_replicate_length.mpr hw).symm
-    · rintro ⟨n, rfl⟩
-      simp [Nat.add_mod, Nat.mod_eq_of_lt hc]
-  · simp only [hw, if_false, reduceCtorEq, false_and, exists_false, false_iff]
-    rintro ⟨n, rfl⟩
-    exact hw fun b hb => (List.mem_replicate.mp hb).2
+    · rintro ⟨r, hr, hext, rfl⟩
+      have hiff : ∀ a b, r a b ↔ f a < f b := by
+        intro a b
+        constructor
+        · intro hab
+          rcases lt_trichotomy (f a) (f b) with h | h | h
+          · exact h
+          · have : a = b := f.injective h
+            subst this
+            exact absurd hab (irrefl a)
+          · have hba := hext b a ((hf b a).2 h).1 ((hf b a).2 h).2
+            exact absurd hab (asymm hba)
+        · intro h
+          exact hext a b ((hf a b).2 h).1 ((hf a b).2 h).2
+      have e : r ≃r ((· < ·) : ℕ → ℕ → Prop) := ⟨f, fun {a b} => (hiff a b).symm⟩
+      rw [← type_nat_lt]
+      exact type_eq.2 ⟨e⟩
+    · rintro rfl
+      let e : (fun a b : Words L => f a < f b) ≃r ((· < ·) : ℕ → ℕ → Prop) := ⟨f, Iff.rfl⟩
+      have hw : IsWellOrder (Words L) (fun a b => f a < f b) := e.toRelEmbedding.isWellOrder
+      refine ⟨_, hw, fun a b h1 h2 => (hf a b).1 ⟨h1, h2⟩, ?_⟩
+      rw [← type_nat_lt]
+      exact type_eq.2 ⟨e⟩
+  rw [maximalType, key, csSup_singleton]
 
-private theorem extensionTypes_bdd (L : Language Bool) : BddAbove (extensionTypes L) := by
-  refine ⟨(Order.succ (Cardinal.mk (Words L))).ord, ?_⟩
-  rintro o ⟨r, hr, _, rfl⟩
-  have := hr
-  exact (Cardinal.card_le_iff.mp (Ordinal.card_type r).le).le
-
-private def mixedWord : ℕ ⊕ ℕ → List Bool
-  | .inl i => List.replicate (2 * i) false
-  | .inr j => List.replicate (2 * j + 1) true
-
-@[simp] private theorem mixedWord_length_inl (i : ℕ) : (mixedWord (.inl i)).length = 2 * i := by
-  simp [mixedWord]
-
-@[simp] private theorem mixedWord_length_inr (j : ℕ) : (mixedWord (.inr j)).length = 2 * j + 1 := by
-  simp [mixedWord]
-
-private theorem mixedWord_bij : Function.Injective mixedWord := by
-  intro x y h
-  have hlen := congrArg List.length h
-  cases x <;> cases y <;> simp only [mixedWord_length_inl, mixedWord_length_inr] at hlen
-  · exact congrArg Sum.inl (by omega)
-  · omega
-  · omega
-  · exact congrArg Sum.inr (by omega)
-
-private theorem mixedWord_range : Set.range mixedWord = mixed := by
-  ext w
-  show (∃ x, mixedWord x = w) ↔ ((∃ i : ℕ, List.replicate (2 * i + 0) false = w) ∨
-    (∃ j : ℕ, List.replicate (2 * j + 1) true = w))
+theorem maximalType_rep (L : Language Bool) (d : ℕ) (hd : 0 < d)
+    (hL : ∀ w, w ∈ L ↔ ∃ n, w = List.replicate (d * n) true) : maximalType L = ω := by
+  have hex : ∀ a : Words L, ∃ n, a.val = List.replicate (d * n) true :=
+    fun a => (hL a.val).1 a.property
+  choose g hg using hex
+  let f : Words L ≃ ℕ :=
+    { toFun := g
+      invFun := fun n => ⟨List.replicate (d * n) true, (hL _).2 ⟨n, rfl⟩⟩
+      left_inv := fun a => Subtype.ext (hg a).symm
+      right_inv := fun n => by
+        have h2 := congrArg List.length (hg ⟨List.replicate (d * n) true, (hL _).2 ⟨n, rfl⟩⟩)
+        simp only [List.length_replicate] at h2
+        exact (Nat.eq_of_mul_eq_mul_left hd h2).symm }
+  apply maximalType_chain L f
+  intro a b
+  show _ ↔ g a < g b
+  have ha := hg a
+  have hb := hg b
   constructor
-  · rintro ⟨i | j, rfl⟩
-    · left; exact ⟨i, by simp [mixedWord]⟩
-    · right; exact ⟨j, rfl⟩
-  · rintro (⟨i, rfl⟩ | ⟨j, rfl⟩)
-    · exact ⟨.inl i, by simp [mixedWord]⟩
-    · exact ⟨.inr j, rfl⟩
+  · rintro ⟨hs, hne⟩
+    rw [ha, hb, List.replicate_sublist_replicate] at hs
+    refine lt_of_le_of_ne (Nat.le_of_mul_le_mul_left hs hd) ?_
+    intro heq
+    apply hne
+    apply Subtype.ext
+    rw [ha, hb, heq]
+  · intro h
+    refine ⟨?_, ?_⟩
+    · rw [ha, hb, List.replicate_sublist_replicate]
+      exact Nat.mul_le_mul_left d h.le
+    · rintro rfl
+      exact lt_irrefl _ h
 
-private noncomputable def mixedEquiv : (ℕ ⊕ ℕ) ≃ Words mixed :=
-  (Equiv.ofInjective mixedWord mixedWord_bij).trans (Equiv.setCongr mixedWord_range)
+theorem mem_allEq (c : Bool) (w : List Bool) : w ∈ allEq c ↔ w = List.replicate w.length c := by
+  show (∀ x ∈ w, x = c) ↔ _
+  rw [List.eq_replicate_iff]
+  simp
 
-private theorem mixedEquiv_val (s : ℕ ⊕ ℕ) : (mixedEquiv s).val = mixedWord s := by
-  rfl
+def La : Language Bool := allEq true
+def Laa : Language Bool := allEq true ⊓ evenL
+def Lm : Language Bool := (allEq true ⊓ evenL) + (allEq false ⊓ evenLᶜ)
 
-private theorem mixedLex_extends {s t : ℕ ⊕ ℕ}
-    (h : (mixedWord s).Sublist (mixedWord t)) (hne : s ≠ t) :
-    Sum.Lex (· < ·) (· < ·) s t := by
-  have hle := h.length_le
-  cases s with
-  | inl i =>
-    cases t with
-    | inl j =>
-      simp only [mixedWord_length_inl] at hle
-      apply Sum.Lex.inl
-      have hij : i ≠ j := fun e => hne (congrArg Sum.inl e)
+theorem mem_Laa (w : List Bool) : w ∈ Laa ↔ w ∈ allEq true ∧ Even w.length := Iff.rfl
+theorem mem_Lm (w : List Bool) :
+    w ∈ Lm ↔ (w ∈ allEq true ∧ Even w.length) ∨ (w ∈ allEq false ∧ ¬ Even w.length) := Iff.rfl
+
+theorem La_reg : La.IsRegular := allEq_regular true
+theorem Laa_reg : Laa.IsRegular := (allEq_regular true).inf evenL_regular
+theorem Lm_reg : Lm.IsRegular :=
+  ((allEq_regular true).inf evenL_regular).add ((allEq_regular false).inf evenL_regular.compl)
+
+theorem mt_La : maximalType La = ω := by
+  apply maximalType_rep La 1 one_pos
+  intro w
+  rw [La, mem_allEq]
+  constructor
+  · intro h; exact ⟨w.length, by rw [one_mul]; exact h⟩
+  · rintro ⟨n, rfl⟩; simp
+
+theorem mt_Laa : maximalType Laa = ω := by
+  apply maximalType_rep Laa 2 two_pos
+  intro w
+  rw [mem_Laa, mem_allEq]
+  constructor
+  · rintro ⟨h, k, hk⟩
+    exact ⟨k, by rw [h, hk]; congr 1; omega⟩
+  · rintro ⟨n, rfl⟩
+    simp
+
+theorem profile_one {L : Language Bool} {n : ℕ} (w0 : List Bool) (h0 : w0 ∈ L ∧ w0.length = n)
+    (hu : ∀ a b : List Bool, a ∈ L → b ∈ L → a.length = b.length → a = b) :
+    lengthProfile L n = 1 := by
+  unfold lengthProfile
+  rw [Nat.card_eq_one_iff_unique]
+  exact ⟨⟨fun a b => Subtype.ext (hu a.1 b.1 a.2.1 b.2.1 (a.2.2.trans b.2.2.symm))⟩, ⟨⟨w0, h0⟩⟩⟩
+
+theorem La_uniq (a b : List Bool) (ha : a ∈ La) (hb : b ∈ La) (h : a.length = b.length) :
+    a = b := by
+  rw [La, mem_allEq] at ha hb
+  rw [ha, hb, h]
+
+theorem Lm_uniq (a b : List Bool) (ha : a ∈ Lm) (hb : b ∈ Lm) (h : a.length = b.length) :
+    a = b := by
+  rw [mem_Lm, mem_allEq, mem_allEq] at ha hb
+  rcases ha with ⟨ha, ea⟩ | ⟨ha, ea⟩ <;> rcases hb with ⟨hb, eb⟩ | ⟨hb, eb⟩
+  · rw [ha, hb, h]
+  · exact absurd (h ▸ ea) eb
+  · exact absurd (h ▸ eb) ea
+  · rw [ha, hb, h]
+
+theorem profile_La (n : ℕ) : lengthProfile La n = 1 :=
+  profile_one (List.replicate n true) ⟨by rw [La, mem_allEq]; simp, by simp⟩ La_uniq
+
+theorem profile_Lm (n : ℕ) : lengthProfile Lm n = 1 := by
+  by_cases hn : Even n
+  · exact profile_one (List.replicate n true)
+      ⟨by rw [mem_Lm, mem_allEq]; left; simp [hn], by simp⟩ Lm_uniq
+  · exact profile_one (List.replicate n false)
+      ⟨by rw [mem_Lm, mem_allEq, mem_allEq]; right; simp [hn], by simp⟩ Lm_uniq
+
+theorem profile_Laa_one : lengthProfile Laa 1 = 0 := by
+  unfold lengthProfile
+  haveI : IsEmpty {w : List Bool // w ∈ Laa ∧ w.length = 1} :=
+    ⟨fun w => by
+      have h := ((mem_Laa w.1).1 w.2.1).2
+      rw [w.2.2] at h
+      exact absurd h (by decide)⟩
+  exact Nat.card_of_isEmpty
+
+noncomputable def key (w : Words Lm) : ℕ ×ₗ ℕ :=
+  toLex (if Even w.val.length then 0 else 1, w.val.length)
+
+theorem key_inj : Function.Injective key := by
+  intro a b h
+  have h2 : a.val.length = b.val.length := congrArg (fun p => (ofLex p).2) h
+  exact Subtype.ext (Lm_uniq _ _ a.2 b.2 h2)
+
+theorem lt_mt_Lm : ω < maximalType Lm := by
+  let e : (fun a b : Words Lm => key a < key b) ↪r ((· < ·) : ℕ ×ₗ ℕ → ℕ ×ₗ ℕ → Prop) :=
+    ⟨⟨key, key_inj⟩, Iff.rfl⟩
+  have hw : IsWellOrder (Words Lm) (fun a b => key a < key b) := e.isWellOrder
+  have hmem : @Ordinal.type _ _ hw ∈ extensionTypes Lm := by
+    refine ⟨_, hw, ?_, rfl⟩
+    intro a b hs hne
+    have hlen : a.val.length < b.val.length := by
+      refine lt_of_le_of_ne hs.length_le ?_
+      intro heq
+      exact hne (Subtype.ext (Lm_uniq _ _ a.2 b.2 heq))
+    show key a < key b
+    unfold key
+    rw [Prod.Lex.toLex_lt_toLex]
+    by_cases ea : Even a.val.length <;> by_cases eb : Even b.val.length
+    · right; simp [ea, eb, hlen]
+    · left; simp [ea, eb]
+    · exfalso
+      have ha := a.2
+      have hb := b.2
+      rw [mem_Lm] at ha hb
+      have ha' : ∀ x ∈ a.val, x = false := by
+        rcases ha with ⟨_, h⟩ | ⟨h, _⟩
+        · exact absurd h ea
+        · exact h
+      have hb' : ∀ x ∈ b.val, x = true := by
+        rcases hb with ⟨h, _⟩ | ⟨_, h⟩
+        · exact h
+        · exact absurd eb h
+      have hne' : a.val ≠ [] := by
+        intro h0
+        apply ea
+        rw [h0]
+        exact ⟨0, rfl⟩
+      obtain ⟨x, hx⟩ := List.exists_mem_of_ne_nil _ hne'
+      have h1 := ha' x hx
+      have h2 := hb' x (hs.subset hx)
+      rw [h1] at h2
+      exact absurd h2 (by decide)
+    · right; simp [ea, eb, hlen]
+  have hF : ([false] : List Bool) ∈ Lm := by
+    rw [mem_Lm]; right
+    exact ⟨by rw [mem_allEq]; rfl, by decide⟩
+  let top : Words Lm := ⟨[false], hF⟩
+  have hinf : Infinite {y : Words Lm // key y < key top} := by
+    have hE : ∀ n : ℕ, List.replicate (2 * n) true ∈ Lm := by
+      intro n
+      rw [mem_Lm, mem_allEq]; left
+      simp
+    refine Infinite.of_injective
+      (fun n : ℕ => (⟨⟨List.replicate (2 * n) true, hE n⟩, ?_⟩ :
+        {y : Words Lm // key y < key top})) ?_
+    · unfold key
+      rw [Prod.Lex.toLex_lt_toLex]
+      left
+      simp [top]
+    · intro m n h
+      have h2 := congrArg (fun y : {y : Words Lm // key y < key top} => y.1.1.length) h
+      simp only [List.length_replicate] at h2
       omega
-    | inr j => exact Sum.Lex.sep _ _
-  | inr i =>
-    cases t with
-    | inl j =>
-      have ha : true ∈ mixedWord (.inr i) := by simp [mixedWord]
-      have := h.subset ha
-      simp [mixedWord] at this
-    | inr j =>
-      simp only [mixedWord_length_inr] at hle
-      apply Sum.Lex.inr
-      have hij : i ≠ j := fun e => hne (congrArg Sum.inr e)
-      omega
+  have h1 : ω ≤ @Ordinal.typein _ (fun a b : Words Lm => key a < key b) hw top := by
+    rw [← ord_aleph0, ord_le, @card_typein _ _ hw]
+    exact aleph0_le_mk _
+  have h2 := @typein_lt_type _ (fun a b : Words Lm => key a < key b) hw top
+  exact lt_of_lt_of_le (lt_of_le_of_lt h1 h2) (le_csSup (ext_bdd Lm) hmem)
 
-private theorem mixedType_lower : ω + ω ≤ maximalType mixed := by
-  let r : Words mixed → Words mixed → Prop := fun a b => Sum.Lex (· < ·) (· < ·) (mixedEquiv.symm a) (mixedEquiv.symm b)
-  have hr : IsWellOrder (Words mixed) r := mixedEquiv.symm.injective.isWellOrder (Sum.Lex (· < ·) (· < ·))
-  have := hr
-  apply le_csSup (extensionTypes_bdd mixed)
-  refine ⟨r, hr, ?_, ?_⟩
-  · intro a b hab hne
-    refine mixedLex_extends ?_ (fun h => hne (mixedEquiv.symm.injective h))
-    rwa [← mixedEquiv_val, ← mixedEquiv_val, mixedEquiv.apply_symm_apply, mixedEquiv.apply_symm_apply]
-  · have e : r ≃r Sum.Lex (· < ·) (· < ·) :=
-      { toEquiv := mixedEquiv.symm, map_rel_iff' := Iff.rfl }
-    rw [e.ordinalType_congr, Ordinal.type_sum_lex, Ordinal.type_nat_lt]
-
-private theorem card_one_from_word {L : Language Bool} {n : ℕ}
-    (existsWord : ∃! w : List Bool, w ∈ L ∧ w.length = n) : lengthProfile L n = 1 := by
-  obtain ⟨w, hw, only⟩ := existsWord
-  let : Unique {u : List Bool // u ∈ L ∧ u.length = n} :=
-    ⟨⟨w, hw⟩, fun u => Subtype.ext (only u.val u.property)⟩
-  simp [lengthProfile]
-
-private theorem allA_profile (n : ℕ) : lengthProfile allA n = 1 := by
-  apply card_one_from_word
-  refine ⟨List.replicate n false, ⟨⟨n, by simp⟩, by simp⟩, ?_⟩
-  rintro w ⟨⟨i, rfl⟩, hlen⟩
-  simp only [List.length_replicate, one_mul, Nat.add_zero] at hlen ⊢
-  rw [hlen]
-
-private theorem mixed_each_length (n : ℕ) : ∃! w : List Bool, w ∈ mixed ∧ w.length = n := by
-  let w : List Bool := List.replicate n (n % 2 == 1)
-  refine ⟨w, ⟨?_, by simp [w]⟩, ?_⟩
-  · rw [← mixedWord_range]
-    by_cases h : n % 2 = 0
-    · refine ⟨.inl (n / 2), ?_⟩
-      have hlen : 2 * (n / 2) = n := by omega
-      simp [mixedWord, w, h, hlen]
-    · refine ⟨.inr (n / 2), ?_⟩
-      have h' : n % 2 = 1 := by omega
-      have hlen : 2 * (n / 2) + 1 = n := by omega
-      simp [mixedWord, w, h', hlen]
-  · rintro v ⟨hv, hlen⟩
-    rw [← mixedWord_range] at hv
-    obtain ⟨i | j, rfl⟩ := hv
-    · simp only [mixedWord_length_inl] at hlen
-      have h : n % 2 = 0 := by omega
-      simp [mixedWord, w, h, hlen]
-    · simp only [mixedWord_length_inr] at hlen
-      have h : n % 2 = 1 := by omega
-      simp [mixedWord, w, h, hlen]
-
-private theorem mixed_profile (n : ℕ) : lengthProfile mixed n = 1 :=
-  card_one_from_word (mixed_each_length n)
-
-private theorem evenA_profile_one : lengthProfile evenA 1 = 0 := by
-  have : IsEmpty {w : List Bool // w ∈ evenA ∧ w.length = 1} := by
-    refine ⟨?_⟩
-    rintro ⟨v, ⟨i, rfl⟩, hlen⟩
-    simp only [List.length_replicate] at hlen
-    omega
-  simp [lengthProfile]
-
-end OMA.S_mo_237188
-
-open OMA.S_mo_237188
+end OMA.P237188
 
 theorem OMA.solution : type_of% @OMA.S_mo_237188.main := by
-  have hAll : allA.IsRegular := unaryRegular false 1 0 (by decide)
-  have hEven : evenA.IsRegular := unaryRegular false 2 0 (by decide)
-  have hMixed : mixed.IsRegular := hEven.add (unaryRegular true 2 1 (by decide))
-  have hallType := chainMaximal false 1 0 (by decide)
-  have hevenType := chainMaximal false 2 0 (by decide)
-  constructor
-  · intro determined
-    have hProfiles : lengthProfile allA = lengthProfile mixed := by
-      funext n
-      rw [allA_profile, mixed_profile]
-    have hTypes := determined Bool allA mixed hAll hMixed hProfiles
-    have hUpper : maximalType mixed = ω := hTypes.symm.trans hallType
-    have hLower := mixedType_lower
-    rw [hUpper] at hLower
-    exact (not_le_of_gt (lt_add_of_pos_right ω Ordinal.omega0_pos)) hLower
-  · intro determined
-    have hTypes : maximalType allA = maximalType evenA := hallType.trans hevenType.symm
-    have hOne := congrFun (determined Bool allA evenA hAll hEven hTypes) 1
-    rw [allA_profile, evenA_profile_one] at hOne
-    exact Nat.one_ne_zero hOne
+  open OMA.P237188 in
+  refine ⟨fun h => ?_, fun h => ?_⟩
+  · have h1 := h Bool La Lm La_reg Lm_reg (funext fun n => by rw [profile_La, profile_Lm])
+    rw [mt_La] at h1
+    exact absurd h1 (ne_of_lt lt_mt_Lm)
+  · have h1 := h Bool La Laa La_reg Laa_reg (by rw [mt_La, mt_Laa])
+    have h2 := congrFun h1 1
+    rw [profile_La, profile_Laa_one] at h2
+    exact one_ne_zero h2

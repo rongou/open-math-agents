@@ -1,7 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H2_R3_H2_R1_H2_R1
 
 /-! Exact rational path-weight and character-tail refutation of four repeated odd primes
-when 3 divides n exactly once, 5 does not divide n, and v_2(n) is odd. -/
+when 3 divides n exactly once, 5 does not divide n, and v_2(n) is odd.
+The argument follows the merged proof (blob c34848414f65). Its decision trees
+are reconstructed here from prime cutoffs and terminal smooth products. -/
 
 namespace NoFiveFour
 
@@ -156,10 +158,67 @@ private def checkTable (forbP : List ℕ) (ban7 ban13 leaf61 : Bool) (Pmax : ℕ
         else decide ((1 + 1 / (c : ℚ)) * w p ≤ w c)
 
 
+/-- The fallback bound applies outside the finite table for each case. -/
+private def defaultWeight (p : ℕ) : ℚ := ((p : ℚ) + 1) / ((p : ℚ) - 1)
+
+private def weightOn (keys : List ℕ) (table : ℕ → ℚ) (p : ℕ) : ℚ :=
+  if p ∈ keys then table p else defaultWeight p
+
+private theorem weightOn_default (keys : List ℕ) (table : ℕ → ℚ) (p : ℕ)
+    (h : p ∉ keys) : weightOn keys table p = defaultWeight p := by
+  simp [weightOn, h]
+
+/-- Shared bounds, with case-specific entries supplied below. -/
+private def commonWeight : ℕ → ℚ
+  | 7 => 3111 / 2500
+  | 13 => 21777 / 20000
+  | 31 => 64 / 61
+  | 37 => 104143 / 100000
+  | 43 => 102509 / 100000
+  | 61 => 62 / 61
+  | 67 => 442 / 435
+  | 73 => 1591 / 1569
+  | 97 => 101687 / 100000
+  | 103 => 260351 / 257500
+  | 127 => 832 / 825
+  | 151 => 3147 / 3125
+  | 157 => 7929467 / 7850000
+  | 163 => 656 / 651
+  | 181 => 25173 / 25000
+  | 193 => 100649 / 100000
+  | 211 => 5313303 / 5275000
+  | 241 => 100437 / 100000
+  | 271 => 2176 / 2163
+  | 277 => 3137 / 3125
+  | 283 => 1349 / 1344
+  | 313 => 100373 / 100000
+  | 331 => 166 / 165
+  | 367 => 100423 / 100000
+  | 373 => 100289 / 100000
+  | 397 => 2587 / 2580
+  | 421 => 100251 / 100000
+  | 487 => 100219 / 100000
+  | 541 => 2168 / 2163
+  | 577 => 289 / 288
+  | 607 => 304 / 303
+  | 631 => 25043 / 25000
+  | 733 => 2003 / 2000
+  | 823 => 20027 / 20000
+  | 967 => 484 / 483
+  | 1087 => 2040272 / 2038125
+  | 1291 => 100091 / 100000
+  | 1471 => 2760368 / 2758125
+  | 2143 => 4020536 / 4018125
+  | 2503 => 4695626 / 4693125
+  | 3181 => 1591 / 1590
+  | 4831 => 2416 / 2415
+  | 6277 => 3139 / 3138
+  | 7873 => 100021 / 100000
+  | p => defaultWeight p
+
 private def keys_1 : List ℕ := [7, 13, 31, 37, 43, 61, 67, 73, 97, 103, 127, 151, 157, 163, 181, 193]
 
-private def w_1 (p : ℕ) : ℚ :=
-  match p with
+private def table_1 : ℕ → ℚ
   | 7 => 4983 / 4000
   | 13 => 109003 / 100000
   | 31 => 102058 / 96875
@@ -168,49 +227,30 @@ private def w_1 (p : ℕ) : ℚ :=
   | 61 => 51029 / 50000
   | 67 => 119 / 117
   | 73 => 101569 / 100000
-  | 97 => 101687 / 100000
   | 103 => 101217 / 100000
   | 127 => 100901 / 100000
   | 151 => 50379 / 50000
   | 157 => 79 / 78
-  | 163 => 656 / 651
-  | 181 => 25173 / 25000
-  | 193 => 100649 / 100000
-  | q => ((q : ℚ) + 1) / ((q : ℚ) - 1)
+  | p => commonWeight p
 
-private theorem w_1_default (p : ℕ) (h : p ∉ keys_1) : w_1 p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
-  unfold w_1
-  split <;> first | rfl | (exfalso; apply h; decide)
+private def w_1 := weightOn keys_1 table_1
+
+private abbrev w_1_default := weightOn_default keys_1 table_1
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
 private theorem ok_tab_1 : checkTable [] false false false 3000 keys_1 w_1 = true := by
   decide +kernel
 
-private def keys_2 : List ℕ := [7, 31, 37, 43, 61, 67, 73, 97, 103, 127, 151, 157, 163, 181, 193]
+private def keys_2 : List ℕ := (keys_1.erase 13)
 
-private def w_2 (p : ℕ) : ℚ :=
-  match p with
+private def table_2 : ℕ → ℚ
   | 7 => 128 / 111
-  | 31 => 102058 / 96875
-  | 37 => 1929811 / 1850000
-  | 43 => 102667 / 100000
-  | 61 => 51029 / 50000
-  | 67 => 119 / 117
-  | 73 => 101569 / 100000
-  | 97 => 101687 / 100000
-  | 103 => 101217 / 100000
-  | 127 => 100901 / 100000
-  | 151 => 50379 / 50000
-  | 157 => 79 / 78
-  | 163 => 656 / 651
-  | 181 => 25173 / 25000
-  | 193 => 100649 / 100000
-  | q => ((q : ℚ) + 1) / ((q : ℚ) - 1)
+  | p => table_1 p
 
-private theorem w_2_default (p : ℕ) (h : p ∉ keys_2) : w_2 p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
-  unfold w_2
-  split <;> first | rfl | (exfalso; apply h; decide)
+private def w_2 := weightOn keys_2 table_2
+
+private abbrev w_2_default := weightOn_default keys_2 table_2
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
@@ -219,165 +259,40 @@ private theorem ok_tab_2 : checkTable [13] false false false 3000 keys_2 w_2 = t
 
 private def keys_b : List ℕ := [7, 13, 31, 37, 43, 61, 67, 73, 103, 127, 151, 157, 163, 193, 211, 241, 271, 277, 283, 313, 331, 367, 373, 397, 421, 487, 541, 577, 607, 631, 733, 823, 967, 1087, 1291, 1471, 2143, 2503, 3181, 4831, 6277]
 
-private def w_b (p : ℕ) : ℚ :=
-  match p with
-  | 7 => 3111 / 2500
-  | 13 => 21777 / 20000
+private def table_b : ℕ → ℚ
   | 31 => 26287 / 25000
-  | 37 => 104143 / 100000
-  | 43 => 102509 / 100000
   | 61 => 50931 / 50000
-  | 67 => 442 / 435
-  | 73 => 1591 / 1569
-  | 103 => 260351 / 257500
-  | 127 => 832 / 825
-  | 151 => 3147 / 3125
-  | 157 => 7929467 / 7850000
-  | 163 => 656 / 651
-  | 193 => 100649 / 100000
-  | 211 => 5313303 / 5275000
-  | 241 => 100437 / 100000
-  | 271 => 2176 / 2163
-  | 277 => 3137 / 3125
-  | 283 => 1349 / 1344
-  | 313 => 100373 / 100000
-  | 331 => 166 / 165
-  | 367 => 100423 / 100000
-  | 373 => 100289 / 100000
-  | 397 => 2587 / 2580
-  | 421 => 100251 / 100000
-  | 487 => 100219 / 100000
-  | 541 => 2168 / 2163
-  | 577 => 289 / 288
-  | 607 => 304 / 303
-  | 631 => 25043 / 25000
-  | 733 => 2003 / 2000
-  | 823 => 20027 / 20000
-  | 967 => 484 / 483
-  | 1087 => 2040272 / 2038125
-  | 1291 => 100091 / 100000
-  | 1471 => 2760368 / 2758125
-  | 2143 => 4020536 / 4018125
-  | 2503 => 4695626 / 4693125
-  | 3181 => 1591 / 1590
-  | 4831 => 2416 / 2415
-  | 6277 => 3139 / 3138
-  | q => ((q : ℚ) + 1) / ((q : ℚ) - 1)
+  | p => commonWeight p
 
-private theorem w_b_default (p : ℕ) (h : p ∉ keys_b) : w_b p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
-  unfold w_b
-  split <;> first | rfl | (exfalso; apply h; decide)
+private def w_b := weightOn keys_b table_b
+
+private abbrev w_b_default := weightOn_default keys_b table_b
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
 private theorem ok_tab_b : checkTable [] true false false 15000 keys_b w_b = true := by
   decide +kernel
 
-private def keys_b_no61 : List ℕ := [7, 13, 31, 37, 43, 67, 73, 103, 127, 151, 157, 163, 193, 211, 241, 271, 277, 283, 313, 331, 367, 373, 397, 421, 487, 541, 577, 607, 631, 733, 823, 967, 1087, 1291, 1471, 2143, 2503, 3181, 4831, 6277]
+private def keys_b_no61 : List ℕ := (keys_b.erase 61)
 
-private def w_b_no61 (p : ℕ) : ℚ :=
-  match p with
-  | 7 => 3111 / 2500
-  | 13 => 21777 / 20000
+private def table_b_no61 : ℕ → ℚ
   | 31 => 512 / 495
-  | 37 => 104143 / 100000
-  | 43 => 102509 / 100000
-  | 67 => 442 / 435
-  | 73 => 1591 / 1569
-  | 103 => 260351 / 257500
-  | 127 => 832 / 825
-  | 151 => 3147 / 3125
-  | 157 => 7929467 / 7850000
-  | 163 => 656 / 651
-  | 193 => 100649 / 100000
-  | 211 => 5313303 / 5275000
-  | 241 => 100437 / 100000
-  | 271 => 2176 / 2163
-  | 277 => 3137 / 3125
-  | 283 => 1349 / 1344
-  | 313 => 100373 / 100000
-  | 331 => 166 / 165
-  | 367 => 100423 / 100000
-  | 373 => 100289 / 100000
-  | 397 => 2587 / 2580
-  | 421 => 100251 / 100000
-  | 487 => 100219 / 100000
-  | 541 => 2168 / 2163
-  | 577 => 289 / 288
-  | 607 => 304 / 303
-  | 631 => 25043 / 25000
-  | 733 => 2003 / 2000
-  | 823 => 20027 / 20000
-  | 967 => 484 / 483
-  | 1087 => 2040272 / 2038125
-  | 1291 => 100091 / 100000
-  | 1471 => 2760368 / 2758125
-  | 2143 => 4020536 / 4018125
-  | 2503 => 4695626 / 4693125
-  | 3181 => 1591 / 1590
-  | 4831 => 2416 / 2415
-  | 6277 => 3139 / 3138
-  | q => ((q : ℚ) + 1) / ((q : ℚ) - 1)
+  | p => commonWeight p
 
-private theorem w_b_no61_default (p : ℕ) (h : p ∉ keys_b_no61) : w_b_no61 p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
-  unfold w_b_no61
-  split <;> first | rfl | (exfalso; apply h; decide)
+private def w_b_no61 := weightOn keys_b_no61 table_b_no61
+
+private abbrev w_b_no61_default := weightOn_default keys_b_no61 table_b_no61
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
 private theorem ok_tab_b_no61 : checkTable [61] true false false 15000 keys_b_no61 w_b_no61 = true := by
   decide +kernel
 
-private def keys_b_61 : List ℕ := [7, 13, 31, 37, 43, 61, 67, 73, 103, 127, 151, 157, 163, 193, 211, 241, 271, 277, 283, 313, 331, 367, 373, 397, 421, 487, 541, 577, 607, 631, 733, 823, 967, 1087, 1291, 1471, 2143, 2503, 3181, 4831, 6277]
+private def keys_b_61 : List ℕ := keys_b
 
-private def w_b_61 (p : ℕ) : ℚ :=
-  match p with
-  | 7 => 3111 / 2500
-  | 13 => 21777 / 20000
-  | 31 => 64 / 61
-  | 37 => 104143 / 100000
-  | 43 => 102509 / 100000
-  | 61 => 62 / 61
-  | 67 => 442 / 435
-  | 73 => 1591 / 1569
-  | 103 => 260351 / 257500
-  | 127 => 832 / 825
-  | 151 => 3147 / 3125
-  | 157 => 7929467 / 7850000
-  | 163 => 656 / 651
-  | 193 => 100649 / 100000
-  | 211 => 5313303 / 5275000
-  | 241 => 100437 / 100000
-  | 271 => 2176 / 2163
-  | 277 => 3137 / 3125
-  | 283 => 1349 / 1344
-  | 313 => 100373 / 100000
-  | 331 => 166 / 165
-  | 367 => 100423 / 100000
-  | 373 => 100289 / 100000
-  | 397 => 2587 / 2580
-  | 421 => 100251 / 100000
-  | 487 => 100219 / 100000
-  | 541 => 2168 / 2163
-  | 577 => 289 / 288
-  | 607 => 304 / 303
-  | 631 => 25043 / 25000
-  | 733 => 2003 / 2000
-  | 823 => 20027 / 20000
-  | 967 => 484 / 483
-  | 1087 => 2040272 / 2038125
-  | 1291 => 100091 / 100000
-  | 1471 => 2760368 / 2758125
-  | 2143 => 4020536 / 4018125
-  | 2503 => 4695626 / 4693125
-  | 3181 => 1591 / 1590
-  | 4831 => 2416 / 2415
-  | 6277 => 3139 / 3138
-  | q => ((q : ℚ) + 1) / ((q : ℚ) - 1)
+private def w_b_61 := weightOn keys_b_61 commonWeight
 
-private theorem w_b_61_default (p : ℕ) (h : p ∉ keys_b_61) : w_b_61 p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
-  unfold w_b_61
-  split <;> first | rfl | (exfalso; apply h; decide)
+private abbrev w_b_61_default := weightOn_default keys_b_61 commonWeight
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
@@ -386,76 +301,33 @@ private theorem ok_tab_b_61 : checkTable [] true false true 15000 keys_b_61 w_b_
 
 private def keys_3 : List ℕ := [7, 13, 31, 37, 43, 61, 67, 73, 127, 151, 157, 163, 193, 211, 241, 271, 313, 367, 373, 421, 487, 541, 577, 631]
 
-private def w_3 (p : ℕ) : ℚ :=
-  match p with
+private def table_3 : ℕ → ℚ
   | 7 => 123509 / 100000
   | 13 => 308 / 285
-  | 31 => 26287 / 25000
-  | 37 => 104143 / 100000
-  | 43 => 102509 / 100000
-  | 61 => 50931 / 50000
-  | 67 => 442 / 435
-  | 73 => 1591 / 1569
-  | 127 => 832 / 825
-  | 151 => 3147 / 3125
   | 157 => 19829 / 19625
-  | 163 => 656 / 651
-  | 193 => 100649 / 100000
-  | 211 => 5313303 / 5275000
-  | 241 => 100437 / 100000
-  | 271 => 2176 / 2163
   | 313 => 251 / 250
   | 367 => 184 / 183
-  | 373 => 100289 / 100000
-  | 421 => 100251 / 100000
-  | 487 => 100219 / 100000
-  | 541 => 2168 / 2163
-  | 577 => 289 / 288
-  | 631 => 25043 / 25000
-  | q => ((q : ℚ) + 1) / ((q : ℚ) - 1)
+  | p => table_b p
 
-private theorem w_3_default (p : ℕ) (h : p ∉ keys_3) : w_3 p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
-  unfold w_3
-  split <;> first | rfl | (exfalso; apply h; decide)
+private def w_3 := weightOn keys_3 table_3
+
+private abbrev w_3_default := weightOn_default keys_3 table_3
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
 private theorem ok_tab_3 : checkTable [103] true false false 15000 keys_3 w_3 = true := by
   decide +kernel
 
-private def keys_3_61 : List ℕ := [7, 13, 31, 37, 43, 61, 67, 73, 127, 151, 157, 163, 193, 211, 241, 271, 313, 367, 373, 421, 487, 541, 577, 631]
+private def keys_3_61 : List ℕ := keys_3
 
-private def w_3_61 (p : ℕ) : ℚ :=
-  match p with
-  | 7 => 123509 / 100000
-  | 13 => 308 / 285
+private def table_3_61 : ℕ → ℚ
   | 31 => 64 / 61
-  | 37 => 104143 / 100000
-  | 43 => 102509 / 100000
   | 61 => 62 / 61
-  | 67 => 442 / 435
-  | 73 => 1591 / 1569
-  | 127 => 832 / 825
-  | 151 => 3147 / 3125
-  | 157 => 19829 / 19625
-  | 163 => 656 / 651
-  | 193 => 100649 / 100000
-  | 211 => 5313303 / 5275000
-  | 241 => 100437 / 100000
-  | 271 => 2176 / 2163
-  | 313 => 251 / 250
-  | 367 => 184 / 183
-  | 373 => 100289 / 100000
-  | 421 => 100251 / 100000
-  | 487 => 100219 / 100000
-  | 541 => 2168 / 2163
-  | 577 => 289 / 288
-  | 631 => 25043 / 25000
-  | q => ((q : ℚ) + 1) / ((q : ℚ) - 1)
+  | p => table_3 p
 
-private theorem w_3_61_default (p : ℕ) (h : p ∉ keys_3_61) : w_3_61 p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
-  unfold w_3_61
-  split <;> first | rfl | (exfalso; apply h; decide)
+private def w_3_61 := weightOn keys_3_61 table_3_61
+
+private abbrev w_3_61_default := weightOn_default keys_3_61 table_3_61
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
@@ -464,112 +336,52 @@ private theorem ok_tab_3_61 : checkTable [103] true false true 15000 keys_3_61 w
 
 private def keys_4 : List ℕ := [7, 13, 31, 37, 43, 61, 67, 73, 103, 127, 151, 157, 163, 193, 211, 241, 271, 277, 283, 313, 331, 367, 373, 397, 421, 487, 541, 577, 607, 631, 733, 823, 967, 1087, 1291, 1471, 2143, 2503, 3181, 4831, 6277, 7873]
 
-private def w_4 (p : ℕ) : ℚ :=
-  match p with
+private def table_4 : ℕ → ℚ
   | 7 => 80104 / 64375
   | 13 => 70091 / 64375
   | 31 => 105147 / 100000
-  | 37 => 104143 / 100000
   | 43 => 10239 / 10000
   | 61 => 7936 / 7791
   | 67 => 340187 / 335000
-  | 73 => 1591 / 1569
   | 103 => 130169 / 128750
   | 127 => 100809 / 100000
-  | 151 => 3147 / 3125
   | 157 => 792923 / 785000
-  | 163 => 656 / 651
-  | 193 => 100649 / 100000
   | 211 => 9328 / 9261
-  | 241 => 100437 / 100000
-  | 271 => 2176 / 2163
-  | 277 => 3137 / 3125
-  | 283 => 1349 / 1344
   | 313 => 10037 / 10000
-  | 331 => 166 / 165
   | 367 => 2300184 / 2290625
   | 373 => 3553 / 3543
   | 397 => 25067 / 25000
   | 421 => 9284 / 9261
   | 487 => 7808 / 7791
-  | 541 => 2168 / 2163
-  | 577 => 289 / 288
-  | 607 => 304 / 303
   | 631 => 100167 / 100000
   | 733 => 4587867 / 4581250
   | 823 => 10013 / 10000
-  | 967 => 484 / 483
   | 1087 => 3400272 / 3396875
   | 1291 => 4037823 / 4034375
   | 1471 => 25019 / 25000
   | 2143 => 20011 / 20000
   | 2503 => 2001 / 2000
-  | 3181 => 1591 / 1590
-  | 4831 => 2416 / 2415
-  | 6277 => 3139 / 3138
-  | 7873 => 100021 / 100000
-  | q => ((q : ℚ) + 1) / ((q : ℚ) - 1)
+  | p => commonWeight p
 
-private theorem w_4_default (p : ℕ) (h : p ∉ keys_4) : w_4 p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
-  unfold w_4
-  split <;> first | rfl | (exfalso; apply h; decide)
+private def w_4 := weightOn keys_4 table_4
+
+private abbrev w_4_default := weightOn_default keys_4 table_4
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
 private theorem ok_tab_4 : checkTable [] true true false 25000 keys_4 w_4 = true := by
   decide +kernel
 
-private def keys_4_61 : List ℕ := [7, 13, 31, 37, 43, 61, 67, 73, 103, 127, 151, 157, 163, 193, 211, 241, 271, 277, 283, 313, 331, 367, 373, 397, 421, 487, 541, 577, 607, 631, 733, 823, 967, 1087, 1291, 1471, 2143, 2503, 3181, 4831, 6277, 7873]
+private def keys_4_61 : List ℕ := keys_4
 
-private def w_4_61 (p : ℕ) : ℚ :=
-  match p with
-  | 7 => 80104 / 64375
-  | 13 => 70091 / 64375
+private def table_4_61 : ℕ → ℚ
   | 31 => 64 / 61
-  | 37 => 104143 / 100000
-  | 43 => 10239 / 10000
   | 61 => 62 / 61
-  | 67 => 340187 / 335000
-  | 73 => 1591 / 1569
-  | 103 => 130169 / 128750
-  | 127 => 100809 / 100000
-  | 151 => 3147 / 3125
-  | 157 => 792923 / 785000
-  | 163 => 656 / 651
-  | 193 => 100649 / 100000
-  | 211 => 9328 / 9261
-  | 241 => 100437 / 100000
-  | 271 => 2176 / 2163
-  | 277 => 3137 / 3125
-  | 283 => 1349 / 1344
-  | 313 => 10037 / 10000
-  | 331 => 166 / 165
-  | 367 => 2300184 / 2290625
-  | 373 => 3553 / 3543
-  | 397 => 25067 / 25000
-  | 421 => 9284 / 9261
-  | 487 => 7808 / 7791
-  | 541 => 2168 / 2163
-  | 577 => 289 / 288
-  | 607 => 304 / 303
-  | 631 => 100167 / 100000
-  | 733 => 4587867 / 4581250
-  | 823 => 10013 / 10000
-  | 967 => 484 / 483
-  | 1087 => 3400272 / 3396875
-  | 1291 => 4037823 / 4034375
-  | 1471 => 25019 / 25000
-  | 2143 => 20011 / 20000
-  | 2503 => 2001 / 2000
-  | 3181 => 1591 / 1590
-  | 4831 => 2416 / 2415
-  | 6277 => 3139 / 3138
-  | 7873 => 100021 / 100000
-  | q => ((q : ℚ) + 1) / ((q : ℚ) - 1)
+  | p => table_4 p
 
-private theorem w_4_61_default (p : ℕ) (h : p ∉ keys_4_61) : w_4_61 p = ((p : ℚ) + 1) / ((p : ℚ) - 1) := by
-  unfold w_4_61
-  split <;> first | rfl | (exfalso; apply h; decide)
+private def w_4_61 := weightOn keys_4_61 table_4_61
+
+private abbrev w_4_61_default := weightOn_default keys_4_61 table_4_61
 
 set_option maxRecDepth 20000 in
 set_option maxHeartbeats 8000000 in
@@ -1790,8 +1602,54 @@ private theorem refute_with_cert
     t fixed rest lo hnd hdisj hunion hlo htree
 
 
+
+/-- Most terminal bounds use 1, the fixed primes, and their pairwise products,
+including squares. Sort the distinct products because the checker requires them
+in strictly increasing order. -/
+private def insertProduct (n : ℕ) : List ℕ → List ℕ
+  | [] => [n]
+  | a :: t =>
+    if n < a then n :: a :: t
+    else if n = a then a :: t
+    else a :: insertProduct n t
+
+private def pairProducts (fixed : List ℕ) : List ℕ :=
+  let pairs := fixed.flatMap fun p => fixed.map fun q => p * q
+  (fixed ++ pairs).foldr insertProduct [1]
+
+/-- One terminal support needs extra smooth numbers for the rational bound. -/
+private def exceptionalProducts : List ℕ :=
+  [1, 11, 17, 19, 79, 121, 187, 209, 289, 323, 361, 869, 1331, 1343, 1501,
+   2057, 2299, 3179, 3553, 3971, 4913, 5491, 6137, 6241, 6859, 9559, 14641,
+   14773, 16511]
+
+private def terminalCase (extended : Bool) (fixed : List ℕ) : CaseTree :=
+  .leaf (if extended && fixed == [79, 19, 17, 11] then exceptionalProducts else pairProducts fixed)
+
+/-- At each support, branch up to the recorded cutoff. A positive branch
+adds the candidate prime to the support. Both branches advance to the next
+prime. The existing checkTree theorem verifies every reconstructed leaf and
+the gaps between candidate primes. -/
+private def buildCases (cutoff : List ℕ → ℕ) (extended : Bool)
+    (fixed : List ℕ) : List ℕ → CaseTree
+  | [] => terminalCase extended fixed
+  | p :: ps =>
+    if p ≤ cutoff fixed then
+      .branch p (buildCases cutoff extended (p :: fixed) ps)
+        (buildCases cutoff extended fixed ps)
+    else terminalCase extended fixed
+
+private def tree_t1_cutoff : List ℕ → ℕ
+  | [13, 7] => 17
+  | [11, 7]
+  | [17, 7] => 23
+  | [7]
+  | [19, 7] => 29
+  | _ => 0
+
 private def tree_t1 : CaseTree :=
-  CaseTree.branch 11 (CaseTree.branch 13 (CaseTree.leaf [1, 7, 11, 13, 49, 77, 91, 121, 143, 169]) (CaseTree.branch 17 (CaseTree.leaf [1, 7, 11, 17, 49, 77, 119, 121, 187, 289]) (CaseTree.branch 19 (CaseTree.leaf [1, 7, 11, 19, 49, 77, 121, 133, 209, 361]) (CaseTree.branch 23 (CaseTree.leaf [1, 7, 11, 23, 49, 77, 121, 161, 253, 529]) (CaseTree.leaf [1, 7, 11, 49, 77, 121]))))) (CaseTree.branch 13 (CaseTree.branch 17 (CaseTree.leaf [1, 7, 13, 17, 49, 91, 119, 169, 221, 289]) (CaseTree.leaf [1, 7, 13, 49, 91, 169])) (CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.leaf [1, 7, 17, 19, 49, 119, 133, 289, 323, 361]) (CaseTree.branch 23 (CaseTree.leaf [1, 7, 17, 23, 49, 119, 161, 289, 391, 529]) (CaseTree.leaf [1, 7, 17, 49, 119, 289]))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 7, 19, 23, 49, 133, 161, 361, 437, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 7, 19, 29, 49, 133, 203, 361, 551, 841]) (CaseTree.leaf [1, 7, 19, 49, 133, 361]))) (CaseTree.branch 23 (CaseTree.leaf [1, 7, 23, 49, 161, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 7, 29, 49, 203, 841]) (CaseTree.leaf [1, 7, 49]))))))
+  buildCases tree_t1_cutoff false [7]
+    [11, 13, 17, 19, 23, 29]
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 12000000 in
@@ -1799,8 +1657,29 @@ private theorem ok_tree_t1 :
     checkTree [] false false w_1 [] [] false false [7] 11 tree_t1 = true := by
   decide +kernel
 
+private def tree_t2_cutoff : List ℕ → ℕ
+  | [17, 13, 11]
+  | [17, 13]
+  | [19, 17, 13] => 23
+  | [13, 11]
+  | [19, 13, 11]
+  | [17, 11]
+  | [19, 17, 11]
+  | [13]
+  | [19, 13]
+  | [17]
+  | [19, 17]
+  | [23, 19]
+  | [23] => 29
+  | [11] => 31
+  | []
+  | [19, 11]
+  | [19] => 37
+  | _ => 0
+
 private def tree_t2 : CaseTree :=
-  CaseTree.branch 11 (CaseTree.branch 13 (CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.leaf [1, 11, 13, 17, 19, 121, 143, 169, 187, 209, 221, 247, 289, 323, 361]) (CaseTree.branch 23 (CaseTree.leaf [1, 11, 13, 17, 23, 121, 143, 169, 187, 221, 253, 289, 299, 391, 529]) (CaseTree.leaf [1, 11, 13, 17, 121, 143, 169, 187, 221, 289]))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 11, 13, 19, 23, 121, 143, 169, 209, 247, 253, 299, 361, 437, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 13, 19, 29, 121, 143, 169, 209, 247, 319, 361, 377, 551, 841]) (CaseTree.leaf [1, 11, 13, 19, 121, 143, 169, 209, 247, 361]))) (CaseTree.branch 23 (CaseTree.leaf [1, 11, 13, 23, 121, 143, 169, 253, 299, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 13, 29, 121, 143, 169, 319, 377, 841]) (CaseTree.leaf [1, 11, 13, 121, 143, 169]))))) (CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 11, 17, 19, 23, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 19, 29, 121, 187, 209, 289, 319, 323, 361, 493, 551, 841]) (CaseTree.leaf [1, 11, 17, 19, 121, 187, 209, 289, 323, 361]))) (CaseTree.branch 23 (CaseTree.leaf [1, 11, 17, 23, 121, 187, 253, 289, 391, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 29, 121, 187, 289, 319, 493, 841]) (CaseTree.leaf [1, 11, 17, 121, 187, 289])))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 11, 19, 23, 121, 209, 253, 361, 437, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 19, 29, 121, 209, 319, 361, 551, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 31, 121, 209, 341, 361, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 37, 121, 209, 361, 407, 703, 1369]) (CaseTree.leaf [1, 11, 19, 121, 209, 361]))))) (CaseTree.branch 23 (CaseTree.leaf [1, 11, 23, 121, 253, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 29, 121, 319, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 31, 121, 341, 961]) (CaseTree.leaf [1, 11, 121]))))))) (CaseTree.branch 13 (CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 13, 17, 19, 23, 169, 221, 247, 289, 299, 323, 361, 391, 437, 529]) (CaseTree.leaf [1, 13, 17, 19, 169, 221, 247, 289, 323, 361])) (CaseTree.branch 23 (CaseTree.leaf [1, 13, 17, 23, 169, 221, 289, 299, 391, 529]) (CaseTree.leaf [1, 13, 17, 169, 221, 289]))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 13, 19, 23, 169, 247, 299, 361, 437, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 13, 19, 29, 169, 247, 361, 377, 551, 841]) (CaseTree.leaf [1, 13, 19, 169, 247, 361]))) (CaseTree.branch 23 (CaseTree.leaf [1, 13, 23, 169, 299, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 13, 29, 169, 377, 841]) (CaseTree.leaf [1, 13, 169]))))) (CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 17, 19, 23, 289, 323, 361, 391, 437, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 17, 19, 29, 289, 323, 361, 493, 551, 841]) (CaseTree.leaf [1, 17, 19, 289, 323, 361]))) (CaseTree.branch 23 (CaseTree.leaf [1, 17, 23, 289, 391, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 17, 29, 289, 493, 841]) (CaseTree.leaf [1, 17, 289])))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 19, 23, 29, 361, 437, 529, 551, 667, 841]) (CaseTree.leaf [1, 19, 23, 361, 437, 529])) (CaseTree.branch 29 (CaseTree.leaf [1, 19, 29, 361, 551, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 19, 31, 361, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 19, 37, 361, 703, 1369]) (CaseTree.leaf [1, 19, 361]))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 23, 29, 529, 667, 841]) (CaseTree.leaf [1, 23, 529])) (CaseTree.branch 29 (CaseTree.leaf [1, 29, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 31, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 37, 1369]) (CaseTree.leaf [1]))))))))
+  buildCases tree_t2_cutoff false []
+    [11, 13, 17, 19, 23, 29, 31, 37]
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 12000000 in
@@ -1808,8 +1687,20 @@ private theorem ok_tree_t2 :
     checkTree [13] false false w_2 [] [] false false [] 11 tree_t2 = true := by
   decide +kernel
 
+private def tree_tb_no43_cutoff : List ℕ → ℕ
+  | [23, 11]
+  | [29, 11] => 31
+  | [23, 19, 11]
+  | [29, 19, 11] => 37
+  | [17, 11] => 41
+  | [11] => 43
+  | [19, 11] => 59
+  | [19, 17, 11] => 71
+  | _ => 0
+
 private def tree_tb_no43 : CaseTree :=
-  CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 11, 17, 19, 23, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 19, 29, 121, 187, 209, 289, 319, 323, 361, 493, 551, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 17, 19, 31, 121, 187, 209, 289, 323, 341, 361, 527, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 17, 19, 37, 121, 187, 209, 289, 323, 361, 407, 629, 703, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 17, 19, 41, 121, 187, 209, 289, 323, 361, 451, 697, 779, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 17, 19, 43, 121, 187, 209, 289, 323, 361, 473, 731, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 17, 19, 47, 121, 187, 209, 289, 323, 361, 517, 799, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 11, 17, 19, 53, 121, 187, 209, 289, 323, 361, 583, 901, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 11, 17, 19, 59, 121, 187, 209, 289, 323, 361, 649, 1003, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 11, 17, 19, 61, 121, 187, 209, 289, 323, 361, 671, 1037, 1159, 3721]) (CaseTree.branch 67 (CaseTree.leaf [1, 11, 17, 19, 67, 121, 187, 209, 289, 323, 361, 737, 1139, 1273, 4489]) (CaseTree.branch 71 (CaseTree.leaf [1, 11, 17, 19, 71, 121, 187, 209, 289, 323, 361, 781, 1207, 1349, 5041]) (CaseTree.leaf [1, 11, 17, 19, 121, 187, 209, 289, 323, 361]))))))))))))) (CaseTree.branch 23 (CaseTree.leaf [1, 11, 17, 23, 121, 187, 253, 289, 391, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 29, 121, 187, 289, 319, 493, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 17, 31, 121, 187, 289, 341, 527, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 17, 37, 121, 187, 289, 407, 629, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 17, 41, 121, 187, 289, 451, 697, 1681]) (CaseTree.leaf [1, 11, 17, 121, 187, 289]))))))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 19, 23, 29, 121, 209, 253, 319, 361, 437, 529, 551, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 23, 31, 121, 209, 253, 341, 361, 437, 529, 589, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 23, 37, 121, 209, 253, 361, 407, 437, 529, 703, 851, 1369]) (CaseTree.leaf [1, 11, 19, 23, 121, 209, 253, 361, 437, 529])))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 29, 31, 121, 209, 319, 341, 361, 551, 589, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 29, 37, 121, 209, 319, 361, 407, 551, 703, 841, 1073, 1369]) (CaseTree.leaf [1, 11, 19, 29, 121, 209, 319, 361, 551, 841]))) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 31, 121, 209, 341, 361, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 37, 121, 209, 361, 407, 703, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 41, 121, 209, 361, 451, 779, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 43, 121, 209, 361, 473, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 19, 47, 121, 209, 361, 517, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 11, 19, 53, 121, 209, 361, 583, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 11, 19, 59, 121, 209, 361, 649, 1121, 3481]) (CaseTree.leaf [1, 11, 19, 121, 209, 361])))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 23, 29, 121, 253, 319, 529, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 23, 31, 121, 253, 341, 529, 713, 961]) (CaseTree.leaf [1, 11, 23, 121, 253, 529]))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 11, 29, 31, 121, 319, 341, 841, 899, 961]) (CaseTree.leaf [1, 11, 29, 121, 319, 841])) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 31, 121, 341, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 37, 121, 407, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 41, 121, 451, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 43, 121, 473, 1849]) (CaseTree.leaf [1, 11, 121]))))))))
+  buildCases tree_tb_no43_cutoff false [11]
+    [17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71]
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 12000000 in
@@ -1817,8 +1708,22 @@ private theorem ok_tree_tb_no43 :
     checkTree [] true false w_b [43] [13] false false [11] 17 tree_tb_no43 = true := by
   decide +kernel
 
+private def tree_tb_no61_cutoff : List ℕ → ℕ
+  | [23, 17, 11] => 29
+  | [23, 11]
+  | [29, 11] => 37
+  | [23, 19, 11]
+  | [29, 19, 11] => 41
+  | [17, 11]
+  | [41, 19, 11] => 43
+  | [11] => 47
+  | [19, 11] => 67
+  | [19, 17, 11] => 107
+  | _ => 0
+
 private def tree_tb_no61 : CaseTree :=
-  CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 11, 17, 19, 23, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 19, 29, 121, 187, 209, 289, 319, 323, 361, 493, 551, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 17, 19, 31, 121, 187, 209, 289, 323, 341, 361, 527, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 17, 19, 37, 121, 187, 209, 289, 323, 361, 407, 629, 703, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 17, 19, 41, 121, 187, 209, 289, 323, 361, 451, 697, 779, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 17, 19, 43, 121, 187, 209, 289, 323, 361, 473, 731, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 17, 19, 47, 121, 187, 209, 289, 323, 361, 517, 799, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 11, 17, 19, 53, 121, 187, 209, 289, 323, 361, 583, 901, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 11, 17, 19, 59, 121, 187, 209, 289, 323, 361, 649, 1003, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 11, 17, 19, 61, 121, 187, 209, 289, 323, 361, 671, 1037, 1159, 3721]) (CaseTree.branch 67 (CaseTree.leaf [1, 11, 17, 19, 67, 121, 187, 209, 289, 323, 361, 737, 1139, 1273, 4489]) (CaseTree.branch 71 (CaseTree.leaf [1, 11, 17, 19, 71, 121, 187, 209, 289, 323, 361, 781, 1207, 1349, 5041]) (CaseTree.branch 73 (CaseTree.leaf [1, 11, 17, 19, 73, 121, 187, 209, 289, 323, 361, 803, 1241, 1387, 5329]) (CaseTree.branch 79 (CaseTree.leaf [1, 11, 17, 19, 79, 121, 187, 209, 289, 323, 361, 869, 1343, 1501, 6241]) (CaseTree.branch 83 (CaseTree.leaf [1, 11, 17, 19, 83, 121, 187, 209, 289, 323, 361, 913, 1411, 1577, 6889]) (CaseTree.branch 89 (CaseTree.leaf [1, 11, 17, 19, 89, 121, 187, 209, 289, 323, 361, 979, 1513, 1691, 7921]) (CaseTree.branch 97 (CaseTree.leaf [1, 11, 17, 19, 97, 121, 187, 209, 289, 323, 361, 1067, 1649, 1843, 9409]) (CaseTree.branch 101 (CaseTree.leaf [1, 11, 17, 19, 101, 121, 187, 209, 289, 323, 361, 1111, 1717, 1919, 10201]) (CaseTree.branch 103 (CaseTree.leaf [1, 11, 17, 19, 103, 121, 187, 209, 289, 323, 361, 1133, 1751, 1957, 10609]) (CaseTree.branch 107 (CaseTree.leaf [1, 11, 17, 19, 107, 121, 187, 209, 289, 323, 361, 1177, 1819, 2033, 11449]) (CaseTree.leaf [1, 11, 17, 19, 121, 187, 209, 289, 323, 361]))))))))))))))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 23, 29, 121, 187, 253, 289, 319, 391, 493, 529, 667, 841]) (CaseTree.leaf [1, 11, 17, 23, 121, 187, 253, 289, 391, 529])) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 29, 121, 187, 289, 319, 493, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 17, 31, 121, 187, 289, 341, 527, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 17, 37, 121, 187, 289, 407, 629, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 17, 41, 121, 187, 289, 451, 697, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 17, 43, 121, 187, 289, 473, 731, 1849]) (CaseTree.leaf [1, 11, 17, 121, 187, 289])))))))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 19, 23, 29, 121, 209, 253, 319, 361, 437, 529, 551, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 23, 31, 121, 209, 253, 341, 361, 437, 529, 589, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 23, 37, 121, 209, 253, 361, 407, 437, 529, 703, 851, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 23, 41, 121, 209, 253, 361, 437, 451, 529, 779, 943, 1681]) (CaseTree.leaf [1, 11, 19, 23, 121, 209, 253, 361, 437, 529]))))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 29, 31, 121, 209, 319, 341, 361, 551, 589, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 29, 37, 121, 209, 319, 361, 407, 551, 703, 841, 1073, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 29, 41, 121, 209, 319, 361, 451, 551, 779, 841, 1189, 1681]) (CaseTree.leaf [1, 11, 19, 29, 121, 209, 319, 361, 551, 841])))) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 31, 121, 209, 341, 361, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 37, 121, 209, 361, 407, 703, 1369]) (CaseTree.branch 41 (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 41, 43, 121, 209, 361, 451, 473, 779, 817, 1681, 1763, 1849]) (CaseTree.leaf [1, 11, 19, 41, 121, 209, 361, 451, 779, 1681])) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 43, 121, 209, 361, 473, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 19, 47, 121, 209, 361, 517, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 11, 19, 53, 121, 209, 361, 583, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 11, 19, 59, 121, 209, 361, 649, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 11, 19, 61, 121, 209, 361, 671, 1159, 3721]) (CaseTree.branch 67 (CaseTree.leaf [1, 11, 19, 67, 121, 209, 361, 737, 1273, 4489]) (CaseTree.leaf [1, 11, 19, 121, 209, 361])))))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 23, 29, 121, 253, 319, 529, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 23, 31, 121, 253, 341, 529, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 23, 37, 121, 253, 407, 529, 851, 1369]) (CaseTree.leaf [1, 11, 23, 121, 253, 529])))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 11, 29, 31, 121, 319, 341, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 29, 37, 121, 319, 407, 841, 1073, 1369]) (CaseTree.leaf [1, 11, 29, 121, 319, 841]))) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 31, 121, 341, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 37, 121, 407, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 41, 121, 451, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 43, 121, 473, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 47, 121, 517, 2209]) (CaseTree.leaf [1, 11, 121])))))))))
+  buildCases tree_tb_no61_cutoff false [11]
+    [17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107]
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 12000000 in
@@ -1826,8 +1731,16 @@ private theorem ok_tree_tb_no61 :
     checkTree [61] true false w_b_no61 [] [13] false false [11] 17 tree_tb_no61 = true := by
   decide +kernel
 
+private def tree_tb_181a_cutoff : List ℕ → ℕ
+  | [23, 19, 181] => 29
+  | [17, 19, 181] => 37
+  | [19, 181]
+  | [11, 19, 181] => 43
+  | _ => 0
+
 private def tree_tb_181a : CaseTree :=
-  CaseTree.branch 11 (CaseTree.branch 17 (CaseTree.leaf [1, 11, 17, 19, 121, 181, 187, 209, 289, 323, 361, 1991, 3077, 3439, 32761]) (CaseTree.branch 23 (CaseTree.leaf [1, 11, 19, 23, 121, 181, 209, 253, 361, 437, 529, 1991, 3439, 4163, 32761]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 19, 29, 121, 181, 209, 319, 361, 551, 841, 1991, 3439, 5249, 32761]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 31, 121, 181, 209, 341, 361, 589, 961, 1991, 3439, 5611, 32761]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 37, 121, 181, 209, 361, 407, 703, 1369, 1991, 3439, 6697, 32761]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 41, 121, 181, 209, 361, 451, 779, 1681, 1991, 3439, 7421, 32761]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 43, 121, 181, 209, 361, 473, 817, 1849, 1991, 3439, 7783, 32761]) (CaseTree.leaf [1, 11, 19, 121, 181, 209, 361, 1991, 3439, 32761])))))))) (CaseTree.branch 17 (CaseTree.branch 23 (CaseTree.leaf [1, 17, 19, 23, 181, 289, 323, 361, 391, 437, 529, 3077, 3439, 4163, 32761]) (CaseTree.branch 29 (CaseTree.leaf [1, 17, 19, 29, 181, 289, 323, 361, 493, 551, 841, 3077, 3439, 5249, 32761]) (CaseTree.branch 31 (CaseTree.leaf [1, 17, 19, 31, 181, 289, 323, 361, 527, 589, 961, 3077, 3439, 5611, 32761]) (CaseTree.branch 37 (CaseTree.leaf [1, 17, 19, 37, 181, 289, 323, 361, 629, 703, 1369, 3077, 3439, 6697, 32761]) (CaseTree.leaf [1, 17, 19, 181, 289, 323, 361, 3077, 3439, 32761]))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 19, 23, 29, 181, 361, 437, 529, 551, 667, 841, 3439, 4163, 5249, 32761]) (CaseTree.leaf [1, 19, 23, 181, 361, 437, 529, 3439, 4163, 32761])) (CaseTree.branch 29 (CaseTree.leaf [1, 19, 29, 181, 361, 551, 841, 3439, 5249, 32761]) (CaseTree.branch 31 (CaseTree.leaf [1, 19, 31, 181, 361, 589, 961, 3439, 5611, 32761]) (CaseTree.branch 37 (CaseTree.leaf [1, 19, 37, 181, 361, 703, 1369, 3439, 6697, 32761]) (CaseTree.branch 41 (CaseTree.leaf [1, 19, 41, 181, 361, 779, 1681, 3439, 7421, 32761]) (CaseTree.branch 43 (CaseTree.leaf [1, 19, 43, 181, 361, 817, 1849, 3439, 7783, 32761]) (CaseTree.leaf [1, 19, 181, 361, 3439, 32761]))))))))
+  buildCases tree_tb_181a_cutoff false [19, 181]
+    [11, 17, 23, 29, 31, 37, 41, 43]
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 12000000 in
@@ -1835,8 +1748,13 @@ private theorem ok_tree_tb_181a :
     checkTree [] true false w_b [] [13] true false [19, 181] 11 tree_tb_181a = true := by
   decide +kernel
 
+private def tree_tb_181b_cutoff : List ℕ → ℕ
+  | [11, 19, 181] => 41
+  | _ => 0
+
 private def tree_tb_181b : CaseTree :=
-  CaseTree.branch 17 (CaseTree.leaf [1, 11, 17, 19, 121, 181, 187, 209, 289, 323, 361, 1991, 3077, 3439, 32761]) (CaseTree.branch 23 (CaseTree.leaf [1, 11, 19, 23, 121, 181, 209, 253, 361, 437, 529, 1991, 3439, 4163, 32761]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 19, 29, 121, 181, 209, 319, 361, 551, 841, 1991, 3439, 5249, 32761]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 31, 121, 181, 209, 341, 361, 589, 961, 1991, 3439, 5611, 32761]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 37, 121, 181, 209, 361, 407, 703, 1369, 1991, 3439, 6697, 32761]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 41, 121, 181, 209, 361, 451, 779, 1681, 1991, 3439, 7421, 32761]) (CaseTree.leaf [1, 11, 19, 121, 181, 209, 361, 1991, 3439, 32761]))))))
+  buildCases tree_tb_181b_cutoff false [11, 19, 181]
+    [17, 23, 29, 31, 37, 41]
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 12000000 in
@@ -1844,8 +1762,34 @@ private theorem ok_tree_tb_181b :
     checkTree [] true false w_b_61 [241, 967] [13] false false [11, 19, 181] 17 tree_tb_181b = true := by
   decide +kernel
 
+private def tree_t3a_cutoff : List ℕ → ℕ
+  | [23, 17, 11] => 29
+  | [29, 17] => 31
+  | [23, 11]
+  | [29, 11]
+  | [23, 19, 17]
+  | [29, 19, 17]
+  | [23, 17]
+  | [23]
+  | [29] => 37
+  | [23, 19, 11]
+  | [29, 19, 11]
+  | [29, 19]
+  | [37] => 41
+  | [17]
+  | [23, 19] => 43
+  | []
+  | [11]
+  | [17, 11] => 47
+  | [19, 17]
+  | [19] => 59
+  | [19, 11] => 67
+  | [19, 17, 11] => 103
+  | _ => 0
+
 private def tree_t3a : CaseTree :=
-  CaseTree.branch 11 (CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 11, 17, 19, 23, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 19, 29, 121, 187, 209, 289, 319, 323, 361, 493, 551, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 17, 19, 31, 121, 187, 209, 289, 323, 341, 361, 527, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 17, 19, 37, 121, 187, 209, 289, 323, 361, 407, 629, 703, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 17, 19, 41, 121, 187, 209, 289, 323, 361, 451, 697, 779, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 17, 19, 43, 121, 187, 209, 289, 323, 361, 473, 731, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 17, 19, 47, 121, 187, 209, 289, 323, 361, 517, 799, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 11, 17, 19, 53, 121, 187, 209, 289, 323, 361, 583, 901, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 11, 17, 19, 59, 121, 187, 209, 289, 323, 361, 649, 1003, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 11, 17, 19, 61, 121, 187, 209, 289, 323, 361, 671, 1037, 1159, 3721]) (CaseTree.branch 67 (CaseTree.leaf [1, 11, 17, 19, 67, 121, 187, 209, 289, 323, 361, 737, 1139, 1273, 4489]) (CaseTree.branch 71 (CaseTree.leaf [1, 11, 17, 19, 71, 121, 187, 209, 289, 323, 361, 781, 1207, 1349, 5041]) (CaseTree.branch 73 (CaseTree.leaf [1, 11, 17, 19, 73, 121, 187, 209, 289, 323, 361, 803, 1241, 1387, 5329]) (CaseTree.branch 79 (CaseTree.leaf [1, 11, 17, 19, 79, 121, 187, 209, 289, 323, 361, 869, 1343, 1501, 6241]) (CaseTree.branch 83 (CaseTree.leaf [1, 11, 17, 19, 83, 121, 187, 209, 289, 323, 361, 913, 1411, 1577, 6889]) (CaseTree.branch 89 (CaseTree.leaf [1, 11, 17, 19, 89, 121, 187, 209, 289, 323, 361, 979, 1513, 1691, 7921]) (CaseTree.branch 97 (CaseTree.leaf [1, 11, 17, 19, 97, 121, 187, 209, 289, 323, 361, 1067, 1649, 1843, 9409]) (CaseTree.branch 101 (CaseTree.leaf [1, 11, 17, 19, 101, 121, 187, 209, 289, 323, 361, 1111, 1717, 1919, 10201]) (CaseTree.branch 103 (CaseTree.leaf [1, 11, 17, 19, 103, 121, 187, 209, 289, 323, 361, 1133, 1751, 1957, 10609]) (CaseTree.leaf [1, 11, 17, 19, 121, 187, 209, 289, 323, 361])))))))))))))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 23, 29, 121, 187, 253, 289, 319, 391, 493, 529, 667, 841]) (CaseTree.leaf [1, 11, 17, 23, 121, 187, 253, 289, 391, 529])) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 29, 121, 187, 289, 319, 493, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 17, 31, 121, 187, 289, 341, 527, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 17, 37, 121, 187, 289, 407, 629, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 17, 41, 121, 187, 289, 451, 697, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 17, 43, 121, 187, 289, 473, 731, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 17, 47, 121, 187, 289, 517, 799, 2209]) (CaseTree.leaf [1, 11, 17, 121, 187, 289]))))))))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 19, 23, 29, 121, 209, 253, 319, 361, 437, 529, 551, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 23, 31, 121, 209, 253, 341, 361, 437, 529, 589, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 23, 37, 121, 209, 253, 361, 407, 437, 529, 703, 851, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 23, 41, 121, 209, 253, 361, 437, 451, 529, 779, 943, 1681]) (CaseTree.leaf [1, 11, 19, 23, 121, 209, 253, 361, 437, 529]))))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 29, 31, 121, 209, 319, 341, 361, 551, 589, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 29, 37, 121, 209, 319, 361, 407, 551, 703, 841, 1073, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 29, 41, 121, 209, 319, 361, 451, 551, 779, 841, 1189, 1681]) (CaseTree.leaf [1, 11, 19, 29, 121, 209, 319, 361, 551, 841])))) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 31, 121, 209, 341, 361, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 37, 121, 209, 361, 407, 703, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 41, 121, 209, 361, 451, 779, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 43, 121, 209, 361, 473, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 19, 47, 121, 209, 361, 517, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 11, 19, 53, 121, 209, 361, 583, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 11, 19, 59, 121, 209, 361, 649, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 11, 19, 61, 121, 209, 361, 671, 1159, 3721]) (CaseTree.branch 67 (CaseTree.leaf [1, 11, 19, 67, 121, 209, 361, 737, 1273, 4489]) (CaseTree.leaf [1, 11, 19, 121, 209, 361])))))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 23, 29, 121, 253, 319, 529, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 23, 31, 121, 253, 341, 529, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 23, 37, 121, 253, 407, 529, 851, 1369]) (CaseTree.leaf [1, 11, 23, 121, 253, 529])))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 11, 29, 31, 121, 319, 341, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 29, 37, 121, 319, 407, 841, 1073, 1369]) (CaseTree.leaf [1, 11, 29, 121, 319, 841]))) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 31, 121, 341, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 37, 121, 407, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 41, 121, 451, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 43, 121, 473, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 47, 121, 517, 2209]) (CaseTree.leaf [1, 11, 121])))))))))) (CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 17, 19, 23, 29, 289, 323, 361, 391, 437, 493, 529, 551, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 17, 19, 23, 31, 289, 323, 361, 391, 437, 527, 529, 589, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 17, 19, 23, 37, 289, 323, 361, 391, 437, 529, 629, 703, 851, 1369]) (CaseTree.leaf [1, 17, 19, 23, 289, 323, 361, 391, 437, 529])))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 17, 19, 29, 31, 289, 323, 361, 493, 527, 551, 589, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 17, 19, 29, 37, 289, 323, 361, 493, 551, 629, 703, 841, 1073, 1369]) (CaseTree.leaf [1, 17, 19, 29, 289, 323, 361, 493, 551, 841]))) (CaseTree.branch 31 (CaseTree.leaf [1, 17, 19, 31, 289, 323, 361, 527, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 17, 19, 37, 289, 323, 361, 629, 703, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 17, 19, 41, 289, 323, 361, 697, 779, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 17, 19, 43, 289, 323, 361, 731, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 17, 19, 47, 289, 323, 361, 799, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 17, 19, 53, 289, 323, 361, 901, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 17, 19, 59, 289, 323, 361, 1003, 1121, 3481]) (CaseTree.leaf [1, 17, 19, 289, 323, 361])))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 17, 23, 29, 289, 391, 493, 529, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 17, 23, 31, 289, 391, 527, 529, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 17, 23, 37, 289, 391, 529, 629, 851, 1369]) (CaseTree.leaf [1, 17, 23, 289, 391, 529])))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 17, 29, 31, 289, 493, 527, 841, 899, 961]) (CaseTree.leaf [1, 17, 29, 289, 493, 841])) (CaseTree.branch 31 (CaseTree.leaf [1, 17, 31, 289, 527, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 17, 37, 289, 629, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 17, 41, 289, 697, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 17, 43, 289, 731, 1849]) (CaseTree.leaf [1, 17, 289])))))))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 19, 23, 29, 361, 437, 529, 551, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 19, 23, 31, 361, 437, 529, 589, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 19, 23, 37, 361, 437, 529, 703, 851, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 19, 23, 41, 361, 437, 529, 779, 943, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 19, 23, 43, 361, 437, 529, 817, 989, 1849]) (CaseTree.leaf [1, 19, 23, 361, 437, 529])))))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 19, 29, 31, 361, 551, 589, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 19, 29, 37, 361, 551, 703, 841, 1073, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 19, 29, 41, 361, 551, 779, 841, 1189, 1681]) (CaseTree.leaf [1, 19, 29, 361, 551, 841])))) (CaseTree.branch 31 (CaseTree.leaf [1, 19, 31, 361, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 19, 37, 361, 703, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 19, 41, 361, 779, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 19, 43, 361, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 19, 47, 361, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 19, 53, 361, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 19, 59, 361, 1121, 3481]) (CaseTree.leaf [1, 19, 361])))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 23, 29, 529, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 23, 31, 529, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 23, 37, 529, 851, 1369]) (CaseTree.leaf [1, 23, 529])))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 29, 31, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 29, 37, 841, 1073, 1369]) (CaseTree.leaf [1, 29, 841]))) (CaseTree.branch 31 (CaseTree.leaf [1, 31, 961]) (CaseTree.branch 37 (CaseTree.branch 41 (CaseTree.leaf [1, 37, 41, 1369, 1517, 1681]) (CaseTree.leaf [1, 37, 1369])) (CaseTree.branch 41 (CaseTree.leaf [1, 41, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 43, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 47, 2209]) (CaseTree.leaf [1]))))))))))
+  buildCases tree_t3a_cutoff false []
+    [11, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103]
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 12000000 in
@@ -1853,8 +1797,21 @@ private theorem ok_tree_t3a :
     checkTree [103] true false w_3 [] [13] true true [] 11 tree_t3a = true := by
   decide +kernel
 
+private def tree_t3b_cutoff : List ℕ → ℕ
+  | [23, 17, 11] => 29
+  | [23, 11]
+  | [29, 11] => 37
+  | [23, 19, 11]
+  | [29, 19, 11] => 41
+  | [11]
+  | [17, 11] => 47
+  | [19, 11] => 67
+  | [19, 17, 11] => 101
+  | _ => 0
+
 private def tree_t3b : CaseTree :=
-  CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 11, 17, 19, 23, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 19, 29, 121, 187, 209, 289, 319, 323, 361, 493, 551, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 17, 19, 31, 121, 187, 209, 289, 323, 341, 361, 527, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 17, 19, 37, 121, 187, 209, 289, 323, 361, 407, 629, 703, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 17, 19, 41, 121, 187, 209, 289, 323, 361, 451, 697, 779, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 17, 19, 43, 121, 187, 209, 289, 323, 361, 473, 731, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 17, 19, 47, 121, 187, 209, 289, 323, 361, 517, 799, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 11, 17, 19, 53, 121, 187, 209, 289, 323, 361, 583, 901, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 11, 17, 19, 59, 121, 187, 209, 289, 323, 361, 649, 1003, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 11, 17, 19, 61, 121, 187, 209, 289, 323, 361, 671, 1037, 1159, 3721]) (CaseTree.branch 67 (CaseTree.leaf [1, 11, 17, 19, 67, 121, 187, 209, 289, 323, 361, 737, 1139, 1273, 4489]) (CaseTree.branch 71 (CaseTree.leaf [1, 11, 17, 19, 71, 121, 187, 209, 289, 323, 361, 781, 1207, 1349, 5041]) (CaseTree.branch 73 (CaseTree.leaf [1, 11, 17, 19, 73, 121, 187, 209, 289, 323, 361, 803, 1241, 1387, 5329]) (CaseTree.branch 79 (CaseTree.leaf [1, 11, 17, 19, 79, 121, 187, 209, 289, 323, 361, 869, 1343, 1501, 6241]) (CaseTree.branch 83 (CaseTree.leaf [1, 11, 17, 19, 83, 121, 187, 209, 289, 323, 361, 913, 1411, 1577, 6889]) (CaseTree.branch 89 (CaseTree.leaf [1, 11, 17, 19, 89, 121, 187, 209, 289, 323, 361, 979, 1513, 1691, 7921]) (CaseTree.branch 97 (CaseTree.leaf [1, 11, 17, 19, 97, 121, 187, 209, 289, 323, 361, 1067, 1649, 1843, 9409]) (CaseTree.branch 101 (CaseTree.leaf [1, 11, 17, 19, 101, 121, 187, 209, 289, 323, 361, 1111, 1717, 1919, 10201]) (CaseTree.leaf [1, 11, 17, 19, 121, 187, 209, 289, 323, 361]))))))))))))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 23, 29, 121, 187, 253, 289, 319, 391, 493, 529, 667, 841]) (CaseTree.leaf [1, 11, 17, 23, 121, 187, 253, 289, 391, 529])) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 29, 121, 187, 289, 319, 493, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 17, 31, 121, 187, 289, 341, 527, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 17, 37, 121, 187, 289, 407, 629, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 17, 41, 121, 187, 289, 451, 697, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 17, 43, 121, 187, 289, 473, 731, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 17, 47, 121, 187, 289, 517, 799, 2209]) (CaseTree.leaf [1, 11, 17, 121, 187, 289]))))))))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 19, 23, 29, 121, 209, 253, 319, 361, 437, 529, 551, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 23, 31, 121, 209, 253, 341, 361, 437, 529, 589, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 23, 37, 121, 209, 253, 361, 407, 437, 529, 703, 851, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 23, 41, 121, 209, 253, 361, 437, 451, 529, 779, 943, 1681]) (CaseTree.leaf [1, 11, 19, 23, 121, 209, 253, 361, 437, 529]))))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 29, 31, 121, 209, 319, 341, 361, 551, 589, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 29, 37, 121, 209, 319, 361, 407, 551, 703, 841, 1073, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 29, 41, 121, 209, 319, 361, 451, 551, 779, 841, 1189, 1681]) (CaseTree.leaf [1, 11, 19, 29, 121, 209, 319, 361, 551, 841])))) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 31, 121, 209, 341, 361, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 37, 121, 209, 361, 407, 703, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 41, 121, 209, 361, 451, 779, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 43, 121, 209, 361, 473, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 19, 47, 121, 209, 361, 517, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 11, 19, 53, 121, 209, 361, 583, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 11, 19, 59, 121, 209, 361, 649, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 11, 19, 61, 121, 209, 361, 671, 1159, 3721]) (CaseTree.branch 67 (CaseTree.leaf [1, 11, 19, 67, 121, 209, 361, 737, 1273, 4489]) (CaseTree.leaf [1, 11, 19, 121, 209, 361])))))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 23, 29, 121, 253, 319, 529, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 23, 31, 121, 253, 341, 529, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 23, 37, 121, 253, 407, 529, 851, 1369]) (CaseTree.leaf [1, 11, 23, 121, 253, 529])))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 11, 29, 31, 121, 319, 341, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 29, 37, 121, 319, 407, 841, 1073, 1369]) (CaseTree.leaf [1, 11, 29, 121, 319, 841]))) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 31, 121, 341, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 37, 121, 407, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 41, 121, 451, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 43, 121, 473, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 47, 121, 517, 2209]) (CaseTree.leaf [1, 11, 121])))))))))
+  buildCases tree_t3b_cutoff false [11]
+    [17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101]
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 12000000 in
@@ -1862,8 +1819,37 @@ private theorem ok_tree_t3b :
     checkTree [103] true false w_3_61 [241, 967] [13] false true [11] 17 tree_t3b = true := by
   decide +kernel
 
+private def tree_t4a_cutoff : List ℕ → ℕ
+  | [23, 17, 11] => 29
+  | [23, 11]
+  | [29, 11]
+  | [23, 17]
+  | [29, 17]
+  | [29] => 37
+  | [37, 11]
+  | [23, 19, 17]
+  | [29, 19, 17]
+  | [23]
+  | [37] => 41
+  | []
+  | [11]
+  | [17, 11]
+  | [23, 19, 11]
+  | [29, 19, 11]
+  | [41, 19, 11]
+  | [17]
+  | [23, 19]
+  | [29, 19]
+  | [41, 19] => 47
+  | [19] => 61
+  | [19, 17] => 67
+  | [19, 11] => 71
+  | [19, 17, 11] => 137
+  | _ => 0
+
 private def tree_t4a : CaseTree :=
-  CaseTree.branch 11 (CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 11, 17, 19, 23, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 19, 29, 121, 187, 209, 289, 319, 323, 361, 493, 551, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 17, 19, 31, 121, 187, 209, 289, 323, 341, 361, 527, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 17, 19, 37, 121, 187, 209, 289, 323, 361, 407, 629, 703, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 17, 19, 41, 121, 187, 209, 289, 323, 361, 451, 697, 779, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 17, 19, 43, 121, 187, 209, 289, 323, 361, 473, 731, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 17, 19, 47, 121, 187, 209, 289, 323, 361, 517, 799, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 11, 17, 19, 53, 121, 187, 209, 289, 323, 361, 583, 901, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 11, 17, 19, 59, 121, 187, 209, 289, 323, 361, 649, 1003, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 11, 17, 19, 61, 121, 187, 209, 289, 323, 361, 671, 1037, 1159, 3721]) (CaseTree.branch 67 (CaseTree.leaf [1, 11, 17, 19, 67, 121, 187, 209, 289, 323, 361, 737, 1139, 1273, 4489]) (CaseTree.branch 71 (CaseTree.leaf [1, 11, 17, 19, 71, 121, 187, 209, 289, 323, 361, 781, 1207, 1349, 5041]) (CaseTree.branch 73 (CaseTree.leaf [1, 11, 17, 19, 73, 121, 187, 209, 289, 323, 361, 803, 1241, 1387, 5329]) (CaseTree.branch 79 (CaseTree.leaf [1, 11, 17, 19, 79, 121, 187, 209, 289, 323, 361, 869, 1331, 1343, 1501, 2057, 2299, 3179, 3553, 3971, 4913, 5491, 6137, 6241, 6859, 9559, 14641, 14773, 16511]) (CaseTree.branch 83 (CaseTree.leaf [1, 11, 17, 19, 83, 121, 187, 209, 289, 323, 361, 913, 1411, 1577, 6889]) (CaseTree.branch 89 (CaseTree.leaf [1, 11, 17, 19, 89, 121, 187, 209, 289, 323, 361, 979, 1513, 1691, 7921]) (CaseTree.branch 97 (CaseTree.leaf [1, 11, 17, 19, 97, 121, 187, 209, 289, 323, 361, 1067, 1649, 1843, 9409]) (CaseTree.branch 101 (CaseTree.leaf [1, 11, 17, 19, 101, 121, 187, 209, 289, 323, 361, 1111, 1717, 1919, 10201]) (CaseTree.branch 107 (CaseTree.leaf [1, 11, 17, 19, 107, 121, 187, 209, 289, 323, 361, 1177, 1819, 2033, 11449]) (CaseTree.branch 109 (CaseTree.leaf [1, 11, 17, 19, 109, 121, 187, 209, 289, 323, 361, 1199, 1853, 2071, 11881]) (CaseTree.branch 113 (CaseTree.leaf [1, 11, 17, 19, 113, 121, 187, 209, 289, 323, 361, 1243, 1921, 2147, 12769]) (CaseTree.branch 127 (CaseTree.leaf [1, 11, 17, 19, 121, 127, 187, 209, 289, 323, 361, 1397, 2159, 2413, 16129]) (CaseTree.branch 131 (CaseTree.leaf [1, 11, 17, 19, 121, 131, 187, 209, 289, 323, 361, 1441, 2227, 2489, 17161]) (CaseTree.branch 137 (CaseTree.leaf [1, 11, 17, 19, 121, 137, 187, 209, 289, 323, 361, 1507, 2329, 2603, 18769]) (CaseTree.leaf [1, 11, 17, 19, 121, 187, 209, 289, 323, 361]))))))))))))))))))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 23, 29, 121, 187, 253, 289, 319, 391, 493, 529, 667, 841]) (CaseTree.leaf [1, 11, 17, 23, 121, 187, 253, 289, 391, 529])) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 29, 121, 187, 289, 319, 493, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 17, 31, 121, 187, 289, 341, 527, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 17, 37, 121, 187, 289, 407, 629, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 17, 41, 121, 187, 289, 451, 697, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 17, 43, 121, 187, 289, 473, 731, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 17, 47, 121, 187, 289, 517, 799, 2209]) (CaseTree.leaf [1, 11, 17, 121, 187, 289]))))))))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 19, 23, 29, 121, 209, 253, 319, 361, 437, 529, 551, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 23, 31, 121, 209, 253, 341, 361, 437, 529, 589, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 23, 37, 121, 209, 253, 361, 407, 437, 529, 703, 851, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 23, 41, 121, 209, 253, 361, 437, 451, 529, 779, 943, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 23, 43, 121, 209, 253, 361, 437, 473, 529, 817, 989, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 19, 23, 47, 121, 209, 253, 361, 437, 517, 529, 893, 1081, 2209]) (CaseTree.leaf [1, 11, 19, 23, 121, 209, 253, 361, 437, 529]))))))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 29, 31, 121, 209, 319, 341, 361, 551, 589, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 29, 37, 121, 209, 319, 361, 407, 551, 703, 841, 1073, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 29, 41, 121, 209, 319, 361, 451, 551, 779, 841, 1189, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 29, 43, 121, 209, 319, 361, 473, 551, 817, 841, 1247, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 19, 29, 47, 121, 209, 319, 361, 517, 551, 841, 893, 1363, 2209]) (CaseTree.leaf [1, 11, 19, 29, 121, 209, 319, 361, 551, 841])))))) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 31, 121, 209, 341, 361, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 37, 121, 209, 361, 407, 703, 1369]) (CaseTree.branch 41 (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 41, 43, 121, 209, 361, 451, 473, 779, 817, 1681, 1763, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 19, 41, 47, 121, 209, 361, 451, 517, 779, 893, 1681, 1927, 2209]) (CaseTree.leaf [1, 11, 19, 41, 121, 209, 361, 451, 779, 1681]))) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 43, 121, 209, 361, 473, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 19, 47, 121, 209, 361, 517, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 11, 19, 53, 121, 209, 361, 583, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 11, 19, 59, 121, 209, 361, 649, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 11, 19, 61, 121, 209, 361, 671, 1159, 3721]) (CaseTree.branch 67 (CaseTree.leaf [1, 11, 19, 67, 121, 209, 361, 737, 1273, 4489]) (CaseTree.branch 71 (CaseTree.leaf [1, 11, 19, 71, 121, 209, 361, 781, 1349, 5041]) (CaseTree.leaf [1, 11, 19, 121, 209, 361]))))))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 23, 29, 121, 253, 319, 529, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 23, 31, 121, 253, 341, 529, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 23, 37, 121, 253, 407, 529, 851, 1369]) (CaseTree.leaf [1, 11, 23, 121, 253, 529])))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 11, 29, 31, 121, 319, 341, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 29, 37, 121, 319, 407, 841, 1073, 1369]) (CaseTree.leaf [1, 11, 29, 121, 319, 841]))) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 31, 121, 341, 961]) (CaseTree.branch 37 (CaseTree.branch 41 (CaseTree.leaf [1, 11, 37, 41, 121, 407, 451, 1369, 1517, 1681]) (CaseTree.leaf [1, 11, 37, 121, 407, 1369])) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 41, 121, 451, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 43, 121, 473, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 47, 121, 517, 2209]) (CaseTree.leaf [1, 11, 121])))))))))) (CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 17, 19, 23, 29, 289, 323, 361, 391, 437, 493, 529, 551, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 17, 19, 23, 31, 289, 323, 361, 391, 437, 527, 529, 589, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 17, 19, 23, 37, 289, 323, 361, 391, 437, 529, 629, 703, 851, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 17, 19, 23, 41, 289, 323, 361, 391, 437, 529, 697, 779, 943, 1681]) (CaseTree.leaf [1, 17, 19, 23, 289, 323, 361, 391, 437, 529]))))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 17, 19, 29, 31, 289, 323, 361, 493, 527, 551, 589, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 17, 19, 29, 37, 289, 323, 361, 493, 551, 629, 703, 841, 1073, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 17, 19, 29, 41, 289, 323, 361, 493, 551, 697, 779, 841, 1189, 1681]) (CaseTree.leaf [1, 17, 19, 29, 289, 323, 361, 493, 551, 841])))) (CaseTree.branch 31 (CaseTree.leaf [1, 17, 19, 31, 289, 323, 361, 527, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 17, 19, 37, 289, 323, 361, 629, 703, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 17, 19, 41, 289, 323, 361, 697, 779, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 17, 19, 43, 289, 323, 361, 731, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 17, 19, 47, 289, 323, 361, 799, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 17, 19, 53, 289, 323, 361, 901, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 17, 19, 59, 289, 323, 361, 1003, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 17, 19, 61, 289, 323, 361, 1037, 1159, 3721]) (CaseTree.branch 67 (CaseTree.leaf [1, 17, 19, 67, 289, 323, 361, 1139, 1273, 4489]) (CaseTree.leaf [1, 17, 19, 289, 323, 361])))))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 17, 23, 29, 289, 391, 493, 529, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 17, 23, 31, 289, 391, 527, 529, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 17, 23, 37, 289, 391, 529, 629, 851, 1369]) (CaseTree.leaf [1, 17, 23, 289, 391, 529])))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 17, 29, 31, 289, 493, 527, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 17, 29, 37, 289, 493, 629, 841, 1073, 1369]) (CaseTree.leaf [1, 17, 29, 289, 493, 841]))) (CaseTree.branch 31 (CaseTree.leaf [1, 17, 31, 289, 527, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 17, 37, 289, 629, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 17, 41, 289, 697, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 17, 43, 289, 731, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 17, 47, 289, 799, 2209]) (CaseTree.leaf [1, 17, 289]))))))))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 19, 23, 29, 361, 437, 529, 551, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 19, 23, 31, 361, 437, 529, 589, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 19, 23, 37, 361, 437, 529, 703, 851, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 19, 23, 41, 361, 437, 529, 779, 943, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 19, 23, 43, 361, 437, 529, 817, 989, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 19, 23, 47, 361, 437, 529, 893, 1081, 2209]) (CaseTree.leaf [1, 19, 23, 361, 437, 529]))))))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 19, 29, 31, 361, 551, 589, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 19, 29, 37, 361, 551, 703, 841, 1073, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 19, 29, 41, 361, 551, 779, 841, 1189, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 19, 29, 43, 361, 551, 817, 841, 1247, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 19, 29, 47, 361, 551, 841, 893, 1363, 2209]) (CaseTree.leaf [1, 19, 29, 361, 551, 841])))))) (CaseTree.branch 31 (CaseTree.leaf [1, 19, 31, 361, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 19, 37, 361, 703, 1369]) (CaseTree.branch 41 (CaseTree.branch 43 (CaseTree.leaf [1, 19, 41, 43, 361, 779, 817, 1681, 1763, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 19, 41, 47, 361, 779, 893, 1681, 1927, 2209]) (CaseTree.leaf [1, 19, 41, 361, 779, 1681]))) (CaseTree.branch 43 (CaseTree.leaf [1, 19, 43, 361, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 19, 47, 361, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 19, 53, 361, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 19, 59, 361, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 19, 61, 361, 1159, 3721]) (CaseTree.leaf [1, 19, 361]))))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 23, 29, 529, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 23, 31, 529, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 23, 37, 529, 851, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 23, 41, 529, 943, 1681]) (CaseTree.leaf [1, 23, 529]))))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 29, 31, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 29, 37, 841, 1073, 1369]) (CaseTree.leaf [1, 29, 841]))) (CaseTree.branch 31 (CaseTree.leaf [1, 31, 961]) (CaseTree.branch 37 (CaseTree.branch 41 (CaseTree.leaf [1, 37, 41, 1369, 1517, 1681]) (CaseTree.leaf [1, 37, 1369])) (CaseTree.branch 41 (CaseTree.leaf [1, 41, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 43, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 47, 2209]) (CaseTree.leaf [1]))))))))))
+  buildCases tree_t4a_cutoff true []
+    [11, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 107, 109, 113, 127, 131, 137]
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 12000000 in
@@ -1871,8 +1857,23 @@ private theorem ok_tree_t4a :
     checkTree [] true true w_4 [] [13, 103] true true [] 11 tree_t4a = true := by
   decide +kernel
 
+private def tree_t4b_cutoff : List ℕ → ℕ
+  | [23, 17, 11] => 29
+  | [23, 11]
+  | [29, 11] => 37
+  | [37, 11] => 41
+  | [11]
+  | [17, 11]
+  | [23, 19, 11]
+  | [29, 19, 11]
+  | [41, 19, 11] => 47
+  | [19, 11] => 71
+  | [19, 17, 11] => 131
+  | _ => 0
+
 private def tree_t4b : CaseTree :=
-  CaseTree.branch 17 (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.leaf [1, 11, 17, 19, 23, 121, 187, 209, 253, 289, 323, 361, 391, 437, 529]) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 19, 29, 121, 187, 209, 289, 319, 323, 361, 493, 551, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 17, 19, 31, 121, 187, 209, 289, 323, 341, 361, 527, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 17, 19, 37, 121, 187, 209, 289, 323, 361, 407, 629, 703, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 17, 19, 41, 121, 187, 209, 289, 323, 361, 451, 697, 779, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 17, 19, 43, 121, 187, 209, 289, 323, 361, 473, 731, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 17, 19, 47, 121, 187, 209, 289, 323, 361, 517, 799, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 11, 17, 19, 53, 121, 187, 209, 289, 323, 361, 583, 901, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 11, 17, 19, 59, 121, 187, 209, 289, 323, 361, 649, 1003, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 11, 17, 19, 61, 121, 187, 209, 289, 323, 361, 671, 1037, 1159, 3721]) (CaseTree.branch 67 (CaseTree.leaf [1, 11, 17, 19, 67, 121, 187, 209, 289, 323, 361, 737, 1139, 1273, 4489]) (CaseTree.branch 71 (CaseTree.leaf [1, 11, 17, 19, 71, 121, 187, 209, 289, 323, 361, 781, 1207, 1349, 5041]) (CaseTree.branch 73 (CaseTree.leaf [1, 11, 17, 19, 73, 121, 187, 209, 289, 323, 361, 803, 1241, 1387, 5329]) (CaseTree.branch 79 (CaseTree.leaf [1, 11, 17, 19, 79, 121, 187, 209, 289, 323, 361, 869, 1331, 1343, 1501, 2057, 2299, 3179, 3553, 3971, 4913, 5491, 6137, 6241, 6859, 9559, 14641, 14773, 16511]) (CaseTree.branch 83 (CaseTree.leaf [1, 11, 17, 19, 83, 121, 187, 209, 289, 323, 361, 913, 1411, 1577, 6889]) (CaseTree.branch 89 (CaseTree.leaf [1, 11, 17, 19, 89, 121, 187, 209, 289, 323, 361, 979, 1513, 1691, 7921]) (CaseTree.branch 97 (CaseTree.leaf [1, 11, 17, 19, 97, 121, 187, 209, 289, 323, 361, 1067, 1649, 1843, 9409]) (CaseTree.branch 101 (CaseTree.leaf [1, 11, 17, 19, 101, 121, 187, 209, 289, 323, 361, 1111, 1717, 1919, 10201]) (CaseTree.branch 107 (CaseTree.leaf [1, 11, 17, 19, 107, 121, 187, 209, 289, 323, 361, 1177, 1819, 2033, 11449]) (CaseTree.branch 109 (CaseTree.leaf [1, 11, 17, 19, 109, 121, 187, 209, 289, 323, 361, 1199, 1853, 2071, 11881]) (CaseTree.branch 113 (CaseTree.leaf [1, 11, 17, 19, 113, 121, 187, 209, 289, 323, 361, 1243, 1921, 2147, 12769]) (CaseTree.branch 127 (CaseTree.leaf [1, 11, 17, 19, 121, 127, 187, 209, 289, 323, 361, 1397, 2159, 2413, 16129]) (CaseTree.branch 131 (CaseTree.leaf [1, 11, 17, 19, 121, 131, 187, 209, 289, 323, 361, 1441, 2227, 2489, 17161]) (CaseTree.leaf [1, 11, 17, 19, 121, 187, 209, 289, 323, 361])))))))))))))))))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 23, 29, 121, 187, 253, 289, 319, 391, 493, 529, 667, 841]) (CaseTree.leaf [1, 11, 17, 23, 121, 187, 253, 289, 391, 529])) (CaseTree.branch 29 (CaseTree.leaf [1, 11, 17, 29, 121, 187, 289, 319, 493, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 17, 31, 121, 187, 289, 341, 527, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 17, 37, 121, 187, 289, 407, 629, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 17, 41, 121, 187, 289, 451, 697, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 17, 43, 121, 187, 289, 473, 731, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 17, 47, 121, 187, 289, 517, 799, 2209]) (CaseTree.leaf [1, 11, 17, 121, 187, 289]))))))))) (CaseTree.branch 19 (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 19, 23, 29, 121, 209, 253, 319, 361, 437, 529, 551, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 23, 31, 121, 209, 253, 341, 361, 437, 529, 589, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 23, 37, 121, 209, 253, 361, 407, 437, 529, 703, 851, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 23, 41, 121, 209, 253, 361, 437, 451, 529, 779, 943, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 23, 43, 121, 209, 253, 361, 437, 473, 529, 817, 989, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 19, 23, 47, 121, 209, 253, 361, 437, 517, 529, 893, 1081, 2209]) (CaseTree.leaf [1, 11, 19, 23, 121, 209, 253, 361, 437, 529]))))))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 29, 31, 121, 209, 319, 341, 361, 551, 589, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 29, 37, 121, 209, 319, 361, 407, 551, 703, 841, 1073, 1369]) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 19, 29, 41, 121, 209, 319, 361, 451, 551, 779, 841, 1189, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 29, 43, 121, 209, 319, 361, 473, 551, 817, 841, 1247, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 19, 29, 47, 121, 209, 319, 361, 517, 551, 841, 893, 1363, 2209]) (CaseTree.leaf [1, 11, 19, 29, 121, 209, 319, 361, 551, 841])))))) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 19, 31, 121, 209, 341, 361, 589, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 19, 37, 121, 209, 361, 407, 703, 1369]) (CaseTree.branch 41 (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 41, 43, 121, 209, 361, 451, 473, 779, 817, 1681, 1763, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 19, 41, 47, 121, 209, 361, 451, 517, 779, 893, 1681, 1927, 2209]) (CaseTree.leaf [1, 11, 19, 41, 121, 209, 361, 451, 779, 1681]))) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 19, 43, 121, 209, 361, 473, 817, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 19, 47, 121, 209, 361, 517, 893, 2209]) (CaseTree.branch 53 (CaseTree.leaf [1, 11, 19, 53, 121, 209, 361, 583, 1007, 2809]) (CaseTree.branch 59 (CaseTree.leaf [1, 11, 19, 59, 121, 209, 361, 649, 1121, 3481]) (CaseTree.branch 61 (CaseTree.leaf [1, 11, 19, 61, 121, 209, 361, 671, 1159, 3721]) (CaseTree.branch 67 (CaseTree.leaf [1, 11, 19, 67, 121, 209, 361, 737, 1273, 4489]) (CaseTree.branch 71 (CaseTree.leaf [1, 11, 19, 71, 121, 209, 361, 781, 1349, 5041]) (CaseTree.leaf [1, 11, 19, 121, 209, 361]))))))))))))) (CaseTree.branch 23 (CaseTree.branch 29 (CaseTree.leaf [1, 11, 23, 29, 121, 253, 319, 529, 667, 841]) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 23, 31, 121, 253, 341, 529, 713, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 23, 37, 121, 253, 407, 529, 851, 1369]) (CaseTree.leaf [1, 11, 23, 121, 253, 529])))) (CaseTree.branch 29 (CaseTree.branch 31 (CaseTree.leaf [1, 11, 29, 31, 121, 319, 341, 841, 899, 961]) (CaseTree.branch 37 (CaseTree.leaf [1, 11, 29, 37, 121, 319, 407, 841, 1073, 1369]) (CaseTree.leaf [1, 11, 29, 121, 319, 841]))) (CaseTree.branch 31 (CaseTree.leaf [1, 11, 31, 121, 341, 961]) (CaseTree.branch 37 (CaseTree.branch 41 (CaseTree.leaf [1, 11, 37, 41, 121, 407, 451, 1369, 1517, 1681]) (CaseTree.leaf [1, 11, 37, 121, 407, 1369])) (CaseTree.branch 41 (CaseTree.leaf [1, 11, 41, 121, 451, 1681]) (CaseTree.branch 43 (CaseTree.leaf [1, 11, 43, 121, 473, 1849]) (CaseTree.branch 47 (CaseTree.leaf [1, 11, 47, 121, 517, 2209]) (CaseTree.leaf [1, 11, 121])))))))))
+  buildCases tree_t4b_cutoff true [11]
+    [17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 107, 109, 113, 127, 131]
 
 set_option maxRecDepth 24000 in
 set_option maxHeartbeats 12000000 in

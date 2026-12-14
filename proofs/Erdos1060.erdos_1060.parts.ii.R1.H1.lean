@@ -15,13 +15,13 @@ theorem OMA.solution : OMA.R_Erdos1060_erdos_1060_parts_ii_R1.H1 := by
   refine le_trans ?_ hn
   exact_mod_cast Finset.card_le_card (by
     intro k hk
-    simp only [Finset.mem_filter, Finset.mem_Iic] at hk
+    simp at hk
     obtain ⟨_, hks⟩ := hk
     have hk0 : k ≠ 0 := by rintro rfl; simp at hks; omega
     have hσ : k ≤ σ 1 k := by
       rw [ArithmeticFunction.sigma_one_apply]
       exact Finset.single_le_sum (fun d _ => Nat.zero_le d) (Nat.mem_divisors_self k hk0)
-    simp only [Finset.mem_filter, Nat.mem_divisors]
+    simp
     refine ⟨⟨⟨σ 1 k, hks.symm⟩, by omega⟩, Nat.le_sqrt.mpr ?_, hks⟩
     calc k * k ≤ k * σ 1 k := Nat.mul_le_mul_left k hσ
       _ = n := hks)

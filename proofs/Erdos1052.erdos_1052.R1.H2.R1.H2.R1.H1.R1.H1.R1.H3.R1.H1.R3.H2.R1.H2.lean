@@ -154,7 +154,6 @@ theorem gain_identity {n : ℕ} {S P : Finset ℕ} (hn : Erdos1052.IsUnitaryPerf
   rw [eqn,prod_insert (by simp [ns,np]),prod_union dis,pprod,←mul_assoc] at whole
   exact whole
 
-
 end ForestPhysical
 
 /- Bounds on the nonlinear odd parts of terminal shifts. -/
@@ -1343,95 +1342,6 @@ theorem linear_of_blocks (blocks : ∀ b<89,rateBlock b=true) {r : ℕ}
 end ThirteenRates
 
 namespace ThirteenRates
-private theorem batch0 : rateBlock 0=true := by decide +kernel
-private theorem batch1 : rateBlock 1=true := by decide +kernel
-private theorem batch2 : rateBlock 2=true := by decide +kernel
-private theorem batch3 : rateBlock 3=true := by decide +kernel
-private theorem batch4 : rateBlock 4=true := by decide +kernel
-private theorem batch5 : rateBlock 5=true := by decide +kernel
-private theorem batch6 : rateBlock 6=true := by decide +kernel
-private theorem batch7 : rateBlock 7=true := by decide +kernel
-private theorem batch8 : rateBlock 8=true := by decide +kernel
-private theorem batch9 : rateBlock 9=true := by decide +kernel
-private theorem batch10 : rateBlock 10=true := by decide +kernel
-private theorem batch11 : rateBlock 11=true := by decide +kernel
-private theorem batch12 : rateBlock 12=true := by decide +kernel
-private theorem batch13 : rateBlock 13=true := by decide +kernel
-private theorem batch14 : rateBlock 14=true := by decide +kernel
-private theorem batch15 : rateBlock 15=true := by decide +kernel
-private theorem batch16 : rateBlock 16=true := by decide +kernel
-private theorem batch17 : rateBlock 17=true := by decide +kernel
-private theorem batch18 : rateBlock 18=true := by decide +kernel
-private theorem batch19 : rateBlock 19=true := by decide +kernel
-private theorem batch20 : rateBlock 20=true := by decide +kernel
-private theorem batch21 : rateBlock 21=true := by decide +kernel
-private theorem batch22 : rateBlock 22=true := by decide +kernel
-private theorem batch23 : rateBlock 23=true := by decide +kernel
-private theorem batch24 : rateBlock 24=true := by decide +kernel
-private theorem batch25 : rateBlock 25=true := by decide +kernel
-private theorem batch26 : rateBlock 26=true := by decide +kernel
-private theorem batch27 : rateBlock 27=true := by decide +kernel
-private theorem batch28 : rateBlock 28=true := by decide +kernel
-private theorem batch29 : rateBlock 29=true := by decide +kernel
-private theorem batch30 : rateBlock 30=true := by decide +kernel
-private theorem batch31 : rateBlock 31=true := by decide +kernel
-private theorem batch32 : rateBlock 32=true := by decide +kernel
-private theorem batch33 : rateBlock 33=true := by decide +kernel
-private theorem batch34 : rateBlock 34=true := by decide +kernel
-private theorem batch35 : rateBlock 35=true := by decide +kernel
-private theorem batch36 : rateBlock 36=true := by decide +kernel
-private theorem batch37 : rateBlock 37=true := by decide +kernel
-private theorem batch38 : rateBlock 38=true := by decide +kernel
-private theorem batch39 : rateBlock 39=true := by decide +kernel
-private theorem batch40 : rateBlock 40=true := by decide +kernel
-private theorem batch41 : rateBlock 41=true := by decide +kernel
-private theorem batch42 : rateBlock 42=true := by decide +kernel
-private theorem batch43 : rateBlock 43=true := by decide +kernel
-private theorem batch44 : rateBlock 44=true := by decide +kernel
-private theorem batch45 : rateBlock 45=true := by decide +kernel
-private theorem batch46 : rateBlock 46=true := by decide +kernel
-private theorem batch47 : rateBlock 47=true := by decide +kernel
-private theorem batch48 : rateBlock 48=true := by decide +kernel
-private theorem batch49 : rateBlock 49=true := by decide +kernel
-private theorem batch50 : rateBlock 50=true := by decide +kernel
-private theorem batch51 : rateBlock 51=true := by decide +kernel
-private theorem batch52 : rateBlock 52=true := by decide +kernel
-private theorem batch53 : rateBlock 53=true := by decide +kernel
-private theorem batch54 : rateBlock 54=true := by decide +kernel
-private theorem batch55 : rateBlock 55=true := by decide +kernel
-private theorem batch56 : rateBlock 56=true := by decide +kernel
-private theorem batch57 : rateBlock 57=true := by decide +kernel
-private theorem batch58 : rateBlock 58=true := by decide +kernel
-private theorem batch59 : rateBlock 59=true := by decide +kernel
-private theorem batch60 : rateBlock 60=true := by decide +kernel
-private theorem batch61 : rateBlock 61=true := by decide +kernel
-private theorem batch62 : rateBlock 62=true := by decide +kernel
-private theorem batch63 : rateBlock 63=true := by decide +kernel
-private theorem batch64 : rateBlock 64=true := by decide +kernel
-private theorem batch65 : rateBlock 65=true := by decide +kernel
-private theorem batch66 : rateBlock 66=true := by decide +kernel
-private theorem batch67 : rateBlock 67=true := by decide +kernel
-private theorem batch68 : rateBlock 68=true := by decide +kernel
-private theorem batch69 : rateBlock 69=true := by decide +kernel
-private theorem batch70 : rateBlock 70=true := by decide +kernel
-private theorem batch71 : rateBlock 71=true := by decide +kernel
-private theorem batch72 : rateBlock 72=true := by decide +kernel
-private theorem batch73 : rateBlock 73=true := by decide +kernel
-private theorem batch74 : rateBlock 74=true := by decide +kernel
-private theorem batch75 : rateBlock 75=true := by decide +kernel
-private theorem batch76 : rateBlock 76=true := by decide +kernel
-private theorem batch77 : rateBlock 77=true := by decide +kernel
-private theorem batch78 : rateBlock 78=true := by decide +kernel
-private theorem batch79 : rateBlock 79=true := by decide +kernel
-private theorem batch80 : rateBlock 80=true := by decide +kernel
-private theorem batch81 : rateBlock 81=true := by decide +kernel
-private theorem batch82 : rateBlock 82=true := by decide +kernel
-private theorem batch83 : rateBlock 83=true := by decide +kernel
-private theorem batch84 : rateBlock 84=true := by decide +kernel
-private theorem batch85 : rateBlock 85=true := by decide +kernel
-private theorem batch86 : rateBlock 86=true := by decide +kernel
-private theorem batch87 : rateBlock 87=true := by decide +kernel
-private theorem batch88 : rateBlock 88=true := by decide +kernel
 theorem allRateBlocks : ∀ b<89, rateBlock b=true := by
   intro b hb
   interval_cases b <;> decide +kernel

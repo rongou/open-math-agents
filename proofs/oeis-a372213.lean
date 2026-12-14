@@ -17,28 +17,6 @@ noncomputable def f (a b : ℕ) : PowerSeries ℤ :=
 
 noncomputable def u (a b r : ℕ) (s : ℤ) (n : ℕ) : ℤ := coeff (r * n) (zpowSeries (f a b) (s * n))
 
-noncomputable def fm (a b : ℕ) : PowerSeries ℤ :=
-  (1 - X ^ (a + b)) ^ (a + b) * invOfUnit (1 + X ^ a) 1 ^ a * invOfUnit (1 + X ^ b) 1 ^ b
-
-noncomputable def um (a b r : ℕ) (s : ℤ) (n : ℕ) : ℤ :=
-  coeff (r * n) (zpowSeries (fm a b) (s * n))
-
-noncomputable def f372211 : PowerSeries ℤ :=
-  (1 - X ^ 5) ^ 5 * invOfUnit (1 - X ^ 2) 1 ^ 2 * invOfUnit (1 - X ^ 3) 1 ^ 3
-
-noncomputable def A372211 (n : ℕ) : ℤ := coeff n (f372211 ^ n)
-
-noncomputable def u372211 (r : ℕ) (s : ℤ) (n : ℕ) : ℤ :=
-  coeff (r * n) (zpowSeries f372211 (s * n))
-
-noncomputable def f372212 : PowerSeries ℤ :=
-  (1 - X ^ 7) ^ 7 * invOfUnit (1 - X ^ 2) 1 ^ 2 * invOfUnit (1 - X ^ 5) 1 ^ 5
-
-noncomputable def A372212 (n : ℕ) : ℤ := coeff n (f372212 ^ n)
-
-noncomputable def u372212 (r : ℕ) (s : ℤ) (n : ℕ) : ℤ :=
-  coeff (r * n) (zpowSeries f372212 (s * n))
-
 noncomputable def f372213 : PowerSeries ℤ :=
   (1 - X ^ 7) ^ 7 * invOfUnit (1 - X ^ 3) 1 ^ 3 * invOfUnit (1 - X ^ 4) 1 ^ 4
 
@@ -46,14 +24,6 @@ noncomputable def A372213 (n : ℕ) : ℤ := coeff n (f372213 ^ n)
 
 noncomputable def u372213 (r : ℕ) (s : ℤ) (n : ℕ) : ℤ :=
   coeff (r * n) (zpowSeries f372213 (s * n))
-
-noncomputable def G3 : PowerSeries ℤ :=
-  (1 + X + X ^ 2 + X ^ 3) ^ 4 * invOfUnit (1 + X + X ^ 2) 1 ^ 3
-
-noncomputable def A351859 (n : ℕ) : ℤ :=
-  coeff n ((1 + X + X ^ 2 + X ^ 3) ^ (4 * n) * invOfUnit (1 + X + X ^ 2) 1 ^ (3 * n))
-
-noncomputable def a351859 (r : ℕ) (s : ℤ) (n : ℕ) : ℤ := coeff (r * n) (zpowSeries G3 (s * n))
 
 end OeisA372211
 
@@ -78,21 +48,11 @@ theorem theta_add (A B : R⟦X⟧) : theta (A + B) = theta A + theta B := by
 theorem theta_sub (A B : R⟦X⟧) : theta (A - B) = theta A - theta B := by
   ext n; simp [mul_sub]
 
-theorem theta_smul (c : R) (A : R⟦X⟧) : theta (c • A) = c • theta A := by
-  ext n; simp; ring
-
-theorem theta_sum {ι : Type*} (s : Finset ι) (f : ι → R⟦X⟧) :
-    theta (∑ i ∈ s, f i) = ∑ i ∈ s, theta (f i) := by
-  ext n; simp [Finset.mul_sum]
-
 theorem theta_C (c : R) : theta (C c) = 0 := by
   ext n; simp only [coeff_theta, coeff_C, map_zero]; split_ifs with h <;> simp [h]
 
 theorem theta_one : theta (1 : R⟦X⟧) = 0 := by
   simpa using theta_C (R := R) 1
-
-theorem theta_X : theta (X : R⟦X⟧) = X := by
-  ext n; simp only [coeff_theta, coeff_X]; split_ifs with h <;> simp [h]
 
 theorem theta_mul (A B : R⟦X⟧) : theta (A * B) = theta A * B + A * theta B := by
   ext n
@@ -278,9 +238,6 @@ theorem theta_Vof (L : ℚ⟦X⟧) (hper : ∀ m, coeff (p * m) L = coeff m L) :
       exact_mod_cast this
     field_simp; ring
 
-theorem Vof_add (L M : ℚ⟦X⟧) : Vof p (L + M) = Vof p L + Vof p M := by
-  ext n; simp only [coeff_Vof, map_add]; split_ifs <;> ring
-
 theorem Vof_C_mul (a : ℚ) (L : ℚ⟦X⟧) : Vof p (C a * L) = C a * Vof p L := by
   ext n; simp only [coeff_Vof, coeff_C_mul]; split_ifs <;> ring
 
@@ -292,11 +249,6 @@ theorem X_dvd_Vof (L : ℚ⟦X⟧) : X ∣ Vof p L := by
 
 theorem coeff_p_mul_Vof (L : ℚ⟦X⟧) (j : ℕ) : coeff (p * j) (Vof p L) = 0 := by
   simp [coeff_Vof]
-
-theorem coeff_p_mul_expand_mul_Vof (A L : ℚ⟦X⟧) (j : ℕ) :
-    coeff (p * j) (expand p hp A * Vof p L) = 0 := by
-  rw [coeff_p_mul_expand_mul]
-  exact Finset.sum_eq_zero fun x _ => by rw [coeff_p_mul_Vof, mul_zero]
 
 end Frob
 
@@ -421,9 +373,6 @@ theorem PI.Vof {L : ℚ⟦X⟧} (hL : PI p L) : PI p (Vof p L) := fun n => by
   · simp
   · rw [div_eq_mul_inv, padicNorm.mul, padicNorm_inv_nat_of_not_dvd h, mul_one]; exact hL n
 
-theorem padicNorm_p_pos : 0 < padicNorm p (p : ℚ) := by
-  rw [padicNorm.padicNorm_p_of_prime]; exact inv_pos.mpr (by exact_mod_cast hp.out.pos)
-
 theorem padicNorm_p_le_one : padicNorm p (p : ℚ) ≤ 1 := by
   exact_mod_cast padicNorm.of_nat (p := p) p
 
@@ -442,19 +391,6 @@ theorem padicNorm_nat_eq (n : ℕ) (hn : n ≠ 0) :
   conv_lhs => rw [← h]
   push_cast
   rw [padicNorm.mul, padicNorm_pow, (padicNorm.nat_eq_one_iff _).mpr hc, mul_one]
-
-theorem padicValNat_factorial_le_sub_two (h5 : 5 ≤ p) {t : ℕ} (ht : 2 ≤ t) :
-    padicValNat p t.factorial ≤ t - 2 := by
-  have h := sub_one_mul_padicValNat_factorial_lt_of_ne_zero p (n := t) (by omega)
-  have h4 : 4 * padicValNat p t.factorial ≤ (p - 1) * padicValNat p t.factorial :=
-    Nat.mul_le_mul_right _ (by omega)
-  omega
-
-theorem norm_p_pow_le_norm_factorial (h5 : 5 ≤ p) {t : ℕ} (ht : 2 ≤ t) :
-    padicNorm p (p : ℚ) ^ (t - 2) ≤ padicNorm p (t.factorial : ℚ) := by
-  rw [padicNorm_nat_eq _ (Nat.factorial_ne_zero t)]
-  exact pow_le_pow_of_le_one (padicNorm.nonneg _) padicNorm_p_le_one
-    (padicValNat_factorial_le_sub_two h5 ht)
 
 end Norm
 
@@ -590,16 +526,6 @@ theorem PI_Λq (a b : ℕ) : PI p (Λq a b) := fun n => by
   simp only [Λq, coeff_mk]; exact padicNorm.of_int _
 
 def Mred (p : ℕ) (a b : ℕ) : ℚ⟦X⟧ := Vof p (Λq a b)
-
-theorem PI_Mred (a b : ℕ) : PI p (Mred p a b) := (PI_Λq a b).Vof
-
-end
-
-end
-
-section
-
-noncomputable section
 
 def uF (F : ℤ⟦X⟧ˣ) (r : ℕ) (s : ℤ) (N : ℕ) : ℤ := coeff (r * N) ((F ^ (s * N) : ℤ⟦X⟧ˣ) : ℤ⟦X⟧)
 
@@ -1507,19 +1433,9 @@ theorem u_tower (a b : ℕ) (ha : 0 < a) (hb : 0 < b) (p : ℕ) (hp : p.Prime) (
 theorem not_dvd_of_pos_lt {p c : ℕ} (hc : 0 < c) (h : c < p) : ¬ p ∣ c :=
   Nat.not_dvd_of_pos_of_lt hc h
 
-theorem f372211_eq : f372211 = f 2 3 := rfl
-
-theorem f372212_eq : f372212 = f 2 5 := rfl
-
-theorem f372213_eq : f372213 = f 3 4 := rfl
-
 theorem A_eq (F : PowerSeries ℤ) (n : ℕ) :
     coeff n (F ^ n) = coeff (1 * n) (zpowSeries F (1 * (n : ℤ))) := by
   simp [zpowSeries]
-
-theorem A372211_eq (n : ℕ) : A372211 n = u372211 1 1 n := by rw [u372211, ← A_eq]; rfl
-
-theorem A372212_eq (n : ℕ) : A372212 n = u372212 1 1 n := by rw [u372212, ← A_eq]; rfl
 
 theorem A372213_eq (n : ℕ) : A372213 n = u372213 1 1 n := by rw [u372213, ← A_eq]; rfl
 
@@ -1531,33 +1447,6 @@ theorem not_dvd_prod {p a b : ℕ} (hp : p.Prime) (ha : ¬ p ∣ a) (hb : ¬ p �
     · exact ha h
     · exact hb h
   · exact hm h
-
-theorem u372211_tower (p : ℕ) (hp : p.Prime) (h7 : 7 ≤ p) (r : ℕ) (hr : 0 < r) (s : ℤ)
-    (n k : ℕ) (hn : 0 < n) (hk : 0 < k) :
-    (p : ℤ) ^ (3 * k) ∣ u372211 r s (n * p ^ k) - u372211 r s (n * p ^ (k - 1)) :=
-  u_tower 2 3 (by norm_num) (by norm_num) p hp (by omega)
-    (not_dvd_prod hp (not_dvd_of_pos_lt (by norm_num) (by omega))
-      (not_dvd_of_pos_lt (by norm_num) (by omega)) (not_dvd_of_pos_lt (by norm_num) (by omega)))
-    r hr s n k hn hk
-
-theorem a372211_tower (p : ℕ) (hp : p.Prime) (h7 : 7 ≤ p) (n k : ℕ) (hn : 0 < n) (hk : 0 < k) :
-    (p : ℤ) ^ (3 * k) ∣ A372211 (n * p ^ k) - A372211 (n * p ^ (k - 1)) := by
-  rw [A372211_eq, A372211_eq]
-  exact u372211_tower p hp h7 1 one_pos 1 n k hn hk
-
-theorem u372212_tower (p : ℕ) (hp : p.Prime) (h11 : 11 ≤ p) (r : ℕ) (hr : 0 < r) (s : ℤ)
-    (n k : ℕ) (hn : 0 < n) (hk : 0 < k) :
-    (p : ℤ) ^ (3 * k) ∣ u372212 r s (n * p ^ k) - u372212 r s (n * p ^ (k - 1)) :=
-  u_tower 2 5 (by norm_num) (by norm_num) p hp (by omega)
-    (not_dvd_prod hp (not_dvd_of_pos_lt (by norm_num) (by omega))
-      (not_dvd_of_pos_lt (by norm_num) (by omega)) (not_dvd_of_pos_lt (by norm_num) (by omega)))
-    r hr s n k hn hk
-
-theorem a372212_tower (p : ℕ) (hp : p.Prime) (h11 : 11 ≤ p) (n k : ℕ) (hn : 0 < n)
-    (hk : 0 < k) :
-    (p : ℤ) ^ (3 * k) ∣ A372212 (n * p ^ k) - A372212 (n * p ^ (k - 1)) := by
-  rw [A372212_eq, A372212_eq]
-  exact u372212_tower p hp h11 1 one_pos 1 n k hn hk
 
 theorem not_dvd_seven {p : ℕ} (hp : p.Prime) (h7 : p ≠ 7) : ¬ p ∣ 3 + 4 := fun h =>
   h7 ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_seven).1 h)

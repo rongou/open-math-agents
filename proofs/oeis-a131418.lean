@@ -1,13 +1,10 @@
 import OMAStatements.S_oeis_a131418
-import Mathlib
+
+-- Shortening of the proof of A131418 (#9864). The shift need not be the
+-- digit sum of n. Cancel it in the digit-sum congruence for n+s alone.
+lemma digitShift {b d n s : ℕ} (e : b % d = 1)
+    (h : s = (Nat.digits b (n+s)).sum) : d ∣ n := by
+  simpa [← h] using Nat.modEq_digits_sum d b e (n+s)
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a131418.main := by
-  intro n h
-  unfold OMA.S_oeis_a131418.IsTerm OMA.S_oeis_a131418.digitSum at h
-  have h1 : n ≡ (Nat.digits 10 n).sum [MOD 9] := Nat.modEq_nine_digits_sum n
-  have h2 : n + (Nat.digits 10 n).sum ≡
-      (Nat.digits 10 (n + (Nat.digits 10 n).sum)).sum [MOD 9] :=
-    Nat.modEq_nine_digits_sum _
-  rw [← h] at h2
-  unfold Nat.ModEq at h1 h2
-  omega
+  exact fun _ h => digitShift (b := 10) rfl h

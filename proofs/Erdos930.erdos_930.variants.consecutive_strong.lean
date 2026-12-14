@@ -76,7 +76,7 @@ theorem lcmUpto_le_four_pow (n : ℕ) : Nat.lcmUpto n ≤ 4^n := by
       _ ≤ 4^((n+1)/2) * 4^(n/2) := Nat.mul_le_mul (ih _ hc) hchoose
       _ = 4^n := by rw [← pow_add]; congr 1; omega
 
-private theorem upper_choose_of_factor_bound {n k K : ℕ} (hn : 0 < n)
+private theorem zz18 {n k K : ℕ} (hn : 0 < n)
     (hkn : k ≤ n) (hK : ∀ p ∈ (n.choose k).primeFactors, p ≤ K) :
     n.choose k ≤ 4^(K + 2*n.sqrt) := by
   let L := Nat.lcmUpto n.sqrt
@@ -112,7 +112,7 @@ private theorem upper_choose_of_factor_bound {n k K : ℕ} (hn : 0 < n)
       (Nat.pow_le_pow_left (lcmUpto_le_four_pow _) _)
     _ = 4^(K + 2*n.sqrt) := by rw [← pow_mul, ← pow_add, Nat.mul_comm n.sqrt]
 
-private theorem upper_choose_of_prime_count {n k : ℕ} (hn : 0 < n)
+private theorem zz1c {n k : ℕ} (hn : 0 < n)
     (hkn : k ≤ n) (hK : ∀ p ∈ (n.choose k).primeFactors, p ≤ k) :
     n.choose k ≤ n^(Nat.primeCounting k) := by
   calc
@@ -245,7 +245,7 @@ private theorem large_k_choose_has_factor {n k : ℕ} (hk : 2048 ≤ k) (hkn : 2
   have hkN : k ≤ n := by omega
   have hc := Nat.four_pow_lt_mul_centralBinom k (by omega)
   change 4^k < k*(2*k).choose k at hc
-  have hu := upper_choose_of_factor_bound hn hkN hK
+  have hu := zz18 hn hkN hK
   have hkp := self_le_two_pow_div hk
   by_cases hWide : k^3 ≤ n^2
   · let a := Nat.primeCounting k
@@ -254,7 +254,7 @@ private theorem large_k_choose_has_factor {n k : ℕ} (hk : 2048 ≤ k) (hkn : 2
     have h₂ : k^(k*3) ≤ n^(k*2) := by
       rw [Nat.mul_comm k 3, Nat.mul_comm k 2, pow_mul, pow_mul]
       exact Nat.pow_le_pow_left hWide _
-    have hU : n.choose k ≤ n^a := upper_choose_of_prime_count hn hkN hK
+    have hU : n.choose k ≤ n^a := zz1c hn hkN hK
     have hl : n^k ≤ n^a*k^k := calc
       n^k ≤ k^k*n.choose k := choose_lower _ _ hkN
       _ ≤ k^k*n^a := Nat.mul_le_mul_left _ hU
@@ -299,7 +299,7 @@ private theorem large_k_choose_has_factor {n k : ℕ} (hk : 2048 ≤ k) (hkn : 2
       _ ≤ 5^k := pow_near_ratio k
     exact (not_lt_of_ge hus) hl
   have hs : 24*n.sqrt ≤ k := scaled_sqrt_le (a := 24) (b := 3) (by omega) (by omega)
-  have hUpper := upper_choose_of_factor_bound hn hkN (prime_cutoff hk hkn hK)
+  have hUpper := zz18 hn hkN (prime_cutoff hk hkn hK)
   have hLower : 4^k < k*n.choose k :=
     hc.trans_le (Nat.mul_le_mul_left _ (Nat.choose_le_choose k hkn))
   have hus : k*n.choose k ≤ 4^k := calc
@@ -386,11 +386,11 @@ private theorem count_table :
   repeat' apply And.intro
   all_goals decide +kernel
 
-private theorem small_k_wide_choose_has_factor {n k : ℕ} (hk : 0 < k) (hsmall : k < 2048)
+private theorem zz2t {n k : ℕ} (hk : 0 < k) (hsmall : k < 2048)
     (hn : 16*k ≤ n) : ∃ p ∈ (n.choose k).primeFactors, k < p := by
   by_contra! hK
   let r := Nat.primeCounting k
-  have hu : n.choose k ≤ n^r := upper_choose_of_prime_count (by omega) (by omega) hK
+  have hu : n.choose k ≤ n^r := zz1c (by omega) (by omega) hK
   have ht : (16*k)^r < 16^k := count_bound_of_list _ hk hsmall hk count_table
   have hr : r ≤ k := by
     by_contra! h
@@ -534,11 +534,11 @@ private theorem top_window {n k : ℕ} (hk : 0 < k) (hkn : 2*k ≤ n) :
   by_cases hlarge : 2048 ≤ k
   · exact bridge (large_k_choose_has_factor hlarge hkn)
   by_cases hwide : 16*k ≤ n
-  · exact bridge (small_k_wide_choose_has_factor hk (by omega) hwide)
+  · exact bridge (zz2t hk (by omega) hwide)
   · exact small_k_close_window hk (by omega) hkn (by omega)
 
 /-- A block of k consecutive integers starting above k has a prime divisor greater than k. -/
-theorem exists_large_prime {m k : ℕ} (hm : k < m) (hk : 0 < k) :
+theorem zz0w {m k : ℕ} (hm : k < m) (hk : 0 < k) :
     ∃ i ∈ Finset.range k, ∃ p > k, p.Prime ∧ p ∣ m+i := by
   obtain ⟨j,hj,p,hpk,hp,hd⟩ := top_window (n := m+k-1) hk (by omega)
   have hj' := Finset.mem_range.mp hj
@@ -554,7 +554,7 @@ private theorem nextPrime_spec (k : ℕ) :
     k ≤ Erdos930.nextPrime k ∧ (Erdos930.nextPrime k).Prime := by
   exact Nat.find_spec (Nat.exists_infinite_primes k)
 
-private theorem interval_factorization_of_unique {n k p m : ℕ}
+private theorem zz0y {n k p m : ℕ}
     (hm : m ∈ Icc (n + 1) (n + k))
     (hunique : ∀ j ∈ Icc (n + 1) (n + k), j ≠ m → ¬ p ∣ j) :
     (∏ j ∈ Icc (n + 1) (n + k), j).factorization p = m.factorization p := by
@@ -564,7 +564,7 @@ private theorem interval_factorization_of_unique {n k p m : ℕ}
   exact sum_eq_single_of_mem m hm (fun j hj hjm =>
     Nat.factorization_eq_zero_of_not_dvd (hunique j hj hjm))
 
-theorem short_interval (k l n : ℕ) (hk : 3 ≤ k) (hl : 2 ≤ l)
+theorem zz0m (k l n : ℕ) (hk : 3 ≤ k) (hl : 2 ≤ l)
     (hend : Erdos930.nextPrime k ≤ n + k) (hn : n ≤ k) :
     ∃ p, k ≤ p ∧ p.Prime ∧
       ¬ (l ∣ Nat.factorization (∏ m ∈ Icc (n + 1) (n + k), m) p) := by
@@ -578,7 +578,7 @@ theorem short_interval (k l n : ℕ) (hk : 3 ≤ k) (hl : 2 ≤ l)
   obtain ⟨p, hpk, hp, hpbig, hpend⟩ := hpExists
   have hpmem : p ∈ Icc (n + 1) (n + k) := mem_Icc.mpr ⟨by omega, hpend⟩
   refine ⟨p, hpk, hp, ?_⟩
-  rw [interval_factorization_of_unique hpmem, hp.factorization_self]
+  rw [zz0y hpmem, hp.factorization_self]
   · exact fun h => by have := Nat.le_of_dvd (by decide : 0 < 1) h; omega
   · intro j hj hjp hdvd
     rcases hdvd with ⟨a, ha⟩
@@ -596,10 +596,10 @@ theorem short_interval (k l n : ℕ) (hk : 3 ≤ k) (hl : 2 ≤ l)
       omega
     exact hjp (by simpa [haOne] using ha)
 
-theorem long_prime_occurs_once {n k p m : ℕ} (hpk : k ≤ p)
+theorem zz1v {n k p m : ℕ} (hpk : k ≤ p)
     (hm : m ∈ Icc (n + 1) (n + k)) (hpm : p ∣ m) :
     (∏ j ∈ Icc (n + 1) (n + k), j).factorization p = m.factorization p := by
-  apply interval_factorization_of_unique hm
+  apply zz0y hm
   intro j hj hjm hpj
   have hlo := (mem_Icc.mp hm).1
   have hhi := (mem_Icc.mp hm).2
@@ -686,7 +686,7 @@ private theorem prod_erased_gaps {n k m : ℕ}
   rw [hpartition, prod_union hdisjoint, hleft, hright]
 
 
-private theorem factorization_after_max_removal_le {n k p m : ℕ} {a : ℕ → ℕ} {S : Finset ℕ}
+private theorem zz0v {n k p m : ℕ} {a : ℕ → ℕ} {S : Finset ℕ}
     (hp : p.Prime) (hm : m ∈ Icc (n + 1) (n + k))
     (hmmax : ∀ j ∈ Icc (n + 1) (n + k), j.factorization p ≤ m.factorization p)
     (hS : S ⊆ (Icc (n + 1) (n + k)).erase m)
@@ -769,7 +769,7 @@ theorem small_prime_deletion (n k : ℕ) (hk : 0 < k) (a : ℕ → ℕ)
         intro j hj
         have hj' := mem_sdiff.mp hj
         exact mem_erase.mpr ⟨fun he => hj'.2 (he ▸ hD), hj'.1⟩
-      exact factorization_after_max_removal_le hp (hm p) (hmmax p) hSerase
+      exact zz0v hp (hm p) (hmmax p) hSerase
         (fun j hj => ha j (hSI hj))
     · rw [Nat.factorization_prod_apply ha0, sum_eq_zero]
       · exact Nat.zero_le _
@@ -799,13 +799,13 @@ private noncomputable def powerFreePart (l m : ℕ) : ℕ :=
 private noncomputable def powerRoot (l m : ℕ) : ℕ :=
   (rootExponents l m).prod (· ^ ·)
 
-private theorem powerFreePart_dvd (l m : ℕ) : powerFreePart l m ∣ m :=
+private theorem zz0l (l m : ℕ) : powerFreePart l m ∣ m :=
   Nat.prod_pow_dvd_of_le_factorization (powerFreeExponents_le l m)
 
 private theorem powerRoot_dvd (l m : ℕ) : powerRoot l m ∣ m :=
   Nat.prod_pow_dvd_of_le_factorization (rootExponents_le l m)
 
-private theorem powerFreePart_factorization (l m p : ℕ) :
+private theorem zz04 (l m p : ℕ) :
     (powerFreePart l m).factorization p = m.factorization p % l := by
   change ((powerFreeExponents l m).prod (· ^ ·)).factorization p =
     (powerFreeExponents l m) p
@@ -816,17 +816,17 @@ private theorem powerRoot_factorization (l m p : ℕ) :
   change ((rootExponents l m).prod (· ^ ·)).factorization p = (rootExponents l m) p
   rw [Nat.factorization_prod_pow_eq_self_of_le_factorization (rootExponents_le l m)]
 
-private theorem powerFreePart_mul_powerRoot (l m : ℕ) (hm : m ≠ 0) :
+private theorem zz0d (l m : ℕ) (hm : m ≠ 0) :
     powerFreePart l m * powerRoot l m ^ l = m := by
   have ha : powerFreePart l m ≠ 0 :=
-    fun h => hm (zero_dvd_iff.mp (h ▸ powerFreePart_dvd l m))
+    fun h => hm (zero_dvd_iff.mp (h ▸ zz0l l m))
   have hx : powerRoot l m ≠ 0 :=
     fun h => hm (zero_dvd_iff.mp (h ▸ powerRoot_dvd l m))
   have hfac : (powerFreePart l m * powerRoot l m ^ l).factorization = m.factorization := by
     rw [Nat.factorization_mul ha (pow_ne_zero _ hx), Nat.factorization_pow]
     ext p
     simp only [Finsupp.add_apply, Finsupp.smul_apply, nsmul_eq_mul,
-      powerFreePart_factorization, powerRoot_factorization]
+      zz04, powerRoot_factorization]
     exact Nat.mod_add_div _ _
   have hpos : powerFreePart l m * powerRoot l m ^ l ≠ 0 :=
     mul_ne_zero ha (pow_ne_zero _ hx)
@@ -834,15 +834,15 @@ private theorem powerFreePart_mul_powerRoot (l m : ℕ) (hm : m ≠ 0) :
   have h2 := (Nat.factorization_le_iff_dvd hm hpos).1 hfac.ge
   exact Nat.dvd_antisymm h1 h2
 
-theorem powerFreePart_of_failed_large_prime (n k l : ℕ)
+theorem zz08 (n k l : ℕ)
     (hf : ∀ p, k ≤ p → p.Prime →
       l ∣ (∏ j ∈ Icc (n + 1) (n + k), j).factorization p)
     {m : ℕ} (hm : m ∈ Icc (n + 1) (n + k)) {p : ℕ} (hpk : k ≤ p) :
     (powerFreePart l m).factorization p = 0 := by
-  rw [powerFreePart_factorization]
+  rw [zz04]
   by_cases hp : p.Prime
   · by_cases hpm : p ∣ m
-    · exact Nat.mod_eq_zero_of_dvd (long_prime_occurs_once hpk hm hpm ▸ hf p hpk hp)
+    · exact Nat.mod_eq_zero_of_dvd (zz1v hpk hm hpm ▸ hf p hpk hp)
     · simp [Nat.factorization_eq_zero_of_not_dvd hpm]
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
 
@@ -854,12 +854,12 @@ theorem reduce_to_small_prime_parts (n k l : ℕ) (hk : 0 < k)
       (∏ j ∈ S, powerFreePart l j) ∣ (k - 1).factorial ∧
       ∀ j ∈ Icc (n + 1) (n + k), powerFreePart l j * powerRoot l j ^ l = j := by
   obtain ⟨S, hS, hcard, hd⟩ := small_prime_deletion n k hk (powerFreePart l)
-    (fun j _ => powerFreePart_dvd l j) (fun _ hj _ hp => powerFreePart_of_failed_large_prime n k l hf hj hp)
-  exact ⟨S, hS, hcard, hd, fun j hj => powerFreePart_mul_powerRoot l j (by
+    (fun j _ => zz0l l j) (fun _ hj _ hp => zz08 n k l hf hj hp)
+  exact ⟨S, hS, hcard, hd, fun j hj => zz0d l j (by
     have := (mem_Icc.mp hj).1
     omega)⟩
 
-theorem modulus_growth_of_large_prime {n k l p m : ℕ}
+theorem zz07 {n k l p m : ℕ}
     (hk : 0 < k) (hl : 2 ≤ l) (hkp : k < p) (hp : p.Prime)
     (hm : m ∈ Icc (n + 1) (n + k)) (hpm : p ∣ m)
     (hdiv : l ∣ (∏ j ∈ Icc (n + 1) (n + k), j).factorization p) :
@@ -868,7 +868,7 @@ theorem modulus_growth_of_large_prime {n k l p m : ℕ}
     have := (mem_Icc.mp hm).1
     omega
   have hv : 0 < m.factorization p := hp.factorization_pos_of_dvd hm0 hpm
-  rw [long_prime_occurs_once hkp.le hm hpm] at hdiv
+  rw [zz1v hkp.le hm hpm] at hdiv
   have hle : l ≤ m.factorization p := Nat.le_of_dvd hv hdiv
   have hpow : p ^ l ≤ m := Nat.le_of_dvd (Nat.pos_of_ne_zero hm0)
     (dvd_trans (pow_dvd_pow p hle) (Nat.ordProj_dvd m p))
@@ -959,7 +959,7 @@ private theorem interval_pow_width {n k l r : ℕ} (hk : 3 ≤ k)
     _ ≤ _ := by
       simpa only [mul_assoc, mul_left_comm] using mul_le_mul_of_nonneg_left hcoeff hkR
 
-theorem close_powers_same_part {n k l r a u v : ℕ} (hk : 3 ≤ k) (hn : k ^ l < n)
+theorem zz1w {n k l r a u v : ℕ} (hk : 3 ≤ k) (hn : k ^ l < n)
     (hr : 0 < r) (hrl : r < l) (ha : 0 < a)
     (hu : n ^ r < a * u ^ l) (hv : a * v ^ l ≤ (n + k) ^ r) :
     v ≤ u := by
@@ -1011,7 +1011,7 @@ theorem close_powers_same_part {n k l r a u v : ℕ} (hk : 3 ≤ k) (hn : k ^ l 
   linarith [show (a : ℝ) * ((u : ℝ) ^ l + (l : ℝ) * (u : ℝ) ^ (l - 1)) =
       a * (u : ℝ) ^ l + (l : ℝ) * (a * (u : ℝ) ^ (l - 1)) by ring]
 
-theorem eq_of_close_equal_residues {n k l r A B : ℕ} (hk : 3 ≤ k) (hn : k ^ l < n)
+theorem zz0f {n k l r A B : ℕ} (hk : 3 ≤ k) (hn : k ^ l < n)
     (hr : 0 < r) (hrl : r < l)
     (hAl : n ^ r < A) (hAh : A ≤ (n + k) ^ r)
     (hBl : n ^ r < B) (hBh : B ≤ (n + k) ^ r)
@@ -1022,13 +1022,13 @@ theorem eq_of_close_equal_residues {n k l r A B : ℕ} (hk : 3 ≤ k) (hn : k ^ 
     ext p
     exact hres p
   have he' : powerFreePart l A = powerFreePart l B := congrArg (fun f : ℕ →₀ ℕ => f.prod (· ^ ·)) he
-  have hAa := powerFreePart_mul_powerRoot l A hA0
-  have hBa := powerFreePart_mul_powerRoot l B hB0
+  have hAa := zz0d l A hA0
+  have hBa := zz0d l B hB0
   rw [← he'] at hBa
   have ha : 0 < powerFreePart l A := Nat.pos_of_ne_zero (fun h =>
-    hA0 (zero_dvd_iff.mp (h ▸ powerFreePart_dvd l A)))
-  have h₁ := close_powers_same_part hk hn hr hrl ha (hAa ▸ hAl) (hBa ▸ hBh)
-  have h₂ := close_powers_same_part hk hn hr hrl ha (hBa ▸ hBl) (hAa ▸ hAh)
+    hA0 (zero_dvd_iff.mp (h ▸ zz0l l A)))
+  have h₁ := zz1w hk hn hr hrl ha (hAa ▸ hAl) (hBa ▸ hBh)
+  have h₂ := zz1w hk hn hr hrl ha (hBa ▸ hBl) (hAa ▸ hAh)
   calc
     A = powerFreePart l A * powerRoot l A ^ l := hAa.symm
     _ = powerFreePart l A * powerRoot l B ^ l := by rw [le_antisymm h₂ h₁]
@@ -1058,7 +1058,7 @@ private theorem gcd_le_interval_length {n k x y : ℕ}
   · exact (Nat.le_of_dvd (by omega : 0 < y - x)
       (Nat.dvd_sub (Nat.gcd_dvd_right x y) (Nat.gcd_dvd_left x y))).trans (by omega)
 
-private theorem le_pow_card_of_product_subset {S : Multiset ℕ} {q : ℕ}
+private theorem zz16 {S : Multiset ℕ} {q : ℕ}
     (h : ∀ i ∈ S, i ≤ q) : S.prod ≤ q ^ S.card := by
   have h' := Multiset.prod_le_prod_map (fun _ : ℕ => q) h
   simpa only [Multiset.map_const', Multiset.prod_replicate] using h'
@@ -1115,7 +1115,7 @@ private theorem eq_of_equal_products {n k l r : ℕ} (hk : 0 < k) (hn : k ^ l < 
         exact (Nat.gcd_pos_of_pos_left y (by have := (mem_Icc.mp hxI).1; omega)).ne' hy))
     have hle : (V'.map (Nat.gcd x)).prod ≤ k ^ V'.card := by
       rw [← Multiset.card_map (Nat.gcd x) V']
-      apply le_pow_card_of_product_subset
+      apply zz16
       intro z hz
       obtain ⟨y, hy, rfl⟩ := Multiset.mem_map.mp hz
       exact gcd_le_interval_length hxI (ht y hy) (fun h => hxnot (h ▸ hy))
@@ -1126,7 +1126,7 @@ private theorem eq_of_equal_products {n k l r : ℕ} (hk : 0 < k) (hn : k ^ l < 
     omega
   exact le_antisymm (hdir S T hSI hTI hT hprod) (hdir T S hTI hSI hS hprod.symm)
 
-theorem interval_products_residue_injective {n k l r : ℕ} (hk : 3 ≤ k) (hn : k ^ l < n)
+theorem zz09 {n k l r : ℕ} (hk : 3 ≤ k) (hn : k ^ l < n)
     (hr : 0 < r) (hrl : r < l) (S T : Multiset ℕ) (hS : S.card = r) (hT : T.card = r)
     (hSI : ∀ x ∈ S, x ∈ Icc (n + 1) (n + k))
     (hTI : ∀ x ∈ T, x ∈ Icc (n + 1) (n + k))
@@ -1135,15 +1135,15 @@ theorem interval_products_residue_injective {n k l r : ℕ} (hk : 3 ≤ k) (hn :
       (hUI : ∀ x ∈ U, x ∈ Icc (n + 1) (n + k)) :
       n ^ r < U.prod ∧ U.prod ≤ (n + k) ^ r := by
     have hlo := pow_card_le_of_product_subset (S := U) (q := n + 1) (fun x hx => (mem_Icc.mp (hUI x hx)).1)
-    have hhi := le_pow_card_of_product_subset (S := U) (q := n + k) (fun x hx => (mem_Icc.mp (hUI x hx)).2)
+    have hhi := zz16 (S := U) (q := n + k) (fun x hx => (mem_Icc.mp (hUI x hx)).2)
     rw [hU] at hlo hhi
     exact ⟨(Nat.pow_lt_pow_left (by omega) (by omega)).trans_le hlo, hhi⟩
   obtain ⟨hSl, hSh⟩ := hbounds S hS hSI
   obtain ⟨hTl, hTh⟩ := hbounds T hT hTI
   exact eq_of_equal_products (by omega) hn hrl S T hS hT hSI hTI
-    (eq_of_close_equal_residues hk hn hr hrl hSl hSh hTl hTh hres)
+    (zz0f hk hn hr hrl hSl hSh hTl hTh hres)
 
-private theorem three_factor_has_large_prime {n : ℕ} (hn : 3 < n) :
+private theorem zz19 {n : ℕ} (hn : 3 < n) :
     ∃ p m, 3 < p ∧ p.Prime ∧ m ∈ Icc (n + 1) (n + 3) ∧ p ∣ m := by
   by_contra! h
   have hsingle (m : ℕ) (hm : m ∈ Icc (n + 1) (n + 3)) (hm₂ : ¬2 ∣ m) :
@@ -1217,15 +1217,15 @@ theorem three_factors (l n : ℕ) (hl : 2 ≤ l) :
   have hend : Erdos930.nextPrime 3 ≤ n + 3 :=
     (Nat.find_min' (Nat.exists_infinite_primes 3) ⟨le_rfl, Nat.prime_three⟩).trans (by omega)
   by_cases hn : n ≤ 3
-  · exact short_interval 3 l n (by decide) hl hend hn
+  · exact zz0m 3 l n (by decide) hl hend hn
   by_contra! h
-  obtain ⟨p, m, hpk, hp, hm, hd⟩ := three_factor_has_large_prime (by omega : 3 < n)
-  have hgrowth := modulus_growth_of_large_prime (by decide : 0 < 3) hl hpk hp hm hd (h p (by omega) hp)
+  obtain ⟨p, m, hpk, hp, hm, hd⟩ := zz19 (by omega : 3 < n)
+  have hgrowth := zz07 (by decide : 0 < 3) hl hpk hp hm hd (h p (by omega) hp)
   have hrest {m : ℕ} (hm : m ∈ Icc (n + 1) (n + 3)) {q : ℕ} (hq : q ≠ 2) :
       m.factorization q % l = 0 := by
     by_cases hqprime : q.Prime
     · have hqlo := hqprime.two_le
-      exact powerFreePart_factorization l m q ▸ powerFreePart_of_failed_large_prime n 3 l h hm (by omega)
+      exact zz04 l m q ▸ zz08 n 3 l h hm (by omega)
     · simp [Nat.factorization_eq_zero_of_not_prime m hqprime]
   by_cases he : n % 2 = 0
   · have h₁ : n + 1 ∈ Icc (n + 1) (n + 3) := mem_Icc.mpr ⟨by omega, by omega⟩
@@ -1236,7 +1236,7 @@ theorem three_factors (l n : ℕ) (hl : 2 ≤ l) :
         simp [Nat.factorization_eq_zero_of_not_dvd (show ¬2 ∣ n + 1 by omega),
           Nat.factorization_eq_zero_of_not_dvd (show ¬2 ∣ n + 3 by omega)]
       · rw [hrest h₁ hq, hrest h₃ hq]
-    have heq := eq_of_close_equal_residues (by decide : 3 ≤ 3) hgrowth
+    have heq := zz0f (by decide : 3 ≤ 3) hgrowth
       (by decide : 0 < 1) (by omega : 1 < l)
       (A := n + 1) (B := n + 3) (by simp) (by simp) (by simp) (by simp) hres
     omega
@@ -1279,7 +1279,7 @@ theorem three_factors (l n : ℕ) (hl : 2 ≤ l) :
       · subst q
         simpa [hxval, t] using ht0.symm
       · rw [hrest (mem_Icc.mpr ⟨hxl, hxh⟩) hq, hrest (mem_Icc.mpr ⟨hzl, hzh⟩) hq]
-    exact hxz (eq_of_close_equal_residues (by decide : 3 ≤ 3) hgrowth
+    exact hxz (zz0f (by decide : 3 ≤ 3) hgrowth
       (by decide : 0 < 1) (by omega : 1 < l)
       (A := x) (B := z) (by simp; omega) (by simpa using hxh)
       (by simp; omega) (by simpa using hzh) hh)
@@ -1294,14 +1294,14 @@ theorem three_factors (l n : ℕ) (hl : 2 ≤ l) :
     rcases Multiset.mem_cons.mp hj with h | h
     · exact h ▸ mem_Icc.mpr ⟨hzl, hzh⟩
     · exact (Multiset.eq_of_mem_replicate h) ▸ mem_Icc.mpr ⟨hxl, hxh⟩
-  have heq := interval_products_residue_injective (by decide : 3 ≤ 3) hgrowth
+  have heq := zz09 (by decide : 3 ≤ 3) hgrowth
     (by omega : 0 < t) htl S T hS hT hSI hTI
     (by simpa [S, T, Multiset.prod_replicate, mul_comm] using ht)
   have hmem : z ∈ S := heq ▸ Multiset.mem_cons_self z _
   exact hyz (Multiset.eq_of_mem_replicate hmem).symm
 
 
-private theorem multiset_factorization_mod_eq_zero (l p : ℕ) (S : Multiset ℕ)
+private theorem zz0u (l p : ℕ) (S : Multiset ℕ)
     (h0 : ∀ j ∈ S, j ≠ 0) (h : ∀ j ∈ S, j.factorization p % l = 0) :
     S.prod.factorization p % l = 0 := by
   induction S using Multiset.induction_on with
@@ -1331,13 +1331,13 @@ theorem counting_obstruction {n k l r : ℕ} (hk : 3 ≤ k) (hn : k ^ l < n)
   have hinj : Function.Injective f := by
     intro x y hxy
     have hEQ : product x = product y := by
-      apply interval_products_residue_injective hk hn hr hrl _ _ Sym.card_coe Sym.card_coe
+      apply zz09 hk hn hr hrl _ _ Sym.card_coe Sym.card_coe
         (fun _ hj => hSI (hprodMem x hj)) (fun _ hj => hSI (hprodMem y hj))
       intro p
       by_cases hp : p ∈ P
       · exact congrArg Fin.val (congrFun hxy (⟨p, hp⟩ : P))
       · have h0 (z : T) : (product z).prod.factorization p % l = 0 :=
-          multiset_factorization_mod_eq_zero l p (product z)
+          zz0u l p (product z)
             (fun j hj => by
               have := (mem_Icc.mp (hSI (hprodMem z hj))).1
               omega)
@@ -1348,7 +1348,7 @@ theorem counting_obstruction {n k l r : ℕ} (hk : 3 ≤ k) (hn : k ^ l < n)
   have h := Fintype.card_le_of_injective f hinj
   simpa [T, Sym.card_sym_eq_choose, Fintype.card_fun] using h
 
-theorem prime_counting_bound_of_failure {n k l r : ℕ} (hk : 3 ≤ k) (hn : k ^ l < n)
+theorem zz10 {n k l r : ℕ} (hk : 3 ≤ k) (hn : k ^ l < n)
     (hr : 0 < r) (hrl : r < l)
     (hf : ∀ p, k ≤ p → p.Prime →
       l ∣ (∏ j ∈ Icc (n + 1) (n + k), j).factorization p) :
@@ -1363,16 +1363,16 @@ theorem prime_counting_bound_of_failure {n k l r : ℕ} (hk : 3 ≤ k) (hn : k ^
   · have hpk : k ≤ p := by
       by_contra! hlt
       exact hp (mem_filter.mpr ⟨mem_range.mpr hlt, hpPrime⟩)
-    rw [← powerFreePart_factorization]
-    exact powerFreePart_of_failed_large_prime n k l hf hj hpk
+    rw [← zz04]
+    exact zz08 n k l hf hj hpk
   · simp [Nat.factorization_eq_zero_of_not_prime _ hpPrime]
 
 
-private theorem small_width_large_prime {n k : ℕ} (hk : 3 ≤ k) (hK : k ≤ 5)
+private theorem zz15 {n k : ℕ} (hk : 3 ≤ k) (hK : k ≤ 5)
     (hn : k < n) :
     ∃ p m, k < p ∧ p.Prime ∧ m ∈ Icc (n + 1) (n + k) ∧ p ∣ m := by
   by_cases h : k ≤ 4
-  · obtain ⟨p, m, hp3, hp, hm, hd⟩ := three_factor_has_large_prime (by omega : 3 < n)
+  · obtain ⟨p, m, hp3, hp, hm, hd⟩ := zz19 (by omega : 3 < n)
     have hpne : p ≠ 4 := fun he => (by decide : ¬Nat.Prime 4) (he ▸ hp)
     have hm' := mem_Icc.mp hm
     exact ⟨p, m, by omega, hp, mem_Icc.mpr ⟨hm'.1, by omega⟩, hd⟩
@@ -1438,16 +1438,16 @@ private theorem choose_three_gt_sq {l : ℕ} (hl : 3 ≤ l) :
   have h' : 6 * l ^ 2 < 6 * (l + 2).choose 3 := by omega
   omega
 
-theorem four_or_five_factors_of_exponent_ge_three (k l n : ℕ) (hk : 4 ≤ k) (hK : k ≤ 5)
+theorem zz0g (k l n : ℕ) (hk : 4 ≤ k) (hK : k ≤ 5)
     (hl : 3 ≤ l) (hend : Erdos930.nextPrime k ≤ n + k) :
     ∃ p, k ≤ p ∧ p.Prime ∧
       ¬ (l ∣ Nat.factorization (∏ m ∈ Icc (n + 1) (n + k), m) p) := by
   by_cases hn : n ≤ k
-  · exact short_interval k l n (by omega) (by omega) hend hn
+  · exact zz0m k l n (by omega) (by omega) hend hn
   by_contra! h
-  obtain ⟨p, m, hpk, hp, hm, hd⟩ := small_width_large_prime (by omega) hK (by omega : k < n)
-  have hgrowth := modulus_growth_of_large_prime (by omega) (by omega) hpk hp hm hd (h p hpk.le hp)
-  have hcount := prime_counting_bound_of_failure (by omega) hgrowth
+  obtain ⟨p, m, hpk, hp, hm, hd⟩ := zz15 (by omega) hK (by omega : k < n)
+  have hgrowth := zz07 (by omega) (by omega) hpk hp hm hd (h p hpk.le hp)
+  have hcount := zz10 (by omega) hgrowth
     (r := l - 1) (by omega) (by omega) h
   have hpc : ((range k).filter Nat.Prime).card = 2 := by interval_cases k <;> decide
   rw [hpc] at hcount
@@ -1459,23 +1459,23 @@ theorem five_factors (l n : ℕ) (hl : 2 ≤ l) (hend : Erdos930.nextPrime 5 ≤
     ∃ p, 5 ≤ p ∧ p.Prime ∧
       ¬ (l ∣ Nat.factorization (∏ m ∈ Icc (n + 1) (n + 5), m) p) := by
   by_cases hl3 : 3 ≤ l
-  · exact four_or_five_factors_of_exponent_ge_three 5 l n (by decide) (by decide) hl3 hend
+  · exact zz0g 5 l n (by decide) (by decide) hl3 hend
   have hl2 : l = 2 := by omega
   subst l
   by_cases hn : n ≤ 5
-  · exact short_interval 5 2 n (by decide) (by decide) hend hn
+  · exact zz0m 5 2 n (by decide) (by decide) hend hn
   by_contra! h
   obtain ⟨p, m, hpk, hp, hm, hd⟩ :=
-    small_width_large_prime (by decide : 3 ≤ 5) (by decide) (by omega : 5 < n)
-  have hgrowth := modulus_growth_of_large_prime (by decide) (by decide) hpk hp hm hd (h p hpk.le hp)
-  have hcount := prime_counting_bound_of_failure (by decide) hgrowth
+    zz15 (by decide : 3 ≤ 5) (by decide) (by omega : 5 < n)
+  have hgrowth := zz07 (by decide) (by decide) hpk hp hm hd (h p hpk.le hp)
+  have hcount := zz10 (by decide) hgrowth
     (r := 1) (by decide) (by decide) h
   have hf : ((range 5).filter Nat.Prime).card = 2 := by decide
   rw [hf] at hcount
   norm_num at hcount
 
 
-private theorem not_square_four_factors (n b : ℕ) :
+private theorem zz1s (n b : ℕ) :
     (∏ j ∈ Icc (n + 1) (n + 4), j) ≠ b ^ 2 := by
   intro hb
   let A := n ^ 2 + 5 * n + 5
@@ -1506,15 +1506,15 @@ theorem four_factors (l n : ℕ) (hl : 2 ≤ l) (hend : Erdos930.nextPrime 4 ≤
     ∃ p, 4 ≤ p ∧ p.Prime ∧
       ¬ (l ∣ Nat.factorization (∏ m ∈ Icc (n + 1) (n + 4), m) p) := by
   by_cases hl3 : 3 ≤ l
-  · exact four_or_five_factors_of_exponent_ge_three 4 l n (by decide) (by decide) hl3 hend
+  · exact zz0g 4 l n (by decide) (by decide) hl3 hend
   have hl2 : l = 2 := by omega
   subst l
   by_cases hn : n ≤ 4
-  · exact short_interval 4 2 n (by decide) (by decide) hend hn
+  · exact zz0m 4 2 n (by decide) (by decide) hend hn
   by_contra! h
   obtain ⟨p, m, hpk, hp, hm, hd⟩ :=
-    small_width_large_prime (by decide : 3 ≤ 4) (by decide) (by omega : 4 < n)
-  have hlarge := modulus_growth_of_large_prime (by decide) (by decide) hpk hp hm hd (h p hpk.le hp)
+    zz15 (by decide : 3 ≤ 4) (by decide) (by omega : 4 < n)
+  have hlarge := zz07 (by decide) (by decide) hpk hp hm hd (h p hpk.le hp)
   let I := Icc (n + 1) (n + 4)
   let f (j : I) : Fin 2 × Fin 2 :=
     (⟨(j : ℕ).factorization 2 % 2, Nat.mod_lt _ (by decide)⟩,
@@ -1526,15 +1526,15 @@ theorem four_factors (l n : ℕ) (hl : 2 ≤ l) (hend : Erdos930.nextPrime 4 ≤
       j.factorization p % 2 = 0 := by
     by_cases hp : p.Prime
     · have := hp.two_le
-      rw [← powerFreePart_factorization]
-      exact powerFreePart_of_failed_large_prime n 4 2 h hj (by omega)
+      rw [← zz04]
+      exact zz08 n 4 2 h hj (by omega)
     · simp [Nat.factorization_eq_zero_of_not_prime j hp]
   have hinj : Function.Injective f := by
     intro a b hab
     apply Subtype.ext
     have hlo (a : I) : n < (a : ℕ) := by have := (mem_Icc.mp a.property).1; omega
     have hhi (a : I) : (a : ℕ) ≤ n + 4 := (mem_Icc.mp a.property).2
-    apply eq_of_close_equal_residues
+    apply zz0f
       (k := 4) (r := 1) (by decide) hlarge (by decide) (by decide)
       (by simpa using hlo a) (by simpa using hhi a)
       (by simpa using hlo b) (by simpa using hhi b)
@@ -1579,25 +1579,25 @@ theorem four_factors (l n : ℕ) (hl : 2 ≤ l) (hend : Erdos930.nextPrime 4 ≤
     exact hmod p
   have hFree : powerFreePart 2 A = 1 := by
     simp [powerFreePart, hExp]
-  have hPow := powerFreePart_mul_powerRoot 2 A A0
+  have hPow := zz0d 2 A A0
   rw [hFree, one_mul] at hPow
-  exact not_square_four_factors n (powerRoot 2 A) hPow.symm
+  exact zz1s n (powerRoot 2 A) hPow.symm
 
 
-private theorem powerFreePart_nonzero {l m : ℕ} (hm : m ≠ 0) :
+private theorem zz0a {l m : ℕ} (hm : m ≠ 0) :
     powerFreePart l m ≠ 0 :=
-  fun h => hm (zero_dvd_iff.mp (h ▸ powerFreePart_dvd l m))
+  fun h => hm (zero_dvd_iff.mp (h ▸ zz0l l m))
 
-private theorem powerFreePart_mul_residue {l x y p : ℕ} (hx : x ≠ 0) (hy : y ≠ 0) :
+private theorem zz1i {l x y p : ℕ} (hx : x ≠ 0) (hy : y ≠ 0) :
     (powerFreePart l x * powerFreePart l y).factorization p % l =
       (x * y).factorization p % l := by
-  rw [Nat.factorization_mul (powerFreePart_nonzero hx) (powerFreePart_nonzero hy),
+  rw [Nat.factorization_mul (zz0a hx) (zz0a hy),
     Nat.factorization_mul hx hy]
-  simp only [Finsupp.add_apply, powerFreePart_factorization]
+  simp only [Finsupp.add_apply, zz04]
   exact (Nat.add_mod _ _ _).symm
 
 
-theorem full_product_powerFreePart_dvd_factorial_mul_primorial_pow (n k l : ℕ)
+theorem zz0j (n k l : ℕ)
     (hk : 0 < k) (hl : 0 < l)
     (hf : ∀ p, k ≤ p → p.Prime →
       l ∣ (∏ j ∈ Icc (n + 1) (n + k), j).factorization p) :
@@ -1608,7 +1608,7 @@ theorem full_product_powerFreePart_dvd_factorial_mul_primorial_pow (n k l : ℕ)
   let P := (range k).filter Nat.Prime
   have hI : I.Nonempty := ⟨n + 1, mem_Icc.mpr ⟨le_rfl, by omega⟩⟩
   have h0 (j : ℕ) (hj : j ∈ I) : powerFreePart l j ≠ 0 := by
-    apply powerFreePart_nonzero
+    apply zz0a
     have := (mem_Icc.mp hj).1
     omega
   have hP0 (q : ℕ) (hq : q ∈ P) : q ^ (l - 1) ≠ 0 :=
@@ -1621,8 +1621,8 @@ theorem full_product_powerFreePart_dvd_factorial_mul_primorial_pow (n k l : ℕ)
   · by_cases hpk : p < k
     · have hp' : p ∈ P := mem_filter.mpr ⟨mem_range.mpr hpk, hp⟩
       obtain ⟨m, hm, hmmax⟩ := exists_max_image I (fun j => j.factorization p) hI
-      have hF := factorization_after_max_removal_le hp hm hmmax
-        (S := I.erase m) Subset.rfl (fun j _ => powerFreePart_dvd l j)
+      have hF := zz0v hp hm hmmax
+        (S := I.erase m) Subset.rfl (fun j _ => zz0l l j)
       have hF0 (j : ℕ) (hj : j ∈ I.erase m) : powerFreePart l j ≠ 0 :=
         h0 j (mem_of_mem_erase hj)
       rw [Nat.factorization_prod_apply hF0] at hF
@@ -1640,12 +1640,12 @@ theorem full_product_powerFreePart_dvd_factorial_mul_primorial_pow (n k l : ℕ)
         Finsupp.add_apply, hR]
       rw [← sum_erase_add _ _ hm]
       have h := Nat.mod_lt (m.factorization p) hl
-      rw [powerFreePart_factorization]
+      rw [zz04]
       omega
     · change (∏ j ∈ I, powerFreePart l j).factorization p ≤ _
       rw [Nat.factorization_prod_apply h0, sum_eq_zero]
       · exact Nat.zero_le _
-      · exact fun j hj => powerFreePart_of_failed_large_prime n k l hf hj (by omega)
+      · exact fun j hj => zz08 n k l hf hj (by omega)
   · rw [Nat.factorization_eq_zero_of_not_prime _ hp]
     exact Nat.zero_le _
 
@@ -1701,7 +1701,7 @@ private theorem scaled_prod_ge_of_card_below (A : Finset ℕ) (D a b : ℕ) (ha 
       rfl
     _ ≤ _ := Nat.mul_le_mul_left _ (prod_le_prod_of_subset_of_one_le' hA' (fun _ hj _ => hA _ hj))
 
-private theorem powerFreePart_injOn_interval {n k l : ℕ} (hk : 3 ≤ k) (hl : 2 ≤ l)
+private theorem zz0c {n k l : ℕ} (hk : 3 ≤ k) (hl : 2 ≤ l)
     (hn : k ^ l < n) (S : Finset ℕ) (hS : S ⊆ Icc (n + 1) (n + k)) :
     Set.InjOn (powerFreePart l) S := by
   intro x hx y hy hxy
@@ -1709,16 +1709,16 @@ private theorem powerFreePart_injOn_interval {n k l : ℕ} (hk : 3 ≤ k) (hl : 
   have hxh := (mem_Icc.mp (hS hx)).2
   have hyl := (mem_Icc.mp (hS hy)).1
   have hyh := (mem_Icc.mp (hS hy)).2
-  apply eq_of_close_equal_residues (r := 1) hk hn (by decide) (by omega)
+  apply zz0f (r := 1) hk hn (by decide) (by omega)
     (by simpa using hxl) (by simpa using hxh) (by simpa using hyl) (by simpa using hyh)
   intro p
-  rw [← powerFreePart_factorization, ← powerFreePart_factorization, hxy]
+  rw [← zz04, ← zz04, hxy]
 
 
 private def intervalMultipleCount (n k d : ℕ) : ℕ :=
   ((Icc (n + 1) (n + k)).filter (d ∣ ·)).card
 
-private theorem intervalMultipleCount_bounds (n k d : ℕ) (hd : 0 < d) :
+private theorem zz06 (n k d : ℕ) (hd : 0 < d) :
     k / d ≤ intervalMultipleCount n k d ∧ intervalMultipleCount n k d ≤ k / d + 1 := by
   have hI : Icc (n + 1) (n + k) = Ioc 0 (n + k) \ Ioc 0 n := by
     ext j
@@ -1743,21 +1743,21 @@ private theorem intervalMultipleCount_bounds (n k d : ℕ) (hd : 0 < d) :
   · apply Nat.add_le_add_left
     split <;> decide
 
-private theorem sum_le_factorial_factorization {p : ℕ} (hp : p.Prime) (a b : ℕ) :
+private theorem zz13 {p : ℕ} (hp : p.Prime) (a b : ℕ) :
     (∑ i ∈ Ico 1 b, a / p ^ i) ≤ a.factorial.factorization p := by
   let B := max b (Nat.log p a + 1)
   have hB : Nat.log p a < B := Nat.lt_of_succ_le (le_max_right _ _)
   rw [Nat.factorization_factorial hp hB]
   exact sum_le_sum_of_subset (Ico_subset_Ico_right (le_max_left _ _))
 
-private theorem squareFreePart_factorization_plus_two_le {n k p : ℕ} (hp : p.Prime) :
+private theorem zz0i {n k p : ℕ} (hp : p.Prime) :
     (∏ j ∈ Icc (n + 1) (n + k), powerFreePart 2 j).factorization p + k / p ^ 2 ≤
       k / p + k / p ^ 3 + 2 := by
   let I := Icc (n + 1) (n + k)
   have h0 (j : ℕ) (hj : j ∈ I) : j ≠ 0 := by
     have := (mem_Icc.mp hj).1
     omega
-  have hP (j : ℕ) (hj : j ∈ I) : powerFreePart 2 j ≠ 0 := powerFreePart_nonzero (h0 j hj)
+  have hP (j : ℕ) (hj : j ∈ I) : powerFreePart 2 j ≠ 0 := zz0a (h0 j hj)
   have hpoint (j : ℕ) (hj : j ∈ I) :
       j.factorization p % 2 + (if p ^ 2 ∣ j then 1 else 0) ≤
         (if p ∣ j then 1 else 0) + (if p ^ 3 ∣ j then 1 else 0) := by
@@ -1771,20 +1771,20 @@ private theorem squareFreePart_factorization_plus_two_le {n k p : ℕ} (hp : p.P
       intervalMultipleCount n k p + intervalMultipleCount n k (p ^ 3) at h
   change (∏ j ∈ I, powerFreePart 2 j).factorization p + k / p ^ 2 ≤ _
   rw [Nat.factorization_prod_apply hP]
-  simp only [powerFreePart_factorization]
-  have h1 := (intervalMultipleCount_bounds n k p hp.pos).2
-  have h2 := (intervalMultipleCount_bounds n k (p ^ 2) (pow_pos hp.pos _)).1
-  have h3 := (intervalMultipleCount_bounds n k (p ^ 3) (pow_pos hp.pos _)).2
+  simp only [zz04]
+  have h1 := (zz06 n k p hp.pos).2
+  have h2 := (zz06 n k (p ^ 2) (pow_pos hp.pos _)).1
+  have h3 := (zz06 n k (p ^ 3) (pow_pos hp.pos _)).2
   omega
 
-private theorem squareFreePart_two_factorization_plus_two_four_le (n k : ℕ) :
+private theorem zz0e (n k : ℕ) :
     (∏ j ∈ Icc (n + 1) (n + k), powerFreePart 2 j).factorization 2 + k / 4 + k / 16 ≤
       k / 2 + k / 8 + k / 32 + 3 := by
   let I := Icc (n + 1) (n + k)
   have h0 (j : ℕ) (hj : j ∈ I) : j ≠ 0 := by
     have := (mem_Icc.mp hj).1
     omega
-  have hP (j : ℕ) (hj : j ∈ I) : powerFreePart 2 j ≠ 0 := powerFreePart_nonzero (h0 j hj)
+  have hP (j : ℕ) (hj : j ∈ I) : powerFreePart 2 j ≠ 0 := zz0a (h0 j hj)
   have hcond (j : ℕ) (hj : j ∈ I) (i : ℕ) : 2 ^ i ∣ j ↔ i ≤ j.factorization 2 :=
     Nat.prime_two.pow_dvd_iff_le_factorization (h0 j hj)
   have hpoint (j : ℕ) (hj : j ∈ I) :
@@ -1806,12 +1806,12 @@ private theorem squareFreePart_two_factorization_plus_two_four_le (n k : ℕ) :
           intervalMultipleCount n k 32 at h
   change (∏ j ∈ I, powerFreePart 2 j).factorization 2 + k / 4 + k / 16 ≤ _
   rw [Nat.factorization_prod_apply hP]
-  simp only [powerFreePart_factorization]
-  have h1 := (intervalMultipleCount_bounds n k 2 (by decide)).2
-  have h2 := (intervalMultipleCount_bounds n k 4 (by decide)).1
-  have h3 := (intervalMultipleCount_bounds n k 8 (by decide)).2
-  have h4 := (intervalMultipleCount_bounds n k 16 (by decide)).1
-  have h5 := (intervalMultipleCount_bounds n k 32 (by decide)).2
+  simp only [zz04]
+  have h1 := (zz06 n k 2 (by decide)).2
+  have h2 := (zz06 n k 4 (by decide)).1
+  have h3 := (zz06 n k 8 (by decide)).2
+  have h4 := (zz06 n k 16 (by decide)).1
+  have h5 := (zz06 n k 32 (by decide)).2
   omega
 
 
@@ -1860,7 +1860,7 @@ private theorem squarefree_count_le (x : ℕ) :
   change 3 * F.card ≤ 2 * x + 6
   omega
 
-private theorem squareFreePart_prod_lower_bound {n k : ℕ} (hk : 3 ≤ k) (hn : k ^ 2 < n) :
+private theorem zz1z {n k : ℕ} (hk : 3 ≤ k) (hn : k ^ 2 < n) :
     3 ^ (k - 6) * (k - 6).factorial ≤
       2 ^ (k - 6) * ∏ j ∈ Icc (n + 1) (n + k), powerFreePart 2 j := by
   classical
@@ -1868,14 +1868,14 @@ private theorem squareFreePart_prod_lower_bound {n k : ℕ} (hk : 3 ≤ k) (hn :
   let f := powerFreePart 2
   let A := I.image f
   have hI : I.card = k := by simp [I, Nat.card_Icc]
-  have hi : Set.InjOn f I := powerFreePart_injOn_interval hk (by decide) hn I Subset.rfl
+  have hi : Set.InjOn f I := zz0c hk (by decide) hn I Subset.rfl
   have hA (a : ℕ) (ha : a ∈ A) : 0 < a ∧ Squarefree a := by
     obtain ⟨j, hj, rfl⟩ := mem_image.mp ha
     have hjpos := (mem_Icc.mp hj).1
-    have h0 := powerFreePart_nonzero (l := 2) (m := j) (by omega)
+    have h0 := zz0a (l := 2) (m := j) (by omega)
     refine ⟨Nat.pos_of_ne_zero h0, Nat.squarefree_of_factorization_le_one h0 ?_⟩
     intro p
-    rw [powerFreePart_factorization]
+    rw [zz04]
     omega
   have hcount (x : ℕ) : 3 * (A.filter (· ≤ x)).card ≤ 2 * x + 6 := by
     have hs : A.filter (· ≤ x) ⊆ (Icc 1 x).filter Squarefree := by
@@ -1900,12 +1900,12 @@ private def squareSaving (p : ℕ) : ℕ :=
   | _ => 0
 
 
-private theorem squareSavingPrime {p : ℕ} (hp : p ∈ squareSavingPrimes) : p.Prime := by
+private theorem zz0k {p : ℕ} (hp : p ∈ squareSavingPrimes) : p.Prime := by
   simp only [squareSavingPrimes, mem_insert, mem_singleton] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> decide
 
 
-private theorem real_nat_div_bounds (x d : ℕ) (hd : 0 < d) :
+private theorem zz0b (x d : ℕ) (hd : 0 < d) :
     (x : ℝ) / d - 1 ≤ ((x / d : ℕ) : ℝ) ∧ ((x / d : ℕ) : ℝ) ≤ (x : ℝ) / d := by
   have hdR : 0 < (d : ℝ) := by exact_mod_cast hd
   have h : (d : ℝ) * ((x / d : ℕ) : ℝ) + ((x % d : ℕ) : ℝ) = (x : ℝ) := by
@@ -1920,7 +1920,7 @@ private theorem real_nat_div_bounds (x d : ℕ) (hd : 0 < d) :
     linarith only [h, hm0, mul_comm (d : ℝ) (((x / d : ℕ) : ℝ))]
 
 
-private theorem offDiag_eq_of_valuation_differences {n k l : ℕ} (hk : 3 ≤ k) (hl : 3 ≤ l)
+private theorem zz0p {n k l : ℕ} (hk : 3 ≤ k) (hl : 3 ≤ l)
     (hn : k ^ l < n) (S : Finset ℕ) (hSI : S ⊆ Icc (n + 1) (n + k))
     (x y : S.offDiag)
     (hDiff : ∀ p : ℕ, (x.val.1.factorization p : ZMod l) - (x.val.2.factorization p : ZMod l) =
@@ -1939,7 +1939,7 @@ private theorem offDiag_eq_of_valuation_differences {n k l : ℕ} (hk : 3 ≤ k)
     apply (ZMod.natCast_eq_natCast_iff' _ _ _).mp
     push_cast
     exact sub_eq_sub_iff_add_eq_add.mp (hDiff p)
-  have het := interval_products_residue_injective (r := 2) hk hn (by decide) (by omega)
+  have het := zz09 (r := 2) hk hn (by decide) (by omega)
     (a ::ₘ d ::ₘ 0) (c ::ₘ b ::ₘ 0) (by simp) (by simp)
     (by intro j hj; simp only [Multiset.mem_cons, Multiset.notMem_zero, or_false] at hj
         rcases hj with rfl | rfl
@@ -1957,12 +1957,12 @@ private theorem offDiag_eq_of_valuation_differences {n k l : ℕ} (hk : 3 ≤ k)
   subst d
   rfl
 
-private theorem natCast_eq_zero_zmod_of_mod_eq_zero {v l : ℕ} (h : v % l = 0) :
+private theorem zz05 {v l : ℕ} (h : v % l = 0) :
     (v : ZMod l) = 0 := by
   rw [← Nat.cast_zero, ZMod.natCast_eq_natCast_iff']
   simpa using h
 
-theorem ordered_pair_counting_obstruction {n k l : ℕ} (hk : 3 ≤ k) (hl : 3 ≤ l)
+theorem zz1q {n k l : ℕ} (hk : 3 ≤ k) (hl : 3 ≤ l)
     (hn : k ^ l < n) (S P : Finset ℕ)
     (hSI : S ⊆ Icc (n + 1) (n + k))
     (hP : ∀ j ∈ S, ∀ p ∉ P, j.factorization p % l = 0) :
@@ -1973,16 +1973,16 @@ theorem ordered_pair_counting_obstruction {n k l : ℕ} (hk : 3 ≤ k) (hl : 3 �
     (x.val.1.factorization p : ZMod l) - (x.val.2.factorization p : ZMod l)
   have inj : Function.Injective f := by
     intro x y hxy
-    apply offDiag_eq_of_valuation_differences hk hl hn S hSI x y
+    apply zz0p hk hl hn S hSI x y
     intro p
     by_cases hp : p ∈ P
     · exact congrFun hxy (⟨p, hp⟩ : P)
     · have hx := mem_offDiag.mp x.property
       have hy := mem_offDiag.mp y.property
-      rw [natCast_eq_zero_zmod_of_mod_eq_zero (hP _ hx.1 p hp),
-        natCast_eq_zero_zmod_of_mod_eq_zero (hP _ hx.2.1 p hp),
-        natCast_eq_zero_zmod_of_mod_eq_zero (hP _ hy.1 p hp),
-        natCast_eq_zero_zmod_of_mod_eq_zero (hP _ hy.2.1 p hp)]
+      rw [zz05 (hP _ hx.1 p hp),
+        zz05 (hP _ hx.2.1 p hp),
+        zz05 (hP _ hy.1 p hp),
+        zz05 (hP _ hy.2.1 p hp)]
   have h := Fintype.card_le_of_injective f inj
   simpa [Fintype.card_fun, ZMod.card, offDiag_card, Nat.mul_sub_left_distrib] using h
 
@@ -2026,7 +2026,7 @@ private theorem small_prime_sieve {n k l : ℕ} (P : Finset ℕ)
     apply sum_le_sum
     intro p hp
     have hp' := (mem_filter.mp (mem_sdiff.mp hp).1).2
-    exact (intervalMultipleCount_bounds n k p hp'.pos).2
+    exact (zz06 n k p hp'.pos).2
   have hcard : I.card = k := by simp [I, Nat.card_Icc]
   refine ⟨S, sdiff_subset, ?_, ?_⟩
   · change k - _ ≤ (I \ D).card
@@ -2040,8 +2040,8 @@ private theorem small_prime_sieve {n k l : ℕ} (P : Finset ℕ)
       have hdvd : ¬ p ∣ j := fun h => hj'.2 (mem_biUnion.mpr
         ⟨p, hpQ, mem_filter.mpr ⟨hj'.1, h⟩⟩)
       simp [Nat.factorization_eq_zero_of_not_dvd hdvd]
-    · rw [← powerFreePart_factorization]
-      exact powerFreePart_of_failed_large_prime n k l hf hj'.1 (by omega)
+    · rw [← zz04]
+      exact zz08 n k l hf hj'.1 (by omega)
   · simp [Nat.factorization_eq_zero_of_not_prime j hprime]
 
 
@@ -2122,18 +2122,18 @@ private structure SieveSeed (f m : ℕ) : Prop where
   ratio : 5 * 6 ^ m ≤ (f - 1 + 5) * 5 ^ m
 
 
-private theorem fifthCertificate {f m : ℕ} (h : 5 ^ m < f.ascFactorial 4 / (4 : ℕ).factorial) :
+private theorem zz0o {f m : ℕ} (h : 5 ^ m < f.ascFactorial 4 / (4 : ℕ).factorial) :
     5 ^ m < (f + 3).choose 4 := by
   rw [show f + 3 = f + 4 - 1 by omega, Nat.choose_eq_asc_factorial_div_factorial' f 4]
   exact h
 
-private theorem sieveSeed2 : SieveSeed 4 2 := ⟨by decide, by decide, by decide, fifthCertificate (by decide), by decide⟩
-private theorem sieveSeed3 : SieveSeed 6 3 := ⟨by decide, by decide, by decide, fifthCertificate (by decide), by decide⟩
-private theorem sieveSeed4 : SieveSeed 10 4 := ⟨by decide, by decide, by decide, fifthCertificate (by decide), by decide⟩
-private theorem sieveSeed5 : SieveSeed 17 5 := ⟨by decide, by decide, by decide, fifthCertificate (by decide), by decide⟩
-private theorem sieveSeed6 : SieveSeed 28 6 := ⟨by decide, by decide, by decide, fifthCertificate (by decide), by decide⟩
-private theorem sieveSeed7 : SieveSeed 48 7 := ⟨by decide, by decide, by decide, fifthCertificate (by decide), by decide⟩
-private theorem sieveSeed8 : SieveSeed 82 8 := ⟨by decide, by decide, by decide, fifthCertificate (by decide), by decide⟩
+private theorem sieveSeed2 : SieveSeed 4 2 := ⟨by decide, by decide, by decide, zz0o (by decide), by decide⟩
+private theorem sieveSeed3 : SieveSeed 6 3 := ⟨by decide, by decide, by decide, zz0o (by decide), by decide⟩
+private theorem sieveSeed4 : SieveSeed 10 4 := ⟨by decide, by decide, by decide, zz0o (by decide), by decide⟩
+private theorem sieveSeed5 : SieveSeed 17 5 := ⟨by decide, by decide, by decide, zz0o (by decide), by decide⟩
+private theorem sieveSeed6 : SieveSeed 28 6 := ⟨by decide, by decide, by decide, zz0o (by decide), by decide⟩
+private theorem sieveSeed7 : SieveSeed 48 7 := ⟨by decide, by decide, by decide, zz0o (by decide), by decide⟩
+private theorem sieveSeed8 : SieveSeed 82 8 := ⟨by decide, by decide, by decide, zz0o (by decide), by decide⟩
 
 private inductive SieveCover : ℕ → ℕ → Prop
   | done (a : ℕ) : SieveCover a a
@@ -2212,16 +2212,16 @@ set_option maxRecDepth 8192 in
 private theorem sievePrimeList_eq : ((List.range 1001).filter primeTest) = sievePrimeList := by
   decide +kernel
 
-private theorem sievePrimeTable_eq : (range 1001).filter Nat.Prime = sievePrimeTable := by
+private theorem zz1t : (range 1001).filter Nat.Prime = sievePrimeTable := by
   ext p
   change p ∈ (range 1001).filter Nat.Prime ↔ p ∈ (sievePrimeList : Multiset ℕ)
   rw [Multiset.mem_coe, ← sievePrimeList_eq]
   simp only [Finset.mem_filter, Finset.mem_range, List.mem_filter, List.mem_range, primeTest_eq_true]
 
-private theorem sieveUpperCount_use_table {k : ℕ} (hk : k ≤ 1001) (P : Finset ℕ) :
+private theorem zz03 {k : ℕ} (hk : k ≤ 1001) (P : Finset ℕ) :
     sieveUpperCount k P = ∑ p ∈ (sievePrimeTable.filter (· < k)) \ P, (k / p + 1) := by
   have h : (range k).filter Nat.Prime = sievePrimeTable.filter (· < k) := by
-    rw [← sievePrimeTable_eq]
+    rw [← zz1t]
     ext p
     simp only [mem_filter, mem_range]
     constructor
@@ -2234,36 +2234,36 @@ private theorem sieveUpperCount_use_table {k : ℕ} (hk : k ≤ 1001) (P : Finse
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in
 private theorem sieveCover_to_thousand : SieveCover 6 1001 := by
-  refine .more (b := 8) sieveSeed2 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 12) sieveSeed3 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 14) sieveSeed2 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 18) sieveSeed3 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 22) sieveSeed3 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 30) sieveSeed4 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 38) sieveSeed3 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 48) sieveSeed4 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 60) sieveSeed4 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 74) sieveSeed4 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 90) sieveSeed5 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 108) sieveSeed5 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 130) sieveSeed5 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 155) sieveSeed6 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 184) sieveSeed6 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 217) sieveSeed6 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 254) sieveSeed6 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 294) sieveSeed6 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 338) sieveSeed6 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 387) sieveSeed7 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 438) sieveSeed7 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 493) sieveSeed7 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 554) sieveSeed7 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 618) sieveSeed7 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 684) sieveSeed8 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 758) sieveSeed8 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 834) sieveSeed8 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 915) sieveSeed8 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 998) sieveSeed8 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
-  refine .more (b := 1001) sieveSeed6 (by decide) (by rw [sieveUpperCount_use_table (by decide)]; decide) ?_
+  refine .more (b := 8) sieveSeed2 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 12) sieveSeed3 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 14) sieveSeed2 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 18) sieveSeed3 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 22) sieveSeed3 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 30) sieveSeed4 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 38) sieveSeed3 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 48) sieveSeed4 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 60) sieveSeed4 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 74) sieveSeed4 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 90) sieveSeed5 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 108) sieveSeed5 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 130) sieveSeed5 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 155) sieveSeed6 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 184) sieveSeed6 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 217) sieveSeed6 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 254) sieveSeed6 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 294) sieveSeed6 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 338) sieveSeed6 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 387) sieveSeed7 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 438) sieveSeed7 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 493) sieveSeed7 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 554) sieveSeed7 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 618) sieveSeed7 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 684) sieveSeed8 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 758) sieveSeed8 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 834) sieveSeed8 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 915) sieveSeed8 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 998) sieveSeed8 (by decide) (by rw [zz03 (by decide)]; decide) ?_
+  refine .more (b := 1001) sieveSeed6 (by decide) (by rw [zz03 (by decide)]; decide) ?_
   exact .done _
 
 private theorem sieveCover_point {a b : ℕ} (h : SieveCover a b) :
@@ -2278,25 +2278,25 @@ private theorem sieveCover_point {a b : ℕ} (h : SieveCover a b) :
     · refine ⟨f, m, hseed, (Nat.add_le_add_left ?_ _).trans (hv.trans hk)⟩
       exact sieveUpperCount_mono (sievePrimeSet m) (by omega)
 
-theorem width_up_to_thousand_for_exponent_three_or_five_le {n k l : ℕ}
+theorem zz0r {n k l : ℕ}
     (hk : 6 ≤ k) (hK : k ≤ 1000) (hl : l = 3 ∨ 5 ≤ l)
     (hend : Erdos930.nextPrime k ≤ n + k) :
     ∃ p, k ≤ p ∧ p.Prime ∧
       ¬ (l ∣ Nat.factorization (∏ j ∈ Icc (n + 1) (n + k), j) p) := by
   have hl3 : 3 ≤ l := by omega
   by_cases hn : n ≤ k
-  · exact short_interval k l n (by omega) (by omega) hend hn
+  · exact zz0m k l n (by omega) (by omega) hend hn
   by_contra! hf
-  obtain ⟨i, hi, p, hpk, hp, hd⟩ := SylvesterSchur.exists_large_prime
+  obtain ⟨i, hi, p, hpk, hp, hd⟩ := SylvesterSchur.zz0w
     (show k < n + 1 by omega) (show 0 < k by omega)
   have hi' := mem_range.mp hi
   have hm : (n + 1) + i ∈ Icc (n + 1) (n + k) := mem_Icc.mpr ⟨by omega, by omega⟩
-  have hgt := modulus_growth_of_large_prime (by omega) (by omega : 2 ≤ l) hpk hp hm hd (hf p hpk.le hp)
+  have hgt := zz07 (by omega) (by omega : 2 ≤ l) hpk hp hm hd (hf p hpk.le hp)
   obtain ⟨f, m, seed, hkf⟩ := sieveCover_point sieveCover_to_thousand k hk (by omega)
   obtain ⟨S, hSI, hsize, hs⟩ := small_prime_sieve (sievePrimeSet m) hf
   have hfs : f ≤ S.card := by omega
   rcases hl with rfl | hl
-  · have h := ordered_pair_counting_obstruction (by omega) (by decide) hgt S (sievePrimeSet m) hSI hs
+  · have h := zz1q (by omega) (by decide) hgt S (sievePrimeSet m) hSI hs
     rw [seed.card_eq] at h
     exact (not_lt_of_ge ((Nat.mul_le_mul hfs (Nat.sub_le_sub_right hfs 1)).trans h)) seed.cube
   · have h := counting_obstruction (by omega) hgt (r := l - 1)
@@ -2355,7 +2355,7 @@ private theorem sparsePrimeTailTag (S Q : Finset ℕ)
   choose t ht using hex
   exact ⟨t, ht⟩
 
-private theorem factorization_multiset_map_prod {α : Type*} (M : Multiset α)
+private theorem zz2q {α : Type*} (M : Multiset α)
     (f : α → ℕ) (p : ℕ) (h0 : ∀ a ∈ M, f a ≠ 0) :
     (M.map f).prod.factorization p = (M.map (fun a => (f a).factorization p)).sum := by
   induction M using Multiset.induction_on with
@@ -2370,7 +2370,7 @@ private theorem factorization_multiset_map_prod {α : Type*} (M : Multiset α)
     rw [Nat.factorization_mul (h0 a (Multiset.mem_cons_self _ _)) hM0, Finsupp.add_apply,
       ih (fun b hb => h0 b (Multiset.mem_cons_of_mem hb))]
 
-theorem counting_obstruction_with_sparse_tail {n k l r : ℕ} (hk : 3 ≤ k) (hn : k ^ l < n)
+theorem zz1g {n k l r : ℕ} (hk : 3 ≤ k) (hn : k ^ l < n)
     (hr : 0 < r) (hrl : r < l) (S P Q : Finset ℕ)
     (hSI : S ⊆ Icc (n + 1) (n + k))
     (hPQ : ∀ j ∈ S, ∀ p ∉ P ∪ Q, j.factorization p % l = 0)
@@ -2395,14 +2395,14 @@ theorem counting_obstruction_with_sparse_tail {n k l r : ℕ} (hk : 3 ≤ k) (hn
         (fun t => optionalValuation t p)).sum := by
     change (((z : Multiset S).map Subtype.val).prod).factorization p =
       (((z : Multiset S).map tag).map (fun t => optionalValuation t p)).sum
-    have hp := factorization_multiset_map_prod (z : Multiset S) (fun j : S => j.val) p
+    have hp := zz2q (z : Multiset S) (fun j : S => j.val) p
       (fun j _ => hS j j.property)
     rw [hp, Multiset.map_map]
     simp only [Function.comp_def, htag]
   have hinj : Function.Injective code := by
     intro x y hxy
     have hEQ : product x = product y := by
-      apply interval_products_residue_injective hk hn hr hrl _ _ Sym.card_coe Sym.card_coe
+      apply zz09 hk hn hr hrl _ _ Sym.card_coe Sym.card_coe
         (fun _ hj => hSI (hprodMem x hj)) (fun _ hj => hSI (hprodMem y hj))
       intro p
       by_cases hp : p ∈ P
@@ -2412,7 +2412,7 @@ theorem counting_obstruction_with_sparse_tail {n k l r : ℕ} (hk : 3 ≤ k) (hn
         have htag' : Sym.map tag x = Sym.map tag y := congrArg Prod.snd hxy
         rw [htag']
       · have h0 (z : T) : (product z).prod.factorization p % l = 0 :=
-          multiset_factorization_mod_eq_zero l p (product z)
+          zz0u l p (product z)
             (fun j hj => hS j (hprodMem z hj))
             (fun j hj => hPQ j (hprodMem z hj) p (by simp [hp, hq]))
         rw [h0 x, h0 y]
@@ -2428,7 +2428,7 @@ private theorem factorial_factorization_of_lt_sq {n p : ℕ} (hp : p.Prime)
   have hlog : Nat.log p n < 2 := Nat.log_lt_of_lt_pow' (by decide) hn
   rw [Nat.factorization_factorial hp hlog, show Ico 1 2 = {1} by decide, sum_singleton, pow_one]
 
-private theorem prime_dvd_sixth_block_multinomial {m p : ℕ} (hm : 4 ≤ m)
+private theorem zz1p {m p : ℕ} (hm : 4 ≤ m)
     (hp : p.Prime) (hmp : m < p) (hpm : p ≤ 6*m) :
     p ∣ (6*m).choose (3*m) * (3*m).choose m := by
   let A := (6*m).choose (3*m)
@@ -2504,7 +2504,7 @@ private theorem primorial_sixth_le (m : ℕ) (hm : 4 ≤ m) :
     obtain ⟨hpI,hpP⟩ := mem_filter.mp hp
     obtain ⟨h₁,h₂⟩ := mem_Ico.mp hpI
     simpa only [show m+5*m=6*m by omega] using
-      prime_dvd_sixth_block_multinomial hm hpP (by omega) (by omega)
+      zz1p hm hpP (by omega) (by omega)
   have hpos := mul_pos (primorial_pos m)
     (mul_pos (Nat.choose_pos (show 3*m ≤ 6*m by omega)) (Nat.choose_pos (show m ≤ 3*m by omega)))
   exact (Nat.le_of_dvd hpos hdiv).trans (Nat.mul_le_mul_left _ hbound)
@@ -2548,7 +2548,7 @@ private theorem primorial_rounding_bound (m : ℕ) (hm : 50 ≤ m) :
     _ = 7^(6*m) := by rw [← pow_mul, ← pow_add, ← he, mul_add]
 
 /-- The product of the primes up to n is at most (7/2)^n. -/
-theorem primorial_le_seven_halves_pow (n : ℕ) : 2^n*primorial n ≤ 7^n := by
+theorem zz0n (n : ℕ) : 2^n*primorial n ≤ 7^n := by
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases hn : n < 300
@@ -2605,24 +2605,24 @@ private theorem intervalMultipleCount_ceiling (n k d : ℕ) (hk : 0 < k) (hd : 0
       conv_lhs => lhs; rw [← Nat.mul_one d]
       rw [Nat.add_mul_div_left _ _ hd]
 
-private theorem square_kernel_squarefree {j : ℕ} (hj : j ≠ 0) :
+private theorem zz11 {j : ℕ} (hj : j ≠ 0) :
     Squarefree (powerFreePart 2 j) :=
-  Nat.squarefree_of_factorization_le_one (powerFreePart_nonzero hj) fun p => by
-    rw [powerFreePart_factorization]
+  Nat.squarefree_of_factorization_le_one (zz0a hj) fun p => by
+    rw [zz04]
     omega
 
-private theorem square_kernel_primes_of_failure {n k j : ℕ}
+private theorem zz0z {n k j : ℕ}
     (hf : ∀ p, k ≤ p → p.Prime →
       2 ∣ (∏ i ∈ Icc (n+1) (n+k), i).factorization p)
     (hj : j ∈ Icc (n+1) (n+k)) :
     ∀ p ∈ (powerFreePart 2 j).primeFactors, p < k := by
   intro p hp
   by_contra! hpk
-  have hz := powerFreePart_of_failed_large_prime n k 2 hf hj hpk
+  have hz := zz08 n k 2 hf hj hpk
   rw [← Nat.support_factorization, Finsupp.mem_support_iff] at hp
   exact hp hz
 
-private theorem count_small_square_kernels {n k m : ℕ} (hk : 3 ≤ k) (hn : k^2 < n)
+private theorem zz1f {n k m : ℕ} (hk : 3 ≤ k) (hn : k^2 < n)
     (T : Finset ℕ) (hTI : T ⊆ Icc (n+1) (n+k))
     (hs : ∀ j ∈ T, ∀ p ∈ (powerFreePart 2 j).primeFactors, p ≤ m) :
     T.card ≤ 2^(Nat.primesLE m).card := by
@@ -2630,14 +2630,14 @@ private theorem count_small_square_kernels {n k m : ℕ} (hk : 3 ≤ k) (hn : k^
   let f (j : T) : A :=
     ⟨(powerFreePart 2 j.val).primeFactors, Finset.mem_powerset.mpr (fun p hp =>
       Nat.mem_primesLE.mpr ⟨hs j.val j.property p hp, Nat.prime_of_mem_primeFactors hp⟩)⟩
-  have hInj := powerFreePart_injOn_interval hk (by decide : 2 ≤ 2) hn T hTI
+  have hInj := zz0c hk (by decide : 2 ≤ 2) hn T hTI
   have hF : Function.Injective f := by
     intro a b he
     apply Subtype.ext
     apply hInj a.property b.property
     have h0 (x : T) : x.val ≠ 0 := by have := (mem_Icc.mp (hTI x.property)).1; omega
-    have hpa := Nat.prod_primeFactors_of_squarefree (square_kernel_squarefree (h0 a))
-    have hpb := Nat.prod_primeFactors_of_squarefree (square_kernel_squarefree (h0 b))
+    have hpa := Nat.prod_primeFactors_of_squarefree (zz11 (h0 a))
+    have hpb := Nat.prod_primeFactors_of_squarefree (zz11 (h0 b))
     have hEq : (powerFreePart 2 a.val).primeFactors = (powerFreePart 2 b.val).primeFactors :=
       congrArg Subtype.val he
     rw [hEq, hpb] at hpa
@@ -2656,7 +2656,7 @@ private theorem squareKernelCap_use_table {k m : ℕ} (hk : k ≤ 1001) (hm : m 
       2^(sievePrimeTable.filter (· ≤ m)).card +
         ∑ p ∈ sievePrimeTable.filter (fun p => m < p ∧ p < k), ((k-1)/p+1) := by
   have hM : Nat.primesLE m = sievePrimeTable.filter (· ≤ m) := by
-    rw [← sievePrimeTable_eq]
+    rw [← zz1t]
     ext p
     simp only [Nat.mem_primesLE, mem_filter, mem_range]
     constructor
@@ -2665,7 +2665,7 @@ private theorem squareKernelCap_use_table {k m : ℕ} (hk : k ≤ 1001) (hm : m 
     · rintro ⟨⟨_, hp⟩, hpm⟩
       exact ⟨hpm, hp⟩
   have hK : supportPrimesBetween k m = sievePrimeTable.filter (fun p => m < p ∧ p < k) := by
-    rw [supportPrimesBetween, ← sievePrimeTable_eq]
+    rw [supportPrimesBetween, ← zz1t]
     ext p
     simp only [mem_filter, mem_range]
     constructor
@@ -2684,7 +2684,7 @@ private theorem squareKernelCap_monotone (m : ℕ) : Monotone (fun k => squareKe
   apply (sum_le_sum fun p _ => Nat.add_le_add_right (Nat.div_le_div_right (Nat.sub_le_sub_right hab 1)) _).trans
   exact sum_le_sum_of_subset hsub
 
-private theorem square_kernel_count_cap_of_failure {n k m : ℕ} (hk : 3 ≤ k) (hn : k^2 < n)
+private theorem zz0t {n k m : ℕ} (hk : 3 ≤ k) (hn : k^2 < n)
     (hf : ∀ p, k ≤ p → p.Prime →
       2 ∣ (∏ j ∈ Icc (n+1) (n+k), j).factorization p) :
     k ≤ squareKernelCap k m := by
@@ -2703,14 +2703,14 @@ private theorem square_kernel_count_cap_of_failure {n k m : ℕ} (hk : 3 ≤ k) 
     refine sum_le_sum fun p hp => intervalMultipleCount_ceiling n k p (by omega) ?_
     exact ((mem_filter.mp hp).2.2).pos
   have hT : T.card ≤ 2^(Nat.primesLE m).card := by
-    apply count_small_square_kernels hk hn T hTI
+    apply zz1f hk hn T hTI
     intro j hj p hp
     by_contra! hmp
     have hij := hTI hj
-    have hpk := square_kernel_primes_of_failure hf hij p hp
+    have hpk := zz0z hf hij p hp
     have hpP : p ∈ P := mem_filter.mpr ⟨mem_range.mpr hpk, hmp, Nat.prime_of_mem_primeFactors hp⟩
     have hjD : j ∈ D := Finset.mem_biUnion.mpr
-      ⟨p, hpP, mem_filter.mpr ⟨hij, (Nat.dvd_of_mem_primeFactors hp).trans (powerFreePart_dvd 2 j)⟩⟩
+      ⟨p, hpP, mem_filter.mpr ⟨hij, (Nat.dvd_of_mem_primeFactors hp).trans (zz0l 2 j)⟩⟩
     exact (mem_sdiff.mp hj).2 hjD
   have hcard : I.card = k := by simp [I, Nat.card_Icc]
   have hall : T.card = k-D.card := by
@@ -2724,7 +2724,7 @@ private def SquareWidthCertificate (a : ℕ) : List (ℕ × ℕ) → Prop
   | [] => 824 ≤ a
   | (b,m)::l => squareKernelCap b m < a ∧ SquareWidthCertificate (b+1) l
 
-private theorem small_square_width_cert_lookup (l : List (ℕ × ℕ)) {a k : ℕ}
+private theorem zz2s (l : List (ℕ × ℕ)) {a k : ℕ}
     (hk : k < 824) (hak : a ≤ k) (hl : SquareWidthCertificate a l) :
     ∃ m, squareKernelCap k m < k := by
   induction l generalizing a with
@@ -2761,18 +2761,18 @@ private theorem small_square_width_cert :
   repeat' apply And.intro
   all_goals first | (rw [squareKernelCap_use_table (by decide) (by decide)]; decide +kernel) | decide
 
-theorem square_prime_obstruction_small_generic {n k : ℕ} (hk : 9 ≤ k) (hk' : k < 824)
+theorem zz1e {n k : ℕ} (hk : 9 ≤ k) (hk' : k < 824)
     (hn : k^2 < n) :
     ∃ p, k ≤ p ∧ p.Prime ∧
       ¬ (2 ∣ (∏ j ∈ Icc (n+1) (n+k), j).factorization p) := by
   by_contra! hf
-  obtain ⟨m, hm⟩ := small_square_width_cert_lookup _ hk' hk small_square_width_cert
-  exact (not_lt_of_ge (square_kernel_count_cap_of_failure (by omega) hn hf)) hm
+  obtain ⟨m, hm⟩ := zz2s _ hk' hk small_square_width_cert
+  exact (not_lt_of_ge (zz0t (by omega) hn hf)) hm
 
 private def cleanSquareOffsets (n k : ℕ) : Finset ℕ :=
   (Icc 1 k).filter (fun i => ¬ 5 ∣ n+i ∧ (k = 6 ∨ ¬ 7 ∣ n+i))
 
-private theorem cleanSquareOffsets_mod (n k : ℕ) :
+private theorem zz1x (n k : ℕ) :
     cleanSquareOffsets (n%35) k = cleanSquareOffsets n k := by
   have h (p i : ℕ) (hp : p ∣ 35) : p ∣ n%35+i ↔ p ∣ n+i := by
     have hmod : n%35 ≡ n [MOD 35] := Nat.mod_modEq n 35
@@ -2785,7 +2785,7 @@ private theorem cleanSquareOffsets_cert : ∀ r : Fin 35,
     (5 ≤ (cleanSquareOffsets r 6).card ∨ Icc 2 5 ⊆ cleanSquareOffsets r 6) ∧
     (5 ≤ (cleanSquareOffsets r 8).card ∨ Icc 3 6 ⊆ cleanSquareOffsets r 8) := by decide
 
-private theorem cleanSquareOffset_support {n k i : ℕ} (hk : k = 6 ∨ k = 8)
+private theorem zz1k {n k i : ℕ} (hk : k = 6 ∨ k = 8)
     (hf : ∀ p, k ≤ p → p.Prime →
       2 ∣ (∏ j ∈ Icc (n+1) (n+k), j).factorization p)
     (hi : i ∈ cleanSquareOffsets n k) :
@@ -2794,9 +2794,9 @@ private theorem cleanSquareOffset_support {n k i : ℕ} (hk : k = 6 ∨ k = 8)
   have hi' := mem_filter.mp hi
   have hiI := mem_Icc.mp hi'.1
   have hnI : n+i ∈ Icc (n+1) (n+k) := mem_Icc.mpr ⟨by omega, by omega⟩
-  have hpk := square_kernel_primes_of_failure hf hnI p hp
+  have hpk := zz0z hf hnI p hp
   have hprime := Nat.prime_of_mem_primeFactors hp
-  have hd := (Nat.dvd_of_mem_primeFactors hp).trans (powerFreePart_dvd 2 (n+i))
+  have hd := (Nat.dvd_of_mem_primeFactors hp).trans (zz0l 2 (n+i))
   by_contra! hbig
   have hRange : p = 5 ∨ p = 7 := by
     have hp8 : p < 8 := by omega
@@ -2807,7 +2807,7 @@ private theorem cleanSquareOffset_support {n k i : ℕ} (hk : k = 6 ∨ k = 8)
     · omega
     · exact h7 hd
 
-private theorem four_consecutive_kernels_cannot_all_be_small {n k d : ℕ}
+private theorem zz12 {n k d : ℕ}
     (hk : 3 ≤ k) (hn : k^2 < n) (hd : d+4 ≤ k)
     (hSup : ∀ j ∈ Icc (n+d+1) (n+d+4),
       ∀ p ∈ (powerFreePart 2 j).primeFactors, p ≤ 3) : False := by
@@ -2818,12 +2818,12 @@ private theorem four_consecutive_kernels_cannot_all_be_small {n k d : ℕ}
     intro j hj
     have hm := mem_Icc.mp hj
     exact mem_Icc.mpr ⟨by omega, by omega⟩
-  have hInj := powerFreePart_injOn_interval hk (by decide : 2 ≤ 2) hn J hJ
+  have hInj := zz0c hk (by decide : 2 ≤ 2) hn J hJ
   have hin : J.image (powerFreePart 2) ⊆ A := by
     intro a ha
     obtain ⟨j,hj,rfl⟩ := mem_image.mp ha
     have h0 : j ≠ 0 := by have := (mem_Icc.mp (hJ hj)).1; omega
-    have hK := Nat.prod_primeFactors_of_squarefree (square_kernel_squarefree h0)
+    have hK := Nat.prod_primeFactors_of_squarefree (zz11 h0)
     have hsub : (powerFreePart 2 j).primeFactors ⊆ ({2,3} : Finset ℕ) := by
       intro p hp
       have h := hSup j hj p hp
@@ -2843,13 +2843,13 @@ private theorem four_consecutive_kernels_cannot_all_be_small {n k d : ℕ}
     calc
       (∏ j ∈ J, powerFreePart 2 j) = ∏ j ∈ J.image (powerFreePart 2), j := by rw [prod_image hInj]
       _ = (6 : ℕ)^2 := by rw [hEq]; decide
-  apply not_square_four_factors (n+d) (6*∏ j ∈ J, powerRoot 2 j)
+  apply zz1s (n+d) (6*∏ j ∈ J, powerRoot 2 j)
   change ∏ j ∈ J, j = _
   calc
     ∏ j ∈ J, j = ∏ j ∈ J, (powerFreePart 2 j * (powerRoot 2 j)^2) := by
       apply prod_congr rfl
       intro j hj
-      exact (powerFreePart_mul_powerRoot 2 j (by have := (mem_Icc.mp (hJ hj)).1; omega)).symm
+      exact (zz0d 2 j (by have := (mem_Icc.mp (hJ hj)).1; omega)).symm
     _ = _ := by rw [Finset.prod_mul_distrib, hprod, Finset.prod_pow, mul_pow]
 
 private theorem square_failure_impossible_6_8 {n k : ℕ} (hk : k = 6 ∨ k = 8)
@@ -2859,27 +2859,27 @@ private theorem square_failure_impossible_6_8 {n k : ℕ} (hk : k = 6 ∨ k = 8)
   have hclean : ∀ j ∈ S, ∀ p ∈ (powerFreePart 2 j).primeFactors, p ≤ 3 := by
     intro j hj
     obtain ⟨i,hi,rfl⟩ := mem_image.mp hj
-    exact cleanSquareOffset_support hk hf hi
+    exact zz1k hk hf hi
   have hSI : S ⊆ Icc (n+1) (n+k) := by
     intro j hj
     obtain ⟨i,hi,rfl⟩ := mem_image.mp hj
     have hm := mem_Icc.mp (mem_filter.mp hi).1
     exact mem_Icc.mpr ⟨by omega, by omega⟩
-  have hcount := count_small_square_kernels (by omega) hn S hSI hclean
+  have hcount := zz1f (by omega) hn S hSI hclean
   rw [show (Nat.primesLE 3).card = 2 by decide] at hcount
   norm_num at hcount
   rw [Finset.card_image_of_injective _ (fun i j hi => Nat.add_left_cancel hi)] at hcount
   have hr := cleanSquareOffsets_cert ⟨n%35, Nat.mod_lt _ (by decide)⟩
   change (5 ≤ (cleanSquareOffsets (n%35) 6).card ∨ Icc 2 5 ⊆ cleanSquareOffsets (n%35) 6) ∧
     (5 ≤ (cleanSquareOffsets (n%35) 8).card ∨ Icc 3 6 ⊆ cleanSquareOffsets (n%35) 8) at hr
-  rw [cleanSquareOffsets_mod, cleanSquareOffsets_mod] at hr
+  rw [zz1x, zz1x] at hr
   have mid (d : ℕ) (hd : d+4 ≤ k) (hIn : Icc (d+1) (d+4) ⊆ cleanSquareOffsets n k) : False := by
-    apply four_consecutive_kernels_cannot_all_be_small (by omega) hn hd
+    apply zz12 (by omega) hn hd
     intro j hj
     have hj' := mem_Icc.mp hj
     have hoff : j-n ∈ Icc (d+1) (d+4) := mem_Icc.mpr ⟨by omega, by omega⟩
     have he : n+(j-n)=j := by omega
-    have HC := cleanSquareOffset_support hk hf (hIn hoff)
+    have HC := zz1k hk hf (hIn hoff)
     rwa [he] at HC
   rcases hk with rfl | rfl
   · rcases hr.1 with h | h
@@ -2889,7 +2889,7 @@ private theorem square_failure_impossible_6_8 {n k : ℕ} (hk : k = 6 ∨ k = 8)
     · omega
     · exact mid 2 (by decide) h
 
-theorem square_prime_obstruction_bounded {n k : ℕ}
+theorem zz1u {n k : ℕ}
     (hk : 3 ≤ k) (hu : k < 824) (hend : Erdos930.nextPrime k ≤ n+k) :
     ∃ p, k ≤ p ∧ p.Prime ∧
       ¬ (2 ∣ (∏ j ∈ Icc (n+1) (n+k), j).factorization p) := by
@@ -2899,20 +2899,20 @@ theorem square_prime_obstruction_bounded {n k : ℕ}
     · exact four_factors 2 n (by decide) hend
     · exact five_factors 2 n (by decide) hend
   by_cases hn : n ≤ k
-  · exact short_interval k 2 n hk (by decide) hend hn
+  · exact zz0m k 2 n hk (by decide) hend hn
   by_contra! h
-  obtain ⟨i, hi, p, hpk, hp, hd⟩ := SylvesterSchur.exists_large_prime (by omega : k < n+1)
+  obtain ⟨i, hi, p, hpk, hp, hd⟩ := SylvesterSchur.zz0w (by omega : k < n+1)
     (by omega : 0 < k)
   have hi' := mem_range.mp hi
   have hm : (n+1)+i ∈ Icc (n+1) (n+k) := mem_Icc.mpr ⟨by omega, by omega⟩
-  have hg := modulus_growth_of_large_prime (by omega) (by decide : 2 ≤ 2) hpk hp hm hd
+  have hg := zz07 (by omega) (by decide : 2 ≤ 2) hpk hp hm hd
     (h p hpk.le hp)
   by_cases hbig : 9 ≤ k
-  · obtain ⟨q,hq,hq',hqbad⟩ := square_prime_obstruction_small_generic hbig hu hg
+  · obtain ⟨q,hq,hq',hqbad⟩ := zz1e hbig hu hg
     exact hqbad (h q hq hq')
   by_cases hmid : k = 7
   · subst k
-    have hc := square_kernel_count_cap_of_failure (m := 3) (by decide) hg h
+    have hc := zz0t (m := 3) (by decide) hg h
     have hh : squareKernelCap 7 3 < 7 := by decide
     omega
   exact square_failure_impossible_6_8 (by omega) hg h
@@ -2920,30 +2920,30 @@ theorem square_prime_obstruction_bounded {n k : ℕ}
 private def squarePrimeProduct (e : ℕ → ℕ) : ℕ :=
   ∏ p ∈ squareSavingPrimes, p^(e p)
 
-private theorem squarePrimeProduct_pos (e : ℕ → ℕ) : 0 < squarePrimeProduct e :=
-  Nat.pos_of_ne_zero (prod_ne_zero_iff.mpr fun _p hp => pow_ne_zero _ (squareSavingPrime hp).ne_zero)
+private theorem zz0h (e : ℕ → ℕ) : 0 < squarePrimeProduct e :=
+  Nat.pos_of_ne_zero (prod_ne_zero_iff.mpr fun _p hp => pow_ne_zero _ (zz0k hp).ne_zero)
 
-private theorem squarePrimeProduct_factorization (e : ℕ → ℕ) (p : ℕ) :
+private theorem zz0x (e : ℕ → ℕ) (p : ℕ) :
     (squarePrimeProduct e).factorization p = if p ∈ squareSavingPrimes then e p else 0 := by
   classical
   unfold squarePrimeProduct
-  rw [Nat.factorization_prod_apply (fun q hq => pow_ne_zero _ (squareSavingPrime hq).ne_zero)]
+  rw [Nat.factorization_prod_apply (fun q hq => pow_ne_zero _ (zz0k hq).ne_zero)]
   by_cases hp : p ∈ squareSavingPrimes
   · rw [if_pos hp]
     have h := sum_eq_single_of_mem p hp (f := fun q => (q^(e q)).factorization p)
-      (fun q hq hqp => by rw [(squareSavingPrime hq).factorization_pow, Finsupp.single_eq_of_ne hqp.symm])
-    rw [h, Nat.factorization_pow_self (squareSavingPrime hp)]
+      (fun q hq hqp => by rw [(zz0k hq).factorization_pow, Finsupp.single_eq_of_ne hqp.symm])
+    rw [h, Nat.factorization_pow_self (zz0k hp)]
   · rw [if_neg hp]
     apply sum_eq_zero
     intro q hq
     have hn : p ≠ q := fun h => hp (h ▸ hq)
-    rw [(squareSavingPrime hq).factorization_pow, Finsupp.single_eq_of_ne hn]
+    rw [(zz0k hq).factorization_pow, Finsupp.single_eq_of_ne hn]
 
 private theorem squarePrimeProduct_pow (e : ℕ → ℕ) (q : ℕ) :
     squarePrimeProduct (fun p => e p * q) = squarePrimeProduct e ^ q := by
   simp only [squarePrimeProduct, pow_mul, Finset.prod_pow]
 
-private theorem square_product_adjusted_dvd {n k : ℕ} (hk : 3 ≤ k)
+private theorem zz1d {n k : ℕ} (hk : 3 ≤ k)
     (hf : ∀ p, k ≤ p → p.Prime →
       2 ∣ (∏ j ∈ Icc (n+1) (n+k), j).factorization p)
     (e w : ℕ → ℕ)
@@ -2954,19 +2954,19 @@ private theorem square_product_adjusted_dvd {n k : ℕ} (hk : 3 ≤ k)
       ((k-1).factorial * primorial (k-1)) * squarePrimeProduct w := by
   let A := ∏ j ∈ Icc (n+1) (n+k), powerFreePart 2 j
   let F := (k-1).factorial * primorial (k-1)
-  have hA : A ≠ 0 := prod_ne_zero_iff.mpr (fun j hj => powerFreePart_nonzero (by
+  have hA : A ≠ 0 := prod_ne_zero_iff.mpr (fun j hj => zz0a (by
     have := (mem_Icc.mp hj).1
     omega))
   have hF : F ≠ 0 := mul_ne_zero (Nat.factorial_ne_zero _) (primorial_ne_zero _)
-  have hdiv := full_product_powerFreePart_dvd_factorial_mul_primorial_pow n k 2 (by omega) (by decide) hf
+  have hdiv := zz0j n k 2 (by omega) (by decide) hf
   have hbase : A ∣ F := by
     simpa only [A, F, primorial, show k-1+1 = k by omega, show 2-1=1 by decide, pow_one] using hdiv
-  apply (Nat.factorization_le_iff_dvd (mul_ne_zero hA (squarePrimeProduct_pos _).ne')
-    (mul_ne_zero hF (squarePrimeProduct_pos _).ne')).1
+  apply (Nat.factorization_le_iff_dvd (mul_ne_zero hA (zz0h _).ne')
+    (mul_ne_zero hF (zz0h _).ne')).1
   intro p
-  rw [Nat.factorization_mul hA (squarePrimeProduct_pos _).ne', Finsupp.add_apply,
-    Nat.factorization_mul hF (squarePrimeProduct_pos _).ne', Finsupp.add_apply,
-    squarePrimeProduct_factorization, squarePrimeProduct_factorization]
+  rw [Nat.factorization_mul hA (zz0h _).ne', Finsupp.add_apply,
+    Nat.factorization_mul hF (zz0h _).ne', Finsupp.add_apply,
+    zz0x, zz0x]
   have hF0 := (Nat.factorization_le_iff_dvd hA hF).2 hbase p
   by_cases hp : p ∈ squareSavingPrimes
   · rw [if_pos hp, if_pos hp]
@@ -2989,7 +2989,7 @@ private theorem scaled_square_upper {n k E W : ℕ} (hk : 6 ≤ k) (hn : k^2 < n
   let m := k-6
   have hm : m+5=k-1 := by dsimp [m]; omega
   have hlo : 3^m*m.factorial ≤ 2^m*A :=
-    squareFreePart_prod_lower_bound (by omega) hn
+    zz1z (by omega) hn
   have hJ : A*E ≤ ((k-1).factorial*primorial (k-1))*W :=
     Nat.le_of_dvd (mul_pos (mul_pos (Nat.factorial_pos _) (primorial_pos _)) hw) h
   have hfac : (k-1).factorial ≤ m.factorial*k^5 := by
@@ -3009,45 +3009,45 @@ private theorem scaled_square_upper {n k E W : ℕ} (hk : 6 ≤ k) (hn : k^2 < n
 
 private def squareRate (p : ℕ) : ℕ := squareSaving p / 10
 
-private theorem square_factorization_additive_saving {n k p : ℕ} (hk : 1 ≤ k)
+private theorem zz1h {n k p : ℕ} (hk : 1 ≤ k)
     (hp : p ∈ squareSavingPrimes) :
     (∏ j ∈ Icc (n+1) (n+k), powerFreePart 2 j).factorization p +
         squareRate p * (k/100) ≤ (k-1).factorial.factorization p + 15 := by
   let A := ∏ j ∈ Icc (n+1) (n+k), powerFreePart 2 j
   let F := (k-1).factorial
-  have hprime := squareSavingPrime hp
+  have hprime := zz0k hp
   have hK : 0 ≤ (k : ℝ) := by positivity
-  have hloNat := sum_le_factorial_factorization hprime (k-1) 9
+  have hloNat := zz13 hprime (k-1) 9
   have hL : (∑ i ∈ Ico 1 9, (((k : ℝ)-1)/(p : ℝ)^i-1)) ≤ (F.factorization p : ℝ) := by
     calc
       _ ≤ ∑ i ∈ Ico 1 9, ((((k-1 : ℕ)/p^i : ℕ)) : ℝ) := by
         apply sum_le_sum
         intro i _
-        have h := (real_nat_div_bounds (k-1) (p^i) (pow_pos hprime.pos i)).1
+        have h := (zz0b (k-1) (p^i) (pow_pos hprime.pos i)).1
         simpa only [Nat.cast_sub hk, Nat.cast_one, Nat.cast_pow] using h
       _ ≤ _ := by exact_mod_cast hloNat
   have h3 : (A.factorization p : ℝ) + ((k/p^2 : ℕ) : ℝ) ≤
       ((k/p : ℕ) : ℝ) + ((k/p^3 : ℕ) : ℝ) + 2 := by
-    exact_mod_cast squareFreePart_factorization_plus_two_le (n := n) (k := k) hprime
+    exact_mod_cast zz0i (n := n) (k := k) hprime
   have hUpper : (A.factorization p : ℝ) ≤ (k : ℝ)/p - (k : ℝ)/(p : ℝ)^2 +
       (k : ℝ)/(p : ℝ)^3 + 3 := by
-    have h1 := (real_nat_div_bounds k p hprime.pos).2
-    have h2 := (real_nat_div_bounds k (p^2) (pow_pos hprime.pos 2)).1
-    have h3' := (real_nat_div_bounds k (p^3) (pow_pos hprime.pos 3)).2
+    have h1 := (zz0b k p hprime.pos).2
+    have h2 := (zz0b k (p^2) (pow_pos hprime.pos 2)).1
+    have h3' := (zz0b k (p^3) (pow_pos hprime.pos 3)).2
     push_cast at h2 h3'
     linarith only [h1, h2, h3, h3']
   have h2 : (A.factorization 2 : ℝ) + ((k/4 : ℕ) : ℝ) + ((k/16 : ℕ) : ℝ) ≤
       ((k/2 : ℕ) : ℝ) + ((k/8 : ℕ) : ℝ) + ((k/32 : ℕ) : ℝ) + 3 := by
-    exact_mod_cast squareFreePart_two_factorization_plus_two_four_le n k
+    exact_mod_cast zz0e n k
   have hTwo : (A.factorization 2 : ℝ) ≤ (11/32 : ℝ) * (k : ℝ) + 5 := by
-    have h₂ := (real_nat_div_bounds k 2 (by decide)).2
-    have h₄ := (real_nat_div_bounds k 4 (by decide)).1
-    have h₈ := (real_nat_div_bounds k 8 (by decide)).2
-    have h₁₆ := (real_nat_div_bounds k 16 (by decide)).1
-    have h₃₂ := (real_nat_div_bounds k 32 (by decide)).2
+    have h₂ := (zz0b k 2 (by decide)).2
+    have h₄ := (zz0b k 4 (by decide)).1
+    have h₈ := (zz0b k 8 (by decide)).2
+    have h₁₆ := (zz0b k 16 (by decide)).1
+    have h₃₂ := (zz0b k 32 (by decide)).2
     norm_num at h₂ h₄ h₈ h₁₆ h₃₂
     linarith only [h2, h₂, h₄, h₈, h₁₆, h₃₂]
-  have hQ : ((k/100 : ℕ) : ℝ) ≤ (k : ℝ)/100 := (real_nat_div_bounds k 100 (by decide)).2
+  have hQ : ((k/100 : ℕ) : ℝ) ≤ (k : ℝ)/100 := (zz0b k 100 (by decide)).2
   rw [show Ico 1 9 = ({1,2,3,4,5,6,7,8} : Finset ℕ) by decide] at hL
   suffices h : (A.factorization p : ℝ) + (squareRate p : ℝ) * ((k/100 : ℕ) : ℝ) ≤
       (F.factorization p : ℝ) + 15 by exact_mod_cast h
@@ -3122,18 +3122,18 @@ private theorem square_large_rate_compare {k : ℕ} (hk : 4000 ≤ k) :
     _ < 3^r*(3^100*squareRateProduct)^q := Nat.mul_lt_mul_of_pos_left hpow (by positivity)
     _ = _ := by rw [mul_pow, hsplit 3]; ring
 
-theorem square_prime_obstruction_from_4000 {n k : ℕ} (hk : 4000 ≤ k) (hn : k^2 < n) :
+theorem zz1m {n k : ℕ} (hk : 4000 ≤ k) (hn : k^2 < n) :
     ∃ p, k ≤ p ∧ p.Prime ∧ ¬ (2 ∣ (∏ j ∈ Icc (n+1) (n+k), j).factorization p) := by
   by_contra! hf
   let q := k/100
-  have hD := square_product_adjusted_dvd (by omega : 3 ≤ k) hf (fun p => squareRate p*q)
-    (fun _ => 15) (fun p hp _ => square_factorization_additive_saving (n := n) (k := k) (by omega) hp)
+  have hD := zz1d (by omega : 3 ≤ k) hf (fun p => squareRate p*q)
+    (fun _ => 15) (fun p hp _ => zz1h (n := n) (k := k) (by omega) hp)
   rw [squarePrimeProduct_pow] at hD
-  have h := scaled_square_upper (by omega) hn hD (squarePrimeProduct_pos _)
+  have h := scaled_square_upper (by omega) hn hD (zz0h _)
   change 3^(k-6)*squareRateProduct^q ≤ 2^(k-6)*k^5*primorial (k-1)*squareTaxProduct at h
   have hprim : 2^(k-6)*primorial (k-1) ≤ 7^k :=
     (Nat.mul_le_mul (pow_right_mono₀ (by decide) (Nat.sub_le _ _))
-      (primorial_mono (Nat.sub_le _ _))).trans (primorial_le_seven_halves_pow k)
+      (primorial_mono (Nat.sub_le _ _))).trans (zz0n k)
   have hcontra : 3^k*squareRateProduct^q ≤ 7^k*k^5*(3^6*squareTaxProduct) := calc
     3^k*squareRateProduct^q = (3^(k-6)*squareRateProduct^q)*3^6 := by
       have hsplit : (3:ℕ)^k = 3^(k-6)*3^6 := by
@@ -3163,15 +3163,15 @@ private theorem square_mid_save_applies {n k a b p : ℕ} (hak : a ≤ k) (hkb :
   have hF : L ≤ (k-1).factorial.factorization p := calc
     L ≤ ∑ i ∈ Ico 1 9, (k-1)/p^i :=
       sum_le_sum fun i _ => Nat.div_le_div_right (Nat.sub_le_sub_right hak 1)
-    _ ≤ _ := sum_le_factorial_factorization hp (k-1) 9
+    _ ≤ _ := zz13 hp (k-1) 9
   have hc : A.factorization p + squareDivFloorBonus k p ≤ squareDivFloorCap k p := by
     by_cases h2 : p = 2
     · subst p
       simpa only [A, squareDivFloorBonus, squareDivFloorCap, if_pos rfl, show (2:ℕ)^2=4 by decide,
         show (2:ℕ)^3=8 by decide, if_true, Nat.add_assoc] using
-        squareFreePart_two_factorization_plus_two_four_le n k
+        zz0e n k
     · simpa only [A, squareDivFloorBonus, squareDivFloorCap, if_neg h2, add_zero] using
-        squareFreePart_factorization_plus_two_le (n := n) (k := k) hp
+        zz0i (n := n) (k := k) hp
   have ha : squareDivFloorBonus a p ≤ squareDivFloorBonus k p := by
     unfold squareDivFloorBonus
     by_cases h2 : p=2
@@ -3278,7 +3278,7 @@ private theorem square_mid_cert_lookup (l : List (ℕ × ℕ)) {a k : ℕ}
     · exact ⟨a,b,t,ha,hkb,hb,ht⟩
     · exact ih (by omega) hl
 
-theorem square_prime_obstruction_middle {n k : ℕ} (hk : 824 ≤ k) (hk' : k < 4000)
+theorem zz1y {n k : ℕ} (hk : 824 ≤ k) (hk' : k < 4000)
     (hn : k^2 < n) :
     ∃ p, k ≤ p ∧ p.Prime ∧ ¬ (2 ∣ (∏ j ∈ Icc (n+1) (n+k), j).factorization p) := by
   by_contra! hf
@@ -3286,15 +3286,15 @@ theorem square_prime_obstruction_middle {n k : ℕ} (hk : 824 ≤ k) (hk' : k < 
   let E := squarePrimeProduct (squareMidSaving a b)
   have hdiv : (∏ j ∈ Icc (n+1) (n+k), powerFreePart 2 j)*E ∣
       ((k-1).factorial*primorial (k-1))*1 := by
-    have h := square_product_adjusted_dvd (by omega : 3 ≤ k) hf (squareMidSaving a b)
-      (fun _ => 0) (fun p hp hn => (square_mid_save_applies ha hb (squareSavingPrime hp) hn).trans
+    have h := zz1d (by omega : 3 ≤ k) hf (squareMidSaving a b)
+      (fun _ => 0) (fun p hp hn => (square_mid_save_applies ha hb (zz0k hp) hn).trans
         (Nat.le_add_right _ _))
     simpa only [E, squarePrimeProduct, pow_zero, prod_const_one] using h
   have h := scaled_square_upper (by omega) hn hdiv (by decide)
   rw [mul_one] at h
   have hP : 2^k*primorial (k-1) ≤ 7^b :=
     ((Nat.mul_le_mul_left _ (primorial_mono (Nat.sub_le _ _))).trans
-      (primorial_le_seven_halves_pow k)).trans (pow_right_mono₀ (by decide) hb)
+      (zz0n k)).trans (pow_right_mono₀ (by decide) hb)
   have hu : 3^(a-6)*2^6*E ≤ 7^b*b^5 := calc
     3^(a-6)*2^6*E ≤ (3^(k-6)*E)*2^6 := by
       rw [Nat.mul_right_comm (3^(a-6)) _ E]
@@ -3313,45 +3313,45 @@ theorem square_prime_obstruction_all {n k : ℕ} (hk : 3 ≤ k)
     (hend : Erdos930.nextPrime k ≤ n+k) :
     ∃ p, k ≤ p ∧ p.Prime ∧ ¬ (2 ∣ (∏ j ∈ Icc (n+1) (n+k), j).factorization p) := by
   by_cases hbound : k < 824
-  · exact square_prime_obstruction_bounded hk hbound hend
+  · exact zz1u hk hbound hend
   by_cases hn : n ≤ k
-  · exact short_interval k 2 n hk (by decide) hend hn
+  · exact zz0m k 2 n hk (by decide) hend hn
   by_contra! hf
-  obtain ⟨i, hi, p, hpk, hp, hd⟩ := SylvesterSchur.exists_large_prime
+  obtain ⟨i, hi, p, hpk, hp, hd⟩ := SylvesterSchur.zz0w
     (show k < n+1 by omega) (show 0 < k by omega)
   have hi' := mem_range.mp hi
   have hm : (n+1)+i ∈ Icc (n+1) (n+k) := mem_Icc.mpr ⟨by omega, by omega⟩
-  have hgt := modulus_growth_of_large_prime (by omega) (by decide : 2 ≤ 2) hpk hp hm hd
+  have hgt := zz07 (by omega) (by decide : 2 ≤ 2) hpk hp hm hd
     (hf p hpk.le hp)
   by_cases hlarge : 4000 ≤ k
-  · obtain ⟨q,hq,hq',hbad⟩ := square_prime_obstruction_from_4000 hlarge hgt
+  · obtain ⟨q,hq,hq',hbad⟩ := zz1m hlarge hgt
     exact hbad (hf q hq hq')
-  · obtain ⟨q,hq,hq',hbad⟩ := square_prime_obstruction_middle (by omega) (by omega) hgt
+  · obtain ⟨q,hq,hq',hbad⟩ := zz1y (by omega) (by omega) hgt
     exact hbad (hf q hq hq')
 
 
-theorem consecutive_strong_of_even_exponent {n k l : ℕ} (hk : 3 ≤ k) (hl : 2 ∣ l)
+theorem zz0q {n k l : ℕ} (hk : 3 ≤ k) (hl : 2 ∣ l)
     (hend : Erdos930.nextPrime k ≤ n + k) :
     ∃ p, k ≤ p ∧ p.Prime ∧
       ¬ (l ∣ Nat.factorization (∏ j ∈ Icc (n + 1) (n + k), j) p) := by
   obtain ⟨p, hpk, hp, hnd⟩ := square_prime_obstruction_all hk hend
   exact ⟨p, hpk, hp, fun h => hnd (dvd_trans hl h)⟩
 
-theorem consecutive_strong_through_thousand {n k l : ℕ} (hk : 3 ≤ k) (hu : k ≤ 1000)
+theorem zz1l {n k l : ℕ} (hk : 3 ≤ k) (hu : k ≤ 1000)
     (hl : 2 ≤ l) (hend : Erdos930.nextPrime k ≤ n + k) :
     ∃ p, k ≤ p ∧ p.Prime ∧
       ¬ (l ∣ Nat.factorization (∏ j ∈ Icc (n + 1) (n + k), j) p) := by
   by_cases he : 2 ∣ l
-  · exact consecutive_strong_of_even_exponent hk he hend
+  · exact zz0q hk he hend
   by_cases h₆ : 6 ≤ k
-  · exact width_up_to_thousand_for_exponent_three_or_five_le h₆ (by omega) (by omega) hend
+  · exact zz0r h₆ (by omega) (by omega) hend
   interval_cases k
   · exact three_factors l n hl
   · exact four_factors l n hl hend
   · exact five_factors l n hl hend
 
 
-theorem ordered_pair_counting_obstruction_with_sparse_tail {n k l : ℕ}
+theorem zz0s {n k l : ℕ}
     (hk : 3 ≤ k) (hl : 3 ≤ l) (hn : k ^ l < n) (S P Q : Finset ℕ)
     (hSI : S ⊆ Icc (n + 1) (n + k))
     (hPQ : ∀ j ∈ S, ∀ p ∉ P ∪ Q, j.factorization p % l = 0)
@@ -3371,7 +3371,7 @@ theorem ordered_pair_counting_obstruction_with_sparse_tail {n k l : ℕ}
       tag (left x), tag (right x))
   have inj : Function.Injective f := by
     intro x y hxy
-    apply offDiag_eq_of_valuation_differences hk hl hn S hSI x y
+    apply zz0p hk hl hn S hSI x y
     intro p
     by_cases hp : p ∈ P
     · exact congrFun (congrArg Prod.fst hxy) (⟨p, hp⟩ : P)
@@ -3385,10 +3385,10 @@ theorem ordered_pair_counting_obstruction_with_sparse_tail {n k l : ℕ}
     · have hpq : p ∉ P ∪ Q := by simp [hp, hq]
       have hx := mem_offDiag.mp x.property
       have hy := mem_offDiag.mp y.property
-      rw [natCast_eq_zero_zmod_of_mod_eq_zero (hPQ _ hx.1 p hpq),
-        natCast_eq_zero_zmod_of_mod_eq_zero (hPQ _ hx.2.1 p hpq),
-        natCast_eq_zero_zmod_of_mod_eq_zero (hPQ _ hy.1 p hpq),
-        natCast_eq_zero_zmod_of_mod_eq_zero (hPQ _ hy.2.1 p hpq)]
+      rw [zz05 (hPQ _ hx.1 p hpq),
+        zz05 (hPQ _ hx.2.1 p hpq),
+        zz05 (hPQ _ hy.1 p hpq),
+        zz05 (hPQ _ hy.2.1 p hpq)]
   have h := Fintype.card_le_of_injective f inj
   simpa [Fintype.card_fun, ZMod.card, offDiag_card, Nat.mul_sub_left_distrib, pow_two] using h
 
@@ -3403,7 +3403,7 @@ private theorem pairSieveUpperCount_mono (Q : Finset ℕ) : Monotone (pairSieveU
   unfold pairSieveUpperCount
   exact sum_le_sum (fun _ _ => Nat.add_le_add_right (Nat.div_le_div_right hab) _)
 
-private theorem small_prime_sieve_with_sparse_tail {n k l : ℕ} (P Q : Finset ℕ)
+private theorem zz1n {n k l : ℕ} (P Q : Finset ℕ)
     (hQ : ∀ p ∈ Q, p.Prime)
     (hf : ∀ p, k ≤ p → p.Prime →
       l ∣ (∏ j ∈ Icc (n + 1) (n + k), j).factorization p) :
@@ -3425,7 +3425,7 @@ private theorem small_prime_sieve_with_sparse_tail {n k l : ℕ} (P Q : Finset �
       have hz' := mk_mem_sym2_iff.mp hz
       have hpos : 0 < p * q := Nat.mul_pos (hQ p hz'.1).pos (hQ q hz'.2).pos
       change intervalMultipleCount n k (p * q) ≤ k / (p * q) + 1
-      exact (intervalMultipleCount_bounds n k _ hpos).2
+      exact (zz06 n k _ hpos).2
   have hTS : S ⊆ T := sdiff_subset
   have hScard : T.card - D.card ≤ S.card := le_card_sdiff D T
   refine ⟨S, hTS.trans hTI, ?_, ?_, ?_⟩
@@ -3437,7 +3437,7 @@ private theorem small_prime_sieve_with_sparse_tail {n k l : ℕ} (P Q : Finset �
     exact (mem_sdiff.mp hj).2 hbad
 
 
-private theorem power_ratio_from_five_with_tail {f m q l : ℕ} (hl : 5 ≤ l)
+private theorem zz2p {f m q l : ℕ} (hl : 5 ≤ l)
     (hBase : (q + 5) * 6 ^ m ≤ (f - 1 + 5) * 5 ^ m) :
     (l + 1) ^ m * (l + q) ≤ (l + (f - 1)) * l ^ m := by
   have lpos : 0 < (l : ℝ) := by exact_mod_cast (show 0 < l by omega)
@@ -3484,7 +3484,7 @@ private theorem power_ratio_from_five_with_tail {f m q l : ℕ} (hl : 5 ≤ l)
   rw [div_pow, div_mul_eq_mul_div, div_le_iff₀ (pow_pos lpos _)] at hout
   exact_mod_cast hout
 
-private theorem choose_gt_pow_from_five_with_tail {f m q l : ℕ}
+private theorem zz1r {f m q l : ℕ}
     (hf : 2 ≤ f) (hl : 5 ≤ l)
     (hBase : 5 ^ m * (q + 4).choose q < (f + 3).choose (f - 1))
     (hRatio : (q + 5) * 6 ^ m ≤ (f - 1 + 5) * 5 ^ m) :
@@ -3493,7 +3493,7 @@ private theorem choose_gt_pow_from_five_with_tail {f m q l : ℕ}
   | base =>
     simpa only [show f + 5 - 2 = f + 3 by omega, show q + 5 - 1 = q + 4 by omega] using hBase
   | succ l hl ih =>
-    have hr := power_ratio_from_five_with_tail hl hRatio
+    have hr := zz2p hl hRatio
     have hF := Nat.choose_mul_succ_eq (f + l - 2) (f - 1)
     have hQ := Nat.choose_mul_succ_eq (q + l - 1) q
     rw [show f + l - 2 + 1 - (f - 1) = l by omega] at hF
@@ -3516,7 +3516,7 @@ private theorem choose_gt_pow_from_five_with_tail {f m q l : ℕ}
         rw [hF, show f + l - 2 + 1 = f + (l + 1) - 2 by omega]
 
 
-theorem consecutive_strong_of_sparse_sieve_bound {n k l f : ℕ}
+theorem zz1b {n k l f : ℕ}
     (hk : 3 ≤ k) (hl : l = 3 ∨ 5 ≤ l)
     (hend : Erdos930.nextPrime k ≤ n + k) (P Q : Finset ℕ)
     (hQ : ∀ p ∈ Q, p.Prime)
@@ -3529,20 +3529,20 @@ theorem consecutive_strong_of_sparse_sieve_bound {n k l f : ℕ}
       ¬ (l ∣ Nat.factorization (∏ j ∈ Icc (n + 1) (n + k), j) p) := by
   have hl3 : 3 ≤ l := by omega
   by_cases hn : n ≤ k
-  · exact short_interval k l n hk (by omega) hend hn
+  · exact zz0m k l n hk (by omega) hend hn
   by_contra! hf
-  obtain ⟨i, hi, p, hpk, hp, hd⟩ := SylvesterSchur.exists_large_prime
+  obtain ⟨i, hi, p, hpk, hp, hd⟩ := SylvesterSchur.zz0w
     (show k < n + 1 by omega) (show 0 < k by omega)
   have hi' := mem_range.mp hi
   have hm : n + 1 + i ∈ Icc (n + 1) (n + k) := mem_Icc.mpr ⟨by omega, by omega⟩
-  have hgt := modulus_growth_of_large_prime (by omega) (by omega : 2 ≤ l) hpk hp hm hd (hf p hpk.le hp)
-  obtain ⟨S, hSI, hS, hSupp, hPair⟩ := small_prime_sieve_with_sparse_tail P Q hQ hf
+  have hgt := zz07 (by omega) (by omega : 2 ≤ l) hpk hp hm hd (hf p hpk.le hp)
+  obtain ⟨S, hSI, hS, hSupp, hPair⟩ := zz1n P Q hQ hf
   have hfs : f ≤ S.card := by omega
   rcases hl with rfl | hl
-  · have h := ordered_pair_counting_obstruction_with_sparse_tail hk (by decide)
+  · have h := zz0s hk (by decide)
       hgt S P Q hSI hSupp hQ hPair
     exact (not_lt_of_ge ((Nat.mul_le_mul hfs (Nat.sub_le_sub_right hfs 1)).trans h)) hcube
-  · have h := counting_obstruction_with_sparse_tail hk hgt (r := l - 1)
+  · have h := zz1g hk hgt (r := l - 1)
       (by omega) (by omega) S P Q hSI hSupp hQ hPair
     have hfchoose :=
       Nat.choose_le_choose (l - 1) (show f + (l - 1) - 1 ≤ S.card + (l - 1) - 1 by omega)
@@ -3556,7 +3556,7 @@ theorem consecutive_strong_of_sparse_sieve_bound {n k l f : ℕ}
       exact (Nat.choose_symm_add (a := Q.card) (b := l - 1)).symm
     rw [hqChoose] at h
     exact (not_lt_of_ge (hfchoose.trans h))
-      (choose_gt_pow_from_five_with_tail hwidth hl hfifth hratio)
+      (zz1r hwidth hl hfifth hratio)
 
 
 private inductive SparseSieveCover : ℕ → ℕ → Prop
@@ -3569,7 +3569,7 @@ private inductive SparseSieveCover : ℕ → ℕ → Prop
       (hratio : (Q.card + 5) * 6 ^ P.card ≤ (f - 1 + 5) * 5 ^ P.card)
       (rest : SparseSieveCover b c) : SparseSieveCover a c
 
-private theorem consecutive_strong_of_sparse_sieve_cover {a b : ℕ} (cover : SparseSieveCover a b) :
+private theorem zz1a {a b : ℕ} (cover : SparseSieveCover a b) :
     ∀ k l n : ℕ, a ≤ k → k < b → 3 ≤ k → (l = 3 ∨ 5 ≤ l) →
       Erdos930.nextPrime k ≤ n + k →
         ∃ p, k ≤ p ∧ p.Prime ∧
@@ -3584,7 +3584,7 @@ private theorem consecutive_strong_of_sparse_sieve_cover {a b : ℕ} (cover : Sp
     have h' : f + sieveUpperCount k (P ∪ Q) + pairSieveUpperCount k Q ≤ k :=
       (Nat.add_le_add (Nat.add_le_add_left (sieveUpperCount_mono (P ∪ Q) hkb') f)
         (pairSieveUpperCount_mono Q hkb')).trans (hsieve.trans hlow)
-    exact consecutive_strong_of_sparse_sieve_bound hk hl hend P Q hQ hwidth h' hcube hfifth hratio
+    exact zz1b hk hl hend P Q hQ hwidth h' hcube hfifth hratio
 
 end ErdosSelfridge
 
@@ -3597,7 +3597,7 @@ private def sievePrimorial : ℕ :=
 private theorem sievePrimorial_eq : sievePrimorial = primorial 500 := by
   decide +kernel
 
-private theorem gcd_sievePrimorial_eq_one {p : ℕ} (hp : 500 < p) (hmax : p ≤ 250000) :
+private theorem zz1j {p : ℕ} (hp : 500 < p) (hmax : p ≤ 250000) :
     Nat.gcd p sievePrimorial = 1 ↔ p.Prime := by
   rw [sievePrimorial_eq, ← Nat.coprime_iff_gcd_eq_one]
   constructor
@@ -3627,13 +3627,13 @@ private theorem sievePrimeTest_eq_true {p : ℕ} : sievePrimeTest p = true ↔ p
   split
   next h =>
     simp only [Bool.and_eq_true, decide_eq_true_eq]
-    rw [gcd_sievePrimorial_eq_one h.1 h.2]
+    rw [zz1j h.1 h.2]
     constructor
     · exact And.right
     · intro hp
       refine ⟨?_, hp⟩
       have hdiv := Nat.gcd_dvd_gcd_of_dvd_right p smallWheel_dvd_sievePrimorial
-      rw [(gcd_sievePrimorial_eq_one h.1 h.2).mpr hp] at hdiv
+      rw [(zz1j h.1 h.2).mpr hp] at hdiv
       exact Nat.dvd_one.mp hdiv
   next _ => exact primeTest_eq_true
 
@@ -3739,7 +3739,7 @@ private theorem tail_choose_four (n : ℕ) :
     (n + 4).choose n = (n + 4).choose 4 :=
   Nat.choose_symm_add
 
-private theorem sparseSieveRow {limit a b c f cut : ℕ} {blocks : List (List ℕ)}
+private theorem zz02 {limit a b c f cut : ℕ} {blocks : List (List ℕ)}
     {P Q : Finset ℕ} (hblocks : VerifiedPrimeBlocks 0 limit blocks)
     (hretained : P ∪ Q = (primesIn 0 (cut + 1)).toFinset)
     (hlimit : b - 1 ≤ limit) (hab : a < b) (hf : 2 ≤ f)
@@ -3798,7 +3798,7 @@ private theorem pairSieveUpperCount_of_list (k : ℕ) {ps : List ℕ} (hs : ps.N
 
 private theorem sieveRetainedPrimes_nodup : sieveRetainedPrimes.Nodup := by decide +kernel
 
-private theorem sieveTailPairCost (k m retained : ℕ) :
+private theorem zz01 (k m retained : ℕ) :
     pairSieveUpperCount k (sieveTailPrimes m retained) =
       pairListCost k ((sieveRetainedPrimes.take retained).drop m) :=
   pairSieveUpperCount_of_list k (sieveRetainedPrimes_nodup.take.drop)
@@ -4528,176 +4528,176 @@ private theorem sievePrimesBlock82_certificate :
     primesIn 164000 2000 = sievePrimesBlock82 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock83_certificate :
+private theorem zz3a :
     primesIn 166000 2000 = sievePrimesBlock83 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock84_certificate :
+private theorem zz39 :
     primesIn 168000 2000 = sievePrimesBlock84 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock85_certificate :
+private theorem zz38 :
     primesIn 170000 2000 = sievePrimesBlock85 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock86_certificate :
+private theorem zz37 :
     primesIn 172000 2000 = sievePrimesBlock86 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock87_certificate :
+private theorem zz36 :
     primesIn 174000 2000 = sievePrimesBlock87 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock88_certificate :
+private theorem zz35 :
     primesIn 176000 2000 = sievePrimesBlock88 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock89_certificate :
+private theorem zz34 :
     primesIn 178000 2000 = sievePrimesBlock89 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock90_certificate :
+private theorem zz33 :
     primesIn 180000 2000 = sievePrimesBlock90 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock91_certificate :
+private theorem zz32 :
     primesIn 182000 2000 = sievePrimesBlock91 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock92_certificate :
+private theorem zz31 :
     primesIn 184000 2000 = sievePrimesBlock92 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock93_certificate :
+private theorem zz30 :
     primesIn 186000 2000 = sievePrimesBlock93 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock94_certificate :
+private theorem zz2z :
     primesIn 188000 2000 = sievePrimesBlock94 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock95_certificate :
+private theorem zz2y :
     primesIn 190000 2000 = sievePrimesBlock95 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock96_certificate :
+private theorem zz2x :
     primesIn 192000 2000 = sievePrimesBlock96 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock97_certificate :
+private theorem zz2w :
     primesIn 194000 2000 = sievePrimesBlock97 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock98_certificate :
+private theorem zz2v :
     primesIn 196000 2000 = sievePrimesBlock98 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock99_certificate :
+private theorem zz2u :
     primesIn 198000 2000 = sievePrimesBlock99 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock100_certificate :
+private theorem zz2o :
     primesIn 200000 2000 = sievePrimesBlock100 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock101_certificate :
+private theorem zz2n :
     primesIn 202000 2000 = sievePrimesBlock101 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock102_certificate :
+private theorem zz2m :
     primesIn 204000 2000 = sievePrimesBlock102 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock103_certificate :
+private theorem zz2l :
     primesIn 206000 2000 = sievePrimesBlock103 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock104_certificate :
+private theorem zz2k :
     primesIn 208000 2000 = sievePrimesBlock104 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock105_certificate :
+private theorem zz2j :
     primesIn 210000 2000 = sievePrimesBlock105 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock106_certificate :
+private theorem zz2i :
     primesIn 212000 2000 = sievePrimesBlock106 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock107_certificate :
+private theorem zz2h :
     primesIn 214000 2000 = sievePrimesBlock107 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock108_certificate :
+private theorem zz2g :
     primesIn 216000 2000 = sievePrimesBlock108 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock109_certificate :
+private theorem zz2f :
     primesIn 218000 2000 = sievePrimesBlock109 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock110_certificate :
+private theorem zz2e :
     primesIn 220000 2000 = sievePrimesBlock110 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock111_certificate :
+private theorem zz2d :
     primesIn 222000 2000 = sievePrimesBlock111 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock112_certificate :
+private theorem zz2c :
     primesIn 224000 2000 = sievePrimesBlock112 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock113_certificate :
+private theorem zz2b :
     primesIn 226000 2000 = sievePrimesBlock113 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock114_certificate :
+private theorem zz2a :
     primesIn 228000 2000 = sievePrimesBlock114 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock115_certificate :
+private theorem zz29 :
     primesIn 230000 2000 = sievePrimesBlock115 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock116_certificate :
+private theorem zz28 :
     primesIn 232000 2000 = sievePrimesBlock116 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock117_certificate :
+private theorem zz27 :
     primesIn 234000 2000 = sievePrimesBlock117 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock118_certificate :
+private theorem zz26 :
     primesIn 236000 2000 = sievePrimesBlock118 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock119_certificate :
+private theorem zz25 :
     primesIn 238000 2000 = sievePrimesBlock119 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock120_certificate :
+private theorem zz24 :
     primesIn 240000 2000 = sievePrimesBlock120 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock121_certificate :
+private theorem zz23 :
     primesIn 242000 2000 = sievePrimesBlock121 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock122_certificate :
+private theorem zz22 :
     primesIn 244000 2000 = sievePrimesBlock122 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock123_certificate :
+private theorem zz21 :
     primesIn 246000 2000 = sievePrimesBlock123 := by decide +kernel
 
 set_option maxRecDepth 8192 in
-private theorem sievePrimesBlock124_certificate :
+private theorem zz20 :
     primesIn 248000 2000 = sievePrimesBlock124 := by decide +kernel
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
-private theorem sievePrimeBlocks_verified : VerifiedPrimeBlocks 0 250000 sievePrimeBlocks := by
+private theorem zz00 : VerifiedPrimeBlocks 0 250000 sievePrimeBlocks := by
   refine .append (b := 2000) (by decide) (by decide) sievePrimesBlock0_certificate ?_
   refine .append (b := 4000) (by decide) (by decide) sievePrimesBlock1_certificate ?_
   refine .append (b := 6000) (by decide) (by decide) sievePrimesBlock2_certificate ?_
@@ -4781,453 +4781,453 @@ private theorem sievePrimeBlocks_verified : VerifiedPrimeBlocks 0 250000 sievePr
   refine .append (b := 162000) (by decide) (by decide) sievePrimesBlock80_certificate ?_
   refine .append (b := 164000) (by decide) (by decide) sievePrimesBlock81_certificate ?_
   refine .append (b := 166000) (by decide) (by decide) sievePrimesBlock82_certificate ?_
-  refine .append (b := 168000) (by decide) (by decide) sievePrimesBlock83_certificate ?_
-  refine .append (b := 170000) (by decide) (by decide) sievePrimesBlock84_certificate ?_
-  refine .append (b := 172000) (by decide) (by decide) sievePrimesBlock85_certificate ?_
-  refine .append (b := 174000) (by decide) (by decide) sievePrimesBlock86_certificate ?_
-  refine .append (b := 176000) (by decide) (by decide) sievePrimesBlock87_certificate ?_
-  refine .append (b := 178000) (by decide) (by decide) sievePrimesBlock88_certificate ?_
-  refine .append (b := 180000) (by decide) (by decide) sievePrimesBlock89_certificate ?_
-  refine .append (b := 182000) (by decide) (by decide) sievePrimesBlock90_certificate ?_
-  refine .append (b := 184000) (by decide) (by decide) sievePrimesBlock91_certificate ?_
-  refine .append (b := 186000) (by decide) (by decide) sievePrimesBlock92_certificate ?_
-  refine .append (b := 188000) (by decide) (by decide) sievePrimesBlock93_certificate ?_
-  refine .append (b := 190000) (by decide) (by decide) sievePrimesBlock94_certificate ?_
-  refine .append (b := 192000) (by decide) (by decide) sievePrimesBlock95_certificate ?_
-  refine .append (b := 194000) (by decide) (by decide) sievePrimesBlock96_certificate ?_
-  refine .append (b := 196000) (by decide) (by decide) sievePrimesBlock97_certificate ?_
-  refine .append (b := 198000) (by decide) (by decide) sievePrimesBlock98_certificate ?_
-  refine .append (b := 200000) (by decide) (by decide) sievePrimesBlock99_certificate ?_
-  refine .append (b := 202000) (by decide) (by decide) sievePrimesBlock100_certificate ?_
-  refine .append (b := 204000) (by decide) (by decide) sievePrimesBlock101_certificate ?_
-  refine .append (b := 206000) (by decide) (by decide) sievePrimesBlock102_certificate ?_
-  refine .append (b := 208000) (by decide) (by decide) sievePrimesBlock103_certificate ?_
-  refine .append (b := 210000) (by decide) (by decide) sievePrimesBlock104_certificate ?_
-  refine .append (b := 212000) (by decide) (by decide) sievePrimesBlock105_certificate ?_
-  refine .append (b := 214000) (by decide) (by decide) sievePrimesBlock106_certificate ?_
-  refine .append (b := 216000) (by decide) (by decide) sievePrimesBlock107_certificate ?_
-  refine .append (b := 218000) (by decide) (by decide) sievePrimesBlock108_certificate ?_
-  refine .append (b := 220000) (by decide) (by decide) sievePrimesBlock109_certificate ?_
-  refine .append (b := 222000) (by decide) (by decide) sievePrimesBlock110_certificate ?_
-  refine .append (b := 224000) (by decide) (by decide) sievePrimesBlock111_certificate ?_
-  refine .append (b := 226000) (by decide) (by decide) sievePrimesBlock112_certificate ?_
-  refine .append (b := 228000) (by decide) (by decide) sievePrimesBlock113_certificate ?_
-  refine .append (b := 230000) (by decide) (by decide) sievePrimesBlock114_certificate ?_
-  refine .append (b := 232000) (by decide) (by decide) sievePrimesBlock115_certificate ?_
-  refine .append (b := 234000) (by decide) (by decide) sievePrimesBlock116_certificate ?_
-  refine .append (b := 236000) (by decide) (by decide) sievePrimesBlock117_certificate ?_
-  refine .append (b := 238000) (by decide) (by decide) sievePrimesBlock118_certificate ?_
-  refine .append (b := 240000) (by decide) (by decide) sievePrimesBlock119_certificate ?_
-  refine .append (b := 242000) (by decide) (by decide) sievePrimesBlock120_certificate ?_
-  refine .append (b := 244000) (by decide) (by decide) sievePrimesBlock121_certificate ?_
-  refine .append (b := 246000) (by decide) (by decide) sievePrimesBlock122_certificate ?_
-  refine .append (b := 248000) (by decide) (by decide) sievePrimesBlock123_certificate ?_
-  refine .append (b := 250000) (by decide) (by decide) sievePrimesBlock124_certificate ?_
+  refine .append (b := 168000) (by decide) (by decide) zz3a ?_
+  refine .append (b := 170000) (by decide) (by decide) zz39 ?_
+  refine .append (b := 172000) (by decide) (by decide) zz38 ?_
+  refine .append (b := 174000) (by decide) (by decide) zz37 ?_
+  refine .append (b := 176000) (by decide) (by decide) zz36 ?_
+  refine .append (b := 178000) (by decide) (by decide) zz35 ?_
+  refine .append (b := 180000) (by decide) (by decide) zz34 ?_
+  refine .append (b := 182000) (by decide) (by decide) zz33 ?_
+  refine .append (b := 184000) (by decide) (by decide) zz32 ?_
+  refine .append (b := 186000) (by decide) (by decide) zz31 ?_
+  refine .append (b := 188000) (by decide) (by decide) zz30 ?_
+  refine .append (b := 190000) (by decide) (by decide) zz2z ?_
+  refine .append (b := 192000) (by decide) (by decide) zz2y ?_
+  refine .append (b := 194000) (by decide) (by decide) zz2x ?_
+  refine .append (b := 196000) (by decide) (by decide) zz2w ?_
+  refine .append (b := 198000) (by decide) (by decide) zz2v ?_
+  refine .append (b := 200000) (by decide) (by decide) zz2u ?_
+  refine .append (b := 202000) (by decide) (by decide) zz2o ?_
+  refine .append (b := 204000) (by decide) (by decide) zz2n ?_
+  refine .append (b := 206000) (by decide) (by decide) zz2m ?_
+  refine .append (b := 208000) (by decide) (by decide) zz2l ?_
+  refine .append (b := 210000) (by decide) (by decide) zz2k ?_
+  refine .append (b := 212000) (by decide) (by decide) zz2j ?_
+  refine .append (b := 214000) (by decide) (by decide) zz2i ?_
+  refine .append (b := 216000) (by decide) (by decide) zz2h ?_
+  refine .append (b := 218000) (by decide) (by decide) zz2g ?_
+  refine .append (b := 220000) (by decide) (by decide) zz2f ?_
+  refine .append (b := 222000) (by decide) (by decide) zz2e ?_
+  refine .append (b := 224000) (by decide) (by decide) zz2d ?_
+  refine .append (b := 226000) (by decide) (by decide) zz2c ?_
+  refine .append (b := 228000) (by decide) (by decide) zz2b ?_
+  refine .append (b := 230000) (by decide) (by decide) zz2a ?_
+  refine .append (b := 232000) (by decide) (by decide) zz29 ?_
+  refine .append (b := 234000) (by decide) (by decide) zz28 ?_
+  refine .append (b := 236000) (by decide) (by decide) zz27 ?_
+  refine .append (b := 238000) (by decide) (by decide) zz26 ?_
+  refine .append (b := 240000) (by decide) (by decide) zz25 ?_
+  refine .append (b := 242000) (by decide) (by decide) zz24 ?_
+  refine .append (b := 244000) (by decide) (by decide) zz23 ?_
+  refine .append (b := 246000) (by decide) (by decide) zz22 ?_
+  refine .append (b := 248000) (by decide) (by decide) zz21 ?_
+  refine .append (b := 250000) (by decide) (by decide) zz20 ?_
   exact .done _
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
 private theorem sparseSieveCover_from_190232 : SparseSieveCover 190232 250001 := by
-  refine sparseSieveRow (b := 195996) (f := 10944) (cut := 443)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 86) sievePrimeBlocks_verified
+  refine zz02 (b := 195996) (f := 10944) (cut := 443)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 86) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 201865) (f := 11084) (cut := 449)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 87) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 201865) (f := 11084) (cut := 449)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 87) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 207826) (f := 11505) (cut := 463)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 90) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 207826) (f := 11505) (cut := 463)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 90) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 213867) (f := 11646) (cut := 467)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 91) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 213867) (f := 11646) (cut := 467)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 91) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 219993) (f := 11786) (cut := 479)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 92) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 219993) (f := 11786) (cut := 479)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 92) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 226202) (f := 12066) (cut := 491)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 94) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 226202) (f := 12066) (cut := 491)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 94) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 232471) (f := 12347) (cut := 503)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 96) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 232471) (f := 12347) (cut := 503)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 96) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 238844) (f := 12347) (cut := 503)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 96) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 238844) (f := 12347) (cut := 503)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 96) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 245262) (f := 12347) (cut := 503)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 96) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 245262) (f := 12347) (cut := 503)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 96) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 250001) (f := 12347) (cut := 503)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 96) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 250001) (f := 12347) (cut := 503)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 96) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   exact .done _
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
 private theorem sparseSieveCover_from_137287 : SparseSieveCover 137287 250001 := by
-  refine sparseSieveRow (b := 142295) (f := 6481) (cut := 449)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 87) sievePrimeBlocks_verified
+  refine zz02 (b := 142295) (f := 6481) (cut := 449)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 87) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 147370) (f := 6562) (cut := 457)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 88) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 147370) (f := 6562) (cut := 457)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 88) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 152485) (f := 6805) (cut := 467)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 91) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 152485) (f := 6805) (cut := 467)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 91) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 157648) (f := 6886) (cut := 479)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 92) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 157648) (f := 6886) (cut := 479)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 92) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 162858) (f := 6967) (cut := 487)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 93) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 162858) (f := 6967) (cut := 487)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 93) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 168128) (f := 9962) (cut := 401)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 79) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 168128) (f := 9962) (cut := 401)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 79) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 173503) (f := 10102) (cut := 409)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 80) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 173503) (f := 10102) (cut := 409)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 80) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 178986) (f := 10383) (cut := 421)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 82) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 178986) (f := 10383) (cut := 421)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 82) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 184570) (f := 10523) (cut := 431)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 83) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 184570) (f := 10523) (cut := 431)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 83) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 190232) (f := 10804) (cut := 439)
-    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 85) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 190232) (f := 10804) (cut := 439)
+    (P := sieveFreePrimes 9) (Q := sieveTailPrimes 9 85) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   exact sparseSieveCover_from_190232
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
 private theorem sparseSieveCover_from_91388 : SparseSieveCover 91388 250001 := by
-  refine sparseSieveRow (b := 95546) (f := 5185) (cut := 353)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 71) sievePrimeBlocks_verified
+  refine zz02 (b := 95546) (f := 5185) (cut := 353)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 71) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 99811) (f := 5266) (cut := 359)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 72) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 99811) (f := 5266) (cut := 359)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 72) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 104180) (f := 5428) (cut := 373)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 74) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 104180) (f := 5428) (cut := 373)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 74) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 108656) (f := 5590) (cut := 383)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 76) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 108656) (f := 5590) (cut := 383)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 76) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 113218) (f := 5671) (cut := 389)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 77) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 113218) (f := 5671) (cut := 389)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 77) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 117873) (f := 5833) (cut := 401)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 79) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 117873) (f := 5833) (cut := 401)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 79) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 122614) (f := 5914) (cut := 409)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 80) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 122614) (f := 5914) (cut := 409)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 80) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 127444) (f := 6076) (cut := 421)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 82) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 127444) (f := 6076) (cut := 421)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 82) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 132333) (f := 6238) (cut := 433)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 84) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 132333) (f := 6238) (cut := 433)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 84) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 137287) (f := 6400) (cut := 443)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 86) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 137287) (f := 6400) (cut := 443)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 86) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   exact sparseSieveCover_from_137287
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
 private theorem sparseSieveCover_from_56222 : SparseSieveCover 56222 250001 := by
-  refine sparseSieveRow (b := 59173) (f := 3889) (cut := 257)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 55) sievePrimeBlocks_verified
+  refine zz02 (b := 59173) (f := 3889) (cut := 257)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 55) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 62247) (f := 4051) (cut := 269)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 57) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 62247) (f := 4051) (cut := 269)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 57) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 65460) (f := 4132) (cut := 271)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 58) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 65460) (f := 4132) (cut := 271)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 58) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 68803) (f := 4375) (cut := 283)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 61) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 68803) (f := 4375) (cut := 283)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 61) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 72264) (f := 4456) (cut := 293)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 62) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 72264) (f := 4456) (cut := 293)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 62) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 75843) (f := 4537) (cut := 307)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 63) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 75843) (f := 4537) (cut := 307)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 63) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 79555) (f := 4699) (cut := 313)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 65) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 79555) (f := 4699) (cut := 313)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 65) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 83378) (f := 4780) (cut := 317)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 66) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 83378) (f := 4780) (cut := 317)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 66) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 87326) (f := 4942) (cut := 337)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 68) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 87326) (f := 4942) (cut := 337)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 68) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 91388) (f := 5023) (cut := 347)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 69) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 91388) (f := 5023) (cut := 347)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 69) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   exact sparseSieveCover_from_91388
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
 private theorem sparseSieveCover_from_31969 : SparseSieveCover 31969 250001 := by
-  refine sparseSieveRow (b := 34010) (f := 1965) (cut := 223)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 48) sievePrimeBlocks_verified
+  refine zz02 (b := 34010) (f := 1965) (cut := 223)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 48) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 36143) (f := 2105) (cut := 233)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 51) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 36143) (f := 2105) (cut := 233)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 51) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 38364) (f := 2152) (cut := 239)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 52) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 38364) (f := 2152) (cut := 239)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 52) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 40675) (f := 2246) (cut := 251)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 54) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 40675) (f := 2246) (cut := 251)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 54) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 43047) (f := 2293) (cut := 257)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 55) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 43047) (f := 2293) (cut := 257)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 55) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 45513) (f := 2386) (cut := 269)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 57) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 45513) (f := 2386) (cut := 269)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 57) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 48051) (f := 2433) (cut := 271)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 58) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 48051) (f := 2433) (cut := 271)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 58) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 50668) (f := 2526) (cut := 281)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 60) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 50668) (f := 2526) (cut := 281)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 60) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 53385) (f := 3727) (cut := 241)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 53) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 53385) (f := 3727) (cut := 241)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 53) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 56222) (f := 3727) (cut := 241)
-    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 53) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 56222) (f := 3727) (cut := 241)
+    (P := sieveFreePrimes 8) (Q := sieveTailPrimes 8 53) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   exact sparseSieveCover_from_56222
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
 private theorem sparseSieveCover_from_16426 : SparseSieveCover 16426 250001 := by
-  refine sparseSieveRow (b := 17631) (f := 946) (cut := 173)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 40) sievePrimeBlocks_verified
+  refine zz02 (b := 17631) (f := 946) (cut := 173)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 40) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 18916) (f := 1404) (cut := 151)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 36) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 18916) (f := 1404) (cut := 151)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 36) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 20282) (f := 1497) (cut := 163)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 38) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 20282) (f := 1497) (cut := 163)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 38) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 21734) (f := 1544) (cut := 167)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 39) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 21734) (f := 1544) (cut := 167)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 39) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 23258) (f := 1591) (cut := 173)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 40) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 23258) (f := 1591) (cut := 173)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 40) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 24873) (f := 1685) (cut := 181)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 42) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 24873) (f := 1685) (cut := 181)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 42) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 26579) (f := 1778) (cut := 193)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 44) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 26579) (f := 1778) (cut := 193)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 44) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 28378) (f := 1825) (cut := 197)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 45) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 28378) (f := 1825) (cut := 197)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 45) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 30001) (f := 1872) (cut := 199)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 46) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 30001) (f := 1872) (cut := 199)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 46) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 31969) (f := 1918) (cut := 211)
-    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 47) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 31969) (f := 1918) (cut := 211)
+    (P := sieveFreePrimes 7) (Q := sieveTailPrimes 7 47) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   exact sparseSieveCover_from_31969
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
 private theorem sparseSieveCover_from_7332 : SparseSieveCover 7332 250001 := by
-  refine sparseSieveRow (b := 8003) (f := 622) (cut := 107)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 28) sievePrimeBlocks_verified
+  refine zz02 (b := 8003) (f := 622) (cut := 107)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 28) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 8729) (f := 676) (cut := 113)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 30) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 8729) (f := 676) (cut := 113)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 30) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 9498) (f := 676) (cut := 113)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 30) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 9498) (f := 676) (cut := 113)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 30) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 10322) (f := 703) (cut := 127)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 31) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 10322) (f := 703) (cut := 127)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 31) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 11204) (f := 757) (cut := 137)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 33) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 11204) (f := 757) (cut := 137)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 33) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 12141) (f := 784) (cut := 139)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 34) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 12141) (f := 784) (cut := 139)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 34) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 13128) (f := 811) (cut := 149)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 35) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 13128) (f := 811) (cut := 149)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 35) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 14174) (f := 838) (cut := 151)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 36) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 14174) (f := 838) (cut := 151)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 36) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 15274) (f := 865) (cut := 157)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 37) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 15274) (f := 865) (cut := 157)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 37) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 16426) (f := 919) (cut := 167)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 39) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 16426) (f := 919) (cut := 167)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 39) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   exact sparseSieveCover_from_16426
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
 private theorem sparseSieveCover_from_2913 : SparseSieveCover 2913 250001 := by
-  refine sparseSieveRow (b := 3218) (f := 250) (cut := 71)
-    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 20) sievePrimeBlocks_verified
+  refine zz02 (b := 3218) (f := 250) (cut := 71)
+    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 20) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 3545) (f := 266) (cut := 73)
-    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 21) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 3545) (f := 266) (cut := 73)
+    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 21) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 3896) (f := 282) (cut := 79)
-    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 22) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 3896) (f := 282) (cut := 79)
+    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 22) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 4272) (f := 297) (cut := 83)
-    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 23) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 4272) (f := 297) (cut := 83)
+    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 23) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 4680) (f := 433) (cut := 73)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 21) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 4680) (f := 433) (cut := 73)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 21) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 5122) (f := 460) (cut := 79)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 22) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 5122) (f := 460) (cut := 79)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 22) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 5608) (f := 487) (cut := 83)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 23) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 5608) (f := 487) (cut := 83)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 23) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 6135) (f := 514) (cut := 89)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 24) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 6135) (f := 514) (cut := 89)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 24) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 6710) (f := 568) (cut := 101)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 26) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 6710) (f := 568) (cut := 101)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 26) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 7332) (f := 595) (cut := 103)
-    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 27) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 7332) (f := 595) (cut := 103)
+    (P := sieveFreePrimes 6) (Q := sieveTailPrimes 6 27) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   exact sparseSieveCover_from_7332
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 0 in
 private theorem sparseSieveCover_to_250001 : SparseSieveCover 1001 250001 := by
-  refine sparseSieveRow (b := 1118) (f := 100) (cut := 43)
-    (P := sieveFreePrimes 4) (Q := sieveTailPrimes 4 14) sievePrimeBlocks_verified
+  refine zz02 (b := 1118) (f := 100) (cut := 43)
+    (P := sieveFreePrimes 4) (Q := sieveTailPrimes 4 14) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 1246) (f := 100) (cut := 43)
-    (P := sieveFreePrimes 4) (Q := sieveTailPrimes 4 14) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 1246) (f := 100) (cut := 43)
+    (P := sieveFreePrimes 4) (Q := sieveTailPrimes 4 14) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 1393) (f := 157) (cut := 43)
-    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 14) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 1393) (f := 157) (cut := 43)
+    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 14) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 1555) (f := 172) (cut := 47)
-    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 15) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 1555) (f := 172) (cut := 47)
+    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 15) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 1734) (f := 172) (cut := 47)
-    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 15) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 1734) (f := 172) (cut := 47)
+    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 15) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 1932) (f := 188) (cut := 53)
-    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 16) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 1932) (f := 188) (cut := 53)
+    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 16) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 2144) (f := 204) (cut := 59)
-    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 17) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 2144) (f := 204) (cut := 59)
+    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 17) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 2379) (f := 219) (cut := 61)
-    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 18) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 2379) (f := 219) (cut := 61)
+    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 18) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 2639) (f := 219) (cut := 61)
-    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 18) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 2639) (f := 219) (cut := 61)
+    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 18) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  refine sparseSieveRow (b := 2913) (f := 235) (cut := 67)
-    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 19) sievePrimeBlocks_verified
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+  refine zz02 (b := 2913) (f := 235) (cut := 67)
+    (P := sieveFreePrimes 5) (Q := sieveTailPrimes 5 19) zz00
     (by decide +kernel) (by decide) (by decide) (by decide)
-    (by rw [sieveTailPairCost]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
+    (by rw [zz01]; decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
   exact sparseSieveCover_from_2913
 
 end ErdosSelfridge
@@ -5427,7 +5427,7 @@ private theorem scan_sound {M φ D n t : ℕ} (h : scan M φ D n t (prefixCount 
     · simpa [he] using h.1
     · exact ih h.2 (by omega) (by omega)
 
-private theorem card_le_of_scan {M D : ℕ} (hM : 0 < M)
+private theorem zz14 {M D : ℕ} (hM : 0 < M)
     (h : scan M M.totient D (M - 1) 0 0 = true) (x : ℕ) :
     M * (coprimeUpTo M x).card ≤ M.totient * x + D := by
   have hmod : x % M ≤ M - 1 := by have := Nat.mod_lt x hM; omega
@@ -5446,31 +5446,31 @@ private theorem card_le_of_scan {M D : ℕ} (hM : 0 < M)
     omega
 
 private theorem coprime_card_1 (x : ℕ) : (coprimeUpTo 1 x).card ≤ x := by
-  simpa using card_le_of_scan (M := 1) (D := 0) (by decide) (by decide) x
+  simpa using zz14 (M := 1) (D := 0) (by decide) (by decide) x
 
 private theorem coprime_card_2 (x : ℕ) : 2 * (coprimeUpTo 2 x).card ≤ x + 1 := by
   have hφ : Nat.totient 2 = 1 := by decide
-  simpa [hφ] using card_le_of_scan (M := 2) (D := 1) (by decide) (by decide) x
+  simpa [hφ] using zz14 (M := 2) (D := 1) (by decide) (by decide) x
 
 private theorem coprime_card_6 (x : ℕ) : 6 * (coprimeUpTo 6 x).card ≤ 2*x + 4 := by
   have hφ : Nat.totient 6 = 2 := by decide
-  simpa [hφ] using card_le_of_scan (M := 6) (D := 4) (by decide) (by decide) x
+  simpa [hφ] using zz14 (M := 6) (D := 4) (by decide) (by decide) x
 
 private theorem coprime_card_30 (x : ℕ) : 30 * (coprimeUpTo 30 x).card ≤ 8*x + 28 := by
   have hφ : Nat.totient 30 = 8 := by decide
-  simpa [hφ] using card_le_of_scan (M := 30) (D := 28) (by decide) (by decide) x
+  simpa [hφ] using zz14 (M := 30) (D := 28) (by decide) (by decide) x
 
 set_option maxRecDepth 10000 in
 private theorem coprime_card_210 (x : ℕ) : 210 * (coprimeUpTo 210 x).card ≤ 48*x + 318 := by
   have hφ : Nat.totient 210 = 48 := by decide
-  simpa [hφ] using card_le_of_scan (M := 210) (D := 318) (by decide) (by rw [hφ]; decide) x
+  simpa [hφ] using zz14 (M := 210) (D := 318) (by decide) (by rw [hφ]; decide) x
 
 set_option maxRecDepth 30000 in
 set_option maxHeartbeats 1000000 in
 private theorem coprime_card_2310 (x : ℕ) :
     2310 * (coprimeUpTo 2310 x).card ≤ 480*x + 5820 := by
   have hφ : Nat.totient 2310 = 480 := by decide
-  simpa [hφ] using card_le_of_scan (M := 2310) (D := 5820) (by decide) (by rw [hφ]; decide) x
+  simpa [hφ] using zz14 (M := 2310) (D := 5820) (by decide) (by rw [hφ]; decide) x
 
 end CubicSmoothCover
 
@@ -5808,7 +5808,7 @@ private theorem prime_dvd_multinomial42 {m p : ℕ} (hm : 40 ≤ m)
     rw [← Nat.support_factorization, Finsupp.mem_support_iff]
     exact hf.ne' : p ∈ (multinomial42 m).primeFactors)
 
-private theorem weighted_binomial (m a b : ℕ) (hb : b ≤ a) :
+private theorem zz2r (m a b : ℕ) (hb : b ≤ a) :
     (a*m).choose (b*m) * (b^b * (a-b)^(a-b))^m ≤ (a^a)^m := by
   have hm : b*m ≤ a*m := Nat.mul_le_mul_right m hb
   have hs := single_le_sum (s := range (a*m+1))
@@ -5823,9 +5823,9 @@ private theorem weighted_binomial (m a b : ℕ) (hb : b ≤ a) :
 private theorem multinomial42_bound (m : ℕ) :
     multinomial42 m * ((21^42 * 14^14 * 7^7 * 6^6 : ℕ)^m) ≤
       ((42^42 * 21^21 * 7^7 : ℕ)^m) := by
-  have h1 := weighted_binomial m 42 21 (by decide)
-  have h2 := weighted_binomial m 21 14 (by decide)
-  have h3 := weighted_binomial m 7 6 (by decide)
+  have h1 := zz2r m 42 21 (by decide)
+  have h2 := zz2r m 21 14 (by decide)
+  have h3 := zz2r m 7 6 (by decide)
   simp only [show 42-21=21 by decide, show 21-14=7 by decide,
     show 7-6=1 by decide, one_pow, mul_one] at h1 h2 h3
   have h := Nat.mul_le_mul (Nat.mul_le_mul h1 h2) h3
@@ -6075,7 +6075,7 @@ end CubicPrimeCount
 
 namespace ErdosSelfridge
 
-private theorem scaled_prod_ge_of_card_below_shift (A : Finset ℕ) (D a b : ℕ) 
+private theorem zz1o (A : Finset ℕ) (D a b : ℕ) 
     (hA : ∀ j ∈ A, 0 < j)
     (hcount : ∀ x, a * (A.filter (· ≤ x)).card ≤ b * x + a*D) :
     a ^ (A.card - D) * (A.card - D).factorial ≤ b ^ (A.card - D) * A.prod id := by
@@ -6132,7 +6132,7 @@ private theorem factor_cover_ratios {n k l : ℕ} (hk : 3 ≤ k) (hl : 3 ≤ l) 
     (hcover : ∀ j ∈ S, ∃ u ∈ U, ∃ v ∈ V, u * v = powerFreePart l j) :
     S.card ≤ U.card + (CubicSmoothCover.ratios V).card := by
   have h0 (j : ℕ) (hj : j ∈ S) : j ≠ 0 := by have := (mem_Icc.mp (hSI hj)).1; omega
-  rw [← card_image_of_injOn (powerFreePart_injOn_interval hk (by omega) hn S hSI)]
+  rw [← card_image_of_injOn (zz0c hk (by omega) hn S hSI)]
   apply CubicSmoothCover.pair_count_ratios (S.image (powerFreePart l)) U V hU hV
   · intro a ha
     obtain ⟨j, hj, rfl⟩ := mem_image.mp ha
@@ -6143,9 +6143,9 @@ private theorem factor_cover_ratios {n k l : ℕ} (hk : 3 ≤ k) (hl : 3 ≤ l) 
   obtain ⟨y, hy, rfl⟩ := mem_image.mp hc
   obtain ⟨z, hz, rfl⟩ := mem_image.mp hd
   have hp (p : ℕ) : (w * x).factorization p % l = (y * z).factorization p % l := by
-    rw [← powerFreePart_mul_residue (h0 w hw) (h0 x hx),
-      ← powerFreePart_mul_residue (h0 y hy) (h0 z hz), hprod]
-  have he := interval_products_residue_injective (r := 2) hk hn (by decide) (by omega)
+    rw [← zz1i (h0 w hw) (h0 x hx),
+      ← zz1i (h0 y hy) (h0 z hz), hprod]
+  have he := zz09 (r := 2) hk hn (by decide) (by omega)
     (w ::ₘ x ::ₘ 0) (y ::ₘ z ::ₘ 0) (by simp) (by simp)
     (by intro j hj; simp only [Multiset.mem_cons, Multiset.notMem_zero, or_false] at hj
         rcases hj with rfl | rfl
@@ -6163,12 +6163,12 @@ private theorem powerFreePart_cubic_prod_lower {n k l : ℕ} (hk : 3 ≤ k) (hl 
     10000^(S.card-520) * (S.card-520).factorial ≤
       2281^(S.card-520) * ∏ j ∈ S, powerFreePart l j := by
   let f := powerFreePart l
-  have hi : Set.InjOn f S := powerFreePart_injOn_interval hk (by omega) hn S hS
+  have hi : Set.InjOn f S := zz0c hk (by omega) hn S hS
   let A := S.image f
   have hA (a : ℕ) (ha : a ∈ A) : 0 < a := by
     obtain ⟨j, hj, rfl⟩ := mem_image.mp ha
     have hjpos := (mem_Icc.mp (hS hj)).1
-    exact Nat.pos_of_ne_zero (powerFreePart_nonzero (by omega))
+    exact Nat.pos_of_ne_zero (zz0a (by omega))
   have hcount (x : ℕ) : 10000 * (A.filter (· ≤ x)).card ≤ 2281*x + 10000*520 := by
     let T := S.filter (fun j => f j ≤ x)
     have he : A.filter (· ≤ x) = T.image f := by
@@ -6191,7 +6191,7 @@ private theorem powerFreePart_cubic_prod_lower {n k l : ℕ} (hk : 3 ≤ k) (hl 
     have hV : (CubicSmoothCover.ratios V).card ≤ 513 := CubicSmoothCover.ratios_100_card
     change 10000 * T.card ≤ 2281 * x + 10000 * 520
     omega
-  have h := scaled_prod_ge_of_card_below_shift A 520 10000 2281 hA hcount
+  have h := zz1o A 520 10000 2281 hA hcount
   simpa only [A, card_image_of_injOn hi, prod_image hi, id_eq] using h
 
 private theorem log_ratio_lower : (147/100:ℝ) ≤ Real.log (10000/2281) := by
@@ -6210,7 +6210,7 @@ private theorem explicit_factorial_ratio {k : ℕ} (hk : 250000 ≤ k) :
   have hk0 : 0 < (k : ℝ) := by exact_mod_cast (show 0 < k by omega)
   have hkR : (250000 : ℝ) ≤ k := by exact_mod_cast hk
   have hlog := CubicPrimeCount.log250000_ge.trans (Real.log_le_log (by norm_num) hkR)
-  have hp := CubicPrimeCount.prime_count primorial_le_seven_halves_pow hk
+  have hp := CubicPrimeCount.prime_count zz0n hk
   have hp' : (Nat.primeCounting k : ℝ) ≤ (128/1200:ℝ)*k := by
     have h := mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg (Nat.primeCounting k))
     linarith
@@ -6254,7 +6254,7 @@ private theorem explicit_factorial_ratio {k : ℕ} (hk : 250000 ≤ k) :
     _ = _ := mul_comm _ _
 
 /-- A prime exponent obstruction for every width at least 250,000. -/
-theorem large_prime_exponent_obstruction_explicit {n k l : ℕ} (hk : 250000 ≤ k)
+theorem zz17 {n k l : ℕ} (hk : 250000 ≤ k)
     (hl : 3 ≤ l) (hn : k ^ l < n) :
     ∃ p, k ≤ p ∧ p.Prime ∧
       ¬ (l ∣ Nat.factorization (∏ m ∈ Icc (n + 1) (n + k), m) p) := by
@@ -6287,22 +6287,22 @@ end ErdosSelfridge
 theorem OMA.solution : type_of% @Erdos930.erdos_930.variants.consecutive_strong := by
   intro k l n hk hl hend
   by_cases heven : 2 ∣ l
-  · exact ErdosSelfridge.consecutive_strong_of_even_exponent hk heven hend
+  · exact ErdosSelfridge.zz0q hk heven hend
   by_cases hsmall : k ≤ 1000
-  · exact ErdosSelfridge.consecutive_strong_through_thousand hk hsmall hl hend
+  · exact ErdosSelfridge.zz1l hk hsmall hl hend
   have hlodd : l = 3 ∨ 5 ≤ l := by omega
   by_cases hmiddle : k < 250000
-  · exact ErdosSelfridge.consecutive_strong_of_sparse_sieve_cover
+  · exact ErdosSelfridge.zz1a
       ErdosSelfridge.sparseSieveCover_to_250001 k l n (by omega) (by omega) hk hlodd hend
   by_cases hshort : n ≤ k
-  · exact ErdosSelfridge.short_interval k l n hk hl hend hshort
+  · exact ErdosSelfridge.zz0m k l n hk hl hend hshort
   by_contra! hdiv
-  obtain ⟨i, hi, p, hpk, hp, hd⟩ := SylvesterSchur.exists_large_prime
+  obtain ⟨i, hi, p, hpk, hp, hd⟩ := SylvesterSchur.zz0w
     (show k < n + 1 by omega) (show 0 < k by omega)
   have hi' := mem_range.mp hi
   have hm : n + 1 + i ∈ Icc (n + 1) (n + k) := mem_Icc.mpr ⟨by omega, by omega⟩
-  have hgt := ErdosSelfridge.modulus_growth_of_large_prime (by omega) hl hpk hp hm hd
+  have hgt := ErdosSelfridge.zz07 (by omega) hl hpk hp hm hd
     (hdiv p hpk.le hp)
-  obtain ⟨q, hqk, hq, hqnd⟩ := ErdosSelfridge.large_prime_exponent_obstruction_explicit
+  obtain ⟨q, hqk, hq, hqnd⟩ := ErdosSelfridge.zz17
     (show 250000 ≤ k by omega) (show 3 ≤ l by omega) hgt
   exact hqnd (hdiv q hqk hq)

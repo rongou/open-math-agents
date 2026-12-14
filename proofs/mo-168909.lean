@@ -1,125 +1,76 @@
 import OMAStatements.S_mo_168909
-import Mathlib
 
-open scoped Manifold ContDiff TensorProduct BoundedContinuousFunction
 open OMA.S_mo_168909
+open scoped Manifold ContDiff TensorProduct
 
-private abbrev E0 : Type := Fin 0 → ℝ
+private abbrev E₀ := Fin 0 → ℝ
+private abbrev A₀ := BoundedContinuousFunction ℕ ℂ
+private noncomputable abbrev I₀ := 𝓘(ℝ, E₀)
 
-private def natChart (n : ℕ) : OpenPartialHomeomorph ℕ E0 where
-  toFun := fun _ => 0
-  invFun := fun _ => n
-  source := {n}
-  target := Set.univ
-  map_source' := fun _ _ => trivial
-  map_target' := fun _ _ => rfl
-  left_inv' := fun _ hx => hx.symm
-  right_inv' := fun _ _ => Subsingleton.elim _ _
-  open_source := isOpen_discrete _
-  open_target := isOpen_univ
-  continuousOn_toFun := continuousOn_const
-  continuousOn_invFun := continuousOn_const
-
-private local instance : ChartedSpace E0 ℕ where
-  atlas := Set.range natChart
-  chartAt := natChart
-  mem_chart_source := fun _ => rfl
-  chart_mem_atlas := fun n => ⟨n, rfl⟩
-
-private local instance : HasGroupoid ℕ (contDiffGroupoid ∞ (𝓘(ℝ, E0))) :=
-  ⟨fun {e₁ e₂} he₁ he₂ => by
-    rcases he₁ with ⟨n₁, rfl⟩
-    rcases he₂ with ⟨n₂, rfl⟩
-    refine ⟨?_, ?_⟩
-    · change ContDiffOn ℝ ∞ _ _
-      simpa [Function.comp_def, natChart] using
-        (contDiffOn_const (c := (0 : E0)) (n := (∞ : WithTop ℕ∞)))
-    · change ContDiffOn ℝ ∞ _ _
-      simpa [Function.comp_def, natChart] using
-        (contDiffOn_const (c := (0 : E0)) (n := (∞ : WithTop ℕ∞)))⟩
-
-private local instance : IsManifold (𝓘(ℝ, E0)) ∞ ℕ := ⟨⟩
-
-private noncomputable def basisFn (n : ℕ) : ℕ →ᵇ ℂ :=
+private noncomputable def spike (n : ℕ) : A₀ :=
   BoundedContinuousFunction.mkOfBound
-    ⟨fun m => if m = n then (1 : ℂ) else 0, continuous_of_discreteTopology⟩ 1
-    (fun m₁ m₂ => by
-      by_cases h1 : m₁ = n <;> by_cases h2 : m₂ = n <;> simp [h1, h2])
+    ⟨fun m => if m = n then 1 else 0, continuous_of_discreteTopology⟩ 1 (by
+      intro x y
+      change dist (if x = n then (1 : ℂ) else 0) (if y = n then 1 else 0) ≤ 1
+      by_cases hx : x = n <;> by_cases hy : y = n <;> simp [hx, hy])
 
-private lemma basisFn_apply (n m : ℕ) : basisFn n m = if m = n then (1 : ℂ) else 0 := rfl
+private lemma spike_apply (n m : ℕ) :
+    spike n m = if m = n then 1 else 0 := rfl
 
-private noncomputable def targetMap : C^∞⟮𝓘(ℝ, E0), ℕ; 𝓘(ℝ, ℕ →ᵇ ℂ), ℕ →ᵇ ℂ⟯ :=
-  ⟨basisFn, fun n => by
-    rw [contMDiffAt_iff]
-    refine ⟨continuous_of_discreteTopology.continuousAt, ?_⟩
-    have hconst : (extChartAt (𝓘(ℝ, ℕ →ᵇ ℂ)) (basisFn n)) ∘ basisFn ∘
-        (extChartAt (𝓘(ℝ, E0)) n).symm = fun _ => basisFn n := by
-      ext x m
-      rfl
-    rw [hconst]
-    exact contDiffWithinAt_const⟩
-
-private lemma range_in_finSpan
-    (z : C^∞⟮𝓘(ℝ, E0), ℕ; 𝓘(ℝ), ℝ⟯ ⊗[ℝ] (ℕ →ᵇ ℂ)) :
-    ∃ S : Finset (ℕ →ᵇ ℂ),
-      ∀ n : ℕ, canonical (𝓘(ℝ, E0)) ℕ (ℕ →ᵇ ℂ) z n ∈
-        Submodule.span ℝ (S : Set (ℕ →ᵇ ℂ)) := by
+private lemma independent_spike : LinearIndependent ℝ spike := by
   classical
-  induction z using TensorProduct.induction_on with
+  rw [linearIndependent_iff']
+  intro s g h i hi
+  let ev : A₀ →+ ℂ :=
+    { toFun := fun a => a i
+      map_zero' := rfl
+      map_add' := fun _ _ => rfl }
+  have he := congrArg ev h
+  rw [map_sum, map_zero, Finset.sum_eq_single i] at he
+  · change g i • spike i i = (0 : ℂ) at he
+    simpa [spike_apply, Complex.real_smul] using he
+  · intro j hj hji
+    change g j • spike j i = (0 : ℂ)
+    simp [spike_apply, Ne.symm hji]
+  · exact fun hn => False.elim (hn hi)
+
+private lemma tensor_values [ChartedSpace E₀ ℕ]
+    (t : C^∞⟮I₀, ℕ; 𝓘(ℝ), ℝ⟯ ⊗[ℝ] A₀) :
+    ∃ s : Finset A₀, ∀ n : ℕ, canonical I₀ ℕ A₀ t n ∈ Submodule.span ℝ (s : Set A₀) := by
+  classical
+  induction t using TensorProduct.induction_on with
   | zero =>
-    refine ⟨∅, fun n => ?_⟩
-    simp [map_zero]
+    exact ⟨∅, fun n => by simp⟩
   | tmul f a =>
     refine ⟨{a}, fun n => ?_⟩
-    have hval : canonical (𝓘(ℝ, E0)) ℕ (ℕ →ᵇ ℂ) (f ⊗ₜ[ℝ] a) n = f n • a := rfl
-    rw [hval]
+    change f n • a ∈ _
     exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
-  | add z₁ z₂ h₁ h₂ =>
-    obtain ⟨S₁, hS₁⟩ := h₁
-    obtain ⟨S₂, hS₂⟩ := h₂
-    refine ⟨S₁ ∪ S₂, fun n => ?_⟩
+  | add t u ht hu =>
+    obtain ⟨s, hs⟩ := ht
+    obtain ⟨r, hr⟩ := hu
+    refine ⟨s ∪ r, fun n => ?_⟩
     rw [map_add]
+    change canonical I₀ ℕ A₀ t n + canonical I₀ ℕ A₀ u n ∈ _
+    rw [Finset.coe_union]
     exact Submodule.add_mem _
-      (Submodule.span_mono (by simp) (hS₁ n))
-      (Submodule.span_mono (by simp) (hS₂ n))
-
-private lemma disproof_aux : ¬ Function.Bijective (canonical (𝓘(ℝ, E0)) ℕ (ℕ →ᵇ ℂ)) := by
-  intro hbij
-  obtain ⟨z, hz⟩ := hbij.2 targetMap
-  obtain ⟨S, hS⟩ := range_in_finSpan z
-  let W : Submodule ℝ (ℕ →ᵇ ℂ) := Submodule.span ℝ (S : Set (ℕ →ᵇ ℂ))
-  have : Module.Finite ℝ W := Module.Finite.span_of_finite ℝ S.finite_toSet
-  let k : ℕ := Module.finrank ℝ W
-  have hmem : ∀ n : ℕ, basisFn n ∈ W := fun n => by
-    have h := hS n
-    rw [hz] at h
-    exact h
-  let v : Fin (k + 1) → W := fun i => ⟨basisFn i.val, hmem i.val⟩
-  have hli : LinearIndependent ℝ v := by
-    rw [Fintype.linearIndependent_iff]
-    intro c hc i
-    have hc_val : (∑ j : Fin (k + 1), c j • basisFn j.val : ℕ →ᵇ ℂ) = 0 := by
-      have h1 := congrArg Subtype.val hc
-      simpa [v] using h1
-    have heval := congrArg (fun f : ℕ →ᵇ ℂ => f i.val) hc_val
-    simp only [BoundedContinuousFunction.coe_sum, BoundedContinuousFunction.coe_smul,
-      BoundedContinuousFunction.coe_zero, Finset.sum_apply, Pi.zero_apply,
-      basisFn_apply] at heval
-    have hsingle : (∑ j : Fin (k + 1), c j • (if i.val = j.val then (1 : ℂ) else 0)) =
-        c i • (1 : ℂ) := by
-      rw [Finset.sum_eq_single i]
-      · simp
-      · intro j _ hji
-        have hne : i.val ≠ j.val := fun h => hji (Fin.ext h).symm
-        simp [hne]
-      · intro hi; exact absurd (Finset.mem_univ i) hi
-    rw [hsingle, Complex.real_smul, mul_one] at heval
-    exact Complex.ofReal_eq_zero.mp heval
-  have hle : Fintype.card (Fin (k + 1)) ≤ Module.finrank ℝ W :=
-    hli.fintype_card_le_finrank
-  rw [Fintype.card_fin] at hle
-  omega
+      (Submodule.span_mono Set.subset_union_left (hs n))
+      (Submodule.span_mono Set.subset_union_right (hr n))
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_168909.main) := by
-  intro hall
-  exact disproof_aux (hall E0 E0 (𝓘(ℝ, E0)) ℕ (ℕ →ᵇ ℂ))
+  classical
+  intro h
+  let : ChartedSpace E₀ ℕ := ChartedSpace.ofDiscreteTopology
+  let : IsManifold I₀ ∞ ℕ := IsManifold.of_discreteTopology ∞
+  let f : C^∞⟮I₀, ℕ; 𝓘(ℝ, A₀), A₀⟯ := ⟨spike, contMDiff_of_discreteTopology⟩
+  obtain ⟨t, ht⟩ := (@h E₀ _ _ _ E₀ _ I₀ _ ℕ _ _ _ _ _ A₀ _).2 f
+  obtain ⟨s, hs⟩ := tensor_values t
+  rw [ht] at hs
+  change ∀ n, spike n ∈ Submodule.span ℝ (s : Set A₀) at hs
+  let V := Submodule.span ℝ (s : Set A₀)
+  let : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ s.finite_toSet
+  let v : ℕ → V := fun n => ⟨spike n, hs n⟩
+  have hv : LinearIndependent ℝ v := LinearIndependent.of_comp V.subtype independent_spike
+  have hn : LinearIndependent ℝ (fun i : Fin (Module.finrank ℝ V + 1) => v i.val) :=
+    hv.comp Fin.val Fin.val_injective
+  have hc := hn.fintype_card_le_finrank
+  simp at hc

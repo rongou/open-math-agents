@@ -128,6 +128,20 @@ if [[ $MODULE != Mathlib && $MODULE != FormalConjectures.* ]]; then
       exit 2
     fi
   }
+  # On a contributor's machine (tools/oma.sh sets OMA_LINT_MERGED=1) the merged reductions and statements the
+  # submission imports are compiled from main as they are, often with no sandbox: lint them first (tools/lint.py
+  # --merged), and compile nothing if one is refused.
+  if [[ ${OMA_LINT_MERGED:-} == 1 ]]; then
+    MLINT="$(python3 -I "$ROOT/tools/lint.py" --merged "$FC" "$MODULE" 2>&1)" || {
+      emit fault "lint refused merged files that $MODULE imports, so nothing was compiled: $(python3 -I -c '
+import json, sys
+try:
+    print("; ".join(json.loads(sys.argv[1])["errors"][:5]))
+except Exception:
+    print("lint failed: " + sys.argv[1][-300:])' "$MLINT")"
+      exit 2
+    }
+  fi
 fi
 TYPE="$(field type)"
 if [ "$MODULE" != "Mathlib" ]; then

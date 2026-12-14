@@ -10,31 +10,23 @@ private lemma weights (s : Finset ℝ) (f : ℝ → ℝ) : ∃ w : ℝ → ℝ, 
   | empty => exact ⟨0, by simp⟩
   | insert a s ha ih =>
     obtain ⟨w,hw⟩ := ih
-    have hn : a ∉ s := fun h => (lt_irrefl a) (ha a h)
-    let v := fun x => if x = a then f a - ∑ z ∈ s, w z else w x
-    have hv : ∀ x ∈ s, v x = w x := fun x hx => if_neg (ha x hx).ne
-    refine ⟨v, ?_⟩
-    intro t ht
-    rw [Finset.sum_insert hn]
+    let v (x : ℝ) := if x = a then f a - ∑ z ∈ s, w z else w x
+    refine ⟨v, fun t ht => ?_⟩
+    rw [Finset.sum_insert (fun h => lt_irrefl a (ha a h)),
+      Finset.sum_congr rfl (fun x hx => show (if x ≤ t then v x else 0) =
+        (if x ≤ t then w x else 0) by simp only [v, if_neg (ha x hx).ne])]
     rcases Finset.mem_insert.mp ht with rfl | ht
-    · simp only [le_refl, if_true]
-      have hh : (∑ x ∈ s, if x ≤ t then v x else 0) = ∑ x ∈ s, w x := by
-        apply Finset.sum_congr rfl
-        intro x hx
-        rw [if_pos (ha x hx).le,hv x hx]
-      rw [hh]
-      simp [v]
-    · rw [if_neg (not_le.mpr (ha t ht)),zero_add,← hw t ht]
-      exact Finset.sum_congr rfl fun x hx => by rw [hv x hx]
+    · have hs : (∑ x ∈ s, if x ≤ t then w x else 0) = ∑ x ∈ s, w x :=
+        Finset.sum_congr rfl fun x hx => if_pos (ha x hx).le
+      simp [v, hs]
+    · simpa [not_le.mpr (ha t ht)] using hw t ht
 
 private lemma intervalWeights (s : Finset ℝ) (f : ℝ →ₗ[ℚ] ℝ) : ∃ w : ℝ → ℝ,
     ∀ l ∈ s, ∀ r ∈ s, l ≤ r → f (r-l) = ∑ x ∈ s, if l < x ∧ x ≤ r then w x else 0 := by
   obtain ⟨w,h⟩ := weights s f
-  refine ⟨w, ?_⟩
-  intro l hl r hr hle
+  refine ⟨w, fun l hl r hr hle => ?_⟩
   rw [map_sub, ← h r hr, ← h l hl, ← Finset.sum_sub_distrib]
-  apply Finset.sum_congr rfl
-  intro x hx
+  refine Finset.sum_congr rfl fun x _ => ?_
   split_ifs <;> simp_all <;> linarith
 
 private lemma grid (D : Finset Rect) (X Y : Finset ℝ) (w v : ℝ → ℝ) :
@@ -44,17 +36,13 @@ private lemma grid (D : Finset Rect) (X Y : Finset ℝ) (w v : ℝ → ℝ) :
   classical
   simp_rw [Finset.sum_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro x hx
+  refine Finset.sum_congr rfl fun x _ => ?_
   rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro y hy
+  refine Finset.sum_congr rfl fun y _ => ?_
   calc
     _ = ∑ c ∈ D, if c.contains x y then w x * v y else 0 := by
-      apply Finset.sum_congr rfl
-      intro c hc
-      unfold Rect.contains
-      split_ifs <;> simp_all
+      refine Finset.sum_congr rfl fun c _ => ?_
+      unfold Rect.contains; split_ifs <;> simp_all
     _ = _ := by rw [← Finset.sum_filter]; simp [cover]
 
 private lemma invariant (R S : Finset Rect) (h : ∀ x y, cover R x y = cover S x y)
@@ -71,9 +59,12 @@ private lemma invariant (R S : Finset Rect) (h : ∀ x y, cover R x y = cover S 
     rw [← grid]
     apply Finset.sum_congr rfl
     intro c hc
-    have hd := ht hc
-    rw [hw c.l (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hd)) c.r (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hd)) c.lr.le,
-        hv c.b (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hd)) c.t (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hd)) c.bt.le]
+    rw [hw c.l ?_ c.r ?_ c.lr.le, hv c.b ?_ c.t ?_ c.bt.le]
+    all_goals
+      first
+      | exact Finset.mem_union_left _ (Finset.mem_image_of_mem _ (ht hc))
+      | exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ (ht hc))
+
   rw [key R Finset.subset_union_left, key S Finset.subset_union_right]
   simp_rw [h]
 

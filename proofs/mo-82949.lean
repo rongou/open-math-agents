@@ -6,7 +6,7 @@ private noncomputable def h : GO := GeneralLinearGroup.map PowerSeries.C s
 private theorem bad : ¬ base (inc h) := by
   rintro ⟨a, ha, hz⟩
   have he := congrArg (fun u : GK => u.val 1 0) ha
-  simp only [inc, GeneralLinearGroup.map_apply] at he
+  simp [inc] at he
   have hh := HahnSeries.ofPowerSeries_injective he
   rw [hh] at hz
   simp [h, GeneralLinearGroup.map_apply, s, GeneralLinearGroup.mkOfDetNeZero] at hz
@@ -16,7 +16,7 @@ private theorem good : base 1 := by
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_82949.main) := by
   rintro ⟨S,H⟩
   have eq := Quot.sound (Rel.balance (1 : GK) ((inc h)⁻¹) h)
-  simp only [one_mul, mul_inv_cancel] at eq
+  simp at eq
   have hs := (H 1 1).2 ⟨good, good⟩
   rw [← eq] at hs
   exact bad ((H _ _).1 hs).1

@@ -12,23 +12,23 @@ section MatchingPoly
 
 variable {V : Type} [Fintype V] [DecidableEq V]
 
-def IsMatchingOn (G : SimpleGraph V) (S : Finset V) (π : Equiv.Perm V) : Prop :=
+def q9 (G : SimpleGraph V) (S : Finset V) (π : Equiv.Perm V) : Prop :=
   (∀ v, π (π v) = v) ∧ (∀ v, v ∉ S → π v = v) ∧ (∀ v, π v = v ∨ G.Adj (π v) v)
 
 instance instDecidableIsMatchingOn (G : SimpleGraph V) [DecidableRel G.Adj]
-    (S : Finset V) (π : Equiv.Perm V) : Decidable (IsMatchingOn G S π) := by
-  unfold IsMatchingOn
+    (S : Finset V) (π : Equiv.Perm V) : Decidable (q9 G S π) := by
+  unfold q9
   infer_instance
 
-noncomputable def matchingPolyOn (G : SimpleGraph V) [DecidableRel G.Adj]
+noncomputable def q1 (G : SimpleGraph V) [DecidableRel G.Adj]
     (S : Finset V) : Polynomial ℝ :=
-  ∑ π ∈ Finset.univ.filter (IsMatchingOn G S),
+  ∑ π ∈ Finset.univ.filter (q9 G S),
     ((Equiv.Perm.sign π : ℤ) : ℝ) • Polynomial.X ^ (S.filter (fun v => π v = v)).card
 
-lemma matchingPolyOn_empty (G : SimpleGraph V) [DecidableRel G.Adj] :
-    matchingPolyOn G ∅ = 1 := by
-  unfold matchingPolyOn
-  have hfilt : Finset.univ.filter (IsMatchingOn G ∅) = {1} := by
+lemma q30 (G : SimpleGraph V) [DecidableRel G.Adj] :
+    q1 G ∅ = 1 := by
+  unfold q1
+  have hfilt : Finset.univ.filter (q9 G ∅) = {1} := by
     ext π
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
     constructor
@@ -40,14 +40,14 @@ lemma matchingPolyOn_empty (G : SimpleGraph V) [DecidableRel G.Adj] :
   rw [hfilt, Finset.sum_singleton]
   simp
 
-lemma matchingPolyOn_rec (G : SimpleGraph V) [DecidableRel G.Adj]
+lemma q35 (G : SimpleGraph V) [DecidableRel G.Adj]
     (S : Finset V) (u : V) (hu : u ∈ S) :
-    matchingPolyOn G S =
-      Polynomial.X * matchingPolyOn G (S.erase u) -
-      ∑ v ∈ S.filter (G.Adj u), matchingPolyOn G ((S.erase u).erase v) := by
+    q1 G S =
+      Polynomial.X * q1 G (S.erase u) -
+      ∑ v ∈ S.filter (G.Adj u), q1 G ((S.erase u).erase v) := by
   classical
-  unfold matchingPolyOn
-  set M := Finset.univ.filter (IsMatchingOn G S)
+  unfold q1
+  set M := Finset.univ.filter (q9 G S)
   have hsplit :
       ∑ π ∈ M, ((Equiv.Perm.sign π : ℤ) : ℝ) • (Polynomial.X : Polynomial ℝ) ^ (S.filter (fun w => π w = w)).card =
       (∑ π ∈ M.filter (fun π => π u = u),
@@ -56,16 +56,16 @@ lemma matchingPolyOn_rec (G : SimpleGraph V) [DecidableRel G.Adj]
         ((Equiv.Perm.sign π : ℤ) : ℝ) • (Polynomial.X : Polynomial ℝ) ^ (S.filter (fun w => π w = w)).card) := by
     exact (Finset.sum_filter_add_sum_filter_not M (fun π => π u = u) _).symm
   rw [hsplit]
-  -- Part 1: π u = u corresponds to IsMatchingOn G (S.erase u)
+  -- Part 1: π u = u corresponds to q9 G (S.erase u)
   have h1 :
       ∑ π ∈ M.filter (fun π => π u = u),
         ((Equiv.Perm.sign π : ℤ) : ℝ) • (Polynomial.X : Polynomial ℝ) ^ (S.filter (fun w => π w = w)).card =
-      Polynomial.X * ∑ π ∈ Finset.univ.filter (IsMatchingOn G (S.erase u)),
+      Polynomial.X * ∑ π ∈ Finset.univ.filter (q9 G (S.erase u)),
         ((Equiv.Perm.sign π : ℤ) : ℝ) • (Polynomial.X : Polynomial ℝ) ^ ((S.erase u).filter (fun w => π w = w)).card := by
     rw [Finset.mul_sum]
-    have hset : M.filter (fun π => π u = u) = Finset.univ.filter (IsMatchingOn G (S.erase u)) := by
+    have hset : M.filter (fun π => π u = u) = Finset.univ.filter (q9 G (S.erase u)) := by
       ext π
-      simp only [M, Finset.mem_filter, Finset.mem_univ, true_and, IsMatchingOn, Finset.mem_erase]
+      simp only [M, Finset.mem_filter, Finset.mem_univ, true_and, q9, Finset.mem_erase]
       constructor
       · rintro ⟨⟨hinv, hout, hadj⟩, hfix⟩
         refine ⟨hinv, ?_, hadj⟩
@@ -104,7 +104,7 @@ lemma matchingPolyOn_rec (G : SimpleGraph V) [DecidableRel G.Adj]
       ∑ π ∈ M.filter (fun π => π u ≠ u),
         ((Equiv.Perm.sign π : ℤ) : ℝ) • (Polynomial.X : Polynomial ℝ) ^ (S.filter (fun w => π w = w)).card =
       - ∑ v ∈ S.filter (G.Adj u),
-          ∑ π ∈ Finset.univ.filter (IsMatchingOn G ((S.erase u).erase v)),
+          ∑ π ∈ Finset.univ.filter (q9 G ((S.erase u).erase v)),
             ((Equiv.Perm.sign π : ℤ) : ℝ) •
               (Polynomial.X : Polynomial ℝ) ^ (((S.erase u).erase v).filter (fun w => π w = w)).card := by
     rw [← Finset.sum_neg_distrib]
@@ -117,7 +117,7 @@ lemma matchingPolyOn_rec (G : SimpleGraph V) [DecidableRel G.Adj]
       symm
       apply Finset.sum_fiberwise_of_maps_to
       intro π hπ
-      simp only [M, Finset.mem_filter, Finset.mem_univ, true_and, IsMatchingOn] at hπ ⊢
+      simp only [M, Finset.mem_filter, Finset.mem_univ, true_and, q9] at hπ ⊢
       rcases hπ with ⟨⟨hinv, hout, hadj⟩, hne⟩
       have hadju : G.Adj (π u) u := (hadj u).resolve_left hne
       have hvS : π u ∈ S := by
@@ -135,7 +135,7 @@ lemma matchingPolyOn_rec (G : SimpleGraph V) [DecidableRel G.Adj]
     rw [← Finset.sum_neg_distrib]
     refine Finset.sum_bij (fun π _ => π * Equiv.swap u v) ?_ ?_ ?_ ?_
     · intro π hπ
-      simp only [M, Finset.mem_filter, Finset.mem_univ, true_and, IsMatchingOn] at hπ ⊢
+      simp only [M, Finset.mem_filter, Finset.mem_univ, true_and, q9] at hπ ⊢
       rcases hπ with ⟨⟨⟨hinv, hout, hadj⟩, _⟩, hπu⟩
       have hπv : π v = u := by rw [← hπu, hinv]
       refine ⟨?_, ?_, ?_⟩
@@ -166,12 +166,12 @@ lemma matchingPolyOn_rec (G : SimpleGraph V) [DecidableRel G.Adj]
     · intro π₁ _ π₂ _ h
       exact mul_right_cancel h
     · intro τ hτ
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, IsMatchingOn] at hτ
+      simp only [Finset.mem_filter, Finset.mem_univ, true_and, q9] at hτ
       rcases hτ with ⟨hinv, hout, hadj⟩
       have hτu : τ u = u := hout u (by simp)
       have hτv : τ v = v := hout v (by simp)
       refine ⟨τ * Equiv.swap u v, ?_, by simp [mul_assoc]⟩
-      simp only [M, Finset.mem_filter, Finset.mem_univ, true_and, IsMatchingOn]
+      simp only [M, Finset.mem_filter, Finset.mem_univ, true_and, q9]
       refine ⟨⟨⟨?_, ?_, ?_⟩, ?_⟩, ?_⟩
       · intro w
         by_cases hwu : w = u
@@ -197,7 +197,7 @@ lemma matchingPolyOn_rec (G : SimpleGraph V) [DecidableRel G.Adj]
       · simp [Equiv.swap_apply_left, hτv, hne_uv.symm]
       · simp [Equiv.swap_apply_left, hτv]
     · intro π hπ
-      simp only [M, Finset.mem_filter, Finset.mem_univ, true_and, IsMatchingOn] at hπ
+      simp only [M, Finset.mem_filter, Finset.mem_univ, true_and, q9] at hπ
       rcases hπ with ⟨⟨⟨hinv, _, _⟩, _⟩, hπu⟩
       have hπv : π v = u := by rw [← hπu, hinv]
       have hsign : (Equiv.Perm.sign (π * Equiv.swap u v) : ℤ) = -(Equiv.Perm.sign π : ℤ) := by
@@ -219,13 +219,13 @@ lemma matchingPolyOn_rec (G : SimpleGraph V) [DecidableRel G.Adj]
       rw [hsign, Int.cast_neg, neg_smul, neg_neg, hcard]
   rw [h1, h2, sub_eq_add_neg]
 
-lemma heilmann_lieb_aux (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ) (hd : 2 ≤ d)
+lemma q79 (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ) (hd : 2 ≤ d)
     (hdeg : ∀ v : V, G.degree v ≤ d) (x : ℝ) (hx : 2 * Real.sqrt ((d : ℝ) - 1) < x) :
     ∀ n : ℕ, ∀ S : Finset V, S.card ≤ n →
-      0 < (matchingPolyOn G S).eval x ∧
+      0 < (q1 G S).eval x ∧
       ∀ w ∈ S, (S.filter (G.Adj w)).card ≤ d - 1 →
-        Real.sqrt ((d : ℝ) - 1) * (matchingPolyOn G (S.erase w)).eval x <
-          (matchingPolyOn G S).eval x := by
+        Real.sqrt ((d : ℝ) - 1) * (q1 G (S.erase w)).eval x <
+          (q1 G S).eval x := by
   have hα_pos : 0 < Real.sqrt ((d : ℝ) - 1) := by
     apply Real.sqrt_pos.mpr
     have : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
@@ -240,29 +240,29 @@ lemma heilmann_lieb_aux (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ) (hd :
     intro S hS
     have hSe : S = ∅ := Finset.card_eq_zero.mp (Nat.le_zero.mp hS)
     subst hSe
-    rw [matchingPolyOn_empty, Polynomial.eval_one]
+    rw [q30, Polynomial.eval_one]
     exact ⟨zero_lt_one, fun _ hw => (Finset.notMem_empty _ hw).elim⟩
   | succ k ih =>
     intro S hS
     have hstep2 : ∀ w ∈ S, (S.filter (G.Adj w)).card ≤ d - 1 →
-        Real.sqrt ((d : ℝ) - 1) * (matchingPolyOn G (S.erase w)).eval x <
-          (matchingPolyOn G S).eval x := by
+        Real.sqrt ((d : ℝ) - 1) * (q1 G (S.erase w)).eval x <
+          (q1 G S).eval x := by
       intro w hw hdw
       have hcard_er : (S.erase w).card ≤ k := by
         have := Finset.card_erase_of_mem hw
         omega
       have ih_er := ih (S.erase w) hcard_er
-      have hrec := matchingPolyOn_rec G S w hw
-      have heval : (matchingPolyOn G S).eval x =
-          x * (matchingPolyOn G (S.erase w)).eval x -
-          ∑ v ∈ S.filter (G.Adj w), (matchingPolyOn G ((S.erase w).erase v)).eval x := by
+      have hrec := q35 G S w hw
+      have heval : (q1 G S).eval x =
+          x * (q1 G (S.erase w)).eval x -
+          ∑ v ∈ S.filter (G.Adj w), (q1 G ((S.erase w).erase v)).eval x := by
         rw [hrec]
         simp [Polynomial.eval_finsetSum]
       rw [heval]
       have hsum_le :
-          ∑ v ∈ S.filter (G.Adj w), (matchingPolyOn G ((S.erase w).erase v)).eval x ≤
+          ∑ v ∈ S.filter (G.Adj w), (q1 G ((S.erase w).erase v)).eval x ≤
           ((S.filter (G.Adj w)).card : ℝ) *
-            ((matchingPolyOn G (S.erase w)).eval x / Real.sqrt ((d : ℝ) - 1)) := by
+            ((q1 G (S.erase w)).eval x / Real.sqrt ((d : ℝ) - 1)) := by
         rw [← nsmul_eq_mul, ← Finset.sum_const]
         apply Finset.sum_le_sum
         intro v hv
@@ -288,43 +288,43 @@ lemma heilmann_lieb_aux (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ) (hd :
         have h2 : ((d - 1 : ℕ) : ℝ) = (d : ℝ) - 1 := by
           rw [Nat.cast_sub (by omega)]; simp
         linarith
-      have hdiv_nonneg : 0 ≤ (matchingPolyOn G (S.erase w)).eval x / Real.sqrt ((d : ℝ) - 1) :=
+      have hdiv_nonneg : 0 ≤ (q1 G (S.erase w)).eval x / Real.sqrt ((d : ℝ) - 1) :=
         div_nonneg (le_of_lt ih_er.1) (le_of_lt hα_pos)
       have hsum_le2 :
-          ∑ v ∈ S.filter (G.Adj w), (matchingPolyOn G ((S.erase w).erase v)).eval x ≤
-          Real.sqrt ((d : ℝ) - 1) * (matchingPolyOn G (S.erase w)).eval x := by
-        calc ∑ v ∈ S.filter (G.Adj w), (matchingPolyOn G ((S.erase w).erase v)).eval x
+          ∑ v ∈ S.filter (G.Adj w), (q1 G ((S.erase w).erase v)).eval x ≤
+          Real.sqrt ((d : ℝ) - 1) * (q1 G (S.erase w)).eval x := by
+        calc ∑ v ∈ S.filter (G.Adj w), (q1 G ((S.erase w).erase v)).eval x
             ≤ ((S.filter (G.Adj w)).card : ℝ) *
-                ((matchingPolyOn G (S.erase w)).eval x / Real.sqrt ((d : ℝ) - 1)) := hsum_le
+                ((q1 G (S.erase w)).eval x / Real.sqrt ((d : ℝ) - 1)) := hsum_le
           _ ≤ ((d : ℝ) - 1) *
-                ((matchingPolyOn G (S.erase w)).eval x / Real.sqrt ((d : ℝ) - 1)) := by
+                ((q1 G (S.erase w)).eval x / Real.sqrt ((d : ℝ) - 1)) := by
               exact mul_le_mul_of_nonneg_right hcard_cast hdiv_nonneg
-          _ = Real.sqrt ((d : ℝ) - 1) * (matchingPolyOn G (S.erase w)).eval x := by
+          _ = Real.sqrt ((d : ℝ) - 1) * (q1 G (S.erase w)).eval x := by
               have hne : Real.sqrt ((d : ℝ) - 1) ≠ 0 := ne_of_gt hα_pos
               field_simp [hne]
               nlinarith [hα_sq]
-      have hmul : 2 * Real.sqrt ((d : ℝ) - 1) * (matchingPolyOn G (S.erase w)).eval x <
-          x * (matchingPolyOn G (S.erase w)).eval x :=
+      have hmul : 2 * Real.sqrt ((d : ℝ) - 1) * (q1 G (S.erase w)).eval x <
+          x * (q1 G (S.erase w)).eval x :=
         mul_lt_mul_of_pos_right hx ih_er.1
       linarith
     refine ⟨?_, hstep2⟩
     rcases S.eq_empty_or_nonempty with rfl | ⟨u, hu⟩
-    · rw [matchingPolyOn_empty, Polynomial.eval_one]; exact zero_lt_one
+    · rw [q30, Polynomial.eval_one]; exact zero_lt_one
     · have hcard_er : (S.erase u).card ≤ k := by
         have := Finset.card_erase_of_mem hu
         omega
       have ih_er := ih (S.erase u) hcard_er
-      have hrec := matchingPolyOn_rec G S u hu
-      have heval : (matchingPolyOn G S).eval x =
-          x * (matchingPolyOn G (S.erase u)).eval x -
-          ∑ v ∈ S.filter (G.Adj u), (matchingPolyOn G ((S.erase u).erase v)).eval x := by
+      have hrec := q35 G S u hu
+      have heval : (q1 G S).eval x =
+          x * (q1 G (S.erase u)).eval x -
+          ∑ v ∈ S.filter (G.Adj u), (q1 G ((S.erase u).erase v)).eval x := by
         rw [hrec]
         simp [Polynomial.eval_finsetSum]
       rw [heval]
       have hsum_le :
-          ∑ v ∈ S.filter (G.Adj u), (matchingPolyOn G ((S.erase u).erase v)).eval x ≤
+          ∑ v ∈ S.filter (G.Adj u), (q1 G ((S.erase u).erase v)).eval x ≤
           ((S.filter (G.Adj u)).card : ℝ) *
-            ((matchingPolyOn G (S.erase u)).eval x / Real.sqrt ((d : ℝ) - 1)) := by
+            ((q1 G (S.erase u)).eval x / Real.sqrt ((d : ℝ) - 1)) := by
         rw [← nsmul_eq_mul, ← Finset.sum_const]
         apply Finset.sum_le_sum
         intro v hv
@@ -354,84 +354,84 @@ lemma heilmann_lieb_aux (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ) (hd :
           _ = G.degree u := SimpleGraph.card_neighborFinset_eq_degree G u
           _ ≤ d := hdeg u
       have hcard_cast : ((S.filter (G.Adj u)).card : ℝ) ≤ (d : ℝ) := by exact_mod_cast hdu
-      have hdiv_nonneg : 0 ≤ (matchingPolyOn G (S.erase u)).eval x / Real.sqrt ((d : ℝ) - 1) :=
+      have hdiv_nonneg : 0 ≤ (q1 G (S.erase u)).eval x / Real.sqrt ((d : ℝ) - 1) :=
         div_nonneg (le_of_lt ih_er.1) (le_of_lt hα_pos)
       have hd_le : (d : ℝ) / Real.sqrt ((d : ℝ) - 1) ≤ 2 * Real.sqrt ((d : ℝ) - 1) := by
         rw [div_le_iff₀ hα_pos]
         have : (2 : ℝ) ≤ (d : ℝ) := by exact_mod_cast hd
         nlinarith [hα_sq]
       have hsum_le2 :
-          ∑ v ∈ S.filter (G.Adj u), (matchingPolyOn G ((S.erase u).erase v)).eval x ≤
-          2 * Real.sqrt ((d : ℝ) - 1) * (matchingPolyOn G (S.erase u)).eval x := by
-        calc ∑ v ∈ S.filter (G.Adj u), (matchingPolyOn G ((S.erase u).erase v)).eval x
+          ∑ v ∈ S.filter (G.Adj u), (q1 G ((S.erase u).erase v)).eval x ≤
+          2 * Real.sqrt ((d : ℝ) - 1) * (q1 G (S.erase u)).eval x := by
+        calc ∑ v ∈ S.filter (G.Adj u), (q1 G ((S.erase u).erase v)).eval x
             ≤ ((S.filter (G.Adj u)).card : ℝ) *
-                ((matchingPolyOn G (S.erase u)).eval x / Real.sqrt ((d : ℝ) - 1)) := hsum_le
+                ((q1 G (S.erase u)).eval x / Real.sqrt ((d : ℝ) - 1)) := hsum_le
           _ ≤ (d : ℝ) *
-                ((matchingPolyOn G (S.erase u)).eval x / Real.sqrt ((d : ℝ) - 1)) := by
+                ((q1 G (S.erase u)).eval x / Real.sqrt ((d : ℝ) - 1)) := by
               exact mul_le_mul_of_nonneg_right hcard_cast hdiv_nonneg
-          _ = ((d : ℝ) / Real.sqrt ((d : ℝ) - 1)) * (matchingPolyOn G (S.erase u)).eval x := by
+          _ = ((d : ℝ) / Real.sqrt ((d : ℝ) - 1)) * (q1 G (S.erase u)).eval x := by
               ring
-          _ ≤ 2 * Real.sqrt ((d : ℝ) - 1) * (matchingPolyOn G (S.erase u)).eval x := by
+          _ ≤ 2 * Real.sqrt ((d : ℝ) - 1) * (q1 G (S.erase u)).eval x := by
               exact mul_le_mul_of_nonneg_right hd_le (le_of_lt ih_er.1)
-      have hmul : 2 * Real.sqrt ((d : ℝ) - 1) * (matchingPolyOn G (S.erase u)).eval x <
-          x * (matchingPolyOn G (S.erase u)).eval x :=
+      have hmul : 2 * Real.sqrt ((d : ℝ) - 1) * (q1 G (S.erase u)).eval x <
+          x * (q1 G (S.erase u)).eval x :=
         mul_lt_mul_of_pos_right hx ih_er.1
       linarith
 
-lemma heilmann_lieb (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ) (hd : 2 ≤ d)
+lemma q84 (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ) (hd : 2 ≤ d)
     (hdeg : ∀ v : V, G.degree v ≤ d) (x : ℝ) (hx : 2 * Real.sqrt ((d : ℝ) - 1) < x) :
-    0 < (matchingPolyOn G Finset.univ).eval x :=
-  (heilmann_lieb_aux G d hd hdeg x hx (Fintype.card V) Finset.univ (le_refl _)).1
+    0 < (q1 G Finset.univ).eval x :=
+  (q79 G d hd hdeg x hx (Fintype.card V) Finset.univ (le_refl _)).1
 
-def edgeList (G : SimpleGraph V) [DecidableRel G.Adj]
+def q2 (G : SimpleGraph V) [DecidableRel G.Adj]
     (idx : V ≃ Fin (Fintype.card V)) : Finset (V × V) :=
   Finset.univ.filter (fun p => G.Adj p.1 p.2 ∧ idx p.1 < idx p.2)
 
-def signingOf (G : SimpleGraph V) [DecidableRel G.Adj]
-    (idx : V ≃ Fin (Fintype.card V)) (s : edgeList G idx → Bool) : V → V → ℝ :=
+def q4 (G : SimpleGraph V) [DecidableRel G.Adj]
+    (idx : V ≃ Fin (Fintype.card V)) (s : q2 G idx → Bool) : V → V → ℝ :=
   fun u v =>
-    if h : (u, v) ∈ edgeList G idx then
+    if h : (u, v) ∈ q2 G idx then
       if s ⟨(u, v), h⟩ then 1 else -1
-    else if h' : (v, u) ∈ edgeList G idx then
+    else if h' : (v, u) ∈ q2 G idx then
       if s ⟨(v, u), h'⟩ then 1 else -1
     else 1
 
-lemma isSigning_signingOf (G : SimpleGraph V) [DecidableRel G.Adj]
-    (idx : V ≃ Fin (Fintype.card V)) (s : edgeList G idx → Bool) :
-    IsSigning G (signingOf G idx s) := by
+lemma q31 (G : SimpleGraph V) [DecidableRel G.Adj]
+    (idx : V ≃ Fin (Fintype.card V)) (s : q2 G idx → Bool) :
+    IsSigning G (q4 G idx s) := by
   constructor
   · intro u v
-    unfold signingOf
-    by_cases h : (u, v) ∈ edgeList G idx
-    · have h' : (v, u) ∉ edgeList G idx := by
-        simp only [edgeList, Finset.mem_filter, Finset.mem_univ, true_and] at h ⊢
+    unfold q4
+    by_cases h : (u, v) ∈ q2 G idx
+    · have h' : (v, u) ∉ q2 G idx := by
+        simp only [q2, Finset.mem_filter, Finset.mem_univ, true_and] at h ⊢
         intro ⟨_, hlt⟩
         exact lt_asymm h.2 hlt
       simp [h, h']
-    · by_cases h' : (v, u) ∈ edgeList G idx
+    · by_cases h' : (v, u) ∈ q2 G idx
       · simp [h, h']
       · simp [h, h']
   · intro u v _
-    unfold signingOf
+    unfold q4
     split_ifs <;> simp
 
-lemma signingOf_flip (G : SimpleGraph V) [DecidableRel G.Adj]
-    (idx : V ≃ Fin (Fintype.card V)) (s : edgeList G idx → Bool)
-    (e₀ : edgeList G idx) (u v : V) :
-    signingOf G idx (Function.update s e₀ (!s e₀)) u v =
+lemma q66 (G : SimpleGraph V) [DecidableRel G.Adj]
+    (idx : V ≃ Fin (Fintype.card V)) (s : q2 G idx → Bool)
+    (e₀ : q2 G idx) (u v : V) :
+    q4 G idx (Function.update s e₀ (!s e₀)) u v =
       if (u = e₀.1.1 ∧ v = e₀.1.2) ∨ (u = e₀.1.2 ∧ v = e₀.1.1) then
-        - signingOf G idx s u v
+        - q4 G idx s u v
       else
-        signingOf G idx s u v := by
+        q4 G idx s u v := by
   have he₀ := e₀.2
-  simp only [edgeList, Finset.mem_filter, Finset.mem_univ, true_and] at he₀
-  unfold signingOf
-  by_cases h1 : (u, v) ∈ edgeList G idx
-  · have h2 : (v, u) ∉ edgeList G idx := by
-      simp only [edgeList, Finset.mem_filter, Finset.mem_univ, true_and] at h1 ⊢
+  simp only [q2, Finset.mem_filter, Finset.mem_univ, true_and] at he₀
+  unfold q4
+  by_cases h1 : (u, v) ∈ q2 G idx
+  · have h2 : (v, u) ∉ q2 G idx := by
+      simp only [q2, Finset.mem_filter, Finset.mem_univ, true_and] at h1 ⊢
       intro ⟨_, hlt⟩; exact lt_asymm h1.2 hlt
     simp only [h1, dite_true]
-    by_cases heq : (⟨(u, v), h1⟩ : edgeList G idx) = e₀
+    by_cases heq : (⟨(u, v), h1⟩ : q2 G idx) = e₀
     · have hpair : u = e₀.1.1 ∧ v = e₀.1.2 := by
         have := congrArg Subtype.val heq
         exact Prod.mk.inj this
@@ -443,9 +443,9 @@ lemma signingOf_flip (G : SimpleGraph V) [DecidableRel G.Adj]
         · exact h2 e₀.2
       rw [if_neg hnot, Function.update_of_ne heq]
   · simp only [h1, dite_false]
-    by_cases h2 : (v, u) ∈ edgeList G idx
+    by_cases h2 : (v, u) ∈ q2 G idx
     · simp only [h2, dite_true]
-      by_cases heq : (⟨(v, u), h2⟩ : edgeList G idx) = e₀
+      by_cases heq : (⟨(v, u), h2⟩ : q2 G idx) = e₀
       · have hpair : u = e₀.1.2 ∧ v = e₀.1.1 := by
           have := congrArg Subtype.val heq
           exact ⟨(Prod.mk.inj this).2, (Prod.mk.inj this).1⟩
@@ -463,16 +463,16 @@ lemma signingOf_flip (G : SimpleGraph V) [DecidableRel G.Adj]
         · exact h2 e₀.2
       rw [if_neg hnot]
 
-lemma godsil_gutman (G : SimpleGraph V) [DecidableRel G.Adj]
+lemma q85 (G : SimpleGraph V) [DecidableRel G.Adj]
     (idx : V ≃ Fin (Fintype.card V)) :
-    ((1 / (2 : ℝ) ^ (edgeList G idx).card) : ℝ) •
-      ∑ s : edgeList G idx → Bool, (signedAdj G (signingOf G idx s)).charpoly =
-    matchingPolyOn G Finset.univ := by
+    ((1 / (2 : ℝ) ^ (q2 G idx).card) : ℝ) •
+      ∑ s : q2 G idx → Bool, (signedAdj G (q4 G idx s)).charpoly =
+    q1 G Finset.univ := by
   classical
-  have hchar : ∀ s : edgeList G idx → Bool,
-      (signedAdj G (signingOf G idx s)).charpoly =
+  have hchar : ∀ s : q2 G idx → Bool,
+      (signedAdj G (q4 G idx s)).charpoly =
         ∑ π : Equiv.Perm V, ((Equiv.Perm.sign π : ℤ) : ℝ) •
-          ∏ v : V, (signedAdj G (signingOf G idx s)).charmatrix (π v) v := by
+          ∏ v : V, (signedAdj G (q4 G idx s)).charmatrix (π v) v := by
     intro s
     rw [Matrix.charpoly, Matrix.det_apply]
     apply Finset.sum_congr rfl
@@ -482,18 +482,18 @@ lemma godsil_gutman (G : SimpleGraph V) [DecidableRel G.Adj]
   rw [Finset.sum_comm, Finset.smul_sum]
   -- Evaluate each π term
   have hterm : ∀ π : Equiv.Perm V,
-      ((1 / (2 : ℝ) ^ (edgeList G idx).card) : ℝ) •
-        ∑ s : edgeList G idx → Bool,
+      ((1 / (2 : ℝ) ^ (q2 G idx).card) : ℝ) •
+        ∑ s : q2 G idx → Bool,
           ((Equiv.Perm.sign π : ℤ) : ℝ) •
-            ∏ v : V, (signedAdj G (signingOf G idx s)).charmatrix (π v) v =
-      if IsMatchingOn G Finset.univ π then
+            ∏ v : V, (signedAdj G (q4 G idx s)).charmatrix (π v) v =
+      if q9 G Finset.univ π then
         ((Equiv.Perm.sign π : ℤ) : ℝ) • Polynomial.X ^ (Finset.univ.filter (fun v => π v = v)).card
       else 0 := by
     intro π
     have hentry : ∀ s v,
-        (signedAdj G (signingOf G idx s)).charmatrix (π v) v =
+        (signedAdj G (q4 G idx s)).charmatrix (π v) v =
           if π v = v then Polynomial.X
-          else if G.Adj (π v) v then -Polynomial.C (signingOf G idx s (π v) v)
+          else if G.Adj (π v) v then -Polynomial.C (q4 G idx s (π v) v)
           else 0 := by
       intro s v
       simp only [Matrix.charmatrix, Matrix.sub_apply, Matrix.scalar_apply, signedAdj]
@@ -501,17 +501,17 @@ lemma godsil_gutman (G : SimpleGraph V) [DecidableRel G.Adj]
       · simp [hv]
       · simp [hv]
         split_ifs <;> simp
-    by_cases hM : IsMatchingOn G Finset.univ π
+    by_cases hM : q9 G Finset.univ π
     · rw [if_pos hM]
-      have hprod_eq : ∀ s : edgeList G idx → Bool,
-          ∏ v : V, (signedAdj G (signingOf G idx s)).charmatrix (π v) v =
+      have hprod_eq : ∀ s : q2 G idx → Bool,
+          ∏ v : V, (signedAdj G (q4 G idx s)).charmatrix (π v) v =
             Polynomial.X ^ (Finset.univ.filter (fun v => π v = v)).card := by
         intro s
         simp_rw [hentry s]
         rw [← Finset.prod_filter_mul_prod_filter_not Finset.univ (fun v => π v = v)]
         have hfix : ∏ v ∈ Finset.univ.filter (fun v => π v = v),
             (if π v = v then Polynomial.X
-             else if G.Adj (π v) v then -Polynomial.C (signingOf G idx s (π v) v) else 0) =
+             else if G.Adj (π v) v then -Polynomial.C (q4 G idx s (π v) v) else 0) =
             Polynomial.X ^ (Finset.univ.filter (fun v => π v = v)).card := by
           rw [← Finset.prod_const]
           apply Finset.prod_congr rfl
@@ -519,15 +519,15 @@ lemma godsil_gutman (G : SimpleGraph V) [DecidableRel G.Adj]
           simp [(Finset.mem_filter.mp hv).2]
         have hnonfix : ∏ v ∈ Finset.univ.filter (fun v => ¬ π v = v),
             (if π v = v then Polynomial.X
-             else if G.Adj (π v) v then -Polynomial.C (signingOf G idx s (π v) v) else 0) = 1 := by
+             else if G.Adj (π v) v then -Polynomial.C (q4 G idx s (π v) v) else 0) = 1 := by
           set N := Finset.univ.filter (fun v => π v ≠ v)
           rw [← Finset.prod_filter_mul_prod_filter_not N (fun v => idx v < idx (π v))]
           set Npos := N.filter (fun v => idx v < idx (π v))
           set Nneg := N.filter (fun v => ¬ idx v < idx (π v))
           have hbij : ∏ v ∈ Nneg, (if π v = v then Polynomial.X
-              else if G.Adj (π v) v then -Polynomial.C (signingOf G idx s (π v) v) else 0) =
+              else if G.Adj (π v) v then -Polynomial.C (q4 G idx s (π v) v) else 0) =
               ∏ v ∈ Npos, (if π (π v) = π v then Polynomial.X
-              else if G.Adj (π (π v)) (π v) then -Polynomial.C (signingOf G idx s (π (π v)) (π v)) else 0) := by
+              else if G.Adj (π (π v)) (π v) then -Polynomial.C (q4 G idx s (π (π v)) (π v)) else 0) := by
             refine Finset.prod_bij (fun v _ => π v) ?_ ?_ ?_ ?_
             · intro v hv
               simp only [Nneg, Npos, N, Finset.mem_filter, Finset.mem_univ, true_and] at hv ⊢
@@ -551,7 +551,7 @@ lemma godsil_gutman (G : SimpleGraph V) [DecidableRel G.Adj]
           have hadj : G.Adj (π v) v := (hM.2.2 v).resolve_left hv.1
           have hne2 : v ≠ π v := hv.1.symm
           rw [if_neg hv.1, if_pos hadj, hinv, if_neg hne2, if_pos hadj.symm]
-          have hsig := isSigning_signingOf G idx s
+          have hsig := q31 G idx s
           rw [hsig.1 (π v) v]
           rcases hsig.2 v (π v) hadj.symm with h1 | h1 <;> rw [h1] <;> norm_num
         rw [hfix, hnonfix, mul_one]
@@ -560,12 +560,12 @@ lemma godsil_gutman (G : SimpleGraph V) [DecidableRel G.Adj]
         Fintype.card_coe, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, smul_smul]
       congr 1
       push_cast
-      have hpos : (2 : ℝ) ^ (edgeList G idx).card ≠ 0 := by positivity
+      have hpos : (2 : ℝ) ^ (q2 G idx).card ≠ 0 := by positivity
       field_simp [hpos]
     · rw [if_neg hM]
       rw [← Finset.smul_sum, smul_comm]
-      have hzero : ∑ s : edgeList G idx → Bool,
-          ∏ v : V, (signedAdj G (signingOf G idx s)).charmatrix (π v) v = 0 := by
+      have hzero : ∑ s : q2 G idx → Bool,
+          ∏ v : V, (signedAdj G (q4 G idx s)).charmatrix (π v) v = 0 := by
         by_cases hadj_all : ∀ v : V, π v = v ∨ G.Adj (π v) v
         · have hnotinv : ¬ ∀ v, π (π v) = v := by
             intro hinv
@@ -574,33 +574,33 @@ lemma godsil_gutman (G : SimpleGraph V) [DecidableRel G.Adj]
           obtain ⟨v₀, hv₀⟩ := hnotinv
           have hne₀ : π v₀ ≠ v₀ := fun h => hv₀ (by rw [h, h])
           have hadj₀ : G.Adj (π v₀) v₀ := (hadj_all v₀).resolve_left hne₀
-          -- Find the unique edge e₀ ∈ edgeList G idx corresponding to {v₀, π v₀}
-          have he₀_ex : ∃ e₀ : edgeList G idx,
+          -- Find the unique edge e₀ ∈ q2 G idx corresponding to {v₀, π v₀}
+          have he₀_ex : ∃ e₀ : q2 G idx,
               (π v₀ = e₀.1.1 ∧ v₀ = e₀.1.2) ∨ (π v₀ = e₀.1.2 ∧ v₀ = e₀.1.1) := by
             rcases lt_or_gt_of_ne (fun h => hne₀ (idx.injective h)) with hlt | hgt
-            · exact ⟨⟨(π v₀, v₀), by simp [edgeList, hadj₀, hlt]⟩, Or.inl ⟨rfl, rfl⟩⟩
-            · exact ⟨⟨(v₀, π v₀), by simp [edgeList, hadj₀.symm, hgt]⟩, Or.inr ⟨rfl, rfl⟩⟩
+            · exact ⟨⟨(π v₀, v₀), by simp [q2, hadj₀, hlt]⟩, Or.inl ⟨rfl, rfl⟩⟩
+            · exact ⟨⟨(v₀, π v₀), by simp [q2, hadj₀.symm, hgt]⟩, Or.inr ⟨rfl, rfl⟩⟩
           obtain ⟨e₀, he₀⟩ := he₀_ex
-          let flip : (edgeList G idx → Bool) ≃ (edgeList G idx → Bool) :=
+          let flip : (q2 G idx → Bool) ≃ (q2 G idx → Bool) :=
             { toFun := fun s => Function.update s e₀ (!s e₀)
               invFun := fun s => Function.update s e₀ (!s e₀)
               left_inv := fun s => by ext e; by_cases h : e = e₀ <;> simp [h]
               right_inv := fun s => by ext e; by_cases h : e = e₀ <;> simp [h] }
-          have hneg : ∀ s : edgeList G idx → Bool,
-              ∏ v : V, (signedAdj G (signingOf G idx (flip s))).charmatrix (π v) v =
-              - ∏ v : V, (signedAdj G (signingOf G idx s)).charmatrix (π v) v := by
+          have hneg : ∀ s : q2 G idx → Bool,
+              ∏ v : V, (signedAdj G (q4 G idx (flip s))).charmatrix (π v) v =
+              - ∏ v : V, (signedAdj G (q4 G idx s)).charmatrix (π v) v := by
             intro s
             rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ v₀),
                 ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ v₀)]
-            have hv₀_eq : (signedAdj G (signingOf G idx (flip s))).charmatrix (π v₀) v₀ =
-                - (signedAdj G (signingOf G idx s)).charmatrix (π v₀) v₀ := by
+            have hv₀_eq : (signedAdj G (q4 G idx (flip s))).charmatrix (π v₀) v₀ =
+                - (signedAdj G (q4 G idx s)).charmatrix (π v₀) v₀ := by
               rw [hentry (flip s) v₀, hentry s v₀, if_neg hne₀, if_neg hne₀,
                 if_pos hadj₀, if_pos hadj₀]
-              simp only [flip, Equiv.coe_fn_mk, signingOf_flip, if_pos he₀, map_neg, neg_neg]
+              simp only [flip, Equiv.coe_fn_mk, q66, if_pos he₀, map_neg, neg_neg]
             have hrest : ∏ v ∈ Finset.univ.erase v₀,
-                (signedAdj G (signingOf G idx (flip s))).charmatrix (π v) v =
+                (signedAdj G (q4 G idx (flip s))).charmatrix (π v) v =
                 ∏ v ∈ Finset.univ.erase v₀,
-                (signedAdj G (signingOf G idx s)).charmatrix (π v) v := by
+                (signedAdj G (q4 G idx s)).charmatrix (π v) v := by
               apply Finset.prod_congr rfl
               intro v hv
               have hvv₀ : v ≠ v₀ := (Finset.mem_erase.mp hv).1
@@ -609,7 +609,7 @@ lemma godsil_gutman (G : SimpleGraph V) [DecidableRel G.Adj]
               · simp [hfv]
               · simp only [hfv, ite_false]
                 by_cases hadjv : G.Adj (π v) v
-                · simp only [hadjv, ite_true, flip, Equiv.coe_fn_mk, signingOf_flip]
+                · simp only [hadjv, ite_true, flip, Equiv.coe_fn_mk, q66]
                   have hnotpair : ¬ ((π v = e₀.1.1 ∧ v = e₀.1.2) ∨ (π v = e₀.1.2 ∧ v = e₀.1.1)) := by
                     rcases he₀ with ⟨h1, h2⟩ | ⟨h1, h2⟩
                     · rintro (⟨ha, hb⟩ | ⟨ha, hb⟩)
@@ -625,14 +625,14 @@ lemma godsil_gutman (G : SimpleGraph V) [DecidableRel G.Adj]
                   rw [if_neg hnotpair]
                 · simp [hadjv]
             rw [hv₀_eq, hrest, neg_mul]
-          have hsum_eq : ∑ s : edgeList G idx → Bool,
-              ∏ v : V, (signedAdj G (signingOf G idx s)).charmatrix (π v) v =
-              - ∑ s : edgeList G idx → Bool,
-              ∏ v : V, (signedAdj G (signingOf G idx s)).charmatrix (π v) v := by
+          have hsum_eq : ∑ s : q2 G idx → Bool,
+              ∏ v : V, (signedAdj G (q4 G idx s)).charmatrix (π v) v =
+              - ∑ s : q2 G idx → Bool,
+              ∏ v : V, (signedAdj G (q4 G idx s)).charmatrix (π v) v := by
             conv_lhs => rw [← Fintype.sum_equiv flip _ _ (fun _ => rfl)]
             simp_rw [hneg, Finset.sum_neg_distrib]
-          have h2 : (2 : ℝ) • ∑ s : edgeList G idx → Bool,
-              ∏ v : V, (signedAdj G (signingOf G idx s)).charmatrix (π v) v = 0 := by
+          have h2 : (2 : ℝ) • ∑ s : q2 G idx → Bool,
+              ∏ v : V, (signedAdj G (q4 G idx s)).charmatrix (π v) v = 0 := by
             rw [show (2 : ℝ) = 1 + 1 by norm_num, add_smul, one_smul]
             nth_rw 2 [hsum_eq]
             exact add_neg_cancel _
@@ -652,7 +652,7 @@ end MatchingPoly
 
 section Interlacing
 
-lemma monic_splits_eval_eq_prod {p : Polynomial ℝ} (hp : p.Monic) (hs : p.Splits) (x : ℝ) :
+lemma q39 {p : Polynomial ℝ} (hp : p.Monic) (hs : p.Splits) (x : ℝ) :
     p.eval x = (p.roots.map (fun r => x - r)).prod := by
   have hcard : p.roots.card = p.natDegree := Polynomial.splits_iff_card_roots.mp hs
   have hprod := Polynomial.prod_multiset_X_sub_C_of_monic_of_roots_card_eq hp hcard
@@ -662,10 +662,10 @@ lemma monic_splits_eval_eq_prod {p : Polynomial ℝ} (hp : p.Monic) (hs : p.Spli
   ext r
   simp
 
-lemma monic_splits_eval_ge_pow {p : Polynomial ℝ} (hp : p.Monic) (hs : p.Splits)
+lemma q25 {p : Polynomial ℝ} (hp : p.Monic) (hs : p.Splits)
     {a x : ℝ} (hax : a < x) (hroots : ∀ r ∈ p.roots, r ≤ a) :
     (x - a) ^ p.natDegree ≤ p.eval x := by
-  rw [monic_splits_eval_eq_prod hp hs x]
+  rw [q39 hp hs x]
   have hcard : p.roots.card = p.natDegree := Polynomial.splits_iff_card_roots.mp hs
   rw [← hcard]
   have hpow : (x - a) ^ p.roots.card = (p.roots.map (fun _ => x - a)).prod := by
@@ -691,14 +691,14 @@ lemma monic_splits_eval_ge_pow {p : Polynomial ℝ} (hp : p.Monic) (hs : p.Split
       exact mul_le_mul h2 (ih hs1) h3 (by linarith)
   exact haux p.roots hroots
 
-lemma monic_splits_eval_pos_of_gt_roots {p : Polynomial ℝ} (hp : p.Monic) (hs : p.Splits)
+lemma q14 {p : Polynomial ℝ} (hp : p.Monic) (hs : p.Splits)
     {a x : ℝ} (hax : a < x) (hroots : ∀ r ∈ p.roots, r ≤ a) :
     0 < p.eval x := by
-  have h1 := monic_splits_eval_ge_pow hp hs hax hroots
+  have h1 := q25 hp hs hax hroots
   have h2 : 0 < (x - a) ^ p.natDegree := pow_pos (by linarith) _
   linarith
 
-lemma monic_convex_comb {n : ℕ} {g₁ g₂ : Polynomial ℝ}
+lemma q44 {n : ℕ} {g₁ g₂ : Polynomial ℝ}
     (hg₁ : g₁.Monic) (hg₂ : g₂.Monic)
     (hd₁ : g₁.natDegree = n) (hd₂ : g₂.natDegree = n) (t : ℝ) :
     (Polynomial.C t * g₁ + Polynomial.C (1 - t) * g₂).Monic ∧
@@ -721,7 +721,7 @@ lemma monic_convex_comb {n : ℕ} {g₁ g₂ : Polynomial ℝ}
   refine ⟨?_, hdeg⟩
   rw [Polynomial.Monic, Polynomial.leadingCoeff, hdeg, hcoeff_n]
 
-lemma convex_comb_root_bound_aux {n : ℕ} {g₁ g₂ : Polynomial ℝ}
+lemma q16 {n : ℕ} {g₁ g₂ : Polynomial ℝ}
     (hg₁ : g₁.Monic) (hg₂ : g₂.Monic)
     (hd₁ : g₁.natDegree = n) (hd₂ : g₂.natDegree = n)
     (hsplit : ∀ t ∈ Set.Icc (0 : ℝ) 1, (Polynomial.C t * g₁ + Polynomial.C (1 - t) * g₂).Splits)
@@ -890,9 +890,9 @@ lemma convex_comb_root_bound_aux {n : ℕ} {g₁ g₂ : Polynomial ℝ}
       intro r hr
       by_contra hgt
       push Not at hgt
-      exact hno_root r hgt ((Polynomial.mem_roots (monic_convex_comb hg₁ hg₂ hd₁ hd₂ t).1.ne_zero).mp hr)
-    have hmon := monic_convex_comb hg₁ hg₂ hd₁ hd₂ t
-    have hle := monic_splits_eval_ge_pow hmon.1 (hsplit t htIcc) hx₀_gt hroots
+      exact hno_root r hgt ((Polynomial.mem_roots (q44 hg₁ hg₂ hd₁ hd₂ t).1.ne_zero).mp hr)
+    have hmon := q44 hg₁ hg₂ hd₁ hd₂ t
+    have hle := q25 hmon.1 (hsplit t htIcc) hx₀_gt hroots
     rwa [hmon.2] at hle
   -- Take sequence u k = t₀ - t₀ / (k + 2) → t₀
   let u : ℕ → ℝ := fun k => t₀ - t₀ / ((k : ℝ) + 2)
@@ -924,23 +924,23 @@ lemma convex_comb_root_bound_aux {n : ℕ} {g₁ g₂ : Polynomial ℝ}
   have hpow_pos : 0 < (x₀ - α₂) ^ n := pow_pos (by linarith) n
   linarith
 
-lemma exists_max_root_of_not_pos {p : Polynomial ℝ} (hp : p.Monic) (hs : p.Splits)
+lemma q17 {p : Polynomial ℝ} (hp : p.Monic) (hs : p.Splits)
     {B : ℝ} (hnot : ¬ ∀ x : ℝ, B < x → 0 < p.eval x) :
     ∃ α : ℝ, B < α ∧ p.eval α = 0 ∧ ∀ x : ℝ, α < x → 0 < p.eval x := by
   have hex : ∃ r ∈ p.roots, B < r := by
     by_contra hall
     push Not at hall
-    exact hnot (fun x hx => monic_splits_eval_pos_of_gt_roots hp hs hx hall)
+    exact hnot (fun x hx => q14 hp hs hx hall)
   obtain ⟨r₀, hr₀, hBr₀⟩ := hex
   have hne : p.roots.toFinset.Nonempty := ⟨r₀, Multiset.mem_toFinset.mpr hr₀⟩
   set α := p.roots.toFinset.max' hne
   have hα_mem : α ∈ p.roots := Multiset.mem_toFinset.mp (Finset.max'_mem _ hne)
   have hBα : B < α := lt_of_lt_of_le hBr₀ (Finset.le_max' _ r₀ (Multiset.mem_toFinset.mpr hr₀))
   refine ⟨α, hBα, (Polynomial.mem_roots hp.ne_zero).mp hα_mem, fun x hx => ?_⟩
-  exact monic_splits_eval_pos_of_gt_roots hp hs hx
+  exact q14 hp hs hx
     (fun r hr => Finset.le_max' _ r (Multiset.mem_toFinset.mpr hr))
 
-lemma convex_comb_root_bound {n : ℕ} {g₁ g₂ : Polynomial ℝ}
+lemma q50 {n : ℕ} {g₁ g₂ : Polynomial ℝ}
     (hg₁ : g₁.Monic) (hg₂ : g₂.Monic)
     (hd₁ : g₁.natDegree = n) (hd₂ : g₂.natDegree = n)
     (hsplit : ∀ t ∈ Set.Icc (0 : ℝ) 1, (Polynomial.C t * g₁ + Polynomial.C (1 - t) * g₂).Splits)
@@ -957,11 +957,11 @@ lemma convex_comb_root_bound {n : ℕ} {g₁ g₂ : Polynomial ℝ}
     have := hsplit 0 ⟨le_refl 0, zero_le_one⟩
     simpa using this
   obtain ⟨α₁, hB₁, hr₁, hpos₁⟩ :=
-    exists_max_root_of_not_pos hg₁ hs₁ (fun h => by obtain ⟨x, hx, hle⟩ := hboth.1; linarith [h x hx])
+    q17 hg₁ hs₁ (fun h => by obtain ⟨x, hx, hle⟩ := hboth.1; linarith [h x hx])
   obtain ⟨α₂, hB₂, hr₂, hpos₂⟩ :=
-    exists_max_root_of_not_pos hg₂ hs₂ (fun h => by obtain ⟨x, hx, hle⟩ := hboth.2; linarith [h x hx])
+    q17 hg₂ hs₂ (fun h => by obtain ⟨x, hx, hle⟩ := hboth.2; linarith [h x hx])
   rcases le_total α₂ α₁ with hle | hle
-  · exact convex_comb_root_bound_aux hg₁ hg₂ hd₁ hd₂ hsplit hB₂ hle hr₁ hr₂ hpos₁ hpos₂ hmid
+  · exact q16 hg₁ hg₂ hd₁ hd₂ hsplit hB₂ hle hr₁ hr₂ hpos₁ hpos₂ hmid
   · have hsplit' : ∀ t ∈ Set.Icc (0 : ℝ) 1,
         (Polynomial.C t * g₂ + Polynomial.C (1 - t) * g₁).Splits := by
       intro t ht
@@ -976,22 +976,22 @@ lemma convex_comb_root_bound {n : ℕ} {g₁ g₂ : Polynomial ℝ}
       intro x hx
       have := hmid x hx
       simpa [add_comm] using this
-    exact convex_comb_root_bound_aux hg₂ hg₁ hd₂ hd₁ hsplit' hB₁ hle hr₂ hr₁ hpos₂ hpos₁ hmid'
+    exact q16 hg₂ hg₁ hd₂ hd₁ hsplit' hB₁ hle hr₂ hr₁ hpos₂ hpos₁ hmid'
 
 end Interlacing
 
 section RealStability
 
 /-- A multivariate polynomial over ℝ is real stable if it has no zeros in the open upper half-plane. -/
-def RealStable {ι : Type} (P : MvPolynomial ι ℝ) : Prop :=
+def q18 {ι : Type} (P : MvPolynomial ι ℝ) : Prop :=
   ∀ z : ι → ℂ, (∀ i, 0 < (z i).im) → MvPolynomial.aeval z P ≠ 0
 
 /-- Outer product u uᵀ as a matrix over a ring R. -/
-def outerProd {R : Type*} [Mul R] {V : Type} (u : V → R) : Matrix V V R :=
+def q0 {R : Type*} [Mul R] {V : Type} (u : V → R) : Matrix V V R :=
   Matrix.of fun i j => u i * u j
 
 /-- The matrix pencil X₀ I + ∑ k, X_{k+1} B_k over MvPolynomial (Option (Fin m)) ℝ. -/
-noncomputable def pencilMatrix {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
+noncomputable def q3 {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     (B : Fin m → Matrix V V ℝ) : Matrix V V (MvPolynomial (Option (Fin m)) ℝ) :=
   (MvPolynomial.X none : MvPolynomial (Option (Fin m)) ℝ) •
       (1 : Matrix V V (MvPolynomial (Option (Fin m)) ℝ)) +
@@ -999,33 +999,33 @@ noncomputable def pencilMatrix {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
       (B k).map MvPolynomial.C
 
 /-- Lemma A: Determinantal polynomial of PSD matrices (with I on none) is real stable. -/
-lemma det_pencil_realStable {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
+lemma q59 {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     (B : Fin m → Matrix V V ℝ)
     (hB : ∀ k (v : V → ℂ), ∃ r : ℝ, 0 ≤ r ∧
       (∑ i : V, ∑ j : V, star (v i) * ((B k i j : ℝ) : ℂ) * v j) = (r : ℂ)) :
-    RealStable (pencilMatrix B).det := by
+    q18 (q3 B).det := by
   intro z hz hdet
   let φ : MvPolynomial (Option (Fin m)) ℝ →+* ℂ := (MvPolynomial.aeval z).toRingHom
-  have hmap_det : ((pencilMatrix B).map φ).det = 0 := by
-    have h1 : (φ.mapMatrix (pencilMatrix B)).det = φ (pencilMatrix B).det :=
-      (RingHom.map_det φ (pencilMatrix B)).symm
+  have hmap_det : ((q3 B).map φ).det = 0 := by
+    have h1 : (φ.mapMatrix (q3 B)).det = φ (q3 B).det :=
+      (RingHom.map_det φ (q3 B)).symm
     exact h1.trans hdet
   obtain ⟨v, hv_ne, hv_zero⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hmap_det
-  have hquad : ∑ i : V, star (v i) * (((pencilMatrix B).map φ).mulVec v i) = 0 := by
+  have hquad : ∑ i : V, star (v i) * (((q3 B).map φ).mulVec v i) = 0 := by
     simp [hv_zero]
   have hM_entry : ∀ i j : V,
-      ((pencilMatrix B).map φ) i j =
+      ((q3 B).map φ) i j =
         (if i = j then z none else 0) + ∑ k : Fin m, z (some k) * ((B k i j : ℝ) : ℂ) := by
     intro i j
-    simp only [Matrix.map_apply, pencilMatrix, Matrix.add_apply, Matrix.smul_apply,
+    simp only [Matrix.map_apply, q3, Matrix.add_apply, Matrix.smul_apply,
       Matrix.one_apply, Matrix.sum_apply, smul_eq_mul, map_add, map_mul, map_sum, φ,
       AlgHom.toRingHom_eq_coe, RingHom.coe_coe, MvPolynomial.aeval_X, MvPolynomial.aeval_C,
       Complex.coe_algebraMap]
     split_ifs <;> simp
-  have hexpand : ∑ i : V, star (v i) * (((pencilMatrix B).map φ).mulVec v i) =
+  have hexpand : ∑ i : V, star (v i) * (((q3 B).map φ).mulVec v i) =
       z none * ((∑ i : V, Complex.normSq (v i) : ℝ) : ℂ) +
       ∑ k : Fin m, z (some k) * (∑ i : V, ∑ j : V, star (v i) * ((B k i j : ℝ) : ℂ) * v j) := by
-    have h1 : ∀ i : V, star (v i) * (((pencilMatrix B).map φ).mulVec v i) =
+    have h1 : ∀ i : V, star (v i) * (((q3 B).map φ).mulVec v i) =
         z none * ((Complex.normSq (v i) : ℝ) : ℂ) +
         ∑ k : Fin m, z (some k) * (∑ j : V, star (v i) * ((B k i j : ℝ) : ℂ) * v j) := by
       intro i
@@ -1087,11 +1087,11 @@ lemma det_pencil_realStable {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
   linarith
 
 /-- Outer product u uᵀ is Hermitian PSD. -/
-lemma outerProd_psd {V : Type} [Fintype V] (u : V → ℝ) (v : V → ℂ) :
+lemma q75 {V : Type} [Fintype V] (u : V → ℝ) (v : V → ℂ) :
     ∃ r : ℝ, 0 ≤ r ∧
-      (∑ i : V, ∑ j : V, star (v i) * ((outerProd u i j : ℝ) : ℂ) * v j) = (r : ℂ) := by
+      (∑ i : V, ∑ j : V, star (v i) * ((q0 u i j : ℝ) : ℂ) * v j) = (r : ℂ) := by
   refine ⟨Complex.normSq (∑ j : V, (u j : ℂ) * v j), Complex.normSq_nonneg _, ?_⟩
-  have h : ∑ i : V, ∑ j : V, star (v i) * ((outerProd u i j : ℝ) : ℂ) * v j =
+  have h : ∑ i : V, ∑ j : V, star (v i) * ((q0 u i j : ℝ) : ℂ) * v j =
       star (∑ i : V, (u i : ℂ) * v i) * (∑ j : V, (u j : ℂ) * v j) := by
     rw [Complex.star_def, map_sum, Finset.sum_mul]
     apply Finset.sum_congr rfl
@@ -1099,24 +1099,24 @@ lemma outerProd_psd {V : Type} [Fintype V] (u : V → ℝ) (v : V → ℂ) :
     rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro j _
-    simp only [outerProd, Matrix.of_apply, Complex.ofReal_mul, map_mul, Complex.conj_ofReal]
+    simp only [q0, Matrix.of_apply, Complex.ofReal_mul, map_mul, Complex.conj_ofReal]
     ring
   rw [h, Complex.star_def, Complex.conj_mul', Complex.normSq_eq_norm_sq]
   norm_cast
 
 /-- Convex combination of two outer products is Hermitian PSD. -/
-lemma convex_outerProd_psd {V : Type} [Fintype V] (u₁ u₂ : V → ℝ) (p : ℝ)
+lemma q67 {V : Type} [Fintype V] (u₁ u₂ : V → ℝ) (p : ℝ)
     (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (v : V → ℂ) :
     ∃ r : ℝ, 0 ≤ r ∧
       (∑ i : V, ∑ j : V,
-        star (v i) * (((p • outerProd u₁ + (1 - p) • outerProd u₂) i j : ℝ) : ℂ) * v j) = (r : ℂ) := by
-  obtain ⟨r₁, hr₁0, hr₁⟩ := outerProd_psd u₁ v
-  obtain ⟨r₂, hr₂0, hr₂⟩ := outerProd_psd u₂ v
+        star (v i) * (((p • q0 u₁ + (1 - p) • q0 u₂) i j : ℝ) : ℂ) * v j) = (r : ℂ) := by
+  obtain ⟨r₁, hr₁0, hr₁⟩ := q75 u₁ v
+  obtain ⟨r₂, hr₂0, hr₂⟩ := q75 u₂ v
   refine ⟨p * r₁ + (1 - p) * r₂, by nlinarith, ?_⟩
   have hexp : ∑ i : V, ∑ j : V,
-        star (v i) * (((p • outerProd u₁ + (1 - p) • outerProd u₂) i j : ℝ) : ℂ) * v j =
-      (p : ℂ) * (∑ i : V, ∑ j : V, star (v i) * ((outerProd u₁ i j : ℝ) : ℂ) * v j) +
-      ((1 - p : ℝ) : ℂ) * (∑ i : V, ∑ j : V, star (v i) * ((outerProd u₂ i j : ℝ) : ℂ) * v j) := by
+        star (v i) * (((p • q0 u₁ + (1 - p) • q0 u₂) i j : ℝ) : ℂ) * v j =
+      (p : ℂ) * (∑ i : V, ∑ j : V, star (v i) * ((q0 u₁ i j : ℝ) : ℂ) * v j) +
+      ((1 - p : ℝ) : ℂ) * (∑ i : V, ∑ j : V, star (v i) * ((q0 u₂ i j : ℝ) : ℂ) * v j) := by
     simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, Complex.ofReal_add,
       Complex.ofReal_mul, Finset.mul_sum]
     rw [← Finset.sum_add_distrib]
@@ -1131,41 +1131,41 @@ lemma convex_outerProd_psd {V : Type} [Fintype V] (u₁ u₂ : V → ℝ) (p : �
   ring
 
 /-- Helper: univariate slice of an MvPolynomial at variable k, with other variables evaluated at z. -/
-noncomputable def mvSlice {ι : Type} [DecidableEq ι] (z : ι → ℂ) (k : ι) :
+noncomputable def q33 {ι : Type} [DecidableEq ι] (z : ι → ℂ) (k : ι) :
     MvPolynomial ι ℝ →ₐ[ℝ] Polynomial ℂ :=
   MvPolynomial.aeval (Function.update (fun i => Polynomial.C (z i)) k Polynomial.X)
 
-lemma mvSlice_eval {ι : Type} [DecidableEq ι] (z : ι → ℂ) (k : ι) (w : ℂ) (P : MvPolynomial ι ℝ) :
-    (mvSlice z k P).eval w = MvPolynomial.aeval (Function.update z k w) P := by
+lemma q51 {ι : Type} [DecidableEq ι] (z : ι → ℂ) (k : ι) (w : ℂ) (P : MvPolynomial ι ℝ) :
+    (q33 z k P).eval w = MvPolynomial.aeval (Function.update z k w) P := by
   induction P using MvPolynomial.induction_on with
-  | C r => simp [mvSlice]
+  | C r => simp [q33]
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp =>
     rw [map_mul, Polynomial.eval_mul, hp, map_mul]
     congr 1
-    simp only [mvSlice, MvPolynomial.aeval_X]
+    simp only [q33, MvPolynomial.aeval_X]
     by_cases hik : i = k
     · subst hik; simp
     · simp [hik]
 
-lemma mvSlice_derivative {ι : Type} [DecidableEq ι] (z : ι → ℂ) (k : ι) (P : MvPolynomial ι ℝ) :
-    (mvSlice z k P).derivative = mvSlice z k (MvPolynomial.pderiv k P) := by
+lemma q77 {ι : Type} [DecidableEq ι] (z : ι → ℂ) (k : ι) (P : MvPolynomial ι ℝ) :
+    (q33 z k P).derivative = q33 z k (MvPolynomial.pderiv k P) := by
   induction P using MvPolynomial.induction_on with
-  | C r => simp [mvSlice]
+  | C r => simp [q33]
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp =>
     rw [map_mul, Polynomial.derivative_mul, hp, Derivation.leibniz, map_add, smul_eq_mul,
       smul_eq_mul, map_mul, map_mul, MvPolynomial.pderiv_X]
     by_cases hik : i = k
     · subst hik
-      simp only [Pi.single_eq_same, map_one, mvSlice, MvPolynomial.aeval_X,
+      simp only [Pi.single_eq_same, map_one, q33, MvPolynomial.aeval_X,
         Function.update_self, Polynomial.derivative_X]
       ring
-    · simp only [Pi.single_eq_of_ne hik, map_zero, mvSlice, MvPolynomial.aeval_X,
+    · simp only [Pi.single_eq_of_ne hik, map_zero, q33, MvPolynomial.aeval_X,
         Function.update_of_ne hik, Polynomial.derivative_C]
       ring
 
-lemma logDeriv_prod_linear (S : Multiset ℂ) (w : ℂ) (hne : ∀ r ∈ S, w ≠ r) :
+lemma q68 (S : Multiset ℂ) (w : ℂ) (hne : ∀ r ∈ S, w ≠ r) :
     (S.map (fun r => Polynomial.X - Polynomial.C r)).prod.derivative.eval w /
       (S.map (fun r => Polynomial.X - Polynomial.C r)).prod.eval w =
     (S.map (fun r => (w - r)⁻¹)).sum := by
@@ -1190,13 +1190,13 @@ lemma logDeriv_prod_linear (S : Multiset ℂ) (w : ℂ) (hne : ∀ r ∈ S, w �
     field_simp [hwr, hp_ne]
 
 /-- Lemma B: 1 + ∂_k preserves real stability. -/
-lemma realStable_add_pderiv {ι : Type} [DecidableEq ι] (k : ι) {P : MvPolynomial ι ℝ}
-    (hP : RealStable P) : RealStable (P + MvPolynomial.pderiv k P) := by
+lemma q60 {ι : Type} [DecidableEq ι] (k : ι) {P : MvPolynomial ι ℝ}
+    (hP : q18 P) : q18 (P + MvPolynomial.pderiv k P) := by
   intro z hz hzero
-  set q : Polynomial ℂ := mvSlice z k P
+  set q : Polynomial ℂ := q33 z k P
   have hq_ne : ∀ w : ℂ, 0 < w.im → q.eval w ≠ 0 := by
     intro w hw
-    rw [mvSlice_eval]
+    rw [q51]
     apply hP
     intro i
     by_cases hik : i = k
@@ -1206,9 +1206,9 @@ lemma realStable_add_pderiv {ι : Type} [DecidableEq ι] (k : ι) {P : MvPolynom
   have hq_ne0 : q ≠ 0 := fun h => hq_zk (by simp [h])
   have hq_sum0 : q.eval (z k) + q.derivative.eval (z k) = 0 := by
     have h1 : q.eval (z k) = MvPolynomial.aeval z P := by
-      rw [mvSlice_eval, Function.update_eq_self]
+      rw [q51, Function.update_eq_self]
     have h2 : q.derivative.eval (z k) = MvPolynomial.aeval z (MvPolynomial.pderiv k P) := by
-      rw [mvSlice_derivative, mvSlice_eval, Function.update_eq_self]
+      rw [q77, q51, Function.update_eq_self]
     rw [h1, h2, ← map_add]
     exact hzero
   have hsplits : q.Splits := IsAlgClosed.splits q
@@ -1238,7 +1238,7 @@ lemma realStable_add_pderiv {ι : Type} [DecidableEq ι] (k : ι) {P : MvPolynom
       conv_lhs => rw [hprod]
       simp
     rw [hderiv_eq, heval_eq, Polynomial.eval_mul, Polynomial.eval_C, mul_div_mul_left _ _ hlc_ne]
-    exact logDeriv_prod_linear R (z k) hroot_ne
+    exact q68 R (z k) hroot_ne
   have hsum_eq : 1 + (R.map (fun r => (z k - r)⁻¹)).sum = 0 := by
     rw [← hdiv]
     have : q.eval (z k) / q.eval (z k) + q.derivative.eval (z k) / q.eval (z k) = 0 := by
@@ -1278,43 +1278,43 @@ lemma realStable_add_pderiv {ι : Type} [DecidableEq ι] (k : ι) {P : MvPolynom
     linarith
 
 /-- Helper: univariate evaluation at none with remaining variables set to y. -/
-noncomputable def specNone {m : ℕ} {R : Type*} [CommSemiring R] [Algebra ℝ R]
+noncomputable def q5 {m : ℕ} {R : Type*} [CommSemiring R] [Algebra ℝ R]
     (y : Fin m → R) : MvPolynomial (Option (Fin m)) ℝ →ₐ[ℝ] Polynomial R :=
   MvPolynomial.aeval (Option.elim' Polynomial.X (fun k => Polynomial.C (y k)))
 
-lemma specNone_eval {m : ℕ} {R : Type*} [CommSemiring R] [Algebra ℝ R]
+lemma q46 {m : ℕ} {R : Type*} [CommSemiring R] [Algebra ℝ R]
     (y : Fin m → R) (w : R) (Q : MvPolynomial (Option (Fin m)) ℝ) :
-    (specNone y Q).eval w = MvPolynomial.aeval (Option.elim' w y) Q := by
+    (q5 y Q).eval w = MvPolynomial.aeval (Option.elim' w y) Q := by
   induction Q using MvPolynomial.induction_on with
-  | C r => simp [specNone]
+  | C r => simp [q5]
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp =>
     rw [map_mul, Polynomial.eval_mul, hp, map_mul]
     congr 1
     cases i with
-    | none => simp [specNone]
-    | some k => simp [specNone]
+    | none => simp [q5]
+    | some k => simp [q5]
 
-lemma specNone_zero_map {m : ℕ} (Q : MvPolynomial (Option (Fin m)) ℝ) :
-    (specNone (fun _ : Fin m => (0 : ℝ)) Q).map (algebraMap ℝ ℂ) =
-      specNone (fun _ : Fin m => (0 : ℂ)) Q := by
+lemma q80 {m : ℕ} (Q : MvPolynomial (Option (Fin m)) ℝ) :
+    (q5 (fun _ : Fin m => (0 : ℝ)) Q).map (algebraMap ℝ ℂ) =
+      q5 (fun _ : Fin m => (0 : ℂ)) Q := by
   induction Q using MvPolynomial.induction_on with
-  | C r => simp [specNone]
+  | C r => simp [q5]
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp =>
     rw [map_mul, Polynomial.map_mul, hp, map_mul]
     congr 1
     cases i with
-    | none => simp [specNone]
-    | some k => simp [specNone]
+    | none => simp [q5]
+    | some k => simp [q5]
 
-lemma norm_multiset_prod_complex (S : Multiset ℂ) :
+lemma q36 (S : Multiset ℂ) :
     ‖S.prod‖ = (S.map (fun z => ‖z‖)).prod := by
   induction S using Multiset.induction_on with
   | empty => simp
   | cons a s ih => simp [ih]
 
-lemma continuous_aeval_eps {m : ℕ} (w : ℂ) (Q : MvPolynomial (Option (Fin m)) ℝ) :
+lemma q69 {m : ℕ} (w : ℂ) (Q : MvPolynomial (Option (Fin m)) ℝ) :
     Continuous (fun ε : ℝ =>
       MvPolynomial.aeval (Option.elim' w (fun _ : Fin m => (ε : ℂ) * Complex.I)) Q) := by
   induction Q using MvPolynomial.induction_on with
@@ -1327,14 +1327,14 @@ lemma continuous_aeval_eps {m : ℕ} (w : ℂ) (Q : MvPolynomial (Option (Fin m)
     | some k => exact hp.mul (Complex.continuous_ofReal.mul continuous_const)
 
 /-- Lemma C: Specializing all some-variables to 0 preserves real-rootedness for none-monic real stable polynomials. -/
-lemma realStable_spec_zero_splits {m n : ℕ} {Q : MvPolynomial (Option (Fin m)) ℝ}
-    (hQ : RealStable Q)
-    (hmon : ∀ y : Fin m → ℂ, (specNone y Q).Monic ∧ (specNone y Q).natDegree = n) :
-    let f := specNone (fun _ : Fin m => (0 : ℝ)) Q
+lemma q34 {m n : ℕ} {Q : MvPolynomial (Option (Fin m)) ℝ}
+    (hQ : q18 Q)
+    (hmon : ∀ y : Fin m → ℂ, (q5 y Q).Monic ∧ (q5 y Q).natDegree = n) :
+    let f := q5 (fun _ : Fin m => (0 : ℝ)) Q
     f.Monic ∧ f.natDegree = n ∧ f.Splits := by
   intro f
-  have hfmap : f.map (algebraMap ℝ ℂ) = specNone (fun _ : Fin m => (0 : ℂ)) Q :=
-    specNone_zero_map Q
+  have hfmap : f.map (algebraMap ℝ ℂ) = q5 (fun _ : Fin m => (0 : ℂ)) Q :=
+    q80 Q
   have hfC_mon : (f.map (algebraMap ℝ ℂ)).Monic := hfmap ▸ (hmon 0).1
   have hfC_deg : (f.map (algebraMap ℝ ℂ)).natDegree = n := hfmap ▸ (hmon 0).2
   have hinj : Function.Injective (algebraMap ℝ ℂ) := Complex.ofReal_injective
@@ -1350,9 +1350,9 @@ lemma realStable_spec_zero_splits {m n : ℕ} {Q : MvPolynomial (Option (Fin m))
     have hno_upper : ∀ w : ℂ, 0 < w.im → (f.map (algebraMap ℝ ℂ)).eval w ≠ 0 := by
       intro w hw heval0
       have hge : ∀ ε : ℝ, 0 < ε →
-          (w.im) ^ n ≤ ‖(specNone (fun _ : Fin m => (ε : ℂ) * Complex.I) Q).eval w‖ := by
+          (w.im) ^ n ≤ ‖(q5 (fun _ : Fin m => (ε : ℂ) * Complex.I) Q).eval w‖ := by
         intro ε hε
-        set q := specNone (fun _ : Fin m => (ε : ℂ) * Complex.I) Q
+        set q := q5 (fun _ : Fin m => (ε : ℂ) * Complex.I) Q
         have hqm : q.Monic := (hmon _).1
         have hqd : q.natDegree = n := (hmon _).2
         have hqs : q.Splits := IsAlgClosed.splits q
@@ -1363,13 +1363,13 @@ lemma realStable_spec_zero_splits {m n : ℕ} {Q : MvPolynomial (Option (Fin m))
           conv_lhs => rw [← hprod]
           rw [Polynomial.eval_multiset_prod, Multiset.map_map]
           congr 1; ext r; simp
-        rw [hq_eval, norm_multiset_prod_complex, Multiset.map_map]
+        rw [hq_eval, q36, Multiset.map_map]
         have hroot_le : ∀ r ∈ q.roots, r.im ≤ 0 := by
           intro r hr
           by_contra hgt
           push Not at hgt
           have hqr0 : q.eval r = 0 := (Polynomial.mem_roots hqm.ne_zero).mp hr
-          rw [specNone_eval] at hqr0
+          rw [q46] at hqr0
           apply hQ (Option.elim' r (fun _ => (ε : ℂ) * Complex.I))
           · intro i; cases i <;> simp [hgt, hε]
           · exact hqr0
@@ -1399,19 +1399,19 @@ lemma realStable_spec_zero_splits {m n : ℕ} {Q : MvPolynomial (Option (Fin m))
         exact haux q.roots hroot_le
       let g : ℝ → ℝ := fun ε =>
           ‖MvPolynomial.aeval (Option.elim' w (fun _ : Fin m => (ε : ℂ) * Complex.I)) Q‖
-      have hcont : Continuous g := (continuous_aeval_eps w Q).norm
+      have hcont : Continuous g := (q69 w Q).norm
       have hlim : Filter.Tendsto (fun k : ℕ => g (1 / ((k : ℝ) + 1))) Filter.atTop (nhds (g 0)) :=
         (hcont.continuousAt (x := 0)).tendsto.comp tendsto_one_div_add_atTop_nhds_zero_nat
       have hval0 : g 0 = 0 := by
         show ‖MvPolynomial.aeval (Option.elim' w (fun _ : Fin m => ((0 : ℝ) : ℂ) * Complex.I)) Q‖ = 0
         simp only [Complex.ofReal_zero, zero_mul]
-        rw [← specNone_eval (fun _ : Fin m => (0 : ℂ)) w Q, ← hfmap, heval0, norm_zero]
+        rw [← q46 (fun _ : Fin m => (0 : ℂ)) w Q, ← hfmap, heval0, norm_zero]
       rw [hval0] at hlim
       have hge0 : w.im ^ n ≤ 0 := by
         apply ge_of_tendsto hlim
         filter_upwards with k
         dsimp only [g]
-        rw [← specNone_eval]
+        rw [← q46]
         exact hge (1 / ((k : ℝ) + 1)) (by positivity)
       have hpos : 0 < w.im ^ n := pow_pos hw n
       linarith
@@ -1449,37 +1449,37 @@ end RealStability
 
 section MixedCharpoly
 
-noncomputable def applyOne {ι : Type} [DecidableEq ι] (i : ι)
+noncomputable def q15 {ι : Type} [DecidableEq ι] (i : ι)
     (P : MvPolynomial ι ℝ) : MvPolynomial ι ℝ :=
   P + MvPolynomial.pderiv i P
 
 /-- Apply 1 + ∂_{some k} for k = 0, ..., r - 1 (with r ≤ m). -/
-noncomputable def applyPrefix {m : ℕ} :
+noncomputable def q6 {m : ℕ} :
     ∀ r : ℕ, r ≤ m → MvPolynomial (Option (Fin m)) ℝ → MvPolynomial (Option (Fin m)) ℝ
   | 0, _, P => P
-  | r + 1, hr, P => applyOne (some ⟨r, hr⟩) (applyPrefix r (Nat.le_of_succ_le hr) P)
+  | r + 1, hr, P => q15 (some ⟨r, hr⟩) (q6 r (Nat.le_of_succ_le hr) P)
 
 /-- Setting variable i to 0. -/
-noncomputable def setZero {ι : Type} [DecidableEq ι] (i : ι) :
+noncomputable def q8 {ι : Type} [DecidableEq ι] (i : ι) :
     MvPolynomial ι ℝ →ₐ[ℝ] MvPolynomial ι ℝ :=
   MvPolynomial.aeval (Function.update MvPolynomial.X i 0)
 
-/-- Apply setZero (some k) for k = 0, ..., r - 1. -/
-noncomputable def setZeroPrefix {m : ℕ} :
+/-- Apply q8 (some k) for k = 0, ..., r - 1. -/
+noncomputable def q10 {m : ℕ} :
     ∀ r : ℕ, r ≤ m → MvPolynomial (Option (Fin m)) ℝ → MvPolynomial (Option (Fin m)) ℝ
   | 0, _, P => P
-  | r + 1, hr, P => setZero (some ⟨r, hr⟩) (setZeroPrefix r (Nat.le_of_succ_le hr) P)
+  | r + 1, hr, P => q8 (some ⟨r, hr⟩) (q10 r (Nat.le_of_succ_le hr) P)
 
 /-- P is monic of degree n in variable none, with all other monomials having strictly smaller none-degree. -/
-def IsMonicInNone {m : ℕ} (n : ℕ) (P : MvPolynomial (Option (Fin m)) ℝ) : Prop :=
+def q13 {m : ℕ} (n : ℕ) (P : MvPolynomial (Option (Fin m)) ℝ) : Prop :=
   P.coeff (Finsupp.single none n) = 1 ∧
   ∀ d : Option (Fin m) →₀ ℕ, P.coeff d ≠ 0 →
     d none < n ∨ d = Finsupp.single none n
 
-lemma isMonicInNone_applyOne {m n : ℕ} (k : Fin m) {P : MvPolynomial (Option (Fin m)) ℝ}
-    (hP : IsMonicInNone n P) : IsMonicInNone n (applyOne (some k) P) := by
+lemma q52 {m n : ℕ} (k : Fin m) {P : MvPolynomial (Option (Fin m)) ℝ}
+    (hP : q13 n P) : q13 n (q15 (some k) P) := by
   constructor
-  · unfold applyOne
+  · unfold q15
     rw [MvPolynomial.coeff_add, hP.1, MvPolynomial.coeff_pderiv]
     have h0 : P.coeff (Finsupp.single none n + Finsupp.single (some k) 1) = 0 := by
       by_contra hne
@@ -1489,7 +1489,7 @@ lemma isMonicInNone_applyOne {m n : ℕ} (k : Fin m) {P : MvPolynomial (Option (
         simp at this
     rw [h0, zero_mul, add_zero]
   · intro d hd
-    unfold applyOne at hd
+    unfold q15 at hd
     rw [MvPolynomial.coeff_add, MvPolynomial.coeff_pderiv] at hd
     by_cases h1 : P.coeff d ≠ 0
     · exact hP.2 d h1
@@ -1503,25 +1503,25 @@ lemma isMonicInNone_applyOne {m n : ℕ} (k : Fin m) {P : MvPolynomial (Option (
         have := congrArg (fun f : Option (Fin m) →₀ ℕ => f (some k)) heq
         simp at this
 
-lemma isMonicInNone_applyPrefix {m n : ℕ} (r : ℕ) (hr : r ≤ m)
-    {P : MvPolynomial (Option (Fin m)) ℝ} (hP : IsMonicInNone n P) :
-    IsMonicInNone n (applyPrefix r hr P) := by
+lemma q40 {m n : ℕ} (r : ℕ) (hr : r ≤ m)
+    {P : MvPolynomial (Option (Fin m)) ℝ} (hP : q13 n P) :
+    q13 n (q6 r hr P) := by
   induction r with
   | zero => exact hP
-  | succ r ih => exact isMonicInNone_applyOne ⟨r, hr⟩ (ih (Nat.le_of_succ_le hr))
+  | succ r ih => exact q52 ⟨r, hr⟩ (ih (Nat.le_of_succ_le hr))
 
-lemma isMonicInNone_specNone {m n : ℕ} {Q : MvPolynomial (Option (Fin m)) ℝ}
-    (hQ : IsMonicInNone n Q) (y : Fin m → ℂ) :
-    (specNone y Q).Monic ∧ (specNone y Q).natDegree = n := by
+lemma q53 {m n : ℕ} {Q : MvPolynomial (Option (Fin m)) ℝ}
+    (hQ : q13 n Q) (y : Fin m → ℂ) :
+    (q5 y Q).Monic ∧ (q5 y Q).natDegree = n := by
   have hmon_eval : ∀ d : Option (Fin m) →₀ ℕ,
-      specNone y (MvPolynomial.monomial d (1 : ℝ)) =
+      q5 y (MvPolynomial.monomial d (1 : ℝ)) =
         Polynomial.C (∏ k : Fin m, (y k) ^ (d (some k))) * Polynomial.X ^ (d none) := by
     intro d
     rw [MvPolynomial.monomial_eq, map_one, one_mul, Finsupp.prod, map_prod]
     have hprod_split :
-        ∏ i ∈ d.support, (specNone y) ((MvPolynomial.X i) ^ d i) =
-        (∏ i ∈ d.support.filter (fun i => i = none), (specNone y) ((MvPolynomial.X i) ^ d i)) *
-        (∏ i ∈ d.support.filter (fun i => i ≠ none), (specNone y) ((MvPolynomial.X i) ^ d i)) := by
+        ∏ i ∈ d.support, (q5 y) ((MvPolynomial.X i) ^ d i) =
+        (∏ i ∈ d.support.filter (fun i => i = none), (q5 y) ((MvPolynomial.X i) ^ d i)) *
+        (∏ i ∈ d.support.filter (fun i => i ≠ none), (q5 y) ((MvPolynomial.X i) ^ d i)) := by
       exact (Finset.prod_filter_mul_prod_filter_not d.support (fun i => i = none) _).symm
     rw [hprod_split, mul_comm]
     congr 1
@@ -1538,7 +1538,7 @@ lemma isMonicInNone_specNone {m n : ℕ} {Q : MvPolynomial (Option (Fin m)) ℝ}
       rw [← Finset.prod_subset (Finset.filter_subset (fun k : Fin m => d (some k) ≠ 0) Finset.univ)]
       · apply Finset.prod_congr rfl
         intro k _
-        simp [specNone]
+        simp [q5]
       · intro k _ hk
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_not] at hk
         simp [hk]
@@ -1556,8 +1556,8 @@ lemma isMonicInNone_specNone {m n : ℕ} {Q : MvPolynomial (Option (Fin m)) ℝ}
           · exact fun h => h.2
           · rintro rfl; exact ⟨h0, rfl⟩
         rw [hsing, Finset.prod_singleton]
-        simp [specNone]
-  have hQsum : specNone y Q =
+        simp [q5]
+  have hQsum : q5 y Q =
       ∑ d ∈ Q.support, Polynomial.C (((Q.coeff d : ℝ) : ℂ) * ∏ k : Fin m, (y k) ^ (d (some k))) *
         Polynomial.X ^ (d none) := by
     conv_lhs => rw [MvPolynomial.as_sum Q]
@@ -1567,10 +1567,10 @@ lemma isMonicInNone_specNone {m n : ℕ} {Q : MvPolynomial (Option (Fin m)) ℝ}
     have hcm : MvPolynomial.monomial d (Q.coeff d) = MvPolynomial.C (Q.coeff d) * MvPolynomial.monomial d 1 := by
       rw [MvPolynomial.C_mul_monomial, mul_one]
     rw [hcm, map_mul, hmon_eval d]
-    simp only [specNone, MvPolynomial.aeval_C, Polynomial.algebraMap_apply, Complex.coe_algebraMap]
+    simp only [q5, MvPolynomial.aeval_C, Polynomial.algebraMap_apply, Complex.coe_algebraMap]
     rw [← mul_assoc, ← map_mul]
   have hcoeff_ge : ∀ j : ℕ, n ≤ j →
-      (specNone y Q).coeff j = if j = n then 1 else 0 := by
+      (q5 y Q).coeff j = if j = n then 1 else 0 := by
     intro j hj
     rw [hQsum, Polynomial.finsetSum_coeff]
     have hmem : Finsupp.single none n ∈ Q.support := by
@@ -1589,8 +1589,8 @@ lemma isMonicInNone_specNone {m n : ℕ} {Q : MvPolynomial (Option (Fin m)) ℝ}
         (hQ.2 d (MvPolynomial.mem_support_iff.mp hd)).resolve_right hne
       rw [if_neg (by omega)]
     · intro hnot; exact (hnot hmem).elim
-  have hcoeff_n : (specNone y Q).coeff n = 1 := by simpa using hcoeff_ge n (le_refl n)
-  have hdeg : (specNone y Q).natDegree = n := by
+  have hcoeff_n : (q5 y Q).coeff n = 1 := by simpa using hcoeff_ge n (le_refl n)
+  have hdeg : (q5 y Q).natDegree = n := by
     apply le_antisymm
     · apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
       intro j hj
@@ -1600,8 +1600,8 @@ lemma isMonicInNone_specNone {m n : ℕ} {Q : MvPolynomial (Option (Fin m)) ℝ}
   refine ⟨?_, hdeg⟩
   rw [Polynomial.Monic, Polynomial.leadingCoeff, hdeg, hcoeff_n]
 
-/-- Helper: none-degree bound for products of entries in pencilMatrix. -/
-lemma coeff_mul_none_bound {m : ℕ} {P Q : MvPolynomial (Option (Fin m)) ℝ} {a b : ℕ}
+/-- Helper: none-degree bound for products of entries in q3. -/
+lemma q70 {m : ℕ} {P Q : MvPolynomial (Option (Fin m)) ℝ} {a b : ℕ}
     (hP : ∀ d, P.coeff d ≠ 0 → d none ≤ a) (hQ : ∀ d, Q.coeff d ≠ 0 → d none ≤ b) :
     ∀ d, (P * Q).coeff d ≠ 0 → d none ≤ a + b := by
   intro d hd
@@ -1615,16 +1615,16 @@ lemma coeff_mul_none_bound {m : ℕ} {P Q : MvPolynomial (Option (Fin m)) ℝ} {
   rw [← hsum, Finsupp.add_apply]
   omega
 
-lemma pencilMatrix_entry_bound {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
+lemma q26 {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     (B : Fin m → Matrix V V ℝ) (i j : V) :
-    (∀ d, ((pencilMatrix B) i j).coeff d ≠ 0 → d none ≤ if i = j then 1 else 0) ∧
-    (i = j → ∀ d, ((pencilMatrix B) i j).coeff d ≠ 0 → d none = 1 → d = Finsupp.single none 1) ∧
-    (i = j → ((pencilMatrix B) i j).coeff (Finsupp.single none 1) = 1) := by
-  have hentry : (pencilMatrix B) i j =
+    (∀ d, ((q3 B) i j).coeff d ≠ 0 → d none ≤ if i = j then 1 else 0) ∧
+    (i = j → ∀ d, ((q3 B) i j).coeff d ≠ 0 → d none = 1 → d = Finsupp.single none 1) ∧
+    (i = j → ((q3 B) i j).coeff (Finsupp.single none 1) = 1) := by
+  have hentry : (q3 B) i j =
       (if i = j then (MvPolynomial.X none : MvPolynomial (Option (Fin m)) ℝ) else 0) +
       ∑ k : Fin m, (MvPolynomial.X (some k) : MvPolynomial (Option (Fin m)) ℝ) *
         MvPolynomial.C (B k i j) := by
-    simp only [pencilMatrix, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
+    simp only [q3, Matrix.add_apply, Matrix.smul_apply, Matrix.one_apply,
       Matrix.sum_apply, Matrix.map_apply, smul_eq_mul]
     split_ifs <;> simp
   have hsum_coeff : ∀ d : Option (Fin m) →₀ ℕ, d none ≠ 0 →
@@ -1663,11 +1663,11 @@ lemma pencilMatrix_entry_bound {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
       MvPolynomial.coeff_X]
     simp
 
-lemma isMonicInNone_det_pencil {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
+lemma q47 {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     (B : Fin m → Matrix V V ℝ) :
-    IsMonicInNone (Fintype.card V) (pencilMatrix B).det := by
+    q13 (Fintype.card V) (q3 B).det := by
   have hprod_bound : ∀ (π : Equiv.Perm V) (S : Finset V),
-      ∀ d, (∏ i ∈ S, (pencilMatrix B) (π i) i).coeff d ≠ 0 →
+      ∀ d, (∏ i ∈ S, (q3 B) (π i) i).coeff d ≠ 0 →
         d none ≤ (S.filter (fun i => π i = i)).card := by
     intro π S
     induction S using Finset.induction_on with
@@ -1680,7 +1680,7 @@ lemma isMonicInNone_det_pencil {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     | insert a s ha ih =>
       intro d hd
       rw [Finset.prod_insert ha] at hd
-      have h1 := coeff_mul_none_bound (pencilMatrix_entry_bound B (π a) a).1 ih d hd
+      have h1 := q70 (q26 B (π a) a).1 ih d hd
       by_cases hfix : π a = a
       · rw [if_pos hfix] at h1
         have hcard : ((insert a s).filter (fun i => π i = i)).card =
@@ -1693,7 +1693,7 @@ lemma isMonicInNone_det_pencil {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
           rw [Finset.filter_insert, if_neg hfix]
         omega
   have hdiag : ∀ S : Finset V,
-      IsMonicInNone S.card (∏ i ∈ S, (pencilMatrix B) i i) := by
+      q13 S.card (∏ i ∈ S, (q3 B) i i) := by
     intro S
     induction S using Finset.induction_on with
     | empty =>
@@ -1706,7 +1706,7 @@ lemma isMonicInNone_det_pencil {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
         · exact (hd rfl).elim
     | insert a s ha ih =>
       rw [Finset.prod_insert ha, Finset.card_insert_of_notMem ha]
-      have ha_bnd := pencilMatrix_entry_bound B a a
+      have ha_bnd := q26 B a a
       constructor
       · rw [MvPolynomial.coeff_mul]
         rw [Finset.sum_eq_single (Finsupp.single none 1, Finsupp.single none s.card)]
@@ -1714,8 +1714,8 @@ lemma isMonicInNone_det_pencil {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
         · rintro ⟨d₁, d₂⟩ hmem hne
           have hsum : d₁ + d₂ = Finsupp.single none (s.card + 1) := by simpa using hmem
           by_contra hprod_ne
-          have h1 : ((pencilMatrix B) a a).coeff d₁ ≠ 0 := fun h => hprod_ne (by simp [h])
-          have h2 : (∏ i ∈ s, (pencilMatrix B) i i).coeff d₂ ≠ 0 := fun h => hprod_ne (by simp [h])
+          have h1 : ((q3 B) a a).coeff d₁ ≠ 0 := fun h => hprod_ne (by simp [h])
+          have h2 : (∏ i ∈ s, (q3 B) i i).coeff d₂ ≠ 0 := fun h => hprod_ne (by simp [h])
           have hd1_le : d₁ none ≤ 1 := by simpa using ha_bnd.1 d₁ h1
           have hd2_le : d₂ none ≤ s.card := by
             rcases ih.2 d₂ h2 with hlt | heq
@@ -1737,8 +1737,8 @@ lemma isMonicInNone_det_pencil {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
         rw [MvPolynomial.coeff_mul] at hd
         obtain ⟨⟨d₁, d₂⟩, hmem, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hd
         have hsum : d₁ + d₂ = d := by simpa using hmem
-        have h1 : ((pencilMatrix B) a a).coeff d₁ ≠ 0 := fun h => hne (by simp [h])
-        have h2 : (∏ i ∈ s, (pencilMatrix B) i i).coeff d₂ ≠ 0 := fun h => hne (by simp [h])
+        have h1 : ((q3 B) a a).coeff d₁ ≠ 0 := fun h => hne (by simp [h])
+        have h2 : (∏ i ∈ s, (q3 B) i i).coeff d₂ ≠ 0 := fun h => hne (by simp [h])
         have hd1_le : d₁ none ≤ 1 := by simpa using ha_bnd.1 d₁ h1
         have hd2_le : d₂ none ≤ s.card := by
           rcases ih.2 d₂ h2 with hlt | heq
@@ -1754,7 +1754,7 @@ lemma isMonicInNone_det_pencil {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
           have hd2_s : d₂ = Finsupp.single none s.card := (ih.2 d₂ h2).resolve_left (by omega)
           rw [← hsum, hd1_s, hd2_s, ← Finsupp.single_add, add_comm]
   have hnonid : ∀ π : Equiv.Perm V, π ≠ 1 →
-      ∀ d, (∏ i : V, (pencilMatrix B) (π i) i).coeff d ≠ 0 → d none < Fintype.card V := by
+      ∀ d, (∏ i : V, (q3 B) (π i) i).coeff d ≠ 0 → d none < Fintype.card V := by
     intro π hne d hd
     have hle := hprod_bound π Finset.univ d hd
     have hex : ∃ v : V, π v ≠ v := by
@@ -1778,7 +1778,7 @@ lemma isMonicInNone_det_pencil {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
       exact (hdiag Finset.univ).1
     · intro π _ hne
       rw [Units.smul_def, ← Int.cast_smul_eq_zsmul ℝ, MvPolynomial.coeff_smul, smul_eq_mul]
-      have h0 : (∏ i : V, (pencilMatrix B) (π i) i).coeff (Finsupp.single none (Fintype.card V)) = 0 := by
+      have h0 : (∏ i : V, (q3 B) (π i) i).coeff (Finsupp.single none (Fintype.card V)) = 0 := by
         by_contra hne0
         have := hnonid π hne _ hne0
         simp at this
@@ -1788,7 +1788,7 @@ lemma isMonicInNone_det_pencil {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     rw [Matrix.det_apply, MvPolynomial.coeff_sum] at hd
     obtain ⟨π, _, hπ⟩ := Finset.exists_ne_zero_of_sum_ne_zero hd
     rw [Units.smul_def, ← Int.cast_smul_eq_zsmul ℝ, MvPolynomial.coeff_smul, smul_eq_mul] at hπ
-    have hprod_ne : (∏ i : V, (pencilMatrix B) (π i) i).coeff d ≠ 0 := by
+    have hprod_ne : (∏ i : V, (q3 B) (π i) i).coeff d ≠ 0 := by
       intro h0; rw [h0, mul_zero] at hπ; exact hπ rfl
     by_cases h1 : π = 1
     · subst h1
@@ -1798,19 +1798,19 @@ lemma isMonicInNone_det_pencil {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
 /-! ### Part 2: Rank-1 determinant derivative identity over any ℝ-algebra R -/
 
 /-- Directional derivative of det at M in direction A (the coefficient of T^1 in det(M + T A)). -/
-def detDeriv {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq V]
+def q19 {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq V]
     (M A : Matrix V V R) : R :=
   ∑ j : V, ∑ π : Equiv.Perm V,
     Equiv.Perm.sign π • (A (π j) j * ∏ i ∈ Finset.univ.erase j, M (π i) i)
 
-lemma detDeriv_add {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq V]
-    (M A B : Matrix V V R) : detDeriv M (A + B) = detDeriv M A + detDeriv M B := by
-  unfold detDeriv
+lemma q86 {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq V]
+    (M A B : Matrix V V R) : q19 M (A + B) = q19 M A + q19 M B := by
+  unfold q19
   simp only [Matrix.add_apply, add_mul, smul_add, Finset.sum_add_distrib]
 
-lemma detDeriv_smul {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq V]
-    (M A : Matrix V V R) (c : R) : detDeriv M (c • A) = c * detDeriv M A := by
-  unfold detDeriv
+lemma q76 {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq V]
+    (M A : Matrix V V R) (c : R) : q19 M (c • A) = c * q19 M A := by
+  unfold q19
   rw [Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro j _
@@ -1820,7 +1820,7 @@ lemma detDeriv_smul {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq
   simp only [Matrix.smul_apply, smul_eq_mul, Units.smul_def, zsmul_eq_mul]
   ring
 
-lemma det_add_X_smul_expand {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq V]
+lemma q11 {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq V]
     (M A : Matrix V V R) :
     (M.map Polynomial.C + (Polynomial.X : Polynomial R) • A.map Polynomial.C).det =
       ∑ S : Finset V, (Polynomial.X : Polynomial R) ^ S.card * Polynomial.C
@@ -1853,10 +1853,10 @@ lemma det_add_X_smul_expand {R : Type*} [CommRing R] {V : Type} [Fintype V] [Dec
   simp only [Units.smul_def, zsmul_eq_mul, map_mul, map_intCast]
   ring
 
-lemma det_add_X_smul_coeff_zero {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq V]
+lemma q23 {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq V]
     (M A : Matrix V V R) :
     (M.map Polynomial.C + (Polynomial.X : Polynomial R) • A.map Polynomial.C).det.coeff 0 = M.det := by
-  rw [det_add_X_smul_expand, Polynomial.finsetSum_coeff]
+  rw [q11, Polynomial.finsetSum_coeff]
   rw [Finset.sum_eq_single (∅ : Finset V)]
   · simp only [Finset.card_empty, pow_zero, one_mul, Finset.prod_empty, Finset.compl_empty,
       Polynomial.coeff_C_zero, Matrix.det_apply]
@@ -1866,11 +1866,11 @@ lemma det_add_X_smul_coeff_zero {R : Type*} [CommRing R] {V : Type} [Fintype V] 
     rw [if_neg (Ne.symm hpos)]
   · intro h; exact (h (Finset.mem_univ _)).elim
 
-lemma det_add_X_smul_coeff_one {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq V]
+lemma q27 {R : Type*} [CommRing R] {V : Type} [Fintype V] [DecidableEq V]
     (M A : Matrix V V R) :
     (M.map Polynomial.C + (Polynomial.X : Polynomial R) • A.map Polynomial.C).det.coeff 1 =
-      detDeriv M A := by
-  rw [det_add_X_smul_expand, Polynomial.finsetSum_coeff]
+      q19 M A := by
+  rw [q11, Polynomial.finsetSum_coeff]
   have hpart :
       ∑ S : Finset V, ((Polynomial.X : Polynomial R) ^ S.card * Polynomial.C
         (∑ π : Equiv.Perm V, Equiv.Perm.sign π • ((∏ i ∈ S, A (π i) i) * ∏ i ∈ Sᶜ, M (π i) i))).coeff 1 =
@@ -1884,7 +1884,7 @@ lemma det_add_X_smul_coeff_one {R : Type*} [CommRing R] {V : Type} [Fintype V] [
     · rw [if_pos h.symm, if_pos h]
     · rw [if_neg (Ne.symm h), if_neg h]
   rw [hpart]
-  unfold detDeriv
+  unfold q19
   symm
   refine Finset.sum_bij (fun j _ => ({j} : Finset V)) ?_ ?_ ?_ ?_
   · intro j _; simp
@@ -1900,28 +1900,28 @@ lemma det_add_X_smul_coeff_one {R : Type*} [CommRing R] {V : Type} [Fintype V] [
     congr 2
     rw [Finset.compl_singleton]
 
-lemma det_add_outerProd {R : Type*} [CommRing R] [Algebra ℝ R]
+lemma q45 {R : Type*} [CommRing R] [Algebra ℝ R]
     {V : Type} [Fintype V] [DecidableEq V] (M : Matrix V V R) (u : V → R) :
-    (M + outerProd u).det = M.det + detDeriv M (outerProd u) := by
-  have hpoly : (M.map Polynomial.C + (Polynomial.X : Polynomial R) • (outerProd u).map Polynomial.C).det =
-      Polynomial.C M.det + (Polynomial.X : Polynomial R) * Polynomial.C (detDeriv M (outerProd u)) := by
-    rw [det_add_X_smul_expand]
+    (M + q0 u).det = M.det + q19 M (q0 u) := by
+  have hpoly : (M.map Polynomial.C + (Polynomial.X : Polynomial R) • (q0 u).map Polynomial.C).det =
+      Polynomial.C M.det + (Polynomial.X : Polynomial R) * Polynomial.C (q19 M (q0 u)) := by
+    rw [q11]
     have hvanish : ∀ S : Finset V, 2 ≤ S.card →
         ∑ π : Equiv.Perm V, Equiv.Perm.sign π •
-          ((∏ i ∈ S, outerProd u (π i) i) * ∏ i ∈ Sᶜ, M (π i) i) = 0 := by
+          ((∏ i ∈ S, q0 u (π i) i) * ∏ i ∈ Sᶜ, M (π i) i) = 0 := by
       intro S hS
       obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp (by omega : 1 < S.card)
       let sw : Equiv.Perm V ≃ Equiv.Perm V := Equiv.mulRight (Equiv.swap a b)
       have hneg : ∀ π : Equiv.Perm V,
-          Equiv.Perm.sign (sw π) • ((∏ i ∈ S, outerProd u ((sw π) i) i) * ∏ i ∈ Sᶜ, M ((sw π) i) i) =
-          - (Equiv.Perm.sign π • ((∏ i ∈ S, outerProd u (π i) i) * ∏ i ∈ Sᶜ, M (π i) i)) := by
+          Equiv.Perm.sign (sw π) • ((∏ i ∈ S, q0 u ((sw π) i) i) * ∏ i ∈ Sᶜ, M ((sw π) i) i) =
+          - (Equiv.Perm.sign π • ((∏ i ∈ S, q0 u (π i) i) * ∏ i ∈ Sᶜ, M (π i) i)) := by
         intro π
         have hsign : Equiv.Perm.sign (sw π) = - Equiv.Perm.sign π := by
           change Equiv.Perm.sign (π * Equiv.swap a b) = - Equiv.Perm.sign π
           rw [map_mul, Equiv.Perm.sign_swap hab]
           simp
-        have hprod1 : ∏ i ∈ S, outerProd u ((sw π) i) i = ∏ i ∈ S, outerProd u (π i) i := by
-          simp only [outerProd, Matrix.of_apply, Finset.prod_mul_distrib]
+        have hprod1 : ∏ i ∈ S, q0 u ((sw π) i) i = ∏ i ∈ S, q0 u (π i) i := by
+          simp only [q0, Matrix.of_apply, Finset.prod_mul_distrib]
           congr 1
           refine Finset.prod_bij (fun i _ => Equiv.swap a b i) ?_ ?_ ?_ ?_
           · intro i hi
@@ -1949,13 +1949,13 @@ lemma det_add_outerProd {R : Type*} [CommRing R] [Algebra ℝ R]
           simp [sw, Equiv.swap_apply_of_ne_of_ne hia hib]
         rw [hsign, hprod1, hprod2, Units.smul_def, Units.val_neg, neg_smul, ← Units.smul_def]
       have hsum : ∑ π : Equiv.Perm V,
-            Equiv.Perm.sign π • ((∏ i ∈ S, outerProd u (π i) i) * ∏ i ∈ Sᶜ, M (π i) i) =
+            Equiv.Perm.sign π • ((∏ i ∈ S, q0 u (π i) i) * ∏ i ∈ Sᶜ, M (π i) i) =
           - ∑ π : Equiv.Perm V,
-            Equiv.Perm.sign π • ((∏ i ∈ S, outerProd u (π i) i) * ∏ i ∈ Sᶜ, M (π i) i) := by
+            Equiv.Perm.sign π • ((∏ i ∈ S, q0 u (π i) i) * ∏ i ∈ Sᶜ, M (π i) i) := by
         conv_lhs => rw [← Fintype.sum_equiv sw _ _ (fun _ => rfl)]
         simp_rw [hneg, Finset.sum_neg_distrib]
       have h2 : (2 : ℝ) • ∑ π : Equiv.Perm V,
-            Equiv.Perm.sign π • ((∏ i ∈ S, outerProd u (π i) i) * ∏ i ∈ Sᶜ, M (π i) i) = 0 := by
+            Equiv.Perm.sign π • ((∏ i ∈ S, q0 u (π i) i) * ∏ i ∈ Sᶜ, M (π i) i) = 0 := by
         rw [show (2 : ℝ) = 1 + 1 by norm_num, add_smul, one_smul]
         nth_rw 2 [hsum]
         exact add_neg_cancel _
@@ -1970,12 +1970,12 @@ lemma det_add_outerProd {R : Type*} [CommRing R] [Algebra ℝ R]
     rw [Polynomial.finsetSum_coeff, Polynomial.coeff_add, Polynomial.coeff_C]
     rcases k with _ | _ | k
     · rw [if_pos rfl, Polynomial.coeff_X_mul_zero, add_zero]
-      have := det_add_X_smul_coeff_zero M (outerProd u)
-      rw [det_add_X_smul_expand, Polynomial.finsetSum_coeff] at this
+      have := q23 M (q0 u)
+      rw [q11, Polynomial.finsetSum_coeff] at this
       exact this
     · rw [if_neg (by omega), zero_add, Polynomial.coeff_X_mul, Polynomial.coeff_C, if_pos rfl]
-      have := det_add_X_smul_coeff_one M (outerProd u)
-      rw [det_add_X_smul_expand, Polynomial.finsetSum_coeff] at this
+      have := q27 M (q0 u)
+      rw [q11, Polynomial.finsetSum_coeff] at this
       exact this.trans (zero_add _).symm
     · rw [if_neg (by omega), zero_add, Polynomial.coeff_X_mul, Polynomial.coeff_C, if_neg (by omega)]
       apply Finset.sum_eq_zero
@@ -1989,33 +1989,33 @@ lemma det_add_outerProd {R : Type*} [CommRing R] [Algebra ℝ R]
     one_mul] at hev
   rw [← hev]
   let ev1 : Polynomial R →+* R := Polynomial.evalRingHom 1
-  have hmap : ev1.mapMatrix (M.map Polynomial.C + (Polynomial.X : Polynomial R) • (outerProd u).map Polynomial.C) =
-      M + outerProd u := by
+  have hmap : ev1.mapMatrix (M.map Polynomial.C + (Polynomial.X : Polynomial R) • (q0 u).map Polynomial.C) =
+      M + q0 u := by
     ext i j
     simp [ev1]
   rw [← hmap, ← RingHom.map_det ev1]
   rfl
 
-lemma det_convex_rank1_step {R : Type*} [CommRing R] [Algebra ℝ R]
+lemma q61 {R : Type*} [CommRing R] [Algebra ℝ R]
     {V : Type} [Fintype V] [DecidableEq V] (M : Matrix V V R) (u₁ u₂ : V → R) (p : ℝ) :
-    let B : Matrix V V R := p • outerProd u₁ + (1 - p) • outerProd u₂
+    let B : Matrix V V R := p • q0 u₁ + (1 - p) • q0 u₂
     (M.map Polynomial.C + (Polynomial.X : Polynomial R) • B.map Polynomial.C).det.coeff 0 +
       (M.map Polynomial.C + (Polynomial.X : Polynomial R) • B.map Polynomial.C).det.coeff 1 =
-    p • (M + outerProd u₁).det + (1 - p) • (M + outerProd u₂).det := by
+    p • (M + q0 u₁).det + (1 - p) • (M + q0 u₂).det := by
   intro B
-  rw [det_add_X_smul_coeff_zero, det_add_X_smul_coeff_one]
-  have hB : B = (algebraMap ℝ R p) • outerProd u₁ + (algebraMap ℝ R (1 - p)) • outerProd u₂ := by
+  rw [q23, q27]
+  have hB : B = (algebraMap ℝ R p) • q0 u₁ + (algebraMap ℝ R (1 - p)) • q0 u₂ := by
     ext i j
     simp only [B, Matrix.add_apply, Matrix.smul_apply]
     simp [Algebra.smul_def]
-  rw [hB, detDeriv_add, detDeriv_smul, detDeriv_smul,
-    det_add_outerProd M u₁, det_add_outerProd M u₂]
+  rw [hB, q86, q76, q76,
+    q45 M u₁, q45 M u₂]
   simp only [Algebra.smul_def, map_sub, map_one]
   ring
 
-/-! ### Part 3: Connecting applyPrefix + setZeroPrefix to expected characteristic polynomial -/
+/-! ### Part 3: Connecting q6 + q10 to expected characteristic polynomial -/
 
-lemma pderiv_comm_mv {ι : Type} [DecidableEq ι] (i j : ι) (P : MvPolynomial ι ℝ) :
+lemma q81 {ι : Type} [DecidableEq ι] (i j : ι) (P : MvPolynomial ι ℝ) :
     MvPolynomial.pderiv i (MvPolynomial.pderiv j P) =
       MvPolynomial.pderiv j (MvPolynomial.pderiv i P) := by
   ext d
@@ -2027,38 +2027,38 @@ lemma pderiv_comm_mv {ι : Type} [DecidableEq ι] (i j : ι) (P : MvPolynomial �
       add_comm (Finsupp.single i 1), ← add_assoc]
     ring
 
-lemma setZero_pderiv_comm {ι : Type} [DecidableEq ι] {i j : ι} (hij : i ≠ j)
+lemma q73 {ι : Type} [DecidableEq ι] {i j : ι} (hij : i ≠ j)
     (P : MvPolynomial ι ℝ) :
-    setZero i (MvPolynomial.pderiv j P) = MvPolynomial.pderiv j (setZero i P) := by
+    q8 i (MvPolynomial.pderiv j P) = MvPolynomial.pderiv j (q8 i P) := by
   induction P using MvPolynomial.induction_on with
-  | C r => simp [setZero]
+  | C r => simp [q8]
   | add p q hp hq => simp [hp, hq]
   | mul_X p k hp =>
     rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, map_add, map_mul, map_mul,
-      map_mul (setZero i), Derivation.leibniz, smul_eq_mul, smul_eq_mul, hp,
+      map_mul (q8 i), Derivation.leibniz, smul_eq_mul, smul_eq_mul, hp,
       MvPolynomial.pderiv_X]
     by_cases hki : k = i
     · subst hki
       have hkj : k ≠ j := hij
-      simp only [Pi.single_eq_of_ne hkj, map_zero, setZero, MvPolynomial.aeval_X,
+      simp only [Pi.single_eq_of_ne hkj, map_zero, q8, MvPolynomial.aeval_X,
         Function.update_self, mul_zero, zero_mul, add_zero]
     · by_cases hkj : k = j
       · subst hkj
-        simp only [Pi.single_eq_same, map_one, setZero, MvPolynomial.aeval_X,
+        simp only [Pi.single_eq_same, map_one, q8, MvPolynomial.aeval_X,
           Function.update_of_ne hki, MvPolynomial.pderiv_X, mul_one]
-      · simp only [Pi.single_eq_of_ne hkj, map_zero, setZero, MvPolynomial.aeval_X,
+      · simp only [Pi.single_eq_of_ne hkj, map_zero, q8, MvPolynomial.aeval_X,
           Function.update_of_ne hki, MvPolynomial.pderiv_X, mul_zero]
 
-lemma setZero_applyOne_comm {ι : Type} [DecidableEq ι] {i j : ι} (hij : i ≠ j)
+lemma q62 {ι : Type} [DecidableEq ι] {i j : ι} (hij : i ≠ j)
     (P : MvPolynomial ι ℝ) :
-    setZero i (applyOne j P) = applyOne j (setZero i P) := by
-  unfold applyOne
-  rw [map_add, setZero_pderiv_comm hij]
+    q8 i (q15 j P) = q15 j (q8 i P) := by
+  unfold q15
+  rw [map_add, q73 hij]
 
-lemma setZero_comm {ι : Type} [DecidableEq ι] (i j : ι) (P : MvPolynomial ι ℝ) :
-    setZero i (setZero j P) = setZero j (setZero i P) := by
+lemma q87 {ι : Type} [DecidableEq ι] (i j : ι) (P : MvPolynomial ι ℝ) :
+    q8 i (q8 j P) = q8 j (q8 i P) := by
   induction P using MvPolynomial.induction_on with
-  | C r => simp [setZero]
+  | C r => simp [q8]
   | add p q hp hq => simp [hp, hq]
   | mul_X p k hp =>
     rw [map_mul, map_mul, map_mul, map_mul, hp]
@@ -2066,54 +2066,54 @@ lemma setZero_comm {ι : Type} [DecidableEq ι] (i j : ι) (P : MvPolynomial ι 
     by_cases hki : k = i
     · subst hki
       by_cases hkj : k = j
-      · subst hkj; simp [setZero]
-      · simp [setZero, hkj]
+      · subst hkj; simp [q8]
+      · simp [q8, hkj]
     · by_cases hkj : k = j
-      · subst hkj; simp [setZero, hki]
-      · simp [setZero, hki, hkj]
+      · subst hkj; simp [q8, hki]
+      · simp [q8, hki, hkj]
 
-lemma setZero_setZeroPrefix_comm {m : ℕ} (r : ℕ) (hr : r ≤ m) (k : Fin m)
+lemma q37 {m : ℕ} (r : ℕ) (hr : r ≤ m) (k : Fin m)
     (Q : MvPolynomial (Option (Fin m)) ℝ) :
-    setZero (some k) (setZeroPrefix r hr Q) = setZeroPrefix r hr (setZero (some k) Q) := by
+    q8 (some k) (q10 r hr Q) = q10 r hr (q8 (some k) Q) := by
   induction r with
   | zero => rfl
   | succ t iht =>
-    simp only [setZeroPrefix]
-    rw [setZero_comm, iht (Nat.le_of_succ_le hr)]
+    simp only [q10]
+    rw [q87, iht (Nat.le_of_succ_le hr)]
 
-lemma applyOne_applyPrefix_comm {m : ℕ} (r : ℕ) (hr : r ≤ m) (k : Fin m)
+lemma q41 {m : ℕ} (r : ℕ) (hr : r ≤ m) (k : Fin m)
     (Q : MvPolynomial (Option (Fin m)) ℝ) :
-    applyOne (some k) (applyPrefix r hr Q) = applyPrefix r hr (applyOne (some k) Q) := by
+    q15 (some k) (q6 r hr Q) = q6 r hr (q15 (some k) Q) := by
   induction r with
   | zero => rfl
   | succ t iht =>
-    simp only [applyPrefix]
+    simp only [q6]
     rw [← iht (Nat.le_of_succ_le hr)]
-    unfold applyOne
-    simp only [map_add, pderiv_comm_mv]
+    unfold q15
+    simp only [map_add, q81]
     ring
 
-lemma setZero_applyPrefix_comm {m : ℕ} (r : ℕ) (hr : r ≤ m) (k : Fin m) (hk : r ≤ k.1)
+lemma q48 {m : ℕ} (r : ℕ) (hr : r ≤ m) (k : Fin m) (hk : r ≤ k.1)
     (P : MvPolynomial (Option (Fin m)) ℝ) :
-    setZero (some k) (applyPrefix r hr P) = applyPrefix r hr (setZero (some k) P) := by
+    q8 (some k) (q6 r hr P) = q6 r hr (q8 (some k) P) := by
   induction r with
   | zero => rfl
   | succ r ih =>
-    simp only [applyPrefix]
+    simp only [q6]
     have hne : (some k : Option (Fin m)) ≠ some ⟨r, hr⟩ := by
       intro h
       have := congrArg Fin.val (Option.some.inj h)
       dsimp at this
       omega
-    rw [setZero_applyOne_comm hne, ih (Nat.le_of_succ_le hr) (by omega)]
+    rw [q62 hne, ih (Nat.le_of_succ_le hr) (by omega)]
 
-lemma applyPrefix_linear {m : ℕ} (r : ℕ) (hr : r ≤ m) (c₁ c₂ : ℝ)
+lemma q78 {m : ℕ} (r : ℕ) (hr : r ≤ m) (c₁ c₂ : ℝ)
     (P₁ P₂ : MvPolynomial (Option (Fin m)) ℝ) :
-    applyPrefix r hr (c₁ • P₁ + c₂ • P₂) = c₁ • applyPrefix r hr P₁ + c₂ • applyPrefix r hr P₂ := by
+    q6 r hr (c₁ • P₁ + c₂ • P₂) = c₁ • q6 r hr P₁ + c₂ • q6 r hr P₂ := by
   induction r with
   | zero => rfl
   | succ t iht =>
-    simp only [applyPrefix, iht (Nat.le_of_succ_le hr), applyOne, map_add, smul_add]
+    simp only [q6, iht (Nat.le_of_succ_le hr), q15, map_add, smul_add]
     have hsmul : ∀ (c : ℝ) (P : MvPolynomial (Option (Fin m)) ℝ),
         MvPolynomial.pderiv (some ⟨t, hr⟩) (c • P) = c • MvPolynomial.pderiv (some ⟨t, hr⟩) P := by
       intro c P
@@ -2123,59 +2123,59 @@ lemma applyPrefix_linear {m : ℕ} (r : ℕ) (hr : r ≤ m) (c₁ c₂ : ℝ)
     rw [hsmul, hsmul]
     abel
 
-lemma setZeroPrefix_linear {m : ℕ} (r : ℕ) (hr : r ≤ m) (c₁ c₂ : ℝ)
+lemma q71 {m : ℕ} (r : ℕ) (hr : r ≤ m) (c₁ c₂ : ℝ)
     (P₁ P₂ : MvPolynomial (Option (Fin m)) ℝ) :
-    setZeroPrefix r hr (c₁ • P₁ + c₂ • P₂) =
-      c₁ • setZeroPrefix r hr P₁ + c₂ • setZeroPrefix r hr P₂ := by
+    q10 r hr (c₁ • P₁ + c₂ • P₂) =
+      c₁ • q10 r hr P₁ + c₂ • q10 r hr P₂ := by
   induction r with
   | zero => rfl
   | succ t iht =>
-    simp only [setZeroPrefix, iht (Nat.le_of_succ_le hr), map_add, map_smul]
+    simp only [q10, iht (Nat.le_of_succ_le hr), map_add, map_smul]
 
 /-- Split variable i as Polynomial.X over MvPolynomial ι ℝ. -/
-noncomputable def splitVar {ι : Type} [DecidableEq ι] (i : ι) :
+noncomputable def q12 {ι : Type} [DecidableEq ι] (i : ι) :
     MvPolynomial ι ℝ →ₐ[ℝ] Polynomial (MvPolynomial ι ℝ) :=
   MvPolynomial.aeval (Function.update (fun j => Polynomial.C (MvPolynomial.X j)) i Polynomial.X)
 
-lemma splitVar_eval_zero {ι : Type} [DecidableEq ι] (i : ι) (P : MvPolynomial ι ℝ) :
-    (splitVar i P).eval 0 = setZero i P := by
+lemma q38 {ι : Type} [DecidableEq ι] (i : ι) (P : MvPolynomial ι ℝ) :
+    (q12 i P).eval 0 = q8 i P := by
   induction P using MvPolynomial.induction_on with
-  | C r => simp [splitVar, setZero]
+  | C r => simp [q12, q8]
   | add p q hp hq => simp [hp, hq]
   | mul_X p k hp =>
     rw [map_mul, Polynomial.eval_mul, hp, map_mul]
     congr 1
     by_cases hki : k = i
-    · subst hki; simp [splitVar, setZero]
-    · simp [splitVar, setZero, hki]
+    · subst hki; simp [q12, q8]
+    · simp [q12, q8, hki]
 
-lemma splitVar_derivative {ι : Type} [DecidableEq ι] (i : ι) (P : MvPolynomial ι ℝ) :
-    (splitVar i P).derivative = splitVar i (MvPolynomial.pderiv i P) := by
+lemma q74 {ι : Type} [DecidableEq ι] (i : ι) (P : MvPolynomial ι ℝ) :
+    (q12 i P).derivative = q12 i (MvPolynomial.pderiv i P) := by
   induction P using MvPolynomial.induction_on with
-  | C r => simp [splitVar]
+  | C r => simp [q12]
   | add p q hp hq => simp [hp, hq]
   | mul_X p k hp =>
     rw [map_mul, Polynomial.derivative_mul, hp, Derivation.leibniz, map_add, smul_eq_mul,
       smul_eq_mul, map_mul, map_mul, MvPolynomial.pderiv_X]
     by_cases hki : k = i
     · subst hki
-      simp only [Pi.single_eq_same, map_one, splitVar, MvPolynomial.aeval_X,
+      simp only [Pi.single_eq_same, map_one, q12, MvPolynomial.aeval_X,
         Function.update_self, Polynomial.derivative_X]
       ring
-    · simp only [Pi.single_eq_of_ne hki, map_zero, splitVar, MvPolynomial.aeval_X,
+    · simp only [Pi.single_eq_of_ne hki, map_zero, q12, MvPolynomial.aeval_X,
         Function.update_of_ne hki, Polynomial.derivative_C]
       ring
 
-lemma setZero_applyOne_eq_coeff {ι : Type} [DecidableEq ι] (i : ι) (P : MvPolynomial ι ℝ) :
-    setZero i (applyOne i P) = (splitVar i P).coeff 0 + (splitVar i P).coeff 1 := by
-  unfold applyOne
-  rw [map_add, ← splitVar_eval_zero, ← splitVar_eval_zero, ← splitVar_derivative]
+lemma q42 {ι : Type} [DecidableEq ι] (i : ι) (P : MvPolynomial ι ℝ) :
+    q8 i (q15 i P) = (q12 i P).coeff 0 + (q12 i P).coeff 1 := by
+  unfold q15
+  rw [map_add, ← q38, ← q38, ← q74]
   rw [← Polynomial.coeff_zero_eq_eval_zero, ← Polynomial.coeff_zero_eq_eval_zero,
     Polynomial.coeff_derivative]
   simp
 
-lemma splitVar_eq_C_of_indep {ι : Type} [DecidableEq ι] (i : ι) (P : MvPolynomial ι ℝ)
-    (hP : ∀ d, P.coeff d ≠ 0 → d i = 0) : splitVar i P = Polynomial.C P := by
+lemma q54 {ι : Type} [DecidableEq ι] (i : ι) (P : MvPolynomial ι ℝ)
+    (hP : ∀ d, P.coeff d ≠ 0 → d i = 0) : q12 i P = Polynomial.C P := by
   conv_lhs => rw [MvPolynomial.as_sum P]
   conv_rhs => rw [MvPolynomial.as_sum P]
   rw [map_sum, map_sum]
@@ -2183,7 +2183,7 @@ lemma splitVar_eq_C_of_indep {ι : Type} [DecidableEq ι] (i : ι) (P : MvPolyno
   intro d hd
   have hdi : d i = 0 := hP d (MvPolynomial.mem_support_iff.mp hd)
   rw [MvPolynomial.monomial_eq, map_mul, map_mul, Finsupp.prod, map_prod, map_prod]
-  simp only [splitVar, MvPolynomial.aeval_C]
+  simp only [q12, MvPolynomial.aeval_C]
   congr 1
   apply Finset.prod_congr rfl
   intro k hk
@@ -2192,7 +2192,7 @@ lemma splitVar_eq_C_of_indep {ι : Type} [DecidableEq ι] (i : ι) (P : MvPolyno
     exact Finsupp.mem_support_iff.mp hk hdi
   simp [hki]
 
-lemma coeff_X_ne_zero {ι : Type} [DecidableEq ι] (j : ι) (i : ι) (hij : j ≠ i) :
+lemma q58 {ι : Type} [DecidableEq ι] (j : ι) (i : ι) (hij : j ≠ i) :
     ∀ d, (MvPolynomial.X j : MvPolynomial ι ℝ).coeff d ≠ 0 → d i = 0 := by
   intro d hd
   rw [MvPolynomial.coeff_X] at hd
@@ -2208,7 +2208,7 @@ lemma coeff_C_zero {ι : Type} [DecidableEq ι] (r : ℝ) (i : ι) :
   · rw [← h]; simp
   · exact (hd rfl).elim
 
-lemma coeff_add_zero {ι : Type} {P Q : MvPolynomial ι ℝ} {i : ι}
+lemma q72 {ι : Type} {P Q : MvPolynomial ι ℝ} {i : ι}
     (hP : ∀ d, P.coeff d ≠ 0 → d i = 0) (hQ : ∀ d, Q.coeff d ≠ 0 → d i = 0) :
     ∀ d, (P + Q).coeff d ≠ 0 → d i = 0 := by
   intro d hd
@@ -2219,7 +2219,7 @@ lemma coeff_add_zero {ι : Type} {P Q : MvPolynomial ι ℝ} {i : ι}
     rw [h1, zero_add] at hd
     exact hQ d hd
 
-lemma coeff_sum_zero {ι α : Type} {s : Finset α} {f : α → MvPolynomial ι ℝ} {i : ι}
+lemma q82 {ι α : Type} {s : Finset α} {f : α → MvPolynomial ι ℝ} {i : ι}
     (hf : ∀ a ∈ s, ∀ d, (f a).coeff d ≠ 0 → d i = 0) :
     ∀ d, (∑ a ∈ s, f a).coeff d ≠ 0 → d i = 0 := by
   intro d hd
@@ -2227,7 +2227,7 @@ lemma coeff_sum_zero {ι α : Type} {s : Finset α} {f : α → MvPolynomial ι 
   obtain ⟨a, ha, hne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hd
   exact hf a ha d hne
 
-lemma coeff_mul_zero {ι : Type} [DecidableEq ι] {P Q : MvPolynomial ι ℝ} {i : ι}
+lemma q83 {ι : Type} [DecidableEq ι] {P Q : MvPolynomial ι ℝ} {i : ι}
     (hP : ∀ d, P.coeff d ≠ 0 → d i = 0) (hQ : ∀ d, Q.coeff d ≠ 0 → d i = 0) :
     ∀ d, (P * Q).coeff d ≠ 0 → d i = 0 := by
   intro d hd
@@ -2239,21 +2239,21 @@ lemma coeff_mul_zero {ι : Type} [DecidableEq ι] {P Q : MvPolynomial ι ℝ} {i
   rw [← hsum, Finsupp.add_apply, hP d₁ h1, hQ d₂ h2, add_zero]
 
 /-- Single-step mixed expectation on a determinant over MvPolynomial. -/
-lemma setZero_applyOne_det_step {V : Type} [Fintype V] [DecidableEq V] {ι : Type} [DecidableEq ι]
+lemma q43 {V : Type} [Fintype V] [DecidableEq V] {ι : Type} [DecidableEq ι]
     (i : ι) (M : Matrix V V (MvPolynomial ι ℝ))
     (hM : ∀ a b d, (M a b).coeff d ≠ 0 → d i = 0)
     (u₁ u₂ : V → ℝ) (p : ℝ) :
-    let B : Matrix V V ℝ := p • outerProd u₁ + (1 - p) • outerProd u₂
-    setZero i (applyOne i (M + (MvPolynomial.X i : MvPolynomial ι ℝ) • B.map MvPolynomial.C).det) =
-      p • (M + (outerProd u₁).map MvPolynomial.C).det +
-      (1 - p) • (M + (outerProd u₂).map MvPolynomial.C).det := by
+    let B : Matrix V V ℝ := p • q0 u₁ + (1 - p) • q0 u₂
+    q8 i (q15 i (M + (MvPolynomial.X i : MvPolynomial ι ℝ) • B.map MvPolynomial.C).det) =
+      p • (M + (q0 u₁).map MvPolynomial.C).det +
+      (1 - p) • (M + (q0 u₂).map MvPolynomial.C).det := by
   intro B
-  rw [setZero_applyOne_eq_coeff]
-  let φ : MvPolynomial ι ℝ →+* Polynomial (MvPolynomial ι ℝ) := (splitVar i).toRingHom
-  have hdet : splitVar i (M + (MvPolynomial.X i : MvPolynomial ι ℝ) • B.map MvPolynomial.C).det =
+  rw [q42]
+  let φ : MvPolynomial ι ℝ →+* Polynomial (MvPolynomial ι ℝ) := (q12 i).toRingHom
+  have hdet : q12 i (M + (MvPolynomial.X i : MvPolynomial ι ℝ) • B.map MvPolynomial.C).det =
       (M.map Polynomial.C +
         (Polynomial.X : Polynomial (MvPolynomial ι ℝ)) • (B.map MvPolynomial.C).map Polynomial.C).det := by
-    have h1 : splitVar i (M + (MvPolynomial.X i : MvPolynomial ι ℝ) • B.map MvPolynomial.C).det =
+    have h1 : q12 i (M + (MvPolynomial.X i : MvPolynomial ι ℝ) • B.map MvPolynomial.C).det =
         (φ.mapMatrix (M + (MvPolynomial.X i : MvPolynomial ι ℝ) • B.map MvPolynomial.C)).det :=
       RingHom.map_det φ _
     rw [h1]
@@ -2261,46 +2261,46 @@ lemma setZero_applyOne_det_step {V : Type} [Fintype V] [DecidableEq V] {ι : Typ
     ext a b
     simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply,
       smul_eq_mul, φ, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, map_add, map_mul]
-    rw [splitVar_eq_C_of_indep i (M a b) (hM a b)]
-    simp [splitVar]
+    rw [q54 i (M a b) (hM a b)]
+    simp [q12]
   rw [hdet]
   have hB_map : B.map (MvPolynomial.C : ℝ →+* MvPolynomial ι ℝ) =
-      p • outerProd (fun v => (MvPolynomial.C (u₁ v) : MvPolynomial ι ℝ)) +
-      (1 - p) • outerProd (fun v => (MvPolynomial.C (u₂ v) : MvPolynomial ι ℝ)) := by
+      p • q0 (fun v => (MvPolynomial.C (u₁ v) : MvPolynomial ι ℝ)) +
+      (1 - p) • q0 (fun v => (MvPolynomial.C (u₂ v) : MvPolynomial ι ℝ)) := by
     ext a b
-    simp only [B, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply, outerProd,
+    simp only [B, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply, q0,
       Matrix.of_apply, smul_eq_mul, map_add, map_mul, MvPolynomial.smul_eq_C_mul]
   rw [hB_map]
-  have hstep := det_convex_rank1_step M (fun v => (MvPolynomial.C (u₁ v) : MvPolynomial ι ℝ))
+  have hstep := q61 M (fun v => (MvPolynomial.C (u₁ v) : MvPolynomial ι ℝ))
     (fun v => (MvPolynomial.C (u₂ v) : MvPolynomial ι ℝ)) p
-  have h1 : (outerProd u₁).map (MvPolynomial.C : ℝ →+* MvPolynomial ι ℝ) =
-      outerProd (fun v => (MvPolynomial.C (u₁ v) : MvPolynomial ι ℝ)) := by
-    ext a b; simp [outerProd]
-  have h2 : (outerProd u₂).map (MvPolynomial.C : ℝ →+* MvPolynomial ι ℝ) =
-      outerProd (fun v => (MvPolynomial.C (u₂ v) : MvPolynomial ι ℝ)) := by
-    ext a b; simp [outerProd]
+  have h1 : (q0 u₁).map (MvPolynomial.C : ℝ →+* MvPolynomial ι ℝ) =
+      q0 (fun v => (MvPolynomial.C (u₁ v) : MvPolynomial ι ℝ)) := by
+    ext a b; simp [q0]
+  have h2 : (q0 u₂).map (MvPolynomial.C : ℝ →+* MvPolynomial ι ℝ) =
+      q0 (fun v => (MvPolynomial.C (u₂ v) : MvPolynomial ι ℝ)) := by
+    ext a b; simp [q0]
   rw [h1, h2]
   exact hstep
 
 /-- Main algebraic identity (Lemma D): iterating 1 + ∂_{some k} and setting some-vars to 0 gives expected det. -/
-lemma mixed_charpoly_prefix {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
+lemma q63 {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     (u₁ u₂ : Fin m → V → ℝ) (p : Fin m → ℝ) :
-    let B : Fin m → Matrix V V ℝ := fun k => p k • outerProd (u₁ k) + (1 - p k) • outerProd (u₂ k)
+    let B : Fin m → Matrix V V ℝ := fun k => p k • q0 (u₁ k) + (1 - p k) • q0 (u₂ k)
     ∀ (r : ℕ) (hr : r ≤ m) (M : Matrix V V (MvPolynomial (Option (Fin m)) ℝ)),
       (∀ (j : Fin r) a b d, (M a b).coeff d ≠ 0 → d (some ⟨j.1, lt_of_lt_of_le j.2 hr⟩) = 0) →
-      setZeroPrefix r hr (applyPrefix r hr
+      q10 r hr (q6 r hr
         (M + ∑ j : Fin r, (MvPolynomial.X (some ⟨j.1, lt_of_lt_of_le j.2 hr⟩) :
           MvPolynomial (Option (Fin m)) ℝ) • (B ⟨j.1, lt_of_lt_of_le j.2 hr⟩).map MvPolynomial.C).det) =
       ∑ s : Fin r → Bool,
         (∏ j : Fin r, if s j then p ⟨j.1, lt_of_lt_of_le j.2 hr⟩
           else 1 - p ⟨j.1, lt_of_lt_of_le j.2 hr⟩) •
-        (M + ∑ j : Fin r, (outerProd (if s j then u₁ ⟨j.1, lt_of_lt_of_le j.2 hr⟩
+        (M + ∑ j : Fin r, (q0 (if s j then u₁ ⟨j.1, lt_of_lt_of_le j.2 hr⟩
           else u₂ ⟨j.1, lt_of_lt_of_le j.2 hr⟩)).map MvPolynomial.C).det := by
   intro B r
   induction r with
   | zero =>
     intro _ M _
-    simp [setZeroPrefix, applyPrefix]
+    simp [q10, q6]
   | succ r ih =>
     intro hr M hM
     have hr' : r ≤ m := Nat.le_of_succ_le hr
@@ -2324,30 +2324,30 @@ lemma mixed_charpoly_prefix {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
             MvPolynomial (Option (Fin m)) ℝ) * MvPolynomial.C (B ⟨j.1, lt_of_lt_of_le j.2 hr'⟩ a b)).coeff d' ≠ 0 →
           d' (some klast) = 0 := by
         intro j _
-        apply coeff_mul_zero
-        · apply coeff_X_ne_zero
+        apply q83
+        · apply q58
           intro heq
           have hval : j.1 = r := congrArg Fin.val (Option.some.inj heq)
           omega
         · exact coeff_C_zero _ _
-      exact coeff_add_zero (hM ⟨r, Nat.lt_succ_self r⟩ a b) (coeff_sum_zero hterm) d hd
-    simp only [setZeroPrefix, applyPrefix]
-    rw [hsum_split, setZero_setZeroPrefix_comm r hr' klast, applyOne_applyPrefix_comm r hr' klast,
-      setZero_applyPrefix_comm r hr' klast (le_refl r)]
-    rw [setZero_applyOne_det_step (some klast) M' hM'_indep (u₁ klast) (u₂ klast) (p klast)]
-    rw [applyPrefix_linear, setZeroPrefix_linear]
+      exact q72 (hM ⟨r, Nat.lt_succ_self r⟩ a b) (q82 hterm) d hd
+    simp only [q10, q6]
+    rw [hsum_split, q37 r hr' klast, q41 r hr' klast,
+      q48 r hr' klast (le_refl r)]
+    rw [q43 (some klast) M' hM'_indep (u₁ klast) (u₂ klast) (p klast)]
+    rw [q78, q71]
     have hreassoc : ∀ u : V → ℝ,
-        M' + (outerProd u).map MvPolynomial.C =
-          (M + (outerProd u).map MvPolynomial.C) +
+        M' + (q0 u).map MvPolynomial.C =
+          (M + (q0 u).map MvPolynomial.C) +
           ∑ j : Fin r, (MvPolynomial.X (some ⟨j.1, lt_of_lt_of_le j.2 hr'⟩) :
             MvPolynomial (Option (Fin m)) ℝ) • (B ⟨j.1, lt_of_lt_of_le j.2 hr'⟩).map MvPolynomial.C := by
       intro u; simp only [M']; abel
     have hM_plus : ∀ (u : V → ℝ) (j : Fin r) (a b : V) (d : Option (Fin m) →₀ ℕ),
-        ((M + (outerProd u).map (MvPolynomial.C : ℝ →+* MvPolynomial (Option (Fin m)) ℝ)) a b).coeff d ≠ 0 →
+        ((M + (q0 u).map (MvPolynomial.C : ℝ →+* MvPolynomial (Option (Fin m)) ℝ)) a b).coeff d ≠ 0 →
         d (some ⟨j.1, lt_of_lt_of_le j.2 hr'⟩) = 0 := by
       intro u j a b d hd
       simp only [Matrix.add_apply, Matrix.map_apply] at hd
-      exact coeff_add_zero (hM ⟨j.1, Nat.lt_succ_of_lt j.2⟩ a b) (coeff_C_zero _ _) d hd
+      exact q72 (hM ⟨j.1, Nat.lt_succ_of_lt j.2⟩ a b) (coeff_C_zero _ _) d hd
     rw [hreassoc (u₁ klast), hreassoc (u₂ klast),
       ih hr' _ (hM_plus (u₁ klast)), ih hr' _ (hM_plus (u₂ klast))]
     rw [Finset.smul_sum, Finset.smul_sum]
@@ -2355,19 +2355,19 @@ lemma mixed_charpoly_prefix {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
         ∑ s : Fin (r + 1) → Bool,
           (∏ j : Fin (r + 1), if s j then p ⟨j.1, lt_of_lt_of_le j.2 hr⟩
             else 1 - p ⟨j.1, lt_of_lt_of_le j.2 hr⟩) •
-          (M + ∑ j : Fin (r + 1), (outerProd (if s j then u₁ ⟨j.1, lt_of_lt_of_le j.2 hr⟩
+          (M + ∑ j : Fin (r + 1), (q0 (if s j then u₁ ⟨j.1, lt_of_lt_of_le j.2 hr⟩
             else u₂ ⟨j.1, lt_of_lt_of_le j.2 hr⟩)).map MvPolynomial.C).det =
         (∑ s : Fin r → Bool,
           (p klast * ∏ j : Fin r, if s j then p ⟨j.1, lt_of_lt_of_le j.2 hr'⟩
             else 1 - p ⟨j.1, lt_of_lt_of_le j.2 hr'⟩) •
-          ((M + (outerProd (u₁ klast)).map MvPolynomial.C) +
-            ∑ j : Fin r, (outerProd (if s j then u₁ ⟨j.1, lt_of_lt_of_le j.2 hr'⟩
+          ((M + (q0 (u₁ klast)).map MvPolynomial.C) +
+            ∑ j : Fin r, (q0 (if s j then u₁ ⟨j.1, lt_of_lt_of_le j.2 hr'⟩
               else u₂ ⟨j.1, lt_of_lt_of_le j.2 hr'⟩)).map MvPolynomial.C).det) +
         (∑ s : Fin r → Bool,
           ((1 - p klast) * ∏ j : Fin r, if s j then p ⟨j.1, lt_of_lt_of_le j.2 hr'⟩
             else 1 - p ⟨j.1, lt_of_lt_of_le j.2 hr'⟩) •
-          ((M + (outerProd (u₂ klast)).map MvPolynomial.C) +
-            ∑ j : Fin r, (outerProd (if s j then u₁ ⟨j.1, lt_of_lt_of_le j.2 hr'⟩
+          ((M + (q0 (u₂ klast)).map MvPolynomial.C) +
+            ∑ j : Fin r, (q0 (if s j then u₁ ⟨j.1, lt_of_lt_of_le j.2 hr'⟩
               else u₂ ⟨j.1, lt_of_lt_of_le j.2 hr'⟩)).map MvPolynomial.C).det) := by
       let e : (Fin (r + 1) → Bool) ≃ Bool × (Fin r → Bool) :=
         { toFun := fun s => (s (Fin.last r), fun j => s j.castSucc)
@@ -2385,8 +2385,8 @@ lemma mixed_charpoly_prefix {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
         ((if b then p klast else 1 - p klast) *
           ∏ j : Fin r, if s' j then p ⟨j.1, lt_of_lt_of_le j.2 hr'⟩
             else 1 - p ⟨j.1, lt_of_lt_of_le j.2 hr'⟩) •
-        ((M + (outerProd (if b then u₁ klast else u₂ klast)).map MvPolynomial.C) +
-          ∑ j : Fin r, (outerProd (if s' j then u₁ ⟨j.1, lt_of_lt_of_le j.2 hr'⟩
+        ((M + (q0 (if b then u₁ klast else u₂ klast)).map MvPolynomial.C) +
+          ∑ j : Fin r, (q0 (if s' j then u₁ ⟨j.1, lt_of_lt_of_le j.2 hr'⟩
             else u₂ ⟨j.1, lt_of_lt_of_le j.2 hr'⟩)).map MvPolynomial.C).det)]
       · rw [Fintype.sum_prod_type, Fintype.sum_bool]
         simp
@@ -2401,44 +2401,44 @@ lemma mixed_charpoly_prefix {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     rw [hbool_split]
     congr 1 <;> (apply Finset.sum_congr rfl; intro s _; rw [smul_smul])
 
-lemma specNone_setZeroPrefix {m : ℕ} (r : ℕ) (hr : r ≤ m)
+lemma q55 {m : ℕ} (r : ℕ) (hr : r ≤ m)
     (Q : MvPolynomial (Option (Fin m)) ℝ) :
-    specNone (fun _ : Fin m => (0 : ℝ)) (setZeroPrefix r hr Q) =
-      specNone (fun _ : Fin m => (0 : ℝ)) Q := by
+    q5 (fun _ : Fin m => (0 : ℝ)) (q10 r hr Q) =
+      q5 (fun _ : Fin m => (0 : ℝ)) Q := by
   induction r with
   | zero => rfl
   | succ r ih =>
-    simp only [setZeroPrefix]
+    simp only [q10]
     have h1 : ∀ P : MvPolynomial (Option (Fin m)) ℝ,
-        specNone (fun _ : Fin m => (0 : ℝ)) (setZero (some ⟨r, hr⟩) P) =
-          specNone (fun _ : Fin m => (0 : ℝ)) P := by
+        q5 (fun _ : Fin m => (0 : ℝ)) (q8 (some ⟨r, hr⟩) P) =
+          q5 (fun _ : Fin m => (0 : ℝ)) P := by
       intro P
       induction P using MvPolynomial.induction_on with
-      | C c => simp [specNone, setZero]
+      | C c => simp [q5, q8]
       | add p q hp hq => simp [hp, hq]
       | mul_X p i hp =>
         rw [map_mul, map_mul, hp, map_mul]
         congr 1
         cases i with
-        | none => simp [specNone, setZero]
+        | none => simp [q5, q8]
         | some k =>
           by_cases h : k = ⟨r, hr⟩
-          · subst h; simp [specNone, setZero]
-          · simp [specNone, setZero, h]
+          · subst h; simp [q5, q8]
+          · simp [q5, q8, h]
     rw [h1, ih (Nat.le_of_succ_le hr)]
 
-/-- Corollary: specializing applyPrefix m to 0 gives the exact expected characteristic polynomial (shifted). -/
-lemma specNone_mixed_charpoly {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
+/-- Corollary: specializing q6 m to 0 gives the exact expected characteristic polynomial (shifted). -/
+lemma q49 {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     (u₁ u₂ : Fin m → V → ℝ) (p : Fin m → ℝ) :
-    let B : Fin m → Matrix V V ℝ := fun k => p k • outerProd (u₁ k) + (1 - p k) • outerProd (u₂ k)
-    specNone (fun _ : Fin m => (0 : ℝ)) (applyPrefix m (le_refl m) (pencilMatrix B).det) =
+    let B : Fin m → Matrix V V ℝ := fun k => p k • q0 (u₁ k) + (1 - p k) • q0 (u₂ k)
+    q5 (fun _ : Fin m => (0 : ℝ)) (q6 m (le_refl m) (q3 B).det) =
       ∑ s : Fin m → Bool,
         (∏ k : Fin m, if s k then p k else 1 - p k) •
         ((Polynomial.X : Polynomial ℝ) • (1 : Matrix V V (Polynomial ℝ)) +
-          ∑ k : Fin m, (outerProd (if s k then u₁ k else u₂ k)).map Polynomial.C).det := by
+          ∑ k : Fin m, (q0 (if s k then u₁ k else u₂ k)).map Polynomial.C).det := by
   intro B
-  rw [← specNone_setZeroPrefix m (le_refl m)]
-  have hM0 : (pencilMatrix B) =
+  rw [← q55 m (le_refl m)]
+  have hM0 : (q3 B) =
       (MvPolynomial.X none : MvPolynomial (Option (Fin m)) ℝ) •
         (1 : Matrix V V (MvPolynomial (Option (Fin m)) ℝ)) +
       ∑ j : Fin m, (MvPolynomial.X (some ⟨j.1, lt_of_lt_of_le j.2 (le_refl m)⟩) :
@@ -2453,20 +2453,20 @@ lemma specNone_mixed_charpoly {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     simp only [Matrix.smul_apply, Matrix.one_apply, smul_eq_mul] at hd
     split_ifs at hd with hab
     · rw [mul_one] at hd
-      exact coeff_X_ne_zero none _ (by simp) d hd
+      exact q58 none _ (by simp) d hd
     · simp at hd
-  rw [hM0, mixed_charpoly_prefix u₁ u₂ p m (le_refl m) _ hindep]
+  rw [hM0, q63 u₁ u₂ p m (le_refl m) _ hindep]
   rw [map_sum]
   apply Finset.sum_congr rfl
   intro s _
   rw [map_smul]
   congr 1
   let φ : MvPolynomial (Option (Fin m)) ℝ →+* Polynomial ℝ :=
-    (specNone (fun _ : Fin m => (0 : ℝ))).toRingHom
-  have h1 : specNone (fun _ : Fin m => (0 : ℝ))
+    (q5 (fun _ : Fin m => (0 : ℝ))).toRingHom
+  have h1 : q5 (fun _ : Fin m => (0 : ℝ))
       ((MvPolynomial.X none : MvPolynomial (Option (Fin m)) ℝ) •
           (1 : Matrix V V (MvPolynomial (Option (Fin m)) ℝ)) +
-        ∑ j : Fin m, (outerProd (if s j then u₁ ⟨j.1, lt_of_lt_of_le j.2 (le_refl m)⟩
+        ∑ j : Fin m, (q0 (if s j then u₁ ⟨j.1, lt_of_lt_of_le j.2 (le_refl m)⟩
           else u₂ ⟨j.1, lt_of_lt_of_le j.2 (le_refl m)⟩)).map MvPolynomial.C).det =
       (φ.mapMatrix _).det := RingHom.map_det φ _
   rw [h1]
@@ -2474,7 +2474,7 @@ lemma specNone_mixed_charpoly {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
   ext a b
   simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply,
     Matrix.one_apply, Matrix.sum_apply, smul_eq_mul, φ, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    map_add, map_mul, map_sum, specNone, MvPolynomial.aeval_X, MvPolynomial.aeval_C,
+    map_add, map_mul, map_sum, q5, MvPolynomial.aeval_X, MvPolynomial.aeval_C,
     Option.elim'_none, Polynomial.algebraMap_eq]
   split_ifs <;> simp
 
@@ -2486,7 +2486,7 @@ section Helpers
 
 variable {V : Type} [Fintype V] [DecidableEq V]
 
-lemma eig_neg_of_colorable2 (G : SimpleGraph V) [DecidableRel G.Adj]
+lemma q64 (G : SimpleGraph V) [DecidableRel G.Adj]
     (hbip : G.Colorable 2) (σ : V → V → ℝ) (μ : ℝ)
     (hμ : Module.End.HasEigenvalue (Matrix.toLin' (signedAdj G σ)) μ) :
     Module.End.HasEigenvalue (Matrix.toLin' (signedAdj G σ)) (-μ) := by
@@ -2531,7 +2531,7 @@ lemma eig_neg_of_colorable2 (G : SimpleGraph V) [DecidableRel G.Adj]
     exact ⟨by rw [Module.End.mem_eigenspace_iff]; exact hw_app, hw_ne⟩
   exact Module.End.hasEigenvalue_of_hasEigenvector hevec
 
-lemma eval_charpoly_eq_zero_of_hasEigenvalue (A : Matrix V V ℝ) (μ : ℝ)
+lemma q20 (A : Matrix V V ℝ) (μ : ℝ)
     (hμ : Module.End.HasEigenvalue (Matrix.toLin' A) μ) :
     A.charpoly.eval μ = 0 := by
   obtain ⟨v, hv⟩ := hμ.exists_hasEigenvector
@@ -2555,34 +2555,34 @@ lemma eval_charpoly_eq_zero_of_hasEigenvalue (A : Matrix V V ℝ) (μ : ℝ)
     split_ifs <;> simp
   rw [hmat, hdet]
 
-def edgeVecPos (a b : V) : V → ℝ :=
+def q21 (a b : V) : V → ℝ :=
   fun w => (if w = a then 1 else 0) - (if w = b then 1 else 0)
 
-def edgeVecNeg (a b : V) : V → ℝ :=
+def q22 (a b : V) : V → ℝ :=
   fun w => (if w = a then 1 else 0) + (if w = b then 1 else 0)
 
-lemma sum_outerProd_eq_deg_sub_signedAdj (G : SimpleGraph V) [DecidableRel G.Adj]
+lemma q28 (G : SimpleGraph V) [DecidableRel G.Adj]
     (d : ℕ) (hreg : G.IsRegularOfDegree d)
-    (idx : V ≃ Fin (Fintype.card V)) (s : edgeList G idx → Bool) :
-    ∑ e : edgeList G idx,
-      outerProd (if s e then edgeVecPos e.1.1 e.1.2 else edgeVecNeg e.1.1 e.1.2) =
-    (d : ℝ) • (1 : Matrix V V ℝ) - signedAdj G (signingOf G idx s) := by
+    (idx : V ≃ Fin (Fintype.card V)) (s : q2 G idx → Bool) :
+    ∑ e : q2 G idx,
+      q0 (if s e then q21 e.1.1 e.1.2 else q22 e.1.1 e.1.2) =
+    (d : ℝ) • (1 : Matrix V V ℝ) - signedAdj G (q4 G idx s) := by
   ext i j
   simp only [Matrix.sum_apply, Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply,
     smul_eq_mul, signedAdj, Matrix.of_apply]
   by_cases hij : i = j
   · subst hij
     simp only [ite_true, mul_one, G.loopless.irrefl i, ite_false, sub_zero]
-    have hterm : ∀ e : edgeList G idx,
-        outerProd (if s e then edgeVecPos e.1.1 e.1.2 else edgeVecNeg e.1.1 e.1.2) i i =
+    have hterm : ∀ e : q2 G idx,
+        q0 (if s e then q21 e.1.1 e.1.2 else q22 e.1.1 e.1.2) i i =
           if e.1.1 = i ∨ e.1.2 = i then 1 else 0 := by
       intro e
       have hne : e.1.1 ≠ e.1.2 := by
         have he := e.2
-        simp only [edgeList, Finset.mem_filter, Finset.mem_univ, true_and] at he
+        simp only [q2, Finset.mem_filter, Finset.mem_univ, true_and] at he
         exact G.ne_of_adj he.1
-      simp only [outerProd, Matrix.of_apply]
-      cases s e <;> simp only [Bool.false_eq_true, ite_true, ite_false, edgeVecPos, edgeVecNeg]
+      simp only [q0, Matrix.of_apply]
+      cases s e <;> simp only [Bool.false_eq_true, ite_true, ite_false, q21, q22]
       · by_cases h1 : i = e.1.1
         · subst h1; simp [hne]
         · by_cases h2 : i = e.1.2
@@ -2595,14 +2595,14 @@ lemma sum_outerProd_eq_deg_sub_signedAdj (G : SimpleGraph V) [DecidableRel G.Adj
           · simp [h1, h2, Ne.symm h1, Ne.symm h2]
     simp_rw [hterm]
     rw [Finset.sum_boole]
-    have hcard : (Finset.univ.filter (fun e : edgeList G idx => e.1.1 = i ∨ e.1.2 = i)).card =
+    have hcard : (Finset.univ.filter (fun e : q2 G idx => e.1.1 = i ∨ e.1.2 = i)).card =
         (G.neighborFinset i).card := by
       refine Finset.card_bij
         (fun e _ => if e.1.1 = i then e.1.2 else e.1.1) ?_ ?_ ?_
       · intro e he
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he
         have hed := e.2
-        simp only [edgeList, Finset.mem_filter, Finset.mem_univ, true_and] at hed
+        simp only [q2, Finset.mem_filter, Finset.mem_univ, true_and] at hed
         rw [SimpleGraph.mem_neighborFinset]
         split_ifs with h1
         · rw [← h1]; exact hed.1
@@ -2612,7 +2612,7 @@ lemma sum_outerProd_eq_deg_sub_signedAdj (G : SimpleGraph V) [DecidableRel G.Adj
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he₁ he₂
         have hd₁ := e₁.2
         have hd₂ := e₂.2
-        simp only [edgeList, Finset.mem_filter, Finset.mem_univ, true_and] at hd₁ hd₂
+        simp only [q2, Finset.mem_filter, Finset.mem_univ, true_and] at hd₁ hd₂
         apply Subtype.ext
         by_cases h1 : e₁.1.1 = i <;> by_cases h2 : e₂.1.1 = i
         · simp only [h1, h2, ite_true] at heq
@@ -2639,22 +2639,22 @@ lemma sum_outerProd_eq_deg_sub_signedAdj (G : SimpleGraph V) [DecidableRel G.Adj
         rw [SimpleGraph.mem_neighborFinset] at hv
         have hne : i ≠ v := G.ne_of_adj hv
         rcases lt_or_gt_of_ne (fun h => hne (idx.injective h)) with hlt | hgt
-        · refine ⟨⟨(i, v), by simp [edgeList, hv, hlt]⟩, by simp, by simp⟩
-        · refine ⟨⟨(v, i), by simp [edgeList, hv.symm, hgt]⟩, by simp, by simp [hne.symm]⟩
+        · refine ⟨⟨(i, v), by simp [q2, hv, hlt]⟩, by simp, by simp⟩
+        · refine ⟨⟨(v, i), by simp [q2, hv.symm, hgt]⟩, by simp, by simp [hne.symm]⟩
     rw [hcard, SimpleGraph.card_neighborFinset_eq_degree, hreg i]
   · simp only [hij, ite_false, mul_zero, zero_sub]
-    have hterm : ∀ e : edgeList G idx,
-        outerProd (if s e then edgeVecPos e.1.1 e.1.2 else edgeVecNeg e.1.1 e.1.2) i j =
+    have hterm : ∀ e : q2 G idx,
+        q0 (if s e then q21 e.1.1 e.1.2 else q22 e.1.1 e.1.2) i j =
           if (e.1.1 = i ∧ e.1.2 = j) ∨ (e.1.1 = j ∧ e.1.2 = i) then
             -(if s e then 1 else -1)
           else 0 := by
       intro e
       have hne : e.1.1 ≠ e.1.2 := by
         have he := e.2
-        simp only [edgeList, Finset.mem_filter, Finset.mem_univ, true_and] at he
+        simp only [q2, Finset.mem_filter, Finset.mem_univ, true_and] at he
         exact G.ne_of_adj he.1
-      simp only [outerProd, Matrix.of_apply]
-      cases s e <;> simp only [Bool.false_eq_true, ite_true, ite_false, edgeVecPos, edgeVecNeg]
+      simp only [q0, Matrix.of_apply]
+      cases s e <;> simp only [Bool.false_eq_true, ite_true, ite_false, q21, q22]
       · by_cases ha : i = e.1.1 <;> by_cases hb : i = e.1.2 <;>
           by_cases hc : j = e.1.1 <;> by_cases hd : j = e.1.2 <;>
           simp_all [eq_comm]
@@ -2665,12 +2665,12 @@ lemma sum_outerProd_eq_deg_sub_signedAdj (G : SimpleGraph V) [DecidableRel G.Adj
     by_cases hadj : G.Adj i j
     · rw [if_pos hadj]
       rcases lt_or_gt_of_ne (fun h => hij (idx.injective h)) with hlt | hgt
-      · have hmem : (i, j) ∈ edgeList G idx := by simp [edgeList, hadj, hlt]
-        have hnot : (j, i) ∉ edgeList G idx := by
-          simp only [edgeList, Finset.mem_filter, Finset.mem_univ, true_and]
+      · have hmem : (i, j) ∈ q2 G idx := by simp [q2, hadj, hlt]
+        have hnot : (j, i) ∉ q2 G idx := by
+          simp only [q2, Finset.mem_filter, Finset.mem_univ, true_and]
           intro ⟨_, hlt'⟩; exact lt_asymm hlt hlt'
-        rw [Finset.sum_eq_single (⟨(i, j), hmem⟩ : edgeList G idx)]
-        · simp [signingOf, hmem]
+        rw [Finset.sum_eq_single (⟨(i, j), hmem⟩ : q2 G idx)]
+        · simp [q4, hmem]
         · intro e _ hne
           rw [if_neg]
           rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
@@ -2678,12 +2678,12 @@ lemma sum_outerProd_eq_deg_sub_signedAdj (G : SimpleGraph V) [DecidableRel G.Adj
           · have hpe : e.1 = (j, i) := Prod.ext h1 h2
             exact hnot (hpe ▸ e.2)
         · intro h; exact (h (Finset.mem_univ _)).elim
-      · have hmem : (j, i) ∈ edgeList G idx := by simp [edgeList, hadj.symm, hgt]
-        have hnot : (i, j) ∉ edgeList G idx := by
-          simp only [edgeList, Finset.mem_filter, Finset.mem_univ, true_and]
+      · have hmem : (j, i) ∈ q2 G idx := by simp [q2, hadj.symm, hgt]
+        have hnot : (i, j) ∉ q2 G idx := by
+          simp only [q2, Finset.mem_filter, Finset.mem_univ, true_and]
           intro ⟨_, hlt'⟩; exact lt_asymm hgt hlt'
-        rw [Finset.sum_eq_single (⟨(j, i), hmem⟩ : edgeList G idx)]
-        · simp [signingOf, hnot, hmem]
+        rw [Finset.sum_eq_single (⟨(j, i), hmem⟩ : q2 G idx)]
+        · simp [q4, hnot, hmem]
         · intro e _ hne
           rw [if_neg]
           rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
@@ -2696,7 +2696,7 @@ lemma sum_outerProd_eq_deg_sub_signedAdj (G : SimpleGraph V) [DecidableRel G.Adj
       intro e _
       rw [if_neg]
       have he := e.2
-      simp only [edgeList, Finset.mem_filter, Finset.mem_univ, true_and] at he
+      simp only [q2, Finset.mem_filter, Finset.mem_univ, true_and] at he
       rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
       · exact hadj (h1 ▸ h2 ▸ he.1)
       · exact hadj (h1 ▸ h2 ▸ he.1).symm
@@ -2707,47 +2707,47 @@ section FinalAssembly
 
 open OMA.S_arxiv_2609_15591
 
-lemma realStable_applyPrefix {m : ℕ} (r : ℕ) (hr : r ≤ m)
-    {P : MvPolynomial (Option (Fin m)) ℝ} (hP : RealStable P) :
-    RealStable (applyPrefix r hr P) := by
+lemma q56 {m : ℕ} (r : ℕ) (hr : r ≤ m)
+    {P : MvPolynomial (Option (Fin m)) ℝ} (hP : q18 P) :
+    q18 (q6 r hr P) := by
   induction r with
   | zero => exact hP
   | succ r ih =>
-    have hih : RealStable (applyPrefix r (Nat.le_of_succ_le hr) P) := ih (Nat.le_of_succ_le hr)
-    exact realStable_add_pderiv (k := (some ⟨r, hr⟩ : Option (Fin m)))
-      (P := applyPrefix r (Nat.le_of_succ_le hr) P) hih
+    have hih : q18 (q6 r (Nat.le_of_succ_le hr) P) := ih (Nat.le_of_succ_le hr)
+    exact q60 (k := (some ⟨r, hr⟩ : Option (Fin m)))
+      (P := q6 r (Nat.le_of_succ_le hr) P) hih
 
-noncomputable def expectedPoly {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
+noncomputable def q7 {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     (u₁ u₂ : Fin m → V → ℝ) (p : Fin m → ℝ) : Polynomial ℝ :=
   ∑ s : Fin m → Bool,
     (∏ k : Fin m, if s k then p k else 1 - p k) •
     ((Polynomial.X : Polynomial ℝ) • (1 : Matrix V V (Polynomial ℝ)) +
-      ∑ k : Fin m, (outerProd (if s k then u₁ k else u₂ k)).map Polynomial.C).det
+      ∑ k : Fin m, (q0 (if s k then u₁ k else u₂ k)).map Polynomial.C).det
 
-lemma expectedPoly_splits {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
+lemma q24 {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     (u₁ u₂ : Fin m → V → ℝ) (p : Fin m → ℝ) (hp : ∀ k, 0 ≤ p k ∧ p k ≤ 1) :
-    (expectedPoly u₁ u₂ p).Monic ∧
-    (expectedPoly u₁ u₂ p).natDegree = Fintype.card V ∧
-    (expectedPoly u₁ u₂ p).Splits := by
-  let B : Fin m → Matrix V V ℝ := fun k => p k • outerProd (u₁ k) + (1 - p k) • outerProd (u₂ k)
+    (q7 u₁ u₂ p).Monic ∧
+    (q7 u₁ u₂ p).natDegree = Fintype.card V ∧
+    (q7 u₁ u₂ p).Splits := by
+  let B : Fin m → Matrix V V ℝ := fun k => p k • q0 (u₁ k) + (1 - p k) • q0 (u₂ k)
   have hB_psd : ∀ k (v : V → ℂ), ∃ r : ℝ, 0 ≤ r ∧
       (∑ i : V, ∑ j : V, star (v i) * ((B k i j : ℝ) : ℂ) * v j) = (r : ℂ) :=
-    fun k v => convex_outerProd_psd (u₁ k) (u₂ k) (p k) (hp k).1 (hp k).2 v
-  have hst : RealStable (applyPrefix m (le_refl m) (pencilMatrix B).det) :=
-    realStable_applyPrefix m (le_refl m) (det_pencil_realStable B hB_psd)
-  have hmon_none : IsMonicInNone (Fintype.card V) (applyPrefix m (le_refl m) (pencilMatrix B).det) :=
-    isMonicInNone_applyPrefix m (le_refl m) (isMonicInNone_det_pencil B)
-  have hspec := realStable_spec_zero_splits hst (isMonicInNone_specNone hmon_none)
-  have heq : specNone (fun _ : Fin m => (0 : ℝ)) (applyPrefix m (le_refl m) (pencilMatrix B).det) =
-      expectedPoly u₁ u₂ p := specNone_mixed_charpoly u₁ u₂ p
+    fun k v => q67 (u₁ k) (u₂ k) (p k) (hp k).1 (hp k).2 v
+  have hst : q18 (q6 m (le_refl m) (q3 B).det) :=
+    q56 m (le_refl m) (q59 B hB_psd)
+  have hmon_none : q13 (Fintype.card V) (q6 m (le_refl m) (q3 B).det) :=
+    q40 m (le_refl m) (q47 B)
+  have hspec := q34 hst (q53 hmon_none)
+  have heq : q5 (fun _ : Fin m => (0 : ℝ)) (q6 m (le_refl m) (q3 B).det) =
+      q7 u₁ u₂ p := q49 u₁ u₂ p
   rwa [heq] at hspec
 
-lemma expectedPoly_update {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
+lemma q32 {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     (u₁ u₂ : Fin m → V → ℝ) (p : Fin m → ℝ) (k₀ : Fin m) (t : ℝ) :
-    expectedPoly u₁ u₂ (Function.update p k₀ t) =
-      Polynomial.C t * expectedPoly u₁ u₂ (Function.update p k₀ 1) +
-      Polynomial.C (1 - t) * expectedPoly u₁ u₂ (Function.update p k₀ 0) := by
-  unfold expectedPoly
+    q7 u₁ u₂ (Function.update p k₀ t) =
+      Polynomial.C t * q7 u₁ u₂ (Function.update p k₀ 1) +
+      Polynomial.C (1 - t) * q7 u₁ u₂ (Function.update p k₀ 0) := by
+  unfold q7
   simp only [← Polynomial.smul_eq_C_mul, Finset.smul_sum, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro s _
@@ -2767,35 +2767,35 @@ lemma expectedPoly_update {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
   rw [hrest t, hrest 1, hrest 0]
   cases s k₀ <;> simp
 
-lemma expectedPoly_eval_shift {V : Type} [Fintype V] [DecidableEq V]
+lemma q29 {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ) (hreg : G.IsRegularOfDegree d)
     (idx : V ≃ Fin (Fintype.card V))
-    (eEquiv : Fin (edgeList G idx).card ≃ edgeList G idx)
-    (s : Fin (edgeList G idx).card → Bool) (y : ℝ) :
-    let u₁ : Fin (edgeList G idx).card → V → ℝ :=
-      fun k => edgeVecPos (eEquiv k).1.1 (eEquiv k).1.2
-    let u₂ : Fin (edgeList G idx).card → V → ℝ :=
-      fun k => edgeVecNeg (eEquiv k).1.1 (eEquiv k).1.2
+    (eEquiv : Fin (q2 G idx).card ≃ q2 G idx)
+    (s : Fin (q2 G idx).card → Bool) (y : ℝ) :
+    let u₁ : Fin (q2 G idx).card → V → ℝ :=
+      fun k => q21 (eEquiv k).1.1 (eEquiv k).1.2
+    let u₂ : Fin (q2 G idx).card → V → ℝ :=
+      fun k => q22 (eEquiv k).1.1 (eEquiv k).1.2
     (((Polynomial.X : Polynomial ℝ) • (1 : Matrix V V (Polynomial ℝ)) +
-      ∑ k : Fin (edgeList G idx).card, (outerProd (if s k then u₁ k else u₂ k)).map Polynomial.C).det).eval y =
-    (signedAdj G (signingOf G idx (s ∘ eEquiv.symm))).charpoly.eval (y + (d : ℝ)) := by
+      ∑ k : Fin (q2 G idx).card, (q0 (if s k then u₁ k else u₂ k)).map Polynomial.C).det).eval y =
+    (signedAdj G (q4 G idx (s ∘ eEquiv.symm))).charpoly.eval (y + (d : ℝ)) := by
   intro u₁ u₂
   let ev1 : Polynomial ℝ →+* ℝ := Polynomial.evalRingHom y
   let ev2 : Polynomial ℝ →+* ℝ := Polynomial.evalRingHom (y + (d : ℝ))
   have h1 : (((Polynomial.X : Polynomial ℝ) • (1 : Matrix V V (Polynomial ℝ)) +
-      ∑ k : Fin (edgeList G idx).card, (outerProd (if s k then u₁ k else u₂ k)).map Polynomial.C).det).eval y =
+      ∑ k : Fin (q2 G idx).card, (q0 (if s k then u₁ k else u₂ k)).map Polynomial.C).det).eval y =
       (ev1.mapMatrix ((Polynomial.X : Polynomial ℝ) • (1 : Matrix V V (Polynomial ℝ)) +
-        ∑ k : Fin (edgeList G idx).card, (outerProd (if s k then u₁ k else u₂ k)).map Polynomial.C)).det :=
+        ∑ k : Fin (q2 G idx).card, (q0 (if s k then u₁ k else u₂ k)).map Polynomial.C)).det :=
     RingHom.map_det ev1 _
-  have h2 : (signedAdj G (signingOf G idx (s ∘ eEquiv.symm))).charpoly.eval (y + (d : ℝ)) =
-      (ev2.mapMatrix (signedAdj G (signingOf G idx (s ∘ eEquiv.symm))).charmatrix).det := by
+  have h2 : (signedAdj G (q4 G idx (s ∘ eEquiv.symm))).charpoly.eval (y + (d : ℝ)) =
+      (ev2.mapMatrix (signedAdj G (q4 G idx (s ∘ eEquiv.symm))).charmatrix).det := by
     rw [Matrix.charpoly]
     exact RingHom.map_det ev2 _
   rw [h1, h2]
   congr 1
-  have hsum : ∑ k : Fin (edgeList G idx).card, outerProd (if s k then u₁ k else u₂ k) =
-      (d : ℝ) • (1 : Matrix V V ℝ) - signedAdj G (signingOf G idx (s ∘ eEquiv.symm)) := by
-    have hrew := sum_outerProd_eq_deg_sub_signedAdj G d hreg idx (s ∘ eEquiv.symm)
+  have hsum : ∑ k : Fin (q2 G idx).card, q0 (if s k then u₁ k else u₂ k) =
+      (d : ℝ) • (1 : Matrix V V ℝ) - signedAdj G (q4 G idx (s ∘ eEquiv.symm)) := by
+    have hrew := q28 G d hreg idx (s ∘ eEquiv.symm)
     rw [← hrew]
     refine Fintype.sum_equiv eEquiv _ _ fun k => ?_
     simp only [Function.comp_apply, Equiv.symm_apply_apply, u₁, u₂]
@@ -2812,60 +2812,60 @@ lemma expectedPoly_eval_shift {V : Type} [Fintype V] [DecidableEq V]
   · simp only [hij, ite_false, mul_zero, zero_sub, Polynomial.eval_zero] at hsum_ij ⊢
     linarith
 
-lemma expectedPoly_half_pos {V : Type} [Fintype V] [DecidableEq V]
+lemma q65 {V : Type} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj] (d : ℕ) (hd : 2 ≤ d)
     (hreg : G.IsRegularOfDegree d) (idx : V ≃ Fin (Fintype.card V))
-    (eEquiv : Fin (edgeList G idx).card ≃ edgeList G idx) :
-    let u₁ : Fin (edgeList G idx).card → V → ℝ :=
-      fun k => edgeVecPos (eEquiv k).1.1 (eEquiv k).1.2
-    let u₂ : Fin (edgeList G idx).card → V → ℝ :=
-      fun k => edgeVecNeg (eEquiv k).1.1 (eEquiv k).1.2
+    (eEquiv : Fin (q2 G idx).card ≃ q2 G idx) :
+    let u₁ : Fin (q2 G idx).card → V → ℝ :=
+      fun k => q21 (eEquiv k).1.1 (eEquiv k).1.2
+    let u₂ : Fin (q2 G idx).card → V → ℝ :=
+      fun k => q22 (eEquiv k).1.1 (eEquiv k).1.2
     ∀ y : ℝ, 2 * Real.sqrt ((d : ℝ) - 1) - (d : ℝ) < y →
-      0 < (expectedPoly u₁ u₂ (fun _ => (1 / 2 : ℝ))).eval y := by
+      0 < (q7 u₁ u₂ (fun _ => (1 / 2 : ℝ))).eval y := by
   intro u₁ u₂ y hy
-  unfold expectedPoly
+  unfold q7
   rw [Polynomial.eval_finsetSum]
-  have hprod_half : ∀ s : Fin (edgeList G idx).card → Bool,
-      (∏ k : Fin (edgeList G idx).card, if s k then (1 / 2 : ℝ) else 1 - (1 / 2 : ℝ)) =
-      1 / (2 : ℝ) ^ (edgeList G idx).card := by
+  have hprod_half : ∀ s : Fin (q2 G idx).card → Bool,
+      (∏ k : Fin (q2 G idx).card, if s k then (1 / 2 : ℝ) else 1 - (1 / 2 : ℝ)) =
+      1 / (2 : ℝ) ^ (q2 G idx).card := by
     intro s
-    have hterm : ∀ k : Fin (edgeList G idx).card,
+    have hterm : ∀ k : Fin (q2 G idx).card,
         (if s k then (1 / 2 : ℝ) else 1 - (1 / 2 : ℝ)) = (1 / 2 : ℝ) := by
       intro k; cases s k <;> norm_num
     simp_rw [hterm, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     rw [one_div_pow]
   simp_rw [Polynomial.eval_smul, smul_eq_mul, hprod_half]
-  have hshift : ∀ s : Fin (edgeList G idx).card → Bool,
+  have hshift : ∀ s : Fin (q2 G idx).card → Bool,
       (((Polynomial.X : Polynomial ℝ) • (1 : Matrix V V (Polynomial ℝ)) +
-        ∑ k : Fin (edgeList G idx).card, (outerProd (if s k then u₁ k else u₂ k)).map Polynomial.C).det).eval y =
-      (signedAdj G (signingOf G idx (s ∘ eEquiv.symm))).charpoly.eval (y + (d : ℝ)) :=
-    fun s => expectedPoly_eval_shift G d hreg idx eEquiv s y
+        ∑ k : Fin (q2 G idx).card, (q0 (if s k then u₁ k else u₂ k)).map Polynomial.C).det).eval y =
+      (signedAdj G (q4 G idx (s ∘ eEquiv.symm))).charpoly.eval (y + (d : ℝ)) :=
+    fun s => q29 G d hreg idx eEquiv s y
   simp_rw [hshift, ← Finset.mul_sum]
-  let fEquiv : (Fin (edgeList G idx).card → Bool) ≃ (edgeList G idx → Bool) :=
+  let fEquiv : (Fin (q2 G idx).card → Bool) ≃ (q2 G idx → Bool) :=
     Equiv.arrowCongr eEquiv (Equiv.refl Bool)
   have hsum_eq :
-      ∑ s : Fin (edgeList G idx).card → Bool,
-        (signedAdj G (signingOf G idx (s ∘ eEquiv.symm))).charpoly.eval (y + (d : ℝ)) =
-      ∑ s : edgeList G idx → Bool,
-        (signedAdj G (signingOf G idx s)).charpoly.eval (y + (d : ℝ)) := by
+      ∑ s : Fin (q2 G idx).card → Bool,
+        (signedAdj G (q4 G idx (s ∘ eEquiv.symm))).charpoly.eval (y + (d : ℝ)) =
+      ∑ s : q2 G idx → Bool,
+        (signedAdj G (q4 G idx s)).charpoly.eval (y + (d : ℝ)) := by
     refine Fintype.sum_equiv fEquiv _ _ fun s => ?_
     rfl
   rw [hsum_eq, ← Polynomial.eval_finsetSum, ← smul_eq_mul, ← Polynomial.eval_smul,
-    godsil_gutman G idx]
-  exact heilmann_lieb G d hd (fun v => le_of_eq (hreg v)) (y + (d : ℝ)) (by linarith)
+    q85 G idx]
+  exact q84 G d hd (fun v => le_of_eq (hreg v)) (y + (d : ℝ)) (by linarith)
 
-lemma exists_det_signing_pos {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
+lemma q57 {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
     (u₁ u₂ : Fin m → V → ℝ) (B : ℝ)
-    (hinit : ∀ y : ℝ, B < y → 0 < (expectedPoly u₁ u₂ (fun _ => (1 / 2 : ℝ))).eval y) :
+    (hinit : ∀ y : ℝ, B < y → 0 < (q7 u₁ u₂ (fun _ => (1 / 2 : ℝ))).eval y) :
     ∃ s₀ : Fin m → Bool, ∀ y : ℝ, B < y →
       0 < (((Polynomial.X : Polynomial ℝ) • (1 : Matrix V V (Polynomial ℝ)) +
-        ∑ k : Fin m, (outerProd (if s₀ k then u₁ k else u₂ k)).map Polynomial.C).det).eval y := by
+        ∑ k : Fin m, (q0 (if s₀ k then u₁ k else u₂ k)).map Polynomial.C).det).eval y := by
   have hind : ∀ r : ℕ, r ≤ m →
       ∃ p : Fin m → ℝ,
         (∀ k : Fin m, 0 ≤ p k ∧ p k ≤ 1) ∧
         (∀ k : Fin m, k.1 < r → p k = 0 ∨ p k = 1) ∧
         (∀ k : Fin m, r ≤ k.1 → p k = 1 / 2) ∧
-        (∀ y : ℝ, B < y → 0 < (expectedPoly u₁ u₂ p).eval y) := by
+        (∀ y : ℝ, B < y → 0 < (q7 u₁ u₂ p).eval y) := by
     intro r
     induction r with
     | zero =>
@@ -2882,28 +2882,28 @@ lemma exists_det_signing_pos {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
         intro k; by_cases h : k = k₀ <;> simp [p₁, h, hp01 k]
       have hp₀01 : ∀ k, 0 ≤ p₀ k ∧ p₀ k ≤ 1 := by
         intro k; by_cases h : k = k₀ <;> simp [p₀, h, hp01 k]
-      have hsp₁ := expectedPoly_splits u₁ u₂ p₁ hp₁01
-      have hsp₀ := expectedPoly_splits u₁ u₂ p₀ hp₀01
+      have hsp₁ := q24 u₁ u₂ p₁ hp₁01
+      have hsp₀ := q24 u₁ u₂ p₀ hp₀01
       have hsplit_t : ∀ t ∈ Set.Icc (0 : ℝ) 1,
-          (Polynomial.C t * expectedPoly u₁ u₂ p₁ + Polynomial.C (1 - t) * expectedPoly u₁ u₂ p₀).Splits := by
+          (Polynomial.C t * q7 u₁ u₂ p₁ + Polynomial.C (1 - t) * q7 u₁ u₂ p₀).Splits := by
         intro t ht
-        rw [← expectedPoly_update u₁ u₂ p k₀ t]
-        refine (expectedPoly_splits u₁ u₂ (Function.update p k₀ t) fun k => ?_).2.2
+        rw [← q32 u₁ u₂ p k₀ t]
+        refine (q24 u₁ u₂ (Function.update p k₀ t) fun k => ?_).2.2
         by_cases h : k = k₀
         · subst h; simp [ht.1, ht.2]
         · simp [h, hp01 k]
       have hmid : ∀ y : ℝ, B < y →
-          0 < (Polynomial.C (1 / 2 : ℝ) * expectedPoly u₁ u₂ p₁ +
-            Polynomial.C (1 / 2 : ℝ) * expectedPoly u₁ u₂ p₀).eval y := by
+          0 < (Polynomial.C (1 / 2 : ℝ) * q7 u₁ u₂ p₁ +
+            Polynomial.C (1 / 2 : ℝ) * q7 u₁ u₂ p₀).eval y := by
         intro y hy
-        have hupd := expectedPoly_update u₁ u₂ p k₀ (1 / 2)
+        have hupd := q32 u₁ u₂ p k₀ (1 / 2)
         have h12 : (1 - (1 / 2 : ℝ)) = 1 / 2 := by norm_num
         have hself : Function.update p k₀ (1 / 2) = p := by
           rw [← hpk₀, Function.update_eq_self]
         rw [h12, hself] at hupd
         rw [← hupd]
         exact hpos y hy
-      rcases convex_comb_root_bound hsp₁.1 hsp₀.1 hsp₁.2.1 hsp₀.2.1 hsplit_t hmid with h1 | h0
+      rcases q50 hsp₁.1 hsp₀.1 hsp₁.2.1 hsp₀.2.1 hsplit_t hmid with h1 | h0
       · refine ⟨p₁, hp₁01, ?_, ?_, h1⟩
         · intro k hk
           by_cases h : k = k₀
@@ -2928,10 +2928,10 @@ lemma exists_det_signing_pos {V : Type} [Fintype V] [DecidableEq V] {m : ℕ}
           simpa [p₀, hne] using hpge k (by omega)
   obtain ⟨p, _, hp01, _, hpos⟩ := hind m (le_refl m)
   let s₀ : Fin m → Bool := fun k => decide (p k = 1)
-  have hexp_eq : expectedPoly u₁ u₂ p =
+  have hexp_eq : q7 u₁ u₂ p =
       ((Polynomial.X : Polynomial ℝ) • (1 : Matrix V V (Polynomial ℝ)) +
-        ∑ k : Fin m, (outerProd (if s₀ k then u₁ k else u₂ k)).map Polynomial.C).det := by
-    unfold expectedPoly
+        ∑ k : Fin m, (q0 (if s₀ k then u₁ k else u₂ k)).map Polynomial.C).det := by
+    unfold q7
     rw [Finset.sum_eq_single s₀]
     · have hprod1 : (∏ k : Fin m, if s₀ k then p k else 1 - p k) = 1 := by
         apply Finset.prod_eq_one
@@ -2964,29 +2964,29 @@ lemma h1_proof : OMA.R_arxiv_2609_15591_R1.H1 := by
   have hd2 : 2 ≤ d := by omega
   have hreg : G.IsRegularOfDegree d := hR.2.1
   let idx : V ≃ Fin (Fintype.card V) := Fintype.equivFin V
-  let eEquiv : Fin (edgeList G idx).card ≃ edgeList G idx :=
-    (Fintype.equivFinOfCardEq (Fintype.card_coe (edgeList G idx))).symm
-  let u₁ : Fin (edgeList G idx).card → V → ℝ :=
-    fun k => edgeVecPos (eEquiv k).1.1 (eEquiv k).1.2
-  let u₂ : Fin (edgeList G idx).card → V → ℝ :=
-    fun k => edgeVecNeg (eEquiv k).1.1 (eEquiv k).1.2
-  have hinit := expectedPoly_half_pos G d hd2 hreg idx eEquiv
-  obtain ⟨s₀, hs₀⟩ := exists_det_signing_pos u₁ u₂ (2 * Real.sqrt ((d : ℝ) - 1) - (d : ℝ)) hinit
-  let σ : V → V → ℝ := signingOf G idx (s₀ ∘ eEquiv.symm)
-  refine ⟨σ, isSigning_signingOf G idx (s₀ ∘ eEquiv.symm), ?_⟩
+  let eEquiv : Fin (q2 G idx).card ≃ q2 G idx :=
+    (Fintype.equivFinOfCardEq (Fintype.card_coe (q2 G idx))).symm
+  let u₁ : Fin (q2 G idx).card → V → ℝ :=
+    fun k => q21 (eEquiv k).1.1 (eEquiv k).1.2
+  let u₂ : Fin (q2 G idx).card → V → ℝ :=
+    fun k => q22 (eEquiv k).1.1 (eEquiv k).1.2
+  have hinit := q65 G d hd2 hreg idx eEquiv
+  obtain ⟨s₀, hs₀⟩ := q57 u₁ u₂ (2 * Real.sqrt ((d : ℝ) - 1) - (d : ℝ)) hinit
+  let σ : V → V → ℝ := q4 G idx (s₀ ∘ eEquiv.symm)
+  refine ⟨σ, q31 G idx (s₀ ∘ eEquiv.symm), ?_⟩
   have hupper : ∀ μ : ℝ, Module.End.HasEigenvalue (Matrix.toLin' (signedAdj G σ)) μ →
       μ ≤ 2 * Real.sqrt ((d : ℝ) - 1) := by
     intro μ hμ
     by_contra hgt
     push Not at hgt
     have hpos := hs₀ (μ - (d : ℝ)) (by linarith)
-    rw [expectedPoly_eval_shift G d hreg idx eEquiv s₀ (μ - (d : ℝ)), sub_add_cancel] at hpos
-    have hzero := eval_charpoly_eq_zero_of_hasEigenvalue (signedAdj G σ) μ hμ
+    rw [q29 G d hreg idx eEquiv s₀ (μ - (d : ℝ)), sub_add_cancel] at hpos
+    have hzero := q20 (signedAdj G σ) μ hμ
     linarith
   intro μ hμ
   rw [abs_le]
   refine ⟨?_, hupper μ hμ⟩
-  have hneg := hupper (-μ) (eig_neg_of_colorable2 G hbip σ μ hμ)
+  have hneg := hupper (-μ) (q64 G hbip σ μ hμ)
   linarith
 
 end FinalAssembly

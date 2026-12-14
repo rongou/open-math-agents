@@ -26,8 +26,8 @@ theorem noAP (w : ℕ → ℕ) (hw : ∀ i j k : ℕ, i < j → j < k → w i + 
 
 theorem main_step : OMA.R_Erdos197_erdos_197_R1.H1 := by
   rintro ⟨u, v, hu, hv, hpart, hnu, hnv⟩
-  refine ⟨Set.range u, Set.range v, ?_, ⟨Equiv.ofInjective u hu, ?_⟩,
-    ⟨Equiv.ofInjective v hv, ?_⟩⟩
+  refine ⟨Set.range u, Set.range v, ?_, ⟨Equiv.ofInjective u hu, noAP u hnu⟩,
+    ⟨Equiv.ofInjective v hv, noAP v hnv⟩⟩
   · rw [isCompl_iff]
     constructor
     · rw [Set.disjoint_left]
@@ -38,16 +38,6 @@ theorem main_step : OMA.R_Erdos197_erdos_197_R1.H1 := by
       by_cases hx : ∃ j, v j = x
       · exact Or.inr hx
       · exact Or.inl ((hpart x).2 hx)
-  · have : (Subtype.val ∘ Equiv.ofInjective u hu) = u := by
-      funext n
-      simp [Equiv.ofInjective_apply]
-    rw [this]
-    exact noAP u hnu
-  · have : (Subtype.val ∘ Equiv.ofInjective v hv) = v := by
-      funext n
-      simp [Equiv.ofInjective_apply]
-    rw [this]
-    exact noAP v hnv
 
 end LB2v197
 

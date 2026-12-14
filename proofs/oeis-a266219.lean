@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a266219
-import Mathlib
 
 namespace OMA.S_oeis_a266219
 
@@ -8,31 +7,21 @@ open PowerSeries
 theorem state_one : state 7 1 = fun x => decide (x ≠ 1) := by
   funext x
   simp only [state, step]
-  rcases (show x ≤ -2 ∨ x = -1 ∨ x = 0 ∨ x = 1 ∨ 2 ≤ x by omega) with h | h | h | h | h
+  rcases (show (x ≤ -2 ∨ 2 ≤ x) ∨ x = -1 ∨ x = 0 ∨ x = 1 by omega) with h | h | h | h
   · rw [decide_eq_false (show x - 1 ≠ 0 by omega), decide_eq_false (show x ≠ 0 by omega),
       decide_eq_false (show x + 1 ≠ 0 by omega), decide_eq_true (show x ≠ 1 by omega)]
     decide
-  · subst h; decide
-  · subst h; decide
-  · subst h; decide
-  · rw [decide_eq_false (show x - 1 ≠ 0 by omega), decide_eq_false (show x ≠ 0 by omega),
-      decide_eq_false (show x + 1 ≠ 0 by omega), decide_eq_true (show x ≠ 1 by omega)]
-    decide
+  all_goals subst h; decide
 
 theorem state_two : state 7 2 = fun _ => false := by
   funext x
   rw [show state 7 2 = step 7 (state 7 1) from rfl, state_one]
   simp only [step]
-  rcases (show x ≤ -1 ∨ x = 0 ∨ x = 1 ∨ x = 2 ∨ 3 ≤ x by omega) with h | h | h | h | h
+  rcases (show (x ≤ -1 ∨ 3 ≤ x) ∨ x = 0 ∨ x = 1 ∨ x = 2 by omega) with h | h | h | h
   · rw [decide_eq_true (show x - 1 ≠ 1 by omega), decide_eq_true (show x ≠ 1 by omega),
       decide_eq_true (show x + 1 ≠ 1 by omega)]
     decide
-  · subst h; decide
-  · subst h; decide
-  · subst h; decide
-  · rw [decide_eq_true (show x - 1 ≠ 1 by omega), decide_eq_true (show x ≠ 1 by omega),
-      decide_eq_true (show x + 1 ≠ 1 by omega)]
-    decide
+  all_goals subst h; decide
 
 theorem state_ge (n : ℕ) (hn : 2 ≤ n) : state 7 n = fun _ => decide (n % 2 = 1) := by
   induction n, hn using Nat.le_induction with

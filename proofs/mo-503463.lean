@@ -1,145 +1,146 @@
 import OMAStatements.S_mo_503463
-import Mathlib
 
-namespace OMA.P_mo_503463
+open OMA.S_mo_503463
 
-open Set PointedCone
+namespace MO503463
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
-private def principalFace (C : PointedCone ℝ V) (x : V) : PointedCone ℝ V where
-  carrier := {y | y ∈ C ∧ ∃ a : ℝ, 0 ≤ a ∧ a • x - y ∈ C}
-  zero_mem' := ⟨C.zero_mem, 0, le_rfl, by simpa using C.zero_mem⟩
-  add_mem' := by
-    rintro y z ⟨hy, a, ha, hay⟩ ⟨hz, b, hb, hbz⟩
-    refine ⟨C.add_mem hy hz, a + b, add_nonneg ha hb, ?_⟩
-    convert C.add_mem hay hbz using 1 <;> module
-  smul_mem' := by
-    rintro ⟨a, ha⟩ y ⟨hy, b, hb, hby⟩
-    change a • y ∈ C ∧ ∃ t : ℝ, 0 ≤ t ∧ t • x - a • y ∈ C
-    refine ⟨PointedCone.smul_mem C ha hy, a * b, mul_nonneg ha hb, ?_⟩
-    rw [mul_smul, ← smul_sub]
-    exact PointedCone.smul_mem C ha hby
+abbrev DualClosed (C : PointedCone ℝ V) : Prop :=
+  ∀ x : V, x ∈ C ↔ ∀ f : V →ₗ[ℝ] ℝ, (∀ z ∈ C, 0 ≤ f z) → 0 ≤ f x
 
-private theorem principalFace_isFace (C : PointedCone ℝ V) (x : V) :
-    (principalFace C x).IsFaceOf C := by
-  apply PointedCone.IsFaceOf.of_mem_of_add_mem_left
-  · exact fun _ hy => hy.1
-  · rintro y z hy hz ⟨_, a, ha, h⟩
-    refine ⟨hy, a, ha, ?_⟩
-    convert C.add_mem h hz using 1 <;> module
+abbrev Sharp (C : PointedCone ℝ V) : Prop :=
+  ∀ y ∈ C, y ≠ (0 : V) → -y ∉ C
 
-private theorem mem_principalFace_self {C : PointedCone ℝ V} {x : V} (hx : x ∈ C) :
-    x ∈ principalFace C x :=
-  ⟨hx, 1, zero_le_one, by simpa using C.zero_mem⟩
+variable {C F : PointedCone ℝ V} {x y : V}
 
-private theorem principalFace_le {C : PointedCone ℝ V} {x z : V}
-    (hzx : z ∈ principalFace C x) : principalFace C z ≤ principalFace C x := by
-  obtain ⟨_, b, hb, hbx⟩ := hzx
-  rintro y ⟨hy, a, ha, haz⟩
-  refine ⟨hy, a * b, mul_nonneg ha hb, ?_⟩
-  convert C.add_mem (PointedCone.smul_mem C ha hbx) haz using 1 <;> module
-
-/-- The largest feasible subtraction leaves a vector whose face excludes the direction. -/
-private theorem maximal_subtraction (C : PointedCone ℝ V)
-    (hdual : ∀ x : V, x ∈ C ↔ ∀ φ : V →ₗ[ℝ] ℝ, (∀ y ∈ C, 0 ≤ φ y) → 0 ≤ φ x)
-    (hpoint : ∀ x ∈ C, x ≠ 0 → -x ∉ C)
-    {x y : V} (hx : x ∈ C) (hy : y ∈ C) (hy0 : y ≠ 0) :
-    ∃ t : ℝ, 0 ≤ t ∧ x - t • y ∈ C ∧ y ∉ principalFace C (x - t • y) := by
-  have hsep : ∃ φ : V →ₗ[ℝ] ℝ, (∀ w ∈ C, 0 ≤ φ w) ∧ 0 < φ y := by
-    by_contra! hn
-    apply hpoint y hy hy0
-    refine (hdual (-y)).2 fun φ hφ => ?_
+lemma lastParameter (hd : DualClosed C) (hs : Sharp C)
+    (hx : x ∈ C) (hy : y ∈ C) (hn : y ≠ 0) :
+    ∃ t : ℝ, 0 ≤ t ∧ x - t • y ∈ C ∧
+      ∀ e : ℝ, 0 < e → x - (t + e) • y ∉ C := by
+  classical
+  let S : Set ℝ := {t | 0 ≤ t ∧ x - t • y ∈ C}
+  have h0 : (0 : ℝ) ∈ S := ⟨le_rfl, by simpa only [zero_smul, sub_zero] using hx⟩
+  have quotBound (f : V →ₗ[ℝ] ℝ) (hf : ∀ z ∈ C, 0 ≤ f z) (hp : 0 < f y)
+      (t : ℝ) (ht : t ∈ S) : t ≤ f x / f y := by
+    apply (le_div_iff₀ hp).2
+    simpa only [map_sub, f.map_smul, smul_eq_mul, sub_nonneg] using
+      hf (x - t • y) ht.2
+  obtain ⟨f, hf, hp⟩ :
+      ∃ f : V →ₗ[ℝ] ℝ, (∀ z ∈ C, 0 ≤ f z) ∧ 0 < f y := by
+    by_contra h
+    apply hs y hy hn
+    apply (hd (-y)).2
+    intro g hg
     rw [map_neg, neg_nonneg]
-    exact hn φ hφ
-  obtain ⟨φ, hφ, hφy⟩ := hsep
-  let T : Set ℝ := {t | 0 ≤ t ∧ x - t • y ∈ C}
-  have hT0 : (0 : ℝ) ∈ T := ⟨le_rfl, by simpa using hx⟩
-  have hBdd : BddAbove T := by
-    refine ⟨φ x / φ y, ?_⟩
+    exact le_of_not_gt fun hg' => h ⟨g, hg, hg'⟩
+  have hb : BddAbove S := ⟨f x / f y, by
     intro t ht
-    have h := hφ _ ht.2
-    rw [map_sub, map_smul, smul_eq_mul] at h
-    exact (le_div_iff₀ hφy).2 (sub_nonneg.mp h)
-  have hClosed : IsClosed T := by
-    let Forms := {ψ : V →ₗ[ℝ] ℝ // ∀ w ∈ C, 0 ≤ ψ w}
-    have heq : T = Ici 0 ∩ ⋂ ψ : Forms, {t : ℝ | 0 ≤ ψ.val x - t * ψ.val y} := by
-      ext t
-      simp only [T, Forms, mem_setOf_eq, mem_inter_iff, mem_Ici, mem_iInter,
-        hdual (x - t • y), map_sub, map_smul, smul_eq_mul, Subtype.forall]
-    rw [heq]
-    exact isClosed_Ici.inter (isClosed_iInter fun ψ =>
-      isClosed_le continuous_const (continuous_const.sub (continuous_id.mul continuous_const)))
-  let t := sSup T
-  have ht : t ∈ T := hClosed.csSup_mem ⟨0, hT0⟩ hBdd
-  refine ⟨t, ht.1, ht.2, ?_⟩
-  rintro ⟨_, b, hb, hbsub⟩
-  let δ : ℝ := (b + 1)⁻¹
-  have hb1 : 0 < b + 1 := by linarith
-  have hδ : 0 < δ := inv_pos.mpr hb1
-  have hzsub : (b + 1) • (x - t • y) - y ∈ C := by
-    convert C.add_mem hbsub ht.2 using 1 <;> module
-  have hnext : x - (t + δ) • y ∈ C := by
-    have h := PointedCone.smul_mem C hδ.le hzsub
-    have hmul : δ * (b + 1) = 1 := inv_mul_cancel₀ hb1.ne'
-    rw [smul_sub, smul_smul, hmul, one_smul] at h
-    simpa only [add_smul, sub_sub] using h
-  have hle : t + δ ≤ t := le_csSup hBdd ⟨add_nonneg ht.1 hδ.le, hnext⟩
-  linarith
+    exact quotBound f hf hp t ht⟩
+  have hT : 0 ≤ sSup S := le_csSup hb h0
+  refine ⟨sSup S, hT, (hd _).2 ?_, ?_⟩
+  · intro g hg
+    rw [map_sub, g.map_smul, smul_eq_mul, sub_nonneg]
+    rcases eq_or_lt_of_le (hg y hy) with hz | hpos
+    · rw [← hz, mul_zero]
+      exact hg x hx
+    · exact (le_div_iff₀ hpos).1 (csSup_le (s := S) ⟨0, h0⟩ (quotBound g hg hpos))
+  · intro e he hm
+    have ht : sSup S + e ∈ S := ⟨add_nonneg hT he.le, hm⟩
+    linarith only [he, le_csSup hb ht]
 
-theorem finitely_generated (C : PointedCone ℝ V)
-    (hfinite : {F : PointedCone ℝ V | F.IsFaceOf C}.Finite)
-    (hdual : ∀ x : V, x ∈ C ↔ ∀ φ : V →ₗ[ℝ] ℝ, (∀ y ∈ C, 0 ≤ φ y) → 0 ≤ φ x)
-    (hpoint : ∀ x ∈ C, x ≠ 0 → -x ∉ C) :
+def face (C : PointedCone ℝ V) (x : V) : PointedCone ℝ V where
+  carrier := {z | z ∈ C ∧ ∃ a : ℝ, 0 ≤ a ∧ a • x - z ∈ C}
+  zero_mem' := ⟨C.zero_mem, 0, le_rfl, by simpa only [zero_smul, sub_zero] using C.zero_mem⟩
+  add_mem' := by
+    rintro u v ⟨hu, a, ha, hau⟩ ⟨hv, b, hb, hbv⟩
+    refine ⟨C.add_mem hu hv, a + b, add_nonneg ha hb, ?_⟩
+    rw [add_smul, show a • x + b • x - (u + v) = (a • x - u) + (b • x - v) by abel]
+    exact C.add_mem hau hbv
+  smul_mem' := by
+    rintro ⟨c, hc⟩ v ⟨hv, a, ha, hav⟩
+    change c • v ∈ C ∧ ∃ b : ℝ, 0 ≤ b ∧ b • x - c • v ∈ C
+    refine ⟨PointedCone.smul_mem C hc hv, c * a, mul_nonneg hc ha, ?_⟩
+    rw [mul_smul, ← smul_sub]
+    exact PointedCone.smul_mem C hc hav
+
+lemma face_isFace (C : PointedCone ℝ V) (x : V) : (face C x).IsFaceOf C := by
+  apply PointedCone.IsFaceOf.of_mem_of_add_mem_left
+  · intro z hz
+    exact hz.1
+  · rintro u v hu hv ⟨_, a, ha, hm⟩
+    refine ⟨hu, a, ha, ?_⟩
+    rw [show a • x - u = (a • x - (u + v)) + v by abel]
+    exact C.add_mem hm hv
+
+lemma self_mem_face (hx : x ∈ C) : x ∈ face C x :=
+  ⟨hx, 1, zero_le_one, by simpa only [one_smul, sub_self] using C.zero_mem⟩
+
+lemma face_le (hF : F.IsFaceOf C) (hx : x ∈ F) : face C x ≤ F := by
+  rintro z ⟨hz, a, ha, hm⟩
+  exact hF.mem_of_add_mem_right hm hz
+    (by simpa only [sub_add_cancel] using PointedCone.smul_mem F ha hx)
+
+lemma descend (hd : DualClosed C) (hs : Sharp C) (hF : F.IsFaceOf C)
+    (hx : x ∈ F) (hy : y ∈ F) (hn : y ≠ 0) :
+    ∃ (G : PointedCone ℝ V) (t : ℝ),
+      G.IsFaceOf C ∧ G < F ∧ 0 ≤ t ∧ x - t • y ∈ G := by
+  obtain ⟨t, ht, hz, hmax⟩ := lastParameter hd hs (hF.le hx) (hF.le hy) hn
+  have hzF : x - t • y ∈ F :=
+    hF.mem_of_add_mem_left hz (PointedCone.smul_mem C ht (hF.le hy))
+      (by simpa only [sub_add_cancel] using hx)
+  refine ⟨face C (x - t • y), t, face_isFace C _, lt_of_le_not_ge (face_le hF hzF) ?_,
+    ht, self_mem_face hz⟩
+  intro h
+  obtain ⟨_, a, ha, hm⟩ := h hy
+  rcases eq_or_lt_of_le ha with he | hp
+  · subst a
+    exact hs y (hF.le hy) hn (by simpa only [zero_smul, zero_sub] using hm)
+  · apply hmax a⁻¹ (inv_pos.mpr hp)
+    have hscale := PointedCone.smul_mem C (inv_nonneg.mpr ha) hm
+    rw [smul_sub, inv_smul_smul₀ hp.ne'] at hscale
+    simpa only [add_smul, sub_sub] using hscale
+
+lemma marking (F : PointedCone ℝ V) :
+    ∃ y ∈ F, (∃ z ∈ F, z ≠ (0 : V)) → y ≠ 0 := by
+  by_cases h : ∃ z ∈ F, z ≠ (0 : V)
+  · obtain ⟨z, hz, hn⟩ := h
+    exact ⟨z, hz, fun _ => hn⟩
+  · exact ⟨0, F.zero_mem, fun e => (h e).elim⟩
+
+lemma finiteHull (hf : {F : PointedCone ℝ V | F.IsFaceOf C}.Finite)
+    (hd : DualClosed C) (hs : Sharp C) :
     ∃ s : Finset V, PointedCone.hull ℝ (s : Set V) = C := by
   classical
-  let Faces := {F : PointedCone ℝ V | F.IsFaceOf C}
-  let Principal := {F : PointedCone ℝ V | ∃ x ∈ C, x ≠ 0 ∧ principalFace C x = F}
-  have hpFinite : Principal.Finite := hfinite.subset (by
-    rintro _ ⟨x, _, _, rfl⟩
-    exact principalFace_isFace C x)
-  letI : Fintype Principal := hpFinite.fintype
-  letI : Fintype Faces := hfinite.fintype
-  let representative (F : Principal) : V := Classical.choose F.property
-  have hrep (F : Principal) :
-      representative F ∈ C ∧ representative F ≠ 0 ∧ principalFace C (representative F) = F.val :=
-    Classical.choose_spec F.property
-  let s : Finset V := Finset.univ.image representative
-  let H := PointedCone.hull ℝ (s : Set V)
-  refine ⟨s, le_antisymm (Submodule.span_le.mpr ?_) ?_⟩
-  · intro y hy
-    obtain ⟨F, _, rfl⟩ := Finset.mem_image.mp (show y ∈ s from hy)
-    exact (hrep F).1
-  have hcover : ∀ (F : Faces) (x : V), x ∈ C → principalFace C x = F.val → x ∈ H := by
-    intro F
-    induction F using WellFoundedLT.induction with
-    | ind F ih =>
-      intro x hx hF
-      by_cases hx0 : x = 0
-      · rw [hx0]
-        exact H.zero_mem
-      let index : Principal := ⟨principalFace C x, x, hx, hx0, rfl⟩
-      let y := representative index
-      have hy : y ∈ C := (hrep index).1
-      have hy0 : y ≠ 0 := (hrep index).2.1
-      have hface : principalFace C y = principalFace C x := (hrep index).2.2
-      have hyx : y ∈ principalFace C x := hface ▸ mem_principalFace_self hy
-      obtain ⟨t, ht, hzC, hynot⟩ := maximal_subtraction C hdual hpoint hx hy hy0
-      let z := x - t • y
-      have hzx : z ∈ principalFace C x :=
-        ⟨hzC, 1, zero_le_one, by simpa [z] using PointedCone.smul_mem C ht hy⟩
-      have hlt : principalFace C z < F.val := by
-        rw [← hF]
-        exact lt_of_le_not_ge (principalFace_le hzx) (fun h => hynot (h hyx))
-      have hz : z ∈ H :=
-        ih ⟨principalFace C z, principalFace_isFace C z⟩ hlt z hzC rfl
-      have hys : y ∈ s := Finset.mem_image.mpr ⟨index, Finset.mem_univ _, rfl⟩
-      have hyH : y ∈ H := PointedCone.subset_hull (show y ∈ (s : Set V) from hys)
-      simpa [z] using H.add_mem hz (PointedCone.smul_mem H ht hyH)
-  exact fun x hx => hcover ⟨principalFace C x, principalFace_isFace C x⟩ x hx rfl
+  choose p hp hpn using (marking (V := V))
+  let A : Set (PointedCone ℝ V) := {F | F.IsFaceOf C}
+  have hA : A.Finite := hf
+  have hS : (p '' A).Finite := hA.image p
+  refine ⟨hS.toFinset, ?_⟩
+  rw [hS.coe_toFinset]
+  let K := PointedCone.hull ℝ (p '' A)
+  change K = C
+  apply le_antisymm
+  · apply Submodule.span_le.2
+    rintro z ⟨F, hF, rfl⟩
+    exact (show F.IsFaceOf C from hF).le (hp F)
+  · have wf : A.WellFoundedOn (· < ·) := hA.wellFoundedOn
+    -- CHECK: Set.WellFoundedOn.induction
+    refine wf.induction (P := fun F => F ≤ K)
+      (show C ∈ A from PointedCone.IsFaceOf.refl C) ?_
+    intro F hF ih x hx
+    by_cases h : x = 0
+    · subst x
+      exact K.zero_mem
+    have hpK : p F ∈ K :=
+      PointedCone.subset_hull (R := ℝ) (s := p '' A) ⟨F, hF, rfl⟩
+    obtain ⟨G, t, hG, hlt, ht, hz⟩ :=
+      descend hd hs (show F.IsFaceOf C from hF) hx (hp F) (hpn F ⟨x, hx, h⟩)
+    have hzK : x - t • p F ∈ K := (ih G hG hlt) hz
+    simpa only [sub_add_cancel] using K.add_mem hzK (PointedCone.smul_mem K ht hpK)
 
-end OMA.P_mo_503463
+end MO503463
 
 theorem OMA.solution : type_of% @OMA.S_mo_503463.main := by
-  intro V _ _ C hfinite hdual hpoint
-  exact OMA.P_mo_503463.finitely_generated C hfinite hdual hpoint
+  intro V _ _ C hf hd hs
+  exact MO503463.finiteHull hf hd hs

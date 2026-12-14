@@ -1,27 +1,29 @@
 import OMAStatements.S_opg_bene_conjecture_graph_theoretic_form_0
 import Mathlib
 
+/-! The endpoint fibers in the six-vertex routing obstruction are counted by the kernel. -/
+
 namespace OMA.BenesDisproof
 
 open OMA.S_opg_bene_conjecture_graph_theoretic_form_0
 
-private def adj : Fin 6 → Fin 6 → Prop := fun a b =>
+def adj : Fin 6 → Fin 6 → Prop := fun a b =>
   (a.val < 3 ∧ b.val < 3 ∧ ¬ (a.val = 0 ∧ b.val = 0)) ∨
   (3 ≤ a.val ∧ 3 ≤ b.val ∧ ¬ (a.val = 3 ∧ b.val = 3)) ∨
   (a.val = 0 ∧ b.val = 3) ∨
   (a.val = 3 ∧ b.val = 0)
 
-private instance : DecidableRel adj := fun a b => by
+instance : DecidableRel adj := fun a b => by
   unfold adj
   infer_instance
 
-private lemma out_reg : ∀ a : Fin 6, (Finset.univ.filter fun b => adj a b).card = 3 := by
+lemma out_reg : ∀ a : Fin 6, (Finset.univ.filter fun b => adj a b).card = 3 := by
   decide
 
-private lemma in_reg : ∀ b : Fin 6, (Finset.univ.filter fun a => adj a b).card = 3 := by
+lemma in_reg : ∀ b : Fin 6, (Finset.univ.filter fun a => adj a b).card = 3 := by
   decide
 
-private lemma ext_conn : ExternallyConnected adj 3 := by
+lemma ext_conn : ExternallyConnected adj 3 := by
   intro s t
   have h : ∃ u v : Fin 6, adj s u ∧ adj u v ∧ adj v t := by
     revert s t
@@ -34,7 +36,7 @@ private lemma ext_conn : ExternallyConnected adj 3 := by
   · exact h2
   · exact h3
 
-private lemma adj_cross {a b : Fin 6} (ha : a.val < 3) (hb : 3 ≤ b.val) (hab : adj a b) :
+lemma adj_cross {a b : Fin 6} (ha : a.val < 3) (hb : 3 ≤ b.val) (hab : adj a b) :
     a = 0 ∧ b = 3 := by
   rcases hab with ⟨_, hblt, _⟩ | ⟨hage, _, _⟩ | ⟨ha0, hb3⟩ | ⟨ha3, _⟩
   · omega
@@ -42,7 +44,7 @@ private lemma adj_cross {a b : Fin 6} (ha : a.val < 3) (hb : 3 ≤ b.val) (hab :
   · exact ⟨Fin.ext ha0, Fin.ext hb3⟩
   · omega
 
-private lemma exists_cross (p : Fin 7 → Fin 6) (h0 : (p 0).val < 3) (h6 : 3 ≤ (p (Fin.last 6)).val) :
+lemma exists_cross (p : Fin 7 → Fin 6) (h0 : (p 0).val < 3) (h6 : 3 ≤ (p (Fin.last 6)).val) :
     ∃ i : Fin 6, (p i.castSucc).val < 3 ∧ 3 ≤ (p i.succ).val := by
   by_contra h
   push Not at h
@@ -67,36 +69,11 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_bene_conjecture_graph_theoretic_f
   let src : Fin 6 × Fin 3 → Fin 6 := fun e => e.1
   let tgt : Fin 6 × Fin 3 → Fin 6 := fun e => ⟨(e.1.val + 3) % 6, Nat.mod_lt _ (by omega)⟩
   have hsrc : ∀ a : Fin 6, Fintype.card {e : Fin 6 × Fin 3 // src e = a} = 3 := by
-    intro a
-    refine Fintype.card_eq.mpr ⟨{
-      toFun := fun x => x.1.2
-      invFun := fun j => ⟨(a, j), rfl⟩
-      left_inv := fun ⟨⟨x, j⟩, hx⟩ => by
-        simp only [src] at hx
-        subst hx
-        rfl
-      right_inv := fun _ => rfl
-    }⟩ |>.trans (Fintype.card_fin 3)
+    dsimp only [src]
+    decide +kernel
   have htgt : ∀ b : Fin 6, Fintype.card {e : Fin 6 × Fin 3 // tgt e = b} = 3 := by
-    intro b
-    let invB : Fin 6 := ⟨(b.val + 3) % 6, Nat.mod_lt _ (by omega)⟩
-    have hinv : tgt (invB, 0) = b := by
-      apply Fin.ext
-      change ((b.val + 3) % 6 + 3) % 6 = b.val
-      omega
-    refine (Fintype.card_eq.mpr ⟨{
-      toFun := fun x => x.1.2
-      invFun := fun j => ⟨(invB, j), by simpa [tgt] using hinv⟩
-      left_inv := fun ⟨⟨x, j⟩, hx⟩ => by
-        apply Subtype.ext
-        apply Prod.ext
-        · apply Fin.ext
-          have hx' : (x.val + 3) % 6 = b.val := congrArg Fin.val hx
-          change (b.val + 3) % 6 = x.val
-          omega
-        · rfl
-      right_inv := fun _ => rfl
-    }⟩).trans (Fintype.card_fin 3)
+    dsimp only [tgt]
+    decide +kernel
   obtain ⟨P, hPpath, hPdisj⟩ := hrear (Fin 6 × Fin 3) src tgt hsrc htgt
   have hcross : ∀ x : Fin 3 × Fin 3,
       ∃ i : Fin 6,

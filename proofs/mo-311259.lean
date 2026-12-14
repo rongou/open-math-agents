@@ -1,53 +1,28 @@
 import OMAStatements.S_mo_311259
 import Mathlib
 
-open Matrix OMA.S_mo_311259
+open OMA.S_mo_311259 Matrix
 
--- Use the displayed tridiagonal family in dimension two.
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_311259.main) := by
   intro h
-  let B : Matrix (Fin 2) (Fin 2) ℝ := !![2, -1; -1, 2]
-  let N := blockMatrix 2 2 B + 1
-  let u : (Fin 2 ⊕ Fin 2) → ℂ := fun _ => 1
-  let v : (Fin 2 ⊕ Fin 2) → ℂ := Sum.elim (fun _ => 0) (fun _ => 1)
-  have left_ne_right (i j : Fin 2) : (Sum.inl i : Fin 2 ⊕ Fin 2) ≠ Sum.inr j := by
-    intro hij
-    cases hij
-  have right_ne_left (i j : Fin 2) : (Sum.inr i : Fin 2 ⊕ Fin 2) ≠ Sum.inl j := by
-    intro hij
-    cases hij
-  have hu : N *ᵥ u = 0 := by
-    funext i
-    rcases i with i | i <;> fin_cases i <;>
-      norm_num [N, B, u, blockMatrix, endpointMatrix, mulVec_apply_eq_sum,
-        Fintype.sum_sum_type, Fin.sum_univ_two, Matrix.one_apply, Matrix.diagonal_apply]
-    all_goals norm_num [left_ne_right, right_ne_left]
-  have hv : N *ᵥ v = u := by
-    funext i
-    rcases i with i | i <;> fin_cases i <;>
-      norm_num [N, B, u, v, blockMatrix, endpointMatrix, mulVec_apply_eq_sum,
-        Fintype.sum_sum_type, Fin.sum_univ_two, Matrix.one_apply, Matrix.diagonal_apply]
-    all_goals norm_num [left_ne_right, right_ne_left]
-  obtain ⟨P, Q, e, hPQ, hQP, hM⟩ := h 2 (by decide) 2 (by norm_num) B
-  have hN : Q * N = diagonal (fun i => e i + 1) * Q := by
-    dsimp [N]
-    rw [hM, mul_add, mul_one, ← mul_assoc, ← mul_assoc, hQP, one_mul]
-    have he : diagonal (fun i => e i + 1) = diagonal e + 1 := by
-      ext i j
-      by_cases hij : i = j <;> simp [hij]
-    rw [he, add_mul, one_mul]
-  have hcoord (z : (Fin 2 ⊕ Fin 2) → ℂ) (i : Fin 2 ⊕ Fin 2) :
-      (Q *ᵥ (N *ᵥ z)) i = (e i + 1) * (Q *ᵥ z) i := by
-    rw [mulVec_mulVec, hN, ← mulVec_mulVec, mulVec_diagonal]
-  have hzero : Q *ᵥ u = 0 := by
-    funext i
-    have h1 := hcoord u i
-    rw [hu, mulVec_zero, Pi.zero_apply] at h1
-    have h2 := hcoord v i
-    rw [hv] at h2
-    rcases mul_eq_zero.mp h1.symm with he | hi
-    · simpa [he] using h2
-    · exact hi
-  have heq := congrArg (fun z => P *ᵥ z) hzero
-  rw [mulVec_mulVec, hPQ, one_mulVec, mulVec_zero] at heq
-  exact one_ne_zero (congrFun heq (Sum.inl 0))
+  let M := blockMatrix 1 2 1
+  obtain ⟨P, Q, e, hPQ, hQP, hM⟩ := h 1 one_pos 2 two_pos 1
+  have sq0 : (M + 1) * (M + 1) = 0 := by
+    ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;>
+      simp [M, blockMatrix, endpointMatrix, Matrix.mul_apply, Fintype.sum_sum_type] <;> norm_num
+  let D : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ := diagonal fun i => e i + 1
+  have hD : P * D * Q = M + 1 := by
+    dsimp [M]; rw [hM, show D = diagonal e + 1 by ext i j; by_cases hi : i = j <;> simp [D, hi],
+      Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, hPQ]
+  have hD2 : D * D = 0 := by
+    have key : Q * ((P * D * Q) * (P * D * Q)) * P = D * D := by
+      simp only [Matrix.mul_assoc]; simp only [← Matrix.mul_assoc Q P, hQP, Matrix.one_mul, Matrix.mul_one]
+    rw [← key, hD, sq0, Matrix.mul_zero, Matrix.zero_mul]
+  have hD0 : D = 0 := by
+    ext i j; by_cases hij : i = j
+    · subst hij; have hi := congrFun (congrFun hD2 i) i
+      simp only [D, diagonal_mul_diagonal, diagonal_apply_eq, Matrix.zero_apply] at hi ⊢
+      exact mul_self_eq_zero.1 hi
+    · simp [D, hij]
+  have h01 := congrFun (congrFun hD (.inl 0)) (.inr 0)
+  simp [hD0, M, blockMatrix] at h01

@@ -3,14 +3,15 @@ import OMAStatements.S_oeis_a112970
 open OMA.S_oeis_a112970
 
 theorem O (m : ℕ) : a (2 * m + 1) = a m := by
-  rcases m with _ | m
-  · simp [a]
-  rw [show 2 * (m + 1) + 1 = 2 * m + 1 + 2 by ring, a, if_pos (by omega)]
-  congr 1
-  omega
+  cases m with
+  | zero => simp [a]
+  | succ m =>
+    rw [show 2 * (m+1) + 1 = 2*m+1+2 by omega, a]
+    grind
 
-theorem E (m : ℕ) (hm : 2 ≤ m) : a (2 * m) = a m + a (m - 2) := by
-  rw [show 2 * m = 2 * m - 2 + 2 by omega, a, if_neg (by omega), if_pos (by omega), show (2 * m - 2 + 2) / 2 = m by omega]
+theorem E (m : ℕ) (hm : 2 ≤ m) : a (2 * m) = a m + a (m-2) := by
+  rw [show 2*m = 2*m-2+2 by omega, a]
+  grind
 
 theorem B (b n : ℕ) (hb : 1 ≤ b) : a (2 ^ n * b - 1) = a (b - 1) := by
   induction n with
@@ -19,18 +20,18 @@ theorem B (b n : ℕ) (hb : 1 ≤ b) : a (2 ^ n * b - 1) = a (b - 1) := by
     have := Nat.one_le_two_pow (n := n)
     rw [show 2 ^ (n + 1) * b - 1 = 2 * (2 ^ n * b - 1) + 1 by rw [pow_succ, mul_right_comm]; have := Nat.mul_le_mul this hb; omega, O, ih]
 
-theorem P (n : ℕ) : a (2 ^ (n + 1) - 2) = n / 2 + 1 := by
+theorem P (n : ℕ) : a (2 ^ (n+1) - 2) = n / 2 + 1 := by
   induction n using Nat.twoStepInduction with
   | zero => simp [a]
   | one => norm_num [a]
   | more n ih _ =>
+    have h := B 1 (n+2) le_rfl
+    simp only [mul_one, pow_succ] at *
     have := Nat.one_le_two_pow (n := n)
-    have h := B 1 (n + 2) le_rfl
-    simp only [pow_succ] at *
-    rw [show 2 ^ n * 2 * 2 * 2 - 2 = 2 * (2 ^ n * 2 * 2 - 1) by omega, E _ (by omega),
-      show 2 ^ n * 2 * 2 - 1 - 2 = 2 * (2 ^ n * 2 - 2) + 1 by omega, O, ih]
-    simp [a] at h
-    omega
+    have := E (2^n*2*2-1) (by omega)
+    have := O (2^n*2-2)
+    have : a 0 = 1 := by rw [a]
+    grind
 
 theorem V (n : ℕ) : a (2 ^ n) = a033638 n := by
   induction n with

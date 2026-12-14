@@ -80,68 +80,6 @@ theorem dist_sq_coords (a b : Plane) :
 
 /- Coordinate specification of a hull pin: the chosen support line is horizontal.
 At any subdiameter radius there are at most two diameter endpoints in its fiber. -/
-theorem horizontal_diameter_fiber (A : Finset Plane) (x : Plane) (d D : ℝ)
-    (small : d < D) (support : ∀ y ∈ A, x 1 ≤ y 1)
-    (upper : ∀ y ∈ A, ∀ z ∈ A, dist y z ≤ D) :
-    (A.filter (fun y => dist x y = d ∧ ∃ z ∈ A, dist y z = D)).card ≤ 2 := by
-  classical
-  let F := A.filter (fun y => dist x y = d ∧ ∃ z ∈ A, dist y z = D)
-  change F.card ≤ 2
-  obtain he|hn := F.eq_empty_or_nonempty
-  · simp [he]
-  let U := fun y : Plane => y 0-x 0
-  let V := fun y : Plane => y 1-x 1
-  have vu (y : Plane) (hy : y ∈ A) : 0 ≤ V y := sub_nonneg.mpr (support y hy)
-  have coords (a b : Plane) : dist a b ^ 2 = (U a-U b)^2+(V a-V b)^2 := by
-    rw [dist_sq_coords]
-    dsimp [U,V]
-    ring
-  have circle (y : Plane) (hy : y ∈ F) : U y ^ 2 + V y ^ 2 = d^2 := by
-    have eq := coords y x
-    have hd := (mem_filter.mp hy).2.1
-    rw [dist_comm y x,hd] at eq
-    simpa [U,V] using eq.symm
-  have ext (a b : Plane) (h : U a = U b) (k : V a = V b) : a=b := by
-    have u : a 0 = b 0 := sub_left_inj.mp h
-    have v : a 1 = b 1 := sub_left_inj.mp k
-    ext i
-    fin_cases i
-    · exact u
-    · exact v
-  have inj : Set.InjOn U (F : Set Plane) := by
-    intro a ha b hb eq
-    have ra := circle a ha
-    have rb := circle b hb
-    rw [eq] at ra
-    have ha0 := vu a (mem_filter.mp ha).1
-    have hb0 := vu b (mem_filter.mp hb).1
-    apply ext a b eq
-    nlinarith only [ra,rb,ha0,hb0,sq_nonneg (V a - V b)]
-  obtain ⟨a,ha,lo⟩ := F.exists_min_image U hn
-  obtain ⟨c,hc,hi⟩ := F.exists_max_image U hn
-  apply (card_le_card (t := {a,c}) ?_).trans card_le_two
-  intro b hb
-  by_contra bad
-  have ba : b ≠ a := fun eq => bad (by simp [eq])
-  have bc : b ≠ c := fun eq => bad (by simp [eq])
-  have ab : U a < U b := (lo _ hb).lt_of_ne (fun eq => ba (inj ha hb eq).symm)
-  have bc' : U b < U c := (hi _ hb).lt_of_ne (fun eq => bc (inj hb hc eq))
-  obtain ⟨hbA,hbd,z,hz,hbz⟩ := mem_filter.mp hb
-  have nz : U z ≠ 0 ∨ V z ≠ 0 := by
-    by_contra! eq
-    have zx : z=x := ext z x (by simpa [U] using eq.1) (by simpa [V] using eq.2)
-    rw [zx,dist_comm,hbd] at hbz
-    exact small.ne hbz
-  have ra := circle a ha
-  have rb := circle b hb
-  have rc := circle c hc
-  have hit := middle_not_farthest (U a) (V a) (U b) (V b) (U c) (V c) (U z) (V z)
-    ab bc' (vu a (mem_filter.mp ha).1) (vu b hbA) (vu c (mem_filter.mp hc).1) (vu z hz) nz
-    (ra.trans rb.symm) (rc.trans rb.symm)
-  rw [←coords b z, ←coords a z, ←coords c z,hbz] at hit
-  rcases hit with lt|lt
-  · exact (not_lt_of_ge (sq_le_sq' (by linarith [upper a (mem_filter.mp ha).1 z hz,(dist_nonneg : 0 ≤ dist a z)]) (upper a (mem_filter.mp ha).1 z hz))) lt
-  · exact (not_lt_of_ge (sq_le_sq' (by linarith [upper c (mem_filter.mp hc).1 z hz,(dist_nonneg : 0 ≤ dist c z)]) (upper c (mem_filter.mp hc).1 z hz))) lt
 
 end Erdos132.DiameterArc
 end
@@ -154,29 +92,6 @@ open scoped Classical
 
 /- Invariant form of the incidence bound. The supporting line at the pin may be
 sent to the horizontal axis by any Euclidean isometry. -/
-theorem diameter_fiber_of_support_chart (A : Finset Plane) (x : Plane) (d D : ℝ)
-    (small : d < D) (upper : ∀ y ∈ A, ∀ z ∈ A, dist y z ≤ D)
-    (support : ∃ f : Plane → Plane, Isometry f ∧ ∀ y ∈ A, (f x) 1 ≤ (f y) 1) :
-    (A.filter (fun y => dist x y = d ∧ ∃ z ∈ A, dist y z = D)).card ≤ 2 := by
-  classical
-  obtain ⟨f,iso,hf⟩ := support
-  let B := A.image f
-  have hB : ∀ v ∈ B, (f x) 1 ≤ v 1 := by
-    intro v hv
-    obtain ⟨y,hy,rfl⟩ := mem_image.mp hv
-    exact hf y hy
-  have diamB : ∀ u ∈ B, ∀ v ∈ B, dist u v ≤ D := by
-    intro u hu v hv
-    obtain ⟨a,ha,rfl⟩ := mem_image.mp hu
-    obtain ⟨b,hb,rfl⟩ := mem_image.mp hv
-    simpa [iso.dist_eq] using upper a ha b hb
-  apply le_trans _ (horizontal_diameter_fiber B (f x) d D small hB diamB)
-  apply card_le_card_of_injOn f
-  · intro y hy
-    obtain ⟨hyA,hd,z,hz,he⟩ := mem_filter.mp hy
-    exact mem_filter.mpr ⟨mem_image.mpr ⟨y,hyA,rfl⟩, (iso.dist_eq x y).trans hd,
-      f z,mem_image.mpr ⟨z,hz,rfl⟩,(iso.dist_eq y z).trans he⟩
-  · exact iso.injective.injOn
 
 end Erdos132.DiameterArc
 end
@@ -531,7 +446,6 @@ end
 -- IndependentFour
 section
 namespace Erdos132.Seven
-
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 8000000 in
@@ -910,9 +824,6 @@ abbrev Plane := EuclideanSpace ℝ (Fin 2)
 /- Squared Euclidean distance. -/
 noncomputable def sqDist (x y : Plane) : ℝ := dist x y ^ 2
 
-theorem sqDist_pos {x y : Plane} (h : x ≠ y) : 0 < sqDist x y :=
-  pow_pos (dist_pos.mpr h) _
-
 theorem sqDist_coords (x y : Plane) :
     sqDist x y = (x 0 - y 0)^2 + (x 1 - y 1)^2 := by
   simp [sqDist, EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs]
@@ -971,18 +882,12 @@ theorem pair_residual (o u v z w : Plane) :
   simp only [residual,ipCode,sqDist_coords]
   ring
 
-theorem scale_residual (k a b c p q l : ℝ) :
-    residual (k*a) (k*b) (k*c) (k*p) (k*q) (k*l) = k^3 * residual a b c p q l := by
-  unfold residual
-  ring
-
 end Erdos132.Seven
 end
 
 -- IrrationalPairObstructions
 section
 namespace Erdos132.Seven
-
 
 -- Exact pair-residual certificates at x² - 4x + 1 = 0 and y = 2x.
 -- Codes are ordered as in irrational-extensions.md. Every forbidden
@@ -1853,264 +1758,6 @@ theorem certificate_000011_2222 (x y : ℝ) (hm : x^2-4*x+1=0)
   linear_combination (((7 : ℝ) / 3) + ((-2 : ℝ) / 3) * x^1) * hf + (((-7 : ℝ) / 3) + ((2 : ℝ) / 3) * x^1) * hg - (((-1 : ℝ) / 1) + ((2 : ℝ) / 3) * x^1) * hm
 
 /- Complete code restrictions, obtained by the 81 polynomial certificates. -/
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-theorem code_table_000011 (x y d0 d1 d2 d3 : ℝ)
-    (hm : x^2-4*x+1=0) (hx : 2<x) (hy : x<y)
-    (h0 : d0=1 ∨ d0=x ∨ d0=y) (h1 : d1=1 ∨ d1=x ∨ d1=y)
-    (h2 : d2=1 ∨ d2=x ∨ d2=y) (h3 : d3=1 ∨ d3=x ∨ d3=y)
-    (hf : fourCodeF 1 1 1 d0 d1 d2=0) (hg : fourCodeG 1 1 1 1 x x d0 d1 d2 d3=0) :
-    y=2*x ∧
-    ((d0=x ∧ d1=1 ∧ d2=x ∧ d3=y) ∨
-     (d0=x ∧ d1=x ∧ d2=1 ∧ d3=y) ∨
-     (d0=x ∧ d1=x ∧ d2=y ∧ d3=x) ∨
-     (d0=x ∧ d1=y ∧ d2=x ∧ d3=x)) := by
-  rcases h0 with h0 | h0 | h0 <;> rcases h1 with h1 | h1 | h1 <;>
-    rcases h2 with h2 | h2 | h2 <;> rcases h3 with h3 | h3 | h3 <;>
-    subst d0 <;> subst d1 <;> subst d2 <;> subst d3
-  · have h := certificate_000011_0000 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0001 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0002 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0010 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0011 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0012 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0020 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0021 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0022 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0100 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0101 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0102 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0110 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0111 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0112 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0120 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0121 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0122 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0200 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0201 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0202 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0210 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0211 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0212 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0220 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0221 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_0222 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1000 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1001 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1002 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1010 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1011 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1012 x y hm hf hg
-    refine ⟨by linarith only [h], ?_⟩
-    simp
-  · have h := certificate_000011_1020 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1021 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1022 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1100 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1101 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1102 x y hm hf hg
-    refine ⟨by linarith only [h], ?_⟩
-    simp
-  · have h := certificate_000011_1110 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1111 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1112 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1120 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1121 x y hm hf hg
-    refine ⟨by linarith only [h], ?_⟩
-    simp
-  · have h := certificate_000011_1122 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1200 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1201 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1202 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1210 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1211 x y hm hf hg
-    refine ⟨by linarith only [h], ?_⟩
-    simp
-  · have h := certificate_000011_1212 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1220 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1221 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_1222 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2000 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2001 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2002 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2010 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2011 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2012 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2020 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2021 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2022 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2100 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2101 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2102 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2110 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2111 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2112 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2120 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2121 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2122 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2200 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2201 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2202 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2210 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2211 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2212 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2220 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2221 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_000011_2222 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
 
 end Erdos132.Seven
 end
@@ -2772,264 +2419,6 @@ theorem certificate_001111_2222 (x y : ℝ) (hm : x^2-4*x+1=0)
   linear_combination (((4 : ℝ) / 1) + ((-1 : ℝ) / 1) * x^1) * hf + (((-4 : ℝ) / 1) + ((1 : ℝ) / 1) * x^1) * hg - (((-1 : ℝ) / 1)) * hm
 
 /- Complete code restrictions, obtained by the 81 polynomial certificates. -/
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-theorem code_table_001111 (x y d0 d1 d2 d3 : ℝ)
-    (hm : x^2-4*x+1=0) (hx : 2<x) (hy : x<y)
-    (h0 : d0=1 ∨ d0=x ∨ d0=y) (h1 : d1=1 ∨ d1=x ∨ d1=y)
-    (h2 : d2=1 ∨ d2=x ∨ d2=y) (h3 : d3=1 ∨ d3=x ∨ d3=y)
-    (hf : fourCodeF 1 1 x d0 d1 d2=0) (hg : fourCodeG 1 1 x x x x d0 d1 d2 d3=0) :
-    y=2*x ∧
-    ((d0=1 ∧ d1=1 ∧ d2=x ∧ d3=y) ∨
-     (d0=1 ∧ d1=x ∧ d2=1 ∧ d3=y) ∨
-     (d0=x ∧ d1=1 ∧ d2=y ∧ d3=x) ∨
-     (d0=x ∧ d1=y ∧ d2=1 ∧ d3=x)) := by
-  rcases h0 with h0 | h0 | h0 <;> rcases h1 with h1 | h1 | h1 <;>
-    rcases h2 with h2 | h2 | h2 <;> rcases h3 with h3 | h3 | h3 <;>
-    subst d0 <;> subst d1 <;> subst d2 <;> subst d3
-  · have h := certificate_001111_0000 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0001 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0002 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0010 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0011 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0012 x y hm hf hg
-    refine ⟨by linarith only [h], ?_⟩
-    simp
-  · have h := certificate_001111_0020 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0021 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0022 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0100 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0101 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0102 x y hm hf hg
-    refine ⟨by linarith only [h], ?_⟩
-    simp
-  · have h := certificate_001111_0110 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0111 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0112 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0120 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0121 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0122 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0200 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0201 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0202 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0210 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0211 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0212 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0220 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0221 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_0222 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1000 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1001 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1002 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1010 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1011 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1012 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1020 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1021 x y hm hf hg
-    refine ⟨by linarith only [h], ?_⟩
-    simp
-  · have h := certificate_001111_1022 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1100 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1101 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1102 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1110 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1111 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1112 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1120 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1121 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1122 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1200 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1201 x y hm hf hg
-    refine ⟨by linarith only [h], ?_⟩
-    simp
-  · have h := certificate_001111_1202 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1210 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1211 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1212 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1220 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1221 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_1222 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2000 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2001 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2002 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2010 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2011 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2012 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2020 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2021 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2022 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2100 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2101 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2102 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2110 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2111 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2112 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2120 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2121 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2122 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2200 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2201 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2202 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2210 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2211 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2212 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2220 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2221 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001111_2222 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
 
 end Erdos132.Seven
 end
@@ -3329,16 +2718,6 @@ theorem certificate_001101_1022 (x y : ℝ) (hm : x^2-3*x+1=0)
     (((1 : ℝ) / 1)) = 0 := by
   simp only [fourCodeF,fourCodeG,residual,ipCode] at hf hg
   linear_combination (((11 : ℝ) / 5) + ((-4 : ℝ) / 5) * x^1) * hf + (((-11 : ℝ) / 5) + ((4 : ℝ) / 5) * x^1) * hg - (((6 : ℝ) / 5) + ((-22 : ℝ) / 5) * y^1 + ((14 : ℝ) / 5) * x^1 + ((8 : ℝ) / 5) * x^1 * y^1 + ((-8 : ℝ) / 5) * x^2) * hm
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-theorem certificate_001101_1100 (x y : ℝ) (hm : x^2-3*x+1=0) :
-    fourCodeF 1 1 x x x 1 = 0 ∧ fourCodeG 1 1 x x 1 x x x 1 1 = 0 := by
-  constructor
-  · simp only [fourCodeF,residual,ipCode]
-    linear_combination (((1 : ℝ) / 1) + ((1 : ℝ) / 1) * x^1) * hm
-  · simp only [fourCodeG,residual,ipCode]
-    linear_combination (((4 : ℝ) / 1) + ((-1 : ℝ) / 1) * x^1) * hm
 
 set_option maxHeartbeats 2000000 in
 set_option maxRecDepth 10000 in
@@ -3693,264 +3072,6 @@ theorem certificate_001101_2222 (x y : ℝ) (hm : x^2-3*x+1=0)
   linear_combination (((-4 : ℝ) / 5) + ((1 : ℝ) / 5) * x^1) * hg - (((-3 : ℝ) / 5) + ((-1 : ℝ) / 1) * y^1 + ((1 : ℝ) / 5) * x^1 + ((1 : ℝ) / 5) * x^1 * y^1) * hm
 
 /- Complete code restrictions, obtained by the 81 polynomial certificates. -/
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-theorem code_table_001101 (x y d0 d1 d2 d3 : ℝ)
-    (hm : x^2-3*x+1=0) (hx : 2<x) (hy : x<y)
-    (h0 : d0=1 ∨ d0=x ∨ d0=y) (h1 : d1=1 ∨ d1=x ∨ d1=y)
-    (h2 : d2=1 ∨ d2=x ∨ d2=y) (h3 : d3=1 ∨ d3=x ∨ d3=y)
-    (hf : fourCodeF 1 1 x d0 d1 d2=0) (hg : fourCodeG 1 1 x x 1 x d0 d1 d2 d3=0) :
-    ((d0=x ∧ d1=x ∧ d2=1 ∧ d3=1) ∨
-     (d0=1 ∧ d1=1 ∧ d2=y ∧ d3=y ∧ y^2-(2+x)*y+x=0) ∨
-     (d0=x ∧ d1=x ∧ d2=y ∧ d3=y ∧ y=3*x-1) ∨
-     (d0=y ∧ d1=y ∧ d2=x ∧ d3=x ∧ y^2-(1+2*x)*y+x=0)) := by
-  rcases h0 with h0 | h0 | h0 <;> rcases h1 with h1 | h1 | h1 <;>
-    rcases h2 with h2 | h2 | h2 <;> rcases h3 with h3 | h3 | h3 <;>
-    subst d0 <;> subst d1 <;> subst d2 <;> subst d3
-  · have h := certificate_001101_0000 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0001 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0002 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0010 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0011 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0012 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0020 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0021 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0022 x y hm hf hg
-    have hval : y^2-(2+x)*y+x=0 := by linear_combination h
-    exact Or.inr (Or.inl ⟨rfl,rfl,rfl,rfl,hval⟩)
-  · have h := certificate_001101_0100 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0101 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0102 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0110 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0111 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0112 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0120 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0121 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0122 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0200 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0201 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0202 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0210 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0211 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0212 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0220 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0221 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_0222 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1000 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1001 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1002 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1010 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1011 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1012 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1020 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1021 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1022 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · exact Or.inl ⟨rfl,rfl,rfl,rfl⟩
-  · have h := certificate_001101_1101 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1102 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1110 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1111 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1112 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1120 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1121 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1122 x y hm hf hg
-    have hp : (y-1)*(y-3*x+1)=0 := by linear_combination h
-    have hh := (mul_eq_zero.mp hp).resolve_left (by linarith only [hx,hy])
-    have hval : y=3*x-1 := by linarith only [hh]
-    exact Or.inr (Or.inr (Or.inl ⟨rfl,rfl,rfl,rfl,hval⟩))
-  · have h := certificate_001101_1200 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1201 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1202 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1210 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1211 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1212 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1220 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1221 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_1222 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2000 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2001 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2002 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2010 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2011 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2012 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2020 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2021 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2022 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2100 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2101 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2102 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2110 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2111 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2112 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2120 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2121 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2122 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2200 x y hm hf hg
-    have hp : (y-x)*(y+x-3)=0 := by linear_combination h - hm
-    exfalso
-    exact (mul_ne_zero (by linarith only [hy]) (by linarith only [hx,hy])) hp
-  · have h := certificate_001101_2201 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2202 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2210 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2211 x y hm hf hg
-    have hval : y^2-(1+2*x)*y+x=0 := by linear_combination h
-    exact Or.inr (Or.inr (Or.inr (⟨rfl,rfl,rfl,rfl,hval⟩)))
-  · have h := certificate_001101_2212 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2220 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2221 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
-  · have h := certificate_001101_2222 x y hm hf hg
-    exfalso
-    linarith only [h,hx,hy]
 
 end Erdos132.Seven
 end
@@ -3982,7 +3103,6 @@ end
 -- IrrationalCodeTables
 section
 namespace Erdos132.Seven
-
 
 -- Exhaust all four-letter codes against the individual rational certificates.
 
@@ -4578,7 +3698,6 @@ namespace Erdos132.Seven
 @[local simp] private theorem IrrationalChartTriples_label_3_ne_1 : (3 : Fin 4) ≠ 1 := by decide
 @[local simp] private theorem IrrationalChartTriples_label_3_ne_2 : (3 : Fin 4) ≠ 2 := by decide
 
-
 -- A chart records the two anchor distance differences; the fourth code
 -- has already served to restrict these four possible chart sites.
 
@@ -4867,7 +3986,6 @@ section
 namespace Erdos132.Seven
 open Erdos132.PlanarGram
 
-
 set_option maxHeartbeats 3000000 in
 set_option maxRecDepth 10000 in
 theorem sqrt3_root_gt_three (x : ℝ) (hx : 1 < x) (hm : x^2-4*x+1=0) : 3<x := by
@@ -4907,7 +4025,6 @@ theorem chart_difference_injective (o u v z t : Plane)
   have hz := (mul_eq_zero.mp h0).resolve_left hdet
   have hd : dist z t ^ 2 = 0 := by simpa only [sqDist] using hz
   exact dist_eq_zero.mp ((sq_eq_zero_iff).mp hd)
-
 
 /- The adjacent irrational mask cannot accommodate three distinct extensions. -/
 set_option maxHeartbeats 3000000 in
@@ -5137,7 +4254,6 @@ namespace Erdos132.Seven
 @[local simp] private theorem EquilateralMatching_label_3_ne_1 : (3 : Fin 4) ≠ 1 := by decide
 @[local simp] private theorem EquilateralMatching_label_3_ne_2 : (3 : Fin 4) ≠ 2 := by decide
 open Erdos132.PlanarGram
-
 
 /- Difference coordinates of a point on the three axes of an equilateral
 triangle, including the circumcenter. The common nonzero signed difference
@@ -5529,19 +4645,6 @@ open Finset Erdos132.PlanarGram
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 8000000 in
-def edgeAt : Fin 10 → Fin 5 × Fin 5 := ![(0,1), (0,2), (0,3), (0,4), (1,2), (1,3), (1,4), (2,3), (2,4), (3,4)]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 8000000 in
-def edgeIndex : Fin 5 → Fin 5 → Fin 10 := ![![0, 0, 1, 2, 3], ![0, 0, 4, 5, 6], ![1, 4, 0, 7, 8], ![2, 5, 7, 0, 9], ![3, 6, 8, 9, 0]]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 8000000 in
-def quads : Fin 5 → Fin 4 → Fin 5 := ![![0, 1, 2, 3], ![0, 1, 2, 4], ![0, 1, 3, 4], ![0, 2, 3, 4], ![1, 2, 3, 4]]
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 8000000 in
-def partitions : Fin 10 → Fin 5 → Fin 5 := ![![0, 1, 2, 3, 4], ![0, 2, 1, 3, 4], ![0, 3, 1, 2, 4], ![0, 4, 1, 2, 3], ![1, 2, 0, 3, 4], ![1, 3, 0, 2, 4], ![1, 4, 0, 2, 3], ![2, 3, 0, 1, 4], ![2, 4, 0, 1, 3], ![3, 4, 0, 1, 2]]
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 8000000 in
 inductive Shape where
   | one | threeA | quadratic | other | threeB | quadraticB | two | allLight | oneThirdA | oneThirdB | half
   deriving DecidableEq
@@ -5621,21 +4724,6 @@ def shape : Bool → Bool → Bool → Bool → Bool → Bool → Shape
 
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 8000000 in
-def kind : Shape → Kind
-  | .one => .one
-  | .threeA => .three
-  | .quadratic => .quad
-  | .other => .other
-  | .threeB => .three
-  | .quadraticB => .quad
-  | .two => .two
-  | .allLight => .other
-  | .oneThirdA => .other
-  | .oneThirdB => .other
-  | .half => .half
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 8000000 in
 def factor (x : ℝ) : Shape → ℝ
   | .one => 4
   | .threeA => -2*x*(x-3)
@@ -5661,24 +4749,6 @@ theorem shape_eq (a b c d e f : Bool) (x : ℝ) :
   cases a <;> cases b <;> cases c <;> cases d <;> cases e <;> cases f <;>
     simp [weight,shape,factor,gramPolynomial] <;> ring
 
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 8000000 in
-def constraint (x : ℝ) : Kind → Prop
-  | .one => False
-  | .three => x=3
-  | .two => x=2
-  | .half => 2*x=1
-  | .quad => x^2-4*x+1=0
-  | .other => True
-
-set_option maxRecDepth 32768 in
-set_option maxHeartbeats 8000000 in
-theorem constr_of_zero (s : Shape) (x : ℝ) (hx : 0<x) (h : factor x s=0) :
-    constraint x (kind s) := by
-  cases s <;> simp only [factor,kind,constraint] at * <;> try trivial
-  all_goals
-    simp [mul_eq_zero, hx.ne', pow_ne_zero _ hx.ne'] at h <;> linarith
-
 end Erdos132.FiveColors
 end
 
@@ -5686,22 +4756,6 @@ end
 section
 namespace Erdos132.PlanarGram
 open EuclideanGeometry
-
-theorem not_three_common {ι : Type*} (p : ι → Plane) (hp : Function.Injective p)
-    {a b c d e : ι} (hab : a ≠ b) (hcd : c ≠ d) (hce : c ≠ e) (hde : d ≠ e)
-    {R S : ℝ}
-    (hac : sqDist (p a) (p c) = R) (had : sqDist (p a) (p d) = R)
-    (hae : sqDist (p a) (p e) = R) (hbc : sqDist (p b) (p c) = S)
-    (hbd : sqDist (p b) (p d) = S) (hbe : sqDist (p b) (p e) = S) : False := by
-  have compare {x y z : Plane} {q : ℝ} (hy : sqDist x y = q) (hz : sqDist x z = q) :
-      dist y x = dist z x := by
-    rw [dist_comm y x, dist_comm z x]
-    exact (sq_eq_sq₀ dist_nonneg dist_nonneg).mp (hy.trans hz.symm)
-  have hdim : Module.finrank ℝ Plane = 2 := by simp [Plane]
-  have out := eq_of_dist_eq_of_dist_eq_of_finrank_eq_two hdim
-    (hp.ne hab) (hp.ne hcd) rfl (compare had hac) (compare hae hac)
-    rfl (compare hbd hbc) (compare hbe hbc)
-  exact out.elim (fun h => hce (hp h).symm) (fun h => hde (hp h).symm)
 
 theorem gramPolynomial_scale (A x y z u v w : ℝ) :
     gramPolynomial (A*x) (A*y) (A*z) (A*u) (A*v) (A*w) =
@@ -6289,7 +5343,6 @@ instance (p : Fin 4 → Fin 4) (raw standard : Fin 4 → Fin 4 → Bool) :
     Decidable (Renumbers p raw standard) := inferInstanceAs (Decidable
       ((∀ i j, p i = p j → i = j) ∧ ∀ i j, raw (p i) (p j) = standard i j))
 
-
 /- The two larger edges are 13 and 23, sharing vertex 3. -/
 set_option maxRecDepth 32768 in
 set_option maxHeartbeats 1600000 in
@@ -6774,27 +5827,6 @@ theorem centered_triple_bound (A E : Finset Plane) (o u v w : Plane) {a y : ℝ}
 
 /- The bounded triangle side is realized, so it belongs to the upstream
 rare-distance finset whenever the ambient set has at least six sites. -/
-theorem centered_side_rare_of_bound {A : Finset Plane} {u v : Plane} {a : ℝ}
-    (ha : 0 < a) (hu : u ∈ A) (hv : v ∈ A) (huv : sqDist u v = 3*a)
-    (hn : 6 ≤ A.card) (bound : pairMultiplicity A (Real.sqrt (3*a)) ≤ 6) :
-    Real.sqrt (3*a) ∈ OMA.S_erdos_132.rareDistances A := by
-  classical
-  have ne : u ≠ v := by
-    rintro rfl
-    simp [sqDist] at huv
-    linarith
-  have side : dist u v = Real.sqrt (3*a) := by
-    simpa only [sqDist,Real.sqrt_sq dist_nonneg] using congrArg Real.sqrt huv
-  have fwd : (u,v) ∈ A.offDiag := mem_offDiag.mpr ⟨hu,hv,ne⟩
-  have rev : (v,u) ∈ A.offDiag := mem_offDiag.mpr ⟨hv,hu,ne.symm⟩
-  have pairs : 1 < (A.offDiag.filter (fun p => dist p.1 p.2 = Real.sqrt (3*a))).card := by
-    apply one_lt_card.mpr
-    exact ⟨(u,v),mem_filter.mpr ⟨fwd,side⟩,(v,u),mem_filter.mpr
-      ⟨rev,(dist_comm v u).trans side⟩,fun eq => ne (congrArg Prod.fst eq)⟩
-  apply mem_filter.mpr
-  refine ⟨mem_image.mpr ⟨(u,v),fwd,side⟩,?_,bound.trans hn⟩
-  unfold pairMultiplicity
-  exact (Nat.le_div_iff_mul_le (by decide : 0 < 2)).mpr pairs
 
 end Erdos132.Seven
 end
@@ -6881,24 +5913,12 @@ theorem rhombus_code_table (y a b c d : ℝ) (hy : 3 < y)
 /- Integer coordinates and cross-edge counts for the six surviving codes. -/
 def rhombusX (i : Fin 6) : ℤ := ![-2,-1,-1,3,3,4] i
 def rhombusY (i : Fin 6) : ℤ := ![0,-3,3,-3,3,0] i
-def rhombusCrossThree (i : Fin 6) : ℕ := ![2,1,1,1,1,2] i
 def rhombusNumerator (i j : Fin 6) : ℤ :=
   3*(rhombusX i-rhombusX j)^2+(rhombusY i-rhombusY j)^2
-def rhombusInnerThree (i j : Fin 6) : ℕ :=
-  if rhombusNumerator i j = 36 then 1 else 0
 
 /- Three different extension codes with no edge exceeding squared diameter
 four have exactly five length-three edges outside the anchors. The anchors
 themselves contribute one further edge. Pure finite kernel reduction. -/
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
-theorem rhombus_triple_budget :
-    ∀ i j k : Fin 6, i ≠ j → i ≠ k → j ≠ k →
-    rhombusNumerator i j ≤ 48 → rhombusNumerator i k ≤ 48 →
-    rhombusNumerator j k ≤ 48 →
-    rhombusCrossThree i + rhombusCrossThree j + rhombusCrossThree k +
-      rhombusInnerThree i j + rhombusInnerThree i k + rhombusInnerThree j k = 5 := by
-  decide
 
 end Erdos132.Seven
 end

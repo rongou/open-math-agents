@@ -32,34 +32,26 @@ private def fn5 (p0 p1 p2 p3 p4 : Fin 5) : Fin 5 → Fin 5
   | ⟨3, _⟩ => p3
   | ⟨4, _⟩ => p4
 
-private def perm5OfPair (f finv : Fin 5 → Fin 5)
-    (h1 : ∀ i, finv (f i) = i) (h2 : ∀ i, f (finv i) = i) : Equiv.Perm (Fin 5) :=
-  ⟨f, finv, h1, h2⟩
-
 private def permList5 : List (Equiv.Perm (Fin 5)) :=
-  [ perm5OfPair (fn5 2 0 4 1 3) (fn5 1 3 0 4 2) (by decide) (by decide),
-    perm5OfPair (fn5 4 3 1 0 2) (fn5 3 2 4 1 0) (by decide) (by decide),
-    perm5OfPair (fn5 2 0 3 1 4) (fn5 1 3 0 2 4) (by decide) (by decide),
-    perm5OfPair (fn5 3 0 4 1 2) (fn5 1 3 4 0 2) (by decide) (by decide),
-    perm5OfPair (fn5 1 4 0 2 3) (fn5 2 0 3 4 1) (by decide) (by decide),
-    perm5OfPair (fn5 1 3 2 0 4) (fn5 3 0 2 1 4) (by decide) (by decide),
-    perm5OfPair (fn5 1 0 2 4 3) (fn5 1 0 2 4 3) (by decide) (by decide),
-    perm5OfPair (fn5 0 1 2 4 3) (fn5 0 1 2 4 3) (by decide) (by decide),
-    perm5OfPair (fn5 0 3 1 2 4) (fn5 0 2 3 1 4) (by decide) (by decide) ]
+  [ ⟨fn5 2 0 4 1 3, fn5 1 3 0 4 2, by decide, by decide⟩,
+    ⟨fn5 4 3 1 0 2, fn5 3 2 4 1 0, by decide, by decide⟩,
+    ⟨fn5 2 0 3 1 4, fn5 1 3 0 2 4, by decide, by decide⟩,
+    ⟨fn5 3 0 4 1 2, fn5 1 3 4 0 2, by decide, by decide⟩,
+    ⟨fn5 1 4 0 2 3, fn5 2 0 3 4 1, by decide, by decide⟩,
+    ⟨fn5 1 3 2 0 4, fn5 3 0 2 1 4, by decide, by decide⟩,
+    ⟨fn5 1 0 2 4 3, fn5 1 0 2 4 3, by decide, by decide⟩,
+    ⟨fn5 0 1 2 4 3, fn5 0 1 2 4 3, by decide, by decide⟩,
+    ⟨fn5 0 3 1 2 4, fn5 0 2 3 1 4, by decide, by decide⟩ ]
 
 private def fn3 (p0 p1 p2 : Fin 3) : Fin 3 → Fin 3
   | ⟨0, _⟩ => p0
   | ⟨1, _⟩ => p1
   | ⟨2, _⟩ => p2
 
-private def perm3OfPair (f finv : Fin 3 → Fin 3)
-    (h1 : ∀ i, finv (f i) = i) (h2 : ∀ i, f (finv i) = i) : Equiv.Perm (Fin 3) :=
-  ⟨f, finv, h1, h2⟩
-
 private def permList3 : List (Equiv.Perm (Fin 3)) :=
-  [ perm3OfPair (fn3 2 1 0) (fn3 2 1 0) (by decide) (by decide),
-    perm3OfPair (fn3 0 1 2) (fn3 0 1 2) (by decide) (by decide),
-    perm3OfPair (fn3 0 2 1) (fn3 0 2 1) (by decide) (by decide) ]
+  [ ⟨fn3 2 1 0, fn3 2 1 0, by decide, by decide⟩,
+    ⟨fn3 0 1 2, fn3 0 1 2, by decide, by decide⟩,
+    ⟨fn3 0 2 1, fn3 0 2 1, by decide, by decide⟩ ]
 
 private theorem order_cases_five {G : Type*} [Group G] [Finite G]
     (hsmall : ∀ g : G, orderOf g ∉ Icc 2 6) {x : G} (hx : x ≠ 1) :
@@ -218,7 +210,7 @@ private theorem exists_perm_three_slots234 {G : Type*} [CommGroup G] [Finite G]
     intro hx
     have h := hmem 1
     rw [hx, zpowers_one_eq_bot, mem_bot] at h
-    exact ha.ne (show (0 : Fin 3) ≠ 1 by decide) (hx.trans h.symm)
+    exact ha.ne (by decide) (hx.trans h.symm)
   have hord_eq (i : Fin 3) : orderOf (a i) = orderOf (a 0) := Nat.dvd_antisymm
     (orderOf_dvd_of_mem_zpowers (hmem i))
     (orderOf_dvd_of_mem_zpowers ((hclass i).symm ▸ mem_zpowers (a 0)))
@@ -351,21 +343,16 @@ private theorem exists_perm_three_slots234 {G : Type*} [CommGroup G] [Finite G]
 
 /-! ### Part 2: Single-class case of size 5 -/
 
+private def ratioSlots5 (p : Fin 5 × Fin 5) : Finset (Fin 5 × Fin 5) :=
+  univ.filter fun q => q.1 ≠ q.2 ∧ (p.1.val + 1) * (q.2.val + 1) = (q.1.val + 1) * (p.2.val + 1)
+
 private theorem ratioSlots5_card_le :
-    let ratioSlots := fun p : Fin 5 × Fin 5 =>
-      (univ : Finset (Fin 5 × Fin 5)).filter fun q =>
-        q.1 ≠ q.2 ∧ (p.1.val + 1) * (q.2.val + 1) = (q.1.val + 1) * (p.2.val + 1)
-    ∀ p : Fin 5 × Fin 5, p.1 ≠ p.2 → (ratioSlots p).card ≤ 2 := by
-  dsimp only
+    ∀ p : Fin 5 × Fin 5, p.1 ≠ p.2 → (ratioSlots5 p).card ≤ 2 := by
   decide +kernel
 
 private theorem ratioSlots5_double :
-    let ratioSlots := fun p : Fin 5 × Fin 5 =>
-      (univ : Finset (Fin 5 × Fin 5)).filter fun q =>
-        q.1 ≠ q.2 ∧ (p.1.val + 1) * (q.2.val + 1) = (q.1.val + 1) * (p.2.val + 1)
-    ∀ p : Fin 5 × Fin 5, p.1 ≠ p.2 → 2 ≤ (ratioSlots p).card →
-      ((0, 1) : Fin 5 × Fin 5) ∈ ratioSlots p ∨ ((1, 0) : Fin 5 × Fin 5) ∈ ratioSlots p := by
-  dsimp only
+    ∀ p : Fin 5 × Fin 5, p.1 ≠ p.2 → 2 ≤ (ratioSlots5 p).card →
+      ((0, 1) : Fin 5 × Fin 5) ∈ ratioSlots5 p ∨ ((1, 0) : Fin 5 × Fin 5) ∈ ratioSlots5 p := by
   decide +kernel
 
 private theorem fixedSlots5_card :
@@ -516,7 +503,7 @@ private theorem exists_perm_five_large {G : Type*} [CommGroup G] [Finite G]
     have hcop := power_order_coprime_of_no_small (n := 5) hsmall (x / y) (i := 2) (by decide) (by decide)
     exact div_eq_one.mp (orderOf_eq_one_iff.mp ((Nat.gcd_eq_left hdvd).symm.trans hcop.gcd_eq_one))
   have ht := iterate_triangle5 (fun x : G => x ^ 2) hsq_inj
-    (ha.ne (show (0 : Fin 5) ≠ 1 by decide)) (ha.ne (show (0 : Fin 5) ≠ 2 by decide))
+    (ha.ne (by decide)) (ha.ne (show (0 : Fin 5) ≠ 2 by decide))
     (ha.ne (show (1 : Fin 5) ≠ 2 by decide)) (hsq 0 1 (by decide))
     (hsq 1 2 (by decide)) (hsq 0 2 (by decide))
   have hp : a 0 ^ (1 : ℕ) = a 0 ^ 8 := by simpa only [pow_one, ← pow_mul] using ht.symm
@@ -633,7 +620,7 @@ private theorem exists_perm_five_single_class {G : Type*} [CommGroup G] [Finite 
     intro hx
     have h := hmem 1
     rw [hx, zpowers_one_eq_bot, mem_bot] at h
-    exact ha.ne (show (0 : Fin 5) ≠ 1 by decide) (hx.trans h.symm)
+    exact ha.ne (by decide) (hx.trans h.symm)
   have hord_eq (i : Fin 5) : orderOf (a i) = orderOf (a 0) := Nat.dvd_antisymm
     (orderOf_dvd_of_mem_zpowers (hmem i))
     (orderOf_dvd_of_mem_zpowers ((hclass i).symm ▸ mem_zpowers (a 0)))
@@ -641,14 +628,7 @@ private theorem exists_perm_five_single_class {G : Type*} [CommGroup G] [Finite 
   by_cases hbig : 24 < d
   · exact exists_perm_five_large hsmall a ha fun i => (hord_eq i).symm ▸ hbig
   have hd_cases : (d = 7 ∨ d = 11 ∨ d = 13) ∨ (d = 17 ∨ d = 19 ∨ d = 23) := by
-    rcases order_cases_five hsmall hbase with h | h | h | h | h | h | h
-    · exact Or.inl (Or.inl h)
-    · exact Or.inl (Or.inr (Or.inl h))
-    · exact Or.inl (Or.inr (Or.inr h))
-    · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (Or.inl h))
-    · exact Or.inr (Or.inr (Or.inr h))
-    · exact absurd h hbig
+    rcases order_cases_five hsmall hbase with h | h | h | h | h | h | h <;> omega
   have hd1 : 1 < d := by rcases hd_cases with (h | h | h) | (h | h | h) <;> omega
   let e : Fin d ≃ zpowers (a 0) :=
     (finCongr rfl).trans (finEquivZPowers (isOfFinOrder_of_finite (a 0)))
@@ -741,16 +721,17 @@ private theorem exists_perm_five_single_class {G : Type*} [CommGroup G] [Finite 
         have heq := ha'_col (i, j)
         dsimp only at heq hgt1
         omega
+      let D : List ℕ := if d = 17 then doubles17 else if d = 19 then doubles19 else doubles23
       have hxd : x < d := by omega
       have hyd : y < d := by omega
       have hzd : z < d := by omega
-      have hx_mem : x ∈ (if d = 17 then doubles17 else if d = 19 then doubles19 else doubles23) :=
+      have hx_mem : x ∈ D :=
         mid_doubles_mem ⟨d, hd_lt24⟩ hmid_d ⟨x, hxd⟩ (by dsimp; omega) (hall2 0 1 (by decide))
-      have hy_mem : y ∈ (if d = 17 then doubles17 else if d = 19 then doubles19 else doubles23) :=
+      have hy_mem : y ∈ D :=
         mid_doubles_mem ⟨d, hd_lt24⟩ hmid_d ⟨y, hyd⟩ (by dsimp; omega) (hall2 0 2 (by decide))
-      have hz_mem : z ∈ (if d = 17 then doubles17 else if d = 19 then doubles19 else doubles23) :=
+      have hz_mem : z ∈ D :=
         mid_doubles_mem ⟨d, hd_lt24⟩ hmid_d ⟨z, hzd⟩ (by dsimp; omega) (hall2 0 3 (by decide))
-      have hw_mem : w ∈ (if d = 17 then doubles17 else if d = 19 then doubles19 else doubles23) :=
+      have hw_mem : w ∈ D :=
         mid_doubles_mem ⟨d, hd_lt24⟩ hmid_d ⟨w, hwd⟩ (by dsimp; omega) (hall2 0 4 (by decide))
       have hd_mem : d ∈ ([17, 19, 23] : List ℕ) := by
         rcases hmid_d with h | h | h <;> simp [h]
@@ -790,26 +771,24 @@ private theorem main_H1 : OMA.R_arxiv_1811_10503_R2_H1_R1.H1 := by
     have hxy : x ≠ y := (ha.comp σ.injective).ne (by decide)
     have hor := either_pair_orientation (n := 5) hsmall hxy
       (show (1 : ℕ) < 5 by decide) (show 1 + 5 ≤ 5 + 1 by decide)
-    let p0 : G := if x ^ (1 : ℕ) = y ^ (5 : ℕ) then y else x
-    let p4 : G := if x ^ (1 : ℕ) = y ^ (5 : ℕ) then x else y
-    have hpair_pow : p0 ^ (1 : ℕ) ≠ p4 ^ (5 : ℕ) := by
-      by_cases h : x ^ (1 : ℕ) = y ^ (5 : ℕ)
-      · simp only [p0, p4, h, ↓reduceIte]
-        exact hor.resolve_left (not_not.mpr h)
-      · simp only [p0, p4, h, ↓reduceIte]
-        exact h
+    let p0 : G := if x ^ 1 = y ^ 5 then y else x
+    let p4 : G := if x ^ 1 = y ^ 5 then x else y
+    have hpair_pow : p0 ^ 1 ≠ p4 ^ 5 := by
+      simp only [p0, p4]; split_ifs with h
+      · exact hor.resolve_left (not_not.mpr h)
+      · exact h
     have hpair_ne : p0 ≠ p4 := by
-      by_cases h : x ^ (1 : ℕ) = y ^ (5 : ℕ)
-      · simp only [p0, p4, h, ↓reduceIte]; exact hxy.symm
-      · simp only [p0, p4, h, ↓reduceIte]; exact hxy
+      simp only [p0, p4]; split_ifs with h
+      · exact hxy.symm
+      · exact hxy
     have hpair_zp0 : zpowers p0 = zpowers (a (σ 0)) := by
-      by_cases h : x ^ (1 : ℕ) = y ^ (5 : ℕ)
-      · simp only [p0, h, ↓reduceIte]; exact hpair.symm
-      · simp only [p0, h, ↓reduceIte]; rfl
+      simp only [p0]; split_ifs with h
+      · exact hpair.symm
+      · rfl
     have hpair_zp4 : zpowers p4 = zpowers (a (σ 0)) := by
-      by_cases h : x ^ (1 : ℕ) = y ^ (5 : ℕ)
-      · simp only [p4, h, ↓reduceIte]; rfl
-      · simp only [p4, h, ↓reduceIte]; exact hpair.symm
+      simp only [p4]; split_ifs with h
+      · rfl
+      · exact hpair.symm
     let tr : Fin 3 → G := fun k => a (σ ⟨k.val + 2, by omega⟩)
     have htr_inj : Function.Injective tr := fun i j hij => by
       have := (ha.comp σ.injective) hij
@@ -845,14 +824,10 @@ private theorem main_H1 : OMA.R_arxiv_1811_10503_R2_H1_R1.H1 := by
       fin_cases i <;> fin_cases j <;> simp at hzp ⊢
       all_goals try exact absurd hzp hsep
       all_goals try exact absurd hzp.symm hsep
-      · exact absurd hij hpair_ne
-      · exact absurd (ρ.injective (htr_inj hij)) (by decide)
-      · exact absurd (ρ.injective (htr_inj hij)) (by decide)
-      · exact absurd (ρ.injective (htr_inj hij)) (by decide)
-      · exact absurd (ρ.injective (htr_inj hij)) (by decide)
-      · exact absurd (ρ.injective (htr_inj hij)) (by decide)
-      · exact absurd (ρ.injective (htr_inj hij)) (by decide)
-      · exact absurd hij.symm hpair_ne
+      all_goals first
+        | exact absurd hij hpair_ne
+        | exact absurd hij.symm hpair_ne
+        | exact absurd (ρ.injective (htr_inj hij)) (by decide)
     have hb_range : Set.range b = (A : Set G) := by
       have hrange_eq : Set.range (a ∘ σ) = (A : Set G) := by
         rw [Set.range_comp, σ.surjective.range_eq, Set.image_univ, harange]
@@ -861,23 +836,23 @@ private theorem main_H1 : OMA.R_arxiv_1811_10503_R2_H1_R1.H1 := by
       constructor
       · rintro ⟨i, rfl⟩
         fin_cases i
-        · by_cases h : x ^ (1 : ℕ) = y ^ (5 : ℕ)
-          · exact ⟨1, by simp only [b, p0, h, ↓reduceIte]; rfl⟩
-          · exact ⟨0, by simp only [b, p0, h, ↓reduceIte]; rfl⟩
+        · simp only [p0, p4, b]; split_ifs
+          · exact ⟨1, rfl⟩
+          · exact ⟨0, rfl⟩
         · exact ⟨⟨(ρ 0).val + 2, by omega⟩, rfl⟩
         · exact ⟨⟨(ρ 1).val + 2, by omega⟩, rfl⟩
         · exact ⟨⟨(ρ 2).val + 2, by omega⟩, rfl⟩
-        · by_cases h : x ^ (1 : ℕ) = y ^ (5 : ℕ)
-          · exact ⟨0, by simp only [b, p4, h, ↓reduceIte]; rfl⟩
-          · exact ⟨1, by simp only [b, p4, h, ↓reduceIte]; rfl⟩
+        · simp only [p0, p4, b]; split_ifs
+          · exact ⟨0, rfl⟩
+          · exact ⟨1, rfl⟩
       · rintro ⟨i, rfl⟩
         fin_cases i
-        · by_cases h : x ^ (1 : ℕ) = y ^ (5 : ℕ)
-          · exact ⟨4, by simp only [b, p4, h, ↓reduceIte]; rfl⟩
-          · exact ⟨0, by simp only [b, p0, h, ↓reduceIte]; rfl⟩
-        · by_cases h : x ^ (1 : ℕ) = y ^ (5 : ℕ)
-          · exact ⟨0, by simp only [b, p0, h, ↓reduceIte]; rfl⟩
-          · exact ⟨4, by simp only [b, p4, h, ↓reduceIte]; rfl⟩
+        · simp only [p0, p4, b]; split_ifs
+          · exact ⟨4, rfl⟩
+          · exact ⟨0, rfl⟩
+        · simp only [p0, p4, b]; split_ifs
+          · exact ⟨0, rfl⟩
+          · exact ⟨4, rfl⟩
         · obtain ⟨k, hk⟩ := ρ.surjective 0
           fin_cases k
           · exact ⟨1, congrArg tr hk⟩
@@ -895,24 +870,23 @@ private theorem main_H1 : OMA.R_arxiv_1811_10503_R2_H1_R1.H1 := by
           · exact ⟨3, congrArg tr hk⟩
     have hb_pow_inj : Function.Injective (fun i : Fin 5 => b i ^ (i.val + 1)) := by
       intro i j hij
-      have hzp_i : zpowers (b i ^ (i.val + 1)) = zpowers (b i) :=
+      have hzp_of (k : Fin 5) : zpowers (b k ^ (k.val + 1)) = zpowers (b k) :=
         zpowers_pow_eq_of_coprime _ _
           (power_order_coprime_of_no_small (n := 5) hsmall _ (by omega) (by omega))
-      have hzp_j : zpowers (b j ^ (j.val + 1)) = zpowers (b j) :=
-        zpowers_pow_eq_of_coprime _ _
-          (power_order_coprime_of_no_small (n := 5) hsmall _ (by omega) (by omega))
+      have hzp_i := hzp_of i
+      have hzp_j := hzp_of j
       have hzp : zpowers (b i) = zpowers (b j) := hzp_i.symm.trans ((congrArg zpowers hij).trans hzp_j)
       rw [hb_zp i, hb_zp j] at hzp
       fin_cases i <;> fin_cases j <;> simp at hzp ⊢
       all_goals try exact absurd hzp hsep
       all_goals try exact absurd hzp.symm hsep
       · exact absurd hij hpair_pow
-      · exact absurd (hρ (show tr (ρ 0) ^ (0 + 2) = tr (ρ 1) ^ (1 + 2) from hij)) (by decide)
-      · exact absurd (hρ (show tr (ρ 0) ^ (0 + 2) = tr (ρ 2) ^ (2 + 2) from hij)) (by decide)
-      · exact absurd (hρ (show tr (ρ 1) ^ (1 + 2) = tr (ρ 0) ^ (0 + 2) from hij)) (by decide)
-      · exact absurd (hρ (show tr (ρ 1) ^ (1 + 2) = tr (ρ 2) ^ (2 + 2) from hij)) (by decide)
-      · exact absurd (hρ (show tr (ρ 2) ^ (2 + 2) = tr (ρ 0) ^ (0 + 2) from hij)) (by decide)
-      · exact absurd (hρ (show tr (ρ 2) ^ (2 + 2) = tr (ρ 1) ^ (1 + 2) from hij)) (by decide)
+      · exact absurd (hρ (show tr (ρ 0) ^ 2 = tr (ρ 1) ^ 3 from hij)) (by decide)
+      · exact absurd (hρ (show tr (ρ 0) ^ 2 = tr (ρ 2) ^ 4 from hij)) (by decide)
+      · exact absurd (hρ (show tr (ρ 1) ^ 3 = tr (ρ 0) ^ 2 from hij)) (by decide)
+      · exact absurd (hρ (show tr (ρ 1) ^ 3 = tr (ρ 2) ^ 4 from hij)) (by decide)
+      · exact absurd (hρ (show tr (ρ 2) ^ 4 = tr (ρ 0) ^ 2 from hij)) (by decide)
+      · exact absurd (hρ (show tr (ρ 2) ^ 4 = tr (ρ 1) ^ 3 from hij)) (by decide)
       · exact absurd hij.symm hpair_pow
     exact ⟨b, hb_inj, hb_range, hb_pow_inj⟩
 

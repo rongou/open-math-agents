@@ -1,40 +1,42 @@
 import OMAStatements.S_mo_509231
 import Mathlib
+
 open Set Filter Topology OMA.S_mo_509231
-private lemma basic (A : Set ℕ) : IsOpen {q : Ultrafilter ℕ | A ∈ q} := by
+
+private theorem a (A : Set ℕ) : IsOpen {q : Ultrafilter ℕ | A ∈ q} := by
   constructor
   exact ⟨A, rfl⟩
-private lemma traceOpen {p : Ultrafilter ℕ} {U : Set (Ultrafilter ℕ)} (hu : IsOpen U) (hp : p ∈ U) : (pure ⁻¹' U : Set ℕ) ∈ p := by
-  induction hu with
-  | basic s hs =>
-    rcases hs with ⟨A, rfl⟩
-    exact hp
+private theorem b {p : Ultrafilter ℕ} {U : Set (Ultrafilter ℕ)} (d : IsOpen U) (c : p ∈ U) : (pure ⁻¹' U : Set ℕ) ∈ p := by
+  induction d with
+  | basic s e =>
+    rcases e with ⟨A, rfl⟩
+    exact c
   | univ => exact univ_mem
-  | inter s t hs ht ihs iht => exact inter_mem (ihs hp.1) (iht hp.2)
-  | sUnion S hS ih =>
-    rcases hp with ⟨s, hsS, hps⟩
-    exact mem_of_superset (ih s hsS hps) (fun _ hn => ⟨s, hsS, hn⟩)
+  | inter s t hs ht f g => exact inter_mem (f c.1) (g c.2)
+  | sUnion S i j =>
+    rcases c with ⟨s, k, l⟩
+    exact mem_of_superset (j s k l) (fun _ m => ⟨s, k, m⟩)
 
 theorem OMA.solution : type_of% @OMA.S_mo_509231.main := by
   ext p
   simp only [mem_setOf_eq, mem_iInter]
   constructor
-  · intro h k
+  · intro x k
     rw [mem_closure_iff]
     intro V hVo hVp
-    obtain ⟨I,u,hu,hsub⟩ := isOpen_pi_iff.mp hVo (fun _ : Fin k => p) hVp
+    obtain ⟨I,u,y,t⟩ := isOpen_pi_iff.mp hVo (fun _ : Fin k => p) hVp
     let A : Set ℕ := ⋂ i ∈ I, pure ⁻¹' u i
-    have hI : A ∈ p := by
-      exact Filter.iInter_mem.mpr fun i => Filter.iInter_mem.mpr fun hi => traceOpen (hu i hi).1 (hu i hi).2
-    obtain ⟨a,d,hd,ha⟩ := h _ hI k
-    refine ⟨fun i => pure (a + i.val * d), hsub ?_, a,d,hd, fun _ => rfl⟩
+    have s : A ∈ p := by
+      exact Filter.iInter_mem.mpr fun i => Filter.iInter_mem.mpr fun hi => b (y i hi).1 (y i hi).2
+    obtain ⟨a,d,w,v⟩ := x _ s k
+    refine ⟨fun i => pure (a + i.val * d), t ?_, a,d,w, fun _ => rfl⟩
     intro i hi
-    exact mem_iInter.mp (mem_iInter.mp (ha i) i) hi
-  · intro h A hA k
+    exact mem_iInter.mp (mem_iInter.mp (v i) i) hi
+  · intro x A o k
     let V : Set (Fin k → Ultrafilter ℕ) := ⋂ i, (fun v => v i) ⁻¹' {q | A ∈ q}
-    have hVo : IsOpen V := isOpen_iInter_of_finite fun i => (basic A).preimage (continuous_apply i)
-    obtain ⟨v,hv,a,d,hd,he⟩ := mem_closure_iff.mp (h k) V hVo (mem_iInter.mpr fun _ => hA)
-    refine ⟨a,d,hd,fun i => ?_⟩
-    have hi : A ∈ v i := mem_iInter.mp hv i
-    rw [he i] at hi
-    exact hi
+    have n : IsOpen V := isOpen_iInter_of_finite fun i => (a A).preimage (continuous_apply i)
+    obtain ⟨v,p,a,d,w,q⟩ := mem_closure_iff.mp (x k) V n (mem_iInter.mpr fun _ => o)
+    refine ⟨a,d,w,fun i => ?_⟩
+    have r : A ∈ v i := mem_iInter.mp p i
+    rw [q i] at r
+    exact r

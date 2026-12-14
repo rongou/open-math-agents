@@ -110,9 +110,10 @@ private theorem candidates {A B T : Finset ℤ} {d : ℤ}
     refine ⟨fun y hy => Finset.mem_filter.mpr ⟨subb y hy, ht _ (subb y hy), Finset.le_max' B y hy, ?_⟩,hb,h0b,hj⟩
     simpa [add_comm] using mem i hi y hy
 
-private theorem irOf {T : Finset ℤ} {d : ℤ} (hc : 2 ≤ T.card)
-    (ht : ∀ x ∈ T, 0 ≤ x) (hm : ∀ x ∈ T, x ≤ d) (h0 : 0 ∈ T) (hd : d ∈ T)
-    (hn : ¬ HasSplit T d) : Irred T := by
+private theorem irOf {T : Finset ℤ} {d : ℤ} (hc : 2 ≤ T.card := by decide)
+    (ht : ∀ x ∈ T, 0 ≤ x := by decide) (hm : ∀ x ∈ T, x ≤ d := by decide)
+    (h0 : 0 ∈ T := by decide) (hd : d ∈ T := by decide)
+    (hn : ¬ HasSplit T d := by decide) : Irred T := by
   refine ⟨hc, ?_⟩
   rintro ⟨A,B,ha,hb,he⟩
   obtain ⟨U,V,hUc,hVc,hU0,hV0,hUV,_,_,_,_⟩ := normalized ha hb he.symm ht h0
@@ -155,27 +156,14 @@ private lemma forbid {A B : Finset ℤ} (hA : Irred A) (hB : Irred B) (he : A+B=
   · exact step U V zu zv heUV hU0 hV0 hle
   · exact step V U zv zu (by simpa [add_comm] using heUV) hV0 hU0 (le_of_not_ge hle)
 
-private lemma ir03 : Irred ({0,3,4} : Finset ℤ) :=
-  irOf (d:=4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-private lemma ir01 : Irred ({0,1,4} : Finset ℤ) :=
-  irOf (d:=4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-private lemma ir13 : Irred ({0,13} : Finset ℤ) :=
-  irOf (d:=13) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-private lemma ir1 : Irred ({0,1} : Finset ℤ) :=
-  irOf (d:=1) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-private lemma ir3 : Irred ({0,3} : Finset ℤ) :=
-  irOf (d:=3) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-private lemma ir4 : Irred ({0,4} : Finset ℤ) :=
-  irOf (d:=4) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-
 private lemma len3 : InL X 3 := by
   refine ⟨by decide, ![{0,3,4},{0,1,4},{0,13}], ?_, ?_⟩
-  · intro i; fin_cases i <;> first | exact ir03 | exact ir01 | exact ir13
+  · intro i; fin_cases i <;> first | exact irOf (d:=4) | exact irOf (d:=13)
   · decide
 
 private lemma len4 : InL X 4 := by
   refine ⟨by decide, ![{0,1},{0,3},{0,4},{0,13}], ?_, ?_⟩
-  · intro i; fin_cases i <;> first | exact ir1 | exact ir3 | exact ir4 | exact ir13
+  · intro i; fin_cases i <;> first | exact irOf (d:=1) | exact irOf (d:=3) | exact irOf (d:=4) | exact irOf (d:=13)
   · decide
 
 end Dot299064

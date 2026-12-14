@@ -1,109 +1,97 @@
 import OMAStatements.S_mo_348158
-import Mathlib
+
+-- Credit: @Oceanswave
 
 /-!
-# Characterization of finite induced subgraphs of the n-dimensional rook graph
+# Edge-coloring characterization of induced subgraphs of rook graphs
 
-Proves `OMA.S_mo_348158.main` for any finite connected graph `G`:
-- `(→)` Given an isometric embedding `f : V ↪ (Fin n → ℕ)` with `G.Adj u v ↔ ∃! i, f u i ≠ f v i`,
-  color each edge `u ~ v` by the unique coordinate `i` where `f u i ≠ f v i`. Along any
-  `deleteColor color i`-component, the `i`-th coordinate of `f` stays constant, yielding
-  all three coloring conditions.
-- `(←)` Given such a valid `n`-edge-coloring `color`, embed the quotient `Quotient (deleteColor color i)`
-  into `ℕ` via `exists_injective_nat` for each color `i : Fin n`; the separation hypothesis makes
-  the resulting coordinate map injective, and adjacency matches the unique separating color.
+We prove MathOverflow 348158 (`OMA.S_mo_348158.main`): a finite connected simple graph `G`
+embeds as an induced subgraph of the `n`-dimensional rook graph on `Fin n → ℕ` if and only if
+`G` admits a symmetric `n`-edge-coloring whose single-color deletion components separate all
+distinct vertices and separate two vertices in exactly one color precisely when they are adjacent.
 -/
-
-open OMA.S_mo_348158
 
 namespace OMA.P_mo_348158
 
-private lemma forward_dir {n : ℕ} {V : Type} (G : SimpleGraph V)
+open OMA.S_mo_348158
+
+lemma exists_coord {V : Type} [Finite V] (s : Setoid V) :
+    ∃ g : V → ℕ, ∀ u v, g u = g v ↔ s.r u v := by
+  have _ : Finite (Quotient s) := Finite.of_surjective (Quotient.mk s) Quotient.exists_rep
+  rcases Countable.exists_injective_nat (Quotient s) with ⟨e, he⟩
+  refine ⟨fun v => e (Quotient.mk s v), fun u v => ?_⟩
+  rw [he.eq_iff]
+  exact Quotient.eq
+
+lemma forward {n : ℕ} {V : Type} {G : SimpleGraph V}
     (f : V ↪ (Fin n → ℕ)) (hf : ∀ u v, G.Adj u v ↔ ∃! i, f u i ≠ f v i) :
     ∃ color : EdgeColoring G n,
       (∀ u v (h : G.Adj u v), color h.symm = color h) ∧
       (∀ u v, (∀ i, (deleteColor color i).r u v) → u = v) ∧
       (∀ u v, G.Adj u v ↔ ∃! i, ¬ (deleteColor color i).r u v) := by
-  let color : EdgeColoring G n := fun u v h => Classical.choose ((hf u v).mp h).exists
-  have hne : ∀ u v (h : G.Adj u v), f u (color h) ≠ f v (color h) :=
-    fun u v h => Classical.choose_spec ((hf u v).mp h).exists
-  have huniq : ∀ u v (h : G.Adj u v) j, f u j ≠ f v j → j = color h := by
+  let color : EdgeColoring G n := fun ⦃u v⦄ h => ((hf u v).mp h).exists.choose
+  have hspec : ∀ ⦃u v⦄ (h : G.Adj u v), f u (color h) ≠ f v (color h) :=
+    fun ⦃u v⦄ h => ((hf u v).mp h).exists.choose_spec
+  have huniq : ∀ ⦃u v⦄ (h : G.Adj u v) {j : Fin n}, f u j ≠ f v j → j = color h := by
     intro u v h j hj
-    exact ((hf u v).mp h).unique hj (hne u v h)
-  have hconst : ∀ i u v, (deleteColor color i).r u v → f u i = f v i := by
+    rcases (hf u v).mp h with ⟨i, -, hi⟩
+    exact (hi j hj).trans (hi (color h) (hspec h)).symm
+  have hcoord : ∀ {i u v}, (deleteColor color i).r u v → f u i = f v i := by
     intro i u v hr
-    induction hr using Relation.EqvGen.rec with
+    change Relation.EqvGen (fun a b => ∃ h : G.Adj a b, color h ≠ i) u v at hr
+    induction hr with
     | rel a b hab =>
-      rcases hab with ⟨h, hni⟩
+      rcases hab with ⟨h, hne⟩
       by_contra hfab
-      exact hni (huniq a b h i hfab).symm
-    | refl _ => rfl
+      exact hne (huniq h hfab).symm
+    | refl => rfl
     | symm _ _ _ ih => exact ih.symm
     | trans _ _ _ _ _ ih1 ih2 => exact ih1.trans ih2
   refine ⟨color, ?_, ?_, ?_⟩
   · intro u v h
-    exact huniq u v h (color h.symm) (hne v u h.symm).symm
-  · intro u v hAll
-    apply f.injective
-    ext i
-    exact hconst i u v (hAll i)
+    exact huniq h (hspec h.symm).symm
+  · intro u v hall
+    exact f.injective (funext fun i => hcoord (hall i))
   · intro u v
     constructor
     · intro h
-      refine ⟨color h, fun hr => hne u v h (hconst (color h) u v hr), ?_⟩
-      intro j hj
-      by_contra hji
-      exact hj (Relation.EqvGen.rel u v ⟨h, Ne.symm hji⟩)
-    · rintro ⟨i₀, hi₀, huniq_del⟩
-      refine (hf u v).mpr ⟨i₀, ?_, ?_⟩
-      · by_contra heq
-        have huv : u ≠ v := by
-          rintro rfl
-          exact hi₀ (Relation.EqvGen.refl u)
-        have hdiff : ∃ j, f u j ≠ f v j := by
-          by_contra hall
-          apply huv
-          apply f.injective
-          ext j
-          by_contra hne_j
-          exact hall ⟨j, hne_j⟩
-        rcases hdiff with ⟨j, hj⟩
-        have hj_not : ¬ (deleteColor color j).r u v := fun hr => hj (hconst j u v hr)
-        have hji : j = i₀ := huniq_del j hj_not
-        subst hji
-        exact hj heq
+      refine ⟨color h, ?_, ?_⟩
+      · intro hr
+        exact hspec h (hcoord hr)
       · intro j hj
-        exact huniq_del j fun hr => hj (hconst j u v hr)
+        by_contra hne
+        exact hj (Relation.EqvGen.rel u v ⟨h, Ne.symm hne⟩)
+    · rintro ⟨i, hi, hiuniq⟩
+      apply (hf u v).mpr
+      refine ⟨i, ?_, ?_⟩
+      · intro hfi
+        have hall : ∀ j, f u j = f v j := by
+          intro j
+          by_cases hji : j = i
+          · exact hji ▸ hfi
+          · apply hcoord
+            by_contra hnot
+            exact hji (hiuniq j hnot)
+        have huv : u = v := f.injective (funext hall)
+        subst huv
+        exact hi ((deleteColor color i).iseqv.refl u)
+      · intro j hj
+        exact hiuniq j (fun hr => hj (hcoord hr))
 
-private lemma backward_dir {n : ℕ} {V : Type} [Finite V] (G : SimpleGraph V)
+lemma backward {n : ℕ} {V : Type} [Finite V] {G : SimpleGraph V}
     (color : EdgeColoring G n)
     (hsep : ∀ u v, (∀ i, (deleteColor color i).r u v) → u = v)
     (hadj : ∀ u v, G.Adj u v ↔ ∃! i, ¬ (deleteColor color i).r u v) :
     ∃ f : V ↪ (Fin n → ℕ), ∀ u v, G.Adj u v ↔ ∃! i, f u i ≠ f v i := by
-  have hcount : ∀ i : Fin n, ∃ g : Quotient (deleteColor color i) → ℕ, Function.Injective g :=
-    fun i => exists_injective_nat (Quotient (deleteColor color i))
-  let g : (i : Fin n) → Quotient (deleteColor color i) → ℕ :=
-    fun i => Classical.choose (hcount i)
-  have hg : ∀ i, Function.Injective (g i) := fun i => Classical.choose_spec (hcount i)
-  let fFun : V → Fin n → ℕ := fun u i => g i ⟦u⟧
-  have hf_iff : ∀ u v i, fFun u i = fFun v i ↔ (deleteColor color i).r u v := by
-    intro u v i
-    dsimp [fFun]
-    rw [(hg i).eq_iff]
-    exact Quotient.eq (r := deleteColor color i)
-  have hf_inj : Function.Injective fFun := by
-    intro u v huv
-    apply hsep u v
+  choose g hg using fun i : Fin n => exists_coord (deleteColor color i)
+  refine ⟨⟨fun v i => g i v, ?_⟩, ?_⟩
+  · intro u v huv
+    apply hsep
     intro i
-    exact (hf_iff u v i).mp (congr_fun huv i)
-  refine ⟨⟨fFun, hf_inj⟩, fun u v => ?_⟩
-  rw [hadj u v]
-  simp only [Function.Embedding.coeFn_mk]
-  refine ⟨?_, ?_⟩
-  · rintro ⟨i, hi, hu⟩
-    refine ⟨i, fun h => hi ((hf_iff u v i).mp h), fun j hj => hu j fun h => hj ((hf_iff u v j).mpr h)⟩
-  · rintro ⟨i, hi, hu⟩
-    refine ⟨i, fun h => hi ((hf_iff u v i).mpr h), fun j hj => hu j fun h => hj ((hf_iff u v j).mp h)⟩
+    exact (hg i u v).mp (congrFun huv i)
+  · intro u v
+    rw [hadj u v]
+    exact existsUnique_congr fun i => not_congr (hg i u v).symm
 
 end OMA.P_mo_348158
 
@@ -112,6 +100,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_348158.main := by
   intro n V _ G _
   constructor
   · rintro ⟨f, hf⟩
-    exact forward_dir G f hf
-  · rintro ⟨color, _, hsep, hadj⟩
-    exact backward_dir G color hsep hadj
+    exact forward f hf
+  · rintro ⟨color, -, hsep, hadj⟩
+    exact backward color hsep hadj

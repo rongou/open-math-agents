@@ -1,168 +1,107 @@
 import OMAStatements.S_oeis_a177198
 
-namespace OMA.S_oeis_a177198
+/-
+OEIS A177198, R. J. Mathar's recurrence for Richard Choulet's sequence.
+Credit: @science-prince (shorter proof by completing the square).
+Statement and first Lean proof: @jleguina, Left to Solve #22427.
+Earlier shortenings: @kanato1ili and @VashaTS. Apache-2.0.
+Source: https://github.com/lefttosolve2/open-math-agents/blob/9b9b8533b7ff6fc8462615fda6feebcb7e01fa44/proofs/oeis-a177198.lean
+-/
 
-open PowerSeries
+open PowerSeries OMA.S_oeis_a177198
 
+namespace Mathar177198
 
-lemma a_zero : a 0 = 1 := by rw [a]
+noncomputable def A : ℤ⟦X⟧ := mk a
+noncomputable def F : ℤ⟦X⟧ := 1 + (A ^ 2 + C 6) * X - A
 
-lemma a_one : a 1 = 7 := by rw [a]
-
-lemma a_rec (n : ℕ) :
-    a (n + 2) = (∑ p ∈ Finset.range (n + 2), a p * a (n + 1 - p)) + ((-1) * ((n : ℤ) + 2) + 1) := by
-  rw [a, Fin.sum_univ_eq_sum_range (fun p => (a p * a (n + 1 - p) - 1)) (n + 2)]
-  try simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, Finset.sum_const,
-    Finset.card_range, nsmul_eq_mul, mul_one]
-  push_cast
-  ring
-
-/-- The g.f. A(x) = Sum a(n) x^n in Z[[x]]. -/
-noncomputable def A : ℤ⟦X⟧ := PowerSeries.mk fun n => a n
-
-lemma coeff_A (n : ℕ) : coeff n A = a n := by simp [A]
-
-lemma coeff_A_sq (n : ℕ) :
-    coeff n (A ^ 2) = ∑ p ∈ Finset.range (n + 1), a p * a (n - p) := by
-  rw [sq, coeff_mul,
+-- The convolution leaves just the linear sequence 0, 1, 2, ... after the constant.
+lemma tail (n : ℕ) : coeff (n + 1) F = n := by
+  rw [F, map_sub, map_add, coeff_one, if_neg (Nat.succ_ne_zero _), coeff_succ_mul_X,
+    map_add, coeff_C, sq, coeff_mul,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => coeff i A * coeff j A)]
-  simp only [coeff_A]
-
-/-- a(m+2) = [x^(m+1)] A^2 + k (m + 2) + l. -/
-lemma hr (m : ℕ) : a (m + 2) = coeff (m + 1) (A ^ 2) + ((-1) * ((m : ℤ) + 2) + 1) := by
-  rw [a_rec, coeff_A_sq]
-
-lemma c_zero : coeff 0 (A ^ 2) = 1 := by
-  rw [coeff_A_sq]; simp [a_zero]
-
-lemma c_one : coeff 1 (A ^ 2) = 14 := by
-  rw [coeff_A_sq]; simp [Finset.sum_range_succ, a_zero, a_one]
-
-lemma a_two : a 2 = 13 := by
-  have h := hr 0
-  rw [c_one] at h
-  simp at h
-  linarith
-
-lemma c_two : coeff 2 (A ^ 2) = 75 := by
-  rw [coeff_A_sq]; simp [Finset.sum_range_succ, a_zero, a_one, a_two]
-
-lemma a_three : a 3 = 73 := by
-  have h := hr 1
-  rw [c_two] at h
-  simp at h
-  linarith
-
-/-- The quadratic equation alpha A^2 + beta A + gamma = 0, expanded. -/
-lemma quad : (X - 2 * X ^ 2 + X ^ 3) * A ^ 2 + (2 * X - 1 - X ^ 2) * A +
-    (1 + 4 * X - 12 * X ^ 2 + 6 * X ^ 3) = 0 := by
-  have e : (X - 2 * X ^ 2 + X ^ 3) * A ^ 2 + (2 * X - 1 - X ^ 2) * A +
-      (1 + 4 * X - 12 * X ^ 2 + 6 * X ^ 3) =
-      A ^ 2 * X ^ 1 - C (2 : ℤ) * (A ^ 2 * X ^ 2) + A ^ 2 * X ^ 3 + C (2 : ℤ) * (A * X ^ 1) - A -
-        A * X ^ 2 + (1 + C (4 : ℤ) * X ^ 1 - C (12 : ℤ) * X ^ 2 + C (6 : ℤ) * X ^ 3) := by
-    rw [show (C (2 : ℤ) : ℤ⟦X⟧) = 2 from map_ofNat C 2,
-      show (C (4 : ℤ) : ℤ⟦X⟧) = 4 from map_ofNat C 4,
-      show (C (6 : ℤ) : ℤ⟦X⟧) = 6 from map_ofNat C 6,
-      show (C (12 : ℤ) : ℤ⟦X⟧) = 12 from map_ofNat C 12]
+  simp only [A, coeff_mk]
+  cases n with
+  | zero => norm_num [a]
+  | succ n =>
+    rw [a, Fin.sum_univ_eq_sum_range (fun p => a p * a (n + 1 - p) - 1) (n + 2)]
+    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+      Nat.succ_ne_zero, if_false]
+    push_cast
     ring
-  rw [e]
-  ext n
-  simp only [map_add, map_sub, map_neg, coeff_C_mul, coeff_mul_X_pow', coeff_C, coeff_X_pow,
-    coeff_one, coeff_A, map_zero]
-  rcases Nat.lt_or_ge n 4 with hn | hn
-  · interval_cases n <;> norm_num [c_zero, c_one, c_two, a_zero, a_one, a_two, a_three]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    have h4 := hr (m + 2)
-    have h3 := hr (m + 1)
-    have h2 := hr m
-    rw [show m + 2 + 2 = m + 4 by omega, show m + 2 + 1 = m + 3 by omega] at h4
-    rw [show m + 1 + 2 = m + 3 by omega, show m + 1 + 1 = m + 2 by omega] at h3
-    simp only [if_true, show m + 4 ≠ 1 by omega, show m + 4 ≠ 2 by omega,
-      show m + 4 ≠ 3 by omega, if_false, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reduceSubDiff]
-    push_cast at h4 h3 h2
-    linarith
 
-@[simp] lemma d_ofNat (n : ℕ) [n.AtLeastTwo] :
-    d⁄dX ℤ (no_index (OfNat.ofNat n : ℤ⟦X⟧)) = 0 :=
+noncomputable def B : ℤ⟦X⟧ := (1 - X) * (1 - 2 * X * A)
+noncomputable def P : ℤ⟦X⟧ := 1 - 6 * X - 15 * X ^ 2 + 48 * X ^ 3 - 24 * X ^ 4
+
+-- Taking the second difference gives (1-X)^2 F = X^2. Complete the square.
+lemma square : B ^ 2 = P := by
+  have h : coeff 0 F = 0 := by
+    rw [F, map_sub, map_add, coeff_zero_mul_X, coeff_one, A, coeff_mk, a]
+    norm_num
+  have q : F - (F + F - F * X) * X = X * X := by
+    ext n
+    cases n with
+    | zero => rw [map_sub, h, coeff_zero_mul_X, coeff_zero_mul_X, sub_zero]
+    | succ n =>
+      rw [map_sub, tail, coeff_succ_mul_X, coeff_succ_mul_X, map_sub, map_add, coeff_X]
+      cases n with
+      | zero => rw [h, coeff_zero_mul_X]; norm_num
+      | succ n =>
+        rw [tail, coeff_succ_mul_X]
+        cases n with
+        | zero => rw [h]; norm_num
+        | succ n => rw [tail, if_neg (by omega)]; push_cast; ring
+  unfold F at q
+  rw [map_ofNat] at q
+  unfold B P
+  linear_combination 4 * X * q
+
+noncomputable def T : ℤ⟦X⟧ := d⁄dX ℤ A * X
+
+lemma coeff_T (n : ℕ) : coeff n T = n * a n := by
+  cases n with
+  | zero => simp [T]
+  | succ n =>
+    rw [T, coeff_succ_mul_X, coeff_derivative, A, coeff_mk, Nat.cast_succ, mul_comm]
+
+lemma d_nat (n : ℕ) [n.AtLeastTwo] : d⁄dX ℤ (no_index (OfNat.ofNat n : ℤ⟦X⟧)) = 0 :=
   Derivation.map_natCast _ n
 
-/-- The derivative of the quadratic equation. -/
-lemma dquad : (1 - 4 * X + 3 * X ^ 2) * A ^ 2 +
-    (2 * (X - 2 * X ^ 2 + X ^ 3) * A + (2 * X - 1 - X ^ 2)) * d⁄dX ℤ A +
-    (2 - 2 * X) * A + (4 - 24 * X + 18 * X ^ 2) = 0 := by
-  have e : (1 - 4 * X + 3 * X ^ 2) * A ^ 2 +
-      (2 * (X - 2 * X ^ 2 + X ^ 3) * A + (2 * X - 1 - X ^ 2)) * d⁄dX ℤ A +
-      (2 - 2 * X) * A + (4 - 24 * X + 18 * X ^ 2) =
-      d⁄dX ℤ ((X - 2 * X ^ 2 + X ^ 3) * A ^ 2 + (2 * X - 1 - X ^ 2) * A +
-        (1 + 4 * X - 12 * X ^ 2 + 6 * X ^ 3)) := by
-    simp only [map_add, map_sub, map_neg, Derivation.leibniz, Derivation.leibniz_pow,
-      derivative_X, Derivation.map_one_eq_zero, d_ofNat, smul_eq_mul, nsmul_eq_mul]
-    push_cast
+-- Differentiate the square identity without dividing by B. Horner form makes
+-- every shift a single use of coeff_succ_mul_X, including the boundary n = 5.
+set_option maxHeartbeats 800000 in
+lemma ode : T + A + (-(7 • T + 5 • A) + (9 • A - 9 • T +
+    (63 • T - 9 • A + (24 • T * X - 72 • T) * X) * X) * X) * X =
+    1 + (9 • (1 : ℤ⟦X⟧) - (36 • (1 : ℤ⟦X⟧) -
+      (36 • (1 : ℤ⟦X⟧) - 12 • X) * X) * X) * X := by
+  have h : 2 * P * d⁄dX ℤ B = d⁄dX ℤ P * B := by
+    rw [← square, sq, Derivation.leibniz]
+    simp only [smul_eq_mul]
     ring
-  rw [e, quad, map_zero]
-
-/-- Mathar's recurrence as a differential equation: x C A' + D A = B. -/
-lemma ode : X * (1 - 7 * X - 9 * X ^ 2 + 63 * X ^ 3 - 72 * X ^ 4 + 24 * X ^ 5) * d⁄dX ℤ A + (1 - 5 * X + 9 * X ^ 2 - 9 * X ^ 3) * A = 1 + 9 * X - 36 * X ^ 2 + 36 * X ^ 3 - 12 * X ^ 4 := by
-  have key : (2 * (X - 2 * X ^ 2 + X ^ 3) * A + (2 * X - 1 - X ^ 2)) *
-      ((1 + 9 * X - 36 * X ^ 2 + 36 * X ^ 3 - 12 * X ^ 4) - (1 - 5 * X + 9 * X ^ 2 - 9 * X ^ 3) * A - X * (1 - 7 * X - 9 * X ^ 2 + 63 * X ^ 3 - 72 * X ^ 4 + 24 * X ^ 5) * d⁄dX ℤ A) = 0 := by
-    linear_combination (-1 + X - 15 * X ^ 2 + 111 * X ^ 3 - 168 * X ^ 4 + 72 * X ^ 5) * quad - X * (1 - 7 * X - 9 * X ^ 2 + 63 * X ^ 3 - 72 * X ^ 4 + 24 * X ^ 5) * dquad
-  have hne : (2 * (X - 2 * X ^ 2 + X ^ 3) * A + (2 * X - 1 - X ^ 2) : ℤ⟦X⟧) ≠ 0 := by
-    intro h
-    have := congrArg constantCoeff h
-    simp at this
-  have h := (mul_eq_zero.mp key).resolve_left hne
+  apply mul_left_cancel₀ (show (4 : ℤ⟦X⟧) ≠ 0 by
+    intro e
+    have := congrArg constantCoeff e
+    rw [map_ofNat, map_zero] at this
+    norm_num at this)
+  unfold B P at h
+  simp only [map_add, map_sub, Derivation.leibniz, Derivation.leibniz_pow,
+    derivative_X, Derivation.map_one_eq_zero, d_nat, smul_eq_mul, nsmul_eq_mul] at h
+  simp only [T, nsmul_eq_mul]
+  push_cast at h ⊢
   linear_combination -h
 
-lemma coeff_T (n : ℕ) : coeff n (X * d⁄dX ℤ A) = (n : ℤ) * a n := by
-  rcases n with _ | n
-  · simp
-  · rw [mul_comm, coeff_succ_mul_X, coeff_derivative, coeff_A]
-    push_cast
-    ring
+end Mathar177198
 
-/-- Mathar's recurrence for n >= 5. -/
-theorem recurrence : ∀ n : ℕ, 5 ≤ n →
-    ((n : ℤ) + 1) * a n +
-      (2 - 7 * (n : ℤ)) * a (n - 1) +
-      9 * (3 - (n : ℤ)) * a (n - 2) +
-      9 * (7 * (n : ℤ) - 22) * a (n - 3) +
-      72 * (4 - (n : ℤ)) * a (n - 4) +
-      24 * ((n : ℤ) - 5) * a (n - 5) = 0 := by
+open Mathar177198
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a177198.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-  have e : X * (1 - 7 * X - 9 * X ^ 2 + 63 * X ^ 3 - 72 * X ^ 4 + 24 * X ^ 5) * d⁄dX ℤ A + (1 - 5 * X + 9 * X ^ 2 - 9 * X ^ 3) * A =
-      X * d⁄dX ℤ A - C (7 : ℤ) * (X * d⁄dX ℤ A * X ^ 1) - C (9 : ℤ) * (X * d⁄dX ℤ A * X ^ 2) + C (63 : ℤ) * (X * d⁄dX ℤ A * X ^ 3) - C (72 : ℤ) * (X * d⁄dX ℤ A * X ^ 4) + C (24 : ℤ) * (X * d⁄dX ℤ A * X ^ 5) + (A - C (5 : ℤ) * (A * X ^ 1) + C (9 : ℤ) * (A * X ^ 2) - C (9 : ℤ) * (A * X ^ 3)) := by
-    rw [show (C (5 : ℤ) : ℤ⟦X⟧) = 5 from map_ofNat C 5,
-      show (C (7 : ℤ) : ℤ⟦X⟧) = 7 from map_ofNat C 7,
-      show (C (9 : ℤ) : ℤ⟦X⟧) = 9 from map_ofNat C 9,
-      show (C (24 : ℤ) : ℤ⟦X⟧) = 24 from map_ofNat C 24,
-      show (C (63 : ℤ) : ℤ⟦X⟧) = 63 from map_ofNat C 63,
-      show (C (72 : ℤ) : ℤ⟦X⟧) = 72 from map_ofNat C 72]
-    ring
-  have eB : (1 + 9 * X - 36 * X ^ 2 + 36 * X ^ 3 - 12 * X ^ 4 : ℤ⟦X⟧) = 1 + C (9 : ℤ) * X ^ 1 - C (36 : ℤ) * X ^ 2 + C (36 : ℤ) * X ^ 3 - C (12 : ℤ) * X ^ 4 := by
-    rw [show (C (9 : ℤ) : ℤ⟦X⟧) = 9 from map_ofNat C 9,
-      show (C (12 : ℤ) : ℤ⟦X⟧) = 12 from map_ofNat C 12,
-      show (C (36 : ℤ) : ℤ⟦X⟧) = 36 from map_ofNat C 36]
-    ring
-  have h := congrArg (coeff (m + 5)) ode
-  rw [e, eB] at h
-  simp only [map_add, map_sub, map_neg, coeff_C_mul, coeff_mul_X_pow', coeff_C, coeff_X_pow,
-    coeff_one, coeff_A, coeff_T, if_true, show m + 5 ≠ 1 by omega, show m + 5 ≠ 2 by omega, show m + 5 ≠ 3 by omega, show m + 5 ≠ 4 by omega, if_false, Nat.reduceLeDiff, Nat.reduceEqDiff, Nat.reduceSubDiff] at h
-  rw [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega, show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega, show m + 5 - 5 = m by omega]
+  have h := congrArg (coeff (m + 1 + 1 + 1 + 1 + 1)) ode
+  simp only [map_add, map_sub, map_neg, map_nsmul, coeff_succ_mul_X, coeff_one,
+    coeff_X, coeff_T, A, coeff_mk] at h
+  simp (disch := omega) only [if_neg, nsmul_eq_mul] at h
+  rw [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
+    show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega, Nat.add_sub_cancel]
   push_cast at h ⊢
   linear_combination h
-
-/-- Mathar's conjecture: the recurrence holds for every n >= 5. -/
-theorem conjecture : ∀ n : ℕ, 5 ≤ n →
-    ((n : ℤ) + 1) * a n +
-      (2 - 7 * (n : ℤ)) * a (n - 1) +
-      9 * (3 - (n : ℤ)) * a (n - 2) +
-      9 * (7 * (n : ℤ) - 22) * a (n - 3) +
-      72 * (4 - (n : ℤ)) * a (n - 4) +
-      24 * ((n : ℤ) - 5) * a (n - 5) = 0 :=
-  recurrence
-
-end OMA.S_oeis_a177198
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a177198.main :=
-  OMA.S_oeis_a177198.conjecture

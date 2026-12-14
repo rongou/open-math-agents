@@ -1,859 +1,671 @@
 import OMAStatements.S_mo_415193
-import Mathlib
 
-namespace OMA.Sol_mo_415193
+-- Credit: @joce
 
-open SimpleGraph OMA.S_mo_415193
+open OMA.S_mo_415193 SimpleGraph Set
 
-section general
+private theorem walk_preserves {V : Type*} {G : SimpleGraph V} {s : Set V}
+    (h : ∀ ⦃v w⦄, v ∈ s → G.Adj v w → w ∈ s) {v w : V} (p : G.Walk v w)
+    (hv : v ∈ s) : w ∈ s := by
+  induction p with
+  | nil => exact hv
+  | cons e p ih => exact ih (h hv e)
 
-variable {V : Type*}
+private theorem cut_of_not_preconnected {V : Type*} {G : SimpleGraph V}
+    (h : ¬G.Preconnected) : ∃ s : Set V, s.Nonempty ∧ sᶜ.Nonempty ∧
+      ∀ v ∈ s, ∀ w ∈ sᶜ, ¬ G.Adj v w := by
+  classical
+  change ¬ ∀ v w, G.Reachable v w at h
+  push Not at h
+  obtain ⟨v, w, hvw⟩ := h
+  refine ⟨{a | G.Reachable v a}, ⟨v, .rfl⟩, ⟨w, hvw⟩, ?_⟩
+  exact fun a ha b hb hab => hb (ha.trans hab.reachable)
 
-lemma adj_iff_not_compl (G : SimpleGraph V) {u v : V} : G.Adj u v ↔ u ≠ v ∧ ¬ Gᶜ.Adj u v := by
-  rw [compl_adj]
+private theorem connected_iff_cut {V : Type*} [Nonempty V] (G : SimpleGraph V) :
+    G.Connected ↔ ∀ s : Set V, s.Nonempty → sᶜ.Nonempty → ∃ v ∈ s, ∃ w ∈ sᶜ, G.Adj v w := by
+  constructor
+  · intro h s hs ht
+    by_contra! hcut
+    obtain ⟨v, hv⟩ := hs
+    obtain ⟨w, hw⟩ := ht
+    obtain ⟨p⟩ := h v w
+    exact hw (walk_preserves (fun a b ha hab => by
+      by_contra hb
+      exact hcut a ha b hb hab) p hv)
+  · intro h
+    refine ⟨?_⟩
+    by_contra hnot
+    obtain ⟨s, hs, ht, hcross⟩ := cut_of_not_preconnected hnot
+    obtain ⟨v, hv, w, hw, hadj⟩ := h s hs ht
+    exact hcross v hv w hw hadj
+
+private theorem noBiclique_iff {V : Type*} [Nonempty V] (G : SimpleGraph V) :
+    NoSpanningBiclique G ↔ Gᶜ.Connected := by
+  rw [connected_iff_cut]
+  constructor
+  · intro h s hs ht
+    obtain ⟨v, hv, w, hw, hnot⟩ := h s hs ht
+    exact ⟨v, hv, w, hw, (G.compl_adj ..).mpr ⟨fun he => hw (he ▸ hv), hnot⟩⟩
+  · intro h s hs ht
+    obtain ⟨v, hv, w, hw, hadj⟩ := h s hs ht
+    exact ⟨v, hv, w, hw, (G.compl_adj ..).mp hadj |>.2⟩
+
+private theorem maximal_noBiclique {V : Type*} [Nonempty V] (G : SimpleGraph V) :
+    Gᶜ.IsTree ↔ NoSpanningBiclique G ∧
+      ∀ H : SimpleGraph V, G ≤ H → NoSpanningBiclique H → G = H := by
+  rw [isTree_iff_minimal_connected, noBiclique_iff]
   constructor
   · intro h
-    exact ⟨G.ne_of_adj h, fun h' => h'.2 h⟩
-  · rintro ⟨hne, h⟩
-    by_contra h'
-    exact h ⟨hne, h'⟩
+    refine ⟨h.prop, fun H hGH hH => le_antisymm hGH ?_⟩
+    simpa using compl_le_compl (h.le_of_le ((noBiclique_iff H).mp hH) (compl_le_compl hGH))
+  · rintro ⟨hG, hmax⟩
+    refine ⟨hG, fun K hK hKG => ?_⟩
+    have he := hmax Kᶜ (by simpa using compl_le_compl hKG) ((noBiclique_iff Kᶜ).mpr (by simpa using hK))
+    simp [he]
 
-lemma path_eq {T : SimpleGraph V} (hA : T.IsAcyclic) {v w : V} (p q : T.Walk v w)
-    (hp : p.IsPath) (hq : q.IsPath) : p = q :=
-  congrArg Subtype.val (hA.path_unique ⟨p, hp⟩ ⟨q, hq⟩)
-
-lemma no_triangle {T : SimpleGraph V} (hA : T.IsAcyclic) {a b c : V} (hab : T.Adj a b)
-    (hbc : T.Adj b c) (hca : T.Adj c a) : False := by
-  have hp : (Walk.cons hca.symm Walk.nil : T.Walk a c).IsPath := by
-    simp [Walk.cons_isPath_iff, hca.ne.symm]
-  have hq : (Walk.cons hab (Walk.cons hbc Walk.nil) : T.Walk a c).IsPath := by
-    simp [Walk.cons_isPath_iff, hab.ne, hbc.ne, hca.ne.symm]
-  have := congrArg Walk.length (path_eq hA _ _ hp hq)
-  simp at this
-
-lemma no_square {T : SimpleGraph V} (hA : T.IsAcyclic) {a b c d : V} (hab : T.Adj a b)
-    (hbc : T.Adj b c) (hcd : T.Adj c d) (hda : T.Adj d a) (hac : a ≠ c) (hbd : b ≠ d) :
-    False := by
-  have hp : (Walk.cons hab (Walk.cons hbc Walk.nil) : T.Walk a c).IsPath := by
-    simp [Walk.cons_isPath_iff, hab.ne, hbc.ne, hac]
-  have hq : (Walk.cons hda.symm (Walk.cons hcd.symm Walk.nil) : T.Walk a c).IsPath := by
-    simp [Walk.cons_isPath_iff, hda.ne.symm, hcd.ne.symm, hac]
-  have := congrArg (fun r : T.Walk a c => r.getVert 1) (path_eq hA _ _ hp hq)
-  simp at this
-  exact hbd this
-
-lemma no_pentagon {T : SimpleGraph V} (hA : T.IsAcyclic) {a b c d e : V} (hab : T.Adj a b)
-    (hbc : T.Adj b c) (hcd : T.Adj c d) (hde : T.Adj d e) (hea : T.Adj e a)
-    (hac : a ≠ c) (had : a ≠ d) (hbd : b ≠ d) (hbe : b ≠ e) (hce : c ≠ e) : False := by
-  have hp : (Walk.cons hab (Walk.cons hbc Walk.nil) : T.Walk a c).IsPath := by
-    simp [Walk.cons_isPath_iff, hab.ne, hbc.ne, hac]
-  have hq : (Walk.cons hea.symm (Walk.cons hde.symm (Walk.cons hcd.symm Walk.nil)) :
-      T.Walk a c).IsPath := by
-    simp [Walk.cons_isPath_iff, hea.ne.symm, hde.ne.symm, hcd.ne.symm, hac, had, hce.symm]
-  have := congrArg Walk.length (path_eq hA _ _ hp hq)
-  simp at this
-
-/-- Shortest walks have no shortcut edges. -/
-lemma sc_adj {T : SimpleGraph V} {u v : V} (p : T.Walk u v) (hp : p.length = T.dist u v)
-    {i j : ℕ} (hij : i < j) (hj : j ≤ p.length) (hadj : T.Adj (p.getVert i) (p.getVert j)) :
-    j = i + 1 := by
-  have h1 := T.dist_le ((p.take i).append (Walk.cons hadj (p.drop j)))
-  simp only [Walk.length_append, Walk.length_cons, Walk.take_length, Walk.drop_length] at h1
-  have : i ⊓ p.length = i := inf_of_le_left (by omega)
-  omega
-
-lemma sc_ne {T : SimpleGraph V} {u v : V} (p : T.Walk u v) (hp : p.length = T.dist u v)
-    {i j : ℕ} (hij : i < j) (hj : j ≤ p.length) (heq : p.getVert i = p.getVert j) : False := by
-  have h1 := T.dist_le ((p.take i).append ((p.drop j).copy heq.symm rfl))
-  simp only [Walk.length_append, Walk.length_copy, Walk.take_length, Walk.drop_length] at h1
-  have : i ⊓ p.length = i := inf_of_le_left (by omega)
-  omega
-
-lemma shortest_isPath {T : SimpleGraph V} {u v : V} (p : T.Walk u v)
-    (hp : p.length = T.dist u v) : p.IsPath := by
-  rw [← Walk.IsPath.getVert_injOn_iff]
-  intro i hi j hj heq
-  simp only [Set.mem_setOf_eq] at hi hj
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with h | h
-  · exact sc_ne p hp h hj heq
-  · exact sc_ne p hp h hi heq.symm
-
-/-- In a tree, a vertex has at most one neighbour closer to a given root. -/
-lemma parent_unique {T : SimpleGraph V} (hT : T.IsTree) (c : V) {x y1 y2 : V}
-    (h1 : T.Adj x y1) (h2 : T.Adj x y2) (d1 : T.dist c y1 + 1 = T.dist c x)
-    (d2 : T.dist c y2 + 1 = T.dist c x) : y1 = y2 := by
-  obtain ⟨q1, hq1⟩ := hT.connected.exists_walk_length_eq_dist y1 c
-  obtain ⟨q2, hq2⟩ := hT.connected.exists_walk_length_eq_dist y2 c
-  have e1 : (Walk.cons h1 q1).length = T.dist x c := by
-    simp [hq1, T.dist_comm (u := y1), T.dist_comm (u := x), d1]
-  have e2 : (Walk.cons h2 q2).length = T.dist x c := by
-    simp [hq2, T.dist_comm (u := y2), T.dist_comm (u := x), d2]
-  have := path_eq hT.isAcyclic _ _ (shortest_isPath _ e1) (shortest_isPath _ e2)
-  have := congrArg (fun r : T.Walk x c => r.getVert 1) this
-  simpa using this
-
-/-- `NoSpanningBiclique G` says exactly that the complement is connected. -/
-lemma nsb_iff [Nonempty V] (G : SimpleGraph V) : NoSpanningBiclique G ↔ Gᶜ.Connected := by
-  constructor
-  · intro h
-    rw [connected_iff]
-    refine ⟨fun u v => ?_, inferInstance⟩
-    by_contra huv
-    obtain ⟨a, ha, b, hb, hab⟩ := h {w | Gᶜ.Reachable u w} ⟨u, Reachable.refl u⟩ ⟨v, huv⟩
-    have hne : a ≠ b := by
-      rintro rfl
-      exact hb ha
-    exact hb (ha.trans (Adj.reachable ((compl_adj G a b).mpr ⟨hne, hab⟩)))
-  · intro h S ⟨s, hs⟩ ⟨t, ht⟩
-    obtain ⟨p⟩ := h.preconnected s t
-    obtain ⟨d, -, hd1, hd2⟩ := p.exists_boundary_dart S hs ht
-    exact ⟨d.fst, hd1, d.snd, hd2, ((compl_adj G _ _).mp d.adj).2⟩
-
-lemma three_le_card {s : Set V} [Finite s] {a b c : V} (ha : a ∈ s) (hb : b ∈ s) (hc : c ∈ s)
-    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) : 3 ≤ Nat.card s := by
-  rw [Nat.card_coe_set_eq]
-  have : 2 < s.ncard := (Set.two_lt_ncard_iff (Set.toFinite s)).mpr ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩
-  omega
-
-lemma two_le_card {s : Set V} [Finite s] {a b : V} (ha : a ∈ s) (hb : b ∈ s)
-    (hab : a ≠ b) : 2 ≤ Nat.card s := by
-  rw [Nat.card_coe_set_eq]
-  have : 1 < s.ncard := (Set.one_lt_ncard_iff (Set.toFinite s)).mpr ⟨a, b, ha, hb, hab⟩
-  omega
-
-end general
-
-section part1
-
-lemma part1 (n : ℕ) (G : SimpleGraph (Fin n)) (hn : 0 < n) :
-    (Gᶜ.IsTree ↔ NoSpanningBiclique G ∧
-        ∀ H : SimpleGraph (Fin n), G ≤ H → NoSpanningBiclique H → G = H) := by
-  haveI : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
-  rw [isTree_iff_minimal_connected, nsb_iff]
-  constructor
-  · intro h
-    refine ⟨h.prop, fun H hGH hH => ?_⟩
-    rw [nsb_iff] at hH
-    have hle : Hᶜ ≤ Gᶜ := compl_le_compl hGH
-    have := h.le_of_le hH hle
-    exact compl_injective (le_antisymm this hle)
-  · rintro ⟨h1, h2⟩
-    refine ⟨h1, fun y hy hle => ?_⟩
-    have hGy : G ≤ yᶜ := by
-      intro u v huv
-      rw [compl_adj]
-      exact ⟨G.ne_of_adj huv, fun h => ((compl_adj G u v).mp (hle h)).2 huv⟩
-    have := h2 yᶜ hGy (by rw [nsb_iff, compl_compl]; exact hy)
-    rw [this, compl_compl]
-
-end part1
-
-section part2
-
-variable {V : Type} [Fintype V]
-
-lemma partA (G : SimpleGraph V) (hT : Gᶜ.IsTree) :
+private theorem complement_coloring {V : Type*} (G : SimpleGraph V) (h : Gᶜ.IsTree) :
     ∃ c : V → Bool, ∀ u v, u ≠ v → c u = c v → G.Adj u v := by
   classical
-  obtain ⟨C⟩ := hT.colorable_two
-  refine ⟨fun u => decide (C u = 0), fun u v hne hc => ?_⟩
-  rw [adj_iff_not_compl]
-  refine ⟨hne, fun h => C.valid h ?_⟩
-  simp only [decide_eq_decide] at hc
-  have h1 := (C u).isLt
-  have h2 := (C v).isLt
-  apply Fin.ext
-  by_cases h : C u = 0
-  · rw [h, hc.mp h]
-  · have h' : C v ≠ 0 := fun h' => h (hc.mpr h')
-    have a1 : (C u).val ≠ 0 := fun e => h (Fin.ext e)
-    have a2 : (C v).val ≠ 0 := fun e => h' (Fin.ext e)
-    omega
+  obtain ⟨c, hc⟩ := h.isBipartite
+  refine ⟨fun u => decide (c u = 0), fun u v huv hcol => ?_⟩
+  by_contra hnot
+  have hn := hc ((G.compl_adj ..).mpr ⟨huv, hnot⟩)
+  have hf : Function.Injective (fun i : Fin 2 => decide (i = 0)) := by decide
+  exact hn.ne (hf hcol)
 
-lemma partC (G : SimpleGraph V) (hT : Gᶜ.IsTree) (h2 : 2 ≤ Fintype.card V) :
-    (¬ G.Connected ↔ ∃ v, (∀ w, ¬ G.Adj v w) ∧
-        ∀ u w, u ≠ v → w ≠ v → u ≠ w → G.Adj u w) := by
-  have hA := hT.isAcyclic
-  constructor
-  · intro hG
-    haveI : Nonempty V := hT.connected.nonempty
-    rw [connected_iff] at hG
-    have : ¬ G.Preconnected := fun h => hG ⟨h, inferInstance⟩
-    simp only [Preconnected, not_forall] at this
-    obtain ⟨x, y, hxy⟩ := this
-    set A : Set V := {z | G.Reachable x z} with hA_def
-    have K : ∀ a ∈ A, ∀ b ∉ A, Gᶜ.Adj a b := by
-      intro a ha b hb
-      rw [compl_adj]
-      refine ⟨fun e => hb (e ▸ ha), fun h => hb ?_⟩
-      exact Reachable.trans ha h.reachable
-    have hxA : x ∈ A := Reachable.refl x
-    have hyA : y ∉ A := hxy
-    by_cases c1 : ∀ x' ∈ A, x' = x
-    · refine ⟨x, fun w hw => ?_, fun u w hu hw huw => ?_⟩
-      · have := c1 w hw.reachable
-        subst this
-        exact G.irrefl hw
-      · have hu' : u ∉ A := fun h => hu (c1 u h)
-        have hw' : w ∉ A := fun h => hw (c1 w h)
-        rw [adj_iff_not_compl]
-        exact ⟨huw, fun h => no_triangle hA (K x hxA u hu') h (K x hxA w hw').symm⟩
-    · push Not at c1
-      obtain ⟨x', hx'A, hx'⟩ := c1
-      by_cases c2 : ∀ y' ∉ A, y' = y
-      · refine ⟨y, fun w hw => ?_, fun u w hu hw huw => ?_⟩
-        · by_cases hwA : w ∈ A
-          · exact hyA (Reachable.trans hwA hw.symm.reachable)
-          · have := c2 w hwA
-            subst this
-            exact G.irrefl hw
-        · have hu' : u ∈ A := by
-            by_contra h
-            exact hu (c2 u h)
-          have hw' : w ∈ A := by
-            by_contra h
-            exact hw (c2 w h)
-          rw [adj_iff_not_compl]
-          exact ⟨huw, fun h => no_triangle hA h (K w hw' y hyA) (K u hu' y hyA).symm⟩
-      · push Not at c2
-        obtain ⟨y', hy'A, hy'⟩ := c2
-        exact (no_square hA (K x hxA y hyA) (K x' hx'A y hyA).symm (K x' hx'A y' hy'A)
-          (K x hxA y' hy'A).symm hx'.symm hy'.symm).elim
-  · rintro ⟨v, hv, -⟩ hG
-    obtain ⟨u, hu⟩ : ∃ u, u ≠ v := by
-      by_contra h
-      push Not at h
-      have : Fintype.card V ≤ 1 := Fintype.card_le_one_iff.mpr (fun a b => (h a).trans (h b).symm)
-      omega
-    obtain ⟨p⟩ := hG.preconnected v u
-    cases p with
-    | nil => exact hu rfl
-    | cons h _ => exact hv _ h
+private theorem no_four_cross {V : Type*} {G : SimpleGraph V} (h : G.IsAcyclic)
+    {a a' b b' : V} (haa : a ≠ a') (hbb : b ≠ b')
+    (hab : G.Adj a b) (hab' : G.Adj a b') (ha'b : G.Adj a' b) (ha'b' : G.Adj a' b') : False := by
+  let p : G.Walk a a' := .cons hab (.cons ha'b.symm .nil)
+  let q : G.Walk a a' := .cons hab' (.cons ha'b'.symm .nil)
+  have hp : p.IsPath := by simp [Walk.isPath_def, p, hab.ne, ha'b.ne.symm, haa]
+  have hq : q.IsPath := by simp [Walk.isPath_def, q, hab'.ne, ha'b'.ne.symm, haa]
+  have he := congrArg (fun w : G.Path a a' => w.1.getVert 1)
+    ((h.subsingleton_path a a').elim ⟨p,hp⟩ ⟨q,hq⟩)
+  exact hbb he
 
-lemma c4_half {T : SimpleGraph V} (hT : T.IsTree) (hd : ∀ x y, T.dist x y ≤ 3)
-    {a b c d : V} (hac : T.Adj a c) (hbd : T.Adj b d) (nbc : ¬ T.Adj b c)
-    (nab : ¬ T.Adj a b) (dab : a ≠ b) (h : T.dist a d = T.dist a b + 1) : False := by
-  have hb0 : T.dist a b ≠ 0 := fun e => dab ((hT.connected a b).dist_eq_zero_iff.mp e)
-  have hb1 : T.dist a b ≠ 1 := fun e => nab (dist_eq_one_iff_adj.mp e)
-  have h3 := hd a d
-  have hab2 : T.dist a b = 2 := by omega
-  have hdc := hT.dist_eq_dist_add_one_of_adj d hac.symm
-  have hdc2 : T.dist d c = 2 := by
-    have := hd d c
-    rw [T.dist_comm (u := d) (v := a)] at hdc
-    omega
-  obtain ⟨q, hq⟩ := hT.connected.exists_walk_length_eq_dist c d
-  rw [T.dist_comm, hdc2] at hq
-  have hcm : T.Adj c (q.getVert 1) := by
-    have := q.adj_getVert_succ (i := 0) (by omega)
-    simpa using this
-  have hmd : T.Adj (q.getVert 1) d := by
-    have := q.adj_getVert_succ (i := 1) (by omega)
-    rwa [show q.getVert (1 + 1) = d by rw [show 1 + 1 = q.length by omega]; exact q.getVert_length] at this
-  have ham := hT.dist_eq_dist_add_one_of_adj a hmd
-  have ham' := hd a (q.getVert 1)
-  have hpar := parent_unique hT a (x := d) (y1 := b) (y2 := q.getVert 1) hbd.symm hmd.symm
-    (by omega) (by omega)
-  rw [← hpar] at hcm
-  exact nbc hcm.symm
-
-lemma partB (G : SimpleGraph V) (hT : Gᶜ.IsTree) : (Chordal G ↔ Gᶜ.diam ≤ 3) := by
+private theorem disconnected_iff_isolate {V : Type*} [Nontrivial V] (G : SimpleGraph V)
+    (hG : Gᶜ.IsAcyclic) : ¬ G.Connected ↔ ∃ v, ∀ w, ¬ G.Adj v w := by
   classical
-  have hA := hT.isAcyclic
-  have hconn := hT.connected
-  haveI : Nonempty V := hconn.nonempty
-  have hed : Gᶜ.ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hconn
-  constructor
-  · intro hC
-    by_contra hd
-    push Not at hd
-    obtain ⟨u, v, huv⟩ := Gᶜ.exists_dist_eq_diam
-    obtain ⟨p, hp⟩ := hconn.exists_walk_length_eq_dist u v
-    have hlen : 4 ≤ p.length := by omega
-    have adj01 : Gᶜ.Adj (p.getVert 0) (p.getVert 1) := p.adj_getVert_succ (by omega)
-    have adj34 : Gᶜ.Adj (p.getVert 3) (p.getVert 4) := p.adj_getVert_succ (by omega)
-    have nadj : ∀ i j, i + 2 ≤ j → j ≤ 4 → ¬ Gᶜ.Adj (p.getVert i) (p.getVert j) := by
-      intro i j h1 h2 h
-      have := sc_adj p hp (i := i) (j := j) (by omega) (by omega) h
-      omega
-    have dne : ∀ i j, i < j → j ≤ 4 → p.getVert i ≠ p.getVert j :=
-      fun i j h1 h2 h => sc_ne p hp h1 (by omega) h
-    have g : ∀ i j, i + 2 ≤ j → j ≤ 4 → G.Adj (p.getVert i) (p.getVert j) := fun i j h1 h2 =>
-      (adj_iff_not_compl G).mpr ⟨dne i j (by omega) h2, nadj i j h1 h2⟩
-    have ng : ∀ i j, Gᶜ.Adj (p.getVert i) (p.getVert j) → ¬ G.Adj (p.getVert i) (p.getVert j) :=
-      fun i j h h' => ((adj_iff_not_compl G).mp h').2 h
-    have H03 := g 0 3 (by norm_num) (by norm_num)
-    have H04 := g 0 4 (by norm_num) (by norm_num)
-    have H13 := g 1 3 (by norm_num) (by norm_num)
-    have H14 := g 1 4 (by norm_num) (by norm_num)
-    have N01 := ng 0 1 adj01
-    have N34 := ng 3 4 adj34
-    have N10 : ¬ G.Adj (p.getVert 1) (p.getVert 0) := fun h => N01 h.symm
-    have N43 : ¬ G.Adj (p.getVert 4) (p.getVert 3) := fun h => N34 h.symm
-    have D01 := dne 0 1 (by norm_num) (by norm_num)
-    have D03 := dne 0 3 (by norm_num) (by norm_num)
-    have D04 := dne 0 4 (by norm_num) (by norm_num)
-    have D13 := dne 1 3 (by norm_num) (by norm_num)
-    have D14 := dne 1 4 (by norm_num) (by norm_num)
-    have D34 := dne 3 4 (by norm_num) (by norm_num)
-    simp only [Walk.getVert_zero] at H03 H04 N01 N10 D01 D03 D04
-    apply hC 0
-    let f : Fin (0 + 4) → V := ![p.getVert 0, p.getVert 3, p.getVert 1, p.getVert 4]
-    have finj : Function.Injective f := by
-      intro x y hxy
-      fin_cases x <;> fin_cases y <;> simp_all [f, Ne.symm]
-    refine ⟨⟨⟨f, finj⟩, ?_⟩⟩
-    intro x y
-    fin_cases x <;> fin_cases y <;>
-      simp [f, H03, H04, H13, H14, H03.symm, H04.symm, H13.symm, H14.symm, N01, N10, N34, N43,
-        cycleGraph_adj] <;> decide
-  · intro hd k ⟨f⟩
-    have hdist : ∀ x y, Gᶜ.dist x y ≤ 3 := fun x y => (dist_le_diam hed).trans hd
-    have finj := f.injective
-    have hf : ∀ x y, G.Adj (f x) (f y) ↔ (cycleGraph (k + 4)).Adj x y := fun x y => f.map_rel_iff
-    have tadj : ∀ x y, x ≠ y → ¬ (cycleGraph (k + 4)).Adj x y → Gᶜ.Adj (f x) (f y) :=
-      fun x y hne hc => (compl_adj G _ _).mpr ⟨fun e => hne (finj e), fun h => hc ((hf x y).mp h)⟩
-    have tnadj : ∀ x y, (cycleGraph (k + 4)).Adj x y → ¬ Gᶜ.Adj (f x) (f y) :=
-      fun x y hc h => ((compl_adj G _ _).mp h).2 ((hf x y).mpr hc)
-    have subv : ∀ a b : Fin (k + 4), (a - b).val =
-        if b ≤ a then a.val - b.val else (k + 4) + a.val - b.val := by
-      intro a b
-      split_ifs with h
-      · exact Fin.coe_sub_iff_le.mpr h
-      · exact Fin.coe_sub_iff_lt.mpr (not_le.mp h)
-    have cadj : ∀ x y : Fin (k + 4), (cycleGraph (k + 4)).Adj x y ↔
-        (x.val + 1 = y.val ∨ y.val + 1 = x.val ∨ (x.val = 0 ∧ y.val = k + 3) ∨
-          (y.val = 0 ∧ x.val = k + 3)) := by
-      intro x y
-      have hx := x.isLt
-      have hy := y.isLt
-      rw [cycleGraph_adj', subv, subv]
-      split_ifs with h1 h2 h2 <;> simp only [Fin.le_iff_val_le_val] at h1 h2 <;> omega
-    let v : ℕ → V := fun i => if h : i < k + 4 then f ⟨i, h⟩ else f ⟨0, by omega⟩
-    have T : ∀ i j, i < k + 4 → j < k + 4 → i ≠ j →
-        ¬ (i + 1 = j ∨ j + 1 = i ∨ (i = 0 ∧ j = k + 3) ∨ (j = 0 ∧ i = k + 3)) →
-        Gᶜ.Adj (v i) (v j) := by
-      intro i j hi hj hne hc
-      simp only [v, dif_pos hi, dif_pos hj]
-      exact tadj _ _ (fun e => hne (congrArg Fin.val e)) (by rw [cadj]; exact hc)
-    have N : ∀ i j, i < k + 4 → j < k + 4 →
-        (i + 1 = j ∨ j + 1 = i ∨ (i = 0 ∧ j = k + 3) ∨ (j = 0 ∧ i = k + 3)) →
-        ¬ Gᶜ.Adj (v i) (v j) := by
-      intro i j hi hj hc
-      simp only [v, dif_pos hi, dif_pos hj]
-      exact tnadj _ _ (by rw [cadj]; exact hc)
-    have D : ∀ i j, i < k + 4 → j < k + 4 → i ≠ j → v i ≠ v j := by
-      intro i j hi hj hne e
-      simp only [v, dif_pos hi, dif_pos hj] at e
-      exact hne (congrArg Fin.val (finj e))
-    rcases k with _ | _ | k
-    · have h02 := T 0 2 (by omega) (by omega) (by omega) (by omega)
-      have h13 := T 1 3 (by omega) (by omega) (by omega) (by omega)
-      have n01 := N 0 1 (by omega) (by omega) (by omega)
-      have n12 := N 1 2 (by omega) (by omega) (by omega)
-      have n23 := N 2 3 (by omega) (by omega) (by omega)
-      have n30 := N 3 0 (by omega) (by omega) (by omega)
-      rcases hT.dist_eq_dist_add_one_of_adj (v 0) h13 with e | e
-      · exact c4_half hT hdist (a := v 0) (b := v 3) (c := v 2) (d := v 1) h02 h13.symm
-          (fun h => n23 h.symm) (fun h => n30 h.symm) (D 0 3 (by omega) (by omega) (by omega)) e
-      · exact c4_half hT hdist (a := v 0) (b := v 1) (c := v 2) (d := v 3) h02 h13 n12 n01
-          (D 0 1 (by omega) (by omega) (by omega)) e
-    · exact no_pentagon hA (a := v 0) (b := v 3) (c := v 1) (d := v 4) (e := v 2)
-        (T 0 3 (by omega) (by omega) (by omega) (by omega))
-        (T 3 1 (by omega) (by omega) (by omega) (by omega))
-        (T 1 4 (by omega) (by omega) (by omega) (by omega))
-        (T 4 2 (by omega) (by omega) (by omega) (by omega))
-        (T 2 0 (by omega) (by omega) (by omega) (by omega))
-        (D 0 1 (by omega) (by omega) (by omega)) (D 0 4 (by omega) (by omega) (by omega))
-        (D 3 4 (by omega) (by omega) (by omega)) (D 3 2 (by omega) (by omega) (by omega))
-        (D 1 2 (by omega) (by omega) (by omega))
-    · exact no_triangle hA (a := v 0) (b := v 2) (c := v 4)
-        (T 0 2 (by omega) (by omega) (by omega) (by omega))
-        (T 2 4 (by omega) (by omega) (by omega) (by omega))
-        (T 4 0 (by omega) (by omega) (by omega) (by omega))
-
-end part2
-
-
-section paths
-
-variable {W : Type}
-
-lemma pathShape_empty [IsEmpty W] (H : SimpleGraph W) : PathShape H :=
-  ⟨0, ⟨⟨Equiv.equivOfIsEmpty (Fin 0) W, fun {a} {_} => a.elim0⟩⟩⟩
-
-lemma deg_le_two_of_path {m : ℕ} (H : SimpleGraph W) (e : pathGraph m ≃g H) (v : W) :
-    Nat.card (H.neighborSet v) ≤ 2 := by
-  have key : ∀ w ∈ H.neighborSet v, (e.symm w).val + 1 = (e.symm v).val ∨
-      (e.symm v).val + 1 = (e.symm w).val := by
-    intro w hw
-    have : (pathGraph m).Adj (e.symm v) (e.symm w) := e.symm.map_rel_iff.mpr hw
-    rw [pathGraph_adj] at this
-    omega
-  let g : H.neighborSet v → Bool := fun w => decide ((e.symm w.1).val < (e.symm v).val)
-  have hg : Function.Injective g := by
-    rintro ⟨w1, h1⟩ ⟨w2, h2⟩ h
-    have k1 := key w1 h1
-    have k2 := key w2 h2
-    simp only [g, decide_eq_decide] at h
-    apply Subtype.ext
-    apply e.symm.injective
-    apply Fin.ext
-    show (e.symm w1).val = (e.symm w2).val
-    by_cases hc : (e.symm w1).val < (e.symm v).val
-    · have := h.mp hc
-      omega
-    · have := mt h.mpr hc
-      omega
-  have := Nat.card_le_card_of_injective g hg
-  simpa using this
-
-lemma path_of_tree [Finite W] (H : SimpleGraph W) (hA : H.IsAcyclic) (hP : H.Preconnected)
-    (hdeg : ∀ v, Nat.card (H.neighborSet v) ≤ 2) : PathShape H := by
-  rcases isEmpty_or_nonempty W with hW | hW
-  · exact pathShape_empty H
-  have hconn : H.Connected := ⟨hP⟩
-  have hT : H.IsTree := ⟨hconn, hA⟩
-  have hed : H.ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hconn
-  obtain ⟨u, v, huv⟩ := H.exists_dist_eq_diam
-  obtain ⟨p, hp⟩ := hconn.exists_walk_length_eq_dist u v
-  have hdiam : ∀ x y, H.dist x y ≤ p.length := fun x y => by
-    rw [hp, huv]
-    exact dist_le_diam hed
-  have cover : ∀ w, w ∈ p.support := by
-    intro w
-    by_contra hw
-    obtain ⟨q⟩ := hP w u
-    obtain ⟨d, -, hd1, hd2⟩ := q.exists_boundary_dart {x | x ∉ p.support} hw
-      (by simp [p.start_mem_support])
-    simp only [Set.mem_setOf_eq, not_not] at hd1 hd2
-    obtain ⟨i, hi, hil⟩ := Walk.mem_support_iff_exists_getVert.mp hd2
-    have hadj : H.Adj (p.getVert i) d.fst := by rw [hi]; exact d.adj.symm
-    have hy : ∀ j, d.fst ≠ p.getVert j := fun j e => hd1 (e ▸ p.getVert_mem_support j)
-    rcases Nat.eq_zero_or_pos i with h0 | hpos
-    · subst h0
-      rw [Walk.getVert_zero] at hadj
-      have e1 := hT.dist_eq_dist_add_one_of_adj v hadj
-      have e0 : H.dist v u = p.length := by rw [H.dist_comm, hp]
-      have hb := hdiam v d.fst
-      have hL : 1 ≤ p.length := by omega
-      have hz : H.Adj u (p.getVert 1) := by
-        have := p.adj_getVert_succ (i := 0) (by omega)
-        simpa using this
-      have hzd : H.dist (p.getVert 1) v ≤ p.length - 1 := by
-        have := H.dist_le (p.drop 1)
-        rwa [Walk.drop_length] at this
-      have e2 := hT.dist_eq_dist_add_one_of_adj v hz
-      rw [H.dist_comm (u := p.getVert 1)] at hzd
-      have := parent_unique hT v (x := u) (y1 := d.fst) (y2 := p.getVert 1) hadj hz
-        (by omega) (by omega)
-      exact hy 1 this
-    rcases eq_or_lt_of_le hil with hL | hlt
-    · rw [hL, Walk.getVert_length] at hadj
-      have e1 := hT.dist_eq_dist_add_one_of_adj u hadj
-      have hb := hdiam u d.fst
-      have hz : H.Adj v (p.getVert (p.length - 1)) := by
-        have := p.adj_getVert_succ (i := p.length - 1) (by omega)
-        rw [Nat.sub_add_cancel (by omega), Walk.getVert_length] at this
-        exact this.symm
-      have hzd : H.dist u (p.getVert (p.length - 1)) ≤ p.length - 1 := by
-        have := H.dist_le (p.take (p.length - 1))
-        rw [Walk.take_length] at this
-        have h' : (p.length - 1) ⊓ p.length = p.length - 1 := inf_of_le_left (by omega)
-        omega
-      have e2 := hT.dist_eq_dist_add_one_of_adj u hz
-      have := parent_unique hT u (x := v) (y1 := d.fst) (y2 := p.getVert (p.length - 1))
-        hadj hz (by omega) (by omega)
-      exact hy _ this
-    · have a1 : H.Adj (p.getVert i) (p.getVert (i - 1)) := by
-        have := p.adj_getVert_succ (i := i - 1) (by omega)
-        rw [Nat.sub_add_cancel hpos] at this
-        exact this.symm
-      have a2 : H.Adj (p.getVert i) (p.getVert (i + 1)) := p.adj_getVert_succ hlt
-      have hne : p.getVert (i - 1) ≠ p.getVert (i + 1) := fun e => sc_ne p hp (by omega) (by omega) e
-      have := three_le_card (s := H.neighborSet (p.getVert i)) a1 a2 hadj hne (hy _).symm
-        (hy _).symm
-      have := hdeg (p.getVert i)
-      omega
-  have hinj : ∀ i j, i ≤ p.length → j ≤ p.length → p.getVert i = p.getVert j → i = j := by
-    intro i j hi hj h
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with h' | h'
-    · exact sc_ne p hp h' hj h
-    · exact sc_ne p hp h' hi h.symm
-  let e : Fin (p.length + 1) → W := fun i => p.getVert i
-  have he : Function.Bijective e := by
-    constructor
-    · intro i j h
-      exact Fin.ext (hinj _ _ (by omega) (by omega) h)
-    · intro w
-      obtain ⟨n, hn, hnl⟩ := Walk.mem_support_iff_exists_getVert.mp (cover w)
-      exact ⟨⟨n, by omega⟩, hn⟩
-  refine ⟨p.length + 1, ⟨⟨Equiv.ofBijective e he, ?_⟩⟩⟩
-  intro a b
-  simp only [Equiv.ofBijective_apply, pathGraph_adj]
-  show H.Adj (p.getVert a) (p.getVert b) ↔ _
   constructor
   · intro h
-    rcases lt_trichotomy a.val b.val with hab | hab | hab
-    · left
-      exact (sc_adj p hp hab (by omega) h).symm
-    · exfalso
-      rw [hab] at h
-      exact H.irrefl h
-    · right
-      exact (sc_adj p hp hab (by omega) h.symm).symm
-  · rintro (h | h)
-    · rw [← h]
-      exact p.adj_getVert_succ (by omega)
-    · rw [← h]
-      exact (p.adj_getVert_succ (by omega)).symm
+    have hpre : ¬ G.Preconnected := fun H => h ⟨H⟩
+    obtain ⟨s, hs, ht, hcross⟩ := cut_of_not_preconnected hpre
+    have htree (v) (hv : v ∈ s) (w) (hw : w ∈ sᶜ) : Gᶜ.Adj v w :=
+      (G.compl_adj ..).mpr ⟨fun he => hw (he ▸ hv), hcross v hv w hw⟩
+    by_cases Hs : s.Subsingleton
+    · obtain ⟨v, hv⟩ := hs
+      refine ⟨v, fun w => ?_⟩
+      by_cases hw : w ∈ s
+      · rw [Hs hw hv]
+        exact G.loopless.irrefl v
+      · exact hcross v hv w hw
+    · by_cases Ht : sᶜ.Subsingleton
+      · obtain ⟨v, hv⟩ := ht
+        refine ⟨v, fun w => ?_⟩
+        by_cases hw : w ∈ sᶜ
+        · rw [Ht hw hv]
+          exact G.loopless.irrefl v
+        · exact fun hwv => hcross w (by simpa using hw) v hv hwv.symm
+      · obtain ⟨a, ha, a', ha', haa⟩ := Set.not_subsingleton_iff.mp Hs
+        obtain ⟨b, hb, b', hb', hbb⟩ := Set.not_subsingleton_iff.mp Ht
+        exact (no_four_cross hG haa hbb (htree a ha b hb) (htree a ha b' hb')
+          (htree a' ha' b hb) (htree a' ha' b' hb')).elim
+  · rintro ⟨v, hv⟩ h
+    obtain ⟨w, hw⟩ := exists_ne v
+    obtain ⟨p⟩ := h v w
+    exact hw (walk_preserves (s := {v}) (fun a b ha hab => by
+      simp only [Set.mem_singleton_iff] at ha
+      exact (hv b (ha ▸ hab)).elim) p (by simp))
 
-lemma partD [Finite W] (G : SimpleGraph W) (hT : Gᶜ.IsTree) :
-    (PathShape Gᶜ ↔ ∀ v, codegree G v ≤ 2) := by
-  constructor
-  · rintro ⟨m, ⟨e⟩⟩ v
-    exact deg_le_two_of_path _ e v
-  · intro h
-    exact path_of_tree _ hT.isAcyclic hT.connected.preconnected h
-
-lemma spider_T (G : SimpleGraph W) {k : ℕ} (f : (spider k)ᶜ ↪g G) (a b) :
-    Gᶜ.Adj (f a) (f b) ↔ (spider k).Adj a b := by
-  rw [compl_adj, f.map_rel_iff, compl_adj, f.injective.ne_iff]
-  constructor
-  · rintro ⟨hne, h⟩
-    by_contra h'
-    exact h ⟨hne, h'⟩
-  · intro h
-    exact ⟨(spider k).ne_of_adj h, fun h' => h'.2 h⟩
-
-lemma spider_emb [Finite W] (G : SimpleGraph W) (hT : Gᶜ.IsTree) (k : ℕ) (c : W)
-    (L : Fin 3 → ℕ → W)
-    (h0 : 0 < k → ∀ i, Gᶜ.Adj c (L i 0))
-    (hstep : ∀ i j, j + 1 < k → Gᶜ.Adj (L i j) (L i (j + 1)))
-    (hd0 : 0 < k → ∀ i i', i ≠ i' → L i 0 ≠ L i' 0)
-    (hnb1 : 1 < k → ∀ i, L i 1 ≠ c)
-    (hnb : ∀ i j, j + 2 < k → L i (j + 2) ≠ L i j) :
-    Nonempty ((spider k)ᶜ ↪g G) := by
-  have hconn := hT.connected
-  have hdepth : ∀ j, j < k → ∀ i, Gᶜ.dist c (L i j) = j + 1 := by
-    intro j
-    induction j using Nat.strong_induction_on with
-    | _ j ih =>
-      intro hk i
-      rcases j with _ | _ | j
-      · exact dist_eq_one_iff_adj.mpr (h0 hk i)
-      · have d0 := ih 0 (by omega) (by omega) i
-        rcases hT.dist_eq_dist_add_one_of_adj c (hstep i 0 hk) with e | e <;>
-          simp only [zero_add] at e ⊢
-        · exfalso
-          have : Gᶜ.dist c (L i 1) = 0 := by omega
-          exact hnb1 hk i ((hconn c _).dist_eq_zero_iff.mp this).symm
-        · omega
-      · have d1 := ih (j + 1) (by omega) (by omega) i
-        have d0 := ih j (by omega) (by omega) i
-        rcases hT.dist_eq_dist_add_one_of_adj c (hstep i (j + 1) hk) with e | e <;>
-          simp only [show j + 1 + 1 = j + 2 from rfl] at e ⊢
-        · exfalso
-          exact hnb i j hk (parent_unique hT c (x := L i (j + 1)) (y1 := L i (j + 2))
-            (y2 := L i j) (hstep i (j + 1) hk) (hstep i j (by omega)).symm (by omega)
-            (by omega))
-        · omega
-  have hleg : ∀ j, j < k → ∀ i i', L i j = L i' j → i = i' := by
-    intro j
-    induction j with
-    | zero =>
-      intro hk i i' h
-      by_contra hne
-      exact hd0 hk i i' hne h
-    | succ j ih =>
-      intro hk i i' h
-      apply ih (by omega)
-      have a1 := (hstep i j hk).symm
-      have a2 := (hstep i' j hk).symm
-      rw [← h] at a2
-      exact parent_unique hT c a1 a2 (by rw [hdepth j (by omega) i, hdepth (j + 1) hk i])
-        (by rw [hdepth j (by omega) i', hdepth (j + 1) hk i])
-  let F : Option (Fin 3 × Fin k) → W := fun a => match a with
-    | none => c
-    | some x => L x.1 x.2.val
-  let dep : Option (Fin 3 × Fin k) → ℕ := fun a => match a with
-    | none => 0
-    | some x => x.2.val + 1
-  have hdF : ∀ a, Gᶜ.dist c (F a) = dep a := by
-    rintro (_ | x)
-    · simp [F, dep]
-    · exact hdepth x.2.val x.2.isLt x.1
-  have Finj : Function.Injective F := by
-    intro a b h
-    have hd : dep a = dep b := by rw [← hdF a, ← hdF b, h]
-    rcases a with _ | x <;> rcases b with _ | y
-    · rfl
-    · simp [dep] at hd
-    · simp [dep] at hd
-    · simp only [dep, add_left_inj] at hd
-      simp only [F] at h
-      rw [hd] at h
-      have := hleg y.2.val y.2.isLt x.1 y.1 h
-      have h2 : x.2 = y.2 := Fin.ext hd
-      rw [Prod.ext_iff.mpr ⟨this, h2⟩]
-  have fwd : ∀ a b, (spider k).Adj a b → Gᶜ.Adj (F a) (F b) := by
-    rintro (_ | ⟨i, j⟩) (_ | ⟨i', j'⟩) h <;> simp only [spider, spiderAdj] at h
-    · simp only [F]
-      rw [show j'.val = 0 from h]
-      exact h0 (by omega) i'
-    · simp only [F]
-      rw [show j.val = 0 from h]
-      exact (h0 (by omega) i).symm
-    · obtain ⟨rfl, h | h⟩ := h
-      · simp only [F]
-        rw [← h]
-        exact hstep i j.val (by omega)
-      · simp only [F]
-        rw [← h]
-        exact (hstep i j'.val (by omega)).symm
-  have back : ∀ a b, Gᶜ.Adj (F a) (F b) → dep b = dep a + 1 → (spider k).Adj a b := by
-    intro a b h hd
-    rcases b with _ | ⟨i, j⟩
-    · simp [dep] at hd
-    · obtain ⟨j, hj⟩ := j
-      rcases j with _ | j
-      · rcases a with _ | x
-        · show spiderAdj none (some (i, ⟨0, hj⟩))
-          simp [spiderAdj]
-        · simp [dep] at hd
-      · have hpar : Gᶜ.Adj (F (some (i, ⟨j + 1, hj⟩))) (F (some (i, ⟨j, by omega⟩))) :=
-          (hstep i j hj).symm
-        have hFa : F a = F (some (i, ⟨j, by omega⟩)) :=
-          parent_unique hT c (x := F (some (i, ⟨j + 1, hj⟩))) (y1 := F a)
-          (y2 := F (some (i, ⟨j, by omega⟩))) h.symm hpar
-          (by have e1 := hdF a; have e2 := hdF (some (i, ⟨j + 1, hj⟩)); omega)
-          (by
-            have e2 := hdF (some (i, ⟨j + 1, hj⟩))
-            have e3 := hdF (some (i, ⟨j, by omega⟩))
-            simp only [dep] at e2 e3
-            omega)
-        have ha : a = some (i, ⟨j, by omega⟩) := Finj hFa
-        rw [ha]
-        show spiderAdj (some (i, ⟨j, by omega⟩)) (some (i, ⟨j + 1, hj⟩))
-        simp [spiderAdj]
-  have iffT : ∀ a b, Gᶜ.Adj (F a) (F b) ↔ (spider k).Adj a b := by
+private def embedding_of_copy_into_forest {V W : Type*} {F : SimpleGraph V} {G : SimpleGraph W}
+    (hF : F.Preconnected) (hG : G.IsAcyclic) (f : F.Copy G) : F ↪g G where
+  toFun := f
+  inj' := f.injective
+  map_rel_iff' := by
     intro a b
-    refine ⟨fun h => ?_, fwd a b⟩
-    rcases hT.dist_eq_dist_add_one_of_adj c h with e | e
-    · rw [hdF, hdF] at e
-      exact (back b a h.symm e).symm
-    · rw [hdF, hdF] at e
-      exact back a b h e
-  refine ⟨⟨⟨F, Finj⟩, fun {a b} => ?_⟩⟩
-  show G.Adj (F a) (F b) ↔ (spider k)ᶜ.Adj a b
-  rw [adj_iff_not_compl G, iffT, Finj.ne_iff, compl_adj]
+    refine ⟨fun hab => ?_, fun hab => f.toHom.map_adj hab⟩
+    obtain ⟨p, hp⟩ := hF.exists_isPath a b
+    have he := (hG.subsingleton_path (f a) (f b)).elim ⟨p.map f.toHom, hp.map f.injective⟩
+      (Path.singleton hab)
+    have he' := congrArg (fun q : G.Path (f a) (f b) => q.1.length) he
+    change (p.map f.toHom).length = 1 at he'
+    exact Walk.adj_of_length_eq_one (by simpa using he')
 
-lemma adjT' (G : SimpleGraph W) (a b : {v : W // codegree G v ≠ 1}) :
-    (deleteCodegreeOne G)ᶜ.Adj a b ↔ Gᶜ.Adj a.1 b.1 := by
-  simp [deleteCodegreeOne, compl_adj, Subtype.ext_iff]
+private def c4_in_complement_path5 : cycleGraph 4 ↪g (pathGraph 5)ᶜ where
+  toFun := ![0, 3, 1, 4]
+  inj' := by decide
+  map_rel_iff' := by
+    intro a b
+    fin_cases a <;> fin_cases b <;> simp only [SimpleGraph.compl_adj, pathGraph_adj, cycleGraph_adj'] <;> decide
 
-lemma codeg_ne_one_of_two [Finite W] (G : SimpleGraph W) {v a b : W} (ha : Gᶜ.Adj v a)
-    (hb : Gᶜ.Adj v b) (hab : a ≠ b) : codegree G v ≠ 1 := by
-  have := two_le_card (s := Gᶜ.neighborSet v) ha hb hab
-  unfold codegree
+private theorem c4_of_diameter_large {V : Type*} [Finite V] {G : SimpleGraph V}
+    (hG : G.IsTree) (h : 3 < G.diam) : Nonempty (cycleGraph 4 ↪g Gᶜ) := by
+  classical
+  have := hG.connected.nonempty
+  obtain ⟨u, v, huv⟩ := G.exists_dist_eq_diam
+  obtain ⟨p, hp, hlen⟩ := hG.connected.exists_path_of_dist u v
+  have hlen' : (p.take 4).length = 4 := by
+    rw [Walk.take_length, min_eq_left]
+    omega
+  let hc : (pathGraph 5).Copy G := by
+    have h := (hp.take 4).pathGraphCopy
+    rwa [hlen'] at h
+  let e := embedding_of_copy_into_forest (pathGraph_preconnected 5) hG.isAcyclic hc
+  exact ⟨(Embedding.complEquiv e).comp c4_in_complement_path5⟩
+
+private theorem dist_ge_two_of_not_adj {V : Type*} {G : SimpleGraph V} (hG : G.Connected)
+    {a b : V} (hne : a ≠ b) (hab : ¬G.Adj a b) : 2 ≤ G.dist a b := by
+  have h₀ := hG.dist_eq_zero_iff.ne.mpr hne
+  have h₁ : G.dist a b ≠ 1 := fun H => hab (G.dist_eq_one_iff_adj.mp H)
   omega
 
-lemma exists_other [Finite W] (G : SimpleGraph W) {v x : W} (hv : codegree G v ≠ 1)
-    (hx : Gᶜ.Adj v x) : ∃ y, Gᶜ.Adj v y ∧ y ≠ x := by
-  by_contra h
-  push Not at h
-  have hs : Gᶜ.neighborSet v = {x} :=
-    Set.eq_singleton_iff_unique_mem.mpr ⟨hx, fun y hy => h y hy⟩
-  apply hv
-  unfold codegree
-  rw [hs]
-  simp
+private theorem diameter_from_four_path {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree)
+    {a a' b b' : V} (haa : G.Adj a a') (hbb : G.Adj b b')
+    (hab : Gᶜ.Adj a b) (hab' : Gᶜ.Adj a b') (ha'b : Gᶜ.Adj a' b) (ha'b' : Gᶜ.Adj a' b')
+    (h₂ : G.dist a b = 2) : 3 < G.diam := by
+  have := hG.connected.nonempty
+  have hed : G.edist a b = 2 := by rw [← (hG.connected a b).coe_dist_eq_edist, h₂]; rfl
+  obtain ⟨w, hw⟩ := (edist_eq_two_iff.mp hed).2.2
+  obtain ⟨haw, hbw⟩ := G.mem_commonNeighbors.mp hw
+  have hwa' : w ≠ a' := fun he => (G.compl_adj .. |>.mp ha'b).2 (he ▸ hbw.symm)
+  have hwb' : w ≠ b' := fun he => (G.compl_adj .. |>.mp hab').2 (he ▸ haw)
+  let p : G.Walk a' b' :=
+    .cons haa.symm (.cons haw (.cons hbw.symm (.cons hbb .nil)))
+  have hp : p.IsPath := by
+    simp [Walk.isPath_def, p, haa.ne', ha'b.ne, ha'b'.ne, hab.ne,
+      hab'.ne, haw.ne, hbw.ne', hwa'.symm, hwb', hbb.ne]
+  obtain ⟨q, hq, hlen⟩ := hG.connected.exists_path_of_dist a' b'
+  have he := (hG.isAcyclic.subsingleton_path a' b').elim ⟨p,hp⟩ ⟨q,hq⟩
+  have he' := congrArg (fun x : G.Path a' b' => x.1.length) he
+  change 4 = q.length at he'
+  rw [hlen] at he'
+  have hfin : G.ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hG.connected
+  have hle : G.dist a' b' ≤ G.diam := dist_le_diam hfin
+  omega
 
-lemma lift_reach [Finite W] (G : SimpleGraph W) : ∀ {x y : W} (P : Gᶜ.Walk x y), P.IsPath →
-    ∀ (hx : codegree G x ≠ 1) (hy : codegree G y ≠ 1),
-      (deleteCodegreeOne G)ᶜ.Reachable ⟨x, hx⟩ ⟨y, hy⟩ := by
-  intro x y P
-  induction P with
-  | nil => intro _ hx hy; exact Reachable.refl _
-  | @cons a z b h q ih =>
-    intro hP hx hy
-    have hq : q.IsPath := hP.of_cons
-    have hz : codegree G z ≠ 1 := by
-      cases q with
-      | nil => exact hy
-      | @cons _ z2 _ h' q' =>
-        have ha : a ∉ (Walk.cons h' q').support := ((Walk.cons_isPath_iff _ _).mp hP).2
-        have hz2 : z2 ≠ a := by
-          intro e
-          apply ha
-          subst e
-          simp
-        exact codeg_ne_one_of_two G h.symm h' hz2.symm
-    exact (Adj.reachable ((adjT' G ⟨a, hx⟩ ⟨z, hz⟩).mpr h)).trans (ih hq hz hy)
+private theorem diameter_large_of_c4 {V : Type*} [Finite V] {G : SimpleGraph V}
+    (hG : G.IsTree) (e : cycleGraph 4 ↪g Gᶜ) : 3 < G.diam := by
+  classical
+  have := hG.connected.nonempty
+  let a := e 0
+  let a' := e 2
+  let b := e 1
+  let b' := e 3
+  have haa : G.Adj a a' := by
+    have h := e.map_adj_iff.not.mpr (show ¬(cycleGraph 4).Adj 0 2 by decide)
+    rw [SimpleGraph.compl_adj] at h
+    exact not_not.mp (fun h' => h ⟨e.injective.ne (by decide), h'⟩)
+  have hbb : G.Adj b b' := by
+    have h := e.map_adj_iff.not.mpr (show ¬(cycleGraph 4).Adj 1 3 by decide)
+    rw [SimpleGraph.compl_adj] at h
+    exact not_not.mp (fun h' => h ⟨e.injective.ne (by decide), h'⟩)
+  have hab : Gᶜ.Adj a b := e.map_adj_iff.mpr (by decide)
+  have hab' : Gᶜ.Adj a b' := e.map_adj_iff.mpr (by decide)
+  have ha'b : Gᶜ.Adj a' b := e.map_adj_iff.mpr (by decide)
+  have ha'b' : Gᶜ.Adj a' b' := e.map_adj_iff.mpr (by decide)
+  have hd (u v : V) (huv : Gᶜ.Adj u v) : 2 ≤ G.dist u v :=
+    dist_ge_two_of_not_adj hG.connected huv.ne (G.compl_adj .. |>.mp huv).2
+  by_contra! H
+  have hf : G.ediam ≠ ⊤ := connected_iff_ediam_ne_top.mp hG.connected
+  have h₁ : G.dist a b ≤ G.diam := dist_le_diam hf
+  have h₂ : G.dist a b' ≤ G.diam := dist_le_diam hf
+  rcases hG.dist_eq_dist_add_one_of_adj a hbb with h | h
+  · exact (not_lt_of_ge H) (diameter_from_four_path hG haa hbb.symm hab' hab ha'b' ha'b
+      (by have := hd a b' hab'; omega))
+  · exact (not_lt_of_ge H) (diameter_from_four_path hG haa hbb hab hab' ha'b ha'b'
+      (by have := hd a b hab; omega))
 
-lemma T'_acyclic [Finite W] (G : SimpleGraph W) (hT : Gᶜ.IsTree) :
-    (deleteCodegreeOne G)ᶜ.IsAcyclic := by
-  let f : (deleteCodegreeOne G)ᶜ →g Gᶜ := ⟨Subtype.val, fun h => (adjT' G _ _).mp h⟩
-  exact IsAcyclic.comap f Subtype.val_injective hT.isAcyclic
-
-lemma T'_preconnected [Finite W] (G : SimpleGraph W) (hT : Gᶜ.IsTree) :
-    (deleteCodegreeOne G)ᶜ.Preconnected := by
-  intro a b
-  obtain ⟨P, hP⟩ := hT.connected.exists_walk_length_eq_dist a.1 b.1
-  exact lift_reach G P (shortest_isPath P hP) a.2 b.2
-
-lemma partE [Finite W] (G : SimpleGraph W) (hT : Gᶜ.IsTree) :
-    (PathShape (deleteCodegreeOne G)ᶜ ↔ ¬ Nonempty ((spider 2)ᶜ ↪g G)) := by
-  constructor
-  · rintro ⟨m, ⟨e⟩⟩ ⟨f⟩
-    have hT1 := spider_T G f
-    have cu : ∀ i : Fin 3, Gᶜ.Adj (f none) (f (some (i, 0))) := fun i =>
-      (hT1 _ _).mpr (by simp [spider, spiderAdj])
-    have uw : ∀ i : Fin 3, Gᶜ.Adj (f (some (i, 0))) (f (some (i, 1))) := fun i =>
-      (hT1 _ _).mpr (by simp [spider, spiderAdj])
-    have hu : ∀ i : Fin 3, codegree G (f (some (i, 0))) ≠ 1 := fun i =>
-      codeg_ne_one_of_two G (cu i).symm (uw i) (fun e => by simpa using f.injective e)
-    have hc : codegree G (f none) ≠ 1 :=
-      codeg_ne_one_of_two G (cu 0) (cu 1) (fun e => by simpa using f.injective e)
-    have hne : ∀ i j : Fin 3, i ≠ j →
-        (⟨f (some (i, 0)), hu i⟩ : {v // codegree G v ≠ 1}) ≠ ⟨f (some (j, 0)), hu j⟩ := by
-      intro i j hij e
-      have := f.injective (Subtype.ext_iff.mp e)
-      simp only [Option.some.injEq, Prod.mk.injEq, and_true] at this
-      exact hij this
-    have h3 := three_le_card (s := (deleteCodegreeOne G)ᶜ.neighborSet ⟨f none, hc⟩)
-      (a := ⟨f (some (0, 0)), hu 0⟩) (b := ⟨f (some (1, 0)), hu 1⟩)
-      (c := ⟨f (some (2, 0)), hu 2⟩) ((adjT' G _ _).mpr (cu 0)) ((adjT' G _ _).mpr (cu 1))
-      ((adjT' G _ _).mpr (cu 2)) (hne 0 1 (by decide)) (hne 0 2 (by decide))
-      (hne 1 2 (by decide))
-    have := deg_le_two_of_path _ e ⟨f none, hc⟩
-    omega
-  · intro hns
-    apply path_of_tree _ (T'_acyclic G hT) (T'_preconnected G hT)
-    intro c
-    by_contra hgt
-    push Not at hgt
-    rw [Nat.card_coe_set_eq] at hgt
-    obtain ⟨a1, a2, a3, h1, h2, h3, d12, d13, d23⟩ :=
-      (Set.two_lt_ncard_iff (Set.toFinite _)).mp hgt
-    have t1 : Gᶜ.Adj c.1 a1.1 := (adjT' G _ _).mp h1
-    have t2 : Gᶜ.Adj c.1 a2.1 := (adjT' G _ _).mp h2
-    have t3 : Gᶜ.Adj c.1 a3.1 := (adjT' G _ _).mp h3
-    obtain ⟨b1, s1, n1⟩ := exists_other G a1.2 t1.symm
-    obtain ⟨b2, s2, n2⟩ := exists_other G a2.2 t2.symm
-    obtain ⟨b3, s3, n3⟩ := exists_other G a3.2 t3.symm
-    let A : Fin 3 → W := ![a1.1, a2.1, a3.1]
-    let B : Fin 3 → W := ![b1, b2, b3]
-    let L : Fin 3 → ℕ → W := fun i j => if j = 0 then A i else B i
-    apply hns
-    apply spider_emb G hT 2 c.1 L
-    · intro _ i
-      fin_cases i <;> simp [L, A, t1, t2, t3]
-    · intro i j hj
-      obtain rfl : j = 0 := by omega
-      fin_cases i <;> simp [L, A, B, s1, s2, s3]
-    · intro _ i i' hii'
-      have e12 : a1.1 ≠ a2.1 := fun e => d12 (Subtype.ext e)
-      have e13 : a1.1 ≠ a3.1 := fun e => d13 (Subtype.ext e)
-      have e23 : a2.1 ≠ a3.1 := fun e => d23 (Subtype.ext e)
-      fin_cases i <;> fin_cases i' <;> simp_all [L, A, Ne.symm]
-    · intro _ i
-      fin_cases i <;> simp [L, B, n1, n2, n3]
-    · intro i j hj
+private theorem no_long_hole {V : Type*} {G : SimpleGraph V} (c : V → Bool)
+    (hc : ∀ u v, u ≠ v → c u = c v → G.Adj u v) {n : ℕ} (hn : 5 ≤ n)
+    (e : cycleGraph n ↪g G) : False := by
+  let p (i : Fin 5) : Fin n := ⟨i, by omega⟩
+  have hh (i j : Fin 5) (h₁ : i.val + 2 ≤ j.val) (h₂ : j.val + 1 < n+i.val) :
+      c (e (p i)) ≠ c (e (p j)) := by
+    intro he
+    have hp : p i ≠ p j := by
+      intro h
+      have hh := congrArg Fin.val h
+      change i.val = j.val at hh
       omega
+    have hadj := e.map_adj_iff.mp (hc _ _ (e.injective.ne hp) he)
+    rw [cycleGraph_adj', Fin.val_sub, Fin.val_sub] at hadj
+    change ((n - j.val) + i.val) % n = 1 ∨ ((n - i.val) + j.val) % n = 1 at hadj
+    rw [Nat.mod_eq_of_lt (by omega : n - j.val + i.val < n),
+      show n - i.val + j.val = n+(j.val-i.val) by omega, Nat.add_mod_left,
+      Nat.mod_eq_of_lt (by omega : j.val-i.val < n)] at hadj
+    omega
+  have h02 := hh 0 2 (by decide) (by change 3 < n+0; omega)
+  have h03 := hh 0 3 (by decide) (by change 4 < n+0; omega)
+  have h13 := hh 1 3 (by decide) (by change 4 < n+1; omega)
+  have h14 := hh 1 4 (by decide) (by change 5 < n+1; omega)
+  have h24 := hh 2 4 (by decide) (by change 5 < n+2; omega)
+  apply h03
+  calc
+    c (e (p 0)) = !c (e (p 2)) := Bool.eq_not_of_ne h02
+    _ = c (e (p 4)) := (Bool.eq_not_of_ne h24.symm).symm
+    _ = !c (e (p 1)) := Bool.eq_not_of_ne h14.symm
+    _ = c (e (p 3)) := (Bool.eq_not_of_ne h13.symm).symm
 
-lemma partF [Finite W] (G : SimpleGraph W) (hT : Gᶜ.IsTree) :
-    (PathShape (deleteCodegreeOne (deleteCodegreeOne G))ᶜ ↔
-      ¬ Nonempty ((spider 3)ᶜ ↪g G)) := by
-  rcases isEmpty_or_nonempty {v : W // codegree G v ≠ 1} with hS | hS
-  · constructor
-    · rintro - ⟨f⟩
-      have hT1 := spider_T G f
-      have c0 : Gᶜ.Adj (f none) (f (some (0, 0))) := (hT1 _ _).mpr (by simp [spider, spiderAdj])
-      have c1 : Gᶜ.Adj (f none) (f (some (1, 0))) := (hT1 _ _).mpr (by simp [spider, spiderAdj])
-      have hc := codeg_ne_one_of_two G c0 c1 (fun e => by simpa using f.injective e)
-      exact hS.false ⟨_, hc⟩
-    · intro _
-      exact pathShape_empty _
-  · have hT' : (deleteCodegreeOne G)ᶜ.IsTree := ⟨⟨T'_preconnected G hT⟩, T'_acyclic G hT⟩
-    rw [partE (deleteCodegreeOne G) hT']
-    apply not_congr
-    constructor
-    · rintro ⟨g⟩
-      have hg := spider_T _ g
-      have A0 : ∀ i : Fin 3, Gᶜ.Adj (g none).1 (g (some (i, 0))).1 := fun i =>
-        (adjT' G _ _).mp ((hg _ _).mpr (by simp [spider, spiderAdj]))
-      have A1 : ∀ i : Fin 3, Gᶜ.Adj (g (some (i, 0))).1 (g (some (i, 1))).1 := fun i =>
-        (adjT' G _ _).mp ((hg _ _).mpr (by simp [spider, spiderAdj]))
-      choose d hd1 hd2 using fun i : Fin 3 => exists_other G (g (some (i, 1))).2 (A1 i).symm
-      have ginj : ∀ a b, (g a).1 = (g b).1 → a = b := fun a b e => g.injective (Subtype.ext e)
-      let L : Fin 3 → ℕ → W := fun i j =>
-        if j = 0 then (g (some (i, 0))).1 else if j = 1 then (g (some (i, 1))).1 else d i
-      apply spider_emb G hT 3 (g none).1 L
-      · intro _ i
-        simp [L, A0]
-      · intro i j hj
-        rcases j with _ | _ | j
-        · simp [L, A1]
-        · simp [L, hd1]
-        · omega
-      · intro _ i i' hii' e
-        simp only [L, if_pos] at e
-        have := ginj _ _ e
-        simp only [Option.some.injEq, Prod.mk.injEq, and_true] at this
-        exact hii' this
-      · intro _ i e
-        simp only [L] at e
-        simp only [one_ne_zero, if_false, if_true] at e
-        have := ginj _ _ e
-        simp at this
-      · intro i j hj
-        obtain rfl : j = 0 := by omega
-        simp [L, hd2]
-    · rintro ⟨f⟩
-      have hT1 := spider_T G f
-      have a01 : ∀ i : Fin 3, Gᶜ.Adj (f none) (f (some (i, 0))) := fun i =>
-        (hT1 _ _).mpr (by simp [spider, spiderAdj])
-      have a12 : ∀ i : Fin 3, Gᶜ.Adj (f (some (i, 0))) (f (some (i, 1))) := fun i =>
-        (hT1 _ _).mpr (by simp [spider, spiderAdj])
-      have a23 : ∀ i : Fin 3, Gᶜ.Adj (f (some (i, 1))) (f (some (i, 2))) := fun i =>
-        (hT1 _ _).mpr (by simp [spider, spiderAdj])
-      have finj : ∀ a b, f a = f b → a = b := fun a b e => f.injective e
-      have hc : codegree G (f none) ≠ 1 :=
-        codeg_ne_one_of_two G (a01 0) (a01 1) (fun e => by simpa using finj _ _ e)
-      have h0 : ∀ i : Fin 3, codegree G (f (some (i, 0))) ≠ 1 := fun i =>
-        codeg_ne_one_of_two G (a01 i).symm (a12 i) (fun e => by simpa using finj _ _ e)
-      have h1 : ∀ i : Fin 3, codegree G (f (some (i, 1))) ≠ 1 := fun i =>
-        codeg_ne_one_of_two G (a12 i).symm (a23 i) (fun e => by simpa using finj _ _ e)
-      let L : Fin 3 → ℕ → {v : W // codegree G v ≠ 1} := fun i j =>
-        if j = 0 then ⟨f (some (i, 0)), h0 i⟩ else ⟨f (some (i, 1)), h1 i⟩
-      apply spider_emb (deleteCodegreeOne G) hT' 2 ⟨f none, hc⟩ L
-      · intro _ i
-        simp only [L, if_pos]
-        exact (adjT' G _ _).mpr (a01 i)
-      · intro i j hj
-        obtain rfl : j = 0 := by omega
-        simp only [L, if_pos, one_ne_zero, if_false]
-        exact (adjT' G _ _).mpr (a12 i)
-      · intro _ i i' hii' e
-        simp only [L, if_pos, Subtype.mk.injEq] at e
-        have := finj _ _ e
-        simp only [Option.some.injEq, Prod.mk.injEq, and_true] at this
-        exact hii' this
-      · intro _ i e
-        simp only [L, one_ne_zero, if_false, Subtype.mk.injEq] at e
-        have := finj _ _ e
-        simp at this
-      · intro i j hj
+private theorem chordal_iff_diameter {V : Type*} [Finite V] (G : SimpleGraph V) (hG : Gᶜ.IsTree) :
+    Chordal G ↔ Gᶜ.diam ≤ 3 := by
+  constructor
+  · intro hc
+    by_contra! H
+    exact hc 0 (by simpa using c4_of_diameter_large hG H)
+  · intro hd k he
+    obtain ⟨e⟩ := he
+    cases k with
+    | zero => exact (not_lt_of_ge hd) (diameter_large_of_c4 hG (by simpa using e))
+    | succ k =>
+      obtain ⟨c, hc⟩ := complement_coloring G hG
+      exact no_long_hole c hc (by omega) e
+
+private theorem three_neighbors_le_card {V : Type*} [Finite V] {G : SimpleGraph V}
+    {v a b c : V} (ha : G.Adj v a) (hb : G.Adj v b) (hc : G.Adj v c)
+    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) : 3 ≤ Nat.card (G.neighborSet v) := by
+  let f : Fin 3 → G.neighborSet v := ![⟨a,ha⟩, ⟨b,hb⟩, ⟨c,hc⟩]
+  have hf : Function.Injective f := by
+    intro i j he
+    have hv : (f i).val = (f j).val := congrArg Subtype.val he
+    fin_cases i <;> fin_cases j <;> first
+    | rfl
+    | exfalso
+      simp [f] at hv
+      tauto
+  simpa using Nat.card_le_card_of_injective f hf
+
+private theorem pathGraph_degree_le_two {n : ℕ} (v : Fin n) :
+    Nat.card ((pathGraph n).neighborSet v) ≤ 2 := by
+  let side (w : (pathGraph n).neighborSet v) : Bool := decide (w.val.val = v.val + 1)
+  have hside : Function.Injective side := by
+    intro a b hab
+    apply Subtype.ext
+    apply Fin.ext
+    have ha := pathGraph_adj.mp a.2
+    have hb := pathGraph_adj.mp b.2
+    have hiff : (a.val.val = v.val + 1) ↔ (b.val.val = v.val + 1) := by
+      constructor <;> intro h
+      · exact of_decide_eq_true (hab.symm.trans (decide_eq_true h))
+      · exact of_decide_eq_true (hab.trans (decide_eq_true h))
+    omega
+  simpa using Nat.card_le_card_of_injective side hside
+
+private theorem path_length_le_diam {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.IsTree)
+    {a b : V} {p : G.Walk a b} (hp : p.IsPath) : p.length ≤ G.diam := by
+  have := hG.connected.nonempty
+  obtain ⟨q, hq, hlen⟩ := hG.connected.exists_path_of_dist a b
+  have he := congrArg (fun p : G.Path a b => p.1.length)
+    ((hG.isAcyclic.subsingleton_path a b).elim ⟨p,hp⟩ ⟨q,hq⟩)
+  change p.length = q.length at he
+  rw [he, hlen]
+  exact dist_le_diam (connected_iff_ediam_ne_top.mp hG.connected)
+
+private theorem pathShape_of_degree_le_two {V : Type*} [Finite V] (G : SimpleGraph V)
+    (hP : G.Preconnected) (hA : G.IsAcyclic) (hdeg : ∀ v, Nat.card (G.neighborSet v) ≤ 2) :
+    PathShape G := by
+  classical
+  by_cases hV : Nonempty V
+  · have hT : G.IsTree := ⟨⟨hP⟩, hA⟩
+    obtain ⟨a, b, hdist⟩ := G.exists_dist_eq_diam
+    obtain ⟨p, hp, hlen⟩ := hT.connected.exists_path_of_dist a b
+    let s : Set V := {v | v ∈ p.support}
+    have hs : s.Nonempty := ⟨a, p.start_mem_support⟩
+    have hfull : ∀ v, v ∈ p.support := by
+      intro v
+      by_contra hnot
+      obtain ⟨u, hu, w, hw, hadj⟩ := (connected_iff_cut G).mp hT.connected s hs ⟨v,hnot⟩
+      have hw' : w ∉ p.support := hw
+      by_cases hua : u = a
+      · subst u
+        have h := path_length_le_diam hT (hp.cons hw' (h := hadj.symm))
+        simp only [Walk.length_cons] at h
+        omega
+      · by_cases hub : u = b
+        · subst u
+          have h := path_length_le_diam hT (hp.concat hw' hadj)
+          simp only [Walk.length_concat] at h
+          omega
+        · obtain ⟨i, hi, hget⟩ := List.mem_iff_getElem.mp (show u ∈ p.support from hu)
+          have hil : i ≤ p.length := by simpa [Walk.length_support] using hi
+          have hget' : p.getVert i = u := (p.getVert_eq_support_getElem hil).trans hget
+          have hip : 0 < i := by
+            by_contra! hiz
+            have hi0 : i = 0 := by omega
+            rw [hi0, Walk.getVert_zero] at hget'
+            exact hua hget'.symm
+          have hip' : i < p.length := by
+            by_contra! hn
+            have he : i = p.length := by omega
+            rw [he, Walk.getVert_length] at hget'
+            exact hub hget'.symm
+          let u₀ := p.getVert (i-1)
+          let u₂ := p.getVert (i+1)
+          have hu₀ : G.Adj u u₀ := by
+            have h := p.adj_getVert_succ (i := i-1) (by omega)
+            rw [show i-1+1 = i by omega, hget'] at h
+            exact h.symm
+          have hu₂ : G.Adj u u₂ := hget' ▸ p.adj_getVert_succ hip'
+          have hd₀₂ : u₀ ≠ u₂ := by
+            intro he
+            have h := hp.getVert_injOn (show i-1 ∈ Iic p.length by simp; omega)
+              (show i+1 ∈ Iic p.length by simp; omega) he
+            omega
+          have hd₀ : u₀ ≠ w := fun he => hw' (he ▸ p.getVert_mem_support (i-1))
+          have hd₂ : u₂ ≠ w := fun he => hw' (he ▸ p.getVert_mem_support (i+1))
+          have hu := hdeg u
+          exact (by omega : ¬ 3 ≤ Nat.card (G.neighborSet u))
+            (three_neighbors_le_card hu₀ hu₂ hadj hd₀₂ hd₀ hd₂)
+    let q : pathGraph (p.length+1) →g G :=
+      ⟨fun i => p.getVert i.val, fun {i j} hij => by
+        rcases pathGraph_adj.mp hij with h | h
+        · rw [← h]; exact p.adj_getVert_succ (by omega)
+        · rw [← h]; exact (p.adj_getVert_succ (by omega)).symm⟩
+    have hq : Function.Injective q := fun i j h => Fin.ext
+      (hp.getVert_injOn (show i.val ∈ Iic p.length from Nat.le_of_lt_succ i.isLt)
+        (show j.val ∈ Iic p.length from Nat.le_of_lt_succ j.isLt) h)
+    let e := embedding_of_copy_into_forest (pathGraph_preconnected _) hA (q.toCopy hq)
+    have he : Function.Surjective e := fun v => by
+      obtain ⟨i, hi, hget⟩ := List.mem_iff_getElem.mp (hfull v)
+      have hil : i ≤ p.length := by simpa [Walk.length_support] using hi
+      exact ⟨⟨i, Nat.lt_succ_of_le hil⟩, (p.getVert_eq_support_getElem hil).trans hget⟩
+    exact ⟨p.length+1, ⟨⟨Equiv.ofBijective e ⟨e.injective, he⟩, fun {_ _} => e.map_adj_iff⟩⟩⟩
+  · have : IsEmpty V := not_nonempty_iff.mp hV
+    exact ⟨0, ⟨⟨Equiv.equivOfIsEmpty (Fin 0) V, fun {v _} => v.elim0⟩⟩⟩
+
+private theorem pathShape_iff_degree {V : Type*} [Finite V] (G : SimpleGraph V)
+    (hP : G.Preconnected) (hA : G.IsAcyclic) :
+    PathShape G ↔ ∀ v, Nat.card (G.neighborSet v) ≤ 2 := by
+  refine ⟨?_, pathShape_of_degree_le_two G hP hA⟩
+  rintro ⟨n, ⟨e⟩⟩ v
+  have hcard := Nat.card_congr (e.mapNeighborSet (e.symm v))
+  rw [e.apply_symm_apply] at hcard
+  rw [← hcard]
+  exact pathGraph_degree_le_two _
+
+private def pruned {V : Type*} (G : SimpleGraph V) : SimpleGraph {v // Nat.card (G.neighborSet v) ≠ 1} :=
+  G.induce {v | Nat.card (G.neighborSet v) ≠ 1}
+
+private theorem pruned_preconnected {V : Type*} [Finite V] {G : SimpleGraph V} (hG : G.Preconnected) :
+    (pruned G).Preconnected := by
+  apply hG.induce_of_degree_eq_one
+  intro v hv
+  have hc : (G.neighborSet v).ncard = 1 := not_not.mp hv
+  exact Set.ncard_le_one_iff_subsingleton.mp hc.le
+
+private theorem compl_delete_eq {V : Type*} (G : SimpleGraph V) :
+    (deleteCodegreeOne G)ᶜ = pruned Gᶜ := by
+  ext u v
+  change (u ≠ v ∧ ¬ G.Adj u.val v.val) ↔ u.val ≠ v.val ∧ ¬ G.Adj u.val v.val
+  exact and_congr ⟨fun h he => h (Subtype.ext he), fun h he => h (congrArg Subtype.val he)⟩ Iff.rfl
+
+private theorem clique_of_isolate {V : Type*} (G : SimpleGraph V) (hA : Gᶜ.IsAcyclic)
+    {v : V} (hv : ∀ w, ¬ G.Adj v w) {a b : V} (ha : a ≠ v) (hb : b ≠ v) (hab : a ≠ b) :
+    G.Adj a b := by
+  by_contra H
+  have hva : Gᶜ.Adj v a := (G.compl_adj ..).mpr ⟨ha.symm, hv a⟩
+  have hvb : Gᶜ.Adj v b := (G.compl_adj ..).mpr ⟨hb.symm, hv b⟩
+  have he : Gᶜ.Adj a b := (G.compl_adj ..).mpr ⟨hab, H⟩
+  let p : Gᶜ.Walk a b := .cons hva.symm (.cons hvb .nil)
+  have hp : p.IsPath := by simp [Walk.isPath_def, p, ha, hab, hb.symm]
+  have h := congrArg (fun q : Gᶜ.Path a b => q.1.length)
+    ((hA.subsingleton_path a b).elim ⟨p,hp⟩ (Path.singleton he))
+  change 2 = 1 at h
+  omega
+
+private theorem spider_preconnected (k : ℕ) : (spider k).Preconnected := by
+  have h (v : Option (Fin 3 × Fin k)) : (spider k).Reachable none v := by
+    cases v with
+    | none => exact Walk.nil.reachable
+    | some p =>
+      obtain ⟨i, ⟨j, hj⟩⟩ := p
+      induction j with
+      | zero => exact (show (spider k).Adj none (some (i,⟨0,hj⟩)) from rfl).reachable
+      | succ j ih =>
+        have hj' : j < k := by omega
+        exact (ih hj').trans (show (spider k).Adj (some (i,⟨j,hj'⟩)) (some (i,⟨j+1,hj⟩))
+          from ⟨rfl, Or.inl rfl⟩).reachable
+  exact fun v w => (h v).symm.trans (h w)
+
+private theorem no_spider_one_iff_degree {V : Type*} [Finite V] (G : SimpleGraph V) (hA : G.IsAcyclic) :
+    (¬ Nonempty (spider 1 ↪g G)) ↔ ∀ v, Nat.card (G.neighborSet v) ≤ 2 := by
+  classical
+  constructor
+  · intro h v
+    by_contra! hd
+    have hd' : 3 ≤ Nat.card (G.neighborSet v) := hd
+    let := Fintype.ofFinite (G.neighborSet v)
+    obtain ⟨e⟩ : Nonempty (Fin 3 ↪ G.neighborSet v) :=
+      Function.Embedding.nonempty_of_card_le (by simpa only [← Nat.card_eq_fintype_card, Nat.card_fin] using hd')
+    let f : Option (Fin 3 × Fin 1) → V := fun p => p.elim v (fun q => (e q.1).val)
+    have hf : Function.Injective f := by
+      intro a b hab
+      cases a <;> cases b
+      · rfl
+      · exact ((e _).2.ne hab).elim
+      · exact ((e _).2.ne hab.symm).elim
+      · have he := e.injective (Subtype.ext hab)
+        exact congrArg some (Prod.ext he (Subsingleton.elim _ _))
+    let g : spider 1 →g G := ⟨f, fun {a b} hab => by
+      cases a with
+      | none => cases b; exact hab.elim; exact (e _).2
+      | some a =>
+        cases b with
+        | none => exact ((e _).2).symm
+        | some b =>
+          change _ ∧ (a.2.val + 1 = b.2.val ∨ b.2.val + 1 = a.2.val) at hab
+          have ha := a.2.isLt
+          have hb := b.2.isLt
+          omega⟩
+    exact h ⟨embedding_of_copy_into_forest (spider_preconnected 1) hA (g.toCopy hf)⟩
+  · rintro hd ⟨e⟩
+    let x (i : Fin 3) : Option (Fin 3 × Fin 1) := some (i,0)
+    have h (i : Fin 3) : G.Adj (e none) (e (x i)) := e.map_adj_iff.mpr rfl
+    have hn (i j : Fin 3) (hij : i ≠ j) : e (x i) ≠ e (x j) := by
+      intro h'
+      exact hij (congrArg Prod.fst (Option.some.inj (e.injective h')))
+    have h₁ := three_neighbors_le_card (h 0) (h 1) (h 2)
+      (hn 0 1 (by decide)) (hn 0 2 (by decide)) (hn 1 2 (by decide))
+    have h₂ := hd (e none)
+    omega
+
+private def spider_incl (k : ℕ) : spider k ↪g spider (k+1) where
+  toFun := Option.map fun p => (p.1,p.2.castSucc)
+  inj' := by
+    intro a b h
+    cases a <;> cases b <;> simp_all [Option.map, Prod.ext_iff]
+  map_rel_iff' := by
+    intro a b
+    cases a <;> cases b <;> rfl
+
+private def tip (k : ℕ) (i : Fin 3) : Option (Fin 3 × Fin (k+1)) := some (i,Fin.last k)
+
+private def previous (k : ℕ) (i : Fin 3) : Option (Fin 3 × Fin (k+1)) :=
+  if k = 0 then none else some (i,⟨k-1,by omega⟩)
+
+private theorem spider_tip_adj (k : ℕ) (i : Fin 3) (v : Option (Fin 3 × Fin (k+1))) :
+    (spider (k+1)).Adj (tip k i) v ↔ v = previous k i := by
+  cases v with
+  | none =>
+    change k = 0 ↔ none = previous k i
+    by_cases h : k = 0 <;> simp [previous, h]
+  | some v =>
+    obtain ⟨j,w⟩ := v
+    have hw := w.isLt
+    change i = j ∧ (k+1 = w.val ∨ w.val+1 = k) ↔ some (j,w) = previous k i
+    by_cases h : k = 0
+    · simp [previous, h]
+      omega
+    · simp only [previous, if_neg h, Option.some.injEq, Prod.mk.injEq, Fin.ext_iff]
+      constructor
+      · rintro ⟨hij, hw'⟩
+        exact ⟨hij.symm, by omega⟩
+      · rintro ⟨hij, hw'⟩
+        exact ⟨hij.symm, Or.inr (by omega)⟩
+
+private theorem spider_old_vertex_has_two_neighbors (k : ℕ) (v : Option (Fin 3 × Fin (k+1))) :
+    ∃ a b, (spider (k+2)).Adj (spider_incl (k+1) v) a ∧
+      (spider (k+2)).Adj (spider_incl (k+1) v) b ∧ a ≠ b := by
+  cases v with
+  | none =>
+    exact ⟨some (0,0), some (1,0), rfl, rfl,
+      fun H => (by decide : (0 : Fin 3) ≠ 1) (congrArg Prod.fst (Option.some.inj H))⟩
+  | some v =>
+    obtain ⟨i,w⟩ := v
+    let next : Fin (k+2) := ⟨w.val+1, by have := w.isLt; omega⟩
+    by_cases hw : w.val = 0
+    · exact ⟨none, some (i,next), hw, ⟨rfl,Or.inl rfl⟩, by simp⟩
+    · let prev : Fin (k+2) := ⟨w.val-1,by have := w.isLt; omega⟩
+      refine ⟨some (i,prev), some (i,next), ⟨rfl,Or.inr ?_⟩, ⟨rfl,Or.inl rfl⟩, ?_⟩
+      · change w.val-1+1 = w.val
+        omega
+      · intro he
+        have hn := congrArg (fun p : Fin 3 × Fin (k+2) => p.2.val) (Option.some.inj he)
+        change w.val-1 = w.val+1 at hn
         omega
 
-end paths
+private theorem spider_restrict {V : Type*} [Finite V] (G : SimpleGraph V) (k : ℕ)
+    (e : spider (k+2) ↪g G) : Nonempty (spider (k+1) ↪g pruned G) := by
+  have h (v : Option (Fin 3 × Fin (k+1))) : Nat.card (G.neighborSet (e (spider_incl (k+1) v))) ≠ 1 := by
+    intro he
+    obtain ⟨a,b,ha,hb,hab⟩ := spider_old_vertex_has_two_neighbors k v
+    exact e.injective.ne hab (Set.ncard_le_one_iff_subsingleton.mp he.le
+      (e.map_adj_iff.mpr ha) (e.map_adj_iff.mpr hb))
+  exact ⟨⟨⟨fun v => ⟨e (spider_incl (k+1) v), h v⟩,
+    fun _ _ he => (spider_incl (k+1)).injective (e.injective (congrArg Subtype.val he))⟩,
+    fun {_ _} => e.map_adj_iff.trans (spider_incl (k+1)).map_adj_iff⟩⟩
 
-end OMA.Sol_mo_415193
+private theorem spider_grow {V : Type*} [Finite V] (G : SimpleGraph V) (hA : G.IsAcyclic) (k : ℕ)
+    (e : spider (k+1) ↪g pruned G) : Nonempty (spider (k+2) ↪g G) := by
+  classical
+  let g : spider (k+1) ↪g G :=
+    ⟨⟨fun v => (e v).val, fun _ _ he => e.injective (Subtype.ext he)⟩,
+      fun {_ _} => e.map_adj_iff⟩
+  have he (i : Fin 3) : (G.neighborSet (g (tip k i))).Nontrivial := by
+    have hadj : G.Adj (g (tip k i)) (g (previous k i)) := g.map_adj_iff.mpr ((spider_tip_adj ..).mpr rfl)
+    by_contra H
+    have hs := Set.ncard_le_one_iff_subsingleton.mpr (Set.not_nontrivial_iff.mp H)
+    have hn : 1 ≤ (G.neighborSet (g (tip k i))).ncard := (Set.ncard_pos (Set.toFinite _)).mpr ⟨_, hadj⟩
+    exact (e (tip k i)).2 (le_antisymm hs hn)
+  have hex (i : Fin 3) : ∃ v, G.Adj (g (tip k i)) v ∧ v ≠ g (previous k i) := by
+    obtain ⟨a,ha,b,hb,hab⟩ := he i
+    by_cases H : a = g (previous k i)
+    · exact ⟨b,hb,fun h => hab (H.trans h.symm)⟩
+    · exact ⟨a,ha,H⟩
+  choose fresh hfresh hprev using hex
+  have hout (i : Fin 3) (v : Option (Fin 3 × Fin (k+1))) : fresh i ≠ g v := by
+    intro h
+    have hh := g.map_adj_iff.mp (h ▸ hfresh i)
+    exact hprev i (h.trans (congrArg g ((spider_tip_adj ..).mp hh)))
+  have hnew : Function.Injective fresh := by
+    intro i j h
+    by_contra! hij
+    have htip : tip k i ≠ tip k j := fun he => hij (congrArg Prod.fst (Option.some.inj he))
+    let a := g (tip k i)
+    let b := g (tip k j)
+    have hab : a ≠ b := g.injective.ne htip
+    have ha : G.Adj a (fresh i) := hfresh i
+    have hb : G.Adj b (fresh i) := h.symm ▸ hfresh j
+    let q : G.Walk a b := .cons ha (.cons hb.symm .nil)
+    have hq : q.IsPath := by simp [q, Walk.isPath_def, ha.ne, hb.ne.symm, hab]
+    obtain ⟨p,hp⟩ := (spider_preconnected (k+1)).exists_isPath (tip k i) (tip k j)
+    have hEq := congrArg (fun r : G.Path a b => r.1.support)
+      ((hA.subsingleton_path a b).elim ⟨p.map g.toHom,hp.map g.injective⟩ ⟨q,hq⟩)
+    change (p.map g.toHom).support = q.support at hEq
+    have hin : fresh i ∈ q.support := by simp [q]
+    rw [← hEq, Walk.support_map] at hin
+    obtain ⟨v,_,hv⟩ := List.mem_map.mp hin
+    exact hout i v hv.symm
+  let f : Option (Fin 3 × Fin (k+2)) → V
+    | none => g none
+    | some (i,j) => Fin.lastCases (fresh i) (fun w => g (some (i,w))) j
+  have f_old (v : Option (Fin 3 × Fin (k+1))) : f (spider_incl (k+1) v) = g v := by
+    cases v with
+    | none => rfl
+    | some v =>
+      obtain ⟨i,j⟩ := v
+      change f (some (i,j.castSucc)) = g (some (i,j))
+      simp [f]
+  have f_new (i : Fin 3) : f (tip (k+1) i) = fresh i := by simp [f, tip]
+  have parts (v : Option (Fin 3 × Fin (k+2))) :
+      (∃ w, v = spider_incl (k+1) w) ∨ (∃ i, v = tip (k+1) i) := by
+    cases v with
+    | none => exact Or.inl ⟨none,rfl⟩
+    | some v =>
+      obtain ⟨i,j⟩ := v
+      cases j using Fin.lastCases with
+      | last => exact Or.inr ⟨i,rfl⟩
+      | cast j => exact Or.inl ⟨some (i,j),rfl⟩
+  have injective : Function.Injective f := by
+    intro a b hab
+    rcases parts a with ⟨v,rfl⟩ | ⟨i,rfl⟩ <;> rcases parts b with ⟨w,rfl⟩ | ⟨j,rfl⟩
+    · simpa only [f_old, g.injective.eq_iff, (spider_incl (k+1)).injective.eq_iff] using hab
+    · rw [f_old, f_new] at hab
+      exact (hout j v hab.symm).elim
+    · rw [f_new, f_old] at hab
+      exact (hout i w hab).elim
+    · rw [f_new, f_new] at hab
+      exact congrArg (tip (k+1)) (hnew hab)
+  have hprevious (i : Fin 3) : previous (k+1) i = spider_incl (k+1) (tip k i) := by
+    change previous (k+1) i = some (i,(Fin.last k).castSucc)
+    simp [previous, Fin.ext_iff]
+  let hom : spider (k+2) →g G := ⟨f, fun {a b} hab => by
+    rcases parts a with ⟨v,rfl⟩ | ⟨i,rfl⟩ <;> rcases parts b with ⟨w,rfl⟩ | ⟨j,rfl⟩
+    · rw [f_old, f_old]
+      exact g.map_adj_iff.mpr ((spider_incl (k+1)).map_adj_iff.mp hab)
+    · have hv := (spider_tip_adj _ _ _).mp hab.symm
+      rw [hprevious] at hv
+      rw [f_old, f_new, (spider_incl (k+1)).injective hv]
+      exact hfresh j
+    · have hw := (spider_tip_adj _ _ _).mp hab
+      rw [hprevious] at hw
+      rw [f_new, f_old, (spider_incl (k+1)).injective hw]
+      exact (hfresh i).symm
+    · change _ ∧ (k+1+1 = k+1 ∨ k+1+1 = k+1) at hab
+      omega⟩
+  exact ⟨embedding_of_copy_into_forest (spider_preconnected _) hA (hom.toCopy injective)⟩
 
-open OMA.Sol_mo_415193 in
+private theorem spider_succ_iff_pruned {V : Type*} [Finite V] (G : SimpleGraph V) (hA : G.IsAcyclic) (k : ℕ) :
+    Nonempty (spider (k+2) ↪g G) ↔ Nonempty (spider (k+1) ↪g pruned G) :=
+  ⟨fun ⟨e⟩ => spider_restrict G k e, fun ⟨e⟩ => spider_grow G hA k e⟩
+
+private theorem pruned_acyclic {V : Type*} {G : SimpleGraph V} (hA : G.IsAcyclic) :
+    (pruned G).IsAcyclic := hA.induce _
+
+private theorem pathShape_iff_no_spider {V : Type*} [Finite V] (G : SimpleGraph V)
+    (hP : G.Preconnected) (hA : G.IsAcyclic) : PathShape G ↔ ¬ Nonempty (spider 1 ↪g G) :=
+  (pathShape_iff_degree G hP hA).trans (no_spider_one_iff_degree G hA).symm
+
+private theorem no_complemented_spider {V : Type*} (G : SimpleGraph V) (k : ℕ) :
+    (¬ Nonempty (spider k ↪g Gᶜ)) ↔ ¬ Nonempty ((spider k)ᶜ ↪g G) := by
+  have e : (spider k ↪g Gᶜ) ≃ ((spider k)ᶜ ↪g Gᶜᶜ) := Embedding.complEquiv
+  simpa only [compl_compl] using e.nonempty_congr.not
+
+/-- Complements of trees and their path, caterpillar, and lobster cases. -/
 theorem OMA.solution : type_of% @OMA.S_mo_415193.main := by
-  refine ⟨fun n G hn => part1 n G hn, fun n G hT => ⟨partA G hT, partB G hT,
-    fun h2 => partC G hT (by simpa using h2), partD G hT, partE G hT, partF G hT⟩⟩
+  constructor
+  · intro n G hn
+    let : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+    exact maximal_noBiclique G
+  · intro n G hT
+    have hP := hT.connected.preconnected
+    have hA := hT.isAcyclic
+    have hP₁ := pruned_preconnected hP
+    have hA₁ := pruned_acyclic hA
+    have hP₂ := pruned_preconnected hP₁
+    have hA₂ := pruned_acyclic hA₁
+    refine ⟨complement_coloring G hT, chordal_iff_diameter G hT, ?_,
+      pathShape_iff_degree Gᶜ hP hA, ?_, ?_⟩
+    · intro hn
+      let := Fin.nontrivial_iff_two_le.mpr hn
+      rw [disconnected_iff_isolate G hA]
+      exact ⟨fun ⟨v, hv⟩ => ⟨v, hv, fun _ _ => clique_of_isolate G hA hv⟩,
+        fun ⟨v, hv, _⟩ => ⟨v,hv⟩⟩
+    · rw [compl_delete_eq]
+      exact (pathShape_iff_no_spider _ hP₁ hA₁).trans
+        ((spider_succ_iff_pruned Gᶜ hA 0).not.symm.trans (no_complemented_spider G 2))
+    · refine (Iff.of_eq (congrArg (fun H => PathShape H) (compl_delete_eq (deleteCodegreeOne G)))).trans ?_
+      refine (Iff.of_eq (congrArg (fun H => PathShape (pruned H)) (compl_delete_eq G))).trans ?_
+      exact (pathShape_iff_no_spider _ hP₂ hA₂).trans
+        ((spider_succ_iff_pruned _ hA₁ 0).not.symm.trans
+          ((spider_succ_iff_pruned Gᶜ hA 1).not.symm.trans (no_complemented_spider G 3)))

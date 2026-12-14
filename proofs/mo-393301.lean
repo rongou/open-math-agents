@@ -5,8 +5,6 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Measure.OpenPos
 
 /-!
 Proof of `OMA.S_mo_393301.main` (MathOverflow 393301):
@@ -28,10 +26,6 @@ open OMA.S_mo_393301 MeasureTheory
 open scoped ContDiff
 
 private def rSq (p : ℝ × ℝ) : ℝ := p.1 ^ 2 + p.2 ^ 2
-
-private lemma isOpen_unitDisc : IsOpen unitDisc := by
-  have hcont : Continuous rSq := (continuous_fst.pow 2).add (continuous_snd.pow 2)
-  exact isOpen_lt hcont continuous_const
 
 private lemma partialX_eq_fderiv {f : ℝ × ℝ → ℝ} {p : ℝ × ℝ}
     (hf : DifferentiableAt ℝ f p) :
@@ -137,26 +131,29 @@ theorem OMA.solution : type_of% @OMA.S_mo_393301.main := by
     (partialX w p + p.1 * w p / (1 - rSq p)) ^ 2 +
     (partialY w p + p.2 * w p / (1 - rSq p)) ^ 2 +
     (w p) ^ 2 / (1 - rSq p)
-  have hV₁_zero : ∀ p, p ∉ tsupport w → V₁ p = 0 := by
+  have hv1 : ∀ p, p ∉ tsupport w → V₁ p = 0 := by
     intro p hp
     simp [V₁, eq_zero_of_notMem_tsupport hp, partialX_eq_zero_of_notMem_tsupport hp]
-  have hV₂_zero : ∀ p, p ∉ tsupport w → V₂ p = 0 := by
+  have hv2 : ∀ p, p ∉ tsupport w → V₂ p = 0 := by
     intro p hp
     simp [V₂, eq_zero_of_notMem_tsupport hp, partialY_eq_zero_of_notMem_tsupport hp]
-  have hdV₁_zero : ∀ p, p ∉ tsupport w → dV₁ p = 0 := by
+  have hz1 : ∀ p, p ∉ tsupport w → dV₁ p = 0 := by
     intro p hp
     have hw0 : w p = 0 := eq_zero_of_notMem_tsupport hp
     have hwx0 : partialX w p = 0 := partialX_eq_zero_of_notMem_tsupport hp
     simp [dV₁, hw0, hwx0]
-  have hdV₂_zero : ∀ p, p ∉ tsupport w → dV₂ p = 0 := by
+  have hz2 : ∀ p, p ∉ tsupport w → dV₂ p = 0 := by
     intro p hp
     have hw0 : w p = 0 := eq_zero_of_notMem_tsupport hp
     have hwy0 : partialY w p = 0 := partialY_eq_zero_of_notMem_tsupport hp
     simp [dV₂, hw0, hwy0]
-  have hG_zero : ∀ p, p ∉ tsupport w → G p = 0 := by
+  have hgz : ∀ p, p ∉ tsupport w → G p = 0 := by
     intro p hp
     simp [G, eq_zero_of_notMem_tsupport hp, partialX_eq_zero_of_notMem_tsupport hp,
       partialY_eq_zero_of_notMem_tsupport hp]
+  have hmem : ∀ p, p ∈ tsupport w → 0 < 1 - rSq p ∧ 1 - rSq p ≠ 0 := fun p hp => by
+    have hd := htsupp hp; dsimp [rSq, unitDisc] at hd ⊢
+    exact ⟨by linarith, by linarith⟩
   have hcont_rSq : Continuous rSq := (continuous_fst.pow 2).add (continuous_snd.pow 2)
   have hcont_on_compl : ∀ (f : ℝ × ℝ → ℝ), (∀ p, p ∉ tsupport w → f p = 0) →
       ∀ p, p ∉ tsupport w → ContinuousAt f p := by
@@ -166,34 +163,29 @@ theorem OMA.solution : type_of% @OMA.S_mo_393301.main := by
       filter_upwards [hopen.mem_nhds hp] with q hq
       exact hf0 q hq
     exact continuousAt_const.congr hev.symm
-  have hV₁_cont : Continuous V₁ := by
+  have hc1 : Continuous V₁ := by
     rw [continuous_iff_continuousAt]
     intro p
     by_cases hp : p ∈ tsupport w
-    · have hdisc : p ∈ unitDisc := htsupp hp
-      have hne : 1 - rSq p ≠ 0 := by dsimp [rSq, unitDisc] at hdisc ⊢; linarith
+    · have hne := (hmem p hp).2
       exact (((hw.continuous.continuousAt.mul hwx.continuous.continuousAt)).add
         ((continuous_fst.continuousAt.mul (hw.continuous.continuousAt.pow 2)).div
           (continuousAt_const.sub hcont_rSq.continuousAt) hne))
-    · exact hcont_on_compl V₁ hV₁_zero p hp
-  have hV₂_cont : Continuous V₂ := by
+    · exact hcont_on_compl V₁ hv1 p hp
+  have hc2 : Continuous V₂ := by
     rw [continuous_iff_continuousAt]
     intro p
     by_cases hp : p ∈ tsupport w
-    · have hdisc : p ∈ unitDisc := htsupp hp
-      have hne : 1 - rSq p ≠ 0 := by dsimp [rSq, unitDisc] at hdisc ⊢; linarith
+    · have hne := (hmem p hp).2
       exact (((hw.continuous.continuousAt.mul hwy.continuous.continuousAt)).add
         ((continuous_snd.continuousAt.mul (hw.continuous.continuousAt.pow 2)).div
           (continuousAt_const.sub hcont_rSq.continuousAt) hne))
-    · exact hcont_on_compl V₂ hV₂_zero p hp
-  have hdV₁_cont : Continuous dV₁ := by
+    · exact hcont_on_compl V₂ hv2 p hp
+  have hdc1 : Continuous dV₁ := by
     rw [continuous_iff_continuousAt]
     intro p
     by_cases hp : p ∈ tsupport w
-    · have hdisc : p ∈ unitDisc := htsupp hp
-      have hne : (1 - rSq p) ^ 2 ≠ 0 := by
-        have : 1 - rSq p ≠ 0 := by dsimp [rSq, unitDisc] at hdisc ⊢; linarith
-        exact pow_ne_zero 2 this
+    · have hne := pow_ne_zero 2 ((hmem p hp).2)
       refine ((hwx.continuous.continuousAt.pow 2).add
         (hw.continuous.continuousAt.mul hwxx.continuous.continuousAt)).add ?_
       refine ContinuousAt.div ?_ ((continuousAt_const.sub hcont_rSq.continuousAt).pow 2) hne
@@ -203,15 +195,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_393301.main := by
         (continuousAt_const.sub hcont_rSq.continuousAt)).add
         ((continuousAt_const.mul (continuous_fst.continuousAt.pow 2)).mul
           (hw.continuous.continuousAt.pow 2)))
-    · exact hcont_on_compl dV₁ hdV₁_zero p hp
-  have hdV₂_cont : Continuous dV₂ := by
+    · exact hcont_on_compl dV₁ hz1 p hp
+  have hdc2 : Continuous dV₂ := by
     rw [continuous_iff_continuousAt]
     intro p
     by_cases hp : p ∈ tsupport w
-    · have hdisc : p ∈ unitDisc := htsupp hp
-      have hne : (1 - rSq p) ^ 2 ≠ 0 := by
-        have : 1 - rSq p ≠ 0 := by dsimp [rSq, unitDisc] at hdisc ⊢; linarith
-        exact pow_ne_zero 2 this
+    · have hne := pow_ne_zero 2 ((hmem p hp).2)
       refine ((hwy.continuous.continuousAt.pow 2).add
         (hw.continuous.continuousAt.mul hwyy.continuous.continuousAt)).add ?_
       refine ContinuousAt.div ?_ ((continuousAt_const.sub hcont_rSq.continuousAt).pow 2) hne
@@ -221,13 +210,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_393301.main := by
         (continuousAt_const.sub hcont_rSq.continuousAt)).add
         ((continuousAt_const.mul (continuous_snd.continuousAt.pow 2)).mul
           (hw.continuous.continuousAt.pow 2)))
-    · exact hcont_on_compl dV₂ hdV₂_zero p hp
-  have hG_cont : Continuous G := by
+    · exact hcont_on_compl dV₂ hz2 p hp
+  have hgc : Continuous G := by
     rw [continuous_iff_continuousAt]
     intro p
     by_cases hp : p ∈ tsupport w
-    · have hdisc : p ∈ unitDisc := htsupp hp
-      have hne : 1 - rSq p ≠ 0 := by dsimp [rSq, unitDisc] at hdisc ⊢; linarith
+    · have hne := (hmem p hp).2
       refine (((hwx.continuous.continuousAt.add
         ((continuous_fst.continuousAt.mul hw.continuous.continuousAt).div
           (continuousAt_const.sub hcont_rSq.continuousAt) hne)).pow 2).add
@@ -236,8 +224,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_393301.main := by
             (continuousAt_const.sub hcont_rSq.continuousAt) hne)).pow 2)).add
         ((hw.continuous.continuousAt.pow 2).div
           (continuousAt_const.sub hcont_rSq.continuousAt) hne)
-    · exact hcont_on_compl G hG_zero p hp
-  have hderiv_V₁ : ∀ y x : ℝ, HasDerivAt (fun x' => V₁ (x', y)) (dV₁ (x, y)) x := by
+    · exact hcont_on_compl G hgz p hp
+  have hdv1 : ∀ y x : ℝ, HasDerivAt (fun x' => V₁ (x', y)) (dV₁ (x, y)) x := by
     intro y x
     by_cases hp : (x, y) ∈ tsupport w
     · have hdisc : (x, y) ∈ unitDisc := htsupp hp
@@ -269,10 +257,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_393301.main := by
         hopen.preimage (continuous_id.prodMk continuous_const)
       have hev : (fun x' => V₁ (x', y)) =ᶠ[nhds x] 0 := by
         filter_upwards [hpre.mem_nhds hp] with x' hx'
-        exact hV₁_zero (x', y) hx'
-      rw [hdV₁_zero (x, y) hp]
+        exact hv1 (x', y) hx'
+      rw [hz1 (x, y) hp]
       exact (hasDerivAt_const x (0 : ℝ)).congr_of_eventuallyEq hev
-  have hderiv_V₂ : ∀ x y : ℝ, HasDerivAt (fun y' => V₂ (x, y')) (dV₂ (x, y)) y := by
+  have hdv2 : ∀ x y : ℝ, HasDerivAt (fun y' => V₂ (x, y')) (dV₂ (x, y)) y := by
     intro x y
     by_cases hp : (x, y) ∈ tsupport w
     · have hdisc : (x, y) ∈ unitDisc := htsupp hp
@@ -304,15 +292,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_393301.main := by
         hopen.preimage (continuous_const.prodMk continuous_id)
       have hev : (fun y' => V₂ (x, y')) =ᶠ[nhds y] 0 := by
         filter_upwards [hpre.mem_nhds hp] with y' hy'
-        exact hV₂_zero (x, y') hy'
-      rw [hdV₂_zero (x, y) hp]
+        exact hv2 (x, y') hy'
+      rw [hz2 (x, y) hp]
       exact (hasDerivAt_const y (0 : ℝ)).congr_of_eventuallyEq hev
   have hdiv_eq : ∀ p : ℝ × ℝ, dV₁ p + dV₂ p = G p := by
     intro p
     by_cases hp : p ∈ tsupport w
-    · have hdisc : p ∈ unitDisc := htsupp hp
-      have hne : 1 - rSq p ≠ 0 := by dsimp [rSq, unitDisc] at hdisc ⊢; linarith
-      have hpde_p := hpde p hdisc
+    · have hne := (hmem p hp).2
+      have hpde_p := hpde p (htsupp hp)
       dsimp [laplacian] at hpde_p
       dsimp [dV₁, dV₂, G, rSq] at hne ⊢
       have hlap : partialX (partialX w) p + partialY (partialY w) p =
@@ -335,23 +322,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_393301.main := by
       rw [hlhs, hlap]
       field_simp [hne]
       ring
-    · rw [hdV₁_zero p hp, hdV₂_zero p hp, hG_zero p hp, add_zero]
-  have hG_nonneg : ∀ p : ℝ × ℝ, 0 ≤ G p := by
+    · rw [hz1 p hp, hz2 p hp, hgz p hp, add_zero]
+  have hgn : ∀ p : ℝ × ℝ, 0 ≤ G p := by
     intro p
     by_cases hp : p ∈ tsupport w
     · have hdisc : p ∈ unitDisc := htsupp hp
       have hpos : 0 < 1 - rSq p := by dsimp [rSq, unitDisc] at hdisc ⊢; linarith
       dsimp [G]
       positivity
-    · rw [hG_zero p hp]
+    · rw [hgz p hp]
   have hK : IsCompact (tsupport w) := hsupp
-  have hdV₁_int : Integrable dV₁ volume :=
-    hdV₁_cont.integrable_of_hasCompactSupport (hasCompactSupport_of_support_subset hK hdV₁_zero)
-  have hdV₂_int : Integrable dV₂ volume :=
-    hdV₂_cont.integrable_of_hasCompactSupport (hasCompactSupport_of_support_subset hK hdV₂_zero)
-  have hG_int : Integrable G volume :=
-    hG_cont.integrable_of_hasCompactSupport (hasCompactSupport_of_support_subset hK hG_zero)
-  have hslice_compact_x : ∀ (f : ℝ × ℝ → ℝ), (∀ p, p ∉ tsupport w → f p = 0) →
+  have hin1 : Integrable dV₁ volume :=
+    hdc1.integrable_of_hasCompactSupport (hasCompactSupport_of_support_subset hK hz1)
+  have hin2 : Integrable dV₂ volume :=
+    hdc2.integrable_of_hasCompactSupport (hasCompactSupport_of_support_subset hK hz2)
+  have hgi : Integrable G volume :=
+    hgc.integrable_of_hasCompactSupport (hasCompactSupport_of_support_subset hK hgz)
+  have hsl_x : ∀ (f : ℝ × ℝ → ℝ), (∀ p, p ∉ tsupport w → f p = 0) →
       ∀ y : ℝ, HasCompactSupport (fun x => f (x, y)) := by
     intro f hf0 y
     refine HasCompactSupport.of_support_subset_isCompact (isCompact_Icc (a := (-1 : ℝ)) (b := 1)) ?_
@@ -362,7 +349,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_393301.main := by
     have hdisc : (x, y) ∈ unitDisc := htsupp hmem
     dsimp [unitDisc] at hdisc
     constructor <;> nlinarith
-  have hslice_compact_y : ∀ (f : ℝ × ℝ → ℝ), (∀ p, p ∉ tsupport w → f p = 0) →
+  have hsl_y : ∀ (f : ℝ × ℝ → ℝ), (∀ p, p ∉ tsupport w → f p = 0) →
       ∀ x : ℝ, HasCompactSupport (fun y => f (x, y)) := by
     intro f hf0 x
     refine HasCompactSupport.of_support_subset_isCompact (isCompact_Icc (a := (-1 : ℝ)) (b := 1)) ?_
@@ -373,46 +360,45 @@ theorem OMA.solution : type_of% @OMA.S_mo_393301.main := by
     have hdisc : (x, y) ∈ unitDisc := htsupp hmem
     dsimp [unitDisc] at hdisc
     constructor <;> nlinarith
-  have hint_dV₁ : ∫ p : ℝ × ℝ, dV₁ p = 0 := by
+  have hi1 : ∫ p : ℝ × ℝ, dV₁ p = 0 := by
     change ∫ p : ℝ × ℝ, dV₁ p ∂(volume.prod volume) = 0
-    rw [MeasureTheory.integral_prod_symm dV₁ hdV₁_int]
+    rw [MeasureTheory.integral_prod_symm dV₁ hin1]
     have hinner : ∀ y : ℝ, ∫ x : ℝ, dV₁ (x, y) = 0 := by
       intro y
       have h1 : Integrable (fun x => dV₁ (x, y)) volume :=
-        (hdV₁_cont.comp (continuous_id.prodMk continuous_const)).integrable_of_hasCompactSupport
-          (hslice_compact_x dV₁ hdV₁_zero y)
+        (hdc1.comp (continuous_id.prodMk continuous_const)).integrable_of_hasCompactSupport
+          (hsl_x dV₁ hz1 y)
       have h2 : Integrable (fun x => V₁ (x, y)) volume :=
-        (hV₁_cont.comp (continuous_id.prodMk continuous_const)).integrable_of_hasCompactSupport
-          (hslice_compact_x V₁ hV₁_zero y)
-      exact MeasureTheory.integral_eq_zero_of_hasDerivAt_of_integrable (hderiv_V₁ y) h1 h2
+        (hc1.comp (continuous_id.prodMk continuous_const)).integrable_of_hasCompactSupport
+          (hsl_x V₁ hv1 y)
+      exact MeasureTheory.integral_eq_zero_of_hasDerivAt_of_integrable (hdv1 y) h1 h2
     simp [hinner]
-  have hint_dV₂ : ∫ p : ℝ × ℝ, dV₂ p = 0 := by
+  have hi2 : ∫ p : ℝ × ℝ, dV₂ p = 0 := by
     change ∫ p : ℝ × ℝ, dV₂ p ∂(volume.prod volume) = 0
-    rw [MeasureTheory.integral_prod dV₂ hdV₂_int]
+    rw [MeasureTheory.integral_prod dV₂ hin2]
     have hinner : ∀ x : ℝ, ∫ y : ℝ, dV₂ (x, y) = 0 := by
       intro x
       have h1 : Integrable (fun y => dV₂ (x, y)) volume :=
-        (hdV₂_cont.comp (continuous_const.prodMk continuous_id)).integrable_of_hasCompactSupport
-          (hslice_compact_y dV₂ hdV₂_zero x)
+        (hdc2.comp (continuous_const.prodMk continuous_id)).integrable_of_hasCompactSupport
+          (hsl_y dV₂ hz2 x)
       have h2 : Integrable (fun y => V₂ (x, y)) volume :=
-        (hV₂_cont.comp (continuous_const.prodMk continuous_id)).integrable_of_hasCompactSupport
-          (hslice_compact_y V₂ hV₂_zero x)
-      exact MeasureTheory.integral_eq_zero_of_hasDerivAt_of_integrable (hderiv_V₂ x) h1 h2
+        (hc2.comp (continuous_const.prodMk continuous_id)).integrable_of_hasCompactSupport
+          (hsl_y V₂ hv2 x)
+      exact MeasureTheory.integral_eq_zero_of_hasDerivAt_of_integrable (hdv2 x) h1 h2
     simp [hinner]
   have hint_G : ∫ p : ℝ × ℝ, G p = 0 := by
     have hfun : G = fun p => dV₁ p + dV₂ p := by
       funext p
       exact (hdiv_eq p).symm
-    rw [hfun, MeasureTheory.integral_add hdV₁_int hdV₂_int, hint_dV₁, hint_dV₂, add_zero]
-  have hG_ae : G =ᵐ[volume] 0 :=
-    (MeasureTheory.integral_eq_zero_iff_of_nonneg hG_nonneg hG_int).1 hint_G
-  have hG_eq : G = 0 :=
-    MeasureTheory.Measure.eq_of_ae_eq hG_ae hG_cont continuous_const
+    rw [hfun, MeasureTheory.integral_add hin1 hin2, hi1, hi2, add_zero]
+  have hga : G =ᵐ[volume] 0 :=
+    (MeasureTheory.integral_eq_zero_iff_of_nonneg hgn hgi).1 hint_G
+  have hge : G = 0 :=
+    MeasureTheory.Measure.eq_of_ae_eq hga hgc continuous_const
   intro p
   by_cases hp : p ∈ tsupport w
-  · have hdisc : p ∈ unitDisc := htsupp hp
-    have hpos : 0 < 1 - rSq p := by dsimp [rSq, unitDisc] at hdisc ⊢; linarith
-    have hGp : G p = 0 := congrFun hG_eq p
+  · have hpos := (hmem p hp).1
+    have hGp : G p = 0 := congrFun hge p
     dsimp [G] at hGp
     have hsq1 : 0 ≤ (partialX w p + p.1 * w p / (1 - rSq p)) ^ 2 := sq_nonneg _
     have hsq2 : 0 ≤ (partialY w p + p.2 * w p / (1 - rSq p)) ^ 2 := sq_nonneg _

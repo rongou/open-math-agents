@@ -30,8 +30,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_136131.main := by
     apply Finset.sum_eq_zero
     intro i _
     have hi : eval x (pderiv i P) = 0 := by
-      simp only [P, map_sub, pderiv_C_mul, pderiv_pow, X₀, pderiv_X,
-        map_mul, map_pow, eval_C, eval_X, map_natCast]
+      simp [P, pderiv_C_mul, pderiv_pow, X₀]
       rcases hx0 with h | h <;> simp [h] <;> ring
     rw [hi, zero_mul]
   · refine ⟨fun _ => 0, fun _ => 1, ?_, ?_, ?_⟩

@@ -1,7 +1,7 @@
 import OMAReductions.R_oeis_a035486_R1
 
 /-!
-# oeis-a035486.R1.H1: the diagonal of Kimberling's expulsion array is positive
+oeis-a035486.R1.H1: the diagonal of Kimberling's expulsion array is positive
 
 The reduction `oeis-a035486.R1` splits Kimberling's conjecture (the main diagonal of the expulsion
 array is a bijection of the positive integers) into preserving positivity, injectivity and
@@ -22,24 +22,13 @@ private lemma oma_a035486_row_pos (i : ℕ) :
   induction i using Nat.strong_induction_on with
   | _ i ih =>
     match i with
-    | 0 =>
-      intro c
-      show 1 ≤ c + 1
-      omega
-    | 1 =>
-      intro c
-      show 1 ≤ c + 1
-      omega
+    | 0 | 1 => exact fun c => Nat.succ_le_succ (Nat.zero_le c)
     | (k + 2) =>
-      have hk : ∀ c : ℕ, 1 ≤ OMA.S_oeis_a035486.row (k + 1) c := ih (k + 1) (by omega)
       intro c
       show 1 ≤ OMA.S_oeis_a035486.nextRow (k + 1) (OMA.S_oeis_a035486.row (k + 1)) c
       unfold OMA.S_oeis_a035486.nextRow
       dsimp only
-      split_ifs with h1 h2
-      · exact hk _
-      · exact hk _
-      · exact hk _
+      split_ifs <;> exact ih (k + 1) (by omega) _
 
 theorem OMA.solution : OMA.R_oeis_a035486_R1.H1 := by
   intro i _

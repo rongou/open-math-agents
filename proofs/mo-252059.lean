@@ -1,172 +1,76 @@
 import OMAStatements.S_mo_252059
-import Mathlib
+import Mathlib.NumberTheory.Niven
 
-namespace OMA.W250A
+namespace OMA.P252059
 
 open Real
 
-def sa : ℕ → ℤ × ℤ
-  | 0 => (1, 0)
-  | n + 1 => (3 * (sa n).1 - 4 * (sa n).2, 4 * (sa n).1 + 3 * (sa n).2)
+private theorem algAngle (q : ℚ) : IsAlgebraic ℚ (Complex.exp (((q : ℝ) * π : ℝ) * Complex.I)) := by
+  simpa using (Complex.isIntegral_exp_rat_mul_pi_mul_I q).tower_top (A := ℚ) |>.isAlgebraic
 
-lemma sa_pow (n : ℕ) : ((3 : ℂ) + 4 * Complex.I) ^ n = ((sa n).1 : ℂ) + ((sa n).2 : ℂ) * Complex.I := by
-  induction n with
-  | zero => simp [sa]
-  | succ n ih =>
-    rw [pow_succ, ih]
-    simp only [sa]
-    push_cast
-    ring_nf
-    rw [Complex.I_sq]
-    ring
+private theorem argAngle {θ : ℝ} (hθ : θ ∈ Set.Ioc (-π) π) :
+    Complex.arg (Complex.exp (θ * Complex.I)) = θ := by
+  rw [Complex.exp_mul_I]
+  exact Complex.arg_cos_add_sin_mul_I hθ
 
-lemma sa_mod (n : ℕ) : (sa (n + 1)).1 % 5 = 3 ∧ (sa (n + 1)).2 % 5 = 4 := by
-  induction n with
-  | zero => simp [sa]
-  | succ n ih =>
-    have e : sa (n + 1 + 1) = (3 * (sa (n+1)).1 - 4 * (sa (n+1)).2,
-      4 * (sa (n+1)).1 + 3 * (sa (n+1)).2) := rfl
-    rw [e]
-    simp only
-    omega
+end OMA.P252059
 
-lemma not_root (k : ℕ) (hk : 0 < k) :
-    (((3 : ℂ) + 4 * Complex.I) / 5) ^ k ≠ 1 := by
-  intro h
-  rw [div_pow, div_eq_one_iff_eq (by norm_num), sa_pow] at h
-  have h2 := congrArg Complex.im h
-  simp at h2
-  obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-  have := (sa_mod m).2
-  have h3 : ((5 : ℂ) ^ (m + 1)).im = 0 := by
-    rw [← Complex.ofReal_ofNat, ← Complex.ofReal_pow, Complex.ofReal_im]
-  rw [h3] at h2
-  have h4 : (sa (m + 1)).2 = 0 := by exact_mod_cast h2
-  omega
-
-lemma alg_root (t : ℝ) (q : ℤ) (M : ℕ) (hM : 0 < M) (ht : t * M = π * q) :
-    IsAlgebraic ℚ (Complex.exp (t * Complex.I)) := by
-  apply IsAlgebraic.of_pow (n := 2 * M) (by omega)
-  rw [← Complex.exp_nat_mul]
-  have : ((2 * M : ℕ) : ℂ) * ((t : ℂ) * Complex.I) = (q : ℂ) * (2 * π * Complex.I) := by
-    have ht' : (t : ℂ) * (M : ℂ) = (π : ℂ) * (q : ℂ) := by exact_mod_cast ht
-    push_cast
-    linear_combination (2 * Complex.I) * ht'
-  rw [this, Complex.exp_int_mul_two_pi_mul_I]
-  exact isAlgebraic_one
-
-end OMA.W250A
-
-open Real in
+open Real OMA.P252059 in
 theorem OMA.solution : type_of% @OMA.S_mo_252059.main := by
   intro X hX
-  -- the set S of good angles is countable
-  set S : Set ℝ := {θ : ℝ | IsAlgebraic ℚ (Complex.exp (θ * Complex.I)) ∧ θ ∈ Set.Ioc (-π) π}
-    with hS
-  have hSc : S.Countable := by
-    have hmaps : Set.MapsTo (fun θ : ℝ => Complex.exp (θ * Complex.I)) S
-        {z : ℂ | IsAlgebraic ℚ z} := fun θ hθ => hθ.1
-    refine hmaps.countable_of_injOn ?_ (Algebraic.countable ℚ ℂ)
-    intro a ha b hb hab
-    have h1 := congrArg Complex.arg hab
-    simp only at h1
-    rw [Complex.exp_mul_I, Complex.exp_mul_I, Complex.arg_cos_add_sin_mul_I ha.2,
-      Complex.arg_cos_add_sin_mul_I hb.2] at h1
-    exact h1
-  have hXc : X.Countable := by
-    have : X ⊆ (fun p : ℝ × ℝ => p.1 / p.2) '' (S ×ˢ S) := by
-      rw [hX]
-      rintro r ⟨θ, φ, h1, h2, h3, h4, _, rfl⟩
-      exact ⟨(θ, φ), ⟨⟨h1, h3⟩, ⟨h2, h4⟩⟩, rfl⟩
-    exact ((hSc.prod hSc).image _).mono this
-  have hsub : Set.range ((↑) : ℚ → ℝ) ⊆ X := by
-    rintro _ ⟨q, rfl⟩
+  rw [Set.ssubset_def, Set.ssubset_def]
+  refine ⟨⟨?_, ?_⟩, Set.subset_univ _, ?_⟩
+  · rintro _ ⟨q, rfl⟩
+    let d := |q| + 1
+    have hd : 0 < d := by dsimp [d]; positivity
+    have hd1 : 1 ≤ d := by dsimp [d]; linarith [abs_nonneg q]
+    have hb : |q / d| < 1 := by
+      rw [abs_div, abs_of_pos hd, div_lt_iff₀ hd, one_mul]
+      dsimp [d]
+      linarith
+    have hb' : |(↑(q / d) : ℝ)| < 1 := by exact_mod_cast hb
+    have ht : (0 : ℝ) < ↑(1 / d : ℚ) := by exact_mod_cast div_pos one_pos hd
+    have ht' : (↑(1 / d : ℚ) : ℝ) ≤ 1 := by exact_mod_cast (div_le_one₀ hd).2 hd1
     rw [hX]
-    set M : ℕ := q.den + q.num.natAbs with hMdef
-    have hden := q.den_pos
-    have hM : 0 < M := by omega
-    have hMR : (0 : ℝ) < M := by exact_mod_cast hM
-    have hlt : -(M : ℤ) < q.num ∧ q.num < M := by omega
-    have hlt1 : -(M : ℝ) < q.num := by exact_mod_cast hlt.1
-    have hlt2 : (q.num : ℝ) < M := by exact_mod_cast hlt.2
-    have hdenle : (q.den : ℝ) ≤ M := by
-      have : q.den ≤ M := by omega
-      exact_mod_cast this
-    have hdenR : (0 : ℝ) < q.den := by exact_mod_cast hden
-    have hpi := Real.pi_pos
-    refine ⟨π * q.num / M, π * q.den / M, ?_, ?_, ?_, ?_, ?_, ?_⟩
-    · apply OMA.W250A.alg_root _ q.num M hM
-      field_simp
-    · apply OMA.W250A.alg_root _ q.den M hM
-      field_simp
+    refine ⟨(↑(q / d) : ℝ) * π, (↑(1 / d : ℚ) : ℝ) * π,
+      algAngle (q / d), algAngle (1 / d), ?_, ?_, (mul_pos ht pi_pos).ne', ?_⟩
+    · exact ⟨by nlinarith [(abs_lt.mp hb').1, pi_pos], by nlinarith [(abs_lt.mp hb').2, pi_pos]⟩
+    · exact ⟨by linarith [mul_pos ht pi_pos, pi_pos], by nlinarith [ht', pi_pos]⟩
+    · push_cast
+      field_simp [pi_ne_zero, show (d : ℝ) ≠ 0 by exact_mod_cast hd.ne']
+  · intro hall
+    let θ := arccos (3 / 5)
+    have hc : cos θ = 3 / 5 := cos_arccos (by norm_num) (by norm_num)
+    have hs : sin θ = 4 / 5 := by
+      dsimp [θ]
+      rw [sin_arccos, show (1 : ℝ) - (3 / 5) ^ 2 = (4 / 5) ^ 2 by norm_num]
+      exact Real.sqrt_sq (by norm_num)
+    have ha : IsAlgebraic ℚ (Complex.exp (θ * Complex.I)) := by
+      rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, hc, hs]
+      have h (r : ℚ) : IsAlgebraic ℚ (r : ℂ) := isAlgebraic_algebraMap r
       push_cast
-      ring
-    · constructor
-      · rw [lt_div_iff₀ hMR]; nlinarith
-      · rw [div_le_iff₀ hMR]; nlinarith
-    · constructor
-      · rw [lt_div_iff₀ hMR]; nlinarith
-      · rw [div_le_iff₀ hMR]; nlinarith
-    · positivity
-    · rw [Rat.cast_def]
-      field_simp
-  refine ⟨(Set.ssubset_iff_of_subset hsub).2 ?_, Set.ssubset_univ_iff.2 ?_⟩
-  · refine ⟨Real.arccos (3 / 5) / π, ?_, ?_⟩
-    · rw [hX]
-      have hpi := Real.pi_pos
-      have hexp : Complex.exp ((Real.arccos (3 / 5) : ℂ) * Complex.I)
-          = ((3 : ℂ) + 4 * Complex.I) / 5 := by
-        rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
-          Real.cos_arccos (by norm_num) (by norm_num), Real.sin_arccos]
-        have : √(1 - (3 / 5 : ℝ) ^ 2) = 4 / 5 := by
-          rw [Real.sqrt_eq_iff_mul_self_eq] <;> norm_num
-        rw [this]
-        push_cast
-        ring
-      refine ⟨Real.arccos (3 / 5), π, ?_, ?_, ?_, ?_, ?_, rfl⟩
-      · rw [hexp]
-        have hI : IsIntegral ℚ Complex.I := by
-          apply IsIntegral.of_pow (n := 2) (by norm_num)
-          rw [Complex.I_sq]
-          have := isIntegral_algebraMap (R := ℚ) (A := ℂ) (x := -1)
-          simpa using this
-        have he : ((3 : ℂ) + 4 * Complex.I) / 5
-            = algebraMap ℚ ℂ (3 / 5) + algebraMap ℚ ℂ (4 / 5) * Complex.I := by
-          simp only [map_div₀, map_ofNat]
-          ring
-        rw [he]
-        exact (isIntegral_algebraMap.add (isIntegral_algebraMap.mul hI)).isAlgebraic
-      · rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi,
-          Real.sin_pi]
-        simpa using (isAlgebraic_algebraMap (-1 : ℚ) : IsAlgebraic ℚ (algebraMap ℚ ℂ (-1)))
-      · exact ⟨by linarith [Real.arccos_nonneg (3 / 5)], Real.arccos_le_pi _⟩
-      · exact ⟨by linarith, le_refl _⟩
-      · exact hpi.ne'
-    · rintro ⟨q, hq⟩
-      have hpi := Real.pi_pos
-      have ht : Real.arccos (3 / 5) * q.den = π * q.num := by
-        have h1 : Real.arccos (3 / 5) = π * q := by
-          rw [hq]; field_simp
-        rw [h1, Rat.cast_def]
-        have : (q.den : ℝ) ≠ 0 := by exact_mod_cast q.den_pos.ne'
-        field_simp
-      have hexp : Complex.exp ((Real.arccos (3 / 5) : ℂ) * Complex.I)
-          = ((3 : ℂ) + 4 * Complex.I) / 5 := by
-        rw [Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
-          Real.cos_arccos (by norm_num) (by norm_num), Real.sin_arccos]
-        have : √(1 - (3 / 5 : ℝ) ^ 2) = 4 / 5 := by
-          rw [Real.sqrt_eq_iff_mul_self_eq] <;> norm_num
-        rw [this]
-        push_cast
-        ring
-      apply OMA.W250A.not_root (2 * q.den) (by have := q.den_pos; omega)
-      rw [← hexp, ← Complex.exp_nat_mul]
-      have : ((2 * q.den : ℕ) : ℂ) * ((Real.arccos (3 / 5) : ℂ) * Complex.I)
-          = (q.num : ℂ) * (2 * π * Complex.I) := by
-        have ht' : (Real.arccos (3 / 5) : ℂ) * (q.den : ℂ) = (π : ℂ) * (q.num : ℂ) := by
-          exact_mod_cast ht
-        push_cast
-        linear_combination (2 * Complex.I) * ht'
-      rw [this, Complex.exp_int_mul_two_pi_mul_I]
+      simpa [Rat.cast_div] using (h (3 / 5)).add ((h (4 / 5)).mul Complex.isIntegral_rat_I.isAlgebraic)
+    have hm : θ / (π / 2) ∈ X := by
+      rw [hX]
+      refine ⟨θ, π / 2, ha, ?_, ⟨?_, arccos_le_pi _⟩, ⟨?_, ?_⟩, ?_, rfl⟩
+      · convert algAngle (1 / 2) using 3 <;> norm_num <;> ring
+      · linarith [arccos_nonneg (3 / 5), pi_pos]
+      · linarith [pi_pos]
+      · linarith [pi_pos]
+      · positivity
+    obtain ⟨r, hr⟩ := hall hm
+    have hθ : θ = (↑(r / 2) : ℝ) * π := by
+      push_cast
+      have := (eq_div_iff (by positivity : π / 2 ≠ 0)).1 hr
+      linarith
+    have hn := niven ⟨r / 2, hθ⟩ ⟨3 / 5, by norm_num [hc]⟩
+    norm_num [hc] at hn
   · intro h
-    exact Cardinal.not_countable_real (h ▸ hXc)
+    have hcount : X.Countable := by
+      refine (((Algebraic.countable ℚ ℂ).prod (Algebraic.countable ℚ ℂ)).image
+        (fun p : ℂ × ℂ => Complex.arg p.1 / Complex.arg p.2)).mono ?_
+      rw [hX]
+      rintro _ ⟨θ, φ, ha, hb, hθ, hφ, -, rfl⟩
+      exact ⟨(Complex.exp (θ * Complex.I), Complex.exp (φ * Complex.I)), ⟨ha, hb⟩,
+        by simp only [argAngle hθ, argAngle hφ]⟩
+    exact Cardinal.not_countable_real (hcount.mono h)

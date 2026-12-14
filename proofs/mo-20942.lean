@@ -1,511 +1,279 @@
 import OMAStatements.S_mo_20942
 
-/-!
-# Proof of MO 20942: Brownian Bridge under observational error
-
-Proof outline:
-1. Establish the master Gaussian product-factorization identity for `v₁, v₂ > 0`:
-   `gaussianPDFReal m v₁ z * gaussianPDFReal z v₂ y = gaussianPDFReal m (v₁ + v₂) y * gaussianPDFReal ((v₂ * m + v₁ * y) / (v₁ + v₂)) ((v₁ * v₂) / (v₁ + v₂)) z`
-   (along with its `ENNReal` counterpart for `gaussianPDF`).
-2. Deduce Parts 1 and 2 (diffuse-prior density ratio and Bayesian disintegration against
-   `gaussianReal (condMean V₁ V₂ y_a y_b) (S_mo_20942.condVar V₁ V₂)` via
-   `integral_gaussianReal_eq_integral_smul`).
-3. Deduce Part 3 (exact proper-prior disintegration of the 5-variable independent Gaussian random
-   walk `jointMeasure`) via Tonelli (`lintegral_prod`, `lintegral_lintegral_swap`), Gaussian
-   convolution (`gaussianReal_conv_gaussianReal`), translation (`gaussianReal_map_const_add`),
-   and two applications of the master factorization lemma (handling both `O_a = 0` and `O_a > 0`).
-4. Deduce Part 4 (flat-prior limit `V₀ → ∞`) via elementary rational-function limits.
+/- References:
+David Shor, Brownian Bridge under observational error, MathOverflow (2010), https://mathoverflow.net/questions/20942
 -/
 
-namespace OMA.P_mo_20942
-
-open MeasureTheory ProbabilityTheory Filter Topology OMA.S_mo_20942
+open MeasureTheory ProbabilityTheory Filter Topology
 open scoped ENNReal NNReal
+open OMA.S_mo_20942
 
-/-! ### Section 1: Master Gaussian product-factorization lemma -/
+namespace BrownianBridge
 
-private lemma gaussianPDFReal_mul_gaussianPDFReal
-    (m y z : ℝ) {v₁ v₂ : ℝ≥0} (hv₁ : v₁ ≠ 0) (hv₂ : v₂ ≠ 0) :
-    gaussianPDFReal m v₁ z * gaussianPDFReal z v₂ y =
-      gaussianPDFReal m (v₁ + v₂) y *
-        gaussianPDFReal (condMean v₁ v₂ m y) (S_mo_20942.condVar v₁ v₂) z := by
-  have hv1p : (0 : ℝ) < (v₁ : ℝ) := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv₁)
-  have hv2p : (0 : ℝ) < (v₂ : ℝ) := NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr hv₂)
-  have hv12p : (0 : ℝ) < (v₁ : ℝ) + (v₂ : ℝ) := add_pos hv1p hv2p
-  have hpi : (0 : ℝ) < Real.pi := Real.pi_pos
-  have hcoef : (Real.sqrt (2 * Real.pi * (v₁ : ℝ)))⁻¹ * (Real.sqrt (2 * Real.pi * (v₂ : ℝ)))⁻¹ =
-      (Real.sqrt (2 * Real.pi * ((v₁ + v₂ : ℝ≥0) : ℝ)))⁻¹ *
-        (Real.sqrt (2 * Real.pi * ((S_mo_20942.condVar v₁ v₂ : ℝ≥0) : ℝ)))⁻¹ := by
-    rw [← mul_inv, ← mul_inv, ← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity)]
-    congr 2
-    simp only [S_mo_20942.condVar, NNReal.coe_add, NNReal.coe_div, NNReal.coe_mul]
-    field_simp [hv12p.ne']
-  have hexp : -(z - m) ^ 2 / (2 * (v₁ : ℝ)) + -(y - z) ^ 2 / (2 * (v₂ : ℝ)) =
-      -(y - m) ^ 2 / (2 * ((v₁ + v₂ : ℝ≥0) : ℝ)) +
-        -(z - condMean v₁ v₂ m y) ^ 2 / (2 * ((S_mo_20942.condVar v₁ v₂ : ℝ≥0) : ℝ)) := by
-    simp only [condMean, S_mo_20942.condVar, NNReal.coe_add, NNReal.coe_div, NNReal.coe_mul]
-    field_simp [hv1p.ne', hv2p.ne', hv12p.ne']
+theorem pdf_mul (m z y : ℝ) (p q : ℝ≥0) (hp : p ≠ 0) (hq : q ≠ 0) :
+    gaussianPDFReal m p z * gaussianPDFReal z q y =
+      gaussianPDFReal m (p + q) y *
+        gaussianPDFReal (condMean p q m y) (OMA.S_mo_20942.condVar p q) z := by
+  have hp' : 0 < (p : ℝ) := by exact_mod_cast pos_of_ne_zero hp
+  have hq' : 0 < (q : ℝ) := by exact_mod_cast pos_of_ne_zero hq
+  have hs : (p : ℝ) + q ≠ 0 := by positivity
+  have hn : 2 * Real.pi * (p : ℝ) * (2 * Real.pi * q) =
+      (2 * Real.pi * ((p : ℝ) + q)) *
+        (2 * Real.pi * ((p : ℝ) * q / ((p : ℝ) + q))) := by
+    field_simp
+  have he : -(z - m)^2 / (2 * (p : ℝ)) + -(y - z)^2 / (2 * (q : ℝ)) =
+      -(y - m)^2 / (2 * ((p : ℝ) + q)) +
+        -(z - condMean p q m y)^2 / (2 * ((p : ℝ) * q / ((p : ℝ) + q))) := by
+    unfold condMean
+    field_simp
     ring
-  simp only [gaussianPDFReal_def]
-  calc (Real.sqrt (2 * Real.pi * (v₁ : ℝ)))⁻¹ * Real.exp (-(z - m) ^ 2 / (2 * (v₁ : ℝ))) *
-          ((Real.sqrt (2 * Real.pi * (v₂ : ℝ)))⁻¹ * Real.exp (-(y - z) ^ 2 / (2 * (v₂ : ℝ))))
-      = ((Real.sqrt (2 * Real.pi * (v₁ : ℝ)))⁻¹ * (Real.sqrt (2 * Real.pi * (v₂ : ℝ)))⁻¹) *
-          Real.exp (-(z - m) ^ 2 / (2 * (v₁ : ℝ)) + -(y - z) ^ 2 / (2 * (v₂ : ℝ))) := by
-        rw [Real.exp_add]; ring
-    _ = ((Real.sqrt (2 * Real.pi * ((v₁ + v₂ : ℝ≥0) : ℝ)))⁻¹ *
-            (Real.sqrt (2 * Real.pi * ((S_mo_20942.condVar v₁ v₂ : ℝ≥0) : ℝ)))⁻¹) *
-          Real.exp (-(y - m) ^ 2 / (2 * ((v₁ + v₂ : ℝ≥0) : ℝ)) +
-            -(z - condMean v₁ v₂ m y) ^ 2 / (2 * ((S_mo_20942.condVar v₁ v₂ : ℝ≥0) : ℝ))) := by
-        rw [hcoef, hexp]
-    _ = (Real.sqrt (2 * Real.pi * ((v₁ + v₂ : ℝ≥0) : ℝ)))⁻¹ *
-            Real.exp (-(y - m) ^ 2 / (2 * ((v₁ + v₂ : ℝ≥0) : ℝ))) *
-          ((Real.sqrt (2 * Real.pi * ((S_mo_20942.condVar v₁ v₂ : ℝ≥0) : ℝ)))⁻¹ *
-            Real.exp (-(z - condMean v₁ v₂ m y) ^ 2 /
-              (2 * ((S_mo_20942.condVar v₁ v₂ : ℝ≥0) : ℝ)))) := by
-        rw [Real.exp_add]; ring
+  simp only [gaussianPDFReal, OMA.S_mo_20942.condVar, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_add]
+  rw [mul_mul_mul_comm, mul_mul_mul_comm
+    ((√(2 * Real.pi * ((p : ℝ) + q)))⁻¹), ← Real.exp_add, ← Real.exp_add, he,
+    ← mul_inv, ← mul_inv, ← Real.sqrt_mul (by positivity : 0 ≤ 2 * Real.pi * (p : ℝ)),
+    ← Real.sqrt_mul (by positivity : 0 ≤ 2 * Real.pi * ((p : ℝ) + q)), hn]
 
-private lemma gaussianPDF_mul_gaussianPDF
-    (m y z : ℝ) {v₁ v₂ : ℝ≥0} (hv₁ : v₁ ≠ 0) (hv₂ : v₂ ≠ 0) :
-    gaussianPDF m v₁ z * gaussianPDF z v₂ y =
-      gaussianPDF m (v₁ + v₂) y *
-        gaussianPDF (condMean v₁ v₂ m y) (S_mo_20942.condVar v₁ v₂) z := by
-  simp only [gaussianPDF]
-  rw [← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _),
-    ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _),
-    gaussianPDFReal_mul_gaussianPDFReal m y z hv₁ hv₂]
+theorem pdf_mul_enn (m z y : ℝ) (p q : ℝ≥0) (hp : p ≠ 0) (hq : q ≠ 0) :
+    gaussianPDF m p z * gaussianPDF z q y =
+      gaussianPDF m (p + q) y *
+        gaussianPDF (condMean p q m y) (OMA.S_mo_20942.condVar p q) z := by
+  simp only [gaussianPDF, ← ENNReal.ofReal_mul (gaussianPDFReal_nonneg _ _ _)]
+  rw [pdf_mul m z y p q hp hq]
 
-private lemma gaussianPDFReal_shift (m : ℝ) (v : ℝ≥0) (x : ℝ) :
-    gaussianPDFReal 0 v (x - m) = gaussianPDFReal m v x := by
-  simp [gaussianPDFReal_def]
-
-private lemma var1_ne_zero {a t σ : ℝ} (hat : a < t) (hσ : 0 < σ) (Oa : ℝ≥0) :
-    var1 a t σ Oa ≠ 0 := by
-  have hpos : (0 : ℝ) < (t - a) * σ ^ 2 := mul_pos (sub_pos.mpr hat) (sq_pos_of_pos hσ)
-  have h1 : (0 : ℝ≥0) < Real.toNNReal ((t - a) * σ ^ 2) := Real.toNNReal_pos.mpr hpos
-  exact ne_of_gt (add_pos_of_pos_of_nonneg h1 (by positivity))
-
-private lemma var2_ne_zero {t b σ : ℝ} (htb : t < b) (hσ : 0 < σ) (Ob : ℝ≥0) :
-    var2 t b σ Ob ≠ 0 := by
-  have hpos : (0 : ℝ) < (b - t) * σ ^ 2 := mul_pos (sub_pos.mpr htb) (sq_pos_of_pos hσ)
-  have h1 : (0 : ℝ≥0) < Real.toNNReal ((b - t) * σ ^ 2) := Real.toNNReal_pos.mpr hpos
-  exact ne_of_gt (add_pos_of_pos_of_nonneg h1 (by positivity))
-
-private lemma postVar1_ne_zero {a t σ : ℝ} (hat : a < t) (hσ : 0 < σ) (V₀ Oa : ℝ≥0) :
-    postVar1 a t σ V₀ Oa ≠ 0 := by
-  have hpos : (0 : ℝ) < (t - a) * σ ^ 2 := mul_pos (sub_pos.mpr hat) (sq_pos_of_pos hσ)
-  have h1 : (0 : ℝ≥0) < Real.toNNReal ((t - a) * σ ^ 2) := Real.toNNReal_pos.mpr hpos
-  exact ne_of_gt (add_pos_of_pos_of_nonneg h1 (by positivity))
-
-private lemma condVar_ne_zero {v₁ v₂ : ℝ≥0} (hv₁ : v₁ ≠ 0) (hv₂ : v₂ ≠ 0) :
-    S_mo_20942.condVar v₁ v₂ ≠ 0 := by
-  unfold S_mo_20942.condVar
-  have h1 : 0 < v₁ := pos_iff_ne_zero.mpr hv₁
-  have h2 : 0 < v₂ := pos_iff_ne_zero.mpr hv₂
-  exact ne_of_gt (div_pos (mul_pos h1 h2) (add_pos h1 h2))
-
-/-! ### Section 2: Parts 1 and 2 (diffuse-prior density ratio and disintegration) -/
-
-private lemma part1 {a t b σ : ℝ} {Oa Ob : ℝ≥0} (hat : a < t) (htb : t < b) (hσ : 0 < σ)
-    (ya yb z : ℝ) :
-    gaussianPDFReal 0 (var1 a t σ Oa) (z - ya) *
-      gaussianPDFReal 0 (var2 t b σ Ob) (yb - z) /
-      gaussianPDFReal 0 (var1 a t σ Oa + var2 t b σ Ob) (yb - ya) =
-    gaussianPDFReal (condMean (var1 a t σ Oa) (var2 t b σ Ob) ya yb)
-      (S_mo_20942.condVar (var1 a t σ Oa) (var2 t b σ Ob)) z := by
-  have hv1 := var1_ne_zero hat hσ Oa
-  have hv2 := var2_ne_zero htb hσ Ob
-  have hv12 : var1 a t σ Oa + var2 t b σ Ob ≠ 0 :=
-    ne_of_gt (add_pos (pos_iff_ne_zero.mpr hv1) (pos_iff_ne_zero.mpr hv2))
-  rw [gaussianPDFReal_shift, gaussianPDFReal_shift, gaussianPDFReal_shift,
-    gaussianPDFReal_mul_gaussianPDFReal ya yb z hv1 hv2]
-  have hpos := (gaussianPDFReal_pos ya (var1 a t σ Oa + var2 t b σ Ob) yb hv12).ne'
-  exact mul_div_cancel_left₀ _ hpos
-
-private lemma part2 {a t b σ : ℝ} {Oa Ob : ℝ≥0} (hat : a < t) (htb : t < b) (hσ : 0 < σ)
-    (ya yb : ℝ) (f : ℝ → ℝ) :
-    ∫ z : ℝ, f z * gaussianPDFReal 0 (var1 a t σ Oa) (z - ya) *
-        gaussianPDFReal 0 (var2 t b σ Ob) (yb - z) =
-      gaussianPDFReal 0 (var1 a t σ Oa + var2 t b σ Ob) (yb - ya) *
-        ∫ z : ℝ, f z ∂(gaussianReal (condMean (var1 a t σ Oa) (var2 t b σ Ob) ya yb)
-          (S_mo_20942.condVar (var1 a t σ Oa) (var2 t b σ Ob))) := by
-  have hv1 := var1_ne_zero hat hσ Oa
-  have hv2 := var2_ne_zero htb hσ Ob
-  have hvc := condVar_ne_zero hv1 hv2
-  rw [integral_gaussianReal_eq_integral_smul hvc, ← integral_const_mul]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun z => ?_)
-  dsimp only
-  have hmul := gaussianPDFReal_mul_gaussianPDFReal ya yb z hv1 hv2
-  rw [gaussianPDFReal_shift, gaussianPDFReal_shift, gaussianPDFReal_shift, smul_eq_mul]
-  calc f z * gaussianPDFReal ya (var1 a t σ Oa) z * gaussianPDFReal z (var2 t b σ Ob) yb
-      = f z * (gaussianPDFReal ya (var1 a t σ Oa) z * gaussianPDFReal z (var2 t b σ Ob) yb) := by
-          ring
-    _ = f z * (gaussianPDFReal ya (var1 a t σ Oa + var2 t b σ Ob) yb *
-          gaussianPDFReal (condMean (var1 a t σ Oa) (var2 t b σ Ob) ya yb)
-            (S_mo_20942.condVar (var1 a t σ Oa) (var2 t b σ Ob)) z) := by rw [hmul]
-    _ = gaussianPDFReal ya (var1 a t σ Oa + var2 t b σ Ob) yb *
-          (gaussianPDFReal (condMean (var1 a t σ Oa) (var2 t b σ Ob) ya yb)
-            (S_mo_20942.condVar (var1 a t σ Oa) (var2 t b σ Ob)) z * f z) := by ring
-
-/-! ### Section 3: Part 3 (exact proper-prior 5-variable disintegration) -/
-
-private lemma lintegral_gaussianReal_eq_mul {μ : ℝ} {v : ℝ≥0} (hv : v ≠ 0)
-    {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ x, f x ∂(gaussianReal μ v) = ∫⁻ x, gaussianPDF μ v x * f x := by
-  rw [gaussianReal_of_var_ne_zero μ hv]
-  exact lintegral_withDensity_eq_lintegral_mul volume (measurable_gaussianPDF μ v) hf
-
-private lemma lintegral_gaussianReal_add_gaussianReal
-    {m₁ m₂ : ℝ} {v₁ v₂ : ℝ≥0} {f : ℝ → ℝ≥0∞} (hf : Measurable f) :
-    ∫⁻ x, (∫⁻ y, f (x + y) ∂(gaussianReal m₂ v₂)) ∂(gaussianReal m₁ v₁) =
-      ∫⁻ u, f u ∂(gaussianReal (m₁ + m₂) (v₁ + v₂)) := by
-  rw [← gaussianReal_conv_gaussianReal]
-  have hconv : (gaussianReal m₁ v₁ ∗ gaussianReal m₂ v₂) =
-      ((gaussianReal m₁ v₁).prod (gaussianReal m₂ v₂)).map (fun p : ℝ × ℝ => p.1 + p.2) := rfl
-  rw [hconv, lintegral_map hf measurable_add]
-  exact (lintegral_prod (fun p : ℝ × ℝ => f (p.1 + p.2)) (hf.comp measurable_add).aemeasurable).symm
-
-private lemma lintegral_gaussianReal_const_add {m c : ℝ} {v : ℝ≥0} {f : ℝ → ℝ≥0∞}
-    (hf : Measurable f) :
-    ∫⁻ x, f (c + x) ∂(gaussianReal m v) = ∫⁻ y, f y ∂(gaussianReal (c + m) v) := by
-  rw [add_comm c m, ← gaussianReal_map_const_add c, lintegral_map hf (measurable_const_add c)]
-
-private lemma measurable_gaussianPDF_uncurry (v : ℝ≥0) :
-    Measurable (fun p : ℝ × ℝ => gaussianPDF p.1 v p.2) := by
-  have heq : (fun p : ℝ × ℝ => gaussianPDF p.1 v p.2) =
-      (fun r : ℝ × ℝ≥0 × ℝ => ENNReal.ofReal (gaussianPDFReal r.1 r.2.1 r.2.2)) ∘
-        (fun p : ℝ × ℝ => (p.1, v, p.2)) := rfl
-  rw [heq]
-  exact (ENNReal.measurable_ofReal.comp measurable_uncurry_gaussianPDFReal).comp
-    (measurable_fst.prodMk (measurable_const.prodMk measurable_snd))
-
-private lemma measurable_F_helper (v : ℝ≥0) (h : ℝ → ℝ → ℝ → ℝ≥0∞)
-    (hh : Measurable (fun q : ℝ × ℝ × ℝ => h q.1 q.2.1 q.2.2)) :
-    Measurable (fun p : ℝ × ℝ => ∫⁻ yb, gaussianPDF p.2 v yb * h p.1 p.2 yb) := by
-  have hm1 : Measurable (fun q : (ℝ × ℝ) × ℝ => gaussianPDF q.1.2 v q.2) := by
-    have heq : (fun q : (ℝ × ℝ) × ℝ => gaussianPDF q.1.2 v q.2) =
-        (fun p : ℝ × ℝ => gaussianPDF p.1 v p.2) ∘ (fun q : (ℝ × ℝ) × ℝ => (q.1.2, q.2)) := rfl
-    rw [heq]
-    have hmap : Measurable (fun q : (ℝ × ℝ) × ℝ => (q.1.2, q.2)) :=
-      (measurable_snd.comp (measurable_fst : Measurable fun q : (ℝ × ℝ) × ℝ => q.1)).prodMk
-        measurable_snd
-    exact Measurable.comp (measurable_gaussianPDF_uncurry v) hmap
-  have hm2 : Measurable (fun q : (ℝ × ℝ) × ℝ => h q.1.1 q.1.2 q.2) := by
-    have heq : (fun q : (ℝ × ℝ) × ℝ => h q.1.1 q.1.2 q.2) =
-        (fun r : ℝ × ℝ × ℝ => h r.1 r.2.1 r.2.2) ∘
-          (fun q : (ℝ × ℝ) × ℝ => (q.1.1, q.1.2, q.2)) := rfl
-    rw [heq]
-    have hf : Measurable (fun q : (ℝ × ℝ) × ℝ => q.1) := measurable_fst
-    have hmap : Measurable (fun q : (ℝ × ℝ) × ℝ => (q.1.1, q.1.2, q.2)) :=
-      (measurable_fst.comp hf).prodMk ((measurable_snd.comp hf).prodMk measurable_snd)
-    exact Measurable.comp hh hmap
-  exact (hm1.mul hm2).lintegral_prod_right
-
-private lemma part3_step1 {vw1 vw2 V₀ Oa Ob : ℝ≥0} {μ₀ : ℝ}
-    (hV2_ne : vw2 + Ob ≠ 0)
-    (h : ℝ → ℝ → ℝ → ℝ≥0∞) (hh : Measurable (fun q : ℝ × ℝ × ℝ => h q.1 q.2.1 q.2.2)) :
-    ∫⁻ ω : ℝ × ℝ × ℝ × ℝ × ℝ,
-        h (ω.1 + ω.2.2.2.1) (ω.1 + ω.2.1) (ω.1 + ω.2.1 + ω.2.2.1 + ω.2.2.2.2)
-        ∂((gaussianReal μ₀ V₀).prod
-          ((gaussianReal 0 vw1).prod
-            ((gaussianReal 0 vw2).prod ((gaussianReal 0 Oa).prod (gaussianReal 0 Ob))))) =
-      ∫⁻ za, (∫⁻ ea, (∫⁻ w1,
-        (∫⁻ yb, gaussianPDF (za + w1) (vw2 + Ob) yb * h (za + ea) (za + w1) yb)
-        ∂(gaussianReal 0 vw1)) ∂(gaussianReal 0 Oa)) ∂(gaussianReal μ₀ V₀) := by
-  let F : ℝ → ℝ → ℝ≥0∞ := fun ya z => ∫⁻ yb, gaussianPDF z (vw2 + Ob) yb * h ya z yb
-  have hmeas_full : Measurable (fun ω : ℝ × ℝ × ℝ × ℝ × ℝ =>
-      h (ω.1 + ω.2.2.2.1) (ω.1 + ω.2.1) (ω.1 + ω.2.1 + ω.2.2.1 + ω.2.2.2.2)) := by
-    have m1 : Measurable (fun ω : ℝ × ℝ × ℝ × ℝ × ℝ => ω.1) := measurable_fst
-    have m2 : Measurable (fun ω : ℝ × ℝ × ℝ × ℝ × ℝ => ω.2.1) := measurable_fst.comp measurable_snd
-    have m3 : Measurable (fun ω : ℝ × ℝ × ℝ × ℝ × ℝ => ω.2.2.1) :=
-      measurable_fst.comp (measurable_snd.comp measurable_snd)
-    have m4 : Measurable (fun ω : ℝ × ℝ × ℝ × ℝ × ℝ => ω.2.2.2.1) :=
-      measurable_fst.comp (measurable_snd.comp (measurable_snd.comp measurable_snd))
-    have m5 : Measurable (fun ω : ℝ × ℝ × ℝ × ℝ × ℝ => ω.2.2.2.2) :=
-      measurable_snd.comp (measurable_snd.comp (measurable_snd.comp measurable_snd))
-    exact hh.comp ((m1.add m4).prodMk ((m1.add m2).prodMk (((m1.add m2).add m3).add m5)))
-  have hF_meas : Measurable (fun p : ℝ × ℝ => F p.1 p.2) :=
-    measurable_F_helper (vw2 + Ob) h hh
-  rw [lintegral_prod _ hmeas_full.aemeasurable]
-  refine lintegral_congr fun za => ?_
-  have hm1 : Measurable (fun p : ℝ × ℝ × ℝ × ℝ =>
-      h (za + p.2.2.1) (za + p.1) (za + p.1 + p.2.1 + p.2.2.2)) :=
-    hmeas_full.comp (measurable_const.prodMk measurable_id)
-  rw [lintegral_prod _ hm1.aemeasurable]
-  have hinner : ∀ w1 : ℝ,
-      ∫⁻ p : ℝ × ℝ × ℝ, h (za + p.2.1) (za + w1) (za + w1 + p.1 + p.2.2)
-          ∂((gaussianReal 0 vw2).prod ((gaussianReal 0 Oa).prod (gaussianReal 0 Ob))) =
-        ∫⁻ ea, F (za + ea) (za + w1) ∂(gaussianReal 0 Oa) := by
-    intro w1
-    have hm2 : Measurable (fun p : ℝ × ℝ × ℝ =>
-        h (za + p.2.1) (za + w1) (za + w1 + p.1 + p.2.2)) :=
-      hm1.comp (measurable_const.prodMk measurable_id)
-    rw [lintegral_prod _ hm2.aemeasurable]
-    have hsub : ∀ w2 : ℝ,
-        ∫⁻ q : ℝ × ℝ, h (za + q.1) (za + w1) (za + w1 + w2 + q.2)
-            ∂((gaussianReal 0 Oa).prod (gaussianReal 0 Ob)) =
-          ∫⁻ ea, (∫⁻ eb, h (za + ea) (za + w1) (za + w1 + w2 + eb) ∂(gaussianReal 0 Ob))
-            ∂(gaussianReal 0 Oa) := fun w2 =>
-      lintegral_prod _ (hm2.comp (measurable_const.prodMk measurable_id)).aemeasurable
-    simp_rw [hsub]
-    have hm3 : Measurable (fun p : (ℝ × ℝ) × ℝ =>
-        h (za + p.1.2) (za + w1) (za + w1 + p.1.1 + p.2)) :=
-      hh.comp ((measurable_const.add (measurable_snd.comp measurable_fst)).prodMk
-        (measurable_const.prodMk
-          ((measurable_const.add (measurable_fst.comp measurable_fst)).add measurable_snd)))
-    rw [lintegral_lintegral_swap hm3.lintegral_prod_right.aemeasurable]
-    refine lintegral_congr fun ea => ?_
-    have hf : Measurable (fun u : ℝ => h (za + ea) (za + w1) (za + w1 + u)) :=
-      hh.comp (measurable_const.prodMk (measurable_const.prodMk (measurable_const_add (za + w1))))
-    have hrew : ∀ w2 eb : ℝ, za + w1 + w2 + eb = za + w1 + (w2 + eb) := fun _ _ => by ring
-    simp_rw [hrew]
-    rw [lintegral_gaussianReal_add_gaussianReal hf, zero_add]
-    have hf2 : Measurable (fun yb : ℝ => h (za + ea) (za + w1) yb) :=
-      hh.comp (measurable_const.prodMk (measurable_const.prodMk measurable_id))
-    rw [lintegral_gaussianReal_const_add hf2, add_zero]
-    exact lintegral_gaussianReal_eq_mul hV2_ne hf2
-  simp_rw [hinner]
-  refine lintegral_lintegral_swap ?_
-  exact (hF_meas.comp ((measurable_const_add za |>.comp measurable_snd).prodMk
-    (measurable_const_add za |>.comp measurable_fst))).aemeasurable
-
-private lemma part3_step2 {a t σ : ℝ} {V₀ Oa : ℝ≥0} (hat : a < t) (hσ : 0 < σ)
-    (μ₀ : ℝ) (hV₀ : 0 < V₀) (F : ℝ → ℝ → ℝ≥0∞) (hF_meas : Measurable (fun p : ℝ × ℝ => F p.1 p.2)) :
-    let vw1 : ℝ≥0 := Real.toNNReal ((t - a) * σ ^ 2)
-    let V1' : ℝ≥0 := postVar1 a t σ V₀ Oa
-    (∫⁻ za, (∫⁻ ea, (∫⁻ w1, F (za + ea) (za + w1) ∂(gaussianReal 0 vw1))
-        ∂(gaussianReal 0 Oa)) ∂(gaussianReal μ₀ V₀)) =
-      ∫⁻ ya, ∫⁻ z,
-        gaussianPDF μ₀ (V₀ + Oa) ya * gaussianPDF (postMeanA μ₀ ya V₀ Oa) V1' z * F ya z := by
-  intro vw1 V1'
-  have hvw1_ne : vw1 ≠ 0 := ne_of_gt (Real.toNNReal_pos.mpr
-    (mul_pos (sub_pos.mpr hat) (sq_pos_of_pos hσ)))
-  have hV₀_ne : V₀ ≠ 0 := ne_of_gt hV₀
-  have hV1'_ne : V1' ≠ 0 := postVar1_ne_zero hat hσ V₀ Oa
-  by_cases hOa : Oa = 0
-  · subst hOa
-    simp only [gaussianReal_zero_var, lintegral_dirac, add_zero]
-    have hmean_eq : ∀ ya : ℝ, postMeanA μ₀ ya V₀ 0 = ya := fun ya => by
-      have hpos : (V₀ : ℝ) ≠ 0 := NNReal.coe_ne_zero.mpr hV₀_ne
-      simp only [postMeanA, NNReal.coe_zero, zero_mul, zero_add, add_zero]
-      field_simp [hpos]
-    have hV1'_eq : V1' = vw1 := by
-      simp [V1', postVar1, vw1]
-    have hf_outer : Measurable (fun za : ℝ => ∫⁻ w1, F za (za + w1) ∂(gaussianReal 0 vw1)) := by
-      have h1 : Measurable (fun p : ℝ × ℝ => F p.1 (p.1 + p.2)) :=
-        hF_meas.comp (measurable_fst.prodMk (measurable_fst.add measurable_snd))
-      exact h1.lintegral_prod_right
-    rw [lintegral_gaussianReal_eq_mul hV₀_ne hf_outer]
-    refine lintegral_congr fun ya => ?_
-    have hFz : Measurable (fun z : ℝ => F ya z) :=
-      hF_meas.comp (measurable_const.prodMk measurable_id)
-    rw [lintegral_gaussianReal_const_add hFz, add_zero,
-      lintegral_gaussianReal_eq_mul hvw1_ne hFz,
-      ← lintegral_const_mul' _ _ gaussianPDF_ne_top]
-    refine lintegral_congr fun z => ?_
-    rw [hmean_eq, hV1'_eq, mul_assoc]
-  · have hG_meas : ∀ za : ℝ,
-        Measurable (fun ya : ℝ => ∫⁻ w1, F ya (za + w1) ∂(gaussianReal 0 vw1)) := fun za => by
-      have h1 : Measurable (fun p : ℝ × ℝ => F p.1 (za + p.2)) :=
-        hF_meas.comp (measurable_fst.prodMk (measurable_const.add measurable_snd))
-      exact h1.lintegral_prod_right
-    have hinner_ea : ∀ za : ℝ,
-        (∫⁻ ea, (∫⁻ w1, F (za + ea) (za + w1) ∂(gaussianReal 0 vw1)) ∂(gaussianReal 0 Oa)) =
-          ∫⁻ ya, gaussianPDF za Oa ya * (∫⁻ w1, F ya (za + w1) ∂(gaussianReal 0 vw1)) := by
-      intro za
-      rw [lintegral_gaussianReal_const_add (hG_meas za), add_zero,
-        lintegral_gaussianReal_eq_mul hOa (hG_meas za)]
-    simp_rw [hinner_ea]
-    have hm_w1 : Measurable (fun p : ℝ × ℝ => ∫⁻ w1, F p.2 (p.1 + w1) ∂(gaussianReal 0 vw1)) := by
-      have h1 : Measurable (fun q : (ℝ × ℝ) × ℝ => F q.1.2 (q.1.1 + q.2)) :=
-        hF_meas.comp ((measurable_snd.comp measurable_fst).prodMk
-          ((measurable_fst.comp measurable_fst).add measurable_snd))
-      exact h1.lintegral_prod_right
-    have hf_za : Measurable (fun za : ℝ =>
-        ∫⁻ ya, gaussianPDF za Oa ya * (∫⁻ w1, F ya (za + w1) ∂(gaussianReal 0 vw1))) := by
-      have h1 : Measurable (fun p : ℝ × ℝ =>
-          gaussianPDF p.1 Oa p.2 * (∫⁻ w1, F p.2 (p.1 + w1) ∂(gaussianReal 0 vw1))) :=
-        (measurable_gaussianPDF_uncurry Oa).mul hm_w1
-      exact h1.lintegral_prod_right
-    rw [lintegral_gaussianReal_eq_mul hV₀_ne hf_za]
-    have hpull : ∀ za : ℝ,
-        gaussianPDF μ₀ V₀ za *
-          (∫⁻ ya, gaussianPDF za Oa ya * (∫⁻ w1, F ya (za + w1) ∂(gaussianReal 0 vw1))) =
-        ∫⁻ ya, gaussianPDF μ₀ V₀ za * gaussianPDF za Oa ya *
-          (∫⁻ w1, F ya (za + w1) ∂(gaussianReal 0 vw1)) := by
-      intro za
-      rw [← lintegral_const_mul' _ _ gaussianPDF_ne_top]
-      refine lintegral_congr fun ya => by rw [mul_assoc]
-    simp_rw [hpull]
-    have hm_swap : Measurable (fun p : ℝ × ℝ =>
-        gaussianPDF μ₀ V₀ p.1 * gaussianPDF p.1 Oa p.2 *
-          (∫⁻ w1, F p.2 (p.1 + w1) ∂(gaussianReal 0 vw1))) :=
-      (((measurable_gaussianPDF μ₀ V₀).comp measurable_fst).mul
-        (measurable_gaussianPDF_uncurry Oa)).mul hm_w1
-    rw [lintegral_lintegral_swap hm_swap.aemeasurable]
-    refine lintegral_congr fun ya => ?_
-    have hfac : ∀ za : ℝ,
-        gaussianPDF μ₀ V₀ za * gaussianPDF za Oa ya =
-          gaussianPDF μ₀ (V₀ + Oa) ya *
-            gaussianPDF (postMeanA μ₀ ya V₀ Oa) (S_mo_20942.condVar V₀ Oa) za := fun za =>
-      gaussianPDF_mul_gaussianPDF μ₀ ya za hV₀_ne hOa
-    simp_rw [hfac, mul_assoc]
-    have hm_inner : Measurable (fun za : ℝ => ∫⁻ w1, F ya (za + w1) ∂(gaussianReal 0 vw1)) := by
-      have h1 : Measurable (fun p : ℝ × ℝ => F ya (p.1 + p.2)) :=
-        hF_meas.comp (measurable_const.prodMk (measurable_fst.add measurable_snd))
-      exact h1.lintegral_prod_right
-    have hFz : Measurable (fun z : ℝ => F ya z) :=
-      hF_meas.comp (measurable_const.prodMk measurable_id)
-    have hconv_step :
-        (∫⁻ za, gaussianPDF (postMeanA μ₀ ya V₀ Oa) (S_mo_20942.condVar V₀ Oa) za *
-          (∫⁻ w1, F ya (za + w1) ∂(gaussianReal 0 vw1))) =
-        ∫⁻ z, gaussianPDF (postMeanA μ₀ ya V₀ Oa) V1' z * F ya z := by
-      have hvc := condVar_ne_zero hV₀_ne hOa
-      rw [← lintegral_gaussianReal_eq_mul hvc hm_inner,
-        lintegral_gaussianReal_add_gaussianReal hFz, add_zero]
-      have hv_eq : S_mo_20942.condVar V₀ Oa + vw1 = V1' := by
-        simp [S_mo_20942.condVar, V1', postVar1, vw1, add_comm]
-      rw [hv_eq]
-      exact lintegral_gaussianReal_eq_mul hV1'_ne hFz
-    rw [lintegral_const_mul' _ _ gaussianPDF_ne_top, hconv_step,
-      ← lintegral_const_mul' _ _ gaussianPDF_ne_top]
-
-private lemma part3 {a t b σ : ℝ} {Oa Ob : ℝ≥0} (hat : a < t) (htb : t < b) (hσ : 0 < σ)
-    (μ₀ : ℝ) {V₀ : ℝ≥0} (hV₀ : 0 < V₀)
-    (h : ℝ → ℝ → ℝ → ℝ≥0∞) (hh : Measurable (fun q : ℝ × ℝ × ℝ => h q.1 q.2.1 q.2.2)) :
-    ∫⁻ ω, h (ω.1 + ω.2.2.2.1) (ω.1 + ω.2.1) (ω.1 + ω.2.1 + ω.2.2.1 + ω.2.2.2.2)
-        ∂(jointMeasure a t b σ μ₀ V₀ Oa Ob) =
-      ∫⁻ ya, ∫⁻ yb,
-        gaussianPDF μ₀ (V₀ + Oa) ya *
-        gaussianPDF (postMeanA μ₀ ya V₀ Oa) (postVar1 a t σ V₀ Oa + var2 t b σ Ob) yb *
-        (∫⁻ z, h ya z yb ∂(gaussianReal (postMean a t b σ μ₀ ya yb V₀ Oa Ob)
-          (postVar a t b σ V₀ Oa Ob))) := by
-  set V1' : ℝ≥0 := postVar1 a t σ V₀ Oa
-  set V2 : ℝ≥0 := var2 t b σ Ob
-  have hV1'_ne : V1' ≠ 0 := postVar1_ne_zero hat hσ V₀ Oa
-  have hV2_ne : V2 ≠ 0 := var2_ne_zero htb hσ Ob
-  have hpostV_ne : postVar a t b σ V₀ Oa Ob ≠ 0 := condVar_ne_zero hV1'_ne hV2_ne
-  let F : ℝ → ℝ → ℝ≥0∞ := fun ya z => ∫⁻ yb, gaussianPDF z V2 yb * h ya z yb
-  have hF_meas : Measurable (fun p : ℝ × ℝ => F p.1 p.2) :=
-    measurable_F_helper V2 h hh
-  have h1 := part3_step1 (vw1 := Real.toNNReal ((t - a) * σ ^ 2))
-    (vw2 := Real.toNNReal ((b - t) * σ ^ 2)) (V₀ := V₀) (Oa := Oa) (Ob := Ob) (μ₀ := μ₀)
-    hV2_ne h hh
-  have h2 := part3_step2 (Oa := Oa) hat hσ μ₀ hV₀ F hF_meas
-  change _ = _
-  rw [show ∫⁻ ω, h (ω.1 + ω.2.2.2.1) (ω.1 + ω.2.1) (ω.1 + ω.2.1 + ω.2.2.1 + ω.2.2.2.2)
-      ∂(jointMeasure a t b σ μ₀ V₀ Oa Ob) =
-      ∫⁻ ya, ∫⁻ z, gaussianPDF μ₀ (V₀ + Oa) ya * gaussianPDF (postMeanA μ₀ ya V₀ Oa) V1' z * F ya z
-      from h1.trans h2]
-  refine lintegral_congr fun ya => ?_
-  have hstep3_inner : ∀ z : ℝ,
-      gaussianPDF μ₀ (V₀ + Oa) ya * gaussianPDF (postMeanA μ₀ ya V₀ Oa) V1' z * F ya z =
-        ∫⁻ yb, gaussianPDF μ₀ (V₀ + Oa) ya *
-          (gaussianPDF (postMeanA μ₀ ya V₀ Oa) V1' z * gaussianPDF z V2 yb) * h ya z yb := by
-    intro z
-    simp only [F]
-    rw [← lintegral_const_mul' _ _ (ENNReal.mul_ne_top gaussianPDF_ne_top gaussianPDF_ne_top)]
-    refine lintegral_congr fun yb => by ring
-  simp_rw [hstep3_inner]
-  have hm_swap : Measurable (fun p : ℝ × ℝ =>
-      gaussianPDF μ₀ (V₀ + Oa) ya *
-        (gaussianPDF (postMeanA μ₀ ya V₀ Oa) V1' p.1 * gaussianPDF p.1 V2 p.2) *
-        h ya p.1 p.2) := by
-    have hm_a : Measurable (fun p : ℝ × ℝ => gaussianPDF (postMeanA μ₀ ya V₀ Oa) V1' p.1) :=
-      (measurable_gaussianPDF _ _).comp measurable_fst
-    have hm_b : Measurable (fun p : ℝ × ℝ => gaussianPDF p.1 V2 p.2) :=
-      measurable_gaussianPDF_uncurry V2
-    have hm_c : Measurable (fun p : ℝ × ℝ => h ya p.1 p.2) :=
-      hh.comp (measurable_const.prodMk (measurable_fst.prodMk measurable_snd))
-    exact (measurable_const.mul (hm_a.mul hm_b)).mul hm_c
-  rw [lintegral_lintegral_swap hm_swap.aemeasurable]
-  refine lintegral_congr fun yb => ?_
-  have hfac2 : ∀ z : ℝ,
-      gaussianPDF (postMeanA μ₀ ya V₀ Oa) V1' z * gaussianPDF z V2 yb =
-        gaussianPDF (postMeanA μ₀ ya V₀ Oa) (V1' + V2) yb *
-          gaussianPDF (postMean a t b σ μ₀ ya yb V₀ Oa Ob) (postVar a t b σ V₀ Oa Ob) z :=
-    fun z => gaussianPDF_mul_gaussianPDF (postMeanA μ₀ ya V₀ Oa) yb z hV1'_ne hV2_ne
-  simp_rw [hfac2]
-  have hrew2 : ∀ z : ℝ,
-      gaussianPDF μ₀ (V₀ + Oa) ya *
-        (gaussianPDF (postMeanA μ₀ ya V₀ Oa) (V1' + V2) yb *
-          gaussianPDF (postMean a t b σ μ₀ ya yb V₀ Oa Ob) (postVar a t b σ V₀ Oa Ob) z) *
-        h ya z yb =
-      (gaussianPDF μ₀ (V₀ + Oa) ya * gaussianPDF (postMeanA μ₀ ya V₀ Oa) (V1' + V2) yb) *
-        (gaussianPDF (postMean a t b σ μ₀ ya yb V₀ Oa Ob) (postVar a t b σ V₀ Oa Ob) z *
-          h ya z yb) := fun z => by ring
-  simp_rw [hrew2]
-  have hhz : Measurable (fun z : ℝ => h ya z yb) :=
-    hh.comp (measurable_const.prodMk (measurable_id.prodMk measurable_const))
-  rw [lintegral_const_mul' _ _ (ENNReal.mul_ne_top gaussianPDF_ne_top gaussianPDF_ne_top),
-    ← lintegral_gaussianReal_eq_mul hpostV_ne hhz]
-
-/-! ### Section 4: Part 4 (flat-prior limit `V₀ → ∞`) -/
-
-private lemma tendsto_div_add_right (c : ℝ) (hc : 0 ≤ c) :
-    Tendsto (fun V₀ : ℝ≥0 => (V₀ : ℝ) / ((V₀ : ℝ) + c)) atTop (nhds 1) := by
-  have hV : Tendsto (fun V₀ : ℝ≥0 => (V₀ : ℝ)) atTop atTop :=
-    NNReal.tendsto_coe_atTop.mpr tendsto_id
-  have hinv : Tendsto (fun V₀ : ℝ≥0 => c / (V₀ : ℝ)) atTop (nhds 0) :=
-    tendsto_const_nhds.div_atTop hV
-  have h1 : Tendsto (fun V₀ : ℝ≥0 => (1 : ℝ) / (1 + c / (V₀ : ℝ))) atTop (nhds (1 / (1 + 0))) := by
-    refine tendsto_const_nhds.div (tendsto_const_nhds.add hinv) (by norm_num)
-  simp only [add_zero, div_one] at h1
-  refine h1.congr' ?_
-  filter_upwards [Filter.eventually_gt_atTop (0 : ℝ≥0)] with V₀ hV₀
-  have hpos : (0 : ℝ) < (V₀ : ℝ) := NNReal.coe_pos.mpr hV₀
-  have hden : (V₀ : ℝ) + c ≠ 0 := ne_of_gt (add_pos_of_pos_of_nonneg hpos hc)
-  field_simp [hpos.ne', hden]
-
-private lemma tendsto_const_div_add_right (c : ℝ) :
-    Tendsto (fun V₀ : ℝ≥0 => c / ((V₀ : ℝ) + c)) atTop (nhds 0) := by
-  have hV : Tendsto (fun V₀ : ℝ≥0 => (V₀ : ℝ) + c) atTop atTop :=
-    (NNReal.tendsto_coe_atTop.mpr tendsto_id).atTop_add tendsto_const_nhds
-  exact tendsto_const_nhds.div_atTop hV
-
-private lemma part4 {a t b σ : ℝ} {Oa Ob : ℝ≥0} (hat : a < t) (htb : t < b) (hσ : 0 < σ)
-    (μ₀ ya yb : ℝ) :
-    Tendsto (fun V₀ : ℝ≥0 => postMean a t b σ μ₀ ya yb V₀ Oa Ob) atTop
-      (nhds (condMean (var1 a t σ Oa) (var2 t b σ Ob) ya yb)) ∧
-    Tendsto (fun V₀ : ℝ≥0 => (postVar a t b σ V₀ Oa Ob : ℝ)) atTop
-      (nhds (S_mo_20942.condVar (var1 a t σ Oa) (var2 t b σ Ob) : ℝ)) := by
-  have hV1_pos : (0 : ℝ) < (var1 a t σ Oa : ℝ) :=
-    NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr (var1_ne_zero hat hσ Oa))
-  have hV2_pos : (0 : ℝ) < (var2 t b σ Ob : ℝ) :=
-    NNReal.coe_pos.mpr (pos_iff_ne_zero.mpr (var2_ne_zero htb hσ Ob))
-  have hsum_ne : (var1 a t σ Oa : ℝ) + (var2 t b σ Ob : ℝ) ≠ 0 := ne_of_gt (add_pos hV1_pos hV2_pos)
-  have hV1'_tend : Tendsto (fun V₀ : ℝ≥0 => (postVar1 a t σ V₀ Oa : ℝ)) atTop
-      (nhds (var1 a t σ Oa : ℝ)) := by
-    have hmul : Tendsto (fun V₀ : ℝ≥0 => ((V₀ : ℝ) / ((V₀ : ℝ) + (Oa : ℝ))) * (Oa : ℝ))
-        atTop (nhds (1 * (Oa : ℝ))) :=
-      (tendsto_div_add_right (Oa : ℝ) Oa.coe_nonneg).mul_const (Oa : ℝ)
-    have hadd : Tendsto (fun V₀ : ℝ≥0 =>
-        ((Real.toNNReal ((t - a) * σ ^ 2) : ℝ) + ((V₀ : ℝ) / ((V₀ : ℝ) + (Oa : ℝ))) * (Oa : ℝ)))
-        atTop (nhds ((Real.toNNReal ((t - a) * σ ^ 2) : ℝ) + 1 * (Oa : ℝ))) :=
-      tendsto_const_nhds.add hmul
-    refine hadd.congr (fun V₀ => ?_) |>.trans (by simp [var1])
-    simp only [postVar1, NNReal.coe_add, NNReal.coe_div, NNReal.coe_mul]
-    ring
-  have hmuA_tend : Tendsto (fun V₀ : ℝ≥0 => postMeanA μ₀ ya V₀ Oa) atTop (nhds ya) := by
-    have h1 : Tendsto (fun V₀ : ℝ≥0 =>
-        ((Oa : ℝ) / ((V₀ : ℝ) + (Oa : ℝ))) * μ₀ + ((V₀ : ℝ) / ((V₀ : ℝ) + (Oa : ℝ))) * ya)
-        atTop (nhds (0 * μ₀ + 1 * ya)) :=
-      ((tendsto_const_div_add_right (Oa : ℝ)).mul_const μ₀).add
-        ((tendsto_div_add_right (Oa : ℝ) Oa.coe_nonneg).mul_const ya)
-    refine h1.congr (fun V₀ => ?_) |>.trans (by simp)
-    simp only [postMeanA]
-    ring
+theorem diffuse (p q : ℝ≥0) (hp : p ≠ 0) (hq : q ≠ 0) :
+    (∀ ya yb z : ℝ, gaussianPDFReal 0 p (z - ya) * gaussianPDFReal 0 q (yb - z) /
+      gaussianPDFReal 0 (p + q) (yb - ya) =
+        gaussianPDFReal (condMean p q ya yb) (OMA.S_mo_20942.condVar p q) z) ∧
+    (∀ (ya yb : ℝ) (f : ℝ → ℝ),
+      ∫ z : ℝ, f z * gaussianPDFReal 0 p (z - ya) * gaussianPDFReal 0 q (yb - z) =
+        gaussianPDFReal 0 (p + q) (yb - ya) *
+          ∫ z : ℝ, f z ∂(gaussianReal (condMean p q ya yb) (OMA.S_mo_20942.condVar p q))) := by
+  have hs : p + q ≠ 0 := ne_of_gt (by positivity)
+  have hv : OMA.S_mo_20942.condVar p q ≠ 0 := ne_of_gt (by unfold OMA.S_mo_20942.condVar; positivity)
+  simp only [gaussianPDFReal_sub, zero_add]
   constructor
-  · unfold postMean condMean
-    refine ((tendsto_const_nhds.mul hmuA_tend).add (hV1'_tend.mul tendsto_const_nhds)).div
-      (hV1'_tend.add tendsto_const_nhds) hsum_ne
-  · simp only [postVar, S_mo_20942.condVar, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_add]
-    exact (hV1'_tend.mul tendsto_const_nhds).div (hV1'_tend.add tendsto_const_nhds) hsum_ne
+  · intro ya yb z
+    rw [pdf_mul ya z yb p q hp hq, mul_comm, mul_div_cancel_right₀ _
+      (gaussianPDFReal_pos _ _ _ hs).ne']
+  · intro ya yb f
+    rw [integral_gaussianReal_eq_integral_smul hv, ← integral_const_mul]
+    apply integral_congr_ae
+    filter_upwards [] with z
+    rw [mul_assoc, pdf_mul ya z yb p q hp hq]
+    simp only [smul_eq_mul]
+    ring
 
-end OMA.P_mo_20942
+theorem lintegral_shift (m x : ℝ) (v : ℝ≥0) (f : ℝ → ℝ≥0∞) (hf : Measurable f) :
+    ∫⁻ e, f (x + e) ∂(gaussianReal m v) =
+      ∫⁻ y, f y ∂(gaussianReal (x + m) v) := by
+  rw [add_comm x m, ← gaussianReal_map_const_add x, lintegral_map hf (by fun_prop)]
 
-theorem OMA.solution : type_of% @OMA.S_mo_20942.main :=
-  fun _a _t _b _σ _Oa _Ob hat htb hσ =>
-    ⟨fun ya yb z => OMA.P_mo_20942.part1 hat htb hσ ya yb z,
-      fun ya yb f => OMA.P_mo_20942.part2 hat htb hσ ya yb f,
-      fun μ₀ _V₀ hV₀ h hh => OMA.P_mo_20942.part3 hat htb hσ μ₀ hV₀ h hh,
-      fun μ₀ ya yb => OMA.P_mo_20942.part4 hat htb hσ μ₀ ya yb⟩
+theorem lintegral_gaussian_density (m : ℝ) (v : ℝ≥0) (hv : v ≠ 0)
+    (f : ℝ → ℝ≥0∞) (hf : Measurable f) :
+    ∫⁻ y, f y ∂(gaussianReal m v) = ∫⁻ y, gaussianPDF m v y * f y := by
+  rw [gaussianReal_of_var_ne_zero m hv]
+  exact lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF _ _) hf
+
+theorem pair_condition (m : ℝ) (p q : ℝ≥0) (hp : p ≠ 0)
+    (f : ℝ → ℝ → ℝ≥0∞) (hf : Measurable (Function.uncurry f)) :
+    ∫⁻ z, ∫⁻ e, f z (z + e) ∂(gaussianReal 0 q) ∂(gaussianReal m p) =
+      ∫⁻ y, gaussianPDF m (p + q) y *
+        (∫⁻ z, f z y ∂(gaussianReal (condMean p q m y) (OMA.S_mo_20942.condVar p q))) := by
+  have hz (y : ℝ) : Measurable (fun z => f z y) :=
+    hf.comp (show Measurable (fun z : ℝ => (z, y)) by fun_prop)
+  have hy (z : ℝ) : Measurable (f z) := hf.comp (show Measurable (fun y : ℝ => (z, y)) by fun_prop)
+  by_cases hq : q = 0
+  · subst q
+    have hm (y : ℝ) : condMean p 0 m y = y := by
+      have hp' : (p : ℝ) ≠ 0 := by exact_mod_cast hp
+      simp [condMean, hp']
+    simp only [gaussianReal_zero_var, lintegral_dirac, add_zero, hm, OMA.S_mo_20942.condVar,
+      mul_zero, zero_div]
+    exact lintegral_gaussian_density m p hp (fun y => f y y)
+      (hf.comp (show Measurable (fun y : ℝ => (y, y)) by fun_prop))
+  have hv : OMA.S_mo_20942.condVar p q ≠ 0 := ne_of_gt (by unfold OMA.S_mo_20942.condVar; positivity)
+  have hleft : ∀ z, (∫⁻ e, f z (z + e) ∂gaussianReal 0 q) =
+      ∫⁻ y, gaussianPDF z q y * f z y := by
+    intro z
+    rw [lintegral_shift 0 z q (f z) (hy z), add_zero,
+      lintegral_gaussian_density z q hq _ (hy z)]
+  simp_rw [hleft]
+  have hmarg : Measurable (fun zy : ℝ × ℝ => gaussianPDF zy.1 q zy.2) :=
+    measurable_uncurry_gaussianPDF.comp
+      (show Measurable (fun zy : ℝ × ℝ => (zy.1, q, zy.2)) by fun_prop)
+  have hmeas : Measurable (fun zy : ℝ × ℝ => gaussianPDF zy.1 q zy.2 * f zy.1 zy.2) :=
+    hmarg.mul hf
+  have hprod : Measurable (fun zy : ℝ × ℝ =>
+      (gaussianPDF m p zy.1 * gaussianPDF zy.1 q zy.2) * f zy.1 zy.2) :=
+    (((measurable_gaussianPDF m p).comp measurable_fst).mul hmarg).mul hf
+  rw [lintegral_gaussian_density m p hp _ hmeas.lintegral_prod_right']
+  calc
+    _ = ∫⁻ z, ∫⁻ y, (gaussianPDF m p z * gaussianPDF z q y) * f z y := by
+      refine lintegral_congr fun z => ?_
+      rw [← lintegral_const_mul' _ _ gaussianPDF_ne_top]
+      simp only [mul_assoc]
+    _ = ∫⁻ y, ∫⁻ z, (gaussianPDF m p z * gaussianPDF z q y) * f z y :=
+      lintegral_lintegral_swap hprod.aemeasurable
+    _ = _ := by
+      refine lintegral_congr fun y => ?_
+      rw [lintegral_gaussian_density _ _ hv _ (hz y),
+        ← lintegral_const_mul' _ _ gaussianPDF_ne_top]
+      exact lintegral_congr fun z => by rw [pdf_mul_enn m z y p q hp hq, mul_assoc]
+
+theorem lintegral_sum (m : ℝ) (p q : ℝ≥0) (f : ℝ → ℝ≥0∞) (hf : Measurable f) :
+    ∫⁻ x, ∫⁻ y, f (x + y) ∂(gaussianReal 0 q) ∂(gaussianReal m p) =
+      ∫⁻ z, f z ∂(gaussianReal m (p + q)) := by
+  rw [← lintegral_prod (fun xy : ℝ × ℝ => f (xy.1 + xy.2))
+    (hf.comp (by fun_prop)).aemeasurable]
+  rw [← add_zero m, ← gaussianReal_conv_gaussianReal]
+  rw [Measure.conv, lintegral_map hf (by fun_prop), add_zero]
+
+theorem proper (m : ℝ) (v l r oa ob : ℝ≥0)
+    (hv : v ≠ 0) (hl : l ≠ 0)
+    (h : ℝ → ℝ → ℝ → ℝ≥0∞)
+    (hm : Measurable (fun q : ℝ × ℝ × ℝ => h q.1 q.2.1 q.2.2)) :
+    (∫⁻ w, h (w.1 + w.2.2.2.1) (w.1 + w.2.1) (w.1 + w.2.1 + w.2.2.1 + w.2.2.2.2)
+      ∂((gaussianReal m v).prod ((gaussianReal 0 l).prod
+        ((gaussianReal 0 r).prod ((gaussianReal 0 oa).prod (gaussianReal 0 ob)))))) =
+    ∫⁻ ya, ∫⁻ yb, gaussianPDF m (v + oa) ya *
+      gaussianPDF (postMeanA m ya v oa) (l + OMA.S_mo_20942.condVar v oa + (r + ob)) yb *
+      (∫⁻ z, h ya z yb
+        ∂(gaussianReal (condMean (l + OMA.S_mo_20942.condVar v oa) (r + ob)
+            (postMeanA m ya v oa) yb)
+          (OMA.S_mo_20942.condVar (l + OMA.S_mo_20942.condVar v oa) (r + ob)))) := by
+  let G := gaussianReal
+  have hMeas {α : Type} [MeasurableSpace α] {f g k : α → ℝ}
+      (hf : Measurable f) (hg : Measurable g) (hk : Measurable k) :
+      Measurable (fun x => h (f x) (g x) (k x)) :=
+    hm.comp (hf.prodMk (hg.prodMk hk))
+  let F : ℝ → ℝ → ℝ → ℝ≥0∞ := fun ya z e => h ya z (z + e)
+  have hF : Measurable (fun q : ℝ × ℝ × ℝ => F q.1 q.2.1 q.2.2) := by
+    apply hMeas <;> fun_prop
+  let K : ℝ → ℝ → ℝ≥0∞ := fun ya z => ∫⁻ e, F ya z e ∂G 0 (r + ob)
+  have hK : Measurable (Function.uncurry K) := by
+    exact Measurable.lintegral_prod_right' (hF.comp
+      (show Measurable (fun p : (ℝ × ℝ) × ℝ => (p.1.1, p.1.2, p.2)) by fun_prop))
+  have rightNoise (ya z : ℝ) :
+      (∫⁻ d, ∫⁻ e, h ya z (z + d + e) ∂G 0 ob ∂G 0 r) = K ya z := by
+    simpa only [K, F, add_assoc, G] using lintegral_sum 0 r ob
+      (fun e => h ya z (z + e)) (by apply hMeas <;> fun_prop)
+  have hp :
+      (∫⁻ w, h (w.1 + w.2.2.2.1) (w.1 + w.2.1) (w.1 + w.2.1 + w.2.2.1 + w.2.2.2.2)
+        ∂((G m v).prod ((G 0 l).prod ((G 0 r).prod ((G 0 oa).prod (G 0 ob)))))) =
+      ∫⁻ x, ∫⁻ e, ∫⁻ d, K (x + e) (x + d) ∂G 0 l ∂G 0 oa ∂G m v := by
+    have hA : Measurable (fun w : ℝ × ℝ × ℝ × ℝ × ℝ =>
+        h (w.1 + w.2.2.2.1) (w.1 + w.2.1)
+          (w.1 + w.2.1 + w.2.2.1 + w.2.2.2.2)) := by
+      apply hMeas <;> fun_prop
+    rw [lintegral_prod _ hA.aemeasurable]
+    refine lintegral_congr fun x => ?_
+    have hB : Measurable (fun w : ℝ × ℝ × ℝ × ℝ =>
+        h (x + w.2.2.1) (x + w.1) (x + w.1 + w.2.1 + w.2.2.2)) := by
+      apply hMeas <;> fun_prop
+    rw [lintegral_prod _ hB.aemeasurable]
+    calc
+      _ = ∫⁻ d, ∫⁻ e, ∫⁻ k, ∫⁻ j, h (x + e) (x + d) (x + d + k + j)
+          ∂G 0 ob ∂G 0 r ∂G 0 oa ∂G 0 l := by
+        refine lintegral_congr fun d => ?_
+        have hC : Measurable (fun w : ℝ × ℝ × ℝ =>
+            h (x + w.2.1) (x + d) (x + d + w.1 + w.2.2)) := by
+          apply hMeas <;> fun_prop
+        rw [lintegral_prod _ hC.aemeasurable]
+        calc
+          _ = ∫⁻ k, ∫⁻ e, ∫⁻ j, h (x + e) (x + d) (x + d + k + j)
+              ∂G 0 ob ∂G 0 oa ∂G 0 r := by
+            refine lintegral_congr fun k => ?_
+            refine lintegral_prod _ (Measurable.aemeasurable ?_)
+            apply hMeas <;> fun_prop
+          _ = _ := by
+            have hD : Measurable (fun w : (ℝ × ℝ) × ℝ =>
+                h (x + w.1.2) (x + d) (x + d + w.1.1 + w.2)) := by
+              apply hMeas <;> fun_prop
+            exact lintegral_lintegral_swap hD.lintegral_prod_right'.aemeasurable
+      _ = ∫⁻ d, ∫⁻ e, K (x + e) (x + d) ∂G 0 oa ∂G 0 l := by
+        exact lintegral_congr fun d => lintegral_congr fun e => rightNoise (x + e) (x + d)
+      _ = _ := lintegral_lintegral_swap (hK.comp
+        (show Measurable (fun w : ℝ × ℝ => (x + w.2, x + w.1)) by fun_prop)).aemeasurable
+  rw [hp]
+  let J : ℝ → ℝ → ℝ≥0∞ := fun x ya => ∫⁻ d, K ya (x + d) ∂G 0 l
+  have hJ : Measurable (Function.uncurry J) := by
+    exact Measurable.lintegral_prod_right' (hK.comp
+      (show Measurable (fun p : (ℝ × ℝ) × ℝ => (p.1.2, p.1.1 + p.2)) by fun_prop))
+  change (∫⁻ x, ∫⁻ e, J x (x + e) ∂G 0 oa ∂G m v) = _
+  rw [pair_condition m v oa hv J hJ]
+  refine lintegral_congr fun ya => ?_
+  have hmean : condMean v oa m ya = postMeanA m ya v oa := rfl
+  rw [hmean]
+  have hky : Measurable (K ya) := hK.comp (show Measurable (fun z : ℝ => (ya, z)) by fun_prop)
+  change gaussianPDF m (v + oa) ya * (∫⁻ x, ∫⁻ d, K ya (x + d) ∂G 0 l
+    ∂G (postMeanA m ya v oa) (OMA.S_mo_20942.condVar v oa)) = _
+  rw [lintegral_sum _ _ _ _ hky, add_comm (OMA.S_mo_20942.condVar v oa) l]
+  have hl' : l + OMA.S_mo_20942.condVar v oa ≠ 0 := ne_of_gt (by positivity)
+  change gaussianPDF m (v + oa) ya * (∫⁻ z, ∫⁻ e, h ya z (z + e) ∂G 0 (r + ob)
+    ∂G (postMeanA m ya v oa) (l + OMA.S_mo_20942.condVar v oa)) = _
+  rw [pair_condition _ _ _ hl' (h ya) (hm.comp
+    (show Measurable (fun p : ℝ × ℝ => (ya, p.1, p.2)) by fun_prop))]
+  rw [← lintegral_const_mul' _ _ gaussianPDF_ne_top]
+  exact lintegral_congr fun yb => (mul_assoc _ _ _).symm
+
+theorem flat_limit (a t b σ m ya yb : ℝ) (oa ob : ℝ≥0)
+    (hq : var2 t b σ ob ≠ 0) :
+    Tendsto (fun v : ℝ≥0 => postMean a t b σ m ya yb v oa ob) atTop
+      (𝓝 (condMean (var1 a t σ oa) (var2 t b σ ob) ya yb)) ∧
+    Tendsto (fun v : ℝ≥0 => (postVar a t b σ v oa ob : ℝ)) atTop
+      (𝓝 (OMA.S_mo_20942.condVar (var1 a t σ oa) (var2 t b σ ob) : ℝ)) := by
+  let l : ℝ≥0 := Real.toNNReal ((t - a) * σ^2)
+  have htop : Tendsto (fun v : ℝ≥0 => (v : ℝ)) atTop atTop :=
+    NNReal.tendsto_coe_atTop.mpr tendsto_id
+  have hi : Tendsto (fun v : ℝ≥0 => ((v : ℝ) + (oa : ℝ))⁻¹) atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_right _ _ htop)
+  have hden : ∀ᶠ v : ℝ≥0 in atTop, (v : ℝ) + (oa : ℝ) ≠ 0 := by
+    filter_upwards [eventually_ge_atTop (1 : ℝ≥0)] with v hv
+    have hv' : (1 : ℝ) ≤ (v : ℝ) := by exact_mod_cast hv
+    linarith [oa.coe_nonneg]
+  have hmean : Tendsto (fun v : ℝ≥0 => postMeanA m ya v oa) atTop (𝓝 ya) := by
+    have h : Tendsto (fun v : ℝ≥0 => ya + ((oa : ℝ) * (m - ya)) *
+        ((v : ℝ) + (oa : ℝ))⁻¹) atTop (𝓝 ya) := by
+      simpa only [mul_zero, add_zero] using
+        (tendsto_const_nhds (x := ya)).add (hi.const_mul ((oa : ℝ) * (m - ya)))
+    refine h.congr' ?_
+    filter_upwards [hden] with v hv
+    unfold postMeanA
+    field_simp
+    ring
+  have hvar : Tendsto (fun v : ℝ≥0 => (postVar1 a t σ v oa : ℝ)) atTop
+      (𝓝 (var1 a t σ oa : ℝ)) := by
+    have h : Tendsto (fun v : ℝ≥0 => ((l : ℝ) + (oa : ℝ)) -
+        ((oa : ℝ)^2) * ((v : ℝ) + (oa : ℝ))⁻¹) atTop (𝓝 ((l : ℝ) + (oa : ℝ))) := by
+      simpa only [mul_zero, sub_zero] using
+        (tendsto_const_nhds (x := (l : ℝ) + (oa : ℝ))).sub
+          (hi.const_mul ((oa : ℝ)^2))
+    change Tendsto _ _ (𝓝 ((l : ℝ) + (oa : ℝ)))
+    refine h.congr' ?_
+    filter_upwards [hden] with v hv
+    simp only [postVar1, NNReal.coe_add, NNReal.coe_div, NNReal.coe_mul]
+    change (l : ℝ) + (oa : ℝ) - (oa : ℝ)^2 * ((v : ℝ) + (oa : ℝ))⁻¹ =
+      (l : ℝ) + (v : ℝ) * (oa : ℝ) / ((v : ℝ) + (oa : ℝ))
+    field_simp
+    ring
+  have hsum : (var1 a t σ oa : ℝ) + (var2 t b σ ob : ℝ) ≠ 0 := by positivity
+  constructor
+  · exact ((hmean.const_mul _).add (hvar.mul_const _)).div (hvar.add_const _) hsum
+  · simpa only [postVar, OMA.S_mo_20942.condVar, NNReal.coe_div, NNReal.coe_mul, NNReal.coe_add, Pi.div_def] using
+      (hvar.mul_const (var2 t b σ ob : ℝ)).div (hvar.add_const _) hsum
+
+end BrownianBridge
+
+theorem OMA.solution : type_of% @OMA.S_mo_20942.main := by
+  intro a t b σ Oa Ob ha hb hσ
+  have hl : Real.toNNReal ((t - a) * σ ^ 2) ≠ 0 :=
+    (Real.toNNReal_pos.mpr (mul_pos (sub_pos.mpr ha) (by positivity))).ne'
+  have hr : Real.toNNReal ((b - t) * σ ^ 2) ≠ 0 :=
+    (Real.toNNReal_pos.mpr (mul_pos (sub_pos.mpr hb) (by positivity))).ne'
+  have hp : var1 a t σ Oa ≠ 0 := by unfold var1; positivity
+  have hq : var2 t b σ Ob ≠ 0 := by unfold var2; positivity
+  obtain ⟨hd, hi⟩ := BrownianBridge.diffuse _ _ hp hq
+  refine ⟨hd, hi, ?_, fun m ya yb => BrownianBridge.flat_limit a t b σ m ya yb Oa Ob hq⟩
+  intro μ₀ V₀ hV₀ h hh
+  exact BrownianBridge.proper μ₀ V₀ _ _ Oa Ob hV₀.ne' hl h hh
+

@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R2_H1_R1_H1_R3_H2_R2_H2_R1
+open Finset
 
 -- Step Erdos101.erdos_101.R2.H1.R1.H1.R3.H2.R2.H2.R1.H1: hypothesis H1 of reduction Erdos101.erdos_101.R2.H1.R1.H1.R3.H2.R2.H2.R1
 -- Credit: @joffewilliam
@@ -33,25 +34,25 @@ lemma degree (S : Finset ℝ²) (A : Finset (AffineSubspace ℝ ℝ²))
     3 * (A.filter (fun L => p ∈ L)).card ≤ S.card := by
   have hsum : ∑ L ∈ A.filter (fun L => p ∈ L), ((S.filter fun q => q ∈ L).erase p).card
       ≤ (S.erase p).card := by
-    rw [← Finset.card_biUnion]
-    · apply Finset.card_le_card
+    rw [← card_biUnion]
+    · apply card_le_card
       intro q hq
-      obtain ⟨L, _, hq⟩ := Finset.mem_biUnion.1 hq
-      obtain ⟨hne, hq⟩ := Finset.mem_erase.1 hq
-      exact Finset.mem_erase.2 ⟨hne, (Finset.mem_filter.1 hq).1⟩
+      obtain ⟨L, _, hq⟩ := mem_biUnion.1 hq
+      obtain ⟨hne, hq⟩ := mem_erase.1 hq
+      exact mem_erase.2 ⟨hne, (mem_filter.1 hq).1⟩
     · intro L₁ h1 L₂ h2 hne
-      refine Finset.disjoint_left.2 fun q hq1 hq2 => hne ?_
-      obtain ⟨hqp, a⟩ := Finset.mem_erase.1 hq1
-      obtain ⟨_, b⟩ := Finset.mem_erase.1 hq2
-      have c := Finset.mem_filter.1 h1
-      have d := Finset.mem_filter.1 h2
-      exact (eq_line (hA L₁ c.1) c.2 (Finset.mem_filter.1 a).2 hqp.symm).trans
-        (eq_line (hA L₂ d.1) d.2 (Finset.mem_filter.1 b).2 hqp.symm).symm
+      refine disjoint_left.2 fun q hq1 hq2 => hne ?_
+      obtain ⟨hqp, a⟩ := mem_erase.1 hq1
+      obtain ⟨_, b⟩ := mem_erase.1 hq2
+      have c := mem_filter.1 h1
+      have d := mem_filter.1 h2
+      exact (eq_line (hA L₁ c.1) c.2 (mem_filter.1 a).2 hqp.symm).trans
+        (eq_line (hA L₂ d.1) d.2 (mem_filter.1 b).2 hqp.symm).symm
   have h3 : ∀ L ∈ A.filter (fun L => p ∈ L), ((S.filter fun q => q ∈ L).erase p).card = 3 := by
     intro L hL
-    obtain ⟨hLA, hpL⟩ := Finset.mem_filter.1 hL
-    rw [Finset.card_erase_of_mem (Finset.mem_filter.2 ⟨hp, hpL⟩), four_pts (hA L hLA)]
-  rw [Finset.sum_congr rfl h3, Finset.sum_const, smul_eq_mul, Finset.card_erase_of_mem hp] at hsum
+    obtain ⟨hLA, hpL⟩ := mem_filter.1 hL
+    rw [card_erase_of_mem (mem_filter.2 ⟨hp, hpL⟩), four_pts (hA L hLA)]
+  rw [sum_congr rfl h3, sum_const, smul_eq_mul, card_erase_of_mem hp] at hsum
   omega
 
 /-- A secant of `B` carries at most two points of `W \ B`. -/
@@ -60,33 +61,33 @@ lemma secant (W B : Finset ℝ²) (h5 : NonCollinearFor 5 (W : Set ℝ²)) (hBW 
     ((W \ B).filter fun p => p ∈ line[ℝ, a, b]).card ≤ 2 := by
   have hZ : (W.filter fun p => p ∈ line[ℝ, a, b]).card ≤ 4 := by
     by_contra hc
-    obtain ⟨U, hU, hU5⟩ := Finset.exists_subset_card_eq
+    obtain ⟨U, hU, hU5⟩ := exists_subset_card_eq
       (show 5 ≤ (W.filter fun p => p ∈ line[ℝ, a, b]).card by omega)
-    apply h5 (U : Set ℝ²) (Finset.coe_subset.mpr (hU.trans (Finset.filter_subset _ _)))
+    apply h5 (U : Set ℝ²) (coe_subset.mpr (hU.trans (filter_subset _ _)))
       U.finite_toSet (by simpa using hU5)
     rw [collinear_iff_exists_forall_eq_smul_vadd]
     refine ⟨a, b -ᵥ a, fun p hp => ?_⟩
-    have hpl : p ∈ line[ℝ, a, b] := (Finset.mem_filter.1 (hU hp)).2
+    have hpl : p ∈ line[ℝ, a, b] := (mem_filter.1 (hU hp)).2
     obtain ⟨r, hr⟩ := mem_affineSpan_pair_iff_exists_lineMap_eq.1 hpl
     exact ⟨r, by rw [← hr, AffineMap.lineMap_apply]⟩
   set T := (W \ B).filter fun p => p ∈ line[ℝ, a, b] with hT
-  have haT : a ∉ T := fun h => (Finset.mem_sdiff.1 (Finset.mem_filter.1 h).1).2 ha
-  have hbT : b ∉ T := fun h => (Finset.mem_sdiff.1 (Finset.mem_filter.1 h).1).2 hb
+  have haT : a ∉ T := fun h => (mem_sdiff.1 (mem_filter.1 h).1).2 ha
+  have hbT : b ∉ T := fun h => (mem_sdiff.1 (mem_filter.1 h).1).2 hb
   have hsub : insert a (insert b T) ⊆ W.filter fun p => p ∈ line[ℝ, a, b] := by
     intro x hx
-    rcases Finset.mem_insert.1 hx with h | hx
+    rcases mem_insert.1 hx with h | hx
     · rw [h]
-      exact Finset.mem_filter.2 ⟨hBW ha, left_mem_affineSpan_pair ℝ _ _⟩
-    rcases Finset.mem_insert.1 hx with h | hx
+      exact mem_filter.2 ⟨hBW ha, left_mem_affineSpan_pair ℝ _ _⟩
+    rcases mem_insert.1 hx with h | hx
     · rw [h]
-      exact Finset.mem_filter.2 ⟨hBW hb, right_mem_affineSpan_pair ℝ _ _⟩
-    obtain ⟨h1, h2⟩ := Finset.mem_filter.1 hx
-    exact Finset.mem_filter.2 ⟨(Finset.mem_sdiff.1 h1).1, h2⟩
+      exact mem_filter.2 ⟨hBW hb, right_mem_affineSpan_pair ℝ _ _⟩
+    obtain ⟨h1, h2⟩ := mem_filter.1 hx
+    exact mem_filter.2 ⟨(mem_sdiff.1 h1).1, h2⟩
   have hcard : (insert a (insert b T)).card = T.card + 2 := by
-    rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem hbT]
-    rw [Finset.mem_insert, not_or]
+    rw [card_insert_of_notMem, card_insert_of_notMem hbT]
+    rw [mem_insert, not_or]
     exact ⟨hab, haT⟩
-  have := Finset.card_le_card hsub
+  have := card_le_card hsub
   omega
 
 end OMA.ScoutSecants
@@ -117,10 +118,10 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R3_H2_R2_H2_R1.H1 :=
     have mk : ∀ u w p : ℝ², u ∈ B → w ∈ B → u ≠ w → p ∈ W \ B → p ∈ line[ℝ, u, w] → p ∈ L →
         u ∈ img ∧ w ∈ img := by
       intro u w p hu hw huw hp hline hpL
-      refine ⟨Finset.mem_image.2 ⟨(u, w), Finset.mem_filter.2
-        ⟨Finset.mem_offDiag.2 ⟨hu, hw, huw⟩, p, hp, hline, hpL⟩, rfl⟩,
-        Finset.mem_image.2 ⟨(w, u), Finset.mem_filter.2
-        ⟨Finset.mem_offDiag.2 ⟨hw, hu, huw.symm⟩, p, hp, ?_, hpL⟩, rfl⟩⟩
+      refine ⟨mem_image.2 ⟨(u, w), mem_filter.2
+        ⟨mem_offDiag.2 ⟨hu, hw, huw⟩, p, hp, hline, hpL⟩, rfl⟩,
+        mem_image.2 ⟨(w, u), mem_filter.2
+        ⟨mem_offDiag.2 ⟨hw, hu, huw.symm⟩, p, hp, ?_, hpL⟩, rfl⟩⟩
       show p ∈ line[ℝ, w, u]
       rw [Set.pair_comm]
       exact hline
@@ -142,51 +143,51 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R3_H2_R2_H2_R1.H1 :=
       (ne 14 15 (by simp [hl]) (by simp [hl]) (by omega)) h4 n4 l4
     have hsub : ({a₁, b₁, c₁, d₁, a₂, b₂, c₂, d₂, a₃, b₃, c₃, d₃, a₄, b₄, c₄, d₄} : Finset ℝ²)
         ⊆ img := by
-      simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff]
+      simp only [insert_subset_iff, singleton_subset_iff]
       exact ⟨q1.1, q1.2, q2.1, q2.2, q3.1, q3.2, q4.1, q4.2, q5.1, q5.2, q6.1, q6.2,
         q7.1, q7.2, q8.1, q8.2⟩
-    have := (Finset.card_le_card hsub).trans Finset.card_image_le
+    have := (card_le_card hsub).trans card_image_le
     omega
   have hz : ∀ z ∈ B.offDiag, 3 * (A.filter fun L =>
       ∃ p ∈ W \ B, p ∈ line[ℝ, z.1, z.2] ∧ p ∈ L).card ≤ 2 * W.card := by
     intro z hz
-    obtain ⟨ha, hb, hab⟩ := Finset.mem_offDiag.1 hz
+    obtain ⟨ha, hb, hab⟩ := mem_offDiag.1 hz
     set T := (W \ B).filter fun p => p ∈ line[ℝ, z.1, z.2] with hT
     have hT2 : T.card ≤ 2 := secant W B h5 hBW z.1 z.2 ha hb hab
     have hsub : (A.filter fun L => ∃ p ∈ W \ B, p ∈ line[ℝ, z.1, z.2] ∧ p ∈ L)
         ⊆ T.biUnion (fun p => A.filter fun L => p ∈ L) := by
       intro L hL
-      obtain ⟨hLA, p, hp, hline, hpL⟩ := Finset.mem_filter.1 hL
-      exact Finset.mem_biUnion.2 ⟨p, Finset.mem_filter.2 ⟨hp, hline⟩,
-        Finset.mem_filter.2 ⟨hLA, hpL⟩⟩
-    have h1 := (Finset.card_le_card hsub).trans Finset.card_biUnion_le
+      obtain ⟨hLA, p, hp, hline, hpL⟩ := mem_filter.1 hL
+      exact mem_biUnion.2 ⟨p, mem_filter.2 ⟨hp, hline⟩,
+        mem_filter.2 ⟨hLA, hpL⟩⟩
+    have h1 := (card_le_card hsub).trans card_biUnion_le
     calc 3 * (A.filter fun L => ∃ p ∈ W \ B, p ∈ line[ℝ, z.1, z.2] ∧ p ∈ L).card
         ≤ 3 * ∑ p ∈ T, (A.filter fun L => p ∈ L).card := Nat.mul_le_mul_left _ h1
-      _ = ∑ p ∈ T, 3 * (A.filter fun L => p ∈ L).card := Finset.mul_sum _ _ _
-      _ ≤ ∑ _p ∈ T, W.card := Finset.sum_le_sum fun p hp =>
-          degree W A hA4 p (Finset.mem_sdiff.1 (Finset.mem_filter.1 hp).1).1
-      _ = T.card * W.card := by rw [Finset.sum_const, smul_eq_mul]
+      _ = ∑ p ∈ T, 3 * (A.filter fun L => p ∈ L).card := mul_sum _ _ _
+      _ ≤ ∑ _p ∈ T, W.card := sum_le_sum fun p hp =>
+          degree W A hA4 p (mem_sdiff.1 (mem_filter.1 hp).1).1
+      _ = T.card * W.card := by rw [sum_const, smul_eq_mul]
       _ ≤ 2 * W.card := Nat.mul_le_mul_right _ hT2
   have hswap : ∑ L ∈ A, (B.offDiag.filter fun z =>
         ∃ p ∈ W \ B, p ∈ line[ℝ, z.1, z.2] ∧ p ∈ L).card
       = ∑ z ∈ B.offDiag, (A.filter fun L =>
         ∃ p ∈ W \ B, p ∈ line[ℝ, z.1, z.2] ∧ p ∈ L).card := by
-    simp only [Finset.card_filter]
-    exact Finset.sum_comm
+    simp only [card_filter]
+    exact sum_comm
   have hoff : B.offDiag.card ≤ B.card ^ 2 := by
-    rw [Finset.offDiag_card, sq]
+    rw [offDiag_card, sq]
     exact Nat.sub_le _ _
   have key : 3 * (A.card * 16) ≤ B.card ^ 2 * (2 * W.card) := by
     calc 3 * (A.card * 16)
-        = 3 * ∑ _L ∈ A, 16 := by rw [Finset.sum_const, smul_eq_mul]
+        = 3 * ∑ _L ∈ A, 16 := by rw [sum_const, smul_eq_mul]
       _ ≤ 3 * ∑ L ∈ A, (B.offDiag.filter fun z =>
             ∃ p ∈ W \ B, p ∈ line[ℝ, z.1, z.2] ∧ p ∈ L).card :=
-          Nat.mul_le_mul_left _ (Finset.sum_le_sum h16)
+          Nat.mul_le_mul_left _ (sum_le_sum h16)
       _ = ∑ z ∈ B.offDiag, 3 * (A.filter fun L =>
             ∃ p ∈ W \ B, p ∈ line[ℝ, z.1, z.2] ∧ p ∈ L).card := by
-          rw [hswap, Finset.mul_sum]
-      _ ≤ ∑ _z ∈ B.offDiag, 2 * W.card := Finset.sum_le_sum hz
-      _ = B.offDiag.card * (2 * W.card) := by rw [Finset.sum_const, smul_eq_mul]
+          rw [hswap, mul_sum]
+      _ ≤ ∑ _z ∈ B.offDiag, 2 * W.card := sum_le_sum hz
+      _ = B.offDiag.card * (2 * W.card) := by rw [sum_const, smul_eq_mul]
       _ ≤ B.card ^ 2 * (2 * W.card) := Nat.mul_le_mul_right _ hoff
   have e : B.card ^ 2 * (2 * W.card) = 2 * (B.card ^ 2 * W.card) := by ring
   rw [e] at key

@@ -21,7 +21,7 @@ theorem len (r : ℕ) : ∀ low high inc : ℕ,
   | zero => intro low high inc; simp [subparts, nested]
   | succ r ih =>
     intro low high inc
-    simp only [subparts, nested, List.length_flatMap, List.length_map]
+    simp [subparts, nested]
     rw [list_sum_range]
     simp only [ih]
     rw [← Finset.sum_range_reflect]

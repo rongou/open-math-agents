@@ -23,7 +23,7 @@
 #
 # Env: SHARD SHARDS (this job takes the files whose crc32 % SHARDS == SHARD), BC (work dir), WS (checkout of main:
 # tools data reductions statements), OMA_FC, ELAN_HOME, BATCH_DEADLINE (unix time: no new check after it), LANES.
-# State in $BC: done.tsv (pull request, head, time: verdict given, all shards), rej.tsv (heads check-proof rejected),
+# State in $BC: done.tsv (pull request, head, time, optional held proof path, green, fault or failed), rej.tsv (check-proof runs),
 # verdicts.jsonl; the census job of the workflow gathers them from the previous run's artifacts.
 set -uo pipefail
 # OMA_NO_LOCAL_CHECKS=1: the runner's own switch (its .env or service environment): no Lean check here, ever.
@@ -468,13 +468,19 @@ PY
   fi
   local finished; finished=$(date -u +%s)
   printf '%s\n' "$OUT" >> "$BC/verdicts.jsonl"
-  printf '%s\t%s\t%s\n' "$PR" "$H" "$finished" >> "$BC/done.tsv"; RECORDED=1
-  if [[ $V == accepted && -s "$W/file" ]]; then
-    local file; file=$(<"$W/file")
-    if [[ $file == proofs/* ]]; then
-      printf '%s\t%s\t%s\t%s\n' "$PR" "$H" "$finished" "$file" >> "$BC/recent-accepts.tsv"
-    fi
+  # One row survives publication, a restart and shard reassignment. The path
+  # comes from the checked diff, never the PR title or the verdict's problem.
+  # A fault is never a rejection. Keep the prior verified path if this
+  # attempt could not read the file. Only verdicts.jsonl conveys a verdict.
+  local mark=""
+  if [[ -s "$W/file" && $(<"$W/file") == proofs/* ]]; then
+    if [[ $V == rejected ]]; then mark=failed; else mark=$(<"$W/file"); fi
+  elif [[ $V == fault && ! -s "$W/file" ]]; then
+    mark=$(awk -F '\t' -v p="$PR" -v h="$H" '$1 == p && ("h" $2) == ("h" h) && $4 ~ /^proofs\// {path=$4}
+      END {print path}' "$BC/done.tsv")
+    mark=${mark:-fault}
   fi
+  printf '%s\t%s\t%s%s\n' "$PR" "$H" "$finished" "${mark:+$'\t'$mark}" >> "$BC/done.tsv"; RECORDED=1
   log "#$PR ${H:0:10}: $V $(printf '%s' "$OUT" | python3 -I -c 'import json,sys;print(json.load(sys.stdin)["reason"][:120])')"
 }
 
@@ -504,10 +510,16 @@ alone_mem() { local m=${CHECK_MEM_ALONE:-13G}
 # Every open pull request whose current head has no verdict yet: none from this checker (done.tsv, all shards) and no
 # rejection by check-proof.yml (rej.tsv, from the census job). Pull requests are grouped by the one file they add or
 # change; a group belongs to shard crc32(file) % SHARDS, and inside a group the oldest pull request is checked first and
-# alone, so a later copy of the same proof is never answered (and merged) before an earlier one: the first solve stays
-# with whoever filed first. One pick in three takes the group with the freshest head (new submissions are answered in
+# alone. This orders known, open PRs by number within this picker. It cannot order a PR whose path is still unknown
+# or prevent an independent merge. One pick in three takes the group with the freshest head (new submissions are answered in
 # minutes), one the freshest group among heads older than the census (those check-proof never answered), the third
 # the group with the oldest pull request (the backlog drains in filing order).
+# An earlier pull request this checker answered whose verdict the merger has not given yet (done.tsv, no
+# pr.<n>.<head> receipt in reviewed.tsv) keeps its file's turn: its later copies wait. A verdict lost on the way
+# (30 Nov - 1 Dec: about 3,950 open heads) otherwise dropped the first filing out of its group, and later copies of
+# the same proof were checked and merged first. The census lists such a head in recheck.tsv after 6 hours, and it is
+# then checked again in its place. Even without a receipt snapshot, keep accepted proofs ahead of later submissions
+# until reviewed, requeued or no longer open at that head.
 
 # All 64 shards: until 30 Nov shards 32-63 still fetched every open pull request's merge ref by name (about 35,000,
 # 100 per fetch) before their first pick. That took 66-85 minutes of their 90 (shard 35 at 12:22: 79 minutes, one PR
@@ -538,10 +550,33 @@ head_graph() {  # $1 a main commit the graph must hold
     git init -q --bare "$graph" && git -C "$graph" remote add origin "$(git -C "$WS" remote get-url origin)" &&
       git -C "$graph" config remote.origin.promisor true && git -C "$graph" config remote.origin.partialclonefilter tree:0 || return 1
   fi
-  git -C "$graph" cat-file -e "$1^{commit}" 2>/dev/null ||
-    timeout 120 git -C "$graph" fetch -q --no-tags --filter=tree:0 --depth "${HEAD_GRAPH_DEPTH:-20000}" origin "$1"
+  git --no-lazy-fetch -C "$graph" cat-file -e "$1^{commit}" 2>/dev/null ||
+    { local t; t=$(cut_secs "$(fetch_deadline)" 120); (( t > 0 )) && timeout -k 5 "$t" git -C "$graph" fetch -q --no-tags --filter=tree:0 --depth "${HEAD_GRAPH_DEPTH:-20000}" origin "$1"; }
 }
 
+# time_left <deadline>: seconds left before it (0 when past), or 999999 with no deadline (0)
+time_left() { if (( ${1:-0} > 0 )); then local l=$(( $1 - $(date -u +%s) )); echo $(( l > 0 ? l : 0 )); else echo 999999; fi; }
+# cut_secs <deadline> <cap>: the cap, or the time left before the deadline when less
+cut_secs() { local l; l=$(time_left "$1"); echo $(( l < $2 ? l : $2 )); }
+# fetch_named <deadline> <fetch options...>: refspecs on stdin fetched 100 at a time (the named-ref fallback), each
+# fetch cut at 120 s or the time left, none started past the deadline (0: none)
+fetch_named() {
+  local dl=$1 t; shift; local -a specs=() part=()
+  mapfile -t specs
+  local i
+  for (( i=0; i<${#specs[@]}; i+=100 )); do
+    [[ ! -e $BC/stop ]] || return 0
+    t=$(cut_secs "$dl" 120); (( t > 0 )) || return 0
+    part=("${specs[@]:i:100}")
+    timeout -k 5 "$t" git -C "$WS" fetch -q --no-tags "$@" origin "${part[@]}" 2>/dev/null || true
+  done
+}
+
+# fetch_deadline: the earlier of HEAD_DEADLINE and BATCH_DEADLINE that is set (0: neither)
+fetch_deadline() {
+  local h=${HEAD_DEADLINE:-0} b=${BATCH_DEADLINE:-0}
+  if (( h > 0 && b > 0 )); then echo $(( h < b ? h : b )); elif (( h > 0 )); then echo "$h"; else echo "$b"; fi
+}
 # Heads by SHA from one trusted listing, 400 at a time, as fetch_batch_refs does for merge commits ($2: extra options).
 fetch_heads() {  # $1 rows "pr head"
   local offset; local -a refs=() chunk=() named=()
@@ -551,10 +586,16 @@ fetch_heads() {  # $1 rows "pr head"
       log "heads: deadline reached, $(( ${#refs[@]} - offset )) heads left unfetched"; return 0
     fi
     chunk=("${refs[@]:offset:400}")
-    # depth 2: the head and its parent, nothing older, whatever history a head brings
-    timeout 300 git -C "$WS" fetch -q --no-tags --depth 2 "${@:2}" origin "${chunk[@]}" 2>/dev/null && continue
+    # depth 2: the head and its parent, nothing older, whatever history a head brings (each fetch cut at 300 s, 120 s
+    # in the census's discovery, or at what is left before the earlier of HEAD_DEADLINE and BATCH_DEADLINE; one cut
+    # there ends the heads' fetching, the fallback too)
+    local hdl t cap=300
+    hdl=$(fetch_deadline); [[ ${CMD:-} == discover ]] && cap=120
+    t=$(cut_secs "$hdl" "$cap"); (( t > 0 )) || return 0
+    timeout -k 5 "$t" git -C "$WS" fetch -q --no-tags --depth 2 "${@:2}" origin "${chunk[@]}" 2>/dev/null && continue
+    if (( hdl > 0 )) && (( $(time_left "$hdl") == 0 )); then log "heads: deadline reached during a fetch"; return 0; fi
     named=(); for spec in "${chunk[@]}"; do named+=("+refs/pull/${spec##*/}/head:${spec#*:}"); done
-    printf '%s\n' "${named[@]}" | xargs -r -n 100 timeout 120 git -C "$WS" fetch -q --no-tags --depth 2 "${@:2}" origin 2>/dev/null || true
+    printf '%s\n' "${named[@]}" | fetch_named "$hdl" --depth 2 "${@:2}"
   done
 }
 
@@ -574,10 +615,13 @@ probe_merges() {  # $1 rows "pr head merge", $2 main (in $BC/graph.git); prints 
     if past_deadline; then log "heads: deadline reached, $(( ${#refs[@]} - offset )) merge commits not probed" >&2; break; fi
     # a chunk that fails (a commit no longer advertised) is simply not judged from its heads: today's path takes it.
     # One that times out ends the probe: a slow GitHub is not asked twice for the same rows (probe, then merge fetch).
-    rc=0; timeout 120 git -C "$store" fetch -q --no-tags --depth 2 --filter=tree:0 origin "${refs[@]:offset:400}" 2>/dev/null || rc=$?
-    if (( rc == 124 )); then log "heads: merge probe timed out, $(( ${#refs[@]} - offset )) merge commits fetched as before" >&2; break; fi
+    local t; t=$(cut_secs "${BATCH_DEADLINE:-0}" 120); (( t > 0 )) || break
+    rc=0; timeout -k 5 "$t" git -C "$store" fetch -q --no-tags --depth 2 --filter=tree:0 origin "${refs[@]:offset:400}" 2>/dev/null || rc=$?
+    if (( rc == 124 || rc == 137 )); then log "heads: merge probe timed out, $(( ${#refs[@]} - offset )) merge commits fetched as before" >&2; break; fi
   done
-  python3 -I "$WS/tools/batch_heads.py" merges "$store" "$BC/graph.git" "$2" < "$1"
+  local -a skip=()
+  if [[ $CMD == worker ]]; then skip=("$BC/merge_ineligible.txt"); fi
+  python3 -I "$WS/tools/batch_heads.py" merges "$store" "$BC/graph.git" "$2" "${skip[@]}" < "$1"
 }
 
 # Pull requests that have a merge ref, while .github/batch-head-routes is on main. A merge commit M that probe_merges
@@ -587,9 +631,8 @@ probe_merges() {  # $1 rows "pr head merge", $2 main (in $BC/graph.git); prints 
 # (batch_heads.py merges says why). It gets the very meta.tsv row its merge commit gives (merge, head, head time, 1,
 # file, 1: same routes, same picks, same published route files), and via-head.tsv names the head that prepare() reads
 # in place of the merge commit. The merge commit's trees (a ~2 MB proofs/ tree per pull request) and main as GitHub
-# merged it are not fetched. Everything else (a merge of an older head, a head stacked on a commit main got after the
-# merge was computed, a file main as merged already had, another base branch, a head not proved, a commit that did not
-# arrive) is left in new_rest.txt and goes through its merge commit exactly as before.
+# merged it are not fetched. A worker also avoids downloading trees for a proven stale or empty merge.
+# Everything else (including missing objects) keeps the full path in new_rest.txt.
 describe_merge_heads() {
   local main; local -a filter=()
   cp "$BC/new.txt" "$BC/new_rest.txt" || return 1
@@ -600,7 +643,16 @@ describe_merge_heads() {
   [[ -s $BC/merge_rows.txt ]] || return 0
   main=$(git -C "$WS" rev-parse -q --verify refs/oma/main || git -C "$WS" rev-parse HEAD) && head_graph "$main" ||
     { log "heads: main's commit graph unavailable, merge commits fetched as before" >&2; return 0; }
+  : > "$BC/merge_ineligible.txt" || return 0
   probe_merges "$BC/merge_rows.txt" "$main" > "$BC/merge_fresh.txt" || return 0
+  if [[ -s $BC/merge_ineligible.txt ]]; then
+    # Omit only the exact (PR, head, merge) in this pass. A changed ref is
+    # eligible immediately. No negative verdict or persistent route is written.
+    awk 'FILENAME == ARGV[1] {s[$1,$2,$3]=1; next} !(($1,$2,$3) in s)' \
+      "$BC/merge_ineligible.txt" "$BC/new.txt" > "$BC/merge_pending.txt" || return 1
+    cp "$BC/merge_pending.txt" "$BC/new_rest.txt" || return 1
+    log "heads: skipped trees for $(wc -l < "$BC/merge_ineligible.txt") stale or empty merges" >&2
+  fi
   [[ -s $BC/merge_fresh.txt ]] || return 0
   awk '{print $1, $2}' "$BC/merge_fresh.txt" > "$BC/merge_heads.txt"
   fetch_heads "$BC/merge_heads.txt" "${filter[@]}"
@@ -615,7 +667,8 @@ describe_merge_heads() {
        ($2 in t) {print $1 "\t" $2 "\t" t[$2] "\t1\t" $3 "\t1" >> meta; print $1 "\t" $2 >> via; print $1 >> proved}' \
     "$BC/merge_times.txt" "$BC/merge_proved.tsv"
   # new.txt itself stays whole: discover() publishes its exact routes from it and meta.tsv
-  awk 'FILENAME == ARGV[1] {p[$1] = 1; next} !($3 in p)' "$BC/merge_proved.txt" "$BC/new.txt" > "$BC/new_rest.txt"
+  awk 'FILENAME == ARGV[1] {p[$1] = 1; next} !($3 in p)' "$BC/merge_proved.txt" "$BC/new_rest.txt" > "$BC/merge_remaining.txt" &&
+    mv "$BC/merge_remaining.txt" "$BC/new_rest.txt" || return 1
   log "heads: $(wc -l < "$BC/merge_proved.txt") of $(wc -l < "$BC/merge_rows.txt") merge refs described from their heads (merge trees not fetched)" >&2
 }
 
@@ -651,19 +704,28 @@ fetch_batch_refs() {
   local -a refs=() chunk=() named=() filter=()
   # The census derives routes from trees, with rename detection disabled.
   # Leave fetching the submitted blobs to the worker that checks them.
-  if [[ $CMD == discover ]]; then filter=(--filter=blob:none); fi
+  # (the census's discovery: each fetch cut at 120 s or at what is left before BATCH_DEADLINE; a fetch cut there ends
+  # the fetching, the named-ref fallback too, so the chunk is described and published before the census's wait ends)
+  local bounded=0 cap=120 t
+  if [[ $CMD == discover ]]; then filter=(--filter=blob:none); bounded=1
+  elif [[ $CMD == worker ]] && (( ${BATCH_DEADLINE:-0} > 0 )); then bounded=1; cap=300; fi
   mapfile -t refs < <(awk '$1 ~ /^[0-9]+$/ && length($3) == 40 && $3 ~ /^[0-9a-f]+$/ {
     print "+" $3 ":refs/oma/m/" $1
   }' "$BC/missing.txt")
   for (( offset=0; offset<${#refs[@]}; offset+=400 )); do
     if past_deadline; then log "batch: deadline reached, $(( ${#refs[@]} - offset )) merge refs left unfetched"; return 0; fi
     chunk=("${refs[@]:offset:400}")
-    if git -C "$WS" fetch -q --no-tags --depth 2 "${filter[@]}" origin "${chunk[@]}" 2>/dev/null; then continue; fi
+    if (( bounded )); then
+      t=$(cut_secs "${BATCH_DEADLINE:-0}" "$cap"); (( t > 0 )) || return 0
+      timeout -k 5 "$t" git -C "$WS" fetch -q --no-tags --depth 2 "${filter[@]}" origin "${chunk[@]}" 2>/dev/null && continue
+      if past_deadline; then log "batch: deadline reached during a fetch"; return 0; fi
+    elif git -C "$WS" fetch -q --no-tags --depth 2 "${filter[@]}" origin "${chunk[@]}" 2>/dev/null; then continue; fi
     named=()
     for spec in "${chunk[@]}"; do
       named+=("+refs/pull/${spec##*/}/merge:${spec#*:}")
     done
-    printf '%s\n' "${named[@]}" | xargs -r -n 100 git -C "$WS" fetch -q --no-tags --depth 2 "${filter[@]}" origin 2>/dev/null || true
+    if (( bounded )); then printf '%s\n' "${named[@]}" | fetch_named "${BATCH_DEADLINE:-0}" --depth 2 "${filter[@]}"
+    else printf '%s\n' "${named[@]}" | xargs -r -n 100 git -C "$WS" fetch -q --no-tags --depth 2 "${filter[@]}" origin 2>/dev/null || true; fi
   done
 }
 
@@ -690,27 +752,30 @@ describe() {
   # pick() already skips these exact PR + head pairs. Exclude them before
   # every shard fetches their merge commits. Keep open.txt intact for
   # publication, and leave historical batch receipts to the recovery rules.
-  local reviewed="$BC/reviewed.tsv" other="$BC/other_routes.tsv" exact="$BC/other_exact.tsv" heads="$BC/head_routes.tsv" report=""
+  local reviewed="$BC/reviewed.tsv" recheck="$BC/recheck.tsv" other="$BC/other_routes.tsv" exact="$BC/other_exact.tsv" heads="$BC/head_routes.tsv" report=""
   # A route is usable only for the same merge and submitted head. Its owner
   # still derives the full diff locally before selection: from the merge
   # commit, or from the head that describe_merge_heads proves for that merge.
   if [[ ( -s "$other" || -s "$exact" ) && ! -e "$BC/routes.logged" ]]; then report=1; fi
   [[ -r "$reviewed" ]] || reviewed=/dev/null
+  [[ -r "$recheck" ]] || recheck=/dev/null
   [[ -r "$other" ]] || other=/dev/null
   [[ -r "$exact" ]] || exact=/dev/null
   [[ -r "$heads" ]] || heads=/dev/null
   # A pull request listed with its head for merge commit (no merge ref) is this shard's only when the census route
   # says so (column 4); the owner proves it again from the head (describe_heads) before anything is picked.
-  awk -v report="$report" 'FILENAME == ARGV[1] || FILENAME == ARGV[2] {if (NF >= 2) answered[$1, $2] = 1; next}
+  awk -v report="$report" 'FILENAME == ARGV[1] {if (NF == 2 && $1 ~ /^[1-9][0-9]*$/ && length($2) == 40 && $2 ~ /^[0-9a-f]+$/) reviewed[$1, $2] = 1; next}
+       FILENAME == ARGV[2] {if (NF >= 2 && $4 != "green") answered[$1, $2] = 1; next}
        FILENAME == ARGV[3] {seen[$1] = 1; next}
        FILENAME == ARGV[4] {elsewhere[$1, $2] = 1; next}
        FILENAME == ARGV[5] {routed[$1, $2, $3] = 1; next}
        FILENAME == ARGV[6] {if ($4 != "own") headed[$1, $2] = 1; next}
-       !(($1, $2) in answered) && !($3 in seen) {
+       FILENAME == ARGV[7] {if (NF == 3) delete answered[$1, $2]; next}
+       !(($1, $2) in reviewed) && !(($1, $2) in answered) && !($3 in seen) {
          if (($3, $2) in elsewhere || ($1, $2, $3) in routed || ($2 == $3 && ($1, $2) in headed)) skipped++; else print
        }
        END {if (report) print "batch: left " skipped+0 " verified merge refs to their owning shards" > "/dev/stderr"}' \
-    "$reviewed" "$BC/rej.tsv" "$BC/meta.tsv" "$other" "$exact" "$heads" "$BC/open.txt" > "$BC/new.txt"
+    "$reviewed" "$BC/rej.tsv" "$BC/meta.tsv" "$other" "$exact" "$heads" "$recheck" "$BC/open.txt" > "$BC/new.txt"
   if [[ -n "$report" ]]; then touch "$BC/routes.logged"; fi
   describe_window
   describe_pending
@@ -723,9 +788,12 @@ DESCRIBE_MORE=0
 # 10 minutes, read_open_refs) takes the next rows; rows tried once wait until every row has had its turn, so rows that
 # cannot be fetched never hold the window. 0: everything at once, as before.
 describe_window() {
-  local max=${BATCH_DESCRIBE_MAX:-1200} tried="$BC/describe_tried.txt"
+  # A single 400-ref fetch per window. Waiting for three fetches before pick()
+  # consumed up to half of a 45-minute worker run on 13 Dec. Keep the same
+  # oldest-first walk, continuing immediately when a window yields no pick.
+  local max=${BATCH_DESCRIBE_MAX:-400} tried="$BC/describe_tried.txt"
   DESCRIBE_MORE=0
-  [[ $max =~ ^[0-9]{1,6}$ ]] || max=1200
+  [[ $max =~ ^[0-9]{1,6}$ ]] || max=400
   (( max > 0 )) && [[ -s $BC/new.txt ]] && (( $(wc -l < "$BC/new.txt") > max )) || return 0
   touch "$tried" || return 0
   awk 'FILENAME == ARGV[1] {t[$0] = 1; next} !(($1 " " $3) in t)' "$tried" "$BC/new.txt" > "$BC/new_window.txt" || return 0
@@ -841,13 +909,24 @@ discover_heads() {  # $1 answered heads, $2 previous head cache, $3 head cache o
   python3 -I "$WS/tools/batch_heads.py" open "$BC/refs.txt" "${REPO:-${GITHUB_REPOSITORY:-}}" > "$BC/heads_open.txt" || return 1
   # oldest first: when the time budget runs out, the earliest filings have been described (filing order, as the
   # merge-ref path keeps it); the listing itself is newest first so it can stop at the old PRs that have merge refs
-  awk 'FILENAME == ARGV[1] {answered[$1, $2] = 1; next} !(($1, $2) in answered)' "$done" "$BC/heads_open.txt" | sort -n -k1,1 > "$BC/heads_todo.txt"
+  awk 'FILENAME == ARGV[1] {if (NF < 4 || $4 == "failed") answered[$1, $2] = 1; next} !(($1, $2) in answered)' "$done" "$BC/heads_open.txt" | sort -n -k1,1 > "$BC/heads_all.txt"
+  # (heads the previous census answered first (no fetch: they are described again from the cache whatever the time
+  # left), then the others, oldest first, while HEAD_DEADLINE allows)
+  awk 'FILENAME == ARGV[1] {c[$1] = 1; next} ($2 in c)' "$previous" "$BC/heads_all.txt" > "$BC/heads_cached.txt"
+  awk 'FILENAME == ARGV[1] {c[$1] = 1; next} !($2 in c)' "$previous" "$BC/heads_all.txt" > "$BC/heads_todo.txt"
   # main after the listing: whatever merge GitHub computes for these heads has main at least this new as first parent
-  git -C "$WS" fetch -q --no-tags --depth 1 --filter=blob:none origin +refs/heads/main:refs/oma/main 2>/dev/null &&
+  local mt; mt=$(cut_secs "$(fetch_deadline)" 120); (( mt > 0 )) || { log "heads: no time left to fetch main"; return 1; }
+  timeout -k 5 "$mt" git -C "$WS" fetch -q --no-tags --depth 1 --filter=blob:none origin +refs/heads/main:refs/oma/main 2>/dev/null &&
     main=$(git -C "$WS" rev-parse refs/oma/main) && head_graph "$main" || return 1
-  log "heads: $(wc -l < "$BC/heads_open.txt") open pull requests without a merge ref, $(wc -l < "$BC/heads_todo.txt") unanswered"
-  # cached heads need no objects; the others in chunks (no blobs: only the owner reads the file)
+  log "heads: $(wc -l < "$BC/heads_open.txt") open pull requests without a merge ref, $(wc -l < "$BC/heads_cached.txt") answered before, $(wc -l < "$BC/heads_todo.txt") unanswered"
   while mapfile -t -n 400 rows && (( ${#rows[@]} )); do
+    printf '%s\n' "${rows[@]}" > "$BC/heads_chunk.txt"
+    python3 -I "$WS/tools/batch_heads.py" describe "$WS" "$BC/graph.git" "$main" "$previous" < "$BC/heads_chunk.txt" > "$BC/heads_out.txt" || continue
+    awk -F'\t' '$3 != "-" {print $1 "\t" $2 "\t" $3}' "$BC/heads_out.txt" >> "$routes"
+    awk -F'\t' '$5 != "" {print $2 "\t" $5 "\t" $3}' "$BC/heads_out.txt" >> "$cache"
+  done < "$BC/heads_cached.txt"
+  # cached heads need no objects; the others in chunks (no blobs: only the owner reads the file)
+  while (( ${HEAD_DEADLINE:-0} == 0 || $(time_left "${HEAD_DEADLINE:-0}") > 0 )) && mapfile -t -n 400 rows && (( ${#rows[@]} )); do
     printf '%s\n' "${rows[@]}" > "$BC/heads_chunk.txt"
     awk 'FILENAME == ARGV[1] {c[$1] = 1; next} !($2 in c)' "$previous" "$BC/heads_chunk.txt" > "$BC/heads_fetch.txt"
     fetch_heads "$BC/heads_fetch.txt" --filter=blob:none
@@ -864,10 +943,9 @@ discover_heads() {  # $1 answered heads, $2 previous head cache, $3 head cache o
 discover() {  # $1 historical routes, $2 answered heads, $3 previous discovery, $4 output
   local historical="$1" done="$2" previous="$3" output="$4"
   read_open_refs || return 1
-  if [[ -n ${HEAD_ROUTES_OUT:-} ]] && head_routes_on; then
-    HEAD_DEADLINE=$(( $(date -u +%s) + ${HEAD_BUDGET:-300} )) discover_heads "$done" "${HEAD_CACHE:-/dev/null}" \
-      "${HEAD_CACHE_OUT:-/dev/null}" "$HEAD_ROUTES_OUT" || log "heads: not described this time"
-  fi
+  # (the exact routes first: the previous census's, still open, into the output at once, then the new ones, up to
+  # BATCH_DEADLINE; the heads after them, so a census that stops the discovery (tools/batch_census.sh) still publishes
+  # every exact route found. 10-11 Dec: heads first, then stopped, it published none)
   python3 -I "$WS/tools/batch_routes.py" known "$historical" "$BC/known.tsv" || return 1
   python3 -I "$WS/tools/batch_routes.py" filter-exact "$previous" "$BC/previous.tsv" "$BC/open.txt" || return 1
   cat "$BC/previous.tsv" >> "$output" || return 1
@@ -877,7 +955,11 @@ discover() {  # $1 historical routes, $2 answered heads, $3 previous discovery, 
        !(($3, $2) in known) && !(($1, $2, $3) in routed) && !(($1, $2) in answered)' \
     "$BC/known.tsv" "$BC/previous.tsv" "$done" "$BC/open.txt" > "$BC/pending.txt" || return 1
   log "discovery: $(wc -l < "$BC/pending.txt") unknown revisions, $(wc -l < "$BC/previous.tsv") exact routes reused"
-  local -a refs
+  # (with a deadline (the census's wait): the exact routes get DISCOVERY_EXACT_SHARE percent (60) of the time left, the
+  # heads the rest (at most HEAD_BUDGET), so neither starves the other)
+  local -a refs; local full_dl=${BATCH_DEADLINE:-0} share=${DISCOVERY_EXACT_SHARE:-60} BATCH_DEADLINE=${BATCH_DEADLINE:-0}
+  [[ $share =~ ^[0-9]{1,2}$|^100$ ]] || share=60
+  if (( full_dl > 0 )); then BATCH_DEADLINE=$(( $(date -u +%s) + $(time_left "$full_dl") * 10#$share / 100 )); fi
   while ! past_deadline && mapfile -t -n 400 refs && (( ${#refs[@]} )); do
     printf '%s\n' "${refs[@]}" > "$BC/new.txt"
     : > "$BC/meta.tsv"
@@ -885,48 +967,88 @@ discover() {  # $1 historical routes, $2 answered heads, $3 previous discovery, 
     python3 -I "$WS/tools/batch_routes.py" publish-exact "$BC/new.txt" "$BC/meta.tsv" >> "$output"
   done < "$BC/pending.txt"
   log "discovery: $(wc -l < "$output") exact routes ready"
+  BATCH_DEADLINE=$full_dl
+  if [[ -n ${HEAD_ROUTES_OUT:-} ]] && head_routes_on; then
+    local hd=$(( $(date -u +%s) + ${HEAD_BUDGET:-300} ))
+    (( full_dl > 0 && full_dl < hd )) && hd=$full_dl
+    if (( hd - $(date -u +%s) < 30 )); then log "heads: under 30 s left: not described this time (the cached answers are kept)"
+    else
+      HEAD_DEADLINE=$hd discover_heads "$done" "${HEAD_CACHE:-/dev/null}" \
+        "${HEAD_CACHE_OUT:-/dev/null}" "$HEAD_ROUTES_OUT" || log "heads: not described this time"
+    fi
+  fi
 }
 
 # pick(): the next pull request for this shard, or nothing
 pick() {  # $1 pick counter
   printf '%s\n' "${LANE_ITEM[@]}" | awk 'NF {print $1}' > "$BC/running.txt"
   python3 -I - "$BC" "$SHARD" "$SHARDS" "$1" <<'PY'
-import calendar, os, sys, time, zlib
+import calendar, os, re, sys, time, zlib
 bc, shard, shards, n = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
-def rows(name, k):
+def rows(name, k, active=None):
     path = os.path.join(bc, name)
-    if not os.path.exists(path):
-        return []
-    return [l.rstrip("\n").split("\t") if "\t" in l else l.split() for l in open(path) if len(l.split()) >= k]
-meta = {r[0]: r for r in rows("meta.tsv", 4)}
-recheck = {tuple(r[:3]) for r in rows("recheck.tsv", 3)}
+    if os.path.exists(path):
+        with open(path, errors="replace") as source:
+            for line in source:
+                if active is not None and "\t" in line and line.partition("\t")[0] not in active:
+                    continue
+                fields = line.rstrip("\n").split("\t") if "\t" in line else line.split()
+                if len(fields) >= k:
+                    yield fields
+opened = [r for r in rows("open.txt", 3) if len(r) == 3 and r[0].isascii() and r[0].isdigit() and len(r[0]) <= 10]
+active = {r[0] for r in opened}
+meta = {r[0]: r for r in rows("meta.tsv", 4) if len(r) == 6 and r[2].isascii() and r[2].isdigit() and len(r[2]) <= 12}
+recheck = {tuple(r) for r in rows("recheck.tsv", 3, active) if len(r) == 3}
 recheck_heads = {tuple(r[:2]) for r in recheck}
-done = {(r[0], r[1]) for r in rows("done.tsv", 2) if tuple(r[:3]) not in recheck}
-reviewed = {(r[0], r[1]) for r in rows("reviewed.tsv", 2)}
+sys.path.insert(0, os.path.join(os.environ["WS"], "tools"))
+from batch_routes import latest_answers
+answered = latest_answers(bc, active)
+done = set(answered)
+done.update((p, h) for p, h, *fields in rows("rej.tsv", 2, active) if fields[-1:] != ["green"])
+for p, h, stamp in recheck:
+    if (p, h) in answered and str(answered[p, h][0]) == stamp:
+        done.discard((p, h))
+receipt = re.compile(r"[1-9][0-9]*\t[0-9a-f]{40}\n")
+reviewed = set()
+if os.path.isfile(os.path.join(bc, "reviewed.tsv")):
+    with open(os.path.join(bc, "reviewed.tsv"), errors="replace") as source:
+        reviewed = {tuple(line.split()) for line in source if receipt.fullmatch(line)}
 done.update(reviewed)
-done.update((r[0], r[1]) for r in rows("rej.tsv", 2))
 running = {r[0] for r in rows("running.txt", 1)}
 deferred = {tuple(r[:2]) for r in rows("deferred.tsv", 2)}
 now = int(time.time())
-recent = {(p, h, path) for p, h, ts, path, *_ in rows("recent-accepts.tsv", 4)
-          if len(ts) == 10 and ts.isascii() and ts.isdecimal() and 0 <= now - int(ts) < 600}
 groups = {}
-waiting = {}
-for p, h, m in rows("open.txt", 3):
+unreported = {}
+resolved = []
+for p, h, m in opened:
     d = meta.get(m)
-    if not d or d[1] != h or d[5] != "1":
-        continue   # not described yet, merge ref older than the head, or no submission
-    key = d[4] if d[3] == "1" else "#" + p
-    if (p, h) in done:
-        if (p, h, key) in recent and (p, h) not in reviewed:
+    known = d and d[1] == h and d[5] == "1"
+    if not known or (p, h) in done:
+        if (p, h) in answered and (p, h) not in reviewed:
+            stamp, mark = answered[p, h]
+            # Prefer the verified current diff. The stored path protects a
+            # pending proof even while a refreshed merge ref is undescribed.
+            key = d[4] if known and d[3] == "1" else mark
+            if mark in ("green", "fault") and key.startswith("proofs/"):
+                resolved.append(f"{p}\t{h}\t{stamp}\t{key}\n")
+            if not mark:  # Older workers supplied no status. Require a receipt snapshot.
+                if not reviewed or not known:
+                    continue
+            elif mark == "failed" or not key.startswith("proofs/"):
+                continue
             pr = int(p)
-            waiting[key] = min(pr, waiting.get(key, pr))
+            unreported[key] = min(pr, unreported.get(key, pr))
         continue
+    key = d[4] if d[3] == "1" else "#" + p
     if zlib.crc32(key.encode()) % shards != shard:
         continue
     groups.setdefault(key, []).append((int(p), h, m, int(d[2])))
+# Once an individual check's path is verified, keep it across merge-ref
+# refreshes and publication. Preserve the original recovery clock.
+if resolved:
+    with open(os.path.join(bc, "done.tsv"), "a") as sink:
+        sink.writelines(resolved)
 cands = []
-sibling_wait = set()
 for key, items in groups.items():
     if any(str(i[0]) in running for i in items):
         continue   # one check per file at a time
@@ -934,9 +1056,9 @@ for key, items in groups.items():
     p, h, m, _ = items[0]
     if (str(p), h) in deferred:
         continue   # an uncertain first filing still holds its place
+    if key in unreported and unreported[key] < p:
+        continue   # an earlier filing answered here still waits for its verdict: it keeps its place
     cands.append((max(i[3] for i in items), p, h, m))
-    if key in waiting and waiting[key] < p:
-        sibling_wait.add(p)
 def settled(pool):
     # Heads committed 15 minutes before the census: check-proof has had time to answer them, and the census lists
     # its answers (rej.tsv), so what is left among them has no verdict at all. A newer head is usually one that
@@ -965,12 +1087,12 @@ if cands:
         def awaiting_merge(item):
             _, pr, head, _ = item
             revision = str(pr), head
-            return revision not in recheck_heads and (revision in green or pr in sibling_wait)
+            return revision not in recheck_heads and revision in green
         if awaiting_merge(c):
             preferred = max((item for item in cands if not awaiting_merge(item)),
                             key=lambda item: (item[0], -item[1]), default=c)
             if preferred != c:
-                print(f"batch: chose PR #{preferred[1]} while #{c[1]} or an older proof for its file waits for the merger", file=sys.stderr)
+                print(f"batch: chose PR #{preferred[1]} while #{c[1]} waits for the merger", file=sys.stderr)
             c = preferred
     print(c[1], c[2], c[3])
 PY
@@ -1258,14 +1380,12 @@ open(os.path.join(bc, "pub", "verdicts.jsonl"), "w", encoding="utf-8").writeline
 openp = None
 if os.path.exists(os.path.join(bc, "open.txt")):
     openp = {l.split()[0] for l in open(os.path.join(bc, "open.txt")) if l.split()}
-rows = {}
-for line in open(os.path.join(bc, "done.tsv")):
-    p = line.rstrip("\n").split("\t")
-    if len(p) >= 3 and p[2].isdigit() and (openp is None or not openp or p[0] in openp):
-        rows[(p[0], p[1])] = p[2]
+sys.path.insert(0, os.path.join(os.environ["WS"], "tools"))
+from batch_routes import latest_answers
+rows = latest_answers(bc, openp or None)
 with open(os.path.join(bc, "pub", "done.tsv"), "w") as f:
-    for (a, b), t in rows.items():
-        f.write(f"{a}\t{b}\t{t}\n")
+    for (pr, head), (stamp, mark) in rows.items():
+        f.write(f"{pr}\t{head}\t{stamp}" + ("\t" + mark if mark else "") + "\n")
 open(os.path.join(bc, "published.count"), "w").write("%d\n" % n)
 PY
   # Each producer shares only its part of the verified file map. The next

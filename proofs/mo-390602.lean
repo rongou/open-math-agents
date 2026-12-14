@@ -1,203 +1,103 @@
 import OMAStatements.S_mo_390602
+import Mathlib
 
-/-!
-# Proof for `mo-390602`
+open MvPolynomial OMA.S_mo_390602
+open scoped BigOperators
 
-Using Reynolds averaging `reynolds ρ` over the finite group `G`, we show:
-1. `Exponents d n` is finite (bounded entrywise by `n`).
-2. `substitute M` satisfies `eval v (substitute M p) = eval (M.mulVec v) p`,
-   `substitute (M * N) = (substitute N).comp (substitute M)`, and preserves `totalDegree ≤ n`.
-3. `reynolds ρ` maps every `Poly d` of `totalDegree ≤ n` into the `G`-invariant subspace of
-   `totalDegree ≤ n`, fixing all `G`-invariant polynomials (identifying pointwise `eval` invariance
-   with `substitute (ρ g) p = p` over the infinite field `ℂ`), and any `p` with `totalDegree ≤ n`
-   is a linear combination of `monomial e.val 1` (`e : Exponents d n`).
-4. Extracting a maximal `ℂ`-linearly independent subset `B` from `Set.range (averagedMonomial ρ)`
-   via `exists_linearIndependent` yields a finite basis of the `≤ n` invariant polynomials.
--/
-
-namespace OMA.P_mo_390602
-
-open MvPolynomial
-open OMA.S_mo_390602
-
-private lemma finite_exponents (d n : ℕ) : Finite (Exponents d n) := by
-  let f : Exponents d n → (Fin d → Fin (n + 1)) := fun e i =>
-    ⟨e.1 i, Nat.lt_succ_of_le <| by
-      have hmem : e.1 i ≤ e.1.sum fun _ k => k := by
-        by_cases hi : i ∈ e.1.support
-        · exact Finset.single_le_sum (fun _ _ => Nat.zero_le _) hi
-        · rw [Finsupp.notMem_support_iff.mp hi]
-          exact Nat.zero_le _
-      exact hmem.trans e.2⟩
-  refine Finite.of_injective f fun a b hab => ?_
-  ext i
-  exact congrArg Fin.val (congrFun hab i)
-
-private lemma eval_substitute {d : ℕ} (M : Mat d) (v : Fin d → ℂ) (p : Poly d) :
+private lemma evalSub {d : ℕ} (M : Mat d) (v : Fin d → ℂ) (p : Poly d) :
     eval v (substitute M p) = eval (M.mulVec v) p := by
+  classical
   induction p using MvPolynomial.induction_on with
-  | C a => simp [substitute]
-  | add p q hp hq => simp [map_add, hp, hq]
-  | mul_X p i hp =>
-    have hX : eval v (substitute M (X i)) = eval (M.mulVec v) (X i) := by
-      simp [substitute, Matrix.mulVec, dotProduct]
-    simp only [map_mul, hp, hX]
+  | C r => simp [substitute]
+  | add p q hp hq => simp [hp,hq]
+  | mul_X p i hp => simp [hp, substitute, Matrix.mulVec, dotProduct] at *
 
-private lemma eq_of_forall_eval {d : ℕ} {p q : Poly d}
-    (h : ∀ v : Fin d → ℂ, eval v p = eval v q) : p = q := by
-  rw [← sub_eq_zero]
-  refine MvPolynomial.funext fun v => ?_
-  simp [h v]
+private lemma avgInv {G : Type} [Group G] [Fintype G] {d : ℕ} (ρ : G →* Mat d)
+    (p : Poly d) (k : G) (v : Fin d → ℂ) :
+    eval ((ρ k).mulVec v) (reynolds ρ p) = eval v (reynolds ρ p) := by
+  classical
+  simp only [reynolds, LinearMap.smul_apply, LinearMap.sum_apply, AlgHom.toLinearMap_apply,
+    MvPolynomial.smul_eval, map_sum, evalSub, Matrix.mulVec_mulVec, ← map_mul]
+  congr 1
+  exact Equiv.sum_comp (Equiv.mulRight k) (fun x => eval ((ρ x).mulVec v) p)
 
-private lemma substitute_mul {d : ℕ} (M N : Mat d) (p : Poly d) :
-    substitute N (substitute M p) = substitute (M * N) p := by
-  refine eq_of_forall_eval fun v => ?_
-  rw [eval_substitute, eval_substitute, eval_substitute, Matrix.mulVec_mulVec]
-
-private lemma totalDegree_substitute_le {d : ℕ} (M : Mat d) (p : Poly d) :
-    (substitute M p).totalDegree ≤ p.totalDegree := by
-  have hrew : substitute M p = ∑ s ∈ p.support, C (p.coeff s) *
-      ∏ i ∈ s.support, (∑ j : Fin d, C (M i j) * X j) ^ (s i) := by
-    conv_lhs => rw [p.as_sum]
-    simp only [substitute, map_sum, aeval_monomial, algebraMap_eq]
-    rfl
-  rw [hrew]
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun s hs => ?_)
-  have hlin : ∀ i : Fin d, (∑ j : Fin d, C (M i j) * X j).totalDegree ≤ 1 := by
-    intro i
-    refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun j _ => ?_)
-    calc
-      (C (M i j) * X j).totalDegree ≤ (C (M i j)).totalDegree + (X j).totalDegree :=
-        totalDegree_mul _ _
-      _ ≤ 0 + 1 := by simp [totalDegree_X]
-      _ = 1 := zero_add 1
-  calc
-    (C (p.coeff s) * ∏ i ∈ s.support, (∑ j : Fin d, C (M i j) * X j) ^ (s i)).totalDegree
-        ≤ (C (p.coeff s)).totalDegree +
-          (∏ i ∈ s.support, (∑ j : Fin d, C (M i j) * X j) ^ (s i)).totalDegree :=
-      totalDegree_mul _ _
-    _ = (∏ i ∈ s.support, (∑ j : Fin d, C (M i j) * X j) ^ (s i)).totalDegree := by
-      simp
-    _ ≤ ∑ i ∈ s.support, ((∑ j : Fin d, C (M i j) * X j) ^ (s i)).totalDegree :=
-      totalDegree_finsetProd _ _
-    _ ≤ ∑ i ∈ s.support, s i * (∑ j : Fin d, C (M i j) * X j).totalDegree := by
-      refine Finset.sum_le_sum fun i _ => totalDegree_pow _ _
-    _ ≤ ∑ i ∈ s.support, s i * 1 := by
-      refine Finset.sum_le_sum fun i _ => Nat.mul_le_mul_left _ (hlin i)
-    _ = s.sum (fun _ k => k) := by simp [Finsupp.sum]
-    _ ≤ p.totalDegree := le_totalDegree hs
-
-private lemma reynolds_apply {G : Type} [Group G] [Fintype G] {d : ℕ}
-    (ρ : G →* Mat d) (p : Poly d) :
-    reynolds ρ p = ((Fintype.card G : ℂ)⁻¹) • ∑ g : G, substitute (ρ g) p := by
-  simp [reynolds]
-
-private lemma totalDegree_reynolds_le {G : Type} [Group G] [Fintype G] {d : ℕ}
-    (ρ : G →* Mat d) (p : Poly d) :
-    (reynolds ρ p).totalDegree ≤ p.totalDegree := by
-  rw [reynolds_apply]
-  refine (totalDegree_smul_le _ _).trans ?_
-  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun g _ => ?_)
-  exact totalDegree_substitute_le (ρ g) p
-
-private lemma substitute_reynolds {G : Type} [Group G] [Fintype G] {d : ℕ}
-    (ρ : G →* Mat d) (g : G) (p : Poly d) :
-    substitute (ρ g) (reynolds ρ p) = reynolds ρ p := by
-  rw [reynolds_apply, map_smul, map_sum]
-  refine congrArg (fun x => ((Fintype.card G : ℂ)⁻¹) • x) ?_
-  calc
-    (∑ h : G, substitute (ρ g) (substitute (ρ h) p))
-        = ∑ h : G, substitute (ρ h * ρ g) p :=
-      Finset.sum_congr rfl fun h _ => substitute_mul (ρ h) (ρ g) p
-    _ = ∑ h : G, substitute (ρ (h * g)) p := by
-      refine Finset.sum_congr rfl fun h _ => ?_
-      rw [← map_mul]
-    _ = ∑ h : G, substitute (ρ h) p :=
-      Fintype.sum_equiv (Equiv.mulRight g) _ _ fun h => by simp
-
-private lemma nat_nsmul_eq_cast_smul {M : Type*} [AddCommMonoid M] [Module ℂ M]
-    (n : ℕ) (m : M) : n • m = (n : ℂ) • m := by
-  induction n with
-  | zero => simp
-  | succ n ih => simp [add_smul, ih]
-
-private lemma reynolds_invariant {G : Type} [Group G] [Fintype G] {d : ℕ}
-    (ρ : G →* Mat d) (p : Poly d) (hp : ∀ g : G, substitute (ρ g) p = p) :
+private lemma avgFix {G : Type} [Group G] [Fintype G] {d : ℕ} (ρ : G →* Mat d)
+    (p : Poly d) (h : ∀ (g : G) (v : Fin d → ℂ), eval ((ρ g).mulVec v) p = eval v p) :
     reynolds ρ p = p := by
-  rw [reynolds_apply]
-  simp_rw [hp]
-  rw [Finset.sum_const, Finset.card_univ, nat_nsmul_eq_cast_smul, smul_smul,
-    inv_mul_cancel₀ (Nat.cast_ne_zero.mpr Fintype.card_pos.ne'), one_smul]
+  classical
+  have eqn (g : G) : substitute (ρ g) p = p := MvPolynomial.funext (fun v => (evalSub _ _ _).trans (h g v))
+  simp [reynolds, LinearMap.sum_apply, eqn, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul, Fintype.card_ne_zero]
 
-theorem solution_proof : type_of% @OMA.S_mo_390602.main := by
+private lemma degMon {d : ℕ} (M : Mat d) (e : Fin d →₀ ℕ) :
+    (substitute M (monomial e 1)).totalDegree ≤ e.sum (fun _ k => k) := by
+  classical
+  simp only [substitute, aeval_monomial, map_one, one_mul, Finsupp.prod, Finsupp.sum]
+  apply le_trans (totalDegree_finsetProd _ _)
+  apply Finset.sum_le_sum
+  intro i hi
+  apply le_trans (totalDegree_pow _ _)
+  have h : (∑ j, C (M i j) * X j).totalDegree ≤ 1 := by
+    apply totalDegree_finsetSum_le
+    intro j hj
+    simpa using totalDegree_mul (C (M i j)) (X j)
+  nlinarith [Nat.mul_le_mul_left (e i) h]
+
+private lemma degAvg {G : Type} [Group G] [Fintype G] {d n : ℕ} (ρ : G →* Mat d)
+    (e : Exponents d n) : averagedMonomial ρ e ∈ restrictTotalDegree (Fin d) ℂ n := by
+  classical
+  simp only [averagedMonomial, reynolds, LinearMap.smul_apply, LinearMap.sum_apply, AlgHom.toLinearMap_apply]
+  apply Submodule.smul_mem
+  apply Submodule.sum_mem
+  intro g hg
+  exact (mem_restrictTotalDegree _ _ _).2 ((degMon _ _).trans e.property)
+
+private lemma avgSpan {G : Type} [Group G] [Fintype G] {d n : ℕ} (ρ : G →* Mat d)
+    (p : Poly d) (hp : p.totalDegree ≤ n) : reynolds ρ p ∈ Submodule.span ℂ
+      (Set.range (averagedMonomial (n := n) ρ)) := by
+  classical
+  rw [p.as_sum, map_sum]
+  apply Submodule.sum_mem
+  intro e he
+  have hedeg : e.sum (fun _ k => k) ≤ n := (MvPolynomial.le_totalDegree he).trans hp
+  let ee : Exponents d n := ⟨e, hedeg⟩
+  have hm := Submodule.subset_span (R := ℂ) (Set.mem_range_self (f := averagedMonomial ρ) ee)
+  have eqn : monomial e (coeff e p) = (coeff e p) • monomial e (1 : ℂ) := by simp [MvPolynomial.smul_monomial]
+  rw [eqn, map_smul]
+  exact Submodule.smul_mem _ _ hm
+
+private lemma expFinite (d n : ℕ) : Finite (Exponents d n) := by
+  classical
+  have bd (e : Exponents d n) (i : Fin d) : e.val i ≤ n := by
+    have h := Finsupp.single_le_sum e.val (g := fun _ k => k) (by intro x y; exact Nat.zero_le _) i
+    simpa using h.trans e.property
+  apply Finite.of_injective (β := Fin d → Fin (n+1)) (fun e i => ⟨e.val i, Nat.lt_succ_of_le (bd e i)⟩)
+  intro x y h
+  apply Subtype.ext
+  ext i
+  exact congrArg Fin.val (congrFun h i)
+
+theorem OMA.solution : type_of% @OMA.S_mo_390602.main := by
+  classical
   intro G _ _ d n ρ
-  have : Finite (Exponents d n) := finite_exponents d n
-  let f : Exponents d n → Poly d := averagedMonomial ρ
-  obtain ⟨b, hb_sub, hb_span, hb_ind⟩ :=
-    exists_linearIndependent ℂ (Set.range f)
-  have he_ex : ∀ y : b, ∃ x : Exponents d n, f x = y.1 := fun y => hb_sub y.2
-  let e : b → Exponents d n := fun y => Classical.choose (he_ex y)
-  have he_spec : ∀ y : b, f (e y) = y.1 := fun y => Classical.choose_spec (he_ex y)
-  have he_inj : Function.Injective e := by
-    intro y₁ y₂ heq
-    apply Subtype.ext
-    rw [← he_spec y₁, ← he_spec y₂, heq]
-  have : Finite b := Finite.of_injective e he_inj
-  refine ⟨b, inferInstance, e, he_inj, ?_, ?_⟩
-  · simpa [f, he_spec] using hb_ind
-  · intro p
-    have hspan_eq : Submodule.span ℂ (Set.range fun y : b => f (e y)) =
-        Submodule.span ℂ (Set.range f) := by
-      have hrange : Set.range (fun y : b => f (e y)) = b := by
-        ext q
-        simp only [Set.mem_range]
-        constructor
-        · rintro ⟨y, rfl⟩
-          rw [he_spec y]
-          exact y.2
-        · intro hq
-          exact ⟨⟨q, hq⟩, he_spec ⟨q, hq⟩⟩
-      rw [hrange]
-      exact hb_span
-    rw [hspan_eq]
-    constructor
-    · intro hp
-      refine Submodule.span_induction ?_ ?_ ?_ ?_ hp
-      · rintro _ ⟨e₀, rfl⟩
-        refine ⟨?_, fun g v => ?_⟩
-        · refine (totalDegree_reynolds_le ρ _).trans ?_
-          simpa using e₀.2
-        · rw [← eval_substitute]
-          congr 1
-          exact substitute_reynolds ρ g _
-      · exact ⟨by simp, fun g v => by simp⟩
-      · rintro u v _ _ ⟨hu1, hu2⟩ ⟨hv1, hv2⟩
-        refine ⟨(totalDegree_add u v).trans (max_le hu1 hv1), fun g v₀ => ?_⟩
-        simp [hu2 g v₀, hv2 g v₀]
-      · rintro a u _ ⟨hu1, hu2⟩
-        refine ⟨(totalDegree_smul_le a u).trans hu1, fun g v₀ => ?_⟩
-        simp [hu2 g v₀]
-    · rintro ⟨hdeg, hinv⟩
-      have hsub_inv : ∀ g : G, substitute (ρ g) p = p := by
-        intro g
-        refine eq_of_forall_eval fun v => ?_
-        rw [eval_substitute, hinv g v]
-      have hreyn : reynolds ρ p = p := reynolds_invariant ρ p hsub_inv
-      rw [← hreyn]
-      nth_rw 1 [p.as_sum]
-      rw [map_sum]
-      refine Submodule.sum_mem _ fun m hm => ?_
-      have hm_deg : m.sum (fun _ k => k) ≤ n := (le_totalDegree hm).trans hdeg
-      let e₀ : Exponents d n := ⟨m, hm_deg⟩
-      have hterm : reynolds ρ (monomial m (p.coeff m)) = p.coeff m • f e₀ := by
-        have hsm : monomial m (p.coeff m) = p.coeff m • monomial m 1 := by
-          simp [smul_monomial]
-        rw [hsm, LinearMap.map_smul]
-        rfl
-      rw [hterm]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨e₀, rfl⟩)
-
-end OMA.P_mo_390602
-
-theorem OMA.solution : type_of% @OMA.S_mo_390602.main :=
-  OMA.P_mo_390602.solution_proof
+  let f := averagedMonomial (n := n) ρ
+  haveI := expFinite d n
+  obtain ⟨B, a, ha, hspan, hli⟩ := exists_linearIndependent' ℂ f
+  refine ⟨B, Finite.of_injective a ha, a, ha, hli, ?_⟩
+  intro p
+  change p ∈ Submodule.span ℂ (Set.range (f ∘ a)) ↔ _
+  rw [hspan]
+  constructor
+  · intro hp
+    have hdeg : Submodule.span ℂ (Set.range f) ≤ restrictTotalDegree (Fin d) ℂ n := by
+      apply Submodule.span_le.2
+      rintro _ ⟨e, rfl⟩
+      exact degAvg _ _
+    refine ⟨(mem_restrictTotalDegree _ _ _).1 (hdeg hp), ?_⟩
+    intro g v
+    induction hp using Submodule.span_induction with
+    | mem x hx => obtain ⟨e,rfl⟩ := hx; exact avgInv _ _ _ _
+    | zero => simp
+    | add x y hx hy ihx ihy => simp [ihx,ihy]
+    | smul r x hx ih => simp [MvPolynomial.smul_eval, ih]
+  · rintro ⟨hdeg, hinv⟩
+    simpa only [avgFix ρ p hinv] using avgSpan ρ p hdeg

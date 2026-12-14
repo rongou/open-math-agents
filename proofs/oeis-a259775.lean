@@ -1,75 +1,61 @@
 import OMAStatements.S_oeis_a259775
-import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Tactic
 
 open OMA.S_oeis_a259775
 
-namespace SteppedSumsProof
-
-def closed (r j : ℕ) : ℚ := (2*(j : ℚ)+r+2)*((j+r+1).factorial : ℚ) /
+def cl (r j : ℕ) : ℚ := (2*(j : ℚ)+r+2)*((j+r+1).factorial : ℚ) /
     (((r+2).factorial : ℚ)*(j.factorial : ℚ))
 
-lemma closed_form (r j : ℕ) : partialSums r j = closed r j := by
+lemma cf (r j : ℕ) : partialSums r j = cl r j := by
   induction r generalizing j with
   | zero =>
-    simp [partialSums, closed, Nat.factorial_succ]
+    simp [partialSums, cl, Nat.factorial_succ]
     field_simp
   | succ r ih =>
     induction j with
     | zero =>
-      simp only [partialSums, Finset.range_one, Finset.sum_singleton, ih, closed,
-        Nat.zero_add, Nat.factorial_succ, Nat.factorial_zero, Nat.cast_zero,
-        Nat.cast_mul, Nat.cast_succ]
+      simp [partialSums, ih, cl, Nat.factorial_succ]
       field_simp
       ring
     | succ j hj =>
-      have step : partialSums (r+1) (j+1) = partialSums (r+1) j + partialSums r (j+1) := by
-        rw [partialSums, Finset.sum_range_succ, partialSums]
-      rw [step, hj, ih]
-      simp only [closed, Nat.succ_add, Nat.add_succ, Nat.factorial_succ,
+      rw [show partialSums (r+1) (j+1) = partialSums (r+1) j + partialSums r (j+1) from
+        Finset.sum_range_succ _ _, hj, ih]
+      simp only [cl, Nat.succ_add, Nat.add_succ, Nat.factorial_succ,
         Nat.cast_mul, Nat.cast_succ, Nat.cast_add]
       field_simp
       ring
 
-def oddTerm (k : ℕ) : ℚ := (3*(k : ℚ)+3)*((2*k+2).factorial : ℚ) /
+def od (k : ℕ) : ℚ := (3*(k : ℚ)+3)*((2*k+2).factorial : ℚ) /
     (((k+3).factorial : ℚ)*(k.factorial : ℚ))
 
-def evenTerm (k : ℕ) : ℚ := (3*(k : ℚ)+5)*((2*k+3).factorial : ℚ) /
+def ev (k : ℕ) : ℚ := (3*(k : ℚ)+5)*((2*k+3).factorial : ℚ) /
     (((k+3).factorial : ℚ)*((k+1).factorial : ℚ))
 
-lemma odd_path (k : ℕ) : path (2*k) = oddTerm k := by
-  unfold path
-  rw [show 2*k/2 = k by omega, show (2*k+1)/2 = k by omega, closed_form]
-  unfold closed oddTerm
-  rw [show k+(k+1)+1 = 2*k+2 by omega]
+lemma op (k : ℕ) : path (2*k) = od k := by
+  rw [path, show 2*k/2 = k by omega, show (2*k+1)/2 = k by omega, cf, cl, od,
+    show k+(k+1)+1 = 2*k+2 by omega]
   push_cast
   ring
 
-lemma even_path (k : ℕ) : path (2*k+1) = evenTerm k := by
-  unfold path
-  rw [show (2*k+1)/2 = k by omega, show (2*k+1+1)/2 = k+1 by omega, closed_form]
-  unfold closed evenTerm
-  rw [show (k+1)+(k+1)+1 = 2*k+3 by omega]
+lemma ep (k : ℕ) : path (2*k+1) = ev k := by
+  rw [path, show (2*k+1)/2 = k by omega, show (2*k+1+1)/2 = k+1 by omega, cf, cl, ev,
+    show (k+1)+(k+1)+1 = 2*k+3 by omega]
   push_cast
   ring
-
-end SteppedSumsProof
-
-open SteppedSumsProof
 
 set_option maxHeartbeats 2500000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a259775.main := by
   intro t
   dsimp only
   obtain ⟨k, rfl | rfl⟩ : ∃ k, t = 2*k ∨ t = 2*k+1 := ⟨t/2, by omega⟩
-  rw [show 2*k+3 = 2*(k+1)+1 by omega, even_path,
-      show 2*k+2 = 2*(k+1) by omega, odd_path, even_path, odd_path]
+  rw [show 2*k+3 = 2*(k+1)+1 by omega, ep,
+      show 2*k+2 = 2*(k+1) by omega, op, ep, op]
   pick_goal 2
-  rw [show 2*k+1+3 = 2*(k+2) by omega, odd_path,
-      show 2*k+1+2 = 2*(k+1)+1 by omega, even_path,
-      show 2*k+1+1 = 2*(k+1) by omega, odd_path, even_path]
+  rw [show 2*k+1+3 = 2*(k+2) by omega, op,
+      show 2*k+1+2 = 2*(k+1)+1 by omega, ep,
+      show 2*k+1+1 = 2*(k+1) by omega, op, ep]
   all_goals
-    simp only [oddTerm, evenTerm, Nat.mul_add, Nat.mul_one, Nat.reduceMul, Nat.add_assoc,
+    simp only [od, ev, Nat.mul_add, Nat.mul_one, Nat.reduceMul, Nat.add_assoc,
       Nat.reduceAdd, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_ofNat, Nat.cast_one]
     field_simp
     ring

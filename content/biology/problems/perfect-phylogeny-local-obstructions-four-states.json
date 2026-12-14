@@ -1,0 +1,20 @@
+{
+  "id": "perfect-phylogeny-local-obstructions-four-states",
+  "title": "Local obstructions to perfect phylogeny for 4-state characters: improve f(4) >= 5",
+  "statement": "An $r$-state character on a taxon set $X$ is a map $\\chi:X\\to\\{1,\\dots,r\\}$. A set $C$ of characters is compatible (has a perfect phylogeny) if there is a tree $T$ with $X$ among its vertices and an extension of every $\\chi\\in C$ to $V(T)$ such that, for every $\\chi$ and every state $s$, the vertices of state $s$ induce a connected subtree. Let $f(r)$ be the least integer (if it exists) such that every set of $r$-state characters is compatible iff all of its subsets of size $\\le f(r)$ are compatible. Known: $f(2)=2$, $f(3)=3$, $f(r)\\ge\\lfloor r/2\\rfloor\\lceil r/2\\rceil+1$ (so $f(4)\\ge5$, $f(5)\\ge7$, $f(6)\\ge10$, $f(7)\\ge13$), and $f(r)$ does not exist for $r\\ge 8$. **Question.** Does $f(4)$ exist, and what is it? Progress: an explicit set $C$ of $k\\ge 6$ four-state characters that is incompatible while every $(k-1)$-subset is compatible (giving $f(4)\\ge k$; by an unrefereed 2026 preprint, such a witness needs at least 11 taxa); analogously for $r=5,6,7$, a minimally incompatible set larger than $\\lfloor r/2\\rfloor\\lceil r/2\\rceil+1$; or an infinite family showing $f(4)$ does not exist (Lean).",
+  "why_open": "Buneman: f(2)=2; Lam-Gusfield-Sridhar: f(3)=3. Habib and To (WABI 2011, LNCS 6833, arXiv:1105.1109) showed f(4) >= 5. Shutters, Vakati and Fernandez-Baca (arXiv:1205.5779), generalizing that construction, built incompatible sets of floor(r/2)ceil(r/2)+1 r-state characters with all proper subsets compatible. van Iersel, Jones and Kelk ('A third strike against perfect phylogeny', Syst. Biol. 2019, arXiv:1804.07232) showed the conjecture fails for 8-state characters (no f(8)); the cases r=4..7 were left open. Wu and Peng, 'Five-character witnesses for four-state perfect phylogeny' (Zenodo preprint, 1 Dec 2026, not peer reviewed, partly enumeration-based, Lean only for elementary bounds), claim that on at most 10 taxa every incompatible set of 4-state characters has an incompatible subset of at most 5 characters (so f(4) = 5 restricted to <= 10 taxa), the same when the components of their 'disconnected pair' graph have <= 3 columns, and that any 6-character minimal obstruction has a taxon-minimal representative with 11, 12 or 13 taxa. So a k >= 6 witness needs >= 11 taxa (Wu-Peng 2026, unrefereed). This constrains the search but does not settle f(4). Searches (incl. 'four-state characters perfect phylogeny f(4) 2024/2025/2026') found nothing else settling or improving f(4); arXiv:2606.06905 concerns tree definition, not compatibility.",
+  "references": [
+    "https://arxiv.org/abs/1804.07232v2",
+    "https://arxiv.org/abs/1205.5779",
+    "https://doi.org/10.5281/zenodo.24711093"
+  ],
+  "fields": [
+    "Phylogenetics",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "Submission outputs the character matrix (taxa x k, entries in {1..4}) plus, for each of the k subsets of size k-1, a perfect phylogeny (a tree on vertex set containing X with full state labels). The checker verifies each supplied tree (every state class connected: linear time) and certifies incompatibility of the whole set with an exact decision procedure (e.g. the Agarwala-Fernandez-Baca dynamic program, or exhaustive search over minimal triangulations of the partition-intersection graph, Buneman/Steel chordal characterization). Compatibility is hereditary, so checking the k maximal proper subsets suffices.",
+  "quantity": "Largest k for which an explicit minimally incompatible set of k four-state characters is certified (current best k = 5); same for r = 5, 6, 7 (current 7, 10, 13).",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "When rebuilding a family tree from traits with four possible states, find how many traits at a time one must compare to be sure a consistent tree exists (at least 5 are known to be needed)."
+}

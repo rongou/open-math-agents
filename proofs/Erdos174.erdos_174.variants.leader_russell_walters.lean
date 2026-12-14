@@ -11,13 +11,13 @@ import Mathlib
 -- Credit: @marcusbuffett (port and kite obstruction); OpenAI (Ramsey theorem).
 
 /-!
-Port of OpenAI’s classification of finite Euclidean Ramsey configurations and its
+Port of OpenAI’s zz58 of finite Euclidean Ramsey configurations and its
 five-point circle theorem, used under Apache-2.0. Source at the fixed commit:
 https://github.com/openai/math/tree/4eaee87548250b2682affda7d05d947c05554bae/lean/OAI/Combinatorics/EuclideanRamsey
 -/
 
 open scoped TensorProduct in
-private theorem kiteTensorInduction {R M N : Type*} [CommSemiring R]
+private theorem zz03 {R M N : Type*} [CommSemiring R]
     [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module R N]
     {motive : M ⊗[R] N → Prop} (z : M ⊗[R] N)
     (tmul : ∀ x y, motive (x ⊗ₜ[R] y))
@@ -86,7 +86,7 @@ namespace EuclideanRamsey.CircleConsequence
 
 /-- Three points on a real circle cannot occupy three distinct parameters
 on a secant. No positive-radius assumption is needed. -/
-theorem circle_parameter_eq_zero_or_one
+theorem zz09
     (x₀ x₁ y₀ y₁ c₀ c₁ R t : ℝ)
     (hx : (x₀-c₀)^2 + (x₁-c₁)^2 = R)
     (hy : (y₀-c₀)^2 + (y₁-c₁)^2 = R)
@@ -105,7 +105,7 @@ theorem circle_parameter_eq_zero_or_one
 
 /-- The determinant of a secant line is nonzero at a third distinct
 point on the same circle. Distinctness excludes radius zero. -/
-theorem secant_nonzero
+theorem zz6y
     (x₀ x₁ y₀ y₁ z₀ z₁ c₀ c₁ R : ℝ)
     (hx : (x₀-c₀)^2 + (x₁-c₁)^2 = R)
     (hy : (y₀-c₀)^2 + (y₁-c₁)^2 = R)
@@ -126,7 +126,7 @@ theorem secant_nonzero
     let t := (z₁-x₁)/(y₁-x₁)
     have ht : x₁+t*(y₁-x₁) = z₁ := by dsimp [t]; field_simp; ring
     have htx : x₀+t*(y₀-x₀) = z₀ := by rw [hdx]; simp [hzx]
-    have he := circle_parameter_eq_zero_or_one x₀ x₁ y₀ y₁ c₀ c₁ R t hx hy
+    have he := zz09 x₀ x₁ y₀ y₁ c₀ c₁ R t hx hy
       (by rw [ht, htx]; exact hz) hxy
     rcases he with he | he
     · rcases hxz with h | h <;> apply h <;> simp_all
@@ -144,14 +144,14 @@ theorem secant_nonzero
       apply (mul_right_cancel₀ hdx)
       field_simp
       nlinarith [hdet]
-    have he := circle_parameter_eq_zero_or_one x₀ x₁ y₀ y₁ c₀ c₁ R t hx hy
+    have he := zz09 x₀ x₁ y₀ y₁ c₀ c₁ R t hx hy
       (by rw [ht, hty]; exact hz) hxy
     rcases he with he | he
     · rcases hxz with h | h <;> apply h <;> simp_all
     · rcases hyz with h | h <;> apply h <;> simp_all
 
 /-- The metric circle equation implies the scalar coordinate equation. -/
-theorem circle_coordinates {s : ℕ} (a : Fin s → Space 2)
+theorem zz28 {s : ℕ} (a : Fin s → Space 2)
     (c : Space 2) (r : ℝ) (hc : ∀ i, dist (a i) c = r) :
     ∀ i, (a i 0-c 0)^2 + (a i 1-c 1)^2 = r^2 := by
   intro i
@@ -187,7 +187,7 @@ def secantValue {s : ℕ} (a : Fin s → Space 2) (i j k : Fin s) : Coeff a :=
   (coordinate a j 0-coordinate a i 0)*(coordinate a k 1-coordinate a i 1) -
   (coordinate a j 1-coordinate a i 1)*(coordinate a k 0-coordinate a i 0)
 
-theorem secantRow_eval {s : ℕ} (a : Fin s → Space 2) (i j k : Fin s) :
+theorem zz56 {s : ℕ} (a : Fin s → Space 2) (i j k : Fin s) :
     (∑ α : Option (Fin 2), secantRow a i j α * augmented a k α) =
       secantValue a i j k := by
   simp [secantRow, secantValue, augmented, Fin.sum_univ_two]
@@ -197,12 +197,12 @@ def pairedSecantMatrix {s : ℕ} (a : Fin s → Space 2)
     (i j k l : Fin s) : Matrix (Option (Fin 2)) (Option (Fin 2)) (Coeff a) :=
   fun α β => secantRow a i j α * secantRow a k l β
 
-theorem pairedSecantMatrix_eval {s : ℕ} (a : Fin s → Space 2)
+theorem zz15 {s : ℕ} (a : Fin s → Space 2)
     (i j k l m : Fin s) :
     (∑ α : Option (Fin 2), ∑ β : Option (Fin 2),
       pairedSecantMatrix a i j k l α β * augmented a m α * augmented a m β) =
       secantValue a i j m * secantValue a k l m := by
-  rw [← secantRow_eval a i j m, ← secantRow_eval a k l m]
+  rw [← zz56 a i j m, ← zz56 a k l m]
   rw [Finset.sum_mul]
   simp only [pairedSecantMatrix, Finset.mul_sum]
   apply Finset.sum_congr rfl
@@ -211,15 +211,15 @@ theorem pairedSecantMatrix_eval {s : ℕ} (a : Fin s → Space 2)
   intro β hβ
   ring
 
-theorem pairedSecantMatrix_vanishes {s : ℕ} (a : Fin s → Space 2)
+theorem zz1v {s : ℕ} (a : Fin s → Space 2)
     (i j k l m : Fin s) (hm : m = i ∨ m = j ∨ m = k ∨ m = l) :
     (∑ α : Option (Fin 2), ∑ β : Option (Fin 2),
       pairedSecantMatrix a i j k l α β * augmented a m α * augmented a m β) = 0 := by
-  rw [pairedSecantMatrix_eval]
+  rw [zz15]
   rcases hm with rfl | rfl | rfl | rfl <;> dsimp only [secantValue] <;> ring
 
 /-- Nonzero evaluation follows from actual planar circle equations. -/
-theorem secantValue_ne_zero {s : ℕ} (a : Fin s → Space 2)
+theorem zz0y {s : ℕ} (a : Fin s → Space 2)
     (ha : Function.Injective a) (c : Space 2) (R : ℝ)
     (hc : ∀ m, (a m 0-c 0)^2 + (a m 1-c 1)^2 = R)
     (i j k : Fin s) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
@@ -232,7 +232,7 @@ theorem secantValue_ne_zero {s : ℕ} (a : Fin s → Space 2)
     apply ha
     ext q
     fin_cases q <;> simp_all
-  have h := secant_nonzero (a i 0) (a i 1) (a j 0) (a j 1)
+  have h := zz6y (a i 0) (a i 1) (a j 0) (a j 1)
     (a k 0) (a k 1) (c 0) (c 1) R (hc i) (hc j) (hc k)
     (different i j hij) (different i k hik) (different j k hjk)
   intro hz
@@ -242,7 +242,7 @@ theorem secantValue_ne_zero {s : ℕ} (a : Fin s → Space 2)
 
 /-- The five-point isolator is a concrete coordinate-field matrix.
 The permutation is just a labeling, with e 0 the point being isolated. -/
-theorem five_point_isolator (a : Fin 5 → Space 2)
+theorem zz5g (a : Fin 5 → Space 2)
     (ha : Function.Injective a) (c : Space 2) (R : ℝ)
     (hc : ∀ m, (a m 0-c 0)^2 + (a m 1-c 1)^2 = R)
     (e : Equiv.Perm (Fin 5)) :
@@ -254,15 +254,15 @@ theorem five_point_isolator (a : Fin 5 → Space 2)
           M α β * augmented a (e 0) α * augmented a (e 0) β) ≠ 0 := by
   refine ⟨pairedSecantMatrix a (e 1) (e 2) (e 3) (e 4), ?_, ?_⟩
   · intro m hm
-    apply pairedSecantMatrix_vanishes
+    apply zz1v
     have hem : e (e.symm m) = m := e.apply_symm_apply m
     have hn : e.symm m ≠ 0 := by intro h; apply hm; simpa [h] using hem.symm
     generalize h : e.symm m = k at hem hn
     fin_cases k <;> simp_all
-  · rw [pairedSecantMatrix_eval]
+  · rw [zz15]
     apply mul_ne_zero
-    · apply secantValue_ne_zero a ha c R hc <;> exact e.injective.ne (by decide)
-    · apply secantValue_ne_zero a ha c R hc <;> exact e.injective.ne (by decide)
+    · apply zz0y a ha c R hc <;> exact e.injective.ne (by decide)
+    · apply zz0y a ha c R hc <;> exact e.injective.ne (by decide)
 
 end EuclideanRamsey.CircleConsequence
 
@@ -285,16 +285,16 @@ def quadraticRow (a : Fin 5 → Space 2) (i : Fin 5) (q : QIndex) : Coeff a :=
   augmented a i q.1 * augmented a i q.2
 
 /-- Normalized coefficients for quadratic interpolation at five circle points. -/
-theorem normalized_isolators (a : Fin 5 → Space 2) (ha : Function.Injective a)
+theorem zz50 (a : Fin 5 → Space 2) (ha : Function.Injective a)
     (c : Space 2) (r : ℝ) (hc : ∀ i, dist (a i) c = r) :
     ∃ L : Fin 5 → QIndex → Coeff a,
       ∀ i j, ∑ q, L i q * quadraticRow a j q = if j = i then 1 else 0 := by
   classical
-  have hcoord := circle_coordinates a c r hc
+  have hcoord := zz28 a c r hc
   have hiso (i : Fin 5) : ∃ M : QIndex → Coeff a,
       (∀ j, j ≠ i → ∑ q, M q * quadraticRow a j q = 0) ∧
       (∑ q, M q * quadraticRow a i q) ≠ 0 := by
-    obtain ⟨M, hM, hMi⟩ := five_point_isolator a ha c (r^2) hcoord (Equiv.swap 0 i)
+    obtain ⟨M, hM, hMi⟩ := zz5g a ha c (r^2) hcoord (Equiv.swap 0 i)
     refine ⟨fun q => M q.1 q.2, ?_, ?_⟩
     · intro j hj
       simpa [quadraticRow, Fintype.sum_prod_type, mul_assoc] using hM j (by simpa using hj)
@@ -309,13 +309,13 @@ theorem normalized_isolators (a : Fin 5 → Space 2) (ha : Function.Injective a)
   · simp [hji, hM i j hji]
 
 /-- The quadratic evaluation rows are independent because their dual rows isolate them. -/
-theorem circle_five_rows_independent (a : Fin 5 → Space 2)
+theorem zz1q (a : Fin 5 → Space 2)
     (ha : Function.Injective a) (c : Space 2) (r : ℝ)
     (hc : ∀ i, dist (a i) c = r) :
     LinearIndependent (Coeff a) (fun i : Fin 5 => fun q : QIndex =>
       augmented a i q.1 * augmented a i q.2) := by
   classical
-  obtain ⟨L, hL⟩ := normalized_isolators a ha c r hc
+  obtain ⟨L, hL⟩ := zz50 a ha c r hc
   rw [Fintype.linearIndependent_iff]
   intro g hg i
   have hzero (q : QIndex) : ∑ j, g j * quadraticRow a j q = 0 := by
@@ -353,7 +353,7 @@ namespace EuclideanRamsey.CircleConsequence
 
 /-- Three actual distinct circle points already affinely span the plane.
 The inverse two-by-two determinant is written explicitly. -/
-theorem circle_five_affineSpan (a : Fin 5 → Space 2)
+theorem zz19 (a : Fin 5 → Space 2)
     (ha : Function.Injective a) (c : Space 2) (r : ℝ)
     (hc : ∀ i, dist (a i) c = r) : affineSpan ℝ (Set.range a) = ⊤ := by
   classical
@@ -362,7 +362,7 @@ theorem circle_five_affineSpan (a : Fin 5 → Space 2)
   let u := a 1 - a 0
   let v := a 2 - a 0
   let D : ℝ := u 0 * v 1 - v 0 * u 1
-  have hfield := secantValue_ne_zero a ha c (r^2) (circle_coordinates a c r hc)
+  have hfield := zz0y a ha c (r^2) (zz28 a c r hc)
     0 1 2 (by decide) (by decide) (by decide)
   have hD : D ≠ 0 := by
     intro h
@@ -427,7 +427,7 @@ open scoped TensorProduct RealInnerProductSpace
 
 namespace EuclideanRamsey
 
-theorem singleton_ramsey {d : ℕ} (a : Fin 1 → Space d) : Ramsey a := by
+theorem zz6g {d : ℕ} (a : Fin 1 → Space d) : Ramsey a := by
   intro r hr
   refine ⟨1, by omega, ?_⟩
   intro c
@@ -438,7 +438,7 @@ theorem singleton_ramsey {d : ℕ} (a : Fin 1 → Space d) : Ramsey a := by
   · intro i
     rfl
 
-theorem linearIsometry_of_equal_gram {ι : Type uIndex} {E : Type uDomain} {F : Type uCodomain} [Fintype ι]
+theorem zz1m {ι : Type uIndex} {E : Type uDomain} {F : Type uCodomain} [Fintype ι]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [NormedAddCommGroup F] [InnerProductSpace ℝ F]
     (x : ι → E) (y : ι → F)
@@ -474,7 +474,7 @@ theorem linearIsometry_of_equal_gram {ι : Type uIndex} {E : Type uDomain} {F : 
   intro i
   simpa [A, B] using hfactor (Pi.single i 1)
 
-theorem congruent_linearIsometry {s d D : ℕ} (a : Fin s → Space d)
+theorem zz10 {s d D : ℕ} (a : Fin s → Space d)
     (b : Fin s → Space D) (i₀ : Fin s)
     (hspan : affineSpan ℝ (Set.range a) = ⊤) (h : Congruent a b) :
     ∃ Q : Space d →ₗᵢ[ℝ] Space D, ∃ t : Space D, ∀ i, b i = t + Q (a i) := by
@@ -489,7 +489,7 @@ theorem congruent_linearIsometry {s d D : ℕ} (a : Fin s → Space d)
     simp only [real_inner_eq_norm_mul_self_add_norm_mul_self_sub_norm_sub_mul_self_div_two,
       sub_sub_sub_cancel_right, ← dist_eq_norm]
     rw [h i i₀, h j i₀, h i j]
-  obtain ⟨Q, hQ⟩ := linearIsometry_of_equal_gram
+  obtain ⟨Q, hQ⟩ := zz1m
     (fun i => a i - a i₀) (fun i => b i - b i₀) hs hg
   refine ⟨Q, b i₀ - Q (a i₀), fun i => ?_⟩
   have hi := hQ i
@@ -521,7 +521,7 @@ open scoped TensorProduct RealInnerProductSpace
 
 namespace EuclideanRamsey
 
-private theorem sum_floor_bounds {s : ℕ} (hs : 0 < s) (f : Fin s → ℝ) :
+private theorem zz3m {s : ℕ} (hs : 0 < s) (f : Fin s → ℝ) :
     (∑ i, f i) - s < ((∑ i, ⌊f i⌋ : ℤ) : ℝ) ∧
     ((∑ i, ⌊f i⌋ : ℤ) : ℝ) ≤ ∑ i, f i := by
   have hu : (Finset.univ : Finset (Fin s)).Nonempty := ⟨⟨0, hs⟩, Finset.mem_univ _⟩
@@ -534,7 +534,7 @@ private theorem sum_floor_bounds {s : ℕ} (hs : 0 < s) (f : Fin s → ℝ) :
     linarith
   · simpa only [Int.cast_sum] using hle
 
-theorem floor_coloring_obstruction {X : Type uPoint} {s : ℕ} (hs : 0 < s)
+theorem zz21 {X : Type uPoint} {s : ℕ} (hs : 0 < s)
     (H : Fin s → X → ℝ) (hcancel : ∀ z, ∑ i, H i z = 0)
     (b : Fin s → X)
     (hmono : ∀ i, (fun j : Fin s =>
@@ -558,8 +558,8 @@ theorem floor_coloring_obstruction {X : Type uPoint} {s : ℕ} (hs : 0 < s)
     intro i _
     exact congrFun (hmono i) i
   have hdvd : (K : ℤ) ∣ B - A := (ZMod.intCast_eq_intCast_iff_dvd_sub A B K).mp hAB
-  obtain ⟨hxlo, hxhi⟩ := sum_floor_bounds hs x
-  obtain ⟨hylo, hyhi⟩ := sum_floor_bounds hs y
+  obtain ⟨hxlo, hxhi⟩ := zz3m hs x
+  obtain ⟨hylo, hyhi⟩ := zz3m hs y
   change (∑ i, x i) - s < (A : ℝ) at hxlo
   change (A : ℝ) ≤ ∑ i, x i at hxhi
   change (∑ i, y i) - s < (B : ℝ) at hylo
@@ -609,7 +609,7 @@ def arrayMap {s d : ℕ} (a : Fin s → Space d) :
 def RealCriterion {s d : ℕ} (a : Fin s → Space d) : Prop :=
   ∃ P : RealArray d, (∀ i, arrayEvaluation a i P = 0) ∧ spatialMultiply P = 1
 
-theorem separate_arrayMap {s d : ℕ} (a : Fin s → Space d) (h : ¬ RealCriterion a) :
+theorem zz67 {s d : ℕ} (a : Fin s → Space d) (h : ¬ RealCriterion a) :
     ∃ ℓ : SeparationSpace s d →ₗ[ℚ] ℝ,
       (∀ P, ℓ (arrayMap a P) = 0) ∧ ℓ (0, 1) = 1 := by
   let N := LinearMap.range (arrayMap a)
@@ -646,7 +646,7 @@ def gradientRankOne {d : ℕ} (u : Space d) : Matrix (Fin d) (Fin d) ℝ :=
 def affineEvaluation {s d : ℕ} (a : Fin s → Space d) (i : Fin s)
     (v : ℝ) (u : Space d) : ℝ := v + ∑ j, a i j * u j
 
-lemma arrayEvaluation_diagonal {s d : ℕ} (a : Fin s → Space d) (i : Fin s)
+lemma zz30 {s d : ℕ} (a : Fin s → Space d) (i : Fin s)
     (v : ℝ) (u : Space d) :
     arrayEvaluation a i (diagonalArray v u) =
       affineEvaluation a i v u ⊗ₜ[ℚ] affineEvaluation a i v u := by
@@ -659,20 +659,20 @@ lemma arrayEvaluation_diagonal {s d : ℕ} (a : Fin s → Space d) (i : Fin s)
     (w α ⊗ₜ[ℚ] w β) * ((1 : ℝ) ⊗ₜ[ℚ] realAugmented a i β)) = _
   simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul,  mul_comm]
 
-lemma spatialMultiply_diagonal {d : ℕ} (v : ℝ) (u : Space d) :
+lemma zz2q {d : ℕ} (v : ℝ) (u : Space d) :
     spatialMultiply (diagonalArray v u) = gradientRankOne u := by
   ext α β
   change (Algebra.TensorProduct.lmul' ℚ) (u α ⊗ₜ[ℚ] u β) = u α * u β
   simp
 
-theorem exists_separated_functions {s d : ℕ} (a : Fin s → Space d)
+theorem zz22 {s d : ℕ} (a : Fin s → Space d)
     (h : ¬ RealCriterion a) :
     ∃ f : Fin s → ℝ → ℝ, ∃ L : Matrix (Fin d) (Fin d) ℝ →ₗ[ℚ] ℝ,
       L 1 = 1 ∧
       (∀ v u, (∑ i, f i (affineEvaluation a i v u)) + L (gradientRankOne u) = 0) ∧
       ∀ x, ∑ i, f i x = 0 := by
   classical
-  obtain ⟨ℓ, hℓ, hℓ₀⟩ := separate_arrayMap a h
+  obtain ⟨ℓ, hℓ, hℓ₀⟩ := zz67 a h
   let f : Fin s → ℝ → ℝ := fun i x => ℓ (Pi.single i (x ⊗ₜ[ℚ] x), 0)
   let L : Matrix (Fin d) (Fin d) ℝ →ₗ[ℚ] ℝ := ℓ.comp (LinearMap.inr ℚ _ _)
   have hsplit (x : Fin s → RealTensor) (M : Matrix (Fin d) (Fin d) ℝ) :
@@ -686,7 +686,7 @@ theorem exists_separated_functions {s d : ℕ} (a : Fin s → Space d)
     have hp := hℓ (diagonalArray v u)
     change ℓ ((fun i => arrayEvaluation a i (diagonalArray v u)),
       spatialMultiply (diagonalArray v u)) = 0 at hp
-    simp only [arrayEvaluation_diagonal, spatialMultiply_diagonal] at hp
+    simp only [zz30, zz2q] at hp
     rw [hsplit] at hp
     exact hp
   refine ⟨f, L, hℓ₀, heq, ?_⟩
@@ -697,7 +697,7 @@ theorem exists_separated_functions {s d : ℕ} (a : Fin s → Space d)
 def isometryRows {d D : ℕ} (Q : Space d →ₗᵢ[ℝ] Space D) (j : Fin D) : Space d :=
   WithLp.toLp 2 (fun α => Q (EuclideanSpace.single α 1) j)
 
-lemma isometryRows_apply {d D : ℕ} (Q : Space d →ₗᵢ[ℝ] Space D)
+lemma zz5v {d D : ℕ} (Q : Space d →ₗᵢ[ℝ] Space D)
     (x : Space d) (j : Fin D) :
     Q x j = ∑ α, x α * isometryRows Q j α := by
   have hx := (EuclideanSpace.basisFun (Fin d) ℝ).sum_repr x
@@ -706,7 +706,7 @@ lemma isometryRows_apply {d D : ℕ} (Q : Space d →ₗᵢ[ℝ] Space D)
     EuclideanSpace.basisFun_apply, WithLp.ofLp_sum, Finset.sum_apply, PiLp.smul_apply, smul_eq_mul,
     isometryRows, WithLp.ofLp_toLp] using hv.symm
 
-lemma isometryRows_gram {d D : ℕ} (Q : Space d →ₗᵢ[ℝ] Space D)
+lemma zz6b {d D : ℕ} (Q : Space d →ₗᵢ[ℝ] Space D)
     (α β : Fin d) :
     ∑ j, isometryRows Q j α * isometryRows Q j β = if α = β then 1 else 0 := by
   have h := Q.inner_map_map (EuclideanSpace.single β 1) (EuclideanSpace.single α 1)
@@ -714,7 +714,7 @@ lemma isometryRows_gram {d D : ℕ} (Q : Space d →ₗᵢ[ℝ] Space D)
   simpa only [PiLp.inner_apply, RCLike.inner_apply, conj_trivial, map_one, one_mul,
     PiLp.single_apply, eq_comm, isometryRows, WithLp.ofLp_toLp] using h
 
-theorem separated_copy_sum {s d D : ℕ} (a : Fin s → Space d)
+theorem zz5o {s d D : ℕ} (a : Fin s → Space d)
     (f : Fin s → ℝ → ℝ) (L : Matrix (Fin d) (Fin d) ℝ →ₗ[ℚ] ℝ)
     (hL : L 1 = 1)
     (heq : ∀ v u, (∑ i, f i (affineEvaluation a i v u)) + L (gradientRankOne u) = 0)
@@ -722,7 +722,7 @@ theorem separated_copy_sum {s d D : ℕ} (a : Fin s → Space d)
     ∑ i, ∑ j, f i ((t + Q (a i)) j) = -1 := by
   have hrows : (∑ j, gradientRankOne (isometryRows Q j)) = (1 : Matrix (Fin d) (Fin d) ℝ) := by
     ext α β
-    simp only [Matrix.sum_apply, gradientRankOne, Matrix.one_apply, isometryRows_gram]
+    simp only [Matrix.sum_apply, gradientRankOne, Matrix.one_apply, zz6b]
   have heach (j : Fin D) :
       (∑ i, f i ((t + Q (a i)) j)) = -L (gradientRankOne (isometryRows Q j)) := by
     have h := heq (t j) (isometryRows Q j)
@@ -731,16 +731,16 @@ theorem separated_copy_sum {s d D : ℕ} (a : Fin s → Space d)
     apply Finset.sum_congr rfl
     intro i _
     congr 1
-    simp only [PiLp.add_apply, affineEvaluation, isometryRows_apply]
+    simp only [PiLp.add_apply, affineEvaluation, zz5v]
   rw [Finset.sum_comm]
   simp only [heach, Finset.sum_neg_distrib, ← map_sum, hrows, hL]
 
-theorem ramsey_realCriterion {s d : ℕ} (a : Fin s → Space d)
+theorem zz4x {s d : ℕ} (a : Fin s → Space d)
     (hs : 0 < s) (hspan : affineSpan ℝ (Set.range a) = ⊤)
     (hR : Ramsey a) : RealCriterion a := by
   classical
   by_contra h
-  obtain ⟨f, L, hL, heq, hcancel⟩ := exists_separated_functions a h
+  obtain ⟨f, L, hL, heq, hcancel⟩ := zz22 a h
   let K := 2 * s + 1
   let Colors := Fin s → ZMod K
   have hK : 1 < K := by dsimp [K]; omega
@@ -760,11 +760,11 @@ theorem ramsey_realCriterion {s d : ℕ} (a : Fin s → Space d)
     intro i
     apply (Fintype.equivFin Colors).injective
     exact (hk i).trans (hk ⟨0, hs⟩).symm
-  have hnot := floor_coloring_obstruction hs H hH b hmono
+  have hnot := zz21 hs H hH b hmono
   apply hnot
-  obtain ⟨Q, t, hQ⟩ := congruent_linearIsometry a b ⟨0, hs⟩ hspan hb
+  obtain ⟨Q, t, hQ⟩ := zz10 a b ⟨0, hs⟩ hspan hb
   simp only [H, hQ]
-  exact separated_copy_sum a f L hL heq Q t
+  exact zz5o a f L hL heq Q t
 
 end EuclideanRamsey
 
@@ -795,12 +795,12 @@ def tensorCoordinates : (ℝ ⊗[ℚ] ℝ) ≃ₗ[ℚ] (ι × ι →₀ (F ⊗[�
   (TensorProduct.congr (b.repr.restrictScalars ℚ) (b.repr.restrictScalars ℚ)).trans
     (finsuppTensorFinsupp ℚ ℚ F F ι ι)
 
-lemma tensorCoordinates_tmul (x y : ℝ) (k : ι × ι) :
+lemma zz3t (x y : ℝ) (k : ι × ι) :
     tensorCoordinates F b (x ⊗ₜ[ℚ] y) k = b.repr x k.1 ⊗ₜ[ℚ] b.repr y k.2 := by
   rcases k with ⟨l, m⟩
   simp [tensorCoordinates]
 
-lemma tensorCoordinates_symm_single_tmul (x y : F) (k : ι × ι) :
+lemma zz11 (x y : F) (k : ι × ι) :
     (tensorCoordinates F b).symm (Finsupp.single k (x ⊗ₜ[ℚ] y)) =
       (x • b k.1) ⊗ₜ[ℚ] (y • b k.2) := by
   simp [tensorCoordinates, finsuppTensorFinsupp_symm_single]
@@ -809,15 +809,15 @@ lemma repr_mul (x : F) (u : ℝ) :
     b.repr ((x : ℝ) * u) = x • b.repr u := by
   simpa only [Algebra.smul_def, IntermediateField.algebraMap_apply] using b.repr.map_smul x u
 
-lemma tensorCoordinates_sandwich (x y : F) (T : ℝ ⊗[ℚ] ℝ) :
+lemma zz1y (x y : F) (T : ℝ ⊗[ℚ] ℝ) :
     tensorCoordinates F b (((x : ℝ) ⊗ₜ[ℚ] (1 : ℝ)) * T *
       ((1 : ℝ) ⊗ₜ[ℚ] (y : ℝ))) =
       (x ⊗ₜ[ℚ] y) • tensorCoordinates F b T := by
   ext k
-  induction T using kiteTensorInduction with
+  induction T using zz03 with
   | tmul u v =>
     simp only [Algebra.TensorProduct.tmul_mul_tmul, one_mul, mul_one,
-      tensorCoordinates_tmul, Finsupp.smul_apply, smul_eq_mul]
+      zz3t, Finsupp.smul_apply, smul_eq_mul]
     rw [repr_mul, mul_comm v (y : ℝ), repr_mul]
     simp only [Finsupp.smul_apply, smul_eq_mul]
   | add U V hU hV =>
@@ -834,42 +834,42 @@ def coefficientTrace : (ι × ι →₀ (F ⊗[ℚ] F)) →ₗ[(F ⊗[ℚ] F)] (
 def tensorDescent : (ℝ ⊗[ℚ] ℝ) →ₗ[ℚ] (F ⊗[ℚ] F) :=
   ((coefficientTrace F b φ).restrictScalars ℚ).comp (tensorCoordinates F b).toLinearMap
 
-lemma tensorDescent_sandwich (x y : F) (T : ℝ ⊗[ℚ] ℝ) :
+lemma zz3r (x y : F) (T : ℝ ⊗[ℚ] ℝ) :
     tensorDescent F b φ (((x : ℝ) ⊗ₜ[ℚ] (1 : ℝ)) * T *
       ((1 : ℝ) ⊗ₜ[ℚ] (y : ℝ))) =
       (x ⊗ₜ[ℚ] (1 : F)) * tensorDescent F b φ T * ((1 : F) ⊗ₜ[ℚ] y) := by
   change coefficientTrace F b φ (tensorCoordinates F b _) = _
-  rw [tensorCoordinates_sandwich, map_smul]
+  rw [zz1y, map_smul]
   change (x ⊗ₜ[ℚ] y) * tensorDescent F b φ T = _
   rw [mul_right_comm, Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
 
-lemma coefficientTrace_multiply (z : ι × ι →₀ (F ⊗[ℚ] F)) :
+lemma zz2m (z : ι × ι →₀ (F ⊗[ℚ] F)) :
     Algebra.TensorProduct.lmul' ℚ (coefficientTrace F b φ z) =
       φ (Algebra.TensorProduct.lmul' ℚ ((tensorCoordinates F b).symm z)) := by
   induction z using Finsupp.induction_linear with
   | zero => simp
   | add z w hz hw => simp only [map_add, hz, hw]
   | single k z =>
-    induction z using kiteTensorInduction with
+    induction z using zz03 with
     | add z w hz hw => simp only [Finsupp.single_add, map_add, hz, hw]
     | tmul x y =>
       simp only [coefficientTrace, Finsupp.linearCombination_single, smul_eq_mul,
         map_mul, Algebra.TensorProduct.lmul'_apply_tmul, mul_one,
-        tensorCoordinates_symm_single_tmul]
+        zz11]
       have hmul : (x • b k.1) * (y • b k.2) = (x * y) • (b k.1 * b k.2) := by
         simp only [Algebra.smul_def, map_mul]
         ring
       rw [hmul, map_smul, smul_eq_mul]
 
-lemma tensorDescent_multiply (T : ℝ ⊗[ℚ] ℝ) :
+lemma zz3s (T : ℝ ⊗[ℚ] ℝ) :
     Algebra.TensorProduct.lmul' ℚ (tensorDescent F b φ T) =
       φ (Algebra.TensorProduct.lmul' ℚ T) := by
   change Algebra.TensorProduct.lmul' ℚ (coefficientTrace F b φ (tensorCoordinates F b T)) = _
-  rw [coefficientTrace_multiply, LinearEquiv.symm_apply_apply]
+  rw [zz2m, LinearEquiv.symm_apply_apply]
 
 end Descent
 
-theorem realCriterion_fieldCriterion {s d : ℕ} (a : Fin s → Space d)
+theorem zz1l {s d : ℕ} (a : Fin s → Space d)
     (h : RealCriterion a) : FieldCriterion a := by
   classical
   let F := coordinateField a
@@ -885,10 +885,10 @@ theorem realCriterion_fieldCriterion {s d : ℕ} (a : Fin s → Space d)
     change δ (∑ α, ∑ β, (realAugmented a i α ⊗ₜ[ℚ] (1 : ℝ)) * P α β *
       ((1 : ℝ) ⊗ₜ[ℚ] realAugmented a i β)) = δ 0 at hd
     simp only [map_sum, map_zero] at hd
-    simpa only [δ, ← haug, tensorDescent_sandwich] using hd
+    simpa only [δ, ← haug, zz3r] using hd
   · intro α β
     change Algebra.TensorProduct.lmul' ℚ (tensorDescent F b φ (P (some α) (some β))) = _
-    rw [tensorDescent_multiply]
+    rw [zz3s]
     have hab := congrFun (congrFun hm α) β
     change Algebra.TensorProduct.lmul' ℚ (P (some α) (some β)) = _ at hab
     rw [hab]
@@ -896,17 +896,17 @@ theorem realCriterion_fieldCriterion {s d : ℕ} (a : Fin s → Space d)
     · simp only [Matrix.one_apply, heq, ite_true, hφ]
     · simp only [Matrix.one_apply, heq, ite_false, map_zero]
 
-theorem ramsey_fieldCriterion {s d : ℕ} (a : Fin s → Space d)
+theorem zz4j {s d : ℕ} (a : Fin s → Space d)
     (hs : 0 < s) (hspan : affineSpan ℝ (Set.range a) = ⊤)
     (hR : Ramsey a) : FieldCriterion a :=
-  realCriterion_fieldCriterion a (ramsey_realCriterion a hs hspan hR)
+  zz1l a (zz4x a hs hspan hR)
 
 end EuclideanRamsey
 
 namespace EuclideanRamsey
 open scoped TensorProduct BigOperators
 
-theorem fieldCriterion_realCriterion {s d : ℕ} (a : Fin s → Space d)
+theorem zz1o {s d : ℕ} (a : Fin s → Space d)
     (h : FieldCriterion a) : RealCriterion a := by
   classical
   obtain ⟨P,hP,hG⟩ := h
@@ -917,7 +917,7 @@ theorem fieldCriterion_realCriterion {s d : ℕ} (a : Fin s → Space d)
     cases α <;> rfl
   have hmul (T : TensorRing a) :
       Algebra.TensorProduct.lmul' ℚ (φ T) = (multiply a T : ℝ) := by
-    induction T using kiteTensorInduction with
+    induction T using zz03 with
     | tmul x y => rfl
     | add x y hx hy => simp [hx,hy]
   refine ⟨fun α β => φ (P α β),?_,?_⟩
@@ -966,7 +966,7 @@ def smoothPositivePart'' (t : ℝ) : ℝ := t⁻¹ ^ 3 * expNegInvGlue t
 lemma smoothPositivePart_contDiff : ContDiff ℝ (⊤ : ℕ∞) smoothPositivePart :=
   contDiff_id.mul expNegInvGlue.contDiff
 
-lemma smoothPositivePart_hasDerivAt (t : ℝ) :
+lemma zz0f (t : ℝ) :
     HasDerivAt smoothPositivePart (smoothPositivePart' t) t := by
   have hg : HasDerivAt expNegInvGlue (t⁻¹ ^ 2 * expNegInvGlue t) t := by
     simpa using expNegInvGlue.hasDerivAt_polynomial_eval_inv_mul (1 : ℝ[X]) t
@@ -989,15 +989,15 @@ lemma smoothPositivePart'_hasDerivAt (t : ℝ) :
   left
   ring
 
-lemma smoothPositivePart_nonneg (t : ℝ) : 0 ≤ smoothPositivePart t := by
+lemma zz2b (t : ℝ) : 0 ≤ smoothPositivePart t := by
   by_cases ht : t ≤ 0
   · simp [smoothPositivePart, expNegInvGlue.zero_of_nonpos ht]
   · exact mul_nonneg (le_of_not_ge ht) (expNegInvGlue.nonneg t)
 
-lemma smoothPositivePart_pos {t : ℝ} (ht : 0 < t) : 0 < smoothPositivePart t :=
+lemma zz3x {t : ℝ} (ht : 0 < t) : 0 < smoothPositivePart t :=
   mul_pos ht (expNegInvGlue.pos_of_pos ht)
 
-lemma smoothPositivePart_zero {t : ℝ} (ht : t ≤ 0) : smoothPositivePart t = 0 := by
+lemma zz38 {t : ℝ} (ht : t ≤ 0) : smoothPositivePart t = 0 := by
   simp [smoothPositivePart, expNegInvGlue.zero_of_nonpos ht]
 
 lemma smoothPositivePart'_bounds (t : ℝ) :
@@ -1024,12 +1024,12 @@ variable {E : Type uDomain} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 def radialPower (a p : ℝ) (x : E) : ℝ := (a + ‖x‖^2) ^ p
 
-lemma radialPower_contDiff {a : ℝ} (ha : 0 < a) (p : ℝ) :
+lemma zz1i {a : ℝ} (ha : 0 < a) (p : ℝ) :
     ContDiff ℝ (⊤ : ℕ∞) (radialPower (E := E) a p) := by
   exact (contDiff_const.add (contDiff_norm_sq ℝ)).rpow_const_of_ne
     (fun x => ne_of_gt (add_pos_of_pos_of_nonneg ha (sq_nonneg _)))
 
-lemma radialPower_hasFDerivAt {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
+lemma zz0c {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
     HasFDerivAt (radialPower a p)
       ((2*p*(a+‖x‖^2)^(p-1)) • innerSL ℝ x) x := by
   have h := ((hasStrictFDerivAt_norm_sq x).hasFDerivAt.const_add a).rpow_const
@@ -1040,14 +1040,14 @@ lemma radialPower_hasFDerivAt {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
   simp only [_root_.smul_apply, smul_eq_mul]
   ring
 
-lemma radialPower_hessian {a : ℝ} (ha : 0 < a) (p : ℝ) (x v w : E) :
+lemma zz5c {a : ℝ} (ha : 0 < a) (p : ℝ) (x v w : E) :
     iteratedFDeriv ℝ 2 (radialPower a p) x ![v,w] =
       4*p*(p-1)*(a+‖x‖^2)^(p-2) * inner ℝ x v * inner ℝ x w +
       2*p*(a+‖x‖^2)^(p-1) * inner ℝ v w := by
   have hg : (fun y => fderiv ℝ (radialPower a p) y) =
     (fun y => (2*p*radialPower a (p-1) y) • innerSL ℝ y) :=
-    funext fun (y : E) => by simpa only [radialPower] using (radialPower_hasFDerivAt ha p y).fderiv
-  have hs := (radialPower_hasFDerivAt ha (p-1) x).const_smul (2*p)
+    funext fun (y : E) => by simpa only [radialPower] using (zz0c ha p y).fderiv
+  have hs := (zz0c ha (p-1) x).const_smul (2*p)
   have hd := hs.smul (innerSL ℝ (E := E)).hasFDerivAt
   change HasFDerivAt (fun y => (2*p*radialPower a (p-1) y) • innerSL ℝ y) _ x at hd
   rw [iteratedFDeriv_succ_apply_right, iteratedFDeriv_one_apply]
@@ -1060,7 +1060,7 @@ lemma radialPower_hessian {a : ℝ} (ha : 0 < a) (p : ℝ) (x v w : E) :
     (2*p)*(2*(p-1)*(a+‖x‖^2)^(p-2)*inner ℝ x v)*inner ℝ x w = _
   ring
 
-lemma scalarComposition_hessian {f : E → ℝ} {g g' g'' : ℝ → ℝ}
+lemma zz2d {f : E → ℝ} {g g' g'' : ℝ → ℝ}
     (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hg : ∀ t, HasDerivAt g (g' t) t)
     (hg' : ∀ t, HasDerivAt g' (g'' t) t) (x v w : E) :
     iteratedFDeriv ℝ 2 (g ∘ f) x ![v,w] =
@@ -1091,7 +1091,7 @@ def halfLaplacian (f : E → ℝ) (x : E) : ℝ :=
   (1/2 : ℝ) * ∑ i, iteratedFDeriv ℝ 2 f x
     ![stdOrthonormalBasis ℝ E i, stdOrthonormalBasis ℝ E i]
 
-lemma radialPower_halfLaplacian {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
+lemma zz0q {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
     halfLaplacian (radialPower a p) x =
       p * (a+‖x‖^2)^(p-2) *
         ((Module.finrank ℝ E : ℝ)*a + (Module.finrank ℝ E + 2*p-2)*‖x‖^2) := by
@@ -1101,7 +1101,7 @@ lemma radialPower_halfLaplacian {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
     simpa only [real_inner_comm (e _), real_inner_self_eq_norm_sq] using
       e.sum_inner_mul_inner x x
   unfold halfLaplacian
-  simp_rw [radialPower_hessian ha]
+  simp_rw [zz5c ha]
   simp only [(stdOrthonormalBasis ℝ E).inner_eq_ite, if_pos, mul_one, Finset.sum_add_distrib]
   have hsum' : (∑ i, 4*p*(p-1)*(a+‖x‖^2)^(p-2)*inner ℝ x (e i)*inner ℝ x (e i)) =
       4*p*(p-1)*(a+‖x‖^2)^(p-2)*‖x‖^2 := by
@@ -1122,31 +1122,31 @@ def radialBump (a p : ℝ) (x : E) : ℝ :=
   smoothPositivePart (radialPower a p x - 1)
 
 omit [FiniteDimensional ℝ E] in
-lemma radialBump_contDiff {a : ℝ} (ha : 0 < a) (p : ℝ) :
+lemma zz0e {a : ℝ} (ha : 0 < a) (p : ℝ) :
     ContDiff ℝ (⊤ : ℕ∞) (radialBump (E := E) a p) :=
-  smoothPositivePart_contDiff.comp ((radialPower_contDiff ha p).sub contDiff_const)
+  smoothPositivePart_contDiff.comp ((zz1i ha p).sub contDiff_const)
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-lemma radialBump_nonneg (a p : ℝ) (x : E) : 0 ≤ radialBump a p x :=
-  smoothPositivePart_nonneg _
+lemma zz33 (a p : ℝ) (x : E) : 0 ≤ radialBump a p x :=
+  zz2b _
 
-lemma radialBump_compact {a p : ℝ} (ha : 0 < a) (hp : p < 0) :
+lemma zz0i {a p : ℝ} (ha : 0 < a) (hp : p < 0) :
     HasCompactSupport (radialBump (E := E) a p) := by
   refine HasCompactSupport.intro (isCompact_closedBall (0 : E) 1) ?_
   intro x hx
-  apply smoothPositivePart_zero
+  apply zz38
   have hx1 : 1 < ‖x‖ := by simpa [Metric.mem_closedBall, dist_zero_right] using hx
   have hq : 1 ≤ a+‖x‖^2 := by nlinarith
   exact sub_nonpos.mpr (Real.rpow_le_one_of_one_le_of_nonpos hq hp.le)
 
-lemma radialBump_halfLaplacian {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
+lemma zz2s {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
     halfLaplacian (radialBump a p) x =
       smoothPositivePart' (radialPower a p x-1) * halfLaplacian (radialPower a p) x +
       2 * smoothPositivePart'' (radialPower a p x-1) * p^2 *
         ((a+‖x‖^2)^(p-1))^2 * ‖x‖^2 := by
   classical
   have hf : ContDiff ℝ (⊤ : ℕ∞) (fun y : E => radialPower a p y - 1) :=
-    (radialPower_contDiff ha p).sub contDiff_const
+    (zz1i ha p).sub contDiff_const
   have he (v w : E) :
       iteratedFDeriv ℝ 2 (radialBump a p) x ![v,w] =
         smoothPositivePart'' (radialPower a p x-1) *
@@ -1155,8 +1155,8 @@ lemma radialBump_halfLaplacian {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
         smoothPositivePart' (radialPower a p x-1) *
           iteratedFDeriv ℝ 2 (radialPower a p) x ![v,w] := by
     change iteratedFDeriv ℝ 2 (smoothPositivePart ∘ fun y => radialPower a p y-1) x _ = _
-    rw [scalarComposition_hessian hf smoothPositivePart_hasDerivAt smoothPositivePart'_hasDerivAt]
-    simp only [fderiv_sub_const, (radialPower_hasFDerivAt ha p x).fderiv,
+    rw [zz2d hf zz0f smoothPositivePart'_hasDerivAt]
+    simp only [fderiv_sub_const, (zz0c ha p x).fderiv,
       _root_.smul_apply, innerSL_apply_apply,  smul_eq_mul]
     congr 1
     congr 1
@@ -1184,21 +1184,21 @@ lemma radialBump_halfLaplacian {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
   rw [hs]
   ring
 
-lemma smoothPositivePart_monotone : Monotone smoothPositivePart :=
-  monotone_of_hasDerivAt_nonneg smoothPositivePart_hasDerivAt
+lemma zz1s : Monotone smoothPositivePart :=
+  monotone_of_hasDerivAt_nonneg zz0f
     (fun t => (smoothPositivePart'_bounds t).1)
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] in
-lemma radialBump_antitone_parameter {a b p : ℝ} (ha : 0 < a) (hab : a ≤ b)
+lemma zz1g {a b p : ℝ} (ha : 0 < a) (hab : a ≤ b)
     (hp : p ≤ 0) (x : E) : radialBump b p x ≤ radialBump a p x := by
-  apply smoothPositivePart_monotone
+  apply zz1s
   exact sub_le_sub_right (Real.rpow_le_rpow_of_nonpos
     (by positivity) (by linarith) hp) 1
 
-lemma radialBump_negative_le {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
+lemma zz42 {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
     max (-halfLaplacian (radialBump a p) x) 0 ≤
       max (-halfLaplacian (radialPower a p) x) 0 := by
-  rw [radialBump_halfLaplacian ha]
+  rw [zz2s ha]
   have hb := smoothPositivePart'_bounds (radialPower a p x-1)
   have hc : 0 ≤ 2 * smoothPositivePart'' (radialPower a p x-1) * p^2 *
       ((a+‖x‖^2)^(p-1))^2 * ‖x‖^2 := by
@@ -1217,21 +1217,21 @@ lemma radialBump_negative_le {a : ℝ} (ha : 0 < a) (p : ℝ) (x : E) :
 def smoothingExponent (E : Type uDomain) [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] : ℝ := 1/4 - (Module.finrank ℝ E : ℝ)/2
 
-lemma smoothingExponent_neg (hn : 1 ≤ Module.finrank ℝ E) : smoothingExponent E < 0 := by
+lemma zz01 (hn : 1 ≤ Module.finrank ℝ E) : smoothingExponent E < 0 := by
   have : (1 : ℝ) ≤ Module.finrank ℝ E := by exact_mod_cast hn
   unfold smoothingExponent
   linarith
 
-lemma radialPower_laplacian_lower {a : ℝ} (ha : 0 < a)
+lemma zz1t {a : ℝ} (ha : 0 < a)
     (hn : 1 ≤ Module.finrank ℝ E) (x : E) :
     smoothingExponent E * (Module.finrank ℝ E : ℝ) * a^(smoothingExponent E-1) ≤
       halfLaplacian (radialPower a (smoothingExponent E)) x := by
   let p := smoothingExponent E
   let n : ℝ := Module.finrank ℝ E
-  have hp : p < 0 := smoothingExponent_neg hn
+  have hp : p < 0 := zz01 hn
   have hn0 : 0 ≤ n := Nat.cast_nonneg _
   have hbracket : n + 2*p-2 = -(3/2:ℝ) := by unfold p n smoothingExponent; ring
-  rw [radialPower_halfLaplacian ha]
+  rw [zz0q ha]
   change p*n*a^(p-1) ≤ p*(a+‖x‖^2)^(p-2)*(n*a+(n+2*p-2)*‖x‖^2)
   rw [hbracket]
   have hpow := Real.rpow_le_rpow_of_nonpos ha
@@ -1249,16 +1249,16 @@ lemma radialPower_laplacian_lower {a : ℝ} (ha : 0 < a)
       have := mul_nonneg (neg_nonneg.mpr hp.le) (mul_nonneg hq (sq_nonneg ‖x‖))
       nlinarith
 
-lemma radialPower_laplacian_nonneg_outside {ε : ℝ} (hε : 0 < ε)
+lemma zz0o {ε : ℝ} (hε : 0 < ε)
     (hn : 1 ≤ Module.finrank ℝ E) (x : E)
     (hx : (Module.finrank ℝ E + 1 : ℝ) * ε ≤ ‖x‖) :
     0 ≤ halfLaplacian (radialPower (ε^2) (smoothingExponent E)) x := by
   let p := smoothingExponent E
   let n : ℝ := Module.finrank ℝ E
-  have hp : p < 0 := smoothingExponent_neg hn
+  have hp : p < 0 := zz01 hn
   have hn0 : 0 ≤ n := Nat.cast_nonneg _
   have hbracket : n + 2*p-2 = -(3/2:ℝ) := by unfold p n smoothingExponent; ring
-  rw [radialPower_halfLaplacian (sq_pos_of_pos hε)]
+  rw [zz0q (sq_pos_of_pos hε)]
   change 0 ≤ p*(ε^2+‖x‖^2)^(p-2)*(n*ε^2+(n+2*p-2)*‖x‖^2)
   rw [hbracket]
   apply mul_nonneg_of_nonpos_of_nonpos
@@ -1269,7 +1269,7 @@ lemma radialPower_laplacian_nonneg_outside {ε : ℝ} (hε : 0 < ε)
     have hnn' := mul_le_mul_of_nonneg_right hnn he
     nlinarith
 
-lemma radialBump_weighted_negative_bound {ε : ℝ} (hε : 0 < ε)
+lemma zz12 {ε : ℝ} (hε : 0 < ε)
     (hn : 1 ≤ Module.finrank ℝ E) (x : E) :
     max (-halfLaplacian (radialBump (ε^2) (smoothingExponent E)) x) 0 * ‖x‖^2 ≤
       (Metric.closedBall (0 : E) ((Module.finrank ℝ E + 1 : ℝ)*ε)).indicator
@@ -1278,15 +1278,15 @@ lemma radialBump_weighted_negative_bound {ε : ℝ} (hε : 0 < ε)
   classical
   let p := smoothingExponent E
   let n : ℝ := Module.finrank ℝ E
-  have hp : p < 0 := smoothingExponent_neg hn
+  have hp : p < 0 := zz01 hn
   have hn0 : 0 ≤ n := Nat.cast_nonneg _
   have hε2 : 0 < ε^2 := sq_pos_of_pos hε
-  have hle := radialBump_negative_le hε2 p x
+  have hle := zz42 hε2 p x
   by_cases hx : x ∈ Metric.closedBall (0 : E) ((n+1)*ε)
   · rw [Set.indicator_of_mem hx]
     have hx' : ‖x‖ ≤ (n+1)*ε := by simpa [Metric.mem_closedBall, dist_zero_right] using hx
     have hs : ‖x‖^2 ≤ ((n+1)*ε)^2 := (sq_le_sq₀ (norm_nonneg _) (by positivity)).mpr hx'
-    have hlower := radialPower_laplacian_lower hε2 hn x
+    have hlower := zz1t hε2 hn x
     have hK : 0 ≤ (-p)*n*(ε^2)^(p-1) :=
       mul_nonneg (mul_nonneg (neg_nonneg.mpr hp.le) hn0) (Real.rpow_nonneg hε2.le _)
     have hmax : max (-halfLaplacian (radialPower (ε^2) p) x) 0 ≤
@@ -1307,7 +1307,7 @@ lemma radialBump_weighted_negative_bound {ε : ℝ} (hε : 0 < ε)
       have := hx
       simp only [Metric.mem_closedBall, dist_zero_right, not_le] at this
       exact this.le
-    have hnonneg := radialPower_laplacian_nonneg_outside hε hn x hx'
+    have hnonneg := zz0o hε hn x hx'
     have hzero : max (-halfLaplacian (radialPower (ε^2) p) x) 0 = 0 :=
       max_eq_right (neg_nonpos.mpr hnonneg)
     rw [hzero] at hle
@@ -1316,30 +1316,30 @@ lemma radialBump_weighted_negative_bound {ε : ℝ} (hε : 0 < ε)
 section Integration
 variable [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
 
-lemma radialBump_integral_pos (hn : 1 ≤ Module.finrank ℝ E) :
+lemma zz3c (hn : 1 ≤ Module.finrank ℝ E) :
     0 < ∫ x, radialBump (1/4) (smoothingExponent E) x ∂μ := by
-  apply (radialBump_contDiff (E := E) (by norm_num : (0:ℝ)<1/4)
+  apply (zz0e (E := E) (by norm_num : (0:ℝ)<1/4)
     (smoothingExponent E)).continuous.integral_pos_of_hasCompactSupport_nonneg_nonzero
-    (radialBump_compact (by norm_num) (smoothingExponent_neg hn))
-    (radialBump_nonneg _ _)
-  apply ne_of_gt (smoothPositivePart_pos (t := radialPower (1/4) (smoothingExponent E) (0:E)-1) _)
+    (zz0i (by norm_num) (zz01 hn))
+    (zz33 _ _)
+  apply ne_of_gt (zz3x (t := radialPower (1/4) (smoothingExponent E) (0:E)-1) _)
   simp only [radialPower, norm_zero, sq, mul_zero, add_zero]
   exact sub_pos.mpr (Real.one_lt_rpow_of_pos_of_lt_one_of_neg
-    (by norm_num) (by norm_num) (smoothingExponent_neg hn))
+    (by norm_num) (by norm_num) (zz01 hn))
 
-lemma radialBump_integral_lower {a : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4)
+lemma zz0r {a : ℝ} (ha : 0 < a) (ha' : a ≤ 1/4)
     (hn : 1 ≤ Module.finrank ℝ E) :
     (∫ x, radialBump (1/4) (smoothingExponent E) x ∂μ) ≤
       ∫ x, radialBump a (smoothingExponent E) x ∂μ := by
   apply integral_mono
-  · exact (radialBump_contDiff (by norm_num) _).continuous.integrable_of_hasCompactSupport
-      (radialBump_compact (by norm_num) (smoothingExponent_neg hn))
-  · exact (radialBump_contDiff ha _).continuous.integrable_of_hasCompactSupport
-      (radialBump_compact ha (smoothingExponent_neg hn))
-  · exact fun x => radialBump_antitone_parameter ha ha' (smoothingExponent_neg hn).le x
+  · exact (zz0e (by norm_num) _).continuous.integrable_of_hasCompactSupport
+      (zz0i (by norm_num) (zz01 hn))
+  · exact (zz0e ha _).continuous.integrable_of_hasCompactSupport
+      (zz0i ha (zz01 hn))
+  · exact fun x => zz1g ha ha' (zz01 hn).le x
 
 omit [MeasurableSpace E] [BorelSpace E] in
-lemma radial_weight_exponent {ε : ℝ} (hε : 0 < ε) :
+lemma zz41 {ε : ℝ} (hε : 0 < ε) :
     ε^(Module.finrank ℝ E) * (ε^2)^(smoothingExponent E) = Real.sqrt ε := by
   rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_natCast_mul hε.le 2,
     ← Real.rpow_add hε]
@@ -1348,7 +1348,7 @@ lemma radial_weight_exponent {ε : ℝ} (hε : 0 < ε) :
   push_cast
   ring
 
-lemma radialBump_integral_negative_bound {ε : ℝ} (hε : 0 < ε)
+lemma zz13 {ε : ℝ} (hε : 0 < ε)
     (hn : 1 ≤ Module.finrank ℝ E) :
     (∫ x, max (-halfLaplacian (radialBump (ε^2) (smoothingExponent E)) x) 0 * ‖x‖^2 ∂μ) ≤
       μ.real (Metric.ball (0:E) 1) * (-smoothingExponent E) *
@@ -1363,14 +1363,14 @@ lemma radialBump_integral_negative_bound {ε : ℝ} (hε : 0 < ε)
     (integrableOn_const (measure_closedBall_lt_top.ne)).integrable_indicator measurableSet_closedBall
   have hbound := integral_mono_of_nonneg
     (Filter.Eventually.of_forall (fun x => mul_nonneg (le_max_right _ _) (sq_nonneg _))) hI
-    (Filter.Eventually.of_forall (radialBump_weighted_negative_bound hε hn))
+    (Filter.Eventually.of_forall (zz12 hε hn))
   refine hbound.trans_eq ?_
   rw [integral_indicator_const _ measurableSet_closedBall, smul_eq_mul]
   rw [Measure.real_def, μ.addHaar_closedBall (0:E) hR, ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (pow_nonneg hR _)]
   dsimp [R,K,n,p]
   rw [mul_pow]
-  have he := radial_weight_exponent (E := E) hε
+  have he := zz41 (E := E) hε
   have he' : ε^(Module.finrank ℝ E)*(ε^2)^(smoothingExponent E) = Real.sqrt ε := he
   change ((Module.finrank ℝ E + 1 : ℝ)^(Module.finrank ℝ E)*ε^(Module.finrank ℝ E)*
     μ.real (Metric.ball (0:E) 1)) *
@@ -1379,7 +1379,7 @@ lemma radialBump_integral_negative_bound {ε : ℝ} (hε : 0 < ε)
   rw [pow_add, ← he']
   ring
 
-theorem exists_radial_smoothing (hn : 1 ≤ Module.finrank ℝ E) {η : ℝ} (hη : 0 < η) :
+theorem zz3k (hn : 1 ≤ Module.finrank ℝ E) {η : ℝ} (hη : 0 < η) :
     ∃ b : E → ℝ, ContDiff ℝ (⊤ : ℕ∞) b ∧ HasCompactSupport b ∧
       (∀ x, 0 ≤ b x) ∧ 0 < ∫ x, b x ∂μ ∧
       (∫ x, max (-halfLaplacian b x) 0 * ‖x‖^2 ∂μ) < η * ∫ x, b x ∂μ := by
@@ -1387,8 +1387,8 @@ theorem exists_radial_smoothing (hn : 1 ≤ Module.finrank ℝ E) {η : ℝ} (h�
   let m := ∫ x, radialBump (1/4) p x ∂μ
   let K := μ.real (Metric.ball (0:E) 1) * (-p) * (Module.finrank ℝ E : ℝ) *
     (Module.finrank ℝ E + 1 : ℝ)^(Module.finrank ℝ E+2)
-  have hm : 0 < m := radialBump_integral_pos μ hn
-  have hp : p < 0 := smoothingExponent_neg hn
+  have hm : 0 < m := zz3c μ hn
+  have hp : p < 0 := zz01 hn
   have hK : 0 ≤ K := by
     dsimp [K]
     exact mul_nonneg (mul_nonneg (mul_nonneg (ENNReal.toReal_nonneg)
@@ -1409,15 +1409,15 @@ theorem exists_radial_smoothing (hn : 1 ≤ Module.finrank ℝ E) {η : ℝ} (h�
     calc
       (δ^2)^2 ≤ (1/4:ℝ)^2 := (sq_le_sq₀ (sq_nonneg _) (by norm_num)).mpr hs
       _ ≤ 1/4 := by norm_num
-  refine ⟨radialBump (ε^2) p, radialBump_contDiff (sq_pos_of_pos hε) p,
-    radialBump_compact (sq_pos_of_pos hε) hp, radialBump_nonneg _ _, ?_, ?_⟩
-  · exact hm.trans_le (radialBump_integral_lower μ (sq_pos_of_pos hε) hεlimit hn)
-  · have hupper := radialBump_integral_negative_bound μ hε hn
+  refine ⟨radialBump (ε^2) p, zz0e (sq_pos_of_pos hε) p,
+    zz0i (sq_pos_of_pos hε) hp, zz33 _ _, ?_, ?_⟩
+  · exact hm.trans_le (zz0r μ (sq_pos_of_pos hε) hεlimit hn)
+  · have hupper := zz13 μ hε hn
     have hroot : Real.sqrt ε = δ := by dsimp [ε]; rw [Real.sqrt_sq hδ.le]
     change _ ≤ K*Real.sqrt ε at hupper
     rw [hroot] at hupper
     exact hupper.trans_lt (hsmall.trans_le (mul_le_mul_of_nonneg_left
-      (radialBump_integral_lower μ (sq_pos_of_pos hε) hεlimit hn) hη.le))
+      (zz0r μ (sq_pos_of_pos hε) hεlimit hn) hη.le))
 
 end Integration
 
@@ -1461,7 +1461,7 @@ lemma hessianB_eq (f : E → ℝ) (x v w : E) :
   rw [iteratedFDeriv_succ_apply_right, iteratedFDeriv_one_apply]
   rfl
 
-lemma hessianB_linear_comp {f : F → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f)
+lemma zz07 {f : F → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f)
     (L : E →L[ℝ] F) (x v w : E) :
     hessianB (f ∘ L) x v w = hessianB f (L x) (L v) (L w) := by
   have hG : (fun y => fderiv ℝ (f ∘ L) y) =
@@ -1477,7 +1477,7 @@ lemma hessianB_linear_comp {f : F → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f)
   rw [hG, h.fderiv]
   simp
 
-lemma hessianB_mul {f g : E → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f)
+lemma zz6f {f g : E → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f)
     (hg : ContDiff ℝ (⊤ : ℕ∞) g) (x v w : E) :
     hessianB (fun y => f y*g y) x v w =
       f x*hessianB g x v w + g x*hessianB f x v w +
@@ -1502,50 +1502,50 @@ lemma hessianB_mul {f g : E → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f)
     ContinuousLinearMap.smulRight_apply, smul_eq_mul]
   ring
 
-lemma hessianB_prod_horizontal {f : E → ℝ} {g : F → ℝ}
+lemma zz2w {f : E → ℝ} {g : F → ℝ}
     (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hg : ContDiff ℝ (⊤ : ℕ∞) g)
     (x : E × F) (v w : E) :
     hessianB (fun x : E × F => f x.1*g x.2) x (v,0) (w,0) =
       g x.2*hessianB f x.1 v w := by
   have hf1 : ContDiff ℝ (⊤ : ℕ∞) (fun x : E×F => f x.1) := hf.comp contDiff_fst
   have hg2 : ContDiff ℝ (⊤ : ℕ∞) (fun x : E×F => g x.2) := hg.comp contDiff_snd
-  rw [hessianB_mul hf1 hg2]
+  rw [zz6f hf1 hg2]
   rw [show (fun x : E×F => f x.1) = f ∘ ContinuousLinearMap.fst ℝ E F from rfl,
     show (fun x : E×F => g x.2) = g ∘ ContinuousLinearMap.snd ℝ E F from rfl,
-    hessianB_linear_comp hf, hessianB_linear_comp hg]
+    zz07 hf, zz07 hg]
   have hfg := ((hg.differentiable (by simp) x.2).hasFDerivAt.comp x
     (ContinuousLinearMap.snd ℝ E F).hasFDerivAt).fderiv
   change fderiv ℝ (_ ∘ ⇑(ContinuousLinearMap.snd ℝ E F)) x = _ at hfg
   rw [hfg]
   simp
 
-lemma hessianB_prod_vertical {f : E → ℝ} {g : F → ℝ}
+lemma zz49 {f : E → ℝ} {g : F → ℝ}
     (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hg : ContDiff ℝ (⊤ : ℕ∞) g)
     (x : E × F) (v w : F) :
     hessianB (fun x : E × F => f x.1*g x.2) x (0,v) (0,w) =
       f x.1*hessianB g x.2 v w := by
   have hf1 : ContDiff ℝ (⊤ : ℕ∞) (fun x : E×F => f x.1) := hf.comp contDiff_fst
   have hg2 : ContDiff ℝ (⊤ : ℕ∞) (fun x : E×F => g x.2) := hg.comp contDiff_snd
-  rw [hessianB_mul hf1 hg2]
+  rw [zz6f hf1 hg2]
   rw [show (fun x : E×F => f x.1) = f ∘ ContinuousLinearMap.fst ℝ E F from rfl,
     show (fun x : E×F => g x.2) = g ∘ ContinuousLinearMap.snd ℝ E F from rfl,
-    hessianB_linear_comp hf, hessianB_linear_comp hg]
+    zz07 hf, zz07 hg]
   have hfg := ((hf.differentiable (by simp) x.1).hasFDerivAt.comp x
     (ContinuousLinearMap.fst ℝ E F).hasFDerivAt).fderiv
   change fderiv ℝ (_ ∘ ⇑(ContinuousLinearMap.fst ℝ E F)) x = _ at hfg
   rw [hfg]
   simp
 
-lemma hessianB_continuous {f : E → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) :
+lemma zz5f {f : E → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) :
     Continuous (hessianB f) :=
   (hf.fderiv_right (m := (⊤ : ℕ∞)) (by simp)).continuous_fderiv (by simp)
 
-lemma hessianB_compact {f : E → ℝ} (hf : HasCompactSupport f) :
+lemma zz3p {f : E → ℝ} (hf : HasCompactSupport f) :
     HasCompactSupport (hessianB f) := (hf.fderiv ℝ).fderiv ℝ
 
-lemma hessianB_apply_continuous {f : E → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f)
+lemma zz0s {f : E → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f)
     (v w : E) : Continuous (fun x => hessianB f x v w) :=
-  ((hessianB_continuous hf).clm_apply continuous_const).clm_apply continuous_const
+  ((zz5f hf).clm_apply continuous_const).clm_apply continuous_const
 
 end Hessian
 
@@ -1553,7 +1553,7 @@ section Trace
 variable {E : Type uDomain} {ι : Type uIndex} {κ : Type uColor} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [Fintype ι] [Fintype κ]
 
-lemma bilinear_orthonormal_trace (B : E →L[ℝ] E →L[ℝ] ℝ)
+lemma zz23 (B : E →L[ℝ] E →L[ℝ] ℝ)
     (e : OrthonormalBasis ι ℝ E) (f : OrthonormalBasis κ ℝ E) :
     ∑ i, B (e i) (e i) = ∑ j, B (f j) (f j) := by
   classical
@@ -1585,18 +1585,18 @@ end Trace
 
 section MatrixContraction
 
-lemma pi_basis_expansion {n : ℕ} (v : Fin n → ℝ) :
+lemma zz24 {n : ℕ} (v : Fin n → ℝ) :
     v = ∑ j, v j • Pi.single j (1:ℝ) := by
   simpa only [← Pi.single_smul, smul_eq_mul, mul_one] using (Finset.univ_sum_single v).symm
 
-lemma bilinear_matrix_pushforward {k n : ℕ}
+lemma zz0k {k n : ℕ}
     (B : (Fin k → ℝ) →L[ℝ] (Fin k → ℝ) →L[ℝ] ℝ)
     (M : Matrix (Fin k) (Fin n) ℝ) (D : Matrix (Fin n) (Fin n) ℝ) :
     ∑ j, ∑ l, (M*D*M.transpose) j l * B (Pi.single j 1) (Pi.single l 1) =
       ∑ a, ∑ b, D a b * B (fun j => M j a) (fun j => M j b) := by
   have hex (v w : Fin k → ℝ) : B v w = ∑ j, ∑ l,
       (v j*w l)*B (Pi.single j 1) (Pi.single l 1) := by
-    conv_lhs => rw [pi_basis_expansion v, pi_basis_expansion w]
+    conv_lhs => rw [zz24 v, zz24 w]
     simp only [map_sum, map_smul, _root_.sum_apply,
       _root_.smul_apply, smul_eq_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
@@ -1642,10 +1642,10 @@ def rightInverseSplit (U : E →ₗ[ℝ] H) (R : H →ₗ[ℝ] E)
   map_add' v w := by ext <;> simp [map_add] ; abel
   map_smul' c x := by ext <;> simp [map_smul, smul_sub]
 
-@[simp] lemma rightInverseSplit_fst (U : E →ₗ[ℝ] H) (R : H →ₗ[ℝ] E)
+@[simp] lemma zz7d (U : E →ₗ[ℝ] H) (R : H →ₗ[ℝ] E)
     (hUR : U.comp R = LinearMap.id) (x : E) : (rightInverseSplit U R hUR x).1 = U x := rfl
 
-@[simp] lemma rightInverseSplit_apply_R (U : E →ₗ[ℝ] H) (R : H →ₗ[ℝ] E)
+@[simp] lemma zz2e (U : E →ₗ[ℝ] H) (R : H →ₗ[ℝ] E)
     (hUR : U.comp R = LinearMap.id) (y : H) : (rightInverseSplit U R hUR (R y)) = (y,0) := by
   have h : U (R y) = y := LinearMap.congr_fun hUR y
   apply Prod.ext
@@ -1690,7 +1690,7 @@ def secondOperator (C : Matrix (Fin k) (Fin k) ℝ) (v : Fin k → E)
     (f : E → ℝ) (x : E) : ℝ :=
   (1/2:ℝ)*∑ j, ∑ l, C j l*hessianB f x (v j) (v l)
 
-lemma secondOperator_continuous (C : Matrix (Fin k) (Fin k) ℝ) (v : Fin k → E)
+lemma zz2c (C : Matrix (Fin k) (Fin k) ℝ) (v : Fin k → E)
     {f : E → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) : Continuous (secondOperator C v f) := by
   unfold secondOperator
   apply continuous_const.mul
@@ -1698,11 +1698,11 @@ lemma secondOperator_continuous (C : Matrix (Fin k) (Fin k) ℝ) (v : Fin k → 
   intro j hj
   apply continuous_finsetSum
   intro l hl
-  exact continuous_const.mul (hessianB_apply_continuous hf _ _)
+  exact continuous_const.mul (zz0s hf _ _)
 
-lemma secondOperator_compact (C : Matrix (Fin k) (Fin k) ℝ) (v : Fin k → E)
+lemma zz3z (C : Matrix (Fin k) (Fin k) ℝ) (v : Fin k → E)
     {f : E → ℝ} (hf : HasCompactSupport f) : HasCompactSupport (secondOperator C v f) := by
-  apply (hessianB_compact hf).comp_left (g := fun B => (1/2:ℝ)*∑ j, ∑ l, C j l*B (v j) (v l))
+  apply (zz3p hf).comp_left (g := fun B => (1/2:ℝ)*∑ j, ∑ l, C j l*B (v j) (v l))
   simp
 
 end Operator
@@ -1721,7 +1721,7 @@ def scaleVertical (t : ℝ) (ht : t ≠ 0) : (H×V) ≃L[ℝ] H×V :=
     map_smul' := by intro c x; ext <;> simp [smul_smul, mul_comm]
   }).toContinuousLinearEquiv
 
-@[simp] lemma scaleVertical_apply (t : ℝ) (ht : t ≠ 0) (x : H×V) :
+@[simp] lemma zz7h (t : ℝ) (ht : t ≠ 0) (x : H×V) :
     scaleVertical H V t ht x = (x.1,t • x.2) := rfl
 
 end Scale
@@ -1731,7 +1731,7 @@ variable {k d : ℕ} {H : Type uAction} {V : Type uVertical}
   [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
-lemma split_differential
+lemma zz5n
     (C : Matrix (Fin k) (Fin k) ℝ) (R : Matrix (Fin k) (Fin d) ℝ)
     (Z : Matrix (Fin k) (Fin k) ℝ)
     (hsplit : C = R*R.transpose+Z*C*Z.transpose)
@@ -1754,15 +1754,15 @@ lemma split_differential
     (hf.comp contDiff_fst).mul (hg.comp contDiff_snd)
   have hb (v w : Fin k → ℝ) : hessianB b x v w =
       hessianB (fun y : H×V => f y.1*g y.2) (et x) (et v) (et w) :=
-    hessianB_linear_comp hfg et.toContinuousLinearMap x v w
+    zz07 hfg et.toContinuousLinearMap x v w
   have hhr (j : Fin d) : et (fun l => R l j) = (eh j,0) := by simp [et,hR]
   have hhz (j : Fin k) : et (fun l => Z l j) = (0,t • z j) := by simp [et,hZ]
   have hhor : ∑ j, hessianB b x (fun l => R l j) (fun l => R l j) =
       g (et x).2 * ∑ j, hessianB f (et x).1 (eh j) (eh j) := by
-    simp only [hb, hhr, hessianB_prod_horizontal hf hg, Finset.mul_sum]
+    simp only [hb, hhr, zz2w hf hg, Finset.mul_sum]
   have hver : ∑ j, ∑ l, C j l*hessianB b x (fun a => Z a j) (fun a => Z a l) =
       t^2*f (et x).1 * ∑ j, ∑ l, C j l*hessianB g (et x).2 (z j) (z l) := by
-    simp only [hb, hhz, hessianB_prod_vertical hf hg, map_smul,
+    simp only [hb, hhz, zz49 hf hg, map_smul,
       _root_.smul_apply, smul_eq_mul, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro j hj
@@ -1776,11 +1776,11 @@ lemma split_differential
     conv_lhs => rw [hsplit]
     simp only [Matrix.add_apply, add_mul, Finset.sum_add_distrib]
     congr 1
-    · have he := bilinear_matrix_pushforward (hessianB b x) R 1
+    · have he := zz0k (hessianB b x) R 1
       simpa [Matrix.one_apply] using he
-    · exact bilinear_matrix_pushforward (hessianB b x) Z C
+    · exact zz0k (hessianB b x) Z C
   rw [hcon, hhor, hver]
-  have htrace := bilinear_orthonormal_trace (hessianB f (et x).1) eh (stdOrthonormalBasis ℝ H)
+  have htrace := zz23 (hessianB f (et x).1) eh (stdOrthonormalBasis ℝ H)
   rw [htrace]
   simp only [halfLaplacian, ← hessianB_eq]
   ring
@@ -1791,7 +1791,7 @@ end EuclideanRamsey
 open MeasureTheory
 namespace EuclideanRamsey
 
-lemma haar_linear_change {E : Type uDomain} {F : Type uCodomain}
+lemma zz5x {E : Type uDomain} {F : Type uCodomain}
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     [MeasurableSpace E] [BorelSpace E] [MeasurableSpace F] [BorelSpace F]
@@ -1808,7 +1808,7 @@ lemma haar_linear_change {E : Type uDomain} {F : Type uCodomain}
     Measure.isAddLeftInvariant_eq_smul (μ.map e) ν]
   simp [c, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
 
-lemma compact_prod_mul {E : Type uDomain} {F : Type uCodomain} [TopologicalSpace E] [TopologicalSpace F]
+lemma zz6p {E : Type uDomain} {F : Type uCodomain} [TopologicalSpace E] [TopologicalSpace F]
     [R1Space E] [R1Space F] {f : E → ℝ} {g : F → ℝ}
     (hf : HasCompactSupport f) (hg : HasCompactSupport g) :
     HasCompactSupport (fun x : E×F => f x.1*g x.2) := by
@@ -1823,7 +1823,7 @@ end EuclideanRamsey
 open MeasureTheory
 namespace EuclideanRamsey
 
-lemma product_negative_integral_bound {E : Type uDomain} {F : Type uCodomain}
+lemma zz1a {E : Type uDomain} {F : Type uCodomain}
     [MeasurableSpace E] [MeasurableSpace F]
     (μ : Measure E) (ν : Measure F) [SFinite μ] [SFinite ν]
     (f a w : E → ℝ) (g b : F → ℝ) (t : ℝ)
@@ -1867,24 +1867,24 @@ namespace EuclideanRamsey
 open MeasureTheory Matrix
 open scoped BigOperators
 
-lemma halfLaplacian_continuous {H : Type uAction} [NormedAddCommGroup H]
+lemma zz2x {H : Type uAction} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] {f : H → ℝ}
     (hf : ContDiff ℝ (⊤ : ℕ∞) f) : Continuous (halfLaplacian f) := by
   change Continuous (fun x => halfLaplacian f x)
   simp only [halfLaplacian, ← hessianB_eq]
   apply continuous_const.mul
-  exact continuous_finsetSum _ (fun j hj => hessianB_apply_continuous hf _ _)
+  exact continuous_finsetSum _ (fun j hj => zz0s hf _ _)
 
-lemma halfLaplacian_compact {H : Type uAction} [NormedAddCommGroup H]
+lemma zz4l {H : Type uAction} [NormedAddCommGroup H]
     [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] {f : H → ℝ}
     (hf : HasCompactSupport f) : HasCompactSupport (halfLaplacian f) := by
   change HasCompactSupport (fun x => halfLaplacian f x)
   simp only [halfLaplacian, ← hessianB_eq]
-  apply (hessianB_compact hf).comp_left
+  apply (zz3p hf).comp_left
     (g := fun B => (1/2:ℝ)*∑ j, B (stdOrthonormalBasis ℝ H j) (stdOrthonormalBasis ℝ H j))
   simp
 
- theorem exists_split_smoothing {k d : ℕ} {H : Type uAction} {V : Type uVertical}
+ theorem zz4c {k d : ℕ} {H : Type uAction} {V : Type uVertical}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
     [MeasurableSpace H] [BorelSpace H] [MeasurableSpace V] [BorelSpace V]
@@ -1903,7 +1903,7 @@ lemma halfLaplacian_compact {H : Type uAction} [NormedAddCommGroup H]
         η * ∫ x, b x := by
   let μH : Measure H := Measure.addHaar
   let μV : Measure V := Measure.addHaar
-  obtain ⟨f,hfs,hfc,hfp,hfm,hfsmall⟩ := exists_radial_smoothing μH hn (η := η/2) (by positivity)
+  obtain ⟨f,hfs,hfc,hfp,hfm,hfsmall⟩ := zz3k μH hn (η := η/2) (by positivity)
   let g₀ : ContDiffBump (0:V) := ⟨1,2,by norm_num,by norm_num⟩
   let g : V → ℝ := g₀
   have hgs : ContDiff ℝ (⊤ : ℕ∞) g := g₀.contDiff
@@ -1912,10 +1912,10 @@ lemma halfLaplacian_compact {H : Type uAction} [NormedAddCommGroup H]
   have hgm : 0 < ∫ y, g y ∂μV := g₀.integral_pos
   let a := halfLaplacian f
   let bV := secondOperator C z g
-  have hac : Continuous a := halfLaplacian_continuous hfs
-  have hak : HasCompactSupport a := halfLaplacian_compact hfc
-  have hbc : Continuous bV := secondOperator_continuous C z hgs
-  have hbk : HasCompactSupport bV := secondOperator_compact C z hgc
+  have hac : Continuous a := zz2x hfs
+  have hak : HasCompactSupport a := zz4l hfc
+  have hbc : Continuous bV := zz2c C z hgs
+  have hbk : HasCompactSupport bV := zz3z C z hgc
   have haI : Integrable (fun x => max (-a x) 0*‖x‖^2) μH := by
     have hk : HasCompactSupport (fun x => max (-a x) 0) :=
       hak.comp_left (g := fun r : ℝ => max (-r) 0) (by simp)
@@ -1945,15 +1945,15 @@ lemma halfLaplacian_compact {H : Type uAction} [NormedAddCommGroup H]
   have hfgs : ContDiff ℝ (⊤ : ℕ∞) (fun y : H×V => f y.1*g y.2) :=
     (hfs.comp contDiff_fst).mul (hgs.comp contDiff_snd)
   have hbs : ContDiff ℝ (⊤ : ℕ∞) b := hfgs.comp et.contDiff
-  have hbk' : HasCompactSupport b := (compact_prod_mul hfc hgc).comp_homeomorph et.toHomeomorph
-  obtain ⟨c,hc,hchange⟩ := haar_linear_change et volume (μH.prod μV)
+  have hbk' : HasCompactSupport b := (zz6p hfc hgc).comp_homeomorph et.toHomeomorph
+  obtain ⟨c,hc,hchange⟩ := zz5x et volume (μH.prod μV)
   have hmass : (∫ x,b x) = c*((∫ x,f x ∂μH)*(∫ y,g y ∂μV)) := by
     change (∫ x, f (et x).1*g (et x).2) = _
     rw [hchange _ hfgs.continuous, integral_prod_mul]
   have hetfst (x : Fin k → ℝ) : (et x).1 = (e x).1 := rfl
   have hdiff (x : Fin k → ℝ) : secondOperator C (fun j => Pi.single j 1) b x =
       g (et x).2*a (et x).1+t^2*f (et x).1*bV (et x).2 :=
-    split_differential C R Z hsplit e eh z hR hZ f g hfs hgs t ht.ne' x
+    zz5n C R Z hsplit e eh z hR hZ f g hfs hgs t ht.ne' x
   let φ : H×V → ℝ := fun y => max (-(g y.2*a y.1+t^2*f y.1*bV y.2)) 0*‖y.1‖^2
   have hφ : Continuous φ := by
     dsimp [φ]
@@ -1964,7 +1964,7 @@ lemma halfLaplacian_compact {H : Type uAction} [NormedAddCommGroup H]
       c*∫ y, φ y ∂μH.prod μV := by
     conv_lhs => arg 2; intro x; rw [hdiff, ← hetfst]
     exact hchange φ hφ
-  have hbound := product_negative_integral_bound μH μV f a (fun x => ‖x‖^2) g bV t
+  have hbound := zz1a μH μV f a (fun x => ‖x‖^2) g bV t
     hfp hgp (fun x => sq_nonneg _) haI hfI hgI hbI
   have hfinal : (∫ y,φ y ∂μH.prod μV) < η*((∫ x,f x ∂μH)*(∫ y,g y ∂μV)) := by
     have hh := mul_lt_mul_of_pos_right hfsmall hgm
@@ -2004,7 +2004,7 @@ open MeasureTheory
 open Matrix
 open scoped MatrixOrder Matrix.Norms.L2Operator
 namespace EuclideanRamsey
-lemma covariance_splitting {k d : ℕ} (C : Matrix (Fin k) (Fin k) ℝ)
+lemma zz52 {k d : ℕ} (C : Matrix (Fin k) (Fin k) ℝ)
     (U : Matrix (Fin d) (Fin k) ℝ) (hC : C.IsSymm)
     (hU : U * C * U.transpose = 1) :
     let R := C * U.transpose
@@ -2059,11 +2059,11 @@ namespace EuclideanRamsey
 open MeasureTheory Matrix
 open scoped BigOperators
 
-theorem compact_smoothing : CompactSmoothing := by
+theorem zz6e : CompactSmoothing := by
   intro k d hd C U hC hU η hη
   let R := C * U.transpose
   let Z : Matrix (Fin k) (Fin k) ℝ := 1-R*U
-  obtain ⟨hUR,hUZ,hsplit⟩ := covariance_splitting C U hC hU
+  obtain ⟨hUR,hUZ,hsplit⟩ := zz52 C U hC hU
   change U*R=1 at hUR
   change U*Z=0 at hUZ
   change C=R*R.transpose+Z*C*Z.transpose at hsplit
@@ -2100,7 +2100,7 @@ theorem compact_smoothing : CompactSmoothing := by
   let z : Fin k → V := fun j => ⟨fun l => Z l j,hZv j⟩
   have hR (j : Fin d) : e (fun l => R l j) = (eh j,0) := by
     rw [← hRv]
-    exact rightInverseSplit_apply_R u r hur (eh j)
+    exact zz2e u r hur (eh j)
   have hZ (j : Fin k) : e (fun l => Z l j) = (0,z j) := by
     apply Prod.ext
     · exact hZv j
@@ -2112,7 +2112,7 @@ theorem compact_smoothing : CompactSmoothing := by
   let : MeasurableSpace V := borel V
   let : BorelSpace V := ⟨rfl⟩
   have hn : 1 ≤ Module.finrank ℝ H := by simpa [H] using hd
-  obtain ⟨b,hbs,hbk,hbp,hbm,hsmall⟩ := exists_split_smoothing hn C R Z hsplit e eh z hR hZ hη
+  obtain ⟨b,hbs,hbk,hbp,hbm,hsmall⟩ := zz4c hn C R Z hsplit e eh z hR hZ hη
   refine ⟨b,hbs,hbk,hbp,hbm,?_⟩
   have hw (x : Fin k → ℝ) : ‖(e x).1‖^2 = gradientWeight U x := by
     change ‖eH.symm (U.mulVec x)‖^2 = _
@@ -2201,14 +2201,14 @@ def augmentation : LatticeRing k →ₐ[ℚ] ℚ :=
 
 def augmentationIdeal : Ideal (LatticeRing k) := RingHom.ker augmentation
 
-lemma augmentation_eq_mass (x : LatticeRing k) : augmentation x = mass x := by
+lemma zz1k (x : LatticeRing k) : augmentation x = mass x := by
   simp only [augmentation, AddMonoidAlgebra.lift_apply, MonoidHom.one_apply, smul_eq_mul, mul_one, mass]
 
-@[simp] lemma augmentation_monomial (γ : Lattice k) :
+@[simp] lemma zz7e (γ : Lattice k) :
     augmentation (AddMonoidAlgebra.single γ 1) = 1 := by
   simp [augmentation]
 
-lemma monomial_sub_one_mem (γ : Lattice k) :
+lemma zz51 (γ : Lattice k) :
     AddMonoidAlgebra.single γ 1 - 1 ∈ (augmentationIdeal : Ideal (LatticeRing k)) := by
   change augmentation _ = 0
   simp
@@ -2216,22 +2216,22 @@ lemma monomial_sub_one_mem (γ : Lattice k) :
 def coefficientFunctional (g : Lattice k → ℚ) : LatticeRing k →ₗ[ℚ] ℚ :=
   (Finsupp.linearCombination ℚ g).comp (AddMonoidAlgebra.coeffLinearEquiv ℚ).toLinearMap
 
-lemma coefficientFunctional_apply (g : Lattice k → ℚ) (x : LatticeRing k) :
+lemma zz0j (g : Lattice k → ℚ) (x : LatticeRing k) :
     coefficientFunctional g x = x.coeff.sum (fun γ q => q * g γ) := rfl
 
-@[simp] lemma coefficientFunctional_single (g : Lattice k → ℚ) (γ : Lattice k) (q : ℚ) :
+@[simp] lemma zz0h (g : Lattice k → ℚ) (γ : Lattice k) (q : ℚ) :
     coefficientFunctional g (AddMonoidAlgebra.single γ q) = q * g γ := by
   simp [coefficientFunctional, Finsupp.linearCombination_apply]
 
 lemma mass_linear : (mass : LatticeRing k → ℚ) = coefficientFunctional (fun _ => 1) := by
   funext x
-  simp [coefficientFunctional_apply, mass]
+  simp [zz0j, mass]
 
-lemma secondMoment_linear (a b : Fin k) :
+lemma zz04 (a b : Fin k) :
     (fun x : LatticeRing k => secondMoment x a b) =
       coefficientFunctional (fun γ => (γ a : ℚ) * γ b) := by
   funext x
-  simp only [secondMoment, coefficientFunctional_apply, mul_assoc]
+  simp only [secondMoment, zz0j, mul_assoc]
 
 @[simp] lemma mass_add (x y : LatticeRing k) : mass (x+y) = mass x + mass y := by
   simp only [mass_linear, map_add]
@@ -2241,81 +2241,81 @@ lemma secondMoment_linear (a b : Fin k) :
 @[simp] lemma mass_single (γ : Lattice k) (q : ℚ) : mass (AddMonoidAlgebra.single γ q) = q := by
   simp [mass_linear]
 @[simp] lemma mass_mul (x y : LatticeRing k) : mass (x*y) = mass x * mass y := by
-  simp only [← augmentation_eq_mass, map_mul]
-@[simp] lemma firstMoment_add (x y : LatticeRing k) (a : Fin k) :
+  simp only [← zz1k, map_mul]
+@[simp] lemma zz17 (x y : LatticeRing k) (a : Fin k) :
     firstMoment (x+y) a = firstMoment x a + firstMoment y a := by
   change coefficientFunctional _ (x+y) = _ + _
   exact map_add _ _ _
-@[simp] lemma firstMoment_smul (r : ℚ) (x : LatticeRing k) (a : Fin k) :
+@[simp] lemma zz0w (r : ℚ) (x : LatticeRing k) (a : Fin k) :
     firstMoment (r • x) a = r * firstMoment x a := by
   change coefficientFunctional _ (r • x) = _ * _
   exact map_smul _ _ _
-@[simp] lemma firstMoment_zero (a : Fin k) : firstMoment (0 : LatticeRing k) a = 0 := by
+@[simp] lemma zz7l (a : Fin k) : firstMoment (0 : LatticeRing k) a = 0 := by
   exact map_zero (coefficientFunctional (k := k) (fun γ => γ a))
-@[simp] lemma firstMoment_single (γ : Lattice k) (q : ℚ) (a : Fin k) :
-    firstMoment (AddMonoidAlgebra.single γ q) a = q * γ a := coefficientFunctional_single _ _ _
-@[simp] lemma secondMoment_add (x y : LatticeRing k) (a b : Fin k) :
+@[simp] lemma zz7i (γ : Lattice k) (q : ℚ) (a : Fin k) :
+    firstMoment (AddMonoidAlgebra.single γ q) a = q * γ a := zz0h _ _ _
+@[simp] lemma zz3n (x y : LatticeRing k) (a b : Fin k) :
     secondMoment (x+y) a b = secondMoment x a b + secondMoment y a b := by
-  have hh := congrFun (secondMoment_linear a b)
+  have hh := congrFun (zz04 a b)
   simp only [hh, map_add]
-@[simp] lemma secondMoment_smul (r : ℚ) (x : LatticeRing k) (a b : Fin k) :
+@[simp] lemma zz1d (r : ℚ) (x : LatticeRing k) (a b : Fin k) :
     secondMoment (r • x) a b = r * secondMoment x a b := by
-  have hh := congrFun (secondMoment_linear a b)
+  have hh := congrFun (zz04 a b)
   simp only [hh, map_smul, smul_eq_mul]
-@[simp] lemma secondMoment_zero (a b : Fin k) : secondMoment (0 : LatticeRing k) a b = 0 := by
-  have hh := congrFun (secondMoment_linear a b)
+@[simp] lemma zz7j (a b : Fin k) : secondMoment (0 : LatticeRing k) a b = 0 := by
+  have hh := congrFun (zz04 a b)
   simp only [hh, map_zero]
-@[simp] lemma secondMoment_single (γ : Lattice k) (q : ℚ) (a b : Fin k) :
+@[simp] lemma zz7g (γ : Lattice k) (q : ℚ) (a b : Fin k) :
     secondMoment (AddMonoidAlgebra.single γ q) a b = q * γ a * γ b := by
-  have hh := congrFun (secondMoment_linear a b)
-  simp only [hh, coefficientFunctional_single, mul_assoc]
+  have hh := congrFun (zz04 a b)
+  simp only [hh, zz0h, mul_assoc]
 
-lemma firstMoment_mul (x y : LatticeRing k) (a : Fin k) :
+lemma zz0b (x y : LatticeRing k) (a : Fin k) :
     firstMoment (x*y) a = mass x * firstMoment y a + firstMoment x a * mass y := by
   induction x using AddMonoidAlgebra.induction_on with
   | «of» γ =>
     induction y using AddMonoidAlgebra.induction_on with
     | «of» δ => simp [AddMonoidAlgebra.of_apply, AddMonoidAlgebra.single_mul_single, mul_add]; ring
-    | add y z hy hz => simp only [mul_add, firstMoment_add,  mass_add, hy, hz]; ring
-    | smul r y hy => simp only [mul_smul_comm, firstMoment_smul,  mass_smul, hy]; ring
-  | add x z hx hz => simp only [add_mul, firstMoment_add,  mass_add, hx, hz]; ring
-  | smul r x hx => simp only [smul_mul_assoc, firstMoment_smul,  mass_smul, hx]; ring
+    | add y z hy hz => simp only [mul_add, zz17,  mass_add, hy, hz]; ring
+    | smul r y hy => simp only [mul_smul_comm, zz0w,  mass_smul, hy]; ring
+  | add x z hx hz => simp only [add_mul, zz17,  mass_add, hx, hz]; ring
+  | smul r x hx => simp only [smul_mul_assoc, zz0w,  mass_smul, hx]; ring
 
-lemma secondMoment_mul (x y : LatticeRing k) (a b : Fin k) :
+lemma zz0v (x y : LatticeRing k) (a b : Fin k) :
     secondMoment (x*y) a b = mass x * secondMoment y a b + secondMoment x a b * mass y +
       firstMoment x a * firstMoment y b + firstMoment x b * firstMoment y a := by
   induction x using AddMonoidAlgebra.induction_on with
   | «of» γ =>
     induction y using AddMonoidAlgebra.induction_on with
     | «of» δ => simp [AddMonoidAlgebra.of_apply, AddMonoidAlgebra.single_mul_single, mul_add, add_mul]; ring
-    | add y z hy hz => simp only [mul_add, firstMoment_add, secondMoment_add, mass_add, hy, hz]; ring
-    | smul r y hy => simp only [mul_smul_comm, firstMoment_smul, secondMoment_smul, mass_smul, hy]; ring
-  | add x z hx hz => simp only [add_mul, firstMoment_add, secondMoment_add, mass_add, hx, hz]; ring
-  | smul r x hx => simp only [smul_mul_assoc, firstMoment_smul, secondMoment_smul, mass_smul, hx]; ring
+    | add y z hy hz => simp only [mul_add, zz17, zz3n, mass_add, hy, hz]; ring
+    | smul r y hy => simp only [mul_smul_comm, zz0w, zz1d, mass_smul, hy]; ring
+  | add x z hx hz => simp only [add_mul, zz17, zz3n, mass_add, hx, hz]; ring
+  | smul r x hx => simp only [smul_mul_assoc, zz0w, zz1d, mass_smul, hx]; ring
 
 @[simp] lemma mass_sub (x y : LatticeRing k) : mass (x-y) = mass x - mass y := by
   simp only [mass_linear, map_sub]
-@[simp] lemma firstMoment_sub (x y : LatticeRing k) (a : Fin k) :
+@[simp] lemma zz4s (x y : LatticeRing k) (a : Fin k) :
     firstMoment (x-y) a = firstMoment x a - firstMoment y a := by
   exact map_sub (coefficientFunctional (k := k) (fun γ => γ a)) x y
-@[simp] lemma secondMoment_sub (x y : LatticeRing k) (a b : Fin k) :
+@[simp] lemma zz6i (x y : LatticeRing k) (a b : Fin k) :
     secondMoment (x-y) a b = secondMoment x a b - secondMoment y a b := by
-  have hh := congrFun (secondMoment_linear a b)
+  have hh := congrFun (zz04 a b)
   simp only [hh, map_sub]
 @[simp] lemma mass_one : mass (1 : LatticeRing k) = 1 := by
   change mass (AddMonoidAlgebra.single 0 1) = 1
   simp
-@[simp] lemma firstMoment_one (a : Fin k) : firstMoment (1 : LatticeRing k) a = 0 := by
+@[simp] lemma zz7n (a : Fin k) : firstMoment (1 : LatticeRing k) a = 0 := by
   change firstMoment (AddMonoidAlgebra.single 0 1) a = 0
   simp
-@[simp] lemma secondMoment_one (a b : Fin k) : secondMoment (1 : LatticeRing k) a b = 0 := by
+@[simp] lemma zz7k (a b : Fin k) : secondMoment (1 : LatticeRing k) a b = 0 := by
   change secondMoment (AddMonoidAlgebra.single 0 1) a b = 0
   simp
 
-lemma mem_augmentationIdeal (x : LatticeRing k) :
+lemma zz08 (x : LatticeRing k) :
     x ∈ augmentationIdeal ↔ mass x = 0 := by
   change augmentation x = 0 ↔ _
-  rw [augmentation_eq_mass]
+  rw [zz1k]
 
 def jetOne : Ideal (LatticeRing k) where
   carrier := {x | mass x = 0 ∧ ∀ a, firstMoment x a = 0}
@@ -2323,7 +2323,7 @@ def jetOne : Ideal (LatticeRing k) where
   add_mem' hx hy := by simp [hx.1, hx.2, hy.1, hy.2]
   smul_mem' r x hx := by
     change mass (r*x) = 0 ∧ ∀ a, firstMoment (r*x) a = 0
-    simp [firstMoment_mul, hx.1, hx.2]
+    simp [zz0b, hx.1, hx.2]
 
 def jetTwo : Ideal (LatticeRing k) where
   carrier := {x | mass x = 0 ∧ (∀ a, firstMoment x a = 0) ∧ ∀ a b, secondMoment x a b = 0}
@@ -2331,49 +2331,49 @@ def jetTwo : Ideal (LatticeRing k) where
   add_mem' hx hy := by simp [hx.1, hx.2.1, hx.2.2, hy.1, hy.2.1, hy.2.2]
   smul_mem' r x hx := by
     change mass (r*x) = 0 ∧ (∀ a, firstMoment (r*x) a = 0) ∧ ∀ a b, secondMoment (r*x) a b = 0
-    simp [firstMoment_mul, secondMoment_mul, hx.1, hx.2.1, hx.2.2]
+    simp [zz0b, zz0v, hx.1, hx.2.1, hx.2.2]
 
-lemma augmentation_sq_le_jetOne : (augmentationIdeal : Ideal (LatticeRing k)) ^ 2 ≤ jetOne := by
+lemma zz0t : (augmentationIdeal : Ideal (LatticeRing k)) ^ 2 ≤ jetOne := by
   rw [pow_two]
   apply Ideal.mul_le.mpr
   intro x hx y hy
-  have hx0 := (mem_augmentationIdeal x).mp hx
-  have hy0 := (mem_augmentationIdeal y).mp hy
+  have hx0 := (zz08 x).mp hx
+  have hy0 := (zz08 y).mp hy
   change mass (x*y) = 0 ∧ ∀ a, firstMoment (x*y) a = 0
-  simp [firstMoment_mul, hx0, hy0]
+  simp [zz0b, hx0, hy0]
 
-lemma augmentation_cube_le_jetTwo : (augmentationIdeal : Ideal (LatticeRing k)) ^ 3 ≤ jetTwo := by
+lemma zz1x : (augmentationIdeal : Ideal (LatticeRing k)) ^ 3 ≤ jetTwo := by
   rw [show (3 : ℕ) = 2 + 1 from rfl, pow_succ']
   apply Ideal.mul_le.mpr
   intro x hx y hy
-  have hx0 := (mem_augmentationIdeal x).mp hx
-  have hy0 : mass y = 0 ∧ ∀ a, firstMoment y a = 0 := augmentation_sq_le_jetOne hy
+  have hx0 := (zz08 x).mp hx
+  have hy0 : mass y = 0 ∧ ∀ a, firstMoment y a = 0 := zz0t hy
   change mass (x*y) = 0 ∧ (∀ a, firstMoment (x*y) a = 0) ∧ ∀ a b, secondMoment (x*y) a b = 0
-  simp [firstMoment_mul, secondMoment_mul, hx0, hy0]
+  simp [zz0b, zz0v, hx0, hy0]
 
-lemma moments_eq_of_sub_mem_cube {x y : LatticeRing k}
+lemma zz20 {x y : LatticeRing k}
     (h : x-y ∈ (augmentationIdeal : Ideal (LatticeRing k)) ^ 3) :
     mass x = mass y ∧ (∀ a, firstMoment x a = firstMoment y a) ∧
       ∀ a b, secondMoment x a b = secondMoment y a b := by
-  have hh := augmentation_cube_le_jetTwo h
+  have hh := zz1x h
   change mass (x-y) = 0 ∧ (∀ a, firstMoment (x-y) a = 0) ∧ ∀ a b, secondMoment (x-y) a b = 0 at hh
-  simpa only [mass_sub, firstMoment_sub, secondMoment_sub, sub_eq_zero] using hh
+  simpa only [mass_sub, zz4s, zz6i, sub_eq_zero] using hh
 
 @[simp] lemma mass_sum {ι : Type uIndex} (t : Finset ι) (x : ι → LatticeRing k) :
     mass (∑ i ∈ t, x i) = ∑ i ∈ t, mass (x i) := by
   simp only [mass_linear, map_sum]
-@[simp] lemma firstMoment_sum {ι : Type uIndex} (t : Finset ι) (x : ι → LatticeRing k) (a : Fin k) :
+@[simp] lemma zz7m {ι : Type uIndex} (t : Finset ι) (x : ι → LatticeRing k) (a : Fin k) :
     firstMoment (∑ i ∈ t, x i) a = ∑ i ∈ t, firstMoment (x i) a := by
   exact map_sum (coefficientFunctional (k := k) (fun γ => γ a)) x t
-@[simp] lemma secondMoment_sum {ι : Type uIndex} (t : Finset ι) (x : ι → LatticeRing k) (a b : Fin k) :
+@[simp] lemma zz6h {ι : Type uIndex} (t : Finset ι) (x : ι → LatticeRing k) (a b : Fin k) :
     secondMoment (∑ i ∈ t, x i) a b = ∑ i ∈ t, secondMoment (x i) a b := by
-  have hh := congrFun (secondMoment_linear a b)
+  have hh := congrFun (zz04 a b)
   simp only [hh, map_sum]
 
 def quadraticStencil (C : Matrix (Fin k) (Fin k) ℚ) (l : Fin k → LatticeRing k) : LatticeRing k :=
   (1/2 : ℚ) • ∑ a, ∑ b, C a b • (l a * l b)
 
-lemma quadraticStencil_moments (C : Matrix (Fin k) (Fin k) ℚ) (hC : C.IsSymm)
+lemma zz2t (C : Matrix (Fin k) (Fin k) ℚ) (hC : C.IsSymm)
     (l : Fin k → LatticeRing k) (hm : ∀ a, mass (l a) = 0)
     (hf : ∀ a b, firstMoment (l a) b = if a = b then 1 else 0) :
     mass (quadraticStencil C l) = 0 ∧ (∀ a, firstMoment (quadraticStencil C l) a = 0) ∧
@@ -2382,9 +2382,9 @@ lemma quadraticStencil_moments (C : Matrix (Fin k) (Fin k) ℚ) (hC : C.IsSymm)
   refine ⟨?_, ?_, ?_⟩
   · simp [quadraticStencil, hm]
   · intro a
-    simp [quadraticStencil, firstMoment_mul, hm]
+    simp [quadraticStencil, zz0b, hm]
   · intro a b
-    simp only [quadraticStencil, secondMoment_smul, secondMoment_sum, secondMoment_mul, hm,
+    simp only [quadraticStencil, zz1d, zz6h, zz0v, hm,
       hf, zero_mul, mul_zero, zero_add]
     simp only [mul_add, Finset.sum_add_distrib]
     simp only [mul_ite, mul_one, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
@@ -2425,7 +2425,7 @@ open MeasureTheory
 open scoped BigOperators
 namespace EuclideanRamsey
 
-lemma compact_taylor_bound {E : Type uDomain} [NormedAddCommGroup E] [NormedSpace ℝ E]
+lemma zz54 {E : Type uDomain} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {f : E → ℝ} (hf : ContDiff ℝ (⊤ : ℕ∞) f) (hfc : HasCompactSupport f) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ x h : E,
       |f (x+h)-f x-fderiv ℝ f x h-
@@ -2468,7 +2468,7 @@ end EuclideanRamsey
 open scoped BigOperators
 namespace EuclideanRamsey
 
-lemma linear_moment_contract {ι : Type uIndex} {k : ℕ}
+lemma zz46 {ι : Type uIndex} {k : ℕ}
     (S : Finset ι) (q : ι → ℝ) (v : ι → (Fin k → ℝ))
     (L : (Fin k → ℝ) →L[ℝ] ℝ) :
     ∑ γ ∈ S,q γ*L (v γ) = ∑ j,(∑ γ ∈ S,q γ*v γ j)*L (Pi.single j 1) := by
@@ -2484,7 +2484,7 @@ lemma linear_moment_contract {ι : Type uIndex} {k : ℕ}
   intro γ hγ
   ring
 
-lemma bilinear_moment_contract {ι : Type uIndex} {k : ℕ}
+lemma zz2y {ι : Type uIndex} {k : ℕ}
     (S : Finset ι) (q : ι → ℝ) (v : ι → (Fin k → ℝ))
     (L : (Fin k → ℝ) →L[ℝ] (Fin k → ℝ) →L[ℝ] ℝ) :
     ∑ γ ∈ S,q γ*L (v γ) (v γ) =
@@ -2521,7 +2521,7 @@ namespace EuclideanRamsey
 abbrev realLattice (k : ℕ) := Submodule.span ℤ (Set.range (Pi.basisFun ℝ (Fin k)))
 def latticeSample {k : ℕ} (n : ℕ) (γ : Fin k → ℤ) : Fin k → ℝ := fun j => (γ j : ℝ)/n
 
-lemma latticeSample_injective {k n : ℕ} (hn : n ≠ 0) :
+lemma zz3g {k n : ℕ} (hn : n ≠ 0) :
     Function.Injective (@latticeSample k n) := by
   intro γ δ h
   funext j
@@ -2529,7 +2529,7 @@ lemma latticeSample_injective {k n : ℕ} (hn : n ≠ 0) :
   dsimp [latticeSample] at he
   exact_mod_cast (div_left_inj' (show (n:ℝ) ≠ 0 by exact_mod_cast hn)).mp he
 
-lemma latticeSample_mem_grid {k n : ℕ} (hn : n ≠ 0) (γ : Fin k → ℤ) :
+lemma zz47 {k n : ℕ} (hn : n ≠ 0) (γ : Fin k → ℤ) :
     latticeSample n γ ∈ (n:ℝ)⁻¹ • (realLattice k : Set (Fin k → ℝ)) := by
   let : NeZero n := ⟨hn⟩
   rw [← Submodule.coe_pointwise_smul]
@@ -2539,7 +2539,7 @@ lemma latticeSample_mem_grid {k n : ℕ} (hn : n ≠ 0) (γ : Fin k → ℤ) :
   change (γ j : ℝ) = (n:ℝ)*((γ j : ℝ)/n)
   field_simp
 
-lemma grid_surjective {k n : ℕ} (hn : n ≠ 0) {x : Fin k → ℝ}
+lemma zz6t {k n : ℕ} (hn : n ≠ 0) {x : Fin k → ℝ}
     (hx : x ∈ (n:ℝ)⁻¹ • (realLattice k : Set (Fin k → ℝ))) : ∃ γ, latticeSample n γ = x := by
   let : NeZero n := ⟨hn⟩
   rw [← Submodule.coe_pointwise_smul] at hx
@@ -2552,25 +2552,25 @@ lemma grid_surjective {k n : ℕ} (hn : n ≠ 0) {x : Fin k → ℝ}
   rw [he]
   exact mul_div_cancel_left₀ (x j) (by exact_mod_cast hn)
 
-lemma lattice_tsum_eq_grid {k n : ℕ} (hn : n ≠ 0) (s : Set (Fin k → ℝ))
+lemma zz0n {k n : ℕ} (hn : n ≠ 0) (s : Set (Fin k → ℝ))
     (f : (Fin k → ℝ) → ℝ) (hf : Function.support f ⊆ s) :
     (∑' γ : Fin k → ℤ, f (latticeSample n γ)) =
       ∑' x : ↑(s ∩ (n:ℝ)⁻¹ • realLattice k), f x := by
   let e : {γ : Fin k → ℤ // latticeSample n γ ∈ s} ≃
       ↑(s ∩ (n:ℝ)⁻¹ • realLattice k) := Equiv.ofBijective
-    (fun γ => ⟨latticeSample n γ,γ.property,latticeSample_mem_grid hn γ.val⟩) (by
+    (fun γ => ⟨latticeSample n γ,γ.property,zz47 hn γ.val⟩) (by
       constructor
       · intro x y h
         apply Subtype.ext
-        exact latticeSample_injective hn (congr_arg Subtype.val h)
+        exact zz3g hn (congr_arg Subtype.val h)
       · intro x
-        obtain ⟨γ,hγ⟩ := grid_surjective hn x.property.2
+        obtain ⟨γ,hγ⟩ := zz6t hn x.property.2
         exact ⟨⟨γ,by simpa [hγ] using x.property.1⟩,Subtype.ext hγ⟩)
   rw [← tsum_subtype_eq_of_support_subset (s := {γ | latticeSample n γ ∈ s})
     (f := fun γ => f (latticeSample n γ)) (fun γ hγ => hf hγ)]
   exact e.tsum_eq (fun x => f x)
 
-theorem lattice_riemann {k : ℕ} {f : (Fin k → ℝ) → ℝ}
+theorem zz4r {k : ℕ} {f : (Fin k → ℝ) → ℝ}
     (hf : Continuous f) (hfc : HasCompactSupport f) :
     Tendsto (fun n : ℕ => (∑' γ : Fin k → ℤ, f (latticeSample n γ))/(n:ℝ)^k)
       atTop (𝓝 (∫ x, f x)) := by
@@ -2590,9 +2590,9 @@ theorem lattice_riemann {k : ℕ} {f : (Fin k → ℝ) → ℝ}
   simp only [Fintype.card_fin,hi] at h
   apply h.congr'
   filter_upwards [eventually_ge_atTop 1] with n hn
-  rw [lattice_tsum_eq_grid (by omega) s f hs]
+  rw [zz0n (by omega) s f hs]
 
-lemma latticeSample_finite_support {k n : ℕ} (hn : n ≠ 0)
+lemma zz1n {k n : ℕ} (hn : n ≠ 0)
     {f : (Fin k → ℝ) → ℝ} (hf : HasCompactSupport f) :
     Function.HasFiniteSupport (fun γ : Fin k → ℤ => f (latticeSample n γ)) := by
   let b := Pi.basisFun ℝ (Fin k)
@@ -2652,13 +2652,13 @@ namespace EuclideanRamsey
 open MeasureTheory Filter
 open scoped BigOperators Pointwise Topology
 
-lemma bounded_grid_finite {k n : ℕ} (hn : n ≠ 0) {s : Set (Fin k → ℝ)}
+lemma zz5j {k n : ℕ} (hn : n ≠ 0) {s : Set (Fin k → ℝ)}
     (hs : Bornology.IsBounded s) :
     (s ∩ (n:ℝ)⁻¹ • (realLattice k : Set (Fin k → ℝ))).Finite := by
   rw [← Submodule.coe_pointwise_smul, ZSpan.smul _ (inv_ne_zero (by exact_mod_cast hn))]
   exact ZSpan.setFinite_inter _ hs
 
-lemma lattice_sum_perturb_bound {k n : ℕ} (hn : n ≠ 0) {s : Set (Fin k → ℝ)}
+lemma zz2g {k n : ℕ} (hn : n ≠ 0) {s : Set (Fin k → ℝ)}
     (hs : Bornology.IsBounded s) (f g : (Fin k → ℝ) → ℝ)
     (hf : Function.support f ⊆ s) (hg : Function.support g ⊆ s)
     (ε : ℝ) (hb : ∀ x, |f x-g x| ≤ ε) :
@@ -2666,8 +2666,8 @@ lemma lattice_sum_perturb_bound {k n : ℕ} (hn : n ≠ 0) {s : Set (Fin k → �
       ((∑' γ : Fin k → ℤ, g (latticeSample n γ))/(n:ℝ)^k)| ≤
       ε * ((Nat.card ↑(s ∩ (n:ℝ)⁻¹ • (realLattice k : Set (Fin k → ℝ))) : ℝ)/(n:ℝ)^k) := by
   let G := ↑(s ∩ (n:ℝ)⁻¹ • (realLattice k : Set (Fin k → ℝ)))
-  let : Fintype G := (bounded_grid_finite hn hs).fintype
-  rw [lattice_tsum_eq_grid hn s f hf,lattice_tsum_eq_grid hn s g hg,
+  let : Fintype G := (zz5j hn hs).fintype
+  rw [zz0n hn s f hf,zz0n hn s g hg,
     ← sub_div,abs_div,abs_of_nonneg (by positivity : 0 ≤ (n:ℝ)^k)]
   have hsum : |(∑' x : G,f x)-(∑' x : G,g x)| ≤ (Nat.card G : ℝ)*ε := by
     rw [tsum_fintype,tsum_fintype,← Finset.sum_sub_distrib]
@@ -2679,7 +2679,7 @@ lemma lattice_sum_perturb_bound {k n : ℕ} (hn : n ≠ 0) {s : Set (Fin k → �
     _ ≤ ((Nat.card G : ℝ)*ε)/(n:ℝ)^k := div_le_div_of_nonneg_right hsum (by positivity)
     _ = _ := by ring
 
-theorem lattice_riemann_perturb {k : ℕ} (f : (Fin k → ℝ) → ℝ)
+theorem zz3f {k : ℕ} (f : (Fin k → ℝ) → ℝ)
     (g : ℕ → (Fin k → ℝ) → ℝ) (hf : Continuous f) (hfc : HasCompactSupport f)
     {R : ℝ} (hR : 0 < R)
     (hfs : Function.support f ⊆ Metric.closedBall 0 R)
@@ -2702,9 +2702,9 @@ theorem lattice_riemann_perturb {k : ℕ} (f : (Fin k → ℝ) → ℝ)
     apply squeeze_zero_norm' _ hlim
     filter_upwards [eventually_ge_atTop 1] with n hn
     simpa only [Real.norm_eq_abs,Fintype.card_fin] using
-      lattice_sum_perturb_bound (by omega : n ≠ 0) Metric.isBounded_closedBall
+      zz2g (by omega : n ≠ 0) Metric.isBounded_closedBall
         (g n) f (hgs n) hfs (ε n) (hbound n hn)
-  convert hdiff.add (lattice_riemann hf hfc) using 1
+  convert hdiff.add (zz4r hf hfc) using 1
   · ext n; ring
   · simp
 
@@ -2713,7 +2713,7 @@ end EuclideanRamsey
 open scoped BigOperators Pointwise
 namespace EuclideanRamsey
 
-lemma rational_convolution_coeff {G : Type uGroup} [AddCommGroup G] [DecidableEq G]
+lemma zz1z {G : Type uGroup} [AddCommGroup G] [DecidableEq G]
     (ν d : AddMonoidAlgebra ℚ G) (δ : G) :
     (ν*d).coeff δ = ∑ γ ∈ ν.coeff.support,ν.coeff γ*d.coeff (δ-γ) := by
   rw [AddMonoidAlgebra.coeff_mul]
@@ -2734,7 +2734,7 @@ end EuclideanRamsey
 open scoped BigOperators Topology
 namespace EuclideanRamsey
 
-lemma rational_vector_strict {ι : Type uIndex} [Fintype ι]
+lemma zz40 {ι : Type uIndex} [Fintype ι]
     (ζ N : (ι → ℝ) → ℝ) (hζ : Continuous ζ) (hN : Continuous N)
     (η : ℝ) (d : ι → ℝ) (hp : 0 < ζ d) (hn : N d < η*ζ d) :
     ∃ q : ι → ℚ, 0 < ζ (fun i => q i) ∧ N (fun i => q i) < η*ζ (fun i => q i) := by
@@ -2748,7 +2748,7 @@ end EuclideanRamsey
 namespace EuclideanRamsey
 open scoped BigOperators Pointwise
 
-lemma rationalize_convolution {G : Type uGroup} [AddCommGroup G] [DecidableEq G]
+lemma zz3a {G : Type uGroup} [AddCommGroup G] [DecidableEq G]
     (ν : AddMonoidAlgebra ℚ G) (w : G → ℝ) (t η : ℝ)
     {a : G → ℝ} (ha : Function.HasFiniteSupport a)
     (hp : 0 < (∑' γ,a γ)/t)
@@ -2808,7 +2808,7 @@ lemma rationalize_convolution {G : Type uGroup} [AddCommGroup G] [DecidableEq G]
     change _ < η*((∑ γ : E,aE γ)/t)
     rw [← hsum aE,haE]
     exact hn
-  obtain ⟨q,hq0,hqN⟩ := rational_vector_strict ζ N hζ hN η aE hpE hnE
+  obtain ⟨q,hq0,hqN⟩ := zz40 ζ N hζ hN η aE hpE hnE
   let b : AddMonoidAlgebra ℚ G := ∑ γ : E,AddMonoidAlgebra.single γ.val (q γ)
   have hb (γ : G) : (b.coeff γ : ℝ) = ext (fun i => (q i:ℝ)) γ := by
     simp only [b,AddMonoidAlgebra.coeff_sum,Finsupp.finsetSum_apply,Rat.cast_sum]
@@ -2832,7 +2832,7 @@ lemma rationalize_convolution {G : Type uGroup} [AddCommGroup G] [DecidableEq G]
   refine ⟨b,?_,?_⟩
   · simpa only [hbMass,ζ] using hq0
   · have hc (δ : G) : ((ν*b).coeff δ:ℝ) = ∑ γ ∈ ν.coeff.support,(ν.coeff γ:ℝ)*ext (fun i => (q i:ℝ)) (δ-γ) := by
-      rw [rational_convolution_coeff]
+      rw [zz1z]
       simp only [Rat.cast_sum,Rat.cast_mul,hb]
     simp only [hc,hNeg,hbMass]
     exact hqN
@@ -2872,7 +2872,7 @@ open scoped BigOperators Topology
 namespace EuclideanRamsey
 open scoped BigOperators
 
-lemma stencil_taylor_uniform {ι : Type uIndex} {k : ℕ} (S : Finset ι)
+lemma zz3u {ι : Type uIndex} {k : ℕ} (S : Finset ι)
     (q : ι → ℝ) (v : ι → (Fin k → ℝ)) (C : Matrix (Fin k) (Fin k) ℝ)
     (hzero : ∑ γ ∈ S,q γ = 0) (hfirst : ∀ j,∑ γ ∈ S,q γ*v γ j = 0)
     (hsecond : ∀ j l,∑ γ ∈ S,q γ*v γ j*v γ l = C j l)
@@ -2880,12 +2880,12 @@ lemma stencil_taylor_uniform {ι : Type uIndex} {k : ℕ} (S : Finset ι)
     (hbc : HasCompactSupport b) :
     ∃ K : ℝ, 0 ≤ K ∧ ∀ (t : ℝ), 0 < t → ∀ x,
       |t^2*(∑ γ ∈ S,q γ*b (x+(-t⁻¹) • v γ))-stencilDifferential C b x| ≤ K/t := by
-  obtain ⟨K,hK,hTaylor⟩ := compact_taylor_bound hb hbc
+  obtain ⟨K,hK,hTaylor⟩ := zz54 hb hbc
   refine ⟨∑ γ ∈ S, |q γ| *K*‖v γ‖^3,Finset.sum_nonneg (fun _ _ => by positivity),?_⟩
   intro t ht x
-  have hl := linear_moment_contract S q v (fderiv ℝ b x)
+  have hl := zz46 S q v (fderiv ℝ b x)
   simp only [hfirst,zero_mul,Finset.sum_const_zero] at hl
-  have hb' := bilinear_moment_contract S q v (hessianB b x)
+  have hb' := zz2y S q v (hessianB b x)
   simp only [hsecond,hessianB_eq] at hb'
   let r (γ : ι) := b (x+(-t⁻¹) • v γ)-b x-
     fderiv ℝ b x ((-t⁻¹) • v γ)-
@@ -2938,14 +2938,14 @@ namespace EuclideanRamsey
 open MeasureTheory Filter
 open scoped BigOperators Topology
 
-lemma stencilDifferential_continuous {k : ℕ} (C : Matrix (Fin k) (Fin k) ℝ)
+lemma zz1e {k : ℕ} (C : Matrix (Fin k) (Fin k) ℝ)
     {b : (Fin k → ℝ) → ℝ} (hb : ContDiff ℝ (⊤ : ℕ∞) b) :
     Continuous (stencilDifferential C b) := by
   have hh := hb.continuous_iteratedFDeriv (m := 2) (by norm_cast)
   unfold stencilDifferential
   fun_prop
 
-lemma stencilDifferential_support {k : ℕ} (C : Matrix (Fin k) (Fin k) ℝ)
+lemma zz1r {k : ℕ} (C : Matrix (Fin k) (Fin k) ℝ)
     (b : (Fin k → ℝ) → ℝ) : Function.support (stencilDifferential C b) ⊆ tsupport b := by
   intro x hx
   by_contra h
@@ -2953,7 +2953,7 @@ lemma stencilDifferential_support {k : ℕ} (C : Matrix (Fin k) (Fin k) ℝ)
   have hz := image_eq_zero_of_notMem_tsupport hi
   exact hx (by simp [stencilDifferential,hz])
 
-lemma stencil_weighted_riemann {ι : Type uIndex} {k d : ℕ} (S : Finset ι)
+lemma zz2p {ι : Type uIndex} {k d : ℕ} (S : Finset ι)
     (q : ι → ℝ) (v : ι → (Fin k → ℝ)) (C : Matrix (Fin k) (Fin k) ℝ)
     (U : Matrix (Fin d) (Fin k) ℝ)
     (hzero : ∑ γ ∈ S,q γ = 0) (hfirst : ∀ j,∑ γ ∈ S,q γ*v γ j = 0)
@@ -2969,7 +2969,7 @@ lemma stencil_weighted_riemann {ι : Type uIndex} {k d : ℕ} (S : Finset ι)
   let g := fun (n : ℕ) x => max (-((n:ℝ)^2*∑ γ ∈ S,q γ*b (x+(-(n:ℝ)⁻¹) • v γ))) 0*
     gradientWeight U x
   have hc : Continuous f := by
-    have hh := stencilDifferential_continuous C hb
+    have hh := zz1e C hb
     unfold f gradientWeight
     fun_prop
   have hs : Function.support f ⊆ tsupport b := by
@@ -2977,7 +2977,7 @@ lemma stencil_weighted_riemann {ι : Type uIndex} {k d : ℕ} (S : Finset ι)
     by_contra h
     have hd : stencilDifferential C b x = 0 := by
       by_contra hh
-      exact h (stencilDifferential_support C b hh)
+      exact h (zz1r C b hh)
     exact hx (by simp [f,hd])
   have hfc : HasCompactSupport f := HasCompactSupport.of_support_subset_isCompact hbc hs
   obtain ⟨r,hr,hbr⟩ := hbc.exists_pos_le_norm
@@ -3024,9 +3024,9 @@ lemma stencil_weighted_riemann {ι : Type uIndex} {k d : ℕ} (S : Finset ι)
     exact hx hz
   obtain ⟨W,hW⟩ := (isCompact_closedBall (0 : Fin k → ℝ) R).exists_bound_of_continuousOn
     (show Continuous (gradientWeight U) by unfold gradientWeight; fun_prop).continuousOn
-  obtain ⟨K,hK,hTaylor⟩ := stencil_taylor_uniform S q v C hzero hfirst hsecond hb hbc
+  obtain ⟨K,hK,hTaylor⟩ := zz3u S q v C hzero hfirst hsecond hb hbc
   have hW0 : 0 ≤ W := (norm_nonneg _).trans (hW 0 (by simp [hR.le]))
-  apply lattice_riemann_perturb f g hc hfc hR hfr hgr (fun n => K*W/(n:ℝ))
+  apply zz3f f g hc hfc hR hfr hgr (fun n => K*W/(n:ℝ))
   · exact tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
   · intro n hn x
     by_cases hx : x ∈ Metric.closedBall (0 : Fin k → ℝ) R
@@ -3055,7 +3055,7 @@ namespace EuclideanRamsey
 open Filter MeasureTheory
 open scoped BigOperators Topology
 
-theorem exists_discrete_smoothing {k d : ℕ} (S : Finset (Fin k → ℤ))
+theorem zz2j {k d : ℕ} (S : Finset (Fin k → ℤ))
     (q : (Fin k → ℤ) → ℝ) (C : Matrix (Fin k) (Fin k) ℝ) (U : Matrix (Fin d) (Fin k) ℝ)
     (hzero : ∑ γ ∈ S,q γ = 0) (hfirst : ∀ j,∑ γ ∈ S,q γ*(γ j:ℝ) = 0)
     (hsecond : ∀ j l,∑ γ ∈ S,q γ*(γ j:ℝ)*(γ l:ℝ) = C j l)
@@ -3066,14 +3066,14 @@ theorem exists_discrete_smoothing {k d : ℕ} (S : Finset (Fin k → ℤ))
       0 < (∑' γ,a γ)/(n:ℝ)^2 ∧
       (∑' δ,max (-(∑ γ ∈ S,q γ*a (δ-γ))) 0*gradientWeight U (latticeSample n δ)) <
         η*((∑' γ,a γ)/(n:ℝ)^2) := by
-  have hZ := lattice_riemann hb.continuous hbc
-  have hN := stencil_weighted_riemann S q (fun γ j => (γ j:ℝ)) C U hzero hfirst hsecond hb hbc
+  have hZ := zz4r hb.continuous hbc
+  have hN := zz2p S q (fun γ j => (γ j:ℝ)) C U hzero hfirst hsecond hb hbc
   have he := hN.eventually_lt (tendsto_const_nhds.mul hZ) hη
   have hp := (tendsto_const_nhds.eventually_lt hZ hI)
   obtain ⟨n,hn,hp,he⟩ := (eventually_ge_atTop 1 |>.and (hp.and he)).exists
   let a := fun γ : Fin k → ℤ => b (latticeSample n γ)
   have hnf : (0:ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  have ha : Function.HasFiniteSupport a := latticeSample_finite_support (by omega) hbc
+  have ha : Function.HasFiniteSupport a := zz1n (by omega) hbc
   have hshift (δ γ : Fin k → ℤ) : latticeSample n δ+(-(n:ℝ)⁻¹) • (fun j => (γ j:ℝ)) =
       latticeSample n (δ-γ) := by
     ext j
@@ -3103,7 +3103,7 @@ end EuclideanRamsey
 namespace EuclideanRamsey
 open scoped BigOperators
 
-lemma cosetPushforward_mul {k : ℕ} (Λ : AddSubgroup (Lattice k)) (ν b : LatticeRing k)
+lemma zz53 {k : ℕ} (Λ : AddSubgroup (Lattice k)) (ν b : LatticeRing k)
     (hν : cosetPushforward Λ ν = 0) : cosetPushforward Λ (ν*b) = 0 := by
   have he : AddMonoidAlgebra.mapDomain (QuotientAddGroup.mk' Λ) ν = 0 := by
     apply AddMonoidAlgebra.coeff_injective
@@ -3112,7 +3112,7 @@ lemma cosetPushforward_mul {k : ℕ} (Λ : AddSubgroup (Lattice k)) (ν b : Latt
   rw [AddMonoidAlgebra.mapDomain_mul,he,zero_mul]
   rfl
 
-theorem rational_smoothing {k d s : ℕ} (hd : 1 ≤ d)
+theorem zz5p {k d s : ℕ} (hd : 1 ≤ d)
     (Λ : Fin s → AddSubgroup (Lattice k)) (ν : LatticeRing k)
     (C : Matrix (Fin k) (Fin k) ℚ) (U : Matrix (Fin d) (Fin k) ℝ)
     (hC : C.IsSymm) (hU : U*(C.map (Rat.cast : ℚ → ℝ))*U.transpose = (1 : Matrix (Fin d) (Fin d) ℝ))
@@ -3130,28 +3130,28 @@ theorem rational_smoothing {k d s : ℕ} (hd : 1 ≤ d)
     ext j l
     change (C l j:ℝ) = (C j l:ℝ)
     exact congrArg Rat.cast (congrFun (congrFun hC j) l)
-  obtain ⟨b,hb,hbc,hb0,hbI,hbη⟩ := compact_smoothing k d hd (C.map (Rat.cast : ℚ → ℝ)) U hC' hU η hη
+  obtain ⟨b,hb,hbc,hb0,hbI,hbη⟩ := zz6e k d hd (C.map (Rat.cast : ℚ → ℝ)) U hC' hU η hη
   have hz : ∑ γ ∈ ν.coeff.support,(ν.coeff γ:ℝ) = 0 := by
     exact_mod_cast hzero
   have hf (j : Fin k) : ∑ γ ∈ ν.coeff.support,(ν.coeff γ:ℝ)*(γ j:ℝ) = 0 := by
     exact_mod_cast hfirst j
   have hs (j l : Fin k) : ∑ γ ∈ ν.coeff.support,(ν.coeff γ:ℝ)*(γ j:ℝ)*(γ l:ℝ) = (C j l:ℝ) := by
     exact_mod_cast hsecond j l
-  obtain ⟨n,a,hn,ha,hap,han⟩ := exists_discrete_smoothing ν.coeff.support
+  obtain ⟨n,a,hn,ha,hap,han⟩ := zz2j ν.coeff.support
     (fun γ => (ν.coeff γ:ℝ)) (C.map (Rat.cast : ℚ → ℝ)) U hz hf hs hb hbc hbI hbη
-  obtain ⟨p,hp0,hpη⟩ := rationalize_convolution ν (fun δ => gradientWeight U (latticeSample n δ))
+  obtain ⟨p,hp0,hpη⟩ := zz3a ν (fun δ => gradientWeight U (latticeSample n δ))
     ((n:ℝ)^2) η ha hap han
   let ζ : ℚ := mass p/(n:ℚ)^2
   have hζ : (ζ:ℝ) = ((mass p : ℚ):ℝ)/(n:ℝ)^2 := by simp [ζ]
   have hζ0 : 0 < ζ := by
     have hp' : (0:ℝ) < (ζ:ℝ) := by simpa only [hζ,mass] using hp0
     exact_mod_cast hp'
-  refine ⟨n,ν*p,ζ,hn,hζ0,fun i => cosetPushforward_mul (Λ i) ν p (hcos i),?_,?_,?_,?_⟩
+  refine ⟨n,ν*p,ζ,hn,hζ0,fun i => zz53 (Λ i) ν p (hcos i),?_,?_,?_,?_⟩
   · simp [hzero]
   · intro j
-    simp [firstMoment_mul,hzero,hfirst]
+    simp [zz0b,hzero,hfirst]
   · intro j l
-    simp only [secondMoment_mul,hzero,hfirst,hsecond,zero_mul,zero_add,add_zero]
+    simp only [zz0v,hzero,hfirst,hsecond,zero_mul,zero_add,add_zero]
     dsimp [ζ]
     ring
   · simpa only [hζ,mass] using hpη
@@ -3195,7 +3195,7 @@ section NilpotentLog
 variable {R : Type uRing} [CommRing R] [Algebra ℚ R]
 open Finset
 
-lemma nil_exp_quadratic {a : R} (ha : IsNilpotent a) :
+lemma zz6a {a : R} (ha : IsNilpotent a) :
     ∃ b : R, IsNilpotent b ∧ IsNilpotent.exp a = 1 + a * (1 + b) := by
   obtain ⟨n, hn⟩ := ha
   let c : R := ∑ i ∈ range n, ((i + 2).factorial : ℚ)⁻¹ • a ^ i
@@ -3211,9 +3211,9 @@ lemma nil_exp_quadratic {a : R} (ha : IsNilpotent a) :
     rw [ht]
     ring
 
-lemma nil_exp_eq_one_iff {a : R} (ha : IsNilpotent a) :
+lemma zz25 {a : R} (ha : IsNilpotent a) :
     IsNilpotent.exp a = 1 ↔ a = 0 := by
-  obtain ⟨b, hb, he⟩ := nil_exp_quadratic ha
+  obtain ⟨b, hb, he⟩ := zz6a ha
   rw [he]
   constructor
   · intro h
@@ -3222,7 +3222,7 @@ lemma nil_exp_eq_one_iff {a : R} (ha : IsNilpotent a) :
   · intro h
     simp [h]
 
-lemma nil_exp_sub_one_sub_mem {J : Ideal R} {a : R} (ha : IsNilpotent a) (hJ : a ∈ J) :
+lemma zz0d {J : Ideal R} {a : R} (ha : IsNilpotent a) (hJ : a ∈ J) :
     IsNilpotent.exp a - 1 - a ∈ J ^ 2 := by
   obtain ⟨n, hn⟩ := ha
   rw [IsNilpotent.exp_eq_sum (pow_eq_zero_of_le (Nat.le_add_right n 2) hn)]
@@ -3240,21 +3240,21 @@ lemma nil_exp_sub_one_sub_mem {J : Ideal R} {a : R} (ha : IsNilpotent a) (hJ : a
   rw [pow_add]
   exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow hJ 2)
 
-lemma nil_exp_sub_one_mem {J : Ideal R} {a : R} (ha : IsNilpotent a) (hJ : a ∈ J) :
+lemma zz5e {J : Ideal R} {a : R} (ha : IsNilpotent a) (hJ : a ∈ J) :
     IsNilpotent.exp a - 1 ∈ J := by
-  have h2 := nil_exp_sub_one_sub_mem ha hJ
+  have h2 := zz0d ha hJ
   have hle : J ^ 2 ≤ J := Ideal.pow_le_self (by omega)
   have := J.add_mem (hle h2) hJ
   simpa only [sub_add_cancel] using this
 
 omit [Algebra ℚ R] in
-lemma nilpotent_of_mem_nil_ideal {I : Ideal R} {n : ℕ} (hI : I ^ n = ⊥)
+lemma zz00 {I : Ideal R} {n : ℕ} (hI : I ^ n = ⊥)
     {x : R} (hx : x ∈ I) : IsNilpotent x := by
   refine ⟨n, ?_⟩
   have := Ideal.pow_mem_pow hx n
   simpa only [hI, Ideal.mem_bot] using this
 
-lemma nil_ideal_exp_surjective {I : Ideal R} {n : ℕ} (hI : I ^ n = ⊥)
+lemma zz0a {I : Ideal R} {n : ℕ} (hI : I ^ n = ⊥)
     {z : R} (hz : z ∈ I) : ∃ x ∈ I, IsNilpotent.exp x = 1 + z := by
   have happrox : ∀ k : ℕ, ∃ x ∈ I, IsNilpotent.exp x - (1 + z) ∈ I ^ (k + 1) := by
     intro k
@@ -3268,17 +3268,17 @@ lemma nil_ideal_exp_surjective {I : Ideal R} {n : ℕ} (hI : I ^ n = ⊥)
       have he' : e ∈ I ^ (k + 1) := by simpa only [e, neg_sub] using (I ^ (k + 1)).neg_mem he
       have hp : I ^ (k + 1) ≤ I := Ideal.pow_le_self (by omega)
       have hei : e ∈ I := hp he'
-      have hnx := nilpotent_of_mem_nil_ideal hI hx
-      have hne := nilpotent_of_mem_nil_ideal hI hei
+      have hnx := zz00 hI hx
+      have hne := zz00 hI hei
       refine ⟨x + e, I.add_mem hx hei, ?_⟩
       rw [IsNilpotent.exp_add_of_commute (Commute.all _ _) hnx hne]
       let r := IsNilpotent.exp e - 1 - e
-      have hr : r ∈ (I ^ (k + 1)) ^ 2 := nil_exp_sub_one_sub_mem hne he'
+      have hr : r ∈ (I ^ (k + 1)) ^ 2 := zz0d hne he'
       have hle : (I ^ (k + 1)) ^ 2 ≤ I ^ (k + 2) := by
         rw [← pow_mul]
         exact Ideal.pow_le_pow_right (by omega)
       have hterm1 : (IsNilpotent.exp x - 1) * e ∈ I ^ (k + 2) := by
-        have hh := Ideal.mul_mem_mul (nil_exp_sub_one_mem hnx hx) he'
+        have hh := Ideal.mul_mem_mul (zz5e hnx hx) he'
         simpa only [← pow_succ', Nat.add_assoc] using hh
       have hterm2 : IsNilpotent.exp x * r ∈ I ^ (k + 2) :=
         Ideal.mul_mem_left _ _ (hle hr)
@@ -3296,13 +3296,13 @@ variable {R : Type uRing} [CommRing R] [Algebra ℚ R]
   {I : Ideal R} {n : ℕ} (hI : I ^ n = ⊥)
 
 include hI in
-lemma nil_exp_injective {a b : R} (ha : a ∈ I) (hb : b ∈ I)
+lemma zz35 {a b : R} (ha : a ∈ I) (hb : b ∈ I)
     (he : IsNilpotent.exp a = IsNilpotent.exp b) : a = b := by
-  have hna := nilpotent_of_mem_nil_ideal hI ha
-  have hnb := nilpotent_of_mem_nil_ideal hI hb
-  have hnd := nilpotent_of_mem_nil_ideal hI (I.sub_mem ha hb)
+  have hna := zz00 hI ha
+  have hnb := zz00 hI hb
+  have hnd := zz00 hI (I.sub_mem ha hb)
   apply sub_eq_zero.mp
-  apply (nil_exp_eq_one_iff hnd).mp
+  apply (zz25 hnd).mp
   rw [sub_eq_add_neg, IsNilpotent.exp_add_of_commute (Commute.all _ _) hna hnb.neg,
     he, hnb.exp_mul_exp_neg_self]
 
@@ -3310,28 +3310,28 @@ variable {G : Type uGroup} [AddCommGroup G] (χ : Multiplicative G →* R)
   (hχ : ∀ γ : G, χ (Multiplicative.ofAdd γ) - 1 ∈ I)
 
 noncomputable def characterLog (γ : G) : R :=
-  Classical.choose (nil_ideal_exp_surjective hI (hχ γ))
+  Classical.choose (zz0a hI (hχ γ))
 
-lemma characterLog_mem (γ : G) : characterLog hI χ hχ γ ∈ I :=
-  (Classical.choose_spec (nil_ideal_exp_surjective hI (hχ γ))).1
+lemma zz06 (γ : G) : characterLog hI χ hχ γ ∈ I :=
+  (Classical.choose_spec (zz0a hI (hχ γ))).1
 
-lemma characterLog_exp (γ : G) :
+lemma zz0g (γ : G) :
     IsNilpotent.exp (characterLog hI χ hχ γ) = χ (Multiplicative.ofAdd γ) := by
-  have := (Classical.choose_spec (nil_ideal_exp_surjective hI (hχ γ))).2
+  have := (Classical.choose_spec (zz0a hI (hχ γ))).2
   simpa only [characterLog, add_sub_cancel] using this
 
 noncomputable def characterLogHom : G →+ R where
   toFun := characterLog hI χ hχ
   map_zero' := by
-    apply nil_exp_injective hI (characterLog_mem ..) I.zero_mem
-    rw [characterLog_exp, IsNilpotent.exp_zero]
+    apply zz35 hI (zz06 ..) I.zero_mem
+    rw [zz0g, IsNilpotent.exp_zero]
     exact χ.map_one
   map_add' a b := by
-    apply nil_exp_injective hI (characterLog_mem ..)
-      (I.add_mem (characterLog_mem ..) (characterLog_mem ..))
-    rw [characterLog_exp, IsNilpotent.exp_add_of_commute (Commute.all _ _)
-      (nilpotent_of_mem_nil_ideal hI (characterLog_mem ..))
-      (nilpotent_of_mem_nil_ideal hI (characterLog_mem ..)), characterLog_exp, characterLog_exp]
+    apply zz35 hI (zz06 ..)
+      (I.add_mem (zz06 ..) (zz06 ..))
+    rw [zz0g, IsNilpotent.exp_add_of_commute (Commute.all _ _)
+      (zz00 hI (zz06 ..))
+      (zz00 hI (zz06 ..)), zz0g, zz0g]
     exact χ.map_mul _ _
 
 end LogCharacter
@@ -3344,7 +3344,7 @@ def rationalExtension (f : (Fin k → ℤ) →+ R) : (Fin k → ℚ) →ₗ[ℚ]
   map_add' a b := by simp [add_smul, Finset.sum_add_distrib]
   map_smul' a b := by simp [mul_smul, Finset.smul_sum]
 
-lemma rationalExtension_lattice (f : (Fin k → ℤ) →+ R) (γ : Fin k → ℤ) :
+lemma zz2f (f : (Fin k → ℤ) →+ R) (γ : Fin k → ℤ) :
     rationalExtension f (fun j => (γ j : ℚ)) = f γ := by
   dsimp [rationalExtension]
   simp_rw [Int.cast_smul_eq_zsmul, ← map_zsmul]
@@ -3363,7 +3363,7 @@ variable {R : Type uRing} {M : Type uModule} {N : Type uModuleTarget} [CommRing 
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   [Module.Finite R N]
 
-lemma adic_kernel_lifting (I : Ideal R) (f : M →ₗ[R] N) (q : ℕ) :
+lemma zz5k (I : Ideal R) (f : M →ₗ[R] N) (q : ℕ) :
     ∃ n : ℕ, ∀ x : M, f x ∈ I ^ n • (⊤ : Submodule R N) →
       ∃ y : M, f y = 0 ∧ x - y ∈ I ^ q • (⊤ : Submodule R M) := by
   obtain ⟨k, hk⟩ := I.exists_pow_inf_eq_pow_smul (LinearMap.range f)
@@ -3390,12 +3390,12 @@ section IntersectionLifting
 variable {R : Type uRing} [CommRing R] [IsNoetherianRing R]
   {ι : Type uIndex} [Fintype ι] (I : Ideal R) (J : ι → Ideal R)
 
-lemma adic_intersection_lifting (q : ℕ) :
+lemma zz2n (q : ℕ) :
     ∃ n : ℕ, ∀ x : R, (∀ i, x ∈ J i ⊔ I ^ n) →
       ∃ y : R, (∀ i, y ∈ J i) ∧ x - y ∈ I ^ q := by
   classical
   let f : R →ₗ[R] (∀ i, R ⧸ J i) := LinearMap.pi (fun i => Algebra.linearMap R (R ⧸ J i))
-  obtain ⟨n, hn⟩ := adic_kernel_lifting I f q
+  obtain ⟨n, hn⟩ := zz5k I f q
   refine ⟨n, fun x hx => ?_⟩
   have hm : f x ∈ I ^ n • (⊤ : Submodule R (∀ i, R ⧸ J i)) := by
     have hz : ∀ i, ∃ z ∈ I ^ n, (Ideal.Quotient.mk (J i)) z = (Ideal.Quotient.mk (J i)) x := by
@@ -3422,13 +3422,13 @@ end IntersectionLifting
 section Construction
 variable {k : ℕ}
 
-@[simp] lemma rationalExtension_single {R : Type uRing} [CommRing R] [Algebra ℚ R]
+@[simp] lemma zz2r {R : Type uRing} [CommRing R] [Algebra ℚ R]
     (f : Lattice k →+ R) (a : Fin k) :
     rationalExtension f (Pi.single a 1) = f (Pi.single a 1) := by
   classical
   simp [rationalExtension, Pi.single_apply]
 
-lemma tensor_quotient_quadratic {S : Type uSemigroup} [CommRing S] [Algebra ℚ S]
+lemma zz2a {S : Type uSemigroup} [CommRing S] [Algebra ℚ S]
     (V : Submodule ℚ (RationalSpace k)) (C : Matrix (Fin k) (Fin k) ℚ)
     (f : RationalSpace k →ₗ[ℚ] S) (hf : V ≤ LinearMap.ker f)
     (hC : TensorProduct.map V.mkQ V.mkQ (matrixTensor C) = 0) :
@@ -3446,13 +3446,13 @@ def cosetMap (Λ : AddSubgroup (Lattice k)) :
 def cosetIdeal (Λ : AddSubgroup (Lattice k)) : Ideal (LatticeRing k) :=
   RingHom.ker (cosetMap Λ)
 
-lemma mem_cosetIdeal_iff (Λ : AddSubgroup (Lattice k)) (x : LatticeRing k) :
+lemma zz5u (Λ : AddSubgroup (Lattice k)) (x : LatticeRing k) :
     x ∈ cosetIdeal Λ ↔ cosetPushforward Λ x = 0 := by
   change cosetMap Λ x = 0 ↔ _
   rw [← AddMonoidAlgebra.coeff_injective.eq_iff, AddMonoidAlgebra.coeff_zero]
   rfl
 
-lemma monomial_sub_one_mem_cosetIdeal (Λ : AddSubgroup (Lattice k)) {γ : Lattice k}
+lemma zz1b (Λ : AddSubgroup (Lattice k)) {γ : Lattice k}
     (hγ : γ ∈ Λ) : AddMonoidAlgebra.single γ 1 - 1 ∈ cosetIdeal Λ := by
   change cosetMap Λ (AddMonoidAlgebra.single γ 1 - 1) = 0
   rw [map_sub, map_one]
@@ -3461,12 +3461,12 @@ lemma monomial_sub_one_mem_cosetIdeal (Λ : AddSubgroup (Lattice k)) {γ : Latti
   rw [hh]
   exact sub_self _
 
-lemma quotient_nil_augmentation (N : ℕ) :
+lemma zz02 (N : ℕ) :
     (Ideal.map (Ideal.Quotient.mk (augmentationIdeal ^ N))
       (augmentationIdeal : Ideal (LatticeRing k))) ^ N = ⊥ := by
   rw [← Ideal.map_pow, Ideal.map_quotient_self]
 
-lemma finite_order_logs (N : ℕ) :
+lemma zz6c (N : ℕ) :
     ∃ f : Lattice k →+ (LatticeRing k ⧸ augmentationIdeal ^ N),
       (∀ γ, f γ ∈ Ideal.map (Ideal.Quotient.mk (augmentationIdeal ^ N)) augmentationIdeal) ∧
       (∀ γ, IsNilpotent.exp (f γ) =
@@ -3478,16 +3478,16 @@ lemma finite_order_logs (N : ℕ) :
       Ideal.map (Ideal.Quotient.mk (augmentationIdeal ^ N)) augmentationIdeal := by
     intro γ
     have h := Ideal.mem_map_of_mem (Ideal.Quotient.mk (augmentationIdeal ^ N))
-      (monomial_sub_one_mem γ)
+      (zz51 γ)
     simpa [χ, q, AddMonoidAlgebra.of_apply, map_sub] using h
-  refine ⟨characterLogHom (quotient_nil_augmentation N) χ hχ, ?_, ?_⟩
+  refine ⟨characterLogHom (zz02 N) χ hχ, ?_, ?_⟩
   · intro γ
-    exact characterLog_mem (quotient_nil_augmentation N) χ hχ γ
+    exact zz06 (zz02 N) χ hχ γ
   · intro γ
     simpa [χ, q, AddMonoidAlgebra.of_apply, characterLogHom] using
-      characterLog_exp (quotient_nil_augmentation N) χ hχ γ
+      zz0g (zz02 N) χ hχ γ
 
-lemma log_quadratic_mod_coset (N : ℕ) (f : Lattice k →+ (LatticeRing k ⧸ augmentationIdeal ^ N))
+lemma zz3e (N : ℕ) (f : Lattice k →+ (LatticeRing k ⧸ augmentationIdeal ^ N))
     (hf : ∀ γ, f γ ∈ Ideal.map (Ideal.Quotient.mk (augmentationIdeal ^ N)) augmentationIdeal)
     (hfexp : ∀ γ, IsNilpotent.exp (f γ) =
       (Ideal.Quotient.mk (augmentationIdeal ^ N)) (AddMonoidAlgebra.single γ 1))
@@ -3501,14 +3501,14 @@ lemma log_quadratic_mod_coset (N : ℕ) (f : Lattice k →+ (LatticeRing k ⧸ a
   let g := ψ.toLinearMap.comp (rationalExtension f)
   have hgγ : ∀ γ ∈ Λ, g (rationalize γ) = 0 := by
     intro γ hγ
-    have hn := nilpotent_of_mem_nil_ideal (quotient_nil_augmentation N) (hf γ)
+    have hn := zz00 (zz02 N) (hf γ)
     change ψ (rationalExtension f (rationalize γ)) = 0
-    rw [show rationalize γ = (fun j => (γ j : ℚ)) from rfl, rationalExtension_lattice]
-    apply (nil_exp_eq_one_iff (hn.map ψ)).mp
+    rw [show rationalize γ = (fun j => (γ j : ℚ)) from rfl, zz2f]
+    apply (zz25 (hn.map ψ)).mp
     rw [← hn.map_exp ψ, hfexp]
     change (Ideal.Quotient.mk J) (AddMonoidAlgebra.single γ 1) = 1
     have hm : AddMonoidAlgebra.single γ (1 : ℚ) - 1 ∈ J :=
-      Ideal.mem_sup_left (monomial_sub_one_mem_cosetIdeal Λ hγ)
+      Ideal.mem_sup_left (zz1b Λ hγ)
     have hz : (Ideal.Quotient.mk J) (AddMonoidAlgebra.single γ 1 - 1) = 0 :=
       Ideal.Quotient.eq_zero_iff_mem.mpr hm
     simpa only [map_sub, map_one, sub_eq_zero] using hz
@@ -3516,17 +3516,17 @@ lemma log_quadratic_mod_coset (N : ℕ) (f : Lattice k →+ (LatticeRing k ⧸ a
     apply Submodule.span_le.mpr
     rintro _ ⟨γ, hγ, rfl⟩
     exact hgγ γ hγ
-  have hquad := tensor_quotient_quadratic (latticeSpan Λ) C g hg hC
+  have hquad := zz2a (latticeSpan Λ) C g hg hC
   apply Ideal.Quotient.eq_zero_iff_mem.mp
   change (Ideal.Quotient.mkₐ ℚ J) (quadraticStencil C l) = 0
   have hlj : ∀ a, (Ideal.Quotient.mkₐ ℚ J) (l a) = g (Pi.single a 1) := by
     intro a
     change ψ ((Ideal.Quotient.mk (augmentationIdeal ^ N)) (l a)) =
       ψ (rationalExtension f (Pi.single a 1))
-    rw [hl, rationalExtension_single]
+    rw [hl, zz2r]
   simp only [quadraticStencil, map_smul, map_sum, map_mul, hlj, hquad, smul_zero]
 
-lemma finite_order_log_lifts (N : ℕ) (hN : 2 ≤ N)
+lemma zz4a (N : ℕ) (hN : 2 ≤ N)
     (f : Lattice k →+ (LatticeRing k ⧸ augmentationIdeal ^ N))
     (hf : ∀ γ, f γ ∈ Ideal.map (Ideal.Quotient.mk (augmentationIdeal ^ N)) augmentationIdeal)
     (hfexp : ∀ γ, IsNilpotent.exp (f γ) =
@@ -3543,7 +3543,7 @@ lemma finite_order_log_lifts (N : ℕ) (hN : 2 ≤ N)
     intro a
     exact (Ideal.mem_map_iff_of_surjective q (Ideal.Quotient.mk_surjective)).mp (hf _)
   choose l hlI hl using hex
-  refine ⟨l, hl, fun a => (mem_augmentationIdeal _).mp (hlI a), ?_⟩
+  refine ⟨l, hl, fun a => (zz08 _).mp (hlI a), ?_⟩
   have hker : RingHom.ker q = I ^ N := by
     ext x
     exact Ideal.Quotient.eq_zero_iff_mem
@@ -3556,9 +3556,9 @@ lemma finite_order_log_lifts (N : ℕ) (hN : 2 ≤ N)
     rw [← hpre]
     change q (l a - z) ∈ Ideal.map q (I ^ 2)
     rw [Ideal.map_pow]
-    have hn := nilpotent_of_mem_nil_ideal (quotient_nil_augmentation N) (hf (Pi.single a 1))
+    have hn := zz00 (zz02 N) (hf (Pi.single a 1))
     have hr : IsNilpotent.exp (f (Pi.single a 1)) - 1 - f (Pi.single a 1) ∈ M ^ 2 :=
-      nil_exp_sub_one_sub_mem hn (hf _)
+      zz0d hn (hf _)
     have hre : q (l a - z) = -(IsNilpotent.exp (f (Pi.single a 1)) - 1 - f (Pi.single a 1)) := by
       rw [hfexp, map_sub, hl]
       dsimp [z, q]
@@ -3566,28 +3566,28 @@ lemma finite_order_log_lifts (N : ℕ) (hN : 2 ≤ N)
       ring
     rw [hre]
     exact (M ^ 2).neg_mem hr
-  have hj := augmentation_sq_le_jetOne hdiff
+  have hj := zz0t hdiff
   have hjb := hj.2 b
-  simp only [firstMoment_sub, sub_eq_zero] at hjb
+  simp only [zz4s, sub_eq_zero] at hjb
   rw [hjb]
   simp [z, Pi.single_apply, eq_comm]
 
-theorem finite_lattice_identity : FiniteLatticeIdentity := by
+theorem zz3j : FiniteLatticeIdentity := by
   intro k s hk hs Λ C hCs hC
   let I : Ideal (LatticeRing k) := augmentationIdeal
-  obtain ⟨n, hn⟩ := adic_intersection_lifting I (fun i => cosetIdeal (Λ i)) 3
+  obtain ⟨n, hn⟩ := zz2n I (fun i => cosetIdeal (Λ i)) 3
   let N := n + 3
-  obtain ⟨f, hf, hfexp⟩ := finite_order_logs (k := k) N
-  obtain ⟨l, hl, hm, hfirst⟩ := finite_order_log_lifts N (by omega) f hf hfexp
+  obtain ⟨f, hf, hfexp⟩ := zz6c (k := k) N
+  obtain ⟨l, hl, hm, hfirst⟩ := zz4a N (by omega) f hf hfexp
   have hx : ∀ i, quadraticStencil C l ∈ cosetIdeal (Λ i) ⊔ I ^ n := by
     intro i
     apply (sup_le_sup_left (α := Ideal (LatticeRing k))
       (Ideal.pow_le_pow_right (show n ≤ N by omega)) (cosetIdeal (Λ i)))
-    exact log_quadratic_mod_coset N f hf hfexp (Λ i) C (hC i) l hl
+    exact zz3e N f hf hfexp (Λ i) C (hC i) l hl
   obtain ⟨y, hy, hxy⟩ := hn (quadraticStencil C l) hx
-  have he := moments_eq_of_sub_mem_cube hxy
-  have hM := quadraticStencil_moments C hCs l hm hfirst
-  refine ⟨y, fun i => (mem_cosetIdeal_iff _ _).mp (hy i), ?_, ?_, ?_⟩
+  have he := zz20 hxy
+  have hM := zz2t C hCs l hm hfirst
+  refine ⟨y, fun i => (zz5u _ _).mp (hy i), ?_, ?_, ?_⟩
   · exact he.1.symm.trans hM.1
   · intro a
     exact (he.2.1 a).symm.trans (hM.2.1 a)
@@ -3642,7 +3642,7 @@ def affineArray {d : ℕ} :
   (TensorProduct.piLeft ℚ (AffineVector d) (fun _ : Option (Fin d) => ℝ)).trans
     (LinearEquiv.piCongrRight (fun _ => TensorProduct.piRight ℚ ℚ ℝ (fun _ : Option (Fin d) => ℝ)))
 
-@[simp] lemma affineArray_tmul {d : ℕ} (w z : AffineVector d) (α β : Option (Fin d)) :
+@[simp] lemma zz6q {d : ℕ} (w z : AffineVector d) (α β : Option (Fin d)) :
     affineArray (w ⊗ₜ[ℚ] z) α β = w α ⊗ₜ[ℚ] z β := by
   rfl
 
@@ -3652,42 +3652,42 @@ def rowEvaluation {s d : ℕ} (a : Fin s → Space d) (i : Fin s) : AffineVector
   map_smul' q x := by
     simp only [Pi.smul_apply,RingHom.id_apply,Rat.smul_def,mul_left_comm,Finset.mul_sum]
 
-lemma arrayEvaluation_affineArray {s d : ℕ} (a : Fin s → Space d) (i : Fin s)
+lemma zz0l {s d : ℕ} (a : Fin s → Space d) (i : Fin s)
     (T : AffineVector d ⊗[ℚ] AffineVector d) :
     arrayEvaluation a i (affineArray T) = TensorProduct.map (rowEvaluation a i) (rowEvaluation a i) T := by
-  induction T using kiteTensorInduction with
+  induction T using zz03 with
   | tmul w z =>
-    simp only [arrayEvaluation,LinearMap.coe_mk,AddHom.coe_mk,affineArray_tmul,
+    simp only [arrayEvaluation,LinearMap.coe_mk,AddHom.coe_mk,zz6q,
       Algebra.TensorProduct.tmul_mul_tmul,one_mul,mul_one,TensorProduct.map_tmul,
       rowEvaluation,TensorProduct.sum_tmul,TensorProduct.tmul_sum]
     rw [Finset.sum_comm]
     simp only [mul_comm]
   | add x y hx hy => simp [hx,hy]
 
-lemma affineArray_comm {d : ℕ} (T : AffineVector d ⊗[ℚ] AffineVector d) (α β : Option (Fin d)) :
+lemma zz6r {d : ℕ} (T : AffineVector d ⊗[ℚ] AffineVector d) (α β : Option (Fin d)) :
     affineArray (TensorProduct.comm ℚ _ _ T) α β = TensorProduct.comm ℚ ℝ ℝ (affineArray T β α) := by
-  induction T using kiteTensorInduction with
+  induction T using zz03 with
   | tmul w z => simp
   | add x y hx hy => simp [hx,hy]
 
-lemma arrayEvaluation_comm {s d : ℕ} (a : Fin s → Space d) (i : Fin s)
+lemma zz55 {s d : ℕ} (a : Fin s → Space d) (i : Fin s)
     (T : AffineVector d ⊗[ℚ] AffineVector d) :
     arrayEvaluation a i (affineArray (TensorProduct.comm ℚ _ _ T)) =
       TensorProduct.comm ℚ ℝ ℝ (arrayEvaluation a i (affineArray T)) := by
-  simp only [arrayEvaluation_affineArray]
-  induction T using kiteTensorInduction with
+  simp only [zz0l]
+  induction T using zz03 with
   | tmul w z => simp
   | add x y hx hy => simp [hx,hy]
 
-lemma spatialMultiply_comm {d : ℕ} (T : AffineVector d ⊗[ℚ] AffineVector d) :
+lemma zz4t {d : ℕ} (T : AffineVector d ⊗[ℚ] AffineVector d) :
     spatialMultiply (affineArray (TensorProduct.comm ℚ _ _ T)) =
       (spatialMultiply (affineArray T)).transpose := by
   ext α β
   change Algebra.TensorProduct.lmul' ℚ (affineArray (TensorProduct.comm ℚ _ _ T) (some α) (some β)) =
     Algebra.TensorProduct.lmul' ℚ (affineArray T (some β) (some α))
-  rw [affineArray_comm]
+  rw [zz6r]
   generalize affineArray T (some β) (some α) = z
-  induction z using kiteTensorInduction with
+  induction z using zz03 with
   | tmul x y => simp [mul_comm]
   | add x y hx hy => simp [hx,hy]
 
@@ -3696,7 +3696,7 @@ end EuclideanRamsey
 open scoped TensorProduct BigOperators
 namespace EuclideanRamsey
 
-theorem exists_symmetric_tensor_presentation {W : Type uVector} [AddCommGroup W] [Module ℚ W]
+theorem zz0p {W : Type uVector} [AddCommGroup W] [Module ℚ W]
     (T : W ⊗[ℚ] W) :
     ∃ (k : ℕ) (w : Fin k → W) (C : Matrix (Fin k) (Fin k) ℚ), C.IsSymm ∧
       (∑ j,∑ l,C j l • (w j ⊗ₜ[ℚ] w l)) =
@@ -3743,7 +3743,7 @@ end EuclideanRamsey
 namespace EuclideanRamsey
 open scoped TensorProduct
 
-lemma rational_lattice_kernel {k : ℕ} (f : RationalSpace k →ₗ[ℚ] ℝ) :
+lemma zz3b {k : ℕ} (f : RationalSpace k →ₗ[ℚ] ℝ) :
     latticeSpan (AddMonoidHom.ker (f.toAddMonoidHom.comp rationalize)) = f.ker := by
   classical
   apply le_antisymm
@@ -3770,12 +3770,12 @@ lemma rational_lattice_kernel {k : ℕ} (f : RationalSpace k →ₗ[ℚ] ℝ) :
       (A.den:ℚ)⁻¹ hm
     simpa only [he,smul_smul,inv_mul_cancel₀ hden,one_smul] using this
 
-lemma quotientTensor_zero_of_evaluation {k : ℕ} (f : RationalSpace k →ₗ[ℚ] ℝ)
+lemma zz14 {k : ℕ} (f : RationalSpace k →ₗ[ℚ] ℝ)
     (T : RationalSpace k ⊗[ℚ] RationalSpace k) (hT : TensorProduct.map f f T = 0) :
     quotientTensor (AddMonoidHom.ker (f.toAddMonoidHom.comp rationalize)) T = 0 := by
   classical
   change TensorProduct.map _ _ T = 0
-  rw [rational_lattice_kernel]
+  rw [zz3b]
   let e := f.quotKerEquivRange
   let j : (RationalSpace k ⧸ f.ker) →ₗ[ℚ] ℝ := f.range.subtype.comp e.toLinearMap
   have hj : Function.Injective j := f.range.subtype_injective.comp e.injective
@@ -3794,13 +3794,13 @@ end EuclideanRamsey
 namespace EuclideanRamsey
 open scoped TensorProduct BigOperators
 
-lemma matrixTensor_map_family {k : ℕ} {W : Type uVector} [AddCommGroup W] [Module ℚ W]
+lemma zz3d {k : ℕ} {W : Type uVector} [AddCommGroup W] [Module ℚ W]
     (w : Fin k → W) (C : Matrix (Fin k) (Fin k) ℚ) :
     TensorProduct.map (Fintype.linearCombination ℚ w) (Fintype.linearCombination ℚ w) (matrixTensor C) =
       ∑ j,∑ l,C j l • (w j ⊗ₜ[ℚ] w l) := by
   simp [matrixTensor,Fintype.linearCombination_apply,TensorProduct.map_tmul]
 
-lemma spatialMultiply_family {k d : ℕ} (w : Fin k → AffineVector d)
+lemma zz3w {k d : ℕ} (w : Fin k → AffineVector d)
     (C : Matrix (Fin k) (Fin k) ℚ) :
     spatialMultiply (affineArray (∑ j,∑ l,C j l • (w j ⊗ₜ[ℚ] w l))) =
       (show Matrix (Fin d) (Fin k) ℝ from fun α j => w j (some α)) * (C.map (Rat.cast : ℚ → ℝ)) *
@@ -3818,7 +3818,7 @@ lemma spatialMultiply_family {k d : ℕ} (w : Fin k → AffineVector d)
   intro j _
   ring
 
-theorem realCriterion_lattice {s d : ℕ} (a : Fin s → Space d) (hd : 1 ≤ d)
+theorem zz4i {s d : ℕ} (a : Fin s → Space d) (hd : 1 ≤ d)
     (h : RealCriterion a) :
     ∃ (k : ℕ) (w : Fin k → AffineVector d) (C : Matrix (Fin k) (Fin k) ℚ),
       1 ≤ k ∧ C.IsSymm ∧
@@ -3831,13 +3831,13 @@ theorem realCriterion_lattice {s d : ℕ} (a : Fin s → Space d) (hd : 1 ≤ d)
   obtain ⟨P,hP,hG⟩ := h
   let T : AffineVector d ⊗[ℚ] AffineVector d := affineArray.symm P
   have hT : affineArray T = P := affineArray.apply_symm_apply P
-  obtain ⟨k,w,C,hC,hrep⟩ := exists_symmetric_tensor_presentation T
+  obtain ⟨k,w,C,hC,hrep⟩ := zz0p T
   have hs : spatialMultiply (affineArray (∑ j,∑ l,C j l • (w j ⊗ₜ[ℚ] w l))) = 1 := by
-    rw [hrep,map_smul,map_add,map_smul,map_add,spatialMultiply_comm,hT,hG]
+    rw [hrep,map_smul,map_add,map_smul,map_add,zz4t,hT,hG]
     ext α β
     simp only [Matrix.smul_apply,Matrix.add_apply,Matrix.transpose_apply,Matrix.one_apply]
     by_cases hh : α = β <;> norm_num [hh,eq_comm,Rat.smul_def]
-  have hU := (spatialMultiply_family w C).symm.trans hs
+  have hU := (zz3w w C).symm.trans hs
   have hk : 1 ≤ k := by
     by_contra hh
     have hk : k = 0 := by omega
@@ -3846,10 +3846,10 @@ theorem realCriterion_lattice {s d : ℕ} (a : Fin s → Space d) (hd : 1 ≤ d)
     simp [Matrix.mul_apply] at he
   refine ⟨k,w,C,hk,hC,hU,?_⟩
   intro i
-  apply quotientTensor_zero_of_evaluation
-  rw [TensorProduct.map_comp,LinearMap.comp_apply,matrixTensor_map_family]
-  rw [← arrayEvaluation_affineArray,hrep,map_smul,map_add,map_smul,map_add,
-    arrayEvaluation_comm,hT,hP,map_zero,add_zero,smul_zero]
+  apply zz14
+  rw [TensorProduct.map_comp,LinearMap.comp_apply,zz3d]
+  rw [← zz0l,hrep,map_smul,map_add,map_smul,map_add,
+    zz55,hT,hP,map_zero,add_zero,smul_zero]
 
 end EuclideanRamsey
 
@@ -3887,7 +3887,7 @@ open scoped TensorProduct BigOperators
 open scoped BigOperators
 namespace EuclideanRamsey
 
-lemma integerize_finsupp {α : Type uAlpha} (f : α →₀ ℚ) :
+lemma zz5w {α : Type uAlpha} (f : α →₀ ℚ) :
     ∃ (M : ℕ) (z : α →₀ ℤ), 0 < M ∧ ∀ a, (z a:ℚ) = M*f a := by
   classical
   let A : Matrix Unit ↥f.support ℚ := fun _ a => f a
@@ -3902,46 +3902,46 @@ lemma integerize_finsupp {α : Type uAlpha} (f : α →₀ ℚ) :
     simp only [z,Finsupp.mapRange_apply,← hn,Int.floor_intCast]
   · simp [z,Finsupp.notMem_support_iff.mp ha]
 
-lemma integerize_finsupp_real {α : Type uAlpha} (f : α →₀ ℚ) :
+lemma zz3h {α : Type uAlpha} (f : α →₀ ℚ) :
     ∃ (M : ℕ) (z : α →₀ ℤ), 0 < M ∧ ∀ a, (z a:ℝ) = M*(f a:ℝ) := by
-  obtain ⟨M,z,hM,hz⟩ := integerize_finsupp f
+  obtain ⟨M,z,hM,hz⟩ := zz5w f
   exact ⟨M,z,hM,fun a => by exact_mod_cast hz a⟩
 
 def positiveCount {α : Type uAlpha} (z : α →₀ ℤ) : α →₀ ℕ := z.mapRange Int.toNat (by simp)
 def negativeCount {α : Type uAlpha} (z : α →₀ ℤ) : α →₀ ℕ := z.mapRange (fun n => (-n).toNat) (by simp)
 
-lemma positiveCount_cast {α : Type uAlpha} (z : α →₀ ℤ) (a : α) :
+lemma zz5r {α : Type uAlpha} (z : α →₀ ℤ) (a : α) :
     (positiveCount z a : ℝ) = max (z a:ℝ) 0 := by
   change ((z a).toNat:ℝ) = _
   exact_mod_cast Int.toNat_eq_max (z a)
-lemma negativeCount_cast {α : Type uAlpha} (z : α →₀ ℤ) (a : α) :
+lemma zz26 {α : Type uAlpha} (z : α →₀ ℤ) (a : α) :
     (negativeCount z a : ℝ) = max (-(z a:ℝ)) 0 := by
   change ((-(z a)).toNat:ℝ) = _
   exact_mod_cast Int.toNat_eq_max (-(z a))
 
-lemma count_difference {α : Type uAlpha} (z : α →₀ ℤ) (a : α) :
+lemma zz6n {α : Type uAlpha} (z : α →₀ ℤ) (a : α) :
     (positiveCount z a : ℝ)-(negativeCount z a:ℝ) = z a := by
-  rw [positiveCount_cast,negativeCount_cast]
+  rw [zz5r,zz26]
   by_cases h : 0 ≤ (z a:ℝ)
   · rw [max_eq_left h,max_eq_right (neg_nonpos.mpr h),sub_zero]
   · have h := le_of_not_ge h
     rw [max_eq_right h,max_eq_left (neg_nonneg.mpr h)]
     ring
 
-lemma sum_multiset_elements {α : Type uAlpha} {β : Type uBeta} [DecidableEq α] [AddCommMonoid β]
+lemma zz4f {α : Type uAlpha} {β : Type uBeta} [DecidableEq α] [AddCommMonoid β]
     (m : Multiset α) (f : α → β) : (∑ x : m, f x) = (m.map f).sum := by
   change ((Finset.univ : Finset m).val.map (fun x : m => f x)).sum = _
   rw [Multiset.map_univ]
 
-lemma sum_count_elements {α : Type uAlpha} [DecidableEq α] (c : α →₀ ℕ) (f : α → ℝ) :
+lemma zz16 {α : Type uAlpha} [DecidableEq α] (c : α →₀ ℕ) (f : α → ℝ) :
     (∑ x : c.toMultiset, f x) = c.sum (fun a n => (n:ℝ)*f a) := by
-  rw [sum_multiset_elements,Finsupp.toMultiset_map,Finsupp.sum_toMultiset,
+  rw [zz4f,Finsupp.toMultiset_map,Finsupp.sum_toMultiset,
     Finsupp.sum_mapDomain_index]
   · simp only [nsmul_eq_mul]
   · intro a; simp
   · intro a n m; simp [add_smul]
 
-lemma multiset_map_equiv {α : Type uAlpha} {β : Type uBeta} [DecidableEq α] [DecidableEq β]
+lemma zz5t {α : Type uAlpha} {β : Type uBeta} [DecidableEq α] [DecidableEq β]
     (m n : Multiset α) (f : α → β) (h : m.map f = n.map f) :
     ∃ e : m ≃ n, ∀ x : m, f (e x) = f x := by
   let e := (m.mapEquiv f).trans ((Multiset.cast h).trans (n.mapEquiv f).symm)
@@ -3953,40 +3953,40 @@ lemma multiset_map_equiv {α : Type uAlpha} {β : Type uBeta} [DecidableEq α] [
   change f (e x) = (m.mapEquiv f x : β) at hh
   exact hh.trans (Multiset.mapEquiv_apply m f x)
 
-lemma count_difference_finsupp {α : Type uAlpha} (f : α →₀ ℚ) (M : ℕ) (z : α →₀ ℤ)
+lemma zz0z {α : Type uAlpha} (f : α →₀ ℚ) (M : ℕ) (z : α →₀ ℤ)
     (hz : ∀ a,(z a:ℝ) = M*(f a:ℝ)) :
     (positiveCount z).mapRange (Nat.cast : ℕ → ℝ) (by simp) -
       (negativeCount z).mapRange (Nat.cast : ℕ → ℝ) (by simp) =
       (M:ℝ) • f.mapRange (Rat.cast : ℚ → ℝ) (by simp) := by
   ext a
   simp only [Finsupp.sub_apply,Finsupp.mapRange_apply,Finsupp.smul_apply,smul_eq_mul]
-  exact (count_difference z a).trans (hz a)
+  exact (zz6n z a).trans (hz a)
 
-lemma equal_count_pushforward {α : Type uAlpha} {β : Type uBeta} (f : α →₀ ℚ) (M : ℕ) (z : α →₀ ℤ)
+lemma zz3l {α : Type uAlpha} {β : Type uBeta} (f : α →₀ ℚ) (M : ℕ) (z : α →₀ ℤ)
     (hz : ∀ a,(z a:ℝ) = M*(f a:ℝ)) (g : α → β) (hg : f.mapDomain g = 0) :
     (positiveCount z).mapDomain g = (negativeCount z).mapDomain g := by
   apply Finsupp.mapRange_injective (Nat.cast : ℕ → ℝ) (by simp) Nat.cast_injective
   apply sub_eq_zero.mp
   rw [← Finsupp.mapDomain_mapRange g _ _ _ (fun x y => Nat.cast_add x y),
     ← Finsupp.mapDomain_mapRange g _ _ _ (fun x y => Nat.cast_add x y),
-    ← Finsupp.mapDomain_sub,count_difference_finsupp f M z hz,
+    ← Finsupp.mapDomain_sub,zz0z f M z hz,
     Finsupp.mapDomain_smul,Finsupp.mapDomain_mapRange g _ _ _ (fun x y => Rat.cast_add x y),hg]
   simp
 
-lemma equal_evaluated_multisets {α : Type uAlpha} {β : Type uBeta} (f : α →₀ ℚ) (M : ℕ) (z : α →₀ ℤ)
+lemma zz2l {α : Type uAlpha} {β : Type uBeta} (f : α →₀ ℚ) (M : ℕ) (z : α →₀ ℤ)
     (hz : ∀ a,(z a:ℝ) = M*(f a:ℝ)) (g : α → β) (hg : f.mapDomain g = 0) :
     (positiveCount z).toMultiset.map g = (negativeCount z).toMultiset.map g := by
-  simp only [Finsupp.toMultiset_map,equal_count_pushforward f M z hz g hg]
+  simp only [Finsupp.toMultiset_map,zz3l f M z hz g hg]
 
-lemma sum_counts_difference {α : Type uAlpha} [DecidableEq α]
+lemma zz4g {α : Type uAlpha} [DecidableEq α]
     (f : α →₀ ℚ) (M : ℕ) (z : α →₀ ℤ)
     (hz : ∀ a,(z a:ℝ) = M*(f a:ℝ)) (g : α → ℝ) :
     (∑ x : (positiveCount z).toMultiset,g x) -
       (∑ x : (negativeCount z).toMultiset,g x) =
       M*f.sum (fun a q => (q:ℝ)*g a) := by
-  rw [sum_count_elements,sum_count_elements]
+  rw [zz16,zz16]
   have hs := congrArg (fun c : α →₀ ℝ => c.sum (fun a q => q*g a))
-    (count_difference_finsupp f M z hz)
+    (zz0z f M z hz)
   rw [Finsupp.sum_sub_index (fun a b c => sub_mul b c (g a)),
     Finsupp.sum_mapRange_index (by intro a; simp),
     Finsupp.sum_mapRange_index (by intro a; simp),
@@ -3995,7 +3995,7 @@ lemma sum_counts_difference {α : Type uAlpha} [DecidableEq α]
   rw [hs]
   simp only [Finsupp.sum,Finset.mul_sum,mul_assoc]
 
-lemma sum_counts_negative {α : Type uAlpha} [DecidableEq α]
+lemma zz59 {α : Type uAlpha} [DecidableEq α]
     (f : α →₀ ℚ) (M : ℕ) (z : α →₀ ℤ)
     (hz : ∀ a,(z a:ℝ) = M*(f a:ℝ)) (g : α → ℝ) :
     (∑ x : (negativeCount z).toMultiset,g x) =
@@ -4004,8 +4004,8 @@ lemma sum_counts_negative {α : Type uAlpha} [DecidableEq α]
       (M:ℝ) • f.mapRange (fun q : ℚ => max (-(q:ℝ)) 0) (by simp) := by
     ext a
     simp only [Finsupp.mapRange_apply,Finsupp.smul_apply,smul_eq_mul,
-      negativeCount_cast,hz,← mul_neg, mul_max_of_nonneg _ _ (Nat.cast_nonneg M),mul_zero]
-  rw [sum_count_elements]
+      zz26,hz,← mul_neg, mul_max_of_nonneg _ _ (Nat.cast_nonneg M),mul_zero]
+  rw [zz16]
   have hs := congrArg (fun c : α →₀ ℝ => c.sum (fun a q => q*g a)) he
   rw [Finsupp.sum_mapRange_index (by intro a; simp),
     Finsupp.sum_smul_index (by intro a; simp),
@@ -4018,7 +4018,7 @@ end EuclideanRamsey
 namespace EuclideanRamsey
 open Matrix
 
-theorem normalized_signed_rows {α : Type} [DecidableEq α] {d s : ℕ} (hs : 0 < s)
+theorem zz45 {α : Type} [DecidableEq α] {d s : ℕ} (hs : 0 < s)
     (a : Fin s → Fin d → ℝ) (v : α → ℝ) (g : α → Fin d → ℝ)
     (f : α →₀ ℚ) (ζ η : ℝ) (hζ : 0 < ζ)
     (heval : ∀ i,f.mapDomain (fun x => v x+∑ j,a i j*g x j)=0)
@@ -4029,12 +4029,12 @@ theorem normalized_signed_rows {α : Type} [DecidableEq α] {d s : ℕ} (hs : 0 
       ∀ i,∃ σ : Equiv.Perm τ,∀ x,
         vn (σ x)+∑ j,a i j*V j (σ x) = vp x+∑ j,a i j*U j x := by
   classical
-  obtain ⟨M,z,hM,hz⟩ := integerize_finsupp_real f
+  obtain ⟨M,z,hM,hz⟩ := zz3h f
   let m := (positiveCount z).toMultiset
   let n := (negativeCount z).toMultiset
   have hh (i : Fin s) : ∃ e : m ≃ n,∀ x : m,
       v (e x)+∑ j,a i j*g (e x) j = v x+∑ j,a i j*g x j :=
-    multiset_map_equiv m n _ (equal_evaluated_multisets f M z hz _ (heval i))
+    zz5t m n _ (zz2l f M z hz _ (heval i))
   choose e he using hh
   let e₀ := e ⟨0,hs⟩
   let c := (Real.sqrt ((M:ℝ)*ζ))⁻¹
@@ -4060,7 +4060,7 @@ theorem normalized_signed_rows {α : Type} [DecidableEq α] {d s : ℕ} (hs : 0 
   refine ⟨m,inferInstance,(fun x => c*v x),(fun x => c*v (e₀ x)),U,V,?_,?_,?_⟩
   · ext j l
     simp only [Matrix.sub_apply,hu,hv,← mul_sub]
-    have hm' := sum_counts_difference f M z hz (fun x => g x j*g x l)
+    have hm' := zz4g f M z hz (fun x => g x j*g x l)
     change (∑ x : m,g x j*g x l)-(∑ x : n,g x j*g x l) = _ at hm'
     rw [hm']
     have hm := hmom j l
@@ -4075,7 +4075,7 @@ theorem normalized_signed_rows {α : Type} [DecidableEq α] {d s : ℕ} (hs : 0 
       simp only [hv,← Finset.mul_sum]
       rw [Finset.sum_comm]
       simp only [← pow_two]
-      have hn' := sum_counts_negative f M z hz (fun x => ∑ j,(g x j)^2)
+      have hn' := zz59 f M z hz (fun x => ∑ j,(g x j)^2)
       change (∑ x : n,∑ j,(g x j)^2) = _ at hn'
       rw [hn']
       ring
@@ -4127,7 +4127,7 @@ open scoped TensorProduct BigOperators
 open Matrix
 open scoped BigOperators MatrixOrder Matrix.Norms.L2Operator
 namespace EuclideanRamsey
-lemma trace_gram_complement {ι : Type uIndex} [Fintype ι] [DecidableEq ι]
+lemma zz4e {ι : Type uIndex} [Fintype ι] [DecidableEq ι]
     (B : Matrix ι ι ℝ) (hB : B.PosSemidef) (η : ℝ) (hη : B.trace ≤ η) :
     (η • (1 : Matrix ι ι ℝ)-B).PosSemidef := by
   let e := Unitary.conjStarAlgAut ℝ (Matrix ι ι ℝ) hB.1.eigenvectorUnitary
@@ -4148,7 +4148,7 @@ lemma trace_gram_complement {ι : Type uIndex} [Fintype ι] [DecidableEq ι]
   rw [← hd]
   exact hD.mul_mul_conjTranspose_same _
 
-lemma exists_gram_sqrt {ι : Type uIndex} [Fintype ι] [DecidableEq ι]
+lemma zz6l {ι : Type uIndex} [Fintype ι] [DecidableEq ι]
     (P : Matrix ι ι ℝ) (hP : P.PosSemidef) :
     ∃ R : Matrix ι ι ℝ,R*R.transpose=P := by
   let R := CFC.sqrt P
@@ -4157,13 +4157,13 @@ lemma exists_gram_sqrt {ι : Type uIndex} [Fintype ι] [DecidableEq ι]
   rw [← Matrix.conjTranspose_eq_transpose_of_trivial,hr.1.eq]
   exact CFC.sqrt_mul_sqrt_self P hP.nonneg
 
-lemma gram_fromCols {ι : Type uIndex} {τ : Type uRow} {κ : Type uColor} [Fintype τ] [Fintype κ]
+lemma zz79 {ι : Type uIndex} {τ : Type uRow} {κ : Type uColor} [Fintype τ] [Fintype κ]
     (U : Matrix ι τ ℝ) (R : Matrix ι κ ℝ) :
     (U.fromCols R)*(U.fromCols R).transpose = U*U.transpose+R*R.transpose := by
   ext i j
   simp [Matrix.mul_apply,Matrix.fromCols,Matrix.transpose_apply,Fintype.sum_sum_type]
 
-theorem complete_gram_pair {d : ℕ} {τ : Type uRow} [Fintype τ]
+theorem zz60 {d : ℕ} {τ : Type uRow} [Fintype τ]
     (U V : Matrix (Fin d) τ ℝ) (η : ℝ) (hη : 0 < η)
     (hdiff : U*U.transpose-V*V.transpose=1)
     (htrace : (V*V.transpose).trace < η) :
@@ -4175,14 +4175,14 @@ theorem complete_gram_pair {d : ℕ} {τ : Type uRow} [Fintype τ]
   have hB : (V*V.transpose).PosSemidef := by
     simpa only [Matrix.conjTranspose_eq_transpose_of_trivial] using
       Matrix.posSemidef_self_mul_conjTranspose V
-  obtain ⟨R,hR⟩ := exists_gram_sqrt _ (trace_gram_complement _ hB η htrace.le)
+  obtain ⟨R,hR⟩ := zz6l _ (zz4e _ hB η htrace.le)
   refine ⟨R,?_⟩
   dsimp only
   have he (A : Matrix (Fin d) τ ℝ) :
       ((Real.sqrt (1+η))⁻¹ • A.fromCols R)*
       ((Real.sqrt (1+η))⁻¹ • A.fromCols R).transpose =
       (1/(1+η)) • (A*A.transpose+R*R.transpose) := by
-    rw [Matrix.transpose_smul,Matrix.smul_mul,Matrix.mul_smul,smul_smul,gram_fromCols]
+    rw [Matrix.transpose_smul,Matrix.smul_mul,Matrix.mul_smul,smul_smul,zz79]
     congr 1
     rw [← _root_.mul_inv_rev,← sq,Real.sq_sqrt (by linarith)]
     simp
@@ -4201,7 +4201,7 @@ end EuclideanRamsey
 
 namespace EuclideanRamsey
 open Matrix
-lemma row_gram_distance {d : ℕ} {τ : Type uRow} [Fintype τ]
+lemma zz32 {d : ℕ} {τ : Type uRow} [Fintype τ]
     (v : τ → ℝ) (U : Matrix (Fin d) τ ℝ) (q : ℝ)
     (hU : U*U.transpose=q • (1 : Matrix (Fin d) (Fin d) ℝ))
     (a b : Fin d → ℝ) :
@@ -4223,7 +4223,7 @@ lemma row_gram_distance {d : ℕ} {τ : Type uRow} [Fintype τ]
   rw [hquad,hU,Matrix.smul_mulVec,Matrix.one_mulVec,dotProduct_smul]
   simp only [smul_eq_mul,dotProduct,Pi.sub_apply]
 
-theorem two_scale_of_signed_rows {α : Type} [DecidableEq α] {d s : ℕ}
+theorem zz2o {α : Type} [DecidableEq α] {d s : ℕ}
     (hd : 0 < d) (hs : 0 < s) (a : Fin s → EuclideanSpace ℝ (Fin d))
     (v : α → ℝ) (g : α → Fin d → ℝ) (f : α →₀ ℚ)
     (ζ η : ℝ) (hζ : 0 < ζ) (hη : 0 < η)
@@ -4236,9 +4236,9 @@ theorem two_scale_of_signed_rows {α : Type} [DecidableEq α] {d s : ℕ}
       ∀ i,∃ σ : Equiv.Perm (Fin ℓ),∀ x,g' i (σ x)=f' i x := by
   classical
   obtain ⟨τ,hτ,vp,vn,U,V,hdiff,htrace,hperm⟩ :=
-    normalized_signed_rows hs (fun i j => a i j) v g f ζ η hζ heval hmom hneg
+    zz45 hs (fun i j => a i j) v g f ζ η hζ heval hmom hneg
   let := hτ
-  obtain ⟨R,hR1,hR2⟩ := complete_gram_pair U V η hη hdiff htrace
+  obtain ⟨R,hR1,hR2⟩ := zz60 U V η hη hdiff htrace
   let c := (Real.sqrt (1+η))⁻¹
   let Up := c • U.fromCols R
   let Un := c • V.fromCols R
@@ -4262,14 +4262,14 @@ theorem two_scale_of_signed_rows {α : Type} [DecidableEq α] {d s : ℕ}
   have hd' : Nonempty (τ ⊕ Fin d) := ⟨Sum.inr ⟨0,hd⟩⟩
   refine ⟨ℓ,Fintype.card_pos_iff.mpr hd',fp,fn,?_,?_,?_⟩
   · intro i j
-    have h := row_gram_distance cp Up 1 (by simpa only [one_smul] using hR1) (a i) (a j)
+    have h := zz32 cp Up 1 (by simpa only [one_smul] using hR1) (a i) (a j)
     rw [one_mul] at h
     simp only [EuclideanSpace.norm_sq_eq,Real.norm_eq_abs,sq_abs,fp,WithLp.ofLp_sub,
       Pi.sub_apply]
     rw [e.symm.sum_comp (fun x => (ip i x-ip j x)^2)]
     exact h
   · intro i j
-    have h := row_gram_distance cn Un (η/(1+η)) hR2 (a i) (a j)
+    have h := zz32 cn Un (η/(1+η)) hR2 (a i) (a j)
     simp only [EuclideanSpace.norm_sq_eq,Real.norm_eq_abs,sq_abs,fn,WithLp.ofLp_sub,
       Pi.sub_apply]
     rw [e.symm.sum_comp (fun x => (ineg i x-ineg j x)^2)]
@@ -4283,7 +4283,7 @@ end EuclideanRamsey
 
 namespace EuclideanRamsey
 open scoped BigOperators
-lemma evaluation_coset_pushforward {k : ℕ} (φ : Lattice k →+ ℝ)
+lemma zz1p {k : ℕ} (φ : Lattice k →+ ℝ)
     (μ : LatticeRing k) (hμ : cosetPushforward φ.ker μ=0) (n : ℝ) :
     μ.coeff.mapDomain (fun x => φ x/n)=0 := by
   let f := QuotientAddGroup.lift φ.ker φ le_rfl
@@ -4294,7 +4294,7 @@ lemma evaluation_coset_pushforward {k : ℕ} (φ : Lattice k →+ ℝ)
   change Finsupp.mapDomain _ (cosetPushforward φ.ker μ) = 0
   rw [hμ,Finsupp.mapDomain_zero]
 
-lemma lattice_affine_evaluation {k d s : ℕ} (a : Fin s → Space d)
+lemma zz2h {k d s : ℕ} (a : Fin s → Space d)
     (w : Fin k → AffineVector d) (i : Fin s) (γ : Lattice k) (n : ℝ) :
     ((rowEvaluation a i).comp (Fintype.linearCombination ℚ w)) (rationalize γ)/n =
       (∑ j,(γ j:ℝ)/n*w j none)+
@@ -4315,7 +4315,7 @@ lemma lattice_affine_evaluation {k d s : ℕ} (a : Fin s → Space d)
     intro j _
     ring
 
-lemma scaled_second_moment {k d : ℕ} (μ : LatticeRing k) (n : ℕ)
+lemma zz4v {k d : ℕ} (μ : LatticeRing k) (n : ℕ)
     (C : Matrix (Fin k) (Fin k) ℚ) (U : Matrix (Fin d) (Fin k) ℝ)
     (ζ : ℚ) (hsecond : ∀ j l,secondMoment μ j l/(n:ℚ)^2 = ζ*C j l)
     (α β : Fin d) :
@@ -4351,33 +4351,33 @@ lemma scaled_second_moment {k d : ℕ} (μ : LatticeRing k) (n : ℕ)
   intro l _
   ring
 
-theorem realCriterion_two_scale {s d : ℕ} (a : Fin s → Space d)
+theorem zz39 {s d : ℕ} (a : Fin s → Space d)
     (hd : 1 ≤ d) (hs : 1 ≤ s) (h : RealCriterion a) (η : ℝ) (hη : 0 < η) :
     ∃ (ℓ : ℕ),1 ≤ ℓ ∧ ∃ (f g : Fin s → Space ℓ),
       (∀ i j,‖f i-f j‖^2=‖a i-a j‖^2) ∧
       (∀ i j,‖g i-g j‖^2=(η/(1+η))*‖a i-a j‖^2) ∧
       ∀ i,∃ σ : Equiv.Perm (Fin ℓ),∀ x,g i (σ x)=f i x := by
   classical
-  obtain ⟨k,w,C,hk,hC,hU,hquot⟩ := realCriterion_lattice a hd h
+  obtain ⟨k,w,C,hk,hC,hU,hquot⟩ := zz4i a hd h
   let U : Matrix (Fin d) (Fin k) ℝ := fun α j => w j (some α)
   let φ (i : Fin s) : Lattice k →+ ℝ :=
     ((rowEvaluation a i).comp (Fintype.linearCombination ℚ w)).toAddMonoidHom.comp rationalize
   let Λ (i : Fin s) := (φ i).ker
   obtain ⟨ν,hcos,hzero,hfirst,hsecond⟩ :=
-    finite_lattice_identity k s hk hs Λ C hC hquot
+    zz3j k s hk hs Λ C hC hquot
   obtain ⟨n,μ,ζ,hn,hζ,hcos,_,_,hmom,hneg⟩ :=
-    rational_smoothing hd Λ ν C U hC hU hcos hzero hfirst hsecond η hη
+    zz5p hd Λ ν C U hC hU hcos hzero hfirst hsecond η hη
   let v (γ : Lattice k) : ℝ := ∑ j,(γ j:ℝ)/(n:ℝ)*w j none
   let g (γ : Lattice k) (α : Fin d) : ℝ := ∑ j,U α j*latticeSample n γ j
   have heval (i : Fin s) : μ.coeff.mapDomain (fun γ => v γ+∑ α,a i α*g γ α)=0 := by
-    have he := evaluation_coset_pushforward (φ i) μ (hcos i) (n:ℝ)
+    have he := zz1p (φ i) μ (hcos i) (n:ℝ)
     have heq : (fun γ => φ i γ/(n:ℝ)) = (fun γ => v γ+∑ α,a i α*g γ α) := by
       funext γ
-      simpa only [φ,v,g,U,latticeSample,mul_comm,AddMonoidHom.comp_apply,LinearMap.toAddMonoidHom_coe] using lattice_affine_evaluation a w i γ (n:ℝ)
+      simpa only [φ,v,g,U,latticeSample,mul_comm,AddMonoidHom.comp_apply,LinearMap.toAddMonoidHom_coe] using zz2h a w i γ (n:ℝ)
     rwa [heq] at he
   have hmoment (α β : Fin d) : μ.coeff.sum (fun γ q => (q:ℝ)*g γ α*g γ β) =
       (ζ:ℝ)*(if α=β then 1 else 0) := by
-    have he := scaled_second_moment μ n C U ζ hmom α β
+    have he := zz4v μ n C U ζ hmom α β
     rw [hU] at he
     exact he
   have hnegative : μ.coeff.sum (fun γ q => max (-(q:ℝ)) 0*(∑ α,(g γ α)^2)) < η*(ζ:ℝ) := by
@@ -4386,7 +4386,7 @@ theorem realCriterion_two_scale {s d : ℕ} (a : Fin s → Space d)
     · intro γ hγ
       have hz := Finsupp.notMem_support_iff.mp hγ
       simp [hz]
-  exact two_scale_of_signed_rows hd hs a v g μ.coeff (ζ:ℝ) η
+  exact zz2o hd hs a v g μ.coeff (ζ:ℝ) η
     (by exact_mod_cast hζ) hη heval hmoment hnegative
 
 end EuclideanRamsey
@@ -4434,15 +4434,15 @@ def coords (x : FiniteEuclidean) : ℕ →₀ ℝ := x
 
 def product (x y : FiniteEuclidean) : ℝ :=
   (coords x).sum (fun n r => r*coords y n)
-lemma product_eq_sum (x y : FiniteEuclidean) {s : Finset ℕ}
+lemma zz57 (x y : FiniteEuclidean) {s : Finset ℕ}
     (hx : (coords x).support ⊆ s) : product x y=∑ n∈s,coords x n*coords y n :=
   Finsupp.sum_of_support_subset _ hx _ (by simp)
 instance core : InnerProductSpace.Core ℝ FiniteEuclidean where
   inner := product
   conj_inner_symm x y := by
     change product y x=product x y
-    rw [product_eq_sum y x ((Finset.subset_union_right : (coords y).support ⊆ (coords x).support ∪ (coords y).support)),
-      product_eq_sum x y ((Finset.subset_union_left : (coords x).support ⊆ (coords x).support ∪ (coords y).support))]
+    rw [zz57 y x ((Finset.subset_union_right : (coords y).support ⊆ (coords x).support ∪ (coords y).support)),
+      zz57 x y ((Finset.subset_union_left : (coords x).support ⊆ (coords x).support ∪ (coords y).support))]
     apply Finset.sum_congr rfl
     intro n _; ring
   re_inner_nonneg x := by
@@ -4520,13 +4520,13 @@ noncomputable def embed (d : ℕ) : EuclideanSpace ℝ (Fin d) →ₗᵢ[ℝ] Fi
     coords (embed d x) i.val=x i := by
   exact Finsupp.mapDomain_apply Fin.val_injective _ i
 
-lemma embed_outside (d : ℕ) (x : EuclideanSpace ℝ (Fin d)) (n : ℕ) (hn : d≤n) :
+lemma zz7a (d : ℕ) (x : EuclideanSpace ℝ (Fin d)) (n : ℕ) (hn : d≤n) :
     coords (embed d x) n=0 := by
   apply Finsupp.mapDomain_of_notMem_range
   rintro ⟨i,rfl⟩
   exact (not_le_of_gt i.isLt) hn
 
-lemma inner_block_ne (i j : ℕ) (hij : i≠j) (x y : FiniteEuclidean) :
+lemma zz72 (i j : ℕ) (hij : i≠j) (x y : FiniteEuclidean) :
     ⟪block i x,block j y⟫=0 := by
   change product (block i x) (block j y)=0
   unfold product
@@ -4544,7 +4544,7 @@ lemma inner_block_ne (i j : ℕ) (hij : i≠j) (x y : FiniteEuclidean) :
 noncomputable def flatten (l : List FiniteEuclidean) : FiniteEuclidean :=
   ∑ i : Fin l.length,block i (l.get i)
 
-lemma norm_sum_blocks {n : ℕ} (x : Fin n → FiniteEuclidean) :
+lemma zz6s {n : ℕ} (x : Fin n → FiniteEuclidean) :
     ‖∑ i : Fin n,block i (x i)‖^2=∑ i,‖x i‖^2 := by
   rw [← real_inner_self_eq_norm_sq,inner_sum]
   apply Finset.sum_congr rfl
@@ -4553,10 +4553,10 @@ lemma norm_sum_blocks {n : ℕ} (x : Fin n → FiniteEuclidean) :
   rw [Finset.sum_eq_single i]
   · exact (block i).inner_map_map _ _ |>.trans (real_inner_self_eq_norm_sq _)
   · intro j _ hji
-    exact inner_block_ne j i (fun he => hji (Fin.ext he)) _ _
+    exact zz72 j i (fun he => hji (Fin.ext he)) _ _
   · simp
 
-lemma flatten_distance (l k : List FiniteEuclidean) (h : l.length=k.length) :
+lemma zz6k (l k : List FiniteEuclidean) (h : l.length=k.length) :
     ‖flatten l-flatten k‖^2 = ∑ i : Fin l.length,‖l.get i-k.get (i.cast h)‖^2 := by
   have he : flatten l-flatten k = ∑ i : Fin l.length,block i (l.get i-k.get (i.cast h)) := by
     unfold flatten
@@ -4567,7 +4567,7 @@ lemma flatten_distance (l k : List FiniteEuclidean) (h : l.length=k.length) :
     apply Finset.sum_congr rfl
     intro i _
     exact (map_sub (block i) _ _).symm
-  rw [he,norm_sum_blocks]
+  rw [he,zz6s]
 end FiniteEuclidean
 end EuclideanRamsey
 namespace EuclideanRamsey
@@ -4584,7 +4584,7 @@ lemma inner_unit (x : FiniteEuclidean) (n : ℕ) : ⟪x,unit n⟫=coords x n := 
   change product (unit n) x=coords x n
   simp [product,unit,coords]
 
-lemma common_vertex (r : ℝ) (hr : 0 < r) (x y : FiniteEuclidean) (hxy : ‖y-x‖≤2*r) :
+lemma zz7b (r : ℝ) (hr : 0 < r) (x y : FiniteEuclidean) (hxy : ‖y-x‖≤2*r) :
     ∃ z : FiniteEuclidean,‖z-x‖=r ∧ ‖z-y‖=r := by
   classical
   let v := y-x
@@ -4616,11 +4616,11 @@ lemma common_vertex (r : ℝ) (hr : 0 < r) (x y : FiniteEuclidean) (hxy : ‖y-x
     simp only [Real.norm_eq_abs,mul_pow,sq_abs]
     nlinarith
 
-lemma unit_distance_constant {Y : Type uValue} (r : ℝ) (hr : 0 < r)
+lemma zz3q {Y : Type uValue} (r : ℝ) (hr : 0 < r)
     (f : FiniteEuclidean → Y) (hf : ∀ x y,‖x-y‖=r → f x=f y) (x y : FiniteEuclidean) :
     f x=f y := by
   have hsmall (x y : FiniteEuclidean) (h : ‖y-x‖≤2*r) : f x=f y := by
-    obtain ⟨z,hz,hz'⟩ := common_vertex r hr x y h
+    obtain ⟨z,hz,hz'⟩ := zz7b r hr x y h
     exact (hf z x hz).symm.trans (hf z y hz')
   have hl : IsLocallyConstant f := by
     apply (IsLocallyConstant.iff_exists_open f).mpr
@@ -4696,7 +4696,7 @@ lemma RightFraction.conjugate {M : Submonoid (ι → G)} (hM : HasDiagonal M)
   simp only [Pi.mul_apply,Pi.inv_apply]
   group
 
-lemma conjugate_single (i : ι) (g h : G) :
+lemma zz0x (i : ι) (g h : G) :
     (fun j => g*(Pi.mulSingle i h : ι → G) j*g⁻¹)=Pi.mulSingle i (g*h*g⁻¹) := by
   ext j
   by_cases hj : j=i <;> simp [hj]
@@ -4706,7 +4706,7 @@ lemma RightFraction.mul_single {M : Submonoid (ι → G)} (hM : HasDiagonal M)
     (hg : RightFraction M (Pi.mulSingle i g)) : RightFraction M (z*Pi.mulSingle i g) := by
   obtain ⟨u,hu,v,hv,rfl⟩ := hz
   have hh := hg.conjugate hM (v i)⁻¹
-  rw [conjugate_single,inv_inv] at hh
+  rw [zz0x,inv_inv] at hh
   obtain ⟨a,ha,b,hb,he⟩ := hh
   refine ⟨u*a,M.mul_mem hu ha,v*b,M.mul_mem hv hb,?_⟩
   have ht : v⁻¹*Pi.mulSingle i g = Pi.mulSingle i ((v i)⁻¹*g*v i)*v⁻¹ := by
@@ -4733,7 +4733,7 @@ instance singleFractions_normal (M : Submonoid (ι → G)) (hM : HasDiagonal M) 
     (singleFractions M hM i).Normal where
   conj_mem g hg k := by
     change RightFraction M (Pi.mulSingle i (k*g*k⁻¹))
-    rw [← conjugate_single]
+    rw [← zz0x]
     exact hg.conjugate hM k
 
 lemma RightFraction.mul_pair {M : Submonoid (ι → G)} (hM : PairInverse M)
@@ -4779,7 +4779,7 @@ lemma diagonal : HasDiagonal P.monoid := fun g => ⟨0,P.diag g⟩
 def BoundedFraction (z : ι → G) (c : ℕ) : Prop :=
   ∃ (u v : ι → G) (m n : ℕ),P.Holds u m ∧ P.Holds v n ∧ z=u*v⁻¹ ∧ m+n≤c
 omit [DecidableEq ι] in
-lemma bounded_exists {z : ι → G} (h : RightFraction P.monoid z) :
+lemma zz75 {z : ι → G} (h : RightFraction P.monoid z) :
     ∃ c,P.BoundedFraction z c := by
   obtain ⟨u,⟨m,hm⟩,v,⟨n,hn⟩,he⟩ := h
   exact ⟨m+n,u,v,m,n,hm,hn,he,le_rfl⟩
@@ -4794,19 +4794,19 @@ lemma bounded_inv {z : ι → G} {c : ℕ} (h : P.BoundedFraction z c) :
   obtain ⟨u,v,m,n,hm,hn,rfl,hc⟩ := h
   exact ⟨v,u,n,m,hn,hm,by group,by omega⟩
 omit [DecidableEq ι] in
-lemma bounded_conjugate {z : ι → G} {c : ℕ} (h : P.BoundedFraction z c) (g : G) :
+lemma zz37 {z : ι → G} {c : ℕ} (h : P.BoundedFraction z c) (g : G) :
     P.BoundedFraction (fun i => g*z i*g⁻¹) c := by
   obtain ⟨u,v,m,n,hm,hn,rfl,hc⟩ := h
   refine ⟨(fun _ => g)*u,(fun _ => g)*v,m,n,?_,?_,?_,hc⟩
   · simpa using P.mul (P.diag g) hm
   · simpa using P.mul (P.diag g) hn
   · ext i; simp only [Pi.mul_apply,Pi.inv_apply]; group
-lemma bounded_mul_single {z : ι → G} {c d : ℕ} (hz : P.BoundedFraction z c)
+lemma zz29 {z : ι → G} {c d : ℕ} (hz : P.BoundedFraction z c)
     (i : ι) {g : G} (hg : P.BoundedFraction (Pi.mulSingle i g) d) :
     P.BoundedFraction (z*Pi.mulSingle i g) (c+d) := by
   obtain ⟨u,v,m,n,hm,hn,rfl,hc⟩ := hz
-  have hh := P.bounded_conjugate hg (v i)⁻¹
-  rw [conjugate_single,inv_inv] at hh
+  have hh := P.zz37 hg (v i)⁻¹
+  rw [zz0x,inv_inv] at hh
   obtain ⟨a,b,k,l,hk,hl,he,hd⟩ := hh
   refine ⟨u*a,v*b,m+k,n+l,P.mul hm hk,P.mul hn hl,?_,by omega⟩
   have ht : v⁻¹*Pi.mulSingle i g = Pi.mulSingle i ((v i)⁻¹*g*v i)*v⁻¹ := by
@@ -4818,48 +4818,48 @@ lemma bounded_mul_single {z : ι → G} {c d : ℕ} (hz : P.BoundedFraction z c)
   group
 
 def singleCost (i : ι) (g : G) : ℕ := sInf {c | P.BoundedFraction (Pi.mulSingle i g) c}
-lemma singleCost_bounded (i : ι) {g : G} (hg : g∈singleFractions P.monoid P.diagonal i) :
+lemma zz05 (i : ι) {g : G} (hg : g∈singleFractions P.monoid P.diagonal i) :
     P.BoundedFraction (Pi.mulSingle i g) (P.singleCost i g) :=
-  Nat.sInf_mem (P.bounded_exists hg)
-lemma singleCost_le (i : ι) {g : G} {c : ℕ} (hc : P.BoundedFraction (Pi.mulSingle i g) c) :
+  Nat.sInf_mem (P.zz75 hg)
+lemma zz18 (i : ι) {g : G} {c : ℕ} (hc : P.BoundedFraction (Pi.mulSingle i g) c) :
     P.singleCost i g ≤ c := Nat.sInf_le hc
-lemma singleCost_one (i : ι) : P.singleCost i 1=0 := by
+lemma zz6v (i : ι) : P.singleCost i 1=0 := by
   apply Nat.eq_zero_of_le_zero
-  apply P.singleCost_le
+  apply P.zz18
   simpa using P.bounded_one
-lemma singleCost_inv (i : ι) {g : G} (hg : g∈singleFractions P.monoid P.diagonal i) :
+lemma zz6x (i : ι) {g : G} (hg : g∈singleFractions P.monoid P.diagonal i) :
     P.singleCost i g⁻¹=P.singleCost i g := by
   apply Nat.le_antisymm
-  · apply P.singleCost_le
+  · apply P.zz18
     rw [Pi.mulSingle_inv]
-    exact P.bounded_inv (P.singleCost_bounded i hg)
-  · apply P.singleCost_le
-    have he := P.bounded_inv (P.singleCost_bounded i ((singleFractions _ _ i).inv_mem hg))
+    exact P.bounded_inv (P.zz05 i hg)
+  · apply P.zz18
+    have he := P.bounded_inv (P.zz05 i ((singleFractions _ _ i).inv_mem hg))
     simpa only [Pi.mulSingle_inv,inv_inv] using he
-lemma singleCost_conjugate (i : ι) {g : G} (hg : g∈singleFractions P.monoid P.diagonal i) (k : G) :
+lemma zz4u (i : ι) {g : G} (hg : g∈singleFractions P.monoid P.diagonal i) (k : G) :
     P.singleCost i (k*g*k⁻¹)=P.singleCost i g := by
   have hle {g : G} (hg : g∈singleFractions P.monoid P.diagonal i) (k : G) :
       P.singleCost i (k*g*k⁻¹) ≤ P.singleCost i g := by
-    apply P.singleCost_le
-    rw [← conjugate_single]
-    exact P.bounded_conjugate (P.singleCost_bounded i hg) k
+    apply P.zz18
+    rw [← zz0x]
+    exact P.zz37 (P.zz05 i hg) k
   apply Nat.le_antisymm (hle hg k)
   have he := hle ((singleFractions_normal P.monoid P.diagonal i).conj_mem g hg k) k⁻¹
   simpa only [inv_inv,inv_mul_cancel_left,mul_assoc,mul_inv_cancel_right,inv_mul_cancel,mul_one] using he
-lemma singleCost_mul (i : ι) {g h : G}
+lemma zz6w (i : ι) {g h : G}
     (hg : g∈singleFractions P.monoid P.diagonal i) (hh : h∈singleFractions P.monoid P.diagonal i) :
     P.singleCost i (g*h)≤P.singleCost i g+P.singleCost i h := by
-  apply P.singleCost_le
+  apply P.zz18
   rw [Pi.mulSingle_mul]
-  exact P.bounded_mul_single (P.singleCost_bounded i hg) i (P.singleCost_bounded i hh)
+  exact P.zz29 (P.zz05 i hg) i (P.zz05 i hh)
 
-lemma bounded_tuple_list (l : List ι) (z : ι → G) (c : ι → ℕ)
+lemma zz61 (l : List ι) (z : ι → G) (c : ι → ℕ)
     (h : ∀ i∈l,P.BoundedFraction (Pi.mulSingle i (z i)) (c i)) :
     P.BoundedFraction ((l.map (fun i => Pi.mulSingle i (z i))).prod) ((l.map c).sum) := by
   induction l with
   | nil => simpa using P.bounded_one
   | cons i l ih =>
-    have ht := (P.bounded_mul_single (ih (by intro j hj; exact h j (by simp [hj]))) i (h i (by simp)))
+    have ht := (P.zz29 (ih (by intro j hj; exact h j (by simp [hj]))) i (h i (by simp)))
     have he : (l.map (fun j => Pi.mulSingle j (z j))).prod*Pi.mulSingle i (z i)=
         Pi.mulSingle i (z i)*(l.map (fun j => Pi.mulSingle j (z j))).prod := by
       apply Commute.symm
@@ -4933,23 +4933,23 @@ def restrictionHom {ι : Type uIndex} {κ : Type uColor} (f : κ → ι) : (ι �
   map_one' := rfl
   map_mul' _ _ := rfl
 
-lemma restrict_diagonal {ι : Type uIndex} {κ : Type uColor} (M : Submonoid (ι → G)) (f : κ → ι)
+lemma zz68 {ι : Type uIndex} {κ : Type uColor} (M : Submonoid (ι → G)) (f : κ → ι)
     (h : HasDiagonal M) : HasDiagonal (M.map (restrictionHom f)) := by
   intro g
   exact ⟨fun _ => g,h g,rfl⟩
-lemma restrict_pairInverse {ι : Type uIndex} {κ : Type uColor} (M : Submonoid (ι → G)) (f : κ → ι)
+lemma zz4w {ι : Type uIndex} {κ : Type uColor} (M : Submonoid (ι → G)) (f : κ → ι)
     (hf : Function.Injective f) (h : PairInverse M) : PairInverse (M.map (restrictionHom f)) := by
   rintro i j hij v ⟨v,hv,rfl⟩
   obtain ⟨b,hb,hi,hj⟩ := h (f i) (f j) (fun he => hij (hf he)) v hv
   exact ⟨restrictionHom f b,⟨b,hb,rfl⟩,hi,hj⟩
-lemma restrict_pairCoverage {ι : Type uIndex} {κ : Type uColor} (M : Submonoid (ι → G)) (N : Subgroup G)
+lemma zz4h {ι : Type uIndex} {κ : Type uColor} (M : Submonoid (ι → G)) (N : Subgroup G)
     (f : κ → ι) (hf : Function.Injective f) (h : PairCoverage M N) :
     PairCoverage (M.map (restrictionHom f)) N := by
   intro i j hij a ha b hb
   obtain ⟨z,hz,hi,hj⟩ := h (f i) (f j) (fun he => hij (hf he)) a ha b hb
   exact ⟨restrictionHom f z,⟨z,hz,rfl⟩,hi,hj⟩
 
-lemma lift_restricted_fraction {ι : Type uIndex} {κ : Type uColor} [DecidableEq ι] [DecidableEq κ]
+lemma zz2v {ι : Type uIndex} {κ : Type uColor} [DecidableEq ι] [DecidableEq κ]
     (M : Submonoid (ι → G)) (f : κ → ι) (z : κ → G)
     (h : RightFraction (M.map (restrictionHom f)) z) :
     ∃ z' : ι → G,RightFraction M z' ∧ ∀ j,z' (f j)=z j := by
@@ -4958,7 +4958,7 @@ lemma lift_restricted_fraction {ι : Type uIndex} {κ : Type uColor} [DecidableE
   intro j
   exact (congrFun he j).symm
 
-lemma pair_commutator_fraction {ι : Type uIndex} [DecidableEq ι]
+lemma zz2u {ι : Type uIndex} [DecidableEq ι]
     (M : Submonoid (ι → G)) (hM : PairInverse M)
     (i j k : ι) (hij : i≠j) (hik : i≠k) (hjk : j≠k)
     (z t : ι → G) (hz : RightFraction M z) (ht : RightFraction M t)
@@ -4979,7 +4979,7 @@ lemma pair_commutator_fraction {ι : Type uIndex} [DecidableEq ι]
         simp [hh,Pi.mulSingle_eq_of_ne hli]
   rwa [he] at h
 
-lemma fraction_card_le_two {ι : Type uIndex} [Fintype ι] [DecidableEq ι]
+lemma zz1j {ι : Type uIndex} [Fintype ι] [DecidableEq ι]
     (M : Submonoid (ι → G)) (N : Subgroup G) (hd : HasDiagonal M)
     (hc : PairCoverage M N) (hcard : Fintype.card ι ≤ 2) (i : ι) :
     N ≤ singleFractions M hd i := by
@@ -5007,18 +5007,18 @@ lemma fraction_card_le_two {ι : Type uIndex} [Fintype ι] [DecidableEq ι]
       simp [hl]
     exact ⟨_,hd a,1,M.one_mem,by simpa using he.symm⟩
 
-theorem derived_subset_single (N : Subgroup G) [N.Normal] (n : ℕ) :
+theorem zz4n (N : Subgroup G) [N.Normal] (n : ℕ) :
     ∀ (ι : Type uIndex) [Fintype ι] [DecidableEq ι] (M : Submonoid (ι → G))
       (hd : HasDiagonal M) (_hi : PairInverse M) (_hc : PairCoverage M N),
       Fintype.card ι ≤ n+2 → ∀ i,Derived N n ≤ singleFractions M hd i := by
   induction n with
   | zero =>
     intro ι _ _ M hd hi hc hcard i
-    exact fraction_card_le_two M N hd hc hcard i
+    exact zz1j M N hd hc hcard i
   | succ n ih =>
     intro ι _ _ M hd hi hc hcard i
     by_cases hsmall : Fintype.card ι ≤ 2
-    · exact (derived_le N _).trans (fraction_card_le_two M N hd hc hsmall i)
+    · exact (derived_le N _).trans (zz1j M N hd hc hsmall i)
     obtain ⟨j,hji⟩ := Fintype.exists_ne_of_one_lt_card (by omega) i
     have hek : ∃ k : ι,k≠i ∧ k≠j := by
       by_contra hh
@@ -5046,9 +5046,9 @@ theorem derived_subset_single (N : Subgroup G) [N.Normal] (n : ℕ) :
         have hh := Fintype.card_subtype_lt (p:=fun l : ι => l≠j) (x:=j) (by simp)
         change Fintype.card κ < Fintype.card ι at hh
         omega
-      have he := ih κ M' (restrict_diagonal M f hd) (restrict_pairInverse M f hf hi)
-        (restrict_pairCoverage M N f hf hc) hκ i' ha
-      obtain ⟨z,hz,he⟩ := lift_restricted_fraction M f (Pi.mulSingle i' a) he
+      have he := ih κ M' (zz68 M f hd) (zz4w M f hf hi)
+        (zz4h M N f hf hc) hκ i' ha
+      obtain ⟨z,hz,he⟩ := zz2v M f (Pi.mulSingle i' a) he
       refine ⟨z,hz,?_,?_⟩
       · simpa [i',f] using he i'
       · intro l hli hlj
@@ -5057,7 +5057,7 @@ theorem derived_subset_single (N : Subgroup G) [N.Normal] (n : ℕ) :
         simpa [f,Pi.mulSingle_eq_of_ne hn] using hh
     obtain ⟨z,hz,hzi,hsz⟩ := lift j hji a ha
     obtain ⟨t,ht,hti,hst⟩ := lift k hki b hb
-    have hh := pair_commutator_fraction M hi i j k (Ne.symm hji) (Ne.symm hki)
+    have hh := zz2u M hi i j k (Ne.symm hji) (Ne.symm hki)
       (Ne.symm hkj) z t hz ht hsz hst
     change RightFraction M (Pi.mulSingle i ⁅a,b⁆)
     simpa only [hzi,hti] using hh
@@ -5069,11 +5069,11 @@ def freeAugmentation (X : Type uPoint) : FreeGroup X →* Multiplicative ℤ :=
   FreeGroup.lift (fun _ => Multiplicative.ofAdd 1)
 def AugKernel (X : Type uPoint) : Subgroup (FreeGroup X) := (freeAugmentation X).ker
 instance (X : Type uPoint) : (AugKernel X).Normal := inferInstanceAs (freeAugmentation X).ker.Normal
-lemma letter_difference_mem (x y : X) : FreeGroup.of x*(FreeGroup.of y)⁻¹∈AugKernel X := by
+lemma zz4k (x y : X) : FreeGroup.of x*(FreeGroup.of y)⁻¹∈AugKernel X := by
   change freeAugmentation X _=1
   simp [freeAugmentation]
 
-lemma augmentation_kernel_le (x₀ : X) (Q : Subgroup (FreeGroup X)) [Q.Normal]
+lemma zz4d (x₀ : X) (Q : Subgroup (FreeGroup X)) [Q.Normal]
     (h : ∀ x y,(QuotientGroup.mk' Q) (FreeGroup.of x)=(QuotientGroup.mk' Q) (FreeGroup.of y)) :
     AugKernel X≤Q := by
   let q := QuotientGroup.mk' Q
@@ -5162,7 +5162,7 @@ lemma Path.nonneg {a : ι → FiniteEuclidean} {w lmb} (h : Path a w lmb) : 0≤
   | copy _ h => exact h.1
   | mul _ _ ih1 ih2 => exact add_nonneg ih1 ih2
 
-lemma extend_pair_E (a : ι → FiniteEuclidean) (i j : ι) (z z' : FiniteEuclidean)
+lemma zz63 (a : ι → FiniteEuclidean) (i j : ι) (z z' : FiniteEuclidean)
     (h : ‖z'-z‖=‖a j-a i‖) :
     ∃ b : ι → FiniteEuclidean,b i=z ∧ b j=z' ∧ ∀ k l,‖b k-b l‖=‖a k-a l‖ := by
   let v := a j-a i
@@ -5175,7 +5175,7 @@ lemma extend_pair_E (a : ι → FiniteEuclidean) (i j : ι) (z z' : FiniteEuclid
     simp only [add_sub_add_left_eq_sub,← map_sub,sub_sub_sub_cancel_right,
       LinearIsometryEquiv.norm_map]
 
-lemma unit_pair_inverse (a : ι → FiniteEuclidean) : PairInverse (unitGraded a).monoid := by
+lemma zz31 (a : ι → FiniteEuclidean) : PairInverse (unitGraded a).monoid := by
   intro i j _ u hu
   obtain ⟨m,hm⟩ := hu
   change UnitWords a u m at hm
@@ -5185,7 +5185,7 @@ lemma unit_pair_inverse (a : ι → FiniteEuclidean) : PairInverse (unitGraded a
   induction hm with
   | diag g => exact ⟨_,0,.diag g⁻¹,rfl,rfl⟩
   | copy b hb =>
-    obtain ⟨c,hci,hcj,hc⟩ := extend_pair_E a i j (b j) (b i) (by
+    obtain ⟨c,hci,hcj,hc⟩ := zz63 a i j (b j) (b i) (by
       rw [hb i j,norm_sub_rev (a i) (a j)])
     let x := FreeGroup.of (b i)
     let y := FreeGroup.of (b j)
@@ -5207,7 +5207,7 @@ def pairGroup (a : ι → FiniteEuclidean) (i j : ι) (hij : i≠j) : Subgroup (
   toSubmonoid := (unitGraded a).monoid.map (pairHom i j)
   inv_mem' := by
     rintro _ ⟨u,hu,rfl⟩
-    obtain ⟨v,hv,hi,hj⟩ := unit_pair_inverse a i j hij u hu
+    obtain ⟨v,hv,hi,hj⟩ := zz31 a i j hij u hu
     exact ⟨v,hv,Prod.ext (by
       change v i=(u i)⁻¹
       apply mul_left_cancel (a:=u i)
@@ -5215,7 +5215,7 @@ def pairGroup (a : ι → FiniteEuclidean) (i j : ι) (hij : i≠j) : Subgroup (
       change v j=(u j)⁻¹
       apply mul_left_cancel (a:=u j)
       simpa using hj)⟩
-lemma pairGroup_diag (a : ι → FiniteEuclidean) (i j : ι) (hij : i≠j) (g : LetterGroup) :
+lemma zz1f (a : ι → FiniteEuclidean) (i j : ι) (hij : i≠j) (g : LetterGroup) :
     (g,g)∈pairGroup a i j hij := by
   classical
   exact ⟨_,(unitGraded a).diagonal g,rfl⟩
@@ -5228,36 +5228,36 @@ instance pairLeft_normal (a : ι → FiniteEuclidean) (i j : ι) (hij : i≠j) :
   intro g hg k
   change (k*g*k⁻¹,1)∈pairGroup a i j hij
   have h := (pairGroup a i j hij).mul_mem
-    ((pairGroup a i j hij).mul_mem (pairGroup_diag a i j hij k) hg)
-    (pairGroup_diag a i j hij k⁻¹)
+    ((pairGroup a i j hij).mul_mem (zz1f a i j hij k) hg)
+    (zz1f a i j hij k⁻¹)
   simpa using h
 
-lemma pairLeft_edge (a : ι → FiniteEuclidean) (i j : ι) (hij : i≠j)
+lemma zz76 (a : ι → FiniteEuclidean) (i j : ι) (hij : i≠j)
     (x y : FiniteEuclidean) (hxy : ‖x-y‖=‖a i-a j‖) :
     FreeGroup.of x*(FreeGroup.of y)⁻¹∈pairLeft a i j hij := by
-  obtain ⟨b,hbi,hbj,hb⟩ := extend_pair_E a i j x y (by
+  obtain ⟨b,hbi,hbj,hb⟩ := zz63 a i j x y (by
     simpa only [norm_sub_rev y x,norm_sub_rev (a j) (a i)] using hxy)
   have hcopy : (FreeGroup.of x,FreeGroup.of y)∈pairGroup a i j hij := by
     refine ⟨(fun k => FreeGroup.of (b k)),⟨1,UnitWords.copy b hb⟩,?_⟩
     exact Prod.ext (congrArg FreeGroup.of hbi) (congrArg FreeGroup.of hbj)
-  have h := (pairGroup a i j hij).mul_mem hcopy (pairGroup_diag a i j hij (FreeGroup.of y)⁻¹)
+  have h := (pairGroup a i j hij).mul_mem hcopy (zz1f a i j hij (FreeGroup.of y)⁻¹)
   simpa [pairLeft,MonoidHom.inl_apply] using h
 
-lemma unit_pair_coverage (a : ι → FiniteEuclidean) (ha : Function.Injective a) :
+lemma zz5l (a : ι → FiniteEuclidean) (ha : Function.Injective a) :
     PairCoverage (unitGraded a).monoid (AugKernel FiniteEuclidean) := by
   intro i j hij g hg h hh
   have hr : 0<‖a i-a j‖ := norm_pos_iff.mpr (sub_ne_zero.mpr (fun he => hij (ha he)))
   have hle : AugKernel FiniteEuclidean≤pairLeft a i j hij := by
-    apply augmentation_kernel_le 0
+    apply zz4d 0
     intro x y
-    apply FiniteEuclidean.unit_distance_constant _ hr
+    apply FiniteEuclidean.zz3q _ hr
       (fun z => (QuotientGroup.mk' (pairLeft a i j hij)) (FreeGroup.of z))
     intro x y hxy
     apply QuotientGroup.eq_iff_div_mem.mpr
-    simpa only [div_eq_mul_inv] using pairLeft_edge a i j hij x y hxy
+    simpa only [div_eq_mul_inv] using zz76 a i j hij x y hxy
   have hleft : (g,1)∈pairGroup a i j hij := hle hg
   have hright : (1,h)∈pairGroup a i j hij := by
-    have h := (pairGroup a i j hij).mul_mem (pairGroup_diag a i j hij h)
+    have h := (pairGroup a i j hij).mul_mem (zz1f a i j hij h)
       (hle ((AugKernel FiniteEuclidean).inv_mem hh))
     simpa using h
   have hp := (pairGroup a i j hij).mul_mem hleft hright
@@ -5274,11 +5274,11 @@ abbrev Strings := FreeMonoid FiniteEuclidean
 def stringEnergy : List FiniteEuclidean → List FiniteEuclidean → ℝ
   | x::l,y::k => ‖x-y‖^2+stringEnergy l k
   | _,_ => 0
-@[simp] lemma stringEnergy_self (l : List FiniteEuclidean) : stringEnergy l l=0 := by
+@[simp] lemma zz66 (l : List FiniteEuclidean) : stringEnergy l l=0 := by
   induction l with
   | nil => rfl
   | cons x l ih => simp [stringEnergy,ih]
-lemma stringEnergy_append (l k l' k' : List FiniteEuclidean) (h : l.length=k.length) :
+lemma zz5b (l k l' k' : List FiniteEuclidean) (h : l.length=k.length) :
     stringEnergy (l++l') (k++k')=stringEnergy l k+stringEnergy l' k' := by
   induction l generalizing k with
   | nil => have hk : k=[] := List.length_eq_zero_iff.mp h.symm; subst k; simp [stringEnergy]
@@ -5289,7 +5289,7 @@ lemma stringEnergy_append (l k l' k' : List FiniteEuclidean) (h : l.length=k.len
       simp only [List.length_cons,Nat.add_right_cancel_iff] at h
       simp only [List.cons_append,stringEnergy,ih k h,add_assoc]
 
-lemma stringEnergy_eq_sum (l k : List FiniteEuclidean) (h : l.length=k.length) :
+lemma zz5a (l k : List FiniteEuclidean) (h : l.length=k.length) :
     stringEnergy l k = ∑ i : Fin l.length,‖l.get i-k.get (i.cast h)‖^2 := by
   induction l generalizing k with
   | nil => simp [stringEnergy]
@@ -5303,16 +5303,16 @@ lemma stringEnergy_eq_sum (l k : List FiniteEuclidean) (h : l.length=k.length) :
       simpa only [stringEnergy,List.get_eq_getElem,List.getElem_cons_zero,List.getElem_cons_succ,
         Fin.val_zero,Fin.val_succ,Fin.val_cast] using congrArg (fun t => ‖x-y‖^2+t) (ih k h')
 
-lemma flatten_energy (l k : List FiniteEuclidean) (h : l.length=k.length) :
+lemma zz73 (l k : List FiniteEuclidean) (h : l.length=k.length) :
     ‖FiniteEuclidean.flatten l-FiniteEuclidean.flatten k‖^2=stringEnergy l k := by
-  rw [FiniteEuclidean.flatten_distance l k h,stringEnergy_eq_sum l k h]
+  rw [FiniteEuclidean.zz6k l k h,zz5a l k h]
 
 variable {ι : Type uIndex}
 def StringFamily (a : ι → FiniteEuclidean) (u : ℝ) (x : ι → Strings) : Prop :=
   (∀ i j,(x i).toList.length=(x j).toList.length) ∧
   ∀ i j,stringEnergy (x i).toList (x j).toList=u*‖a i-a j‖^2
 lemma StringFamily.common (a : ι → FiniteEuclidean) (x : Strings) :
-    StringFamily a 0 (fun _ => x) := by constructor <;> intros <;> simp [stringEnergy_self]
+    StringFamily a 0 (fun _ => x) := by constructor <;> intros <;> simp [zz66]
 lemma StringFamily.single {a : ι → FiniteEuclidean} {u : ℝ} {b : ι → FiniteEuclidean}
     (h : CopyPath a u b) : StringFamily a u (fun i => FreeMonoid.of (b i)) := by
   refine ⟨fun _ _ => rfl,?_⟩
@@ -5327,13 +5327,13 @@ lemma StringFamily.mul {a : ι → FiniteEuclidean} {u v : ℝ} {x y : ι → St
     simp only [List.length_append,hx.1 i j,hy.1 i j]
   · intro i j
     change stringEnergy ((x i).toList++(y i).toList) ((x j).toList++(y j).toList)=_
-    rw [stringEnergy_append _ _ _ _ (hx.1 i j),hx.2,hy.2,add_mul]
+    rw [zz5b _ _ _ _ (hx.1 i j),hx.2,hy.2,add_mul]
 lemma StringFamily.congruent {a : ι → FiniteEuclidean} {x : ι → Strings}
     (h : StringFamily a 1 x) :
     ∀ i j,‖FiniteEuclidean.flatten (x i).toList-FiniteEuclidean.flatten (x j).toList‖=‖a i-a j‖ := by
   intro i j
   apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
-  rw [flatten_energy _ _ (h.1 i j),h.2,one_mul]
+  rw [zz73 _ _ (h.1 i j),h.2,one_mul]
 end EuclideanRamsey
 
 end
@@ -5376,13 +5376,13 @@ local instance ultraSemigroupHere0 {M : Type*} [Semigroup M] : Semigroup (Ultraf
 
 section Ultrafilters
 variable {M : Type uModule} [Monoid M]
-@[simp] lemma pure_mul_ultra (x : M) (V : Ultrafilter M) :
+@[simp] lemma zz6z (x : M) (V : Ultrafilter M) :
     (pure x : Ultrafilter M)*V = V.map (x*·) := by
   apply Ultrafilter.coe_inj.mp
   apply Filter.ext'
   intro p
   simp [Ultrafilter.eventually_mul]
-@[simp] lemma mul_pure_ultra (U : Ultrafilter M) (y : M) :
+@[simp] lemma zz71 (U : Ultrafilter M) (y : M) :
     U*(pure y : Ultrafilter M) = U.map (·*y) := by
   apply Ultrafilter.coe_inj.mp
   apply Filter.ext'
@@ -5394,11 +5394,11 @@ abbrev ultrafilterMonoid : Monoid (Ultrafilter M) where
   one := pure 1
   one_mul U := by
     change (pure (1:M) : Ultrafilter M)*U=U
-    rw [pure_mul_ultra]
+    rw [zz6z]
     simp
   mul_one U := by
     change U*(pure (1:M) : Ultrafilter M)=U
-    rw [mul_pure_ultra]
+    rw [zz71]
     simp
 
 end Ultrafilters
@@ -5429,7 +5429,7 @@ lemma choose [Finite ι] (q : UltraColumn ι M) (p : ι → M → Prop)
     intro i
     simpa [value] using h i
 
-theorem simultaneously_realize [Finite ι] [Monoid M] (qs : List (UltraColumn ι M))
+theorem zz3y [Finite ι] [Monoid M] (qs : List (UltraColumn ι M))
     (B : ι → Set M)
     (h : letI := ultrafilterMonoid (M:=M)
       ∀ i,B i ∈ ((qs.map (fun q => q.value i)).prod : Ultrafilter M)) :
@@ -5535,7 +5535,7 @@ lemma ColumnPath.flatten {α : Type uAlpha} {a : ι → FiniteEuclidean} (l : Li
     simpa only [List.map_cons,List.flatten_cons,List.sum_cons] using
       (h j (by simp)).append (ih (fun k hk => h k (by simp [hk])))
 
-lemma flattened_ultra_product {α : Type uAlpha} (l : List α) (qs : α → List (UltraColumn ι Strings))
+lemma zz3i {α : Type uAlpha} (l : List α) (qs : α → List (UltraColumn ι Strings))
     (U : α → ι → Ultrafilter Strings)
     (h : letI := ultrafilterMonoid (M:=Strings); ∀ j∈l,∀ i,((qs j).map (fun q => q.value i)).prod=U j i) :
     letI := ultrafilterMonoid (M:=Strings)
@@ -5610,7 +5610,7 @@ lemma Path.list_prod {α : Type uAlpha} (l : List α) (w : α → ι → LetterG
     simpa only [List.map_cons,List.prod_cons,List.sum_cons] using
       (h j (by simp)).mul (ih (fun k hk => h k (by simp [hk])))
 
-lemma synchronized_chain {w : ι → LetterGroup} {ρ : ℝ} (hp : Path a w 1)
+lemma zz5m {w : ι → LetterGroup} {ρ : ℝ} (hp : Path a w 1)
     (hm : Path a w ρ) (hρ : ρ < 1) (v : ℕ → ℝ) (n : ℕ)
     (hv0 : v 0=1) (hvn : v n=ρ) (hv : ∀ j,j<n → v (j+1)≤v j) :
     ∃ W,∀ k,k≤n → Path a W (v k) := by
@@ -5657,7 +5657,7 @@ lemma synchronized_chain {w : ι → LetterGroup} {ρ : ℝ} (hp : Path a w 1)
     simpa only [hr] using (List.sum_toFinset u (List.nodup_range (n:=n))).symm
   rwa [he',hs] at hp'
 
-theorem synchronize_paths (n : ℕ) (hn : 1 ≤ n) {w : ι → LetterGroup} {lmb μ : ℝ}
+theorem zz65 (n : ℕ) (hn : 1 ≤ n) {w : ι → LetterGroup} {lmb μ : ℝ}
     (hp : Path a w lmb) (hm : Path a w μ) (hlmb : 0 < lmb)
     (hratio : μ/lmb < 1/(n:ℝ)) :
     ∃ W,∀ t : ℕ,1 ≤ t → t ≤ n → Path a W (1/(t:ℝ)) := by
@@ -5669,7 +5669,7 @@ theorem synchronize_paths (n : ℕ) (hn : 1 ≤ n) {w : ι → LetterGroup} {lmb
   have hnorm' : Path a (fun i => scaleGroup lmb⁻¹ (w i)) ρ := by
     simpa [ρ,div_eq_mul_inv,mul_comm] using hm.scale lmb⁻¹ (inv_nonneg.mpr hlmb.le)
   let v (j : ℕ) : ℝ := if j<n then 1/(j+1:ℕ) else ρ
-  obtain ⟨W,hW⟩ := synchronized_chain hnorm hnorm' hρ v n (by simp [v]; omega)
+  obtain ⟨W,hW⟩ := zz5m hnorm hnorm' hρ v n (by simp [v]; omega)
     (by simp [v]) (by
       intro j hj
       dsimp [v]
@@ -5723,7 +5723,7 @@ open Filter
 open Set
 namespace EuclideanRamsey
 
-theorem exists_group_corner {S : Type uSemigroup} [Nonempty S] [Semigroup S]
+theorem zz5h {S : Type uSemigroup} [Nonempty S] [Semigroup S]
     [TopologicalSpace S] [CompactSpace S] [T2Space S]
     (hc : ∀ y : S, Continuous (· * y)) :
     ∃ p : S, p*p=p ∧ ∀ y : S, p*y=y → y*p=y →
@@ -5834,19 +5834,19 @@ open scoped BigOperators
 local instance ultraMulHere2 {M : Type*} [Mul M] : Mul (Ultrafilter M) := Ultrafilter.mul
 local instance ultraSemigroupHere2 {M : Type*} [Semigroup M] : Semigroup (Ultrafilter M) := Ultrafilter.semigroup
 
-lemma exists_ultra_color {M : Type uModule} {κ : Type uColor} [Finite κ] (U : Ultrafilter M) (c : M → κ) :
+lemma zz27 {M : Type uModule} {κ : Type uColor} [Finite κ] (U : Ultrafilter M) (c : M → κ) :
     ∃ k,{x | c x=k}∈U := by
   apply Ultrafilter.eventually_exists_iff.mp
   exact Filter.Eventually.of_forall (fun x => ⟨c x,rfl⟩)
 noncomputable def ultraColor {M : Type uModule} {κ : Type uColor} [Finite κ] (c : M → κ) (U : Ultrafilter M) : κ :=
-  (exists_ultra_color U c).choose
-lemma ultraColor_spec {M : Type uModule} {κ : Type uColor} [Finite κ] (c : M → κ) (U : Ultrafilter M) :
-    {x | c x=ultraColor c U}∈U := (exists_ultra_color U c).choose_spec
+  (zz27 U c).choose
+lemma zz4o {M : Type uModule} {κ : Type uColor} [Finite κ] (c : M → κ) (U : Ultrafilter M) :
+    {x | c x=ultraColor c U}∈U := (zz27 U c).choose_spec
 
-lemma exists_corner_map : ∃ (p : Ultrafilter Strings) (Ψ : LetterGroup →ₙ* Ultrafilter Strings),
+lemma zz6d : ∃ (p : Ultrafilter Strings) (Ψ : LetterGroup →ₙ* Ultrafilter Strings),
     ∀ z,Ψ (FreeGroup.of z)=p*(pure (FreeMonoid.of z))*p := by
   let := ultrafilterMonoid (M:=Strings)
-  obtain ⟨p,hp,hi⟩ := exists_group_corner (S:=Ultrafilter Strings) Ultrafilter.continuous_mul_left
+  obtain ⟨p,hp,hi⟩ := zz5h (S:=Ultrafilter Strings) Ultrafilter.continuous_mul_left
   let := Corner.group hp hi
   let letter (z : FiniteEuclidean) : Corner p :=
     ⟨p*(pure (FreeMonoid.of z))*p,by
@@ -5860,7 +5860,7 @@ lemma exists_corner_map : ∃ (p : Ultrafilter Strings) (Ψ : LetterGroup →ₙ
   change (ψ (FreeGroup.of z)).val=_
   exact congrArg (fun x : Corner p => x.val) (FreeGroup.lift_apply_of (f:=letter) (x:=z))
 
-theorem paths_monochromatic {s : ℕ} (a : Fin s → FiniteEuclidean)
+theorem zz5d {s : ℕ} (a : Fin s → FiniteEuclidean)
     (hpaths : ∀ n : ℕ,1 ≤ n → ∃ w lmb μ,Path a w lmb ∧ Path a w μ ∧
       0 < lmb ∧ μ/lmb < 1/(n:ℝ))
     {κ : Type uColor} [Finite κ] (c : FiniteEuclidean → κ) :
@@ -5871,8 +5871,8 @@ theorem paths_monochromatic {s : ℕ} (a : Fin s → FiniteEuclidean)
   obtain ⟨β,hβ,hHJ⟩ := Combinatorics.Line.exists_mono_in_high_dimension (Fin s) κ
   let := hβ
   obtain ⟨w,lmb,μ,hp,hm,hlmb,hratio⟩ := hpaths (Fintype.card β+1) (by omega)
-  obtain ⟨W,hW⟩ := synchronize_paths (Fintype.card β+1) (by omega) hp hm hlmb hratio
-  obtain ⟨p,Ψ,hgen⟩ := exists_corner_map
+  obtain ⟨W,hW⟩ := zz65 (Fintype.card β+1) (by omega) hp hm hlmb hratio
+  obtain ⟨p,Ψ,hgen⟩ := zz6d
   let coloring : Strings → κ := fun x => c (FiniteEuclidean.flatten x.toList)
   let L : List β := Finset.univ.toList
   let C : (β → Fin s) → κ := fun x => ultraColor coloring ((L.map (fun j => Ψ (W (x j)))).prod)
@@ -5914,11 +5914,11 @@ theorem paths_monochromatic {s : ℕ} (a : Fin s → FiniteEuclidean)
   have hmem : ∀ i,{x : Strings | coloring x=k}∈
       ((((L.map q).flatten).map (fun q => q.value i)).prod : Ultrafilter Strings) := by
     intro i
-    rw [flattened_ultra_product L q (fun j i => Ψ (W (line i j))) hprod i]
-    have hk := ultraColor_spec coloring ((L.map (fun j => Ψ (W (line i j)))).prod)
+    rw [zz3i L q (fun j i => Ψ (W (line i j))) hprod i]
+    have hk := zz4o coloring ((L.map (fun j => Ψ (W (line i j)))).prod)
     change {x | coloring x=C (line i)}∈_ at hk
     rwa [hline i] at hk
-  obtain ⟨xs,hxs,hxB⟩ := UltraColumn.simultaneously_realize ((L.map q).flatten)
+  obtain ⟨xs,hxs,hxB⟩ := UltraColumn.zz3y ((L.map q).flatten)
     (fun _ => {x : Strings | coloring x=k}) hmem
   let b (i : Fin s) := FiniteEuclidean.flatten ((xs.map (fun x => x i)).prod : Strings).toList
   refine ⟨b,(hfull.realizes xs hxs).congruent,k,?_⟩
@@ -5931,27 +5931,27 @@ open scoped BigOperators
 noncomputable def truncate (d : ℕ) (x : FiniteEuclidean) : EuclideanSpace ℝ (Fin d) :=
   WithLp.toLp 2 (fun i => coords x i)
 
-lemma embed_truncate (x : FiniteEuclidean) (d : ℕ)
+lemma zz74 (x : FiniteEuclidean) (d : ℕ)
     (h : ∀ n∈(coords x).support,n<d) : embed d (truncate d x)=x := by
   apply Finsupp.ext
   intro n
   change coords (embed d (truncate d x)) n=coords x n
   by_cases hn : n<d
   · exact embed_apply d (truncate d x) ⟨n,hn⟩
-  · rw [embed_outside d _ n (by omega)]
+  · rw [zz7a d _ n (by omega)]
     exact (Finsupp.notMem_support_iff.mp (fun hm => hn (h n hm))).symm
 
-lemma eventually_embed_truncate (x : FiniteEuclidean) :
+lemma zz2k (x : FiniteEuclidean) :
     ∀ᶠ d : ℕ in atTop,embed (d+1) (truncate (d+1) x)=x := by
   filter_upwards [eventually_ge_atTop ((coords x).support.sup id)] with d hd
-  apply embed_truncate
+  apply zz74
   intro n hn
   have h := Finset.le_sup (f:=id) hn
   dsimp only [id_eq] at h
   omega
 end FiniteEuclidean
 
-theorem finite_coloring_compactness {s : ℕ} (a : Fin s → FiniteEuclidean) (r : ℕ)
+theorem zz1w {s : ℕ} (a : Fin s → FiniteEuclidean) (r : ℕ)
     (h : ∀ c : FiniteEuclidean → Fin r,∃ b : Fin s → FiniteEuclidean,
       (∀ i j,‖b i-b j‖=‖a i-a j‖) ∧ ∃ k : Fin r,∀ i,c (b i)=k) :
     ∃ D : ℕ,1≤D ∧ ∀ c : EuclideanSpace ℝ (Fin D) → Fin r,
@@ -5974,14 +5974,14 @@ theorem finite_coloring_compactness {s : ℕ} (a : Fin s → FiniteEuclidean) (r
   have hcolor : ∀ᶠ n in (U : Filter ℕ),∀ i,c n (FiniteEuclidean.truncate (n+1) (b i))=k := by
     apply Filter.eventually_all.mpr
     intro i
-    have hh := ultraColor_spec (fun n => c n (FiniteEuclidean.truncate (n+1) (b i))) U
+    have hh := zz4o (fun n => c n (FiniteEuclidean.truncate (n+1) (b i))) U
     change ∀ᶠ n in (U : Filter ℕ),c n (FiniteEuclidean.truncate (n+1) (b i))=C (b i) at hh
     rwa [hbk i] at hh
   have he : ∀ᶠ n in (U : Filter ℕ),∀ i,FiniteEuclidean.embed (n+1)
       (FiniteEuclidean.truncate (n+1) (b i))=b i := by
     apply Filter.eventually_all.mpr
     intro i
-    exact (Ultrafilter.of_le Filter.atTop) (FiniteEuclidean.eventually_embed_truncate (b i))
+    exact (Ultrafilter.of_le Filter.atTop) (FiniteEuclidean.zz2k (b i))
   obtain ⟨n,hn,hcol⟩ := (he.and hcolor).exists
   apply hc n
   refine ⟨fun i => FiniteEuclidean.truncate (n+1) (b i),?_,k,hcol⟩
@@ -6060,7 +6060,7 @@ lemma list_bound (l : List G) (h : ∀ g∈l,g∈L) :
     have hl : ∀ x∈l,x∈L := fun x hx => h x (by simp [hx])
     exact (c.mul g hg l.prod (L.list_prod_mem hl)).trans (by simpa using add_le_add_left (ih hl) (c.cost g))
 omit [L.Normal] in
-lemma list_bound_const (l : List G) (h : ∀ g∈l,g∈L) (B : ℝ) (hB : ∀ g∈l,c.cost g≤B) :
+lemma zz3o (l : List G) (h : ∀ g∈l,g∈L) (B : ℝ) (hB : ∀ g∈l,c.cost g≤B) :
     c.cost l.prod ≤ (l.length:ℝ)*B := by
   refine (c.list_bound l h).trans ?_
   induction l with
@@ -6069,7 +6069,7 @@ lemma list_bound_const (l : List G) (h : ∀ g∈l,g∈L) (B : ℝ) (hB : ∀ g�
     have hh := ih (fun x hx => h x (by simp [hx])) (fun x hx => hB x (by simp [hx]))
     simpa [Nat.cast_add,Nat.cast_one,add_mul,add_comm] using add_le_add (hB g (by simp)) hh
 
-lemma product_difference {α : Type uAlpha} (l : List α) (a b : α → G)
+lemma zz5q {α : Type uAlpha} (l : List α) (a b : α → G)
     (h : ∀ j∈l,a j*(b j)⁻¹∈L) :
     (l.map a).prod*((l.map b).prod)⁻¹∈L ∧
     c.cost ((l.map a).prod*((l.map b).prod)⁻¹) ≤
@@ -6089,7 +6089,7 @@ lemma product_difference {α : Type uAlpha} (l : List α) (a b : α → G)
     exact (c.mul _ hz _ hj).trans (by rw [c.conj z hm]; linarith)
 end NormalCost
 
-lemma product_difference_mem {N : Subgroup G} [N.Normal] {α : Type uAlpha}
+lemma zz43 {N : Subgroup G} [N.Normal] {α : Type uAlpha}
     (l : List α) (a b : α → G) (h : ∀ j∈l,a j*(b j)⁻¹∈N) :
     (l.map a).prod*((l.map b).prod)⁻¹∈N := by
   let q := QuotientGroup.mk' N
@@ -6105,14 +6105,14 @@ lemma product_difference_mem {N : Subgroup G} [N.Normal] {α : Type uAlpha}
 
 noncomputable def groupList (H : Type uAction) [Fintype H] : List H := (Finset.univ : Finset H).toList
 omit [Group H] in
-lemma groupList_mem [Fintype H] (h : H) : h∈groupList H := by
+lemma zz78 [Fintype H] (h : H) : h∈groupList H := by
   classical
   simp [groupList]
 omit [Group H] in
-lemma groupList_length [Fintype H] : (groupList H).length=Fintype.card H := by
+lemma zz1h [Fintype H] : (groupList H).length=Fintype.card H := by
   classical
   simp [groupList]
-lemma groupList_mul_perm [Fintype H] (h : H) :
+lemma zz5y [Fintype H] (h : H) :
     ((groupList H).map (·*h)).Perm (groupList H) := by
   classical
   apply (List.perm_ext_iff_of_nodup ((Finset.nodup_toList _).map (mul_left_injective h))
@@ -6124,13 +6124,13 @@ lemma groupList_mul_perm [Fintype H] (h : H) :
 noncomputable def orbitAverage [Fintype H] (w : X → G) (x : X) : G :=
   ((groupList H).map (fun h => w (h•x))).prod
 
-lemma orbitAverage_preserves [Fintype H] (N : Subgroup G) [N.Normal]
+lemma zz44 [Fintype H] (N : Subgroup G) [N.Normal]
     (w : X → G) (x y : X)
     (h : ∀ g : H,w (g•x)*(w (g•y))⁻¹∈N) :
     orbitAverage (H:=H) w x*(orbitAverage (H:=H) w y)⁻¹∈N :=
-  product_difference_mem _ _ _ (fun g _ => h g)
+  zz43 _ _ _ (fun g _ => h g)
 
-lemma orbitAverage_derived [Fintype H] (N : Subgroup G) [N.Normal]
+lemma zz4z [Fintype H] (N : Subgroup G) [N.Normal]
     (w : X → G) (x y : X) (horbit : SameOrbit (H:=H) x y)
     (hw : ∀ g : H,w (g•x)∈N) :
     orbitAverage (H:=H) w x*(orbitAverage (H:=H) w y)⁻¹∈⁅N,N⁆ := by
@@ -6140,7 +6140,7 @@ lemma orbitAverage_derived [Fintype H] (N : Subgroup G) [N.Normal]
   apply QuotientGroup.eq_iff_div_mem.mp
   change q (orbitAverage (H:=H) w x)=q (orbitAverage (H:=H) w (h•x))
   simp only [orbitAverage,map_list_prod,List.map_map]
-  have hp := (groupList_mul_perm h).map (fun g => q (w (g•x)))
+  have hp := (zz5y h).map (fun g => q (w (g•x)))
   simp only [List.map_map,Function.comp_def,mul_smul] at hp
   symm
   apply hp.prod_eq'
@@ -6216,7 +6216,7 @@ lemma average [Fintype H] (hw : OrbitWords (H:=H) letter w m) :
     | nil => simpa using (diag (letter:=letter) (H:=H) 1)
     | cons h l ih => simpa [Nat.add_mul,add_comm,Pi.mul_def] using (hw.reindex h).mul ih
   change OrbitWords letter (fun x => ((groupList H).map (fun h => w (h•x))).prod) _
-  simpa only [groupList_length] using aux (groupList H)
+  simpa only [zz1h] using aux (groupList H)
 end OrbitWords
 
 def OrbitIn (N : Subgroup G) (w : X → G) (x : X) : Prop :=
@@ -6226,55 +6226,55 @@ def OrbitBound {L : Subgroup G} (c : NormalCost L) (w : X → G) (b : ℝ) (x : 
   OrbitIn (H:=H) L w x ∧ ∀ y z,SameOrbit (H:=H) x y → SameOrbit (H:=H) x z →
     c.cost (w y*(w z)⁻¹)≤b
 
-lemma orbitIn_normalize {N : Subgroup G} {w : X → G} {x : X}
+lemma zz34 {N : Subgroup G} {w : X → G} {x : X}
     (hw : OrbitIn (H:=H) N w x) (a : G) : OrbitIn (H:=H) N (fun y => w y*a) x := by
   intro y z hy hz
   simpa only [_root_.mul_inv_rev,mul_assoc,mul_inv_cancel_left] using hw y z hy hz
 
-lemma orbitIn_average [Fintype H] {N : Subgroup G} [N.Normal] {w : X → G} {x : X}
+lemma zz4q [Fintype H] {N : Subgroup G} [N.Normal] {w : X → G} {x : X}
     (hw : OrbitIn (H:=H) N w x) : OrbitIn (H:=H) N (orbitAverage (H:=H) w) x := by
   intro y z hy hz
-  apply orbitAverage_preserves
+  apply zz44
   intro g
   exact hw _ _ (hy.trans (SameOrbit.smul y g)) (hz.trans (SameOrbit.smul z g))
 
-lemma orbitBound_normalize {L : Subgroup G} {c : NormalCost L} {w : X → G} {b : ℝ} {x : X}
+lemma zz4y {L : Subgroup G} {c : NormalCost L} {w : X → G} {b : ℝ} {x : X}
     (hw : OrbitBound (H:=H) c w b x) (a : G) :
     OrbitBound (H:=H) c (fun y => w y*a) b x := by
-  refine ⟨orbitIn_normalize hw.1 a,?_⟩
+  refine ⟨zz34 hw.1 a,?_⟩
   intro y z hy hz
   simpa only [_root_.mul_inv_rev,mul_assoc,mul_inv_cancel_left] using hw.2 y z hy hz
 
-lemma orbitBound_average [Fintype H] {L : Subgroup G} [L.Normal] {c : NormalCost L}
+lemma zz5s [Fintype H] {L : Subgroup G} [L.Normal] {c : NormalCost L}
     {w : X → G} {b : ℝ} {x : X} (hw : OrbitBound (H:=H) c w b x) :
     OrbitBound (H:=H) c (orbitAverage (H:=H) w) (Fintype.card H*b) x := by
-  refine ⟨orbitIn_average hw.1,?_⟩
+  refine ⟨zz4q hw.1,?_⟩
   intro y z hy hz
-  refine (c.product_difference (groupList H) (fun g => w (g•y)) (fun g => w (g•z))
+  refine (c.zz5q (groupList H) (fun g => w (g•y)) (fun g => w (g•z))
     (fun g _ => hw.1 _ _ (hy.trans (SameOrbit.smul y g)) (hz.trans (SameOrbit.smul z g)))).2.trans ?_
   have hh : ∀ g∈groupList H,c.cost (w (g•y)*(w (g•z))⁻¹)≤b := fun g _ =>
     hw.2 _ _ (hy.trans (SameOrbit.smul y g)) (hz.trans (SameOrbit.smul z g))
   calc
     _ ≤ ((groupList H).map (fun _ => b)).sum := List.sum_le_sum hh
-    _ = _ := by simp [List.map_const',groupList_length,List.sum_replicate, nsmul_eq_mul]
+    _ = _ := by simp [List.map_const',zz1h,List.sum_replicate, nsmul_eq_mul]
 
-lemma orbitIn_raise [Fintype H] (N : Subgroup G) [N.Normal] {w : X → G} {x : X}
+lemma zz77 [Fintype H] (N : Subgroup G) [N.Normal] {w : X → G} {x : X}
     (hw : OrbitIn (H:=H) N w x) :
     OrbitIn (H:=H) ⁅N,N⁆ (orbitAverage (H:=H) (fun y => w y*(w x)⁻¹)) x := by
   intro y z hy hz
-  apply orbitAverage_derived N
+  apply zz4z N
   · exact hy.symm.trans hz
   · intro g
     exact hw _ _ (hy.trans (SameOrbit.smul y g)) (SameOrbit.refl x)
 
-lemma contraction_bound [Fintype H] {L : Subgroup G} [L.Normal] (c : NormalCost L)
+lemma zz36 [Fintype H] {L : Subgroup G} [L.Normal] (c : NormalCost L)
     (w : X → G) (x y : X) (hxy : SameOrbit (H:=H) x y) (B : ℝ)
     (hm : ∀ z,SameOrbit (H:=H) x z → w z∈L)
     (hb : ∀ z,SameOrbit (H:=H) x z → c.cost (w z)≤B) :
     orbitAverage (H:=H) w y*(w x)⁻¹∈L ∧
     c.cost (orbitAverage (H:=H) w y*(w x)⁻¹) ≤ (Fintype.card H-1:ℝ)*B := by
   obtain ⟨g,hg⟩ := hxy.symm
-  obtain ⟨p,q,he⟩ := List.mem_iff_append.mp (groupList_mem g)
+  obtain ⟨p,q,he⟩ := List.mem_iff_append.mp (zz78 g)
   let a := (p.map (fun h => w (h•y))).prod
   let b := (q.map (fun h => w (h•y))).prod
   have hmem (h : H) : w (h•y)∈L := hm _ (hxy.trans (SameOrbit.smul y h))
@@ -6287,16 +6287,16 @@ lemma contraction_bound [Fintype H] {L : Subgroup G} [L.Normal] (c : NormalCost 
   rw [hid]
   refine ⟨L.mul_mem ha hc,?_⟩
   have hca : c.cost a≤(p.length:ℝ)*B  := by
-    simpa only [List.length_map] using c.list_bound_const (p.map (fun h => w (h•y)))
+    simpa only [List.length_map] using c.zz3o (p.map (fun h => w (h•y)))
       (by simpa using fun h (_ : h∈p) => hmem h) B
       (by simpa using fun h (_ : h∈p) => hcost h)
   have hcb : c.cost b≤(q.length:ℝ)*B  := by
-    simpa only [List.length_map] using c.list_bound_const (q.map (fun h => w (h•y)))
+    simpa only [List.length_map] using c.zz3o (q.map (fun h => w (h•y)))
       (by simpa using fun h (_ : h∈q) => hmem h) B
       (by simpa using fun h (_ : h∈q) => hcost h)
   have hn : (Fintype.card H:ℝ)=(p.length:ℝ)+1+(q.length:ℝ) := by
     have := congrArg List.length he
-    rw [groupList_length] at this
+    rw [zz1h] at this
     exact_mod_cast (by simpa [List.length_append,add_assoc,add_comm,add_left_comm] using this)
   calc
     _ ≤ c.cost a+c.cost b := by simpa [c.conj b hb'] using c.mul a ha _ hc
@@ -6335,19 +6335,19 @@ lemma orbitIn (h : Evolution (H:=H) w m v n) {N : Subgroup G} [N.Normal] {x : X}
     (hw : OrbitIn (H:=H) N w x) : OrbitIn (H:=H) N v x := by
   induction h with
   | refl => exact hw
-  | normalize _ a ih => exact orbitIn_normalize ih a
-  | average _ ih => exact orbitIn_average ih
+  | normalize _ a ih => exact zz34 ih a
+  | average _ ih => exact zz4q ih
 lemma orbitBound (h : Evolution (H:=H) w m v n) {L : Subgroup G} [L.Normal]
     {c : NormalCost L} {δ : ℝ} {x : X} (hw : OrbitBound (H:=H) c w (δ*m) x) :
     OrbitBound (H:=H) c v (δ*n) x := by
   induction h with
   | refl => exact hw
-  | normalize _ a ih => exact orbitBound_normalize ih a
+  | normalize _ a ih => exact zz4y ih a
   | average _ ih =>
-    simpa only [Nat.cast_mul,mul_left_comm] using orbitBound_average ih
+    simpa only [Nat.cast_mul,mul_left_comm] using zz5s ih
 end Evolution
 
-lemma evolve_finite [Fintype X] (w : X → G) (m : ℕ)
+lemma zz64 [Fintype X] (w : X → G) (m : ℕ)
     (Good : X → (X → G) → ℕ → Prop)
     (preserve : ∀ {v n u k},Evolution (H:=H) v n u k → ∀ x,Good x v n → Good x u k)
     (improve : ∀ {v n},Evolution (H:=H) w m v n → ∀ x,
@@ -6367,25 +6367,25 @@ lemma evolve_finite [Fintype X] (w : X → G) (m : ℕ)
       · exact preserve heu y (hv y hy)
   simpa using aux Finset.univ
 
-lemma orbit_raise_depth (N : Subgroup G) [N.Normal] (r : ℕ) (w : X → G) (m : ℕ)
+lemma zz69 (N : Subgroup G) [N.Normal] (r : ℕ) (w : X → G) (m : ℕ)
     (x : X) (hw : OrbitIn (H:=H) N w x) :
     ∃ v n,Evolution (H:=H) w m v n ∧ OrbitIn (H:=H) (Derived N r) v x := by
   induction r with
   | zero => exact ⟨w,m,.refl _ _,hw⟩
   | succ r ih =>
     obtain ⟨v,n,hev,hv⟩ := ih
-    exact ⟨_,_,(hev.normalize (v x)⁻¹).average,orbitIn_raise (Derived N r) hv⟩
+    exact ⟨_,_,(hev.normalize (v x)⁻¹).average,zz77 (Derived N r) hv⟩
 
-lemma all_orbits_derived [Fintype X] (N : Subgroup G) [N.Normal] (r : ℕ)
+lemma zz62 [Fintype X] (N : Subgroup G) [N.Normal] (r : ℕ)
     (w : X → G) (m : ℕ) (hw : ∀ x,OrbitIn (H:=H) N w x) :
     ∃ v n,Evolution (H:=H) w m v n ∧ ∀ x,OrbitIn (H:=H) (Derived N r) v x := by
-  apply evolve_finite w m (fun x v _ => OrbitIn (H:=H) (Derived N r) v x)
+  apply zz64 w m (fun x v _ => OrbitIn (H:=H) (Derived N r) v x)
   · intro v n u k he x hx
     exact he.orbitIn hx
   · intro v n he x
-    exact orbit_raise_depth N r v n x (he.orbitIn (hw x))
+    exact zz69 N r v n x (he.orbitIn (hw x))
 
-lemma contraction_iterate {L : Subgroup G} [L.Normal] (c : NormalCost L)
+lemma zz5i {L : Subgroup G} [L.Normal] (c : NormalCost L)
     (w : X → G) (m : ℕ) (x : X) (B : ℝ)
     (hm : ∀ y,SameOrbit (H:=H) x y → w y∈L)
     (hb : ∀ y,SameOrbit (H:=H) x y → c.cost (w y)≤B) (k : ℕ) :
@@ -6399,11 +6399,11 @@ lemma contraction_iterate {L : Subgroup G} [L.Normal] (c : NormalCost L)
     refine ⟨fun y => orbitAverage (H:=H) v y*(v x)⁻¹,?_,?_,?_⟩
     · convert hev.average.normalize (v x)⁻¹ using 1 ; simp [pow_succ,mul_left_comm,mul_comm]
     · intro y hy
-      exact (contraction_bound c v x y hy _ hm hb).1
+      exact (zz36 c v x y hy _ hm hb).1
     · intro y hy
-      convert (contraction_bound c v x y hy _ hm hb).2 using 1 ; ring
+      convert (zz36 c v x y hy _ hm hb).2 using 1 ; ring
 
-lemma contraction_rate (h m : ℕ) (hh : 0 < h) (hm : 0 < m) (B δ : ℝ) (hB : 0≤B) (hδ : 0 < δ) :
+lemma zz6o (h m : ℕ) (hh : 0 < h) (hm : 0 < m) (B δ : ℝ) (hB : 0≤B) (hδ : 0 < δ) :
     ∃ k : ℕ,2*(B*(h-1:ℝ)^k)≤δ*((h^k*m:ℕ):ℝ) := by
   have hh' : (0:ℝ)<h := by exact_mod_cast hh
   have hm' : (0:ℝ)< m := by exact_mod_cast hm
@@ -6427,7 +6427,7 @@ namespace EuclideanRamsey
 open scoped BigOperators
 variable {G : Type uGroup} {H : Type uAction} {X : Type uPoint} [Group G] [Group H] [MulAction H X] [Fintype H] [Fintype X]
 
-lemma orbit_make_small {L : Subgroup G} [L.Normal] (c : NormalCost L)
+lemma zz6j {L : Subgroup G} [L.Normal] (c : NormalCost L)
     (w : X → G) (m : ℕ) (hm : 0 < m) (x : X)
     (hw : OrbitIn (H:=H) L w x) (δ : ℝ) (hδ : 0 < δ) :
     ∃ v n,Evolution (H:=H) w m v n ∧ OrbitBound (H:=H) c v (δ*n) x := by
@@ -6440,8 +6440,8 @@ lemma orbit_make_small {L : Subgroup G} [L.Normal] (c : NormalCost L)
   have hbound : ∀ y,SameOrbit (H:=H) x y → c.cost (w₀ y)≤B := by
     intro y _
     exact Finset.single_le_sum (fun z _ => c.nonneg _) (Finset.mem_univ y)
-  obtain ⟨k,hk⟩ := contraction_rate (Fintype.card H) m Fintype.card_pos hm B δ hB hδ
-  obtain ⟨v,hev,hvm,hvb⟩ := contraction_iterate c w₀ m x B hmem hbound k
+  obtain ⟨k,hk⟩ := zz6o (Fintype.card H) m Fintype.card_pos hm B δ hB hδ
+  obtain ⟨v,hev,hvm,hvb⟩ := zz5i c w₀ m x B hmem hbound k
   refine ⟨v,(Fintype.card H)^k*m,(Evolution.normalize (.refl w m) (w x)⁻¹).trans hev,?_,?_⟩
   · intro y z hy hz
     exact L.mul_mem (hvm y hy) (L.inv_mem (hvm z hz))
@@ -6450,7 +6450,7 @@ lemma orbit_make_small {L : Subgroup G} [L.Normal] (c : NormalCost L)
     rw [c.inv _ (hvm z hz)] at hcm
     exact hcm.trans ((add_le_add (hvb y hy) (hvb z hz)).trans (by linarith))
 
-theorem finite_group_averaging (N : Subgroup G) [N.Normal] (r : ℕ)
+theorem zz4b (N : Subgroup G) [N.Normal] (r : ℕ)
     (c : NormalCost (Derived N r)) (letter : X → G)
     (hletter : ∀ x y,letter x*(letter y)⁻¹∈N) (δ : ℝ) (hδ : 0 < δ) :
     ∃ (w : X → G) (m : ℕ),OrbitWords (H:=H) letter w m ∧ 0 < m ∧
@@ -6458,13 +6458,13 @@ theorem finite_group_averaging (N : Subgroup G) [N.Normal] (r : ℕ)
         w x*(w y)⁻¹∈Derived N r ∧ c.cost (w x*(w y)⁻¹)≤δ*m := by
   have hstart : OrbitWords (H:=H) letter letter 1 := by
     simpa only [one_smul] using (OrbitWords.point (letter:=letter) (1:H))
-  obtain ⟨v,n,hev,hv⟩ := all_orbits_derived (H:=H) N r letter 1 (fun _ _ _ _ _ => hletter _ _)
+  obtain ⟨v,n,hev,hv⟩ := zz62 (H:=H) N r letter 1 (fun _ _ _ _ _ => hletter _ _)
   have hn : 0 < n := hev.positive Nat.zero_lt_one
-  obtain ⟨w,m,hew,hw⟩ := evolve_finite v n (fun x w m => OrbitBound (H:=H) c w (δ*m) x)
+  obtain ⟨w,m,hew,hw⟩ := zz64 v n (fun x w m => OrbitBound (H:=H) c w (δ*m) x)
     (by intro _ _ _ _ he x hx; exact he.orbitBound hx)
     (by
       intro u k he x
-      exact orbit_make_small c u k (he.positive hn) x (he.orbitIn (hv x)) δ hδ)
+      exact zz6j c u k (he.positive hn) x (he.orbitIn (hv x)) δ hδ)
   refine ⟨w,m,hew.words (hev.words hstart),hew.positive hn,?_⟩
   intro x y hxy
   exact ⟨(hw x).1 x y (SameOrbit.refl x) hxy,(hw x).2 x y (SameOrbit.refl x) hxy⟩
@@ -6513,32 +6513,32 @@ variable (P : GradedPaths ι G) (L : Subgroup G) [L.Normal]
 variable (hL : ∀ i,L ≤ singleFractions P.monoid P.diagonal i)
 
 def maxCost (g : G) : ℕ := Finset.univ.sup (fun i => P.singleCost i g)
-lemma single_le_maxCost (i : ι) (g : G) : P.singleCost i g ≤ P.maxCost g :=
+lemma zz1c (i : ι) (g : G) : P.singleCost i g ≤ P.maxCost g :=
   Finset.le_sup (f := fun j => P.singleCost j g) (Finset.mem_univ i)
 noncomputable def normalCost : NormalCost L where
   cost g := P.maxCost g
   nonneg g := Nat.cast_nonneg _
-  one := by simp [maxCost,P.singleCost_one]
+  one := by simp [maxCost,P.zz6v]
   inv g hg := by
     congr 1
     apply Finset.sup_congr rfl
     intro i _
-    exact P.singleCost_inv i (hL i hg)
+    exact P.zz6x i (hL i hg)
   conj g hg k := by
     congr 1
     apply Finset.sup_congr rfl
     intro i _
-    exact P.singleCost_conjugate i (hL i hg) k
+    exact P.zz4u i (hL i hg) k
   mul g hg h hh := by
     rw [← Nat.cast_add]
     apply Nat.cast_le.mpr
     apply Finset.sup_le
     intro i _
-    exact (P.singleCost_mul i (hL i hg) (hL i hh)).trans
-      (add_le_add (P.single_le_maxCost i g) (P.single_le_maxCost i h))
+    exact (P.zz6w i (hL i hg) (hL i hh)).trans
+      (add_le_add (P.zz1c i g) (P.zz1c i h))
 
 omit [Fintype ι] in
-lemma prod_single_eq (l : List ι) (hl : l.Nodup) (g : ι → G) (i : ι) :
+lemma zz70 (l : List ι) (hl : l.Nodup) (g : ι → G) (i : ι) :
     ((l.map (fun j => Pi.mulSingle j (g j))).prod) i=if i∈l then g i else 1 := by
   induction l with
   | nil => simp
@@ -6551,28 +6551,28 @@ lemma prod_single_eq (l : List ι) (hl : l.Nodup) (g : ι → G) (i : ι) :
 
 include hL in
 omit [L.Normal] in
-lemma bounded_tuple (g : ι → G) (hg : ∀ i,g i∈L) :
+lemma zz7c (g : ι → G) (hg : ∀ i,g i∈L) :
     P.BoundedFraction g (∑ i,P.singleCost i (g i)) := by
   classical
-  have hb := P.bounded_tuple_list (Finset.univ.toList) g (fun i => P.singleCost i (g i))
-    (fun i _ => P.singleCost_bounded i (hL i (hg i)))
+  have hb := P.zz61 (Finset.univ.toList) g (fun i => P.singleCost i (g i))
+    (fun i _ => P.zz05 i (hL i (hg i)))
   have he : ((Finset.univ.toList.map (fun i => Pi.mulSingle i (g i))).prod)=g := by
     ext i
-    simpa using prod_single_eq Finset.univ.toList (Finset.nodup_toList _) g i
+    simpa using zz70 Finset.univ.toList (Finset.nodup_toList _) g i
   rw [he] at hb
   simpa using hb
 
 omit [L.Normal] in
-lemma correction_cost (g : ι → G) (hg : ∀ i,g i∈L) (B : ℝ)
+lemma zz6u (g : ι → G) (hg : ∀ i,g i∈L) (B : ℝ)
     (hc : ∀ i,(P.normalCost L hL).cost (g i)≤B) :
     ∃ u v m n,P.Holds u m ∧ P.Holds v n ∧ g=u*v⁻¹ ∧
       (m+n:ℕ)≤(Fintype.card ι:ℝ)*B := by
-  obtain ⟨u,v,m,n,hu,hv,he,hn⟩ := P.bounded_tuple L hL g hg
+  obtain ⟨u,v,m,n,hu,hv,he,hn⟩ := P.zz7c L hL g hg
   refine ⟨u,v,m,n,hu,hv,he,?_⟩
   calc
     ((m+n:ℕ):ℝ) ≤ ∑ i,(P.singleCost i (g i):ℝ) := by exact_mod_cast hn
     _ ≤ ∑ i,B := Finset.sum_le_sum (fun i _ =>
-      (Nat.cast_le.mpr (P.single_le_maxCost i (g i))).trans (hc i))
+      (Nat.cast_le.mpr (P.zz1c i (g i))).trans (hc i))
     _ = _ := by simp
 end GradedPaths
 end EuclideanRamsey
@@ -6591,7 +6591,7 @@ lemma OrbitWords.path {a : ι → FiniteEuclidean} (z : X → FiniteEuclidean)
   | point h => simpa using (Path.copy (a:=a) _ (hq h))
   | mul _ _ ihu ihv => simpa only [Nat.cast_add,mul_add,Pi.mul_def] using ihu.mul ihv
 
-theorem averaged_equal_endpoints (a : ι → FiniteEuclidean) (ha : Function.Injective a)
+theorem zz2z (a : ι → FiniteEuclidean) (ha : Function.Injective a)
     (z : X → FiniteEuclidean) (f g : ι → X) (q δ : ℝ) (hq : 0 < q) (hδ : 0 < δ)
     (hf : ∀ h : H,CopyPath a 1 (fun i => z (h • f i)))
     (hg : ∀ h : H,CopyPath a q (fun i => z (h • g i)))
@@ -6602,12 +6602,12 @@ theorem averaged_equal_endpoints (a : ι → FiniteEuclidean) (ha : Function.Inj
   let L := Derived N (Fintype.card ι-2)
   let P := unitGraded a
   have hL : ∀ i,L ≤ singleFractions P.monoid P.diagonal i := by
-    apply derived_subset_single N (Fintype.card ι-2) ι P.monoid P.diagonal
-      (unit_pair_inverse a) (unit_pair_coverage a ha)
+    apply zz4n N (Fintype.card ι-2) ι P.monoid P.diagonal
+      (zz31 a) (zz5l a ha)
     omega
   let c := P.normalCost L hL
-  obtain ⟨w,m,hw,hm,hwm⟩ := finite_group_averaging (H:=H) N (Fintype.card ι-2)
-    c (fun x => FreeGroup.of (z x)) (fun x y => letter_difference_mem (z x) (z y)) δ hδ
+  obtain ⟨w,m,hw,hm,hwm⟩ := zz4b (H:=H) N (Fintype.card ι-2)
+    c (fun x => FreeGroup.of (z x)) (fun x y => zz4k (z x) (z y)) δ hδ
   let Dp : ι → LetterGroup := fun i => w (f i)
   let Dm : ι → LetterGroup := fun i => w (g i)
   have hp : Path a Dp (m:ℝ) := by simpa using hw.path z f 1 hf
@@ -6622,7 +6622,7 @@ theorem averaged_equal_endpoints (a : ι → FiniteEuclidean) (ha : Function.Inj
     refine ⟨(inferInstance : L.Normal).conj_mem _ (L.inv_mem hmem) _,?_⟩
     rw [c.conj _ (L.inv_mem hmem),c.inv _ hmem]
     exact hcost
-  obtain ⟨u,v,b,e,hu,hv,he,hbe⟩ := P.correction_cost L hL r (fun i => (hrc i).1)
+  obtain ⟨u,v,b,e,hu,hv,he,hbe⟩ := P.zz6u L hL r (fun i => (hrc i).1)
     (δ*m) (fun i => (hrc i).2)
   have heq : Dp*u=Dm*v := by
     have ht := congrArg (fun t => Dp*t*v) he
@@ -6644,14 +6644,14 @@ open scoped BigOperators
 noncomputable def permute {ℓ : ℕ} (σ : Equiv.Perm (Fin ℓ)) :
     EuclideanSpace ℝ (Fin ℓ) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin ℓ) :=
   LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ σ
-@[simp] lemma permute_apply {ℓ : ℕ} (σ : Equiv.Perm (Fin ℓ))
+@[simp] lemma zz7o {ℓ : ℕ} (σ : Equiv.Perm (Fin ℓ))
     (x : EuclideanSpace ℝ (Fin ℓ)) (j : Fin ℓ) : permute σ x j=x (σ.symm j) := rfl
 lemma permute_mul {ℓ : ℕ} (σ τ : Equiv.Perm (Fin ℓ)) (x : EuclideanSpace ℝ (Fin ℓ)) :
     permute (σ*τ) x=permute σ (permute τ x) := by ext j; rfl
 @[simp] lemma permute_one {ℓ : ℕ} (x : EuclideanSpace ℝ (Fin ℓ)) :
     permute 1 x=x := by ext j; rfl
 
-theorem permutation_equal_endpoints {s d ℓ : ℕ} (a : Fin s → EuclideanSpace ℝ (Fin d))
+theorem zz1u {s d ℓ : ℕ} (a : Fin s → EuclideanSpace ℝ (Fin d))
     (ha : Function.Injective a) (f g : Fin s → EuclideanSpace ℝ (Fin ℓ))
     (q δ : ℝ) (hq : 0 < q) (hδ : 0 < δ)
     (hf : ∀ i j,‖f i-f j‖^2=‖a i-a j‖^2)
@@ -6675,7 +6675,7 @@ theorem permutation_equal_endpoints {s d ℓ : ℕ} (a : Fin s → EuclideanSpac
       z (h • ((σ i,i):X))=FiniteEuclidean.embed ℓ (permute h (g i)) := by
     change FiniteEuclidean.embed ℓ (permute (h*σ i) (f i))=_
     rw [permute_mul,hσ']
-  have ht := averaged_equal_endpoints (H:=H) (X:=X) (fun i => FiniteEuclidean.embed d (a i))
+  have ht := zz2z (H:=H) (X:=X) (fun i => FiniteEuclidean.embed d (a i))
     ((FiniteEuclidean.embed d).injective.comp ha) z (fun i => (1,i)) (fun i => (σ i,i))
     q δ hq hδ
   simp only [Fintype.card_fin] at ht
@@ -6733,10 +6733,10 @@ open Set
 
 namespace EuclideanRamsey
 
-theorem fieldCriterion_ramsey {s d : ℕ} (a : Fin s → Space d)
+theorem zz4m {s d : ℕ} (a : Fin s → Space d)
     (hs : 2 ≤ s) (hd : 1 ≤ d) (ha : Function.Injective a)
     (h : FieldCriterion a) : Ramsey a := by
-  have hreal := fieldCriterion_realCriterion a h
+  have hreal := zz1o a h
   have hpaths : ∀ n : ℕ,1 ≤ n → ∃ w lmb μ,
       Path (fun i => FiniteEuclidean.embed d (a i)) w lmb ∧
       Path (fun i => FiniteEuclidean.embed d (a i)) w μ ∧
@@ -6748,10 +6748,10 @@ theorem fieldCriterion_ramsey {s d : ℕ} (a : Fin s → Space d)
     let δ : ℝ := 1/(4*n*s)
     have hη : 0<η := by dsimp [η]; positivity
     have hδ : 0<δ := by dsimp [δ]; positivity
-    obtain ⟨ℓ,hℓ,f,g,hf,hg,hperm⟩ := realCriterion_two_scale a hd (by omega) hreal η hη
+    obtain ⟨ℓ,hℓ,f,g,hf,hg,hperm⟩ := zz39 a hd (by omega) hreal η hη
     have hq : 0<η/(1+η) := div_pos hη (by linarith)
     obtain ⟨w,lmb,μ,hp,hm,hlmb,hμ,hr⟩ :=
-      permutation_equal_endpoints a ha f g (η/(1+η)) δ hq hδ hf hg hperm
+      zz1u a ha f g (η/(1+η)) δ hq hδ hf hg hperm
     refine ⟨w,lmb,μ,hp,hm,hlmb,lt_of_le_of_lt hr ?_⟩
     have hq' : η/(1+η)<η := (div_lt_iff₀ (by linarith : 0<1+η)).mpr (by nlinarith)
     have he : η+(s:ℝ)*δ=1/(2*n) := by
@@ -6764,9 +6764,9 @@ theorem fieldCriterion_ramsey {s d : ℕ} (a : Fin s → Space d)
     rw [← he] at hhalf
     linarith
   intro r hr
-  obtain ⟨D,hD,hmono⟩ := finite_coloring_compactness
+  obtain ⟨D,hD,hmono⟩ := zz1w
     (fun i => FiniteEuclidean.embed d (a i)) r
-    (fun c => paths_monochromatic _ hpaths c)
+    (fun c => zz5d _ hpaths c)
   refine ⟨D,hD,?_⟩
   intro c
   obtain ⟨b,hb,k,hk⟩ := hmono c
@@ -6774,11 +6774,11 @@ theorem fieldCriterion_ramsey {s d : ℕ} (a : Fin s → Space d)
   intro i j
   rw [dist_eq_norm,dist_eq_norm,hb,← map_sub,LinearIsometry.norm_map]
 
-theorem classification {s d : ℕ} (a : Fin s → Space d)
+theorem zz58 {s d : ℕ} (a : Fin s → Space d)
     (hs : 2 ≤ s) (hd : 1 ≤ d) (ha : Function.Injective a)
     (hspan : affineSpan ℝ (Set.range a) = ⊤) :
     Ramsey a ↔ FieldCriterion a :=
-  ⟨ramsey_fieldCriterion a (by omega) hspan,fieldCriterion_ramsey a hs hd ha⟩
+  ⟨zz4j a (by omega) hspan,zz4m a hs hd ha⟩
 end EuclideanRamsey
 
 namespace EuclideanRamsey
@@ -6808,7 +6808,7 @@ open scoped TensorProduct BigOperators RealInnerProductSpace Matrix
 
 namespace EuclideanRamsey.Quadratic
 
-theorem field_rightInverse {F ι ν : Type*} [Field F]
+theorem zz5z {F ι ν : Type*} [Field F]
     [Fintype ι] [Fintype ν] [DecidableEq ι] [DecidableEq ν]
     (E : Matrix ι ν F) (hE : LinearIndependent F E.row) :
     ∃ S : Matrix ν ι F, E * S = 1 := by
@@ -6849,7 +6849,7 @@ theorem lift_kernel {F B ι ν : Type*} [Field F] [CommRing B]
     (D : Matrix ι ν B) (hrows : LinearIndependent F (D.map μ).row)
     (h : ν → F) (hh : D.map μ *ᵥ h = 0) :
     ∃ z : ν → B, D *ᵥ z = 0 ∧ (fun q => μ (z q)) = h := by
-  obtain ⟨S, hS⟩ := field_rightInverse (D.map μ) hrows
+  obtain ⟨S, hS⟩ := zz5z (D.map μ) hrows
   let J : Matrix ν ι B := S.map σ
   let M : Matrix ι ι B := D * J
   let b : ν → B := fun q => σ (h q)
@@ -6911,7 +6911,7 @@ def augmentedQuadraticRows {s d : ℕ} (a : Fin s → Space d) :
     Matrix (Fin s) (QuadraticIndex d) (Coeff a) :=
   fun i q => augmented a i q.1 * augmented a i q.2
 
-theorem sphere_field_quadratic {s d : ℕ} (a : Fin s → Space d)
+theorem zz3v {s d : ℕ} (a : Fin s → Space d)
     (hsphere : ∃ c : Space d, ∃ r : ℝ, ∀ i, dist (a i) c = r) :
     ∃ h : QuadraticIndex d → Coeff a,
       augmentedQuadraticRows a *ᵥ h = 0 ∧
@@ -6962,7 +6962,7 @@ theorem sphere_field_quadratic {s d : ℕ} (a : Fin s → Space d)
     augmented, h, mul_ite, ite_mul, pow_two, mul_comm, mul_left_comm,
     mul_assoc] using hdesc
 
-theorem quadraticIndependent_fieldCriterion {s d : ℕ} (a : Fin s → Space d)
+theorem zz0u {s d : ℕ} (a : Fin s → Space d)
     (hrows : LinearIndependent (Coeff a) (augmentedQuadraticRows a).row)
     (h : QuadraticIndex d → Coeff a)
     (hzero : augmentedQuadraticRows a *ᵥ h = 0)
@@ -7003,7 +7003,7 @@ theorem quadraticIndependent_fieldCriterion {s d : ℕ} (a : Fin s → Space d)
   · intro j k
     exact (congrFun hm (some j, some k)).trans (hspatial j k)
 
-theorem spherical_quadraticIndependent_ramsey {s d : ℕ} (a : Fin s → Space d)
+theorem zz0m {s d : ℕ} (a : Fin s → Space d)
     (hs : 0 < s) (ha : Function.Injective a)
     (hspan : affineSpan ℝ (Set.range a) = ⊤)
     (hsphere : ∃ c : Space d, ∃ r : ℝ, ∀ i, dist (a i) c = r)
@@ -7013,7 +7013,7 @@ theorem spherical_quadraticIndependent_ramsey {s d : ℕ} (a : Fin s → Space d
   classical
   by_cases hs1 : s = 1
   · subst s
-    exact singleton_ramsey a
+    exact zz6g a
   have hs2 : 2 ≤ s := by omega
   have hd : 1 ≤ d := by
     by_contra hd
@@ -7022,9 +7022,9 @@ theorem spherical_quadraticIndependent_ramsey {s d : ℕ} (a : Fin s → Space d
     have he : a ⟨0, by omega⟩ = a ⟨1, by omega⟩ := Subsingleton.elim _ _
     have hi := congrArg Fin.val (ha he)
     norm_num at hi
-  obtain ⟨h, hzero, hspatial⟩ := sphere_field_quadratic a hsphere
-  apply (classification a hs2 hd ha hspan).mpr
-  exact quadraticIndependent_fieldCriterion a hrows h hzero hspatial
+  obtain ⟨h, hzero, hspatial⟩ := zz3v a hsphere
+  apply (zz58 a hs2 hd ha hspan).mpr
+  exact zz0u a hrows h hzero hspatial
 
 end EuclideanRamsey
 
@@ -7044,12 +7044,12 @@ noncomputable section
 namespace EuclideanRamsey.CircleConsequence
 
 /-- Every five-point subset of a circle is Ramsey. -/
-theorem five_circle_points_ramsey (a : Fin 5 → Space 2)
+theorem zz2i (a : Fin 5 → Space 2)
     (ha : Function.Injective a) (c : Space 2) (r : ℝ)
     (hc : ∀ i, dist (a i) c = r) : Ramsey a := by
-  exact spherical_quadraticIndependent_ramsey a (by decide) ha
-    (circle_five_affineSpan a ha c r hc) ⟨c, r, hc⟩
-    (circle_five_rows_independent a ha c r hc)
+  exact zz0m a (by decide) ha
+    (zz19 a ha c r hc) ⟨c, r, hc⟩
+    (zz1q a ha c r hc)
 
 end EuclideanRamsey.CircleConsequence
 
@@ -7067,7 +7067,7 @@ namespace KiteObstruction
 
 /-- An additive function which intertwines the two real embeddings of ℚ(√2).
 It takes a nonzero value at 1. -/
-private theorem exists_twist :
+private theorem zz7f :
     ∃ D : ℝ →+ ℝ, D 1 ≠ 0 ∧ ∀ x : ℝ, D (Real.sqrt 2 * x) = -(Real.sqrt 2) * D x := by
   obtain ⟨f, hf⟩ := Module.Projective.exists_dual_eq_one ℚ (one_ne_zero : (1 : ℝ) ≠ 0)
   let F : ℝ →+ ℝ := (Rat.castHom ℝ).toAddMonoidHom.comp f.toAddMonoidHom
@@ -7116,7 +7116,7 @@ theorem impossible {n : ℕ} {Y : Set (EuclideanSpace ℝ (Fin n))}
     False := by
   classical
   let : Fintype Y := hY.1.fintype
-  obtain ⟨D, hD, htwist⟩ := exists_twist
+  obtain ⟨D, hD, htwist⟩ := zz7f
   let B (a t : Y) := D (dist (a : EuclideanSpace ℝ (Fin n)) t ^ 2)
   let s := Real.sqrt 2
   have hs : 0 < s := Real.sqrt_pos.mpr (by norm_num)
@@ -7169,7 +7169,7 @@ private lemma b_pos : 0 < b := by
   apply Real.sqrt_pos.mpr
   nlinarith [(mul_pos a_bounds.1 (sub_pos.mpr a_bounds.2))]
 
-theorem point_injective : Function.Injective point := by
+theorem zz4p : Function.Injective point := by
   intro i j heq
   have hx := congrArg (fun x : Plane => x 0) heq
   have hy := congrArg (fun x : Plane => x 1) heq
@@ -7190,7 +7190,7 @@ theorem diameter : dist (point 1) (point 0) = 2 := by
   rw [EuclideanSpace.dist_eq, Fin.sum_univ_two]
   norm_num [point, Real.dist_eq]
 
-theorem distance_profile {n : ℕ} (Q : Plane →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
+theorem zz6m {n : ℕ} (Q : Plane →ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     (t v : EuclideanSpace ℝ (Fin n)) :
     dist (t + Q (point 2)) v ^ 2 + dist (t + Q (point 3)) v ^ 2 =
       2 * dist (t + Q (point 0)) v ^ 2 +
@@ -7230,8 +7230,8 @@ theorem kite_ramsey : Erdos174.IsRamsey K := by
   intro k hk
   by_cases hk2 : 2 ≤ k
   · obtain ⟨d, _, hd⟩ :=
-      OAI.EuclideanRamsey.CircleConsequence.five_circle_points_ramsey
-        point point_injective 0 1 on_circle k hk2
+      OAI.EuclideanRamsey.CircleConsequence.zz2i
+        point zz4p 0 1 on_circle k hk2
     refine ⟨d, ?_⟩
     intro c
     obtain ⟨p, hp, j, hj⟩ := hd c
@@ -7244,26 +7244,26 @@ theorem kite_ramsey : Erdos174.IsRamsey K := by
     subst k
     exact ⟨2, fun c => ⟨Subtype.val, Congruent.refl _, 0, fun _ => Subsingleton.elim _ _⟩⟩
 
-theorem kite_not_subtransitive : ¬ Erdos174.IsSubtransitive K := by
+theorem zz48 : ¬ Erdos174.IsSubtransitive K := by
   rintro ⟨m, Y, hY, p, hp, hpY⟩
   let pts (i : Fin 5) : K := ⟨point i, Set.mem_range_self i⟩
   let B (i : Fin 5) := p (pts i)
   let U (i : Fin 5) : Y := ⟨B i, hpY (pts i)⟩
   have hcong : OAI.EuclideanRamsey.Congruent point B :=
     fun i j => (hp.dist_eq (pts i) (pts j)).symm
-  have hspan := OAI.EuclideanRamsey.CircleConsequence.circle_five_affineSpan
-    point point_injective 0 1 on_circle
-  obtain ⟨Q, t, hB⟩ := OAI.EuclideanRamsey.congruent_linearIsometry point B 0 hspan hcong
+  have hspan := OAI.EuclideanRamsey.CircleConsequence.zz19
+    point zz4p 0 1 on_circle
+  obtain ⟨Q, t, hB⟩ := OAI.EuclideanRamsey.zz10 point B 0 hspan hcong
   apply KiteObstruction.impossible hY (U 2) (U 3) (U 0) (U 1)
   · exact (hcong 1 0).trans diameter
   · intro v
     change dist (B 2) v ^ 2 + dist (B 3) v ^ 2 =
       2 * dist (B 0) v ^ 2 + Real.sqrt 2 * (dist (B 1) v ^ 2 - dist (B 0) v ^ 2)
-    simpa only [hB] using distance_profile Q t v
+    simpa only [hB] using zz6m Q t v
 
 end KiteGeometry
 
 theorem OMA.disproof : ¬ (type_of% @Erdos174.erdos_174.variants.leader_russell_walters) := by
   intro h
-  exact KiteGeometry.kite_not_subtransitive
+  exact KiteGeometry.zz48
     ((h _ (Set.finite_range KiteGeometry.point)).mp KiteGeometry.kite_ramsey)

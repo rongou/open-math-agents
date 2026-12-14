@@ -118,11 +118,11 @@ lemma branch_fits {s : Word} {p : Rule} {x : X} (hx : x ∈ branches (tree s p))
   exact (hx s.length).1.elim (fun h => h.eq_of_length (by simp))
     (fun h => (h.eq_of_length (by simp)).symm)
 
-def MonoTree (f : X → Y) : Prop := ∃ T, IsTree T ∧ Bushy2 T ∧
+def X88 (f : X → Y) : Prop := ∃ T, IsTree T ∧ Bushy2 T ∧
     ∃ c : Y, ∀ x ∈ branches T, f x = c
 
 lemma mono_of_rule {f : X → Y} {s : Word} {p : Rule} {c : Y}
-    (h : ∀ x, fits s p x → f x = c) : MonoTree f :=
+    (h : ∀ x, fits s p x → f x = c) : X88 f :=
   ⟨tree s p, tree_ok s p, tree_bushy s p, c, fun x hx => h x (branch_fits hx)⟩
 
 lemma fits_deeper {s : Word} {p : Rule} {x y : X} (hx : fits s p x) {n : ℕ}
@@ -138,7 +138,7 @@ lemma fits_deeper {s : Word} {p : Rule} {x y : X} (hx : fits s p x) {n : ℕ}
 
 /-- A finite image becomes a singleton above a longer stem by continuity. -/
 lemma mono_of_finite {f : X → Y} (hf : Continuous f) {s : Word} {p : Rule} {K : Set Y}
-    (hK : K.Finite) (h : ∀ x, fits s p x → f x ∈ K) : MonoTree f := by
+    (hK : K.Finite) (h : ∀ x, fits s p x → f x ∈ K) : X88 f := by
   classical
   by_cases he : ∃ x, fits s p x
   · obtain ⟨x,hx⟩ := he
@@ -165,22 +165,22 @@ noncomputable def digit (p : Move) : Fin 4 := p.2.choose
 
 lemma digit_ok (p : Move) : p.1 (digit p) = true := p.2.choose_spec.choose_spec.2.1
 
-noncomputable def follow (s : Word) (p : Rule) (n : ℕ) : Fin 4 :=
+noncomputable def X89 (s : Word) (p : Rule) (n : ℕ) : Fin 4 :=
   if h : n < s.length then s[n] else
-    digit (p (List.ofFn fun i : Fin n => follow s p i.val))
+    digit (p (List.ofFn fun i : Fin n => X89 s p i.val))
 termination_by n
 
-lemma follow_fits (s : Word) (p : Rule) : fits s p (follow s p) := by
+lemma follow_fits (s : Word) (p : Rule) : fits s p (X89 s p) := by
   constructor
   · change List.ofFn _ = s
     apply List.ext_getElem
     · simp
     · intro i hi hi'
       simp only [List.getElem_ofFn]
-      rw [follow, dif_pos hi']
+      rw [X89, dif_pos hi']
   · intro n hn
-    conv in follow s p n => rw [follow]
-    simpa [dif_neg (by omega : ¬ n < s.length), seg] using digit_ok (p (seg (follow s p) n))
+    conv in X89 s p n => rw [X89]
+    simpa [dif_neg (by omega : ¬ n < s.length), seg] using digit_ok (p (seg (X89 s p) n))
 
 lemma fits_graft {s : Word} {p q : Rule} {x y : X} (hx : fits s p x) {m : ℕ}
     (hm : s.length ≤ m) (he : ∀ i < m, q (seg x i) = p (seg x i))
@@ -321,7 +321,7 @@ lemma closed_all_paths {Z : Type*} [TopologicalSpace Z] (s : Word) {C : Set (Z �
     Filter.eventually_all.mpr fun j => near_eq
       ((continuous_apply (seg x j)).comp (continuous_snd : Continuous (@Prod.snd Z Rule))) (z,p)
   filter_upwards [hfix, (continuous_fst : Continuous (@Prod.fst Z Rule)).continuousAt hA] with q hq hz
-  let y := follow (seg x m) q.2
+  let y := X89 (seg x m) q.2
   have hy := follow_fits (seg x m) q.2
   intro bad
   exact @hAB (q.1,y) ⟨hz, hVB (hn (cyl_anti (seg_le x (le_max_left ..)) hy.1))⟩
@@ -340,7 +340,7 @@ lemma big_mono {s : Word} {U V : Set X} (h : U ⊆ V) : Big s U → Big s V :=
 /-- Without a constant subtree, at each stem and for each fixed count there is an
 output length at which that many prefixes cannot cover the image of a binary subtree.
 Otherwise compactness gives a single rule whose image is finite. -/
-lemma small_tags {f : X → Y} (hf : Continuous f) (hno : ¬ MonoTree f) (s : Word) (m : ℕ) :
+lemma small_tags {f : X → Y} (hf : Continuous f) (hno : ¬ X88 f) (s : Word) (m : ℕ) :
     ∃ n, ∀ z : Fin m → Y, ¬ Big s {x | ∃ j, tag n (f x) = tag n (z j)} := by
   classical
   by_contra! hn
@@ -404,7 +404,7 @@ lemma small_colors {f : X → Y} {s : Word} {n m : ℕ}
 output test realizes all prescriptions. Color each candidate set by a failing
 stem. Two disjoint sets of the same color either force an empty image or force an
 image covered by the few labels left outside their union. -/
-lemma split_forest (kn : KneserBound) {f : X → Y} (hf : Continuous f) (hno : ¬MonoTree f)
+lemma split_forest (kn : KneserBound) {f : X → Y} (hf : Continuous f) (hno : ¬X88 f)
     {ι : Type} [Fintype ι] (s : ι → Word) (b : ι → Prop) :
     ∃ U : Set Y, IsClopen U ∧ ∀ i, Big (s i) {x | b i ↔ f x ∈ U} := by
   classical
@@ -486,7 +486,7 @@ lemma decode_open {f : X → Y} (hf : Continuous f) (n : ℕ) (d : Fin 4) :
 
 /-- Keep any finite set of rule entries, then split at a deeper level according
 to the desired input digit. This makes that digit test recoverable from the output. -/
-lemma decode_dense (kn : KneserBound) {f : X → Y} (hf : Continuous f) (hno : ¬MonoTree f)
+lemma decode_dense (kn : KneserBound) {f : X → Y} (hf : Continuous f) (hno : ¬X88 f)
     (n : ℕ) (d : Fin 4) : Dense (decodeSet f n d) := by
   classical
   rw [dense_iff_inter_open]
@@ -527,7 +527,7 @@ lemma decode_dense (kn : KneserBound) {f : X → Y} (hf : Continuous f) (hno : �
 lemma miller_of_kneser (kn : KneserBound) : type_of% @OMA.S_mo_199408.main := by
   classical
   intro f hf
-  by_cases hm : MonoTree f
+  by_cases hm : X88 f
   · obtain ⟨T,hT,hB,hc⟩ := hm
     exact ⟨T,hT,hB,Or.inr hc⟩
   have hd := dense_iInter_of_isOpen
@@ -571,17 +571,17 @@ THE SOFTWARE.
 
 namespace ProofsInTheBook.Chapter39
 
-abbrev KneserVertex (n k : ℕ) : Type := {s : Finset (Fin n) // s.card = k}
+abbrev X33 (n k : ℕ) : Type := {s : Finset (Fin n) // s.card = k}
 
-instance (n k : ℕ) : Fintype (KneserVertex n k) := by
-  dsimp [KneserVertex]
+instance (n k : ℕ) : Fintype (X33 n k) := by
+  dsimp [X33]
   infer_instance
 
-instance (n k : ℕ) : DecidableEq (KneserVertex n k) := by
-  dsimp [KneserVertex]
+instance (n k : ℕ) : DecidableEq (X33 n k) := by
+  dsimp [X33]
   infer_instance
 
-def kneserGraph (n k : ℕ) : SimpleGraph (KneserVertex n k) where
+def X78 (n k : ℕ) : SimpleGraph (X33 n k) where
   Adj a b := a ≠ b ∧ Disjoint (a : Finset (Fin n)) (b : Finset (Fin n))
   symm := ⟨by
     intro a b h
@@ -590,111 +590,111 @@ def kneserGraph (n k : ℕ) : SimpleGraph (KneserVertex n k) where
     intro a h
     exact h.1 rfl⟩
 
-structure SignedSubset (n : ℕ) where
+structure X5 (n : ℕ) where
   pos : Finset (Fin n)
   neg : Finset (Fin n)
   disjoint : Disjoint pos neg
 
 end ProofsInTheBook.Chapter39
 
-namespace ProofsInTheBook.Chapter39.SignedSubset
+namespace ProofsInTheBook.Chapter39.X5
 
-def antipode {n : ℕ} (X : SignedSubset n) : SignedSubset n where
+def X11 {n : ℕ} (X : X5 n) : X5 n where
   pos := X.neg
   neg := X.pos
   disjoint := X.disjoint.symm
 
-def Nonzero {n : ℕ} (X : SignedSubset n) : Prop :=
+def X72 {n : ℕ} (X : X5 n) : Prop :=
   X.pos.Nonempty ∨ X.neg.Nonempty
 
-theorem antipode_nonzero {n : ℕ} (X : SignedSubset n) :
-    X.antipode.Nonzero ↔ X.Nonzero := by
-  simp [Nonzero, antipode, or_comm]
+theorem antipode_nonzero {n : ℕ} (X : X5 n) :
+    X.X11.X72 ↔ X.X72 := by
+  simp [X72, X11, or_comm]
 
-def card {n : ℕ} (X : SignedSubset n) : ℕ :=
+def card {n : ℕ} (X : X5 n) : ℕ :=
   X.pos.card + X.neg.card
 
-theorem card_antipode {n : ℕ} (X : SignedSubset n) :
-    X.antipode.card = X.card := by
-  simp [card, antipode, Nat.add_comm]
+theorem card_antipode {n : ℕ} (X : X5 n) :
+    X.X11.card = X.card := by
+  simp [card, X11, Nat.add_comm]
 
-theorem card_pos_of_nonzero {n : ℕ} {X : SignedSubset n} (hX : X.Nonzero) :
+theorem card_pos_of_nonzero {n : ℕ} {X : X5 n} (hX : X.X72) :
     0 < X.card := by
   rcases hX with hpos | hneg
   · simp [card, Finset.card_pos.2 hpos]
   · simp [card, Finset.card_pos.2 hneg]
 
-def support {n : ℕ} (X : SignedSubset n) : Finset (Fin n) :=
+def X31 {n : ℕ} (X : X5 n) : Finset (Fin n) :=
   X.pos ∪ X.neg
 
-theorem support_antipode {n : ℕ} (X : SignedSubset n) :
-    X.antipode.support = X.support := by
+theorem support_antipode {n : ℕ} (X : X5 n) :
+    X.X11.X31 = X.X31 := by
   ext i
-  simp [support, antipode, or_comm]
+  simp [X31, X11, or_comm]
 
-theorem support_nonempty_iff_nonzero {n : ℕ} (X : SignedSubset n) :
-    X.support.Nonempty ↔ X.Nonzero := by
-  simp [support, Nonzero]
+theorem support_nonempty_iff_nonzero {n : ℕ} (X : X5 n) :
+    X.X31.Nonempty ↔ X.X72 := by
+  simp [X31, X72]
 
-noncomputable def maxSupport {n : ℕ} (X : SignedSubset n) (hX : X.Nonzero) : Fin n :=
-  X.support.max' ((support_nonempty_iff_nonzero X).mpr hX)
+noncomputable def X83 {n : ℕ} (X : X5 n) (hX : X.X72) : Fin n :=
+  X.X31.max' ((support_nonempty_iff_nonzero X).mpr hX)
 
-theorem maxSupport_mem_support {n : ℕ} (X : SignedSubset n) (hX : X.Nonzero) :
-    X.maxSupport hX ∈ X.support := by
+theorem maxSupport_mem_support {n : ℕ} (X : X5 n) (hX : X.X72) :
+    X.X83 hX ∈ X.X31 := by
   exact Finset.max'_mem _ _
 
-theorem maxSupport_antipode {n : ℕ} (X : SignedSubset n) (hX : X.Nonzero) :
-    X.antipode.maxSupport ((antipode_nonzero X).mpr hX) = X.maxSupport hX := by
+theorem maxSupport_antipode {n : ℕ} (X : X5 n) (hX : X.X72) :
+    X.X11.X83 ((antipode_nonzero X).mpr hX) = X.X83 hX := by
   apply le_antisymm
   · apply Finset.max'_le
     intro y hy
-    have hy' : y ∈ X.support := by
+    have hy' : y ∈ X.X31 := by
       simpa [support_antipode] using hy
     exact Finset.le_max' _ y hy'
   · apply Finset.max'_le
     intro y hy
-    have hy' : y ∈ X.antipode.support := by
+    have hy' : y ∈ X.X11.X31 := by
       simpa [support_antipode] using hy
     exact Finset.le_max' _ y hy'
 
-noncomputable def maxSupportPositive {n : ℕ} (X : SignedSubset n) (hX : X.Nonzero) : Bool :=
-  decide (X.maxSupport hX ∈ X.pos)
+noncomputable def X70 {n : ℕ} (X : X5 n) (hX : X.X72) : Bool :=
+  decide (X.X83 hX ∈ X.pos)
 
-theorem maxSupportPositive_antipode {n : ℕ} (X : SignedSubset n) (hX : X.Nonzero) :
-    X.antipode.maxSupportPositive ((antipode_nonzero X).mpr hX) =
-      !(X.maxSupportPositive hX) := by
-  unfold maxSupportPositive
+theorem maxSupportPositive_antipode {n : ℕ} (X : X5 n) (hX : X.X72) :
+    X.X11.X70 ((antipode_nonzero X).mpr hX) =
+      !(X.X70 hX) := by
+  unfold X70
   rw [maxSupport_antipode]
-  change decide (X.maxSupport hX ∈ X.neg) = !decide (X.maxSupport hX ∈ X.pos)
-  by_cases hpos : X.maxSupport hX ∈ X.pos
-  · have hnotneg : X.maxSupport hX ∉ X.neg := by
+  change decide (X.X83 hX ∈ X.neg) = !decide (X.X83 hX ∈ X.pos)
+  by_cases hpos : X.X83 hX ∈ X.pos
+  · have hnotneg : X.X83 hX ∉ X.neg := by
       intro hneg
       exact (Finset.disjoint_left.mp X.disjoint) hpos hneg
     simp [hpos, hnotneg]
-  · have hneg : X.maxSupport hX ∈ X.neg := by
+  · have hneg : X.X83 hX ∈ X.neg := by
       have hmem := X.maxSupport_mem_support hX
       exact (Finset.mem_union.mp hmem).resolve_left hpos
     simp [hpos, hneg]
 
-def Le {n : ℕ} (X Y : SignedSubset n) : Prop :=
+def Le {n : ℕ} (X Y : X5 n) : Prop :=
   X.pos ⊆ Y.pos ∧ X.neg ⊆ Y.neg
 
-def side {n : ℕ} (X : SignedSubset n) (positive : Bool) : Finset (Fin n) :=
+def side {n : ℕ} (X : X5 n) (positive : Bool) : Finset (Fin n) :=
   if positive then X.pos else X.neg
 
 @[simp]
-theorem side_true {n : ℕ} (X : SignedSubset n) : X.side true = X.pos := by
+theorem side_true {n : ℕ} (X : X5 n) : X.side true = X.pos := by
   simp [side]
 
 @[simp]
-theorem side_false {n : ℕ} (X : SignedSubset n) : X.side false = X.neg := by
+theorem side_false {n : ℕ} (X : X5 n) : X.side false = X.neg := by
   simp [side]
 
-theorem side_antipode_not {n : ℕ} (X : SignedSubset n) (positive : Bool) :
-    X.antipode.side (!positive) = X.side positive := by
-  cases positive <;> simp [side, antipode]
+theorem side_antipode_not {n : ℕ} (X : X5 n) (positive : Bool) :
+    X.X11.side (!positive) = X.side positive := by
+  cases positive <;> simp [side, X11]
 
-theorem side_disjoint_of_le_not {n : ℕ} {X Y : SignedSubset n}
+theorem side_disjoint_of_le_not {n : ℕ} {X Y : X5 n}
     (hXY : Le X Y) (positive : Bool) :
     Disjoint (X.side positive) (Y.side (!positive)) := by
   cases positive
@@ -703,7 +703,7 @@ theorem side_disjoint_of_le_not {n : ℕ} {X Y : SignedSubset n}
   · simp [side]
     exact Disjoint.mono hXY.1 (fun _ h => h) Y.disjoint
 
-theorem eq_of_le_card_eq {n : ℕ} {X Y : SignedSubset n}
+theorem eq_of_le_card_eq {n : ℕ} {X Y : X5 n}
     (hXY : Le X Y) (hcard : X.card = Y.card) : X = Y := by
   have hpos_le : X.pos.card ≤ Y.pos.card := Finset.card_le_card hXY.1
   have hneg_le : X.neg.card ≤ Y.neg.card := Finset.card_le_card hXY.2
@@ -722,38 +722,38 @@ theorem eq_of_le_card_eq {n : ℕ} {X Y : SignedSubset n}
           subst yneg
           simp
 
-end ProofsInTheBook.Chapter39.SignedSubset
+end ProofsInTheBook.Chapter39.X5
 
 namespace ProofsInTheBook.Chapter39
 
-abbrev NonzeroSignedSubset (n : ℕ) :=
-  {X : SignedSubset n // X.Nonzero}
+abbrev X1 (n : ℕ) :=
+  {X : X5 n // X.X72}
 
 end ProofsInTheBook.Chapter39
 
-namespace ProofsInTheBook.Chapter39.NonzeroSignedSubset
+namespace ProofsInTheBook.Chapter39.X1
 
-def antipode {n : ℕ} (X : NonzeroSignedSubset n) : NonzeroSignedSubset n :=
-  ⟨X.1.antipode, (SignedSubset.antipode_nonzero X.1).mpr X.2⟩
+def X11 {n : ℕ} (X : X1 n) : X1 n :=
+  ⟨X.1.X11, (X5.antipode_nonzero X.1).mpr X.2⟩
 
-end ProofsInTheBook.Chapter39.NonzeroSignedSubset
+end ProofsInTheBook.Chapter39.X1
 
 namespace ProofsInTheBook.Chapter39
 
-structure SignedLabel (m : ℕ) where
+structure X2 (m : ℕ) where
   positive : Bool
   index : Fin m
   deriving DecidableEq, Repr
 
 end ProofsInTheBook.Chapter39
 
-namespace ProofsInTheBook.Chapter39.SignedLabel
+namespace ProofsInTheBook.Chapter39.X2
 
-def neg {m : ℕ} (L : SignedLabel m) : SignedLabel m where
+def neg {m : ℕ} (L : X2 m) : X2 m where
   positive := !L.positive
   index := L.index
 
-theorem ext {m : ℕ} {L M : SignedLabel m}
+theorem ext {m : ℕ} {L M : X2 m}
     (hpositive : L.positive = M.positive) (hindex : L.index = M.index) : L = M := by
   cases L
   cases M
@@ -762,70 +762,70 @@ theorem ext {m : ℕ} {L M : SignedLabel m}
   subst hindex
   rfl
 
-end ProofsInTheBook.Chapter39.SignedLabel
+end ProofsInTheBook.Chapter39.X2
 
 namespace ProofsInTheBook.Chapter39
 
-abbrev KneserVertexIn (n k : ℕ) (support : Finset (Fin n)) : Type :=
-  {A : KneserVertex n k // (A.1 : Finset (Fin n)) ⊆ support}
+abbrev X76 (n k : ℕ) (X31 : Finset (Fin n)) : Type :=
+  {A : X33 n k // (A.1 : Finset (Fin n)) ⊆ X31}
 
-instance (n k : ℕ) (support : Finset (Fin n)) :
-    Fintype (KneserVertexIn n k support) := by
-  dsimp [KneserVertexIn, KneserVertex]
+instance (n k : ℕ) (X31 : Finset (Fin n)) :
+    Fintype (X76 n k X31) := by
+  dsimp [X76, X33]
   infer_instance
 
-instance (n k : ℕ) (support : Finset (Fin n)) :
-    DecidableEq (KneserVertexIn n k support) := by
-  dsimp [KneserVertexIn, KneserVertex]
+instance (n k : ℕ) (X31 : Finset (Fin n)) :
+    DecidableEq (X76 n k X31) := by
+  dsimp [X76, X33]
   infer_instance
 
-theorem KneserVertexIn.nonempty_of_le_card {n k : ℕ} {support : Finset (Fin n)}
-    (hcard : k ≤ support.card) :
-    Nonempty (KneserVertexIn n k support) := by
+theorem X76.nonempty_of_le_card {n k : ℕ} {X31 : Finset (Fin n)}
+    (hcard : k ≤ X31.card) :
+    Nonempty (X76 n k X31) := by
   obtain ⟨A, hAsub, hAcard⟩ := Finset.exists_subset_card_eq hcard
   exact ⟨⟨⟨A, hAcard⟩, hAsub⟩⟩
 
-noncomputable def colorsInSupport {n k q : ℕ} (C : KneserVertex n k → Fin q)
-    (support : Finset (Fin n)) : Finset (Fin q) :=
-  Finset.univ.image fun A : KneserVertexIn n k support => C A.1
+noncomputable def colorsInSupport {n k q : ℕ} (C : X33 n k → Fin q)
+    (X31 : Finset (Fin n)) : Finset (Fin q) :=
+  Finset.univ.image fun A : X76 n k X31 => C A.1
 
-theorem colorsInSupport_nonempty {n k q : ℕ} (C : KneserVertex n k → Fin q)
-    {support : Finset (Fin n)} (hcard : k ≤ support.card) :
-    (colorsInSupport C support).Nonempty := by
+theorem colorsInSupport_nonempty {n k q : ℕ} (C : X33 n k → Fin q)
+    {X31 : Finset (Fin n)} (hcard : k ≤ X31.card) :
+    (colorsInSupport C X31).Nonempty := by
   classical
-  obtain ⟨A⟩ := KneserVertexIn.nonempty_of_le_card (n := n) (k := k) hcard
+  obtain ⟨A⟩ := X76.nonempty_of_le_card (n := n) (k := k) hcard
   exact ⟨C A.1, by simp [colorsInSupport]⟩
 
-noncomputable def minColorInSupport {n k q : ℕ} (C : KneserVertex n k → Fin q)
-    (support : Finset (Fin n)) (hcard : k ≤ support.card) : Fin q :=
-  (colorsInSupport C support).min' (colorsInSupport_nonempty C hcard)
+noncomputable def X34 {n k q : ℕ} (C : X33 n k → Fin q)
+    (X31 : Finset (Fin n)) (hcard : k ≤ X31.card) : Fin q :=
+  (colorsInSupport C X31).min' (colorsInSupport_nonempty C hcard)
 
 theorem exists_kneserVertexIn_color_eq_minColorInSupport {n k q : ℕ}
-    (C : KneserVertex n k → Fin q) {support : Finset (Fin n)}
-    (hcard : k ≤ support.card) :
-    ∃ A : KneserVertexIn n k support, C A.1 = minColorInSupport C support hcard := by
+    (C : X33 n k → Fin q) {X31 : Finset (Fin n)}
+    (hcard : k ≤ X31.card) :
+    ∃ A : X76 n k X31, C A.1 = X34 C X31 hcard := by
   classical
   have hmem :
-      minColorInSupport C support hcard ∈ colorsInSupport C support :=
+      X34 C X31 hcard ∈ colorsInSupport C X31 :=
     Finset.min'_mem _ _
   rcases Finset.mem_image.mp hmem with ⟨A, _hA, hAeq⟩
   exact ⟨A, hAeq⟩
 
 @[simp]
 theorem minColorInSupport_congr_card {n k q : ℕ}
-    (C : KneserVertex n k → Fin q) (support : Finset (Fin n))
-    (h₁ h₂ : k ≤ support.card) :
-    minColorInSupport C support h₁ = minColorInSupport C support h₂ := by
-  unfold minColorInSupport
+    (C : X33 n k → Fin q) (X31 : Finset (Fin n))
+    (h₁ h₂ : k ≤ X31.card) :
+    X34 C X31 h₁ = X34 C X31 h₂ := by
+  unfold X34
   congr
 
 theorem minColorInSupport_ne_of_disjoint {n k q : ℕ} (hk : 1 ≤ k)
-    (C : KneserVertex n k → Fin q)
-    (hC : ∀ a b, (kneserGraph n k).Adj a b → C a ≠ C b)
+    (C : X33 n k → Fin q)
+    (hC : ∀ a b, (X78 n k).Adj a b → C a ≠ C b)
     {left right : Finset (Fin n)}
     (hdisj : Disjoint left right)
     (hleft : k ≤ left.card) (hright : k ≤ right.card) :
-    minColorInSupport C left hleft ≠ minColorInSupport C right hright := by
+    X34 C left hleft ≠ X34 C right hright := by
   classical
   obtain ⟨A, hAcolor⟩ := exists_kneserVertexIn_color_eq_minColorInSupport C hleft
   obtain ⟨B, hBcolor⟩ := exists_kneserVertexIn_color_eq_minColorInSupport C hright
@@ -843,84 +843,84 @@ theorem minColorInSupport_ne_of_disjoint {n k q : ℕ} (hk : 1 ≤ k)
   intro hmin
   exact hC A.1 B.1 ⟨hABne, hABdisj⟩ (hAcolor.trans (hmin.trans hBcolor.symm))
 
-def matousekSmallSupportIndex {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
-    (X : SignedSubset n) (hX : X.Nonzero) (hsmall : X.card ≤ 2 * k - 2) :
+def X36 {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
+    (X : X5 n) (hX : X.X72) (hsmall : X.card ≤ 2 * k - 2) :
     Fin (n - 1) :=
   ⟨X.card - 1, by
-    have hpos : 0 < X.card := SignedSubset.card_pos_of_nonzero hX
+    have hpos : 0 < X.card := X5.card_pos_of_nonzero hX
     omega⟩
 
-noncomputable def matousekSmallSupportLabel {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
-    (X : SignedSubset n) (hX : X.Nonzero) (hsmall : X.card ≤ 2 * k - 2) :
-    SignedLabel (n - 1) where
-  positive := X.maxSupportPositive hX
-  index := matousekSmallSupportIndex hk hn X hX hsmall
+noncomputable def X35 {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
+    (X : X5 n) (hX : X.X72) (hsmall : X.card ≤ 2 * k - 2) :
+    X2 (n - 1) where
+  positive := X.X70 hX
+  index := X36 hk hn X hX hsmall
 
 theorem matousekSmallSupportLabel_antipode {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
-    (X : SignedSubset n) (hX : X.Nonzero) (hsmall : X.card ≤ 2 * k - 2) :
-    matousekSmallSupportLabel hk hn X.antipode ((SignedSubset.antipode_nonzero X).mpr hX)
-        (by simpa [SignedSubset.card_antipode] using hsmall) =
-      (matousekSmallSupportLabel hk hn X hX hsmall).neg := by
-  change SignedLabel.mk
-      (X.antipode.maxSupportPositive ((SignedSubset.antipode_nonzero X).mpr hX))
-      (matousekSmallSupportIndex hk hn X.antipode ((SignedSubset.antipode_nonzero X).mpr hX)
-        (by simpa [SignedSubset.card_antipode] using hsmall)) =
-    SignedLabel.mk (!(X.maxSupportPositive hX)) (matousekSmallSupportIndex hk hn X hX hsmall)
+    (X : X5 n) (hX : X.X72) (hsmall : X.card ≤ 2 * k - 2) :
+    X35 hk hn X.X11 ((X5.antipode_nonzero X).mpr hX)
+        (by simpa [X5.card_antipode] using hsmall) =
+      (X35 hk hn X hX hsmall).neg := by
+  change X2.mk
+      (X.X11.X70 ((X5.antipode_nonzero X).mpr hX))
+      (X36 hk hn X.X11 ((X5.antipode_nonzero X).mpr hX)
+        (by simpa [X5.card_antipode] using hsmall)) =
+    X2.mk (!(X.X70 hX)) (X36 hk hn X hX hsmall)
   have hpositive :
-      X.antipode.maxSupportPositive ((SignedSubset.antipode_nonzero X).mpr hX) =
-        !(X.maxSupportPositive hX) :=
-    SignedSubset.maxSupportPositive_antipode X hX
+      X.X11.X70 ((X5.antipode_nonzero X).mpr hX) =
+        !(X.X70 hX) :=
+    X5.maxSupportPositive_antipode X hX
   have hindex :
-      matousekSmallSupportIndex hk hn X.antipode ((SignedSubset.antipode_nonzero X).mpr hX)
-          (by simpa [SignedSubset.card_antipode] using hsmall) =
-        matousekSmallSupportIndex hk hn X hX hsmall := by
+      X36 hk hn X.X11 ((X5.antipode_nonzero X).mpr hX)
+          (by simpa [X5.card_antipode] using hsmall) =
+        X36 hk hn X hX hsmall := by
     apply Fin.ext
-    simp [matousekSmallSupportIndex, SignedSubset.card_antipode]
-  exact SignedLabel.ext hpositive hindex
+    simp [X36, X5.card_antipode]
+  exact X2.ext hpositive hindex
 
 theorem matousekSmallSupportLabel_congr_proof {n k : ℕ} (hk : 1 ≤ k)
-    (hn : 2 * k ≤ n) (X : SignedSubset n)
-    (hX₁ hX₂ : X.Nonzero)
+    (hn : 2 * k ≤ n) (X : X5 n)
+    (hX₁ hX₂ : X.X72)
     (hsmall₁ hsmall₂ : X.card ≤ 2 * k - 2) :
-    matousekSmallSupportLabel hk hn X hX₁ hsmall₁ =
-      matousekSmallSupportLabel hk hn X hX₂ hsmall₂ := rfl
+    X35 hk hn X hX₁ hsmall₁ =
+      X35 hk hn X hX₂ hsmall₂ := rfl
 
 theorem matousekSmallSupportLabel_ne_neg_of_le {n k : ℕ} (hk : 1 ≤ k)
-    (hn : 2 * k ≤ n) {X Y : SignedSubset n}
-    (hX : X.Nonzero) (hY : Y.Nonzero)
+    (hn : 2 * k ≤ n) {X Y : X5 n}
+    (hX : X.X72) (hY : Y.X72)
     (hXsmall : X.card ≤ 2 * k - 2) (hYsmall : Y.card ≤ 2 * k - 2)
-    (hXY : SignedSubset.Le X Y) :
-    matousekSmallSupportLabel hk hn X hX hXsmall ≠
-      (matousekSmallSupportLabel hk hn Y hY hYsmall).neg := by
+    (hXY : X5.Le X Y) :
+    X35 hk hn X hX hXsmall ≠
+      (X35 hk hn Y hY hYsmall).neg := by
   intro hcomp
   have hindex :
-      matousekSmallSupportIndex hk hn X hX hXsmall =
-        matousekSmallSupportIndex hk hn Y hY hYsmall := by
-    have := congrArg SignedLabel.index hcomp
-    simpa [matousekSmallSupportLabel, SignedLabel.neg] using this
+      X36 hk hn X hX hXsmall =
+        X36 hk hn Y hY hYsmall := by
+    have := congrArg X2.index hcomp
+    simpa [X35, X2.neg] using this
   have hindex_val := congrArg Fin.val hindex
-  have hXpos : 0 < X.card := SignedSubset.card_pos_of_nonzero hX
-  have hYpos : 0 < Y.card := SignedSubset.card_pos_of_nonzero hY
+  have hXpos : 0 < X.card := X5.card_pos_of_nonzero hX
+  have hYpos : 0 < Y.card := X5.card_pos_of_nonzero hY
   have hcard : X.card = Y.card := by
-    simp [matousekSmallSupportIndex] at hindex_val
+    simp [X36] at hindex_val
     omega
-  have hXYeq : X = Y := SignedSubset.eq_of_le_card_eq hXY hcard
+  have hXYeq : X = Y := X5.eq_of_le_card_eq hXY hcard
   subst Y
-  have hpositive := congrArg SignedLabel.positive hcomp
-  simp [matousekSmallSupportLabel, SignedLabel.neg] at hpositive
+  have hpositive := congrArg X2.positive hcomp
+  simp [X35, X2.neg] at hpositive
 
-def matousekLargeSupportIndex {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
+def X41 {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
     (color : Fin (n - 2 * k + 1)) : Fin (n - 1) :=
   ⟨2 * k - 2 + color.val, by
     have hcolor := color.isLt
     omega⟩
 
-theorem signedSubset_large_support_has_k_side {n k : ℕ} {X : SignedSubset n}
+theorem signedSubset_large_support_has_k_side {n k : ℕ} {X : X5 n}
     (hlarge : 2 * k - 1 ≤ X.card) :
     k ≤ X.pos.card ∨ k ≤ X.neg.card := by
   by_contra h
   push Not at h
-  simp [SignedSubset.card] at hlarge
+  simp [X5.card] at hlarge
   omega
 
 theorem decide_lt_swap_eq_not {α : Type*} [LinearOrder α] [DecidableRel ((· < ·) : α → α → Prop)]
@@ -931,23 +931,23 @@ theorem decide_lt_swap_eq_not {α : Type*} [LinearOrder α] [DecidableRel ((· <
   · have hba : b < a := lt_of_le_of_ne (le_of_not_gt hab) hne.symm
     simp [hab, hba]
 
-noncomputable def matousekLargeSupportPositive {n k q : ℕ}
-    (C : KneserVertex n k → Fin q) (X : SignedSubset n)
+noncomputable def X14 {n k q : ℕ}
+    (C : X33 n k → Fin q) (X : X5 n)
     (_hlarge : 2 * k - 1 ≤ X.card) : Bool :=
   if hpos : k ≤ X.pos.card then
     if hneg : k ≤ X.neg.card then
-      decide (minColorInSupport C X.pos hpos < minColorInSupport C X.neg hneg)
+      decide (X34 C X.pos hpos < X34 C X.neg hneg)
     else true
   else false
 
 theorem matousekLargeSupportPositive_card {n k q : ℕ}
-    (C : KneserVertex n k → Fin q) (X : SignedSubset n)
+    (C : X33 n k → Fin q) (X : X5 n)
     (hlarge : 2 * k - 1 ≤ X.card) :
-    k ≤ (X.side (matousekLargeSupportPositive C X hlarge)).card := by
-  unfold matousekLargeSupportPositive
+    k ≤ (X.side (X14 C X hlarge)).card := by
+  unfold X14
   by_cases hpos : k ≤ X.pos.card
   · by_cases hneg : k ≤ X.neg.card
-    · by_cases hlt : minColorInSupport C X.pos hpos < minColorInSupport C X.neg hneg
+    · by_cases hlt : X34 C X.pos hpos < X34 C X.neg hneg
       · simp [hpos, hneg, hlt]
       · simp [hpos, hneg, hlt]
     · simp [hpos, hneg]
@@ -956,213 +956,213 @@ theorem matousekLargeSupportPositive_card {n k q : ℕ}
     simp [hpos, hneg]
 
 theorem matousekLargeSupportPositive_antipode {n k q : ℕ} (hk : 1 ≤ k)
-    (C : KneserVertex n k → Fin q)
-    (hC : ∀ a b, (kneserGraph n k).Adj a b → C a ≠ C b)
-    (X : SignedSubset n) (hlarge : 2 * k - 1 ≤ X.card) :
-    matousekLargeSupportPositive C X.antipode
-        (by simpa [SignedSubset.card_antipode] using hlarge) =
-      !(matousekLargeSupportPositive C X hlarge) := by
+    (C : X33 n k → Fin q)
+    (hC : ∀ a b, (X78 n k).Adj a b → C a ≠ C b)
+    (X : X5 n) (hlarge : 2 * k - 1 ≤ X.card) :
+    X14 C X.X11
+        (by simpa [X5.card_antipode] using hlarge) =
+      !(X14 C X hlarge) := by
   by_cases hpos : k ≤ X.pos.card
   · by_cases hneg : k ≤ X.neg.card
     · have hne :
-          minColorInSupport C X.pos hpos ≠ minColorInSupport C X.neg hneg :=
+          X34 C X.pos hpos ≠ X34 C X.neg hneg :=
         minColorInSupport_ne_of_disjoint hk C hC X.disjoint hpos hneg
       have hswap :
-          decide (minColorInSupport C X.neg hneg < minColorInSupport C X.pos hpos) =
-            !decide (minColorInSupport C X.pos hpos < minColorInSupport C X.neg hneg) :=
+          decide (X34 C X.neg hneg < X34 C X.pos hpos) =
+            !decide (X34 C X.pos hpos < X34 C X.neg hneg) :=
         decide_lt_swap_eq_not hne
-      simpa [matousekLargeSupportPositive, SignedSubset.antipode, hpos, hneg] using hswap
-    · simp [matousekLargeSupportPositive, SignedSubset.antipode, hpos, hneg]
+      simpa [X14, X5.X11, hpos, hneg] using hswap
+    · simp [X14, X5.X11, hpos, hneg]
   · have hside := signedSubset_large_support_has_k_side (X := X) hlarge
     have hneg : k ≤ X.neg.card := hside.resolve_left hpos
-    simp [matousekLargeSupportPositive, SignedSubset.antipode, hpos, hneg]
+    simp [X14, X5.X11, hpos, hneg]
 
-noncomputable def matousekLargeSupportColor {n k q : ℕ}
-    (C : KneserVertex n k → Fin q) (X : SignedSubset n)
+noncomputable def X22 {n k q : ℕ}
+    (C : X33 n k → Fin q) (X : X5 n)
     (hlarge : 2 * k - 1 ≤ X.card) : Fin q :=
-  minColorInSupport C (X.side (matousekLargeSupportPositive C X hlarge))
+  X34 C (X.side (X14 C X hlarge))
     (matousekLargeSupportPositive_card C X hlarge)
 
 theorem matousekLargeSupportColor_antipode {n k q : ℕ} (hk : 1 ≤ k)
-    (C : KneserVertex n k → Fin q)
-    (hC : ∀ a b, (kneserGraph n k).Adj a b → C a ≠ C b)
-    (X : SignedSubset n) (hlarge : 2 * k - 1 ≤ X.card) :
-    matousekLargeSupportColor C X.antipode
-        (by simpa [SignedSubset.card_antipode] using hlarge) =
-      matousekLargeSupportColor C X hlarge := by
+    (C : X33 n k → Fin q)
+    (hC : ∀ a b, (X78 n k).Adj a b → C a ≠ C b)
+    (X : X5 n) (hlarge : 2 * k - 1 ≤ X.card) :
+    X22 C X.X11
+        (by simpa [X5.card_antipode] using hlarge) =
+      X22 C X hlarge := by
   have hpositive := matousekLargeSupportPositive_antipode hk C hC X hlarge
-  simp [matousekLargeSupportColor, hpositive, SignedSubset.side_antipode_not]
+  simp [X22, hpositive, X5.side_antipode_not]
 
-noncomputable def matousekLargeSupportLabel {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
-    (C : KneserVertex n k → Fin (n - 2 * k + 1)) (X : SignedSubset n)
-    (hlarge : 2 * k - 1 ≤ X.card) : SignedLabel (n - 1) where
-  positive := matousekLargeSupportPositive C X hlarge
-  index := matousekLargeSupportIndex hk hn (matousekLargeSupportColor C X hlarge)
+noncomputable def X37 {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
+    (C : X33 n k → Fin (n - 2 * k + 1)) (X : X5 n)
+    (hlarge : 2 * k - 1 ≤ X.card) : X2 (n - 1) where
+  positive := X14 C X hlarge
+  index := X41 hk hn (X22 C X hlarge)
 
 theorem matousekLargeSupportLabel_congr_proof {n k : ℕ} (hk : 1 ≤ k)
     (hn : 2 * k ≤ n)
-    (C : KneserVertex n k → Fin (n - 2 * k + 1)) (X : SignedSubset n)
+    (C : X33 n k → Fin (n - 2 * k + 1)) (X : X5 n)
     (hlarge₁ hlarge₂ : 2 * k - 1 ≤ X.card) :
-    matousekLargeSupportLabel hk hn C X hlarge₁ =
-      matousekLargeSupportLabel hk hn C X hlarge₂ := rfl
+    X37 hk hn C X hlarge₁ =
+      X37 hk hn C X hlarge₂ := rfl
 
 theorem matousekLargeSupportLabel_antipode {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
-    (C : KneserVertex n k → Fin (n - 2 * k + 1))
-    (hC : ∀ a b, (kneserGraph n k).Adj a b → C a ≠ C b)
-    (X : SignedSubset n) (hlarge : 2 * k - 1 ≤ X.card) :
-    matousekLargeSupportLabel hk hn C X.antipode
-        (by simpa [SignedSubset.card_antipode] using hlarge) =
-      (matousekLargeSupportLabel hk hn C X hlarge).neg := by
-  change SignedLabel.mk
-      (matousekLargeSupportPositive C X.antipode
-        (by simpa [SignedSubset.card_antipode] using hlarge))
-      (matousekLargeSupportIndex hk hn
-        (matousekLargeSupportColor C X.antipode
-          (by simpa [SignedSubset.card_antipode] using hlarge))) =
-    SignedLabel.mk (!(matousekLargeSupportPositive C X hlarge))
-      (matousekLargeSupportIndex hk hn (matousekLargeSupportColor C X hlarge))
+    (C : X33 n k → Fin (n - 2 * k + 1))
+    (hC : ∀ a b, (X78 n k).Adj a b → C a ≠ C b)
+    (X : X5 n) (hlarge : 2 * k - 1 ≤ X.card) :
+    X37 hk hn C X.X11
+        (by simpa [X5.card_antipode] using hlarge) =
+      (X37 hk hn C X hlarge).neg := by
+  change X2.mk
+      (X14 C X.X11
+        (by simpa [X5.card_antipode] using hlarge))
+      (X41 hk hn
+        (X22 C X.X11
+          (by simpa [X5.card_antipode] using hlarge))) =
+    X2.mk (!(X14 C X hlarge))
+      (X41 hk hn (X22 C X hlarge))
   have hpositive :
-      matousekLargeSupportPositive C X.antipode
-          (by simpa [SignedSubset.card_antipode] using hlarge) =
-        !(matousekLargeSupportPositive C X hlarge) :=
+      X14 C X.X11
+          (by simpa [X5.card_antipode] using hlarge) =
+        !(X14 C X hlarge) :=
     matousekLargeSupportPositive_antipode hk C hC X hlarge
   have hindex :
-      matousekLargeSupportIndex hk hn
-          (matousekLargeSupportColor C X.antipode
-            (by simpa [SignedSubset.card_antipode] using hlarge)) =
-        matousekLargeSupportIndex hk hn (matousekLargeSupportColor C X hlarge) := by
+      X41 hk hn
+          (X22 C X.X11
+            (by simpa [X5.card_antipode] using hlarge)) =
+        X41 hk hn (X22 C X hlarge) := by
     rw [matousekLargeSupportColor_antipode hk C hC X hlarge]
-  exact SignedLabel.ext hpositive hindex
+  exact X2.ext hpositive hindex
 
 theorem matousekLargeSupportLabel_ne_neg_of_le {n k : ℕ} (hk : 1 ≤ k)
     (hn : 2 * k ≤ n)
-    (C : KneserVertex n k → Fin (n - 2 * k + 1))
-    (hC : ∀ a b, (kneserGraph n k).Adj a b → C a ≠ C b)
-    {X Y : SignedSubset n}
+    (C : X33 n k → Fin (n - 2 * k + 1))
+    (hC : ∀ a b, (X78 n k).Adj a b → C a ≠ C b)
+    {X Y : X5 n}
     (hXlarge : 2 * k - 1 ≤ X.card) (hYlarge : 2 * k - 1 ≤ Y.card)
-    (hXY : SignedSubset.Le X Y) :
-    matousekLargeSupportLabel hk hn C X hXlarge ≠
-      (matousekLargeSupportLabel hk hn C Y hYlarge).neg := by
+    (hXY : X5.Le X Y) :
+    X37 hk hn C X hXlarge ≠
+      (X37 hk hn C Y hYlarge).neg := by
   intro hcomp
   have hpositive :
-      matousekLargeSupportPositive C X hXlarge =
-        !(matousekLargeSupportPositive C Y hYlarge) := by
-    have := congrArg SignedLabel.positive hcomp
-    simpa [matousekLargeSupportLabel, SignedLabel.neg] using this
+      X14 C X hXlarge =
+        !(X14 C Y hYlarge) := by
+    have := congrArg X2.positive hcomp
+    simpa [X37, X2.neg] using this
   have hindex :
-      matousekLargeSupportIndex hk hn (matousekLargeSupportColor C X hXlarge) =
-        matousekLargeSupportIndex hk hn (matousekLargeSupportColor C Y hYlarge) := by
-    have := congrArg SignedLabel.index hcomp
-    simpa [matousekLargeSupportLabel, SignedLabel.neg] using this
-  have hcolor : matousekLargeSupportColor C X hXlarge =
-      matousekLargeSupportColor C Y hYlarge := by
+      X41 hk hn (X22 C X hXlarge) =
+        X41 hk hn (X22 C Y hYlarge) := by
+    have := congrArg X2.index hcomp
+    simpa [X37, X2.neg] using this
+  have hcolor : X22 C X hXlarge =
+      X22 C Y hYlarge := by
     apply Fin.ext
     have hindex_val := congrArg Fin.val hindex
-    simp [matousekLargeSupportIndex] at hindex_val
+    simp [X41] at hindex_val
     omega
   have hdisj :
       Disjoint
-        (X.side (matousekLargeSupportPositive C X hXlarge))
-        (Y.side (matousekLargeSupportPositive C Y hYlarge)) := by
-    cases hYpos : matousekLargeSupportPositive C Y hYlarge
-    · have hXpos : matousekLargeSupportPositive C X hXlarge = true := by
+        (X.side (X14 C X hXlarge))
+        (Y.side (X14 C Y hYlarge)) := by
+    cases hYpos : X14 C Y hYlarge
+    · have hXpos : X14 C X hXlarge = true := by
         simpa [hYpos] using hpositive
-      simpa [hXpos, hYpos] using SignedSubset.side_disjoint_of_le_not hXY true
-    · have hXpos : matousekLargeSupportPositive C X hXlarge = false := by
+      simpa [hXpos, hYpos] using X5.side_disjoint_of_le_not hXY true
+    · have hXpos : X14 C X hXlarge = false := by
         simpa [hYpos] using hpositive
-      simpa [hXpos, hYpos] using SignedSubset.side_disjoint_of_le_not hXY false
+      simpa [hXpos, hYpos] using X5.side_disjoint_of_le_not hXY false
   have hmin_ne :
-      minColorInSupport C
-          (X.side (matousekLargeSupportPositive C X hXlarge))
+      X34 C
+          (X.side (X14 C X hXlarge))
           (matousekLargeSupportPositive_card C X hXlarge) ≠
-        minColorInSupport C
-          (Y.side (matousekLargeSupportPositive C Y hYlarge))
+        X34 C
+          (Y.side (X14 C Y hYlarge))
           (matousekLargeSupportPositive_card C Y hYlarge) :=
     minColorInSupport_ne_of_disjoint hk C hC hdisj
       (matousekLargeSupportPositive_card C X hXlarge)
       (matousekLargeSupportPositive_card C Y hYlarge)
-  exact hmin_ne (by simpa [matousekLargeSupportColor] using hcolor)
+  exact hmin_ne (by simpa [X22] using hcolor)
 
 theorem matousekSmallSupportLabel_ne_neg_large {n k : ℕ} (hk : 1 ≤ k)
     (hn : 2 * k ≤ n)
-    (C : KneserVertex n k → Fin (n - 2 * k + 1))
-    {X Y : SignedSubset n}
-    (hX : X.Nonzero) (hXsmall : X.card ≤ 2 * k - 2)
+    (C : X33 n k → Fin (n - 2 * k + 1))
+    {X Y : X5 n}
+    (hX : X.X72) (hXsmall : X.card ≤ 2 * k - 2)
     (hYlarge : 2 * k - 1 ≤ Y.card) :
-    matousekSmallSupportLabel hk hn X hX hXsmall ≠
-      (matousekLargeSupportLabel hk hn C Y hYlarge).neg := by
+    X35 hk hn X hX hXsmall ≠
+      (X37 hk hn C Y hYlarge).neg := by
   intro hcomp
   have hindex :
-      matousekSmallSupportIndex hk hn X hX hXsmall =
-        matousekLargeSupportIndex hk hn (matousekLargeSupportColor C Y hYlarge) := by
-    have := congrArg SignedLabel.index hcomp
-    simpa [matousekSmallSupportLabel, matousekLargeSupportLabel, SignedLabel.neg] using this
+      X36 hk hn X hX hXsmall =
+        X41 hk hn (X22 C Y hYlarge) := by
+    have := congrArg X2.index hcomp
+    simpa [X35, X37, X2.neg] using this
   have hindex_val := congrArg Fin.val hindex
-  have hXpos : 0 < X.card := SignedSubset.card_pos_of_nonzero hX
-  have hcolor := (matousekLargeSupportColor C Y hYlarge).isLt
-  simp [matousekSmallSupportIndex, matousekLargeSupportIndex] at hindex_val
+  have hXpos : 0 < X.card := X5.card_pos_of_nonzero hX
+  have hcolor := (X22 C Y hYlarge).isLt
+  simp [X36, X41] at hindex_val
   omega
 
 theorem matousekLargeSupportLabel_ne_neg_small {n k : ℕ} (hk : 1 ≤ k)
     (hn : 2 * k ≤ n)
-    (C : KneserVertex n k → Fin (n - 2 * k + 1))
-    {X Y : SignedSubset n}
+    (C : X33 n k → Fin (n - 2 * k + 1))
+    {X Y : X5 n}
     (hXlarge : 2 * k - 1 ≤ X.card)
-    (hY : Y.Nonzero) (hYsmall : Y.card ≤ 2 * k - 2) :
-    matousekLargeSupportLabel hk hn C X hXlarge ≠
-      (matousekSmallSupportLabel hk hn Y hY hYsmall).neg := by
+    (hY : Y.X72) (hYsmall : Y.card ≤ 2 * k - 2) :
+    X37 hk hn C X hXlarge ≠
+      (X35 hk hn Y hY hYsmall).neg := by
   intro hcomp
   have hindex :
-      matousekLargeSupportIndex hk hn (matousekLargeSupportColor C X hXlarge) =
-        matousekSmallSupportIndex hk hn Y hY hYsmall := by
-    have := congrArg SignedLabel.index hcomp
-    simpa [matousekSmallSupportLabel, matousekLargeSupportLabel, SignedLabel.neg] using this
+      X41 hk hn (X22 C X hXlarge) =
+        X36 hk hn Y hY hYsmall := by
+    have := congrArg X2.index hcomp
+    simpa [X35, X37, X2.neg] using this
   have hindex_val := congrArg Fin.val hindex
-  have hYpos : 0 < Y.card := SignedSubset.card_pos_of_nonzero hY
-  have hcolor := (matousekLargeSupportColor C X hXlarge).isLt
-  simp [matousekSmallSupportIndex, matousekLargeSupportIndex] at hindex_val
+  have hYpos : 0 < Y.card := X5.card_pos_of_nonzero hY
+  have hcolor := (X22 C X hXlarge).isLt
+  simp [X36, X41] at hindex_val
   omega
 
-noncomputable def matousekTuckerLabel {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
-    (C : KneserVertex n k → Fin (n - 2 * k + 1)) :
-    NonzeroSignedSubset n → SignedLabel (n - 1) :=
+noncomputable def X71 {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
+    (C : X33 n k → Fin (n - 2 * k + 1)) :
+    X1 n → X2 (n - 1) :=
   fun X =>
     if hsmall : X.1.card ≤ 2 * k - 2 then
-      matousekSmallSupportLabel hk hn X.1 X.2 hsmall
+      X35 hk hn X.1 X.2 hsmall
     else
-      matousekLargeSupportLabel hk hn C X.1 (by omega)
+      X37 hk hn C X.1 (by omega)
 
 theorem matousekTuckerLabel_antipode {n k : ℕ} (hk : 1 ≤ k) (hn : 2 * k ≤ n)
-    (C : KneserVertex n k → Fin (n - 2 * k + 1))
-    (hC : ∀ a b, (kneserGraph n k).Adj a b → C a ≠ C b)
-    (X : NonzeroSignedSubset n) :
-    matousekTuckerLabel hk hn C X.antipode = (matousekTuckerLabel hk hn C X).neg := by
-  unfold matousekTuckerLabel
+    (C : X33 n k → Fin (n - 2 * k + 1))
+    (hC : ∀ a b, (X78 n k).Adj a b → C a ≠ C b)
+    (X : X1 n) :
+    X71 hk hn C X.X11 = (X71 hk hn C X).neg := by
+  unfold X71
   by_cases hsmall : X.1.card ≤ 2 * k - 2
-  · have hsmall_ant : X.antipode.1.card ≤ 2 * k - 2 := by
-      simpa [NonzeroSignedSubset.antipode, SignedSubset.card_antipode] using hsmall
+  · have hsmall_ant : X.X11.1.card ≤ 2 * k - 2 := by
+      simpa [X1.X11, X5.card_antipode] using hsmall
     rw [dif_pos hsmall, dif_pos hsmall_ant]
-    simpa [NonzeroSignedSubset.antipode,
-      matousekSmallSupportLabel_congr_proof hk hn X.1.antipode] using
+    simpa [X1.X11,
+      matousekSmallSupportLabel_congr_proof hk hn X.1.X11] using
       matousekSmallSupportLabel_antipode hk hn X.1 X.2 hsmall
   · have hlarge : 2 * k - 1 ≤ X.1.card := by omega
-    have hsmall_ant : ¬ X.antipode.1.card ≤ 2 * k - 2 := by
-      simpa [NonzeroSignedSubset.antipode, SignedSubset.card_antipode] using hsmall
+    have hsmall_ant : ¬ X.X11.1.card ≤ 2 * k - 2 := by
+      simpa [X1.X11, X5.card_antipode] using hsmall
     rw [dif_neg hsmall, dif_neg hsmall_ant]
-    simpa [NonzeroSignedSubset.antipode,
+    simpa [X1.X11,
       matousekLargeSupportLabel_congr_proof hk hn C X.1,
-      matousekLargeSupportLabel_congr_proof hk hn C X.1.antipode] using
+      matousekLargeSupportLabel_congr_proof hk hn C X.1.X11] using
       matousekLargeSupportLabel_antipode hk hn C hC X.1 hlarge
 
 theorem matousekTuckerLabel_no_complementary {n k : ℕ} (hk : 1 ≤ k)
     (hn : 2 * k ≤ n)
-    (C : KneserVertex n k → Fin (n - 2 * k + 1))
-    (hC : ∀ a b, (kneserGraph n k).Adj a b → C a ≠ C b)
-    (X Y : NonzeroSignedSubset n) :
-    SignedSubset.Le X.1 Y.1 →
-      matousekTuckerLabel hk hn C X ≠ (matousekTuckerLabel hk hn C Y).neg := by
+    (C : X33 n k → Fin (n - 2 * k + 1))
+    (hC : ∀ a b, (X78 n k).Adj a b → C a ≠ C b)
+    (X Y : X1 n) :
+    X5.Le X.1 Y.1 →
+      X71 hk hn C X ≠ (X71 hk hn C Y).neg := by
   intro hXY
-  unfold matousekTuckerLabel
+  unfold X71
   by_cases hXsmall : X.1.card ≤ 2 * k - 2
   · by_cases hYsmall : Y.1.card ≤ 2 * k - 2
     · simpa [hXsmall, hYsmall] using
@@ -1179,24 +1179,24 @@ theorem matousekTuckerLabel_no_complementary {n k : ℕ} (hk : 1 ≤ k)
         matousekLargeSupportLabel_congr_proof hk hn C Y.1] using
         matousekLargeSupportLabel_ne_neg_of_le hk hn C hC hXlarge hYlarge hXY
 
-def TuckerLemmaStatement (n : ℕ) : Prop :=
-  ∀ label : NonzeroSignedSubset n → SignedLabel (n - 1),
-    (∀ X, label X.antipode = (label X).neg) →
-      ∃ X Y : NonzeroSignedSubset n,
-        SignedSubset.Le X.1 Y.1 ∧ label X = (label Y).neg
+def X68 (n : ℕ) : Prop :=
+  ∀ label : X1 n → X2 (n - 1),
+    (∀ X, label X.X11 = (label X).neg) →
+      ∃ X Y : X1 n,
+        X5.Le X.1 Y.1 ∧ label X = (label Y).neg
 
-def NoComplementaryComparableLabels {n m : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m) : Prop :=
-  ∀ X Y : NonzeroSignedSubset n,
-    SignedSubset.Le X.1 Y.1 → label X ≠ (label Y).neg
+def X20 {n m : ℕ}
+    (label : X1 n → X2 m) : Prop :=
+  ∀ X Y : X1 n,
+    X5.Le X.1 Y.1 → label X ≠ (label Y).neg
 
-structure SignedPermutation (n : ℕ) where
+structure X0 (n : ℕ) where
   order : Equiv.Perm (Fin n)
   positive : Fin n → Bool
   deriving DecidableEq
 
 def signedPermutationEquiv (n : ℕ) :
-    SignedPermutation n ≃ Equiv.Perm (Fin n) × (Fin n → Bool) where
+    X0 n ≃ Equiv.Perm (Fin n) × (Fin n → Bool) where
   toFun P := (P.order, P.positive)
   invFun data := { order := data.1, positive := data.2 }
   left_inv := by
@@ -1208,131 +1208,131 @@ def signedPermutationEquiv (n : ℕ) :
     cases data
     rfl
 
-noncomputable instance (n : ℕ) : Fintype (SignedPermutation n) :=
+noncomputable instance (n : ℕ) : Fintype (X0 n) :=
   Fintype.ofEquiv (Equiv.Perm (Fin n) × (Fin n → Bool)) (signedPermutationEquiv n).symm
 
 end ProofsInTheBook.Chapter39
 
-namespace ProofsInTheBook.Chapter39.SignedPermutation
+namespace ProofsInTheBook.Chapter39.X0
 
-def antipode {n : ℕ} (P : SignedPermutation n) : SignedPermutation n where
+def X11 {n : ℕ} (P : X0 n) : X0 n where
   order := P.order
   positive := fun i => !P.positive i
 
-theorem antipode_involutive {n : ℕ} : Function.Involutive (@antipode n) := by
+theorem antipode_involutive {n : ℕ} : Function.Involutive (@X11 n) := by
   intro P
   cases P
-  simp [antipode]
+  simp [X11]
 
-def prefixPos {n : ℕ} (P : SignedPermutation n) (i : Fin n) : Finset (Fin n) :=
+def X55 {n : ℕ} (P : X0 n) (i : Fin n) : Finset (Fin n) :=
   Finset.univ.filter fun x => P.order.symm x ≤ i ∧ P.positive (P.order.symm x)
 
-def prefixNeg {n : ℕ} (P : SignedPermutation n) (i : Fin n) : Finset (Fin n) :=
+def X45 {n : ℕ} (P : X0 n) (i : Fin n) : Finset (Fin n) :=
   Finset.univ.filter fun x => P.order.symm x ≤ i ∧ !P.positive (P.order.symm x)
 
-theorem prefix_disjoint {n : ℕ} (P : SignedPermutation n) (i : Fin n) :
-    Disjoint (P.prefixPos i) (P.prefixNeg i) := by
+theorem prefix_disjoint {n : ℕ} (P : X0 n) (i : Fin n) :
+    Disjoint (P.X55 i) (P.X45 i) := by
   rw [Finset.disjoint_left]
   intro x hxpos hxneg
-  simp [prefixPos, prefixNeg] at hxpos hxneg
+  simp [X55, X45] at hxpos hxneg
   cases h : P.positive (P.order.symm x) <;> simp [h] at hxpos hxneg
 
-def prefixSignedSubset {n : ℕ} (P : SignedPermutation n) (i : Fin n) : SignedSubset n where
-  pos := P.prefixPos i
-  neg := P.prefixNeg i
+def X4 {n : ℕ} (P : X0 n) (i : Fin n) : X5 n where
+  pos := P.X55 i
+  neg := P.X45 i
   disjoint := P.prefix_disjoint i
 
-theorem prefix_nonzero {n : ℕ} (P : SignedPermutation n) (i : Fin n) :
-    (P.prefixSignedSubset i).Nonzero := by
+theorem prefix_nonzero {n : ℕ} (P : X0 n) (i : Fin n) :
+    (P.X4 i).X72 := by
   let x : Fin n := P.order i
   have hxuniv : x ∈ (Finset.univ : Finset (Fin n)) := by simp
   have hsymm : P.order.symm x = i := by simp [x]
   have hle : P.order.symm x ≤ i := le_of_eq hsymm
   by_cases hpos : P.positive (P.order.symm x) = true
   · left
-    exact ⟨x, by simp [prefixSignedSubset, prefixPos, hxuniv, hle, hpos]⟩
+    exact ⟨x, by simp [X4, X55, hxuniv, hle, hpos]⟩
   · right
-    exact ⟨x, by simp [prefixSignedSubset, prefixNeg, hxuniv, hle, hpos]⟩
+    exact ⟨x, by simp [X4, X45, hxuniv, hle, hpos]⟩
 
-def prefixChain {n : ℕ} (P : SignedPermutation n) (i : Fin n) : NonzeroSignedSubset n :=
-  ⟨P.prefixSignedSubset i, P.prefix_nonzero i⟩
+def X3 {n : ℕ} (P : X0 n) (i : Fin n) : X1 n :=
+  ⟨P.X4 i, P.prefix_nonzero i⟩
 
-theorem prefixSignedSubset_antipode {n : ℕ} (P : SignedPermutation n) (i : Fin n) :
-    P.antipode.prefixSignedSubset i = (P.prefixSignedSubset i).antipode := by
+theorem prefixSignedSubset_antipode {n : ℕ} (P : X0 n) (i : Fin n) :
+    P.X11.X4 i = (P.X4 i).X11 := by
   cases P with
   | mk order positive =>
-      simp [antipode, prefixSignedSubset, prefixPos, prefixNeg, SignedSubset.antipode]
+      simp [X11, X4, X55, X45, X5.X11]
 
-theorem prefixChain_antipode {n : ℕ} (P : SignedPermutation n) (i : Fin n) :
-    P.antipode.prefixChain i = (P.prefixChain i).antipode := by
+theorem prefixChain_antipode {n : ℕ} (P : X0 n) (i : Fin n) :
+    P.X11.X3 i = (P.X3 i).X11 := by
   apply Subtype.ext
   exact P.prefixSignedSubset_antipode i
 
-theorem prefixChain_le {n : ℕ} (P : SignedPermutation n) {i j : Fin n} (hij : i ≤ j) :
-    SignedSubset.Le (P.prefixChain i).1 (P.prefixChain j).1 := by
+theorem prefixChain_le {n : ℕ} (P : X0 n) {i j : Fin n} (hij : i ≤ j) :
+    X5.Le (P.X3 i).1 (P.X3 j).1 := by
   constructor
   · intro x hx
-    simp [prefixChain, prefixSignedSubset, prefixPos] at hx ⊢
+    simp [X3, X4, X55] at hx ⊢
     exact ⟨hx.1.trans hij, hx.2⟩
   · intro x hx
-    simp [prefixChain, prefixSignedSubset, prefixNeg] at hx ⊢
+    simp [X3, X4, X45] at hx ⊢
     exact ⟨hx.1.trans hij, hx.2⟩
 
-end ProofsInTheBook.Chapter39.SignedPermutation
+end ProofsInTheBook.Chapter39.X0
 
 namespace ProofsInTheBook.Chapter39
 
 theorem label_prefixChain_antipode {n m : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m)
-    (hantipodal : ∀ X, label X.antipode = (label X).neg)
-    (P : SignedPermutation n) (i : Fin n) :
-    label (P.antipode.prefixChain i) = (label (P.prefixChain i)).neg := by
-  rw [SignedPermutation.prefixChain_antipode]
-  exact hantipodal (P.prefixChain i)
+    (label : X1 n → X2 m)
+    (hantipodal : ∀ X, label X.X11 = (label X).neg)
+    (P : X0 n) (i : Fin n) :
+    label (P.X11.X3 i) = (label (P.X3 i)).neg := by
+  rw [X0.prefixChain_antipode]
+  exact hantipodal (P.X3 i)
 
 theorem prefix_strictMono_antipode_iff {n m : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m)
-    (hantipodal : ∀ X, label X.antipode = (label X).neg)
-    (P : SignedPermutation n) :
-    (StrictMono fun i => (label (P.antipode.prefixChain i)).index) ↔
-      StrictMono fun i => (label (P.prefixChain i)).index := by
-  simp [label_prefixChain_antipode label hantipodal P, SignedLabel.neg]
+    (label : X1 n → X2 m)
+    (hantipodal : ∀ X, label X.X11 = (label X).neg)
+    (P : X0 n) :
+    (StrictMono fun i => (label (P.X11.X3 i)).index) ↔
+      StrictMono fun i => (label (P.X3 i)).index := by
+  simp [label_prefixChain_antipode label hantipodal P, X2.neg]
 
-def PositiveAlternatingPrefixLabels {n m : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m) (P : SignedPermutation n) : Prop :=
-  (StrictMono fun i => (label (P.prefixChain i)).index) ∧
-    ∀ i : Fin n, (label (P.prefixChain i)).positive = decide (Even i.val)
+def X32 {n m : ℕ}
+    (label : X1 n → X2 m) (P : X0 n) : Prop :=
+  (StrictMono fun i => (label (P.X3 i)).index) ∧
+    ∀ i : Fin n, (label (P.X3 i)).positive = decide (Even i.val)
 
-def NegativeAlternatingPrefixLabels {n m : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m) (P : SignedPermutation n) : Prop :=
-  (StrictMono fun i => (label (P.prefixChain i)).index) ∧
-    ∀ i : Fin n, (label (P.prefixChain i)).positive = !decide (Even i.val)
+def X58 {n m : ℕ}
+    (label : X1 n → X2 m) (P : X0 n) : Prop :=
+  (StrictMono fun i => (label (P.X3 i)).index) ∧
+    ∀ i : Fin n, (label (P.X3 i)).positive = !decide (Even i.val)
 
 theorem positiveAlternatingPrefixLabels_antipode_iff {n m : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m)
-    (hantipodal : ∀ X, label X.antipode = (label X).neg)
-    (P : SignedPermutation n) :
-    PositiveAlternatingPrefixLabels label P.antipode ↔
-      NegativeAlternatingPrefixLabels label P := by
+    (label : X1 n → X2 m)
+    (hantipodal : ∀ X, label X.X11 = (label X).neg)
+    (P : X0 n) :
+    X32 label P.X11 ↔
+      X58 label P := by
   constructor
   · intro h
     refine ⟨(prefix_strictMono_antipode_iff label hantipodal P).mp h.1, ?_⟩
     intro i
     have hsign := h.2 i
     rw [label_prefixChain_antipode label hantipodal P i] at hsign
-    simpa [NegativeAlternatingPrefixLabels, PositiveAlternatingPrefixLabels, SignedLabel.neg]
+    simpa [X58, X32, X2.neg]
       using hsign
   · intro h
     refine ⟨(prefix_strictMono_antipode_iff label hantipodal P).mpr h.1, ?_⟩
     intro i
     have hsign := h.2 i
     rw [label_prefixChain_antipode label hantipodal P i]
-    simp [SignedLabel.neg, hsign]
+    simp [X2.neg, hsign]
 
 theorem positive_negative_alternating_disjoint {n m : ℕ} (hn : 0 < n)
-    (label : NonzeroSignedSubset n → SignedLabel m) (P : SignedPermutation n) :
-    PositiveAlternatingPrefixLabels label P →
-      NegativeAlternatingPrefixLabels label P → False := by
+    (label : X1 n → X2 m) (P : X0 n) :
+    X32 label P →
+      X58 label P → False := by
   intro hpos hneg
   let i : Fin n := ⟨0, hn⟩
   have hp := hpos.2 i
@@ -1341,103 +1341,103 @@ theorem positive_negative_alternating_disjoint {n m : ℕ} (hn : 0 < n)
   rw [hp] at hn'
   simp at hn'
 
-noncomputable def positiveAlternatingPrefixLabelChains {n m : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m) : Finset (SignedPermutation n) :=
+noncomputable def X16 {n m : ℕ}
+    (label : X1 n → X2 m) : Finset (X0 n) :=
   by
     classical
-    exact Finset.univ.filter fun P => PositiveAlternatingPrefixLabels label P
+    exact Finset.univ.filter fun P => X32 label P
 
-noncomputable def negativeAlternatingPrefixLabelChains {n m : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m) : Finset (SignedPermutation n) :=
+noncomputable def X50 {n m : ℕ}
+    (label : X1 n → X2 m) : Finset (X0 n) :=
   by
     classical
-    exact Finset.univ.filter fun P => NegativeAlternatingPrefixLabels label P
+    exact Finset.univ.filter fun P => X58 label P
 
 theorem positiveAlternatingPrefixLabelChains_card_eq_negative {n m : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m)
-    (hantipodal : ∀ X, label X.antipode = (label X).neg) :
-    (positiveAlternatingPrefixLabelChains label).card =
-      (negativeAlternatingPrefixLabelChains label).card := by
+    (label : X1 n → X2 m)
+    (hantipodal : ∀ X, label X.X11 = (label X).neg) :
+    (X16 label).card =
+      (X50 label).card := by
   classical
-  refine Finset.card_bij (fun P _ => SignedPermutation.antipode P) ?mem ?inj ?surj
+  refine Finset.card_bij (fun P _ => X0.X11 P) ?mem ?inj ?surj
   · intro P hP
-    have hpos : PositiveAlternatingPrefixLabels label P := by
-      simpa [positiveAlternatingPrefixLabelChains] using hP
-    have hneg : NegativeAlternatingPrefixLabels label P.antipode := by
-      have hiff := positiveAlternatingPrefixLabels_antipode_iff label hantipodal P.antipode
-      have hpos' : PositiveAlternatingPrefixLabels label P.antipode.antipode := by
-        simpa [SignedPermutation.antipode_involutive P] using hpos
+    have hpos : X32 label P := by
+      simpa [X16] using hP
+    have hneg : X58 label P.X11 := by
+      have hiff := positiveAlternatingPrefixLabels_antipode_iff label hantipodal P.X11
+      have hpos' : X32 label P.X11.X11 := by
+        simpa [X0.antipode_involutive P] using hpos
       exact hiff.mp hpos'
-    simpa [negativeAlternatingPrefixLabelChains] using hneg
+    simpa [X50] using hneg
   · intro P hP Q hQ hPQ
-    have h := congrArg SignedPermutation.antipode hPQ
-    simpa [SignedPermutation.antipode_involutive P, SignedPermutation.antipode_involutive Q] using h
+    have h := congrArg X0.X11 hPQ
+    simpa [X0.antipode_involutive P, X0.antipode_involutive Q] using h
   · intro Q hQ
-    have hneg : NegativeAlternatingPrefixLabels label Q := by
-      simpa [negativeAlternatingPrefixLabelChains] using hQ
-    refine ⟨Q.antipode, ?_, ?_⟩
-    · have hpos : PositiveAlternatingPrefixLabels label Q.antipode := by
+    have hneg : X58 label Q := by
+      simpa [X50] using hQ
+    refine ⟨Q.X11, ?_, ?_⟩
+    · have hpos : X32 label Q.X11 := by
         exact (positiveAlternatingPrefixLabels_antipode_iff label hantipodal Q).mpr hneg
-      simpa [positiveAlternatingPrefixLabelChains] using hpos
-    · exact SignedPermutation.antipode_involutive Q
+      simpa [X16] using hpos
+    · exact X0.antipode_involutive Q
 
 theorem positive_negativeAlternatingPrefixLabelChains_disjoint {n m : ℕ} (hn : 0 < n)
-    (label : NonzeroSignedSubset n → SignedLabel m) :
-    Disjoint (positiveAlternatingPrefixLabelChains label)
-      (negativeAlternatingPrefixLabelChains label) := by
+    (label : X1 n → X2 m) :
+    Disjoint (X16 label)
+      (X50 label) := by
   classical
   rw [Finset.disjoint_left]
   intro P hpos hneg
   exact positive_negative_alternating_disjoint hn label P
-    (by simpa [positiveAlternatingPrefixLabelChains] using hpos)
-    (by simpa [negativeAlternatingPrefixLabelChains] using hneg)
+    (by simpa [X16] using hpos)
+    (by simpa [X50] using hneg)
 
 noncomputable def alternatingPrefixLabelChains {n m : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m) : Finset (SignedPermutation n) :=
-  positiveAlternatingPrefixLabelChains label ∪ negativeAlternatingPrefixLabelChains label
+    (label : X1 n → X2 m) : Finset (X0 n) :=
+  X16 label ∪ X50 label
 
 theorem alternatingPrefixLabelChains_card {n m : ℕ} (hn : 0 < n)
-    (label : NonzeroSignedSubset n → SignedLabel m)
-    (hantipodal : ∀ X, label X.antipode = (label X).neg) :
+    (label : X1 n → X2 m)
+    (hantipodal : ∀ X, label X.X11 = (label X).neg) :
     (alternatingPrefixLabelChains label).card =
-      2 * (positiveAlternatingPrefixLabelChains label).card := by
+      2 * (X16 label).card := by
   classical
   rw [alternatingPrefixLabelChains,
     Finset.card_union_of_disjoint (positive_negativeAlternatingPrefixLabelChains_disjoint hn label),
     positiveAlternatingPrefixLabelChains_card_eq_negative label hantipodal]
   omega
 
-theorem tuckerLemmaStatement_one : TuckerLemmaStatement 1 := by
+theorem tuckerLemmaStatement_one : X68 1 := by
   intro label _
   let z : Fin 1 := ⟨0, by omega⟩
-  let X : NonzeroSignedSubset 1 :=
+  let X : X1 1 :=
     ⟨{ pos := {z}, neg := ∅, disjoint := by simp },
-      by simp [SignedSubset.Nonzero]⟩
+      by simp [X5.X72]⟩
   exact Fin.elim0 (label X).index
 
 def KneserColoringProducesTuckerCounterexample (n k : ℕ) : Prop :=
-  ∀ C : KneserVertex n k → Fin (n - 2 * k + 1),
-    (∀ a b, (kneserGraph n k).Adj a b → C a ≠ C b) →
-      ∃ label : NonzeroSignedSubset n → SignedLabel (n - 1),
-        (∀ X, label X.antipode = (label X).neg) ∧
-          ∀ X Y : NonzeroSignedSubset n,
-            SignedSubset.Le X.1 Y.1 → label X ≠ (label Y).neg
+  ∀ C : X33 n k → Fin (n - 2 * k + 1),
+    (∀ a b, (X78 n k).Adj a b → C a ≠ C b) →
+      ∃ label : X1 n → X2 (n - 1),
+        (∀ X, label X.X11 = (label X).neg) ∧
+          ∀ X Y : X1 n,
+            X5.Le X.1 Y.1 → label X ≠ (label Y).neg
 
 theorem kneserColoringProducesTuckerCounterexample_of_matousek (n k : ℕ)
     (hk : 1 ≤ k) (hn : 2 * k ≤ n) :
     KneserColoringProducesTuckerCounterexample n k := by
   intro C hC
-  refine ⟨matousekTuckerLabel hk hn C, ?_, ?_⟩
+  refine ⟨X71 hk hn C, ?_, ?_⟩
   · intro X
     exact matousekTuckerLabel_antipode hk hn C hC X
   · intro X Y hXY
     exact matousekTuckerLabel_no_complementary hk hn C hC X Y hXY
 
 theorem kneser_chromatic_lower_bound_from_tucker (n k : ℕ)
-    (htucker : TuckerLemmaStatement n)
+    (htucker : X68 n)
     (hbridge : KneserColoringProducesTuckerCounterexample n k) :
-    ¬ ∃ C : KneserVertex n k → Fin (n - 2 * k + 1),
-      ∀ a b, (kneserGraph n k).Adj a b → C a ≠ C b := by
+    ¬ ∃ C : X33 n k → Fin (n - 2 * k + 1),
+      ∀ a b, (X78 n k).Adj a b → C a ≠ C b := by
   rintro ⟨C, hC⟩
   obtain ⟨label, hantipodal, hno_complementary⟩ := hbridge C hC
   obtain ⟨X, Y, hXY, hcomp⟩ := htucker label hantipodal
@@ -1445,40 +1445,40 @@ theorem kneser_chromatic_lower_bound_from_tucker (n k : ℕ)
 
 theorem kneser_chromatic_lower_bound_from_tucker_matousek (n k : ℕ)
     (hk : 1 ≤ k) (hn : 2 * k ≤ n)
-    (htucker : TuckerLemmaStatement n) :
-    ¬ ∃ C : KneserVertex n k → Fin (n - 2 * k + 1),
-      ∀ a b, (kneserGraph n k).Adj a b → C a ≠ C b :=
+    (htucker : X68 n) :
+    ¬ ∃ C : X33 n k → Fin (n - 2 * k + 1),
+      ∀ a b, (X78 n k).Adj a b → C a ≠ C b :=
   kneser_chromatic_lower_bound_from_tucker n k htucker
     (kneserColoringProducesTuckerCounterexample_of_matousek n k hk hn)
 
-open SignedPermutation
+open X0
 
 theorem tuckerLemmaStatement_of_chain_complementary_of_no_complementary {n : ℕ}
-    (h : ∀ label : NonzeroSignedSubset n → SignedLabel (n - 1),
-          (∀ X, label X.antipode = (label X).neg) →
-          NoComplementaryComparableLabels label →
-          ∃ (P : SignedPermutation n) (i j : Fin n), i < j ∧
-            (label (P.prefixChain i)).index = (label (P.prefixChain j)).index ∧
-            (label (P.prefixChain i)).positive ≠ (label (P.prefixChain j)).positive) :
-    TuckerLemmaStatement n := by
+    (h : ∀ label : X1 n → X2 (n - 1),
+          (∀ X, label X.X11 = (label X).neg) →
+          X20 label →
+          ∃ (P : X0 n) (i j : Fin n), i < j ∧
+            (label (P.X3 i)).index = (label (P.X3 j)).index ∧
+            (label (P.X3 i)).positive ≠ (label (P.X3 j)).positive) :
+    X68 n := by
   intro label hanti
   by_contra hnone
-  have hno : NoComplementaryComparableLabels label := by
+  have hno : X20 label := by
     intro X Y hXY hcomp
     exact hnone ⟨X, Y, hXY, hcomp⟩
   obtain ⟨P, i, j, hij, hidx, hsign⟩ := h label hanti hno
-  have hcomp : label (P.prefixChain i) = (label (P.prefixChain j)).neg := by
-    refine SignedLabel.ext ?_ ?_
-    · simp only [SignedLabel.neg]
+  have hcomp : label (P.X3 i) = (label (P.X3 j)).neg := by
+    refine X2.ext ?_ ?_
+    · simp only [X2.neg]
       revert hsign
-      cases hpi : (label (P.prefixChain i)).positive <;>
-        cases hpj : (label (P.prefixChain j)).positive <;> simp
-    · simp only [SignedLabel.neg]
+      cases hpi : (label (P.X3 i)).positive <;>
+        cases hpj : (label (P.X3 j)).positive <;> simp
+    · simp only [X2.neg]
       exact hidx
-  exact hno (P.prefixChain i) (P.prefixChain j)
+  exact hno (P.X3 i) (P.X3 j)
     (prefixChain_le P (le_of_lt hij)) hcomp
 
-theorem signedSubset_ext_pos_neg {n : ℕ} {X Y : SignedSubset n}
+theorem signedSubset_ext_pos_neg {n : ℕ} {X Y : X5 n}
     (hpos : X.pos = Y.pos) (hneg : X.neg = Y.neg) : X = Y := by
   cases X with
   | mk xpos xneg xdisj =>
@@ -1489,23 +1489,23 @@ theorem signedSubset_ext_pos_neg {n : ℕ} {X Y : SignedSubset n}
           subst yneg
           simp
 
-def UpperHemisphere {r : ℕ} (X : NonzeroSignedSubset (r + 1)) : Prop :=
+def X62 {r : ℕ} (X : X1 (r + 1)) : Prop :=
   Fin.last r ∉ X.1.neg
 
-def Equator {r : ℕ} (X : NonzeroSignedSubset (r + 1)) : Prop :=
+def X87 {r : ℕ} (X : X1 (r + 1)) : Prop :=
   Fin.last r ∉ X.1.pos ∧ Fin.last r ∉ X.1.neg
 
-theorem equator_subset_upperHemisphere {r : ℕ} {X : NonzeroSignedSubset (r + 1)}
-    (hX : Equator X) : UpperHemisphere X :=
+theorem equator_subset_upperHemisphere {r : ℕ} {X : X1 (r + 1)}
+    (hX : X87 X) : X62 X :=
   hX.2
 
-theorem upperHemisphere_of_le {r : ℕ} {X Y : NonzeroSignedSubset (r + 1)}
-    (hXY : SignedSubset.Le X.1 Y.1) (hY : UpperHemisphere Y) :
-    UpperHemisphere X := by
+theorem upperHemisphere_of_le {r : ℕ} {X Y : X1 (r + 1)}
+    (hXY : X5.Le X.1 Y.1) (hY : X62 Y) :
+    X62 X := by
   intro hneg
   exact hY (hXY.2 hneg)
 
-def signedSubsetEquatorEmbed {r : ℕ} (X : SignedSubset r) : SignedSubset (r + 1) where
+def X25 {r : ℕ} (X : X5 r) : X5 (r + 1) where
   pos := X.pos.image Fin.castSucc
   neg := X.neg.image Fin.castSucc
   disjoint := by
@@ -1519,18 +1519,18 @@ def signedSubsetEquatorEmbed {r : ℕ} (X : SignedSubset r) : SignedSubset (r + 
     subst b
     exact (Finset.disjoint_left.mp X.disjoint) ha hbmem
 
-def equatorEmbed {r : ℕ} (X : NonzeroSignedSubset r) : NonzeroSignedSubset (r + 1) :=
-  ⟨signedSubsetEquatorEmbed X.1, by
+def X19 {r : ℕ} (X : X1 r) : X1 (r + 1) :=
+  ⟨X25 X.1, by
     rcases X.2 with hpos | hneg
     · rcases hpos with ⟨i, hi⟩
       left
-      exact ⟨Fin.castSucc i, by simp [signedSubsetEquatorEmbed, hi]⟩
+      exact ⟨Fin.castSucc i, by simp [X25, hi]⟩
     · rcases hneg with ⟨i, hi⟩
       right
-      exact ⟨Fin.castSucc i, by simp [signedSubsetEquatorEmbed, hi]⟩⟩
+      exact ⟨Fin.castSucc i, by simp [X25, hi]⟩⟩
 
-theorem equatorEmbed_mem_equator {r : ℕ} (X : NonzeroSignedSubset r) :
-    Equator (equatorEmbed X) := by
+theorem equatorEmbed_mem_equator {r : ℕ} (X : X1 r) :
+    X87 (X19 X) := by
   constructor
   · intro hlast
     rcases Finset.mem_image.mp hlast with ⟨i, _hi, hi⟩
@@ -1543,7 +1543,7 @@ theorem equatorEmbed_mem_equator {r : ℕ} (X : NonzeroSignedSubset r) :
     simp [Fin.last] at hval
     omega
 
-def finPredOfNotLast {r : ℕ} (i : Fin (r + 1)) (hi : i ≠ Fin.last r) : Fin r :=
+def X38 {r : ℕ} (i : Fin (r + 1)) (hi : i ≠ Fin.last r) : Fin r :=
   ⟨i.val, by
     have hle : i.val ≤ r := Nat.lt_succ_iff.mp i.isLt
     have hne : i.val ≠ r := by
@@ -1553,11 +1553,11 @@ def finPredOfNotLast {r : ℕ} (i : Fin (r + 1)) (hi : i ≠ Fin.last r) : Fin r
 
 @[simp]
 theorem castSucc_finPredOfNotLast {r : ℕ} (i : Fin (r + 1)) (hi : i ≠ Fin.last r) :
-    Fin.castSucc (finPredOfNotLast i hi) = i := by
+    Fin.castSucc (X38 i hi) = i := by
   apply Fin.ext
   rfl
 
-def equatorDropSignedSubset {r : ℕ} (X : NonzeroSignedSubset (r + 1)) : SignedSubset r where
+def X57 {r : ℕ} (X : X1 (r + 1)) : X5 r where
   pos := Finset.univ.filter fun i : Fin r => Fin.castSucc i ∈ X.1.pos
   neg := Finset.univ.filter fun i : Fin r => Fin.castSucc i ∈ X.1.neg
   disjoint := by
@@ -1566,73 +1566,73 @@ def equatorDropSignedSubset {r : ℕ} (X : NonzeroSignedSubset (r + 1)) : Signed
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hip hin
     exact (Finset.disjoint_left.mp X.1.disjoint) hip hin
 
-theorem equatorDrop_nonzero {r : ℕ} (X : NonzeroSignedSubset (r + 1))
-    (hX : Equator X) : (equatorDropSignedSubset X).Nonzero := by
+theorem equatorDrop_nonzero {r : ℕ} (X : X1 (r + 1))
+    (hX : X87 X) : (X57 X).X72 := by
   rcases X.2 with hpos | hneg
   · rcases hpos with ⟨i, hi⟩
     have hine : i ≠ Fin.last r := by
       intro hlast
       exact hX.1 (by simpa [hlast] using hi)
     left
-    exact ⟨finPredOfNotLast i hine, by
-      simp [equatorDropSignedSubset, hi]⟩
+    exact ⟨X38 i hine, by
+      simp [X57, hi]⟩
   · rcases hneg with ⟨i, hi⟩
     have hine : i ≠ Fin.last r := by
       intro hlast
       exact hX.2 (by simpa [hlast] using hi)
     right
-    exact ⟨finPredOfNotLast i hine, by
-      simp [equatorDropSignedSubset, hi]⟩
+    exact ⟨X38 i hine, by
+      simp [X57, hi]⟩
 
-def equatorDrop {r : ℕ} (X : NonzeroSignedSubset (r + 1)) (hX : Equator X) :
-    NonzeroSignedSubset r :=
-  ⟨equatorDropSignedSubset X, equatorDrop_nonzero X hX⟩
+def X81 {r : ℕ} (X : X1 (r + 1)) (hX : X87 X) :
+    X1 r :=
+  ⟨X57 X, equatorDrop_nonzero X hX⟩
 
-theorem equatorDrop_equatorEmbed {r : ℕ} (X : NonzeroSignedSubset r) :
-    equatorDrop (equatorEmbed X) (equatorEmbed_mem_equator X) = X := by
+theorem equatorDrop_equatorEmbed {r : ℕ} (X : X1 r) :
+    X81 (X19 X) (equatorEmbed_mem_equator X) = X := by
   apply Subtype.ext
   apply signedSubset_ext_pos_neg
   · ext i
-    simp [equatorDrop, equatorDropSignedSubset, equatorEmbed, signedSubsetEquatorEmbed]
+    simp [X81, X57, X19, X25]
   · ext i
-    simp [equatorDrop, equatorDropSignedSubset, equatorEmbed, signedSubsetEquatorEmbed]
+    simp [X81, X57, X19, X25]
 
-theorem equatorEmbed_equatorDrop {r : ℕ} (X : NonzeroSignedSubset (r + 1))
-    (hX : Equator X) :
-    equatorEmbed (equatorDrop X hX) = X := by
+theorem equatorEmbed_equatorDrop {r : ℕ} (X : X1 (r + 1))
+    (hX : X87 X) :
+    X19 (X81 X hX) = X := by
   apply Subtype.ext
   apply signedSubset_ext_pos_neg
   · ext y
     constructor
     · intro hy
       rcases Finset.mem_image.mp hy with ⟨i, hi, hiy⟩
-      simp only [equatorDrop, equatorDropSignedSubset, Finset.mem_filter, Finset.mem_univ,
+      simp only [X81, X57, Finset.mem_filter, Finset.mem_univ,
         true_and] at hi
       simpa [hiy] using hi
     · intro hy
       by_cases hlast : y = Fin.last r
       · exact False.elim (hX.1 (by simpa [hlast] using hy))
-      · refine Finset.mem_image.mpr ⟨finPredOfNotLast y hlast, ?_, ?_⟩
-        · simp [equatorDrop, equatorDropSignedSubset, hy]
+      · refine Finset.mem_image.mpr ⟨X38 y hlast, ?_, ?_⟩
+        · simp [X81, X57, hy]
         · exact castSucc_finPredOfNotLast y hlast
   · ext y
     constructor
     · intro hy
       rcases Finset.mem_image.mp hy with ⟨i, hi, hiy⟩
-      simp only [equatorDrop, equatorDropSignedSubset, Finset.mem_filter, Finset.mem_univ,
+      simp only [X81, X57, Finset.mem_filter, Finset.mem_univ,
         true_and] at hi
       simpa [hiy] using hi
     · intro hy
       by_cases hlast : y = Fin.last r
       · exact False.elim (hX.2 (by simpa [hlast] using hy))
-      · refine Finset.mem_image.mpr ⟨finPredOfNotLast y hlast, ?_, ?_⟩
-        · simp [equatorDrop, equatorDropSignedSubset, hy]
+      · refine Finset.mem_image.mpr ⟨X38 y hlast, ?_, ?_⟩
+        · simp [X81, X57, hy]
         · exact castSucc_finPredOfNotLast y hlast
 
-noncomputable def equatorEquiv (r : ℕ) :
-    NonzeroSignedSubset r ≃ {X : NonzeroSignedSubset (r + 1) // Equator X} where
-  toFun X := ⟨equatorEmbed X, equatorEmbed_mem_equator X⟩
-  invFun X := equatorDrop X.1 X.2
+noncomputable def X66 (r : ℕ) :
+    X1 r ≃ {X : X1 (r + 1) // X87 X} where
+  toFun X := ⟨X19 X, equatorEmbed_mem_equator X⟩
+  invFun X := X81 X.1 X.2
   left_inv := by
     intro X
     exact equatorDrop_equatorEmbed X
@@ -1643,9 +1643,9 @@ noncomputable def equatorEquiv (r : ℕ) :
         apply Subtype.ext
         exact equatorEmbed_equatorDrop X hX
 
-theorem equatorEmbed_le {r : ℕ} {X Y : NonzeroSignedSubset r}
-    (hXY : SignedSubset.Le X.1 Y.1) :
-    SignedSubset.Le (equatorEmbed X).1 (equatorEmbed Y).1 := by
+theorem equatorEmbed_le {r : ℕ} {X Y : X1 r}
+    (hXY : X5.Le X.1 Y.1) :
+    X5.Le (X19 X).1 (X19 Y).1 := by
   constructor
   · intro z hz
     rcases Finset.mem_image.mp hz with ⟨i, hi, rfl⟩
@@ -1654,231 +1654,231 @@ theorem equatorEmbed_le {r : ℕ} {X Y : NonzeroSignedSubset r}
     rcases Finset.mem_image.mp hz with ⟨i, hi, rfl⟩
     exact Finset.mem_image.mpr ⟨i, hXY.2 hi, rfl⟩
 
-theorem signedSubsetEquatorEmbed_antipode {r : ℕ} (X : SignedSubset r) :
-    signedSubsetEquatorEmbed X.antipode = (signedSubsetEquatorEmbed X).antipode := by
+theorem signedSubsetEquatorEmbed_antipode {r : ℕ} (X : X5 r) :
+    X25 X.X11 = (X25 X).X11 := by
   apply signedSubset_ext_pos_neg
   · ext i
-    simp [signedSubsetEquatorEmbed, SignedSubset.antipode]
+    simp [X25, X5.X11]
   · ext i
-    simp [signedSubsetEquatorEmbed, SignedSubset.antipode]
+    simp [X25, X5.X11]
 
-theorem equatorEmbed_antipode {r : ℕ} (X : NonzeroSignedSubset r) :
-    equatorEmbed X.antipode = (equatorEmbed X).antipode := by
+theorem equatorEmbed_antipode {r : ℕ} (X : X1 r) :
+    X19 X.X11 = (X19 X).X11 := by
   apply Subtype.ext
   exact signedSubsetEquatorEmbed_antipode X.1
 
-noncomputable def equatorRestrictedLabel {d : ℕ}
-    (label : NonzeroSignedSubset (d + 1) → SignedLabel d) :
-    NonzeroSignedSubset d → SignedLabel d :=
-  fun X => label ((equatorEquiv d) X).1
+noncomputable def X52 {d : ℕ}
+    (label : X1 (d + 1) → X2 d) :
+    X1 d → X2 d :=
+  fun X => label ((X66 d) X).1
 
-noncomputable def equatorRestrictedLabelOf {r m : ℕ}
-    (label : NonzeroSignedSubset (r + 1) → SignedLabel m) :
-    NonzeroSignedSubset r → SignedLabel m :=
-  fun X => label ((equatorEquiv r) X).1
+noncomputable def X26 {r m : ℕ}
+    (label : X1 (r + 1) → X2 m) :
+    X1 r → X2 m :=
+  fun X => label ((X66 r) X).1
 
 theorem equatorRestrictedLabelOf_antipodal {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (hantipodal : ∀ X, label X.antipode = (label X).neg) :
-    ∀ X, equatorRestrictedLabelOf label X.antipode =
-      (equatorRestrictedLabelOf label X).neg := by
+    {label : X1 (r + 1) → X2 m}
+    (hantipodal : ∀ X, label X.X11 = (label X).neg) :
+    ∀ X, X26 label X.X11 =
+      (X26 label X).neg := by
   intro X
-  simpa [equatorRestrictedLabelOf, equatorEquiv, equatorEmbed_antipode] using
-    hantipodal (equatorEmbed X)
+  simpa [X26, X66, equatorEmbed_antipode] using
+    hantipodal (X19 X)
 
 theorem equatorRestrictedLabelOf_noComplementary {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (hno : NoComplementaryComparableLabels label) :
-    NoComplementaryComparableLabels (equatorRestrictedLabelOf label) := by
+    {label : X1 (r + 1) → X2 m}
+    (hno : X20 label) :
+    X20 (X26 label) := by
   intro X Y hXY hcomp
-  have hcomp' : label (equatorEmbed X) = (label (equatorEmbed Y)).neg := by
-    simpa [equatorRestrictedLabelOf, equatorEquiv] using hcomp
-  exact hno (equatorEmbed X) (equatorEmbed Y) (equatorEmbed_le hXY) hcomp'
+  have hcomp' : label (X19 X) = (label (X19 Y)).neg := by
+    simpa [X26, X66] using hcomp
+  exact hno (X19 X) (X19 Y) (equatorEmbed_le hXY) hcomp'
 
 theorem equatorRestrictedLabel_antipodal {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (hantipodal : ∀ X, label X.antipode = (label X).neg) :
-    ∀ X, equatorRestrictedLabel label X.antipode =
-      (equatorRestrictedLabel label X).neg := by
+    {label : X1 (d + 1) → X2 d}
+    (hantipodal : ∀ X, label X.X11 = (label X).neg) :
+    ∀ X, X52 label X.X11 =
+      (X52 label X).neg := by
   intro X
-  simpa [equatorRestrictedLabel, equatorEquiv, equatorEmbed_antipode] using
-    hantipodal (equatorEmbed X)
+  simpa [X52, X66, equatorEmbed_antipode] using
+    hantipodal (X19 X)
 
 theorem equatorRestrictedLabel_noComplementary {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (hno : NoComplementaryComparableLabels label) :
-    NoComplementaryComparableLabels (equatorRestrictedLabel label) := by
+    {label : X1 (d + 1) → X2 d}
+    (hno : X20 label) :
+    X20 (X52 label) := by
   intro X Y hXY hcomp
-  have hcomp' : label (equatorEmbed X) = (label (equatorEmbed Y)).neg := by
-    simpa [equatorRestrictedLabel, equatorEquiv] using hcomp
-  exact hno (equatorEmbed X) (equatorEmbed Y) (equatorEmbed_le hXY) hcomp'
+  have hcomp' : label (X19 X) = (label (X19 Y)).neg := by
+    simpa [X52, X66] using hcomp
+  exact hno (X19 X) (X19 Y) (equatorEmbed_le hXY) hcomp'
 
-def alternatingLabel (k : Fin d) : SignedLabel d where
+def X30 (k : Fin d) : X2 d where
   positive := decide (Even k.val)
   index := k
 
 @[simp]
 theorem alternatingLabel_positive (k : Fin d) :
-    (alternatingLabel k).positive = decide (Even k.val) := rfl
+    (X30 k).positive = decide (Even k.val) := rfl
 
 theorem alternatingLabel_inj {d : ℕ} {a b : Fin d} :
-    alternatingLabel a = alternatingLabel b ↔ a = b := by
+    X30 a = X30 b ↔ a = b := by
   constructor
   · intro h
-    have hidx := congrArg SignedLabel.index h
-    simpa [alternatingLabel] using hidx
+    have hidx := congrArg X2.index h
+    simpa [X30] using hidx
   · intro h
     subst h
     rfl
 
 theorem alternatingLabel_neg_ne {d : ℕ} (a b : Fin d) :
-    (alternatingLabel a).neg ≠ alternatingLabel b := by
+    (X30 a).neg ≠ X30 b := by
   intro h
   have hidx : a = b := by
-    have hidx' := congrArg SignedLabel.index h
-    simpa [alternatingLabel, SignedLabel.neg] using hidx'
+    have hidx' := congrArg X2.index h
+    simpa [X30, X2.neg] using hidx'
   subst b
-  have hpos := congrArg SignedLabel.positive h
-  simp [alternatingLabel, SignedLabel.neg] at hpos
+  have hpos := congrArg X2.positive h
+  simp [X30, X2.neg] at hpos
 
-theorem signedLabel_eq_alternating_or_neg {d : ℕ} (L : SignedLabel d) :
-    L = alternatingLabel L.index ∨ L = (alternatingLabel L.index).neg := by
+theorem signedLabel_eq_alternating_or_neg {d : ℕ} (L : X2 d) :
+    L = X30 L.index ∨ L = (X30 L.index).neg := by
   cases L with
   | mk positive index =>
       by_cases h : positive = decide (Even index.val)
       · left
-        apply SignedLabel.ext
+        apply X2.ext
         · exact h
         · rfl
       · right
-        apply SignedLabel.ext
+        apply X2.ext
         · cases positive <;> cases hidx : decide (Even index.val) <;>
-            simp [hidx, SignedLabel.neg] at h ⊢
+            simp [hidx, X2.neg] at h ⊢
         · rfl
 
-noncomputable def alternatingLabelSetA (d : ℕ) : Finset (SignedLabel d) :=
-  Finset.univ.image fun k : Fin d => alternatingLabel k
+noncomputable def X64 (d : ℕ) : Finset (X2 d) :=
+  Finset.univ.image fun k : Fin d => X30 k
 
 theorem alternatingLabelSetA_card (d : ℕ) :
-    (alternatingLabelSetA d).card = d := by
+    (X64 d).card = d := by
   classical
-  rw [alternatingLabelSetA, Finset.card_image_of_injective]
+  rw [X64, Finset.card_image_of_injective]
   · simp
   · intro a b h
     exact alternatingLabel_inj.mp h
 
-def alternatingLabelOf {r m : ℕ} (idx : Fin r → Fin m) (a : Fin r) :
-    SignedLabel m where
+def X8 {r m : ℕ} (idx : Fin r → Fin m) (a : Fin r) :
+    X2 m where
   positive := decide (Even a.val)
   index := idx a
 
 theorem alternatingLabelOf_inj {r m : ℕ} {idx : Fin r → Fin m}
     (hidx : Function.Injective idx) {a b : Fin r} :
-    alternatingLabelOf idx a = alternatingLabelOf idx b ↔ a = b := by
+    X8 idx a = X8 idx b ↔ a = b := by
   constructor
   · intro h
     apply hidx
-    simpa [alternatingLabelOf] using congrArg SignedLabel.index h
+    simpa [X8] using congrArg X2.index h
   · intro h
     subst h
     rfl
 
-noncomputable def alternatingLabelSetOf {r m : ℕ} (idx : Fin r → Fin m) :
-    Finset (SignedLabel m) :=
-  Finset.univ.image fun a : Fin r => alternatingLabelOf idx a
+noncomputable def X6 {r m : ℕ} (idx : Fin r → Fin m) :
+    Finset (X2 m) :=
+  Finset.univ.image fun a : Fin r => X8 idx a
 
 theorem alternatingLabelSetOf_card {r m : ℕ} {idx : Fin r → Fin m}
     (hidx : Function.Injective idx) :
-    (alternatingLabelSetOf idx).card = r := by
+    (X6 idx).card = r := by
   classical
-  rw [alternatingLabelSetOf, Finset.card_image_of_injective]
+  rw [X6, Finset.card_image_of_injective]
   · simp
   · intro a b h
     exact (alternatingLabelOf_inj hidx).mp h
 
-noncomputable def alternatingNegLabelSetOf {r m : ℕ} (idx : Fin r → Fin m) :
-    Finset (SignedLabel m) :=
-  Finset.univ.image fun a : Fin r => (alternatingLabelOf idx a).neg
+noncomputable def X53 {r m : ℕ} (idx : Fin r → Fin m) :
+    Finset (X2 m) :=
+  Finset.univ.image fun a : Fin r => (X8 idx a).neg
 
 theorem alternatingNegLabelOf_inj {r m : ℕ} {idx : Fin r → Fin m}
     (hidx : Function.Injective idx) {a b : Fin r} :
-    (alternatingLabelOf idx a).neg = (alternatingLabelOf idx b).neg ↔ a = b := by
+    (X8 idx a).neg = (X8 idx b).neg ↔ a = b := by
   constructor
   · intro h
     apply hidx
-    have hidx' := congrArg SignedLabel.index h
-    simpa [alternatingLabelOf, SignedLabel.neg] using hidx'
+    have hidx' := congrArg X2.index h
+    simpa [X8, X2.neg] using hidx'
   · intro h
     subst h
     rfl
 
 theorem alternatingNegLabelSetOf_card {r m : ℕ} {idx : Fin r → Fin m}
     (hidx : Function.Injective idx) :
-    (alternatingNegLabelSetOf idx).card = r := by
+    (X53 idx).card = r := by
   classical
-  rw [alternatingNegLabelSetOf, Finset.card_image_of_injective]
+  rw [X53, Finset.card_image_of_injective]
   · simp
   · intro a b h
     exact (alternatingNegLabelOf_inj hidx).mp h
 
-noncomputable def simplexLabelSet {k m n : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m)
-    (sigma : Fin k → NonzeroSignedSubset n) : Finset (SignedLabel m) :=
+noncomputable def X51 {k m n : ℕ}
+    (label : X1 n → X2 m)
+    (sigma : Fin k → X1 n) : Finset (X2 m) :=
   Finset.univ.image fun a : Fin k => label (sigma a)
 
-def IsAltPos {k m n : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m)
-    (sigma : Fin k → NonzeroSignedSubset n) : Prop :=
+def X63 {k m n : ℕ}
+    (label : X1 n → X2 m)
+    (sigma : Fin k → X1 n) : Prop :=
   ∃ idx : Fin k → Fin m,
-    StrictMono idx ∧ simplexLabelSet label sigma = alternatingLabelSetOf idx
+    StrictMono idx ∧ X51 label sigma = X6 idx
 
-def IsAltNeg {k m n : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m)
-    (sigma : Fin k → NonzeroSignedSubset n) : Prop :=
+def X86 {k m n : ℕ}
+    (label : X1 n → X2 m)
+    (sigma : Fin k → X1 n) : Prop :=
   ∃ idx : Fin k → Fin m,
-    StrictMono idx ∧ simplexLabelSet label sigma = alternatingNegLabelSetOf idx
+    StrictMono idx ∧ X51 label sigma = X53 idx
 
 noncomputable instance isAltPos_decidable {k m n : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m)
-    (sigma : Fin k → NonzeroSignedSubset n) :
-    Decidable (IsAltPos label sigma) := by
+    (label : X1 n → X2 m)
+    (sigma : Fin k → X1 n) :
+    Decidable (X63 label sigma) := by
   classical
-  unfold IsAltPos
+  unfold X63
   infer_instance
 
 def signSeqAltPos {n : ℕ} (s : Fin n → Bool) : Prop :=
   ∀ i : Fin n, s i = decide (Even i.val)
 
-def signSeqAltNeg {n : ℕ} (s : Fin n → Bool) : Prop :=
+def X85 {n : ℕ} (s : Fin n → Bool) : Prop :=
   ∀ i : Fin n, s i = !decide (Even i.val)
 
-def signSeqDoor {k : ℕ} (s : Fin (k + 1) → Bool) (i : Fin (k + 1)) : Prop :=
+def X56 {k : ℕ} (s : Fin (k + 1) → Bool) (i : Fin (k + 1)) : Prop :=
   (∀ j : Fin (k + 1), j < i → s j = decide (Even j.val)) ∧
     (∀ j : Fin (k + 1), i < j → s j = !decide (Even j.val))
 
-noncomputable def signSeqDoorSet {k : ℕ} (s : Fin (k + 1) → Bool) :
+noncomputable def X29 {k : ℕ} (s : Fin (k + 1) → Bool) :
     Finset (Fin (k + 1)) := by
   classical
-  exact Finset.univ.filter (signSeqDoor s)
+  exact Finset.univ.filter (X56 s)
 
-def signSeqBad {k : ℕ} (s : Fin (k + 1) → Bool) (i : Fin (k + 1)) : Prop :=
+def X79 {k : ℕ} (s : Fin (k + 1) → Bool) (i : Fin (k + 1)) : Prop :=
   s i = !decide (Even i.val)
 
 theorem signSeq_not_bad_iff {k : ℕ} (s : Fin (k + 1) → Bool) (i : Fin (k + 1)) :
-    ¬ signSeqBad s i ↔ s i = decide (Even i.val) := by
-  unfold signSeqBad
+    ¬ X79 s i ↔ s i = decide (Even i.val) := by
+  unfold X79
   cases h : decide (Even i.val) <;> cases hs : s i <;> simp [h, hs]
 
 theorem signSeq_bad_iff_not_altPos {k : ℕ} (s : Fin (k + 1) → Bool)
     (i : Fin (k + 1)) :
-    signSeqBad s i ↔ ¬ s i = decide (Even i.val) := by
-  unfold signSeqBad
+    X79 s i ↔ ¬ s i = decide (Even i.val) := by
+  unfold X79
   cases h : decide (Even i.val) <;> cases hs : s i <;> simp [h, hs]
 
 theorem signSeqDoor_iff_bad_cut {k : ℕ} (s : Fin (k + 1) → Bool) (i : Fin (k + 1)) :
-    signSeqDoor s i ↔
-      (∀ j : Fin (k + 1), j < i → ¬ signSeqBad s j) ∧
-        (∀ j : Fin (k + 1), i < j → signSeqBad s j) := by
+    X56 s i ↔
+      (∀ j : Fin (k + 1), j < i → ¬ X79 s j) ∧
+        (∀ j : Fin (k + 1), i < j → X79 s j) := by
   constructor
   · intro h
     constructor
@@ -1899,7 +1899,7 @@ theorem signSeq_not_even_succ_decide (a : ℕ) :
 
 theorem signSeqDoor_iff_remove_altPos {k : ℕ} (s : Fin (k + 1) → Bool)
     (i : Fin (k + 1)) :
-    signSeqDoor s i ↔ signSeqAltPos (fun a : Fin k => s (i.succAbove a)) := by
+    X56 s i ↔ signSeqAltPos (fun a : Fin k => s (i.succAbove a)) := by
   constructor
   · intro h a
     by_cases hlt : i.succAbove a < i
@@ -1959,7 +1959,7 @@ theorem signSeqDoor_iff_remove_altPos {k : ℕ} (s : Fin (k + 1) → Bool)
       exact (signSeq_not_even_succ_decide a.val).symm
 
 theorem signSeqDoor_nonadjacent_false {k : ℕ} {s : Fin (k + 1) → Bool}
-    {i j : Fin (k + 1)} (hi : signSeqDoor s i) (hj : signSeqDoor s j)
+    {i j : Fin (k + 1)} (hi : X56 s i) (hj : X56 s j)
     (_hij : i < j) :
     j.val ≤ i.val + 1 := by
   by_contra hle
@@ -1969,22 +1969,22 @@ theorem signSeqDoor_nonadjacent_false {k : ℕ} {s : Fin (k + 1) → Bool}
     exact Fin.lt_iff_val_lt_val.mpr (by simp [t])
   have htj : t < j := by
     exact Fin.lt_iff_val_lt_val.mpr (by simpa [t] using hlt)
-  have hbad : signSeqBad s t := (signSeqDoor_iff_bad_cut s i).mp hi |>.2 t hit
-  have hnot : ¬ signSeqBad s t := (signSeqDoor_iff_bad_cut s j).mp hj |>.1 t htj
+  have hbad : X79 s t := (signSeqDoor_iff_bad_cut s i).mp hi |>.2 t hit
+  have hnot : ¬ X79 s t := (signSeqDoor_iff_bad_cut s j).mp hj |>.1 t htj
   exact hnot hbad
 
 theorem signSeqDoorSet_card_le_two {k : ℕ} (s : Fin (k + 1) → Bool) :
-    (signSeqDoorSet s).card ≤ 2 := by
+    (X29 s).card ≤ 2 := by
   classical
   by_contra hle
-  have htwo : 2 < (signSeqDoorSet s).card := by omega
+  have htwo : 2 < (X29 s).card := by omega
   rcases Finset.two_lt_card.mp htwo with
     ⟨a, ha, b, hb, c, hc, hab, hac, hbc⟩
-  have hdoor_a : signSeqDoor s a := by simpa [signSeqDoorSet] using ha
-  have hdoor_b : signSeqDoor s b := by simpa [signSeqDoorSet] using hb
-  have hdoor_c : signSeqDoor s c := by simpa [signSeqDoorSet] using hc
+  have hdoor_a : X56 s a := by simpa [X29] using ha
+  have hdoor_b : X56 s b := by simpa [X29] using hb
+  have hdoor_c : X56 s c := by simpa [X29] using hc
   have hcontr_pair :
-      ∀ {x y : Fin (k + 1)}, signSeqDoor s x → signSeqDoor s y → x < y →
+      ∀ {x y : Fin (k + 1)}, X56 s x → X56 s y → x < y →
         x.val + 1 < y.val → False := by
     intro x y hx hy hxy hgap
     have hle' := signSeqDoor_nonadjacent_false hx hy hxy
@@ -2024,9 +2024,9 @@ theorem signSeqDoorSet_card_le_two {k : ℕ} (s : Fin (k + 1) → Bool) :
           omega)
 
 theorem signSeqDoor_next_of_not_bad {k : ℕ} {s : Fin (k + 1) → Bool}
-    {i : Fin (k + 1)} (hi : signSeqDoor s i)
-    (hnot : ¬ signSeqBad s i) (hik : i.val < k) :
-    signSeqDoor s ⟨i.val + 1, by omega⟩ := by
+    {i : Fin (k + 1)} (hi : X56 s i)
+    (hnot : ¬ X79 s i) (hik : i.val < k) :
+    X56 s ⟨i.val + 1, by omega⟩ := by
   rw [signSeqDoor_iff_bad_cut] at hi ⊢
   constructor
   · intro j hj
@@ -2048,9 +2048,9 @@ theorem signSeqDoor_next_of_not_bad {k : ℕ} {s : Fin (k + 1) → Bool}
       omega)
 
 theorem signSeqDoor_prev_of_bad {k : ℕ} {s : Fin (k + 1) → Bool}
-    {i : Fin (k + 1)} (hi : signSeqDoor s i)
-    (hbad : signSeqBad s i) (hi0 : 0 < i.val) :
-    signSeqDoor s ⟨i.val - 1, by omega⟩ := by
+    {i : Fin (k + 1)} (hi : X56 s i)
+    (hbad : X79 s i) (hi0 : 0 < i.val) :
+    X56 s ⟨i.val - 1, by omega⟩ := by
   rw [signSeqDoor_iff_bad_cut] at hi ⊢
   constructor
   · intro j hj
@@ -2073,12 +2073,12 @@ theorem signSeqDoor_prev_of_bad {k : ℕ} {s : Fin (k + 1) → Bool}
 
 theorem signSeqDoorSet_eq_singleton_last_of_altPos {k : ℕ}
     {s : Fin (k + 1) → Bool} (hpos : signSeqAltPos s) :
-    signSeqDoorSet s = {Fin.last k} := by
+    X29 s = {Fin.last k} := by
   classical
   ext i
   constructor
   · intro hi
-    have hdoor : signSeqDoor s i := by simpa [signSeqDoorSet] using hi
+    have hdoor : X56 s i := by simpa [X29] using hi
     by_cases hilast : i = Fin.last k
     · simp [hilast]
     · have hlt : i < Fin.last k := Fin.lt_last_iff_ne_last.mpr hilast
@@ -2090,22 +2090,22 @@ theorem signSeqDoorSet_eq_singleton_last_of_altPos {k : ℕ}
   · intro hi
     simp only [Finset.mem_singleton] at hi
     subst i
-    have hdoor : signSeqDoor s (Fin.last k) := by
+    have hdoor : X56 s (Fin.last k) := by
       constructor
       · intro j _hj
         exact hpos j
       · intro j hj
         exact False.elim ((not_lt_of_ge (Fin.le_last j)) hj)
-    simpa [signSeqDoorSet] using hdoor
+    simpa [X29] using hdoor
 
 theorem signSeqDoorSet_eq_singleton_zero_of_altNeg {k : ℕ}
-    {s : Fin (k + 1) → Bool} (hneg : signSeqAltNeg s) :
-    signSeqDoorSet s = {0} := by
+    {s : Fin (k + 1) → Bool} (hneg : X85 s) :
+    X29 s = {0} := by
   classical
   ext i
   constructor
   · intro hi
-    have hdoor : signSeqDoor s i := by simpa [signSeqDoorSet] using hi
+    have hdoor : X56 s i := by simpa [X29] using hi
     by_cases hi0 : i = 0
     · simp [hi0]
     · have hlt : (0 : Fin (k + 1)) < i := Fin.pos_iff_ne_zero.mpr hi0
@@ -2118,26 +2118,26 @@ theorem signSeqDoorSet_eq_singleton_zero_of_altNeg {k : ℕ}
   · intro hi
     simp only [Finset.mem_singleton] at hi
     subst i
-    have hdoor : signSeqDoor s (0 : Fin (k + 1)) := by
+    have hdoor : X56 s (0 : Fin (k + 1)) := by
       constructor
       · intro j hj
         exact False.elim ((not_lt_of_ge (Fin.zero_le j)) hj)
       · intro j _hj
         exact hneg j
-    simpa [signSeqDoorSet] using hdoor
+    simpa [X29] using hdoor
 
 theorem signSeqDeletionParity {k : ℕ} (s : Fin (k + 1) → Bool) :
-    Odd (signSeqDoorSet s).card ↔ signSeqAltPos s ∨ signSeqAltNeg s := by
+    Odd (X29 s).card ↔ signSeqAltPos s ∨ X85 s := by
   classical
   constructor
   · intro hodd
     have hle := signSeqDoorSet_card_le_two s
-    have hcard : (signSeqDoorSet s).card = 1 := by
+    have hcard : (X29 s).card = 1 := by
       rcases hodd with ⟨a, ha⟩
       omega
-    have hposcard : 0 < (signSeqDoorSet s).card := by omega
+    have hposcard : 0 < (X29 s).card := by omega
     obtain ⟨i, hi_mem⟩ := Finset.card_pos.mp hposcard
-    have hi : signSeqDoor s i := by simpa [signSeqDoorSet] using hi_mem
+    have hi : X56 s i := by simpa [X29] using hi_mem
     by_cases hk0 : k = 0
     · subst k
       fin_cases i
@@ -2164,27 +2164,27 @@ theorem signSeqDeletionParity {k : ℕ} (s : Fin (k + 1) → Bool) :
             exact hilast (Fin.ext (by simpa [Fin.last] using hv))
           have hleval : i.val ≤ k := hlelast
           omega
-        by_cases hbad : signSeqBad s i
+        by_cases hbad : X79 s i
         · let p : Fin (k + 1) := ⟨i.val - 1, by omega⟩
-          have hp : signSeqDoor s p := signSeqDoor_prev_of_bad hi hbad hi0v
-          have hp_mem : p ∈ signSeqDoorSet s := by simpa [signSeqDoorSet] using hp
+          have hp : X56 s p := signSeqDoor_prev_of_bad hi hbad hi0v
+          have hp_mem : p ∈ X29 s := by simpa [X29] using hp
           have hp_ne : p ≠ i := by
             intro hpi
             have hv := congrArg Fin.val hpi
             dsimp [p] at hv
             omega
-          have htwo : 1 < (signSeqDoorSet s).card :=
+          have htwo : 1 < (X29 s).card :=
             Finset.one_lt_card.mpr ⟨p, hp_mem, i, hi_mem, hp_ne⟩
           omega
         · let q : Fin (k + 1) := ⟨i.val + 1, by omega⟩
-          have hq : signSeqDoor s q := signSeqDoor_next_of_not_bad hi hbad hikv
-          have hq_mem : q ∈ signSeqDoorSet s := by simpa [signSeqDoorSet] using hq
+          have hq : X56 s q := signSeqDoor_next_of_not_bad hi hbad hikv
+          have hq_mem : q ∈ X29 s := by simpa [X29] using hq
           have hq_ne : q ≠ i := by
             intro hqi
             have hv := congrArg Fin.val hqi
             dsimp [q] at hv
             omega
-          have htwo : 1 < (signSeqDoorSet s).card :=
+          have htwo : 1 < (X29 s).card :=
             Finset.one_lt_card.mpr ⟨q, hq_mem, i, hi_mem, hq_ne⟩
           omega
       rcases hend with hi0 | hilast
@@ -2195,21 +2195,21 @@ theorem signSeqDeletionParity {k : ℕ} (s : Fin (k + 1) → Bool) :
         · subst j
           by_contra hnot
           let q : Fin (k + 1) := ⟨1, by omega⟩
-          have hnext : signSeqDoor s q := by
+          have hnext : X56 s q := by
             have hkpos : 0 < k := by omega
             have hzero : (0 : Fin (k + 1)).val < k := by simpa using hkpos
             exact signSeqDoor_next_of_not_bad hi
               (by
                 intro hb
                 exact hnot hb) hzero
-          have hnext_mem : q ∈ signSeqDoorSet s := by
-            simpa [signSeqDoorSet] using hnext
+          have hnext_mem : q ∈ X29 s := by
+            simpa [X29] using hnext
           have hne : q ≠ 0 := by
             intro h
             have hv := congrArg Fin.val h
             dsimp [q] at hv
             omega
-          have htwo : 1 < (signSeqDoorSet s).card :=
+          have htwo : 1 < (X29 s).card :=
             Finset.one_lt_card.mpr ⟨q, hnext_mem, 0, hi_mem, hne⟩
           omega
         · have hlt : (0 : Fin (k + 1)) < j := Fin.pos_iff_ne_zero.mpr hj0
@@ -2221,19 +2221,19 @@ theorem signSeqDeletionParity {k : ℕ} (s : Fin (k + 1) → Bool) :
         · subst j
           by_contra hnot
           let p : Fin (k + 1) := ⟨k - 1, by omega⟩
-          have hprev : signSeqDoor s p := by
+          have hprev : X56 s p := by
             exact signSeqDoor_prev_of_bad hi
               ((signSeq_bad_iff_not_altPos s (Fin.last k)).mpr hnot)
               (by simp [Fin.last]; omega)
-          have hprev_mem : p ∈ signSeqDoorSet s := by
-            simpa [signSeqDoorSet] using hprev
+          have hprev_mem : p ∈ X29 s := by
+            simpa [X29] using hprev
           have hne : p ≠ Fin.last k := by
             intro h
             have hv := congrArg Fin.val h
             dsimp [p] at hv
             change k - 1 = k at hv
             omega
-          have htwo : 1 < (signSeqDoorSet s).card :=
+          have htwo : 1 < (X29 s).card :=
             Finset.one_lt_card.mpr ⟨p, hprev_mem, Fin.last k, hi_mem, hne⟩
           omega
         · have hlt : j < Fin.last k := Fin.lt_last_iff_ne_last.mpr hjlast
@@ -2245,33 +2245,33 @@ theorem signSeqDeletionParity {k : ℕ} (s : Fin (k + 1) → Bool) :
     · rw [signSeqDoorSet_eq_singleton_zero_of_altNeg hneg]
       simp
 
-noncomputable def labelSeqSet {k m : ℕ} (L : Fin k → SignedLabel m) :
-    Finset (SignedLabel m) :=
+noncomputable def X23 {k m : ℕ} (L : Fin k → X2 m) :
+    Finset (X2 m) :=
   Finset.univ.image L
 
-def IsAltPosLabelSeq {k m : ℕ} (L : Fin k → SignedLabel m) : Prop :=
-  ∃ idx : Fin k → Fin m, StrictMono idx ∧ labelSeqSet L = alternatingLabelSetOf idx
+def X21 {k m : ℕ} (L : Fin k → X2 m) : Prop :=
+  ∃ idx : Fin k → Fin m, StrictMono idx ∧ X23 L = X6 idx
 
-def IsAltNegLabelSeq {k m : ℕ} (L : Fin k → SignedLabel m) : Prop :=
-  ∃ idx : Fin k → Fin m, StrictMono idx ∧ labelSeqSet L = alternatingNegLabelSetOf idx
+def X39 {k m : ℕ} (L : Fin k → X2 m) : Prop :=
+  ∃ idx : Fin k → Fin m, StrictMono idx ∧ X23 L = X53 idx
 
 noncomputable instance isAltPosLabelSeq_decidable {k m : ℕ}
-    (L : Fin k → SignedLabel m) : Decidable (IsAltPosLabelSeq L) := by
+    (L : Fin k → X2 m) : Decidable (X21 L) := by
   classical
-  unfold IsAltPosLabelSeq
+  unfold X21
   infer_instance
 
 noncomputable instance isAltNegLabelSeq_decidable {k m : ℕ}
-    (L : Fin k → SignedLabel m) : Decidable (IsAltNegLabelSeq L) := by
+    (L : Fin k → X2 m) : Decidable (X39 L) := by
   classical
-  unfold IsAltNegLabelSeq
+  unfold X39
   infer_instance
 
 theorem sortedLabelSeq_isAltPos_iff_signSeqAltPos {k m : ℕ}
     {idx : Fin k → Fin m} (hidx : StrictMono idx)
-    {sgn : Fin k → Bool} {L : Fin k → SignedLabel m}
+    {sgn : Fin k → Bool} {L : Fin k → X2 m}
     (hL : ∀ a : Fin k, L a = { positive := sgn a, index := idx a }) :
-    IsAltPosLabelSeq L ↔ signSeqAltPos sgn := by
+    X21 L ↔ signSeqAltPos sgn := by
   classical
   constructor
   · rintro ⟨eta, heta, hset⟩
@@ -2279,35 +2279,35 @@ theorem sortedLabelSeq_isAltPos_iff_signSeqAltPos {k m : ℕ}
       ext x
       constructor
       · rintro ⟨a, rfl⟩
-        have hmem : L a ∈ alternatingLabelSetOf eta := by
+        have hmem : L a ∈ X6 eta := by
           rw [← hset]
-          simp [labelSeqSet]
+          simp [X23]
         rcases Finset.mem_image.mp hmem with ⟨b, _hb, hb⟩
         exact ⟨b, by
-          have hidxeq := congrArg SignedLabel.index hb
-          simpa [hL a, alternatingLabelOf] using hidxeq⟩
+          have hidxeq := congrArg X2.index hb
+          simpa [hL a, X8] using hidxeq⟩
       · rintro ⟨b, rfl⟩
-        have hmem : alternatingLabelOf eta b ∈ labelSeqSet L := by
+        have hmem : X8 eta b ∈ X23 L := by
           rw [hset]
-          simp [alternatingLabelSetOf]
+          simp [X6]
         rcases Finset.mem_image.mp hmem with ⟨a, _ha, ha⟩
         exact ⟨a, by
-          have hidxeq := congrArg SignedLabel.index ha
-          simpa [hL a, alternatingLabelOf] using hidxeq⟩
+          have hidxeq := congrArg X2.index ha
+          simpa [hL a, X8] using hidxeq⟩
     have heta_eq : idx = eta := (StrictMono.range_inj hidx heta).mp hrange
     subst eta
     intro a
-    have hmem : L a ∈ alternatingLabelSetOf idx := by
+    have hmem : L a ∈ X6 idx := by
       rw [← hset]
-      simp [labelSeqSet]
+      simp [X23]
     rcases Finset.mem_image.mp hmem with ⟨b, _hb, hb⟩
     have hba : b = a := by
       apply hidx.injective
-      have hidxeq := congrArg SignedLabel.index hb
-      simpa [hL a, alternatingLabelOf] using hidxeq
-    have hpos := congrArg SignedLabel.positive hb
+      have hidxeq := congrArg X2.index hb
+      simpa [hL a, X8] using hidxeq
+    have hpos := congrArg X2.positive hb
     subst b
-    simpa [hL a, alternatingLabelOf] using hpos.symm
+    simpa [hL a, X8] using hpos.symm
   · intro hsgn
     refine ⟨idx, hidx, ?_⟩
     ext x
@@ -2316,22 +2316,22 @@ theorem sortedLabelSeq_isAltPos_iff_signSeqAltPos {k m : ℕ}
       rcases Finset.mem_image.mp hx with ⟨a, _ha, ha⟩
       refine Finset.mem_image.mpr ⟨a, Finset.mem_univ a, ?_⟩
       rw [← ha, hL a]
-      apply SignedLabel.ext
-      · simp [alternatingLabelOf, hsgn a]
-      · simp [alternatingLabelOf]
+      apply X2.ext
+      · simp [X8, hsgn a]
+      · simp [X8]
     · intro hx
       rcases Finset.mem_image.mp hx with ⟨a, _ha, ha⟩
       refine Finset.mem_image.mpr ⟨a, Finset.mem_univ a, ?_⟩
       rw [← ha, hL a]
-      apply SignedLabel.ext
-      · simp [alternatingLabelOf, hsgn a]
-      · simp [alternatingLabelOf]
+      apply X2.ext
+      · simp [X8, hsgn a]
+      · simp [X8]
 
 theorem sortedLabelSeq_isAltNeg_iff_signSeqAltNeg {k m : ℕ}
     {idx : Fin k → Fin m} (hidx : StrictMono idx)
-    {sgn : Fin k → Bool} {L : Fin k → SignedLabel m}
+    {sgn : Fin k → Bool} {L : Fin k → X2 m}
     (hL : ∀ a : Fin k, L a = { positive := sgn a, index := idx a }) :
-    IsAltNegLabelSeq L ↔ signSeqAltNeg sgn := by
+    X39 L ↔ X85 sgn := by
   classical
   constructor
   · rintro ⟨eta, heta, hset⟩
@@ -2339,35 +2339,35 @@ theorem sortedLabelSeq_isAltNeg_iff_signSeqAltNeg {k m : ℕ}
       ext x
       constructor
       · rintro ⟨a, rfl⟩
-        have hmem : L a ∈ alternatingNegLabelSetOf eta := by
+        have hmem : L a ∈ X53 eta := by
           rw [← hset]
-          simp [labelSeqSet]
+          simp [X23]
         rcases Finset.mem_image.mp hmem with ⟨b, _hb, hb⟩
         exact ⟨b, by
-          have hidxeq := congrArg SignedLabel.index hb
-          simpa [hL a, alternatingLabelOf, SignedLabel.neg] using hidxeq⟩
+          have hidxeq := congrArg X2.index hb
+          simpa [hL a, X8, X2.neg] using hidxeq⟩
       · rintro ⟨b, rfl⟩
-        have hmem : (alternatingLabelOf eta b).neg ∈ labelSeqSet L := by
+        have hmem : (X8 eta b).neg ∈ X23 L := by
           rw [hset]
-          simp [alternatingNegLabelSetOf]
+          simp [X53]
         rcases Finset.mem_image.mp hmem with ⟨a, _ha, ha⟩
         exact ⟨a, by
-          have hidxeq := congrArg SignedLabel.index ha
-          simpa [hL a, alternatingLabelOf, SignedLabel.neg] using hidxeq⟩
+          have hidxeq := congrArg X2.index ha
+          simpa [hL a, X8, X2.neg] using hidxeq⟩
     have heta_eq : idx = eta := (StrictMono.range_inj hidx heta).mp hrange
     subst eta
     intro a
-    have hmem : L a ∈ alternatingNegLabelSetOf idx := by
+    have hmem : L a ∈ X53 idx := by
       rw [← hset]
-      simp [labelSeqSet]
+      simp [X23]
     rcases Finset.mem_image.mp hmem with ⟨b, _hb, hb⟩
     have hba : b = a := by
       apply hidx.injective
-      have hidxeq := congrArg SignedLabel.index hb
-      simpa [hL a, alternatingLabelOf, SignedLabel.neg] using hidxeq
-    have hpos := congrArg SignedLabel.positive hb
+      have hidxeq := congrArg X2.index hb
+      simpa [hL a, X8, X2.neg] using hidxeq
+    have hpos := congrArg X2.positive hb
     subst b
-    simpa [hL a, alternatingLabelOf, SignedLabel.neg] using hpos.symm
+    simpa [hL a, X8, X2.neg] using hpos.symm
   · intro hsgn
     refine ⟨idx, hidx, ?_⟩
     ext x
@@ -2376,28 +2376,28 @@ theorem sortedLabelSeq_isAltNeg_iff_signSeqAltNeg {k m : ℕ}
       rcases Finset.mem_image.mp hx with ⟨a, _ha, ha⟩
       refine Finset.mem_image.mpr ⟨a, Finset.mem_univ a, ?_⟩
       rw [← ha, hL a]
-      apply SignedLabel.ext
-      · simp [alternatingLabelOf, SignedLabel.neg, hsgn a]
-      · simp [alternatingLabelOf, SignedLabel.neg]
+      apply X2.ext
+      · simp [X8, X2.neg, hsgn a]
+      · simp [X8, X2.neg]
     · intro hx
       rcases Finset.mem_image.mp hx with ⟨a, _ha, ha⟩
       refine Finset.mem_image.mpr ⟨a, Finset.mem_univ a, ?_⟩
       rw [← ha, hL a]
-      apply SignedLabel.ext
-      · simp [alternatingLabelOf, SignedLabel.neg, hsgn a]
-      · simp [alternatingLabelOf, SignedLabel.neg]
+      apply X2.ext
+      · simp [X8, X2.neg, hsgn a]
+      · simp [X8, X2.neg]
 
-noncomputable def labelSeqAltPosDeletionSet {k m : ℕ}
-    (L : Fin (k + 1) → SignedLabel m) : Finset (Fin (k + 1)) := by
+noncomputable def X12 {k m : ℕ}
+    (L : Fin (k + 1) → X2 m) : Finset (Fin (k + 1)) := by
   classical
-  exact Finset.univ.filter fun j => IsAltPosLabelSeq (fun a : Fin k => L (j.succAbove a))
+  exact Finset.univ.filter fun j => X21 (fun a : Fin k => L (j.succAbove a))
 
 theorem sortedLabelSeq_deletion_iff_signSeqDoor {k m : ℕ}
     {idx : Fin (k + 1) → Fin m} (hidx : StrictMono idx)
-    {sgn : Fin (k + 1) → Bool} {L : Fin (k + 1) → SignedLabel m}
+    {sgn : Fin (k + 1) → Bool} {L : Fin (k + 1) → X2 m}
     (hL : ∀ a : Fin (k + 1), L a = { positive := sgn a, index := idx a })
     (j : Fin (k + 1)) :
-    IsAltPosLabelSeq (fun a : Fin k => L (j.succAbove a)) ↔ signSeqDoor sgn j := by
+    X21 (fun a : Fin k => L (j.succAbove a)) ↔ X56 sgn j := by
   have hidx_del : StrictMono fun a : Fin k => idx (j.succAbove a) :=
     hidx.comp (Fin.strictMono_succAbove j)
   have hL_del :
@@ -2412,14 +2412,14 @@ theorem sortedLabelSeq_deletion_iff_signSeqDoor {k m : ℕ}
 
 theorem sortedLabelSeq_deletionParity {k m : ℕ}
     {idx : Fin (k + 1) → Fin m} (hidx : StrictMono idx)
-    {sgn : Fin (k + 1) → Bool} {L : Fin (k + 1) → SignedLabel m}
+    {sgn : Fin (k + 1) → Bool} {L : Fin (k + 1) → X2 m}
     (hL : ∀ a : Fin (k + 1), L a = { positive := sgn a, index := idx a }) :
-    Odd (labelSeqAltPosDeletionSet L).card ↔
-      IsAltPosLabelSeq L ∨ IsAltNegLabelSeq L := by
+    Odd (X12 L).card ↔
+      X21 L ∨ X39 L := by
   classical
-  have hset : labelSeqAltPosDeletionSet L = signSeqDoorSet sgn := by
+  have hset : X12 L = X29 sgn := by
     ext j
-    simp [labelSeqAltPosDeletionSet, signSeqDoorSet,
+    simp [X12, X29,
       sortedLabelSeq_deletion_iff_signSeqDoor hidx hL j]
   rw [hset, signSeqDeletionParity]
   constructor
@@ -2437,35 +2437,35 @@ theorem sortedLabelSeq_deletionParity {k m : ℕ}
       exact (sortedLabelSeq_isAltNeg_iff_signSeqAltNeg hidx hL).mp hneg
 
 theorem IsAltPos_iff_labelSeq {k m n : ℕ}
-    {label : NonzeroSignedSubset n → SignedLabel m}
-    {sigma : Fin k → NonzeroSignedSubset n} :
-    IsAltPos label sigma ↔ IsAltPosLabelSeq (fun a : Fin k => label (sigma a)) := by
+    {label : X1 n → X2 m}
+    {sigma : Fin k → X1 n} :
+    X63 label sigma ↔ X21 (fun a : Fin k => label (sigma a)) := by
   rfl
 
 theorem IsAltNeg_iff_labelSeq {k m n : ℕ}
-    {label : NonzeroSignedSubset n → SignedLabel m}
-    {sigma : Fin k → NonzeroSignedSubset n} :
-    IsAltNeg label sigma ↔ IsAltNegLabelSeq (fun a : Fin k => label (sigma a)) := by
+    {label : X1 n → X2 m}
+    {sigma : Fin k → X1 n} :
+    X86 label sigma ↔ X39 (fun a : Fin k => label (sigma a)) := by
   rfl
 
-noncomputable def simplexAltPosDeletionSet {k m n : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m)
-    (sigma : Fin (k + 1) → NonzeroSignedSubset n) : Finset (Fin (k + 1)) := by
+noncomputable def X73 {k m n : ℕ}
+    (label : X1 n → X2 m)
+    (sigma : Fin (k + 1) → X1 n) : Finset (Fin (k + 1)) := by
   classical
-  exact Finset.univ.filter fun j => IsAltPos label (fun a : Fin k => sigma (j.succAbove a))
+  exact Finset.univ.filter fun j => X63 label (fun a : Fin k => sigma (j.succAbove a))
 
 theorem simplexAltPosDeletionSet_eq_labelSeqAltPosDeletionSet {k m n : ℕ}
-    (label : NonzeroSignedSubset n → SignedLabel m)
-    (sigma : Fin (k + 1) → NonzeroSignedSubset n) :
-    simplexAltPosDeletionSet label sigma =
-      labelSeqAltPosDeletionSet (fun a : Fin (k + 1) => label (sigma a)) := by
+    (label : X1 n → X2 m)
+    (sigma : Fin (k + 1) → X1 n) :
+    X73 label sigma =
+      X12 (fun a : Fin (k + 1) => label (sigma a)) := by
   classical
   ext j
-  simp [simplexAltPosDeletionSet, labelSeqAltPosDeletionSet, IsAltPos_iff_labelSeq]
+  simp [X73, X12, IsAltPos_iff_labelSeq]
 
-theorem labelSeqSet_comp_perm {k m : ℕ} (L : Fin k → SignedLabel m)
+theorem labelSeqSet_comp_perm {k m : ℕ} (L : Fin k → X2 m)
     (e : Equiv.Perm (Fin k)) :
-    labelSeqSet (fun a : Fin k => L (e a)) = labelSeqSet L := by
+    X23 (fun a : Fin k => L (e a)) = X23 L := by
   classical
   ext x
   constructor
@@ -2476,23 +2476,23 @@ theorem labelSeqSet_comp_perm {k m : ℕ} (L : Fin k → SignedLabel m)
     rcases Finset.mem_image.mp hx with ⟨a, _ha, ha⟩
     exact Finset.mem_image.mpr ⟨e.symm a, Finset.mem_univ _, by simpa using ha⟩
 
-theorem IsAltPosLabelSeq_comp_perm {k m : ℕ} (L : Fin k → SignedLabel m)
+theorem IsAltPosLabelSeq_comp_perm {k m : ℕ} (L : Fin k → X2 m)
     (e : Equiv.Perm (Fin k)) :
-    IsAltPosLabelSeq (fun a : Fin k => L (e a)) ↔ IsAltPosLabelSeq L := by
-  unfold IsAltPosLabelSeq
+    X21 (fun a : Fin k => L (e a)) ↔ X21 L := by
+  unfold X21
   rw [labelSeqSet_comp_perm L e]
 
-theorem IsAltNegLabelSeq_comp_perm {k m : ℕ} (L : Fin k → SignedLabel m)
+theorem IsAltNegLabelSeq_comp_perm {k m : ℕ} (L : Fin k → X2 m)
     (e : Equiv.Perm (Fin k)) :
-    IsAltNegLabelSeq (fun a : Fin k => L (e a)) ↔ IsAltNegLabelSeq L := by
-  unfold IsAltNegLabelSeq
+    X39 (fun a : Fin k => L (e a)) ↔ X39 L := by
+  unfold X39
   rw [labelSeqSet_comp_perm L e]
 
 theorem labelSeqSet_delete_comp_perm_eq {k m : ℕ}
-    (L : Fin (k + 1) → SignedLabel m) (e : Equiv.Perm (Fin (k + 1)))
+    (L : Fin (k + 1) → X2 m) (e : Equiv.Perm (Fin (k + 1)))
     (j : Fin (k + 1)) :
-    labelSeqSet (fun a : Fin k => L (e (j.succAbove a))) =
-      labelSeqSet (fun a : Fin k => L ((e j).succAbove a)) := by
+    X23 (fun a : Fin k => L (e (j.succAbove a))) =
+      X23 (fun a : Fin k => L ((e j).succAbove a)) := by
   classical
   ext x
   constructor
@@ -2519,54 +2519,54 @@ theorem labelSeqSet_delete_comp_perm_eq {k m : ℕ}
     exact Finset.mem_image.mpr ⟨a, Finset.mem_univ _, by simpa [y, ← hey] using hb⟩
 
 theorem IsAltPosLabelSeq_delete_comp_perm_iff {k m : ℕ}
-    (L : Fin (k + 1) → SignedLabel m) (e : Equiv.Perm (Fin (k + 1)))
+    (L : Fin (k + 1) → X2 m) (e : Equiv.Perm (Fin (k + 1)))
     (j : Fin (k + 1)) :
-    IsAltPosLabelSeq (fun a : Fin k => L (e (j.succAbove a))) ↔
-      IsAltPosLabelSeq (fun a : Fin k => L ((e j).succAbove a)) := by
-  unfold IsAltPosLabelSeq
+    X21 (fun a : Fin k => L (e (j.succAbove a))) ↔
+      X21 (fun a : Fin k => L ((e j).succAbove a)) := by
+  unfold X21
   rw [labelSeqSet_delete_comp_perm_eq L e j]
 
 theorem labelSeqAltPosDeletionSet_comp_perm_card {k m : ℕ}
-    (L : Fin (k + 1) → SignedLabel m) (e : Equiv.Perm (Fin (k + 1))) :
-    (labelSeqAltPosDeletionSet (fun a : Fin (k + 1) => L (e a))).card =
-      (labelSeqAltPosDeletionSet L).card := by
+    (L : Fin (k + 1) → X2 m) (e : Equiv.Perm (Fin (k + 1))) :
+    (X12 (fun a : Fin (k + 1) => L (e a))).card =
+      (X12 L).card := by
   classical
   have hmap :
-      (labelSeqAltPosDeletionSet (fun a : Fin (k + 1) => L (e a))).map e.toEmbedding =
-        labelSeqAltPosDeletionSet L := by
+      (X12 (fun a : Fin (k + 1) => L (e a))).map e.toEmbedding =
+        X12 L := by
     ext j
     constructor
     · intro hj
       rcases Finset.mem_map.mp hj with ⟨i, hi, hij⟩
       subst j
-      have hi' : IsAltPosLabelSeq (fun a : Fin k => L (e (i.succAbove a))) := by
-        simpa [labelSeqAltPosDeletionSet] using hi
+      have hi' : X21 (fun a : Fin k => L (e (i.succAbove a))) := by
+        simpa [X12] using hi
       have hiff := IsAltPosLabelSeq_delete_comp_perm_iff L e i
-      simpa [labelSeqAltPosDeletionSet] using hiff.mp hi'
+      simpa [X12] using hiff.mp hi'
     · intro hj
-      have hj' : IsAltPosLabelSeq (fun a : Fin k => L (j.succAbove a)) := by
-        simpa [labelSeqAltPosDeletionSet] using hj
+      have hj' : X21 (fun a : Fin k => L (j.succAbove a)) := by
+        simpa [X12] using hj
       let i : Fin (k + 1) := e.symm j
       have hiff := IsAltPosLabelSeq_delete_comp_perm_iff L e i
-      have hi' : IsAltPosLabelSeq (fun a : Fin k => L (e (i.succAbove a))) := by
+      have hi' : X21 (fun a : Fin k => L (e (i.succAbove a))) := by
         apply hiff.mpr
         simpa [i] using hj'
       refine Finset.mem_map.mpr ⟨i, ?_, by simp [i]⟩
-      simpa [labelSeqAltPosDeletionSet] using hi'
+      simpa [X12] using hi'
   calc
-    (labelSeqAltPosDeletionSet (fun a : Fin (k + 1) => L (e a))).card =
-        ((labelSeqAltPosDeletionSet (fun a : Fin (k + 1) => L (e a))).map e.toEmbedding).card := by
+    (X12 (fun a : Fin (k + 1) => L (e a))).card =
+        ((X12 (fun a : Fin (k + 1) => L (e a))).map e.toEmbedding).card := by
           rw [Finset.card_map]
-    _ = (labelSeqAltPosDeletionSet L).card := by rw [hmap]
+    _ = (X12 L).card := by rw [hmap]
 
 theorem permutedSortedLabelSeq_deletionParity {k m : ℕ}
-    (L : Fin (k + 1) → SignedLabel m) (e : Equiv.Perm (Fin (k + 1)))
+    (L : Fin (k + 1) → X2 m) (e : Equiv.Perm (Fin (k + 1)))
     {idx : Fin (k + 1) → Fin m} (hidx : StrictMono idx)
     {sgn : Fin (k + 1) → Bool}
     (hLsort :
       ∀ a : Fin (k + 1), L (e a) = { positive := sgn a, index := idx a }) :
-    Odd (labelSeqAltPosDeletionSet L).card ↔
-      IsAltPosLabelSeq L ∨ IsAltNegLabelSeq L := by
+    Odd (X12 L).card ↔
+      X21 L ∨ X39 L := by
   have hsorted :=
     sortedLabelSeq_deletionParity (idx := idx) hidx
       (sgn := sgn) (L := fun a : Fin (k + 1) => L (e a)) hLsort
@@ -2574,10 +2574,10 @@ theorem permutedSortedLabelSeq_deletionParity {k m : ℕ}
   exact hsorted.trans
     (or_congr (IsAltPosLabelSeq_comp_perm L e) (IsAltNegLabelSeq_comp_perm L e))
 
-def NoOppositeLabelSeq {k m : ℕ} (L : Fin k → SignedLabel m) : Prop :=
+def X77 {k m : ℕ} (L : Fin k → X2 m) : Prop :=
   ∀ i j : Fin k, L i ≠ (L j).neg
 
-theorem signedLabel_eq_or_eq_neg_of_index_eq {m : ℕ} (A B : SignedLabel m)
+theorem signedLabel_eq_or_eq_neg_of_index_eq {m : ℕ} (A B : X2 m)
     (hidx : A.index = B.index) : A = B ∨ A = B.neg := by
   cases A with
   | mk apos aidx =>
@@ -2586,11 +2586,11 @@ theorem signedLabel_eq_or_eq_neg_of_index_eq {m : ℕ} (A B : SignedLabel m)
           dsimp at hidx
           subst aidx
           cases apos <;> cases bpos <;>
-            simp [SignedLabel.neg]
+            simp [X2.neg]
 
 theorem labelSeq_index_injective_of_injective_of_noOpposite {k m : ℕ}
-    {L : Fin k → SignedLabel m} (hinj : Function.Injective L)
-    (hno : NoOppositeLabelSeq L) :
+    {L : Fin k → X2 m} (hinj : Function.Injective L)
+    (hno : X77 L) :
     Function.Injective fun i : Fin k => (L i).index := by
   intro i j hidx
   rcases signedLabel_eq_or_eq_neg_of_index_eq (L i) (L j) hidx with h | h
@@ -2598,10 +2598,10 @@ theorem labelSeq_index_injective_of_injective_of_noOpposite {k m : ℕ}
   · exact False.elim (hno i j h)
 
 theorem labelSeq_deletionParity_of_injective_of_noOpposite {k m : ℕ}
-    {L : Fin (k + 1) → SignedLabel m} (hinj : Function.Injective L)
-    (hno : NoOppositeLabelSeq L) :
-    Odd (labelSeqAltPosDeletionSet L).card ↔
-      IsAltPosLabelSeq L ∨ IsAltNegLabelSeq L := by
+    {L : Fin (k + 1) → X2 m} (hinj : Function.Injective L)
+    (hno : X77 L) :
+    Odd (X12 L).card ↔
+      X21 L ∨ X39 L := by
   classical
   let idxOf : Fin (k + 1) → Fin m := fun a => (L a).index
   let e : Equiv.Perm (Fin (k + 1)) := Tuple.sort idxOf
@@ -2621,39 +2621,39 @@ theorem labelSeq_deletionParity_of_injective_of_noOpposite {k m : ℕ}
   have hLsort :
       ∀ a : Fin (k + 1), L (e a) = { positive := sgn a, index := idx a } := by
     intro a
-    apply SignedLabel.ext <;> rfl
+    apply X2.ext <;> rfl
   exact permutedSortedLabelSeq_deletionParity
     (L := L) e (idx := idx) hidx (sgn := sgn) hLsort
 
 def KyFanParityStatement (r m : ℕ) : Prop :=
   1 ≤ r →
     r ≤ m →
-      ∀ label : NonzeroSignedSubset r → SignedLabel m,
-        (∀ X, label X.antipode = (label X).neg) →
-          NoComplementaryComparableLabels label →
-            Odd (positiveAlternatingPrefixLabelChains label).card
+      ∀ label : X1 r → X2 m,
+        (∀ X, label X.X11 = (label X).neg) →
+          X20 label →
+            Odd (X16 label).card
 
 theorem alternatingPrefixLabelChains_card_one_any {m : ℕ}
-    (label : NonzeroSignedSubset 1 → SignedLabel m) :
+    (label : X1 1 → X2 m) :
     (alternatingPrefixLabelChains label).card = 2 := by
   classical
-  have huniv : alternatingPrefixLabelChains label = (Finset.univ : Finset (SignedPermutation 1)) := by
+  have huniv : alternatingPrefixLabelChains label = (Finset.univ : Finset (X0 1)) := by
     ext P
-    change (P ∈ (positiveAlternatingPrefixLabelChains label ∪ negativeAlternatingPrefixLabelChains label)) ↔ _
+    change (P ∈ (X16 label ∪ X50 label)) ↔ _
     rw [Finset.mem_union]
-    change (P ∈ Finset.univ.filter (PositiveAlternatingPrefixLabels label) ∨
-      P ∈ Finset.univ.filter (NegativeAlternatingPrefixLabels label)) ↔ P ∈ Finset.univ
+    change (P ∈ Finset.univ.filter (X32 label) ∨
+      P ∈ Finset.univ.filter (X58 label)) ↔ P ∈ Finset.univ
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
     · intro _
       trivial
     · intro _
-      have hstrict : StrictMono fun i : Fin 1 => (label (P.prefixChain i)).index := by
+      have hstrict : StrictMono fun i : Fin 1 => (label (P.X3 i)).index := by
         intro a b hab
         fin_cases a
         fin_cases b
         omega
-      cases h : (label (P.prefixChain 0)).positive
+      cases h : (label (P.X3 0)).positive
       · right
         refine ⟨hstrict, ?_⟩
         intro i
@@ -2666,8 +2666,8 @@ theorem alternatingPrefixLabelChains_card_one_any {m : ℕ}
         simp [h]
   rw [huniv]
   calc
-    (Finset.univ : Finset (SignedPermutation 1)).card =
-        Fintype.card (SignedPermutation 1) := by
+    (Finset.univ : Finset (X0 1)).card =
+        Fintype.card (X0 1) := by
       simp
     _ = Fintype.card (Equiv.Perm (Fin 1) × (Fin 1 → Bool)) :=
       Fintype.card_congr (signedPermutationEquiv 1)
@@ -2679,40 +2679,40 @@ theorem kyFanParityStatement_one {m : ℕ} (_hm : 1 ≤ m) :
   have halt := alternatingPrefixLabelChains_card_one_any label
   have htwice := alternatingPrefixLabelChains_card (n := 1) (m := m) (by omega) label hantipodal
   rw [halt] at htwice
-  have hpos : (positiveAlternatingPrefixLabelChains label).card = 1 := by
+  have hpos : (X16 label).card = 1 := by
     omega
   rw [hpos]
   exact odd_one
 
-def SigmaDeletionHasAlternatingLabelSet {d : ℕ}
-    (sigmaLabel : Fin (d + 1) → SignedLabel d) (j : Fin (d + 1)) : Prop :=
-  ∀ a : Fin d, ∃ t : Fin (d + 1), t ≠ j ∧ sigmaLabel t = alternatingLabel a
+def X7 {d : ℕ}
+    (sigmaLabel : Fin (d + 1) → X2 d) (j : Fin (d + 1)) : Prop :=
+  ∀ a : Fin d, ∃ t : Fin (d + 1), t ≠ j ∧ sigmaLabel t = X30 a
 
-noncomputable def sigmaDoorSet {d : ℕ}
-    (sigmaLabel : Fin (d + 1) → SignedLabel d) : Finset (Fin (d + 1)) :=
+noncomputable def X46 {d : ℕ}
+    (sigmaLabel : Fin (d + 1) → X2 d) : Finset (Fin (d + 1)) :=
   by
     classical
-    exact Finset.univ.filter fun j => SigmaDeletionHasAlternatingLabelSet sigmaLabel j
+    exact Finset.univ.filter fun j => X7 sigmaLabel j
 
-def SigmaDeletionHasAlternatingLabelSetOf {r m : ℕ} (idx : Fin r → Fin m)
-    (sigmaLabel : Fin (r + 1) → SignedLabel m) (j : Fin (r + 1)) : Prop :=
+def X24 {r m : ℕ} (idx : Fin r → Fin m)
+    (sigmaLabel : Fin (r + 1) → X2 m) (j : Fin (r + 1)) : Prop :=
   ∀ a : Fin r, ∃ t : Fin (r + 1), t ≠ j ∧
-    sigmaLabel t = alternatingLabelOf idx a
+    sigmaLabel t = X8 idx a
 
-noncomputable def sigmaDoorSetOf {r m : ℕ} (idx : Fin r → Fin m)
-    (sigmaLabel : Fin (r + 1) → SignedLabel m) : Finset (Fin (r + 1)) :=
+noncomputable def X75 {r m : ℕ} (idx : Fin r → Fin m)
+    (sigmaLabel : Fin (r + 1) → X2 m) : Finset (Fin (r + 1)) :=
   by
     classical
-    exact Finset.univ.filter fun j => SigmaDeletionHasAlternatingLabelSetOf idx sigmaLabel j
+    exact Finset.univ.filter fun j => X24 idx sigmaLabel j
 
 theorem sigmaDeletionHasAlternatingLabelSetOf_duplicate_of_door {r m : ℕ}
     {idx : Fin r → Fin m} (hidx : Function.Injective idx)
-    {sigmaLabel : Fin (r + 1) → SignedLabel m} {extra t : Fin (r + 1)} {k : Fin r}
-    (hdoor : SigmaDeletionHasAlternatingLabelSetOf idx sigmaLabel extra)
-    (hextra : sigmaLabel extra = alternatingLabelOf idx k)
+    {sigmaLabel : Fin (r + 1) → X2 m} {extra t : Fin (r + 1)} {k : Fin r}
+    (hdoor : X24 idx sigmaLabel extra)
+    (hextra : sigmaLabel extra = X8 idx k)
     (htne : t ≠ extra)
-    (htlabel : sigmaLabel t = alternatingLabelOf idx k) :
-    SigmaDeletionHasAlternatingLabelSetOf idx sigmaLabel t := by
+    (htlabel : sigmaLabel t = X8 idx k) :
+    X24 idx sigmaLabel t := by
   intro a
   by_cases hak : a = k
   · subst a
@@ -2728,32 +2728,32 @@ theorem sigmaDeletionHasAlternatingLabelSetOf_duplicate_of_door {r m : ℕ}
 
 theorem sigmaDeletionHasAlternatingLabelSetOf_retained_image_eq {r m : ℕ}
     {idx : Fin r → Fin m} (hidx : Function.Injective idx)
-    {sigmaLabel : Fin (r + 1) → SignedLabel m} {extra : Fin (r + 1)}
-    (hdoor : SigmaDeletionHasAlternatingLabelSetOf idx sigmaLabel extra) :
-    ((Finset.univ.erase extra).image sigmaLabel) = alternatingLabelSetOf idx := by
+    {sigmaLabel : Fin (r + 1) → X2 m} {extra : Fin (r + 1)}
+    (hdoor : X24 idx sigmaLabel extra) :
+    ((Finset.univ.erase extra).image sigmaLabel) = X6 idx := by
   classical
   let retained : Finset (Fin (r + 1)) := Finset.univ.erase extra
   have hA_subset :
-      alternatingLabelSetOf idx ⊆ retained.image sigmaLabel := by
+      X6 idx ⊆ retained.image sigmaLabel := by
     intro L hL
-    rcases (by simpa [alternatingLabelSetOf] using hL) with ⟨a, ha⟩
+    rcases (by simpa [X6] using hL) with ⟨a, ha⟩
     rcases hdoor a with ⟨t, htne, htlabel⟩
     exact Finset.mem_image.mpr ⟨t, by simp [retained, htne], htlabel.trans ha⟩
   have hcard_le :
-      (retained.image sigmaLabel).card ≤ (alternatingLabelSetOf idx).card := by
+      (retained.image sigmaLabel).card ≤ (X6 idx).card := by
     have himage_le : (retained.image sigmaLabel).card ≤ retained.card :=
       Finset.card_image_le
     have hretained : retained.card = r := by
       simp [retained]
     simpa [alternatingLabelSetOf_card hidx, hretained] using himage_le
-  have hEq : alternatingLabelSetOf idx = retained.image sigmaLabel :=
+  have hEq : X6 idx = retained.image sigmaLabel :=
     Finset.eq_of_subset_of_card_le hA_subset hcard_le
   exact hEq.symm
 
 theorem sigmaDeletionHasAlternatingLabelSetOf_retained_injOn {r m : ℕ}
     {idx : Fin r → Fin m} (hidx : Function.Injective idx)
-    {sigmaLabel : Fin (r + 1) → SignedLabel m} {extra : Fin (r + 1)}
-    (hdoor : SigmaDeletionHasAlternatingLabelSetOf idx sigmaLabel extra) :
+    {sigmaLabel : Fin (r + 1) → X2 m} {extra : Fin (r + 1)}
+    (hdoor : X24 idx sigmaLabel extra) :
     Set.InjOn sigmaLabel (Finset.univ.erase extra) := by
   classical
   let retained : Finset (Fin (r + 1)) := Finset.univ.erase extra
@@ -2767,13 +2767,13 @@ theorem sigmaDeletionHasAlternatingLabelSetOf_retained_injOn {r m : ℕ}
 
 theorem sigmaDoorSetOf_card_duplicate_of_door {r m : ℕ}
     {idx : Fin r → Fin m} (hidx : Function.Injective idx)
-    {sigmaLabel : Fin (r + 1) → SignedLabel m} {extra : Fin (r + 1)} {k : Fin r}
-    (hdoorExtra : SigmaDeletionHasAlternatingLabelSetOf idx sigmaLabel extra)
-    (hextra : sigmaLabel extra = alternatingLabelOf idx k) :
-    (sigmaDoorSetOf idx sigmaLabel).card = 2 := by
+    {sigmaLabel : Fin (r + 1) → X2 m} {extra : Fin (r + 1)} {k : Fin r}
+    (hdoorExtra : X24 idx sigmaLabel extra)
+    (hextra : sigmaLabel extra = X8 idx k) :
+    (X75 idx sigmaLabel).card = 2 := by
   classical
   rcases hdoorExtra k with ⟨t, htne, htlabel⟩
-  have htDoor : SigmaDeletionHasAlternatingLabelSetOf idx sigmaLabel t :=
+  have htDoor : X24 idx sigmaLabel t :=
     sigmaDeletionHasAlternatingLabelSetOf_duplicate_of_door
       (idx := idx) hidx (extra := extra) (t := t) (k := k)
       hdoorExtra hextra htne htlabel
@@ -2784,10 +2784,10 @@ theorem sigmaDoorSetOf_card_duplicate_of_door {r m : ℕ}
     sigmaDeletionHasAlternatingLabelSetOf_retained_image_eq
       (idx := idx) hidx (sigmaLabel := sigmaLabel) (extra := extra) hdoorExtra
   have hmem_imp :
-      ∀ j, j ∈ sigmaDoorSetOf idx sigmaLabel → j = extra ∨ j = t := by
+      ∀ j, j ∈ X75 idx sigmaLabel → j = extra ∨ j = t := by
     intro j hj
-    have hdoorj : SigmaDeletionHasAlternatingLabelSetOf idx sigmaLabel j := by
-      simpa [sigmaDoorSetOf] using hj
+    have hdoorj : X24 idx sigmaLabel j := by
+      simpa [X75] using hj
     by_cases hjextra : j = extra
     · exact Or.inl hjextra
     · right
@@ -2796,7 +2796,7 @@ theorem sigmaDoorSetOf_card_duplicate_of_door {r m : ℕ}
       have hjimage : sigmaLabel j ∈ (Finset.univ.erase extra).image sigmaLabel :=
         Finset.mem_image.mpr ⟨j, hjret, rfl⟩
       rw [himage] at hjimage
-      rcases (by simpa [alternatingLabelSetOf] using hjimage) with ⟨b, hjlabel⟩
+      rcases (by simpa [X6] using hjimage) with ⟨b, hjlabel⟩
       by_cases hbk : b = k
       · subst b
         exact hinj hjret (by simp [htne]) (hjlabel.symm.trans htlabel.symm)
@@ -2812,7 +2812,7 @@ theorem sigmaDoorSetOf_card_duplicate_of_door {r m : ℕ}
         have huj : u = j :=
           hinj huret hjret (hulabel.trans hjlabel)
         exact False.elim (hune huj)
-  have hset : sigmaDoorSetOf idx sigmaLabel = {extra, t} := by
+  have hset : X75 idx sigmaLabel = {extra, t} := by
     ext j
     constructor
     · intro hj
@@ -2820,14 +2820,14 @@ theorem sigmaDoorSetOf_card_duplicate_of_door {r m : ℕ}
     · intro hj
       simp only [Finset.mem_insert, Finset.mem_singleton] at hj
       rcases hj with rfl | rfl
-      · simpa [sigmaDoorSetOf] using hdoorExtra
-      · simpa [sigmaDoorSetOf] using htDoor
+      · simpa [X75] using hdoorExtra
+      · simpa [X75] using htDoor
   rw [hset]
   exact Finset.card_pair htne.symm
 
 theorem labelSeqSet_delete_eq_erase_image {k m : ℕ}
-    (L : Fin (k + 1) → SignedLabel m) (j : Fin (k + 1)) :
-    labelSeqSet (fun a : Fin k => L (j.succAbove a)) =
+    (L : Fin (k + 1) → X2 m) (j : Fin (k + 1)) :
+    X23 (fun a : Fin k => L (j.succAbove a)) =
       (Finset.univ.erase j).image L := by
   classical
   ext x
@@ -2845,53 +2845,53 @@ theorem labelSeqSet_delete_eq_erase_image {k m : ℕ}
       ⟨a, Finset.mem_univ _, by simpa [← ha] using htlabel⟩
 
 theorem SigmaDeletionHasAlternatingLabelSetOf_iff_subset_erase_image {r m : ℕ}
-    {idx : Fin r → Fin m} {sigmaLabel : Fin (r + 1) → SignedLabel m}
+    {idx : Fin r → Fin m} {sigmaLabel : Fin (r + 1) → X2 m}
     {j : Fin (r + 1)} :
-    SigmaDeletionHasAlternatingLabelSetOf idx sigmaLabel j ↔
-      alternatingLabelSetOf idx ⊆ (Finset.univ.erase j).image sigmaLabel := by
+    X24 idx sigmaLabel j ↔
+      X6 idx ⊆ (Finset.univ.erase j).image sigmaLabel := by
   classical
   constructor
   · intro hdoor x hx
-    rcases (by simpa [alternatingLabelSetOf] using hx) with ⟨a, ha⟩
+    rcases (by simpa [X6] using hx) with ⟨a, ha⟩
     rcases hdoor a with ⟨t, htne, htlabel⟩
     exact Finset.mem_image.mpr
       ⟨t, by simp [htne], htlabel.trans ha⟩
   · intro hsub a
-    have hmem : alternatingLabelOf idx a ∈ alternatingLabelSetOf idx := by
-      simp [alternatingLabelSetOf]
+    have hmem : X8 idx a ∈ X6 idx := by
+      simp [X6]
     have himage := hsub hmem
     rcases Finset.mem_image.mp himage with ⟨t, ht, htlabel⟩
     have htne : t ≠ j := by
       simpa using ht
     exact ⟨t, htne, htlabel⟩
 
-theorem IsAltPosLabelSeq.injective {k m : ℕ}
-    {L : Fin k → SignedLabel m} (h : IsAltPosLabelSeq L) :
+theorem X21.injective {k m : ℕ}
+    {L : Fin k → X2 m} (h : X21 L) :
     Function.Injective L := by
   classical
   rcases h with ⟨idx, hidx, hset⟩
-  have hcard : (labelSeqSet L).card = k := by
+  have hcard : (X23 L).card = k := by
     rw [hset, alternatingLabelSetOf_card hidx.injective]
   have hcard_image :
       (Finset.univ.image L).card =
         (Finset.univ : Finset (Fin k)).card := by
-    simpa [labelSeqSet] using hcard
+    simpa [X23] using hcard
   have hinjOn : Set.InjOn L (Finset.univ : Finset (Fin k)) :=
     (Finset.card_image_iff).mp hcard_image
   intro a b hab
   exact hinjOn (by simp) (by simp) hab
 
-theorem IsAltNegLabelSeq.injective {k m : ℕ}
-    {L : Fin k → SignedLabel m} (h : IsAltNegLabelSeq L) :
+theorem X39.injective {k m : ℕ}
+    {L : Fin k → X2 m} (h : X39 L) :
     Function.Injective L := by
   classical
   rcases h with ⟨idx, hidx, hset⟩
-  have hcard : (labelSeqSet L).card = k := by
+  have hcard : (X23 L).card = k := by
     rw [hset, alternatingNegLabelSetOf_card hidx.injective]
   have hcard_image :
       (Finset.univ.image L).card =
         (Finset.univ : Finset (Fin k)).card := by
-    simpa [labelSeqSet] using hcard
+    simpa [X23] using hcard
   have hinjOn : Set.InjOn L (Finset.univ : Finset (Fin k)) :=
     (Finset.card_image_iff).mp hcard_image
   intro a b hab
@@ -2899,33 +2899,33 @@ theorem IsAltNegLabelSeq.injective {k m : ℕ}
 
 theorem IsAltPosLabelSeq_delete_iff_sigmaDeletionOf_of_original_alt {k m : ℕ}
     {idx : Fin k → Fin m} (hidx : StrictMono idx)
-    {L : Fin (k + 1) → SignedLabel m}
-    (horig : labelSeqSet L = alternatingLabelSetOf idx)
+    {L : Fin (k + 1) → X2 m}
+    (horig : X23 L = X6 idx)
     (j : Fin (k + 1)) :
-    IsAltPosLabelSeq (fun a : Fin k => L (j.succAbove a)) ↔
-      SigmaDeletionHasAlternatingLabelSetOf idx L j := by
+    X21 (fun a : Fin k => L (j.succAbove a)) ↔
+      X24 idx L j := by
   classical
   constructor
   · intro hdel
     rcases hdel with ⟨eta, heta, hdelSet⟩
     let retained : Finset (Fin (k + 1)) := Finset.univ.erase j
     have hret_eq_del :
-        labelSeqSet (fun a : Fin k => L (j.succAbove a)) =
+        X23 (fun a : Fin k => L (j.succAbove a)) =
           retained.image L := by
       simpa [retained] using labelSeqSet_delete_eq_erase_image L j
     have hret_subset :
-        retained.image L ⊆ alternatingLabelSetOf idx := by
+        retained.image L ⊆ X6 idx := by
       intro x hx
       rcases Finset.mem_image.mp hx with ⟨t, _ht, htlabel⟩
-      have hxorig : x ∈ labelSeqSet L := by
+      have hxorig : x ∈ X23 L := by
         rw [← htlabel]
-        simp [labelSeqSet]
+        simp [X23]
       simpa [horig] using hxorig
     have hret_card : (retained.image L).card = k := by
       rw [← hret_eq_del, hdelSet, alternatingLabelSetOf_card heta.injective]
-    have halt_card : (alternatingLabelSetOf idx).card = k :=
+    have halt_card : (X6 idx).card = k :=
       alternatingLabelSetOf_card hidx.injective
-    have hret_eq_alt : retained.image L = alternatingLabelSetOf idx := by
+    have hret_eq_alt : retained.image L = X6 idx := by
       apply Finset.eq_of_subset_of_card_le hret_subset
       rw [hret_card, halt_card]
     exact SigmaDeletionHasAlternatingLabelSetOf_iff_subset_erase_image.mpr
@@ -2938,49 +2938,49 @@ theorem IsAltPosLabelSeq_delete_iff_sigmaDeletionOf_of_original_alt {k m : ℕ}
     rw [labelSeqSet_delete_eq_erase_image, himage]
 
 theorem labelSeq_deletionParity_of_not_injective_of_noOpposite {k m : ℕ}
-    {L : Fin (k + 1) → SignedLabel m} (hnot : ¬ Function.Injective L)
-    (_hno : NoOppositeLabelSeq L) :
-    Even (labelSeqAltPosDeletionSet L).card ∧
-      ¬ IsAltPosLabelSeq L ∧ ¬ IsAltNegLabelSeq L := by
+    {L : Fin (k + 1) → X2 m} (hnot : ¬ Function.Injective L)
+    (_hno : X77 L) :
+    Even (X12 L).card ∧
+      ¬ X21 L ∧ ¬ X39 L := by
   classical
-  have hnotAltPos : ¬ IsAltPosLabelSeq L := by
+  have hnotAltPos : ¬ X21 L := by
     intro h
     exact hnot h.injective
-  have hnotAltNeg : ¬ IsAltNegLabelSeq L := by
+  have hnotAltNeg : ¬ X39 L := by
     intro h
     exact hnot h.injective
-  have heven : Even (labelSeqAltPosDeletionSet L).card := by
-    by_cases hnonempty : (labelSeqAltPosDeletionSet L).Nonempty
+  have heven : Even (X12 L).card := by
+    by_cases hnonempty : (X12 L).Nonempty
     · rcases hnonempty with ⟨j0, hj0⟩
       have hdel0 :
-          IsAltPosLabelSeq (fun a : Fin k => L (j0.succAbove a)) := by
-        simpa [labelSeqAltPosDeletionSet] using hj0
+          X21 (fun a : Fin k => L (j0.succAbove a)) := by
+        simpa [X12] using hj0
       rcases hdel0 with ⟨idx, hidx, hdelSet⟩
       let retained : Finset (Fin (k + 1)) := Finset.univ.erase j0
       have hret_eq_del :
-          labelSeqSet (fun a : Fin k => L (j0.succAbove a)) =
+          X23 (fun a : Fin k => L (j0.succAbove a)) =
             retained.image L := by
         simpa [retained] using labelSeqSet_delete_eq_erase_image L j0
-      have hret_eq_alt : retained.image L = alternatingLabelSetOf idx := by
+      have hret_eq_alt : retained.image L = X6 idx := by
         rw [← hret_eq_del, hdelSet]
-      have hret_subset_orig : retained.image L ⊆ labelSeqSet L := by
+      have hret_subset_orig : retained.image L ⊆ X23 L := by
         intro x hx
         rcases Finset.mem_image.mp hx with ⟨t, _ht, htlabel⟩
         rw [← htlabel]
-        simp [labelSeqSet]
-      have hcard_orig_le : (labelSeqSet L).card ≤ k := by
+        simp [X23]
+      have hcard_orig_le : (X23 L).card ≤ k := by
         have himage_le :
-            (labelSeqSet L).card ≤ k + 1 := by
-          simpa [labelSeqSet] using
+            (X23 L).card ≤ k + 1 := by
+          simpa [X23] using
             (Finset.card_image_le :
               (Finset.univ.image L).card ≤
                 (Finset.univ : Finset (Fin (k + 1))).card)
-        have hneq : (labelSeqSet L).card ≠ k + 1 := by
+        have hneq : (X23 L).card ≠ k + 1 := by
           intro hcard
           have hcard_image :
               (Finset.univ.image L).card =
                 (Finset.univ : Finset (Fin (k + 1))).card := by
-            simpa [labelSeqSet] using hcard
+            simpa [X23] using hcard
           have hinjOn : Set.InjOn L (Finset.univ : Finset (Fin (k + 1))) :=
             (Finset.card_image_iff).mp hcard_image
           exact hnot (by
@@ -2989,50 +2989,50 @@ theorem labelSeq_deletionParity_of_not_injective_of_noOpposite {k m : ℕ}
         omega
       have hcard_ret : (retained.image L).card = k := by
         rw [hret_eq_alt, alternatingLabelSetOf_card hidx.injective]
-      have hcard_orig_ge : k ≤ (labelSeqSet L).card := by
-        have hle : (retained.image L).card ≤ (labelSeqSet L).card :=
+      have hcard_orig_ge : k ≤ (X23 L).card := by
+        have hle : (retained.image L).card ≤ (X23 L).card :=
           Finset.card_le_card hret_subset_orig
         omega
-      have hcard_orig : (labelSeqSet L).card = k := by
+      have hcard_orig : (X23 L).card = k := by
         omega
-      have hret_eq_orig : retained.image L = labelSeqSet L := by
+      have hret_eq_orig : retained.image L = X23 L := by
         apply Finset.eq_of_subset_of_card_le hret_subset_orig
         rw [hcard_orig, hcard_ret]
-      have horig : labelSeqSet L = alternatingLabelSetOf idx := by
+      have horig : X23 L = X6 idx := by
         rw [← hret_eq_orig, hret_eq_alt]
-      have hdoor0 : SigmaDeletionHasAlternatingLabelSetOf idx L j0 := by
+      have hdoor0 : X24 idx L j0 := by
         exact (IsAltPosLabelSeq_delete_iff_sigmaDeletionOf_of_original_alt
           (idx := idx) hidx (L := L) horig j0).mp
           ⟨idx, hidx, hdelSet⟩
-      have hextra_mem : L j0 ∈ alternatingLabelSetOf idx := by
-        have hmem : L j0 ∈ labelSeqSet L := by
-          simp [labelSeqSet]
+      have hextra_mem : L j0 ∈ X6 idx := by
+        have hmem : L j0 ∈ X23 L := by
+          simp [X23]
         simpa [horig] using hmem
-      rcases (by simpa [alternatingLabelSetOf] using hextra_mem) with ⟨a, ha⟩
-      have hextra : L j0 = alternatingLabelOf idx a := ha.symm
+      rcases (by simpa [X6] using hextra_mem) with ⟨a, ha⟩
+      have hextra : L j0 = X8 idx a := ha.symm
       have hfixedCard :
-          (sigmaDoorSetOf idx L).card = 2 :=
+          (X75 idx L).card = 2 :=
         sigmaDoorSetOf_card_duplicate_of_door
           (idx := idx) hidx.injective (sigmaLabel := L) (extra := j0)
           (k := a) hdoor0 hextra
       have hset :
-          labelSeqAltPosDeletionSet L = sigmaDoorSetOf idx L := by
+          X12 L = X75 idx L := by
         ext j
-        simp [labelSeqAltPosDeletionSet, sigmaDoorSetOf,
+        simp [X12, X75,
           IsAltPosLabelSeq_delete_iff_sigmaDeletionOf_of_original_alt
             (idx := idx) hidx (L := L) horig j]
       rw [hset, hfixedCard]
       simp
-    · have hempty : labelSeqAltPosDeletionSet L = ∅ :=
+    · have hempty : X12 L = ∅ :=
         Finset.not_nonempty_iff_eq_empty.mp hnonempty
       rw [hempty]
       simp
   exact ⟨heven, hnotAltPos, hnotAltNeg⟩
 
 theorem labelSeq_deletionParity_of_noOpposite {k m : ℕ}
-    {L : Fin (k + 1) → SignedLabel m} (hno : NoOppositeLabelSeq L) :
-    Odd (labelSeqAltPosDeletionSet L).card ↔
-      IsAltPosLabelSeq L ∨ IsAltNegLabelSeq L := by
+    {L : Fin (k + 1) → X2 m} (hno : X77 L) :
+    Odd (X12 L).card ↔
+      X21 L ∨ X39 L := by
   classical
   by_cases hinj : Function.Injective L
   · exact labelSeq_deletionParity_of_injective_of_noOpposite
@@ -3050,11 +3050,11 @@ theorem labelSeq_deletionParity_of_noOpposite {k m : ℕ}
       · exact False.elim (hnotNeg hneg)
 
 theorem simplex_deletionParity_of_noOpposite {k m n : ℕ}
-    {label : NonzeroSignedSubset n → SignedLabel m}
-    {sigma : Fin (k + 1) → NonzeroSignedSubset n}
-    (hno : NoOppositeLabelSeq (fun a : Fin (k + 1) => label (sigma a))) :
-    Odd (simplexAltPosDeletionSet label sigma).card ↔
-      IsAltPos label sigma ∨ IsAltNeg label sigma := by
+    {label : X1 n → X2 m}
+    {sigma : Fin (k + 1) → X1 n}
+    (hno : X77 (fun a : Fin (k + 1) => label (sigma a))) :
+    Odd (X73 label sigma).card ↔
+      X63 label sigma ∨ X86 label sigma := by
   rw [simplexAltPosDeletionSet_eq_labelSeqAltPosDeletionSet]
   exact (labelSeq_deletionParity_of_noOpposite
     (L := fun a : Fin (k + 1) => label (sigma a)) hno).trans
@@ -3147,7 +3147,7 @@ theorem bipartite_boundary_top_parity
         right_inv := by intro s; cases s; rfl }
   simpa [hR, hS] using hodd
 
-structure RhoDegreeManifoldData (R S : Type*) [Fintype R] [Fintype S] where
+structure X47 (R S : Type*) [Fintype R] [Fintype S] where
   edge : R → S → Prop
   edge_decidable : DecidableRel edge
   boundary : R → Prop
@@ -3159,24 +3159,24 @@ structure RhoDegreeManifoldData (R S : Type*) [Fintype R] [Fintype S] where
 
 end ProofsInTheBook.Chapter39
 
-namespace ProofsInTheBook.Chapter39.RhoDegreeManifoldData
+namespace ProofsInTheBook.Chapter39.X47
 
 instance edgeDecision {R S : Type*} [Fintype R] [Fintype S]
-    (D : RhoDegreeManifoldData R S) : DecidableRel D.edge := D.edge_decidable
+    (D : X47 R S) : DecidableRel D.edge := D.edge_decidable
 
 instance boundaryDecision {R S : Type*} [Fintype R] [Fintype S]
-    (D : RhoDegreeManifoldData R S) : DecidablePred D.boundary := D.boundary_decidable
+    (D : X47 R S) : DecidablePred D.boundary := D.boundary_decidable
 
 theorem odd_degree_iff_boundary
     {R S : Type*} [Fintype R] [Fintype S]
-    (D : RhoDegreeManifoldData R S) (r : R) :
+    (D : X47 R S) (r : R) :
     Odd (Fintype.card {s : S // D.edge r s}) ↔ D.boundary r := by
   rw [D.degree_card r]
   by_cases hb : D.boundary r <;> simp [hb]
 
 theorem boundary_top_parity
     {R S : Type*} [Fintype R] [Fintype S]
-    (D : RhoDegreeManifoldData R S)
+    (D : X47 R S)
     (topOdd : S → Prop) [DecidablePred topOdd]
     (hs :
       ∀ s : S,
@@ -3187,17 +3187,17 @@ theorem boundary_top_parity
   exact bipartite_boundary_top_parity D.edge D.boundary topOdd
     (D.odd_degree_iff_boundary) hs
 
-end ProofsInTheBook.Chapter39.RhoDegreeManifoldData
+end ProofsInTheBook.Chapter39.X47
 
 namespace ProofsInTheBook.Chapter39
 
 theorem sigmaDeletionHasAlternatingLabelSet_duplicate_of_door {d : ℕ}
-    {sigmaLabel : Fin (d + 1) → SignedLabel d} {extra t : Fin (d + 1)} {k : Fin d}
-    (hdoor : SigmaDeletionHasAlternatingLabelSet sigmaLabel extra)
-    (hextra : sigmaLabel extra = alternatingLabel k)
+    {sigmaLabel : Fin (d + 1) → X2 d} {extra t : Fin (d + 1)} {k : Fin d}
+    (hdoor : X7 sigmaLabel extra)
+    (hextra : sigmaLabel extra = X30 k)
     (htne : t ≠ extra)
-    (htlabel : sigmaLabel t = alternatingLabel k) :
-    SigmaDeletionHasAlternatingLabelSet sigmaLabel t := by
+    (htlabel : sigmaLabel t = X30 k) :
+    X7 sigmaLabel t := by
   intro a
   by_cases hak : a = k
   · subst a
@@ -3212,31 +3212,31 @@ theorem sigmaDeletionHasAlternatingLabelSet_duplicate_of_door {d : ℕ}
     exact hak hka.symm
 
 theorem sigmaDeletionHasAlternatingLabelSet_retained_image_eq {d : ℕ}
-    {sigmaLabel : Fin (d + 1) → SignedLabel d} {extra : Fin (d + 1)}
-    (hdoor : SigmaDeletionHasAlternatingLabelSet sigmaLabel extra) :
-    ((Finset.univ.erase extra).image sigmaLabel) = alternatingLabelSetA d := by
+    {sigmaLabel : Fin (d + 1) → X2 d} {extra : Fin (d + 1)}
+    (hdoor : X7 sigmaLabel extra) :
+    ((Finset.univ.erase extra).image sigmaLabel) = X64 d := by
   classical
   let retained : Finset (Fin (d + 1)) := Finset.univ.erase extra
   have hA_subset :
-      alternatingLabelSetA d ⊆ retained.image sigmaLabel := by
+      X64 d ⊆ retained.image sigmaLabel := by
     intro L hL
-    rcases (by simpa [alternatingLabelSetA] using hL) with ⟨a, ha⟩
+    rcases (by simpa [X64] using hL) with ⟨a, ha⟩
     rcases hdoor a with ⟨t, htne, htlabel⟩
     exact Finset.mem_image.mpr ⟨t, by simp [retained, htne], htlabel.trans ha⟩
   have hcard_le :
-      (retained.image sigmaLabel).card ≤ (alternatingLabelSetA d).card := by
+      (retained.image sigmaLabel).card ≤ (X64 d).card := by
     have himage_le : (retained.image sigmaLabel).card ≤ retained.card :=
       Finset.card_image_le
     have hretained : retained.card = d := by
       simp [retained]
     simpa [alternatingLabelSetA_card, hretained] using himage_le
-  have hEq : alternatingLabelSetA d = retained.image sigmaLabel :=
+  have hEq : X64 d = retained.image sigmaLabel :=
     Finset.eq_of_subset_of_card_le hA_subset hcard_le
   exact hEq.symm
 
 theorem sigmaDeletionHasAlternatingLabelSet_retained_injOn {d : ℕ}
-    {sigmaLabel : Fin (d + 1) → SignedLabel d} {extra : Fin (d + 1)}
-    (hdoor : SigmaDeletionHasAlternatingLabelSet sigmaLabel extra) :
+    {sigmaLabel : Fin (d + 1) → X2 d} {extra : Fin (d + 1)}
+    (hdoor : X7 sigmaLabel extra) :
     Set.InjOn sigmaLabel (Finset.univ.erase extra) := by
   classical
   let retained : Finset (Fin (d + 1)) := Finset.univ.erase extra
@@ -3249,13 +3249,13 @@ theorem sigmaDeletionHasAlternatingLabelSet_retained_injOn {d : ℕ}
   exact (Finset.card_image_iff).mp hcard
 
 theorem sigmaDoorSet_card_duplicate_of_door {d : ℕ}
-    {sigmaLabel : Fin (d + 1) → SignedLabel d} {extra : Fin (d + 1)} {k : Fin d}
-    (hdoorExtra : SigmaDeletionHasAlternatingLabelSet sigmaLabel extra)
-    (hextra : sigmaLabel extra = alternatingLabel k) :
-    (sigmaDoorSet sigmaLabel).card = 2 := by
+    {sigmaLabel : Fin (d + 1) → X2 d} {extra : Fin (d + 1)} {k : Fin d}
+    (hdoorExtra : X7 sigmaLabel extra)
+    (hextra : sigmaLabel extra = X30 k) :
+    (X46 sigmaLabel).card = 2 := by
   classical
   rcases hdoorExtra k with ⟨t, htne, htlabel⟩
-  have htDoor : SigmaDeletionHasAlternatingLabelSet sigmaLabel t :=
+  have htDoor : X7 sigmaLabel t :=
     sigmaDeletionHasAlternatingLabelSet_duplicate_of_door
       (extra := extra) (t := t) (k := k) hdoorExtra hextra htne htlabel
   have hinj :=
@@ -3265,10 +3265,10 @@ theorem sigmaDoorSet_card_duplicate_of_door {d : ℕ}
     sigmaDeletionHasAlternatingLabelSet_retained_image_eq
       (sigmaLabel := sigmaLabel) (extra := extra) hdoorExtra
   have hmem_imp :
-      ∀ j, j ∈ sigmaDoorSet sigmaLabel → j = extra ∨ j = t := by
+      ∀ j, j ∈ X46 sigmaLabel → j = extra ∨ j = t := by
     intro j hj
-    have hdoorj : SigmaDeletionHasAlternatingLabelSet sigmaLabel j := by
-      simpa [sigmaDoorSet] using hj
+    have hdoorj : X7 sigmaLabel j := by
+      simpa [X46] using hj
     by_cases hjextra : j = extra
     · exact Or.inl hjextra
     · right
@@ -3277,7 +3277,7 @@ theorem sigmaDoorSet_card_duplicate_of_door {d : ℕ}
       have hjimage : sigmaLabel j ∈ (Finset.univ.erase extra).image sigmaLabel :=
         Finset.mem_image.mpr ⟨j, hjret, rfl⟩
       rw [himage] at hjimage
-      rcases (by simpa [alternatingLabelSetA] using hjimage) with ⟨b, hjlabel⟩
+      rcases (by simpa [X64] using hjimage) with ⟨b, hjlabel⟩
       by_cases hbk : b = k
       · subst b
         exact hinj hjret (by simp [htne]) (hjlabel.symm.trans htlabel.symm)
@@ -3292,7 +3292,7 @@ theorem sigmaDoorSet_card_duplicate_of_door {d : ℕ}
         have huj : u = j :=
           hinj huret hjret (hulabel.trans hjlabel)
         exact False.elim (hune huj)
-  have hset : sigmaDoorSet sigmaLabel = {extra, t} := by
+  have hset : X46 sigmaLabel = {extra, t} := by
     ext j
     constructor
     · intro hj
@@ -3300,16 +3300,16 @@ theorem sigmaDoorSet_card_duplicate_of_door {d : ℕ}
     · intro hj
       simp only [Finset.mem_insert, Finset.mem_singleton] at hj
       rcases hj with rfl | rfl
-      · simpa [sigmaDoorSet] using hdoorExtra
-      · simpa [sigmaDoorSet] using htDoor
+      · simpa [X46] using hdoorExtra
+      · simpa [X46] using htDoor
   rw [hset]
   exact Finset.card_pair htne.symm
 
 theorem sigmaDoorSet_card_opposite_of_door {d : ℕ}
-    {sigmaLabel : Fin (d + 1) → SignedLabel d} {extra : Fin (d + 1)} {k : Fin d}
-    (hdoorExtra : SigmaDeletionHasAlternatingLabelSet sigmaLabel extra)
-    (hextra : sigmaLabel extra = (alternatingLabel k).neg) :
-    (sigmaDoorSet sigmaLabel).card = 1 := by
+    {sigmaLabel : Fin (d + 1) → X2 d} {extra : Fin (d + 1)} {k : Fin d}
+    (hdoorExtra : X7 sigmaLabel extra)
+    (hextra : sigmaLabel extra = (X30 k).neg) :
+    (X46 sigmaLabel).card = 1 := by
   classical
   have hinj :=
     sigmaDeletionHasAlternatingLabelSet_retained_injOn
@@ -3318,10 +3318,10 @@ theorem sigmaDoorSet_card_opposite_of_door {d : ℕ}
     sigmaDeletionHasAlternatingLabelSet_retained_image_eq
       (sigmaLabel := sigmaLabel) (extra := extra) hdoorExtra
   have hmem_imp :
-      ∀ j, j ∈ sigmaDoorSet sigmaLabel → j = extra := by
+      ∀ j, j ∈ X46 sigmaLabel → j = extra := by
     intro j hj
-    have hdoorj : SigmaDeletionHasAlternatingLabelSet sigmaLabel j := by
-      simpa [sigmaDoorSet] using hj
+    have hdoorj : X7 sigmaLabel j := by
+      simpa [X46] using hj
     by_cases hjextra : j = extra
     · exact hjextra
     · have hjret : j ∈ (Finset.univ.erase extra : Finset (Fin (d + 1))) := by
@@ -3329,7 +3329,7 @@ theorem sigmaDoorSet_card_opposite_of_door {d : ℕ}
       have hjimage : sigmaLabel j ∈ (Finset.univ.erase extra).image sigmaLabel :=
         Finset.mem_image.mpr ⟨j, hjret, rfl⟩
       rw [himage] at hjimage
-      rcases (by simpa [alternatingLabelSetA] using hjimage) with ⟨b, hjlabel⟩
+      rcases (by simpa [X64] using hjimage) with ⟨b, hjlabel⟩
       rcases hdoorj b with ⟨u, hune, hulabel⟩
       have huneExtra : u ≠ extra := by
         intro hue
@@ -3340,7 +3340,7 @@ theorem sigmaDoorSet_card_opposite_of_door {d : ℕ}
       have huj : u = j :=
         hinj huret hjret (hulabel.trans hjlabel)
       exact False.elim (hune huj)
-  have hset : sigmaDoorSet sigmaLabel = {extra} := by
+  have hset : X46 sigmaLabel = {extra} := by
     ext j
     constructor
     · intro hj
@@ -3348,14 +3348,14 @@ theorem sigmaDoorSet_card_opposite_of_door {d : ℕ}
     · intro hj
       simp only [Finset.mem_singleton] at hj
       subst j
-      simpa [sigmaDoorSet] using hdoorExtra
+      simpa [X46] using hdoorExtra
   rw [hset]
   simp
 
 theorem sigmaDoorSet_odd_iff_card_one_of_door {d : ℕ}
-    {sigmaLabel : Fin (d + 1) → SignedLabel d} {extra : Fin (d + 1)}
-    (hdoorExtra : SigmaDeletionHasAlternatingLabelSet sigmaLabel extra) :
-    Odd (sigmaDoorSet sigmaLabel).card ↔ (sigmaDoorSet sigmaLabel).card = 1 := by
+    {sigmaLabel : Fin (d + 1) → X2 d} {extra : Fin (d + 1)}
+    (hdoorExtra : X7 sigmaLabel extra) :
+    Odd (X46 sigmaLabel).card ↔ (X46 sigmaLabel).card = 1 := by
   rcases signedLabel_eq_alternating_or_neg (sigmaLabel extra) with hpos | hneg
   · have hcard :=
       sigmaDoorSet_card_duplicate_of_door (sigmaLabel := sigmaLabel)
@@ -3369,24 +3369,24 @@ theorem sigmaDoorSet_odd_iff_card_one_of_door {d : ℕ}
     simp
 
 theorem sigmaDoorSet_card_one_gives_chain_complementary_pair_of_door {d : ℕ}
-    {sigmaLabel : Fin (d + 1) → SignedLabel d} {extra : Fin (d + 1)}
-    (hdoorExtra : SigmaDeletionHasAlternatingLabelSet sigmaLabel extra)
-    (hcard : (sigmaDoorSet sigmaLabel).card = 1) :
+    {sigmaLabel : Fin (d + 1) → X2 d} {extra : Fin (d + 1)}
+    (hdoorExtra : X7 sigmaLabel extra)
+    (hcard : (X46 sigmaLabel).card = 1) :
     ∃ i j : Fin (d + 1), i ≠ j ∧
       (sigmaLabel i).index = (sigmaLabel j).index ∧
       (sigmaLabel i).positive ≠ (sigmaLabel j).positive := by
   classical
-  have hextra_mem : extra ∈ sigmaDoorSet sigmaLabel := by
-    simpa [sigmaDoorSet] using hdoorExtra
+  have hextra_mem : extra ∈ X46 sigmaLabel := by
+    simpa [X46] using hdoorExtra
   rcases signedLabel_eq_alternating_or_neg (sigmaLabel extra) with hpos | hneg
   · let k : Fin d := (sigmaLabel extra).index
     rcases hdoorExtra k with ⟨t, htne, htlabel⟩
-    have htdoor : SigmaDeletionHasAlternatingLabelSet sigmaLabel t :=
+    have htdoor : X7 sigmaLabel t :=
       sigmaDeletionHasAlternatingLabelSet_duplicate_of_door
         (extra := extra) (t := t) (k := k) hdoorExtra hpos htne htlabel
-    have ht_mem : t ∈ sigmaDoorSet sigmaLabel := by
-      simpa [sigmaDoorSet] using htdoor
-    have hle : (sigmaDoorSet sigmaLabel).card ≤ 1 := by omega
+    have ht_mem : t ∈ X46 sigmaLabel := by
+      simpa [X46] using htdoor
+    have hle : (X46 sigmaLabel).card ≤ 1 := by omega
     have hteq : t = extra :=
       (Finset.card_le_one_iff.mp hle) ht_mem hextra_mem
     exact False.elim (htne hteq)
@@ -3396,20 +3396,20 @@ theorem sigmaDoorSet_card_one_gives_chain_complementary_pair_of_door {d : ℕ}
     · have hcomp : sigmaLabel extra = (sigmaLabel t).neg := by
         rw [htlabel]
         exact hneg
-      have hidx := congrArg SignedLabel.index hcomp
-      simpa [SignedLabel.neg] using hidx
+      have hidx := congrArg X2.index hcomp
+      simpa [X2.neg] using hidx
     · have hcomp : sigmaLabel extra = (sigmaLabel t).neg := by
         rw [htlabel]
         exact hneg
-      have hpos' := congrArg SignedLabel.positive hcomp
+      have hpos' := congrArg X2.positive hcomp
       cases h₁ : (sigmaLabel extra).positive <;>
         cases h₂ : (sigmaLabel t).positive <;>
-          simp [SignedLabel.neg, h₁, h₂] at hpos' ⊢
+          simp [X2.neg, h₁, h₂] at hpos' ⊢
 
 theorem sigmaDoorSet_card_one_gives_ordered_chain_complementary_pair_of_door {d : ℕ}
-    {sigmaLabel : Fin (d + 1) → SignedLabel d} {extra : Fin (d + 1)}
-    (hdoorExtra : SigmaDeletionHasAlternatingLabelSet sigmaLabel extra)
-    (hcard : (sigmaDoorSet sigmaLabel).card = 1) :
+    {sigmaLabel : Fin (d + 1) → X2 d} {extra : Fin (d + 1)}
+    (hdoorExtra : X7 sigmaLabel extra)
+    (hcard : (X46 sigmaLabel).card = 1) :
     ∃ i j : Fin (d + 1), i < j ∧
       (sigmaLabel i).index = (sigmaLabel j).index ∧
       (sigmaLabel i).positive ≠ (sigmaLabel j).positive := by
@@ -3420,22 +3420,22 @@ theorem sigmaDoorSet_card_one_gives_ordered_chain_complementary_pair_of_door {d 
   · exact ⟨j, i, hgt, hidx.symm, hsign.symm⟩
 
 theorem sigmaDoorSet_card_one_gives_prefixChain_complementary_pair_of_door {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    {P : SignedPermutation (d + 1)} {extra : Fin (d + 1)}
+    {label : X1 (d + 1) → X2 d}
+    {P : X0 (d + 1)} {extra : Fin (d + 1)}
     (hdoorExtra :
-      SigmaDeletionHasAlternatingLabelSet (fun i => label (P.prefixChain i)) extra)
-    (hcard : (sigmaDoorSet (fun i => label (P.prefixChain i))).card = 1) :
+      X7 (fun i => label (P.X3 i)) extra)
+    (hcard : (X46 (fun i => label (P.X3 i))).card = 1) :
     ∃ i j : Fin (d + 1), i < j ∧
-      (label (P.prefixChain i)).index = (label (P.prefixChain j)).index ∧
-      (label (P.prefixChain i)).positive ≠ (label (P.prefixChain j)).positive :=
+      (label (P.X3 i)).index = (label (P.X3 j)).index ∧
+      (label (P.X3 i)).positive ≠ (label (P.X3 j)).positive :=
   sigmaDoorSet_card_one_gives_ordered_chain_complementary_pair_of_door
-    (sigmaLabel := fun i => label (P.prefixChain i)) hdoorExtra hcard
+    (sigmaLabel := fun i => label (P.X3 i)) hdoorExtra hcard
 
 end ProofsInTheBook.Chapter39
 
-namespace ProofsInTheBook.Chapter39.SignedPermutation
+namespace ProofsInTheBook.Chapter39.X0
 
-theorem ext_order_positive {n : ℕ} {P Q : SignedPermutation n}
+theorem ext_order_positive {n : ℕ} {P Q : X0 n}
     (horder : P.order = Q.order) (hpositive : P.positive = Q.positive) : P = Q := by
   cases P
   cases Q
@@ -3444,55 +3444,55 @@ theorem ext_order_positive {n : ℕ} {P Q : SignedPermutation n}
   subst hpositive
   rfl
 
-def reindexPositions {n : ℕ} (P : SignedPermutation n) (τ : Equiv.Perm (Fin n)) :
-    SignedPermutation n where
+def X44 {n : ℕ} (P : X0 n) (τ : Equiv.Perm (Fin n)) :
+    X0 n where
   order := τ.trans P.order
   positive := fun i => P.positive (τ i)
 
 theorem reindexPositions_swap_ne_self {n : ℕ}
-    (P : SignedPermutation n) {a b : Fin n} (hab : a ≠ b) :
-    P.reindexPositions (Equiv.swap a b) ≠ P := by
+    (P : X0 n) {a b : Fin n} (hab : a ≠ b) :
+    P.X44 (Equiv.swap a b) ≠ P := by
   intro h
-  have horder := congrArg SignedPermutation.order h
+  have horder := congrArg X0.order h
   have hfun := congrArg (fun e : Equiv.Perm (Fin n) => e a) horder
-  simp [reindexPositions] at hfun
+  simp [X44] at hfun
   exact hab hfun.symm
 
-def gapNext {n : ℕ} (gap : Fin (n + 1)) (hgap : gap.val < n) : Fin (n + 1) :=
+def X80 {n : ℕ} (gap : Fin (n + 1)) (hgap : gap.val < n) : Fin (n + 1) :=
   ⟨gap.val + 1, by omega⟩
 
 theorem gapNext_val {n : ℕ} (gap : Fin (n + 1)) (hgap : gap.val < n) :
-    (gapNext gap hgap).val = gap.val + 1 :=
+    (X80 gap hgap).val = gap.val + 1 :=
   rfl
 
 theorem reindexPositions_swap_gap_ne_self {n : ℕ}
-    (P : SignedPermutation (n + 1)) (gap : Fin (n + 1)) (hgap : gap.val < n) :
-    P.reindexPositions (Equiv.swap gap (gapNext gap hgap)) ≠ P := by
+    (P : X0 (n + 1)) (gap : Fin (n + 1)) (hgap : gap.val < n) :
+    P.X44 (Equiv.swap gap (X80 gap hgap)) ≠ P := by
   apply P.reindexPositions_swap_ne_self
   intro h
   have hval := congrArg Fin.val h
-  simp [gapNext] at hval
+  simp [X80] at hval
 
-def flipSignAt {n : ℕ} (P : SignedPermutation n) (j : Fin n) : SignedPermutation n where
+def X65 {n : ℕ} (P : X0 n) (j : Fin n) : X0 n where
   order := P.order
   positive := fun i => if i = j then !P.positive i else P.positive i
 
-theorem flipSignAt_ne_self {n : ℕ} (P : SignedPermutation n) (j : Fin n) :
-    P.flipSignAt j ≠ P := by
+theorem flipSignAt_ne_self {n : ℕ} (P : X0 n) (j : Fin n) :
+    P.X65 j ≠ P := by
   intro h
-  have hpositive := congrArg SignedPermutation.positive h
+  have hpositive := congrArg X0.positive h
   have hj := congrFun hpositive j
-  cases hsign : P.positive j <;> simp [flipSignAt, hsign] at hj
+  cases hsign : P.positive j <;> simp [X65, hsign] at hj
 
-theorem prefixSignedSubset_support {n : ℕ} (P : SignedPermutation n) (i : Fin n) :
-    (P.prefixSignedSubset i).support =
+theorem prefixSignedSubset_support {n : ℕ} (P : X0 n) (i : Fin n) :
+    (P.X4 i).X31 =
       Finset.univ.filter fun x : Fin n => P.order.symm x ≤ i := by
   ext x
   by_cases hpos : P.positive (P.order.symm x)
-  · simp [SignedSubset.support, prefixSignedSubset, prefixPos, prefixNeg, hpos]
-  · simp [SignedSubset.support, prefixSignedSubset, prefixPos, prefixNeg, hpos]
+  · simp [X5.X31, X4, X55, X45, hpos]
+  · simp [X5.X31, X4, X55, X45, hpos]
 
-theorem prefix_support_eq_order_image_Iic {n : ℕ} (P : SignedPermutation n) (i : Fin n) :
+theorem prefix_support_eq_order_image_Iic {n : ℕ} (P : X0 n) (i : Fin n) :
     (Finset.univ.filter fun x : Fin n => P.order.symm x ≤ i) =
       (Finset.Iic i).map P.order.toEmbedding := by
   ext x
@@ -3505,39 +3505,39 @@ theorem prefix_support_eq_order_image_Iic {n : ℕ} (P : SignedPermutation n) (i
     rcases Finset.mem_map.mp hx with ⟨j, hj, rfl⟩
     simpa using hj
 
-theorem prefix_support_card {n : ℕ} (P : SignedPermutation n) (i : Fin n) :
+theorem prefix_support_card {n : ℕ} (P : X0 n) (i : Fin n) :
     (Finset.univ.filter fun x : Fin n => P.order.symm x ≤ i).card = i.val + 1 := by
   rw [prefix_support_eq_order_image_Iic P i, Finset.card_map]
   simp
 
-theorem prefixSignedSubset_card {n : ℕ} (P : SignedPermutation n) (i : Fin n) :
-    (P.prefixSignedSubset i).card = i.val + 1 := by
+theorem prefixSignedSubset_card {n : ℕ} (P : X0 n) (i : Fin n) :
+    (P.X4 i).card = i.val + 1 := by
   have hsupport_card :
-      (P.prefixSignedSubset i).support.card = (P.prefixSignedSubset i).card := by
-    simp [SignedSubset.support, SignedSubset.card, prefixSignedSubset,
+      (P.X4 i).X31.card = (P.X4 i).card := by
+    simp [X5.X31, X5.card, X4,
       Finset.card_union_of_disjoint (P.prefix_disjoint i)]
   rw [← hsupport_card, prefixSignedSubset_support, prefix_support_card]
 
-theorem prefixChain_card {n : ℕ} (P : SignedPermutation n) (i : Fin n) :
-    (P.prefixChain i).1.card = i.val + 1 :=
+theorem prefixChain_card {n : ℕ} (P : X0 n) (i : Fin n) :
+    (P.X3 i).1.card = i.val + 1 :=
   P.prefixSignedSubset_card i
 
-theorem prefixChain_card_lt_of_lt {n : ℕ} (P : SignedPermutation n) {i j : Fin n}
+theorem prefixChain_card_lt_of_lt {n : ℕ} (P : X0 n) {i j : Fin n}
     (hij : i < j) :
-    (P.prefixChain i).1.card < (P.prefixChain j).1.card := by
+    (P.X3 i).1.card < (P.X3 j).1.card := by
   rw [P.prefixChain_card i, P.prefixChain_card j]
   omega
 
-theorem prefixChain_ne_of_lt {n : ℕ} (P : SignedPermutation n) {i j : Fin n}
+theorem prefixChain_ne_of_lt {n : ℕ} (P : X0 n) {i j : Fin n}
     (hij : i < j) :
-    P.prefixChain i ≠ P.prefixChain j := by
+    P.X3 i ≠ P.X3 j := by
   intro h
-  have hcard := congrArg (fun X : NonzeroSignedSubset n => X.1.card) h
+  have hcard := congrArg (fun X : X1 n => X.1.card) h
   have hlt := P.prefixChain_card_lt_of_lt hij
   exact (ne_of_lt hlt) hcard
 
-theorem prefixChain_injective {n : ℕ} (P : SignedPermutation n) :
-    Function.Injective P.prefixChain := by
+theorem prefixChain_injective {n : ℕ} (P : X0 n) :
+    Function.Injective P.X3 := by
   intro i j hij
   by_cases h : i = j
   · exact h
@@ -3545,46 +3545,46 @@ theorem prefixChain_injective {n : ℕ} (P : SignedPermutation n) :
     · exact (P.prefixChain_ne_of_lt hlt hij).elim
     · exact (P.prefixChain_ne_of_lt hgt hij.symm).elim
 
-theorem order_mem_prefixPos_iff {n : ℕ} (P : SignedPermutation n) (i j : Fin n) :
-    P.order i ∈ P.prefixPos j ↔ i ≤ j ∧ P.positive i := by
-  simp [prefixPos]
+theorem order_mem_prefixPos_iff {n : ℕ} (P : X0 n) (i j : Fin n) :
+    P.order i ∈ P.X55 j ↔ i ≤ j ∧ P.positive i := by
+  simp [X55]
 
-theorem order_mem_prefixNeg_iff {n : ℕ} (P : SignedPermutation n) (i j : Fin n) :
-    P.order i ∈ P.prefixNeg j ↔ i ≤ j ∧ !P.positive i := by
-  simp [prefixNeg]
+theorem order_mem_prefixNeg_iff {n : ℕ} (P : X0 n) (i j : Fin n) :
+    P.order i ∈ P.X45 j ↔ i ≤ j ∧ !P.positive i := by
+  simp [X45]
 
-theorem order_mem_prefix_support_iff {n : ℕ} (P : SignedPermutation n) (i j : Fin n) :
-    P.order i ∈ (P.prefixSignedSubset j).support ↔ i ≤ j := by
+theorem order_mem_prefix_support_iff {n : ℕ} (P : X0 n) (i j : Fin n) :
+    P.order i ∈ (P.X4 j).X31 ↔ i ≤ j := by
   by_cases hpos : P.positive i
-  · simp [SignedSubset.support, prefixSignedSubset, order_mem_prefixPos_iff,
+  · simp [X5.X31, X4, order_mem_prefixPos_iff,
       order_mem_prefixNeg_iff, hpos]
-  · simp [SignedSubset.support, prefixSignedSubset, order_mem_prefixPos_iff,
+  · simp [X5.X31, X4, order_mem_prefixPos_iff,
       order_mem_prefixNeg_iff, hpos]
 
-theorem prefix_support_mem_order_iff {n : ℕ} (P : SignedPermutation n)
+theorem prefix_support_mem_order_iff {n : ℕ} (P : X0 n)
     (x : Fin n) (j : Fin n) :
-    x ∈ (P.prefixSignedSubset j).support ↔ P.order.symm x ≤ j := by
+    x ∈ (P.X4 j).X31 ↔ P.order.symm x ≤ j := by
   simpa using
     (order_mem_prefix_support_iff P (P.order.symm x) j :
-      P.order (P.order.symm x) ∈ (P.prefixSignedSubset j).support ↔
+      P.order (P.order.symm x) ∈ (P.X4 j).X31 ↔
         P.order.symm x ≤ j)
 
 theorem order_positive_eq_of_prefixChain_eq_of_prev_eq {n : ℕ}
-    (P Q : SignedPermutation n) (i : Fin n)
-    (hcur : Q.prefixChain i = P.prefixChain i)
+    (P Q : X0 n) (i : Fin n)
+    (hcur : Q.X3 i = P.X3 i)
     (hprev :
       ∀ j : Fin n, j.val + 1 = i.val →
-        Q.prefixChain j = P.prefixChain j) :
+        Q.X3 j = P.X3 j) :
     Q.order i = P.order i ∧ Q.positive i = P.positive i := by
   let x : Fin n := Q.order i
-  have hxQ : x ∈ (Q.prefixSignedSubset i).support := by
-    simpa [x, prefixChain] using
+  have hxQ : x ∈ (Q.X4 i).X31 := by
+    simpa [x, X3] using
       ((order_mem_prefix_support_iff Q i i).mpr le_rfl)
   have hsupport_cur :
-      (Q.prefixSignedSubset i).support = (P.prefixSignedSubset i).support := by
-    simpa [prefixChain] using
-      congrArg (fun X : NonzeroSignedSubset n => X.1.support) hcur
-  have hxP : x ∈ (P.prefixSignedSubset i).support := by
+      (Q.X4 i).X31 = (P.X4 i).X31 := by
+    simpa [X3] using
+      congrArg (fun X : X1 n => X.1.X31) hcur
+  have hxP : x ∈ (P.X4 i).X31 := by
     simpa [hsupport_cur] using hxQ
   have hle : P.order.symm x ≤ i :=
     (prefix_support_mem_order_iff P x i).mp hxP
@@ -3602,15 +3602,15 @@ theorem order_positive_eq_of_prefixChain_eq_of_prev_eq {n : ℕ}
         have hvlt := Fin.lt_iff_val_lt_val.mp hlt
         dsimp [ipred]
         omega)
-    have hxPprev : x ∈ (P.prefixSignedSubset ipred).support :=
+    have hxPprev : x ∈ (P.X4 ipred).X31 :=
       (prefix_support_mem_order_iff P x ipred).mpr hlePred
     have hsupport_prev :
-        (Q.prefixSignedSubset ipred).support =
-          (P.prefixSignedSubset ipred).support := by
-      simpa [prefixChain] using
-        congrArg (fun X : NonzeroSignedSubset n => X.1.support)
+        (Q.X4 ipred).X31 =
+          (P.X4 ipred).X31 := by
+      simpa [X3] using
+        congrArg (fun X : X1 n => X.1.X31)
           (hprev ipred hipred_val)
-    have hxQprev : x ∈ (Q.prefixSignedSubset ipred).support := by
+    have hxQprev : x ∈ (Q.X4 ipred).X31 := by
       simpa [hsupport_prev] using hxPprev
     have hqle : i ≤ ipred := by
       simpa [x] using (prefix_support_mem_order_iff Q x ipred).mp hxQprev
@@ -3623,63 +3623,63 @@ theorem order_positive_eq_of_prefixChain_eq_of_prev_eq {n : ℕ}
     simpa [x] using congrArg P.order hsymm
   have hsign : Q.positive i = P.positive i := by
     by_cases hqpos : Q.positive i
-    · have hxQpos : x ∈ Q.prefixPos i := by
+    · have hxQpos : x ∈ Q.X55 i := by
         simpa [x, order_mem_prefixPos_iff, hqpos]
-      have hpos_cur : Q.prefixPos i = P.prefixPos i := by
-        simpa [prefixChain, prefixSignedSubset] using
-          congrArg (fun X : NonzeroSignedSubset n => X.1.pos) hcur
-      have hxPpos : P.order i ∈ P.prefixPos i := by
+      have hpos_cur : Q.X55 i = P.X55 i := by
+        simpa [X3, X4] using
+          congrArg (fun X : X1 n => X.1.pos) hcur
+      have hxPpos : P.order i ∈ P.X55 i := by
         simpa [x, horder, hpos_cur] using hxQpos
       have hppos : P.positive i := (order_mem_prefixPos_iff P i i).mp hxPpos |>.2
       simp [hqpos, hppos]
-    · have hxQneg : x ∈ Q.prefixNeg i := by
+    · have hxQneg : x ∈ Q.X45 i := by
         simpa [x, order_mem_prefixNeg_iff, hqpos]
-      have hneg_cur : Q.prefixNeg i = P.prefixNeg i := by
-        simpa [prefixChain, prefixSignedSubset] using
-          congrArg (fun X : NonzeroSignedSubset n => X.1.neg) hcur
-      have hxPneg : P.order i ∈ P.prefixNeg i := by
+      have hneg_cur : Q.X45 i = P.X45 i := by
+        simpa [X3, X4] using
+          congrArg (fun X : X1 n => X.1.neg) hcur
+      have hxPneg : P.order i ∈ P.X45 i := by
         simpa [x, horder, hneg_cur] using hxQneg
       have hpneg : !P.positive i := (order_mem_prefixNeg_iff P i i).mp hxPneg |>.2
       cases hp : P.positive i <;> simp [hqpos, hp] at hpneg ⊢
   exact ⟨horder, hsign⟩
 
 theorem positive_eq_of_order_eq_of_prefixChain_eq {n : ℕ}
-    (P Q : SignedPermutation n) {i p j : Fin n}
+    (P Q : X0 n) {i p j : Fin n}
     (horder : Q.order i = P.order p) (hij : i ≤ j) (hpj : p ≤ j)
-    (hprefix : Q.prefixChain j = P.prefixChain j) :
+    (hprefix : Q.X3 j = P.X3 j) :
     Q.positive i = P.positive p := by
   by_cases hqpos : Q.positive i
-  · have hxQpos : Q.order i ∈ Q.prefixPos j := by
+  · have hxQpos : Q.order i ∈ Q.X55 j := by
       simpa [order_mem_prefixPos_iff, hij, hqpos]
-    have hpos_eq : Q.prefixPos j = P.prefixPos j := by
-      simpa [prefixChain, prefixSignedSubset] using
-        congrArg (fun X : NonzeroSignedSubset n => X.1.pos) hprefix
-    have hxPpos : P.order p ∈ P.prefixPos j := by
+    have hpos_eq : Q.X55 j = P.X55 j := by
+      simpa [X3, X4] using
+        congrArg (fun X : X1 n => X.1.pos) hprefix
+    have hxPpos : P.order p ∈ P.X55 j := by
       simpa [horder, hpos_eq] using hxQpos
     have hppos : P.positive p := (order_mem_prefixPos_iff P p j).mp hxPpos |>.2
     simp [hqpos, hppos]
-  · have hxQneg : Q.order i ∈ Q.prefixNeg j := by
+  · have hxQneg : Q.order i ∈ Q.X45 j := by
       simpa [order_mem_prefixNeg_iff, hij, hqpos]
-    have hneg_eq : Q.prefixNeg j = P.prefixNeg j := by
-      simpa [prefixChain, prefixSignedSubset] using
-        congrArg (fun X : NonzeroSignedSubset n => X.1.neg) hprefix
-    have hxPneg : P.order p ∈ P.prefixNeg j := by
+    have hneg_eq : Q.X45 j = P.X45 j := by
+      simpa [X3, X4] using
+        congrArg (fun X : X1 n => X.1.neg) hprefix
+    have hxPneg : P.order p ∈ P.X45 j := by
       simpa [horder, hneg_eq] using hxQneg
     have hpneg : !P.positive p := (order_mem_prefixNeg_iff P p j).mp hxPneg |>.2
     cases hp : P.positive p <;> simp [hqpos, hp] at hpneg ⊢
 
 theorem prefixSignedSubset_reindexPositions_of_symm_le_iff {n : ℕ}
-    (P : SignedPermutation n) (τ : Equiv.Perm (Fin n)) (i : Fin n)
+    (P : X0 n) (τ : Equiv.Perm (Fin n)) (i : Fin n)
     (hτ : ∀ k : Fin n, τ.symm k ≤ i ↔ k ≤ i) :
-    (P.reindexPositions τ).prefixSignedSubset i = P.prefixSignedSubset i := by
+    (P.X44 τ).X4 i = P.X4 i := by
   cases P with
   | mk order positive =>
-      simp [prefixSignedSubset, prefixPos, prefixNeg, reindexPositions, hτ]
+      simp [X4, X55, X45, X44, hτ]
 
 theorem prefixChain_reindexPositions_of_symm_le_iff {n : ℕ}
-    (P : SignedPermutation n) (τ : Equiv.Perm (Fin n)) (i : Fin n)
+    (P : X0 n) (τ : Equiv.Perm (Fin n)) (i : Fin n)
     (hτ : ∀ k : Fin n, τ.symm k ≤ i ↔ k ≤ i) :
-    (P.reindexPositions τ).prefixChain i = P.prefixChain i := by
+    (P.X44 τ).X3 i = P.X3 i := by
   apply Subtype.ext
   exact P.prefixSignedSubset_reindexPositions_of_symm_le_iff τ i hτ
 
@@ -3726,24 +3726,24 @@ theorem swap_adjacent_symm_le_iff_of_ne_left {n : ℕ} {a b i : Fin n}
       rw [hswap]
 
 theorem prefixChain_reindexPositions_swap_adjacent_of_ne_left {n : ℕ}
-    (P : SignedPermutation n) {a b i : Fin n}
+    (P : X0 n) {a b i : Fin n}
     (hab : b.val = a.val + 1) (hi : i ≠ a) :
-    (P.reindexPositions (Equiv.swap a b)).prefixChain i = P.prefixChain i :=
+    (P.X44 (Equiv.swap a b)).X3 i = P.X3 i :=
   P.prefixChain_reindexPositions_of_symm_le_iff (Equiv.swap a b) i
     (swap_adjacent_symm_le_iff_of_ne_left hab hi)
 
 theorem prefixChain_reindexPositions_swap_gap_succAbove {n : ℕ}
-    (P : SignedPermutation (n + 1)) (gap : Fin (n + 1)) (hgap : gap.val < n)
+    (P : X0 (n + 1)) (gap : Fin (n + 1)) (hgap : gap.val < n)
     (i : Fin n) :
-    (P.reindexPositions (Equiv.swap gap (gapNext gap hgap))).prefixChain (gap.succAbove i) =
-      P.prefixChain (gap.succAbove i) := by
+    (P.X44 (Equiv.swap gap (X80 gap hgap))).X3 (gap.succAbove i) =
+      P.X3 (gap.succAbove i) := by
   apply P.prefixChain_reindexPositions_swap_adjacent_of_ne_left
   · exact gapNext_val gap hgap
   · exact Fin.succAbove_ne gap i
 
 theorem prefixPos_flipSignAt_of_lt {n : ℕ}
-    (P : SignedPermutation n) {i j : Fin n} (hij : i < j) :
-    (P.flipSignAt j).prefixPos i = P.prefixPos i := by
+    (P : X0 n) {i j : Fin n} (hij : i < j) :
+    (P.X65 j).X55 i = P.X55 i := by
   ext x
   by_cases hle : P.order.symm x ≤ i
   · have hne : P.order.symm x ≠ j := by
@@ -3751,12 +3751,12 @@ theorem prefixPos_flipSignAt_of_lt {n : ℕ}
       have hji : j ≤ i := by
         simpa [hxj] using hle
       exact (not_le_of_gt hij) hji
-    simp [prefixPos, flipSignAt, hle, hne]
-  · simp [prefixPos, flipSignAt, hle]
+    simp [X55, X65, hle, hne]
+  · simp [X55, X65, hle]
 
 theorem prefixNeg_flipSignAt_of_lt {n : ℕ}
-    (P : SignedPermutation n) {i j : Fin n} (hij : i < j) :
-    (P.flipSignAt j).prefixNeg i = P.prefixNeg i := by
+    (P : X0 n) {i j : Fin n} (hij : i < j) :
+    (P.X65 j).X45 i = P.X45 i := by
   ext x
   by_cases hle : P.order.symm x ≤ i
   · have hne : P.order.symm x ≠ j := by
@@ -3764,71 +3764,71 @@ theorem prefixNeg_flipSignAt_of_lt {n : ℕ}
       have hji : j ≤ i := by
         simpa [hxj] using hle
       exact (not_le_of_gt hij) hji
-    simp [prefixNeg, flipSignAt, hle, hne]
-  · simp [prefixNeg, flipSignAt, hle]
+    simp [X45, X65, hle, hne]
+  · simp [X45, X65, hle]
 
 theorem prefixSignedSubset_flipSignAt_of_lt {n : ℕ}
-    (P : SignedPermutation n) {i j : Fin n} (hij : i < j) :
-    (P.flipSignAt j).prefixSignedSubset i = P.prefixSignedSubset i := by
+    (P : X0 n) {i j : Fin n} (hij : i < j) :
+    (P.X65 j).X4 i = P.X4 i := by
   exact signedSubset_ext_pos_neg
     (P.prefixPos_flipSignAt_of_lt hij)
     (P.prefixNeg_flipSignAt_of_lt hij)
 
 theorem prefixChain_flipSignAt_of_lt {n : ℕ}
-    (P : SignedPermutation n) {i j : Fin n} (hij : i < j) :
-    (P.flipSignAt j).prefixChain i = P.prefixChain i := by
+    (P : X0 n) {i j : Fin n} (hij : i < j) :
+    (P.X65 j).X3 i = P.X3 i := by
   apply Subtype.ext
   exact P.prefixSignedSubset_flipSignAt_of_lt hij
 
 theorem prefixChain_flipSignAt_last_succAbove {n : ℕ}
-    (P : SignedPermutation (n + 1)) (i : Fin n) :
-    (P.flipSignAt (Fin.last n)).prefixChain ((Fin.last n).succAbove i) =
-      P.prefixChain ((Fin.last n).succAbove i) := by
+    (P : X0 (n + 1)) (i : Fin n) :
+    (P.X65 (Fin.last n)).X3 ((Fin.last n).succAbove i) =
+      P.X3 ((Fin.last n).succAbove i) := by
   simpa [Fin.succAbove_last] using
     (P.prefixChain_flipSignAt_of_lt (j := Fin.last n) (Fin.castSucc_lt_last i))
 
-end ProofsInTheBook.Chapter39.SignedPermutation
+end ProofsInTheBook.Chapter39.X0
 
 namespace ProofsInTheBook.Chapter39
 
-open SignedPermutation
+open X0
 
-def UpperPrefixChain {n : ℕ} (P : SignedPermutation (n + 1)) : Prop :=
-  ∀ i : Fin (n + 1), UpperHemisphere (P.prefixChain i)
+def X18 {n : ℕ} (P : X0 (n + 1)) : Prop :=
+  ∀ i : Fin (n + 1), X62 (P.X3 i)
 
-open SignedPermutation
+open X0
 
-def RepresentedUpperRidgeBoundary {n : ℕ}
-    (P : SignedPermutation (n + 1)) (gap : Fin (n + 1)) : Prop :=
+def X9 {n : ℕ}
+    (P : X0 (n + 1)) (gap : Fin (n + 1)) : Prop :=
   gap = Fin.last n ∧ P.order.symm (Fin.last n) = Fin.last n
 
 noncomputable instance representedUpperRidgeBoundary_decidable {n : ℕ}
-    (P : SignedPermutation (n + 1)) (gap : Fin (n + 1)) :
-    Decidable (RepresentedUpperRidgeBoundary P gap) := by
+    (P : X0 (n + 1)) (gap : Fin (n + 1)) :
+    Decidable (X9 P gap) := by
   classical
   exact inferInstance
 
-noncomputable def representedRidgePartner {n : ℕ}
-    (P : SignedPermutation (n + 1)) (gap : Fin (n + 1)) :
-    SignedPermutation (n + 1) :=
+noncomputable def X43 {n : ℕ}
+    (P : X0 (n + 1)) (gap : Fin (n + 1)) :
+    X0 (n + 1) :=
   if hgap : gap.val < n then
-    P.reindexPositions (Equiv.swap gap (SignedPermutation.gapNext gap hgap))
+    P.X44 (Equiv.swap gap (X0.X80 gap hgap))
   else
-    P.flipSignAt (Fin.last n)
+    P.X65 (Fin.last n)
 
 theorem representedRidgePartner_ne_self {n : ℕ}
-    (P : SignedPermutation (n + 1)) (gap : Fin (n + 1)) :
-    representedRidgePartner P gap ≠ P := by
-  unfold representedRidgePartner
+    (P : X0 (n + 1)) (gap : Fin (n + 1)) :
+    X43 P gap ≠ P := by
+  unfold X43
   by_cases hgap : gap.val < n
-  · simpa [hgap] using SignedPermutation.reindexPositions_swap_gap_ne_self P gap hgap
-  · simpa [hgap] using SignedPermutation.flipSignAt_ne_self P (Fin.last n)
+  · simpa [hgap] using X0.reindexPositions_swap_gap_ne_self P gap hgap
+  · simpa [hgap] using X0.flipSignAt_ne_self P (Fin.last n)
 
 theorem representedRidgePartner_deletion_eq {n : ℕ}
-    (P : SignedPermutation (n + 1)) (gap : Fin (n + 1)) (i : Fin n) :
-    (representedRidgePartner P gap).prefixChain (gap.succAbove i) =
-      P.prefixChain (gap.succAbove i) := by
-  unfold representedRidgePartner
+    (P : X0 (n + 1)) (gap : Fin (n + 1)) (i : Fin n) :
+    (X43 P gap).X3 (gap.succAbove i) =
+      P.X3 (gap.succAbove i) := by
+  unfold X43
   by_cases hgap : gap.val < n
   · simpa [hgap] using
       P.prefixChain_reindexPositions_swap_gap_succAbove gap hgap i
@@ -3841,31 +3841,31 @@ theorem representedRidgePartner_deletion_eq {n : ℕ}
     simpa [hgap] using P.prefixChain_flipSignAt_last_succAbove i
 
 theorem deletion_gap_eq_of_prefixChain_eq {d : ℕ} (hd : 0 < d)
-    {P Q : SignedPermutation (d + 1)} {gap eta : Fin (d + 1)}
+    {P Q : X0 (d + 1)} {gap eta : Fin (d + 1)}
     (hdel :
       ∀ a : Fin d,
-        Q.prefixChain (eta.succAbove a) =
-          P.prefixChain (gap.succAbove a)) :
+        Q.X3 (eta.succAbove a) =
+          P.X3 (gap.succAbove a)) :
     eta = gap := by
   apply Fin.succAbove_left_injective
   funext a
   apply Fin.ext
   have hcard :=
-    congrArg (fun X : NonzeroSignedSubset (d + 1) => X.1.card) (hdel a)
+    congrArg (fun X : X1 (d + 1) => X.1.card) (hdel a)
   have hcard' :
       (eta.succAbove a).val + 1 = (gap.succAbove a).val + 1 := by
-    simpa [SignedPermutation.prefixChain_card] using hcard
+    simpa [X0.prefixChain_card] using hcard
   omega
 
 theorem eq_or_flipSignAt_last_of_deletion_eq {n : ℕ}
-    (P Q : SignedPermutation (n + 1))
+    (P Q : X0 (n + 1))
     (hdel :
       ∀ a : Fin n,
-        Q.prefixChain ((Fin.last n).succAbove a) =
-          P.prefixChain ((Fin.last n).succAbove a)) :
-    Q = P ∨ Q = P.flipSignAt (Fin.last n) := by
+        Q.X3 ((Fin.last n).succAbove a) =
+          P.X3 ((Fin.last n).succAbove a)) :
+    Q = P ∨ Q = P.X65 (Fin.last n) := by
   have hprefix_ne_last :
-      ∀ i : Fin (n + 1), i ≠ Fin.last n → Q.prefixChain i = P.prefixChain i := by
+      ∀ i : Fin (n + 1), i ≠ Fin.last n → Q.X3 i = P.X3 i := by
     intro i hi
     rcases Fin.exists_succAbove_eq hi with ⟨a, ha⟩
     simpa [← ha] using hdel a
@@ -3899,7 +3899,7 @@ theorem eq_or_flipSignAt_last_of_deletion_eq {n : ℕ}
       exact False.elim (hk (Q.order.injective hQeq))
   by_cases hlastSign : Q.positive (Fin.last n) = P.positive (Fin.last n)
   · left
-    apply SignedPermutation.ext_order_positive
+    apply X0.ext_order_positive
     · apply Equiv.ext
       intro i
       by_cases hi : i = Fin.last n
@@ -3912,7 +3912,7 @@ theorem eq_or_flipSignAt_last_of_deletion_eq {n : ℕ}
         exact hlastSign
       · exact (hatom_ne_last i hi).2
   · right
-    apply SignedPermutation.ext_order_positive
+    apply X0.ext_order_positive
     · apply Equiv.ext
       intro i
       by_cases hi : i = Fin.last n
@@ -3924,32 +3924,32 @@ theorem eq_or_flipSignAt_last_of_deletion_eq {n : ℕ}
       · subst i
         cases hq : Q.positive (Fin.last n) <;>
           cases hp : P.positive (Fin.last n) <;>
-            simp [flipSignAt, hq, hp] at hlastSign ⊢
-      · simp [flipSignAt, hi, (hatom_ne_last i hi).2]
+            simp [X65, hq, hp] at hlastSign ⊢
+      · simp [X65, hi, (hatom_ne_last i hi).2]
 
 theorem eq_or_reindex_swap_of_internal_deletion_eq {n : ℕ}
-    (P Q : SignedPermutation (n + 1)) (gap : Fin (n + 1)) (hgap : gap.val < n)
+    (P Q : X0 (n + 1)) (gap : Fin (n + 1)) (hgap : gap.val < n)
     (hdel :
       ∀ a : Fin n,
-        Q.prefixChain (gap.succAbove a) =
-          P.prefixChain (gap.succAbove a)) :
+        Q.X3 (gap.succAbove a) =
+          P.X3 (gap.succAbove a)) :
     Q = P ∨
-      Q = P.reindexPositions (Equiv.swap gap (SignedPermutation.gapNext gap hgap)) := by
-  let next : Fin (n + 1) := SignedPermutation.gapNext gap hgap
+      Q = P.X44 (Equiv.swap gap (X0.X80 gap hgap)) := by
+  let next : Fin (n + 1) := X0.X80 gap hgap
   have hnext_val : next.val = gap.val + 1 := rfl
   have hnext_ne_gap : next ≠ gap := by
     intro h
     have hval := congrArg Fin.val h
-    dsimp [next, SignedPermutation.gapNext] at hval
+    dsimp [next, X0.X80] at hval
     omega
   have hgap_le_next : gap ≤ next := by
-    exact Fin.le_iff_val_le_val.mpr (by dsimp [next, SignedPermutation.gapNext]; omega)
+    exact Fin.le_iff_val_le_val.mpr (by dsimp [next, X0.X80]; omega)
   have hprefix_ne_gap :
-      ∀ i : Fin (n + 1), i ≠ gap → Q.prefixChain i = P.prefixChain i := by
+      ∀ i : Fin (n + 1), i ≠ gap → Q.X3 i = P.X3 i := by
     intro i hi
     rcases Fin.exists_succAbove_eq hi with ⟨a, ha⟩
     simpa [← ha] using hdel a
-  have hprefix_next : Q.prefixChain next = P.prefixChain next :=
+  have hprefix_next : Q.X3 next = P.X3 next :=
     hprefix_ne_gap next hnext_ne_gap
   have hatom_fixed :
       ∀ i : Fin (n + 1), i ≠ gap → i ≠ next →
@@ -3963,17 +3963,17 @@ theorem eq_or_reindex_swap_of_internal_deletion_eq {n : ℕ}
       apply hinext
       apply Fin.ext
       rw [← hj, hjgap]
-      dsimp [next, SignedPermutation.gapNext]
+      dsimp [next, X0.X80]
   let xgap : Fin (n + 1) := Q.order gap
-  have hxQnext : xgap ∈ (Q.prefixSignedSubset next).support := by
+  have hxQnext : xgap ∈ (Q.X4 next).X31 := by
     exact (prefix_support_mem_order_iff Q xgap next).mpr (by
       change Q.order.symm (Q.order gap) ≤ next
       simpa [xgap] using hgap_le_next)
   have hsupport_next :
-      (Q.prefixSignedSubset next).support = (P.prefixSignedSubset next).support := by
-    simpa [prefixChain] using
-      congrArg (fun X : NonzeroSignedSubset (n + 1) => X.1.support) hprefix_next
-  have hxPnext : xgap ∈ (P.prefixSignedSubset next).support := by
+      (Q.X4 next).X31 = (P.X4 next).X31 := by
+    simpa [X3] using
+      congrArg (fun X : X1 (n + 1) => X.1.X31) hprefix_next
+  have hxPnext : xgap ∈ (P.X4 next).X31 := by
     simpa [hsupport_next] using hxQnext
   have hPgap_le_next : P.order.symm xgap ≤ next :=
     (prefix_support_mem_order_iff P xgap next).mp hxPnext
@@ -3983,14 +3983,14 @@ theorem eq_or_reindex_swap_of_internal_deletion_eq {n : ℕ}
     have hjne : j ≠ gap := by
       intro hj
       exact (ne_of_lt hlt) hj
-    have hxPj : xgap ∈ (P.prefixSignedSubset j).support := by
+    have hxPj : xgap ∈ (P.X4 j).X31 := by
       exact (prefix_support_mem_order_iff P xgap j).mpr (by simp [j])
     have hsupport_j :
-        (Q.prefixSignedSubset j).support = (P.prefixSignedSubset j).support := by
-      simpa [prefixChain] using
-        congrArg (fun X : NonzeroSignedSubset (n + 1) => X.1.support)
+        (Q.X4 j).X31 = (P.X4 j).X31 := by
+      simpa [X3] using
+        congrArg (fun X : X1 (n + 1) => X.1.X31)
           (hprefix_ne_gap j hjne)
-    have hxQj : xgap ∈ (Q.prefixSignedSubset j).support := by
+    have hxQj : xgap ∈ (Q.X4 j).X31 := by
       simpa [hsupport_j] using hxPj
     have hqle : gap ≤ j := by
       simpa [xgap, j] using (prefix_support_mem_order_iff Q xgap j).mp hxQj
@@ -4001,7 +4001,7 @@ theorem eq_or_reindex_swap_of_internal_deletion_eq {n : ℕ}
     have hge := Fin.le_iff_val_le_val.mp hgap_le_Pgap
     have hle := Fin.le_iff_val_le_val.mp hPgap_le_next
     have hnextv : next.val = gap.val + 1 := by
-      dsimp [next, SignedPermutation.gapNext]
+      dsimp [next, X0.X80]
     by_cases hv : (P.order.symm xgap).val = gap.val
     · left
       exact Fin.ext hv
@@ -4045,7 +4045,7 @@ theorem eq_or_reindex_swap_of_internal_deletion_eq {n : ℕ}
     have hnextSign : Q.positive next = P.positive next :=
       positive_eq_of_order_eq_of_prefixChain_eq P Q hnextOrder le_rfl le_rfl hprefix_next
     left
-    apply SignedPermutation.ext_order_positive
+    apply X0.ext_order_positive
     · apply Equiv.ext
       intro i
       by_cases hig : i = gap
@@ -4088,15 +4088,15 @@ theorem eq_or_reindex_swap_of_internal_deletion_eq {n : ℕ}
       positive_eq_of_order_eq_of_prefixChain_eq P Q hnextOrder le_rfl hgap_le_next
         hprefix_next
     right
-    apply SignedPermutation.ext_order_positive
+    apply X0.ext_order_positive
     · apply Equiv.ext
       intro i
       by_cases hig : i = gap
       · subst i
-        simp [SignedPermutation.reindexPositions, hgapOrder, next]
+        simp [X0.X44, hgapOrder, next]
       · by_cases hin : i = next
         · subst i
-          simp [SignedPermutation.reindexPositions, hnextOrder, next]
+          simp [X0.X44, hnextOrder, next]
         · have hswap : Equiv.swap gap next i = i := by
             simp [Equiv.swap_apply_def, hig, hin]
           rw [(hatom_fixed i hig hin).1]
@@ -4105,10 +4105,10 @@ theorem eq_or_reindex_swap_of_internal_deletion_eq {n : ℕ}
     · funext i
       by_cases hig : i = gap
       · subst i
-        simp [SignedPermutation.reindexPositions, hgapSign, next]
+        simp [X0.X44, hgapSign, next]
       · by_cases hin : i = next
         · subst i
-          simp [SignedPermutation.reindexPositions, hnextSign, next]
+          simp [X0.X44, hnextSign, next]
         · have hswap : Equiv.swap gap next i = i := by
             simp [Equiv.swap_apply_def, hig, hin]
           rw [(hatom_fixed i hig hin).2]
@@ -4116,13 +4116,13 @@ theorem eq_or_reindex_swap_of_internal_deletion_eq {n : ℕ}
           rw [hswap]
 
 theorem eq_or_representedRidgePartner_of_deletion_eq {n : ℕ}
-    (P Q : SignedPermutation (n + 1)) (gap : Fin (n + 1))
+    (P Q : X0 (n + 1)) (gap : Fin (n + 1))
     (hdel :
       ∀ a : Fin n,
-        Q.prefixChain (gap.succAbove a) =
-          P.prefixChain (gap.succAbove a)) :
-    Q = P ∨ Q = representedRidgePartner P gap := by
-  unfold representedRidgePartner
+        Q.X3 (gap.succAbove a) =
+          P.X3 (gap.succAbove a)) :
+    Q = P ∨ Q = X43 P gap := by
+  unfold X43
   by_cases hgap : gap.val < n
   · rcases eq_or_reindex_swap_of_internal_deletion_eq P Q gap hgap hdel with h | h
     · exact Or.inl h
@@ -4138,13 +4138,13 @@ theorem eq_or_representedRidgePartner_of_deletion_eq {n : ℕ}
     · exact Or.inr (by simpa [hgap] using h)
 
 theorem reindex_swap_gap_prefix_le_next {n : ℕ}
-    (P : SignedPermutation (n + 1)) (gap : Fin (n + 1)) (hgap : gap.val < n) :
-    SignedSubset.Le
-      ((P.reindexPositions (Equiv.swap gap (SignedPermutation.gapNext gap hgap))).prefixChain gap).1
-      (P.prefixChain (SignedPermutation.gapNext gap hgap)).1 := by
-  let next : Fin (n + 1) := SignedPermutation.gapNext gap hgap
+    (P : X0 (n + 1)) (gap : Fin (n + 1)) (hgap : gap.val < n) :
+    X5.Le
+      ((P.X44 (Equiv.swap gap (X0.X80 gap hgap))).X3 gap).1
+      (P.X3 (X0.X80 gap hgap)).1 := by
+  let next : Fin (n + 1) := X0.X80 gap hgap
   have hgap_le_next : gap ≤ next := by
-    exact Fin.le_iff_val_le_val.mpr (by dsimp [next, SignedPermutation.gapNext]; omega)
+    exact Fin.le_iff_val_le_val.mpr (by dsimp [next, X0.X80]; omega)
   have hswap_le :
       ∀ k : Fin (n + 1), (Equiv.swap gap next) k ≤ gap → k ≤ next := by
     intro k hk
@@ -4159,18 +4159,18 @@ theorem reindex_swap_gap_prefix_le_next {n : ℕ}
         exact le_trans (by simpa [hswap] using hk) hgap_le_next
   constructor
   · intro x hx
-    simp [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-      SignedPermutation.prefixPos, SignedPermutation.reindexPositions, next] at hx ⊢
+    simp [X0.X3, X0.X4,
+      X0.X55, X0.X44, next] at hx ⊢
     exact ⟨hswap_le (P.order.symm x) hx.1, hx.2⟩
   · intro x hx
-    simp [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-      SignedPermutation.prefixNeg, SignedPermutation.reindexPositions, next] at hx ⊢
+    simp [X0.X3, X0.X4,
+      X0.X45, X0.X44, next] at hx ⊢
     exact ⟨hswap_le (P.order.symm x) hx.1, hx.2⟩
 
 theorem flipSignAt_last_upperPrefixChain_of_not_boundary {n : ℕ}
-    (P : SignedPermutation (n + 1)) (hP : UpperPrefixChain P)
-    (hnot : ¬ RepresentedUpperRidgeBoundary P (Fin.last n)) :
-    UpperPrefixChain (P.flipSignAt (Fin.last n)) := by
+    (P : X0 (n + 1)) (hP : X18 P)
+    (hnot : ¬ X9 P (Fin.last n)) :
+    X18 (P.X65 (Fin.last n)) := by
   have hcoord : P.order.symm (Fin.last n) ≠ Fin.last n := by
     intro hcoord
     exact hnot ⟨rfl, hcoord⟩
@@ -4179,47 +4179,47 @@ theorem flipSignAt_last_upperPrefixChain_of_not_boundary {n : ℕ}
   · subst i
     intro hneg
     exact hP (Fin.last n) (by
-      simpa [UpperHemisphere, SignedPermutation.prefixChain,
-        SignedPermutation.prefixSignedSubset, SignedPermutation.prefixNeg,
-        SignedPermutation.flipSignAt, hcoord] using hneg)
+      simpa [X62, X0.X3,
+        X0.X4, X0.X45,
+        X0.X65, hcoord] using hneg)
   · have hlt : i < Fin.last n := Fin.lt_last_iff_ne_last.mpr hi
     have heq :
-        (P.flipSignAt (Fin.last n)).prefixChain i = P.prefixChain i :=
+        (P.X65 (Fin.last n)).X3 i = P.X3 i :=
       P.prefixChain_flipSignAt_of_lt (j := Fin.last n) hlt
     simpa [heq] using hP i
 
 theorem flipSignAt_last_not_upperPrefixChain_of_boundary {n : ℕ}
-    (P : SignedPermutation (n + 1)) (hP : UpperPrefixChain P)
+    (P : X0 (n + 1)) (hP : X18 P)
     (hcoord : P.order.symm (Fin.last n) = Fin.last n) :
-    ¬ UpperPrefixChain (P.flipSignAt (Fin.last n)) := by
+    ¬ X18 (P.X65 (Fin.last n)) := by
   have hposLast : P.positive (Fin.last n) := by
     by_contra hpos
     exact hP (Fin.last n) (by
-      simpa [UpperHemisphere, SignedPermutation.prefixChain,
-        SignedPermutation.prefixSignedSubset, SignedPermutation.prefixNeg, hcoord] using hpos)
+      simpa [X62, X0.X3,
+        X0.X4, X0.X45, hcoord] using hpos)
   intro hflip
   exact hflip (Fin.last n) (by
-    simp [UpperHemisphere, SignedPermutation.prefixChain,
-      SignedPermutation.prefixSignedSubset, SignedPermutation.prefixNeg,
-      SignedPermutation.flipSignAt, hcoord, hposLast])
+    simp [X62, X0.X3,
+      X0.X4, X0.X45,
+      X0.X65, hcoord, hposLast])
 
 theorem representedRidgePartner_upperPrefixChain {n : ℕ}
-    (P : SignedPermutation (n + 1)) (gap : Fin (n + 1))
-    (hP : UpperPrefixChain P) (hnot : ¬ RepresentedUpperRidgeBoundary P gap) :
-    UpperPrefixChain (representedRidgePartner P gap) := by
-  unfold representedRidgePartner
+    (P : X0 (n + 1)) (gap : Fin (n + 1))
+    (hP : X18 P) (hnot : ¬ X9 P gap) :
+    X18 (X43 P gap) := by
+  unfold X43
   by_cases hgap : gap.val < n
   · intro i
     by_cases hi : i = gap
     · subst i
       simpa [hgap] using
         upperHemisphere_of_le (reindex_swap_gap_prefix_le_next P gap hgap)
-          (hP (SignedPermutation.gapNext gap hgap))
+          (hP (X0.X80 gap hgap))
     · have heq :
-          (P.reindexPositions (Equiv.swap gap (SignedPermutation.gapNext gap hgap))).prefixChain i =
-            P.prefixChain i := by
+          (P.X44 (Equiv.swap gap (X0.X80 gap hgap))).X3 i =
+            P.X3 i := by
         apply P.prefixChain_reindexPositions_swap_adjacent_of_ne_left
-        · exact SignedPermutation.gapNext_val gap hgap
+        · exact X0.gapNext_val gap hgap
         · exact hi
       simpa [hgap, heq] using hP i
   · have hlast : gap = Fin.last n := by
@@ -4231,135 +4231,135 @@ theorem representedRidgePartner_upperPrefixChain {n : ℕ}
     simpa [hgap] using flipSignAt_last_upperPrefixChain_of_not_boundary P hP hnot
 
 theorem representedRidgePartner_not_upperPrefixChain_of_boundary {n : ℕ}
-    (P : SignedPermutation (n + 1)) (gap : Fin (n + 1))
-    (hP : UpperPrefixChain P) (hb : RepresentedUpperRidgeBoundary P gap) :
-    ¬ UpperPrefixChain (representedRidgePartner P gap) := by
+    (P : X0 (n + 1)) (gap : Fin (n + 1))
+    (hP : X18 P) (hb : X9 P gap) :
+    ¬ X18 (X43 P gap) := by
   rcases hb with ⟨hgapEq, hcoord⟩
   subst gap
-  unfold representedRidgePartner
+  unfold X43
   have hgapLast : ¬ (Fin.last n).val < n := by
     simp [Fin.last]
   simpa [hgapLast] using flipSignAt_last_not_upperPrefixChain_of_boundary P hP hcoord
 
 theorem last_mem_prefixPos_of_upper_of_order_le {n : ℕ}
-    (P : SignedPermutation (n + 1)) (i : Fin (n + 1))
-    (hupper : UpperHemisphere (P.prefixChain i))
+    (P : X0 (n + 1)) (i : Fin (n + 1))
+    (hupper : X62 (P.X3 i))
     (hle : P.order.symm (Fin.last n) ≤ i) :
-    Fin.last n ∈ (P.prefixChain i).1.pos := by
+    Fin.last n ∈ (P.X3 i).1.pos := by
   by_cases hpos : P.positive (P.order.symm (Fin.last n))
-  · simpa [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-      SignedPermutation.prefixPos, hle, hpos]
-  · have hneg : Fin.last n ∈ (P.prefixChain i).1.neg := by
-      simpa [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixNeg, hle, hpos]
+  · simpa [X0.X3, X0.X4,
+      X0.X55, hle, hpos]
+  · have hneg : Fin.last n ∈ (P.X3 i).1.neg := by
+      simpa [X0.X3, X0.X4,
+        X0.X45, hle, hpos]
     exact False.elim (hupper hneg)
 
-noncomputable def representedUpperRidgeLocalCofaces {n : ℕ}
-    (P : SignedPermutation (n + 1)) (gap : Fin (n + 1)) :
-    Finset (SignedPermutation (n + 1)) :=
+noncomputable def X10 {n : ℕ}
+    (P : X0 (n + 1)) (gap : Fin (n + 1)) :
+    Finset (X0 (n + 1)) :=
   by
     classical
     exact
-      if RepresentedUpperRidgeBoundary P gap then
+      if X9 P gap then
         {P}
       else
-        {P, representedRidgePartner P gap}
+        {P, X43 P gap}
 
 theorem representedUpperRidgeLocalCofaces_card {n : ℕ}
-    (P : SignedPermutation (n + 1)) (gap : Fin (n + 1)) :
-    (representedUpperRidgeLocalCofaces P gap).card =
-      if RepresentedUpperRidgeBoundary P gap then 1 else 2 := by
+    (P : X0 (n + 1)) (gap : Fin (n + 1)) :
+    (X10 P gap).card =
+      if X9 P gap then 1 else 2 := by
   classical
-  by_cases hb : RepresentedUpperRidgeBoundary P gap
-  · rw [representedUpperRidgeLocalCofaces, if_pos hb, if_pos hb]
+  by_cases hb : X9 P gap
+  · rw [X10, if_pos hb, if_pos hb]
     simp
-  · rw [representedUpperRidgeLocalCofaces, if_neg hb, if_neg hb]
+  · rw [X10, if_neg hb, if_neg hb]
     exact Finset.card_pair (representedRidgePartner_ne_self P gap).symm
 
 noncomputable instance nonzeroSignedSubset_fintype (n : ℕ) :
-    Fintype (NonzeroSignedSubset n) := by
+    Fintype (X1 n) := by
   classical
   refine Fintype.ofInjective
-    (fun X : NonzeroSignedSubset n => (X.1.pos, X.1.neg)) ?_
+    (fun X : X1 n => (X.1.pos, X.1.neg)) ?_
   intro X Y h
   apply Subtype.ext
   exact signedSubset_ext_pos_neg (congrArg Prod.fst h) (congrArg Prod.snd h)
 
-def ActualHemisphereARidge {d : ℕ}
-    (label : NonzeroSignedSubset (d + 1) → SignedLabel d) :=
-  {rho : Fin d → NonzeroSignedSubset (d + 1) //
-    (∀ a : Fin d, UpperHemisphere (rho a)) ∧
-      (∃ P : SignedPermutation (d + 1), UpperPrefixChain P ∧
+def X15 {d : ℕ}
+    (label : X1 (d + 1) → X2 d) :=
+  {rho : Fin d → X1 (d + 1) //
+    (∀ a : Fin d, X62 (rho a)) ∧
+      (∃ P : X0 (d + 1), X18 P ∧
         ∃ gap : Fin (d + 1), ∀ a : Fin d,
-          rho a = P.prefixChain (gap.succAbove a)) ∧
-      ∀ a : Fin d, ∃ t : Fin d, label (rho t) = alternatingLabel a}
+          rho a = P.X3 (gap.succAbove a)) ∧
+      ∀ a : Fin d, ∃ t : Fin d, label (rho t) = X30 a}
 
 noncomputable instance actualHemisphereARidge_fintype {d : ℕ}
-    (label : NonzeroSignedSubset (d + 1) → SignedLabel d) :
-    Fintype (ActualHemisphereARidge label) := by
+    (label : X1 (d + 1) → X2 d) :
+    Fintype (X15 label) := by
   classical
-  dsimp [ActualHemisphereARidge]
+  dsimp [X15]
   infer_instance
 
-def ActualHemisphereAChain {d : ℕ}
-    (label : NonzeroSignedSubset (d + 1) → SignedLabel d) :=
-  {P : SignedPermutation (d + 1) //
-    UpperPrefixChain P ∧
+def X27 {d : ℕ}
+    (label : X1 (d + 1) → X2 d) :=
+  {P : X0 (d + 1) //
+    X18 P ∧
       ∃ gap : Fin (d + 1), ∀ a : Fin d,
-        ∃ t : Fin d, label (P.prefixChain (gap.succAbove t)) = alternatingLabel a}
+        ∃ t : Fin d, label (P.X3 (gap.succAbove t)) = X30 a}
 
 noncomputable instance actualHemisphereAChain_fintype {d : ℕ}
-    (label : NonzeroSignedSubset (d + 1) → SignedLabel d) :
-    Fintype (ActualHemisphereAChain label) := by
+    (label : X1 (d + 1) → X2 d) :
+    Fintype (X27 label) := by
   classical
-  dsimp [ActualHemisphereAChain]
+  dsimp [X27]
   infer_instance
 
-def actualHemisphereAEdge {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (rho : ActualHemisphereARidge label) (sigma : ActualHemisphereAChain label) : Prop :=
+def X59 {d : ℕ}
+    {label : X1 (d + 1) → X2 d}
+    (rho : X15 label) (sigma : X27 label) : Prop :=
   ∃ gap : Fin (d + 1), ∀ a : Fin d,
-    rho.1 a = sigma.1.prefixChain (gap.succAbove a)
+    rho.1 a = sigma.1.X3 (gap.succAbove a)
 
 noncomputable instance actualHemisphereAEdge_decidable {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d} :
-    DecidableRel (actualHemisphereAEdge (label := label)) := by
+    {label : X1 (d + 1) → X2 d} :
+    DecidableRel (X59 (label := label)) := by
   classical
   exact inferInstance
 
-def actualHemisphereABoundary {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (rho : ActualHemisphereARidge label) : Prop :=
-  ∀ a : Fin d, Equator (rho.1 a)
+def X42 {d : ℕ}
+    {label : X1 (d + 1) → X2 d}
+    (rho : X15 label) : Prop :=
+  ∀ a : Fin d, X87 (rho.1 a)
 
 noncomputable instance actualHemisphereABoundary_decidable {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d} :
-    DecidablePred (actualHemisphereABoundary (label := label)) := by
+    {label : X1 (d + 1) → X2 d} :
+    DecidablePred (X42 (label := label)) := by
   classical
   exact inferInstance
 
-def EquatorActualARidge {d : ℕ}
-    (label : NonzeroSignedSubset d → SignedLabel d) :=
-  {rho : Fin d → NonzeroSignedSubset d //
-    (∃ P : SignedPermutation (d + 1), UpperPrefixChain P ∧
-      RepresentedUpperRidgeBoundary P (Fin.last d) ∧
+def X67 {d : ℕ}
+    (label : X1 d → X2 d) :=
+  {rho : Fin d → X1 d //
+    (∃ P : X0 (d + 1), X18 P ∧
+      X9 P (Fin.last d) ∧
         ∀ a : Fin d,
-          equatorEmbed (rho a) = P.prefixChain ((Fin.last d).succAbove a)) ∧
-      ∀ a : Fin d, ∃ t : Fin d, label (rho t) = alternatingLabel a}
+          X19 (rho a) = P.X3 ((Fin.last d).succAbove a)) ∧
+      ∀ a : Fin d, ∃ t : Fin d, label (rho t) = X30 a}
 
 noncomputable instance equatorActualARidge_fintype {d : ℕ}
-    (label : NonzeroSignedSubset d → SignedLabel d) :
-    Fintype (EquatorActualARidge label) := by
+    (label : X1 d → X2 d) :
+    Fintype (X67 label) := by
   classical
-  dsimp [EquatorActualARidge]
+  dsimp [X67]
   infer_instance
 
 theorem actualHemisphereABoundary_iff_represented {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (rho : ActualHemisphereARidge label)
-    (P : SignedPermutation (d + 1)) (hP : UpperPrefixChain P) (gap : Fin (d + 1))
-    (hrho : ∀ a : Fin d, rho.1 a = P.prefixChain (gap.succAbove a)) :
-    actualHemisphereABoundary rho ↔ RepresentedUpperRidgeBoundary P gap := by
+    {label : X1 (d + 1) → X2 d}
+    (rho : X15 label)
+    (P : X0 (d + 1)) (hP : X18 P) (gap : Fin (d + 1))
+    (hrho : ∀ a : Fin d, rho.1 a = P.X3 (gap.succAbove a)) :
+    X42 rho ↔ X9 P gap := by
   constructor
   · intro hb
     have hgap_last : gap = Fin.last d := by
@@ -4369,7 +4369,7 @@ theorem actualHemisphereABoundary_iff_represented {d : ℕ}
         exact hne h.symm
       rcases Fin.exists_succAbove_eq hlast_ne_gap with ⟨a, ha⟩
       have hposTop :
-          Fin.last d ∈ (P.prefixChain (Fin.last d)).1.pos :=
+          Fin.last d ∈ (P.X3 (Fin.last d)).1.pos :=
         last_mem_prefixPos_of_upper_of_order_le P (Fin.last d) (hP (Fin.last d))
           (Fin.le_last _)
       exact (hb a).1 (by
@@ -4380,7 +4380,7 @@ theorem actualHemisphereABoundary_iff_represented {d : ℕ}
       by_contra hcoord
       rcases Fin.exists_succAbove_eq hcoord with ⟨a, ha⟩
       have hpos :
-          Fin.last d ∈ (P.prefixChain (P.order.symm (Fin.last d))).1.pos :=
+          Fin.last d ∈ (P.X3 (P.order.symm (Fin.last d))).1.pos :=
         last_mem_prefixPos_of_upper_of_order_le P (P.order.symm (Fin.last d))
           (hP (P.order.symm (Fin.last d))) le_rfl
       exact (hb a).1 (by
@@ -4392,27 +4392,27 @@ theorem actualHemisphereABoundary_iff_represented {d : ℕ}
     constructor
     · intro hpos
       rw [hrho a] at hpos
-      simpa [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixPos, hcoord] using hpos
+      simpa [X0.X3, X0.X4,
+        X0.X55, hcoord] using hpos
     · intro hneg
       rw [hrho a] at hneg
-      simpa [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixNeg, hcoord] using hneg
+      simpa [X0.X3, X0.X4,
+        X0.X45, hcoord] using hneg
 
 noncomputable def equatorBoundaryARidgeEquiv {d : ℕ}
-    (label : NonzeroSignedSubset (d + 1) → SignedLabel d) :
-    {rho : ActualHemisphereARidge label // actualHemisphereABoundary rho} ≃
-      EquatorActualARidge (equatorRestrictedLabel label) where
+    (label : X1 (d + 1) → X2 d) :
+    {rho : X15 label // X42 rho} ≃
+      X67 (X52 label) where
   toFun rho := by
     classical
-    let dropped : Fin d → NonzeroSignedSubset d :=
-      fun a => (equatorEquiv d).symm ⟨rho.1.1 a, rho.2 a⟩
+    let dropped : Fin d → X1 d :=
+      fun a => (X66 d).symm ⟨rho.1.1 a, rho.2 a⟩
     have hrepr :
-        ∃ P : SignedPermutation (d + 1), UpperPrefixChain P ∧
-          RepresentedUpperRidgeBoundary P (Fin.last d) ∧
+        ∃ P : X0 (d + 1), X18 P ∧
+          X9 P (Fin.last d) ∧
             ∀ a : Fin d,
-              equatorEmbed (dropped a) =
-                P.prefixChain ((Fin.last d).succAbove a) := by
+              X19 (dropped a) =
+                P.X3 ((Fin.last d).succAbove a) := by
       rcases rho.1.2.2.1 with ⟨P, hP, gap, hrho⟩
       have hb := (actualHemisphereABoundary_iff_represented rho.1 P hP gap hrho).mp rho.2
       rcases hb with ⟨hgap, hcoord⟩
@@ -4420,23 +4420,23 @@ noncomputable def equatorBoundaryARidgeEquiv {d : ℕ}
       refine ⟨P, hP, ⟨rfl, hcoord⟩, ?_⟩
       intro a
       calc
-        equatorEmbed (dropped a) = rho.1.1 a := by
-          dsimp [dropped, equatorEquiv]
+        X19 (dropped a) = rho.1.1 a := by
+          dsimp [dropped, X66]
           exact equatorEmbed_equatorDrop (rho.1.1 a) (rho.2 a)
-        _ = P.prefixChain ((Fin.last d).succAbove a) := hrho a
+        _ = P.X3 ((Fin.last d).succAbove a) := hrho a
     refine ⟨dropped, hrepr, ?_⟩
     intro a
     rcases rho.1.2.2.2 a with ⟨t, ht⟩
     refine ⟨t, ?_⟩
-    dsimp [dropped, equatorRestrictedLabel, equatorEquiv]
+    dsimp [dropped, X52, X66]
     simpa [equatorEmbed_equatorDrop (rho.1.1 t) (rho.2 t)] using ht
   invFun rho := by
     classical
-    let lifted : Fin d → NonzeroSignedSubset (d + 1) := fun a => equatorEmbed (rho.1 a)
-    have hupper : ∀ a : Fin d, UpperHemisphere (lifted a) := by
+    let lifted : Fin d → X1 (d + 1) := fun a => X19 (rho.1 a)
+    have hupper : ∀ a : Fin d, X62 (lifted a) := by
       intro a
       exact equator_subset_upperHemisphere (equatorEmbed_mem_equator (rho.1 a))
-    let hactual : ActualHemisphereARidge label :=
+    let hactual : X15 label :=
       ⟨lifted, by
         refine ⟨hupper, ?_, ?_⟩
         · rcases rho.2.1 with ⟨P, hP, _hb, hrepr⟩
@@ -4444,11 +4444,11 @@ noncomputable def equatorBoundaryARidgeEquiv {d : ℕ}
         · intro a
           rcases rho.2.2 a with ⟨t, ht⟩
           refine ⟨t, ?_⟩
-          dsimp [lifted, equatorRestrictedLabel, equatorEquiv] at ht ⊢
+          dsimp [lifted, X52, X66] at ht ⊢
           simpa using ht⟩
     refine ⟨hactual, ?_⟩
     intro a
-    change Equator (equatorEmbed (rho.1 a))
+    change X87 (X19 (rho.1 a))
     exact equatorEmbed_mem_equator (rho.1 a)
   left_inv := by
     intro rho
@@ -4464,44 +4464,44 @@ noncomputable def equatorBoundaryARidgeEquiv {d : ℕ}
     dsimp
     exact equatorDrop_equatorEmbed (rho.1 a)
 
-def KyFanUnorderedParityStatement (d : ℕ) : Prop :=
-  ∀ label : NonzeroSignedSubset d → SignedLabel d,
-    (∀ X, label X.antipode = (label X).neg) →
-      NoComplementaryComparableLabels label →
-        Odd (Fintype.card (EquatorActualARidge label))
+def X69 (d : ℕ) : Prop :=
+  ∀ label : X1 d → X2 d,
+    (∀ X, label X.X11 = (label X).neg) →
+      X20 label →
+        Odd (Fintype.card (X67 label))
 
 theorem equatorRestrictedLabel_unordered_odd {d : ℕ}
-    (hKy : KyFanUnorderedParityStatement d)
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (hantipodal : ∀ X, label X.antipode = (label X).neg)
-    (hno : NoComplementaryComparableLabels label) :
-    Odd (Fintype.card (EquatorActualARidge (equatorRestrictedLabel label))) :=
-  hKy (equatorRestrictedLabel label)
+    (hKy : X69 d)
+    {label : X1 (d + 1) → X2 d}
+    (hantipodal : ∀ X, label X.X11 = (label X).neg)
+    (hno : X20 label) :
+    Odd (Fintype.card (X67 (X52 label))) :=
+  hKy (X52 label)
     (equatorRestrictedLabel_antipodal hantipodal)
     (equatorRestrictedLabel_noComplementary hno)
 
-def actualHemisphereAOneDoor {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (sigma : ActualHemisphereAChain label) : Prop :=
-  (sigmaDoorSet (fun i => label (sigma.1.prefixChain i))).card = 1
+def X74 {d : ℕ}
+    {label : X1 (d + 1) → X2 d}
+    (sigma : X27 label) : Prop :=
+  (X46 (fun i => label (sigma.1.X3 i))).card = 1
 
 noncomputable instance actualHemisphereAOneDoor_decidable {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d} :
-    DecidablePred (actualHemisphereAOneDoor (label := label)) := by
+    {label : X1 (d + 1) → X2 d} :
+    DecidablePred (X74 (label := label)) := by
   classical
   exact inferInstance
 
 noncomputable def actualHemisphereAIncidentRepresentedCofaceEquiv {d : ℕ} (hd : 0 < d)
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (rho : ActualHemisphereARidge label)
-    (P : SignedPermutation (d + 1)) (hP : UpperPrefixChain P) (gap : Fin (d + 1))
-    (hrho : ∀ a : Fin d, rho.1 a = P.prefixChain (gap.succAbove a)) :
-    {sigma : ActualHemisphereAChain label // actualHemisphereAEdge rho sigma} ≃
-      {Q : SignedPermutation (d + 1) // Q ∈ representedUpperRidgeLocalCofaces P gap} where
+    {label : X1 (d + 1) → X2 d}
+    (rho : X15 label)
+    (P : X0 (d + 1)) (hP : X18 P) (gap : Fin (d + 1))
+    (hrho : ∀ a : Fin d, rho.1 a = P.X3 (gap.succAbove a)) :
+    {sigma : X27 label // X59 rho sigma} ≃
+      {Q : X0 (d + 1) // Q ∈ X10 P gap} where
   toFun sigma := by
     classical
     let eta : Fin (d + 1) := Classical.choose sigma.2
-    have heta : ∀ a : Fin d, rho.1 a = sigma.1.1.prefixChain (eta.succAbove a) :=
+    have heta : ∀ a : Fin d, rho.1 a = sigma.1.1.X3 (eta.succAbove a) :=
       Classical.choose_spec sigma.2
     have heta_eq_gap : eta = gap := by
       apply deletion_gap_eq_of_prefixChain_eq hd (P := P) (Q := sigma.1.1)
@@ -4509,8 +4509,8 @@ noncomputable def actualHemisphereAIncidentRepresentedCofaceEquiv {d : ℕ} (hd 
       exact (heta a).symm.trans (hrho a)
     have hdel :
         ∀ a : Fin d,
-          sigma.1.1.prefixChain (gap.succAbove a) =
-            P.prefixChain (gap.succAbove a) := by
+          sigma.1.1.X3 (gap.succAbove a) =
+            P.X3 (gap.succAbove a) := by
       intro a
       have ha := heta a
       rw [heta_eq_gap] at ha
@@ -4518,37 +4518,37 @@ noncomputable def actualHemisphereAIncidentRepresentedCofaceEquiv {d : ℕ} (hd 
     have hcases :=
       eq_or_representedRidgePartner_of_deletion_eq P sigma.1.1 gap hdel
     refine ⟨sigma.1.1, ?_⟩
-    by_cases hb : RepresentedUpperRidgeBoundary P gap
+    by_cases hb : X9 P gap
     · rcases hcases with hQ | hQ
-      · simpa [representedUpperRidgeLocalCofaces, hb, hQ]
+      · simpa [X10, hb, hQ]
       · exact False.elim
           (representedRidgePartner_not_upperPrefixChain_of_boundary P gap hP hb
             (by simpa [hQ] using sigma.1.2.1))
     · rcases hcases with hQ | hQ
-      · simpa [representedUpperRidgeLocalCofaces, hb, hQ]
-      · simpa [representedUpperRidgeLocalCofaces, hb, hQ]
+      · simpa [X10, hb, hQ]
+      · simpa [X10, hb, hQ]
   invFun Q := by
     classical
-    have hQcases : Q.1 = P ∨ Q.1 = representedRidgePartner P gap := by
-      by_cases hb : RepresentedUpperRidgeBoundary P gap
+    have hQcases : Q.1 = P ∨ Q.1 = X43 P gap := by
+      by_cases hb : X9 P gap
       · left
-        simpa [representedUpperRidgeLocalCofaces, hb] using Q.2
-      · simpa [representedUpperRidgeLocalCofaces, hb] using Q.2
-    have hQupper : UpperPrefixChain Q.1 := by
-      by_cases hb : RepresentedUpperRidgeBoundary P gap
+        simpa [X10, hb] using Q.2
+      · simpa [X10, hb] using Q.2
+    have hQupper : X18 Q.1 := by
+      by_cases hb : X9 P gap
       · have hQ : Q.1 = P := by
-          simpa [representedUpperRidgeLocalCofaces, hb] using Q.2
+          simpa [X10, hb] using Q.2
         simpa [hQ] using hP
       · rcases hQcases with hQ | hQ
         · simpa [hQ] using hP
         · simpa [hQ] using representedRidgePartner_upperPrefixChain P gap hP hb
     have hQdel :
-        ∀ a : Fin d, Q.1.prefixChain (gap.succAbove a) = rho.1 a := by
+        ∀ a : Fin d, Q.1.X3 (gap.succAbove a) = rho.1 a := by
       intro a
       rcases hQcases with hQ | hQ
       · simpa [hQ] using (hrho a).symm
       · simpa [hQ, representedRidgePartner_deletion_eq P gap a] using (hrho a).symm
-    let sigma : ActualHemisphereAChain label :=
+    let sigma : X27 label :=
       ⟨Q.1, hQupper, ⟨gap, fun a => by
         rcases rho.2.2.2 a with ⟨t, ht⟩
         exact ⟨t, by simpa [hQdel t] using ht⟩⟩⟩
@@ -4564,12 +4564,12 @@ noncomputable def actualHemisphereAIncidentRepresentedCofaceEquiv {d : ℕ} (hd 
     rfl
 
 theorem actualHemisphereA_rho_degree_card {d : ℕ} (hd : 0 < d)
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (rho : ActualHemisphereARidge label) :
+    {label : X1 (d + 1) → X2 d}
+    (rho : X15 label) :
     Fintype.card
-        {sigma : ActualHemisphereAChain label //
-          actualHemisphereAEdge rho sigma} =
-      if actualHemisphereABoundary rho then 1 else 2 := by
+        {sigma : X27 label //
+          X59 rho sigma} =
+      if X42 rho then 1 else 2 := by
   classical
   rcases rho.2.2.1 with ⟨P, hP, gap, hrho⟩
   have hcongr :=
@@ -4577,27 +4577,27 @@ theorem actualHemisphereA_rho_degree_card {d : ℕ} (hd : 0 < d)
       (actualHemisphereAIncidentRepresentedCofaceEquiv hd rho P hP gap hrho)
   have hlocal :
       Fintype.card
-          {Q : SignedPermutation (d + 1) // Q ∈ representedUpperRidgeLocalCofaces P gap} =
-        (representedUpperRidgeLocalCofaces P gap).card := by
+          {Q : X0 (d + 1) // Q ∈ X10 P gap} =
+        (X10 P gap).card := by
     rw [Fintype.card_subtype]
     simp
   have hbiff := actualHemisphereABoundary_iff_represented rho P hP gap hrho
   rw [hcongr, hlocal, representedUpperRidgeLocalCofaces_card]
-  by_cases hb : actualHemisphereABoundary rho
-  · have hbr : RepresentedUpperRidgeBoundary P gap := hbiff.mp hb
+  by_cases hb : X42 rho
+  · have hbr : X9 P gap := hbiff.mp hb
     simp [hb, hbr]
-  · have hbr : ¬ RepresentedUpperRidgeBoundary P gap := by
+  · have hbr : ¬ X9 P gap := by
       intro h
       exact hb (hbiff.mpr h)
     simp [hb, hbr]
 
 def actualRidgeOfChainGap {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (sigma : ActualHemisphereAChain label)
+    {label : X1 (d + 1) → X2 d}
+    (sigma : X27 label)
     (gap : {j : Fin (d + 1) //
-      SigmaDeletionHasAlternatingLabelSet (fun i => label (sigma.1.prefixChain i)) j}) :
-    ActualHemisphereARidge label :=
-  ⟨fun a : Fin d => sigma.1.prefixChain (gap.1.succAbove a),
+      X7 (fun i => label (sigma.1.X3 i)) j}) :
+    X15 label :=
+  ⟨fun a : Fin d => sigma.1.X3 (gap.1.succAbove a),
     ⟨fun a => sigma.2.1 (gap.1.succAbove a),
       ⟨sigma.1, sigma.2.1, ⟨gap.1, fun a => rfl⟩⟩,
       fun a => by
@@ -4606,23 +4606,23 @@ def actualRidgeOfChainGap {d : ℕ}
         exact ⟨b, by simpa [← hb] using htlabel⟩⟩⟩
 
 theorem actualRidgeOfChainGap_edge {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (sigma : ActualHemisphereAChain label)
+    {label : X1 (d + 1) → X2 d}
+    (sigma : X27 label)
     (gap : {j : Fin (d + 1) //
-      SigmaDeletionHasAlternatingLabelSet (fun i => label (sigma.1.prefixChain i)) j}) :
-    actualHemisphereAEdge (actualRidgeOfChainGap sigma gap) sigma := by
+      X7 (fun i => label (sigma.1.X3 i)) j}) :
+    X59 (actualRidgeOfChainGap sigma gap) sigma := by
   exact ⟨gap.1, fun a => rfl⟩
 
 theorem actualHemisphereAEdge_gives_door {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    {rho : ActualHemisphereARidge label} {sigma : ActualHemisphereAChain label}
-    (hedge : actualHemisphereAEdge rho sigma) :
+    {label : X1 (d + 1) → X2 d}
+    {rho : X15 label} {sigma : X27 label}
+    (hedge : X59 rho sigma) :
     ∃ gap : {j : Fin (d + 1) //
-      SigmaDeletionHasAlternatingLabelSet (fun i => label (sigma.1.prefixChain i)) j},
+      X7 (fun i => label (sigma.1.X3 i)) j},
       rho = actualRidgeOfChainGap sigma gap := by
   rcases hedge with ⟨gap, hgap⟩
-  have hdoor : SigmaDeletionHasAlternatingLabelSet
-      (fun i => label (sigma.1.prefixChain i)) gap := by
+  have hdoor : X7
+      (fun i => label (sigma.1.X3 i)) gap := by
     intro a
     rcases rho.2.2.2 a with ⟨b, hb⟩
     exact ⟨gap.succAbove b, Fin.succAbove_ne gap b, by
@@ -4633,8 +4633,8 @@ theorem actualHemisphereAEdge_gives_door {d : ℕ}
   exact hgap a
 
 theorem actualRidgeOfChainGap_injective {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (sigma : ActualHemisphereAChain label) :
+    {label : X1 (d + 1) → X2 d}
+    (sigma : X27 label) :
     Function.Injective (actualRidgeOfChainGap sigma) := by
   intro gap eta heq
   apply Subtype.ext
@@ -4645,12 +4645,12 @@ theorem actualRidgeOfChainGap_injective {d : ℕ}
   exact congrFun hfun a
 
 noncomputable def actualHemisphereAIncidentDoorEquiv {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (sigma : ActualHemisphereAChain label) :
-    {rho : ActualHemisphereARidge label // actualHemisphereAEdge rho sigma} ≃
+    {label : X1 (d + 1) → X2 d}
+    (sigma : X27 label) :
+    {rho : X15 label // X59 rho sigma} ≃
       {j : Fin (d + 1) //
-        SigmaDeletionHasAlternatingLabelSet
-          (fun i => label (sigma.1.prefixChain i)) j} where
+        X7
+          (fun i => label (sigma.1.X3 i)) j} where
   toFun rho :=
     Classical.choose (actualHemisphereAEdge_gives_door rho.2)
   invFun gap :=
@@ -4669,139 +4669,139 @@ noncomputable def actualHemisphereAIncidentDoorEquiv {d : ℕ}
     exact hspec.symm
 
 theorem actualHemisphereA_sigma_degree_card {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (sigma : ActualHemisphereAChain label) :
+    {label : X1 (d + 1) → X2 d}
+    (sigma : X27 label) :
     Fintype.card
-        {rho : ActualHemisphereARidge label // actualHemisphereAEdge rho sigma} =
-      (sigmaDoorSet (fun i => label (sigma.1.prefixChain i))).card := by
+        {rho : X15 label // X59 rho sigma} =
+      (X46 (fun i => label (sigma.1.X3 i))).card := by
   classical
   have hcongr :=
     Fintype.card_congr (actualHemisphereAIncidentDoorEquiv sigma)
   have hdoor :
       Fintype.card
           {j : Fin (d + 1) //
-            SigmaDeletionHasAlternatingLabelSet
-              (fun i => label (sigma.1.prefixChain i)) j} =
-        (sigmaDoorSet (fun i => label (sigma.1.prefixChain i))).card := by
+            X7
+              (fun i => label (sigma.1.X3 i)) j} =
+        (X46 (fun i => label (sigma.1.X3 i))).card := by
     rw [Fintype.card_subtype]
     rfl
   exact hcongr.trans hdoor
 
 theorem actualHemisphereA_sigma_odd_degree_iff_oneDoor {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (sigma : ActualHemisphereAChain label) :
+    {label : X1 (d + 1) → X2 d}
+    (sigma : X27 label) :
     Odd
         (Fintype.card
-          {rho : ActualHemisphereARidge label // actualHemisphereAEdge rho sigma}) ↔
-      actualHemisphereAOneDoor sigma := by
+          {rho : X15 label // X59 rho sigma}) ↔
+      X74 sigma := by
   rcases sigma.2.2 with ⟨gap, hgap⟩
   have hdoorExtra :
-      SigmaDeletionHasAlternatingLabelSet (fun i => label (sigma.1.prefixChain i)) gap := by
+      X7 (fun i => label (sigma.1.X3 i)) gap := by
     intro a
     rcases hgap a with ⟨t, ht⟩
     exact ⟨gap.succAbove t, Fin.succAbove_ne gap t, ht⟩
-  rw [actualHemisphereA_sigma_degree_card sigma, actualHemisphereAOneDoor]
+  rw [actualHemisphereA_sigma_degree_card sigma, X74]
   exact sigmaDoorSet_odd_iff_card_one_of_door hdoorExtra
 
 theorem actualHemisphereARidge_nonempty_of_boundary_odd {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
+    {label : X1 (d + 1) → X2 d}
     (hboundaryOdd :
       Odd (Fintype.card
-        {rho : ActualHemisphereARidge label //
-          actualHemisphereABoundary rho})) :
-    Nonempty (ActualHemisphereARidge label) := by
+        {rho : X15 label //
+          X42 rho})) :
+    Nonempty (X15 label) := by
   rcases hboundaryOdd with ⟨k, hk⟩
   have hpos :
       0 < Fintype.card
-        {rho : ActualHemisphereARidge label //
-          actualHemisphereABoundary rho} := by
+        {rho : X15 label //
+          X42 rho} := by
     omega
   obtain ⟨rho⟩ := Fintype.card_pos_iff.mp hpos
   exact ⟨rho.1⟩
 
 noncomputable def actualHemisphereRhoDegreeDataOfDegreeCard {d : ℕ}
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (hR : Nonempty (ActualHemisphereARidge label))
+    {label : X1 (d + 1) → X2 d}
+    (hR : Nonempty (X15 label))
     (hdegree :
-      ∀ rho : ActualHemisphereARidge label,
+      ∀ rho : X15 label,
         Fintype.card
-            {sigma : ActualHemisphereAChain label //
-              actualHemisphereAEdge rho sigma} =
-          if actualHemisphereABoundary rho then 1 else 2) :
-    RhoDegreeManifoldData
-      (ActualHemisphereARidge label) (ActualHemisphereAChain label) where
-  edge := actualHemisphereAEdge
+            {sigma : X27 label //
+              X59 rho sigma} =
+          if X42 rho then 1 else 2) :
+    X47
+      (X15 label) (X27 label) where
+  edge := X59
   edge_decidable := actualHemisphereAEdge_decidable
-  boundary := actualHemisphereABoundary
+  boundary := X42
   boundary_decidable := actualHemisphereABoundary_decidable
   nonempty_R := hR
   degree_card := hdegree
 
 noncomputable def actualHemisphereRhoDegreeData {d : ℕ} (hd : 0 < d)
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
-    (hR : Nonempty (ActualHemisphereARidge label)) :
-    RhoDegreeManifoldData
-      (ActualHemisphereARidge label) (ActualHemisphereAChain label) :=
+    {label : X1 (d + 1) → X2 d}
+    (hR : Nonempty (X15 label)) :
+    X47
+      (X15 label) (X27 label) :=
   actualHemisphereRhoDegreeDataOfDegreeCard hR
     (actualHemisphereA_rho_degree_card hd)
 
-def ActualHemisphereAltRidge {r m : ℕ}
-    (label : NonzeroSignedSubset (r + 1) → SignedLabel m) :=
-  {rho : Fin r → NonzeroSignedSubset (r + 1) //
-    (∀ a : Fin r, UpperHemisphere (rho a)) ∧
-      (∃ P : SignedPermutation (r + 1), UpperPrefixChain P ∧
+def X13 {r m : ℕ}
+    (label : X1 (r + 1) → X2 m) :=
+  {rho : Fin r → X1 (r + 1) //
+    (∀ a : Fin r, X62 (rho a)) ∧
+      (∃ P : X0 (r + 1), X18 P ∧
         ∃ gap : Fin (r + 1), ∀ a : Fin r,
-          rho a = P.prefixChain (gap.succAbove a)) ∧
-      IsAltPos label rho}
+          rho a = P.X3 (gap.succAbove a)) ∧
+      X63 label rho}
 
 noncomputable instance actualHemisphereAltRidge_fintype {r m : ℕ}
-    (label : NonzeroSignedSubset (r + 1) → SignedLabel m) :
-    Fintype (ActualHemisphereAltRidge label) := by
+    (label : X1 (r + 1) → X2 m) :
+    Fintype (X13 label) := by
   classical
-  dsimp [ActualHemisphereAltRidge]
+  dsimp [X13]
   infer_instance
 
-def ActualHemisphereAltChain {r m : ℕ}
-    (_label : NonzeroSignedSubset (r + 1) → SignedLabel m) :=
-  {P : SignedPermutation (r + 1) // UpperPrefixChain P}
+def X17 {r m : ℕ}
+    (_label : X1 (r + 1) → X2 m) :=
+  {P : X0 (r + 1) // X18 P}
 
 noncomputable instance actualHemisphereAltChain_fintype {r m : ℕ}
-    (label : NonzeroSignedSubset (r + 1) → SignedLabel m) :
-    Fintype (ActualHemisphereAltChain label) := by
+    (label : X1 (r + 1) → X2 m) :
+    Fintype (X17 label) := by
   classical
-  dsimp [ActualHemisphereAltChain]
+  dsimp [X17]
   infer_instance
 
-def actualHemisphereAltEdge {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (rho : ActualHemisphereAltRidge label)
-    (sigma : ActualHemisphereAltChain label) : Prop :=
+def X60 {r m : ℕ}
+    {label : X1 (r + 1) → X2 m}
+    (rho : X13 label)
+    (sigma : X17 label) : Prop :=
   ∃ gap : Fin (r + 1), ∀ a : Fin r,
-    rho.1 a = sigma.1.prefixChain (gap.succAbove a)
+    rho.1 a = sigma.1.X3 (gap.succAbove a)
 
 noncomputable instance actualHemisphereAltEdge_decidable {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m} :
-    DecidableRel (actualHemisphereAltEdge (label := label)) := by
+    {label : X1 (r + 1) → X2 m} :
+    DecidableRel (X60 (label := label)) := by
   classical
   exact inferInstance
 
-def actualHemisphereAltBoundary {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (rho : ActualHemisphereAltRidge label) : Prop :=
-  ∀ a : Fin r, Equator (rho.1 a)
+def X28 {r m : ℕ}
+    {label : X1 (r + 1) → X2 m}
+    (rho : X13 label) : Prop :=
+  ∀ a : Fin r, X87 (rho.1 a)
 
 noncomputable instance actualHemisphereAltBoundary_decidable {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m} :
-    DecidablePred (actualHemisphereAltBoundary (label := label)) := by
+    {label : X1 (r + 1) → X2 m} :
+    DecidablePred (X28 (label := label)) := by
   classical
   exact inferInstance
 
 theorem actualHemisphereAltBoundary_iff_represented {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (rho : ActualHemisphereAltRidge label)
-    (P : SignedPermutation (r + 1)) (hP : UpperPrefixChain P) (gap : Fin (r + 1))
-    (hrho : ∀ a : Fin r, rho.1 a = P.prefixChain (gap.succAbove a)) :
-    actualHemisphereAltBoundary rho ↔ RepresentedUpperRidgeBoundary P gap := by
+    {label : X1 (r + 1) → X2 m}
+    (rho : X13 label)
+    (P : X0 (r + 1)) (hP : X18 P) (gap : Fin (r + 1))
+    (hrho : ∀ a : Fin r, rho.1 a = P.X3 (gap.succAbove a)) :
+    X28 rho ↔ X9 P gap := by
   constructor
   · intro hb
     have hgap_last : gap = Fin.last r := by
@@ -4811,7 +4811,7 @@ theorem actualHemisphereAltBoundary_iff_represented {r m : ℕ}
         exact hne h.symm
       rcases Fin.exists_succAbove_eq hlast_ne_gap with ⟨a, ha⟩
       have hposTop :
-          Fin.last r ∈ (P.prefixChain (Fin.last r)).1.pos :=
+          Fin.last r ∈ (P.X3 (Fin.last r)).1.pos :=
         last_mem_prefixPos_of_upper_of_order_le P (Fin.last r) (hP (Fin.last r))
           (Fin.le_last _)
       exact (hb a).1 (by
@@ -4822,7 +4822,7 @@ theorem actualHemisphereAltBoundary_iff_represented {r m : ℕ}
       by_contra hcoord
       rcases Fin.exists_succAbove_eq hcoord with ⟨a, ha⟩
       have hpos :
-          Fin.last r ∈ (P.prefixChain (P.order.symm (Fin.last r))).1.pos :=
+          Fin.last r ∈ (P.X3 (P.order.symm (Fin.last r))).1.pos :=
         last_mem_prefixPos_of_upper_of_order_le P (P.order.symm (Fin.last r))
           (hP (P.order.symm (Fin.last r))) le_rfl
       exact (hb a).1 (by
@@ -4834,37 +4834,37 @@ theorem actualHemisphereAltBoundary_iff_represented {r m : ℕ}
     constructor
     · intro hpos
       rw [hrho a] at hpos
-      simpa [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixPos, hcoord] using hpos
+      simpa [X0.X3, X0.X4,
+        X0.X55, hcoord] using hpos
     · intro hneg
       rw [hrho a] at hneg
-      simpa [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixNeg, hcoord] using hneg
+      simpa [X0.X3, X0.X4,
+        X0.X45, hcoord] using hneg
 
-def actualHemisphereAltTop {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (sigma : ActualHemisphereAltChain label) : Prop :=
-  IsAltPos label (fun i : Fin (r + 1) => sigma.1.prefixChain i) ∨
-    IsAltNeg label (fun i : Fin (r + 1) => sigma.1.prefixChain i)
+def X54 {r m : ℕ}
+    {label : X1 (r + 1) → X2 m}
+    (sigma : X17 label) : Prop :=
+  X63 label (fun i : Fin (r + 1) => sigma.1.X3 i) ∨
+    X86 label (fun i : Fin (r + 1) => sigma.1.X3 i)
 
 noncomputable instance actualHemisphereAltTop_decidable {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m} :
-    DecidablePred (actualHemisphereAltTop (label := label)) := by
+    {label : X1 (r + 1) → X2 m} :
+    DecidablePred (X54 (label := label)) := by
   classical
   exact inferInstance
 
 noncomputable def actualHemisphereAltIncidentRepresentedCofaceEquiv {r m : ℕ}
     (hr : 0 < r)
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (rho : ActualHemisphereAltRidge label)
-    (P : SignedPermutation (r + 1)) (hP : UpperPrefixChain P) (gap : Fin (r + 1))
-    (hrho : ∀ a : Fin r, rho.1 a = P.prefixChain (gap.succAbove a)) :
-    {sigma : ActualHemisphereAltChain label // actualHemisphereAltEdge rho sigma} ≃
-      {Q : SignedPermutation (r + 1) // Q ∈ representedUpperRidgeLocalCofaces P gap} where
+    {label : X1 (r + 1) → X2 m}
+    (rho : X13 label)
+    (P : X0 (r + 1)) (hP : X18 P) (gap : Fin (r + 1))
+    (hrho : ∀ a : Fin r, rho.1 a = P.X3 (gap.succAbove a)) :
+    {sigma : X17 label // X60 rho sigma} ≃
+      {Q : X0 (r + 1) // Q ∈ X10 P gap} where
   toFun sigma := by
     classical
     let eta : Fin (r + 1) := Classical.choose sigma.2
-    have heta : ∀ a : Fin r, rho.1 a = sigma.1.1.prefixChain (eta.succAbove a) :=
+    have heta : ∀ a : Fin r, rho.1 a = sigma.1.1.X3 (eta.succAbove a) :=
       Classical.choose_spec sigma.2
     have heta_eq_gap : eta = gap := by
       apply deletion_gap_eq_of_prefixChain_eq hr (P := P) (Q := sigma.1.1)
@@ -4872,8 +4872,8 @@ noncomputable def actualHemisphereAltIncidentRepresentedCofaceEquiv {r m : ℕ}
       exact (heta a).symm.trans (hrho a)
     have hdel :
         ∀ a : Fin r,
-          sigma.1.1.prefixChain (gap.succAbove a) =
-            P.prefixChain (gap.succAbove a) := by
+          sigma.1.1.X3 (gap.succAbove a) =
+            P.X3 (gap.succAbove a) := by
       intro a
       have ha := heta a
       rw [heta_eq_gap] at ha
@@ -4881,32 +4881,32 @@ noncomputable def actualHemisphereAltIncidentRepresentedCofaceEquiv {r m : ℕ}
     have hcases :=
       eq_or_representedRidgePartner_of_deletion_eq P sigma.1.1 gap hdel
     refine ⟨sigma.1.1, ?_⟩
-    by_cases hb : RepresentedUpperRidgeBoundary P gap
+    by_cases hb : X9 P gap
     · rcases hcases with hQ | hQ
-      · simpa [representedUpperRidgeLocalCofaces, hb, hQ]
+      · simpa [X10, hb, hQ]
       · exact False.elim
           (representedRidgePartner_not_upperPrefixChain_of_boundary P gap hP hb
             (by simpa [hQ] using sigma.1.2))
     · rcases hcases with hQ | hQ
-      · simpa [representedUpperRidgeLocalCofaces, hb, hQ]
-      · simpa [representedUpperRidgeLocalCofaces, hb, hQ]
+      · simpa [X10, hb, hQ]
+      · simpa [X10, hb, hQ]
   invFun Q := by
     classical
-    have hQcases : Q.1 = P ∨ Q.1 = representedRidgePartner P gap := by
-      by_cases hb : RepresentedUpperRidgeBoundary P gap
+    have hQcases : Q.1 = P ∨ Q.1 = X43 P gap := by
+      by_cases hb : X9 P gap
       · left
-        simpa [representedUpperRidgeLocalCofaces, hb] using Q.2
-      · simpa [representedUpperRidgeLocalCofaces, hb] using Q.2
-    have hQupper : UpperPrefixChain Q.1 := by
-      by_cases hb : RepresentedUpperRidgeBoundary P gap
+        simpa [X10, hb] using Q.2
+      · simpa [X10, hb] using Q.2
+    have hQupper : X18 Q.1 := by
+      by_cases hb : X9 P gap
       · have hQ : Q.1 = P := by
-          simpa [representedUpperRidgeLocalCofaces, hb] using Q.2
+          simpa [X10, hb] using Q.2
         simpa [hQ] using hP
       · rcases hQcases with hQ | hQ
         · simpa [hQ] using hP
         · simpa [hQ] using representedRidgePartner_upperPrefixChain P gap hP hb
     have hQdel :
-        ∀ a : Fin r, Q.1.prefixChain (gap.succAbove a) = rho.1 a := by
+        ∀ a : Fin r, Q.1.X3 (gap.succAbove a) = rho.1 a := by
       intro a
       rcases hQcases with hQ | hQ
       · simpa [hQ] using (hrho a).symm
@@ -4923,12 +4923,12 @@ noncomputable def actualHemisphereAltIncidentRepresentedCofaceEquiv {r m : ℕ}
     rfl
 
 theorem actualHemisphereAlt_rho_degree_card {r m : ℕ} (hr : 0 < r)
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (rho : ActualHemisphereAltRidge label) :
+    {label : X1 (r + 1) → X2 m}
+    (rho : X13 label) :
     Fintype.card
-        {sigma : ActualHemisphereAltChain label //
-          actualHemisphereAltEdge rho sigma} =
-      if actualHemisphereAltBoundary rho then 1 else 2 := by
+        {sigma : X17 label //
+          X60 rho sigma} =
+      if X28 rho then 1 else 2 := by
   classical
   rcases rho.2.2.1 with ⟨P, hP, gap, hrho⟩
   have hcongr :=
@@ -4936,51 +4936,51 @@ theorem actualHemisphereAlt_rho_degree_card {r m : ℕ} (hr : 0 < r)
       (actualHemisphereAltIncidentRepresentedCofaceEquiv hr rho P hP gap hrho)
   have hlocal :
       Fintype.card
-          {Q : SignedPermutation (r + 1) // Q ∈ representedUpperRidgeLocalCofaces P gap} =
-        (representedUpperRidgeLocalCofaces P gap).card := by
+          {Q : X0 (r + 1) // Q ∈ X10 P gap} =
+        (X10 P gap).card := by
     rw [Fintype.card_subtype]
     simp
   have hbiff := actualHemisphereAltBoundary_iff_represented rho P hP gap hrho
   rw [hcongr, hlocal, representedUpperRidgeLocalCofaces_card]
-  by_cases hb : actualHemisphereAltBoundary rho
-  · have hbr : RepresentedUpperRidgeBoundary P gap := hbiff.mp hb
+  by_cases hb : X28 rho
+  · have hbr : X9 P gap := hbiff.mp hb
     simp [hb, hbr]
-  · have hbr : ¬ RepresentedUpperRidgeBoundary P gap := by
+  · have hbr : ¬ X9 P gap := by
       intro h
       exact hb (hbiff.mpr h)
     simp [hb, hbr]
 
 def actualAltRidgeOfChainGap {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (sigma : ActualHemisphereAltChain label)
+    {label : X1 (r + 1) → X2 m}
+    (sigma : X17 label)
     (gap : {j : Fin (r + 1) //
-      IsAltPos label (fun a : Fin r => sigma.1.prefixChain (j.succAbove a))}) :
-    ActualHemisphereAltRidge label :=
-  ⟨fun a : Fin r => sigma.1.prefixChain (gap.1.succAbove a),
+      X63 label (fun a : Fin r => sigma.1.X3 (j.succAbove a))}) :
+    X13 label :=
+  ⟨fun a : Fin r => sigma.1.X3 (gap.1.succAbove a),
     ⟨fun a => sigma.2 (gap.1.succAbove a),
       ⟨sigma.1, sigma.2, ⟨gap.1, fun a => rfl⟩⟩,
       gap.2⟩⟩
 
 theorem actualAltRidgeOfChainGap_edge {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (sigma : ActualHemisphereAltChain label)
+    {label : X1 (r + 1) → X2 m}
+    (sigma : X17 label)
     (gap : {j : Fin (r + 1) //
-      IsAltPos label (fun a : Fin r => sigma.1.prefixChain (j.succAbove a))}) :
-    actualHemisphereAltEdge (actualAltRidgeOfChainGap sigma gap) sigma := by
+      X63 label (fun a : Fin r => sigma.1.X3 (j.succAbove a))}) :
+    X60 (actualAltRidgeOfChainGap sigma gap) sigma := by
   exact ⟨gap.1, fun a => rfl⟩
 
 theorem actualHemisphereAltEdge_gives_gap {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    {rho : ActualHemisphereAltRidge label}
-    {sigma : ActualHemisphereAltChain label}
-    (hedge : actualHemisphereAltEdge rho sigma) :
+    {label : X1 (r + 1) → X2 m}
+    {rho : X13 label}
+    {sigma : X17 label}
+    (hedge : X60 rho sigma) :
     ∃ gap : {j : Fin (r + 1) //
-      IsAltPos label (fun a : Fin r => sigma.1.prefixChain (j.succAbove a))},
+      X63 label (fun a : Fin r => sigma.1.X3 (j.succAbove a))},
       rho = actualAltRidgeOfChainGap sigma gap := by
   rcases hedge with ⟨gap, hgap⟩
-  have hdel : IsAltPos label (fun a : Fin r => sigma.1.prefixChain (gap.succAbove a)) := by
+  have hdel : X63 label (fun a : Fin r => sigma.1.X3 (gap.succAbove a)) := by
     have hfun :
-        (fun a : Fin r => sigma.1.prefixChain (gap.succAbove a)) = rho.1 := by
+        (fun a : Fin r => sigma.1.X3 (gap.succAbove a)) = rho.1 := by
       funext a
       exact (hgap a).symm
     rw [hfun]
@@ -4991,8 +4991,8 @@ theorem actualHemisphereAltEdge_gives_gap {r m : ℕ}
   exact hgap a
 
 theorem actualAltRidgeOfChainGap_injective {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (sigma : ActualHemisphereAltChain label) :
+    {label : X1 (r + 1) → X2 m}
+    (sigma : X17 label) :
     Function.Injective (actualAltRidgeOfChainGap sigma) := by
   intro gap eta heq
   apply Subtype.ext
@@ -5003,11 +5003,11 @@ theorem actualAltRidgeOfChainGap_injective {r m : ℕ}
   exact congrFun hfun a
 
 noncomputable def actualHemisphereAltIncidentDeletionEquiv {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (sigma : ActualHemisphereAltChain label) :
-    {rho : ActualHemisphereAltRidge label // actualHemisphereAltEdge rho sigma} ≃
+    {label : X1 (r + 1) → X2 m}
+    (sigma : X17 label) :
+    {rho : X13 label // X60 rho sigma} ≃
       {j : Fin (r + 1) //
-        IsAltPos label (fun a : Fin r => sigma.1.prefixChain (j.succAbove a))} where
+        X63 label (fun a : Fin r => sigma.1.X3 (j.succAbove a))} where
   toFun rho :=
     Classical.choose (actualHemisphereAltEdge_gives_gap rho.2)
   invFun gap :=
@@ -5026,151 +5026,151 @@ noncomputable def actualHemisphereAltIncidentDeletionEquiv {r m : ℕ}
     exact hspec.symm
 
 theorem actualHemisphereAlt_sigma_degree_card {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (sigma : ActualHemisphereAltChain label) :
+    {label : X1 (r + 1) → X2 m}
+    (sigma : X17 label) :
     Fintype.card
-        {rho : ActualHemisphereAltRidge label // actualHemisphereAltEdge rho sigma} =
-      (simplexAltPosDeletionSet label
-        (fun i : Fin (r + 1) => sigma.1.prefixChain i)).card := by
+        {rho : X13 label // X60 rho sigma} =
+      (X73 label
+        (fun i : Fin (r + 1) => sigma.1.X3 i)).card := by
   classical
   have hcongr :=
     Fintype.card_congr (actualHemisphereAltIncidentDeletionEquiv sigma)
   have hdoor :
       Fintype.card
           {j : Fin (r + 1) //
-            IsAltPos label (fun a : Fin r => sigma.1.prefixChain (j.succAbove a))} =
-        (simplexAltPosDeletionSet label
-          (fun i : Fin (r + 1) => sigma.1.prefixChain i)).card := by
+            X63 label (fun a : Fin r => sigma.1.X3 (j.succAbove a))} =
+        (X73 label
+          (fun i : Fin (r + 1) => sigma.1.X3 i)).card := by
     rw [Fintype.card_subtype]
     rfl
   exact hcongr.trans hdoor
 
 theorem noOppositeLabelSeq_of_chain_of_noComplementary {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (hno : NoComplementaryComparableLabels label)
-    (P : SignedPermutation (r + 1)) :
-    NoOppositeLabelSeq (fun i : Fin (r + 1) => label (P.prefixChain i)) := by
+    {label : X1 (r + 1) → X2 m}
+    (hno : X20 label)
+    (P : X0 (r + 1)) :
+    X77 (fun i : Fin (r + 1) => label (P.X3 i)) := by
   intro i j hcomp
   by_cases hij : i ≤ j
-  · exact hno (P.prefixChain i) (P.prefixChain j) (P.prefixChain_le hij) hcomp
+  · exact hno (P.X3 i) (P.X3 j) (P.prefixChain_le hij) hcomp
   · have hji : j ≤ i := le_of_not_ge hij
     have hcomp' :
-        label (P.prefixChain j) = (label (P.prefixChain i)).neg := by
-      apply SignedLabel.ext
-      · have hp := congrArg SignedLabel.positive hcomp
-        cases hi : (label (P.prefixChain i)).positive <;>
-          cases hj : (label (P.prefixChain j)).positive <;>
-            simp [SignedLabel.neg, hi, hj] at hp ⊢
-      · have hidx := congrArg SignedLabel.index hcomp
-        simpa [SignedLabel.neg] using hidx.symm
-    exact hno (P.prefixChain j) (P.prefixChain i) (P.prefixChain_le hji) hcomp'
+        label (P.X3 j) = (label (P.X3 i)).neg := by
+      apply X2.ext
+      · have hp := congrArg X2.positive hcomp
+        cases hi : (label (P.X3 i)).positive <;>
+          cases hj : (label (P.X3 j)).positive <;>
+            simp [X2.neg, hi, hj] at hp ⊢
+      · have hidx := congrArg X2.index hcomp
+        simpa [X2.neg] using hidx.symm
+    exact hno (P.X3 j) (P.X3 i) (P.prefixChain_le hji) hcomp'
 
 theorem actualHemisphereAlt_sigma_odd_degree_iff_top {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (hno : NoComplementaryComparableLabels label)
-    (sigma : ActualHemisphereAltChain label) :
+    {label : X1 (r + 1) → X2 m}
+    (hno : X20 label)
+    (sigma : X17 label) :
     Odd
         (Fintype.card
-          {rho : ActualHemisphereAltRidge label //
-            actualHemisphereAltEdge rho sigma}) ↔
-      actualHemisphereAltTop sigma := by
-  rw [actualHemisphereAlt_sigma_degree_card sigma, actualHemisphereAltTop]
+          {rho : X13 label //
+            X60 rho sigma}) ↔
+      X54 sigma := by
+  rw [actualHemisphereAlt_sigma_degree_card sigma, X54]
   exact simplex_deletionParity_of_noOpposite
-    (label := label) (sigma := fun i : Fin (r + 1) => sigma.1.prefixChain i)
+    (label := label) (sigma := fun i : Fin (r + 1) => sigma.1.X3 i)
     (noOppositeLabelSeq_of_chain_of_noComplementary hno sigma.1)
 
 theorem actualHemisphereAltRidge_nonempty_of_boundary_odd {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
+    {label : X1 (r + 1) → X2 m}
     (hboundaryOdd :
       Odd (Fintype.card
-        {rho : ActualHemisphereAltRidge label //
-          actualHemisphereAltBoundary rho})) :
-    Nonempty (ActualHemisphereAltRidge label) := by
+        {rho : X13 label //
+          X28 rho})) :
+    Nonempty (X13 label) := by
   rcases hboundaryOdd with ⟨k, hk⟩
   have hpos :
       0 < Fintype.card
-        {rho : ActualHemisphereAltRidge label //
-          actualHemisphereAltBoundary rho} := by
+        {rho : X13 label //
+          X28 rho} := by
     omega
   obtain ⟨rho⟩ := Fintype.card_pos_iff.mp hpos
   exact ⟨rho.1⟩
 
 noncomputable def actualHemisphereAltRhoDegreeData {r m : ℕ} (hr : 0 < r)
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (hR : Nonempty (ActualHemisphereAltRidge label)) :
-    RhoDegreeManifoldData
-      (ActualHemisphereAltRidge label) (ActualHemisphereAltChain label) where
-  edge := actualHemisphereAltEdge
+    {label : X1 (r + 1) → X2 m}
+    (hR : Nonempty (X13 label)) :
+    X47
+      (X13 label) (X17 label) where
+  edge := X60
   edge_decidable := actualHemisphereAltEdge_decidable
-  boundary := actualHemisphereAltBoundary
+  boundary := X28
   boundary_decidable := actualHemisphereAltBoundary_decidable
   nonempty_R := hR
   degree_card := actualHemisphereAlt_rho_degree_card hr
 
 theorem ball_parity {r m : ℕ} (hr : 0 < r)
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (hno : NoComplementaryComparableLabels label)
+    {label : X1 (r + 1) → X2 m}
+    (hno : X20 label)
     (hboundaryOdd :
       Odd (Fintype.card
-        {rho : ActualHemisphereAltRidge label //
-          actualHemisphereAltBoundary rho})) :
+        {rho : X13 label //
+          X28 rho})) :
     Odd (Fintype.card
-      {sigma : ActualHemisphereAltChain label //
-        actualHemisphereAltTop sigma}) := by
+      {sigma : X17 label //
+        X54 sigma}) := by
   classical
-  let D : RhoDegreeManifoldData
-      (ActualHemisphereAltRidge label) (ActualHemisphereAltChain label) :=
+  let D : X47
+      (X13 label) (X17 label) :=
     actualHemisphereAltRhoDegreeData hr
       (actualHemisphereAltRidge_nonempty_of_boundary_odd hboundaryOdd)
   have hmod := D.boundary_top_parity
-    (topOdd := actualHemisphereAltTop (label := label))
+    (topOdd := X54 (label := label))
     (actualHemisphereAlt_sigma_odd_degree_iff_top hno)
   have hb :
       (Fintype.card
-        {rho : ActualHemisphereAltRidge label //
-          actualHemisphereAltBoundary rho} : ZMod 2) = 1 :=
+        {rho : X13 label //
+          X28 rho} : ZMod 2) = 1 :=
     hboundaryOdd.natCast_zmod_two
   have hbD :
       (Fintype.card
-        {rho : ActualHemisphereAltRidge label // D.boundary rho} : ZMod 2) = 1 := by
+        {rho : X13 label // D.boundary rho} : ZMod 2) = 1 := by
     exact hb
   have ht :
       (Fintype.card
-        {sigma : ActualHemisphereAltChain label //
-          actualHemisphereAltTop sigma} : ZMod 2) = 1 := by
+        {sigma : X17 label //
+          X54 sigma} : ZMod 2) = 1 := by
     simpa [hbD] using hmod.symm
   exact (ZMod.natCast_eq_one_iff_odd).mp ht
 
-def EquatorActualAltRidge {r m : ℕ}
-    (label : NonzeroSignedSubset r → SignedLabel m) :=
-  {rho : Fin r → NonzeroSignedSubset r //
-    (∃ P : SignedPermutation (r + 1), UpperPrefixChain P ∧
-      RepresentedUpperRidgeBoundary P (Fin.last r) ∧
+def X49 {r m : ℕ}
+    (label : X1 r → X2 m) :=
+  {rho : Fin r → X1 r //
+    (∃ P : X0 (r + 1), X18 P ∧
+      X9 P (Fin.last r) ∧
         ∀ a : Fin r,
-          equatorEmbed (rho a) = P.prefixChain ((Fin.last r).succAbove a)) ∧
-      IsAltPos label rho}
+          X19 (rho a) = P.X3 ((Fin.last r).succAbove a)) ∧
+      X63 label rho}
 
 noncomputable instance equatorActualAltRidge_fintype {r m : ℕ}
-    (label : NonzeroSignedSubset r → SignedLabel m) :
-    Fintype (EquatorActualAltRidge label) := by
+    (label : X1 r → X2 m) :
+    Fintype (X49 label) := by
   classical
-  dsimp [EquatorActualAltRidge]
+  dsimp [X49]
   infer_instance
 
 noncomputable def equatorBoundaryAltRidgeToEquator {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (rho : {rho : ActualHemisphereAltRidge label //
-      actualHemisphereAltBoundary rho}) :
-    EquatorActualAltRidge (equatorRestrictedLabelOf label) := by
+    {label : X1 (r + 1) → X2 m}
+    (rho : {rho : X13 label //
+      X28 rho}) :
+    X49 (X26 label) := by
   classical
-  let dropped : Fin r → NonzeroSignedSubset r :=
-    fun a => (equatorEquiv r).symm ⟨rho.1.1 a, rho.2 a⟩
+  let dropped : Fin r → X1 r :=
+    fun a => (X66 r).symm ⟨rho.1.1 a, rho.2 a⟩
   have hrepr :
-      ∃ P : SignedPermutation (r + 1), UpperPrefixChain P ∧
-        RepresentedUpperRidgeBoundary P (Fin.last r) ∧
+      ∃ P : X0 (r + 1), X18 P ∧
+        X9 P (Fin.last r) ∧
           ∀ a : Fin r,
-            equatorEmbed (dropped a) =
-              P.prefixChain ((Fin.last r).succAbove a) := by
+            X19 (dropped a) =
+              P.X3 ((Fin.last r).succAbove a) := by
     rcases rho.1.2.2.1 with ⟨P, hP, gap, hrho⟩
     have hb := (actualHemisphereAltBoundary_iff_represented rho.1 P hP gap hrho).mp rho.2
     rcases hb with ⟨hgap, hcoord⟩
@@ -5178,43 +5178,43 @@ noncomputable def equatorBoundaryAltRidgeToEquator {r m : ℕ}
     refine ⟨P, hP, ⟨rfl, hcoord⟩, ?_⟩
     intro a
     calc
-      equatorEmbed (dropped a) = rho.1.1 a := by
-        dsimp [dropped, equatorEquiv]
+      X19 (dropped a) = rho.1.1 a := by
+        dsimp [dropped, X66]
         exact equatorEmbed_equatorDrop (rho.1.1 a) (rho.2 a)
-      _ = P.prefixChain ((Fin.last r).succAbove a) := hrho a
-  have halt : IsAltPos (equatorRestrictedLabelOf label) dropped := by
+      _ = P.X3 ((Fin.last r).succAbove a) := hrho a
+  have halt : X63 (X26 label) dropped := by
     rcases rho.1.2.2.2 with ⟨idx, hidx, hset⟩
     refine ⟨idx, hidx, ?_⟩
     ext x
     constructor
     · intro hx
       rcases Finset.mem_image.mp hx with ⟨a, _ha, ha⟩
-      have hx' : label (rho.1.1 a) ∈ simplexLabelSet label rho.1.1 := by
-        simp [simplexLabelSet]
+      have hx' : label (rho.1.1 a) ∈ X51 label rho.1.1 := by
+        simp [X51]
       rw [hset] at hx'
       convert hx' using 1
-      dsimp [dropped, equatorRestrictedLabelOf, equatorEquiv] at ha ⊢
+      dsimp [dropped, X26, X66] at ha ⊢
       simpa [equatorEmbed_equatorDrop (rho.1.1 a) (rho.2 a)] using ha.symm
     · intro hx
-      have hx' : x ∈ simplexLabelSet label rho.1.1 := by
+      have hx' : x ∈ X51 label rho.1.1 := by
         rw [hset]
         exact hx
       rcases Finset.mem_image.mp hx' with ⟨t, _ht, ht⟩
       refine Finset.mem_image.mpr ⟨t, Finset.mem_univ _, ?_⟩
-      dsimp [dropped, equatorRestrictedLabelOf, equatorEquiv]
+      dsimp [dropped, X26, X66]
       simpa [equatorEmbed_equatorDrop (rho.1.1 t) (rho.2 t)] using ht
   exact ⟨dropped, hrepr, halt⟩
 
 noncomputable def equatorBoundaryAltRidgeFromEquator {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (rho : EquatorActualAltRidge (equatorRestrictedLabelOf label)) :
-    {rho : ActualHemisphereAltRidge label // actualHemisphereAltBoundary rho} := by
+    {label : X1 (r + 1) → X2 m}
+    (rho : X49 (X26 label)) :
+    {rho : X13 label // X28 rho} := by
   classical
-  let lifted : Fin r → NonzeroSignedSubset (r + 1) := fun a => equatorEmbed (rho.1 a)
-  have hupper : ∀ a : Fin r, UpperHemisphere (lifted a) := by
+  let lifted : Fin r → X1 (r + 1) := fun a => X19 (rho.1 a)
+  have hupper : ∀ a : Fin r, X62 (lifted a) := by
     intro a
     exact equator_subset_upperHemisphere (equatorEmbed_mem_equator (rho.1 a))
-  have halt : IsAltPos label lifted := by
+  have halt : X63 label lifted := by
     rcases rho.2.2 with ⟨idx, hidx, hset⟩
     refine ⟨idx, hidx, ?_⟩
     ext x
@@ -5222,36 +5222,36 @@ noncomputable def equatorBoundaryAltRidgeFromEquator {r m : ℕ}
     · intro hx
       rcases Finset.mem_image.mp hx with ⟨a, _ha, ha⟩
       have hx' :
-          equatorRestrictedLabelOf label (rho.1 a) ∈
-            simplexLabelSet (equatorRestrictedLabelOf label) rho.1 := by
-        simp [simplexLabelSet]
+          X26 label (rho.1 a) ∈
+            X51 (X26 label) rho.1 := by
+        simp [X51]
       rw [hset] at hx'
       convert hx' using 1
-      dsimp [lifted, equatorRestrictedLabelOf, equatorEquiv] at ha ⊢
+      dsimp [lifted, X26, X66] at ha ⊢
       simpa using ha.symm
     · intro hx
       have hx' :
           x ∈
-            simplexLabelSet (equatorRestrictedLabelOf label) rho.1 := by
+            X51 (X26 label) rho.1 := by
         rw [hset]
         exact hx
       rcases Finset.mem_image.mp hx' with ⟨t, _ht, ht⟩
       refine Finset.mem_image.mpr ⟨t, Finset.mem_univ _, ?_⟩
       exact ht
-  let hactual : ActualHemisphereAltRidge label :=
+  let hactual : X13 label :=
     ⟨lifted, by
       refine ⟨hupper, ?_, halt⟩
       rcases rho.2.1 with ⟨P, hP, _hb, hrepr⟩
       exact ⟨P, hP, ⟨Fin.last r, hrepr⟩⟩⟩
   refine ⟨hactual, ?_⟩
   intro a
-  change Equator (equatorEmbed (rho.1 a))
+  change X87 (X19 (rho.1 a))
   exact equatorEmbed_mem_equator (rho.1 a)
 
 noncomputable def equatorBoundaryAltRidgeEquiv {r m : ℕ}
-    (label : NonzeroSignedSubset (r + 1) → SignedLabel m) :
-    {rho : ActualHemisphereAltRidge label // actualHemisphereAltBoundary rho} ≃
-      EquatorActualAltRidge (equatorRestrictedLabelOf label) where
+    (label : X1 (r + 1) → X2 m) :
+    {rho : X13 label // X28 rho} ≃
+      X49 (X26 label) where
   toFun := equatorBoundaryAltRidgeToEquator
   invFun := equatorBoundaryAltRidgeFromEquator
   left_inv := by
@@ -5269,27 +5269,27 @@ noncomputable def equatorBoundaryAltRidgeEquiv {r m : ℕ}
     exact equatorDrop_equatorEmbed (rho.1 a)
 
 theorem equatorBoundaryAltCardBridge {r m : ℕ}
-    (label : NonzeroSignedSubset (r + 1) → SignedLabel m) :
+    (label : X1 (r + 1) → X2 m) :
     Fintype.card
-        {rho : ActualHemisphereAltRidge label //
-          actualHemisphereAltBoundary rho} =
-      Fintype.card (EquatorActualAltRidge (equatorRestrictedLabelOf label)) :=
+        {rho : X13 label //
+          X28 rho} =
+      Fintype.card (X49 (X26 label)) :=
   Fintype.card_congr (equatorBoundaryAltRidgeEquiv label)
 
 theorem labelSeqSet_alternatingLabelOf {k m : ℕ} (idx : Fin k → Fin m) :
-    labelSeqSet (fun a : Fin k => alternatingLabelOf idx a) = alternatingLabelSetOf idx := by
-  simp [labelSeqSet, alternatingLabelSetOf]
+    X23 (fun a : Fin k => X8 idx a) = X6 idx := by
+  simp [X23, X6]
 
-theorem IsAltPosLabelSeq.not_isAltNeg {k m : ℕ} (hk : 0 < k)
-    {L : Fin k → SignedLabel m} :
-    IsAltPosLabelSeq L → IsAltNegLabelSeq L → False := by
+theorem X21.not_isAltNeg {k m : ℕ} (hk : 0 < k)
+    {L : Fin k → X2 m} :
+    X21 L → X39 L → False := by
   classical
   rintro ⟨idx, hidx, hsetPos⟩ hneg
-  let Lpos : Fin k → SignedLabel m := fun a => alternatingLabelOf idx a
-  have hLposSet : labelSeqSet Lpos = labelSeqSet L := by
+  let Lpos : Fin k → X2 m := fun a => X8 idx a
+  have hLposSet : X23 Lpos = X23 L := by
     rw [hsetPos]
     exact labelSeqSet_alternatingLabelOf idx
-  have hnegPos : IsAltNegLabelSeq Lpos := by
+  have hnegPos : X39 Lpos := by
     rcases hneg with ⟨eta, heta, hsetNeg⟩
     exact ⟨eta, heta, hLposSet.trans hsetNeg⟩
   let sgn : Fin k → Bool := fun a => decide (Even a.val)
@@ -5297,20 +5297,20 @@ theorem IsAltPosLabelSeq.not_isAltNeg {k m : ℕ} (hk : 0 < k)
       ∀ a : Fin k, Lpos a = { positive := sgn a, index := idx a } := by
     intro a
     rfl
-  have hsgnNeg : signSeqAltNeg sgn :=
+  have hsgnNeg : X85 sgn :=
     (sortedLabelSeq_isAltNeg_iff_signSeqAltNeg hidx hLpos).mp hnegPos
   let i : Fin k := ⟨0, hk⟩
   have hi := hsgnNeg i
-  simp [signSeqAltNeg, sgn, i] at hi
+  simp [X85, sgn, i] at hi
 
-theorem IsAltPos.not_isAltNeg {k m n : ℕ} (hk : 0 < k)
-    {label : NonzeroSignedSubset n → SignedLabel m}
-    {sigma : Fin k → NonzeroSignedSubset n} :
-    IsAltPos label sigma → IsAltNeg label sigma → False :=
-  IsAltPosLabelSeq.not_isAltNeg hk
+theorem X63.not_isAltNeg {k m n : ℕ} (hk : 0 < k)
+    {label : X1 n → X2 m}
+    {sigma : Fin k → X1 n} :
+    X63 label sigma → X86 label sigma → False :=
+  X21.not_isAltNeg hk
 
-theorem IsAltPosLabelSeq_neg_iff_isAltNeg {k m : ℕ} {L : Fin k → SignedLabel m} :
-    IsAltPosLabelSeq (fun a => (L a).neg) ↔ IsAltNegLabelSeq L := by
+theorem IsAltPosLabelSeq_neg_iff_isAltNeg {k m : ℕ} {L : Fin k → X2 m} :
+    X21 (fun a => (L a).neg) ↔ X39 L := by
   classical
   constructor
   · rintro ⟨idx, hidx, hset⟩
@@ -5318,144 +5318,144 @@ theorem IsAltPosLabelSeq_neg_iff_isAltNeg {k m : ℕ} {L : Fin k → SignedLabel
     ext x
     constructor
     · intro hx
-      have hxneg : x.neg ∈ labelSeqSet (fun a : Fin k => (L a).neg) := by
+      have hxneg : x.neg ∈ X23 (fun a : Fin k => (L a).neg) := by
         rcases Finset.mem_image.mp hx with ⟨a, _ha, ha⟩
         refine Finset.mem_image.mpr ⟨a, Finset.mem_univ _, ?_⟩
         rw [← ha]
       rw [hset] at hxneg
-      rcases (by simpa [alternatingLabelSetOf] using hxneg) with ⟨a, ha⟩
+      rcases (by simpa [X6] using hxneg) with ⟨a, ha⟩
       refine Finset.mem_image.mpr ⟨a, Finset.mem_univ _, ?_⟩
       rw [ha]
-      simp [SignedLabel.neg]
+      simp [X2.neg]
     · intro hx
       rcases Finset.mem_image.mp hx with ⟨a, _ha, ha⟩
-      have hxpos : alternatingLabelOf idx a ∈ alternatingLabelSetOf idx := by
-        simp [alternatingLabelSetOf]
+      have hxpos : X8 idx a ∈ X6 idx := by
+        simp [X6]
       rw [← hset] at hxpos
       rcases Finset.mem_image.mp hxpos with ⟨b, _hb, hb⟩
       refine Finset.mem_image.mpr ⟨b, Finset.mem_univ _, ?_⟩
       rw [← ha]
-      have hb' := congrArg SignedLabel.neg hb
-      apply SignedLabel.ext
-      · simpa [SignedLabel.neg] using congrArg SignedLabel.positive hb'
-      · simpa [SignedLabel.neg] using congrArg SignedLabel.index hb'
+      have hb' := congrArg X2.neg hb
+      apply X2.ext
+      · simpa [X2.neg] using congrArg X2.positive hb'
+      · simpa [X2.neg] using congrArg X2.index hb'
   · rintro ⟨idx, hidx, hset⟩
     refine ⟨idx, hidx, ?_⟩
     ext x
     constructor
     · intro hx
       rcases Finset.mem_image.mp hx with ⟨a, _ha, ha⟩
-      have hxneg : L a ∈ alternatingNegLabelSetOf idx := by
+      have hxneg : L a ∈ X53 idx := by
         rw [← hset]
-        simp [labelSeqSet]
-      rcases (by simpa [alternatingNegLabelSetOf] using hxneg) with ⟨b, hb⟩
+        simp [X23]
+      rcases (by simpa [X53] using hxneg) with ⟨b, hb⟩
       refine Finset.mem_image.mpr ⟨b, Finset.mem_univ _, ?_⟩
       rw [← ha, ← hb]
-      simp [SignedLabel.neg, alternatingLabelOf]
+      simp [X2.neg, X8]
     · intro hx
       rcases Finset.mem_image.mp hx with ⟨a, _ha, ha⟩
-      have hxorig : (alternatingLabelOf idx a).neg ∈ labelSeqSet L := by
+      have hxorig : (X8 idx a).neg ∈ X23 L := by
         rw [hset]
-        simp [alternatingNegLabelSetOf]
+        simp [X53]
       rcases Finset.mem_image.mp hxorig with ⟨b, _hb, hb⟩
       refine Finset.mem_image.mpr ⟨b, Finset.mem_univ _, ?_⟩
       rw [← ha, hb]
-      simp [SignedLabel.neg, alternatingLabelOf]
+      simp [X2.neg, X8]
 
-theorem IsAltNegLabelSeq_neg_iff_isAltPos {k m : ℕ} {L : Fin k → SignedLabel m} :
-    IsAltNegLabelSeq (fun a => (L a).neg) ↔ IsAltPosLabelSeq L := by
+theorem IsAltNegLabelSeq_neg_iff_isAltPos {k m : ℕ} {L : Fin k → X2 m} :
+    X39 (fun a => (L a).neg) ↔ X21 L := by
   constructor
   · intro h
     have h' :=
       (IsAltPosLabelSeq_neg_iff_isAltNeg
         (L := fun a : Fin k => (L a).neg)).mpr h
-    simpa [SignedLabel.neg] using h'
+    simpa [X2.neg] using h'
   · intro h
     apply (IsAltPosLabelSeq_neg_iff_isAltNeg
       (L := fun a : Fin k => (L a).neg)).mp
-    simpa [SignedLabel.neg] using h
+    simpa [X2.neg] using h
 
 theorem IsAltPos_antipode_iff_isAltNeg {m n : ℕ}
-    {label : NonzeroSignedSubset n → SignedLabel m}
-    (hantipodal : ∀ X, label X.antipode = (label X).neg)
-    (P : SignedPermutation n) :
-    IsAltPos label (fun i : Fin n => P.antipode.prefixChain i) ↔
-      IsAltNeg label (fun i : Fin n => P.prefixChain i) := by
+    {label : X1 n → X2 m}
+    (hantipodal : ∀ X, label X.X11 = (label X).neg)
+    (P : X0 n) :
+    X63 label (fun i : Fin n => P.X11.X3 i) ↔
+      X86 label (fun i : Fin n => P.X3 i) := by
   have hfun :
-      (fun i : Fin n => label (P.antipode.prefixChain i)) =
-        fun i : Fin n => (label (P.prefixChain i)).neg := by
+      (fun i : Fin n => label (P.X11.X3 i)) =
+        fun i : Fin n => (label (P.X3 i)).neg := by
     funext i
-    rw [SignedPermutation.prefixChain_antipode]
-    exact hantipodal (P.prefixChain i)
+    rw [X0.prefixChain_antipode]
+    exact hantipodal (P.X3 i)
   change
-    IsAltPosLabelSeq (fun i : Fin n => label (P.antipode.prefixChain i)) ↔
-      IsAltNegLabelSeq (fun i : Fin n => label (P.prefixChain i))
+    X21 (fun i : Fin n => label (P.X11.X3 i)) ↔
+      X39 (fun i : Fin n => label (P.X3 i))
   rw [hfun]
   exact IsAltPosLabelSeq_neg_iff_isAltNeg
 
 theorem IsAltNeg_antipode_iff_isAltPos {m n : ℕ}
-    {label : NonzeroSignedSubset n → SignedLabel m}
-    (hantipodal : ∀ X, label X.antipode = (label X).neg)
-    (P : SignedPermutation n) :
-    IsAltNeg label (fun i : Fin n => P.antipode.prefixChain i) ↔
-      IsAltPos label (fun i : Fin n => P.prefixChain i) := by
+    {label : X1 n → X2 m}
+    (hantipodal : ∀ X, label X.X11 = (label X).neg)
+    (P : X0 n) :
+    X86 label (fun i : Fin n => P.X11.X3 i) ↔
+      X63 label (fun i : Fin n => P.X3 i) := by
   have hfun :
-      (fun i : Fin n => label (P.antipode.prefixChain i)) =
-        fun i : Fin n => (label (P.prefixChain i)).neg := by
+      (fun i : Fin n => label (P.X11.X3 i)) =
+        fun i : Fin n => (label (P.X3 i)).neg := by
     funext i
-    rw [SignedPermutation.prefixChain_antipode]
-    exact hantipodal (P.prefixChain i)
+    rw [X0.prefixChain_antipode]
+    exact hantipodal (P.X3 i)
   change
-    IsAltNegLabelSeq (fun i : Fin n => label (P.antipode.prefixChain i)) ↔
-      IsAltPosLabelSeq (fun i : Fin n => label (P.prefixChain i))
+    X39 (fun i : Fin n => label (P.X11.X3 i)) ↔
+      X21 (fun i : Fin n => label (P.X3 i))
   rw [hfun]
   exact IsAltNegLabelSeq_neg_iff_isAltPos
 
-theorem upperPrefixChain_iff_last_positive {n : ℕ} (P : SignedPermutation (n + 1)) :
-    UpperPrefixChain P ↔ P.positive (P.order.symm (Fin.last n)) := by
+theorem upperPrefixChain_iff_last_positive {n : ℕ} (P : X0 (n + 1)) :
+    X18 P ↔ P.positive (P.order.symm (Fin.last n)) := by
   constructor
   · intro hupper
     by_contra hpos
     exact hupper (P.order.symm (Fin.last n)) (by
-      simp [UpperHemisphere, SignedPermutation.prefixChain,
-        SignedPermutation.prefixSignedSubset, SignedPermutation.prefixNeg, hpos])
+      simp [X62, X0.X3,
+        X0.X4, X0.X45, hpos])
   · intro hpos i hneg
-    have hmem : Fin.last n ∈ (P.prefixChain i).1.neg := hneg
-    simp [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-      SignedPermutation.prefixNeg, hpos] at hmem
+    have hmem : Fin.last n ∈ (P.X3 i).1.neg := hneg
+    simp [X0.X3, X0.X4,
+      X0.X45, hpos] at hmem
 
-theorem upperPrefixChain_antipode_iff_not {n : ℕ} (P : SignedPermutation (n + 1)) :
-    UpperPrefixChain P.antipode ↔ ¬ UpperPrefixChain P := by
-  rw [upperPrefixChain_iff_last_positive P.antipode,
+theorem upperPrefixChain_antipode_iff_not {n : ℕ} (P : X0 (n + 1)) :
+    X18 P.X11 ↔ ¬ X18 P := by
+  rw [upperPrefixChain_iff_last_positive P.X11,
     upperPrefixChain_iff_last_positive P]
-  simp [SignedPermutation.antipode]
+  simp [X0.X11]
 
 @[simp]
 theorem finPredOfNotLast_castSucc {r : ℕ} (i : Fin r)
     (h : Fin.castSucc i ≠ Fin.last r) :
-    finPredOfNotLast (Fin.castSucc i) h = i := by
+    X38 (Fin.castSucc i) h = i := by
   apply Fin.ext
   rfl
 
-noncomputable def equatorExtendOrder {r : ℕ} (e : Equiv.Perm (Fin r)) :
+noncomputable def X82 {r : ℕ} (e : Equiv.Perm (Fin r)) :
     Equiv.Perm (Fin (r + 1)) where
   toFun i :=
     if hi : i = Fin.last r then
       Fin.last r
     else
-      Fin.castSucc (e (finPredOfNotLast i hi))
+      Fin.castSucc (e (X38 i hi))
   invFun i :=
     if hi : i = Fin.last r then
       Fin.last r
     else
-      Fin.castSucc (e.symm (finPredOfNotLast i hi))
+      Fin.castSucc (e.symm (X38 i hi))
   left_inv := by
     intro i
     by_cases hi : i = Fin.last r
     · subst i
       simp
     · have hnot :
-        Fin.castSucc (e (finPredOfNotLast i hi)) ≠ Fin.last r := by
+        Fin.castSucc (e (X38 i hi)) ≠ Fin.last r := by
         exact (Fin.castSucc_lt_last _).ne
       simp [hi, hnot]
   right_inv := by
@@ -5464,83 +5464,83 @@ noncomputable def equatorExtendOrder {r : ℕ} (e : Equiv.Perm (Fin r)) :
     · subst i
       simp
     · have hnot :
-        Fin.castSucc (e.symm (finPredOfNotLast i hi)) ≠ Fin.last r := by
+        Fin.castSucc (e.symm (X38 i hi)) ≠ Fin.last r := by
         exact (Fin.castSucc_lt_last _).ne
       simp [hi, hnot]
 
 @[simp]
 theorem equatorExtendOrder_symm_apply_last {r : ℕ} (e : Equiv.Perm (Fin r)) :
-    (equatorExtendOrder e).symm (Fin.last r) = Fin.last r := by
-  simp [equatorExtendOrder]
+    (X82 e).symm (Fin.last r) = Fin.last r := by
+  simp [X82]
 
 @[simp]
 theorem equatorExtendOrder_symm_apply_castSucc {r : ℕ} (e : Equiv.Perm (Fin r))
     (i : Fin r) :
-    (equatorExtendOrder e).symm (Fin.castSucc i) = Fin.castSucc (e.symm i) := by
+    (X82 e).symm (Fin.castSucc i) = Fin.castSucc (e.symm i) := by
   have h : Fin.castSucc i ≠ Fin.last r := (Fin.castSucc_lt_last i).ne
-  simp [equatorExtendOrder, h]
+  simp [X82, h]
 
-noncomputable def signedPermutationEquatorExtend {r : ℕ}
-    (P : SignedPermutation r) : SignedPermutation (r + 1) where
-  order := equatorExtendOrder P.order
+noncomputable def X40 {r : ℕ}
+    (P : X0 r) : X0 (r + 1) where
+  order := X82 P.order
   positive := fun i =>
     if hi : i = Fin.last r then true
-    else P.positive (finPredOfNotLast i hi)
+    else P.positive (X38 i hi)
 
 theorem signedPermutationEquatorExtend_upperPrefixChain {r : ℕ}
-    (P : SignedPermutation r) :
-    UpperPrefixChain (signedPermutationEquatorExtend P) := by
+    (P : X0 r) :
+    X18 (X40 P) := by
   rw [upperPrefixChain_iff_last_positive]
-  simp [signedPermutationEquatorExtend]
+  simp [X40]
 
 theorem signedPermutationEquatorExtend_boundary {r : ℕ}
-    (P : SignedPermutation r) :
-    RepresentedUpperRidgeBoundary (signedPermutationEquatorExtend P) (Fin.last r) := by
-  exact ⟨rfl, by simp [signedPermutationEquatorExtend]⟩
+    (P : X0 r) :
+    X9 (X40 P) (Fin.last r) := by
+  exact ⟨rfl, by simp [X40]⟩
 
 theorem signedPermutationEquatorExtend_prefixChain_castSucc {r : ℕ}
-    (P : SignedPermutation r) (i : Fin r) :
-    (signedPermutationEquatorExtend P).prefixChain (Fin.castSucc i) =
-      equatorEmbed (P.prefixChain i) := by
+    (P : X0 r) (i : Fin r) :
+    (X40 P).X3 (Fin.castSucc i) =
+      X19 (P.X3 i) := by
   apply Subtype.ext
   apply signedSubset_ext_pos_neg
   · ext x
     by_cases hxlast : x = Fin.last r
     · subst x
-      simp [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixPos, signedSubsetEquatorEmbed, equatorEmbed,
-        signedPermutationEquatorExtend]
+      simp [X0.X3, X0.X4,
+        X0.X55, X25, X19,
+        X40]
     · rcases Fin.exists_succAbove_eq hxlast with ⟨y, hy⟩
       have hcast : Fin.castSucc y = x := by
         simpa [Fin.succAbove_last] using hy
       subst x
-      simp [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixPos, signedSubsetEquatorEmbed, equatorEmbed,
-        signedPermutationEquatorExtend, Fin.castSucc_le_castSucc_iff]
+      simp [X0.X3, X0.X4,
+        X0.X55, X25, X19,
+        X40, Fin.castSucc_le_castSucc_iff]
   · ext x
     by_cases hxlast : x = Fin.last r
     · subst x
-      simp [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixNeg, signedSubsetEquatorEmbed, equatorEmbed,
-        signedPermutationEquatorExtend]
+      simp [X0.X3, X0.X4,
+        X0.X45, X25, X19,
+        X40]
     · rcases Fin.exists_succAbove_eq hxlast with ⟨y, hy⟩
       have hcast : Fin.castSucc y = x := by
         simpa [Fin.succAbove_last] using hy
       subst x
-      simp [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixNeg, signedSubsetEquatorEmbed, equatorEmbed,
-        signedPermutationEquatorExtend, Fin.castSucc_le_castSucc_iff]
+      simp [X0.X3, X0.X4,
+        X0.X45, X25, X19,
+        X40, Fin.castSucc_le_castSucc_iff]
 
 theorem equatorEmbed_injective {r : ℕ} :
-    Function.Injective (@equatorEmbed r) := by
+    Function.Injective (@X19 r) := by
   intro X Y h
-  exact (equatorEquiv r).injective (Subtype.ext h)
+  exact (X66 r).injective (Subtype.ext h)
 
 theorem signedPermutation_eq_of_prefixChain_eq {n : ℕ}
-    (P Q : SignedPermutation n)
-    (hprefix : ∀ i : Fin n, Q.prefixChain i = P.prefixChain i) :
+    (P Q : X0 n)
+    (hprefix : ∀ i : Fin n, Q.X3 i = P.X3 i) :
     Q = P := by
-  apply SignedPermutation.ext_order_positive
+  apply X0.ext_order_positive
   · apply Equiv.ext
     intro i
     exact (order_positive_eq_of_prefixChain_eq_of_prev_eq P Q i
@@ -5577,31 +5577,31 @@ theorem perm_symm_apply_castSucc_ne_last_of_symm_last {r : ℕ}
     simpa [perm_apply_last_of_symm_last e hcoord] using h
   exact (Fin.castSucc_lt_last i).ne hcast
 
-noncomputable def equatorDropOrder {r : ℕ} (e : Equiv.Perm (Fin (r + 1)))
+noncomputable def X84 {r : ℕ} (e : Equiv.Perm (Fin (r + 1)))
     (hcoord : e.symm (Fin.last r) = Fin.last r) :
     Equiv.Perm (Fin r) where
   toFun i :=
-    finPredOfNotLast (e (Fin.castSucc i))
+    X38 (e (Fin.castSucc i))
       (perm_apply_castSucc_ne_last_of_symm_last e hcoord i)
   invFun i :=
-    finPredOfNotLast (e.symm (Fin.castSucc i))
+    X38 (e.symm (Fin.castSucc i))
       (perm_symm_apply_castSucc_ne_last_of_symm_last e hcoord i)
   left_inv := by
     intro i
     apply Fin.castSucc_injective
     calc
       Fin.castSucc
-          (finPredOfNotLast
+          (X38
             (e.symm
               (Fin.castSucc
-                (finPredOfNotLast (e (Fin.castSucc i))
+                (X38 (e (Fin.castSucc i))
                   (perm_apply_castSucc_ne_last_of_symm_last e hcoord i))))
             (perm_symm_apply_castSucc_ne_last_of_symm_last e hcoord
-              (finPredOfNotLast (e (Fin.castSucc i))
+              (X38 (e (Fin.castSucc i))
                 (perm_apply_castSucc_ne_last_of_symm_last e hcoord i)))) =
         e.symm
           (Fin.castSucc
-            (finPredOfNotLast (e (Fin.castSucc i))
+            (X38 (e (Fin.castSucc i))
               (perm_apply_castSucc_ne_last_of_symm_last e hcoord i))) := by
           rw [castSucc_finPredOfNotLast]
       _ = e.symm (e (Fin.castSucc i)) := by
@@ -5612,17 +5612,17 @@ noncomputable def equatorDropOrder {r : ℕ} (e : Equiv.Perm (Fin (r + 1)))
     apply Fin.castSucc_injective
     calc
       Fin.castSucc
-          (finPredOfNotLast
+          (X38
             (e
               (Fin.castSucc
-                (finPredOfNotLast (e.symm (Fin.castSucc i))
+                (X38 (e.symm (Fin.castSucc i))
                   (perm_symm_apply_castSucc_ne_last_of_symm_last e hcoord i))))
             (perm_apply_castSucc_ne_last_of_symm_last e hcoord
-              (finPredOfNotLast (e.symm (Fin.castSucc i))
+              (X38 (e.symm (Fin.castSucc i))
                 (perm_symm_apply_castSucc_ne_last_of_symm_last e hcoord i)))) =
         e
           (Fin.castSucc
-            (finPredOfNotLast (e.symm (Fin.castSucc i))
+            (X38 (e.symm (Fin.castSucc i))
               (perm_symm_apply_castSucc_ne_last_of_symm_last e hcoord i))) := by
           rw [castSucc_finPredOfNotLast]
       _ = e (e.symm (Fin.castSucc i)) := by
@@ -5633,37 +5633,37 @@ noncomputable def equatorDropOrder {r : ℕ} (e : Equiv.Perm (Fin (r + 1)))
 theorem equatorDropOrder_symm_apply_castSucc {r : ℕ}
     (e : Equiv.Perm (Fin (r + 1)))
     (hcoord : e.symm (Fin.last r) = Fin.last r) (i : Fin r) :
-    Fin.castSucc ((equatorDropOrder e hcoord).symm i) =
+    Fin.castSucc ((X84 e hcoord).symm i) =
       e.symm (Fin.castSucc i) := by
-  dsimp [equatorDropOrder]
+  dsimp [X84]
   rw [castSucc_finPredOfNotLast]
 
-noncomputable def signedPermutationEquatorDrop {r : ℕ}
-    (P : SignedPermutation (r + 1))
+noncomputable def X61 {r : ℕ}
+    (P : X0 (r + 1))
     (hcoord : P.order.symm (Fin.last r) = Fin.last r) :
-    SignedPermutation r where
-  order := equatorDropOrder P.order hcoord
+    X0 r where
+  order := X84 P.order hcoord
   positive := fun i => P.positive (Fin.castSucc i)
 
 theorem signedPermutationEquatorDrop_prefixChain_castSucc {r : ℕ}
-    (P : SignedPermutation (r + 1))
+    (P : X0 (r + 1))
     (hcoord : P.order.symm (Fin.last r) = Fin.last r) (i : Fin r) :
-    equatorEmbed ((signedPermutationEquatorDrop P hcoord).prefixChain i) =
-      P.prefixChain (Fin.castSucc i) := by
+    X19 ((X61 P hcoord).X3 i) =
+      P.X3 (Fin.castSucc i) := by
   apply Subtype.ext
   apply signedSubset_ext_pos_neg
   · ext x
     by_cases hxlast : x = Fin.last r
     · subst x
-      simp [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixPos, signedSubsetEquatorEmbed, equatorEmbed,
-        signedPermutationEquatorDrop, hcoord]
+      simp [X0.X3, X0.X4,
+        X0.X55, X25, X19,
+        X61, hcoord]
     · rcases Fin.exists_succAbove_eq hxlast with ⟨y, hy⟩
       have hcast : Fin.castSucc y = x := by
         simpa [Fin.succAbove_last] using hy
       subst x
       have hleiff :
-          ((equatorDropOrder P.order hcoord).symm y ≤ i) ↔
+          ((X84 P.order hcoord).symm y ≤ i) ↔
             P.order.symm (Fin.castSucc y) ≤ Fin.castSucc i := by
         constructor
         · intro hle
@@ -5672,21 +5672,21 @@ theorem signedPermutationEquatorDrop_prefixChain_castSucc {r : ℕ}
         · intro hle
           apply Fin.castSucc_le_castSucc_iff.mp
           rwa [equatorDropOrder_symm_apply_castSucc P.order hcoord y]
-      simp [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixPos, signedSubsetEquatorEmbed, equatorEmbed,
-        signedPermutationEquatorDrop, hleiff]
+      simp [X0.X3, X0.X4,
+        X0.X55, X25, X19,
+        X61, hleiff]
   · ext x
     by_cases hxlast : x = Fin.last r
     · subst x
-      simp [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixNeg, signedSubsetEquatorEmbed, equatorEmbed,
-        signedPermutationEquatorDrop, hcoord]
+      simp [X0.X3, X0.X4,
+        X0.X45, X25, X19,
+        X61, hcoord]
     · rcases Fin.exists_succAbove_eq hxlast with ⟨y, hy⟩
       have hcast : Fin.castSucc y = x := by
         simpa [Fin.succAbove_last] using hy
       subst x
       have hleiff :
-          ((equatorDropOrder P.order hcoord).symm y ≤ i) ↔
+          ((X84 P.order hcoord).symm y ≤ i) ↔
             P.order.symm (Fin.castSucc y) ≤ Fin.castSucc i := by
         constructor
         · intro hle
@@ -5695,28 +5695,28 @@ theorem signedPermutationEquatorDrop_prefixChain_castSucc {r : ℕ}
         · intro hle
           apply Fin.castSucc_le_castSucc_iff.mp
           rwa [equatorDropOrder_symm_apply_castSucc P.order hcoord y]
-      simp [SignedPermutation.prefixChain, SignedPermutation.prefixSignedSubset,
-        SignedPermutation.prefixNeg, signedSubsetEquatorEmbed, equatorEmbed,
-        signedPermutationEquatorDrop, hleiff]
+      simp [X0.X3, X0.X4,
+        X0.X45, X25, X19,
+        X61, hleiff]
 
-def FullAltPosChain {r m : ℕ}
-    (label : NonzeroSignedSubset r → SignedLabel m) :=
-  {P : SignedPermutation r // IsAltPos label (fun i : Fin r => P.prefixChain i)}
+def X48 {r m : ℕ}
+    (label : X1 r → X2 m) :=
+  {P : X0 r // X63 label (fun i : Fin r => P.X3 i)}
 
 noncomputable instance fullAltPosChain_fintype {r m : ℕ}
-    (label : NonzeroSignedSubset r → SignedLabel m) :
-    Fintype (FullAltPosChain label) := by
+    (label : X1 r → X2 m) :
+    Fintype (X48 label) := by
   classical
-  dsimp [FullAltPosChain]
+  dsimp [X48]
   infer_instance
 
 noncomputable def fullAltPosToEquatorActualAltRidge {r m : ℕ}
-    {label : NonzeroSignedSubset r → SignedLabel m}
-    (P : FullAltPosChain label) :
-    EquatorActualAltRidge label := by
+    {label : X1 r → X2 m}
+    (P : X48 label) :
+    X49 label := by
   classical
-  refine ⟨fun i : Fin r => P.1.prefixChain i, ?_, P.2⟩
-  refine ⟨signedPermutationEquatorExtend P.1,
+  refine ⟨fun i : Fin r => P.1.X3 i, ?_, P.2⟩
+  refine ⟨X40 P.1,
     signedPermutationEquatorExtend_upperPrefixChain P.1,
     signedPermutationEquatorExtend_boundary P.1, ?_⟩
   intro a
@@ -5724,57 +5724,57 @@ noncomputable def fullAltPosToEquatorActualAltRidge {r m : ℕ}
     (signedPermutationEquatorExtend_prefixChain_castSucc P.1 a).symm
 
 noncomputable def equatorActualAltRidgeToFullAltPos {r m : ℕ}
-    {label : NonzeroSignedSubset r → SignedLabel m}
-    (rho : EquatorActualAltRidge label) :
-    FullAltPosChain label := by
+    {label : X1 r → X2 m}
+    (rho : X49 label) :
+    X48 label := by
   classical
-  let P : SignedPermutation (r + 1) := Classical.choose rho.2.1
+  let P : X0 (r + 1) := Classical.choose rho.2.1
   have hspec :
-      UpperPrefixChain P ∧ RepresentedUpperRidgeBoundary P (Fin.last r) ∧
+      X18 P ∧ X9 P (Fin.last r) ∧
         ∀ a : Fin r,
-          equatorEmbed (rho.1 a) = P.prefixChain ((Fin.last r).succAbove a) :=
+          X19 (rho.1 a) = P.X3 ((Fin.last r).succAbove a) :=
     Classical.choose_spec rho.2.1
-  let Q : SignedPermutation r := signedPermutationEquatorDrop P hspec.2.1.2
-  have hprefix : ∀ a : Fin r, Q.prefixChain a = rho.1 a := by
+  let Q : X0 r := X61 P hspec.2.1.2
+  have hprefix : ∀ a : Fin r, Q.X3 a = rho.1 a := by
     intro a
     apply equatorEmbed_injective
     calc
-      equatorEmbed (Q.prefixChain a) = P.prefixChain (Fin.castSucc a) := by
+      X19 (Q.X3 a) = P.X3 (Fin.castSucc a) := by
         exact signedPermutationEquatorDrop_prefixChain_castSucc P hspec.2.1.2 a
-      _ = P.prefixChain ((Fin.last r).succAbove a) := by
+      _ = P.X3 ((Fin.last r).succAbove a) := by
         simp [Fin.succAbove_last]
-      _ = equatorEmbed (rho.1 a) := (hspec.2.2 a).symm
+      _ = X19 (rho.1 a) := (hspec.2.2 a).symm
   refine ⟨Q, ?_⟩
-  have hfun : (fun i : Fin r => Q.prefixChain i) = rho.1 := by
+  have hfun : (fun i : Fin r => Q.X3 i) = rho.1 := by
     funext i
     exact hprefix i
   simpa [hfun] using rho.2.2
 
 theorem equatorActualAltRidgeToFullAltPos_prefixChain {r m : ℕ}
-    {label : NonzeroSignedSubset r → SignedLabel m}
-    (rho : EquatorActualAltRidge label) (i : Fin r) :
-    (equatorActualAltRidgeToFullAltPos rho).1.prefixChain i = rho.1 i := by
+    {label : X1 r → X2 m}
+    (rho : X49 label) (i : Fin r) :
+    (equatorActualAltRidgeToFullAltPos rho).1.X3 i = rho.1 i := by
   classical
   unfold equatorActualAltRidgeToFullAltPos
   dsimp
-  let P : SignedPermutation (r + 1) := Classical.choose rho.2.1
+  let P : X0 (r + 1) := Classical.choose rho.2.1
   have hspec :
-      UpperPrefixChain P ∧ RepresentedUpperRidgeBoundary P (Fin.last r) ∧
+      X18 P ∧ X9 P (Fin.last r) ∧
         ∀ a : Fin r,
-          equatorEmbed (rho.1 a) = P.prefixChain ((Fin.last r).succAbove a) :=
+          X19 (rho.1 a) = P.X3 ((Fin.last r).succAbove a) :=
     Classical.choose_spec rho.2.1
   apply equatorEmbed_injective
   calc
-    equatorEmbed ((signedPermutationEquatorDrop P hspec.2.1.2).prefixChain i) =
-        P.prefixChain (Fin.castSucc i) := by
+    X19 ((X61 P hspec.2.1.2).X3 i) =
+        P.X3 (Fin.castSucc i) := by
       exact signedPermutationEquatorDrop_prefixChain_castSucc P hspec.2.1.2 i
-    _ = P.prefixChain ((Fin.last r).succAbove i) := by
+    _ = P.X3 ((Fin.last r).succAbove i) := by
       simp [Fin.succAbove_last]
-    _ = equatorEmbed (rho.1 i) := (hspec.2.2 i).symm
+    _ = X19 (rho.1 i) := (hspec.2.2 i).symm
 
 noncomputable def equatorActualAltRidgeEquivFullAltPos {r m : ℕ}
-    (label : NonzeroSignedSubset r → SignedLabel m) :
-    EquatorActualAltRidge label ≃ FullAltPosChain label where
+    (label : X1 r → X2 m) :
+    X49 label ≃ X48 label where
   toFun := equatorActualAltRidgeToFullAltPos
   invFun := fullAltPosToEquatorActualAltRidge
   left_inv := by
@@ -5792,97 +5792,97 @@ noncomputable def equatorActualAltRidgeEquivFullAltPos {r m : ℕ}
         (fullAltPosToEquatorActualAltRidge P) i
 
 theorem equatorActualAlt_card_eq_full_alt_pos {r m : ℕ}
-    (label : NonzeroSignedSubset r → SignedLabel m) :
-    Fintype.card (EquatorActualAltRidge label) =
-      Fintype.card (FullAltPosChain label) :=
+    (label : X1 r → X2 m) :
+    Fintype.card (X49 label) =
+      Fintype.card (X48 label) :=
   Fintype.card_congr (equatorActualAltRidgeEquivFullAltPos label)
 
 noncomputable def upperTopToFullAltPos {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (hantipodal : ∀ X, label X.antipode = (label X).neg)
-    (sigma : {sigma : ActualHemisphereAltChain label //
-      actualHemisphereAltTop sigma}) :
-    FullAltPosChain label := by
+    {label : X1 (r + 1) → X2 m}
+    (hantipodal : ∀ X, label X.X11 = (label X).neg)
+    (sigma : {sigma : X17 label //
+      X54 sigma}) :
+    X48 label := by
   classical
-  let P : SignedPermutation (r + 1) := sigma.1.1
-  by_cases hpos : IsAltPos label (fun i : Fin (r + 1) => P.prefixChain i)
+  let P : X0 (r + 1) := sigma.1.1
+  by_cases hpos : X63 label (fun i : Fin (r + 1) => P.X3 i)
   · exact ⟨P, hpos⟩
-  · have hneg : IsAltNeg label (fun i : Fin (r + 1) => P.prefixChain i) := by
+  · have hneg : X86 label (fun i : Fin (r + 1) => P.X3 i) := by
       rcases sigma.2 with h | h
       · exact False.elim (hpos h)
       · exact h
-    exact ⟨P.antipode, (IsAltPos_antipode_iff_isAltNeg hantipodal P).mpr hneg⟩
+    exact ⟨P.X11, (IsAltPos_antipode_iff_isAltNeg hantipodal P).mpr hneg⟩
 
 noncomputable def fullAltPosToUpperTop {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (hantipodal : ∀ X, label X.antipode = (label X).neg)
-    (P : FullAltPosChain label) :
-    {sigma : ActualHemisphereAltChain label // actualHemisphereAltTop sigma} := by
+    {label : X1 (r + 1) → X2 m}
+    (hantipodal : ∀ X, label X.X11 = (label X).neg)
+    (P : X48 label) :
+    {sigma : X17 label // X54 sigma} := by
   classical
-  by_cases hupper : UpperPrefixChain P.1
+  by_cases hupper : X18 P.1
   · exact ⟨⟨P.1, hupper⟩, Or.inl P.2⟩
-  · have hupperAnti : UpperPrefixChain P.1.antipode :=
+  · have hupperAnti : X18 P.1.X11 :=
       (upperPrefixChain_antipode_iff_not P.1).mpr hupper
     have hnegAnti :
-        IsAltNeg label (fun i : Fin (r + 1) => P.1.antipode.prefixChain i) :=
+        X86 label (fun i : Fin (r + 1) => P.1.X11.X3 i) :=
       (IsAltNeg_antipode_iff_isAltPos hantipodal P.1).mpr P.2
-    exact ⟨⟨P.1.antipode, hupperAnti⟩, Or.inr hnegAnti⟩
+    exact ⟨⟨P.1.X11, hupperAnti⟩, Or.inr hnegAnti⟩
 
 noncomputable def upperTopEquivFullAltPos {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (hantipodal : ∀ X, label X.antipode = (label X).neg) :
-    {sigma : ActualHemisphereAltChain label // actualHemisphereAltTop sigma} ≃
-      FullAltPosChain label where
+    {label : X1 (r + 1) → X2 m}
+    (hantipodal : ∀ X, label X.X11 = (label X).neg) :
+    {sigma : X17 label // X54 sigma} ≃
+      X48 label where
   toFun := upperTopToFullAltPos hantipodal
   invFun := fullAltPosToUpperTop hantipodal
   left_inv := by
     intro sigma
     classical
     dsimp [upperTopToFullAltPos, fullAltPosToUpperTop]
-    let P : SignedPermutation (r + 1) := sigma.1.1
-    have hupper : UpperPrefixChain P := sigma.1.2
-    by_cases hpos : IsAltPos label (fun i : Fin (r + 1) => P.prefixChain i)
+    let P : X0 (r + 1) := sigma.1.1
+    have hupper : X18 P := sigma.1.2
+    by_cases hpos : X63 label (fun i : Fin (r + 1) => P.X3 i)
     · simp [P, hpos, hupper] <;> rfl
-    · have hnotUpperAnti : ¬ UpperPrefixChain P.antipode := by
+    · have hnotUpperAnti : ¬ X18 P.X11 := by
         intro h
         exact (upperPrefixChain_antipode_iff_not P).mp h hupper
       simp [P, hpos, hnotUpperAnti]
       apply Subtype.ext
       apply Subtype.ext
-      exact SignedPermutation.antipode_involutive P
+      exact X0.antipode_involutive P
   right_inv := by
     intro P
     classical
     dsimp [upperTopToFullAltPos, fullAltPosToUpperTop]
-    by_cases hupper : UpperPrefixChain P.1
-    · have hposP : IsAltPos label (fun i : Fin (r + 1) => P.1.prefixChain i) := P.2
+    by_cases hupper : X18 P.1
+    · have hposP : X63 label (fun i : Fin (r + 1) => P.1.X3 i) := P.2
       simp [hupper, hposP] <;> rfl
-    · have hupperAnti : UpperPrefixChain P.1.antipode :=
+    · have hupperAnti : X18 P.1.X11 :=
         (upperPrefixChain_antipode_iff_not P.1).mpr hupper
       have hnotPosAnti :
-          ¬ IsAltPos label (fun i : Fin (r + 1) => P.1.antipode.prefixChain i) := by
+          ¬ X63 label (fun i : Fin (r + 1) => P.1.X11.X3 i) := by
         intro hposAnti
         have hnegP :
-            IsAltNeg label (fun i : Fin (r + 1) => P.1.prefixChain i) :=
+            X86 label (fun i : Fin (r + 1) => P.1.X3 i) :=
           (IsAltPos_antipode_iff_isAltNeg hantipodal P.1).mp hposAnti
-        exact IsAltPos.not_isAltNeg (Nat.succ_pos r) P.2 hnegP
+        exact X63.not_isAltNeg (Nat.succ_pos r) P.2 hnegP
       simp [hupper, hupperAnti, hnotPosAnti]
       apply Subtype.ext
-      exact SignedPermutation.antipode_involutive P.1
+      exact X0.antipode_involutive P.1
 
 theorem upper_top_card_eq_full_alt_pos {r m : ℕ}
-    {label : NonzeroSignedSubset (r + 1) → SignedLabel m}
-    (hantipodal : ∀ X, label X.antipode = (label X).neg) :
+    {label : X1 (r + 1) → X2 m}
+    (hantipodal : ∀ X, label X.X11 = (label X).neg) :
     Fintype.card
-        {sigma : ActualHemisphereAltChain label // actualHemisphereAltTop sigma} =
-      Fintype.card (FullAltPosChain label) :=
+        {sigma : X17 label // X54 sigma} =
+      Fintype.card (X48 label) :=
   Fintype.card_congr (upperTopEquivFullAltPos hantipodal)
 
 theorem IsAltPos_one_iff_positiveAlternatingPrefixLabels {m : ℕ}
-    (label : NonzeroSignedSubset 1 → SignedLabel m)
-    (P : SignedPermutation 1) :
-    IsAltPos label (fun i : Fin 1 => P.prefixChain i) ↔
-      PositiveAlternatingPrefixLabels label P := by
+    (label : X1 1 → X2 m)
+    (P : X0 1) :
+    X63 label (fun i : Fin 1 => P.X3 i) ↔
+      X32 label P := by
   classical
   constructor
   · rintro ⟨idx, _hidx, hset⟩
@@ -5894,62 +5894,62 @@ theorem IsAltPos_one_iff_positiveAlternatingPrefixLabels {m : ℕ}
     · intro i
       fin_cases i
       have hmem :
-          label (P.prefixChain 0) ∈
-            alternatingLabelSetOf idx := by
+          label (P.X3 0) ∈
+            X6 idx := by
         have hmemSimplex :
-            label (P.prefixChain 0) ∈
-              simplexLabelSet label (fun i : Fin 1 => P.prefixChain i) := by
-          simp [simplexLabelSet]
+            label (P.X3 0) ∈
+              X51 label (fun i : Fin 1 => P.X3 i) := by
+          simp [X51]
         simpa [hset] using hmemSimplex
       have hlabel :
-          label (P.prefixChain 0) = alternatingLabelOf idx 0 := by
-        simpa [alternatingLabelSetOf] using hmem
-      simpa [alternatingLabelOf] using
-        congrArg SignedLabel.positive hlabel
+          label (P.X3 0) = X8 idx 0 := by
+        simpa [X6] using hmem
+      simpa [X8] using
+        congrArg X2.positive hlabel
   · rintro ⟨hstrict, hsign⟩
-    refine ⟨fun i : Fin 1 => (label (P.prefixChain i)).index, hstrict, ?_⟩
+    refine ⟨fun i : Fin 1 => (label (P.X3 i)).index, hstrict, ?_⟩
     have hlabel :
-        label (P.prefixChain 0) =
-          alternatingLabelOf
-            (fun i : Fin 1 => (label (P.prefixChain i)).index) 0 := by
-      apply SignedLabel.ext
-      · simpa [alternatingLabelOf] using hsign 0
+        label (P.X3 0) =
+          X8
+            (fun i : Fin 1 => (label (P.X3 i)).index) 0 := by
+      apply X2.ext
+      · simpa [X8] using hsign 0
       · rfl
     ext x
     constructor
     · intro hx
-      have hx0 : x = label (P.prefixChain 0) := by
-        simpa [simplexLabelSet] using hx
+      have hx0 : x = label (P.X3 0) := by
+        simpa [X51] using hx
       rw [hx0]
-      simp [alternatingLabelSetOf, hlabel]
+      simp [X6, hlabel]
     · intro hx
       have hx0 :
           x =
-            alternatingLabelOf
-              (fun i : Fin 1 => (label (P.prefixChain i)).index) 0 := by
-        simpa [alternatingLabelSetOf] using hx
+            X8
+              (fun i : Fin 1 => (label (P.X3 i)).index) 0 := by
+        simpa [X6] using hx
       rw [hx0]
-      simp [simplexLabelSet, hlabel]
+      simp [X51, hlabel]
 
 noncomputable def fullAltPosChainEquivPositiveAlternatingPrefixLabelChains_one
-    {m : ℕ} (label : NonzeroSignedSubset 1 → SignedLabel m) :
-    FullAltPosChain label ≃
-      {P : SignedPermutation 1 // P ∈ positiveAlternatingPrefixLabelChains label} where
+    {m : ℕ} (label : X1 1 → X2 m) :
+    X48 label ≃
+      {P : X0 1 // P ∈ X16 label} where
   toFun P :=
     ⟨P.1, by
       classical
       have hpos :
-          PositiveAlternatingPrefixLabels label P.1 :=
+          X32 label P.1 :=
         (IsAltPos_one_iff_positiveAlternatingPrefixLabels label P.1).mp P.2
-      simpa [positiveAlternatingPrefixLabelChains, hpos]⟩
+      simpa [X16, hpos]⟩
   invFun P :=
     ⟨P.1, by
       classical
       apply (IsAltPos_one_iff_positiveAlternatingPrefixLabels label P.1).mpr
       have hmem := P.2
       change P.1 ∈
-        (Finset.univ.filter fun P : SignedPermutation 1 =>
-          PositiveAlternatingPrefixLabels label P) at hmem
+        (Finset.univ.filter fun P : X0 1 =>
+          X32 label P) at hmem
       exact (Finset.mem_filter.mp hmem).2⟩
   left_inv := by
     intro P
@@ -5959,24 +5959,24 @@ noncomputable def fullAltPosChainEquivPositiveAlternatingPrefixLabelChains_one
     rfl
 
 theorem fullAltPosChain_card_eq_positiveAlternatingPrefixLabelChains_one
-    {m : ℕ} (label : NonzeroSignedSubset 1 → SignedLabel m) :
-    Fintype.card (FullAltPosChain label) =
-      (positiveAlternatingPrefixLabelChains label).card := by
+    {m : ℕ} (label : X1 1 → X2 m) :
+    Fintype.card (X48 label) =
+      (X16 label).card := by
   calc
-    Fintype.card (FullAltPosChain label) =
+    Fintype.card (X48 label) =
         Fintype.card
-          {P : SignedPermutation 1 // P ∈ positiveAlternatingPrefixLabelChains label} :=
+          {P : X0 1 // P ∈ X16 label} :=
       Fintype.card_congr
         (fullAltPosChainEquivPositiveAlternatingPrefixLabelChains_one label)
-    _ = (positiveAlternatingPrefixLabelChains label).card := by
+    _ = (X16 label).card := by
       rw [Fintype.card_subtype]
       simp
 
 theorem fullAltPosChain_one_odd {m : ℕ} (hm : 1 ≤ m)
-    {label : NonzeroSignedSubset 1 → SignedLabel m}
-    (hantipodal : ∀ X, label X.antipode = (label X).neg)
-    (hno : NoComplementaryComparableLabels label) :
-    Odd (Fintype.card (FullAltPosChain label)) := by
+    {label : X1 1 → X2 m}
+    (hantipodal : ∀ X, label X.X11 = (label X).neg)
+    (hno : X20 label) :
+    Odd (Fintype.card (X48 label)) := by
   have hposOdd :=
     (kyFanParityStatement_one (m := m) hm) (by omega) hm
       label hantipodal hno
@@ -5987,10 +5987,10 @@ theorem fan_sphere_parity :
     ∀ r m : ℕ,
       1 ≤ r →
         r ≤ m →
-          ∀ label : NonzeroSignedSubset r → SignedLabel m,
-            (∀ X, label X.antipode = (label X).neg) →
-              NoComplementaryComparableLabels label →
-                Odd (Fintype.card (FullAltPosChain label)) := by
+          ∀ label : X1 r → X2 m,
+            (∀ X, label X.X11 = (label X).neg) →
+              X20 label →
+                Odd (Fintype.card (X48 label)) := by
   intro r
   induction r with
   | zero =>
@@ -6003,25 +6003,25 @@ theorem fan_sphere_parity :
           exact fullAltPosChain_one_odd hm hantipodal hno
       | succ r =>
           intro m _hr hm label hantipodal hno
-          let labelEq : NonzeroSignedSubset (r + 1) → SignedLabel m :=
-            equatorRestrictedLabelOf label
+          let labelEq : X1 (r + 1) → X2 m :=
+            X26 label
           have heqOdd :
-              Odd (Fintype.card (FullAltPosChain labelEq)) := by
+              Odd (Fintype.card (X48 labelEq)) := by
             exact ih m (by omega) (by omega) labelEq
               (equatorRestrictedLabelOf_antipodal hantipodal)
               (equatorRestrictedLabelOf_noComplementary hno)
           have hboundaryOdd :
               Odd (Fintype.card
-                {rho : ActualHemisphereAltRidge label //
-                  actualHemisphereAltBoundary rho}) := by
+                {rho : X13 label //
+                  X28 rho}) := by
             have hboundaryCard := equatorBoundaryAltCardBridge label
             have heqCard := equatorActualAlt_card_eq_full_alt_pos labelEq
             rw [hboundaryCard, heqCard]
             exact heqOdd
           have htopOdd :
               Odd (Fintype.card
-                {sigma : ActualHemisphereAltChain label //
-                  actualHemisphereAltTop sigma}) :=
+                {sigma : X17 label //
+                  X54 sigma}) :=
             ball_parity (hr := by omega) hno hboundaryOdd
           rw [upper_top_card_eq_full_alt_pos hantipodal] at htopOdd
           exact htopOdd
@@ -6033,10 +6033,10 @@ theorem strictMono_fin_self_eq_id {d : ℕ} {idx : Fin d → Fin d}
   exact le_antisymm (StrictMono.le_id hidx i) (StrictMono.id_le hidx i)
 
 theorem IsAltPos_iff_label_set_A {d : ℕ}
-    {label : NonzeroSignedSubset d → SignedLabel d}
-    {rho : Fin d → NonzeroSignedSubset d} :
-    IsAltPos label rho ↔
-      ∀ a : Fin d, ∃ t : Fin d, label (rho t) = alternatingLabel a := by
+    {label : X1 d → X2 d}
+    {rho : Fin d → X1 d} :
+    X63 label rho ↔
+      ∀ a : Fin d, ∃ t : Fin d, label (rho t) = X30 a := by
   classical
   constructor
   · rintro ⟨idx, hidx, hset⟩ a
@@ -6044,45 +6044,45 @@ theorem IsAltPos_iff_label_set_A {d : ℕ}
       strictMono_fin_self_eq_id hidx
     subst idx
     have hmemAlt :
-        alternatingLabel a ∈
-          alternatingLabelSetOf (fun i : Fin d => i) := by
-      simp [alternatingLabelSetOf, alternatingLabelOf, alternatingLabel]
+        X30 a ∈
+          X6 (fun i : Fin d => i) := by
+      simp [X6, X8, X30]
     have hmemSimplex :
-        alternatingLabel a ∈ simplexLabelSet label rho := by
+        X30 a ∈ X51 label rho := by
       simpa [hset] using hmemAlt
-    rcases (by simpa [simplexLabelSet] using hmemSimplex) with ⟨t, ht⟩
+    rcases (by simpa [X51] using hmemSimplex) with ⟨t, ht⟩
     exact ⟨t, ht⟩
   · intro hA
     refine ⟨fun i : Fin d => i, (fun _ _ h => h), ?_⟩
     have hsubset :
-        alternatingLabelSetOf (fun i : Fin d => i) ⊆
-          simplexLabelSet label rho := by
+        X6 (fun i : Fin d => i) ⊆
+          X51 label rho := by
       intro x hx
-      rcases (by simpa [alternatingLabelSetOf] using hx) with ⟨a, ha⟩
+      rcases (by simpa [X6] using hx) with ⟨a, ha⟩
       rcases hA a with ⟨t, ht⟩
       refine Finset.mem_image.mpr ⟨t, Finset.mem_univ _, ?_⟩
       rw [← ha]
-      simpa [alternatingLabelOf, alternatingLabel] using ht
+      simpa [X8, X30] using ht
     have hsimplexCard :
-        (simplexLabelSet label rho).card ≤ d := by
-      dsimp [simplexLabelSet]
+        (X51 label rho).card ≤ d := by
+      dsimp [X51]
       calc
         (Finset.univ.image fun a : Fin d => label (rho a)).card ≤
             (Finset.univ : Finset (Fin d)).card :=
           Finset.card_image_le
         _ = d := by simp
     have hAltCard :
-        (alternatingLabelSetOf (fun i : Fin d => i)).card = d :=
+        (X6 (fun i : Fin d => i)).card = d :=
       alternatingLabelSetOf_card (Function.injective_id)
     have hcard :
-        (simplexLabelSet label rho).card ≤
-          (alternatingLabelSetOf (fun i : Fin d => i)).card := by
+        (X51 label rho).card ≤
+          (X6 (fun i : Fin d => i)).card := by
       simpa [hAltCard] using hsimplexCard
     exact (Finset.eq_of_subset_of_card_le hsubset hcard).symm
 
 noncomputable def equatorActualARidgeEquivEquatorActualAltRidge {d : ℕ}
-    (label : NonzeroSignedSubset d → SignedLabel d) :
-    EquatorActualARidge label ≃ EquatorActualAltRidge label where
+    (label : X1 d → X2 d) :
+    X67 label ≃ X49 label where
   toFun rho :=
     ⟨rho.1, rho.2.1, (IsAltPos_iff_label_set_A).mpr rho.2.2⟩
   invFun rho :=
@@ -6095,19 +6095,19 @@ noncomputable def equatorActualARidgeEquivEquatorActualAltRidge {d : ℕ}
     rfl
 
 theorem equatorActualARidge_card_eq_full_alt_pos {d : ℕ}
-    (label : NonzeroSignedSubset d → SignedLabel d) :
-    Fintype.card (EquatorActualARidge label) =
-      Fintype.card (FullAltPosChain label) := by
+    (label : X1 d → X2 d) :
+    Fintype.card (X67 label) =
+      Fintype.card (X48 label) := by
   calc
-    Fintype.card (EquatorActualARidge label) =
-        Fintype.card (EquatorActualAltRidge label) :=
+    Fintype.card (X67 label) =
+        Fintype.card (X49 label) :=
       Fintype.card_congr (equatorActualARidgeEquivEquatorActualAltRidge label)
-    _ = Fintype.card (FullAltPosChain label) :=
+    _ = Fintype.card (X48 label) :=
       equatorActualAlt_card_eq_full_alt_pos label
 
 theorem kyFan_parity_step_from_rho_sigma_data
     {R S : Type*} [Fintype R] [Fintype S]
-    (D : RhoDegreeManifoldData R S)
+    (D : X47 R S)
     (topAlternating : S → Prop) [DecidablePred topAlternating]
     (hs :
       ∀ s : S,
@@ -6124,7 +6124,7 @@ theorem kyFan_parity_step_from_rho_sigma_data
 
 theorem final_reduction_from_label_set_A_graph
     {R M : Type*} [Fintype R] [Fintype M]
-    (D : RhoDegreeManifoldData R M)
+    (D : X47 R M)
     (oneDoor : M → Prop) [DecidablePred oneDoor]
     (hm :
       ∀ m : M,
@@ -6141,35 +6141,35 @@ theorem final_reduction_from_label_set_A_graph
 
 theorem actualHemisphereA_boundary_odd_gives_prefixChain_complementary_pair {d : ℕ}
     (hd : 0 < d)
-    {label : NonzeroSignedSubset (d + 1) → SignedLabel d}
+    {label : X1 (d + 1) → X2 d}
     (hboundaryOdd :
       Odd (Fintype.card
-        {rho : ActualHemisphereARidge label //
-          actualHemisphereABoundary rho})) :
-    ∃ P : SignedPermutation (d + 1), ∃ i j : Fin (d + 1), i < j ∧
-      (label (P.prefixChain i)).index = (label (P.prefixChain j)).index ∧
-      (label (P.prefixChain i)).positive ≠ (label (P.prefixChain j)).positive := by
+        {rho : X15 label //
+          X42 rho})) :
+    ∃ P : X0 (d + 1), ∃ i j : Fin (d + 1), i < j ∧
+      (label (P.X3 i)).index = (label (P.X3 j)).index ∧
+      (label (P.X3 i)).positive ≠ (label (P.X3 j)).positive := by
   classical
-  let D : RhoDegreeManifoldData
-      (ActualHemisphereARidge label) (ActualHemisphereAChain label) :=
+  let D : X47
+      (X15 label) (X27 label) :=
     actualHemisphereRhoDegreeData hd
       (actualHemisphereARidge_nonempty_of_boundary_odd hboundaryOdd)
   obtain ⟨sigma, hsigmaOneDoor⟩ :=
     final_reduction_from_label_set_A_graph
       (D := D)
-      (oneDoor := actualHemisphereAOneDoor (label := label))
+      (oneDoor := X74 (label := label))
       (hm := actualHemisphereA_sigma_odd_degree_iff_oneDoor)
       hboundaryOdd
   rcases sigma.2.2 with ⟨gap, hgap⟩
   have hdoorExtra :
-      SigmaDeletionHasAlternatingLabelSet
-        (fun i => label (sigma.1.prefixChain i)) gap := by
+      X7
+        (fun i => label (sigma.1.X3 i)) gap := by
     intro a
     rcases hgap a with ⟨t, ht⟩
     exact ⟨gap.succAbove t, Fin.succAbove_ne gap t, ht⟩
   have hdoorCard :
-      (sigmaDoorSet (fun i => label (sigma.1.prefixChain i))).card = 1 := by
-    simpa [actualHemisphereAOneDoor] using hsigmaOneDoor
+      (X46 (fun i => label (sigma.1.X3 i))).card = 1 := by
+    simpa [X74] using hsigmaOneDoor
   obtain ⟨i, j, hij, hidx, hsign⟩ :=
     sigmaDoorSet_card_one_gives_prefixChain_complementary_pair_of_door
       (label := label) (P := sigma.1) (extra := gap)
@@ -6177,21 +6177,21 @@ theorem actualHemisphereA_boundary_odd_gives_prefixChain_complementary_pair {d :
   exact ⟨sigma.1, i, j, hij, hidx, hsign⟩
 
 def ActualHemisphereBoundaryOddStatement (d : ℕ) : Prop :=
-  ∀ label : NonzeroSignedSubset (d + 1) → SignedLabel d,
-    (∀ X, label X.antipode = (label X).neg) →
-      NoComplementaryComparableLabels label →
+  ∀ label : X1 (d + 1) → X2 d,
+    (∀ X, label X.X11 = (label X).neg) →
+      X20 label →
         Odd (Fintype.card
-          {rho : ActualHemisphereARidge label //
-            actualHemisphereABoundary rho})
+          {rho : X15 label //
+            X42 rho})
 
 def EquatorBoundaryCardBridgeStatement (d : ℕ) : Prop :=
-  ∀ label : NonzeroSignedSubset (d + 1) → SignedLabel d,
-    (∀ X, label X.antipode = (label X).neg) →
-      NoComplementaryComparableLabels label →
+  ∀ label : X1 (d + 1) → X2 d,
+    (∀ X, label X.X11 = (label X).neg) →
+      X20 label →
         Fintype.card
-            {rho : ActualHemisphereARidge label //
-              actualHemisphereABoundary rho} =
-          Fintype.card (EquatorActualARidge (equatorRestrictedLabel label))
+            {rho : X15 label //
+              X42 rho} =
+          Fintype.card (X67 (X52 label))
 
 theorem equatorBoundaryCardBridge (d : ℕ) :
     EquatorBoundaryCardBridgeStatement d := by
@@ -6199,7 +6199,7 @@ theorem equatorBoundaryCardBridge (d : ℕ) :
   exact Fintype.card_congr (equatorBoundaryARidgeEquiv label)
 
 theorem actualHemisphereBoundaryOdd_of_equator_card_bridge {d : ℕ}
-    (hKy : KyFanUnorderedParityStatement d)
+    (hKy : X69 d)
     (hbridge : EquatorBoundaryCardBridgeStatement d) :
     ActualHemisphereBoundaryOddStatement d := by
   intro label hantipodal hno
@@ -6211,22 +6211,22 @@ theorem actualHemisphereBoundaryOdd_of_equator_card_bridge {d : ℕ}
 theorem tuckerLemmaStatement_succ_of_actualHemisphere_boundary_odd {d : ℕ}
     (hd : 0 < d)
     (hboundaryOdd : ActualHemisphereBoundaryOddStatement d) :
-    TuckerLemmaStatement (d + 1) := by
+    X68 (d + 1) := by
   apply tuckerLemmaStatement_of_chain_complementary_of_no_complementary
   intro label hantipodal hno
   exact actualHemisphereA_boundary_odd_gives_prefixChain_complementary_pair hd
     (hboundaryOdd label hantipodal hno)
 
 theorem tuckerLemmaStatement_succ_of_equator_boundary_card_bridge {d : ℕ}
-    (hd : 1 ≤ d) (hKy : KyFanUnorderedParityStatement d)
+    (hd : 1 ≤ d) (hKy : X69 d)
     (hbridge : EquatorBoundaryCardBridgeStatement d) :
-    TuckerLemmaStatement (d + 1) :=
+    X68 (d + 1) :=
   tuckerLemmaStatement_succ_of_actualHemisphere_boundary_odd hd
     (actualHemisphereBoundaryOdd_of_equator_card_bridge hKy hbridge)
 
 theorem tuckerLemma_pos_of_kyFanUnordered
-    (hKy : ∀ d : ℕ, 1 ≤ d → KyFanUnorderedParityStatement d) :
-    ∀ n : ℕ, 1 ≤ n → TuckerLemmaStatement n := by
+    (hKy : ∀ d : ℕ, 1 ≤ d → X69 d) :
+    ∀ n : ℕ, 1 ≤ n → X68 n := by
   intro n hn
   cases n with
   | zero =>
@@ -6241,16 +6241,16 @@ theorem tuckerLemma_pos_of_kyFanUnordered
             (equatorBoundaryCardBridge (e + 1))
 
 theorem kyFanUnordered_all :
-    ∀ d : ℕ, 1 ≤ d → KyFanUnorderedParityStatement d := by
+    ∀ d : ℕ, 1 ≤ d → X69 d := by
   intro d hd label hantipodal hno
   have hfull :
-      Odd (Fintype.card (FullAltPosChain label)) :=
+      Odd (Fintype.card (X48 label)) :=
     fan_sphere_parity d d hd le_rfl label hantipodal hno
   rw [equatorActualARidge_card_eq_full_alt_pos label]
   exact hfull
 
 theorem tuckerLemma_pos :
-    ∀ n : ℕ, 1 ≤ n → TuckerLemmaStatement n :=
+    ∀ n : ℕ, 1 ≤ n → X68 n :=
   tuckerLemma_pos_of_kyFanUnordered kyFanUnordered_all
 
 end ProofsInTheBook.Chapter39

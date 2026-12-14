@@ -9,18 +9,18 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a394621.main := by
       · exact h1
       have h3 := hp.two_le
       rcases hq.eq_two_or_odd with rfl | h2
-      · have : (3 : ℤ) ≤ p := by exact_mod_cast (by omega : 3 ≤ p)
+      · have : (3 : ℤ) ≤ p := by omega
         push_cast [hs] at h
         nlinarith [sq_nonneg x, sq_nonneg y]
       · omega
-    refine ⟨by rwa [show k - 2 = q by omega], x.natAbs, y.natAbs, ?_⟩
+    refine ⟨by rwa [(by omega : k - 2 = q)], x.natAbs, y.natAbs, ?_⟩
     zify
-    simp only [Int.natCast_natAbs, sq_abs]
+    simp only [sq_abs]
     push_cast at h
     linarith
   refine ⟨fun k hk ho => ?_, fun k hk ho => ?_, fun k ⟨p, q, hp, hq, hs, _⟩ ⟨j, hj⟩ => ?_⟩
   · obtain ⟨h, a, b, e⟩ := hodd k hk ho
-    exact And.intro h ⟨a, b, by omega⟩
+    exact ⟨h, a, b, by omega⟩
   · obtain ⟨-, a, b, e⟩ := hodd k hk ho
     exact ⟨a, b, by omega⟩
   · have := hp.two_le
@@ -28,12 +28,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a394621.main := by
     obtain ⟨m, hm | hm⟩ : ∃ m, k = 4 * m + 4 ∨ k = 4 * m + 6 := ⟨(k - 4) / 4, by omega⟩
     · refine ⟨4 * m + 2, ?_⟩
       have : Nat.gcd (4 * m + 2) 4 = 2 := by
-        rw [Nat.gcd_comm, Nat.gcd_rec, show (4 * m + 2) % 4 = 2 by omega]; rfl
+        rw [Nat.gcd_comm, Nat.gcd_rec, (by omega : (4 * m + 2) % 4 = 2)]; rfl
       simp only [A145979, this]
       omega
     · refine ⟨2 * m + 1, ?_⟩
       have : Nat.gcd (2 * m + 1) 4 = 1 := by
         rw [Nat.gcd_comm, Nat.gcd_rec]
-        rcases (by omega : (2 * m + 1) % 4 = 1 ∨ (2 * m + 1) % 4 = 3) with h | h <;> rw [h] <;> rfl
+        rcases (by omega : (2 * m + 1) % 4 = 1 ∨ (2 * m + 1) % 4 = 3) with h | h <;> simp [h]
       simp only [A145979, this, Nat.div_one]
       omega
+

@@ -9,6 +9,18 @@ section
 Formalizes the planar crossing argument of Surya Mathialagan (2021), Theorem 14.
 The planar edge inequality, the drawing by cut circle arcs, and the counting
 argument are proved below. -/
+-- Shortening note: removed `OMA.Grid652.split_drawing` (merged into the rewritten
+-- `OMA.Grid652.plane_drawing_bound`, now generic in the edge index type), the local
+-- reduction `OMA.R_Erdos652_erdos_652_variants_mathialagan_R1` (`H1`, `H2`,
+-- `induced_edges`, `main`), `OMA.Math652ArcOrder.global_circle_drawing` and
+-- `OMA.E652Corollaries.mathialagan` (all replaced by the added
+-- `OMA.Math652ArcOrder.mathialagan`, which uses the tagged arcs directly instead of an
+-- encoding into ℕ), the duplicate `OMA.Math652ArcOrder.eq_of_dist_eq_in_same_halfplane` and
+-- `OMA.Math652ArcOrder.CircleChain.crossing_pair_eq` (inlined into `card_badPairs`).
+-- `lineSide` moved unchanged from `OMA.Math652ArcOrder` to `OMA.CircleArcs`. Added
+-- `OMA.CircleArcs.same_sign`. Rewritten: `OMA.CircleArcs.eq_of_dist_eq_in_same_halfplane`,
+-- `OMA.CircleArcs.two_centers`, `OMA.Math652ArcOrder.CircleChain.meet_unique`,
+-- `OMA.Math652ArcOrder.card_badPairs`, and the proof of `OMA.solution`.
 
 /- # Euler's edge bound for simple graphs drawn by arcs in the plane
 
@@ -18,6 +30,8 @@ the graph as a minor of a finite grid subgraph. Discrete integration identifies 
 with the differences of face potentials, a property preserved by contracting connected branch
 sets. Rank-nullity and counting the nonzero entries of face boundaries give `E ≤ 3V`.
 Credit: @JaviSoto. -/
+-- Shortening note: `split_drawing` was removed and merged into the rewritten
+-- `plane_drawing_bound`, which is now generic in the edge index type.
 
 section
 
@@ -877,6 +891,8 @@ end OMA.Grid652
 
 /- Splitting a finite plane drawing into disjoint vertex stars and the
 middle thirds of its arcs, with exactly the original incidence relation. -/
+-- Shortening note: `split_drawing` was removed; its construction now lives inside the
+-- rewritten `plane_drawing_bound`, which passes the pieces directly to `grid_patch_bound`.
 namespace OMA.Grid652
 open Set
 open scoped EuclideanGeometry Classical
@@ -961,22 +977,30 @@ private lemma DrawArc.middle_meets {Q} (d : DrawArc Q) (b : Bool) :
   · exact ⟨d.path hiCut, ⟨hiCut, ⟨cuts.2.1.le, le_rfl⟩, rfl⟩,
       ⟨hiCut, ⟨le_rfl, cuts.2.2.le⟩, rfl⟩⟩
 
-/-- Each branch set consists of its vertex and the adjacent outer thirds. Each
-connector is a middle third. The compact pieces can then be rasterized jointly. -/
-theorem split_drawing (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
-    (edge : ℕ → Finset Q) (curve : ℕ → Set ℝ²)
+/-- Euler's linear edge bound `E.card ≤ 3 * S.card` for a simple drawing with disjoint edge
+interiors. Each branch set consists of its vertex and the adjacent outer thirds. Each
+connector is a middle third. The compact pieces are then rasterized jointly. -/
+theorem plane_drawing_bound {α : Type*} (Q : Finset ℝ²) (S : Finset Q) (E : Finset α)
+    (edge : α → Finset Q) (curve : α → Set ℝ²)
     (hd : ∀ i ∈ E, ∃ x y : Q, x ≠ y ∧ edge i = {x,y} ∧
       ∃ γ : Path (x : ℝ²) (y : ℝ²), Function.Injective γ ∧ curve i = range γ ∧
         ∀ v : Q, (v : ℝ²) ∈ curve i → v ∈ edge i)
+    (inside : ∀ i ∈ E, edge i ⊆ S) (inj : Set.InjOn edge (E : Set α))
     (hcross : ∀ i ∈ E, ∀ j ∈ E, i ≠ j → curve i ∩ curve j ⊆
-      Subtype.val '' ((edge i ∩ edge j : Finset Q) : Set Q)) :
-    ∃ (B : S → Set ℝ²) (C : E → Set ℝ²),
-      (∀ v, (B v).Nonempty ∧ IsCompact (B v) ∧ IsPreconnected (B v)) ∧
-      (∀ e, IsCompact (C e) ∧ IsPreconnected (C e)) ∧
-      (∀ v w, v ≠ w → Disjoint (B v) (B w)) ∧
-      (∀ e f, e ≠ f → Disjoint (C e) (C f)) ∧
-      (∀ e v, ¬ Disjoint (C e) (B v) ↔ v.val ∈ edge e.val) := by
+      Subtype.val '' ((edge i ∩ edge j : Finset Q) : Set Q)) : E.card ≤ 3 * S.card := by
   classical
+  have ep (e : E) : ∃ s t : S, s ≠ t ∧ edge e.val = {s.val,t.val} := by
+    obtain ⟨x,y,hne,hed,_⟩ := hd e e.2
+    have hx := inside e e.2 (show x ∈ edge e.val by simp [hed])
+    have hy := inside e e.2 (show y ∈ edge e.val by simp [hed])
+    exact ⟨⟨x,hx⟩,⟨y,hy⟩,fun h => hne (congrArg Subtype.val h),hed⟩
+  choose s t hne hed using ep
+  have simple : Function.Injective (fun e => ({s e,t e} : Finset S)) := by
+    intro e f h
+    apply Subtype.ext
+    apply inj e.2 f.2
+    rw [hed e, hed f]
+    simpa using congrArg (Finset.image (Subtype.val : S → Q)) h
   have arcs (e : E) : ∃ d : DrawArc Q, edge e.val = {d.src,d.dst} ∧
       curve e.val = range d.path := by
     obtain ⟨x,y,_,hed,γ,hi,hγ,hv⟩ := hd e e.2
@@ -1012,7 +1036,8 @@ theorem split_drawing (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
     ⟨h.choose, h.choose_spec.2⟩
   have wholeMiddle {e : E} {z} (h : z ∈ (d e).middle) : z ∈ range (d e).path :=
     ⟨h.choose, h.choose_spec.2⟩
-  refine ⟨B,fun e => (d e).middle, ?_, ?_, ?_, ?_, ?_⟩
+  rw [← Fintype.card_coe E, ← Fintype.card_coe S]
+  refine grid_patch_bound s t hne simple B (fun e => (d e).middle) ?_ ?_ ?_ ?_ ?_
   · intro v
     exact ⟨⟨_,mem_iUnion.mpr ⟨none,(piece v none).1⟩⟩,
       isCompact_iUnion (fun k => (piece v k).2.1),
@@ -1040,6 +1065,9 @@ theorem split_drawing (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
     obtain ⟨x,rfl⟩ := crossing hne (wholeMiddle he) (wholeMiddle hf)
     exact (d e).middle_avoids x he
   · intro e v
+    rw [show (s e = v ∨ t e = v) ↔ v.val ∈ edge e.val by
+      rw [hed e]; simp only [Finset.mem_insert, Finset.mem_singleton, Subtype.coe_inj]
+      exact or_congr eq_comm eq_comm]
     constructor
     · intro hn
       obtain ⟨z, he, hv⟩ := not_disjoint_iff.mp hn
@@ -1061,41 +1089,6 @@ theorem split_drawing (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
 
 end OMA.Grid652
 
-namespace OMA.Grid652
-open Set
-open scoped EuclideanGeometry Classical
-
-theorem plane_drawing_bound (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ)
-    (edge : ℕ → Finset Q) (curve : ℕ → Set ℝ²)
-    (hd : ∀ i ∈ E, ∃ x y : Q, x ≠ y ∧ edge i = {x,y} ∧
-      ∃ γ : Path (x : ℝ²) (y : ℝ²), Function.Injective γ ∧ curve i = range γ ∧
-        ∀ v : Q, (v : ℝ²) ∈ curve i → v ∈ edge i)
-    (inside : ∀ i ∈ E, edge i ⊆ S) (inj : Set.InjOn edge (E : Set ℕ))
-    (cross : ∀ i ∈ E, ∀ j ∈ E, i ≠ j → curve i ∩ curve j ⊆
-      Subtype.val '' ((edge i ∩ edge j : Finset Q) : Set Q)) : E.card ≤ 3 * S.card := by
-  classical
-  have ep (e : E) : ∃ s t : S, s ≠ t ∧ edge e.val = {s.val,t.val} := by
-    obtain ⟨x,y,hne,hed,_⟩ := hd e e.2
-    have hx := inside e e.2 (show x ∈ edge e.val by simp [hed])
-    have hy := inside e e.2 (show y ∈ edge e.val by simp [hed])
-    exact ⟨⟨x,hx⟩,⟨y,hy⟩,fun h => hne (congrArg Subtype.val h),hed⟩
-  choose s t hne hed using ep
-  have simple : Function.Injective (fun e => ({s e,t e} : Finset S)) := by
-    intro e f h
-    apply Subtype.ext
-    apply inj e.2 f.2
-    rw [hed e, hed f]
-    simpa using congrArg (Finset.image (Subtype.val : S → Q)) h
-  obtain ⟨B,C,hB,hC,hBB,hCC,ht⟩ := split_drawing Q S E edge curve hd cross
-  have touch (e : E) (v : S) : ¬ Disjoint (C e) (B v) ↔ s e = v ∨ t e = v := by
-    rw [ht, hed e, Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · exact fun h => h.imp (fun h => Subtype.ext h.symm) (fun h => Subtype.ext h.symm)
-    · exact fun h => h.imp (fun h => congrArg Subtype.val h.symm) (fun h => congrArg Subtype.val h.symm)
-  simpa using grid_patch_bound s t hne simple B C hB hC hBB hCC touch
-
-end OMA.Grid652
-
 end
 
 /- # Mathialagan's bound for distances from a small set of centers
@@ -1104,6 +1097,10 @@ The planar simple-graph edge inequality and an explicit geometric drawing give t
 bound for arbitrary, not necessarily nested, sets P and Q. The two-center bound,
 crossing deletion, vertex sampling and constants are proved here.
 Credit: @JaviSoto. -/
+-- Shortening note: the crossing deletion (formerly `induced_edges`) is now inside the
+-- added `OMA.Math652ArcOrder.mathialagan`; `two_centers` and
+-- `eq_of_dist_eq_in_same_halfplane` were rewritten, `lineSide` moved (unchanged) and `same_sign` added
+-- to `OMA.CircleArcs`.
 
 /- The random sampling part of the graph crossing lemma, by exact finite counting. -/
 
@@ -1211,81 +1208,63 @@ theorem cubic_crossing_bound {V α β : Type*} [Fintype V] [DecidableEq V]
 end OMA.Crossing
 
 /- Two centers give an injective encoding by two radii and a side of their common line. -/
+-- Shortening note: `lineSide` (moved here unchanged from `OMA.Math652ArcOrder`) and
+-- `same_sign` were added; `eq_of_dist_eq_in_same_halfplane` (now shared with the arc
+-- drawing) and `two_centers` were rewritten.
 
 namespace OMA.CircleArcs
 
 open scoped EuclideanGeometry
+
+noncomputable def lineSide (p b z : ℝ²) : ℝ :=
+  (b 0 - p 0)*(z 1 - p 1) - (b 1 - p 1)*(z 0 - p 0)
 
 /-- Two circles with distinct centers meet at most once in either open halfplane of the
 line through their centers. Thus arcs cut at every center line cannot have parallel edges
 or a second crossing with another incident arc. -/
 theorem eq_of_dist_eq_in_same_halfplane {a b x y : ℝ²} (hab : a ≠ b)
     (ha : dist x a = dist y a) (hb : dist x b = dist y b)
-    (hs : 0 ≤ ((b 0-a 0)*(x 1-a 1) - (b 1-a 1)*(x 0-a 0)) * ((b 0-a 0)*(y 1-a 1) - (b 1-a 1)*(y 0-a 0))) : x = y := by
+    (hs : 0 ≤ lineSide a b x * lineSide a b y) : x = y := by
   have hdist (u v : ℝ²) : dist u v ^ 2 = (u 0-v 0)^2 + (u 1-v 1)^2 := by
     simp [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs]
-  have hE := congrArg (fun z : ℝ => z^2) ha
-  have hF := congrArg (fun z : ℝ => z^2) hb
-  simp only [hdist] at hE hF
-  let u := b 0-a 0
-  let v := b 1-a 1
-  let dot (z : ℝ²) := u*(z 0-a 0) + v*(z 1-a 1)
-  have hd : dot x = dot y := by
-    dsimp [dot,u,v]; linear_combination (hE - hF)/2
-  have hid (z : ℝ²) : dot z ^ 2 + ((b 0-a 0)*(z 1-a 1) - (b 1-a 1)*(z 0-a 0)) ^ 2 =
-      (u^2+v^2)*((z 0-a 0)^2+(z 1-a 1)^2) := by dsimp [dot,u,v]; ring
-  have hh := hid x
-  rw [hd,hE,← hid y] at hh
-  have hside : ((b 0-a 0)*(x 1-a 1) - (b 1-a 1)*(x 0-a 0)) = ((b 0-a 0)*(y 1-a 1) - (b 1-a 1)*(y 0-a 0)) := by
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp (add_left_cancel hh) with he | he
+  have hE := congrArg (· ^ 2) ha
+  have hF := congrArg (· ^ 2) hb
+  have huv := (pow_pos (dist_pos.2 hab.symm) 2).ne'
+  simp only [hdist] at hE hF huv
+  have hd : (b 0-a 0)*(x 0-y 0) + (b 1-a 1)*(x 1-y 1) = 0 := by linear_combination (hE - hF)/2
+  have hside : lineSide a b x = lineSide a b y := by
+    have hh : lineSide a b x ^ 2 = lineSide a b y ^ 2 := by
+      unfold lineSide; linear_combination (-(b 0-a 0)*(x 0+y 0-2*a 0) - (b 1-a 1)*(x 1+y 1-2*a 1))*hd + ((b 0-a 0)^2+(b 1-a 1)^2)*hE
+    rcases sq_eq_sq_iff_eq_or_eq_neg.mp hh with he | he
     · exact he
-    · rw [he] at hs
-      have hz : ((b 0-a 0)*(y 1-a 1) - (b 1-a 1)*(y 0-a 0)) = 0 := by nlinarith only [hs, sq_nonneg (((b 0-a 0)*(y 1-a 1) - (b 1-a 1)*(y 0-a 0)))]
-      simp [hz, he]
-  have huv : u^2+v^2 ≠ 0 := by
-    intro hz
-    obtain ⟨hu2,hv2⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg u) (sq_nonneg v)).mp hz
-    have hu : u = 0 := by simpa using hu2
-    have hv : v = 0 := by simpa using hv2
-    apply hab
-    ext i
-    fin_cases i
-    · exact (sub_eq_zero.mp hu).symm
-    · exact (sub_eq_zero.mp hv).symm
-  change u*(x 1-a 1) - v*(x 0-a 0) = u*(y 1-a 1) - v*(y 0-a 0) at hside
-  dsimp only [dot] at hd
+    · rw [he] at hs ⊢
+      nlinarith only [hs, sq_nonneg (lineSide a b y)]
+  unfold lineSide at hside
   ext i
-  fin_cases i
-  · apply mul_left_cancel₀ huv
-    change (u^2+v^2)*x 0 = (u^2+v^2)*y 0
-    linear_combination u*hd-v*hside
-  · apply mul_left_cancel₀ huv
-    change (u^2+v^2)*x 1 = (u^2+v^2)*y 1
-    linear_combination v*hd+u*hside
+  fin_cases i <;> apply mul_left_cancel₀ huv
+  · change _ * x 0 = _ * y 0
+    linear_combination (b 0-a 0)*hd-(b 1-a 1)*hside
+  · change _ * x 1 = _ * y 1
+    linear_combination (b 1-a 1)*hd+(b 0-a 0)*hside
+
+theorem same_sign {s t : ℝ} (h : decide (0 < s) = decide (0 < t)) : 0 ≤ s * t := by
+  by_cases hs : 0 < s
+  · exact (mul_pos hs (by simpa [hs] using h)).le
+  · exact mul_nonneg_of_nonpos_of_nonpos (not_lt.1 hs) (not_lt.1 (by simpa [hs] using h))
 
 open Finset
 open scoped Classical
 
 theorem two_centers (Q : Finset ℝ²) {a b : ℝ²} (hab : a ≠ b) :
     Q.card ≤ 2 * (Q.image fun x => dist a x).card * (Q.image fun x => dist b x).card := by
-  let F (x : ℝ²) := (decide (0 ≤ ((b 0-a 0)*(x 1-a 1) - (b 1-a 1)*(x 0-a 0))), dist a x, dist b x)
-  let T := (univ : Finset Bool) ×ˢ ((Q.image (dist a)) ×ˢ (Q.image (dist b)))
-  have hmap : Set.MapsTo F (Q : Set ℝ²) (T : Set (Bool × ℝ × ℝ)) := by
-    intro x hx
-    exact mem_product.mpr ⟨mem_univ _, mem_product.mpr ⟨mem_image_of_mem _ hx, mem_image_of_mem _ hx⟩⟩
-  have hinj : Set.InjOn F (Q : Set ℝ²) := by
+  let F (x : ℝ²) := (decide (0 < lineSide a b x), dist a x, dist b x)
+  have hmap : Set.MapsTo F Q ↑((univ : Finset Bool) ×ˢ (Q.image (dist a) ×ˢ Q.image (dist b))) :=
+    fun x hx => mem_product.2 ⟨mem_univ _, mem_product.2 ⟨mem_image_of_mem _ hx, mem_image_of_mem _ hx⟩⟩
+  have hinj : Set.InjOn F Q := by
     intro x _ y _ he
-    have hs : decide (0 ≤ ((b 0-a 0)*(x 1-a 1) - (b 1-a 1)*(x 0-a 0))) = decide (0 ≤ ((b 0-a 0)*(y 1-a 1) - (b 1-a 1)*(y 0-a 0))) := congrArg Prod.fst he
-    have hA : dist a x = dist a y := congrArg (fun t : Bool × ℝ × ℝ => t.2.1) he
-    have hB : dist b x = dist b y := congrArg (fun t : Bool × ℝ × ℝ => t.2.2) he
-    apply eq_of_dist_eq_in_same_halfplane hab (by simpa only [dist_comm x, dist_comm y] using hA)
-      (by simpa only [dist_comm x, dist_comm y] using hB)
-    by_cases hx : 0 ≤ ((b 0-a 0)*(x 1-a 1) - (b 1-a 1)*(x 0-a 0))
-    · have hy : 0 ≤ ((b 0-a 0)*(y 1-a 1) - (b 1-a 1)*(y 0-a 0)) := by simpa [hx] using hs.symm
-      exact mul_nonneg hx hy
-    · have hy : ¬ 0 ≤ ((b 0-a 0)*(y 1-a 1) - (b 1-a 1)*(y 0-a 0)) := by simpa [hx] using hs.symm
-      exact mul_nonneg_of_nonpos_of_nonpos (le_of_not_ge hx) (le_of_not_ge hy)
-  simpa [T,Nat.mul_assoc] using card_le_card_of_injOn F hmap hinj
+    simp only [F, Prod.mk.injEq, dist_comm a, dist_comm b] at he
+    exact eq_of_dist_eq_in_same_halfplane hab he.2.1 he.2.2 (same_sign he.1)
+  simpa [Nat.mul_assoc] using card_le_card_of_injOn F hmap hinj
 
 end OMA.CircleArcs
 
@@ -1340,96 +1319,18 @@ theorem distance_bound (k n D e X : ℕ) (hk : 2 ≤ k) (hn : k^3 ≤ n)
 end OMA.Math652
 
 /- Plane drawings, the linear planar edge inequality and the circle-arc input. -/
+-- Shortening note: the declarations of this section (`H1`, `H2`, `induced_edges`, `main`)
+-- were removed; their argument is now `OMA.Math652ArcOrder.mathialagan`.
 
-namespace OMA.R_Erdos652_erdos_652_variants_mathialagan_R1
-
-open Finset
-open scoped EuclideanGeometry Classical
-
-/-- Euler's linear edge bound for a simple drawing with disjoint edge interiors. -/
-def H1 : Prop :=
-  ∀ (Q : Finset ℝ²) (S : Finset Q) (E : Finset ℕ) (edge : ℕ → Finset Q) (curve : ℕ → Set ℝ²),
-  (∀ i ∈ E, ∃ x y : Q, x ≠ y ∧ edge i = {x,y} ∧
-    ∃ γ : Path (x : ℝ²) (y : ℝ²), Function.Injective γ ∧ curve i = Set.range γ ∧
-      ∀ v : Q, (v : ℝ²) ∈ curve i → v ∈ edge i) →
-  (∀ i ∈ E, edge i ⊆ S) → Set.InjOn edge (E : Set ℕ) →
-  (∀ i ∈ E, ∀ j ∈ E, i ≠ j → curve i ∩ curve j ⊆ Subtype.val '' ((edge i ∩ edge j : Finset Q) : Set Q)) →
-  E.card ≤ 3 * S.card
-
-/-- Use arcs between consecutive data points on the concentric circles about each center.
-Cut at all center lines so crossings involve four distinct endpoints. C records the
-ordered exceptional pairs; unlisted pairs meet only at common endpoints. -/
-def H2 : Prop :=
-  ∀ (P Q : Finset ℝ²) (D : ℕ), 2 ≤ P.card → P.card ^ 3 ≤ Q.card →
-  (∀ p ∈ P, (Q.image (dist p)).card ≤ D) →
-  ∃ (E : Finset ℕ) (edge : ℕ → Finset Q) (curve : ℕ → Set ℝ²) (C : Finset (ℕ × ℕ)),
-  (∀ i ∈ E, ∃ x y : Q, x ≠ y ∧ edge i = {x,y} ∧
-    ∃ γ : Path (x : ℝ²) (y : ℝ²), Function.Injective γ ∧ curve i = Set.range γ ∧
-      ∀ v : Q, (v : ℝ²) ∈ curve i → v ∈ edge i) ∧
-  Set.InjOn edge (E : Set ℕ) ∧
-  (∀ i ∈ E, ∀ j ∈ E, i ≠ j → (i,j) ∉ C → curve i ∩ curve j ⊆ Subtype.val '' ((edge i ∩ edge j : Finset Q) : Set Q)) ∧
-  (∀ ij ∈ C, (edge ij.1 ∪ edge ij.2).card = 4) ∧
-  P.card * Q.card ≤ E.card + 4 * P.card^2 * (D+1) ∧ C.card ≤ 2 * (P.card*D)^2
-
-/-- Removing the first edge of each crossing suffices for every induced subdrawing. -/
-theorem induced_edges {Q : Finset ℝ²} (planar : H1) (E : Finset ℕ) (edge : ℕ → Finset Q)
-    (curve : ℕ → Set ℝ²) (C : Finset (ℕ × ℕ))
-    (drawn : ∀ i ∈ E, ∃ x y : Q, x ≠ y ∧ edge i = {x,y} ∧
-      ∃ γ : Path (x : ℝ²) (y : ℝ²), Function.Injective γ ∧ curve i = Set.range γ ∧
-        ∀ v : Q, (v : ℝ²) ∈ curve i → v ∈ edge i)
-    (inj : Set.InjOn edge (E : Set ℕ))
-    (meet : ∀ i ∈ E, ∀ j ∈ E, i ≠ j → (i,j) ∉ C → curve i ∩ curve j ⊆ Subtype.val '' ((edge i ∩ edge j : Finset Q) : Set Q))
-    (S : Finset Q) : (E.filter (fun i => edge i ⊆ S)).card ≤ 3 * S.card +
-      (C.filter (fun ij => edge ij.1 ∪ edge ij.2 ⊆ S)).card := by
-  let F := E.filter (fun i => edge i ⊆ S)
-  let K := C.filter (fun ij => edge ij.1 ∪ edge ij.2 ⊆ S)
-  let G := F \ K.image Prod.fst
-  have hsub {i} (hi : i ∈ G) : i ∈ F := (mem_sdiff.mp hi).1
-  have hE {i} (hi : i ∈ G) : i ∈ E := (mem_filter.mp (hsub hi)).1
-  have hgood : G.card ≤ 3 * S.card := by
-    apply planar Q S G edge curve (fun i hi => drawn i (hE hi))
-      (fun _ hi => (mem_filter.mp (hsub hi)).2) (fun _ hi _ hj eq => inj (hE hi) (hE hj) eq)
-    intro i hi j hj hij
-    apply meet i (hE hi) j (hE hj) hij
-    intro hc
-    exact (mem_sdiff.mp hi).2 (mem_image.mpr ⟨(i,j), mem_filter.mpr
-      ⟨hc, union_subset (mem_filter.mp (hsub hi)).2 (mem_filter.mp (hsub hj)).2⟩, rfl⟩)
-  calc F.card ≤ G.card + (K.image Prod.fst).card := card_le_card_sdiff_add_card
-       _ ≤ 3 * S.card + K.card := Nat.add_le_add hgood card_image_le
-
-theorem main : H1 → H2 → type_of% @Erdos652.erdos_652.variants.mathialagan := by
-  intro hplanar hdraw
-  refine ⟨1/68, by norm_num, ?_⟩
-  intro P Q hk hn
-  let d (p : ℝ²) := (Q.image (dist p)).card
-  obtain ⟨p, hp, hmax⟩ := P.exists_max_image d (card_pos.mp (by omega))
-  obtain ⟨u, v, hu, hv, huv⟩ := one_lt_card_iff.mp hk
-  have htwo : Q.card ≤ 2 * (d p)^2 := calc
-    Q.card ≤ 2 * d u * d v := OMA.CircleArcs.two_centers Q huv
-    _ ≤ 2 * d p * d p := by gcongr <;> apply hmax <;> assumption
-    _ = _ := by ring
-  obtain ⟨E, edge, curve, C, drawn, hinj, meet, four, hedge, hX⟩ := hdraw P Q (d p) hk hn hmax
-  refine ⟨p, hp, OMA.Math652.distance_bound P.card Q.card (d p) E.card C.card
-    hk hn htwo hedge hX ?_⟩
-  intro hdense
-  have hV : 4 ≤ Q.card := by
-    have h := Nat.pow_le_pow_left hk 3
-    omega
-  have two (i) (hi : i ∈ E) : (edge i).card = 2 := by
-    obtain ⟨x,y,hne,he,_⟩ := drawn i hi
-    simp [he,hne]
-  have h := OMA.Crossing.cubic_crossing_bound E C edge (fun ij => edge ij.1 ∪ edge ij.2)
-    two four (by simpa only [Fintype.card_coe] using hV)
-    (by simpa only [Fintype.card_coe] using hdense) (induced_edges hplanar E edge curve C drawn hinj meet)
-  simpa only [Fintype.card_coe] using h
-
-end OMA.R_Erdos652_erdos_652_variants_mathialagan_R1
 
 /- Angular coordinates and consecutive edges of a finite, cut circle. -/
+-- Shortening note: `lineSide` moved to `OMA.CircleArcs`; the duplicate
+-- `eq_of_dist_eq_in_same_halfplane` and `CircleChain.crossing_pair_eq` were removed (the
+-- latter inlined into `card_badPairs`); `CircleChain.meet_unique` was rewritten.
 
 namespace OMA.Math652ArcOrder
 
-open Finset
+open Finset CircleArcs
 open scoped EuclideanGeometry Classical
 
 noncomputable abbrev plane := Complex.orthonormalBasisOneI.repr
@@ -1537,9 +1438,6 @@ theorem consecutive {m : ℕ} (θ : Fin (m+1) ↪o ℝ) (i : Fin m) (j : Fin (m+
 /-- The points at radius `r` in the direction of a second center and its opposite. -/
 noncomputable def cutPoints (p b : ℝ²) (r : ℝ) : Finset ℝ² :=
   {p + (r / dist p b) • (b-p), p + (-(r / dist p b)) • (b-p)}
-
-noncomputable def lineSide (p b z : ℝ²) : ℝ :=
-  (b 0 - p 0)*(z 1 - p 1) - (b 1 - p 1)*(z 0 - p 0)
 
 private theorem point_on_line {p b z : ℝ²} (hb : p ≠ b) (hz : lineSide p b z = 0) :
     ∃ t : ℝ, z = p + t • (b-p) := by
@@ -1797,49 +1695,6 @@ noncomputable def circleChain (P Q : Finset ℝ²) (p : ℝ²) (hp : p ∈ P) (r
       dist_eq_zero.mp (le_antisymm ((mem_filter.mp hz).2.trans_le (le_of_not_gt hr)) dist_nonneg)
     exact (he hx).symm.trans (he hy)
 
-theorem eq_of_dist_eq_in_same_halfplane {a b x y : ℝ²} (hab : a ≠ b)
-    (ha : dist x a = dist y a) (hb : dist x b = dist y b)
-    (hs : 0 < lineSide a b x * lineSide a b y) : x = y := by
-  have hdist (u v : ℝ²) : dist u v ^ 2 = (u 0-v 0)^2 + (u 1-v 1)^2 := by
-    simp [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs]
-  have hE := congrArg (fun z : ℝ => z^2) ha
-  have hF := congrArg (fun z : ℝ => z^2) hb
-  simp only [hdist] at hE hF
-  let u := b 0-a 0
-  let v := b 1-a 1
-  let dot (z : ℝ²) := u*(z 0-a 0) + v*(z 1-a 1)
-  have hd : dot x = dot y := by
-    dsimp [dot,u,v]; linear_combination (hE - hF)/2
-  have hid (z : ℝ²) : dot z ^ 2 + lineSide a b z ^ 2 =
-      (u^2+v^2)*((z 0-a 0)^2+(z 1-a 1)^2) := by dsimp [lineSide,dot,u,v]; ring
-  have hh := hid x
-  rw [hd,hE,← hid y] at hh
-  have hside : lineSide a b x = lineSide a b y := by
-    rcases sq_eq_sq_iff_eq_or_eq_neg.mp (add_left_cancel hh) with he | he
-    · exact he
-    · rw [he] at hs
-      nlinarith only [hs,sq_nonneg (lineSide a b y)]
-  have huv : u^2+v^2 ≠ 0 := by
-    intro hz
-    obtain ⟨hu2,hv2⟩ := (add_eq_zero_iff_of_nonneg (sq_nonneg u) (sq_nonneg v)).mp hz
-    have hu : u = 0 := by simpa using hu2
-    have hv : v = 0 := by simpa using hv2
-    apply hab
-    ext i
-    fin_cases i
-    · exact (sub_eq_zero.mp hu).symm
-    · exact (sub_eq_zero.mp hv).symm
-  change u*(x 1-a 1) - v*(x 0-a 0) = u*(y 1-a 1) - v*(y 0-a 0) at hside
-  dsimp only [dot] at hd
-  ext i
-  fin_cases i
-  · apply mul_left_cancel₀ huv
-    change (u^2+v^2)*x 0 = (u^2+v^2)*y 0
-    linear_combination u*hd-v*hside
-  · apply mul_left_cancel₀ huv
-    change (u^2+v^2)*x 1 = (u^2+v^2)*y 1
-    linear_combination v*hd+u*hside
-
 namespace CircleChain
 
 variable {P Q : Finset ℝ²} {p b : ℝ²} {r s : ℝ}
@@ -1870,7 +1725,7 @@ theorem meet_unique (L : CircleChain P Q p r) (M : CircleChain P Q b s)
     (hx : x ∈ L.curve i) (hy : y ∈ L.curve i) (hx' : x ∈ M.curve j) (hy' : y ∈ M.curve j') :
     x = y :=
   eq_of_dist_eq_in_same_halfplane hne (L.equidistant hx hy) (M.equidistant hx' hy')
-    (L.halfplanes i b hb hne x y hx hy)
+    (L.halfplanes i b hb hne x y hx hy).le
 
 theorem edge_ne (L : CircleChain P Q p r) (M : CircleChain P Q b s)
     (hb : b ∈ P) (hne : p ≠ b) (i : Fin L.n) (j : Fin M.n) : L.edge i ≠ M.edge j := by
@@ -1890,35 +1745,18 @@ theorem four_ends (L : CircleChain P Q p r) (M : CircleChain P Q b s)
       ((M.mem_curve_iff _ _).mpr hv') hz₂) ▸ v.property)
   rw [card_union_of_disjoint hd,L.edge_card,M.edge_card]
 
-/-- Given two fixed circles, the side of the line of centers determines both
-participating edges at a crossing away from the data points. -/
-theorem crossing_pair_eq (L : CircleChain P Q p r) (M : CircleChain P Q b s)
-    (hb : b ∈ P) (hne : p ≠ b) {i i' : Fin L.n} {j j' : Fin M.n} {x y : ℝ²}
-    (hx : x ∉ Q) (hy : y ∉ Q) (hxi : x ∈ L.curve i) (hxj : x ∈ M.curve j)
-    (hyi : y ∈ L.curve i') (hyj : y ∈ M.curve j')
-    (hsgn : decide (0 < lineSide p b x) = decide (0 < lineSide p b y)) : i = i' ∧ j = j' := by
-  have hx' := L.halfplanes i b hb hne x x hxi hxi
-  have hy' := L.halfplanes i' b hb hne y y hyi hyi
-  have hs : 0 < lineSide p b x * lineSide p b y := by
-    by_cases h : 0 < lineSide p b x
-    · exact mul_pos h (by simpa [h] using hsgn)
-    · have h' : ¬ 0 < lineSide p b y := by simpa [h] using hsgn
-      apply mul_pos_of_neg_of_neg
-      · exact lt_of_le_of_ne (le_of_not_gt h) (fun e => by simp [e] at hx')
-      · exact lt_of_le_of_ne (le_of_not_gt h') (fun e => by simp [e] at hy')
-  obtain rfl := eq_of_dist_eq_in_same_halfplane hne (L.equidistant hxi hyi) (M.equidistant hxj hyj) hs
-  exact ⟨L.uniqueOutside _ _ _ hx hxi hyi,M.uniqueOutside _ _ _ hy hxj hyj⟩
-
 end CircleChain
 
 end OMA.Math652ArcOrder
 
 /- Combine the disjoint radius classes into the finite drawing; the side of
 the center line identifies an exceptional intersection of two circles. -/
+-- Shortening note: `card_badPairs` was rewritten; `global_circle_drawing` was removed and
+-- replaced by the added `mathialagan`, which also proves the bound itself.
 
 namespace OMA.Math652ArcOrder
 
-open Finset
+open Finset CircleArcs
 open scoped EuclideanGeometry Classical
 
 private abbrev RingTag (P Q : Finset ℝ²) := (p : P) × (Q.image (dist (p : ℝ²)))
@@ -1979,14 +1817,17 @@ private theorem card_badPairs {P Q : Finset ℝ²} :
     have hc₂ : u.val.2.1 = v.val.2.1 := congrArg (fun t => t.1.2) he
     have hsg : sgn u = sgn v := congrArg Prod.snd he
     obtain ⟨hu,hui,huj⟩ := hw u
-    obtain ⟨hv',hvi,hvj⟩ := hw v
+    obtain ⟨-,hvi,hvj⟩ := hw v
     have hne := centers_ne u.property
     rcases u with ⟨⟨⟨a,i⟩,⟨b,j⟩⟩,hu'⟩
     rcases v with ⟨⟨⟨a',i'⟩,⟨b',j'⟩⟩,hv''⟩
     change a = a' at hc₁
     change b = b' at hc₂
     subst a'; subst b'
-    obtain ⟨rfl,rfl⟩ := (chain a).crossing_pair_eq (chain b) b.1.property hne hu hv' hui huj hvi hvj hsg
+    have he := eq_of_dist_eq_in_same_halfplane hne ((chain a).equidistant hui hvi)
+      ((chain b).equidistant huj hvj) (same_sign hsg)
+    obtain rfl := (chain a).uniqueOutside _ _ _ hu hui (he ▸ hvi)
+    obtain rfl := (chain b).uniqueOutside _ _ _ hu huj (he ▸ hvj)
     rfl
   simpa [B,pow_two] using Fintype.card_le_of_injective code inj
 
@@ -2015,58 +1856,48 @@ private theorem tag_counts (P Q : Finset ℝ²) (D : ℕ) (hk : 2 ≤ P.card)
          Nat.add_le_add_left (Nat.mul_le_mul hrings (by omega)) _
        _ ≤ _ := by nlinarith
 
-/-- The cut-circle drawing gives the geometric input to the Mathialagan reduction. -/
-theorem global_circle_drawing : OMA.R_Erdos652_erdos_652_variants_mathialagan_R1.H2 := by
-  intro P Q D hk _ hD
-  let encode (a : EdgeTag P Q) : ℕ := (Fintype.equivFin (EdgeTag P Q) a).val
-  have inj : Function.Injective encode := Fin.val_injective.comp (Fintype.equivFin _).injective
-  let both := Prod.map encode encode
-  let E := univ.image encode
-  let C := (badPairs P Q).image both
-  let edge := Function.extend encode drawEdge (fun _ => ∅)
-  let curve := Function.extend encode drawCurve (fun _ => ∅)
-  have e_eq (a : EdgeTag P Q) : edge (encode a) = drawEdge a := inj.extend_apply _ _ a
-  have c_eq (a : EdgeTag P Q) : curve (encode a) = drawCurve a := inj.extend_apply _ _ a
-  have hE : E.card = Fintype.card (EdgeTag P Q) :=
-    (card_image_of_injective univ inj).trans card_univ
-  obtain ⟨hrings,hcount⟩ := tag_counts P Q D hk hD
-  refine ⟨E,edge,curve,C,?_,?_,?_,?_,hE ▸ hcount,?_⟩
-  · intro i hi
-    obtain ⟨a,_,rfl⟩ := mem_image.mp hi
-    rw [e_eq,c_eq]
-    exact (chain a.1).drawn a.2
-  · intro i hi j hj he
-    obtain ⟨a,_,rfl⟩ := mem_image.mp hi
-    obtain ⟨b,_,rfl⟩ := mem_image.mp hj
-    rw [e_eq,e_eq] at he
-    exact congrArg encode (tagged_simple he)
-  · intro i hi j hj hne he z hz
-    obtain ⟨a,_,rfl⟩ := mem_image.mp hi
-    obtain ⟨b,_,rfl⟩ := mem_image.mp hj
-    obtain ⟨ha,hb⟩ := hz
-    rw [c_eq] at ha hb
+/-- The cut-circle drawing, the planar edge bound and the crossing lemma give the bound. -/
+theorem mathialagan : type_of% @Erdos652.erdos_652.variants.mathialagan := by
+  refine ⟨1/68, by norm_num, fun P Q hk hn => ?_⟩
+  let d (p : ℝ²) := (Q.image (dist p)).card
+  obtain ⟨p, hp, hmax⟩ := P.exists_max_image d (card_pos.mp (by omega))
+  obtain ⟨u, v, hu, hv, huv⟩ := one_lt_card_iff.mp hk
+  have htwo : Q.card ≤ 2 * (d p)^2 := (two_centers Q huv).trans (by
+    rw [sq, ← mul_assoc]; exact Nat.mul_le_mul (Nat.mul_le_mul_left 2 (hmax u hu)) (hmax v hv))
+  obtain ⟨hrings,hcount⟩ := tag_counts P Q (d p) hk hmax
+  refine ⟨p, hp, OMA.Math652.distance_bound _ _ (d p) _ _ hk hn htwo hcount
+    (card_badPairs.trans ((Nat.mul_le_mul_right 2 (Nat.pow_le_pow_left hrings 2)).trans_eq
+      (Nat.mul_comm _ _))) fun hdense => ?_⟩
+  rw [← card_univ, ← Fintype.card_coe Q]
+  apply OMA.Crossing.cubic_crossing_bound _ _ _ (fun ij => drawEdge ij.1 ∪ drawEdge ij.2)
+    (fun e _ => (chain e.1).edge_card e.2)
+  · rintro ⟨a,b⟩ h
+    obtain ⟨z,hz,ha,hb⟩ := (mem_filter.mp h).2.2
+    exact (chain a.1).four_ends (chain b.1) b.1.1.property (centers_ne h) hz ha hb
+  · rw [Fintype.card_coe]
+    have := Nat.pow_le_pow_left hk 3
+    omega
+  · rwa [Fintype.card_coe, card_univ]
+  intro S
+  let F := univ.filter fun i : EdgeTag P Q => drawEdge i ⊆ S
+  let K := (badPairs P Q).filter fun ij => drawEdge ij.1 ∪ drawEdge ij.2 ⊆ S
+  let G := F \ K.image Prod.fst
+  have hsub {i} (hi : i ∈ G) : drawEdge i ⊆ S := (mem_filter.mp (mem_sdiff.mp hi).1).2
+  have hgood : G.card ≤ 3 * S.card := by
+    apply OMA.Grid652.plane_drawing_bound Q S G drawEdge drawCurve
+      (fun i _ => (chain i.1).drawn i.2) (fun _ => hsub) tagged_simple.injOn
+    intro i hi j hj hij z hz
     have hzQ : z ∈ Q := by
       by_contra h
-      exact he (mem_image.mpr ⟨(a,b),mem_filter.mpr ⟨mem_univ _,fun h => hne (congrArg encode h),z,h,ha,hb⟩,rfl⟩)
-    refine ⟨⟨z,hzQ⟩,?_,rfl⟩
-    rw [e_eq,e_eq]
-    exact mem_inter.mpr ⟨((chain a.1).mem_curve_iff _ _).mp ha,((chain b.1).mem_curve_iff _ _).mp hb⟩
-  · intro ij hij
-    obtain ⟨⟨a,b⟩,hab,rfl⟩ := mem_image.mp hij
-    obtain ⟨z,hz,ha,hb⟩ := (mem_filter.mp hab).2.2
-    change (edge (encode a) ∪ edge (encode b)).card = 4
-    rw [e_eq,e_eq]
-    exact (chain a.1).four_ends (chain b.1) b.1.1.property (centers_ne hab) hz ha hb
-  · calc C.card ≤ (badPairs P Q).card := card_image_le
-         _ ≤ (Fintype.card (RingTag P Q))^2*2 := card_badPairs
-         _ ≤ (P.card*D)^2*2 := by gcongr
-         _ = 2*(P.card*D)^2 := Nat.mul_comm _ _
+      exact (mem_sdiff.mp hi).2 (mem_image.mpr ⟨(i,j), mem_filter.mpr
+        ⟨mem_filter.mpr ⟨mem_univ _, hij, z, h, hz⟩, union_subset (hsub hi) (hsub hj)⟩, rfl⟩)
+    exact ⟨⟨z,hzQ⟩, mem_inter.mpr ⟨((chain i.1).mem_curve_iff _ _).mp hz.1,
+      ((chain j.1).mem_curve_iff _ _).mp hz.2⟩, rfl⟩
+  calc F.card ≤ G.card + (K.image Prod.fst).card := card_le_card_sdiff_add_card
+     _ ≤ 3 * S.card + K.card := Nat.add_le_add hgood card_image_le
 
 end OMA.Math652ArcOrder
 
-theorem OMA.E652Corollaries.mathialagan : type_of% @Erdos652.erdos_652.variants.mathialagan :=
-  OMA.R_Erdos652_erdos_652_variants_mathialagan_R1.main OMA.Grid652.plane_drawing_bound
-    OMA.Math652ArcOrder.global_circle_drawing
 end
 
 namespace OMA.E652Corollaries
@@ -2089,4 +1920,4 @@ theorem orderLowerOfMathialagan (inc : type_of% @erdos_652.variants.mathialagan)
 end OMA.E652Corollaries
 
 theorem OMA.solution : OMA.R_Erdos652_erdos_652_variants_order_sqrt_R1.H1 :=
-  OMA.E652Corollaries.orderLowerOfMathialagan OMA.E652Corollaries.mathialagan
+  OMA.E652Corollaries.orderLowerOfMathialagan OMA.Math652ArcOrder.mathialagan

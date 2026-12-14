@@ -1,2745 +1,2034 @@
 import OMAReductions.R_BealConjecture_beal_conjecture_R2_H2_R1
 import Mathlib
 
-/-!
-# Proof of BealConjecture.beal_conjecture.R2.H2.R1.H4
+-- Credit: @njridings (Gemini of the Forge / Antigravity)
+-- Apache-2.0
 
-Proves both parts of `OMA.R_BealConjecture_beal_conjecture_R2_H2_R1.H4`:
-1. `IsCoprime a b -> a^3 + b^23 = 2^k -> 3 | k \/ 23 | k \/ k % 69 = 1`
-   via unique factorization in `Z[cbrt(2)]` and a 23rd-power character sieve at 277, 691, 1657.
-2. `Odd a -> Odd b -> 2 < k -> a^3 + b^2 = 2^k` has only `(7, +-13, 9)`, `(-1, +-3, 3)`, `(-17, +-71, 7)`
-   via `Z[cbrt(2)]` descent when `3` does not divide `k`, elementary factorization for `3 | k` with `k >= 6`,
-   and `Z[sqrt(2)]` descent + 3-adic Skolem argument in `Z[w]/(w^3 + 3w - 2)` for `k = 3`.
--/
-
-namespace BealH4
-
-namespace CubicRing
-
-structure Cubic where
+private structure C2 where
   a : ℤ
   b : ℤ
   c : ℤ
   deriving DecidableEq
 
-theorem ext {x y : Cubic} (ha : x.a = y.a) (hb : x.b = y.b) (hc : x.c = y.c) : x = y := by
-  cases x; cases y; congr
+private lemma g0 {x y : C2} (ha : x.a = y.a) (hb : x.b = y.b) (hc : x.c = y.c) : x = y := by
+  cases x; cases y; cases ha; cases hb; cases hc; rfl
 
-instance : Add Cubic := ⟨fun x y => ⟨x.a + y.a, x.b + y.b, x.c + y.c⟩⟩
-instance : Neg Cubic := ⟨fun x => ⟨-x.a, -x.b, -x.c⟩⟩
-instance : Zero Cubic := ⟨⟨0, 0, 0⟩⟩
-instance : One Cubic := ⟨⟨1, 0, 0⟩⟩
-instance : Mul Cubic := ⟨fun x y =>
-  ⟨x.a * y.a + 2 * (x.b * y.c + x.c * y.b),
-   x.a * y.b + x.b * y.a + 2 * x.c * y.c,
-   x.a * y.c + x.b * y.b + x.c * y.a⟩⟩
+private instance : Zero C2 := ⟨⟨0, 0, 0⟩⟩
+private instance : One C2 := ⟨⟨1, 0, 0⟩⟩
+private instance : Add C2 := ⟨fun x y => ⟨x.a + y.a, x.b + y.b, x.c + y.c⟩⟩
+private instance : Neg C2 := ⟨fun x => ⟨-x.a, -x.b, -x.c⟩⟩
+private instance : Mul C2 :=
+  ⟨fun x y => ⟨x.a * y.a + 2 * (x.b * y.c + x.c * y.b),
+    x.a * y.b + x.b * y.a + 2 * x.c * y.c,
+    x.a * y.c + x.b * y.b + x.c * y.a⟩⟩
 
-theorem mul_a (x y : Cubic) : (x * y).a = x.a * y.a + 2 * (x.b * y.c + x.c * y.b) := rfl
-theorem mul_b (x y : Cubic) : (x * y).b = x.a * y.b + x.b * y.a + 2 * x.c * y.c := rfl
-theorem mul_c (x y : Cubic) : (x * y).c = x.a * y.c + x.b * y.b + x.c * y.a := rfl
-theorem add_a (x y : Cubic) : (x + y).a = x.a + y.a := rfl
-theorem add_b (x y : Cubic) : (x + y).b = x.b + y.b := rfl
-theorem add_c (x y : Cubic) : (x + y).c = x.c + y.c := rfl
-theorem neg_a (x : Cubic) : (-x).a = -x.a := rfl
-theorem neg_b (x : Cubic) : (-x).b = -x.b := rfl
-theorem neg_c (x : Cubic) : (-x).c = -x.c := rfl
-theorem zero_a : (0 : Cubic).a = 0 := rfl
-theorem zero_b : (0 : Cubic).b = 0 := rfl
-theorem zero_c : (0 : Cubic).c = 0 := rfl
-theorem one_a : (1 : Cubic).a = 1 := rfl
-theorem one_b : (1 : Cubic).b = 0 := rfl
-theorem one_c : (1 : Cubic).c = 0 := rfl
+private lemma p3 : (0 : C2) = ⟨0, 0, 0⟩ := rfl
+private lemma q1 : (1 : C2) = ⟨1, 0, 0⟩ := rfl
+private lemma f7 (x y : C2) : x + y = ⟨x.a + y.a, x.b + y.b, x.c + y.c⟩ := rfl
+private lemma r5 (x : C2) : -x = ⟨-x.a, -x.b, -x.c⟩ := rfl
+private lemma d6 (x y : C2) : x * y =
+    ⟨x.a * y.a + 2 * (x.b * y.c + x.c * y.b),
+     x.a * y.b + x.b * y.a + 2 * x.c * y.c,
+     x.a * y.c + x.b * y.b + x.c * y.a⟩ := rfl
 
-instance : CommRing Cubic := by
-  apply CommRing.ofMinimalAxioms <;> intros <;>
-    apply ext <;> simp only [mul_a, mul_b, mul_c, add_a, add_b, add_c, neg_a, neg_b, neg_c,
-      zero_a, zero_b, zero_c, one_a, one_b, one_c] <;> ring
+private instance : CommRing C2 where
+  nsmul := nsmulRec; zsmul := zsmulRec
+  add_assoc _ _ _ := by simp only [f7, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  zero_add := fun ⟨_, _, _⟩ => by simp [p3, f7]
+  add_zero := fun ⟨_, _, _⟩ => by simp [p3, f7]
+  neg_add_cancel _ := by simp only [p3, f7, r5, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  add_comm _ _ := by simp only [f7, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  left_distrib _ _ _ := by simp only [f7, d6, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  right_distrib _ _ _ := by simp only [f7, d6, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  zero_mul _ := by simp only [p3, d6, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  mul_zero _ := by simp only [p3, d6, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  mul_assoc _ _ _ := by simp only [d6, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  one_mul := fun ⟨_, _, _⟩ => by simp [q1, d6]
+  mul_one := fun ⟨_, _, _⟩ => by simp [q1, d6]
+  mul_comm _ _ := by simp only [d6, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
 
-instance : Nontrivial Cubic := ⟨0, 1, by decide⟩
+private instance : Nontrivial C2 := ⟨⟨0, 1, by decide⟩⟩
 
-def scalar (z : ℤ) : Cubic := ⟨z, 0, 0⟩
+private lemma t3 (x y : C2) : x - y = ⟨x.a - y.a, x.b - y.b, x.c - y.c⟩ := by
+  rw [sub_eq_add_neg, f7, r5]; exact g0 (by ring) (by ring) (by ring)
 
-def intMap : ℤ →+* Cubic where
-  toFun := scalar
-  map_zero' := rfl
-  map_one' := rfl
-  map_add' := by intro x y; apply ext <;> simp [scalar, add_a, add_b, add_c]
-  map_mul' := by intro x y; apply ext <;> simp [scalar, mul_a, mul_b, mul_c]
+private lemma k8 (n : ℤ) : (n : C2) = ⟨n, 0, 0⟩ := by
+  refine Int.induction_on n rfl (fun i ih => ?_) (fun i ih => ?_)
+  · rw [Int.cast_add, Int.cast_one, ih, f7, q1]; exact g0 rfl (by ring) (by ring)
+  · rw [Int.cast_sub, Int.cast_one, ih, t3, q1]; exact g0 rfl (by ring) (by ring)
 
-theorem scalar_eq (z : ℤ) : scalar z = (z : Cubic) := map_intCast intMap z
-
-def norm (x : Cubic) : ℤ := x.a ^ 3 + 2 * x.b ^ 3 + 4 * x.c ^ 3 - 6 * x.a * x.b * x.c
-
-theorem norm_mul (x y : Cubic) : norm (x * y) = norm x * norm y := by
-  change (x.a * y.a + 2 * (x.b * y.c + x.c * y.b)) ^ 3 +
-    2 * (x.a * y.b + x.b * y.a + 2 * x.c * y.c) ^ 3 +
-    4 * (x.a * y.c + x.b * y.b + x.c * y.a) ^ 3 -
-    6 * (x.a * y.a + 2 * (x.b * y.c + x.c * y.b)) *
-      (x.a * y.b + x.b * y.a + 2 * x.c * y.c) *
-      (x.a * y.c + x.b * y.b + x.c * y.a) = _
-  simp only [norm]
-  ring
-
-theorem norm_one : norm 1 = 1 := rfl
-theorem norm_zero : norm 0 = 0 := rfl
-theorem norm_scalar (z : ℤ) : norm (scalar z) = z ^ 3 := by simp [norm, scalar]
-
-def adj (x : Cubic) : Cubic :=
+private def C2.N (x : C2) : ℤ := x.a ^ 3 + 2 * x.b ^ 3 + 4 * x.c ^ 3 - 6 * x.a * x.b * x.c
+private def C2.adj (x : C2) : C2 :=
   ⟨x.a ^ 2 - 2 * x.b * x.c, 2 * x.c ^ 2 - x.a * x.b, x.b ^ 2 - x.a * x.c⟩
+private def nr (x y z : ℝ) : ℝ := x ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * x * y * z
 
-theorem mul_adj (x : Cubic) : x * adj x = scalar (norm x) := by
-  apply ext <;> simp only [mul_a, mul_b, mul_c, adj, scalar, norm] <;> ring
+private lemma g7 (x y : C2) : (x * y).N = x.N * y.N := by simp only [C2.N, d6]; ring
+private lemma q5 (x : C2) (n : ℕ) : (x ^ n).N = x.N ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero]; rfl
+  | succ k ih => rw [pow_succ, g7, ih, pow_succ]
+private lemma t6 (x : C2) : x.adj.N = x.N ^ 2 := by simp only [C2.N, C2.adj]; ring
+private lemma s4 (x : C2) : x * x.adj = (x.N : C2) := by
+  rw [k8, d6]; exact g0 (by simp only [C2.N, C2.adj]; ring) (by simp only [C2.adj]; ring) (by simp only [C2.adj]; ring)
 
-theorem norm_adj (x : Cubic) : norm (adj x) = (norm x) ^ 2 := by
-  simp only [adj, norm]; ring
-
-theorem even_of_cube_even {z : ℤ} (hz : 2 ∣ z ^ 3) : 2 ∣ z :=
-  Int.prime_two.dvd_of_dvd_pow hz
-
-private theorem even_coordinates {x : Cubic} (hx : norm x = 0) :
-    2 ∣ x.a ∧ 2 ∣ x.b ∧ 2 ∣ x.c := by
-  rcases x with ⟨a, b, c⟩
-  change a ^ 3 + 2 * b ^ 3 + 4 * c ^ 3 - 6 * a * b * c = 0 at hx
-  have ha : 2 ∣ a := even_of_cube_even ⟨-b ^ 3 - 2 * c ^ 3 + 3 * a * b * c, by linarith⟩
-  obtain ⟨u, rfl⟩ := ha
-  have hb : 2 ∣ b := even_of_cube_even ⟨-2 * u ^ 3 - c ^ 3 + 3 * u * b * c, by nlinarith only [hx]⟩
-  obtain ⟨v, rfl⟩ := hb
-  have hc : 2 ∣ c := even_of_cube_even ⟨-u ^ 3 - 2 * v ^ 3 + 3 * u * v * c, by nlinarith only [hx]⟩
-  exact ⟨⟨_, rfl⟩, ⟨_, rfl⟩, hc⟩
-
-theorem eq_zero_of_norm_zero (x : Cubic) (hx : norm x = 0) : x = 0 := by
-  obtain ⟨⟨u, hu⟩, ⟨v, hv⟩, ⟨w, hw⟩⟩ := even_coordinates hx
-  by_cases h : u = 0 ∧ v = 0 ∧ w = 0
-  · rcases h with ⟨rfl, rfl, rfl⟩
-    exact ext (by simpa [zero_a] using hu) (by simpa [zero_b] using hv) (by simpa [zero_c] using hw)
-  · let y : Cubic := ⟨u, v, w⟩
-    have hy : norm y = 0 := by
-      dsimp [norm] at hx
-      rw [hu, hv, hw] at hx
-      dsimp [y, norm]
-      nlinarith only [hx]
-    have hsmall : u.natAbs + v.natAbs + w.natAbs < x.a.natAbs + x.b.natAbs + x.c.natAbs := by
-      rw [hu, hv, hw]
-      simp only [Int.natAbs_mul, show (2 : ℤ).natAbs = 2 from rfl]
-      have := Int.natAbs_eq_zero (a := u)
-      have := Int.natAbs_eq_zero (a := v)
-      have := Int.natAbs_eq_zero (a := w)
-      omega
-    have he := eq_zero_of_norm_zero y hy
-    exact False.elim (h ⟨congrArg Cubic.a he, congrArg Cubic.b he, congrArg Cubic.c he⟩)
-termination_by x.a.natAbs + x.b.natAbs + x.c.natAbs
-decreasing_by exact hsmall
-
-end CubicRing
-
-namespace NormCover
-
-structure Box where
-  lo : ℚ
-  hi : ℚ
-
-def Box.contains (I : Box) (x : ℚ) : Prop := I.lo ≤ x ∧ x ≤ I.hi
-
-def Box.mul (I J : Box) : Box :=
-  ⟨min (min (I.lo * J.lo) (I.lo * J.hi)) (min (I.hi * J.lo) (I.hi * J.hi)),
-   max (max (I.lo * J.lo) (I.lo * J.hi)) (max (I.hi * J.lo) (I.hi * J.hi))⟩
-
-private theorem linear_between {x l h s : ℚ} {I : Box} (hx : l ≤ x ∧ x ≤ h)
-    (hl : I.contains (l * s)) (hh : I.contains (h * s)) : I.contains (x * s) := by
-  rcases le_total 0 s with hs | hs
-  · exact ⟨hl.1.trans (mul_le_mul_of_nonneg_right hx.1 hs),
-      (mul_le_mul_of_nonneg_right hx.2 hs).trans hh.2⟩
-  · exact ⟨hh.1.trans (mul_le_mul_of_nonpos_right hx.2 hs),
-      (mul_le_mul_of_nonpos_right hx.1 hs).trans hl.2⟩
-
-theorem Box.contains_mul {I J : Box} {x y : ℚ} (hx : I.contains x) (hy : J.contains y) :
-    (I.mul J).contains (x * y) := by
-  apply linear_between hx
-  all_goals rw [mul_comm _ y]; apply linear_between hy
-  all_goals
-    dsimp only [Box.mul, Box.contains]
-    simp only [min_le_iff, le_max_iff]
-    constructor <;> first
-      | left; left; exact le_of_eq (mul_comm ..)
-      | left; right; exact le_of_eq (mul_comm ..)
-      | right; left; exact le_of_eq (mul_comm ..)
-      | right; right; exact le_of_eq (mul_comm ..)
-
-def cell (i : Fin 6) (u : Fin 2) : Box :=
-  let a : ℚ := (i.val : ℚ) - 6 * (u.val : ℚ)
-  ⟨a, a + 1⟩
-
-def good (I J K : Box) : Prop :=
-  let P := (I.mul J).mul K
-  (-216 : ℚ) < I.lo ^ 3 + 2 * J.lo ^ 3 + 4 * K.lo ^ 3 - 6 * P.hi ∧
-    I.hi ^ 3 + 2 * J.hi ^ 3 + 4 * K.hi ^ 3 - 6 * P.lo < 216
-
-instance (I J K : Box) : Decidable (good I J K) := by unfold good; infer_instance
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
-theorem cells_cover : ∀ i j k : Fin 6, ∃ u v w : Fin 2,
-    good (cell i u) (cell j v) (cell k w) := by decide +kernel
-
-private theorem choose_cell (x : ℚ) :
-    ∃ n : ℤ, ∃ i : Fin 6, (i.val : ℚ) ≤ 6 * (x - n) ∧ 6 * (x - n) ≤ i.val + 1 := by
-  let n := ⌊x⌋
-  let r := 6 * (x - (n : ℚ))
-  have hn := Int.floor_le x
-  have hn' := Int.lt_floor_add_one x
-  have hr : 0 ≤ r := by change 0 ≤ 6 * (x - ↑⌊x⌋); linarith
-  have hr' : r < 6 := by change 6 * (x - ↑⌊x⌋) < 6; linarith
-  have hi : 0 ≤ ⌊r⌋ := Int.floor_nonneg.mpr hr
-  have hi' : ⌊r⌋ < 6 := (Int.floor_lt).mpr (by exact_mod_cast hr')
-  refine ⟨n, ⟨⌊r⌋.toNat, by omega⟩, ?_, ?_⟩
-  · change (⌊r⌋.toNat : ℚ) ≤ r
-    rw [← Int.cast_natCast, Int.toNat_of_nonneg hi]
-    exact Int.floor_le r
-  · change r ≤ (⌊r⌋.toNat : ℚ) + 1
-    rw [← Int.cast_natCast, Int.toNat_of_nonneg hi]
-    exact (Int.lt_floor_add_one r).le
-
-private theorem shifted_cell {x : ℚ} {n : ℤ} {i : Fin 6}
-    (h : (i.val : ℚ) ≤ 6 * (x - n) ∧ 6 * (x - n) ≤ i.val + 1) (u : Fin 2) :
-    (cell i u).contains (6 * (x - ((n + (u.val : ℤ) : ℤ) : ℚ))) := by
-  dsimp [cell, Box.contains]
-  push_cast
-  constructor <;> linarith [h.1, h.2]
-
-def form (x y z : ℚ) : ℚ := x ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * x * y * z
-
-private theorem bound {I J K : Box} (hg : good I J K) {x y z : ℚ}
-    (hx : I.contains x) (hy : J.contains y) (hz : K.contains z) :
-    |form x y z| < 216 := by
-  have hp := Box.contains_mul (Box.contains_mul hx hy) hz
-  have cube_mono : Monotone (fun v : ℚ => v ^ 3) := (by decide : Odd 3).strictMono_pow.monotone
-  rcases hg with ⟨hl, hh⟩
-  apply abs_lt.mpr
-  dsimp [form]
-  constructor
-  · linarith only [cube_mono hx.1, cube_mono hy.1, cube_mono hz.1, hp.2, hl]
-  · linarith only [cube_mono hx.2, cube_mono hy.2, cube_mono hz.2, hp.1, hh]
-
-theorem round (x y z : ℚ) : ∃ a b c : ℤ, |form (x - a) (y - b) (z - c)| < 1 := by
-  obtain ⟨n, i, hi⟩ := choose_cell x
-  obtain ⟨m, j, hj⟩ := choose_cell y
-  obtain ⟨l, k, hk⟩ := choose_cell z
-  obtain ⟨u, v, w, h⟩ := cells_cover i j k
-  refine ⟨n + u.val, m + v.val, l + w.val, ?_⟩
-  have hb := bound h (shifted_cell hi u) (shifted_cell hj v) (shifted_cell hk w)
-  have scale (A B C : ℚ) : form (6 * A) (6 * B) (6 * C) = 216 * form A B C := by
-    dsimp [form]; ring
-  rw [scale, abs_mul] at hb
-  norm_num at hb
-  push_cast
-  exact hb
-
-end NormCover
-
-namespace CubicRing
-
-theorem division (x y : Cubic) (hy : y ≠ 0) :
-    ∃ t : Cubic, |norm (x - y * t)| < |norm y| := by
-  let d := norm y
-  let e := x * adj y
-  have hdi : d ≠ 0 := fun h => hy (eq_zero_of_norm_zero y h)
-  have hd : (d : ℚ) ≠ 0 := by exact_mod_cast hdi
-  obtain ⟨u, v, w, h⟩ := NormCover.round (e.a / d) (e.b / d) (e.c / d)
-  let t : Cubic := ⟨u, v, w⟩
-  refine ⟨t, ?_⟩
-  have he : (x - y * t) * adj y = e - scalar d * t := by
-    dsimp only [e, d]
-    rw [← mul_adj]; ring
-  have hn : norm (x - y * t) * d ^ 2 = norm (e - scalar d * t) := by
-    rw [← he, norm_mul, norm_adj]
-  have hc : (norm (e - scalar d * t) : ℚ) =
-      (d : ℚ) ^ 3 * NormCover.form (e.a / d - u) (e.b / d - v) (e.c / d - w) := by
-    simp only [sub_eq_add_neg, norm, add_a, add_b, add_c, neg_a, neg_b, neg_c, mul_a, mul_b, mul_c,
-      scalar, t, Int.cast_add, Int.cast_neg, Int.cast_mul, Int.cast_pow, Int.cast_zero,
-      Int.cast_ofNat, NormCover.form]
-    field_simp
-    ring
-  have hnq : (norm (x - y * t) : ℚ) * (d : ℚ) ^ 2 = (norm (e - scalar d * t) : ℚ) := by
-    exact_mod_cast hn
-  have hr : (norm (x - y * t) : ℚ) / d = NormCover.form (e.a / d - u) (e.b / d - v) (e.c / d - w) := by
-    apply (div_eq_iff hd).2
-    apply mul_right_cancel₀ (pow_ne_zero 2 hd)
-    linear_combination hnq.trans hc
-  rw [← hr, abs_div, div_lt_one (abs_pos.mpr hd)] at h
-  exact_mod_cast h
-
-noncomputable def quotient (x y : Cubic) : Cubic :=
-  if h : y = 0 then 0 else (division x y h).choose
-
-noncomputable instance : EuclideanDomain Cubic where
-  quotient := quotient
-  quotient_zero _ := dif_pos rfl
-  remainder x y := x - y * quotient x y
-  quotient_mul_add_remainder_eq x y := by ring
-  r x y := (norm x).natAbs < (norm y).natAbs
-  r_wellFounded := (measure fun x : Cubic => (norm x).natAbs).wf
-  remainder_lt x y hy := by
-    rw [quotient, dif_neg hy]
-    have transfer (a b : ℤ) (h : |a| < |b|) : a.natAbs < b.natAbs := by
-      simp only [Int.abs_eq_natAbs] at h
-      exact_mod_cast h
-    exact transfer _ _ (division x y hy).choose_spec
-  mul_left_not_lt x y hy := by
-    rw [norm_mul, Int.natAbs_mul]
-    have hb := Nat.pos_of_ne_zero (fun h => hy (eq_zero_of_norm_zero _ (Int.natAbs_eq_zero.mp h)))
-    nlinarith only [Nat.mul_le_mul_left (norm x).natAbs hb]
-
-noncomputable def root : ℝ := (2 : ℝ) ^ ((3 : ℝ)⁻¹)
-
-theorem root_cube : root ^ 3 = 2 :=
-  Real.rpow_inv_natCast_pow (n := 3) (by norm_num) (by decide)
-
-theorem root_bounds : 1 < root ∧ root < 13 / 10 := by
-  have h := root_cube
-  have hm : StrictMono (fun t : ℝ => t ^ 3) := (by decide : Odd 3).strictMono_pow
-  exact ⟨hm.lt_iff_lt.mp (by norm_num [h]), hm.lt_iff_lt.mp (by norm_num [h])⟩
-
-noncomputable def realValue : Cubic →+* ℝ where
-  toFun x := x.a + x.b * root + x.c * root ^ 2
-  map_zero' := by simp [zero_a, zero_b, zero_c]
-  map_one' := by simp [one_a, one_b, one_c]
-  map_add' := by intro x y; simp only [add_a, add_b, add_c, Int.cast_add]; ring
-  map_mul' := by
-    intro x y
-    simp only [mul_a, mul_b, mul_c, Int.cast_add, Int.cast_mul, Int.cast_ofNat]
-    linear_combination -((x.b : ℝ) * y.c + x.c * y.b + x.c * y.c * root) * root_cube
-
-def normHom : Cubic →* ℤ where
-  toFun := norm
-  map_one' := norm_one
-  map_mul' := norm_mul
-
-theorem unit_norm (u : Cubicˣ) : norm (u : Cubic) = 1 ∨ norm (u : Cubic) = -1 :=
-  Int.isUnit_iff.mp (u.isUnit.map normHom)
-
-def epsilon : Cubicˣ := ⟨⟨1, 1, 1⟩, ⟨-1, 1, 0⟩, by decide, by decide⟩
-
-theorem epsilon_value : realValue (epsilon : Cubic) = 1 + root + root ^ 2 := by
-  norm_num [realValue, epsilon]
-
-private theorem epsilon_bounds : 1 < realValue (epsilon : Cubic) ∧ realValue (epsilon : Cubic) < 4 := by
-  rw [epsilon_value]
-  have h := root_bounds
-  constructor
-  · nlinarith only [h.1, sq_nonneg root]
-  · have hs : root ^ 2 < (13 / 10 : ℝ) ^ 2 :=
-      pow_lt_pow_left₀ h.2 (by linarith [h.1]) (by decide)
+private lemma u3 (x : C2) : x.N = 0 ↔ x = 0 := by
+  have st : ∀ p q r : ℤ, p ^ 3 + 2 * q ^ 3 + 4 * r ^ 3 - 6 * p * q * r = 0 →
+      ∃ p', p = 2 * p' ∧ q ^ 3 + 2 * r ^ 3 + 4 * p' ^ 3 - 6 * q * r * p' = 0 := fun p q r h0 => by
+    have h2p : (2 : ℤ) ∣ p := Int.prime_two.dvd_of_dvd_pow (n := 3)
+      (⟨-(q ^ 3 + 2 * r ^ 3 - 3 * p * q * r), by linear_combination h0⟩ : (2 : ℤ) ∣ p ^ 3)
+    obtain ⟨p', rfl⟩ := h2p
+    refine ⟨p', rfl, ?_⟩
+    have : 2 * (q ^ 3 + 2 * r ^ 3 + 4 * p' ^ 3 - 6 * q * r * p') = 0 := by linear_combination h0
     linarith
+  have aux : ∀ n : ℕ, ∀ a b c : ℤ, a.natAbs + b.natAbs + c.natAbs = n →
+      a ^ 3 + 2 * b ^ 3 + 4 * c ^ 3 - 6 * a * b * c = 0 → a = 0 ∧ b = 0 ∧ c = 0 := by
+    intro n; induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro a b c hs h0
+      by_cases hz : a = 0 ∧ b = 0 ∧ c = 0
+      · exact hz
+      · obtain ⟨a', rfl, h1⟩ := st a b c h0; obtain ⟨b', rfl, h2⟩ := st b c a' h1
+        obtain ⟨c', rfl, h3⟩ := st c a' b' h2
+        obtain ⟨ha', hb', hc'⟩ := ih _ (by omega) a' b' c' rfl h3
+        exact ⟨by rw [ha']; rfl, by rw [hb']; rfl, by rw [hc']; rfl⟩
+  exact ⟨fun h => by obtain ⟨ha, hb, hc⟩ := aux _ x.a x.b x.c rfl h; exact g0 ha hb hc, by rintro rfl; rfl⟩
 
-private theorem coord_choices (n : ℤ) (t S : ℝ) (ht : 1 ≤ t)
-    (hs : 1 ≤ S ∧ S < 4) (hc : (3 * ((n : ℝ) * t) - S) ^ 2 ≤ 2 ^ 2) : n = 0 ∨ n = 1 := by
-  obtain ⟨hl, hh⟩ := abs_le_of_sq_le_sq' hc (by norm_num : (0 : ℝ) ≤ 2)
-  by_contra! h
-  rcases (show n ≤ -1 ∨ 2 ≤ n by omega) with hn | hn
-  · have hn' : (n : ℝ) ≤ -1 := by exact_mod_cast hn
-    have := mul_le_mul_of_nonneg_right hn' (by linarith : 0 ≤ t)
-    linarith [hs.1]
-  · have hn' : 2 ≤ (n : ℝ) := by exact_mod_cast hn
-    have := mul_le_mul_of_nonneg_right hn' (by linarith : 0 ≤ t)
-    linarith [hs.2]
+private lemma u1 {x y z : ℝ} (hx : |x| ≤ 1 / 2) (hy : |y| ≤ 1 / 2) (hz : |z| ≤ 1 / 2) :
+    ∃ d : ℤ, |nr (x + d) y z| < 1 := by
+  have half : ∀ {x y z : ℝ}, |x| ≤ 1 / 2 → |y| ≤ 1 / 2 → |z| ≤ 1 / 2 → 1 ≤ nr x y z →
+      ∃ d : ℤ, |nr (x + d) y z| < 1 := by
+    intro x y z hx hy hz hN
+    rw [abs_le] at hx hy hz; dsimp only [nr] at hN
+    have hc : ∀ r : ℝ, r ≤ 1 / 2 → r ^ 3 ≤ 1 / 8 := fun r hr => by
+      have h1 : (1 : ℝ) / 8 - r ^ 3 = (1 / 2 - r) * ((r + 1 / 4) ^ 2 + 3 / 16) := by ring
+      have h2 : 0 ≤ (1 / 2 - r) * ((r + 1 / 4) ^ 2 + 3 / 16) :=
+        mul_nonneg (by linarith) (by nlinarith [sq_nonneg (r + 1 / 4)])
+      linarith
+    have h8x := hc x hx.2; have h8y := hc y hy.2; have h8z := hc z hz.2
+    have hzp : 0 < z := by
+      by_contra hle; set w := -z
+      have h6 : 6 * x * y * w ≤ 3 / 2 * w := by
+        have hxy : x * y ≤ 1 / 4 := by nlinarith [sq_nonneg (x - y)]
+        nlinarith [show 0 ≤ w by linarith]
+      have hid : 5 / 8 - 3 / 2 * w + 4 * w ^ 3 = (4 * w - 1) ^ 2 * (2 * w + 1) / 8 + (2 - 3 * w) / 4 := by ring
+      have hNw : x ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * x * y * z = x ^ 3 + 2 * y ^ 3 - 4 * w ^ 3 + 6 * x * y * w := by
+        dsimp [w]; ring
+      have hp1 : 0 ≤ (4 * w - 1) ^ 2 * (2 * w + 1) := mul_nonneg (sq_nonneg _) (by linarith)
+      linarith [hN, hNw, h8x, h8y, h6, hid, hp1]
+    have hxy : x * y < 0 := by by_contra h0; nlinarith [hN, h8x, h8y, h8z, hzp]
+    rcases lt_or_gt_of_ne (show x ≠ 0 by intro h; rw [h, zero_mul] at hxy; linarith) with hxn | hxp
+    · have hyp : 0 < y := by nlinarith
+      have h6yz : 6 * y * z ≤ 3 / 2 := by nlinarith
+      refine ⟨1, abs_lt.mpr ⟨?_, ?_⟩⟩ <;> dsimp only [nr] <;> push_cast
+      · have hid : ((x + 1) ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * (x + 1) * y * z) -
+            (x ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * x * y * z) = 3 * (x + 1 / 2) ^ 2 + 1 / 4 - 6 * y * z := by ring
+        linarith [hN, hid, h6yz, sq_nonneg (x + 1 / 2)]
+      · have hx3 : x ^ 3 < 0 := by rw [pow_succ]; exact mul_neg_of_pos_of_neg (sq_pos_of_ne_zero hxn.ne) hxn
+        have h89 : 6 * x * y * z < -1 / 4 := by linarith [hN, hx3, h8y, h8z]
+        have h30 : 1 / 2 < 6 * y * z := by
+          have h1 := mul_le_mul_of_nonneg_right (show -x ≤ 1 / 2 by linarith) (show 0 ≤ 6 * y * z by nlinarith)
+          have h2 : (-x) * (6 * y * z) = -(6 * x * y * z) := by ring
+          linarith
+        have hq : x ^ 2 + x + 1 - 6 * y * z < 1 / 2 := by
+          have hx1 : x * (x + 1) < 0 := mul_neg_of_neg_of_pos hxn (by linarith)
+          linarith [h30, show x ^ 2 + x = x * (x + 1) by ring]
+        have hf : (2 * x + 1) * (x ^ 2 + x + 1 - 6 * y * z) < 1 / 2 := by
+          by_cases hqn : x ^ 2 + x + 1 - 6 * y * z ≤ 0
+          · linarith [mul_nonpos_of_nonneg_of_nonpos (show 0 ≤ 2 * x + 1 by linarith) hqn]
+          · have := mul_le_mul_of_nonneg_right (show 2 * x + 1 ≤ 1 by linarith) (show 0 ≤ x ^ 2 + x + 1 - 6 * y * z by linarith)
+            linarith
+        have hid : ((x + 1) ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * (x + 1) * y * z) +
+            (x ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * x * y * z) =
+            (2 * x + 1) * (x ^ 2 + x + 1 - 6 * y * z) + 4 * y ^ 3 + 8 * z ^ 3 := by ring
+        linarith [hN, hid, hf, h8y, h8z]
+    · have hyn : y < 0 := by nlinarith
+      have h11 : -(6 * y * z) ≤ 3 / 2 := by nlinarith
+      have hy3 : y ^ 3 < 0 := by rw [pow_succ]; exact mul_neg_of_pos_of_neg (sq_pos_of_ne_zero hyn.ne) hyn
+      have hx14 : 1 / 4 < x := by
+        have h1 : 3 / 8 < -(6 * x * y * z) := by linarith [hN, h8x, hy3, h8z]
+        have h2 := mul_le_mul_of_nonneg_left h11 hxp.le
+        have h3 : x * -(6 * y * z) = -(6 * x * y * z) := by ring
+        linarith
+      refine ⟨-1, abs_lt.mpr ⟨?_, ?_⟩⟩ <;> dsimp only [nr] <;> push_cast
+      · have hid : (x ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * x * y * z) -
+            ((x + -1) ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * (x + -1) * y * z) =
+            1 / 4 + 3 * (1 / 2 - x) ^ 2 - 6 * y * z := by ring
+        have hsq : (1 / 2 - x) ^ 2 < 1 / 16 := by nlinarith [hx14, hx.2]
+        linarith [hN, hid, hsq, h11]
+      · have hx1n : x + -1 < 0 := by linarith
+        have hx13 : (x + -1) ^ 3 < 0 := by rw [pow_succ]; exact mul_neg_of_pos_of_neg (sq_pos_of_ne_zero hx1n.ne) hx1n
+        have h70 : 0 < 6 * (x + -1) * y * z := by
+          have : 0 < (x + -1) * y := mul_pos_of_neg_of_neg hx1n hyn
+          nlinarith [mul_pos this hzp]
+        linarith [hx13, hy3, h8z, h70]
+  by_cases h1 : 1 ≤ nr x y z
+  · exact half hx hy hz h1
+  · by_cases h2 : nr x y z ≤ -1
+    · have h59 : 1 ≤ nr (-x) (-y) (-z) := by
+        have : nr (-x) (-y) (-z) = -nr x y z := by dsimp [nr]; ring
+        linarith
+      obtain ⟨d, hd⟩ := half (by rwa [abs_neg]) (by rwa [abs_neg]) (by rwa [abs_neg]) h59
+      refine ⟨-d, ?_⟩
+      have hsym : nr (x + (-d : ℤ)) y z = -nr (-x + d) (-y) (-z) := by dsimp [nr]; push_cast; ring
+      rwa [hsym, abs_neg]
+    · exact ⟨0, by push_cast; rw [add_zero]; exact abs_lt.mpr ⟨by linarith, by linarith⟩⟩
 
-theorem unit_in_interval (u : Cubicˣ) (hl : 1 ≤ realValue (u : Cubic))
-    (hh : realValue (u : Cubic) < realValue (epsilon : Cubic)) : u = 1 := by
-  let x : Cubic := u
-  let A : ℝ := x.a
-  let B : ℝ := x.b * root
-  let C : ℝ := x.c * root ^ 2
-  let S := A + B + C
-  let Q := A ^ 2 + B ^ 2 + C ^ 2 - A * B - A * C - B * C
-  have hN : S * Q = (norm x : ℝ) := by
-    dsimp only [S, Q, A, B, C, norm]
-    push_cast
-    linear_combination ((x.b : ℝ) ^ 3 + (x.c : ℝ) ^ 3 * (root ^ 3 + 2) - 3 * x.a * x.b * x.c) * root_cube
-  have hs : 1 ≤ S ∧ S < 4 := ⟨hl, hh.trans epsilon_bounds.2⟩
-  have hQ : 0 ≤ Q := by
-    dsimp only [Q]
-    nlinarith only [sq_nonneg (A - B), sq_nonneg (A - C), sq_nonneg (B - C)]
-  have norm1 : norm x = 1 := by
-    rcases unit_norm u with h | h
-    · exact h
-    · change norm x = -1 at h
-      rw [h] at hN
-      norm_num at hN
-      nlinarith [mul_nonneg (show 0 ≤ S by linarith [hs.1]) hQ]
-  have hQ' : Q ≤ 1 := by
-    rw [norm1, Int.cast_one] at hN
-    nlinarith [mul_nonneg (show 0 ≤ S - 1 by linarith [hs.1]) hQ]
-  have coeff (D E F : ℝ) (hS : S = D + E + F) (hq : Q = D ^ 2 + E ^ 2 + F ^ 2 - D * E - D * F - E * F) :
-      (3 * D - S) ^ 2 ≤ 2 ^ 2 := by
-    rw [hS]
-    rw [hq] at hQ'
-    nlinarith only [hQ', sq_nonneg (E - F)]
-  have aa := coeff A B C rfl rfl
-  have bb := coeff B A C (by dsimp [S]; ring) (by dsimp [Q]; ring)
-  have cc := coeff C A B (by dsimp [S]; ring) (by dsimp [Q]; ring)
-  have ha := coord_choices x.a 1 S le_rfl hs (by simpa [A] using aa)
-  have hb := coord_choices x.b root S root_bounds.1.le hs bb
-  have hc := coord_choices x.c (root ^ 2) S (by nlinarith [root_bounds.1, sq_nonneg (root - 1)]) hs cc
-  change realValue x < realValue (epsilon : Cubic) at hh
-  have hval : realValue x = (x.a : ℝ) + x.b * root + x.c * root ^ 2 := rfl
-  rw [epsilon_value, hval] at hh
-  dsimp only [norm] at norm1
-  apply Units.ext
-  change x = 1
-  rcases ha with ha | ha <;> rcases hb with hb | hb <;> rcases hc with hc | hc <;>
-    first | exact ext ha hb hc | solve | norm_num [ha, hb, hc] at norm1 | simp [ha, hb, hc] at hh
-
-private theorem realValue_zpow (u : Cubicˣ) (n : ℤ) :
-    realValue ((u ^ n : Cubicˣ) : Cubic) = realValue (u : Cubic) ^ n := by
-  change ((Units.map realValue.toMonoidHom (u ^ n) : ℝˣ) : ℝ) = _
-  rw [map_zpow, Units.val_zpow_eq_zpow_val]
-  rfl
-
-private theorem positive_units (u : Cubicˣ) (hu : 0 < realValue (u : Cubic)) :
-    ∃ n : ℤ, u = epsilon ^ n := by
-  obtain ⟨n, hn, hn'⟩ := exists_mem_Ico_zpow hu epsilon_bounds.1
-  let v : Cubicˣ := u / epsilon ^ n
-  have epos : 0 < realValue (epsilon : Cubic) := lt_trans zero_lt_one epsilon_bounds.1
-  have vp : realValue (v : Cubic) = realValue (u : Cubic) / realValue (epsilon : Cubic) ^ n := by
-    change realValue ((u : Cubic) * ↑((epsilon ^ n)⁻¹ : Cubicˣ)) = _
-    rw [map_mul, map_units_inv, realValue_zpow, div_eq_mul_inv]
-  have hvl : 1 ≤ realValue (v : Cubic) := by
-    rw [vp, le_div_iff₀ (zpow_pos epos _), one_mul]
-    exact hn
-  have hvh : realValue (v : Cubic) < realValue (epsilon : Cubic) := by
-    rw [vp, div_lt_iff₀ (zpow_pos epos _)]
-    rwa [zpow_add_one₀ epos.ne', mul_comm] at hn'
-  have hv := unit_in_interval v hvl hvh
-  exact ⟨n, div_eq_one.mp hv⟩
-
-theorem all_units (u : Cubicˣ) : ∃ n : ℤ, u = epsilon⁻¹ ^ n ∨ u = -(epsilon⁻¹ ^ n) := by
-  have hne : realValue (u : Cubic) ≠ 0 := (u.isUnit.map realValue).ne_zero
-  rcases lt_or_gt_of_ne hne with h | h
-  · have hn : 0 < realValue ((-u : Cubicˣ) : Cubic) := by simpa using h
-    obtain ⟨n, hn⟩ := positive_units (-u) hn
-    refine ⟨-n, Or.inr ?_⟩
-    rw [inv_zpow, zpow_neg, inv_inv, ← hn, neg_neg]
-  · obtain ⟨n, hn⟩ := positive_units u h
-    refine ⟨-n, Or.inl ?_⟩
-    rw [inv_zpow, zpow_neg, inv_inv, hn]
-
-def alpha : Cubic := ⟨0, 1, 0⟩
-
-theorem alpha_cubed : alpha ^ 3 = 2 := by decide
-
-theorem unit_mod_23 (v : Cubicˣ) :
-    ∃ i : Fin 23, ∃ w : Cubicˣ, v = epsilon⁻¹ ^ i.val * w ^ 23 := by
-  obtain ⟨n, hn | hn⟩ := all_units v
-  · let r : ℕ := (n % 23).toNat
-    have hr0 : 0 ≤ n % 23 := Int.emod_nonneg n (by decide)
-    have hr23 : n % 23 < 23 := Int.emod_lt_of_pos n (by decide)
-    have hr_lt : r < 23 := by omega
-    have hnr : n = (r : ℤ) + (n / 23) * 23 := by
-      dsimp [r]
-      omega
-    refine ⟨⟨r, hr_lt⟩, epsilon⁻¹ ^ (n / 23), ?_⟩
-    have hsplit : epsilon⁻¹ ^ n = epsilon⁻¹ ^ r * (epsilon⁻¹ ^ (n / 23)) ^ 23 := by
-      conv_lhs => rw [hnr]
-      rw [zpow_add, zpow_mul]
-      simp [zpow_natCast]
-    exact hn.trans hsplit
-  · let r : ℕ := (n % 23).toNat
-    have hr0 : 0 ≤ n % 23 := Int.emod_nonneg n (by decide)
-    have hr23 : n % 23 < 23 := Int.emod_lt_of_pos n (by decide)
-    have hr_lt : r < 23 := by omega
-    have hnr : n = (r : ℤ) + (n / 23) * 23 := by
-      dsimp [r]
-      omega
-    refine ⟨⟨r, hr_lt⟩, -(epsilon⁻¹ ^ (n / 23)), ?_⟩
-    have hsplit : -(epsilon⁻¹ ^ n) = epsilon⁻¹ ^ r * (-(epsilon⁻¹ ^ (n / 23))) ^ 23 := by
-      rw [(by decide : Odd 23).neg_pow, mul_neg]
-      congr 1
-      conv_lhs => rw [hnr]
-      rw [zpow_add, zpow_mul]
-      simp [zpow_natCast]
-    exact hn.trans hsplit
-
-private theorem unit_mod_squares (v : Cubicˣ) : ∃ w : Cubicˣ,
-    v = w ^ 2 ∨ v = -(w ^ 2) ∨ v = epsilon⁻¹ * w ^ 2 ∨ v = -(epsilon⁻¹ * w ^ 2) := by
-  obtain ⟨m, hm⟩ := all_units v
-  let w := epsilon⁻¹ ^ (m / 2)
-  have he : (epsilon⁻¹) ^ m = (epsilon⁻¹) ^ (m % 2) * w ^ 2 := by
-    dsimp [w]
-    rw [← zpow_natCast (epsilon⁻¹ ^ (m / 2)) 2, ← zpow_mul, ← zpow_add]
-    congr 1
-    omega
-  refine ⟨w, ?_⟩
-  have modtwo : m % 2 = 0 ∨ m % 2 = 1 := by omega
-  rcases modtwo with e | e <;> rw [he, e] at hm
-  · simp only [zpow_zero, one_mul] at hm
-    exact hm.imp_right Or.inl
-  · simp only [zpow_one] at hm
-    exact Or.inr (Or.inr hm)
-
-private theorem odd_unit_coeff (z : Cubic) :
-    Even ((((epsilon⁻¹ : Cubicˣ) : Cubic) * z ^ 2).a + (((epsilon⁻¹ : Cubicˣ) : Cubic) * z ^ 2).b) := by
-  refine ⟨2 * z.a * z.c + z.b ^ 2 - z.a * z.b - z.c ^ 2, ?_⟩
-  simp [epsilon, pow_two, mul_a, mul_b, mul_c]
-  ring
-
-theorem integral_square {x y v : Cubic} (rel : IsRelPrime x y)
-    (hp : x * y = v ^ 2) (pos : 0 < norm x) (ho : x.a % 2 = 1) (he : x.b % 2 = 0) :
-    ∃ w : Cubic, w ^ 2 = x := by
-  let _ := IsBezout.toGCDDomain Cubic
-  obtain ⟨w, u, hw⟩ := exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr rel) hp
-  obtain ⟨t, h | h | h | h⟩ := unit_mod_squares u
-  · exact ⟨w * (t : Cubic), by simpa only [mul_pow, Units.val_pow_eq_pow_val, h] using hw⟩
-  · let z := w * (t : Cubic)
-    have hz : -(z ^ 2) = x := by
-      simpa only [z, mul_pow, h, Units.val_neg, Units.val_pow_eq_pow_val, mul_neg] using hw
-    have normneg (a : Cubic) : norm (-a) = -norm a := by simp [norm, neg_a, neg_b, neg_c]; ring
-    rw [← hz, normneg, pow_two, norm_mul] at pos
-    nlinarith [sq_nonneg (norm z)]
-  · let z := w * (t : Cubic)
-    have hz : ((epsilon⁻¹ : Cubicˣ) : Cubic) * z ^ 2 = x := by
-      rw [← hw, h, Units.val_mul, Units.val_pow_eq_pow_val]
-      dsimp [z]; ring
-    obtain ⟨a, ha⟩ := odd_unit_coeff z
-    rw [hz] at ha
-    omega
-  · let z := w * (t : Cubic)
-    have hz : -(((epsilon⁻¹ : Cubicˣ) : Cubic) * z ^ 2) = x := by
-      rw [← hw, h, Units.val_neg, Units.val_mul, Units.val_pow_eq_pow_val]
-      dsimp [z]; ring
-    obtain ⟨a, ha⟩ := odd_unit_coeff z
-    rw [← hz, neg_a] at ho
-    rw [← hz, neg_b] at he
-    omega
-
-theorem coprime_three_of_cube_add_pow {a b : ℤ} {q j n : ℕ} (hn : 2 ≤ n)
-    (hj : j = 1 ∨ j = 2) (heq : a ^ 3 + b ^ n = (2 : ℤ) ^ (3 * q + j)) :
-    IsCoprime (3 : ℤ) b := by
-  apply (show Prime (3 : ℤ) by norm_num).irreducible.coprime_iff_not_dvd.mpr
-  intro db
-  have nine : (9 : ℤ) ∣ b ^ n :=
-    (show (9 : ℤ) = 3 ^ 2 by norm_num) ▸
-      (pow_dvd_pow_of_dvd db 2).trans (pow_dvd_pow b hn)
-  have eqn : a ^ 3 + b ^ n = 2 ^ j * ((2 : ℤ) ^ q) ^ 3 := by
-    rw [← pow_mul, Nat.mul_comm q 3, ← pow_add, Nat.add_comm]
-    exact heq
-  have tab : ∀ x y : ZMod 9, x ^ 3 = 2 * y ^ 3 ∨ x ^ 3 = 4 * y ^ 3 → y ^ 3 = 0 := by
-    decide +kernel
-  have he := congrArg (fun w : ℤ => (w : ZMod 9)) eqn
-  have zero := (ZMod.intCast_zmod_eq_zero_iff_dvd ..).mpr nine
-  push_cast at he zero
-  rw [zero, add_zero] at he
-  have : Fact (1 < 9) := ⟨by decide⟩
-  have htwo : IsUnit (2 : ZMod 9) := ⟨⟨2, 5, by decide, by decide⟩, rfl⟩
-  exact ((htwo.pow q).pow 3).ne_zero (tab _ _ (by
-    rcases hj with rfl | rfl
-    · exact Or.inl (by simpa using he)
-    · exact Or.inr (by simpa only [show (2 : ZMod 9) ^ 2 = 4 by decide] using he)))
-
-end CubicRing
-
-open CubicRing
-
-namespace Part1
-
-def modPow (b : ℕ) : ℕ → ℕ → ℕ
-  | 0, m => 1 % m
-  | e + 1, m => (b * modPow b e m) % m
-
-theorem modPow_lt {b e p : ℕ} (hp : 1 < p) : modPow b e p < p := by
-  cases e <;> exact Nat.mod_lt _ (by omega)
-
-theorem modPow_cast (b e p : ℕ) : ((modPow b e p : ℕ) : ZMod p) = (b : ZMod p) ^ e := by
-  induction e with
-  | zero => simp [modPow]
-  | succ e ih =>
-    simp only [modPow, ZMod.natCast_mod, Nat.cast_mul, ih, pow_succ']
-
-def evalMod (p : ℕ) (r : ZMod p) (hr : r ^ 3 = 2) : Cubic →+* ZMod p where
-  toFun x := (x.a : ZMod p) + (x.b : ZMod p) * r + (x.c : ZMod p) * r ^ 2
-  map_zero' := by simp [zero_a, zero_b, zero_c]
-  map_one' := by simp [one_a, one_b, one_c]
-  map_add' := by intro x y; simp only [add_a, add_b, add_c, Int.cast_add]; ring
-  map_mul' := by
-    intro x y
-    simp only [mul_a, mul_b, mul_c, Int.cast_add, Int.cast_mul, Int.cast_ofNat]
-    linear_combination -((x.b : ZMod p) * y.c + x.c * y.b + x.c * y.c * r) * hr
-
-theorem evalMod_epsInv (p : ℕ) (r : ZMod p) (hr : r ^ 3 = 2) :
-    evalMod p r hr ((epsilon⁻¹ : Cubicˣ) : Cubic) = r - 1 := by
-  simp [evalMod, epsilon]
-  ring
-
-theorem sieve_cond {p e q j : ℕ} [hp : Fact p.Prime] (hpe : 23 * e = p - 1)
-    (hp2 : (2 : ZMod p) ≠ 0) (hj : j = 1 ∨ j = 2) {a : ℤ} {i : Fin 23} {w : Cubic}
-    (hx : (⟨-a, if j = 1 then (2 : ℤ) ^ q else 0, if j = 2 then (2 : ℤ) ^ q else 0⟩ : Cubic) =
-      ((epsilon⁻¹ : Cubicˣ) : Cubic) ^ i.val * w ^ 23)
-    (r : ZMod p) (rNat : ℕ) (hrNat : (rNat : ZMod p) = r) (hr : r ^ 3 = 2) :
-    let tNat := (-(a : ZMod p) * ((2 : ZMod p) ^ q)⁻¹).val
-    let v := modPow (tNat + rNat ^ j) e p
-    let g2 := modPow 2 e p
-    let c := modPow (rNat + p - 1) e p
-    tNat < p ∧ (v = 0 ∨ (modPow g2 (q % 23) p * v) % p = modPow c i.val p) := by
-  have hp1 : 1 < p := hp.out.one_lt
-  have h2q : (2 : ZMod p) ^ q ≠ 0 := pow_ne_zero q hp2
-  let t : ZMod p := -(a : ZMod p) * ((2 : ZMod p) ^ q)⁻¹
-  refine ⟨t.val_lt, ?_⟩
-  have ht : (t.val : ZMod p) = t := ZMod.natCast_zmod_val t
-  let f := evalMod p r hr
-  have hcancel : (2 : ZMod p) ^ q * t = -(a : ZMod p) := by
-    dsimp [t]
-    rw [mul_comm (-(a : ZMod p)) _, ← mul_assoc, mul_inv_cancel₀ h2q, one_mul]
-  have hfx_lhs : f ⟨-a, if j = 1 then (2 : ℤ) ^ q else 0, if j = 2 then (2 : ℤ) ^ q else 0⟩ =
-      (2 : ZMod p) ^ q * (t + r ^ j) := by
-    dsimp [f, evalMod]
-    rcases hj with rfl | rfl
-    · simp only [↓reduceIte, Int.cast_neg, Int.cast_pow, Int.cast_ofNat, Int.cast_zero,
-        show (1 : ℕ) = 2 ↔ False by decide, zero_mul, add_zero, pow_one]
-      linear_combination -hcancel
-    · simp only [show (2 : ℕ) = 1 ↔ False by decide, ↓reduceIte, Int.cast_neg, Int.cast_zero,
-        zero_mul, add_zero, Int.cast_pow, Int.cast_ofNat]
-      linear_combination -hcancel
-  have hfx_rhs : f (((epsilon⁻¹ : Cubicˣ) : Cubic) ^ i.val * w ^ 23) =
-      (r - 1) ^ i.val * (f w) ^ 23 := by
-    rw [map_mul, map_pow, map_pow, evalMod_epsInv]
-  have hfx : (2 : ZMod p) ^ q * (t + r ^ j) = (r - 1) ^ i.val * (f w) ^ 23 := by
-    rw [← hfx_lhs, ← hfx_rhs, hx]
-  have hpow := congrArg (fun z : ZMod p => z ^ e) hfx
-  rw [mul_pow, mul_pow, ← pow_mul, ← pow_mul, ← pow_mul, hpe] at hpow
-  have h2p : (2 : ZMod p) ^ (p - 1) = 1 := ZMod.pow_card_sub_one_eq_one hp2
-  have h2mod : ((2 : ZMod p) ^ e) ^ q = ((2 : ZMod p) ^ e) ^ (q % 23) := by
-    conv_lhs => rw [← Nat.div_add_mod q 23, pow_add, pow_mul]
-    have h23 : ((2 : ZMod p) ^ e) ^ 23 = 1 := by
-      rw [← pow_mul, Nat.mul_comm e 23, hpe]
-      exact h2p
-    rw [h23, one_pow, one_mul]
-  have h2q_comm : (2 : ZMod p) ^ (q * e) = ((2 : ZMod p) ^ e) ^ (q % 23) := by
-    rw [Nat.mul_comm q e, pow_mul, h2mod]
-  rw [h2q_comm] at hpow
-  have hv_cast : ((modPow (t.val + rNat ^ j) e p : ℕ) : ZMod p) = (t + r ^ j) ^ e := by
-    rw [modPow_cast, Nat.cast_add, Nat.cast_pow, ht, hrNat]
-  have hg2_cast : ((modPow (modPow 2 e p) (q % 23) p : ℕ) : ZMod p) = ((2 : ZMod p) ^ e) ^ (q % 23) := by
-    rw [modPow_cast, modPow_cast, Nat.cast_ofNat]
-  have hc_cast : ((modPow (modPow (rNat + p - 1) e p) i.val p : ℕ) : ZMod p) =
-      ((r - 1) ^ e) ^ i.val := by
-    rw [modPow_cast, modPow_cast]
-    have hrm1 : ((rNat + p - 1 : ℕ) : ZMod p) = r - 1 := by
-      have hp1le : 1 ≤ rNat + p := by omega
-      rw [Nat.cast_sub hp1le, Nat.cast_add, ZMod.natCast_self, add_zero, hrNat, Nat.cast_one]
-    rw [hrm1, ← pow_mul, Nat.mul_comm e i.val, pow_mul]
-  by_cases hfw : f w = 0
-  · have hepos : 0 < p - 1 := by
-      have := hp.out.two_le
-      omega
-    rw [hfw, zero_pow hepos.ne', mul_zero] at hpow
-    have hg_ne : ((2 : ZMod p) ^ e) ^ (q % 23) ≠ 0 := pow_ne_zero _ (pow_ne_zero _ hp2)
-    have hte : (t + r ^ j) ^ e = 0 := (mul_eq_zero.mp hpow).resolve_left hg_ne
-    left
-    have hvz := congrArg ZMod.val (hv_cast.trans hte)
-    rw [ZMod.val_natCast_of_lt (modPow_lt hp1), ZMod.val_zero] at hvz
-    exact hvz
-  · have hfwp : (f w) ^ (p - 1) = 1 := ZMod.pow_card_sub_one_eq_one hfw
-    rw [hfwp, mul_one] at hpow
-    right
-    have hlhs : (((modPow (modPow 2 e p) (q % 23) p * modPow (t.val + rNat ^ j) e p) % p : ℕ) : ZMod p) =
-        ((modPow (modPow (rNat + p - 1) e p) i.val p : ℕ) : ZMod p) := by
-      rw [ZMod.natCast_mod, Nat.cast_mul, hg2_cast, hv_cast, hc_cast]
-      rw [← pow_mul (r - 1) e i.val, Nat.mul_comm e i.val]
-      exact hpow
-    have hval := congrArg ZMod.val hlhs
-    rwa [ZMod.val_natCast_of_lt (Nat.mod_lt _ (by omega)),
-      ZMod.val_natCast_of_lt (modPow_lt hp1)] at hval
-
-def buildRows (p e r0 r1 r2 : ℕ) (pairs : List (ℕ × ℕ)) :
-    List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ) :=
-  let g2 := modPow 2 e p
-  let c0 := modPow (r0 + p - 1) e p
-  let c1 := modPow (r1 + p - 1) e p
-  let c2 := modPow (r2 + p - 1) e p
-  pairs.map fun iq =>
-    (iq.1, iq.2, modPow g2 iq.2 p, modPow c0 iq.1 p, modPow c1 iq.1 p, modPow c2 iq.1 p)
-
-def checkRows (p e r0 r1 r2 j : ℕ) (rows : List (ℕ × ℕ × ℕ × ℕ × ℕ × ℕ)) : Bool :=
-  let r0j := r0 ^ j
-  let r1j := r1 ^ j
-  let r2j := r2 ^ j
-  (List.range p).all fun t =>
-    let v0 := modPow (t + r0j) e p
-    let v1 := modPow (t + r1j) e p
-    let v2 := modPow (t + r2j) e p
-    rows.all fun row =>
-      let g := row.2.2.1
-      let d0 := row.2.2.2.1
-      let d1 := row.2.2.2.2.1
-      let d2 := row.2.2.2.2.2
-      !((v0 == 0 || (g * v0) % p == d0) &&
-        (v1 == 0 || (g * v1) % p == d1) &&
-        (v2 == 0 || (g * v2) % p == d2))
-
-theorem checkRows_sound {p e r0 r1 r2 j : ℕ} {pairs : List (ℕ × ℕ)}
-    (h : checkRows p e r0 r1 r2 j (buildRows p e r0 r1 r2 pairs) = true)
-    {t i qm : ℕ} (ht : t < p) (hp : (i, qm) ∈ pairs) :
-    ¬ ((modPow (t + r0 ^ j) e p = 0 ∨
-         (modPow (modPow 2 e p) qm p * modPow (t + r0 ^ j) e p) % p =
-           modPow (modPow (r0 + p - 1) e p) i p) ∧
-       (modPow (t + r1 ^ j) e p = 0 ∨
-         (modPow (modPow 2 e p) qm p * modPow (t + r1 ^ j) e p) % p =
-           modPow (modPow (r1 + p - 1) e p) i p) ∧
-       (modPow (t + r2 ^ j) e p = 0 ∨
-         (modPow (modPow 2 e p) qm p * modPow (t + r2 ^ j) e p) % p =
-           modPow (modPow (r2 + p - 1) e p) i p)) := by
-  dsimp [checkRows] at h
-  rw [List.all_eq_true] at h
-  have ht' := h t (List.mem_range.mpr ht)
-  rw [List.all_eq_true] at ht'
-  have hrow := ht' _ (List.mem_map_of_mem hp)
-  dsimp [buildRows] at hrow
-  simp only [Bool.not_eq_true', Bool.and_eq_false_eq_eq_false_or_eq_false,
-    Bool.or_eq_false_iff, beq_eq_false_iff_ne] at hrow
-  intro ⟨h0, h1, h2⟩
-  rcases hrow with (hrow | ⟨h2a, h2b⟩)
-  · rcases hrow with ⟨h0a, h0b⟩ | ⟨h1a, h1b⟩
-    · exact h0.elim h0a h0b
-    · exact h1.elim h1a h1b
-  · exact h2.elim h2a h2b
-
-def L1_277 : List (ℕ × ℕ) :=
-  [(0, 2), (0, 15), (1, 0), (3, 2), (3, 3), (4, 13), (5, 2), (5, 12),
-   (7, 19), (9, 5), (9, 14), (10, 2), (11, 5), (12, 22), (15, 22), (16, 14), (18, 1)]
-
-def L2_277 : List (ℕ × ℕ) :=
-  [(0, 7), (0, 17), (1, 7), (3, 1), (3, 18), (4, 12), (5, 4), (5, 10),
-   (7, 7), (9, 16), (9, 20), (10, 16), (11, 14), (12, 16), (15, 6), (16, 22), (18, 1)]
-
-def allPairs : List (ℕ × ℕ) :=
-  (List.range 23).flatMap fun i => (List.range 23).map fun qm => (i, qm)
-
-def badPairs (keep : List (ℕ × ℕ)) : List (ℕ × ℕ) :=
-  allPairs.filter fun iq => !keep.contains iq
-
-theorem mem_allPairs {i qm : ℕ} (hi : i < 23) (hq : qm < 23) : (i, qm) ∈ allPairs := by
-  simp only [allPairs, List.mem_flatMap, List.mem_map, List.mem_range]
-  exact ⟨i, hi, qm, hq, rfl⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-private theorem check_277_1 :
-    checkRows 277 12 152 181 221 1 (buildRows 277 12 152 181 221 (badPairs L1_277)) = true := by
-  decide +kernel
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-private theorem check_277_2 :
-    checkRows 277 12 152 181 221 2 (buildRows 277 12 152 181 221 (badPairs L2_277)) = true := by
-  decide +kernel
-
-def L1_691 : List (ℕ × ℕ) := [(0, 15), (1, 0), (3, 2), (7, 19), (16, 14)]
-def L2_691 : List (ℕ × ℕ) := [(0, 7), (1, 7)]
-
-def bad1_691 : List (ℕ × ℕ) := L1_277.filter fun iq => !L1_691.contains iq
-def bad2_691 : List (ℕ × ℕ) := L2_277.filter fun iq => !L2_691.contains iq
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-private theorem check_691_1 :
-    checkRows 691 30 94 288 309 1 (buildRows 691 30 94 288 309 bad1_691) = true := by
-  decide +kernel
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-private theorem check_691_2 :
-    checkRows 691 30 94 288 309 2 (buildRows 691 30 94 288 309 bad2_691) = true := by
-  decide +kernel
-
-def bad1_1657 : List (ℕ × ℕ) := [(3, 2), (7, 19), (16, 14)]
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 4000000 in
-private theorem check_1657_1 :
-    checkRows 1657 72 49 116 1492 1 (buildRows 1657 72 49 116 1492 bad1_1657) = true := by
-  decide +kernel
-
-private theorem p277_prime : Fact (Nat.Prime 277) := ⟨by decide +kernel⟩
-private theorem p691_prime : Fact (Nat.Prime 691) := ⟨by decide +kernel⟩
-private theorem p1657_prime : Fact (Nat.Prime 1657) := ⟨by decide +kernel⟩
-
-private theorem sieve_j1 {a : ℤ} {q : ℕ} {i : Fin 23} {w : Cubic}
-    (hx : (⟨-a, (2 : ℤ) ^ q, 0⟩ : Cubic) =
-      ((epsilon⁻¹ : Cubicˣ) : Cubic) ^ i.val * w ^ 23) :
-    (i.val, q % 23) ∈ [(0, 15), (1, 0)] := by
-  have hx' : (⟨-a, if (1 : ℕ) = 1 then (2 : ℤ) ^ q else 0,
-      if (1 : ℕ) = 2 then (2 : ℤ) ^ q else 0⟩ : Cubic) =
-      ((epsilon⁻¹ : Cubicˣ) : Cubic) ^ i.val * w ^ 23 := by simpa using hx
-  have h277 : (i.val, q % 23) ∈ L1_277 := by
-    let _ := p277_prime
-    have c0 := sieve_cond (p := 277) (e := 12) (by decide) (by decide) (Or.inl rfl) hx'
-      (152 : ZMod 277) 152 rfl (by decide)
-    have c1 := sieve_cond (p := 277) (e := 12) (by decide) (by decide) (Or.inl rfl) hx'
-      (181 : ZMod 277) 181 rfl (by decide)
-    have c2 := sieve_cond (p := 277) (e := 12) (by decide) (by decide) (Or.inl rfl) hx'
-      (221 : ZMod 277) 221 rfl (by decide)
-    by_contra hnot
-    have hmem : (i.val, q % 23) ∈ badPairs L1_277 := by
-      simp only [badPairs, List.mem_filter, Bool.not_eq_true']
-      refine ⟨mem_allPairs i.isLt (Nat.mod_lt q (by decide)), ?_⟩
-      exact Bool.eq_false_iff.mpr (fun hc => hnot (List.contains_iff_mem.mp hc))
-    exact checkRows_sound check_277_1 c0.1 hmem ⟨c0.2, c1.2, c2.2⟩
-  have h691 : (i.val, q % 23) ∈ L1_691 := by
-    let _ := p691_prime
-    have c0 := sieve_cond (p := 691) (e := 30) (by decide) (by decide) (Or.inl rfl) hx'
-      (94 : ZMod 691) 94 rfl (by decide)
-    have c1 := sieve_cond (p := 691) (e := 30) (by decide) (by decide) (Or.inl rfl) hx'
-      (288 : ZMod 691) 288 rfl (by decide)
-    have c2 := sieve_cond (p := 691) (e := 30) (by decide) (by decide) (Or.inl rfl) hx'
-      (309 : ZMod 691) 309 rfl (by decide)
-    by_contra hnot
-    have hmem : (i.val, q % 23) ∈ bad1_691 := by
-      simp only [bad1_691, List.mem_filter, Bool.not_eq_true']
-      refine ⟨h277, ?_⟩
-      exact Bool.eq_false_iff.mpr (fun hc => hnot (List.contains_iff_mem.mp hc))
-    exact checkRows_sound check_691_1 c0.1 hmem ⟨c0.2, c1.2, c2.2⟩
-  have h1657 : (i.val, q % 23) ∉ bad1_1657 := by
-    let _ := p1657_prime
-    have c0 := sieve_cond (p := 1657) (e := 72) (by decide) (by decide) (Or.inl rfl) hx'
-      (49 : ZMod 1657) 49 rfl (by decide)
-    have c1 := sieve_cond (p := 1657) (e := 72) (by decide) (by decide) (Or.inl rfl) hx'
-      (116 : ZMod 1657) 116 rfl (by decide)
-    have c2 := sieve_cond (p := 1657) (e := 72) (by decide) (by decide) (Or.inl rfl) hx'
-      (1492 : ZMod 1657) 1492 rfl (by decide)
-    intro hmem
-    exact checkRows_sound check_1657_1 c0.1 hmem ⟨c0.2, c1.2, c2.2⟩
-  rcases (by simpa [L1_691] using h691 : (i.val, q % 23) = (0, 15) ∨
-      (i.val, q % 23) = (1, 0) ∨ (i.val, q % 23) = (3, 2) ∨
-      (i.val, q % 23) = (7, 19) ∨ (i.val, q % 23) = (16, 14)) with h | h | h | h | h
-  · rw [h]; simp
-  · rw [h]; simp
-  · exact absurd (by rw [h]; simp [bad1_1657]) h1657
-  · exact absurd (by rw [h]; simp [bad1_1657]) h1657
-  · exact absurd (by rw [h]; simp [bad1_1657]) h1657
-
-private theorem sieve_j2 {a : ℤ} {q : ℕ} {i : Fin 23} {w : Cubic}
-    (hx : (⟨-a, 0, (2 : ℤ) ^ q⟩ : Cubic) =
-      ((epsilon⁻¹ : Cubicˣ) : Cubic) ^ i.val * w ^ 23) :
-    (i.val, q % 23) ∈ [(0, 7), (1, 7)] := by
-  have hx' : (⟨-a, if (2 : ℕ) = 1 then (2 : ℤ) ^ q else 0,
-      if (2 : ℕ) = 2 then (2 : ℤ) ^ q else 0⟩ : Cubic) =
-      ((epsilon⁻¹ : Cubicˣ) : Cubic) ^ i.val * w ^ 23 := by simpa using hx
-  have h277 : (i.val, q % 23) ∈ L2_277 := by
-    let _ := p277_prime
-    have c0 := sieve_cond (p := 277) (e := 12) (by decide) (by decide) (Or.inr rfl) hx'
-      (152 : ZMod 277) 152 rfl (by decide)
-    have c1 := sieve_cond (p := 277) (e := 12) (by decide) (by decide) (Or.inr rfl) hx'
-      (181 : ZMod 277) 181 rfl (by decide)
-    have c2 := sieve_cond (p := 277) (e := 12) (by decide) (by decide) (Or.inr rfl) hx'
-      (221 : ZMod 277) 221 rfl (by decide)
-    by_contra hnot
-    have hmem : (i.val, q % 23) ∈ badPairs L2_277 := by
-      simp only [badPairs, List.mem_filter, Bool.not_eq_true']
-      refine ⟨mem_allPairs i.isLt (Nat.mod_lt q (by decide)), ?_⟩
-      exact Bool.eq_false_iff.mpr (fun hc => hnot (List.contains_iff_mem.mp hc))
-    exact checkRows_sound check_277_2 c0.1 hmem ⟨c0.2, c1.2, c2.2⟩
-  let _ := p691_prime
-  have c0 := sieve_cond (p := 691) (e := 30) (by decide) (by decide) (Or.inr rfl) hx'
-    (94 : ZMod 691) 94 rfl (by decide)
-  have c1 := sieve_cond (p := 691) (e := 30) (by decide) (by decide) (Or.inr rfl) hx'
-    (288 : ZMod 691) 288 rfl (by decide)
-  have c2 := sieve_cond (p := 691) (e := 30) (by decide) (by decide) (Or.inr rfl) hx'
-    (309 : ZMod 691) 309 rfl (by decide)
-  by_contra hnot
-  have hmem : (i.val, q % 23) ∈ bad2_691 := by
-    simp only [bad2_691, List.mem_filter, Bool.not_eq_true']
-    refine ⟨h277, ?_⟩
-    exact Bool.eq_false_iff.mpr (fun hc => hnot (List.contains_iff_mem.mp hc))
-  exact checkRows_sound check_691_2 c0.1 hmem ⟨c0.2, c1.2, c2.2⟩
-
-theorem solve_part1 {a b : ℤ} {k : ℕ} (hcop : IsCoprime a b) (heq : a ^ 3 + b ^ 23 = (2 : ℤ) ^ k) :
-    3 ∣ k ∨ 23 ∣ k ∨ k % 69 = 1 := by
-  by_cases hk0 : k = 0
-  · subst hk0; left; exact dvd_zero 3
-  by_cases hk1 : k = 1
-  · subst hk1; right; right; decide
-  by_cases hk3 : 3 ∣ k
-  · exact Or.inl hk3
-  have hk2 : 2 ≤ k := by omega
-  let q := k / 3
-  let j := k % 3
-  have hkj : k = 3 * q + j := (Nat.div_add_mod k 3).symm
-  have hj : j = 1 ∨ j = 2 := by
-    have : j < 3 := Nat.mod_lt k (by decide)
-    have : j ≠ 0 := fun h => hk3 (Nat.dvd_of_mod_eq_zero h)
-    omega
-  have heq' : a ^ 3 + b ^ 23 = (2 : ℤ) ^ (3 * q + j) := hkj ▸ heq
-  have cp3 : IsCoprime (3 : ℤ) b := coprime_three_of_cube_add_pow (by decide) hj heq'
-  have cp : IsCoprime (b ^ 23) (3 * a ^ 2) :=
-    (cp3.symm.mul_right (hcop.symm.pow_right)).pow_left
-  have icp : IsCoprime ((b : Cubic) ^ 23) (3 * (a : Cubic) ^ 2) := by
-    simpa using cp.intCast (R := Cubic)
-  let s : Cubic := (2 : Cubic) ^ q * alpha ^ j
-  let x := s - (a : Cubic)
-  let y := s ^ 2 + s * (a : Cubic) + (a : Cubic) ^ 2
-  have eqn : a ^ 3 + b ^ 23 = 2 ^ j * ((2 : ℤ) ^ q) ^ 3 := by
-    rw [← pow_mul, Nat.mul_comm q 3, ← pow_add, Nat.add_comm]
-    exact heq'
-  have heq_c := congrArg (fun z : ℤ => (z : Cubic)) eqn
-  push_cast at heq_c
-  have ej : (alpha ^ j) ^ 3 = (alpha ^ 3) ^ j := by rw [← pow_mul, ← pow_mul, Nat.mul_comm]
-  have ss : s ^ 3 = (2 : Cubic) ^ j * ((2 : Cubic) ^ q) ^ 3 := by
-    dsimp [s]; rw [mul_pow, ej, alpha_cubed, mul_comm]
-  have hp : x * y = (b : Cubic) ^ 23 := by dsimp [x, y]; linear_combination ss - heq_c
-  have diff : y - (s + 2 * (a : Cubic)) * x = 3 * (a : Cubic) ^ 2 := by dsimp [x, y]; ring
-  have rel : IsRelPrime x y := by
-    intro d ha hb
-    apply icp.isRelPrime
-    · rw [← hp]; exact ha.trans (dvd_mul_right _ _)
-    · rw [← diff]; exact dvd_sub hb (dvd_mul_of_dvd_right ha _)
-  let _ := IsBezout.toGCDDomain Cubic
-  obtain ⟨w, u, hw⟩ := exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr rel) hp
-  obtain ⟨i, t, hu⟩ := unit_mod_23 u
-  let w' : Cubic := w * (t : Cubic)
-  have hxw : x = ((epsilon⁻¹ : Cubicˣ) : Cubic) ^ i.val * w' ^ 23 := by
-    rw [← hw, hu, Units.val_mul, Units.val_pow_eq_pow_val, Units.val_pow_eq_pow_val]
-    dsimp [w']
-    ring
-  have hs_2q : (2 : Cubic) ^ q = scalar ((2 : ℤ) ^ q) := by
-    rw [scalar_eq]; push_cast; rfl
-  have ha_sc : (a : Cubic) = scalar a := (scalar_eq a).symm
-  have ha2 : alpha ^ 2 = ⟨0, 0, 1⟩ := by decide
-  rcases hj with hj1 | hj2
-  · have hxform : x = ⟨-a, (2 : ℤ) ^ q, 0⟩ := by
-      dsimp [x, s]
-      rw [hj1, pow_one, hs_2q, ha_sc, sub_eq_add_neg]
-      apply ext <;> simp [alpha, scalar, add_a, add_b, add_c, neg_a, neg_b, neg_c, mul_a, mul_b, mul_c]
-    rw [hxform] at hxw
-    have hsieve := sieve_j1 hxw
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hsieve
-    rcases hsieve with ⟨_, hq15⟩ | ⟨_, hq0⟩
-    · right; left
-      refine ⟨(3 * (q / 23) + 2), ?_⟩
-      omega
-    · right; right
-      omega
-  · have hxform : x = ⟨-a, 0, (2 : ℤ) ^ q⟩ := by
-      dsimp [x, s]
-      rw [hj2, ha2, hs_2q, ha_sc, sub_eq_add_neg]
-      apply ext <;> simp [scalar, add_a, add_b, add_c, neg_a, neg_b, neg_c, mul_a, mul_b, mul_c]
-    rw [hxform] at hxw
-    have hsieve := sieve_j2 hxw
-    simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hsieve
-    rcases hsieve with ⟨_, hq7⟩ | ⟨_, hq7⟩
-    · right; left
-      refine ⟨(3 * (q / 23) + 1), ?_⟩
-      omega
-    · right; left
-      refine ⟨(3 * (q / 23) + 1), ?_⟩
-      omega
-
-end Part1
-
-namespace Part2NotThree
-
-private theorem cube_gap_valuation {a k h : ℕ} (ha : 0 < a) (gap : a ^ 3 + 2 ^ k = 2 ^ h) : 3 ∣ k := by
-  have less : k < h := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp (by
-    have := Nat.pow_pos (n := 3) ha
-    omega)
-  let z := 2 ^ (h - k) - 1
-  have big : 1 < 2 ^ (h - k) := Nat.one_lt_two_pow (by omega)
-  have pe : 2 ∣ 2 ^ (h - k) := dvd_pow_self _ (by omega)
-  have oz : ¬ 2 ∣ z := by dsimp [z]; omega
-  have nz : z ≠ 0 := by dsimp [z]; omega
-  have f : a ^ 3 = 2 ^ k * z := by
-    have ep : 2 ^ h = 2 ^ k * 2 ^ (h - k) := by rw [← pow_add]; congr 1; omega
-    have ez : 2 ^ (h - k) = z + 1 := by dsimp [z]; omega
-    rw [ep, ez, Nat.mul_add, Nat.mul_one] at gap
-    omega
-  have val := congrArg (fun n : ℕ => n.factorization 2) f
-  rw [Nat.factorization_mul (by positivity) nz, Finsupp.add_apply,
-    Nat.factorization_pow_self Nat.prime_two, Nat.factorization_eq_zero_of_not_dvd oz,
-    Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at val
-  exact ⟨a.factorization 2, by omega⟩
-
-private theorem cube_gap_valuation_neg {m h k : ℕ} (hm : 0 < m) (hgap : m ^ 3 + 2 ^ (2 * h) = 2 ^ k) :
-    3 ∣ 2 * h ∧ ∃ s : ℕ, h = 3 * s ∧ m = 2 ^ (2 * s) := by
-  have less : 2 * h < k := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp (by
-    have := Nat.pow_pos (n := 3) hm
-    omega)
-  let z := 2 ^ (k - 2 * h) - 1
-  have big : 1 < 2 ^ (k - 2 * h) := Nat.one_lt_two_pow (by omega)
-  have pe : 2 ∣ 2 ^ (k - 2 * h) := dvd_pow_self _ (by omega)
-  have oz : ¬ 2 ∣ z := by dsimp [z]; omega
-  have nz : z ≠ 0 := by dsimp [z]; omega
-  have f : m ^ 3 = 2 ^ (2 * h) * z := by
-    have ep : 2 ^ k = 2 ^ (2 * h) * 2 ^ (k - 2 * h) := by rw [← pow_add]; congr 1; omega
-    have ez : 2 ^ (k - 2 * h) = z + 1 := by dsimp [z]; omega
-    rw [ep, ez, Nat.mul_add, Nat.mul_one] at hgap
-    omega
-  have val := congrArg (fun n : ℕ => n.factorization 2) f
-  rw [Nat.factorization_mul (by positivity) nz, Finsupp.add_apply,
-    Nat.factorization_pow_self Nat.prime_two, Nat.factorization_eq_zero_of_not_dvd oz,
-    Nat.factorization_pow, Finsupp.smul_apply, smul_eq_mul] at val
-  have h3h : 3 ∣ h := by
-    have h2 : 3 ∣ 2 * h := ⟨m.factorization 2, by omega⟩
-    exact (by decide : Nat.Coprime 3 2).dvd_of_dvd_mul_left h2
-  obtain ⟨s, rfl⟩ := h3h
-  have hmul : (2 ^ (2 * s)) ^ 3 ∣ m ^ 3 := by
-    rw [← pow_mul, show 2 * s * 3 = 2 * (3 * s) by omega, f]
-    exact dvd_mul_right _ _
-  have hdvd : 2 ^ (2 * s) ∣ m := Nat.pow_dvd_pow_iff (by omega) |>.mp hmul
-  obtain ⟨q, rfl⟩ := hdvd
-  have hq : q ^ 3 = z := by
-    apply Nat.mul_left_cancel (pow_pos (Nat.two_pow_pos (2 * s)) 3)
-    rw [← mul_pow, f, ← pow_mul, show 2 * s * 3 = 2 * (3 * s) by omega]
-  have hqpos : 0 < q := by
-    by_contra h0
-    have : q = 0 := by omega
-    subst this; norm_num at hq; exact nz hq.symm
-  have hqp1 : q ^ 3 + 1 = 2 ^ (k - 2 * (3 * s)) := by dsimp [z] at hq; omega
-  have hfac : (q + 1) * (q ^ 2 - q + 1) = 2 ^ (k - 2 * (3 * s)) := by
-    have hqle : q ≤ q ^ 2 := Nat.le_self_pow (by decide) q
-    zify [hqle]
-    linarith
-  have hdvd_odd : q ^ 2 - q + 1 ∣ 2 ^ (k - 2 * (3 * s)) :=
-    ⟨q + 1, by rw [mul_comm (q ^ 2 - q + 1) (q + 1)]; exact hfac.symm⟩
-  obtain ⟨e, _, he⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdvd_odd
-  have hodd : (q ^ 2 - q + 1) % 2 = 1 := by
-    have hqle : q ≤ q ^ 2 := Nat.le_self_pow (by decide) q
-    have hqmod : ((q ^ 2 - q + 1 : ℕ) : ℤ) % 2 = 1 := by
-      rw [Nat.cast_add, Nat.cast_sub hqle, Nat.cast_pow, Nat.cast_one]
-      rcases Int.emod_two_eq_zero_or_one (q : ℤ) with hq0 | hq1
-      · obtain ⟨u, hu⟩ := Int.dvd_of_emod_eq_zero hq0
-        rw [hu]; ring_nf; omega
-      · have hqeq : (q : ℤ) = 2 * ((q : ℤ) / 2) + 1 := by omega
-        rw [hqeq]; ring_nf; omega
-    omega
-  have he0 : e = 0 := by
-    by_contra hne
-    have h2dvd : 2 ∣ q ^ 2 - q + 1 := he ▸ dvd_pow_self 2 hne
-    omega
-  rw [he0, pow_zero] at he
-  have hq1 : q = 1 := by
-    have hqle : q ≤ q ^ 2 := Nat.le_self_pow (by decide) q
-    have hqq : q ^ 2 = q := by omega
-    have : q * q = q * 1 := by simpa [sq] using hqq
-    exact Nat.mul_left_cancel hqpos this
-  rw [hq1, mul_one]
-  exact ⟨⟨2 * s, by omega⟩, s, rfl, rfl⟩
-
-theorem solve_part2_not_three {a b : ℤ} {k : ℕ} (ha : Odd a) (hb : Odd b)
-    (hk : 2 < k) (hk3 : ¬ 3 ∣ k) (heq : a ^ 3 + b ^ 2 = (2 : ℤ) ^ k) :
-    a = -17 ∧ b.natAbs = 71 ∧ k = 7 := by
-  let q := k / 3
-  let j := k % 3
-  have hkj : k = 3 * q + j := (Nat.div_add_mod k 3).symm
-  have hj : j = 1 ∨ j = 2 := by
-    have : j < 3 := Nat.mod_lt k (by decide)
-    have : j ≠ 0 := fun h => hk3 (Nat.dvd_of_mod_eq_zero h)
-    omega
-  have hqpos : 0 < q := by omega
-  have heq' : a ^ 3 + b ^ 2 = (2 : ℤ) ^ (3 * q + j) := hkj ▸ heq
-  have hcop : IsCoprime a b := by
-    have h2 : a.natAbs.Coprime b.natAbs := by
-      apply Nat.coprime_of_dvd
-      intro p pp pa pb
-      have hpa : (p : ℤ) ∣ a := Int.natCast_dvd.mpr pa
-      have hpb : (p : ℤ) ∣ b := Int.natCast_dvd.mpr pb
-      have hp2k : (p : ℤ) ∣ (2 : ℤ) ^ k := by
-        rw [← heq]
-        exact dvd_add (dvd_pow hpa (by decide)) (dvd_pow hpb (by decide))
-      have hp2 : p ∣ 2 ^ k := Int.natCast_dvd_natCast.mp hp2k
-      have hp2' : p ∣ 2 := pp.dvd_of_dvd_pow hp2
-      have hp_eq : p = 2 := (Nat.prime_dvd_prime_iff_eq pp Nat.prime_two).mp hp2'
-      exact False.elim (by
-        have : 2 ∣ a.natAbs := hp_eq ▸ pa
-        obtain ⟨m, hm⟩ := ha
-        omega)
-    exact Int.isCoprime_iff_nat_coprime.mpr h2
-  have cp3 : IsCoprime (3 : ℤ) b := coprime_three_of_cube_add_pow (by decide) hj heq'
-  have cp : IsCoprime (b ^ 2) (3 * a ^ 2) := (cp3.symm.mul_right hcop.symm.pow_right).pow_left
-  have icp : IsCoprime ((b : Cubic) ^ 2) (3 * (a : Cubic) ^ 2) := by simpa using cp.intCast (R := Cubic)
-  let s : Cubic := (2 : Cubic) ^ q * alpha ^ j
-  let x := s - (a : Cubic)
-  let y := s ^ 2 + s * (a : Cubic) + (a : Cubic) ^ 2
-  have eqn : a ^ 3 + b ^ 2 = 2 ^ j * ((2 : ℤ) ^ q) ^ 3 := by
-    rw [← pow_mul, Nat.mul_comm q 3, ← pow_add, Nat.add_comm]
-    exact heq'
-  have heq_c := congrArg (fun z : ℤ => (z : Cubic)) eqn
-  push_cast at heq_c
-  have ej : (alpha ^ j) ^ 3 = (alpha ^ 3) ^ j := by rw [← pow_mul, ← pow_mul, Nat.mul_comm]
-  have ss : s ^ 3 = (2 : Cubic) ^ j * ((2 : Cubic) ^ q) ^ 3 := by
-    dsimp [s]; rw [mul_pow, ej, alpha_cubed, mul_comm]
-  have hp : x * y = (b : Cubic) ^ 2 := by dsimp [x, y]; linear_combination ss - heq_c
-  have diff : y - (s + 2 * (a : Cubic)) * x = 3 * (a : Cubic) ^ 2 := by dsimp [x, y]; ring
-  have rel : IsRelPrime x y := by
-    intro d ha hb
-    apply icp.isRelPrime
-    · rw [← hp]; exact ha.trans (dvd_mul_right _ _)
-    · rw [← diff]; exact dvd_sub hb (dvd_mul_of_dvd_right ha _)
-  have hs_2q : (2 : Cubic) ^ q = scalar ((2 : ℤ) ^ q) := by rw [scalar_eq]; push_cast; rfl
-  have ha_sc : (a : Cubic) = scalar a := (scalar_eq a).symm
-  have ha2 : alpha ^ 2 = ⟨0, 0, 1⟩ := by decide
-  have hxform : x = ⟨-a, if j = 1 then (2 : ℤ) ^ q else 0, if j = 2 then (2 : ℤ) ^ q else 0⟩ := by
-    dsimp [x, s]
-    rcases hj with hj1 | hj2
-    · rw [hj1, pow_one, hs_2q, ha_sc, sub_eq_add_neg]
-      apply ext <;> simp [alpha, scalar, add_a, add_b, add_c, neg_a, neg_b, neg_c, mul_a, mul_b, mul_c]
-    · rw [hj2, ha2, hs_2q, ha_sc, sub_eq_add_neg]
-      apply ext <;> simp [scalar, add_a, add_b, add_c, neg_a, neg_b, neg_c, mul_a, mul_b, mul_c]
-  have hb_pos : 0 < b ^ 2 := by
-    have hb_ne : b ≠ 0 := fun h => by obtain ⟨m, hm⟩ := hb; omega
-    exact sq_pos_of_ne_zero hb_ne
-  have hpos : 0 < CubicRing.norm x := by
-    rw [hxform, CubicRing.norm]
-    rcases hj with hj1 | hj2
-    · rw [hj1]; simp only [↓reduceIte]
-      rw [hj1] at eqn; norm_num at eqn ⊢; linarith
-    · rw [hj2]; simp only [OfNat.ofNat_ne_one, ↓reduceIte]
-      rw [hj2] at eqn; norm_num at eqn ⊢; linarith
-  have hxa : x.a % 2 = 1 := by
-    rw [hxform]
-    change (-a) % 2 = 1
-    obtain ⟨m, hm⟩ := ha
-    omega
-  have hxb : x.b % 2 = 0 := by
-    rw [hxform]
-    change (if j = 1 then (2 : ℤ) ^ q else 0) % 2 = 0
-    have dv := dvd_pow_self (2 : ℤ) (show q ≠ 0 by omega)
-    split <;> simp [Int.emod_eq_zero_of_dvd dv]
-  obtain ⟨w, hw⟩ := integral_square rel hp hpos hxa hxb
-  rw [hxform, pow_two] at hw
-  have ha0 := congrArg (fun z : Cubic => z.a) hw
-  have hb0 := congrArg (fun z : Cubic => z.b) hw
-  have hc0 := congrArg (fun z : Cubic => z.c) hw
-  simp only [mul_a, mul_b, mul_c] at ha0 hb0 hc0
-  let P : ℤ := if j = 1 then (2 : ℤ) ^ q else 0
-  let Q : ℤ := if j = 2 then (2 : ℤ) ^ q else 0
-  have hwa : w.a ^ 2 + 4 * w.b * w.c = -a := by linear_combination ha0
-  have hwb : 2 * w.a * w.b + 2 * w.c ^ 2 = P := by dsimp [P]; linear_combination hb0
-  have hwc : 2 * w.a * w.c + w.b ^ 2 = Q := by dsimp [Q]; linear_combination hc0
-  have hpq : P * Q = 0 := by
-    dsimp [P, Q]
-    rcases hj with hj1 | hj2 <;> [simp [hj1]; simp [hj2]]
-  have hpow : 2 * P ^ 3 + 4 * Q ^ 3 = (2 : ℤ) ^ k := by
-    dsimp [P, Q]
-    rcases hj with hj1 | hj2
-    · simp only [hj1]
-      norm_num
-      rw [hkj, hj1, ← pow_mul, Nat.mul_comm q 3, pow_add, pow_one]; ring
-    · simp only [hj2]
-      norm_num
-      rw [hkj, hj2, ← pow_mul, Nat.mul_comm q 3, pow_add]; ring
-  let T := 3 * w.a
-  let S := 3 * (w.a ^ 2 - 2 * w.b * w.c)
-  let N := w.a ^ 3 + 2 * w.b ^ 3 + 4 * w.c ^ 3 - 6 * w.a * w.b * w.c
-  have ht : T ^ 2 = 2 * S - 3 * a := by dsimp [T, S]; linear_combination 3 * hwa
-  have hs : S ^ 2 - 2 * T * N = 3 * a ^ 2 := by
-    have e : S ^ 2 - 2 * T * N = 3 * ((w.a ^ 2 + 4 * w.b * w.c) ^ 2 -
-        2 * (2 * w.a * w.b + 2 * w.c ^ 2) * (2 * w.a * w.c + w.b ^ 2)) := by
-      dsimp [S, T, N]; ring
-    rw [e, hwa, hwb, hwc]
-    linear_combination -6 * hpq
-  have hn : N ^ 2 + a ^ 3 = (2 : ℤ) ^ k := by
-    have e : N ^ 2 = (w.a ^ 2 + 4 * w.b * w.c) ^ 3 + 2 * (2 * w.a * w.b + 2 * w.c ^ 2) ^ 3 +
-        4 * (2 * w.a * w.c + w.b ^ 2) ^ 3 -
-        6 * (w.a ^ 2 + 4 * w.b * w.c) * (2 * w.a * w.b + 2 * w.c ^ 2) * (2 * w.a * w.c + w.b ^ 2) := by
-      dsimp [N]; ring
-    rw [e, hwa, hwb, hwc]
-    linear_combination hpow + 6 * a * hpq
-  let A := S - a
-  let B := T * S - N
-  have eA : 2 * w.a * B = A ^ 2 := by
-    have e3 : 2 * T * B = 3 * A ^ 2 := by dsimp [A, B]; linear_combination 2 * S * ht + hs
-    dsimp [T] at e3; linarith only [e3]
-  have eB : B ^ 2 = A ^ 3 + (2 : ℤ) ^ k := by
-    dsimp [A, B]; linear_combination S ^ 2 * ht + S * hs + hn
-  have dvdA : B ∣ A ^ 2 := ⟨2 * w.a, by linarith only [eA]⟩
-  have dvdA3 : B ∣ A ^ 3 := dvdA.trans (pow_dvd_pow A (by decide : 2 ≤ 3))
-  have dvdB : B ∣ (2 : ℤ) ^ k := by
-    rw [show (2 : ℤ) ^ k = B ^ 2 - A ^ 3 by omega]
-    exact dvd_sub (dvd_pow_self _ (by decide : 2 ≠ 0)) dvdA3
-  have nd : B.natAbs ∣ (2 : ℕ) ^ k := by
-    simpa only [Int.natAbs_pow, show (2 : ℤ).natAbs = 2 by decide] using (Int.natAbs_dvd_natAbs.mpr dvdB)
-  obtain ⟨h, _, bh⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp nd
-  have b2 : B ^ 2 = (2 : ℤ) ^ (2 * h) := by
-    have n : (B.natAbs : ℤ) ^ 2 = B ^ 2 := by rw [Int.natCast_natAbs, sq_abs]
-    rw [← n, bh]
-    push_cast
-    rw [← pow_mul, Nat.mul_comm]
-  have hBne : B ≠ 0 := by
-    intro h0; rw [h0, Int.natAbs_zero] at bh; exact (Nat.two_pow_pos h).ne' bh.symm
-  rcases lt_trichotomy (2 * h) k with hlt | heq2 | hgt
-  · have hlt2 : (2 : ℤ) ^ (2 * h) < (2 : ℤ) ^ k := by
-      exact_mod_cast Nat.pow_lt_pow_right (by decide : 1 < 2) hlt
-    have hAneg : A ^ 3 < 0 := by linarith [b2, eB, hlt2]
-    have hA_lt : A < 0 := by nlinarith [sq_nonneg A]
-    let M := (-A).toNat
-    have hMeq : (M : ℤ) = -A := Int.toNat_of_nonneg (by omega)
-    have hMpos : 0 < M := by omega
-    have hgap : M ^ 3 + 2 ^ (2 * h) = 2 ^ k := by
-      zify
-      rw [hMeq, show (-A) ^ 3 = -(A ^ 3) by ring]
-      linarith only [eB, b2]
-    obtain ⟨_, s, rfl, hM⟩ := cube_gap_valuation_neg hMpos hgap
-    have hk_eq : k = 6 * s + 1 := by
-      rw [hM, ← pow_mul, show 2 * s * 3 = 6 * s by omega,
-        show 2 * (3 * s) = 6 * s by omega, show (2 ^ (6 * s) : ℕ) + 2 ^ (6 * s) = 2 ^ (6 * s + 1) by
-          rw [pow_succ]; omega] at hgap
-      exact (Nat.pow_right_inj (by decide : 1 < 2)).mp hgap.symm
-    have hs_pos : 1 ≤ s := by omega
-    have hAe : A.natAbs = 2 ^ (2 * s) := by omega
-    have hnat : 2 * w.a.natAbs * B.natAbs = A.natAbs ^ 2 := by
-      have := congrArg Int.natAbs eA
-      simpa only [Int.natAbs_mul, Int.natAbs_pow, show (2 : ℤ).natAbs = 2 by decide] using this
-    rw [bh, hAe, ← pow_mul, show 2 * s * 2 = 4 * s by omega] at hnat
-    have ha0_eq : 2 * w.a.natAbs = 2 ^ s := by
-      apply Nat.mul_right_cancel (Nat.two_pow_pos (3 * s))
-      rw [hnat, ← pow_add, show s + 3 * s = 4 * s by omega]
-    have hs1 : s = 1 := by
-      by_contra hne
-      have hs2 : 2 ≤ s := by omega
-      have h2wa : 2 ∣ w.a.natAbs := by
-        have hdiv : 2 * 2 ∣ 2 * w.a.natAbs := by
-          rw [ha0_eq, show s = 2 + (s - 2) by omega, pow_add]
-          exact dvd_mul_right _ _
-        exact (Nat.mul_dvd_mul_iff_left (by decide : 0 < 2)).mp hdiv
-      have h2waZ : (2 : ℤ) ∣ w.a := Int.natCast_dvd.mpr h2wa
-      have h2a : (2 : ℤ) ∣ a := by
-        rw [show a = -(w.a ^ 2 + 4 * w.b * w.c) by omega]
-        exact (dvd_add (dvd_pow h2waZ (by decide)) ⟨2 * w.b * w.c, by ring⟩).neg_right
-      obtain ⟨m, hm⟩ := ha
-      omega
-    subst hs1
-    have hwa_sq : w.a ^ 2 = 1 := by
-      have : w.a.natAbs = 1 := by omega
-      have : w.a = 1 ∨ w.a = -1 := by omega
-      rcases this with h1 | h1 <;> simp [h1]
-    have hA4 : A = -4 := by omega
-    have ha17 : a = -17 := by
-      dsimp [T, A] at ht hA4
-      rw [show (3 * w.a) ^ 2 = 9 * w.a ^ 2 by ring] at ht
-      linarith only [ht, hA4, hwa_sq]
-    have hb2 : b ^ 2 = 71 ^ 2 := by
-      rw [ha17, hk_eq] at heq
-      norm_num at heq
-      linarith only [heq]
-    have hbnat : b.natAbs = 71 := by
-      have hbn2 : b.natAbs ^ 2 = 71 ^ 2 := by
-        exact_mod_cast (by rw [Int.natCast_natAbs, sq_abs, hb2] : (b.natAbs : ℤ) ^ 2 = 71 ^ 2)
-      by_contra hne
-      rcases (by omega : b.natAbs ≤ 70 ∨ 72 ≤ b.natAbs) with h1 | h1
-      · have hle := Nat.pow_le_pow_left h1 2; linarith only [hbn2, hle]
-      · have hge := Nat.pow_le_pow_left h1 2; linarith only [hbn2, hge]
-    exact ⟨ha17, hbnat, hk_eq⟩
-  · rw [← heq2, b2] at eB
-    have hA0 : A = 0 := by nlinarith only [show A ^ 3 = 0 by linarith only [eB], sq_nonneg A]
-    rw [hA0, show (0 : ℤ) ^ 2 = 0 by rfl, mul_eq_zero] at eA
-    rcases eA with hwa0 | hB0
-    · have hwaz : w.a = 0 := by omega
-      rw [hwaz] at hwa
-      obtain ⟨m, hm⟩ := ha
-      have hwa' : 4 * (w.b * w.c) = -(2 * m + 1) := by linarith only [hwa, hm]
-      omega
-    · exact (hBne hB0).elim
-  · have hlt2 : (2 : ℤ) ^ k < (2 : ℤ) ^ (2 * h) := by
-      exact_mod_cast Nat.pow_lt_pow_right (by decide : 1 < 2) hgt
-    have hApos : 0 < A ^ 3 := by linarith only [b2, eB, hlt2]
-    have hA_gt : 0 < A := by nlinarith only [hApos, sq_nonneg A]
-    let m := A.toNat
-    have hmeq : (m : ℤ) = A := Int.toNat_of_nonneg hA_gt.le
-    have hmpos : 0 < m := by omega
-    have hgap : m ^ 3 + 2 ^ k = 2 ^ (2 * h) := by
-      zify
-      rw [hmeq]
-      linarith only [eB, b2]
-    exact (hk3 (cube_gap_valuation hmpos hgap)).elim
-
-end Part2NotThree
-
-namespace Sqrt2Ring
-
-open Zsqrtd
-
-private theorem rounded_square (a : ℤ) (m : ℕ) (hm : 0 < m) :
-    4 * (a - (m : ℤ) * a.bdiv m) ^ 2 ≤ (m : ℤ) ^ 2 := by
-  rw [← Int.bmod_eq_self_sub_mul_bdiv]
-  have lo := Int.le_bmod (x := a) hm
-  have hi := Int.bmod_le (x := a) hm
-  have h1 : 0 ≤ (m : ℤ) - 2 * a.bmod m := by omega
-  have h2 : 0 ≤ (m : ℤ) + 2 * a.bmod m := by omega
-  nlinarith only [mul_nonneg h1 h2]
-
-private theorem even_of_sq_even {z : ℤ} (hz : 2 ∣ z ^ 2) : 2 ∣ z :=
-  Int.prime_two.dvd_of_dvd_pow hz
-
-private theorem eq_zero_of_norm_zero (x : Zsqrtd 2) (hx : x.norm = 0) : x = 0 := by
-  rw [Zsqrtd.norm_def] at hx
-  have ha : 2 ∣ x.re := even_of_sq_even ⟨x.im ^ 2, by nlinarith only [hx]⟩
-  obtain ⟨u, hu⟩ := ha
-  have hb : 2 ∣ x.im := even_of_sq_even ⟨u ^ 2, by
-    have hx' := hx; rw [hu] at hx'; nlinarith only [hx']⟩
-  obtain ⟨v, hv⟩ := hb
-  by_cases h : u = 0 ∧ v = 0
-  · rcases h with ⟨rfl, rfl⟩; apply Zsqrtd.ext <;> simp [hu, hv]
-  · have hy : (⟨u, v⟩ : Zsqrtd 2).norm = 0 := by
-      simp [Zsqrtd.norm_def]
-      have hx' := hx; rw [hu, hv] at hx'; nlinarith only [hx']
-    have hsmall : u.natAbs + v.natAbs < x.re.natAbs + x.im.natAbs := by
-      rw [hu, hv, Int.natAbs_mul, Int.natAbs_mul, show (2 : ℤ).natAbs = 2 from rfl]
-      omega
-    have he := eq_zero_of_norm_zero ⟨u, v⟩ hy
-    exact False.elim (h ⟨congrArg Zsqrtd.re he, congrArg Zsqrtd.im he⟩)
-termination_by x.re.natAbs + x.im.natAbs
-decreasing_by exact hsmall
-
-private theorem division (x y : Zsqrtd 2) (hy : y ≠ 0) :
-    ∃ q : Zsqrtd 2, |(x - y * q).norm| < |y.norm| := by
-  let s := y.norm
-  let m := s.natAbs
-  have hs0 : s ≠ 0 := fun h => hy (eq_zero_of_norm_zero y h)
-  have hm0 : 0 < m := Int.natAbs_pos.mpr hs0
-  let e := x * star y
-  let q' : Zsqrtd 2 := ⟨e.re.bdiv m, e.im.bdiv m⟩
-  let q : Zsqrtd 2 := if 0 ≤ s then q' else -q'
+private lemma t4 (x y : C2) (hy : y ≠ 0) :
+    ∃ q : C2, (x - y * q).N.natAbs < y.N.natAbs := by
+  set m := y.N.natAbs
+  have hmp : 0 < m := Int.natAbs_pos.mpr (mt (u3 y).mp hy)
+  let s : ℤ := if 0 < y.N then 1 else -1
+  have hsy : y.N * s = m := by dsimp [s, m]; rcases Int.natAbs_eq y.N with h | h <;> split_ifs <;> omega
+  let e := x * y.adj
+  let A := e.a - m * e.a.bdiv m; let B := e.b - m * e.b.bdiv m; let C := e.c - m * e.c.bdiv m
+  have hmR : (0 : ℝ) < m := by exact_mod_cast hmp
+  have hb : ∀ t : ℤ, |((t - m * t.bdiv m : ℤ) : ℝ) / m| ≤ 1 / 2 := fun t => by
+    rw [← Int.bmod_eq_self_sub_mul_bdiv, abs_le, le_div_iff₀ hmR, div_le_iff₀ hmR]
+    have h1 : -(m : ℤ) ≤ 2 * t.bmod m ∧ 2 * t.bmod m ≤ m := by
+      have := Int.le_bmod (x := t) hmp; have := Int.bmod_le (x := t) hmp; omega
+    exact ⟨by linarith [show -(m : ℝ) ≤ 2 * (t.bmod m : ℝ) by exact_mod_cast h1.1],
+      by linarith [show 2 * (t.bmod m : ℝ) ≤ m by exact_mod_cast h1.2]⟩
+  obtain ⟨d, hd⟩ := u1 (hb e.a) (hb e.b) (hb e.c)
+  let q : C2 := ⟨s * e.a.bdiv m - s * d, s * e.b.bdiv m, s * e.c.bdiv m⟩
   refine ⟨q, ?_⟩
-  have hsq : (s : Zsqrtd 2) * q = (m : Zsqrtd 2) * q' := by
-    by_cases hs : 0 ≤ s
-    · have hm : (m : ℤ) = s := by dsimp [m]; omega
-      simp [q, ← hm]
-    · have hm : (m : ℤ) = -s := by dsimp [m]; omega
-      simp only [q, if_neg hs, mul_neg]
-      rw [show (m : Zsqrtd 2) = -(s : Zsqrtd 2) by ext <;> simp [hm]]
-      ring
-  have hf : (x - y * q) * star y = e - (m : Zsqrtd 2) * q' := by
-    dsimp only [e]
-    rw [sub_mul, mul_assoc, mul_comm q (star y), ← mul_assoc, ← norm_eq_mul_conj]
-    change e - (s : Zsqrtd 2) * q = e - (m : Zsqrtd 2) * q'
-    rw [hsq]
-  have h := congrArg Zsqrtd.norm hf
-  rw [Zsqrtd.norm_mul, norm_conj] at h
-  have rb := rounded_square e.re m hm0
-  have ib := rounded_square e.im m hm0
-  have h' : (e - (m : Zsqrtd 2) * q').norm =
-      (e.re - m * e.re.bdiv m) ^ 2 - 2 * (e.im - m * e.im.bdiv m) ^ 2 := by
-    simp [norm_def, q']; ring
-  rw [h'] at h
-  have hlo : -2 * (m : ℤ) ^ 2 ≤ 4 * ((x - y * q).norm * s) := by
-    rw [h]
-    nlinarith [sq_nonneg (e.re - m * e.re.bdiv m), ib]
-  have hhi : 4 * ((x - y * q).norm * s) ≤ (m : ℤ) ^ 2 := by
-    rw [h]
-    nlinarith [rb, sq_nonneg (e.im - m * e.im.bdiv m)]
-  have habs : 4 * |(x - y * q).norm * s| ≤ 2 * (m : ℤ) ^ 2 := by
-    rcases abs_choice ((x - y * q).norm * s) with hs_eq | hs_eq <;> rw [hs_eq] <;>
-      linarith only [hlo, hhi]
-  have hm2 : 0 < (m : ℤ) ^ 2 := sq_pos_of_pos (by exact_mod_cast hm0)
-  have hlt : |(x - y * q).norm| * |s| < |s| * |s| := by
-    rw [← abs_mul, show |s| * |s| = (m : ℤ) ^ 2 by
-      dsimp [m]; rw [← Int.natCast_natAbs s]; ring]
-    linarith only [habs, hm2]
-  exact (mul_lt_mul_iff_of_pos_right (abs_pos.mpr hs0)).mp hlt
-
-noncomputable def quotient (x y : Zsqrtd 2) : Zsqrtd 2 :=
-  if h : y = 0 then 0 else (division x y h).choose
-
-noncomputable instance : EuclideanDomain (Zsqrtd 2) where
-  quotient := quotient
-  quotient_zero _ := dif_pos rfl
-  remainder x y := x - y * quotient x y
-  quotient_mul_add_remainder_eq x y := by ring
-  r x y := x.norm.natAbs < y.norm.natAbs
-  r_wellFounded := (measure fun x : Zsqrtd 2 => x.norm.natAbs).wf
-  remainder_lt x y hy := by
-    rw [quotient, dif_neg hy]
-    have transfer (a b : ℤ) (h : |a| < |b|) : a.natAbs < b.natAbs := by
-      simp only [Int.abs_eq_natAbs] at h
-      exact_mod_cast h
-    exact transfer _ _ (division x y hy).choose_spec
-  mul_left_not_lt x y hy := by
-    rw [Zsqrtd.norm_mul, Int.natAbs_mul]
-    have hb := Nat.pos_of_ne_zero (fun h => hy (eq_zero_of_norm_zero _ (Int.natAbs_eq_zero.mp h)))
-    nlinarith only [Nat.mul_le_mul_left x.norm.natAbs hb]
-
-noncomputable def rt2 : ℝ := Real.sqrt 2
-
-theorem rt2_sq : rt2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-
-theorem rt2_bounds : 1 < rt2 ∧ rt2 < 3 / 2 := by
-  have h1 : (1 : ℝ) ^ 2 < rt2 ^ 2 := by rw [rt2_sq]; norm_num
-  have h2 : rt2 ^ 2 < (3 / 2 : ℝ) ^ 2 := by rw [rt2_sq]; norm_num
-  have hnn : 0 ≤ rt2 := Real.sqrt_nonneg 2
-  exact ⟨by nlinarith, by nlinarith⟩
-
-noncomputable def val2 : Zsqrtd 2 →+* ℝ where
-  toFun z := z.re + z.im * rt2
-  map_zero' := by simp
-  map_one' := by simp
-  map_add' := by intro x y; simp; ring
-  map_mul' := by
-    intro x y
-    simp only [re_mul, im_mul, Int.cast_add, Int.cast_mul, Int.cast_ofNat]
-    linear_combination -(x.im : ℝ) * y.im * rt2_sq
-
-def normHom2 : Zsqrtd 2 →* ℤ where
-  toFun := Zsqrtd.norm
-  map_one' := Zsqrtd.norm_one
-  map_mul' := Zsqrtd.norm_mul
-
-def eps2 : (Zsqrtd 2)ˣ := ⟨⟨1, 1⟩, ⟨-1, 1⟩, by decide, by decide⟩
-
-theorem eps2_val : val2 (eps2 : Zsqrtd 2) = 1 + rt2 := by simp [val2, eps2]
-
-theorem unit_in_interval2 (u : (Zsqrtd 2)ˣ) (hl : 1 ≤ val2 (u : Zsqrtd 2))
-    (hh : val2 (u : Zsqrtd 2) < val2 (eps2 : Zsqrtd 2)) : u = 1 := by
-  let x : Zsqrtd 2 := u
-  have hnorm : x.norm = 1 ∨ x.norm = -1 := Int.isUnit_iff.mp (u.isUnit.map normHom2)
-  have hprod : val2 x * val2 (star x) = (x.norm : ℝ) := by
-    simp only [val2, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, re_star, im_star, norm_def,
-      Int.cast_neg, Int.cast_sub, Int.cast_mul, Int.cast_ofNat]
-    linear_combination -(x.im : ℝ) ^ 2 * rt2_sq
-  have hstar_abs : -1 ≤ val2 (star x) ∧ val2 (star x) ≤ 1 := by
-    have h1 : |val2 x * val2 (star x)| = 1 := by
-      rw [hprod]
-      rcases hnorm with hn | hn <;> simp [hn]
-    rw [abs_mul] at h1
-    have hvx : 1 ≤ |val2 x| := le_trans hl (le_abs_self _)
-    have hvs : |val2 (star x)| ≤ 1 := by nlinarith [abs_nonneg (val2 (star x))]
-    exact abs_le.mp hvs
-  rw [eps2_val] at hh
-  have hvx_val : val2 x = x.re + x.im * rt2 := rfl
-  have hvs_val : val2 (star x) = x.re - x.im * rt2 := by simp [val2]; ring
-  have hre : (0 : ℝ) ≤ 2 * x.re ∧ 2 * (x.re : ℝ) < 7 / 2 := by
-    have := rt2_bounds
-    constructor <;> linarith
-  have him : (0 : ℝ) ≤ 2 * (x.im : ℝ) * rt2 ∧ 2 * (x.im : ℝ) * rt2 < 7 / 2 := by
-    have := rt2_bounds
-    constructor <;> linarith
-  have hxre : x.re = 0 ∨ x.re = 1 := by
-    have h0 : (0 : ℝ) ≤ x.re := by linarith
-    have h2 : (x.re : ℝ) < 2 := by linarith
-    have : (0 : ℤ) ≤ x.re := by exact_mod_cast h0
-    have : x.re < 2 := by exact_mod_cast h2
+  have hmul : (x - y * q) * y.adj = ⟨A + d * m, B, C⟩ := by
+    have h1 : (x - y * q) * y.adj = e - (y.N : C2) * q := by dsimp [e]; rw [← s4]; ring
+    rw [h1, t3, k8, d6]; dsimp [q, A, B, C]
+    exact g0 (by linear_combination (d - e.a.bdiv m) * hsy)
+      (by linear_combination -e.b.bdiv m * hsy) (by linear_combination -e.c.bdiv m * hsy)
+  have hsc : ((C2.N ⟨A + d * m, B, C⟩ : ℤ) : ℝ) = (m : ℝ) ^ 3 * nr ((A : ℝ) / m + d) ((B : ℝ) / m) ((C : ℝ) / m) := by
+    dsimp [C2.N, nr]; push_cast; field_simp [hmR.ne']
+  have hlt : (C2.N ⟨A + d * m, B, C⟩).natAbs < m ^ 3 := by
+    have hm3 : (0 : ℝ) < (m : ℝ) ^ 3 := pow_pos hmR 3
+    rw [abs_lt] at hd
+    have h1 : -(((m ^ 3 : ℕ) : ℤ)) < C2.N ⟨A + d * m, B, C⟩ :=
+      (Int.cast_lt (R := ℝ)).mp (by push_cast; nlinarith [hsc, hd.1, hm3])
+    have h2 : C2.N ⟨A + d * m, B, C⟩ < ((m ^ 3 : ℕ) : ℤ) :=
+      (Int.cast_lt (R := ℝ)).mp (by push_cast; nlinarith [hsc, hd.2, hm3])
     omega
-  have hxim : x.im = 0 ∨ x.im = 1 := by
-    have := rt2_bounds
-    have h0 : (0 : ℝ) ≤ x.im := by nlinarith
-    have h2 : (x.im : ℝ) < 2 := by nlinarith
-    have : (0 : ℤ) ≤ x.im := by exact_mod_cast h0
-    have : x.im < 2 := by exact_mod_cast h2
-    omega
-  apply Units.ext
-  change x = 1
-  rcases hxre with hre0 | hre1 <;> rcases hxim with him0 | him1
-  · exfalso; simp [norm_def, hre0, him0] at hnorm
-  · exfalso; simp [norm_def, hre0, him1] at hnorm
-  · exact Zsqrtd.ext hre1 him0
-  · exfalso; rw [hvx_val, hre1, him1] at hh; push_cast at hh; linarith
+  have hn : (x - y * q).N.natAbs * m ^ 2 = (C2.N ⟨A + d * m, B, C⟩).natAbs := by
+    have := congrArg (fun z : C2 => z.N.natAbs) hmul
+    rw [g7, t6, Int.natAbs_mul, Int.natAbs_pow] at this; exact this
+  rw [show m ^ 3 = m * m ^ 2 by ring, ← hn] at hlt
+  exact Nat.lt_of_mul_lt_mul_right hlt
 
-private theorem val2_zpow (u : (Zsqrtd 2)ˣ) (n : ℤ) :
-    val2 ((u ^ n : (Zsqrtd 2)ˣ) : Zsqrtd 2) = val2 (u : Zsqrtd 2) ^ n := by
-  change ((Units.map val2.toMonoidHom (u ^ n) : ℝˣ) : ℝ) = _
-  rw [map_zpow, Units.val_zpow_eq_zpow_val]
-  rfl
+private noncomputable instance : EuclideanDomain C2 := by
+  let q (x y : C2) : C2 := if h : y = 0 then 0 else (t4 x y h).choose
+  exact {
+    quotient := q, quotient_zero := fun _ => dif_pos rfl
+    remainder := fun x y => x - y * q x y, quotient_mul_add_remainder_eq := fun _ _ => by ring
+    r := fun x y => x.N.natAbs < y.N.natAbs, r_wellFounded := (measure fun x : C2 => x.N.natAbs).wf
+    remainder_lt := fun x y hy => by simp only [q, dif_neg hy]; exact (t4 x y hy).choose_spec
+    mul_left_not_lt := fun x y hy => by
+      rw [g7, Int.natAbs_mul]
+      exact not_lt_of_ge (by simpa using Nat.mul_le_mul_left x.N.natAbs (Int.natAbs_pos.mpr (mt (u3 y).mp hy)))
+  }
 
-private theorem positive_units2 (u : (Zsqrtd 2)ˣ) (hu : 0 < val2 (u : Zsqrtd 2)) :
-    ∃ n : ℤ, u = eps2 ^ n := by
-  have hegt : 1 < val2 (eps2 : Zsqrtd 2) := by rw [eps2_val]; linarith [rt2_bounds.1]
-  obtain ⟨n, hn, hn'⟩ := exists_mem_Ico_zpow hu hegt
-  let v : (Zsqrtd 2)ˣ := u / eps2 ^ n
-  have epos : 0 < val2 (eps2 : Zsqrtd 2) := lt_trans zero_lt_one hegt
-  have vp : val2 (v : Zsqrtd 2) = val2 (u : Zsqrtd 2) / val2 (eps2 : Zsqrtd 2) ^ n := by
-    change val2 ((u : Zsqrtd 2) * ↑((eps2 ^ n)⁻¹ : (Zsqrtd 2)ˣ)) = _
-    rw [map_mul, map_units_inv, val2_zpow, div_eq_mul_inv]
-  have hvl : 1 ≤ val2 (v : Zsqrtd 2) := by
-    rw [vp, le_div_iff₀ (zpow_pos epos _), one_mul]
-    exact hn
-  have hvh : val2 (v : Zsqrtd 2) < val2 (eps2 : Zsqrtd 2) := by
-    rw [vp, div_lt_iff₀ (zpow_pos epos _)]
-    rwa [zpow_add_one₀ epos.ne', mul_comm] at hn'
-  exact ⟨n, div_eq_one.mp (unit_in_interval2 v hvl hvh)⟩
+private def eps : C2 := ⟨-1, 1, 0⟩
+private def j7 : C2 := ⟨1, 1, 1⟩
+private lemma s8 : eps * j7 = 1 := g0 (by decide) (by decide) (by decide)
 
-theorem all_units2 (u : (Zsqrtd 2)ˣ) : ∃ n : ℤ, u = eps2 ^ n ∨ u = -(eps2 ^ n) := by
-  have hne : val2 (u : Zsqrtd 2) ≠ 0 := (u.isUnit.map val2).ne_zero
-  rcases lt_or_gt_of_ne hne with h | h
-  · have hn : 0 < val2 ((-u : (Zsqrtd 2)ˣ) : Zsqrtd 2) := by simpa using h
-    obtain ⟨n, hn⟩ := positive_units2 (-u) hn
-    exact ⟨n, Or.inr (by rw [← hn, neg_neg])⟩
-  · exact (positive_units2 u h).imp (fun _ hm => Or.inl hm)
+private lemma k9 {R : Type*} [CommRing R] (φ : R →+* ℝ) (e eI : R)
+    (heI : e * eI = 1) (h2 : (2 : ℝ) < φ e) (P : R → Prop) (hPe : P e) (hPeI : P eI)
+    (hPm : ∀ a b, P a → P b → P (a * b)) (hbox : ∀ w, P w → 1 ≤ φ w → φ w < φ e → w = 1)
+    (x : R) (hx : P x) (hpos : 0 < φ x) : ∃ n m : ℕ, x = e ^ m * eI ^ n := by
+  have hpg : ∀ k : ℕ, 1 + (k : ℝ) ≤ (φ e) ^ k := fun k => by
+    induction k with | zero => norm_num | succ j ih => rw [pow_succ]; push_cast; nlinarith
+  have hsh : ∀ k : ℕ, ∀ y : R, P y → 1 ≤ φ y → φ y < (φ e) ^ k → ∃ m : ℕ, y = e ^ m := by
+    intro k; induction k with
+    | zero => intro y _ h1 h2; norm_num at h2; linarith
+    | succ k ih =>
+      intro y hy h1 h2
+      by_cases hlt : φ y < φ e
+      · exact ⟨0, by rw [pow_zero]; exact hbox y hy h1 hlt⟩
+      · have hee : φ e * φ eI = 1 := by rw [← map_mul, heI, map_one]
+        have hye : φ (y * eI) * φ e = φ y := by rw [map_mul, mul_assoc, mul_comm (φ eI), hee, mul_one]
+        obtain ⟨m, hm⟩ := ih (y * eI) (hPm y eI hy hPeI) (by nlinarith) (by rw [pow_succ] at h2; nlinarith)
+        exact ⟨m + 1, by calc y = (y * eI) * e := by rw [mul_assoc, mul_comm eI, heI, mul_one]
+          _ = e ^ (m + 1) := by rw [hm, pow_succ]⟩
+  obtain ⟨n, hn⟩ := exists_nat_gt (1 / φ x)
+  have h1y : 1 ≤ φ (x * e ^ n) := by
+    rw [map_mul, map_pow]
+    have := mul_lt_mul_of_pos_left (by linarith [hpg n] : 1 / φ x < (φ e) ^ n) hpos
+    rw [mul_one_div_cancel hpos.ne'] at this; exact this.le
+  obtain ⟨N, hN⟩ := exists_nat_gt (φ (x * e ^ n))
+  have hPn : ∀ j : ℕ, P (e ^ j) := fun j => by
+    induction j with
+    | zero => rw [pow_zero]; have h := hPm e eI hPe hPeI; rwa [heI] at h
+    | succ j ih => rw [pow_succ]; exact hPm _ _ ih hPe
+  obtain ⟨m, hm⟩ := hsh N (x * e ^ n) (hPm x _ hx (hPn n)) h1y (by linarith [hpg N])
+  exact ⟨n, m, by calc x = (x * e ^ n) * eI ^ n := by rw [mul_assoc, ← mul_pow, heI, one_pow, mul_one]
+    _ = e ^ m * eI ^ n := by rw [hm]⟩
 
-theorem unit_mod_cubes2 (u : (Zsqrtd 2)ˣ) :
-    ∃ t : (Zsqrtd 2)ˣ, u = t ^ 3 ∨ u = eps2 * t ^ 3 ∨ u = eps2⁻¹ * t ^ 3 := by
-  obtain ⟨n, hn | hn⟩ := all_units2 u
-  · rcases (show n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 by omega) with h0 | h1 | h2
-    · refine ⟨eps2 ^ (n / 3), Or.inl ?_⟩
-      conv_lhs => rw [hn, show n = (n / 3) * 3 by omega, zpow_mul, zpow_ofNat]
-    · refine ⟨eps2 ^ (n / 3), Or.inr (Or.inl ?_)⟩
-      conv_lhs => rw [hn, show n = 1 + (n / 3) * 3 by omega, zpow_add, zpow_one, zpow_mul, zpow_ofNat]
-    · refine ⟨eps2 ^ (n / 3 + 1), Or.inr (Or.inr ?_)⟩
-      conv_lhs => rw [hn, show n = -1 + (n / 3 + 1) * 3 by omega, zpow_add, zpow_neg_one, zpow_mul, zpow_ofNat]
-  · rcases (show n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 by omega) with h0 | h1 | h2
-    · refine ⟨-(eps2 ^ (n / 3)), Or.inl ?_⟩
-      conv_lhs => rw [hn, show n = (n / 3) * 3 by omega, zpow_mul, zpow_ofNat]
-      rw [(by decide : Odd 3).neg_pow]
-    · refine ⟨-(eps2 ^ (n / 3)), Or.inr (Or.inl ?_)⟩
-      conv_lhs => rw [hn, show n = 1 + (n / 3) * 3 by omega, zpow_add, zpow_one, zpow_mul, zpow_ofNat]
-      rw [(by decide : Odd 3).neg_pow, mul_neg]
-    · refine ⟨-(eps2 ^ (n / 3 + 1)), Or.inr (Or.inr ?_)⟩
-      conv_lhs => rw [hn, show n = -1 + (n / 3 + 1) * 3 by omega, zpow_add, zpow_neg_one, zpow_mul, zpow_ofNat]
-      rw [(by decide : Odd 3).neg_pow, mul_neg]
-
-end Sqrt2Ring
-
-namespace ThueRing
-
-structure Thue where
-  a : ℤ
-  b : ℤ
-  c : ℤ
-  deriving DecidableEq
-
-theorem ext {x y : Thue} (ha : x.a = y.a) (hb : x.b = y.b) (hc : x.c = y.c) : x = y := by
-  cases x; cases y; congr
-
-instance : Add Thue := ⟨fun x y => ⟨x.a + y.a, x.b + y.b, x.c + y.c⟩⟩
-instance : Neg Thue := ⟨fun x => ⟨-x.a, -x.b, -x.c⟩⟩
-instance : Zero Thue := ⟨⟨0, 0, 0⟩⟩
-instance : One Thue := ⟨⟨1, 0, 0⟩⟩
-instance : Mul Thue := ⟨fun x y =>
-  ⟨x.a * y.a + 2 * (x.b * y.c + x.c * y.b),
-   x.a * y.b + x.b * y.a - 3 * (x.b * y.c + x.c * y.b) + 2 * x.c * y.c,
-   x.a * y.c + x.b * y.b + x.c * y.a - 3 * x.c * y.c⟩⟩
-
-theorem mul_a (x y : Thue) : (x * y).a = x.a * y.a + 2 * (x.b * y.c + x.c * y.b) := rfl
-theorem mul_b (x y : Thue) :
-    (x * y).b = x.a * y.b + x.b * y.a - 3 * (x.b * y.c + x.c * y.b) + 2 * x.c * y.c := rfl
-theorem mul_c (x y : Thue) :
-    (x * y).c = x.a * y.c + x.b * y.b + x.c * y.a - 3 * x.c * y.c := rfl
-theorem add_a (x y : Thue) : (x + y).a = x.a + y.a := rfl
-theorem add_b (x y : Thue) : (x + y).b = x.b + y.b := rfl
-theorem add_c (x y : Thue) : (x + y).c = x.c + y.c := rfl
-theorem neg_a (x : Thue) : (-x).a = -x.a := rfl
-theorem neg_b (x : Thue) : (-x).b = -x.b := rfl
-theorem neg_c (x : Thue) : (-x).c = -x.c := rfl
-theorem zero_a : (0 : Thue).a = 0 := rfl
-theorem zero_b : (0 : Thue).b = 0 := rfl
-theorem zero_c : (0 : Thue).c = 0 := rfl
-theorem one_a : (1 : Thue).a = 1 := rfl
-theorem one_b : (1 : Thue).b = 0 := rfl
-theorem one_c : (1 : Thue).c = 0 := rfl
-
-instance : CommRing Thue := by
-  apply CommRing.ofMinimalAxioms <;> intros <;>
-    apply ext <;> simp only [mul_a, mul_b, mul_c, add_a, add_b, add_c, neg_a, neg_b, neg_c,
-      zero_a, zero_b, zero_c, one_a, one_b, one_c] <;> ring
-
-def scalar (z : ℤ) : Thue := ⟨z, 0, 0⟩
-
-theorem scalar_zero : scalar 0 = 0 := rfl
-theorem scalar_one : scalar 1 = 1 := rfl
-theorem scalar_add (m n : ℤ) : scalar m + scalar n = scalar (m + n) := by
-  apply ext <;> simp [scalar, add_a, add_b, add_c]
-theorem scalar_mul (m n : ℤ) : scalar m * scalar n = scalar (m * n) := by
-  apply ext <;> simp [scalar, mul_a, mul_b, mul_c]
-theorem scalar_pow (m : ℤ) (k : ℕ) : scalar m ^ k = scalar (m ^ k) := by
-  induction k with
-  | zero => simp [scalar_one]
-  | succ k ih => rw [pow_succ, pow_succ, ih, scalar_mul]
-
-def norm (x : Thue) : ℤ :=
-  x.a * ((x.a - 3 * x.c) * (x.a - 3 * x.c) - x.b * (2 * x.c - 3 * x.b)) -
-  2 * x.c * (x.b * (x.a - 3 * x.c) - x.c * (2 * x.c - 3 * x.b)) +
-  2 * x.b * (x.b * x.b - x.c * (x.a - 3 * x.c))
-
-theorem norm_mul (x y : Thue) : norm (x * y) = norm x * norm y := by
-  dsimp [norm, mul_a, mul_b, mul_c]
-  ring
-
-theorem norm_one : norm 1 = 1 := by decide
-
-def adj (x : Thue) : Thue :=
-  ⟨x.a ^ 2 - 6 * x.a * x.c + 9 * x.c ^ 2 - 2 * x.b * x.c + 3 * x.b ^ 2,
-   2 * x.c ^ 2 - x.a * x.b,
-   x.b ^ 2 - x.a * x.c + 3 * x.c ^ 2⟩
-
-theorem mul_adj (x : Thue) : x * adj x = scalar (norm x) := by
-  apply ext <;> simp only [mul_a, mul_b, mul_c, adj, scalar, norm] <;> ring
-
-def w0 : Thue := ⟨0, 1, 0⟩
-def eta : Thue := ⟨1, -1, -1⟩
-def etaInv : Thue := ⟨17, 3, 5⟩
-
-def etaUnit : Thueˣ := ⟨eta, etaInv, by decide, by decide⟩
-
-theorem eta_mul_inv : eta * etaInv = 1 := by decide
-theorem inv_mul_eta : etaInv * eta = 1 := by decide
-theorem norm_w0 : norm w0 = 2 := by decide
-theorem norm_eta : norm eta = 1 := by decide
-
-theorem exists_root : ∃ t : ℝ, t ∈ Set.Icc (596 / 1000 : ℝ) (597 / 1000) ∧ t ^ 3 + 3 * t - 2 = 0 := by
-  let f : ℝ → ℝ := fun x => x ^ 3 + 3 * x - 2
-  have hc : ContinuousOn f (Set.Icc (596 / 1000) (597 / 1000)) := by fun_prop
-  have hlo : f (596 / 1000) ≤ 0 := by dsimp [f]; norm_num
-  have hhi : 0 ≤ f (597 / 1000) := by dsimp [f]; norm_num
-  have hiv := intermediate_value_Icc (by norm_num : (596 / 1000 : ℝ) ≤ 597 / 1000) hc ⟨hlo, hhi⟩
-  rcases hiv with ⟨t, ht, hft⟩
-  exact ⟨t, ht, hft⟩
-
-def checkBox : Bool :=
-  (List.range 23).all fun ai =>
-    (List.range 6).all fun bi =>
-      (List.range 6).all fun ci =>
-        let a : ℤ := (ai : ℤ) - 2
-        let b : ℤ := (bi : ℤ) - 1
-        let c : ℤ := (ci : ℤ)
-        !(norm ⟨a, b, c⟩ == 1 && decide (980 ≤ 1000 * a + 596 * b + 355 * c)) ||
-          ((a == 1 && b == 0 && c == 0) || (a == 17 && b == 3 && c == 5))
-
-theorem checkBox_true : checkBox = true := by decide +kernel
-
-theorem box_sound {a b c : ℤ} (ha : -2 ≤ a ∧ a ≤ 20) (hb : -1 ≤ b ∧ b ≤ 4) (hc : 0 ≤ c ∧ c ≤ 5)
-    (hn : norm ⟨a, b, c⟩ = 1) (hv : 980 ≤ 1000 * a + 596 * b + 355 * c) :
-    (a = 1 ∧ b = 0 ∧ c = 0) ∨ (a = 17 ∧ b = 3 ∧ c = 5) := by
-  have h := checkBox_true
-  dsimp [checkBox] at h
-  rw [List.all_eq_true] at h
-  have h1 := h (a + 2).toNat (List.mem_range.mpr (by omega))
-  rw [List.all_eq_true] at h1
-  have h2 := h1 (b + 1).toNat (List.mem_range.mpr (by omega))
-  rw [List.all_eq_true] at h2
-  have h3 := h2 c.toNat (List.mem_range.mpr (by omega))
-  have ha' : (((a + 2).toNat : ℕ) : ℤ) - 2 = a := by omega
-  have hb' : (((b + 1).toNat : ℕ) : ℤ) - 1 = b := by omega
-  have hc' : ((c.toNat : ℕ) : ℤ) = c := by omega
-  rw [ha', hb', hc'] at h3
-  simp [hn, hv] at h3
-  tauto
-
-noncomputable def thue_root : ℝ := exists_root.choose
-theorem thue_root_mem : thue_root ∈ Set.Icc (596 / 1000 : ℝ) (597 / 1000) := exists_root.choose_spec.1
-theorem thue_root_eq : thue_root ^ 3 + 3 * thue_root - 2 = 0 := exists_root.choose_spec.2
-
-noncomputable def realVal : Thue →+* ℝ where
-  toFun x := x.a + x.b * thue_root + x.c * thue_root ^ 2
-  map_zero' := by simp [zero_a, zero_b, zero_c]
-  map_one' := by simp [one_a, one_b, one_c]
-  map_add' := by intro x y; simp only [add_a, add_b, add_c, Int.cast_add]; ring
-  map_mul' := by
-    intro x y
-    simp only [mul_a, mul_b, mul_c, Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_ofNat]
-    linear_combination -((x.b : ℝ) * y.c + x.c * y.b + x.c * y.c * thue_root) * thue_root_eq
-
-private theorem realVal_mul_Q (x : Thue) :
-    realVal x * ((x.a - thue_root / 2 * x.b - (thue_root ^ 2 / 2 + 3) * x.c) ^ 2 +
-      (3 * thue_root ^ 2 + 12) / 4 * (x.b - thue_root * x.c) ^ 2) = (norm x : ℝ) := by
-  dsimp only [realVal, RingHom.coe_mk, MonoidHom.coe_mk, OneHom.coe_mk, norm]
-  push_cast
-  linear_combination (-3 * (x.a : ℝ) * x.b * x.c + (x.b : ℝ) ^ 3 + 3 * (x.b : ℝ) * x.c ^ 2 +
-    (x.c : ℝ) ^ 3 * (thue_root ^ 3 + 3 * thue_root + 2)) * thue_root_eq
-
-theorem etaInv_gt_one : 1 < realVal etaInv := by
-  have ht := thue_root_mem
-  have hlo : (596 / 1000 : ℝ) ≤ thue_root := ht.1
-  dsimp [realVal, etaInv]
-  push_cast
-  nlinarith only [hlo]
-
-theorem unit_in_interval_thue (u : Thueˣ) (hn : norm (u : Thue) = 1)
-    (hl : 1 ≤ realVal (u : Thue)) (hh : realVal (u : Thue) < realVal etaInv) : u = 1 := by
-  let x : Thue := u
-  let t := thue_root
-  have ht : (596 / 1000 : ℝ) ≤ t ∧ t ≤ 597 / 1000 := thue_root_mem
-  let L : ℝ := x.a - t / 2 * x.b - (t ^ 2 / 2 + 3) * x.c
-  let M : ℝ := x.b - t * x.c
-  let Q : ℝ := L ^ 2 + (3 * t ^ 2 + 12) / 4 * M ^ 2
-  have hNQ : realVal x * Q = (norm x : ℝ) := realVal_mul_Q x
-  have hQnn : 0 ≤ Q := by dsimp [Q]; positivity
-  have hQ1 : Q ≤ 1 := by
-    rw [hn, Int.cast_one] at hNQ
-    nlinarith only [hl, hQnn, hNQ]
-  have hM2 : M ^ 2 ≤ 1 / 3 := by
-    dsimp [Q] at hQ1
-    have ht3 : 3 ≤ (3 * t ^ 2 + 12) / 4 := by nlinarith only [sq_nonneg t]
-    nlinarith only [hQ1, ht3, sq_nonneg L, sq_nonneg M]
-  have hMabs : -1 ≤ M ∧ M ≤ 1 := by
-    constructor <;> nlinarith only [hM2]
-  have hL2 : L ^ 2 ≤ 1 := by
-    dsimp [Q] at hQ1
-    nlinarith only [hQ1, show 0 ≤ (3 * t ^ 2 + 12) / 4 * M ^ 2 by positivity]
-  have hLabs : -1 ≤ L ∧ L ≤ 1 := by
-    constructor <;> nlinarith only [hL2]
-  have hval_hi : realVal x < 21 := by
-    have he : realVal etaInv < 21 := by
-      dsimp [realVal, etaInv]
-      push_cast
-      nlinarith only [ht.1, ht.2]
-    exact hh.trans he
-  have hval_eq : realVal x = (x.a : ℝ) + t * x.b + t ^ 2 * x.c := by
-    dsimp [realVal]; ring
-  have hlin : realVal x - L = (3 / 2 * t) * M + (3 * t ^ 2 + 3) * x.c := by
-    dsimp [L, M]; rw [hval_eq]; ring
-  have hcoef_lo : (4 : ℝ) ≤ 3 * t ^ 2 + 3 := by nlinarith only [ht.1]
-  have hlo' : (-1 : ℝ) < x.c := by
-    have htm_hi : (3 / 2 * t) * M ≤ 3 / 2 * t := by nlinarith only [ht.1, hMabs.2]
-    have h1 : 0 ≤ (3 * t ^ 2 + 3) * x.c + 3 / 2 * t := by
-      have hlx : 1 ≤ realVal x := hl
-      linarith only [hlx, hLabs.2, hlin, htm_hi]
-    have ht_hi : 3 / 2 * t < 4 := by linarith only [ht.2]
-    nlinarith only [h1, hcoef_lo, ht_hi]
-  have hc_hi : (x.c : ℝ) < 6 := by
-    have htm_lo : -(3 / 2 * t) ≤ (3 / 2 * t) * M := by nlinarith only [ht.1, hMabs.1]
-    have htm_lo' : (-1 : ℝ) ≤ (3 / 2 * t) * M := by linarith only [htm_lo, ht.2]
-    have h1 : (3 * t ^ 2 + 3) * x.c < 23 := by
-      linarith only [hval_hi, hLabs.1, hlin, htm_lo']
-    nlinarith only [h1, hcoef_lo]
-  have hc_int : 0 ≤ x.c ∧ x.c ≤ 5 := by
-    have hloI : -1 < x.c := by exact_mod_cast hlo'
-    have hhiI : x.c < 6 := by exact_mod_cast hc_hi
-    omega
-  have hcR : (0 : ℝ) ≤ x.c ∧ (x.c : ℝ) ≤ 5 := ⟨by exact_mod_cast hc_int.1, by exact_mod_cast hc_int.2⟩
-  have hb_int : -1 ≤ x.b ∧ x.b ≤ 4 := by
-    have h1 : (-2 : ℝ) < x.b := by dsimp [M] at hMabs; nlinarith only [hMabs.1, ht.1, hcR.1]
-    have h2 : (x.b : ℝ) < 5 := by dsimp [M] at hMabs; nlinarith only [hMabs.2, ht.1, ht.2, hcR.1, hcR.2]
-    have h1I : -2 < x.b := by exact_mod_cast h1
-    have h2I : x.b < 5 := by exact_mod_cast h2
-    omega
-  have hbR : (-1 : ℝ) ≤ x.b ∧ (x.b : ℝ) ≤ 4 := ⟨by exact_mod_cast hb_int.1, by exact_mod_cast hb_int.2⟩
-  have ha_int : -2 ≤ x.a ∧ x.a ≤ 20 := by
-    have ht2_pos : 0 ≤ t ^ 2 / 2 + 3 := by positivity
-    have ht2_hi : t ^ 2 / 2 + 3 ≤ 4 := by nlinarith only [ht.1, ht.2]
-    have h1 : (-3 : ℝ) < x.a := by
-      dsimp [L] at hLabs
-      nlinarith only [hLabs.1, ht.1, ht.2, hbR.1, hbR.2, hcR.1, ht2_pos]
-    have h2 : (x.a : ℝ) < 21 := by
-      dsimp [L] at hLabs
-      nlinarith only [hLabs.2, ht.1, ht.2, hbR.1, hbR.2, hcR.2, ht2_hi]
-    have h1I : -3 < x.a := by exact_mod_cast h1
-    have h2I : x.a < 21 := by exact_mod_cast h2
-    omega
-  have hv980 : 980 ≤ 1000 * x.a + 596 * x.b + 355 * x.c := by
-    have ht2_lo : (355 / 1000 : ℝ) ≤ t ^ 2 := by nlinarith only [ht.1]
-    have ht2_hi : t ^ 2 ≤ 357 / 1000 := by nlinarith only [ht.1, ht.2]
-    have h1 : (1000 : ℝ) ≤ 1000 * realVal x := by
-      have hlx : 1 ≤ realVal x := hl
-      linarith only [hlx]
-    have hdiff : 1000 * realVal x - (1000 * x.a + 596 * x.b + 355 * x.c) ≤ 14 := by
-      rw [hval_eq]
-      nlinarith only [ht.1, ht.2, ht2_lo, ht2_hi, hbR.1, hbR.2, hcR.1, hcR.2]
-    have hR : (980 : ℝ) < 1000 * x.a + 596 * x.b + 355 * x.c := by linarith only [h1, hdiff]
-    exact_mod_cast hR.le
-  rcases box_sound ha_int hb_int hc_int hn hv980 with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
-  · apply Units.ext
-    change x = 1
-    exact ext h1 h2 h3
-  · exfalso
-    have heq : x = etaInv := ext h1 h2 h3
-    change realVal x < realVal etaInv at hh
-    rw [heq] at hh
-    exact lt_irrefl _ hh
-
-private theorem realVal_zpow (u : Thueˣ) (n : ℤ) :
-    realVal ((u ^ n : Thueˣ) : Thue) = realVal (u : Thue) ^ n := by
-  change ((Units.map realVal.toMonoidHom (u ^ n) : ℝˣ) : ℝ) = _
-  rw [map_zpow, Units.val_zpow_eq_zpow_val]
-  rfl
-
-theorem all_norm_one_units (u : Thueˣ) (hn : norm (u : Thue) = 1) :
-    ∃ n : ℤ, (u : Thue) = (etaUnit ^ n : Thueˣ) := by
-  have hu_pos : 0 < realVal (u : Thue) := by
-    have hNQ := realVal_mul_Q (u : Thue)
-    rw [hn, Int.cast_one] at hNQ
-    have hnn : 0 ≤ (((u : Thue).a - thue_root / 2 * (u : Thue).b - (thue_root ^ 2 / 2 + 3) * (u : Thue).c) ^ 2 +
-        (3 * thue_root ^ 2 + 12) / 4 * ((u : Thue).b - thue_root * (u : Thue).c) ^ 2) := by positivity
-    by_contra hle
-    have : realVal (u : Thue) ≤ 0 := by linarith
-    nlinarith only [this, hnn, hNQ]
-  have hegt : 1 < realVal (etaUnit⁻¹ : Thueˣ) := etaInv_gt_one
-  obtain ⟨m, hm, hm'⟩ := exists_mem_Ico_zpow hu_pos hegt
-  let v : Thueˣ := u / etaUnit⁻¹ ^ m
-  have epos : 0 < realVal ((etaUnit⁻¹ : Thueˣ) : Thue) := lt_trans zero_lt_one hegt
-  have vp : realVal (v : Thue) = realVal (u : Thue) / realVal ((etaUnit⁻¹ : Thueˣ) : Thue) ^ m := by
-    change realVal ((u : Thue) * ↑((etaUnit⁻¹ ^ m)⁻¹ : Thueˣ)) = _
-    rw [map_mul, map_units_inv, realVal_zpow, div_eq_mul_inv]
-  have hvl : 1 ≤ realVal (v : Thue) := by
-    rw [vp, le_div_iff₀ (zpow_pos epos _), one_mul]
-    exact hm
-  have hvh : realVal (v : Thue) < realVal etaInv := by
-    rw [vp, div_lt_iff₀ (zpow_pos epos _)]
-    change realVal (u : Thue) < realVal ((etaUnit⁻¹ : Thueˣ) : Thue) * realVal ((etaUnit⁻¹ : Thueˣ) : Thue) ^ m
-    rw [zpow_add_one₀ epos.ne', mul_comm] at hm'
-    exact hm'
-  have hnv : norm (v : Thue) = 1 := by
-    change norm ((u : Thue) * ↑((etaUnit⁻¹ ^ m)⁻¹ : Thueˣ)) = 1
-    rw [norm_mul, hn, one_mul]
-    have hne : ∀ k : ℤ, norm ((etaUnit ^ k : Thueˣ) : Thue) = 1 := by
-      intro k
-      induction k with
-      | zero => simp [norm_one]
-      | succ k ih =>
-        rw [zpow_add, zpow_one, Units.val_mul, norm_mul, ih, one_mul]
-        exact norm_eta
-      | pred k ih =>
-        rw [zpow_sub, zpow_one, Units.val_mul, norm_mul, ih, one_mul]
-        exact (by decide : norm etaInv = 1)
-    rw [inv_zpow, inv_inv]
-    exact hne m
-  have hv1 := unit_in_interval_thue v hnv hvl hvh
-  refine ⟨-m, ?_⟩
-  have huv : u = etaUnit⁻¹ ^ m := div_eq_one.mp hv1
-  rw [huv, inv_zpow, zpow_neg]
-
-def delta : Thue := ⟨8, -11, -5⟩
-def deltaInv : Thue := ⟨2392, 425, 713⟩
-
-theorem eta_cube : eta ^ 3 = 1 + 3 * delta := by decide
-theorem etaInv_cube : etaInv ^ 3 = 1 + 3 * deltaInv := by decide
-
-def scaleT (k : ℤ) (x : Thue) : Thue := ⟨k * x.a, k * x.b, k * x.c⟩
-
-theorem scaleT_eq (k : ℤ) (x : Thue) : scaleT k x = scalar k * x := by
-  apply ext <;> simp [scaleT, scalar, mul_a, mul_b, mul_c]
-
-theorem three_pow_expansion (d : Thue) : ∀ v : ℕ,
-    ∃ d' : Thue, (1 + scalar 3 * d) ^ (3 ^ v) = 1 + scalar (3 ^ (v + 1)) * d' ∧
-      d'.a % 3 = d.a % 3 ∧ d'.b % 3 = d.b % 3 ∧ d'.c % 3 = d.c % 3 := by
-  intro v
-  induction v with
-  | zero =>
-    refine ⟨d, by simp, rfl, rfl, rfl⟩
-  | succ v ih =>
-    obtain ⟨d', hd', ha, hb, hc⟩ := ih
-    let s3 := (3 : ℤ) ^ (v + 1)
-    let x := scalar s3 * d'
-    have hcube : (1 + x) ^ 3 = 1 + scalar 3 * x + scalar 3 * x ^ 2 + x ^ 3 := by
-      have h3 : (3 : Thue) = scalar 3 := by decide
-      rw [← h3]; ring
-    let d'' := d' + scalar s3 * d' ^ 2 + scalar (3 ^ (2 * v + 1)) * d' ^ 3
-    have hpow : (1 + scalar 3 * d) ^ (3 ^ (v + 1)) =
-        1 + scalar (3 ^ (v + 1 + 1)) * d'' := by
-      rw [pow_succ, pow_mul, hd']
-      change (1 + x) ^ 3 = 1 + scalar (3 ^ (v + 2)) * d''
-      rw [hcube]
-      dsimp [x, d'', s3]
-      rw [mul_pow, mul_pow, scalar_pow, scalar_pow]
-      rw [← mul_assoc (scalar 3) (scalar (3 ^ (v + 1))) d',
-        ← mul_assoc (scalar 3) (scalar ((3 ^ (v + 1)) ^ 2)) (d' ^ 2),
-        scalar_mul 3, scalar_mul 3]
-      have e1 : 3 * (3 : ℤ) ^ (v + 1) = 3 ^ (v + 2) := by rw [pow_succ']; ring
-      have e2 : 3 * ((3 : ℤ) ^ (v + 1)) ^ 2 = 3 ^ (v + 2) * 3 ^ (v + 1) := by
-        rw [← pow_mul, pow_succ', show (v + 1) * 2 = (v + 1) + (v + 1) by omega, pow_add]; ring
-      have e3 : ((3 : ℤ) ^ (v + 1)) ^ 3 = 3 ^ (v + 2) * 3 ^ (2 * v + 1) := by
-        rw [← pow_mul, show (v + 1) * 3 = (v + 2) + (2 * v + 1) by omega, pow_add]
-      rw [e1, e2, e3, ← scalar_mul (3 ^ (v + 2)) (3 ^ (v + 1)),
-        ← scalar_mul (3 ^ (v + 2)) (3 ^ (2 * v + 1)),
-        mul_assoc (scalar (3 ^ (v + 2))), mul_assoc (scalar (3 ^ (v + 2)))]
-      ring
-    have hmul3 (m : ℤ) (z : Thue) (hm : 3 ∣ m) :
-        (scalar m * z).a % 3 = 0 ∧ (scalar m * z).b % 3 = 0 ∧ (scalar m * z).c % 3 = 0 := by
-      obtain ⟨t, rfl⟩ := hm
-      simp [scalar, mul_a, mul_b, mul_c, Int.mul_emod]
-    have hm1 : (3 : ℤ) ∣ s3 := dvd_pow_self 3 (by omega)
-    have hm2 : (3 : ℤ) ∣ 3 ^ (2 * v + 1) := dvd_pow_self 3 (by omega)
-    have h1 := hmul3 s3 (d' ^ 2) hm1
-    have h2 := hmul3 (3 ^ (2 * v + 1)) (d' ^ 3) hm2
-    refine ⟨d'', hpow, ?_, ?_, ?_⟩ <;>
-      simp only [d'', add_a, add_b, add_c] <;> omega
-
-theorem pow_u0_expansion {s : ℕ} (hs : 1 ≤ s) (d : Thue) (u0 : ℕ) :
-    ∃ r : Thue, (1 + scalar (3 ^ s) * d) ^ u0 =
-      1 + scalar (3 ^ s * u0) * d + scalar (3 ^ (s + 1)) * r := by
-  induction u0 with
-  | zero => exact ⟨0, by simp [scalar_zero]⟩
-  | succ u0 ih =>
-    obtain ⟨r, ihr⟩ := ih
-    have hdiv : 3 ^ (s + 1) ∣ (3 : ℤ) ^ s * (3 ^ s * u0) := by
-      have : (3 : ℤ) ^ s * (3 ^ s * u0) = 3 ^ (s + 1) * (3 ^ (s - 1) * u0) := by
-        have hss : s + s = (s + 1) + (s - 1) := by omega
-        calc (3 : ℤ) ^ s * (3 ^ s * u0) = (3 ^ s * 3 ^ s) * u0 := by ring
-          _ = 3 ^ (s + s) * u0 := by rw [← pow_add]
-          _ = 3 ^ ((s + 1) + (s - 1)) * u0 := by rw [hss]
-          _ = 3 ^ (s + 1) * (3 ^ (s - 1) * u0) := by rw [pow_add]; ring
-      exact ⟨3 ^ (s - 1) * u0, this⟩
-    obtain ⟨q1, hq1⟩ := hdiv
-    let r' := r + scalar (3 ^ s) * d * r + scalar q1 * d ^ 2
-    refine ⟨r', ?_⟩
-    rw [pow_succ, ihr]
-    have h1 : (1 + scalar (3 ^ s * ↑u0) * d + scalar (3 ^ (s + 1)) * r) * (1 + scalar (3 ^ s) * d) =
-        1 + (scalar (3 ^ s * ↑u0) + scalar (3 ^ s)) * d +
-        scalar (3 ^ s * (3 ^ s * ↑u0)) * d ^ 2 +
-        scalar (3 ^ (s + 1)) * (r + scalar (3 ^ s) * d * r) := by
-      rw [← scalar_mul (3 ^ s) (3 ^ s * ↑u0)]
-      ring
-    rw [h1, scalar_add, hq1, ← scalar_mul (3 ^ (s + 1)) q1, show (3 : ℤ) ^ s * ↑u0 + 3 ^ s = 3 ^ s * ↑(u0 + 1) by
-      push_cast; ring]
-    dsimp [r']
-    ring
-
-theorem three_pow_part {m : ℕ} (hm : 0 < m) :
-    ∃ v u0 : ℕ, m = 3 ^ v * u0 ∧ 0 < u0 ∧ ¬ 3 ∣ u0 := by
-  let v := m.factorization 3
-  let u0 := m / 3 ^ v
-  have hdv : 3 ^ v ∣ m := Nat.ordProj_dvd m 3
-  have hm_eq : m = 3 ^ v * u0 := (Nat.mul_div_cancel' hdv).symm
-  have hu0_pos : 0 < u0 := Nat.div_pos (Nat.le_of_dvd hm hdv) (pow_pos (by decide) v)
-  have hu0_ndvd : ¬ 3 ∣ u0 := by
-    intro h3
-    have hmul : 3 ^ (v + 1) ∣ m := by
-      rw [hm_eq, pow_succ]
-      exact mul_dvd_mul_left (3 ^ v) h3
-    have hle := Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_three hm.ne' |>.mp hmul
-    omega
-  exact ⟨v, u0, hm_eq, hu0_pos, hu0_ndvd⟩
-
-theorem mod3_mul_c (x y : Thue) :
-    (x * y).c % 3 = (x.a * y.c + x.b * y.b + x.c * y.a) % 3 := by
-  rw [mul_c]
-  have h : x.a * y.c + x.b * y.b + x.c * y.a - 3 * x.c * y.c =
-      (x.a * y.c + x.b * y.b + x.c * y.a) - 3 * (x.c * y.c) := by ring
-  rw [h]
+private lemma j3 {σv Qv : ℝ} (h53 : 1 ≤ σv) (h54 : σv < 4) (hQv : Qv ≤ 1)
+    {k : ℤ} {s p q : ℝ} (hs : 1 ≤ s) (hs1 : (k : ℝ) * s + p + q = σv)
+    (hq1 : (k : ℝ) ^ 2 * s ^ 2 + p ^ 2 + q ^ 2 - k * s * p - k * s * q - p * q = Qv) :
+    k = 0 ∨ k = 1 := by
+  have hsq : (3 * (k : ℝ) * s - σv) ^ 2 ≤ 4 := by
+    have h4 : (3 * (k : ℝ) * s - (k * s + p + q)) ^ 2 + 3 * (p - q) ^ 2 =
+        4 * ((k : ℝ) ^ 2 * s ^ 2 + p ^ 2 + q ^ 2 - k * s * p - k * s * q - p * q) := by ring
+    rw [hs1, hq1] at h4; nlinarith [sq_nonneg (p - q)]
+  have hbd : -2 ≤ 3 * (k : ℝ) * s - σv ∧ 3 * (k : ℝ) * s - σv ≤ 2 := ⟨by nlinarith, by nlinarith⟩
+  have h1 : (-1 : ℤ) < k := (Int.cast_lt (R := ℝ)).mp (by push_cast; nlinarith [hbd.1, h53, hs])
+  have h2 : k < 2 := (Int.cast_lt (R := ℝ)).mp (by push_cast; nlinarith [hbd.2, h54, hs])
   omega
 
-theorem skolem_3adic {n k0 b' : ℤ} (h : w0 * (etaUnit ^ n : Thueˣ) = ⟨2 * k0, -b', 0⟩) :
-    n = 0 := by
-  let r : ℕ := (n % 3).toNat
-  let m : ℤ := n / 3
-  have hr0 : 0 ≤ n % 3 := Int.emod_nonneg n (by decide)
-  have hr3 : n % 3 < 3 := Int.emod_lt_of_pos n (by decide)
-  have hnm : n = (r : ℤ) + 3 * m := by dsimp [r, m]; omega
-  have hsplit : (etaUnit ^ n : Thueˣ) = etaUnit ^ r * (etaUnit ^ (3 : ℤ)) ^ m := by
-    conv_lhs => rw [hnm]
-    rw [zpow_add, zpow_natCast, zpow_mul]
-  have heta3_pos : ((etaUnit ^ (3 : ℤ) : Thueˣ) : Thue) = 1 + scalar 3 * delta := by
-    change eta ^ 3 = 1 + scalar 3 * delta
-    decide
-  have heta3_neg : (((etaUnit ^ (3 : ℤ))⁻¹ : Thueˣ) : Thue) = 1 + scalar 3 * deltaInv := by
-    change etaInv ^ 3 = 1 + scalar 3 * deltaInv
-    decide
-  have hc0 : (w0 * ((etaUnit ^ n : Thueˣ) : Thue)).c = 0 := by rw [h]
-  have hm_congr : ∀ z : ℤ, ∃ q : Thue, ((etaUnit ^ (3 : ℤ)) ^ z : Thueˣ) = 1 + scalar 3 * q ∧
-      (w0 * eta ^ 2 * q).c % 3 = 0 := by
-    intro z
-    rcases le_or_gt 0 z with hz | hz
-    · obtain ⟨u, rfl⟩ := Int.eq_ofNat_of_zero_le hz
-      have h1 : (((etaUnit ^ (3 : ℤ)) ^ (u : ℤ) : Thueˣ) : Thue) = (1 + scalar 3 * delta) ^ u := by
-        rw [zpow_natCast, Units.val_pow_eq_pow_val, heta3_pos]
-      obtain ⟨r', hr'⟩ := pow_u0_expansion (by decide : 1 ≤ 1) delta u
-      rw [pow_one] at hr'
-      refine ⟨scalar (u : ℤ) * delta + scalar 3 * r', ?_, ?_⟩
-      · rw [h1, hr', show (3 : ℤ) ^ (1 + 1) = 3 * 3 by decide, ← scalar_mul 3 3, ← scalar_mul 3 (u : ℤ)]
-        ring
-      · have hw2 : w0 * eta ^ 2 = ⟨-8, 17, -6⟩ := by decide
-        have hd : delta = ⟨8, -11, -5⟩ := rfl
-        have hc1 : (w0 * eta ^ 2 * (scalar (u : ℤ) * delta)).c % 3 = 0 := by
-          simp only [hw2, hd, scalar, mul_a, mul_b, mul_c]
-          ring_nf
-          omega
-        have hc2 : (w0 * eta ^ 2 * (scalar 3 * r')).c % 3 = 0 := by
-          simp only [hw2, scalar, mul_a, mul_b, mul_c]
-          ring_nf
-          omega
-        rw [mul_add, add_c, Int.add_emod, hc1, hc2]
-        decide
-    · obtain ⟨u, hu⟩ := Int.eq_ofNat_of_zero_le (show 0 ≤ -z by omega)
-      have h1 : (((etaUnit ^ (3 : ℤ)) ^ z : Thueˣ) : Thue) = (1 + scalar 3 * deltaInv) ^ u := by
-        have hzu : z = -(u : ℤ) := by omega
-        rw [hzu, zpow_neg, zpow_natCast, ← inv_pow, Units.val_pow_eq_pow_val, heta3_neg]
-      obtain ⟨r', hr'⟩ := pow_u0_expansion (by decide : 1 ≤ 1) deltaInv u
-      rw [pow_one] at hr'
-      refine ⟨scalar (u : ℤ) * deltaInv + scalar 3 * r', ?_, ?_⟩
-      · rw [h1, hr', show (3 : ℤ) ^ (1 + 1) = 3 * 3 by decide, ← scalar_mul 3 3, ← scalar_mul 3 (u : ℤ)]
-        ring
-      · have hw2 : w0 * eta ^ 2 = ⟨-8, 17, -6⟩ := by decide
-        have hdi : deltaInv = ⟨2392, 425, 713⟩ := rfl
-        have hc1 : (w0 * eta ^ 2 * (scalar (u : ℤ) * deltaInv)).c % 3 = 0 := by
-          simp only [hw2, hdi, scalar, mul_a, mul_b, mul_c]
-          ring_nf
-          omega
-        have hc2 : (w0 * eta ^ 2 * (scalar 3 * r')).c % 3 = 0 := by
-          simp only [hw2, scalar, mul_a, mul_b, mul_c]
-          ring_nf
-          omega
-        rw [mul_add, add_c, Int.add_emod, hc1, hc2]
-        decide
-  rcases (show r = 0 ∨ r = 1 ∨ r = 2 by omega) with hr0' | hr1' | hr2'
-  · by_contra hne
-    have hm0 : m ≠ 0 := by omega
-    rcases lt_or_gt_of_ne hm0 with hm_neg | hm_pos
-    · let M := (-m).toNat
-      have hM : (M : ℤ) = -m := Int.toNat_of_nonneg (by omega)
-      have hMpos : 0 < M := by omega
-      obtain ⟨v, u0, hM_eq, hu0_pos, hu0_ndvd⟩ := three_pow_part hMpos
-      have hpow_m : ((etaUnit ^ n : Thueˣ) : Thue) = (1 + scalar 3 * deltaInv) ^ M := by
-        have hn' : n = 3 * (-(M : ℤ)) := by omega
-        rw [hn', zpow_mul, zpow_neg, zpow_natCast, ← inv_pow, Units.val_pow_eq_pow_val]
-        change (((etaUnit ^ (3 : ℤ))⁻¹ : Thueˣ) : Thue) ^ M = _
-        rw [heta3_neg]
-      obtain ⟨d', hd', ha', hb', hc'⟩ := three_pow_expansion deltaInv v
-      obtain ⟨rem, hrem⟩ := pow_u0_expansion (by omega : 1 ≤ v + 1) d' u0
-      have heta_eq : ((etaUnit ^ n : Thueˣ) : Thue) =
-          1 + scalar (3 ^ (v + 1) * u0) * d' + scalar (3 ^ (v + 2)) * rem := by
-        rw [hpow_m, hM_eq, pow_mul, hd']
-        exact hrem
-      rw [heta_eq, mul_add, mul_add, mul_one, add_c, add_c] at hc0
-      have hc_w0 : w0.c = 0 := rfl
-      have hmul_w0 (z : Thue) (s : ℤ) : (w0 * (scalar s * z)).c = s * z.b := by
-        simp only [w0, scalar, mul_a, mul_b, mul_c]; ring
-      rw [hc_w0, hmul_w0, hmul_w0, zero_add] at hc0
-      have hdiv : (3 : ℤ) ^ (v + 2) ∣ 3 ^ (v + 1) * u0 * d'.b := by
-        refine ⟨-rem.b, by linarith⟩
-      have hdiv' : (3 : ℤ) ∣ (u0 : ℤ) * d'.b := by
-        have hpos : (0 : ℤ) < 3 ^ (v + 1) := by positivity
-        rw [pow_succ] at hdiv
-        rw [mul_assoc (3 ^ (v + 1)) (u0 : ℤ) d'.b] at hdiv
-        exact (mul_dvd_mul_iff_left hpos.ne').mp hdiv
-      have hprime3 : Prime (3 : ℤ) := Int.prime_iff_natAbs_prime.mpr Nat.prime_three
-      rcases hprime3.dvd_or_dvd hdiv' with h3u | h3d
-      · exact hu0_ndvd (Int.natCast_dvd_natCast.mp h3u)
-      · have hmod : d'.b % 3 = 2 := by rw [hb']; decide
-        omega
-    · let M := m.toNat
-      have hM : (M : ℤ) = m := Int.toNat_of_nonneg (by omega)
-      have hMpos : 0 < M := by omega
-      obtain ⟨v, u0, hM_eq, hu0_pos, hu0_ndvd⟩ := three_pow_part hMpos
-      have hpow_m : ((etaUnit ^ n : Thueˣ) : Thue) = (1 + scalar 3 * delta) ^ M := by
-        have hn' : n = 3 * (M : ℤ) := by omega
-        rw [hn', zpow_mul, zpow_natCast, Units.val_pow_eq_pow_val, heta3_pos]
-      obtain ⟨d', hd', ha', hb', hc'⟩ := three_pow_expansion delta v
-      obtain ⟨rem, hrem⟩ := pow_u0_expansion (by omega : 1 ≤ v + 1) d' u0
-      have heta_eq : ((etaUnit ^ n : Thueˣ) : Thue) =
-          1 + scalar (3 ^ (v + 1) * u0) * d' + scalar (3 ^ (v + 2)) * rem := by
-        rw [hpow_m, hM_eq, pow_mul, hd']
-        exact hrem
-      rw [heta_eq, mul_add, mul_add, mul_one, add_c, add_c] at hc0
-      have hc_w0 : w0.c = 0 := rfl
-      have hmul_w0 (z : Thue) (s : ℤ) : (w0 * (scalar s * z)).c = s * z.b := by
-        simp only [w0, scalar, mul_a, mul_b, mul_c]; ring
-      rw [hc_w0, hmul_w0, hmul_w0, zero_add] at hc0
-      have hdiv : (3 : ℤ) ^ (v + 2) ∣ 3 ^ (v + 1) * u0 * d'.b := by
-        refine ⟨-rem.b, by linarith⟩
-      have hdiv' : (3 : ℤ) ∣ (u0 : ℤ) * d'.b := by
-        have hpos : (0 : ℤ) < 3 ^ (v + 1) := by positivity
-        rw [pow_succ] at hdiv
-        rw [mul_assoc (3 ^ (v + 1)) (u0 : ℤ) d'.b] at hdiv
-        exact (mul_dvd_mul_iff_left hpos.ne').mp hdiv
-      have hprime3 : Prime (3 : ℤ) := Int.prime_iff_natAbs_prime.mpr Nat.prime_three
-      rcases hprime3.dvd_or_dvd hdiv' with h3u | h3d
-      · exact hu0_ndvd (Int.natCast_dvd_natCast.mp h3u)
-      · have hmod : d'.b % 3 = 1 := by rw [hb']; decide
-        omega
-  · obtain ⟨q, hq, _⟩ := hm_congr m
-    have hfull : w0 * ((etaUnit ^ n : Thueˣ) : Thue) = w0 * eta + scalar 3 * (w0 * eta * q) := by
-      rw [hsplit, Units.val_mul, hr1', pow_one, hq]
-      change w0 * ((eta : Thue) * (1 + scalar 3 * q)) = _
-      ring
-    rw [hfull, add_c] at hc0
-    have hc1 : (w0 * eta).c = -1 := by decide
-    have hc2 : (scalar 3 * (w0 * eta * q)).c = 3 * (w0 * eta * q).c := by
-      rw [scalar, mul_c]; ring
-    rw [hc1, hc2] at hc0
-    omega
-  · obtain ⟨q, hq, hqmod⟩ := hm_congr m
-    have hfull : w0 * ((etaUnit ^ n : Thueˣ) : Thue) = w0 * eta ^ 2 + scalar 3 * (w0 * eta ^ 2 * q) := by
-      rw [hsplit, Units.val_mul, hr2', hq]
-      change w0 * (eta ^ 2 * (1 + scalar 3 * q)) = _
-      ring
-    rw [hfull, add_c] at hc0
-    have hc1 : (w0 * eta ^ 2).c = -6 := by decide
-    have hc2 : (scalar 3 * (w0 * eta ^ 2 * q)).c = 3 * (w0 * eta ^ 2 * q).c := by
-      rw [scalar, mul_c]; ring
-    rw [hc1, hc2] at hc0
-    omega
+private lemma n8 (n : ℕ) (hn0 : 0 < n) (u : C2) (hu : u.N = 1 ∨ u.N = -1) :
+    ∃ (s : ℤ) (r : Fin n) (v : C2), (s = 1 ∨ s = -1) ∧ u = (s : C2) * eps ^ r.val * v ^ n := by
+  let t : ℝ := (2 : ℝ) ^ ((1 : ℝ) / 3)
+  have ht0 : 0 < t := Real.rpow_pos_of_pos (by norm_num) _
+  have ht3 : t ^ 3 = 2 := by dsimp [t]; rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]; norm_num
+  have hF : (5 : ℝ) / 4 < t := by by_contra h; linarith [ht3, pow_le_pow_left₀ ht0.le (by linarith : t ≤ 5 / 4) 3]
+  have hG : t < (13 : ℝ) / 10 := by by_contra h; linarith [ht3, pow_le_pow_left₀ (by norm_num) (by linarith : (13 : ℝ) / 10 ≤ t) 3]
+  let σ : C2 →+* ℝ := {
+    toFun := fun x => (x.a : ℝ) + x.b * t + x.c * t ^ 2
+    map_one' := by simp [q1]
+    map_zero' := by simp [p3]
+    map_add' := fun x y => by simp only [f7]; push_cast; ring
+    map_mul' := fun x y => by
+      simp only [d6]; push_cast
+      linear_combination -((x.b : ℝ) * y.c + x.c * y.b + x.c * y.c * t) * ht3
+  }
+  let Q (x : C2) : ℝ :=
+    (x.a : ℝ) ^ 2 + x.b ^ 2 * t ^ 2 + x.c ^ 2 * t ^ 4 - x.a * x.b * t - x.a * x.c * t ^ 2 - x.b * x.c * t ^ 3
+  have hσQ : ∀ x : C2, σ x * Q x = (x.N : ℝ) := fun x => by
+    dsimp [σ, Q, C2.N]; push_cast
+    linear_combination ((x.b : ℝ) ^ 3 + x.c ^ 3 * (t ^ 3 + 2) - 3 * x.a * x.b * x.c) * ht3
+  have h37 : ∀ x : C2, 0 ≤ Q x := fun x => by
+    have h4 : 4 * Q x = (3 * (x.a : ℝ) - σ x) ^ 2 + 3 * (x.b * t - x.c * t ^ 2) ^ 2 := by dsimp [σ, Q]; ring
+    nlinarith [sq_nonneg (3 * (x.a : ℝ) - σ x), sq_nonneg (x.b * t - x.c * t ^ 2)]
+  have hbox : ∀ w : C2, (w.N = 1 ∨ w.N = -1) → 1 ≤ σ w → σ w < σ j7 → w = 1 := fun w hw hlo hhi => by
+    have hN1 : w.N = 1 := hw.resolve_right fun h1 => by have := hσQ w; have := h37 w; rw [h1] at *; push_cast at *; nlinarith
+    have hQ1 : Q w ≤ 1 := by have := hσQ w; rw [hN1] at this; push_cast at this; nlinarith [h37 w]
+    have hσu : σ w < 4 := hhi.trans (by dsimp [σ, j7]; push_cast; nlinarith)
+    have ha01 := j3 hlo hσu hQ1 (k := w.a) (s := 1) (p := w.b * t) (q := w.c * t ^ 2) le_rfl (by dsimp [σ]; ring) (by dsimp [Q]; ring)
+    have hb01 := j3 hlo hσu hQ1 (k := w.b) (s := t) (p := w.a) (q := w.c * t ^ 2) (by linarith) (by dsimp [σ]; ring) (by dsimp [Q]; ring)
+    have hc01 := j3 hlo hσu hQ1 (k := w.c) (s := t ^ 2) (p := w.a) (q := w.b * t) (by nlinarith) (by dsimp [σ]; ring) (by dsimp [Q]; ring)
+    rcases ha01 with ha | ha <;> rcases hb01 with hb | hb <;> rcases hc01 with hc | hc <;>
+      try (exfalso; dsimp [C2.N] at hN1; rw [ha, hb, hc] at hN1; omega)
+    · exact g0 ha hb hc
+    · exfalso; have : w = j7 := g0 ha hb hc; rw [this] at hhi; linarith
+  have hpos : ∀ w : C2, (w.N = 1 ∨ w.N = -1) → 0 < σ w → ∃ (r : Fin n) (v : C2), w = eps ^ r.val * v ^ n := fun w hw h0 => by
+    have hPm : ∀ a b : C2, (a.N = 1 ∨ a.N = -1) → (b.N = 1 ∨ b.N = -1) → (a * b).N = 1 ∨ (a * b).N = -1 := fun a b ha hb => by
+      rw [g7]; rcases ha with h1 | h1 <;> rcases hb with h2 | h2 <;> rw [h1, h2] <;> decide
+    obtain ⟨a, b, hab⟩ := k9 σ j7 eps (by rw [mul_comm]; exact s8)
+      (by dsimp [σ, j7]; push_cast; nlinarith) (fun z => z.N = 1 ∨ z.N = -1) (Or.inl (by decide))
+      (Or.inl (by decide)) hPm hbox w hw h0
+    have he1 : j7 = eps ^ (n - 1) * j7 ^ n := by
+      have hn1 : n = (n - 1) + 1 := by omega
+      conv_rhs => rhs; rw [hn1, pow_succ]
+      rw [← mul_assoc, ← mul_pow, s8, one_pow, one_mul]
+    let N := a + (n - 1) * b
+    refine ⟨⟨N % n, Nat.mod_lt _ hn0⟩, eps ^ (N / n) * j7 ^ b, ?_⟩
+    have hpow : j7 ^ b * eps ^ a = eps ^ N * (j7 ^ b) ^ n := by
+      calc j7 ^ b * eps ^ a = (eps ^ (n - 1) * j7 ^ n) ^ b * eps ^ a := by rw [← he1]
+        _ = eps ^ ((n - 1) * b) * (j7 ^ b) ^ n * eps ^ a := by
+          rw [mul_pow, ← pow_mul, show (j7 ^ n) ^ b = (j7 ^ b) ^ n by rw [← pow_mul, mul_comm, pow_mul]]
+        _ = eps ^ N * (j7 ^ b) ^ n := by rw [mul_right_comm, ← pow_add, add_comm ((n - 1) * b) a]
+    rw [hab, hpow, mul_pow, ← mul_assoc]; congr 1
+    rw [← pow_mul, ← pow_add, show N % n + N / n * n = N by rw [mul_comm, Nat.mod_add_div]]
+  have hσ_ne : σ u ≠ 0 := fun h0 => by
+    have := hσQ u; rw [h0, zero_mul] at this; rcases hu with h1 | h1 <;> rw [h1] at this <;> norm_num at this
+  rcases lt_or_gt_of_ne hσ_ne with hneg | hgt
+  · have hNu : (-u).N = 1 ∨ (-u).N = -1 := by
+      have : (-u).N = -u.N := by simp only [C2.N, r5]; ring
+      rw [this]; rcases hu with h1 | h1 <;> [right; left] <;> omega
+    obtain ⟨r, v, hv⟩ := hpos (-u) hNu (by rw [map_neg]; linarith)
+    exact ⟨-1, r, v, Or.inr rfl, by rw [show u = -(-u) by ring, hv, Int.cast_neg, Int.cast_one]; ring⟩
+  · obtain ⟨r, v, hv⟩ := hpos u hu hgt
+    exact ⟨1, r, v, Or.inl rfl, by rw [Int.cast_one, one_mul]; exact hv⟩
 
-end ThueRing
+private lemma g8 {R : Type*} [EuclideanDomain R] [DecidableEq R] {n : ℕ} (N : R → ℤ)
+    (hN1 : N 1 = 1) (hNm : ∀ x y, N (x * y) = N x * N y) {γ ad c1 c2 : R} {b M : ℤ}
+    (hf : γ * ad = (b : R) ^ n) (hbez : c1 * γ + c2 * ad = (M : R)) (hcop : IsCoprime b M) :
+    ∃ (w u : R), (N u = 1 ∨ N u = -1) ∧ w ^ n * u = γ := by
+  obtain ⟨s0, t0, hst⟩ := hcop.pow_left (m := n)
+  have h67 : IsCoprime γ ad :=
+    ⟨(s0 : R) * ad + (t0 : R) * c1, (t0 : R) * c2, by
+      have h1 : (s0 : R) * (b : R) ^ n + (t0 : R) * (M : R) = 1 := by
+        simpa only [Int.cast_add, Int.cast_mul, Int.cast_pow, Int.cast_one] using congrArg (Int.cast (R := R)) hst
+      rw [← hf, ← hbez] at h1; linear_combination h1⟩
+  let _ := IsBezout.toGCDDomain R
+  obtain ⟨w, u, hu⟩ := exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr h67.isRelPrime) hf
+  have hun : N u.val = 1 ∨ N u.val = -1 := by
+    have hm : N (u.val * u.inv) = 1 := by rw [u.val_inv, hN1]
+    rw [hNm] at hm
+    have h1 : (N u.val).natAbs = 1 :=
+      Nat.eq_one_of_dvd_one ⟨_, (by simpa [Int.natAbs_mul] using congrArg Int.natAbs hm : _ = 1).symm⟩
+    rcases Int.natAbs_eq (N u.val) with h | h <;> [left; right] <;> omega
+  exact ⟨w, u.val, hun, hu⟩
 
-namespace Part2Three
+private lemma n4 (n : ℕ) (hn0 : 0 < n) (γ ad c1 c2 : C2) (b M : ℤ)
+    (hf : γ * ad = (b : C2) ^ n) (hbez : c1 * γ + c2 * ad = (M : C2))
+    (hcop : IsCoprime b M) :
+    ∃ (s : ℤ) (r : Fin n) (x : C2), (s = 1 ∨ s = -1) ∧ γ = (s : C2) * eps ^ r.val * x ^ n := by
+  obtain ⟨w, u, hun, hu⟩ := g8 C2.N rfl g7 hf hbez hcop
+  obtain ⟨s, r, v, hs, hv⟩ := n8 n hn0 u hun
+  exact ⟨s, r, w * v, hs, by rw [← hu, hv, mul_pow]; ring⟩
 
-open Sqrt2Ring ThueRing
+private lemma k7 (γ ad c1 c2 : C2) (b M : ℤ)
+    (hf : γ * ad = (b : C2) ^ 23) (hbez : c1 * γ + c2 * ad = (M : C2))
+    (hcop : IsCoprime b M) : ∃ (r : Fin 23) (x : C2), γ = eps ^ r.val * x ^ 23 := by
+  obtain ⟨s, r, x, hs, hx⟩ := n4 23 (by decide) γ ad c1 c2 b M hf hbez hcop
+  rcases hs with rfl | rfl
+  · exact ⟨r, x, by simpa using hx⟩
+  · exact ⟨r, -x, by rw [hx, Int.cast_neg, Int.cast_one, (show Odd 23 from ⟨11, rfl⟩).neg_pow]; ring⟩
 
-private theorem odd_of_sq_odd {n : ℕ} (h : n ^ 2 % 2 = 1) : Odd n := by
-  rcases Nat.mod_two_eq_zero_or_one n with h0 | h1
-  · obtain ⟨k, rfl⟩ := Nat.dvd_of_mod_eq_zero h0
-    have h2 : (2 * k) ^ 2 = 2 * (2 * k ^ 2) := by ring
-    rw [h2] at h
-    omega
-  · exact Nat.odd_iff.mpr h1
+private lemma k6 (γ ad c1 c2 : C2) (b M : ℤ) (hb : b ≠ 0)
+    (hf : γ * ad = (b : C2) ^ 2) (hbez : c1 * γ + c2 * ad = (M : C2))
+    (hcop : IsCoprime b M) (hN : γ.N = b ^ 2) :
+    ∃ (r : Fin 2) (x : C2), γ = eps ^ r.val * x ^ 2 := by
+  obtain ⟨s, r, x, hs, hx⟩ := n4 2 (by decide) γ ad c1 c2 b M hf hbez hcop
+  rcases hs with rfl | rfl
+  · exact ⟨r, x, by simpa using hx⟩
+  · exfalso
+    have hNx : γ.N = -(x.N ^ 2) := by
+      have h1 := congrArg C2.N hx
+      rw [g7, g7, q5, q5,
+        show ((-1 : ℤ) : C2).N = -1 by rw [k8]; decide,
+        show eps.N = 1 by decide, one_pow] at h1
+      linarith
+    have hb2 : 0 < b ^ 2 := by positivity
+    nlinarith [sq_nonneg x.N]
 
-private theorem odd_of_mul_odd {u v : ℤ} (h : Odd (u * v)) : Odd u := by
-  rw [Int.odd_iff] at h ⊢
-  rw [Int.mul_emod] at h
-  rcases Int.emod_two_eq_zero_or_one u with hu | hu <;>
-    rcases Int.emod_two_eq_zero_or_one v with hv | hv <;> simp_all
+private lemma m6 {a b : ℤ} {k n : ℕ} (hk : k = 3 * (k / 3) + 1)
+    (h2b : ¬ (2 : ℤ) ∣ b) (h3b : ¬ (3 : ℤ) ∣ b) (heq : a ^ 3 + b ^ n = (2 : ℤ) ^ k) :
+    let z : ℤ := (2 : ℤ) ^ (k / 3)
+    (⟨-a, z, 0⟩ : C2) * ⟨a ^ 2, a * z, z ^ 2⟩ = (b : C2) ^ n ∧
+    (⟨-a ^ 2, 0, z ^ 2⟩ : C2) * ⟨-a, z, 0⟩ + ⟨-a, 2 * z, 0⟩ * ⟨a ^ 2, a * z, z ^ 2⟩ = ((6 * z ^ 3 : ℤ) : C2) ∧
+    IsCoprime b (6 * z ^ 3) ∧ (⟨-a, z, 0⟩ : C2).N = b ^ n := by
+  intro z
+  have hpow : (2 : ℤ) ^ k = 2 * z ^ 3 := by
+    dsimp [z]; conv_lhs => rw [hk, pow_add, mul_comm 3, pow_mul]
+    ring
+  have hcb2 : IsCoprime b 2 := (Int.prime_two.coprime_iff_not_dvd.mpr h2b).symm
+  have hcb3 : IsCoprime b 3 := (Int.prime_three.coprime_iff_not_dvd.mpr h3b).symm
+  have hc6 : IsCoprime b 6 := by rw [show (6 : ℤ) = 2 * 3 by decide]; exact hcb2.mul_right hcb3
+  refine ⟨?_, ?_, hc6.mul_right (hcb2.pow_right.pow_right), by dsimp [C2.N]; linarith [hpow]⟩
+  · rw [← Int.cast_pow, k8, d6]; exact g0 (by linarith [hpow]) (by ring) (by ring)
+  · rw [k8, f7, d6, d6]; exact g0 (by ring) (by ring) (by ring)
 
-private theorem solve_g1 {a b : ℤ} {t : ℕ} (ht : 0 < t) (ha : Odd a) (hb : Odd b)
-    (hdq : ((2 : ℤ) ^ t - a).natAbs.Coprime ((2 : ℤ) ^ (2 * t) + (2 : ℤ) ^ t * a + a ^ 2).natAbs)
-    (heq : a ^ 3 + b ^ 2 = (2 : ℤ) ^ (3 * t)) :
-    a = 7 ∧ b.natAbs = 13 ∧ 3 * t = 9 := by
-  let d : ℤ := (2 : ℤ) ^ t - a
-  let q : ℤ := (2 : ℤ) ^ (2 * t) + (2 : ℤ) ^ t * a + a ^ 2
-  have ha_ne : a ≠ 0 := fun h => by obtain ⟨m, hm⟩ := ha; omega
-  have h22 : (2 : ℤ) ^ (2 * t) = ((2 : ℤ) ^ t) ^ 2 := by rw [← pow_mul, Nat.mul_comm]
-  have h3 : (2 : ℤ) ^ (3 * t) = ((2 : ℤ) ^ t) ^ 3 := by rw [← pow_mul, Nat.mul_comm]
-  have h4q : 4 * q = ((2 : ℤ) ^ (t + 1) + a) ^ 2 + 3 * a ^ 2 := by
-    dsimp [q]; rw [pow_succ, h22]; ring
-  have hqpos : 0 < q := by nlinarith only [h4q, sq_nonneg ((2 : ℤ) ^ (t + 1) + a), sq_pos_of_ne_zero ha_ne]
-  have hmul : d * q = b ^ 2 := by
-    dsimp [d, q]; rw [h22]; linear_combination -heq - h3
-  have hb2pos : 0 < b ^ 2 := sq_pos_of_ne_zero (fun h => by obtain ⟨m, hm⟩ := hb; omega)
-  have hdpos : 0 < d := by nlinarith only [hb2pos, hqpos, hmul]
-  have hnat_mul : d.natAbs * q.natAbs = b.natAbs ^ 2 := by
-    zify
-    rw [abs_of_nonneg hdpos.le, abs_of_nonneg hqpos.le, sq_abs, hmul]
-  have get {u v : ℕ} (c : u.Coprime v) (prod : u * v = b.natAbs ^ 2) : ∃ w : ℕ, u = w ^ 2 :=
-    exists_eq_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr (Nat.coprime_iff_isRelPrime.mp c)) prod
-  obtain ⟨x, hx⟩ := get hdq hnat_mul
-  obtain ⟨y, hy⟩ := get hdq.symm ((Nat.mul_comm _ _).trans hnat_mul)
-  have hdx : d = (x : ℤ) ^ 2 := by
-    have : (d.natAbs : ℤ) = d := by rw [Int.natCast_natAbs, abs_of_nonneg hdpos.le]
-    rw [← this, hx]; push_cast; rfl
-  have hqy : q = (y : ℤ) ^ 2 := by
-    have : (q.natAbs : ℤ) = q := by rw [Int.natCast_natAbs, abs_of_nonneg hqpos.le]
-    rw [← this, hy]; push_cast; rfl
-  have hbm : Odd (b ^ 2) := hb.pow
-  have hdq_odd : Odd (d * q) := hmul ▸ hbm
-  have hxodd : Odd x := by
-    have hdo : Odd d := odd_of_mul_odd hdq_odd
-    have hxm : (x ^ 2 : ℕ) % 2 = 1 := by
-      have h1 : (x : ℤ) ^ 2 % 2 = 1 := by rw [← hdx]; exact Int.odd_iff.mp hdo
-      exact_mod_cast h1
-    exact odd_of_sq_odd hxm
-  have hyodd : Odd y := by
-    have hqo : Odd q := odd_of_mul_odd ((mul_comm d q).symm ▸ hdq_odd)
-    have hym : (y ^ 2 : ℕ) % 2 = 1 := by
-      have h1 : (y : ℤ) ^ 2 % 2 = 1 := by rw [← hqy]; exact Int.odd_iff.mp hqo
-      exact_mod_cast h1
-    exact odd_of_sq_odd hym
-  have ha_eq : a = (2 : ℤ) ^ t - (x : ℤ) ^ 2 := by linarith only [hdx]
-  have hidentity : (2 * (y : ℤ)) ^ 2 - (2 * (x : ℤ) ^ 2 - 3 * (2 : ℤ) ^ t) ^ 2 = 3 * (2 : ℤ) ^ (2 * t) := by
-    have hqsub : 4 * q = 4 * (x : ℤ) ^ 4 - 12 * (2 : ℤ) ^ t * (x : ℤ) ^ 2 + 12 * (2 : ℤ) ^ (2 * t) := by
-      dsimp [q]; rw [ha_eq, h22]; ring
-    rw [hqy, h22] at hqsub
-    rw [h22]
-    linear_combination hqsub
-  by_cases ht1 : t = 1
-  · subst ht1
-    obtain ⟨m, hm⟩ := hxodd
-    have h4 : (2 * (x : ℤ) ^ 2 - 3 * 2 ^ 1) = 4 * (2 * (m : ℤ) ^ 2 + 2 * m - 1) := by
-      rw [hm]; push_cast; ring
-    rw [h4] at hidentity
-    norm_num at hidentity
-    have hy4 : (y : ℤ) ^ 2 = 4 * (2 * (m : ℤ) ^ 2 + 2 * m - 1) ^ 2 + 3 := by linarith only [hidentity]
-    obtain ⟨k, rfl⟩ := hyodd
-    push_cast at hy4
-    ring_nf at hy4
-    omega
-  · have ht2 : 2 ≤ t := by omega
-    let u1 : ℤ := (y : ℤ) - (x : ℤ) ^ 2 + 3 * (2 : ℤ) ^ (t - 1)
-    let u2 : ℤ := (y : ℤ) + (x : ℤ) ^ 2 - 3 * (2 : ℤ) ^ (t - 1)
-    have hu_sum : u1 + u2 = 2 * (y : ℤ) := by dsimp [u1, u2]; ring
-    have hu_prod' : 4 * (u1 * u2) = 3 * (2 : ℤ) ^ (2 * t) := by
-      have h2t : (2 : ℤ) ^ t = 2 * (2 : ℤ) ^ (t - 1) := by
-        conv_lhs => rw [show t = (t - 1) + 1 by omega, pow_succ]
-        ring
-      dsimp [u1, u2]
-      rw [← hidentity, h2t]
-      ring
-    have hu_prod'' : u1 * u2 = 3 * (2 : ℤ) ^ (2 * t - 2) := by
-      have h22t : (2 : ℤ) ^ (2 * t) = 4 * (2 : ℤ) ^ (2 * t - 2) := by
-        conv_lhs => rw [show 2 * t = (2 * t - 2) + 2 by omega, pow_add]
-        ring
-      rw [h22t] at hu_prod'
-      linarith only [hu_prod']
-    have hypos : 0 < (y : ℤ) := by exact_mod_cast hyodd.pos
-    have hupos1 : 0 < u1 := by
-      have hprod : 0 < u1 * u2 := by rw [hu_prod'']; positivity
-      nlinarith only [hprod, hu_sum, hypos]
-    have hupos2 : 0 < u2 := by
-      have hprod : 0 < u1 * u2 := by rw [hu_prod'']; positivity
-      nlinarith only [hprod, hu_sum, hypos]
-    have heven_prod : (2 : ℤ) ∣ u1 * u2 := by
-      rw [hu_prod'', show 2 * t - 2 = (2 * t - 3) + 1 by omega, pow_succ]
-      exact ⟨3 * (2 : ℤ) ^ (2 * t - 3), by ring⟩
-    have heven_both : (2 : ℤ) ∣ u1 ∧ (2 : ℤ) ∣ u2 := by
-      have h2u : 2 ∣ u1 ∨ 2 ∣ u2 := Int.prime_two.dvd_or_dvd heven_prod
-      rcases h2u with h1 | h2
-      · exact ⟨h1, by
-          have : u2 = 2 * (y : ℤ) - u1 := by linarith [hu_sum]
-          rw [this]; exact dvd_sub ⟨y, rfl⟩ h1⟩
-      · exact ⟨by
-          have : u1 = 2 * (y : ℤ) - u2 := by linarith [hu_sum]
-          rw [this]; exact dvd_sub ⟨y, rfl⟩ h2, h2⟩
-    obtain ⟨v1Z, hv1Z⟩ := heven_both.1
-    obtain ⟨v2Z, hv2Z⟩ := heven_both.2
-    let v1 := v1Z.toNat
-    let v2 := v2Z.toNat
-    have hv1pos : 0 < v1 := by omega
-    have hv2pos : 0 < v2 := by omega
-    have hv_sum : v1 + v2 = y := by omega
-    have hv_diff : (v2 : ℤ) - (v1 : ℤ) = (x : ℤ) ^ 2 - 3 * (2 : ℤ) ^ (t - 1) := by
-      dsimp [u1, u2] at hv1Z hv2Z
-      omega
-    by_cases ht2' : t = 2
-    · subst ht2'
-      have hv_prod : v1 * v2 = 3 := by
-        zify
-        rw [show (v1 : ℤ) = v1Z by omega, show (v2 : ℤ) = v2Z by omega]
-        rw [hv1Z, hv2Z] at hu_prod''
-        norm_num at hu_prod''
-        linarith only [hu_prod'']
-      have hcases2 : (v1 = 1 ∧ v2 = 3) ∨ (v1 = 3 ∧ v2 = 1) := by
-        have hv1le : v1 ≤ 3 := by nlinarith only [hv_prod, hv2pos]
-        have hv2le : v2 ≤ 3 := by nlinarith only [hv_prod, hv1pos]
-        interval_cases v1 <;> interval_cases v2 <;> simp_all
-      obtain ⟨k, rfl⟩ := hyodd
-      rcases hcases2 with ⟨hv1e, hv2e⟩ | ⟨hv1e, hv2e⟩ <;> omega
-    · have ht3 : 3 ≤ t := by omega
-      have hv_prod : v1 * v2 = 3 * 2 ^ (2 * t - 4) := by
-        zify
-        rw [show (v1 : ℤ) = v1Z by omega, show (v2 : ℤ) = v2Z by omega]
-        have h22' : (2 : ℤ) ^ (2 * t - 2) = 4 * (2 : ℤ) ^ (2 * t - 4) := by
-          conv_lhs => rw [show 2 * t - 2 = (2 * t - 4) + 2 by omega, pow_add]
-          ring
-        rw [h22', hv1Z, hv2Z] at hu_prod''
-        linarith only [hu_prod'']
-      have hpar : v1 % 2 = 1 ∨ v2 % 2 = 1 := by
-        obtain ⟨k, hk⟩ := hyodd
-        omega
-      have hfactor : ∀ {u w : ℕ}, u * w = 3 * 2 ^ (2 * t - 4) → u % 2 = 1 →
-          u = 1 ∨ u = 3 := by
-        intro u w huw huo
-        have hud : u ∣ 3 * 2 ^ (2 * t - 4) := ⟨w, huw.symm⟩
-        have hcop : Nat.Coprime u (2 ^ (2 * t - 4)) :=
-          (Nat.coprime_two_right.mpr (Nat.odd_iff.mpr huo)).pow_right _
-        have hu3 : u ∣ 3 := hcop.dvd_of_dvd_mul_right hud
-        have : u ≤ 3 := Nat.le_of_dvd (by decide) hu3
-        interval_cases u <;> simp_all
-      have hcases : (v1 = 1 ∧ v2 = 3 * 2 ^ (2 * t - 4)) ∨
-          (v1 = 3 ∧ v2 = 2 ^ (2 * t - 4)) ∨
-          (v2 = 1 ∧ v1 = 3 * 2 ^ (2 * t - 4)) ∨
-          (v2 = 3 ∧ v1 = 2 ^ (2 * t - 4)) := by
-        rcases hpar with h1 | h2
-        · rcases hfactor hv_prod h1 with hv1e | hv1e
-          · left; exact ⟨hv1e, by rw [hv1e, one_mul] at hv_prod; exact hv_prod⟩
-          · right; left; exact ⟨hv1e, by rw [hv1e] at hv_prod; omega⟩
-        · rcases hfactor (by rw [mul_comm]; exact hv_prod) h2 with hv2e | hv2e
-          · right; right; left; exact ⟨hv2e, by rw [hv2e, mul_one] at hv_prod; exact hv_prod⟩
-          · right; right; right; exact ⟨hv2e, by rw [hv2e] at hv_prod; omega⟩
-      rcases hcases with ⟨hv1e, hv2⟩ | ⟨hv1e, hv2⟩ | ⟨hv2e, hv1⟩ | ⟨hv2e, hv1⟩
-      · have hxsq : (x : ℤ) ^ 2 = 3 * (2 : ℤ) ^ (2 * t - 4) + 3 * (2 : ℤ) ^ (t - 1) - 1 := by
-          rw [hv1e, hv2] at hv_diff; push_cast at hv_diff; linarith only [hv_diff]
-        have h4a : (4 : ℤ) ∣ (2 : ℤ) ^ (2 * t - 4) := by
-          simpa only [show (2 : ℤ) ^ 2 = 4 by norm_num] using pow_dvd_pow (2 : ℤ) (by omega : 2 ≤ 2 * t - 4)
-        have h4b : (4 : ℤ) ∣ (2 : ℤ) ^ (t - 1) := by
-          simpa only [show (2 : ℤ) ^ 2 = 4 by norm_num] using pow_dvd_pow (2 : ℤ) (by omega : 2 ≤ t - 1)
-        obtain ⟨u, hu⟩ := h4a
-        obtain ⟨v, hv⟩ := h4b
-        obtain ⟨m, hm⟩ := hxodd
-        have hxsq' : ((2 * m + 1 : ℕ) : ℤ) ^ 2 = 4 * (3 * u + 3 * v) - 1 := by
-          rw [← hm, hxsq, hu, hv]; ring
-        push_cast at hxsq'
-        ring_nf at hxsq'
-        omega
-      · have hxsq : (x : ℤ) ^ 2 = (2 : ℤ) ^ (2 * t - 4) + 3 * (2 : ℤ) ^ (t - 1) - 3 := by
-          rw [hv1e, hv2] at hv_diff; push_cast at hv_diff; linarith only [hv_diff]
-        by_cases ht3' : t = 3
-        · subst ht3'; norm_num at hxsq
-          have hxr : x ≤ 3 ∨ 4 ≤ x := by omega
-          rcases hxr with hx3 | hx4
-          · interval_cases x <;> norm_num at hxsq
-          · have : (16 : ℤ) ≤ (x : ℤ) ^ 2 := by
-              have hx4' : (4 : ℤ) ≤ x := by exact_mod_cast hx4
-              nlinarith only [hx4']
-            linarith only [hxsq, this]
-        · have ht4 : 4 ≤ t := by omega
-          have h8a : (8 : ℤ) ∣ (2 : ℤ) ^ (2 * t - 4) := by
-            simpa only [show (2 : ℤ) ^ 3 = 8 by norm_num] using pow_dvd_pow (2 : ℤ) (by omega : 3 ≤ 2 * t - 4)
-          have h8b : (8 : ℤ) ∣ (2 : ℤ) ^ (t - 1) := by
-            simpa only [show (2 : ℤ) ^ 3 = 8 by norm_num] using pow_dvd_pow (2 : ℤ) (by omega : 3 ≤ t - 1)
-          obtain ⟨u, hu⟩ := h8a
-          obtain ⟨v, hv⟩ := h8b
-          obtain ⟨m, hm⟩ := hxodd
-          have hm8 : ((2 * (m : ℤ) + 1) ^ 2) % 8 = 1 := by
-            have : (2 * (m : ℤ) + 1) ^ 2 = 4 * m * (m + 1) + 1 := by ring
-            rw [this]
-            rcases Int.emod_two_eq_zero_or_one m with hm0 | hm1
-            · obtain ⟨k, hk⟩ := Int.dvd_of_emod_eq_zero hm0
-              rw [hk]; ring_nf; omega
-            · have hm_eq : (m : ℤ) = 2 * (m / 2) + 1 := by omega
-              rw [hm_eq]; ring_nf; omega
-          have hxsq' : (2 * (m : ℤ) + 1) ^ 2 = 8 * (u + 3 * v) - 3 := by
-            have hxm : (x : ℤ) = 2 * (m : ℤ) + 1 := by exact_mod_cast hm
-            rw [hxm] at hxsq
-            rw [hxsq, hu, hv]; ring
-          omega
-      · have hxsq : (x : ℤ) ^ 2 = 1 + 3 * (2 : ℤ) ^ (t - 1) - 3 * (2 : ℤ) ^ (2 * t - 4) := by
-          rw [hv2e, hv1] at hv_diff; push_cast at hv_diff; linarith only [hv_diff]
-        by_cases ht3' : t = 3
-        · subst ht3'; norm_num at hxsq
-          have hx1 : x = 1 := by
-            rcases hxsq with hx1 | hx1
-            · exact hx1
-            · omega
-          have ha7 : a = 7 := by rw [ha_eq, hx1]; norm_num
-          have hb2 : b ^ 2 = 13 ^ 2 := by rw [ha7] at heq; norm_num at heq; linarith only [heq]
-          have hbn : b.natAbs = 13 := by
-            have hbn2 : b.natAbs ^ 2 = 13 ^ 2 := by
-              exact_mod_cast (by rw [Int.natCast_natAbs, sq_abs, hb2] : (b.natAbs : ℤ) ^ 2 = 13 ^ 2)
-            by_contra hne
-            rcases (by omega : b.natAbs ≤ 12 ∨ 14 ≤ b.natAbs) with h1 | h1
-            · have hle := Nat.pow_le_pow_left h1 2; linarith only [hbn2, hle]
-            · have hge := Nat.pow_le_pow_left h1 2; linarith only [hbn2, hge]
-          exact ⟨ha7, hbn, rfl⟩
-        · have ht4 : 4 ≤ t := by omega
-          have hpow_le : (2 : ℤ) ^ t ≤ (2 : ℤ) ^ (2 * t - 4) :=
-            pow_le_pow_right₀ (by decide : (1 : ℤ) ≤ 2) (by omega)
-          have h2t : (2 : ℤ) ^ t = 2 * (2 : ℤ) ^ (t - 1) := by
-            conv_lhs => rw [show t = (t - 1) + 1 by omega, pow_succ]
-            ring
-          have h8 : (8 : ℤ) ≤ (2 : ℤ) ^ (t - 1) := by
-            simpa only [show (2 : ℤ) ^ 3 = 8 by norm_num] using
-              pow_le_pow_right₀ (by decide : (1 : ℤ) ≤ 2) (by omega : 3 ≤ t - 1)
-          have hxpos2 : 0 < (x : ℤ) ^ 2 := sq_pos_of_ne_zero (show (x : ℤ) ≠ 0 by exact_mod_cast hxodd.pos.ne')
-          linarith only [hxsq, hpow_le, h2t, h8, hxpos2]
-      · have hxsq : (x : ℤ) ^ 2 = 3 + 3 * (2 : ℤ) ^ (t - 1) - (2 : ℤ) ^ (2 * t - 4) := by
-          rw [hv2e, hv1] at hv_diff; push_cast at hv_diff; linarith only [hv_diff]
-        by_cases ht3' : t = 3
-        · subst ht3'; norm_num at hxsq
-          have hxr : x ≤ 3 ∨ 4 ≤ x := by omega
-          rcases hxr with hx3 | hx4
-          · interval_cases x <;> norm_num at hxsq
-          · have hx4' : (4 : ℤ) ≤ x := by exact_mod_cast hx4
-            nlinarith only [hxsq, hx4']
-        by_cases ht4' : t = 4
-        · subst ht4'; norm_num at hxsq
-          have hxr : x ≤ 3 ∨ 4 ≤ x := by omega
-          rcases hxr with hx3 | hx4
-          · interval_cases x <;> norm_num at hxsq
-          · have hx4' : (4 : ℤ) ≤ x := by exact_mod_cast hx4
-            nlinarith only [hxsq, hx4']
-        · have ht5 : 5 ≤ t := by omega
-          have hpow_le : (2 : ℤ) ^ (t + 1) ≤ (2 : ℤ) ^ (2 * t - 4) :=
-            pow_le_pow_right₀ (by decide : (1 : ℤ) ≤ 2) (by omega)
-          have h2t1 : (2 : ℤ) ^ (t + 1) = 4 * (2 : ℤ) ^ (t - 1) := by
-            conv_lhs => rw [show t + 1 = (t - 1) + 2 by omega, pow_add]
-            ring
-          have h16 : (16 : ℤ) ≤ (2 : ℤ) ^ (t - 1) := by
-            simpa only [show (2 : ℤ) ^ 4 = 16 by norm_num] using
-              pow_le_pow_right₀ (by decide : (1 : ℤ) ≤ 2) (by omega : 4 ≤ t - 1)
-          have hxpos2 : 0 < (x : ℤ) ^ 2 := sq_pos_of_ne_zero (show (x : ℤ) ≠ 0 by exact_mod_cast hxodd.pos.ne')
-          linarith only [hxsq, hpow_le, h2t1, h16, hxpos2]
+private lemma m5 {a b : ℤ} {k n : ℕ} (hk : k = 3 * (k / 3) + 2)
+    (h2b : ¬ (2 : ℤ) ∣ b) (h3b : ¬ (3 : ℤ) ∣ b) (heq : a ^ 3 + b ^ n = (2 : ℤ) ^ k) :
+    let z : ℤ := (2 : ℤ) ^ (k / 3)
+    (⟨-a, 0, z⟩ : C2) * ⟨a ^ 2, 2 * z ^ 2, a * z⟩ = (b : C2) ^ n ∧
+    (⟨2 * a ^ 2, 8 * z ^ 2, 3 * a * z⟩ : C2) * ⟨-a, 0, z⟩ + ⟨2 * a, 0, -z⟩ * ⟨a ^ 2, 2 * z ^ 2, a * z⟩ =
+      ((12 * z ^ 3 : ℤ) : C2) ∧
+    IsCoprime b (12 * z ^ 3) ∧ (⟨-a, 0, z⟩ : C2).N = b ^ n := by
+  intro z
+  have hpow : (2 : ℤ) ^ k = 4 * z ^ 3 := by
+    dsimp [z]; conv_lhs => rw [hk, pow_add, mul_comm 3, pow_mul]
+    ring
+  have hcb2 : IsCoprime b 2 := (Int.prime_two.coprime_iff_not_dvd.mpr h2b).symm
+  have hcb3 : IsCoprime b 3 := (Int.prime_three.coprime_iff_not_dvd.mpr h3b).symm
+  have hc12 : IsCoprime b 12 := by rw [show (12 : ℤ) = 2 * 2 * 3 by decide]; exact (hcb2.mul_right hcb2).mul_right hcb3
+  refine ⟨?_, ?_, hc12.mul_right (hcb2.pow_right.pow_right), by dsimp [C2.N]; linarith [hpow]⟩
+  · rw [← Int.cast_pow, k8, d6]; exact g0 (by linarith [hpow]) (by ring) (by ring)
+  · rw [k8, f7, d6, d6]; exact g0 (by ring) (by ring) (by ring)
 
-private theorem solve_k3 {a b : ℤ} (ha : Odd a) (hb : Odd b) (heq : a ^ 3 + b ^ 2 = 8) :
-    a = -1 ∧ b.natAbs = 3 := by
-  by_cases ha0 : 0 ≤ a
-  · have ha1 : a = 1 := by
-      have : a ^ 3 ≤ 8 := by linarith [sq_nonneg b]
-      have : a < 3 := by
-        by_contra h
-        have : 3 ^ 3 ≤ a ^ 3 := pow_le_pow_left₀ (by omega) (by omega) 3
-        omega
-      obtain ⟨m, rfl⟩ := ha
-      omega
-    rw [ha1] at heq
-    have hb7 : b ^ 2 = 7 := by linarith
-    have : b ≤ 2 ∨ 3 ≤ b := by omega
-    rcases this with h2 | h3
-    · have : -3 ≤ b ∨ b ≤ -4 := by omega
-      rcases this with h2' | h4
-      · interval_cases b <;> norm_num at hb7
-      · nlinarith
-    · nlinarith
-  · let c : ℤ := -a
-    have hcpos : 0 < c := by omega
-    have hcodd : Odd c := ha.neg
-    have hbc : b ^ 2 - 8 = c ^ 3 := by dsimp [c]; linarith
-    let x2 : Zsqrtd 2 := ⟨b, 2⟩
-    let y2 : Zsqrtd 2 := ⟨b, -2⟩
-    have hprod2 : x2 * y2 = (c : Zsqrtd 2) ^ 3 := by
-      have hc3 : (c : Zsqrtd 2) ^ 3 = ((c ^ 3 : ℤ) : Zsqrtd 2) := by push_cast; rfl
-      rw [hc3]
-      apply Zsqrtd.ext
-      · change b * b + 2 * (2 * -2) = c ^ 3
-        linarith only [hbc]
-      · change b * -2 + 2 * b = 0
-        ring
-    have hc_cop2 : IsCoprime c (2 : ℤ) := by
-      apply IsCoprime.symm
-      apply Int.prime_two.irreducible.coprime_iff_not_dvd.mpr
-      intro h2
-      obtain ⟨m, hm⟩ := hcodd
-      omega
-    have hicp2 : IsCoprime ((c : Zsqrtd 2) ^ 3) ((2 : Zsqrtd 2) ^ 5) := by
-      have h := ((hc_cop2.pow_left (m := 3)).pow_right (n := 5)).map (Int.castRingHom (Zsqrtd 2))
-      simpa only [eq_intCast, Int.cast_pow, Int.cast_ofNat] using h
-    have hdiff2 : (x2 - y2) * ⟨0, 4⟩ = (2 : Zsqrtd 2) ^ 5 := by
-      have h25 : (2 : Zsqrtd 2) ^ 5 = ((32 : ℤ) : Zsqrtd 2) := by push_cast; rfl
-      rw [h25]
-      apply Zsqrtd.ext <;> simp [x2, y2, Zsqrtd.re_mul, Zsqrtd.im_mul]
-    have hrel2 : IsRelPrime x2 y2 := by
-      intro d hd1 hd2
-      apply hicp2.isRelPrime
-      · rw [← hprod2]; exact hd1.trans (dvd_mul_right _ _)
-      · rw [← hdiff2]; exact (dvd_sub hd1 hd2).trans (dvd_mul_right _ _)
-    let _ := IsBezout.toGCDDomain (Zsqrtd 2)
-    obtain ⟨w, u, hw⟩ := exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr hrel2) hprod2
-    obtain ⟨t, ht0 | ht1 | htm1⟩ := unit_mod_cubes2 u
-    · let w' : Zsqrtd 2 := w * (t : Zsqrtd 2)
-      have hxw : x2 = w' ^ 3 := by
-        rw [← hw, ht0, Units.val_pow_eq_pow_val]; dsimp [w']; ring
-      have him := congrArg Zsqrtd.im hxw
-      simp only [x2, pow_succ, pow_zero, one_mul, Zsqrtd.re_mul, Zsqrtd.im_mul] at him
-      have him' : 2 = w'.im * (3 * w'.re ^ 2 + 2 * w'.im ^ 2) := by linarith
-      have hnorm : w'.norm ^ 3 = c ^ 3 := by
-        have h1 := congrArg Sqrt2Ring.normHom2 hxw
-        rw [map_pow] at h1
-        have hx2n : Sqrt2Ring.normHom2 x2 = c ^ 3 := by simp [Sqrt2Ring.normHom2, x2, Zsqrtd.norm_def]; linarith
-        rw [hx2n] at h1
-        exact h1.symm
-      have hwn : w'.norm = c := by
-        rcases lt_trichotomy w'.norm c with hlt | heq' | hgt
-        · exfalso
-          have : w'.norm ^ 3 < c ^ 3 := (by decide : Odd 3).strictMono_pow hlt
-          omega
-        · exact heq'
-        · exfalso
-          have : c ^ 3 < w'.norm ^ 3 := (by decide : Odd 3).strictMono_pow hgt
-          omega
-      have hwre_odd : Odd w'.re := by
-        have hn' : w'.re ^ 2 - 2 * w'.im ^ 2 = c := by
-          have := hwn; rw [Zsqrtd.norm_def] at this; ring_nf at this ⊢; linarith
-        obtain ⟨m, hm⟩ := hcodd
-        rw [Int.odd_iff]
-        have : w'.re ^ 2 % 2 = 1 := by omega
-        rcases Int.emod_two_eq_zero_or_one w'.re with h0 | h1
-        · obtain ⟨k, hk⟩ := Int.dvd_of_emod_eq_zero h0
-          rw [hk] at this; ring_nf at this; omega
-        · exact h1
-      have hge3 : 3 ≤ 3 * w'.re ^ 2 + 2 * w'.im ^ 2 := by
-        have : 1 ≤ w'.re ^ 2 := by
-          obtain ⟨m, hm⟩ := hwre_odd
-          rw [hm]
-          have hmne : (2 * m + 1 : ℤ) ≠ 0 := by omega
-          have hpos2 : 0 < (2 * m + 1) ^ 2 := sq_pos_of_ne_zero hmne
-          linarith only [hpos2]
-        nlinarith only [this, sq_nonneg w'.im]
-      have hdvd2 : 3 * w'.re ^ 2 + 2 * w'.im ^ 2 ∣ 2 := ⟨w'.im, by linarith⟩
-      have hle2 : 3 * w'.re ^ 2 + 2 * w'.im ^ 2 ≤ 2 := Int.le_of_dvd (by decide) hdvd2
-      omega
-    · let w' : Zsqrtd 2 := w * (t : Zsqrtd 2)
-      have hxw : x2 = (eps2 : Zsqrtd 2) * w' ^ 3 := by
-        rw [← hw, ht1, Units.val_mul, Units.val_pow_eq_pow_val]; dsimp [w']; ring
-      have hc_eq : c = 2 * w'.im ^ 2 - w'.re ^ 2 := by
-        have h1 := congrArg Sqrt2Ring.normHom2 hxw
-        rw [map_mul, map_pow] at h1
-        have heps : Sqrt2Ring.normHom2 (eps2 : Zsqrtd 2) = -1 := by decide
-        have hx2n : Sqrt2Ring.normHom2 x2 = c ^ 3 := by simp [Sqrt2Ring.normHom2, x2, Zsqrtd.norm_def]; linarith
-        rw [heps, hx2n] at h1
-        have hcub : c ^ 3 = (-w'.norm) ^ 3 := by change c ^ 3 = (-Sqrt2Ring.normHom2 w') ^ 3; linarith
-        have hnw : c = -w'.norm := by
-          rcases lt_trichotomy c (-w'.norm) with hlt | heq' | hgt
-          · exfalso; have hlt3 : c ^ 3 < (-w'.norm) ^ 3 := (by decide : Odd 3).strictMono_pow hlt
-            linarith only [hcub, hlt3]
-          · exact heq'
-          · exfalso; have hgt3 : (-w'.norm) ^ 3 < c ^ 3 := (by decide : Odd 3).strictMono_pow hgt
-            linarith only [hcub, hgt3]
-        rw [Zsqrtd.norm_def] at hnw
-        linarith only [hnw]
-      have him : 2 = (w'.re ^ 3 + 6 * w'.re * w'.im ^ 2) + (3 * w'.re ^ 2 * w'.im + 2 * w'.im ^ 3) := by
-        have h1 := congrArg Zsqrtd.im hxw
-        simp only [x2, eps2, pow_succ, pow_zero, one_mul, Zsqrtd.re_mul, Zsqrtd.im_mul] at h1
-        linarith
-      let z : ℤ := w'.re + w'.im
-      let b' : ℤ := w'.im
-      have hthue : z ^ 3 + 3 * z * b' ^ 2 - 2 * b' ^ 3 = 2 := by
-        dsimp [z, b']; linarith
-      have hwre_odd : Odd w'.re := by
-        obtain ⟨m, hm⟩ := hcodd
-        rw [Int.odd_iff]
-        have : w'.re ^ 2 % 2 = 1 := by omega
-        rcases Int.emod_two_eq_zero_or_one w'.re with h0 | h1
-        · obtain ⟨k, hk⟩ := Int.dvd_of_emod_eq_zero h0
-          rw [hk] at this; ring_nf at this; omega
-        · exact h1
-      have hz_even : (2 : ℤ) ∣ z := by
-        rcases Int.emod_two_eq_zero_or_one z with hz0 | hz1
-        · exact Int.dvd_of_emod_eq_zero hz0
-        · exfalso
-          have hb'0 : b' % 2 = 0 := by
-            have : w'.re = z - b' := by dsimp [z, b']; ring
-            obtain ⟨m, hm⟩ := hwre_odd
-            omega
-          have hz_eq : z = 2 * (z / 2) + 1 := by omega
-          have hb_eq : b' = 2 * (b' / 2) := by omega
-          rw [hz_eq, hb_eq] at hthue
-          ring_nf at hthue
-          omega
-      obtain ⟨k0, hk0⟩ := hz_even
-      let u0 : Thue := ⟨3 * k0 - b', 0, k0⟩
-      have hfac : w0 * u0 = ⟨2 * k0, -b', 0⟩ := by
-        apply ThueRing.ext <;> simp [w0, u0, ThueRing.mul_a, ThueRing.mul_b, ThueRing.mul_c]
-      have hnorm2 : ThueRing.norm ⟨2 * k0, -b', 0⟩ = 2 := by
-        rw [← hk0, ← hthue]
-        simp [ThueRing.norm]
-        ring
-      have hnorm_u0 : ThueRing.norm u0 = 1 := by
-        have hn := congrArg ThueRing.norm hfac
-        rw [ThueRing.norm_mul, norm_w0, hnorm2] at hn
-        omega
-      have hu0_inv : u0 * ThueRing.adj u0 = 1 := by
-        rw [ThueRing.mul_adj, hnorm_u0]
-        rfl
-      let uUnit : Thueˣ := ⟨u0, ThueRing.adj u0, hu0_inv, by rw [mul_comm, hu0_inv]⟩
-      obtain ⟨n, hn⟩ := ThueRing.all_norm_one_units uUnit hnorm_u0
-      have hwn : w0 * ((etaUnit ^ n : Thueˣ) : Thue) = ⟨2 * k0, -b', 0⟩ := by
-        rw [← hn]
-        exact hfac
-      have hn0 := skolem_3adic hwn
-      rw [hn0, zpow_zero, Units.val_one, mul_one] at hwn
-      have hk0_eq : 2 * k0 = 0 := (congrArg Thue.a hwn).symm
-      have hb'_eq : -b' = 1 := (congrArg Thue.b hwn).symm
-      have hvre : w'.re = 1 := by dsimp [z, b'] at hk0 hk0_eq hb'_eq; omega
-      have hvim : w'.im = -1 := by dsimp [b'] at hb'_eq; omega
-      have hc1 : c = 1 := by rw [hc_eq, hvre, hvim]; norm_num
-      have ha_neg : a = -1 := by dsimp [c] at hc1; omega
-      have hb2 : b ^ 2 = 9 := by rw [ha_neg] at heq; linarith
-      have hbn : b.natAbs = 3 := by
-        have hbn2 : b.natAbs ^ 2 = 3 ^ 2 := by
-          exact_mod_cast (by rw [Int.natCast_natAbs, sq_abs, hb2]; norm_num : (b.natAbs : ℤ) ^ 2 = 3 ^ 2)
-        by_contra hne
-        rcases (by omega : b.natAbs ≤ 2 ∨ 4 ≤ b.natAbs) with h1 | h1
-        · have hle := Nat.pow_le_pow_left h1 2; linarith only [hbn2, hle]
-        · have hge := Nat.pow_le_pow_left h1 2; linarith only [hbn2, hge]
-      exact ⟨ha_neg, hbn⟩
-    · -- r = -1: conjugate! star x2 = y2 = ⟨b, -2⟩, star (eps2⁻¹) = -eps2
-      let w' : Zsqrtd 2 := star (w * (t : Zsqrtd 2))
-      have hxw : (⟨-b, 2⟩ : Zsqrtd 2) = (eps2 : Zsqrtd 2) * w' ^ 3 := by
-        have h1 := congrArg star (show x2 = (eps2⁻¹ : (Zsqrtd 2)ˣ) * (w * (t : Zsqrtd 2)) ^ 3 by
-          rw [← hw, htm1, Units.val_mul, Units.val_pow_eq_pow_val]; ring)
-        rw [star_mul, star_pow, mul_comm] at h1
-        have hst_x2 : star x2 = -⟨-b, 2⟩ := by ext <;> simp [x2]
-        have hst_eps : star ((eps2⁻¹ : (Zsqrtd 2)ˣ) : Zsqrtd 2) = -(eps2 : Zsqrtd 2) := by decide
-        rw [hst_x2, hst_eps] at h1
-        change -⟨-b, 2⟩ = -(eps2 : Zsqrtd 2) * w' ^ 3 at h1
-        linear_combination -h1
-      have hc_eq : c = 2 * w'.im ^ 2 - w'.re ^ 2 := by
-        have h1 := congrArg Sqrt2Ring.normHom2 hxw
-        rw [map_mul, map_pow] at h1
-        have heps : Sqrt2Ring.normHom2 (eps2 : Zsqrtd 2) = -1 := by decide
-        have hxn : Sqrt2Ring.normHom2 (⟨-b, 2⟩ : Zsqrtd 2) = c ^ 3 := by simp [Sqrt2Ring.normHom2, Zsqrtd.norm_def]; linarith
-        rw [heps, hxn] at h1
-        have hcub : c ^ 3 = (-w'.norm) ^ 3 := by change c ^ 3 = (-Sqrt2Ring.normHom2 w') ^ 3; linarith
-        have hnw : c = -w'.norm := by
-          rcases lt_trichotomy c (-w'.norm) with hlt | heq' | hgt
-          · exfalso; have hlt3 : c ^ 3 < (-w'.norm) ^ 3 := (by decide : Odd 3).strictMono_pow hlt
-            linarith only [hcub, hlt3]
-          · exact heq'
-          · exfalso; have hgt3 : (-w'.norm) ^ 3 < c ^ 3 := (by decide : Odd 3).strictMono_pow hgt
-            linarith only [hcub, hgt3]
-        rw [Zsqrtd.norm_def] at hnw
-        linarith only [hnw]
-      have him : 2 = (w'.re ^ 3 + 6 * w'.re * w'.im ^ 2) + (3 * w'.re ^ 2 * w'.im + 2 * w'.im ^ 3) := by
-        have h1 := congrArg Zsqrtd.im hxw
-        simp only [eps2, pow_succ, pow_zero, one_mul, Zsqrtd.re_mul, Zsqrtd.im_mul] at h1
-        linarith
-      let z : ℤ := w'.re + w'.im
-      let b' : ℤ := w'.im
-      have hthue : z ^ 3 + 3 * z * b' ^ 2 - 2 * b' ^ 3 = 2 := by
-        dsimp [z, b']; linarith
-      have hwre_odd : Odd w'.re := by
-        obtain ⟨m, hm⟩ := hcodd
-        rw [Int.odd_iff]
-        have : w'.re ^ 2 % 2 = 1 := by omega
-        rcases Int.emod_two_eq_zero_or_one w'.re with h0 | h1
-        · obtain ⟨k, hk⟩ := Int.dvd_of_emod_eq_zero h0
-          rw [hk] at this; ring_nf at this; omega
-        · exact h1
-      have hz_even : (2 : ℤ) ∣ z := by
-        rcases Int.emod_two_eq_zero_or_one z with hz0 | hz1
-        · exact Int.dvd_of_emod_eq_zero hz0
-        · exfalso
-          have hb'0 : b' % 2 = 0 := by
-            have : w'.re = z - b' := by dsimp [z, b']; ring
-            obtain ⟨m, hm⟩ := hwre_odd
-            omega
-          have hz_eq : z = 2 * (z / 2) + 1 := by omega
-          have hb_eq : b' = 2 * (b' / 2) := by omega
-          rw [hz_eq, hb_eq] at hthue
-          ring_nf at hthue
-          omega
-      obtain ⟨k0, hk0⟩ := hz_even
-      let u0 : Thue := ⟨3 * k0 - b', 0, k0⟩
-      have hfac : w0 * u0 = ⟨2 * k0, -b', 0⟩ := by
-        apply ThueRing.ext <;> simp [w0, u0, ThueRing.mul_a, ThueRing.mul_b, ThueRing.mul_c]
-      have hnorm2 : ThueRing.norm ⟨2 * k0, -b', 0⟩ = 2 := by
-        rw [← hk0, ← hthue]
-        simp [ThueRing.norm]
-        ring
-      have hnorm_u0 : ThueRing.norm u0 = 1 := by
-        have hn := congrArg ThueRing.norm hfac
-        rw [ThueRing.norm_mul, norm_w0, hnorm2] at hn
-        omega
-      have hu0_inv : u0 * ThueRing.adj u0 = 1 := by
-        rw [ThueRing.mul_adj, hnorm_u0]
-        rfl
-      let uUnit : Thueˣ := ⟨u0, ThueRing.adj u0, hu0_inv, by rw [mul_comm, hu0_inv]⟩
-      obtain ⟨n, hn⟩ := ThueRing.all_norm_one_units uUnit hnorm_u0
-      have hwn : w0 * ((etaUnit ^ n : Thueˣ) : Thue) = ⟨2 * k0, -b', 0⟩ := by
-        rw [← hn]
-        exact hfac
-      have hn0 := skolem_3adic hwn
-      rw [hn0, zpow_zero, Units.val_one, mul_one] at hwn
-      have hk0_eq : 2 * k0 = 0 := (congrArg Thue.a hwn).symm
-      have hb'_eq : -b' = 1 := (congrArg Thue.b hwn).symm
-      have hvre : w'.re = 1 := by dsimp [z, b'] at hk0 hk0_eq hb'_eq; omega
-      have hvim : w'.im = -1 := by dsimp [b'] at hb'_eq; omega
-      have hc1 : c = 1 := by rw [hc_eq, hvre, hvim]; norm_num
-      have ha_neg : a = -1 := by dsimp [c] at hc1; omega
-      have hb2 : b ^ 2 = 9 := by rw [ha_neg] at heq; linarith
-      have hbn : b.natAbs = 3 := by
-        have hbn2 : b.natAbs ^ 2 = 3 ^ 2 := by
-          exact_mod_cast (by rw [Int.natCast_natAbs, sq_abs, hb2]; norm_num : (b.natAbs : ℤ) ^ 2 = 3 ^ 2)
-        by_contra hne
-        rcases (by omega : b.natAbs ≤ 2 ∨ 4 ≤ b.natAbs) with h1 | h1
-        · have hle := Nat.pow_le_pow_left h1 2; linarith only [hbn2, hle]
-        · have hge := Nat.pow_le_pow_left h1 2; linarith only [hbn2, hge]
-      exact ⟨ha_neg, hbn⟩
+-- ============================================================================
+-- Part 1: IsCoprime a b → a^3 + b^23 = 2^k → 3 ∣ k ∨ 23 ∣ k ∨ k % 69 = 1
+-- ============================================================================
 
-theorem solve_part2_three {a b : ℤ} {t : ℕ} (ha : Odd a) (hb : Odd b) (ht : 0 < t)
-    (heq : a ^ 3 + b ^ 2 = (2 : ℤ) ^ (3 * t)) :
-    (a = 7 ∧ b.natAbs = 13 ∧ 3 * t = 9) ∨ (a = -1 ∧ b.natAbs = 3 ∧ 3 * t = 3) := by
-  by_cases ht1 : t = 1
-  · subst ht1
-    norm_num at heq
-    obtain ⟨ha', hb'⟩ := solve_k3 ha hb heq
-    exact Or.inr ⟨ha', hb', rfl⟩
-  · have ht2 : 2 ≤ t := by omega
-    let d : ℤ := (2 : ℤ) ^ t - a
-    let q : ℤ := (2 : ℤ) ^ (2 * t) + (2 : ℤ) ^ t * a + a ^ 2
-    have h22 : (2 : ℤ) ^ (2 * t) = ((2 : ℤ) ^ t) ^ 2 := by rw [← pow_mul, Nat.mul_comm]
-    have h3 : (2 : ℤ) ^ (3 * t) = ((2 : ℤ) ^ t) ^ 3 := by rw [← pow_mul, Nat.mul_comm]
-    have hmul : d * q = b ^ 2 := by
-      dsimp [d, q]; rw [h22]; linear_combination -heq - h3
-    have hdo : Odd d := odd_of_mul_odd (hmul ▸ hb.pow)
-    let g := Nat.gcd d.natAbs q.natAbs
-    have hgd : (g : ℤ) ∣ d := Int.natCast_dvd.mpr (Nat.gcd_dvd_left _ _)
-    have hgq : (g : ℤ) ∣ q := Int.natCast_dvd.mpr (Nat.gcd_dvd_right _ _)
-    have hrel : q = d ^ 2 - 3 * (2 : ℤ) ^ t * d + 3 * (2 : ℤ) ^ (2 * t) := by
-      dsimp [d, q]; rw [h22]; ring
-    have hg3p : (g : ℤ) ∣ 3 * (2 : ℤ) ^ (2 * t) := by
-      have : 3 * (2 : ℤ) ^ (2 * t) = q - (d ^ 2 - 3 * (2 : ℤ) ^ t * d) := by linarith only [hrel]
-      rw [this]
-      exact dvd_sub hgq (dvd_sub (dvd_pow hgd (by decide)) (dvd_mul_of_dvd_right hgd _))
-    have hgo : g % 2 = 1 := by
-      have hgnd : g ∣ d.natAbs := Nat.gcd_dvd_left _ _
-      obtain ⟨m, hm⟩ := hdo
-      have hdn : d.natAbs % 2 = 1 := by omega
-      rcases Nat.mod_two_eq_zero_or_one g with h0 | h1
-      · exfalso; have : 2 ∣ d.natAbs := (Nat.dvd_of_mod_eq_zero h0).trans hgnd; omega
-      · exact h1
-    have hg3 : g ∣ 3 := by
-      have hcop : Nat.Coprime g (2 ^ (2 * t)) :=
-        (Nat.coprime_two_right.mpr (Nat.odd_iff.mpr hgo)).pow_right _
-      exact hcop.dvd_of_dvd_mul_right (Int.natCast_dvd_natCast.mp hg3p)
-    have : g = 1 ∨ g = 3 := by
-      have : g ≤ 3 := Nat.le_of_dvd (by decide) hg3
-      interval_cases g <;> simp_all
-    rcases this with hg1 | hg3eq
-    · left
-      exact solve_g1 ht ha hb hg1 heq
+private instance : Fact (Nat.Prime 47) := ⟨by norm_num⟩
+private instance : Fact (Nat.Prime 277) := ⟨by norm_num⟩
+private instance : Fact (Nat.Prime 691) := ⟨by norm_num⟩
+
+private def d4 {p : ℕ} (r : ZMod p) (hr : r ^ 3 = 2) : C2 →+* ZMod p where
+  toFun x := (x.a : ZMod p) + (x.b : ZMod p) * r + (x.c : ZMod p) * r ^ 2
+  map_one' := by simp [q1]
+  map_zero' := by simp [p3]
+  map_add' x y := by simp only [f7]; push_cast; ring
+  map_mul' x y := by
+    simp only [d6]; push_cast
+    linear_combination -((x.b : ZMod p) * y.c + x.c * y.b + x.c * y.c * r) * hr
+
+private lemma g2 {p : ℕ} (r : ZMod p) (hr : r ^ 3 = 2) (x : C2) :
+    d4 r hr x = (x.a : ZMod p) + (x.b : ZMod p) * r + (x.c : ZMod p) * r ^ 2 := rfl
+
+private structure F2 where
+  a : ZMod 47
+  b : ZMod 47
+  deriving DecidableEq
+
+private lemma f6 {x y : F2} (ha : x.a = y.a) (hb : x.b = y.b) : x = y := by
+  cases x; cases y; cases ha; cases hb; rfl
+
+private instance : Zero F2 := ⟨⟨0, 0⟩⟩
+private instance : One F2 := ⟨⟨1, 0⟩⟩
+private instance : Add F2 := ⟨fun x y => ⟨x.a + y.a, x.b + y.b⟩⟩
+private instance : Neg F2 := ⟨fun x => ⟨-x.a, -x.b⟩⟩
+private instance : Mul F2 :=
+  ⟨fun x y => ⟨x.a * y.a + 29 * x.b * y.b, x.a * y.b + x.b * y.a + 26 * x.b * y.b⟩⟩
+
+private lemma m2 : (0 : F2) = ⟨0, 0⟩ := rfl
+private lemma q2 : (1 : F2) = ⟨1, 0⟩ := rfl
+private lemma f3 (x y : F2) : x + y = ⟨x.a + y.a, x.b + y.b⟩ := rfl
+private lemma t9 (x : F2) : -x = ⟨-x.a, -x.b⟩ := rfl
+private lemma d8 (x y : F2) : x * y =
+    ⟨x.a * y.a + 29 * x.b * y.b, x.a * y.b + x.b * y.a + 26 * x.b * y.b⟩ := rfl
+
+private instance : CommRing F2 where
+  nsmul := nsmulRec; zsmul := zsmulRec
+  add_assoc _ _ _ := by simp only [f3, F2.mk.injEq]; exact ⟨by ring, by ring⟩
+  zero_add := fun ⟨_, _⟩ => by simp [m2, f3]
+  add_zero := fun ⟨_, _⟩ => by simp [m2, f3]
+  neg_add_cancel _ := by simp only [m2, f3, t9, F2.mk.injEq]; exact ⟨by ring, by ring⟩
+  add_comm _ _ := by simp only [f3, F2.mk.injEq]; exact ⟨by ring, by ring⟩
+  left_distrib _ _ _ := by simp only [f3, d8, F2.mk.injEq]; exact ⟨by ring, by ring⟩
+  right_distrib _ _ _ := by simp only [f3, d8, F2.mk.injEq]; exact ⟨by ring, by ring⟩
+  zero_mul _ := by simp only [m2, d8, F2.mk.injEq]; exact ⟨by ring, by ring⟩
+  mul_zero _ := by simp only [m2, d8, F2.mk.injEq]; exact ⟨by ring, by ring⟩
+  mul_assoc _ _ _ := by simp only [d8, F2.mk.injEq]; exact ⟨by ring, by ring⟩
+  one_mul := fun ⟨_, _⟩ => by simp [q2, d8]
+  mul_one := fun ⟨_, _⟩ => by simp [q2, d8]
+  mul_comm _ _ := by simp only [d8, F2.mk.injEq]; exact ⟨by ring, by ring⟩
+
+private lemma r4 (n : ℕ) : (n : F2) = ⟨(n : ZMod 47), 0⟩ := by
+  induction n with
+  | zero => rfl
+  | succ k ih => rw [Nat.cast_succ, ih, f3, q2]; exact f6 (by rw [Nat.cast_succ]) (by ring)
+
+private instance : CharP F2 47 := ⟨fun n => by
+  rw [r4, ← ZMod.natCast_eq_zero_iff]
+  exact ⟨fun h => congrArg F2.a h, fun h => f6 h rfl⟩⟩
+
+private lemma l0 (z : ZMod 47) (n : ℕ) : (⟨z, 0⟩ : F2) ^ n = ⟨z ^ n, 0⟩ := by
+  induction n with
+  | zero => rfl
+  | succ k ih => rw [pow_succ, ih, d8, pow_succ]; exact f6 (by ring) (by ring)
+
+private lemma r3 (x : F2) : (x ^ 23) ^ 96 = 0 ∨ (x ^ 23) ^ 96 = 1 := by
+  have hx : x = ⟨x.a, 0⟩ + ⟨x.b, 0⟩ * ⟨0, 1⟩ := f6 (by simp [f3, d8]) (by simp [f3, d8])
+  have hT47 : (⟨0, 1⟩ : F2) ^ 47 = ⟨26, 46⟩ := by
+    let T : F2 := ⟨0, 1⟩
+    have h2 : T ^ 2 = ⟨29, 26⟩ := by decide
+    have h4 : T ^ 4 = ⟨0, 2⟩ := by rw [show T ^ 4 = T ^ 2 * T ^ 2 by ring, h2]; decide
+    have h8 : T ^ 8 = ⟨22, 10⟩ := by rw [show T ^ 8 = T ^ 4 * T ^ 4 by ring, h4]; decide
+    have h16 : T ^ 16 = ⟨0, 32⟩ := by rw [show T ^ 16 = T ^ 8 * T ^ 8 by ring, h8]; decide
+    have h32 : T ^ 32 = ⟨39, 22⟩ := by rw [show T ^ 32 = T ^ 16 * T ^ 16 by ring, h16]; decide
+    rw [show T ^ 47 = T * (T ^ 2 * (T ^ 4 * (T ^ 8 * T ^ 32))) by ring, h2, h4, h8, h32]; decide
+  have hx47 : x ^ 47 = ⟨x.a + 26 * x.b, -x.b⟩ := by
+    conv_lhs => rw [hx]
+    rw [add_pow_char, mul_pow, l0, l0, ZMod.pow_card, ZMod.pow_card, hT47, f3, d8,
+      show (46 : ZMod 47) = -1 by decide]
+    exact f6 (by ring) (by ring)
+  have hx48 : x ^ 48 = ⟨x.a ^ 2 + 26 * x.a * x.b - 29 * x.b ^ 2, 0⟩ := by
+    rw [show (48 : ℕ) = 1 + 47 by decide, pow_add, pow_one, hx47, d8]; exact f6 (by ring) (by ring)
+  rw [show (x ^ 23) ^ 96 = (x ^ 48) ^ 46 by rw [← pow_mul, ← pow_mul], hx48, l0]
+  set z : ZMod 47 := x.a ^ 2 + 26 * x.a * x.b - 29 * x.b ^ 2
+  by_cases hz : z = 0
+  · left; exact f6 (by simp [hz, m2]) rfl
+  · right; exact f6 (ZMod.pow_card_sub_one_eq_one hz) rfl
+
+private def f0 : C2 →+* F2 where
+  toFun x := ⟨(x.a : ZMod 47) + 29 * (x.c : ZMod 47), (x.b : ZMod 47) + 26 * (x.c : ZMod 47)⟩
+  map_one' := f6 (by simp [q1, q2]) (by simp [q1, q2])
+  map_zero' := f6 (by simp [p3, m2]) (by simp [p3, m2])
+  map_add' x y := f6 (by simp only [f7, f3]; push_cast; ring) (by simp only [f7, f3]; push_cast; ring)
+  map_mul' x y := by
+    have h47 : (47 : ZMod 47) = 0 := by decide
+    refine f6 ?_ ?_
+    · simp only [d6, d8]; push_cast
+      linear_combination -(16 * (x.b : ZMod 47) * y.c + 16 * x.c * y.b + 435 * x.c * y.c) * h47
+    · simp only [d6, d8]; push_cast
+      linear_combination -(15 * (x.b : ZMod 47) * y.c + 15 * x.c * y.b + 406 * x.c * y.c) * h47
+
+private lemma q4 (x : C2) : (f0 x).a = (x.a : ZMod 47) + 29 * (x.c : ZMod 47) := rfl
+private lemma q3 (x : C2) : (f0 x).b = (x.b : ZMod 47) + 26 * (x.c : ZMod 47) := rfl
+
+private def g6 (m a : ℕ) : ℕ → ℕ
+  | 0 => 1 % m
+  | n + 1 => (g6 m a n * a) % m
+
+private lemma d7 {p : ℕ} [NeZero p] (a n : ℕ) :
+    ((g6 p a n : ℕ) : ZMod p) = (a : ZMod p) ^ n := by
+  induction n with
+  | zero => rw [g6, ZMod.natCast_mod, Nat.cast_one, pow_zero]
+  | succ k ih => rw [g6, ZMod.natCast_mod, Nat.cast_mul, ih, pow_succ]
+
+private lemma t5 {p : ℕ} [NeZero p] (a n : ℕ) : ((a : ZMod p) ^ n).val = g6 p a n := by
+  rw [← d7, ZMod.val_natCast, Nat.mod_eq_of_lt (by cases n <;> exact Nat.mod_lt _ (NeZero.pos p))]
+
+private def p7 (m x : ℕ) : ℕ := let x2 := (x * x) % m; let x4 := (x2 * x2) % m; (x4 * ((x4 * x4) % m)) % m
+private def p6 (m x : ℕ) : ℕ :=
+  let x2 := (x * x) % m; let x4 := (x2 * x2) % m; let x8 := (x4 * x4) % m; let x16 := (x8 * x8) % m
+  (x * ((x2 * ((x4 * x16) % m)) % m)) % m
+private def p5 (m x : ℕ) : ℕ :=
+  let x2 := (x * x) % m; let x4 := (x2 * x2) % m; let x8 := (x4 * x4) % m; let x16 := (x8 * x8) % m
+  (((x2 * x4) % m) * ((x8 * x16) % m)) % m
+
+private lemma n3 {p : ℕ} [NeZero p] (x : ZMod p) : (x ^ 12).val = p7 p x.val := by
+  dsimp [p7]; rw [← ZMod.val_natCast]; congr 1
+  simp only [ZMod.natCast_mod, Nat.cast_mul, ZMod.natCast_zmod_val]; ring
+
+private lemma n2 {p : ℕ} [NeZero p] (x : ZMod p) : (x ^ 23).val = p6 p x.val := by
+  dsimp [p6]; rw [← ZMod.val_natCast]; congr 1
+  simp only [ZMod.natCast_mod, Nat.cast_mul, ZMod.natCast_zmod_val]; ring
+
+private lemma r6 {p : ℕ} [NeZero p] (x : ZMod p) : (x ^ 30).val = p5 p x.val := by
+  dsimp [p5]; rw [← ZMod.val_natCast]; congr 1
+  simp only [ZMod.natCast_mod, Nat.cast_mul, ZMod.natCast_zmod_val]; ring
+
+private def e9 (x y : ℕ × ℕ) : ℕ × ℕ :=
+  ((x.1 * y.1 + 29 * x.2 * y.2) % 47, (x.1 * y.2 + x.2 * y.1 + 26 * x.2 * y.2) % 47)
+private def l3 (x : ℕ × ℕ) : ℕ → ℕ × ℕ
+  | 0 => (1, 0)
+  | n + 1 => e9 (l3 x n) x
+private def k3 (x : ℕ × ℕ) : ℕ × ℕ :=
+  let x2 := e9 x x; let x4 := e9 x2 x2; let x8 := e9 x4 x4
+  let x16 := e9 x8 x8; let x32 := e9 x16 x16; let x64 := e9 x32 x32
+  e9 x32 x64
+
+private lemma d9 (x y : F2) :
+    ((x * y).a.val, (x * y).b.val) = e9 (x.a.val, x.b.val) (y.a.val, y.b.val) :=
+  Prod.ext
+    (by dsimp [e9]; rw [← ZMod.val_natCast]; congr 1; simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, ZMod.natCast_zmod_val, d8])
+    (by dsimp [e9]; rw [← ZMod.val_natCast]; congr 1; simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, ZMod.natCast_zmod_val, d8])
+
+private lemma q9 (x : F2) (n : ℕ) :
+    ((x ^ n).a.val, (x ^ n).b.val) = l3 (x.a.val, x.b.val) n := by
+  induction n with
+  | zero => rfl
+  | succ k ih => rw [pow_succ, d9, ih]; rfl
+
+private lemma n9 (x : F2) :
+    ((x ^ 96).a.val, (x ^ 96).b.val) = k3 (x.a.val, x.b.val) := by
+  have h2 : x ^ 2 = x * x := by ring
+  have h4 : x ^ 4 = x ^ 2 * x ^ 2 := by ring
+  have h8 : x ^ 8 = x ^ 4 * x ^ 4 := by ring
+  have h16 : x ^ 16 = x ^ 8 * x ^ 8 := by ring
+  have h32 : x ^ 32 = x ^ 16 * x ^ 16 := by ring
+  have h64 : x ^ 64 = x ^ 32 * x ^ 32 := by ring
+  have h96 : x ^ 96 = x ^ 32 * x ^ 64 := by ring
+  rw [h96, d9, h64, d9, h32, d9, h16, d9, h8, d9,
+    h4, d9, h2, d9]; rfl
+
+private def s6 : List ℕ := [0, 1, 35, 60, 95, 116, 117, 160, 161, 182, 217, 242, 276]
+private def s5 : List ℕ :=
+  [0, 1, 89, 113, 132, 149, 159, 197, 228, 253, 254, 258, 286, 308, 320, 331, 360, 371, 383,
+   405, 433, 437, 438, 463, 494, 532, 542, 559, 578, 602, 690]
+
+private lemma m1 (x : ZMod 47) : (x ^ 23).val ∈ ([0, 1, 46] : List ℕ) := by
+  rw [n2]; exact (by decide : ∀ n : Fin 47, p6 47 n.1 ∈ ([0, 1, 46] : List ℕ)) ⟨x.val, ZMod.val_lt x⟩
+
+private lemma j4 {p s : ℕ} [NeZero p] {L : List ℕ} (hs : 0 < s) (hsq : p ≤ s * s)
+    (h : ∀ a b : Fin s, s * a.1 + b.1 < p → p6 p (s * a.1 + b.1) ∈ L) (x : ZMod p) : (x ^ 23).val ∈ L := by
+  rw [n2]
+  have hx := ZMod.val_lt x
+  have hq : x.val / s < s := Nat.div_lt_of_lt_mul (lt_of_lt_of_le hx hsq)
+  have h1 := h ⟨x.val / s, hq⟩ ⟨x.val % s, Nat.mod_lt _ hs⟩ (by rw [Nat.div_add_mod]; exact hx)
+  rwa [Nat.div_add_mod] at h1
+
+private lemma l9 (x : ZMod 277) : (x ^ 23).val ∈ s6 :=
+  j4 (s := 17) (by decide) (by decide) (by decide) x
+
+private lemma l8 (x : ZMod 691) : (x ^ 23).val ∈ s5 :=
+  j4 (s := 27) (by decide) (by decide) (by decide) x
+
+private def p4 (is2 : Bool) (r q : Fin 23) : Bool :=
+  let z := g6 47 2 q.1; let e1 := g6 47 20 r.1; let e2i := l3 (30, 27) r.1
+  ([0, 1, 46] : List ℕ).any fun u0 =>
+    let na := (e1 * u0 + (if is2 then 29 else 26) * z) % 47
+    let v := if is2 then ((na + 29 * z) % 47, (26 * z) % 47) else (na, z)
+    let w := k3 (e9 e2i v)
+    decide (w = (0, 0) ∨ w = (1, 0))
+
+private def n0 (is2 : Bool) (r q : Fin 23) : Bool :=
+  let e0 := g6 277 151 r.1; let e1i := g6 277 257 r.1; let e2i := g6 277 34 r.1
+  let z0 := g6 277 2 q.1
+  ([0, 1, 2, 3] : List ℕ).any fun m =>
+    let z := (z0 * g6 277 217 m) % 277
+    s6.any fun u0 =>
+      let na := (e0 * u0 + (if is2 then 164 else 125) * z) % 277
+      let w1 := p7 277 ((e1i * (na + (if is2 then 75 else 181) * z)) % 277)
+      let w2 := p7 277 ((e2i * (na + (if is2 then 89 else 221) * z)) % 277)
+      decide ((w1 = 0 ∨ w1 = 1) ∧ (w2 = 0 ∨ w2 = 1))
+
+private def j2 : Bool :=
+  ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : List ℕ).any fun m =>
+    let z := (641 * g6 691 559 m) % 691
+    s5.any fun u0 =>
+      let na := (305 * u0 + 147 * z) % 691
+      let w1 := p5 691 ((606 * (na + 24 * z)) % 691)
+      let w2 := p5 691 ((159 * (na + 123 * z)) % 691)
+      decide ((w1 = 0 ∨ w1 = 1) ∧ (w2 = 0 ∨ w2 = 1))
+
+private lemma q7 : ∀ r q : Fin 23,
+    (p4 false r q && n0 false r q) = true → (r.1 = 0 ∧ q.1 = 15) ∨ (r.1 = 1 ∧ q.1 = 0) := by decide
+private lemma q6 : ∀ r q : Fin 23,
+    (p4 true r q && n0 true r q) = true → q.1 = 7 ∨ (r.1 = 4 ∧ q.1 = 12) := by decide
+private lemma m7 : j2 = false := by decide
+
+private lemma g5 {p : ℕ} (a : ZMod p) (d q : ℕ) (h : a ^ d = 1) : a ^ q = a ^ (q % d) := by
+  conv_lhs => rw [← Nat.div_add_mod q d]
+  rw [pow_add, pow_mul, h, one_pow, one_mul]
+
+private lemma f4 (q : ℕ) : (2 : ZMod 47) ^ q = (2 : ZMod 47) ^ (q % 23) :=
+  g5 2 23 q (by decide)
+
+private lemma n6 (q : ℕ) :
+    (2 : ZMod 277) ^ q = (2 : ZMod 277) ^ (q % 23) * (217 : ZMod 277) ^ ((q / 23) % 4) := by
+  conv_lhs => rw [show q = q % 23 + 23 * (q / 23) by omega, pow_add, pow_mul, show (2 : ZMod 277) ^ 23 = 217 by decide]
+  rw [g5 217 4 (q / 23) (by decide)]
+
+private lemma n5 (q : ℕ) (hq : q % 23 = 12) :
+    (2 : ZMod 691) ^ q = (641 : ZMod 691) * (559 : ZMod 691) ^ ((q / 23) % 10) := by
+  conv_lhs => rw [show q = 12 + 23 * (q / 23) by omega, pow_add, pow_mul,
+    show (2 : ZMod 691) ^ 12 = 641 by decide, show (2 : ZMod 691) ^ 23 = 559 by decide]
+  rw [g5 559 10 (q / 23) (by decide)]
+
+private lemma m9 {p : ℕ} [NeZero p] (a b c d : ℕ) (x : ZMod p)
+    (h : x = (a : ZMod p) * (b : ZMod p) + (c : ZMod p) * (d : ZMod p)) :
+    x.val = (a * b + c * d) % p := by
+  rw [← ZMod.val_natCast]; congr 1; rw [Nat.cast_add, Nat.cast_mul, Nat.cast_mul, h]
+
+private lemma m3 {p : ℕ} [NeZero p] (a b c d : ℕ) (x : ZMod p)
+    (h : x = (a : ZMod p) * ((b : ZMod p) + (c : ZMod p) * (d : ZMod p))) :
+    x.val = (a * (b + c * d)) % p := by
+  rw [← ZMod.val_natCast]; congr 1; rw [Nat.cast_mul, Nat.cast_add, Nat.cast_mul, h]
+
+private lemma l6 (is2 : Bool) (a : ℤ) (q : ℕ) (r : Fin 23) (α : C2)
+    (heq : (if is2 then (⟨-a, 0, (2 : ℤ) ^ q⟩ : C2) else ⟨-a, (2 : ℤ) ^ q, 0⟩) = eps ^ r.1 * α ^ 23) :
+    p4 is2 r ⟨q % 23, Nat.mod_lt q (by decide)⟩ = true := by
+  let φ1 := d4 (21 : ZMod 47) (by decide)
+  have h1 := congrArg φ1 heq; rw [map_mul, map_pow, map_pow, show φ1 eps = 20 by decide] at h1
+  let u0 : ZMod 47 := (φ1 α) ^ 23
+  let γ : C2 := if is2 then ⟨-a, 0, (2 : ℤ) ^ q⟩ else ⟨-a, (2 : ℤ) ^ q, 0⟩
+  have h2 := congrArg f0 heq; rw [map_mul, map_pow, map_pow, show f0 eps = ⟨46, 1⟩ by decide] at h2
+  have hinv : (⟨30, 27⟩ : F2) ^ r.1 * f0 γ = (f0 α) ^ 23 := by
+    dsimp only [γ]; rw [h2, ← mul_assoc, ← mul_pow, show (⟨30, 27⟩ : F2) * ⟨46, 1⟩ = 1 by decide, one_pow, one_mul]
+  have h96p : k3 (e9 (l3 (30, 27) r.1) ((f0 γ).a.val, (f0 γ).b.val)) = (0, 0) ∨
+      k3 (e9 (l3 (30, 27) r.1) ((f0 γ).a.val, (f0 γ).b.val)) = (1, 0) := by
+    have hp := q9 (⟨30, 27⟩ : F2) r.1
+    rw [show (⟨30, 27⟩ : F2).a.val = 30 from rfl, show (⟨30, 27⟩ : F2).b.val = 27 from rfl] at hp
+    rw [← hp, ← d9, ← n9, hinv]
+    rcases r3 (f0 α) with h0 | h0 <;> rw [h0]
+    · left; rfl
+    · right; rfl
+  have h47 : (47 : ZMod 47) = 0 := by decide
+  let zN := g6 47 2 (q % 23); let eN := g6 47 20 r.1
+  dsimp only [p4]; rw [List.any_eq_true]
+  refine ⟨u0.val, m1 (φ1 α), decide_eq_true ?_⟩
+  have hna : ((-a : ℤ) : ZMod 47).val = (eN * u0.val + (if is2 then 29 else 26) * zN) % 47 := by
+    apply m9; dsimp only [eN, zN]; rw [d7, d7, ZMod.natCast_zmod_val]
+    cases is2
+    · simp only [Bool.false_eq_true, ↓reduceIte] at h1 ⊢; rw [g2] at h1
+      simp only [Int.cast_neg, Int.cast_pow, Int.cast_ofNat, Int.cast_zero, Nat.cast_ofNat, zero_mul, add_zero, f4 q] at h1 ⊢
+      linear_combination h1 - (2 : ZMod 47) ^ (q % 23) * h47
+    · simp only [↓reduceIte] at h1 ⊢; rw [g2] at h1
+      simp only [Int.cast_neg, Int.cast_pow, Int.cast_ofNat, Int.cast_zero, Nat.cast_ofNat, zero_mul, add_zero, f4 q,
+        show (21 : ZMod 47) ^ 2 = 18 by decide] at h1 ⊢
+      linear_combination h1 - (2 : ZMod 47) ^ (q % 23) * h47
+  cases is2
+  · simp only [Bool.false_eq_true, ↓reduceIte, γ] at hna h96p ⊢
+    have hv : ((f0 ⟨-a, (2 : ℤ) ^ q, 0⟩).a.val, (f0 ⟨-a, (2 : ℤ) ^ q, 0⟩).b.val) = ((eN * u0.val + 26 * zN) % 47, zN) :=
+      Prod.ext (by rw [q4, Int.cast_zero, mul_zero, add_zero]; exact hna)
+        (by rw [q3, Int.cast_zero, mul_zero, add_zero, Int.cast_pow, Int.cast_ofNat, f4 q]
+            simpa only [Nat.cast_ofNat] using t5 (p := 47) 2 (q % 23))
+    rwa [← hv]
+  · simp only [↓reduceIte, γ] at hna h96p ⊢
+    have hv : ((f0 ⟨-a, 0, (2 : ℤ) ^ q⟩).a.val, (f0 ⟨-a, 0, (2 : ℤ) ^ q⟩).b.val) =
+        (((eN * u0.val + 29 * zN) % 47 + 29 * zN) % 47, (26 * zN) % 47) := Prod.ext
+      (by rw [← hna]
+          simpa only [one_mul] using m9 (p := 47) 1 (((-a : ℤ) : ZMod 47).val) 29 zN (f0 ⟨-a, 0, (2 : ℤ) ^ q⟩).a (by
+            dsimp only [zN]; simp only [q4, Nat.cast_one, one_mul, ZMod.natCast_zmod_val, d7, Nat.cast_ofNat, Int.cast_pow, Int.cast_ofNat, f4 q]))
+      (by simpa only [zero_mul, zero_add] using m9 (p := 47) 0 0 26 zN (f0 ⟨-a, 0, (2 : ℤ) ^ q⟩).b (by
+            dsimp only [zN]; simp only [q3, Int.cast_zero, zero_add, Int.cast_pow, Int.cast_ofNat, f4 q, Nat.cast_zero, zero_mul, d7, Nat.cast_ofNat]))
+    rwa [← hv]
+
+private lemma g1 {p : ℕ} [Fact (Nat.Prime p)] (is2 : Bool)
+    {r0 r1 r2 : ZMod p} (hr0 : r0 ^ 3 = 2) (hr1 : r1 ^ 3 = 2) (hr2 : r2 ^ 3 = 2)
+    {a : ℤ} {q k : ℕ} {α : C2} {e0 e1 e2 e1i e2i c0 c1 c2 zN d : ℕ}
+    {powFn : ℕ → ℕ} (hd : 23 * d = p - 1) (hc0 : c0 ≤ p)
+    (hpow : ∀ x : ZMod p, (x ^ d).val = powFn x.val) (hzC : (zN : ZMod p) = (2 : ZMod p) ^ q)
+    (he0 : (d4 r0 hr0 eps) ^ k = (e0 : ZMod p))
+    (he1 : (d4 r1 hr1 eps) ^ k = (e1 : ZMod p))
+    (he2 : (d4 r2 hr2 eps) ^ k = (e2 : ZMod p))
+    (he1i : (e1i : ZMod p) * (e1 : ZMod p) = 1) (he2i : (e2i : ZMod p) * (e2 : ZMod p) = 1)
+    (hc0' : (if is2 then r0 ^ 2 else r0) = ((p - c0 : ℕ) : ZMod p))
+    (hc1' : (if is2 then r1 ^ 2 else r1) = (c1 : ZMod p))
+    (hc2' : (if is2 then r2 ^ 2 else r2) = (c2 : ZMod p))
+    (heq : (if is2 then (⟨-a, 0, (2 : ℤ) ^ q⟩ : C2) else ⟨-a, (2 : ℤ) ^ q, 0⟩) = eps ^ k * α ^ 23) :
+    let na := (e0 * ((d4 r0 hr0 α) ^ 23).val + c0 * zN) % p
+    let w1 := powFn ((e1i * (na + c1 * zN)) % p)
+    let w2 := powFn ((e2i * (na + c2 * zN)) % p)
+    (w1 = 0 ∨ w1 = 1) ∧ (w2 = 0 ∨ w2 = 1) := by
+  have ev : ∀ (r : ZMod p) (hr : r ^ 3 = 2) (e c : ℕ),
+      (d4 r hr eps) ^ k = (e : ZMod p) → (if is2 then r ^ 2 else r) = (c : ZMod p) →
+      ((-a : ℤ) : ZMod p) + (c : ZMod p) * (2 : ZMod p) ^ q = (e : ZMod p) * (d4 r hr α) ^ 23 := by
+    intro r hr e c he hc
+    have h := congrArg (d4 r hr) heq
+    rw [map_mul, map_pow, map_pow, he] at h
+    cases is2
+    · simp only [Bool.false_eq_true, ↓reduceIte] at h hc
+      rw [g2] at h; simp only [Int.cast_zero, zero_mul, add_zero, Int.cast_pow, Int.cast_ofNat] at h
+      conv_lhs at h => rw [hc, mul_comm ((2 : ZMod p) ^ q)]
+      exact h
+    · simp only [↓reduceIte] at h hc
+      rw [g2] at h; simp only [Int.cast_zero, zero_mul, add_zero, Int.cast_pow, Int.cast_ofNat] at h
+      conv_lhs at h => rw [hc, mul_comm ((2 : ZMod p) ^ q)]
+      exact h
+  have h0 := ev r0 hr0 e0 (p - c0) he0 hc0'
+  have h1 := ev r1 hr1 e1 c1 he1 hc1'
+  have h2 := ev r2 hr2 e2 c2 he2 hc2'
+  have hp0 : ((p - c0 : ℕ) : ZMod p) = -(c0 : ZMod p) := by rw [Nat.cast_sub hc0, ZMod.natCast_self, zero_sub]
+  have hna : ((-a : ℤ) : ZMod p).val = (e0 * ((d4 r0 hr0 α) ^ 23).val + c0 * zN) % p := by
+    apply m9; rw [ZMod.natCast_zmod_val, hzC]; rw [hp0] at h0; linear_combination h0
+  have he1' : ((d4 r1 hr1 α) ^ 23).val = (e1i * (((-a : ℤ) : ZMod p).val + c1 * zN)) % p := by
+    apply m3; rw [ZMod.natCast_zmod_val, hzC, h1, ← mul_assoc, he1i, one_mul]
+  have he2' : ((d4 r2 hr2 α) ^ 23).val = (e2i * (((-a : ℤ) : ZMod p).val + c2 * zN)) % p := by
+    apply m3; rw [ZMod.natCast_zmod_val, hzC, h2, ← mul_assoc, he2i, one_mul]
+  have hd0 : d ≠ 0 := by have := (Fact.out : Nat.Prime p).two_le; omega
+  have hflt : ∀ y : ZMod p, ((y ^ 23) ^ d).val = 0 ∨ ((y ^ 23) ^ d).val = 1 := fun y => by
+    by_cases hy : y = 0
+    · left; simp [hy, zero_pow hd0]
+    · right; rw [← pow_mul, hd, ZMod.pow_card_sub_one_eq_one hy]; exact ZMod.val_one p
+  dsimp only; rw [← hna, ← he1', ← he2', ← hpow, ← hpow]
+  exact ⟨hflt _, hflt _⟩
+
+private lemma k4 (is2 : Bool) (a : ℤ) (q : ℕ) (r : Fin 23) (α : C2)
+    (heq : (if is2 then (⟨-a, 0, (2 : ℤ) ^ q⟩ : C2) else ⟨-a, (2 : ℤ) ^ q, 0⟩) = eps ^ r.1 * α ^ 23) :
+    n0 is2 r ⟨q % 23, Nat.mod_lt q (by decide)⟩ = true := by
+  let hr0 : (152 : ZMod 277) ^ 3 = 2 := by decide
+  let hr1 : (181 : ZMod 277) ^ 3 = 2 := by decide
+  let hr2 : (221 : ZMod 277) ^ 3 = 2 := by decide
+  let m : ℕ := (q / 23) % 4
+  let zN : ℕ := (g6 277 2 (q % 23) * g6 277 217 m) % 277
+  have hzC : (zN : ZMod 277) = (2 : ZMod 277) ^ q := by
+    dsimp only [zN, m]; rw [ZMod.natCast_mod, Nat.cast_mul, d7, d7, Nat.cast_ofNat, Nat.cast_ofNat, ← n6 q]
+  have h08 : ∀ (b c : ℕ), (b : ZMod 277) * (c : ZMod 277) = 1 →
+      ((g6 277 b r.1 : ℕ) : ZMod 277) * ((g6 277 c r.1 : ℕ) : ZMod 277) = 1 := fun b c hbc => by
+    rw [d7, d7, ← mul_pow, hbc, one_pow]
+  have he0 : d4 152 hr0 eps ^ r.1 = (g6 277 151 r.1 : ZMod 277) := by
+    rw [d7, Nat.cast_ofNat, show d4 152 hr0 eps = 151 by decide]
+  have he1 : d4 181 hr1 eps ^ r.1 = (g6 277 180 r.1 : ZMod 277) := by
+    rw [d7, Nat.cast_ofNat, show d4 181 hr1 eps = 180 by decide]
+  have he2 : d4 221 hr2 eps ^ r.1 = (g6 277 220 r.1 : ZMod 277) := by
+    rw [d7, Nat.cast_ofNat, show d4 221 hr2 eps = 220 by decide]
+  dsimp only [n0]; rw [List.any_eq_true]
+  refine ⟨m, (by decide : ∀ k : Fin 4, k.1 ∈ ([0, 1, 2, 3] : List ℕ)) ⟨m, Nat.mod_lt _ (by decide)⟩,
+    List.any_eq_true.mpr ⟨((d4 152 hr0 α) ^ 23).val, l9 _, decide_eq_true ?_⟩⟩
+  cases is2
+  · exact g1 false hr0 hr1 hr2 (by decide) (by decide : 125 ≤ 277) n3 hzC
+      he0 he1 he2 (h08 257 180 (by decide)) (h08 34 220 (by decide)) (by decide) (by decide) (by decide) heq
+  · exact g1 true hr0 hr1 hr2 (by decide) (by decide : 164 ≤ 277) n3 hzC
+      he0 he1 he2 (h08 257 180 (by decide)) (h08 34 220 (by decide)) (by decide) (by decide) (by decide) heq
+
+private lemma l1 (a : ℤ) (q : ℕ) (hq : q % 23 = 12) (α : C2)
+    (heq : (⟨-a, 0, (2 : ℤ) ^ q⟩ : C2) = eps ^ 4 * α ^ 23) : j2 = true := by
+  let hr0 : (94 : ZMod 691) ^ 3 = 2 := by decide
+  let hr1 : (288 : ZMod 691) ^ 3 = 2 := by decide
+  let hr2 : (309 : ZMod 691) ^ 3 = 2 := by decide
+  let m : ℕ := (q / 23) % 10
+  let zN : ℕ := (641 * g6 691 559 m) % 691
+  have hzC : (zN : ZMod 691) = (2 : ZMod 691) ^ q := by
+    dsimp only [zN, m]; rw [ZMod.natCast_mod, Nat.cast_mul, d7, Nat.cast_ofNat, Nat.cast_ofNat, ← n5 q hq]
+  dsimp only [j2]; rw [List.any_eq_true]
+  refine ⟨m, (by decide : ∀ k : Fin 10, k.1 ∈ ([0, 1, 2, 3, 4, 5, 6, 7, 8, 9] : List ℕ)) ⟨m, Nat.mod_lt _ (by decide)⟩,
+    List.any_eq_true.mpr ⟨((d4 94 hr0 α) ^ 23).val, l8 _, decide_eq_true ?_⟩⟩
+  exact g1 true hr0 hr1 hr2 (e1 := 252) (e2 := 113) (by decide) (by decide : 147 ≤ 691) r6 hzC
+    (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) (by decide) heq
+
+private lemma e8 {a b : ℤ} {k n : ℕ} (hn : 2 ≤ n) (h3k : ¬ 3 ∣ k)
+    (heq : a ^ 3 + b ^ n = (2 : ℤ) ^ k) : ¬ (3 : ℤ) ∣ b := fun ⟨t, ht⟩ => by
+  have hZ := congrArg (fun x : ℤ => (x : ZMod 9)) heq
+  simp only [Int.cast_add, Int.cast_pow, Int.cast_ofNat] at hZ
+  have hbZ : (b : ZMod 9) ^ n = 0 := by
+    simpa only [Int.cast_pow] using (ZMod.intCast_zmod_eq_zero_iff_dvd (b ^ n) 9).mpr
+      (by rw [ht]; exact dvd_trans ⟨t ^ 2, by ring⟩ (pow_dvd_pow (3 * t) hn))
+  rw [hbZ, add_zero, g5 2 6 k (by decide)] at hZ
+  have : k % 3 ≠ 0 := fun h => h3k (Nat.dvd_of_mod_eq_zero h)
+  obtain ⟨h91, h92, h94, h95⟩ :=
+    (by decide : ∀ x : ZMod 9, x ^ 3 ≠ 2 ^ 1 ∧ x ^ 3 ≠ 2 ^ 2 ∧ x ^ 3 ≠ 2 ^ 4 ∧ x ^ 3 ≠ 2 ^ 5) (a : ZMod 9)
+  rcases (by omega : k % 6 = 1 ∨ k % 6 = 2 ∨ k % 6 = 4 ∨ k % 6 = 5) with hk' | hk' | hk' | hk' <;> rw [hk'] at hZ
+  · exact h91 hZ
+  · exact h92 hZ
+  · exact h94 hZ
+  · exact h95 hZ
+
+private lemma u5 {a b : ℤ} {k : ℕ} (hcop : IsCoprime a b) (heq : a ^ 3 + b ^ 23 = (2 : ℤ) ^ k) :
+    3 ∣ k ∨ 23 ∣ k ∨ k % 69 = 1 := by
+  by_cases h3k : 3 ∣ k
+  · exact Or.inl h3k
+  by_cases hk1 : k = 1
+  · right; right; rw [hk1]
+  have hk2 : 2 ≤ k := by have : k ≠ 0 := fun h => h3k (by rw [h]; decide); omega
+  have h2b : ¬ (2 : ℤ) ∣ b := fun h2 => by
+    have h2a : (2 : ℤ) ∣ a := Int.prime_two.dvd_of_dvd_pow (n := 3)
+      (by rw [show a ^ 3 = (2 : ℤ) ^ k - b ^ 23 by linarith]; exact dvd_sub (dvd_pow_self _ (by omega)) (dvd_pow h2 (by decide)))
+    obtain ⟨u, v, huv⟩ := hcop
+    exact (by decide : ¬ (2 : ℤ) ∣ 1) (by rw [← huv]; exact dvd_add (dvd_mul_of_dvd_right h2a u) (dvd_mul_of_dvd_right h2 v))
+  have h3b : ¬ (3 : ℤ) ∣ b := e8 (by decide) h3k heq
+  have h60 : k % 3 = 1 ∨ k % 3 = 2 := by have : k % 3 ≠ 0 := fun h => h3k (Nat.dvd_of_mod_eq_zero h); omega
+  rcases h60 with h82 | h81
+  · obtain ⟨hp, hb, hc, _⟩ := m6 (by omega) h2b h3b heq
+    obtain ⟨r, α, hα⟩ := k7 _ _ _ _ b _ hp hb hc
+    have h47 := l6 false a (k / 3) r α (by simpa using hα)
+    have h277 := k4 false a (k / 3) r α (by simpa using hα)
+    rcases q7 r ⟨(k / 3) % 23, Nat.mod_lt _ (by decide)⟩ (by simp [h47, h277]) with ⟨_, hq15⟩ | ⟨_, hq0⟩
+    · right; left; dsimp only at hq15; exact ⟨3 * ((k / 3) / 23) + 2, by have := Nat.div_add_mod (k / 3) 23; omega⟩
+    · right; right; dsimp only at hq0; have := Nat.div_add_mod (k / 3) 23; omega
+  · obtain ⟨hp, hb, hc, _⟩ := m5 (by omega) h2b h3b heq
+    obtain ⟨r, α, hα⟩ := k7 _ _ _ _ b _ hp hb hc
+    have h47 := l6 true a (k / 3) r α (by simpa using hα)
+    have h277 := k4 true a (k / 3) r α (by simpa using hα)
+    rcases q6 r ⟨(k / 3) % 23, Nat.mod_lt _ (by decide)⟩ (by simp [h47, h277]) with hq7 | ⟨hr4, hq12⟩
+    · right; left; dsimp only at hq7; exact ⟨3 * ((k / 3) / 23) + 1, by have := Nat.div_add_mod (k / 3) 23; omega⟩
     · exfalso
-      have ha_ne : a ≠ 0 := fun h => by obtain ⟨m, hm⟩ := ha; omega
-      have h4q : 4 * q = ((2 : ℤ) ^ (t + 1) + a) ^ 2 + 3 * a ^ 2 := by
-        dsimp [q]; rw [pow_succ, h22]; ring
-      have hqpos : 0 < q := by nlinarith only [h4q, sq_nonneg ((2 : ℤ) ^ (t + 1) + a), sq_pos_of_ne_zero ha_ne]
-      have hb2pos : 0 < b ^ 2 := sq_pos_of_ne_zero (fun h => by obtain ⟨m, hm⟩ := hb; omega)
-      have hdpos : 0 < d := by nlinarith only [hb2pos, hqpos, hmul]
-      rw [hg3eq] at hgd hgq
-      have h3d : (3 : ℤ) ∣ d := hgd
-      have h3q : (3 : ℤ) ∣ q := hgq
-      have h3b : (3 : ℤ) ∣ b := (show Prime (3 : ℤ) by norm_num).dvd_of_dvd_pow
-        (hmul ▸ dvd_mul_of_dvd_left h3d q)
-      let d1 := d.natAbs / 3
-      let q1 := q.natAbs / 3
-      let b1 := b.natAbs / 3
-      have hd_nat : d.natAbs = 3 * d1 := (Nat.mul_div_cancel' (Int.natCast_dvd.mp h3d)).symm
-      have hq_nat : q.natAbs = 3 * q1 := (Nat.mul_div_cancel' (Int.natCast_dvd.mp h3q)).symm
-      have hb_nat : b.natAbs = 3 * b1 := (Nat.mul_div_cancel' (Int.natCast_dvd.mp h3b)).symm
-      have hcop1 : d1.Coprime q1 := by
-        have hgcd : Nat.gcd (3 * d1) (3 * q1) = 3 := by rw [← hd_nat, ← hq_nat]; exact hg3eq
-        rw [Nat.gcd_mul_left] at hgcd
-        exact Nat.eq_of_mul_eq_mul_left (by decide : 0 < 3) hgcd
-      have hprod1 : d1 * q1 = b1 ^ 2 := by
-        have hnat_mul : d.natAbs * q.natAbs = b.natAbs ^ 2 := by
-          zify; rw [abs_of_nonneg hdpos.le, abs_of_nonneg hqpos.le, sq_abs, hmul]
-        rw [hd_nat, hq_nat, hb_nat] at hnat_mul
-        nlinarith only [hnat_mul]
-      have get {u v : ℕ} (c : u.Coprime v) (prod : u * v = b1 ^ 2) : ∃ w : ℕ, u = w ^ 2 :=
-        exists_eq_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr (Nat.coprime_iff_isRelPrime.mp c)) prod
-      obtain ⟨x, hx⟩ := get hcop1 hprod1
-      obtain ⟨y, hy⟩ := get hcop1.symm ((Nat.mul_comm _ _).trans hprod1)
-      have hxodd : x % 2 = 1 := by
-        have hdn : d.natAbs % 2 = 1 := by obtain ⟨m, hm⟩ := hdo; omega
-        rw [hd_nat, hx] at hdn
-        rcases Nat.mod_two_eq_zero_or_one x with h0 | h1
-        · obtain ⟨k, rfl⟩ := Nat.dvd_of_mod_eq_zero h0
-          have hk : (2 * k) ^ 2 = 2 * (2 * k ^ 2) := by ring
-          rw [hk] at hdn
-          omega
-        · exact h1
-      have hyodd : y % 2 = 1 := by
-        have hqo : Odd q := odd_of_mul_odd ((mul_comm d q).symm ▸ (hmul ▸ hb.pow))
-        have hqn : q.natAbs % 2 = 1 := by obtain ⟨m, hm⟩ := hqo; omega
-        rw [hq_nat, hy] at hqn
-        rcases Nat.mod_two_eq_zero_or_one y with h0 | h1
-        · obtain ⟨k, rfl⟩ := Nat.dvd_of_mod_eq_zero h0
-          have hk : (2 * k) ^ 2 = 2 * (2 * k ^ 2) := by ring
-          rw [hk] at hqn
-          omega
-        · exact h1
-      have hd4 : d % 4 = 3 := by
-        have hd3x : d = 3 * (x : ℤ) ^ 2 := by
-          have h1 : (d.natAbs : ℤ) = d := by rw [Int.natCast_natAbs, abs_of_nonneg hdpos.le]
-          rw [← h1, hd_nat, hx]; push_cast; rfl
-        have hxm : ∃ m : ℤ, (x : ℤ) = 2 * m + 1 := ⟨(x / 2 : ℕ), by omega⟩
-        obtain ⟨m, hm⟩ := hxm
-        rw [hm] at hd3x
-        have : d = 4 * (3 * m * (m + 1)) + 3 := by linarith only [hd3x]
+      have h691 := l1 a (k / 3) hq12 α (by simpa [hr4] using hα)
+      rw [m7] at h691; exact Bool.false_ne_true h691
+
+
+-- ============================================================================
+-- Part 2: Odd a → Odd b → 2 < k → a^3 + b^2 = 2^k → (7,13,9) | (-1,3,3) | (-17,71,7)
+-- ============================================================================
+
+private lemma e3 {x : ℤ} (h : Odd (x ^ 2)) : Odd x := by
+  by_contra he; rw [Int.not_odd_iff_even] at he; obtain ⟨t, rfl⟩ := he
+  have : (t + t) ^ 2 = 2 * (2 * t ^ 2) := by ring
+  obtain ⟨m, hm⟩ := h; omega
+
+private lemma d2 {x : ℤ} (h : Odd x) : x ^ 2 % 8 = 1 := by
+  obtain ⟨m, rfl⟩ := h
+  rcases Int.even_or_odd m with ⟨c, rfl⟩ | ⟨c, rfl⟩
+  · have : (2 * (c + c) + 1) ^ 2 = 8 * (2 * c ^ 2 + c) + 1 := by ring
+    omega
+  · have : (2 * (2 * c + 1) + 1) ^ 2 = 8 * (2 * c ^ 2 + 3 * c + 1) + 1 := by ring
+    omega
+
+private lemma k0 {x : ℤ} (h : Odd x) : x ^ 4 % 16 = 1 := by
+  have := d2 h; set k := x ^ 2 / 8
+  have : x ^ 4 = 16 * (4 * k ^ 2 + k) + 1 := by linear_combination (x ^ 2 + 8 * k + 1) * (by omega : x ^ 2 = 8 * k + 1)
+  omega
+
+private lemma e5 {x : ℤ} {n : ℕ} (h : x ∣ (2 : ℤ) ^ n) : x.natAbs ∣ 2 ^ n := by
+  simpa [Int.natAbs_pow] using Int.natAbs_dvd_natAbs.mpr h
+
+private lemma f8 {x : ℤ} {n : ℕ} (hx : Odd x) (hd : x ∣ (2 : ℤ) ^ n) : x = 1 ∨ x = -1 := by
+  obtain ⟨j, _, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp (e5 hd)
+  have : x.natAbs % 2 = 1 := by obtain ⟨t, rfl⟩ := hx; omega
+  cases j with | zero => rw [pow_zero] at hj; omega | succ m => rw [pow_succ] at hj; omega
+
+private lemma d5 {u s1 s2 : ℤ} {n : ℕ} (hu : Odd u)
+    (hs1 : s1 = 1 ∨ s1 = -1) (hs2 : s2 = 1 ∨ s2 = -1) (hn : 2 ≤ n)
+    (heq : u ^ 3 + s1 = s2 * (2 : ℤ) ^ n) : False := by
+  have h33 : s1 ^ 2 = 1 := by rcases hs1 with rfl | rfl <;> decide
+  have h55 : s2 ^ 2 = 1 := by rcases hs2 with rfl | rfl <;> decide
+  have hfac : (u + s1) * (u ^ 2 - s1 * u + 1) = s2 * (2 : ℤ) ^ n := by rw [← heq]; linear_combination -u * h33
+  have hodd : Odd (u ^ 2 - s1 * u + 1) := by
+    obtain ⟨t, rfl⟩ := hu; rcases hs1 with rfl | rfl
+    · exact ⟨2 * t ^ 2 + t, by ring⟩
+    · exact ⟨2 * t ^ 2 + 3 * t + 1, by ring⟩
+  have hpos : 0 < u ^ 2 - s1 * u + 1 := by
+    have : 4 * (u ^ 2 - s1 * u + 1) = (2 * u - s1) ^ 2 + 3 := by linear_combination -h33
+    nlinarith [sq_nonneg (2 * u - s1)]
+  have h1 : u ^ 2 - s1 * u + 1 = 1 :=
+    (f8 hodd ⟨s2 * (u + s1), by linear_combination -(2 : ℤ) ^ n * h55 - s2 * hfac⟩).resolve_right (by omega)
+  have hu0 : u ≠ 0 := by obtain ⟨t, rfl⟩ := hu; omega
+  have hus : u = s1 := by rcases mul_eq_zero.mp (by linarith : u * (u - s1) = 0) with h | h; exact absurd h hu0; linarith
+  have h2 : (u ^ 3 + s1).natAbs = 2 := by rw [hus]; rcases hs1 with rfl | rfl <;> decide
+  have h2n : (s2 * (2 : ℤ) ^ n).natAbs = 2 ^ n := by rw [Int.natAbs_mul, Int.natAbs_pow]; rcases hs2 with rfl | rfl <;> simp
+  have h4 : 4 ≤ 2 ^ n := Nat.pow_le_pow_right (by decide : 1 ≤ 2) hn
+  rw [heq] at h2; omega
+
+private lemma e6 {n : ℕ} {x y z : ℤ} (hc : IsCoprime x y) (h : x * y = z ^ n) :
+    ∃ (a : ℤ) (u : ℤˣ), a ^ n * (u : ℤ) = x :=
+  exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr hc.isRelPrime) h
+
+private lemma j1 {x y z : ℤ} (hcop : IsCoprime x y) (heq : x * y = z ^ 3) :
+    ∃ u v : ℤ, x = u ^ 3 ∧ y = v ^ 3 := by
+  obtain ⟨a, ua, hua⟩ := e6 hcop heq
+  obtain ⟨b, ub, hub⟩ := e6 hcop.symm (by rw [mul_comm]; exact heq)
+  have hu3 : ∀ u : ℤˣ, (u : ℤ) = (u : ℤ) ^ 3 := fun u => by rcases Int.units_eq_one_or u with rfl | rfl <;> decide
+  exact ⟨a * ua, b * ub, by rw [← hua, mul_pow, ← hu3 ua], by rw [← hub, mul_pow, ← hu3 ub]⟩
+
+private lemma d0 {n : ℕ} (hn : Even n) (hn0 : 0 < n) {x y z : ℤ}
+    (hx : 0 < x) (hy : 0 < y) (hcop : IsCoprime x y) (heq : x * y = z ^ n) :
+    ∃ u v : ℤ, 0 < u ∧ 0 < v ∧ x = u ^ n ∧ y = v ^ n := by
+  obtain ⟨a, ua, hua⟩ := e6 hcop heq
+  obtain ⟨b, ub, hub⟩ := e6 hcop.symm (by rw [mul_comm]; exact heq)
+  have h1 : ∀ (w t : ℤ) (u : ℤˣ), 0 < w → t ^ n * (u : ℤ) = w → ∃ r : ℤ, 0 < r ∧ w = r ^ n := fun w t u hw htu => by
+    have h78 : 0 ≤ t ^ n := hn.pow_nonneg t
+    have hu1 : (u : ℤ) = 1 := by
+      rcases Int.units_eq_one_or u with rfl | rfl
+      · rfl
+      · exfalso; simp only [Units.val_neg, Units.val_one] at htu; linarith
+    rw [hu1, mul_one] at htu
+    refine ⟨|t|, abs_pos.mpr fun h0 => by rw [h0, zero_pow (by omega)] at htu; omega, by rw [← htu]; exact (hn.pow_abs t).symm⟩
+  obtain ⟨u, hu0, hux⟩ := h1 x a ua hx hua; obtain ⟨v, hv0, hvy⟩ := h1 y b ub hy hub
+  exact ⟨u, v, hu0, hv0, hux, hvy⟩
+
+private lemma g9 {x y w : ℤ} (hw : w ≠ 0) (hcop : IsCoprime x y)
+    (heq : x * y = -w ^ 2) : ∃ s u v : ℤ, (s = 1 ∨ s = -1) ∧ x = s * u ^ 2 ∧ y = -s * v ^ 2 := by
+  have heq' : (-x) * y = w ^ 2 := by linarith
+  obtain ⟨a, ua, hua⟩ := e6 hcop.neg_left heq'
+  obtain ⟨b, ub, hub⟩ := e6 hcop.neg_left.symm (by rw [mul_comm]; exact heq')
+  have hf : (a * b) ^ 2 * ((ua : ℤ) * (ub : ℤ)) = w ^ 2 := by rw [← heq', ← hua, ← hub]; ring
+  have hpos : 0 < w ^ 2 := by positivity
+  have h77 : 0 ≤ (a * b) ^ 2 := sq_nonneg (a * b)
+  rcases Int.units_eq_one_or ua with rfl | rfl <;> rcases Int.units_eq_one_or ub with rfl | rfl
+  · exact ⟨-1, a, b, Or.inr rfl, by simp only [Units.val_one] at hua; linarith, by simp only [Units.val_one] at hub; linarith⟩
+  · exfalso; simp only [Units.val_one, Units.val_neg] at hf; nlinarith
+  · exfalso; simp only [Units.val_one, Units.val_neg] at hf; nlinarith
+  · exact ⟨1, a, b, Or.inl rfl, by simp only [Units.val_neg, Units.val_one] at hua; linarith, by simp only [Units.val_neg, Units.val_one] at hub; linarith⟩
+
+private lemma f9 {x y : ℤ} {q : ℕ} (hx : Odd x)
+    (hd : ∀ g : ℕ, (g : ℤ) ∣ x → (g : ℤ) ∣ y → g ∣ 2 ^ q) : IsCoprime x y := by
+  rw [Int.isCoprime_iff_gcd_eq_one]; set g := Int.gcd x y
+  obtain ⟨j, _, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp (hd g (Int.gcd_dvd_left x y) (Int.gcd_dvd_right x y))
+  cases j with
+  | zero => simpa using hj
+  | succ m =>
+    have h2x : (2 : ℤ) ∣ x :=
+      dvd_trans (⟨(2 ^ m : ℕ), by exact_mod_cast (by rw [hj, pow_succ, mul_comm])⟩ : (2 : ℤ) ∣ (g : ℤ)) (Int.gcd_dvd_left x y)
+    obtain ⟨t, rfl⟩ := hx; obtain ⟨s, hs⟩ := h2x; omega
+
+private lemma j5 {n : ℕ} (hn : Even n) (hn0 : 0 < n) {A B C : ℤ}
+    (hA : 0 < A) (hB : 0 < B) (hcop : IsCoprime A B) (hB3 : B % 4 = 3) (heq : A * B = 3 * C ^ n) :
+    ∃ s r : ℤ, 0 < s ∧ 0 < r ∧ A = s ^ n ∧ B = 3 * r ^ n := by
+  have h3B : (3 : ℤ) ∣ B := by
+    rcases Int.prime_three.dvd_or_dvd (⟨C ^ n, heq⟩ : (3 : ℤ) ∣ A * B) with ⟨t, ht⟩ | h
+    · exfalso
+      have h01 : IsCoprime t B := by obtain ⟨s1, s2, hst⟩ := hcop; exact ⟨3 * s1, s2, by linear_combination hst - s1 * ht⟩
+      obtain ⟨_, s, _, _, _, hs⟩ := d0 hn hn0 (z := C) (by omega) hB h01 (by rw [ht] at heq; linarith)
+      obtain ⟨m, rfl⟩ := hn; rw [pow_add, ← sq] at hs
+      rcases Int.even_or_odd (s ^ m) with ⟨c, hc⟩ | hc
+      · have : (s ^ m) ^ 2 = 4 * c ^ 2 := by linear_combination (s ^ m + 2 * c) * hc
         omega
-      have hq4 : q % 4 = 3 := by
-        have hq3y : q = 3 * (y : ℤ) ^ 2 := by
-          have h1 : (q.natAbs : ℤ) = q := by rw [Int.natCast_natAbs, abs_of_nonneg hqpos.le]
-          rw [← h1, hq_nat, hy]; push_cast; rfl
-        have hym : ∃ m : ℤ, (y : ℤ) = 2 * m + 1 := ⟨(y / 2 : ℕ), by omega⟩
-        obtain ⟨m, hm⟩ := hym
-        rw [hm] at hq3y
-        have : q = 4 * (3 * m * (m + 1)) + 3 := by linarith
+      · have := d2 hc; omega
+    · exact h
+  obtain ⟨t, ht⟩ := h3B
+  have h01 : IsCoprime A t := by obtain ⟨s1, s2, hst⟩ := hcop; exact ⟨s1, 3 * s2, by linear_combination hst - s2 * ht⟩
+  obtain ⟨s, r, hs0, hr0, hV, hW⟩ := d0 hn hn0 (z := C) hA (by omega) h01 (by rw [ht] at heq; linarith)
+  exact ⟨s, r, hs0, hr0, hV, by rw [ht, hW]⟩
+
+private lemma k5 {v w : ℤ} (h41 : Odd w) (hcop : IsCoprime w v) :
+    IsCoprime (2 * v - w) (2 * v + w) := by
+  rw [Int.isCoprime_iff_gcd_eq_one]; set g := Int.gcd (2 * v - w) (2 * v + w)
+  have hgm := Int.gcd_dvd_left (2 * v - w) (2 * v + w); have hgp := Int.gcd_dvd_right (2 * v - w) (2 * v + w)
+  have hcp2 : IsCoprime (g : ℤ) 2 := (Int.prime_two.coprime_iff_not_dvd.mpr fun h2 => by
+    obtain ⟨c, hc⟩ := h2.trans hgm; obtain ⟨t, rfl⟩ := h41; omega).symm
+  have hgv : (g : ℤ) ∣ v := (by rw [show (4 : ℤ) = 2 ^ 2 by decide]; exact hcp2.pow_right : IsCoprime (g : ℤ) 4).dvd_of_dvd_mul_left
+    (by rw [show 4 * v = (2 * v - w) + (2 * v + w) by ring]; exact dvd_add hgm hgp)
+  have hgw : (g : ℤ) ∣ w := hcp2.dvd_of_dvd_mul_left
+    (by rw [show 2 * w = (2 * v + w) - (2 * v - w) by ring]; exact dvd_sub hgp hgm)
+  obtain ⟨s, t, hst⟩ := hcop
+  have hg1 : (g : ℤ) ∣ 1 := by rw [← hst]; exact dvd_add (dvd_mul_of_dvd_right hgw s) (dvd_mul_of_dvd_right hgv t)
+  exact Nat.eq_one_of_dvd_one (by simpa using Int.natAbs_dvd_natAbs.mpr hg1)
+
+private lemma l7 {x y w : ℤ} {n : ℕ} (hw : w ≠ 0) (hx : Odd x)
+    (hxy : x * y = -w ^ 2) (hd : ∀ g : ℕ, (g : ℤ) ∣ x → (g : ℤ) ∣ y → (g : ℤ) ∣ w → g ∣ 2 ^ n) :
+    ∃ s u v t : ℤ, (s = 1 ∨ s = -1) ∧ (t = 1 ∨ t = -1) ∧ Odd u ∧
+      x = s * u ^ 2 ∧ y = -s * v ^ 2 ∧ w = t * u * v := by
+  have hcop : IsCoprime x y := by
+    apply f9 (q := n) hx
+    intro g hgx hgy
+    have hgw2 : (g : ℤ) ^ 2 ∣ w ^ 2 := dvd_neg.mp (by rw [← hxy, sq]; exact mul_dvd_mul hgx hgy)
+    have hgw : (g : ℤ) ∣ w := Int.natCast_dvd.mpr
+      ((Nat.pow_dvd_pow_iff (by decide : 2 ≠ 0)).mp (by simpa [Int.natAbs_pow] using Int.natAbs_dvd_natAbs.mpr hgw2))
+    exact hd g hgx hgy hgw
+  obtain ⟨s, u, v, hs, hE, hU⟩ := g9 hw hcop hxy
+  have hu : Odd u := e3 (by
+    rcases hs with rfl | rfl
+    · rw [hE, one_mul] at hx; exact hx
+    · rw [hE, neg_one_mul] at hx; simpa using hx.neg)
+  have hw2 : w ^ 2 = (u * v) ^ 2 := by
+    rw [hE, hU] at hxy; rcases hs with rfl | rfl <;> linear_combination hxy
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hw2 with h | h
+  · exact ⟨s, u, v, 1, hs, Or.inl rfl, hu, hE, hU, by linarith⟩
+  · exact ⟨s, u, v, -1, hs, Or.inr rfl, hu, hE, hU, by linarith⟩
+
+private lemma m4 {u v σ : ℤ} {c e : ℕ} (hu : Odd u) (hσ : σ = 1 ∨ σ = -1)
+    (hc : 1 ≤ c) (he : 1 ≤ e) (heq : v * ((2 : ℤ) ^ c * v ^ 3 + σ * u ^ 3) = (2 : ℤ) ^ e) : False := by
+  have h2c : (2 : ℤ) ∣ (2 : ℤ) ^ c := dvd_pow_self (2 : ℤ) (by omega)
+  have h00 : Odd ((2 : ℤ) ^ c * v ^ 3 + σ * u ^ 3) := by
+    obtain ⟨m, hm⟩ := h2c; obtain ⟨r, rfl⟩ := hu; rcases hσ with rfl | rfl
+    · exact ⟨m * v ^ 3 + 4 * r ^ 3 + 6 * r ^ 2 + 3 * r, by rw [hm]; ring⟩
+    · exact ⟨m * v ^ 3 - 4 * r ^ 3 - 6 * r ^ 2 - 3 * r - 1, by rw [hm]; ring⟩
+  have hτ : (2 : ℤ) ^ c * v ^ 3 + σ * u ^ 3 = 1 ∨ (2 : ℤ) ^ c * v ^ 3 + σ * u ^ 3 = -1 :=
+    f8 h00 ⟨v, by linarith⟩
+  have h07 : (2 : ℤ) ^ c * ((2 : ℤ) ^ e) ^ 3 = (2 : ℤ) ^ (c + 3 * e) := by
+    rw [← pow_mul, mul_comm e 3, ← pow_add]
+  rcases hτ with hτ1 | hτ1 <;> rcases hσ with rfl | rfl
+  · have hv : v = (2 : ℤ) ^ e := by rw [hτ1, mul_one] at heq; exact heq
+    exact d5 (n := c + 3 * e) hu (Or.inr rfl) (Or.inr rfl) (by omega)
+      (by rw [hv] at hτ1; linear_combination hτ1 - h07)
+  · have hv : v = (2 : ℤ) ^ e := by rw [hτ1, mul_one] at heq; exact heq
+    exact d5 (n := c + 3 * e) hu (Or.inl rfl) (Or.inl rfl) (by omega)
+      (by rw [hv] at hτ1; linear_combination -hτ1 + h07)
+  · have hv : v = -(2 : ℤ) ^ e := by rw [hτ1] at heq; linarith
+    exact d5 (n := c + 3 * e) hu (Or.inl rfl) (Or.inl rfl) (by omega)
+      (by rw [hv] at hτ1; linear_combination hτ1 + h07)
+  · have hv : v = -(2 : ℤ) ^ e := by rw [hτ1] at heq; linarith
+    exact d5 (n := c + 3 * e) hu (Or.inr rfl) (Or.inr rfl) (by omega)
+      (by rw [hv] at hτ1; linear_combination -hτ1 - h07)
+
+private lemma s3 {a b : ℤ} {k : ℕ} (hb : Odd b) (hk : 2 < k) (h63 : Even k)
+    (heq : a ^ 3 + b ^ 2 = (2 : ℤ) ^ k) : False := by
+  obtain ⟨m, rfl⟩ := h63
+  have hfac : ((2 : ℤ) ^ m - b) * ((2 : ℤ) ^ m + b) = a ^ 3 := by
+    have h2m : (2 : ℤ) ^ (m + m) = ((2 : ℤ) ^ m) ^ 2 := by rw [pow_add, sq]
+    linear_combination -heq + h2m
+  have h20 : (2 : ℤ) ∣ (2 : ℤ) ^ m := dvd_pow_self (2 : ℤ) (by omega)
+  have h2m1 : (2 : ℤ) ^ (m + 1) = ((2 : ℤ) ^ m - b) + ((2 : ℤ) ^ m + b) := by rw [pow_succ]; ring
+  have hodd : ¬ (2 : ℤ) ∣ ((2 : ℤ) ^ m - b) := fun ⟨r, hr⟩ => by obtain ⟨t, rfl⟩ := hb; obtain ⟨s, hs⟩ := h20; omega
+  have hcop : IsCoprime ((2 : ℤ) ^ m - b) ((2 : ℤ) ^ m + b) := by
+    obtain ⟨s, t, hst⟩ := ((Int.prime_two.coprime_iff_not_dvd.mpr hodd).symm).pow_right (n := m + 1)
+    exact ⟨s + t, t, by linear_combination hst + t * h2m1⟩
+  obtain ⟨u, v, hu, hv⟩ := j1 hcop hfac
+  have hg : Odd u := by
+    by_contra h; rw [Int.not_odd_iff_even] at h; obtain ⟨t, rfl⟩ := h; exact hodd ⟨4 * t ^ 3, by rw [hu]; ring⟩
+  have hK : Odd v := by
+    by_contra h; rw [Int.not_odd_iff_even] at h; obtain ⟨t, rfl⟩ := h
+    have : (t + t) ^ 3 = 2 * (4 * t ^ 3) := by ring
+    obtain ⟨r, rfl⟩ := hb; obtain ⟨s, hs⟩ := h20; omega
+  have hsum : (u + v) * (u ^ 2 - u * v + v ^ 2) = (2 : ℤ) ^ (m + 1) := by linear_combination h2m1.symm - hu - hv
+  have h45 : Odd (u ^ 2 - u * v + v ^ 2) := by
+    obtain ⟨s, rfl⟩ := hg; obtain ⟨t, rfl⟩ := hK
+    exact ⟨2 * s ^ 2 - 2 * s * t + 2 * t ^ 2 + s + t, by ring⟩
+  have hv0 : v ≠ 0 := by obtain ⟨t, rfl⟩ := hK; omega
+  have hH : 0 < u ^ 2 - u * v + v ^ 2 := by
+    have : 0 < v ^ 2 := by positivity
+    nlinarith [sq_nonneg (2 * u - v)]
+  have hq1 : u ^ 2 - u * v + v ^ 2 = 1 := (f8 h45 ⟨u + v, by linarith⟩).resolve_right (by omega)
+  have h43 : u = v := by
+    have h4 : (2 * u - v) ^ 2 + 3 * v ^ 2 = 4 := by linarith
+    have hv1 : v = 1 ∨ v = -1 := sq_eq_sq_iff_eq_or_eq_neg.mp (by
+      have : 0 < v ^ 2 := by positivity
+      have : v ^ 2 ≤ 1 := by nlinarith [sq_nonneg (2 * u - v)]
+      linarith : v ^ 2 = 1 ^ 2)
+    rcases hv1 with rfl | rfl
+    · rcases sq_eq_sq_iff_eq_or_eq_neg.mp (by linarith : (2 * u - 1) ^ 2 = 1 ^ 2) with h | h <;> (obtain ⟨t, rfl⟩ := hg; omega)
+    · rcases sq_eq_sq_iff_eq_or_eq_neg.mp (by linarith : (2 * u + 1) ^ 2 = 1 ^ 2) with h | h <;> (obtain ⟨t, rfl⟩ := hg; omega)
+  have hb0 : b = 0 := by rw [h43] at hu; linarith
+  obtain ⟨t, ht⟩ := hb; omega
+
+private lemma r7 {a b : ℤ} {k : ℕ} (ha : Odd a) (hb : Odd b) (hk : 2 < k) (hko : Odd k)
+    (hk2 : k % 3 = 2) (heq : a ^ 3 + b ^ 2 = (2 : ℤ) ^ k) : False := by
+  set q : ℕ := k / 3 with h46
+  have hqo : Odd q := by obtain ⟨t, ht⟩ := hko; exact ⟨(q - 1) / 2, by omega⟩
+  have h2b : ¬ (2 : ℤ) ∣ b := fun ⟨s, hs⟩ => by obtain ⟨t, rfl⟩ := hb; omega
+  obtain ⟨hp, hbz, hc, hN⟩ := m5 (by omega) h2b (e8 (by decide) (by omega) heq) heq
+  obtain ⟨r, ⟨x, y, w⟩, hα⟩ := k6 _ _ _ _ b _ (by obtain ⟨t, rfl⟩ := hb; omega) hp hbz hc hN
+  fin_cases r
+  · simp only [pow_zero, one_mul, sq, d6] at hα
+    have hca : -a = x ^ 2 + 4 * y * w := by have := congrArg C2.a hα; linarith
+    have hcb : 0 = 2 * x * y + 2 * w ^ 2 := by have := congrArg C2.b hα; linarith
+    have hcc : (2 : ℤ) ^ q = 2 * x * w + y ^ 2 := by have := congrArg C2.c hα; linarith
+    have hh : Odd x := e3 (by obtain ⟨t, rfl⟩ := ha; exact ⟨-t - 2 * y * w - 1, by linarith⟩)
+    have hxy : x * y = -w ^ 2 := by linarith
+    have hw0 : w ≠ 0 := fun h0 => by
+      rw [h0] at hxy hcc
+      have hx0 : x ≠ 0 := by obtain ⟨t, rfl⟩ := hh; omega
+      have hy0 : y = 0 := (mul_eq_zero.mp (by linarith : x * y = 0)).resolve_left hx0
+      rw [hy0] at hcc
+      have : (0 : ℤ) < (2 : ℤ) ^ q := by positivity
+      linarith
+    obtain ⟨s, u, v, t, hs, ht, hg, hE, hU, h04⟩ :=
+      l7 (y := y) (n := q) hw0 hh hxy fun g _ hgy hgw => e5 (x := (g : ℤ)) (by
+        rw [hcc]; exact dvd_add (dvd_mul_of_dvd_right hgw (2 * x)) (by rw [sq]; exact dvd_mul_of_dvd_right hgy y))
+    have hssq : s ^ 2 = 1 := by rcases hs with rfl | rfl <;> decide
+    let σ : ℤ := s * t
+    have hσ : σ = 1 ∨ σ = -1 := by rcases hs with rfl | rfl <;> rcases ht with rfl | rfl <;> decide
+    have hl : v * (v ^ 3 + 2 * σ * u ^ 3) = (2 : ℤ) ^ q := by
+      rw [hE, hU, h04] at hcc; dsimp only [σ]; linear_combination -hcc - v ^ 4 * hssq
+    have h23 : Even v := by
+      by_contra h; rw [Int.not_even_iff_odd] at h
+      have h31 : Odd ((2 : ℤ) ^ q) := by
+        rw [← hl]; exact h.mul (by obtain ⟨r, rfl⟩ := h; exact ⟨4 * r ^ 3 + 6 * r ^ 2 + 3 * r + σ * u ^ 3, by ring⟩)
+      obtain ⟨r, hr⟩ := h31; obtain ⟨m, hm⟩ := dvd_pow_self (2 : ℤ) (show q ≠ 0 by omega); omega
+    obtain ⟨v1, rfl⟩ := h23
+    have h42 : 4 * v1 * (4 * v1 ^ 3 + σ * u ^ 3) = (2 : ℤ) ^ q := by linear_combination hl
+    have hq3 : 3 ≤ q := by
+      by_contra hlt; have hqeq : q = 1 := by obtain ⟨r, hr⟩ := hqo; omega
+      rw [hqeq] at h42; exact (by decide : ¬ (4 : ℤ) ∣ 2) ⟨v1 * (4 * v1 ^ 3 + σ * u ^ 3), by linarith⟩
+    have hq2 : (2 : ℤ) ^ q = 4 * (2 : ℤ) ^ (q - 2) := by
+      rw [show (4 : ℤ) = 2 ^ 2 by decide, ← pow_add, show 2 + (q - 2) = q by omega]
+    exact m4 (v := v1) (c := 2) (e := q - 2) hg hσ (by decide) (by omega) (by norm_num; linarith)
+  · simp only [pow_one, sq, d6, eps] at hα
+    have hca : -a = -(x ^ 2 + 4 * y * w) + 2 * (2 * x * w + y ^ 2) := by have := congrArg C2.a hα; linarith
+    have hcb : 0 = (x ^ 2 + 4 * y * w) - (2 * x * y + 2 * w ^ 2) := by have := congrArg C2.b hα; linarith
+    obtain ⟨t, rfl⟩ := ha
+    have : -(2 * t + 1) = 2 * (2 * x * w + y ^ 2 - x * y - w ^ 2) := by linarith
+    omega
+
+private lemma r8 {a b : ℤ} {k : ℕ} (ha : Odd a) (hb : Odd b) (hk : 2 < k) (hko : Odd k)
+    (hk1 : k % 3 = 1) (heq : a ^ 3 + b ^ 2 = (2 : ℤ) ^ k) : a = -17 ∧ b.natAbs = 71 ∧ k = 7 := by
+  set q : ℕ := k / 3 with h46
+  have hqe : Even q := by obtain ⟨t, ht⟩ := hko; exact ⟨q / 2, by omega⟩
+  have hq2 : 2 ≤ q := by obtain ⟨t, ht⟩ := hqe; omega
+  have h2b : ¬ (2 : ℤ) ∣ b := fun ⟨s, hs⟩ => by obtain ⟨t, rfl⟩ := hb; omega
+  obtain ⟨hp, hbz, hc, hN⟩ := m6 (by omega) h2b (e8 (by decide) (by omega) heq) heq
+  obtain ⟨r, ⟨x, y, w⟩, hα⟩ := k6 _ _ _ _ b _ (by obtain ⟨t, rfl⟩ := hb; omega) hp hbz hc hN
+  fin_cases r
+  · simp only [pow_zero, one_mul, sq, d6] at hα
+    have hca : -a = x ^ 2 + 4 * y * w := by have := congrArg C2.a hα; linarith
+    have hcb : (2 : ℤ) ^ q = 2 * x * y + 2 * w ^ 2 := by have := congrArg C2.b hα; linarith
+    have hcc : 0 = 2 * x * w + y ^ 2 := by have := congrArg C2.c hα; linarith
+    have hh : Odd x := e3 (by obtain ⟨t, rfl⟩ := ha; exact ⟨-t - 2 * y * w - 1, by linarith⟩)
+    obtain ⟨y1, rfl⟩ : Even y := by
+      by_contra h; rw [Int.not_even_iff_odd] at h; have := d2 h
+      have : y ^ 2 = 2 * (-(x * w)) := by linarith
+      omega
+    obtain ⟨w1, rfl⟩ : Even w := by
+      by_contra h; rw [Int.not_even_iff_odd] at h; obtain ⟨s, rfl⟩ := h; obtain ⟨t, ht⟩ := hh
+      have : 2 * (2 * t + 1) * (2 * s + 1) + (y1 + y1) ^ 2 = 4 * (2 * t * s + t + s + y1 ^ 2) + 2 := by ring
+      rw [ht] at hcc; omega
+    have hxw : x * w1 = -y1 ^ 2 := by linarith
+    have hz4 : (2 : ℤ) ^ q = 4 * (2 : ℤ) ^ (q - 2) := by
+      rw [show (4 : ℤ) = 2 ^ 2 by decide, ← pow_add, show 2 + (q - 2) = q by omega]
+    have ho : x * y1 + 2 * w1 ^ 2 = (2 : ℤ) ^ (q - 2) := by linarith
+    have h40 : y1 ≠ 0 := fun h0 => by
+      rw [h0] at hxw ho
+      have hx0 : x ≠ 0 := by obtain ⟨t, rfl⟩ := hh; omega
+      have hw0 : w1 = 0 := (mul_eq_zero.mp (by linarith : x * w1 = 0)).resolve_left hx0
+      rw [hw0] at ho
+      have : (0 : ℤ) < (2 : ℤ) ^ (q - 2) := by positivity
+      linarith
+    obtain ⟨s, u, v, t, hs, ht, hg, hE, h04, h19⟩ :=
+      l7 (y := w1) (n := q - 2) h40 hh hxw fun g hgx hgw _ => e5 (x := (g : ℤ)) (by
+        rw [← ho]; exact dvd_add (dvd_mul_of_dvd_left hgx y1) (dvd_mul_of_dvd_right (by rw [sq]; exact dvd_mul_of_dvd_right hgw w1) 2))
+    have hssq : s ^ 2 = 1 := by rcases hs with rfl | rfl <;> decide
+    let σ : ℤ := s * t
+    have hσ : σ = 1 ∨ σ = -1 := by rcases hs with rfl | rfl <;> rcases ht with rfl | rfl <;> decide
+    have hl : v * (2 * v ^ 3 + σ * u ^ 3) = (2 : ℤ) ^ (q - 2) := by
+      rw [hE, h04, h19] at ho; dsimp only [σ]; linear_combination ho - 2 * v ^ 4 * hssq
+    have h00 : Odd (2 * v ^ 3 + σ * u ^ 3) := by
+      obtain ⟨r, rfl⟩ := hg; rcases hσ with h | h <;> rw [h]
+      · exact ⟨v ^ 3 + 4 * r ^ 3 + 6 * r ^ 2 + 3 * r, by ring⟩
+      · exact ⟨v ^ 3 - 4 * r ^ 3 - 6 * r ^ 2 - 3 * r - 1, by ring⟩
+    by_cases h05 : Even v
+    · exfalso
+      have hq4 : 4 ≤ q := by
+        by_contra hlt; have hqeq : q = 2 := by obtain ⟨r, hr⟩ := hqe; omega
+        rw [hqeq, Nat.sub_self, pow_zero] at hl; obtain ⟨r, rfl⟩ := h05
+        have : 2 * (r * (2 * (r + r) ^ 3 + σ * u ^ 3)) = 1 := by linear_combination hl
         omega
-      have h2t4 : (4 : ℤ) ∣ (2 : ℤ) ^ t := by
-        simpa only [show (2 : ℤ) ^ 2 = 4 by norm_num] using pow_dvd_pow (2 : ℤ) ht2
-      have h22t4 : (4 : ℤ) ∣ (2 : ℤ) ^ (2 * t) := by
-        simpa only [show (2 : ℤ) ^ 2 = 4 by norm_num] using pow_dvd_pow (2 : ℤ) (by omega : 2 ≤ 2 * t)
-      have ha4 : a % 4 = 1 := by
-        obtain ⟨u, hu⟩ := h2t4
-        dsimp [d] at hd4
+      exact m4 (c := 1) (e := q - 2) hg hσ (by decide) (by omega) (by norm_num; exact hl)
+    · rw [Int.not_even_iff_odd] at h05
+      have h51 : Odd ((2 : ℤ) ^ (q - 2)) := by rw [← hl]; exact h05.mul h00
+      have hqeq : q = 2 := by
+        by_contra hne; obtain ⟨r, hr⟩ := h51; obtain ⟨m, hm⟩ := dvd_pow_self (2 : ℤ) (show q - 2 ≠ 0 by omega); omega
+      have hk7 : k = 7 := by omega
+      rw [hqeq, Nat.sub_self, pow_zero] at hl
+      have hv1 : v = 1 ∨ v = -1 := f8 (n := 0) h05 ⟨2 * v ^ 3 + σ * u ^ 3, by linarith⟩
+      have hv2 : v ^ 2 = 1 := by rcases hv1 with rfl | rfl <;> decide
+      have hvu3 : v * σ * u ^ 3 = -1 := by linear_combination hl - 2 * (v ^ 2 + 1) * hv2
+      have hu1 : u = 1 ∨ u = -1 := by
+        have h1 : (u - 1) * (u + 1) * (u ^ 4 + u ^ 2 + 1) = 0 := by
+          have hvs : (v * σ) ^ 2 = 1 := by rcases hv1 with rfl | rfl <;> rcases hσ with h | h <;> rw [h] <;> decide
+          linear_combination (v * σ * u ^ 3 - 1) * hvu3 - u ^ 6 * hvs
+        rcases mul_eq_zero.mp h1 with h2 | h2
+        · rcases mul_eq_zero.mp h2 with h | h <;> [left; right] <;> omega
+        · exfalso; have : (0 : ℤ) < u ^ 4 + u ^ 2 + 1 := by positivity
+          linarith only [h2, this]
+      have hu2 : u ^ 2 = 1 := by rcases hu1 with rfl | rfl <;> decide
+      have hvu : v * σ * u = -1 := by linear_combination hvu3 - v * σ * u * hu2
+      have ha17 : a = -17 := by
+        rw [hE, h04, h19] at hca; dsimp only [σ] at hvu
+        linear_combination -hca - u ^ 4 * hssq - (u ^ 2 + 1) * hu2 + 16 * v ^ 2 * hvu - 16 * hv2
+      have hb71 : b.natAbs = 71 := by
+        rw [ha17, hk7] at heq; have := sq_eq_sq_iff_eq_or_eq_neg.mp (by linarith : b ^ 2 = 71 ^ 2); omega
+      exact ⟨ha17, hb71, hk7⟩
+  · simp only [pow_one, sq, d6, eps] at hα
+    have hca : -a = -(x ^ 2 + 4 * y * w) + 2 * (2 * x * w + y ^ 2) := by have := congrArg C2.a hα; linarith
+    have hcb : (2 : ℤ) ^ q = (x ^ 2 + 4 * y * w) - (2 * x * y + 2 * w ^ 2) := by have := congrArg C2.b hα; linarith
+    obtain ⟨t, rfl⟩ := ha; obtain ⟨m, hm⟩ := dvd_pow_self (2 : ℤ) (show q ≠ 0 by omega)
+    have : -(2 * t + 1) + 2 * m = 2 * (2 * x * w + y ^ 2 - x * y - w ^ 2) := by linarith
+    omega
+
+private lemma h5 {A B r : ℤ} {q : ℕ} (hA : 0 < A) (hB : 0 < B)
+    (hAe : Even A) (hBe : Even B) (hr : Odd r) (hq : 1 ≤ q)
+    (hf : A * B = (2 : ℤ) ^ (q + 2)) (hsum : A + B = 4 * r) :
+    3 ≤ q ∧ 2 ≤ (2 : ℤ) ^ (q - 2) ∧
+      ((A = 4 ∧ B = 4 * (2 : ℤ) ^ (q - 2)) ∨ (A = 4 * (2 : ℤ) ^ (q - 2) ∧ B = 4)) := by
+  have hpow : ∀ {X Y : ℤ}, 0 < X → Even X → X * Y = (2 : ℤ) ^ (q + 2) → ∃ i : ℕ, 1 ≤ i ∧ X = (2 : ℤ) ^ i := fun {X Y} hX hXe hXY => by
+    obtain ⟨i, _, hi⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp (e5 ⟨Y, hXY.symm⟩)
+    have hXi : X = (2 : ℤ) ^ i := by rw [← Int.natAbs_of_nonneg hX.le, hi]; push_cast; rfl
+    exact ⟨i, by cases i with | zero => rw [hXi, pow_zero] at hXe; obtain ⟨t, ht⟩ := hXe; omega | succ _ => omega, hXi⟩
+  obtain ⟨i, hi1, hAi⟩ := hpow hA hAe hf; obtain ⟨j, hj1, hBj⟩ := hpow (Y := A) hB hBe (by linarith)
+  have hij : i + j = q + 2 := Nat.pow_right_injective (by decide : 1 < 2)
+    (by exact_mod_cast (by rw [pow_add, ← hAi, ← hBj, hf] : (2 : ℤ) ^ (i + j) = (2 : ℤ) ^ (q + 2)))
+  have hne1 : ∀ {u v : ℕ}, u + v = q + 2 → (2 : ℤ) ^ u + (2 : ℤ) ^ v = 4 * r → u ≠ 1 := fun {u v} huv hs h1 => by
+    obtain ⟨m, hm⟩ : (4 : ℤ) ∣ (2 : ℤ) ^ v := (show (4 : ℤ) = 2 ^ 2 by decide) ▸ pow_dvd_pow (2 : ℤ) (by omega)
+    rw [h1] at hs; omega
+  have h76 : i ≠ 1 := hne1 hij (by rwa [← hAi, ← hBj])
+  have h75 : j ≠ 1 := hne1 (u := j) (v := i) (by omega) (by rw [add_comm, ← hAi, ← hBj]; exact hsum)
+  have hij2 : i = 2 ∨ j = 2 := by
+    by_contra hne
+    obtain ⟨s, hs⟩ : (8 : ℤ) ∣ A := by rw [hAi]; exact (show (8 : ℤ) = 2 ^ 3 by decide) ▸ pow_dvd_pow (2 : ℤ) (by omega)
+    obtain ⟨t, ht⟩ : (8 : ℤ) ∣ B := by rw [hBj]; exact (show (8 : ℤ) = 2 ^ 3 by decide) ▸ pow_dvd_pow (2 : ℤ) (by omega)
+    obtain ⟨m, rfl⟩ := hr; omega
+  have hq3 : 3 ≤ q := by
+    by_contra hlt; have h22 : i = 2 ∧ j = 2 := by omega
+    rw [h22.1] at hAi; rw [h22.2] at hBj; obtain ⟨m, rfl⟩ := hr; omega
+  have hzq : (2 : ℤ) ^ q = 4 * (2 : ℤ) ^ (q - 2) := by
+    rw [show (4 : ℤ) = 2 ^ 2 by decide, ← pow_add, show 2 + (q - 2) = q by omega]
+  refine ⟨hq3, by exact_mod_cast (show 2 ^ 1 ≤ 2 ^ (q - 2) from Nat.pow_le_pow_right (by decide : 1 ≤ 2) (by omega)), ?_⟩
+  rcases hij2 with h2 | h2
+  · left; exact ⟨by rw [hAi, h2]; rfl, by rw [hBj, show j = q by omega, hzq]⟩
+  · right; exact ⟨by rw [hAi, show i = q by omega, hzq], by rw [hBj, h2]; rfl⟩
+
+private lemma w0 {x y : ℤ} (h : Odd (x * y)) : Odd y := by
+  by_contra he; rw [Int.not_odd_iff_even] at he; obtain ⟨t, rfl⟩ := he; obtain ⟨m, hm⟩ := h
+  have : x * (t + t) = 2 * (x * t) := by ring
+  omega
+
+private lemma r9a (hk3 : ∀ {a b : ℤ}, Odd a → Odd b → a ^ 3 + b ^ 2 = 8 → a = -1 ∧ b.natAbs = 3)
+    {a b z : ℤ} {q : ℕ} (ha : Odd a) (hb : Odd b) (hq1 : 1 ≤ q) (hz : z = (2 : ℤ) ^ q)
+    (heq : a ^ 3 + b ^ 2 = (2 : ℤ) ^ (3 * q)) (hfac : (z - a) * (z ^ 2 + z * a + a ^ 2) = b ^ 2)
+    (hH : 0 < z ^ 2 + z * a + a ^ 2) (hJ : 0 < z - a) (h03 : (2 : ℤ) ∣ z)
+    (hD : Odd (z - a)) (hQ : z ^ 2 + z * a + a ^ 2 = (z - a) * (-a - 2 * z) + 3 * z ^ 2)
+    (h3 : (3 : ℤ) ∣ z - a) : a = -1 ∧ b.natAbs = 3 ∧ 3 * q = 3 := by
+  obtain ⟨x, hx⟩ := h3
+  obtain ⟨y, hy⟩ : (3 : ℤ) ∣ (z ^ 2 + z * a + a ^ 2) := by rw [hQ, hx]; exact ⟨x * (-a - 2 * z) + z ^ 2, by ring⟩
+  obtain ⟨b1, rfl⟩ : (3 : ℤ) ∣ b := Int.prime_three.dvd_of_dvd_pow (n := 2) ⟨3 * x * y, by rw [← hfac, hx, hy]; ring⟩
+  have ho : x * y = b1 ^ 2 := by nlinarith [hfac, hx, hy]
+  have hh : Odd x := ⟨(x - 1) / 2, by obtain ⟨t, ht⟩ := hD; omega⟩
+  have h52 : y = z ^ 2 - 3 * z * x + 3 * x ^ 2 := by
+    have : 3 * y = 3 * (z ^ 2 - 3 * z * x + 3 * x ^ 2) := by rw [← hy, show a = z - 3 * x by linarith]; ring
+    linarith
+  have h10 : IsCoprime x y := f9 (q := 2 * q) hh fun g hgx hgy => by
+    have hgz2 : (g : ℤ) ∣ (2 : ℤ) ^ (2 * q) := by
+      rw [show (2 : ℤ) ^ (2 * q) = z ^ 2 by rw [hz, ← pow_mul, mul_comm],
+        show z ^ 2 = y + 3 * z * x - 3 * x ^ 2 by linarith]
+      exact dvd_sub (dvd_add hgy (dvd_mul_of_dvd_right hgx (3 * z)))
+        (dvd_mul_of_dvd_right (by rw [sq]; exact dvd_mul_of_dvd_right hgx x) 3)
+    exact e5 hgz2
+  obtain ⟨u, v, hu0, hv0, rfl, rfl⟩ := d0 (n := 2) ⟨1, rfl⟩ (by decide) (by omega) (by omega) h10 ho
+  have hg : Odd u := e3 hh
+  have hK : Odd v := e3 (w0 (by rw [ho]; exact (w0 hb).pow))
+  have hT : IsCoprime u v := by obtain ⟨s, t, hst⟩ := h10; exact ⟨s * u, t * v, by linear_combination hst⟩
+  set W : ℤ := 2 * z - 3 * u ^ 2
+  have hC : (2 * v - W) * (2 * v + W) = 3 * u ^ 4 := by dsimp only [W]; linear_combination 4 * h52
+  have h24 : 0 < u ^ 4 := by positivity
+  have hY : 0 < 2 * v + W := by
+    have : W ^ 2 < (2 * v) ^ 2 := by linarith
+    nlinarith [hv0]
+  have h13 : 0 < 2 * v - W := by nlinarith [hC, h24, hY]
+  have h74 : W % 4 = 1 := by have := d2 hg; obtain ⟨s, hs⟩ := h03; dsimp only [W]; omega
+  have h72 : (2 * v) % 4 = 2 := by obtain ⟨t, rfl⟩ := hK; omega
+  have h26 : IsCoprime W v := by
+    rw [Int.isCoprime_iff_gcd_eq_one]; set g := Int.gcd W v
+    have hgW := Int.gcd_dvd_left W v; have hgv := Int.gcd_dvd_right W v
+    have hg3 : ¬ (3 : ℤ) ∣ (g : ℤ) := fun h3g => (by decide : ¬ (3 : ℤ) ∣ 2) (Int.prime_three.dvd_of_dvd_pow
+      (by rw [pow_succ, mul_comm, ← hz, show 2 * z = W + 3 * u ^ 2 by dsimp [W]; ring]; exact dvd_add (h3g.trans hgW) ⟨u ^ 2, rfl⟩ : (3 : ℤ) ∣ (2 : ℤ) ^ (q + 1)))
+    have hgu4 : (g : ℤ) ∣ u ^ 4 := (Int.prime_three.coprime_iff_not_dvd.mpr hg3).symm.dvd_of_dvd_mul_left
+      (by rw [← hC]; exact dvd_mul_of_dvd_left (dvd_sub (dvd_mul_of_dvd_right hgv 2) hgW) _)
+    obtain ⟨s, t, hst⟩ := hT.pow_left (m := 4)
+    have hg1 : (g : ℤ) ∣ 1 := by rw [← hst]; exact dvd_add (dvd_mul_of_dvd_right hgu4 s) (dvd_mul_of_dvd_right hgv t)
+    exact Nat.eq_one_of_dvd_one (by simpa using Int.natAbs_dvd_natAbs.mpr hg1)
+  obtain ⟨s, r, hs0, hr0, hV, hW⟩ :=
+    j5 (n := 4) ⟨2, rfl⟩ (by decide) h13 hY (k5 ⟨(W - 1) / 2, by omega⟩ h26) (by omega) hC
+  have h17 : r * s = u := by
+    have h3 : 3 * (r * s) ^ 4 = 3 * u ^ 4 := by rw [← hC, hV, hW]; ring
+    have h4 : (r * s) ^ 4 = u ^ 4 := by linarith
+    have h2 : (r * s) ^ 2 = u ^ 2 :=
+      (sq_eq_sq_iff_eq_or_eq_neg.mp (by linear_combination h4 : ((r * s) ^ 2) ^ 2 = (u ^ 2) ^ 2)).resolve_right (by nlinarith [sq_pos_of_pos hu0])
+    exact (sq_eq_sq_iff_eq_or_eq_neg.mp h2).resolve_right (by nlinarith [mul_pos hr0 hs0])
+  have hS : Odd s := w0 (by rwa [h17])
+  have hO : Odd r := w0 (by rwa [mul_comm, h17])
+  have h4z : 4 * z = 3 * r ^ 4 + 6 * r ^ 2 * s ^ 2 - s ^ 4 := by
+    have : 4 * z = 2 * W + 6 * (r * s) ^ 2 := by rw [h17]; dsimp only [W]; ring
+    linear_combination this + (by linarith : 2 * W = 3 * r ^ 4 - s ^ 4)
+  have h48 : (3 * r ^ 4 + 6 * r ^ 2 * s ^ 2 - s ^ 4) % 16 = 8 := by
+    have := k0 hO; have := k0 hS
+    have : (r ^ 2 * s ^ 2) % 8 = 1 := by rw [Int.mul_emod, d2 hO, d2 hS]; decide
+    have : 3 * r ^ 4 + 6 * r ^ 2 * s ^ 2 - s ^ 4 = 3 * r ^ 4 + 6 * (r ^ 2 * s ^ 2) - s ^ 4 := by ring
+    omega
+  have hqeq : q = 1 := by
+    by_contra hne
+    have h16 : (16 : ℤ) ∣ 4 * z := by
+      rw [show 4 * z = (2 : ℤ) ^ (q + 2) by rw [hz, pow_add]; ring]
+      exact (show (16 : ℤ) = 2 ^ 4 by decide) ▸ pow_dvd_pow (2 : ℤ) (by omega)
+    have h0 := Int.emod_eq_zero_of_dvd h16
+    rw [h4z, h48] at h0; exact (by decide : (8 : ℤ) ≠ 0) h0
+  rw [hqeq] at heq ⊢; obtain ⟨ha1, hb3⟩ := hk3 ha hb (by norm_num at heq; exact heq); exact ⟨ha1, hb3, rfl⟩
+
+private lemma r9b {a b z : ℤ} {q : ℕ} (hb : Odd b) (hq1 : 1 ≤ q) (hz : z = (2 : ℤ) ^ q)
+    (heq : a ^ 3 + b ^ 2 = (2 : ℤ) ^ (3 * q)) (hfac : (z - a) * (z ^ 2 + z * a + a ^ 2) = b ^ 2)
+    (hH : 0 < z ^ 2 + z * a + a ^ 2) (hJ : 0 < z - a)
+    (hD : Odd (z - a)) (_ : z ^ 2 + z * a + a ^ 2 = (z - a) * (-a - 2 * z) + 3 * z ^ 2)
+    (h3 : ¬ (3 : ℤ) ∣ z - a) : a = 7 ∧ b.natAbs = 13 ∧ 3 * q = 9 := by
+  have h09 : IsCoprime (z - a) (z ^ 2 + z * a + a ^ 2) := by
+    rw [Int.isCoprime_iff_gcd_eq_one]; set g := Int.gcd (z - a) (z ^ 2 + z * a + a ^ 2)
+    have hg1 := Int.gcd_dvd_left (z - a) (z ^ 2 + z * a + a ^ 2); have hg2 := Int.gcd_dvd_right (z - a) (z ^ 2 + z * a + a ^ 2)
+    have h50 : Odd (g : ℤ) := by
+      rw [← Int.not_even_iff_odd]; intro ⟨m, hm⟩
+      obtain ⟨c, hc⟩ := dvd_trans (⟨m, by omega⟩ : (2 : ℤ) ∣ (g : ℤ)) hg1; obtain ⟨t, ht⟩ := hD; omega
+    have hgz2 : (g : ℤ) ∣ (2 : ℤ) ^ (2 * q) := by
+      rw [show (2 : ℤ) ^ (2 * q) = z ^ 2 by rw [hz, ← pow_mul, mul_comm]]
+      exact (Int.prime_three.coprime_iff_not_dvd.mpr fun h3g => h3 (h3g.trans hg1)).symm.dvd_of_dvd_mul_left
+        (by rw [show 3 * z ^ 2 = (z ^ 2 + z * a + a ^ 2) - (z - a) * (-a - 2 * z) by ring]; exact dvd_sub hg2 (dvd_mul_of_dvd_left hg1 _))
+    have := f8 h50 hgz2; omega
+  obtain ⟨u, v, hu0, hv0, h06, hl⟩ := d0 (n := 2) ⟨1, rfl⟩ (by decide) hJ hH h09 hfac
+  have hg : Odd u := e3 (by rwa [← h06])
+  have hK : Odd v := e3 (w0 (x := u ^ 2) (by rw [← h06, ← hl, hfac]; exact hb.pow))
+  have hT : IsCoprime u v := by obtain ⟨s, t, hst⟩ := h09; exact ⟨s * u, t * v, by linear_combination hst - s * h06 - t * hl⟩
+  have hC : (2 * v - u ^ 2) * (2 * v + u ^ 2) = 3 * (2 * z - u ^ 2) ^ 2 := by
+    have hv2 : v ^ 2 = z ^ 2 + z * (z - u ^ 2) + (z - u ^ 2) ^ 2 := by rw [← hl, show a = z - u ^ 2 by linarith]
+    linear_combination 4 * hv2
+  have : 2 * z - u ^ 2 ≠ 0 := by have := d2 hg; omega
+  have h38 : 0 < 2 * v + u ^ 2 := by positivity
+  have h71 : 0 < 2 * v - u ^ 2 := by
+    have h0 : 0 < 3 * (2 * z - u ^ 2) ^ 2 := by positivity
+    nlinarith only [hC, h38, h0]
+  obtain ⟨s, r, hs0, hr0, hV, hW⟩ := j5 (n := 2) ⟨1, rfl⟩ (by decide) h71 h38
+    (k5 hg.pow hT.pow_left) (by have := d2 hg; obtain ⟨t, rfl⟩ := hK; omega) hC
+  have h2u2 : 2 * u ^ 2 = 3 * r ^ 2 - s ^ 2 := by linarith
+  have h44 : (2 * z - u ^ 2) ^ 2 = (r * s) ^ 2 := by
+    have : 3 * (2 * z - u ^ 2) ^ 2 = 3 * (r * s) ^ 2 := by rw [← hC, hV, hW]; ring
+    linarith
+  have h25 : Odd r ∧ Odd s := by
+    rcases Int.even_or_odd r with ⟨m, rfl⟩ | hr <;> rcases Int.even_or_odd s with ⟨n, rfl⟩ | hs
+    · exfalso; have := d2 hg
+      have : 2 * u ^ 2 = 4 * (3 * m ^ 2 - n ^ 2) := by linear_combination h2u2
+      omega
+    · exfalso; have := d2 hs
+      have : s ^ 2 = 12 * m ^ 2 - 2 * u ^ 2 := by linear_combination h2u2
+      omega
+    · exfalso; have := d2 hr
+      have : 3 * r ^ 2 = 2 * u ^ 2 + 4 * n ^ 2 := by linear_combination -h2u2
+      omega
+    · exact ⟨hr, hs⟩
+  obtain ⟨hO, hS⟩ := h25; have ⟨mr, hmr⟩ := hO; have ⟨ms, hms⟩ := hS
+  have h12 : 4 * z = (2 : ℤ) ^ (q + 2) := by rw [hz, pow_add]; ring
+  set X : ℤ := (2 : ℤ) ^ (q - 2) with h02
+  rcases sq_eq_sq_iff_eq_or_eq_neg.mp h44 with h58 | h49
+  · have hf : (3 * r - s) * (r + s) = (2 : ℤ) ^ (q + 2) := by linear_combination h12 - 2 * h58 - h2u2
+    have h57 : 0 < 3 * r - s := by
+      have h0 : (0 : ℤ) < (2 : ℤ) ^ (q + 2) := by positivity
+      nlinarith only [hf, h0, hr0, hs0]
+    obtain ⟨hq3, hX2, hP⟩ := h5 h57 (by omega)
+      ⟨3 * mr - ms + 1, by rw [hmr, hms]; ring⟩ ⟨mr + ms + 1, by rw [hmr, hms]; ring⟩ hO hq1 hf (by ring)
+    rw [← h02] at hX2 hP
+    rcases hP with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · have huX : 2 * u ^ 2 = -6 * X ^ 2 + 12 * X + 2 := by
+        rw [show r = X + 1 by linarith, show s = 3 * X - 1 by linarith] at h2u2; linear_combination h2u2
+      have : X ≤ 2 := by
+        by_contra hgt
+        have hX3 : 3 ≤ X := by omega
+        nlinarith only [huX, sq_pos_of_pos hu0, hX3]
+      have h36 : X = 2 := by omega
+      have hqeq : q = 3 := by
+        have hX2N : (2 : ℤ) ^ (q - 2) = 2 := by rw [← h02]; exact h36
+        have := Nat.pow_right_injective (by decide : 1 < 2) (by exact_mod_cast hX2N : (2 : ℕ) ^ (q - 2) = 2 ^ 1)
         omega
-      have hq1 : q % 4 = 1 := by
-        obtain ⟨u, hu⟩ := h2t4
-        obtain ⟨v, hv⟩ := h22t4
-        have ha_eq4 : ∃ k, a = 4 * k + 1 := ⟨a / 4, by omega⟩
-        obtain ⟨k, hk⟩ := ha_eq4
-        dsimp [q]
-        rw [hu, hv, hk]
-        ring_nf
-        omega
+      have hu1 : u = 1 := by rw [h36] at huX; nlinarith only [huX, hu0]
+      have ha7 : a = 7 := by rw [hu1, show z = 8 by rw [hz, hqeq]; decide] at h06; linarith
+      have hb13 : b.natAbs = 13 := by
+        rw [ha7, hqeq] at heq; norm_num at heq
+        have := sq_eq_sq_iff_eq_or_eq_neg.mp (by linarith : b ^ 2 = 13 ^ 2); omega
+      exact ⟨ha7, hb13, by omega⟩
+    · exfalso; have : X = 2 := by omega
+      rw [show r = 3 by linarith, show s = 1 by linarith] at h2u2; norm_num at h2u2
+      have hu13 : u ^ 2 = 13 := by linarith
+      rcases (by omega : u ≤ 3 ∨ 4 ≤ u) with h | h <;> nlinarith only [hu13, hu0, h]
+  · exfalso
+    have hf : (3 * r + s) * (r - s) = (2 : ℤ) ^ (q + 2) := by linear_combination h12 - 2 * h49 - h2u2
+    have h56 : 0 < r - s := by
+      have h0 : (0 : ℤ) < (2 : ℤ) ^ (q + 2) := by positivity
+      nlinarith only [hf, h0, hr0, hs0]
+    obtain ⟨hq3, hX2, hP⟩ := h5 (by omega) h56
+      ⟨3 * mr + ms + 2, by rw [hmr, hms]; ring⟩ ⟨mr - ms, by rw [hmr, hms]; ring⟩ hO hq1 hf (by ring)
+    rw [← h02] at hX2 hP
+    rcases hP with ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · omega
+    · have hX4 : 4 ≤ X := by omega
+      have huX : (X + 3 - u) * (X + 3 + u) = 12 := by
+        have h2 : 2 * ((X + 3 - u) * (X + 3 + u)) = 24 := by
+          rw [show r = X + 1 by linarith, show s = X - 3 by linarith] at h2u2; linear_combination -h2u2
+        linarith
+      have : 0 < X + 3 - u := by nlinarith only [huX, hu0, hX4]
+      have : X + 3 - u < 2 := by nlinarith only [huX, hu0, hX4]
+      have hd : X + 3 - u = 1 := by omega
+      rw [hd, one_mul] at huX; omega
+
+private lemma r9 (hk3 : ∀ {a b : ℤ}, Odd a → Odd b → a ^ 3 + b ^ 2 = 8 → a = -1 ∧ b.natAbs = 3)
+    {a b : ℤ} {k : ℕ} (ha : Odd a) (hb : Odd b) (hk : 2 < k) (_ : Odd k) (hk0 : 3 ∣ k)
+    (heq : a ^ 3 + b ^ 2 = (2 : ℤ) ^ k) :
+    (a = 7 ∧ b.natAbs = 13 ∧ k = 9) ∨ (a = -1 ∧ b.natAbs = 3 ∧ k = 3) := by
+  obtain ⟨q, rfl⟩ := hk0; have hq1 : 1 ≤ q := by omega
+  set z : ℤ := (2 : ℤ) ^ q with hz
+  have hfac : (z - a) * (z ^ 2 + z * a + a ^ 2) = b ^ 2 := by
+    have : (2 : ℤ) ^ (3 * q) = z ^ 3 := by rw [hz, mul_comm, pow_mul]
+    linear_combination -heq + this
+  have h39 : 0 < z := by positivity
+  have hH : 0 < z ^ 2 + z * a + a ^ 2 := by
+    have : 4 * (z ^ 2 + z * a + a ^ 2) = (2 * a + z) ^ 2 + 3 * z ^ 2 := by ring
+    nlinarith [sq_nonneg (2 * a + z), sq_pos_of_pos h39]
+  have h27 : 0 < b ^ 2 := by
+    have : b ≠ 0 := by obtain ⟨t, rfl⟩ := hb; omega
+    positivity
+  have hJ : 0 < z - a := by nlinarith [hfac, hH, h27]
+  have h03 : (2 : ℤ) ∣ z := dvd_pow_self (2 : ℤ) (by omega)
+  have hD : Odd (z - a) := by obtain ⟨s, hs⟩ := h03; obtain ⟨t, rfl⟩ := ha; exact ⟨s - t - 1, by omega⟩
+  have hQ : z ^ 2 + z * a + a ^ 2 = (z - a) * (-a - 2 * z) + 3 * z ^ 2 := by ring
+  by_cases h3 : (3 : ℤ) ∣ z - a
+  · exact Or.inr (r9a hk3 ha hb hq1 hz heq hfac hH hJ h03 hD hQ h3)
+  · exact Or.inl (r9b hb hq1 hz heq hfac hH hJ hD hQ h3)
+
+private lemma q8
+    (hk3 : ∀ {a b : ℤ}, Odd a → Odd b → a ^ 3 + b ^ 2 = 8 → a = -1 ∧ b.natAbs = 3)
+    {a b : ℤ} {k : ℕ} (ha : Odd a) (hb : Odd b) (hk : 2 < k) (heq : a ^ 3 + b ^ 2 = (2 : ℤ) ^ k) :
+    (a = 7 ∧ b.natAbs = 13 ∧ k = 9) ∨ (a = -1 ∧ b.natAbs = 3 ∧ k = 3) ∨
+      (a = -17 ∧ b.natAbs = 71 ∧ k = 7) := by
+  rcases Nat.even_or_odd k with hev | hko
+  · exact False.elim (s3 hb hk hev heq)
+  · rcases (by omega : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2) with h0 | h1 | h2
+    · rcases r9 hk3 ha hb hk hko (Nat.dvd_of_mod_eq_zero h0) heq with h9 | h3
+      · exact Or.inl h9
+      · exact Or.inr (Or.inl h3)
+    · exact Or.inr (Or.inr (r8 ha hb hk hko h1 heq))
+    · exact False.elim (r7 ha hb hk hko h2 heq)
+
+-- ============================================================================
+-- Part 3 (Cert A): Odd a → Odd b → a^3 + b^2 = 8 → a = -1 ∧ b.natAbs = 3
+-- Zsqrtd 2 descent → OK3 = ℤ[1, t, (t + t^2)/2] (t^3 = 3t + 6) → p = 29 Skolem
+-- ============================================================================
+
+private lemma l5 : ∀ n : ℕ, ∀ x : Zsqrtd 2, x.re.natAbs = n → x.norm = 0 → x = 0 := by
+  intro n; induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro x hxn hN
+    rw [Zsqrtd.norm_def] at hN
+    by_cases hx0 : x.re = 0
+    · have hy0 : x.im = 0 := by nlinarith
+      exact Zsqrtd.ext hx0 hy0
+    · have h2r : (2 : ℤ) ∣ x.re :=
+        Int.prime_two.dvd_of_dvd_pow (n := 2) ⟨x.im * x.im, by linarith⟩
+      obtain ⟨r', hr'⟩ := h2r
+      have h2i : (2 : ℤ) ∣ x.im :=
+        Int.prime_two.dvd_of_dvd_pow (n := 2) ⟨r' * r', by rw [hr'] at hN; linarith⟩
+      obtain ⟨i', hi'⟩ := h2i
+      have hx' : (⟨r', i'⟩ : Zsqrtd 2) = 0 := ih r'.natAbs (by omega) ⟨r', i'⟩ rfl
+        (by rw [Zsqrtd.norm_def]; rw [hr', hi'] at hN; linarith)
+      have : r' = 0 := congrArg Zsqrtd.re hx'
       omega
 
-end Part2Three
+private lemma t2 (x y : Zsqrtd 2) (hy : y ≠ 0) :
+    ∃ q : Zsqrtd 2, (x - y * q).norm.natAbs < y.norm.natAbs := by
+  set m := y.norm.natAbs
+  have hmp : 0 < m := Int.natAbs_pos.mpr fun h => hy (l5 _ y rfl h)
+  let s : ℤ := if 0 < y.norm then 1 else -1
+  have hsy : y.norm * s = m := by dsimp [s, m]; rcases Int.natAbs_eq y.norm with h | h <;> split_ifs <;> omega
+  let e := x * star y; let q : Zsqrtd 2 := ⟨s * e.re.bdiv m, s * e.im.bdiv m⟩
+  let r0 : ℤ := e.re.bmod m; let r1 : ℤ := e.im.bmod m
+  have hb : ∀ z : ℤ, 4 * (z.bmod m) ^ 2 ≤ (m : ℤ) ^ 2 := fun z => by
+    have h1 : -(m : ℤ) ≤ 2 * z.bmod m ∧ 2 * z.bmod m ≤ m := by
+      have := Int.le_bmod (x := z) hmp; have := Int.bmod_le (x := z) hmp; omega
+    nlinarith [h1.1, h1.2]
+  have hmul : (x - y * q) * star y = ⟨r0, r1⟩ := by
+    rw [show (x - y * q) * star y = e - (y.norm : Zsqrtd 2) * q by dsimp [e]; rw [sub_mul, mul_right_comm, ← Zsqrtd.norm_eq_mul_conj]]
+    exact Zsqrtd.ext
+      (by simp only [Zsqrtd.re_sub, Zsqrtd.re_mul, Zsqrtd.re_intCast, Zsqrtd.im_intCast]
+          dsimp only [q, r0]; rw [Int.bmod_eq_self_sub_mul_bdiv]; linear_combination -(e.re.bdiv m) * hsy)
+      (by simp only [Zsqrtd.im_sub, Zsqrtd.im_mul, Zsqrtd.re_intCast, Zsqrtd.im_intCast]
+          dsimp only [q, r1]; rw [Int.bmod_eq_self_sub_mul_bdiv]; linear_combination -(e.im.bdiv m) * hsy)
+  have hlt : (r0 ^ 2 - 2 * r1 ^ 2).natAbs < m ^ 2 := by
+    have hm2 : (0 : ℤ) < (m : ℤ) ^ 2 := by positivity
+    have : -((m : ℤ) ^ 2) < r0 ^ 2 - 2 * r1 ^ 2 ∧ r0 ^ 2 - 2 * r1 ^ 2 < (m : ℤ) ^ 2 := ⟨by nlinarith [hb e.re, hb e.im], by nlinarith [hb e.re, hb e.im]⟩
+    have : (r0 ^ 2 - 2 * r1 ^ 2).natAbs < ((m : ℤ) ^ 2).natAbs := by omega
+    rwa [Int.natAbs_pow, Int.natAbs_natCast] at this
+  have hn : (x - y * q).norm.natAbs * m = (r0 ^ 2 - 2 * r1 ^ 2).natAbs := by
+    have h := congrArg (fun z : Zsqrtd 2 => z.norm.natAbs) hmul
+    rw [Zsqrtd.norm_mul, Zsqrtd.norm_conj, Int.natAbs_mul, show (⟨r0, r1⟩ : Zsqrtd 2).norm = r0 ^ 2 - 2 * r1 ^ 2 by rw [Zsqrtd.norm_def]; ring] at h
+    exact h
+  rw [← hn, sq] at hlt; exact ⟨q, Nat.lt_of_mul_lt_mul_right hlt⟩
 
-end BealH4
+private noncomputable instance : EuclideanDomain (Zsqrtd 2) := by
+  let q (x y : Zsqrtd 2) : Zsqrtd 2 := if h : y = 0 then 0 else (t2 x y h).choose
+  exact {
+    quotient := q, quotient_zero := fun _ => dif_pos rfl
+    remainder := fun x y => x - y * q x y, quotient_mul_add_remainder_eq := fun _ _ => by ring
+    r := fun x y => x.norm.natAbs < y.norm.natAbs, r_wellFounded := (measure fun x : Zsqrtd 2 => x.norm.natAbs).wf
+    remainder_lt := fun x y hy => by simp only [q, dif_neg hy]; exact (t2 x y hy).choose_spec
+    mul_left_not_lt := fun x y hy => by
+      rw [Zsqrtd.norm_mul, Int.natAbs_mul]
+      have hpos : 1 ≤ y.norm.natAbs := Int.natAbs_pos.mpr fun h => hy (l5 _ y rfl h)
+      exact not_lt_of_ge (by simpa using Nat.mul_le_mul_left x.norm.natAbs hpos)
+  }
+
+private lemma p8 (u : Zsqrtd 2) (hu : u.norm = 1 ∨ u.norm = -1) :
+    ∃ (ε v : Zsqrtd 2), (ε = 1 ∨ ε = ⟨3, 2⟩ ∨ ε = ⟨3, -2⟩) ∧ u = ε * v ^ 3 := by
+  let r : ℝ := Real.sqrt 2
+  have hr2 : r ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have h79 : (7 : ℝ) / 5 < r := by nlinarith [Real.sqrt_nonneg 2]
+  have h80 : r < (3 : ℝ) / 2 := by nlinarith [Real.sqrt_nonneg 2]
+  let φ : Zsqrtd 2 →+* ℝ := {
+    toFun := fun x => (x.re : ℝ) + x.im * r, map_one' := by simp, map_zero' := by simp
+    map_add' := fun x y => by simp only [Zsqrtd.re_add, Zsqrtd.im_add]; push_cast; ring
+    map_mul' := fun x y => by simp only [Zsqrtd.re_mul, Zsqrtd.im_mul]; push_cast; linear_combination -((x.im : ℝ) * y.im) * hr2
+  }
+  have hφψ : ∀ x : Zsqrtd 2, φ x * ((x.re : ℝ) - x.im * r) = (x.norm : ℝ) := fun x => by
+    dsimp [φ]; rw [Zsqrtd.norm_def]; push_cast; linear_combination -((x.im : ℝ) ^ 2) * hr2
+  let η : Zsqrtd 2 := ⟨1, 1⟩; let ηI : Zsqrtd 2 := ⟨-1, 1⟩
+  have hη_inv : η * ηI = 1 := Zsqrtd.ext (by decide) (by decide)
+  have hbox : ∀ w : Zsqrtd 2, (w.norm = 1 ∨ w.norm = -1) → 1 ≤ φ w → φ w < φ η → w = 1 := fun w hw hlo hhi => by
+    have hψb : -1 ≤ (w.re : ℝ) - w.im * r ∧ (w.re : ℝ) - w.im * r ≤ 1 := by
+      have h1 := hφψ w; rcases hw with h | h <;> rw [h] at h1 <;> push_cast at h1 <;> exact ⟨by nlinarith, by nlinarith⟩
+    dsimp [φ, η] at hlo hhi; push_cast at hhi
+    have h1 : (-1 : ℤ) < w.re := (Int.cast_lt (R := ℝ)).mp (by push_cast; linarith)
+    have h2 : w.re < 2 := (Int.cast_lt (R := ℝ)).mp (by push_cast; linarith)
+    have h3 : (-1 : ℤ) < w.im := (Int.cast_lt (R := ℝ)).mp (by push_cast; nlinarith)
+    have h4 : w.im < 2 := (Int.cast_lt (R := ℝ)).mp (by push_cast; nlinarith)
+    rcases (by omega : w.re = 0 ∨ w.re = 1) with hre | hre <;>
+      rcases (by omega : w.im = 0 ∨ w.im = 1) with him | him <;>
+      try (exfalso; rw [Zsqrtd.norm_def, hre, him] at hw; omega)
+    · exact Zsqrtd.ext hre him
+    · exfalso; rw [hre, him] at hhi; push_cast at hhi; linarith
+  have hpos : ∀ w : Zsqrtd 2, (w.norm = 1 ∨ w.norm = -1) → 0 < φ w →
+      ∃ (ε v : Zsqrtd 2), (ε = 1 ∨ ε = ⟨3, 2⟩ ∨ ε = ⟨3, -2⟩) ∧ w = ε * v ^ 3 := fun w hw h0 => by
+    obtain ⟨n, m, hnm⟩ := k9 φ η ηI hη_inv (by dsimp [φ, η]; push_cast; linarith) (fun z => z.norm = 1 ∨ z.norm = -1)
+      (Or.inr (by decide)) (Or.inr (by decide))
+      (fun a b ha hb => by rw [Zsqrtd.norm_mul]; rcases ha with h1 | h1 <;> rcases hb with h2 | h2 <;> rw [h1, h2] <;> decide)
+      hbox w hw h0
+    let N : ℕ := m + 2 * n
+    have hN : w = η ^ (N % 3) * (η ^ (N / 3) * ηI ^ n) ^ 3 := by
+      have hηI_eq : ηI = η ^ 2 * ηI ^ 3 := by
+        rw [show η ^ 2 * ηI ^ 3 = (η * ηI) ^ 2 * ηI by ring, hη_inv, one_pow, one_mul]
+      conv_lhs =>
+        rw [hnm, hηI_eq, mul_pow, ← pow_mul, ← pow_mul, ← mul_assoc, ← pow_add,
+          show m + 2 * n = N % 3 + 3 * (N / 3) by dsimp [N]; omega, pow_add, mul_comm 3 (N / 3), pow_mul,
+          mul_comm 3 n, pow_mul, mul_assoc, ← mul_pow]
+    rcases (by omega : N % 3 = 0 ∨ N % 3 = 1 ∨ N % 3 = 2) with h | h | h
+    · exact ⟨1, η ^ (N / 3) * ηI ^ n, Or.inl rfl, by rw [hN, h, pow_zero]⟩
+    · exact ⟨⟨3, -2⟩, η * (η ^ (N / 3) * ηI ^ n), Or.inr (Or.inr rfl), by
+        rw [hN, h, pow_one, mul_pow]; nth_rw 1 [show η = ⟨3, -2⟩ * η ^ 3 from Zsqrtd.ext (by decide) (by decide)]; ring⟩
+    · exact ⟨⟨3, 2⟩, η ^ (N / 3) * ηI ^ n, Or.inr (Or.inl rfl), by rw [hN, h, show η ^ 2 = ⟨3, 2⟩ from Zsqrtd.ext (by decide) (by decide)]⟩
+  have hφ_ne : φ u ≠ 0 := fun h0 => by
+    have := hφψ u; rw [h0, zero_mul] at this; rcases hu with h1 | h1 <;> rw [h1] at this <;> norm_num at this
+  rcases lt_or_gt_of_ne hφ_ne with hneg | hgt
+  · obtain ⟨ε, v, hε, hv⟩ := hpos (-u) (by rwa [Zsqrtd.norm_neg]) (by rw [map_neg]; linarith)
+    exact ⟨ε, -v, hε, by rw [show u = -(-u) by ring, hv]; ring⟩
+  · exact hpos u hu hgt
+
+private structure O3 where
+  a : ℤ
+  b : ℤ
+  c : ℤ
+  deriving DecidableEq
+
+private lemma f2 {x y : O3} (ha : x.a = y.a) (hb : x.b = y.b) (hc : x.c = y.c) : x = y := by
+  cases x; cases y; cases ha; cases hb; cases hc; rfl
+
+private instance : Zero O3 := ⟨⟨0, 0, 0⟩⟩
+private instance : One O3 := ⟨⟨1, 0, 0⟩⟩
+private instance : Add O3 := ⟨fun x y => ⟨x.a + y.a, x.b + y.b, x.c + y.c⟩⟩
+private instance : Neg O3 := ⟨fun x => ⟨-x.a, -x.b, -x.c⟩⟩
+private instance : Mul O3 :=
+  ⟨fun x y => ⟨x.a * y.a + 3 * (x.b * y.c + x.c * y.b) + 3 * x.c * y.c,
+    x.a * y.b + x.b * y.a - x.b * y.b + (x.b * y.c + x.c * y.b) + 2 * x.c * y.c,
+    x.a * y.c + x.c * y.a + 2 * x.b * y.b + (x.b * y.c + x.c * y.b) + 2 * x.c * y.c⟩⟩
+
+private lemma p0 : (0 : O3) = ⟨0, 0, 0⟩ := rfl
+private lemma l2 : (1 : O3) = ⟨1, 0, 0⟩ := rfl
+private lemma d3 (x y : O3) : x + y = ⟨x.a + y.a, x.b + y.b, x.c + y.c⟩ := rfl
+private lemma s7 (x : O3) : -x = ⟨-x.a, -x.b, -x.c⟩ := rfl
+private lemma f5 (x y : O3) : x * y =
+    ⟨x.a * y.a + 3 * (x.b * y.c + x.c * y.b) + 3 * x.c * y.c,
+     x.a * y.b + x.b * y.a - x.b * y.b + (x.b * y.c + x.c * y.b) + 2 * x.c * y.c,
+     x.a * y.c + x.c * y.a + 2 * x.b * y.b + (x.b * y.c + x.c * y.b) + 2 * x.c * y.c⟩ := rfl
+
+private instance : CommRing O3 where
+  nsmul := nsmulRec; zsmul := zsmulRec
+  add_assoc _ _ _ := by simp only [d3, O3.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  zero_add := fun ⟨_, _, _⟩ => by simp [p0, d3]
+  add_zero := fun ⟨_, _, _⟩ => by simp [p0, d3]
+  neg_add_cancel _ := by simp only [p0, d3, s7, O3.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  add_comm _ _ := by simp only [d3, O3.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  left_distrib _ _ _ := by simp only [d3, f5, O3.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  right_distrib _ _ _ := by simp only [d3, f5, O3.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  zero_mul _ := by simp only [p0, f5, O3.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  mul_zero _ := by simp only [p0, f5, O3.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  mul_assoc _ _ _ := by simp only [f5, O3.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  one_mul := fun ⟨_, _, _⟩ => by simp [l2, f5]
+  mul_one := fun ⟨_, _, _⟩ => by simp [l2, f5]
+  mul_comm _ _ := by simp only [f5, O3.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+
+private lemma t7 (x y : O3) : x - y = ⟨x.a - y.a, x.b - y.b, x.c - y.c⟩ := by
+  rw [sub_eq_add_neg, d3, s7]; exact f2 (by ring) (by ring) (by ring)
+
+private lemma t8 (n : ℤ) : (n : O3) = ⟨n, 0, 0⟩ := by
+  refine Int.induction_on n rfl (fun i ih => ?_) (fun i ih => ?_)
+  · rw [Int.cast_add, Int.cast_one, ih, d3, l2]; exact f2 rfl (by ring) (by ring)
+  · rw [Int.cast_sub, Int.cast_one, ih, t7, l2]; exact f2 rfl (by ring) (by ring)
+
+private lemma d1 (m : ℤ) (x : O3) : ((m : ℤ) : O3) * x = ⟨m * x.a, m * x.b, m * x.c⟩ := by
+  rw [t8, f5]; exact f2 (by ring) (by ring) (by ring)
+
+private def O3.N (x : O3) : ℤ :=
+  x.a ^ 3 + 3 * x.a ^ 2 * x.c - 3 * x.a * x.b ^ 2 - 12 * x.a * x.b * x.c - 3 * x.a * x.c ^ 2 +
+    6 * x.b ^ 3 + 9 * x.b ^ 2 * x.c + 3 * x.c ^ 3
+
+private lemma t1 (x y : O3) : (x * y).N = x.N * y.N := by simp only [O3.N, f5]; ring
+
+private def k2 : O3 := ⟨4, 2, 3⟩
+private def l4 : O3 := ⟨4, 0, -1⟩
+private lemma j8 : k2 * l4 = 1 := f2 (by decide) (by decide) (by decide)
+
+private lemma p2 (t : ℝ) (ht3 : t ^ 3 = 3 * t + 6) (u : O3) :
+    let emb := (u.a : ℝ) + u.b * t + u.c * ((t + t ^ 2) / 2)
+    let R := (u.a : ℝ) - u.b * t / 2 + u.c * (6 - t - t ^ 2) / 4
+    let I := (u.b : ℝ) + u.c * (1 - t) / 2
+    emb * (R ^ 2 + (3 * t ^ 2 - 12) / 4 * I ^ 2) = (u.N : ℝ) := by
+  dsimp only [O3.N]; push_cast
+  linear_combination (-(3 : ℝ) / 2 * u.a * u.b * u.c - 3 / 4 * u.a * u.c ^ 2 + u.b ^ 3 +
+    3 / 2 * u.b ^ 2 * u.c + (4 - 3 * t + t ^ 3) / 8 * u.c ^ 3) * ht3
+
+private def m0 (a b c : ℤ) : ℤ :=
+  a * a * a + 3 * a * a * c - 3 * a * b * b - 12 * a * b * c - 3 * a * c * c +
+    6 * b * b * b + 9 * b * b * c + 3 * c * c * c
+
+private lemma s9 : ∀ (c : Fin 4) (db : Fin 2) (da : Fin 4),
+    let b : ℤ := (c.1 : ℤ) - db.1; let a : ℤ := b + c.1 + da.1 - 2
+    m0 a b c.1 = 1 → (a = 1 ∧ b = 0 ∧ (c.1 : ℤ) = 0) ∨ (a = 4 ∧ b = 2 ∧ (c.1 : ℤ) = 3) := by decide
+
+private lemma p9 (t : ℝ) (ht3 : t ^ 3 = 3 * t + 6) (hF : (235 : ℝ) / 100 < t)
+    (hG : t < (236 : ℝ) / 100) (u : O3) (hu : u.N = 1)
+    (hlo : 1 ≤ (u.a : ℝ) + u.b * t + u.c * ((t + t ^ 2) / 2))
+    (hhi : (u.a : ℝ) + u.b * t + u.c * ((t + t ^ 2) / 2) < 4 + 2 * t + 3 * ((t + t ^ 2) / 2)) :
+    u = 1 := by
+  set emb : ℝ := (u.a : ℝ) + u.b * t + u.c * ((t + t ^ 2) / 2)
+  set R : ℝ := (u.a : ℝ) - u.b * t / 2 + u.c * (6 - t - t ^ 2) / 4
+  set I : ℝ := (u.b : ℝ) + u.c * (1 - t) / 2
+  have ht2 : (552 : ℝ) / 100 < t ^ 2 ∧ t ^ 2 < (557 : ℝ) / 100 := ⟨by nlinarith only [hF], by nlinarith only [hF, hG]⟩
+  have hQ1 : R ^ 2 + (3 * t ^ 2 - 12) / 4 * I ^ 2 ≤ 1 := by
+    have hf : emb * (R ^ 2 + (3 * t ^ 2 - 12) / 4 * I ^ 2) = 1 := by
+      have h := p2 t ht3 u; rw [hu, Int.cast_one] at h; exact h
+    have hnn : 0 ≤ R ^ 2 + (3 * t ^ 2 - 12) / 4 * I ^ 2 :=
+      add_nonneg (sq_nonneg R) (mul_nonneg (by linarith only [ht2.1]) (sq_nonneg I))
+    nlinarith only [hf, hlo, hnn]
+  have hR : -1 ≤ R ∧ R ≤ 1 := by
+    have hR2 : R ^ 2 ≤ 1 := by linarith only [hQ1, mul_nonneg (show (0 : ℝ) ≤ (3 * t ^ 2 - 12) / 4 by linarith only [ht2.1]) (sq_nonneg I)]
+    exact ⟨by nlinarith only [hR2], by nlinarith only [hR2]⟩
+  have hI : -1 < I ∧ I < 1 := by
+    have hI2 : I ^ 2 < 1 := by nlinarith only [hQ1, sq_nonneg R, sq_nonneg I, ht2.1]
+    exact ⟨by nlinarith only [hI2], by nlinarith only [hI2]⟩
+  have h34 : emb - R - 3 / 2 * t * I = 3 / 2 * (t ^ 2 - 1) * (u.c : ℝ) := by dsimp [emb, R, I]; ring
+  have hti : -(36 : ℝ) / 10 < 3 / 2 * t * I ∧ 3 / 2 * t * I < 36 / 10 :=
+    ⟨by nlinarith only [hI.1, hF, hG], by nlinarith only [hI.2, hF, hG]⟩
+  have h83 : (-1 : ℤ) < u.c := (Int.cast_lt (R := ℝ)).mp (by
+    have h1 : -((3 : ℝ) / 2 * (t ^ 2 - 1)) < 3 / 2 * (t ^ 2 - 1) * (u.c : ℝ) := by linarith only [hlo, hR.2, hti.2, h34, ht2.1]
+    push_cast; nlinarith only [h1, ht2.1])
+  have h84 : u.c < 4 := (Int.cast_lt (R := ℝ)).mp (by
+    have h1 : 3 / 2 * (t ^ 2 - 1) * (u.c : ℝ) < 4 * (3 / 2 * (t ^ 2 - 1)) := by linarith only [hhi, hR.1, hti.1, h34, hG, ht2.1, ht2.2]
+    push_cast; nlinarith only [h1, ht2.1])
+  have hc0 : (0 : ℝ) ≤ u.c := by exact_mod_cast (by omega : (0 : ℤ) ≤ u.c)
+  have hc3 : (u.c : ℝ) ≤ 3 := by exact_mod_cast (by omega : u.c ≤ 3)
+  have hb0 : (-1 : ℤ) < u.b := (Int.cast_lt (R := ℝ)).mp (by
+    dsimp [I] at hI; push_cast; linarith only [hI.1, mul_nonneg hc0 (show (0 : ℝ) ≤ (t - 1) / 2 by linarith only [hF])])
+  have h85 : u.c - 2 < u.b := (Int.cast_lt (R := ℝ)).mp (by
+    dsimp [I] at hI; have h1 : -(3 : ℝ) * (33 / 100) ≤ (u.c : ℝ) * ((t - 3) / 2) := by nlinarith only [hc0, hc3, hF]
+    push_cast; linarith only [hI.1, h1])
+  have h86 : u.b < u.c + 1 := (Int.cast_lt (R := ℝ)).mp (by
+    dsimp [I] at hI; push_cast; linarith only [hI.2, mul_nonpos_of_nonneg_of_nonpos hc0 (show (t - 3) / 2 ≤ 0 by linarith only [hG])])
+  have hb0R : (0 : ℝ) ≤ u.b := by exact_mod_cast (by omega : (0 : ℤ) ≤ u.b)
+  have hb3R : (u.b : ℝ) ≤ 3 := by exact_mod_cast (by omega : u.b ≤ 3)
+  have hbt : (0 : ℝ) ≤ (u.b : ℝ) * (t / 2 - 1) ∧ (u.b : ℝ) * (t / 2 - 1) ≤ 3 * (18 / 100) :=
+    ⟨mul_nonneg hb0R (by linarith only [hF]), by nlinarith only [hb0R, hb3R, hG]⟩
+  have hct : -(3 * ((213 : ℝ) / 400)) ≤ (u.c : ℝ) * ((t ^ 2 + t - 10) / 4) ∧ (u.c : ℝ) * ((t ^ 2 + t - 10) / 4) ≤ 0 :=
+    ⟨by nlinarith only [hc0, hc3, hF, ht2.1], mul_nonpos_of_nonneg_of_nonpos hc0 (by linarith only [hG, ht2.2])⟩
+  have h35 : (u.a : ℝ) - u.b - u.c = R + u.b * (t / 2 - 1) + u.c * ((t ^ 2 + t - 10) / 4) := by dsimp [R]; ring
+  have h87 : (-3 : ℤ) < u.a - u.b - u.c := (Int.cast_lt (R := ℝ)).mp (by push_cast; linarith only [hR.1, hbt.1, hct.1, h35])
+  have h88 : u.a - u.b - u.c < 2 := (Int.cast_lt (R := ℝ)).mp (by push_cast; linarith only [hR.2, hbt.2, hct.2, h35])
+  have hN' : m0 (((u.c.toNat : ℤ) - (u.c - u.b).toNat) + u.c.toNat + (u.a - u.b - u.c + 2).toNat - 2)
+      ((u.c.toNat : ℤ) - (u.c - u.b).toNat) u.c.toNat = 1 := by
+    rw [show (u.c.toNat : ℤ) = u.c by omega, show u.c - ((u.c - u.b).toNat : ℤ) = u.b by omega,
+      show u.b + u.c + ((u.a - u.b - u.c + 2).toNat : ℤ) - 2 = u.a by omega]
+    rw [← hu]; dsimp [m0, O3.N]; ring
+  rcases s9 ⟨u.c.toNat, by omega⟩ ⟨(u.c - u.b).toNat, by omega⟩ ⟨(u.a - u.b - u.c + 2).toNat, by omega⟩ hN' with h | h
+  · dsimp only at h; rw [l2]; exact f2 (by dsimp; omega) (by dsimp; omega) (by dsimp; omega)
+  · exfalso; dsimp only at h
+    have ha4 : u.a = 4 := by omega
+    have hb2 : u.b = 2 := by omega
+    have hc3' : u.c = 3 := by omega
+    dsimp only [emb] at hhi; rw [ha4, hb2, hc3'] at hhi; push_cast at hhi; linarith
+
+private lemma m8 (u : O3) (hu : u.N = 1) :
+    ∃ m : ℕ, u = k2 ^ m ∨ u = l4 ^ m := by
+  let f : ℝ → ℝ := fun x => x ^ 3 - 3 * x - 6
+  have h68 : ContinuousOn f (Set.Icc ((235 : ℝ) / 100) (236 / 100)) :=
+    ((continuous_pow 3).sub (continuous_const.mul continuous_id) |>.sub continuous_const).continuousOn
+  have hmem : (0 : ℝ) ∈ Set.Icc (f (235 / 100)) (f (236 / 100)) := ⟨by dsimp [f]; norm_num, by dsimp [f]; norm_num⟩
+  obtain ⟨t, htI, hft⟩ := intermediate_value_Icc (by norm_num : ((235 : ℝ) / 100) ≤ 236 / 100) h68 hmem
+  have ht3 : t ^ 3 = 3 * t + 6 := by dsimp [f] at hft; linarith
+  have hF : (235 : ℝ) / 100 < t := lt_of_le_of_ne htI.1 fun h => by
+    rw [← h] at hft; dsimp [f] at hft; norm_num at hft
+  have hG : t < (236 : ℝ) / 100 := lt_of_le_of_ne htI.2 fun h => by
+    rw [h] at hft; dsimp [f] at hft; norm_num at hft
+  let emb : O3 →+* ℝ := {
+    toFun := fun x => (x.a : ℝ) + x.b * t + x.c * ((t + t ^ 2) / 2)
+    map_one' := by simp [l2]
+    map_zero' := by simp [p0]
+    map_add' := fun x y => by simp only [d3]; push_cast; ring
+    map_mul' := fun x y => by
+      simp only [f5]; push_cast
+      linear_combination -(((x.b : ℝ) * y.c + x.c * y.b + x.c * y.c) / 2 + x.c * y.c * t / 4) * ht3
+  }
+  have h21 : 0 < emb u := by
+    set R : ℝ := (u.a : ℝ) - u.b * t / 2 + u.c * (6 - t - t ^ 2) / 4
+    set I : ℝ := (u.b : ℝ) + u.c * (1 - t) / 2
+    have hf : emb u * (R ^ 2 + (3 * t ^ 2 - 12) / 4 * I ^ 2) = 1 := by
+      have h := p2 t ht3 u; rw [hu, Int.cast_one] at h; exact h
+    have hnn : 0 ≤ R ^ 2 + (3 * t ^ 2 - 12) / 4 * I ^ 2 := by nlinarith [sq_nonneg R, sq_nonneg I]
+    nlinarith
+  obtain ⟨n, m, hnm⟩ := k9 emb k2 l4 j8
+    (by dsimp [emb, k2]; push_cast; nlinarith) (fun z => z.N = 1) (by decide) (by decide)
+    (fun a b ha hb => by rw [t1, ha, hb]; rfl)
+    (fun w hw hlo hhi => p9 t ht3 hF hG w hw hlo (by dsimp [emb, k2] at hhi; push_cast at hhi; exact hhi))
+    u hu h21
+  rcases le_total n m with hle | hle
+  · exact ⟨m - n, Or.inl (by conv_lhs => rw [hnm, show m = (m - n) + n by omega, pow_add, mul_assoc, ← mul_pow, j8, one_pow, mul_one])⟩
+  · exact ⟨n - m, Or.inr (by conv_lhs => rw [hnm, show n = m + (n - m) by omega, pow_add, ← mul_assoc, ← mul_pow, j8, one_pow, one_mul])⟩
+
+private def g3 (m : ℕ) (x y : ℕ × ℕ × ℕ) : ℕ × ℕ × ℕ :=
+  let xa := x.1; let xb := x.2.1; let xc := x.2.2
+  let ya := y.1; let yb := y.2.1; let yc := y.2.2
+  ((xa * ya + 3 * (xb * yc + xc * yb) + 3 * xc * yc) % m,
+   (xa * yb + xb * ya + (m - 1) * xb * yb + (xb * yc + xc * yb) + 2 * xc * yc) % m,
+   (xa * yc + xc * ya + 2 * xb * yb + (xb * yc + xc * yb) + 2 * xc * yc) % m)
+
+private def n1 (m : ℕ) (x : ℕ × ℕ × ℕ) : ℕ → ℕ × ℕ × ℕ
+  | 0 => (1 % m, 0, 0)
+  | n + 1 => g3 m (n1 m x n) x
+
+private def p1 (e : ℕ × ℕ × ℕ) : ℕ × ℕ × ℕ :=
+  let e2 := g3 841 e e; let e4 := g3 841 e2 e2
+  let e7 := g3 841 e (g3 841 e2 e4); let e14 := g3 841 e7 e7
+  g3 841 e14 e14
+
+private def j0 (p : ℕ × ℕ × ℕ) : O3 := ⟨p.1, p.2.1, p.2.2⟩
+private def g4 (m : ℕ) (x : O3) (p : ℕ × ℕ × ℕ) : Prop :=
+  ∃ t : O3, x = j0 p + ((m : ℤ) : O3) * t
+
+private lemma f1 (m : ℕ) (hm : 1 ≤ m) {x y : O3} {xn yn : ℕ × ℕ × ℕ}
+    (hx : g4 m x xn) (hy : g4 m y yn) : g4 m (x * y) (g3 m xn yn) := by
+  obtain ⟨tx, rfl⟩ := hx; obtain ⟨ty, rfl⟩ := hy
+  rcases xn with ⟨a, b, c⟩; rcases yn with ⟨d, e, f⟩
+  let aN := a * d + 3 * (b * f + c * e) + 3 * c * f
+  let bN := a * e + b * d + (m - 1) * b * e + (b * f + c * e) + 2 * c * f
+  let cN := a * f + c * d + 2 * b * e + (b * f + c * e) + 2 * c * f
+  have h0 : j0 (a, b, c) * j0 (d, e, f) = j0 (aN % m, bN % m, cN % m) +
+      ((m : ℤ) : O3) * ⟨(aN / m : ℕ), (bN / m : ℕ) - (b : ℤ) * e, (cN / m : ℕ)⟩ := by
+    rw [d1, d3, f5]
+    have hm1 : ((m - 1 : ℕ) : ℤ) = (m : ℤ) - 1 := by omega
+    have ha : (a : ℤ) * d + 3 * (b * f + c * e) + 3 * c * f = (aN % m : ℕ) + (m : ℤ) * (aN / m : ℕ) := by
+      have h : (aN : ℤ) = (aN % m : ℕ) + (m : ℤ) * (aN / m : ℕ) := by exact_mod_cast (Nat.mod_add_div aN m).symm
+      rw [← h]; dsimp only [aN]; push_cast; ring
+    have hb : (a : ℤ) * e + b * d + (m - 1) * b * e + (b * f + c * e) + 2 * c * f = (bN % m : ℕ) + (m : ℤ) * (bN / m : ℕ) := by
+      have h : (bN : ℤ) = (bN % m : ℕ) + (m : ℤ) * (bN / m : ℕ) := by exact_mod_cast (Nat.mod_add_div bN m).symm
+      rw [← h]; dsimp only [bN]; push_cast; rw [hm1]
+    have hc : (a : ℤ) * f + c * d + 2 * b * e + (b * f + c * e) + 2 * c * f = (cN % m : ℕ) + (m : ℤ) * (cN / m : ℕ) := by
+      have h : (cN : ℤ) = (cN % m : ℕ) + (m : ℤ) * (cN / m : ℕ) := by exact_mod_cast (Nat.mod_add_div cN m).symm
+      rw [← h]; dsimp only [cN]; push_cast; ring
+    exact f2 (by dsimp only [j0]; linear_combination ha)
+      (by dsimp only [j0]; linear_combination hb)
+      (by dsimp only [j0]; linear_combination hc)
+  refine ⟨⟨(aN / m : ℕ), (bN / m : ℕ) - (b : ℤ) * e, (cN / m : ℕ)⟩ + j0 (a, b, c) * ty + tx * j0 (d, e, f) + ((m : ℤ) : O3) * tx * ty, ?_⟩
+  rw [show g3 m (a, b, c) (d, e, f) = (aN % m, bN % m, cN % m) from rfl]; linear_combination h0
+
+private lemma q0 (m : ℕ) (hm : 1 ≤ m) (x : O3) (xn : ℕ × ℕ × ℕ)
+    (hx : g4 m x xn) (n : ℕ) : g4 m (x ^ n) (n1 m xn n) := by
+  induction n with
+  | zero =>
+    refine ⟨⟨(1 / m : ℕ), 0, 0⟩, ?_⟩
+    rw [pow_zero, d1, d3, l2, n1, j0]
+    have h1m : (1 : ℤ) = (1 % m : ℕ) + (m : ℤ) * (1 / m : ℕ) := by exact_mod_cast (Nat.mod_add_div 1 m).symm
+    exact f2 h1m (by ring) (by ring)
+  | succ k ih => rw [pow_succ]; exact f1 m hm ih hx
+
+private lemma n7 (x : O3) (xn : ℕ × ℕ × ℕ)
+    (hx : g4 841 x xn) : g4 841 (x ^ 28) (p1 xn) := by
+  have h2 := f1 841 (by decide) hx hx; rw [← sq] at h2
+  have h4 := f1 841 (by decide) h2 h2; rw [show x ^ 2 * x ^ 2 = x ^ 4 by ring] at h4
+  have h7 := f1 841 (by decide) hx (f1 841 (by decide) h2 h4)
+  rw [show x * (x ^ 2 * x ^ 4) = x ^ 7 by ring] at h7
+  have h14 := f1 841 (by decide) h7 h7; rw [show x ^ 7 * x ^ 7 = x ^ 14 by ring] at h14
+  have h28 := f1 841 (by decide) h14 h14; rwa [show x ^ 14 * x ^ 14 = x ^ 28 by ring] at h28
+
+private lemma j6 {R : Type*} [CommRing R] (d v : R) (n : ℕ) :
+    ∃ t : R, (1 + d * v) ^ n = 1 + (n : R) * d * v + ((n * (n - 1) / 2 : ℕ) : R) * d ^ 2 * v ^ 2 + d ^ 3 * t := by
+  induction n with
+  | zero => exact ⟨0, by simp⟩
+  | succ k ih =>
+    obtain ⟨t, ht⟩ := ih
+    refine ⟨t + d * v * t + ((k * (k - 1) / 2 : ℕ) : R) * v ^ 3, ?_⟩
+    rw [pow_succ, ht]
+    have htr : (k + 1) * k / 2 = k * (k - 1) / 2 + k := by
+      cases k with
+      | zero => rfl
+      | succ j =>
+        have h1 : (j + 1 + 1) * (j + 1) = (j + 1) * j + 2 * (j + 1) := by ring
+        simp only [Nat.add_sub_cancel]; omega
+    have htrR : (((k + 1) * k / 2 : ℕ) : R) = ((k * (k - 1) / 2 : ℕ) : R) + (k : R) := by rw [htr, Nat.cast_add]
+    simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
+    rw [htrR]; ring
+
+private lemma j9 (e : O3) (eN841 eN29 : ℕ × ℕ × ℕ) (v0a v0b v0c : ℕ)
+    (h65 : g4 841 e eN841) (he29 : g4 29 e eN29)
+    (he28 : p1 eN841 = (1 + 29 * v0a, 29 * v0b, 29 * v0c))
+    (hv0 : v0c % 29 ≠ 0)
+    (hr28 : ∀ r : Fin 28, (n1 29 eN29 r.1).2.2 % 29 = 0 → r.1 = 0)
+    (m : ℕ) (hm : (e ^ m).c = 0) : m = 0 := by
+  let P : O3 := ((29 : ℤ) : O3)
+  obtain ⟨t0, ht0⟩ := n7 e eN841 h65; rw [he28] at ht0; dsimp only [j0] at ht0
+  set v0 : O3 := ⟨v0a, v0b, v0c⟩
+  set w : O3 := v0 + P * t0
+  have hw : e ^ 28 = 1 + P * w := by
+    have h1 : (⟨((1 + 29 * v0a : ℕ) : ℤ), ((29 * v0b : ℕ) : ℤ), ((29 * v0c : ℕ) : ℤ)⟩ : O3) = 1 + P * v0 := by
+      dsimp only [P, v0]; rw [d1, d3, l2]
+      exact f2 (by push_cast; ring) (by push_cast; ring) (by push_cast; ring)
+    have h841 : (((841 : ℕ) : ℤ) : O3) = P * P := by dsimp only [P]; rw [Nat.cast_ofNat, ← Int.cast_mul]; rfl
+    rw [ht0, h1, h841]; dsimp only [w]; ring
+  have hwc : ¬ (29 : ℤ) ∣ w.c := fun ⟨c, hc⟩ => by
+    have : w.c = (v0c : ℤ) + 29 * t0.c := by dsimp only [w, v0, P]; rw [d1, d3]
+    omega
+  have h28m : m % 28 = 0 := by
+    let r : Fin 28 := ⟨m % 28, Nat.mod_lt m (by decide)⟩
+    have h1p : ∀ n : ℕ, ∃ z : O3, (1 + P * w) ^ n = 1 + P * z := fun n => by
+      induction n with | zero => exact ⟨0, by simp⟩ | succ j ih => obtain ⟨z, hz⟩ := ih; exact ⟨z + w + P * z * w, by rw [pow_succ, hz]; ring⟩
+    obtain ⟨z1, hq⟩ := h1p (m / 28); rw [← hw] at hq
+    obtain ⟨u2, hu2⟩ := q0 29 (by decide) e eN29 he29 r.1
+    rw [show (((29 : ℕ) : ℤ) : O3) = P from by dsimp only [P]; rw [Nat.cast_ofNat]] at hu2
+    set pr := n1 29 eN29 r.1
+    have hem : e ^ m = j0 pr + P * (u2 + z1 * j0 pr + P * z1 * u2) := by
+      calc e ^ m = (e ^ 28) ^ (m / 28) * e ^ r.1 := by rw [← pow_mul, ← pow_add, Nat.div_add_mod]
+        _ = (1 + P * z1) * (j0 pr + P * u2) := by rw [hq, hu2]
+        _ = _ := by ring
+    have hc0 : (e ^ m).c = (pr.2.2 : ℤ) + 29 * (u2 + z1 * j0 pr + P * z1 * u2).c := by
+      rw [hem]; dsimp only [P, j0]; rw [d1, d3]
+    dsimp only [pr] at hc0; exact hr28 r (by omega)
+  by_contra hm0
+  have hfac : ∀ n : ℕ, 0 < n → ∃ k s : ℕ, n = 29 ^ k * s ∧ ¬ 29 ∣ s := by
+    intro n; induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro hn; by_cases h29 : 29 ∣ n
+      · obtain ⟨n', rfl⟩ := h29; obtain ⟨k, s, hns, hs⟩ := ih n' (by omega) (by omega)
+        exact ⟨k + 1, s, by rw [pow_succ', mul_assoc, ← hns], hs⟩
+      · exact ⟨0, n, by simp, h29⟩
+  obtain ⟨k, s, hqs, hs29⟩ := hfac (m / 28) (by omega)
+  have h61 : ∀ j : ℕ, ∃ v : O3, (e ^ 28) ^ (29 ^ j) = 1 + P ^ (j + 1) * v ∧ ¬ (29 : ℤ) ∣ v.c := by
+    intro j; induction j with
+    | zero => exact ⟨w, by rw [pow_zero, pow_one, zero_add, pow_one]; exact hw, hwc⟩
+    | succ j ih =>
+      obtain ⟨v, hv, hvc⟩ := ih; obtain ⟨t, ht⟩ := j6 (P ^ (j + 1)) v 29
+      set tail : O3 := ((14 : ℕ) : O3) * P ^ j * v ^ 2 + P ^ (2 * j) * t
+      refine ⟨v + P * tail, ?_, fun ⟨c, hc⟩ => ?_⟩
+      · have h29 : ((29 : ℕ) : O3) = P := by dsimp [P]; simp only [Int.cast_ofNat]
+        have h406 : ((406 : ℕ) : O3) = ((14 : ℕ) : O3) * P := by rw [← h29, ← Nat.cast_mul]
+        have hP2 : P * (P ^ (j + 1)) ^ 2 = P ^ (j + 2) * P * P ^ j := by
+          rw [← pow_mul, ← pow_succ', ← pow_succ, ← pow_add]; congr 1; omega
+        have hP3 : (P ^ (j + 1)) ^ 3 = P ^ (j + 2) * P * P ^ (2 * j) := by
+          rw [← pow_mul, ← pow_succ, ← pow_add]; congr 1; omega
+        rw [show (e ^ 28) ^ (29 ^ (j + 1)) = ((e ^ 28) ^ (29 ^ j)) ^ 29 by rw [pow_succ (29 : ℕ) j, pow_mul],
+          hv, ht, show (29 * (29 - 1) / 2 : ℕ) = 406 by decide, h29, h406]
+        dsimp only [tail]
+        linear_combination v * (pow_succ' P (j + 1)).symm + ((14 : ℕ) : O3) * v ^ 2 * hP2 + t * hP3
+      · have : (v + P * tail).c = v.c + 29 * tail.c := by dsimp only [P]; rw [d1, d3]
+        exact hvc ⟨c - tail.c, by linarith⟩
+  obtain ⟨v, hv, hvc⟩ := h61 k
+  obtain ⟨t, ht⟩ := j6 (P ^ (k + 1)) v s
+  set M : ℤ := (29 : ℤ) ^ (k + 1)
+  set u' : O3 := ((s * (s - 1) / 2 : ℕ) : O3) * v ^ 2 + (M : O3) * t
+  have hPk : P ^ (k + 1) = (M : O3) := by dsimp [P, M]; rw [Int.cast_pow]
+  have h62 : e ^ m = 1 + (M : O3) * (((s : ℤ) : O3) * v + (M : O3) * u') := by
+    rw [← hPk]
+    calc e ^ m = ((e ^ 28) ^ (29 ^ k)) ^ s := by rw [← pow_mul, ← hqs, ← pow_mul, show 28 * (m / 28) = m by omega]
+      _ = (1 + P ^ (k + 1) * v) ^ s := by rw [hv]
+      _ = _ := by rw [ht, Int.cast_natCast]; dsimp only [u']; rw [← hPk]; ring
+  have h73 : (e ^ m).c = M * (s * v.c + M * u'.c) := by
+    rw [h62, d1, d1, d1, d3, d3, l2]; ring
+  have hM : 0 < M := by positivity
+  have h15 : (s : ℤ) * v.c + M * u'.c = 0 := by nlinarith
+  have hdvd : (29 : ℤ) ∣ (s : ℤ) * v.c :=
+    ⟨-((29 : ℤ) ^ k * u'.c), by dsimp [M] at h15; rw [pow_succ'] at h15; linear_combination h15⟩
+  have hpr : Prime (29 : ℤ) := Int.prime_iff_natAbs_prime.mpr (by decide)
+  rcases hpr.dvd_or_dvd hdvd with hds | hdv
+  · exact hs29 (Int.ofNat_dvd.mp hds)
+  · exact hvc hdv
+
+private lemma k1 {a b x y : ℤ} (hb : Odd b) (heq : a ^ 3 + b ^ 2 = 8)
+    (hxy : (⟨b, 2⟩ : Zsqrtd 2) = ⟨3, 2⟩ * ⟨x, y⟩ ^ 3) : a = -1 ∧ b.natAbs = 3 := by
+  have h18 : (⟨3, 2⟩ : Zsqrtd 2) * ⟨x, y⟩ ^ 3 =
+      ⟨3 * x ^ 3 + 12 * x ^ 2 * y + 18 * x * y ^ 2 + 8 * y ^ 3,
+       2 * x ^ 3 + 9 * x ^ 2 * y + 12 * x * y ^ 2 + 6 * y ^ 3⟩ := by
+    rw [pow_succ, pow_succ, pow_one]
+    exact Zsqrtd.ext (by simp only [Zsqrtd.re_mul, Zsqrtd.im_mul]; ring)
+      (by simp only [Zsqrtd.re_mul, Zsqrtd.im_mul]; ring)
+  rw [h18] at hxy
+  have hre := congrArg Zsqrtd.re hxy; have him := congrArg Zsqrtd.im hxy; dsimp only at hre him
+  have hh : Odd x := by
+    by_contra h; rw [Int.not_odd_iff_even] at h; obtain ⟨t, rfl⟩ := h; obtain ⟨m, rfl⟩ := hb
+    have : 2 * m + 1 = 2 * (12 * t ^ 3 + 24 * t ^ 2 * y + 18 * t * y ^ 2 + 4 * y ^ 3) := by linear_combination hre
+    omega
+  obtain ⟨z, rfl⟩ : Even y := by
+    by_contra h; rw [Int.not_even_iff_odd] at h; obtain ⟨s, rfl⟩ := h; obtain ⟨k, hk⟩ := hh.pow (n := 2)
+    have : 2 = 2 * (x ^ 3 + 18 * k * s + 9 * k + 9 * s + 6 * x * (2 * s + 1) ^ 2 + 3 * (2 * s + 1) ^ 3 + 4) + 1 := by
+      linear_combination him + 9 * (2 * s + 1) * hk
+    omega
+  set X : ℤ := x + 3 * z
+  have hNu : (⟨X, z, 0⟩ : O3).N = 1 := by
+    have : 2 * (⟨X, z, 0⟩ : O3).N = 2 := by dsimp [X, O3.N]; linear_combination -him
+    omega
+  obtain ⟨m, hm⟩ := m8 ⟨X, z, 0⟩ hNu
+  have hm0 : m = 0 := by
+    rcases hm with h | h
+    · exact j9 k2 (4, 2, 3) (4, 2, 3) 3 14 26
+        ⟨0, by rw [mul_zero, add_zero, j0]; exact f2 rfl rfl rfl⟩
+        ⟨0, by rw [mul_zero, add_zero, j0]; exact f2 rfl rfl rfl⟩
+        (by decide) (by decide) (by decide) m (by rw [← h])
+    · exact j9 l4 (4, 0, 840) (4, 0, 28) 26 15 3
+        ⟨⟨0, 0, -1⟩, by rw [d1, d3, j0]; exact f2 (by decide) (by decide) (by decide)⟩
+        ⟨⟨0, 0, -1⟩, by rw [d1, d3, j0]; exact f2 (by decide) (by decide) (by decide)⟩
+        (by decide) (by decide) (by decide) m (by rw [← h])
+  have hu1 : (⟨X, z, 0⟩ : O3) = ⟨1, 0, 0⟩ := by rcases hm with h | h <;> rw [hm0, pow_zero] at h <;> exact h
+  have hx1 : x = 1 := by have := congrArg O3.a hu1; have := congrArg O3.b hu1; dsimp [X] at *; omega
+  have hz0 : z = 0 := congrArg O3.b hu1
+  have hb3 : b = 3 := by rw [hx1, hz0] at hre; norm_num at hre; exact hre
+  have ha1 : a = -1 := by
+    rw [hb3] at heq
+    rcases mul_eq_zero.mp (by linarith : (a + 1) * (a ^ 2 - a + 1) = 0) with h | h <;> nlinarith [sq_nonneg (2 * a - 1)]
+  exact ⟨ha1, by rw [hb3]; decide⟩
+
+private lemma u4 {a b : ℤ} (ha : Odd a) (hb : Odd b) (heq : a ^ 3 + b ^ 2 = 8) :
+    a = -1 ∧ b.natAbs = 3 := by
+  let γ : Zsqrtd 2 := ⟨b, 2⟩; let γc : Zsqrtd 2 := ⟨b, -2⟩
+  have hf : γ * γc = ((-a : ℤ) : Zsqrtd 2) ^ 3 := by
+    rw [← Int.cast_pow]
+    exact Zsqrtd.ext (by simp only [γ, γc, Zsqrtd.re_mul, Zsqrtd.re_intCast]; linarith)
+      (by simp only [γ, γc, Zsqrtd.im_mul, Zsqrtd.im_intCast]; ring)
+  have hbez : (⟨0, 4⟩ : Zsqrtd 2) * γ + ⟨0, -4⟩ * γc = ((32 : ℤ) : Zsqrtd 2) :=
+    Zsqrtd.ext (by simp only [γ, γc, Zsqrtd.re_add, Zsqrtd.re_mul, Zsqrtd.re_intCast]; ring)
+      (by simp only [γ, γc, Zsqrtd.im_add, Zsqrtd.im_mul, Zsqrtd.im_intCast]; ring)
+  have h66 : IsCoprime (-a) 32 := by
+    rw [show (32 : ℤ) = 2 ^ 5 by decide]
+    exact (Int.prime_two.coprime_iff_not_dvd.mpr fun ⟨s, hs⟩ => by obtain ⟨t, rfl⟩ := ha; omega).symm.pow_right
+  obtain ⟨w, u, hun, hu⟩ := g8 Zsqrtd.norm (by decide) Zsqrtd.norm_mul hf hbez h66
+  obtain ⟨ε, v, hε, hv⟩ := p8 u hun
+  set z : Zsqrtd 2 := w * v
+  have hγ : (⟨b, 2⟩ : Zsqrtd 2) = ε * z ^ 3 := by dsimp only [γ] at hu; dsimp only [z]; rw [← hu, hv, mul_pow]; ring
+  rcases hε with rfl | rfl | rfl
+  · exfalso; rw [one_mul] at hγ
+    have h18 : z ^ 3 = ⟨z.re * (z.re ^ 2 + 6 * z.im ^ 2), z.im * (3 * z.re ^ 2 + 2 * z.im ^ 2)⟩ := by
+      rw [pow_succ, pow_succ, pow_one]
+      exact Zsqrtd.ext (by simp only [Zsqrtd.re_mul, Zsqrtd.im_mul]; ring) (by simp only [Zsqrtd.re_mul, Zsqrtd.im_mul]; ring)
+    rw [h18] at hγ
+    have hre := congrArg Zsqrtd.re hγ; have him := congrArg Zsqrtd.im hγ; dsimp only at hre him
+    have hzr : z.re ≠ 0 := fun h0 => by rw [h0, zero_mul] at hre; obtain ⟨t, rfl⟩ := hb; omega
+    have hzr2 : 1 ≤ z.re ^ 2 := by nlinarith [sq_pos_of_ne_zero hzr]
+    by_cases hzi : 1 ≤ z.im <;> nlinarith [sq_nonneg z.im]
+  · exact k1 hb heq hγ
+  · have h69 : (⟨-b, 2⟩ : Zsqrtd 2) = ⟨3, 2⟩ * (-star z) ^ 3 := by
+      have hs := congrArg (fun q : Zsqrtd 2 => -star q) hγ
+      have hL : -star (⟨b, 2⟩ : Zsqrtd 2) = ⟨-b, 2⟩ := Zsqrtd.ext (by simp) (by simp)
+      have hR : -star ((⟨3, -2⟩ : Zsqrtd 2) * z ^ 3) = ⟨3, 2⟩ * (-star z) ^ 3 := by
+        rw [star_mul, star_pow, show star (⟨3, -2⟩ : Zsqrtd 2) = ⟨3, 2⟩ from Zsqrtd.ext (by simp) (by simp)]; ring
+      rw [hL, hR] at hs; exact hs
+    obtain ⟨ha1, hb3⟩ := k1 (a := a) hb.neg (by linear_combination heq) h69
+    exact ⟨ha1, by rwa [Int.natAbs_neg] at hb3⟩
 
 theorem OMA.solution : OMA.R_BealConjecture_beal_conjecture_R2_H2_R1.H4 := by
   intro a b k
-  constructor
-  · exact BealH4.Part1.solve_part1
-  · intro ha hb hk heq
-    by_cases hk3 : 3 ∣ k
-    · obtain ⟨t, rfl⟩ := hk3
-      have ht : 0 < t := by omega
-      rcases BealH4.Part2Three.solve_part2_three ha hb ht heq with h | h
-      · exact Or.inl h
-      · exact Or.inr (Or.inl h)
-    · exact Or.inr (Or.inr (BealH4.Part2NotThree.solve_part2_not_three ha hb hk hk3 heq))
+  exact ⟨fun hcop heq => u5 hcop heq, fun ha hb hk heq => q8 u4 ha hb hk heq⟩

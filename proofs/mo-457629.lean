@@ -1,152 +1,115 @@
 import OMAStatements.S_mo_457629
-import Mathlib
 
-namespace OMA.X457629
 open OMA.S_mo_457629
+open scoped Sym2
+namespace OMA
 
-theorem tail3 {m : ℕ} (p q s : Edge m) (r : Multiset (Edge m))
-    (h : SimpleEdges (p ::ₘ q ::ₘ s ::ₘ r)) : SimpleEdges r := by
-  obtain ⟨hn, hd⟩ := h
-  refine ⟨?_, fun e he => hd e (by simp [he])⟩
-  simp only [Multiset.nodup_cons] at hn
-  exact hn.2.2.2
+lemma s457629_edges {m : ℕ} (p q t : Edge m) (r : Multiset (Edge m))
+    (hp : ¬p.IsDiag) (hq : ¬q.IsDiag) (ht : ¬t.IsDiag)
+    (hpq : p ≠ q) (hpt : p ≠ t) (hqt : q ≠ t) :
+    SimpleEdges (p ::ₘ q ::ₘ t ::ₘ r) ↔
+      SimpleEdges r ∧ p ∉ r ∧ q ∉ r ∧ t ∉ r := by
+  have hdiag : (∀ e ∈ p ::ₘ q ::ₘ t ::ₘ r, ¬e.IsDiag) ↔
+      (∀ e ∈ r, ¬e.IsDiag) := by
+    constructor
+    · intro h e he
+      exact h e (by simp [he])
+    · intro h e he
+      simp only [Multiset.mem_cons] at he
+      rcases he with rfl | rfl | rfl | he
+      · exact hp
+      · exact hq
+      · exact ht
+      · exact h e he
+  unfold SimpleEdges
+  rw [hdiag]
+  simp only [Multiset.nodup_cons, Multiset.mem_cons, not_or, hpq, hpt, hqt]
+  tauto
 
-theorem star_simple {m : ℕ} (x a b c : Vertex m) (r : Rest m) (hA : Allowed x a b c r)
-    (hr : SimpleEdges r.val) : SimpleEdges (star x a b c r.val) := by
-  obtain ⟨hab, hbc, hca, hxa, hxb, hxc, hxr⟩ := hA
-  obtain ⟨hn, hd⟩ := hr
-  have hnot : ∀ y, s(x, y) ∉ r.val := fun y h => hxr _ h (Sym2.mem_mk_left x y)
-  refine ⟨?_, ?_⟩
-  · simp only [OMA.S_mo_457629.star, Multiset.nodup_cons, Multiset.mem_cons, not_or]
-    refine ⟨⟨?_, ?_, hnot a⟩, ⟨?_, hnot b⟩, hnot c, hn⟩
-    · intro h
-      rw [Sym2.eq_iff] at h
-      rcases h with ⟨_, h⟩ | ⟨h, _⟩
-      · exact hab h
-      · exact hxb h
-    · intro h
-      rw [Sym2.eq_iff] at h
-      rcases h with ⟨_, h⟩ | ⟨h, _⟩
-      · exact hca h.symm
-      · exact hxc h
-    · intro h
-      rw [Sym2.eq_iff] at h
-      rcases h with ⟨_, h⟩ | ⟨h, _⟩
-      · exact hbc h
-      · exact hxc h
-  · intro p hp
-    simp only [OMA.S_mo_457629.star, Multiset.mem_cons] at hp
-    rcases hp with rfl | rfl | rfl | hp
-    · simpa using hxa
-    · simpa using hxb
-    · simpa using hxc
-    · exact hd p hp
+lemma s457629_triangle {m : ℕ} {a b c : Vertex m} {r : Multiset (Edge m)}
+    (hab : a ≠ b) (hbc : b ≠ c) (hca : c ≠ a) :
+    SimpleEdges (triangle a b c r) ↔
+      SimpleEdges r ∧ s(a,b) ∉ r ∧ s(b,c) ∉ r ∧ s(c,a) ∉ r := by
+  apply s457629_edges <;> simp [hab, hbc, hca, hab.symm, hca.symm]
 
-theorem tri_simple {m : ℕ} (a b c : Vertex m) (r : Multiset (Edge m)) (hab : a ≠ b) (hbc : b ≠ c)
-    (hca : c ≠ a) (hr : SimpleEdges r) (h1 : s(a, b) ∉ r) (h2 : s(b, c) ∉ r) (h3 : s(c, a) ∉ r) :
-    SimpleEdges (triangle a b c r) := by
-  obtain ⟨hn, hd⟩ := hr
-  refine ⟨?_, ?_⟩
-  · simp only [OMA.S_mo_457629.triangle, Multiset.nodup_cons, Multiset.mem_cons, not_or]
-    refine ⟨⟨?_, ?_, h1⟩, ⟨?_, h2⟩, h3, hn⟩
-    · intro h
-      rw [Sym2.eq_iff] at h
-      rcases h with ⟨h, _⟩ | ⟨h, _⟩
-      · exact hab h
-      · exact hca h.symm
-    · intro h
-      rw [Sym2.eq_iff] at h
-      rcases h with ⟨h, _⟩ | ⟨_, h⟩
-      · exact hca h.symm
-      · exact hbc h
-    · intro h
-      rw [Sym2.eq_iff] at h
-      rcases h with ⟨h, _⟩ | ⟨h, _⟩
-      · exact hbc h
-      · exact hab h.symm
-  · intro p hp
-    simp only [OMA.S_mo_457629.triangle, Multiset.mem_cons] at hp
-    rcases hp with rfl | rfl | rfl | hp
-    · simpa using hab
-    · simpa using hbc
-    · simpa using hca
-    · exact hd p hp
+lemma s457629_star {m : ℕ} {x a b c : Vertex m} {r : Rest m}
+    (h : Allowed x a b c r) : SimpleEdges (S_mo_457629.star x a b c r.val) ↔ SimpleEdges r.val := by
+  obtain ⟨hab,hbc,hca,hxa,hxb,hxc,hr⟩ := h
+  have hn (u : Vertex m) : s(x,u) ∉ r.val := fun he => hr _ he (by simp)
+  change SimpleEdges (s(x,a) ::ₘ s(x,b) ::ₘ s(x,c) ::ₘ r.val) ↔ _
+  rw [s457629_edges]
+  · exact ⟨And.left, fun hh => ⟨hh, hn a, hn b, hn c⟩⟩
+  all_goals simp [hab, hbc, hca.symm, hxa, hxb, hxc]
 
-theorem step {m : ℕ} (H H' : Graph m) (hH : Simple H) (hO : ¬ Obstruction H) (hM : Move H H') :
-    Simple H' := by
-  rcases hM with ⟨x, a, b, c, r, hA, h1, h2⟩ | ⟨x, a, b, c, r, hA, h1, h2⟩
-  · show SimpleEdges H'.val
-    rw [h2]
-    apply star_simple x a b c r hA
-    have hH' : SimpleEdges H.val := hH
-    rw [h1] at hH'
-    exact tail3 _ _ _ _ hH'
-  · show SimpleEdges H'.val
-    rw [h1]
-    have hH' : SimpleEdges H.val := hH
-    rw [h2] at hH'
-    have hr := tail3 _ _ _ _ hH'
-    apply tri_simple a b c r.val hA.1 hA.2.1 hA.2.2.1 hr
-    · intro hm; exact hO ⟨x, a, b, c, r, hA, h2, Or.inl hm⟩
-    · intro hm; exact hO ⟨x, a, b, c, r, hA, h2, Or.inr (Or.inl hm)⟩
-    · intro hm; exact hO ⟨x, a, b, c, r, hA, h2, Or.inr (Or.inr hm)⟩
+lemma s457629_step {m : ℕ} {G H : Graph m} (hs : Simple G) (ho : ¬Obstruction G)
+    (hm : Move G H) : Simple H := by
+  rcases hm with ⟨x,a,b,c,r,ha,hG,hH⟩ | ⟨x,a,b,c,r,ha,hH,hG⟩
+  · change SimpleEdges G.val at hs
+    change SimpleEdges H.val
+    rw [hG, s457629_triangle ha.1 ha.2.1 ha.2.2.1] at hs
+    exact hH ▸ (s457629_star ha).2 hs.1
+  · change SimpleEdges G.val at hs
+    have hr := (s457629_star ha).1 (hG ▸ hs)
+    have hn : ¬ (s(a,b) ∈ r.val ∨ s(b,c) ∈ r.val ∨ s(c,a) ∈ r.val) :=
+      fun hh => ho ⟨x,a,b,c,r,ha,hG,hh⟩
+    change SimpleEdges H.val
+    rw [hH, s457629_triangle ha.1 ha.2.1 ha.2.2.1]
+    tauto
 
-theorem walk_rtg {m : ℕ} {u v : SimpleState m} (p : (simpleMoves m).Walk u v) :
-    Relation.ReflTransGen Move u.val v.val := by
-  induction p with
-  | nil => exact Relation.ReflTransGen.refl
-  | cons h _ ih => exact Relation.ReflTransGen.head h.2 ih
+lemma s457629_obstruct {m : ℕ} {G : Graph m} (ho : Obstruction G) :
+    ∃ H : Graph m, Move G H ∧ ¬Simple H := by
+  obtain ⟨x,a,b,c,r,ha,hG,hm⟩ := ho
+  have hc : (triangle a b c r.val).card = (S_mo_457629.star x a b c r.val).card := by
+    simp [triangle, S_mo_457629.star]
+  let H : Graph m := ⟨_, hc.trans ((congrArg Multiset.card hG).symm.trans G.property)⟩
+  refine ⟨H, Or.inr ⟨x,a,b,c,r,ha,rfl,hG⟩, ?_⟩
+  change ¬SimpleEdges (triangle a b c r.val)
+  rw [s457629_triangle ha.1 ha.2.1 ha.2.2.1]
+  tauto
 
-theorem obs_bad {m : ℕ} (H : Graph m) (hO : Obstruction H) :
-    ∃ H' : Graph m, Move H H' ∧ ¬ Simple H' := by
-  obtain ⟨x, a, b, c, r, hA, hH, hm⟩ := hO
-  have hcard : Multiset.card (triangle a b c r.val) = m := by
-    have h1 := H.2
-    have hr := r.2
-    rw [hH] at h1
-    simp only [OMA.S_mo_457629.star, triangle, Multiset.card_cons] at h1 ⊢
-    omega
-  refine ⟨⟨triangle a b c r.val, hcard⟩, Or.inr ⟨x, a, b, c, r, hA, rfl, hH⟩, ?_⟩
-  intro hs
-  obtain ⟨hn, -⟩ := hs
-  simp only [OMA.S_mo_457629.triangle, Multiset.nodup_cons, Multiset.mem_cons] at hn
-  rcases hm with hm | hm | hm
-  · exact hn.1 (Or.inr (Or.inr hm))
-  · exact hn.2.1 (Or.inr hm)
-  · exact hn.2.2.1 hm
+lemma s457629_reach {m : ℕ} (A B : SimpleState m) :
+    (simpleMoves m).Reachable A B → Relation.ReflTransGen Move A.val B.val := by
+  intro h
+  exact ((SimpleGraph.reachable_iff_reflTransGen A B).1 h).lift Subtype.val
+    (fun a b hab => hab.2)
 
-end OMA.X457629
+lemma s457629_passes {m : ℕ} {G : Graph m} (hs : Simple G) :
+    passes G = true ↔ ∀ B : SimpleState m,
+      (simpleMoves m).Reachable ⟨G, hs⟩ B → ¬Obstruction B.val := by
+  unfold passes
+  rw [dif_pos hs, decide_eq_true_eq]
+  constructor
+  · intro h B hb
+    obtain ⟨k,hk⟩ := ((simpleMoves m).reachable_iff_exists_finsetWalkLength_nonempty _ _).1 hb
+    exact h B k hk
+  · intro h B k hk
+    exact h B (((simpleMoves m).reachable_iff_exists_finsetWalkLength_nonempty _ _).2 ⟨k,hk⟩)
 
-open OMA.S_mo_457629 in
+end OMA
+
 theorem OMA.solution : type_of% @OMA.S_mo_457629.main := by
   intro m G
-  unfold OMA.S_mo_457629.passes
-  constructor
-  · intro hp
-    by_cases hG : Simple G
-    · rw [dif_pos hG, decide_eq_true_iff] at hp
-      have key : ∀ H, Relation.ReflTransGen Move G H →
-          ∃ h : Simple H, (simpleMoves m).Reachable ⟨G, hG⟩ ⟨H, h⟩ := by
-        intro H hR
-        induction hR with
-        | refl => exact ⟨hG, SimpleGraph.Reachable.refl _⟩
-        | @tail H₁ H₂ _ hM ih =>
-          obtain ⟨hH, hreach⟩ := ih
-          have hO : ¬ Obstruction H₁ := by
-            obtain ⟨k, hk⟩ :=
-              (SimpleGraph.reachable_iff_exists_finsetWalkLength_nonempty _ _ _).mp hreach
-            exact hp ⟨H₁, hH⟩ k hk
-          have hH' := OMA.X457629.step _ _ hH hO hM
-          refine ⟨hH', ?_⟩
-          by_cases heq : (⟨H₁, hH⟩ : SimpleState m) = ⟨H₂, hH'⟩
-          · rw [← heq]; exact hreach
-          · exact hreach.trans (SimpleGraph.Adj.reachable ⟨heq, hM⟩)
-      exact fun H hR => (key H hR).1
-    · rw [dif_neg hG] at hp
-      exact absurd hp (by simp)
-  · intro hall
-    have hG : Simple G := hall G Relation.ReflTransGen.refl
-    rw [dif_pos hG, decide_eq_true_iff]
-    rintro H k ⟨p, -⟩ hO
-    obtain ⟨H', hM, hns⟩ := OMA.X457629.obs_bad H.val hO
-    exact hns (hall H' ((OMA.X457629.walk_rtg p).tail hM))
+  by_cases hs : Simple G
+  · rw [OMA.s457629_passes hs]
+    constructor
+    · intro h H hp
+      have hr : ∃ hH : Simple H, (simpleMoves m).Reachable ⟨G, hs⟩ ⟨H, hH⟩ := by
+        induction hp with
+        | refl => exact ⟨hs, SimpleGraph.Reachable.rfl⟩
+        | @tail J K _ hm ih =>
+          obtain ⟨hj,hjR⟩ := ih
+          have hk := OMA.s457629_step hj (h ⟨J,hj⟩ hjR) hm
+          let A : SimpleState m := ⟨J,hj⟩
+          let B : SimpleState m := ⟨K,hk⟩
+          change (simpleMoves m).Reachable ⟨G, hs⟩ A at hjR
+          refine ⟨hk, ?_⟩
+          change (simpleMoves m).Reachable ⟨G, hs⟩ B
+          by_cases he : A = B
+          · rwa [← he]
+          · exact hjR.trans (SimpleGraph.Adj.reachable (G := simpleMoves m) ⟨he,hm⟩)
+      exact hr.choose
+    · intro h B hb ho
+      obtain ⟨H,hm,hn⟩ := OMA.s457629_obstruct ho
+      exact hn (h H ((OMA.s457629_reach _ _ hb).tail hm))
+  · simp only [passes, dif_neg hs, Bool.false_eq_true, false_iff]
+    exact fun h => hs (h G .refl)

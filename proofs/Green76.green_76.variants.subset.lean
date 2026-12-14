@@ -26,17 +26,12 @@ lemma q3 {k d : ℕ} (hkd : k ≤ d) (S : Finset (Fin d)) (hS : k ≤ S.card) :
       constructor
       · intro ht
         exact ⟨⟨t.val, ht⟩, rfl⟩
-      · rintro ⟨a, rfl⟩
-        exact a.isLt
+      · grind
     rw [q82, Finset.card_map, Finset.card_univ, Fintype.card_fin]
-  have hK_card' : Fintype.card {x : Fin d // x ∈ K} = k := by
-    rw [Fintype.card_coe, q70]
-  have q101' : Fintype.card {x : Fin d // x ∈ T} = k := by
-    rw [Fintype.card_coe, hTcard]
-  have hKc_card : Fintype.card {x : Fin d // x ∉ K} = d - k := by
-    rw [Fintype.card_subtype_compl, hK_card', Fintype.card_fin]
-  have hTc_card : Fintype.card {x : Fin d // x ∉ T} = d - k := by
-    rw [Fintype.card_subtype_compl, q101', Fintype.card_fin]
+  have hK_card' : Fintype.card {x : Fin d // x ∈ K} = k := by simp_all
+  have q101' : Fintype.card {x : Fin d // x ∈ T} = k := by aesop
+  have hKc_card : Fintype.card {x : Fin d // x ∉ K} = d - k := by simp_all
+  have hTc_card : Fintype.card {x : Fin d // x ∉ T} = d - k := by aesop
   let e1 : {x : Fin d // x ∈ K} ≃ {x : Fin d // x ∈ T} :=
     Fintype.equivOfCardEq (hK_card'.trans q101'.symm)
   let e2 : {x : Fin d // x ∉ K} ≃ {x : Fin d // x ∉ T} :=
@@ -62,13 +57,8 @@ lemma q3 {k d : ℕ} (hkd : k ≤ d) (S : Finset (Fin d)) (hS : k ≤ S.card) :
       simp only [q35, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_neg x.property,
         Equiv.sumCongr_apply, Sum.map_inr, Equiv.sumCompl_apply_inr] at hx
       exact e2.injective (Subtype.ext hx)
-    exact Prod.ext h1 h2
-  have q66 : ∀ p, ∀ t : Fin d, t.val < k → q35 p t ∈ S := by
-    intro ⟨p1, p2⟩ t ht
-    have htK : t ∈ K := by simp [K, ht]
-    simp only [q35, Equiv.trans_apply, Equiv.sumCompl_symm_apply_of_pos htK,
-      Equiv.sumCongr_apply, Sum.map_inl, Equiv.sumCompl_apply_inl]
-    exact hTS (e1 (p1 ⟨t, htK⟩)).property
+    grind
+  have q66 : ∀ p, ∀ t : Fin d, t.val < k → q35 p t ∈ S := by aesop
   let goodSet := Finset.univ.filter (fun σ : Equiv.Perm (Fin d) =>
     ∀ t : Fin d, t.val < k → σ t ∈ S)
   let badSet := Finset.univ.filter (fun σ : Equiv.Perm (Fin d) =>
@@ -77,24 +67,17 @@ lemma q3 {k d : ℕ} (hkd : k ≤ d) (S : Finset (Fin d)) (hS : k ≤ S.card) :
     have q77 : Finset.univ.image q35 ⊆ goodSet := by
       intro σ hσ
       rcases Finset.mem_image.mp hσ with ⟨p, _, rfl⟩
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, q66 p⟩
+      grind
     have q110 : (Finset.univ.image q35).card = k.factorial * (d - k).factorial := by
       rw [Finset.card_image_of_injective _ q67, Finset.card_univ, Fintype.card_prod,
         Fintype.card_perm, Fintype.card_perm, hK_card', hKc_card]
     rw [← q110]
     exact Finset.card_le_card q77
-  have q106 : goodSet.card + badSet.card = Fintype.card (Equiv.Perm (Fin d)) := by
-    rw [← Finset.card_univ]
-    exact Finset.card_filter_add_card_filter_not _
-  have q86 : badSet.card ≤ d.factorial - k.factorial * (d - k).factorial := by
-    have hperm : Fintype.card (Equiv.Perm (Fin d)) = d.factorial := by
-      rw [Fintype.card_perm, Fintype.card_fin]
-    omega
+  have q106 : goodSet.card + badSet.card = Fintype.card (Equiv.Perm (Fin d)) := by grind [Finset.card_univ, Finset.card_filter_add_card_filter_not]
+  have q86 : badSet.card ≤ d.factorial - k.factorial * (d - k).factorial := by grind [Fintype.card_perm, Fintype.card_fin]
   have q92 : (0 : ℝ) < (d.choose k : ℝ) := by
     exact_mod_cast Nat.choose_pos hkd
-  have q26 : d.choose k * (k.factorial * (d - k).factorial) = d.factorial := by
-    rw [← mul_assoc]
-    exact Nat.choose_mul_factorial_mul_factorial hkd
+  have q26 : d.choose k * (k.factorial * (d - k).factorial) = d.factorial := by grind [mul_assoc, Nat.choose_mul_factorial_mul_factorial]
   have q80 : (d.choose k : ℝ) * ((k.factorial * (d - k).factorial : ℕ) : ℝ) =
       (d.factorial : ℝ) := by
     exact_mod_cast q26
@@ -108,8 +91,7 @@ lemma q3 {k d : ℕ} (hkd : k ≤ d) (S : Finset (Fin d)) (hS : k ≤ S.card) :
       exact_mod_cast q86
     rwa [Nat.cast_sub hle] at h1
   rw [q93]
-  have q109 : ((k.factorial * (d - k).factorial : ℕ) : ℝ) = (d.factorial : ℝ) / (d.choose k : ℝ) := by
-    rw [eq_div_iff (ne_of_gt q92), mul_comm, q80]
+  have q109 : ((k.factorial * (d - k).factorial : ℕ) : ℝ) = (d.factorial : ℝ) / (d.choose k : ℝ) := by grind
   rw [q109] at q96
   have hrhs : (1 - 1 / (d.choose k : ℝ)) * (d.factorial : ℝ) =
       (d.factorial : ℝ) - (d.factorial : ℝ) / (d.choose k : ℝ) := by ring
@@ -273,17 +255,14 @@ lemma q10 (d D : ℕ) (hd : 0 < d) :
       obtain ⟨u2, y1, y2, hg1, hg2, hlt⟩ := ih hh ω hle' u1 r1 r2 hr
       let u3 : Fin (d ^ (D - (h2 + 1))) := ⟨u2.val / d, by
         have q77 : D - h2 = (D - (h2 + 1)) + 1 := by omega
-        have hu2 : u2.val < d ^ (D - (h2 + 1)) * d := by
-          have q51 : u2.val < d ^ (D - h2) := u2.isLt
-          rw [← pow_succ, ← q77]
-          exact q51
+        have hu2 : u2.val < d ^ (D - (h2 + 1)) * d := by grind
         exact Nat.div_lt_of_lt_mul (by rwa [mul_comm])⟩
       let c : Fin d := ⟨u2.val % d, Nat.mod_lt _ hd⟩
       have q43 : q5 d D h2 hh2 u3 c = u2 := by
         ext
         simp only [q5, u3, c]
         have := Nat.div_add_mod u2.val d
-        linarith
+        grind
       let j1 := (ord d D hh ω u2).symm y1
       let j2 := (ord d D hh ω u2).symm y2
       have q88 : ord d D hh ω (q5 d D h2 hh2 u3 c) j1 = y1 := by
@@ -326,11 +305,7 @@ lemma final_perm_strictMono_on_node (d D : ℕ) (hd : 0 < d) (ωD : q4 d D D)
     π x1 < π x2 := by
   intro π x1 x2
   obtain ⟨u2, y1, y2, hg1, hg2, hlt⟩ := q10 d D hd (le_refl D) ωD hh u r1 r2 hr
-  have hu2 : u2 = ⟨0, by simp⟩ := by
-    ext
-    have := u2.isLt
-    simp at this
-    omega
+  have hu2 : u2 = ⟨0, by simp⟩ := by grind
   subst hu2
   have hy1 : y1 = x1 := by
     ext
@@ -403,16 +378,12 @@ lemma q14 {k d D h : ℕ} (hk : 1 ≤ k) (hd : d = 4 * k) (hh : h + 1 ≤ D)
           (ord d D (Nat.le_of_succ_le hh) ω (q5 d D h hh u1 c1) j1).val =
           (u2.val * d + c2.val) * d ^ h +
           (ord d D (Nat.le_of_succ_le hh) ω (q5 d D h hh u2 c2) j2).val := q21
-      rw [← q74, q21', q68]
+      grind
     have hc1 := c1.isLt
     have hc2 := c2.isLt
     have q105 : u1 = u2 := by
       ext
-      have h1 : (u1.val * d + c1.val) / d = u1.val := by
-        rw [mul_comm _ d, Nat.mul_add_div q30, Nat.div_eq_of_lt hc1, add_zero]
-      have h2 : (u2.val * d + c2.val) / d = u2.val := by
-        rw [mul_comm _ d, Nat.mul_add_div q30, Nat.div_eq_of_lt hc2, add_zero]
-      rw [← h1, hq, h2]
+      nlinarith
     subst q105
     have q46 : c1 = c2 := by ext; omega
     subst q46
@@ -425,13 +396,11 @@ lemma q14 {k d D h : ℕ} (hk : 1 ≤ k) (hd : d = 4 * k) (hh : h + 1 ≤ D)
           (ord d D (Nat.le_of_succ_le hh) ω (q5 d D h hh u1 c1) j2).val := q21
       omega
     have q103 : j1 = j2 := (ord d D (Nat.le_of_succ_le hh) ω (q5 d D h hh u1 c1)).injective q55
-    subst q103
-    rfl
+    grind
   have q32 : Fintype.card (idx × Fin d) = d ^ D := by
     simp only [idx, Fintype.card_prod, Fintype.card_fin]
     rw [← pow_add, ← pow_succ]
-    congr 1
-    omega
+    grind
   have hφ_bij : Function.Bijective φ :=
     (Fintype.bijective_iff_injective_and_card φ).mpr ⟨hφ_inj, by rw [q32, Fintype.card_fin]⟩
   have q45 : ∑ p : idx, (S p).card = B.card := by
@@ -449,15 +418,14 @@ lemma q14 {k d D h : ℕ} (hk : 1 ≤ k) (hd : d = 4 * k) (hh : h + 1 ≤ D)
     ext x
     simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
-    · rintro ⟨q, hq, rfl⟩; exact hq
+    · grind
     · intro hx
       obtain ⟨q, rfl⟩ := hφ_bij.2 x
       exact ⟨q, hx, rfl⟩
   have hN : Fintype.card idx = d ^ (D - 1) := by
     simp only [idx, Fintype.card_prod, Fintype.card_fin]
     rw [← pow_add]
-    congr 1
-    omega
+    grind
   have q17 : ∑ p : idx, (S p).card ≤ R.card * d + Fintype.card idx * k := by
     calc ∑ p : idx, (S p).card
         = ∑ p ∈ R, (S p).card + ∑ p ∈ Rᶜ, (S p).card := by
@@ -467,17 +435,14 @@ lemma q14 {k d D h : ℕ} (hk : 1 ≤ k) (hd : d = 4 * k) (hh : h + 1 ≤ D)
           · refine Finset.sum_le_sum fun p _ => ?_
             exact (Finset.card_le_univ _).trans (by simp)
           · refine Finset.sum_le_sum fun p hp => ?_
-            have q28 : ¬ k ≤ (S p).card := by
-              simpa [R] using hp
+            have q28 : ¬ k ≤ (S p).card := by aesop
             omega
       _ = R.card * d + Rᶜ.card * k := by simp
       _ ≤ R.card * d + Fintype.card idx * k := by
           apply Nat.add_le_add_left
           exact Nat.mul_le_mul_right k (Finset.card_le_univ _)
-  have q54 : d ^ D = d ^ (D - 1) * d := by
-    conv_lhs => rw [show D = (D - 1) + 1 by omega, pow_succ]
+  have q54 : d ^ D = d ^ (D - 1) * d := by aesop
   rw [q45, hN] at q17
-  have hB' : d ^ (D - 1) * d ≤ 2 * B.card := by rw [← q54]; exact hB
   nlinarith
 
 open Classical in
@@ -492,11 +457,8 @@ lemma q15 {k d D h : ℕ} (hk : 1 ≤ k) (hd : d = 4 * k) (hh : h + 1 ≤ D)
   have q100 : 0 ≤ c := by
     have h1 : (1 : ℝ) ≤ (d.choose k : ℝ) := by exact_mod_cast q37
     have h2 : 1 / (d.choose k : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; exact h1
-    linarith
-  have q108 : c ≤ 1 := by
-    have h1 : (0 : ℝ) < (d.choose k : ℝ) := by exact_mod_cast q37
-    have h2 : 0 ≤ 1 / (d.choose k : ℝ) := by positivity
-    linarith
+    grind
+  have q108 : c ≤ 1 := by aesop
   let idx := Fin (d ^ (D - (h + 1))) × Fin (d ^ h)
   let S (p : idx) : Finset (Fin d) :=
     Finset.univ.filter (fun c0 : Fin d =>
@@ -517,7 +479,7 @@ lemma q15 {k d D h : ℕ} (hk : 1 ≤ k) (hd : d = 4 * k) (hh : h + 1 ≤ D)
       refine ⟨u, j, fun t ht => ?_⟩
       have q78 : σ u j t ∈ S (u, j) := hgood t ht
       exact (Finset.mem_filter.mp q78).2
-    · intro σ1 _ σ2 _ h; exact eLevel.injective h
+    · simp
     · intro f hf
       refine ⟨eLevel.symm f, ?_, eLevel.apply_symm_apply f⟩
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
@@ -554,17 +516,13 @@ lemma q15 {k d D h : ℕ} (hk : 1 ≤ k) (hd : d = 4 * k) (hh : h + 1 ≤ D)
     simp
   have q53 : d ^ (D - 1) / 4 ≤ R.card := by
     have h4R := q14 hk hd hh ω B hB
-    have h4R' : d ^ (D - 1) ≤ 4 * R.card := by
-      convert h4R using 2
-    omega
+    grind
   have q42 : c ^ R.card ≤ c ^ (d ^ (D - 1) / 4) :=
     pow_le_pow_of_le_one q100 q108 q53
   calc (∏ p : idx, ((Finset.univ.filter (fun σ : Equiv.Perm (Fin d) =>
           ¬ ∀ t : Fin d, t.val < k → σ t ∈ S p)).card : ℝ))
-      ≤ c ^ R.card * ∏ _p : idx, (Fintype.card (Equiv.Perm (Fin d)) : ℝ) := by
-        rw [← q79]; exact q59
-    _ ≤ c ^ (d ^ (D - 1) / 4) * ∏ _p : idx, (Fintype.card (Equiv.Perm (Fin d)) : ℝ) := by
-        exact mul_le_mul_of_nonneg_right q42 (Finset.prod_nonneg fun _ _ => Nat.cast_nonneg _)
+      ≤ c ^ R.card * ∏ _p : idx, (Fintype.card (Equiv.Perm (Fin d)) : ℝ) := by grind
+    _ ≤ c ^ (d ^ (D - 1) / 4) * ∏ _p : idx, (Fintype.card (Equiv.Perm (Fin d)) : ℝ) := by nlinarith
 
 open Classical in
 lemma q16 {k d D : ℕ} (hk : 1 ≤ k) (hd : d = 4 * k)
@@ -598,7 +556,7 @@ lemma q16 {k d D : ℕ} (hk : 1 ≤ k) (hd : d = 4 * k)
       rw [q84, Fintype.sum_prod_type, Finset.sum_filter]
       refine Finset.sum_congr rfl fun ω _ => ?_
       by_cases hω : q12 k d D hh' ω B
-      · simp [hω, Finset.card_filter]
+      · grind [Finset.card_filter]
       · simp [hω]
     rw [q81, Nat.cast_sum]
     have q17 :
@@ -614,7 +572,7 @@ lemma q16 {k d D : ℕ} (hk : 1 ≤ k) (hd : d = 4 * k)
     have q100 : 0 ≤ c := by
       have h1 : (1 : ℝ) ≤ (d.choose k : ℝ) := by exact_mod_cast q37
       have h2 : 1 / (d.choose k : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; exact h1
-      linarith
+      grind
     have q50 : 0 ≤ c ^ (d ^ (D - 1) / 4) * (Fintype.card (Level d D h) : ℝ) := by
       positivity
     have q98 : (Fintype.card (q4 d D (h + 1)) : ℝ) =
@@ -638,31 +596,28 @@ lemma exists_good_state (k : ℕ) (hk : 1 ≤ k) :
   classical
   intro d
   have hkd : k ≤ d := by omega
-  have hd_ge4 : 4 ≤ d := by omega
   have q47 : 1 < d.choose k := by
     have hpos1 : 1 ≤ (d - 1).choose k := Nat.choose_pos (by omega)
     have hpos2 : 1 ≤ (d - 1).choose (k - 1) := Nat.choose_pos (by omega)
     have hrec : d.choose k = (d - 1).choose (k - 1) + (d - 1).choose k := by
       have h0 := Nat.choose_succ_succ (d - 1) (k - 1)
-      rw [Nat.succ_eq_add_one, Nat.succ_eq_add_one,
-        show (d - 1) + 1 = d by omega, show (k - 1) + 1 = k by omega] at h0
-      exact h0
+      grind
     omega
   let c : ℝ := 1 - 1 / (d.choose k : ℝ)
   have q100 : 0 ≤ c := by
     have h1 : (1 : ℝ) < (d.choose k : ℝ) := by exact_mod_cast q47
     have h2 : 1 / (d.choose k : ℝ) ≤ 1 := by rw [div_le_one (by linarith)]; linarith
-    linarith
+    grind
   have q91 : c < 1 := by
-    have h1 : (0 : ℝ) < (d.choose k : ℝ) := by exact_mod_cast lt_trans Nat.zero_lt_one q47
+    have h1 : (0 : ℝ) < (d.choose k : ℝ) := by positivity
     have h2 : 0 < 1 / (d.choose k : ℝ) := by positivity
-    linarith
+    grind
   obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one (show (0 : ℝ) < 1 / 2 by norm_num) q91
   have hM_pos : 1 ≤ M := by
     by_contra h
     have hM0 : M = 0 := by omega
     subst hM0
-    norm_num at hM
+    grind
   let D := 4 * d * M
   have q19 : 1 ≤ D := by
     have : 4 * d ≥ 1 := by omega
@@ -676,13 +631,9 @@ lemma exists_good_state (k : ℕ) (hk : 1 ≤ k) :
   have q111 : d ^ (D - 1) / 4 * D = M * d ^ D := by
     have hd4 : 4 ∣ d := ⟨k, rfl⟩
     have q97 : 4 ∣ d ^ (D - 1) := by
-      have hD_ge2 : 2 ≤ D := by
-        have : 4 * d ≥ 16 := by omega
-        dsimp only [D]
-        nlinarith
-      have hD1 : 1 ≤ D - 1 := by omega
+      have hD_ge2 : 2 ≤ D := by grind
       rw [show D - 1 = (D - 2) + 1 by omega, pow_succ]
-      exact dvd_mul_of_dvd_right hd4 _
+      grind
     have q18 : d ^ (D - 1) / 4 * 4 = d ^ (D - 1) := Nat.div_mul_cancel q97
     have q54 : d ^ (D - 1) * d = d ^ D := by
       conv_rhs => rw [show D = (D - 1) + 1 by omega, pow_succ]
@@ -700,8 +651,7 @@ lemma exists_good_state (k : ℕ) (hk : 1 ≤ k) :
         | succ h ih =>
           rcases ih with ⟨ω⟩
           exact ⟨(ω, fun _ _ => Equiv.refl _)⟩
-      haveI : Nonempty (q4 d D D) := hne D
-      exact_mod_cast Fintype.card_pos
+      positivity
     have hle1 : (unionBad.card : ℝ) ≤
         ∑ B ∈ goodB, ((Finset.univ.filter (fun ω : q4 d D D => q12 k d D (le_refl D) ω B)).card : ℝ) := by
       exact_mod_cast Finset.card_biUnion_le
@@ -724,8 +674,7 @@ lemma exists_good_state (k : ℕ) (hk : 1 ≤ k) :
     have hstrict : (goodB.card : ℝ) * ((c ^ M) ^ (d ^ D) * (Fintype.card (q4 d D D) : ℝ)) <
         (2 : ℝ) ^ (d ^ D) * ((1 / 2 : ℝ) ^ (d ^ D) * (Fintype.card (q4 d D D) : ℝ)) := by
       by_cases h0 : goodB.card = 0
-      · rw [h0, Nat.cast_zero, zero_mul]
-        positivity
+      · simp_all
       · have q23 : (0 : ℝ) < (goodB.card : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero h0
         have q89 : (goodB.card : ℝ) * ((c ^ M) ^ (d ^ D) * (Fintype.card (q4 d D D) : ℝ)) <
             (goodB.card : ℝ) * ((1 / 2 : ℝ) ^ (d ^ D) * (Fintype.card (q4 d D D) : ℝ)) := by
@@ -738,10 +687,8 @@ lemma exists_good_state (k : ℕ) (hk : 1 ≤ k) :
         (Fintype.card (q4 d D D) : ℝ) := by
       rw [← mul_assoc, ← mul_pow]
       norm_num
-    linarith
-  have q60 : unionBad.card < (Finset.univ : Finset (q4 d D D)).card := by
-    rw [Finset.card_univ]
-    exact_mod_cast q61
+    grind
+  have q60 : unionBad.card < (Finset.univ : Finset (q4 d D D)).card := by aesop
   obtain ⟨ωD, _, hωD⟩ := Finset.exists_mem_notMem_of_card_lt_card q60
   refine ⟨ωD, fun B hB hall => hωD ?_⟩
   exact Finset.mem_biUnion.mpr ⟨B, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hB⟩,
@@ -800,22 +747,13 @@ theorem OMA.solution : type_of% @Green76.green_76.variants.subset := by
   obtain ⟨A', hA'sub, hA'card, hhit⟩ := hk A
   let S' : Finset (Fin (d ^ D)) := Finset.univ.filter (fun x => pt x ∈ A')
   have hS'_card : S'.card = A'.card := by
-    have q49 : S'.image pt = A' := by
-      ext p
-      simp only [Finset.mem_image, S', Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨x, hx, rfl⟩; exact hx
-      · intro hp
-        obtain ⟨x, _, rfl⟩ := Finset.mem_image.mp (hA'sub hp)
-        exact ⟨x, hp, rfl⟩
+    have q49 : S'.image pt = A' := by grind
     rw [← q49, Finset.card_image_of_injective _ hpt_inj]
   let B : Finset (Fin (d ^ D)) := S'ᶜ
   have q56 : d ^ D ≤ 2 * B.card := by
     have hcomp : B.card + S'.card = d ^ D := by
       rw [Finset.card_compl, Fintype.card_fin]
-      have hle : S'.card ≤ d ^ D := (Finset.card_le_univ _).trans (by simp)
       omega
-    rw [q107] at hA'card
     omega
   have q27 := hωD B q56
   obtain ⟨h, hh, hgood⟩ := OMA.Green76Proof.not_allBad_exists_goodBlock (le_refl D) ωD B q27
@@ -831,7 +769,7 @@ theorem OMA.solution : type_of% @Green76.green_76.variants.subset := by
     change OMA.Green76Proof.globalLeaf d D (h + 1) hh u
       (OMA.Green76Proof.ord d D hh (pSt.1, pSt.2) u (finProdFinEquiv (j, t))) ∈ B
     rw [hgx]
-    exact hbt
+    omega
   let q25 : Fin d := ⟨0, q30⟩
   let q31 : Fin d := ⟨k - 1, by omega⟩
   let a : ℝ × ℝ := (((u.val * d ^ (h + 1) : ℕ) : ℝ), ((π (q41 q25)).val : ℝ))
@@ -844,8 +782,8 @@ theorem OMA.solution : type_of% @Green76.green_76.variants.subset := by
     · rintro ⟨⟨hax, hay⟩, ⟨hbx, hby⟩⟩
       have hax_nat : u.val * d ^ (h + 1) ≤ x.val := by dsimp only [a, pt] at hax; exact_mod_cast hax
       have hbx_nat : x.val ≤ (u.val + 1) * d ^ (h + 1) - 1 := by dsimp only [b, pt] at hbx; exact_mod_cast hbx
-      have q76 : (π (q41 q25)).val ≤ (π x).val := by dsimp only [a, pt] at hay; exact_mod_cast hay
-      have q71 : (π x).val ≤ (π (q41 q31)).val := by dsimp only [b, pt] at hby; exact_mod_cast hby
+      have q76 : (π (q41 q25)).val ≤ (π x).val := by aesop
+      have q71 : (π x).val ≤ (π (q41 q31)).val := by aesop
       let x' : Fin (d ^ (h + 1)) := ⟨x.val - u.val * d ^ (h + 1), by
         have q106 : u.val * d ^ (h + 1) + d ^ (h + 1) = (u.val + 1) * d ^ (h + 1) := by ring
         omega⟩
@@ -859,20 +797,18 @@ theorem OMA.solution : type_of% @Green76.green_76.variants.subset := by
         by_contra hlt
         have hlt' : r < q57 q25 := lt_of_not_ge hlt
         have q36 := OMA.Green76Proof.final_perm_strictMono_on_node d D q30 ωD hh u r (q57 q25) hlt'
-        have q36' : π x < π (q41 q25) := by simpa only [← q99, q41, pSt] using q36
-        exact absurd q36' (not_lt_of_ge q76)
+        grind
       have q64 : r ≤ q57 q31 := by
         by_contra hlt
         have hlt' : q57 q31 < r := lt_of_not_ge hlt
         have q36 := OMA.Green76Proof.final_perm_strictMono_on_node d D q30 ωD hh u (q57 q31) r hlt'
-        have q36' : π (q41 q31) < π x := by simpa only [← q99, q41, pSt] using q36
-        exact absurd q36' (not_lt_of_ge q71)
+        grind
       have hr_lo_val : d * j.val ≤ r.val := by
         have : 0 + d * j.val ≤ r.val := q39
         omega
       have hr_hi_val : r.val ≤ (k - 1) + d * j.val := q64
       let t : Fin d := ⟨r.val - d * j.val, by omega⟩
-      have q20 : t.val < k := by simp only [t]; omega
+      have q20 : t.val < k := by grind
       have q63 : r = q57 t := by
         ext
         change r.val = (r.val - d * j.val) + d * j.val
@@ -882,7 +818,7 @@ theorem OMA.solution : type_of% @Green76.green_76.variants.subset := by
     · rintro ⟨t, ht, rfl⟩
       have q38 : q57 q25 ≤ q57 t := by
         change 0 + d * j.val ≤ t.val + d * j.val
-        omega
+        simp
       have q95 : q57 t ≤ q57 q31 := by
         change t.val + d * j.val ≤ (k - 1) + d * j.val
         omega
@@ -896,12 +832,10 @@ theorem OMA.solution : type_of% @Green76.green_76.variants.subset := by
         · exact le_of_lt (OMA.Green76Proof.final_perm_strictMono_on_node d D q30 ωD hh u (q57 t) (q57 q31) hlt)
       have q22 : u.val * d ^ (h + 1) ≤ (q41 t).val := by
         simp only [q41, OMA.Green76Proof.globalLeaf]
-        omega
+        simp
       have q73 : (q41 t).val ≤ (u.val + 1) * d ^ (h + 1) - 1 := by
         simp only [q41, OMA.Green76Proof.globalLeaf]
-        have hlt := (OMA.Green76Proof.ord d D hh pSt u (q57 t)).isLt
-        have q106 : u.val * d ^ (h + 1) + d ^ (h + 1) = (u.val + 1) * d ^ (h + 1) := by ring
-        omega
+        grind
       refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
       · dsimp only [a, pt]; exact_mod_cast q22
       · dsimp only [a, pt]; exact_mod_cast q40
@@ -927,13 +861,12 @@ theorem OMA.solution : type_of% @Green76.green_76.variants.subset := by
         ext; omega
       have hr : q57 t1 = q57 t2 := (OMA.Green76Proof.ord d D hh pSt u).injective q48
       have hp : (j, t1) = (j, t2) := finProdFinEquiv.injective hr
-      exact congrArg Prod.snd hp
+      grind
     have q77 : T.image (fun t => pt (q41 t)) ⊆ A.filter (fun p => p ∈ Set.Icc a b) := by
       intro p hp
       rcases Finset.mem_image.mp hp with ⟨t, ht, rfl⟩
-      have ht' : t.val < k := (Finset.mem_filter.mp ht).2
       refine Finset.mem_filter.mpr ⟨Finset.mem_image.mpr ⟨q41 t, Finset.mem_univ _, rfl⟩, ?_⟩
-      exact (q102 (q41 t)).mpr ⟨t, ht', rfl⟩
+      grind
     have q110 : (T.image (fun t => pt (q41 t))).card = k := by
       have q44 : Function.Injective (fun t => pt (q41 t)) := hpt_inj.comp q34
       rw [Finset.card_image_of_injective T q44, q101]

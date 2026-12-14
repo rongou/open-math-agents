@@ -104,6 +104,10 @@ rej="$T/out/rej.tsv"
 grep -q "^11	$H1	" "$rej"                       # the rejection, as before
 grep -q "^12	$H2	" "$rej" && grep -q "^13	$H3	" "$rej"   # the acceptances: skipped by the shards
 ! grep -q "^14	" "$rej"                           # older than the look-back for green runs
+# Success must be distinguishable from rejection, even after the next checkpoint.
+grep -q "^12	$H2	.*	green$" "$rej"
+grep -q "^12	$H2	.*	green$" "$T/out/done.tsv"
+! grep -q "^11	$H1	" "$T/out/done.tsv"
 # 15-minute slices, newest first: the failure listing reaches back 6 h before the cursor, the success listing 1 h
 grep 'status=failure' "$T/calls" | head -n 1 | grep -q "created=$(iso $((now - 900)))..$(iso "$now")"
 grep 'status=failure' "$T/calls" | tail -n 1 | grep -q "created=$(iso $((cursor - 21600)))..$(iso $((cursor - 21600 + 900)))"
@@ -228,4 +232,49 @@ grep -q "^7	$H6	" "$T/out/rej.tsv"
 cmp "$T/control-rej" "$T/out/rej.tsv"
 cmp "$T/control-cursor" "$T/out/cursor"
 [[ ! -e "$T/out/rejection-gaps.tsv" ]]
+# The route discovery (batch_check.sh discover, in the background) is waited for up to CENSUS_DISCOVERY_WAIT (real
+# seconds, at least 60) from its start, then published; past the wait it is stopped and what it wrote is published;
+# without a wait it is stopped as soon as the census ends, as before. The previous census's head answers are kept for
+# heads it did not reach.
+mkdir -p "$T/gw/tools"
+cat > "$T/gw/tools/batch_check.sh" <<'EOF2'
+#!/usr/bin/env bash
+[[ $1 == discover ]] || exit 9
+echo "${BATCH_DEADLINE:-unset}" > "$FAKE/discover.deadline"
+command sleep "${STUB_BEFORE:-0}"
+printf '5\t%s\t%s\tproofs/Five.lean\n' "$H8" "$H9" >> "$5"
+printf '%s\tx\tproofs/New.lean\n' "$H8" >> "$HEAD_CACHE_OUT"
+printf '5\t%s\tproofs/New.lean\n' "$H8" >> "$HEAD_ROUTES_OUT"
+command sleep "${STUB_AFTER:-0}"
+EOF2
+chmod +x "$T/gw/tools/batch_check.sh"
+mkdir -p "$T/prevh"; cp "$T/prev/cursor" "$T/prev/done.tsv" "$T/prev/rej.tsv" "$T/prev/verdicts.jsonl" "$T/prevh/"
+printf '%s\tx\tproofs/Old.lean\n%s\tx\tproofs/Kept.lean\n' "$H8" "$H9" > "$T/prevh/heads.tsv"
+printf '5\t%s\tproofs/Old.lean\n6\t%s\tproofs/Kept.lean\n' "$H8" "$H9" > "$T/prevh/head-routes.tsv"
+(cd "$T/prevh" && python3 -c 'import zipfile; z=zipfile.ZipFile("prev.zip","w"); [z.write(f) for f in ("cursor","done.tsv","rej.tsv","verdicts.jsonl","heads.tsv","head-routes.tsv")]')
+# (a) waited for: a wait under 60 s counts as 60, the discovery's deadline 30 s before its end
+t0=$EPOCHSECONDS
+run env GITHUB_WORKSPACE="$T/gw" CHECKPOINT_ZIP="$T/prevh/prev.zip" CENSUS_DISCOVERY_BUDGET=60 CENSUS_DISCOVERY_WAIT=10 STUB_BEFORE=1 || { cat "$T/log"; exit 1; }
+t1=$EPOCHSECONDS
+grep -q "^5	$H8	$H9	proofs/Five.lean\$" "$T/out/discovery.tsv" && grep -q "census: 1 shared exact routes" "$T/log" || { echo "discovery not waited for"; cat "$T/log"; exit 1; }
+d=$(cat "$T/discover.deadline"); (( d >= t0 + 30 && d <= t1 + 30 )) || { echo "discovery deadline $d (census $t0-$t1)"; exit 1; }
+grep -q "^$H8	x	proofs/New.lean\$" "$T/out/heads.tsv" && grep -q "^$H9	x	proofs/Kept.lean\$" "$T/out/heads.tsv" &&
+  ! grep -q "proofs/Old.lean" "$T/out/heads.tsv" || { echo "head answers not merged"; cat "$T/out/heads.tsv"; exit 1; }
+# (head routes are not carried: only what this discovery described)
+grep -q "^5	$H8	proofs/New.lean\$" "$T/out/head-routes.tsv" && ! grep -q "Kept.lean\|Old.lean" "$T/out/head-routes.tsv" ||
+  { echo "head routes carried"; cat "$T/out/head-routes.tsv"; exit 1; }
+# (the kept answers are capped, newest last)
+run env GITHUB_WORKSPACE="$T/gw" CHECKPOINT_ZIP="$T/prevh/prev.zip" CENSUS_DISCOVERY_BUDGET=60 CENSUS_DISCOVERY_WAIT=10 CENSUS_HEAD_CACHE_MAX=1 || { cat "$T/log"; exit 1; }
+[[ $(wc -l < "$T/out/heads.tsv") == 1 ]] && grep -q "^$H8	x	proofs/New.lean\$" "$T/out/heads.tsv" || { echo "head answers not capped"; cat "$T/out/heads.tsv"; exit 1; }
+# (b) past the wait (60 s): stopped, what it wrote published
+t0=$EPOCHSECONDS
+run env GITHUB_WORKSPACE="$T/gw" CENSUS_DISCOVERY_BUDGET=600 CENSUS_DISCOVERY_WAIT=60 STUB_AFTER=600 || { cat "$T/log"; exit 1; }
+el=$(( EPOCHSECONDS - t0 ))
+grep -q "route discovery still running after .*: stopped" "$T/log" && grep -q "census: 1 shared exact routes" "$T/log" && (( el >= 60 && el < 120 )) ||
+  { echo "discovery past its wait (${el}s)"; cat "$T/log"; exit 1; }
+# (c) no wait: stopped as soon as the census ends, before it wrote anything
+rm -f "$T/discover.deadline"
+run env GITHUB_WORKSPACE="$T/gw" CENSUS_DISCOVERY_BUDGET=60 STUB_BEFORE=60 || { cat "$T/log"; exit 1; }
+grep -q "census: 0 shared exact routes" "$T/log" && [[ $(cat "$T/discover.deadline" 2> /dev/null || echo 0) == 0 ]] ||
+  { echo "no wait: discovery not stopped at once"; cat "$T/log"; exit 1; }
 echo "batch census: newest-first slices, retries, window splits, listing budgets, always-finish (bootstrap and all-fail) and exact-head recovery after a pagination failure passed."

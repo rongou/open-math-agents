@@ -19,8 +19,7 @@ private lemma seq_apply (n : ℕ) : (seq n).val.val UpperHalfPlane.I =
 private lemma seq_injective : Function.Injective seq := by
   intro m n h
   have hh := congrArg (fun g : G => (g.val.val UpperHalfPlane.I).re) h
-  rw [seq_apply, seq_apply] at hh
-  exact_mod_cast (show (m : ℝ) = n by simpa using hh)
+  exact_mod_cast (show (m : ℝ) = n by simpa [seq_apply] using hh)
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_473254.main) := by
   intro h
@@ -35,16 +34,15 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_473254.main) := by
   have hple : (0 : EReal) ≤ abscissa (pTerm G UpperHalfPlane.I) := by
     apply le_sInf
     rintro x ⟨s, rfl, hs⟩
-    change ((0 : ℝ) : EReal) ≤ (s : EReal)
-    rw [EReal.coe_le_coe_iff]
+    rw [← EReal.coe_zero, EReal.coe_le_coe_iff]
     by_contra! hn
     have hseq := hs.comp_injective seq_injective
     have hc : Summable (fun _ : ℕ => (1 : ℝ)) :=
-      hseq.of_nonneg_of_le (fun _ => zero_le_one) (fun n => by
-        change 1 ≤ Real.exp (-s * dist UpperHalfPlane.I ((seq n).val.val UpperHalfPlane.I))
-        exact Real.one_le_exp (mul_nonneg (neg_nonneg.mpr hn.le) dist_nonneg))
+      hseq.of_nonneg_of_le (fun _ => zero_le_one) (fun n =>
+        Real.one_le_exp (mul_nonneg (neg_nonneg.mpr hn.le) dist_nonneg))
     have hone : (1 : ℝ) = 0 := (summable_const_iff (1 : ℝ)).mp hc
     norm_num at hone
   have hbad : ((0 : ℝ) : EReal) ≤ ((-1 : ℝ) : EReal) := hple.trans (heq ▸ hqle)
   rw [EReal.coe_le_coe_iff] at hbad
   linarith
+

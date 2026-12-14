@@ -247,56 +247,6 @@ theorem encode_length {u v : List Bool} (h : u.length = v.length) (bs : List Boo
     change (block u v b ++ encode u v xs).length = (xs.length+1)*u.length
     rw [List.length_append, block_length h, ih, Nat.succ_mul, Nat.add_comm]
 
-theorem encode_fixed_injective {u v : List Bool} (hl : u.length = v.length) (hn : u ≠ v)
-    {xs ys : List Bool} (hlen : xs.length = ys.length) (he : encode u v xs = encode u v ys) :
-    xs = ys := by
-  induction xs generalizing ys with
-  | nil => cases ys <;> simp_all
-  | cons b xs ih =>
-    cases ys with
-    | nil => simp at hlen
-    | cons c ys =>
-      change block u v b ++ encode u v xs = block u v c ++ encode u v ys at he
-      obtain ⟨hb,ht⟩ := List.append_inj he ((block_length hl b).trans (block_length hl c).symm)
-      have hc : b = c := by cases b <;> cases c <;> simp_all [block, Ne.symm hn]
-      exact congrArg₂ List.cons hc (ih (by simpa using hlen) ht)
-
-theorem encode_identity {u v : List Bool} {k : ℕ} (h : IsIdentity k u v)
-    {xs ys : List Bool} (hlen : xs.length = ys.length) :
-    IsIdentity k (encode u v xs) (encode u v ys) := by
-  induction xs generalizing ys with
-  | nil => have : ys = [] := by simpa using hlen.symm
-           subst ys
-           intro _ _; rfl
-  | cons b xs ih =>
-    cases ys with
-    | nil => simp at hlen
-    | cons c ys =>
-      intro step q
-      have hbit (a : Bool) : (block u v a).foldl step q = u.foldl step q := by
-        cases a <;> simp [block, h step q]
-      change (block u v b ++ encode u v xs).foldl step q =
-        (block u v c ++ encode u v ys).foldl step q
-      rw [List.foldl_append, List.foldl_append, hbit, hbit]
-      exact ih (by simpa using hlen) step _
-
-theorem hard_cube {u v : List Bool} {k : ℕ} (hlen : u.length = v.length)
-    (hne : u ≠ v) (hid : IsIdentity k u v) (t p : ℕ) :
-    ∃ F : (Fin t → Bool) ↪ List Bool,
-      (∀ x, (F x).length = t * u.length + p) ∧ ∀ x y, IsIdentity k (F x) (F y) := by
-  let F : (Fin t → Bool) ↪ List Bool :=
-    { toFun := fun x => encode u v (List.ofFn x) ++ List.replicate p false
-      inj' := by
-        intro x y he
-        apply List.ofFn_injective
-        exact encode_fixed_injective hlen hne (by simp) ((List.append_left_inj _).mp he) }
-  refine ⟨F, ?_, ?_⟩
-  · intro x
-    change (encode u v (List.ofFn x) ++ List.replicate p false).length = _
-    simp [encode_length hlen]
-  · intro x y
-    exact (encode_identity hid (xs := List.ofFn x) (ys := List.ofFn y) (by simp)).append_right _
-
 end SWPHardCubes
 
 end
@@ -323,8 +273,6 @@ def D (k s : ℕ) : ℕ :=
 
 def M (k s : ℕ) : ℕ :=
   (8 * (k+2)^2 * (Y k s^3)^(H k s+1) * D k s^2 + 2) * (H k s+1) * (3*Y k s)
-
-theorem Y_pos {k : ℕ} (hk : 0 < k) (s : ℕ) : 0 < Y k s := pow_pos hk _
 
 theorem D_pos {k : ℕ} (hk : 0 < k) (s : ℕ) : 0 < D k s := by
   dsimp [D]
@@ -473,119 +421,6 @@ theorem return_word_log_bound {k a b L w : ℕ} (hk : 2 ≤ k)
     _ = (k+1)^(2+1+(a*radius k^3+1)+(b*radius k^3+1)) := by simp [pow_add]; ring
     _ ≤ _ := Nat.pow_le_pow_right (by omega) (by nlinarith)
 
-/-- Natural-number bound for the rounded length in the common-word theorem.
-`T` bounds the logarithm of the scenario count, rather than the count itself. -/
-theorem horizon_length_le {A D H I T : ℕ} (hA : 0 < A) (hD : 0 < D)
-    (hI : Real.log (2 * (I : ℝ)) ≤ (T : ℝ)) :
-    (⌈2 * Real.log (2 * (I : ℝ)) / ((1 / (A : ℝ)) ^ (H + 1) * (1 / (D : ℝ)) ^ 2)⌉₊ + 1) *
-      (H + 1) ≤ (2 * T * A ^ (H + 1) * D ^ 2 + 1) * (H + 1) := by
-  apply Nat.mul_le_mul_right
-  apply Nat.add_le_add_right
-  apply Nat.ceil_le.mpr
-  push_cast
-  have hA' : 0 < (A : ℝ) := by exact_mod_cast hA
-  have hD' : 0 < (D : ℝ) := by exact_mod_cast hD
-  apply (div_le_iff₀ (by positivity)).mpr
-  have he : (2 * (T : ℝ) * (A : ℝ) ^ (H + 1) * (D : ℝ) ^ 2) *
-      ((1 / (A : ℝ)) ^ (H + 1) * (1 / (D : ℝ)) ^ 2) = 2 * (T : ℝ) := by
-    simp only [one_div, inv_pow]
-    field_simp
-  rw [he]
-  linarith
-
-theorem scenario_log_quadratic {k I : ℕ} (hI : 0 < I)
-    (hsize : I ≤ (k+2) ^ (3 * (k+2))) :
-    Real.log (2 * (I : ℝ)) ≤ ((4*(k+2)^2 : ℕ) : ℝ) := by
-  let b := k+2
-  have hb : 2 ≤ b := by dsimp [b]; omega
-  have hmul : 2*I ≤ b^(3*b+1) := by
-    rw [pow_succ, Nat.mul_comm (b ^ _)]
-    exact Nat.mul_le_mul hb hsize
-  have hmul' : 2*(I : ℝ) ≤ (b : ℝ)^(3*b+1) := by exact_mod_cast hmul
-  have h := Real.log_le_log (by positivity : 0 < 2*(I : ℝ)) hmul'
-  rw [Real.log_pow] at h
-  have hle := mul_le_mul_of_nonneg_left (Real.log_le_self (Nat.cast_nonneg b))
-    (a := ((3*b+1 : ℕ) : ℝ)) (by positivity)
-  have hb' : (2 : ℝ) ≤ b := by exact_mod_cast hb
-  change _ ≤ ((4*b^2 : ℕ) : ℝ)
-  push_cast at hle h ⊢
-  nlinarith
-
-/-- Decode each uniform horizon letter into at most three period powers. -/
-theorem encoded_horizon_le_M {k s I A : ℕ} (hk : 0 < k) (hA : 0 < A)
-    (hcard : A ≤ Y k s ^ 3) (hI : Real.log (2*(I : ℝ)) ≤ ((4*(k+2)^2 : ℕ) : ℝ)) :
-    ((⌈2 * Real.log (2*(I : ℝ)) /
-        ((1/(A : ℝ))^(H k s+1) * (1/(D k s : ℝ))^2)⌉₊ + 1) * (H k s+1)) *
-        (3*Y k s) ≤ M k s := by
-  have h := horizon_length_le (H := H k s) hA (D_pos hk s) hI
-  apply (Nat.mul_le_mul_right (3*Y k s) h).trans
-  unfold M
-  apply Nat.mul_le_mul_right
-  apply Nat.mul_le_mul_right
-  have hpow := Nat.pow_le_pow_left hcard (H k s+1)
-  have hcoef : 2 * (4*(k+2)^2) = 8*(k+2)^2 := by ring
-  rw [hcoef]
-  gcongr <;> omega
-
-/-- If block denominators and the horizon are of orders `b^(a*r)` and
-`h*r`, and the stationary denominator is at most `b^(d*r^2)`, the
-flattened common word still has length at most `b^(C*r^2)`. -/
-theorem horizon_power_budget {b r a d h t j A D H I T : ℕ}
-    (hb : 2 ≤ b) (hr : 0 < r) (hA : 0 < A) (hD : 0 < D)
-    (hI : Real.log (2 * (I : ℝ)) ≤ (T : ℝ)) (hT : T ≤ b^t)
-    (ha : A ≤ b^(a*r)) (hd : D ≤ b^(d*r^2)) (hh : H+1 ≤ h*r) (hj : H+1 ≤ b^j) :
-    (⌈2 * Real.log (2 * (I : ℝ)) / ((1 / (A : ℝ)) ^ (H+1) * (1 / (D : ℝ)) ^ 2)⌉₊ + 1) *
-      (H+1) ≤ b^((a*h + 2*d + t+j+2)*r^2) := by
-  have hb0 : 0 < b := by omega
-  have hr2 : 1 ≤ r^2 := Nat.one_le_pow _ _ hr
-  have hAexp : A^(H+1) ≤ b^((a*h)*r^2) := by
-    calc
-      _ ≤ (b^(a*r))^(H+1) := Nat.pow_le_pow_left ha _
-      _ = b^((a*r)*(H+1)) := (pow_mul _ _ _).symm
-      _ ≤ _ := Nat.pow_le_pow_right hb0 (by nlinarith [Nat.mul_le_mul_left (a*r) hh])
-  have hDexp : D^2 ≤ b^((2*d)*r^2) := by
-    calc
-      _ ≤ (b^(d*r^2))^2 := Nat.pow_le_pow_left hd _
-      _ = _ := by rw [← pow_mul]; congr 1; ring
-  let E := 1+t+(a*h)*r^2+(2*d)*r^2
-  have hmain : 2*T*A^(H+1)*D^2 ≤ b^E := by
-    calc
-      _ ≤ b*b^t*b^((a*h)*r^2)*b^((2*d)*r^2) := by gcongr
-      _ = _ := by simp [E, pow_add]
-  calc
-    _ ≤ (2*T*A^(H+1)*D^2+1)*(H+1) := horizon_length_le hA hD hI
-    _ ≤ b^(E+1)*b^j := Nat.mul_le_mul (succ_budget hb hmain) hj
-    _ = b^(E+1+j) := (pow_add _ _ _).symm
-    _ ≤ _ := Nat.pow_le_pow_right hb0 (by
-      dsimp [E]
-      nlinarith [Nat.mul_le_mul_left (t+j+2) hr2])
-
-/-- The logarithm of an ambient family of labelled automata and subsets is
-polynomial even if all of its scenarios are used. -/
-theorem scenario_log {k I : ℕ} (hk : 2 ≤ k) (hI : 0 < I)
-    (hsize : I ≤ (k+1) ^ (8*(k+1)^2)) :
-    Real.log (2 * (I : ℝ)) ≤ ((k+1 : ℕ)^5 : ℕ) := by
-  let b := k+1
-  have hb0 : 0 < b := Nat.succ_pos _
-  have hb3 : 3 ≤ b := by dsimp [b]; omega
-  have hmul : 2*I ≤ b^(8*b^2+1) := by
-    rw [pow_succ, Nat.mul_comm (b ^ _)]
-    exact Nat.mul_le_mul (by omega) hsize
-  have hmul' : 2*(I : ℝ) ≤ (b : ℝ)^(8*b^2+1) := by exact_mod_cast hmul
-  have h := Real.log_le_log (by positivity : 0 < 2*(I : ℝ)) hmul'
-  rw [Real.log_pow] at h
-  have hh : 8*b^2+1 ≤ b^4 := by
-    have h9 : 9 ≤ b^2 := Nat.pow_le_pow_left hb3 2
-    nlinarith [Nat.mul_le_mul_left (b^2) h9]
-  calc
-    _ ≤ ((8*b^2+1 : ℕ) : ℝ) * Real.log (b : ℝ) := h
-    _ ≤ ((b^4 : ℕ) : ℝ) * (b : ℝ) := mul_le_mul
-      (by exact_mod_cast hh) (Real.log_le_self (Nat.cast_nonneg _))
-      (Real.log_nonneg (by exact_mod_cast hb0)) (by positivity)
-    _ = _ := by push_cast; dsimp [b]; push_cast; ring
-
-/-- Insert the radius bounds in the explicit length of the concatenation over
-period types. `M` is the uniform binary-word length for one type. -/
 theorem assembly_word {k M d w : ℕ} (hk : 2 ≤ k)
     (hM : M ≤ (k+1)^(d*radius k^2))
     (hw : w ≤ (k+1)*((k+1)^(2*(k/(cutoff k+2))+9) +
@@ -740,21 +575,6 @@ theorem code_length (k : ℕ) (w : List Bool) :
 theorem liftWord_length (k : ℕ) (w : List Bool) :
     (liftWord k w).length = k + (k + 1) * w.length := by
   simp [liftWord, code_length]
-
-theorem zeros_ones (k : ℕ) : (List.replicate k false).count true = 0 := by
-  induction k with
-  | zero => rfl
-  | succ k ih => simp [List.replicate_succ, ih]
-
-theorem code_ones (k : ℕ) (w : List Bool) :
-    (code k w).count true = w.count true := by
-  induction w with
-  | nil => rfl
-  | cons b w ih => cases b <;> simp [code, ih, zeros_ones]
-
-theorem liftWord_ones (k : ℕ) (w : List Bool) :
-    (liftWord k w).count true = w.count true := by
-  simp [liftWord, code_ones, zeros_ones]
 
 theorem run_append {Q : Type*} (f g : Q → Q) (u v : List Bool) (q : Q) :
     run f g (u ++ v) q = run f g v (run f g u q) := by
@@ -1450,22 +1270,6 @@ theorem cardinal_le_exp_sqrt (Q : ℕ) :
   field_simp
   nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ Q by positivity)]
 
-theorem family_card_le (Q : ℕ) (family : Finset (Finset ℕ))
-    (hpositive : ∀ J ∈ family, ∀ i ∈ J, 0 < i)
-    (hsum : ∀ J ∈ family, ∑ i ∈ J, i ≤ Q) :
-    (family.card : ℝ) ≤ Real.exp (2 * Real.sqrt (Q : ℝ)) := by
-  have hsub : family ⊆ smallSubsets Q := by
-    intro J hJ
-    apply mem_smallSubsets.mpr
-    refine ⟨?_, hsum J hJ⟩
-    intro i hi
-    apply mem_Icc.mpr
-    exact ⟨hpositive J hJ i hi,
-      (single_le_sum (f := fun x : ℕ => x) (fun _ _ => Nat.zero_le _) hi).trans (hsum J hJ)⟩
-  exact le_trans (by exact_mod_cast card_le_card hsub) (cardinal_le_exp_sqrt Q)
-
-/-- Separate parts at sqrt(Q). There are at most sqrt(Q) small parts;
-the large parts each consume at least sqrt(Q) of the available sum. -/
 theorem card_le_two_sqrt {Q : ℕ} {J : Finset ℕ} (h : J ∈ smallSubsets Q) :
     (J.card : ℝ) ≤ 2 * Real.sqrt Q := by
   classical
@@ -1626,22 +1430,6 @@ noncomputable def lengthBound (A B c e : ℝ) (k Q : ℕ) : ℝ :=
   Real.log 2 + Real.exp (A * Real.sqrt (Q : ℝ)) * Real.log 3 +
     (1 + B * Real.sqrt (Q : ℝ)) *
       (c * (k : ℝ) / (Q : ℝ) + e * Real.log (k : ℝ))
-
-/-- Apply the cover cardinality and maximum exponent bounds to the word length. -/
-theorem log_length_of_cover {A B c e : ℝ} {k Q m count d : ℕ}
-    (hm : 0 < m) (hd : 0 < d) (hlen : m ≤ 2 * 3 ^ count * d)
-    (hcount : (count : ℝ) ≤ Real.exp (A * Real.sqrt (Q : ℝ)))
-    (hmax : Real.log (d : ℝ) ≤
-      (1 + B * Real.sqrt (Q : ℝ)) * (c * (k : ℝ) / (Q : ℝ) + e * Real.log (k : ℝ))) :
-    Real.log (m : ℝ) ≤ lengthBound A B c e k Q := by
-  have hm' : 0 < (m : ℝ) := by exact_mod_cast hm
-  have hd' : 0 < (d : ℝ) := by exact_mod_cast hd
-  have hlen' : (m : ℝ) ≤ 2 * (3 : ℝ) ^ count * (d : ℝ) := by exact_mod_cast hlen
-  have hb := Real.log_le_log hm' hlen'
-  rw [Real.log_mul (by positivity) hd'.ne',
-    Real.log_mul (by norm_num) (by positivity), Real.log_pow] at hb
-  exact hb.trans (add_le_add (add_le_add le_rfl
-    (mul_le_mul_of_nonneg_right hcount (Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 3)))) hmax)
 
 theorem optimize (A B c e : ℝ)
     (hA : 0 ≤ A) (hB : 0 ≤ B) (hc : 0 ≤ c) (he : 0 ≤ e) :
@@ -1831,22 +1619,6 @@ theorem short_balanced_identities :
   exact ⟨u, v, hne, hl, counts, hid,
     hlog.trans (by simpa only [OrderCoverParameters.lengthBound, one_mul] using hbound)⟩
 
-/-- Group products compose right to left. Evaluating inverse letters and then
-inverting the result implements the DFA's left-to-right reading convention. -/
-theorem evalFrom_perm {α : Type*} (M : DFA Bool α) (x y : Equiv.Perm α)
-    (hstep : ∀ q b, M.step q b = (if b then y else x) q) (w : List Bool) (q : α) :
-    M.evalFrom q w = (wordValue x⁻¹ y⁻¹ w)⁻¹ q := by
-  induction w generalizing q with
-  | nil => simp [wordValue]
-  | cons b bs ih =>
-    cases b <;> simp [DFA.evalFrom_cons, ih, hstep, wordValue, mul_inv_rev, Equiv.Perm.mul_apply]
-
-theorem same_state_of_identity {α : Type*} (M : DFA Bool α) (x y : Equiv.Perm α)
-    (hstep : ∀ q b, M.step q b = (if b then y else x) q) {u v : List Bool}
-    (hid : ∀ f g : Equiv.Perm α, wordValue f g u = wordValue f g v) (q : α) :
-    M.evalFrom q u = M.evalFrom q v := by
-  rw [evalFrom_perm M x y hstep, evalFrom_perm M x y hstep, hid]
-
 end PositivePermutationIdentities
 
 end
@@ -1961,24 +1733,6 @@ theorem allLengths_of_shortIdentities
   allLengths_of_shortLaws hsep (fun _ _ _ _ h step q => by
     simp only [List.foldl_append, h step q]) ha hshort
 
-/-- The coefficient-one lower bound, in its quantified asymptotic form. -/
-theorem sharp_allLengths_of_shortIdentities
-    {sep : List Bool → List Bool → ℕ} (hsep : IdentityLowerBound sep)
-    (hshort : ∀ a : ℝ, 1 < a → ShortIdentities a)
-    (c : ℝ) (hc : 0 < c) (hc' : c < 1) :
-    ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ u v : List Bool,
-      u.length = n ∧ v.length = n ∧ u ≠ v ∧
-        c * (Real.log (n : ℝ) * Real.log (Real.log (n : ℝ))) < (sep u v : ℝ) := by
-  have hgt : 1 < 1 / c := (lt_div_iff₀ hc).mpr (by simpa using hc')
-  obtain ⟨N, hN⟩ := allLengths_of_shortIdentities hsep (div_pos zero_lt_one hc)
-    (hshort (1 / c) hgt)
-  refine ⟨N, ?_⟩
-  intro n hn
-  obtain ⟨u, v, hu, hv, huv, h⟩ := hN n hn
-  refine ⟨u, v, hu, hv, huv, ?_⟩
-  rw [div_div_eq_mul_div, div_one] at h
-  rwa [mul_comm c]
-
 theorem noLogarithmicBound_of_allLengths
     {sep : List Bool → List Bool → ℕ} {a : ℝ} (ha : 0 < a) (hall : AllLengths sep a) :
     ¬ ∃ C : ℝ, ∀ n : ℕ, 2 ≤ n → ∀ u v : List Bool,
@@ -2020,15 +1774,6 @@ namespace PermutationSeparation
 
 open PositiveWordConstruction
 
-def Permutational {Q : Type*} (M : DFA Bool Q) : Prop :=
-  ∃ x y : Equiv.Perm Q, ∀ q b, M.step q b = (if b then y else x) q
-
-def SeparatesAt (k : ℕ) (u v : List Bool) : Prop :=
-  ∃ M : DFA Bool (Fin k), Permutational M ∧ (u ∈ M.accepts ↔ v ∉ M.accepts)
-
-noncomputable def sepPerm (u v : List Bool) : ℕ :=
-  sInf {k | SeparatesAt k u v}
-
 def Law (k : ℕ) (u v : List Bool) : Prop :=
   ∀ x y : Equiv.Perm (Fin k), wordValue x y u = wordValue x y v
 
@@ -2052,136 +1797,12 @@ theorem Law.of_le {k j : ℕ} {u v : List Bool} (h : Law k u v) (hle : j ≤ k) 
   apply Equiv.Perm.viaEmbeddingHom_injective e
   simpa only [map_wordValue] using h (f x) (f y)
 
-theorem law_iff_no_separator {k : ℕ} {u v : List Bool} : Law k u v ↔ ¬ SeparatesAt k u v := by
-  classical
-  constructor
-  · intro hid ⟨M, ⟨x,y,hs⟩, ha⟩
-    have he := PositivePermutationIdentities.same_state_of_identity M x y hs hid M.start
-    change M.evalFrom M.start u ∈ M.accept ↔ M.evalFrom M.start v ∉ M.accept at ha
-    rw [he] at ha
-    tauto
-  · intro h x y
-    by_contra hne
-    have hdiff : (wordValue x y u)⁻¹ ≠ (wordValue x y v)⁻¹ := fun h => hne (inv_injective h)
-    obtain ⟨q, hq⟩ : ∃ q, (wordValue x y u)⁻¹ q ≠ (wordValue x y v)⁻¹ q := by
-      by_contra! hh
-      exact hdiff (Equiv.ext hh)
-    let M : DFA Bool (Fin k) :=
-      { start := q, step := fun z b => (if b then y⁻¹ else x⁻¹) z,
-        accept := {(wordValue x y u)⁻¹ q} }
-    have hs : ∀ z b, M.step z b = (if b then y⁻¹ else x⁻¹) z := fun _ _ => rfl
-    apply h
-    refine ⟨M, ⟨x⁻¹, y⁻¹, hs⟩, ?_⟩
-    change M.evalFrom q u = _ ↔ M.evalFrom q v ≠ _
-    simp only [PositivePermutationIdentities.evalFrom_perm M _ _ hs, inv_inv]
-    exact ⟨fun _ => Ne.symm hq, fun _ => True.intro⟩
-
-/- Appending bits to an initial binary digit 1 gives an injection on words.
-   An odd modulus makes the doubling transition invertible. -/
-private def binaryCode : List Bool → ℕ
-  | [] => 1
-  | b :: w => 2 * binaryCode w + (if b then 1 else 0)
-
-private theorem binaryCode_pos (w : List Bool) : 0 < binaryCode w := by
-  induction w with
-  | nil => decide
-  | cons b w ih =>
-    cases b <;> simp [binaryCode]
-    all_goals omega
-
-private theorem binaryCode_injective : Function.Injective binaryCode := by
-  intro u
-  induction u with
-  | nil =>
-    intro v h
-    cases v with
-    | nil => rfl
-    | cons b bs =>
-      have hpos := binaryCode_pos bs
-      cases b <;> simp [binaryCode] at h <;> omega
-  | cons a as ih =>
-    intro v h
-    cases v with
-    | nil =>
-      have hpos := binaryCode_pos as
-      cases a <;> simp [binaryCode] at h
-      all_goals omega
-    | cons b bs =>
-      cases a <;> cases b <;> simp [binaryCode] at h ⊢
-      all_goals first | exact ih (by omega) | omega
-
-private theorem finite_countermodel {u v : List Bool} (hne : u ≠ v) : ∃ k, ¬ Law k u v := by
-  let m := binaryCode u + binaryCode v
-  let n := 2 * m + 1
-  have hcop : Nat.Coprime 2 n := Nat.coprime_two_left.mpr ⟨m, rfl⟩
-  let x : Equiv.Perm (ZMod n) := (ZMod.unitOfCoprime 2 hcop).mulLeft
-  let y : Equiv.Perm (ZMod n) := x.trans (Equiv.addRight 1)
-  have hx (z : ZMod n) : x z = 2*z := by
-    change (ZMod.unitOfCoprime 2 hcop : ZMod n) * z = _
-    rw [ZMod.coe_unitOfCoprime]; rfl
-  have hy (z : ZMod n) : y z = 2*z + 1 := by change x z + 1 = _; rw [hx]
-  have hbin (w : List Bool) : wordValue x y w 1 = (binaryCode w : ZMod n) := by
-    induction w with
-    | nil => simp [wordValue, binaryCode]
-    | cons a w ih =>
-      cases a <;> simp [wordValue, binaryCode, Equiv.Perm.mul_apply, hx, hy, ih]
-  refine ⟨n, ?_⟩
-  intro hid
-  have h := congrArg (fun f : Equiv.Perm (ZMod n) => f 1) (hid x y)
-  change wordValue x y u 1 = wordValue x y v 1 at h
-  rw [hbin, hbin] at h
-  have hv := congrArg (fun z : ZMod n => z.val) h
-  have hu_lt : binaryCode u < n := by dsimp [n, m]; omega
-  have hv_lt : binaryCode v < n := by dsimp [n, m]; omega
-  rw [ZMod.val_natCast_of_lt hu_lt, ZMod.val_natCast_of_lt hv_lt] at hv
-  exact hne (binaryCode_injective hv)
-
-theorem exists_separator {u v : List Bool} (hne : u ≠ v) : ∃ k, SeparatesAt k u v := by
-  classical
-  obtain ⟨k, hk⟩ := finite_countermodel hne
-  exact ⟨k, Classical.byContradiction (fun ha => hk (law_iff_no_separator.mpr ha))⟩
-
-theorem lt_sepPerm_iff {k : ℕ} {u v : List Bool} (hne : u ≠ v) :
-    k < sepPerm u v ↔ Law k u v := by
-  classical
-  constructor
-  · intro h
-    apply law_iff_no_separator.mpr
-    intro hsep
-    exact (not_lt_of_ge (Nat.sInf_le (s := {j | SeparatesAt j u v}) hsep)) h
-  · intro h
-    by_contra! hle
-    exact law_iff_no_separator.mp (h.of_le hle) (Nat.sInf_mem (exists_separator hne))
-
 theorem short_permutation_laws : ∃ a : ℝ, 0 < a ∧ SWPAsymptotic.ShortLaws Law a := by
   obtain ⟨a, ha, K, hK⟩ := PositivePermutationIdentities.short_balanced_identities
   refine ⟨a, ha, K, ?_⟩
   intro k hk
   obtain ⟨u, v, hne, hlen, _, hword, hsize⟩ := hK k hk
   exact ⟨u, v, hne, hlen, hword, hsize⟩
-
-/-- At each sufficiently large prescribed length there are binary words whose least
-permutation-DFA separator has at least a constant times `log n * log (log n)` states. -/
-theorem prescribed_length_lower_bound :
-    ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ n : ℕ, N ≤ n → ∃ u v : List Bool,
-      u.length = n ∧ v.length = n ∧ u ≠ v ∧
-      c * (Real.log (n : ℝ) * Real.log (Real.log (n : ℝ))) < (sepPerm u v : ℝ) := by
-  obtain ⟨a, ha, hshort⟩ := short_permutation_laws
-  obtain ⟨N, hN⟩ := SWPAsymptotic.allLengths_of_shortLaws
-    (fun _ _ _ hne hid => (lt_sepPerm_iff hne).mpr hid)
-    (fun _ _ _ w h => h.append_right w) ha hshort
-  refine ⟨a⁻¹, inv_pos.mpr ha, N, ?_⟩
-  intro n hn
-  obtain ⟨u, v, hl, hr, hn', hs⟩ := hN n hn
-  exact ⟨u, v, hl, hr, hn', by rwa [div_eq_mul_inv, mul_comm] at hs⟩
-
-theorem no_logarithmic_bound : ¬ ∃ C : ℝ, ∀ n : ℕ, 2 ≤ n → ∀ u v : List Bool,
-    u.length = n → v.length = n → u ≠ v → (sepPerm u v : ℝ) ≤ C * Real.log (n : ℝ) := by
-  obtain ⟨a, ha, hshort⟩ := short_permutation_laws
-  exact SWPAsymptotic.noLogarithmicBound_of_allLengths ha
-    (SWPAsymptotic.allLengths_of_shortLaws
-      (fun _ _ _ hne hid => (lt_sepPerm_iff hne).mpr hid)
-      (fun _ _ _ w h => h.append_right w) ha hshort)
 
 end PermutationSeparation
 
@@ -2318,18 +1939,6 @@ theorem shortIdentities_of_macros (hm : ShortMacros) :
     _ ≤ Real.log (t*u.length : ℕ) := Real.log_le_log (by exact_mod_cast hpos) (by exact_mod_cast hlength)
     _ = Real.log t + Real.log u.length := by rw [Nat.cast_mul,Real.log_mul (by positivity) (by positivity)]
     _ ≤ _ := by rw [add_mul,add_div]; exact add_le_add hw hu
-
-theorem prescribed_length_of_macros (hm : ShortMacros) :
-    ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ n ≥ N, ∃ u v : List Bool,
-      u.length = n ∧ v.length = n ∧ u ≠ v ∧
-        c*(Real.log n * Real.log (Real.log n)) < (SWPTransfer.sep u v : ℝ) := by
-  obtain ⟨a,ha,hs⟩ := shortIdentities_of_macros hm
-  obtain ⟨N,hN⟩ := SWPAsymptotic.allLengths_of_shortIdentities
-    (sep := SWPTransfer.sep) (fun _ _ _ hn h => (SWPTransfer.lt_sep_iff_isIdentity hn).mpr h) ha hs
-  refine ⟨a⁻¹, inv_pos.mpr ha, N, ?_⟩
-  intro n hn
-  obtain ⟨u,v,hu,hv,hne,h⟩ := hN n hn
-  exact ⟨u,v,hu,hv,hne,by rwa [div_eq_mul_inv,mul_comm] at h⟩
 
 end SWPGeneralTransfer
 
@@ -2502,13 +2111,6 @@ theorem period_mem_lengths {Q : Type*} [Fintype Q] [DecidableEq Q] {g : Q → Q}
     orbitSet_card g x⟩
   simpa [orbitSet_card] using h
 
-theorem cycleLengths_sum {Q : Type*} [Fintype Q] [DecidableEq Q] (g : Q → Q) :
-    ∑ p ∈ cycleLengths g, p ≤ Fintype.card Q := calc
-  _ ≤ ∑ s ∈ longCycles g, s.card :=
-    sum_image_le_of_nonneg (f := id) (fun _ _ => Nat.zero_le _)
-  _ = ((longCycles g).biUnion id).card := (card_biUnion (longCycles_disjoint g)).symm
-  _ ≤ _ := card_le_univ _
-
 theorem cycleLengths_prime {Q : Type*} [Fintype Q] [DecidableEq Q] {k : ℕ}
     (hk : 0 < k) (hQ : Fintype.card Q ≤ k) (f : Q → Q) {p : ℕ}
     (hp : p ∈ cycleLengths (f^[exponent k])) : p.Prime ∧ k.sqrt < p := by
@@ -2529,69 +2131,6 @@ theorem iterate_prod_cycleLengths {Q : Type*} [Fintype Q] [DecidableEq Q] {g : Q
     rw [show minimalPeriod g x = 1 by omega]
     exact one_dvd _
 
-theorem longCycles_card {Q : Type*} [Fintype Q] [DecidableEq Q] {k : ℕ}
-    (hk : 0 < k) (hQ : Fintype.card Q ≤ k) (f : Q → Q) :
-    (longCycles (f^[exponent k])).card ≤ k.sqrt := by
-  let g := f^[exponent k]
-  let s := longCycles g
-  have hsize (t : Finset Q) (ht : t ∈ s) : k.sqrt + 1 ≤ t.card := by
-    obtain ⟨hm, hlarge⟩ := mem_filter.mp ht
-    obtain ⟨x, _, rfl⟩ := mem_image.mp hm
-    rw [orbitSet_card] at hlarge ⊢
-    have hx := minimalPeriod_pos_iff_mem_periodicPts.mp (Nat.zero_lt_of_lt hlarge)
-    rcases powered_period hk hQ f hx with h | ⟨_, h⟩
-    · change minimalPeriod g x = 1 at h
-      omega
-    · exact h
-  have hsum : s.card * (k.sqrt + 1) ≤ k := calc
-    s.card * (k.sqrt + 1) = ∑ _t ∈ s, (k.sqrt + 1) := by simp
-    _ ≤ ∑ t ∈ s, t.card := sum_le_sum hsize
-    _ = (s.biUnion id).card := (card_biUnion (longCycles_disjoint g)).symm
-    _ ≤ Fintype.card Q := card_le_univ _
-    _ ≤ k := hQ
-  change s.card ≤ k.sqrt
-  by_contra! h
-  have hbig := Nat.mul_le_mul_right (k.sqrt + 1) (show k.sqrt + 1 ≤ s.card from h)
-  have hs := (Nat.sqrt_lt (m := k) (n := k.sqrt + 1)).mp (Nat.lt_succ_self _)
-  omega
-
-/-- A type stores the fixed-point count and at most `sqrt k` nontrivial cycle
-lengths. A zero entry denotes an unused slot. -/
-abbrev TypeCode (k : ℕ) := Fin (k + 1) × (Fin k.sqrt → Fin (k + 1))
-
-theorem typeCode_card (k : ℕ) : Fintype.card (TypeCode k × TypeCode k) =
-    (k + 1) ^ (2 * (k.sqrt + 1)) := by
-  simp only [TypeCode, Fintype.card_prod, Fintype.card_fun, Fintype.card_fin]
-  rw [two_mul, pow_add, pow_succ]
-  ac_rfl
-
-theorem exists_typeCode {Q : Type*} [Fintype Q] [DecidableEq Q] {k : ℕ}
-    (hk : 0 < k) (hQ : Fintype.card Q ≤ k) (f : Q → Q) :
-    ∃ (e : ↥(longCycles (f^[exponent k])) ↪ Fin k.sqrt) (v : TypeCode k),
-      v.1.val = (univ.filter (fun x => f^[exponent k] x = x)).card ∧
-      (∀ i, (v.2 (e i)).val = i.val.card) ∧
-      (∀ j, j ∉ Set.range e → (v.2 j).val = 0) := by
-  classical
-  let g := f^[exponent k]
-  let s := longCycles g
-  let e : ↥s ↪ Fin k.sqrt :=
-    (Fintype.equivFin ↥s).toEmbedding.trans <| Fin.castLEEmb
-      (by simpa [s, g] using longCycles_card hk hQ f)
-  let values : Fin k.sqrt → Fin (k + 1) := fun j =>
-    if hj : ∃ i, e i = j then
-      ⟨(Classical.choose hj).val.card, Nat.lt_succ_of_le ((card_le_univ _).trans hQ)⟩
-    else 0
-  refine ⟨e, ⟨⟨_, Nat.lt_succ_of_le ((card_le_univ _).trans hQ)⟩, values⟩, rfl, ?_, ?_⟩
-  · intro i
-    have h : ∃ t, e t = e i := ⟨i, rfl⟩
-    have heq : Classical.choose h = i := e.injective (Classical.choose_spec h)
-    change (values (e i)).val = i.val.card
-    simp only [values, dif_pos h, heq]
-  · intro j hj
-    exact congrArg Fin.val (show values j = 0 from dif_neg hj)
-
-/-- Raising the numerical cutoff allows the number of long cycles to be smaller
-than the square-root bound. The cardinality of the actual state set stays k. -/
 def cutoffExponent (s : ℕ) : ℕ := exponent ((s + 1) ^ 2)
 
 theorem cutoffExponent_bounds (s : ℕ) :
@@ -2638,17 +2177,6 @@ theorem cutoff_period_product_le {Q : Type*} [Fintype Q] [DecidableEq Q] {k s : 
     ∏ p ∈ P, p ≤ ∏ _p ∈ P, k := Finset.prod_le_prod' hall
     _ = k ^ P.card := by simp
     _ ≤ _ := Nat.pow_le_pow_right hk (cutoff_lengths_card hQ hs f)
-
-/-- The distinct lengths determining the random powers can be encoded by one
-integer at most `k^(k/(s+2))`: its prime factors recover exactly those lengths. -/
-theorem exists_cutoff_power_code {Q : Type*} [Fintype Q] [DecidableEq Q] {k s : ℕ}
-    (hk : 0 < k) (hQ : Fintype.card Q ≤ k) (hs : k ≤ (s+1)^2) (f : Q → Q) :
-    ∃ c : Fin (k ^ (k / (s+2)) + 1), 0 < c.val ∧
-      c.val.primeFactors = cycleLengths (f^[cutoffExponent s]) := by
-  let P := cycleLengths (f^[cutoffExponent s])
-  have hp (p : ℕ) (h : p ∈ P) := (cutoff_prime hQ hs f h).1
-  exact ⟨⟨∏ p ∈ P, p, Nat.lt_succ_of_le (cutoff_period_product_le hk hQ hs f)⟩,
-    prod_pos (fun p h => (hp p h).pos), Nat.primeFactors_prod hp⟩
 
 end SWPPowering
 
@@ -2969,18 +2497,6 @@ theorem terminal_of_project {A B : Q → Q} (hA : Injective A) {x : Q}
   intro y h
   exact lift_walk hA (ht _ (project_walk hA h))
 
-theorem powered_sparse_route {k : ℕ} (hk : 0 < k) (hc : Fintype.card Q ≤ k)
-    (f B : Q → Q) (hf : Injective f) (x : Q) :
-    ∃ w : List ℕ, Terminal (StateEdge (f^[exponent k]) B) (w.foldl (move (f^[exponent k]) B) x) ∧
-      w.length ≤ k ∧ (∀ a ∈ w, a ≤ k) ∧
-      (w.filter (fun a => decide (0 < a))).length ≤ k.sqrt := by
-  let A := f^[exponent k]
-  have hA : Injective A := hf.iterate _
-  obtain ⟨w, ht, hlen, ha, hn⟩ := sparse_route A B (project A)
-    (fun v => decide (1 < v.val.card)) k (rotate_in_orbit hA k hc) x
-  exact ⟨w, terminal_of_project hA ht, hlen.trans ((orbit_card _).trans hc), ha,
-    hn.trans ((long_orbit_card _).trans (longCycles_card hk hc f))⟩
-
 end Orbits
 
 /-- One successful window per state yields a single shared sequence of
@@ -3071,15 +2587,6 @@ theorem encode_sparse {k h : ℕ} (w : List ℕ) (hl : w.length ≤ k)
 theorem window_card (k h : ℕ) :
     Fintype.card (Window k h) = (k+1) * ((k+1)*(k+1))^h := by
   simp [Window, Cap, Fintype.card_prod]
-
-/-- An absolute alphabet of compressed windows works for every pair. -/
-theorem powered_hit {Q : Type*} [Fintype Q] [DecidableEq Q] {k : ℕ}
-    (hk : 0 < k) (hQ : Fintype.card Q ≤ k) (f B : Q → Q) (hf : Injective f) (x : Q) :
-    ∃ u : Window k k.sqrt,
-      Terminal (StateEdge (f^[exponent k]) B) ((decode u).foldl (move (f^[exponent k]) B) x) := by
-  obtain ⟨w, ht, hl, ha, hs⟩ := powered_sparse_route hk hQ f B hf x
-  obtain ⟨u, hu⟩ := encode_sparse w hl ha hs
-  exact ⟨u, hu ▸ ht⟩
 
 def step {Q : Type*} (A B : Q → Q) (x : Q) (b : Bool) := if b then B x else A x
 def letters (a : ℕ) := List.replicate a false ++ [true]
@@ -3274,13 +2781,6 @@ theorem cutoff_sink_word (k s : ℕ) (hk : 0 < k) (hs : k ≤ (s+1)^2) :
   short_sink_word_bound k (cutoffExponent s) (k/(s+2)) hk (Nat.div_le_self _ _)
     (fun f => cutoff_longCycles_card (le_of_eq (Fintype.card_fin k)) hs (⇑f))
 
-theorem short_sink_word (k : ℕ) (hk : 0 < k) :
-    ∃ R : List Bool, R.length ≤ (k+1)^(2*k.sqrt+9) ∧
-      ∀ (f : Equiv.Perm (Fin k)) (B : Fin k → Fin k) (q : Fin k),
-        Terminal (StateEdge ((⇑f)^[exponent k]) B) (R.foldl (step ((⇑f)^[exponent k]) B) q) :=
-  short_sink_word_bound k (exponent k) k.sqrt hk (Nat.sqrt_le_self _)
-    (fun f => longCycles_card hk (le_of_eq (Fintype.card_fin k)) (⇑f))
-
 section SinkSets
 variable {Q : Type*} [Fintype Q]
 
@@ -3371,41 +2871,6 @@ variable [DecidableEq Q]
 def MinRankOn (step : Q → α → Q) (v : List α) (K : Finset Q) : Prop :=
   ∀ w, (K.image (run step v)).card ≤ (K.image (run step w)).card
 
-/-- The stable-column argument of Lemma 4.4. A mass distinguishing the
-empty fiber from nonempty fibers suffices; no numerical assumptions are
-needed after invariance under prepending every word has been established. -/
-theorem minRankOn_of_stable_fibers {β : Type*} (step : Q → α → Q)
-    (v : List α) (K : Finset Q) (mass : Finset Q → β)
-    (hfaithful : ∀ s, mass s = mass ∅ → s = ∅)
-    (hstable : ∀ w y, mass (K.filter fun q => run step (w ++ v) q = y) =
-      mass (K.filter fun q => run step v q = y)) :
-    MinRankOn step v K := by
-  intro w
-  have hsub : K.image (run step v) ⊆ K.image (run step (w ++ v)) := by
-    intro y hy
-    obtain ⟨q, hq, heq⟩ := Finset.mem_image.mp hy
-    by_contra hmiss
-    have hnil : (K.filter fun x => run step (w ++ v) x = y) = ∅ := by
-      apply Finset.eq_empty_iff_forall_notMem.mpr
-      intro x hx
-      exact hmiss (Finset.mem_image.mpr ⟨x, (Finset.mem_filter.mp hx).1,
-        (Finset.mem_filter.mp hx).2⟩)
-    have hm := (hstable w y).symm
-    rw [hnil] at hm
-    have hold : q ∈ K.filter fun x => run step v x = y := Finset.mem_filter.mpr ⟨hq, heq⟩
-    rw [hfaithful _ hm] at hold
-    simp at hold
-  calc
-    _ ≤ (K.image (run step (w ++ v))).card := Finset.card_le_card hsub
-    _ = ((K.image (run step w)).image (run step v)).card := by
-      rw [Finset.image_image]
-      have hfun : run step (w ++ v) = run step v ∘ run step w :=
-        funext (run_append step w v)
-      rw [hfun]
-    _ ≤ _ := Finset.card_image_le
-
-/-- Prepending any word leaves the image set of a minimum-rank word on a
-closed set unchanged. -/
 theorem image_prepend_min {step : Q → α → Q} {K : Finset Q} {v : List α}
     (hK : Closed step K) (hv : MinRankOn step v K) (r : List α) :
     K.image (run step (r ++ v)) = K.image (run step v) := by
@@ -4579,46 +4044,6 @@ theorem block_card (LA LB : ℕ) : Fintype.card (Block LA LB) = LA * LB * LA := 
 noncomputable def fullPeriod [Fintype X] (f : X → X) : ℕ :=
   ∏ d ∈ SWPPowering.cycleLengths f, d
 
-theorem fullPeriod_pos [Fintype X] (f : X → X) : 0 < fullPeriod f := by
-  apply Finset.prod_pos
-  intro d hd
-  obtain ⟨s, hs, rfl⟩ := mem_image.mp hd
-  exact (mem_filter.mp hs).2.trans' Nat.zero_lt_one
-
-theorem period_dvd_fullPeriod [Fintype X] (f : X → X) {x : X}
-    (hx : 0 < minimalPeriod f x) : minimalPeriod f x ∣ fullPeriod f := by
-  by_cases ht : 1 < minimalPeriod f x
-  · exact Finset.dvd_prod_of_mem _ (SWPPowering.period_mem_lengths ht)
-  · have h : minimalPeriod f x = 1 := by omega
-    simp [h]
-
-/-- Only the two period multiples determine the sample distribution. If
-each map has at most t long cycles, the pair of full periods has at most
-(k^t)^2 possible values. -/
-theorem fullPeriod_le [Fintype X] (f : X → X) {k t : ℕ} (hk : 0 < k)
-    (hQ : Fintype.card X ≤ k) (ht : (SWPPowering.longCycles f).card ≤ t) :
-    fullPeriod f ≤ k ^ t := by
-  have hcount : (SWPPowering.cycleLengths f).card ≤ t := Finset.card_image_le.trans ht
-  calc
-    _ ≤ ∏ _d ∈ SWPPowering.cycleLengths f, k := by
-      apply Finset.prod_le_prod'
-      intro d hd
-      obtain ⟨s, _, rfl⟩ := mem_image.mp hd
-      exact (card_le_univ s).trans hQ
-    _ = k ^ (SWPPowering.cycleLengths f).card := by simp
-    _ ≤ _ := Nat.pow_le_pow_right hk hcount
-
-theorem block_card_le [Fintype X] (A B : X → X) {k t : ℕ} (hk : 0 < k)
-    (hQ : Fintype.card X ≤ k) (ha : (SWPPowering.longCycles A).card ≤ t)
-    (hb : (SWPPowering.longCycles B).card ≤ t) :
-    Fintype.card (Block (fullPeriod A) (fullPeriod B)) ≤ k ^ (3*t) := by
-  have hA := fullPeriod_le A hk hQ ha
-  have hB := fullPeriod_le B hk hQ hb
-  rw [block_card, show 3*t = t+t+t by omega, pow_add, pow_add]
-  exact Nat.mul_le_mul (Nat.mul_le_mul hA hB) hA
-
-/-- The actual sample counts, including the positive middle power, are the
-product A-average, B-average, A-average used by the orbit quotient. -/
 theorem block_counts [Fintype X] (A B : X → X) (LA LB : ℕ)
     (ha : ∀ x, 0 < minimalPeriod A x) (hb : ∀ x, 0 < minimalPeriod B (B x))
     (hda : ∀ x, minimalPeriod A x ∣ LA) (hdb : ∀ x, minimalPeriod B (B x) ∣ LB) :
@@ -4632,32 +4057,6 @@ theorem block_counts [Fintype X] (A B : X → X) (LA LB : ℕ)
   rw [show counts ab = _ from counts_comp (powerSample A id LA) (powerSample B B LB),
     power_counts A id LA ha hda, power_counts B B LB hb hdb]
   rfl
-
-private theorem apply_next_mem (f : X → X) (x : X) (hpos : 0 < minimalPeriod f x) :
-    f x ∈ SWPPowering.orbitSet f x := by
-  apply mem_image.mpr
-  refine ⟨1 % minimalPeriod f x, mem_range.mpr (Nat.mod_lt _ hpos), ?_⟩
-  simpa only [iterate_one] using (iterate_mod_minimalPeriod_eq (f := f) (x := x) (n := 1))
-
-/-- The block count matrix is constant on ordered pairs of orbit classes. On
-a nonsingleton sink each A-fixed state belongs to the B-cycle it reaches. -/
-theorem block_counts_constant [Fintype X] (A B : X → X) (LA LB : ℕ)
-    (ha : ∀ x, 0 < minimalPeriod A x) (hb : ∀ x, 0 < minimalPeriod B (B x))
-    (hda : ∀ x, minimalPeriod A x ∣ LA) (hdb : ∀ x, minimalPeriod B (B x) ∣ LB)
-    (hcyc : ∀ x, (SWPPowering.orbitSet A x).card ≤ 1 → x ∈ SWPPowering.orbitSet B (B x)) :
-    SWPQuotient.ConstantOnBlocks
-      (SWPQuotient.classTag (SWPPowering.orbitSet A) (fun x => SWPPowering.orbitSet B (B x)))
-      (counts (blockAction A B LA LB)) := by
-  rw [block_counts A B LA LB ha hb hda hdb]
-  apply SWPQuotient.aba_constant _ _ _ _ _ (fun _ _ => SWPPowering.orbitSet_of_mem) _ hcyc
-  · intro x
-    exact mem_image.mpr ⟨0, mem_range.mpr (ha x), rfl⟩
-  · intro x y hy
-    have he := SWPPowering.orbitSet_of_mem hy
-    have hcard : 0 < minimalPeriod B y := by
-      simpa only [← SWPPowering.orbitSet_card, he] using hb x
-    rw [← he]
-    exact SWPPowering.orbitSet_of_mem (apply_next_mem B y hcard)
 
 def blockWord {LA LB : ℕ} (p : Block LA LB) : List Bool :=
   List.replicate p.1.1.val false ++ List.replicate (p.1.2.val + 1) true ++ List.replicate p.2.val false
@@ -4965,53 +4364,6 @@ abbrev FullPowers (A : V →ₗ[ℚ] V) (I : Set ℕ) (start : ℕ) : Prop :=
   ∀ (U : Submodule ℚ V) (x : V), (∀ i ∈ I, (A ^ i) x ∈ U) →
     ∀ i ≥ start, (A ^ i) x ∈ U
 
-/-- Cayley--Hamilton reduces a forward orbit to its first dim(V) points. -/
-theorem forward_orbit_mem (A : V →ₗ[ℚ] V) (U : Submodule ℚ V) (x : V)
-    (hh : ∀ i < finrank ℚ V, (A ^ i) x ∈ U) (i : ℕ) : (A ^ i) x ∈ U := by
-  by_cases hzero : finrank ℚ V = 0
-  · have : Subsingleton V := Module.finrank_zero_iff.mp hzero
-    rw [Subsingleton.elim ((A ^ i) x) 0]
-    exact U.zero_mem
-  have hne : A.charpoly ≠ 1 := by
-    intro h
-    apply hzero
-    rw [← A.charpoly_natDegree, h, natDegree_one]
-  let r := X ^ i %ₘ A.charpoly
-  have hr : r.natDegree < finrank ℚ V := by
-    simpa [r, A.charpoly_natDegree] using
-      natDegree_modByMonic_lt (X ^ i) A.charpoly_monic hne
-  have h := A.pow_eq_aeval_mod_charpoly i
-  change A ^ i = aeval A r at h
-  rw [h, aeval_eq_sum_range' hr, LinearMap.sum_apply]
-  apply U.sum_mem
-  intro j hj
-  exact U.smul_mem _ (hh j (Finset.mem_range.mp hj))
-
-/-- Any interval of dim(V) exponents spans all powers from the point where
-the powers are periodic. This covers a permutation from 0 and a transformation
-that is invertible on its image from 1. -/
-theorem fullPowers_interval (A : V →ₗ[ℚ] V) (start s d p : ℕ)
-    (hp : 0 < p) (hper : A ^ (start + p) = A ^ start)
-    (hd : finrank ℚ V ≤ d) : FullPowers A (Set.Ico s (s + d)) start := by
-  intro U x hh i hi
-  have periodic (q : ℕ) (hq : start ≤ q) : A ^ (q+p) = A ^ q := by
-    obtain ⟨b, rfl⟩ := Nat.exists_eq_add_of_le hq
-    rw [show start + b + p = start + p + b by omega, pow_add _ (start+p) b, hper, ← pow_add]
-  have large (j : ℕ) : A ^ (i + j * p) = A ^ i := by
-    induction j with
-    | zero => simp
-    | succ j ih =>
-      rw [Nat.succ_mul, ← Nat.add_assoc, periodic (i+j*p) (by omega), ih]
-  have hs : s ≤ i+s*p := by
-    have := Nat.le_mul_of_pos_right s hp
-    omega
-  obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le hs
-  have hx (a : ℕ) (ha : a < finrank ℚ V) : (A ^ a) ((A ^ s) x) ∈ U := by
-    rw [← Module.End.mul_apply, ← pow_add]
-    exact hh _ ⟨by omega, by omega⟩
-  have h := forward_orbit_mem A U ((A ^ s) x) hx j
-  rwa [← Module.End.mul_apply, ← pow_add, Nat.add_comm j s, ← hj, large] at h
-
 omit [FiniteDimensional ℚ V] in
 theorem rounds_generated (A B : V →ₗ[ℚ] V) (I J : Set ℕ) (v : V)
     (hA : FullPowers A I 0) (hB : FullPowers B J 1) (n : ℕ) :
@@ -5072,83 +4424,6 @@ theorem exists_short_escape {m : ℕ} (hm : 0 < m) (A B : V →ₗ[ℚ] V) (P : 
   apply Submodule.span_le.mpr
   rintro x ⟨w, hw, he, rfl⟩
   exact h w (hw.trans hn) he
-
-omit [FiniteDimensional ℚ V] in
-/-- Subtract a multiple of the fixed constant column. This converts an affine
-test into a homogeneous one without paying an extra coordinate. -/
-theorem block_test_complete (A B : V →ₗ[ℚ] V) (I J : Set ℕ)
-    (hI : FullPowers A I 0) (hJ : FullPowers B J 1)
-    (mu : V →ₗ[ℚ] ℚ) (e : V) (hae : A e = e) (hbe : B e = e) (hme : mu e = 1)
-    (v : V) (c : ℚ) (htest : ∀ a ∈ I, ∀ b ∈ J, mu ((B ^ b) ((A ^ a) v)) = c) :
-    ∀ a : ℕ, ∀ b ≥ 1, mu ((B ^ b) ((A ^ a) v)) = c := by
-  have fixed (F : V →ₗ[ℚ] V) (hF : F e = e) (j : ℕ) : (F ^ j) e = e := by
-    induction j with
-    | zero => rfl
-    | succ j ih => simp only [pow_succ, Module.End.mul_apply, hF, ih]
-  let z := v - c • e
-  have hz (a b : ℕ) : mu ((B ^ b) ((A ^ a) z)) = mu ((B ^ b) ((A ^ a) v)) - c := by
-    simp [z, fixed A hae, fixed B hbe, hme]
-  intro a b hb
-  apply sub_eq_zero.mp
-  rw [← hz]
-  apply hI (mu.ker.comap (B ^ b)) z _ a (Nat.zero_le a)
-  intro i hi
-  apply hJ mu.ker ((A ^ i) z) _ b hb
-  intro j hj
-  exact (hz i j).trans (sub_eq_zero.mpr (htest i hi j hj))
-
-def singleTestSpace (A B : V →ₗ[ℚ] V) (mu : V →ₗ[ℚ] ℚ) : Submodule ℚ V where
-  carrier := {v | ∀ a : ℕ, ∀ b ≥ 1, mu ((B ^ b) ((A ^ a) v)) = mu v}
-  zero_mem' := by simp
-  add_mem' := by
-    intro x y hx hy a b hb
-    simp [hx a b hb, hy a b hb]
-  smul_mem' := by
-    intro c x hx a b hb
-    simp [hx a b hb]
-
-omit [FiniteDimensional ℚ V] in
-theorem singleTestSpace_A_stable (A B : V →ₗ[ℚ] V) (mu : V →ₗ[ℚ] ℚ)
-    (hmu : ∀ x, mu (A x) = mu x) : Stable A (singleTestSpace A B mu) := by
-  intro x hx a b hb
-  rw [hmu]
-  simpa only [pow_succ, Module.End.mul_apply] using hx (a+1) b hb
-
-/-- The maximal common invariant subspace inside the one-step test space. -/
-def jointSafe (A B : V →ₗ[ℚ] V) (U : Submodule ℚ V) : Submodule ℚ V :=
-  sSup {W | W ≤ U ∧ Stable A W ∧ Stable B W}
-
-omit [FiniteDimensional ℚ V] in
-theorem jointSafe_le (A B : V →ₗ[ℚ] V) (U : Submodule ℚ V) : jointSafe A B U ≤ U :=
-  sSup_le (fun _ h => h.1)
-
-omit [FiniteDimensional ℚ V] in
-theorem jointSafe_stable (A B : V →ₗ[ℚ] V) (U : Submodule ℚ V) :
-    Stable A (jointSafe A B U) ∧ Stable B (jointSafe A B U) := by
-  have hs (F : V →ₗ[ℚ] V) (hF : ∀ W : Submodule ℚ V,
-      W ≤ U → Stable A W → Stable B W → Stable F W) :
-      jointSafe A B U ≤ (jointSafe A B U).comap F := by
-    apply sSup_le
-    intro W hw x hx
-    exact (le_sSup hw : W ≤ jointSafe A B U) (hF W hw.1 hw.2.1 hw.2.2 x hx)
-  exact ⟨fun _ hx => hs A (fun _ _ h _ => h) hx, fun _ hx => hs B (fun _ _ _ h => h) hx⟩
-
-theorem short_drift_witness {m : ℕ} (hm : 0 < m) (A B : V →ₗ[ℚ] V) (P : Finset ℕ)
-    (hA : A ^ (∏ p ∈ P, p) = 1) (hp : ∀ p ∈ P, p.Prime ∧ m ≤ p - 1)
-    (I J : Set ℕ) (hI : FullPowers A I 0) (hJ : FullPowers B J 1)
-    (mu : V →ₗ[ℚ] ℚ) (hmu : ∀ x, mu (A x) = mu x)
-    (e : V) (hae : A e = e) (hbe : B e = e) (hme : mu e = 1)
-    (v : V) (hv : v ∉ jointSafe A B (singleTestSpace A B mu)) :
-    ∃ w : List (ℕ × ℕ), w.length ≤ finrank ℚ V / m + 1 ∧
-      (∀ ij ∈ w, ij.1 ∈ I ∧ ij.2 ∈ J) ∧
-      ∃ a ∈ I, ∃ b ∈ J, mu (step A B (w.foldl (step A B) v) (a,b)) ≠
-        mu (w.foldl (step A B) v) := by
-  obtain ⟨w, hw, hs, hx⟩ := exists_short_escape hm A B P hA hp I J hI hJ
-    (singleTestSpace A B mu) (singleTestSpace_A_stable A B mu hmu) v
-    (fun W hvW hWA hWB hW => hv ((le_sSup ⟨hW, hWA, hWB⟩ : W ≤ jointSafe A B _) hvW))
-  refine ⟨w, hw, hs, ?_⟩
-  by_contra! h
-  exact hx (block_test_complete A B I J hI hJ mu e hae hbe hme _ _ h)
 
 end SWPEscape
 
@@ -5269,38 +4544,10 @@ theorem pull_order [Fintype Q] [DecidableEq Q] {g : Q → Q} (hg : Injective g) 
   rw [pull_pow, SWPPowering.iterate_prod_cycleLengths hg]
   rfl
 
-theorem pull_positive_period [Fintype Q] (g : Q → Q)
-    (hcyc : ∀ x, g x ∈ periodicPts g) :
-    (pull g) ^ (1 + (Fintype.card Q).factorial) = (pull g) ^ 1 := by
-  rw [pull_pow, pull_pow]
-  congr 1
-  funext x
-  rw [Nat.add_comm, iterate_succ_apply]
-  exact isPeriodicPt_factorial_card_of_mem_periodicPts (hcyc x)
-
-theorem pull_full_zero [Fintype Q] [DecidableEq Q] {g : Q → Q} (hg : Injective g)
-    (s k : ℕ) (hk : Fintype.card Q ≤ k) :
-    FullPowers (pull g) (Set.Ico s (s+k)) 0 := by
-  let d := (Fintype.card Q).factorial
-  have h : (pull g) ^ d = 1 := by
-    rw [pull_pow, injective_iff_iterate_factorial_card_eq_id.mp hg]
-    rfl
-  apply fullPowers_interval (pull g) 0 s k d (Nat.factorial_pos _) (by simpa using h)
-  simpa using hk
-
-theorem pull_full_positive [Fintype Q] (g : Q → Q) (hcyc : ∀ x, g x ∈ periodicPts g)
-    (s k : ℕ) (hk : Fintype.card Q ≤ k) :
-    FullPowers (pull g) (Set.Ico s (s+k)) 1 := by
-  apply fullPowers_interval (pull g) 1 s k _ (Nat.factorial_pos _) (pull_positive_period g hcyc)
-  simpa using hk
-
 def mass [Fintype Q] (m : Q → ℚ) : (Q → ℚ) →ₗ[ℚ] ℚ where
   toFun v := ∑ q, m q * v q
   map_add' v z := by simp [mul_add, Finset.sum_add_distrib]
   map_smul' c v := by simp [← Finset.mul_sum, mul_left_comm]
-
-theorem mass_one [Fintype Q] (m : Q → ℚ) (hm : ∑ q, m q = 1) :
-    mass m (fun _ => 1) = 1 := by simpa [mass] using hm
 
 def indicator [DecidableEq Q] (s : Finset Q) : Q → ℚ := fun x => if x ∈ s then 1 else 0
 
@@ -5421,35 +4668,6 @@ theorem runs_agree (f g : Q → Q) (w : List Bool) (q : Q) :
   induction w generalizing q with
   | nil => rfl
   | cons b w ih => cases b <;> exact ih _
-
-/-- A minimum-rank certificate on the subtype of a sink is also a
-minimum-rank certificate on its image in the original ambient automaton. -/
-theorem minRankOn_of_subtype [DecidableEq Q] {K : Finset Q} (f g : Q → Q)
-    (F G : K → K) (hf : ∀ z : K, (F z).val = f z) (hg : ∀ z : K, (G z).val = g z)
-    (w : List Bool) (hmin : ∀ u : List Bool,
-      (univ.image (SWPCyclic.run F G w)).card ≤ (univ.image (SWPCyclic.run F G u)).card) :
-    SWPRank.MinRankOn (fun x b => if b then g x else f x) w K := by
-  classical
-  have hcard (u : List Bool) : (univ.image (SWPCyclic.run F G u)).card =
-      (K.image (SWPRank.run (fun x b => if b then g x else f x) u)).card := by
-    have heq : (univ.image (SWPCyclic.run F G u)).image Subtype.val =
-        K.image (SWPRank.run (fun x b => if b then g x else f x) u) := by
-      rw [Finset.image_image]
-      ext y
-      constructor
-      · intro hy
-        obtain ⟨x, _, rfl⟩ := mem_image.mp hy
-        refine mem_image.mpr ⟨x.val, x.property, ?_⟩
-        exact (runs_agree f g u x.val).trans
-          (SWPCyclic.run_subtype f g F G hf hg u x).symm
-      · intro hy
-        obtain ⟨x, hx, rfl⟩ := mem_image.mp hy
-        refine mem_image.mpr ⟨⟨x,hx⟩, mem_univ _, ?_⟩
-        exact (SWPCyclic.run_subtype f g F G hf hg u ⟨x,hx⟩).trans (runs_agree f g u x).symm
-    rw [← heq, Finset.card_image_of_injective _ Subtype.val_injective]
-  intro u
-  rw [← hcard, ← hcard]
-  exact hmin u
 
 end SWPColumns
 
@@ -5648,13 +4866,6 @@ theorem minRankOn_of_local (hs : SWPSinks.Sink A B K) (v : List Bool)
   intro w
   rw [← relative_rank_eq hs v, ← relative_rank_eq hs w]
   exact hm w
-
-theorem minRankOn_of_good (hs : SWPSinks.Sink A B K) (m : K → ℚ)
-    (hm : ∀ x, 0 < m x) (ha : ∀ v, SWPColumns.mass m (SWPColumns.pull (localA hs) v) = SWPColumns.mass m v)
-    (w : List Bool) (hg : ∀ y, SWPMassSpace.Good (SWPColumns.pull (localA hs)) (SWPColumns.pull (localB hs))
-      (SWPColumns.mass m) (SWPColumns.pull (SWPCyclic.run (localA hs) (localB hs) w)
-        (SWPColumns.indicator {y}))) : SWPRank.MinRankOn (SWPSinks.step A B) w K :=
-  minRankOn_of_local hs w (SWPColumns.minimum_rank_of_good _ _ m hm ha w hg)
 
 end SWPRestriction
 
@@ -6476,15 +5687,6 @@ theorem shortMacros_of_perTypes
 theorem short_macros : ShortMacros :=
   shortMacros_of_perTypes SWPPerType.perType
 
-/-- At every sufficiently large prescribed length there are two binary words
-requiring strictly more than a constant times log n log log n states. -/
-theorem all_lengths :
-    ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ n ≥ N, ∃ u v : List Bool,
-      u.length = n ∧ v.length = n ∧ u ≠ v ∧
-        c * (Real.log n * Real.log (Real.log n)) <
-          (OMA.S_wpc_separating_words.sep u v : ℝ) :=
-  prescribed_length_of_macros short_macros
-
 end SWPConclude
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_wpc_separating_words.main) :=
@@ -6500,132 +5702,6 @@ section
 namespace SWPManyWords
 
 open SWPTransfer Real
-
-/-- The independent block choices preserve the minimum separating state count of
-the base pair, even after appending a common suffix to reach the prescribed length. -/
-theorem amplify {u v : List Bool} (hne : u ≠ v) (hl : u.length = v.length)
-    {n t : ℕ} (hsize : t * u.length ≤ n) :
-    ∃ F : (Fin t → Bool) ↪ List Bool, (∀ x, (F x).length = n) ∧
-      ∀ x y, x ≠ y → sep u v ≤ sep (F x) (F y) := by
-  have hpos : 0 < sep u v := (lt_sep_iff_isIdentity hne).mpr (fun _ q => Fin.elim0 q)
-  have hid := (lt_sep_iff_isIdentity hne).mp
-    (show sep u v - 1 < sep u v by omega)
-  obtain ⟨F, hlen, hpair⟩ := SWPHardCubes.hard_cube hl hne hid t (n - t * u.length)
-  refine ⟨F, fun x => (hlen x).trans (by omega), ?_⟩
-  intro x y hxy
-  have := (lt_sep_iff_isIdentity (F.injective.ne hxy)).mpr (hpair x y)
-  omega
-
-private theorem logarithm_product_le {m n d : ℕ} (hd : 0 < d) (hm : 2 ≤ m)
-    (hmn : m ≤ n) (hn : n ≤ m^d) (hlog : (d : ℝ) ≤ log m) :
-    log n * log (log n) ≤ (2*d : ℝ) * (log m * log (log m)) := by
-  have hm0 : 0 < (m : ℝ) := by exact_mod_cast (by omega : 0 < m)
-  have hn0 : 0 < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
-  have hlpos : 0 < log (m : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < m))
-  have hln : 0 < log (n : ℝ) := log_pos (by exact_mod_cast (by omega : 1 < n))
-  have hd0 : 0 < (d : ℝ) := by exact_mod_cast hd
-  have hld : (1 : ℝ) ≤ log n := calc
-    1 ≤ (d : ℝ) := by exact_mod_cast hd
-    _ ≤ log m := hlog
-    _ ≤ log n := log_le_log hm0 (by exact_mod_cast hmn)
-  have hlogN : log (n : ℝ) ≤ (d : ℝ) * log m := by
-    rw [← log_pow]
-    exact log_le_log hn0 (by exact_mod_cast hn)
-  have hll : log (log n) ≤ 2 * log (log m) := calc
-    _ ≤ log ((d : ℝ) * log m) := log_le_log hln hlogN
-    _ = log d + log (log m) := log_mul hd0.ne' hlpos.ne'
-    _ ≤ _ := by linarith [log_le_log hd0 hlog]
-  calc
-    _ ≤ ((d : ℝ) * log m) * (2 * log (log m)) :=
-      mul_le_mul hlogN hll (log_nonneg hld) (mul_nonneg hd0.le hlpos.le)
-    _ = _ := by ring
-
-/-- A tradeoff for arbitrary block length. For `m ≤ n ≤ m^d`, one can
-encode any number of bits `t` satisfying `t*m ≤ n`. The constant `c` is
-independent of `d`, and the threshold on `m` can depend on `d`. -/
-theorem block_length_tradeoff :
-    ∃ c : ℝ, 0 < c ∧ ∀ d : ℕ, 0 < d → ∃ M : ℕ, ∀ m n t : ℕ,
-      M ≤ m → m ≤ n → n ≤ m^d → t*m ≤ n →
-      ∃ F : (Fin t → Bool) ↪ List Bool, (∀ x, (F x).length = n) ∧
-        ∀ x y, x ≠ y →
-          c/d * (log n * log (log n)) < (OMA.S_wpc_separating_words.sep (F x) (F y) : ℝ) := by
-  obtain ⟨a, ha, N, hN⟩ := SWPGeneralTransfer.prescribed_length_of_macros
-    (SWPConclude.shortMacros_of_perTypes SWPPerType.perType)
-  refine ⟨a/2, by positivity, fun d hd => ?_⟩
-  obtain ⟨T, hT⟩ := exists_nat_gt (exp (d : ℝ))
-  refine ⟨max (max N 2) T, fun m n t hM hmn hn ht => ?_⟩
-  have hN' : N ≤ m := ((le_max_left N 2).trans (le_max_left _ _)).trans hM
-  have hm' : 2 ≤ m := ((le_max_right N 2).trans (le_max_left _ _)).trans hM
-  have hT' : T ≤ m := (le_max_right _ _).trans hM
-  have hlog : (d : ℝ) ≤ log m := (lt_log_iff_exp_lt (by exact_mod_cast
-      (by omega : 0 < m))).mpr (hT.trans_le (by exact_mod_cast hT')) |>.le
-  obtain ⟨u,v,hu,hv,hne,hsep⟩ := hN m hN'
-  obtain ⟨F,hF,hmin⟩ := amplify hne (hu.trans hv.symm) (by simpa only [hu] using ht)
-  refine ⟨F,hF,fun x y hxy => ?_⟩
-  have hd' : 0 < (d : ℝ) := by exact_mod_cast hd
-  have hprod := logarithm_product_le hd hm' hmn hn hlog
-  calc
-    a/2/d * (log n * log (log n)) ≤ a/2/d * (2*d * (log m * log (log m))) :=
-      mul_le_mul_of_nonneg_left hprod (by positivity)
-    _ = a * (log m * log (log m)) := by field_simp
-    _ < _ := hsep.trans_le (by exact_mod_cast hmin x y hxy)
-
-/-- For every sufficiently large n, encode floor(sqrt n) independent bits
-by distinct words of length n. Every two of them are hard to separate. -/
-theorem sqrt_bits :
-    ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ n ≥ N,
-      ∃ F : (Fin n.sqrt → Bool) ↪ List Bool, (∀ x, (F x).length = n) ∧
-        ∀ x y, x ≠ y →
-          c * (log n * log (log n)) < (OMA.S_wpc_separating_words.sep (F x) (F y) : ℝ) := by
-  obtain ⟨c,hc,h⟩ := block_length_tradeoff
-  obtain ⟨M,hM⟩ := h 4 (by decide)
-  refine ⟨c/4, by positivity,(max M 2)^2, fun n hn => ?_⟩
-  have hroot := (Nat.le_sqrt').mpr hn
-  have hm : 2 ≤ n.sqrt := (le_max_right M 2).trans hroot
-  have hsucc : n < (n.sqrt+1)^2 := (Nat.sqrt_lt').mp (Nat.lt_succ_self _)
-  have hsquare : n.sqrt+1 ≤ n.sqrt^2 := by nlinarith
-  have hpow : n ≤ n.sqrt^4 := calc
-    _ ≤ (n.sqrt+1)^2 := hsucc.le
-    _ ≤ (n.sqrt^2)^2 := Nat.pow_le_pow_left hsquare 2
-    _ = _ := by ring
-  exact hM n.sqrt n n.sqrt ((le_max_left M 2).trans hroot) (Nat.sqrt_le_self n)
-    hpow (Nat.sqrt_le n)
-
-/-- For fixed q ≥ 2 and every sufficiently large n, encode the integer part
-of n^((q-1)/q) independent bits. The constant in the hardness bound is uniform
-in q apart from the displayed factor 1/q. -/
-theorem near_linear_bits :
-    ∃ c : ℝ, 0 < c ∧ ∀ q : ℕ, 2 ≤ q → ∃ N : ℕ, ∀ n ≥ N,
-      ∃ F : (Fin (Nat.nthRoot q (n^(q-1))) → Bool) ↪ List Bool, (∀ x, (F x).length = n) ∧
-        ∀ x y, x ≠ y →
-          c/q * (log n * log (log n)) < (OMA.S_wpc_separating_words.sep (F x) (F y) : ℝ) := by
-  obtain ⟨c,hc,h⟩ := block_length_tradeoff
-  refine ⟨c/2, by positivity, fun q hq => ?_⟩
-  have hq0 : q ≠ 0 := by omega
-  obtain ⟨M,hM⟩ := h (2*q) (by omega)
-  refine ⟨(max M 2)^q, fun n hn => ?_⟩
-  let m := Nat.nthRoot q n
-  have hroot : max M 2 ≤ m := (Nat.le_nthRoot_iff hq0).mpr hn
-  have hm2 := (le_max_right M 2).trans hroot
-  have hmpow : m^q ≤ n := Nat.pow_nthRoot_le (.inl hq0)
-  have hmn : m ≤ n := (Nat.le_self_pow hq0 m).trans hmpow
-  have hsucc : m+1 ≤ m^2 := by nlinarith
-  have hnupper : n ≤ m^(2*q) := calc
-    _ ≤ (m+1)^q := (Nat.lt_pow_nthRoot_add_one hq0 n).le
-    _ ≤ (m^2)^q := Nat.pow_le_pow_left hsucc q
-    _ = _ := (pow_mul m 2 q).symm
-  have hb : n^(q-1) < (n/m+1)^q := by
-    apply Nat.lt_of_mul_lt_mul_right (a := n)
-    calc
-      n^(q-1) * n = n^q := by rw [← pow_succ, Nat.sub_add_cancel (by omega : 1 ≤ q)]
-      _ < (m*(n/m+1))^q := Nat.pow_lt_pow_left (Nat.lt_mul_div_succ n (by omega : 0 < m)) hq0
-      _ = (n/m+1)^q * m^q := by rw [mul_pow, mul_comm]
-      _ ≤ _ := Nat.mul_le_mul_left _ hmpow
-  have hbits : Nat.nthRoot q (n^(q-1)) ≤ n/m := Nat.le_of_lt_succ ((Nat.nthRoot_lt_iff hq0).mpr hb)
-  have hsize := (Nat.mul_le_mul_right m hbits).trans (Nat.div_mul_le_self n m)
-  obtain ⟨F,hF,hsep⟩ := hM m n _ ((le_max_left M 2).trans hroot) hmn hnupper hsize
-  refine ⟨F,hF,fun x y hxy => ?_⟩
-  simpa only [Nat.cast_mul, Nat.cast_ofNat, div_div] using hsep x y hxy
 
 end SWPManyWords
 

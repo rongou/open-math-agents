@@ -22,16 +22,13 @@ private theorem correct (n : ℕ) (hn : n ≤ 19) : (secantNumber n : ZMod 27) =
     | zero => rw [secantNumber]; decide
     | succ n =>
       rw [secantNumber, step n (by omega), Int.cast_sum]
-      simp only [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Int.cast_natCast]
-      apply sum_congr rfl
-      intro j hj
-      rw [ih _ (by omega) (by omega)]
+      push_cast
+      exact sum_congr rfl fun j _ => by rw [ih _ (by omega) (by omega)]
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a000364.main) := by
   intro h
   obtain ⟨p,hp,hd,hper⟩ := h 27 (by decide)
-  have ht : Nat.totient 27 = 18 := by decide
-  rw [ht] at hd
+  rw [show Nat.totient 27 = 18 by decide] at hd
   obtain ⟨m,hm⟩ := hd
   have multiple (k : ℕ) : Int.ModEq 27 (secantNumber (1+p*k)) (secantNumber 1) := by
     induction k with

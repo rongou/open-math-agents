@@ -1,130 +1,111 @@
 import OMAStatements.S_mo_23404
-import Mathlib
 
 open MeasureTheory Set OMA.S_mo_23404
-open scoped ENNReal
+open scoped ENNReal BigOperators
 
-theorem mo23404_uint (g : ℝ → ℝ) (hg : Continuous g) : Integrable g uniform := by
+namespace OMA.UniformDistance
+
+lemma integrable_uniform {f : ℝ → ℝ} (hf : Continuous f) : Integrable f uniform := by
   unfold uniform
-  apply Integrable.smul_measure _ (by simp)
-  exact (hg.integrableOn_Icc (a := -1) (b := 1)).mono_set Ioc_subset_Icc_self
+  exact (hf.intervalIntegrable (μ := volume) (-1) 1).1.smul_measure (by simp)
 
-theorem mo23404_uid : ∫ x, x ∂uniform = 0 := by
+lemma integral_uniform_pow (n : ℕ) :
+    (∫ x : ℝ, x ^ n ∂uniform) =
+      (2 : ℝ)⁻¹ * ((1 ^ (n + 1) - (-1) ^ (n + 1)) / (n + 1)) := by
   unfold uniform
-  rw [integral_smul_measure, ← intervalIntegral.integral_of_le (by norm_num), integral_id]
-  norm_num
+  rw [integral_smul_measure]
+  change (2 : ℝ≥0∞)⁻¹.toReal • (∫ x in Ioc (-1 : ℝ) 1, x ^ n) = _
+  rw [← intervalIntegral.integral_of_le (by norm_num : (-1 : ℝ) ≤ 1), integral_pow]
+  simp [smul_eq_mul]
 
-theorem mo23404_usq : ∫ x, x ^ 2 ∂uniform = 1 / 3 := by
-  unfold uniform
-  rw [integral_smul_measure, ← intervalIntegral.integral_of_le (by norm_num), integral_pow]
-  norm_num
+lemma integral_of_marginal {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X : Ω → ℝ} (h : MeasurePreserving X μ uniform) {f : ℝ → ℝ} (hf : Continuous f) :
+    (∫ w, f (X w) ∂μ) = ∫ x, f x ∂uniform := by
+  rw [← h.map_eq]
+  exact (integral_map h.measurable.aemeasurable hf.aestronglyMeasurable).symm
 
-theorem mo23404_comp {Ω : Type} [MeasurableSpace Ω] (μ : Measure Ω) (f : Ω → ℝ)
-    (hf : MeasurePreserving f μ uniform) (g : ℝ → ℝ) (hg : Continuous g) :
-    Integrable (fun w => g (f w)) μ ∧ ∫ w, g (f w) ∂μ = ∫ x, g x ∂uniform := by
-  refine ⟨hf.integrable_comp_of_integrable (mo23404_uint g hg), ?_⟩
-  rw [← hf.map_eq, integral_map hf.measurable.aemeasurable hg.aestronglyMeasurable]
-
-theorem mo23404_nsq {k m : ℕ} (known : Fin k → ℝ) (target : Fin m → ℝ) (u : Fin m → ℝ) :
+lemma norm_differences_sq {k m : ℕ} (known : Fin k → ℝ) (target u : Fin m → ℝ) :
     ‖differences known target u‖ ^ 2 =
-      ∑ j, known j ^ 2 + ∑ i, (target i - u i) ^ 2 := by
-  rw [EuclideanSpace.norm_sq_eq]
-  simp [differences, Fintype.sum_sum_type]
+      (∑ i, (known i) ^ 2) + ∑ i, (target i - u i) ^ 2 := by
+  rw [EuclideanSpace.real_norm_sq_eq, Fintype.sum_sum_type]
+  rfl
 
-theorem mo23404_inner {k m : ℕ} (known : Fin k → ℝ) (target : Fin m → ℝ) (u : Fin m → ℝ) :
-    inner ℝ (differences known target 0) (differences known target u) =
-      ∑ j, known j ^ 2 + ∑ i, target i * (target i - u i) := by
-  simp [differences, PiLp.inner_apply, Fintype.sum_sum_type, sq, mul_comm]
+end OMA.UniformDistance
+
+open OMA.UniformDistance
 
 theorem OMA.solution : type_of% @OMA.S_mo_23404.main := by
   intro Ω _ μ _ k m known target U hU
-  have hI : ∀ i, Integrable (fun w => U w i) μ := fun i =>
-    (mo23404_comp μ _ (hU i) id continuous_id).1
-  have hE : ∀ i, ∫ w, U w i ∂μ = 0 := fun i => by
-    have := (mo23404_comp μ _ (hU i) id continuous_id).2
-    simp only [id] at this
-    rw [this, mo23404_uid]
-  have hI2 : ∀ i, Integrable (fun w => U w i ^ 2) μ := fun i =>
-    (mo23404_comp μ _ (hU i) (fun x => x ^ 2) (continuous_pow 2)).1
-  have hE2 : ∀ i, ∫ w, U w i ^ 2 ∂μ = 1 / 3 := fun i => by
-    rw [(mo23404_comp μ _ (hU i) (fun x => x ^ 2) (continuous_pow 2)).2, mo23404_usq]
-  set Sk := ∑ j, known j ^ 2
-  set N : Ω → ℝ := fun w => ‖differences known target (U w)‖ with hNdef
-  have hN2 : ∀ w, N w ^ 2 = Sk + ∑ i, (target i - U w i) ^ 2 := fun w => mo23404_nsq _ _ _
-  have hterm : ∀ i, Integrable (fun w => (target i - U w i) ^ 2) μ ∧
-      ∫ w, (target i - U w i) ^ 2 ∂μ = target i ^ 2 + 1 / 3 := by
+  let D := fun w => differences known target (U w)
+  have hu : ∀ i, Integrable (fun w => U w i) μ :=
+    fun i => (hU i).integrable_comp_of_integrable (integrable_uniform continuous_id)
+  have hu_sq : ∀ i, Integrable (fun w => (U w i) ^ 2) μ :=
+    fun i => (hU i).integrable_comp_of_integrable (integrable_uniform (continuous_id.pow 2))
+  have hmean : ∀ i, (∫ w, U w i ∂μ) = 0 := by
     intro i
-    have e : (fun w => (target i - U w i) ^ 2) =
-        fun w => (target i ^ 2 - 2 * target i * U w i) + U w i ^ 2 := by
-      funext w; ring
-    have i1 : Integrable (fun w => target i ^ 2 - 2 * target i * U w i) μ :=
-      (integrable_const _).sub ((hI i).const_mul _)
-    rw [e]
-    refine ⟨i1.add (hI2 i), ?_⟩
-    rw [integral_add i1 (hI2 i), integral_sub (integrable_const _) ((hI i).const_mul _),
-      integral_const_mul, hE i, hE2 i, integral_const]
+    calc
+      (∫ w, U w i ∂μ) = ∫ x : ℝ, x ^ 1 ∂uniform := by
+        simpa only [pow_one, id_eq] using integral_of_marginal (hU i) continuous_id
+      _ = 0 := by rw [integral_uniform_pow]; norm_num
+  have hmoment : ∀ i, (∫ w, (U w i) ^ 2 ∂μ) = (1 : ℝ) / 3 := by
+    intro i
+    rw [integral_of_marginal (hU i) (f := fun x => x ^ 2) (by fun_prop),
+      integral_uniform_pow]
+    norm_num
+  have hD : Integrable D μ := by
+    apply integrable_piLp_iff.mpr
+    intro j
+    cases j with
+    | inl i => exact integrable_const (known i)
+    | inr i => exact (integrable_const (target i)).sub (hu i)
+  have hDmean : (∫ w, D w ∂μ) = differences known target 0 := by
+    apply PiLp.ext
+    intro j
+    change EuclideanSpace.proj j (∫ w, D w ∂μ) =
+      (differences known target 0) j
+    rw [← (EuclideanSpace.proj j).integral_comp_comm hD]
+    cases j with
+    | inl i =>
+        change (∫ _ : Ω, known i ∂μ) = known i
+        simp
+    | inr i =>
+        change (∫ w, (target i - U w i) ∂μ) = target i - 0
+        rw [integral_sub (integrable_const _) (hu i), hmean i]
+        simp
+  refine ⟨?_, ?_⟩
+  · rw [← hDmean]
+    exact norm_integral_le_integral_norm D
+  have hshift_int : ∀ i, Integrable (fun w => (target i - U w i) ^ 2) μ :=
+    fun i => (hU i).integrable_comp_of_integrable
+      (integrable_uniform ((continuous_const.sub continuous_id).pow 2))
+  have hshift : ∀ i, (∫ w, (target i - U w i) ^ 2 ∂μ) = (target i) ^ 2 + 1 / 3 := by
+    intro i
+    have hpoly (w : Ω) : (target i - U w i) ^ 2 =
+        (target i ^ 2 - (2 * target i) * U w i) + (U w i) ^ 2 := by ring
+    simp_rw [hpoly]
+    have hlinear : Integrable (fun w => (2 * target i) * U w i) μ :=
+      (hu i).const_mul _
+    rw [integral_add ((integrable_const (target i ^ 2)).sub' hlinear) (hu_sq i),
+        integral_sub (integrable_const (target i ^ 2)) hlinear,
+        integral_const_mul, hmean i, hmoment i]
     simp
-  have hsumI : Integrable (fun w => Sk + ∑ i, (target i - U w i) ^ 2) μ :=
-    (integrable_const _).add (integrable_finsetSum _ fun i _ => (hterm i).1)
-  have hN2I : Integrable (fun w => N w ^ 2) μ := by
-    simp_rw [hN2]; exact hsumI
-  have hN2E : ∫ w, N w ^ 2 ∂μ = ‖differences known target 0‖ ^ 2 + (m : ℝ) / 3 := by
-    simp_rw [hN2]
-    rw [integral_add (integrable_const _) (integrable_finsetSum _ fun i _ => (hterm i).1),
-      integral_finsetSum _ fun i _ => (hterm i).1, integral_const, mo23404_nsq]
-    simp only [(fun i => (hterm i).2), Finset.sum_add_distrib, Pi.zero_apply, sub_zero]
-    simp
-    ring
-  have hNm : AEStronglyMeasurable N μ := by
-    have e : N = fun w => Real.sqrt (N w ^ 2) := by
-      funext w; rw [Real.sqrt_sq (norm_nonneg _)]
-    rw [e]
-    exact hN2I.aestronglyMeasurable.aemeasurable.sqrt.aestronglyMeasurable
-  have hNI : Integrable N μ := by
-    refine Integrable.mono' ((integrable_const 1).add hN2I) hNm ?_
-    filter_upwards with w
-    show ‖N w‖ ≤ 1 + N w ^ 2
-    rw [Real.norm_eq_abs, abs_of_nonneg (show 0 ≤ N w from norm_nonneg _)]
-    nlinarith [sq_nonneg (N w - 1)]
-  set c := ∫ w, N w ∂μ
-  have hc0 : 0 ≤ c := integral_nonneg fun w => norm_nonneg _
-  constructor
-  · -- lower bound
-    set d := ‖differences known target 0‖
-    have hti : ∀ i, Integrable (fun w => target i * (target i - U w i)) μ := fun i =>
-      ((integrable_const (target i)).sub (hI i)).const_mul (target i)
-    have hinI : Integrable (fun w => Sk + ∑ i, target i * (target i - U w i)) μ :=
-      (integrable_const _).add (integrable_finsetSum _ fun i _ => hti i)
-    have hinE : ∫ w, (Sk + ∑ i, target i * (target i - U w i)) ∂μ = d ^ 2 := by
-      rw [integral_add (integrable_const _) (integrable_finsetSum _ fun i _ => hti i),
-        integral_finsetSum _ fun i _ => hti i,
-        integral_const, mo23404_nsq]
-      simp only [integral_const_mul, integral_sub (integrable_const _) (hI _), hE,
-        integral_const]
-      simp [Sk, sq]
-    have hle : ∫ w, (Sk + ∑ i, target i * (target i - U w i)) ∂μ ≤ ∫ w, d * N w ∂μ := by
-      apply integral_mono hinI (hNI.const_mul d)
-      intro w
-      show Sk + _ ≤ d * N w
-      have h := mo23404_inner known target (U w)
-      have h2 := real_inner_le_norm (differences known target 0) (differences known target (U w))
-      rw [h] at h2
-      exact h2
-    rw [hinE, integral_const_mul] at hle
-    have hd0 : 0 ≤ d := norm_nonneg _
-    rcases hd0.eq_or_lt with h | h
-    · rw [← h]; exact hc0
-    · nlinarith
-  · -- upper bound
-    have hvar : 0 ≤ ∫ w, (N w - c) ^ 2 ∂μ := integral_nonneg fun w => sq_nonneg _
-    have e : (fun w => (N w - c) ^ 2) = fun w => (N w ^ 2 - 2 * c * N w) + c ^ 2 := by
-      funext w; ring
-    have hA : Integrable (fun w => N w ^ 2 - 2 * c * N w) μ := hN2I.sub (hNI.const_mul _)
-    have hB : Integrable (fun w => 2 * c * N w) μ := hNI.const_mul _
-    rw [e, integral_add hA (integrable_const _),
-      integral_sub hN2I hB, integral_const_mul, integral_const] at hvar
-    rw [hN2E, probReal_univ, one_smul] at hvar
-    have hcc : (∫ a, N a ∂μ) = c := rfl
-    rw [hcc] at hvar
-    have hsq : c ^ 2 ≤ ‖differences known target 0‖ ^ 2 + (m : ℝ) / 3 := by nlinarith
-    exact le_trans (le_abs_self c) (Real.abs_le_sqrt hsq)
+  have hsum : Integrable (fun w => ∑ i, (target i - U w i) ^ 2) μ :=
+    integrable_finsetSum _ (fun i _ => hshift_int i)
+  have hD_sq : Integrable (fun w => ‖D w‖ ^ 2) μ := by
+    simpa only [D, norm_differences_sq] using
+      (integrable_const (∑ i, (known i) ^ 2)).fun_add hsum
+  have hDmoment : (∫ w, ‖D w‖ ^ 2 ∂μ) =
+      ‖differences known target 0‖ ^ 2 + (m : ℝ) / 3 := by
+    simp_rw [D, norm_differences_sq]
+    rw [integral_add (integrable_const _) hsum,
+        integral_finsetSum _ (fun i _ => hshift_int i)]
+    simp [hshift, Finset.sum_add_distrib, div_eq_mul_inv, add_assoc]
+  have hjensen : (∫ w, ‖D w‖ ∂μ) ^ 2 ≤ ∫ w, ‖D w‖ ^ 2 ∂μ :=
+    (convexOn_pow 2).map_integral_le (continuous_id.pow 2).continuousOn isClosed_Ici
+      (ae_of_all _ fun w => norm_nonneg (D w)) hD.norm hD_sq
+  rw [hDmoment] at hjensen
+  change (∫ w, ‖D w‖ ∂μ) ≤ _
+  have hnonneg : 0 ≤ (∫ w, ‖D w‖ ∂μ) := integral_nonneg fun _ => norm_nonneg _
+  have hradicand : 0 ≤ ‖differences known target 0‖ ^ 2 + (m : ℝ) / 3 := by positivity
+  exact (sq_le_sq₀ hnonneg (Real.sqrt_nonneg _)).mp
+    (by rwa [Real.sq_sqrt hradicand])

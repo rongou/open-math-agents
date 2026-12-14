@@ -18,7 +18,7 @@ private theorem natural (F : LaxFunctor B C) {a b : B} {x y : Expr B a b} {p q} 
   | assoc x y z =>
     simp only [normCell, val, img, Category.assoc, comp_whiskerRight_assoc, whiskerLeft_comp_assoc]
     rw [← whisker_exchange_assoc (F.mapComp (val x) (val y)) (normCell F z), F.map₂_associator]
-    simp only [associator_naturality_right_assoc, associator_naturality_middle_assoc, associator_naturality_left_assoc]
+    simp
 private theorem pasting_normal (F : LaxFunctor B C) {a b : B} {x : Expr B a b} {p} (h : Pasting F x p) : p = normCell F x := by
   induction h with
   | atom => rfl

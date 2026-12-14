@@ -1,7 +1,7 @@
 import OMAReductions.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1
 
 /-! Support sizes in the primitive weight-nineteen case. -/
--- Credit: @avivorly
+-- Original proof: @avivorly. The parity argument uses the total incidence count.
 
 open Matrix Finset
 
@@ -40,13 +40,6 @@ lemma incidence_gram (incidence : Fin n → Fin n → Bool) (size : ℕ)
           simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
           exact ⟨unique candidate, fun equal => equal ▸ onBoth⟩
         simp [filter_eq, hij]
-
-lemma incidence_row_sum (incidence : Fin n → Fin n → Bool) (size : ℕ)
-    (rowSize : ∀ i, (Finset.univ.filter fun j => incidence i j = true).card = size) (i : Fin n) :
-    ∑ j, incidenceMatrix incidence i j = (size : ℤ) := by
-  change ∑ j, (if incidence i j = true then (1 : ℤ) else 0) = _
-  rw [← Finset.sum_filter]
-  simp [rowSize]
 
 end OrderSix
 
@@ -111,94 +104,12 @@ lemma hammingNorm_sum_indicator {I : Type} [Fintype I] (u : I → ZMod 2) :
   rw [← Finset.sum_filter]
   simp [hammingNorm]
 
-lemma extended_row_weight (incidence : Fin 111 → Fin 111 → Bool)
-    (rowSize : ∀ i, (Finset.univ.filter fun j => incidence i j = true).card = 11) (i : Fin 111) :
-    hammingNorm (extendedIncidence incidence i) = 12 := by
-  rw [hammingNorm_sum_indicator, Fin.sum_univ_succ]
-  simp only [extendedIncidence, Matrix.map_apply, integerExtendedIncidence, Matrix.of_apply,
-    Fin.cons_zero, Fin.cons_succ]
-  change (if ((1 : ℤ) : ZMod 2) ≠ 0 then (1 : ℕ) else 0) +
-    (∑ j, if (OrderSix.incidenceMatrix incidence i j : ZMod 2) ≠ 0 then (1 : ℕ) else 0) = 12
-  have tail : (∑ j, if (OrderSix.incidenceMatrix incidence i j : ZMod 2) ≠ 0 then (1 : ℕ) else 0) =
-      (Finset.univ.filter fun j => incidence i j = true).card := by
-    have indicator (j : Fin 111) :
-        (if (OrderSix.incidenceMatrix incidence i j : ZMod 2) ≠ 0 then (1 : ℕ) else 0) =
-          (if incidence i j = true then 1 else 0) := by
-      by_cases bit : incidence i j = true <;> simp [OrderSix.incidenceMatrix, bit]
-    simp_rw [indicator]
-    rw [← Finset.sum_filter]
-    simp
-  rw [tail, rowSize]
-  decide
-
-lemma overlap_even {I : Type} [Fintype I] (x y : I → ZMod 2) (orthogonal : x ⬝ᵥ y = 0) :
-    2 ∣ (Finset.univ.filter fun j => x j ≠ 0 ∧ y j ≠ 0).card := by
-  have dot_eq : x ⬝ᵥ y = ((Finset.univ.filter fun j => x j ≠ 0 ∧ y j ≠ 0).card : ZMod 2) := by
-    calc
-      _ = ∑ i, if x i ≠ 0 ∧ y i ≠ 0 then (1 : ZMod 2) else 0 := by
-        apply Finset.sum_congr rfl
-        intro i _
-        rcases binary_values (x i) with hx | hx <;> rcases binary_values (y i) with hy | hy <;>
-          simp [hx, hy]
-      _ = _ := by rw [← Finset.sum_filter]; simp
-  rw [dot_eq] at orthogonal
-  exact (ZMod.natCast_eq_zero_iff _ 2).mp orthogonal
-
-lemma weight_add_of_orthogonal {I : Type} [Fintype I] (x y : I → ZMod 2)
-    (orthogonal : x ⬝ᵥ y = 0) (hx : 4 ∣ hammingNorm x) (hy : 4 ∣ hammingNorm y) :
-    4 ∣ hammingNorm (x + y) := by
-  have indicator (i : I) :
-      (if (x + y) i ≠ 0 then (1 : ℕ) else 0) + 2 * (if x i ≠ 0 ∧ y i ≠ 0 then 1 else 0) =
-        (if x i ≠ 0 then 1 else 0) + (if y i ≠ 0 then 1 else 0) := by
-    rcases binary_values (x i) with h | h <;> rcases binary_values (y i) with k | k <;>
-      simp [Pi.add_apply, h, k, show (1 : ZMod 2) + 1 = 0 by decide]
-  have count := Finset.sum_congr (s₁ := Finset.univ) rfl (fun i _ => indicator i)
-  have overlapSum : (∑ j, if x j ≠ 0 ∧ y j ≠ 0 then (1 : ℕ) else 0) =
-      (Finset.univ.filter fun j => x j ≠ 0 ∧ y j ≠ 0).card := by
-    rw [← Finset.sum_filter]
-    simp
-  simp only [Finset.sum_add_distrib, ← Finset.mul_sum] at count
-  rw [← hammingNorm_sum_indicator (x + y), ← hammingNorm_sum_indicator x,
-    ← hammingNorm_sum_indicator y, overlapSum] at count
-  have overlap := overlap_even x y orthogonal
-  omega
-
--- Every word of the extended binary incidence code has weight divisible by four.
-lemma extended_code_doubly_even (incidence : Fin 111 → Fin 111 → Bool)
-    (rowSize : ∀ i, (Finset.univ.filter fun j => incidence i j = true).card = 11)
-    (rowPairs : ∀ i j, i ≠ j → ∃! k, incidence i k = true ∧ incidence j k = true)
-    (a : Fin 111 → ZMod 2) : 4 ∣ hammingNorm ((extendedIncidence incidence)ᵀ *ᵥ a) := by
-  let B := extendedIncidence incidence
-  have membership : Bᵀ *ᵥ a ∈ Submodule.span (ZMod 2) (Set.range Bᵀ.col) := by
-    rw [← Matrix.range_mulVecLin]
-    exact ⟨a, rfl⟩
-  refine Submodule.span_induction (p := fun x _ => 4 ∣ hammingNorm x) ?_ ?_ ?_ ?_ membership
-  · rintro _ ⟨i, rfl⟩
-    change 4 ∣ hammingNorm (extendedIncidence incidence i)
-    rw [extended_row_weight incidence rowSize]
-    decide
-  · simp
-  · intro x y hx hy hweightX hweightY
-    rw [← Matrix.range_mulVecLin] at hx hy
-    obtain ⟨a, rfl⟩ := hx
-    obtain ⟨b, rfl⟩ := hy
-    exact weight_add_of_orthogonal _ _
-      (extended_row_code_isotropic incidence rowSize rowPairs a b) hweightX hweightY
-  · intro c x _ h
-    rcases binary_values c with rfl | rfl <;> simp [h]
-
 def pointSupport (w : Fin 112 → ZMod 2) : Finset (Fin 111) :=
   Finset.univ.filter fun p => w p.succ ≠ 0
 
 def pointsOnLine (incidence : Fin 111 → Fin 111 → Bool) (S : Finset (Fin 111)) (l : Fin 111) :
     Finset (Fin 111) :=
   S.filter fun p => incidence l p = true
-
-lemma extended_weight_eq (w : Fin 112 → ZMod 2) :
-    hammingNorm w = (if w 0 ≠ 0 then 1 else 0) + (pointSupport w).card := by
-  rw [hammingNorm_sum_indicator, Fin.sum_univ_succ]
-  exact congrArg (fun n : ℕ => (if w 0 ≠ 0 then 1 else 0) + n)
-    (hammingNorm_sum_indicator (fun p : Fin 111 => w p.succ)).symm
 
 lemma row_dot_word (incidence : Fin 111 → Fin 111 → Bool) (l : Fin 111) (w : Fin 112 → ZMod 2) :
     extendedIncidence incidence l ⬝ᵥ w = w 0 + ((pointsOnLine incidence (pointSupport w) l).card : ZMod 2) := by
@@ -248,21 +159,6 @@ open Matrix Finset
 namespace OrderTenWeights
 
 def tailWeight (w : Fin 112 → ZMod 2) : ℕ := (OrderTen.pointSupport w).card
-
-lemma tail_parity_of_doublyEven (w : Fin 112 → ZMod 2) (even : 4 ∣ hammingNorm w) :
-    (w 0 = 0 ↔ tailWeight w % 2 = 0) ∧ (tailWeight w % 4 = 0 ∨ tailWeight w % 4 = 3) := by
-  have weight := OrderTen.extended_weight_eq w
-  change _ = _ + tailWeight w at weight
-  rcases OrderTen.binary_values (w 0) with h | h
-  · simp only [h, ne_eq, not_true_eq_false, if_false, zero_add] at weight
-    rw [weight] at even
-    simp only [h, true_iff]
-    omega
-  · have oneNeZero : (1 : ZMod 2) ≠ 0 := by decide
-    rw [h, if_pos oneNeZero] at weight
-    rw [weight] at even
-    simp only [h, oneNeZero, false_iff]
-    omega
 
 lemma extendedIncidence_entry (incidence : Fin 111 → Fin 111 → Bool) (l p : Fin 111) :
     OrderTen.extendedIncidence incidence l p.succ = if incidence l p = true then 1 else 0 := by
@@ -507,6 +403,7 @@ lemma nineteen_point_line_counts (incidence : Fin 111 → Fin 111 → Bool)
 
 theorem primitive_nineteen_line_sizes (incidence : Fin 111 → Fin 111 → Bool)
     (rowSize : ∀ l, (Finset.univ.filter fun p => incidence l p = true).card = 11)
+    (columnSize : ∀ p, (Finset.univ.filter fun l => incidence l p = true).card = 11)
     (rowPairs : ∀ i j, i ≠ j → ∃! k, incidence i k = true ∧ incidence j k = true)
     (a : Fin 111 → ZMod 2)
     (weight19 : OrderTenWeights.tailWeight ((OrderTen.extendedIncidence incidence)ᵀ *ᵥ a) = 19)
@@ -525,9 +422,16 @@ theorem primitive_nineteen_line_sizes (incidence : Fin 111 → Fin 111 → Bool)
   have head : w 0 = 1 := by
     apply (OrderTen.binary_values (w 0)).resolve_left
     intro zero
-    have parity := (OrderTenWeights.tail_parity_of_doublyEven w
-      (OrderTen.extended_code_doubly_even incidence rowSize rowPairs a)).1.mp zero
-    change OrderTenWeights.tailWeight w = 19 at weight19
+    have even : 2 ∣ ∑ j, (OrderTen.pointsOnLine incidence (OrderTen.pointSupport w) j).card := by
+      apply Finset.dvd_sum
+      intro j _
+      apply Nat.dvd_of_mod_eq_zero
+      have h := row_word_line_parity incidence rowSize rowPairs a j
+      change _ = (w 0).val at h
+      simpa [zero] using h
+    rw [OrderTen.sum_pointsOnLine incidence columnSize] at even
+    change (OrderTen.pointSupport w).card = 19 at weight19
+    rw [weight19] at even
     omega
   have odd := row_word_line_parity incidence rowSize rowPairs a l
   change k % 2 = (w 0).val at odd
@@ -631,7 +535,7 @@ theorem OMA.solution : OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1.H
     rw [OrderTenWeights.extended_word_explicit incidence a, OrderTenWeights.extended_word_explicit incidence b,
       OrderTenWeights.extended_word_explicit incidence c]
     exact primitive b c lb lc
-  have shape := OrderTenCaseShapes.primitive_nineteen_line_sizes incidence rowSize rowPairs a size no_pair
+  have shape := OrderTenCaseShapes.primitive_nineteen_line_sizes incidence rowSize columnSize rowPairs a size no_pair
   have counts := OrderTenCaseShapes.nineteen_point_line_counts incidence columnSize columnPairs S size shape
   refine ⟨S, size, shape, counts, ?_⟩
   intro p

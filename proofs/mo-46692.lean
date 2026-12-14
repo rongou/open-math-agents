@@ -3,18 +3,16 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_46692.main := by
   intro x y
-  have h1 : ∀ c z : ℝ, deriv (fun t : ℝ => (t ^ 2 + c ^ 2) / 2) z = z := by
-    intro c z
-    have h := ((hasDerivAt_pow 2 z).add_const (c ^ 2)).div_const 2
-    rw [h.deriv]
+  have h1 : ∀ z : ℝ, deriv (fun t : ℝ => (t ^ 2 + y ^ 2) / 2) z = z := by
+    intro z
+    have hd := ((hasDerivAt_pow 2 z).add_const (y ^ 2)).div_const 2
+    rw [hd.deriv]
     ring
-  have h2 : ∀ c z : ℝ, deriv (fun t : ℝ => (c ^ 2 + t ^ 2) / 2) z = z := by
-    intro c z
-    have h := ((hasDerivAt_pow 2 z).const_add (c ^ 2)).div_const 2
-    rw [h.deriv]
+  have h2 : ∀ z : ℝ, deriv (fun t : ℝ => (x ^ 2 + t ^ 2) / 2) z = z := by
+    intro z
+    have hd := ((hasDerivAt_pow 2 z).const_add (x ^ 2)).div_const 2
+    rw [hd.deriv]
     ring
-  refine ⟨h1 y x, h2 x y, ?_, ?_⟩
-  · rw [show (fun z : ℝ => deriv (fun t : ℝ => (t ^ 2 + y ^ 2) / 2) z) = fun z => z from
-      funext (h1 y), deriv_id'']
-  · rw [show (fun z : ℝ => deriv (fun t : ℝ => (x ^ 2 + t ^ 2) / 2) z) = fun z => z from
-      funext (h2 x), deriv_id'']
+  refine ⟨h1 x, h2 y, ?_, ?_⟩
+  · simp [h1]
+  · simp [h2]

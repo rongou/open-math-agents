@@ -3,6 +3,7 @@ import Mathlib
 
 open scoped TensorProduct
 open OMA.S_mo_129285
+open UniversalEnvelopingAlgebra
 
 namespace OMA.P_mo_129285
 
@@ -76,8 +77,8 @@ private def diagLie :
         simp [Matrix.mul_apply, Fin.sum_univ_two, hA.1, hA.2, hB.1, hB.2] }
 
 private lemma comul_ι {k L : Type*} [CommRing k] [LieRing L] [LieAlgebra k L] (x : L) :
-    comul k L (UniversalEnvelopingAlgebra.ι k x) =
-      UniversalEnvelopingAlgebra.ι k x ⊗ₜ[k] 1 + 1 ⊗ₜ[k] UniversalEnvelopingAlgebra.ι k x := by
+    comul k L (ι k x) =
+      ι k x ⊗ₜ[k] 1 + 1 ⊗ₜ[k] ι k x := by
   unfold comul
   simp
 
@@ -87,7 +88,7 @@ private lemma antipode_one {k L : Type*} [CommRing k] [LieRing L] [LieAlgebra k 
   simp
 
 private lemma antipode_ι {k L : Type*} [CommRing k] [LieRing L] [LieAlgebra k L] (x : L) :
-    antipode k L (UniversalEnvelopingAlgebra.ι k x) = -UniversalEnvelopingAlgebra.ι k x := by
+    antipode k L (ι k x) = -ι k x := by
   unfold antipode antipodeAlgHomOp
   simp
 
@@ -105,17 +106,17 @@ private lemma hopfCommTensor_tmul {k L : Type*} [CommRing k] [LieRing L] [LieAlg
   simp
 
 private lemma hopfComm_sq_ι {k L : Type*} [CommRing k] [LieRing L] [LieAlgebra k L] (x y : L) :
-    hopfComm k L (UniversalEnvelopingAlgebra.ι k x ^ 2) (UniversalEnvelopingAlgebra.ι k y) =
-      UniversalEnvelopingAlgebra.ι k x * UniversalEnvelopingAlgebra.ι k x *
-          UniversalEnvelopingAlgebra.ι k y -
-        UniversalEnvelopingAlgebra.ι k x * UniversalEnvelopingAlgebra.ι k y *
-          UniversalEnvelopingAlgebra.ι k x -
-        UniversalEnvelopingAlgebra.ι k x * UniversalEnvelopingAlgebra.ι k y *
-          UniversalEnvelopingAlgebra.ι k x +
-        UniversalEnvelopingAlgebra.ι k y *
-          (UniversalEnvelopingAlgebra.ι k x * UniversalEnvelopingAlgebra.ι k x) := by
-  set u := UniversalEnvelopingAlgebra.ι k x
-  set v := UniversalEnvelopingAlgebra.ι k y
+    hopfComm k L (ι k x ^ 2) (ι k y) =
+      ι k x * ι k x *
+          ι k y -
+        ι k x * ι k y *
+          ι k x -
+        ι k x * ι k y *
+          ι k x +
+        ι k y *
+          (ι k x * ι k x) := by
+  set u := ι k x
+  set v := ι k y
   have hcu : comul k L (u ^ 2) =
       (u * u) ⊗ₜ[k] 1 + u ⊗ₜ[k] u + u ⊗ₜ[k] u + 1 ⊗ₜ[k] (u * u) := by
     rw [sq, map_mul, comul_ι, mul_add, add_mul, add_mul]
@@ -165,7 +166,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_129285.main) := by
     refine ⟨?_, ?_⟩ <;>
       simp [Matrix.mul_apply, Fin.sum_univ_two, ha'.1, ha'.2.1, ha'.2.2, hb'.1, hb'.2.1, hb'.2.2]
   let ev : UniversalEnvelopingAlgebra ℚ OMA.P_mo_129285.M2 →ₐ[ℚ] OMA.P_mo_129285.M2 :=
-    UniversalEnvelopingAlgebra.lift ℚ LieHom.id
+    lift ℚ LieHom.id
   have hev_comm : ∀ u ∈ ueaSubalg ℚ (lieComm ℚ A B), ev u ∈ OMA.P_mo_129285.diagSubalg := by
     rintro _ ⟨w, rfl⟩
     let _ : LieRing OMA.P_mo_129285.diagSubalg := LieRing.ofAssociativeRing
@@ -176,29 +177,29 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_129285.main) := by
         map_smul' := fun _ _ => rfl
         map_lie' := fun {_ _} => rfl }
     have hfac :
-        ev.comp (UniversalEnvelopingAlgebra.lift ℚ
-            ((UniversalEnvelopingAlgebra.ι ℚ).comp (lieComm ℚ A B).incl)) =
-          OMA.P_mo_129285.diagSubalg.val.comp (UniversalEnvelopingAlgebra.lift ℚ φ) := by
-      apply UniversalEnvelopingAlgebra.hom_ext
+        ev.comp (lift ℚ
+            ((ι ℚ).comp (lieComm ℚ A B).incl)) =
+          OMA.P_mo_129285.diagSubalg.val.comp (lift ℚ φ) := by
+      apply hom_ext
       ext x
       simp [ev, φ]
     have hval := AlgHom.congr_fun hfac w
     simp only [AlgHom.comp_apply] at hval
-    change ev ((UniversalEnvelopingAlgebra.lift ℚ
-      ((UniversalEnvelopingAlgebra.ι ℚ).comp (lieComm ℚ A B).incl)) w) ∈ OMA.P_mo_129285.diagSubalg
+    change ev ((lift ℚ
+      ((ι ℚ).comp (lieComm ℚ A B).incl)) w) ∈ OMA.P_mo_129285.diagSubalg
     rw [hval]
-    exact (UniversalEnvelopingAlgebra.lift ℚ φ w).2
-  have he_mem : UniversalEnvelopingAlgebra.ι ℚ OMA.P_mo_129285.eMat ^ 2 ∈ ueaSubalg ℚ A := by
+    exact (lift ℚ φ w).2
+  have he_mem : ι ℚ OMA.P_mo_129285.eMat ^ 2 ∈ ueaSubalg ℚ A := by
     let eA : A := ⟨OMA.P_mo_129285.eMat, LieSubalgebra.subset_lieSpan (Set.mem_singleton _)⟩
-    refine ⟨UniversalEnvelopingAlgebra.ι ℚ eA ^ 2, ?_⟩
+    refine ⟨ι ℚ eA ^ 2, ?_⟩
     simp [eA]
-  have hf_mem : UniversalEnvelopingAlgebra.ι ℚ OMA.P_mo_129285.fMat ∈ ueaSubalg ℚ B := by
+  have hf_mem : ι ℚ OMA.P_mo_129285.fMat ∈ ueaSubalg ℚ B := by
     let fB : B := ⟨OMA.P_mo_129285.fMat, LieSubalgebra.subset_lieSpan (Set.mem_singleton _)⟩
-    refine ⟨UniversalEnvelopingAlgebra.ι ℚ fB, ?_⟩
+    refine ⟨ι ℚ fB, ?_⟩
     simp [fB]
   let z := hopfComm ℚ OMA.P_mo_129285.M2
-    (UniversalEnvelopingAlgebra.ι ℚ OMA.P_mo_129285.eMat ^ 2)
-    (UniversalEnvelopingAlgebra.ι ℚ OMA.P_mo_129285.fMat)
+    (ι ℚ OMA.P_mo_129285.eMat ^ 2)
+    (ι ℚ OMA.P_mo_129285.fMat)
   have hz_gen :
       z ∈ hopfSubalgebraGenerated ℚ
         { x | ∃ a ∈ ueaSubalg ℚ A, ∃ b ∈ ueaSubalg ℚ B, x = hopfComm ℚ OMA.P_mo_129285.M2 a b } := by
@@ -213,7 +214,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_129285.main) := by
   have hz_val : (ev z) 0 1 = -2 := by
     dsimp only [z]
     rw [OMA.P_mo_129285.hopfComm_sq_ι]
-    simp only [map_add, map_sub, map_mul, ev, UniversalEnvelopingAlgebra.lift_ι_apply,
+    simp only [map_add, map_sub, map_mul, ev, lift_ι_apply,
       LieHom.id_apply]
     simp [OMA.P_mo_129285.eMat, OMA.P_mo_129285.fMat]
     norm_num

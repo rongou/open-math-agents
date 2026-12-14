@@ -6,7 +6,6 @@ import Mathlib
 -- have norm 1) for the leading coefficient. The example is a list of polynomial identities;
 -- the positive sign is impossible for f₁ and f₂ because their constant terms are negative.
 
-namespace OMA.Proof_arxiv_2310_01705
 
 open Polynomial OMA.S_arxiv_2310_01705
 
@@ -74,7 +73,7 @@ theorem key : Δ₀.comp (X ^ 2) = (h₁ * h₂) * (h₁ * h₂).comp (-X) := by
   simp
   ring
 
-theorem main_proof : type_of% @OMA.S_arxiv_2310_01705.main := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2310_01705.main := by
   refine ⟨lemma23, ?_, ?_, key, ?_, ?_, ?_, ?_, ?_⟩
   · refine ⟨h₁ * h₂, -1, IsPrimitiveRoot.neg_one 0 (by norm_num), Or.inl ?_⟩
     rw [key]
@@ -97,8 +96,3 @@ theorem main_proof : type_of% @OMA.S_arxiv_2310_01705.main := by
     have := congrArg (eval 0) hg
     simp [f₂, eval_comp] at this
     nlinarith [sq_nonneg (g.eval 0)]
-
-end OMA.Proof_arxiv_2310_01705
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2310_01705.main :=
-  OMA.Proof_arxiv_2310_01705.main_proof

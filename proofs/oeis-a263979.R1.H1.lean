@@ -127,543 +127,185 @@ private theorem prime937 : Nat.Prime 937 := by norm_num
 private theorem prime953 : Nat.Prime 953 := by norm_num
 private theorem prime983 : Nat.Prime 983 := by norm_num
 
-set_option maxRecDepth 16384 in
-private theorem prime1031 : Nat.Prime 1031 :=
-  pratt 1031 14 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime103⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1049 : Nat.Prime 1049 :=
-  pratt 1049 3 [(⟨_,prime2⟩,3), (⟨_,prime131⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1123 : Nat.Prime 1123 :=
-  pratt 1123 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime11⟩,1), (⟨_,prime17⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1163 : Nat.Prime 1163 :=
-  pratt 1163 5 [(⟨_,prime2⟩,1), (⟨_,prime7⟩,1), (⟨_,prime83⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1217 : Nat.Prime 1217 :=
-  pratt 1217 3 [(⟨_,prime2⟩,6), (⟨_,prime19⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1223 : Nat.Prime 1223 :=
-  pratt 1223 5 [(⟨_,prime2⟩,1), (⟨_,prime13⟩,1), (⟨_,prime47⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1237 : Nat.Prime 1237 :=
-  pratt 1237 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime103⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1279 : Nat.Prime 1279 :=
-  pratt 1279 3 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,2), (⟨_,prime71⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1289 : Nat.Prime 1289 :=
-  pratt 1289 6 [(⟨_,prime2⟩,3), (⟨_,prime7⟩,1), (⟨_,prime23⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1297 : Nat.Prime 1297 :=
-  pratt 1297 10 [(⟨_,prime2⟩,4), (⟨_,prime3⟩,4)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1307 : Nat.Prime 1307 :=
-  pratt 1307 2 [(⟨_,prime2⟩,1), (⟨_,prime653⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1361 : Nat.Prime 1361 :=
-  pratt 1361 3 [(⟨_,prime2⟩,4), (⟨_,prime5⟩,1), (⟨_,prime17⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1373 : Nat.Prime 1373 :=
-  pratt 1373 2 [(⟨_,prime2⟩,2), (⟨_,prime7⟩,3)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1381 : Nat.Prime 1381 :=
-  pratt 1381 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime23⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1429 : Nat.Prime 1429 :=
-  pratt 1429 6 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime7⟩,1), (⟨_,prime17⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1451 : Nat.Prime 1451 :=
-  pratt 1451 2 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,2), (⟨_,prime29⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1459 : Nat.Prime 1459 :=
-  pratt 1459 3 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,6)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1471 : Nat.Prime 1471 :=
-  pratt 1471 6 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime7⟩,2)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1511 : Nat.Prime 1511 :=
-  pratt 1511 11 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime151⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1559 : Nat.Prime 1559 :=
-  pratt 1559 19 [(⟨_,prime2⟩,1), (⟨_,prime19⟩,1), (⟨_,prime41⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1583 : Nat.Prime 1583 :=
-  pratt 1583 5 [(⟨_,prime2⟩,1), (⟨_,prime7⟩,1), (⟨_,prime113⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1607 : Nat.Prime 1607 :=
-  pratt 1607 5 [(⟨_,prime2⟩,1), (⟨_,prime11⟩,1), (⟨_,prime73⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1637 : Nat.Prime 1637 :=
-  pratt 1637 2 [(⟨_,prime2⟩,2), (⟨_,prime409⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1663 : Nat.Prime 1663 :=
-  pratt 1663 3 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime277⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1789 : Nat.Prime 1789 :=
-  pratt 1789 6 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime149⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1847 : Nat.Prime 1847 :=
-  pratt 1847 5 [(⟨_,prime2⟩,1), (⟨_,prime13⟩,1), (⟨_,prime71⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1871 : Nat.Prime 1871 :=
-  pratt 1871 14 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime11⟩,1), (⟨_,prime17⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1879 : Nat.Prime 1879 :=
-  pratt 1879 6 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime313⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1907 : Nat.Prime 1907 :=
-  pratt 1907 2 [(⟨_,prime2⟩,1), (⟨_,prime953⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1987 : Nat.Prime 1987 :=
-  pratt 1987 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime331⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2017 : Nat.Prime 2017 :=
-  pratt 2017 5 [(⟨_,prime2⟩,5), (⟨_,prime3⟩,2), (⟨_,prime7⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2029 : Nat.Prime 2029 :=
-  pratt 2029 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime13⟩,2)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2083 : Nat.Prime 2083 :=
-  pratt 2083 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime347⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2099 : Nat.Prime 2099 :=
-  pratt 2099 2 [(⟨_,prime2⟩,1), (⟨_,prime1049⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2111 : Nat.Prime 2111 :=
-  pratt 2111 7 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime211⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2129 : Nat.Prime 2129 :=
-  pratt 2129 3 [(⟨_,prime2⟩,4), (⟨_,prime7⟩,1), (⟨_,prime19⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2131 : Nat.Prime 2131 :=
-  pratt 2131 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime71⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2137 : Nat.Prime 2137 :=
-  pratt 2137 10 [(⟨_,prime2⟩,3), (⟨_,prime3⟩,1), (⟨_,prime89⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2153 : Nat.Prime 2153 :=
-  pratt 2153 3 [(⟨_,prime2⟩,3), (⟨_,prime269⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2251 : Nat.Prime 2251 :=
-  pratt 2251 7 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,2), (⟨_,prime5⟩,3)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2309 : Nat.Prime 2309 :=
-  pratt 2309 2 [(⟨_,prime2⟩,2), (⟨_,prime577⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2347 : Nat.Prime 2347 :=
-  pratt 2347 3 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime17⟩,1), (⟨_,prime23⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2447 : Nat.Prime 2447 :=
-  pratt 2447 5 [(⟨_,prime2⟩,1), (⟨_,prime1223⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2609 : Nat.Prime 2609 :=
-  pratt 2609 3 [(⟨_,prime2⟩,4), (⟨_,prime163⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2851 : Nat.Prime 2851 :=
-  pratt 2851 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime5⟩,2), (⟨_,prime19⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2903 : Nat.Prime 2903 :=
-  pratt 2903 5 [(⟨_,prime2⟩,1), (⟨_,prime1451⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2957 : Nat.Prime 2957 :=
-  pratt 2957 2 [(⟨_,prime2⟩,2), (⟨_,prime739⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime3209 : Nat.Prime 3209 :=
-  pratt 3209 3 [(⟨_,prime2⟩,3), (⟨_,prime401⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime3491 : Nat.Prime 3491 :=
-  pratt 3491 2 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime349⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime3541 : Nat.Prime 3541 :=
-  pratt 3541 7 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime59⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime3557 : Nat.Prime 3557 :=
-  pratt 3557 2 [(⟨_,prime2⟩,2), (⟨_,prime7⟩,1), (⟨_,prime127⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime3637 : Nat.Prime 3637 :=
-  pratt 3637 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,2), (⟨_,prime101⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime3727 : Nat.Prime 3727 :=
-  pratt 3727 3 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,4), (⟨_,prime23⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime4261 : Nat.Prime 4261 :=
-  pratt 4261 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime71⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime4327 : Nat.Prime 4327 :=
-  pratt 4327 3 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime7⟩,1), (⟨_,prime103⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime4591 : Nat.Prime 4591 :=
-  pratt 4591 11 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,3), (⟨_,prime5⟩,1), (⟨_,prime17⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime4871 : Nat.Prime 4871 :=
-  pratt 4871 11 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime487⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime5077 : Nat.Prime 5077 :=
-  pratt 5077 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,3), (⟨_,prime47⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime5101 : Nat.Prime 5101 :=
-  pratt 5101 6 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime5⟩,2), (⟨_,prime17⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime5711 : Nat.Prime 5711 :=
-  pratt 5711 19 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime571⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime5821 : Nat.Prime 5821 :=
-  pratt 5821 6 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime97⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime6203 : Nat.Prime 6203 :=
-  pratt 6203 2 [(⟨_,prime2⟩,1), (⟨_,prime7⟩,1), (⟨_,prime443⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime6337 : Nat.Prime 6337 :=
-  pratt 6337 10 [(⟨_,prime2⟩,6), (⟨_,prime3⟩,2), (⟨_,prime11⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime6343 : Nat.Prime 6343 :=
-  pratt 6343 3 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime7⟩,1), (⟨_,prime151⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime6983 : Nat.Prime 6983 :=
-  pratt 6983 5 [(⟨_,prime2⟩,1), (⟨_,prime3491⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime7019 : Nat.Prime 7019 :=
-  pratt 7019 2 [(⟨_,prime2⟩,1), (⟨_,prime11⟩,2), (⟨_,prime29⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime7499 : Nat.Prime 7499 :=
-  pratt 7499 2 [(⟨_,prime2⟩,1), (⟨_,prime23⟩,1), (⟨_,prime163⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime7517 : Nat.Prime 7517 :=
-  pratt 7517 2 [(⟨_,prime2⟩,2), (⟨_,prime1879⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime8263 : Nat.Prime 8263 :=
-  pratt 8263 3 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,5), (⟨_,prime17⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime8389 : Nat.Prime 8389 :=
-  pratt 8389 6 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,2), (⟨_,prime233⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime8779 : Nat.Prime 8779 :=
-  pratt 8779 11 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime7⟩,1), (⟨_,prime11⟩,1), (⟨_,prime19⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime9239 : Nat.Prime 9239 :=
-  pratt 9239 19 [(⟨_,prime2⟩,1), (⟨_,prime31⟩,1), (⟨_,prime149⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime9419 : Nat.Prime 9419 :=
-  pratt 9419 2 [(⟨_,prime2⟩,1), (⟨_,prime17⟩,1), (⟨_,prime277⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime9439 : Nat.Prime 9439 :=
-  pratt 9439 22 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime11⟩,2), (⟨_,prime13⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime10889 : Nat.Prime 10889 :=
-  pratt 10889 3 [(⟨_,prime2⟩,3), (⟨_,prime1361⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime11131 : Nat.Prime 11131 :=
-  pratt 11131 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime7⟩,1), (⟨_,prime53⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime11923 : Nat.Prime 11923 :=
-  pratt 11923 5 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime1987⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime12101 : Nat.Prime 12101 :=
-  pratt 12101 3 [(⟨_,prime2⟩,2), (⟨_,prime5⟩,2), (⟨_,prime11⟩,2)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime12583 : Nat.Prime 12583 :=
-  pratt 12583 5 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,3), (⟨_,prime233⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime12739 : Nat.Prime 12739 :=
-  pratt 12739 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime11⟩,1), (⟨_,prime193⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime12791 : Nat.Prime 12791 :=
-  pratt 12791 7 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime1279⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime13451 : Nat.Prime 13451 :=
-  pratt 13451 2 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,2), (⟨_,prime269⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime13477 : Nat.Prime 13477 :=
-  pratt 13477 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime1123⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime13967 : Nat.Prime 13967 :=
-  pratt 13967 5 [(⟨_,prime2⟩,1), (⟨_,prime6983⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime14051 : Nat.Prime 14051 :=
-  pratt 14051 2 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,2), (⟨_,prime281⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime15061 : Nat.Prime 15061 :=
-  pratt 15061 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime251⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime15227 : Nat.Prime 15227 :=
-  pratt 15227 2 [(⟨_,prime2⟩,1), (⟨_,prime23⟩,1), (⟨_,prime331⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime15787 : Nat.Prime 15787 :=
-  pratt 15787 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,2), (⟨_,prime877⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime16189 : Nat.Prime 16189 :=
-  pratt 16189 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime19⟩,1), (⟨_,prime71⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime16301 : Nat.Prime 16301 :=
-  pratt 16301 2 [(⟨_,prime2⟩,2), (⟨_,prime5⟩,2), (⟨_,prime163⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime16889 : Nat.Prime 16889 :=
-  pratt 16889 3 [(⟨_,prime2⟩,3), (⟨_,prime2111⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime17159 : Nat.Prime 17159 :=
-  pratt 17159 7 [(⟨_,prime2⟩,1), (⟨_,prime23⟩,1), (⟨_,prime373⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime18397 : Nat.Prime 18397 :=
-  pratt 18397 6 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,2), (⟨_,prime7⟩,1), (⟨_,prime73⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime18749 : Nat.Prime 18749 :=
-  pratt 18749 2 [(⟨_,prime2⟩,2), (⟨_,prime43⟩,1), (⟨_,prime109⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime20089 : Nat.Prime 20089 :=
-  pratt 20089 7 [(⟨_,prime2⟩,3), (⟨_,prime3⟩,4), (⟨_,prime31⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime20201 : Nat.Prime 20201 :=
-  pratt 20201 6 [(⟨_,prime2⟩,3), (⟨_,prime5⟩,2), (⟨_,prime101⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime20771 : Nat.Prime 20771 :=
-  pratt 20771 2 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime31⟩,1), (⟨_,prime67⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime22129 : Nat.Prime 22129 :=
-  pratt 22129 19 [(⟨_,prime2⟩,4), (⟨_,prime3⟩,1), (⟨_,prime461⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime23053 : Nat.Prime 23053 :=
-  pratt 23053 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime17⟩,1), (⟨_,prime113⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime23593 : Nat.Prime 23593 :=
-  pratt 23593 5 [(⟨_,prime2⟩,3), (⟨_,prime3⟩,1), (⟨_,prime983⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime24551 : Nat.Prime 24551 :=
-  pratt 24551 7 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,2), (⟨_,prime491⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime27541 : Nat.Prime 27541 :=
-  pratt 27541 19 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,4), (⟨_,prime5⟩,1), (⟨_,prime17⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime27697 : Nat.Prime 27697 :=
-  pratt 27697 5 [(⟨_,prime2⟩,4), (⟨_,prime3⟩,1), (⟨_,prime577⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime28927 : Nat.Prime 28927 :=
-  pratt 28927 3 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,2), (⟨_,prime1607⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime29383 : Nat.Prime 29383 :=
-  pratt 29383 6 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime59⟩,1), (⟨_,prime83⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime30931 : Nat.Prime 30931 :=
-  pratt 30931 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime1031⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime31193 : Nat.Prime 31193 :=
-  pratt 31193 5 [(⟨_,prime2⟩,3), (⟨_,prime7⟩,1), (⟨_,prime557⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime32693 : Nat.Prime 32693 :=
-  pratt 32693 2 [(⟨_,prime2⟩,2), (⟨_,prime11⟩,1), (⟨_,prime743⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime33749 : Nat.Prime 33749 :=
-  pratt 33749 2 [(⟨_,prime2⟩,2), (⟨_,prime11⟩,1), (⟨_,prime13⟩,1), (⟨_,prime59⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime38183 : Nat.Prime 38183 :=
-  pratt 38183 5 [(⟨_,prime2⟩,1), (⟨_,prime17⟩,1), (⟨_,prime1123⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime41413 : Nat.Prime 41413 :=
-  pratt 41413 6 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime7⟩,1), (⟨_,prime17⟩,1), (⟨_,prime29⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime42433 : Nat.Prime 42433 :=
-  pratt 42433 10 [(⟨_,prime2⟩,6), (⟨_,prime3⟩,1), (⟨_,prime13⟩,1), (⟨_,prime17⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime43271 : Nat.Prime 43271 :=
-  pratt 43271 13 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime4327⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime43451 : Nat.Prime 43451 :=
-  pratt 43451 2 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,2), (⟨_,prime11⟩,1), (⟨_,prime79⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime45307 : Nat.Prime 45307 :=
-  pratt 45307 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,3), (⟨_,prime839⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime47917 : Nat.Prime 47917 :=
-  pratt 47917 5 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,2), (⟨_,prime11⟩,3)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime49523 : Nat.Prime 49523 :=
-  pratt 49523 2 [(⟨_,prime2⟩,1), (⟨_,prime11⟩,1), (⟨_,prime2251⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime50333 : Nat.Prime 50333 :=
-  pratt 50333 2 [(⟨_,prime2⟩,2), (⟨_,prime12583⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime58061 : Nat.Prime 58061 :=
-  pratt 58061 3 [(⟨_,prime2⟩,2), (⟨_,prime5⟩,1), (⟨_,prime2903⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime60953 : Nat.Prime 60953 :=
-  pratt 60953 3 [(⟨_,prime2⟩,3), (⟨_,prime19⟩,1), (⟨_,prime401⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime63149 : Nat.Prime 63149 :=
-  pratt 63149 2 [(⟨_,prime2⟩,2), (⟨_,prime15787⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime73589 : Nat.Prime 73589 :=
-  pratt 73589 2 [(⟨_,prime2⟩,2), (⟨_,prime18397⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime79601 : Nat.Prime 79601 :=
-  pratt 79601 3 [(⟨_,prime2⟩,4), (⟨_,prime5⟩,2), (⟨_,prime199⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime79627 : Nat.Prime 79627 :=
-  pratt 79627 3 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime23⟩,1), (⟨_,prime577⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime81409 : Nat.Prime 81409 :=
-  pratt 81409 7 [(⟨_,prime2⟩,9), (⟨_,prime3⟩,1), (⟨_,prime53⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime85531 : Nat.Prime 85531 :=
-  pratt 85531 14 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime2851⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime88301 : Nat.Prime 88301 :=
-  pratt 88301 2 [(⟨_,prime2⟩,2), (⟨_,prime5⟩,2), (⟨_,prime883⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime104561 : Nat.Prime 104561 :=
-  pratt 104561 6 [(⟨_,prime2⟩,4), (⟨_,prime5⟩,1), (⟨_,prime1307⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime119233 : Nat.Prime 119233 :=
-  pratt 119233 15 [(⟨_,prime2⟩,6), (⟨_,prime3⟩,4), (⟨_,prime23⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime120623 : Nat.Prime 120623 :=
-  pratt 120623 5 [(⟨_,prime2⟩,1), (⟨_,prime41⟩,1), (⟨_,prime1471⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime125717 : Nat.Prime 125717 :=
-  pratt 125717 2 [(⟨_,prime2⟩,2), (⟨_,prime53⟩,1), (⟨_,prime593⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime126323 : Nat.Prime 126323 :=
-  pratt 126323 2 [(⟨_,prime2⟩,1), (⟨_,prime7⟩,2), (⟨_,prime1289⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime147089 : Nat.Prime 147089 :=
-  pratt 147089 3 [(⟨_,prime2⟩,4), (⟨_,prime29⟩,1), (⟨_,prime317⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime147179 : Nat.Prime 147179 :=
-  pratt 147179 2 [(⟨_,prime2⟩,1), (⟨_,prime73589⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime152629 : Nat.Prime 152629 :=
-  pratt 152629 6 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime7⟩,1), (⟨_,prime23⟩,1), (⟨_,prime79⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime165653 : Nat.Prime 165653 :=
-  pratt 165653 2 [(⟨_,prime2⟩,2), (⟨_,prime41413⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime176549 : Nat.Prime 176549 :=
-  pratt 176549 2 [(⟨_,prime2⟩,2), (⟨_,prime19⟩,1), (⟨_,prime23⟩,1), (⟨_,prime101⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime179917 : Nat.Prime 179917 :=
-  pratt 179917 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime11⟩,1), (⟨_,prime29⟩,1), (⟨_,prime47⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime181787 : Nat.Prime 181787 :=
-  pratt 181787 5 [(⟨_,prime2⟩,1), (⟨_,prime11⟩,1), (⟨_,prime8263⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime190129 : Nat.Prime 190129 :=
-  pratt 190129 19 [(⟨_,prime2⟩,4), (⟨_,prime3⟩,1), (⟨_,prime17⟩,1), (⟨_,prime233⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime190769 : Nat.Prime 190769 :=
-  pratt 190769 3 [(⟨_,prime2⟩,4), (⟨_,prime11923⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime195581 : Nat.Prime 195581 :=
-  pratt 195581 10 [(⟨_,prime2⟩,2), (⟨_,prime5⟩,1), (⟨_,prime7⟩,1), (⟨_,prime11⟩,1), (⟨_,prime127⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime198599 : Nat.Prime 198599 :=
-  pratt 198599 7 [(⟨_,prime2⟩,1), (⟨_,prime109⟩,1), (⟨_,prime911⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime202493 : Nat.Prime 202493 :=
-  pratt 202493 2 [(⟨_,prime2⟩,2), (⟨_,prime23⟩,1), (⟨_,prime31⟩,1), (⟨_,prime71⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime205703 : Nat.Prime 205703 :=
-  pratt 205703 5 [(⟨_,prime2⟩,1), (⟨_,prime7⟩,2), (⟨_,prime2099⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime209123 : Nat.Prime 209123 :=
-  pratt 209123 2 [(⟨_,prime2⟩,1), (⟨_,prime104561⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime239597 : Nat.Prime 239597 :=
-  pratt 239597 3 [(⟨_,prime2⟩,2), (⟨_,prime7⟩,1), (⟨_,prime43⟩,1), (⟨_,prime199⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime317609 : Nat.Prime 317609 :=
-  pratt 317609 3 [(⟨_,prime2⟩,3), (⟨_,prime29⟩,1), (⟨_,prime37⟩,2)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime337411 : Nat.Prime 337411 :=
-  pratt 337411 7 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,2), (⟨_,prime5⟩,1), (⟨_,prime23⟩,1), (⟨_,prime163⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime381707 : Nat.Prime 381707 :=
-  pratt 381707 2 [(⟨_,prime2⟩,1), (⟨_,prime13⟩,1), (⟨_,prime53⟩,1), (⟨_,prime277⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime382429 : Nat.Prime 382429 :=
-  pratt 382429 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,3), (⟨_,prime3541⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime404983 : Nat.Prime 404983 :=
-  pratt 404983 3 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,2), (⟨_,prime149⟩,1), (⟨_,prime151⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime416873 : Nat.Prime 416873 :=
-  pratt 416873 3 [(⟨_,prime2⟩,3), (⟨_,prime107⟩,1), (⟨_,prime487⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime458219 : Nat.Prime 458219 :=
-  pratt 458219 2 [(⟨_,prime2⟩,1), (⟨_,prime17⟩,1), (⟨_,prime13477⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime502261 : Nat.Prime 502261 :=
-  pratt 502261 13 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime11⟩,1), (⟨_,prime761⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime569011 : Nat.Prime 569011 :=
-  pratt 569011 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime13⟩,1), (⟨_,prime1459⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime670489 : Nat.Prime 670489 :=
-  pratt 670489 11 [(⟨_,prime2⟩,3), (⟨_,prime3⟩,1), (⟨_,prime7⟩,1), (⟨_,prime13⟩,1), (⟨_,prime307⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime693691 : Nat.Prime 693691 :=
-  pratt 693691 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime19⟩,1), (⟨_,prime1217⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime723739 : Nat.Prime 723739 :=
-  pratt 723739 2 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime120623⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1034791 : Nat.Prime 1034791 :=
-  pratt 1034791 6 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime17⟩,1), (⟨_,prime2029⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1101641 : Nat.Prime 1101641 :=
-  pratt 1101641 3 [(⟨_,prime2⟩,3), (⟨_,prime5⟩,1), (⟨_,prime27541⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1112519 : Nat.Prime 1112519 :=
-  pratt 1112519 7 [(⟨_,prime2⟩,1), (⟨_,prime11⟩,1), (⟨_,prime61⟩,1), (⟨_,prime829⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1262461 : Nat.Prime 1262461 :=
-  pratt 1262461 2 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime53⟩,1), (⟨_,prime397⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1372493 : Nat.Prime 1372493 :=
-  pratt 1372493 2 [(⟨_,prime2⟩,2), (⟨_,prime11⟩,1), (⟨_,prime31193⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1782829 : Nat.Prime 1782829 :=
-  pratt 1782829 6 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,2), (⟨_,prime49523⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime1828591 : Nat.Prime 1828591 :=
-  pratt 1828591 6 [(⟨_,prime2⟩,1), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime60953⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2100913 : Nat.Prime 2100913 :=
-  pratt 2100913 5 [(⟨_,prime2⟩,4), (⟨_,prime3⟩,1), (⟨_,prime11⟩,1), (⟨_,prime23⟩,1), (⟨_,prime173⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2225039 : Nat.Prime 2225039 :=
-  pratt 2225039 11 [(⟨_,prime2⟩,1), (⟨_,prime1112519⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2693351 : Nat.Prime 2693351 :=
-  pratt 2693351 11 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,2), (⟨_,prime11⟩,1), (⟨_,prime59⟩,1), (⟨_,prime83⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime2879843 : Nat.Prime 2879843 :=
-  pratt 2879843 2 [(⟨_,prime2⟩,1), (⟨_,prime7⟩,1), (⟨_,prime205703⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime3710281 : Nat.Prime 3710281 :=
-  pratt 3710281 17 [(⟨_,prime2⟩,3), (⟨_,prime3⟩,1), (⟨_,prime5⟩,1), (⟨_,prime7⟩,2), (⟨_,prime631⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime4760101 : Nat.Prime 4760101 :=
-  pratt 4760101 7 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,3), (⟨_,prime5⟩,2), (⟨_,prime41⟩,1), (⟨_,prime43⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime5040317 : Nat.Prime 5040317 :=
-  pratt 5040317 2 [(⟨_,prime2⟩,2), (⟨_,prime29⟩,1), (⟨_,prime43451⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime5489269 : Nat.Prime 5489269 :=
-  pratt 5489269 10 [(⟨_,prime2⟩,2), (⟨_,prime3⟩,1), (⟨_,prime61⟩,1), (⟨_,prime7499⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime5649569 : Nat.Prime 5649569 :=
-  pratt 5649569 3 [(⟨_,prime2⟩,5), (⟨_,prime176549⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime5759687 : Nat.Prime 5759687 :=
-  pratt 5759687 5 [(⟨_,prime2⟩,1), (⟨_,prime2879843⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime6591887 : Nat.Prime 6591887 :=
-  pratt 6591887 5 [(⟨_,prime2⟩,1), (⟨_,prime7⟩,1), (⟨_,prime17⟩,1), (⟨_,prime27697⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime7260601 : Nat.Prime 7260601 :=
-  pratt 7260601 21 [(⟨_,prime2⟩,3), (⟨_,prime3⟩,1), (⟨_,prime5⟩,2), (⟨_,prime12101⟩,1)] (by decide) (by decide)
-set_option maxRecDepth 16384 in
-private theorem prime8639531 : Nat.Prime 8639531 :=
-  pratt 8639531 2 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime53⟩,1), (⟨_,prime16301⟩,1)] (by decide) (by decide)
+private theorem prime1031 : Nat.Prime 1031 := by norm_num
+private theorem prime1049 : Nat.Prime 1049 := by norm_num
+private theorem prime1123 : Nat.Prime 1123 := by norm_num
+private theorem prime1163 : Nat.Prime 1163 := by norm_num
+private theorem prime1217 : Nat.Prime 1217 := by norm_num
+private theorem prime1223 : Nat.Prime 1223 := by norm_num
+private theorem prime1237 : Nat.Prime 1237 := by norm_num
+private theorem prime1279 : Nat.Prime 1279 := by norm_num
+private theorem prime1289 : Nat.Prime 1289 := by norm_num
+private theorem prime1297 : Nat.Prime 1297 := by norm_num
+private theorem prime1307 : Nat.Prime 1307 := by norm_num
+private theorem prime1361 : Nat.Prime 1361 := by norm_num
+private theorem prime1373 : Nat.Prime 1373 := by norm_num
+private theorem prime1381 : Nat.Prime 1381 := by norm_num
+private theorem prime1429 : Nat.Prime 1429 := by norm_num
+private theorem prime1451 : Nat.Prime 1451 := by norm_num
+private theorem prime1459 : Nat.Prime 1459 := by norm_num
+private theorem prime1471 : Nat.Prime 1471 := by norm_num
+private theorem prime1511 : Nat.Prime 1511 := by norm_num
+private theorem prime1559 : Nat.Prime 1559 := by norm_num
+private theorem prime1583 : Nat.Prime 1583 := by norm_num
+private theorem prime1607 : Nat.Prime 1607 := by norm_num
+private theorem prime1637 : Nat.Prime 1637 := by norm_num
+private theorem prime1663 : Nat.Prime 1663 := by norm_num
+private theorem prime1789 : Nat.Prime 1789 := by norm_num
+private theorem prime1847 : Nat.Prime 1847 := by norm_num
+private theorem prime1871 : Nat.Prime 1871 := by norm_num
+private theorem prime1879 : Nat.Prime 1879 := by norm_num
+private theorem prime1907 : Nat.Prime 1907 := by norm_num
+private theorem prime1987 : Nat.Prime 1987 := by norm_num
+private theorem prime2017 : Nat.Prime 2017 := by norm_num
+private theorem prime2029 : Nat.Prime 2029 := by norm_num
+private theorem prime2083 : Nat.Prime 2083 := by norm_num
+private theorem prime2099 : Nat.Prime 2099 := by norm_num
+private theorem prime2111 : Nat.Prime 2111 := by norm_num
+private theorem prime2129 : Nat.Prime 2129 := by norm_num
+private theorem prime2131 : Nat.Prime 2131 := by norm_num
+private theorem prime2137 : Nat.Prime 2137 := by norm_num
+private theorem prime2153 : Nat.Prime 2153 := by norm_num
+private theorem prime2251 : Nat.Prime 2251 := by norm_num
+private theorem prime2309 : Nat.Prime 2309 := by norm_num
+private theorem prime2347 : Nat.Prime 2347 := by norm_num
+private theorem prime2447 : Nat.Prime 2447 := by norm_num
+private theorem prime2609 : Nat.Prime 2609 := by norm_num
+private theorem prime2851 : Nat.Prime 2851 := by norm_num
+private theorem prime2903 : Nat.Prime 2903 := by norm_num
+private theorem prime2957 : Nat.Prime 2957 := by norm_num
+private theorem prime3209 : Nat.Prime 3209 := by norm_num
+private theorem prime3491 : Nat.Prime 3491 := by norm_num
+private theorem prime3541 : Nat.Prime 3541 := by norm_num
+private theorem prime3557 : Nat.Prime 3557 := by norm_num
+private theorem prime3637 : Nat.Prime 3637 := by norm_num
+private theorem prime3727 : Nat.Prime 3727 := by norm_num
+private theorem prime4261 : Nat.Prime 4261 := by norm_num
+private theorem prime4327 : Nat.Prime 4327 := by norm_num
+private theorem prime4591 : Nat.Prime 4591 := by norm_num
+private theorem prime4871 : Nat.Prime 4871 := by norm_num
+private theorem prime5077 : Nat.Prime 5077 := by norm_num
+private theorem prime5101 : Nat.Prime 5101 := by norm_num
+private theorem prime5711 : Nat.Prime 5711 := by norm_num
+private theorem prime5821 : Nat.Prime 5821 := by norm_num
+private theorem prime6203 : Nat.Prime 6203 := by norm_num
+private theorem prime6337 : Nat.Prime 6337 := by norm_num
+private theorem prime6343 : Nat.Prime 6343 := by norm_num
+private theorem prime6983 : Nat.Prime 6983 := by norm_num
+private theorem prime7019 : Nat.Prime 7019 := by norm_num
+private theorem prime7499 : Nat.Prime 7499 := by norm_num
+private theorem prime7517 : Nat.Prime 7517 := by norm_num
+private theorem prime8263 : Nat.Prime 8263 := by norm_num
+private theorem prime8389 : Nat.Prime 8389 := by norm_num
+private theorem prime8779 : Nat.Prime 8779 := by norm_num
+private theorem prime9239 : Nat.Prime 9239 := by norm_num
+private theorem prime9419 : Nat.Prime 9419 := by norm_num
+private theorem prime9439 : Nat.Prime 9439 := by norm_num
+private theorem prime10889 : Nat.Prime 10889 := by norm_num
+private theorem prime11131 : Nat.Prime 11131 := by norm_num
+private theorem prime11923 : Nat.Prime 11923 := by norm_num
+private theorem prime12101 : Nat.Prime 12101 := by norm_num
+private theorem prime12583 : Nat.Prime 12583 := by norm_num
+private theorem prime12739 : Nat.Prime 12739 := by norm_num
+private theorem prime12791 : Nat.Prime 12791 := by norm_num
+private theorem prime13451 : Nat.Prime 13451 := by norm_num
+private theorem prime13477 : Nat.Prime 13477 := by norm_num
+private theorem prime13967 : Nat.Prime 13967 := by norm_num
+private theorem prime14051 : Nat.Prime 14051 := by norm_num
+private theorem prime15061 : Nat.Prime 15061 := by norm_num
+private theorem prime15227 : Nat.Prime 15227 := by norm_num
+private theorem prime15787 : Nat.Prime 15787 := by norm_num
+private theorem prime16189 : Nat.Prime 16189 := by norm_num
+private theorem prime16301 : Nat.Prime 16301 := by norm_num
+private theorem prime16889 : Nat.Prime 16889 := by norm_num
+private theorem prime17159 : Nat.Prime 17159 := by norm_num
+private theorem prime18397 : Nat.Prime 18397 := by norm_num
+private theorem prime18749 : Nat.Prime 18749 := by norm_num
+private theorem prime20089 : Nat.Prime 20089 := by norm_num
+private theorem prime20201 : Nat.Prime 20201 := by norm_num
+private theorem prime20771 : Nat.Prime 20771 := by norm_num
+private theorem prime22129 : Nat.Prime 22129 := by norm_num
+private theorem prime23053 : Nat.Prime 23053 := by norm_num
+private theorem prime23593 : Nat.Prime 23593 := by norm_num
+private theorem prime24551 : Nat.Prime 24551 := by norm_num
+private theorem prime27541 : Nat.Prime 27541 := by norm_num
+private theorem prime27697 : Nat.Prime 27697 := by norm_num
+private theorem prime28927 : Nat.Prime 28927 := by norm_num
+private theorem prime29383 : Nat.Prime 29383 := by norm_num
+private theorem prime30931 : Nat.Prime 30931 := by norm_num
+private theorem prime31193 : Nat.Prime 31193 := by norm_num
+private theorem prime32693 : Nat.Prime 32693 := by norm_num
+private theorem prime33749 : Nat.Prime 33749 := by norm_num
+private theorem prime38183 : Nat.Prime 38183 := by norm_num
+private theorem prime41413 : Nat.Prime 41413 := by norm_num
+private theorem prime42433 : Nat.Prime 42433 := by norm_num
+private theorem prime43271 : Nat.Prime 43271 := by norm_num
+private theorem prime43451 : Nat.Prime 43451 := by norm_num
+private theorem prime45307 : Nat.Prime 45307 := by norm_num
+private theorem prime47917 : Nat.Prime 47917 := by norm_num
+private theorem prime49523 : Nat.Prime 49523 := by norm_num
+private theorem prime50333 : Nat.Prime 50333 := by norm_num
+private theorem prime58061 : Nat.Prime 58061 := by norm_num
+private theorem prime60953 : Nat.Prime 60953 := by norm_num
+private theorem prime63149 : Nat.Prime 63149 := by norm_num
+private theorem prime73589 : Nat.Prime 73589 := by norm_num
+private theorem prime79601 : Nat.Prime 79601 := by norm_num
+private theorem prime79627 : Nat.Prime 79627 := by norm_num
+private theorem prime81409 : Nat.Prime 81409 := by norm_num
+private theorem prime85531 : Nat.Prime 85531 := by norm_num
+private theorem prime88301 : Nat.Prime 88301 := by norm_num
+private theorem prime104561 : Nat.Prime 104561 := by norm_num
+private theorem prime119233 : Nat.Prime 119233 := by norm_num
+private theorem prime120623 : Nat.Prime 120623 := by norm_num
+private theorem prime125717 : Nat.Prime 125717 := by norm_num
+private theorem prime126323 : Nat.Prime 126323 := by norm_num
+private theorem prime147089 : Nat.Prime 147089 := by norm_num
+private theorem prime147179 : Nat.Prime 147179 := by norm_num
+private theorem prime152629 : Nat.Prime 152629 := by norm_num
+private theorem prime165653 : Nat.Prime 165653 := by norm_num
+private theorem prime176549 : Nat.Prime 176549 := by norm_num
+private theorem prime179917 : Nat.Prime 179917 := by norm_num
+private theorem prime181787 : Nat.Prime 181787 := by norm_num
+private theorem prime190129 : Nat.Prime 190129 := by norm_num
+private theorem prime190769 : Nat.Prime 190769 := by norm_num
+private theorem prime195581 : Nat.Prime 195581 := by norm_num
+private theorem prime198599 : Nat.Prime 198599 := by norm_num
+private theorem prime202493 : Nat.Prime 202493 := by norm_num
+private theorem prime205703 : Nat.Prime 205703 := by norm_num
+private theorem prime209123 : Nat.Prime 209123 := by norm_num
+private theorem prime239597 : Nat.Prime 239597 := by norm_num
+private theorem prime317609 : Nat.Prime 317609 := by norm_num
+private theorem prime337411 : Nat.Prime 337411 := by norm_num
+private theorem prime381707 : Nat.Prime 381707 := by norm_num
+private theorem prime382429 : Nat.Prime 382429 := by norm_num
+private theorem prime404983 : Nat.Prime 404983 := by norm_num
+private theorem prime416873 : Nat.Prime 416873 := by norm_num
+private theorem prime458219 : Nat.Prime 458219 := by norm_num
+private theorem prime502261 : Nat.Prime 502261 := by norm_num
+private theorem prime569011 : Nat.Prime 569011 := by norm_num
+private theorem prime670489 : Nat.Prime 670489 := by norm_num
+private theorem prime693691 : Nat.Prime 693691 := by norm_num
+private theorem prime723739 : Nat.Prime 723739 := by norm_num
+private theorem prime1034791 : Nat.Prime 1034791 := by norm_num
+private theorem prime1101641 : Nat.Prime 1101641 := by norm_num
+private theorem prime1112519 : Nat.Prime 1112519 := by norm_num
+private theorem prime1262461 : Nat.Prime 1262461 := by norm_num
+private theorem prime1372493 : Nat.Prime 1372493 := by norm_num
+private theorem prime1782829 : Nat.Prime 1782829 := by norm_num
+private theorem prime1828591 : Nat.Prime 1828591 := by norm_num
+private theorem prime2100913 : Nat.Prime 2100913 := by norm_num
+private theorem prime2225039 : Nat.Prime 2225039 := by norm_num
+private theorem prime2693351 : Nat.Prime 2693351 := by norm_num
+private theorem prime2879843 : Nat.Prime 2879843 := by norm_num
+private theorem prime3710281 : Nat.Prime 3710281 := by norm_num
+private theorem prime4760101 : Nat.Prime 4760101 := by norm_num
+private theorem prime5040317 : Nat.Prime 5040317 := by norm_num
+private theorem prime5489269 : Nat.Prime 5489269 := by norm_num
+private theorem prime5649569 : Nat.Prime 5649569 := by norm_num
+private theorem prime5759687 : Nat.Prime 5759687 := by norm_num
+private theorem prime6591887 : Nat.Prime 6591887 := by norm_num
+private theorem prime7260601 : Nat.Prime 7260601 := by norm_num
+private theorem prime8639531 : Nat.Prime 8639531 := by norm_num
 set_option maxRecDepth 16384 in
 private theorem prime12241991 : Nat.Prime 12241991 :=
   pratt 12241991 11 [(⟨_,prime2⟩,1), (⟨_,prime5⟩,1), (⟨_,prime193⟩,1), (⟨_,prime6343⟩,1)] (by decide) (by decide)

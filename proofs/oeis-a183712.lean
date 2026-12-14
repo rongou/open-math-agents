@@ -4,139 +4,22 @@ import Mathlib
 namespace OMA.Helpers_a183712
 open OMA.S_oeis_a183712
 
-/-! Iterating a transfer matrix -/
-
-section Gen
-variable {K : ℕ} (M : Fin K → Fin K → ℤ)
-
-def stepF (v : Fin K → ℤ) : Fin K → ℤ := fun j => ∑ i, M i j * v i
-
-def itF : ℕ → (Fin K → ℤ) → (Fin K → ℤ)
-  | 0, v => v
-  | n + 1, v => stepF M (itF n v)
-
-theorem itF_add (m n : ℕ) (v : Fin K → ℤ) : itF M (m + n) v = itF M m (itF M n v) := by
-  induction m with
-  | zero => simp [itF]
-  | succ m ih => rw [show m + 1 + n = (m + n) + 1 by omega]; simp only [itF, ih]
-
-theorem itF_lin (n : ℕ) (v : Fin K → ℤ) (j : Fin K) :
-    itF M n v j = ∑ i, v i * itF M n (Pi.single i 1) j := by
-  induction n generalizing j with
-  | zero =>
-    simp only [itF, Pi.single_apply]
-    rw [Finset.sum_eq_single j (fun b _ hb => by simp [Ne.symm hb]) (by simp)]
-    simp
-  | succ n ih =>
-    simp only [itF, stepF]
-    simp_rw [ih, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
-    ring
-
-def stepL (v : List ℤ) : List ℤ := (List.finRange K).map fun j => ∑ i : Fin K, M i j * v.getD i 0
-
-def itL : ℕ → List ℤ → List ℤ
-  | 0, v => v
-  | n + 1, v => stepL M (itL n v)
-
-theorem getD_map_finRange (g : Fin K → ℤ) (j : Fin K) :
-    ((List.finRange K).map g).getD j 0 = g j := by
-  rw [List.getD_eq_getElem _ _ (by simp)]
-  simp
-
-theorem itL_eq (n : ℕ) (v : List ℤ) (j : Fin K) :
-    (itL M n v).getD j 0 = itF M n (fun i => v.getD i 0) j := by
-  induction n generalizing j with
-  | zero => rfl
-  | succ n ih =>
-    simp only [itL, itF, stepL, stepF]
-    rw [getD_map_finRange]
-    simp_rw [ih]
-
-def basisL (i : Fin K) : List ℤ := (List.finRange K).map fun k => if k = i then 1 else 0
-
-theorem basisL_getD (i k : Fin K) : (basisL i).getD k 0 = (Pi.single i (1 : ℤ) : Fin K → ℤ) k := by
-  unfold basisL
-  rw [getD_map_finRange, Pi.single_apply]
-
-def stepR (g : Fin K → ℤ) : Fin K → ℤ := fun i => ∑ j, M i j * g j
-
-def itR : ℕ → (Fin K → ℤ) → (Fin K → ℤ)
-  | 0, g => g
-  | t + 1, g => itR t (stepR M g)
-
-theorem adj (t : ℕ) : ∀ (f v : Fin K → ℤ), ∑ j, f j * itF M t v j = ∑ i, itR M t f i * v i := by
-  induction t with
-  | zero => intro f v; rfl
-  | succ t ih =>
-    intro f v
-    rw [show itR M (t + 1) f = itR M t (stepR M f) from rfl, ← ih]
-    simp only [itF, stepF, stepR, Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    ring
-
-def stepRL (g : List ℤ) : List ℤ := (List.finRange K).map fun i => ∑ j : Fin K, M i j * g.getD j 0
-
-def itRL : ℕ → List ℤ → List ℤ
-  | 0, g => g
-  | t + 1, g => itRL t (stepRL M g)
-
-theorem itRL_eq (t : ℕ) : ∀ (g : List ℤ) (i : Fin K), (itRL M t g).getD i 0 = itR M t (fun j => g.getD j 0) i := by
-  induction t with
-  | zero => intro g i; rfl
-  | succ t ih =>
-    intro g i
-    rw [show itRL M (t + 1) g = itRL M t (stepRL M g) from rfl, ih]
-    show itR M t _ i = itR M t (stepR M _) i
-    congr 1
-    funext j
-    rw [stepRL, getD_map_finRange]
-    rfl
-
-/-- the row vector of the recurrence `Σ_l cs_l u(n + m + l) = 0` -/
-def chkL (cs fL : List ℤ) (m : ℕ) : Bool :=
-  (List.finRange K).all fun i => (∑ l ∈ Finset.range cs.length, cs.getD l 0 * (itRL M (m + l) fL).getD i 0) == 0
-
-theorem rec_of_check (cs fL : List ℤ) (m : ℕ) (h : chkL M cs fL m = true) (v : Fin K → ℤ) (n : ℕ) :
-    ∑ l ∈ Finset.range cs.length, cs.getD l 0 * (∑ j : Fin K, fL.getD (j : ℕ) 0 * itF M (n + m + l) v j) = 0 := by
-  unfold chkL at h
-  simp only [List.all_eq_true, List.mem_finRange, true_implies, beq_iff_eq, itRL_eq] at h
-  have e : ∀ l, ∑ j : Fin K, fL.getD (j : ℕ) 0 * itF M (n + m + l) v j =
-      ∑ i, itR M (m + l) (fun j : Fin K => fL.getD (j : ℕ) 0) i * itF M n v i := by
-    intro l; rw [show n + m + l = (m + l) + n by omega, itF_add, adj]
-  simp only [e, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_eq_zero fun i _ => ?_
-  have := h i
-  calc ∑ l ∈ Finset.range cs.length, cs.getD l 0 * (itR M (m + l) (fun j : Fin K => fL.getD (j : ℕ) 0) i * itF M n v i)
-      = (∑ l ∈ Finset.range cs.length, cs.getD l 0 * itR M (m + l) (fun j : Fin K => fL.getD (j : ℕ) 0) i) * itF M n v i := by
-        rw [Finset.sum_mul]; refine Finset.sum_congr rfl fun l _ => ?_; ring
-    _ = 0 := by rw [this, zero_mul]
-
-end Gen
-
-/-! Rows and the transfer matrix -/
-
-def rowOf (i : Fin 125) : Fin 3 → Fin 5 := fun j => ⟨(i / 5 ^ (j : ℕ)) % 5, Nat.mod_lt _ (by norm_num)⟩
-
-theorem rowOf_inj : ∀ i j : Fin 125, rowOf i = rowOf j → i = j := by decide +kernel
-
-theorem rowOf_surj : ∀ r : Fin 3 → Fin 5, ∃ i, rowOf i = r := by decide +kernel
+/-! Four-class transfer quotient. The array-counting bridge and the analytic argument
+are adapted with credit from @ppleskov, upstream proof blob d7d4e2d147bf1799a280bd3567210b5d26f9e157,
+https://github.com/lefttosolve2/open-math-agents/pull/41470.
+For @follperson, OpenAI Codex (gpt-6.1-sol) constructed the four-class quotient
+and the simultaneous-translation proof. OpenAI Codex (gpt-6.2-astra) coordinated
+verification and submission. -/
+abbrev Row := Fin 3 → Fin 5
 
 abbrev Ok {n : ℕ} (x : Fin (n + 1) → Fin 3 → Fin 5) : Prop := ∀ i : Fin n, BlockOK (x i.castSucc) (x i.succ)
 
-def cntR (n : ℕ) (i : Fin 125) : ℕ :=
-  (Finset.univ.filter fun x : Fin (n + 1) → Fin 3 → Fin 5 => Ok x ∧ x (Fin.last n) = rowOf i).card
+def cntR (n : ℕ) (i : Row) : ℕ :=
+  (Finset.univ.filter fun x : Fin (n + 1) → Fin 3 → Fin 5 => Ok x ∧ x (Fin.last n) = i).card
 
-theorem collapse (r : Fin 3 → Fin 5) (g : Fin 125 → ℕ) :
-    ∑ i : Fin 125, (if r = rowOf i then g i else 0) = g (Classical.choose (rowOf_surj r)) := by
-  have hc := Classical.choose_spec (rowOf_surj r)
-  rw [Finset.sum_eq_single (Classical.choose (rowOf_surj r))]
-  · rw [if_pos hc.symm]
-  · intro i _ hi; rw [if_neg (fun h => hi (rowOf_inj _ _ (hc.trans h)).symm)]
-  · simp
+theorem collapse (r : Row) (g : Row → ℕ) :
+    ∑ i : Row, (if r = i then g i else 0) = g r := by
+  simp only [Finset.sum_ite_eq, Finset.mem_univ, if_true]
 
 theorem N_cnt (n : ℕ) : N n = ∑ i, cntR n i := by
   unfold N cntR
@@ -146,7 +29,7 @@ theorem N_cnt (n : ℕ) : N n = ∑ i, cntR n i := by
   have := collapse (x (Fin.last n)) (fun _ => if Ok x then 1 else 0)
   rw [← this]
   refine Finset.sum_congr rfl fun i _ => ?_
-  by_cases h1 : Ok x <;> by_cases h2 : x (Fin.last n) = rowOf i <;> simp [h1, h2]
+  by_cases h1 : Ok x <;> by_cases h2 : x (Fin.last n) = i <;> simp [h1, h2]
 
 theorem ok_snoc {n : ℕ} (x : Fin (n + 1) → Fin 3 → Fin 5) (r : Fin 3 → Fin 5) :
     Ok (Fin.snoc x r : Fin (n + 2) → Fin 3 → Fin 5) ↔ Ok x ∧ BlockOK (x (Fin.last n)) r := by
@@ -162,70 +45,30 @@ theorem ok_snoc {n : ℕ} (x : Fin (n + 1) → Fin 3 → Fin 5) (r : Fin 3 → F
     · rw [Fin.snoc_castSucc, Fin.succ_castSucc, Fin.snoc_castSucc]; exact h1 i'
     · rw [Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last]; exact h2
 
-def Mn (i j : Fin 125) : ℕ := if BlockOK (rowOf i) (rowOf j) then 1 else 0
+def Mn (i j : Row) : ℕ := if BlockOK (i) (j) then 1 else 0
 
-def succL : List (List ℕ) := [[], [], [], [], [], [88, 89, 113, 114, 119], [], [], [], [88, 113], [119], [115, 119], [], [], [], [36], [], [], [], [35, 36], [36, 41, 42, 66, 67], [42, 67], [], [], [], [], [67, 72, 73, 97, 98], [73, 98], [], [], [], [], [], [], [], [19, 119], [15, 19, 20, 115, 119], [], [], [], [], [20], [20, 21], [], [], [66, 67], [67], [], [], [], [], [97, 98], [98], [], [], [], [], [78, 79, 98, 103, 104], [79, 104], [], [], [], [], [], [], [], [20, 45], [20, 21, 26, 45, 46], [], [], [], [], [26], [26, 27], [], [], [], [], [57], [57, 58], [], [], [103, 104], [104], [], [], [], [], [5, 9, 104, 105, 109], [5, 105], [], [], [], [], [], [], [], [26, 51], [26, 27, 51, 52, 57], [], [], [], [], [57, 82], [57, 58, 82, 83, 88], [88, 89], [], [], [], [88], [], [], [], [5, 9], [5], [11, 36], [], [], [], [5, 10, 11, 35, 36], [], [], [], [], []]
-
-theorem succ_eq0 : ∀ i : Fin 25, ∀ j : Fin 125, (BlockOK (rowOf ⟨i + 0, by omega⟩) (rowOf j)) ↔ (j : ℕ) ∈ succL.getD (i + 0) [] := by decide +kernel
-
-theorem succ_eq1 : ∀ i : Fin 25, ∀ j : Fin 125, (BlockOK (rowOf ⟨i + 25, by omega⟩) (rowOf j)) ↔ (j : ℕ) ∈ succL.getD (i + 25) [] := by decide +kernel
-
-theorem succ_eq2 : ∀ i : Fin 25, ∀ j : Fin 125, (BlockOK (rowOf ⟨i + 50, by omega⟩) (rowOf j)) ↔ (j : ℕ) ∈ succL.getD (i + 50) [] := by decide +kernel
-
-theorem succ_eq3 : ∀ i : Fin 25, ∀ j : Fin 125, (BlockOK (rowOf ⟨i + 75, by omega⟩) (rowOf j)) ↔ (j : ℕ) ∈ succL.getD (i + 75) [] := by decide +kernel
-
-theorem succ_eq4 : ∀ i : Fin 25, ∀ j : Fin 125, (BlockOK (rowOf ⟨i + 100, by omega⟩) (rowOf j)) ↔ (j : ℕ) ∈ succL.getD (i + 100) [] := by decide +kernel
-
-theorem succ_eq (i j : Fin 125) : BlockOK (rowOf i) (rowOf j) ↔ (j : ℕ) ∈ succL.getD i [] := by
-  obtain ⟨i, hi⟩ := i
-  by_cases h0 : i < 25
-  · have := succ_eq0 ⟨i - 0, by omega⟩ j
-    simp only [show i - 0 + 0 = i by omega] at this
-    exact this
-  by_cases h1 : i < 50
-  · have := succ_eq1 ⟨i - 25, by omega⟩ j
-    simp only [show i - 25 + 25 = i by omega] at this
-    exact this
-  by_cases h2 : i < 75
-  · have := succ_eq2 ⟨i - 50, by omega⟩ j
-    simp only [show i - 50 + 50 = i by omega] at this
-    exact this
-  by_cases h3 : i < 100
-  · have := succ_eq3 ⟨i - 75, by omega⟩ j
-    simp only [show i - 75 + 75 = i by omega] at this
-    exact this
-  by_cases h4 : i < 125
-  · have := succ_eq4 ⟨i - 100, by omega⟩ j
-    simp only [show i - 100 + 100 = i by omega] at this
-    exact this
-  omega
-
-def Mw (i j : Fin 125) : ℤ := if (j : ℕ) ∈ succL.getD i [] then 1 else 0
-
-theorem cntR_succ (n : ℕ) (j : Fin 125) : cntR (n + 1) j = ∑ i, Mn i j * cntR n i := by
+theorem cntR_succ (n : ℕ) (j : Row) : cntR (n + 1) j = ∑ i, Mn i j * cntR n i := by
   unfold cntR
   simp only [Finset.card_filter]
   rw [← Fintype.sum_equiv (Fin.snocEquiv fun _ => Fin 3 → Fin 5) _ _ (fun _ => rfl), Fintype.sum_prod_type]
-  rw [Finset.sum_eq_single (rowOf j)]
+  rw [Finset.sum_eq_single (j)]
   · have e : ∀ x : Fin (n + 1) → Fin 3 → Fin 5,
-        (if Ok ((Fin.snocEquiv fun _ => Fin 3 → Fin 5) (rowOf j, x)) ∧
-            (Fin.snocEquiv fun _ => Fin 3 → Fin 5) (rowOf j, x) (Fin.last (n + 1)) = rowOf j then 1 else 0) =
-          ∑ i : Fin 125, Mn i j * (if Ok x ∧ x (Fin.last n) = rowOf i then 1 else 0) := by
+        (if Ok ((Fin.snocEquiv fun _ => Fin 3 → Fin 5) (j, x)) ∧
+            (Fin.snocEquiv fun _ => Fin 3 → Fin 5) (j, x) (Fin.last (n + 1)) = j then 1 else 0) =
+          ∑ i : Row, Mn i j * (if Ok x ∧ x (Fin.last n) = i then 1 else 0) := by
       intro x
-      show (if Ok (Fin.snoc x (rowOf j) : Fin (n + 2) → Fin 3 → Fin 5) ∧
-          (Fin.snoc x (rowOf j) : Fin (n + 2) → Fin 3 → Fin 5) (Fin.last (n + 1)) = rowOf j then 1 else 0) = _
+      show (if Ok (Fin.snoc x (j) : Fin (n + 2) → Fin 3 → Fin 5) ∧
+          (Fin.snoc x (j) : Fin (n + 2) → Fin 3 → Fin 5) (Fin.last (n + 1)) = j then 1 else 0) = _
       simp only [ok_snoc, Fin.snoc_last, and_true]
       have := collapse (x (Fin.last n)) (fun i => Mn i j * (if Ok x then 1 else 0))
-      rw [show (∑ i : Fin 125, Mn i j * (if Ok x ∧ x (Fin.last n) = rowOf i then 1 else 0)) =
-          ∑ i : Fin 125, (if x (Fin.last n) = rowOf i then Mn i j * (if Ok x then 1 else 0) else 0) from
+      rw [show (∑ i : Row, Mn i j * (if Ok x ∧ x (Fin.last n) = i then 1 else 0)) =
+          ∑ i : Row, (if x (Fin.last n) = i then Mn i j * (if Ok x then 1 else 0) else 0) from
         Finset.sum_congr rfl fun i _ => by
-          by_cases h1 : Ok x <;> by_cases h2 : x (Fin.last n) = rowOf i <;> simp [h1, h2]]
+          by_cases h1 : Ok x <;> by_cases h2 : x (Fin.last n) = i <;> simp [h1, h2]]
       rw [this]
-      have hc := Classical.choose_spec (rowOf_surj (x (Fin.last n)))
       unfold Mn
-      rw [hc]
       by_cases h1 : Ok x
-      · by_cases h3 : BlockOK (x (Fin.last n)) (rowOf j)
+      · by_cases h3 : BlockOK (x (Fin.last n)) (j)
         · rw [if_pos ⟨h1, h3⟩, if_pos h3, if_pos h1]
         · rw [if_neg (fun h => h3 h.2), if_neg h3, zero_mul]
       · rw [if_neg (fun h => h1 h.1), if_neg h1, mul_zero]
@@ -236,55 +79,164 @@ theorem cntR_succ (n : ℕ) (j : Fin 125) : cntR (n + 1) j = ∑ i, Mn i j * cnt
     intro x _
     rw [if_neg]
     show ¬ (Ok (Fin.snoc x r : Fin (n + 2) → Fin 3 → Fin 5) ∧
-      (Fin.snoc x r : Fin (n + 2) → Fin 3 → Fin 5) (Fin.last (n + 1)) = rowOf j)
+      (Fin.snoc x r : Fin (n + 2) → Fin 3 → Fin 5) (Fin.last (n + 1)) = j)
     rw [Fin.snoc_last]
     exact fun h => hr h.2
   · simp
 
-theorem cntR_zero : ∀ i : Fin 125, cntR 0 i = 1 := by decide +kernel
-
-def onesL : List ℤ := (List.finRange 125).map fun _ => 1
-
-theorem ones_get : ∀ i : Fin 125, onesL.getD i 0 = 1 := by decide +kernel
-
-def v1 : Fin 125 → ℤ := fun i => onesL.getD i 0
-
-theorem cntR_it (n : ℕ) : (fun i => (cntR n i : ℤ)) = itF Mw n v1 := by
-  induction n with
-  | zero => funext i; rw [cntR_zero]; show ((1 : ℕ) : ℤ) = onesL.getD i 0; rw [ones_get]; rfl
-  | succ n ih =>
+theorem cntR_zero (i : Row) : cntR 0 i = 1 := by
+  unfold cntR
+  apply Finset.card_eq_one.mpr
+  refine ⟨fun _ => i, ?_⟩
+  ext x
+  simp only [Finset.mem_filter,Finset.mem_univ,true_and,Finset.mem_singleton]
+  constructor
+  · rintro ⟨_,hx⟩
     funext j
-    show (cntR (n + 1) j : ℤ) = ∑ i, Mw i j * itF Mw n v1 i
-    rw [← ih, cntR_succ]
-    push_cast
-    refine Finset.sum_congr rfl fun i _ => ?_
-    unfold Mn Mw
-    by_cases h : BlockOK (rowOf i) (rowOf j)
-    · rw [if_pos h, if_pos ((succ_eq i j).mp h)]; rfl
-    · rw [if_neg h, if_neg (fun h' => h ((succ_eq i j).mpr h'))]; rfl
+    exact (congrArg x (Fin.eq_zero j)).trans hx
+  · rintro rfl
+    exact ⟨fun j => Fin.elim0 j,rfl⟩
 
-theorem N_it (n : ℕ) : (N n : ℤ) = ∑ j : Fin 125, onesL.getD (j : ℕ) 0 * itF Mw n v1 j := by
-  rw [N_cnt]; push_cast; rw [← cntR_it]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [ones_get, one_mul]
 
-theorem chkN : chkL Mw [1, -1, -3, 1] onesL 1 = true := by decide +kernel
+/-! Cyclic relabeling of the five values preserves admissibility. Normalize the
+first entry to zero; the two differences determine one of four equitable classes.
+The first class is isolated. The active quotient is only three by three. -/
+def classTable : Fin 5 → Fin 5 → Fin 4 :=
+  ![![0,0,0,0,0],![1,0,0,0,2],![3,2,0,0,0],![3,0,0,0,2],![1,2,0,0,0]]
+def color (r : Row) : Fin 4 := classTable (r 1-r 0) (r 2-r 0)
+def sizes : Fin 4 → ℕ := ![85,10,20,10]
+def Q : Fin 4 → Fin 4 → ℕ := ![![0,0,0,0],![0,2,2,1],![0,1,1,0],![0,1,0,0]]
+
+def shift (t : Fin 5) : Row ≃ Row where
+  toFun r := fun i => r i+t
+  invFun r := fun i => r i-t
+  left_inv r := by funext i; simp
+  right_inv r := by funext i; simp
+
+theorem color_shift (t : Fin 5) (r : Row) : color (shift t r) = color r := by
+  simp [color,shift]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem admissible_shift : ∀ t a b c d : Fin 5,
+    Admissible (a+t) (b+t) (c+t) (d+t) ↔ Admissible a b c d := by decide +kernel
+
+theorem block_shift (t : Fin 5) (r s : Row) :
+    BlockOK (shift t r) (shift t s) ↔ BlockOK r s := by
+  simp only [BlockOK,shift,Equiv.coe_fn_mk,admissible_shift]
+
+theorem profile_shift (t : Fin 5) (j : Row) (c : Fin 4) :
+    (∑ i : Row, if color i = c then Mn i j else 0) =
+      ∑ i : Row, if color i = c then Mn i (shift t j) else 0 := by
+  apply Fintype.sum_equiv (shift t)
+  intro i
+  simp only [color_shift,Mn,block_shift]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private theorem representative0 : ∀ b : Fin 5, ∀ c : Fin 4,
+    (∑ i : Row, if color i = c then Mn i ![0,0,b] else 0) =
+      Q (color ![0,0,b]) c := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private theorem representative1 : ∀ b : Fin 5, ∀ c : Fin 4,
+    (∑ i : Row, if color i = c then Mn i ![0,1,b] else 0) =
+      Q (color ![0,1,b]) c := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private theorem representative2 : ∀ b : Fin 5, ∀ c : Fin 4,
+    (∑ i : Row, if color i = c then Mn i ![0,2,b] else 0) =
+      Q (color ![0,2,b]) c := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private theorem representative3 : ∀ b : Fin 5, ∀ c : Fin 4,
+    (∑ i : Row, if color i = c then Mn i ![0,3,b] else 0) =
+      Q (color ![0,3,b]) c := by decide +kernel
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+private theorem representative4 : ∀ b : Fin 5, ∀ c : Fin 4,
+    (∑ i : Row, if color i = c then Mn i ![0,4,b] else 0) =
+      Q (color ![0,4,b]) c := by decide +kernel
+
+theorem representatives (a b : Fin 5) (c : Fin 4) :
+    (∑ i : Row, if color i = c then Mn i ![0,a,b] else 0) = Q (color ![0,a,b]) c := by
+  fin_cases a
+  · exact representative0 b c
+  · exact representative1 b c
+  · exact representative2 b c
+  · exact representative3 b c
+  · exact representative4 b c
+
+theorem normalize (j : Row) : shift (-j 0) j = ![0,j 1-j 0,j 2-j 0] := by
+  funext i
+  fin_cases i <;> simp [shift,sub_eq_add_neg]
+
+theorem profile (j : Row) (c : Fin 4) :
+    (∑ i : Row, if color i = c then Mn i j else 0) = Q (color j) c := by
+  have h := profile_shift (-j 0) j c
+  rw [normalize] at h
+  rw [h]
+  simpa [color] using representatives (j 1-j 0) (j 2-j 0) c
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem size_profile : ∀ c : Fin 4,
+    (∑ i : Row, if color i = c then 1 else 0) = sizes c := by decide +kernel
+
+theorem group (j : Row) (g : Fin 4 → ℕ) :
+    (∑ i : Row, Mn i j * g (color i)) = ∑ c : Fin 4, Q (color j) c * g c := by
+  simp_rw [← profile j, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro i _
+  simp only [ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+
+def v : ℕ → Fin 4 → ℕ
+  | 0 => fun _ => 1
+  | n+1 => fun i => ∑ c : Fin 4, Q i c * v n c
+
+theorem cntR_quot (n : ℕ) (i : Row) : cntR n i = v n (color i) := by
+  induction n generalizing i with
+  | zero => exact cntR_zero i
+  | succ n ih =>
+    rw [cntR_succ]
+    simp_rw [ih]
+    exact group i (v n)
+
+theorem N_v_nat (n : ℕ) : N n = ∑ c : Fin 4, sizes c * v n c := by
+  rw [N_cnt]
+  simp_rw [cntR_quot, ← size_profile, Finset.sum_mul]
+  rw [Finset.sum_comm]
+  apply Finset.sum_congr rfl
+  intro i _
+  simp only [ite_mul, zero_mul, one_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+
+theorem N_v (n : ℕ) : (N n : ℤ) = 85*v n 0+10*v n 1+20*v n 2+10*v n 3 := by
+  rw [N_v_nat]
+  simp [Fin.sum_univ_succ,sizes]
+  ring
+
+theorem recV (n : ℕ) (i : Fin 4) :
+    (v (n+4) i : ℤ) = 3*v (n+3) i+v (n+2) i-v (n+1) i := by
+  fin_cases i <;> simp [v,Q,Fin.sum_univ_succ] <;> ring
 
 theorem recN (t : ℕ) : (N (t + 4) : ℤ) = 3 * N (t + 3) + N (t + 2) - N (t + 1) := by
-  have := rec_of_check Mw [1, -1, -3, 1] onesL 1 chkN v1 t
-  simp only [← N_it] at this
-  simp only [List.length_cons, List.length_nil, Finset.sum_range_succ, Finset.sum_range_zero] at this
-  simp only [List.getD_cons_zero, List.getD_cons_succ] at this
-  rw [show t + 1 + 0 = t + 1 by omega, show t + 1 + 1 = t + 2 by omega, show t + 1 + 2 = t + 3 by omega,
-    show t + 1 + 3 = t + 4 by omega] at this
+  rw [N_v,N_v,N_v,N_v]
+  have h0 := recV t 0
+  have h1 := recV t 1
+  have h2 := recV t 2
+  have h3 := recV t 3
   linarith
 
-theorem N_val (n : ℕ) : (N n : ℤ) = ∑ j : Fin 125, onesL.getD (j : ℕ) 0 * (itL Mw n onesL).getD j 0 := by
-  rw [N_it]; refine Finset.sum_congr rfl fun j _ => ?_; rw [itL_eq]; rfl
-
-theorem N1 : (N 1 : ℤ) = 100 := by rw [N_val]; decide +kernel
-theorem N2 : (N 2 : ℤ) = 340 := by rw [N_val]; decide +kernel
-theorem N3 : (N 3 : ℤ) = 1080 := by rw [N_val]; decide +kernel
+theorem N1 : (N 1 : ℤ) = 100 := by rw [N_v]; decide +kernel
+theorem N2 : (N 2 : ℤ) = 340 := by rw [N_v]; decide +kernel
+theorem N3 : (N 3 : ℤ) = 1080 := by rw [N_v]; decide +kernel
 
 open Filter Topology in
 set_option maxHeartbeats 1000000 in
@@ -377,13 +329,13 @@ theorem asym (b : ℕ → ℝ) (h0 : b 0 = 5) (h1 : b 1 = 17) (h2 : b 2 = 54)
     field_simp
     linear_combination key
   refine ⟨r, A / r, ⟨hr, fun x hx => ?_⟩, ⟨?_, fun x hx => ?_⟩, ?_⟩
-  · simp only [Set.mem_setOf_eq] at hx
+  · simp only [Set.mem_ofPred_eq] at hx
     rw [Q] at hx
     rcases mul_eq_zero.mp hx with h | h
     · rcases mul_eq_zero.mp h with h | h <;> linarith
     · linarith
   · exact gc
-  · simp only [Set.mem_setOf_eq] at hx
+  · simp only [Set.mem_ofPred_eq] at hx
     set c := A / r with hcd
     have hc0 : 148 * c ^ 3 - 296 * c ^ 2 + 90 * c - 1 = 0 := gc
     have hcl : 1.5 ≤ c := by
@@ -392,7 +344,7 @@ theorem asym (b : ℕ → ℝ) (h0 : b 0 = 5) (h1 : b 1 = 17) (h2 : b 2 = 54)
       rw [e1]
       linarith [sq_nonneg (r - 1)]
     by_contra hxc
-    push_neg at hxc
+    push Not at hxc
     have hfac : 148 * x ^ 3 - 296 * x ^ 2 + 90 * x - 1 - (148 * c ^ 3 - 296 * c ^ 2 + 90 * c - 1) =
         (x - c) * (148 * x ^ 2 + (148 * c - 296) * x + (148 * c ^ 2 - 296 * c + 90)) := by ring
     rw [hx, hc0, sub_zero] at hfac

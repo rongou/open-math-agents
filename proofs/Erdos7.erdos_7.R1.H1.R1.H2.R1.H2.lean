@@ -1,740 +1,584 @@
 import OMAReductions.R_Erdos7_erdos_7_R1_H1_R1_H2_R1
+import Mathlib.Analysis.Complex.Exponential
+import Mathlib.Data.List.Sort
+import Mathlib.Algebra.Order.BigOperators.Group.List
+import Mathlib.Data.Nat.Prime.Basic
+import Mathlib.Tactic
 
-namespace Erdos7MB
+-- Step Erdos7.erdos_7.R1.H1.R1.H2.R1.H2: hypothesis H2 of reduction Erdos7.erdos_7.R1.H1.R1.H2.R1
+-- Credit: @prathameshnium
 
-namespace HN
+/-!
+# The distortion budget stays below `1` for every increasing list of primes `≥ 5`
 
-def gfac (q : ℕ) : ℚ := 1 + 4 * (3 * (q : ℚ) - 1) / (3 * ((q : ℚ) - 1) ^ 2)
+* **Monotonicity.** The fold only grows when primes are inserted (every factor is `≥ 1` and every
+  increment `≥ 0`), so any admissible list can be replaced by the superlist
+  `P ++ T 8 K`: all primes in `[5, 18480)`, then all integers coprime to `2310` in `[18480, 2310 (8 + K))`.
+* **Prefix.** The primes below `18480 < 137²` are found by trial division up to `136`; a fixed-point
+  upper-bound fold (scale `2⁴⁸`, rounded up at every step) is run in the kernel with `decide +kernel`,
+  giving `S₂ ≤ 879` and `η ≤ 0.8129` after the prefix.
+* **Tail.** On the wheel block `[2310 k, 2310 (k+1))` (480 entries) the second-moment term bounds the
+  `min`, and `(1 + a(2310 k))^480 ≤ exp(0.8314 / k)` (via `Real.add_one_le_exp` and `Real.exp_bound`).
+  This makes the potential `η + S₂ · C / k` (with `C = 1.23 · 10⁻³`) non-increasing for all `k ≥ 8`.
+* **Total.** `η ≤ 0.8129 + 879 · C / 8 < 0.948 < 1`.
+-/
 
-def costAux : List ℕ → ℚ → ℚ
-  | [], _ => 0
-  | q :: rest, C => 4 * C / (3 * ((q : ℚ) - 1) ^ 2) + costAux rest (C * gfac q)
+namespace E7H2
 
-theorem pow_card_primes_Ioc_lt (n : ℕ) (hn : n ≠ 0) :
-    n ^ ((Finset.Ioc n (2 * n)).filter Nat.Prime).card < 4 ^ n := by
-  have hdvd : (∏ p ∈ (Finset.Ioc n (2 * n)).filter Nat.Prime, p) ∣ Nat.centralBinom n := by
-    refine Finset.prod_primes_dvd _ (fun p hp => (Finset.mem_filter.1 hp).2.prime) (fun p hp => ?_)
-    rw [Finset.mem_filter, Finset.mem_Ioc] at hp
-    have h := hp.2.dvd_choose_add hp.1.1 hp.1.1 (by omega)
-    rwa [← two_mul] at h
-  have hpow : n ^ ((Finset.Ioc n (2 * n)).filter Nat.Prime).card
-      ≤ ∏ p ∈ (Finset.Ioc n (2 * n)).filter Nat.Prime, p := by
-    rw [← Finset.prod_const]
-    exact Finset.prod_le_prod (fun _ _ => Nat.zero_le _)
-      (fun p hp => (Finset.mem_Ioc.1 (Finset.mem_filter.1 hp).1).1.le)
-  exact lt_of_le_of_lt (hpow.trans (Nat.le_of_dvd (Nat.centralBinom_pos n) hdvd))
-    (Nat.centralBinom_lt_four_pow hn)
+/-- The fold step of the reduction (verbatim). -/
+def f (s : ℚ × ℚ × ℚ) (p : ℕ) : ℚ × ℚ × ℚ :=
+  (s.1 * (1 + 4 / (3 * ((p : ℚ) - 1))),
+   s.2.1 * (1 + 4 * (3 * (p : ℚ) - 1) / (3 * ((p : ℚ) - 1) ^ 2)),
+   s.2.2 + min (s.1 / ((p : ℚ) - 1)) (4 * s.2.1 / (3 * ((p : ℚ) - 1) ^ 2)))
 
-theorem card_primes_dyadic_mul_lt (k : ℕ) :
-    ((Finset.Ioc (2 ^ k) (2 ^ (k + 1))).filter Nat.Prime).card * k < 2 ^ (k + 1) := by
-  have h := pow_card_primes_Ioc_lt (2 ^ k) (pow_ne_zero k (by norm_num))
-  have h4 : (4 : ℕ) ^ (2 ^ k) = 2 ^ (2 ^ (k + 1)) := by
-    rw [show (4 : ℕ) = 2 ^ 2 by norm_num, ← pow_mul, pow_succ']
-  rw [← pow_succ', ← pow_mul, h4] at h
-  rw [mul_comm]
-  exact (Nat.pow_lt_pow_iff_right (by norm_num)).1 h
+def NN (s : ℚ × ℚ × ℚ) : Prop := 0 ≤ s.1 ∧ 0 ≤ s.2.1 ∧ 0 ≤ s.2.2
+def Le3 (s t : ℚ × ℚ × ℚ) : Prop := s.1 ≤ t.1 ∧ s.2.1 ≤ t.2.1 ∧ s.2.2 ≤ t.2.2
 
-theorem length_mul_lt_of_dyadic (k : ℕ) (L : List ℕ) (hs : L.Pairwise (· < ·))
-    (hL : ∀ q ∈ L, q.Prime ∧ 2 ^ k < q ∧ q ≤ 2 ^ (k + 1)) : L.length * k < 2 ^ (k + 1) := by
-  have hnd : L.Nodup := hs.imp (fun h => ne_of_lt h)
-  have hsub : L.toFinset ⊆ (Finset.Ioc (2 ^ k) (2 ^ (k + 1))).filter Nat.Prime := by
-    intro q hq
-    have h := hL q (List.mem_toFinset.1 hq)
-    exact Finset.mem_filter.2 ⟨Finset.mem_Ioc.2 ⟨h.2.1, h.2.2⟩, h.1⟩
-  have hc := Finset.card_le_card hsub
-  rw [List.toFinset_card_of_nodup hnd] at hc
-  exact lt_of_le_of_lt (Nat.mul_le_mul_right k hc) (card_primes_dyadic_mul_lt k)
+/-- The growth factor of the second moment. -/
+def A (c : ℕ) : ℚ := 4 * (3 * (c : ℚ) - 1) / (3 * ((c : ℚ) - 1) ^ 2)
 
-namespace Tail
-
-def tg (k : ℕ) : ℚ := (4 / 3) * (3 * 2 ^ k + 2) / 4 ^ k
-
-def tr (k : ℕ) : ℚ := 1 / (3 * 2 ^ k + 2)
-
-def tx (k : ℕ) : ℚ := (8 + 16 / (3 * 2 ^ k)) / k
-
-def tb (m k : ℕ) : ℚ := 1 / (1 - tx k / m) ^ m
-
-def tT (m : ℕ) : ℕ → ℕ → ℚ
-  | 0, k => (1 / 3) * (tb m k - 1) / (1 - tb m k / 2) / 2 ^ k
-  | J + 1, k => tr k * (tb m k - 1) + tb m k * tT m J (k + 1)
-
-def TailOK (k U : ℕ) (T : ℚ) : Prop :=
-  ∀ L : List ℕ, L.Pairwise (· < ·) → (∀ q ∈ L, q.Prime ∧ 2 ^ k < q ∧ q ≤ U) → costAux L 1 ≤ T
-
-theorem costAux_nil (C : ℚ) : costAux [] C = 0 := rfl
-
-theorem costAux_cons (q : ℕ) (L : List ℕ) (C : ℚ) :
-    costAux (q :: L) C = 4 * C / (3 * ((q : ℚ) - 1) ^ 2) + costAux L (C * gfac q) := rfl
-
-theorem costAux_scale : ∀ (L : List ℕ) (C : ℚ), costAux L C = C * costAux L 1
-  | [], C => by rw [costAux_nil, costAux_nil, mul_zero]
-  | q :: L, C => by
-      rw [costAux_cons, costAux_cons, costAux_scale L (C * gfac q), costAux_scale L (1 * gfac q)]
-      ring
-
-theorem costAux_append : ∀ (L₁ L₂ : List ℕ) (C : ℚ),
-    costAux (L₁ ++ L₂) C = costAux L₁ C + costAux L₂ (C * (L₁.map gfac).prod)
-  | [], L₂, C => by simp [costAux_nil]
-  | q :: L₁, L₂, C => by
-      rw [List.cons_append, costAux_cons, costAux_cons, costAux_append L₁ L₂ (C * gfac q),
-        List.map_cons, List.prod_cons, mul_assoc C (gfac q), add_assoc]
-
-theorem sub_one_ge (k q : ℕ) (h : 2 ^ k < q) : (2 : ℚ) ^ k ≤ (q : ℚ) - 1 := by
-  have h1 : 2 ^ k + 1 ≤ q := h
-  have h2 : ((2 ^ k + 1 : ℕ) : ℚ) ≤ (q : ℚ) := by exact_mod_cast h1
-  push_cast at h2
+lemma pm1_pos {p : ℕ} (hp : 2 ≤ p) : (0 : ℚ) < (p : ℚ) - 1 := by
+  have : (2 : ℚ) ≤ p := by exact_mod_cast hp
   linarith
 
-theorem four_pow (k : ℕ) : (4 : ℚ) ^ k = ((2 : ℚ) ^ k) ^ 2 := by
-  rw [← pow_mul, mul_comm, pow_mul]
-  norm_num
-
-theorem tg_nonneg (k : ℕ) : 0 ≤ tg k := by
-  unfold tg
-  positivity
-
-theorem tr_nonneg (k : ℕ) : 0 ≤ tr k := by
-  unfold tr
-  positivity
-
-theorem tx_nonneg (k : ℕ) : 0 ≤ tx k := by
-  unfold tx
-  positivity
-
-theorem tr_mul_tg (k : ℕ) : tr k * tg k = 4 / (3 * ((2 : ℚ) ^ k) ^ 2) := by
-  have hs : (0 : ℚ) < 2 ^ k := by positivity
-  unfold tr tg
-  rw [four_pow]
-  field_simp
-
-theorem cost_le (k q : ℕ) (h : 2 ^ k < q) : 4 / (3 * ((q : ℚ) - 1) ^ 2) ≤ tr k * tg k := by
-  have hs : (0 : ℚ) < 2 ^ k := by positivity
-  rw [tr_mul_tg]
-  exact div_le_div_of_nonneg_left (by norm_num) (by positivity)
-    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hs.le (sub_one_ge k q h) 2) (by norm_num))
-
-theorem one_le_gfac (k q : ℕ) (h : 2 ^ k < q) : 1 ≤ gfac q := by
-  have hs : (0 : ℚ) < 2 ^ k := by positivity
-  have ht := sub_one_ge k q h
-  unfold gfac
-  have : 0 ≤ 4 * (3 * (q : ℚ) - 1) / (3 * ((q : ℚ) - 1) ^ 2) :=
-    div_nonneg (by linarith) (by positivity)
+lemma c1_ge {p : ℕ} (hp : 2 ≤ p) : 1 ≤ 1 + 4 / (3 * ((p : ℚ) - 1)) := by
+  have h := pm1_pos hp
+  have : 0 ≤ 4 / (3 * ((p : ℚ) - 1)) := by positivity
   linarith
 
-theorem gfac_le (k q : ℕ) (h : 2 ^ k < q) : gfac q ≤ 1 + tg k := by
-  have hs : (0 : ℚ) < 2 ^ k := by positivity
-  have ht := sub_one_ge k q h
-  have ht0 : (0 : ℚ) < (q : ℚ) - 1 := lt_of_lt_of_le hs ht
-  unfold gfac tg
-  rw [four_pow]
-  have key : 4 * (3 * (q : ℚ) - 1) / (3 * ((q : ℚ) - 1) ^ 2)
-      ≤ (4 / 3) * (3 * 2 ^ k + 2) / ((2 : ℚ) ^ k) ^ 2 := by
-    rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith [mul_nonneg (mul_nonneg ht0.le hs.le) (sub_nonneg.2 ht),
-      mul_nonneg (sub_nonneg.2 ht) (add_nonneg ht0.le hs.le)]
-  linarith
+lemma A_nonneg {p : ℕ} (hp : 2 ≤ p) : 0 ≤ A p := by
+  have h := pm1_pos hp
+  have : (0 : ℚ) ≤ 3 * (p : ℚ) - 1 := by linarith
+  unfold A; positivity
 
-theorem block_prod (k : ℕ) : ∀ B : List ℕ, (∀ q ∈ B, 2 ^ k < q) →
-    0 ≤ (B.map gfac).prod ∧ (B.map gfac).prod ≤ (1 + tg k) ^ B.length
-  | [], _ => by simp
-  | q :: B, h => by
-      have hq := h q (List.mem_cons.2 (Or.inl rfl))
-      have ih := block_prod k B (fun x hx => h x (List.mem_cons.2 (Or.inr hx)))
-      have h1 := one_le_gfac k q hq
-      have h2 := gfac_le k q hq
-      rw [List.map_cons, List.prod_cons, List.length_cons, pow_succ']
-      exact ⟨mul_nonneg (by linarith) ih.1, mul_le_mul h2 ih.2 ih.1 (by linarith)⟩
+lemma c2_ge {p : ℕ} (hp : 2 ≤ p) : 1 ≤ 1 + 4 * (3 * (p : ℚ) - 1) / (3 * ((p : ℚ) - 1) ^ 2) := by
+  have := A_nonneg hp; unfold A at this; linarith
 
-theorem block_cost (k : ℕ) : ∀ (B : List ℕ) (C : ℚ), 0 ≤ C → (∀ q ∈ B, 2 ^ k < q) →
-    costAux B C ≤ C * (tr k * ((1 + tg k) ^ B.length - 1))
-  | [], C, _, _ => by simp [costAux_nil]
-  | q :: B, C, hC, h => by
-      have hq := h q (List.mem_cons.2 (Or.inl rfl))
-      have h1 := one_le_gfac k q hq
-      have h2 := gfac_le k q hq
-      have hg := tg_nonneg k
-      have ih := block_cost k B (C * gfac q) (mul_nonneg hC (by linarith))
-        (fun x hx => h x (List.mem_cons.2 (Or.inr hx)))
-      have hu : 0 ≤ tr k * ((1 + tg k) ^ B.length - 1) :=
-        mul_nonneg (tr_nonneg k) (sub_nonneg.2 (one_le_pow₀ (by linarith)))
-      have a1 : 4 * C / (3 * ((q : ℚ) - 1) ^ 2) ≤ tr k * tg k * C := by
-        rw [show 4 * C / (3 * ((q : ℚ) - 1) ^ 2) = 4 / (3 * ((q : ℚ) - 1) ^ 2) * C by ring]
-        exact mul_le_mul_of_nonneg_right (cost_le k q hq) hC
-      have a2 : C * gfac q * (tr k * ((1 + tg k) ^ B.length - 1))
-          ≤ C * (1 + tg k) * (tr k * ((1 + tg k) ^ B.length - 1)) :=
-        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left h2 hC) hu
-      have e : C * (tr k * ((1 + tg k) ^ (B.length + 1) - 1))
-          = tr k * tg k * C + C * (1 + tg k) * (tr k * ((1 + tg k) ^ B.length - 1)) := by ring
-      rw [costAux_cons, List.length_cons, e]
-      linarith
+lemma f_mono {s t : ℚ × ℚ × ℚ} {p : ℕ} (hp : 2 ≤ p) (h : Le3 s t) : Le3 (f s p) (f t p) := by
+  obtain ⟨h1, h2, h3⟩ := h
+  have hq := pm1_pos hp
+  have hq2 : (0 : ℚ) < 3 * ((p : ℚ) - 1) ^ 2 := by positivity
+  refine ⟨?_, ?_, ?_⟩
+  · exact mul_le_mul_of_nonneg_right h1 (by linarith [c1_ge hp])
+  · exact mul_le_mul_of_nonneg_right h2 (by linarith [c2_ge hp])
+  · simp only [f]
+    gcongr
 
-theorem pow_le_one_div (h : ℚ) (n : ℕ) (h0 : 0 ≤ h) (h1 : (n : ℚ) * h < 1) :
-    (1 + h) ^ n ≤ 1 / (1 - n * h) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp
-  have hn1 : (1 : ℚ) ≤ n := by exact_mod_cast hn
-  have hh : h ≤ 1 := by nlinarith
-  have hb : 1 + (n : ℚ) * (-h) ≤ (1 + -h) ^ n := one_add_mul_le_pow (by linarith) n
-  rw [le_div_iff₀ (by linarith)]
-  calc (1 + h) ^ n * (1 - n * h) ≤ (1 + h) ^ n * (1 + -h) ^ n :=
-        mul_le_mul_of_nonneg_left (by linarith) (pow_nonneg (by linarith) n)
-    _ = ((1 + h) * (1 + -h)) ^ n := (mul_pow _ _ _).symm
-    _ ≤ 1 := pow_le_one₀ (by nlinarith) (by nlinarith)
-
-theorem mul_tg_le_tx (k n : ℕ) (hk : 1 ≤ k) (hn : n * k < 2 ^ (k + 1)) :
-    (n : ℚ) * tg k ≤ tx k := by
-  have hs : (0 : ℚ) < 2 ^ k := by positivity
-  have hk0 : (0 : ℚ) < k := by exact_mod_cast hk
-  have hnk : (n : ℚ) * k ≤ 2 * 2 ^ k := by
-    have : ((n * k : ℕ) : ℚ) ≤ ((2 ^ (k + 1) : ℕ) : ℚ) := by exact_mod_cast hn.le
-    push_cast at this
-    rw [pow_succ'] at this
-    exact this
-  unfold tg tx
-  rw [four_pow, le_div_iff₀ hk0]
-  have e : (n : ℚ) * ((4 / 3) * (3 * 2 ^ k + 2) / ((2 : ℚ) ^ k) ^ 2) * k
-      = ((n : ℚ) * k) * ((4 / 3) * (3 * 2 ^ k + 2) / ((2 : ℚ) ^ k) ^ 2) := by ring
-  have e2 : (2 * (2 : ℚ) ^ k) * ((4 / 3) * (3 * 2 ^ k + 2) / ((2 : ℚ) ^ k) ^ 2)
-      = 8 + 16 / (3 * 2 ^ k) := by
-    field_simp
-    ring
-  rw [e, ← e2]
-  exact mul_le_mul_of_nonneg_right hnk (by positivity)
-
-theorem tb_pos_aux (m k : ℕ) (hm : 1 ≤ m) (hx : tx k < m) : 0 < 1 - tx k / m := by
-  have hm0 : (0 : ℚ) < m := by exact_mod_cast hm
-  have : tx k / m < 1 := (div_lt_one hm0).2 hx
-  linarith
-
-theorem block_pow_le (m k n : ℕ) (hm : 1 ≤ m) (hk : 1 ≤ k) (hx : tx k < m)
-    (hn : n * k < 2 ^ (k + 1)) : (1 + tg k) ^ n ≤ tb m k := by
-  have hg0 := tg_nonneg k
-  have hm0 : (0 : ℚ) < m := by exact_mod_cast hm
-  have hpos := tb_pos_aux m k hm hx
-  have hh0 : 0 ≤ tg k / m := div_nonneg hg0 hm0.le
-  have hng : (n : ℚ) * (tg k / m) ≤ tx k / m := by
-    rw [← mul_div_assoc]
-    exact div_le_div_of_nonneg_right (mul_tg_le_tx k n hk hn) hm0.le
-  have h1 : 1 + tg k ≤ (1 + tg k / m) ^ m := by
-    have h := one_add_mul_le_pow (a := tg k / m) (by linarith) m
-    rwa [mul_div_cancel₀ _ hm0.ne'] at h
-  have h2 : (1 + tg k / m) ^ n ≤ 1 / (1 - n * (tg k / m)) :=
-    pow_le_one_div _ n hh0 (by linarith)
-  have h3 : 1 / (1 - (n : ℚ) * (tg k / m)) ≤ 1 / (1 - tx k / m) :=
-    one_div_le_one_div_of_le hpos (by linarith)
-  calc (1 + tg k) ^ n ≤ ((1 + tg k / m) ^ m) ^ n := pow_le_pow_left₀ (by linarith) h1 n
-    _ = ((1 + tg k / m) ^ n) ^ m := by rw [← pow_mul, ← pow_mul, mul_comm]
-    _ ≤ (1 / (1 - tx k / m)) ^ m :=
-        pow_le_pow_left₀ (pow_nonneg (by linarith) n) (h2.trans h3) m
-    _ = tb m k := by rw [one_div_pow]; rfl
-
-theorem tx_anti (k k' : ℕ) (hk : 1 ≤ k) (hkk : k ≤ k') : tx k' ≤ tx k := by
-  have hk0 : (0 : ℚ) < k := by exact_mod_cast hk
-  have hkk' : (k : ℚ) ≤ k' := by exact_mod_cast hkk
-  have hp : (2 : ℚ) ^ k ≤ 2 ^ k' := pow_le_pow_right₀ (by norm_num) hkk
-  unfold tx
-  gcongr
-
-theorem one_le_tb (m k : ℕ) (hm : 1 ≤ m) (hx : tx k < m) : 1 ≤ tb m k := by
-  have hm0 : (0 : ℚ) < m := by exact_mod_cast hm
-  have hpos := tb_pos_aux m k hm hx
-  have h0 : 0 ≤ tx k / m := div_nonneg (tx_nonneg k) hm0.le
-  exact one_le_one_div (pow_pos hpos m) (pow_le_one₀ hpos.le (by linarith))
-
-theorem tb_anti (m k k' : ℕ) (hm : 1 ≤ m) (hk : 1 ≤ k) (hkk : k ≤ k') (hx : tx k < m) :
-    tb m k' ≤ tb m k := by
-  have hm0 : (0 : ℚ) < m := by exact_mod_cast hm
-  have hpos := tb_pos_aux m k hm hx
-  have h := div_le_div_of_nonneg_right (tx_anti k k' hk hkk) hm0.le
-  exact one_div_le_one_div_of_le (pow_pos hpos m) (pow_le_pow_left₀ hpos.le (by linarith) m)
-
-theorem split_at (B : ℕ) : ∀ L : List ℕ, L.Pairwise (· < ·) →
-    ∃ L₁ L₂, L = L₁ ++ L₂ ∧ (∀ q ∈ L₁, q ≤ B) ∧ (∀ q ∈ L₂, B < q)
-  | [], _ => ⟨[], [], rfl, by simp, by simp⟩
-  | q :: L, hs => by
-      rw [List.pairwise_cons] at hs
-      by_cases hq : q ≤ B
-      · obtain ⟨L₁, L₂, e, h1, h2⟩ := split_at B L hs.2
-        refine ⟨q :: L₁, L₂, by rw [e]; rfl, ?_, h2⟩
-        intro x hx
-        rcases List.mem_cons.1 hx with rfl | hx
-        · exact hq
-        · exact h1 x hx
-      · refine ⟨[], q :: L, rfl, by simp, ?_⟩
-        intro x hx
-        rcases List.mem_cons.1 hx with rfl | hx
-        · exact not_le.1 hq
-        · exact lt_trans (not_le.1 hq) (hs.1 x hx)
-
-theorem tailOK_nonneg (k U : ℕ) (T : ℚ) (h : TailOK k U T) : 0 ≤ T := by
-  have := h [] List.Pairwise.nil (by simp)
-  rwa [costAux_nil] at this
-
-theorem tailOK_of_le (k U : ℕ) (T : ℚ) (hU : U ≤ 2 ^ k) (hT : 0 ≤ T) : TailOK k U T := by
-  intro L _ hL
-  cases L with
-  | nil => rwa [costAux_nil]
-  | cons q L =>
-      have h := hL q (List.mem_cons.2 (Or.inl rfl))
-      exact absurd (lt_of_lt_of_le h.2.1 (h.2.2.trans hU)) (lt_irrefl _)
-
-theorem tailOK_step (m k U : ℕ) (T : ℚ) (hm : 1 ≤ m) (hk : 1 ≤ k) (hx : tx k < m)
-    (h : TailOK (k + 1) U T) : TailOK k U (tr k * (tb m k - 1) + tb m k * T) := by
-  intro L hs hL
-  obtain ⟨L₁, L₂, rfl, h1, h2⟩ := split_at (2 ^ (k + 1)) L hs
-  have hs' := List.pairwise_append.1 hs
-  have hL₁ : ∀ q ∈ L₁, q.Prime ∧ 2 ^ k < q ∧ q ≤ 2 ^ (k + 1) := fun q hq =>
-    ⟨(hL q (List.mem_append_left _ hq)).1, (hL q (List.mem_append_left _ hq)).2.1, h1 q hq⟩
-  have hL₂ : ∀ q ∈ L₂, q.Prime ∧ 2 ^ (k + 1) < q ∧ q ≤ U := fun q hq =>
-    ⟨(hL q (List.mem_append_right _ hq)).1, h2 q hq, (hL q (List.mem_append_right _ hq)).2.2⟩
-  have hT : costAux L₂ 1 ≤ T := h L₂ hs'.2.1 hL₂
-  have hT0 : 0 ≤ T := tailOK_nonneg _ _ _ h
-  have hpow := block_pow_le m k L₁.length hm hk hx (length_mul_lt_of_dyadic k L₁ hs'.1 hL₁)
-  have hprod := block_prod k L₁ (fun q hq => (hL₁ q hq).2.1)
-  have hcost := block_cost k L₁ 1 zero_le_one (fun q hq => (hL₁ q hq).2.1)
-  rw [one_mul] at hcost
-  have a1 : costAux L₁ 1 ≤ tr k * (tb m k - 1) :=
-    hcost.trans (mul_le_mul_of_nonneg_left (by linarith) (tr_nonneg k))
-  have a2 : (L₁.map gfac).prod * costAux L₂ 1 ≤ tb m k * T :=
-    (mul_le_mul_of_nonneg_left hT hprod.1).trans
-      (mul_le_mul_of_nonneg_right (hprod.2.trans hpow) hT0)
-  rw [costAux_append, costAux_scale L₂, one_mul]
-  linarith
-
-theorem geom_step (k : ℕ) (b β : ℚ) (hb1 : 1 ≤ b) (hbβ : b ≤ β) (hβ : β < 2) :
-    tr k * (b - 1) + b * ((1 / 3) * (β - 1) / (1 - β / 2) / 2 ^ (k + 1))
-      ≤ (1 / 3) * (β - 1) / (1 - β / 2) / 2 ^ k := by
-  have hs : (0 : ℚ) < 2 ^ k := by positivity
-  have hD : 0 < 1 - β / 2 := by linarith
-  have hθ0 : 0 ≤ (1 / 3) * (β - 1) / (1 - β / 2) :=
-    div_nonneg (mul_nonneg (by norm_num) (by linarith)) hD.le
-  have htr : tr k ≤ (1 / 3) / 2 ^ k := by
-    unfold tr
-    rw [div_le_div_iff₀ (by positivity) hs]
-    nlinarith
-  have e1 : tr k * (b - 1) ≤ (1 / 3) / 2 ^ k * (β - 1) :=
-    mul_le_mul htr (by linarith) (by linarith) (by positivity)
-  have e2 : b * ((1 / 3) * (β - 1) / (1 - β / 2) / 2 ^ (k + 1))
-      ≤ β * ((1 / 3) * (β - 1) / (1 - β / 2) / 2 ^ (k + 1)) :=
-    mul_le_mul_of_nonneg_right hbβ (div_nonneg hθ0 (by positivity))
-  have e3 : (1 / 3) / 2 ^ k * (β - 1) + β * ((1 / 3) * (β - 1) / (1 - β / 2) / 2 ^ (k + 1))
-      = (1 / 3) * (β - 1) / (1 - β / 2) / 2 ^ k := by
-    have hne : (2 : ℚ) - β ≠ 0 := by
-      intro h0
-      linarith
-    rw [pow_succ]
-    field_simp
-    ring
-  linarith
-
-theorem tailOK_geom (m K : ℕ) (hm : 1 ≤ m) (hK : 1 ≤ K) (hx : tx K < m) (hβ : tb m K < 2) :
-    ∀ (d k U : ℕ), K ≤ k → U ≤ 2 ^ (k + d) →
-      TailOK k U ((1 / 3) * (tb m K - 1) / (1 - tb m K / 2) / 2 ^ k)
-  | 0, k, U, _, hU =>
-      tailOK_of_le k U _ hU
-        (div_nonneg (div_nonneg (mul_nonneg (by norm_num)
-          (by have := one_le_tb m K hm hx; linarith)) (by linarith)) (by positivity))
-  | d + 1, k, U, hk, hU => by
-      have hxk : tx k < m := lt_of_le_of_lt (tx_anti K k hK hk) hx
-      have ih := tailOK_geom m K hm hK hx hβ d (k + 1) U (by omega)
-        (by rw [add_right_comm, add_assoc]; exact hU)
-      intro L hs hL
-      exact (tailOK_step m k U _ hm (by omega) hxk ih L hs hL).trans
-        (geom_step k (tb m k) (tb m K) (one_le_tb m k hm hxk) (tb_anti m K k hm hK hk hx) hβ)
-
-theorem tailOK_tT (m : ℕ) (hm : 1 ≤ m) : ∀ (J k U : ℕ), 1 ≤ k → tx k < m → tb m (k + J) < 2 →
-    TailOK k U (tT m J k)
-  | 0, k, U, hk, hx, hβ =>
-      tailOK_geom m k hm hk hx hβ U k U le_rfl
-        (Nat.lt_two_pow_self.le.trans (Nat.pow_le_pow_right (by norm_num) (Nat.le_add_left U k)))
-  | J + 1, k, U, hk, hx, hβ =>
-      tailOK_step m k U _ hm hk hx
-        (tailOK_tT m hm J (k + 1) U (by omega)
-          (lt_of_le_of_lt (tx_anti k (k + 1) hk (Nat.le_succ k)) hx)
-          (by rw [add_right_comm, add_assoc]; exact hβ))
-
-theorem exists_bound : ∀ L : List ℕ, ∃ U, ∀ q ∈ L, q ≤ U
-  | [] => ⟨0, by simp⟩
-  | q :: L => by
-      obtain ⟨U, hU⟩ := exists_bound L
-      refine ⟨max q U, fun x hx => ?_⟩
-      rcases List.mem_cons.1 hx with rfl | hx
-      · exact le_max_left _ _
-      · exact (hU x hx).trans (le_max_right _ _)
-
-theorem tail_bound_gen (m k0 J : ℕ) (hm : 1 ≤ m) (hk : 1 ≤ k0) (hx : tx k0 < m)
-    (hβ : tb m (k0 + J) < 2) (L : List ℕ) (hs : L.Pairwise (· < ·))
-    (hL : ∀ q ∈ L, q.Prime ∧ 2 ^ k0 < q) : costAux L 1 ≤ tT m J k0 := by
-  obtain ⟨U, hU⟩ := exists_bound L
-  exact tailOK_tT m hm J k0 U hk hx hβ L hs (fun q hq => ⟨(hL q hq).1, (hL q hq).2, hU q hq⟩)
-
-theorem tT_14 : tT 8 8 14 ≤ 1 / 10000 := by
-  norm_num [tT, tr, tb, tx]
-
-end Tail
-
-theorem tail_bound (L : List ℕ) (hs : L.Pairwise (· < ·))
-    (hp : ∀ q ∈ L, q.Prime ∧ 16384 < q) : costAux L 1 ≤ 1 / 10000 :=
-  (Tail.tail_bound_gen 8 14 8 (by norm_num) (by norm_num) (by norm_num [Tail.tx])
-    (by norm_num [Tail.tb, Tail.tx]) L hs
-    (fun q hq => ⟨(hp q hq).1, by simpa using (hp q hq).2⟩)).trans Tail.tT_14
-
-namespace Head
-
-def isP (ps : List ℕ) (q : ℕ) : Bool := ps.all fun p => Nat.ble 1 (q % p) || Nat.beq q p
-
-theorem isP_of_prime {ps : List ℕ} (hps : ∀ p ∈ ps, p ≠ 1) {q : ℕ} (hq : q.Prime) :
-    isP ps q = true := by
-  unfold isP
-  rw [List.all_eq_true]
-  intro p hp
-  rw [Bool.or_eq_true]
-  rcases Nat.eq_zero_or_pos (q % p) with h0 | hpos
-  · right
-    rcases (Nat.dvd_prime hq).1 (Nat.dvd_of_mod_eq_zero h0) with h1 | h1
-    · exact absurd h1 (hps p hp)
-    · rw [h1]
-      exact Nat.beq_refl q
-  · left
-    exact Nat.ble_eq_true_of_le hpos
-
-def stepC (m C : ℕ) : ℕ := C * (3 * (m * m) + 4 * (3 * m + 2)) / (3 * (m * m)) + 1
-
-def stepS (m C S : ℕ) : ℕ := S + 4 * C / (3 * (m * m)) + 1
-
-def headOK (ps : List ℕ) (Sb Cb : ℕ) : ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, _, C, S => Nat.ble S Sb && Nat.ble C Cb
-  | n + 1, q, C, S =>
-    bif isP ps q then
-      Nat.ble (stepS (q - 1) C S) Sb &&
-        headOK ps Sb Cb n (q + 1) (stepC (q - 1) C) (stepS (q - 1) C S)
-    else headOK ps Sb Cb n (q + 1) C S
-
-theorem div_le_succ (a b : ℕ) (hb : 0 < b) : (a : ℚ) / (b : ℚ) ≤ ((a / b + 1 : ℕ) : ℚ) := by
-  have hb' : (0 : ℚ) < (b : ℚ) := by exact_mod_cast hb
-  rw [div_le_iff₀ hb']
-  have h : a ≤ (a / b + 1) * b := by
-    have h1 := Nat.div_add_mod a b
-    have h2 := Nat.mod_lt a hb
-    rw [Nat.add_mul, Nat.one_mul, Nat.mul_comm]
-    omega
-  exact_mod_cast h
-
-theorem gfac_succ {m : ℕ} (hm : 0 < m) :
-    gfac (m + 1) = ((3 * (m * m) + 4 * (3 * m + 2) : ℕ) : ℚ) / ((3 * (m * m) : ℕ) : ℚ) := by
-  have hm' : (m : ℚ) ≠ 0 := by exact_mod_cast hm.ne'
-  have h1 : ((m + 1 : ℕ) : ℚ) - 1 = (m : ℚ) := by push_cast; ring
-  unfold gfac
-  rw [h1]
-  push_cast
-  field_simp
-  ring
-
-theorem le_stepC (m C : ℕ) (hm : 0 < m) : C ≤ stepC m C := by
-  have hd : 0 < 3 * (m * m) := Nat.mul_pos (by norm_num) (Nat.mul_pos hm hm)
-  have h : C ≤ C * (3 * (m * m) + 4 * (3 * m + 2)) / (3 * (m * m)) := by
-    rw [Nat.le_div_iff_mul_le hd]
-    exact Nat.mul_le_mul_left C (Nat.le_add_right _ _)
-  exact Nat.le_succ_of_le h
-
-theorem le_stepS (m C S : ℕ) : S ≤ stepS m C S :=
-  Nat.le_succ_of_le (Nat.le_add_right _ _)
-
-theorem stepC_bound {m C : ℕ} (hm : 0 < m) {x : ℚ} (hx : x ≤ (C : ℚ)) :
-    x * gfac (m + 1) ≤ ((stepC m C : ℕ) : ℚ) := by
-  have hd : 0 < 3 * (m * m) := Nat.mul_pos (by norm_num) (Nat.mul_pos hm hm)
-  rw [gfac_succ hm]
-  refine le_trans (mul_le_mul_of_nonneg_right hx
-    (div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _))) ?_
-  rw [← mul_div_assoc, ← Nat.cast_mul]
-  exact div_le_succ _ _ hd
-
-theorem stepS_bound {m C S : ℕ} (hm : 0 < m) {x y : ℚ} (hx : x ≤ (C : ℚ)) (hy : y ≤ (S : ℚ)) :
-    y + 4 * x / (3 * (((m + 1 : ℕ) : ℚ) - 1) ^ 2) ≤ ((stepS m C S : ℕ) : ℚ) := by
-  have hd : 0 < 3 * (m * m) := Nat.mul_pos (by norm_num) (Nat.mul_pos hm hm)
-  have hm' : (0 : ℚ) < (m : ℚ) := by exact_mod_cast hm
-  have h1 : ((m + 1 : ℕ) : ℚ) - 1 = (m : ℚ) := by push_cast; ring
-  have h3 : 4 * (C : ℚ) / (3 * (m : ℚ) ^ 2) = ((4 * C : ℕ) : ℚ) / ((3 * (m * m) : ℕ) : ℚ) := by
-    push_cast
-    ring
-  have h2 : 4 * x / (3 * (m : ℚ) ^ 2) ≤ ((4 * C : ℕ) : ℚ) / ((3 * (m * m) : ℕ) : ℚ) := by
-    rw [← h3]
-    exact div_le_div_of_nonneg_right (by linarith) (by positivity)
-  have h4 := div_le_succ (4 * C) (3 * (m * m)) hd
-  have h5 : ((stepS m C S : ℕ) : ℚ) = (S : ℚ) + ((4 * C / (3 * (m * m)) + 1 : ℕ) : ℚ) := by
-    unfold stepS
-    push_cast
-    ring
-  rw [h1, h5]
-  linarith
-
-theorem headOK_sound {ps : List ℕ} (hps : ∀ p ∈ ps, p ≠ 1) {Sb Cb D : ℕ} :
-    ∀ (n q C S : ℕ) (c s : ℚ) (L : List ℕ), 2 ≤ q → 0 ≤ c → c * (D : ℚ) ≤ (C : ℚ) →
-      s * (D : ℚ) ≤ (S : ℚ) → headOK ps Sb Cb n q C S = true → L.Pairwise (· < ·) →
-      (∀ a ∈ L, a.Prime ∧ q ≤ a ∧ a < q + n) →
-      (s + costAux L c) * (D : ℚ) ≤ (Sb : ℚ) ∧ c * (L.map gfac).prod * (D : ℚ) ≤ (Cb : ℚ) := by
-  intro n
-  induction n with
-  | zero =>
-    intro q C S c s L _ _ hC hS hok _ hmem
-    have hL : L = [] := by
-      cases L with
-      | nil => rfl
-      | cons a L' =>
-        have h := (hmem a (by simp)).2
-        omega
-    subst hL
-    rw [headOK, Bool.and_eq_true] at hok
-    refine ⟨?_, ?_⟩
-    · have h : (S : ℚ) ≤ (Sb : ℚ) := by exact_mod_cast Nat.le_of_ble_eq_true hok.1
-      simp only [costAux, add_zero]
-      exact le_trans hS h
-    · have h : (C : ℚ) ≤ (Cb : ℚ) := by exact_mod_cast Nat.le_of_ble_eq_true hok.2
-      simp only [List.map_nil, List.prod_nil, mul_one]
-      exact le_trans hC h
-  | succ n ih =>
-    intro q C S c s L hq hc hC hS hok hpw hmem
-    obtain ⟨m, rfl⟩ : ∃ m, q = m + 1 := ⟨q - 1, by omega⟩
-    have hm : 0 < m := by omega
-    rw [headOK] at hok
-    simp only [Nat.add_sub_cancel] at hok
-    have hskip : (∀ b ∈ L, m + 1 + 1 ≤ b) →
-        (s + costAux L c) * (D : ℚ) ≤ (Sb : ℚ) ∧ c * (L.map gfac).prod * (D : ℚ) ≤ (Cb : ℚ) := by
-      intro hb
-      have hmem' : ∀ a ∈ L, a.Prime ∧ m + 1 + 1 ≤ a ∧ a < m + 1 + 1 + n := by
-        intro a ha
-        have h := hmem a ha
-        exact ⟨h.1, hb a ha, by omega⟩
-      cases hP : isP ps (m + 1) with
-      | false =>
-        rw [hP, cond_false] at hok
-        exact ih (m + 1 + 1) C S c s L (by omega) hc hC hS hok hpw hmem'
-      | true =>
-        rw [hP, cond_true, Bool.and_eq_true] at hok
-        have hC' : c * (D : ℚ) ≤ ((stepC m C : ℕ) : ℚ) :=
-          le_trans hC (by exact_mod_cast le_stepC m C hm)
-        have hS' : s * (D : ℚ) ≤ ((stepS m C S : ℕ) : ℚ) :=
-          le_trans hS (by exact_mod_cast le_stepS m C S)
-        exact ih (m + 1 + 1) _ _ c s L (by omega) hc hC' hS' hok.2 hpw hmem'
-    cases L with
-    | nil => exact hskip (by simp)
-    | cons a L' =>
-      have ha := hmem a (by simp)
-      rw [List.pairwise_cons] at hpw
-      by_cases hav : a = m + 1
-      · subst hav
-        have hP : isP ps (m + 1) = true := isP_of_prime hps ha.1
-        rw [hP, cond_true, Bool.and_eq_true] at hok
-        have hg : 0 ≤ gfac (m + 1) := by
-          rw [gfac_succ hm]
-          exact div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
-        have hC' : c * gfac (m + 1) * (D : ℚ) ≤ ((stepC m C : ℕ) : ℚ) := by
-          have h := stepC_bound hm hC
-          have e : c * gfac (m + 1) * (D : ℚ) = c * (D : ℚ) * gfac (m + 1) := by ring
-          rw [e]
-          exact h
-        have hS' : (s + 4 * c / (3 * (((m + 1 : ℕ) : ℚ) - 1) ^ 2)) * (D : ℚ)
-            ≤ ((stepS m C S : ℕ) : ℚ) := by
-          have h := stepS_bound hm hC hS
-          have e : (s + 4 * c / (3 * (((m + 1 : ℕ) : ℚ) - 1) ^ 2)) * (D : ℚ)
-              = s * (D : ℚ) + 4 * (c * (D : ℚ)) / (3 * (((m + 1 : ℕ) : ℚ) - 1) ^ 2) := by ring
-          rw [e]
-          exact h
-        have hmem' : ∀ b ∈ L', b.Prime ∧ m + 1 + 1 ≤ b ∧ b < m + 1 + 1 + n := by
-          intro b hb
-          have h1 := hmem b (List.mem_cons_of_mem _ hb)
-          have h2 := hpw.1 b hb
-          exact ⟨h1.1, by omega, by omega⟩
-        have h := ih (m + 1 + 1) _ _ _ _ L' (by omega) (mul_nonneg hc hg) hC' hS' hok.2 hpw.2 hmem'
-        refine ⟨?_, ?_⟩
-        · have e : (s + costAux ((m + 1) :: L') c) * (D : ℚ)
-              = (s + 4 * c / (3 * (((m + 1 : ℕ) : ℚ) - 1) ^ 2) + costAux L' (c * gfac (m + 1)))
-                * (D : ℚ) := by
-            simp only [costAux]
-            ring
-          rw [e]
-          exact h.1
-        · have e : c * (List.map gfac ((m + 1) :: L')).prod * (D : ℚ)
-              = c * gfac (m + 1) * (List.map gfac L').prod * (D : ℚ) := by
-            simp only [List.map_cons, List.prod_cons]
-            ring
-          rw [e]
-          exact h.2
-      · apply hskip
-        intro b hb
-        rcases List.mem_cons.1 hb with rfl | hb
-        · omega
-        · have := hpw.1 b hb
-          omega
-
-theorem head_bound_of {ps : List ℕ} (hps : ∀ p ∈ ps, p ≠ 1) {Sb Cb D n Xb : ℕ} (hD : 0 < D)
-    (hX : Xb ≤ n + 4) (hrun : headOK ps Sb Cb n 5 D 0 = true) (L : List ℕ)
-    (hL : L.Pairwise (· < ·)) (hmem : ∀ q ∈ L, q.Prime ∧ 5 ≤ q ∧ q ≤ Xb) :
-    costAux L 1 ≤ (Sb : ℚ) / (D : ℚ) ∧ (L.map gfac).prod ≤ (Cb : ℚ) / (D : ℚ) := by
-  have hD' : (0 : ℚ) < (D : ℚ) := by exact_mod_cast hD
-  have hmem' : ∀ a ∈ L, a.Prime ∧ 5 ≤ a ∧ a < 5 + n := by
-    intro a ha
-    have h := hmem a ha
-    exact ⟨h.1, h.2.1, by omega⟩
-  have h := headOK_sound hps (Sb := Sb) (Cb := Cb) (D := D) n 5 D 0 1 0 L (by norm_num)
-    (by norm_num) (by simp) (by simp) hrun hL hmem'
-  rw [le_div_iff₀ hD', le_div_iff₀ hD']
-  refine ⟨?_, ?_⟩
-  · have h1 := h.1
-    rw [zero_add] at h1
-    exact h1
-  · have h2 := h.2
-    rw [one_mul] at h2
-    exact h2
-
-def trialPrimes : List ℕ :=
-  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89,
-    97, 101, 103, 107, 109, 113, 127]
-
-theorem head_run :
-    headOK trialPrimes 81300000000000000000 83600000000000000000000 16380 5
-      100000000000000000000 0 = true := by
-  decide +kernel
-
-end Head
-
-theorem head_bound (L : List ℕ) (hs : L.Pairwise (· < ·))
-    (hp : ∀ q ∈ L, q.Prime ∧ 5 ≤ q ∧ q ≤ 16384) :
-    costAux L 1 ≤ 813 / 1000 ∧ (L.map gfac).prod ≤ 836 := by
-  have h := Head.head_bound_of (ps := Head.trialPrimes) (by decide) (by norm_num)
-    (by norm_num : 16384 ≤ 16380 + 4) Head.head_run L hs hp
-  exact ⟨le_trans h.1 (by norm_num), le_trans h.2 (by norm_num)⟩
-
-theorem costAux_nil (C : ℚ) : costAux [] C = 0 := rfl
-
-theorem costAux_cons (q : ℕ) (rest : List ℕ) (C : ℚ) :
-    costAux (q :: rest) C = 4 * C / (3 * ((q : ℚ) - 1) ^ 2) + costAux rest (C * gfac q) := rfl
-
-theorem costAux_scale : ∀ (L : List ℕ) (C : ℚ), costAux L C = C * costAux L 1
-  | [], C => by rw [costAux_nil, costAux_nil, mul_zero]
-  | q :: rest, C => by
-    rw [costAux_cons, costAux_cons, costAux_scale rest (C * gfac q),
-      costAux_scale rest (1 * gfac q)]
-    ring
-
-theorem costAux_append : ∀ (L₁ L₂ : List ℕ) (C : ℚ),
-    costAux (L₁ ++ L₂) C = costAux L₁ C + costAux L₂ (C * (L₁.map gfac).prod)
-  | [], L₂, C => by
-    rw [List.nil_append, costAux_nil, zero_add, List.map_nil, List.prod_nil, mul_one]
-  | q :: L₁, L₂, C => by
-    rw [List.cons_append, costAux_cons, costAux_cons, costAux_append L₁ L₂ (C * gfac q),
-      List.map_cons, List.prod_cons, mul_assoc C (gfac q) (L₁.map gfac).prod, add_assoc]
-
-theorem one_le_gfac (q : ℕ) (hq : 2 ≤ q) : 1 ≤ gfac q := by
-  have h1 : (2 : ℚ) ≤ (q : ℚ) := by exact_mod_cast hq
-  have h2 : (0 : ℚ) ≤ 4 * (3 * (q : ℚ) - 1) / (3 * ((q : ℚ) - 1) ^ 2) :=
-    div_nonneg (by linarith) (by positivity)
-  unfold gfac
-  linarith
-
-theorem costAux_nonneg (L : List ℕ) (hL : ∀ q ∈ L, 2 ≤ q) (C : ℚ) (hC : 0 ≤ C) :
-    0 ≤ costAux L C := by
-  induction L generalizing C with
-  | nil => rw [costAux_nil]
-  | cons q rest ih =>
-    rw [costAux_cons]
-    have hg : 1 ≤ gfac q := one_le_gfac q (hL q List.mem_cons_self)
-    have h1 : 0 ≤ 4 * C / (3 * ((q : ℚ) - 1) ^ 2) := div_nonneg (by linarith) (by positivity)
-    have h2 : 0 ≤ costAux rest (C * gfac q) :=
-      ih (fun r hr => hL r (List.mem_cons_of_mem _ hr)) (C * gfac q)
-        (mul_nonneg hC (by linarith))
+lemma f_nn {s : ℚ × ℚ × ℚ} {p : ℕ} (hp : 2 ≤ p) (h : NN s) : NN (f s p) := by
+  obtain ⟨h1, h2, h3⟩ := h
+  have hq := pm1_pos hp
+  have hq2 : (0 : ℚ) < 3 * ((p : ℚ) - 1) ^ 2 := by positivity
+  have e1 := c1_ge hp
+  have e2 := c2_ge hp
+  refine ⟨?_, ?_, ?_⟩
+  · simp only [f]; positivity
+  · simp only [f]; positivity
+  · simp only [f]
+    have : 0 ≤ min (s.1 / ((p : ℚ) - 1)) (4 * s.2.1 / (3 * ((p : ℚ) - 1) ^ 2)) :=
+      le_min (div_nonneg h1 hq.le) (div_nonneg (by linarith) hq2.le)
     linarith
 
-theorem fold_le_costAux : ∀ (ps : List ℕ) (a C e : ℚ),
-    (ps.foldl
-      (fun (s : ℚ × ℚ × ℚ) (p : ℕ) =>
-        (s.1 * (1 + 4 / (3 * ((p : ℚ) - 1))),
-         s.2.1 * (1 + 4 * (3 * (p : ℚ) - 1) / (3 * ((p : ℚ) - 1) ^ 2)),
-         s.2.2 + min (s.1 / ((p : ℚ) - 1)) (4 * s.2.1 / (3 * ((p : ℚ) - 1) ^ 2))))
-      (a, C, e)).2.2 ≤ e + costAux ps C
-  | [], a, C, e => by
-    show e ≤ e + costAux [] C
-    rw [costAux_nil, add_zero]
-  | p :: ps, a, C, e => by
-    rw [List.foldl_cons, costAux_cons]
-    have ih := fold_le_costAux ps (a * (1 + 4 / (3 * ((p : ℚ) - 1)))) (C * gfac p)
-      (e + min (a / ((p : ℚ) - 1)) (4 * C / (3 * ((p : ℚ) - 1) ^ 2)))
-    have hmin : min (a / ((p : ℚ) - 1)) (4 * C / (3 * ((p : ℚ) - 1) ^ 2))
-        ≤ 4 * C / (3 * ((p : ℚ) - 1) ^ 2) := min_le_right _ _
-    exact le_trans ih (by linarith)
+lemma f_infl {s : ℚ × ℚ × ℚ} {p : ℕ} (hp : 2 ≤ p) (h : NN s) : Le3 s (f s p) := by
+  obtain ⟨h1, h2, h3⟩ := h
+  have hq := pm1_pos hp
+  have hq2 : (0 : ℚ) < 3 * ((p : ℚ) - 1) ^ 2 := by positivity
+  refine ⟨?_, ?_, ?_⟩
+  · simp only [f]; exact le_mul_of_one_le_right h1 (c1_ge hp)
+  · simp only [f]; exact le_mul_of_one_le_right h2 (c2_ge hp)
+  · simp only [f]
+    have : 0 ≤ min (s.1 / ((p : ℚ) - 1)) (4 * s.2.1 / (3 * ((p : ℚ) - 1) ^ 2)) :=
+      le_min (div_nonneg h1 hq.le) (div_nonneg (by linarith) hq2.le)
+    linarith
 
-theorem fold_lt_one_of_costAux
-    (h : ∀ L : List ℕ, L.Pairwise (· < ·) → (∀ q ∈ L, q.Prime ∧ 5 ≤ q) → costAux L 1 < 1) :
-    ∀ ps : List ℕ, ps.Pairwise (· < ·) → (∀ p ∈ ps, p.Prime ∧ 5 ≤ p) →
-    (ps.foldl
-      (fun (s : ℚ × ℚ × ℚ) (p : ℕ) =>
-        (s.1 * (1 + 4 / (3 * ((p : ℚ) - 1))),
-         s.2.1 * (1 + 4 * (3 * (p : ℚ) - 1) / (3 * ((p : ℚ) - 1) ^ 2)),
-         s.2.2 + min (s.1 / ((p : ℚ) - 1)) (4 * s.2.1 / (3 * ((p : ℚ) - 1) ^ 2))))
-      (1, 1, 0)).2.2 < 1 := by
-  intro ps hpw hp
-  have h1 := fold_le_costAux ps 1 1 0
-  rw [zero_add] at h1
-  exact lt_of_le_of_lt h1 (h ps hpw hp)
+lemma le3_trans {s t u : ℚ × ℚ × ℚ} (h : Le3 s t) (h' : Le3 t u) : Le3 s u :=
+  ⟨h.1.trans h'.1, h.2.1.trans h'.2.1, h.2.2.trans h'.2.2⟩
 
-theorem filter_le_append_filter_lt (X : ℕ) (L : List ℕ) (hs : L.Pairwise (· < ·)) :
-    L.filter (· ≤ X) ++ L.filter (X < ·) = L := by
-  induction L with
-  | nil => rfl
-  | cons q rest ih =>
-    have hrest := ih (List.Pairwise.of_cons hs)
-    have hq : ∀ r ∈ rest, q < r := (List.pairwise_cons.mp hs).1
-    by_cases h : q ≤ X
-    · have h' : ¬ X < q := not_lt.mpr h
-      rw [List.filter_cons_of_pos (by simpa using h), List.filter_cons_of_neg (by simpa using h'),
-        List.cons_append, hrest]
-    · have h' : X < q := not_le.mp h
-      have hnil : rest.filter (· ≤ X) = [] :=
-        List.filter_eq_nil_iff.mpr fun r hr => by
-          have := hq r hr
-          simp only [decide_eq_true_eq]
-          omega
-      have hself : rest.filter (X < ·) = rest :=
-        List.filter_eq_self.mpr fun r hr => by
-          have := hq r hr
-          simp only [decide_eq_true_eq]
-          omega
-      rw [List.filter_cons_of_neg (by simpa using h), List.filter_cons_of_pos (by simpa using h'),
-        hnil, List.nil_append, hself]
+lemma nn_of_le3 {s t : ℚ × ℚ × ℚ} (hs : NN s) (h : Le3 s t) : NN t :=
+  ⟨hs.1.trans h.1, hs.2.1.trans h.2.1, hs.2.2.trans h.2.2⟩
 
-theorem costAux_lt_one_of
-    (hhead : ∀ L : List ℕ, L.Pairwise (· < ·) → (∀ q ∈ L, q.Prime ∧ 5 ≤ q ∧ q ≤ 16384) →
-      costAux L 1 ≤ 813 / 1000 ∧ (L.map gfac).prod ≤ 836)
-    (htail : ∀ L : List ℕ, L.Pairwise (· < ·) → (∀ q ∈ L, q.Prime ∧ 16384 < q) →
-      costAux L 1 ≤ 1 / 10000)
-    (L : List ℕ) (hs : L.Pairwise (· < ·)) (hp : ∀ q ∈ L, q.Prime ∧ 5 ≤ q) :
-    costAux L 1 < 1 := by
-  have hsplit := filter_le_append_filter_lt 16384 L hs
-  obtain ⟨hH, hG⟩ := hhead (L.filter (· ≤ 16384)) (hs.filter _) (fun q hq => by
-    have h := List.mem_filter.mp hq
-    exact ⟨(hp q h.1).1, (hp q h.1).2, by simpa using h.2⟩)
-  have hT := htail (L.filter (16384 < ·)) (hs.filter _) (fun q hq => by
-    have h := List.mem_filter.mp hq
-    exact ⟨(hp q h.1).1, by simpa using h.2⟩)
-  have h0 : 0 ≤ costAux (L.filter (16384 < ·)) 1 :=
-    costAux_nonneg _ (fun q hq => by
-      have h := (hp q (List.mem_filter.mp hq).1).2
-      omega) 1 zero_le_one
-  have e : costAux L 1 = costAux (L.filter (· ≤ 16384) ++ L.filter (16384 < ·)) 1 := by
-    rw [hsplit]
-  rw [e, costAux_append, costAux_scale (L.filter (16384 < ·)), one_mul]
-  have h1 : ((L.filter (· ≤ 16384)).map gfac).prod * costAux (L.filter (16384 < ·)) 1
-      ≤ 836 * (1 / 10000) := mul_le_mul hG hT h0 (by norm_num)
+lemma fold_nn : ∀ (l : List ℕ) (s : ℚ × ℚ × ℚ), (∀ p ∈ l, 2 ≤ p) → NN s → NN (l.foldl f s)
+  | [], _, _, hs => hs
+  | p :: l, s, hl, hs => by
+    simp only [List.foldl_cons]
+    exact fold_nn l (f s p) (fun q hq => hl q (List.mem_cons_of_mem _ hq))
+      (f_nn (hl p List.mem_cons_self) hs)
+
+lemma fold_mono_state : ∀ (l : List ℕ) (s t : ℚ × ℚ × ℚ), (∀ p ∈ l, 2 ≤ p) → Le3 s t →
+    Le3 (l.foldl f s) (l.foldl f t)
+  | [], _, _, _, h => h
+  | p :: l, s, t, hl, h => by
+    simp only [List.foldl_cons]
+    exact fold_mono_state l _ _ (fun q hq => hl q (List.mem_cons_of_mem _ hq))
+      (f_mono (hl p List.mem_cons_self) h)
+
+/-- Deleting entries can only lower the fold. -/
+theorem fold_sublist {l₁ l₂ : List ℕ} (h : l₁.Sublist l₂) :
+    (∀ p ∈ l₂, 2 ≤ p) → ∀ s t : ℚ × ℚ × ℚ, NN s → Le3 s t → Le3 (l₁.foldl f s) (l₂.foldl f t) := by
+  induction h with
+  | slnil => intro _ s t _ h; exact h
+  | cons a _ ih =>
+    intro hl s t hs hst
+    simp only [List.foldl_cons]
+    have ha : 2 ≤ a := hl a List.mem_cons_self
+    exact ih (fun q hq => hl q (List.mem_cons_of_mem _ hq)) s (f t a) hs
+      (le3_trans hst (f_infl ha (nn_of_le3 hs hst)))
+  | cons_cons a _ ih =>
+    intro hl s t hs hst
+    simp only [List.foldl_cons]
+    have ha : 2 ≤ a := hl a List.mem_cons_self
+    exact ih (fun q hq => hl q (List.mem_cons_of_mem _ hq)) (f s a) (f t a) (f_nn ha hs)
+      (f_mono ha hst)
+
+/- ### The prefix: primes below `18480`, found by trial division up to `136`. -/
+
+/-- `noDiv p f d`: no `m` with `d ≤ m < d + f` and `m * m ≤ p` divides `p`. -/
+def noDiv (p : ℕ) : ℕ → ℕ → Bool
+  | 0, _ => true
+  | f + 1, d => Nat.blt p (d * d) || (!(Nat.beq (p % d) 0) && noDiv p f (d + 1))
+
+def isP (n : ℕ) : Bool := noDiv n 135 2
+
+theorem noDiv_of_prime {p : ℕ} (hp : p.Prime) : ∀ f d, 2 ≤ d → noDiv p f d = true
+  | 0, _, _ => rfl
+  | f + 1, d, hd => by
+    simp only [noDiv, Bool.or_eq_true, Bool.and_eq_true, Bool.not_eq_true']
+    by_cases h : p % d = 0
+    · left
+      have hdv : d ∣ p := Nat.dvd_of_mod_eq_zero h
+      rcases hp.eq_one_or_self_of_dvd d hdv with h1 | h1
+      · omega
+      · rw [Nat.blt_eq]
+        subst h1
+        nlinarith [hp.two_le]
+    · right
+      refine ⟨?_, noDiv_of_prime hp f (d + 1) (by omega)⟩
+      rw [Bool.eq_false_iff]
+      intro hc
+      exact h (Nat.eq_of_beq_eq_true hc)
+
+theorem isP_of_prime {p : ℕ} (hp : p.Prime) : isP p = true := noDiv_of_prime hp 135 2 le_rfl
+
+def P : List ℕ := (List.range' 5 18475).filter isP
+
+/- ### Fixed-point upper bounds for `(S₂, η)`, scaled by `2^48`, rounded up at each step. -/
+
+def gA (a p : ℕ) : ℕ := a * (3 * (p - 1) ^ 2 + 4 * (3 * p - 1)) / (3 * (p - 1) ^ 2) + 1
+def gB (a b p : ℕ) : ℕ := b + 4 * a / (3 * (p - 1) ^ 2) + 1
+
+def gstep (u : ℕ × ℕ) (p : ℕ) : ℕ × ℕ := (gA u.1 p, gB u.1 u.2 p)
+
+/-- A kernel-friendly version of the fold of `gstep` over `P`. -/
+def run : ℕ → ℕ → ℕ → ℕ → ℕ × ℕ
+  | 0, _, a, b => (a, b)
+  | f + 1, n, a, b =>
+    match isP n with
+    | true => run f (n + 1) (gA a n) (gB a b n)
+    | false => run f (n + 1) a b
+
+theorem run_eq : ∀ m n a b, run m n a b = ((List.range' n m).filter isP).foldl gstep (a, b)
+  | 0, _, _, _ => rfl
+  | m + 1, n, a, b => by
+    rw [List.range'_succ, List.filter_cons]
+    cases h : isP n
+    · simp only [run, h]
+      exact run_eq m (n + 1) a b
+    · simp only [run, h, if_true, List.foldl_cons]
+      exact run_eq m (n + 1) _ _
+
+lemma natdiv_bound (a b : ℕ) (hb : 0 < b) : (a : ℚ) / b ≤ ((a / b + 1 : ℕ) : ℚ) := by
+  have h := Nat.lt_div_mul_add (a := a) hb
+  have hb' : (0 : ℚ) < b := by exact_mod_cast hb
+  rw [div_le_iff₀ hb']
+  have : (a : ℚ) < ((a / b : ℕ) : ℚ) * b + b := by exact_mod_cast h
+  push_cast
   linarith
 
-theorem costAux_lt_one (L : List ℕ) (hs : L.Pairwise (· < ·))
-    (hp : ∀ q ∈ L, q.Prime ∧ 5 ≤ q) : costAux L 1 < 1 :=
-  costAux_lt_one_of head_bound tail_bound L hs hp
+lemma gstep_ok {s : ℚ × ℚ × ℚ} {u : ℕ × ℕ} {p : ℕ} (hp : 2 ≤ p) (hs : NN s)
+    (h1 : s.2.1 ≤ (u.1 : ℚ) / 2 ^ 48) (h2 : s.2.2 ≤ (u.2 : ℚ) / 2 ^ 48) :
+    (f s p).2.1 ≤ ((gstep u p).1 : ℚ) / 2 ^ 48 ∧ (f s p).2.2 ≤ ((gstep u p).2 : ℚ) / 2 ^ 48 := by
+  have hq := pm1_pos hp
+  have hM : 0 < 3 * (p - 1) ^ 2 := by
+    have : 0 < p - 1 := by omega
+    positivity
+  have hM' : (0 : ℚ) < ((3 * (p - 1) ^ 2 : ℕ) : ℚ) := by exact_mod_cast hM
+  have cM : ((3 * (p - 1) ^ 2 : ℕ) : ℚ) = 3 * ((p : ℚ) - 1) ^ 2 := by
+    rw [Nat.cast_mul, Nat.cast_pow, Nat.cast_sub (by omega)]; push_cast; ring
+  have cN : ((3 * (p - 1) ^ 2 + 4 * (3 * p - 1) : ℕ) : ℚ) =
+      3 * ((p : ℚ) - 1) ^ 2 + 4 * (3 * (p : ℚ) - 1) := by
+    rw [Nat.cast_add, cM, Nat.cast_mul, Nat.cast_sub (by omega)]; push_cast; ring
+  have hX := hs.2.1
+  constructor
+  · simp only [f, gstep, gA, gB]
+    have e := natdiv_bound (u.1 * (3 * (p - 1) ^ 2 + 4 * (3 * p - 1))) (3 * (p - 1) ^ 2) hM
+    rw [Nat.cast_mul, cN, cM] at e
+    have fac : 1 + 4 * (3 * (p : ℚ) - 1) / (3 * ((p : ℚ) - 1) ^ 2) =
+        (3 * ((p : ℚ) - 1) ^ 2 + 4 * (3 * (p : ℚ) - 1)) / (3 * ((p : ℚ) - 1) ^ 2) := by
+      field_simp
+    rw [fac]
+    have hfac0 : 0 ≤ (3 * ((p : ℚ) - 1) ^ 2 + 4 * (3 * (p : ℚ) - 1)) / (3 * ((p : ℚ) - 1) ^ 2) := by
+      apply div_nonneg _ (by positivity); nlinarith
+    calc s.2.1 * ((3 * ((p : ℚ) - 1) ^ 2 + 4 * (3 * (p : ℚ) - 1)) / (3 * ((p : ℚ) - 1) ^ 2))
+        ≤ (u.1 : ℚ) / 2 ^ 48 * ((3 * ((p : ℚ) - 1) ^ 2 + 4 * (3 * (p : ℚ) - 1)) /
+            (3 * ((p : ℚ) - 1) ^ 2)) := mul_le_mul_of_nonneg_right h1 hfac0
+      _ = ((u.1 : ℚ) * (3 * ((p : ℚ) - 1) ^ 2 + 4 * (3 * (p : ℚ) - 1)) /
+            (3 * ((p : ℚ) - 1) ^ 2)) / 2 ^ 48 := by ring
+      _ ≤ _ := by gcongr
+  · simp only [f, gstep, gA, gB]
+    have e := natdiv_bound (4 * u.1) (3 * (p - 1) ^ 2) hM
+    rw [Nat.cast_mul, cM] at e
+    push_cast at e
+    have hmin : min (s.1 / ((p : ℚ) - 1)) (4 * s.2.1 / (3 * ((p : ℚ) - 1) ^ 2)) ≤
+        4 * ((u.1 : ℚ) / 2 ^ 48) / (3 * ((p : ℚ) - 1) ^ 2) := by
+      refine (min_le_right _ _).trans ?_
+      gcongr
+    have : 4 * ((u.1 : ℚ) / 2 ^ 48) / (3 * ((p : ℚ) - 1) ^ 2) =
+        (4 * (u.1 : ℚ) / (3 * ((p : ℚ) - 1) ^ 2)) / 2 ^ 48 := by ring
+    push_cast
+    have e2 : (4 * (u.1 : ℚ) / (3 * ((p : ℚ) - 1) ^ 2)) / 2 ^ 48 ≤
+        (((4 * u.1 / (3 * (p - 1) ^ 2) : ℕ) : ℚ) + 1) / 2 ^ 48 := by gcongr
+    rw [add_div, add_div]
+    rw [add_div] at e2
+    linarith
 
-end HN
+theorem fold_track : ∀ (l : List ℕ) (s : ℚ × ℚ × ℚ) (u : ℕ × ℕ), (∀ p ∈ l, 2 ≤ p) → NN s →
+    s.2.1 ≤ (u.1 : ℚ) / 2 ^ 48 → s.2.2 ≤ (u.2 : ℚ) / 2 ^ 48 →
+    (l.foldl f s).2.1 ≤ ((l.foldl gstep u).1 : ℚ) / 2 ^ 48 ∧
+    (l.foldl f s).2.2 ≤ ((l.foldl gstep u).2 : ℚ) / 2 ^ 48
+  | [], _, _, _, _, h1, h2 => ⟨h1, h2⟩
+  | p :: l, s, u, hl, hs, h1, h2 => by
+    simp only [List.foldl_cons]
+    have hp : 2 ≤ p := hl p List.mem_cons_self
+    obtain ⟨g1, g2⟩ := gstep_ok hp hs h1 h2
+    exact fold_track l (f s p) (gstep u p) (fun q hq => hl q (List.mem_cons_of_mem _ hq))
+      (f_nn hp hs) g1 g2
 
-end Erdos7MB
+theorem uP_check : (Nat.ble (run 18475 5 (2 ^ 48) 0).1 (879 * 2 ^ 48) &&
+    Nat.ble (run 18475 5 (2 ^ 48) 0).2 (8129 * 2 ^ 48 / 10000)) = true := by
+  decide +kernel
+
+def uP : ℕ × ℕ := P.foldl gstep (2 ^ 48, 0)
+
+lemma ble_and {x y z w : ℕ} (h : (Nat.ble x y && Nat.ble z w) = true) : x ≤ y ∧ z ≤ w := by
+  simp only [Bool.and_eq_true, Nat.ble_eq] at h
+  exact h
+
+theorem uP_bound : uP.1 ≤ 879 * 2 ^ 48 ∧ uP.2 ≤ 8129 * 2 ^ 48 / 10000 := by
+  have h := ble_and uP_check
+  rw [run_eq] at h
+  exact h
+
+theorem sP_bound : (P.foldl f (1, 1, 0)).2.1 ≤ 879 ∧ (P.foldl f (1, 1, 0)).2.2 ≤ 8129 / 10000 := by
+  have hP : ∀ p ∈ P, 2 ≤ p := by
+    intro p hp
+    unfold P at hp
+    rw [List.mem_filter, List.mem_range'_1] at hp
+    omega
+  obtain ⟨g1, g2⟩ := fold_track P (1, 1, 0) (2 ^ 48, 0) hP ⟨by norm_num, by norm_num, by norm_num⟩
+    (by norm_num) (by norm_num)
+  obtain ⟨b1, b2⟩ := uP_bound
+  have b1' : ((P.foldl gstep (2 ^ 48, 0)).1 : ℚ) ≤ 879 * 2 ^ 48 := by
+    have := b1; unfold uP at this; exact_mod_cast this
+  have b2' : ((P.foldl gstep (2 ^ 48, 0)).2 : ℚ) ≤ 8129 * 2 ^ 48 / 10000 := by
+    have := b2; unfold uP at this
+    have h3 : ((P.foldl gstep (2 ^ 48, 0)).2 : ℚ) ≤ ((8129 * 2 ^ 48 / 10000 : ℕ) : ℚ) := by
+      exact_mod_cast this
+    refine h3.trans ?_
+    norm_num
+  constructor
+  · refine g1.trans ?_
+    rw [div_le_iff₀ (by positivity)]; linarith
+  · refine g2.trans ?_
+    rw [div_le_iff₀ (by positivity)]
+    linarith
+
+
+/-- `A` is antitone. -/
+lemma A_anti {c n : ℕ} (hc : 2 ≤ c) (hn : c ≤ n) : A n ≤ A c := by
+  have hc' : (2 : ℚ) ≤ c := by exact_mod_cast hc
+  have hn' : (c : ℚ) ≤ n := by exact_mod_cast hn
+  have h1 : (0 : ℚ) < (c : ℚ) - 1 := by linarith
+  have h2 : (0 : ℚ) < (n : ℚ) - 1 := by linarith
+  unfold A
+  rw [div_le_div_iff₀ (by positivity) (by positivity)]
+  have hu : (0 : ℚ) ≤ (c : ℚ) - 1 := h1.le
+  have hvu : (0 : ℚ) ≤ (n : ℚ) - c := by linarith
+  nlinarith [mul_nonneg (mul_nonneg hu h2.le) hvu, mul_nonneg hvu (add_nonneg hu h2.le)]
+
+/-- One block: entries at least `c`. -/
+theorem fold_block (c : ℕ) (hc : 2 ≤ c) : ∀ (l : List ℕ) (s : ℚ × ℚ × ℚ), NN s → (∀ n ∈ l, c ≤ n) →
+    (l.foldl f s).2.1 ≤ s.2.1 * (1 + A c) ^ l.length ∧
+    (l.foldl f s).2.2 ≤ s.2.2 + l.length * (4 * (s.2.1 * (1 + A c) ^ l.length) / (3 * ((c : ℚ) - 1) ^ 2))
+  | [], s, _, _ => by simp
+  | n :: l, s, hs, hl => by
+    have hn : c ≤ n := hl n List.mem_cons_self
+    have hn2 : 2 ≤ n := hc.trans hn
+    obtain ⟨ih1, ih2⟩ := fold_block c hc l (f s n) (f_nn hn2 hs)
+      (fun q hq => hl q (List.mem_cons_of_mem _ hq))
+    simp only [List.foldl_cons, List.length_cons]
+    set q := 1 + A c with hqdef
+    set m := l.length
+    have hq1 : 1 ≤ q := by have := A_nonneg hc; linarith
+    have hX := hs.2.1
+    have hcq := pm1_pos hc
+    have hnq := pm1_pos hn2
+    have hD : (0 : ℚ) < 3 * ((c : ℚ) - 1) ^ 2 := by positivity
+    have hcn : (c : ℚ) - 1 ≤ (n : ℚ) - 1 := by
+      have : (c : ℚ) ≤ n := by exact_mod_cast hn
+      linarith
+    have s1 : (f s n).2.1 ≤ s.2.1 * q := by
+      have := A_anti hc hn
+      simp only [f]
+      rw [hqdef]
+      unfold A at this ⊢
+      exact mul_le_mul_of_nonneg_left (by linarith) hX
+    have s2 : (f s n).2.2 ≤ s.2.2 + 4 * s.2.1 / (3 * ((c : ℚ) - 1) ^ 2) := by
+      simp only [f]
+      have : min (s.1 / ((n : ℚ) - 1)) (4 * s.2.1 / (3 * ((n : ℚ) - 1) ^ 2)) ≤
+          4 * s.2.1 / (3 * ((c : ℚ) - 1) ^ 2) := by
+        refine (min_le_right _ _).trans ?_
+        apply div_le_div_of_nonneg_left (by linarith) hD
+        gcongr
+      linarith
+    have hqm : 1 ≤ q ^ m := one_le_pow₀ hq1
+    have hYn : 0 ≤ (f s n).2.1 := (f_nn hn2 hs).2.1
+    have s1' : (f s n).2.1 * q ^ m ≤ s.2.1 * q ^ (m + 1) := by
+      calc (f s n).2.1 * q ^ m ≤ s.2.1 * q * q ^ m :=
+            mul_le_mul_of_nonneg_right s1 (by positivity)
+        _ = s.2.1 * q ^ (m + 1) := by ring
+    constructor
+    · exact ih1.trans s1'
+    · have hm0 : (0 : ℚ) ≤ m := by positivity
+      have t1 : (m : ℚ) * (4 * ((f s n).2.1 * q ^ m) / (3 * ((c : ℚ) - 1) ^ 2)) ≤
+          (m : ℚ) * (4 * (s.2.1 * q ^ (m + 1)) / (3 * ((c : ℚ) - 1) ^ 2)) := by
+        apply mul_le_mul_of_nonneg_left _ hm0
+        apply div_le_div_of_nonneg_right _ hD.le
+        linarith
+      have t2 : 4 * s.2.1 / (3 * ((c : ℚ) - 1) ^ 2) ≤
+          4 * (s.2.1 * q ^ (m + 1)) / (3 * ((c : ℚ) - 1) ^ 2) := by
+        apply div_le_div_of_nonneg_right _ hD.le
+        have : s.2.1 ≤ s.2.1 * q ^ (m + 1) := le_mul_of_one_le_right hX (one_le_pow₀ hq1)
+        linarith
+      push_cast
+      calc (l.foldl f (f s n)).2.2
+          ≤ (f s n).2.2 + m * (4 * ((f s n).2.1 * q ^ m) / (3 * ((c : ℚ) - 1) ^ 2)) := ih2
+        _ ≤ s.2.2 + 4 * (s.2.1 * q ^ (m + 1)) / (3 * ((c : ℚ) - 1) ^ 2) +
+            m * (4 * (s.2.1 * q ^ (m + 1)) / (3 * ((c : ℚ) - 1) ^ 2)) := by linarith
+        _ = s.2.2 + (m + 1) * (4 * (s.2.1 * q ^ (m + 1)) / (3 * ((c : ℚ) - 1) ^ 2)) := by ring
+
+/- ### Blocks of the wheel `2310`. -/
+
+def blk (k : ℕ) : List ℕ := (List.range' (k * 2310) 2310).filter (fun n => Nat.gcd n 2310 == 1)
+def T (k K : ℕ) : List ℕ :=
+  (List.range' (k * 2310) (K * 2310)).filter (fun n => Nat.gcd n 2310 == 1)
+
+theorem blk_base : ((List.range 2310).filter (fun n => Nat.gcd n 2310 == 1)).length = 480 := by
+  decide +kernel
+
+theorem blk_length (k : ℕ) : (blk k).length = 480 := by
+  have key : ∀ l : List ℕ, l.filter ((fun n => Nat.gcd n 2310 == 1) ∘ (k * 2310 + ·)) =
+      l.filter (fun n => Nat.gcd n 2310 == 1) := fun l =>
+    List.filter_congr (fun i _ => by simp)
+  unfold blk
+  rw [List.range'_eq_map_range, List.filter_map, List.length_map, key]
+  exact blk_base
+
+theorem T_succ (k K : ℕ) : T k (K + 1) = blk k ++ T (k + 1) K := by
+  unfold T blk
+  rw [← List.filter_append]
+  congr 1
+  rw [show (K + 1) * 2310 = 2310 + K * 2310 by ring, show (k + 1) * 2310 = k * 2310 + 2310 by ring,
+    List.range'_append_1]
+
+lemma mem_blk {k n : ℕ} (h : n ∈ blk k) : k * 2310 ≤ n := by
+  unfold blk at h
+  rw [List.mem_filter, List.mem_range'_1] at h
+  omega
+
+/-- The exponential estimate `(1+y)^480 ≤ 1 + t + t²/2 + 2t³/9` when `480 y ≤ t ≤ 1`. -/
+lemma pow480_le (y t : ℚ) (hy : 0 ≤ y) (hyt : 480 * y ≤ t) (ht : t ≤ 1) :
+    (1 + y) ^ 480 ≤ 1 + t + t ^ 2 / 2 + 2 * t ^ 3 / 9 := by
+  have ht0 : 0 ≤ t := by linarith
+  have key : ((1 + y : ℚ) : ℝ) ^ 480 ≤ ((1 + t + t ^ 2 / 2 + 2 * t ^ 3 / 9 : ℚ) : ℝ) := by
+    push_cast
+    have hy' : (0 : ℝ) ≤ y := by exact_mod_cast hy
+    have ht0' : (0 : ℝ) ≤ t := by exact_mod_cast ht0
+    have ht1' : (t : ℝ) ≤ 1 := by exact_mod_cast ht
+    have hyt' : 480 * (y : ℝ) ≤ t := by exact_mod_cast hyt
+    have e1 : 1 + (y : ℝ) ≤ Real.exp y := by linarith [Real.add_one_le_exp (y : ℝ)]
+    have e2 : (1 + (y : ℝ)) ^ 480 ≤ Real.exp y ^ 480 := pow_le_pow_left₀ (by positivity) e1 480
+    have e3 : Real.exp (y : ℝ) ^ 480 = Real.exp (480 * (y : ℝ)) := by
+      rw [← Real.exp_nat_mul]; norm_num
+    have e4 : Real.exp (480 * (y : ℝ)) ≤ Real.exp t := Real.exp_le_exp.mpr hyt'
+    have e5 := Real.exp_bound (x := (t : ℝ)) (by rw [abs_of_nonneg ht0']; exact ht1') (n := 3)
+      (by norm_num)
+    rw [abs_of_nonneg ht0'] at e5
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at e5
+    norm_num at e5
+    have e6 := (abs_le.mp e5).2
+    calc (1 + (y : ℝ)) ^ 480 ≤ Real.exp y ^ 480 := e2
+      _ = Real.exp (480 * (y : ℝ)) := e3
+      _ ≤ Real.exp t := e4
+      _ ≤ 1 + t + t ^ 2 / 2 + 2 * t ^ 3 / 9 := by linarith
+  exact_mod_cast key
+
+def CC : ℚ := 123 / 100000
+
+/-- The polynomial behind the block inequality. -/
+lemma blockPoly (k : ℚ) (hk : 8 ≤ k) :
+    (k ^ 3 + 8314 / 10000 * k ^ 2 + (8314 / 10000) ^ 2 / 2 * k + 2 * (8314 / 10000) ^ 3 / 9) *
+      (3 / 25000 * (k + 1) + 123 / 100000 * k ^ 2) ≤ 123 / 100000 * k ^ 4 * (k + 1) := by
+  have hk0 : (0 : ℚ) < k := by linarith
+  have h3 : 8 * k ≤ k ^ 2 := by nlinarith
+  have h2 : 8 * k ^ 2 ≤ k ^ 3 := by nlinarith [pow_pos hk0 2]
+  have h1 : 8 * k ^ 3 ≤ k ^ 4 := by nlinarith [pow_pos hk0 3]
+  linarith
+
+/-- The block inequality, for every `k ≥ 8`. -/
+theorem blockQ (k : ℕ) (hk : 8 ≤ k) :
+    480 * (4 * (1 + A (k * 2310)) ^ 480 / (3 * (((k * 2310 : ℕ) : ℚ) - 1) ^ 2)) +
+      (1 + A (k * 2310)) ^ 480 * CC / ((k : ℚ) + 1) ≤ CC / k := by
+  have hk' : (8 : ℚ) ≤ k := by exact_mod_cast hk
+  have hkpos : (0 : ℚ) < k := by linarith
+  have hk2 : 8 * (k : ℚ) ≤ k ^ 2 := by nlinarith
+  have hc : (((k * 2310 : ℕ) : ℚ)) = 2310 * k := by push_cast; ring
+  have hy0 : 0 ≤ A (k * 2310) := A_nonneg (by omega)
+  have hyc : A (k * 2310) = 4 * (3 * (2310 * (k : ℚ)) - 1) / (3 * (2310 * (k : ℚ) - 1) ^ 2) := by
+    unfold A; rw [hc]
+  have hc1 : (0 : ℚ) < 2310 * (k : ℚ) - 1 := by linarith
+  have hy : 480 * A (k * 2310) ≤ (8314 / 10000 : ℚ) / k := by
+    rw [hyc, mul_div_assoc', div_le_div_iff₀ (by positivity) hkpos]
+    nlinarith [hk2]
+  have hαk : (8314 / 10000 : ℚ) / k ≤ 1 := by rw [div_le_one hkpos]; linarith
+  have hE := pow480_le _ _ hy0 hy hαk
+  rw [hc]
+  generalize hEdef : (1 + A (k * 2310)) ^ 480 = E at hE ⊢
+  have hE0 : 0 ≤ E := by rw [← hEdef]; positivity
+  clear hEdef
+  have hβ : 480 * (4 / (3 * (2310 * (k : ℚ) - 1) ^ 2)) ≤ (3 / 25000 : ℚ) / k ^ 2 := by
+    rw [mul_div_assoc', div_le_div_iff₀ (by positivity) (by positivity)]
+    nlinarith [hk2]
+  have step1 : 480 * (4 * E / (3 * (2310 * (k : ℚ) - 1) ^ 2)) + E * CC / ((k : ℚ) + 1) =
+      E * (480 * (4 / (3 * (2310 * (k : ℚ) - 1) ^ 2)) + CC / ((k : ℚ) + 1)) := by ring
+  rw [step1]
+  have hCC : (0 : ℚ) ≤ CC := by unfold CC; norm_num
+  have hk1 : (0 : ℚ) < k + 1 := by linarith
+  calc E * (480 * (4 / (3 * (2310 * (k : ℚ) - 1) ^ 2)) + CC / ((k : ℚ) + 1))
+      ≤ (1 + (8314 / 10000 : ℚ) / k + ((8314 / 10000 : ℚ) / k) ^ 2 / 2 +
+          2 * ((8314 / 10000 : ℚ) / k) ^ 3 / 9) * ((3 / 25000 : ℚ) / k ^ 2 + CC / ((k : ℚ) + 1)) := by
+        apply mul_le_mul hE (by linarith) (by positivity) (by positivity)
+    _ = ((k : ℚ) ^ 3 + 8314 / 10000 * k ^ 2 + (8314 / 10000) ^ 2 / 2 * k + 2 * (8314 / 10000) ^ 3 / 9) *
+          (3 / 25000 * (k + 1) + 123 / 100000 * k ^ 2) / (k ^ 5 * (k + 1)) := by
+        unfold CC
+        field_simp
+    _ ≤ CC / k := by
+        unfold CC
+        rw [div_le_div_iff₀ (by positivity) hkpos]
+        have := mul_le_mul_of_nonneg_right (blockPoly k hk') hkpos.le
+        linarith
+
+/- ### The tail: the potential `η + S₂ · C / k` does not increase across blocks. -/
+
+theorem tail : ∀ (K k : ℕ) (s : ℚ × ℚ × ℚ) (B : ℚ), 8 ≤ k → NN s →
+    s.2.2 + s.2.1 * CC / k ≤ B → ((T k K).foldl f s).2.2 ≤ B
+  | 0, k, s, B, _, hs, h => by
+    have h0 : T k 0 = [] := by simp [T]
+    rw [h0, List.foldl_nil]
+    have hX := hs.2.1
+    have : 0 ≤ s.2.1 * CC / k := by unfold CC; positivity
+    linarith
+  | K + 1, k, s, B, hk, hs, h => by
+    rw [T_succ, List.foldl_append]
+    have hc : 2 ≤ k * 2310 := by omega
+    have hl : ∀ n ∈ blk k, k * 2310 ≤ n := fun n hn => mem_blk hn
+    have hl2 : ∀ n ∈ blk k, 2 ≤ n := fun n hn => le_trans hc (mem_blk hn)
+    obtain ⟨b1, b2⟩ := fold_block (k * 2310) hc (blk k) s hs hl
+    rw [blk_length] at b1 b2
+    simp only [Nat.cast_ofNat] at b2
+    have hs' : NN ((blk k).foldl f s) := fold_nn _ _ hl2 hs
+    apply tail K (k + 1) _ B (by omega) hs'
+    have Q := blockQ k hk
+    have hX := hs.2.1
+    have hCC : (0 : ℚ) ≤ CC := by unfold CC; norm_num
+    have hk1 : (0 : ℚ) < (k : ℚ) + 1 := by positivity
+    rw [show (((k + 1 : ℕ)) : ℚ) = (k : ℚ) + 1 by push_cast; ring]
+    generalize hEd : (1 + A (k * 2310)) ^ 480 = E at b1 b2 Q
+    generalize hDd : (3 * (((k * 2310 : ℕ) : ℚ) - 1) ^ 2) = D at b2 Q
+    clear hEd hDd
+    have e1 : ((blk k).foldl f s).2.1 * CC / ((k : ℚ) + 1) ≤ s.2.1 * E * CC / ((k : ℚ) + 1) := by
+      apply div_le_div_of_nonneg_right _ hk1.le
+      exact mul_le_mul_of_nonneg_right b1 hCC
+    have e2 := mul_le_mul_of_nonneg_left Q hX
+    have e3 : (480 : ℚ) * (4 * (s.2.1 * E) / D) + s.2.1 * E * CC / ((k : ℚ) + 1) =
+        s.2.1 * (480 * (4 * E / D) + E * CC / ((k : ℚ) + 1)) := by ring
+    have e4 : s.2.1 * (CC / k) = s.2.1 * CC / k := by ring
+    linarith
+
+theorem P_pairwise : P.Pairwise (· < ·) := (List.pairwise_lt_range' (s := 5) (n := 18475)).filter _
+
+theorem T_pairwise (k K : ℕ) : (T k K).Pairwise (· < ·) :=
+  (List.pairwise_lt_range' (s := k * 2310) (n := K * 2310)).filter _
+
+theorem H2_main (ps : List ℕ) (hs : ps.Pairwise (· < ·)) (hp : ∀ p ∈ ps, p.Prime ∧ 5 ≤ p) :
+    (ps.foldl f (1, 1, 0)).2.2 < 1 := by
+  have hsub : ps.Sublist (P ++ T 8 (ps.sum + 1)) := by
+    have hnd : ps.Nodup := hs.imp ne_of_lt
+    have hsubset : ps ⊆ P ++ T 8 (ps.sum + 1) := by
+      intro p hpm
+      obtain ⟨hpr, h5⟩ := hp p hpm
+      have hle : p ≤ ps.sum := List.le_sum_of_mem hpm
+      rw [List.mem_append]
+      by_cases hlt : p < 18480
+      · left
+        unfold P
+        rw [List.mem_filter, List.mem_range'_1]
+        exact ⟨⟨h5, by omega⟩, isP_of_prime hpr⟩
+      · right
+        unfold T
+        rw [List.mem_filter, List.mem_range'_1]
+        refine ⟨⟨by omega, by omega⟩, ?_⟩
+        have hcop : Nat.Coprime p 2310 := by
+          rw [Nat.Prime.coprime_iff_not_dvd hpr]
+          intro hd
+          have := Nat.le_of_dvd (by norm_num) hd
+          omega
+        simpa [Nat.Coprime] using hcop
+    have hsp : ps.Subperm (P ++ T 8 (ps.sum + 1)) := List.subperm_of_subset hnd hsubset
+    have hL : (P ++ T 8 (ps.sum + 1)).Pairwise (· < ·) := by
+      rw [List.pairwise_append]
+      refine ⟨P_pairwise, T_pairwise 8 _, ?_⟩
+      intro a ha b hb
+      unfold P at ha
+      unfold T at hb
+      rw [List.mem_filter, List.mem_range'_1] at ha hb
+      omega
+    exact List.sublist_of_subperm_of_pairwise hsp hs hL
+  have hL2 : ∀ p ∈ P ++ T 8 (ps.sum + 1), 2 ≤ p := by
+    intro p hpm
+    rw [List.mem_append] at hpm
+    rcases hpm with hpm | hpm
+    · unfold P at hpm
+      rw [List.mem_filter, List.mem_range'_1] at hpm
+      omega
+    · unfold T at hpm
+      rw [List.mem_filter, List.mem_range'_1] at hpm
+      omega
+  have hnn0 : NN ((1, 1, 0) : ℚ × ℚ × ℚ) := ⟨by norm_num, by norm_num, by norm_num⟩
+  have hmono := fold_sublist hsub hL2 (1, 1, 0) (1, 1, 0) hnn0 ⟨le_rfl, le_rfl, le_rfl⟩
+  rw [List.foldl_append] at hmono
+  have hP2 : ∀ p ∈ P, 2 ≤ p := fun p hpm => hL2 p (List.mem_append_left _ hpm)
+  have hnnP : NN (P.foldl f (1, 1, 0)) := fold_nn _ _ hP2 hnn0
+  obtain ⟨hb1, hb2⟩ := sP_bound
+  have hCC : (0 : ℚ) ≤ CC := by unfold CC; norm_num
+  have ht := tail (ps.sum + 1) 8 (P.foldl f (1, 1, 0)) (8129 / 10000 + 879 * CC / 8) le_rfl hnnP (by
+    have : (P.foldl f (1, 1, 0)).2.1 * CC / ((8 : ℕ) : ℚ) ≤ 879 * CC / 8 := by
+      push_cast
+      gcongr
+    linarith)
+  calc (ps.foldl f (1, 1, 0)).2.2 ≤ _ := hmono.2.2
+    _ ≤ 8129 / 10000 + 879 * CC / 8 := ht
+    _ < 1 := by unfold CC; norm_num
+
+end E7H2
 
 theorem OMA.solution : OMA.R_Erdos7_erdos_7_R1_H1_R1_H2_R1.H2 :=
-  Erdos7MB.HN.fold_lt_one_of_costAux Erdos7MB.HN.costAux_lt_one
+  fun ps hs hp => E7H2.H2_main ps hs hp

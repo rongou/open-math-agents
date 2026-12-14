@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a253130
 import Mathlib
+open PowerSeries
 
 namespace Med253130
 open Finset
@@ -385,69 +386,69 @@ end Med253130
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a253130.main := by
   refine ⟨Med253130.hc, Med253130.hrec, ?_⟩
-  show (1 - PowerSeries.X) ^ 5 * PowerSeries.mk OMA.S_oeis_a253130.terms = (PowerSeries.X * (3 - PowerSeries.X) * (4 - PowerSeries.X + 2 * PowerSeries.X ^ 2 - PowerSeries.X ^ 3) : PowerSeries ℚ)
-  have km10 : (PowerSeries.C (-10 : ℚ) : PowerSeries ℚ) = (-10 : PowerSeries ℚ) := by
+  show (1 - X) ^ 5 * mk OMA.S_oeis_a253130.terms = (X * (3 - X) * (4 - X + 2 * X ^ 2 - X ^ 3) : PowerSeries ℚ)
+  have km10 : (C (-10 : ℚ) : PowerSeries ℚ) = (-10 : PowerSeries ℚ) := by
     rw [map_neg]
     first
       | exact congrArg Neg.neg (map_ofNat _ _)
-      | exact congrArg Neg.neg (map_ofNat PowerSeries.C _)
-      | exact_mod_cast congrArg Neg.neg (map_natCast (PowerSeries.C (R := ℚ)) 10)
+      | exact congrArg Neg.neg (map_ofNat C _)
+      | exact_mod_cast congrArg Neg.neg (map_natCast (C (R := ℚ)) 10)
       | norm_num
-  have km7 : (PowerSeries.C (-7 : ℚ) : PowerSeries ℚ) = (-7 : PowerSeries ℚ) := by
+  have km7 : (C (-7 : ℚ) : PowerSeries ℚ) = (-7 : PowerSeries ℚ) := by
     rw [map_neg]
     first
       | exact congrArg Neg.neg (map_ofNat _ _)
-      | exact congrArg Neg.neg (map_ofNat PowerSeries.C _)
-      | exact_mod_cast congrArg Neg.neg (map_natCast (PowerSeries.C (R := ℚ)) 7)
+      | exact congrArg Neg.neg (map_ofNat C _)
+      | exact_mod_cast congrArg Neg.neg (map_natCast (C (R := ℚ)) 7)
       | norm_num
-  have km5 : (PowerSeries.C (-5 : ℚ) : PowerSeries ℚ) = (-5 : PowerSeries ℚ) := by
+  have km5 : (C (-5 : ℚ) : PowerSeries ℚ) = (-5 : PowerSeries ℚ) := by
     rw [map_neg]
     first
       | exact congrArg Neg.neg (map_ofNat _ _)
-      | exact congrArg Neg.neg (map_ofNat PowerSeries.C _)
-      | exact_mod_cast congrArg Neg.neg (map_natCast (PowerSeries.C (R := ℚ)) 5)
+      | exact congrArg Neg.neg (map_ofNat C _)
+      | exact_mod_cast congrArg Neg.neg (map_natCast (C (R := ℚ)) 5)
       | norm_num
-  have km1 : (PowerSeries.C (-1 : ℚ) : PowerSeries ℚ) = (-1 : PowerSeries ℚ) := by simp
-  have k1 : (PowerSeries.C (1 : ℚ) : PowerSeries ℚ) = (1 : PowerSeries ℚ) := by simp
-  have k5 : (PowerSeries.C (5 : ℚ) : PowerSeries ℚ) = (5 : PowerSeries ℚ) := by
+  have km1 : (C (-1 : ℚ) : PowerSeries ℚ) = (-1 : PowerSeries ℚ) := by simp
+  have k1 : (C (1 : ℚ) : PowerSeries ℚ) = (1 : PowerSeries ℚ) := by simp
+  have k5 : (C (5 : ℚ) : PowerSeries ℚ) = (5 : PowerSeries ℚ) := by
     first
       | exact map_ofNat _ _
-      | exact map_ofNat PowerSeries.C _
-      | exact_mod_cast map_natCast (PowerSeries.C (R := ℚ)) 5
+      | exact map_ofNat C _
+      | exact_mod_cast map_natCast (C (R := ℚ)) 5
       | norm_num
-  have k7 : (PowerSeries.C (7 : ℚ) : PowerSeries ℚ) = (7 : PowerSeries ℚ) := by
+  have k7 : (C (7 : ℚ) : PowerSeries ℚ) = (7 : PowerSeries ℚ) := by
     first
       | exact map_ofNat _ _
-      | exact map_ofNat PowerSeries.C _
-      | exact_mod_cast map_natCast (PowerSeries.C (R := ℚ)) 7
+      | exact map_ofNat C _
+      | exact_mod_cast map_natCast (C (R := ℚ)) 7
       | norm_num
-  have k10 : (PowerSeries.C (10 : ℚ) : PowerSeries ℚ) = (10 : PowerSeries ℚ) := by
+  have k10 : (C (10 : ℚ) : PowerSeries ℚ) = (10 : PowerSeries ℚ) := by
     first
       | exact map_ofNat _ _
-      | exact map_ofNat PowerSeries.C _
-      | exact_mod_cast map_natCast (PowerSeries.C (R := ℚ)) 10
+      | exact map_ofNat C _
+      | exact_mod_cast map_natCast (C (R := ℚ)) 10
       | norm_num
-  have k12 : (PowerSeries.C (12 : ℚ) : PowerSeries ℚ) = (12 : PowerSeries ℚ) := by
+  have k12 : (C (12 : ℚ) : PowerSeries ℚ) = (12 : PowerSeries ℚ) := by
     first
       | exact map_ofNat _ _
-      | exact map_ofNat PowerSeries.C _
-      | exact_mod_cast map_natCast (PowerSeries.C (R := ℚ)) 12
+      | exact map_ofNat C _
+      | exact_mod_cast map_natCast (C (R := ℚ)) 12
       | norm_num
-  have el : (1 - PowerSeries.X) ^ 5 * PowerSeries.mk OMA.S_oeis_a253130.terms
-      = PowerSeries.C (1 : ℚ) * PowerSeries.mk OMA.S_oeis_a253130.terms
-      + PowerSeries.C (-5 : ℚ) * (PowerSeries.mk OMA.S_oeis_a253130.terms * PowerSeries.X ^ 1)
-      + PowerSeries.C (10 : ℚ) * (PowerSeries.mk OMA.S_oeis_a253130.terms * PowerSeries.X ^ 2)
-      + PowerSeries.C (-10 : ℚ) * (PowerSeries.mk OMA.S_oeis_a253130.terms * PowerSeries.X ^ 3)
-      + PowerSeries.C (5 : ℚ) * (PowerSeries.mk OMA.S_oeis_a253130.terms * PowerSeries.X ^ 4)
-      + PowerSeries.C (-1 : ℚ) * (PowerSeries.mk OMA.S_oeis_a253130.terms * PowerSeries.X ^ 5) := by
+  have el : (1 - X) ^ 5 * mk OMA.S_oeis_a253130.terms
+      = C (1 : ℚ) * mk OMA.S_oeis_a253130.terms
+      + C (-5 : ℚ) * (mk OMA.S_oeis_a253130.terms * X ^ 1)
+      + C (10 : ℚ) * (mk OMA.S_oeis_a253130.terms * X ^ 2)
+      + C (-10 : ℚ) * (mk OMA.S_oeis_a253130.terms * X ^ 3)
+      + C (5 : ℚ) * (mk OMA.S_oeis_a253130.terms * X ^ 4)
+      + C (-1 : ℚ) * (mk OMA.S_oeis_a253130.terms * X ^ 5) := by
     simp only [km10, km7, km5, km1, k1, k5, k7, k10, k12]
     ring
-  have er : (PowerSeries.X * (3 - PowerSeries.X) * (4 - PowerSeries.X + 2 * PowerSeries.X ^ 2 - PowerSeries.X ^ 3) : PowerSeries ℚ)
-      = PowerSeries.C (12 : ℚ) * PowerSeries.X ^ 1 + PowerSeries.C (-7 : ℚ) * PowerSeries.X ^ 2 + PowerSeries.C (7 : ℚ) * PowerSeries.X ^ 3 + PowerSeries.C (-5 : ℚ) * PowerSeries.X ^ 4 + PowerSeries.C (1 : ℚ) * PowerSeries.X ^ 5 := by
+  have er : (X * (3 - X) * (4 - X + 2 * X ^ 2 - X ^ 3) : PowerSeries ℚ)
+      = C (12 : ℚ) * X ^ 1 + C (-7 : ℚ) * X ^ 2 + C (7 : ℚ) * X ^ 3 + C (-5 : ℚ) * X ^ 4 + C (1 : ℚ) * X ^ 5 := by
     simp only [km10, km7, km5, km1, k1, k5, k7, k10, k12]
     ring
   rw [el, er]
   ext n
-  simp only [map_add, PowerSeries.coeff_C_mul]
-  simp only [PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
+  simp only [map_add, coeff_C_mul]
+  simp only [coeff_mul_X_pow', coeff_mk, coeff_X_pow]
   linear_combination Med253130.key n

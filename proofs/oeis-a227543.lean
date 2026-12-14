@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a227543
-import Mathlib
+
+open PowerSeries
 
 -- Problem: oeis-a227543, Kurkov's table for the coefficients of a Stieltjes continued fraction
 -- Upstream: formal-conjectures statements/oeis-a227543.lean:0 (declaration OMA.S_oeis_a227543.main)
@@ -50,38 +51,36 @@ theorem P_gt {R : Type} [CommRing R] (f : ℕ → R) (n k : ℕ) (h : n < k) :
 
 /-- The functional equation of the tails, multiplied out. -/
 theorem W_rec {R : Type} [CommRing R] (f : ℕ → R) (B : ℕ → PowerSeries R)
-    (hB : ∀ k : ℕ, B k * (1 - PowerSeries.C (f k) * PowerSeries.X * B (k + 1)) = 1) (h : ℕ) :
-    W B (h + 1) = W B h + PowerSeries.C (f h) * (PowerSeries.X * W B (h + 2)) := by
+    (hB : ∀ k : ℕ, B k * (1 - C (f k) * X * B (k + 1)) = 1) (h : ℕ) :
+    W B (h + 1) = W B h + C (f h) * (X * W B (h + 2)) := by
   have e2 : W B (h + 2) = W B h * B h * B (h + 1) := by
     rw [W_succ B (h + 1), W_succ B h]
   rw [e2, W_succ B h]
   linear_combination (W B h) * hB h
 
 theorem const_B {R : Type} [CommRing R] (f : ℕ → R) (B : ℕ → PowerSeries R)
-    (hB : ∀ k : ℕ, B k * (1 - PowerSeries.C (f k) * PowerSeries.X * B (k + 1)) = 1) (k : ℕ) :
-    PowerSeries.constantCoeff (B k) = 1 := by
-  have h := congrArg PowerSeries.constantCoeff (hB k)
-  simpa using h
-
+    (hB : ∀ k : ℕ, B k * (1 - C (f k) * X * B (k + 1)) = 1) (k : ℕ) :
+    constantCoeff (B k) = 1 := by
+  simpa using congrArg constantCoeff (hB k)
 theorem const_W {R : Type} [CommRing R] (f : ℕ → R) (B : ℕ → PowerSeries R)
-    (hB : ∀ k : ℕ, B k * (1 - PowerSeries.C (f k) * PowerSeries.X * B (k + 1)) = 1) (h : ℕ) :
-    PowerSeries.coeff 0 (W B h) = 1 := by
-  rw [PowerSeries.coeff_zero_eq_constantCoeff_apply]
+    (hB : ∀ k : ℕ, B k * (1 - C (f k) * X * B (k + 1)) = 1) (h : ℕ) :
+    coeff 0 (W B h) = 1 := by
+  rw [coeff_zero_eq_constantCoeff_apply]
   unfold W
   rw [map_prod]
   exact Finset.prod_eq_one (fun i _ => const_B f B hB i)
 
 theorem coeff_rec {R : Type} [CommRing R] (f : ℕ → R) (B : ℕ → PowerSeries R)
-    (hB : ∀ k : ℕ, B k * (1 - PowerSeries.C (f k) * PowerSeries.X * B (k + 1)) = 1) (h k : ℕ) :
-    PowerSeries.coeff (k + 1) (W B (h + 1))
-      = PowerSeries.coeff (k + 1) (W B h) + f h * PowerSeries.coeff k (W B (h + 2)) := by
-  rw [W_rec f B hB h, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_succ_X_mul]
+    (hB : ∀ k : ℕ, B k * (1 - C (f k) * X * B (k + 1)) = 1) (h k : ℕ) :
+    coeff (k + 1) (W B (h + 1))
+      = coeff (k + 1) (W B h) + f h * coeff k (W B (h + 2)) := by
+  rw [W_rec f B hB h, map_add, coeff_C_mul, coeff_succ_X_mul]
 
 /-- The table entry is a coefficient of a product of tails. -/
 theorem key {R : Type} [CommRing R] (f : ℕ → R) (B : ℕ → PowerSeries R)
-    (hB : ∀ k : ℕ, B k * (1 - PowerSeries.C (f k) * PowerSeries.X * B (k + 1)) = 1) :
+    (hB : ∀ k : ℕ, B k * (1 - C (f k) * X * B (k + 1)) = 1) :
     ∀ n k : ℕ, k ≤ n →
-      OMA.S_oeis_a227543.P f n k = PowerSeries.coeff k (W B (n - k + 1)) := by
+      OMA.S_oeis_a227543.P f n k = coeff k (W B (n - k + 1)) := by
   intro n
   induction n with
   | zero =>
@@ -99,25 +98,19 @@ theorem key {R : Type} [CommRing R] (f : ℕ → R) (B : ℕ → PowerSeries R)
       intro hk
       have hkn : k ≤ n := by omega
       have h1 : OMA.S_oeis_a227543.P f (n + 1) k
-          = PowerSeries.coeff k (W B (n - k + 2)) := by
-        have h := ihk (by omega)
-        have e : n + 1 - k + 1 = n - k + 2 := by omega
-        rw [e] at h
-        exact h
+          = coeff k (W B (n - k + 2)) := by
+        simpa only [show n + 1 - k + 1 = n - k + 2 by omega] using ihk (by omega)
       have h2 : OMA.S_oeis_a227543.P f n (k + 1)
-          = PowerSeries.coeff (k + 1) (W B (n - k)) := by
+          = coeff (k + 1) (W B (n - k)) := by
         by_cases hlt : k < n
-        · have h := ihn (k + 1) (by omega)
-          have e : n - (k + 1) + 1 = n - k := by omega
-          rw [e] at h
-          exact h
+        · simpa only [show n - (k + 1) + 1 = n - k by omega] using ihn (k + 1) (by omega)
         · have hkeq : k = n := by omega
           subst hkeq
           rw [P_gt f k (k + 1) (by omega)]
           have e : k - k = 0 := by omega
           rw [e]
           unfold W
-          rw [Finset.prod_range_zero, PowerSeries.coeff_one]
+          rw [Finset.prod_range_zero, coeff_one]
           simp
       have hnot : ¬ (n + 1 < k + 1) := by omega
       have e3 : n + 1 - (k + 1) + 1 = n - k + 1 := by omega
@@ -127,11 +120,4 @@ end OMA.A227543
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a227543.main := by
   intro R _ f B hB n
-  have h := OMA.A227543.key f B hB n n (le_refl n)
-  have e : n - n + 1 = 1 := by omega
-  rw [e] at h
-  have hW : OMA.A227543.W B 1 = B 0 := by
-    unfold OMA.A227543.W
-    simp
-  rw [hW] at h
-  exact h.symm
+  simpa [OMA.A227543.W] using (OMA.A227543.key f B hB n n (le_refl n)).symm

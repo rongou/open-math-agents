@@ -13,73 +13,13 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 namespace OMA.Helpers
 
+theorem L (p a : ℕ) (l : List ℕ) (h : p - 1 = l.prod ∧ (∀ x ∈ l, x.Prime) ∧ (a : ZMod p) ^ (p - 1) = 1 ∧ ∀ x ∈ l, (a : ZMod p) ^ ((p - 1) / x) ≠ 1 := by simp; norm_num; reduce_mod_char; decide) : p.Prime :=
+  lucas_primality p a h.2.2.1 fun q hq hd => by
+    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).1 (h.1 ▸ hd)
+    exact (Nat.prime_dvd_prime_iff_eq hq (h.2.1 x hx)).1 hqx ▸ h.2.2.2 x hx
 
-theorem lucas_branch {p a q m c : ℕ} (hq : q.Prime) (hd : (p - 1) / q = m)
-    (hc : (a : ZMod p) ^ m = c) (hne : (c : ZMod p) ≠ 1) :
-    (a : ZMod p) ^ ((p - 1) / q) ≠ 1 := by
-  rw [hd]
-  exact hc.trans_ne hne
-
-private theorem prime_1861971211 : Nat.Prime 1861971211 := by
-  refine lucas_primality 1861971211 (2 : ZMod 1861971211) ?_ (fun q hq hd => ?_)
-  · rw [show 1861971211 - 1 = 1861971210 from by norm_num]
-    reduce_mod_char
-  · have e : 1861971211 - 1 = [2 ^ 1, 3 ^ 2, 5 ^ 1, 11 ^ 1, 23 ^ 1, 81773 ^ 1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 930985605) (c := 1861971210) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (zmod_ne_one (by norm_num))
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 620657070) (c := 651160036) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (zmod_ne_one (by norm_num))
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 372394242) (c := 1375540459) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (zmod_ne_one (by norm_num))
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 169270110) (c := 1290529909) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (zmod_ne_one (by norm_num))
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 80955270) (c := 859788676) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (zmod_ne_one (by norm_num))
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 22770) (c := 1094264837) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (zmod_ne_one (by norm_num))
-
-set_option maxRecDepth 100000 in
-private theorem prime_80377573236449 : Nat.Prime 80377573236449 := by
-  refine lucas_primality 80377573236449 (3 : ZMod 80377573236449) ?_ (fun q hq hd => ?_)
-  · rw [show 80377573236449 - 1 = 80377573236448 from by norm_num]
-    reduce_mod_char
-  · have e : 80377573236449 - 1 = [2 ^ 5, 19 ^ 1, 71 ^ 1, 1861971211 ^ 1].prod := by norm_num
-    rw [e] at hd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hd
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rcases hx with rfl | rfl | rfl | rfl
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 40188786618224) (c := 80377573236448) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (zmod_ne_one (by norm_num))
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 4230398591392) (c := 44610553433601) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (zmod_ne_one (by norm_num))
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 1132078496288) (c := 19877791231134) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (zmod_ne_one (by norm_num))
-    · have h1 := (Nat.prime_dvd_prime_iff_eq hq prime_1861971211).mp (hq.dvd_of_dvd_pow hqx)
-      subst h1
-      exact lucas_branch (m := 43168) (c := 49244952705766) (by norm_num) (by norm_num)
-        (by push_cast; reduce_mod_char) (zmod_ne_one (by norm_num))
+@[simp] theorem c1 : Nat.Prime 1861971211 := L _ 2 [2, 3, 3, 5, 11, 23, 81773]
+@[simp] theorem prime_80377573236449 : Nat.Prime 80377573236449 := L _ 3 [2, 2, 2, 2, 2, 19, 71, 1861971211]
 
 private theorem k_d568 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
     (E : (2 ^ m + 1) * (1 + 3 ^ e) * ∏ p ∈ P, (p + 1) = 2 ^ (m + 1) * 3 ^ e * ∏ p ∈ P, p)

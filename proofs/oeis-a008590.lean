@@ -71,19 +71,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a008590.main := by
       · rw [h, Nat.gcd_self]
         omega
   have hT3 : ((Finset.Icc 1 2).filter (fun k => Nat.gcd k 2 ≠ 1)).filter
-      (fun k => k = 2 ∨ 2 * k = 2) = {2} := by
-    ext k
-    simp only [Finset.mem_filter, Finset.mem_Icc, Finset.mem_singleton]
-    constructor
-    · intro h
-      rcases h with ⟨⟨hk, hg⟩, h | h⟩
-      · exact h
-      · have hk1 : k = 1 := by omega
-        rw [hk1] at hg
-        exact absurd (Nat.gcd_one_left 2) hg
-    · intro h
-      rw [h, Nat.gcd_self]
-      omega
+      (fun k => k = 2 ∨ 2 * k = 2) = {2} := by decide
   have hodd : ∀ (f : ℕ → ℕ) (m : ℕ), m % 2 = 1 → 2 ≤ m →
       (Even (∑ k ∈ (Finset.Icc 1 m).filter (fun k => Nat.gcd k m ≠ 1), f (Nat.gcd k m)) ↔
         Even (f m)) := by
@@ -108,13 +96,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a008590.main := by
       rw [Nat.mem_properDivisors] at hd
       obtain ⟨⟨e, he⟩, hlt⟩ := hd
       have he2 : 2 ≤ e := by
-        rcases Nat.lt_or_ge e 2 with h | h
-        · interval_cases e
-          · rw [Nat.mul_zero] at he
-            omega
-          · rw [Nat.mul_one] at he
-            omega
-        · exact h
+        by_contra! h
+        interval_cases e <;> simp_all
       have hde : d * 2 ≤ d * e := Nat.mul_le_mul (le_refl d) he2
       show d ≤ i
       omega

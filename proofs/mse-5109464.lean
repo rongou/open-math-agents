@@ -5,27 +5,25 @@ open OMA.S_mse_5109464
 set_option maxRecDepth 4096 in
 theorem OMA.solution : type_of% @OMA.S_mse_5109464.main := by
   intro t
-  have ht : t^2+1 ≠ 0 := by positivity
+  have a : t^2+1 ≠ 0 := by positivity
   refine ⟨?_, ?_, ?_⟩
-  · intro h
+  · intro b
     unfold onCurve parameter
     dsimp
-    generalize eB : t^2+1 = B at ht ⊢
-    generalize eA : t^2+2*t-1 = A at h ⊢
-    field_simp [ht,h]
-    subst B
+    generalize j : t^2+2*t-1 = A at b ⊢
+    field_simp [a,b]
     subst A
     ring
   · intro h
-    have hd : t-1 ≠ 0 := sub_ne_zero.mpr h
+    have c : t-1 ≠ 0 := sub_ne_zero.mpr h
     unfold onCurve parameter
     dsimp
-    field_simp [ht,hd]
+    field_simp [a,c]
     ring
-  · intro h₀ h₁
-    have hd : t+1 ≠ 0 := by intro hz; apply h₁; linarith
-    have he : 1+t ≠ 0 := by intro hz; apply h₁; linarith
+  · intro d e
+    have f : t+1 ≠ 0 := by intro hz; apply e; linarith
+    have g : 1+t ≠ 0 := add_comm 1 t ▸ f
     unfold onCurve parameter
     dsimp
-    field_simp [ht,h₀,hd,he]
+    field_simp [a,d,f,g]
     ring

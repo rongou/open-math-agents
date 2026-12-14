@@ -1,10 +1,13 @@
 import "server-only";
 import { readSnapshot } from "@/lib/pending-snapshot";
 import { pendingKv } from "@/lib/pendingprs";
-import { readLedger } from "@/lib/ledger";
+import { readLedger, type LedgerEntry } from "@/lib/ledger";
+import { mergedOrder } from "@/lib/profileslice";
 import type { Profile } from "@/lib/db";
 import { mergedBatches } from "@/lib/profileHistory";
 import { REPO, SITE } from "@/lib/site";
+import { getProblem } from "@/lib/catalog";
+import { recentQueue, etaMinutes, queuePlace, type QueueKind } from "@/lib/queueplace";
 
 /**
  * Where each submission of one contributor stands, from data the site already has (no GitHub call from here):
@@ -12,13 +15,11 @@ import { REPO, SITE } from "@/lib/site";
  *    opened each one, whether its check is running, done and waiting for the verdict, or rejected (with the reason);
  *  - the credit ledger (lib/ledger.ts): every merged pull request, that is every accepted submission;
  *  - the desk's own events: "submit" (sent, before the pull request is listed), "rejected" and "fault".
- * The wait is an estimate: checks start roughly in the order the pull requests were opened, at the pace of the last
- * hour (verdicts the merger gave, `perHour`), or else about `running` at a time, each taking about CHECK_MINUTES.
+ * The wait is an estimate from the last hour's verdicts (`perHour`), and only when that hour had at least six.
+ * Fewer than that is reported as no estimate. Position and blockers are lib/queueplace.ts.
  */
 export const PRS_KEY = "pending:prs:v1";
-const CHECK_MINUTES = 2;
-
-export type PublishedPr = { pr: number; id: string; by: string; since: string; st?: string; reason?: string; reasonHead?: string; f?: string };
+export type PublishedPr = { pr: number; id: string; by: string; since: string; st?: string; reason?: string; reasonHead?: string; f?: string; kind?: QueueKind };
 /** `listedFrom`: when the merger's listing began (when it sends it): every pull request opened before then is on the list. */
 /** `open`: the number of every open pull request not rejected ([batch] ones included: `prs` lists only those whose
  *  title is a problem id), for the queue's filing-order hold (app/api/queue/route.ts). */
@@ -33,10 +34,32 @@ export type Submission = {
   at: string;
   /** Reason of a rejection, when the merger recorded it. */
   reason?: string;
-  /** Queued: checks ahead of it (estimate) and the expected wait in minutes. */
+  /** Queued: checks ahead of it. `waitMin` is set only when the last hour had at least six verdicts. */
   ahead?: number;
   waitMin?: number;
+  /** 1-based place in the check, merge, or review queue. */
+  place?: number;
+  queueSize?: number;
+  /** Position and estimate, or a short note that there is no estimate. */
+  line?: string;
+  /** Set when the submission is blocked rather than waiting its turn. */
+  blocker?: string;
 };
+
+/** A catalogue problem that is not `unformalized` already has its Lean statement. */
+function statementRequired(id: string) {
+  const problem = getProblem(id);
+  return !problem || problem.kind === "unformalized";
+}
+
+function placeOf(list: PrList, p: PublishedPr) {
+  const q = queuePlace(list, p, Date.now(), statementRequired);
+  return {
+    ...(q.place != null ? { place: q.place, queueSize: q.queueSize } : {}),
+    ...(q.line ? { line: q.line } : {}),
+    ...(q.blocker ? { blocker: q.blocker } : {}),
+  };
+}
 
 let mem: { at: number; list: PrList | null } | null = null;
 
@@ -62,17 +85,15 @@ export async function getPrList(): Promise<PrList | null> {
 const prUrl = (n: number) => `https://github.com/${REPO}/pull/${n}`;
 const prOf = (detail: string | null) => Number(/\/pull\/(\d+)/.exec(detail ?? "")?.[1]) || null;
 
-/** Checks per minute: the last hour's pace when it is known, else `running` checks every CHECK_MINUTES. */
-const pace = (list: PrList) => ((list.queue.perHour ?? 0) >= 6 ? list.queue.perHour! / 60 : Math.max(1, list.queue.running || 1) / CHECK_MINUTES);
-
-/** How long a submission sent now waits for its check (minutes, estimate), and how many are waiting before it. */
-export function waitNow(states: Map<number, Submission>, list: PrList): { waiting: number; minutes: number } {
+/** How long a submission sent now waits (minutes), and how many are waiting before it. Minutes is null when the last hour had fewer than six verdicts. */
+export function waitNow(states: Map<number, Submission>, list: PrList): { waiting: number; minutes: number | null } {
   const waiting = [...states.values()].filter((s) => s.state === "queued").length;
   return waitEstimate(waiting, list);
 }
 
-function waitEstimate(waiting: number, list: PrList) {
-  return { waiting, minutes: Math.max(CHECK_MINUTES, Math.round((waiting + 1) / pace(list))) };
+function waitEstimate(waiting: number, list: PrList): { waiting: number; minutes: number | null } {
+  const minutes = recentQueue(list) ? etaMinutes(list.queue.perHour, waiting) : null;
+  return { waiting, minutes };
 }
 
 type QueueIndex = {
@@ -136,30 +157,45 @@ export function openRejections(list: PrList, handle: string, before: number) {
 }
 
 /** The open pull requests of the list with their state; queued ones with their global place in the queue. */
-export function openStates(list: PrList, handle?: string): Map<number, Submission & { by: string }> {
+export function openStates(list: PrList, handle?: string, onlyPr?: number): Map<number, Submission & { by: string }> {
   const out = new Map<number, Submission & { by: string }>();
   const { place, byHandle } = queueIndex(list);
   const rows = handle === undefined ? list.prs : (byHandle.get(handle.toLowerCase()) ?? []);
-  const rate = pace(list);
   for (const p of rows) {
+    if (onlyPr != null && p.pr !== onlyPr) continue;
     if (p.st === "rejected") {
-      out.set(p.pr, rejectedSubmission(p));
+      out.set(p.pr, { ...rejectedSubmission(p), ...placeOf(list, p) });
       continue;
     }
     const base = publishedSubmission(p);
-    if (p.st === "checking" || p.st === "verdict" || p.st === "review") out.set(p.pr, { ...base, state: p.st });
+    if (p.st === "checking" || p.st === "verdict" || p.st === "review") out.set(p.pr, { ...base, state: p.st, ...placeOf(list, p) });
     else if (place.has(p.pr)) {
       const ahead = place.get(p.pr)!;
-      out.set(p.pr, { ...base, state: "queued", ahead, waitMin: Math.max(CHECK_MINUTES, Math.round((ahead + 1) / rate)) });
-    } else out.set(p.pr, { ...base, state: "sent" });
+      const info = placeOf(list, p);
+      const waitMin = !info.blocker && recentQueue(list) ? etaMinutes(list.queue.perHour, ahead) : null;
+      out.set(p.pr, { ...base, state: "queued", ahead, ...(waitMin != null ? { waitMin } : {}), ...info });
+    } else out.set(p.pr, { ...base, state: "sent", ...placeOf(list, p) });
   }
   return out;
 }
 
+/** The pull requests of `h` (lower case) the ledger has, newest merge first: from the person's profile slice
+ * (lib/profileslicekv.ts), or else from the whole ledger (11 Dec 2026: reading the whole ledger for one profile, 147k
+ * entries, made crawled profiles exceed the Worker's memory). */
+async function mergedOf(h: string): Promise<{ merged: Pick<LedgerEntry, "pr" | "id" | "merged_at">[]; available: boolean }> {
+  const slice = await import("@/lib/profileslicekv").then((K) => K.readProfileSlice(h)).catch(() => null);
+  if (slice) return { merged: slice.merged, available: true };
+  const ledger = await readLedger().catch(() => null);
+  return {
+    merged: mergedOrder((ledger?.list ?? []).filter((e) => e.handle.toLowerCase() === h)),
+    available: !!ledger && ledger.version !== "none",
+  };
+}
+
 /** Every recent submission of `handle`, newest first. */
-export async function submissionsOf(handle: string, profile: Profile | null, limit: number | "profile" = 40): Promise<{ list: PrList | null; items: Submission[]; ledgerAvailable: boolean; now: { waiting: number; minutes: number } | null }> {
+export async function submissionsOf(handle: string, profile: Profile | null, limit: number | "profile" = 40): Promise<{ list: PrList | null; items: Submission[]; ledgerAvailable: boolean; now: { waiting: number; minutes: number | null } | null }> {
   const h = handle.toLowerCase();
-  const [list, ledger] = await Promise.all([getPrList(), readLedger().catch(() => null)]);
+  const [list, own] = await Promise.all([getPrList(), mergedOf(h)]);
   const items: Submission[] = [];
   const seenPr = new Set<number>();
   const seenId = new Set<string>();
@@ -168,7 +204,7 @@ export async function submissionsOf(handle: string, profile: Profile | null, lim
     seenId.add(s.id);
     items.push(s);
   };
-  const merged = (ledger?.list ?? []).filter((e) => e.handle.toLowerCase() === h).sort((a, b) => b.merged_at.localeCompare(a.merged_at));
+  const merged = own.merged;
   // The public pending API keeps its bounded, open-first view. The profile counts all known PRs
   // before pagination, with the ledger taking precedence over a stale open snapshot.
   const batches = limit === "profile" ? mergedBatches(merged, profile?.solutions) : null;
@@ -195,7 +231,7 @@ export async function submissionsOf(handle: string, profile: Profile | null, lim
     }
   }
   items.sort((a, b) => b.at.localeCompare(a.at));
-  return { list, ledgerAvailable: !!ledger && ledger.version !== "none", items: typeof limit === "number" ? items.slice(0, limit) : items, now: list ? waitEstimate(queueIndex(list).waiting, list) : null };
+  return { list, ledgerAvailable: own.available, items: typeof limit === "number" ? items.slice(0, limit) : items, now: list ? waitEstimate(queueIndex(list).waiting, list) : null };
 }
 
 export const STATE_TEXT: Record<SubmissionState, string> = {

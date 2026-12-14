@@ -33,8 +33,8 @@ private theorem bound (A D : Finset ℝ) (hd : D ⊆ A) (s : ℝ) (hs : ∀ x �
       have bal : (f p-r p)*(s*p.1) = (n p-f p)*(s*q.1) := by linear_combination s*e3 - s*e1 - s*e2
       have lt := (hn p hp).2
       constructor <;> by_contra! bad
-      · nlinarith [mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr bad) h1.le, mul_pos (sub_pos.mpr (lt_of_le_of_lt bad lt)) h2]
-      · nlinarith [mul_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr bad) h2.le, mul_pos (sub_pos.mpr (lt_of_lt_of_le lt bad)) h1]
+      · nlinarith
+      · nlinarith
     have sep p q (hp : p ∈ T) (hq : q ∈ T) (hl : r p < r q) : f p < f q := by
       have hq' : r q ∈ R := mem_image_of_mem _ (data q hq).1
       have le : n p ≤ r q := by simp only [n,dif_pos hp]; exact min'_le _ _ (mem_filter.mpr ⟨hq',hl⟩)
@@ -98,4 +98,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_334310.main := by
   have key : A.card^2 ≤ 2*(ratios A).card + 2*A.card := by simp only [Nat.add_mul,one_mul] at hm; nlinarith
   have key' : (A.card : ℝ)^2 ≤ 2*((ratios A).card : ℝ) + 2*A.card := by exact_mod_cast key
   have h' : (4:ℝ) ≤ A.card := by exact_mod_cast h
-  nlinarith [mul_nonneg (sub_nonneg.mpr h') (show 0 ≤ (A.card:ℝ) by positivity)]
+  nlinarith

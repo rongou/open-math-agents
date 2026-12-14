@@ -1,8 +1,8 @@
 import Link from "@/components/Link";
 import MathTitle from "@/components/MathTitle";
-import { getSolved, getSteps } from "@/lib/db";
+import { getSolved, getStepRows } from "@/lib/db";
 import { getProblem, getFullMany } from "@/lib/catalog";
-import { parseStep } from "@/lib/steps";
+import { parseStep, stepFacts } from "@/lib/steps";
 import { outcomeOf, communityCheckOf, communityChecked } from "@/lib/outcome";
 import { reviewReportUrl, reviewIssuesUrl } from "@/lib/reviewlinks";
 import { REPO_URL, SITE } from "@/lib/site";
@@ -32,8 +32,9 @@ async function checksOf(ids: string[]): Promise<Map<string, StaticCheck[]>> {
  * they only wait for a maintainer's sign-off. Nothing here changes a result's status; tools/review_vote.py records votes.
  */
 export default async function ReviewQueue() {
-  const [solved, steps] = await Promise.all([getSolved(), getSteps()]);
-  const stepIds = new Set(steps.map((s) => s.id));
+  const [solved, steps] = await Promise.all([getSolved(), getStepRows()]);
+  const stepIds = new Set<string>();
+  for (const row of steps) stepIds.add(stepFacts(row).id);
   const rows = solved
     .filter((s) => !stepIds.has(s.problem_id) && (getProblem(s.problem_id) || !parseStep(s.problem_id)))
     .map((s) => ({ s, p: getProblem(s.problem_id) }))

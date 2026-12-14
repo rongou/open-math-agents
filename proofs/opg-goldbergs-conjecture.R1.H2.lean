@@ -1,4 +1,5 @@
 import OMAReductions.R_opg_goldbergs_conjecture_R1
+open Finset
 
 -- Step opg-goldbergs-conjecture.R1.H2: the counting lemma of the Goldberg-Seymour reduction.
 -- Step of the reduction in PR #50422 by wispiANt.
@@ -11,22 +12,22 @@ import OMAReductions.R_opg_goldbergs_conjecture_R1
 namespace OMA.GoldbergH2
 
 theorem card_ends {V : Type} [Fintype V] [DecidableEq V] (z : Sym2 V) (h : ¬ z.IsDiag) :
-    (Finset.univ.filter fun v => v ∈ z).card = 2 := by
+    (univ.filter fun v => v ∈ z).card = 2 := by
   revert h
   induction z using Sym2.ind
   rename_i p q
   intro h
   have hpq : p ≠ q := fun hpq => h (Sym2.mk_isDiag_iff.mpr hpq)
-  have hs : (Finset.univ.filter fun v => v ∈ s(p, q)) = {p, q} := by
+  have hs : (univ.filter fun v => v ∈ s(p, q)) = {p, q} := by
     ext v
     simp [Sym2.mem_iff]
   rw [hs]
-  exact Finset.card_pair hpq
+  exact card_pair hpq
 
 theorem H2_statement :
   ∀ (V E : Type) [Fintype V] [DecidableEq V] [Fintype E] (ends : E → Sym2 V),
     (∀ e, ¬ (ends e).IsDiag) → ∀ k : ℕ,
-    (∀ v : V, (Finset.univ.filter fun e => v ∈ ends e).card + 1 ≤ k) →
+    (∀ v : V, (univ.filter fun e => v ∈ ends e).card + 1 ≤ k) →
     ∀ (F : Finset E) (e : E), e ∈ F →
     ∀ (U : Finset V) (ψ : E → Fin k),
       (∀ a ∈ F, ∀ b ∈ F, a ≠ e → b ≠ e → a ≠ b →
@@ -44,54 +45,54 @@ theorem H2_statement :
   classical
   obtain ⟨x, hx⟩ : ∃ x, x ∈ ends e := by
     have h2 := card_ends (ends e) (hloop e)
-    obtain ⟨x, hx⟩ := Finset.card_pos.mp
-      (by omega : 0 < (Finset.univ.filter fun v => v ∈ ends e).card)
+    obtain ⟨x, hx⟩ := card_pos.mp
+      (by omega : 0 < (univ.filter fun v => v ∈ ends e).card)
     exact ⟨x, by simpa using hx⟩
   have hxU := heU x hx
   obtain ⟨α0, hα0⟩ : ∃ α0 : Fin k, ¬ ∃ a ∈ F, a ≠ e ∧ x ∈ ends a ∧ ψ a = α0 := by
     by_contra hcon
     push_neg at hcon
-    have hsub : (Finset.univ : Finset (Fin k)) ⊆
+    have hsub : (univ : Finset (Fin k)) ⊆
         (F.filter (fun a => a ≠ e ∧ x ∈ ends a)).image ψ := by
       intro α _
       obtain ⟨a, haF, hae, hxa, hψ⟩ := hcon α
-      exact Finset.mem_image.mpr ⟨a, Finset.mem_filter.mpr ⟨haF, hae, hxa⟩, hψ⟩
-    have h1 := Finset.card_le_card hsub
-    have h2 := Finset.card_image_le (s := F.filter (fun a => a ≠ e ∧ x ∈ ends a)) (f := ψ)
+      exact mem_image.mpr ⟨a, mem_filter.mpr ⟨haF, hae, hxa⟩, hψ⟩
+    have h1 := card_le_card hsub
+    have h2 := card_image_le (s := F.filter (fun a => a ≠ e ∧ x ∈ ends a)) (f := ψ)
     have h3 : F.filter (fun a => a ≠ e ∧ x ∈ ends a) ⊆
-        (Finset.univ.filter fun a => x ∈ ends a).erase e := by
+        (univ.filter fun a => x ∈ ends a).erase e := by
       intro a ha
-      simp only [Finset.mem_filter] at ha
+      simp only [mem_filter] at ha
       simp [ha.2.1, ha.2.2]
-    have h4 := Finset.card_le_card h3
-    have h5 := Finset.card_erase_of_mem (s := Finset.univ.filter fun a => x ∈ ends a) (a := e)
+    have h4 := card_le_card h3
+    have h5 := card_erase_of_mem (s := univ.filter fun a => x ∈ ends a) (a := e)
       (by simpa using hx)
     have h6 := hdeg x
-    simp only [Finset.card_univ, Fintype.card_fin] at h1
+    simp only [card_univ, Fintype.card_fin] at h1
     omega
   obtain ⟨I, hI⟩ : ∃ I : Fin k → Finset E, ∀ α a,
       a ∈ I α ↔ a ∈ F ∧ a ≠ e ∧ ψ a = α ∧ ∀ v, v ∈ ends a → v ∈ U :=
     ⟨fun α => F.filter (fun a => a ≠ e ∧ ψ a = α ∧ ∀ v, v ∈ ends a → v ∈ U),
-      fun α a => by simp only [Finset.mem_filter]⟩
-  have hCeq0 : ∀ α, ((I α).biUnion fun a => Finset.univ.filter fun v => v ∈ ends a).card
+      fun α a => by simp only [mem_filter]⟩
+  have hCeq0 : ∀ α, ((I α).biUnion fun a => univ.filter fun v => v ∈ ends a).card
       = 2 * (I α).card := by
     intro α
-    rw [Finset.card_biUnion]
-    · rw [Finset.sum_congr rfl (fun a _ => card_ends (ends a) (hloop a)), Finset.sum_const,
+    rw [card_biUnion]
+    · rw [sum_congr rfl (fun a _ => card_ends (ends a) (hloop a)), sum_const,
         smul_eq_mul, mul_comm]
     · intro a ha b hb hab
       show Disjoint _ _
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro v hva hvb
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hva hvb
+      simp only [mem_filter, mem_univ, true_and] at hva hvb
       have ha' := (hI α a).mp ha
       have hb' := (hI α b).mp hb
       exact hprop a ha'.1 b hb'.1 ha'.2.1 hb'.2.1 hab ⟨v, hva, hvb⟩
         (ha'.2.2.1.trans hb'.2.2.1.symm)
   obtain ⟨C, hCmem, hCeq⟩ : ∃ C : Fin k → Finset V,
       (∀ α v, v ∈ C α ↔ ∃ a ∈ I α, v ∈ ends a) ∧ ∀ α, (C α).card = 2 * (I α).card :=
-    ⟨fun α => (I α).biUnion fun a => Finset.univ.filter fun v => v ∈ ends a,
-      fun α v => by simp [Finset.mem_biUnion], hCeq0⟩
+    ⟨fun α => (I α).biUnion fun a => univ.filter fun v => v ∈ ends a,
+      fun α v => by simp [mem_biUnion], hCeq0⟩
   have hlow : ∀ α, U.card ≤ 2 * (I α).card + 1 := by
     intro α
     rw [← hCeq α]
@@ -101,7 +102,7 @@ theorem H2_statement :
         intro u hu
         by_cases hux : u = x'
         · simp [hux]
-        · apply Finset.mem_insert_of_mem
+        · apply mem_insert_of_mem
           rcases helem u hu x' hx'U hux α with ⟨a, haF, hae, hua, hψ⟩ | h
           · refine (hCmem α u).mpr ⟨a, (hI α a).mpr ⟨haF, hae, hψ, ?_⟩, hua⟩
             intro v hv
@@ -110,11 +111,11 @@ theorem H2_statement :
               hclosed a haF hae ⟨u, hu, hua⟩ ⟨v, hvU, hv⟩ x' hx'U
             exact hx' ⟨b, hbF, hbe, hxb, hψb.trans hψ⟩
           · exact absurd h hx'
-      exact (Finset.card_le_card hsub).trans (Finset.card_insert_le _ _)
+      exact (card_le_card hsub).trans (card_insert_le _ _)
     · push_neg at hA
       by_cases hB : U ⊆ C α
-      · exact (Finset.card_le_card hB).trans (Nat.le_succ _)
-      · rw [Finset.not_subset] at hB
+      · exact (card_le_card hB).trans (Nat.le_succ _)
+      · rw [not_subset] at hB
         obtain ⟨u0, hu0U, hu0C⟩ := hB
         obtain ⟨b0, hb0F, hb0e, hu0b, hψb0⟩ := hA u0 hu0U
         have hnot : ∀ u ∈ U, u ∉ C α → ∀ a ∈ F, a ≠ e → u ∈ ends a → ψ a = α →
@@ -126,12 +127,12 @@ theorem H2_statement :
           by_contra hvU
           exact hcon ⟨v, hvU, hv⟩
         obtain ⟨w0, hw0U, hw0b⟩ := hnot u0 hu0U hu0C b0 hb0F hb0e hu0b hψb0
-        have hsub : U ⊆ C α ∪ ((Finset.univ.filter fun v => v ∈ ends b0).filter
+        have hsub : U ⊆ C α ∪ ((univ.filter fun v => v ∈ ends b0).filter
             fun v => v ∈ U) := by
           intro u hu
           by_cases huC : u ∈ C α
-          · exact Finset.mem_union_left _ huC
-          · apply Finset.mem_union_right
+          · exact mem_union_left _ huC
+          · apply mem_union_right
             obtain ⟨a, haF, hae, hua, hψ⟩ := hA u hu
             have hab : a = b0 := by
               by_contra hab
@@ -140,17 +141,17 @@ theorem H2_statement :
                 ⟨u0, hu0U, hu0b⟩ ⟨w0, hw0U, hw0b⟩ (hψ.trans hψb0.symm)
             subst hab
             simp [hua, hu]
-        have hS : ((Finset.univ.filter fun v => v ∈ ends b0).filter
+        have hS : ((univ.filter fun v => v ∈ ends b0).filter
             fun v => v ∈ U).card ≤ 1 := by
           have h2 := card_ends (ends b0) (hloop b0)
-          have := Finset.card_lt_card
-            (Finset.filter_ssubset.mpr ⟨w0, by simpa using hw0b, hw0U⟩ :
-              ((Finset.univ.filter fun v => v ∈ ends b0).filter fun v => v ∈ U) ⊂
-                (Finset.univ.filter fun v => v ∈ ends b0))
+          have := card_lt_card
+            (filter_ssubset.mpr ⟨w0, by simpa using hw0b, hw0U⟩ :
+              ((univ.filter fun v => v ∈ ends b0).filter fun v => v ∈ U) ⊂
+                (univ.filter fun v => v ∈ ends b0))
           omega
-        have h1 := Finset.card_le_card hsub
-        have h2 := Finset.card_union_le (C α)
-          ((Finset.univ.filter fun v => v ∈ ends b0).filter fun v => v ∈ U)
+        have h1 := card_le_card hsub
+        have h2 := card_union_le (C α)
+          ((univ.filter fun v => v ∈ ends b0).filter fun v => v ∈ U)
         omega
   have hup : 2 * (I α0).card + 1 ≤ U.card := by
     rw [← hCeq α0]
@@ -158,34 +159,34 @@ theorem H2_statement :
       intro v hv
       obtain ⟨a, ha, hva⟩ := (hCmem α0 v).mp hv
       obtain ⟨haF, hae, hψ, hall⟩ := (hI α0 a).mp ha
-      refine Finset.mem_erase.mpr ⟨?_, hall v hva⟩
+      refine mem_erase.mpr ⟨?_, hall v hva⟩
       rintro rfl
       exact hα0 ⟨a, haF, hae, hva, hψ⟩
-    have h1 := Finset.card_le_card hsub
-    have h2 := Finset.card_erase_of_mem hxU
-    have h3 := Finset.card_pos.mpr ⟨x, hxU⟩
+    have h1 := card_le_card hsub
+    have h2 := card_erase_of_mem hxU
+    have h3 := card_pos.mpr ⟨x, hxU⟩
     omega
   have heG : e ∈ F.filter (fun a => ∀ v : V, v ∈ ends a → v ∈ U) :=
-    Finset.mem_filter.mpr ⟨he, heU⟩
-  have hcardG := Finset.card_erase_of_mem heG
-  have hfib := Finset.card_eq_sum_card_fiberwise (f := ψ)
-    (s := (F.filter fun a => ∀ v : V, v ∈ ends a → v ∈ U).erase e) (t := Finset.univ)
-    (by intro a _; exact Finset.mem_univ _)
+    mem_filter.mpr ⟨he, heU⟩
+  have hcardG := card_erase_of_mem heG
+  have hfib := card_eq_sum_card_fiberwise (f := ψ)
+    (s := (F.filter fun a => ∀ v : V, v ∈ ends a → v ∈ U).erase e) (t := univ)
+    (by intro a _; exact mem_univ _)
   have hIeq : ∀ α, ((F.filter fun a => ∀ v : V, v ∈ ends a → v ∈ U).erase e).filter
       (fun a => ψ a = α) = I α := by
     intro α
     ext a
     rw [hI]
-    simp only [Finset.mem_filter, Finset.mem_erase]
+    simp only [mem_filter, mem_erase]
     tauto
-  rw [Finset.sum_congr rfl (fun α _ => congrArg Finset.card (hIeq α))] at hfib
-  have hsum : (Finset.univ : Finset (Fin k)).card • (U.card / 2) ≤ ∑ α, (I α).card :=
-    Finset.card_nsmul_le_sum _ _ _ (fun α _ => by
+  rw [sum_congr rfl (fun α _ => congrArg card (hIeq α))] at hfib
+  have hsum : (univ : Finset (Fin k)).card • (U.card / 2) ≤ ∑ α, (I α).card :=
+    card_nsmul_le_sum _ _ _ (fun α _ => by
       have := hlow α
       have := hlow α0
       omega)
-  rw [smul_eq_mul, Finset.card_univ, Fintype.card_fin] at hsum
-  have hpos := Finset.card_pos.mpr ⟨e, heG⟩
+  rw [smul_eq_mul, card_univ, Fintype.card_fin] at hsum
+  have hpos := card_pos.mpr ⟨e, heG⟩
   omega
 
 end OMA.GoldbergH2

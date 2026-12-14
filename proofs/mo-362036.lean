@@ -1,38 +1,39 @@
 import OMAStatements.S_mo_362036
 import Mathlib
+open Finset
 
 theorem OMA.solution : type_of% @OMA.S_mo_362036.main := by
   intro k
   constructor
   · rintro ⟨f, h1, h2⟩
-    have hq : ∀ q ∈ (Finset.univ.erase (0 : Fin 16)),
-        (Finset.univ.filter (fun d => f d 0 = f d q)).card = 1 := by
+    have hq : ∀ q ∈ (univ.erase (0 : Fin 16)),
+        (univ.filter (fun d => f d 0 = f d q)).card = 1 := by
       intro q hq
       have hne : (0 : Fin 16) ≠ q := fun h => by simp [← h] at hq
       obtain ⟨d, hd, hu⟩ := h2 0 q hne
-      rw [Finset.card_eq_one]
+      rw [card_eq_one]
       refine ⟨d, ?_⟩
       ext e
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+      simp only [mem_filter, mem_univ, true_and, mem_singleton]
       exact ⟨fun h => hu e h, fun h => h ▸ hd⟩
     have hd : ∀ d : Fin k,
-        ((Finset.univ.erase (0 : Fin 16)).filter (fun q => f d 0 = f d q)).card = 3 := by
+        ((univ.erase (0 : Fin 16)).filter (fun q => f d 0 = f d q)).card = 3 := by
       intro d
       have h4 := h1 d (f d 0)
-      have : (Finset.univ.erase (0 : Fin 16)).filter (fun q => f d 0 = f d q)
-          = (Finset.univ.filter (fun p => f d p = f d 0)).erase 0 := by
+      have : (univ.erase (0 : Fin 16)).filter (fun q => f d 0 = f d q)
+          = (univ.filter (fun p => f d p = f d 0)).erase 0 := by
         ext q
-        simp only [Finset.mem_filter, Finset.mem_erase, Finset.mem_univ, true_and, and_true]
+        simp only [mem_filter, mem_erase, mem_univ, true_and, and_true]
         constructor
         · rintro ⟨a, b⟩; exact ⟨a, b.symm⟩
         · rintro ⟨a, b⟩; exact ⟨a, b.symm⟩
-      rw [this, Finset.card_erase_of_mem (by simp), h4]
-    have key : ∑ q ∈ Finset.univ.erase (0 : Fin 16),
-        (Finset.univ.filter (fun d => f d 0 = f d q)).card
-        = ∑ d : Fin k, ((Finset.univ.erase (0 : Fin 16)).filter (fun q => f d 0 = f d q)).card := by
-      simp only [Finset.card_filter]
-      rw [Finset.sum_comm]
-    rw [Finset.sum_congr rfl hq, Finset.sum_congr rfl (fun d _ => hd d)] at key
+      rw [this, card_erase_of_mem (by simp), h4]
+    have key : ∑ q ∈ univ.erase (0 : Fin 16),
+        (univ.filter (fun d => f d 0 = f d q)).card
+        = ∑ d : Fin k, ((univ.erase (0 : Fin 16)).filter (fun q => f d 0 = f d q)).card := by
+      simp only [card_filter]
+      rw [sum_comm]
+    rw [sum_congr rfl hq, sum_congr rfl (fun d _ => hd d)] at key
     simp at key
     omega
   · rintro rfl
@@ -44,3 +45,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_362036.main := by
     · decide +kernel
     · unfold ExistsUnique
       decide +kernel
+

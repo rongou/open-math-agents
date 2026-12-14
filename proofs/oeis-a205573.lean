@@ -12,7 +12,7 @@ lemma W_zero (k i j : ℕ) (h : k + j < i) : W k i j = 0 := by
   induction k generalizing i with
   | zero => simp [W]; omega
   | succ k ih =>
-    simp only [W]
+    rw [W]
     rw [if_neg (by omega), ih (i - 1) (by omega), ih (i + 1) (by omega)]
 
 def f (k i : ℕ) : ℕ := if i ≤ k then Nat.choose k ((k - i) / 2) else 0
@@ -20,23 +20,19 @@ def f (k i : ℕ) : ℕ := if i ≤ k then Nat.choose k ((k - i) / 2) else 0
 lemma f_succ (k i : ℕ) : f (k + 1) i = (if i = 0 then f k 0 else f k (i - 1)) + f k (i + 1) := by
   unfold f
   rcases Nat.eq_zero_or_pos i with rfl | hi
-  · simp only [if_true, Nat.zero_le, Nat.sub_zero]
+  · simp
     rcases Nat.even_or_odd' k with ⟨t, rfl | rfl⟩
     · rcases Nat.eq_zero_or_pos t with rfl | ht
       · simp
       rw [if_pos (by omega)]
-      have h1 : (2 * t + 1) / 2 = t := by omega
-      have h2 : (2 * t - 1) / 2 = t - 1 := by omega
-      have h3 : 2 * t / 2 = t := by omega
-      rw [h1, h2, h3]
+      rw [show (2 * t + 1) / 2 = t by omega, show (2 * t - 1) / 2 = t - 1 by omega,
+        show 2 * t / 2 = t by omega]
       obtain ⟨s, rfl⟩ : ∃ s, t = s + 1 := ⟨t - 1, by omega⟩
       simp only [Nat.add_sub_cancel]
-      rw [show 2 * (s + 1) + 1 = (2 * (s+1)) + 1 by ring, Nat.choose_succ_succ', add_comm]
+      rw [Nat.choose_succ_succ', add_comm]
     · rw [if_pos (by omega)]
-      have h1 : (2 * t + 1 + 1) / 2 = t + 1 := by omega
-      have h2 : (2 * t + 1 - 1) / 2 = t := by omega
-      have h3 : (2 * t + 1) / 2 = t := by omega
-      rw [h1, h2, h3, Nat.choose_succ_succ', Nat.choose_symm_half]
+      rw [show (2 * t + 1 + 1) / 2 = t + 1 by omega, show (2 * t + 1 - 1) / 2 = t by omega,
+        show (2 * t + 1) / 2 = t by omega, Nat.choose_succ_succ', Nat.choose_symm_half]
   · simp only [if_neg (show i ≠ 0 by omega)]
     by_cases hk : i ≤ k + 1
     · rw [if_pos hk, if_pos (show i - 1 ≤ k by omega)]
@@ -54,9 +50,7 @@ lemma W_f (k : ℕ) : ∀ i, W k i 0 = f k i := by
   induction k with
   | zero =>
     intro i
-    rcases Nat.eq_zero_or_pos i with rfl | h
-    · simp [W, f]
-    · simp [W, f]
+    rcases Nat.eq_zero_or_pos i with rfl | h <;> simp [W, f]
   | succ k ih =>
     intro i
     rw [f_succ, W]
@@ -93,8 +87,7 @@ lemma pow_entry (n : ℕ) (k : ℕ) : ∀ p q : Fin (n + 1), k < p.val + q.val +
   | zero =>
     intro p q _
     rw [pow_zero, Matrix.one_apply, W]
-    have := p.isLt
-    have := q.isLt
+    have := p.isLt; have := q.isLt
     by_cases h : p = q
     · subst h; simp
     · rw [if_neg h, if_neg]
@@ -102,29 +95,26 @@ lemma pow_entry (n : ℕ) (k : ℕ) : ∀ p q : Fin (n + 1), k < p.val + q.val +
       exact h (Fin.ext (by omega))
   | succ k ih =>
     intro p q hk
-    have hp := p.isLt
-    have hq := q.isLt
+    have hp := p.isLt; have hq := q.isLt
     rw [pow_succ', B_mul, W]
     by_cases h0 : 0 < p.val <;> by_cases hpn : p.val = n
-    · have hl : ¬ (p.val + 1 < n + 1) := by omega
-      have hn0 : n - p.val = 0 := by omega
-      simp only [dif_pos h0, dif_neg hl, if_pos hpn, hn0, if_true, add_zero]
-      rw [ih _ q (by simp; omega), ih p q (by omega), hn0, add_comm]
+    · have z : n - p.val = 0 := by omega
+      simp only [dif_pos h0, dif_neg (by omega : ¬ p.val + 1 < n + 1), if_pos hpn, z, if_true,
+        add_zero]
+      rw [ih _ q (by simp; omega), ih p q (by omega), z, add_comm]
       congr 2
       simp; omega
-    · have hl : p.val + 1 < n + 1 := by omega
-      have hn0 : n - p.val ≠ 0 := by omega
-      simp only [dif_pos h0, dif_pos hl, if_neg hpn, if_neg hn0, add_zero]
+    · simp only [dif_pos h0, dif_pos (by omega : p.val + 1 < n + 1), if_neg hpn,
+        if_neg (by omega : n - p.val ≠ 0), add_zero]
       rw [ih _ q (by simp; omega), ih _ q (by simp; omega)]
       rw [show n - (p.val - 1) = n - p.val + 1 by omega,
         show n - (p.val + 1) = n - p.val - 1 by omega, add_comm]
-    · have hl : ¬ (p.val + 1 < n + 1) := by omega
-      have hn0 : n - p.val = 0 := by omega
-      simp only [dif_neg h0, dif_neg hl, if_pos hpn, hn0, if_true, zero_add]
-      rw [ih p q (by omega), hn0, W_zero k (0 + 1) (n - q.val) (by omega), add_zero]
-    · have hl : p.val + 1 < n + 1 := by omega
-      have hn0 : n - p.val ≠ 0 := by omega
-      simp only [dif_neg h0, dif_pos hl, if_neg hpn, if_neg hn0, add_zero, zero_add]
+    · have z : n - p.val = 0 := by omega
+      simp only [dif_neg h0, dif_neg (by omega : ¬ p.val + 1 < n + 1), if_pos hpn, z, if_true,
+        zero_add]
+      rw [ih p q (by omega), z, W_zero k (0 + 1) (n - q.val) (by omega), add_zero]
+    · simp only [dif_neg h0, dif_pos (by omega : p.val + 1 < n + 1), if_neg hpn,
+        if_neg (by omega : n - p.val ≠ 0), add_zero, zero_add]
       rw [ih _ q (by simp; omega), W_zero k (n - p.val + 1) (n - q.val) (by omega), add_zero]
       congr 1
 
@@ -138,6 +128,6 @@ end A205573Aux
 
 open OMA.S_oeis_a205573 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a205573.main := by
-  refine ⟨fun n j h => A205573Aux.part1 n j h, fun j => ⟨j, fun n hn => A205573Aux.part1 n j (by omega)⟩⟩
+  refine ⟨A205573Aux.part1, fun j => ⟨j, fun n _ => A205573Aux.part1 n j (by omega)⟩⟩
 
 -- The statement statements/oeis-a205573.lean is now merged upstream; this proof was re-checked against it (tools/check.sh: accepted).

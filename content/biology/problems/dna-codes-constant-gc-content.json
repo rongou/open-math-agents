@@ -1,0 +1,21 @@
+{
+  "id": "dna-codes-constant-gc-content",
+  "title": "Larger DNA codes with constant GC-content and Hamming distance d",
+  "statement": "Let $A_4^{GC}(n,d,w)$ be the maximum size of a set $C\\subseteq\\{A,C,G,T\\}^n$ such that every word has exactly $w$ letters in $\\{C,G\\}$ and any two distinct words have Hamming distance $\\ge d$. Let $A_4^{GC,RC}(n,d,w)$ add the reverse-complement condition $d_H(x,\\overline{y}^{\\,R})\\ge d$ for all $x,y\\in C$ (including $x=y$), where $\\overline{y}^{\\,R}$ is the Watson–Crick reverse complement. In the Gaborit–King tables $w=\\lfloor n/2\\rfloor$. Current best lower bounds for some cells (Oct 2026): $A_4^{GC}(10,6,5)\\ge152$, $A_4^{GC}(9,5,4)\\ge158$, $A_4^{GC}(10,7,5)\\ge44$, $A_4^{GC}(8,4,4)\\ge272$, $A_4^{GC,RC}(8,5,4)\\ge30$, $A_4^{GC,RC}(12,8,6)\\ge62$.\n\n**Question.** Construct a code beating the current best lower bound for at least one of these cells, e.g. a constant-GC code with $n=10$, $d=6$, $w=5$ and at least 153 words (primary target), or prove a new upper bound that closes any cell of the table.",
+  "why_open": "Tables of lower bounds for $n\\le 20$ are maintained by Gaborit and King (last updated 23 June 2010), built from King (EJC 2003), Gaborit–King (2005), Chee–Ling (IEEE-IT 2008), Montemanni–Smith (2008/2009) and Smith–Aboluion–Montemanni–Perkins (2010); upper bounds are King's Johnson-type recursions (EJC 2003, Thm 2), optimal only for large d. For (10,6,5) the history is 116 (2010 table) → 144 (Aboluion 2011) → 152; the 2026 values above are from an AI-assisted search (GitHub owhs/DNA_GC_codes_2026, 14 Oct 2026, 39 improved cells, codewords and two checkers, unrefereed). Our 2023–2026 searches (arXiv / journals on constant-GC DNA codes) found no other improvements; papers such as Bennenni–Guenda–Gulliver (arXiv:1505.06262) and reversible $G^k$-code papers use different constraints. Remaining gaps to the Johnson-type upper bounds are large (factor ≳3). Confidence moderate: some later thesis tables (Aboluion 2011) were checked only indirectly via the 2026 repository.",
+  "references": [
+    "https://rambutan.umassmed.edu/king/dnacodes.html",
+    "https://arxiv.org/abs/math/0306197",
+    "https://github.com/owhs/DNA_GC_codes_2026",
+    "https://arxiv.org/abs/1505.06262"
+  ],
+  "fields": [
+    "DNA Computing & Storage",
+    "Coding Theory",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "Submission outputs (table, n, d, w) and an explicit list of codewords over {A,C,G,T}. Checker verifies length n, exactly w letters in {C,G} per word, pairwise Hamming distance ≥ d (and, for the RC table, d_H(x, revcomp(y)) ≥ d for all x, y including x = y), no duplicates, and that the size exceeds the current record (≥153 for A4GC(10,6,5), ≥159 for (9,5,4), ≥45 for (10,7,5), ≥273 for (8,4,4), ≥31 for A4GC,RC(8,5,4), ≥63 for A4GC,RC(12,8,6)). New upper bounds need an exact LP/SDP dual or exhaustive-search certificate, or a Lean proof.",
+  "quantity": "Integer code size M of an explicit code; primary target M ≥ 153 for A_4^GC(10,6,5).",
+  "proposer": "GuillaumeBAUD-coder"
+}

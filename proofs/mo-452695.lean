@@ -1,6 +1,9 @@
 import OMAStatements.S_mo_452695
 
-open MeasureTheory Metric Set Filter Topology InnerProductSpace
+open MeasureTheory Metric Set Filter Topology InnerProductSpace Real
+
+private noncomputable abbrev vip := Measure.volumeIoiPow
+private abbrev En (n : ℕ) := EuclideanSpace ℝ (Fin (n + 1))
 
 namespace MO452695
 
@@ -9,14 +12,14 @@ private lemma hasDerivAt_maxSq (t : ℝ) :
   rcases lt_trichotomy t 0 with ht | rfl | ht
   · have hev : (fun s : ℝ => (max 0 s) ^ 2) =ᶠ[𝓝 t] fun _ => (0 : ℝ) := by
       filter_upwards [Iio_mem_nhds ht] with s hs
-      simp [max_eq_left (Set.mem_Iio.mp hs).le]
+      simp [max_eq_left (mem_Iio.mp hs).le]
     rw [max_eq_left ht.le, mul_zero]
     exact (hasDerivAt_const t 0).congr_of_eventuallyEq hev
   · rw [max_self, mul_zero, hasDerivAt_iff_tendsto]
     have hle : ∀ s : ℝ, ‖(max 0 s) ^ 2 - (max (0 : ℝ) 0) ^ 2 - (s - 0) • (0 : ℝ)‖ ≤ s ^ 2 := by
       intro s
       simp only [max_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, sub_zero,
-        smul_eq_mul, mul_zero, Real.norm_eq_abs, abs_pow]
+        smul_eq_mul, mul_zero, norm_eq_abs, abs_pow]
       rw [sq_abs]
       by_cases hs : 0 ≤ s
       · rw [max_eq_right hs]
@@ -25,7 +28,7 @@ private lemma hasDerivAt_maxSq (t : ℝ) :
     have h0 : Tendsto (fun s : ℝ => ‖s - 0‖⁻¹ * s ^ 2) (𝓝 0) (𝓝 0) := by
       have hcon : (fun s : ℝ => ‖s - 0‖⁻¹ * s ^ 2) = fun s => |s| := by
         ext s
-        simp only [sub_zero, Real.norm_eq_abs]
+        simp only [sub_zero, norm_eq_abs]
         by_cases hs : s = 0
         · subst hs; simp
         · rw [← sq_abs s, sq, ← mul_assoc, inv_mul_cancel₀ (abs_pos.mpr hs).ne', one_mul]
@@ -37,7 +40,7 @@ private lemma hasDerivAt_maxSq (t : ℝ) :
       exact mul_le_mul_of_nonneg_left (hle s) (by positivity)
   · have hev : (fun s : ℝ => (max 0 s) ^ 2) =ᶠ[𝓝 t] fun s => s ^ 2 := by
       filter_upwards [Ioi_mem_nhds ht] with s hs
-      simp [max_eq_right (Set.mem_Ioi.mp hs).le]
+      simp [max_eq_right (mem_Ioi.mp hs).le]
     rw [max_eq_right ht.le]
     simpa [pow_one] using ((hasDerivAt_pow 2 t).congr_of_eventuallyEq hev)
 
@@ -67,12 +70,12 @@ private lemma hasFDerivAt_cutoff {E : Type*} [NormedAddCommGroup E] [InnerProduc
   ring
 
 private lemma radial_weighted_integral_zero {n : ℕ}
-    (u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-    (hu : InnerProductSpace.HarmonicOnNhd u Set.univ)
-    (x : EuclideanSpace ℝ (Fin (n + 1))) {R : ℝ} (hR : 0 < R) :
-    ∫ z in Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R,
+    (u : En n → ℝ)
+    (hu : InnerProductSpace.HarmonicOnNhd u univ)
+    (x : En n) {R : ℝ} (hR : 0 < R) :
+    ∫ z in ball (0 : En n) R,
       (R ^ 2 - ‖z‖ ^ 2) * fderiv ℝ u (x + z) z = 0 := by
-  let toLpL : (Fin (n + 1) → ℝ) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1)) :=
+  let toLpL : (Fin (n + 1) → ℝ) →L[ℝ] En n :=
     (WithLp.linearEquiv 2 ℝ (Fin (n + 1) → ℝ)).symm.toContinuousLinearMap
   have htoLpL : ∀ w, toLpL w = WithLp.toLp 2 w := fun _ => rfl
   let b := EuclideanSpace.basisFun (Fin (n + 1)) ℝ
@@ -82,11 +85,11 @@ private lemma radial_weighted_integral_zero {n : ℕ}
   have hu_c2 : ContDiff ℝ 2 u := contDiff_iff_contDiffAt.mpr fun z => (hu z (mem_univ z)).1
   have hu_lap : ∀ z, Laplacian.laplacian u z = 0 := fun z =>
     (hu z (mem_univ z)).2.eq_of_nhds
-  let df : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ := fderiv ℝ u
+  let df : En n → En n →L[ℝ] ℝ := fderiv ℝ u
   have hdf_c1 : ContDiff ℝ 1 df := hu_c2.fderiv_right (by norm_num)
   have hdf_diff : ∀ z, HasFDerivAt df (fderiv ℝ df z) z := fun z =>
     (hdf_c1.differentiable one_ne_zero z).hasFDerivAt
-  let ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ := fun z => (max 0 (R ^ 2 - ‖z‖ ^ 2)) ^ 2
+  let ψ : En n → ℝ := fun z => (max 0 (R ^ 2 - ‖z‖ ^ 2)) ^ 2
   let F : Fin (n + 1) → (Fin (n + 1) → ℝ) → ℝ := fun i w =>
     ψ (toLpL w) * df (x + toLpL w) (b i)
   let F' : Fin (n + 1) → (Fin (n + 1) → ℝ) → (Fin (n + 1) → ℝ) →L[ℝ] ℝ := fun i w =>
@@ -107,7 +110,7 @@ private lemma radial_weighted_integral_zero {n : ℕ}
       (hdf_diff (x + toLpL w)).comp w hcomp
     have hdf2 : HasFDerivAt (fun w' => df (x + toLpL w') (b i))
         (((fderiv ℝ df (x + toLpL w)).flip (b i)).comp toLpL) w := by
-      let ev : (EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] ℝ) →L[ℝ] ℝ :=
+      let ev : (En n →L[ℝ] ℝ) →L[ℝ] ℝ :=
         ContinuousLinearMap.apply ℝ ℝ (b i)
       refine (ev.hasFDerivAt.comp w hdf1).congr_fderiv ?_
       ext v
@@ -125,7 +128,7 @@ private lemma radial_weighted_integral_zero {n : ℕ}
   have hDF_eq : ∀ w, (∑ i : Fin (n + 1), F' i w (Pi.single i 1)) =
       -4 * max 0 (R ^ 2 - ‖toLpL w‖ ^ 2) * df (x + toLpL w) (toLpL w) := by
     intro w
-    let z : EuclideanSpace ℝ (Fin (n + 1)) := toLpL w
+    let z : En n := toLpL w
     have hdiv_part1 : (∑ i : Fin (n + 1), df (x + z) (b i) *
         ((-4 * max 0 (R ^ 2 - ‖z‖ ^ 2)) * inner ℝ z (b i))) =
         -4 * max 0 (R ^ 2 - ‖z‖ ^ 2) * df (x + z) z := by
@@ -161,7 +164,7 @@ private lemma radial_weighted_integral_zero {n : ℕ}
     rw [hsum, hdiv_part1, hdiv_part2, add_zero]
   have hDF_cont : Continuous (fun w => ∑ i : Fin (n + 1), F' i w (Pi.single i 1)) := by
     simp_rw [hDF_eq]
-    have hcont_df : Continuous (fun z : EuclideanSpace ℝ (Fin (n + 1)) => df (x + z) z) :=
+    have hcont_df : Continuous (fun z : En n => df (x + z) z) :=
       (hdf_c1.continuous.comp (continuous_const.add continuous_id)).clm_apply continuous_id
     fun_prop
   have hdiv := MeasureTheory.integral_divergence_of_hasFDerivAt_off_countable' a bvec hle
@@ -176,7 +179,7 @@ private lemma radial_weighted_integral_zero {n : ℕ}
       intro c hc y
       have hsq_le : R ^ 2 ≤ ‖toLpL (i.insertNth c y)‖ ^ 2 := by
         rw [htoLpL, PiLp.norm_sq_eq_of_L2]
-        simp only [Real.norm_eq_abs, sq_abs]
+        simp only [norm_eq_abs, sq_abs]
         exact le_trans (by rw [← hc, Fin.insertNth_apply_same])
           (Finset.single_le_sum (f := fun j => (i.insertNth c y j) ^ 2)
             (fun _ _ => sq_nonneg _) (Finset.mem_univ i))
@@ -200,54 +203,54 @@ private lemma radial_weighted_integral_zero {n : ℕ}
   have heq_E : ∫ z in WithLp.toLp 2 '' Icc a bvec,
       -4 * max 0 (R ^ 2 - ‖z‖ ^ 2) * df (x + z) z = 0 := by
     have hmp : MeasurePreserving (WithLp.toLp 2 : (Fin (n + 1) → ℝ) →
-        EuclideanSpace ℝ (Fin (n + 1))) volume volume :=
+        En n) volume volume :=
       PiLp.volume_preserving_toLp (Fin (n + 1))
     have hemb : MeasurableEmbedding (WithLp.toLp 2 : (Fin (n + 1) → ℝ) →
-        EuclideanSpace ℝ (Fin (n + 1))) :=
+        En n) :=
       (MeasurableEquiv.toLp 2 (Fin (n + 1) → ℝ)).measurableEmbedding
     have htr := hmp.setIntegral_preimage_emb hemb
-      (fun z : EuclideanSpace ℝ (Fin (n + 1)) => -4 * max 0 (R ^ 2 - ‖z‖ ^ 2) * df (x + z) z)
+      (fun z : En n => -4 * max 0 (R ^ 2 - ‖z‖ ^ 2) * df (x + z) z)
       (WithLp.toLp 2 '' Icc a bvec)
-    have hpre : (WithLp.toLp 2 : (Fin (n + 1) → ℝ) → EuclideanSpace ℝ (Fin (n + 1))) ⁻¹'
+    have hpre : (WithLp.toLp 2 : (Fin (n + 1) → ℝ) → En n) ⁻¹'
         (WithLp.toLp 2 '' Icc a bvec) = Icc a bvec :=
-      Set.preimage_image_eq _ (WithLp.toLp_injective 2)
+      preimage_image_eq _ (WithLp.toLp_injective 2)
     rw [hpre] at htr
     rw [← htr]
     exact hdiv
-  have hball_sub : Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R ⊆
+  have hball_sub : ball (0 : En n) R ⊆
       WithLp.toLp 2 '' Icc a bvec := by
     intro z hz
     rw [mem_ball_zero_iff] at hz
     have hcoord : ∀ i : Fin (n + 1), |z i| < R := fun i => by
       have h1 : ‖z i‖ ≤ ‖z‖ := PiLp.norm_apply_le z i
-      rw [Real.norm_eq_abs] at h1
+      rw [norm_eq_abs] at h1
       exact h1.trans_lt hz
     exact ⟨z.ofLp, ⟨fun i => (abs_le.mp (hcoord i).le).1, fun i => (abs_le.mp (hcoord i).le).2⟩, rfl⟩
   have himg_meas : MeasurableSet (WithLp.toLp 2 '' Icc a bvec) :=
     (MeasurableEquiv.toLp 2 (Fin (n + 1) → ℝ)).measurableEmbedding.measurableSet_image.mpr
       measurableSet_Icc
   have hzero_outside : ∀ z ∈ WithLp.toLp 2 '' Icc a bvec,
-      z ∉ Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R →
+      z ∉ ball (0 : En n) R →
       -4 * max 0 (R ^ 2 - ‖z‖ ^ 2) * df (x + z) z = 0 := by
     intro z _ hz
     rw [mem_ball_zero_iff, not_lt] at hz
     have hsq : R ^ 2 ≤ ‖z‖ ^ 2 := by nlinarith [norm_nonneg z]
     simp [max_eq_left (sub_nonpos.mpr hsq)]
-  have hball_eq_box : (∫ z in Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R,
+  have hball_eq_box : (∫ z in ball (0 : En n) R,
       -4 * max 0 (R ^ 2 - ‖z‖ ^ 2) * df (x + z) z) = 0 := by
     refine Eq.trans ?_ heq_E
     rw [← integral_indicator measurableSet_ball, ← integral_indicator himg_meas]
     congr 1 with z
-    by_cases hz_ball : z ∈ Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R
+    by_cases hz_ball : z ∈ ball (0 : En n) R
     · rw [indicator_of_mem hz_ball, indicator_of_mem (hball_sub hz_ball)]
     · rw [indicator_of_notMem hz_ball]
       by_cases hz_box : z ∈ WithLp.toLp 2 '' Icc a bvec
       · rw [indicator_of_mem hz_box, hzero_outside z hz_box hz_ball]
       · rw [indicator_of_notMem hz_box]
   have heq_E := hball_eq_box
-  have hfactor : ∫ z in Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R,
+  have hfactor : ∫ z in ball (0 : En n) R,
       -4 * max 0 (R ^ 2 - ‖z‖ ^ 2) * df (x + z) z =
-      -4 * ∫ z in Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R,
+      -4 * ∫ z in ball (0 : En n) R,
         (R ^ 2 - ‖z‖ ^ 2) * df (x + z) z := by
     rw [← integral_const_mul]
     refine setIntegral_congr_fun measurableSet_ball fun z hz => ?_
@@ -259,30 +262,30 @@ private lemma radial_weighted_integral_zero {n : ℕ}
   linarith
 
 private lemma integral_ball_eq_polar {n : ℕ}
-    (g : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) {R : ℝ} (hR : 0 < R) (hc : Continuous g) :
-    (∫ z in Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R, g z) =
-      ∫ r in Set.Ioo (0 : ℝ) R, r ^ n *
-        ∫ ω : Metric.sphere (0 : EuclideanSpace ℝ (Fin (n + 1))) 1,
-          g (r • ω.1) ∂(MeasureTheory.volume.toSphere) := by
-  let E := EuclideanSpace ℝ (Fin (n + 1))
+    (g : En n → ℝ) {R : ℝ} (hR : 0 < R) (hc : Continuous g) :
+    (∫ z in ball (0 : En n) R, g z) =
+      ∫ r in Ioo (0 : ℝ) R, r ^ n *
+        ∫ ω : sphere (0 : En n) 1,
+          g (r • ω.1) ∂(volume.toSphere) := by
+  let E := En n
   have : Nontrivial E := ⟨⟨WithLp.toLp 2 (fun _ => 1), 0, by
     intro h; have := congrArg (fun v : E => v 0) h; simp at this⟩⟩
   have hdim : Module.finrank ℝ E - 1 = n := by simp [E]
   have hmp := (volume : Measure E).measurePreserving_homeomorphUnitSphereProd
   have hemb : MeasurableEmbedding (homeomorphUnitSphereProd E) :=
     (homeomorphUnitSphereProd E).measurableEmbedding
-  have hstep1 : (∫ z in Metric.ball (0 : E) R, g z) =
-      ∫ z : ({(0 : E)}ᶜ : Set E), (Metric.ball (0 : E) R).indicator g z.1
+  have hstep1 : (∫ z in ball (0 : E) R, g z) =
+      ∫ z : ({(0 : E)}ᶜ : Set E), (ball (0 : E) R).indicator g z.1
         ∂((volume : Measure E).comap Subtype.val) := by
     rw [integral_subtype_comap (measurableSet_singleton _).compl
-      (fun z => (Metric.ball (0 : E) R).indicator g z),
+      (fun z => (ball (0 : E) R).indicator g z),
       restrict_compl_singleton, integral_indicator measurableSet_ball]
-  have hstep2 : (∫ z : ({(0 : E)}ᶜ : Set E), (Metric.ball (0 : E) R).indicator g z.1
+  have hstep2 : (∫ z : ({(0 : E)}ᶜ : Set E), (ball (0 : E) R).indicator g z.1
         ∂((volume : Measure E).comap Subtype.val)) =
       ∫ p : sphere (0 : E) 1 × Ioi (0 : ℝ),
         (univ ×ˢ Iio (⟨R, hR⟩ : Ioi (0 : ℝ))).indicator
           (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) => g (p.2.1 • p.1.1)) p
-        ∂((volume : Measure E).toSphere.prod (Measure.volumeIoiPow n)) := by
+        ∂((volume : Measure E).toSphere.prod (vip n)) := by
     have hcomp := hmp.integral_comp hemb
       (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) =>
         (univ ×ˢ Iio (⟨R, hR⟩ : Ioi (0 : ℝ))).indicator
@@ -290,14 +293,14 @@ private lemma integral_ball_eq_polar {n : ℕ}
     rw [hdim] at hcomp
     rw [← hcomp]
     congr 1 with z
-    by_cases hz : z.1 ∈ Metric.ball (0 : E) R
+    by_cases hz : z.1 ∈ ball (0 : E) R
     · rw [indicator_of_mem hz, indicator_of_mem]
       · congr 1
         calc z.1 = ((homeomorphUnitSphereProd E).symm (homeomorphUnitSphereProd E z)).1 := by
               rw [Homeomorph.symm_apply_apply]
           _ = (homeomorphUnitSphereProd E z).2.1 • (homeomorphUnitSphereProd E z).1.1 :=
               homeomorphUnitSphereProd_symm_apply_coe E (homeomorphUnitSphereProd E z)
-      · refine ⟨mem_univ _, Set.mem_Iio.mpr (Subtype.coe_lt_coe.mp ?_)⟩
+      · refine ⟨mem_univ _, mem_Iio.mpr (Subtype.coe_lt_coe.mp ?_)⟩
         rw [homeomorphUnitSphereProd_apply_snd_coe E z]
         exact mem_ball_zero_iff.mp hz
     · rw [indicator_of_notMem hz, indicator_of_notMem]
@@ -314,12 +317,12 @@ private lemma integral_ball_eq_polar {n : ℕ}
       ‖g (p.1.1 • p.2.1)‖ ≤ C := by
     obtain ⟨C, hC⟩ := isCompact_closedBall (0 : E) R |>.exists_bound_of_continuousOn hc.continuousOn
     refine ⟨C, fun p hp => hC (p.1.1 • p.2.1) ?_⟩
-    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_eq_abs, abs_of_pos p.1.2]
+    rw [mem_closedBall_zero_iff, norm_smul, norm_eq_abs, abs_of_pos p.1.2]
     have hnorm1 : ‖p.2.1‖ = 1 := mem_sphere_zero_iff_norm.mp p.2.2
     rw [hnorm1, mul_one]
     exact hp.1.le
   obtain ⟨C, hC⟩ := hbound
-  have hmeas_fin : (Measure.volumeIoiPow n |>.prod (volume : Measure E).toSphere)
+  have hmeas_fin : (vip n |>.prod (volume : Measure E).toSphere)
       (Iio (⟨R, hR⟩ : Ioi (0 : ℝ)) ×ˢ (univ : Set (sphere (0 : E) 1))) < ⊤ := by
     rw [Measure.prod_prod]
     exact ENNReal.mul_lt_top (by
@@ -327,37 +330,37 @@ private lemma integral_ball_eq_polar {n : ℕ}
       exact ENNReal.ofReal_lt_top) (measure_lt_top _ _)
   have hint_prod : IntegrableOn (fun p : Ioi (0 : ℝ) × sphere (0 : E) 1 => g (p.1.1 • p.2.1))
       (Iio (⟨R, hR⟩ : Ioi (0 : ℝ)) ×ˢ (univ : Set (sphere (0 : E) 1)))
-      ((Measure.volumeIoiPow n).prod (volume : Measure E).toSphere) :=
+      ((vip n).prod (volume : Measure E).toSphere) :=
     IntegrableOn.of_bound hmeas_fin hcont_p.aestronglyMeasurable C
       (ae_restrict_of_forall_mem (measurableSet_Iio.prod MeasurableSet.univ) hC)
   have hswap := setIntegral_prod_swap
-    (μ := (volume : Measure E).toSphere) (ν := Measure.volumeIoiPow n)
+    (μ := (volume : Measure E).toSphere) (ν := vip n)
     (univ : Set (sphere (0 : E) 1)) (Iio (⟨R, hR⟩ : Ioi (0 : ℝ)))
     (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) => g (p.2.1 • p.1.1))
   rw [← hswap]
   change (∫ p in Iio (⟨R, hR⟩ : Ioi (0 : ℝ)) ×ˢ (univ : Set (sphere (0 : E) 1)),
-    g (p.1.1 • p.2.1) ∂(Measure.volumeIoiPow n).prod (volume : Measure E).toSphere) = _
+    g (p.1.1 • p.2.1) ∂(vip n).prod (volume : Measure E).toSphere) = _
   rw [setIntegral_prod _ hint_prod]
   let H : ℝ → ℝ := fun r => ∫ ω : sphere (0 : E) 1, g (r • ω.1) ∂(volume : Measure E).toSphere
   have hH_eq : ∫ r in Iio (⟨R, hR⟩ : Ioi (0 : ℝ)),
       (∫ ω in (univ : Set (sphere (0 : E) 1)), g (r.1 • ω.1) ∂(volume : Measure E).toSphere)
-      ∂Measure.volumeIoiPow n =
-      ∫ r in Iio (⟨R, hR⟩ : Ioi (0 : ℝ)), H r.1 ∂Measure.volumeIoiPow n := by
+      ∂vip n =
+      ∫ r in Iio (⟨R, hR⟩ : Ioi (0 : ℝ)), H r.1 ∂vip n := by
     refine setIntegral_congr_fun measurableSet_Iio fun r _ => ?_
     simp [H]
   rw [hH_eq, ← integral_indicator measurableSet_Iio]
   have hwd : ∫ r : Ioi (0 : ℝ), (Iio (⟨R, hR⟩ : Ioi (0 : ℝ))).indicator (fun r => H r.1) r
-      ∂Measure.volumeIoiPow n =
-      ∫ r : Ioi (0 : ℝ), Real.toNNReal (r.1 ^ n) •
+      ∂vip n =
+      ∫ r : Ioi (0 : ℝ), toNNReal (r.1 ^ n) •
         (Iio (⟨R, hR⟩ : Ioi (0 : ℝ))).indicator (fun r => H r.1) r
       ∂(volume.comap Subtype.val) := by
     simp only [Measure.volumeIoiPow, ENNReal.ofReal]
     rw [integral_withDensity_eq_integral_smul]
     exact (measurable_subtype_coe.pow_const n).real_toNNReal
   have hsub_ind : (fun r : Ioi (0 : ℝ) =>
-      Real.toNNReal (r.1 ^ n) •
+      toNNReal (r.1 ^ n) •
         (Iio (⟨R, hR⟩ : Ioi (0 : ℝ))).indicator (fun r => H r.1) r) =
-      fun r : Ioi (0 : ℝ) => Real.toNNReal (r.1 ^ n) • (Iio R).indicator H r.1 := by
+      fun r : Ioi (0 : ℝ) => toNNReal (r.1 ^ n) • (Iio R).indicator H r.1 := by
     ext r
     by_cases h1 : r.1 < R
     · have h2 : r < ⟨R, hR⟩ := Subtype.coe_lt_coe.mp h1
@@ -365,24 +368,24 @@ private lemma integral_ball_eq_polar {n : ℕ}
     · have h2 : ¬ r < ⟨R, hR⟩ := fun h => h1 (Subtype.coe_lt_coe.mpr h)
       simp [indicator, mem_Iio, h1, h2]
   rw [hwd, hsub_ind, integral_subtype_comap measurableSet_Ioi fun r : ℝ =>
-    Real.toNNReal (r ^ n) • (Iio R).indicator H r]
+    toNNReal (r ^ n) • (Iio R).indicator H r]
   rw [← integral_indicator measurableSet_Ioi, ← integral_indicator measurableSet_Ioo]
-  refine integral_congr_ae (Filter.Eventually.of_forall fun r => ?_)
+  refine integral_congr_ae (Eventually.of_forall fun r => ?_)
   by_cases hr0 : 0 < r
   · by_cases hrR : r < R
     · simp only [indicator, mem_Ioi, mem_Iio, mem_Ioo, hr0, hrR, and_self, ↓reduceIte,
-        NNReal.smul_def, smul_eq_mul, Real.coe_toNNReal _ (pow_nonneg hr0.le n)]
+        NNReal.smul_def, smul_eq_mul, coe_toNNReal _ (pow_nonneg hr0.le n)]
       rfl
     · simp [hr0, hrR]
   · simp [hr0]
 
 private lemma ball_mvp {n : ℕ}
-    (u : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
-    (hu : InnerProductSpace.HarmonicOnNhd u Set.univ)
-    (x : EuclideanSpace ℝ (Fin (n + 1))) {R : ℝ} (hR : 0 < R) :
-    (∫ y in Metric.ball x R, u y) =
-      u x * (MeasureTheory.volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R)) := by
-  let E := EuclideanSpace ℝ (Fin (n + 1))
+    (u : En n → ℝ)
+    (hu : InnerProductSpace.HarmonicOnNhd u univ)
+    (x : En n) {R : ℝ} (hR : 0 < R) :
+    (∫ y in ball x R, u y) =
+      u x * (volume.real (ball (0 : En n) R)) := by
+  let E := En n
   let σ : Measure (sphere (0 : E) 1) := (volume : Measure E).toSphere
   have : Nontrivial E :=
     ⟨⟨WithLp.toLp 2 (fun _ => 1), 0, by
@@ -395,14 +398,14 @@ private lemma ball_mvp {n : ℕ}
   let h' : ℝ → ℝ := fun r => ∫ ω : sphere (0 : E) 1, df (x + r • ω.1) ω.1 ∂σ
   have hderiv : ∀ r : ℝ, HasDerivAt h (h' r) r := by
     intro r
-    let s := Metric.ball r 1
-    have hs : s ∈ 𝓝 r := Metric.ball_mem_nhds r one_pos
-    have hK_bound : ∃ M : ℝ, ∀ y ∈ Metric.closedBall x (|r| + 1), ‖df y‖ ≤ M :=
+    let s := ball r 1
+    have hs : s ∈ 𝓝 r := ball_mem_nhds r one_pos
+    have hK_bound : ∃ M : ℝ, ∀ y ∈ closedBall x (|r| + 1), ‖df y‖ ≤ M :=
       isCompact_closedBall x (|r| + 1) |>.exists_bound_of_continuousOn hdf_cont.continuousOn
     obtain ⟨M, hM⟩ := hK_bound
     have hF_meas : ∀ᶠ t in 𝓝 r,
         AEStronglyMeasurable (fun ω : sphere (0 : E) 1 => u (x + t • ω.1)) σ :=
-      Filter.Eventually.of_forall fun t =>
+      Eventually.of_forall fun t =>
         (by fun_prop : Continuous fun ω : sphere (0 : E) 1 =>
           u (x + t • ω.1)).aestronglyMeasurable
     have hF_int : Integrable (fun ω : sphere (0 : E) 1 => u (x + r • ω.1)) σ :=
@@ -413,19 +416,19 @@ private lemma ball_mvp {n : ℕ}
       (by fun_prop : Continuous fun ω : sphere (0 : E) 1 =>
         df (x + r • ω.1) ω.1).aestronglyMeasurable
     have h_bound : ∀ᵐ ω ∂σ, ∀ t ∈ s, ‖df (x + t • ω.1) ω.1‖ ≤ M := by
-      refine Filter.Eventually.of_forall fun ω t ht => ?_
+      refine Eventually.of_forall fun ω t ht => ?_
       have hnorm1 : ‖ω.1‖ = 1 := mem_sphere_zero_iff_norm.mp ω.2
-      have hmem : x + t • ω.1 ∈ Metric.closedBall x (|r| + 1) := by
+      have hmem : x + t • ω.1 ∈ closedBall x (|r| + 1) := by
         rw [mem_closedBall_iff_norm, add_sub_cancel_left, norm_smul, hnorm1, mul_one,
-          Real.norm_eq_abs]
-        have ht' : |t - r| < 1 := by simpa [s, Real.dist_eq] using ht
+          norm_eq_abs]
+        have ht' : |t - r| < 1 := by simpa [s, dist_eq] using ht
         linarith [abs_sub_abs_le_abs_sub t r]
       calc ‖df (x + t • ω.1) ω.1‖
           ≤ ‖df (x + t • ω.1)‖ * ‖ω.1‖ := ContinuousLinearMap.le_opNorm _ _
         _ = ‖df (x + t • ω.1)‖ := by rw [hnorm1, mul_one]
         _ ≤ M := hM _ hmem
     have h_diff : ∀ᵐ ω ∂σ, ∀ t ∈ s, HasDerivAt (fun t' => u (x + t' • ω.1)) (df (x + t • ω.1) ω.1) t := by
-      refine Filter.Eventually.of_forall fun ω t _ => ?_
+      refine Eventually.of_forall fun ω t _ => ?_
       have hlin : HasDerivAt (fun t' : ℝ => x + t' • ω.1) ω.1 t :=
         ((hasDerivAt_const t x).add ((hasDerivAt_id t).smul_const ω.1)).congr_deriv
           (by simp)
@@ -440,22 +443,22 @@ private lemma ball_mvp {n : ℕ}
     obtain ⟨M, hM⟩ := isCompact_closedBall x (|r₀| + 1) |>.exists_bound_of_continuousOn hdf_cont.continuousOn
     refine continuousAt_of_dominated (bound := fun _ : sphere (0 : E) 1 => M) ?_ ?_
       (integrable_const M) ?_
-    · refine Filter.Eventually.of_forall fun t => ?_
+    · refine Eventually.of_forall fun t => ?_
       exact (by fun_prop : Continuous fun ω : sphere (0 : E) 1 =>
         df (x + t • ω.1) ω.1).aestronglyMeasurable
-    · refine eventually_of_mem (Metric.ball_mem_nhds r₀ one_pos) fun t ht => ?_
-      refine Filter.Eventually.of_forall fun ω => ?_
+    · refine eventually_of_mem (ball_mem_nhds r₀ one_pos) fun t ht => ?_
+      refine Eventually.of_forall fun ω => ?_
       have hnorm1 : ‖ω.1‖ = 1 := mem_sphere_zero_iff_norm.mp ω.2
-      have hmem : x + t • ω.1 ∈ Metric.closedBall x (|r₀| + 1) := by
+      have hmem : x + t • ω.1 ∈ closedBall x (|r₀| + 1) := by
         rw [mem_closedBall_iff_norm, add_sub_cancel_left, norm_smul, hnorm1, mul_one,
-          Real.norm_eq_abs]
-        have ht' : |t - r₀| < 1 := by simpa [Real.dist_eq] using ht
+          norm_eq_abs]
+        have ht' : |t - r₀| < 1 := by simpa [dist_eq] using ht
         linarith [abs_sub_abs_le_abs_sub t r₀]
       calc ‖df (x + t • ω.1) ω.1‖
           ≤ ‖df (x + t • ω.1)‖ * ‖ω.1‖ := ContinuousLinearMap.le_opNorm _ _
         _ = ‖df (x + t • ω.1)‖ := by rw [hnorm1, mul_one]
         _ ≤ M := hM _ hmem
-    · refine Filter.Eventually.of_forall fun ω => ?_
+    · refine Eventually.of_forall fun ω => ?_
       exact (by fun_prop : Continuous fun t : ℝ => df (x + t • ω.1) ω.1).continuousAt
   have hF_zero : ∀ S : ℝ, 0 < S →
       ∫ r in (0 : ℝ)..S, (S ^ 2 - r ^ 2) * (r ^ (n + 1) * h' r) = 0 := by
@@ -477,7 +480,7 @@ private lemma ball_mvp {n : ℕ}
           ((S ^ 2 - r ^ 2) * r) * df (x + r • ω.1) ω.1 := by
         intro ω
         have hnorm1 : ‖ω.1‖ = 1 := mem_sphere_zero_iff_norm.mp ω.2
-        rw [norm_smul, hnorm1, mul_one, Real.norm_eq_abs, sq_abs, map_smul, smul_eq_mul]
+        rw [norm_smul, hnorm1, mul_one, norm_eq_abs, sq_abs, map_smul, smul_eq_mul]
         ring
       simp_rw [hpt, integral_const_mul]
       rfl
@@ -545,19 +548,19 @@ private lemma ball_mvp {n : ℕ}
     have h0_eq : h 0 = u x * σ.real univ := by
       simp [h, zero_smul, integral_const, smul_eq_mul, mul_comm]
     linarith
-  have htrans : (∫ y in Metric.ball x R, u y) = ∫ z in Metric.ball (0 : E) R, u (x + z) := by
-    have hpre : (fun z : E => x + z) ⁻¹' Metric.ball x R = Metric.ball 0 R := by
+  have htrans : (∫ y in ball x R, u y) = ∫ z in ball (0 : E) R, u (x + z) := by
+    have hpre : (fun z : E => x + z) ⁻¹' ball x R = ball 0 R := by
       ext z; simp [dist_eq_norm]
     have hmp : MeasurePreserving (fun z : E => x + z) volume volume :=
       measurePreserving_add_left volume x
-    rw [← hmp.setIntegral_preimage_emb (measurableEmbedding_addLeft x) u (Metric.ball x R), hpre]
+    rw [← hmp.setIntegral_preimage_emb (measurableEmbedding_addLeft x) u (ball x R), hpre]
   rw [htrans, integral_ball_eq_polar (fun z => u (x + z)) hR
     (hu_cont.comp (continuous_const.add continuous_id))]
-  have hvol_polar : MeasureTheory.volume.real (Metric.ball (0 : E) R) =
-      ∫ r in Set.Ioo (0 : ℝ) R, r ^ n * σ.real univ := by
+  have hvol_polar : volume.real (ball (0 : E) R) =
+      ∫ r in Ioo (0 : ℝ) R, r ^ n * σ.real univ := by
     have h1 := integral_ball_eq_polar (fun _ : E => (1 : ℝ)) hR continuous_const
-    have h1_lhs : (∫ z in Metric.ball (0 : E) R, (1 : ℝ)) =
-        (volume : Measure E).real (Metric.ball (0 : E) R) := by
+    have h1_lhs : (∫ z in ball (0 : E) R, (1 : ℝ)) =
+        (volume : Measure E).real (ball (0 : E) R) := by
       rw [integral_const, Measure.real, Measure.restrict_apply_univ, smul_eq_mul, mul_one]
       rfl
     rw [h1_lhs] at h1
@@ -588,24 +591,24 @@ private lemma bernoulli_one_sub {d : ℕ} {t : ℝ} (_ht0 : 0 ≤ t) (ht1 : t �
       _ ≤ (1 - t) ^ d * (1 - t) := hmul
       _ = (1 - t) ^ (d + 1) := by ring
 
-private lemma lipschitz_of_ball_mvp {n : ℕ} (v : EuclideanSpace ℝ (Fin (n + 1)) → ℝ)
+private lemma lipschitz_of_ball_mvp {n : ℕ} (v : En n → ℝ)
     (hv_cont : Continuous v)
-    (hv_mvp : ∀ x : EuclideanSpace ℝ (Fin (n + 1)), ∀ R > 0,
-      (∫ y in Metric.ball x R, v y) =
-        v x * MeasureTheory.volume.real (Metric.ball (0 : EuclideanSpace ℝ (Fin (n + 1))) R))
+    (hv_mvp : ∀ x : En n, ∀ R > 0,
+      (∫ y in ball x R, v y) =
+        v x * volume.real (ball (0 : En n) R))
     {α β : ℝ} (hα : 0 ≤ α) (hbound : ∀ z, v z ≤ α * ‖z‖ + β) :
     ∀ x y, |v y - v x| ≤ ((n + 1 : ℕ) : ℝ) * α * ‖x - y‖ := by
-  let E := EuclideanSpace ℝ (Fin (n + 1))
+  let E := En n
   have : Nontrivial E := ⟨⟨WithLp.toLp 2 (fun _ => 1), 0, by
     intro h; have := congrArg (fun q : E => q 0) h; simp at this⟩⟩
   have hdim : Module.finrank ℝ E = n + 1 := by simp [E]
-  have hvol_pos : 0 < (volume : Measure E).real (Metric.ball (0 : E) 1) := by
+  have hvol_pos : 0 < (volume : Measure E).real (ball (0 : E) 1) := by
     rw [measureReal_def]
-    exact ENNReal.toReal_pos (Metric.measure_ball_pos _ _ one_pos).ne'
+    exact ENNReal.toReal_pos (measure_ball_pos _ _ one_pos).ne'
       measure_ball_lt_top.ne
   have hvol_scale : ∀ R : ℝ, 0 < R →
-      (volume : Measure E).real (Metric.ball (0 : E) R) =
-        R ^ (n + 1) * (volume : Measure E).real (Metric.ball (0 : E) 1) := by
+      (volume : Measure E).real (ball (0 : E) R) =
+        R ^ (n + 1) * (volume : Measure E).real (ball (0 : E) 1) := by
     intro R hR
     rw [measureReal_def, measureReal_def, (volume : Measure E).addHaar_ball_of_pos 0 hR,
       hdim, ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hR.le _)]
@@ -630,7 +633,7 @@ private lemma lipschitz_of_ball_mvp {n : ℕ} (v : EuclideanSpace ℝ (Fin (n + 
     let S : ℝ := R + max ‖x‖ ‖y‖
     let M : ℝ := α * S + β
     let w : E → ℝ := fun z => M - v z
-    have hw_nonneg : ∀ z ∈ Metric.ball y R, 0 ≤ w z := by
+    have hw_nonneg : ∀ z ∈ ball y R, 0 ≤ w z := by
       intro z hz
       rw [mem_ball, dist_eq_norm] at hz
       have hzn : ‖z‖ ≤ S := calc
@@ -647,39 +650,39 @@ private lemma lipschitz_of_ball_mvp {n : ℕ} (v : EuclideanSpace ℝ (Fin (n + 
       have hle := hbound x
       dsimp [w, M]
       linarith
-    have hsub_ball : Metric.ball x (R - r) ⊆ Metric.ball y R := by
+    have hsub_ball : ball x (R - r) ⊆ ball y R := by
       intro z hz
       rw [mem_ball, dist_eq_norm] at hz ⊢
       calc ‖z - y‖ = ‖(z - x) + (x - y)‖ := by congr 1; abel
         _ ≤ ‖z - x‖ + ‖x - y‖ := norm_add_le _ _
         _ < R := by linarith [hz]
-    have hw_int_y : IntegrableOn w (Metric.ball y R) :=
+    have hw_int_y : IntegrableOn w (ball y R) :=
       (continuous_const.sub hv_cont).continuousOn.integrableOn_compact
-        (isCompact_closedBall y R) |>.mono_set Metric.ball_subset_closedBall
-    have hset_le : ∫ z in Metric.ball x (R - r), w z ≤ ∫ z in Metric.ball y R, w z :=
+        (isCompact_closedBall y R) |>.mono_set ball_subset_closedBall
+    have hset_le : ∫ z in ball x (R - r), w z ≤ ∫ z in ball y R, w z :=
       setIntegral_mono_set hw_int_y (ae_restrict_of_forall_mem measurableSet_ball hw_nonneg)
         (LE.le.eventuallyLE hsub_ball)
     have hw_mvp : ∀ p : E, ∀ rad : ℝ, 0 < rad →
-        ∫ z in Metric.ball p rad, w z = w p * (volume : Measure E).real (Metric.ball (0 : E) rad) := by
+        ∫ z in ball p rad, w z = w p * (volume : Measure E).real (ball (0 : E) rad) := by
       intro p rad hrad
-      have h1 : ∫ z in Metric.ball p rad, (M - v z) =
-          (∫ z in Metric.ball p rad, (M : ℝ)) - ∫ z in Metric.ball p rad, v z := by
+      have h1 : ∫ z in ball p rad, (M - v z) =
+          (∫ z in ball p rad, (M : ℝ)) - ∫ z in ball p rad, v z := by
         refine integral_sub ?_ ?_
         · exact integrableOn_const measure_ball_lt_top.ne
         · exact hv_cont.continuousOn.integrableOn_compact (isCompact_closedBall p rad)
-            |>.mono_set Metric.ball_subset_closedBall
+            |>.mono_set ball_subset_closedBall
       rw [h1, integral_const, Measure.real, Measure.restrict_apply_univ, smul_eq_mul,
         hv_mvp p rad hrad]
-      have hvol_eq : (volume : Measure E).real (Metric.ball p rad) =
-          (volume : Measure E).real (Metric.ball (0 : E) rad) := by
+      have hvol_eq : (volume : Measure E).real (ball p rad) =
+          (volume : Measure E).real (ball (0 : E) rad) := by
         simp [measureReal_def, (volume : Measure E).addHaar_ball_center]
       rw [← measureReal_def, hvol_eq]
       dsimp [w]
       ring
     rw [hw_mvp x (R - r) hRsub, hw_mvp y R hR, hvol_scale (R - r) hRsub, hvol_scale R hR] at hset_le
     have hdiv : w x * (R - r) ^ (n + 1) ≤ w y * R ^ (n + 1) := by
-      have hle' : (w x * (R - r) ^ (n + 1)) * (volume : Measure E).real (Metric.ball (0 : E) 1) ≤
-          (w y * R ^ (n + 1)) * (volume : Measure E).real (Metric.ball (0 : E) 1) := by
+      have hle' : (w x * (R - r) ^ (n + 1)) * (volume : Measure E).real (ball (0 : E) 1) ≤
+          (w y * R ^ (n + 1)) * (volume : Measure E).real (ball (0 : E) 1) := by
         linarith
       exact le_of_mul_le_mul_right hle' hvol_pos
     have hw_ratio : (1 - r / R) ^ (n + 1) * w x ≤ w y := by
@@ -729,11 +732,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_452695.main := by
     have hx : x = 0 := Subsingleton.elim x 0
     subst hx
     simp
-  · let E := EuclideanSpace ℝ (Fin (n + 1))
-    have hu_c2 : ContDiff ℝ 2 u := contDiff_iff_contDiffAt.mpr fun z => (hu z (Set.mem_univ z)).1
+  · let E := En n
+    have hu_c2 : ContDiff ℝ 2 u := contDiff_iff_contDiffAt.mpr fun z => (hu z (mem_univ z)).1
     have hu_cont : Continuous u := hu_c2.continuous
-    have hu_mvp : ∀ x : E, ∀ R > 0, (∫ y in Metric.ball x R, u y) =
-        u x * MeasureTheory.volume.real (Metric.ball (0 : E) R) :=
+    have hu_mvp : ∀ x : E, ∀ R > 0, (∫ y in ball x R, u y) =
+        u x * volume.real (ball (0 : E) R) :=
       fun x R hR => MO452695.ball_mvp u hu x hR
     rcases hbound with ⟨α, β, hle⟩
     let α' := max α 0
@@ -746,24 +749,24 @@ theorem OMA.solution : type_of% @OMA.S_mo_452695.main := by
       let v : E → ℝ := fun z => u (z + h) - u z
       have hv_cont : Continuous v :=
         (hu_cont.comp (continuous_id.add continuous_const)).sub hu_cont
-      have hv_mvp : ∀ p : E, ∀ R > 0, (∫ y in Metric.ball p R, v y) =
-          v p * MeasureTheory.volume.real (Metric.ball (0 : E) R) := by
+      have hv_mvp : ∀ p : E, ∀ R > 0, (∫ y in ball p R, v y) =
+          v p * volume.real (ball (0 : E) R) := by
         intro p R hR
-        have htrans : (∫ y in Metric.ball p R, u (y + h)) =
-            ∫ z in Metric.ball (p + h) R, u z := by
-          have hpre : (fun y : E => y + h) ⁻¹' Metric.ball (p + h) R = Metric.ball p R := by
+        have htrans : (∫ y in ball p R, u (y + h)) =
+            ∫ z in ball (p + h) R, u z := by
+          have hpre : (fun y : E => y + h) ⁻¹' ball (p + h) R = ball p R := by
             ext y; simp [dist_eq_norm]
           have hmp : MeasureTheory.MeasurePreserving (fun y : E => y + h)
-              MeasureTheory.volume MeasureTheory.volume :=
-            MeasureTheory.measurePreserving_add_right MeasureTheory.volume h
+              volume volume :=
+            MeasureTheory.measurePreserving_add_right volume h
           rw [← hmp.setIntegral_preimage_emb (measurableEmbedding_addRight h) u
-            (Metric.ball (p + h) R), hpre]
-        have hint1 : MeasureTheory.IntegrableOn (fun y : E => u (y + h)) (Metric.ball p R) :=
+            (ball (p + h) R), hpre]
+        have hint1 : MeasureTheory.IntegrableOn (fun y : E => u (y + h)) (ball p R) :=
           (hu_cont.comp (continuous_id.add continuous_const)).continuousOn.integrableOn_compact
-            (isCompact_closedBall p R) |>.mono_set Metric.ball_subset_closedBall
-        have hint2 : MeasureTheory.IntegrableOn u (Metric.ball p R) :=
+            (isCompact_closedBall p R) |>.mono_set ball_subset_closedBall
+        have hint2 : MeasureTheory.IntegrableOn u (ball p R) :=
           hu_cont.continuousOn.integrableOn_compact (isCompact_closedBall p R)
-            |>.mono_set Metric.ball_subset_closedBall
+            |>.mono_set ball_subset_closedBall
         rw [MeasureTheory.integral_sub hint1 hint2, htrans, hu_mvp (p + h) R hR, hu_mvp p R hR]
         dsimp [v]; ring
       have hv_bound : ∀ z : E, v z ≤ 0 * ‖z‖ + ((n + 1 : ℕ) : ℝ) * α' * ‖h‖ := by

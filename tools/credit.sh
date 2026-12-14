@@ -19,7 +19,12 @@ if [[ -n ${CREDIT_EXPECT_HEAD:-}${CREDIT_EXPECT_MERGE:-} ]]; then
      .head.sha == $head and .merge_commit_sha == $sha and .changed_files == 1' \
     <<< "$pr" >/dev/null || exit 1
 elif [ -n "${CREDIT_PR:-}" ] && [ -s "${CREDIT_PR}" ] && [ -n "${MERGE_SHA:-}" ]; then
-  pr=$(jq --arg sha "$MERGE_SHA" '.merged = true | .merge_commit_sha = $sha' "$CREDIT_PR")
+  # When the merge reached main (the site scores the credit at that time, lib/points.ts pointsAtMerge, as the ledger
+  # does): the pull request's merged_at when the caller has it, else the merge commit's time from this checkout, else
+  # now (as tools/ledger_entry.py would). The pull request the merger read before merging has no merged_at.
+  at=$(timeout 20 git -C "$(dirname "$0")/.." log -1 --format=%ct "$MERGE_SHA" 2>/dev/null) || at=""
+  if [[ $at =~ ^[0-9]+$ ]]; then at=$(date -u -d "@$at" +%Y-%m-%dT%H:%M:%SZ); else at=$(date -u +%Y-%m-%dT%H:%M:%SZ); fi
+  pr=$(jq --arg sha "$MERGE_SHA" --arg at "$at" '.merged = true | .merge_commit_sha = $sha | .merged_at = (.merged_at // $at)' "$CREDIT_PR")
 else
   # right after a merge through GraphQL (gh pr merge) the REST API can still say merged=false for a few seconds, and
   # the site then refuses the credit (not_merged): wait for GitHub to agree, then send
@@ -108,7 +113,8 @@ if [ -n "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
 fi
 jq -n --argjson pr "$pr" --argjson files "$files" --arg oidc "$oidc" --rawfile source merged_source --arg blob "$blob" '{
   pr: $pr.number, oidc: $oidc, merged: $pr.merged, base: $pr.base.ref, handle: $pr.user.login, body: ($pr.body // ""),
-  mergeSha: $pr.merge_commit_sha, url: $pr.html_url, openedAt: ($pr.created_at // null), files: [$files[] | {filename, status}]
+  mergeSha: $pr.merge_commit_sha, url: $pr.html_url, openedAt: ($pr.created_at // null), mergedAt: ($pr.merged_at // null),
+  files: [$files[] | {filename, status}]
 } + (if $blob == "" then {} else {source: $source, sourceBlob: $blob} end)' > credit.json
 # The site answers {"ok":true} when the credit is recorded. A transient error (GitHub or database busy, merge not seen
 # yet) is retried here, then handed to the merger (CREDIT_RETRY_FILE), which retries it every 10 minutes; a refusal

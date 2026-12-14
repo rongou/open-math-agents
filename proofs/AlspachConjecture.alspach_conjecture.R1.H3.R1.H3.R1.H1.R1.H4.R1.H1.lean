@@ -60,7 +60,6 @@ theorem join [Fintype V] [DecidableEq V] {m r : Multiset ℕ} (hg : G ≤ K) (hh
     split_ifs <;> tauto
   · simp [lengths, Multiset.map_map]
 
-
 end TwoHams
 end
 
@@ -116,11 +115,6 @@ def shiftCycle (t : Fin n) (c : Cycle (Circulant n S)) : Cycle (Circulant n S) :
 @[simp] theorem shift_length (t : Fin n) (c : Cycle (Circulant n S)) :
     (shiftCycle t c).length = c.length := c.walk.length_map _
 
-private theorem step_shift (p t : Fin n) (d : ℕ) :
-    Sym2.map (fun x => x+t) (stepEdge p d) = stepEdge (p+t) d := by
-  simp [stepEdge, add_right_comm]
-
-
 end TwoHams
 end
 
@@ -137,30 +131,6 @@ def relabelCycle (f : G ≃g H) (c : Cycle G) : Cycle H :=
 
 @[simp] theorem relabel_length (f : G ≃g H) (c : Cycle G) :
     (relabelCycle f c).length = c.length := c.walk.length_map _
-
-theorem relabel_edges (f : G ≃g H) (c : Cycle G) (e : Sym2 V) :
-    Sym2.map f e ∈ (relabelCycle f c).edges ↔ e ∈ c.edges := by
-  change _ ∈ (c.walk.map f.toHom).edges ↔ _
-  rw [Walk.edges_map, List.mem_map]
-  exact ⟨fun ⟨d,hd,he⟩ => (Sym2.map.injective f.injective he) ▸ hd,
-    fun h => ⟨e,h,rfl⟩⟩
-
-theorem relabel [Fintype V] [Fintype W] [DecidableEq V] [DecidableEq W]
-    (f : G ≃g H) {m : Multiset ℕ} (hm : Realizes G m) : Realizes H m := by
-  classical
-  obtain ⟨C,hC,rfl⟩ := hm
-  refine ⟨C.map (relabelCycle f), ?_, ?_⟩
-  · intro e he
-    induction e using Sym2.ind with
-    | h x y =>
-      obtain ⟨u,rfl⟩ := f.surjective x
-      obtain ⟨v,rfl⟩ := f.surjective y
-      have hg : s(u,v) ∈ G.edgeFinset :=
-        mem_edgeFinset.mpr (f.map_rel_iff.mp (mem_edgeFinset.mp he))
-      change (Multiset.filter (fun c : Cycle H => Sym2.map f s(u,v) ∈ c.edges) _).card = 1
-      rw [Multiset.filter_map, Multiset.card_map]
-      simpa only [Function.comp_def, relabel_edges] using hC s(u,v) hg
-  · simp [lengths, Multiset.map_map]
 
 end TwoHams
 end
@@ -472,37 +442,6 @@ abbrev rep (k d : ℕ) := Multiset.replicate k d
 
 def parts (x y z : ℕ) := rep x 3 + rep y 4 + rep z 5
 
-def middle (n : ℕ) (a : Multiset ℕ) := a.filter fun x => 6 ≤ x ∧ x < n
-
-def Ancestor (n : ℕ) (a : Multiset ℕ) : Prop :=
-  (middle n a).card ≤ 1 ∧
-  (3 ≤ a.count 5 → 2 * a.count 4 + 6 ≤ n) ∧
-  (2 ≤ a.count 5 → 3 * a.count 3 + 10 ≤ n) ∧
-  (1 ≤ a.count 4 → 1 ≤ a.count 5 → 3 * a.count 3 + 9 ≤ n) ∧
-  (1 ≤ a.count 4 → ∀ x : ℕ, n ≤ x + 2 → x < n → a.count x = 0) ∧
-  (1 ≤ a.count 5 → ∀ x : ℕ, n ≤ x + 4 → x < n → a.count x = 0)
-
-theorem normal_form {n : ℕ} {a : Multiset ℕ} (hn : 15 ≤ n)
-    (bounds : ∀ x ∈ a, 3 ≤ x ∧ x ≤ n) :
-    a = parts (a.count 3) (a.count 4) (a.count 5) + middle n a + rep (a.count n) n := by
-  ext x
-  simp only [parts, rep, middle, Multiset.count_add, Multiset.count_replicate,
-    Multiset.count_filter]
-  by_cases hx : x ∈ a
-  · obtain ⟨lo, hi⟩ := bounds x hx
-    split_ifs <;> grind
-  · have h := Multiset.count_eq_zero.mpr hx
-    split_ifs <;> simp_all
-
-theorem middle_sum_lt {n : ℕ} {a : Multiset ℕ} (hn : 0 < n)
-    (h : (middle n a).card ≤ 1) : (middle n a).sum < n := by
-  rcases Nat.eq_zero_or_pos (middle n a).card with hz | hp
-  · simp_all
-  · obtain ⟨k, hk⟩ := Multiset.card_eq_one.mp (show (middle n a).card = 1 by omega)
-    have hmem : k ∈ middle n a := by simp [hk]
-    have hlt := (Multiset.mem_filter.mp hmem).2.2
-    simpa [hk] using hlt
-
 theorem choose_two_odd {n : ℕ} (hn : Odd n) : n.choose 2 = n * (n / 2) := by
   obtain ⟨k, rfl⟩ := hn
   rw [Nat.choose_two_right]
@@ -514,117 +453,12 @@ theorem choose_two_odd {n : ℕ} (hn : Odd n) : n.choose 2 = n * (n / 2) := by
 @[simp] theorem sum_parts (x y z : ℕ) : (parts x y z).sum = 3*x + 4*y + 5*z := by
   simp [parts, rep, Nat.mul_comm]
 
-theorem residual_width {n : ℕ} {a : Multiset ℕ} (ho : Odd n) (hn : 15 ≤ n)
-    (bounds : ∀ x ∈ a, 3 ≤ x ∧ x ≤ n) (total : a.sum = n.choose 2)
-    (anc : Ancestor n a) :
-    ∃ w : ℕ, 3 * (a.count 3 % n) + 4 * (a.count 4 % n) + 5 * (a.count 5 % n) +
-      (middle n a).sum = w * n ∧ w ≤ 8 ∧ (a.count 5 ≤ 2 → w ≤ 7) := by
-  have h := congrArg Multiset.sum (normal_form hn bounds)
-  simp only [Multiset.sum_add, sum_parts, rep, Multiset.sum_replicate, smul_eq_mul,
-    total, choose_two_odd ho] at h
-  let c := fun i => a.count i
-  change n * (n / 2) = 3*c 3 + 4*c 4 + 5*c 5 + (middle n a).sum + c n*n at h
-  let e := 3*(c 3 % n) + 4*(c 4 % n) + 5*(c 5 % n) + (middle n a).sum
-  let b := 3*(c 3 / n) + 4*(c 4 / n) + 5*(c 5 / n) + c n
-  have splitSum : n * (n / 2) = e + n*b := by
-    rw [h]
-    dsimp [e, b]
-    have h3 := Nat.mod_add_div (c 3) n
-    have h4 := Nat.mod_add_div (c 4) n
-    have h5 := Nat.mod_add_div (c 5) n
-    nlinarith only [h3, h4, h5]
-  have hdvd : n ∣ e := (Nat.dvd_add_iff_left (Nat.dvd_mul_right n b)).mpr
-    (splitSum ▸ Nat.dvd_mul_right n (n / 2))
-  obtain ⟨w, hw⟩ := hdvd
-  refine ⟨w, hw.trans (Nat.mul_comm ..), ?_⟩
-  have pos : 0 < n := by omega
-  have h3 := Nat.mod_lt (c 3) pos
-  have h4 := Nat.mod_lt (c 4) pos
-  have h5 := Nat.mod_lt (c 5) pos
-  have l3 := Nat.mod_le (c 3) n
-  have l4 := Nat.mod_le (c 4) n
-  have l5 := Nat.mod_le (c 5) n
-  have small := middle_sum_lt pos anc.1
-  obtain ⟨_, A, B, C, _, _⟩ := anc
-  change 3 ≤ c 5 → 2*c 4+6 ≤ n at A
-  change 2 ≤ c 5 → 3*c 3+10 ≤ n at B
-  change 1 ≤ c 4 → 1 ≤ c 5 → 3*c 3+9 ≤ n at C
-  have low (hl : c 5 ≤ 2) : e < n * 8 := by dsimp [e]; omega
-  have high : e < n * 9 := by
-    by_cases hl : c 5 ≤ 2
-    · have := low hl; omega
-    · dsimp [e]; omega
-  constructor
-  · rw [hw] at high
-    exact Nat.le_of_lt_succ (Nat.lt_of_mul_lt_mul_left high)
-  · intro hl
-    have hlow := low hl
-    rw [hw] at hlow
-    exact Nat.le_of_lt_succ (Nat.lt_of_mul_lt_mul_left hlow)
-
 end TwoHams
 end
 
 /- Selection -/
 section
 namespace TwoHams
-
-structure Selection (w p q r d : ℕ) (few other : Prop) where
-  i : ℕ
-  j : ℕ
-  k : ℕ
-  l : ℕ
-  t : ℕ
-  u : ℕ
-  v : ℕ
-  h : ℕ
-  p_eq : p = i+t
-  q_eq : q = j+u
-  r_eq : r = k+v
-  d_eq : d = l+h
-  size : ℕ
-  width : size = w + 3*i + 4*j + 5*k + l
-  range : 2 ≤ size ∧ size ≤ 8
-  low : few → size ≤ 7
-  tiny : size ≤ 3 → t = 0 ∧ u = 0 ∧ v = 0 ∧ 1 ≤ h ∧ l ≤ 1
-  two : size = 2 → l = 1
-  large : 4 ≤ size → 2 ≤ h ∧ l = 0
-  types : (few → v = 0) ∧ (¬ few → t = 0 ∧ u = 0)
-  exception : size = 5 → 0 < j ∨ 0 < k ∨ other
-
-theorem select_blocks {w p q r d : ℕ} {few other : Prop}
-    (hw : w ≤ 8) (hlow : few → w ≤ 7) (hd : 2 ≤ d)
-    (types : (few → r = 0) ∧ (¬ few → p = 0 ∧ q = 0))
-    (nontri : q = 0 → r = 0 → other)
-    (pos : other → 0 < w) (triWidth : ¬ other → w ≤ 2) :
-    Nonempty (Selection w p q r d few other) := by
-  classical
-  obtain ⟨rf, pq⟩ := types
-  by_cases big : 4 ≤ w
-  · refine ⟨⟨0,0,0,0,p,q,r,d,by omega,by omega,by omega,by omega,w,by omega,
-      by omega,hlow,?_,?_,?_,⟨rf,pq⟩,?_⟩⟩
-    all_goals grind
-  by_cases hq : 0 < q
-  · refine ⟨⟨0,1,0,0,p,q-1,r,d,by omega,by omega,by omega,by omega,w+4,by omega,
-      by omega,?_,?_,?_,?_,?_,?_⟩⟩
-    all_goals grind
-  by_cases hr : 0 < r
-  · refine ⟨⟨0,0,1,0,p,q,r-1,d,by omega,by omega,by omega,by omega,w+5,by omega,
-      by omega,?_,?_,?_,?_,?_,?_⟩⟩
-    all_goals grind
-  have ho := nontri (by omega) (by omega)
-  have hpw := pos ho
-  by_cases hp : 0 < p
-  · refine ⟨⟨1,0,0,0,p-1,q,r,d,by omega,by omega,by omega,by omega,w+3,by omega,
-      by omega,?_,?_,?_,?_,?_,?_⟩⟩
-    all_goals grind
-  by_cases addHam : w ≤ 2
-  · refine ⟨⟨0,0,0,1,p,q,r,d-1,by omega,by omega,by omega,by omega,w+1,by omega,
-      by omega,?_,?_,?_,?_,?_,?_⟩⟩
-    all_goals grind
-  · refine ⟨⟨0,0,0,0,p,q,r,d,by omega,by omega,by omega,by omega,w,by omega,
-      by omega,?_,?_,?_,?_,?_,?_⟩⟩
-    all_goals grind
 
 end TwoHams
 end
@@ -635,59 +469,6 @@ namespace TwoHams
 
 def smallList (n x y z l : ℕ) (E : Multiset ℕ) := parts x y z + E + rep l n
 
-def bulk (n t q r h : ℕ) := parts (t*n) (q*n) (r*n) + rep h n
-
-structure Partition (n : ℕ) (a : Multiset ℕ) where
-  x : ℕ
-  y : ℕ
-  z : ℕ
-  l : ℕ
-  t : ℕ
-  q : ℕ
-  r : ℕ
-  h : ℕ
-  w : ℕ
-  split : a = smallList n x y z l (middle n a) + bulk n t q r h
-  sum_small : (smallList n x y z l (middle n a)).sum = w*n
-  widths : 2 ≤ w ∧ w ≤ 8
-  few_width : a.count 5 ≤ 2 → w ≤ 7
-  tiny : w ≤ 3 → t = 0 ∧ q = 0 ∧ r = 0 ∧ 1 ≤ h ∧ l ≤ 1
-  two : w = 2 → l = 1
-  large : 4 ≤ w → 2 ≤ h ∧ l = 0
-  types : (a.count 5 ≤ 2 → r = 0) ∧ (¬ a.count 5 ≤ 2 → t = 0 ∧ q = 0)
-  exception : w = 5 → 0 < y + z + (middle n a).sum
-
-private theorem count_split (c n i t : ℕ) (ht : c / n = i + t) :
-    c = (c % n + i*n) + t*n := by
-  have := Nat.mod_add_div c n
-  rw [ht, Nat.mul_add] at this
-  simpa [Nat.mul_comm, Nat.add_assoc] using this.symm
-
-private theorem reassemble (n x y z d i j k l t q r h : ℕ) (E : Multiset ℕ)
-    (A : x = x % n + i*n + t*n) (B : y = y % n + j*n + q*n)
-    (C : z = z % n + k*n + r*n) (D : d = l+h) :
-    parts x y z + E + rep d n =
-    smallList n (x%n+i*n) (y%n+j*n) (z%n+k*n) l E + bulk n t q r h := by
-  unfold parts smallList bulk
-  unfold parts
-  nth_rw 1 [A]
-  nth_rw 1 [B]
-  nth_rw 1 [C]
-  rw [D]
-  simp only [rep, Multiset.replicate_add]
-  abel
-
-private theorem middle_zero {n : ℕ} {a : Multiset ℕ} (h : (middle n a).card ≤ 1)
-    (hs : (middle n a).sum = 0) : middle n a = 0 := by
-  by_contra hn
-  have hc : (middle n a).card ≠ 0 := by simpa using hn
-  obtain ⟨v, hv⟩ := Multiset.card_eq_one.mp (show (middle n a).card = 1 by omega)
-  have hm : v ∈ middle n a := by simp [hv]
-  have := (Multiset.mem_filter.mp hm).2.1
-  simp [hv] at hs
-  omega
-
-
 end TwoHams
 end
 
@@ -697,7 +478,6 @@ namespace TwoHams
 
 def jumps (w : ℕ) : Finset ℕ :=
   if w = 5 ∨ w = 6 then insert (w+1) (Finset.Icc 1 (w-1)) else Finset.Icc 1 w
-
 
 end TwoHams
 end
@@ -820,24 +600,6 @@ theorem pack_tiles (hs : Short n S) {w pad : ℕ} (positive : 0 < w)
   apply pack_available hs positive B P tables _ peel t x y z total ok
   intro p hp
   simpa using ClosedTile.packWith hs bound (room p hp) (tables p hp)
-
-theorem fill_available {w pad k x y z : ℕ} {p : ClosedTile}
-    (hs : Short n S) 
-    (table : p.CheckedWith {k} w pad S o) (lower : p.cells ≤ n)
-    (placed : Pack n S o p.cells (parts p.x p.y p.z + {k}))
-    (hx : p.x ≤ x) (hy : p.y ≤ y) (hz : p.z ≤ z)
-    (total : 3*x+4*y+5*z+k=w*n)
-    (fill : ∀ t i j l, 3*i+4*j+5*l = w*t → Pack n S o t (parts i j l)) :
-    Realizes (Circulant n S) (parts x y z + {k}) := by
-  have eq : 3*p.x+4*p.y+5*p.z+k = w*p.cells := by simpa using table.2.2.2
-  have small := fill (n-p.cells) (x-p.x) (y-p.y) (z-p.z) (by
-    rw [Nat.mul_sub,Nat.mul_sub,Nat.mul_sub,Nat.mul_sub]
-    omega)
-  have both := small.add placed hs
-  rw [Nat.sub_add_cancel lower,←add_assoc,←parts_add,Nat.sub_add_cancel hx,
-    Nat.sub_add_cancel hy,Nat.sub_add_cancel hz] at both
-  exact both.finish hs
-
 
 end TwoHams.JGraph
 end
@@ -1212,7 +974,6 @@ def Marked.extend {a u v b : V} (p : Marked K B u v) (q : Extension K T a u v b)
       split_ifs <;> simp_all
     omega
 
-
 theorem Marked.finish [Fintype V] {u v : V} (p : Marked K K u v)
     (long : 1<p.piece.path.length) :
     Realizes K (lengths p.piece.cycles+{p.piece.path.length+1}) := by
@@ -1471,14 +1232,6 @@ def Marked.map {T : SimpleGraph V} {a b} (p : Marked (completeGraph V) T a b) (f
           p.piece.asArms.outside f e hit
       simp [zero,ab.symm,edgeCount,absent]
 
-def Extension.place {n k t : ℕ} [NeZero n] {S : Finset ℕ} {o : ℕ → ℕ}
-    {a u v b : Fin k}
-    (q : Extension (completeGraph (Fin k)) (window k S o t) a u v b)
-    (hs : Short n S) (hk : k≤n) (bound : ∀ d∈S, t+o d+d≤k) (start : ℕ) :
-    let f := windowEmbedding start hk
-    Extension (completeGraph (Fin n)) (block n S o start t) (f a) (f u) (f v) (f b) :=
-  map_window hs o hk bound start ▸ q.map (windowEmbedding start hk)
-
 end TwoHams.JGraph
 end
 
@@ -1689,7 +1442,6 @@ theorem Trace.align {n : ℕ} [NeZero n] (P : Trace (Fin n)) (u v : Fin n)
   · exact ⟨P,a,b,rfl,rfl,rfl,inside⟩
   · exact ⟨P.flip,a,b,P.flip_uses,rfl,Walk.length_reverse _,by simpa [flip,InBand] using inside⟩
 
-
 def Lane.first {s : ℕ} (L : Lane s) := min L.a.val L.b.val
 def Lane.last {s : ℕ} (L : Lane s) := max L.a.val L.b.val
 
@@ -1768,7 +1520,6 @@ theorem push_graph (f : V ↪ W) (B : SimpleGraph V) :
   · push Not at h
     simp only [push_miss _ _ _ h,edgeCount,edgeSet_map,Set.mem_image,h,and_false,exists_false,if_false]
 
-
 theorem push_arms (f : V ↪ W) {a u v b} (q : Arms (completeGraph V) a u v b) :
     pushMass f q.uses = (q.map f).uses := by
   funext e
@@ -1788,7 +1539,6 @@ def ClosedTile.Fits (p : ClosedTile) (x y z : ℕ) :=
 
 instance (p : ClosedTile) (x y z : ℕ) : Decidable (p.Fits x y z) := by
   unfold ClosedTile.Fits; infer_instance
-
 
 end TwoHams.JGraph
 end
@@ -2219,8 +1969,6 @@ theorem choose_with_span {w k floor U : ℕ} (B : List ClosedTile)
       rw [Nat.mul_sub,Nat.mul_sub,Nat.mul_comm w 10]; omega)
     exact ⟨p,hp,hx,hy,by omega,by
       simpa only [show z-2*w-p.z+2*w=z-p.z by omega] using (extend _ _ _ hP).2.2⟩
-
-
 
 theorem fill_remainder {n x y z k : ℕ} [NeZero n] {S : Finset ℕ} {o : ℕ → ℕ}
     {p : ClosedTile} (hs : Short n S) (lower : p.cells ≤ n)

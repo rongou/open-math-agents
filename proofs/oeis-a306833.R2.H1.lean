@@ -1,391 +1,499 @@
 import OMAReductions.R_oeis_a306833_R2
 
+-- Step oeis-a306833.R2.H1: hypothesis H1 of reduction oeis-a306833.R2
+-- Credit: @mkahugu
+-- H1 := ∀ c : ℕ, c ≤ 2000 → ∃ n : ℕ, Even (next^[n] c)
+
+/-!
+Proof by a kernel-checked certificate. `table` lists, for each odd value met by an orbit starting at
+some c ≤ 2000, the pair (m, next m). Each pair is certified by `nextB`, a forward scan over
+j = m+1, ..., k keeping r = 2^(j-1) mod m incrementally (restarted every 256 steps).
+Then every odd c ≤ 2000 is a key of the
+table, and every successor is even or again a key, so each orbit reaches an even term.
+
+The certificate checks are split into `PLift` definitions so that they elaborate one at a time; this
+trick is taken from @Genbox's proofs/OeisA111291.colton_conjecture.R1.H1.lean.
+-/
+
+namespace OMA.A306833H1
+
 open OMA.S_oeis_a306833
 
-private def prod47 : ℕ := 614889782588491410
+/-- `scan m u n r` is true iff, starting from residue `r` and doubling mod `m` at each step, the
+residues of the first `n` steps all differ from `u` and the residue after `n` steps equals `u`. -/
+def scan (m u : Nat) (n : Nat) : Nat → Bool :=
+  Nat.rec (motive := fun _ => Nat → Bool) (fun r => Nat.beq r u)
+    (fun _ ih r => cond (Nat.beq r u) false (ih (2 * r % m))) n
 
-private def isSmallPrime47 (p : ℕ) : Bool :=
-  p == 2 || p == 3 || p == 5 || p == 7 || p == 11 || p == 13 || p == 17 ||
-  p == 19 || p == 23 || p == 29 || p == 31 || p == 37 || p == 41 || p == 43 || p == 47
+theorem scan_sound (m : Nat) : ∀ (n e : Nat), scan m (1 % m) n (2 ^ e % m) = true →
+    (∀ i < n, 2 ^ (e + i) % m ≠ 1 % m) ∧ 2 ^ (e + n) % m = 1 % m := by
+  intro n
+  induction n with
+  | zero =>
+    intro e h
+    exact ⟨fun i hi => absurd hi (Nat.not_lt_zero i), by simpa using Nat.eq_of_beq_eq_true h⟩
+  | succ n ih =>
+    intro e h
+    have h' : cond (Nat.beq (2 ^ e % m) (1 % m)) false
+        (scan m (1 % m) n (2 * (2 ^ e % m) % m)) = true := h
+    cases hb : Nat.beq (2 ^ e % m) (1 % m) with
+    | true => rw [hb] at h'; exact absurd h' Bool.false_ne_true
+    | false =>
+      rw [hb] at h'
+      have hr : 2 * (2 ^ e % m) % m = 2 ^ (e + 1) % m := by
+        rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, pow_succ, Nat.mul_comm]
+      rw [hr] at h'
+      obtain ⟨h1, h2⟩ := ih (e + 1) h'
+      have hne : 2 ^ e % m ≠ 1 % m := Nat.ne_of_beq_eq_false hb
+      refine ⟨fun i hi => ?_, by rw [show e + (n + 1) = e + 1 + n by omega]; exact h2⟩
+      rcases i with _ | i
+      · simpa using hne
+      · rw [show e + (i + 1) = e + 1 + i by omega]; exact h1 i (by omega)
 
-private def isPrimeSmall (p : ℕ) : Bool :=
-  isSmallPrime47 p || (2 ≤ p && p < 2809 && p.gcd prod47 == 1)
+/-- `scanNo m u n r` is true iff, starting from residue `r` and doubling mod `m` at each step, the
+residues of the first `n` steps all differ from `u`. -/
+def scanNo (m u : Nat) (n : Nat) : Nat → Bool :=
+  Nat.rec (motive := fun _ => Nat → Bool) (fun _ => true)
+    (fun _ ih r => cond (Nat.beq r u) false (ih (2 * r % m))) n
 
-private lemma prime_of_isSmallPrime47 {p : ℕ} (h : isSmallPrime47 p = true) : p.Prime := by
-  simp only [isSmallPrime47, Bool.or_eq_true, beq_iff_eq] at h
-  rcases h with (((((((((((((rfl | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl) | rfl <;> norm_num
+theorem scanNo_sound (m : Nat) : ∀ (n e : Nat), scanNo m (1 % m) n (2 ^ e % m) = true →
+    ∀ i < n, 2 ^ (e + i) % m ≠ 1 % m := by
+  intro n
+  induction n with
+  | zero => intro e _ i hi; exact absurd hi (Nat.not_lt_zero i)
+  | succ n ih =>
+    intro e h
+    have h' : cond (Nat.beq (2 ^ e % m) (1 % m)) false
+        (scanNo m (1 % m) n (2 * (2 ^ e % m) % m)) = true := h
+    cases hb : Nat.beq (2 ^ e % m) (1 % m) with
+    | true => rw [hb] at h'; exact absurd h' Bool.false_ne_true
+    | false =>
+      rw [hb] at h'
+      have hr : 2 * (2 ^ e % m) % m = 2 ^ (e + 1) % m := by
+        rw [Nat.mul_mod, Nat.mod_mod, ← Nat.mul_mod, pow_succ, Nat.mul_comm]
+      rw [hr] at h'
+      have h1 := ih (e + 1) h'
+      have hne : 2 ^ e % m ≠ 1 % m := Nat.ne_of_beq_eq_false hb
+      intro i hi
+      rcases i with _ | i
+      · simpa using hne
+      · rw [show e + (i + 1) = e + 1 + i by omega]; exact h1 i (by omega)
 
-private lemma dvd_prod47_of_prime_lt53 {q : ℕ} (hq : q.Prime) (hlt : q < 53) : q ∣ prod47 := by
-  interval_cases q <;> first | exact absurd hq (by decide) | decide
+/-- `segs m u L t s e` scans `s * L + t` steps from exponent `e`, in `s` segments of length `L`
+followed by a last segment of length `t`; each segment restarts from `2 ^ e' % m` computed afresh,
+which keeps the kernel's unevaluated residue terms short. -/
+def segs (m u L t : Nat) (s : Nat) : Nat → Bool :=
+  Nat.rec (motive := fun _ => Nat → Bool) (fun e => scan m u t (2 ^ e % m))
+    (fun _ ih e => scanNo m u L (2 ^ e % m) && ih (e + L)) s
 
-private lemma prime_of_isPrimeSmall {p : ℕ} (h : isPrimeSmall p = true) : p.Prime := by
-  simp only [isPrimeSmall, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-  rcases h with h1 | ⟨⟨h2, hlt⟩, hgcd⟩
-  · exact prime_of_isSmallPrime47 h1
-  · by_contra hnp
-    have hmf_prime : p.minFac.Prime := Nat.minFac_prime (by omega)
-    have hmf_dvd : p.minFac ∣ p := Nat.minFac_dvd p
-    have hmf_sq : p.minFac * p.minFac ≤ p := by
-      have := Nat.minFac_sq_le_self (by omega) hnp
-      simpa [sq] using this
-    have hmf_lt53 : p.minFac < 53 := by nlinarith
-    have hmf_dvd_prod : p.minFac ∣ prod47 := dvd_prod47_of_prime_lt53 hmf_prime hmf_lt53
-    have hmf_dvd_gcd : p.minFac ∣ p.gcd prod47 := Nat.dvd_gcd hmf_dvd hmf_dvd_prod
-    rw [hgcd] at hmf_dvd_gcd
-    exact hmf_prime.not_dvd_one hmf_dvd_gcd
+theorem segs_sound (m L t : Nat) : ∀ (s e : Nat), segs m (1 % m) L t s e = true →
+    (∀ i < s * L + t, 2 ^ (e + i) % m ≠ 1 % m) ∧ 2 ^ (e + (s * L + t)) % m = 1 % m := by
+  intro s
+  induction s with
+  | zero => intro e h; simpa using scan_sound m t e h
+  | succ s ih =>
+    intro e h
+    have h' : (scanNo m (1 % m) L (2 ^ e % m) && segs m (1 % m) L t s (e + L)) = true := h
+    rw [Bool.and_eq_true] at h'
+    have hA := scanNo_sound m L e h'.1
+    obtain ⟨hB, hC⟩ := ih (e + L) h'.2
+    rw [Nat.succ_mul]
+    refine ⟨fun i hi => ?_, ?_⟩
+    · rcases Nat.lt_or_ge i L with hl | hl
+      · exact hA i hl
+      · have := hB (i - L) (by omega)
+        rwa [show e + L + (i - L) = e + i by omega] at this
+    · rwa [show e + L + (s * L + t) = e + (s * L + L + t) by omega] at hC
 
-private def powModAux : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ
-  | 0, _, _, _, acc => acc
-  | fuel + 1, b, e, m, acc =>
-    if e == 0 then acc
-    else
-      let acc' := if e % 2 == 1 then (acc * b) % m else acc
-      powModAux fuel ((b * b) % m) (e / 2) m acc'
+/-- `nextB m k` certifies `next m = k` for odd `m`: it checks `m < k` and scans `j = m+1, ..., k`
+in segments of length 256. -/
+def nextB (m k : Nat) : Bool :=
+  Nat.blt m k && segs m (1 % m) 256 ((k - m - 1) % 256) ((k - m - 1) / 256) m
 
-private def powMod (b e m : ℕ) : ℕ :=
-  powModAux 17 (b % m) e m (1 % m)
-
-private lemma powModAux_spec : ∀ fuel b e m acc, 1 < m → acc < m → e < 2 ^ fuel →
-    powModAux fuel b e m acc = (acc * b ^ e) % m
-  | 0, b, e, m, acc, _, hacc, he => by
-    have he0 : e = 0 := by omega
-    subst he0
-    simp [powModAux, Nat.mod_eq_of_lt hacc]
-  | fuel + 1, b, e, m, acc, hm, hacc, he => by
-    unfold powModAux
-    by_cases he0 : e = 0
-    · subst he0
-      simp [Nat.mod_eq_of_lt hacc]
-    · have hbeq : (e == 0) = false := beq_false_of_ne he0
-      rw [hbeq]
-      dsimp only
-      have he2 : e / 2 < 2 ^ fuel := by
-        rw [pow_succ'] at he
-        omega
-      by_cases hodd : e % 2 = 1
-      · have hodd_b : (e % 2 == 1) = true := beq_iff_eq.mpr hodd
-        rw [hodd_b]
-        simp only [Bool.false_eq_true, ↓reduceIte]
-        have hacc' : (acc * b) % m < m := Nat.mod_lt _ (by omega)
-        rw [powModAux_spec fuel ((b * b) % m) (e / 2) m ((acc * b) % m) hm hacc' he2]
-        change ((acc * b) % m * ((b * b) % m) ^ (e / 2)) ≡ acc * b ^ e [MOD m]
-        have h1 : (acc * b) % m ≡ acc * b [MOD m] := Nat.mod_modEq _ _
-        have h2 : ((b * b) % m) ^ (e / 2) ≡ (b * b) ^ (e / 2) [MOD m] :=
-          (Nat.mod_modEq (b * b) m).pow (e / 2)
-        have h3 : (acc * b) % m * ((b * b) % m) ^ (e / 2) ≡ (acc * b) * (b * b) ^ (e / 2) [MOD m] :=
-          h1.mul h2
-        have h4 : (acc * b) * (b * b) ^ (e / 2) = acc * b ^ e := by
-          have hsq : b * b = b ^ 2 := (sq b).symm
-          rw [hsq, ← pow_mul, mul_assoc, ← pow_succ']
-          congr 2; omega
-        rwa [h4] at h3
-      · have hodd_b : (e % 2 == 1) = false := beq_false_of_ne hodd
-        rw [hodd_b]
-        simp only [Bool.false_eq_true, ↓reduceIte]
-        rw [powModAux_spec fuel ((b * b) % m) (e / 2) m acc hm hacc he2]
-        change (acc * ((b * b) % m) ^ (e / 2)) ≡ acc * b ^ e [MOD m]
-        have h2 : ((b * b) % m) ^ (e / 2) ≡ (b * b) ^ (e / 2) [MOD m] :=
-          (Nat.mod_modEq (b * b) m).pow (e / 2)
-        have h3 : acc * ((b * b) % m) ^ (e / 2) ≡ acc * (b * b) ^ (e / 2) [MOD m] :=
-          Nat.ModEq.rfl.mul h2
-        have h4 : acc * (b * b) ^ (e / 2) = acc * b ^ e := by
-          have hsq : b * b = b ^ 2 := (sq b).symm
-          rw [hsq, ← pow_mul]
-          congr 2; omega
-        rwa [h4] at h3
-
-private lemma powMod_spec {b e m : ℕ} (hm : 1 < m) (he : e < 131072) :
-    powMod b e m = b ^ e % m := by
-  unfold powMod
-  have h1 : 1 % m < m := Nat.mod_lt _ (by omega)
-  rw [powModAux_spec 17 (b % m) e m (1 % m) hm h1 (by simpa using he)]
-  rw [Nat.mod_eq_of_lt hm, one_mul]
-  exact (Nat.mod_modEq b m).pow e
-
-private def prodPow : List (ℕ × ℕ) → ℕ
-  | [] => 1
-  | (p, e) :: rest => p ^ e * prodPow rest
-
-private lemma prime_dvd_prodPow {r : ℕ} (hr : r.Prime) :
-    ∀ facs : List (ℕ × ℕ), r ∣ prodPow facs →
-      (∀ pe ∈ facs, pe.1.Prime) → ∃ pe ∈ facs, r = pe.1
-  | [], hdvd, _ => by
-    simp only [prodPow] at hdvd
-    exact absurd hdvd hr.not_dvd_one
-  | (p, e) :: rest, hdvd, hall => by
-    simp only [prodPow] at hdvd
-    rcases hr.dvd_mul.mp hdvd with h1 | h2
-    · have hrp : r ∣ p := hr.dvd_of_dvd_pow h1
-      have hp : p.Prime := hall (p, e) (List.mem_cons_self ..)
-      exact ⟨(p, e), List.mem_cons_self .., (Nat.prime_dvd_prime_iff_eq hr hp).mp hrp⟩
-    · obtain ⟨pe, hmem, heq⟩ := prime_dvd_prodPow hr rest h2 (fun x hx => hall x (List.mem_cons_of_mem _ hx))
-      exact ⟨pe, List.mem_cons_of_mem _ hmem, heq⟩
-
-private def checkNode (m k d q : ℕ) (facs : List (ℕ × ℕ)) : Bool :=
-  if m == 1 then k == 2
-  else
-    m % 2 == 1 && 1 < m && 0 < d && d < 131072 && 0 < q &&
-    k == q * d + 1 && m < k && k ≤ m + d &&
-    powMod 2 d m == 1 &&
-    prodPow facs == d &&
-    facs.all (fun pe => isPrimeSmall pe.1 && powMod 2 (d / pe.1) m != 1)
-
-private lemma next_one_eq_two : next 1 = 2 := by
+theorem next_of_nextB {m k : Nat} (hm : m % 2 = 1) (h : nextB m k = true) : next m = k := by
+  have hodd : Odd m := Nat.odd_iff.mpr hm
+  simp only [nextB, Bool.and_eq_true] at h
+  obtain ⟨hlt, hs⟩ := h
+  have hmk : m < k := Nat.blt_eq.mp hlt
+  obtain ⟨h1, h2⟩ := segs_sound m 256 _ _ m hs
+  have hn : (k - m - 1) / 256 * 256 + (k - m - 1) % 256 = k - m - 1 := Nat.div_add_mod' _ _
+  rw [hn] at h1 h2
   unfold next
-  rw [dif_pos (show Odd 1 from ⟨0, rfl⟩)]
-  rw [Nat.find_eq_iff]
-  refine ⟨⟨by omega, by simp [Nat.ModEq]⟩, ?_⟩
-  intro k hk ⟨h1, _⟩; omega
+  rw [dif_pos hodd, Nat.find_eq_iff]
+  refine ⟨⟨hmk, ?_⟩, ?_⟩
+  · show 2 ^ (k - 1) % m = 1 % m
+    rw [show k - 1 = m + (k - m - 1) by omega]; exact h2
+  · rintro j hj ⟨hmj, hj1⟩
+    have hj1' : 2 ^ (j - 1) % m = 1 % m := hj1
+    exact h1 (j - 1 - m) (by omega) (by rw [show m + (j - 1 - m) = j - 1 by omega]; exact hj1')
 
-private lemma next_eq_of_checkNode {m k d q : ℕ} {facs : List (ℕ × ℕ)}
-    (hc : checkNode m k d q facs = true) : next m = k := by
-  unfold checkNode at hc
-  by_cases hm1 : m = 1
-  · subst hm1
-    simp only [beq_self_eq_true, ↓reduceIte, beq_iff_eq] at hc
-    rw [hc]; exact next_one_eq_two
-  · have hm1b : (m == 1) = false := beq_false_of_ne hm1
-    rw [hm1b] at hc
-    simp only [Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, beq_iff_eq,
-      decide_eq_true_eq, List.all_eq_true, bne_iff_ne] at hc
-    rcases hc with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hm_odd, hm1lt⟩, hd0⟩, hd_lt⟩, hq0⟩, hk_eq⟩, hmk⟩, hkle⟩, hpow_d⟩, hprod⟩, hfacs⟩
-    have hodd : Odd m := Nat.odd_iff.mpr hm_odd
-    haveI : NeZero m := ⟨by omega⟩
-    have h2d_mod : 2 ^ d ≡ 1 [MOD m] := by
-      change 2 ^ d % m = 1 % m
-      rw [Nat.mod_eq_of_lt hm1lt, ← powMod_spec hm1lt hd_lt, hpow_d]
-    have h2d_zmod : (2 : ZMod m) ^ d = 1 := by
-      have h := (ZMod.natCast_eq_natCast_iff (2 ^ d) 1 m).mpr h2d_mod
-      simpa using h
-    have hord_eq : orderOf (2 : ZMod m) = d := by
-      set r := orderOf (2 : ZMod m)
-      have hrd : r ∣ d := orderOf_dvd_of_pow_eq_one h2d_zmod
-      by_contra hne
-      obtain ⟨t, ht⟩ := hrd
-      have ht1 : 1 < t := by
-        rcases t with _ | _ | t'
-        · simp at ht; omega
-        · simp at ht; exact absurd ht.symm hne
-        · omega
-      set p := t.minFac
-      have hp_prime : p.Prime := Nat.minFac_prime (by omega)
-      have hp_dvd_t : p ∣ t := Nat.minFac_dvd t
-      have hp_dvd_d : p ∣ d := dvd_trans hp_dvd_t ⟨r, by rw [ht, mul_comm]⟩
-      have hall_prime : ∀ pe ∈ facs, pe.1.Prime := fun pe hpe => prime_of_isPrimeSmall (hfacs pe hpe).1
-      obtain ⟨pe, hpe_mem, hpe_eq⟩ := prime_dvd_prodPow hp_prime facs (by rwa [hprod]) hall_prime
-      have hne1 : powMod 2 (d / p) m ≠ 1 := by
-        rw [hpe_eq]; exact (hfacs pe hpe_mem).2
-      have hdp_lt : d / p < 131072 := lt_of_le_of_lt (Nat.div_le_self d p) hd_lt
-      obtain ⟨s, hs⟩ := hp_dvd_t
-      have hdp_eq : d / p = r * s := by
-        have h1 : d = (r * s) * p := by rw [ht, hs]; ring
-        rw [h1, Nat.mul_div_cancel _ hp_prime.pos]
-      have hr_dvd_dp : r ∣ d / p := ⟨s, hdp_eq⟩
-      have h2dp_zmod : (2 : ZMod m) ^ (d / p) = 1 := orderOf_dvd_iff_pow_eq_one.mp hr_dvd_dp
-      have h2dp_mod : 2 ^ (d / p) ≡ 1 [MOD m] := by
-        rw [← ZMod.natCast_eq_natCast_iff]
-        simpa using h2dp_zmod
-      apply hne1
-      rw [powMod_spec hm1lt hdp_lt]
-      change 2 ^ (d / p) % m = 1
-      rw [h2dp_mod, Nat.mod_eq_of_lt hm1lt]
-    unfold next
-    rw [dif_pos hodd, Nat.find_eq_iff]
-    refine ⟨⟨hmk, ?_⟩, ?_⟩
-    · have hk1 : k - 1 = d * q := by rw [hk_eq]; ring_nf; omega
-      rw [hk1, pow_mul]
-      simpa using h2d_mod.pow q
-    · intro k' hk'lt ⟨hmk', hmod'⟩
-      have h2k'_zmod : (2 : ZMod m) ^ (k' - 1) = 1 := by
-        have h := (ZMod.natCast_eq_natCast_iff (2 ^ (k' - 1)) 1 m).mpr hmod'
-        simpa using h
-      have hd_dvd : d ∣ k' - 1 := by
-        rw [← hord_eq]
-        exact orderOf_dvd_of_pow_eq_one h2k'_zmod
-      obtain ⟨s, hs⟩ := hd_dvd
-      have hk'1 : k' - 1 + 1 = k' := Nat.sub_add_cancel (by omega)
-      have hsq : s < q := by nlinarith
-      have hsq1 : (s + 1) * d ≤ q * d := Nat.mul_le_mul_right d hsq
-      nlinarith
+/-- `memB x L` is true iff some pair in `L` has first component `x`. -/
+def memB (x : Nat) (L : List (Nat × Nat)) : Bool := L.any (fun p => Nat.beq p.1 x)
 
-private inductive OrdTree
-  | leaf : OrdTree
-  | node (m k d q : ℕ) (facs : List (ℕ × ℕ)) (l r : OrdTree) : OrdTree
+theorem mem_of_memB {x : Nat} {L : List (Nat × Nat)} (h : memB x L = true) :
+    ∃ k, (x, k) ∈ L := by
+  obtain ⟨p, hp, he⟩ := List.any_eq_true.mp h
+  exact ⟨p.2, by rw [← Nat.eq_of_beq_eq_true he]; exact hp⟩
 
-private def checkTree : OrdTree → Bool
-  | OrdTree.leaf => true
-  | OrdTree.node m k d q facs l r => checkNode m k d q facs && checkTree l && checkTree r
+/-- `okB L` checks that each pair `(m, k)` in `L` has `m` odd and `nextB m k`. -/
+def okB (L : List (Nat × Nat)) : Bool := L.all (fun p => Nat.beq (p.1 % 2) 1 && nextB p.1 p.2)
 
-private def lookupTree : OrdTree → ℕ → Option ℕ
-  | OrdTree.leaf, _ => none
-  | OrdTree.node m k _ _ _ l r, x =>
-    if x == m then some k
-    else if x < m then lookupTree l x
-    else lookupTree r x
+/-- `closB B T L` checks that each successor in `L` is below `B` and is even or a key of `T`. -/
+def closB (B : Nat) (T L : List (Nat × Nat)) : Bool :=
+  L.all (fun p => Nat.blt p.2 B && (Nat.beq (p.2 % 2) 0 || memB p.2 T))
 
-private lemma next_eq_of_lookupTree : ∀ t x k, checkTree t = true → lookupTree t x = some k → next x = k
-  | OrdTree.leaf, _, _, _, h => by simp [lookupTree] at h
-  | OrdTree.node m k0 d q facs l r, x, k, hc, hl => by
-    simp only [checkTree, Bool.and_eq_true] at hc
-    rcases hc with ⟨⟨hnode, hcl⟩, hcr⟩
-    unfold lookupTree at hl
-    by_cases hxm : x = m
-    · subst hxm
-      simp only [beq_self_eq_true, ↓reduceIte, Option.some.injEq] at hl
-      rw [← hl]
-      exact next_eq_of_checkNode hnode
-    · have hxmb : (x == m) = false := beq_false_of_ne hxm
-      rw [hxmb] at hl
-      simp only [Bool.false_eq_true, ↓reduceIte] at hl
-      split_ifs at hl
-      · exact next_eq_of_lookupTree l x k hcl hl
-      · exact next_eq_of_lookupTree r x k hcr hl
+theorem closB_append (B : Nat) (T A C : List (Nat × Nat)) :
+    closB B T (A ++ C) = (closB B T A && closB B T C) := by
+  simp [closB, List.all_append]
 
-private def reachesEven (t : OrdTree) : ℕ → ℕ → Bool
-  | 0, x => x % 2 == 0
-  | fuel + 1, x =>
-    if x % 2 == 0 then true
-    else match lookupTree t x with
-      | some k => reachesEven t fuel k
-      | none => false
+/-- `covB a n T` checks that every odd `c` with `a ≤ c < a + n` is a key of `T`. -/
+def covB (a n : Nat) (T : List (Nat × Nat)) : Bool :=
+  (List.range' a n).all (fun c => Nat.beq (c % 2) 0 || memB c T)
 
-private lemma term_of_reachesEven (t : OrdTree) (ht : checkTree t = true) :
-    ∀ fuel x, reachesEven t fuel x = true → ∃ n, Even (next^[n] x)
-  | 0, x, h => by
-    simp only [reachesEven, beq_iff_eq] at h
-    exact ⟨0, by simpa using Nat.even_iff.mpr h⟩
-  | fuel + 1, x, h => by
-    unfold reachesEven at h
-    by_cases hev : x % 2 = 0
-    · exact ⟨0, by simpa using Nat.even_iff.mpr hev⟩
-    · have hevb : (x % 2 == 0) = false := beq_false_of_ne hev
-      rw [hevb] at h
-      simp only [Bool.false_eq_true, ↓reduceIte] at h
-      cases hl : lookupTree t x with
-      | none => rw [hl] at h; simp at h
-      | some k =>
-        rw [hl] at h
-        obtain ⟨n, hn⟩ := term_of_reachesEven t ht fuel k h
-        have hnx : next x = k := next_eq_of_lookupTree t x k ht hl
-        exact ⟨n + 1, by rwa [Function.iterate_succ_apply, hnx]⟩
+theorem reach (B : Nat) (L : List (Nat × Nat)) (hok : okB L = true) (hcl : closB B L L = true) :
+    ∀ f x k, B - x ≤ f → (x, k) ∈ L → ∃ n, Even (next^[n] x) := by
+  simp only [okB, closB, List.all_eq_true, Bool.and_eq_true, Bool.or_eq_true] at hok hcl
+  intro f
+  induction f with
+  | zero =>
+    intro x k hf hx
+    obtain ⟨h1, h2⟩ := hok _ hx
+    obtain ⟨h3, _⟩ := hcl _ hx
+    have := Nat.blt_eq.mp h3
+    simp only [nextB, Bool.and_eq_true] at h2
+    have := Nat.blt_eq.mp h2.1
+    omega
+  | succ f ih =>
+    intro x k hf hx
+    obtain ⟨h1, h2⟩ := hok _ hx
+    obtain ⟨_, h4⟩ := hcl _ hx
+    have hnext : next x = k := next_of_nextB (Nat.eq_of_beq_eq_true h1) h2
+    have hxk : x < k := by
+      simp only [nextB, Bool.and_eq_true] at h2
+      exact Nat.blt_eq.mp h2.1
+    rcases h4 with he | hm
+    · exact ⟨1, by
+        rw [Function.iterate_one, hnext]; exact Nat.even_iff.mpr (Nat.eq_of_beq_eq_true he)⟩
+    · obtain ⟨k', hk'⟩ := mem_of_memB hm
+      obtain ⟨n, hn⟩ := ih k k' (by omega) hk'
+      exact ⟨n + 1, by rw [Function.iterate_succ_apply, hnext]; exact hn⟩
 
-private def subTree0 : OrdTree :=
-  (OrdTree.node 81 109 54 2 [(2, 1), (3, 3)] (OrdTree.node 41 61 20 3 [(2, 2), (5, 1)] (OrdTree.node 21 25 6 4 [(2, 1), (3, 1)] (OrdTree.node 11 21 10 2 [(2, 1), (5, 1)] (OrdTree.node 5 9 4 2 [(2, 2)] (OrdTree.node 3 5 2 2 [(2, 1)] (OrdTree.node 1 2 1 1 [] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 9 13 6 2 [(2, 1), (3, 1)] (OrdTree.node 7 10 3 3 [(3, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 17 25 8 3 [(2, 3)] (OrdTree.node 15 17 4 4 [(2, 2)] (OrdTree.node 13 25 12 2 [(2, 2), (3, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 19 37 18 2 [(2, 1), (3, 2)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 31 36 5 7 [(5, 1)] (OrdTree.node 27 37 18 2 [(2, 1), (3, 2)] (OrdTree.node 25 41 20 2 [(2, 2), (5, 1)] (OrdTree.node 23 34 11 3 [(11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 29 57 28 2 [(2, 2), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 37 73 36 2 [(2, 2), (3, 2)] (OrdTree.node 35 37 12 3 [(2, 2), (3, 1)] (OrdTree.node 33 41 10 4 [(2, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 39 49 12 4 [(2, 2), (3, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 61 121 60 2 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 51 57 8 7 [(2, 3)] (OrdTree.node 47 70 23 3 [(23, 1)] (OrdTree.node 45 49 12 4 [(2, 2), (3, 1)] (OrdTree.node 43 57 14 4 [(2, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 49 64 21 3 [(3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 57 73 18 4 [(2, 1), (3, 2)] (OrdTree.node 55 61 20 3 [(2, 2), (5, 1)] (OrdTree.node 53 105 52 2 [(2, 2), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 59 117 58 2 [(2, 1), (29, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 71 106 35 3 [(5, 1), (7, 1)] (OrdTree.node 67 133 66 2 [(2, 1), (3, 1), (11, 1)] (OrdTree.node 65 73 12 6 [(2, 2), (3, 1)] (OrdTree.node 63 67 6 11 [(2, 1), (3, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 69 89 22 4 [(2, 1), (11, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 77 91 30 3 [(2, 1), (3, 1), (5, 1)] (OrdTree.node 75 81 20 4 [(2, 2), (5, 1)] (OrdTree.node 73 82 9 9 [(3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 79 118 39 3 [(3, 1), (13, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 123 141 20 7 [(2, 2), (5, 1)] (OrdTree.node 103 154 51 3 [(3, 1), (17, 1)] (OrdTree.node 93 101 10 10 [(2, 1), (5, 1)] (OrdTree.node 87 113 28 4 [(2, 2), (7, 1)] (OrdTree.node 85 89 8 11 [(2, 3)] (OrdTree.node 83 165 82 2 [(2, 1), (41, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 91 97 12 8 [(2, 2), (3, 1)] (OrdTree.node 89 100 11 9 [(11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 99 121 30 4 [(2, 1), (3, 1), (5, 1)] (OrdTree.node 97 145 48 3 [(2, 4), (3, 1)] (OrdTree.node 95 109 36 3 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 101 201 100 2 [(2, 2), (5, 2)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 113 141 28 5 [(2, 2), (7, 1)] (OrdTree.node 109 145 36 4 [(2, 2), (3, 2)] (OrdTree.node 107 213 106 2 [(2, 1), (53, 1)] (OrdTree.node 105 109 12 9 [(2, 2), (3, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 111 145 36 4 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 119 121 24 5 [(2, 3), (3, 1)] (OrdTree.node 117 121 12 10 [(2, 2), (3, 1)] (OrdTree.node 115 133 44 3 [(2, 2), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 121 221 110 2 [(2, 1), (5, 1), (11, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 143 181 60 3 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 133 145 18 8 [(2, 1), (3, 2)] (OrdTree.node 129 141 14 10 [(2, 1), (7, 1)] (OrdTree.node 127 134 7 19 [(7, 1)] (OrdTree.node 125 201 100 2 [(2, 2), (5, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 131 261 130 2 [(2, 1), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 139 277 138 2 [(2, 1), (3, 1), (23, 1)] (OrdTree.node 137 205 68 3 [(2, 2), (17, 1)] (OrdTree.node 135 145 36 4 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 141 185 46 4 [(2, 1), (23, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 153 169 24 7 [(2, 3), (3, 1)] (OrdTree.node 149 297 148 2 [(2, 2), (37, 1)] (OrdTree.node 147 169 42 4 [(2, 1), (3, 1), (7, 1)] (OrdTree.node 145 169 28 6 [(2, 2), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 151 166 15 11 [(3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 159 209 52 4 [(2, 2), (13, 1)] (OrdTree.node 157 209 52 4 [(2, 2), (13, 1)] (OrdTree.node 155 161 20 8 [(2, 2), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 161 166 33 5 [(3, 1), (11, 1)] OrdTree.leaf OrdTree.leaf))))))
+theorem cover1 (B a n : Nat) (L : List (Nat × Nat)) (hok : okB L = true)
+    (hcl : closB B L L = true) (hcv : covB a n L = true) :
+    ∀ c, a ≤ c → c < a + n → ∃ n, Even (next^[n] c) := by
+  intro c hc1 hc2
+  simp only [covB, List.all_eq_true, List.mem_range'_1, Bool.or_eq_true] at hcv
+  rcases hcv c ⟨hc1, hc2⟩ with he | hm
+  · exact ⟨0, by rw [Function.iterate_zero, id]; exact Nat.even_iff.mpr (Nat.eq_of_beq_eq_true he)⟩
+  · obtain ⟨k, hk⟩ := mem_of_memB hm
+    exact reach B L hok hcl B c k (Nat.sub_le B c) hk
 
-private def subTree1 : OrdTree :=
-  (OrdTree.node 245 253 84 3 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 205 221 20 11 [(2, 2), (5, 1)] (OrdTree.node 185 217 36 6 [(2, 2), (3, 2)] (OrdTree.node 175 181 60 3 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 169 313 156 2 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 167 250 83 3 [(83, 1)] (OrdTree.node 165 181 20 9 [(2, 2), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 173 345 172 2 [(2, 2), (43, 1)] (OrdTree.node 171 181 18 10 [(2, 1), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 181 361 180 2 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 179 357 178 2 [(2, 1), (89, 1)] (OrdTree.node 177 233 58 4 [(2, 1), (29, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 183 241 60 4 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 195 205 12 17 [(2, 2), (3, 1)] (OrdTree.node 191 286 95 3 [(5, 1), (19, 1)] (OrdTree.node 189 199 18 11 [(2, 1), (3, 2)] (OrdTree.node 187 201 40 5 [(2, 3), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 193 289 96 3 [(2, 5), (3, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 201 265 66 4 [(2, 1), (3, 1), (11, 1)] (OrdTree.node 199 298 99 3 [(3, 2), (11, 1)] (OrdTree.node 197 393 196 2 [(2, 2), (7, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 203 253 84 3 [(2, 2), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 225 241 60 4 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 215 225 28 8 [(2, 2), (7, 1)] (OrdTree.node 211 421 210 2 [(2, 1), (3, 1), (5, 1), (7, 1)] (OrdTree.node 209 271 90 3 [(2, 1), (3, 2), (5, 1)] (OrdTree.node 207 265 66 4 [(2, 1), (3, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 213 281 70 4 [(2, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 221 241 24 10 [(2, 3), (3, 1)] (OrdTree.node 219 235 18 13 [(2, 1), (3, 2)] (OrdTree.node 217 226 15 15 [(3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 223 260 37 7 [(37, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 235 277 92 3 [(2, 2), (23, 1)] (OrdTree.node 231 241 30 8 [(2, 1), (3, 1), (5, 1)] (OrdTree.node 229 305 76 4 [(2, 2), (19, 1)] (OrdTree.node 227 453 226 2 [(2, 1), (113, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 233 262 29 9 [(29, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 241 265 24 11 [(2, 3), (3, 1)] (OrdTree.node 239 358 119 3 [(7, 1), (17, 1)] (OrdTree.node 237 313 78 4 [(2, 1), (3, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 243 325 162 2 [(2, 1), (3, 4)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 287 301 60 5 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 267 287 22 13 [(2, 1), (11, 1)] (OrdTree.node 257 273 16 17 [(2, 4)] (OrdTree.node 251 301 50 6 [(2, 1), (5, 2)] (OrdTree.node 249 329 82 4 [(2, 1), (41, 1)] (OrdTree.node 247 253 36 7 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 255 257 8 32 [(2, 3)] (OrdTree.node 253 331 110 3 [(2, 1), (5, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 263 394 131 3 [(131, 1)] (OrdTree.node 261 337 84 4 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 259 289 36 8 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 265 313 52 6 [(2, 2), (13, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 277 369 92 4 [(2, 2), (23, 1)] (OrdTree.node 273 277 12 23 [(2, 2), (3, 1)] (OrdTree.node 271 406 135 3 [(3, 3), (5, 1)] (OrdTree.node 269 537 268 2 [(2, 2), (67, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 275 281 20 14 [(2, 2), (5, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 283 377 94 4 [(2, 1), (47, 1)] (OrdTree.node 281 351 70 5 [(2, 1), (5, 1), (7, 1)] (OrdTree.node 279 301 30 10 [(2, 1), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 285 289 36 8 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 307 409 102 4 [(2, 1), (3, 1), (17, 1)] (OrdTree.node 297 361 90 4 [(2, 1), (3, 2), (5, 1)] (OrdTree.node 293 585 292 2 [(2, 2), (73, 1)] (OrdTree.node 291 337 48 7 [(2, 4), (3, 1)] (OrdTree.node 289 409 136 3 [(2, 3), (17, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 295 349 116 3 [(2, 2), (29, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 303 401 100 4 [(2, 2), (5, 2)] (OrdTree.node 301 337 42 8 [(2, 1), (3, 1), (7, 1)] (OrdTree.node 299 397 132 3 [(2, 2), (3, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 305 361 60 6 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 317 633 316 2 [(2, 2), (79, 1)] (OrdTree.node 313 469 156 3 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 311 466 155 3 [(5, 1), (31, 1)] (OrdTree.node 309 409 102 4 [(2, 1), (3, 1), (17, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 315 325 12 27 [(2, 2), (3, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 323 361 72 5 [(2, 3), (3, 2)] (OrdTree.node 321 425 106 4 [(2, 1), (53, 1)] (OrdTree.node 319 421 140 3 [(2, 2), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 325 361 60 6 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf))))))
 
-private def subTree2 : OrdTree :=
-  (OrdTree.node 409 613 204 3 [(2, 2), (3, 1), (17, 1)] (OrdTree.node 369 421 60 7 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 349 697 348 2 [(2, 2), (3, 1), (29, 1)] (OrdTree.node 339 365 28 13 [(2, 2), (7, 1)] (OrdTree.node 333 361 36 10 [(2, 2), (3, 2)] (OrdTree.node 331 361 30 12 [(2, 1), (3, 1), (5, 1)] (OrdTree.node 329 346 69 5 [(3, 1), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 337 358 21 17 [(3, 1), (7, 1)] (OrdTree.node 335 397 132 3 [(2, 2), (3, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 345 353 44 8 [(2, 2), (11, 1)] (OrdTree.node 343 442 147 3 [(3, 1), (7, 2)] (OrdTree.node 341 351 10 35 [(2, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 347 693 346 2 [(2, 1), (173, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 359 538 179 3 [(179, 1)] (OrdTree.node 355 421 140 3 [(2, 2), (5, 1), (7, 1)] (OrdTree.node 353 441 88 5 [(2, 3), (11, 1)] (OrdTree.node 351 361 36 10 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 357 361 24 15 [(2, 3), (3, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 365 397 36 11 [(2, 2), (3, 2)] (OrdTree.node 363 441 110 4 [(2, 1), (5, 1), (11, 1)] (OrdTree.node 361 685 342 2 [(2, 1), (3, 2), (19, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 367 550 183 3 [(3, 1), (61, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 389 777 388 2 [(2, 2), (97, 1)] (OrdTree.node 379 757 378 2 [(2, 1), (3, 3), (7, 1)] (OrdTree.node 375 401 100 4 [(2, 2), (5, 2)] (OrdTree.node 373 745 372 2 [(2, 2), (3, 1), (31, 1)] (OrdTree.node 371 469 156 3 [(2, 2), (3, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 377 421 84 5 [(2, 2), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 385 421 60 7 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 383 574 191 3 [(191, 1)] (OrdTree.node 381 393 14 28 [(2, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 387 421 42 10 [(2, 1), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 399 415 18 23 [(2, 1), (3, 2)] (OrdTree.node 395 469 156 3 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 393 521 130 4 [(2, 1), (5, 1), (13, 1)] (OrdTree.node 391 441 88 5 [(2, 3), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 397 441 44 10 [(2, 2), (11, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 405 433 108 4 [(2, 2), (3, 3)] (OrdTree.node 403 421 60 7 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 401 601 200 3 [(2, 3), (5, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 407 541 180 3 [(2, 2), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 451 461 20 23 [(2, 2), (5, 1)] (OrdTree.node 431 474 43 11 [(43, 1)] (OrdTree.node 421 841 420 2 [(2, 2), (3, 1), (5, 1), (7, 1)] (OrdTree.node 415 493 164 3 [(2, 2), (41, 1)] (OrdTree.node 413 523 174 3 [(2, 1), (3, 1), (29, 1)] (OrdTree.node 411 477 68 7 [(2, 2), (17, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 419 837 418 2 [(2, 1), (11, 1), (19, 1)] (OrdTree.node 417 553 138 4 [(2, 1), (3, 1), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 427 481 60 8 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 425 441 40 11 [(2, 3), (5, 1)] (OrdTree.node 423 553 138 4 [(2, 1), (3, 1), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 429 481 60 8 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 441 463 42 11 [(2, 1), (3, 1), (7, 1)] (OrdTree.node 437 595 198 3 [(2, 1), (3, 2), (11, 1)] (OrdTree.node 435 449 28 16 [(2, 2), (7, 1)] (OrdTree.node 433 505 72 7 [(2, 3), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 439 512 73 7 [(73, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 447 593 148 4 [(2, 2), (37, 1)] (OrdTree.node 445 485 44 11 [(2, 2), (11, 1)] (OrdTree.node 443 885 442 2 [(2, 1), (13, 1), (17, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 449 673 224 3 [(2, 5), (7, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 471 521 52 10 [(2, 2), (13, 1)] (OrdTree.node 461 921 460 2 [(2, 2), (5, 1), (23, 1)] (OrdTree.node 457 533 76 7 [(2, 2), (19, 1)] (OrdTree.node 455 457 12 38 [(2, 2), (3, 1)] (OrdTree.node 453 481 30 16 [(2, 1), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 459 505 72 7 [(2, 3), (3, 2)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 467 933 466 2 [(2, 1), (233, 1)] (OrdTree.node 465 481 20 24 [(2, 2), (5, 1)] (OrdTree.node 463 694 231 3 [(3, 1), (7, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 469 529 66 8 [(2, 1), (3, 1), (11, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 481 505 36 14 [(2, 2), (3, 2)] (OrdTree.node 477 625 156 4 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 475 541 180 3 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 473 491 70 7 [(2, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 479 718 239 3 [(239, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 487 730 243 3 [(3, 5)] (OrdTree.node 485 529 48 11 [(2, 4), (3, 1)] (OrdTree.node 483 529 66 8 [(2, 1), (3, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 489 649 162 4 [(2, 1), (3, 4)] OrdTree.leaf OrdTree.leaf))))))
+theorem okB_append (A C : List (Nat × Nat)) : okB (A ++ C) = (okB A && okB C) := by
+  simp [okB, List.all_append]
 
-private def subTree3 : OrdTree :=
-  (OrdTree.node 573 761 190 4 [(2, 1), (5, 1), (19, 1)] (OrdTree.node 533 541 60 9 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 513 523 18 29 [(2, 1), (3, 2)] (OrdTree.node 503 754 251 3 [(251, 1)] (OrdTree.node 497 526 105 5 [(3, 1), (5, 1), (7, 1)] (OrdTree.node 495 541 60 9 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 493 505 56 9 [(2, 3), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 501 665 166 4 [(2, 1), (83, 1)] (OrdTree.node 499 665 166 4 [(2, 1), (83, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 509 1017 508 2 [(2, 2), (127, 1)] (OrdTree.node 507 625 156 4 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 505 601 100 6 [(2, 2), (5, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 511 514 9 57 [(3, 2)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 523 1045 522 2 [(2, 1), (3, 2), (29, 1)] (OrdTree.node 519 689 172 4 [(2, 2), (43, 1)] (OrdTree.node 517 691 230 3 [(2, 1), (5, 1), (23, 1)] (OrdTree.node 515 613 204 3 [(2, 2), (3, 1), (17, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 521 781 260 3 [(2, 2), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 529 760 253 3 [(11, 1), (23, 1)] (OrdTree.node 527 561 40 14 [(2, 3), (5, 1)] (OrdTree.node 525 541 60 9 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 531 697 174 4 [(2, 1), (3, 1), (29, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 553 586 39 15 [(3, 1), (13, 1)] (OrdTree.node 543 721 180 4 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 539 631 210 3 [(2, 1), (3, 1), (5, 1), (7, 1)] (OrdTree.node 537 713 178 4 [(2, 1), (89, 1)] (OrdTree.node 535 637 212 3 [(2, 2), (53, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 541 1081 540 2 [(2, 2), (3, 3), (5, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 549 601 60 10 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 547 1093 546 2 [(2, 1), (3, 1), (7, 1), (13, 1)] (OrdTree.node 545 577 36 16 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 551 757 252 3 [(2, 2), (3, 2), (7, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 563 1125 562 2 [(2, 1), (281, 1)] (OrdTree.node 559 589 84 7 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 557 1113 556 2 [(2, 2), (139, 1)] (OrdTree.node 555 577 36 16 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 561 601 40 15 [(2, 3), (5, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 569 853 284 3 [(2, 2), (71, 1)] (OrdTree.node 567 595 54 11 [(2, 1), (3, 3)] (OrdTree.node 565 589 28 21 [(2, 2), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 571 685 114 6 [(2, 1), (3, 1), (19, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 615 621 20 31 [(2, 2), (5, 1)] (OrdTree.node 595 601 24 25 [(2, 3), (3, 1)] (OrdTree.node 585 589 12 49 [(2, 2), (3, 1)] (OrdTree.node 579 673 96 7 [(2, 5), (3, 1)] (OrdTree.node 577 721 144 5 [(2, 4), (3, 2)] (OrdTree.node 575 661 220 3 [(2, 2), (5, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 583 781 260 3 [(2, 2), (5, 1), (13, 1)] (OrdTree.node 581 739 246 3 [(2, 1), (3, 1), (41, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 591 785 196 4 [(2, 2), (7, 2)] (OrdTree.node 589 631 90 7 [(2, 1), (3, 2), (5, 1)] (OrdTree.node 587 1173 586 2 [(2, 1), (293, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 593 741 148 5 [(2, 2), (37, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 605 661 220 3 [(2, 2), (5, 1), (11, 1)] (OrdTree.node 601 626 25 25 [(5, 2)] (OrdTree.node 599 898 299 3 [(13, 1), (23, 1)] (OrdTree.node 597 793 198 4 [(2, 1), (3, 2), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 603 661 66 10 [(2, 1), (3, 1), (11, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 611 829 276 3 [(2, 2), (3, 1), (23, 1)] (OrdTree.node 609 673 84 8 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 607 910 303 3 [(3, 1), (101, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 613 1225 612 2 [(2, 2), (3, 2), (17, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 635 645 28 23 [(2, 2), (7, 1)] (OrdTree.node 625 1001 500 2 [(2, 2), (5, 3)] (OrdTree.node 621 793 198 4 [(2, 1), (3, 2), (11, 1)] (OrdTree.node 619 1237 618 2 [(2, 1), (3, 1), (103, 1)] (OrdTree.node 617 771 154 5 [(2, 1), (7, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 623 628 33 19 [(3, 1), (11, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 631 676 45 15 [(3, 2), (5, 1)] (OrdTree.node 629 649 72 9 [(2, 3), (3, 2)] (OrdTree.node 627 631 90 7 [(2, 1), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 633 841 210 4 [(2, 1), (3, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 645 673 28 24 [(2, 2), (7, 1)] (OrdTree.node 641 705 64 11 [(2, 6)] (OrdTree.node 639 841 210 4 [(2, 1), (3, 1), (5, 1), (7, 1)] (OrdTree.node 637 673 84 8 [(2, 2), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 643 857 214 4 [(2, 1), (107, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 651 661 30 22 [(2, 1), (3, 1), (5, 1)] (OrdTree.node 649 871 290 3 [(2, 1), (5, 1), (29, 1)] (OrdTree.node 647 970 323 3 [(17, 1), (19, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 653 1305 652 2 [(2, 2), (163, 1)] OrdTree.leaf OrdTree.leaf))))))
+/-- Certificate pairs, part 0. -/
+def t0 : List (Nat × Nat) := [
+  (1, 2), (3, 5), (5, 9), (7, 10), (9, 13), (11, 21), (13, 25), (15, 17), (17, 25), (19, 37),
+  (21, 25), (23, 34), (25, 41), (27, 37), (29, 57), (31, 36), (33, 41), (35, 37), (37, 73),
+  (39, 49), (41, 61), (43, 57), (45, 49), (47, 70), (49, 64), (51, 57), (53, 105), (55, 61),
+  (57, 73), (59, 117), (61, 121), (63, 67), (65, 73), (67, 133), (69, 89), (71, 106), (73, 82),
+  (75, 81), (77, 91), (79, 118), (81, 109), (83, 165), (85, 89), (87, 113), (89, 100), (91, 97),
+  (93, 101), (95, 109), (97, 145), (99, 121), (101, 201), (103, 154), (105, 109), (107, 213),
+  (109, 145), (111, 145), (113, 141), (115, 133), (117, 121), (119, 121), (121, 221), (123, 141),
+  (125, 201), (127, 134), (129, 141), (131, 261), (133, 145), (135, 145), (137, 205), (139, 277),
+  (141, 185), (143, 181), (145, 169), (147, 169), (149, 297), (151, 166), (153, 169), (155, 161),
+  (157, 209), (159, 209), (161, 166), (163, 325), (165, 181), (167, 250), (169, 313), (171, 181),
+  (173, 345), (175, 181), (177, 233), (179, 357), (181, 361), (183, 241), (185, 217), (187, 201),
+  (189, 199), (191, 286), (193, 289), (195, 205), (197, 393), (199, 298), (201, 265), (203, 253),
+  (205, 221), (207, 265), (209, 271), (211, 421), (213, 281), (215, 225), (217, 226), (219, 235),
+  (221, 241), (223, 260), (225, 241), (227, 453), (229, 305), (231, 241), (233, 262), (235, 277),
+  (237, 313), (239, 358), (241, 265), (243, 325), (245, 253), (247, 253), (249, 329), (251, 301),
+  (253, 331), (255, 257), (257, 273), (259, 289), (261, 337), (263, 394), (265, 313), (267, 287),
+  (269, 537), (271, 406), (273, 277), (275, 281), (277, 369), (279, 301), (281, 351), (283, 377),
+  (285, 289), (287, 301), (289, 409), (291, 337), (293, 585), (295, 349), (297, 361), (299, 397),
+  (301, 337), (303, 401), (305, 361), (307, 409), (309, 409), (311, 466), (313, 469), (315, 325),
+  (317, 633), (319, 421), (321, 425), (323, 361), (325, 361), (327, 361), (329, 346), (331, 361),
+  (333, 361), (335, 397), (337, 358), (339, 365), (341, 351), (343, 442), (345, 353), (347, 693),
+  (349, 697), (351, 361), (353, 441), (355, 421), (357, 361), (359, 538), (361, 685), (363, 441),
+  (365, 397), (367, 550), (369, 421), (371, 469), (373, 745), (375, 401), (377, 421), (379, 757),
+  (381, 393), (383, 574), (385, 421), (387, 421), (389, 777), (391, 441), (393, 521), (395, 469),
+  (397, 441), (399, 415), (401, 601), (403, 421), (405, 433), (407, 541), (409, 613), (411, 477),
+  (413, 523), (415, 493), (417, 553), (419, 837), (421, 841), (423, 553), (425, 441), (427, 481),
+  (429, 481), (431, 474), (433, 505), (435, 449), (437, 595), (439, 512), (441, 463), (443, 885),
+  (445, 485), (447, 593), (449, 673), (451, 461), (453, 481), (455, 457), (457, 533), (459, 505),
+  (461, 921), (463, 694), (465, 481), (467, 933), (469, 529), (471, 521), (473, 491), (475, 541),
+  (477, 625), (479, 718), (481, 505), (483, 529), (485, 529), (487, 730), (489, 649), (491, 981),
+  (493, 505), (495, 541), (497, 526), (499, 665), (501, 665), (503, 754), (505, 601), (507, 625),
+  (509, 1017), (511, 514), (513, 523), (515, 613), (517, 691), (519, 689), (521, 781), (523, 1045),
+  (525, 541), (527, 561), (529, 760), (531, 697), (533, 541), (535, 637), (537, 713), (539, 631),
+  (541, 1081), (543, 721), (545, 577), (547, 1093), (549, 601), (551, 757), (553, 586), (555, 577),
+  (557, 1113), (559, 589), (561, 601), (563, 1125), (565, 589), (567, 595), (569, 853), (571, 685),
+  (573, 761), (575, 661), (577, 721), (579, 673), (581, 739), (583, 781), (585, 589), (587, 1173),
+  (589, 631), (591, 785), (593, 741), (595, 601), (597, 793), (599, 898), (601, 626), (603, 661),
+  (605, 661), (607, 910), (609, 673), (611, 829), (613, 1225), (615, 621), (617, 771), (619, 1237),
+  (621, 793), (623, 628), (625, 1001), (627, 631), (629, 649), (631, 676), (633, 841), (635, 645),
+  (637, 673), (639, 841), (641, 705), (643, 857), (645, 673), (647, 970), (649, 871), (651, 661),
+  (653, 1305), (655, 781), (657, 667), (659, 1317), (661, 1321), (663, 673), (665, 685),
+  (667, 925), (669, 741), (671, 721), (673, 721), (675, 721), (677, 1353), (679, 721), (681, 905),
+  (683, 705), (685, 749), (687, 761), (689, 781), (691, 921), (693, 721), (695, 829), (697, 721),
+  (699, 755), (701, 1401), (703, 721), (705, 737), (707, 901), (709, 1417), (711, 781), (713, 716),
+  (715, 721), (717, 953), (719, 1078), (721, 766), (723, 745), (725, 841), (727, 848), (729, 973),
+  (731, 785), (733, 977), (735, 757), (737, 991), (739, 985), (741, 757), (743, 1114), (745, 889),
+  (747, 985), (749, 955), (751, 1126), (753, 801), (755, 781), (757, 1513), (759, 771),
+  (761, 1141), (763, 793), (765, 769), (767, 1045), (769, 1153), (771, 785), (773, 1545),
+  (775, 781), (777, 793), (779, 901), (781, 841), (783, 1009), (785, 833), (787, 1573),
+  (789, 1049), (791, 841), (793, 841), (795, 833), (797, 1593), (799, 921), (801, 859), (803, 811),
+  (805, 925), (807, 1073), (809, 1213), (811, 1081), (813, 1081), (815, 973), (817, 883),
+  (819, 829), (821, 1641), (823, 1234), (825, 841), (827, 1653), (829, 1657), (831, 921),
+  (833, 841), (835, 997), (837, 901), (839, 1258), (841, 1625), (843, 911), (845, 937), (847, 991),
+  (849, 941), (851, 1189), (853, 1705), (855, 865), (857, 1285), (859, 1717), (861, 901),
+  (863, 1294), (865, 1033), (867, 953), (869, 1171), (871, 925), (873, 913), (875, 901),
+  (877, 1753), (879, 1169), (881, 936), (883, 1765), (885, 929), (887, 1330), (889, 904),
+  (891, 1081), (893, 1243), (895, 1069), (897, 925), (899, 981), (901, 937), (903, 925),
+  (905, 1081), (907, 1813), (909, 1201), (911, 1002), (913, 1231), (915, 961), (917, 1171),
+  (919, 1072), (921, 1021), (923, 1261), (925, 1081), (927, 1021), (929, 1393), (931, 1009),
+  (933, 1241), (935, 961), (937, 1054), (939, 1093), (941, 1881), (943, 1101), (945, 973),
+  (947, 1893), (949, 973), (951, 1265), (953, 1021), (955, 1141), (957, 981), (959, 1021),
+  (961, 1086), (963, 1273), (965, 1057), (967, 1450), (969, 1009), (971, 1165), (973, 1105),
+  (975, 1021), (977, 1465), (979, 991), (981, 1009), (983, 1474), (985, 1177), (987, 1105),
+  (989, 1079), (991, 1486), (993, 1021), (995, 1189), (997, 1329), (999, 1009), (1001, 1021),
+  (1003, 1161), (1005, 1057), (1007, 1405), (1009, 1513), (1011, 1051), (1013, 1105), (1015, 1093),
+  (1017, 1093), (1019, 2037), (1021, 1361), (1023, 1031), (1025, 1041), (1027, 1093), (1029, 1177),
+  (1031, 1546), (1033, 1291)]
 
-private def subTree4 : OrdTree :=
-  (OrdTree.node 737 991 330 3 [(2, 1), (3, 1), (5, 1), (11, 1)] (OrdTree.node 697 721 40 18 [(2, 3), (5, 1)] (OrdTree.node 677 1353 676 2 [(2, 2), (13, 2)] (OrdTree.node 667 925 308 3 [(2, 2), (7, 1), (11, 1)] (OrdTree.node 661 1321 660 2 [(2, 2), (3, 1), (5, 1), (11, 1)] (OrdTree.node 659 1317 658 2 [(2, 1), (7, 1), (47, 1)] (OrdTree.node 657 667 18 37 [(2, 1), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 665 685 36 19 [(2, 2), (3, 2)] (OrdTree.node 663 673 24 28 [(2, 3), (3, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 673 721 48 15 [(2, 4), (3, 1)] (OrdTree.node 671 721 60 12 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 669 741 74 10 [(2, 1), (37, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 675 721 180 4 [(2, 2), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 687 761 76 10 [(2, 2), (19, 1)] (OrdTree.node 683 705 22 32 [(2, 1), (11, 1)] (OrdTree.node 681 905 226 4 [(2, 1), (113, 1)] (OrdTree.node 679 721 48 15 [(2, 4), (3, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 685 749 68 11 [(2, 2), (17, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 693 721 30 24 [(2, 1), (3, 1), (5, 1)] (OrdTree.node 691 921 230 4 [(2, 1), (5, 1), (23, 1)] (OrdTree.node 689 781 156 5 [(2, 2), (3, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 695 829 276 3 [(2, 2), (3, 1), (23, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 717 953 238 4 [(2, 1), (7, 1), (17, 1)] (OrdTree.node 707 901 300 3 [(2, 2), (3, 1), (5, 2)] (OrdTree.node 703 721 36 20 [(2, 2), (3, 2)] (OrdTree.node 701 1401 700 2 [(2, 2), (5, 2), (7, 1)] (OrdTree.node 699 755 58 13 [(2, 1), (29, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 705 737 92 8 [(2, 2), (23, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 713 716 55 13 [(5, 1), (11, 1)] (OrdTree.node 711 781 78 10 [(2, 1), (3, 1), (13, 1)] (OrdTree.node 709 1417 708 2 [(2, 2), (3, 1), (59, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 715 721 60 12 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 727 848 121 7 [(11, 2)] (OrdTree.node 723 745 24 31 [(2, 3), (3, 1)] (OrdTree.node 721 766 51 15 [(3, 1), (17, 1)] (OrdTree.node 719 1078 359 3 [(359, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 725 841 140 6 [(2, 2), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 733 977 244 4 [(2, 2), (61, 1)] (OrdTree.node 731 785 56 14 [(2, 3), (7, 1)] (OrdTree.node 729 973 486 2 [(2, 1), (3, 5)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 735 757 84 9 [(2, 2), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 779 901 180 5 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 759 771 110 7 [(2, 1), (5, 1), (11, 1)] (OrdTree.node 749 955 318 3 [(2, 1), (3, 1), (53, 1)] (OrdTree.node 743 1114 371 3 [(7, 1), (53, 1)] (OrdTree.node 741 757 36 21 [(2, 2), (3, 2)] (OrdTree.node 739 985 246 4 [(2, 1), (3, 1), (41, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 747 985 246 4 [(2, 1), (3, 1), (41, 1)] (OrdTree.node 745 889 148 6 [(2, 2), (37, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 755 781 60 13 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 753 801 50 16 [(2, 1), (5, 2)] (OrdTree.node 751 1126 375 3 [(3, 1), (5, 3)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 757 1513 756 2 [(2, 2), (3, 3), (7, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 769 1153 384 3 [(2, 7), (3, 1)] (OrdTree.node 765 769 24 32 [(2, 3), (3, 1)] (OrdTree.node 763 793 36 22 [(2, 2), (3, 2)] (OrdTree.node 761 1141 380 3 [(2, 2), (5, 1), (19, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 767 1045 348 3 [(2, 2), (3, 1), (29, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 775 781 20 39 [(2, 2), (5, 1)] (OrdTree.node 773 1545 772 2 [(2, 2), (193, 1)] (OrdTree.node 771 785 16 49 [(2, 4)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 777 793 36 22 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 799 921 184 5 [(2, 3), (23, 1)] (OrdTree.node 789 1049 262 4 [(2, 1), (131, 1)] (OrdTree.node 785 833 52 16 [(2, 2), (13, 1)] (OrdTree.node 783 1009 252 4 [(2, 2), (3, 2), (7, 1)] (OrdTree.node 781 841 70 12 [(2, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 787 1573 786 2 [(2, 1), (3, 1), (131, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 795 833 52 16 [(2, 2), (13, 1)] (OrdTree.node 793 841 60 14 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 791 841 84 10 [(2, 2), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 797 1593 796 2 [(2, 2), (199, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 809 1213 404 3 [(2, 2), (101, 1)] (OrdTree.node 805 925 132 7 [(2, 2), (3, 1), (11, 1)] (OrdTree.node 803 811 90 9 [(2, 1), (3, 2), (5, 1)] (OrdTree.node 801 859 66 13 [(2, 1), (3, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 807 1073 268 4 [(2, 2), (67, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 815 973 324 3 [(2, 2), (3, 4)] (OrdTree.node 813 1081 270 4 [(2, 1), (3, 3), (5, 1)] (OrdTree.node 811 1081 270 4 [(2, 1), (3, 3), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 817 883 126 7 [(2, 1), (3, 2), (7, 1)] OrdTree.leaf OrdTree.leaf))))))
+/-- Every pair of `t0` is certified. -/
+def ok0 : PLift (okB t0 = true) := ⟨by decide +kernel⟩
 
-private def subTree5 : OrdTree :=
-  (OrdTree.node 901 937 104 9 [(2, 3), (13, 1)] (OrdTree.node 861 901 60 15 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 841 1625 812 2 [(2, 2), (7, 1), (29, 1)] (OrdTree.node 831 921 92 10 [(2, 2), (23, 1)] (OrdTree.node 825 841 20 42 [(2, 2), (5, 1)] (OrdTree.node 823 1234 411 3 [(3, 1), (137, 1)] (OrdTree.node 821 1641 820 2 [(2, 2), (5, 1), (41, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 829 1657 828 2 [(2, 2), (3, 2), (23, 1)] (OrdTree.node 827 1653 826 2 [(2, 1), (7, 1), (59, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 837 901 90 10 [(2, 1), (3, 2), (5, 1)] (OrdTree.node 835 997 332 3 [(2, 2), (83, 1)] (OrdTree.node 833 841 168 5 [(2, 3), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 839 1258 419 3 [(419, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 851 1189 396 3 [(2, 2), (3, 2), (11, 1)] (OrdTree.node 847 991 330 3 [(2, 1), (3, 1), (5, 1), (11, 1)] (OrdTree.node 845 937 156 6 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 843 911 70 13 [(2, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 849 941 94 10 [(2, 1), (47, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 857 1285 428 3 [(2, 2), (107, 1)] (OrdTree.node 855 865 36 24 [(2, 2), (3, 2)] (OrdTree.node 853 1705 852 2 [(2, 2), (3, 1), (71, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 859 1717 858 2 [(2, 1), (3, 1), (11, 1), (13, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 881 936 55 17 [(5, 1), (11, 1)] (OrdTree.node 871 925 132 7 [(2, 2), (3, 1), (11, 1)] (OrdTree.node 867 953 136 7 [(2, 3), (17, 1)] (OrdTree.node 865 1033 172 6 [(2, 2), (43, 1)] (OrdTree.node 863 1294 431 3 [(431, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 869 1171 390 3 [(2, 1), (3, 1), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 877 1753 876 2 [(2, 2), (3, 1), (73, 1)] (OrdTree.node 875 901 300 3 [(2, 2), (3, 1), (5, 2)] (OrdTree.node 873 913 48 19 [(2, 4), (3, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 879 1169 292 4 [(2, 2), (73, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 891 1081 270 4 [(2, 1), (3, 3), (5, 1)] (OrdTree.node 887 1330 443 3 [(443, 1)] (OrdTree.node 885 929 116 8 [(2, 2), (29, 1)] (OrdTree.node 883 1765 882 2 [(2, 1), (3, 2), (7, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 889 904 21 43 [(3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 897 925 132 7 [(2, 2), (3, 1), (11, 1)] (OrdTree.node 895 1069 356 3 [(2, 2), (89, 1)] (OrdTree.node 893 1243 414 3 [(2, 1), (3, 2), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 899 981 140 7 [(2, 2), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 943 1101 220 5 [(2, 2), (5, 1), (11, 1)] (OrdTree.node 923 1261 420 3 [(2, 2), (3, 1), (5, 1), (7, 1)] (OrdTree.node 913 1231 410 3 [(2, 1), (5, 1), (41, 1)] (OrdTree.node 907 1813 906 2 [(2, 1), (3, 1), (151, 1)] (OrdTree.node 905 1081 180 6 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 903 925 42 22 [(2, 1), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 911 1002 91 11 [(7, 1), (13, 1)] (OrdTree.node 909 1201 300 4 [(2, 2), (3, 1), (5, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 919 1072 153 7 [(3, 2), (17, 1)] (OrdTree.node 917 1171 390 3 [(2, 1), (3, 1), (5, 1), (13, 1)] (OrdTree.node 915 961 60 16 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 921 1021 102 10 [(2, 1), (3, 1), (17, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 933 1241 310 4 [(2, 1), (5, 1), (31, 1)] (OrdTree.node 929 1393 464 3 [(2, 4), (29, 1)] (OrdTree.node 927 1021 102 10 [(2, 1), (3, 1), (17, 1)] (OrdTree.node 925 1081 180 6 [(2, 2), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 931 1009 126 8 [(2, 1), (3, 2), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 939 1093 156 7 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 937 1054 117 9 [(3, 2), (13, 1)] (OrdTree.node 935 961 40 24 [(2, 3), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 941 1881 940 2 [(2, 2), (5, 1), (47, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 963 1273 318 4 [(2, 1), (3, 1), (53, 1)] (OrdTree.node 953 1021 68 15 [(2, 2), (17, 1)] (OrdTree.node 949 973 36 27 [(2, 2), (3, 2)] (OrdTree.node 947 1893 946 2 [(2, 1), (11, 1), (43, 1)] (OrdTree.node 945 973 36 27 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 951 1265 316 4 [(2, 2), (79, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 959 1021 204 5 [(2, 2), (3, 1), (17, 1)] (OrdTree.node 957 981 140 7 [(2, 2), (5, 1), (7, 1)] (OrdTree.node 955 1141 380 3 [(2, 2), (5, 1), (19, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 961 1086 155 7 [(5, 1), (31, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 973 1105 138 8 [(2, 1), (3, 1), (23, 1)] (OrdTree.node 969 1009 72 14 [(2, 3), (3, 2)] (OrdTree.node 967 1450 483 3 [(3, 1), (7, 1), (23, 1)] (OrdTree.node 965 1057 96 11 [(2, 5), (3, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 971 1165 194 6 [(2, 1), (97, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 979 991 110 9 [(2, 1), (5, 1), (11, 1)] (OrdTree.node 977 1465 488 3 [(2, 3), (61, 1)] (OrdTree.node 975 1021 60 17 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 981 1009 36 28 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf))))))
+/-- Certificate pairs, part 1. -/
+def t1 : List (Nat × Nat) := [
+  (1035, 1057), (1037, 1081), (1039, 1558), (1041, 1385), (1043, 1333), (1045, 1081), (1047, 1393),
+  (1049, 1311), (1051, 1401), (1053, 1081), (1055, 1261), (1057, 1066), (1059, 1145), (1061, 2121),
+  (1063, 1594), (1065, 1121), (1067, 1201), (1069, 1425), (1071, 1081), (1073, 1261), (1075, 1121),
+  (1077, 1433), (1079, 1477), (1081, 1266), (1083, 1369), (1085, 1141), (1087, 1630), (1089, 1321),
+  (1091, 2181), (1093, 1457), (1095, 1117), (1097, 1371), (1099, 1249), (1101, 1465), (1103, 1132),
+  (1105, 1129), (1107, 1261), (1109, 2217), (1111, 1201), (1113, 1249), (1115, 1185), (1117, 2233),
+  (1119, 1489), (1121, 1567), (1123, 2245), (1125, 1201), (1127, 1156), (1129, 1693), (1131, 1177),
+  (1133, 1531), (1135, 1357), (1137, 1513), (1139, 1321), (1141, 1297), (1143, 1177), (1145, 1217),
+  (1147, 1261), (1149, 1529), (1151, 1726), (1153, 1441), (1155, 1201), (1157, 1189), (1159, 1261),
+  (1161, 1261), (1163, 1329), (1165, 1277), (1167, 1553), (1169, 1246), (1171, 2341), (1173, 1233),
+  (1175, 1381), (1177, 1591), (1179, 1561), (1181, 1417), (1183, 1249), (1185, 1249), (1187, 2373),
+  (1189, 1261), (1191, 1233), (1193, 1491), (1195, 1429), (1197, 1207), (1199, 1261), (1201, 1501),
+  (1203, 1401), (1205, 1225), (1207, 1401), (1209, 1261), (1211, 1549), (1213, 2425), (1215, 1297),
+  (1217, 1369), (1219, 1717), (1221, 1261), (1223, 1834), (1225, 1261), (1227, 1429), (1229, 2457),
+  (1231, 1846), (1233, 1429), (1235, 1261), (1237, 2473), (1239, 1393), (1241, 1297), (1243, 1261),
+  (1245, 1313), (1247, 1261), (1249, 1405), (1251, 1381), (1253, 1603), (1255, 1301), (1257, 1673),
+  (1259, 2517), (1261, 1297), (1263, 1681), (1265, 1321), (1267, 1441), (1269, 1657), (1271, 1281),
+  (1273, 1387), (1275, 1281), (1277, 2553), (1279, 1918), (1281, 1321), (1283, 2565), (1285, 1297),
+  (1287, 1321), (1289, 1450), (1291, 2581), (1293, 1377), (1295, 1297), (1297, 1945), (1299, 1369),
+  (1301, 2601), (1303, 1954), (1305, 1345), (1307, 2613), (1309, 1321), (1311, 1387), (1313, 1501),
+  (1315, 1573), (1317, 1461), (1319, 1978), (1321, 1381), (1323, 1387), (1325, 1561), (1327, 1548),
+  (1329, 1769), (1331, 2421), (1333, 1401), (1335, 1365), (1337, 1426), (1339, 1429), (1341, 1777),
+  (1343, 1561), (1345, 1609), (1347, 1569), (1349, 1891), (1351, 1441), (1353, 1361), (1355, 1621),
+  (1357, 1915), (1359, 1381), (1361, 2041), (1363, 1933), (1365, 1369), (1367, 2050), (1369, 2665),
+  (1371, 1445), (1373, 2745), (1375, 1401), (1377, 1513), (1379, 1765), (1381, 2761), (1383, 1841),
+  (1385, 1473), (1387, 1405), (1389, 1849), (1391, 1909), (1393, 1486), (1395, 1441), (1397, 1401),
+  (1399, 1632), (1401, 1865), (1403, 1981), (1405, 1541), (1407, 1453), (1409, 2113), (1411, 1641),
+  (1413, 1561), (1415, 1505), (1417, 1441), (1419, 1471), (1421, 1429), (1423, 1660), (1425, 1441),
+  (1427, 2853), (1429, 1513), (1431, 1873), (1433, 1612), (1435, 1441), (1437, 1913), (1439, 2158),
+  (1441, 1561), (1443, 1477), (1445, 1497), (1447, 2170), (1449, 1453), (1451, 2901), (1453, 2905),
+  (1455, 1489), (1457, 1496), (1459, 1945), (1461, 1945), (1463, 1531), (1465, 1753), (1467, 1621),
+  (1469, 1513), (1471, 1716), (1473, 1961), (1475, 1741), (1477, 1681), (1479, 1513), (1481, 1851),
+  (1483, 2965), (1485, 1621), (1487, 2230), (1489, 2233), (1491, 1681), (1493, 2985), (1495, 1585),
+  (1497, 1661), (1499, 2997), (1501, 1639), (1503, 1993), (1505, 1513), (1507, 1701), (1509, 2009),
+  (1511, 2266), (1513, 1585), (1515, 1601), (1517, 1621), (1519, 1576), (1521, 1561), (1523, 3045),
+  (1525, 1561), (1527, 2033), (1529, 2071), (1531, 3061), (1533, 1549), (1535, 1633), (1537, 1821),
+  (1539, 1567), (1541, 1585), (1543, 2314), (1545, 1633), (1547, 1561), (1549, 3097), (1551, 1611),
+  (1553, 1747)]
 
-private def subTree6 : OrdTree :=
-  (OrdTree.node 1065 1121 140 8 [(2, 2), (5, 1), (7, 1)] (OrdTree.node 1025 1041 20 52 [(2, 2), (5, 1)] (OrdTree.node 1005 1057 132 8 [(2, 2), (3, 1), (11, 1)] (OrdTree.node 995 1189 396 3 [(2, 2), (3, 2), (11, 1)] (OrdTree.node 989 1079 154 7 [(2, 1), (7, 1), (11, 1)] (OrdTree.node 987 1105 138 8 [(2, 1), (3, 1), (23, 1)] (OrdTree.node 985 1177 196 6 [(2, 2), (7, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 993 1021 30 34 [(2, 1), (3, 1), (5, 1)] (OrdTree.node 991 1486 495 3 [(3, 2), (5, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1001 1021 60 17 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 999 1009 36 28 [(2, 2), (3, 2)] (OrdTree.node 997 1329 332 4 [(2, 2), (83, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1003 1161 232 5 [(2, 3), (29, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1015 1093 84 13 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 1011 1051 42 25 [(2, 1), (3, 1), (7, 1)] (OrdTree.node 1009 1513 504 3 [(2, 3), (3, 2), (7, 1)] (OrdTree.node 1007 1405 468 3 [(2, 2), (3, 2), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1013 1105 92 12 [(2, 2), (23, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1021 1361 340 4 [(2, 2), (5, 1), (17, 1)] (OrdTree.node 1019 2037 1018 2 [(2, 1), (509, 1)] (OrdTree.node 1017 1093 84 13 [(2, 2), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1023 1031 10 103 [(2, 1), (5, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 1045 1081 180 6 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 1035 1057 132 8 [(2, 2), (3, 1), (11, 1)] (OrdTree.node 1031 1546 515 3 [(5, 1), (103, 1)] (OrdTree.node 1029 1177 294 4 [(2, 1), (3, 1), (7, 2)] (OrdTree.node 1027 1093 156 7 [(2, 2), (3, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1033 1291 258 5 [(2, 1), (3, 1), (43, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1041 1385 346 4 [(2, 1), (173, 1)] (OrdTree.node 1039 1558 519 3 [(3, 1), (173, 1)] (OrdTree.node 1037 1081 120 9 [(2, 3), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1043 1333 444 3 [(2, 2), (3, 1), (37, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1055 1261 420 3 [(2, 2), (3, 1), (5, 1), (7, 1)] (OrdTree.node 1051 1401 350 4 [(2, 1), (5, 2), (7, 1)] (OrdTree.node 1049 1311 262 5 [(2, 1), (131, 1)] (OrdTree.node 1047 1393 348 4 [(2, 2), (3, 1), (29, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1053 1081 108 10 [(2, 2), (3, 3)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1061 2121 1060 2 [(2, 2), (5, 1), (53, 1)] (OrdTree.node 1059 1145 88 13 [(2, 3), (11, 1)] (OrdTree.node 1057 1066 15 71 [(3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1063 1594 531 3 [(3, 2), (59, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 1107 1261 180 7 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 1087 1630 543 3 [(3, 1), (181, 1)] (OrdTree.node 1077 1433 358 4 [(2, 1), (179, 1)] (OrdTree.node 1071 1081 24 45 [(2, 3), (3, 1)] (OrdTree.node 1069 1425 356 4 [(2, 2), (89, 1)] (OrdTree.node 1067 1201 240 5 [(2, 4), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1075 1121 140 8 [(2, 2), (5, 1), (7, 1)] (OrdTree.node 1073 1261 252 5 [(2, 2), (3, 2), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1083 1369 342 4 [(2, 1), (3, 2), (19, 1)] (OrdTree.node 1081 1266 253 5 [(11, 1), (23, 1)] (OrdTree.node 1079 1477 492 3 [(2, 2), (3, 1), (41, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1085 1141 60 19 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1097 1371 274 5 [(2, 1), (137, 1)] (OrdTree.node 1093 1457 364 4 [(2, 2), (7, 1), (13, 1)] (OrdTree.node 1091 2181 1090 2 [(2, 1), (5, 1), (109, 1)] (OrdTree.node 1089 1321 330 4 [(2, 1), (3, 1), (5, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1095 1117 36 31 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1103 1132 29 39 [(29, 1)] (OrdTree.node 1101 1465 366 4 [(2, 1), (3, 1), (61, 1)] (OrdTree.node 1099 1249 156 8 [(2, 2), (3, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1105 1129 24 47 [(2, 3), (3, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 1127 1156 231 5 [(3, 1), (7, 1), (11, 1)] (OrdTree.node 1117 2233 1116 2 [(2, 2), (3, 2), (31, 1)] (OrdTree.node 1113 1249 156 8 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 1111 1201 100 12 [(2, 2), (5, 2)] (OrdTree.node 1109 2217 1108 2 [(2, 2), (277, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1115 1185 148 8 [(2, 2), (37, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1123 2245 1122 2 [(2, 1), (3, 1), (11, 1), (17, 1)] (OrdTree.node 1121 1567 522 3 [(2, 1), (3, 2), (29, 1)] (OrdTree.node 1119 1489 372 4 [(2, 2), (3, 1), (31, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1125 1201 300 4 [(2, 2), (3, 1), (5, 2)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1137 1513 378 4 [(2, 1), (3, 3), (7, 1)] (OrdTree.node 1133 1531 510 3 [(2, 1), (3, 1), (5, 1), (17, 1)] (OrdTree.node 1131 1177 84 14 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 1129 1693 564 3 [(2, 2), (3, 1), (47, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1135 1357 452 3 [(2, 2), (113, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1143 1177 42 28 [(2, 1), (3, 1), (7, 1)] (OrdTree.node 1141 1297 162 8 [(2, 1), (3, 4)] (OrdTree.node 1139 1321 264 5 [(2, 3), (3, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1145 1217 76 16 [(2, 2), (19, 1)] OrdTree.leaf OrdTree.leaf))))))
+/-- Every pair of `t1` is certified. -/
+def ok1 : PLift (okB t1 = true) := ⟨by decide +kernel⟩
 
-private def subTree7 : OrdTree :=
-  (OrdTree.node 1229 2457 1228 2 [(2, 2), (307, 1)] (OrdTree.node 1189 1261 140 9 [(2, 2), (5, 1), (7, 1)] (OrdTree.node 1169 1246 249 5 [(3, 1), (83, 1)] (OrdTree.node 1159 1261 180 7 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 1153 1441 288 5 [(2, 5), (3, 2)] (OrdTree.node 1151 1726 575 3 [(5, 2), (23, 1)] (OrdTree.node 1149 1529 382 4 [(2, 1), (191, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1157 1189 132 9 [(2, 2), (3, 1), (11, 1)] (OrdTree.node 1155 1201 60 20 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1165 1277 116 11 [(2, 2), (29, 1)] (OrdTree.node 1163 1329 166 8 [(2, 1), (83, 1)] (OrdTree.node 1161 1261 126 10 [(2, 1), (3, 2), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1167 1553 388 4 [(2, 2), (97, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1179 1561 390 4 [(2, 1), (3, 1), (5, 1), (13, 1)] (OrdTree.node 1175 1381 460 3 [(2, 2), (5, 1), (23, 1)] (OrdTree.node 1173 1233 88 14 [(2, 3), (11, 1)] (OrdTree.node 1171 2341 1170 2 [(2, 1), (3, 2), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1177 1591 530 3 [(2, 1), (5, 1), (53, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1185 1249 156 8 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 1183 1249 156 8 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 1181 1417 236 6 [(2, 2), (59, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1187 2373 1186 2 [(2, 1), (593, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 1209 1261 60 21 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 1199 1261 180 7 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 1195 1429 476 3 [(2, 2), (7, 1), (17, 1)] (OrdTree.node 1193 1491 298 5 [(2, 1), (149, 1)] (OrdTree.node 1191 1233 44 28 [(2, 2), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1197 1207 18 67 [(2, 1), (3, 2)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1205 1225 24 51 [(2, 3), (3, 1)] (OrdTree.node 1203 1401 200 7 [(2, 3), (5, 2)] (OrdTree.node 1201 1501 300 5 [(2, 2), (3, 1), (5, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1207 1401 280 5 [(2, 3), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1219 1717 572 3 [(2, 2), (11, 1), (13, 1)] (OrdTree.node 1215 1297 324 4 [(2, 2), (3, 4)] (OrdTree.node 1213 2425 1212 2 [(2, 2), (3, 1), (101, 1)] (OrdTree.node 1211 1549 516 3 [(2, 2), (3, 1), (43, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1217 1369 152 9 [(2, 3), (19, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1225 1261 420 3 [(2, 2), (3, 1), (5, 1), (7, 1)] (OrdTree.node 1223 1834 611 3 [(13, 1), (47, 1)] (OrdTree.node 1221 1261 180 7 [(2, 2), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1227 1429 204 7 [(2, 2), (3, 1), (17, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 1271 1281 20 64 [(2, 2), (5, 1)] (OrdTree.node 1251 1381 138 10 [(2, 1), (3, 1), (23, 1)] (OrdTree.node 1241 1297 72 18 [(2, 3), (3, 2)] (OrdTree.node 1235 1261 36 35 [(2, 2), (3, 2)] (OrdTree.node 1233 1429 204 7 [(2, 2), (3, 1), (17, 1)] (OrdTree.node 1231 1846 615 3 [(3, 1), (5, 1), (41, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1239 1393 174 8 [(2, 1), (3, 1), (29, 1)] (OrdTree.node 1237 2473 1236 2 [(2, 2), (3, 1), (103, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1247 1261 28 45 [(2, 2), (7, 1)] (OrdTree.node 1245 1313 164 8 [(2, 2), (41, 1)] (OrdTree.node 1243 1261 140 9 [(2, 2), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1249 1405 156 9 [(2, 2), (3, 1), (13, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1261 1297 48 27 [(2, 4), (3, 1)] (OrdTree.node 1257 1673 418 4 [(2, 1), (11, 1), (19, 1)] (OrdTree.node 1255 1301 100 13 [(2, 2), (5, 2)] (OrdTree.node 1253 1603 534 3 [(2, 1), (3, 1), (89, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1259 2517 1258 2 [(2, 1), (17, 1), (37, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1267 1441 180 8 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 1265 1321 220 6 [(2, 2), (5, 1), (11, 1)] (OrdTree.node 1263 1681 420 4 [(2, 2), (3, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1269 1657 414 4 [(2, 1), (3, 2), (23, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 1291 2581 1290 2 [(2, 1), (3, 1), (5, 1), (43, 1)] (OrdTree.node 1281 1321 60 22 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 1277 2553 1276 2 [(2, 2), (11, 1), (29, 1)] (OrdTree.node 1275 1281 40 32 [(2, 3), (5, 1)] (OrdTree.node 1273 1387 198 7 [(2, 1), (3, 2), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1279 1918 639 3 [(3, 2), (71, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1287 1321 60 22 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 1285 1297 16 81 [(2, 4)] (OrdTree.node 1283 2565 1282 2 [(2, 1), (641, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1289 1450 161 9 [(7, 1), (23, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1301 2601 1300 2 [(2, 2), (5, 2), (13, 1)] (OrdTree.node 1297 1945 648 3 [(2, 3), (3, 4)] (OrdTree.node 1295 1297 36 36 [(2, 2), (3, 2)] (OrdTree.node 1293 1377 86 16 [(2, 1), (43, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1299 1369 72 19 [(2, 3), (3, 2)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1307 2613 1306 2 [(2, 1), (653, 1)] (OrdTree.node 1305 1345 84 16 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 1303 1954 651 3 [(3, 1), (7, 1), (31, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1309 1321 120 11 [(2, 3), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf))))))
+/-- Certificate pairs, part 2. -/
+def t2 : List (Nat × Nat) := [
+  (1555, 1861), (1557, 2065), (1559, 2338), (1561, 1666), (1563, 1821), (1565, 1717), (1567, 2350),
+  (1569, 2089), (1571, 3141), (1573, 1981), (1575, 1621), (1577, 2215), (1579, 2105), (1581, 1601),
+  (1583, 2374), (1585, 1897), (1587, 2025), (1589, 2035), (1591, 1765), (1593, 2089), (1595, 1681),
+  (1597, 2129), (1599, 1621), (1601, 2001), (1603, 1825), (1605, 1697), (1607, 2410), (1609, 1810),
+  (1611, 2137), (1613, 1665), (1615, 1657), (1617, 1681), (1619, 3237), (1621, 3241), (1623, 2161),
+  (1625, 1801), (1627, 2169), (1629, 1801), (1631, 1654), (1633, 1926), (1635, 1657), (1637, 3273),
+  (1639, 2221), (1641, 2185), (1643, 1821), (1645, 1657), (1647, 1801), (1649, 1681), (1651, 1681),
+  (1653, 1765), (1655, 1681), (1657, 1749), (1659, 1717), (1661, 1681), (1663, 2494), (1665, 1693),
+  (1667, 3333), (1669, 3337), (1671, 2225), (1673, 1786), (1675, 1981), (1677, 1681), (1679, 1684),
+  (1681, 2461), (1683, 1801), (1685, 1765), (1687, 1705), (1689, 2249), (1691, 1783), (1693, 3385),
+  (1695, 1709), (1697, 2545), (1699, 2265), (1701, 1783), (1703, 2341), (1705, 1721), (1707, 1989),
+  (1709, 1953), (1711, 2437), (1713, 1825), (1715, 1765), (1717, 1801), (1719, 2281), (1721, 1936),
+  (1723, 2297), (1725, 1761), (1727, 1821), (1729, 1765), (1731, 1873), (1733, 3465), (1735, 2077),
+  (1737, 1825), (1739, 2485), (1741, 3481), (1743, 1969), (1745, 2089), (1747, 3493), (1749, 1821),
+  (1751, 2041), (1753, 1899), (1755, 1765), (1757, 1801), (1759, 2638), (1761, 2345), (1763, 1821),
+  (1765, 1849), (1767, 1801), (1769, 2101), (1771, 1981), (1773, 2353), (1775, 1821), (1777, 1851),
+  (1779, 1925), (1781, 1837), (1783, 2674), (1785, 1801), (1787, 3573), (1789, 2385), (1791, 1981),
+  (1793, 2431), (1795, 2149), (1797, 2393), (1799, 1825), (1801, 1826), (1803, 1851), (1805, 2053),
+  (1807, 1933), (1809, 1981), (1811, 2173), (1813, 2017), (1815, 1981), (1817, 2146), (1819, 2121),
+  (1821, 2425), (1823, 2734), (1825, 1981), (1827, 1849), (1829, 2031), (1831, 2136), (1833, 1933),
+  (1835, 2197), (1837, 2491), (1839, 2449), (1841, 1966), (1843, 1873), (1845, 1861), (1847, 2770),
+  (1849, 2409), (1851, 2003), (1853, 1873), (1855, 1873), (1857, 2473), (1859, 2341), (1861, 3721),
+  (1863, 2377), (1865, 2233), (1867, 3733), (1869, 1915), (1871, 2806), (1873, 2809), (1875, 2001),
+  (1877, 3753), (1879, 2818), (1881, 1891), (1883, 2413), (1885, 1933), (1887, 1945), (1889, 2361),
+  (1891, 1921), (1893, 1981), (1895, 2269), (1897, 2026), (1899, 2101), (1901, 3801), (1903, 2581),
+  (1905, 1933), (1907, 3813), (1909, 2707), (1911, 1933), (1913, 2152), (1915, 2293), (1917, 2521),
+  (1919, 2701), (1921, 1961), (1923, 1985), (1925, 1981), (1927, 2301), (1929, 2141), (1931, 3861),
+  (1933, 2577), (1935, 2017), (1937, 2221), (1939, 2209), (1941, 2585), (1943, 2773), (1945, 2329),
+  (1947, 2031), (1949, 3897), (1951, 2926), (1953, 1981), (1955, 2025), (1957, 2143), (1959, 2609),
+  (1961, 2341), (1963, 1981), (1965, 2081), (1967, 2101), (1969, 2671), (1971, 1981), (1973, 3945)]
 
-private def subTree8 : OrdTree :=
-  (OrdTree.node 1393 1486 99 15 [(3, 2), (11, 1)] (OrdTree.node 1353 1361 20 68 [(2, 2), (5, 1)] (OrdTree.node 1333 1401 70 20 [(2, 1), (5, 1), (7, 1)] (OrdTree.node 1323 1387 126 11 [(2, 1), (3, 2), (7, 1)] (OrdTree.node 1317 1461 146 10 [(2, 1), (73, 1)] (OrdTree.node 1315 1573 524 3 [(2, 2), (131, 1)] (OrdTree.node 1313 1501 300 5 [(2, 2), (3, 1), (5, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1321 1381 60 23 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 1319 1978 659 3 [(659, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1329 1769 442 4 [(2, 1), (13, 1), (17, 1)] (OrdTree.node 1327 1548 221 7 [(13, 1), (17, 1)] (OrdTree.node 1325 1561 260 6 [(2, 2), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1331 2421 1210 2 [(2, 1), (5, 1), (11, 2)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1343 1561 312 5 [(2, 3), (3, 1), (13, 1)] (OrdTree.node 1339 1429 204 7 [(2, 2), (3, 1), (17, 1)] (OrdTree.node 1337 1426 285 5 [(3, 1), (5, 1), (19, 1)] (OrdTree.node 1335 1365 44 31 [(2, 2), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1341 1777 444 4 [(2, 2), (3, 1), (37, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1349 1891 630 3 [(2, 1), (3, 2), (5, 1), (7, 1)] (OrdTree.node 1347 1569 224 7 [(2, 5), (7, 1)] (OrdTree.node 1345 1609 268 6 [(2, 2), (67, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1351 1441 96 15 [(2, 5), (3, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 1373 2745 1372 2 [(2, 2), (7, 3)] (OrdTree.node 1363 1933 644 3 [(2, 2), (7, 1), (23, 1)] (OrdTree.node 1359 1381 30 46 [(2, 1), (3, 1), (5, 1)] (OrdTree.node 1357 1915 638 3 [(2, 1), (11, 1), (29, 1)] (OrdTree.node 1355 1621 540 3 [(2, 2), (3, 3), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1361 2041 680 3 [(2, 3), (5, 1), (17, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1369 2665 1332 2 [(2, 2), (3, 2), (37, 1)] (OrdTree.node 1367 2050 683 3 [(683, 1)] (OrdTree.node 1365 1369 12 114 [(2, 2), (3, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1371 1445 76 19 [(2, 2), (19, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1383 1841 460 4 [(2, 2), (5, 1), (23, 1)] (OrdTree.node 1379 1765 588 3 [(2, 2), (3, 1), (7, 2)] (OrdTree.node 1377 1513 216 7 [(2, 3), (3, 3)] (OrdTree.node 1375 1401 100 14 [(2, 2), (5, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1381 2761 1380 2 [(2, 2), (3, 1), (5, 1), (23, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1389 1849 462 4 [(2, 1), (3, 1), (7, 1), (11, 1)] (OrdTree.node 1387 1405 18 78 [(2, 1), (3, 2)] (OrdTree.node 1385 1473 92 16 [(2, 2), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1391 1909 636 3 [(2, 2), (3, 1), (53, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 1435 1441 60 24 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 1415 1505 188 8 [(2, 2), (47, 1)] (OrdTree.node 1405 1541 140 11 [(2, 2), (5, 1), (7, 1)] (OrdTree.node 1399 1632 233 7 [(233, 1)] (OrdTree.node 1397 1401 70 20 [(2, 1), (5, 1), (7, 1)] (OrdTree.node 1395 1441 60 24 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1403 1981 660 3 [(2, 2), (3, 1), (5, 1), (11, 1)] (OrdTree.node 1401 1865 466 4 [(2, 1), (233, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1411 1641 328 5 [(2, 3), (41, 1)] (OrdTree.node 1409 2113 704 3 [(2, 6), (11, 1)] (OrdTree.node 1407 1453 66 22 [(2, 1), (3, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1413 1561 156 10 [(2, 2), (3, 1), (13, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1425 1441 180 8 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 1421 1429 84 17 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 1419 1471 70 21 [(2, 1), (5, 1), (7, 1)] (OrdTree.node 1417 1441 36 40 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1423 1660 237 7 [(3, 1), (79, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1431 1873 468 4 [(2, 2), (3, 2), (13, 1)] (OrdTree.node 1429 1513 84 18 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 1427 2853 1426 2 [(2, 1), (23, 1), (31, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1433 1612 179 9 [(179, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 1455 1489 48 31 [(2, 4), (3, 1)] (OrdTree.node 1445 1497 136 11 [(2, 3), (17, 1)] (OrdTree.node 1441 1561 130 12 [(2, 1), (5, 1), (13, 1)] (OrdTree.node 1439 2158 719 3 [(719, 1)] (OrdTree.node 1437 1913 478 4 [(2, 1), (239, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1443 1477 36 41 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1451 2901 1450 2 [(2, 1), (5, 2), (29, 1)] (OrdTree.node 1449 1453 66 22 [(2, 1), (3, 1), (11, 1)] (OrdTree.node 1447 2170 723 3 [(3, 1), (241, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1453 2905 1452 2 [(2, 2), (3, 1), (11, 2)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1465 1753 292 6 [(2, 2), (73, 1)] (OrdTree.node 1461 1945 486 4 [(2, 1), (3, 5)] (OrdTree.node 1459 1945 486 4 [(2, 1), (3, 5)] (OrdTree.node 1457 1496 115 13 [(5, 1), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1463 1531 90 17 [(2, 1), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1471 1716 245 7 [(5, 1), (7, 2)] (OrdTree.node 1469 1513 84 18 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 1467 1621 162 10 [(2, 1), (3, 4)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1473 1961 490 4 [(2, 1), (5, 1), (7, 2)] OrdTree.leaf OrdTree.leaf))))))
+/-- Every pair of `t2` is certified. -/
+def ok2 : PLift (okB t2 = true) := ⟨by decide +kernel⟩
 
-private def subTree9 : OrdTree :=
-  (OrdTree.node 1557 2065 516 4 [(2, 2), (3, 1), (43, 1)] (OrdTree.node 1517 1621 180 9 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 1497 1661 166 10 [(2, 1), (83, 1)] (OrdTree.node 1487 2230 743 3 [(743, 1)] (OrdTree.node 1481 1851 370 5 [(2, 1), (5, 1), (37, 1)] (OrdTree.node 1479 1513 56 27 [(2, 3), (7, 1)] (OrdTree.node 1477 1681 210 8 [(2, 1), (3, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1485 1621 180 9 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 1483 2965 1482 2 [(2, 1), (3, 1), (13, 1), (19, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1493 2985 1492 2 [(2, 2), (373, 1)] (OrdTree.node 1491 1681 210 8 [(2, 1), (3, 1), (5, 1), (7, 1)] (OrdTree.node 1489 2233 744 3 [(2, 3), (3, 1), (31, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1495 1585 132 12 [(2, 2), (3, 1), (11, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1507 1701 340 5 [(2, 2), (5, 1), (17, 1)] (OrdTree.node 1503 1993 498 4 [(2, 1), (3, 1), (83, 1)] (OrdTree.node 1501 1639 234 7 [(2, 1), (3, 2), (13, 1)] (OrdTree.node 1499 2997 1498 2 [(2, 1), (7, 1), (107, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1505 1513 84 18 [(2, 2), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1513 1585 88 18 [(2, 3), (11, 1)] (OrdTree.node 1511 2266 755 3 [(5, 1), (151, 1)] (OrdTree.node 1509 2009 502 4 [(2, 1), (251, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1515 1601 100 16 [(2, 2), (5, 2)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 1537 1821 364 5 [(2, 2), (7, 1), (13, 1)] (OrdTree.node 1527 2033 508 4 [(2, 2), (127, 1)] (OrdTree.node 1523 3045 1522 2 [(2, 1), (761, 1)] (OrdTree.node 1521 1561 156 10 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 1519 1576 105 15 [(3, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1525 1561 60 26 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1533 1549 18 86 [(2, 1), (3, 2)] (OrdTree.node 1531 3061 1530 2 [(2, 1), (3, 2), (5, 1), (17, 1)] (OrdTree.node 1529 2071 690 3 [(2, 1), (3, 1), (5, 1), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1535 1633 204 8 [(2, 2), (3, 1), (17, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1547 1561 24 65 [(2, 3), (3, 1)] (OrdTree.node 1543 2314 771 3 [(3, 1), (257, 1)] (OrdTree.node 1541 1585 66 24 [(2, 1), (3, 1), (11, 1)] (OrdTree.node 1539 1567 54 29 [(2, 1), (3, 3)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1545 1633 204 8 [(2, 2), (3, 1), (17, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1553 1747 194 9 [(2, 1), (97, 1)] (OrdTree.node 1551 1611 230 7 [(2, 1), (5, 1), (23, 1)] (OrdTree.node 1549 3097 1548 2 [(2, 2), (3, 2), (43, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1555 1861 620 3 [(2, 2), (5, 1), (31, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 1599 1621 60 27 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 1579 2105 526 4 [(2, 1), (263, 1)] (OrdTree.node 1569 2089 522 4 [(2, 1), (3, 2), (29, 1)] (OrdTree.node 1563 1821 260 7 [(2, 2), (5, 1), (13, 1)] (OrdTree.node 1561 1666 111 15 [(3, 1), (37, 1)] (OrdTree.node 1559 2338 779 3 [(19, 1), (41, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1567 2350 783 3 [(3, 3), (29, 1)] (OrdTree.node 1565 1717 156 11 [(2, 2), (3, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1575 1621 60 27 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 1573 1981 660 3 [(2, 2), (3, 1), (5, 1), (11, 1)] (OrdTree.node 1571 3141 1570 2 [(2, 1), (5, 1), (157, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1577 2215 738 3 [(2, 1), (3, 2), (41, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1589 2035 678 3 [(2, 1), (3, 1), (113, 1)] (OrdTree.node 1585 1897 316 6 [(2, 2), (79, 1)] (OrdTree.node 1583 2374 791 3 [(7, 1), (113, 1)] (OrdTree.node 1581 1601 40 40 [(2, 3), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1587 2025 506 4 [(2, 1), (11, 1), (23, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1595 1681 140 12 [(2, 2), (5, 1), (7, 1)] (OrdTree.node 1593 2089 522 4 [(2, 1), (3, 2), (29, 1)] (OrdTree.node 1591 1765 252 7 [(2, 2), (3, 2), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1597 2129 532 4 [(2, 2), (7, 1), (19, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 1619 3237 1618 2 [(2, 1), (809, 1)] (OrdTree.node 1609 1810 201 9 [(3, 1), (67, 1)] (OrdTree.node 1605 1697 212 8 [(2, 2), (53, 1)] (OrdTree.node 1603 1825 228 8 [(2, 2), (3, 1), (19, 1)] (OrdTree.node 1601 2001 400 5 [(2, 4), (5, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1607 2410 803 3 [(11, 1), (73, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1615 1657 72 23 [(2, 3), (3, 2)] (OrdTree.node 1613 1665 52 32 [(2, 2), (13, 1)] (OrdTree.node 1611 2137 534 4 [(2, 1), (3, 1), (89, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1617 1681 210 8 [(2, 1), (3, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1629 1801 180 10 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 1625 1801 300 6 [(2, 2), (3, 1), (5, 2)] (OrdTree.node 1623 2161 540 4 [(2, 2), (3, 3), (5, 1)] (OrdTree.node 1621 3241 1620 2 [(2, 2), (3, 4), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1627 2169 542 4 [(2, 1), (271, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1635 1657 36 46 [(2, 2), (3, 2)] (OrdTree.node 1633 1926 385 5 [(5, 1), (7, 1), (11, 1)] (OrdTree.node 1631 1654 87 19 [(3, 1), (29, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1637 3273 1636 2 [(2, 2), (409, 1)] OrdTree.leaf OrdTree.leaf))))))
+/-- Certificate pairs, part 3. -/
+def t3 : List (Nat × Nat) := [
+  (1975, 2341), (1977, 2633), (1979, 3957), (1981, 2257), (1983, 2641), (1985, 2025), (1987, 3973),
+  (1989, 1993), (1991, 2161), (1993, 2989), (1995, 2017), (1997, 3993), (1999, 2332), (2001, 2157),
+  (2003, 2289), (2009, 2101), (2017, 2353), (2025, 2161), (2031, 2705), (2033, 2863), (2035, 2161),
+  (2037, 2065), (2041, 2185), (2053, 4105), (2065, 2089), (2071, 2089), (2077, 2311), (2081, 3121),
+  (2089, 2118), (2101, 2281), (2105, 2521), (2113, 2157), (2121, 2401), (2129, 2661), (2137, 3205),
+  (2141, 4281), (2143, 2194), (2149, 2245), (2157, 2873), (2161, 3241), (2169, 2185), (2173, 2341),
+  (2181, 2421), (2185, 2377), (2197, 4057), (2209, 3244), (2215, 2653), (2217, 2461), (2221, 4441),
+  (2225, 2421), (2233, 2521), (2245, 2465), (2249, 2581), (2257, 2341), (2265, 2281), (2269, 4537),
+  (2281, 2471), (2289, 2305), (2293, 4585), (2297, 3445), (2301, 2437), (2305, 2761), (2311, 3466),
+  (2329, 2449), (2341, 3121), (2345, 2377), (2353, 2521), (2361, 3145), (2373, 2437), (2377, 3565),
+  (2385, 2497), (2393, 2991), (2401, 3088), (2409, 2431), (2413, 2521), (2421, 3217), (2425, 2641),
+  (2431, 2521), (2437, 4873), (2449, 2536), (2457, 2485), (2461, 3499), (2465, 2521), (2471, 2641),
+  (2473, 3091), (2485, 2521), (2491, 3589), (2497, 3391), (2517, 3353), (2521, 3781), (2545, 3049),
+  (2553, 2773), (2565, 2593), (2577, 3433), (2581, 2773), (2585, 2761), (2593, 2674), (2601, 2857),
+  (2609, 3913), (2613, 2641), (2633, 3949), (2641, 2899), (2653, 3025), (2661, 3545), (2665, 2701),
+  (2671, 3116), (2701, 2737), (2705, 3241), (2707, 5413), (2737, 2905), (2745, 2761), (2761, 2801),
+  (2773, 4003), (2801, 4201), (2809, 5513), (2853, 3793), (2857, 2959), (2863, 3061), (2873, 3121),
+  (2899, 3109), (2901, 3865), (2905, 2953), (2953, 3445), (2959, 4021), (2965, 3109), (2985, 3169),
+  (2989, 3361), (2991, 3321), (2997, 3025), (3025, 3081), (3045, 3109), (3049, 3811), (3061, 3265),
+  (3081, 3121), (3091, 3151), (3097, 3241), (3109, 3553), (3121, 3277), (3141, 3481), (3145, 3169),
+  (3151, 3741), (3169, 4753), (3205, 3265), (3217, 4021), (3237, 3445), (3241, 3466), (3265, 3913),
+  (3273, 4361), (3277, 3305), (3305, 3961), (3321, 3781), (3333, 3401), (3337, 4026), (3353, 3586),
+  (3361, 3529), (3385, 4057), (3391, 3504), (3401, 4807), (3433, 5149), (3445, 3589), (3465, 3481),
+  (3481, 6845), (3493, 3985), (3499, 6997)]
 
-private def subTree10 : OrdTree :=
-  (OrdTree.node 1721 1936 215 9 [(5, 1), (43, 1)] (OrdTree.node 1681 2461 820 3 [(2, 2), (5, 1), (41, 1)] (OrdTree.node 1661 1681 30 56 [(2, 1), (3, 1), (5, 1)] (OrdTree.node 1651 1681 84 20 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 1645 1657 276 6 [(2, 2), (3, 1), (23, 1)] (OrdTree.node 1643 1821 260 7 [(2, 2), (5, 1), (13, 1)] (OrdTree.node 1641 2185 546 4 [(2, 1), (3, 1), (7, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1649 1681 48 35 [(2, 4), (3, 1)] (OrdTree.node 1647 1801 180 10 [(2, 2), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1657 1749 92 19 [(2, 2), (23, 1)] (OrdTree.node 1655 1681 60 28 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 1653 1765 252 7 [(2, 2), (3, 2), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1659 1717 78 22 [(2, 1), (3, 1), (13, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1671 2225 556 4 [(2, 2), (139, 1)] (OrdTree.node 1667 3333 1666 2 [(2, 1), (7, 2), (17, 1)] (OrdTree.node 1665 1693 36 47 [(2, 2), (3, 2)] (OrdTree.node 1663 2494 831 3 [(3, 1), (277, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1669 3337 1668 2 [(2, 2), (3, 1), (139, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1677 1681 84 20 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 1675 1981 660 3 [(2, 2), (3, 1), (5, 1), (11, 1)] (OrdTree.node 1673 1786 357 5 [(3, 1), (7, 1), (17, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1679 1684 99 17 [(3, 2), (11, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 1701 1783 162 11 [(2, 1), (3, 4)] (OrdTree.node 1691 1783 198 9 [(2, 1), (3, 2), (11, 1)] (OrdTree.node 1687 1705 24 71 [(2, 3), (3, 1)] (OrdTree.node 1685 1765 84 21 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 1683 1801 120 15 [(2, 3), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1689 2249 562 4 [(2, 1), (281, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1697 2545 848 3 [(2, 4), (53, 1)] (OrdTree.node 1695 1709 28 61 [(2, 2), (7, 1)] (OrdTree.node 1693 3385 1692 2 [(2, 2), (3, 2), (47, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1699 2265 566 4 [(2, 1), (283, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1711 2437 812 3 [(2, 2), (7, 1), (29, 1)] (OrdTree.node 1707 1989 284 7 [(2, 2), (71, 1)] (OrdTree.node 1705 1721 20 86 [(2, 2), (5, 1)] (OrdTree.node 1703 2341 780 3 [(2, 2), (3, 1), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1709 1953 244 8 [(2, 2), (61, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1717 1801 200 9 [(2, 3), (5, 2)] (OrdTree.node 1715 1765 588 3 [(2, 2), (3, 1), (7, 2)] (OrdTree.node 1713 1825 114 16 [(2, 1), (3, 1), (19, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1719 2281 570 4 [(2, 1), (3, 1), (5, 1), (19, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 1763 1821 140 13 [(2, 2), (5, 1), (7, 1)] (OrdTree.node 1743 1969 246 8 [(2, 1), (3, 1), (41, 1)] (OrdTree.node 1733 3465 1732 2 [(2, 2), (433, 1)] (OrdTree.node 1727 1821 260 7 [(2, 2), (5, 1), (13, 1)] (OrdTree.node 1725 1761 220 8 [(2, 2), (5, 1), (11, 1)] (OrdTree.node 1723 2297 574 4 [(2, 1), (7, 1), (41, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1731 1873 144 13 [(2, 4), (3, 2)] (OrdTree.node 1729 1765 36 49 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1739 2485 828 3 [(2, 2), (3, 2), (23, 1)] (OrdTree.node 1737 1825 96 19 [(2, 5), (3, 1)] (OrdTree.node 1735 2077 692 3 [(2, 2), (173, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1741 3481 1740 2 [(2, 2), (3, 1), (5, 1), (29, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1753 1899 146 13 [(2, 1), (73, 1)] (OrdTree.node 1749 1821 260 7 [(2, 2), (5, 1), (13, 1)] (OrdTree.node 1747 3493 1746 2 [(2, 1), (3, 2), (97, 1)] (OrdTree.node 1745 2089 348 6 [(2, 2), (3, 1), (29, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1751 2041 408 5 [(2, 3), (3, 1), (17, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1759 2638 879 3 [(3, 1), (293, 1)] (OrdTree.node 1757 1801 150 12 [(2, 1), (3, 1), (5, 2)] (OrdTree.node 1755 1765 36 49 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1761 2345 586 4 [(2, 1), (293, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 1783 2674 891 3 [(3, 4), (11, 1)] (OrdTree.node 1773 2353 588 4 [(2, 2), (3, 1), (7, 2)] (OrdTree.node 1769 2101 420 5 [(2, 2), (3, 1), (5, 1), (7, 1)] (OrdTree.node 1767 1801 90 20 [(2, 1), (3, 2), (5, 1)] (OrdTree.node 1765 1849 88 21 [(2, 3), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1771 1981 330 6 [(2, 1), (3, 1), (5, 1), (11, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1779 1925 148 13 [(2, 2), (37, 1)] (OrdTree.node 1777 1851 74 25 [(2, 1), (37, 1)] (OrdTree.node 1775 1821 140 13 [(2, 2), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1781 1837 204 9 [(2, 2), (3, 1), (17, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1793 2431 810 3 [(2, 1), (3, 4), (5, 1)] (OrdTree.node 1789 2385 596 4 [(2, 2), (149, 1)] (OrdTree.node 1787 3573 1786 2 [(2, 1), (19, 1), (47, 1)] (OrdTree.node 1785 1801 24 75 [(2, 3), (3, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1791 1981 198 10 [(2, 1), (3, 2), (11, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1799 1825 48 38 [(2, 4), (3, 1)] (OrdTree.node 1797 2393 598 4 [(2, 1), (13, 1), (23, 1)] (OrdTree.node 1795 2149 716 3 [(2, 2), (179, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1801 1826 25 73 [(5, 2)] OrdTree.leaf OrdTree.leaf))))))
+/-- Every pair of `t3` is certified. -/
+def ok3 : PLift (okB t3 = true) := ⟨by decide +kernel⟩
 
-private def subTree11 : OrdTree :=
-  (OrdTree.node 1885 1933 84 23 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 1845 1861 60 31 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 1825 1981 180 11 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 1815 1981 220 9 [(2, 2), (5, 1), (11, 1)] (OrdTree.node 1809 1981 198 10 [(2, 1), (3, 2), (11, 1)] (OrdTree.node 1807 1933 276 7 [(2, 2), (3, 1), (23, 1)] (OrdTree.node 1805 2053 684 3 [(2, 2), (3, 2), (19, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1813 2017 252 8 [(2, 2), (3, 2), (7, 1)] (OrdTree.node 1811 2173 362 6 [(2, 1), (181, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1821 2425 606 4 [(2, 1), (3, 1), (101, 1)] (OrdTree.node 1819 2121 424 5 [(2, 3), (53, 1)] (OrdTree.node 1817 2146 429 5 [(3, 1), (11, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1823 2734 911 3 [(911, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1835 2197 732 3 [(2, 2), (3, 1), (61, 1)] (OrdTree.node 1831 2136 305 7 [(5, 1), (61, 1)] (OrdTree.node 1829 2031 290 7 [(2, 1), (5, 1), (29, 1)] (OrdTree.node 1827 1849 84 22 [(2, 2), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1833 1933 276 7 [(2, 2), (3, 1), (23, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1841 1966 393 5 [(3, 1), (131, 1)] (OrdTree.node 1839 2449 612 4 [(2, 2), (3, 2), (17, 1)] (OrdTree.node 1837 2491 830 3 [(2, 1), (5, 1), (83, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1843 1873 144 13 [(2, 4), (3, 2)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 1865 2233 372 6 [(2, 2), (3, 1), (31, 1)] (OrdTree.node 1855 1873 156 12 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 1851 2003 154 13 [(2, 1), (7, 1), (11, 1)] (OrdTree.node 1849 2409 602 4 [(2, 1), (7, 1), (43, 1)] (OrdTree.node 1847 2770 923 3 [(13, 1), (71, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1853 1873 72 26 [(2, 3), (3, 2)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1861 3721 1860 2 [(2, 2), (3, 1), (5, 1), (31, 1)] (OrdTree.node 1859 2341 780 3 [(2, 2), (3, 1), (5, 1), (13, 1)] (OrdTree.node 1857 2473 618 4 [(2, 1), (3, 1), (103, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1863 2377 594 4 [(2, 1), (3, 3), (11, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1875 2001 500 4 [(2, 2), (5, 3)] (OrdTree.node 1871 2806 935 3 [(5, 1), (11, 1), (17, 1)] (OrdTree.node 1869 1915 66 29 [(2, 1), (3, 1), (11, 1)] (OrdTree.node 1867 3733 1866 2 [(2, 1), (3, 1), (311, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1873 2809 936 3 [(2, 3), (3, 2), (13, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1881 1891 90 21 [(2, 1), (3, 2), (5, 1)] (OrdTree.node 1879 2818 939 3 [(3, 1), (313, 1)] (OrdTree.node 1877 3753 1876 2 [(2, 2), (7, 1), (67, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1883 2413 804 3 [(2, 2), (3, 1), (67, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 1927 2301 460 5 [(2, 2), (5, 1), (23, 1)] (OrdTree.node 1907 3813 1906 2 [(2, 1), (953, 1)] (OrdTree.node 1897 2026 135 15 [(3, 3), (5, 1)] (OrdTree.node 1891 1921 60 32 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 1889 2361 472 5 [(2, 3), (59, 1)] (OrdTree.node 1887 1945 72 27 [(2, 3), (3, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1895 2269 756 3 [(2, 2), (3, 3), (7, 1)] (OrdTree.node 1893 1981 90 22 [(2, 1), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1903 2581 860 3 [(2, 2), (5, 1), (43, 1)] (OrdTree.node 1901 3801 1900 2 [(2, 2), (5, 2), (19, 1)] (OrdTree.node 1899 2101 210 10 [(2, 1), (3, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1905 1933 28 69 [(2, 2), (7, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1917 2521 630 4 [(2, 1), (3, 2), (5, 1), (7, 1)] (OrdTree.node 1913 2152 239 9 [(239, 1)] (OrdTree.node 1911 1933 84 23 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 1909 2707 902 3 [(2, 1), (11, 1), (41, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1915 2293 764 3 [(2, 2), (191, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1923 1985 64 31 [(2, 6)] (OrdTree.node 1921 1961 56 35 [(2, 3), (7, 1)] (OrdTree.node 1919 2701 900 3 [(2, 2), (3, 2), (5, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1925 1981 60 33 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 1947 2031 290 7 [(2, 1), (5, 1), (29, 1)] (OrdTree.node 1937 2221 444 5 [(2, 2), (3, 1), (37, 1)] (OrdTree.node 1933 2577 644 4 [(2, 2), (7, 1), (23, 1)] (OrdTree.node 1931 3861 1930 2 [(2, 1), (5, 1), (193, 1)] (OrdTree.node 1929 2141 214 10 [(2, 1), (107, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1935 2017 84 24 [(2, 2), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1943 2773 924 3 [(2, 2), (3, 1), (7, 1), (11, 1)] (OrdTree.node 1941 2585 646 4 [(2, 1), (17, 1), (19, 1)] (OrdTree.node 1939 2209 276 8 [(2, 2), (3, 1), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1945 2329 388 6 [(2, 2), (97, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1957 2143 306 7 [(2, 1), (3, 2), (17, 1)] (OrdTree.node 1953 1981 30 66 [(2, 1), (3, 1), (5, 1)] (OrdTree.node 1951 2926 975 3 [(3, 1), (5, 2), (13, 1)] (OrdTree.node 1949 3897 1948 2 [(2, 2), (487, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1955 2025 88 23 [(2, 3), (11, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 1963 1981 60 33 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 1961 2341 468 5 [(2, 2), (3, 2), (13, 1)] (OrdTree.node 1959 2609 652 4 [(2, 2), (163, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1965 2081 260 8 [(2, 2), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf))))))
+/-- Certificate pairs, part 4. -/
+def t4 : List (Nat × Nat) := [
+  (3529, 4411), (3545, 4249), (3553, 3601), (3565, 3741), (3573, 3697), (3589, 3601), (3601, 3865),
+  (3697, 5545), (3721, 7321), (3733, 7465), (3741, 3753), (3753, 4141), (3781, 3961), (3793, 5689),
+  (3801, 3961), (3811, 4285), (3813, 3821), (3821, 4585), (3861, 3961), (3865, 4633), (3897, 3961),
+  (3913, 3949), (3945, 4193), (3949, 5371), (3957, 5273), (3961, 4177), (3973, 4285), (3985, 4777),
+  (3993, 4841), (4003, 8005), (4021, 8041), (4057, 4226), (4105, 4921), (4141, 4201), (4177, 4264),
+  (4193, 4486), (4201, 4726), (4249, 4546), (4281, 5705), (4285, 4709), (4361, 4390), (4411, 4601),
+  (4441, 6661), (4537, 4873), (4585, 4681), (4601, 5195), (4633, 4761), (4681, 4696), (4709, 4785),
+  (4753, 5041), (4761, 6073), (4777, 5041), (4785, 4901), (4807, 4951), (4841, 5866), (4873, 6631),
+  (4901, 5461), (4921, 4933), (4933, 9865), (4951, 7426), (5041, 7456), (5149, 5401), (5195, 6229),
+  (5273, 7909), (5371, 5461), (5401, 5881), (5413, 7217), (5461, 5475), (5475, 5581), (5513, 6661),
+  (5545, 6649), (5581, 5705), (5689, 6400), (5705, 5833), (5833, 6121), (5881, 7351), (6073, 9109),
+  (6121, 7651), (6229, 12457), (6631, 7309), (6649, 6661), (6661, 8881), (6845, 7993),
+  (6997, 9329), (7217, 7726), (7309, 8353), (7321, 8541), (7351, 7876), (7465, 8953), (7651, 8737),
+  (7909, 10771), (7993, 8992), (8005, 8401), (8041, 8121), (8121, 10825), (8353, 8817),
+  (8401, 8506), (8541, 8569), (8569, 8641), (8641, 12961)]
 
-private def subTree12 : OrdTree :=
-  (OrdTree.node 2149 2245 102 22 [(2, 1), (3, 1), (17, 1)] (OrdTree.node 2025 2161 540 4 [(2, 2), (3, 3), (5, 1)] (OrdTree.node 1989 1993 24 83 [(2, 3), (3, 1)] (OrdTree.node 1979 3957 1978 2 [(2, 1), (23, 1), (43, 1)] (OrdTree.node 1973 3945 1972 2 [(2, 2), (17, 1), (29, 1)] (OrdTree.node 1971 1981 18 110 [(2, 1), (3, 2)] (OrdTree.node 1969 2671 890 3 [(2, 1), (5, 1), (89, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1977 2633 658 4 [(2, 1), (7, 1), (47, 1)] (OrdTree.node 1975 2341 780 3 [(2, 2), (3, 1), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 1985 2025 44 46 [(2, 2), (11, 1)] (OrdTree.node 1983 2641 660 4 [(2, 2), (3, 1), (5, 1), (11, 1)] (OrdTree.node 1981 2257 282 8 [(2, 1), (3, 1), (47, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1987 3973 1986 2 [(2, 1), (3, 1), (331, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 1999 2332 333 7 [(3, 2), (37, 1)] (OrdTree.node 1995 2017 36 56 [(2, 2), (3, 2)] (OrdTree.node 1993 2989 996 3 [(2, 2), (3, 1), (83, 1)] (OrdTree.node 1991 2161 180 12 [(2, 2), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 1997 3993 1996 2 [(2, 2), (499, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 2009 2101 420 5 [(2, 2), (3, 1), (5, 1), (7, 1)] (OrdTree.node 2003 2289 286 8 [(2, 1), (11, 1), (13, 1)] (OrdTree.node 2001 2157 308 7 [(2, 2), (7, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2017 2353 336 7 [(2, 4), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 2081 3121 1040 3 [(2, 4), (5, 1), (13, 1)] (OrdTree.node 2041 2185 156 14 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 2035 2161 180 12 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 2033 2863 954 3 [(2, 1), (3, 2), (53, 1)] (OrdTree.node 2031 2705 676 4 [(2, 2), (13, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2037 2065 48 43 [(2, 4), (3, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 2071 2089 36 58 [(2, 2), (3, 2)] (OrdTree.node 2065 2089 348 6 [(2, 2), (3, 1), (29, 1)] (OrdTree.node 2053 4105 2052 2 [(2, 2), (3, 3), (19, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2077 2311 330 7 [(2, 1), (3, 1), (5, 1), (11, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 2121 2401 300 8 [(2, 2), (3, 1), (5, 2)] (OrdTree.node 2105 2521 420 6 [(2, 2), (3, 1), (5, 1), (7, 1)] (OrdTree.node 2101 2281 190 12 [(2, 1), (5, 1), (19, 1)] (OrdTree.node 2089 2118 29 73 [(29, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2113 2157 44 49 [(2, 2), (11, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 2141 4281 2140 2 [(2, 2), (5, 1), (107, 1)] (OrdTree.node 2137 3205 1068 3 [(2, 2), (3, 1), (89, 1)] (OrdTree.node 2129 2661 532 5 [(2, 2), (7, 1), (19, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2143 2194 51 43 [(3, 1), (17, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 2293 4585 2292 2 [(2, 2), (3, 1), (191, 1)] (OrdTree.node 2221 4441 2220 2 [(2, 2), (3, 1), (5, 1), (37, 1)] (OrdTree.node 2185 2377 396 6 [(2, 2), (3, 2), (11, 1)] (OrdTree.node 2169 2185 24 91 [(2, 3), (3, 1)] (OrdTree.node 2161 3241 1080 3 [(2, 3), (3, 3), (5, 1)] (OrdTree.node 2157 2873 718 4 [(2, 1), (359, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2181 2421 242 10 [(2, 1), (11, 2)] (OrdTree.node 2173 2341 260 9 [(2, 2), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 2215 2653 884 3 [(2, 2), (13, 1), (17, 1)] (OrdTree.node 2209 3244 1081 3 [(23, 1), (47, 1)] (OrdTree.node 2197 4057 2028 2 [(2, 2), (3, 1), (13, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2217 2461 246 10 [(2, 1), (3, 1), (41, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 2257 2341 180 13 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 2245 2465 224 11 [(2, 5), (7, 1)] (OrdTree.node 2233 2521 420 6 [(2, 2), (3, 1), (5, 1), (7, 1)] (OrdTree.node 2225 2421 220 11 [(2, 2), (5, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2249 2581 516 5 [(2, 2), (3, 1), (43, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 2281 2471 190 13 [(2, 1), (5, 1), (19, 1)] (OrdTree.node 2269 4537 2268 2 [(2, 2), (3, 4), (7, 1)] (OrdTree.node 2265 2281 60 38 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2289 2305 36 64 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 2373 2437 84 29 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 2329 2449 136 18 [(2, 3), (17, 1)] (OrdTree.node 2305 2761 460 6 [(2, 2), (5, 1), (23, 1)] (OrdTree.node 2301 2437 348 7 [(2, 2), (3, 1), (29, 1)] (OrdTree.node 2297 3445 1148 3 [(2, 2), (7, 1), (41, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2311 3466 1155 3 [(3, 1), (5, 1), (7, 1), (11, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 2353 2521 180 14 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 2345 2377 132 18 [(2, 2), (3, 1), (11, 1)] (OrdTree.node 2341 3121 780 4 [(2, 2), (3, 1), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2361 3145 786 4 [(2, 1), (3, 1), (131, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 2409 2431 90 27 [(2, 1), (3, 2), (5, 1)] (OrdTree.node 2393 2991 598 5 [(2, 1), (13, 1), (23, 1)] (OrdTree.node 2385 2497 156 16 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 2377 3565 1188 3 [(2, 2), (3, 3), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2401 3088 1029 3 [(3, 1), (7, 3)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 2425 2641 240 11 [(2, 4), (3, 1), (5, 1)] (OrdTree.node 2421 3217 804 4 [(2, 2), (3, 1), (67, 1)] (OrdTree.node 2413 2521 126 20 [(2, 1), (3, 2), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2431 2521 120 21 [(2, 3), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf))))))
+/-- Every pair of `t4` is certified. -/
+def ok4 : PLift (okB t4 = true) := ⟨by decide +kernel⟩
 
-private def subTree13 : OrdTree :=
-  (OrdTree.node 2899 3109 444 7 [(2, 2), (3, 1), (37, 1)] (OrdTree.node 2613 2641 132 20 [(2, 2), (3, 1), (11, 1)] (OrdTree.node 2521 3781 1260 3 [(2, 2), (3, 2), (5, 1), (7, 1)] (OrdTree.node 2473 3091 618 5 [(2, 1), (3, 1), (103, 1)] (OrdTree.node 2461 3499 1166 3 [(2, 1), (11, 1), (53, 1)] (OrdTree.node 2457 2485 36 69 [(2, 2), (3, 2)] (OrdTree.node 2449 2536 195 13 [(3, 1), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2471 2641 264 10 [(2, 3), (3, 1), (11, 1)] (OrdTree.node 2465 2521 56 45 [(2, 3), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 2497 3391 1130 3 [(2, 1), (5, 1), (113, 1)] (OrdTree.node 2491 3589 1196 3 [(2, 2), (13, 1), (23, 1)] (OrdTree.node 2485 2521 420 6 [(2, 2), (3, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2517 3353 838 4 [(2, 1), (419, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 2581 2773 308 9 [(2, 2), (7, 1), (11, 1)] (OrdTree.node 2565 2593 36 72 [(2, 2), (3, 2)] (OrdTree.node 2553 2773 396 7 [(2, 2), (3, 2), (11, 1)] (OrdTree.node 2545 3049 508 6 [(2, 2), (127, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2577 3433 858 4 [(2, 1), (3, 1), (11, 1), (13, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 2601 2857 408 7 [(2, 3), (3, 1), (17, 1)] (OrdTree.node 2593 2674 81 33 [(3, 4)] (OrdTree.node 2585 2761 460 6 [(2, 2), (5, 1), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2609 3913 1304 3 [(2, 3), (163, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 2737 2905 264 11 [(2, 3), (3, 1), (11, 1)] (OrdTree.node 2665 2701 60 45 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 2653 3025 378 8 [(2, 1), (3, 3), (7, 1)] (OrdTree.node 2641 2899 414 7 [(2, 1), (3, 2), (23, 1)] (OrdTree.node 2633 3949 1316 3 [(2, 2), (7, 1), (47, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2661 3545 886 4 [(2, 1), (443, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 2705 3241 540 6 [(2, 2), (3, 3), (5, 1)] (OrdTree.node 2701 2737 36 76 [(2, 2), (3, 2)] (OrdTree.node 2671 3116 445 7 [(5, 1), (89, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2707 5413 2706 2 [(2, 1), (3, 1), (11, 1), (41, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 2809 5513 2756 2 [(2, 2), (13, 1), (53, 1)] (OrdTree.node 2773 4003 1334 3 [(2, 1), (23, 1), (29, 1)] (OrdTree.node 2761 2801 50 56 [(2, 1), (5, 2)] (OrdTree.node 2745 2761 60 46 [(2, 2), (3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2801 4201 1400 3 [(2, 3), (5, 2), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 2863 3061 204 15 [(2, 2), (3, 1), (17, 1)] (OrdTree.node 2857 2959 102 29 [(2, 1), (3, 1), (17, 1)] (OrdTree.node 2853 3793 948 4 [(2, 2), (3, 1), (79, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2873 3121 312 10 [(2, 3), (3, 1), (13, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 3151 3741 748 5 [(2, 2), (11, 1), (17, 1)] (OrdTree.node 3045 3109 84 37 [(2, 2), (3, 1), (7, 1)] (OrdTree.node 2985 3169 396 8 [(2, 2), (3, 2), (11, 1)] (OrdTree.node 2953 3445 492 7 [(2, 2), (3, 1), (41, 1)] (OrdTree.node 2905 2953 492 6 [(2, 2), (3, 1), (41, 1)] (OrdTree.node 2901 3865 966 4 [(2, 1), (3, 1), (7, 1), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 2965 3109 148 21 [(2, 2), (37, 1)] (OrdTree.node 2959 4021 1340 3 [(2, 2), (5, 1), (67, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 2997 3025 108 28 [(2, 2), (3, 3)] (OrdTree.node 2991 3321 332 10 [(2, 2), (83, 1)] (OrdTree.node 2989 3361 420 8 [(2, 2), (3, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3025 3081 220 14 [(2, 2), (5, 1), (11, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 3097 3241 162 20 [(2, 1), (3, 4)] (OrdTree.node 3081 3121 156 20 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 3061 3265 204 16 [(2, 2), (3, 1), (17, 1)] (OrdTree.node 3049 3811 762 5 [(2, 1), (3, 1), (127, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3091 3151 70 45 [(2, 1), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 3141 3481 348 10 [(2, 2), (3, 1), (29, 1)] (OrdTree.node 3121 3277 156 21 [(2, 2), (3, 1), (13, 1)] (OrdTree.node 3109 3553 444 8 [(2, 2), (3, 1), (37, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3145 3169 72 44 [(2, 3), (3, 2)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 3321 3781 540 7 [(2, 2), (3, 3), (5, 1)] (OrdTree.node 3241 3466 231 15 [(3, 1), (7, 1), (11, 1)] (OrdTree.node 3217 4021 804 5 [(2, 2), (3, 1), (67, 1)] (OrdTree.node 3205 3265 64 51 [(2, 6)] (OrdTree.node 3169 4753 1584 3 [(2, 4), (3, 2), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3237 3445 492 7 [(2, 2), (3, 1), (41, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 3277 3305 28 118 [(2, 2), (7, 1)] (OrdTree.node 3273 4361 1090 4 [(2, 1), (5, 1), (109, 1)] (OrdTree.node 3265 3913 652 6 [(2, 2), (163, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3305 3961 660 6 [(2, 2), (3, 1), (5, 1), (11, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 3385 4057 676 6 [(2, 2), (13, 2)] (OrdTree.node 3353 3586 717 5 [(3, 1), (239, 1)] (OrdTree.node 3337 4026 805 5 [(5, 1), (7, 1), (23, 1)] (OrdTree.node 3333 3401 100 34 [(2, 2), (5, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3361 3529 168 21 [(2, 3), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 3433 5149 1716 3 [(2, 2), (3, 1), (11, 1), (13, 1)] (OrdTree.node 3401 4807 1602 3 [(2, 1), (3, 2), (89, 1)] (OrdTree.node 3391 3504 113 31 [(113, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3445 3589 156 23 [(2, 2), (3, 1), (13, 1)] OrdTree.leaf OrdTree.leaf))))))
+/-- Certificate pairs, part 5. -/
+def t5 : List (Nat × Nat) := [
+  (8737, 13105), (8817, 11753), (8881, 13039), (8953, 9586), (9109, 12145), (9329, 13231),
+  (9865, 11833), (10771, 14361), (10825, 11161), (11161, 11471), (11471, 11626), (11753, 11782),
+  (11833, 17749), (12145, 12457), (12457, 14014), (12961, 13945), (13039, 13225), (13105, 15721),
+  (13225, 15181), (13231, 14301), (13945, 16729), (14301, 14917), (14361, 19145), (14917, 17041),
+  (15181, 16561), (15721, 16732), (16561, 19321), (16729, 17426), (17041, 19881), (17749, 35497),
+  (19145, 19657), (19321, 38365), (19657, 26791)]
 
-private def subTree14 : OrdTree :=
-  (OrdTree.node 4249 4546 303 15 [(3, 1), (101, 1)] (OrdTree.node 3821 4585 764 6 [(2, 2), (191, 1)] (OrdTree.node 3697 5545 1848 3 [(2, 3), (3, 1), (7, 1), (11, 1)] (OrdTree.node 3553 3601 360 10 [(2, 3), (3, 2), (5, 1)] (OrdTree.node 3499 6997 3498 2 [(2, 1), (3, 1), (11, 1), (53, 1)] (OrdTree.node 3493 3985 498 8 [(2, 1), (3, 1), (83, 1)] (OrdTree.node 3481 6845 3422 2 [(2, 1), (29, 1), (59, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3545 4249 708 6 [(2, 2), (3, 1), (59, 1)] (OrdTree.node 3529 4411 882 5 [(2, 1), (3, 2), (7, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 3589 3601 144 25 [(2, 4), (3, 2)] (OrdTree.node 3573 3697 132 28 [(2, 2), (3, 1), (11, 1)] (OrdTree.node 3565 3741 220 17 [(2, 2), (5, 1), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3601 3865 276 14 [(2, 2), (3, 1), (23, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 3781 3961 198 20 [(2, 1), (3, 2), (11, 1)] (OrdTree.node 3741 3753 28 134 [(2, 2), (7, 1)] (OrdTree.node 3733 7465 3732 2 [(2, 2), (3, 1), (311, 1)] (OrdTree.node 3721 7321 3660 2 [(2, 2), (3, 1), (5, 1), (61, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3753 4141 414 10 [(2, 1), (3, 2), (23, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 3811 4285 612 7 [(2, 2), (3, 2), (17, 1)] (OrdTree.node 3801 3961 180 22 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 3793 5689 1896 3 [(2, 3), (3, 1), (79, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3813 3821 20 191 [(2, 2), (5, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 3985 4777 796 6 [(2, 2), (199, 1)] (OrdTree.node 3945 4193 524 8 [(2, 2), (131, 1)] (OrdTree.node 3897 3961 72 55 [(2, 3), (3, 2)] (OrdTree.node 3865 4633 772 6 [(2, 2), (193, 1)] (OrdTree.node 3861 3961 180 22 [(2, 2), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3913 3949 84 47 [(2, 2), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 3961 4177 232 18 [(2, 3), (29, 1)] (OrdTree.node 3957 5273 1318 4 [(2, 1), (659, 1)] (OrdTree.node 3949 5371 1790 3 [(2, 1), (5, 1), (179, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 3973 4285 476 9 [(2, 2), (7, 1), (17, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 4105 4921 820 6 [(2, 2), (5, 1), (41, 1)] (OrdTree.node 4021 8041 4020 2 [(2, 2), (3, 1), (5, 1), (67, 1)] (OrdTree.node 4003 8005 4002 2 [(2, 1), (3, 1), (23, 1), (29, 1)] (OrdTree.node 3993 4841 1210 4 [(2, 1), (5, 1), (11, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 4057 4226 169 25 [(13, 2)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 4193 4486 897 5 [(3, 1), (13, 1), (23, 1)] (OrdTree.node 4177 4264 87 49 [(3, 1), (29, 1)] (OrdTree.node 4141 4201 100 42 [(2, 2), (5, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 4201 4726 525 9 [(3, 1), (5, 2), (7, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 4933 9865 4932 2 [(2, 2), (3, 2), (137, 1)] (OrdTree.node 4709 4785 184 26 [(2, 3), (23, 1)] (OrdTree.node 4537 4873 348 14 [(2, 2), (3, 1), (29, 1)] (OrdTree.node 4361 4390 231 19 [(3, 1), (7, 1), (11, 1)] (OrdTree.node 4285 4709 428 11 [(2, 2), (107, 1)] (OrdTree.node 4281 5705 1426 4 [(2, 1), (23, 1), (31, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 4441 6661 2220 3 [(2, 2), (3, 1), (5, 1), (37, 1)] (OrdTree.node 4411 4601 200 23 [(2, 3), (5, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 4633 4761 140 34 [(2, 2), (5, 1), (7, 1)] (OrdTree.node 4601 5195 742 7 [(2, 1), (7, 1), (53, 1)] (OrdTree.node 4585 4681 780 6 [(2, 2), (3, 1), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 4681 4696 15 313 [(3, 1), (5, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 4807 4951 990 5 [(2, 1), (3, 2), (5, 1), (11, 1)] (OrdTree.node 4777 5041 280 18 [(2, 3), (5, 1), (7, 1)] (OrdTree.node 4761 6073 1518 4 [(2, 1), (3, 1), (11, 1), (23, 1)] (OrdTree.node 4753 5041 336 15 [(2, 4), (3, 1), (7, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 4785 4901 140 35 [(2, 2), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 4901 5461 1092 5 [(2, 2), (3, 1), (7, 1), (13, 1)] (OrdTree.node 4873 6631 2210 3 [(2, 1), (5, 1), (13, 1), (17, 1)] (OrdTree.node 4841 5866 1173 5 [(3, 1), (17, 1), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 4921 4933 36 137 [(2, 2), (3, 2)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 5475 5581 180 31 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 5273 7909 2636 3 [(2, 2), (659, 1)] (OrdTree.node 5149 5401 270 20 [(2, 1), (3, 3), (5, 1)] (OrdTree.node 5041 7456 2485 3 [(5, 1), (7, 1), (71, 1)] (OrdTree.node 4951 7426 2475 3 [(3, 2), (5, 2), (11, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 5195 6229 2076 3 [(2, 2), (3, 1), (173, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 5413 7217 1804 4 [(2, 2), (11, 1), (41, 1)] (OrdTree.node 5401 5881 490 12 [(2, 1), (5, 1), (7, 2)] (OrdTree.node 5371 5461 260 21 [(2, 2), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 5461 5475 14 391 [(2, 1), (7, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 5705 5833 324 18 [(2, 2), (3, 4)] (OrdTree.node 5581 5705 124 46 [(2, 2), (31, 1)] (OrdTree.node 5545 6649 1108 6 [(2, 2), (277, 1)] (OrdTree.node 5513 6661 1332 5 [(2, 2), (3, 2), (37, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 5689 6400 711 9 [(3, 2), (79, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 6073 9109 3036 3 [(2, 2), (3, 1), (11, 1), (23, 1)] (OrdTree.node 5881 7351 1470 5 [(2, 1), (3, 1), (5, 1), (7, 2)] (OrdTree.node 5833 6121 306 20 [(2, 1), (3, 2), (17, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 6121 7651 1530 5 [(2, 1), (3, 2), (5, 1), (17, 1)] OrdTree.leaf OrdTree.leaf))))))
+/-- Every pair of `t5` is certified. -/
+def ok5 : PLift (okB t5 = true) := ⟨by decide +kernel⟩
 
-private def subTree15 : OrdTree :=
-  (OrdTree.node 13231 14301 1300 11 [(2, 2), (5, 2), (13, 1)] (OrdTree.node 8641 12961 4320 3 [(2, 5), (3, 3), (5, 1)] (OrdTree.node 7651 8737 1092 8 [(2, 2), (3, 1), (7, 1), (13, 1)] (OrdTree.node 7217 7726 1545 5 [(3, 1), (5, 1), (103, 1)] (OrdTree.node 6661 8881 2220 4 [(2, 2), (3, 1), (5, 1), (37, 1)] (OrdTree.node 6649 6661 180 37 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 6631 7309 1044 7 [(2, 2), (3, 2), (29, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 6997 9329 2332 4 [(2, 2), (11, 1), (53, 1)] (OrdTree.node 6845 7993 1332 6 [(2, 2), (3, 2), (37, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 7351 7876 525 15 [(3, 1), (5, 2), (7, 1)] (OrdTree.node 7321 8541 1220 7 [(2, 2), (5, 1), (61, 1)] (OrdTree.node 7309 8353 1044 8 [(2, 2), (3, 2), (29, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 7465 8953 1492 6 [(2, 2), (373, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 8121 10825 2706 4 [(2, 1), (3, 1), (11, 1), (41, 1)] (OrdTree.node 8005 8401 400 21 [(2, 4), (5, 2)] (OrdTree.node 7993 8992 999 9 [(3, 3), (37, 1)] (OrdTree.node 7909 10771 3590 3 [(2, 1), (5, 1), (359, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 8041 8121 280 29 [(2, 3), (5, 1), (7, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 8541 8569 36 238 [(2, 2), (3, 2)] (OrdTree.node 8401 8506 135 63 [(3, 3), (5, 1)] (OrdTree.node 8353 8817 464 19 [(2, 4), (29, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 8569 8641 180 48 [(2, 2), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 11161 11471 310 37 [(2, 1), (5, 1), (31, 1)] (OrdTree.node 9109 12145 3036 4 [(2, 2), (3, 1), (11, 1), (23, 1)] (OrdTree.node 8881 13039 4346 3 [(2, 1), (41, 1), (53, 1)] (OrdTree.node 8817 11753 2938 4 [(2, 1), (13, 1), (113, 1)] (OrdTree.node 8737 13105 4368 3 [(2, 4), (3, 1), (7, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 8953 9586 639 15 [(3, 2), (71, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 10771 14361 3590 4 [(2, 1), (5, 1), (359, 1)] (OrdTree.node 9865 11833 1972 6 [(2, 2), (17, 1), (29, 1)] (OrdTree.node 9329 13231 4410 3 [(2, 1), (3, 2), (5, 1), (7, 2)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 10825 11161 360 31 [(2, 3), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 12457 14014 1557 9 [(3, 2), (173, 1)] (OrdTree.node 11833 17749 5916 3 [(2, 2), (3, 1), (17, 1), (29, 1)] (OrdTree.node 11753 11782 99 119 [(3, 2), (11, 1)] (OrdTree.node 11471 11626 155 75 [(5, 1), (31, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 12145 12457 2076 6 [(2, 2), (3, 1), (173, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 13105 15721 2620 6 [(2, 2), (5, 1), (131, 1)] (OrdTree.node 13039 13225 696 19 [(2, 3), (3, 1), (29, 1)] (OrdTree.node 12961 13945 996 14 [(2, 2), (3, 1), (83, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 13225 15181 5060 3 [(2, 2), (5, 1), (11, 1), (23, 1)] OrdTree.leaf OrdTree.leaf))))) (OrdTree.node 37297 37441 180 208 [(2, 2), (3, 2), (5, 1)] (OrdTree.node 19145 19657 1092 18 [(2, 2), (3, 1), (7, 1), (13, 1)] (OrdTree.node 15721 16732 1287 13 [(3, 2), (11, 1), (13, 1)] (OrdTree.node 14361 19145 4786 4 [(2, 1), (2393, 1)] (OrdTree.node 14301 14917 678 22 [(2, 1), (3, 1), (113, 1)] (OrdTree.node 13945 16729 2788 6 [(2, 2), (17, 1), (41, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 15181 16561 1656 10 [(2, 3), (3, 2), (23, 1)] (OrdTree.node 14917 17041 2130 8 [(2, 1), (3, 1), (5, 1), (71, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf)) (OrdTree.node 17041 19881 2840 7 [(2, 3), (5, 1), (71, 1)] (OrdTree.node 16729 17426 697 25 [(17, 1), (41, 1)] (OrdTree.node 16561 19321 2760 7 [(2, 3), (3, 1), (5, 1), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 17749 35497 17748 2 [(2, 2), (3, 2), (17, 1), (29, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 26791 26902 549 49 [(3, 2), (61, 1)] (OrdTree.node 19881 25945 6486 4 [(2, 1), (3, 1), (23, 1), (47, 1)] (OrdTree.node 19657 26791 8930 3 [(2, 1), (5, 1), (19, 1), (47, 1)] (OrdTree.node 19321 38365 19182 2 [(2, 1), (3, 1), (23, 1), (139, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 25945 31129 5188 6 [(2, 2), (1297, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 35881 36505 676 54 [(2, 2), (13, 2)] (OrdTree.node 35497 35881 1380 26 [(2, 2), (3, 1), (5, 1), (23, 1)] (OrdTree.node 31129 33346 2223 15 [(3, 2), (13, 1), (19, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 36505 37297 3108 12 [(2, 2), (3, 1), (7, 1), (37, 1)] OrdTree.leaf OrdTree.leaf)))) (OrdTree.node 93325 111961 18660 6 [(2, 2), (3, 1), (5, 1), (311, 1)] (OrdTree.node 57247 64351 12870 5 [(2, 1), (3, 2), (5, 1), (11, 1), (13, 1)] (OrdTree.node 38881 57247 19082 3 [(2, 1), (7, 1), (29, 1), (47, 1)] (OrdTree.node 38365 42197 3836 11 [(2, 2), (7, 1), (137, 1)] (OrdTree.node 37441 38881 1440 27 [(2, 5), (3, 2), (5, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 42197 84393 42196 2 [(2, 2), (7, 1), (11, 1), (137, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 84393 91417 7032 13 [(2, 3), (3, 1), (293, 1)] (OrdTree.node 66361 99541 33180 3 [(2, 2), (3, 1), (5, 1), (7, 1), (79, 1)] (OrdTree.node 64351 66361 6636 10 [(2, 2), (3, 1), (7, 1), (79, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 91417 93325 2828 33 [(2, 2), (7, 1), (101, 1)] OrdTree.leaf OrdTree.leaf))) (OrdTree.node 201241 204985 3796 54 [(2, 2), (13, 1), (73, 1)] (OrdTree.node 111961 120004 9231 13 [(3, 1), (17, 1), (181, 1)] (OrdTree.node 100621 134161 33540 4 [(2, 2), (3, 1), (5, 1), (13, 1), (43, 1)] (OrdTree.node 99541 100621 2340 43 [(2, 2), (3, 2), (5, 1), (13, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 134161 201241 67080 3 [(2, 3), (3, 1), (5, 1), (13, 1), (43, 1)] OrdTree.leaf OrdTree.leaf)) (OrdTree.node 223777 225721 2052 110 [(2, 2), (3, 3), (19, 1)] (OrdTree.node 223561 223777 3108 72 [(2, 2), (3, 1), (7, 1), (37, 1)] (OrdTree.node 204985 223561 37260 6 [(2, 2), (3, 4), (5, 1), (23, 1)] OrdTree.leaf OrdTree.leaf) OrdTree.leaf) (OrdTree.node 225721 228286 2565 89 [(3, 3), (5, 1), (19, 1)] OrdTree.leaf OrdTree.leaf))))))
+/-- Certificate pairs, part 6. -/
+def t6 : List (Nat × Nat) := [
+  (19881, 25945), (25945, 31129), (26791, 26902), (31129, 33346), (35497, 35881), (35881, 36505),
+  (36505, 37297), (37297, 37441), (37441, 38881), (38365, 42197), (38881, 57247), (42197, 84393),
+  (57247, 64351), (64351, 66361), (66361, 99541)]
 
-private def fullTree : OrdTree :=
-  (OrdTree.node 1311 1387 198 7 [(2, 1), (3, 2), (11, 1)] (OrdTree.node 655 781 260 3 [(2, 2), (5, 1), (13, 1)] (OrdTree.node 327 361 36 10 [(2, 2), (3, 2)] (OrdTree.node 163 325 162 2 [(2, 1), (3, 4)] subTree0 subTree1) (OrdTree.node 491 981 490 2 [(2, 1), (5, 1), (7, 2)] subTree2 subTree3)) (OrdTree.node 983 1474 491 3 [(491, 1)] (OrdTree.node 819 829 12 69 [(2, 2), (3, 1)] subTree4 subTree5) (OrdTree.node 1147 1261 180 7 [(2, 2), (3, 2), (5, 1)] subTree6 subTree7))) (OrdTree.node 1967 2101 210 10 [(2, 1), (3, 1), (5, 1), (7, 1)] (OrdTree.node 1639 2221 740 3 [(2, 2), (5, 1), (37, 1)] (OrdTree.node 1475 1741 580 3 [(2, 2), (5, 1), (29, 1)] subTree8 subTree9) (OrdTree.node 1803 1851 50 37 [(2, 1), (5, 2)] subTree10 subTree11)) (OrdTree.node 3465 3481 60 58 [(2, 2), (3, 1), (5, 1)] (OrdTree.node 2437 4873 2436 2 [(2, 2), (3, 1), (7, 1), (29, 1)] subTree12 subTree13) (OrdTree.node 6229 12457 6228 2 [(2, 2), (3, 2), (173, 1)] subTree14 subTree15))))
+/-- Every pair of `t6` is certified. -/
+def ok6 : PLift (okB t6 = true) := ⟨by decide +kernel⟩
 
-private lemma check_subTree0 : checkTree subTree0 = true := by decide +kernel
-private lemma check_subTree1 : checkTree subTree1 = true := by decide +kernel
-private lemma check_subTree2 : checkTree subTree2 = true := by decide +kernel
-private lemma check_subTree3 : checkTree subTree3 = true := by decide +kernel
-private lemma check_subTree4 : checkTree subTree4 = true := by decide +kernel
-private lemma check_subTree5 : checkTree subTree5 = true := by decide +kernel
-private lemma check_subTree6 : checkTree subTree6 = true := by decide +kernel
-private lemma check_subTree7 : checkTree subTree7 = true := by decide +kernel
-private lemma check_subTree8 : checkTree subTree8 = true := by decide +kernel
-private lemma check_subTree9 : checkTree subTree9 = true := by decide +kernel
-private lemma check_subTree10 : checkTree subTree10 = true := by decide +kernel
-private lemma check_subTree11 : checkTree subTree11 = true := by decide +kernel
-private lemma check_subTree12 : checkTree subTree12 = true := by decide +kernel
-private lemma check_subTree13 : checkTree subTree13 = true := by decide +kernel
-private lemma check_subTree14 : checkTree subTree14 = true := by decide +kernel
-private lemma check_subTree15 : checkTree subTree15 = true := by decide +kernel
+/-- Certificate pairs, part 7. -/
+def t7 : List (Nat × Nat) := [
+  (84393, 91417), (91417, 93325), (93325, 111961), (99541, 100621), (100621, 134161),
+  (111961, 120004), (134161, 201241)]
 
-private lemma check_fullTree : checkTree fullTree = true := by
-  dsimp only [fullTree, checkTree]
-  simp only [check_subTree0, check_subTree1, check_subTree2, check_subTree3, check_subTree4, check_subTree5, check_subTree6, check_subTree7, check_subTree8, check_subTree9, check_subTree10, check_subTree11, check_subTree12, check_subTree13, check_subTree14, check_subTree15, Bool.and_true]
-  decide +kernel
+/-- Every pair of `t7` is certified. -/
+def ok7 : PLift (okB t7 = true) := ⟨by decide +kernel⟩
 
-private def checkRange (t : OrdTree) (lo : ℕ) : ℕ → Bool
-  | 0 => true
-  | n + 1 => reachesEven t 25 (lo + n) && checkRange t lo n
+/-- Certificate pairs, part 8. -/
+def t8 : List (Nat × Nat) := [
+  (201241, 204985), (204985, 223561), (223561, 223777), (223777, 225721), (225721, 228286)]
 
-private lemma reachesEven_of_checkRange (t : OrdTree) (lo : ℕ) :
-    ∀ len c, checkRange t lo len = true → lo ≤ c → c < lo + len →
-      reachesEven t 25 c = true
-  | 0, _, _, h1, h2 => by omega
-  | len + 1, c, h, h1, h2 => by
-    simp only [checkRange, Bool.and_eq_true] at h
-    by_cases heq : c = lo + len
-    · subst heq; exact h.1
-    · exact reachesEven_of_checkRange t lo len c h.2 h1 (by omega)
+/-- Every pair of `t8` is certified. -/
+def ok8 : PLift (okB t8 = true) := ⟨by decide +kernel⟩
 
-private lemma check_range_0 : checkRange fullTree 0 200 = true := by decide +kernel
-private lemma check_range_1 : checkRange fullTree 200 200 = true := by decide +kernel
-private lemma check_range_2 : checkRange fullTree 400 200 = true := by decide +kernel
-private lemma check_range_3 : checkRange fullTree 600 200 = true := by decide +kernel
-private lemma check_range_4 : checkRange fullTree 800 200 = true := by decide +kernel
-private lemma check_range_5 : checkRange fullTree 1000 200 = true := by decide +kernel
-private lemma check_range_6 : checkRange fullTree 1200 200 = true := by decide +kernel
-private lemma check_range_7 : checkRange fullTree 1400 200 = true := by decide +kernel
-private lemma check_range_8 : checkRange fullTree 1600 200 = true := by decide +kernel
-private lemma check_range_9 : checkRange fullTree 1800 201 = true := by decide +kernel
+/-- The full certificate table. -/
+def table : List (Nat × Nat) := t0 ++ (t1 ++ (t2 ++ (t3 ++ (t4 ++ (t5 ++ (t6 ++ (t7 ++ (t8))))))))
+
+theorem table_ok : okB table = true := by
+  simp only [table, okB_append, ok0.down, ok1.down, ok2.down, ok3.down, ok4.down, ok5.down, ok6.down, ok7.down, ok8.down, Bool.and_self]
+
+/-- Successors in `t0` stay below 300000 and are even or keys of `table`. -/
+def cl0 : PLift (closB 300000 table t0 = true) := ⟨by decide +kernel⟩
+
+/-- Successors in `t1` stay below 300000 and are even or keys of `table`. -/
+def cl1 : PLift (closB 300000 table t1 = true) := ⟨by decide +kernel⟩
+
+/-- Successors in `t2` stay below 300000 and are even or keys of `table`. -/
+def cl2 : PLift (closB 300000 table t2 = true) := ⟨by decide +kernel⟩
+
+/-- Successors in `t3` stay below 300000 and are even or keys of `table`. -/
+def cl3 : PLift (closB 300000 table t3 = true) := ⟨by decide +kernel⟩
+
+/-- Successors in `t4` stay below 300000 and are even or keys of `table`. -/
+def cl4 : PLift (closB 300000 table t4 = true) := ⟨by decide +kernel⟩
+
+/-- Successors in `t5` stay below 300000 and are even or keys of `table`. -/
+def cl5 : PLift (closB 300000 table t5 = true) := ⟨by decide +kernel⟩
+
+/-- Successors in `t6` stay below 300000 and are even or keys of `table`. -/
+def cl6 : PLift (closB 300000 table t6 = true) := ⟨by decide +kernel⟩
+
+/-- Successors in `t7` stay below 300000 and are even or keys of `table`. -/
+def cl7 : PLift (closB 300000 table t7 = true) := ⟨by decide +kernel⟩
+
+/-- Successors in `t8` stay below 300000 and are even or keys of `table`. -/
+def cl8 : PLift (closB 300000 table t8 = true) := ⟨by decide +kernel⟩
+
+theorem table_cl : closB 300000 table table = true := by
+  show closB 300000 table (t0 ++ (t1 ++ (t2 ++ (t3 ++ (t4 ++ (t5 ++ (t6 ++ (t7 ++ (t8))))))))) = true
+  rw [closB_append, closB_append, closB_append, closB_append, closB_append, closB_append, closB_append, closB_append]
+  rw [cl0.down, cl1.down, cl2.down, cl3.down, cl4.down, cl5.down, cl6.down, cl7.down, cl8.down]
+  rfl
+
+/-- Every odd `c` with 1 ≤ c < 501 is a key of `table`. -/
+def cv0 : PLift (covB 1 500 table = true) := ⟨by decide +kernel⟩
+
+/-- Every odd `c` with 501 ≤ c < 1001 is a key of `table`. -/
+def cv1 : PLift (covB 501 500 table = true) := ⟨by decide +kernel⟩
+
+/-- Every odd `c` with 1001 ≤ c < 1501 is a key of `table`. -/
+def cv2 : PLift (covB 1001 500 table = true) := ⟨by decide +kernel⟩
+
+/-- Every odd `c` with 1501 ≤ c < 2001 is a key of `table`. -/
+def cv3 : PLift (covB 1501 500 table = true) := ⟨by decide +kernel⟩
+
+end OMA.A306833H1
 
 theorem OMA.solution : OMA.R_oeis_a306833_R2.H1 := by
   intro c hc
-  apply term_of_reachesEven fullTree check_fullTree 25 c
-  by_cases h0 : c < 200
-  · exact reachesEven_of_checkRange fullTree 0 200 c check_range_0 (by omega) h0
-  by_cases h1 : c < 400
-  · exact reachesEven_of_checkRange fullTree 200 200 c check_range_1 (by omega) h1
-  by_cases h2 : c < 600
-  · exact reachesEven_of_checkRange fullTree 400 200 c check_range_2 (by omega) h2
-  by_cases h3 : c < 800
-  · exact reachesEven_of_checkRange fullTree 600 200 c check_range_3 (by omega) h3
-  by_cases h4 : c < 1000
-  · exact reachesEven_of_checkRange fullTree 800 200 c check_range_4 (by omega) h4
-  by_cases h5 : c < 1200
-  · exact reachesEven_of_checkRange fullTree 1000 200 c check_range_5 (by omega) h5
-  by_cases h6 : c < 1400
-  · exact reachesEven_of_checkRange fullTree 1200 200 c check_range_6 (by omega) h6
-  by_cases h7 : c < 1600
-  · exact reachesEven_of_checkRange fullTree 1400 200 c check_range_7 (by omega) h7
-  by_cases h8 : c < 1800
-  · exact reachesEven_of_checkRange fullTree 1600 200 c check_range_8 (by omega) h8
-  exact reachesEven_of_checkRange fullTree 1800 201 c check_range_9 (by omega) (by omega)
+  open OMA.A306833H1 in
+  rcases Nat.eq_zero_or_pos c with h0 | hpos
+  · exact ⟨0, by subst h0; exact ⟨0, rfl⟩⟩
+  · rcases Nat.lt_or_ge c 501 with h1 | h1
+    · exact cover1 300000 1 500 table table_ok table_cl cv0.down c hpos h1
+    rcases Nat.lt_or_ge c 1001 with h2 | h2
+    · exact cover1 300000 501 500 table table_ok table_cl cv1.down c h1 h2
+    rcases Nat.lt_or_ge c 1501 with h3 | h3
+    · exact cover1 300000 1001 500 table table_ok table_cl cv2.down c h2 h3
+    · exact cover1 300000 1501 500 table table_ok table_cl cv3.down c h3 (by omega)

@@ -1,65 +1,50 @@
--- Credit: @zhibuzhibu
 import OMAStatements.S_mo_287648
 
-open MeasureTheory Topology
-open OMA.S_mo_287648
-open scoped CompactlySupported
+-- Problem: mo-287648 (statement written in this run, statements/mo-287648.lean)
+-- Credit: @julianibarz
 
-namespace OMA.Work
+open Set MeasureTheory
+open scoped CompactlySupported Topology
 
-theorem compact_interior_empty (K : Set (ℕ → ℕ)) (hK : IsCompact K) :
-    interior K = ∅ := by
-  classical
-  apply Set.eq_empty_iff_forall_notMem.mpr
-  intro x hx
-  obtain ⟨I, u, hu, hsub⟩ := isOpen_pi_iff.mp isOpen_interior x hx
-  obtain ⟨n, hn⟩ := I.exists_notMem
-  have hfinite : ((fun y : ℕ → ℕ => y n) '' K).Finite :=
-    (hK.image (continuous_apply n)).finite_of_discrete
-  obtain ⟨m, hm⟩ := hfinite.exists_notMem
-  let y : ℕ → ℕ := Function.update x n m
-  have hy : y ∈ (I : Set ℕ).pi u := by
+namespace OMA.Mo287648
+
+theorem no_compact_nhds {K : Set (ℕ → ℕ)} (hK : IsCompact K) (x : ℕ → ℕ)
+    (hx : K ∈ 𝓝 x) : False := by
+  rw [nhds_pi, Filter.mem_pi] at hx
+  obtain ⟨I, hI, U, hU, hsub⟩ := hx
+  obtain ⟨j, _, hj⟩ := Set.infinite_univ.exists_notMem_finite hI
+  have himage : (fun y : ℕ → ℕ => y j) '' K = univ := by
+    apply eq_univ_of_forall
+    intro n
+    refine ⟨Function.update x j n, hsub ?_, Function.update_self j n x⟩
     intro i hi
-    have hin : i ≠ n := by
-      intro heq
-      subst i
-      exact hn hi
-    simpa [y, Function.update_of_ne hin] using (hu i hi).2
-  have hyK : y ∈ K := interior_subset (hsub hy)
-  apply hm
-  exact ⟨y, hyK, by simp [y]⟩
+    rw [Function.update_of_ne (ne_of_mem_of_not_mem hi hj)]
+    exact mem_of_mem_nhds (hU i)
+  have hfinite := (hK.image (continuous_apply j)).finite_of_discrete
+  rw [himage] at hfinite
+  exact Set.infinite_univ hfinite
 
-theorem compactlySupported_eq_zero (f : C_c(ℕ → ℕ, ℝ)) : f = 0 := by
+theorem test_zero (f : C_c(ℕ → ℕ, ℝ)) : f = 0 := by
   ext x
   change f x = 0
   by_contra hx
-  have hi : x ∈ interior (tsupport f) :=
-    interior_maximal (subset_tsupport f) f.continuous.isOpen_support hx
-  rw [compact_interior_empty _ f.hasCompactSupport] at hi
-  exact hi
+  apply no_compact_nhds f.hasCompactSupport x
+  apply Filter.mem_of_superset _ subset_closure
+  exact (isOpen_ne_fun f.continuous continuous_const).mem_nhds hx
 
-theorem vague_eq_top : vagueTopology (ℕ → ℕ) = ⊤ := by
-  unfold vagueTopology
-  apply iInf_eq_top.mpr
-  intro f
-  rw [compactlySupported_eq_zero f]
-  simp only [CompactlySupportedContinuousMap.zero_apply, integral_zero,
-    induced_const]
+end OMA.Mo287648
 
-end OMA.Work
+open OMA.S_mo_287648
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_287648.main) := by
   intro h
-  letI : TopologicalSpace (LocallyFiniteMeasure (ℕ → ℕ)) := vagueTopology (ℕ → ℕ)
-  letI : PolishSpace (LocallyFiniteMeasure (ℕ → ℕ)) := h (ℕ → ℕ)
-  let μ₀ : LocallyFiniteMeasure (ℕ → ℕ) := ⟨0, inferInstance⟩
-  let μ₁ : LocallyFiniteMeasure (ℕ → ℕ) := ⟨Measure.dirac (fun _ => 0), inferInstance⟩
-  have heq : μ₀ = μ₁ := by
-    apply nhds_injective
-    change @nhds _ (vagueTopology (ℕ → ℕ)) μ₀ =
-      @nhds _ (vagueTopology (ℕ → ℕ)) μ₁
-    rw [OMA.Work.vague_eq_top]
-    exact nhds_top.trans nhds_top.symm
-  have hm : (0 : Measure (ℕ → ℕ)) = Measure.dirac (fun _ => 0) :=
-    congrArg Subtype.val heq
-  exact Measure.dirac_ne_zero hm.symm
+  let : TopologicalSpace (LocallyFiniteMeasure (ℕ → ℕ)) := vagueTopology (ℕ → ℕ)
+  let : PolishSpace (LocallyFiniteMeasure (ℕ → ℕ)) := h (ℕ → ℕ)
+  let : IndiscreteTopology (LocallyFiniteMeasure (ℕ → ℕ)) := by
+    constructor
+    change vagueTopology (ℕ → ℕ) = ⊤
+    simp [vagueTopology, Mo287648.test_zero, induced_const]
+  let d : LocallyFiniteMeasure (ℕ → ℕ) := ⟨Measure.dirac (fun _ => 0), inferInstance⟩
+  let z : LocallyFiniteMeasure (ℕ → ℕ) := ⟨0, inferInstance⟩
+  have hd : d = z := inseparable_iff_eq.mp (Inseparable.all d z)
+  exact Measure.dirac_ne_zero (congrArg Subtype.val hd)

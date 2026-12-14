@@ -92,10 +92,10 @@ noncomputable def D : Fin 3 → Fin 3 → ℂ := ![![1, 1, 1], ![I, -1, 1], ![-1
 lemma D_pow (k i : Fin 3) : D k i ^ 4 = 1 := by
   fin_cases k <;> fin_cases i <;> simp [D] <;> norm_num [I_pow_four]
 
-theorem solution : ∃ (d : ℕ) (F : MvPolynomial (Fin 3) ℂ), 4 ≤ d ∧ F.IsHomogeneous d ∧
-    IsSmoothPlaneCurve F ∧ (∃ v : Fin 3 → ℂ, v ≠ 0 ∧ eval v F = 0) ∧
-    ∃ (n : ℕ) (σ : Fin n → Matrix (Fin 3) (Fin 3) ℂ),
-      (d - 1) * (d - 2) / 2 - 1 < n ∧ HasDisjointGraphs F σ := by
+end OMA.P_mo_498169
+
+open OMA.S_mo_498169 MvPolynomial Complex OMA.P_mo_498169 in
+theorem OMA.solution : type_of% @OMA.S_mo_498169.main := by
   refine ⟨4, fermat, le_refl _, hom_fermat, smooth_fermat, point_fermat, 3,
     fun k => Matrix.diagonal (D k), by norm_num, fun k => ⟨?_, fun v => ?_⟩,
     fun k l hkl v hv hF c => ?_⟩
@@ -108,7 +108,3 @@ theorem solution : ∃ (d : ℕ) (F : MvPolynomial (Fin 3) ℂ), 4 ≤ d ∧ F.I
       exact no_meet _ _ (by simp [D]; norm_num [Complex.ext_iff])
         (by simp [D]; norm_num [Complex.ext_iff]) (by simp [D]; norm_num [Complex.ext_iff])
         v hv hF c
-
-end OMA.P_mo_498169
-
-theorem OMA.solution : type_of% @OMA.S_mo_498169.main := OMA.P_mo_498169.solution

@@ -1,7 +1,7 @@
 import OMAStatements.S_mo_177983
 import Mathlib
 open OMA.S_mo_177983 MvPolynomial
-private theorem dens {K : Type} [Field K] [CharZero K] (h : K → K → K × K) (H : ∀ x y : K, x ≠ 0 → y ≠ 0 → ∃ a b, h a b = (x,y)) : dominant h := by
+private theorem dens {K : Type} [Field K] [CharZero K] (h : K → K → K × K) (H : ∀ x y, x ≠ 0 → y ≠ 0 → ∃ a b, h a b = (x,y)) : dominant h := by
   intro p hp
   apply funext_set (fun _ => ({0}ᶜ : Set K)) (fun _ => (Set.finite_singleton _).infinite_compl)
   intro z hz
@@ -22,13 +22,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_177983.main := by
     exact ⟨s,0,0,t, by simp [f,g]⟩
   · dsimp only [f,g]
     intro P prime h1 h2 h0
-    let a : MvPolynomial (Fin 4) K := X 0
-    let b : MvPolynomial (Fin 4) K := X 1
-    let c : MvPolynomial (Fin 4) K := X 2
-    let d : MvPolynomial (Fin 4) K := X 3
+    let R := MvPolynomial (Fin 4) K
+    let a : R := X 0
+    let b : R := X 1
+    let c : R := X 2
+    let d : R := X 3
     have hm : a*(1-b*c) ∈ P := by
-      have eq : a*(1-b*c) = (a-c*d) - c*(a*b-d) := by ring
-      rw [eq]; exact P.sub_mem h1 (P.mul_mem_left _ h2)
+      rw [show a*(1-b*c) = (a-c*d) - c*(a*b-d) by ring]
+      exact P.sub_mem h1 (P.mul_mem_left _ h2)
     have hn : 1-b*c ∉ P := by
       intro h
       have hh := h0 h

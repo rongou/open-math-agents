@@ -1,8 +1,14 @@
 import FormalConjectures.ErdosProblems.«554»
 import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 
-/-! Day–Johnson (arXiv:1602.07607) : colorations « rooted round » (RRC), doublement par rondes,
-puis coloration produit itérée et inégalité finale. -/
+/-! Day–Johnson (arXiv:1602.07607). Shortened from the incumbent proof, reusing its whole
+architecture: rooted round colourings (IsRRC, base (5,5)-RRC of K_5, doubling rounds, exists_rrc),
+the iterated product colouring (diffs, baseCol, powCol), the odd-closed-walk lemma, bad_transfer,
+the Ramsey finiteness part (finiteMulticolorClique, cliqueEdgeColor, cycleRamseyFinite, lt_ramsey)
+and the continuity argument of eventually_bound. Changes: the odd-walk lemma now concludes via
+Int.eq_zero_of_abs_lt_dvd; the product colouring is placed on words only (no Fin (2n) factor, so
+the none colour is impossible at once and the connectivity argument disappears), and the factor
+2n is absorbed into eventually_bound, which now bounds M * (2+c)^(k-1) strictly. -/
 
 open SimpleGraph Finset Filter Topology
 
@@ -16,7 +22,7 @@ def AdjR (R a b : ℤ) : Prop := a - b = 1 ∨ b - a = 1 ∨ a - b = R - 1 ∨ b
 theorem adjR_comm {R a b : ℤ} : AdjR R a b ↔ AdjR R b a := by
   unfold AdjR; omega
 
-theorem no_odd_closed_walk {m : ℕ} [NeZero m] (hm : Odd m) (hm3 : 3 ≤ m) {R : ℤ}
+theorem no_odd_closed_walk {m : ℕ} [NeZero m] (hm : Odd m) {R : ℤ}
     (hR : (m : ℤ) < R) (g : Fin m → ℤ) (hg : ∀ j : Fin m, AdjR R (g j) (g (j + 1))) : False := by
   classical
   -- Chaque pas s'écrit comme un signe, codé par 2 * u - 1, plus un multiple de R.
@@ -37,16 +43,7 @@ theorem no_odd_closed_walk {m : ℕ} [NeZero m] (hm : Odd m) (hm3 : 3 ≤ m) {R 
   have hlo : 0 ≤ ∑ j, u j := sum_nonneg fun j _ => hu0 j
   have hhi : ∑ j, u j ≤ (m : ℤ) := by
     simpa using (sum_le_sum (s := univ) fun j _ => hu1 j)
-  have hv : ∑ j, v j = 0 := by
-    by_contra h
-    rcases lt_or_gt_of_ne h with hn | hp
-    · have ha : ∑ j, v j ≤ -1 := by omega
-      have hb := mul_le_mul_of_nonneg_left ha (show 0 ≤ R by omega)
-      linarith
-    · have ha : 1 ≤ ∑ j, v j := by omega
-      have hb := mul_le_mul_of_nonneg_left ha (show 0 ≤ R by omega)
-      linarith
-  rw [hv, mul_zero, add_zero] at hsum
+  have := Int.eq_zero_of_abs_lt_dvd (m := R) (x := m - 2 * ∑ j, u j) ⟨∑ j, v j, by linarith⟩ (abs_lt.2 ⟨by linarith, by linarith⟩)
   obtain ⟨k, hk⟩ := hm
   omega
 
@@ -187,63 +184,31 @@ theorem powCol_comm {ι W : Type*} [Nonempty ι] [DecidableEq W] (R : ι → ℤ
   · rw [dif_pos h, dif_pos h, baseCol_comm]
   · rw [dif_neg h, dif_neg h]
 
-theorem power_bad {ι W : Type*} [Nonempty ι] [Fintype W] [DecidableEq W] (R : ι → ℤ)
+theorem power_bad {ι W : Type*} [Nonempty ι] [DecidableEq W] (R : ι → ℤ)
     (lev : W → ι → ℤ) (hadj : ∀ w w', w ≠ w' → ∃ i, AdjR (R i) (lev w i) (lev w' i))
     {n : ℕ} (hn : 1 ≤ n) (hR : ∀ i, (2 * n + 1 : ℤ) < R i) (t : ℕ) :
-    ∃ C : TopEdgeLabeling (Fin (2 * n) × (Fin t → W)) (Option (Fin t × ι)),
+    ∃ C : TopEdgeLabeling (Fin t → W) (Option (Fin t × ι)),
       ∀ c, ¬ (cycleGraph (2 * n + 1)).IsContained (C.labelGraph c) := by
   classical
-  let C : TopEdgeLabeling (Fin (2 * n) × (Fin t → W)) (Option (Fin t × ι)) :=
-    EdgeLabeling.mk (fun p q _ => powCol R lev p.2 q.2) (fun p q _ => powCol_comm R lev p.2 q.2)
-  refine ⟨C, fun c hc => ?_⟩
-  obtain ⟨f⟩ := hc
-  have hcolor : ∀ {v w : Fin (2 * n + 1)}, (cycleGraph (2 * n + 1)).Adj v w →
-      powCol R lev (f v).2 (f w).2 = c := by
-    intro v w hvw
-    obtain ⟨h, hh⟩ := (TopEdgeLabeling.labelGraph_adj _ _).mp (f.toHom.map_adj hvw)
-    simpa [C, EdgeLabeling.get_mk] using hh
-  have hstep : ∀ v : Fin (2 * n + 1), (cycleGraph (2 * n + 1)).Adj v (v + 1) := by
-    intro v
-    obtain ⟨n', hn'⟩ : ∃ n', 2 * n + 1 = n' + 2 := ⟨2 * n - 1, by omega⟩
-    rw [cycleGraph_adj']
-    right
-    rw [add_sub_cancel_left, Fin.val_one', Nat.mod_eq_of_lt (by omega)]
+  refine ⟨EdgeLabeling.mk (fun p q _ => powCol R lev p q) fun p q _ => powCol_comm R lev p q,
+    fun c ⟨f⟩ => ?_⟩
+  have H (v : Fin (2 * n + 1)) := (TopEdgeLabeling.labelGraph_adj _ _).mp
+    (f.toHom.map_adj (v := v) (w := v + 1) (cycleGraph_adj'.2 (Or.inr (by simp; omega))))
   rcases c with _ | ⟨j, i⟩
-  · have hsame : ∀ v w : Fin (2 * n + 1), (f v).2 = (f w).2 := by
-      intro v w
-      obtain ⟨p⟩ := cycleGraph_preconnected v w
-      induction p with
-      | nil => rfl
-      | cons hvw _ ih =>
-        refine Eq.trans ?_ ih
-        have h1 := hcolor hvw
-        unfold powCol at h1
-        split_ifs at h1 with hd
-        funext j
-        by_contra hj
-        exact hd ⟨j, by simp [diffs, hj]⟩
-    have hinj : Function.Injective (fun v => (f v).1) := by
-      intro v w heq
-      exact f.injective (Prod.ext heq (hsame v w))
-    have := Fintype.card_le_of_injective _ hinj
-    simp at this
-  · have hadjw : ∀ v : Fin (2 * n + 1),
-        AdjR (R i) (lev ((f v).2 j) i) (lev ((f (v + 1)).2 j) i) := by
-      intro v
-      have h1 := hcolor (hstep v)
-      unfold powCol at h1
-      split_ifs at h1 with hd
-      simp only [Option.some.injEq, Prod.mk.injEq] at h1
-      obtain ⟨hj, hi⟩ := h1
-      have hmem := Finset.min'_mem _ hd
-      have hne : (f v).2 ((diffs (f v).2 (f (v + 1)).2).min' hd) ≠
-          (f (v + 1)).2 ((diffs (f v).2 (f (v + 1)).2).min' hd) := by
-        simpa [diffs] using hmem
-      have := baseCol_spec hadj hne
-      rw [hi, hj] at this
-      exact this
-    exact no_odd_closed_walk (m := 2 * n + 1) ⟨n, rfl⟩ (by omega) (by push_cast; exact hR i)
-      (fun v => lev ((f v).2 j) i) hadjw
+  · obtain ⟨h, hh⟩ := H 0
+    change powCol R lev _ _ = _ at hh; unfold powCol at hh
+    split_ifs at hh with hd
+    exact h (funext fun j => by_contra fun hj => hd ⟨j, Finset.mem_filter.2 ⟨Finset.mem_univ _, hj⟩⟩)
+  refine no_odd_closed_walk (m := 2 * n + 1) ⟨n, rfl⟩ (by push_cast; exact hR i)
+    (fun v => lev (f v j) i) fun v => ?_
+  obtain ⟨h, hh⟩ := H v
+  change powCol R lev _ _ = _ at hh; unfold powCol at hh
+  split_ifs at hh with hd
+  simp only [Option.some.injEq, Prod.mk.injEq] at hh
+  obtain ⟨hj, hi⟩ := hh
+  have := baseCol_spec hadj (Finset.mem_filter.1 (Finset.min'_mem _ hd)).2
+  rw [hi, hj] at this
+  exact this
 
 -- ## Transport vers `Fin N` et `Fin k`
 
@@ -354,8 +319,8 @@ theorem lt_ramsey {k N m : ℕ} (hk : 1 ≤ k)
   obtain ⟨i, hi⟩ := Nat.sInf_mem (cycleRamseyFinite m k) C
   exact hC i hi
 
-theorem eventually_bound (r : ℕ) (hr : 0 < r) (N0 : ℕ) (hN0 : 2 ^ r < N0) :
-    ∃ c > (0 : ℝ), ∀ᶠ k : ℕ in atTop, (2 + c) ^ (k - 1) ≤ (N0 : ℝ) ^ ((k - 1) / r) := by
+theorem eventually_bound (M : ℝ) (r : ℕ) (hr : 0 < r) (N0 : ℕ) (hN0 : 2 ^ r < N0) :
+    ∃ c > (0 : ℝ), ∀ᶠ k : ℕ in atTop, M * (2 + c) ^ (k - 1) < (N0 : ℝ) ^ ((k - 1) / r) := by
   have hN : (2 : ℝ) ^ r < (N0 : ℝ) := by exact_mod_cast hN0
   have hlim : Tendsto (fun x : ℝ => x ^ r) (𝓝[>] 2) (𝓝 ((2 : ℝ) ^ r)) :=
     ((continuous_id.pow r).tendsto (2 : ℝ)).mono_left nhdsWithin_le_nhds
@@ -363,23 +328,18 @@ theorem eventually_bound (r : ℕ) (hr : 0 < r) (N0 : ℕ) (hN0 : 2 ^ r < N0) :
   obtain ⟨β, hβ, hβN⟩ := (hgt.and (hlim.eventually_lt_const hN)).exists
   refine ⟨β - 2, sub_pos.mpr hβ, ?_⟩
   rw [show 2 + (β - 2) = β by ring]
-  have hβ1 : 1 ≤ β := by linarith
-  let B := β ^ r
-  have hB : 0 < B := pow_pos (by linarith : 0 < β) r
-  let α := (N0 : ℝ) / B
-  have hα : 1 < α := (one_lt_div hB).mpr hβN
-  have hprod : B * α = (N0 : ℝ) := by unfold α; field_simp [hB.ne']
-  obtain ⟨T, hT⟩ := pow_unbounded_of_one_lt B hα
+  have hB : 0 < β ^ r := by positivity
+  have hα : 1 < N0 / β ^ r := (one_lt_div hB).mpr hβN
+  obtain ⟨T, hT⟩ := pow_unbounded_of_one_lt (|M| * β ^ r) hα
   filter_upwards [eventually_ge_atTop (T * r + 1)] with k hk
-  let t := (k - 1) / r
-  have ht : T ≤ t := (Nat.le_div_iff_mul_le hr).mpr (by omega)
-  have he : k - 1 ≤ r * (t + 1) := (Nat.lt_mul_div_succ (k - 1) hr).le
+  have ht : T ≤ (k - 1) / r := (Nat.le_div_iff_mul_le hr).mpr (by omega)
   calc
-    β ^ (k - 1) ≤ β ^ (r * (t + 1)) := pow_le_pow_right₀ hβ1 he
-    _ = B ^ t * B := by rw [pow_mul, pow_succ]
-    _ ≤ B ^ t * α ^ t := mul_le_mul_of_nonneg_left
-      (hT.le.trans (pow_le_pow_right₀ hα.le ht)) (pow_nonneg hB.le _)
-    _ = (N0 : ℝ) ^ t := by rw [← mul_pow, hprod]
+    M * β ^ (k - 1) ≤ |M| * β ^ (r * ((k - 1) / r + 1)) := mul_le_mul (le_abs_self M)
+      (pow_le_pow_right₀ (by linarith) (Nat.lt_mul_div_succ (k - 1) hr).le) (by positivity) (abs_nonneg M)
+    _ = |M| * β ^ r * (β ^ r) ^ ((k - 1) / r) := by ring
+    _ < (N0 / β ^ r) ^ ((k - 1) / r) * (β ^ r) ^ ((k - 1) / r) :=
+      mul_lt_mul_of_pos_right (hT.trans_le (pow_le_pow_right₀ hα.le ht)) (by positivity)
+    _ = (N0 : ℝ) ^ ((k - 1) / r) := by rw [← mul_pow, div_mul_cancel₀ _ hB.ne']
 
 end OMA
 
@@ -388,21 +348,11 @@ theorem OMA.solution : type_of% @Erdos554.erdos_554.variants.day_johnson := by
   obtain ⟨ι, hιF, W, hWF, R, o, lev, hrrc, hR, hι, hW⟩ := OMA.exists_rrc n
   classical
   have : Nonempty ι := Fintype.card_pos_iff.mp hι
-  obtain ⟨c, hc, hev⟩ := OMA.eventually_bound (Fintype.card ι) hι (Fintype.card W) hW
+  obtain ⟨c, hc, hev⟩ := OMA.eventually_bound (2 * n) (Fintype.card ι) hι (Fintype.card W) hW
   refine ⟨c, hc, ?_⟩
   filter_upwards [hev, Filter.eventually_ge_atTop 1] with k hk hk1
   obtain ⟨C, hC⟩ := OMA.power_bad R lev hrrc.2.2 hn
     (fun i => by have := hR i; omega) ((k - 1) / Fintype.card ι)
-  have hK : Fintype.card (Option (Fin ((k - 1) / Fintype.card ι) × ι)) ≤ k := by
-    rw [Fintype.card_option, Fintype.card_prod, Fintype.card_fin]
-    have := Nat.div_mul_le_self (k - 1) (Fintype.card ι)
-    omega
-  have hV : Fintype.card (Fin (2 * n) × (Fin ((k - 1) / Fintype.card ι) → W)) =
-      2 * n * Fintype.card W ^ ((k - 1) / Fintype.card ι) := by
-    rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fun, Fintype.card_fin]
-  have hlt : 2 * n * Fintype.card W ^ ((k - 1) / Fintype.card ι) <
-      multicolourGraphRamsey k (cycleGraph (2 * n + 1)) :=
-    OMA.lt_ramsey hk1 fun N' hN' => OMA.bad_transfer (by omega) C hC (by rw [hV]; exact hN') hK
-  calc (2 * n : ℝ) * (2 + c) ^ (k - 1)
-      ≤ 2 * n * (Fintype.card W : ℝ) ^ ((k - 1) / Fintype.card ι) := by gcongr
-    _ < (multicolourGraphRamsey k (cycleGraph (2 * n + 1)) : ℝ) := by exact_mod_cast hlt
+  have hlt := OMA.lt_ramsey hk1 fun N' hN' => OMA.bad_transfer (by omega) C hC
+    (by simpa using hN') (by simpa using (Nat.div_mul_le_self (k - 1) (Fintype.card ι)).trans_lt (by omega))
+  exact hk.trans (by exact_mod_cast hlt)

@@ -1,508 +1,515 @@
 import OMAReductions.R_oeis_a071234_R1_H2_R1
 import Mathlib
 
-open OMA.S_oeis_a071234
 /-! Each `n ≤ 500` is settled by an explicit witness; primality is checked by `norm_num`. -/
+
+theorem wit {n : ℕ} (p : ℕ)
+    (h1 : Nat.Prime p := by norm_num)
+    (h2 : OMA.S_oeis_a071234.BeginsAndEndsWith p (2 * n + 1) := by
+      unfold OMA.S_oeis_a071234.BeginsAndEndsWith OMA.S_oeis_a071234.msbDigits
+      decide +kernel) :
+    ∃ p : ℕ, Nat.Prime p ∧ OMA.S_oeis_a071234.BeginsAndEndsWith p (2 * n + 1) :=
+  ⟨p, h1, h2⟩
 
 set_option maxHeartbeats 4000000 in
 theorem OMA.solution : OMA.R_oeis_a071234_R1_H2_R1.H1 := by
   intro n h0 h1 hN
   interval_cases n
-  · exact ⟨7, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨919, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨11, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨13, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨17, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨19, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨21121, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨23, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨27127, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨29, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨31, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨33533, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨37, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨39139, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨41, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨43, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨47, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨49549, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨51151, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨53, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨57457, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨59, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨61, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨63463, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨67, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨690269, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨71, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨73, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨77377, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨79, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨81181, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨83, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨87187, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨89, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨91291, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨93493, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨97, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨990599, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨101, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨103, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨107, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨109, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1114111, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨113, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨1171117, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1191119, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1212121, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨12301123, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨127, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1294129, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨131, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1333133, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨137, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨139, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1411141, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1434143, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨1475147, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨149, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨151, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1534153, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨157, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1591159, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1611161, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨163, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨167, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1693169, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1712171, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨173, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨1771177, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨179, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨181, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1832183, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨1876187, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨1891189, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨191, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨193, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨197, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨199, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2011201, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2033203, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨2072207, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2096209, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨211, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2132213, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨2179217, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨21904219, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2214221, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨223, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨227, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨229, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2314231, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨233, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨2375237, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨239, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨241, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2435243, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨2475247, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2495249, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨251, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨25308253, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨257, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2592259, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2617261, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨263, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨2674267, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨269, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨271, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2732273, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨277, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2795279, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨281, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨283, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨2871287, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2892289, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2911291, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨293, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨2974297, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨2991299, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3015301, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨30301303, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨307, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3094309, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨311, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨313, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨317, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3193319, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3217321, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨32323, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨3272327, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨32903329, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨331, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3331333, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨337, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨33908339, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3417341, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3439343, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨347, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨349, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3512351, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨353, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨3572357, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨359, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3613361, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3635363, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨367, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨36904369, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3711371, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨373, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨3771377, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨379, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3812381, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨383, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨3872387, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨389, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3913391, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3931393, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨397, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨3991399, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨401, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4032403, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨4077407, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨409, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨41108411, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4133413, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨4172417, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨419, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨421, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4234423, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨4273427, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4297429, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨431, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨433, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨4379437, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨439, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4415441, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨443, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨4475447, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨449, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4512451, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4532453, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨457, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4591459, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨461, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨463, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨467, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4692469, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4711471, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4733473, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨4774477, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨479, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4812481, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4832483, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨487, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4891489, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨491, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨4932493, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨4976497, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨499, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5014501, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨503, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨5077507, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨509, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5112511, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5132513, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨5175517, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5192519, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨521, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨523, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨5277527, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5295529, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5318531, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5333533, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨5372537, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5391539, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨541, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5435543, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨547, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5494549, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5513551, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5533553, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨557, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5593559, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨56114561, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨563, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨56704567, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨569, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨571, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5731573, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨577, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5795579, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5816581, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5832583, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨587, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨58902589, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨5914591, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨593, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨5975597, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨599, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨601, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6031603, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨607, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6092609, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6119611, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨613, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨617, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨619, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6212621, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6231623, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨6272627, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨62903629, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨631, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6337633, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨6373637, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6395639, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨641, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨643, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨647, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨64905649, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6518651, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨653, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨6571657, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨659, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨661, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6631663, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨6675667, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6692669, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6711671, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨673, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨677, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6792679, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6811681, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨683, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨6874687, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6897689, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨691, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨6932693, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨6975697, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨69902699, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨701, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7033703, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨7073707, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨709, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7112711, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨71304713, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨7177717, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨719, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7212721, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7234723, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨727, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7292729, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7314731, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨733, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨73703737, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨739, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7414741, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨743, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨74747, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7491749, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨751, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7531753, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨757, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7592759, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨761, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨76303763, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨7674767, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨769, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7718771, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨773, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨7772777, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨77904779, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7813781, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7831783, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨787, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨7892789, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨79101791, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨79309793, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨797, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨79902799, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8012801, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8039803, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨8071807, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨809, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨811, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8134813, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨8179817, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8191819, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨821, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨823, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨827, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨829, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8315831, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨83303833, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨8374837, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨839, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8413841, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8432843, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨8472847, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8492849, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨85107851, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨853, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨857, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨859, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8612861, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨863, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨8674867, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8694869, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨87106871, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8731873, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨877, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨87905879, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨881, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨883, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨887, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8892889, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8917891, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8937893, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨89704897, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨8994899, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9016901, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9031903, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨907, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9091909, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨911, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9135913, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨9173917, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨919, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨92108921, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9233923, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨9272927, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨929, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨93106931, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9334933, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨937, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9397939, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨941, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9436943, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨947, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨94949, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9517951, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨953, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨9572957, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨95959, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9612961, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9632963, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨967, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨96901969, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨971, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9733973, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨977, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9795979, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9811981, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨983, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨98704987, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9896989, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨991, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨9938993, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · omega
-  · exact ⟨997, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨99901999, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
-  · exact ⟨100111001, by norm_num, by unfold BeginsAndEndsWith msbDigits; decide +kernel⟩
+  · exact wit 7
+  · exact wit 919
+  · exact wit 11
+  · exact wit 13
+  · omega
+  · exact wit 17
+  · exact wit 19
+  · exact wit 21121
+  · exact wit 23
+  · omega
+  · exact wit 27127
+  · exact wit 29
+  · exact wit 31
+  · exact wit 33533
+  · omega
+  · exact wit 37
+  · exact wit 39139
+  · exact wit 41
+  · exact wit 43
+  · omega
+  · exact wit 47
+  · exact wit 49549
+  · exact wit 51151
+  · exact wit 53
+  · omega
+  · exact wit 57457
+  · exact wit 59
+  · exact wit 61
+  · exact wit 63463
+  · omega
+  · exact wit 67
+  · exact wit 690269
+  · exact wit 71
+  · exact wit 73
+  · omega
+  · exact wit 77377
+  · exact wit 79
+  · exact wit 81181
+  · exact wit 83
+  · omega
+  · exact wit 87187
+  · exact wit 89
+  · exact wit 91291
+  · exact wit 93493
+  · omega
+  · exact wit 97
+  · exact wit 990599
+  · exact wit 101
+  · exact wit 103
+  · omega
+  · exact wit 107
+  · exact wit 109
+  · exact wit 1114111
+  · exact wit 113
+  · omega
+  · exact wit 1171117
+  · exact wit 1191119
+  · exact wit 1212121
+  · exact wit 12301123
+  · omega
+  · exact wit 127
+  · exact wit 1294129
+  · exact wit 131
+  · exact wit 1333133
+  · omega
+  · exact wit 137
+  · exact wit 139
+  · exact wit 1411141
+  · exact wit 1434143
+  · omega
+  · exact wit 1475147
+  · exact wit 149
+  · exact wit 151
+  · exact wit 1534153
+  · omega
+  · exact wit 157
+  · exact wit 1591159
+  · exact wit 1611161
+  · exact wit 163
+  · omega
+  · exact wit 167
+  · exact wit 1693169
+  · exact wit 1712171
+  · exact wit 173
+  · omega
+  · exact wit 1771177
+  · exact wit 179
+  · exact wit 181
+  · exact wit 1832183
+  · omega
+  · exact wit 1876187
+  · exact wit 1891189
+  · exact wit 191
+  · exact wit 193
+  · omega
+  · exact wit 197
+  · exact wit 199
+  · exact wit 2011201
+  · exact wit 2033203
+  · omega
+  · exact wit 2072207
+  · exact wit 2096209
+  · exact wit 211
+  · exact wit 2132213
+  · omega
+  · exact wit 2179217
+  · exact wit 21904219
+  · exact wit 2214221
+  · exact wit 223
+  · omega
+  · exact wit 227
+  · exact wit 229
+  · exact wit 2314231
+  · exact wit 233
+  · omega
+  · exact wit 2375237
+  · exact wit 239
+  · exact wit 241
+  · exact wit 2435243
+  · omega
+  · exact wit 2475247
+  · exact wit 2495249
+  · exact wit 251
+  · exact wit 25308253
+  · omega
+  · exact wit 257
+  · exact wit 2592259
+  · exact wit 2617261
+  · exact wit 263
+  · omega
+  · exact wit 2674267
+  · exact wit 269
+  · exact wit 271
+  · exact wit 2732273
+  · omega
+  · exact wit 277
+  · exact wit 2795279
+  · exact wit 281
+  · exact wit 283
+  · omega
+  · exact wit 2871287
+  · exact wit 2892289
+  · exact wit 2911291
+  · exact wit 293
+  · omega
+  · exact wit 2974297
+  · exact wit 2991299
+  · exact wit 3015301
+  · exact wit 30301303
+  · omega
+  · exact wit 307
+  · exact wit 3094309
+  · exact wit 311
+  · exact wit 313
+  · omega
+  · exact wit 317
+  · exact wit 3193319
+  · exact wit 3217321
+  · exact wit 32323
+  · omega
+  · exact wit 3272327
+  · exact wit 32903329
+  · exact wit 331
+  · exact wit 3331333
+  · omega
+  · exact wit 337
+  · exact wit 33908339
+  · exact wit 3417341
+  · exact wit 3439343
+  · omega
+  · exact wit 347
+  · exact wit 349
+  · exact wit 3512351
+  · exact wit 353
+  · omega
+  · exact wit 3572357
+  · exact wit 359
+  · exact wit 3613361
+  · exact wit 3635363
+  · omega
+  · exact wit 367
+  · exact wit 36904369
+  · exact wit 3711371
+  · exact wit 373
+  · omega
+  · exact wit 3771377
+  · exact wit 379
+  · exact wit 3812381
+  · exact wit 383
+  · omega
+  · exact wit 3872387
+  · exact wit 389
+  · exact wit 3913391
+  · exact wit 3931393
+  · omega
+  · exact wit 397
+  · exact wit 3991399
+  · exact wit 401
+  · exact wit 4032403
+  · omega
+  · exact wit 4077407
+  · exact wit 409
+  · exact wit 41108411
+  · exact wit 4133413
+  · omega
+  · exact wit 4172417
+  · exact wit 419
+  · exact wit 421
+  · exact wit 4234423
+  · omega
+  · exact wit 4273427
+  · exact wit 4297429
+  · exact wit 431
+  · exact wit 433
+  · omega
+  · exact wit 4379437
+  · exact wit 439
+  · exact wit 4415441
+  · exact wit 443
+  · omega
+  · exact wit 4475447
+  · exact wit 449
+  · exact wit 4512451
+  · exact wit 4532453
+  · omega
+  · exact wit 457
+  · exact wit 4591459
+  · exact wit 461
+  · exact wit 463
+  · omega
+  · exact wit 467
+  · exact wit 4692469
+  · exact wit 4711471
+  · exact wit 4733473
+  · omega
+  · exact wit 4774477
+  · exact wit 479
+  · exact wit 4812481
+  · exact wit 4832483
+  · omega
+  · exact wit 487
+  · exact wit 4891489
+  · exact wit 491
+  · exact wit 4932493
+  · omega
+  · exact wit 4976497
+  · exact wit 499
+  · exact wit 5014501
+  · exact wit 503
+  · omega
+  · exact wit 5077507
+  · exact wit 509
+  · exact wit 5112511
+  · exact wit 5132513
+  · omega
+  · exact wit 5175517
+  · exact wit 5192519
+  · exact wit 521
+  · exact wit 523
+  · omega
+  · exact wit 5277527
+  · exact wit 5295529
+  · exact wit 5318531
+  · exact wit 5333533
+  · omega
+  · exact wit 5372537
+  · exact wit 5391539
+  · exact wit 541
+  · exact wit 5435543
+  · omega
+  · exact wit 547
+  · exact wit 5494549
+  · exact wit 5513551
+  · exact wit 5533553
+  · omega
+  · exact wit 557
+  · exact wit 5593559
+  · exact wit 56114561
+  · exact wit 563
+  · omega
+  · exact wit 56704567
+  · exact wit 569
+  · exact wit 571
+  · exact wit 5731573
+  · omega
+  · exact wit 577
+  · exact wit 5795579
+  · exact wit 5816581
+  · exact wit 5832583
+  · omega
+  · exact wit 587
+  · exact wit 58902589
+  · exact wit 5914591
+  · exact wit 593
+  · omega
+  · exact wit 5975597
+  · exact wit 599
+  · exact wit 601
+  · exact wit 6031603
+  · omega
+  · exact wit 607
+  · exact wit 6092609
+  · exact wit 6119611
+  · exact wit 613
+  · omega
+  · exact wit 617
+  · exact wit 619
+  · exact wit 6212621
+  · exact wit 6231623
+  · omega
+  · exact wit 6272627
+  · exact wit 62903629
+  · exact wit 631
+  · exact wit 6337633
+  · omega
+  · exact wit 6373637
+  · exact wit 6395639
+  · exact wit 641
+  · exact wit 643
+  · omega
+  · exact wit 647
+  · exact wit 64905649
+  · exact wit 6518651
+  · exact wit 653
+  · omega
+  · exact wit 6571657
+  · exact wit 659
+  · exact wit 661
+  · exact wit 6631663
+  · omega
+  · exact wit 6675667
+  · exact wit 6692669
+  · exact wit 6711671
+  · exact wit 673
+  · omega
+  · exact wit 677
+  · exact wit 6792679
+  · exact wit 6811681
+  · exact wit 683
+  · omega
+  · exact wit 6874687
+  · exact wit 6897689
+  · exact wit 691
+  · exact wit 6932693
+  · omega
+  · exact wit 6975697
+  · exact wit 69902699
+  · exact wit 701
+  · exact wit 7033703
+  · omega
+  · exact wit 7073707
+  · exact wit 709
+  · exact wit 7112711
+  · exact wit 71304713
+  · omega
+  · exact wit 7177717
+  · exact wit 719
+  · exact wit 7212721
+  · exact wit 7234723
+  · omega
+  · exact wit 727
+  · exact wit 7292729
+  · exact wit 7314731
+  · exact wit 733
+  · omega
+  · exact wit 73703737
+  · exact wit 739
+  · exact wit 7414741
+  · exact wit 743
+  · omega
+  · exact wit 74747
+  · exact wit 7491749
+  · exact wit 751
+  · exact wit 7531753
+  · omega
+  · exact wit 757
+  · exact wit 7592759
+  · exact wit 761
+  · exact wit 76303763
+  · omega
+  · exact wit 7674767
+  · exact wit 769
+  · exact wit 7718771
+  · exact wit 773
+  · omega
+  · exact wit 7772777
+  · exact wit 77904779
+  · exact wit 7813781
+  · exact wit 7831783
+  · omega
+  · exact wit 787
+  · exact wit 7892789
+  · exact wit 79101791
+  · exact wit 79309793
+  · omega
+  · exact wit 797
+  · exact wit 79902799
+  · exact wit 8012801
+  · exact wit 8039803
+  · omega
+  · exact wit 8071807
+  · exact wit 809
+  · exact wit 811
+  · exact wit 8134813
+  · omega
+  · exact wit 8179817
+  · exact wit 8191819
+  · exact wit 821
+  · exact wit 823
+  · omega
+  · exact wit 827
+  · exact wit 829
+  · exact wit 8315831
+  · exact wit 83303833
+  · omega
+  · exact wit 8374837
+  · exact wit 839
+  · exact wit 8413841
+  · exact wit 8432843
+  · omega
+  · exact wit 8472847
+  · exact wit 8492849
+  · exact wit 85107851
+  · exact wit 853
+  · omega
+  · exact wit 857
+  · exact wit 859
+  · exact wit 8612861
+  · exact wit 863
+  · omega
+  · exact wit 8674867
+  · exact wit 8694869
+  · exact wit 87106871
+  · exact wit 8731873
+  · omega
+  · exact wit 877
+  · exact wit 87905879
+  · exact wit 881
+  · exact wit 883
+  · omega
+  · exact wit 887
+  · exact wit 8892889
+  · exact wit 8917891
+  · exact wit 8937893
+  · omega
+  · exact wit 89704897
+  · exact wit 8994899
+  · exact wit 9016901
+  · exact wit 9031903
+  · omega
+  · exact wit 907
+  · exact wit 9091909
+  · exact wit 911
+  · exact wit 9135913
+  · omega
+  · exact wit 9173917
+  · exact wit 919
+  · exact wit 92108921
+  · exact wit 9233923
+  · omega
+  · exact wit 9272927
+  · exact wit 929
+  · exact wit 93106931
+  · exact wit 9334933
+  · omega
+  · exact wit 937
+  · exact wit 9397939
+  · exact wit 941
+  · exact wit 9436943
+  · omega
+  · exact wit 947
+  · exact wit 94949
+  · exact wit 9517951
+  · exact wit 953
+  · omega
+  · exact wit 9572957
+  · exact wit 95959
+  · exact wit 9612961
+  · exact wit 9632963
+  · omega
+  · exact wit 967
+  · exact wit 96901969
+  · exact wit 971
+  · exact wit 9733973
+  · omega
+  · exact wit 977
+  · exact wit 9795979
+  · exact wit 9811981
+  · exact wit 983
+  · omega
+  · exact wit 98704987
+  · exact wit 9896989
+  · exact wit 991
+  · exact wit 9938993
+  · omega
+  · exact wit 997
+  · exact wit 99901999
+  · exact wit 100111001

@@ -11,8 +11,6 @@ import OMAReductions.R_Erdos101_erdos_101_R1_H1_R1_H1_R1_H2_R3
 open EuclideanGeometry
 open scoped Classical
 
-namespace Erdos101AnchorLineBound
-
 lemma witness_exists {T B : Finset ℝ²} {L4 : Finset (AffineSubspace ℝ ℝ²)}
     (hL4 : ∀ L ∈ L4, L ∈ linesWithPointsFor 4 (T : Set ℝ²))
     (L : ↥(L4.filter (fun L => ∃ b ∈ B, b ∈ L))) :
@@ -51,7 +49,7 @@ lemma witness_spec {T B : Finset ℝ²} {L4 : Finset (AffineSubspace ℝ ℝ²)}
       line[ℝ, (witness hL4 L).1, (witness hL4 L).2] = L.1 :=
   Classical.choose_spec (witness_exists hL4 L)
 
-theorem h1 : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R1_H2_R3.H1 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R1_H2_R3.H1 := by
   intro T B L4 hL4
   let L4B := L4.filter (fun L => ∃ b ∈ B, b ∈ L)
   let z : ↥L4B → ℝ² × ℝ² := witness hL4
@@ -75,9 +73,3 @@ theorem h1 : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R1_H2_R3.H1 := by
     exact h1.symm.trans h2
   have hcard := Fintype.card_le_of_injective f hf
   simpa [L4B, Fintype.card_coe, Fintype.card_prod] using hcard
-
-end Erdos101AnchorLineBound
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H1_R1_H2_R3.H1 :=
-  Erdos101AnchorLineBound.h1
-

@@ -589,10 +589,6 @@ theorem signal_bound {A : ℝ × P → ℂ} (ha : F.Active A)
 def modulate (A : ℝ × P → ℂ) (k : ℝ) (z : ℝ × P) : ℂ :=
   A z * Complex.exp (((k:ℂ)*Complex.I)*(z.1:ℂ))
 
-omit [NormedAddCommGroup P] [NormedSpace ℝ P] in
-lemma modulate_norm (A : ℝ × P → ℂ) (k : ℝ) (z : ℝ × P) :
-    ‖modulate A k z‖ = ‖A z‖ := by simp [modulate,Complex.norm_exp]
-
 lemma modulate_smooth {A : ℝ × P → ℂ} (ha : ContDiff ℝ ∞ A) (k : ℝ) :
     ContDiff ℝ ∞ (modulate A k) :=
   ha.mul (contDiff_const.mul (Complex.ofRealCLM.contDiff.comp contDiff_fst)).cexp
@@ -614,29 +610,6 @@ def onCircle [CompleteSpace P] {A : ℝ × P → ℂ} (ha : ContDiff ℝ ∞ A) 
     (hp : ∀ t p, A (t+F.T,p) = A (t,p)) (p : P) : C(AddCircle F.T, ℂ) :=
   ⟨(F.periodic_signal hp p).lift, continuous_coinduced_dom.mpr
     ((F.smooth_signal ha hA).continuous.comp (continuous_id.prodMk continuous_const))⟩
-
-/-- Parseval applied to the constructed signal. A finite band of cardinality
-b costs at most sqrt(b) times a constant independent of the carrier. -/
-theorem modulated_band_mass [CompleteSpace P] [Fact (0 < F.T)] {A : ℝ × P → ℂ}
-    (ha : ContDiff ℝ ∞ A) (hA : F.Active A) (hp : ∀ t p, A (t+F.T,p) = A (t,p))
-    (hT : F.T = 2*Real.pi) {M : ℝ} (hM : 0 ≤ M) (hb : ∀ t p, ‖A (t,p)‖ ≤ M)
-    (k : ℤ) (p : P) (b : Finset ℤ) :
-    ∑ l ∈ b, ‖fourierCoeff (F.onCircle (modulate_smooth ha k) (F.modulate_active hA k)
-      (F.modulate_period hp hT k) p) l‖ ≤ Real.sqrt b.card*((F.window F.T).card*M) := by
-  apply KGFourierBand.coefficient_mass _ _ (mul_nonneg (by positivity) hM)
-  intro x
-  induction x using QuotientAddGroup.induction_on with
-  | _ s =>
-    exact F.signal_bound (F.modulate_active hA k) (F.modulate_period hp hT k)
-      (fun t p => (modulate_norm A k _).trans_le (hb t p)) s p
-
-/-- Taking the real part produces a genuine real periodic C-infinity signal. -/
-theorem real_signal [CompleteSpace P] {A : ℝ × P → ℂ} (ha : ContDiff ℝ ∞ A) (hA : F.Active A)
-    (hp : ∀ t p, A (t+F.T,p) = A (t,p)) (hT : F.T = 2*Real.pi) (k : ℤ) :
-    ContDiff ℝ ∞ (fun z => (F.signal (modulate A k) z).re) ∧
-    ∀ p, Periodic (fun s => (F.signal (modulate A k) (s,p)).re) F.T :=
-  ⟨Complex.reCLM.contDiff.comp (F.smooth_signal (modulate_smooth ha k) (F.modulate_active hA k)),
-   fun p s => congrArg Complex.re (F.periodic_signal (F.modulate_period hp hT k) p s)⟩
 
 end PeriodicPhase
 
@@ -784,26 +757,6 @@ lemma clock_matches {t : ℝ} (ht : t ∈ Icc (0:ℝ) 1) : clock t = t := by
 variable {V P : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 variable [NormedAddCommGroup P] [NormedSpace ℝ P]
 
-/-- Sample tracks preserve every material trajectory on the target interval,
-remain smooth and periodic, and stay pairwise disjoint at every time. -/
-theorem sample_phases {ι : Type*} (x : ι → V) (hx : Injective x)
-    {H : ℝ × V → V} (hH : ContDiff ℝ ∞ H) (hinj : ∀ t, Injective (fun y => H (t,y)))
-    (n : P → V) (hn : ContDiff ℝ ∞ n) (hunit : ∀ p, ‖n p‖ ≤ 1) {d : ℝ} (hd : 0 < d) :
-    ∃ (c : ι → ℝ → V) (F : ι → PeriodicPhase P),
-      (∀ i, ContDiff ℝ ∞ (c i) ∧ Periodic (c i) period) ∧
-      (∀ i t, t ∈ Icc (0:ℝ) 1 → c i t = H (t,x i)) ∧
-      (∀ t, Injective (fun i => c i t)) ∧
-      ∀ i, (F i).T = period ∧ (F i).d = d ∧
-        (∀ t p, (F i).g (t,p) = t-⟪n p,c i t⟫) ∧
-        (∀ t p, (F i).D (t,p) = 1-⟪n p,deriv (c i) t⟫) := by
-  let c (i : ι) (t : ℝ) := H (clock t,x i)
-  have hc (i : ι) : ContDiff ℝ ∞ (c i) := hH.comp (clock_smooth.prodMk contDiff_const)
-  have hp (i : ι) : Periodic (c i) period := by intro t; simp only [c,clock_period t]
-  choose F hF using fun i => track_phase (c i) n (hc i) hn hunit
-    (show 0 < period by dsimp [period,KGFourierBand.period]; positivity) hd (hp i)
-  exact ⟨c,F,fun i => ⟨hc i,hp i⟩,fun i t ht => by simp [c,clock_matches ht],
-    fun t => (hinj _).comp hx,hF⟩
-
 omit [InnerProductSpace ℝ V] in
 /-- A finite family of distinct periodic tracks has one separation margin
 valid on the whole real line. Includes zero and one sample. -/
@@ -839,59 +792,7 @@ identically one on D ≥ 5d. -/
 def screened (B : ℝ × P → ℂ) (z : ℝ × P) : ℂ :=
   (Real.smoothTransition ((F.D z-4*F.d)/F.d):ℂ)*B z
 
-lemma screened_active (B : ℝ × P → ℂ) : F.Active (F.screened B) := by
-  intro t p h
-  by_contra! hl
-  exact (mul_ne_zero_iff.mp h).1 (by simp [Real.smoothTransition.zero_of_nonpos
-    (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hl.le) F.dpos.le)])
-
-lemma screened_smooth {B : ℝ × P → ℂ} (hb : ContDiff ℝ ∞ B) : ContDiff ℝ ∞ (F.screened B) :=
-  (Complex.ofRealCLM.contDiff.comp (Real.smoothTransition.contDiff.comp
-    ((F.smooth_D.sub contDiff_const).div_const F.d))).mul hb
-
-lemma screened_period {B : ℝ × P → ℂ} (hb : ∀ t p, B (t+F.T,p) = B (t,p))
-    (t : ℝ) (p : P) : F.screened B (t+F.T,p) = F.screened B (t,p) := by
-  simp only [screened,F.vel_shift,hb]
-
-lemma screened_eq {B : ℝ × P → ℂ} {z : ℝ × P} (hz : 5*F.d ≤ F.D z) :
-    F.screened B z = B z := by
-  have he : 1 ≤ (F.D z-4*F.d)/F.d := (le_div_iff₀ F.dpos).mpr (by linarith)
-  simp [screened,Real.smoothTransition.one_of_one_le he]
-
 end PeriodicPhase
-/-- A concrete real periodic signal for each material sample and integer
-carrier. On every physical direction facing against the velocity the
-specified preimage contributes exactly exp(i k t), even with overlapping
-time charts and other physical preimages. -/
-theorem material_signals [CompleteSpace P] {ι : Type*} (x : ι → V) (hx : Injective x)
-    {H : ℝ × V → V} (hH : ContDiff ℝ ∞ H) (hinj : ∀ t, Injective (fun y => H (t,y)))
-    (n : P → V) (hn : ContDiff ℝ ∞ n) (hunit : ∀ p, ‖n p‖ ≤ 1) :
-    ∃ (c : ι → ℝ → V) (F : ι → PeriodicPhase P),
-      (∀ i t, t ∈ Icc (0:ℝ) 1 → c i t = H (t,x i)) ∧
-      (∀ t, Injective (fun i => c i t)) ∧ ∀ i,
-      (∀ t p, (F i).g (t,p) = t-⟪n p,c i t⟫) ∧
-      ∀ k : ℤ, let A := (F i).screened (fun _ => 1)
-               let U := (F i).signal (PeriodicPhase.modulate A k)
-               ContDiff ℝ ∞ (fun z => (U z).re) ∧
-               (∀ p, Periodic (fun s => (U (s,p)).re) period) ∧
-               ∀ t p, ⟪n p,deriv (c i) t⟫ ≤ 0 →
-                 (∑' j : ℤ, if (F i).τ j ((F i).g (t,p),p) = t then
-                    (F i).piece (PeriodicPhase.modulate A k) j ((F i).g (t,p),p) else 0) =
-                 Complex.exp ((((k:ℝ):ℂ)*Complex.I)*(t:ℂ)) := by
-  obtain ⟨c,F,_,hmatch,hsep,hdata⟩ := sample_phases x hx hH hinj n hn hunit (by norm_num : 0 < (1:ℝ)/8)
-  refine ⟨c,F,hmatch,hsep,fun i => ?_⟩
-  obtain ⟨hT,hd,hg,hD⟩ := hdata i
-  refine ⟨hg,fun k => ?_⟩
-  let A := (F i).screened (fun _ => 1)
-  have ha : ContDiff ℝ ∞ A := (F i).screened_smooth contDiff_const
-  have hac : (F i).Active A := (F i).screened_active _
-  have hp (t : ℝ) (p : P) : A (t+(F i).T,p) = A (t,p) := (F i).screened_period (fun _ _ => rfl) t p
-  have hu := (F i).real_signal ha hac hp hT k
-  refine ⟨hu.1,hT ▸ hu.2,fun t p hvel => ?_⟩
-  have he : A (t,p) = 1 := (F i).screened_eq (by rw [hd,hD]; linarith)
-  rw [(F i).fiber_sum ((F i).modulate_active hac k) (s := (F i).g (t,p)) rfl]
-  simp only [PeriodicPhase.modulate,he,one_mul]
-
 end KGSignal
 end
 
@@ -1209,9 +1110,6 @@ theorem finite_packet_kg {ι : Type*} (s : Finset ι) (m : ℝ) (l θ A : ι →
 
 /-- A positive stationary field growing at spatial infinity for m>0. -/
 def background (m : ℝ) (p : ℝ × E3) := ∑ i : Fin 3, Real.cosh (m * p.2 i)
-
-lemma background_pos (m : ℝ) (p : ℝ × E3) : 0 < background m p := by
-  apply Finset.sum_pos (fun i _ => Real.cosh_pos _) Finset.univ_nonempty
 
 private lemma cosh_second (a b s : ℝ) :
     deriv (deriv (fun r => Real.cosh (a*r+b))) s = a^2 * Real.cosh (a*s+b) := by
@@ -1609,41 +1507,6 @@ theorem background_growth {m : ℝ} (hm : 0 ≤ m) (t : ℝ) (x : E3) :
       linarith [Real.exp_pos (-|m*x i|)]
     _ ≤ _ := Finset.single_le_sum (f := fun j => Real.cosh (m*x j)) (fun j _ => (Real.cosh_pos _).le)
       (Finset.mem_univ i)
-
-/-- An explicit radius for the far-field condition in Estimates for an
-entire finite packet collection whose total coefficient mass is ≤C√k.
-Its logarithmic slope is √3/(2m). -/
-theorem far_background {m C k : ℝ} (hm : 0 < m) (hC : 0 < C) (hk : 0 < k)
-    {ι : Type*} [Fintype ι] (P : ι → Packet m) (hbound : ∑ i, amplitude (P i) ≤ C*Real.sqrt k)
-    (t : ℝ) (x : E3)
-    (hx : (Real.sqrt 3/m)*(Real.log (2*C)+Real.log k/2) < ‖x‖) :
-    ∑ i, amplitude (P i) < KGModes.background m (t,x) := by
-  have hs : 0 < Real.sqrt 3 := by positivity
-  have harg : Real.log (2*C)+Real.log k/2 < m*‖x‖/Real.sqrt 3 := by
-    apply (lt_div_iff₀ hs).mpr
-    rw [div_mul_eq_mul_div,div_lt_iff₀ hm] at hx
-    linarith
-  have h := Real.exp_lt_exp.mpr harg
-  rw [Real.exp_add,Real.exp_log (by positivity),← Real.log_sqrt hk.le,
-    Real.exp_log (Real.sqrt_pos.mpr hk)] at h
-  exact hbound.trans_lt ((show C*Real.sqrt k < _ from (lt_div_iff₀ (by norm_num : 0 < (2:ℝ))).mpr (by linarith)).trans_le
-    (background_growth hm.le t x))
-
-
-
-/-- The catalog uses the top of WithTop ℕ∞, namely real-analytic order.
-Thus an analytic constraint on an ambient trajectory holding on an open
-time interval persists for every real time. Apply to ‖x‖²−R² for a
-stationary sphere in a proposed pause-and-depart example. -/
-theorem analytic_constraint_persists {H : Space → E3} (hH : ContDiff ℝ ⊤ H)
-    {q : E3 → ℝ} (hq : ContDiff ℝ ⊤ q) (x : E3) {t : ℝ}
-    (hl : (fun s => q (H (s,x))) =ᶠ[nhds t] (fun _ => 0)) :
-    ∀ s, q (H (s,x)) = 0 := by
-  have h : ContDiff ℝ ⊤ (fun s => q (H (s,x))) :=
-    hq.comp (hH.comp (contDiff_id.prodMk contDiff_const))
-  have hh := h.analyticOnNhd.eq_of_eventuallyEq (g := fun _ => (0:ℝ)) analyticOnNhd_const hl
-  exact congrFun hh
-
 
 end
 end KGAssembly
@@ -2249,17 +2112,6 @@ theorem positive {V : ℝ} (hV : 0 < V) : 0 < (profile V (axis 0)).re := by
   have he : (profile V (axis 0)).re = ∫ q : ℂ, f q := (integral_re (integrable_kernel hV (axis 0))).symm
   rw [he]
   linarith
-
-set_option maxHeartbeats 800000 in
-/-- One unit spatial witness works at each angle by rotating e1. The
-magnitude of its strictly negative value is independent of the angle. -/
-theorem signed_witnesses {V : ℝ} (hV : 0 < V) :
-    ∃ d > (0:ℝ), ∀ a : Circle, ∃ z : E3, ‖z‖ = 1 ∧ ((a:ℂ)*profile V z).re = -d ∧
-      ((a:ℂ)*profile V 0).re = 0 := by
-  refine ⟨_,positive hV,fun a => ⟨spin (-a⁻¹) (axis 0),?_,?_,?_⟩⟩
-  · rw [spin_norm,axis_unit]
-  · rw [equivariant,←mul_assoc]; simp
-  · rw [center,mul_zero]; rfl
 
 end KGAperture
 end
@@ -3106,104 +2958,12 @@ theorem chart_decay_varying {v w : Chart} {a g : Test} {A f : ℕ → Test} {k :
 /-- A smooth positive denominator equal to s once s ≥ 2d. -/
 def buffer (d s : ℝ) := d + Real.smoothTransition ((s-d)/d) * (s-d)
 
-private lemma buf_smooth (d : ℝ) : ContDiff ℝ ∞ (buffer d) := by
-  unfold buffer
-  exact contDiff_const.add ((Real.smoothTransition.contDiff.comp ((contDiff_id.sub contDiff_const).div_const d)).mul (contDiff_id.sub contDiff_const))
-
-private lemma buf_pos {d : ℝ} (hd : 0 < d) (s : ℝ) : 0 < buffer d s := by
-  unfold buffer
-  by_cases hs : s ≤ d
-  · rw [Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr hs) hd.le)]
-    simpa
-  · exact add_pos_of_pos_of_nonneg hd (mul_nonneg (Real.smoothTransition.nonneg _) (by linarith))
-
-private lemma buf_eq {d s : ℝ} (hd : 0 < d) (hs : 2*d ≤ s) : buffer d s = s := by
-  unfold buffer
-  rw [Real.smoothTransition.one_of_one_le ((le_div_iff₀ hd).mpr (by linarith))]
-  ring
-
 /-- Latitude and azimuth are ordinary real coordinates on a spherical patch.
 The horizontal projection of the unit observation direction has length H,
 azimuth β, and vertical component Z. The velocity points along the third axis. -/
 def angular (d V H β Z : ℝ) (y : Chart) : ℝ :=
   -(H * Real.cos y.1 * Real.cos (y.2-β) + Z * Real.sin y.1) /
     buffer d (1-V * Real.sin y.1)
-
-lemma angular_smooth {d : ℝ} (hd : 0 < d) (V H β Z : ℝ) : ContDiff ℝ ∞ (angular d V H β Z) := by
-  unfold angular
-  apply ContDiff.div
-  · fun_prop
-  · exact (buf_smooth d).comp (contDiff_const.sub (contDiff_const.mul contDiff_fst.sin))
-  · exact fun _ => (buf_pos hd _).ne'
-
-private lemma angular_loc {d V H β Z : ℝ} {y : Chart} (hd : 0 < d)
-    (hy : 2*d < 1-V*Real.sin y.1) :
-    angular d V H β Z =ᶠ[𝓝 y] fun x => -(H*Real.cos x.1*Real.cos (x.2-β)+Z*Real.sin x.1)/(1-V*Real.sin x.1) := by
-  have hc : Continuous (fun x : Chart => 1 - V * Real.sin x.1) := by fun_prop
-  filter_upwards [(hc.continuousAt (x := y)).tendsto.eventually_const_lt hy] with x hx
-  simp [angular,buf_eq hd hx.le]
-
-private lemma angular_diff {d V H β Z : ℝ} {y : Chart} (hd : 0 < d)
-    (hy : 2*d < 1-V*Real.sin y.1) :
-    D (0,1) (angular d V H β Z) y =
-       H*Real.cos y.1*Real.sin (y.2-β)/(1-V*Real.sin y.1) ∧
-    (H = 0 → D (1,0) (angular d V H β Z) y = -Z*Real.cos y.1/(1-V*Real.sin y.1)^2) := by
-  let den := 1-V*Real.sin y.1
-  have hn : den ≠ 0 := by dsimp [den]; linarith
-  have h1 := hasFDerivAt_fst (𝕜 := ℝ) (p := y)
-  have h2 := hasFDerivAt_snd (𝕜 := ℝ) (p := y)
-  have hcos := (h2.sub_const β).cos
-  have hnum := (((h1.cos.const_mul H).mul hcos).add (h1.sin.const_mul Z)).neg
-  have hden := (h1.sin.const_mul V).const_sub (1:ℝ)
-  have hd' := (hasDerivAt_inv hn).comp_hasFDerivAt y hden
-  have h := (hnum.fun_mul hd').fderiv
-  change fderiv ℝ (fun x : Chart => -(H*Real.cos x.1*Real.cos (x.2-β)+Z*Real.sin x.1) * (1-V*Real.sin x.1)⁻¹) y = _ at h
-  unfold D
-  rw [(angular_loc (H := H) (β := β) (Z := Z) hd hy).fderiv_eq]
-  simp_rw [div_eq_mul_inv]
-  rw [h]
-  constructor
-  · simp [smul_eq_mul,den]
-    field_simp [show 1-V*Real.sin y.1 ≠ 0 from hn]
-  · rintro rfl
-    simp [smul_eq_mul,den]
-    field_simp [show 1-V*Real.sin y.1 ≠ 0 from hn]
-    ring
-
-private lemma ae_sin_azimuth (β : ℝ) : ∀ᵐ y : Chart, Real.sin (y.2-β) ≠ 0 := by
-  have ht : ∀ᵐ s : ℝ, ∀ j : ℤ, s ≠ j * Real.pi + β :=
-    ae_all_iff.mpr (fun j => volume.ae_ne _)
-  have h : ∀ᵐ s : ℝ, Real.sin (s-β) ≠ 0 := by
-    filter_upwards [ht] with s hs
-    intro hz
-    obtain ⟨j,hj⟩ := Real.sin_eq_zero_iff.mp hz
-    exact hs j (by linarith)
-  exact (Measure.quasiMeasurePreserving_snd (μ := (volume : Measure ℝ))
-    (ν := (volume : Measure ℝ))).tendsto_ae h
-
-/-- Cancellation at the explicit normalized near-focus phase −n·w/(1−n·v).
-The amplitude lives on an angular patch away from the poles and the singular
-denominator. This applies with frequency kr even along r → 0, kr → ∞. -/
-theorem angular_decay {d V H β Z : ℝ} (hd : 0 < d) (hdir : H ≠ 0 ∨ Z ≠ 0)
-    {a : Test} {A f : ℕ → Test} {k : ℕ → ℝ} (ha : ContDiff ℝ ∞ a)
-    (hc : HasCompactSupport a)
-    (hpatch : ∀ y, a y ≠ 0 → 2*d < 1-V*Real.sin y.1 ∧ Real.cos y.1 ≠ 0)
-    (hf : ∀ n, ContDiff ℝ ∞ (f n))
-    (hv : LocallySame (0,1) f (angular d V H β Z)) (hw : LocallySame (1,0) f (angular d V H β Z))
-    (hk : Tendsto k atTop atTop) (hA : ∀ n, Continuous (A n)) (hs : ∀ n, HasCompactSupport (A n))
-    (he : Tendsto (fun n => mass (A n-a)) atTop (𝓝 0)) :
-    Tendsto (fun n => integralCos (k n) (A n) (f n)) atTop (𝓝 0) := by
-  apply chart_decay_varying ha hc (angular_smooth hd _ _ _ _) hf hv hw _ hk hA hs he
-  filter_upwards [ae_sin_azimuth β] with y hy
-  intro ha'
-  obtain ⟨hD,hc'⟩ := hpatch y ha'
-  have hD' : 1-V*Real.sin y.1 ≠ 0 := by linarith
-  have h := angular_diff (H := H) (β := β) (Z := Z) hd hD
-  by_cases hH : H = 0
-  · exact Or.inr ((h.2 hH) ▸ div_ne_zero (mul_ne_zero (neg_ne_zero.mpr (hdir.resolve_left (not_not.mpr hH))) hc') (pow_ne_zero _ hD'))
-  · exact Or.inl (h.1 ▸ div_ne_zero (mul_ne_zero (mul_ne_zero hH hc') hy) hD')
-
-
 
 section Blowup
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
@@ -3314,77 +3074,6 @@ so b'(t)=V sin(latitude), and the observation vector has coordinates
 def DiagonalEquation (V H β Z t : ℝ) (B : ℝ → ℝ) (y : Chart) : Prop :=
   B 0 = t ∧ ∃ b : ℝ → ℝ, HasDerivAt b (V*Real.sin y.1) t ∧
     (fun r => B r-b (B r)) =ᶠ[𝓝 0] (fun r => t-b t-r*observation H β Z y)
-
-private lemma diagonal_jet {V H β Z d t : ℝ} {B : ℝ → ℝ} {y : Chart} {q : ℝ}
-    (hd : 0 < d) (hD : 2*d < 1-V*Real.sin y.1) (h : DiagonalEquation V H β Z t B y)
-    (hB : HasDerivAt B q 0) : q = angular d V H β Z y := by
-  obtain ⟨ht,b,hb,he⟩ := h
-  rw [← ht] at hb
-  have hleft := hB.fun_sub (hb.comp 0 hB)
-  have hright := ((hasDerivAt_id (0:ℝ)).mul_const (observation H β Z y)).const_sub (t-b t)
-  have hs := hleft.unique (hright.congr_of_eventuallyEq he)
-  unfold angular
-  rw [buf_eq hd hD.le,eq_div_iff (show 1-V*Real.sin y.1 ≠ 0 by linarith)]
-  dsimp [observation] at hs
-  linarith only [hs]
-
-/-- Near-diagonal cancellation for an actual smooth chart branch. The phase
-hypothesis is its retarded-time equation, not a limiting stationary-phase
-estimate. A scalar phase shift may vary arbitrarily with n. In particular
-a sine factor from one scaled spatial derivative is covered by a π/2 shift. -/
-theorem near_focus_decay {F : ℝ × P × Chart → ℝ} (hF : ContDiff ℝ ∞ F)
-    {p : ℕ → P} {p₀ : P} (hp : Tendsto p atTop (𝓝 p₀)) {r k : ℕ → ℝ}
-    (hr : Tendsto r atTop (𝓝 0)) (hrp : ∀ n, 0 < r n) (hkp : ∀ n, 0 < k n)
-    (hkr : Tendsto (fun n => k n*r n) atTop atTop)
-    {a : Test} {A : ℕ → Test} (ha : ContDiff ℝ ∞ a) (hc : HasCompactSupport a)
-    (hA : ∀ n, Continuous (A n)) (hs : ∀ n, HasCompactSupport (A n))
-    (he : Tendsto (fun n => mass (A n-a)) atTop (𝓝 0))
-    {d V H β Z t : ℝ} (hd : 0 < d) (hdir : H ≠ 0 ∨ Z ≠ 0)
-    (hpatch : ∀ y, a y ≠ 0 → 2*d < 1-V*Real.sin y.1 ∧ Real.cos y.1 ≠ 0 ∧
-      DiagonalEquation V H β Z t (fun s => F (s,p₀,y)) y)
-    {T : ℕ → ℝ} (hbase : ∀ n y, A n y ≠ 0 → F (0,p n,y) = T n) (θ : ℕ → ℝ) :
-    Tendsto (fun n => ∫ y, A n y * Real.cos (k n*F (r n,p n,y)+θ n)) atTop (𝓝 0) := by
-  let g (y : Chart) := jet F (1,0) (0,p₀,y)
-  let f (n : ℕ) (y : Chart) := (F (r n,p n,y)-F (0,p n,y))/r n + (k n*T n+θ n)/(k n*r n)
-  have hslice (s : ℝ) (j : P) : ContDiff ℝ ∞ (fun y => F (s,j,y)) :=
-    hF.comp (contDiff_const.prodMk (contDiff_const.prodMk contDiff_id))
-  have hg : ContDiff ℝ ∞ g :=
-    (jet_smooth hF (1,0)).comp (contDiff_const.prodMk (contDiff_const.prodMk contDiff_id))
-  have hf (n : ℕ) : ContDiff ℝ ∞ (f n) :=
-    (((hslice _ _).sub (hslice _ _)).div_const _).add contDiff_const
-  have hsame (v : Chart) : LocallySame v f g := by
-    intro K hK ε hε
-    filter_upwards [branch_blowup hF hp hr hrp v K hK ε hε] with n hn
-    intro y hy
-    have hq := ((((hslice (r n) (p n)).sub (hslice 0 (p n))).div_const (r n)).differentiable
-      (by simp) y).hasFDerivAt
-    have hq' := (hq.add_const ((k n*T n+θ n)/(k n*r n))).fderiv
-    change fderiv ℝ (f n) y = _ at hq'
-    simpa only [D,hq',g,jet] using hn y hy
-  have hjet (y : Chart) (hy : a y ≠ 0) : g y = angular d V H β Z y :=
-    diagonal_jet hd (hpatch y hy).1 (hpatch y hy).2.2 (jet_radius hF 0 p₀ y)
-  have hcrit : ∀ᵐ y, a y ≠ 0 → D (0,1) g y ≠ 0 ∨ D (1,0) g y ≠ 0 := by
-    filter_upwards [ae_sin_azimuth β] with y hsin hy
-    have heq : g =ᶠ[𝓝 y] angular d V H β Z := (ha.continuous.continuousAt.eventually_ne hy).mono hjet
-    obtain ⟨hD,hcos,_⟩ := hpatch y hy
-    have hD' : 1-V*Real.sin y.1 ≠ 0 := by linarith
-    have hj := angular_diff (H := H) (β := β) (Z := Z) hd hD
-    unfold D at *
-    rw [heq.fderiv_eq]
-    by_cases hH : H = 0
-    · exact Or.inr ((hj.2 hH) ▸ div_ne_zero (mul_ne_zero
-        (neg_ne_zero.mpr (hdir.resolve_left (not_not.mpr hH))) hcos) (pow_ne_zero _ hD'))
-    · exact Or.inl (hj.1 ▸ div_ne_zero (mul_ne_zero (mul_ne_zero hH hcos) hsin) hD')
-  have hcanc := chart_decay_varying ha hc hg hf (hsame _) (hsame _) hcrit hkr hA hs he
-  refine hcanc.congr (fun n => integral_congr_ae (ae_of_all _ (fun y => ?_)))
-  by_cases hy : A n y = 0
-  · simp [C,hy]
-  · change A n y * Real.cos ((k n*r n)*f n y) = _
-    congr 2
-    dsimp [f]
-    rw [hbase n y hy]
-    field_simp [(hrp n).ne',(hkp n).ne']
-    ring
 
 end Blowup
 
@@ -3554,216 +3243,12 @@ theorem deriv_chart_integral {b : Test} (hb : Continuous b) (hc : HasCompactSupp
     (ae_of_all _ (fun y s _ => (radius hG s y).const_mul (b y)))
   exact h.2.deriv
 
-/-- The actual scaled derivative of a chart integral decomposes into two
-ordinary oscillatory integrals. The first has a factor 1/k, while the second
-has a smooth amplitude times the phase derivative and a π/2 phase shift. -/
-theorem scaled_chart_derivative {b : Test} (hb : Continuous b) (hc : HasCompactSupport b)
-    {A F : ℝ × Chart → ℝ} (hA : ContDiff ℝ ∞ A) (hF : ContDiff ℝ ∞ F)
-    {k : ℝ} (hk : k ≠ 0) (θ : ℝ) :
-    deriv (fun s => ∫ y, b y * (A (s,y)*Real.cos (k*F (s,y)+θ))) 0 / k =
-      (∫ y, (b y * jet A (1,0) (0,y))*Real.cos (k*F (0,y)+θ))/k +
-      ∫ y, (b y*(A (0,y)*jet F (1,0) (0,y))) * Real.cos (k*F (0,y)+(θ+Real.pi/2)) := by
-  let phase (q : ℝ × Chart) := k*F q+θ
-  have hp : ContDiff ℝ ∞ phase := (contDiff_const.mul hF).add contDiff_const
-  let G (q : ℝ × Chart) := A q * Real.cos (phase q)
-  have hg : ContDiff ℝ ∞ G := hA.mul hp.cos
-  rw [deriv_chart_integral hb hc hg]
-  have hj (y : Chart) : b y * jet G (1,0) (0,y) =
-      (b y * jet A (1,0) (0,y))*Real.cos (phase (0,y)) +
-      k*((b y*(A (0,y)*jet F (1,0) (0,y)))*Real.cos (k*F (0,y)+(θ+Real.pi/2))) := by
-    have hh := ((radius hA 0 y).fun_mul ((((radius hF 0 y).const_mul k).add_const θ).cos)).unique (radius hg 0 y)
-    rw [←hh,show k*F (0,y)+(θ+Real.pi/2) = phase (0,y)+Real.pi/2 by dsimp [phase]; ring,Real.cos_add_pi_div_two]
-    dsimp [phase]
-    ring
-  simp_rw [hj]
-  have h1 : Integrable (fun y => (b y*jet A (1,0) (0,y))*Real.cos (phase (0,y))) :=
-    mul_int (hb.mul (sample (jet_smooth hA _) 0).continuous) hc.mul_right (sample hp.cos 0).continuous
-  have h2 : Integrable (fun y => (b y*(A (0,y)*jet F (1,0) (0,y)))*Real.cos (k*F (0,y)+(θ+Real.pi/2))) := by
-    apply mul_int (hb.mul ((sample hA 0).continuous.mul (sample (jet_smooth hF _) 0).continuous)) hc.mul_right
-    exact Real.continuous_cos.comp ((continuous_const.mul (sample hF 0).continuous).add continuous_const)
-  rw [integral_add h1 (h2.const_mul k),integral_const_mul,add_div,mul_div_cancel_left₀ _ hk]
-
 end Amplitudes
-
-
-
-/-- Both the field and one actual, frequency-scaled spatial directional
-derivative decay on a near-diagonal chart. The variable s is displacement
-along any chosen spatial direction. All amplitudes come from the given
-smooth data; none of the hypotheses is an oscillatory-integral estimate. -/
-theorem near_focus_scaled {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-    {F A : ℝ × ℝ × P × Chart → ℝ} (hF : ContDiff ℝ ∞ F) (hA : ContDiff ℝ ∞ A)
-    {b : Test} (hb : ContDiff ℝ ∞ b) (hc : HasCompactSupport b)
-    {p : ℕ → P} {p₀ : P} (hp : Tendsto p atTop (𝓝 p₀)) {r k : ℕ → ℝ}
-    (hr : Tendsto r atTop (𝓝 0)) (hrp : ∀ n, 0 < r n) (hkp : ∀ n, 0 < k n)
-    (hk : Tendsto k atTop atTop) (hkr : Tendsto (fun n => k n*r n) atTop atTop)
-    {d V H β Z t : ℝ} (hd : 0 < d) (hdir : H ≠ 0 ∨ Z ≠ 0)
-    (hpatch : ∀ y, b y ≠ 0 → 2*d < 1-V*Real.sin y.1 ∧ Real.cos y.1 ≠ 0 ∧
-      DiagonalEquation V H β Z t (fun s => F (0,s,p₀,y)) y)
-    {T : ℕ → ℝ} (hbase : ∀ n y, b y ≠ 0 → F (0,0,p n,y) = T n) (θ : ℕ → ℝ) :
-    let wave := fun n s => ∫ y, b y*(A (s,r n,p n,y)*Real.cos (k n*F (s,r n,p n,y)+θ n))
-    Tendsto (fun n => wave n 0) atTop (𝓝 0) ∧
-      Tendsto (fun n => deriv (wave n) 0/k n) atTop (𝓝 0) := by
-  let F0 (q : ℝ × P × Chart) := F (0,q)
-  have hF0 : ContDiff ℝ ∞ F0 := sample hF 0
-  let A0 (q : ℝ × P × Chart) := A (0,q)
-  have hA0 : ContDiff ℝ ∞ A0 := sample hA 0
-  let F1 (q : ℝ × P × Chart) := jet F (1,0) (0,q)
-  let A1 (q : ℝ × P × Chart) := jet A (1,0) (0,q)
-  have hF1 : ContDiff ℝ ∞ F1 := sample (jet_smooth hF _) 0
-  have hA1 : ContDiff ℝ ∞ A1 := sample (jet_smooth hA _) 0
-  have cancel (B : ℝ × P × Chart → ℝ) (hB : ContDiff ℝ ∞ B) (shift : ℕ → ℝ) :
-      Tendsto (fun n => ∫ y, (b y*B (r n,p n,y))*Real.cos (k n*F0 (r n,p n,y)+shift n)) atTop (𝓝 0) := by
-    let coeff (q : (ℝ × P) × Chart) := B (q.1.1,q.1.2,q.2)
-    have hcoeff : ContDiff ℝ ∞ coeff := hB.comp
-      ((contDiff_fst.comp contDiff_fst).prodMk ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd))
-    apply near_focus_decay hF0 hp hr hrp hkp hkr (hb.mul (sample hcoeff (0,p₀))) hc.mul_right
-      (fun n => hb.continuous.mul (sample hcoeff (r n,p n)).continuous) (fun _ => hc.mul_right)
-      (compact_amplitude hb.continuous hc hcoeff.continuous (hr.prodMk_nhds hp)) hd hdir
-      (fun y h => hpatch y (left_ne_zero_of_mul h))
-      (fun n y h => hbase n y (left_ne_zero_of_mul h)) shift
-  let slice (G : ℝ × ℝ × P × Chart → ℝ) (n : ℕ) (q : ℝ × Chart) := G (q.1,r n,p n,q.2)
-  have hsmooth {G} (hG : ContDiff ℝ ∞ G) (n : ℕ) : ContDiff ℝ ∞ (slice G n) :=
-    hG.comp (contDiff_fst.prodMk (contDiff_const.prodMk (contDiff_const.prodMk contDiff_snd)))
-  have hjet {G} (hG : ContDiff ℝ ∞ G) (n : ℕ) (y : Chart) :
-      jet (slice G n) (1,0) (0,y) = jet G (1,0) (0,r n,p n,y) := by
-    have h := (hG.differentiable (by simp) (0,r n,p n,y)).hasFDerivAt.comp_hasDerivAt 0
-      ((hasDerivAt_id (0:ℝ)).prodMk (hasDerivAt_const (0:ℝ) (r n,p n,y)))
-    exact (radius (hsmooth hG n) 0 y).unique h
-  constructor
-  · simpa [F0,A0,mul_assoc] using cancel A0 hA0 θ
-  · have h1 := (cancel A1 hA1 θ).div_atTop hk
-    have h2 := cancel (fun q => A0 q*F1 q) (hA0.mul hF1) (fun n => θ n+Real.pi/2)
-    have hsum := h1.add h2
-    simp only [zero_add] at hsum
-    refine hsum.congr (fun n => ?_)
-    have heq := scaled_chart_derivative hb.continuous hc (hsmooth hA n) (hsmooth hF n) (hkp n).ne' (θ n)
-    simp_rw [hjet hA,hjet hF] at heq
-    exact heq.symm
 
 
 
 section Core
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-
-omit [NormedSpace ℝ P] in
-private lemma bounded_cos_limit {b : Test} (hb : Continuous b) (hc : HasCompactSupport b)
-    {A : P × Chart → ℝ} (hA : Continuous A) {p : ℕ → P} {p₀ : P} (hp : Tendsto p atTop (𝓝 p₀))
-    {f : ℕ → Test} {g : Test} (hf : ∀ j, Continuous (f j))
-    (he : ∀ y, b y ≠ 0 → Tendsto (fun j => f j y) atTop (𝓝 (g y))) :
-    Tendsto (fun j => ∫ y, (b y*A (p j,y))*Real.cos (f j y)) atTop
-      (𝓝 (∫ y, (b y*A (p₀,y))*Real.cos (g y))) := by
-  let K := (insert p₀ (range p)) ×ˢ (tsupport b)
-  have hK : IsCompact K := hp.isCompact_insert_range.prod hc
-  obtain ⟨C,hC⟩ := hK.bddAbove_image hA.abs.continuousOn
-  apply tendsto_integral_of_dominated_convergence (fun y => |b y| * C)
-  · intro j
-    exact ((hb.mul (hA.comp (continuous_const.prodMk continuous_id))).mul
-      (Real.continuous_cos.comp (hf j))).aestronglyMeasurable
-  · exact (hb.integrable_of_hasCompactSupport hc).abs.mul_const C
-  · intro j
-    exact ae_of_all _ (fun y => by
-      rw [Real.norm_eq_abs,abs_mul,abs_mul]
-      by_cases hy : y ∈ tsupport b
-      · have hpt := hC (mem_image_of_mem _ (show (p j,y) ∈ K from
-            ⟨subset_insert _ _ (mem_range_self j),hy⟩))
-        calc
-          _ ≤ (|b y| * |A (p j,y)|)*1 := mul_le_mul_of_nonneg_left (Real.abs_cos_le_one _) (by positivity)
-          _ ≤ _ := by rw [mul_one]; exact mul_le_mul_of_nonneg_left hpt (abs_nonneg _)
-      · simp [image_eq_zero_of_notMem_tsupport hy])
-  · exact ae_of_all _ (fun y => by
-      by_cases hy : b y = 0
-      · simp [hy]
-      · have hq := (hA.continuousAt (x := (p₀,y))).tendsto.comp (hp.prodMk_nhds (tendsto_const_nhds (x := y)))
-        exact (hq.const_mul (b y)).mul (Real.continuous_cos.continuousAt.tendsto.comp (he y hy)))
-
-/-- Bounded-scale counterpart to near_focus_scaled. After removing the
-carrier k T, both the core value and its first scaled derivative have the
-explicit retarded-time angular profiles. H,Z may vanish, allowing zero
-observation displacement. H',Z' describe the physical differentiation
-direction, independently of the observation direction. -/
-theorem core_profile {F A : ℝ × ℝ × P × Chart → ℝ} (hF : ContDiff ℝ ∞ F) (hA : ContDiff ℝ ∞ A)
-    {b : Test} (hb : ContDiff ℝ ∞ b) (hc : HasCompactSupport b)
-    {p : ℕ → P} {p₀ : P} (hp : Tendsto p atTop (𝓝 p₀)) {r k : ℕ → ℝ}
-    (hr : Tendsto r atTop (𝓝 0)) (hrp : ∀ n, 0 < r n) (hkp : ∀ n, 0 < k n)
-    (hk : Tendsto k atTop atTop) {μ : ℝ} (hkr : Tendsto (fun n => k n*r n) atTop (𝓝 μ))
-    {d V H β Z H' β' Z' t : ℝ} (hd : 0 < d)
-    (hpatch : ∀ y, b y ≠ 0 → 2*d < 1-V*Real.sin y.1 ∧
-      DiagonalEquation V H β Z t (fun s => F (0,s,p₀,y)) y ∧
-      DiagonalEquation V H' β' Z' t (fun s => F (s,0,p₀,y)) y)
-    {T : ℕ → ℝ} (hbase : ∀ n y, b y ≠ 0 → F (0,0,p n,y) = T n)
-    {θ : ℕ → ℝ} {θ₀ : ℝ} (hθ : Tendsto θ atTop (𝓝 θ₀)) :
-    let wave := fun n s => ∫ y, b y*(A (s,r n,p n,y)*Real.cos (k n*(F (s,r n,p n,y)-T n)+θ n))
-    let a := fun y => b y*A (0,0,p₀,y)
-    let arg := fun y => μ*angular d V H β Z y+θ₀
-    Tendsto (fun n => wave n 0) atTop (𝓝 (∫ y, a y*Real.cos (arg y))) ∧
-    Tendsto (fun n => deriv (wave n) 0/k n) atTop (𝓝 (∫ y,
-      (a y*angular d V H' β' Z' y)*Real.cos (arg y+Real.pi/2))) := by
-  let F0 (q : ℝ × P × Chart) := F (0,q)
-  have hF0 : ContDiff ℝ ∞ F0 := sample hF 0
-  let A0 (q : ℝ × P × Chart) := A (0,q)
-  have hA0 : ContDiff ℝ ∞ A0 := sample hA 0
-  let F1 (q : ℝ × P × Chart) := jet F (1,0) (0,q)
-  let A1 (q : ℝ × P × Chart) := jet A (1,0) (0,q)
-  have hF1 : ContDiff ℝ ∞ F1 := sample (jet_smooth hF _) 0
-  have hA1 : ContDiff ℝ ∞ A1 := sample (jet_smooth hA _) 0
-  let arg (y : Chart) := μ*angular d V H β Z y+θ₀
-  let ph (n : ℕ) (y : Chart) := k n*(F0 (r n,p n,y)-T n)+θ n
-  have hph (y : Chart) (hy : b y ≠ 0) : Tendsto (fun n => ph n y) atTop (𝓝 (arg y)) := by
-    have hq : Tendsto (fun n => (F0 (r n,p n,y)-F0 (0,p n,y))/r n) atTop
-        (𝓝 (jet F0 (1,0) (0,p₀,y))) := by
-      apply Metric.tendsto_nhds.mpr
-      intro ε hε
-      filter_upwards [slope_uniform (jet_smooth hF0 (1,0)).continuous (jet_radius hF0) hp hr hrp
-        (isCompact_singleton (x := y)) (half_pos hε)] with n hn
-      rw [Real.dist_eq]
-      exact (hn y (mem_singleton y)).trans_lt (half_lt_self hε)
-    rw [diagonal_jet hd (hpatch y hy).1 (hpatch y hy).2.1 (jet_radius hF0 0 p₀ y)] at hq
-    refine ((hkr.mul hq).add hθ).congr (fun j => ?_)
-    dsimp [ph,F0]
-    rw [hbase j y hy]
-    field_simp [(hrp j).ne']
-  have limit (B : ℝ × P × Chart → ℝ) (hB : ContDiff ℝ ∞ B) (δ : ℝ) :
-      Tendsto (fun n => ∫ y, (b y*B (r n,p n,y))*Real.cos (ph n y+δ)) atTop
-        (𝓝 (∫ y, (b y*B (0,p₀,y))*Real.cos (arg y+δ))) := by
-    let coeff (q : (ℝ × P) × Chart) := B (q.1.1,q.1.2,q.2)
-    have hcoeff : ContDiff ℝ ∞ coeff := hB.comp
-      ((contDiff_fst.comp contDiff_fst).prodMk ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd))
-    apply bounded_cos_limit hb.continuous hc hcoeff.continuous (hr.prodMk_nhds hp)
-    · intro j
-      have hs : ContDiff ℝ ∞ (fun y => F0 (r j,p j,y)) :=
-        hF0.comp (contDiff_const.prodMk (contDiff_const.prodMk contDiff_id))
-      exact ((continuous_const.mul (hs.continuous.sub continuous_const)).add continuous_const).add continuous_const
-    · intro y hy; exact (hph y hy).add_const δ
-  let slice (G : ℝ × ℝ × P × Chart → ℝ) (n : ℕ) (q : ℝ × Chart) := G (q.1,r n,p n,q.2)
-  have hsmooth {G} (hG : ContDiff ℝ ∞ G) (n : ℕ) : ContDiff ℝ ∞ (slice G n) :=
-    hG.comp (contDiff_fst.prodMk (contDiff_const.prodMk (contDiff_const.prodMk contDiff_snd)))
-  have hjet {G} (hG : ContDiff ℝ ∞ G) (n : ℕ) (y : Chart) :
-      jet (slice G n) (1,0) (0,y) = jet G (1,0) (0,r n,p n,y) := by
-    have h := (hG.differentiable (by simp) (0,r n,p n,y)).hasFDerivAt.comp_hasDerivAt 0
-      ((hasDerivAt_id (0:ℝ)).prodMk (hasDerivAt_const (0:ℝ) (r n,p n,y)))
-    exact (radius (hsmooth hG n) 0 y).unique h
-  constructor
-  · simpa [A0,F0,ph,arg,mul_assoc] using limit A0 hA0 0
-  · have h1 := (limit A1 hA1 0).div_atTop hk
-    have h2 := limit (fun q => A0 q*F1 q) (hA0.mul hF1) (Real.pi/2)
-    have hder (y : Chart) (hy : b y ≠ 0) : F1 (0,p₀,y) = angular d V H' β' Z' y := by
-      have h := (hF.differentiable (by simp) (0,0,p₀,y)).hasFDerivAt.comp_hasDerivAt 0
-        ((hasDerivAt_id (0:ℝ)).prodMk (hasDerivAt_const (0:ℝ) ((0:ℝ),p₀,y)))
-      exact diagonal_jet hd (hpatch y hy).1 (hpatch y hy).2.2 h
-    have hlim := h1.add h2
-    simp only [zero_add,add_zero] at hlim
-    convert hlim.congr (fun n => ?_) using 2
-    · apply integral_congr_ae
-      exact ae_of_all _ (fun y => by
-        by_cases hy : b y = 0
-        · simp [hy]
-        · simp only [hder y hy,A0,arg,mul_assoc])
-    · have hat := scaled_chart_derivative hb.continuous hc (hsmooth hA n)
-        (hsmooth hF n) (hkp n).ne' (θ n-k n*T n)
-      simp_rw [hjet hA,hjet hF] at hat
-      simpa only [ph,F0,A0,A1,F1,slice,show ∀ a c t θ : ℝ, a*c+(θ-a*t) = a*(c-t)+θ by intros;ring,
-        show ∀ a c t θ u : ℝ, a*c+(θ-a*t+u) = a*(c-t)+θ+u by intros;ring] using hat.symm
 
 end Core
 
@@ -3832,99 +3317,6 @@ theorem positive_quadrature (μ : Measure X) [IsFiniteMeasure μ] {F : X × Y �
     simpa [Measure.real,mul_comm] using h
 
 end Quadrature
-
-
-/-- Away from the diagonal all the varying-phase and amplitude hypotheses
-follow from smooth dependence on the compact chart parameters. This gives
-decay of the value and the actual scaled directional derivative. -/
-theorem off_diagonal_scaled {P E : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-    [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    {F A : ℝ × P × Chart → ℝ} (hF : ContDiff ℝ ∞ F) (hA : ContDiff ℝ ∞ A)
-    {b : Test} (hb : ContDiff ℝ ∞ b) (hc : HasCompactSupport b)
-    {p : ℕ → P} {p₀ : P} (hp : Tendsto p atTop (𝓝 p₀))
-    {k : ℕ → ℝ} (hkp : ∀ j, 0 < k j) (hk : Tendsto k atTop atTop)
-    {n : Chart → E} (hn : SpherePatch n {y | b y ≠ 0}) {c : ℝ → E} (hcurve : Differentiable ℝ c)
-    (t : ℝ) (x : E) (heq : ∀ y, b y ≠ 0 → (fun z => F (0,p₀,z)) =ᶠ[𝓝 y]
-      fun z => t+inner ℝ (n z) (c (F (0,p₀,z))-x))
-    (hD : ∀ y, b y ≠ 0 → 1-inner ℝ (n y) (deriv c (F (0,p₀,y))) ≠ 0)
-    (hoff : ∀ y, b y ≠ 0 → F (0,p₀,y) ≠ t ∨ c (F (0,p₀,y)) ≠ x) (θ : ℕ → ℝ) :
-    let wave := fun j s => ∫ y, b y*(A (s,p j,y)*Real.cos (k j*F (s,p j,y)+θ j))
-    Tendsto (fun j => wave j 0) atTop (𝓝 0) ∧ Tendsto (fun j => deriv (wave j) 0/k j) atTop (𝓝 0) := by
-  let g (y : Chart) := F (0,p₀,y)
-  let F0 (q : P × Chart) := F (0,q)
-  have hF0 : ContDiff ℝ ∞ F0 := sample hF 0
-  have hg : ContDiff ℝ ∞ g := sample hF0 p₀
-  have hcount := off_diagonal_critical_countable hn hcurve (hg.differentiable (by simp)) t x heq hD hoff
-  have cancel (B : P × Chart → ℝ) (hB : ContDiff ℝ ∞ B) (shift : ℕ → ℝ) :
-      Tendsto (fun j => ∫ y, (b y*B (p j,y))*Real.cos (k j*F0 (p j,y)+shift j)) atTop (𝓝 0) := by
-    let f (j : ℕ) (y : Chart) := F0 (p j,y) + shift j/k j
-    have hf (j) : ContDiff ℝ ∞ (f j) := (sample hF0 (p j)).add contDiff_const
-    have hsame (v : Chart) : LocallySame v f g := by
-      intro K hK ε hε
-      let T := (insert p₀ (range p)) ×ˢ K
-      let J (q : P × Chart) := jet F (0,0,v) (0,q)
-      have hJ : Continuous J := (sample (jet_smooth hF _) 0).continuous
-      have hT : IsCompact T := hp.isCompact_insert_range.prod hK
-      obtain ⟨δ,hδ,hδ'⟩ := Metric.uniformContinuousOn_iff.mp
-        (hT.uniformContinuousOn_of_continuous hJ.continuousOn) ε hε
-      filter_upwards [Metric.tendsto_nhds.mp hp δ hδ] with j hj
-      intro y hy
-      have hq := ((sample hF0 (p j)).differentiable (by simp) y).hasFDerivAt.add_const (shift j/k j)
-      change HasFDerivAt (f j) _ y at hq
-      have h' := hδ' (p j,y) ⟨subset_insert _ _ (mem_range_self j),hy⟩ (p₀,y) ⟨mem_insert _ _,hy⟩
-        (by simpa [Prod.dist_eq] using hj)
-      change |fderiv ℝ (f j) y v-D v g y| ≤ ε
-      rw [hq.fderiv]
-      change |D v (fun y => F (0,p j,y)) y-D v (fun y => F (0,p₀,y)) y| ≤ ε
-      rw [jet_angle hF,jet_angle hF]
-      exact (by simpa only [Real.dist_eq,J] using h'.le)
-    have hn' : ∀ᵐ y, b y*B (p₀,y) ≠ 0 → D (1,0) g y ≠ 0 ∨ D (0,1) g y ≠ 0 := by
-      filter_upwards [compl_mem_ae_iff.mpr (hcount.measure_zero volume)] with y hy hmul
-      change ¬ (b y ≠ 0 ∧ D (1,0) g y = 0 ∧ D (0,1) g y = 0) at hy
-      have hby := left_ne_zero_of_mul hmul
-      tauto
-    have hcanc := chart_decay_varying (hb.mul (sample hB p₀)) hc.mul_right hg hf (hsame _) (hsame _) hn' hk
-      (fun j => hb.continuous.mul (sample hB (p j)).continuous) (fun _ => hc.mul_right)
-      (compact_amplitude hb.continuous hc hB.continuous hp)
-    refine hcanc.congr (fun j => integral_congr_ae (ae_of_all _ (fun y => ?_)))
-    change _ * Real.cos (k j * (F0 (p j,y)+shift j/k j)) = _
-    rw [mul_add,mul_div_cancel₀ _ (hkp j).ne']
-    rfl
-  let A0 (q : P × Chart) := A (0,q)
-  let A1 (q : P × Chart) := jet A (1,0) (0,q)
-  let F1 (q : P × Chart) := jet F (1,0) (0,q)
-  have hA0 : ContDiff ℝ ∞ A0 := sample hA 0
-  have hA1 : ContDiff ℝ ∞ A1 := sample (jet_smooth hA _) 0
-  have hF1 : ContDiff ℝ ∞ F1 := sample (jet_smooth hF _) 0
-  let slice (G : ℝ × P × Chart → ℝ) (j : ℕ) (q : ℝ × Chart) := G (q.1,p j,q.2)
-  have hsmooth {G} (hG : ContDiff ℝ ∞ G) (j : ℕ) : ContDiff ℝ ∞ (slice G j) :=
-    hG.comp (contDiff_fst.prodMk (contDiff_const.prodMk contDiff_snd))
-  have hjet {G} (hG : ContDiff ℝ ∞ G) (j : ℕ) (y : Chart) :
-      jet (slice G j) (1,0) (0,y) = jet G (1,0) (0,p j,y) :=
-    (radius (hsmooth hG j) 0 y).unique (jet_radius hG 0 (p j) y)
-  constructor
-  · simpa [A0,F0,mul_assoc] using cancel A0 hA0 θ
-  · have hsum := ((cancel A1 hA1 θ).div_atTop hk).add
-      (cancel (fun q => A0 q*F1 q) (hA0.mul hF1) (fun j => θ j+Real.pi/2))
-    simp only [zero_add] at hsum
-    refine hsum.congr (fun j => ?_)
-    have hh := scaled_chart_derivative hb.continuous hc (hsmooth hA j) (hsmooth hF j) (hkp j).ne' (θ j)
-    simp_rw [hjet hA,hjet hF] at hh
-    exact hh.symm
-
-
-
-/-- Positive weights preserve a pointwise bound on the entire retained
-Fourier coefficient sum. This bound holds independently of spatial position. -/
-theorem quadrature_coefficient_bound {X I J : Type*} [Fintype I] [Fintype J]
-    (node : I → X) (w : I → ℝ) (c : X → J → ℝ) (C : ℝ)
-    (hw : ∀ i, 0 ≤ w i) (hc : ∀ x, (∑ j, |c x j|) ≤ C) :
-    (∑ i, ∑ j, |w i*c (node i) j|) ≤ (∑ i, w i)*C := by
-  rw [Finset.sum_mul]
-  apply Finset.sum_le_sum
-  intro i _
-  simp only [abs_mul,abs_of_nonneg (hw i),← Finset.mul_sum]
-  exact mul_le_mul_of_nonneg_left (hc _) (hw i)
 
 
 end KGOscillation
@@ -4783,48 +4175,6 @@ theorem chart_cylinder {b : Test} (hb : ContDiff ℝ ∞ b) (hs : HasCompactSupp
   rw [hwave] at hh
   simpa [←pow_mul] using hh
 
-set_option maxHeartbeats 800000 in
-/-- For an actual finite material sample, one common carrier and constants
-work simultaneously for explicit screened signals on every trajectory.
-The reference angular aperture may be prescribed separately for each
-material point before screening. -/
-theorem material_packets {ι : Type*} [Fintype ι] (x : ι → E3) (hx : Injective x)
-    {H : ℝ × E3 → E3} (hH : ContDiff ℝ ∞ H) (hinj : ∀ t, Injective (fun y => H (t,y)))
-    {n : Chart → E3} (hn : ContDiff ℝ ∞ n) (hunit : ∀ y, ‖n y‖ ≤ 1)
-    {b : Test} (hb : ContDiff ℝ ∞ b) (hs : HasCompactSupport b) (hu : ∀ y, b y ≠ 0 → ‖n y‖ = 1)
-    (a : ι → ℝ × Chart → ℂ) (ha : ∀ i, ContDiff ℝ ∞ (a i))
-    (hp : ∀ i t y, a i (t+period,y) = a i (t,y)) (m : ℝ) (hm : 0 ≤ m) :
-    ∃ (c : ι → ℝ → E3) (F : ι → PeriodicPhase Chart),
-      (∀ i, ContDiff ℝ ∞ (c i) ∧ Periodic (c i) period) ∧
-      (∀ i t, t ∈ Icc (0:ℝ) 1 → c i t = H (t,x i)) ∧
-      (∃ δ > (0:ℝ), ∀ t i l, i ≠ l → δ ≤ dist (c i t) (c l t)) ∧
-      (∀ i, (F i).T = period ∧ (F i).d = 1/8 ∧
-        (∀ t y, (F i).g (t,y) = t-⟪n y,c i t⟫) ∧
-        (∀ t y, (F i).D (t,y) = 1-⟪n y,deriv (c i) t⟫)) ∧
-      ∃ B ≥ (0:ℝ), ∃ C ≥ (0:ℝ), ∀ j : ℕ, 1 ≤ j → m ≤ ((j:ℝ)^2)^3 → ∀ R : ℝ,
-        ∃ Q : ι → Packet m, ∀ i, amplitude (Q i) ≤ B*(j:ℝ)^5 ∧ TimePeriodic (Q i).field ∧
-          ContDiff ℝ ⊤ (Q i).field ∧ (∀ t y, kg m (Q i).field t y = 0) ∧
-          ∀ (t : ℝ) (y : E3), ‖y‖ ≤ R →
-          let k : ℝ := (j:ℝ)^8
-          let W (z : ℝ × E3) := ∫ u, b u*((F i).signal (modulate ((F i).screened (a i)) k) (args n (z,u))).re
-          ‖(W (t,y),k⁻¹ • spatial W t y)-((Q i).field (t,y),k⁻¹ • spatial (Q i).field t y)‖ ≤ C*(1+‖y‖)/j := by
-  classical
-  obtain ⟨c,F,hc,hmatch,hsep,hdata⟩ := sample_phases x hx hH hinj n hn hunit (by norm_num : 0 < (1:ℝ)/8)
-  refine ⟨c,F,hc,hmatch,track_separation c (fun i => (hc i).1.continuous) (fun i => (hc i).2) hsep,hdata,?_⟩
-  have inputs (i : ι) := chart_cylinder (F i) hb hs hn.continuous hu ((F i).screened_smooth (ha i))
-    ((F i).screened_active _) ((F i).screened_period (fun t y => by rw [(hdata i).1]; exact hp i t y))
-    (hdata i).1 m hm
-  choose B hB C hC h using inputs
-  refine ⟨∑ i, B i,Finset.sum_nonneg (fun i _ => hB i),∑ i, C i,Finset.sum_nonneg (fun i _ => hC i),
-    fun j hj hmj R => ?_⟩
-  choose Q hQ using fun i => h i j hj hmj R
-  refine ⟨Q,fun i => ?_⟩
-  obtain ⟨hamp,ht,hsQ,he,hd⟩ := hQ i
-  have B₁ : B i ≤ ∑ l, B l := Finset.single_le_sum (fun l _ => hB l) (Finset.mem_univ i)
-  have C₁ : C i ≤ ∑ l, C l := Finset.single_le_sum (fun l _ => hC l) (Finset.mem_univ i)
-  refine ⟨hamp.trans (mul_le_mul_of_nonneg_right B₁ (by positivity)),ht,hsQ,he,fun t y hy => ?_⟩
-  exact (hd t y hy).trans (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right C₁ (by positivity)) (by positivity))
-
 end KGChartPacket
 end
 
@@ -5038,36 +4388,6 @@ lemma density_smooth : ContDiff ℝ ∞ (fun z : E3 × ℂ => density z.1 z.2) :
     (aperture_smooth.comp hq)
 
 set_option maxHeartbeats 800000 in
-/-- The density seen on an actual ray from the aperture has the
-correct body amplitude with an explicit strictly positive Jacobian. -/
-lemma density_focused {q : ℂ} (hq : ‖q‖ ≤ 1/4) (p : ℂ) :
-    density (south q) p = ((4*(length q)^3/(1+‖p‖^2)^2 : ℝ):ℂ)*aperture q := by
-  have hL : length q ≤ 4/3 := by nlinarith [length_sq q,length_pos q,norm_nonneg q,mul_self_le_mul_self (norm_nonneg q) hq]
-  have hz : -(south q 2) = (length q)⁻¹ := by simp [south]
-  have hp : 3/4 ≤ (length q)⁻¹ := by rw [inv_eq_one_div,le_div_iff₀ (length_pos q)]; linarith
-  have hxy : xy (south q) = (length q)⁻¹ • q := by
-    apply Complex.ext <;> simp [xy,south]
-  simp only [density,hz,buffer_eq (show 1/2 ≤ (length q)⁻¹ by linarith),hxy,smul_smul,
-    inv_inv,mul_inv_cancel₀ (length_pos q).ne',one_smul,
-    Real.smoothTransition.one_of_one_le (show 1 ≤ 4*(length q)⁻¹-2 by linarith),one_mul]
-  congr 2
-  field_simp
-
-set_option maxHeartbeats 800000 in
-lemma density_active {R : E3 ≃ₗᵢ[ℝ] E3} {V : ℝ} (hv : 0 < V) {p : ℂ}
-    (h : density (R.symm (stereo p)) p ≠ 0) : 1 ≤ 1-⟪stereo p,V • R (axis 2)⟫ := by
-  let u := R.symm (stereo p)
-  have hh : 1/2 < -(u 2) := by
-    by_contra! hn
-    apply h
-    change density u p = 0
-    simp only [density,Real.smoothTransition.zero_of_nonpos (show 4*(-(u 2))-2 ≤ 0 by linarith),zero_mul,zero_div,Complex.ofReal_zero]
-  have he := R.inner_map_map u (axis 2)
-  have inner : ⟪stereo p,R (axis 2)⟫ = u 2 := by simpa [u,axis,EuclideanSpace.inner_single_right] using he
-  rw [real_inner_smul_right,inner]
-  nlinarith [mul_nonneg hv.le (show 0 ≤ -(u 2) by linarith)]
-
-set_option maxHeartbeats 800000 in
 def chartBump (p : Chart) := Real.smoothTransition (17-‖Complex.equivRealProdCLM.symm p‖^2)
 set_option maxHeartbeats 800000 in
 lemma chartBump_smooth : ContDiff ℝ ∞ chartBump :=
@@ -5089,65 +4409,7 @@ def input (m ell : ℝ) (c : ℝ → E3) (R : ℝ → E3 ≃ₗᵢ[ℝ] E3) (p :
   ((KGModes.background m (p.1,c p.1)/ell : ℝ):ℂ)*
     density (R p.1 (lab p.2)) (Complex.equivRealProdCLM.symm p.2)
 
-set_option maxHeartbeats 800000 in
-private lemma smooth_bg (m : ℝ) : ContDiff ℝ ∞ (KGModes.background m) := by
-  unfold KGModes.background
-  apply ContDiff.sum
-  intro i _
-  have he : ContDiff ℝ ∞ (fun x : E3 => x i) := (PiLp.proj _ _ i : E3 →L[ℝ] ℝ).contDiff
-  exact ((contDiff_const (c := m)).mul (he.comp contDiff_snd)).cosh
-
-set_option maxHeartbeats 800000 in
-lemma input_smooth (m ell : ℝ) {c : ℝ → E3} (hc : ContDiff ℝ ∞ c)
-    {R : ℝ → E3 ≃ₗᵢ[ℝ] E3} (hR : ContDiff ℝ ∞ (fun p : ℝ × E3 => R p.1 p.2)) :
-    ContDiff ℝ ∞ (input m ell c R) := by
-  have hbg : ContDiff ℝ ∞ (fun p : ℝ × Chart => KGModes.background m (p.1,c p.1)) :=
-    (smooth_bg m).comp (contDiff_fst.prodMk (hc.comp contDiff_fst))
-  have hr : ContDiff ℝ ∞ (fun p : ℝ × Chart => R p.1 (lab p.2)) :=
-    hR.comp (contDiff_fst.prodMk (lab_smooth.comp contDiff_snd))
-  have hp : ContDiff ℝ ∞ (fun p : ℝ × Chart => Complex.equivRealProdCLM.symm p.2) :=
-    Complex.equivRealProdCLM.symm.contDiff.comp contDiff_snd
-  let B (p : ℝ × Chart) : ℂ := (KGModes.background m (p.1,c p.1)/ell : ℝ)
-  let A (p : ℝ × Chart) := density (R p.1 (lab p.2)) (Complex.equivRealProdCLM.symm p.2)
-  have hB : ContDiff ℝ ∞ B := Complex.ofRealCLM.contDiff.comp (hbg.div_const ell)
-  have hA : ContDiff ℝ ∞ A := density_smooth.comp (f := fun p : ℝ × Chart => (R p.1 (lab p.2),Complex.equivRealProdCLM.symm p.2)) (hr.prodMk hp)
-  change ContDiff ℝ ∞ (fun p => B p*A p)
-  exact hB.mul hA
-
 open KGAssembly KGSignalLocalization KGSignalPackets KGChartPacket KGSignal.PeriodicPhase MeasureTheory
-
-set_option maxHeartbeats 800000 in
-/-- Instantiate the packet theorem with the actual rotated amplitude,
-cutoff and stereographic chart for any of the common-speed tracks. -/
-theorem framed_packet {c : ℝ → E3} (hc : ContDiff ℝ ∞ c) (hp : Periodic c period)
-    {R : ℝ → E3 ≃ₗᵢ[ℝ] E3} (hR : ContDiff ℝ ∞ (fun p : ℝ × E3 => R p.1 p.2))
-    (hrp : Periodic R period) (hsym : ∀ t, (R t).symm = R t) {V : ℝ} (hv : 0 < V)
-    (hs : ∀ t, deriv c t = V • R t (axis 2)) (m ell : ℝ) (hm : 0 ≤ m) :
-    ∃ F : PeriodicPhase Chart, F.T = period ∧
-      (∀ t y, F.g (t,y) = t-⟪lab y,c t⟫) ∧ (∀ t y, F.D (t,y) = 1-⟪lab y,deriv c t⟫) ∧
-      F.Active (input m ell c R) ∧ ∃ B ≥ (0:ℝ), ∃ C ≥ (0:ℝ),
-      ∀ j : ℕ, 1 ≤ j → m ≤ ((j:ℝ)^2)^3 → ∀ rad : ℝ, ∃ Q : Packet m,
-        amplitude Q ≤ B*(j:ℝ)^5 ∧ TimePeriodic Q.field ∧ ContDiff ℝ ⊤ Q.field ∧
-        (∀ t x, kg m Q.field t x = 0) ∧ ∀ t x, ‖x‖ ≤ rad →
-        let k : ℝ := (j:ℝ)^8
-        let W (p : ℝ × E3) := ∫ y, chartBump y*(F.signal (modulate (input m ell c R) k) (args lab (p,y))).re
-        ‖(W (t,x),k⁻¹ • spatial W t x)-(Q.field (t,x),k⁻¹ • spatial Q.field t x)‖ ≤ C*(1+‖x‖)/j := by
-  have hu (y) : ‖lab y‖ = 1 := stereo_unit _
-  obtain ⟨F,hT,hd,hg,hD⟩ := track_phase c lab hc lab_smooth (fun y => (hu y).le)
-    (show 0 < period by dsimp [period,KGFourierBand.period]; positivity) (by norm_num : 0 < (1:ℝ)/8) hp
-  have ha : F.Active (input m ell c R) := by
-    intro t y hy
-    have hw := (mul_ne_zero_iff.mp hy).2
-    rw [hd,hD,hs]
-    have hh := density_active (R := R t) hv (p := Complex.equivRealProdCLM.symm y)
-      (by rw [hsym]; exact hw)
-    change 1 ≤ 1-⟪lab y,V • R t (axis 2)⟫ at hh
-    linarith
-  refine ⟨F,hT,hg,hD,ha,?_⟩
-  apply chart_cylinder F chartBump_smooth chartBump_compact lab_smooth.continuous
-    (fun y _ => hu y) (input_smooth m ell hc hR) ha _ hT m hm
-  intro t y
-  simp [input,hT,hp t,hrp t,KGModes.background]
 
 end KGMovingChart
 end

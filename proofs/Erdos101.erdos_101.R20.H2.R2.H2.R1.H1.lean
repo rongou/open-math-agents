@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R20_H2_R2_H2_R1
+open Finset
 
 /-!
 # Two-center common-neighbor pencil extraction (`Erdos101.erdos_101.R20.H2.R2.H2.R1.H1`)
@@ -45,40 +46,40 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R20_H2_R2_H2_R1.H1 := by
     let others : AffineSubspace ℝ ℝ² → Finset ℝ² := fun L => (U.filter (fun u => u ∈ L)).erase x
     have hdisj : (Ax x : Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint others := by
       intro L1 hL1 L2 hL2 hne
-      refine Finset.disjoint_left.mpr fun u hu1 hu2 => ?_
-      obtain ⟨hux, hu1'⟩ := Finset.mem_erase.mp hu1
-      obtain ⟨_, hu2'⟩ := Finset.mem_erase.mp hu2
-      have hL1_4 := (hBiff L1).mp (Finset.mem_filter.mp hL1).1
-      have hL2_4 := (hBiff L2).mp (Finset.mem_filter.mp hL2).1
+      refine disjoint_left.mpr fun u hu1 hu2 => ?_
+      obtain ⟨hux, hu1'⟩ := mem_erase.mp hu1
+      obtain ⟨_, hu2'⟩ := mem_erase.mp hu2
+      have hL1_4 := (hBiff L1).mp (mem_filter.mp hL1).1
+      have hL2_4 := (hBiff L2).mp (mem_filter.mp hL2).1
       have e1 := OMA.R_Erdos101_erdos_101_R20_H2_R2_H2_R1.line_through hL1_4
-        (Finset.mem_filter.mp hL1).2 (Finset.mem_filter.mp hu1').2 hux.symm
+        (mem_filter.mp hL1).2 (mem_filter.mp hu1').2 hux.symm
       have e2 := OMA.R_Erdos101_erdos_101_R20_H2_R2_H2_R1.line_through hL2_4
-        (Finset.mem_filter.mp hL2).2 (Finset.mem_filter.mp hu2').2 hux.symm
+        (mem_filter.mp hL2).2 (mem_filter.mp hu2').2 hux.symm
       exact hne (e1.symm.trans e2)
     have hcard3 : ∀ L ∈ Ax x, (others L).card = 3 := by
       intro L hL
-      have hL4 := (hBiff L).mp (Finset.mem_filter.mp hL).1
+      have hL4 := (hBiff L).mp (mem_filter.mp hL).1
       have hx_mem : x ∈ U.filter (fun u => u ∈ L) :=
-        Finset.mem_filter.mpr ⟨hx, (Finset.mem_filter.mp hL).2⟩
+        mem_filter.mpr ⟨hx, (mem_filter.mp hL).2⟩
       dsimp [others]
-      rw [Finset.card_erase_of_mem hx_mem,
+      rw [card_erase_of_mem hx_mem,
         OMA.R_Erdos101_erdos_101_R20_H2_R2_H2_R1.four_points hL4]
     have hsub : (Ax x).biUnion others ⊆ Nx x := by
       intro u hu
-      obtain ⟨L, hLAx, huL⟩ := Finset.mem_biUnion.mp hu
-      obtain ⟨hux, huf⟩ := Finset.mem_erase.mp huL
-      obtain ⟨huU, huL'⟩ := Finset.mem_filter.mp huf
-      have hL4 := (hBiff L).mp (Finset.mem_filter.mp hLAx).1
-      have hxL := (Finset.mem_filter.mp hLAx).2
+      obtain ⟨L, hLAx, huL⟩ := mem_biUnion.mp hu
+      obtain ⟨hux, huf⟩ := mem_erase.mp huL
+      obtain ⟨huU, huL'⟩ := mem_filter.mp huf
+      have hL4 := (hBiff L).mp (mem_filter.mp hLAx).1
+      have hxL := (mem_filter.mp hLAx).2
       have hline : line[ℝ, u, x] = L :=
         OMA.R_Erdos101_erdos_101_R20_H2_R2_H2_R1.line_through hL4 huL' hxL hux
-      exact Finset.mem_filter.mpr ⟨Finset.mem_erase.mpr ⟨hux, huU⟩, hline ▸ hL4⟩
+      exact mem_filter.mpr ⟨mem_erase.mpr ⟨hux, huU⟩, hline ▸ hL4⟩
     have hpack : 3 * (Ax x).card ≤ (Nx x).card := by
       calc
         3 * (Ax x).card = ∑ L ∈ Ax x, (others L).card := by
-          rw [Finset.sum_congr rfl hcard3, Finset.sum_const, smul_eq_mul, mul_comm]
-        _ = ((Ax x).biUnion others).card := (Finset.card_biUnion hdisj).symm
-        _ ≤ (Nx x).card := Finset.card_le_card hsub
+          rw [sum_congr rfl hcard3, sum_const, smul_eq_mul, mul_comm]
+        _ = ((Ax x).biUnion others).card := (card_biUnion hdisj).symm
+        _ ≤ (Nx x).card := card_le_card hsub
     have hpack_r : 3 * ((Ax x).card : ℝ) ≤ ((Nx x).card : ℝ) := by exact_mod_cast hpack
     linarith
   let good : ℝ² × ℝ² → ℝ² → Prop := fun uv x =>
@@ -92,34 +93,34 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R20_H2_R2_H2_R1.H1 := by
     calc
       ∑ uv ∈ U.offDiag, (Tof uv).card
           = ∑ uv ∈ U.offDiag, ∑ x ∈ U, if good uv x then 1 else 0 :=
-            Finset.sum_congr rfl fun uv _ => Finset.card_filter _ _
-      _ = ∑ x ∈ U, ∑ uv ∈ U.offDiag, if good uv x then 1 else 0 := Finset.sum_comm
+            sum_congr rfl fun uv _ => card_filter _ _
+      _ = ∑ x ∈ U, ∑ uv ∈ U.offDiag, if good uv x then 1 else 0 := sum_comm
       _ = ∑ x ∈ U, (U.offDiag.filter (fun uv => good uv x)).card :=
-            Finset.sum_congr rfl fun x _ => (Finset.card_filter _ _).symm
+            sum_congr rfl fun x _ => (card_filter _ _).symm
   have hfiber_lb : ∀ x ∈ U,
       4 * θ ^ 2 * (U.card : ℝ) ^ 2 ≤ ((U.offDiag.filter (fun uv => good uv x)).card : ℝ) := by
     intro x hx
     let bad : ℝ² → Finset ℝ² := fun u => (U.filter (fun v => v ∈ line[ℝ, u, x])).erase x
     have hbad3 : ∀ u ∈ Nx x, (bad u).card = 3 := by
       intro u hu
-      have hu4 : line[ℝ, u, x] ∈ linesWithPointsFor 4 (U : Set ℝ²) := (Finset.mem_filter.mp hu).2
+      have hu4 : line[ℝ, u, x] ∈ linesWithPointsFor 4 (U : Set ℝ²) := (mem_filter.mp hu).2
       have hx_mem : x ∈ U.filter (fun v => v ∈ line[ℝ, u, x]) :=
-        Finset.mem_filter.mpr ⟨hx, right_mem_affineSpan_pair ℝ u x⟩
+        mem_filter.mpr ⟨hx, right_mem_affineSpan_pair ℝ u x⟩
       dsimp [bad]
-      rw [Finset.card_erase_of_mem hx_mem,
+      rw [card_erase_of_mem hx_mem,
         OMA.R_Erdos101_erdos_101_R20_H2_R2_H2_R1.four_points hu4]
     have hsub : ((Nx x) ×ˢ (Nx x)).filter (fun uv => uv.2 ∉ bad uv.1) ⊆
         U.offDiag.filter (fun uv => good uv x) := by
       rintro ⟨u, v⟩ huv
-      obtain ⟨huv_prod, hv_not⟩ := Finset.mem_filter.mp huv
-      obtain ⟨hu, hv⟩ := Finset.mem_product.mp huv_prod
-      obtain ⟨hu_er, hu4⟩ := Finset.mem_filter.mp hu
-      obtain ⟨hv_er, hv4⟩ := Finset.mem_filter.mp hv
-      obtain ⟨hux, huU⟩ := Finset.mem_erase.mp hu_er
-      obtain ⟨hvx, hvU⟩ := Finset.mem_erase.mp hv_er
+      obtain ⟨huv_prod, hv_not⟩ := mem_filter.mp huv
+      obtain ⟨hu, hv⟩ := mem_product.mp huv_prod
+      obtain ⟨hu_er, hu4⟩ := mem_filter.mp hu
+      obtain ⟨hv_er, hv4⟩ := mem_filter.mp hv
+      obtain ⟨hux, huU⟩ := mem_erase.mp hu_er
+      obtain ⟨hvx, hvU⟩ := mem_erase.mp hv_er
       have hv_not_line : v ∉ line[ℝ, u, x] := by
         intro hvL
-        exact hv_not (Finset.mem_erase.mpr ⟨hvx, Finset.mem_filter.mpr ⟨hvU, hvL⟩⟩)
+        exact hv_not (mem_erase.mpr ⟨hvx, mem_filter.mpr ⟨hvU, hvL⟩⟩)
       have huv_ne : u ≠ v := by
         rintro rfl
         exact hv_not_line (left_mem_affineSpan_pair ℝ u x)
@@ -128,25 +129,25 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R20_H2_R2_H2_R1.H1 := by
         apply hv_not_line
         rw [heq]
         exact left_mem_affineSpan_pair ℝ v x
-      exact Finset.mem_filter.mpr
-        ⟨Finset.mem_offDiag.mpr ⟨huU, hvU, huv_ne⟩, hux.symm, hvx.symm, hu4, hv4, hline_ne⟩
+      exact mem_filter.mpr
+        ⟨mem_offDiag.mpr ⟨huU, hvU, huv_ne⟩, hux.symm, hvx.symm, hu4, hv4, hline_ne⟩
     have hcount : ((Nx x).card : ℝ) * (((Nx x).card : ℝ) - 3) ≤
         ((U.offDiag.filter (fun uv => good uv x)).card : ℝ) := by
       have hprod_eq : (((Nx x) ×ˢ (Nx x)).filter (fun uv => uv.2 ∉ bad uv.1)).card =
           ∑ u ∈ Nx x, ((Nx x).filter (fun v => v ∉ bad u)).card := by
-        rw [Finset.card_filter, Finset.sum_product]
-        refine Finset.sum_congr rfl fun u _ => ?_
-        rw [← Finset.card_filter]
+        rw [card_filter, sum_product]
+        refine sum_congr rfl fun u _ => ?_
+        rw [← card_filter]
       have hle_sum : ∑ u ∈ Nx x, (((Nx x).card : ℝ) - 3) ≤
           ∑ u ∈ Nx x, (((Nx x).filter (fun v => v ∉ bad u)).card : ℝ) := by
-        apply Finset.sum_le_sum
+        apply sum_le_sum
         intro u hu
         have hcov : Nx x ⊆ (Nx x).filter (fun v => v ∉ bad u) ∪ bad u := by
           intro v hv
           by_cases hvb : v ∈ bad u
-          · exact Finset.mem_union_right _ hvb
-          · exact Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hv, hvb⟩)
-        have hc1 := (Finset.card_le_card hcov).trans (Finset.card_union_le _ _)
+          · exact mem_union_right _ hvb
+          · exact mem_union_left _ (mem_filter.mpr ⟨hv, hvb⟩)
+        have hc1 := (card_le_card hcov).trans (card_union_le _ _)
         have hc3 := hbad3 u hu
         have hc_r : ((Nx x).card : ℝ) ≤
             (((Nx x).filter (fun v => v ∉ bad u)).card : ℝ) + 3 := by
@@ -154,12 +155,12 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R20_H2_R2_H2_R1.H1 := by
           exact_mod_cast this
         linarith
       have hle_card : (((Nx x) ×ˢ (Nx x)).filter (fun uv => uv.2 ∉ bad uv.1)).card ≤
-          (U.offDiag.filter (fun uv => good uv x)).card := Finset.card_le_card hsub
+          (U.offDiag.filter (fun uv => good uv x)).card := card_le_card hsub
       have hle_card_r : (∑ u ∈ Nx x, (((Nx x).filter (fun v => v ∉ bad u)).card : ℝ)) ≤
           ((U.offDiag.filter (fun uv => good uv x)).card : ℝ) := by
         rw [← Nat.cast_sum, ← hprod_eq]
         exact_mod_cast hle_card
-      rw [Finset.sum_const, nsmul_eq_mul] at hle_sum
+      rw [sum_const, nsmul_eq_mul] at hle_sum
       exact hle_sum.trans hle_card_r
     have hNx := hNx_lb x hx
     nlinarith
@@ -167,20 +168,20 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R20_H2_R2_H2_R1.H1 := by
       ∑ uv ∈ U.offDiag, ((Tof uv).card : ℝ) := by
     have hsum_ge : ∑ _x ∈ U, (4 * θ ^ 2 * (U.card : ℝ) ^ 2) ≤
         ∑ x ∈ U, ((U.offDiag.filter (fun uv => good uv x)).card : ℝ) :=
-      Finset.sum_le_sum hfiber_lb
-    rw [Finset.sum_const, nsmul_eq_mul, ← Nat.cast_sum, ← hsum_dc, Nat.cast_sum] at hsum_ge
+      sum_le_sum hfiber_lb
+    rw [sum_const, nsmul_eq_mul, ← Nat.cast_sum, ← hsum_dc, Nat.cast_sum] at hsum_ge
     nlinarith
   have hoff_ne : U.offDiag.Nonempty := by
-    obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp (by omega : 1 < U.card)
-    exact ⟨(a, b), Finset.mem_offDiag.mpr ⟨ha, hb, hab⟩⟩
+    obtain ⟨a, ha, b, hb, hab⟩ := one_lt_card.mp (by omega : 1 < U.card)
+    exact ⟨(a, b), mem_offDiag.mpr ⟨ha, hb, hab⟩⟩
   have hex_uv : ∃ uv ∈ U.offDiag, 4 * θ ^ 2 * (U.card : ℝ) ≤ ((Tof uv).card : ℝ) := by
     by_contra hlt
     push Not at hlt
-    have hsum_lt := Finset.sum_lt_sum_of_nonempty hoff_ne hlt
-    rw [Finset.sum_const, nsmul_eq_mul] at hsum_lt
+    have hsum_lt := sum_lt_sum_of_nonempty hoff_ne hlt
+    rw [sum_const, nsmul_eq_mul] at hsum_lt
     have hoff_le : (U.offDiag.card : ℝ) ≤ (U.card : ℝ) ^ 2 := by
       have hnat : U.offDiag.card ≤ U.card * U.card := by
-        rw [Finset.offDiag_card]
+        rw [offDiag_card]
         exact Nat.sub_le _ _
       have hcast : (U.offDiag.card : ℝ) ≤ ((U.card * U.card : ℕ) : ℝ) := Nat.cast_le.mpr hnat
       push_cast at hcast
@@ -192,7 +193,7 @@ theorem OMA.solution : OMA.R_Erdos101_erdos_101_R20_H2_R2_H2_R1.H1 := by
       linarith
     linarith
   obtain ⟨⟨u, v⟩, huv, hTcard⟩ := hex_uv
-  obtain ⟨huU, hvU, huv_ne⟩ := Finset.mem_offDiag.mp huv
-  refine ⟨u, huU, v, hvU, huv_ne, Tof (u, v), Finset.filter_subset _ _, hTcard, ?_⟩
+  obtain ⟨huU, hvU, huv_ne⟩ := mem_offDiag.mp huv
+  refine ⟨u, huU, v, hvU, huv_ne, Tof (u, v), filter_subset _ _, hTcard, ?_⟩
   intro x hx
-  exact (Finset.mem_filter.mp hx).2
+  exact (mem_filter.mp hx).2

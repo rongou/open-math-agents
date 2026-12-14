@@ -1,5 +1,10 @@
 import OMAReductions.R_OeisA238568_conjecture_3_R1_H2_R2
 import Mathlib.Analysis.Complex.ExponentialBounds
+set_option maxHeartbeats 1200000 in
+section
+set_option maxRecDepth 8192 in
+section
+
 
 /-! Bound the von Mangoldt mass by grouping prime squares and higher powers.
 The finite part checks dyadic weight bounds on adjacent intervals. The tail
@@ -11,8 +16,6 @@ open Finset ArithmeticFunction
 private noncomputable def mas (n u : ℕ) : ℝ :=
   ∑ m ∈ (Icc (n ^ 2) u).filter (fun m => ¬m.Prime ∧ IsPrimePow m), vonMangoldt m
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem mas_eq (n u : ℕ) (hn : 0 < n) (hu : n ^ 2 ≤ u) :
     (Chebyshev.psi u - Chebyshev.theta u) -
       (Chebyshev.psi ((n ^ 2 - 1 : ℕ) : ℝ) - Chebyshev.theta ((n ^ 2 - 1 : ℕ) : ℝ)) = mas n u := by
@@ -49,8 +52,6 @@ private theorem mas_eq (n u : ℕ) (hn : 0 < n) (hu : n ^ 2 ≤ u) :
   intro m _
   by_cases hm : IsPrimePow m <;> simp [hm, vonMangoldt_apply]
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem in_power {n u m : ℕ}
     (hm : m ∈ (Icc (n ^ 2) u).filter (fun m => ¬m.Prime ∧ IsPrimePow m)) :
     ∃ k : ℕ, 2 ≤ k ∧ m.minFac.Prime ∧ m.minFac ^ k = m ∧ vonMangoldt m = Real.log m.minFac := by
@@ -68,8 +69,6 @@ private theorem in_power {n u m : ℕ}
   · rwa [hmin]
   · simp [vonMangoldt_apply, hpp]
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem sum_bound_image {α β : Type*} [DecidableEq β] (A : Finset α) (B : Finset β)
     (f : α → β) (g : β → ℝ) (hmap : ∀ a ∈ A, f a ∈ B)
     (hinj : Set.InjOn f (↑A : Set α)) (hnn : ∀ b ∈ B, 0 ≤ g b) :
@@ -82,8 +81,6 @@ private theorem sum_bound_image {α β : Type*} [DecidableEq β] (A : Finset α)
   · intro b hb _
     exact hnn b hb
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem power_unique {n u p k j : ℕ} (_hn : 0 < n) (hu : u < 2 * n^2)
     (hp : 2 ≤ p) (hk : n ^ 2 ≤ p ^ k) (hj : p ^ j ≤ u) : j ≤ k := by
   by_contra h
@@ -93,8 +90,6 @@ private theorem power_unique {n u p k j : ℕ} (_hn : 0 < n) (hu : u < 2 * n^2)
   have le : 2 * n^2 ≤ p ^ k * p := by nlinarith
   omega
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem minFac_injective {n u : ℕ} (hn : 0 < n) (hu : u < 2 * n^2) :
     Set.InjOn Nat.minFac (↑((Icc (n ^ 2) u).filter (fun m => ¬m.Prime ∧ IsPrimePow m)) : Set ℕ) := by
   intro a ha b hb he
@@ -108,8 +103,6 @@ private theorem minFac_injective {n u : ℕ} (hn : 0 < n) (hu : u < 2 * n^2) :
   rw [le_antisymm hij hji, hj] at hi
   exact hi.symm
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem mas_bound {n u : ℕ} (hn : 0 < n) (hu : u < 2 * n^2) (S T : Finset ℕ)
     (hS : ∀ p : ℕ, p.Prime → n^2 ≤ p^2 → p^2 ≤ u → p ∈ S)
     (hT : ∀ p k : ℕ, p.Prime → 3 ≤ k → n^2 ≤ p^k → p^k ≤ u → p ∈ T) :
@@ -156,15 +149,11 @@ private theorem mas_bound {n u : ℕ} (hn : 0 < n) (hu : u < 2 * n^2) (S T : Fin
         · exact (minFac_injective hn hu).mono (by intro m hm; exact (mem_filter.mp hm).1)
         · exact fun p _ => Real.log_natCast_nonneg p
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem prime_coprime_wheel {p w : ℕ} (hp : p.Prime) (_hw : 0 < w)
     (hsmall : ∀ q : ℕ, q.Prime → q ∣ w → q < p) : p.Coprime w := by
   rw [hp.coprime_iff_not_dvd]
   exact fun h => (hsmall p hp h).false
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem card_wheel {l u w : ℕ} (hw : 0 < w) :
     #((Icc l u).filter (fun p => p.Coprime w)) ≤
       (u / w + 1 - l / w) * #((range w).filter (fun r => r.Coprime w)) := by
@@ -187,15 +176,11 @@ private theorem card_wheel {l u w : ℕ} (hw : 0 < w) :
     change a % w = b % w at h₂
     rw [← Nat.mod_add_div a w, h₁, h₂, Nat.mod_add_div]
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem log_le_bits {p e : ℕ} (hp : 0 < p) (h : p ≤ 2 ^ e) :
     Real.log p ≤ (e : ℝ) * Real.log 2 := by
   rw [← Real.log_pow]
   exact Real.log_le_log (by exact_mod_cast hp) (by exact_mod_cast h)
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem small_prime_dvd_210 {p : ℕ} (hp : p.Prime) (hd : p ∣ 210) : p ≤ 7 := by
   have h : p ∣ 2 * (3 * (5 * 7)) := hd
   rcases hp.dvd_mul.mp h with h | h
@@ -206,8 +191,6 @@ private theorem small_prime_dvd_210 {p : ℕ} (hp : p.Prime) (hd : p ∣ 210) : 
   · exact (Nat.le_of_dvd (by decide : 0 < 5) h).trans (by decide)
   · exact Nat.le_of_dvd (by decide) h
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem pi_wheel (x : ℕ) : Nat.primeCounting x ≤ (x / 210 + 1) * 48 + 6 := by
   rw [← Nat.primesLE_card_eq_primeCounting]
   let S := (Icc 8 x).filter (fun p => p.Coprime 210)
@@ -227,21 +210,15 @@ private theorem pi_wheel (x : ℕ) : Nat.primeCounting x ≤ (x / 210 + 1) * 48 
 
 private def upper (n : ℕ) : ℕ := n*n + ((n*(n-1))/210+1)*48+6
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem upper_mono {l h : ℕ} (hlh : l ≤ h) : upper l ≤ upper h := by
   unfold upper
   gcongr
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem upper_real {n : ℕ} : n^2 + Nat.primeCounting (n*(n-1)) ≤ upper n := by
   have h := pi_wheel (n*(n-1))
   unfold upper
   rw [pow_two]
   omega
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem log_budget {n : ℕ} (hn : 8192 ≤ n) :
     13 * Real.log 2 ≤ Real.log n ∧ Real.log n ≤ (n : ℝ) / 512 := by
   have hnR : (8192 : ℝ) ≤ n := by exact_mod_cast hn
@@ -256,8 +233,6 @@ private theorem log_budget {n : ℕ} (hn : 8192 ≤ n) :
   have ht := Real.log_two_lt_d9
   linarith
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem small_prime_dvd_30 {p : ℕ} (hp : p.Prime) (hd : p ∣ 30) : p ≤ 5 := by
   apply le_of_not_gt
   intro h
@@ -270,16 +245,12 @@ private theorem small_prime_dvd_30 {p : ℕ} (hp : p.Prime) (hd : p ∣ 30) : p 
     omega
   · exact (Nat.not_lt_of_ge (Nat.le_of_dvd (by decide) hd)) h
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem two_log (n : ℕ) (hn : 8192 ≤ n) :
     Real.log (2 * (n : ℝ)) ≤ 14 / 13 * Real.log n := by
   have hnR : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
   rw [Real.log_mul (by norm_num) hnR.ne']
   linarith [(log_budget hn).1]
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem mass_tail (n : ℕ) (hn : 8192 ≤ n) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 := by
   let u := n^2 + Nat.primeCounting (n*(n-1))
@@ -383,8 +354,6 @@ private theorem mass_tail (n : ℕ) (hn : 8192 ≤ n) :
   have hb := (log_budget hn).2
   have hc : (1 / 2 : ℝ) ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
   nlinarith [mul_le_mul_of_nonneg_left hc hnR.le]
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem sum_biUnion_le' {α : Type*} (A : Finset α) (B : α → Finset ℕ) :
     ∑ p ∈ A.biUnion B, Real.log p ≤ ∑ a ∈ A, ∑ p ∈ B a, Real.log p := by
   classical
@@ -397,8 +366,6 @@ private theorem sum_biUnion_le' {α : Type*} (A : Finset α) (B : α → Finset 
       sum_nonneg (fun p _ => Real.log_natCast_nonneg p)
     linarith
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem at_most_log (S : Finset ℕ) (b : ℕ) (hs : ∀ p ∈ S, 0 < p ∧ p ≤ b) :
     ∑ p ∈ S, Real.log p ≤ (#S * Nat.clog 2 b : ℕ) * Real.log 2 := by
   push_cast
@@ -408,8 +375,6 @@ private theorem at_most_log (S : Finset ℕ) (b : ℕ) (hs : ∀ p ∈ S, 0 < p 
 private def sqSet (l h : ℕ) : Finset ℕ := (Icc l (upper h).sqrt).filter fun p => p.Coprime 210
 private def weight (v : ℕ × ℕ) : ℕ := (v.2-v.1) * Nat.clog 2 v.2
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem interval_valid (n : ℕ) (hn : 0 < n) : n^2 + Nat.primeCounting (n*(n-1)) < 2*n^2 := by
   have hp : Nat.primeCounting (n*(n-1)) ≤ n*(n-1) := by
     rw [← Nat.primesLE_card_eq_primeCounting]
@@ -422,8 +387,6 @@ private theorem interval_valid (n : ℕ) (hn : 0 < n) : n^2 + Nat.primeCounting 
     rw [← Nat.mul_succ, show (n-1).succ = n by omega, pow_two]
   omega
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row_sound (l h : ℕ) (v : Fin 24 → ℕ × ℕ) (hl : 101 ≤ l)
     (hc : upper h < 2^27)
     (hv : ∀ i : Fin 24, (v i).1 ^ (i.val+3) < l^2 ∧ upper h < ((v i).2+1) ^ (i.val+3))
@@ -478,673 +441,481 @@ private theorem row_sound (l h : ℕ) (v : Fin 24 → ℕ × ℕ) (hl : 101 ≤ 
     exact_mod_cast hb.trans hn
   push_cast at hc' hs ht
   nlinarith [mul_le_mul_of_nonneg_right hc' hL]
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row101 (n : ℕ) (hl : 101 ≤ n) (hh : n ≤ 109) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 101 109 ![(21,24), (10,10), (6,6), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row110 (n : ℕ) (hl : 110 ≤ n) (hh : n ≤ 118) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 110 118 ![(22,25), (10,11), (6,7), (4,5), (3,4), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row119 (n : ℕ) (hl : 119 ≤ n) (hh : n ≤ 125) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 119 125 ![(24,26), (10,11), (6,7), (4,5), (3,4), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row126 (n : ℕ) (hl : 126 ≤ n) (hh : n ≤ 133) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 126 133 ![(25,27), (11,12), (6,7), (5,5), (3,4), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row134 (n : ℕ) (hl : 134 ≤ n) (hh : n ≤ 141) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 134 141 ![(26,29), (11,12), (7,7), (5,5), (4,4), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row142 (n : ℕ) (hl : 142 ≤ n) (hh : n ≤ 152) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 142 152 ![(27,30), (11,12), (7,7), (5,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row153 (n : ℕ) (hl : 153 ≤ n) (hh : n ≤ 163) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 153 163 ![(28,31), (12,13), (7,7), (5,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row164 (n : ℕ) (hl : 164 ≤ n) (hh : n ≤ 172) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 164 172 ![(29,33), (12,13), (7,8), (5,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row173 (n : ℕ) (hl : 173 ≤ n) (hh : n ≤ 179) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 173 179 ![(31,34), (13,14), (7,8), (5,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row180 (n : ℕ) (hl : 180 ≤ n) (hh : n ≤ 190) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 180 190 ![(31,35), (13,14), (7,8), (5,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row191 (n : ℕ) (hl : 191 ≤ n) (hh : n ≤ 203) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 191 203 ![(33,36), (13,14), (8,8), (5,6), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row204 (n : ℕ) (hl : 204 ≤ n) (hh : n ≤ 217) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 204 217 ![(34,38), (14,15), (8,8), (5,6), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row218 (n : ℕ) (hl : 218 ≤ n) (hh : n ≤ 228) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 218 228 ![(36,39), (14,15), (8,9), (6,6), (4,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row229 (n : ℕ) (hl : 229 ≤ n) (hh : n ≤ 237) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 229 237 ![(37,41), (15,16), (8,9), (6,6), (4,4), (3,4), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row238 (n : ℕ) (hl : 238 ≤ n) (hh : n ≤ 249) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 238 249 ![(38,42), (15,16), (8,9), (6,6), (4,4), (3,4), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row250 (n : ℕ) (hl : 250 ≤ n) (hh : n ≤ 260) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 250 260 ![(39,43), (15,16), (9,9), (6,6), (4,5), (3,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row261 (n : ℕ) (hl : 261 ≤ n) (hh : n ≤ 280) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 261 280 ![(40,45), (16,17), (9,9), (6,6), (4,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row281 (n : ℕ) (hl : 281 ≤ n) (hh : n ≤ 292) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 281 292 ![(42,47), (16,17), (9,10), (6,6), (5,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row293 (n : ℕ) (hl : 293 ≤ n) (hh : n ≤ 313) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 293 313 ![(44,49), (17,18), (9,10), (6,7), (5,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row314 (n : ℕ) (hl : 314 ≤ n) (hh : n ≤ 336) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 314 336 ![(46,51), (17,19), (9,10), (6,7), (5,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row337 (n : ℕ) (hl : 337 ≤ n) (hh : n ≤ 358) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 337 358 ![(48,53), (18,19), (10,10), (6,7), (5,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row359 (n : ℕ) (hl : 359 ≤ n) (hh : n ≤ 378) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 359 378 ![(50,55), (18,20), (10,11), (7,7), (5,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row379 (n : ℕ) (hl : 379 ≤ n) (hh : n ≤ 399) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 379 399 ![(52,58), (19,21), (10,11), (7,7), (5,5), (4,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row400 (n : ℕ) (hl : 400 ≤ n) (hh : n ≤ 421) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 400 421 ![(54,60), (19,21), (10,11), (7,7), (5,5), (4,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row422 (n : ℕ) (hl : 422 ≤ n) (hh : n ≤ 450) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 422 450 ![(56,62), (20,22), (11,11), (7,7), (5,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row451 (n : ℕ) (hl : 451 ≤ n) (hh : n ≤ 472) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 451 472 ![(58,64), (21,22), (11,12), (7,8), (5,5), (4,4), (3,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row473 (n : ℕ) (hl : 473 ≤ n) (hh : n ≤ 494) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 473 494 ![(60,66), (21,23), (11,12), (7,8), (5,6), (4,4), (3,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row495 (n : ℕ) (hl : 495 ≤ n) (hh : n ≤ 520) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 495 520 ![(62,69), (22,24), (11,12), (7,8), (5,6), (4,4), (3,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row521 (n : ℕ) (hl : 521 ≤ n) (hh : n ≤ 542) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 521 542 ![(64,71), (22,24), (12,12), (8,8), (5,6), (4,4), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row543 (n : ℕ) (hl : 543 ≤ n) (hh : n ≤ 569) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 543 569 ![(66,73), (23,25), (12,13), (8,8), (6,6), (4,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row570 (n : ℕ) (hl : 570 ≤ n) (hh : n ≤ 596) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 570 596 ![(68,75), (23,25), (12,13), (8,8), (6,6), (4,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row597 (n : ℕ) (hl : 597 ≤ n) (hh : n ≤ 623) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 597 623 ![(70,78), (24,26), (12,13), (8,8), (6,6), (4,5), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row624 (n : ℕ) (hl : 624 ≤ n) (hh : n ≤ 659) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 624 659 ![(73,81), (24,27), (13,13), (8,9), (6,6), (4,5), (4,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row660 (n : ℕ) (hl : 660 ≤ n) (hh : n ≤ 694) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 660 694 ![(75,83), (25,27), (13,14), (8,9), (6,6), (5,5), (4,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row695 (n : ℕ) (hl : 695 ≤ n) (hh : n ≤ 732) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 695 732 ![(78,86), (26,28), (13,14), (8,9), (6,6), (5,5), (4,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row733 (n : ℕ) (hl : 733 ≤ n) (hh : n ≤ 773) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 733 773 ![(81,90), (27,29), (13,14), (9,9), (6,6), (5,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row774 (n : ℕ) (hl : 774 ≤ n) (hh : n ≤ 818) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 774 818 ![(84,93), (27,30), (14,15), (9,9), (6,6), (5,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row819 (n : ℕ) (hl : 819 ≤ n) (hh : n ≤ 867) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 819 867 ![(87,97), (28,30), (14,15), (9,9), (6,7), (5,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row868 (n : ℕ) (hl : 868 ≤ n) (hh : n ≤ 915) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 868 915 ![(90,100), (29,31), (14,15), (9,10), (6,7), (5,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row916 (n : ℕ) (hl : 916 ≤ n) (hh : n ≤ 962) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 916 962 ![(94,104), (30,32), (15,16), (9,10), (7,7), (5,5), (4,4), (3,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row963 (n : ℕ) (hl : 963 ≤ n) (hh : n ≤ 1007) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 963 1007 ![(97,107), (31,33), (15,16), (9,10), (7,7), (5,5), (4,4), (3,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1008 (n : ℕ) (hl : 1008 ≤ n) (hh : n ≤ 1055) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1008 1055 ![(100,110), (31,34), (15,16), (10,10), (7,7), (5,5), (4,4), (3,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1056 (n : ℕ) (hl : 1056 ≤ n) (hh : n ≤ 1105) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1056 1105 ![(103,114), (32,34), (16,17), (10,10), (7,7), (5,5), (4,4), (4,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1106 (n : ℕ) (hl : 1106 ≤ n) (hh : n ≤ 1157) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1106 1157 ![(106,118), (33,35), (16,17), (10,10), (7,7), (5,5), (4,4), (4,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1158 (n : ℕ) (hl : 1158 ≤ n) (hh : n ≤ 1215) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1158 1215 ![(110,121), (34,36), (16,17), (10,11), (7,7), (5,6), (4,4), (4,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1216 (n : ℕ) (hl : 1216 ≤ n) (hh : n ≤ 1271) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1216 1271 ![(113,125), (34,37), (17,18), (10,11), (7,7), (5,6), (4,5), (4,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1272 (n : ℕ) (hl : 1272 ≤ n) (hh : n ≤ 1325) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1272 1325 ![(117,129), (35,38), (17,18), (10,11), (7,8), (5,6), (4,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1326 (n : ℕ) (hl : 1326 ≤ n) (hh : n ≤ 1383) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1326 1383 ![(120,132), (36,39), (17,18), (10,11), (7,8), (6,6), (4,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1384 (n : ℕ) (hl : 1384 ≤ n) (hh : n ≤ 1449) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1384 1449 ![(124,137), (37,40), (18,19), (11,11), (7,8), (6,6), (4,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1450 (n : ℕ) (hl : 1450 ≤ n) (hh : n ≤ 1525) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1450 1525 ![(128,141), (38,41), (18,19), (11,11), (8,8), (6,6), (5,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1526 (n : ℕ) (hl : 1526 ≤ n) (hh : n ≤ 1603) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1526 1603 ![(132,146), (39,42), (18,19), (11,12), (8,8), (6,6), (5,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1604 (n : ℕ) (hl : 1604 ≤ n) (hh : n ≤ 1684) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1604 1684 ![(137,151), (40,43), (19,20), (11,12), (8,8), (6,6), (5,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1685 (n : ℕ) (hl : 1685 ≤ n) (hh : n ≤ 1769) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1685 1769 ![(141,156), (41,44), (19,20), (11,12), (8,8), (6,6), (5,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1770 (n : ℕ) (hl : 1770 ≤ n) (hh : n ≤ 1848) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1770 1848 ![(146,161), (42,45), (19,21), (12,12), (8,8), (6,6), (5,5), (4,4), (3,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1849 (n : ℕ) (hl : 1849 ≤ n) (hh : n ≤ 1920) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1849 1920 ![(150,165), (42,46), (20,21), (12,12), (8,8), (6,6), (5,5), (4,4), (3,4), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1921 (n : ℕ) (hl : 1921 ≤ n) (hh : n ≤ 1993) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1921 1993 ![(154,169), (43,46), (20,21), (12,13), (8,9), (6,6), (5,5), (4,4), (3,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row1994 (n : ℕ) (hl : 1994 ≤ n) (hh : n ≤ 2072) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 1994 2072 ![(158,174), (44,47), (20,22), (12,13), (8,9), (6,6), (5,5), (4,4), (3,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row2073 (n : ℕ) (hl : 2073 ≤ n) (hh : n ≤ 2155) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 2073 2155 ![(162,178), (45,48), (21,22), (12,13), (8,9), (6,6), (5,5), (4,4), (4,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row2156 (n : ℕ) (hl : 2156 ≤ n) (hh : n ≤ 2245) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 2156 2245 ![(166,183), (46,49), (21,22), (12,13), (8,9), (6,7), (5,5), (4,4), (4,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row2246 (n : ℕ) (hl : 2246 ≤ n) (hh : n ≤ 2337) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 2246 2337 ![(171,188), (47,50), (21,23), (13,13), (9,9), (6,7), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row2338 (n : ℕ) (hl : 2338 ≤ n) (hh : n ≤ 2436) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 2338 2436 ![(176,193), (48,51), (22,23), (13,13), (9,9), (6,7), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row2437 (n : ℕ) (hl : 2437 ≤ n) (hh : n ≤ 2534) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 2437 2534 ![(181,199), (49,52), (22,23), (13,14), (9,9), (7,7), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row2535 (n : ℕ) (hl : 2535 ≤ n) (hh : n ≤ 2637) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 2535 2637 ![(185,204), (50,54), (22,24), (13,14), (9,9), (7,7), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row2638 (n : ℕ) (hl : 2638 ≤ n) (hh : n ≤ 2749) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 2638 2749 ![(190,210), (51,55), (23,24), (13,14), (9,9), (7,7), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row2750 (n : ℕ) (hl : 2750 ≤ n) (hh : n ≤ 2868) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 2750 2868 ![(196,216), (52,56), (23,25), (14,14), (9,10), (7,7), (5,6), (4,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row2869 (n : ℕ) (hl : 2869 ≤ n) (hh : n ≤ 2992) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 2869 2992 ![(201,222), (53,57), (24,25), (14,14), (9,10), (7,7), (5,6), (4,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row2993 (n : ℕ) (hl : 2993 ≤ n) (hh : n ≤ 3122) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 2993 3122 ![(207,228), (54,58), (24,26), (14,15), (9,10), (7,7), (5,6), (4,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row3123 (n : ℕ) (hl : 3123 ≤ n) (hh : n ≤ 3254) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 3123 3254 ![(213,235), (55,60), (24,26), (14,15), (9,10), (7,7), (5,6), (4,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row3255 (n : ℕ) (hl : 3255 ≤ n) (hh : n ≤ 3398) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 3255 3398 ![(219,242), (57,61), (25,26), (14,15), (10,10), (7,7), (6,6), (5,5), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row3399 (n : ℕ) (hl : 3399 ≤ n) (hh : n ≤ 3557) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 3399 3557 ![(226,249), (58,62), (25,27), (15,15), (10,10), (7,7), (6,6), (5,5), (4,4), (3,3), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row3558 (n : ℕ) (hl : 3558 ≤ n) (hh : n ≤ 3696) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 3558 3696 ![(233,256), (59,64), (26,27), (15,16), (10,10), (7,8), (6,6), (5,5), (4,4), (3,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row3697 (n : ℕ) (hl : 3697 ≤ n) (hh : n ≤ 3815) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 3697 3815 ![(239,261), (60,65), (26,28), (15,16), (10,10), (7,8), (6,6), (5,5), (4,4), (3,4), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row3816 (n : ℕ) (hl : 3816 ≤ n) (hh : n ≤ 3945) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 3816 3945 ![(244,267), (61,66), (27,28), (15,16), (10,10), (7,8), (6,6), (5,5), (4,4), (3,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row3946 (n : ℕ) (hl : 3946 ≤ n) (hh : n ≤ 4075) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 3946 4075 ![(249,273), (62,67), (27,28), (15,16), (10,11), (7,8), (6,6), (5,5), (4,4), (3,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row4076 (n : ℕ) (hl : 4076 ≤ n) (hh : n ≤ 4210) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 4076 4210 ![(255,279), (63,68), (27,29), (15,16), (10,11), (7,8), (6,6), (5,5), (4,4), (3,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row4211 (n : ℕ) (hl : 4211 ≤ n) (hh : n ≤ 4347) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 4211 4347 ![(260,285), (64,69), (28,29), (16,16), (10,11), (8,8), (6,6), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row4348 (n : ℕ) (hl : 4348 ≤ n) (hh : n ≤ 4493) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 4348 4493 ![(266,291), (65,70), (28,30), (16,17), (10,11), (8,8), (6,6), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row4494 (n : ℕ) (hl : 4494 ≤ n) (hh : n ≤ 4656) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 4494 4656 ![(272,298), (67,71), (28,30), (16,17), (11,11), (8,8), (6,6), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row4657 (n : ℕ) (hl : 4657 ≤ n) (hh : n ≤ 4816) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 4657 4816 ![(278,305), (68,73), (29,30), (16,17), (11,11), (8,8), (6,6), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row4817 (n : ℕ) (hl : 4817 ≤ n) (hh : n ≤ 4986) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 4817 4986 ![(285,312), (69,74), (29,31), (16,17), (11,11), (8,8), (6,6), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row4987 (n : ℕ) (hl : 4987 ≤ n) (hh : n ≤ 5163) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 4987 5163 ![(291,319), (70,75), (30,31), (17,17), (11,11), (8,8), (6,6), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row5164 (n : ℕ) (hl : 5164 ≤ n) (hh : n ≤ 5343) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 5164 5343 ![(298,327), (71,76), (30,32), (17,18), (11,11), (8,8), (6,6), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row5344 (n : ℕ) (hl : 5344 ≤ n) (hh : n ≤ 5531) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 5344 5531 ![(305,334), (73,78), (30,32), (17,18), (11,12), (8,8), (6,6), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row5532 (n : ℕ) (hl : 5532 ≤ n) (hh : n ≤ 5731) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 5532 5731 ![(312,342), (74,79), (31,33), (17,18), (11,12), (8,8), (6,6), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row5732 (n : ℕ) (hl : 5732 ≤ n) (hh : n ≤ 5937) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 5732 5937 ![(320,351), (75,81), (31,33), (17,18), (11,12), (8,9), (6,7), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row5938 (n : ℕ) (hl : 5938 ≤ n) (hh : n ≤ 6153) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 5938 6153 ![(327,359), (77,82), (32,34), (18,18), (11,12), (8,9), (6,7), (5,5), (4,4), (4,4), (3,3), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row6154 (n : ℕ) (hl : 6154 ≤ n) (hh : n ≤ 6377) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 6154 6377 ![(335,368), (78,84), (32,34), (18,19), (12,12), (8,9), (6,7), (5,5), (4,5), (4,4), (3,3), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row6378 (n : ℕ) (hl : 6378 ≤ n) (hh : n ≤ 6610) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 6378 6610 ![(343,377), (79,85), (33,35), (18,19), (12,12), (8,9), (7,7), (5,5), (4,5), (4,4), (3,3), (3,3), (3,3), (2,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row6611 (n : ℕ) (hl : 6611 ≤ n) (hh : n ≤ 6848) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 6611 6848 ![(352,386), (81,87), (33,35), (18,19), (12,12), (9,9), (7,7), (5,5), (4,5), (4,4), (3,3), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row6849 (n : ℕ) (hl : 6849 ≤ n) (hh : n ≤ 7103) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 6849 7103 ![(360,395), (82,88), (34,36), (18,19), (12,12), (9,9), (7,7), (5,6), (4,5), (4,4), (3,3), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row7104 (n : ℕ) (hl : 7104 ≤ n) (hh : n ≤ 7371) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 7104 7371 ![(369,405), (84,90), (34,36), (19,20), (12,13), (9,9), (7,7), (5,6), (5,5), (4,4), (3,3), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,1)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row7372 (n : ℕ) (hl : 7372 ≤ n) (hh : n ≤ 7579) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 7372 7579 ![(378,413), (85,91), (35,37), (19,20), (12,13), (9,9), (7,7), (5,6), (5,5), (4,4), (3,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row7580 (n : ℕ) (hl : 7580 ≤ n) (hh : n ≤ 7801) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 7580 7801 ![(385,421), (87,92), (35,37), (19,20), (12,13), (9,9), (7,7), (5,6), (5,5), (4,4), (3,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row7802 (n : ℕ) (hl : 7802 ≤ n) (hh : n ≤ 8030) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 7802 8030 ![(393,429), (88,94), (36,37), (19,20), (12,13), (9,9), (7,7), (6,6), (5,5), (4,4), (3,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem row8031 (n : ℕ) (hl : 8031 ≤ n) (hh : n ≤ 8191) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 :=
   row_sound 8031 8191 ![(401,435), (89,95), (36,38), (20,20), (13,13), (9,9), (7,7), (6,6), (5,5), (4,4), (3,4), (3,3), (3,3), (3,3), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (2,2), (1,2)]
     (by decide) (by decide) (by decide) (by decide +kernel) n hl hh
 
-set_option maxHeartbeats 1200000 in
-set_option maxRecDepth 8192 in
 private theorem bounded_mass (n : ℕ) (hl : 101 ≤ n) (hu : n < 8192) :
     mas n (n^2 + Nat.primeCounting (n*(n-1))) ≤ n * Real.log 2 / 2 := by
   by_cases h1325 : n ≤ 1325
@@ -1536,3 +1307,5 @@ theorem OMA.solution : OMA.R_OeisA238568_conjecture_3_R1_H2_R2.H2 := by
   · exact bounded_mass n (by omega) h
   · exact mass_tail n (by omega)
 
+end
+end

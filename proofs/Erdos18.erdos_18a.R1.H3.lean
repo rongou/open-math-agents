@@ -29,13 +29,13 @@ open Filter Finset
 
 /-- Elementary base case: every `R ≤ m!` is a sum of at most `m + 1` distinct
 divisors of `m!`. -/
-private lemma rep_factorial_trivial : ∀ (m R : ℕ), R ≤ m.factorial →
+lemma rep_factorial_trivial : ∀ (m R : ℕ), R ≤ m.factorial →
     ∃ D : Finset ℕ, D ⊆ m.factorial.divisors ∧ D.sum id = R ∧ D.card ≤ m + 1
   | 0, R, hR => by
     have h01 : R = 0 ∨ R = 1 := by simp only [Nat.factorial_zero] at hR; omega
     rcases h01 with rfl | rfl
-    · exact ⟨∅, by simp, by simp, by simp⟩
-    · exact ⟨{1}, by simp, by simp, by simp⟩
+    · simp
+    · simp
   | m + 1, R, hR => by
     let q := R / (m + 1)
     let r := R % (m + 1)
@@ -61,16 +61,12 @@ private lemma rep_factorial_trivial : ∀ (m R : ℕ), R ≤ m.factorial →
       simp only [id_eq, ← Finset.sum_mul]
       rw [← hD'sum]
       simp only [id_eq]
-    have hD₁_card : D₁.card ≤ m + 1 := by
-      rw [Finset.card_image_of_injective _ hinj]
-      exact hD'card
     have hR_eq : r + q * (m + 1) = R := by
       have := Nat.div_add_mod R (m + 1)
       dsimp only [q, r]
       linarith
     by_cases hr0 : r = 0
-    · refine ⟨D₁, hD₁_sub, ?_, by omega⟩
-      rw [hD₁_sum]; omega
+    · grind
     · have hr_pos : 0 < r := Nat.pos_of_ne_zero hr0
       have hr_lt : r < m + 1 := Nat.mod_lt R (Nat.succ_pos m)
       have hr_dvd : r ∣ (m + 1).factorial := Nat.dvd_factorial hr_pos (by omega)
@@ -82,16 +78,12 @@ private lemma rep_factorial_trivial : ∀ (m R : ℕ), R ≤ m.factorial →
         have hge : m + 1 ≤ d * (m + 1) := Nat.le_mul_of_pos_left (m + 1) hd_pos
         omega
       refine ⟨insert r D₁, ?_, ?_, ?_⟩
-      · intro x hx
-        rcases Finset.mem_insert.mp hx with rfl | hx'
-        · exact Nat.mem_divisors.mpr ⟨hr_dvd, (Nat.factorial_pos (m + 1)).ne'⟩
-        · exact hD₁_sub hx'
-      · rw [Finset.sum_insert hr_notMem, id_eq, hD₁_sum, hR_eq]
-      · rw [Finset.card_insert_of_notMem hr_notMem]
-        omega
+      · grind
+      · grind
+      · grind
 
 /-- Upper bound on the factorial quotient `m! / m'! ≤ m ^ (m - m')`. -/
-private lemma factorial_div_le_pow : ∀ (k m' : ℕ),
+lemma factorial_div_le_pow : ∀ (k m' : ℕ),
     (m' + k).factorial / m'.factorial ≤ (m' + k) ^ k
   | 0, m' => by simp [Nat.div_self (Nat.factorial_pos m')]
   | k + 1, m' => by
@@ -112,7 +104,7 @@ private lemma factorial_div_le_pow : ∀ (k m' : ℕ),
 any `R < m! / (4 * T)!` (with `4 * T ≤ m ≤ n`) is a sum of at most
 `((m - 4 * T + s - 1) / s) * M` distinct divisors of `m!`, given that every `q < 2 ^ T`
 is a sum of at most `M` distinct divisors of `(4 * T)!`. -/
-private lemma peel_factorial {T n s M : ℕ} (hs : 1 ≤ s) (hpow : n ^ s < 2 ^ T)
+lemma peel_factorial {T n s M : ℕ} (hs : 1 ≤ s) (hpow : n ^ s < 2 ^ T)
     (hrep : ∀ q < 2 ^ T, ∃ D : Finset ℕ,
       D ⊆ (4 * T).factorial.divisors ∧ D.sum id = q ∧ D.card ≤ M) :
     ∀ (d m R : ℕ), m = 4 * T + d → m ≤ n → R < m.factorial / (4 * T).factorial →
@@ -132,9 +124,9 @@ private lemma peel_factorial {T n s M : ℕ} (hs : 1 ≤ s) (hpow : n ^ s < 2 ^ 
       exact ⟨∅, by simp, by simp, by simp⟩
     · let d' := d - s
       let m' := 4 * T + d'
-      have hd'_lt : d' < d := by dsimp only [d']; omega
-      have hm'_le : m' ≤ m := by dsimp only [m', d']; omega
-      have hdiff_le : m - m' ≤ s := by dsimp only [m', d']; omega
+      have hd'_lt : d' < d := by omega
+      have hm'_le : m' ≤ m := by omega
+      have hdiff_le : m - m' ≤ s := by omega
       have hdvd_m' : (4 * T).factorial ∣ m'.factorial := Nat.factorial_dvd_factorial (by omega)
       have hdvd_mm' : m'.factorial ∣ m.factorial := Nat.factorial_dvd_factorial hm'_le
       let B' := m'.factorial / (4 * T).factorial
@@ -227,7 +219,7 @@ private lemma peel_factorial {T n s M : ℕ} (hs : 1 ≤ s) (hpow : n ^ s < 2 ^ 
           _ ≤ ((d + s - 1) / s) * M := Nat.mul_le_mul_right M hdiv_step
 
 /-- For `n ≥ 64`, `Nat.log 2 n + 1 ≤ n / 8`. -/
-private lemma log2_succ_le_div_eight {n : ℕ} (hn : 64 ≤ n) : Nat.log 2 n + 1 ≤ n / 8 := by
+lemma log2_succ_le_div_eight {n : ℕ} (hn : 64 ≤ n) : Nat.log 2 n + 1 ≤ n / 8 := by
   have hlt : ∀ k : ℕ, 6 ≤ k → 8 * (k + 1) ≤ 2 ^ k := by
     intro k hk
     induction k with
@@ -250,7 +242,7 @@ private lemma log2_succ_le_div_eight {n : ℕ} (hn : 64 ≤ n) : Nat.log 2 n + 1
   omega
 
 /-- Combined recursive representation bound for all `n` and `R ≤ n!`. -/
-private lemma rep_factorial_poly {C T₀ : ℕ} (hT₀ : 16 ≤ T₀)
+lemma rep_factorial_poly {C T₀ : ℕ} (hT₀ : 16 ≤ T₀)
     (hrep : ∀ T ≥ T₀, ∀ q < 2 ^ T, ∃ D : Finset ℕ,
       D ⊆ (4 * T).factorial.divisors ∧ D.sum id = q ∧ D.card ≤ C * (Nat.log 2 T + 1) ^ 6) :
     ∀ n : ℕ, ∀ R ≤ n.factorial, ∃ D : Finset ℕ,
@@ -280,9 +272,8 @@ private lemma rep_factorial_poly {C T₀ : ℕ} (hT₀ : 16 ≤ T₀)
           _ = 2 ^ ((Nat.log 2 n + 1) * s) := (pow_mul 2 _ _).symm
           _ = 2 ^ (s * (Nat.log 2 n + 1)) := by rw [mul_comm]
           _ ≤ 2 ^ T := Nat.pow_le_pow_right (by norm_num) hs_mul
-      have hm₀_le_half : 2 * m₀ ≤ n := by dsimp only [m₀, T]; omega
+      have hm₀_le_half : 2 * m₀ ≤ n := by omega
       have hm₀_lt : m₀ < n := by omega
-      have hm₀_pos : 0 < m₀ := by dsimp only [m₀, T]; omega
       have hlog_m₀ : Nat.log 2 m₀ + 1 ≤ Nat.log 2 n := by
         have h1 : 2 ^ (Nat.log 2 m₀ + 1) ≤ 2 * m₀ := by
           rw [pow_succ']
@@ -339,11 +330,8 @@ private lemma rep_factorial_poly {C T₀ : ℕ} (hT₀ : 16 ≤ T₀)
           have hdiv := Nat.div_add_mod T (Nat.log 2 n + 1)
           have hmod : T % (Nat.log 2 n + 1) < Nat.log 2 n + 1 :=
             Nat.mod_lt T (Nat.succ_pos _)
-          have hmul_le : 1 * (Nat.log 2 n + 1) ≤ s * (Nat.log 2 n + 1) :=
-            Nat.mul_le_mul_right _ hs_pos
           dsimp only [s] at *
           nlinarith
-        have hn_le_9T : n ≤ 9 * T := by dsimp only [T]; omega
         have hsub_lt : n - m₀ + s - 1 < n + s := by omega
         have hnum : n - m₀ + s - 1 < (19 * (Nat.log 2 n + 1) + 1) * s := by
           calc n - m₀ + s - 1 < n + s := hsub_lt
@@ -391,7 +379,7 @@ private lemma rep_factorial_poly {C T₀ : ℕ} (hT₀ : 16 ≤ T₀)
               Nat.add_le_add_left (Nat.mul_le_mul_left _ hpow_comb) _
 
 /-- Simple lower bound `2 ^ n ≤ n!` for `n ≥ 4`. -/
-private lemma two_pow_le_factorial : ∀ n : ℕ, 4 ≤ n → 2 ^ n ≤ n.factorial
+lemma two_pow_le_factorial : ∀ n : ℕ, 4 ≤ n → 2 ^ n ≤ n.factorial
   | 0, h => by omega
   | 1, h => by omega
   | 2, h => by omega
@@ -404,11 +392,10 @@ private lemma two_pow_le_factorial : ∀ n : ℕ, 4 ≤ n → 2 ^ n ≤ n.factor
 
 /-- Asymptotic comparison: for any constants `A, B`, eventually
 `A + B * (Nat.log 2 n + 1) ^ 8 < (Real.log (Real.log (n! : ℝ))) ^ (9 : ℝ)`. -/
-private lemma poly_log_lt_log_log_factorial_pow_nine (A B : ℕ) :
+lemma poly_log_lt_log_log_factorial_pow_nine (A B : ℕ) :
     ∀ᶠ n : ℕ in atTop,
       ((A + B * (Nat.log 2 n + 1) ^ 8 : ℕ) : ℝ) <
         (Real.log (Real.log (n.factorial : ℝ))) ^ (9 : ℝ) := by
-  have hlog2_pos : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
   have hlog2_gt : (1 / 2 : ℝ) < Real.log 2 := by linarith [Real.log_two_gt_d9]
   let M : ℝ := 512 * ((A : ℝ) + (B : ℝ) * 3 ^ 8) + 4
   have hten : Tendsto (fun n : ℕ => Real.log (n : ℝ)) atTop atTop :=
@@ -416,8 +403,7 @@ private lemma poly_log_lt_log_log_factorial_pow_nine (A B : ℕ) :
   filter_upwards [Filter.eventually_ge_atTop 16, hten.eventually_gt_atTop M] with n hn hlogn
   have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
   have hlogn_ge2 : (2 : ℝ) ≤ Real.log (n : ℝ) := by
-    have hnn : (0 : ℝ) ≤ 512 * ((A : ℝ) + (B : ℝ) * 3 ^ 8) := by positivity
-    have hM_ge : (4 : ℝ) ≤ M := by dsimp only [M]; linarith
+    have hM_ge : (4 : ℝ) ≤ M := by grind
     linarith
   have hfac_ge : (2 : ℝ) ^ n ≤ (n.factorial : ℝ) := by
     exact_mod_cast two_pow_le_factorial n (by omega)
@@ -447,12 +433,6 @@ private lemma poly_log_lt_log_log_factorial_pow_nine (A B : ℕ) :
     have h1_le_pow8 : (1 : ℝ) ≤ (Real.log (n : ℝ)) ^ 8 := by
       have : (1 : ℝ) ≤ Real.log (n : ℝ) := by linarith
       exact one_le_pow₀ this
-    have hA_le : (A : ℝ) ≤ (A : ℝ) * (Real.log (n : ℝ)) ^ 8 :=
-      le_mul_of_one_le_right (Nat.cast_nonneg A) h1_le_pow8
-    have hB_le : (B : ℝ) * ((Nat.log 2 n : ℝ) + 1) ^ 8 ≤
-        (B : ℝ) * (3 ^ 8 * (Real.log (n : ℝ)) ^ 8) := by
-      rw [← mul_pow]
-      exact mul_le_mul_of_nonneg_left hpow8 (Nat.cast_nonneg B)
     nlinarith
   have hrhs_ge : (Real.log (n : ℝ) / 2) ^ 9 ≤
       (Real.log (Real.log (n.factorial : ℝ))) ^ (9 : ℝ) := by

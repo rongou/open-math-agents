@@ -2,9 +2,7 @@ import OMAStatements.S_arxiv_2110_03812
 
 open OMA.S_arxiv_2110_03812
 
-namespace OMA.S_arxiv_2110_03812
-
-private lemma spec2 (G : Digraph 2) (a : G 0 0 = false) (b : G 1 0 = false) (c : G 1 1 = false) :
+lemma spec2 (G : Digraph 2) (a : G 0 0 = false) (b : G 1 0 = false) (c : G 1 1 = false) :
     spectrum G = {0} := by
   ext lam
   change (∃ _, _) ↔ lam = 0
@@ -20,10 +18,6 @@ private lemma spec2 (G : Digraph 2) (a : G 0 0 = false) (b : G 1 0 = false) (c :
     refine ⟨![1, 0], fun h => by simpa using congrFun h 0, ?_, ?_, ?_⟩
     all_goals first | intro i; fin_cases i <;> simp [rowSlack, Fin.sum_univ_two, a, b, c] | simp [rowSlack, Fin.sum_univ_two, a]
 
-end OMA.S_arxiv_2110_03812
-
 theorem OMA.solution : type_of% @OMA.S_arxiv_2110_03812.main := by
-  let D : Digraph 2 := fun _ _ => false
-  let E : Digraph 2 := fun i j => decide (i = 0 ∧ j = 1)
-  refine ⟨2, D, E, by decide, by decide, by decide, ?_⟩
-  rw [spec2 D rfl rfl rfl, spec2 E rfl rfl rfl]
+  refine ⟨2, fun _ _ => false, fun i j => decide (i = 0 ∧ j = 1), by decide, by decide, by decide, ?_⟩
+  rw [spec2 (fun _ _ => false) rfl rfl rfl, spec2 (fun i j => decide (i = 0 ∧ j = 1)) rfl rfl rfl]

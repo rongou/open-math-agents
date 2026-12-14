@@ -1,6 +1,7 @@
 import OMAStatements.S_oeis_a396844
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic
+open PowerSeries
 
 namespace OMA.P_oeis_a396844
 
@@ -12,99 +13,99 @@ private noncomputable def aSeq : ℕ → ℤ
   | 0 => 0
   | 1 => 1
   | n + 2 =>
-    let Atrunc : PowerSeries ℤ := PowerSeries.mk fun j => if _ : j < n + 2 then aSeq j else 0
-    let Utrunc : PowerSeries ℤ := PowerSeries.X * Atrunc - 4 * PowerSeries.X * Atrunc ^ 2
-    4 * PowerSeries.coeff (n + 2) (Atrunc ^ 2) -
-      ∑ k : Fin n, aSeq (k.1 + 2) * PowerSeries.coeff (n + 3) (Utrunc ^ (k.1 + 2))
+    let Atrunc : PowerSeries ℤ := mk fun j => if _ : j < n + 2 then aSeq j else 0
+    let Utrunc : PowerSeries ℤ := X * Atrunc - 4 * X * Atrunc ^ 2
+    4 * coeff (n + 2) (Atrunc ^ 2) -
+      ∑ k : Fin n, aSeq (k.1 + 2) * coeff (n + 3) (Utrunc ^ (k.1 + 2))
 
 private lemma coeff_X_mul_eq {R : Type*} [CommRing R] (f : PowerSeries R) (m : ℕ) :
-    PowerSeries.coeff (m + 1) (PowerSeries.X * f) = PowerSeries.coeff m f := by
-  rw [← pow_one (PowerSeries.X : PowerSeries R), PowerSeries.coeff_X_pow_mul',
+    coeff (m + 1) (X * f) = coeff m f := by
+  rw [← pow_one (X : PowerSeries R), coeff_X_pow_mul',
     if_pos (by omega), Nat.add_sub_cancel]
 
 private lemma coeff_X_mul_zero {R : Type*} [CommRing R] (f : PowerSeries R) :
-    PowerSeries.coeff 0 (PowerSeries.X * f) = 0 := by
-  simp [PowerSeries.coeff_zero_eq_constantCoeff]
+    coeff 0 (X * f) = 0 := by
+  simp [coeff_zero_eq_constantCoeff]
 
 private lemma coeff_pow_eq_zero_of_lt_two_mul {R : Type*} [CommRing R] {g : PowerSeries R}
-    (hg0 : PowerSeries.constantCoeff g = 0) (hg1 : PowerSeries.coeff 1 g = 0)
+    (hg0 : constantCoeff g = 0) (hg1 : coeff 1 g = 0)
     {d m : ℕ} (h : m < 2 * d) :
-    PowerSeries.coeff m (g ^ d) = 0 := by
-  have hgX2 : g = PowerSeries.X ^ 2 * PowerSeries.mk (fun p => PowerSeries.coeff (p + 2) g) := by
+    coeff m (g ^ d) = 0 := by
+  have hgX2 : g = X ^ 2 * mk (fun p => coeff (p + 2) g) := by
     ext k
-    rw [PowerSeries.coeff_X_pow_mul']
+    rw [coeff_X_pow_mul']
     by_cases hk : 2 ≤ k
-    · rw [if_pos hk, PowerSeries.coeff_mk, show k - 2 + 2 = k by omega]
+    · rw [if_pos hk, coeff_mk, show k - 2 + 2 = k by omega]
     · rw [if_neg hk]
       have : k = 0 ∨ k = 1 := by omega
       rcases this with rfl | rfl
-      · rwa [PowerSeries.coeff_zero_eq_constantCoeff]
+      · rwa [coeff_zero_eq_constantCoeff]
       · exact hg1
-  rw [hgX2, mul_pow, ← pow_mul, PowerSeries.coeff_X_pow_mul', if_neg (by omega)]
+  rw [hgX2, mul_pow, ← pow_mul, coeff_X_pow_mul', if_neg (by omega)]
 
 private lemma coeff_pow_congr_of_ord2 {R : Type*} [CommRing R] {u v : PowerSeries R}
-    (_hu0 : PowerSeries.constantCoeff u = 0) (_hu1 : PowerSeries.coeff 1 u = 0)
-    (_hv0 : PowerSeries.constantCoeff v = 0) (_hv1 : PowerSeries.coeff 1 v = 0)
-    {M : ℕ} (h : ∀ j ≤ M, PowerSeries.coeff j u = PowerSeries.coeff j v) (d : ℕ) :
-    ∀ m ≤ M, PowerSeries.coeff m (u ^ d) = PowerSeries.coeff m (v ^ d) := by
+    (_hu0 : constantCoeff u = 0) (_hu1 : coeff 1 u = 0)
+    (_hv0 : constantCoeff v = 0) (_hv1 : coeff 1 v = 0)
+    {M : ℕ} (h : ∀ j ≤ M, coeff j u = coeff j v) (d : ℕ) :
+    ∀ m ≤ M, coeff m (u ^ d) = coeff m (v ^ d) := by
   induction d with
   | zero => intro m _; simp
   | succ d ih =>
     intro m hm
-    rw [pow_succ, pow_succ, PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+    rw [pow_succ, pow_succ, coeff_mul, coeff_mul]
     apply Finset.sum_congr rfl
     intro ⟨i, j⟩ hij
     rw [Finset.mem_antidiagonal] at hij
     rw [ih i (by omega), h j (by omega)]
 
 private lemma coeff_mul_congr_of_const0 {R : Type*} [CommRing R] {u v : PowerSeries R}
-    (hu0 : PowerSeries.constantCoeff u = 0) (hv0 : PowerSeries.constantCoeff v = 0)
-    {M : ℕ} (h : ∀ j < M, PowerSeries.coeff j u = PowerSeries.coeff j v) :
-    PowerSeries.coeff M (u ^ 2) = PowerSeries.coeff M (v ^ 2) := by
-  rw [pow_two, pow_two, PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+    (hu0 : constantCoeff u = 0) (hv0 : constantCoeff v = 0)
+    {M : ℕ} (h : ∀ j < M, coeff j u = coeff j v) :
+    coeff M (u ^ 2) = coeff M (v ^ 2) := by
+  rw [pow_two, pow_two, coeff_mul, coeff_mul]
   apply Finset.sum_congr rfl
   intro ⟨i, j⟩ hij
   rw [Finset.mem_antidiagonal] at hij
   by_cases hi : i = 0
-  · subst hi; simp [PowerSeries.coeff_zero_eq_constantCoeff, hu0, hv0]
+  · subst hi; simp [coeff_zero_eq_constantCoeff, hu0, hv0]
   · by_cases hj : j = 0
-    · subst hj; simp [PowerSeries.coeff_zero_eq_constantCoeff, hu0, hv0]
+    · subst hj; simp [coeff_zero_eq_constantCoeff, hu0, hv0]
     · rw [h i (by omega), h j (by omega)]
 
 private lemma aSeq_satisfies :
-    let A : PowerSeries ℤ := PowerSeries.mk aSeq
-    PowerSeries.constantCoeff A = 0 ∧
-    PowerSeries.coeff 1 A = 1 ∧
-    PowerSeries.subst (PowerSeries.X * A - 4 * PowerSeries.X * A ^ 2) A = PowerSeries.X ^ 2 := by
+    let A : PowerSeries ℤ := mk aSeq
+    constantCoeff A = 0 ∧
+    coeff 1 A = 1 ∧
+    subst (X * A - 4 * X * A ^ 2) A = X ^ 2 := by
   intro A
-  have hA0 : PowerSeries.constantCoeff A = 0 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff]; simp [A, aSeq]
-  have hA1 : PowerSeries.coeff 1 A = 1 := by simp [A, aSeq]
+  have hA0 : constantCoeff A = 0 := by
+    rw [← coeff_zero_eq_constantCoeff]; simp [A, aSeq]
+  have hA1 : coeff 1 A = 1 := by simp [A, aSeq]
   refine ⟨hA0, hA1, ?_⟩
-  set U : PowerSeries ℤ := PowerSeries.X * A - 4 * PowerSeries.X * A ^ 2
-  have hU0 : PowerSeries.constantCoeff U = 0 := by
+  set U : PowerSeries ℤ := X * A - 4 * X * A ^ 2
+  have hU0 : constantCoeff U = 0 := by
     simp [U, map_sub, map_mul]
-  have hU1 : PowerSeries.coeff 1 U = 0 := by
-    simp only [U, map_sub, mul_assoc, show (4 : PowerSeries ℤ) * (PowerSeries.X * A ^ 2) =
-      PowerSeries.C 4 * (PowerSeries.X * A ^ 2) by rfl, PowerSeries.coeff_C_mul,
+  have hU1 : coeff 1 U = 0 := by
+    simp only [U, map_sub, mul_assoc, show (4 : PowerSeries ℤ) * (X * A ^ 2) =
+      C 4 * (X * A ^ 2) by rfl, coeff_C_mul,
       coeff_X_mul_eq]
-    rw [PowerSeries.coeff_zero_eq_constantCoeff, hA0, map_pow, hA0]
+    rw [coeff_zero_eq_constantCoeff, hA0, map_pow, hA0]
     norm_num
-  have hU2 : PowerSeries.coeff 2 U = 1 := by
-    simp only [U, map_sub, mul_assoc, show (4 : PowerSeries ℤ) * (PowerSeries.X * A ^ 2) =
-      PowerSeries.C 4 * (PowerSeries.X * A ^ 2) by rfl, PowerSeries.coeff_C_mul,
+  have hU2 : coeff 2 U = 1 := by
+    simp only [U, map_sub, mul_assoc, show (4 : PowerSeries ℤ) * (X * A ^ 2) =
+      C 4 * (X * A ^ 2) by rfl, coeff_C_mul,
       coeff_X_mul_eq, hA1]
-    have hA2_1 : PowerSeries.coeff 1 (A ^ 2) = 0 := by
-      rw [pow_two, PowerSeries.coeff_mul,
-        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => PowerSeries.coeff i A * PowerSeries.coeff j A)]
-      simp [Finset.sum_range_succ, PowerSeries.coeff_zero_eq_constantCoeff, hA0]
+    have hA2_1 : coeff 1 (A ^ 2) = 0 := by
+      rw [pow_two, coeff_mul,
+        Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => coeff i A * coeff j A)]
+      simp [Finset.sum_range_succ, coeff_zero_eq_constantCoeff, hA0]
     rw [hA2_1]; norm_num
-  have hSub : PowerSeries.HasSubst U := PowerSeries.HasSubst.of_constantCoeff_zero hU0
+  have hSub : HasSubst U := HasSubst.of_constantCoeff_zero hU0
   ext m
-  rw [PowerSeries.coeff_subst' hSub, PowerSeries.coeff_X_pow]
+  rw [coeff_subst' hSub, coeff_X_pow]
   simp only [smul_eq_mul]
-  have hfin : ∑ᶠ d : ℕ, PowerSeries.coeff d A * PowerSeries.coeff m (U ^ d) =
-      ∑ d ∈ Finset.range (m + 1), aSeq d * PowerSeries.coeff m (U ^ d) := by
+  have hfin : ∑ᶠ d : ℕ, coeff d A * coeff m (U ^ d) =
+      ∑ d ∈ Finset.range (m + 1), aSeq d * coeff m (U ^ d) := by
     rw [finsum_eq_sum_of_support_subset]
     · refine Finset.sum_congr rfl fun d _ => ?_; simp [A]
     · intro d hd
@@ -122,11 +123,11 @@ private lemma aSeq_satisfies :
   · -- m = n + 3
     rw [if_neg (by omega)]
     -- Split d = 0, d = 1, 2 ≤ d ≤ n + 1, d ≥ n + 2
-    have htrunc : ∑ d ∈ Finset.range (n + 4), aSeq d * PowerSeries.coeff (n + 3) (U ^ d) =
-        aSeq 1 * PowerSeries.coeff (n + 3) U +
-          ∑ k : Fin n, aSeq (k.1 + 2) * PowerSeries.coeff (n + 3) (U ^ (k.1 + 2)) := by
-      have hsub : ∑ d ∈ Finset.range (n + 4), aSeq d * PowerSeries.coeff (n + 3) (U ^ d) =
-          ∑ d ∈ Finset.range (n + 2), aSeq d * PowerSeries.coeff (n + 3) (U ^ d) := by
+    have htrunc : ∑ d ∈ Finset.range (n + 4), aSeq d * coeff (n + 3) (U ^ d) =
+        aSeq 1 * coeff (n + 3) U +
+          ∑ k : Fin n, aSeq (k.1 + 2) * coeff (n + 3) (U ^ (k.1 + 2)) := by
+      have hsub : ∑ d ∈ Finset.range (n + 4), aSeq d * coeff (n + 3) (U ^ d) =
+          ∑ d ∈ Finset.range (n + 2), aSeq d * coeff (n + 3) (U ^ d) := by
         refine (Finset.sum_subset (Finset.range_mono (by omega)) fun d _ hd => ?_).symm
         rw [Finset.mem_range] at hd
         rw [coeff_pow_eq_zero_of_lt_two_mul hU0 hU1 (by omega), mul_zero]
@@ -134,35 +135,35 @@ private lemma aSeq_satisfies :
       simp only [ha0_eq, zero_mul, add_zero, Nat.zero_add, pow_one]
       rw [add_comm]
       congr 1
-      rw [Fin.sum_univ_eq_sum_range (fun k => aSeq (k + 2) * PowerSeries.coeff (n + 3) (U ^ (k + 2)))]
+      rw [Fin.sum_univ_eq_sum_range (fun k => aSeq (k + 2) * coeff (n + 3) (U ^ (k + 2)))]
     rw [htrunc]
-    set Atrunc : PowerSeries ℤ := PowerSeries.mk fun j => if _ : j < n + 2 then aSeq j else 0
-    set Utrunc : PowerSeries ℤ := PowerSeries.X * Atrunc - 4 * PowerSeries.X * Atrunc ^ 2
-    have hAt0 : PowerSeries.constantCoeff Atrunc = 0 := by
-      rw [← PowerSeries.coeff_zero_eq_constantCoeff]; simp [Atrunc, ha0_eq]
-    have hAt_agree : ∀ j < n + 2, PowerSeries.coeff j A = PowerSeries.coeff j Atrunc := by
+    set Atrunc : PowerSeries ℤ := mk fun j => if _ : j < n + 2 then aSeq j else 0
+    set Utrunc : PowerSeries ℤ := X * Atrunc - 4 * X * Atrunc ^ 2
+    have hAt0 : constantCoeff Atrunc = 0 := by
+      rw [← coeff_zero_eq_constantCoeff]; simp [Atrunc, ha0_eq]
+    have hAt_agree : ∀ j < n + 2, coeff j A = coeff j Atrunc := by
       intro j hj; simp [A, Atrunc, hj]
-    have hUt0 : PowerSeries.constantCoeff Utrunc = 0 := by simp [Utrunc, map_sub, map_mul]
-    have hUt1 : PowerSeries.coeff 1 Utrunc = 0 := by
-      simp only [Utrunc, map_sub, mul_assoc, show (4 : PowerSeries ℤ) * (PowerSeries.X * Atrunc ^ 2) =
-        PowerSeries.C 4 * (PowerSeries.X * Atrunc ^ 2) by rfl, PowerSeries.coeff_C_mul, coeff_X_mul_eq]
-      rw [PowerSeries.coeff_zero_eq_constantCoeff, hAt0, map_pow, hAt0]; norm_num
-    have hU_agree : ∀ j ≤ n + 1, PowerSeries.coeff j U = PowerSeries.coeff j Utrunc := by
+    have hUt0 : constantCoeff Utrunc = 0 := by simp [Utrunc, map_sub, map_mul]
+    have hUt1 : coeff 1 Utrunc = 0 := by
+      simp only [Utrunc, map_sub, mul_assoc, show (4 : PowerSeries ℤ) * (X * Atrunc ^ 2) =
+        C 4 * (X * Atrunc ^ 2) by rfl, coeff_C_mul, coeff_X_mul_eq]
+      rw [coeff_zero_eq_constantCoeff, hAt0, map_pow, hAt0]; norm_num
+    have hU_agree : ∀ j ≤ n + 1, coeff j U = coeff j Utrunc := by
       intro j hj
       cases j with
-      | zero => rw [PowerSeries.coeff_zero_eq_constantCoeff, hU0, hUt0]
+      | zero => rw [coeff_zero_eq_constantCoeff, hU0, hUt0]
       | succ j' =>
         simp only [U, Utrunc, map_sub, mul_assoc,
-          show (4 : PowerSeries ℤ) * (PowerSeries.X * A ^ 2) = PowerSeries.C 4 * (PowerSeries.X * A ^ 2) by rfl,
-          show (4 : PowerSeries ℤ) * (PowerSeries.X * Atrunc ^ 2) = PowerSeries.C 4 * (PowerSeries.X * Atrunc ^ 2) by rfl,
-          PowerSeries.coeff_C_mul, coeff_X_mul_eq]
+          show (4 : PowerSeries ℤ) * (X * A ^ 2) = C 4 * (X * A ^ 2) by rfl,
+          show (4 : PowerSeries ℤ) * (X * Atrunc ^ 2) = C 4 * (X * Atrunc ^ 2) by rfl,
+          coeff_C_mul, coeff_X_mul_eq]
         rw [hAt_agree j' (by omega), coeff_mul_congr_of_const0 hA0 hAt0 (fun r hr => hAt_agree r (by omega))]
     -- For k : Fin n, coeff (n+3) (U^(k+2)) = coeff (n+3) (Utrunc^(k+2)) since U = O(X^2)
-    have hUk : ∀ k : Fin n, PowerSeries.coeff (n + 3) (U ^ (k.1 + 2)) =
-        PowerSeries.coeff (n + 3) (Utrunc ^ (k.1 + 2)) := by
+    have hUk : ∀ k : Fin n, coeff (n + 3) (U ^ (k.1 + 2)) =
+        coeff (n + 3) (Utrunc ^ (k.1 + 2)) := by
       intro k
-      conv_lhs => rw [pow_succ, PowerSeries.coeff_mul]
-      conv_rhs => rw [pow_succ, PowerSeries.coeff_mul]
+      conv_lhs => rw [pow_succ, coeff_mul]
+      conv_rhs => rw [pow_succ, coeff_mul]
       apply Finset.sum_congr rfl
       intro ⟨i, j⟩ hij
       rw [Finset.mem_antidiagonal] at hij
@@ -172,23 +173,23 @@ private lemma aSeq_satisfies :
       · by_cases hj : j < 2
         · have hj01 : j = 0 ∨ j = 1 := by omega
           rcases hj01 with rfl | rfl
-          · rw [PowerSeries.coeff_zero_eq_constantCoeff, hU0, hUt0, mul_zero, mul_zero]
+          · rw [coeff_zero_eq_constantCoeff, hU0, hUt0, mul_zero, mul_zero]
           · rw [hU1, hUt1, mul_zero, mul_zero]
         · rw [hU_agree j (by omega),
             coeff_pow_congr_of_ord2 hU0 hU1 hUt0 hUt1 hU_agree (k.1 + 1) i (by omega)]
-    have hU_n3 : PowerSeries.coeff (n + 3) U = aSeq (n + 2) - 4 * PowerSeries.coeff (n + 2) (Atrunc ^ 2) := by
+    have hU_n3 : coeff (n + 3) U = aSeq (n + 2) - 4 * coeff (n + 2) (Atrunc ^ 2) := by
       simp only [U, map_sub, mul_assoc,
-        show (4 : PowerSeries ℤ) * (PowerSeries.X * A ^ 2) = PowerSeries.C 4 * (PowerSeries.X * A ^ 2) by rfl,
-        PowerSeries.coeff_C_mul, coeff_X_mul_eq]
+        show (4 : PowerSeries ℤ) * (X * A ^ 2) = C 4 * (X * A ^ 2) by rfl,
+        coeff_C_mul, coeff_X_mul_eq]
       rw [coeff_mul_congr_of_const0 hA0 hAt0 hAt_agree]
       simp [A]
     rw [ha1_eq, one_mul, hU_n3]
-    have hsum_eq : ∑ k : Fin n, aSeq (k.1 + 2) * PowerSeries.coeff (n + 3) (U ^ (k.1 + 2)) =
-        ∑ k : Fin n, aSeq (k.1 + 2) * PowerSeries.coeff (n + 3) (Utrunc ^ (k.1 + 2)) :=
+    have hsum_eq : ∑ k : Fin n, aSeq (k.1 + 2) * coeff (n + 3) (U ^ (k.1 + 2)) =
+        ∑ k : Fin n, aSeq (k.1 + 2) * coeff (n + 3) (Utrunc ^ (k.1 + 2)) :=
       Finset.sum_congr rfl fun k _ => by rw [hUk k]
     rw [hsum_eq]
-    have ha_n2 : aSeq (n + 2) = 4 * PowerSeries.coeff (n + 2) (Atrunc ^ 2) -
-        ∑ k : Fin n, aSeq (k.1 + 2) * PowerSeries.coeff (n + 3) (Utrunc ^ (k.1 + 2)) := by
+    have ha_n2 : aSeq (n + 2) = 4 * coeff (n + 2) (Atrunc ^ 2) -
+        ∑ k : Fin n, aSeq (k.1 + 2) * coeff (n + 3) (Utrunc ^ (k.1 + 2)) := by
       conv_lhs => unfold aSeq
     rw [ha_n2]
     ring
@@ -250,26 +251,26 @@ private lemma four_dvd_aSeq_of_ge2 (n : ℕ) :
           rw [← ZMod.natCast_mod, hdiv4]; rfl
         · decide
       -- Define Atrunc and Utrunc and map to ZMod 4!
-      set Atrunc : PowerSeries ℤ := PowerSeries.mk fun j => if _ : j < N then aSeq j else 0
-      set Utrunc : PowerSeries ℤ := PowerSeries.X * Atrunc - 4 * PowerSeries.X * Atrunc ^ 2
-      let φ4 := PowerSeries.map (Int.castRingHom (ZMod 4))
-      have hA4 : φ4 Atrunc = (PowerSeries.X : PowerSeries (ZMod 4)) := by
+      set Atrunc : PowerSeries ℤ := mk fun j => if _ : j < N then aSeq j else 0
+      set Utrunc : PowerSeries ℤ := X * Atrunc - 4 * X * Atrunc ^ 2
+      let φ4 := map (Int.castRingHom (ZMod 4))
+      have hA4 : φ4 Atrunc = (X : PowerSeries (ZMod 4)) := by
         ext j
-        rw [PowerSeries.coeff_map, PowerSeries.coeff_X]
-        simp only [Atrunc, PowerSeries.coeff_mk]
+        rw [coeff_map, coeff_X]
+        simp only [Atrunc, coeff_mk]
         split_ifs with hj hj1
         · have := hmod4 j hj; simpa [hj1] using this
         · have := hmod4 j hj; simpa [hj1] using this
         · omega
         · simp
-      have hU4 : φ4 Utrunc = (PowerSeries.X : PowerSeries (ZMod 4)) ^ 2 := by
+      have hU4 : φ4 Utrunc = (X : PowerSeries (ZMod 4)) ^ 2 := by
         have hφ4_4 : φ4 4 = 0 := by
-          rw [show (4 : PowerSeries ℤ) = PowerSeries.C 4 by simp, PowerSeries.map_C]
+          rw [show (4 : PowerSeries ℤ) = C 4 by simp, map_C]
           have h40 : (Int.castRingHom (ZMod 4)) 4 = 0 := by decide
           rw [h40, map_zero]
         simp only [Utrunc, map_sub, map_mul, map_pow, hA4, hφ4_4]
         dsimp only [φ4]
-        rw [PowerSeries.map_X]
+        rw [map_X]
         ring
       -- Hence 4 * coeff N (Atrunc^2) ≡ (if N = 2 then 4 else 0) (mod 16)!
       have hmul4_zmod16 : ∀ z : ℤ, (z : ZMod 4) = 0 → (4 * z : ZMod 16) = 0 := by
@@ -278,16 +279,16 @@ private lemma four_dvd_aSeq_of_ge2 (n : ℕ) :
         rw [hq]; push_cast
         have h16 : (4 : ZMod 16) * 4 = 0 := by decide
         rw [← mul_assoc, h16, zero_mul]
-      have h4A2 : ((4 * PowerSeries.coeff N (Atrunc ^ 2) : ℤ) : ZMod 16) =
+      have h4A2 : ((4 * coeff N (Atrunc ^ 2) : ℤ) : ZMod 16) =
           if N = 2 then 4 else 0 := by
-        have hA2_4 : ((PowerSeries.coeff N (Atrunc ^ 2) : ℤ) : ZMod 4) = if N = 2 then 1 else 0 := by
-          have hc := congrArg (PowerSeries.coeff N) (show φ4 (Atrunc ^ 2) = PowerSeries.X ^ 2 by
+        have hA2_4 : ((coeff N (Atrunc ^ 2) : ℤ) : ZMod 4) = if N = 2 then 1 else 0 := by
+          have hc := congrArg (coeff N) (show φ4 (Atrunc ^ 2) = X ^ 2 by
             rw [map_pow, hA4])
-          rw [PowerSeries.coeff_map, PowerSeries.coeff_X_pow] at hc
+          rw [coeff_map, coeff_X_pow] at hc
           exact hc
         by_cases hN_eq2 : N = 2
         · rw [if_pos hN_eq2] at hA2_4 ⊢
-          have hz : ((PowerSeries.coeff N (Atrunc ^ 2) - 1 : ℤ) : ZMod 4) = 0 := by
+          have hz : ((coeff N (Atrunc ^ 2) - 1 : ℤ) : ZMod 4) = 0 := by
             push_cast; rw [hA2_4, sub_self]
           have h0 := hmul4_zmod16 _ hz
           push_cast at h0 ⊢
@@ -296,10 +297,10 @@ private lemma four_dvd_aSeq_of_ge2 (n : ℕ) :
           simpa using hmul4_zmod16 _ hA2_4
       -- And for each k : Fin r, (aSeq (k+2) * coeff (N+1) (Utrunc^(k+2)) : ZMod 16) =
       --   if N + 1 = 2 * (k + 2) then aSeq (k+2) else 0!
-      have hsum16 : (∑ k : Fin r, ((aSeq (k.1 + 2) * PowerSeries.coeff (N + 1) (Utrunc ^ (k.1 + 2)) : ℤ) : ZMod 16)) =
+      have hsum16 : (∑ k : Fin r, ((aSeq (k.1 + 2) * coeff (N + 1) (Utrunc ^ (k.1 + 2)) : ℤ) : ZMod 16)) =
           if Even (N + 1) ∧ 4 ≤ N + 1 then (aSeq ((N + 1) / 2) : ZMod 16) else 0 := by
         have hterm : ∀ k : Fin r,
-            ((aSeq (k.1 + 2) * PowerSeries.coeff (N + 1) (Utrunc ^ (k.1 + 2)) : ℤ) : ZMod 16) =
+            ((aSeq (k.1 + 2) * coeff (N + 1) (Utrunc ^ (k.1 + 2)) : ℤ) : ZMod 16) =
             if N + 1 = 2 * (k.1 + 2) then (aSeq (k.1 + 2) : ZMod 16) else 0 := by
           intro k
           have h4a : ((4 : ℕ) : ℤ) ∣ aSeq (k.1 + 2) := by
@@ -307,15 +308,15 @@ private lemma four_dvd_aSeq_of_ge2 (n : ℕ) :
             have := hmod4 (k.1 + 2) (by omega)
             simpa [show k.1 + 2 ≠ 1 by omega] using this
           obtain ⟨q, hq⟩ := h4a
-          have hU_4 : ((PowerSeries.coeff (N + 1) (Utrunc ^ (k.1 + 2)) : ℤ) : ZMod 4) =
+          have hU_4 : ((coeff (N + 1) (Utrunc ^ (k.1 + 2)) : ℤ) : ZMod 4) =
               if N + 1 = 2 * (k.1 + 2) then 1 else 0 := by
-            have hc := congrArg (PowerSeries.coeff (N + 1)) (show φ4 (Utrunc ^ (k.1 + 2)) =
-                PowerSeries.X ^ (2 * (k.1 + 2)) by rw [map_pow, hU4, ← pow_mul])
-            rw [PowerSeries.coeff_map, PowerSeries.coeff_X_pow] at hc
+            have hc := congrArg (coeff (N + 1)) (show φ4 (Utrunc ^ (k.1 + 2)) =
+                X ^ (2 * (k.1 + 2)) by rw [map_pow, hU4, ← pow_mul])
+            rw [coeff_map, coeff_X_pow] at hc
             exact hc
           by_cases heq : N + 1 = 2 * (k.1 + 2)
           · rw [if_pos heq] at hU_4 ⊢
-            have hz : ((PowerSeries.coeff (N + 1) (Utrunc ^ (k.1 + 2)) - 1 : ℤ) : ZMod 4) = 0 := by
+            have hz : ((coeff (N + 1) (Utrunc ^ (k.1 + 2)) - 1 : ℤ) : ZMod 4) = 0 := by
               push_cast; rw [hU_4, sub_self]
             have h0 := hmul4_zmod16 _ hz
             rw [hq]; push_cast at h0 ⊢
@@ -346,8 +347,8 @@ private lemma four_dvd_aSeq_of_ge2 (n : ℕ) :
       have ha_rec : (aSeq N : ZMod 16) =
           (if N = 2 then 4 else 0) -
           (if Even (N + 1) ∧ 4 ≤ N + 1 then (aSeq ((N + 1) / 2) : ZMod 16) else 0) := by
-        have hdef : aSeq N = 4 * PowerSeries.coeff N (Atrunc ^ 2) -
-            ∑ k : Fin r, aSeq (k.1 + 2) * PowerSeries.coeff (N + 1) (Utrunc ^ (k.1 + 2)) := by
+        have hdef : aSeq N = 4 * coeff N (Atrunc ^ 2) -
+            ∑ k : Fin r, aSeq (k.1 + 2) * coeff (N + 1) (Utrunc ^ (k.1 + 2)) := by
           conv_lhs => unfold aSeq
         rw [hdef, Int.cast_sub, h4A2, Int.cast_sum, hsum16]
       rw [ha_rec]
@@ -402,7 +403,7 @@ private lemma four_dvd_aSeq_of_ge2 (n : ℕ) :
 private theorem prove_disproof : ¬ type_of% @OMA.S_oeis_a396844.main := by
   intro hMain
   obtain ⟨hA0, hA1, hEq⟩ := aSeq_satisfies
-  have h17 := hMain (PowerSeries.mk aSeq) hA0 hA1 hEq 17 (by omega)
+  have h17 := hMain (mk aSeq) hA0 hA1 hEq 17 (by omega)
   have hnot : ¬ ∃ k : ℕ, 17 = 2 * 4 ^ k + 1 := by
     rintro ⟨k, hk⟩
     have h4k : 4 ^ k = 8 := by omega
@@ -417,7 +418,7 @@ private theorem prove_disproof : ¬ type_of% @OMA.S_oeis_a396844.main := by
             _ ≤ 4 ^ (k'' + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
         omega
   have h17d := h17.2 hnot
-  rw [PowerSeries.coeff_mk] at h17d
+  rw [coeff_mk] at h17d
   have h0 : (aSeq 17 : ZMod 16) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd (aSeq 17) 16).mpr h17d
   have h4 : (aSeq 17 : ZMod 16) = 4 := by
     rw [four_dvd_aSeq_of_ge2 17, targetMod16_eq_of_pow2 (n := 17) (j := 4) (by norm_num)]

@@ -5,11 +5,10 @@ import Mathlib
 -- 4-cycle, so a B-colouring is injective on edges, and any colouring injective on edges is a
 -- B-colouring. Hence q_B equals the number of edges.
 
-namespace OMA.Proof_arxiv_2408_09059
 
 open OMA.S_arxiv_2408_09059
 
-theorem key {V ι : Type*} [Fintype ι] [Nonempty ι] (G : SimpleGraph V) (f : ι → Sym2 V)
+theorem q1 {V ι : Type*} [Fintype ι] [Nonempty ι] (G : SimpleGraph V) (f : ι → Sym2 V)
     (hinj : Function.Injective f) (hrange : ∀ e, e ∈ G.edgeSet ↔ ∃ i, f i = e)
     (hconf : ∀ i j, i ≠ j → (∃ v, v ∈ f i ∧ v ∈ f j) ∨
       ∃ a b c d, G.Adj a b ∧ G.Adj b c ∧ G.Adj c d ∧ G.Adj d a ∧ a ≠ c ∧ b ≠ d ∧
@@ -17,7 +16,7 @@ theorem key {V ι : Type*} [Fintype ι] [Nonempty ι] (G : SimpleGraph V) (f : �
     qB G = Fintype.card ι := by
   classical
   unfold qB
-  have hmem : Fintype.card ι ∈ {k : ℕ | ∃ col : Sym2 V → Fin k, IsBColouring G col} := by
+  have z6 : Fintype.card ι ∈ {k : ℕ | ∃ z5 : Sym2 V → Fin k, IsBColouring G z5} := by
     let e := Fintype.equivFin ι
     let g : Sym2 V → ι := fun x => if h : ∃ i, f i = x then h.choose else Classical.arbitrary ι
     have hg : ∀ i, g (f i) = i := by
@@ -25,55 +24,55 @@ theorem key {V ι : Type*} [Fintype ι] [Nonempty ι] (G : SimpleGraph V) (f : �
       have h : ∃ j, f j = f i := ⟨i, rfl⟩
       simp only [g, dif_pos h]
       exact hinj h.choose_spec
-    have hgi : ∀ x ∈ G.edgeSet, ∀ y ∈ G.edgeSet, x ≠ y → e (g x) ≠ e (g y) := by
-      intro x hx y hy hxy h
+    have z0 : ∀ x ∈ G.edgeSet, ∀ y ∈ G.edgeSet, x ≠ y → e (g x) ≠ e (g y) := by
+      intro x hx y hy z8 h
       obtain ⟨i, rfl⟩ := (hrange x).1 hx
       obtain ⟨j, rfl⟩ := (hrange y).1 hy
       rw [e.injective.eq_iff, hg, hg] at h
-      exact hxy (by rw [h])
-    refine ⟨fun x => e (g x), fun x hx y hy hxy _ => hgi x hx y hy hxy, ?_⟩
-    intro a b c d hab hbc hcd hda hac hbd
-    have e1 : s(a, b) ∈ G.edgeSet := hab
-    have e2 : s(b, c) ∈ G.edgeSet := hbc
-    have e3 : s(c, d) ∈ G.edgeSet := hcd
-    have e4 : s(d, a) ∈ G.edgeSet := hda
-    have hab' := hab.ne
-    have hbc' := hbc.ne
-    have hcd' := hcd.ne
-    have hda' := hda.ne
-    have n12 : s(a, b) ≠ s(b, c) := by
+      exact z8 (by rw [h])
+    refine ⟨fun x => e (g x), fun x hx y hy z8 _ => z0 x hx y hy z8, ?_⟩
+    intro a b c d z1 z2 z3 z4 z9 z10
+    have e1 : s(a, b) ∈ G.edgeSet := z1
+    have e2 : s(b, c) ∈ G.edgeSet := z2
+    have e3 : s(c, d) ∈ G.edgeSet := z3
+    have e4 : s(d, a) ∈ G.edgeSet := z4
+    have z19 := z1.ne
+    have z20 := z2.ne
+    have z21 := z3.ne
+    have z22 := z4.ne
+    have z13 : s(a, b) ≠ s(b, c) := by
       intro h; rcases Sym2.eq_iff.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp_all
-    have n13 : s(a, b) ≠ s(c, d) := by
+    have z14 : s(a, b) ≠ s(c, d) := by
       intro h; rcases Sym2.eq_iff.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp_all
-    have n14 : s(a, b) ≠ s(d, a) := by
+    have z15 : s(a, b) ≠ s(d, a) := by
       intro h; rcases Sym2.eq_iff.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp_all
-    have n23 : s(b, c) ≠ s(c, d) := by
+    have z16 : s(b, c) ≠ s(c, d) := by
       intro h; rcases Sym2.eq_iff.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp_all
-    have n24 : s(b, c) ≠ s(d, a) := by
+    have z17 : s(b, c) ≠ s(d, a) := by
       intro h; rcases Sym2.eq_iff.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp_all
-    have n34 : s(c, d) ≠ s(d, a) := by
+    have z18 : s(c, d) ≠ s(d, a) := by
       intro h; rcases Sym2.eq_iff.1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> simp_all
     simp only [List.map_cons, List.map_nil, List.nodup_cons, List.mem_cons, List.not_mem_nil,
       or_false, not_or, List.nodup_nil, and_true, not_false_eq_true]
-    exact ⟨⟨hgi _ e1 _ e2 n12, hgi _ e1 _ e3 n13, hgi _ e1 _ e4 n14⟩,
-      ⟨hgi _ e2 _ e3 n23, hgi _ e2 _ e4 n24⟩, hgi _ e3 _ e4 n34⟩
-  refine le_antisymm (Nat.sInf_le hmem) (le_csInf ⟨_, hmem⟩ ?_)
-  · rintro k ⟨col, hp, hc⟩
-    have hci : Function.Injective (fun i => col (f i)) := by
-      intro i j hij
-      by_contra hne
-      rcases hconf i j hne with hv | ⟨a, b, c, d, hab, hbc, hcd, hda, hac, hbd, hi, hj⟩
+    exact ⟨⟨z0 _ e1 _ e2 z13, z0 _ e1 _ e3 z14, z0 _ e1 _ e4 z15⟩,
+      ⟨z0 _ e2 _ e3 z16, z0 _ e2 _ e4 z17⟩, z0 _ e3 _ e4 z18⟩
+  refine le_antisymm (Nat.sInf_le z6) (le_csInf ⟨_, z6⟩ ?_)
+  · rintro k ⟨z5, hp, hc⟩
+    have z12 : Function.Injective (fun i => z5 (f i)) := by
+      intro i j z11
+      by_contra z7
+      rcases hconf i j z7 with hv | ⟨a, b, c, d, z1, z2, z3, z4, z9, z10, hi, hj⟩
       · exact hp (f i) ((hrange _).2 ⟨i, rfl⟩) (f j) ((hrange _).2 ⟨j, rfl⟩)
-          (fun h => hne (hinj h)) hv hij
-      · have := hc a b c d hab hbc hcd hda hac hbd
+          (fun h => z7 (hinj h)) hv z11
+      · have := hc a b c d z1 z2 z3 z4 z9 z10
         simp only [List.map_cons, List.map_nil, List.nodup_cons, List.mem_cons,
           List.not_mem_nil, or_false, not_or] at this
         apply this.1.2.1
-        simpa [hi, hj] using hij
-    simpa using Fintype.card_le_of_injective _ hci
+        simpa [hi, hj] using z11
+    simpa using Fintype.card_le_of_injective _ z12
 
 theorem c4 : qB (SimpleGraph.cycleGraph 4) = 4 := by
-  have h := key (ι := Fin 4) (SimpleGraph.cycleGraph 4) (fun i => s(i, i + 1)) (by decide)
+  have h := q1 (ι := Fin 4) (SimpleGraph.cycleGraph 4) (fun i => s(i, i + 1)) (by decide)
     (by
       intro e
       induction e using Sym2.ind with
@@ -86,8 +85,8 @@ theorem c4 : qB (SimpleGraph.cycleGraph 4) = 4 := by
       decide)
   simpa using h
 
-theorem k4e : qB ((⊤ : SimpleGraph (Fin 4)).deleteEdges {s(2, 3)}) = 5 := by
-  have h := key (ι := Fin 5) ((⊤ : SimpleGraph (Fin 4)).deleteEdges {s(2, 3)})
+theorem q2 : qB ((⊤ : SimpleGraph (Fin 4)).deleteEdges {s(2, 3)}) = 5 := by
+  have h := q1 (ι := Fin 5) ((⊤ : SimpleGraph (Fin 4)).deleteEdges {s(2, 3)})
     (fun i => s(![0, 0, 0, 1, 1] i, ![1, 2, 3, 2, 3] i)) (by decide)
     (by
       intro e
@@ -102,9 +101,9 @@ theorem k4e : qB ((⊤ : SimpleGraph (Fin 4)).deleteEdges {s(2, 3)}) = 5 := by
       decide)
   simpa using h
 
-theorem k2n (n : ℕ) (hn : 2 ≤ n) : qB (completeBipartiteGraph (Fin 2) (Fin n)) = 2 * n := by
+theorem q3 (n : ℕ) (hn : 2 ≤ n) : qB (completeBipartiteGraph (Fin 2) (Fin n)) = 2 * n := by
   have : NeZero n := ⟨by omega⟩
-  have h := key (ι := Fin 2 × Fin n) (completeBipartiteGraph (Fin 2) (Fin n))
+  have h := q1 (ι := Fin 2 × Fin n) (completeBipartiteGraph (Fin 2) (Fin n))
     (fun p => s(Sum.inl p.1, Sum.inr p.2))
     (by
       rintro ⟨i, j⟩ ⟨i', j'⟩ h
@@ -124,7 +123,7 @@ theorem k2n (n : ℕ) (hn : 2 ≤ n) : qB (completeBipartiteGraph (Fin 2) (Fin n
         · simp [completeBipartiteGraph]
         · simp [completeBipartiteGraph])
     (by
-      rintro ⟨i, j⟩ ⟨i', j'⟩ hne
+      rintro ⟨i, j⟩ ⟨i', j'⟩ z7
       by_cases hi : i = i'
       · exact Or.inl ⟨Sum.inl i, by simp, by simp [hi]⟩
       by_cases hj : j = j'
@@ -138,7 +137,6 @@ theorem k2n (n : ℕ) (hn : 2 ≤ n) : qB (completeBipartiteGraph (Fin 2) (Fin n
       · simpa using hj)
   simpa using h
 
-end OMA.Proof_arxiv_2408_09059
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2408_09059.main :=
-  ⟨OMA.Proof_arxiv_2408_09059.c4, OMA.Proof_arxiv_2408_09059.k4e, OMA.Proof_arxiv_2408_09059.k2n⟩
+  ⟨c4, q2, q3⟩

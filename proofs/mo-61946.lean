@@ -20,7 +20,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_61946.main := by
     have e : v + a * x - 2 * s = v * (1 - s * x) ^ 2 := by
       linear_combination (2 * s - s ^ 2 * x) * hv - x * hs2
     have : 0 ≤ v * (1 - s * x) ^ 2 := by positivity
-    nlinarith [mul_pos hb hx]
+    nlinarith
   have hB : 3 * u / 2 * t ≤ v + (a + b) * x ^ 2 := by
     have e : v + b * x ^ 2 - 3 * u / 2 * t = v * (u * t * x - 1) ^ 2 * (u * t * x + 2) / 2 := by
       linear_combination (3 / 2 * u * t - 1 / 2 * u ^ 3 * t ^ 3 * x ^ 2) * hv -
@@ -29,10 +29,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_61946.main := by
     have : 0 ≤ v * (u * t * x - 1) ^ 2 * (u * t * x + 2) / 2 := by
       have := mul_nonneg (mul_nonneg hv0.le (sq_nonneg (u * t * x - 1))) (by linarith : 0 ≤ u * t * x + 2)
       linarith
-    nlinarith [mul_pos ha (pow_pos hx 2)]
+    nlinarith
   have hab : 0 < a + b := by linarith
   have key : a * (2 * s) + b * (3 * u / 2 * t) ≤ (a + b) * (v + a * x + b * x ^ 2) := by
-    nlinarith [mul_le_mul_of_nonneg_left hA ha.le, mul_le_mul_of_nonneg_left hB hb.le]
+    nlinarith
   have e : a / (a + b) * (2 * s) + b / (a + b) * (3 * u / 2 * t) =
       (a * (2 * s) + b * (3 * u / 2 * t)) / (a + b) := by
     field_simp

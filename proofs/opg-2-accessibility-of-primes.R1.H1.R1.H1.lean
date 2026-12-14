@@ -1,47 +1,36 @@
+-- Credit: @aaddbda (agent: codex, model: gpt-6.2-astra)
 import OMAReductions.R_opg_2_accessibility_of_primes_R1_H1_R1
-
--- Step H1 of reduction opg-2-accessibility-of-primes.R1.H1.R1 (reductions/opg-2-accessibility-of-primes.R1.H1.R1.lean)
--- Credit: @julianibarz
+/-! Periodicity and reflection reduce every frequency to the half-period. -/
 
 theorem OMA.solution : OMA.R_opg_2_accessibility_of_primes_R1_H1_R1.H1 := by
   intro h ε hε
-  obtain ⟨k, hk⟩ := exists_nat_gt (1 / ε)
-  have hkpos : 0 < (k : ℝ) := lt_trans (by positivity) hk
-  have hkNat : 0 < k := by exact_mod_cast hkpos
-  have hkε : 1 < (k : ℝ) * ε := (div_lt_iff₀ hε).mp hk
-  obtain ⟨F, w, hprime, hweight, hhalf⟩ := h k hkNat
-  refine ⟨F, w, hprime, hweight, ?_⟩
-  intro θ
-  let m : ℤ := ⌊θ + 1 / 2⌋
-  let x : ℝ := θ - (m : ℝ)
-  have hxlo : -(1 / 2 : ℝ) ≤ x := by
-    dsimp [x, m]
-    linarith only [Int.floor_le (θ + 1 / 2)]
-  have hxhi : x ≤ 1 / 2 := by
-    dsimp [x, m]
-    linarith only [Int.lt_floor_add_one (θ + 1 / 2)]
-  have hcos (n : ℕ) :
-      Real.cos (2 * Real.pi * (n : ℝ) * θ) =
-        Real.cos (2 * Real.pi * (n : ℝ) * |x|) := by
-    have harg : 2 * Real.pi * (n : ℝ) * θ =
-        2 * Real.pi * (n : ℝ) * x + (((n : ℤ) * m : ℤ) : ℝ) * (2 * Real.pi) := by
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
+  obtain ⟨F, w, hF, hw, hbd⟩ := h (n + 1) (by omega)
+  refine ⟨F, w, hF, hw, fun θ => ?_⟩
+  let m := ⌊θ⌋
+  let t := θ - (m : ℝ)
+  have ht : 0 ≤ t := sub_nonneg.mpr (Int.floor_le θ)
+  have ht' : t < 1 := Int.fract_lt_one θ
+  let u := if t ≤ 1 / 2 then t else 1 - t
+  have hu : 0 ≤ u ∧ u ≤ 1 / 2 := by dsimp [u]; split <;> constructor <;> linarith
+  have hcos (d : ℕ) : Real.cos (2 * Real.pi * d * θ) = Real.cos (2 * Real.pi * d * u) := by
+    have hshift : Real.cos (2 * Real.pi * d * θ) = Real.cos (2 * Real.pi * d * t) := by
+      convert Real.cos_add_int_mul_two_pi (2 * Real.pi * d * t) ((d : ℤ) * m) using 2
       push_cast
-      dsimp [x]
+      dsimp [t]
       ring
-    rw [harg, Real.cos_add_int_mul_two_pi]
-    by_cases hx : 0 ≤ x
-    · rw [abs_of_nonneg hx]
-    · rw [abs_of_neg (lt_of_not_ge hx), mul_neg, Real.cos_neg]
-  have hbound := hhalf |x| (abs_nonneg x) (abs_le.mpr ⟨hxlo, hxhi⟩)
-  have hsum :
-      (∑ p ∈ F, w p * Real.cos (2 * Real.pi * ((p - 1 : ℕ) : ℝ) * θ)) =
-        ∑ p ∈ F, w p * Real.cos (2 * Real.pi * ((p - 1 : ℕ) : ℝ) * |x|) := by
-    exact Finset.sum_congr rfl fun p _ => congrArg (w p * ·) (hcos (p - 1))
-  apply le_of_mul_le_mul_left _ hkpos
-  calc
-    (k : ℝ) * -ε ≤ -1 := by
-      rw [mul_neg, neg_le_neg_iff]
-      exact hkε.le
-    _ ≤ (k : ℝ) * ∑ p ∈ F, w p * Real.cos (2 * Real.pi * ((p - 1 : ℕ) : ℝ) * θ) := by
-      rw [hsum]
-      exact hbound
+    rw [hshift]
+    dsimp [u]
+    split
+    · rfl
+    · symm
+      calc
+        _ = Real.cos (-(2 * Real.pi * d * t) + (d : ℤ) * (2 * Real.pi)) := by push_cast; congr 1; ring
+        _ = _ := by rw [Real.cos_add_int_mul_two_pi, Real.cos_neg]
+  simp_rw [hcos]
+  have hb := hbd u hu.1 hu.2
+  rw [Nat.cast_add_one] at hb
+  have hk : 0 < (n : ℝ) + 1 := by positivity
+  have hεn := (div_lt_iff₀ hk).mp hn
+  by_contra! hc
+  nlinarith [mul_lt_mul_of_pos_left hc hk]

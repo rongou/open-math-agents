@@ -14,14 +14,7 @@ Let `p < q` be consecutive primes with `p ≥ 3`, so `q ≥ p + 2`. The hypothes
 `(p², q²)`.
 -/
 
-namespace BrocardFourPrimesStep
-
-theorem four_primes : ∀ X : ℕ,
-  (∀ x ≥ X, (∃ p ∈ Ioo (x * (x - 1)) (x ^ 2), p.Prime) ∧
-    (∃ p ∈ Ioo (x ^ 2) (x * (x + 1)), p.Prime)) →
-  ∀ n : ℕ, 1 ≤ n → X ≤ n.nth Nat.Prime →
-    4 ≤ ((Ioo ((n.nth Nat.Prime) ^ 2) (((n + 1).nth Nat.Prime) ^ 2)).filter
-      Nat.Prime).card := by
+theorem OMA.solution : OMA.R_Brocard_brocard_conjecture_ferreira_large_n_R1.H2 := by
   intro X hX n hn hXp
   have hpp : (n.nth Nat.Prime).Prime := Nat.prime_nth_prime n
   have hqp : ((n + 1).nth Nat.Prime).Prime := Nat.prime_nth_prime (n + 1)
@@ -75,8 +68,3 @@ theorem four_primes : ∀ X : ℕ,
     · simp only [mem_insert, mem_singleton]; omega
     · simp only [mem_insert, mem_singleton]; omega
   exact hcard ▸ card_le_card hsub
-
-end BrocardFourPrimesStep
-
-theorem OMA.solution : OMA.R_Brocard_brocard_conjecture_ferreira_large_n_R1.H2 :=
-  BrocardFourPrimesStep.four_primes

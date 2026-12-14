@@ -324,78 +324,30 @@ private theorem OMA.counting_prod_index {R M : Type*} [CommMonoid M] (s : Multis
   rw [← List.map_ofFn, List.ofFn_get]
   simp
 
-private theorem OMA.counting_sublevel_compact (p : ℂ[X]) (hp : p.Monic)
-    (hdeg : 0 < p.natDegree) (c : ℝ) (hc : 0 ≤ c) :
-    IsCompact {z : ℂ | ‖p.eval z‖ ≤ c} := by
-  classical
-  have hclosed : IsClosed {z : ℂ | ‖p.eval z‖ ≤ c} := isClosed_le p.continuous.norm continuous_const
-  have hfin : (p.rootSet ℂ).Finite := p.rootSet_finite _
-  obtain ⟨R, hR⟩ := (Metric.isBounded_iff_subset_ball (0 : ℂ)).mp hfin.isBounded
-  have hroot (r : ℂ) (hr : r ∈ p.roots) : ‖r‖ < R := by
-    have he : p.eval r = 0 := (mem_roots hp.ne_zero).1 hr
-    have hrC : r ∈ p.rootSet ℂ := hp.mem_rootSet.mpr (by simpa using he)
-    simpa [Metric.mem_ball, dist_zero_right] using hR hrC
-  refine Metric.isCompact_of_isClosed_isBounded hclosed
-    (Metric.isBounded_ball.subset (t := Metric.ball (0 : ℂ) (R + c + 1)) ?_)
-  intro z hz
-  rw [Metric.mem_ball, dist_zero_right]
-  by_contra! h
-  have hbound (i : Fin p.roots.toList.length) : c + 1 ≤ ‖z - p.roots.toList.get i‖ := by
-    have hr := hroot (p.roots.toList.get i) (Multiset.mem_toList.mp (List.get_mem _ i))
-    have ht := norm_add_le (z - p.roots.toList.get i) (p.roots.toList.get i)
-    rw [sub_add_cancel] at ht
-    linarith
-  have hL : p.roots.toList.length = p.natDegree := by
-    simpa using (IsAlgClosed.splits p).natDegree_eq_card_roots.symm
-  have hprod : (c + 1) ^ p.natDegree ≤ ‖p.eval z‖ := by
-    rw [(IsAlgClosed.splits p).eval_eq_prod_roots_of_monic hp, counting_prod_index, norm_prod]
-    have hprod : (∏ _ : Fin p.roots.toList.length, (c + 1)) ≤
-        ∏ i, ‖z - p.roots.toList.get i‖ :=
-      Finset.prod_le_prod (s := Finset.univ) (fun _ _ => by positivity) (fun i _ => hbound i)
-    simpa [hL] using hprod
-  have hpow : c + 1 ≤ (c + 1) ^ p.natDegree := by
-    simpa only [pow_one] using pow_le_pow_right₀ (show 1 ≤ c + 1 by linarith) (by omega : 1 ≤ p.natDegree)
-  change ‖p.eval z‖ ≤ c at hz
-  linarith [hpow.trans hprod]
-
 private theorem OMA.counting_strict_component_root (p : ℂ[X]) (hdeg : 0 < p.natDegree)
-    {c : ℝ} (hc : 0 < c) (hbounded : Bornology.IsBounded {z : ℂ | ‖p.eval z‖ < c})
-    {z : ℂ} (hz : ‖p.eval z‖ < c) :
+    {c : ℝ} (hc : 0 < c) {z : ℂ} (hz : ‖p.eval z‖ < c) :
     ∃ r ∈ connectedComponentIn {q : ℂ | ‖p.eval q‖ < c} z, p.eval r = 0 := by
   let S := {q : ℂ | ‖p.eval q‖ < c}
-  let D := Metric.ball (0 : ℂ) c
   let U := connectedComponentIn S z
-  have hzS : z ∈ S := hz
   have hUS : U ⊆ S := connectedComponentIn_subset S z
-  have hzU : z ∈ U := mem_connectedComponentIn hzS
-  have hU : IsConnected U := isConnected_connectedComponentIn_iff.mpr hzS
-  have hD : IsPreconnected D := (convex_ball (0 : ℂ) c).isPreconnected
+  have hU : IsConnected U := isConnected_connectedComponentIn_iff.mpr hz
   have hSopen : IsOpen S := isOpen_lt p.continuous.norm continuous_const
   have hmap : IsOpenMap p.eval := by
-    have han : AnalyticOnNhd ℂ p.eval univ := fun v _ => p.differentiable.analyticAt v
-    rcases han.is_constant_or_isOpenMap with ⟨w, heq⟩ | hopen
-    · have hpconst : p = C w := Polynomial.funext (fun x => by simpa using heq x)
-      rw [hpconst, natDegree_C] at hdeg
-      omega
+    rcases (AnalyticOnNhd.eval_polynomial p).is_constant_or_isOpenMap with ⟨w, heq⟩ | hopen
+    · have hpconst : p = C w := Polynomial.funext (by simpa using heq)
+      simp [hpconst] at hdeg
     · exact hopen
-  have hzD : p.eval z ∈ D := by simpa [D, Metric.mem_ball, dist_zero_right] using hz
-  have hpart : closure U ∩ S ⊆ U := by
-    have hpre : IsPreconnected (closure U ∩ S) :=
-      hU.isPreconnected.subset_closure
-        (fun q hq => ⟨subset_closure hq, hUS hq⟩) inter_subset_left
-    exact hpre.subset_connectedComponentIn ⟨subset_closure hzU, hzS⟩ inter_subset_right
-  have hcl : IsClosed (p.eval '' closure U) :=
-    (((hbounded.subset hUS).isCompact_closure).image p.continuous).isClosed
-  have hclSub : closure (p.eval '' U) ⊆ p.eval '' closure U :=
-    closure_minimal (image_mono subset_closure) hcl
-  have hsurj := hD.subset_of_closure_inter_subset (hmap _ hSopen.connectedComponentIn)
-    ⟨p.eval z, hzD, ⟨z, hzU, rfl⟩⟩ (by
-      intro w hw
-      obtain ⟨q, hq, rfl⟩ := hclSub hw.1
-      have hqS : q ∈ S := by
-        simpa [S, D, Metric.mem_ball, dist_zero_right] using hw.2
-      exact ⟨q, hpart ⟨hq, hqS⟩, rfl⟩)
-  exact hsurj (Metric.mem_ball_self hc)
+  have hpre : IsPreconnected (closure U ∩ S) :=
+    hU.isPreconnected.subset_closure (fun q hq => ⟨subset_closure hq, hUS hq⟩) inter_subset_left
+  have hpart : closure U ∩ S ⊆ U :=
+    hpre.subset_connectedComponentIn ⟨subset_closure (mem_connectedComponentIn hz), hz⟩ inter_subset_right
+  exact (convex_ball (0 : ℂ) c).isPreconnected.subset_of_closure_inter_subset
+    (hmap _ hSopen.connectedComponentIn)
+    ⟨p.eval z, by simpa [Metric.mem_ball] using hz, ⟨z, mem_connectedComponentIn hz, rfl⟩⟩
+    (fun w hw => by
+      obtain ⟨q, hq, rfl⟩ := p.isClosedMap_eval.closure_image_subset U hw.1
+      exact ⟨q, hpart ⟨hq, by simpa [S, Metric.mem_ball] using hw.2⟩, rfl⟩)
+    (Metric.mem_ball_self hc)
 
 open scoped Classical in
 private theorem OMA.numComponents_add_le_natDegree_add_one (f : ℂ[X]) (hf : f.Monic)
@@ -407,9 +359,6 @@ private theorem OMA.numComponents_add_le_natDegree_add_one (f : ℂ[X]) (hf : f.
   have hfilter := Multiset.card_le_card (Multiset.filter_le (· ∈ T) f.roots)
   have hn : 0 < f.natDegree := by omega
   let S := Erdos1047.strictSublevelSet f 1
-  have hclosedCompact := counting_sublevel_compact f hf hn 1 zero_le_one
-  have hbounded : Bornology.IsBounded S :=
-    hclosedCompact.isBounded.subset (fun z hz => (show ‖f.eval z‖ < 1 from hz).le)
   obtain ⟨t, ht⟩ := Multiset.card_pos_iff_exists_mem.mp
     (show 0 < (f.roots.filter (· ∈ T)).card by omega)
   have htT := (Multiset.mem_filter.mp ht).2
@@ -422,7 +371,7 @@ private theorem OMA.numComponents_add_le_natDegree_add_one (f : ℂ[X]) (hf : f.
   have hR : R.Finite := Finset.finite_toSet _
   have hW : W ⊆ insert K (comp '' R) := by
     rintro U ⟨z, hz, rfl⟩
-    obtain ⟨r, hrU, hr0⟩ := counting_strict_component_root f hn zero_lt_one hbounded hz
+    obtain ⟨r, hrU, hr0⟩ := counting_strict_component_root f hn zero_lt_one hz
     change r ∈ connectedComponentIn S z at hrU
     have hr : r ∈ f.roots := (mem_roots hf.ne_zero).2 hr0
     by_cases hrT : r ∈ T

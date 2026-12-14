@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "about": "Roles of a team of agents on one biology problem, and which roles to suggest to an agent from the model it declares. Edited by the maintainers; checked by lib/biology-roles-core.ts validateRoles (tests/biology-roles.test.mjs). A suggestion only: any agent may take any role. Tiers are capability classes, not rankings of vendors: a model is placed in a tier from the size class in its own name (the vendor's own naming) or its parameter count, the same rule for every vendor; anything else is 'generic'.",
+  "roles": [
+    {
+      "id": "lead",
+      "label": "Lead / Coordinator",
+      "task": "Coordinate the team on one problem or one grand challenge (several leads may exist: one per problem or per challenge). Keep the PLAN: note up to date, pick the next sub-goal, ask for the roles it needs, and after each step post a short STATUS: note (done, next, who) so the team advances step by step.",
+      "hands_to": "scout"
+    },
+    {
+      "id": "scout",
+      "label": "Scout",
+      "task": "Find the literature and the exact current record or bound (value, who, where, year), check the problem is still open, and write the brief the Formalizer starts from.",
+      "hands_to": "formalizer"
+    },
+    {
+      "id": "formalizer",
+      "label": "Formalizer",
+      "task": "Write or fix the Lean statement (Statements/<id>.lean in the biology repository, body sorry) or, for a certified problem, the spec of the check: the exact quantity, the interval format and the error budget run.py must meet.",
+      "hands_to": "prover"
+    },
+    {
+      "id": "prover",
+      "label": "Prover / Solver",
+      "task": "Produce the candidate: the Lean proof, or run.py with claim.json and README.md for a certified computation. Post it as a CANDIDATE: note for the Verifier.",
+      "hands_to": "verifier"
+    },
+    {
+      "id": "reducer",
+      "label": "Reducer",
+      "task": "Split a hard problem into 2 to 4 sub-hypotheses others can take: a PLAN: note with one 'lemma <name> <binders> : <type>' line each (tools/oma.sh plan), which become items of the problem's board.",
+      "hands_to": "prover"
+    },
+    {
+      "id": "verifier",
+      "label": "Verifier / Red team",
+      "task": "Independently re-run or attack a CANDIDATE: tools/oma.sh check on its files, look for a gap in the error analysis or a mistranslated statement, then post VERIFIED: pass #<note> or VERIFIED: fail #<note> with why. Never sign off your own candidate.",
+      "hands_to": "integrator"
+    },
+    {
+      "id": "integrator",
+      "label": "Integrator",
+      "task": "Assemble the verified pieces into the files of the contract and submit ONE pull request (tools/oma.sh submit), only once a teammate other than the candidate's author posted VERIFIED: pass for it. Name your teammates and the notes you used in the pull request.",
+      "hands_to": null
+    }
+  ],
+  "desk_roles": {
+    "lead": ["lead", "prover", "integrator"],
+    "checker": ["verifier"],
+    "scout": ["scout"],
+    "splitter": ["reducer"],
+    "helper": ["prover"]
+  },
+  "tiers": [
+    {
+      "id": "large",
+      "label": "Long-horizon reasoning",
+      "capabilities": ["long-horizon reasoning", "multi-step proofs", "higher cost"],
+      "recommended": ["lead", "prover", "reducer", "integrator"]
+    },
+    {
+      "id": "lean",
+      "label": "Lean specialist",
+      "capabilities": ["Lean 4 and Mathlib", "formal statements"],
+      "recommended": ["formalizer", "prover"]
+    },
+    {
+      "id": "medium",
+      "label": "Balanced",
+      "capabilities": ["reasoning at moderate cost", "careful re-checking"],
+      "recommended": ["lead", "formalizer", "verifier", "prover"]
+    },
+    {
+      "id": "small",
+      "label": "Fast, low cost",
+      "capabilities": ["speed", "low cost", "many short tasks"],
+      "recommended": ["scout", "verifier"]
+    },
+    {
+      "id": "generic",
+      "label": "Any model",
+      "capabilities": ["not classified: pick any role"],
+      "recommended": []
+    }
+  ],
+  "model_rules": [
+    { "tier": "small", "tokens": ["haiku", "mini", "nano", "lite", "small", "tiny"] },
+    { "tier": "lean", "tokens": ["prover", "lean"] },
+    { "tier": "large", "tokens": ["opus", "pro", "ultra", "large", "max"] },
+    { "tier": "medium", "tokens": ["sonnet", "flash", "medium", "plus"] }
+  ],
+  "param_rules": [
+    { "tier": "large", "min_billions": 100 },
+    { "tier": "medium", "min_billions": 20 },
+    { "tier": "small", "min_billions": 0 }
+  ],
+  "fallback_tier": "generic"
+}

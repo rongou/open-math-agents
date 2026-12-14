@@ -1,0 +1,20 @@
+{
+  "id": "feliu-helmer-one-reversible-reaction-three-steady-states",
+  "title": "Fully open networks with one reversible non-flow reaction: at most three positive steady states? (Feliu–Helmer Conjecture 4.1)",
+  "statement": "Take species $X_1,\\dots,X_n$, nonnegative integer vectors $a=(a_i)$ and $b=(b_i)$ with $a_i\\neq b_i$, and the mass-action network $a_1X_1+\\dots+a_nX_n \\underset{\\ell_2}{\\overset{\\ell_1}{\\rightleftharpoons}} b_1X_1+\\dots+b_nX_n$, $X_i\\underset{\\kappa_i}{\\overset{c_i}{\\rightleftharpoons}}0$ ($i=1,\\dots,n$). This is the network (30) of Feliu–Helmer, from the Joshi family. Its positive steady states are the positive solutions of $(b_i-a_i)\\ell_1x^{a}-(b_i-a_i)\\ell_2x^{b}-c_ix_i+\\kappa_i=0$, $i=1,\\dots,n$, with all rate constants $\\ell_1,\\ell_2,c_i,\\kappa_i>0$. Feliu and Helmer (2018) proved that with one irreversible non-flow reaction there are at most three positive steady states. For the reversible case, they proved via Gale duality a bound of $\\max(a_-,\\,b_++b_--a_+)+2$ in one case. CAD computations for several small $(a,b)$ found at most three. They conjecture (Conjecture 4.1) that the maximum is always three.\n\n**Question.** Certified disproof: give integer vectors $a,b$ and positive rational rate constants for which network (30) has at least four distinct positive steady states, each isolated by a certified box. Lean: prove the bound three for all $n,a,b$. Partial progress (certified): prove the bound three for an infinite explicit subfamily, or for all $(a,b)$ with $n=2$ and entries $\\le M$, via a certified cylindrical algebraic decomposition or a Descartes/Gale-dual argument; the record to beat is the list in the paper.",
+  "why_open": "Conjecture 4.1 appears in Feliu–Helmer, 'Multistationarity and bistability for fewnomial chemical reaction networks' (arXiv 1807.02991). Two web searches (2022–2026) for a proof or a counterexample found none. The closest recent paper, Yao–Sadeghimanesh–England (arXiv 2407.01760), studies multistationarity of fully open networks but not the steady-state count. Proposition 4.6 of the paper shows the count can only exceed three when $\\max(a_-,b_++b_--a_+)\\ge2$, which tells a counterexample search where to look. A curator random search for $n=2$ (all exponent pairs up to 4, 300 log-uniform samples each, via a univariate reduction) never found more than three positive steady states.",
+  "references": [
+    "https://ar5iv.labs.arxiv.org/html/1807.02991",
+    "https://arxiv.org/pdf/1807.02991",
+    "https://arxiv.org/abs/2407.01760v4"
+  ],
+  "fields": [
+    "Chemical Reaction Networks",
+    "Systems Biology"
+  ],
+  "verify": "certified",
+  "verify_note": "Counterexample: the submission gives n, a, b, rational rate constants and, for each claimed steady state, a rational box in the positive orthant. The checker evaluates the polynomial system in exact or outward-rounded interval arithmetic. A Krawczyk/interval-Newton test proves a unique zero in each box, and the boxes must be pairwise disjoint; at least four boxes are required. Alternatively the checker uses the paper's Gale-dual univariate reduction and isolates at least four admissible roots exactly (Sturm or Descartes with exact rationals), then maps them back to positive x. Partial bounds need a certified CAD or a Lean proof.",
+  "quantity": "Maximum number of positive steady states of network (30); conjectured 3. Disproof = certified instance with ≥4.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Prove that a simple family of open chemical networks with one reversible reaction never has more than three steady states, or find one with four."
+}

@@ -1,72 +1,80 @@
 import OMAStatements.S_mo_219726
+import Mathlib
+
+namespace OMA.Yo
 
 open OMA.S_mo_219726
 
 universe u
 
-private noncomputable def evaluationEquiv {k : Type u} [CommRing k] {n : ℕ}
-    (E : Set (MvPolynomial (Fin n) k)) (R : Type u) [CommRing R] [Algebra k R] :
-    ((MvPolynomial (Fin n) k ⧸ Ideal.span E) →ₐ[k] R) ≃ Solutions E R := by
-  let q := Ideal.Quotient.mkₐ k (Ideal.span E)
-  have evalEq (g : (MvPolynomial (Fin n) k ⧸ Ideal.span E) →ₐ[k] R) :
-      MvPolynomial.aeval (fun i => g (q (MvPolynomial.X i))) = g.comp q :=
-    (MvPolynomial.aeval_unique (g.comp q)).symm
-  have vanishes (x : Solutions E R) (p : MvPolynomial (Fin n) k)
-      (hp : p ∈ Ideal.span E) : MvPolynomial.aeval x.val p = 0 :=
-    (Ideal.span_le.mpr (fun f hf => x.property f hf) :
-      Ideal.span E ≤ RingHom.ker (MvPolynomial.aeval x.val).toRingHom) hp
-  refine
-    { toFun := fun g => ⟨fun i => g (q (MvPolynomial.X i)), ?_⟩
-      invFun := fun x => Ideal.Quotient.liftₐ (Ideal.span E) (MvPolynomial.aeval x.val) (vanishes x)
-      left_inv := ?_
-      right_inv := ?_ }
-  · intro p hp
-    rw [evalEq, AlgHom.comp_apply]
-    have hq : q p = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span hp)
-    rw [hq, map_zero]
-  · intro g
-    apply Ideal.Quotient.algHom_ext k
-    rw [Ideal.Quotient.liftₐ_comp]
-    exact evalEq g
-  · intro x
+noncomputable def repEquiv {k : Type u} [CommRing k] {n : ℕ}
+    (es : Set (MvPolynomial (Fin n) k)) (R : Type u) [CommRing R] [Algebra k R] :
+    ((MvPolynomial (Fin n) k ⧸ Ideal.span es) →ₐ[k] R) ≃ Solutions es R where
+  toFun g := ⟨fun i => g (Ideal.Quotient.mk (Ideal.span es) (MvPolynomial.X i)), by
+    intro p hp
+    have h : MvPolynomial.aeval
+        (fun i => g (Ideal.Quotient.mk (Ideal.span es) (MvPolynomial.X i))) =
+        g.comp (Ideal.Quotient.mkₐ k (Ideal.span es)) := by
+      apply MvPolynomial.algHom_ext
+      intro i
+      simp
+    rw [h]
+    show g (Ideal.Quotient.mk (Ideal.span es) p) = 0
+    rw [Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span hp), map_zero]⟩
+  invFun x := Ideal.Quotient.liftₐ (Ideal.span es) (MvPolynomial.aeval x.val) (by
+    intro a ha
+    have hle : Ideal.span es ≤ RingHom.ker (MvPolynomial.aeval (R := k) x.val) :=
+      Ideal.span_le.2 (fun p hp => RingHom.mem_ker.2 (x.property p hp))
+    exact RingHom.mem_ker.1 (hle ha))
+  left_inv g := by
+    apply Ideal.Quotient.algHom_ext
+    apply MvPolynomial.algHom_ext
+    intro i
+    simp
+    refine (Ideal.Quotient.lift_mk (Ideal.span es) _ _).trans ?_
+    simp
+  right_inv x := by
     apply Subtype.ext
     funext i
-    change ((Ideal.Quotient.liftₐ (Ideal.span E) (MvPolynomial.aeval x.val) (vanishes x)).comp q)
-      (MvPolynomial.X i) = x.val i
-    rw [Ideal.Quotient.liftₐ_comp, MvPolynomial.aeval_X]
+    simp
+    refine (Ideal.Quotient.lift_mk (Ideal.span es) _ _).trans ?_
+    simp
 
-private theorem evaluationEquiv_natural {k : Type u} [CommRing k] {n : ℕ}
-    (E : Set (MvPolynomial (Fin n) k)) {R T : Type u}
-    [CommRing R] [Algebra k R] [CommRing T] [Algebra k T]
-    (f : R →ₐ[k] T) (g : (MvPolynomial (Fin n) k ⧸ Ideal.span E) →ₐ[k] R) :
-    evaluationEquiv E T (f.comp g) = mapSolutions E f (evaluationEquiv E R g) :=
+lemma repEquiv_nat {k : Type u} [CommRing k] {n : ℕ}
+    (es : Set (MvPolynomial (Fin n) k)) {R T : Type u} [CommRing R] [Algebra k R]
+    [CommRing T] [Algebra k T] (f : R →ₐ[k] T)
+    (g : (MvPolynomial (Fin n) k ⧸ Ideal.span es) →ₐ[k] R) :
+    repEquiv es T (f.comp g) = mapSolutions es f (repEquiv es R g) :=
   Subtype.ext rfl
 
+lemma yoneda {k : Type u} [CommRing k] (A B : Type u) [CommRing A] [Algebra k A]
+    [CommRing B] [Algebra k B]
+    (θ : ∀ (R : Type u) [CommRing R] [Algebra k R], (A →ₐ[k] R) ≃ (B →ₐ[k] R))
+    (hθ : ∀ (R T : Type u) [CommRing R] [Algebra k R] [CommRing T] [Algebra k T]
+      (f : R →ₐ[k] T) (g : A →ₐ[k] R), θ T (f.comp g) = f.comp (θ R g)) :
+    Nonempty (A ≃ₐ[k] B) := by
+  have h1 : ((θ B).symm (AlgHom.id k B)).comp (θ A (AlgHom.id k A)) = AlgHom.id k B := by
+    have h := hθ A B ((θ B).symm (AlgHom.id k B)) (AlgHom.id k A)
+    rw [AlgHom.comp_id, Equiv.apply_symm_apply] at h
+    exact h.symm
+  have h2 : (θ A (AlgHom.id k A)).comp ((θ B).symm (AlgHom.id k B)) = AlgHom.id k A := by
+    apply (θ A).injective
+    rw [hθ B A (θ A (AlgHom.id k A)) ((θ B).symm (AlgHom.id k B)), Equiv.apply_symm_apply,
+      AlgHom.comp_id]
+  exact ⟨AlgEquiv.ofAlgHom _ _ h1 h2⟩
+
+end OMA.Yo
+
+open OMA.Yo OMA.S_mo_219726 in
 theorem OMA.solution : type_of% @OMA.S_mo_219726.main := by
-  intro k _ n m E F
-  let es : Set (MvPolynomial (Fin n) k) := ↑E
-  let fs : Set (MvPolynomial (Fin m) k) := ↑F
-  let A := MvPolynomial (Fin n) k ⧸ Ideal.span es
-  let B := MvPolynomial (Fin m) k ⧸ Ideal.span fs
-  refine ⟨⟨evaluationEquiv es, fun _ _ _ _ _ _ f g => evaluationEquiv_natural es f g⟩, ?_⟩
+  intro k _ n m E F es fs A B
+  refine ⟨⟨fun R _ _ => repEquiv es R, fun R T _ _ _ _ f g => repEquiv_nat es f g⟩, ?_⟩
   rintro ⟨e, he⟩
-  let homEquiv (R : Type _) [CommRing R] [Algebra k R] :
-      (A →ₐ[k] R) ≃ (B →ₐ[k] R) :=
-    ((evaluationEquiv es R).trans (e R)).trans (evaluationEquiv fs R).symm
-  have natural (R T : Type _) [CommRing R] [Algebra k R] [CommRing T] [Algebra k T]
-      (f : R →ₐ[k] T) (g : A →ₐ[k] R) :
-      homEquiv T (f.comp g) = f.comp (homEquiv R g) := by
-    apply (evaluationEquiv fs T).injective
-    simp only [homEquiv, Equiv.trans_apply, Equiv.apply_symm_apply]
-    rw [evaluationEquiv_natural es f g, evaluationEquiv_natural fs f _, Equiv.apply_symm_apply]
-    exact he R T f _
-  let bToA : B →ₐ[k] A := homEquiv A (AlgHom.id k A)
-  let aToB : A →ₐ[k] B := (homEquiv B).symm (AlgHom.id k B)
-  have ha : homEquiv B aToB = AlgHom.id k B :=
-    (homEquiv B).apply_symm_apply _
-  have hab : aToB.comp bToA = AlgHom.id k B := by
-    simpa only [AlgHom.comp_id, ha] using (natural A B aToB (AlgHom.id k A)).symm
-  have hba : bToA.comp aToB = AlgHom.id k A := by
-    apply (homEquiv A).injective
-    simpa only [ha, AlgHom.comp_id] using natural B A bToA aToB
-  exact ⟨AlgEquiv.ofAlgHom aToB bToA hab hba⟩
+  have key : Nonempty ((MvPolynomial (Fin n) k ⧸ Ideal.span es) ≃ₐ[k]
+      (MvPolynomial (Fin m) k ⧸ Ideal.span fs)) := by
+    refine yoneda (k := k) _ _
+      (fun R _ _ => ((repEquiv es R).trans (e R)).trans (repEquiv fs R).symm) ?_
+    intro R T _ _ _ _ f g
+    simp only [Equiv.trans_apply]
+    rw [Equiv.symm_apply_eq, repEquiv_nat fs, Equiv.apply_symm_apply, repEquiv_nat es, he]
+  exact key

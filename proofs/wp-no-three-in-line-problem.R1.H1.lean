@@ -1,8 +1,5 @@
 import OMAReductions.R_wp_no_three_in_line_problem_R1
 
--- Step H1 of reduction wp-no-three-in-line-problem.R1 (reductions/wp-no-three-in-line-problem.R1.lean)
--- Credit: @julianibarz
-
 theorem OMA.solution : OMA.R_wp_no_three_in_line_problem_R1.H1 := by
   intro n S hS
   have fiber_le_two : ∀ (f : Fin n × Fin n → Fin n),
@@ -16,12 +13,8 @@ theorem OMA.solution : OMA.R_wp_no_three_in_line_problem_R1.H1 := by
     simp only [Finset.mem_filter] at ha hb hc
     exact hS a ha.1 b hb.1 c hc.1 hab hac hbc
       (hf a b c (ha.2.trans hb.2.symm) (ha.2.trans hc.2.symm))
-  refine ⟨fiber_le_two Prod.fst ?_, fiber_le_two Prod.snd ?_⟩
-  · intro p q r h1 h2
-    unfold OMA.S_wp_no_three_in_line_problem.Collinear3
-    rw [← h1, ← h2]
-    ring
-  · intro p q r h1 h2
-    unfold OMA.S_wp_no_three_in_line_problem.Collinear3
-    rw [← h1, ← h2]
-    ring
+  refine ⟨fiber_le_two Prod.fst ?_, fiber_le_two Prod.snd ?_⟩ <;>
+    (intro p q r h1 h2
+     unfold OMA.S_wp_no_three_in_line_problem.Collinear3
+     rw [← h1, ← h2]
+     ring)

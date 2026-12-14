@@ -32,8 +32,8 @@ def tot (m : ℕ) (x : Fin (m + 1) → RF) : ℕ :=
 
 lemma pairs_eq (m : ℕ) (x : Fin (m + 1) → RF) : pairsTotallingTwo m x = tot m x := by
   unfold pairsTotallingTwo tot
-  simp only [Finset.card_filter, Fintype.sum_prod_type, Fin.sum_univ_two, h, ad, toRow,
-    Finset.sum_add_distrib]
+  simp only [card_filter, Fintype.sum_prod_type, Fin.sum_univ_two, h, ad, toRow,
+    sum_add_distrib]
   first | ac_rfl | (simp only [← add_assoc]; rfl) | (simp only [← add_assoc]; congr 1 <;> (try congr 1) <;> (try congr 1) <;> (try congr 1) <;> rfl)
 
 lemma tot_snoc (m : ℕ) (x : Fin (m + 1) → RF) (z : RF) :
@@ -62,7 +62,7 @@ lemma cnt_zero (s : Row) (f : ℕ) : cnt 0 s f = if h s = f then 1 else 0 := by
   have h1 : ∀ z : RF, ((Equiv.funUnique (Fin 1) RF).symm z) (Fin.last 0) = z := fun z => rfl
   simp only [this, h1]
   rw [sum_row (fun r => if r = s ∧ h r = f then 1 else 0)]
-  rw [Finset.sum_eq_single s]
+  rw [sum_eq_single s]
   · simp
   · intro b _ hb; simp [hb]
   · simp
@@ -71,7 +71,7 @@ lemma cnt_succ (m : ℕ) (s' : Row) (f' : ℕ) :
     cnt (m + 1) s' f' = ∑ s : Row,
       if ad s s' + h s' ≤ f' then cnt m s (f' - (ad s s' + h s')) else 0 := by
   unfold cnt
-  rw [← (Fin.snocEquiv (fun _ => RF)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
+  rw [← (Fin.snocEquiv (fun _ => RF)).sum_comp, Fintype.sum_prod_type, sum_comm]
   simp only [Fin.snocEquiv, Equiv.coe_fn_mk, Fin.snoc_last, tot_snoc]
   have inner : ∀ x : Fin (m + 1) → RF,
       (∑ z : RF, if toRow z = s' ∧
@@ -81,18 +81,18 @@ lemma cnt_succ (m : ℕ) (s' : Row) (f' : ℕ) :
     intro x
     rw [sum_row (fun r => if r = s' ∧ tot m x + ad (toRow (x (Fin.last m))) r + h r = f'
       then 1 else 0)]
-    rw [Finset.sum_eq_single s', Finset.sum_ite_eq]
-    · simp only [Finset.mem_univ, if_true, true_and]
+    rw [sum_eq_single s', sum_ite_eq]
+    · simp only [mem_univ, if_true, true_and]
       split_ifs <;> omega
     · intro b _ hb; simp [hb]
     · simp
   simp only [inner]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl; intro s _
+  rw [sum_comm]
+  apply sum_congr rfl; intro s _
   split_ifs with hc
-  · apply Finset.sum_congr rfl; intro x _
+  · apply sum_congr rfl; intro x _
     split_ifs <;> simp_all
-  · apply Finset.sum_eq_zero; intro x _
+  · apply sum_eq_zero; intro x _
     split_ifs <;> simp_all
 
 def T (G : Row → ℕ × ℕ) (s : Row) : ℕ × ℕ :=
@@ -119,13 +119,13 @@ lemma cnt_eq (m : ℕ) (s : Row) : cnt m s 0 = (G m s).1 ∧ cnt m s 1 = (G m s)
     show cnt (m + 1) s 0 = (T (G m) s).1 ∧ cnt (m + 1) s 1 = (T (G m) s).2
     rw [T_fst, T_snd, cnt_succ, cnt_succ]
     constructor
-    · refine Finset.sum_congr rfl (fun r _ => ?_)
+    · refine sum_congr rfl (fun r _ => ?_)
       have h0 := (ih r).1
       generalize ad r s + h s = c
       rcases c with _ | c
       · simpa using h0
       · simp
-    · refine Finset.sum_congr rfl (fun r _ => ?_)
+    · refine sum_congr rfl (fun r _ => ?_)
       have h0 := (ih r).1
       have h1 := (ih r).2
       generalize ad r s + h s = c
@@ -136,15 +136,15 @@ lemma cnt_eq (m : ℕ) (s : Row) : cnt m s 0 = (G m s).1 ∧ cnt m s 1 = (G m s)
 
 lemma a_eq (m : ℕ) : a (m + 1) = ∑ s : Row, ((G m s).1 + (G m s).2) := by
   rw [show (∑ s : Row, ((G m s).1 + (G m s).2)) = ∑ s : Row, (cnt m s 0 + cnt m s 1) from
-    Finset.sum_congr rfl (fun s _ => by simp only [(cnt_eq m s).1, (cnt_eq m s).2])]
-  show (Finset.univ.filter (fun x : Fin (m + 1) → Fin 2 → Fin 2 => pairsTotallingTwo m x ≤ 1)).card = _
-  rw [Finset.card_filter]
+    sum_congr rfl (fun s _ => by simp only [(cnt_eq m s).1, (cnt_eq m s).2])]
+  show (univ.filter (fun x : Fin (m + 1) → Fin 2 → Fin 2 => pairsTotallingTwo m x ≤ 1)).card = _
+  rw [card_filter]
   simp only [pairs_eq]
   unfold cnt
-  simp only [← Finset.sum_add_distrib]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl; intro x _
-  simp only [ite_and, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+  simp only [← sum_add_distrib]
+  rw [sum_comm]
+  apply sum_congr rfl; intro x _
+  simp only [ite_and, sum_add_distrib, sum_ite_eq, mem_univ, if_true]
   split_ifs <;> omega
 
 def idx (s : Row) : ℕ := s.1.val * 2 + s.2.val
@@ -159,26 +159,21 @@ def tab3 (s : Row) : ℕ × ℕ := L3.getD (idx s) (0, 0)
 def L4 : List (ℕ × ℕ) := [(21, 44), (11, 25), (11, 25), (0, 11)]
 def tab4 (s : Row) : ℕ × ℕ := L4.getD (idx s) (0, 0)
 
-set_option maxRecDepth 200000 in
 lemma G0 : G 0 = tab0 := by
   funext s; revert s; decide +kernel
 
-set_option maxRecDepth 200000 in
 lemma T0 : ∀ s, T tab0 s = tab1 s := by decide +kernel
 lemma G1 : G 1 = tab1 := by
   funext s; show T (G 0) s = _; rw [G0]; exact T0 s
 
-set_option maxRecDepth 200000 in
 lemma T1 : ∀ s, T tab1 s = tab2 s := by decide +kernel
 lemma G2 : G 2 = tab2 := by
   funext s; show T (G 1) s = _; rw [G1]; exact T1 s
 
-set_option maxRecDepth 200000 in
 lemma T2 : ∀ s, T tab2 s = tab3 s := by decide +kernel
 lemma G3 : G 3 = tab3 := by
   funext s; show T (G 2) s = _; rw [G2]; exact T2 s
 
-set_option maxRecDepth 200000 in
 lemma T3 : ∀ s, T tab3 s = tab4 s := by decide +kernel
 lemma G4 : G 4 = tab4 := by
   funext s; show T (G 3) s = _; rw [G3]; exact T3 s
@@ -190,16 +185,15 @@ lemma rel_T {V0 V1 V2 V3 V4 : Row → ℕ × ℕ} (H : Rel V0 V1 V2 V3 V4) : Rel
   intro s
   simp only [T_fst, T_snd]
   constructor
-  · simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl; intro r _
+  · simp only [mul_sum, ← sum_add_distrib]
+    apply sum_congr rfl; intro r _
     have := H r
     split_ifs <;> omega
-  · simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl; intro r _
+  · simp only [mul_sum, ← sum_add_distrib]
+    apply sum_congr rfl; intro r _
     have := H r
     split_ifs <;> omega
 
-set_option maxRecDepth 200000 in
 lemma rel_tab : Rel tab0 tab1 tab2 tab3 tab4 := by
   unfold Rel; decide +kernel
 
@@ -214,25 +208,20 @@ lemma rel_all (k : ℕ) : Rel (G k) (G (k + 1)) (G (k + 2)) (G (k + 3)) (G (k + 
     exact rel_T ih
 
 lemma v0 : a 0 = 0 := rfl
-set_option maxRecDepth 200000 in
 lemma v1 : a 1 = 4 := by
   rw [a_eq, G0]; decide +kernel
-set_option maxRecDepth 200000 in
 lemma v2 : a 2 = 11 := by
   rw [a_eq, G1]; decide +kernel
-set_option maxRecDepth 200000 in
 lemma v3 : a 3 = 26 := by
   rw [a_eq, G2]; decide +kernel
-set_option maxRecDepth 200000 in
 lemma v4 : a 4 = 65 := by
   rw [a_eq, G3]; decide +kernel
-set_option maxRecDepth 200000 in
 lemma v5 : a 5 = 148 := by
   rw [a_eq, G4]; decide +kernel
 
 lemma rec (k : ℕ) : a (k + 5) + 4 * a (k + 1) + 4 * a (k + 2) = 3 * a (k + 3) + 2 * a (k + 4) := by
-  simp only [a_eq, Finset.mul_sum, ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl; intro s _
+  simp only [a_eq, mul_sum, ← sum_add_distrib]
+  apply sum_congr rfl; intro s _
   have := rel_all k s
   omega
 

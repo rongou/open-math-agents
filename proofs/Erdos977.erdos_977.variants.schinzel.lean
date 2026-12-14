@@ -11,13 +11,13 @@ namespace OMA977
 
 lemma two_pow_dvd_of_orderOf {q d : ℕ} [Fact q.Prime] (h : orderOf (2 : ZMod q) = d) :
     q ∣ 2 ^ d - 1 := by
-  have h1 : (2 : ZMod q) ^ d = 1 := by rw [← h]; exact pow_orderOf_eq_one 2
+  have h1 : (2 : ZMod q) ^ d = 1 := by aesop
   rw [← ZMod.natCast_eq_zero_iff, Nat.cast_sub Nat.one_le_two_pow, Nat.cast_pow]
   simp [h1]
 
 lemma dvd_sub_one_of_orderOf {q d : ℕ} [Fact q.Prime] (h : orderOf (2 : ZMod q) = d)
     (hd : 0 < d) : d ∣ q - 1 := by
-  have h1 : (2 : ZMod q) ^ d = 1 := by rw [← h]; exact pow_orderOf_eq_one 2
+  have h1 : (2 : ZMod q) ^ d = 1 := by aesop
   rw [← h]
   apply ZMod.orderOf_dvd_card_sub_one
   intro h0
@@ -29,7 +29,7 @@ lemma P_lemma (a : ℤ) (ha : 2 ≤ |a|) (m q : ℕ) (hm : 0 < m) (hq : q.Prime)
     (∀ t, t.Prime → t ∣ m → t ≤ q) ∧ ¬ ((q : ℤ) ^ 2 ∣ eval a (cyclotomic m ℤ)) := by
   haveI := Fact.mk hq
   obtain ⟨s, m', hm'q, hmeq⟩ := Nat.exists_eq_pow_mul_and_not_dvd hm.ne' q hq.one_lt.ne'
-  have hm'0 : m' ≠ 0 := by rintro rfl; simp at hmeq; omega
+  have hm'0 : m' ≠ 0 := by grind
   haveI : NeZero (m' : ZMod q) := ⟨by rw [Ne, ZMod.natCast_eq_zero_iff]; exact hm'q⟩
   have hroot : IsRoot (cyclotomic (q ^ s * m') (ZMod q)) (a : ZMod q) := by
     rw [IsRoot.def, ← hmeq]
@@ -39,8 +39,7 @@ lemma P_lemma (a : ℤ) (ha : 2 ≤ |a|) (m q : ℕ) (hm : 0 < m) (hq : q.Prime)
   have hprim : IsPrimitiveRoot (a : ZMod q) m' :=
     (isRoot_cyclotomic_prime_pow_mul_iff_of_charP).1 hroot
   have ha0 : (a : ZMod q) ≠ 0 := hprim.ne_zero hm'0
-  have hdvd : m' ∣ q - 1 := by
-    rw [hprim.eq_orderOf]; exact ZMod.orderOf_dvd_card_sub_one ha0
+  have hdvd : m' ∣ q - 1 := by grind [hprim.eq_orderOf, ZMod.orderOf_dvd_card_sub_one]
   have hm'le : m' ≤ q - 1 := Nat.le_of_dvd (by have := hq.two_le; omega) hdvd
   refine ⟨fun t ht htm => ?_, ?_⟩
   · rw [hmeq] at htm
@@ -99,10 +98,7 @@ lemma le_of_prime_factors (N n e : ℕ) (hN : 1 < N) (hn : 0 < n)
     N ≤ (Nat.maxPrimeFac n) ^ e := by
   obtain ⟨q, hq, hqN⟩ := Nat.exists_prime_and_dvd hN.ne'
   obtain ⟨hqn, hqmax, hqe⟩ := h q hq hqN
-  have huniq : ∀ {d : ℕ}, d.Prime → d ∣ N → d = q := by
-    intro d hd hdN
-    obtain ⟨hdn, hdmax, _⟩ := h d hd hdN
-    exact le_antisymm (hqmax _ hd hdn) (hdmax _ hq hqn)
+  have huniq : ∀ {d : ℕ}, d.Prime → d ∣ N → d = q := by grind
   have hNe := Nat.eq_prime_pow_of_unique_prime_dvd (by omega) huniq
   have hf : N.factorization q = N.primeFactorsList.length := by
     conv_lhs => rw [hNe]
@@ -142,7 +138,7 @@ lemma eval_cyclotomic_mul_pow (R : Type*) [CommRing R] (r : ℕ) (hr : r.Prime) 
   | t + 1, z => by
     rw [pow_succ, ← mul_assoc, ← cyclotomic_expand_eq_cyclotomic hr (dvd_mul_of_dvd_left har _),
       expand_eval, eval_cyclotomic_mul_pow R r hr a har t, ← pow_mul]
-    congr 2; ring
+    ring
 
 lemma lower_bound (r s m : ℕ) (hr : r.Prime) (hs : 1 ≤ s) (hm : 0 < m) (hrm : ¬ r ∣ m)
     (z : ℂ) (hz : 1 ≤ ‖z‖) :
@@ -150,7 +146,7 @@ lemma lower_bound (r s m : ℕ) (hr : r.Prime) (hs : 1 ≤ s) (hm : 0 < m) (hrm 
       ‖eval z (cyclotomic (r ^ s * m) ℂ)‖ * (‖z‖ ^ (r ^ (s - 1)) + 1) ^ Nat.totient m := by
   have hk : r ^ s * m = (m * r) * r ^ (s - 1) := by
     obtain ⟨s', rfl⟩ := Nat.exists_eq_add_of_le' hs
-    simp [pow_succ]; ring
+    grind
   have h1 : eval z (cyclotomic (r ^ s * m) ℂ) =
       eval (z ^ (r ^ (s - 1))) (cyclotomic (m * r) ℂ) := by
     rw [hk, eval_cyclotomic_mul_pow ℂ r hr (m * r) (dvd_mul_left r m)]
@@ -198,13 +194,10 @@ lemma grow2 : ∀ r : ℕ, 11 ≤ r → (r : ℝ) * (Real.sqrt 2 + 1) < Real.sqr
   have ht2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have ht : (1.4 : ℝ) < Real.sqrt 2 := by
     rw [Real.lt_sqrt (by norm_num)]; norm_num
-  have ht' : Real.sqrt 2 < 1.5 := by
-    rw [Real.sqrt_lt' (by norm_num)]; norm_num
   intro r hr
   induction r, hr using Nat.le_induction with
   | base =>
-    have : Real.sqrt 2 ^ 11 = 32 * Real.sqrt 2 := by
-      rw [show 11 = 2 * 5 + 1 by rfl, pow_succ, pow_mul, ht2]; norm_num
+    have : Real.sqrt 2 ^ 11 = 32 * Real.sqrt 2 := by grind
     rw [this]; push_cast; nlinarith
   | succ r hr ih =>
     have h1 := mul_lt_mul_of_pos_left ih (by linarith : (0:ℝ) < Real.sqrt 2)
@@ -222,8 +215,7 @@ lemma grow3 : ∀ r : ℕ, 4 ≤ r → 3 * r + 1 < 2 ^ r := by
 lemma totient_ge_two (m : ℕ) (hm : 3 ≤ m) : 2 ≤ Nat.totient m := by
   have h1 := Nat.totient_even (by omega : 2 < m)
   have h2 : 0 < Nat.totient m := Nat.totient_pos.2 (by omega)
-  obtain ⟨t, ht⟩ := h1
-  omega
+  grind
 
 
 lemma conclude (X u A r : ℝ) (φ : ℕ) (hu : 0 < u + 1) (LB : A ^ φ ≤ X * (u + 1) ^ φ)
@@ -239,13 +231,11 @@ lemma cyc_two_complex (n : ℕ) :
 lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod q) = n := by
   have hN1 : 1 < (eval (2:ℤ) (cyclotomic n ℤ)).natAbs := by
     have := sub_one_lt_natAbs_cyclotomic_eval (n := n) (q := 2) (by omega) (by norm_num)
-    simpa using this
+    omega
   have hodd : ¬ (2:ℤ) ∣ eval (2:ℤ) (cyclotomic n ℤ) := by
     have h := sub_dvd_eval_sub (2:ℤ) 0 (cyclotomic n ℤ)
     rw [← coeff_zero_eq_eval_zero, cyclotomic_coeff_zero ℤ (by omega)] at h
-    intro h2
-    have := dvd_sub h2 h
-    norm_num at this
+    omega
   by_contra hcon
   push Not at hcon
   have hall : ∀ q, q.Prime → q ∣ (eval (2:ℤ) (cyclotomic n ℤ)).natAbs → q ∣ n := by
@@ -267,7 +257,7 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
     intro q hq hqN
     have hqn := hall q hq hqN
     have hqΦ : (q:ℤ) ∣ eval (2:ℤ) (cyclotomic n ℤ) := Int.natCast_dvd.2 hqN
-    have hq2 : q ≠ 2 := by rintro rfl; exact hodd (by exact_mod_cast hqΦ)
+    have hq2 : q ≠ 2 := by grind
     obtain ⟨h1, h2⟩ := P_lemma 2 (by norm_num) n q (by omega) hq hq2 hqn hqΦ
     refine ⟨hqn, h1, ?_⟩
     by_contra hf
@@ -280,19 +270,11 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
   rw [pow_one] at hle
   obtain ⟨q0, hq0, hq0N⟩ := Nat.exists_prime_and_dvd hN1.ne'
   obtain ⟨hq0n, -, -⟩ := hP q0 hq0 hq0N
-  have hq02 : q0 ≠ 2 := by
-    rintro rfl; exact hodd (by exact_mod_cast (Int.natCast_dvd.2 hq0N))
   have hrp : (Nat.maxPrimeFac n).Prime := Nat.prime_maxPrimeFac_of_one_lt n (by omega)
-  have hr3 : 3 ≤ Nat.maxPrimeFac n := by
-    have := Nat.le_maxPrimeFac (by omega) hq0 hq0n
-    have := hq0.two_le
-    omega
+  have hr3 : 3 ≤ Nat.maxPrimeFac n := by omega
   set r := Nat.maxPrimeFac n with hr
   obtain ⟨s, m, hrm, hnm⟩ := Nat.exists_eq_pow_mul_and_not_dvd (by omega : n ≠ 0) r (by omega)
-  have hm : 0 < m := by
-    rcases Nat.eq_zero_or_pos m with h | h
-    · rw [h] at hnm; omega
-    · exact h
+  have hm : 0 < m := by grind
   have hs : 1 ≤ s := by
     rcases Nat.eq_zero_or_pos s with h | h
     · exfalso
@@ -333,17 +315,14 @@ lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod 
       · exact grow _ hu r hr3
       · exact le_self_pow₀ (by linarith) hφ
   have : ((eval (2:ℤ) (cyclotomic n ℤ)).natAbs : ℝ) ≤ r := by exact_mod_cast hle
-  linarith
+  grind
 
 
-lemma w_sq : (⟨1, 1⟩ : GaussianInt) ^ 2 = ⟨0, 2⟩ := by
-  ext <;> simp [pow_two]
+lemma w_sq : (⟨1, 1⟩ : GaussianInt) ^ 2 = ⟨0, 2⟩ := by tauto
 
-lemma w'_sq : (⟨-1, -1⟩ : GaussianInt) ^ 2 = ⟨0, 2⟩ := by
-  ext <;> simp [pow_two]
+lemma w'_sq : (⟨-1, -1⟩ : GaussianInt) ^ 2 = ⟨0, 2⟩ := by tauto
 
-lemma i2_sq : (⟨0, 2⟩ : GaussianInt) ^ 2 = ((-4 : ℤ) : GaussianInt) := by
-  ext <;> simp [pow_two]
+lemma i2_sq : (⟨0, 2⟩ : GaussianInt) ^ 2 = ((-4 : ℤ) : GaussianInt) := by tauto
 
 lemma i2_pow_even (t : ℕ) :
     (⟨0, 2⟩ : GaussianInt) ^ (2 * t) = (((-4 : ℤ) ^ t : ℤ) : GaussianInt) := by
@@ -364,8 +343,7 @@ lemma norm_i2_pow_sub_one (j : ℕ) :
   rw [pow_succ, i2_pow_even, norm_c_i2_sub_one]
   have h1 : ((-4 : ℤ) ^ j) ^ 2 = 16 ^ j := by
     rw [← pow_mul, mul_comm, pow_mul]; norm_num
-  have h2 : (4 : ℤ) ^ (2 * j + 1) = 16 ^ j * 4 := by
-    rw [pow_succ, pow_mul]; norm_num
+  have h2 : (4 : ℤ) ^ (2 * j + 1) = 16 ^ j * 4 := by simp [pow_succ, pow_mul]
   rw [h2, h1]; ring
 
 lemma re_w_pow (j : ℕ) : ∃ e, (((⟨1, 1⟩ : GaussianInt)) ^ (2 * j + 1)).re.natAbs = 2 ^ e := by
@@ -400,8 +378,7 @@ lemma coprime_norms (k : ℕ) (hk : Odd k) (q : ℕ) (hq : q.Prime) (hq2 : q ≠
 
 lemma norm_dvd_of_dvd {x y : GaussianInt} (h : x ∣ y) : x.norm ∣ y.norm := by
   obtain ⟨c, rfl⟩ := h
-  rw [Zsqrtd.norm_mul]
-  exact dvd_mul_right _ _
+  simp
 
 lemma ord_of_root (k q : ℕ) (hk : Odd k) (hq : q.Prime) (hq2 : q ≠ 2) (hqk : ¬ q ∣ k)
     (φ : GaussianInt →+* ZMod q) (hφi : φ ⟨0, 1⟩ * φ ⟨0, 1⟩ = -1) (v : GaussianInt)
@@ -419,17 +396,15 @@ lemma ord_of_root (k q : ℕ) (hk : Odd k) (hq : q.Prime) (hq2 : q ≠ 2) (hqk :
       map_ofNat]
   have hne : (-1 : ZMod q) ≠ 1 := by
     intro h
-    have : ((2:ℕ) : ZMod q) = 0 := by push_cast; linear_combination -h
+    have : ((2:ℕ) : ZMod q) = 0 := by grind
     rw [ZMod.natCast_eq_zero_iff] at this
     exact hq2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).1 this)
   have hord4 : orderOf (-φ ⟨0, 1⟩) = 4 := by
     have := orderOf_eq_prime_pow (p := 2) (n := 1) (x := -φ ⟨0, 1⟩) ?_ ?_
     · simpa using this
-    · rw [pow_one, neg_sq, sq, hφi]; exact hne
-    · have hx2 : (φ ⟨0, 1⟩) ^ 2 = -1 := by rw [sq]; exact hφi
-      rw [show 2 ^ (1 + 1) = 2 * 2 by norm_num, pow_mul, neg_sq, hx2]; norm_num
-  have h2eq : (2 : ZMod q) = (φ v) ^ 2 * (-φ ⟨0, 1⟩) := by
-    rw [hv2]; linear_combination 2 * hφi
+    · grind
+    · grind
+  have h2eq : (2 : ZMod q) = (φ v) ^ 2 * (-φ ⟨0, 1⟩) := by grind
   have hco : (orderOf ((φ v) ^ 2)).Coprime (orderOf (-φ ⟨0, 1⟩)) := by
     rw [← hprim2.eq_orderOf, hord4, show 4 = 2 ^ 2 by norm_num]
     exact Nat.Coprime.pow_right 2 hcop.symm
@@ -444,17 +419,14 @@ lemma exists_hom (q : ℕ) (hq : q.Prime) (ι : ZMod q) (hι : ι * ι = -1) (z 
   have hprod : Zsqrtd.lift ⟨ι, hι1⟩ z * Zsqrtd.lift ⟨-ι, hι2⟩ z = 0 := by
     have : ((z.norm : ℤ) : ZMod q) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).2 hz
     rw [← this, Zsqrtd.lift_apply_apply, Zsqrtd.lift_apply_apply, Zsqrtd.norm_def]
-    push_cast
-    linear_combination (-(z.im : ZMod q) ^ 2) * hι
+    grind
   rcases mul_eq_zero.1 hprod with h | h
-  · refine ⟨Zsqrtd.lift ⟨ι, hι1⟩, ?_, h⟩
-    rw [Zsqrtd.lift_apply_apply]; simpa using hι
-  · refine ⟨Zsqrtd.lift ⟨-ι, hι2⟩, ?_, h⟩
-    rw [Zsqrtd.lift_apply_apply]; simpa using hι
+  · grind [Zsqrtd.lift_apply_apply]
+  · grind [Zsqrtd.lift_apply_apply]
 
 lemma cyc_dvd_four (k : ℕ) (hk : Odd k) (v : GaussianInt) (hv : v ^ 2 = ⟨0, 2⟩) :
     eval v (cyclotomic k GaussianInt) ∣ ((eval (-4 : ℤ) (cyclotomic k ℤ) : ℤ) : GaussianInt) := by
-  have h2 : ¬ 2 ∣ k := by rwa [← even_iff_two_dvd, Nat.not_even_iff_odd]
+  have h2 : ¬ 2 ∣ k := by grind
   have hd1 : cyclotomic k GaussianInt ∣ expand GaussianInt 2 (cyclotomic k GaussianInt) := by
     rw [cyclotomic_expand_eq_cyclotomic_mul Nat.prime_two h2]; exact dvd_mul_left _ _
   have hd2 : cyclotomic k GaussianInt ∣
@@ -484,14 +456,10 @@ lemma gauss_lower (k r : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : 
     rintro h2; rw [h2] at hrk; exact (Nat.not_even_iff_odd.2 hk) (even_iff_two_dvd.2 hrk)
   have hr3 : 3 ≤ r := by have := hrp.two_le; omega
   obtain ⟨s, m, hrm, hkm⟩ := Nat.exists_eq_pow_mul_and_not_dvd (by omega : k ≠ 0) r (by omega)
-  have hm : 0 < m := by
-    rcases Nat.eq_zero_or_pos m with h | h
-    · rw [h] at hkm; omega
-    · exact h
+  have hm : 0 < m := by grind
   have hs : 1 ≤ s := by
     rcases Nat.eq_zero_or_pos s with h | h
-    · exfalso
-      rw [h, pow_zero, one_mul] at hkm; rw [hkm] at hrk; exact hrm hrk
+    · aesop
     · exact h
   have hmk : m ∣ k := ⟨r ^ s, by rw [hkm]; ring⟩
   have hmodd : ¬ 2 ∣ m := fun h => (Nat.not_even_iff_odd.2 hk) (even_iff_two_dvd.2 (h.trans hmk))
@@ -504,11 +472,7 @@ lemma gauss_lower (k r : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : 
   · subst hs1
     simp only [Nat.sub_self, pow_zero, pow_one]
     rw [pow_one] at hkm
-    have hmprimes : ∀ t, t.Prime → t ∣ m → t < r ∧ t ≠ 2 := by
-      intro t ht htm
-      refine ⟨lt_of_le_of_ne (hmax t ht (htm.trans hmk)) ?_, ?_⟩
-      · rintro rfl; exact hrm htm
-      · rintro rfl; exact hmodd htm
+    have hmprimes : ∀ t, t.Prime → t ∣ m → t < r ∧ t ≠ 2 := by grind
     by_cases h11 : 11 ≤ r
     · apply pow_ineq _ _ r _ _ hφ (by positivity) (by positivity)
       · exact grow2 r h11
@@ -584,9 +548,7 @@ lemma gauss_main (k : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : k �
   have hEodd : ¬ (2:ℤ) ∣ (v ^ k - 1).norm := by
     intro h
     have h1 : (2:ℤ) ∣ 4 ^ k + 1 := hE ▸ dvd_mul_of_dvd_left h _
-    have h4 : (2:ℤ) ∣ 4 ^ k := dvd_pow (by norm_num) (by omega)
-    have := dvd_sub h1 h4
-    norm_num at this
+    grind
   have hΦE : (eval v (cyclotomic k GaussianInt)).norm ∣ (v ^ k - 1).norm := by
     apply norm_dvd_of_dvd
     simpa using eval_dvd (x := v) (cyclotomic.dvd_X_pow_sub_one k GaussianInt)
@@ -608,27 +570,26 @@ lemma gauss_main (k : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : k �
     have : Nat.maxPrimeFac k ≠ 2 := by
       intro h2
       have hd : 2 ∣ k := h2 ▸ Nat.maxPrimeFac_dvd
-      exact (Nat.not_even_iff_odd.2 ⟨j, hj⟩) (even_iff_two_dvd.2 hd)
+      omega
     omega
   have hL1 : 1 < (eval v (cyclotomic k GaussianInt)).norm.natAbs := by
     have : ((3:ℕ):ℝ) ^ 2 ≤ ((Nat.maxPrimeFac k : ℕ) : ℝ) ^ 2 := by
       have : ((3:ℕ):ℝ) ≤ ((Nat.maxPrimeFac k : ℕ) : ℝ) := by exact_mod_cast hr3
-      exact pow_le_pow_left₀ (by norm_num) this 2
-    have : ((1:ℕ):ℝ) < ((eval v (cyclotomic k GaussianInt)).norm.natAbs : ℝ) := by
-      push_cast at *; linarith
+      nlinarith
+    have : ((1:ℕ):ℝ) < ((eval v (cyclotomic k GaussianInt)).norm.natAbs : ℝ) := by grind
     exact_mod_cast this
   by_cases hex : ∃ q, q.Prime ∧ q ∣ (eval v (cyclotomic k GaussianInt)).norm.natAbs ∧ ¬ q ∣ k
   · obtain ⟨q, hq, hqL, hqk⟩ := hex
     have hqZ : (q:ℤ) ∣ (eval v (cyclotomic k GaussianInt)).norm := Int.natCast_dvd.2 hqL
     have hqE : (q:ℤ) ∣ (v ^ k - 1).norm := hqZ.trans hΦE
-    have hq2 : q ≠ 2 := by rintro rfl; exact hEodd (by exact_mod_cast hqE)
+    have hq2 : q ≠ 2 := by grind
     haveI := Fact.mk hq
     have hι : (2 : ZMod q) ^ k * (2 : ZMod q) ^ k = -1 := by
       have h4 : (((4 ^ k + 1 : ℤ)) : ZMod q) = 0 :=
         (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).2 (hE ▸ dvd_mul_of_dvd_left hqE _)
       push_cast at h4
       rw [← mul_pow]; norm_num
-      linear_combination h4
+      grind
     obtain ⟨φ, hφi, hφ0⟩ := exists_hom q hq _ hι _ hqZ
     exact ⟨q, hq, ord_of_root k q ⟨j, hj⟩ hq hq2 hqk φ hφi v hv2 hφ0, hqE⟩
   · exfalso
@@ -645,8 +606,7 @@ lemma gauss_main (k : ℕ) (hk : Odd k) (hk5 : 5 ≤ k) (h5 : k ≠ 5) (h7 : k �
       have hq2 : q ≠ 2 := by rintro rfl; exact hEodd (by exact_mod_cast hqZ.trans hΦE)
       obtain ⟨h1, h2⟩ := P_lemma (-4) (by norm_num) k q (by omega) hq hq2 hqk hqF
       refine ⟨hqk, h1, ?_⟩
-      have hF0 : eval (-4 : ℤ) (cyclotomic k ℤ) ≠ 0 := by
-        intro h0; apply h2; rw [h0]; exact dvd_zero _
+      have hF0 : eval (-4 : ℤ) (cyclotomic k ℤ) ≠ 0 := by tauto
       have hFf : (eval (-4 : ℤ) (cyclotomic k ℤ)).natAbs.factorization q ≤ 1 := by
         by_contra hf
         push Not at hf
@@ -700,11 +660,7 @@ lemma main (n : ℕ) (hn : 12 < n) : ∃ q, q.Prime ∧ q ∣ 2 ^ n - 1 ∧ 2 * 
           have hq8 : q % 8 = 1 := by omega
           have hsq : IsSquare (2 : ZMod q) :=
             (ZMod.exists_sq_eq_two_iff (by omega)).2 (Or.inl hq8)
-          have h20 : (2 : ZMod q) ≠ 0 := by
-            intro h0
-            have := pow_orderOf_eq_one (2 : ZMod q)
-            rw [hord, h0, zero_pow (by omega)] at this
-            exact zero_ne_one this
+          have h20 : (2 : ZMod q) ≠ 0 := by aesop
           have hpow := (ZMod.euler_criterion q h20).1 hsq
           have := orderOf_dvd_of_pow_eq_one hpow
           rw [hord] at this
@@ -730,8 +686,7 @@ lemma main (n : ℕ) (hn : 12 < n) : ∃ q, q.Prime ∧ q ∣ 2 ^ n - 1 ∧ 2 * 
           haveI := Fact.mk hq2
           have hdv1 := dvd_sub_one_of_orderOf hord1 (by omega)
           have hdv2 := dvd_sub_one_of_orderOf hord2 (by omega)
-          have hq1_2 : q1 ≠ 2 := by
-            rintro rfl; have := Nat.le_of_dvd (by norm_num) hdv1; omega
+          have hq1_2 : q1 ≠ 2 := by aesop
           have hne : q1 ≠ q2 := by
             rintro rfl; exact coprime_norms _ hk q1 hq1 hq1_2 hd1 hd2
           rcases two_primes (4 * (2 * f + 1)) q1 q2 (by omega) hq1.two_le hq2.two_le hne hdv1
@@ -746,13 +701,12 @@ lemma main (n : ℕ) (hn : 12 < n) : ∃ q, q.Prime ∧ q ∣ 2 ^ n - 1 ∧ 2 * 
       have hdv2 := dvd_sub_one_of_orderOf hord2 (by omega)
       have hq2odd : q2 % 2 = 1 := by
         rcases hq2.eq_two_or_odd with h | h
-        · subst h; have := Nat.le_of_dvd (by norm_num) hdv2; omega
+        · aesop
         · exact h
       have hdv2' : 2 * (2 * e + 1) ∣ q2 - 1 :=
         Nat.Coprime.mul_dvd_of_dvd_of_dvd (Nat.coprime_two_left.2 ⟨e, rfl⟩)
           (Nat.dvd_of_mod_eq_zero (by omega)) hdv2
-      have hne : q1 ≠ q2 := by
-        rintro rfl; rw [hord1] at hord2; omega
+      have hne : q1 ≠ q2 := by aesop
       rcases two_primes (2 * (2 * e + 1)) q1 q2 (by omega) hq1.two_le hq2.two_le hne hdv1
         hdv2' with h | h
       · exact ⟨q1, hq1, two_pow_dvd_of_orderOf hord1, h⟩
@@ -762,7 +716,7 @@ lemma main (n : ℕ) (hn : 12 < n) : ∃ q, q.Prime ∧ q ∣ 2 ^ n - 1 ∧ 2 * 
     have hdv := dvd_sub_one_of_orderOf hord (by omega)
     have hqodd : q % 2 = 1 := by
       rcases hq.eq_two_or_odd with h | h
-      · subst h; have := Nat.le_of_dvd (by norm_num) hdv; omega
+      · aesop
       · exact h
     have hdv' : 2 * (2 * d + 1) ∣ q - 1 :=
       Nat.Coprime.mul_dvd_of_dvd_of_dvd (Nat.coprime_two_left.2 ⟨d, rfl⟩)
@@ -775,7 +729,5 @@ end OMA977
 theorem OMA.solution : type_of% @Erdos977.erdos_977.variants.schinzel := by
   intro n hn
   obtain ⟨q, hq, hdvd, hlt⟩ := OMA977.main n hn
-  have h1 : 2 ^ n - 1 ≠ 0 := by
-    have := Nat.one_lt_two_pow (n := n) (by omega)
-    omega
+  have h1 : 2 ^ n - 1 ≠ 0 := by grind
   exact lt_of_lt_of_le hlt (Nat.le_maxPrimeFac h1 hq hdvd)

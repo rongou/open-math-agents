@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R2_H2_R2_H2_R3_H2_R2
+-- Credit: @uchiha-asha
 
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R2_H2_R3_H2_R2.H2 := by
-  intro n p j _ _ h
-  exact le_trans h (Nat.mul_le_mul_left 2 (Nat.mod_le n _))
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R2_H2_R3_H2_R2.H2 := fun n p j _ _ h => by have := Nat.mod_le n (p ^ j); omega

@@ -12,10 +12,10 @@ theorem OMA.solution : OMA.R_oeis_a073409_R1.H2 := by
   have h3 : (r : ℤ) ∣ (r : ℤ) * (bernoulli (2 * n)).num := dvd_mul_right _ _
   have h4 : (r : ℤ) ∣ ((bernoulli (2 * n)).den : ℤ) := by
     have h5 := dvd_add h2 h3
-    rw [show -((bernoulli (2 * n)).den : ℤ) - (r : ℤ) * (bernoulli (2 * n)).num +
-      (r : ℤ) * (bernoulli (2 * n)).num = -((bernoulli (2 * n)).den : ℤ) by ring] at h5
+    simp only [sub_add_cancel] at h5
     exact (dvd_neg).mp h5
   have h6 : r ∣ (bernoulli (2 * n)).den := Int.natCast_dvd_natCast.mp h4
   have hmem : r ∈ (bernoulli (2 * n)).den.primeFactors :=
     Nat.mem_primeFactors.mpr ⟨hp, h6, (bernoulli (2 * n)).den_nz⟩
   exact Finset.le_sup (f := id) hmem
+

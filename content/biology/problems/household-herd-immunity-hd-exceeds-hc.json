@@ -1,0 +1,18 @@
+{
+  "id": "household-herd-immunity-hd-exceeds-hc",
+  "title": "Disease-induced herd immunity exceeds vaccine-induced herd immunity in the household SIR model for every household size n ≥ 4",
+  "statement": "Standard SIR households model with common household size $n$, local per-pair rate $\\lambda_L$, global rate $\\lambda_G$, infectious period $T_I$ with Laplace transform $\\phi(\\theta)=E[e^{-\\theta T_I}]$. Let $\\mu_n(\\lambda_L)=n-\\sum_{k=1}^{n-1}\\binom{n-1}{k}\\beta_k\\,\\phi(k\\lambda_L)^{n-k}$, where $\\sum_{i=1}^{k}\\binom{k}{i}\\beta_i\\phi(i\\lambda_L)^{k-i}=k$, and $R_*=\\mu_n\\lambda_G E[T_I]$. Let $h_C$ be the critical vaccination coverage under uniform random (household-independent) vaccination with a perfect vaccine, i.e. the root $c$ of $\\sum_{v=0}^{n}\\binom{n}{v}c^v(1-c)^{n-v}\\frac{n-v}{n}\\mu_{n-v}\\lambda_G E[T_I]=1$, and let $\\tilde h_D$ be the disease-induced herd-immunity level of Ball, Critcher, Neal & Sirl (2023), Sec. 3.2.2 (the fraction immune after a first epidemic run with global rate scaled by $\\hat\\kappa$, where $\\hat\\kappa$ is chosen so that the post-epidemic threshold $R_{DI}=1$). Conjecture 4.12 (stated for every household size $n>1$, proved for $n\\le3$): for every $n\\ge 4$ and all $\\lambda_G,\\lambda_L>0$ with $R_*>1$, $\\tilde h_D>h_C$. (A first target: prove it for $n=4$ and $T_I\\sim\\mathrm{Exp}(1)$, or for $T_I$ constant.)\n\n**Why it matters.** The claim that natural-infection herd immunity always 'costs' more immunity than vaccination, even with household clustering, underpins arguments used in COVID-19 and influenza policy debates about letting infection spread. A proof for all n turns a numerically observed inequality into a guaranteed one for the standard model used to plan household-aware vaccination.",
+  "why_open": "Stated as Conjecture 4.12 by F. Ball, L. Critcher, P. Neal & D. Sirl, 'The impact of household structure on disease-induced herd immunity', J. Math. Biol. 87 (2023) 83, doi:10.1007/s00285-023-02010-7. They prove it for n = 2 and n = 3 (Theorem 4.11), in the limit lambda_L -> infinity (Theorem 4.1, where tilde h_D = 1 - 1/(n lambda_G E T_I)) and for sufficiently small lambda_L (Corollary 4.10); numerics support it for n >= 4. L. Critcher's PhD thesis (University of Nottingham, 2025, ePrints 81413) restates it without resolution, and no later paper resolving it was found (searches to Dec 2026).",
+  "references": [
+    "https://link.springer.com/article/10.1007/s00285-023-02010-7",
+    "https://eprints.nottingham.ac.uk/81413/"
+  ],
+  "fields": [
+    "Diseases & Epidemiology",
+    "Probability"
+  ],
+  "verify": "lean",
+  "verify_note": "Lean statement: for n=4 (then general n), T_I ~ Exp(1) so phi(theta)=1/(1+theta), define mu_n, h_C and tilde h_D as real functions of (lambda_L, lambda_G) as above and prove tilde h_D > h_C whenever R_* > 1. h_C is algebraic in (λ_L, λ_G) for Exp(1) periods, but h̃_D involves the household final-size distribution after a first epidemic with a transcendental (exponential) global final-size equation in κ̂. A proof for n=4 is a two-parameter inequality between an algebraic and a transcendental function. That is feasible with interval branch-and-bound on a compactified domain plus asymptotic arguments at the boundary, but not with polyrith alone.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "In the standard household model of epidemics, prove that for every household size of 4 or more, herd immunity reached through infection needs more immune people than herd immunity reached by random vaccination."
+}

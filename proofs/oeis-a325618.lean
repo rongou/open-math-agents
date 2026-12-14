@@ -1,181 +1,82 @@
 import OMAStatements.S_oeis_a325618
 import Mathlib
 
+/-! A descending factorial-denominator test excludes 137. The construction for larger
+integers is the one in @Volkopat's first proof (OMA PR 30803). -/
+-- Credit: @vincentkoc (shorter proof); @Volkopat (first proof and positive direction).
+
 namespace A325618P
 
 open OMA.S_oeis_a325618
 
-private def sv (y : ℕ) : ℕ := y * y + y + 1
+/-- At level `j`, the remaining reciprocal sum is measured in units of `1 / j!`. -/
+private def possible : ℕ → ℕ → ℕ → Bool
+  | 0, m, d => m == 0 && d == 0
+  | j + 1, m, d => (List.range (m / (j + 1) + 1)).any fun c =>
+      decide (c ≤ d ∧ j + 1 ∣ d - c) && possible j (m - (j + 1) * c) ((d - c) / (j + 1))
 
-/-! ## Part 1: 137 is not a term -/
+private def mass (j : ℕ) (P : Multiset ℕ) : ℕ := (P.map fun x => j.factorial / x.factorial).sum
 
-private def ex : ℕ → ℕ → ℕ → ℕ → Bool
-  | 0, _, _, rem => rem == 0
-  | k + 1, y, prev, rem =>
-      (List.range ((y + 1) * prev + 1)).any
-        (fun b => decide (sv (y + 1) * b ≤ rem) && ex k (y + 1) b (rem - sv (y + 1) * b))
+private lemma scale (j : ℕ) (Q : Multiset ℕ) (h : ∀ x ∈ Q, x ≤ j) :
+    mass (j + 1) Q = (j + 1) * mass j Q := by
+  unfold mass
+  rw [← Multiset.sum_map_mul_left]
+  exact congrArg Multiset.sum (Multiset.map_congr rfl fun x hx => by
+    rw [Nat.factorial_succ, Nat.mul_div_assoc _ (Nat.factorial_dvd_factorial (h x hx))])
 
-private lemma ex_sound (a : ℕ → ℕ) (ha : ∀ i, a (i + 1) ≤ (i + 1) * a i) :
-    ∀ k y rem, (∑ i ∈ Finset.Ico (y + 1) (y + 1 + k), sv i * a i) = rem →
-      ex k y (a y) rem = true := by
-  intro k
-  induction k with
+private lemma possible_of_parts : ∀ (j : ℕ) (P : Multiset ℕ),
+    (∀ x ∈ P, 0 < x ∧ x ≤ j) → possible j P.sum (mass j P) = true := by
+  intro j
+  induction j with
   | zero =>
-    intro y rem h
-    simp at h
-    simp [ex, ← h]
-  | succ k ih =>
-    intro y rem h
-    rw [Finset.sum_eq_sum_Ico_succ_bot (by omega)] at h
-    simp only [ex, List.any_eq_true, List.mem_range, Bool.and_eq_true, decide_eq_true_eq]
-    refine ⟨a (y + 1), ?_, ?_, ?_⟩
-    · have := ha y; omega
-    · omega
-    · apply ih
-      have : y + 1 + (k + 1) = y + 1 + 1 + k := by omega
-      rw [this] at h
+    intro P h
+    have empty : P = 0 := Multiset.eq_zero_iff_forall_notMem.mpr fun x hx => by
+      obtain ⟨_, _⟩ := h x hx
       omega
+    simp [empty, possible, mass]
+  | succ j ih =>
+    intro P h
+    let c := P.count (j + 1)
+    let Q := P.filter (· ≠ j + 1)
+    have splitP : Multiset.replicate c (j + 1) + Q = P := by
+      simpa [c, Q, Multiset.filter_eq'] using Multiset.filter_add_not (· = j + 1) P
+    have hQ (x) (hx : x ∈ Q) : 0 < x ∧ x ≤ j := by
+      obtain ⟨hx, ne⟩ := Multiset.mem_filter.mp hx
+      obtain ⟨_, _⟩ := h x hx
+      omega
+    have hm : P.sum = c * (j + 1) + Q.sum := by rw [← splitP]; simp
+    have hd : mass (j + 1) P = c + (j + 1) * mass j Q := by
+      calc
+        _ = mass (j + 1) (Multiset.replicate c (j + 1) + Q) := congrArg _ splitP.symm
+        _ = c + mass (j + 1) Q := by simp [mass, Nat.div_self (Nat.factorial_pos _)]
+        _ = _ := by rw [scale _ _ fun x hx => (hQ x hx).2]
+    have bound : c ≤ P.sum / (j + 1) := (Nat.le_div_iff_mul_le (by omega)).2 (by omega)
+    have remM : P.sum - (j + 1) * c = Q.sum := by rw [mul_comm]; omega
+    have remD : mass (j + 1) P - c = (j + 1) * mass j Q := by omega
+    simp only [possible, List.any_eq_true, List.mem_range, Bool.and_eq_true, decide_eq_true_eq]
+    exact ⟨c, by omega, ⟨by omega, ⟨_, remD⟩⟩, by simpa [remM, remD] using ih Q hQ⟩
 
-set_option maxRecDepth 100000 in
-private lemma ex_false : ex 136 0 1 136 = false := by decide
-
-private lemma fact_div_cast {x y : ℕ} (h : x ≤ y) :
-    (((y.factorial / x.factorial : ℕ)) : ℚ) = (y.factorial : ℚ) / x.factorial := by
-  rw [Nat.cast_div (Nat.factorial_dvd_factorial h) (by positivity)]
-
-private lemma tel (x : ℕ) : (∑ y ∈ Finset.range x, sv y * y.factorial) = x * x.factorial := by
-  induction x with
-  | zero => simp
-  | succ x ih =>
-    rw [Finset.sum_range_succ, ih, Nat.factorial_succ]
-    simp only [sv]; ring
-
-private lemma trunc (x : ℕ) (g : ℕ → ℚ) : ∀ n, x ≤ n →
-    (∑ y ∈ Finset.range n, (if y < x then g y else 0)) = ∑ y ∈ Finset.range x, g y := by
-  intro n hn
-  induction n, hn using Nat.le_induction with
-  | base =>
-    apply Finset.sum_congr rfl
-    intro y hy; simp at hy; simp [hy]
-  | succ n hn ih =>
-    rw [Finset.sum_range_succ, ih]
-    have : ¬ n < x := by omega
-    simp [this]
-
-private lemma swap (P : Multiset ℕ) (s : Finset ℕ) (g : ℕ → ℕ → ℚ) :
-    (∑ y ∈ s, (P.map (g y)).sum) = (P.map fun x => ∑ y ∈ s, g y x).sum := by
-  induction P using Multiset.induction_on with
-  | empty => simp
-  | cons a P ih => simp [Finset.sum_add_distrib, ih]
-
+set_option maxRecDepth 16384 in
 private lemma not137 : ¬ IsTerm 137 := by
   rintro ⟨p, hp⟩
-  unfold recipFactorialSum at hp
-  set P := p.parts with hP
-  have hpos : ∀ x ∈ P, 0 < x := fun x hx => p.parts_pos hx
-  have hsum : P.sum = 137 := p.parts_sum
-  have hle : ∀ x ∈ P, x ≤ 137 := fun x hx => hsum ▸ Multiset.le_sum_of_mem hx
-  let A : ℕ → ℚ := fun y =>
-    (P.map fun x => if y < x then (y.factorial : ℚ) / x.factorial else 0).sum
-  let Bn : ℕ → ℕ := fun y => (P.map fun x => if y < x then 0 else y.factorial / x.factorial).sum
-  have hAB : ∀ y, A y + Bn y = y.factorial := by
-    intro y
-    have e1 : ((Bn y : ℕ) : ℚ) =
-        (P.map fun x => if y < x then (0 : ℚ) else (y.factorial : ℚ) / x.factorial).sum := by
-      simp only [Bn, Nat.cast_multiset_sum, Multiset.map_map, Function.comp_def]
-      congr 1
-      apply Multiset.map_congr rfl
-      intro x _
-      split_ifs with h
-      · simp
-      · exact fact_div_cast (by omega)
-    rw [e1, ← Multiset.sum_map_add]
-    have : (P.map fun x => (if y < x then (y.factorial : ℚ) / x.factorial else 0) +
-        (if y < x then (0 : ℚ) else (y.factorial : ℚ) / x.factorial)) =
-        P.map fun x => (y.factorial : ℚ) * (1 / x.factorial) := by
-      apply Multiset.map_congr rfl
-      intro x _
-      split_ifs <;> ring
-    rw [this, Multiset.sum_map_mul_left, hp, mul_one]
-  have hAnn : ∀ y, 0 ≤ A y := by
-    intro y
-    apply Multiset.sum_nonneg
-    intro z hz
-    simp only [Multiset.mem_map] at hz
-    obtain ⟨x, _, rfl⟩ := hz
-    split_ifs <;> positivity
-  let a : ℕ → ℕ := fun y => y.factorial - Bn y
-  have ha : ∀ y, (a y : ℚ) = A y := by
-    intro y
-    have h1 := hAB y
-    have h2 := hAnn y
-    have hb : Bn y ≤ y.factorial := by
-      have : (Bn y : ℚ) ≤ y.factorial := by linarith
-      exact_mod_cast this
-    simp only [a]
-    rw [Nat.cast_sub hb]
-    linarith
-  have ha0 : a 0 = 1 := by
-    have : (a 0 : ℚ) = 1 := by
-      rw [ha]
-      simp only [A]
-      rw [← hp]
-      congr 1
-      apply Multiset.map_congr rfl
-      intro x hx
-      simp [hpos x hx]
-    exact_mod_cast this
-  have hrec : ∀ i, a (i + 1) ≤ (i + 1) * a i := by
-    intro i
-    have : (a (i + 1) : ℚ) ≤ (i + 1) * a i := by
-      rw [ha, ha]
-      simp only [A]
-      rw [← Multiset.sum_map_mul_left]
-      apply Multiset.sum_map_le_sum_map
-      intro x _
-      by_cases h1 : i + 1 < x
-      · have h2 : i < x := by omega
-        simp only [h1, h2, if_true, Nat.factorial_succ]
-        push_cast; ring_nf; exact le_refl _
-      · simp only [h1, if_false]
-        split_ifs <;> positivity
-    exact_mod_cast this
-  have hident : (∑ y ∈ Finset.range 137, (sv y : ℚ) * A y) = 137 := by
-    simp only [A]
-    simp_rw [← Multiset.sum_map_mul_left]
-    rw [swap]
-    have : (P.map fun x => ∑ y ∈ Finset.range 137,
-        (sv y : ℚ) * (if y < x then (y.factorial : ℚ) / x.factorial else 0)) =
-        P.map (Nat.cast : ℕ → ℚ) := by
-      apply Multiset.map_congr rfl
-      intro x hx
-      have := trunc x (fun y => (sv y : ℚ) * ((y.factorial : ℚ) / x.factorial)) 137 (hle x hx)
-      simp only [mul_ite, mul_zero] at this ⊢
-      rw [this]
-      have ht := tel x
-      have : (∑ y ∈ Finset.range x, (sv y : ℚ) * (y.factorial : ℚ)) = x * x.factorial := by
-        exact_mod_cast ht
-      simp_rw [← mul_div_assoc, ← Finset.sum_div]
-      rw [this]
-      field_simp
-    rw [this, ← Nat.cast_multiset_sum, hsum]
-    norm_num
-  have hnat : (∑ y ∈ Finset.range 137, sv y * a y) = 137 := by
-    have : ((∑ y ∈ Finset.range 137, sv y * a y : ℕ) : ℚ) = 137 := by
-      push_cast
-      simp_rw [ha]
-      exact hident
-    exact_mod_cast this
-  have key : sv 0 * a 0 + (∑ i ∈ Finset.Ico 1 137, sv i * a i) = 137 := by
-    rw [Finset.range_eq_Ico] at hnat
-    rwa [Finset.sum_eq_sum_Ico_succ_bot (by norm_num)] at hnat
-  rw [ha0, show sv 0 = 1 from rfl] at key
-  have h136 : (∑ i ∈ Finset.Ico 1 137, sv i * a i) = 136 := by omega
-  have := ex_sound a hrec 136 0 136 h136
-  rw [ha0, ex_false] at this
-  exact absurd this (by decide)
+  have bound (x) (hx : x ∈ p.parts) : x ≤ 137 := p.parts_sum ▸ Multiset.le_sum_of_mem hx
+  have eqMass : (mass 137 p.parts : ℚ) = ((Nat.factorial 137) : ℚ) * recipFactorialSum p := by
+    unfold mass recipFactorialSum
+    rw [Nat.cast_multiset_sum, Multiset.map_map, ← Multiset.sum_map_mul_left]
+    exact congrArg Multiset.sum (Multiset.map_congr rfl fun x hx => by
+      simp only [Function.comp_apply]
+      rw [Nat.cast_div (Nat.factorial_dvd_factorial (bound x hx)) (by positivity)]
+      ring)
+  rw [hp, mul_one] at eqMass
+  have m : mass 137 p.parts = (Nat.factorial 137) := by exact_mod_cast eqMass
+  have hit := possible_of_parts 137 p.parts fun x hx => ⟨p.parts_pos hx, bound x hx⟩
+  rw [p.parts_sum, m] at hit
+  have miss : possible 137 137 (Nat.factorial 137) = false := by decide
+  rw [miss] at hit
+  contradiction
 
-/-! ## Part 2: every m > 137 is a term -/
+/- Every integer above 137 is a term. -/
+
 
 private def f (y : ℕ) : ℚ := 1 / (y.factorial : ℚ)
 

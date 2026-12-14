@@ -29,14 +29,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a289027.main) := by
   intro h
   have hp : W 2 = 1 := firstLetters 2 (by decide)
   have hc : Nat.count (fun i => W i = 1) 2 = 0 := by
-    rw [Nat.count_eq_card_filter_range]
-    have he : (Finset.range 2).filter (fun i => W i = 1) = ∅ := by
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.notMem_empty, iff_false]
-      rintro ⟨hi, ha⟩
-      have he := firstLetters i (by omega)
-      interval_cases i <;> simp_all
-    rw [he, Finset.card_empty]
+    have h0 := firstLetters 0 (by decide)
+    have h1 := firstLetters 1 (by decide)
+    norm_num [Nat.count_succ, h0, h1]
   have ht := Nat.nth_count (p := fun i => W i = 1) hp
   rw [hc] at ht
   have ha : a 1 = 3 := by

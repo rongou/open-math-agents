@@ -1,67 +1,63 @@
 import OMAReductions.R_DirichletCharacter_simple_prop_one_hundred_R1_H2_R1
+import Mathlib
 
-open ZetaZeros Filter Asymptotics
+/-!
+# DirichletCharacter.simple_prop_one_hundred.R1.H2.R1.H1
 
-theorem OMA.solution :
-    OMA.R_DirichletCharacter_simple_prop_one_hundred_R1_H2_R1.H1 := by
-  intro hcore M _ χ hprim
-  let o : ℝ → ℝ := fun T =>
-    if N (DirichletCharacter.LFunction χ) T (2 * T) = 0 then 0
-    else max 0 (1 - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) /
-      (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ))
-  refine ⟨o, ?_, ?_⟩
-  · rw [Asymptotics.isLittleO_iff]
-    intro c hc
-    obtain ⟨k0, hk0⟩ := exists_nat_gt (1 / c)
-    set k : ℕ := max k0 1
-    have hk1 : 1 ≤ k := le_max_right _ _
-    have hk_pos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast (by omega : 0 < k)
-    obtain ⟨T₀, hT₀⟩ := hcore M χ hprim k hk1
-    refine eventually_atTop.mpr ⟨T₀, fun T hT => ?_⟩
-    simp only [Pi.one_apply, Real.norm_eq_abs, abs_one, mul_one]
-    dsimp only [o]
-    split_ifs with hN0
-    · rw [abs_zero]
-      exact hc.le
-    · have hN_pos : (0 : ℝ) < (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by
-        exact_mod_cast Nat.pos_of_ne_zero hN0
-      have hR : ((k : ℝ) - 1) * (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) ≤
-          (k : ℝ) * (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by
-        have hsub : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by rw [Nat.cast_sub hk1]; norm_num
-        rw [← hsub]
-        exact_mod_cast hT₀ T hT
-      have hdiv := div_le_div_of_nonneg_right hR (mul_pos hk_pos hN_pos).le
-      have hL : ((k : ℝ) - 1) * (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) /
-          ((k : ℝ) * (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) = 1 - 1 / (k : ℝ) := by
-        field_simp [hk_pos.ne', hN_pos.ne']
-      have hRHS : (k : ℝ) * (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) /
-          ((k : ℝ) * (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) =
-          (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) /
-            (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by
-        field_simp [hk_pos.ne', hN_pos.ne']
-      have hle1 : 1 - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) /
-          (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) ≤ 1 / (k : ℝ) := by
-        linarith
-      have hlt : 1 / (k : ℝ) < c := by
-        rw [div_lt_iff₀ hk_pos]
-        have hk0' : 1 / c < (k : ℝ) := lt_of_lt_of_le hk0 (by exact_mod_cast le_max_left k0 1)
-        have := (div_lt_iff₀ hc).mp hk0'
-        linarith
-      rw [abs_of_nonneg (le_max_left _ _)]
-      exact max_le hc.le (le_trans hle1 hlt.le)
-  · intro T _
-    dsimp only [o]
-    split_ifs with hN0
-    · rw [hN0, Nat.cast_zero, mul_zero]
-      exact Nat.cast_nonneg _
-    · have hN_pos : (0 : ℝ) < (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by
-        exact_mod_cast Nat.pos_of_ne_zero hN0
-      have h1 : 1 - max 0 (1 - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) /
-          (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) ≤
-          (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) /
-            (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by
-        have := le_max_right (0 : ℝ) (1 - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) /
-          (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ))
-        linarith
-      have hmul := mul_le_mul_of_nonneg_right h1 hN_pos.le
-      rwa [div_mul_cancel₀ _ hN_pos.ne'] at hmul
+Take `o T = max 0 ((N - Nd) / N)` (with `x / 0 = 0`). Then `(1 - o T) N ≤ Nd` for every `T`, and
+`(k - 1) N ≤ k Nd` for large `T` gives `0 ≤ o T ≤ 1 / k`, so `o → 0`.
+-/
+
+open ZetaZeros Filter Asymptotics Topology
+
+namespace OMAdirH1
+
+lemma frac_le (k a b : ℕ) (hk : 1 ≤ k) (h : (k - 1) * a ≤ k * b) :
+    ((a : ℝ) - b) / a ≤ 1 / k := by
+  rcases Nat.eq_zero_or_pos a with ha | ha
+  · subst ha; simp only [Nat.cast_zero, zero_sub, div_zero]; positivity
+  have ha' : (0 : ℝ) < a := by exact_mod_cast ha
+  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
+  have hr : ((k - 1 : ℕ) : ℝ) * a ≤ k * b := by exact_mod_cast h
+  rw [Nat.cast_sub hk, Nat.cast_one] at hr
+  rw [div_le_div_iff₀ ha' hk']
+  nlinarith
+
+lemma bound (a b : ℕ) : (1 - max 0 (((a : ℝ) - b) / a)) * a ≤ b := by
+  rcases Nat.eq_zero_or_pos a with ha | ha
+  · subst ha; simp
+  have ha' : (0 : ℝ) < a := by exact_mod_cast ha
+  rcases le_total (((a : ℝ) - b) / a) 0 with h | h
+  · rw [max_eq_left h]
+    rw [div_nonpos_iff] at h
+    rcases h with ⟨_, h2⟩ | ⟨h1, _⟩
+    · linarith
+    · linarith
+  · rw [max_eq_right h]
+    have : (1 - ((a : ℝ) - b) / a) * a = b := by field_simp; ring
+    rw [this]
+
+end OMAdirH1
+
+theorem OMA.solution : OMA.R_DirichletCharacter_simple_prop_one_hundred_R1_H2_R1.H1 := by
+  intro h M _ χ hχ
+  refine ⟨fun T => max 0 (((N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)
+      - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ))
+      / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)), ?_, fun T _ => OMAdirH1.bound _ _⟩
+  show _ =o[atTop] (fun _ => (1 : ℝ))
+  rw [Asymptotics.isLittleO_one_iff, Metric.tendsto_atTop]
+  intro δ hδ
+  obtain ⟨k, hk⟩ := exists_nat_gt (1 / δ)
+  have hk0 : (0 : ℝ) < k := lt_trans (by positivity) hk
+  have hk1 : 1 ≤ k := by
+    have : 0 < k := by exact_mod_cast hk0
+    omega
+  have h1k : 1 / (k : ℝ) < δ := by
+    rw [div_lt_iff₀ hk0]
+    rw [div_lt_iff₀ hδ] at hk
+    linarith
+  obtain ⟨T₀, hT₀⟩ := h M χ hχ k hk1
+  refine ⟨T₀, fun T hT => ?_⟩
+  have hf := OMAdirH1.frac_le k _ _ hk1 (hT₀ T hT)
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (le_max_left _ _)]
+  exact max_lt hδ (by linarith)

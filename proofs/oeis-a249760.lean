@@ -21,7 +21,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a249760.main := by
     rw [ArithmeticFunction.sigma_one_apply_prime_pow Nat.prime_two]; exact hg e
   have he : e ≠ 0 := by
     rintro rfl
-    simp only [pow_zero, one_mul] at hk hs
+    simp at hk hs
     have h2 := hk.even_iff.mp hr.add_one
     have hr1 : r = 1 := by omega
     subst hr1
@@ -32,7 +32,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a249760.main := by
     rcases hs with ⟨_, h⟩ | ⟨_, h⟩
     · have hsub : ({1, r} : Finset ℕ) ⊆ r.divisors := by
         intro x hx
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        simp at hx
         rcases hx with rfl | rfl <;> simp [hr.pos.ne']
       have hle := Finset.sum_le_sum_of_subset (f := fun d => d) hsub
       rw [Finset.sum_pair (Ne.symm hne), ← ArithmeticFunction.sigma_one_apply, h] at hle
@@ -42,7 +42,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a249760.main := by
       rw [pow_succ, h] at h2e
       omega
   subst hr1
-  simp only [mul_one] at hk hs ⊢
+  simp at hk hs ⊢
   constructor
   · obtain ⟨m, hm⟩ := Nat.pow_of_pow_add_prime (by norm_num) he hk
     exact ⟨m, by rw [hm]; rfl⟩

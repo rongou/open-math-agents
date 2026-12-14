@@ -7,8 +7,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_228811.main := by
   intro α R _ _ _ π1 X
   refine ⟨?_, ?_⟩
   · unfold generalizedCycleIndex cycleIndexEval
-    simp only [Finset.univ_unique, Finset.prod_singleton, Multiset.map_const',
-      Multiset.prod_replicate, numCycles]
+    simp [Multiset.prod_replicate, numCycles]
     exact Fintype.sum_equiv (Equiv.mulRight π1) _ _ (fun π => rfl)
   · intro π2 c1 c2
     constructor

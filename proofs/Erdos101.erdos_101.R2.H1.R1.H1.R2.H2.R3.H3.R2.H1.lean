@@ -1,9 +1,9 @@
 import OMAReductions.R_Erdos101_erdos_101_R2_H1_R1_H1_R2_H2_R3_H3_R2
 import Mathlib
-namespace OMAProof84366H1
 open EuclideanGeometry
 open scoped Classical
-theorem main : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R2_H2_R3_H3_R2.H1 := by
+
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R2_H2_R3_H3_R2.H1 := by
   intro S S1 S2 S3 hd T' hinj hT
   obtain ⟨h12, h13, h23⟩ := hd
   have keyA : ∀ x ∈ T', line[ℝ, (x.1 : ℝ²), (x.2.1 : ℝ²)] = line[ℝ, (x.1 : ℝ²), (x.2.2 : ℝ²)] := by
@@ -41,7 +41,3 @@ theorem main : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R2_H2_R3_H3_R2.H1 := by
     apply hinj he he'
     show line[ℝ, (e.1 : ℝ²), (e.2.1 : ℝ²)] = line[ℝ, (e'.1 : ℝ²), (e'.2.1 : ℝ²)]
     rw [keyB e he, keyB e' he', h.1, h.2]
-
-end OMAProof84366H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R2_H2_R3_H3_R2.H1 := OMAProof84366H1.main

@@ -6,15 +6,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_20351.main := by
   intro E _ _ _ π hsurj
   obtain ⟨x, hx⟩ := hsurj (ContinuousMap.const (dualUnitBall E) (1 : ℝ))
   have hx0 : x ≠ 0 := by
-    intro h0
-    subst h0
-    have hzero : (0 : C(dualUnitBall E, ℝ)) = ContinuousMap.const (dualUnitBall E) (1 : ℝ) := by
-      simpa using hx
-    have hmem : (0 : WeakDual ℝ E) ∈
-        WeakDual.toStrongDual (𝕜 := ℝ) (E := E) ⁻¹' Metric.closedBall (0 : StrongDual ℝ E) 1 := by
-      simp [Metric.mem_closedBall]
-    have hev := congrArg (fun u : C(dualUnitBall E, ℝ) => u ⟨0, hmem⟩) hzero
-    norm_num at hev
+    rintro rfl
+    simpa using congrArg (fun u : C(dualUnitBall E, ℝ) => u ⟨0, by simp [Metric.mem_closedBall]⟩) hx
   obtain ⟨g, hgnorm, hgx⟩ := exists_dual_vector ℝ x (norm_ne_zero_iff.mpr hx0)
   have hfmem : StrongDual.toWeakDual (-g) ∈
       WeakDual.toStrongDual (𝕜 := ℝ) (E := E) ⁻¹' Metric.closedBall (0 : StrongDual ℝ E) 1 := by

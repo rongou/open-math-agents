@@ -1,28 +1,22 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H2_R1_H1_R3
 
--- Step Erdos1052.erdos_1052.R2.H2.R3.H2.R2.H2.R1.H1.R3.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H2.R3.H2.R2.H2.R1.H1.R3
--- Credit: @dogaozden
+-- Shorter proof. Credit: @mhismail3, porting the merged proof of the identical statement
+-- Erdos1052.erdos_1052.R1.H2.R3.H2.R2.H2.
 
-open EuclideanGeometry 
-open scoped BigOperators Classical
+open Finset
 
-private lemma od_m3 (p e : ℕ) (h : p % 3 = 2 ∧ Odd e) : 3 ∣ 1 + p ^ e := by
-  obtain ⟨h2, s, rfl⟩ := h
-  have h4 : 4 ^ s % 3 = 1 := by (rw [Nat.pow_mod]) <;> norm_num
-  have hm : p ^ (2 * s + 1) % 3 = 2 := by
-    rw [Nat.pow_mod, h2, pow_succ, pow_mul]
-    norm_num
-    omega
-  exact Nat.dvd_of_mod_eq_zero (by omega)
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H2_R1_H1_R3.H1 := by
-  unfold OMA.R_Erdos1052_erdos_1052_R2_H2_R3_H2_R2_H2_R1_H1_R3.H1
   intro P e
-  have hdvd1 : 3 ^ (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card ∣
-      ∏ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), (1 + p ^ e p) := by
-    rw [← Finset.prod_const]
-    exact Finset.prod_dvd_prod_of_dvd _ _ (fun p hp => od_m3 p (e p) (Finset.mem_filter.mp hp).2)
-  have hdvd2 : ∏ p ∈ P.filter (fun p => p % 3 = 2 ∧ Odd (e p)), (1 + p ^ e p) ∣
-      ∏ p ∈ P, (1 + p ^ e p) := Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset _ _)
-  have hne : ∏ p ∈ P, (1 + p ^ e p) ≠ 0 := Finset.prod_ne_zero_iff.mpr (fun p _ => by omega)
-  exact (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_three hne).mp (hdvd1.trans hdvd2)
+  classical
+  have hd (p : ℕ) (h : p%3=2 ∧ Odd (e p)) : 3 ∣ 1+p^e p := by
+    obtain ⟨hp,k,hk⟩ := h
+    rw [Nat.dvd_iff_mod_eq_zero,Nat.add_mod,Nat.pow_mod p,hp,hk,pow_succ,Nat.mul_mod,pow_mul,Nat.pow_mod (a:=2^2)]
+    norm_num
+  rw [Nat.factorization_prod (fun p hp => by positivity), Finsupp.finsetSum_apply]
+  rw [Finset.card_eq_sum_ones, Finset.sum_filter]
+  apply Finset.sum_le_sum
+  intro p hp
+  split_ifs with h
+  · exact (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp (hd p h)
+  · exact Nat.zero_le _

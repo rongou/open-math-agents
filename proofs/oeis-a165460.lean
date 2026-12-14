@@ -1,239 +1,125 @@
 import OMAStatements.S_oeis_a165460
--- Credit: @LordMike. Shortened from the proof by @Volkopat.
-import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
-import Mathlib.Tactic
+import Mathlib.Tactic.NormNum.LegendreSymbol
+
+namespace R
 open Finset
 
+def f (N i : ℕ) : ℤ := jacobiSym i (12 * N + 7)
 
-namespace OMA.P_oeis_a165460
+def A0 (N : ℕ) : ℤ := ∑ i ∈ range (2 * N + 2), f N i
+def A1 (N : ℕ) : ℤ := ∑ t ∈ range (2 * N + 1), f N (2 * N + 2 + t)
+def A2 (N : ℕ) : ℤ := ∑ t ∈ range (2 * N + 1), f N (4 * N + 3 + t)
+def S4 (N : ℕ) : ℤ := ∑ i ∈ range (4 * N + 3), f N i
+def S6 (N : ℕ) : ℤ := ∑ i ∈ range (6 * N + 4), f N i
 
-open OMA.S_oeis_a165460
+theorem split2 (g : ℕ → ℤ) (k : ℕ) :
+    ∑ i ∈ range (2 * k + 1), g i =
+      ∑ t ∈ range (k + 1), g (2 * t) + ∑ t ∈ range k, g (2 * t + 1) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [show 2 * (k + 1) + 1 = 2 * k + 1 + 1 + 1 by ring, Finset.sum_range_succ g (2 * k + 1 + 1),
+      Finset.sum_range_succ g (2 * k + 1), ih, Finset.sum_range_succ (fun t => g (2 * t)) (k + 1),
+      Finset.sum_range_succ (fun t => g (2 * t + 1)) k, show 2 * (k + 1) = 2 * k + 1 + 1 by ring]
+    ring
 
-private def Jsum (n k : ℕ) : ℤ :=
-  ∑ i ∈ range (k + 1), jacobiSym (i : ℤ) (12 * n + 7)
+theorem split3 (g : ℕ → ℤ) (k : ℕ) :
+    ∑ i ∈ range (3 * k + 1), g i =
+      ∑ t ∈ range (k + 1), g (3 * t) + ∑ t ∈ range k, g (3 * t + 1) +
+        ∑ t ∈ range k, g (3 * t + 2) := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [show 3 * (k + 1) + 1 = 3 * k + 1 + 1 + 1 + 1 by ring,
+      Finset.sum_range_succ g (3 * k + 1 + 1 + 1), Finset.sum_range_succ g (3 * k + 1 + 1),
+      Finset.sum_range_succ g (3 * k + 1), ih, Finset.sum_range_succ (fun t => g (3 * t)) (k + 1),
+      Finset.sum_range_succ (fun t => g (3 * t + 1)) k,
+      Finset.sum_range_succ (fun t => g (3 * t + 2)) k,
+      show 3 * (k + 1) = 3 * k + 1 + 1 + 1 by ring, show 3 * k + 2 = 3 * k + 1 + 1 by ring]
+    ring
 
-private lemma jacobi_neg_sub (n : ℕ) (x : ℤ) :
-    jacobiSym ((12 * n + 7 : ℕ) - x) (12 * n + 7) = -jacobiSym x (12 * n + 7) := by
-  have hodd : Odd (12 * n + 7) := ⟨6 * n + 3, by omega⟩
-  have hneg : jacobiSym (-1) (12 * n + 7) = -1 := by
-    rw [jacobiSym.at_neg_one hodd]
-    have hc : ((12 * n + 7 : ℕ) : ZMod 4) = 3 := by
-      have : 12 * n + 7 = 4 * (3 * n + 1) + 3 := by omega
-      rw [this]; push_cast; rw [show (4 : ZMod 4) = 0 by decide]; simp
-    rw [hc]; decide
-  have h1 : (((12 * n + 7 : ℕ) : ℤ) - x) % ((12 * n + 7 : ℕ) : ℤ) = (-x) % ((12 * n + 7 : ℕ) : ℤ) := by
-    rw [show ((12 * n + 7 : ℕ) : ℤ) - x = -x + ((12 * n + 7 : ℕ) : ℤ) by ring, Int.add_emod_right]
-  rw [jacobiSym.mod_left' h1, show -x = (-1 : ℤ) * x by ring, jacobiSym.mul_left, hneg]
+theorem f2 (N t : ℕ) : f N (2 * t) = jacobiSym 2 (12 * N + 7) * f N t := by
+  unfold f; push_cast; exact jacobiSym.mul_left _ _ _
+
+theorem f3 (N t : ℕ) : f N (3 * t) = -f N t := by
+  unfold f; push_cast
+  rw [jacobiSym.mul_left, jacobiSym.mod_right 3 (b := 12 * N + 7) ⟨6 * N + 3, by ring⟩,
+    show 4 * (3 : ℤ).natAbs = 12 from rfl, show (12 * N + 7) % 12 = 7 by omega]
+  norm_num
+
+theorem f_neg (N a b : ℕ) (h : a + b = 12 * N + 7) : f N a = -f N b := by
+  unfold f
+  have hm : (a : ℤ) % ((12 * N + 7 : ℕ) : ℤ) = (-(b : ℤ)) % ((12 * N + 7 : ℕ) : ℤ) := by
+    rw [show (a : ℤ) = -b + ((12 * N + 7 : ℕ) : ℤ) by push_cast; omega, Int.add_emod_right]
+  rw [jacobiSym.mod_left' hm, jacobiSym.neg _ (b := 12 * N + 7) ⟨6 * N + 3, by ring⟩,
+    ZMod.χ₄_nat_three_mod_four (n := 12 * N + 7) (by omega)]
   ring
 
-private lemma jacobi_sub_m (n : ℕ) (x : ℤ) :
-    jacobiSym (x - (12 * n + 7 : ℕ)) (12 * n + 7) = jacobiSym x (12 * n + 7) := by
-  exact jacobiSym.mod_left' (Int.sub_emod_right x ((12 * n + 7 : ℕ) : ℤ))
+theorem f_per (N a b : ℕ) (h : a + (12 * N + 7) = b) : f N b = f N a := by
+  unfold f
+  exact jacobiSym.mod_left' (by rw [show (b : ℤ) = a + ((12 * N + 7 : ℕ) : ℤ) by push_cast; omega,
+    Int.add_emod_right])
 
-private lemma jacobi_three (n : ℕ) : jacobiSym 3 (12 * n + 7) = -1 := by
-  have hqr := jacobiSym.quadratic_reciprocity_three_mod_four (by decide : 3 % 4 = 3)
-    (by omega : (12 * n + 7) % 4 = 3)
-  rw [show (3 : ℤ) = ((3 : ℕ) : ℤ) by rfl, hqr]
-  have hmod : ((12 * n + 7 : ℕ) : ℤ) % ((3 : ℕ) : ℤ) = (1 : ℤ) % ((3 : ℕ) : ℤ) := by omega
-  rw [jacobiSym.mod_left' hmod, jacobiSym.one_left]
+theorem c2 (N : ℕ) : jacobiSym 2 (12 * N + 7) = if N % 2 = 0 then 1 else -1 := by
+  rw [jacobiSym.at_two (b := 12 * N + 7) ⟨6 * N + 3, by ring⟩, ZMod.χ₈_nat_eq_if_mod_eight]
+  split_ifs <;> omega
 
-private lemma jacobi_two_even (k : ℕ) : jacobiSym 2 (12 * (2 * k) + 7) = 1 := by
-  have hodd : Odd (12 * (2 * k) + 7) := ⟨12 * k + 3, by omega⟩
-  rw [jacobiSym.at_two hodd]
-  have hc : ((12 * (2 * k) + 7 : ℕ) : ZMod 8) = 7 := by
-    have : 12 * (2 * k) + 7 = 8 * (3 * k) + 7 := by omega
-    rw [this]; push_cast; rw [show (8 : ZMod 8) = 0 by decide]; simp
-  rw [hc]; decide
+theorem core (N : ℕ) : S4 N = A0 N + A1 N ∧ S6 N = S4 N + A2 N ∧
+    S4 N = jacobiSym 2 (12 * N + 7) * (A0 N - A2 N) ∧
+    S6 N = -(A0 N - A1 N + A2 N) := by
+  have h2 := split2 (f N) (2 * N + 1)
+  have h3 := split3 (f N) (2 * N + 1)
+  rw [show 2 * (2 * N + 1) + 1 = 4 * N + 3 by ring, show 2 * N + 1 + 1 = 2 * N + 2 by ring] at h2
+  rw [show 3 * (2 * N + 1) + 1 = 6 * N + 4 by ring, show 2 * N + 1 + 1 = 2 * N + 2 by ring] at h3
+  unfold S4 S6 A0 A1 A2
+  refine ⟨by rw [show 4 * N + 3 = (2 * N + 2) + (2 * N + 1) by ring, Finset.sum_range_add],
+    by rw [show 6 * N + 4 = (4 * N + 3) + (2 * N + 1) by ring, Finset.sum_range_add], ?_, ?_⟩
+  · rw [h2, mul_sub, Finset.mul_sum, Finset.mul_sum, sub_eq_add_neg,
+      ← Finset.sum_range_reflect (fun t => f N (2 * t + 1)) (2 * N + 1)]
+    congr 1
+    · exact Finset.sum_congr rfl fun t _ => f2 N t
+    · rw [← Finset.sum_neg_distrib]
+      refine Finset.sum_congr rfl fun t ht => ?_
+      rw [Finset.mem_range] at ht
+      show f N (2 * (2 * N + 1 - 1 - t) + 1) = _
+      rw [f_neg N (2 * (2 * N + 1 - 1 - t) + 1) (2 * (4 * N + 3 + t)) (by omega), f2]
+  · have e1 : ∀ t ∈ range (2 * N + 1), f N (3 * (2 * N + 1 - 1 - t) + 1) = f N (2 * N + 2 + t) :=
+      fun t ht => by
+        rw [Finset.mem_range] at ht
+        rw [f_neg N (3 * (2 * N + 1 - 1 - t) + 1) (3 * (2 * N + 2 + t)) (by omega), f3, neg_neg]
+    have e2 : ∀ t, f N (3 * t + 2) = -f N (4 * N + 3 + t) := fun t => by
+      rw [← f_per N (3 * t + 2) (3 * (4 * N + 3 + t)) (by omega), f3]
+    rw [h3, ← Finset.sum_range_reflect (fun t => f N (3 * t + 1)) (2 * N + 1),
+      Finset.sum_congr rfl e1]
+    simp only [f3, e2, Finset.sum_neg_distrib]
+    ring
 
-private lemma jacobi_two_odd (k : ℕ) : jacobiSym 2 (12 * (2 * k + 1) + 7) = -1 := by
-  have hodd : Odd (12 * (2 * k + 1) + 7) := ⟨12 * k + 9, by omega⟩
-  rw [jacobiSym.at_two hodd]
-  have hc : ((12 * (2 * k + 1) + 7 : ℕ) : ZMod 8) = 3 := by
-    have : 12 * (2 * k + 1) + 7 = 8 * (3 * k + 2) + 3 := by omega
-    rw [this]; push_cast; rw [show (8 : ZMod 8) = 0 by decide]; simp
-  rw [hc]; decide
-
-private lemma sum_range_eq_Icc (n k : ℕ) :
-    ∑ i ∈ range (k + 1), jacobiSym (i : ℤ) (12 * n + 7) =
-      ∑ i ∈ Icc 1 k, jacobiSym (i : ℤ) (12 * n + 7) := by
-  have hsplit : range (k + 1) = insert 0 (Icc 1 k) := by
-    ext x; simp only [mem_range, mem_insert, mem_Icc]; omega
-  have h0 : 0 ∉ Icc 1 k := by simp
-  rw [hsplit, sum_insert h0, Nat.cast_zero, jacobiSym.zero_left (by omega : 1 < 12 * n + 7), zero_add]
-
-private lemma jacobi_bridge_relations (n : ℕ) :
-    let A := Jsum n (2 * n + 1)
-    let S13 := Jsum n (4 * n + 2)
-    let S12 := Jsum n (6 * n + 3)
-    S13 = S12 + A ∧ S13 = jacobiSym 2 (12 * n + 7) * (2 * A) := by
-  dsimp only [Jsum]
-  rw [sum_range_eq_Icc, sum_range_eq_Icc, sum_range_eq_Icc]
-  set m : ℕ := 12 * n + 7
-  set A : ℤ := ∑ i ∈ Icc 1 (2 * n + 1), jacobiSym (i : ℤ) m
-  set B : ℤ := ∑ i ∈ Icc (2 * n + 2) (4 * n + 2), jacobiSym (i : ℤ) m
-  set C : ℤ := ∑ i ∈ Icc (4 * n + 3) (6 * n + 3), jacobiSym (i : ℤ) m
-  have hAB : ∑ i ∈ Icc 1 (4 * n + 2), jacobiSym (i : ℤ) m = A + B := by
-    have hu : Icc 1 (4 * n + 2) = Icc 1 (2 * n + 1) ∪ Icc (2 * n + 2) (4 * n + 2) := by
-      ext x; simp only [mem_Icc, mem_union]; omega
-    have hd : Disjoint (Icc 1 (2 * n + 1)) (Icc (2 * n + 2) (4 * n + 2)) := by
-      rw [disjoint_left]; intro x h1 h2; rw [mem_Icc] at h1 h2; omega
-    rw [hu, sum_union hd]
-  have hABC : ∑ i ∈ Icc 1 (6 * n + 3), jacobiSym (i : ℤ) m = A + B + C := by
-    have hu : Icc 1 (6 * n + 3) = Icc 1 (4 * n + 2) ∪ Icc (4 * n + 3) (6 * n + 3) := by
-      ext x; simp only [mem_Icc, mem_union]; omega
-    have hd : Disjoint (Icc 1 (4 * n + 2)) (Icc (4 * n + 3) (6 * n + 3)) := by
-      rw [disjoint_left]; intro x h1 h2; rw [mem_Icc] at h1 h2; omega
-    rw [hu, sum_union hd, hAB]
-  rw [hAB, hABC]
-  -- Mod 3 partition of Icc 1 (6*n+3)
-  let I3 := Icc 1 (6 * n + 3)
-  let M0 := I3.filter (fun k => k % 3 = 0)
-  let M1 := I3.filter (fun k => k % 3 = 1)
-  let M2 := I3.filter (fun k => k % 3 = 2)
-  have hpart3 : ∑ k ∈ I3, jacobiSym (k : ℤ) m =
-      (∑ k ∈ M0, jacobiSym (k : ℤ) m) + (∑ k ∈ M1, jacobiSym (k : ℤ) m) +
-      (∑ k ∈ M2, jacobiSym (k : ℤ) m) := by
-    have hu : I3 = M0 ∪ M1 ∪ M2 := by
-      ext k; simp only [M0, M1, M2, mem_union, mem_filter]
-      by_cases hk : k ∈ I3 <;> simp [hk]; omega
-    have hd01 : Disjoint M0 M1 := disjoint_left.mpr (fun k h1 h2 => by
-      simp only [M0, M1, mem_filter] at h1 h2; omega)
-    have hd012 : Disjoint (M0 ∪ M1) M2 := disjoint_left.mpr (fun k h1 h2 => by
-      simp only [M0, M1, M2, mem_union, mem_filter] at h1 h2; omega)
-    rw [hu, sum_union hd012, sum_union hd01]
-  have hM0 : ∑ k ∈ M0, jacobiSym (k : ℤ) m = -A := by
-    have hbij : ∑ i ∈ Icc 1 (2 * n + 1), jacobiSym ((3 * i : ℕ) : ℤ) m =
-        ∑ k ∈ M0, jacobiSym (k : ℤ) m := by
-      apply sum_bij (fun i _ => 3 * i)
-      · intro i hi; simp only [M0, I3, mem_filter, mem_Icc] at hi ⊢; omega
-      · intro i1 _ i2 _ h; omega
-      · intro k hk; simp only [M0, I3, mem_filter, mem_Icc] at hk
-        exact ⟨k / 3, mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
-      · intro i _; rfl
-    rw [← hbij]
-    calc ∑ i ∈ Icc 1 (2 * n + 1), jacobiSym ((3 * i : ℕ) : ℤ) m
-        = ∑ i ∈ Icc 1 (2 * n + 1), (jacobiSym 3 m * jacobiSym (i : ℤ) m) := by
-          apply sum_congr rfl; intro i _; push_cast; exact jacobiSym.mul_left 3 (i : ℤ) m
-      _ = jacobiSym 3 m * A := by rw [← mul_sum]
-      _ = -A := by rw [jacobi_three n]; ring
-  have hM1 : ∑ k ∈ M1, jacobiSym (k : ℤ) m = B := by
-    have hbij : ∑ i ∈ Icc (2 * n + 2) (4 * n + 2), jacobiSym ((m - 3 * i : ℕ) : ℤ) m =
-        ∑ k ∈ M1, jacobiSym (k : ℤ) m := by
-      apply sum_bij (fun i _ => m - 3 * i)
-      · intro i hi; simp only [M1, I3, mem_filter, mem_Icc] at hi ⊢; omega
-      · intro i1 h1 i2 h2 h; rw [mem_Icc] at h1 h2; omega
-      · intro k hk; simp only [M1, I3, mem_filter, mem_Icc] at hk
-        exact ⟨(m - k) / 3, mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
-      · intro i _; rfl
-    rw [← hbij]
-    calc ∑ i ∈ Icc (2 * n + 2) (4 * n + 2), jacobiSym ((m - 3 * i : ℕ) : ℤ) m
-        = ∑ i ∈ Icc (2 * n + 2) (4 * n + 2), (-jacobiSym 3 m * jacobiSym (i : ℤ) m) := by
-          apply sum_congr rfl; intro i hi
-          rw [mem_Icc] at hi
-          have hsub : ((m - 3 * i : ℕ) : ℤ) = (m : ℤ) - (3 * (i : ℤ)) := by omega
-          rw [hsub, jacobi_neg_sub n (3 * (i : ℤ)), jacobiSym.mul_left]; ring
-      _ = (-jacobiSym 3 m) * B := by rw [← mul_sum]
-      _ = B := by rw [jacobi_three n]; ring
-  have hM2 : ∑ k ∈ M2, jacobiSym (k : ℤ) m = -C := by
-    have hbij : ∑ i ∈ Icc (4 * n + 3) (6 * n + 3), jacobiSym ((3 * i - m : ℕ) : ℤ) m =
-        ∑ k ∈ M2, jacobiSym (k : ℤ) m := by
-      apply sum_bij (fun i _ => 3 * i - m)
-      · intro i hi; simp only [M2, I3, mem_filter, mem_Icc] at hi ⊢; omega
-      · intro i1 h1 i2 h2 h; rw [mem_Icc] at h1 h2; omega
-      · intro k hk; simp only [M2, I3, mem_filter, mem_Icc] at hk
-        exact ⟨(k + m) / 3, mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
-      · intro i _; rfl
-    rw [← hbij]
-    calc ∑ i ∈ Icc (4 * n + 3) (6 * n + 3), jacobiSym ((3 * i - m : ℕ) : ℤ) m
-        = ∑ i ∈ Icc (4 * n + 3) (6 * n + 3), (jacobiSym 3 m * jacobiSym (i : ℤ) m) := by
-          apply sum_congr rfl; intro i hi
-          rw [mem_Icc] at hi
-          have hsub : ((3 * i - m : ℕ) : ℤ) = (3 * (i : ℤ)) - (m : ℤ) := by omega
-          rw [hsub, jacobi_sub_m n (3 * (i : ℤ)), jacobiSym.mul_left]
-      _ = jacobiSym 3 m * C := by rw [← mul_sum]
-      _ = -C := by rw [jacobi_three n]; ring
-  have hC : C = -A := by
-    have h := hABC.symm.trans hpart3
-    rw [hM0, hM1, hM2] at h
-    linarith
-  -- Mod 2 partition of Icc 1 (4*n+2)
-  let I2 := Icc 1 (4 * n + 2)
-  let E0 := I2.filter (fun k => k % 2 = 0)
-  let E1 := I2.filter (fun k => k % 2 = 1)
-  have hpart2 : ∑ k ∈ I2, jacobiSym (k : ℤ) m =
-      (∑ k ∈ E0, jacobiSym (k : ℤ) m) + (∑ k ∈ E1, jacobiSym (k : ℤ) m) := by
-    have hu : I2 = E0 ∪ E1 := by
-      ext k; simp only [E0, E1, mem_union, mem_filter]
-      by_cases hk : k ∈ I2 <;> simp [hk]; omega
-    have hd : Disjoint E0 E1 := disjoint_left.mpr (fun k h1 h2 => by
-      simp only [E0, E1, mem_filter] at h1 h2; omega)
-    rw [hu, sum_union hd]
-  have hE0 : ∑ k ∈ E0, jacobiSym (k : ℤ) m = jacobiSym 2 m * A := by
-    have hbij : ∑ i ∈ Icc 1 (2 * n + 1), jacobiSym ((2 * i : ℕ) : ℤ) m =
-        ∑ k ∈ E0, jacobiSym (k : ℤ) m := by
-      apply sum_bij (fun i _ => 2 * i)
-      · intro i hi; simp only [E0, I2, mem_filter, mem_Icc] at hi ⊢; omega
-      · intro i1 _ i2 _ h; omega
-      · intro k hk; simp only [E0, I2, mem_filter, mem_Icc] at hk
-        exact ⟨k / 2, mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
-      · intro i _; rfl
-    rw [← hbij]
-    calc ∑ i ∈ Icc 1 (2 * n + 1), jacobiSym ((2 * i : ℕ) : ℤ) m
-        = ∑ i ∈ Icc 1 (2 * n + 1), (jacobiSym 2 m * jacobiSym (i : ℤ) m) := by
-          apply sum_congr rfl; intro i _; push_cast; exact jacobiSym.mul_left 2 (i : ℤ) m
-      _ = jacobiSym 2 m * A := by rw [← mul_sum]
-  have hE1 : ∑ k ∈ E1, jacobiSym (k : ℤ) m = -jacobiSym 2 m * C := by
-    have hbij : ∑ i ∈ Icc (4 * n + 3) (6 * n + 3), jacobiSym ((m - 2 * i : ℕ) : ℤ) m =
-        ∑ k ∈ E1, jacobiSym (k : ℤ) m := by
-      apply sum_bij (fun i _ => m - 2 * i)
-      · intro i hi; simp only [E1, I2, mem_filter, mem_Icc] at hi ⊢; omega
-      · intro i1 h1 i2 h2 h; rw [mem_Icc] at h1 h2; omega
-      · intro k hk; simp only [E1, I2, mem_filter, mem_Icc] at hk
-        exact ⟨(m - k) / 2, mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
-      · intro i _; rfl
-    rw [← hbij]
-    calc ∑ i ∈ Icc (4 * n + 3) (6 * n + 3), jacobiSym ((m - 2 * i : ℕ) : ℤ) m
-        = ∑ i ∈ Icc (4 * n + 3) (6 * n + 3), (-jacobiSym 2 m * jacobiSym (i : ℤ) m) := by
-          apply sum_congr rfl; intro i hi
-          rw [mem_Icc] at hi
-          have hsub : ((m - 2 * i : ℕ) : ℤ) = (m : ℤ) - (2 * (i : ℤ)) := by omega
-          rw [hsub, jacobi_neg_sub n (2 * (i : ℤ)), jacobiSym.mul_left]; ring
-      _ = (-jacobiSym 2 m) * C := by rw [← mul_sum]
-  have h2 := hAB.symm.trans hpart2
-  rw [hE0, hE1, hC] at h2
+theorem ev (N : ℕ) (h : N % 2 = 0) : S4 N = 2 * A0 N ∧ S6 N = A0 N := by
+  obtain ⟨a, b, c, d⟩ := core N
+  rw [c2, if_pos h] at c
   constructor <;> linarith
 
-private lemma jacobi_even (k : ℕ) :
-    Jsum (2 * k) (4 * (2 * k) + 2) = 2 * Jsum (2 * k) (2 * (2 * k) + 1) ∧
-    Jsum (2 * k) (6 * (2 * k) + 3) = Jsum (2 * k) (2 * (2 * k) + 1) := by
-  have h := jacobi_bridge_relations (2 * k)
-  dsimp only at h
-  rw [jacobi_two_even k] at h
+theorem od (N : ℕ) (h : N % 2 = 1) : S4 N = -2 * A0 N ∧ S6 N = -3 * A0 N := by
+  obtain ⟨a, b, c, d⟩ := core N
+  rw [c2, if_neg (by omega)] at c
   constructor <;> linarith
 
-private lemma jacobi_odd (k : ℕ) :
-    Jsum (2 * k + 1) (4 * (2 * k + 1) + 2) = -2 * Jsum (2 * k + 1) (2 * (2 * k + 1) + 1) ∧
-    Jsum (2 * k + 1) (6 * (2 * k + 1) + 3) = -3 * Jsum (2 * k + 1) (2 * (2 * k + 1) + 1) := by
-  have h := jacobi_bridge_relations (2 * k + 1)
-  dsimp only at h
-  rw [jacobi_two_odd k] at h
-  constructor <;> linarith
+theorem zi (n : ℕ) : S4 n = 0 ↔ S6 n = 0 := by
+  rcases Nat.mod_two_eq_zero_or_one n with h | h
+  · obtain ⟨a, b⟩ := ev n h; constructor <;> intro <;> linarith
+  · obtain ⟨a, b⟩ := od n h; constructor <;> intro <;> linarith
 
-private lemma prove_main :
-    ∀ n : ℕ, a165460 (2 * n) = 2 * a165605 (2 * n) ∧
-      3 * a165460 (2 * n + 1) = 2 * a165605 (2 * n + 1) := by
-  intro n
-  have h605 : ∀ m : ℕ, a165605 m = Jsum m (6 * m + 3) := by
-    intro m; unfold a165605 a165601 Jsum
-    rw [show 2 * (3 * m + 1) + 2 = 6 * m + 3 + 1 by omega,
-        show 4 * (3 * m + 1) + 3 = 12 * m + 7 by omega]
-  have h460 : ∀ m : ℕ, a165460 m = Jsum m (4 * m + 2) := fun m => rfl
-  rw [h460, h460, h605, h605]
-  have he := jacobi_even n
-  have ho := jacobi_odd n
-  constructor <;> linarith
+theorem e6 (n : ℕ) :
+    ∑ i ∈ range (2 * (3 * n + 1) + 2), jacobiSym i (4 * (3 * n + 1) + 3) = S6 n := by
+  rw [show 2 * (3 * n + 1) + 2 = 6 * n + 4 by ring, show 4 * (3 * n + 1) + 3 = 12 * n + 7 by ring]
+  rfl
 
-end OMA.P_oeis_a165460
+end R
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a165460.main :=
-  OMA.P_oeis_a165460.prove_main
+open OMA.S_oeis_a165460 R in
+theorem OMA.solution : type_of% @OMA.S_oeis_a165460.main := fun n => by
+  have h : ∀ m, a165605 m = S6 m := e6
+  rw [h, h, show a165460 = S4 from rfl]
+  obtain ⟨a, b⟩ := ev (2 * n) (by omega)
+  obtain ⟨c, d⟩ := od (2 * n + 1) (by omega)
+  exact ⟨by linarith, by linarith⟩

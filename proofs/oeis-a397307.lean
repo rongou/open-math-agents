@@ -1,40 +1,40 @@
 import OMAStatements.S_oeis_a397307
-import Mathlib
 
-open OMA.S_oeis_a397307 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a397307.main := by
+namespace OMA.SolA397307
+
+open OMA.S_oeis_a397307
+
+theorem main' : ∀ n : ℕ, 1 ≤ n → a n = (primeRepresentations n).card := by
   intro n _
-  classical
   unfold a exponents primeRepresentations
   apply Finset.card_bij (fun k _ => n - 2 ^ k)
   · intro k hk
     simp only [Finset.mem_filter, Finset.mem_range] at hk ⊢
-    obtain ⟨hk1, hk2, hp⟩ := hk
-    have : 2 ^ k ≤ n := by
-      by_contra h
-      push_neg at h
-      rw [Nat.sub_eq_zero_of_le h.le] at hp
-      exact Nat.not_prime_zero hp
-    exact ⟨Nat.lt_succ_of_le (Nat.sub_le _ _), hp, k, hk1, hk2, by omega⟩
+    obtain ⟨hkn, hk1, hp⟩ := hk
+    have h2 := hp.two_le
+    generalize hm : 2 ^ k = m at h2 hp ⊢
+    refine ⟨by omega, hp, k, hkn, hk1, ?_⟩
+    rw [hm]
+    omega
   · intro k1 hk1 k2 hk2 h
     simp only [Finset.mem_filter, Finset.mem_range] at hk1 hk2
-    have e1 : 2 ^ k1 ≤ n := by
-      by_contra h
-      push_neg at h
-      have := hk1.2.2
-      rw [Nat.sub_eq_zero_of_le h.le] at this
-      exact Nat.not_prime_zero this
-    have e2 : 2 ^ k2 ≤ n := by
-      by_contra h
-      push_neg at h
-      have := hk2.2.2
-      rw [Nat.sub_eq_zero_of_le h.le] at this
-      exact Nat.not_prime_zero this
-    have : 2 ^ k1 = 2 ^ k2 := by omega
-    exact Nat.pow_right_injective le_rfl this
+    have a1 := hk1.2.2.two_le
+    have a2 := hk2.2.2.two_le
+    have : 2 ^ k1 = 2 ^ k2 := by
+      generalize 2 ^ k1 = m1 at *
+      generalize 2 ^ k2 = m2 at *
+      omega
+    exact Nat.pow_right_injective (le_refl 2) this
   · intro p hp
     simp only [Finset.mem_filter, Finset.mem_range] at hp
-    obtain ⟨_, hp, k, hk, hk1, hpk⟩ := hp
-    refine ⟨k, ?_, by omega⟩
+    obtain ⟨_, hpp, k, hk', hk1, hpk⟩ := hp
+    have : n - 2 ^ k = p := by
+      generalize 2 ^ k = m at *
+      omega
+    refine ⟨k, ?_, this⟩
     simp only [Finset.mem_filter, Finset.mem_range]
-    exact ⟨hk, hk1, by rwa [show n - 2 ^ k = p by omega]⟩
+    exact ⟨hk', hk1, this ▸ hpp⟩
+
+end OMA.SolA397307
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a397307.main := OMA.SolA397307.main'

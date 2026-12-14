@@ -1,16 +1,21 @@
 import OMAReductions.R_oeis_a158361_R1
 
-/-- The witness 1 works for every prime except 17; for 17 use 2. -/
+-- Step oeis-a158361.R1.H2: hypothesis H2 of reduction oeis-a158361.R1
+-- Credit: @markgoho
+-- H2 := ∀ q : ℕ, q.Prime → ∃ n : ℕ, (¬ (q : ℤ) ∣ (n : ℤ)) ∧ (¬ (q : ℤ) ∣ (n : ℤ) ^ 4 + 16)
+--
+-- Method: n = 1 gives the value 17, which only the prime 17 divides; for q = 17 take n = 2,
+-- where the value is 32.
+
 theorem OMA.solution : OMA.R_oeis_a158361_R1.H2 := by
   intro q hq
-  by_cases he : q = 17
-  · subst q
+  by_cases h17 : q = 17
+  · subst h17
     exact ⟨2, by norm_num, by norm_num⟩
   · refine ⟨1, ?_, ?_⟩
-    · intro hd
-      have hd' : q ∣ (1 : ℕ) := by exact_mod_cast hd
-      exact hq.ne_one (Nat.dvd_one.mp hd')
-    · intro hd
-      have hd' : q ∣ (17 : ℕ) := by
-        exact_mod_cast (show (q : ℤ) ∣ (17 : ℤ) by simpa using hd)
-      exact he ((Nat.prime_dvd_prime_iff_eq hq (by norm_num : Nat.Prime 17)).mp hd')
+    · intro h
+      have h1 : q ∣ 1 := by exact_mod_cast h
+      exact hq.one_lt.ne' (Nat.dvd_one.mp h1)
+    · intro h
+      have h1 : q ∣ 17 := by exact_mod_cast h
+      exact h17 ((Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h1)

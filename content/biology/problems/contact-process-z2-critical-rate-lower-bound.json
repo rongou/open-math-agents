@@ -1,0 +1,20 @@
+{
+  "id": "contact-process-z2-critical-rate-lower-bound",
+  "title": "Critical infection rate of the contact process (SIS epidemic) on the square lattice: improve the rigorous lower bound 0.362",
+  "statement": "The contact process on $\\mathbb{Z}^2$ is the basic lattice SIS epidemic: each infected site recovers at rate $1$, and each healthy site $i$ becomes infected at rate $\\lambda n_i$, where $n_i$ is the number of infected nearest neighbours. Let $\\lambda_c(\\mathbb{Z}^2)$ be the critical rate: for $\\lambda<\\lambda_c$ the only invariant measure is the all-healthy state, for $\\lambda>\\lambda_c$ there is a non-trivial upper invariant measure. Monte Carlo gives $\\lambda_c(\\mathbb{Z}^2)\\approx 0.41220(3)$; the best rigorous lower bound found is $\\lambda_c(\\mathbb{Z}^2)\\ge 0.362$ (Cho 2025, linear-programming bootstrap on translation-invariant invariant measures).\n\n**Question.** Give a certified proof that $\\lambda_c(\\mathbb{Z}^2)\\ge \\lambda^\\ast$ for an explicit rational $\\lambda^\\ast>0.362$. Checkable form: a finite linear program (positivity, normalisation, translation invariance and stationarity constraints on cylinder probabilities over a finite window, at rational $\\lambda=\\lambda^\\ast$) together with an exact rational dual certificate showing that every invariant measure has infection density $\\rho\\le 0$, hence $\\rho=0$. The checker verifies the dual certificate in exact rational arithmetic.",
+  "why_open": "No exact value or matching rigorous bounds are known for $d=2$. Cho (arXiv:2505.13609, v3 July 2025) obtained $\\lambda_{c,2}\\ge 0.362$ from the level-$L=2$ LP relaxation and quotes the Monte Carlo value $0.41220(3)$; the paper notes that its invariant-measure bootstrap gives only lower bounds on critical rates (upper bounds need other methods); the bound comes from a small window, so larger windows are the obvious route. For comparison, in $d=1$ the rigorous bounds are $1.5517\\le\\lambda_c\\le 1.942$ (lower bound Sudbury, J. Appl. Probab. 2001; Cho quotes the older $1.5388$), and for $d\\ge 3$ Xue (arXiv:1802.02394) gives upper bounds (e.g. $\\lambda_c(\\mathbb{Z}^3)\\le 0.340$). Two searches in Dec 2026 for 2025–2026 improvements of the $\\mathbb{Z}^2$ lower bound found none (the only follow-up found, Cho–Nancarrow–Tadić–Xin arXiv:2604.19862, treats the quantum contact process in 1D and gives no classical bound). Duplicate check: the catalogue has the 1D contact process (physics), the contact process on trees and Stavskaya's process, but not $\\mathbb{Z}^2$. Expect modest, incremental records (the next level $L=3$ of the same LP is the natural first step); the record is the certified value, however small the gain.",
+  "references": [
+    "https://arxiv.org/pdf/2505.13609",
+    "https://arxiv.org/pdf/1802.02394",
+    "https://www.cambridge.org/core/journals/journal-of-applied-probability/article/abs/rigorous-lower-bounds-for-the-critical-infection-rate-in-the-diffusive-contact-process/73A264711AF03F2BC642EFC8246C8886"
+  ],
+  "fields": [
+    "Diseases & Epidemiology",
+    "Probability"
+  ],
+  "verify": "certified",
+  "verify_note": "run.py emits the LP window, the rational value lambda*, and a rational dual vector; the checker rebuilds the constraint matrix symbolically and verifies dual feasibility and the sign of the objective in exact rationals (fractions). A level-L=3 window on Z^2 should fit in the 10-minute budget if the certificate is sparse; floating-point LP output alone is not accepted.",
+  "quantity": "best certified lower bound on $\\lambda_c(\\mathbb{Z}^2)$ (current 0.362; numerical value ≈ 0.4122)",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "Prove a better lower bound on the infection rate an epidemic needs to survive in the contact process, the basic grid model where infected sites infect their neighbours and recover (proven so far: 0.362; simulations: about 0.412)."
+}

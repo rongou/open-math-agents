@@ -1,515 +1,459 @@
 import OMAReductions.R_mo_444983_R1
 import Mathlib
 
-namespace SurgeMO444983
-open Finset Function
-noncomputable section
+/-!
+# The deletion census distinguishes rectangles
 
-abbrev Chain (D : YoungDiagram) (k : ℕ) :=
-  {c : Fin (k+1) → YoungDiagram | c 0=D ∧ ∀ i : Fin k,
-      c i.succ ≤ c i.castSucc ∧ (c i.castSucc).cells.card=(c i.succ).cells.card+1}
+For the rectangle hypothesis of the reduction introduced in PR 138873
+(https://github.com/lefttosolve2/open-math-agents/pull/138873).
+The reduction and the earlier desk handoff record the first-deficit argument.
 
-def g (D : YoungDiagram) (k : ℕ) : ℕ := Nat.card (Chain D k)
+A downward chain is determined by the ordered list of distinct cells it removes,
+so every deletion count is at most the factorial of the area. Thus the digits of
+the proposed census code recover all its counts. If there is at most one possible
+first deletion, the diagram is empty or has a unique maximal cell and is a rectangle.
 
-lemma chain_anti {D k} (c : Chain D k) : Antitone c.val :=
-  Fin.antitone_iff_succ_le.mpr fun i => (c.property.2 i).1
+Inside an a-by-b rectangle, taking the complement and rotating it through 180
+degrees carries deletion chains to growth chains from the empty diagram. For
+length k every intermediate growth diagram fits in a k-by-k square. Thus if
+a is smaller than both sides of another rectangle, chains of length a+1 in
+the first rectangle inject into chains in the second. The column of length
+a+1 is absent in the first, so the inequality is strict. The shorter side and
+the area now recover the other side, up to transpose.
+-/
 
-lemma chain_top {D k} (c : Chain D k) (i : Fin (k+1)) : c.val i ≤ D := by
-  exact (chain_anti c (Fin.zero_le i)).trans_eq c.property.1
 
-lemma chain_card {D k} (c : Chain D k) (i : Fin (k+1)) :
-    (c.val i).cells.card+i.val=D.cells.card := by
-  induction i using Fin.induction with
-  | zero => simp [c.property.1]
-  | succ i ih =>
-    change (c.val i.succ).cells.card + (i.val+1) = _
-    change (c.val i.castSucc).cells.card + i.val = _ at ih
-    have he := (c.property.2 i).2
-    omega
+namespace YoungCensus
 
-lemma drop_exists {D k} (c : Chain D k) (i : Fin k) :
-    ∃ x, (c.val i.castSucc).cells \ (c.val i.succ).cells = {x} := by
+def downPaths (μ : YoungDiagram) (k : ℕ) : Set (Fin (k+1) → YoungDiagram) :=
+  {c | c 0 = μ ∧ ∀ i : Fin k, c i.succ ≤ c i.castSucc ∧
+    (c i.castSucc).cells.card = (c i.succ).cells.card + 1}
+
+noncomputable def down (μ : YoungDiagram) (k : ℕ) : ℕ := (downPaths μ k).ncard
+
+def box (a b : ℕ) : YoungDiagram where
+  cells := Finset.range a ×ˢ Finset.range b
+  isLowerSet := by
+    intro y x le h
+    change x ∈ Finset.range a ×ˢ Finset.range b
+    change y ∈ Finset.range a ×ˢ Finset.range b at h
+    simp only [Finset.mem_product, Finset.mem_range] at h ⊢
+    exact ⟨le.1.trans_lt h.1, le.2.trans_lt h.2⟩
+
+@[simp] theorem mem_box {a b : ℕ} {x : ℕ × ℕ} : x ∈ box a b ↔ x.1 < a ∧ x.2 < b := by
+  change x ∈ Finset.range a ×ˢ Finset.range b ↔ _
+  simp
+
+@[simp] theorem card_box (a b : ℕ) : (box a b).cells.card = a*b := by simp [box]
+
+theorem finite_downPaths (μ : YoungDiagram) (k : ℕ) : (downPaths μ k).Finite := by
+  classical
+  let code (c : downPaths μ k) (i : Fin (k+1)) : ↥μ.cells.powerset :=
+    ⟨(c.1 i).cells, by
+      apply Finset.mem_powerset.mpr
+      have anti : Antitone c.1 := Fin.antitone_iff_succ_le.mpr fun j => (c.2.2 j).1
+      have hi := anti (show (0 : Fin (k+1)) ≤ i by simp)
+      rw [c.2.1] at hi
+      exact hi⟩
+  exact Finite.of_injective code (by
+    intro c d h
+    apply Subtype.ext
+    funext i
+    exact YoungDiagram.ext (congrArg Subtype.val (congrFun h i)))
+
+def withoutCorner (μ : YoungDiagram) (x : ℕ × ℕ) (hx : Maximal (· ∈ μ.cells) x) :
+    YoungDiagram where
+  cells := μ.cells.erase x
+  isLowerSet := by
+    intro b a hab hb
+    change a ∈ μ.cells.erase x
+    change b ∈ μ.cells.erase x at hb
+    obtain ⟨hbx,hbm⟩ := Finset.mem_erase.mp hb
+    refine Finset.mem_erase.mpr ⟨?_,μ.isLowerSet hab hbm⟩
+    intro e
+    have hxb : x ≤ b := e ▸ hab
+    exact hbx (le_antisymm (hx.2 hbm hxb) hxb)
+
+def cornerPath (μ : YoungDiagram) (x : ℕ × ℕ) (hx : Maximal (· ∈ μ.cells) x) :
+    Fin 2 → YoungDiagram := ![μ, withoutCorner μ x hx]
+
+theorem cornerPath_mem (μ : YoungDiagram) (x : ℕ × ℕ) (hx : Maximal (· ∈ μ.cells) x) :
+    cornerPath μ x hx ∈ downPaths μ 1 := by
+  refine ⟨rfl, ?_⟩
+  intro i
+  fin_cases i
+  change withoutCorner μ x hx ≤ μ ∧ μ.cells.card = (μ.cells.erase x).card + 1
+  exact ⟨Finset.erase_subset _ _, (Finset.card_erase_add_one hx.1).symm⟩
+
+theorem box_of_few_corners (μ : YoungDiagram) (h : down μ 1 ≤ 1) :
+    ∃ a b, μ = box a b := by
+  classical
+  have uniq {x y : ℕ × ℕ} (hx : Maximal (· ∈ μ.cells) x) (hy : Maximal (· ∈ μ.cells) y) : x = y := by
+    have e := (Set.ncard_le_one_iff (finite_downPaths μ 1)).mp h
+      (cornerPath_mem μ x hx) (cornerPath_mem μ y hy)
+    have er := congrArg (fun c : Fin 2 → YoungDiagram => (c 1).cells) e
+    change μ.cells.erase x = μ.cells.erase y at er
+    by_contra hn
+    have hmem : x ∈ μ.cells.erase y := Finset.mem_erase.mpr ⟨hn,hx.1⟩
+    rw [← er] at hmem
+    exact Finset.notMem_erase x _ hmem
+  by_cases hn : μ.cells.Nonempty
+  · obtain ⟨u,hu⟩ := hn
+    obtain ⟨x,_,hx⟩ := μ.cells.exists_le_maximal hu
+    refine ⟨x.1+1,x.2+1,SetLike.ext ?_⟩
+    intro y
+    rw [mem_box]
+    constructor
+    · intro hy
+      obtain ⟨z,hyz,hz⟩ := μ.cells.exists_le_maximal hy
+      rw [uniq hz hx] at hyz
+      exact ⟨Nat.lt_succ_of_le hyz.1,Nat.lt_succ_of_le hyz.2⟩
+    · rintro ⟨hi,hj⟩
+      exact μ.isLowerSet (Prod.mk_le_mk.mpr ⟨Nat.le_of_lt_succ hi,Nat.le_of_lt_succ hj⟩) hx.1
+  · refine ⟨0,0,YoungDiagram.ext ?_⟩
+    simpa [box] using Finset.not_nonempty_iff_eq_empty.mp hn
+
+end YoungCensus
+
+namespace YoungCensus
+
+theorem path_antitone {μ k} (c : downPaths μ k) : Antitone c.1 :=
+  Fin.antitone_iff_succ_le.mpr fun i => (c.2.2 i).1
+
+private theorem lost_exists {μ k} (c : downPaths μ k) (i : Fin k) :
+    ∃ x, (c.1 i.castSucc).cells \ (c.1 i.succ).cells = {x} := by
   apply Finset.card_eq_one.mp
-  rw [Finset.card_sdiff_of_subset (YoungDiagram.cells_subset_iff.mpr (c.property.2 i).1),
-    (c.property.2 i).2]
+  rw [Finset.card_sdiff_of_subset (c.2.2 i).1, (c.2.2 i).2]
   omega
 
-noncomputable def drop {D k} (c : Chain D k) (i : Fin k) := (drop_exists c i).choose
+noncomputable def lost {μ k} (c : downPaths μ k) (i : Fin k) : ℕ × ℕ :=
+  (lost_exists c i).choose
 
-lemma drop_mem {D k} (c : Chain D k) (i : Fin k) :
-    drop c i ∈ (c.val i.castSucc).cells ∧ drop c i ∉ (c.val i.succ).cells := by
-  apply Finset.mem_sdiff.mp
-  rw [show (c.val i.castSucc).cells \ (c.val i.succ).cells = {drop c i}
-    from (drop_exists c i).choose_spec]
-  exact mem_singleton_self _
+theorem lost_eq {μ k} (c : downPaths μ k) (i : Fin k) :
+    (c.1 i.castSucc).cells \ (c.1 i.succ).cells = {lost c i} := (lost_exists c i).choose_spec
 
-lemma next_cells {D k} (c : Chain D k) (i : Fin k) :
-    (c.val i.succ).cells = (c.val i.castSucc).cells.erase (drop c i) := by
-  ext x
-  have sub := YoungDiagram.cells_subset_iff.mpr (c.property.2 i).1
-  have de := drop_mem c i
-  simp only [mem_erase]
-  constructor
-  · intro hx
-    exact ⟨fun h => de.2 (h ▸ hx),sub hx⟩
-  · rintro ⟨hne,hx⟩
-    by_contra hn
-    have hb := Finset.mem_sdiff.mpr ⟨hx,hn⟩
-    rw [show (c.val i.castSucc).cells \ (c.val i.succ).cells = {drop c i}
-      from (drop_exists c i).choose_spec] at hb
-    exact hne (mem_singleton.mp hb)
+theorem lost_mem {μ k} (c : downPaths μ k) (i : Fin k) :
+    lost c i ∈ (c.1 i.castSucc).cells ∧ lost c i ∉ (c.1 i.succ).cells :=
+  Finset.mem_sdiff.mp ((lost_eq c i).symm ▸ Finset.mem_singleton_self _)
 
-lemma drop_inj {D k} (c : Chain D k) : Injective (drop c) := by
-  have aux (i j : Fin k) (h : i < j) : drop c i ≠ drop c j := by
-    have h' : i.succ ≤ j.castSucc := by
-      change i.val + 1 ≤ j.val
-      exact h
-    intro eq
-    apply (drop_mem c i).2
-    rw [eq]
-    exact (YoungDiagram.cells_subset_iff.mpr (chain_anti c h')) (drop_mem c j).1
-  intro i j h
-  exact lt_trichotomy i j |>.elim (fun hlt => False.elim (aux i j hlt h)) fun hg =>
-    hg.elim id fun hlt => False.elim (aux j i hlt h.symm)
+theorem lost_ne {μ k} (c : downPaths μ k) {i j : Fin k} (h : i < j) : lost c i ≠ lost c j := by
+  intro e
+  have monot := path_antitone c (show i.succ ≤ j.castSucc by exact h)
+  exact (lost_mem c i).2 (e ▸ monot (lost_mem c j).1)
 
-noncomputable def trace {D k} (c : Chain D k) : Fin k ↪ ↥D.cells where
-  toFun i := ⟨drop c i, (YoungDiagram.cells_subset_iff.mpr (chain_top c i.castSucc)) (drop_mem c i).1⟩
-  inj' _ _ eq := drop_inj c (congrArg Subtype.val eq)
+noncomputable def encode {μ k} (c : downPaths μ k) : Fin k ↪ ↥μ.cells where
+  toFun i := ⟨lost c i, by
+    have h := path_antitone c (show (0 : Fin (k+1)) ≤ i.castSucc by simp)
+    rw [c.2.1] at h
+    exact h (lost_mem c i).1⟩
+  inj' := by
+    intro i j e
+    have he := congrArg Subtype.val e
+    rcases lt_trichotomy i j with hij | hij | hij
+    · exact False.elim (lost_ne c hij he)
+    · exact hij
+    · exact False.elim (lost_ne c hij he.symm)
 
-lemma trace_inj {D k} : Injective (@trace D k) := by
+theorem encode_injective {μ k} : Function.Injective (@encode μ k) := by
   intro c d h
   apply Subtype.ext
   funext i
   induction i using Fin.induction with
-  | zero => exact c.property.1.trans d.property.1.symm
+  | zero => exact c.2.1.trans d.2.1.symm
   | succ i ih =>
+    have e : lost c i = lost d i := congrArg (fun f : Fin k ↪ ↥μ.cells => (f i).1) h
     apply YoungDiagram.ext
-    have e : drop c i = drop d i := congrArg (fun f : Fin k ↪ ↥D.cells => (f i).val) h
-    rw [next_cells, next_cells, ih, e]
+    have hc := (c.2.2 i).1
+    have hd := (d.2.2 i).1
+    change (c.1 i.succ).cells ⊆ (c.1 i.castSucc).cells at hc
+    change (d.1 i.succ).cells ⊆ (d.1 i.castSucc).cells at hd
+    have hh := lost_eq c i
+    rw [e, ← lost_eq d i, ih] at hh
+    rw [ih] at hc
+    exact Finset.ext fun x => by
+      have ex := Finset.ext_iff.mp hh x
+      simp only [Finset.mem_sdiff] at ex
+      by_cases hx : x ∈ (d.1 i.castSucc).cells
+      · simpa [hx] using not_congr ex
+      · exact ⟨fun h => False.elim (hx (hc h)),fun h => False.elim (hx (hd h))⟩
 
-instance {D k} : Finite (Chain D k) := Finite.of_injective _ trace_inj
-
-lemma g_le (D : YoungDiagram) (k : ℕ) : g D k ≤ D.cells.card.factorial := by
+theorem down_le_factorial {μ : YoungDiagram} {k : ℕ} (hk : k ≤ μ.cells.card) :
+    down μ k ≤ μ.cells.card.factorial := by
   classical
-  calc g D k ≤ Nat.card (Fin k ↪ ↥D.cells) := Nat.card_le_card_of_injective _ trace_inj
-    _ = D.cells.card.descFactorial k := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_embedding_eq]
-      simp
-    _ ≤ _ := by
-      by_cases h : k ≤ D.cells.card
-      · rw [Nat.descFactorial_eq_div h]; exact Nat.div_le_self _ _
-      · rw [Nat.descFactorial_of_lt (by omega)]; exact Nat.zero_le _
+  letI := (finite_downPaths μ k).fintype
+  have h := Fintype.card_le_of_injective encode (@encode_injective μ k)
+  rw [Fintype.card_embedding_eq] at h
+  simp only [Fintype.card_coe, Fintype.card_fin] at h
+  change Nat.card (downPaths μ k) ≤ _
+  rw [Nat.card_eq_fintype_card]
+  refine h.trans ?_
+  rw [← Nat.factorial_mul_descFactorial hk]
+  exact Nat.le_mul_of_pos_left _ (Nat.factorial_pos _)
 
-end
-end SurgeMO444983
-namespace SurgeMO444983
-open Finset Function
-noncomputable section
+theorem down_eq_of_code {μ ν : YoungDiagram} {n : ℕ} (hm : μ.cells.card = n)
+    (hn : ν.cells.card = n)
+    (h : Nat.ofDigits (n.factorial+2) ((List.range (n+1)).map (down μ)) =
+      Nat.ofDigits (n.factorial+2) ((List.range (n+1)).map (down ν))) :
+    ∀ k ≤ n, down μ k = down ν k := by
+  have bounded (α : YoungDiagram) (ha : α.cells.card = n) :
+      ∀ a ∈ (List.range (n+1)).map (down α), a < n.factorial+2 := by
+    intro a h
+    obtain ⟨k,hk,rfl⟩ := List.mem_map.mp h
+    have hk' : k ≤ n := by simpa using List.mem_range.mp hk
+    have b := @down_le_factorial α k (ha ▸ hk')
+    rw [ha] at b
+    omega
+  have e := Nat.ofDigits_inj_of_len_eq (by omega : 1 < n.factorial+2)
+    (by simp) (bounded μ hm) (bounded ν hn) h
+  intro k hk
+  have ek := congrArg (fun l : List ℕ => l[k]?) e
+  simpa [List.getElem?_map, List.getElem?_range, show k < n+1 by omega] using ek
 
-def rect (a b : ℕ) : YoungDiagram where
-  cells := range a ×ˢ range b
+end YoungCensus
+
+namespace YoungCensus
+
+def flipCell (a b : ℕ) (x : ℕ × ℕ) := (a-1-x.1,b-1-x.2)
+
+private theorem flip_lt {a i : ℕ} (hi : i < a) : a - 1 - i < a := by omega
+
+theorem flipCell_mem {a b : ℕ} {x : ℕ × ℕ} (h : x ∈ box a b) : flipCell a b x ∈ box a b := by
+  obtain ⟨h₁,h₂⟩ := mem_box.mp h
+  exact mem_box.mpr ⟨flip_lt h₁,flip_lt h₂⟩
+
+theorem flipCell_flip {a b : ℕ} {x : ℕ × ℕ} (h : x ∈ box a b) : flipCell a b (flipCell a b x) = x := by
+  obtain ⟨h₁,h₂⟩ := mem_box.mp h
+  apply Prod.ext <;> simp only [flipCell] <;> omega
+
+theorem flipCell_antitone (a b : ℕ) : Antitone (flipCell a b) :=
+  fun _ _ h => ⟨Nat.sub_le_sub_left h.1 _,Nat.sub_le_sub_left h.2 _⟩
+
+def complement (a b : ℕ) (μ : YoungDiagram) : YoungDiagram where
+  cells := (box a b).cells.filter fun x => flipCell a b x ∉ μ
   isLowerSet := by
-    intro p q hpq hq
-    have H := Finset.mem_product.mp hq
-    exact Finset.mem_product.mpr ⟨mem_range.mpr (hpq.1.trans_lt (mem_range.mp H.1)),
-      mem_range.mpr (hpq.2.trans_lt (mem_range.mp H.2))⟩
+    intro x y le h
+    obtain ⟨hx,hnot⟩ := Finset.mem_filter.mp h
+    exact Finset.mem_filter.mpr ⟨(box a b).isLowerSet le hx,
+      fun hy => hnot (μ.isLowerSet (flipCell_antitone a b le) hy)⟩
 
-@[simp] lemma mem_rect {x : ℕ × ℕ} {a b} : x ∈ rect a b ↔ x.1<a ∧ x.2<b := by
-  change x ∈ range a ×ˢ range b ↔ _
-  simp
+@[simp] theorem mem_complement {a b μ x} : x ∈ complement a b μ ↔ x ∈ box a b ∧ flipCell a b x ∉ μ :=
+  Finset.mem_filter
 
-@[simp] lemma card_rect (a b : ℕ) : (rect a b).cells.card = a*b := by
-  change (range a ×ˢ range b).card = _
-  simp
+theorem complement_le (a b) (μ : YoungDiagram) : complement a b μ ≤ box a b :=
+  fun _ h => (mem_complement.mp h).1
 
-lemma transpose_rect (a b : ℕ) : (rect a b).transpose = rect b a := by
+theorem complement_antitone (a b : ℕ) : Antitone (complement a b) := by
+  intro μ ν h x hx
+  obtain ⟨hx,hnot⟩ := mem_complement.mp hx
+  exact mem_complement.mpr ⟨hx,fun hy => hnot (h hy)⟩
+
+theorem complement_complement {a b : ℕ} {μ : YoungDiagram} (h : μ ≤ box a b) :
+    complement a b (complement a b μ) = μ := by
   apply SetLike.ext
   intro x
-  rw [YoungDiagram.mem_transpose,mem_rect,mem_rect]
-  exact and_comm
+  by_cases hx : x ∈ box a b
+  · simp [hx,flipCell_mem hx,flipCell_flip hx]
+  · have hn : x ∉ μ := fun hμ => hx (h hμ)
+    simp [hx,hn]
 
-def IsCorner (D : YoungDiagram) (x : ℕ × ℕ) : Prop :=
-  x ∈ D ∧ ∀ y ∈ D, x ≤ y → y = x
-
-lemma corner_above {D : YoungDiagram} {x : ℕ × ℕ} (hx : x ∈ D) :
-    ∃ r, x ≤ r ∧ IsCorner D r := by
-  classical
-  let S := D.cells.filter (fun y => x ≤ y)
-  have hs : S.Nonempty := ⟨x,mem_filter.mpr ⟨hx,le_rfl⟩⟩
-  obtain ⟨r, hr, hm⟩ := Finset.exists_max_image S (fun y => y.1+y.2) hs
-  have h := mem_filter.mp hr
-  refine ⟨r,h.2,h.1,?_⟩
-  intro y hy hry
-  have e := hm y (mem_filter.mpr ⟨hy,h.2.trans hry⟩)
-  apply Prod.ext
-  · have h₁ := hry.1; have h₂ := hry.2; omega
-  · have h₁ := hry.1; have h₂ := hry.2; omega
-
-noncomputable def eraseCorner {D x} (hx : IsCorner D x) : YoungDiagram := by
-  refine ⟨D.cells.erase x,?_⟩
-  intro b a hab hb
-  change b ∈ D.cells.erase x at hb
-  change a ∈ D.cells.erase x
-  obtain ⟨hne,hb'⟩ := mem_erase.mp hb
-  refine mem_erase.mpr ⟨?_,D.isLowerSet hab hb'⟩
-  rintro rfl
-  exact hne (hx.2 b hb' hab)
-
-def cornerChain {D x} (hx : IsCorner D x) : Chain D 1 := by
-  let f : Fin 2 → YoungDiagram := Fin.cases D (fun _ => eraseCorner hx)
-  refine ⟨f,rfl,?_⟩
-  intro i
-  have : i = 0 := Subsingleton.elim _ _
-  subst i
-  change eraseCorner hx ≤ D ∧ D.cells.card = (D.cells.erase x).card+1
-  refine ⟨YoungDiagram.cells_subset_iff.mp (erase_subset _ _),?_⟩
-  rw [card_erase_of_mem hx.1]
-  have h := card_pos.mpr (show D.cells.Nonempty from ⟨x,hx.1⟩)
-  omega
-
-lemma corner_unique {D : YoungDiagram} (h : g D 1 ≤ 1) {x y} (hx : IsCorner D x)
-    (hy : IsCorner D y) : x = y := by
-  have h' : (Chain D 1).ncard ≤ 1 := by rwa [← Nat.card_coe_set_eq]
-  have eq := (Set.ncard_le_one (hs := Set.toFinite (Chain D 1))).mp h' (cornerChain hx).val (cornerChain hx).property
-    (cornerChain hy).val (cornerChain hy).property
-  have er : D.cells.erase x = D.cells.erase y :=
-    congrArg (fun (f : Fin 2 → YoungDiagram) => (f 1).cells) eq
-  by_contra hn
-  have mem : x ∈ D.cells.erase y := mem_erase.mpr ⟨hn,hx.1⟩
-  rw [← er] at mem
-  exact (mem_erase.mp mem).1 rfl
-
-lemma is_rect (D : YoungDiagram) (h : g D 1 ≤ 1) : ∃ a b, D = rect a b := by
-  by_cases hn : D.cells.Nonempty
-  · obtain ⟨x,hx⟩ := hn
-    obtain ⟨r,_,hr⟩ := corner_above (show x ∈ D from hx)
-    refine ⟨r.1+1,r.2+1,?_⟩
-    apply SetLike.ext
-    intro p
-    rw [mem_rect]
-    constructor
-    · intro hp
-      obtain ⟨q,hq,hmax⟩ := corner_above hp
-      rw [corner_unique h hmax hr] at hq
-      exact ⟨Nat.lt_succ_of_le hq.1,Nat.lt_succ_of_le hq.2⟩
-    · rintro ⟨h₁,h₂⟩
-      exact D.isLowerSet ⟨Nat.le_of_lt_succ h₁,Nat.le_of_lt_succ h₂⟩ hr.1
-  · refine ⟨0,0,YoungDiagram.ext ?_⟩
-    have he := Finset.not_nonempty_iff_eq_empty.mp hn
-    simpa [rect] using he
-
-end
-end SurgeMO444983
-namespace SurgeMO444983
-open Finset Function
-noncomputable section
-
-def rot (a b : ℕ) (p : ℕ × ℕ) : ℕ × ℕ := (a-1-p.1,b-1-p.2)
-
-lemma rot_mem {a b p} (hp : p ∈ rect a b) : rot a b p ∈ rect a b := by
-  rw [mem_rect] at hp ⊢
-  rcases hp with ⟨hp,hq⟩
-  change a-1-p.1 < a ∧ b-1-p.2 < b
-  omega
-
-lemma rot_rot {a b p} (hp : p ∈ rect a b) : rot a b (rot a b p) = p := by
-  rw [mem_rect] at hp
-  rcases hp with ⟨hp,hq⟩
-  apply Prod.ext <;> dsimp [rot] <;> omega
-
-lemma rot_anti {a b : ℕ} {p q : ℕ × ℕ} (h : p ≤ q) : rot a b q ≤ rot a b p :=
-  ⟨Nat.sub_le_sub_left h.1 _,Nat.sub_le_sub_left h.2 _⟩
-
-noncomputable def flip (a b : ℕ) (D : YoungDiagram) : YoungDiagram := by
-  classical
-  refine ⟨(rect a b).cells.filter (fun p => rot a b p ∉ D),?_⟩
-  intro q p hpq hq
-  change q ∈ (rect a b).cells.filter _ at hq
-  change p ∈ (rect a b).cells.filter _
-  obtain ⟨hr,hn⟩ := mem_filter.mp hq
-  exact mem_filter.mpr ⟨(rect a b).isLowerSet hpq hr,
-    fun hh => hn (D.isLowerSet (rot_anti hpq) hh)⟩
-
-@[simp] lemma mem_flip {a b D p} : p ∈ flip a b D ↔ p ∈ rect a b ∧ rot a b p ∉ D := by
-  classical
-  exact mem_filter
-
-lemma flip_top (a b : ℕ) (D : YoungDiagram) : flip a b D ≤ rect a b :=
-  fun _ h => (mem_flip.mp h).1
-
-lemma flip_anti (a b : ℕ) : Antitone (flip a b) :=
-  fun _ _ h _ hp => mem_flip.mpr ⟨(mem_flip.mp hp).1,fun hn => (mem_flip.mp hp).2 (h hn)⟩
-
-lemma flip_flip {a b D} (h : D ≤ rect a b) : flip a b (flip a b D) = D := by
-  classical
+@[simp] theorem complement_box (a b : ℕ) : complement a b (box a b) = ⊥ := by
   apply SetLike.ext
-  intro p
-  by_cases hp : p ∈ rect a b
-  · simp [hp,rot_mem hp,rot_rot hp]
-  · simp [hp,show p ∉ D from fun h' => hp (h h')]
+  intro x
+  simp only [mem_complement,YoungDiagram.notMem_bot,iff_false,not_and,not_not]
+  exact flipCell_mem
 
-lemma flip_full (a b : ℕ) : flip a b (rect a b) = ⊥ := by
-  apply SetLike.ext
-  intro p
-  simp only [mem_flip,YoungDiagram.notMem_bot,iff_false]
-  exact fun h => h.2 (rot_mem h.1)
+@[simp] theorem complement_bot (a b : ℕ) : complement a b ⊥ = box a b := by
+  rw [← complement_box a b,complement_complement (le_refl _)]
 
-lemma flip_empty (a b : ℕ) : flip a b ⊥ = rect a b := by
-  rw [← flip_full a b,flip_flip le_rfl]
-
-lemma card_flip {a b D} (h : D ≤ rect a b) :
-    (flip a b D).cells.card + D.cells.card = (rect a b).cells.card := by
+theorem card_complement {a b μ} (h : μ ≤ box a b) :
+    (complement a b μ).cells.card = a*b - μ.cells.card := by
   classical
-  let S := (rect a b).cells \ D.cells
-  have he : (flip a b D).cells = S.image (rot a b) := by
-    ext p
-    change p ∈ flip a b D ↔ p ∈ S.image (rot a b)
-    rw [mem_flip,mem_image]
-    constructor
-    · rintro ⟨hp,hn⟩
-      exact ⟨rot a b p, mem_sdiff.mpr ⟨rot_mem hp,hn⟩,rot_rot hp⟩
-    · rintro ⟨q,hq,rfl⟩
-      have h' := mem_sdiff.mp hq
-      refine ⟨rot_mem h'.1,?_⟩
-      rw [rot_rot h'.1]
-      exact h'.2
-  have inj : Set.InjOn (rot a b) (S : Set (ℕ × ℕ)) := by
-    intro p hp q hq eq
-    have hp' : p ∈ rect a b := (mem_sdiff.mp hp).1
-    have hq' : q ∈ rect a b := (mem_sdiff.mp hq).1
-    exact (rot_rot hp').symm.trans ((congrArg (rot a b) eq).trans (rot_rot hq'))
-  rw [he,card_image_of_injOn inj]
-  exact card_sdiff_add_card_eq_card (YoungDiagram.cells_subset_iff.mpr h)
+  calc
+    _ = ((box a b).cells \ μ.cells).card := by
+      apply Finset.card_bij (fun x _ => flipCell a b x)
+      · intro x hx
+        obtain ⟨h,h'⟩ := mem_complement.mp hx
+        exact Finset.mem_sdiff.mpr ⟨flipCell_mem h,h'⟩
+      · intro x hx y hy e
+        have h1 := flipCell_flip (mem_complement.mp hx).1
+        have h2 := flipCell_flip (mem_complement.mp hy).1
+        simpa [h1,h2] using congrArg (flipCell a b) e
+      · intro x hx
+        obtain ⟨h,h'⟩ := Finset.mem_sdiff.mp hx
+        refine ⟨flipCell a b x,mem_complement.mpr ⟨flipCell_mem h,?_⟩,flipCell_flip h⟩
+        simpa only [flipCell_flip h] using (show x ∉ μ from h')
+    _ = _ := by rw [Finset.card_sdiff_of_subset h,card_box]
 
-end
-end SurgeMO444983
-namespace SurgeMO444983
-open Finset Function
-noncomputable section
+end YoungCensus
 
-abbrev Growth (a b k : ℕ) :=
-  {c : Fin (k+1) → YoungDiagram | c 0=⊥ ∧ (∀ i, c i ≤ rect a b) ∧ ∀ i : Fin k,
-      c i.castSucc ≤ c i.succ ∧ (c i.succ).cells.card=(c i.castSucc).cells.card+1}
+namespace YoungCensus
 
-lemma growth_card {a b k} (c : Growth a b k) (i : Fin (k+1)) : (c.val i).cells.card = i.val := by
+def upPaths (a b k : ℕ) : Set (Fin (k+1) → YoungDiagram) :=
+  {c | Monotone c ∧ ∀ i, c i ≤ box a b ∧ (c i).cells.card = i.val}
+
+theorem area_time {μ k} (c : downPaths μ k) (i : Fin (k+1)) :
+    (c.1 i).cells.card + i.val = μ.cells.card := by
   induction i using Fin.induction with
-  | zero => simp [c.property.1]
+  | zero => simp [c.2.1]
   | succ i ih =>
-    change (c.val i.succ).cells.card = i.val+1
-    rw [(c.property.2.2 i).2,ih]
-    rfl
+    have h := (c.2.2 i).2
+    simpa only [Fin.val_succ,← ih,Fin.val_castSucc,h] using
+      (show (c.val i.succ).cells.card + (i.val+1) = ((c.val i.succ).cells.card+1) + i.val by omega)
 
-def toGrowth {a b k} (c : Chain (rect a b) k) : Growth a b k := by
-  refine ⟨fun i => flip a b (c.val i), ?_, fun i => flip_top _ _ _,?_⟩
-  · change flip a b (c.val 0) = ⊥
-    rw [c.property.1,flip_full]
-  · intro i
-    refine ⟨flip_anti _ _ (c.property.2 i).1,?_⟩
-    change (flip a b (c.val i.succ)).cells.card =
-      (flip a b (c.val i.castSucc)).cells.card+1
-    have h₀ := card_flip (chain_top c i.castSucc)
-    have h₁ := card_flip (chain_top c i.succ)
-    have h₂ := (c.property.2 i).2
-    omega
+theorem path_le_start {μ k} (c : downPaths μ k) (i : Fin (k+1)) : c.1 i ≤ μ := by
+  simpa only [c.2.1] using path_antitone c (show (0 : Fin (k+1)) ≤ i by simp)
 
-def toChain {a b k} (c : Growth a b k) : Chain (rect a b) k := by
-  refine ⟨fun i => flip a b (c.val i), ?_, ?_⟩
-  · change flip a b (c.val 0) = rect a b
-    rw [c.property.1,flip_empty]
-  · intro i
-    refine ⟨flip_anti _ _ (c.property.2.2 i).1,?_⟩
-    change (flip a b (c.val i.castSucc)).cells.card =
-      (flip a b (c.val i.succ)).cells.card+1
-    have h₀ := card_flip (c.property.2.1 i.castSucc)
-    have h₁ := card_flip (c.property.2.1 i.succ)
-    have h₂ := (c.property.2.2 i).2
-    omega
+def complementPaths (a b k : ℕ) : downPaths (box a b) k ≃ upPaths a b k where
+  toFun c := ⟨fun i => complement a b (c.1 i),
+    fun _ _ h => complement_antitone a b (path_antitone c h),fun i => by
+      refine ⟨complement_le _ _ _,?_⟩
+      rw [card_complement (path_le_start c i)]
+      have h := area_time c i
+      rw [card_box] at h
+      omega⟩
+  invFun c := ⟨fun i => complement a b (c.1 i),by
+    constructor
+    · have h := (c.2.2 0).2
+      have h0 : c.1 0 = ⊥ := YoungDiagram.ext (Finset.card_eq_zero.mp h)
+      simp [h0]
+    · intro i
+      have mono := c.2.1 (Fin.castSucc_le_succ i)
+      refine ⟨complement_antitone a b mono,?_⟩
+      rw [card_complement (c.2.2 i.castSucc).1,card_complement (c.2.2 i.succ).1,
+          (c.2.2 i.castSucc).2,(c.2.2 i.succ).2]
+      have h := Finset.card_le_card ((c.2.2 i.succ).1 : (c.1 i.succ).cells ⊆ (box a b).cells)
+      rw [(c.2.2 i.succ).2,card_box,Fin.val_succ] at h
+      simp only [Fin.val_succ,Fin.val_castSucc]; omega⟩
+  left_inv c := Subtype.ext (funext fun i => complement_complement (path_le_start c i))
+  right_inv c := Subtype.ext (funext fun i => complement_complement (c.2.2 i).1)
 
-def growthEquiv (a b k : ℕ) : Chain (rect a b) k ≃ Growth a b k where
-  toFun := toGrowth
-  invFun := toChain
-  left_inv c := Subtype.ext (funext fun i => flip_flip (chain_top c i))
-  right_inv c := Subtype.ext (funext fun i => flip_flip (c.property.2.1 i))
+theorem down_box (a b k : ℕ) : down (box a b) k = (upPaths a b k).ncard :=
+  Nat.card_congr (complementPaths a b k)
 
-instance {a b k} : Finite (Growth a b k) := Finite.of_injective _ (growthEquiv a b k).symm.injective
+theorem finite_upPaths (a b k : ℕ) : (upPaths a b k).Finite := by
+  haveI : Finite (downPaths (box a b) k) := finite_downPaths _ _
+  exact Finite.of_equiv _ (complementPaths a b k)
 
-lemma coord_lt_card {D : YoungDiagram} {p : ℕ × ℕ} (h : p ∈ D) :
-    p.1 < D.cells.card ∧ p.2 < D.cells.card := by
-  obtain ⟨x,y⟩ := p
-  have hy : (x,0) ∈ D := D.up_left_mem le_rfl (Nat.zero_le y) h
-  have hx : (0,y) ∈ D := D.up_left_mem (Nat.zero_le x) le_rfl h
-  have hc : x < D.colLen 0 := YoungDiagram.mem_iff_lt_colLen.mp hy
-  have hr : y < D.rowLen 0 := YoungDiagram.mem_iff_lt_rowLen.mp hx
-  rw [D.colLen_eq_card] at hc
-  rw [D.rowLen_eq_card] at hr
-  exact ⟨hc.trans_le (Finset.card_le_card fun q hq => (YoungDiagram.mem_col_iff.mp hq).1),
-    hr.trans_le (Finset.card_le_card fun q hq => (YoungDiagram.mem_row_iff.mp hq).1)⟩
+theorem coord_lt_card {μ : YoungDiagram} {x : ℕ × ℕ} (h : x ∈ μ) :
+    x.1 < μ.cells.card ∧ x.2 < μ.cells.card := by
+  have inc : box (x.1+1) (x.2+1) ≤ μ := by
+    intro y hy
+    obtain ⟨h₁,h₂⟩ := mem_box.mp hy
+    exact μ.isLowerSet (Prod.mk_le_mk.mpr ⟨Nat.le_of_lt_succ h₁,Nat.le_of_lt_succ h₂⟩) h
+  have size := Finset.card_le_card (show (box _ _).cells ⊆ μ.cells from inc)
+  rw [card_box] at size
+  have e₁ := Nat.le_mul_of_pos_right (x.1+1) (Nat.succ_pos x.2)
+  have e₂ := Nat.le_mul_of_pos_left (x.2+1) (Nat.succ_pos x.1)
+  exact ⟨e₁.trans size,e₂.trans size⟩
 
-def growCast {a b c d k} (hc : k ≤ c) (hd : k ≤ d) (u : Growth a b k) : Growth c d k := by
-  refine ⟨u.val,u.property.1,?_,u.property.2.2⟩
-  intro i p hp
-  rw [mem_rect]
-  obtain ⟨l,r⟩ := coord_lt_card hp
-  rw [growth_card u i] at l r
-  have hi : i.val ≤ k := by have hi := i.isLt; omega
-  exact ⟨l.trans_le (hi.trans hc),r.trans_le (hi.trans hd)⟩
+theorem up_subset {a b c d k : ℕ} (hc : k ≤ c) (hd : k ≤ d) :
+    upPaths a b k ⊆ upPaths c d k := by
+  rintro chain ⟨mon,cond⟩
+  refine ⟨mon,fun i => ⟨?_,(cond i).2⟩⟩
+  intro x hx
+  obtain ⟨hh,ww⟩ := coord_lt_card hx
+  rw [(cond i).2] at hh ww
+  have := i.isLt
+  exact mem_box.mpr ⟨by omega,by omega⟩
 
-lemma growCast_inj {a b c d k} (hc : k ≤ c) (hd : k ≤ d) :
-    Injective (@growCast a b c d k hc hd) :=
-  fun _ _ h => Subtype.ext (congrArg (fun u : Growth c d k => u.val) h)
+theorem down_box_gap {a b c d : ℕ} (hc : a < c) (hd : a < d) :
+    down (box a b) (a+1) < down (box c d) (a+1) := by
+  rw [down_box,down_box]
+  apply Set.ncard_lt_ncard _ (finite_upPaths _ _ _)
+  apply ssubset_of_subset_of_ne (up_subset hc hd)
+  intro e
+  let col (i : Fin ((a+1)+1)) : YoungDiagram := box i.val 1
+  have h : col ∈ upPaths c d (a+1) := by
+    constructor
+    · intro i j hij x hx
+      exact mem_box.mpr ⟨(mem_box.mp hx).1.trans_le hij,(mem_box.mp hx).2⟩
+    · intro i
+      refine ⟨?_,by simp [col]⟩
+      intro x hx
+      obtain ⟨hi,hj⟩ := mem_box.mp hx
+      exact mem_box.mpr ⟨hi.trans_le (by have := i.isLt; omega),by omega⟩
+  rw [← e] at h
+  have inc := (h.2 (Fin.last (a+1))).1
+  have hp : (a,0) ∈ col (Fin.last (a+1)) := mem_box.mpr ⟨by simp,by simp⟩
+  exact (Nat.lt_irrefl a) (mem_box.mp (inc hp)).1
 
-lemma rect_le {a b c d : ℕ} (h : a ≤ c) (i : b ≤ d) : rect a b ≤ rect c d := by
-  intro p hp
-  obtain ⟨hp,hq⟩ := mem_rect.mp hp
-  exact mem_rect.mpr ⟨hp.trans_le h,hq.trans_le i⟩
+end YoungCensus
 
-def stripX {a b k : ℕ} (ha : k ≤ a) (hb : 1 ≤ b) : Growth a b k := by
-  refine ⟨fun i => rect i.val 1, ?_, ?_, ?_⟩
-  · apply YoungDiagram.ext
-    simp [rect]
-  · intro i
-    apply rect_le (by have hi := i.isLt; omega) hb
-  · intro i
-    refine ⟨rect_le (by change i.val ≤ i.val+1; omega) le_rfl,?_⟩
-    simp
+namespace YoungCensus
 
-def stripY {a b k : ℕ} (ha : 1 ≤ a) (hb : k ≤ b) : Growth a b k := by
-  refine ⟨fun i => rect 1 i.val, ?_, ?_, ?_⟩
-  · apply YoungDiagram.ext
-    simp [rect]
-  · intro i
-    apply rect_le ha (by have hi := i.isLt; omega)
-  · intro i
-    refine ⟨rect_le le_rfl (by change i.val ≤ i.val+1; omega),?_⟩
-    simp
+theorem box_transpose (a b : ℕ) : (box a b).transpose = box b a := by
+  apply SetLike.ext
+  intro x
+  simp [and_comm]
 
-lemma deficit {a b c d : ℕ} (h : min a b < min c d) :
-    g (rect a b) (min a b+1) < g (rect c d) (min a b+1) := by
-  let k := min a b+1
-  have hc : k ≤ c := (Nat.succ_le_of_lt h).trans (min_le_left _ _)
-  have hd : k ≤ d := (Nat.succ_le_of_lt h).trans (min_le_right _ _)
-  have hk : 1 ≤ k := by dsimp [k]; omega
-  let f : Growth a b k → Growth c d k := growCast hc hd
-  have hinj : Injective f := growCast_inj hc hd
-  have hns : ¬ Surjective f := by
-    intro H
-    by_cases hab : a ≤ b
-    · obtain ⟨u,hu⟩ := H (stripX hc (hk.trans hd))
-      have e : u.val (Fin.last k) = rect k 1 :=
-        congrArg (fun q : Growth c d k => q.val (Fin.last k)) hu
-      have m : (a,0) ∈ u.val (Fin.last k) := by
-        rw [e,mem_rect]
-        simp [k,min_eq_left hab]
-      have hm := mem_rect.mp (u.property.2.1 (Fin.last k) m)
-      omega
-    · obtain ⟨u,hu⟩ := H (stripY (hk.trans hc) hd)
-      have e : u.val (Fin.last k) = rect 1 k :=
-        congrArg (fun q : Growth c d k => q.val (Fin.last k)) hu
-      have m : (0,b) ∈ u.val (Fin.last k) := by
-        rw [e,mem_rect]
-        simp [k,min_eq_right (by omega : b≤a)]
-      have hm := mem_rect.mp (u.property.2.1 (Fin.last k) m)
-      omega
-  change Nat.card (Chain (rect a b) k) < Nat.card (Chain (rect c d) k)
-  rw [Nat.card_congr (growthEquiv a b k),Nat.card_congr (growthEquiv c d k)]
-  exact lt_of_not_ge (fun hge => hns (hinj.bijective_of_nat_card_le hge).2)
+def transposePaths (μ : YoungDiagram) (k : ℕ) : downPaths μ k ≃ downPaths μ.transpose k where
+  toFun c := ⟨fun i => (c.1 i).transpose,by
+    constructor
+    · simp [c.2.1]
+    · intro i
+      exact ⟨YoungDiagram.transpose_mono (c.2.2 i).1, by
+        simpa [YoungDiagram.transpose] using (c.2.2 i).2⟩⟩
+  invFun c := ⟨fun i => (c.1 i).transpose,by
+    constructor
+    · simp [c.2.1]
+    · intro i
+      exact ⟨YoungDiagram.transpose_mono (c.2.2 i).1, by
+        simpa [YoungDiagram.transpose] using (c.2.2 i).2⟩⟩
+  left_inv c := Subtype.ext (funext fun i => YoungDiagram.transpose_transpose _)
+  right_inv c := Subtype.ext (funext fun i => YoungDiagram.transpose_transpose _)
 
-end
-end SurgeMO444983
-namespace SurgeMO444983
-open Finset Function
-noncomputable section
+theorem down_transpose (μ : YoungDiagram) (k : ℕ) : down μ.transpose k = down μ k :=
+  Nat.card_congr (transposePaths μ k).symm
 
-lemma eq_profile {D E : YoungDiagram} {n : ℕ} (hD : D.cells.card = n) (hE : E.cells.card = n)
-    (he : Nat.ofDigits (n.factorial+2) ((List.range (n+1)).map (g D)) =
-      Nat.ofDigits (n.factorial+2) ((List.range (n+1)).map (g E))) :
-    ∀ k ≤ n, g D k = g E k := by
-  have hd (X : YoungDiagram) (hX : X.cells.card = n) :
-      (List.range (n+1)).map (g X) ∈
-        {L : List ℕ | L.length = n+1 ∧ ∀ x ∈ L, x < n.factorial+2} := by
-    change ((List.range (n+1)).map (g X)).length = n+1 ∧ _
-    refine ⟨by simp,?_⟩
-    intro x hx
-    obtain ⟨k,_,rfl⟩ := List.mem_map.mp hx
-    have hb := g_le X k
-    rw [hX] at hb
-    omega
-  have hl := (Nat.injOn_ofDigits (by omega : 1 < n.factorial+2) (n+1)) (hd D hD) (hd E hE) he
-  intro k hk
-  exact List.map_inj_left.mp hl k (List.mem_range.mpr (by omega))
+theorem sorted_box {μ : YoungDiagram} (h : down μ 1 ≤ 1) :
+    ∃ a b, a ≤ b ∧ (μ = box a b ∨ μ = (box a b).transpose) := by
+  obtain ⟨a,b,rfl⟩ := box_of_few_corners μ h
+  rcases le_total a b with hab | hba
+  · exact ⟨a,b,hab,Or.inl rfl⟩
+  · exact ⟨b,a,hba,Or.inr (box_transpose _ _).symm⟩
 
-lemma step_le_area {a b k : ℕ} (h₁ : k ≤ a) (h₂ : k ≤ b) (h₃ : 1 ≤ k) : k ≤ a*b := by
-  simpa only [Nat.mul_one] using Nat.mul_le_mul h₁ (h₃.trans h₂)
+theorem box_parameters {μ : YoungDiagram} {a b : ℕ}
+    (h : μ = box a b ∨ μ = (box a b).transpose) :
+    μ.cells.card = a*b ∧ ∀ k, down μ k = down (box a b) k := by
+  rcases h with rfl | rfl
+  · simp
+  · exact ⟨by rw [box_transpose,card_box,Nat.mul_comm], down_transpose _⟩
 
-lemma min_mul_max (a b : ℕ) : min a b * max a b = a*b := by
-  rcases le_total a b with h|h
-  · simp [min_eq_left h,max_eq_right h]
-  · simp [min_eq_right h,max_eq_left h,Nat.mul_comm]
+theorem rectangle_census {μ ν : YoungDiagram} {n : ℕ} (hm : μ.cells.card = n)
+    (hn : ν.cells.card = n) (hm1 : down μ 1 ≤ 1) (hn1 : down ν 1 ≤ 1)
+    (code : Nat.ofDigits (n.factorial+2) ((List.range (n+1)).map (down μ)) =
+      Nat.ofDigits (n.factorial+2) ((List.range (n+1)).map (down ν))) :
+    ν = μ ∨ ν = μ.transpose := by
+  obtain ⟨a,b,hab,em⟩ := sorted_box hm1
+  obtain ⟨c,d,hcd,en⟩ := sorted_box hn1
+  obtain ⟨pm,dm⟩ := box_parameters em
+  obtain ⟨pn,dn⟩ := box_parameters en
+  rw [hm] at pm
+  rw [hn] at pn
+  have eqk := down_eq_of_code hm hn code
+  by_cases zero : n = 0
+  · exact Or.inl (YoungDiagram.ext ((Finset.card_eq_zero.mp (hn.trans zero)).trans
+      (Finset.card_eq_zero.mp (hm.trans zero)).symm))
+  have apos : 0 < a := Nat.pos_of_ne_zero (fun ha => by simp [ha] at pm; omega)
+  have cpos : 0 < c := Nat.pos_of_ne_zero (fun hc => by simp [hc] at pn; omega)
+  have an : a ≤ n := pm ▸ Nat.le_mul_of_pos_right _ (apos.trans_le hab)
+  have cn : c ≤ n := pn ▸ Nat.le_mul_of_pos_right _ (cpos.trans_le hcd)
+  have ac : a = c := by
+    rcases lt_trichotomy a c with h | h | h
+    · have impossible := down_box_gap (b := b) h (h.trans_le hcd)
+      rw [← dm,← dn,eqk _ (by omega)] at impossible
+      exact False.elim (lt_irrefl _ impossible)
+    · exact h
+    · have impossible := down_box_gap (b := d) h (h.trans_le hab)
+      rw [← dn,← dm,eqk _ (by omega)] at impossible
+      exact False.elim (lt_irrefl _ impossible)
+  subst c
+  have bd := Nat.eq_of_mul_eq_mul_left apos (pm.symm.trans pn)
+  subst d
+  rcases em with rfl | rfl <;> rcases en with rfl | rfl <;> simp
 
-lemma unique_rect {a b c d n : ℕ} (hD : (rect a b).cells.card = n)
-    (hE : (rect c d).cells.card = n)
-    (prof : ∀ k ≤ n, g (rect a b) k = g (rect c d) k) :
-    rect c d = rect a b ∨ rect c d = (rect a b).transpose := by
-  by_cases hn : n=0
-  · left
-    apply YoungDiagram.ext
-    exact (Finset.card_eq_zero.mp (hE.trans hn)).trans (Finset.card_eq_zero.mp (hD.trans hn)).symm
-  have prod : a*b = c*d := (card_rect a b).symm.trans (hD.trans (hE.symm.trans (card_rect c d)))
-  have em : min a b = min c d := by
-    apply le_antisymm
-    · by_contra! h
-      have hc : min c d+1 ≤ a := (Nat.succ_le_of_lt h).trans (min_le_left _ _)
-      have hd : min c d+1 ≤ b := (Nat.succ_le_of_lt h).trans (min_le_right _ _)
-      have hk := (step_le_area hc hd (by omega)).trans ((card_rect a b).symm.trans hD).le
-      have hp := prof _ hk
-      have hh := deficit h
-      omega
-    · by_contra! h
-      have hc : min a b+1 ≤ c := (Nat.succ_le_of_lt h).trans (min_le_left _ _)
-      have hd : min a b+1 ≤ d := (Nat.succ_le_of_lt h).trans (min_le_right _ _)
-      have hk := (step_le_area hc hd (by omega)).trans ((card_rect c d).symm.trans hE).le
-      have hp := prof _ hk
-      have hh := deficit h
-      omega
-  have hab : 0 < min a b := by
-    by_contra! he
-    have hx : min a b = 0 := by omega
-    have hzero := min_mul_max a b
-    rw [hx,zero_mul,← card_rect a b,hD] at hzero
-    exact hn hzero.symm
-  have ex : max a b = max c d := by
-    apply Nat.eq_of_mul_eq_mul_left hab
-    calc min a b * max a b = a*b := min_mul_max a b
-      _ = c*d := prod
-      _ = min c d * max c d := (min_mul_max c d).symm
-      _ = min a b * max c d := by rw [em]
-  rw [transpose_rect]
-  rcases le_total a b with h|h <;> rcases le_total c d with j|j
-  · simp only [min_eq_left h,min_eq_left j] at em
-    simp only [max_eq_right h,max_eq_right j] at ex
-    exact Or.inl (by rw [em,ex])
-  · simp only [min_eq_left h,min_eq_right j] at em
-    simp only [max_eq_right h,max_eq_left j] at ex
-    exact Or.inr (by rw [em,ex])
-  · simp only [min_eq_right h,min_eq_left j] at em
-    simp only [max_eq_left h,max_eq_right j] at ex
-    exact Or.inr (by rw [em,ex])
-  · simp only [min_eq_right h,min_eq_right j] at em
-    simp only [max_eq_left h,max_eq_left j] at ex
-    exact Or.inl (by rw [em,ex])
+end YoungCensus
 
-theorem separation : ∀ n (D E : YoungDiagram), D.cells.card=n → E.cells.card=n →
-    g D 1 ≤ 1 → g E 1 ≤ 1 →
-    Nat.ofDigits (n.factorial+2) ((List.range (n+1)).map (g D)) =
-      Nat.ofDigits (n.factorial+2) ((List.range (n+1)).map (g E)) → E=D ∨ E=D.transpose := by
-  intro n D E hD hE h₁ h₂ eq
-  have prof := eq_profile hD hE eq
-  obtain ⟨a,b,rfl⟩ := is_rect D h₁
-  obtain ⟨c,d,rfl⟩ := is_rect E h₂
-  exact unique_rect hD hE prof
-
-end
-end SurgeMO444983
-
-theorem OMA.solution : OMA.R_mo_444983_R1.H2 :=
-  SurgeMO444983.separation
+theorem OMA.solution : OMA.R_mo_444983_R1.H2 := by
+  intro n μ ν hm hn hm1 hn1 code
+  exact YoungCensus.rectangle_census hm hn hm1 hn1 code

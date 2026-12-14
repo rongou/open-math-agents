@@ -1,215 +1,183 @@
 import OMAStatements.S_arxiv_2504_01151
 import Mathlib
 
-namespace OMA.S_arxiv_2504_01151
+open OMA.S_arxiv_2504_01151
 
 private noncomputable def northPole : S2 :=
-  ⟨WithLp.equiv 2 (Fin 3 → ℝ) |>.symm ![0, 0, 1], by
-    simp [EuclideanSpace.norm_eq, Fin.sum_univ_three]⟩
+  ⟨EuclideanSpace.single 0 1, by simp⟩
 
-private noncomputable def southPole : S2 := -northPole
+private lemma northPole_norm : ‖(northPole : EuclideanSpace ℝ (Fin 3))‖ = 1 :=
+  norm_eq_of_mem_sphere northPole
 
-private noncomputable def eqPt : S2 :=
-  ⟨WithLp.equiv 2 (Fin 3 → ℝ) |>.symm ![1, 0, 0], by
-    simp [EuclideanSpace.norm_eq, Fin.sum_univ_three]⟩
+private lemma neg_northPole_norm : ‖(-(northPole : EuclideanSpace ℝ (Fin 3)))‖ = 1 :=
+  norm_eq_of_mem_sphere (-northPole)
 
-private lemma north_ne_south : northPole ≠ southPole :=
-  ne_neg_of_mem_unit_sphere ℝ northPole
-
-private lemma eqPt_ne_north : eqPt ≠ northPole := by
+private lemma northPole_ne_neg : northPole ≠ -northPole := by
   intro h
-  have := congrArg (fun p : S2 => p.1 0) h
-  simp [eqPt, northPole] at this
+  have := congrArg (fun x : S2 => (x : EuclideanSpace ℝ (Fin 3)) 0) h
+  norm_num [northPole] at this
 
-private lemma eqPt_ne_south : eqPt ≠ southPole := by
-  intro h
-  have := congrArg (fun p : S2 => p.1 0) h
-  simp [eqPt, southPole, northPole] at this
+private lemma exists_lift_compl (v : S2) (f : C(S2, Circle)) :
+    ∃ h : S2 → ℝ, ContinuousOn h {v}ᶜ ∧ ∀ x : S2, x ≠ v → Circle.exp (h x) = f x := by
+  let hv := norm_eq_of_mem_sphere v
+  let s := stereographic hv
+  have hs_symm_cont : Continuous s.symm := by
+    rw [← continuousOn_univ, ← stereographic_target hv]
+    exact s.symm.continuousOn
+  let f₁ : C((ℝ ∙ (v : EuclideanSpace ℝ (Fin 3)))ᗮ, Circle) :=
+    f.comp ⟨s.symm, hs_symm_cont⟩
+  obtain ⟨e₀, he₀⟩ := Circle.exp_surjective (f₁ 0)
+  obtain ⟨g, ⟨_, hg⟩, _⟩ := Circle.isCoveringMap_exp.existsUnique_continuousMap_lifts f₁ 0 e₀ he₀
+  refine ⟨fun x => g (s x), ?_, fun x hx => ?_⟩
+  · refine g.continuous.comp_continuousOn ?_
+    rw [← stereographic_source hv]
+    exact s.continuousOn
+  · have hmem : x ∈ s.source := by
+      rw [stereographic_source hv]
+      simpa [Set.mem_compl_iff, Set.mem_singleton_iff] using hx
+    have hcomp := congrFun hg (s x)
+    dsimp [f₁] at hcomp
+    rw [s.left_inv hmem] at hcomp
+    exact hcomp
 
-private lemma exp_surjective (z : Circle) : ∃ t : ℝ, Circle.exp t = z := by
-  refine ⟨Complex.arg (z : ℂ), ?_⟩
-  apply Subtype.ext
-  have hnorm : ‖(z : ℂ)‖ = 1 := Circle.norm_coe z
-  have h1 := Complex.norm_mul_exp_arg_mul_I (z : ℂ)
-  rw [hnorm] at h1
-  simp at h1
-  exact h1
-
-private lemma main_proof : ∀ f : C(S2, Circle),
-    ∃ phase : C(S2, ℝ), ∀ x, f x = Circle.exp (2 * Real.pi * phase x) := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2504_01151.main := by
   intro f
-  have : Fact (Module.finrank ℝ (EuclideanSpace ℝ (Fin 3)) = 2 + 1) :=
-    ⟨by simp⟩
-  let eN : OpenPartialHomeomorph S2 (EuclideanSpace ℝ (Fin 2)) := stereographic' 2 northPole
-  let eS : OpenPartialHomeomorph S2 (EuclideanSpace ℝ (Fin 2)) := stereographic' 2 southPole
-  have heN_symm_cont : Continuous eN.symm :=
-    continuousOn_univ.mp (by simpa [eN] using eN.continuousOn_symm)
-  have heS_symm_cont : Continuous eS.symm :=
-    continuousOn_univ.mp (by simpa [eS] using eS.continuousOn_symm)
-  let fN : C(EuclideanSpace ℝ (Fin 2), Circle) := f.comp ⟨eN.symm, heN_symm_cont⟩
-  let fS : C(EuclideanSpace ℝ (Fin 2), Circle) := f.comp ⟨eS.symm, heS_symm_cont⟩
-  obtain ⟨t0, ht0⟩ := exp_surjective (f eqPt)
-  have heq_srcN : eqPt ∈ eN.source := by simp [eN, eqPt_ne_north]
-  have heq_srcS : eqPt ∈ eS.source := by simp [eS, eqPt_ne_south]
-  have hfN_eq : Circle.exp t0 = fN (eN eqPt) := by
-    simp only [fN, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
-    rw [eN.left_inv heq_srcN, ht0]
-  have hfS_eq : Circle.exp t0 = fS (eS eqPt) := by
-    simp only [fS, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
-    rw [eS.left_inv heq_srcS, ht0]
-  obtain ⟨FN, ⟨hFN0, hFN_lift⟩, _⟩ :=
-    Circle.isCoveringMap_exp.existsUnique_continuousMap_lifts fN (eN eqPt) t0 hfN_eq
-  obtain ⟨FS, ⟨hFS0, hFS_lift⟩, _⟩ :=
-    Circle.isCoveringMap_exp.existsUnique_continuousMap_lifts fS (eS eqPt) t0 hfS_eq
-  have hFN_exp : ∀ x : S2, x ≠ northPole → Circle.exp (FN (eN x)) = f x := by
-    intro x hx
-    have hsrc : x ∈ eN.source := by simp [eN, hx]
-    have h1 := congr_fun hFN_lift (eN x)
-    simp only [Function.comp_apply, fN, ContinuousMap.comp_apply, ContinuousMap.coe_mk] at h1
-    rw [eN.left_inv hsrc] at h1
-    exact h1
-  have hFS_exp : ∀ x : S2, x ≠ southPole → Circle.exp (FS (eS x)) = f x := by
-    intro x hx
-    have hsrc : x ∈ eS.source := by simp [eS, hx]
-    have h1 := congr_fun hFS_lift (eS x)
-    simp only [Function.comp_apply, fS, ContinuousMap.comp_apply, ContinuousMap.coe_mk] at h1
-    rw [eS.left_inv hsrc] at h1
-    exact h1
-  have hagree : ∀ x : S2, x ≠ northPole → x ≠ southPole → FN (eN x) = FS (eS x) := by
-    let pS : EuclideanSpace ℝ (Fin 2) := eN southPole
-    let V : Set (EuclideanSpace ℝ (Fin 2)) := {pS}ᶜ
-    have hrank : 1 < Module.rank ℝ (EuclideanSpace ℝ (Fin 2)) := by
-      rw [← Module.finrank_eq_rank, finrank_euclideanSpace_fin]
+  obtain ⟨h₁, hh₁_cont, hg₁⟩ := exists_lift_compl northPole f
+  obtain ⟨h₂, hh₂_cont, hg₂⟩ := exists_lift_compl (-northPole) f
+  let U : Set S2 := {northPole}ᶜ ∩ {-northPole}ᶜ
+  have hU_open : IsOpen U := isOpen_compl_singleton.inter isOpen_compl_singleton
+  have hU_conn : IsConnected U := by
+    have hrank : 1 < Module.rank ℝ (ℝ ∙ (northPole : EuclideanSpace ℝ (Fin 3)))ᗮ := by
+      have hne : (northPole : EuclideanSpace ℝ (Fin 3)) ≠ 0 := by
+        intro h0
+        have := northPole_norm
+        rw [h0, norm_zero] at this
+        norm_num at this
+      have hfin : Module.finrank ℝ (ℝ ∙ (northPole : EuclideanSpace ℝ (Fin 3)))ᗮ = 2 := by
+        have hsum := Submodule.finrank_add_finrank_orthogonal
+          (ℝ ∙ (northPole : EuclideanSpace ℝ (Fin 3)))
+        rw [finrank_span_singleton hne, finrank_euclideanSpace_fin] at hsum
+        omega
+      rw [← Module.finrank_eq_rank, hfin]
       norm_num
-    have hV_conn : IsConnected V := isConnected_compl_singleton_of_one_lt_rank hrank pS
-    let h : EuclideanSpace ℝ (Fin 2) → ℝ := fun w =>
-      (FN w - FS (eS (eN.symm w))) / (2 * Real.pi)
-    have hmaps : ∀ w ∈ V, eN.symm w ∈ eS.source := by
-      intro w hw
-      simp only [eS, stereographic'_source, Set.mem_compl_iff, Set.mem_singleton_iff]
-      intro hEq
-      apply hw
-      change w = eN southPole
-      rw [← hEq, eN.right_inv (by simp [eN])]
-    have hh_cont : ContinuousOn h V := by
-      have h1 : ContinuousOn (fun w => FN w) V := FN.continuous.continuousOn
-      have h2 : ContinuousOn (fun w => FS (eS (eN.symm w))) V := by
-        refine FS.continuous.comp_continuousOn ?_
-        exact eS.continuousOn.comp heN_symm_cont.continuousOn hmaps
-      exact (h1.sub h2).div_const (2 * Real.pi)
-    have himg_conn : IsPreconnected (h '' V) := hV_conn.isPreconnected.image h hh_cont
-    have h_int : ∀ w ∈ V, ∃ k : ℤ, h w = k := by
-      intro w hw
-      have hsrcS : eN.symm w ∈ eS.source := hmaps w hw
-      have hneS : eN.symm w ≠ southPole := by simpa [eS] using hsrcS
-      have hneN : eN.symm w ≠ northPole := by
-        have hmem : eN.symm w ∈ eN.source := eN.map_target (by simp [eN])
-        simpa [eN] using hmem
-      have h_exp1 : Circle.exp (FN w) = f (eN.symm w) := by
-        have h1 := congr_fun hFN_lift w
-        simpa [fN] using h1
-      have h_exp2 : Circle.exp (FS (eS (eN.symm w))) = f (eN.symm w) :=
-        hFS_exp (eN.symm w) hneS
-      have heq_exp : Complex.exp ((FN w : ℂ) * Complex.I) =
-          Complex.exp ((FS (eS (eN.symm w)) : ℂ) * Complex.I) := by
-        have := congrArg Subtype.val (h_exp1.trans h_exp2.symm)
-        simpa [Circle.coe_exp] using this
-      obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.mp heq_exp
-      refine ⟨k, ?_⟩
-      have hk_re : FN w = FS (eS (eN.symm w)) + k * (2 * Real.pi) := by
-        have him := congrArg Complex.im hk
-        simp only [Complex.mul_im, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-          Complex.I_im, mul_one, mul_zero, add_zero, zero_mul, sub_zero, Complex.add_im,
-          Complex.intCast_re, Complex.intCast_im, Complex.re_ofNat, Complex.im_ofNat] at him
-        linarith
-      dsimp [h]
-      rw [hk_re]
-      have hpi : 2 * Real.pi ≠ 0 := by positivity
-      field_simp [hpi]
-      ring
-    have heq_in_V : eN eqPt ∈ V := by
-      intro hEq
-      have h1 : eqPt = southPole := by
-        have hsrcS : southPole ∈ eN.source := by simp [eN, north_ne_south.symm]
-        have := congrArg eN.symm hEq
-        rwa [eN.left_inv heq_srcN, eN.left_inv hsrcS] at this
-      exact eqPt_ne_south h1
-    have hh_eqPt : h (eN eqPt) = 0 := by
-      dsimp [h]
-      rw [eN.left_inv heq_srcN, hFN0, hFS0, sub_self, zero_div]
-    have h0_mem : (0 : ℝ) ∈ h '' V := ⟨eN eqPt, heq_in_V, hh_eqPt⟩
-    intro x hxN hxS
-    have hsrcN : x ∈ eN.source := by simp [eN, hxN]
-    have hx_in_V : eN x ∈ V := by
-      intro hEq
-      have hsrcS : southPole ∈ eN.source := by simp [eN, north_ne_south.symm]
-      have := congrArg eN.symm hEq
-      rw [eN.left_inv hsrcN, eN.left_inv hsrcS] at this
-      exact hxS this
-    have hx_mem : h (eN x) ∈ h '' V := ⟨eN x, hx_in_V, rfl⟩
-    obtain ⟨k, hk⟩ := h_int (eN x) hx_in_V
-    have hk0 : k = 0 := by
-      by_contra hkne
-      rcases lt_or_gt_of_ne hkne with hlt | hgt
-      · have hle : (k : ℝ) ≤ -1 := by exact_mod_cast (show k ≤ -1 by omega)
-        have hhalf : (-1 / 2 : ℝ) ∈ Set.Icc (h (eN x)) 0 := ⟨by linarith, by norm_num⟩
-        have hmem := himg_conn.Icc_subset hx_mem h0_mem hhalf
-        obtain ⟨w, hwV, hwhalf⟩ := hmem
-        obtain ⟨m, hm⟩ := h_int w hwV
-        have hm_eq : (m : ℝ) = -1 / 2 := hm.symm.trans hwhalf
-        have h2m_r : ((2 * m : ℤ) : ℝ) = ((-1 : ℤ) : ℝ) := by push_cast; linarith
-        have h2m : (2 * m : ℤ) = -1 := by exact_mod_cast h2m_r
-        omega
-      · have hge : (1 : ℝ) ≤ (k : ℝ) := by exact_mod_cast (show 1 ≤ k by omega)
-        have hhalf : (1 / 2 : ℝ) ∈ Set.Icc 0 (h (eN x)) := ⟨by norm_num, by linarith⟩
-        have hmem := himg_conn.Icc_subset h0_mem hx_mem hhalf
-        obtain ⟨w, hwV, hwhalf⟩ := hmem
-        obtain ⟨m, hm⟩ := h_int w hwV
-        have hm_eq : (m : ℝ) = 1 / 2 := hm.symm.trans hwhalf
-        have h2m_r : ((2 * m : ℤ) : ℝ) = ((1 : ℤ) : ℝ) := by push_cast; linarith
-        have h2m : (2 * m : ℤ) = 1 := by exact_mod_cast h2m_r
-        omega
-    have hh0 : h (eN x) = 0 := by rw [hk, hk0]; simp
-    dsimp [h] at hh0
-    rw [eN.left_inv hsrcN] at hh0
-    have hpi : 2 * Real.pi ≠ 0 := by positivity
-    have hsub0 : FN (eN x) - FS (eS x) = 0 := (div_eq_zero_iff.mp hh0).resolve_right hpi
+    have hc0 : IsConnected ({0}ᶜ : Set (ℝ ∙ (northPole : EuclideanSpace ℝ (Fin 3)))ᗮ) :=
+      isConnected_compl_singleton_of_one_lt_rank hrank 0
+    have hs_symm_cont : Continuous (stereographic northPole_norm).symm := by
+      rw [← continuousOn_univ, ← stereographic_target northPole_norm]
+      exact (stereographic northPole_norm).symm.continuousOn
+    have himg : (stereographic northPole_norm).symm '' ({0}ᶜ) = U := by
+      ext x
+      simp only [Set.mem_image, Set.mem_compl_iff, Set.mem_singleton_iff, U, Set.mem_inter_iff]
+      constructor
+      · rintro ⟨y, hy0, rfl⟩
+        have hmem : (stereographic northPole_norm).symm y ∈
+            (stereographic northPole_norm).source :=
+          (stereographic northPole_norm).map_target (by simp [stereographic_target])
+        rw [stereographic_source] at hmem
+        refine ⟨hmem, fun hneg => hy0 ?_⟩
+        have h1 := congrArg (stereographic northPole_norm) hneg
+        rw [(stereographic northPole_norm).right_inv (by simp [stereographic_target]),
+          stereographic_apply_neg] at h1
+        exact h1
+      · rintro ⟨hx1, hx2⟩
+        refine ⟨stereographic northPole_norm x, fun h0 => hx2 ?_, ?_⟩
+        · have hmem : x ∈ (stereographic northPole_norm).source := by
+            rw [stereographic_source]
+            exact hx1
+          have h1 := congrArg (stereographic northPole_norm).symm h0
+          rw [(stereographic northPole_norm).left_inv hmem, ← stereographic_apply_neg northPole,
+            (stereographic northPole_norm).left_inv] at h1
+          · exact h1
+          · rw [stereographic_source]
+            exact northPole_ne_neg.symm
+        · exact (stereographic northPole_norm).left_inv (by rw [stereographic_source]; exact hx1)
+    rw [← himg]
+    exact hc0.image _ hs_symm_cont.continuousOn
+  have hdiff_int : ∀ x ∈ U, ∃ k : ℤ, h₁ x - h₂ x = k * (2 * Real.pi) := by
+    intro x ⟨hx1, hx2⟩
+    have hexp : Circle.exp (h₁ x) = Circle.exp (h₂ x) := by
+      rw [hg₁ x hx1, hg₂ x hx2]
+    obtain ⟨k, hk⟩ := Circle.exp_eq_exp.mp hexp
+    refine ⟨k, ?_⟩
     linarith
-  let φ : S2 → ℝ := fun x => if x = northPole then FS (eS x) else FN (eN x)
-  have hφ_cont : Continuous φ := by
-    rw [continuous_iff_continuousAt]
-    intro x
-    by_cases hxN : x = northPole
-    · subst hxN
-      have hopen : IsOpen eS.source := eS.open_source
-      have hmem : northPole ∈ eS.source := by simp [eS, north_ne_south]
-      have hcont_at : ContinuousAt (fun y => FS (eS y)) northPole :=
-        (FS.continuous.comp_continuousOn eS.continuousOn).continuousAt (hopen.mem_nhds hmem)
-      refine hcont_at.congr ?_
-      filter_upwards [hopen.mem_nhds hmem] with y hy
-      have hyS : y ≠ southPole := by simpa [eS] using hy
-      dsimp [φ]
-      split_ifs with hyN
+  obtain ⟨x₀, hx₀⟩ := hU_conn.nonempty
+  obtain ⟨k₀, hk₀⟩ := hdiff_int x₀ hx₀
+  let S : Set S2 := {x ∈ U | h₁ x - h₂ x = k₀ * (2 * Real.pi)}
+  have hU_sub_S : U ⊆ S := by
+    let d : S2 → ℝ := fun x => h₁ x - h₂ x
+    have hd_cont : ContinuousOn d U :=
+      (hh₁_cont.mono Set.inter_subset_left).sub (hh₂_cont.mono Set.inter_subset_right)
+    have hS_eq_ball : S = U ∩ d ⁻¹' Metric.ball (k₀ * (2 * Real.pi)) Real.pi := by
+      ext x
+      simp only [S, Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_preimage, Metric.mem_ball,
+        Real.dist_eq]
+      constructor
+      · rintro ⟨hxU, hdx⟩
+        refine ⟨hxU, ?_⟩
+        dsimp [d]
+        rw [hdx, sub_self, abs_zero]
+        exact Real.pi_pos
+      · rintro ⟨hxU, hball⟩
+        refine ⟨hxU, ?_⟩
+        obtain ⟨k, hk⟩ := hdiff_int x hxU
+        dsimp [d] at hball
+        rw [hk] at hball
+        have hk_eq : k = k₀ := by
+          by_contra hne
+          have h1 : (1 : ℝ) ≤ |(k : ℝ) - k₀| := by
+            rw [← Int.cast_sub, ← Int.cast_abs]
+            exact_mod_cast Int.one_le_abs (sub_ne_zero.mpr hne)
+          have h2 : |(k : ℝ) * (2 * Real.pi) - k₀ * (2 * Real.pi)| =
+              |(k : ℝ) - k₀| * (2 * Real.pi) := by
+            rw [← sub_mul, abs_mul, abs_of_pos (mul_pos two_pos Real.pi_pos)]
+          rw [h2] at hball
+          nlinarith [Real.pi_pos]
+        rw [hk, hk_eq]
+    have hS_open : IsOpen S := by
+      rw [hS_eq_ball]
+      exact hd_cont.isOpen_inter_preimage hU_open Metric.isOpen_ball
+    have hUS_open : IsOpen (U \ S) := by
+      have hUS_eq : U \ S = U ∩ d ⁻¹' {k₀ * (2 * Real.pi)}ᶜ := by
+        ext x
+        simp [S, d]
+      rw [hUS_eq]
+      exact hd_cont.isOpen_inter_preimage hU_open isClosed_singleton.isOpen_compl
+    exact hU_conn.isPreconnected.subset_left_of_subset_union hS_open hUS_open
+      disjoint_sdiff_self_right (fun x hx => by by_cases hxS : x ∈ S <;> [left; right] <;> simp_all)
+      ⟨x₀, hx₀, hx₀, hk₀⟩
+  let g : S2 → ℝ := fun x => if x = northPole then h₂ x + k₀ * (2 * Real.pi) else h₁ x
+  have hg_cont : Continuous g := by
+    rw [← continuousOn_univ]
+    have huniv : (Set.univ : Set S2) = {northPole}ᶜ ∪ {-northPole}ᶜ := by
+      ext x
+      simp only [Set.mem_univ, Set.mem_union, Set.mem_compl_iff, Set.mem_singleton_iff, true_iff]
+      by_cases h : x = northPole
+      · right; rw [h]; exact northPole_ne_neg
+      · left; exact h
+    rw [huniv, continuousOn_union_iff_of_isOpen isOpen_compl_singleton isOpen_compl_singleton]
+    constructor
+    · refine hh₁_cont.congr fun x hx => ?_
+      simp [g, Set.mem_compl_iff, Set.mem_singleton_iff] at hx ⊢
+      simp [hx]
+    · refine (hh₂_cont.add (continuousOn_const (c := (k₀ : ℝ) * (2 * Real.pi)))).congr fun x hx => ?_
+      simp only [g]
+      split_ifs with h
       · rfl
-      · exact (hagree y hyN hyS).symm
-    · have hopen : IsOpen eN.source := eN.open_source
-      have hmem : x ∈ eN.source := by simp [eN, hxN]
-      have hcont_at : ContinuousAt (fun y => FN (eN y)) x :=
-        (FN.continuous.comp_continuousOn eN.continuousOn).continuousAt (hopen.mem_nhds hmem)
-      refine hcont_at.congr ?_
-      filter_upwards [hopen.mem_nhds hmem] with y hy
-      have hyN : y ≠ northPole := by simpa [eN] using hy
-      simp [φ, hyN]
-  refine ⟨⟨fun x => φ x / (2 * Real.pi), hφ_cont.div_const (2 * Real.pi)⟩, fun x => ?_⟩
-  simp only [ContinuousMap.coe_mk]
-  have hpi : 2 * Real.pi ≠ 0 := by positivity
-  rw [mul_div_cancel₀ _ hpi]
-  dsimp [φ]
-  split_ifs with hxN
-  · subst hxN
-    exact (hFS_exp northPole north_ne_south).symm
-  · exact (hFN_exp x hxN).symm
-
-end OMA.S_arxiv_2504_01151
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2504_01151.main := OMA.S_arxiv_2504_01151.main_proof
+      · have hxU : x ∈ U := ⟨h, hx⟩
+        have hxS := hU_sub_S hxU
+        simp only [S, Set.mem_ofPred_eq] at hxS
+        dsimp
+        linarith
+  refine ⟨⟨fun x => g x / (2 * Real.pi), hg_cont.div_const _⟩, fun x => ?_⟩
+  have h2pi : 2 * Real.pi * (g x / (2 * Real.pi)) = g x := by
+    field_simp [Real.pi_ne_zero]
+  change f x = Circle.exp (2 * Real.pi * (g x / (2 * Real.pi)))
+  rw [h2pi]
+  dsimp [g]
+  split_ifs with h
+  · rw [add_comm, Circle.exp_add]
+    have hper : Circle.exp (k₀ * (2 * Real.pi)) = 1 := by
+      rw [← Circle.exp_zero]
+      exact Circle.exp_eq_exp.mpr ⟨k₀, by ring⟩
+    rw [hper, one_mul, hg₂ x (by rw [h]; exact northPole_ne_neg)]
+  · exact (hg₁ x h).symm

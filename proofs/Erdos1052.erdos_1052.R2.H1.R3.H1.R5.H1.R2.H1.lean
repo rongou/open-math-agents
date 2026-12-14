@@ -816,20 +816,6 @@ lemma gap (κ : ℝ) (hκ : 1 ≤ κ) (ρ z0 z1 : ℂ) (hρ : 1 ≤ ‖ρ‖) (h
     linear_combination Bt (e/2 + 1) ((ρ * z0) ^ 3) * e1 - Bt (e/2) ((ρ * z0) ^ 3) * e2
   exact (mul_eq_zero.1 this).resolve_left hzz
 
-lemma bounded_dir (κ : ℝ) (hκ : 1 ≤ κ) (ρ : ℂ) (hρ : 1 ≤ ‖ρ‖) (hρS : ρ ^ 3 ∈ S) :
-    ∃ R : ℝ, ∀ z ∈ S, ‖ρ * z‖ ^ 2 * ‖ρ * z - (starRingEnd ℂ) (ρ * z)‖ ≤ κ →
-      (ρ * z) ^ 3 ≠ (starRingEnd ℂ) ((ρ * z) ^ 3) → ‖z‖ ≤ R := by
-  have hzρ : ∀ z : ℂ, ‖z‖ ≤ ‖ρ * z‖ := by
-    intro z; rw [norm_mul]; nlinarith [norm_nonneg z]
-  by_cases hex : ∃ z0 ∈ S, ‖ρ * z0‖ ^ 2 * ‖ρ * z0 - (starRingEnd ℂ) (ρ * z0)‖ ≤ κ ∧
-      (ρ * z0) ^ 3 ≠ (starRingEnd ℂ) ((ρ * z0) ^ 3) ∧ (2304 * κ ^ 2) ^ 4 ≤ ‖ρ * z0‖
-  · obtain ⟨z0, hS0, h0, hne, hM⟩ := hex
-    refine ⟨‖ρ * z0‖ ^ 16, fun z hz hzk _ => ?_⟩
-    exact (hzρ z).trans (gap κ hκ ρ z0 z hρ hρS hS0 hz h0 hzk hne hM).le
-  · refine ⟨(2304 * κ ^ 2) ^ 4, fun z hz hzk hne => ?_⟩
-    by_contra! hlt
-    exact hex ⟨z, hz, hzk, hne, hlt.le.trans (hzρ z)⟩
-
 end OMA.Mord
 
 namespace OMA.Mord
@@ -936,55 +922,6 @@ lemma three_dir (x : ℂ) : ∃ i : Fin 3, ‖om ^ (i : ℕ) * x‖ ^ 2 * ‖om 
       · rw [a3, i3, abs_neg]; exact h23.trans h12
       · rw [b3, i3, abs_neg]; exact h23
 
-lemma thue (δ : GaussianInt) (d : ℕ) (hd : 0 < d) :
-    ∃ R : ℝ, ∀ z : GaussianInt, (((δ * z ^ 3 : GaussianInt) : ℂ)).im = d → ‖(z : ℂ)‖ ≤ R := by
-  by_cases hδ : δ = 0
-  · refine ⟨0, fun z hz => ?_⟩
-    rw [hδ, zero_mul] at hz
-    have h0 : (d : ℝ) = 0 := by rw [← hz]; simp
-    have h1 : d = 0 := by exact_mod_cast h0
-    omega
-  obtain ⟨ρ, hρ⟩ := IsAlgClosed.exists_pow_nat_eq (δ : ℂ) (n := 3) (by norm_num)
-  have hδ0 : (δ : ℂ) ≠ 0 := by simpa using hδ
-  have hδS : (δ : ℂ) ∈ S := ⟨δ, rfl⟩
-  have hρ1 : 1 ≤ ‖ρ‖ := by
-    have : 1 ≤ ‖ρ‖ ^ 3 := by rw [← norm_pow, hρ]; exact S_norm hδS hδ0
-    by_contra! h
-    have := pow_lt_one₀ (norm_nonneg ρ) h (n := 3) (by norm_num)
-    linarith
-  have hκ : (1 : ℝ) ≤ 2 * d := by
-    have : (1 : ℝ) ≤ d := by exact_mod_cast hd
-    linarith
-  have hdir : ∀ i : Fin 3, ∃ R : ℝ, ∀ z ∈ S, ‖om ^ (i : ℕ) * ρ * z‖ ^ 2 * ‖om ^ (i : ℕ) * ρ * z - (starRingEnd ℂ) (om ^ (i : ℕ) * ρ * z)‖ ≤ 2 * d →
-      (om ^ (i : ℕ) * ρ * z) ^ 3 ≠ (starRingEnd ℂ) ((om ^ (i : ℕ) * ρ * z) ^ 3) → ‖z‖ ≤ R := by
-    intro i
-    apply bounded_dir (2 * d) hκ
-    · rw [norm_mul, norm_pow, om_norm, one_pow, one_mul]; exact hρ1
-    · rw [mul_pow, ← pow_mul, mul_comm (i : ℕ) 3, pow_mul, om_cube, hρ]
-      exact mul_mem (pow_mem (neg_mem (one_mem S)) _) hδS
-  choose R hR using hdir
-  refine ⟨|R 0| + |R 1| + |R 2|, fun z hz => ?_⟩
-  have hx3 : (ρ * (z : ℂ)) ^ 3 = ((δ * z ^ 3 : GaussianInt) : ℂ) := by
-    rw [mul_pow, hρ]; simp
-  obtain ⟨i, hi⟩ := three_dir (ρ * (z : ℂ))
-  rw [hx3, hz, abs_of_nonneg (Nat.cast_nonneg d), ← mul_assoc] at hi
-  have hne : (om ^ (i : ℕ) * ρ * (z : ℂ)) ^ 3 ≠ (starRingEnd ℂ) ((om ^ (i : ℕ) * ρ * (z : ℂ)) ^ 3) := by
-    intro h
-    have h2 := (Complex.conj_eq_iff_im.1 h.symm)
-    rw [mul_assoc, mul_pow, hx3, ← pow_mul, mul_comm (i : ℕ) 3, pow_mul, om_cube] at h2
-    have hd0 : (d : ℝ) ≠ 0 := by exact_mod_cast hd.ne'
-    rcases neg_one_pow_eq_or ℂ (i : ℕ) with h3 | h3
-    · rw [h3, one_mul, hz] at h2; exact hd0 h2
-    · rw [h3, neg_one_mul, Complex.neg_im, hz] at h2; exact hd0 (by linarith)
-  have hb := hR i z ⟨z, rfl⟩ hi hne
-  have a0 := abs_nonneg (R 0)
-  have a1 := abs_nonneg (R 1)
-  have a2 := abs_nonneg (R 2)
-  have b := le_abs_self (R i)
-  have : |R i| ≤ |R 0| + |R 1| + |R 2| := by
-    fin_cases i <;> simp <;> linarith
-  linarith
-
 /-! Gaussian integer arithmetic -/
 
 lemma cube_split : ∀ n : ℕ, ∀ α : GaussianInt, α ≠ 0 → (Zsqrtd.norm α).natAbs ≤ n →
@@ -1019,132 +956,6 @@ lemma cube_split : ∀ n : ℕ, ∀ α : GaussianInt, α ≠ 0 → (Zsqrtd.norm 
       obtain ⟨δ, z, hz, hc⟩ := ih β hβ0 (by omega)
       exact ⟨δ, π * z, by rw [hβ, hz]; ring, hc⟩
     · exact ⟨α, 1, by simp, fun π hπ hd => h ⟨π, hπ, hd⟩⟩
-
-lemma dvd_sq_of (δ β : GaussianInt) (hβ : β ≠ 0) (hδ : δ ≠ 0)
-    (h1 : ∀ π : GaussianInt, Prime π → ¬ π ^ 3 ∣ δ) (h2 : ∀ π : GaussianInt, Prime π → π ∣ δ → π ∣ β) :
-    δ ∣ β ^ 2 := by
-  classical
-  letI : StrongNormalizationMonoid GaussianInt := UniqueFactorizationMonoid.strongNormalizationMonoid
-  rw [UniqueFactorizationMonoid.dvd_iff_normalizedFactors_le_normalizedFactors hδ (pow_ne_zero 2 hβ)]
-  rw [Multiset.le_iff_count]
-  intro π
-  by_cases hm : π ∈ UniqueFactorizationMonoid.normalizedFactors δ
-  · have hp := UniqueFactorizationMonoid.prime_of_normalized_factor π hm
-    have hd := UniqueFactorizationMonoid.dvd_of_mem_normalizedFactors hm
-    have hnorm := UniqueFactorizationMonoid.normalize_normalized_factor π hm
-    have hb : π ∈ UniqueFactorizationMonoid.normalizedFactors β := by
-      obtain ⟨q, hq, ha⟩ := UniqueFactorizationMonoid.exists_mem_normalizedFactors_of_dvd hβ hp.irreducible (h2 π hp hd)
-      have : π = q := by
-        rw [← hnorm, ← UniqueFactorizationMonoid.normalize_normalized_factor q hq]
-        exact normalize_eq_normalize ha.dvd ha.symm.dvd
-      rw [this]; exact hq
-    have hb1 : 1 ≤ Multiset.count π (UniqueFactorizationMonoid.normalizedFactors β) := Multiset.one_le_count_iff_mem.2 hb
-    rw [UniqueFactorizationMonoid.normalizedFactors_pow, Multiset.count_nsmul]
-    have hc : Multiset.count π (UniqueFactorizationMonoid.normalizedFactors δ) < 3 := by
-      by_contra! hge
-      apply h1 π hp
-      have hrep := Multiset.le_count_iff_replicate_le.1 hge
-      rw [← Multiset.prod_replicate]
-      exact (Multiset.prod_dvd_prod_of_le hrep).trans (UniqueFactorizationMonoid.prod_normalizedFactors hδ).dvd
-    omega
-  · rw [Multiset.count_eq_zero_of_notMem hm]; exact Nat.zero_le _
-
-lemma descent (d X Y : ℕ) (hd : 0 < d) (h : Y ^ 2 + d ^ 2 = X ^ 3) :
-    ∃ δ z : GaussianInt, (⟨(Y : ℤ), (d : ℤ)⟩ : GaussianInt) = δ * z ^ 3 ∧ δ ∣ ((2 * d : ℤ) : GaussianInt) ^ 2 := by
-  set α : GaussianInt := ⟨(Y : ℤ), (d : ℤ)⟩ with hα
-  have hα0 : α ≠ 0 := by
-    intro h0
-    have : α.im = 0 := by rw [h0]; rfl
-    simp [hα] at this
-    omega
-  obtain ⟨δ, z, hz, hc⟩ := cube_split _ α hα0 le_rfl
-  refine ⟨δ, z, hz, ?_⟩
-  have hδ0 : δ ≠ 0 := by rintro rfl; simp at hz; exact hα0 hz
-  have hz0 : z ≠ 0 := by rintro rfl; simp at hz; exact hα0 hz
-  have hβ : ((2 * d : ℤ) : GaussianInt) ≠ 0 := by
-    have : (2 * d : ℤ) ≠ 0 := by omega
-    exact_mod_cast this
-  apply dvd_sq_of δ _ hβ hδ0 hc
-  intro π hπ hπδ
-  -- norm δ is a cube
-  have hnα : Zsqrtd.norm α = (X : ℤ) ^ 3 := by
-    rw [Zsqrtd.norm_def, hα]
-    have : (Y : ℤ) ^ 2 + (d : ℤ) ^ 2 = (X : ℤ) ^ 3 := by exact_mod_cast h
-    simp only
-    linear_combination this
-  have hn2 : Zsqrtd.norm α = Zsqrtd.norm δ * Zsqrtd.norm z ^ 3 := by
-    rw [hz, Zsqrtd.norm_mul]
-    simp [pow_succ, Zsqrtd.norm_mul]
-  have hzn : 0 < Zsqrtd.norm z := GaussianInt.norm_pos.2 hz0
-  have hdvd : Zsqrtd.norm z ∣ (X : ℤ) := by
-    rw [← Int.pow_dvd_pow_iff (n := 3) (by norm_num), ← hnα, hn2]
-    exact dvd_mul_left _ _
-  obtain ⟨x, hx⟩ := hdvd
-  have hδx : Zsqrtd.norm δ = x ^ 3 := by
-    have : Zsqrtd.norm δ * Zsqrtd.norm z ^ 3 = x ^ 3 * Zsqrtd.norm z ^ 3 := by
-      rw [← hn2, hnα, hx]; ring
-    exact mul_right_cancel₀ (pow_ne_zero 3 hzn.ne') this
-  have hmul : δ * star δ = ((x : ℤ) : GaussianInt) ^ 3 := by
-    rw [← Zsqrtd.norm_eq_mul_conj, hδx]; push_cast; rfl
-  have hπx : π ∣ ((x : ℤ) : GaussianInt) := by
-    apply hπ.dvd_of_dvd_pow (n := 3)
-    rw [← hmul]; exact hπδ.mul_right _
-  have hstar : π ∣ star δ := by
-    by_contra hns
-    apply hc π hπ
-    apply hπ.pow_dvd_of_dvd_mul_right 3 hns
-    rw [hmul]; exact pow_dvd_pow_of_dvd hπx 3
-  have d1 : π ∣ α := by rw [hz]; exact hπδ.mul_right _
-  have d2 : π ∣ star α := by rw [hz, star_mul]; exact hstar.mul_left _
-  have d3 : π ∣ (α - star α) * ⟨0, -1⟩ := (dvd_sub d1 d2).mul_right _
-  have e : (α - star α) * ⟨0, -1⟩ = ((2 * d : ℤ) : GaussianInt) := by
-    rw [hα]
-    apply Zsqrtd.ext
-    · simp; ring
-    · simp
-  rwa [e] at d3
-
-lemma coord_bound (δ β : GaussianInt) (hβ : β ≠ 0) (h : δ ∣ β) :
-    δ.re ∈ Finset.Icc (-(Zsqrtd.norm β)) (Zsqrtd.norm β) ∧ δ.im ∈ Finset.Icc (-(Zsqrtd.norm β)) (Zsqrtd.norm β) := by
-  obtain ⟨γ, rfl⟩ := h
-  have hγ : γ ≠ 0 := right_ne_zero_of_mul hβ
-  have p1 : 0 < Zsqrtd.norm γ := GaussianInt.norm_pos.2 hγ
-  have p2 : 0 ≤ Zsqrtd.norm δ := GaussianInt.norm_nonneg δ
-  have hle : Zsqrtd.norm δ ≤ Zsqrtd.norm (δ * γ) := by
-    rw [Zsqrtd.norm_mul]; nlinarith
-  have hd : Zsqrtd.norm δ = δ.re * δ.re + δ.im * δ.im := by rw [Zsqrtd.norm_def]; ring
-  simp only [Finset.mem_Icc]
-  refine ⟨⟨?_, ?_⟩, ?_, ?_⟩ <;> nlinarith [sq_nonneg δ.re, sq_nonneg δ.im, sq_nonneg (δ.re - 1), sq_nonneg (δ.im - 1), sq_nonneg (δ.re + 1), sq_nonneg (δ.im + 1), mul_self_nonneg δ.re, mul_self_nonneg δ.im, Int.le_self_sq δ.re, Int.le_self_sq δ.im, Int.le_self_sq (-δ.re), Int.le_self_sq (-δ.im)]
-
-lemma exists_height (d : ℕ) (hd : 0 < d) : ∃ H : ℕ, ∀ X Y : ℕ, Y ^ 2 + d ^ 2 = X ^ 3 → Y ≤ H := by
-  choose R hR using fun δ : GaussianInt => thue δ d hd
-  set β : GaussianInt := ((2 * d : ℤ) : GaussianInt) ^ 2 with hβd
-  have hβ : β ≠ 0 := by
-    have : (2 * d : ℤ) ≠ 0 := by omega
-    apply pow_ne_zero
-    exact_mod_cast this
-  set I := Finset.Icc (-(Zsqrtd.norm β)) (Zsqrtd.norm β) with hI
-  let g : ℤ × ℤ → ℝ := fun c => ‖((⟨c.1, c.2⟩ : GaussianInt) : ℂ)‖ * |R ⟨c.1, c.2⟩| ^ 3
-  have hg : ∀ c, 0 ≤ g c := fun c => by positivity
-  obtain ⟨H, hH⟩ := exists_nat_ge (∑ c ∈ I ×ˢ I, g c)
-  refine ⟨H, fun X Y hXY => ?_⟩
-  obtain ⟨δ, z, hα, hδ⟩ := descent d X Y hd hXY
-  have hc := coord_bound δ β hβ hδ
-  have hz := hR δ z (by rw [← hα]; simp)
-  have hmem : (δ.re, δ.im) ∈ I ×ˢ I := Finset.mem_product.2 hc
-  have h1 : g (δ.re, δ.im) ≤ ∑ c ∈ I ×ˢ I, g c := Finset.single_le_sum (fun c _ => hg c) hmem
-  have h2 : (Y : ℝ) ≤ ‖(δ : ℂ)‖ * ‖(z : ℂ)‖ ^ 3 := by
-    have e : ((δ * z ^ 3 : GaussianInt) : ℂ).re = Y := by rw [← hα]; simp
-    rw [← e, ← norm_pow, ← norm_mul]
-    have e2 : (δ : ℂ) * (z : ℂ) ^ 3 = ((δ * z ^ 3 : GaussianInt) : ℂ) := by simp
-    rw [e2]
-    exact (le_abs_self _).trans (Complex.abs_re_le_norm _)
-  have h3 : ‖(δ : ℂ)‖ * ‖(z : ℂ)‖ ^ 3 ≤ g (δ.re, δ.im) := by
-    have : ‖(z : ℂ)‖ ≤ |R δ| := hz.trans (le_abs_self _)
-    show _ ≤ ‖(δ : ℂ)‖ * |R δ| ^ 3
-    gcongr
-  have : (Y : ℝ) ≤ H := by linarith
-  exact_mod_cast this
 
 end OMA.Mord
 

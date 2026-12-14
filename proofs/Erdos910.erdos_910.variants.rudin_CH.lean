@@ -44,12 +44,12 @@ lemma continuous_tent : Continuous tent := by
   unfold tent
   fun_prop
 
-lemma tent_eq_two_mul {t : ℝ} (ht : t ≤ 1 / 2) : tent t = 2 * t := by
+lemma zz0x {t : ℝ} (ht : t ≤ 1 / 2) : tent t = 2 * t := by
   unfold tent
   rw [abs_of_nonpos (by linarith)]
   ring
 
-lemma tent_eq_two_sub {t : ℝ} (ht : 1 / 2 ≤ t) : tent t = 2 - 2 * t := by
+lemma zz1q {t : ℝ} (ht : 1 / 2 ≤ t) : tent t = 2 - 2 * t := by
   unfold tent
   rw [abs_of_nonneg (by linarith)]
   ring
@@ -60,8 +60,8 @@ lemma tent_half : tent (1 / 2) = 1 := by norm_num [tent]
 
 lemma tent_mem_Icc {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : tent t ∈ Icc (0 : ℝ) 1 := by
   rcases le_total t (1 / 2) with h | h
-  · rw [tent_eq_two_mul h]; constructor <;> linarith [ht.1, ht.2]
-  · rw [tent_eq_two_sub h]; constructor <;> linarith [ht.1, ht.2]
+  · rw [zz0x h]; constructor <;> linarith [ht.1, ht.2]
+  · rw [zz1q h]; constructor <;> linarith [ht.1, ht.2]
 
 lemma tent_iterate_mem_Icc (n : ℕ) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     tent^[n] t ∈ Icc (0 : ℝ) 1 := by
@@ -106,12 +106,12 @@ lemma branchBit_mem_Icc (b : Bool) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
   cases b <;> simp only [branchBit, Bool.false_eq_true, ↓reduceIte, mem_Icc] at * <;>
     constructor <;> linarith [ht.1, ht.2]
 
-lemma branchBit_false_mem_Ioo {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
+lemma zz1f {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
     branchBit false t ∈ Ioo (0 : ℝ) (1 / 2) := by
   simp only [branchBit, Bool.false_eq_true, ↓reduceIte, mem_Ioo]
   constructor <;> linarith [ht.1, ht.2]
 
-lemma branchBit_true_mem_Ioo {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
+lemma zz1k {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
     branchBit true t ∈ Ioo (1 / 2 : ℝ) 1 := by
   simp only [branchBit, ↓reduceIte, mem_Ioo]
   constructor <;> linarith [ht.1, ht.2]
@@ -120,17 +120,17 @@ lemma tent_branchBit (b : Bool) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     tent (branchBit b t) = t := by
   cases b
   · simp only [branchBit, Bool.false_eq_true, ↓reduceIte]
-    rw [tent_eq_two_mul (by linarith [ht.2])]; ring
+    rw [zz0x (by linarith [ht.2])]; ring
   · simp only [branchBit, ↓reduceIte]
-    rw [tent_eq_two_sub (by linarith [ht.2])]; ring
+    rw [zz1q (by linarith [ht.2])]; ring
 
 lemma branchBit_tent {s : ℝ} :
     branchBit (decide (1 / 2 < s)) (tent s) = s := by
   by_cases h : 1 / 2 < s
   · simp only [h, decide_true, branchBit, ↓reduceIte]
-    rw [tent_eq_two_sub (le_of_lt h)]; ring
+    rw [zz1q (le_of_lt h)]; ring
   · simp only [h, decide_false, branchBit, Bool.false_eq_true, ↓reduceIte]
-    rw [tent_eq_two_mul (not_lt.mp h)]; ring
+    rw [zz0x (not_lt.mp h)]; ring
 
 /-- Iterated inverse branch of the tent map along a finite word of bits. -/
 def branchWord : List Bool → ℝ → ℝ
@@ -150,7 +150,7 @@ lemma branchSign_cons (b : Bool) (w : List Bool) :
     branchSign (b :: w) = (if b then -1 else 1) * branchSign w := by
   cases b <;> cases h : branchParity w <;> simp [branchSign, branchParity, h]
 
-lemma branchWord_affine (w : List Bool) (t : ℝ) :
+lemma zz04 (w : List Bool) (t : ℝ) :
     branchWord w t = branchWord w 0 + branchSign w * t / (2 : ℝ) ^ w.length := by
   induction w generalizing t with
   | nil => simp [branchWord, branchSign, branchParity]
@@ -159,19 +159,13 @@ lemma branchWord_affine (w : List Bool) (t : ℝ) :
     rw [ih (branchBit b t), ih (branchBit b 0), branchSign_cons]
     cases b <;> simp [branchBit] <;> ring
 
-lemma branchWord_append (w₁ w₂ : List Bool) (t : ℝ) :
-    branchWord (w₁ ++ w₂) t = branchWord w₂ (branchWord w₁ t) := by
-  induction w₁ generalizing t with
-  | nil => rfl
-  | cons b w₁ ih => simp [branchWord, ih]
-
-lemma branchWord_mem_Icc (w : List Bool) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+lemma zz0n (w : List Bool) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     branchWord w t ∈ Icc (0 : ℝ) 1 := by
   induction w generalizing t with
   | nil => exact ht
   | cons b w ih => exact ih (branchBit_mem_Icc b ht)
 
-lemma tent_iterate_branchWord (w : List Bool) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
+lemma zz0b (w : List Bool) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
     tent^[w.length] (branchWord w t) = t := by
   induction w generalizing t with
   | nil => rfl
@@ -189,16 +183,16 @@ lemma bh_mem_Icc (x : BH) (n : ℕ) : x.1 n ∈ Icc (0 : ℝ) 1 := x.2.1 n
 
 lemma bh_tent (x : BH) (n : ℕ) : tent (x.1 (n + 1)) = x.1 n := x.2.2 n
 
-lemma bh_tent_iterate (x : BH) (n m : ℕ) : tent^[m] (x.1 (n + m)) = x.1 n := by
+lemma zz0s (x : BH) (n m : ℕ) : tent^[m] (x.1 (n + m)) = x.1 n := by
   induction m generalizing n with
   | zero => simp
   | succ m ih =>
     rw [show n + (m + 1) = (n + 1) + m by omega, Function.iterate_succ_apply', ih (n + 1),
       bh_tent x n]
 
-lemma bh_tent_iterate_of_le (x : BH) {n k : ℕ} (h : n ≤ k) :
+lemma zz09 (x : BH) {n k : ℕ} (h : n ≤ k) :
     tent^[k - n] (x.1 k) = x.1 n := by
-  have h1 := bh_tent_iterate x n (k - n)
+  have h1 := zz0s x n (k - n)
   rwa [Nat.add_sub_cancel' h] at h1
 
 /-- The exceptional endpoint `0 = (0, 0, 0, ...)` of `BH`. -/
@@ -224,7 +218,7 @@ instance : CompactSpace BH := by
     (isCompact_univ_pi fun _ => isCompact_Icc).of_isClosed_subset isClosed_BHSet hsub
   simpa using (Topology.IsInducing.subtypeVal.isCompact_iff (s := univ)).mpr (by simpa using hcomp)
 
-lemma continuous_bhCoord (n : ℕ) : Continuous (fun x : BH => x.1 n) :=
+lemma zz07 (n : ℕ) : Continuous (fun x : BH => x.1 n) :=
   (continuous_apply n).comp continuous_subtype_val
 
 /-- Coordinate chart `chart k ε t`: the point of `BH` with `x_k = t` and upper bits `ε`. -/
@@ -289,7 +283,7 @@ lemma chartVal_mem_BHSet (k : ℕ) (ε : ℕ → Bool) {t : ℝ} (ht : t ∈ Icc
 def chart (k : ℕ) (ε : ℕ → Bool) (t : Icc (0 : ℝ) 1) : BH :=
   ⟨chartVal k ε t.1, chartVal_mem_BHSet k ε t.2⟩
 
-lemma continuous_chart (k : ℕ) : Continuous (fun p : (ℕ → Bool) × Icc (0 : ℝ) 1 => chart k p.1 p.2) := by
+lemma zz0u (k : ℕ) : Continuous (fun p : (ℕ → Bool) × Icc (0 : ℝ) 1 => chart k p.1 p.2) := by
   apply Continuous.subtype_mk
   rw [continuous_pi_iff]
   intro n
@@ -302,11 +296,11 @@ lemma continuous_chart (k : ℕ) : Continuous (fun p : (ℕ → Bool) × Icc (0 
     exact (continuous_chartAux (n - k)).comp
       (continuous_fst.prodMk (continuous_subtype_val.comp continuous_snd))
 
-lemma chart_coord_self (k : ℕ) (ε : ℕ → Bool) (t : Icc (0 : ℝ) 1) :
+lemma zz02 (k : ℕ) (ε : ℕ → Bool) (t : Icc (0 : ℝ) 1) :
     (chart k ε t).1 k = t.1 := by
   simp [chart, chartVal]
 
-lemma chart_coord_add (k : ℕ) (ε : ℕ → Bool) (t : Icc (0 : ℝ) 1) (j : ℕ) :
+lemma zz1e (k : ℕ) (ε : ℕ → Bool) (t : Icc (0 : ℝ) 1) (j : ℕ) :
     (chart k ε t).1 (k + j) = chartAux ε t.1 j := by
   cases j with
   | zero => simp [chart, chartVal, chartAux]
@@ -349,19 +343,19 @@ lemma chartAux_prependWord (w : List Bool) (η : ℕ → Bool) (t : ℝ) (j : �
     simp only [List.length_cons, branchWord]
     rw [show w.length + 1 + j = (w.length + j) + 1 by omega, hstep, ih]
 
-lemma chart_shift_word (k : ℕ) (w : List Bool) (η : ℕ → Bool) (t : Icc (0 : ℝ) 1) :
-    chart (k + w.length) η ⟨branchWord w t.1, branchWord_mem_Icc w t.2⟩ =
+lemma zz0z (k : ℕ) (w : List Bool) (η : ℕ → Bool) (t : Icc (0 : ℝ) 1) :
+    chart (k + w.length) η ⟨branchWord w t.1, zz0n w t.2⟩ =
       chart k (prependWord w η) t := by
   apply Subtype.ext
   funext n
   by_cases h : n ≤ k + w.length
-  · have lhs_eq : (chart (k + w.length) η ⟨branchWord w t.1, branchWord_mem_Icc w t.2⟩).1 n =
+  · have lhs_eq : (chart (k + w.length) η ⟨branchWord w t.1, zz0n w t.2⟩).1 n =
         tent^[k + w.length - n] (branchWord w t.1) := by
       simp [chart, chartVal, h]
     have rhs_eq : (chart k (prependWord w η) t).1 n =
         tent^[k + w.length - n] ((chart k (prependWord w η) t).1 (k + w.length)) :=
-      (bh_tent_iterate_of_le (chart k (prependWord w η) t) h).symm
-    rw [lhs_eq, rhs_eq, chart_coord_add, show w.length = w.length + 0 by omega,
+      (zz09 (chart k (prependWord w η) t) h).symm
+    rw [lhs_eq, rhs_eq, zz1e, show w.length = w.length + 0 by omega,
       chartAux_prependWord, chartAux]
   · have h1 : ¬ n ≤ k := by omega
     simp only [chart, chartVal, h, h1, ↓reduceIte]
@@ -372,13 +366,13 @@ lemma chart_shift_word (k : ℕ) (w : List Bool) (η : ℕ → Bool) (t : Icc (0
 def bitsAt (k : ℕ) (x : BH) (j : ℕ) : Bool :=
   decide (1 / 2 < x.1 (k + j + 1))
 
-lemma chart_bitsAt (k : ℕ) (x : BH) :
+lemma zz0d (k : ℕ) (x : BH) :
     chart k (bitsAt k x) ⟨x.1 k, bh_mem_Icc x k⟩ = x := by
   apply Subtype.ext
   funext n
   by_cases h : n ≤ k
   · simp only [chart, chartVal, h, ↓reduceIte]
-    exact bh_tent_iterate_of_le x h
+    exact zz09 x h
   · have haux : ∀ j, chartAux (bitsAt k x) (x.1 k) j = x.1 (k + j) := by
       intro j
       induction j with
@@ -390,28 +384,28 @@ lemma chart_bitsAt (k : ℕ) (x : BH) :
     simp only [chart, chartVal, h, ↓reduceIte]
     rw [haux (n - k), show k + (n - k) = n by omega]
 
-lemma chartAux_mem_Ioo (ε : ℕ → Bool) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) (j : ℕ) :
+lemma zz20 (ε : ℕ → Bool) {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) (j : ℕ) :
     chartAux ε t j ∈ Ioo (0 : ℝ) 1 := by
   induction j with
   | zero => exact ht
   | succ j ih =>
     rw [chartAux]
     cases ε j
-    · have h := branchBit_false_mem_Ioo ih
+    · have h := zz1f ih
       exact ⟨h.1, by linarith [h.2]⟩
-    · have h := branchBit_true_mem_Ioo ih
+    · have h := zz1k ih
       exact ⟨by linarith [h.1], h.2⟩
 
-lemma bitsAt_chart (k : ℕ) (ε : ℕ → Bool) {t : Icc (0 : ℝ) 1} (ht : t.1 ∈ Ioo (0 : ℝ) 1) :
+lemma zz18 (k : ℕ) (ε : ℕ → Bool) {t : Icc (0 : ℝ) 1} (ht : t.1 ∈ Ioo (0 : ℝ) 1) :
     bitsAt k (chart k ε t) = ε := by
   funext j
   unfold bitsAt
-  rw [show k + j + 1 = k + (j + 1) by omega, chart_coord_add, chartAux]
-  have hmem := chartAux_mem_Ioo ε ht j
+  rw [show k + j + 1 = k + (j + 1) by omega, zz1e, chartAux]
+  have hmem := zz20 ε ht j
   cases hε : ε j
-  · have hlt := (branchBit_false_mem_Ioo hmem).2
+  · have hlt := (zz1f hmem).2
     rw [decide_eq_false_iff_not]; linarith
-  · have hgt := (branchBit_true_mem_Ioo hmem).1
+  · have hgt := (zz1k hmem).1
     rw [decide_eq_true_eq]; exact hgt
 
 lemma chart_injective_on_Ioo (k : ℕ) {ε₁ ε₂ : ℕ → Bool} {t₁ t₂ : Icc (0 : ℝ) 1}
@@ -420,11 +414,11 @@ lemma chart_injective_on_Ioo (k : ℕ) {ε₁ ε₂ : ℕ → Bool} {t₁ t₂ :
   have ht : t₁ = t₂ := by
     apply Subtype.ext
     have hc := congrArg (fun x : BH => x.1 k) h
-    simpa [chart_coord_self] using hc
+    simpa [zz02] using hc
   subst ht
   have hε : ε₁ = ε₂ := by
     have hb := congrArg (bitsAt k) h
-    rwa [bitsAt_chart k ε₁ ht₁, bitsAt_chart k ε₂ ht₁] at hb
+    rwa [zz18 k ε₁ ht₁, zz18 k ε₂ ht₁] at hb
   exact ⟨hε, rfl⟩
 
 /-- `BH` is connected, because the path-connected composant of `bhZero` is dense in `BH`. -/
@@ -450,7 +444,7 @@ lemma isConnected_univ_BH : IsConnected (univ : Set BH) := by
     · rintro _ ⟨m, rfl⟩; exact hzero_mem m
     · rintro _ ⟨m, rfl⟩
       have hc : Continuous (fun t : Icc (0 : ℝ) 1 => chart m (fun _ => false) t) :=
-        (continuous_chart m).comp (continuous_const.prodMk continuous_id)
+        (zz0u m).comp (continuous_const.prodMk continuous_id)
       simpa [F, image_univ] using (isPreconnected_univ (α := Icc (0 : ℝ) 1)).image _ hc.continuousOn
   have hdenseS : Dense S := by
     intro x
@@ -469,7 +463,7 @@ lemma isConnected_univ_BH : IsConnected (univ : Set BH) := by
     have hnm : n ≤ m := Finset.le_sup (f := id) hn
     have hval : y.1 n = x.1 n := by
       simp only [y, chart, chartVal, hnm, ↓reduceIte]
-      exact bh_tent_iterate_of_le x hnm
+      exact zz09 x hnm
     rw [hval]
     exact mem_of_mem_nhds (ht n)
   rw [← hdenseS.closure_eq]
@@ -484,7 +478,7 @@ def cumXor (ε : ℕ → Bool) : ℕ → Bool
   | 0 => ε 0
   | j + 1 => xor (cumXor ε j) (ε (j + 1))
 
-lemma cumXor_injective : Function.Injective cumXor := by
+lemma zz1j : Function.Injective cumXor := by
   intro ε₁ ε₂ h
   funext j
   cases j with
@@ -495,7 +489,7 @@ lemma cumXor_injective : Function.Injective cumXor := by
     rw [h1] at h2
     cases h0 : cumXor ε₂ j <;> cases h1' : ε₁ (j + 1) <;> cases h2' : ε₂ (j + 1) <;> simp_all
 
-lemma cumXor_zero_prefix (ε : ℕ → Bool) {k : ℕ} (h : ∀ j < k, ε j = false) :
+lemma zz0m (ε : ℕ → Bool) {k : ℕ} (h : ∀ j < k, ε j = false) :
     ∀ j < k, cumXor ε j = false := by
   intro j hj
   induction j with
@@ -503,25 +497,25 @@ lemma cumXor_zero_prefix (ε : ℕ → Bool) {k : ℕ} (h : ∀ j < k, ε j = fa
   | succ j ih =>
     simp [cumXor, ih (by omega), h (j + 1) hj]
 
-lemma cumXor_first_true (ε : ℕ → Bool) {k : ℕ} (h0 : ∀ j < k, ε j = false) (hk : ε k = true) :
+lemma zz1v (ε : ℕ → Bool) {k : ℕ} (h0 : ∀ j < k, ε j = false) (hk : ε k = true) :
     cumXor ε k = true := by
   cases k with
   | zero => simpa [cumXor] using hk
-  | succ k => simp [cumXor, cumXor_zero_prefix ε h0 k (by omega), hk]
+  | succ k => simp [cumXor, zz0m ε h0 k (by omega), hk]
 
 /-- Standard middle-thirds Cantor coordinate in `[0, 1]`. -/
 def cantorTerm (δ : ℕ → Bool) (j : ℕ) : ℝ :=
   (if δ j then (2 : ℝ) else 0) / (3 : ℝ) ^ (j + 1)
 
-lemma summable_two_div_three_pow : Summable (fun j : ℕ => (2 : ℝ) / (3 : ℝ) ^ (j + 1)) := by
+lemma zz1t : Summable (fun j : ℕ => (2 : ℝ) / (3 : ℝ) ^ (j + 1)) := by
   have h1 : (fun j : ℕ => (2 : ℝ) / (3 : ℝ) ^ (j + 1)) =
       fun j : ℕ => (2 / 3 : ℝ) * ((1 / 3 : ℝ) ^ j) := by
     funext j; rw [pow_succ, one_div_pow]; ring
   rw [h1]
   exact (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left _
 
-lemma summable_cantorTerm (δ : ℕ → Bool) : Summable (cantorTerm δ) := by
-  refine Summable.of_nonneg_of_le (fun j => ?_) (fun j => ?_) summable_two_div_three_pow
+lemma zz15 (δ : ℕ → Bool) : Summable (cantorTerm δ) := by
+  refine Summable.of_nonneg_of_le (fun j => ?_) (fun j => ?_) zz1t
   · unfold cantorTerm; split_ifs <;> positivity
   · unfold cantorTerm; split_ifs
     · exact le_rfl
@@ -536,21 +530,21 @@ lemma tsum_two_div_three_pow : ∑' j : ℕ, (2 : ℝ) / (3 : ℝ) ^ (j + 1) = 1
   rw [h1, tsum_mul_left, tsum_geometric_of_lt_one (by norm_num) (by norm_num)]
   norm_num
 
-lemma cantorVal_nonneg (δ : ℕ → Bool) : 0 ≤ cantorVal δ :=
+lemma zz0i (δ : ℕ → Bool) : 0 ≤ cantorVal δ :=
   tsum_nonneg fun j => by unfold cantorTerm; split_ifs <;> positivity
 
-lemma cantorVal_le_one (δ : ℕ → Bool) : cantorVal δ ≤ 1 := by
+lemma zz0p (δ : ℕ → Bool) : cantorVal δ ≤ 1 := by
   rw [← tsum_two_div_three_pow]
-  refine (summable_cantorTerm δ).tsum_le_tsum (fun j => ?_) summable_two_div_three_pow
+  refine (zz15 δ).tsum_le_tsum (fun j => ?_) zz1t
   unfold cantorTerm; split_ifs
   · exact le_rfl
   · rw [zero_div]; positivity
 
-lemma cantorVal_split (δ : ℕ → Bool) (m : ℕ) :
+lemma zz0r (δ : ℕ → Bool) (m : ℕ) :
     cantorVal δ = (∑ j ∈ Finset.range m, cantorTerm δ j) +
       cantorVal (fun j => δ (m + j)) / (3 : ℝ) ^ m := by
   unfold cantorVal
-  rw [← (summable_cantorTerm δ).sum_add_tsum_nat_add m]
+  rw [← (zz15 δ).sum_add_tsum_nat_add m]
   congr 1
   rw [← tsum_div_const]
   congr 1; funext j
@@ -562,13 +556,13 @@ lemma cantorVal_compl (δ : ℕ → Bool) :
     cantorVal (fun j => !δ j) = 1 - cantorVal δ := by
   have hsum : cantorVal (fun j => !δ j) + cantorVal δ = 1 := by
     unfold cantorVal
-    rw [← (summable_cantorTerm _).tsum_add (summable_cantorTerm _), ← tsum_two_div_three_pow]
+    rw [← (zz15 _).tsum_add (zz15 _), ← tsum_two_div_three_pow]
     congr 1; funext j
     unfold cantorTerm
     cases h : δ j <;> simp [h]
   linarith
 
-lemma cantorVal_eq_zero_iff (δ : ℕ → Bool) :
+lemma zz11 (δ : ℕ → Bool) :
     cantorVal δ = 0 ↔ ∀ j, δ j = false := by
   constructor
   · intro h j
@@ -576,30 +570,30 @@ lemma cantorVal_eq_zero_iff (δ : ℕ → Bool) :
     have htrue : δ j = true := by cases hdj : δ j <;> simp_all
     have hpos : 0 < cantorTerm δ j := by simp [cantorTerm, htrue]
     have hle : cantorTerm δ j ≤ cantorVal δ :=
-      (summable_cantorTerm δ).le_tsum j (fun i _ => by unfold cantorTerm; split_ifs <;> positivity)
+      (zz15 δ).le_tsum j (fun i _ => by unfold cantorTerm; split_ifs <;> positivity)
     linarith
   · intro h
     unfold cantorVal
     convert tsum_zero with j
     simp [cantorTerm, h j]
 
-lemma cantorVal_dist_le {δ₁ δ₂ : ℕ → Bool} {m : ℕ} (h : ∀ j < m, δ₁ j = δ₂ j) :
+lemma zz1d {δ₁ δ₂ : ℕ → Bool} {m : ℕ} (h : ∀ j < m, δ₁ j = δ₂ j) :
     |cantorVal δ₁ - cantorVal δ₂| ≤ 1 / (3 : ℝ) ^ m := by
-  rw [cantorVal_split δ₁ m, cantorVal_split δ₂ m]
+  rw [zz0r δ₁ m, zz0r δ₂ m]
   have hsum : ∑ j ∈ Finset.range m, cantorTerm δ₁ j = ∑ j ∈ Finset.range m, cantorTerm δ₂ j := by
     apply Finset.sum_congr rfl
     intro j hj
     simp [cantorTerm, h j (Finset.mem_range.mp hj)]
   rw [hsum, add_sub_add_left_eq_sub, ← sub_div, abs_div,
     abs_of_pos (show (0 : ℝ) < (3 : ℝ) ^ m by positivity)]
-  have h1 := cantorVal_nonneg (fun j => δ₁ (m + j))
-  have h2 := cantorVal_le_one (fun j => δ₁ (m + j))
-  have h3 := cantorVal_nonneg (fun j => δ₂ (m + j))
-  have h4 := cantorVal_le_one (fun j => δ₂ (m + j))
+  have h1 := zz0i (fun j => δ₁ (m + j))
+  have h2 := zz0p (fun j => δ₁ (m + j))
+  have h3 := zz0i (fun j => δ₂ (m + j))
+  have h4 := zz0p (fun j => δ₂ (m + j))
   gcongr
   rw [abs_le]; constructor <;> linarith
 
-lemma cantorVal_injective : Function.Injective cantorVal := by
+lemma zz17 : Function.Injective cantorVal := by
   intro δ₁ δ₂ heq
   by_contra hne
   have hex : ∃ j, δ₁ j ≠ δ₂ j := by
@@ -609,7 +603,7 @@ lemma cantorVal_injective : Function.Injective cantorVal := by
   have hlt : ∀ j < m, δ₁ j = δ₂ j := fun j hj => by
     by_contra hne'; exact Nat.find_min hex hj hne'
   have hsplit := heq
-  rw [cantorVal_split δ₁ (m + 1), cantorVal_split δ₂ (m + 1),
+  rw [zz0r δ₁ (m + 1), zz0r δ₂ (m + 1),
     Finset.sum_range_succ, Finset.sum_range_succ] at hsplit
   have hsum : ∑ j ∈ Finset.range m, cantorTerm δ₁ j = ∑ j ∈ Finset.range m, cantorTerm δ₂ j :=
     Finset.sum_congr rfl fun j hj => by simp [cantorTerm, hlt j (Finset.mem_range.mp hj)]
@@ -620,10 +614,10 @@ lemma cantorVal_injective : Function.Injective cantorVal := by
   have habs_rhs : |(cantorVal (fun j => δ₂ (m + 1 + j)) - cantorVal (fun j => δ₁ (m + 1 + j))) /
       (3 : ℝ) ^ (m + 1)| ≤ 1 / (3 : ℝ) ^ (m + 1) := by
     rw [abs_div, abs_of_pos (show (0 : ℝ) < (3 : ℝ) ^ (m + 1) by positivity)]
-    have h1 := cantorVal_nonneg (fun j => δ₁ (m + 1 + j))
-    have h2 := cantorVal_le_one (fun j => δ₁ (m + 1 + j))
-    have h3 := cantorVal_nonneg (fun j => δ₂ (m + 1 + j))
-    have h4 := cantorVal_le_one (fun j => δ₂ (m + 1 + j))
+    have h1 := zz0i (fun j => δ₁ (m + 1 + j))
+    have h2 := zz0p (fun j => δ₁ (m + 1 + j))
+    have h3 := zz0i (fun j => δ₂ (m + 1 + j))
+    have h4 := zz0p (fun j => δ₂ (m + 1 + j))
     gcongr; rw [abs_le]; constructor <;> linarith
   have habs_lhs : |cantorTerm δ₁ m - cantorTerm δ₂ m| = 2 / (3 : ℝ) ^ (m + 1) := by
     unfold cantorTerm
@@ -642,14 +636,14 @@ lemma cantorVal_injective : Function.Injective cantorVal := by
 lemma cantorVal_bounds_of_first_true {δ : ℕ → Bool} {j0 : ℕ}
     (h0 : ∀ j < j0, δ j = false) (h1 : δ j0 = true) :
     2 / (3 : ℝ) ^ (j0 + 1) ≤ cantorVal δ ∧ cantorVal δ ≤ 1 / (3 : ℝ) ^ j0 := by
-  rw [cantorVal_split δ (j0 + 1), Finset.sum_range_succ]
+  rw [zz0r δ (j0 + 1), Finset.sum_range_succ]
   have hz : ∑ j ∈ Finset.range j0, cantorTerm δ j = 0 :=
     Finset.sum_eq_zero fun j hj => by simp [cantorTerm, h0 j (Finset.mem_range.mp hj)]
   rw [hz, zero_add]
   have ht : cantorTerm δ j0 = 2 / (3 : ℝ) ^ (j0 + 1) := by simp [cantorTerm, h1]
   rw [ht]
-  have hn := cantorVal_nonneg (fun j => δ (j0 + 1 + j))
-  have hl := cantorVal_le_one (fun j => δ (j0 + 1 + j))
+  have hn := zz0i (fun j => δ (j0 + 1 + j))
+  have hl := zz0p (fun j => δ (j0 + 1 + j))
   have hpow : (3 : ℝ) ^ (j0 + 1) = 3 * (3 : ℝ) ^ j0 := by rw [pow_succ]; ring
   constructor
   · have : 0 ≤ cantorVal (fun j => δ (j0 + 1 + j)) / (3 : ℝ) ^ (j0 + 1) := by positivity
@@ -660,19 +654,19 @@ lemma cantorVal_bounds_of_first_true {δ : ℕ → Bool} {j0 : ℕ}
       rw [hpow]; field_simp; ring
     linarith
 
-lemma cantorVal_dist_mid_bounds {δ : ℕ → Bool} {j0 : ℕ}
+lemma zz1x {δ : ℕ → Bool} {j0 : ℕ}
     (h0 : ∀ j < j0, δ j = false) (h1 : δ j0 = true) :
     1 / (6 * (3 : ℝ) ^ (j0 + 1)) ≤ |cantorVal δ - 5 / (2 * (3 : ℝ) ^ (j0 + 1))| ∧
       |cantorVal δ - 5 / (2 * (3 : ℝ) ^ (j0 + 1))| ≤ 1 / (2 * (3 : ℝ) ^ (j0 + 1)) := by
-  rw [cantorVal_split δ (j0 + 2), Finset.sum_range_succ, Finset.sum_range_succ]
+  rw [zz0r δ (j0 + 2), Finset.sum_range_succ, Finset.sum_range_succ]
   have hz : ∑ j ∈ Finset.range j0, cantorTerm δ j = 0 :=
     Finset.sum_eq_zero fun j hj => by simp [cantorTerm, h0 j (Finset.mem_range.mp hj)]
   rw [hz, zero_add]
   have ht0 : cantorTerm δ j0 = 2 / (3 : ℝ) ^ (j0 + 1) := by simp [cantorTerm, h1]
   rw [ht0]
   set r := cantorVal (fun j => δ (j0 + 2 + j))
-  have hr0 : 0 ≤ r := cantorVal_nonneg _
-  have hr1 : r ≤ 1 := cantorVal_le_one _
+  have hr0 : 0 ≤ r := zz0i _
+  have hr1 : r ≤ 1 := zz0p _
   have hpow : (3 : ℝ) ^ (j0 + 2) = 3 * (3 : ℝ) ^ (j0 + 1) := by rw [pow_succ]; ring
   have hp3 : (0 : ℝ) < (3 : ℝ) ^ (j0 + 1) := by positivity
   have hp6 : (0 : ℝ) < 6 * (3 : ℝ) ^ (j0 + 1) := by positivity
@@ -697,12 +691,12 @@ lemma cantorVal_dist_mid_bounds {δ : ℕ → Bool} {j0 : ℕ}
     · rw [div_le_div_iff_of_pos_right hp6]; linarith
     · rw [div_le_div_iff₀ hp6 (by positivity)]; nlinarith
 
-lemma cantorVal_dist_half_bounds (δ : ℕ → Bool) :
+lemma zz0y (δ : ℕ → Bool) :
     1 / 6 ≤ |cantorVal δ - 1 / 2| ∧ |cantorVal δ - 1 / 2| ≤ 1 / 2 := by
-  rw [cantorVal_split δ 1, Finset.sum_range_one]
+  rw [zz0r δ 1, Finset.sum_range_one]
   set r := cantorVal (fun j => δ (1 + j))
-  have hr0 : 0 ≤ r := cantorVal_nonneg _
-  have hr1 : r ≤ 1 := cantorVal_le_one _
+  have hr0 : 0 ≤ r := zz0i _
+  have hr1 : r ≤ 1 := zz0p _
   cases h0 : δ 0
   · simp only [cantorTerm, h0, Bool.false_eq_true, ↓reduceIte, zero_div, zero_add, pow_one]
     rw [abs_of_neg (by linarith)]
@@ -778,21 +772,21 @@ lemma bh_after_one (x : BH) {k : ℕ} (hk : x.1 k = 1) :
     have hneh : x.1 (k + j + 2 + 1) ≠ 1 / 2 := fun h => by rw [h, tent_half] at ht; linarith [ih.1.2]
     exact ⟨⟨lt_of_le_of_ne hmem.1 (Ne.symm hne0), lt_of_le_of_ne hmem.2 hne1⟩, hneh⟩
 
-lemma bitsAt_zero_eventually_eq {x : BH} {j : ℕ} (hne : x.1 (j + 1) ≠ 1 / 2) :
+lemma zz0k {x : BH} {j : ℕ} (hne : x.1 (j + 1) ≠ 1 / 2) :
     ∀ᶠ y : BH in 𝓝 x, bitsAt 0 y j = bitsAt 0 x j := by
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · have hopen : IsOpen {y : BH | y.1 (j + 1) < 1 / 2} :=
-      isOpen_lt (continuous_bhCoord (j + 1)) continuous_const
+      isOpen_lt (zz07 (j + 1)) continuous_const
     filter_upwards [hopen.mem_nhds hlt] with y hy
     simp only [bitsAt, Nat.zero_add]
     rw [decide_eq_false (by linarith), decide_eq_false (by linarith)]
   · have hopen : IsOpen {y : BH | 1 / 2 < y.1 (j + 1)} :=
-      isOpen_lt continuous_const (continuous_bhCoord (j + 1))
+      isOpen_lt continuous_const (zz07 (j + 1))
     filter_upwards [hopen.mem_nhds hgt] with y hy
     simp only [bitsAt, Nat.zero_add]
     rw [decide_eq_true (by linarith), decide_eq_true (by linarith)]
 
-lemma cantorVal_cumXor_half_formula (w : BH) :
+lemma zz1i (w : BH) :
     |cantorVal (cumXor (bitsAt 0 w)) - 1 / 2| =
       1 / 2 - cantorVal (cumXor (fun i => bitsAt 0 w (i + 1))) / 3 := by
   have hcum : ∀ j, cumXor (bitsAt 0 w) (j + 1) =
@@ -805,7 +799,7 @@ lemma cantorVal_cumXor_half_formula (w : BH) :
       rw [ih, cumXor]
       cases bitsAt 0 w 0 <;> cases cumXor (fun i => bitsAt 0 w (i + 1)) j <;>
         cases bitsAt 0 w (j + 2) <;> rfl
-  rw [cantorVal_split (cumXor (bitsAt 0 w)) 1, Finset.sum_range_one]
+  rw [zz0r (cumXor (bitsAt 0 w)) 1, Finset.sum_range_one]
   have htail : (fun j => cumXor (bitsAt 0 w) (1 + j)) =
       if bitsAt 0 w 0 then fun j => !(cumXor (fun i => bitsAt 0 w (i + 1)) j)
       else cumXor (fun i => bitsAt 0 w (i + 1)) := by
@@ -813,15 +807,15 @@ lemma cantorVal_cumXor_half_formula (w : BH) :
     rw [Nat.add_comm, hcum j]
     cases bitsAt 0 w 0 <;> simp
   rw [htail]
-  have hc0 := cantorVal_nonneg (cumXor (fun i => bitsAt 0 w (i + 1)))
-  have hc1 := cantorVal_le_one (cumXor (fun i => bitsAt 0 w (i + 1)))
+  have hc0 := zz0i (cumXor (fun i => bitsAt 0 w (i + 1)))
+  have hc1 := zz0p (cumXor (fun i => bitsAt 0 w (i + 1)))
   cases hw0 : bitsAt 0 w 0
   · simp only [cantorTerm, cumXor, hw0, Bool.false_eq_true, ↓reduceIte, zero_div, zero_add, pow_one]
     rw [abs_of_neg (by linarith)]; ring
   · simp only [cantorTerm, cumXor, hw0, ↓reduceIte, pow_one]
     rw [cantorVal_compl, abs_of_pos (by linarith)]; ring
 
-lemma embedBH2_upper_bound_near_one (z : BH) (hz0 : 1 / 2 < z.1 0) :
+lemma zz1h (z : BH) (hz0 : 1 / 2 < z.1 0) :
     |(embedBH2 z).1 - 1 / 2| ≤ 1 - z.1 0 ∧
       |(embedBH2 z).2 - (|cantorVal (cumXor (bitsAt 0 z)) - 1 / 2|)| ≤ 1 - z.1 0 := by
   have hzle := (bh_mem_Icc z 0).2
@@ -847,7 +841,7 @@ lemma embedBH2_upper_bound_near_one (z : BH) (hz0 : 1 / 2 < z.1 0) :
     have h1s_nonneg : 0 ≤ 1 - s := by rw [h1s]; exact div_nonneg (by linarith) (by linarith)
     have h1s_le : 1 - s ≤ 2 * (1 - z.1 0) := by
       rw [h1s, div_le_iff₀ (by linarith)]; nlinarith
-    have hc := cantorVal_dist_half_bounds (cumXor (bitsAt 0 z))
+    have hc := zz0y (cumXor (bitsAt 0 z))
     constructor
     · have : (1 - s) * cantorVal (cumXor (bitsAt 0 z)) + s / 2 - 1 / 2 =
           (1 - s) * (cantorVal (cumXor (bitsAt 0 z)) - 1 / 2) := by ring
@@ -865,9 +859,9 @@ lemma embedBH2_upper_bound_near_one (z : BH) (hz0 : 1 / 2 < z.1 0) :
     rw [hemb]
     push Not at h1
     have hcz : cantorVal (cumXor (bitsAt 0 z)) = 0 := by
-      rw [cantorVal_eq_zero_iff]
+      rw [zz11]
       intro j
-      exact cumXor_zero_prefix (bitsAt 0 z) (fun i _ => by cases h : bitsAt 0 z i <;> simp_all) j
+      exact zz0m (bitsAt 0 z) (fun i _ => by cases h : bitsAt 0 z i <;> simp_all) j
         (Nat.lt_succ_self j)
     rw [hcz]
     have hrew : z.1 0 / 2 - 1 / 2 = -(1 - z.1 0) / 2 := by ring
@@ -892,17 +886,17 @@ lemma continuousAt_embedBH2_of_x0_eq_one {x : BH} (hx1 : x.1 0 = 1) :
       _ < δ / 4 := by simpa [one_div_pow, one_div] using hM
   have hbits : ∀ᶠ y : BH in 𝓝 x, ∀ j < M, bitsAt 0 y (j + 1) = bitsAt 0 x (j + 1) := by
     have hfin : ∀ j ∈ Finset.range M, ∀ᶠ y : BH in 𝓝 x, bitsAt 0 y (j + 1) = bitsAt 0 x (j + 1) :=
-      fun j _ => bitsAt_zero_eventually_eq (by simpa [Nat.add_assoc] using (hafter.2 j).2)
+      fun j _ => zz0k (by simpa [Nat.add_assoc] using (hafter.2 j).2)
     filter_upwards [(Filter.eventually_all_finset _).mpr hfin] with y hy j hj
     exact hy j (Finset.mem_range.mpr hj)
   have hclose0 : ∀ᶠ y : BH in 𝓝 x, 1 - min (1 / 4) (δ / 8) < y.1 0 := by
-    apply (isOpen_lt continuous_const (continuous_bhCoord 0)).mem_nhds
+    apply (isOpen_lt continuous_const (zz07 0)).mem_nhds
     show 1 - min (1 / 4 : ℝ) (δ / 8) < x.1 0
     have : 0 < min (1 / 4 : ℝ) (δ / 8) := lt_min (by norm_num) (by positivity)
     linarith
   filter_upwards [hbits, hclose0] with y hybits hy0
-  have hux := embedBH2_upper_bound_near_one x (by linarith)
-  have huy := embedBH2_upper_bound_near_one y (by linarith [min_le_left (1 / 4 : ℝ) (δ / 8)])
+  have hux := zz1h x (by linarith)
+  have huy := zz1h y (by linarith [min_le_left (1 / 4 : ℝ) (δ / 8)])
   have h1y : 1 - y.1 0 < δ / 8 := by linarith [min_le_right (1 / 4 : ℝ) (δ / 8)]
   have h1x : 1 - x.1 0 = 0 := by linarith
   have hd1 : |(embedBH2 y).1 - (embedBH2 x).1| < δ := by
@@ -917,7 +911,7 @@ lemma continuousAt_embedBH2_of_x0_eq_one {x : BH} (hx1 : x.1 0 = 1) :
     | succ j ih => simp [cumXor, ih (by omega), hybits (j + 1) hj]
   have habs : |(|cantorVal (cumXor (bitsAt 0 y)) - 1 / 2| -
       |cantorVal (cumXor (bitsAt 0 x)) - 1 / 2|)| ≤ 1 / (3 : ℝ) ^ (M + 1) := by
-    rw [cantorVal_cumXor_half_formula y, cantorVal_cumXor_half_formula x]
+    rw [zz1i y, zz1i x]
     rw [show 1 / 2 - cantorVal (cumXor (fun i => bitsAt 0 y (i + 1))) / 3 -
         (1 / 2 - cantorVal (cumXor (fun i => bitsAt 0 x (i + 1))) / 3) =
         -(cantorVal (cumXor (fun i => bitsAt 0 y (i + 1))) -
@@ -926,7 +920,7 @@ lemma continuousAt_embedBH2_of_x0_eq_one {x : BH} (hx1 : x.1 0 = 1) :
     calc
       |cantorVal (cumXor (fun i => bitsAt 0 y (i + 1))) -
           cantorVal (cumXor (fun i => bitsAt 0 x (i + 1)))| / 3
-        ≤ (1 / (3 : ℝ) ^ M) / 3 := by gcongr; exact cantorVal_dist_le hagree
+        ≤ (1 / (3 : ℝ) ^ M) / 3 := by gcongr; exact zz1d hagree
       _ = 1 / (3 : ℝ) ^ (M + 1) := by rw [pow_succ]; ring
   have hd2 : |(embedBH2 y).2 - (embedBH2 x).2| < δ := by
     have htri1 := abs_sub_le (embedBH2 y).2 |cantorVal (cumXor (bitsAt 0 y)) - 1 / 2| (embedBH2 x).2
@@ -951,21 +945,21 @@ lemma continuousAt_embedBH2_bhZero : ContinuousAt embedBH2 bhZero := by
     have h4eq : 4 / (3 : ℝ) ^ N = 4 * (1 / (3 : ℝ) ^ N) := by ring
     linarith
   have h0 : ∀ᶠ y : BH in 𝓝 bhZero, y.1 0 < δ / 4 :=
-    (isOpen_lt (continuous_bhCoord 0) continuous_const).mem_nhds (by simp [bhZero]; positivity)
+    (isOpen_lt (zz07 0) continuous_const).mem_nhds (by simp [bhZero]; positivity)
   have hfin : ∀ j ∈ Finset.range N, ∀ᶠ y : BH in 𝓝 bhZero, y.1 (j + 1) < 1 / 2 := fun j _ =>
-    (isOpen_lt (continuous_bhCoord (j + 1)) continuous_const).mem_nhds (by simp [bhZero])
+    (isOpen_lt (zz07 (j + 1)) continuous_const).mem_nhds (by simp [bhZero])
   filter_upwards [h0, (Filter.eventually_all_finset _).mpr hfin] with y hy0 hyj
   rw [hembed0]
   have hbits0 : ∀ j < N, bitsAt 0 y j = false := fun j hj => by
     simp only [bitsAt, Nat.zero_add]
     rw [decide_eq_false_iff_not]; linarith [hyj j (Finset.mem_range.mpr hj)]
   have hc_le : cantorVal (cumXor (bitsAt 0 y)) ≤ 1 / (3 : ℝ) ^ N := by
-    have h0c := cumXor_zero_prefix _ hbits0
-    have hcz : cantorVal (fun _ => false) = 0 := (cantorVal_eq_zero_iff _).mpr fun _ => rfl
-    have hd := cantorVal_dist_le (δ₁ := cumXor (bitsAt 0 y)) (δ₂ := fun _ => false) h0c
-    rwa [hcz, sub_zero, abs_of_nonneg (cantorVal_nonneg _)] at hd
+    have h0c := zz0m _ hbits0
+    have hcz : cantorVal (fun _ => false) = 0 := (zz11 _).mpr fun _ => rfl
+    have hd := zz1d (δ₁ := cumXor (bitsAt 0 y)) (δ₂ := fun _ => false) h0c
+    rwa [hcz, sub_zero, abs_of_nonneg (zz0i _)] at hd
   have hy0_nn : 0 ≤ y.1 0 := (bh_mem_Icc y 0).1
-  have hc_nn : 0 ≤ cantorVal (cumXor (bitsAt 0 y)) := cantorVal_nonneg _
+  have hc_nn : 0 ≤ cantorVal (cumXor (bitsAt 0 y)) := zz0i _
   have h3pos : (0 : ℝ) < (3 : ℝ) ^ N := by positivity
   by_cases h1 : ∃ j, bitsAt 0 y j = true
   · set j0 := Nat.find h1
@@ -994,7 +988,7 @@ lemma continuousAt_embedBH2_bhZero : ContinuousAt embedBH2 bhZero := by
         nlinarith
       have hd2 : |s * |cantorVal (cumXor (bitsAt 0 y)) - 1 / 2| - 0| < δ := by
         rw [sub_zero, abs_of_nonneg (by positivity)]
-        nlinarith [(cantorVal_dist_half_bounds (cumXor (bitsAt 0 y))).2]
+        nlinarith [(zz0y (cumXor (bitsAt 0 y))).2]
       exact max_lt hd1 hd2
     · have hemb : embedBH2 y =
           let s := 1 - y.1 0 / tk
@@ -1035,13 +1029,13 @@ lemma continuousAt_embedBH2_bhZero : ContinuousAt embedBH2 bhZero := by
     have hd1 : |y.1 0 / 2 - 0| < δ := by rw [sub_zero, abs_of_nonneg (by linarith)]; linarith
     exact max_lt hd1 hd1
 
-lemma cantorVal_cumXor_mid_formula (k : ℕ) (hk : 0 < k) (w : BH)
+lemma zz1m (k : ℕ) (hk : 0 < k) (w : BH)
     (hw0 : ∀ j < k - 1, bitsAt 0 w j = false) (hw1 : bitsAt 0 w (k - 1) = true) :
     |cantorVal (cumXor (bitsAt 0 w)) - 5 / (2 * (3 : ℝ) ^ k)| =
       1 / (2 * (3 : ℝ) ^ k) -
         cantorVal (cumXor (fun j => bitsAt 0 w (k + 1 + j))) / (3 : ℝ) ^ (k + 1) := by
-  have hcum_lt := cumXor_zero_prefix _ hw0
-  have hcum_k1 := cumXor_first_true _ hw0 hw1
+  have hcum_lt := zz0m _ hw0
+  have hcum_k1 := zz1v _ hw0 hw1
   have hcum_k : cumXor (bitsAt 0 w) k = !(bitsAt 0 w k) := by
     have hk_eq : k = (k - 1) + 1 := by omega
     conv_lhs => rw [hk_eq]
@@ -1056,7 +1050,7 @@ lemma cantorVal_cumXor_mid_formula (k : ℕ) (hk : 0 < k) (w : BH)
       simp only [cumXor, ih]
       cases bitsAt 0 w k <;> cases cumXor (fun i => bitsAt 0 w (k + 1 + i)) j <;>
         cases bitsAt 0 w (k + 1 + (j + 1)) <;> rfl
-  rw [cantorVal_split (cumXor (bitsAt 0 w)) (k + 1), Finset.sum_range_succ,
+  rw [zz0r (cumXor (bitsAt 0 w)) (k + 1), Finset.sum_range_succ,
     show k = (k - 1) + 1 by omega, Finset.sum_range_succ]
   have hsum0 : ∑ j ∈ Finset.range (k - 1), cantorTerm (cumXor (bitsAt 0 w)) j = 0 :=
     Finset.sum_eq_zero fun j hj => by simp [cantorTerm, hcum_lt j (Finset.mem_range.mp hj)]
@@ -1075,8 +1069,8 @@ lemma cantorVal_cumXor_mid_formula (k : ℕ) (hk : 0 < k) (w : BH)
     rw [show k - 1 + 1 + 1 = k + 1 by omega, pow_succ]; ring
   have hpow2 : (3 : ℝ) ^ (k + 1) = 3 * (3 : ℝ) ^ k := by rw [pow_succ]; ring
   set r := cantorVal (cumXor (fun i => bitsAt 0 w (k + 1 + i)))
-  have hr0 : 0 ≤ r := cantorVal_nonneg _
-  have hr1 : r ≤ 1 := cantorVal_le_one _
+  have hr0 : 0 ≤ r := zz0i _
+  have hr1 : r ≤ 1 := zz0p _
   have h3p : (0 : ℝ) < (3 : ℝ) ^ k := by positivity
   have h6p : (0 : ℝ) < 6 * (3 : ℝ) ^ k := by positivity
   cases hwk : bitsAt 0 w k
@@ -1100,7 +1094,7 @@ lemma cantorVal_cumXor_mid_formula (k : ℕ) (hk : 0 < k) (w : BH)
       abs_div, abs_neg, abs_of_pos (show 0 < 3 - 2 * r by linarith), abs_of_pos h6p]
     field_simp; ring
 
-lemma continuousAt_embedBH2_of_x0_eq_zero_ne {x : BH} (hx0 : x.1 0 = 0) (hne : x ≠ bhZero) :
+lemma zz1p {x : BH} (hx0 : x.1 0 = 0) (hne : x ≠ bhZero) :
     ContinuousAt embedBH2 x := by
   rw [ContinuousAt, Metric.tendsto_nhds]
   intro δ hδ
@@ -1115,8 +1109,8 @@ lemma continuousAt_embedBH2_of_x0_eq_zero_ne {x : BH} (hx0 : x.1 0 = 0) (hne : x
     have ht := bh_tent x (k - 1)
     rw [show k - 1 + 1 = k by omega, hk_lt (k - 1) (by omega)] at ht
     rcases le_total (x.1 k) (1 / 2) with h | h
-    · rw [tent_eq_two_mul h] at ht; exfalso; exact hk_ne (by linarith)
-    · rw [tent_eq_two_sub h] at ht; linarith
+    · rw [zz0x h] at ht; exfalso; exact hk_ne (by linarith)
+    · rw [zz1q h] at ht; linarith
   have hafter := bh_after_one x hxk1
   obtain ⟨M, hM⟩ : ∃ M : ℕ, 1 / (3 : ℝ) ^ (k + M) < δ / 4 := by
     obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one (show (0 : ℝ) < δ / 4 by positivity)
@@ -1130,19 +1124,19 @@ lemma continuousAt_embedBH2_of_x0_eq_zero_ne {x : BH} (hx0 : x.1 0 = 0) (hne : x
   have hlt_bits : ∀ j ∈ Finset.range (k - 1), ∀ᶠ y : BH in 𝓝 x, bitsAt 0 y j = false := by
     intro j hj
     have hne' : x.1 (j + 1) ≠ 1 / 2 := by rw [hk_lt (j + 1) (by simp at hj; omega)]; norm_num
-    filter_upwards [bitsAt_zero_eventually_eq hne'] with y hy
+    filter_upwards [zz0k hne'] with y hy
     rw [hy]; simp only [bitsAt, Nat.zero_add]
     rw [decide_eq_false_iff_not, hk_lt (j + 1) (by simp at hj; omega)]; norm_num
   have hkt : ∀ᶠ y : BH in 𝓝 x, bitsAt 0 y (k - 1) = true := by
     have hne' : x.1 (k - 1 + 1) ≠ 1 / 2 := by rw [show k - 1 + 1 = k by omega, hxk1]; norm_num
-    filter_upwards [bitsAt_zero_eventually_eq hne'] with y hy
+    filter_upwards [zz0k hne'] with y hy
     rw [hy]; simp only [bitsAt, Nat.zero_add]
     rw [decide_eq_true_eq, show k - 1 + 1 = k by omega, hxk1]; norm_num
   have htail : ∀ j ∈ Finset.range M,
       ∀ᶠ y : BH in 𝓝 x, bitsAt 0 y (k + 1 + j) = bitsAt 0 x (k + 1 + j) := fun j _ =>
-    bitsAt_zero_eventually_eq (by rw [show k + 1 + j + 1 = k + j + 2 by omega]; exact (hafter.2 j).2)
+    zz0k (by rw [show k + 1 + j + 1 = k + j + 2 by omega]; exact (hafter.2 j).2)
   have h0 : ∀ᶠ y : BH in 𝓝 x, y.1 0 < min tk (tk * δ / 4) := by
-    apply (isOpen_lt (continuous_bhCoord 0) continuous_const).mem_nhds
+    apply (isOpen_lt (zz07 0) continuous_const).mem_nhds
     show x.1 0 < min tk (tk * δ / 4)
     rw [hx0]; exact lt_min htk_pos (by positivity)
   have hlower_form : ∀ w : BH,
@@ -1176,8 +1170,8 @@ lemma continuousAt_embedBH2_of_x0_eq_zero_ne {x : BH} (hx0 : x.1 0 = 0) (hne : x
     rw [hlower_form y hy0 hy1 hylt_tk, hlower_form x hx0_lt hx0_t (by rw [hx0]; exact htk_pos)]
     simp only [hx0, zero_div, zero_mul, sub_zero, zero_add, one_mul]
     have hcm_bound : |cantorVal (cumXor (bitsAt 0 y)) - mk| ≤ 1 := by
-      have h1 := cantorVal_nonneg (cumXor (bitsAt 0 y))
-      have h2 := cantorVal_le_one (cumXor (bitsAt 0 y))
+      have h1 := zz0i (cumXor (bitsAt 0 y))
+      have h2 := zz0p (cumXor (bitsAt 0 y))
       have h3 : (0 : ℝ) ≤ mk := by positivity
       have h4 : mk ≤ 5 / 6 := by
         unfold mk
@@ -1203,8 +1197,8 @@ lemma continuousAt_embedBH2_of_x0_eq_zero_ne {x : BH} (hx0 : x.1 0 = 0) (hne : x
       | succ j ih => simp [cumXor, ih (by omega), hytail (j + 1) hj]
     have hrad_diff : |(|cantorVal (cumXor (bitsAt 0 y)) - mk| -
         |cantorVal (cumXor (bitsAt 0 x)) - mk|)| ≤ 1 / (3 : ℝ) ^ (k + M) := by
-      rw [cantorVal_cumXor_mid_formula k hk_pos y hy0 hy1,
-        cantorVal_cumXor_mid_formula k hk_pos x hx0_lt hx0_t]
+      rw [zz1m k hk_pos y hy0 hy1,
+        zz1m k hk_pos x hx0_lt hx0_t]
       rw [show 1 / (2 * (3 : ℝ) ^ k) -
           cantorVal (cumXor (fun j => bitsAt 0 y (k + 1 + j))) / (3 : ℝ) ^ (k + 1) -
           (1 / (2 * (3 : ℝ) ^ k) -
@@ -1215,7 +1209,7 @@ lemma continuousAt_embedBH2_of_x0_eq_zero_ne {x : BH} (hx0 : x.1 0 = 0) (hne : x
       calc
         |cantorVal (cumXor (fun j => bitsAt 0 y (k + 1 + j))) -
             cantorVal (cumXor (fun j => bitsAt 0 x (k + 1 + j)))| / (3 : ℝ) ^ (k + 1)
-          ≤ (1 / (3 : ℝ) ^ M) / (3 : ℝ) ^ (k + 1) := by gcongr; exact cantorVal_dist_le hagree
+          ≤ (1 / (3 : ℝ) ^ M) / (3 : ℝ) ^ (k + 1) := by gcongr; exact zz1d hagree
         _ ≤ 1 / (3 : ℝ) ^ (k + M) := by
           rw [div_div, ← pow_add]
           exact one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) (by omega))
@@ -1239,7 +1233,7 @@ lemma continuousAt_embedBH2_of_x0_eq_zero_ne {x : BH} (hx0 : x.1 0 = 0) (hne : x
     exact max_lt hd1 hd2
   exact hnhds
 
-lemma continuousAt_embedBH2_of_x0_mem_Ioo {x : BH} (hx0 : x.1 0 ∈ Ioo (0 : ℝ) 1) :
+lemma zz1y {x : BH} (hx0 : x.1 0 ∈ Ioo (0 : ℝ) 1) :
     ContinuousAt embedBH2 x := by
   have hnohalf := bh_no_half_of_x0_mem_Ioo x hx0
   by_cases hex : ∃ j, bitsAt 0 x j = true
@@ -1272,20 +1266,20 @@ lemma continuousAt_embedBH2_of_x0_mem_Ioo {x : BH} (hx0 : x.1 0 ∈ Ioo (0 : ℝ
         obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one hε (show (1 / 3 : ℝ) < 1 by norm_num)
         exact ⟨M, by simpa [one_div_pow, one_div] using hM⟩
       have hfin : ∀ j ∈ Finset.range M, ∀ᶠ y : BH in 𝓝 x, bitsAt 0 y j = bitsAt 0 x j :=
-        fun j _ => bitsAt_zero_eventually_eq (hnohalf j).2
+        fun j _ => zz0k (hnohalf j).2
       filter_upwards [(Filter.eventually_all_finset _).mpr hfin] with y hy
       have hagree : ∀ j < M, cumXor (bitsAt 0 y) j = cumXor (bitsAt 0 x) j := by
         intro j hj
         induction j with
         | zero => simpa [cumXor] using hy 0 (Finset.mem_range.mpr hj)
         | succ j ih => simp [cumXor, ih (by omega), hy (j + 1) (Finset.mem_range.mpr hj)]
-      exact lt_of_le_of_lt (cantorVal_dist_le hagree) hM
+      exact lt_of_le_of_lt (zz1d hagree) hM
     have hcomp : ContinuousAt (fun y : BH => F (cantorVal (cumXor (bitsAt 0 y)), y.1 0)) x :=
-      hF_cont.continuousAt.comp (hc_cont.prodMk (continuous_bhCoord 0).continuousAt)
+      hF_cont.continuousAt.comp (hc_cont.prodMk (zz07 0).continuousAt)
     have heq_ev : (fun y : BH => embedBH2 y) =ᶠ[𝓝 x]
         (fun y : BH => F (cantorVal (cumXor (bitsAt 0 y)), y.1 0)) := by
       have hfin : ∀ j ∈ Finset.range (j0 + 1), ∀ᶠ y : BH in 𝓝 x, bitsAt 0 y j = bitsAt 0 x j :=
-        fun j _ => bitsAt_zero_eventually_eq (hnohalf j).2
+        fun j _ => zz0k (hnohalf j).2
       filter_upwards [(Filter.eventually_all_finset _).mpr hfin] with y hy
       have hex_y : ∃ j, bitsAt 0 y j = true :=
         ⟨j0, by rw [hy j0 (Finset.mem_range.mpr (Nat.lt_succ_self j0)), hj0_t]⟩
@@ -1325,10 +1319,10 @@ lemma continuousAt_embedBH2_of_x0_mem_Ioo {x : BH} (hx0 : x.1 0 ∈ Ioo (0 : ℝ
           rw [one_div_pow]; gcongr; norm_num; omega
         exact lt_of_le_of_lt hle h2
     have hfin : ∀ j ∈ Finset.range N, ∀ᶠ y : BH in 𝓝 x, bitsAt 0 y j = false := fun j _ => by
-      filter_upwards [bitsAt_zero_eventually_eq (hnohalf j).2] with y hy
+      filter_upwards [zz0k (hnohalf j).2] with y hy
       rw [hy, hex_f j]
     have hclose0 : ∀ᶠ y : BH in 𝓝 x, |y.1 0 - x.1 0| < min (x.1 0 / 2) (δ / 4) := by
-      have hc0 : ContinuousAt (fun y : BH => y.1 0) x := (continuous_bhCoord 0).continuousAt
+      have hc0 : ContinuousAt (fun y : BH => y.1 0) x := (zz07 0).continuousAt
       have ht := (Metric.tendsto_nhds.mp hc0)
         (min (x.1 0 / 2) (δ / 4)) (lt_min (by linarith [hx0.1]) (by positivity))
       simpa [Real.dist_eq] using ht
@@ -1339,11 +1333,11 @@ lemma continuousAt_embedBH2_of_x0_mem_Ioo {x : BH} (hx0 : x.1 0 ∈ Ioo (0 : ℝ
     have hy_gt : x.1 0 / 2 < y.1 0 := by linarith [(abs_lt.mp hy_diff1).1]
     have hbits0 : ∀ j < N, bitsAt 0 y j = false := fun j hj => hybits j (Finset.mem_range.mpr hj)
     have hc_le : cantorVal (cumXor (bitsAt 0 y)) ≤ 1 / (3 : ℝ) ^ N := by
-      have h0c := cumXor_zero_prefix _ hbits0
-      have hcz : cantorVal (fun _ => false) = 0 := (cantorVal_eq_zero_iff _).mpr fun _ => rfl
-      have hd := cantorVal_dist_le (δ₁ := cumXor (bitsAt 0 y)) (δ₂ := fun _ => false) h0c
-      rwa [hcz, sub_zero, abs_of_nonneg (cantorVal_nonneg _)] at hd
-    have hc_nn : 0 ≤ cantorVal (cumXor (bitsAt 0 y)) := cantorVal_nonneg _
+      have h0c := zz0m _ hbits0
+      have hcz : cantorVal (fun _ => false) = 0 := (zz11 _).mpr fun _ => rfl
+      have hd := zz1d (δ₁ := cumXor (bitsAt 0 y)) (δ₂ := fun _ => false) h0c
+      rwa [hcz, sub_zero, abs_of_nonneg (zz0i _)] at hd
+    have hc_nn : 0 ≤ cantorVal (cumXor (bitsAt 0 y)) := zz0i _
     by_cases h1 : ∃ j, bitsAt 0 y j = true
     · set k := Nat.find h1 + 1
       have hk_ge : N + 1 ≤ k := by
@@ -1427,8 +1421,8 @@ lemma continuous_embedBH2 : Continuous embedBH2 := by
   · by_cases hx0 : x.1 0 = 0
     · by_cases hzero : x = bhZero
       · subst hzero; exact continuousAt_embedBH2_bhZero
-      · exact continuousAt_embedBH2_of_x0_eq_zero_ne hx0 hzero
-    · exact continuousAt_embedBH2_of_x0_mem_Ioo
+      · exact zz1p hx0 hzero
+    · exact zz1y
         ⟨lt_of_le_of_ne hx0_mem.1 (Ne.symm hx0), lt_of_le_of_ne hx0_mem.2 hx1⟩
 
 lemma embedBH2_upper_char (z : BH) (hzpos : 0 < (embedBH2 z).2) :
@@ -1460,7 +1454,7 @@ lemma embedBH2_upper_char (z : BH) (hzpos : 0 < (embedBH2 z).2) :
       set s := (z.1 0 - tk) / (1 - tk)
       have hs_le1 : s ≤ 1 := (div_le_one (by linarith)).mpr (by linarith [(bh_mem_Icc z 0).2])
       set c := cantorVal (cumXor (bitsAt 0 z))
-      have hRpos : 0 < |c - 1 / 2| := lt_of_lt_of_le (by norm_num) (cantorVal_dist_half_bounds _).1
+      have hRpos : 0 < |c - 1 / 2| := lt_of_lt_of_le (by norm_num) (zz0y _).1
       dsimp only
       refine ⟨?_, hRpos, ?_, ?_⟩
       · have : (1 - s) * c + s / 2 - 1 / 2 = (1 - s) * (c - 1 / 2) := by ring
@@ -1501,7 +1495,7 @@ lemma embedBH2_upper_char (z : BH) (hzpos : 0 < (embedBH2 z).2) :
     have h1z' : ∀ j, bitsAt 0 z j = false := by
       intro j; by_contra h; exact h1z ⟨j, by cases hb : bitsAt 0 z j <;> simp_all⟩
     have hcz : cantorVal (cumXor (bitsAt 0 z)) = 0 :=
-      (cantorVal_eq_zero_iff _).mpr fun j => cumXor_zero_prefix _ (fun i _ => h1z' i) j (Nat.lt_succ_self j)
+      (zz11 _).mpr fun j => zz0m _ (fun i _ => h1z' i) j (Nat.lt_succ_self j)
     have hR : |cantorVal (cumXor (bitsAt 0 z)) - 1 / 2| = 1 / 2 := by rw [hcz]; norm_num
     have hz0_le := (bh_mem_Icc z 0).2
     dsimp only at hzpos ⊢
@@ -1564,10 +1558,10 @@ lemma embedBH2_lower_char (z : BH) (hzneg : (embedBH2 z).2 < 0) :
       have hj0_f : ∀ j < j0, bitsAt 0 z j = false := fun j hj => by
         by_contra h; exact Nat.find_min h1z hj (by cases hj' : bitsAt 0 z j <;> simp_all)
       have hj0_t : bitsAt 0 z j0 = true := Nat.find_spec h1z
-      have hcum_f := cumXor_zero_prefix _ hj0_f
-      have hcum_t := cumXor_first_true _ hj0_f hj0_t
+      have hcum_f := zz0m _ hj0_f
+      have hcum_t := zz1v _ hj0_f hj0_t
       have hc_bds := cantorVal_bounds_of_first_true hcum_f hcum_t
-      have hr_bds := cantorVal_dist_mid_bounds hcum_f hcum_t
+      have hr_bds := zz1x hcum_f hcum_t
       have hr_pos : 0 < r := lt_of_lt_of_le (by positivity) hr_bds.1
       have hmk_bds : 2 / (3 : ℝ) ^ k ≤ mk ∧ mk ≤ 1 / (3 : ℝ) ^ j0 := by
         unfold mk
@@ -1618,7 +1612,7 @@ lemma embedBH2_zero_char (z : BH) (hz0 : (embedBH2 z).2 = 0) :
       rw [hemb] at hz0 ⊢
       dsimp only at hz0 ⊢
       have hRpos : 0 < |cantorVal (cumXor (bitsAt 0 z)) - 1 / 2| :=
-        lt_of_lt_of_le (by norm_num) (cantorVal_dist_half_bounds _).1
+        lt_of_lt_of_le (by norm_num) (zz0y _).1
       have hs0 : (z.1 0 - tk) / (1 - tk) = 0 := (mul_eq_zero.mp hz0).resolve_right (ne_of_gt hRpos)
       have htk_lt1 : tk < 1 := (div_lt_one (by positivity)).mpr (one_lt_pow₀ (by norm_num) (by omega))
       have hzt : z.1 0 = tk := by
@@ -1635,8 +1629,8 @@ lemma embedBH2_zero_char (z : BH) (hz0 : (embedBH2 z).2 = 0) :
       have hj0_f : ∀ j < j0, bitsAt 0 z j = false := fun j hj => by
         by_contra h; exact Nat.find_min h1z hj (by cases hj' : bitsAt 0 z j <;> simp_all)
       have hr_pos : 0 < |cantorVal (cumXor (bitsAt 0 z)) - mk| :=
-        lt_of_lt_of_le (by positivity) (cantorVal_dist_mid_bounds (cumXor_zero_prefix _ hj0_f)
-          (cumXor_first_true _ hj0_f (Nat.find_spec h1z))).1
+        lt_of_lt_of_le (by positivity) (zz1x (zz0m _ hj0_f)
+          (zz1v _ hj0_f (Nat.find_spec h1z))).1
       have hs_pos : 0 < 1 - z.1 0 / tk := by
         have : z.1 0 / tk < 1 := (div_lt_one (by positivity)).mpr (not_le.mp h2z)
         linarith
@@ -1648,7 +1642,7 @@ lemma embedBH2_zero_char (z : BH) (hz0 : (embedBH2 z).2 = 0) :
       intro j; by_contra h; exact h1z ⟨j, by cases hb : bitsAt 0 z j <;> simp_all⟩
     have hz00 : z.1 0 = 0 := by linarith
     have hcz : cantorVal (cumXor (bitsAt 0 z)) = 0 :=
-      (cantorVal_eq_zero_iff _).mpr fun j => cumXor_zero_prefix _ (fun i _ => h1z' i) j (Nat.lt_succ_self j)
+      (zz11 _).mpr fun j => zz0m _ (fun i _ => h1z' i) j (Nat.lt_succ_self j)
     exact ⟨by linarith, by rw [dif_neg h1z]; exact hz00⟩
 
 lemma injective_embedBH2 : Function.Injective embedBH2 := by
@@ -1700,14 +1694,14 @@ lemma injective_embedBH2 : Function.Injective embedBH2 := by
               have hle := Nat.find_min' hzex ht'
               omega
             simp only [bitsAt, Nat.zero_add, decide_eq_false_iff_not, not_lt] at hbf
-            rw [tent_eq_two_mul hbf] at ht; linarith
+            rw [zz0x hbf] at ht; linarith
         refine ⟨hltz, ?_⟩
         have ht := bh_tent z (kx - 1)
         rw [show kx - 1 + 1 = kx by omega, hltz (kx - 1) (by omega)] at ht
         have hbt : bitsAt 0 z (kx - 1) = true := by
           have := Nat.find_spec hzex; rwa [show Nat.find hzex = kx - 1 by omega] at this
         simp only [bitsAt, Nat.zero_add, show kx - 1 + 1 = kx by omega, decide_eq_true_eq] at hbt
-        rw [tent_eq_two_sub (le_of_lt hbt)] at ht; linarith
+        rw [zz1q (le_of_lt hbt)] at ht; linarith
       obtain ⟨_, hxk1⟩ := hpref_zero x hx0 hx_ex rfl
       obtain ⟨_, hyk1⟩ := hpref_zero y hy0 hy_ex hk_eq.symm
       have hx_aft := bh_after_one x hxk1
@@ -1722,13 +1716,13 @@ lemma injective_embedBH2 : Function.Injective embedBH2 := by
           have := Nat.find_spec hzex; rwa [show Nat.find hzex = kx - 1 by omega] at this
         have hzk : bitsAt 0 z kx = false := by
           unfold bitsAt; rw [decide_eq_false_iff_not]; simp [hzh]
-        have hcf := cumXor_zero_prefix _ hz0
-        have hct := cumXor_first_true _ hz0 hz1
+        have hcf := zz0m _ hz0
+        have hct := zz1v _ hz0 hz1
         have hck : cumXor (bitsAt 0 z) kx = true := by
           have hke : kx = (kx - 1) + 1 := by omega
           conv_lhs => rw [hke]
           simp [cumXor, hct, ← hke, hzk]
-        rw [cantorVal_split (cumXor (bitsAt 0 z)) (kx + 1), Finset.sum_range_succ,
+        rw [zz0r (cumXor (bitsAt 0 z)) (kx + 1), Finset.sum_range_succ,
           show kx = (kx - 1) + 1 by omega, Finset.sum_range_succ]
         have hzsum : ∑ j ∈ Finset.range (kx - 1), cantorTerm (cumXor (bitsAt 0 z)) j = 0 :=
           Finset.sum_eq_zero fun j hj => by simp [cantorTerm, hcf j (Finset.mem_range.mp hj)]
@@ -1739,7 +1733,7 @@ lemma injective_embedBH2 : Function.Injective embedBH2 := by
           rw [show kx - 1 + 1 = kx by omega]; simp [cantorTerm, hck]
         rw [ht1, ht2]
         have hnn : 0 ≤ cantorVal (fun j => cumXor (bitsAt 0 z) (kx - 1 + 1 + 1 + j)) /
-            (3 : ℝ) ^ (kx - 1 + 1 + 1) := div_nonneg (cantorVal_nonneg _) (by positivity)
+            (3 : ℝ) ^ (kx - 1 + 1 + 1) := div_nonneg (zz0i _) (by positivity)
         have hpow : (3 : ℝ) ^ (kx + 1) = 3 * (3 : ℝ) ^ kx := by rw [pow_succ]; ring
         have h3p : (0 : ℝ) < (3 : ℝ) ^ kx := by positivity
         have hlt_mk : mk < 2 / (3 : ℝ) ^ kx + 2 / (3 : ℝ) ^ (kx + 1) := by
@@ -1748,8 +1742,8 @@ lemma injective_embedBH2 : Function.Injective embedBH2 := by
       have hxc_gt := hgt_mk x hx_ex rfl hx_aft.1
       have hyc_gt := hgt_mk y hy_ex hk_eq.symm hy_aft.1
       rw [abs_of_pos (by linarith), abs_of_pos (by linarith)] at hrad_eq
-      have hbits_eq : bitsAt 0 x = bitsAt 0 y := cumXor_injective (cantorVal_injective (by linarith))
-      rw [← chart_bitsAt (kx + 1) x, ← chart_bitsAt (kx + 1) y]
+      have hbits_eq : bitsAt 0 x = bitsAt 0 y := zz1j (zz17 (by linarith))
+      rw [← zz0d (kx + 1) x, ← zz0d (kx + 1) y]
       have hbits_k1 : bitsAt (kx + 1) x = bitsAt (kx + 1) y := by
         funext j
         have h := congrFun hbits_eq (kx + 1 + j)
@@ -1769,7 +1763,7 @@ lemma injective_embedBH2 : Function.Injective embedBH2 := by
           have hyge : mk ≤ cantorVal (cumXor (bitsAt 0 y)) :=
             not_lt.mp fun h => hlt (by rw [h1]; exact hy_sgn'.mpr h)
           rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)] at hrad_eq; linarith
-      have hbits_eq : bitsAt 0 x = bitsAt 0 y := cumXor_injective (cantorVal_injective hc_eq)
+      have hbits_eq : bitsAt 0 x = bitsAt 0 y := zz1j (zz17 hc_eq)
       have hx0_eq : x.1 0 = y.1 0 := by
         have hy_s' : -(embedBH2 y).2 / |cantorVal (cumXor (bitsAt 0 y)) - mk| =
             1 - y.1 0 / (1 / (2 : ℝ) ^ (kx + 1)) := by simpa [← hk_eq, mk] using hy_s
@@ -1777,14 +1771,14 @@ lemma injective_embedBH2 : Function.Injective embedBH2 := by
           rw [← hx_s, ← hy_s', h2, hrad_eq]
         have htk_ne : (1 : ℝ) / (2 : ℝ) ^ (kx + 1) ≠ 0 := by positivity
         exact (div_left_inj' htk_ne).mp (by linarith)
-      rw [← chart_bitsAt 0 x, ← chart_bitsAt 0 y]
+      rw [← zz0d 0 x, ← zz0d 0 y]
       simp [hbits_eq, hx0_eq]
   · obtain ⟨hxc, hxt⟩ := embedBH2_zero_char x hzero
     obtain ⟨hyc, hyt⟩ := embedBH2_zero_char y (by rw [← h2]; exact hzero)
-    have hbits_eq : bitsAt 0 x = bitsAt 0 y := cumXor_injective (cantorVal_injective (by linarith))
+    have hbits_eq : bitsAt 0 x = bitsAt 0 y := zz1j (zz17 (by linarith))
     have hx0_eq : x.1 0 = y.1 0 := by rw [hxt, hyt]; simp [hbits_eq]
     by_cases hex : ∃ j, bitsAt 0 x j = true
-    · rw [← chart_bitsAt 0 x, ← chart_bitsAt 0 y]; simp [hbits_eq, hx0_eq]
+    · rw [← zz0d 0 x, ← zz0d 0 y]; simp [hbits_eq, hx0_eq]
     · push Not at hex
       have hfx : ∀ n, x.1 n = 0 := by
         intro n; induction n with
@@ -1794,7 +1788,7 @@ lemma injective_embedBH2 : Function.Injective embedBH2 := by
           have hle : x.1 (n + 1) ≤ 1 / 2 := by
             have := hex n; unfold bitsAt at this
             by_contra hgt; push Not at hgt; exact this (decide_eq_true (by simpa using hgt))
-          rw [tent_eq_two_mul hle] at ht; linarith
+          rw [zz0x hle] at ht; linarith
       have hfy : ∀ n, y.1 n = 0 := by
         intro n; induction n with
         | zero => rw [hyt, dif_neg (by push Not; rwa [← hbits_eq])]
@@ -1803,7 +1797,7 @@ lemma injective_embedBH2 : Function.Injective embedBH2 := by
           have hle : y.1 (n + 1) ≤ 1 / 2 := by
             have := hex n; rw [hbits_eq] at this; unfold bitsAt at this
             by_contra hgt; push Not at hgt; exact this (decide_eq_true (by simpa using hgt))
-          rw [tent_eq_two_mul hle] at ht; linarith
+          rw [zz0x hle] at ht; linarith
       exact Subtype.ext (funext fun n => by rw [hfx n, hfy n])
   · obtain ⟨hx_rad, hx_rpos, hx_at_h, hx_off_h⟩ := embedBH2_upper_char x hpos
     obtain ⟨hy_rad, hy_rpos, hy_at_h, hy_off_h⟩ := embedBH2_upper_char y (by rwa [← h2])
@@ -1819,14 +1813,14 @@ lemma injective_embedBH2 : Function.Injective embedBH2 := by
       have hy0f : bitsAt 0 y 0 = false := by unfold bitsAt; rw [decide_eq_false_iff_not]; simp [hy_aft.1]
       have hlt_half : ∀ z : BH, bitsAt 0 z 0 = false → cantorVal (cumXor (bitsAt 0 z)) < 1 / 2 := by
         intro z hz0
-        rw [cantorVal_split (cumXor (bitsAt 0 z)) 1, Finset.sum_range_one]
+        rw [zz0r (cumXor (bitsAt 0 z)) 1, Finset.sum_range_one]
         simp only [cantorTerm, cumXor, hz0, Bool.false_eq_true, ↓reduceIte, zero_div, zero_add, pow_one]
-        linarith [cantorVal_le_one (fun j => cumXor (bitsAt 0 z) (1 + j))]
+        linarith [zz0p (fun j => cumXor (bitsAt 0 z) (1 + j))]
       have hxc := hlt_half x hx0f
       have hyc := hlt_half y hy0f
       rw [abs_of_neg (by linarith), abs_of_neg (by linarith)] at hrad_eq
-      have hbits_eq : bitsAt 0 x = bitsAt 0 y := cumXor_injective (cantorVal_injective (by linarith))
-      rw [← chart_bitsAt 1 x, ← chart_bitsAt 1 y]
+      have hbits_eq : bitsAt 0 x = bitsAt 0 y := zz1j (zz17 (by linarith))
+      rw [← zz0d 1 x, ← zz0d 1 y]
       have hbits1 : bitsAt 1 x = bitsAt 1 y := by
         funext j
         have h := congrFun hbits_eq (j + 1)
@@ -1843,7 +1837,7 @@ lemma injective_embedBH2 : Function.Injective embedBH2 := by
           have hyge : 1 / 2 ≤ cantorVal (cumXor (bitsAt 0 y)) :=
             not_lt.mp fun h => hlt (by rw [h1]; exact hy_sgn.mpr h)
           rw [abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)] at hrad_eq; linarith
-      have hbits_eq : bitsAt 0 x = bitsAt 0 y := cumXor_injective (cantorVal_injective hc_eq)
+      have hbits_eq : bitsAt 0 x = bitsAt 0 y := zz1j (zz17 hc_eq)
       have hx0_eq : x.1 0 = y.1 0 := by
         have hs_eq : (embedBH2 x).2 / |cantorVal (cumXor (bitsAt 0 x)) - 1 / 2| =
             (embedBH2 y).2 / |cantorVal (cumXor (bitsAt 0 y)) - 1 / 2| := by rw [h2, hc_eq]
@@ -1860,7 +1854,7 @@ lemma injective_embedBH2 : Function.Injective embedBH2 := by
         · have hny : ¬ ∃ j, bitsAt 0 y j = true := by rwa [← hbits_eq]
           rw [dif_neg hex, dif_neg hny] at hs_eq
           exact hs_eq
-      rw [← chart_bitsAt 0 x, ← chart_bitsAt 0 y]
+      rw [← zz0d 0 x, ← zz0d 0 y]
       simp [hbits_eq, hx0_eq]
 
 lemma isEmbedding_embedBH : Topology.IsEmbedding embedBH := by
@@ -1888,16 +1882,16 @@ def arcFiber (m : ℕ) (η : ℕ → Bool) : Set BH :=
 
 lemma isCompact_arcFiber (m : ℕ) (η : ℕ → Bool) : IsCompact (arcFiber m η) := by
   have hc : Continuous (fun t : Icc (0 : ℝ) 1 => chart m η t) :=
-    (continuous_chart m).comp (continuous_const.prodMk continuous_id)
+    (zz0u m).comp (continuous_const.prodMk continuous_id)
   simpa [arcFiber, image_univ] using isCompact_univ.image hc
 
 lemma isConnected_arcFiber (m : ℕ) (η : ℕ → Bool) : IsConnected (arcFiber m η) := by
   have hc : Continuous (fun t : Icc (0 : ℝ) 1 => chart m η t) :=
-    (continuous_chart m).comp (continuous_const.prodMk continuous_id)
+    (zz0u m).comp (continuous_const.prodMk continuous_id)
   refine ⟨⟨chart m η ⟨0, le_rfl, zero_le_one⟩, ⟨_, rfl⟩⟩, ?_⟩
   simpa [arcFiber, image_univ] using (isPreconnected_univ (α := Icc (0 : ℝ) 1)).image _ hc.continuousOn
 
-lemma arcFiber_subset_shift (m d : ℕ) (η : ℕ → Bool) :
+lemma zz1o (m d : ℕ) (η : ℕ → Bool) :
     arcFiber m η ⊆ arcFiber (m + d) (fun j => η (d + j)) := by
   rintro _ ⟨t, rfl⟩
   let w : List Bool := List.ofFn (fun i : Fin d => η i)
@@ -1908,13 +1902,13 @@ lemma arcFiber_subset_shift (m d : ℕ) (η : ℕ → Bool) :
     by_cases hn : n < w.length
     · rw [dif_pos hn]; simp [w]
     · rw [dif_neg hn, hwlen]; dsimp only; congr 1; rw [hwlen] at hn; omega
-  refine ⟨⟨branchWord w t.1, branchWord_mem_Icc w t.2⟩, ?_⟩
-  have hsh := chart_shift_word m w (fun j => η (d + j)) t
+  refine ⟨⟨branchWord w t.1, zz0n w t.2⟩, ?_⟩
+  have hsh := zz0z m w (fun j => η (d + j)) t
   rw [hprep] at hsh
   have hlen_eq : m + w.length = m + d := by rw [hwlen]
   simpa [hlen_eq] using hsh
 
-lemma proper_subcontinuum_subset_fiber {H : Set BH} (hclosed : IsClosed H) (hconn : IsConnected H)
+lemma zz1a {H : Set BH} (hclosed : IsClosed H) (hconn : IsConnected H)
     (hne : H ≠ univ) : ∃ (m : ℕ) (η : ℕ → Bool), H ⊆ arcFiber m η := by
   -- Step 1: Some coordinate projection of `H` is not all of `[0, 1]`.
   have hex_m : ∃ m : ℕ, (fun x : BH => x.1 m) '' H ≠ Icc (0 : ℝ) 1 := by
@@ -1936,7 +1930,7 @@ lemma proper_subcontinuum_subset_fiber {H : Set BH} (hclosed : IsClosed H) (hcon
     have hnm : n ≤ m := Finset.le_sup (f := id) hn
     have heq : h.1 n = x.1 n := by
       dsimp only at hhm
-      rw [← bh_tent_iterate_of_le h hnm, hhm, bh_tent_iterate_of_le x hnm]
+      rw [← zz09 h hnm, hhm, zz09 x hnm]
     rw [heq]
     exact mem_of_mem_nhds (ht n)
   rcases hex_m with ⟨m, hm⟩
@@ -1968,7 +1962,7 @@ lemma proper_subcontinuum_subset_fiber {H : Set BH} (hclosed : IsClosed H) (hcon
     have hbits : bitsAt (k + 1) x = bitsAt (k + 1) x₀ := by
       funext j
       have hconn_j : IsPreconnected ((fun z : BH => z.1 (k + 1 + j + 1)) '' H) :=
-        hconn.isPreconnected.image _ (continuous_bhCoord _).continuousOn
+        hconn.isPreconnected.image _ (zz07 _).continuousOn
       have hnohalf : (1 / 2 : ℝ) ∉ (fun z : BH => z.1 (k + 1 + j + 1)) '' H := by
         rintro ⟨z, hz, hzh⟩
         dsimp only at hzh
@@ -1992,7 +1986,7 @@ lemma proper_subcontinuum_subset_fiber {H : Set BH} (hclosed : IsClosed H) (hcon
             ⟨not_lt.mp hlt, le_of_lt hgt⟩
           exact hnohalf (hconn_j.Icc_subset ⟨x₀, hx₀, rfl⟩ ⟨x, hx, rfl⟩ hmem)
         rw [decide_eq_false hgtx, decide_eq_false hlt]
-    exact ⟨⟨x.1 (k + 1), bh_mem_Icc x (k + 1)⟩, by dsimp only; rw [← hbits, chart_bitsAt]⟩
+    exact ⟨⟨x.1 (k + 1), bh_mem_Icc x (k + 1)⟩, by dsimp only; rw [← hbits, zz0d]⟩
   -- Step 2: Either some level k ≥ m misses 0, or every level k ≥ m hits 0 and misses 1.
   by_cases hex0 : ∃ k ≥ m, (0 : ℝ) ∉ (fun x : BH => x.1 k) '' H
   · rcases hex0 with ⟨k, _, hk⟩
@@ -2004,7 +1998,7 @@ lemma proper_subcontinuum_subset_fiber {H : Set BH} (hclosed : IsClosed H) (hcon
       apply hm
       apply Subset.antisymm
       · rintro _ ⟨x, _, rfl⟩; exact bh_mem_Icc x m
-      · exact (hconn.isPreconnected.image _ (continuous_bhCoord m).continuousOn).Icc_subset
+      · exact (hconn.isPreconnected.image _ (zz07 m).continuousOn).Icc_subset
           (hex0 m le_rfl) h1m
     have hall_lt : ∀ j : ℕ, (1 : ℝ) ∉ (fun x : BH => x.1 (m + j)) '' H ∧
         ∀ x ∈ H, x.1 (m + j + 1) < 1 / 2 := by
@@ -2018,7 +2012,7 @@ lemma proper_subcontinuum_subset_fiber {H : Set BH} (hclosed : IsClosed H) (hcon
           exact hno1m ⟨z, hz, by dsimp only; rw [← bh_tent z m, hzh, tent_half]⟩
         rcases hex0 (m + 1) (by omega) with ⟨z0, hz0H, hz0⟩
         by_contra hge; push Not at hge
-        have hconn1 := hconn.isPreconnected.image _ (continuous_bhCoord (m + 1)).continuousOn
+        have hconn1 := hconn.isPreconnected.image _ (zz07 (m + 1)).continuousOn
         have hmem : (1 / 2 : ℝ) ∈ Icc (z0.1 (m + 1)) (x.1 (m + 1)) := ⟨by linarith, hge⟩
         exact hnohalf (hconn1.Icc_subset ⟨z0, hz0H, rfl⟩ ⟨x, hx, rfl⟩ hmem)
       | succ j ih =>
@@ -2034,7 +2028,7 @@ lemma proper_subcontinuum_subset_fiber {H : Set BH} (hclosed : IsClosed H) (hcon
           exact hno1 ⟨z, hz, by dsimp only; rw [← bh_tent z (m + (j + 1)), hzh, tent_half]⟩
         rcases hex0 (m + (j + 1) + 1) (by omega) with ⟨z0, hz0H, hz0⟩
         by_contra hge; push Not at hge
-        have hconn1 := hconn.isPreconnected.image _ (continuous_bhCoord (m + (j + 1) + 1)).continuousOn
+        have hconn1 := hconn.isPreconnected.image _ (zz07 (m + (j + 1) + 1)).continuousOn
         have hmem : (1 / 2 : ℝ) ∈ Icc (z0.1 (m + (j + 1) + 1)) (x.1 (m + (j + 1) + 1)) := ⟨by linarith, hge⟩
         exact hnohalf (hconn1.Icc_subset ⟨z0, hz0H, rfl⟩ ⟨x, hx, rfl⟩ hmem)
     refine ⟨m, fun _ => false, fun x hx => ?_⟩
@@ -2043,7 +2037,7 @@ lemma proper_subcontinuum_subset_fiber {H : Set BH} (hclosed : IsClosed H) (hcon
       unfold bitsAt
       rw [decide_eq_false_iff_not]
       linarith [(hall_lt j).2 x hx]
-    exact ⟨⟨x.1 m, bh_mem_Icc x m⟩, by dsimp only; rw [← hbits, chart_bitsAt]⟩
+    exact ⟨⟨x.1 m, bh_mem_Icc x m⟩, by dsimp only; rw [← hbits, zz0d]⟩
 
 /-- Two points of `BH` lie in the same composant iff they share an arc fiber. -/
 def SameComp (x y : BH) : Prop :=
@@ -2053,8 +2047,8 @@ def SameComp (x y : BH) : Prop :=
 def compSet (x : BH) : Set BH := {y | SameComp x y}
 
 lemma sameComp_refl (x : BH) : SameComp x x :=
-  ⟨0, bitsAt 0 x, ⟨⟨x.1 0, bh_mem_Icc x 0⟩, chart_bitsAt 0 x⟩,
-    ⟨⟨x.1 0, bh_mem_Icc x 0⟩, chart_bitsAt 0 x⟩⟩
+  ⟨0, bitsAt 0 x, ⟨⟨x.1 0, bh_mem_Icc x 0⟩, zz0d 0 x⟩,
+    ⟨⟨x.1 0, bh_mem_Icc x 0⟩, zz0d 0 x⟩⟩
 
 lemma sameComp_symm {x y : BH} (h : SameComp x y) : SameComp y x := by
   rcases h with ⟨m, η, hx, hy⟩; exact ⟨m, η, hy, hx⟩
@@ -2066,10 +2060,10 @@ lemma sameComp_trans {x y z : BH} (hxy : SameComp x y) (hyz : SameComp y z) : Sa
   let η₁' : ℕ → Bool := fun j => η₁ (M - m₁ + j)
   let η₂' : ℕ → Bool := fun j => η₂ (M - m₂ + j)
   have hsub1 : arcFiber m₁ η₁ ⊆ arcFiber M η₁' := by
-    have h := arcFiber_subset_shift m₁ (M - m₁) η₁
+    have h := zz1o m₁ (M - m₁) η₁
     rwa [Nat.add_sub_cancel' (le_max_left m₁ m₂)] at h
   have hsub2 : arcFiber m₂ η₂ ⊆ arcFiber M η₂' := by
-    have h := arcFiber_subset_shift m₂ (M - m₂) η₂
+    have h := zz1o m₂ (M - m₂) η₂
     rwa [Nat.add_sub_cancel' (le_max_right m₁ m₂)] at h
   let H := arcFiber M η₁' ∪ arcFiber M η₂'
   have hclosed : IsClosed H := (isCompact_arcFiber M η₁').isClosed.union (isCompact_arcFiber M η₂').isClosed
@@ -2089,7 +2083,7 @@ lemma sameComp_trans {x y z : BH} (hxy : SameComp x y) (hyz : SameComp y z) : Sa
     · have h1 := (chart_injective_on_Ioo M (by norm_num : (1 / 2 : ℝ) ∈ Ioo 0 1) ht.symm).1
       have h0 := congrFun h1 1
       simp [η₃] at h0
-  obtain ⟨m, η, hm⟩ := proper_subcontinuum_subset_fiber hclosed hconn hne
+  obtain ⟨m, η, hm⟩ := zz1a hclosed hconn hne
   exact ⟨m, η, hm (Or.inl (hsub1 hx)), hm (Or.inr (hsub2 hz))⟩
 
 lemma mem_compSet_self (x : BH) : x ∈ compSet x := sameComp_refl x
@@ -2113,7 +2107,7 @@ lemma compSet_fibers_countable (p : BH) (k : ℕ) {a b : ℝ} (ha : 0 < a) (hb :
       have hMd : M = k + d := (Nat.add_sub_cancel' (le_max_right m k)).symm
       let η' : ℕ → Bool := fun j => η (M - m + j)
       have hsubM : arcFiber m η ⊆ arcFiber M η' := by
-        have h := arcFiber_subset_shift m (M - m) η
+        have h := zz1o m (M - m) η
         rwa [Nat.add_sub_cancel' (le_max_left m k)] at h
       rcases hsubM h0 with ⟨s₀, hs₀⟩
       rcases hsubM h1 with ⟨s₁, hs₁⟩
@@ -2122,26 +2116,26 @@ lemma compSet_fibers_countable (p : BH) (k : ℕ) {a b : ℝ} (ha : 0 < a) (hb :
       have hcoord_ioo : ∀ (ε' : ℕ → Bool) (t' : Icc (0 : ℝ) 1), t'.1 ∈ Ioo (0 : ℝ) 1 →
           (chart k ε' t').1 M ∈ Ioo (0 : ℝ) 1 := by
         intro ε' t' ht'
-        rw [hMd, chart_coord_add]
-        exact chartAux_mem_Ioo ε' ht' d
+        rw [hMd, zz1e]
+        exact zz20 ε' ht' d
       have hs₀_ioo : s₀.1 ∈ Ioo (0 : ℝ) 1 := by
         have := congrArg (fun z : BH => z.1 M) hs₀
-        rw [chart_coord_self] at this
+        rw [zz02] at this
         rw [this]; exact hcoord_ioo ε₀ t₀ ht₀_ioo
       have hs₁_ioo : s₁.1 ∈ Ioo (0 : ℝ) 1 := by
         have := congrArg (fun z : BH => z.1 M) hs₁
-        rw [chart_coord_self] at this
+        rw [zz02] at this
         rw [this]; exact hcoord_ioo ε t ht_ioo
       have hbits_shift : ∀ (ε' : ℕ → Bool) (t' : Icc (0 : ℝ) 1), t'.1 ∈ Ioo (0 : ℝ) 1 →
           bitsAt M (chart k ε' t') = fun j => ε' (d + j) := by
         intro ε' t' ht'
         funext j
-        have hb := congrFun (bitsAt_chart k ε' ht') (d + j)
+        have hb := congrFun (zz18 k ε' ht') (d + j)
         simpa [bitsAt, hMd, Nat.add_assoc] using hb
       have hη0 : (fun j => ε₀ (d + j)) = η' := by
-        rw [← hbits_shift ε₀ t₀ ht₀_ioo, ← hs₀, bitsAt_chart M η' hs₀_ioo]
+        rw [← hbits_shift ε₀ t₀ ht₀_ioo, ← hs₀, zz18 M η' hs₀_ioo]
       have hη1 : (fun j => ε (d + j)) = η' := by
-        rw [← hbits_shift ε t ht_ioo, ← hs₁, bitsAt_chart M η' hs₁_ioo]
+        rw [← hbits_shift ε t ht_ioo, ← hs₁, zz18 M η' hs₁_ioo]
       let w : List Bool := List.ofFn (fun i : Fin d => ε i)
       refine mem_iUnion.mpr ⟨w, mem_singleton_iff.mpr ?_⟩
       funext n
@@ -2169,41 +2163,41 @@ def branchWordQ : List Bool → ℚ → ℚ
 lemma branchBitQ_cast (b : Bool) (q : ℚ) : (branchBitQ b q : ℝ) = branchBit b (q : ℝ) := by
   cases b <;> simp [branchBitQ, branchBit]
 
-lemma branchWordQ_cast (w : List Bool) (q : ℚ) : (branchWordQ w q : ℝ) = branchWord w (q : ℝ) := by
+lemma zz06 (w : List Bool) (q : ℚ) : (branchWordQ w q : ℝ) = branchWord w (q : ℝ) := by
   induction w generalizing q with
   | nil => rfl
   | cons b w ih => simp [branchWordQ, branchWord, ih, branchBitQ_cast]
 
-lemma branchWordQ_append (w₁ w₂ : List Bool) (q : ℚ) :
+lemma zz1n (w₁ w₂ : List Bool) (q : ℚ) :
     branchWordQ (w₁ ++ w₂) q = branchWordQ w₂ (branchWordQ w₁ q) := by
   induction w₁ generalizing q with
   | nil => rfl
   | cons b w₁ ih => simp [branchWordQ, ih]
 
-lemma branchBitQ_false_bounds {q : ℚ} (h0 : 0 < q) (h1 : q < 1) :
+lemma zz1g {q : ℚ} (h0 : 0 < q) (h1 : q < 1) :
     0 < branchBitQ false q ∧ branchBitQ false q < 1 / 2 := by
   simp only [branchBitQ, Bool.false_eq_true, ↓reduceIte]; constructor <;> linarith
 
-lemma branchBitQ_true_bounds {q : ℚ} (h0 : 0 < q) (h1 : q < 1) :
+lemma zz1l {q : ℚ} (h0 : 0 < q) (h1 : q < 1) :
     1 / 2 < branchBitQ true q ∧ branchBitQ true q < 1 := by
   simp only [branchBitQ, ↓reduceIte]; constructor <;> linarith
 
-lemma branchWordQ_bounds (w : List Bool) {q : ℚ} (h0 : 0 < q) (h1 : q < 1) :
+lemma zz14 (w : List Bool) {q : ℚ} (h0 : 0 < q) (h1 : q < 1) :
     0 < branchWordQ w q ∧ branchWordQ w q < 1 := by
   induction w generalizing q with
   | nil => exact ⟨h0, h1⟩
   | cons b w ih =>
     cases b
-    · have hb := branchBitQ_false_bounds h0 h1
+    · have hb := zz1g h0 h1
       exact ih hb.1 (by linarith [hb.2])
-    · have hb := branchBitQ_true_bounds h0 h1
+    · have hb := zz1l h0 h1
       exact ih (by linarith [hb.1]) hb.2
 
-lemma branchWord_strictMono_or_anti (w : List Bool) {a b : ℝ} (hab : a < b) :
+lemma zz00 (w : List Bool) {a b : ℝ} (hab : a < b) :
     (branchParity w = false → branchWord w a < branchWord w b) ∧
     (branchParity w = true → branchWord w b < branchWord w a) := by
-  have ha := branchWord_affine w a
-  have hb := branchWord_affine w b
+  have ha := zz04 w a
+  have hb := zz04 w b
   have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
   constructor <;> intro hp
   · rw [ha, hb]; simp only [branchSign, hp, Bool.false_eq_true, ↓reduceIte, one_mul]
@@ -2212,13 +2206,13 @@ lemma branchWord_strictMono_or_anti (w : List Bool) {a b : ℝ} (hab : a < b) :
     have : a / (2 : ℝ) ^ w.length < b / (2 : ℝ) ^ w.length := div_lt_div_of_pos_right hab h2pos
     linarith
 
-lemma branchWord_mem_Ioo_iff (w : List Bool) {a b t : ℝ} (hab : a < b) :
+lemma zz0g (w : List Bool) {a b t : ℝ} (hab : a < b) :
     branchWord w t ∈ Ioo (min (branchWord w a) (branchWord w b))
         (max (branchWord w a) (branchWord w b)) ↔ t ∈ Ioo a b := by
-  have hma := branchWord_strictMono_or_anti w hab
-  have ha := branchWord_affine w a
-  have hb := branchWord_affine w b
-  have ht := branchWord_affine w t
+  have hma := zz00 w hab
+  have ha := zz04 w a
+  have hb := zz04 w b
+  have ht := zz04 w t
   have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
   cases hp : branchParity w
   · have hlt := hma.1 hp
@@ -2273,18 +2267,18 @@ def end1 (U : BHSec) : Set BH := {x | x.1 U.level = (U.hi : ℝ)}
 def ends (U : BHSec) : Set BH := U.end0 ∪ U.end1
 
 lemma lo_pos_real (U : BHSec) : (0 : ℝ) < U.lo := by exact_mod_cast U.hlo
-lemma lo_lt_hi_real (U : BHSec) : (U.lo : ℝ) < U.hi := by exact_mod_cast U.hlt
-lemma hi_lt_one_real (U : BHSec) : (U.hi : ℝ) < 1 := by exact_mod_cast U.hhi
+lemma zz01 (U : BHSec) : (U.lo : ℝ) < U.hi := by exact_mod_cast U.hlt
+lemma zz03 (U : BHSec) : (U.hi : ℝ) < 1 := by exact_mod_cast U.hhi
 
 lemma isOpen_carrier (U : BHSec) : IsOpen U.carrier :=
-  (isOpen_lt continuous_const (continuous_bhCoord U.level)).inter
-    (isOpen_lt (continuous_bhCoord U.level) continuous_const)
+  (isOpen_lt continuous_const (zz07 U.level)).inter
+    (isOpen_lt (zz07 U.level) continuous_const)
 
 lemma isClosed_bar (U : BHSec) : IsClosed U.bar :=
-  (isClosed_le continuous_const (continuous_bhCoord U.level)).inter
-    (isClosed_le (continuous_bhCoord U.level) continuous_const)
+  (isClosed_le continuous_const (zz07 U.level)).inter
+    (isClosed_le (zz07 U.level) continuous_const)
 
-lemma carrier_subset_bar (U : BHSec) : U.carrier ⊆ U.bar :=
+lemma zz0j (U : BHSec) : U.carrier ⊆ U.bar :=
   fun _ hx => ⟨le_of_lt hx.1, le_of_lt hx.2⟩
 
 lemma bar_eq_carrier_union_ends (U : BHSec) : U.bar = U.carrier ∪ U.ends := by
@@ -2299,33 +2293,24 @@ lemma bar_eq_carrier_union_ends (U : BHSec) : U.bar = U.carrier ∪ U.ends := by
       · exact Or.inl ⟨h1', h2'⟩
   · rintro (⟨h1, h2⟩ | h1 | h2)
     · exact ⟨le_of_lt h1, le_of_lt h2⟩
-    · exact ⟨le_of_eq h1.symm, le_of_lt (by rw [h1]; exact U.lo_lt_hi_real)⟩
-    · exact ⟨le_of_lt (by rw [h2]; exact U.lo_lt_hi_real), le_of_eq h2⟩
+    · exact ⟨le_of_eq h1.symm, le_of_lt (by rw [h1]; exact U.zz01)⟩
+    · exact ⟨le_of_lt (by rw [h2]; exact U.zz01), le_of_eq h2⟩
 
-lemma disjoint_end0_end1 (U : BHSec) : Disjoint U.end0 U.end1 :=
-  disjoint_left.mpr fun _ h0 h1 => ne_of_lt U.lo_lt_hi_real (h0.symm.trans h1)
-
-lemma disjoint_carrier_ends (U : BHSec) : Disjoint U.carrier U.ends := by
-  rw [disjoint_left]
-  rintro x ⟨h1, h2⟩ (h0 | h3)
-  · exact ne_of_gt h1 h0
-  · exact ne_of_lt h2 h3
-
-lemma closure_carrier (U : BHSec) : closure U.carrier = U.bar := by
+lemma zz13 (U : BHSec) : closure U.carrier = U.bar := by
   apply Subset.antisymm
-  · exact closure_minimal U.carrier_subset_bar U.isClosed_bar
+  · exact closure_minimal U.zz0j U.isClosed_bar
   · intro x hx
     rw [mem_closure_iff_nhds]
     intro O hO
     have hc : Continuous (fun t : Icc (0 : ℝ) 1 => chart U.level (bitsAt U.level x) t) :=
-      (continuous_chart U.level).comp (continuous_const.prodMk continuous_id)
+      (zz0u U.level).comp (continuous_const.prodMk continuous_id)
     let tx : Icc (0 : ℝ) 1 := ⟨x.1 U.level, bh_mem_Icc x U.level⟩
     have hpre : (fun t : Icc (0 : ℝ) 1 => chart U.level (bitsAt U.level x) t) ⁻¹' O ∈ 𝓝 tx :=
-      hc.continuousAt.preimage_mem_nhds (by simpa [tx, chart_bitsAt] using hO)
+      hc.continuousAt.preimage_mem_nhds (by simpa [tx, zz0d] using hO)
     rw [Metric.mem_nhds_iff] at hpre
     rcases hpre with ⟨ε, hε, hball⟩
     let δ := min (ε / 2) (((U.hi : ℝ) - (U.lo : ℝ)) / 4)
-    have hδ : 0 < δ := lt_min (by positivity) (by linarith [U.lo_lt_hi_real])
+    have hδ : 0 < δ := lt_min (by positivity) (by linarith [U.zz01])
     have hδ_le_l : δ ≤ ε / 2 := min_le_left _ _
     have hδ_le_r : δ ≤ ((U.hi : ℝ) - (U.lo : ℝ)) / 4 := min_le_right _ _
     let s : ℝ := if x.1 U.level < ((U.lo : ℝ) + (U.hi : ℝ)) / 2 then x.1 U.level + δ else x.1 U.level - δ
@@ -2335,7 +2320,7 @@ lemma closure_carrier (U : BHSec) : closure U.carrier = U.bar := by
       · exact ⟨by linarith [hx.1], by linarith⟩
       · exact ⟨by linarith, by linarith [hx.2]⟩
     have hs_icc : s ∈ Icc (0 : ℝ) 1 :=
-      ⟨le_of_lt (lt_trans U.lo_pos_real hs_ioo.1), le_of_lt (lt_trans hs_ioo.2 U.hi_lt_one_real)⟩
+      ⟨le_of_lt (lt_trans U.lo_pos_real hs_ioo.1), le_of_lt (lt_trans hs_ioo.2 U.zz03)⟩
     let ts : Icc (0 : ℝ) 1 := ⟨s, hs_icc⟩
     have hdist : dist ts tx < ε := by
       change |s - x.1 U.level| < ε
@@ -2344,12 +2329,12 @@ lemma closure_carrier (U : BHSec) : closure U.carrier = U.bar := by
       · rw [add_sub_cancel_left, abs_of_pos hδ]; linarith
       · rw [sub_sub_cancel_left, abs_neg, abs_of_pos hδ]; linarith
     refine ⟨chart U.level (bitsAt U.level x) ts, hball hdist, ?_⟩
-    simp only [carrier, mem_ofPred_eq, chart_coord_self, ts]; exact hs_ioo
+    simp only [carrier, mem_ofPred_eq, zz02, ts]; exact hs_ioo
 
 lemma bar_mem_Ioo (U : BHSec) {x : BH} (hx : x ∈ U.bar) : x.1 U.level ∈ Ioo (0 : ℝ) 1 :=
-  ⟨lt_of_lt_of_le U.lo_pos_real hx.1, lt_of_le_of_lt hx.2 U.hi_lt_one_real⟩
+  ⟨lt_of_lt_of_le U.lo_pos_real hx.1, lt_of_le_of_lt hx.2 U.zz03⟩
 
-lemma ne_bhZero_of_mem_bar (U : BHSec) {x : BH} (hx : x ∈ U.bar) : x ≠ bhZero := by
+lemma zz1w (U : BHSec) {x : BH} (hx : x ∈ U.bar) : x ≠ bhZero := by
   intro h; subst h; have := (U.bar_mem_Ioo hx).1; simp [bhZero] at this
 
 /-- The strip of `U` indexed by a finite binary word `w`. -/
@@ -2357,20 +2342,20 @@ def strip (U : BHSec) (w : List Bool) : BHSec :=
   { level := U.level + w.length
     lo := min (branchWordQ w U.lo) (branchWordQ w U.hi)
     hi := max (branchWordQ w U.lo) (branchWordQ w U.hi)
-    hlo := lt_min (branchWordQ_bounds w U.hlo (lt_trans U.hlt U.hhi)).1
-      (branchWordQ_bounds w (lt_trans U.hlo U.hlt) U.hhi).1
+    hlo := lt_min (zz14 w U.hlo (lt_trans U.hlt U.hhi)).1
+      (zz14 w (lt_trans U.hlo U.hlt) U.hhi).1
     hlt := by
       have hne : branchWordQ w U.lo ≠ branchWordQ w U.hi := by
         intro heq
         have hr : branchWord w (U.lo : ℝ) = branchWord w (U.hi : ℝ) := by
-          rw [← branchWordQ_cast, ← branchWordQ_cast, heq]
-        have hma := branchWord_strictMono_or_anti w U.lo_lt_hi_real
+          rw [← zz06, ← zz06, heq]
+        have hma := zz00 w U.zz01
         cases hp : branchParity w
         · exact ne_of_lt (hma.1 hp) hr
         · exact ne_of_gt (hma.2 hp) hr
       exact min_lt_max.mpr hne
-    hhi := max_lt (branchWordQ_bounds w U.hlo (lt_trans U.hlt U.hhi)).2
-      (branchWordQ_bounds w (lt_trans U.hlo U.hlt) U.hhi).2
+    hhi := max_lt (zz14 w U.hlo (lt_trans U.hlt U.hhi)).2
+      (zz14 w (lt_trans U.hlo U.hlt) U.hhi).2
     hside := by
       cases hw : w.reverse with
       | nil =>
@@ -2380,33 +2365,33 @@ def strip (U : BHSec) (w : List Bool) : BHSec :=
       | cons b wr =>
         have hw' : w = wr.reverse ++ [b] := by
           have := congrArg List.reverse hw; simpa using this
-        rw [hw', branchWordQ_append, branchWordQ_append]
-        have hlo_b := branchWordQ_bounds wr.reverse U.hlo (lt_trans U.hlt U.hhi)
-        have hhi_b := branchWordQ_bounds wr.reverse (lt_trans U.hlo U.hlt) U.hhi
+        rw [hw', zz1n, zz1n]
+        have hlo_b := zz14 wr.reverse U.hlo (lt_trans U.hlt U.hhi)
+        have hhi_b := zz14 wr.reverse (lt_trans U.hlo U.hlt) U.hhi
         cases b
-        · left; exact max_lt (branchBitQ_false_bounds hlo_b.1 hlo_b.2).2
-            (branchBitQ_false_bounds hhi_b.1 hhi_b.2).2
-        · right; exact lt_min (branchBitQ_true_bounds hlo_b.1 hlo_b.2).1
-            (branchBitQ_true_bounds hhi_b.1 hhi_b.2).1 }
+        · left; exact max_lt (zz1g hlo_b.1 hlo_b.2).2
+            (zz1g hhi_b.1 hhi_b.2).2
+        · right; exact lt_min (zz1l hlo_b.1 hlo_b.2).1
+            (zz1l hhi_b.1 hhi_b.2).1 }
 
 lemma strip_nil (U : BHSec) : U.strip [] = U := by
   cases U with
   | mk k a b hlo hlt hhi hside =>
     simp [strip, branchWordQ, min_eq_left (le_of_lt hlt), max_eq_right (le_of_lt hlt)]
 
-lemma strip_append (U : BHSec) (w₁ w₂ : List Bool) :
+lemma zz0t (U : BHSec) (w₁ w₂ : List Bool) :
     (U.strip w₁).strip w₂ = U.strip (w₁ ++ w₂) := by
   have h1 : (U.strip w₁).level + w₂.length = U.level + (w₁ ++ w₂).length := by
     simp [strip, Nat.add_assoc]
   have h2 : min (branchWordQ w₂ (U.strip w₁).lo) (branchWordQ w₂ (U.strip w₁).hi) =
       min (branchWordQ (w₁ ++ w₂) U.lo) (branchWordQ (w₁ ++ w₂) U.hi) := by
-    simp only [strip, branchWordQ_append]
+    simp only [strip, zz1n]
     rcases le_total (branchWordQ w₁ U.lo) (branchWordQ w₁ U.hi) with h | h
     · rw [min_eq_left h, max_eq_right h]
     · rw [min_eq_right h, max_eq_left h, min_comm]
   have h3 : max (branchWordQ w₂ (U.strip w₁).lo) (branchWordQ w₂ (U.strip w₁).hi) =
       max (branchWordQ (w₁ ++ w₂) U.lo) (branchWordQ (w₁ ++ w₂) U.hi) := by
-    simp only [strip, branchWordQ_append]
+    simp only [strip, zz1n]
     rcases le_total (branchWordQ w₁ U.lo) (branchWordQ w₁ U.hi) with h | h
     · rw [min_eq_left h, max_eq_right h]
     · rw [min_eq_right h, max_eq_left h, max_comm]
@@ -2418,10 +2403,10 @@ def inCyl (w : List Bool) (ε : ℕ → Bool) : Prop :=
 
 lemma inCyl_nil (ε : ℕ → Bool) : inCyl [] ε := fun _ hi => absurd hi (Nat.not_lt_zero _)
 
-lemma inCyl_prepend (w : List Bool) (η : ℕ → Bool) : inCyl w (prependWord w η) := by
+lemma zz1b (w : List Bool) (η : ℕ → Bool) : inCyl w (prependWord w η) := by
   intro i hi; simp [prependWord, hi]
 
-lemma inCyl_append (w₁ w₂ : List Bool) (ε : ℕ → Bool) :
+lemma zz0h (w₁ w₂ : List Bool) (ε : ℕ → Bool) :
     inCyl (w₁ ++ w₂) ε ↔ inCyl w₁ ε ∧ inCyl w₂ (fun j => ε (w₁.length + j)) := by
   constructor
   · intro h
@@ -2438,28 +2423,28 @@ lemma inCyl_append (w₁ w₂ : List Bool) (ε : ℕ → Bool) :
       dsimp only at this
       rwa [Nat.add_sub_cancel' (not_lt.mp hlt)] at this
 
-lemma mem_strip_carrier_iff (U : BHSec) (w : List Bool) (x : BH) :
+lemma zz0a (U : BHSec) (w : List Bool) (x : BH) :
     x ∈ (U.strip w).carrier ↔ x ∈ U.carrier ∧ inCyl w (bitsAt U.level x) := by
   constructor
   · intro hx
     have hlo_r : ((U.strip w).lo : ℝ) = min (branchWord w U.lo) (branchWord w U.hi) := by
-      simp [strip, branchWordQ_cast]
+      simp [strip, zz06]
     have hhi_r : ((U.strip w).hi : ℝ) = max (branchWord w U.lo) (branchWord w U.hi) := by
-      simp [strip, branchWordQ_cast]
+      simp [strip, zz06]
     have hxk : x.1 (U.level + w.length) ∈
         Ioo (min (branchWord w U.lo) (branchWord w U.hi))
           (max (branchWord w U.lo) (branchWord w U.hi)) := by
       rw [← hlo_r, ← hhi_r]; exact hx
     -- Show x.1 U.level ∈ Ioo U.lo U.hi and x.1 (U.level + w.length) = branchWord w (x.1 U.level)
     have hsurj : ∃ t ∈ Ioo (U.lo : ℝ) (U.hi : ℝ), branchWord w t = x.1 (U.level + w.length) := by
-      have ha := branchWord_affine w U.lo
-      have hb := branchWord_affine w U.hi
+      have ha := zz04 w U.lo
+      have hb := zz04 w U.hi
       have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
       let t := branchSign w * (2 : ℝ) ^ w.length * (x.1 (U.level + w.length) - branchWord w 0)
       have hs2 : branchSign w * branchSign w = 1 := by
         cases hp : branchParity w <;> simp [branchSign, hp]
       have hbw : branchWord w t = x.1 (U.level + w.length) := by
-        rw [branchWord_affine w t]
+        rw [zz04 w t]
         have hne : (2 : ℝ) ^ w.length ≠ 0 := ne_of_gt h2pos
         dsimp only [t]
         calc branchWord w 0 + branchSign w * (branchSign w * 2 ^ w.length *
@@ -2468,25 +2453,25 @@ lemma mem_strip_carrier_iff (U : BHSec) (w : List Bool) (x : BH) :
               (x.1 (U.level + w.length) - branchWord w 0) * (2 ^ w.length / 2 ^ w.length) := by ring
           _ = x.1 (U.level + w.length) := by rw [hs2, div_self hne]; ring
       have ht_ioo : t ∈ Ioo (U.lo : ℝ) (U.hi : ℝ) :=
-        (branchWord_mem_Ioo_iff w U.lo_lt_hi_real).mp (by rwa [hbw])
+        (zz0g w U.zz01).mp (by rwa [hbw])
       exact ⟨t, ht_ioo, hbw⟩
     rcases hsurj with ⟨t, ht, hbw⟩
     have ht_icc : t ∈ Icc (0 : ℝ) 1 :=
-      ⟨le_of_lt (lt_trans U.lo_pos_real ht.1), le_of_lt (lt_trans ht.2 U.hi_lt_one_real)⟩
+      ⟨le_of_lt (lt_trans U.lo_pos_real ht.1), le_of_lt (lt_trans ht.2 U.zz03)⟩
     have ht_ioo : t ∈ Ioo (0 : ℝ) 1 :=
-      ⟨lt_trans U.lo_pos_real ht.1, lt_trans ht.2 U.hi_lt_one_real⟩
+      ⟨lt_trans U.lo_pos_real ht.1, lt_trans ht.2 U.zz03⟩
     have hx_eq : x = chart U.level (prependWord w (bitsAt (U.level + w.length) x)) ⟨t, ht_icc⟩ := by
-      rw [← chart_shift_word U.level w (bitsAt (U.level + w.length) x) ⟨t, ht_icc⟩]
-      have hsub : (⟨branchWord w t, branchWord_mem_Icc w ht_icc⟩ : Icc (0 : ℝ) 1) =
+      rw [← zz0z U.level w (bitsAt (U.level + w.length) x) ⟨t, ht_icc⟩]
+      have hsub : (⟨branchWord w t, zz0n w ht_icc⟩ : Icc (0 : ℝ) 1) =
           ⟨x.1 (U.level + w.length), bh_mem_Icc x (U.level + w.length)⟩ := Subtype.ext hbw
-      rw [hsub, chart_bitsAt]
+      rw [hsub, zz0d]
     rw [hx_eq]
     refine ⟨?_, ?_⟩
-    · simp only [carrier, mem_ofPred_eq, chart_coord_self]; exact ht
-    · rw [bitsAt_chart U.level _ ht_ioo]; exact inCyl_prepend w _
+    · simp only [carrier, mem_ofPred_eq, zz02]; exact ht
+    · rw [zz18 U.level _ ht_ioo]; exact zz1b w _
   · rintro ⟨hxU, hcyl⟩
     have ht_ioo : x.1 U.level ∈ Ioo (0 : ℝ) 1 :=
-      ⟨lt_trans U.lo_pos_real hxU.1, lt_trans hxU.2 U.hi_lt_one_real⟩
+      ⟨lt_trans U.lo_pos_real hxU.1, lt_trans hxU.2 U.zz03⟩
     have hprep : bitsAt U.level x = prependWord w (bitsAt (U.level + w.length) x) := by
       funext n
       unfold prependWord
@@ -2496,38 +2481,38 @@ lemma mem_strip_carrier_iff (U : BHSec) (w : List Bool) (x : BH) :
         simp only [bitsAt]
         apply congrArg (fun k => decide (1 / 2 < x.1 k)); omega
     have hch : x = chart (U.level + w.length) (bitsAt (U.level + w.length) x)
-        ⟨branchWord w (x.1 U.level), branchWord_mem_Icc w (bh_mem_Icc x U.level)⟩ := by
-      have h1 := chart_shift_word U.level w (bitsAt (U.level + w.length) x)
+        ⟨branchWord w (x.1 U.level), zz0n w (bh_mem_Icc x U.level)⟩ := by
+      have h1 := zz0z U.level w (bitsAt (U.level + w.length) x)
         ⟨x.1 U.level, bh_mem_Icc x U.level⟩
-      rw [← hprep, chart_bitsAt] at h1
+      rw [← hprep, zz0d] at h1
       exact h1.symm
     have hcoord : x.1 (U.level + w.length) = branchWord w (x.1 U.level) := by
-      conv_lhs => rw [hch]; rw [chart_coord_self]
+      conv_lhs => rw [hch]; rw [zz02]
     have hlo_r : ((U.strip w).lo : ℝ) = min (branchWord w U.lo) (branchWord w U.hi) := by
-      simp [strip, branchWordQ_cast]
+      simp [strip, zz06]
     have hhi_r : ((U.strip w).hi : ℝ) = max (branchWord w U.lo) (branchWord w U.hi) := by
-      simp [strip, branchWordQ_cast]
+      simp [strip, zz06]
     change (U.strip w).lo < x.1 (U.level + w.length) ∧ x.1 (U.level + w.length) < (U.strip w).hi
     rw [hlo_r, hhi_r, hcoord]
-    exact (branchWord_mem_Ioo_iff w U.lo_lt_hi_real).mpr hxU
+    exact (zz0g w U.zz01).mpr hxU
 
-lemma strip_carrier_subset (U : BHSec) (w : List Bool) : (U.strip w).carrier ⊆ U.carrier :=
-  fun x hx => ((U.mem_strip_carrier_iff w x).mp hx).1
+lemma zz08 (U : BHSec) (w : List Bool) : (U.strip w).carrier ⊆ U.carrier :=
+  fun x hx => ((U.zz0a w x).mp hx).1
 
-lemma mem_strip_bar_iff (U : BHSec) (w : List Bool) (x : BH) :
+lemma zz05 (U : BHSec) (w : List Bool) (x : BH) :
     x ∈ (U.strip w).bar ↔ x ∈ U.bar ∧ inCyl w (bitsAt U.level x) := by
   constructor
   · intro hx
     have hlo_r : ((U.strip w).lo : ℝ) = min (branchWord w U.lo) (branchWord w U.hi) := by
-      simp [strip, branchWordQ_cast]
+      simp [strip, zz06]
     have hhi_r : ((U.strip w).hi : ℝ) = max (branchWord w U.lo) (branchWord w U.hi) := by
-      simp [strip, branchWordQ_cast]
+      simp [strip, zz06]
     have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
     let t := branchSign w * (2 : ℝ) ^ w.length * (x.1 (U.level + w.length) - branchWord w 0)
     have hs2 : branchSign w * branchSign w = 1 := by
       cases hp : branchParity w <;> simp [branchSign, hp]
     have hbw : branchWord w t = x.1 (U.level + w.length) := by
-      rw [branchWord_affine w t]
+      rw [zz04 w t]
       have hne : (2 : ℝ) ^ w.length ≠ 0 := ne_of_gt h2pos
       dsimp only [t]
       calc branchWord w 0 + branchSign w * (branchSign w * 2 ^ w.length *
@@ -2539,10 +2524,10 @@ lemma mem_strip_bar_iff (U : BHSec) (w : List Bool) (x : BH) :
       have hx' : branchWord w t ∈ Icc (min (branchWord w U.lo) (branchWord w U.hi))
           (max (branchWord w U.lo) (branchWord w U.hi)) := by
         rw [hbw, ← hlo_r, ← hhi_r]; exact hx
-      have hma := branchWord_strictMono_or_anti w U.lo_lt_hi_real
-      have ha := branchWord_affine w U.lo
-      have hb := branchWord_affine w U.hi
-      have ht' := branchWord_affine w t
+      have hma := zz00 w U.zz01
+      have ha := zz04 w U.lo
+      have hb := zz04 w U.hi
+      have ht' := zz04 w t
       cases hp : branchParity w
       · rw [min_eq_left (le_of_lt (hma.1 hp)), max_eq_right (le_of_lt (hma.1 hp))] at hx'
         simp only [mem_Icc, ha, hb, ht', branchSign, hp, Bool.false_eq_true, ↓reduceIte, one_mul] at hx'
@@ -2553,17 +2538,17 @@ lemma mem_strip_bar_iff (U : BHSec) (w : List Bool) (x : BH) :
         exact ⟨(div_le_div_iff_of_pos_right h2pos).mp (by linarith),
           (div_le_div_iff_of_pos_right h2pos).mp (by linarith)⟩
     have ht_ioo : t ∈ Ioo (0 : ℝ) 1 :=
-      ⟨lt_of_lt_of_le U.lo_pos_real ht_icc_ab.1, lt_of_le_of_lt ht_icc_ab.2 U.hi_lt_one_real⟩
+      ⟨lt_of_lt_of_le U.lo_pos_real ht_icc_ab.1, lt_of_le_of_lt ht_icc_ab.2 U.zz03⟩
     have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt ht_ioo.1, le_of_lt ht_ioo.2⟩
     have hx_eq : x = chart U.level (prependWord w (bitsAt (U.level + w.length) x)) ⟨t, ht_icc⟩ := by
-      rw [← chart_shift_word U.level w (bitsAt (U.level + w.length) x) ⟨t, ht_icc⟩]
-      have hsub : (⟨branchWord w t, branchWord_mem_Icc w ht_icc⟩ : Icc (0 : ℝ) 1) =
+      rw [← zz0z U.level w (bitsAt (U.level + w.length) x) ⟨t, ht_icc⟩]
+      have hsub : (⟨branchWord w t, zz0n w ht_icc⟩ : Icc (0 : ℝ) 1) =
           ⟨x.1 (U.level + w.length), bh_mem_Icc x (U.level + w.length)⟩ := Subtype.ext hbw
-      rw [hsub, chart_bitsAt]
+      rw [hsub, zz0d]
     rw [hx_eq]
     refine ⟨?_, ?_⟩
-    · simp only [bar, mem_ofPred_eq, chart_coord_self]; exact ht_icc_ab
-    · rw [bitsAt_chart U.level _ ht_ioo]; exact inCyl_prepend w _
+    · simp only [bar, mem_ofPred_eq, zz02]; exact ht_icc_ab
+    · rw [zz18 U.level _ ht_ioo]; exact zz1b w _
   · rintro ⟨hxU, hcyl⟩
     have hprep : bitsAt U.level x = prependWord w (bitsAt (U.level + w.length) x) := by
       funext n; unfold prependWord
@@ -2571,23 +2556,23 @@ lemma mem_strip_bar_iff (U : BHSec) (w : List Bool) (x : BH) :
       · rw [dif_pos hn]; exact hcyl n hn
       · rw [dif_neg hn]; simp only [bitsAt]; apply congrArg (fun k => decide (1 / 2 < x.1 k)); omega
     have hch : x = chart (U.level + w.length) (bitsAt (U.level + w.length) x)
-        ⟨branchWord w (x.1 U.level), branchWord_mem_Icc w (bh_mem_Icc x U.level)⟩ := by
-      have h1 := chart_shift_word U.level w (bitsAt (U.level + w.length) x)
+        ⟨branchWord w (x.1 U.level), zz0n w (bh_mem_Icc x U.level)⟩ := by
+      have h1 := zz0z U.level w (bitsAt (U.level + w.length) x)
         ⟨x.1 U.level, bh_mem_Icc x U.level⟩
-      rw [← hprep, chart_bitsAt] at h1
+      rw [← hprep, zz0d] at h1
       exact h1.symm
     have hcoord : x.1 (U.level + w.length) = branchWord w (x.1 U.level) := by
-      conv_lhs => rw [hch]; rw [chart_coord_self]
+      conv_lhs => rw [hch]; rw [zz02]
     have hlo_r : ((U.strip w).lo : ℝ) = min (branchWord w U.lo) (branchWord w U.hi) := by
-      simp [strip, branchWordQ_cast]
+      simp [strip, zz06]
     have hhi_r : ((U.strip w).hi : ℝ) = max (branchWord w U.lo) (branchWord w U.hi) := by
-      simp [strip, branchWordQ_cast]
+      simp [strip, zz06]
     change (U.strip w).lo ≤ x.1 (U.level + w.length) ∧ x.1 (U.level + w.length) ≤ (U.strip w).hi
     rw [hlo_r, hhi_r, hcoord]
-    have hma := branchWord_strictMono_or_anti w U.lo_lt_hi_real
-    have ha := branchWord_affine w U.lo
-    have hb := branchWord_affine w U.hi
-    have ht' := branchWord_affine w (x.1 U.level)
+    have hma := zz00 w U.zz01
+    have ha := zz04 w U.lo
+    have hb := zz04 w U.hi
+    have ht' := zz04 w (x.1 U.level)
     have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
     cases hp : branchParity w
     · rw [min_eq_left (le_of_lt (hma.1 hp)), max_eq_right (le_of_lt (hma.1 hp))]
@@ -2599,18 +2584,18 @@ lemma mem_strip_bar_iff (U : BHSec) (w : List Bool) (x : BH) :
       exact ⟨by linarith [div_le_div_of_nonneg_right hxU.2 (le_of_lt h2pos)],
         by linarith [div_le_div_of_nonneg_right hxU.1 (le_of_lt h2pos)]⟩
 
-lemma strip_ends_subset (U : BHSec) (w : List Bool) :
+lemma zz1c (U : BHSec) (w : List Bool) :
     (branchParity w = false → (U.strip w).end0 ⊆ U.end0 ∧ (U.strip w).end1 ⊆ U.end1) ∧
     (branchParity w = true → (U.strip w).end0 ⊆ U.end1 ∧ (U.strip w).end1 ⊆ U.end0) := by
-  have hma := branchWord_strictMono_or_anti w U.lo_lt_hi_real
+  have hma := zz00 w U.zz01
   have hlo_r : ((U.strip w).lo : ℝ) = min (branchWord w U.lo) (branchWord w U.hi) := by
-    simp [strip, branchWordQ_cast]
+    simp [strip, zz06]
   have hhi_r : ((U.strip w).hi : ℝ) = max (branchWord w U.lo) (branchWord w U.hi) := by
-    simp [strip, branchWordQ_cast]
+    simp [strip, zz06]
   have htent : ∀ x : BH, x.1 U.level = tent^[w.length] (x.1 (U.level + w.length)) :=
-    fun x => (bh_tent_iterate x U.level w.length).symm
-  have hlo_icc : (U.lo : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt U.lo_pos_real, le_of_lt (lt_trans U.lo_lt_hi_real U.hi_lt_one_real)⟩
-  have hhi_icc : (U.hi : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans U.lo_pos_real U.lo_lt_hi_real), le_of_lt U.hi_lt_one_real⟩
+    fun x => (zz0s x U.level w.length).symm
+  have hlo_icc : (U.lo : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt U.lo_pos_real, le_of_lt (lt_trans U.zz01 U.zz03)⟩
+  have hhi_icc : (U.hi : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans U.lo_pos_real U.zz01), le_of_lt U.zz03⟩
   constructor <;> intro hp
   · have hlt := hma.1 hp
     refine ⟨fun x hx => ?_, fun x hx => ?_⟩
@@ -2618,24 +2603,24 @@ lemma strip_ends_subset (U : BHSec) (w : List Bool) :
       have hx' : x.1 (U.level + w.length) = branchWord w U.lo := by
         have hx0 : x.1 (U.level + w.length) = (U.strip w).lo := hx
         rw [hx0, hlo_r, min_eq_left (le_of_lt hlt)]
-      rw [hx', tent_iterate_branchWord w hlo_icc]
+      rw [hx', zz0b w hlo_icc]
     · change x.1 U.level = U.hi; rw [htent x]
       have hx' : x.1 (U.level + w.length) = branchWord w U.hi := by
         have hx0 : x.1 (U.level + w.length) = (U.strip w).hi := hx
         rw [hx0, hhi_r, max_eq_right (le_of_lt hlt)]
-      rw [hx', tent_iterate_branchWord w hhi_icc]
+      rw [hx', zz0b w hhi_icc]
   · have hlt := hma.2 hp
     refine ⟨fun x hx => ?_, fun x hx => ?_⟩
     · change x.1 U.level = U.hi; rw [htent x]
       have hx' : x.1 (U.level + w.length) = branchWord w U.hi := by
         have hx0 : x.1 (U.level + w.length) = (U.strip w).lo := hx
         rw [hx0, hlo_r, min_eq_right (le_of_lt hlt)]
-      rw [hx', tent_iterate_branchWord w hhi_icc]
+      rw [hx', zz0b w hhi_icc]
     · change x.1 U.level = U.lo; rw [htent x]
       have hx' : x.1 (U.level + w.length) = branchWord w U.lo := by
         have hx0 : x.1 (U.level + w.length) = (U.strip w).hi := hx
         rw [hx0, hhi_r, max_eq_left (le_of_lt hlt)]
-      rw [hx', tent_iterate_branchWord w hlo_icc]
+      rw [hx', zz0b w hlo_icc]
 
 /-- `V` is a block of `U` (same level, sub-interval). -/
 def IsBlock (V U : BHSec) : Prop :=
@@ -2646,80 +2631,80 @@ lemma isBlock_refl (U : BHSec) : IsBlock U U := ⟨rfl, le_rfl, le_rfl⟩
 lemma isBlock_trans {W V U : BHSec} (h1 : IsBlock W V) (h2 : IsBlock V U) : IsBlock W U :=
   ⟨h1.1.trans h2.1, le_trans h2.2.1 h1.2.1, le_trans h1.2.2 h2.2.2⟩
 
-lemma isBlock_carrier_subset {V U : BHSec} (h : IsBlock V U) : V.carrier ⊆ U.carrier := by
+lemma zz0c {V U : BHSec} (h : IsBlock V U) : V.carrier ⊆ U.carrier := by
   intro x hx
   have h1 : (U.lo : ℝ) ≤ V.lo := by exact_mod_cast h.2.1
   have h2 : (V.hi : ℝ) ≤ U.hi := by exact_mod_cast h.2.2
   rw [carrier, ← h.1]
   exact ⟨lt_of_le_of_lt h1 hx.1, lt_of_lt_of_le hx.2 h2⟩
 
-lemma isBlock_bar_subset {V U : BHSec} (h : IsBlock V U) : V.bar ⊆ U.bar := by
+lemma zz0w {V U : BHSec} (h : IsBlock V U) : V.bar ⊆ U.bar := by
   intro x hx
   have h1 : (U.lo : ℝ) ≤ V.lo := by exact_mod_cast h.2.1
   have h2 : (V.hi : ℝ) ≤ U.hi := by exact_mod_cast h.2.2
   rw [bar, ← h.1]
   exact ⟨le_trans h1 hx.1, le_trans hx.2 h2⟩
 
-lemma isBlock_strip {V U : BHSec} (h : IsBlock V U) (w : List Bool) :
+lemma zz12 {V U : BHSec} (h : IsBlock V U) (w : List Bool) :
     IsBlock (V.strip w) (U.strip w) := by
   refine ⟨by simp [strip, h.1], ?_, ?_⟩
   · simp only [strip]
-    have hma := branchWord_strictMono_or_anti w U.lo_lt_hi_real
+    have hma := zz00 w U.zz01
     have h1 : (U.lo : ℝ) ≤ V.lo := by exact_mod_cast h.2.1
     have h2 : (V.hi : ℝ) ≤ U.hi := by exact_mod_cast h.2.2
-    have hvlt := V.lo_lt_hi_real
+    have hvlt := V.zz01
     have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
     cases hp : branchParity w
     · have hlo : branchWord w U.lo ≤ branchWord w V.lo := by
-        rw [branchWord_affine w U.lo, branchWord_affine w V.lo]
+        rw [zz04 w U.lo, zz04 w V.lo]
         simp only [branchSign, hp, Bool.false_eq_true, ↓reduceIte, one_mul]
         linarith [div_le_div_of_nonneg_right h1 (le_of_lt h2pos)]
-      have hhi : branchWord w V.lo ≤ branchWord w V.hi := le_of_lt ((branchWord_strictMono_or_anti w hvlt).1 hp)
+      have hhi : branchWord w V.lo ≤ branchWord w V.hi := le_of_lt ((zz00 w hvlt).1 hp)
       have hU : branchWord w U.lo ≤ branchWord w U.hi := le_of_lt (hma.1 hp)
       rw [← Rat.cast_le (K := ℝ), Rat.cast_min, Rat.cast_min,
-        branchWordQ_cast, branchWordQ_cast, branchWordQ_cast, branchWordQ_cast,
+        zz06, zz06, zz06, zz06,
         min_eq_left hU, min_eq_left hhi]
       exact hlo
     · have hlo : branchWord w U.hi ≤ branchWord w V.hi := by
-        rw [branchWord_affine w U.hi, branchWord_affine w V.hi]
+        rw [zz04 w U.hi, zz04 w V.hi]
         simp only [branchSign, hp, ↓reduceIte, neg_mul, one_mul, neg_div]
         linarith [div_le_div_of_nonneg_right h2 (le_of_lt h2pos)]
-      have hhi : branchWord w V.hi ≤ branchWord w V.lo := le_of_lt ((branchWord_strictMono_or_anti w hvlt).2 hp)
+      have hhi : branchWord w V.hi ≤ branchWord w V.lo := le_of_lt ((zz00 w hvlt).2 hp)
       have hU : branchWord w U.hi ≤ branchWord w U.lo := le_of_lt (hma.2 hp)
       rw [← Rat.cast_le (K := ℝ), Rat.cast_min, Rat.cast_min,
-        branchWordQ_cast, branchWordQ_cast, branchWordQ_cast, branchWordQ_cast,
+        zz06, zz06, zz06, zz06,
         min_eq_right hU, min_eq_right hhi]
       exact hlo
   · simp only [strip]
-    have hma := branchWord_strictMono_or_anti w U.lo_lt_hi_real
+    have hma := zz00 w U.zz01
     have h1 : (U.lo : ℝ) ≤ V.lo := by exact_mod_cast h.2.1
     have h2 : (V.hi : ℝ) ≤ U.hi := by exact_mod_cast h.2.2
-    have hvlt := V.lo_lt_hi_real
+    have hvlt := V.zz01
     have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
     cases hp : branchParity w
     · have hhi : branchWord w V.hi ≤ branchWord w U.hi := by
-        rw [branchWord_affine w V.hi, branchWord_affine w U.hi]
+        rw [zz04 w V.hi, zz04 w U.hi]
         simp only [branchSign, hp, Bool.false_eq_true, ↓reduceIte, one_mul]
         linarith [div_le_div_of_nonneg_right h2 (le_of_lt h2pos)]
-      have hV : branchWord w V.lo ≤ branchWord w V.hi := le_of_lt ((branchWord_strictMono_or_anti w hvlt).1 hp)
+      have hV : branchWord w V.lo ≤ branchWord w V.hi := le_of_lt ((zz00 w hvlt).1 hp)
       have hU : branchWord w U.lo ≤ branchWord w U.hi := le_of_lt (hma.1 hp)
       rw [← Rat.cast_le (K := ℝ), Rat.cast_max, Rat.cast_max,
-        branchWordQ_cast, branchWordQ_cast, branchWordQ_cast, branchWordQ_cast,
+        zz06, zz06, zz06, zz06,
         max_eq_right hU, max_eq_right hV]
       exact hhi
     · have hhi : branchWord w V.lo ≤ branchWord w U.lo := by
-        rw [branchWord_affine w V.lo, branchWord_affine w U.lo]
+        rw [zz04 w V.lo, zz04 w U.lo]
         simp only [branchSign, hp, ↓reduceIte, neg_mul, one_mul, neg_div]
         linarith [div_le_div_of_nonneg_right h1 (le_of_lt h2pos)]
-      have hV : branchWord w V.hi ≤ branchWord w V.lo := le_of_lt ((branchWord_strictMono_or_anti w hvlt).2 hp)
+      have hV : branchWord w V.hi ≤ branchWord w V.lo := le_of_lt ((zz00 w hvlt).2 hp)
       have hU : branchWord w U.hi ≤ branchWord w U.lo := le_of_lt (hma.2 hp)
       rw [← Rat.cast_le (K := ℝ), Rat.cast_max, Rat.cast_max,
-        branchWordQ_cast, branchWordQ_cast, branchWordQ_cast, branchWordQ_cast,
+        zz06, zz06, zz06, zz06,
         max_eq_left hU, max_eq_left hV]
       exact hhi
 
 /-- Every subsection `W ⊆ U` has `U.level ≤ W.level` and is a block of a unique strip of `U`. -/
-lemma subsec_eq_block_of_strip {W U : BHSec} (hsub : W.carrier ⊆ U.carrier) :
+lemma zz0l {W U : BHSec} (hsub : W.carrier ⊆ U.carrier) :
     U.level ≤ W.level ∧ ∃ w : List Bool, w.length = W.level - U.level ∧ IsBlock W (U.strip w) := by
   have hle : U.level ≤ W.level := by
     by_contra hlt; push Not at hlt
@@ -2727,28 +2712,28 @@ lemma subsec_eq_block_of_strip {W U : BHSec} (hsub : W.carrier ⊆ U.carrier) :
     have hd : 0 < d := by omega
     let t : ℝ := ((W.lo : ℝ) + (W.hi : ℝ)) / 2
     have ht_W : t ∈ Ioo (W.lo : ℝ) (W.hi : ℝ) := by
-      dsimp only [t]; exact ⟨by linarith [W.lo_lt_hi_real], by linarith [W.lo_lt_hi_real]⟩
-    have ht_ioo : t ∈ Ioo (0 : ℝ) 1 := ⟨lt_trans W.lo_pos_real ht_W.1, lt_trans ht_W.2 W.hi_lt_one_real⟩
+      dsimp only [t]; exact ⟨by linarith [W.zz01], by linarith [W.zz01]⟩
+    have ht_ioo : t ∈ Ioo (0 : ℝ) 1 := ⟨lt_trans W.lo_pos_real ht_W.1, lt_trans ht_W.2 W.zz03⟩
     have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt ht_ioo.1, le_of_lt ht_ioo.2⟩
     let w0 := List.replicate d false
     let w1 := List.replicate d true
     have hU_eq : W.level + d = U.level := by omega
     let x0 : BH := chart W.level (prependWord w0 (fun _ => false)) ⟨t, ht_icc⟩
     let x1 : BH := chart W.level (prependWord w1 (fun _ => false)) ⟨t, ht_icc⟩
-    have hx0U : x0 ∈ U.carrier := hsub (by simp only [x0, carrier, mem_ofPred_eq, chart_coord_self]; exact ht_W)
-    have hx1U : x1 ∈ U.carrier := hsub (by simp only [x1, carrier, mem_ofPred_eq, chart_coord_self]; exact ht_W)
+    have hx0U : x0 ∈ U.carrier := hsub (by simp only [x0, carrier, mem_ofPred_eq, zz02]; exact ht_W)
+    have hx1U : x1 ∈ U.carrier := hsub (by simp only [x1, carrier, mem_ofPred_eq, zz02]; exact ht_W)
     have hx0_lt : x0.1 U.level < 1 / 2 := by
-      have h := chartAux_mem_Ioo (prependWord w0 (fun _ => false)) ht_ioo (d - 1)
+      have h := zz20 (prependWord w0 (fun _ => false)) ht_ioo (d - 1)
       have hcoord : x0.1 U.level = branchBit false (chartAux (prependWord w0 (fun _ => false)) t (d - 1)) := by
-        rw [← hU_eq, show W.level + d = W.level + ((d - 1) + 1) by omega, chart_coord_add, chartAux]
+        rw [← hU_eq, show W.level + d = W.level + ((d - 1) + 1) by omega, zz1e, chartAux]
         congr 1; simp [prependWord, w0, show d - 1 < d by omega]
-      rw [hcoord]; exact (branchBit_false_mem_Ioo h).2
+      rw [hcoord]; exact (zz1f h).2
     have hx1_gt : 1 / 2 < x1.1 U.level := by
-      have h := chartAux_mem_Ioo (prependWord w1 (fun _ => false)) ht_ioo (d - 1)
+      have h := zz20 (prependWord w1 (fun _ => false)) ht_ioo (d - 1)
       have hcoord : x1.1 U.level = branchBit true (chartAux (prependWord w1 (fun _ => false)) t (d - 1)) := by
-        rw [← hU_eq, show W.level + d = W.level + ((d - 1) + 1) by omega, chart_coord_add, chartAux]
+        rw [← hU_eq, show W.level + d = W.level + ((d - 1) + 1) by omega, zz1e, chartAux]
         congr 1; simp [prependWord, w1, show d - 1 < d by omega]
-      rw [hcoord]; exact (branchBit_true_mem_Ioo h).1
+      rw [hcoord]; exact (zz1k h).1
     rcases U.hside with hside | hside
     · have hUhi : (U.hi : ℝ) < 1 / 2 := by simpa using (Rat.cast_lt (K := ℝ)).mpr hside
       linarith [hx1U.2]
@@ -2758,9 +2743,9 @@ lemma subsec_eq_block_of_strip {W U : BHSec} (hsub : W.carrier ⊆ U.carrier) :
   let m := W.level - U.level
   let t0 : ℝ := ((W.lo : ℝ) + (W.hi : ℝ)) / 2
   have ht0_W : t0 ∈ Ioo (W.lo : ℝ) (W.hi : ℝ) := by
-    dsimp only [t0]; exact ⟨by linarith [W.lo_lt_hi_real], by linarith [W.lo_lt_hi_real]⟩
+    dsimp only [t0]; exact ⟨by linarith [W.zz01], by linarith [W.zz01]⟩
   have ht0_icc : t0 ∈ Icc (0 : ℝ) 1 :=
-    ⟨le_of_lt (lt_trans W.lo_pos_real ht0_W.1), le_of_lt (lt_trans ht0_W.2 W.hi_lt_one_real)⟩
+    ⟨le_of_lt (lt_trans W.lo_pos_real ht0_W.1), le_of_lt (lt_trans ht0_W.2 W.zz03)⟩
   let x0 : BH := chart W.level (fun _ => false) ⟨t0, ht0_icc⟩
   let w : List Bool := List.ofFn (fun i : Fin m => bitsAt U.level x0 i)
   have hwlen : w.length = m := List.length_ofFn
@@ -2768,7 +2753,7 @@ lemma subsec_eq_block_of_strip {W U : BHSec} (hsub : W.carrier ⊆ U.carrier) :
   -- Every point of W.carrier lies in (U.strip w).carrier!
   have hW_in_strip : W.carrier ⊆ (U.strip w).carrier := by
     intro x hx
-    rw [U.mem_strip_carrier_iff w x]
+    rw [U.zz0a w x]
     refine ⟨hsub hx, fun i hi => ?_⟩
     rw [hwlen] at hi
     simp only [w, List.getElem_ofFn]
@@ -2776,11 +2761,11 @@ lemma subsec_eq_block_of_strip {W U : BHSec} (hsub : W.carrier ⊆ U.carrier) :
     have hnohalf : ∀ s ∈ Ioo (W.lo : ℝ) (W.hi : ℝ), tent^[m - (i + 1)] s ≠ 1 / 2 := by
       intro s hs hhalf
       have hs_icc : s ∈ Icc (0 : ℝ) 1 :=
-        ⟨le_of_lt (lt_trans W.lo_pos_real hs.1), le_of_lt (lt_trans hs.2 W.hi_lt_one_real)⟩
+        ⟨le_of_lt (lt_trans W.lo_pos_real hs.1), le_of_lt (lt_trans hs.2 W.zz03)⟩
       let y := chart W.level (fun _ => false) ⟨s, hs_icc⟩
-      have hyU : y ∈ U.carrier := hsub (by simp only [y, carrier, mem_ofPred_eq, chart_coord_self]; exact hs)
+      have hyU : y ∈ U.carrier := hsub (by simp only [y, carrier, mem_ofPred_eq, zz02]; exact hs)
       have hcoord : y.1 U.level = tent^[m] s := by
-        rw [← bh_tent_iterate_of_le y hle, chart_coord_self]
+        rw [← zz09 y hle, zz02]
       have h01 : tent^[m] s = 0 ∨ tent^[m] s = 1 := by
         have hm_eq : m = (m - (i + 1)) + 1 + (i) := by omega
         have hstep1 : tent^[(m - (i + 1)) + 1] s = 1 := by
@@ -2802,16 +2787,16 @@ lemma subsec_eq_block_of_strip {W U : BHSec} (hsub : W.carrier ⊆ U.carrier) :
       rw [hcoord] at hyU
       rcases h01 with h0 | h1
       · linarith [hyU.1, U.lo_pos_real]
-      · linarith [hyU.2, U.hi_lt_one_real]
+      · linarith [hyU.2, U.zz03]
     have hval_x : x.1 (U.level + i + 1) = tent^[m - (i + 1)] (x.1 W.level) := by
       have hle' : U.level + i + 1 ≤ W.level := by omega
-      have h := bh_tent_iterate_of_le x hle'
+      have h := zz09 x hle'
       rw [show W.level - (U.level + i + 1) = m - (i + 1) by omega] at h
       exact h.symm
     have hval_x0 : x0.1 (U.level + i + 1) = tent^[m - (i + 1)] t0 := by
       have hle' : U.level + i + 1 ≤ W.level := by omega
-      have h := bh_tent_iterate_of_le x0 hle'
-      rw [chart_coord_self, show W.level - (U.level + i + 1) = m - (i + 1) by omega] at h
+      have h := zz09 x0 hle'
+      rw [zz02, show W.level - (U.level + i + 1) = m - (i + 1) by omega] at h
       dsimp only at h
       exact h.symm
     have hconnI : IsPreconnected (tent^[m - (i + 1)] '' Ioo (W.lo : ℝ) (W.hi : ℝ)) :=
@@ -2831,38 +2816,38 @@ lemma subsec_eq_block_of_strip {W U : BHSec} (hsub : W.carrier ⊆ U.carrier) :
       rw [decide_eq_false hltx, decide_eq_false hgt]
   refine ⟨by simp [strip, hwlen, m]; omega, ?_, ?_⟩
   · have hbar : W.bar ⊆ (U.strip w).bar := by
-      rw [← W.closure_carrier, ← (U.strip w).closure_carrier]; exact closure_mono hW_in_strip
+      rw [← W.zz13, ← (U.strip w).zz13]; exact closure_mono hW_in_strip
     have hmem : chart W.level (fun _ => false) ⟨W.lo, le_of_lt W.lo_pos_real,
-        le_of_lt (lt_trans W.lo_lt_hi_real W.hi_lt_one_real)⟩ ∈ (U.strip w).bar :=
-      hbar (by simp [bar, chart_coord_self, le_of_lt W.lo_lt_hi_real])
+        le_of_lt (lt_trans W.zz01 W.zz03)⟩ ∈ (U.strip w).bar :=
+      hbar (by simp [bar, zz02, le_of_lt W.zz01])
     have h1 := hmem.1
-    rw [show (U.strip w).level = W.level by simp [strip, hwlen, m]; omega, chart_coord_self] at h1
+    rw [show (U.strip w).level = W.level by simp [strip, hwlen, m]; omega, zz02] at h1
     dsimp only at h1
     exact_mod_cast h1
   · have hbar : W.bar ⊆ (U.strip w).bar := by
-      rw [← W.closure_carrier, ← (U.strip w).closure_carrier]; exact closure_mono hW_in_strip
-    have hmem : chart W.level (fun _ => false) ⟨W.hi, le_of_lt (lt_trans W.lo_pos_real W.lo_lt_hi_real),
-        le_of_lt W.hi_lt_one_real⟩ ∈ (U.strip w).bar :=
-      hbar (by simp [bar, chart_coord_self, le_of_lt W.lo_lt_hi_real])
+      rw [← W.zz13, ← (U.strip w).zz13]; exact closure_mono hW_in_strip
+    have hmem : chart W.level (fun _ => false) ⟨W.hi, le_of_lt (lt_trans W.lo_pos_real W.zz01),
+        le_of_lt W.zz03⟩ ∈ (U.strip w).bar :=
+      hbar (by simp [bar, zz02, le_of_lt W.zz01])
     have h2 := hmem.2
-    rw [show (U.strip w).level = W.level by simp [strip, hwlen, m]; omega, chart_coord_self] at h2
+    rw [show (U.strip w).level = W.level by simp [strip, hwlen, m]; omega, zz02] at h2
     dsimp only at h2
     exact_mod_cast h2
 
 /-- The unique cylinder word `w` of `W ⊆ U` inside `U`. -/
 def subsecWord {W U : BHSec} (hsub : W.carrier ⊆ U.carrier) : List Bool :=
-  (subsec_eq_block_of_strip hsub).2.choose
+  (zz0l hsub).2.choose
 
-lemma subsecWord_spec {W U : BHSec} (hsub : W.carrier ⊆ U.carrier) :
+lemma zz1r {W U : BHSec} (hsub : W.carrier ⊆ U.carrier) :
     (subsecWord hsub).length = W.level - U.level ∧ IsBlock W (U.strip (subsecWord hsub)) :=
-  (subsec_eq_block_of_strip hsub).2.choose_spec
+  (zz0l hsub).2.choose_spec
 
 lemma strip_carrier_disjoint_of_incomp (U : BHSec) {w₁ w₂ : List Bool}
     (h : ∀ ε : ℕ → Bool, ¬ (inCyl w₁ ε ∧ inCyl w₂ ε)) :
     Disjoint (U.strip w₁).bar (U.strip w₂).bar := by
   rw [disjoint_left]
   intro x h1 h2
-  exact h (bitsAt U.level x) ⟨((U.mem_strip_bar_iff w₁ x).mp h1).2, ((U.mem_strip_bar_iff w₂ x).mp h2).2⟩
+  exact h (bitsAt U.level x) ⟨((U.zz05 w₁ x).mp h1).2, ((U.zz05 w₂ x).mp h2).2⟩
 
 /-- Explicit finite partition of cylinder `w` against cylinder `v`: every returned word
     extends `w`, the cylinders pairwise disjointly partition `inCyl w`, and every returned
@@ -2876,7 +2861,7 @@ def splitCyl (w v : List Bool) : List (List Bool) :=
     splitCylSuffix w (v.drop w.length)
   else [w]
 
-lemma splitCylSuffix_mem_inCyl (w r : List Bool) (ε : ℕ → Bool) :
+lemma zz21 (w r : List Bool) (ε : ℕ → Bool) :
     inCyl w ε ↔ ∃ u ∈ splitCylSuffix w r, inCyl u ε := by
   induction r generalizing w with
   | nil => simp [splitCylSuffix]
@@ -2887,27 +2872,27 @@ lemma splitCylSuffix_mem_inCyl (w r : List Bool) (ε : ℕ → Bool) :
       cases hε : ε w.length
       · cases b
         · right
-          rw [inCyl_append]
+          rw [zz0h]
           exact ⟨hw, fun i hi => by
             have hi0 : i = 0 := by simp at hi; omega
             subst hi0; simpa using hε⟩
         · left
-          rw [inCyl_append]
+          rw [zz0h]
           exact ⟨hw, fun i hi => by
             have hi0 : i = 0 := by simp at hi; omega
             subst hi0; simpa using hε⟩
       · cases b
         · left
-          rw [inCyl_append]
+          rw [zz0h]
           exact ⟨hw, fun i hi => by
             have hi0 : i = 0 := by simp at hi; omega
             subst hi0; simpa using hε⟩
         · right
-          rw [inCyl_append]
+          rw [zz0h]
           exact ⟨hw, fun i hi => by
             have hi0 : i = 0 := by simp at hi; omega
             subst hi0; simpa using hε⟩
-    · rintro (h | h) <;> exact ((inCyl_append _ _ _).mp h).1
+    · rintro (h | h) <;> exact ((zz0h _ _ _).mp h).1
 
 lemma splitCylSuffix_disjoint (w r : List Bool) :
     (splitCylSuffix w r).Pairwise (fun u₁ u₂ => ∀ ε, ¬ (inCyl u₁ ε ∧ inCyl u₂ ε)) := by
@@ -2916,9 +2901,9 @@ lemma splitCylSuffix_disjoint (w r : List Bool) :
   | cons b rest ih =>
     simp only [splitCylSuffix, List.pairwise_cons]
     refine ⟨fun u hu ε ⟨h1, h2⟩ => ?_, ih (w ++ [b])⟩
-    have h2' : inCyl (w ++ [b]) ε := (splitCylSuffix_mem_inCyl (w ++ [b]) rest ε).mpr ⟨u, hu, h2⟩
-    have e1 := ((inCyl_append _ _ _).mp h1).2 0 (by simp)
-    have e2 := ((inCyl_append _ _ _).mp h2').2 0 (by simp)
+    have h2' : inCyl (w ++ [b]) ε := (zz21 (w ++ [b]) rest ε).mpr ⟨u, hu, h2⟩
+    have e1 := ((zz0h _ _ _).mp h1).2 0 (by simp)
+    have e2 := ((zz0h _ _ _).mp h2').2 0 (by simp)
     simp only [Nat.add_zero, List.getElem_cons_zero] at e1 e2
     rw [e1] at e2; cases b <;> simp at e2
 
@@ -2933,8 +2918,8 @@ lemma splitCylSuffix_decides (w r : List Bool) :
     rcases hu with rfl | hu
     · right
       intro ε ⟨h1, h2⟩
-      have e1 := ((inCyl_append _ _ _).mp h1).2 0 (by simp)
-      have e2 := ((inCyl_append _ _ _).mp h2).2 0 (by simp)
+      have e1 := ((zz0h _ _ _).mp h1).2 0 (by simp)
+      have e2 := ((zz0h _ _ _).mp h2).2 0 (by simp)
       simp only [Nat.add_zero, List.getElem_cons_zero] at e1 e2
       rw [e1] at e2; cases b <;> simp at e2
     · rcases ih (w ++ [b]) u hu with rfl | hdisj
@@ -2953,7 +2938,7 @@ lemma splitCylSuffix_extends (w r : List Bool) :
     · rcases ih (w ++ [b]) u hu with ⟨s, rfl⟩
       exact ⟨b :: s, by simp⟩
 
-lemma splitCyl_spec (w v : List Bool) :
+lemma zz0f (w v : List Bool) :
     (∀ ε, inCyl w ε ↔ ∃ u ∈ splitCyl w v, inCyl u ε) ∧
     (splitCyl w v).Pairwise (fun u₁ u₂ => ∀ ε, ¬ (inCyl u₁ ε ∧ inCyl u₂ ε)) ∧
     (∀ u ∈ splitCyl w v, ∃ s : List Bool, u = w ++ s) ∧
@@ -2964,7 +2949,7 @@ lemma splitCyl_spec (w v : List Bool) :
     have hwr : w ++ v.drop w.length = v := by
       conv_rhs => rw [← List.take_append_drop w.length v]
       rw [← htake]
-    refine ⟨splitCylSuffix_mem_inCyl w (v.drop w.length),
+    refine ⟨zz21 w (v.drop w.length),
       splitCylSuffix_disjoint w (v.drop w.length),
       splitCylSuffix_extends w (v.drop w.length), fun u hu => ?_⟩
     rcases splitCylSuffix_decides w (v.drop w.length) u hu with rfl | hdisj
@@ -3001,7 +2986,7 @@ lemma splitCyl_spec (w v : List Bool) :
       simp [← h1, h2]
 
 /-- Basis property of `BHSec` on `BH \ {bhZero}`. -/
-lemma exists_sec_bar_subset_of_mem_open {p : BH} (hp : p ≠ bhZero) {O : Set BH}
+lemma zz0e {p : BH} (hp : p ≠ bhZero) {O : Set BH}
     (hO : IsOpen O) (hpO : p ∈ O) (k₀ : ℕ) {ε : ℝ} (hε : 0 < ε) :
     ∃ U : BHSec, k₀ ≤ U.level ∧ (U.hi : ℝ) - (U.lo : ℝ) < ε ∧ p ∈ U.carrier ∧ U.bar ⊆ O := by
   have hex_pos : ∃ n₀, 0 < p.1 n₀ := by
@@ -3086,7 +3071,7 @@ lemma exists_sec_bar_subset_of_mem_open {p : BH} (hp : p ≠ bhZero) {O : Set BH
   apply (hball n hn).choose_spec.2
   rw [Metric.mem_ball, Real.dist_eq]
   have hdist : |y.1 n - p.1 n| < rmin := by
-    rw [← bh_tent_iterate_of_le y hnm, ← bh_tent_iterate_of_le p hnm]
+    rw [← zz09 y hnm, ← zz09 p hnm]
     have hlip := tent_iterate_lipschitz (k - n) (y.1 k) (p.1 k)
     have h2le : (2 : ℝ) ^ (k - n) ≤ (2 : ℝ) ^ k := pow_le_pow_right₀ (by norm_num) (Nat.sub_le k n)
     have hydiff : |y.1 k - p.1 k| < gap := by
@@ -3170,9 +3155,9 @@ lemma section_inter_decompose (W U : BHSec) :
     constructor
     · intro hx
       let w : List Bool := List.ofFn (fun i : Fin m => bitsAt A.level x i)
-      refine ⟨w, (hallWords_len m w).mpr List.length_ofFn, (A.mem_strip_carrier_iff w x).mpr ⟨hx, ?_⟩⟩
+      refine ⟨w, (hallWords_len m w).mpr List.length_ofFn, (A.zz0a w x).mpr ⟨hx, ?_⟩⟩
       intro i hi; simp [w]
-    · rintro ⟨w, _, hx⟩; exact A.strip_carrier_subset w hx
+    · rintro ⟨w, _, hx⟩; exact A.zz08 w hx
   -- Now split on U.level ≤ W.level vs W.level < U.level
   by_cases hle : U.level ≤ W.level
   · let m := W.level - U.level
@@ -3210,7 +3195,7 @@ lemma section_inter_decompose (W U : BHSec) :
       have hw' : w.length = m := (hallWords_len m w).mp hw
       rw [dif_pos hw'] at hV'
       have hsub := (hpieces w hw').choose_spec.2 V hV'
-      exact ⟨hsub.1, hsub.2.trans (U.strip_carrier_subset w)⟩
+      exact ⟨hsub.1, hsub.2.trans (U.zz08 w)⟩
   · push Not at hle
     let m := U.level - W.level
     have hpieces : ∀ w : List Bool, w.length = m →
@@ -3247,7 +3232,7 @@ lemma section_inter_decompose (W U : BHSec) :
       have hw' : w.length = m := (hallWords_len m w).mp hw
       rw [dif_pos hw'] at hV'
       have hsub := (hpieces w hw').choose_spec.2 V hV'
-      exact ⟨hsub.1.trans (W.strip_carrier_subset w), hsub.2⟩
+      exact ⟨hsub.1.trans (W.zz08 w), hsub.2⟩
 
 end BHSec
 
@@ -3292,7 +3277,7 @@ lemma inG_nonempty_of_isSepSet {S : Set BH} (hS : IsSepSet S) : ∃ U : BHSec, i
           induction n with
           | zero => simp [chartAux]
           | succ n ih => simp [chartAux, branchBit, ih, pow_succ]; ring
-        have := chart_coord_add 0 (fun _ => false) ⟨s, le_of_lt hs_pos, hs_le1⟩ n
+        have := zz1e 0 (fun _ => false) ⟨s, le_of_lt hs_pos, hs_le1⟩ n
         simpa [q] using this.trans h0
       refine ⟨q, hVO (hIt fun n hn => ?_), fun h => by
         have := congrArg (fun z : BH => z.1 0) h; rw [hq_val 0] at this; simp [bhZero] at this; linarith⟩
@@ -3309,8 +3294,8 @@ lemma inG_nonempty_of_isSepSet {S : Set BH} (hS : IsSepSet S) : ∃ U : BHSec, i
     · exact ⟨p, hp, hp0⟩
   obtain ⟨pA, hpA, hpA0⟩ := hex_ne0 hAo hAne
   obtain ⟨pB, hpB, hpB0⟩ := hex_ne0 hBo hBne
-  obtain ⟨UA, _, _, _, hUA_sub⟩ := BHSec.exists_sec_bar_subset_of_mem_open hpA0 hAo hpA 0 zero_lt_one
-  obtain ⟨UB, _, _, _, hUB_sub⟩ := BHSec.exists_sec_bar_subset_of_mem_open hpB0 hBo hpB 0 zero_lt_one
+  obtain ⟨UA, _, _, _, hUA_sub⟩ := BHSec.zz0e hpA0 hAo hpA 0 zero_lt_one
+  obtain ⟨UB, _, _, _, hUB_sub⟩ := BHSec.zz0e hpB0 hBo hpB 0 zero_lt_one
   let k := max UA.level UB.level
   let wA := List.replicate (k - UA.level) false
   let wB := List.replicate (k - UB.level) false
@@ -3333,12 +3318,12 @@ lemma inG_nonempty_of_isSepSet {S : Set BH} (hS : IsSepSet S) : ∃ U : BHSec, i
       change (VA.lo : ℝ) ≤ x.1 VA.level ∧ x.1 VA.level ≤ VA.hi
       rw [hVA_lvl, ← bh_tent x k, show x.1 (k + 1) = (rA : ℝ) from hx]
       have hle : (rA : ℝ) ≤ 1 / 2 := by simpa using (Rat.cast_le (K := ℝ)).mpr (le_of_lt hrA_bounds.2)
-      rw [tent_eq_two_mul hle]
+      rw [zz0x hle]
       have h2r : 2 * (rA : ℝ) = ((VA.lo : ℝ) + (VA.hi : ℝ)) / 2 := by
         have : (2 : ℚ) * rA = (VA.lo + VA.hi) / 2 := by dsimp only [rA]; ring
         exact_mod_cast this
-      rw [h2r]; constructor <;> linarith [VA.lo_lt_hi_real]
-    exact ((UA.mem_strip_bar_iff wA x).mp hmemVA).1
+      rw [h2r]; constructor <;> linarith [VA.zz01]
+    exact ((UA.zz05 wA x).mp hmemVA).1
   have hfiberB : {x : BH | x.1 (k + 1) = (rB : ℝ)} ⊆ B := by
     intro x hx
     apply hUB_sub
@@ -3346,18 +3331,18 @@ lemma inG_nonempty_of_isSepSet {S : Set BH} (hS : IsSepSet S) : ∃ U : BHSec, i
       change (VB.lo : ℝ) ≤ x.1 VB.level ∧ x.1 VB.level ≤ VB.hi
       rw [hVB_lvl, ← bh_tent x k, show x.1 (k + 1) = (rB : ℝ) from hx]
       have hle : (rB : ℝ) ≤ 1 / 2 := by simpa using (Rat.cast_le (K := ℝ)).mpr (le_of_lt hrB_bounds.2)
-      rw [tent_eq_two_mul hle]
+      rw [zz0x hle]
       have h2r : 2 * (rB : ℝ) = ((VB.lo : ℝ) + (VB.hi : ℝ)) / 2 := by
         have : (2 : ℚ) * rB = (VB.lo + VB.hi) / 2 := by dsimp only [rB]; ring
         exact_mod_cast this
-      rw [h2r]; constructor <;> linarith [VB.lo_lt_hi_real]
-    exact ((UB.mem_strip_bar_iff wB x).mp hmemVB).1
+      rw [h2r]; constructor <;> linarith [VB.zz01]
+    exact ((UB.zz05 wB x).mp hmemVB).1
   have hr_ne : rA ≠ rB := by
     intro heq
     let x := chart (k + 1) (fun _ => false)
       ⟨(rA : ℝ), le_of_lt (by exact_mod_cast hrA_bounds.1), le_of_lt (by exact_mod_cast lt_trans hrA_bounds.2 (by norm_num))⟩
-    have hxA : x ∈ A := hfiberA (by simp [x, chart_coord_self])
-    have hxB : x ∈ B := hfiberB (by simp [x, chart_coord_self, heq])
+    have hxA : x ∈ A := hfiberA (by simp [x, zz02])
+    have hxB : x ∈ B := hfiberB (by simp [x, zz02, heq])
     exact disjoint_left.mp hAB hxA hxB
   rcases lt_or_gt_of_ne hr_ne with hlt | hgt
   · let U : BHSec := ⟨k + 1, rA, rB, hrA_bounds.1, hlt, lt_trans hrB_bounds.2 (by norm_num), Or.inl hrB_bounds.2⟩
@@ -3380,13 +3365,13 @@ lemma inG_inter_fiber_nonempty {S : Set BH} {U : BHSec} (hU : inG S U) (ε : ℕ
   let γ : ℝ → BH := fun t =>
     chart U.level ε ⟨max 0 (min 1 t), le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
   have hγ_cont : Continuous γ := by
-    refine (continuous_chart U.level).comp (continuous_const.prodMk ?_)
+    refine (zz0u U.level).comp (continuous_const.prodMk ?_)
     exact Continuous.subtype_mk (continuous_const.max (continuous_const.min continuous_id)) _
   have hγ_eq : ∀ t ∈ Icc (U.lo : ℝ) (U.hi : ℝ),
       (γ t).1 U.level = t := fun t ht => by
     have h0 : 0 ≤ t := le_of_lt (lt_of_lt_of_le U.lo_pos_real ht.1)
-    have h1 : t ≤ 1 := le_of_lt (lt_of_le_of_lt ht.2 U.hi_lt_one_real)
-    simp [γ, chart_coord_self, min_eq_right h1, max_eq_right h0]
+    have h1 : t ≤ 1 := le_of_lt (lt_of_le_of_lt ht.2 U.zz03)
+    simp [γ, zz02, min_eq_right h1, max_eq_right h0]
   by_contra hno; push Not at hno
   have hmiss : ∀ t ∈ Icc (U.lo : ℝ) (U.hi : ℝ), γ t ∉ S := by
     intro t ht hS
@@ -3395,7 +3380,7 @@ lemma inG_inter_fiber_nonempty {S : Set BH} {U : BHSec} (hU : inG S U) (ε : ℕ
     · rcases eq_or_lt_of_le ht.2 with rfl | h2
       · exact disjoint_left.mp hdisj hS (Or.inr (hγ_eq _ ht))
       · have h0 : 0 ≤ t := le_of_lt (lt_trans U.lo_pos_real h1)
-        have h1' : t ≤ 1 := le_of_lt (lt_trans h2 U.hi_lt_one_real)
+        have h1' : t ≤ 1 := le_of_lt (lt_trans h2 U.zz03)
         have heq : γ t = chart U.level ε ⟨t, h0, h1'⟩ := by
           dsimp only [γ]; congr 1; apply Subtype.ext; simp [min_eq_right h1', max_eq_right h0]
         rw [heq] at hS
@@ -3407,17 +3392,17 @@ lemma inG_inter_fiber_nonempty {S : Set BH} {U : BHSec} (hU : inG S U) (ε : ℕ
   have hconn : IsPreconnected (γ '' Icc (U.lo : ℝ) (U.hi : ℝ)) :=
     isPreconnected_Icc.image γ hγ_cont.continuousOn
   have h0mem : γ U.lo ∈ (γ '' Icc (U.lo : ℝ) (U.hi : ℝ)) ∩ O₀ :=
-    ⟨⟨U.lo, ⟨le_rfl, le_of_lt U.lo_lt_hi_real⟩, rfl⟩, hE₀ (hγ_eq U.lo ⟨le_rfl, le_of_lt U.lo_lt_hi_real⟩)⟩
+    ⟨⟨U.lo, ⟨le_rfl, le_of_lt U.zz01⟩, rfl⟩, hE₀ (hγ_eq U.lo ⟨le_rfl, le_of_lt U.zz01⟩)⟩
   have h1mem : γ U.hi ∈ (γ '' Icc (U.lo : ℝ) (U.hi : ℝ)) ∩ O₁ :=
-    ⟨⟨U.hi, ⟨le_of_lt U.lo_lt_hi_real, le_rfl⟩, rfl⟩, hE₁ (hγ_eq U.hi ⟨le_of_lt U.lo_lt_hi_real, le_rfl⟩)⟩
+    ⟨⟨U.hi, ⟨le_of_lt U.zz01, le_rfl⟩, rfl⟩, hE₁ (hγ_eq U.hi ⟨le_of_lt U.zz01, le_rfl⟩)⟩
   have hinter := hconn O₀ O₁ hO₀ hO₁ hsub ⟨_, h0mem⟩ ⟨_, h1mem⟩
   rcases hinter with ⟨z, _, hz0, hz1⟩
   exact disjoint_left.mp hO01 hz0 hz1
 
 lemma inG_strip {S : Set BH} {U : BHSec} (hU : inG S U) (w : List Bool) : inG S (U.strip w) := by
   rcases hU with ⟨hdisj, O₀, O₁, hO₀, hO₁, hO01, hcov, hE₀, hE₁⟩
-  have hbar_sub : (U.strip w).bar ⊆ U.bar := fun x hx => ((U.mem_strip_bar_iff w x).mp hx).1
-  have hends := U.strip_ends_subset w
+  have hbar_sub : (U.strip w).bar ⊆ U.bar := fun x hx => ((U.zz05 w x).mp hx).1
+  have hends := U.zz1c w
   cases hp : branchParity w
   · obtain ⟨he0, he1⟩ := hends.1 hp
     refine ⟨disjoint_left.mpr fun x hxS hxE => disjoint_left.mp hdisj hxS (hxE.imp (fun h => he0 h) (fun h => he1 h)),
@@ -3442,15 +3427,15 @@ lemma inG_of_block {S : Set BH} {U V : BHSec} (hS : IsClosed S) (hU : inG S U)
   let D' : Set BH := {x | x.1 U.level < (U.lo : ℝ)} ∪ ({x | x.1 U.level < (U.hi : ℝ)} ∩ O₀)
   let E' : Set BH := {x | (U.hi : ℝ) < x.1 U.level} ∪ ({x | (U.lo : ℝ) < x.1 U.level} ∩ O₁)
   have hD'o : IsOpen D' :=
-    (isOpen_lt (continuous_bhCoord U.level) continuous_const).union
-      ((isOpen_lt (continuous_bhCoord U.level) continuous_const).inter hO₀)
+    (isOpen_lt (zz07 U.level) continuous_const).union
+      ((isOpen_lt (zz07 U.level) continuous_const).inter hO₀)
   have hE'o : IsOpen E' :=
-    (isOpen_lt continuous_const (continuous_bhCoord U.level)).union
-      ((isOpen_lt continuous_const (continuous_bhCoord U.level)).inter hO₁)
+    (isOpen_lt continuous_const (zz07 U.level)).union
+      ((isOpen_lt continuous_const (zz07 U.level)).inter hO₁)
   have hDE' : Disjoint D' E' := by
     rw [disjoint_left]
     rintro x (h1 | ⟨h1, hx0⟩) (h2 | ⟨h2, hx1⟩)
-    · exact absurd (lt_trans (show x.1 U.level < U.lo from h1) U.lo_lt_hi_real)
+    · exact absurd (lt_trans (show x.1 U.level < U.lo from h1) U.zz01)
         (not_lt_of_gt (show (U.hi : ℝ) < x.1 U.level from h2))
     · exact not_lt_of_gt (show x.1 U.level < U.lo from h1) (show (U.lo : ℝ) < x.1 U.level from h2)
     · exact not_lt_of_gt (show (U.hi : ℝ) < x.1 U.level from h2) (show x.1 U.level < U.hi from h1)
@@ -3479,15 +3464,15 @@ lemma inG_of_block {S : Set BH} {U V : BHSec} (hS : IsClosed S) (hU : inG S U)
       · exact not_lt_of_ge hbar.2 h2
       · exact hx1.2 hS'
   have hD'ne : D'.Nonempty := ⟨chart U.level (fun _ => false) ⟨0, le_rfl, zero_le_one⟩,
-    Or.inl (by simp [chart_coord_self, U.lo_pos_real])⟩
+    Or.inl (by simp [zz02, U.lo_pos_real])⟩
   have hE'ne : E'.Nonempty := ⟨chart U.level (fun _ => false) ⟨1, zero_le_one, le_rfl⟩,
-    Or.inl (by simp [chart_coord_self, U.hi_lt_one_real])⟩
+    Or.inl (by simp [zz02, U.zz03])⟩
   have hVE0 : V.end0 ⊆ D' := by
     intro x hx
     have hVlo : (V.lo : ℝ) ≤ U.lo := by exact_mod_cast hblk.2.1
     have hxe : x.1 U.level = V.lo := by rw [hblk.1]; exact hx
     rcases eq_or_lt_of_le hVlo with heq | hlt
-    · exact Or.inr ⟨show x.1 U.level < U.hi by linarith [U.lo_lt_hi_real],
+    · exact Or.inr ⟨show x.1 U.level < U.hi by linarith [U.zz01],
         hE₀ (show x.1 U.level = U.lo by rw [hxe, heq])⟩
     · exact Or.inl (show x.1 U.level < U.lo by linarith)
   have hVE1 : V.end1 ⊆ E' := by
@@ -3495,7 +3480,7 @@ lemma inG_of_block {S : Set BH} {U V : BHSec} (hS : IsClosed S) (hU : inG S U)
     have hVhi : (U.hi : ℝ) ≤ V.hi := by exact_mod_cast hblk.2.2
     have hxe : x.1 U.level = V.hi := by rw [hblk.1]; exact hx
     rcases eq_or_lt_of_le hVhi with heq | hlt
-    · exact Or.inr ⟨show (U.lo : ℝ) < x.1 U.level by linarith [U.lo_lt_hi_real],
+    · exact Or.inr ⟨show (U.lo : ℝ) < x.1 U.level by linarith [U.zz01],
         hE₁ (show x.1 U.level = U.hi by rw [hxe, ← heq])⟩
     · exact Or.inl (show (U.hi : ℝ) < x.1 U.level by linarith)
   refine ⟨⟨hS.inter U.isClosed_bar, D', E', hD'o, hE'o, hDE', hD'ne, hE'ne, hcov'⟩, ?_,
@@ -3508,12 +3493,12 @@ lemma inG_of_block {S : Set BH} {U V : BHSec} (hS : IsClosed S) (hU : inG S U)
     rw [← hcov'] at hmem; exact hmem hxS
 
 /-- Openness in `ℕ → Bool` of a point condition along a continuous chart fiber yields a cylinder. -/
-lemma exists_cyl_of_chart_mem_open {k : ℕ} {ε : ℕ → Bool} {t : Icc (0 : ℝ) 1}
+lemma zz0v {k : ℕ} {ε : ℕ → Bool} {t : Icc (0 : ℝ) 1}
     {O : Set BH} (hO : IsOpen O) (hmem : chart k ε t ∈ O) :
     ∃ m : ℕ, ∀ η : ℕ → Bool, BHSec.inCyl (List.ofFn (fun i : Fin m => ε i)) η →
       chart k η t ∈ O := by
   have hc : Continuous (fun η : ℕ → Bool => chart k η t) :=
-    (continuous_chart k).comp (continuous_id.prodMk continuous_const)
+    (zz0u k).comp (continuous_id.prodMk continuous_const)
   have hnhds : (fun η : ℕ → Bool => chart k η t) ⁻¹' O ∈ 𝓝 ε :=
     (hO.preimage hc).mem_nhds hmem
   rw [nhds_pi, Filter.mem_pi'] at hnhds
@@ -3545,7 +3530,7 @@ lemma exists_Y_avoiding_point {S : Set BH} {U : BHSec} (hS : IsClosed S) (hU : i
   have hE₁ : U.end1 ⊆ O₁ := fun x hx => ⟨hE₁r hx, fun hxS => disjoint_left.mp hdisj hxS (Or.inr hx)⟩
   let ε := bitsAt U.level p
   let tp : Icc (0 : ℝ) 1 := ⟨p.1 U.level, bh_mem_Icc p U.level⟩
-  have hp_eq : chart U.level ε tp = p := chart_bitsAt U.level p
+  have hp_eq : chart U.level ε tp = p := zz0d U.level p
   -- Helper: given a closed interval [c, d] ⊆ [U.lo, U.hi] with chart U.level ε [c, d] ⊆ O,
   -- compactness + openness gives a cylinder w around ε such that chart U.level (cyl w) × [c, d] ⊆ O.
   -- Even simpler: we only need a SINGLE rational point r ∈ (U.lo, U.hi) in O₀ (if p ∈ O₀) or O₁ (if p ∈ O₁)!
@@ -3555,7 +3540,7 @@ lemma exists_Y_avoiding_point {S : Set BH} {U : BHSec} (hS : IsClosed S) (hU : i
       lt_of_le_of_ne hpU.2 fun heq => disjoint_left.mp hO01 hp0 (hE₁ heq)
     -- Since chart U.level ε is continuous and chart U.level ε tp ∈ O₀, find rational r ∈ (p.1 U.level, U.hi) in O₀!
     have hc_t : Continuous (fun t : Icc (0 : ℝ) 1 => chart U.level ε t) :=
-      (continuous_chart U.level).comp (continuous_const.prodMk continuous_id)
+      (zz0u U.level).comp (continuous_const.prodMk continuous_id)
     have hpre : (fun t : Icc (0 : ℝ) 1 => chart U.level ε t) ⁻¹' O₀ ∈ 𝓝 tp :=
       (hO₀.preimage hc_t).mem_nhds (show chart U.level ε tp ∈ O₀ by rwa [hp_eq])
     rw [Metric.mem_nhds_iff] at hpre
@@ -3566,13 +3551,13 @@ lemma exists_Y_avoiding_point {S : Set BH} {U : BHSec} (hS : IsClosed S) (hU : i
     have hr_lt_hi : (r : ℝ) < U.hi := lt_of_lt_of_le hr2 (min_le_left _ _)
     have hr_gt_lo : (U.lo : ℝ) < r := lt_of_le_of_lt hpU.1 hr1
     have hr_icc : (r : ℝ) ∈ Icc (0 : ℝ) 1 :=
-      ⟨le_of_lt (lt_trans U.lo_pos_real hr_gt_lo), le_of_lt (lt_trans hr_lt_hi U.hi_lt_one_real)⟩
+      ⟨le_of_lt (lt_trans U.lo_pos_real hr_gt_lo), le_of_lt (lt_trans hr_lt_hi U.zz03)⟩
     have hr_mem : chart U.level ε ⟨r, hr_icc⟩ ∈ O₀ := by
       apply hball
       change |(r : ℝ) - p.1 U.level| < δ
       rw [abs_of_pos (by linarith)]
       linarith [lt_of_lt_of_le hr2 (min_le_right _ _)]
-    obtain ⟨m, hm⟩ := exists_cyl_of_chart_mem_open hO₀ hr_mem
+    obtain ⟨m, hm⟩ := zz0v hO₀ hr_mem
     let w : List Bool := List.ofFn (fun i : Fin m => ε i)
     -- Build the block B_r := (U.level, r, U.hi) of U, and take Y := B_r.strip w!
     let Br : BHSec :=
@@ -3585,25 +3570,25 @@ lemma exists_Y_avoiding_point {S : Set BH} {U : BHSec} (hS : IsClosed S) (hU : i
         hside := U.hside.imp id (fun h => lt_trans h (by exact_mod_cast hr_gt_lo)) }
     have hBr_blk : BHSec.IsBlock Br U := ⟨rfl, by exact_mod_cast le_of_lt hr_gt_lo, le_rfl⟩
     let Y := Br.strip w
-    have hY_blk : BHSec.IsBlock Y (U.strip w) := BHSec.isBlock_strip hBr_blk w
+    have hY_blk : BHSec.IsBlock Y (U.strip w) := BHSec.zz12 hBr_blk w
     have hp_strip : p ∈ (U.strip w).bar :=
-      (U.mem_strip_bar_iff w p).mpr ⟨hpU, fun i hi => by simp [w, ε]⟩
+      (U.zz05 w p).mpr ⟨hpU, fun i hi => by simp [w, ε]⟩
     have hp_notY : p ∉ Y.bar := by
       intro hpY
-      have hpBr : p ∈ Br.bar := ((Br.mem_strip_bar_iff w p).mp hpY).1
+      have hpBr : p ∈ Br.bar := ((Br.zz05 w p).mp hpY).1
       linarith [hpBr.1]
     have hBr_end0_O0 : ∀ x ∈ (Br.strip w).bar, x.1 U.level = (r : ℝ) → x ∈ O₀ := by
       intro x hx hxr
-      have hcyl : BHSec.inCyl w (bitsAt U.level x) := ((Br.mem_strip_bar_iff w x).mp hx).2
+      have hcyl : BHSec.inCyl w (bitsAt U.level x) := ((Br.zz05 w x).mp hx).2
       have hch : chart U.level (bitsAt U.level x) ⟨r, hr_icc⟩ = x := by
         have hsub : (⟨r, hr_icc⟩ : Icc (0 : ℝ) 1) = ⟨x.1 U.level, bh_mem_Icc x U.level⟩ := Subtype.ext hxr.symm
-        rw [hsub, chart_bitsAt]
+        rw [hsub, zz0d]
       rw [← hch]
       exact hm (bitsAt U.level x) hcyl
     have hY_inG : inG S Y := by
-      have hends := Br.strip_ends_subset w
-      have hYbar_sub : Y.bar ⊆ U.bar := BHSec.isBlock_bar_subset hY_blk |>.trans
-        (fun x hx => ((U.mem_strip_bar_iff w x).mp hx).1)
+      have hends := Br.zz1c w
+      have hYbar_sub : Y.bar ⊆ U.bar := BHSec.zz0w hY_blk |>.trans
+        (fun x hx => ((U.zz05 w x).mp hx).1)
       cases hp_par : branchParity w
       · obtain ⟨he0, he1⟩ := hends.1 hp_par
         have hY0 : Y.end0 ⊆ O₀ := fun x hx =>
@@ -3628,7 +3613,7 @@ lemma exists_Y_avoiding_point {S : Set BH} {U : BHSec} (hS : IsClosed S) (hU : i
     have hp_gt_lo : (U.lo : ℝ) < p.1 U.level :=
       lt_of_le_of_ne hpU.1 fun heq => disjoint_left.mp hO01 (hE₀ heq.symm) hp1
     have hc_t : Continuous (fun t : Icc (0 : ℝ) 1 => chart U.level ε t) :=
-      (continuous_chart U.level).comp (continuous_const.prodMk continuous_id)
+      (zz0u U.level).comp (continuous_const.prodMk continuous_id)
     have hpre : (fun t : Icc (0 : ℝ) 1 => chart U.level ε t) ⁻¹' O₁ ∈ 𝓝 tp :=
       (hO₁.preimage hc_t).mem_nhds (show chart U.level ε tp ∈ O₁ by rwa [hp_eq])
     rw [Metric.mem_nhds_iff] at hpre
@@ -3639,13 +3624,13 @@ lemma exists_Y_avoiding_point {S : Set BH} {U : BHSec} (hS : IsClosed S) (hU : i
     have hr_gt_lo : (U.lo : ℝ) < r := lt_of_le_of_lt (le_max_left _ _) hr1
     have hr_lt_hi : (r : ℝ) < U.hi := lt_of_lt_of_le hr2 hpU.2
     have hr_icc : (r : ℝ) ∈ Icc (0 : ℝ) 1 :=
-      ⟨le_of_lt (lt_trans U.lo_pos_real hr_gt_lo), le_of_lt (lt_trans hr_lt_hi U.hi_lt_one_real)⟩
+      ⟨le_of_lt (lt_trans U.lo_pos_real hr_gt_lo), le_of_lt (lt_trans hr_lt_hi U.zz03)⟩
     have hr_mem : chart U.level ε ⟨r, hr_icc⟩ ∈ O₁ := by
       apply hball
       change |(r : ℝ) - p.1 U.level| < δ
       rw [abs_of_neg (by linarith)]
       linarith [lt_of_le_of_lt (le_max_right _ _) hr1]
-    obtain ⟨m, hm⟩ := exists_cyl_of_chart_mem_open hO₁ hr_mem
+    obtain ⟨m, hm⟩ := zz0v hO₁ hr_mem
     let w : List Bool := List.ofFn (fun i : Fin m => ε i)
     let Br : BHSec :=
       { level := U.level
@@ -3657,25 +3642,25 @@ lemma exists_Y_avoiding_point {S : Set BH} {U : BHSec} (hS : IsClosed S) (hU : i
         hside := U.hside.imp (fun h => lt_trans (by exact_mod_cast hr_lt_hi) h) id }
     have hBr_blk : BHSec.IsBlock Br U := ⟨rfl, le_rfl, by exact_mod_cast le_of_lt hr_lt_hi⟩
     let Y := Br.strip w
-    have hY_blk : BHSec.IsBlock Y (U.strip w) := BHSec.isBlock_strip hBr_blk w
+    have hY_blk : BHSec.IsBlock Y (U.strip w) := BHSec.zz12 hBr_blk w
     have hp_strip : p ∈ (U.strip w).bar :=
-      (U.mem_strip_bar_iff w p).mpr ⟨hpU, fun i hi => by simp [w, ε]⟩
+      (U.zz05 w p).mpr ⟨hpU, fun i hi => by simp [w, ε]⟩
     have hp_notY : p ∉ Y.bar := by
       intro hpY
-      have hpBr : p ∈ Br.bar := ((Br.mem_strip_bar_iff w p).mp hpY).1
+      have hpBr : p ∈ Br.bar := ((Br.zz05 w p).mp hpY).1
       linarith [hpBr.2]
     have hBr_end1_O1 : ∀ x ∈ (Br.strip w).bar, x.1 U.level = (r : ℝ) → x ∈ O₁ := by
       intro x hx hxr
-      have hcyl : BHSec.inCyl w (bitsAt U.level x) := ((Br.mem_strip_bar_iff w x).mp hx).2
+      have hcyl : BHSec.inCyl w (bitsAt U.level x) := ((Br.zz05 w x).mp hx).2
       have hch : chart U.level (bitsAt U.level x) ⟨r, hr_icc⟩ = x := by
         have hsub : (⟨r, hr_icc⟩ : Icc (0 : ℝ) 1) = ⟨x.1 U.level, bh_mem_Icc x U.level⟩ := Subtype.ext hxr.symm
-        rw [hsub, chart_bitsAt]
+        rw [hsub, zz0d]
       rw [← hch]
       exact hm (bitsAt U.level x) hcyl
     have hY_inG : inG S Y := by
-      have hends := Br.strip_ends_subset w
-      have hYbar_sub : Y.bar ⊆ U.bar := BHSec.isBlock_bar_subset hY_blk |>.trans
-        (fun x hx => ((U.mem_strip_bar_iff w x).mp hx).1)
+      have hends := Br.zz1c w
+      have hYbar_sub : Y.bar ⊆ U.bar := BHSec.zz0w hY_blk |>.trans
+        (fun x hx => ((U.zz05 w x).mp hx).1)
       cases hp_par : branchParity w
       · obtain ⟨he0, he1⟩ := hends.1 hp_par
         have hY0 : Y.end0 ⊆ O₀ := fun x hx => hE₀ (he0 hx)
@@ -3710,7 +3695,7 @@ lemma exists_inG_subset_inter {S : Set BH} {Q J : BHSec} (hS : IsClosed S)
     · let J' := J.strip (List.replicate (Q.level - J.level) false)
       have hJ'lvl : Q.level ≤ J'.level := by simp [J', BHSec.strip]; omega
       obtain ⟨V, hVJ', hVQ, hVG⟩ := hmain J' hJ'lvl (inG_strip hJ _)
-      exact ⟨V, hVJ'.trans (J.strip_carrier_subset _), hVQ, hVG⟩
+      exact ⟨V, hVJ'.trans (J.zz08 _), hVQ, hVG⟩
   intro J' hle hJ'
   rcases hJ' with ⟨hJdisj, O₀_raw, O₁_raw, hO₀r, hO₁r, hO01r, hcovr, hE₀r, hE₁r⟩
   let S' := S ∩ Q.bar
@@ -3728,15 +3713,15 @@ lemma exists_inG_subset_inter {S : Set BH} {Q J : BHSec} (hS : IsClosed S)
   let γ : ℝ → BH := fun t =>
     chart J'.level ε₀ ⟨max 0 (min 1 t), le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
   have hγ_cont : Continuous γ :=
-    (continuous_chart J'.level).comp (continuous_const.prodMk
+    (zz0u J'.level).comp (continuous_const.prodMk
       (Continuous.subtype_mk (continuous_const.max (continuous_const.min continuous_id)) _))
   have hγ_coord : ∀ t ∈ Icc (J'.lo : ℝ) (J'.hi : ℝ), (γ t).1 J'.level = t := fun t ht => by
     have h0 : 0 ≤ t := le_of_lt (lt_of_lt_of_le J'.lo_pos_real ht.1)
-    have h1 : t ≤ 1 := le_of_lt (lt_of_le_of_lt ht.2 J'.hi_lt_one_real)
-    simp [γ, chart_coord_self, min_eq_right h1, max_eq_right h0]
+    have h1 : t ≤ 1 := le_of_lt (lt_of_le_of_lt ht.2 J'.zz03)
+    simp [γ, zz02, min_eq_right h1, max_eq_right h0]
   let E₀ : Set ℝ := {t ∈ Icc (J'.lo : ℝ) (J'.hi : ℝ) | γ t ∈ O₀}
   have hE₀_ne : E₀.Nonempty :=
-    ⟨J'.lo, ⟨le_rfl, le_of_lt J'.lo_lt_hi_real⟩, hE₀ (hγ_coord J'.lo ⟨le_rfl, le_of_lt J'.lo_lt_hi_real⟩)⟩
+    ⟨J'.lo, ⟨le_rfl, le_of_lt J'.zz01⟩, hE₀ (hγ_coord J'.lo ⟨le_rfl, le_of_lt J'.zz01⟩)⟩
   have hE₀_bdd : BddAbove E₀ := ⟨J'.hi, fun _ ht => ht.1.2⟩
   let tstar : ℝ := sSup E₀
   have htstar_mem : tstar ∈ Icc (J'.lo : ℝ) (J'.hi : ℝ) :=
@@ -3792,7 +3777,7 @@ lemma exists_inG_subset_inter {S : Set BH} {Q J : BHSec} (hS : IsClosed S)
   let Qw := Q.strip w0
   have hQw_lvl : Qw.level = J'.level := by simp [Qw, BHSec.strip, w0, m]; omega
   have htstar_Qw : γ tstar ∈ Qw.carrier :=
-    (Q.mem_strip_carrier_iff w0 (γ tstar)).mpr ⟨htstar_Q, fun i hi => by simp [w0]⟩
+    (Q.zz0a w0 (γ tstar)).mpr ⟨htstar_Q, fun i hi => by simp [w0]⟩
   have htstar_Qw_ioo : tstar ∈ Ioo (Qw.lo : ℝ) (Qw.hi : ℝ) := by
     have h : (Qw.lo : ℝ) < (γ tstar).1 Qw.level ∧ (γ tstar).1 Qw.level < Qw.hi := htstar_Qw
     rw [hQw_lvl, hγ_coord tstar htstar_mem] at h
@@ -3823,7 +3808,7 @@ lemma exists_inG_subset_inter {S : Set BH} {Q J : BHSec} (hS : IsClosed S)
           show (γ hi0).1 Qw.level = Qw.hi
           rw [hQw_lvl, hγ_coord hi0 hhi0_mem_J', heq]
         have hQends : γ hi0 ∈ Q.ends := by
-          have hs := Q.strip_ends_subset w0
+          have hs := Q.zz1c w0
           cases hp : branchParity w0
           · exact Or.inr ((hs.1 hp).2 hQw1)
           · exact Or.inl ((hs.2 hp).2 hQw1)
@@ -3864,29 +3849,29 @@ lemma exists_inG_subset_inter {S : Set BH} {Q J : BHSec} (hS : IsClosed S)
     ⟨rfl, le_trans (le_max_left _ _) (le_of_lt hr₁_gt_lo0_q), min_le_left _ _⟩
   have hV₁_Qw : BHSec.IsBlock V₁ Qw :=
     ⟨hQw_lvl.symm, le_trans (le_max_right _ _) (le_of_lt hr₁_gt_lo0_q), min_le_right _ _⟩
-  have hr₁_icc : (r₁ : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt V₁.lo_pos_real, le_of_lt (lt_trans V₁.lo_lt_hi_real V₁.hi_lt_one_real)⟩
-  have hhi0_icc : (hi0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans V₁.lo_pos_real V₁.lo_lt_hi_real), le_of_lt V₁.hi_lt_one_real⟩
+  have hr₁_icc : (r₁ : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt V₁.lo_pos_real, le_of_lt (lt_trans V₁.zz01 V₁.zz03)⟩
+  have hhi0_icc : (hi0 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans V₁.lo_pos_real V₁.zz01), le_of_lt V₁.zz03⟩
   have hch_r1 : chart J'.level ε₀ ⟨r₁, hr₁_icc⟩ = γ r₁ := by
     dsimp only [γ]; congr 1; apply Subtype.ext; simp [min_eq_right hr₁_icc.2, max_eq_right hr₁_icc.1]
   have hch_hi0 : chart J'.level ε₀ ⟨hi0, hhi0_icc⟩ = γ hi0 := by
     dsimp only [γ]; congr 1; apply Subtype.ext; simp [min_eq_right hhi0_icc.2, max_eq_right hhi0_icc.1]
-  obtain ⟨m₀, hm₀⟩ := exists_cyl_of_chart_mem_open hO₀ (hch_r1.symm ▸ hγ_r1_O0)
-  obtain ⟨m₁, hm₁⟩ := exists_cyl_of_chart_mem_open hO₁ (hch_hi0.symm ▸ hγ_hi0_O1)
+  obtain ⟨m₀, hm₀⟩ := zz0v hO₀ (hch_r1.symm ▸ hγ_r1_O0)
+  obtain ⟨m₁, hm₁⟩ := zz0v hO₁ (hch_hi0.symm ▸ hγ_hi0_O1)
   let m' := max m₀ m₁
   let w : List Bool := List.ofFn (fun i : Fin m' => ε₀ i)
   let V := V₁.strip w
   have hV_sub_J' : V.carrier ⊆ J'.carrier :=
-    (V₁.strip_carrier_subset w).trans (BHSec.isBlock_carrier_subset hV₁_J')
+    (V₁.zz08 w).trans (BHSec.zz0c hV₁_J')
   have hV_sub_Q : V.carrier ⊆ Q.carrier :=
-    (V₁.strip_carrier_subset w).trans ((BHSec.isBlock_carrier_subset hV₁_Qw).trans (Q.strip_carrier_subset w0))
+    (V₁.zz08 w).trans ((BHSec.zz0c hV₁_Qw).trans (Q.zz08 w0))
   have hVbar_sub_J' : V.bar ⊆ J'.bar :=
-    Subset.trans (fun x hx => ((V₁.mem_strip_bar_iff w x).mp hx).1) (BHSec.isBlock_bar_subset hV₁_J')
+    Subset.trans (fun x hx => ((V₁.zz05 w x).mp hx).1) (BHSec.zz0w hV₁_J')
   have hVbar_sub_Q : V.bar ⊆ Q.bar :=
-    Subset.trans (fun x hx => ((V₁.mem_strip_bar_iff w x).mp hx).1)
-      (Subset.trans (BHSec.isBlock_bar_subset hV₁_Qw) fun x hx => ((Q.mem_strip_bar_iff w0 x).mp hx).1)
+    Subset.trans (fun x hx => ((V₁.zz05 w x).mp hx).1)
+      (Subset.trans (BHSec.zz0w hV₁_Qw) fun x hx => ((Q.zz05 w0 x).mp hx).1)
   have hV_e0_O0 : ∀ x ∈ V.bar, x.1 J'.level = (r₁ : ℝ) → x ∈ O₀ := by
     intro x hx hxr
-    have hcyl : BHSec.inCyl w (bitsAt J'.level x) := ((V₁.mem_strip_bar_iff w x).mp hx).2
+    have hcyl : BHSec.inCyl w (bitsAt J'.level x) := ((V₁.zz05 w x).mp hx).2
     have hcyl0 : BHSec.inCyl (List.ofFn (fun i : Fin m₀ => ε₀ i)) (bitsAt J'.level x) := by
       intro i hi
       rw [List.length_ofFn] at hi
@@ -3894,11 +3879,11 @@ lemma exists_inG_subset_inter {S : Set BH} {Q J : BHSec} (hS : IsClosed S)
       simpa [w] using h
     have hch : chart J'.level (bitsAt J'.level x) ⟨r₁, hr₁_icc⟩ = x := by
       have hsub : (⟨r₁, hr₁_icc⟩ : Icc (0 : ℝ) 1) = ⟨x.1 J'.level, bh_mem_Icc x J'.level⟩ := Subtype.ext hxr.symm
-      rw [hsub, chart_bitsAt]
+      rw [hsub, zz0d]
     rw [← hch]; exact hm₀ (bitsAt J'.level x) hcyl0
   have hV_e1_O1 : ∀ x ∈ V.bar, x.1 J'.level = (hi0 : ℝ) → x ∈ O₁ := by
     intro x hx hxh
-    have hcyl : BHSec.inCyl w (bitsAt J'.level x) := ((V₁.mem_strip_bar_iff w x).mp hx).2
+    have hcyl : BHSec.inCyl w (bitsAt J'.level x) := ((V₁.zz05 w x).mp hx).2
     have hcyl1 : BHSec.inCyl (List.ofFn (fun i : Fin m₁ => ε₀ i)) (bitsAt J'.level x) := by
       intro i hi
       rw [List.length_ofFn] at hi
@@ -3906,10 +3891,10 @@ lemma exists_inG_subset_inter {S : Set BH} {Q J : BHSec} (hS : IsClosed S)
       simpa [w] using h
     have hch : chart J'.level (bitsAt J'.level x) ⟨hi0, hhi0_icc⟩ = x := by
       have hsub : (⟨hi0, hhi0_icc⟩ : Icc (0 : ℝ) 1) = ⟨x.1 J'.level, bh_mem_Icc x J'.level⟩ := Subtype.ext hxh.symm
-      rw [hsub, chart_bitsAt]
+      rw [hsub, zz0d]
     rw [← hch]; exact hm₁ (bitsAt J'.level x) hcyl1
   have hV_inG : inG S V := by
-    have hends := V₁.strip_ends_subset w
+    have hends := V₁.zz1c w
     cases hp_par : branchParity w
     · obtain ⟨he0, he1⟩ := hends.1 hp_par
       have hV0 : V.end0 ⊆ O₀ := fun x hx =>
@@ -3970,7 +3955,7 @@ lemma exists_strip_disjoint_fiber (U : BHSec) (k : ℕ) (ε : ℕ → Bool) :
   refine ⟨w, disjoint_left.mpr ?_⟩
   rintro x hx ⟨t, ht_ioo, rfl⟩
   have hcyl : BHSec.inCyl w (bitsAt U.level (chart k ε t)) :=
-    ((U.mem_strip_bar_iff w _).mp hx).2
+    ((U.zz05 w _).mp hx).2
   have hdU_lt : dU < w.length := by simp [w]
   have h1 : bitsAt U.level (chart k ε t) dU = !(ε dk) := by
     have h := hcyl dU hdU_lt
@@ -3979,7 +3964,7 @@ lemma exists_strip_disjoint_fiber (U : BHSec) (k : ℕ) (ε : ℕ → Bool) :
         List.length_replicate, Nat.sub_self, List.getElem_singleton]
     exact h.trans hr
   have h2 : bitsAt U.level (chart k ε t) dU = ε dk := by
-    have hbit := congrFun (bitsAt_chart k ε ht_ioo) dk
+    have hbit := congrFun (zz18 k ε ht_ioo) dk
     have hidx : U.level + dU + 1 = k + dk + 1 := by omega
     calc bitsAt U.level (chart k ε t) dU
       = decide (1 / 2 < (chart k ε t).1 (U.level + dU + 1)) := rfl
@@ -3996,7 +3981,7 @@ def GAvd (S E : Set BH) : Prop :=
 lemma gAvd_fiberSeg (S : Set BH) (k : ℕ) (ε : ℕ → Bool) : GAvd S (fiberSeg k ε) := by
   intro U hU
   obtain ⟨w, hdisj⟩ := exists_strip_disjoint_fiber U k ε
-  exact ⟨U.strip w, U.strip_carrier_subset w, inG_strip hU w, hdisj.mono_left inter_subset_right⟩
+  exact ⟨U.strip w, U.zz08 w, inG_strip hU w, hdisj.mono_left inter_subset_right⟩
 
 /-- Rudin Lemma 1 (p. 17): A separating set `S` is not covered by a countable family of
     composants and `G(S)`-avoidable sets. -/
@@ -4014,7 +3999,7 @@ lemma rudin_lemma1 {S : Set BH} (hS : IsSepSet S) {K_fam : Set (Set BH)}
     refine (hK_cnt.mono fun _ h => h.1).union ?_
     refine (hK_cnt.mono fun _ h => h.1).biUnion fun E hE => ?_
     rcases hE.2 with ⟨q, rfl⟩
-    exact (compSet_fibers_countable q U₀.level U₀.lo_pos_real U₀.hi_lt_one_real).image _
+    exact (compSet_fibers_countable q U₀.level U₀.lo_pos_real U₀.zz03).image _
   have h𝔈_avd : ∀ F ∈ 𝔈, GAvd S F := by
     rintro F (h1 | h2)
     · exact h1.2
@@ -4027,8 +4012,8 @@ lemma rudin_lemma1 {S : Set BH} (hS : IsSepSet S) {K_fam : Set (Set BH)}
     · refine mem_iUnion₂.mpr ⟨fiberSeg U₀.level (bitsAt U₀.level x), ?_, ?_⟩
       · right
         refine mem_iUnion₂.mpr ⟨E, ⟨hE, q, hq⟩, bitsAt U₀.level x, ?_, rfl⟩
-        exact ⟨⟨x.1 U₀.level, bh_mem_Icc x U₀.level⟩, hxU, by rwa [chart_bitsAt]⟩
-      · exact ⟨⟨x.1 U₀.level, bh_mem_Icc x U₀.level⟩, U₀.bar_mem_Ioo hxU, (chart_bitsAt U₀.level x).symm⟩
+        exact ⟨⟨x.1 U₀.level, bh_mem_Icc x U₀.level⟩, hxU, by rwa [zz0d]⟩
+      · exact ⟨⟨x.1 U₀.level, bh_mem_Icc x U₀.level⟩, U₀.bar_mem_Ioo hxU, (zz0d U₀.level x).symm⟩
     · exact mem_iUnion₂.mpr ⟨E, Or.inl ⟨hE, havd⟩, hxE⟩
   by_cases hne : 𝔈.Nonempty
   · have : Countable 𝔈 := h𝔈_cnt.to_subtype
@@ -4044,7 +4029,7 @@ lemma rudin_lemma1 {S : Set BH} (hS : IsSepSet S) {K_fam : Set (Set BH)}
       intro n
       have hc : (seq (n + 1)).1.carrier ⊆ (seq n).1.carrier :=
         (h𝔈_avd (f n) (hf_mem n) (seq n).1 (seq n).2).choose_spec.1
-      rw [← (seq (n + 1)).1.closure_carrier, ← (seq n).1.closure_carrier]
+      rw [← (seq (n + 1)).1.zz13, ← (seq n).1.zz13]
       exact closure_mono hc
     have hdisj_step : ∀ n, Disjoint (S ∩ (seq (n + 1)).1.bar) (f n) := fun n =>
       (h𝔈_avd (f n) (hf_mem n) (seq n).1 (seq n).2).choose_spec.2.2
@@ -4052,7 +4037,7 @@ lemma rudin_lemma1 {S : Set BH} (hS : IsSepSet S) {K_fam : Set (Set BH)}
       intro n
       obtain ⟨t, ht, hpS⟩ := inG_inter_fiber_nonempty (seq n).2 (fun _ => false)
       refine ⟨chart (seq n).1.level (fun _ => false) t, hpS, ?_⟩
-      simp only [BHSec.bar, mem_ofPred_eq, chart_coord_self]
+      simp only [BHSec.bar, mem_ofPred_eq, zz02]
       exact ⟨le_of_lt ht.1, le_of_lt ht.2⟩
     have hinter := IsCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
       (fun n => S ∩ (seq n).1.bar)
@@ -4075,7 +4060,7 @@ lemma rudin_lemma1 {S : Set BH} (hS : IsSepSet S) {K_fam : Set (Set BH)}
     obtain ⟨t, ht, hpS⟩ := inG_inter_fiber_nonempty hU₀ (fun _ => false)
     let p := chart U₀.level (fun _ => false) t
     have hpU0 : p ∈ U₀.bar := by
-      simp only [p, BHSec.bar, mem_ofPred_eq, chart_coord_self]
+      simp only [p, BHSec.bar, mem_ofPred_eq, zz02]
       exact ⟨le_of_lt ht.1, le_of_lt ht.2⟩
     refine ⟨p, hpS, fun E hE hpE => ?_⟩
     have hmem := hcov_K E hE ⟨hpE, hpU0⟩
@@ -4111,16 +4096,16 @@ lemma rudin_lemma2 {S : Set BH} {V : BHSec} {E : Set BH} (hEV : E ⊆ V.carrier)
           rw [disjoint_left]
           rintro x ⟨hxS, hxUw⟩ ⟨hxVv, hxE⟩
           have hcyl : BHSec.inCyl (w₁ ++ u) (bitsAt U'.level x) :=
-            ((U'.mem_strip_carrier_iff (w₁ ++ u) x).mp hxUw).2
+            ((U'.zz0a (w₁ ++ u) x).mp hxUw).2
           have hVvlvl : (V.strip v).level = U'.level := by
             simp [BHSec.strip, hlen v List.mem_cons_self, hVm]
           have hx_strip : x ∈ ((V.strip v).strip (w₁ ++ u)).carrier :=
-            ((V.strip v).mem_strip_carrier_iff (w₁ ++ u) x).mpr ⟨hxVv, by rwa [hVvlvl]⟩
-          rw [BHSec.strip_append, ← List.append_assoc, ← BHSec.strip_append] at hx_strip
+            ((V.strip v).zz0a (w₁ ++ u) x).mpr ⟨hxVv, by rwa [hVvlvl]⟩
+          rw [BHSec.zz0t, ← List.append_assoc, ← BHSec.zz0t] at hx_strip
           exact disjoint_left.mp hu ⟨hx_strip, hxE⟩ hxS
         · refine (hw₁ v' hmem).mono_left ?_
-          rw [← BHSec.strip_append]
-          exact inter_subset_inter_right S ((U'.strip w₁).strip_carrier_subset u)
+          rw [← BHSec.zz0t]
+          exact inter_subset_inter_right S ((U'.strip w₁).zz08 u)
     obtain ⟨w, hw⟩ := hind (allWords m) (fun v hv => (mem_allWords_iff m v).mp hv)
     refine ⟨w, disjoint_left.mpr fun x ⟨hxS, hxbar⟩ hxE => ?_⟩
     have hxcar : x ∈ (U'.strip w).carrier := by
@@ -4129,7 +4114,7 @@ lemma rudin_lemma2 {S : Set BH} {V : BHSec} {E : Set BH} (hEV : E ⊆ V.carrier)
     let v : List Bool := List.ofFn (fun i : Fin m => bitsAt V.level x i)
     have hv_mem : v ∈ allWords m := (mem_allWords_iff m v).mpr List.length_ofFn
     have hxVv : x ∈ (V.strip v).carrier :=
-      (V.mem_strip_carrier_iff v x).mpr ⟨hEV hxE, fun i hi => by simp [v]⟩
+      (V.zz0a v x).mpr ⟨hEV hxE, fun i hi => by simp [v]⟩
     exact disjoint_left.mp (hw v hv_mem) ⟨hxS, hxcar⟩ ⟨hxVv, hxE⟩
   by_cases hle : V.level ≤ U.level
   · exact hge U hU hle
@@ -4137,7 +4122,7 @@ lemma rudin_lemma2 {S : Set BH} {V : BHSec} {E : Set BH} (hEV : E ⊆ V.carrier)
     have hU'lvl : V.level ≤ (U.strip w₀).level := by simp [BHSec.strip, w₀]; omega
     obtain ⟨w₁, hw₁⟩ := hge (U.strip w₀) (inG_strip hU w₀) hU'lvl
     refine ⟨w₀ ++ w₁, ?_⟩
-    rwa [← BHSec.strip_append]
+    rwa [← BHSec.zz0t]
 
 /-- Rudin's canonical separating sets `𝒮` (Lemma 4, p. 21): separating sets `S` whose
     complement splits into disjoint nonempty open sets `D, E` such that every section meeting `S`
@@ -4148,7 +4133,7 @@ def CanSep (S : Set BH) : Prop :=
     ∀ U : BHSec, (U.carrier ∩ S).Nonempty →
       (U.carrier ∩ D).Nonempty ∧ (U.carrier ∩ E).Nonempty
 
-lemma canSep_isSepSet {S : Set BH} (h : CanSep S) : IsSepSet S := by
+lemma zz1s {S : Set BH} (h : CanSep S) : IsSepSet S := by
   rcases h with ⟨hcl, D, E, hDo, hEo, hDE, hDne, hEne, hcov, _⟩
   exact ⟨hcl, D, E, hDo, hEo, hDE, hDne, hEne, hcov⟩
 
@@ -4241,7 +4226,7 @@ lemma isOpen_bhBall (q : BH) (i : ℕ) : IsOpen (bhBall q i) := by
     simp only [bhBall, mem_ofPred_eq, mem_iInter, Finset.mem_range, Nat.lt_succ_iff]
   rw [heq]
   exact isOpen_biInter_finset fun n _ =>
-    isOpen_lt (continuous_abs.comp ((continuous_bhCoord n).sub continuous_const)) continuous_const
+    isOpen_lt (continuous_abs.comp ((zz07 n).sub continuous_const)) continuous_const
 
 lemma mem_bhBall_self (q : BH) (i : ℕ) : q ∈ bhBall q i := by
   intro n _
@@ -4283,14 +4268,14 @@ lemma exists_bhBall_subset_of_isOpen {q : BH} {G : Set BH} (hG : IsOpen G) (hq :
   linarith
 
 /-- Cantor diagonalization: every cylinder contains an infinite bit sequence outside any countable set. -/
-lemma exists_inCyl_avoiding_countable (w : List Bool) {C : Set (ℕ → Bool)} (hC : C.Countable) :
+lemma zz10 (w : List Bool) {C : Set (ℕ → Bool)} (hC : C.Countable) :
     ∃ ε : ℕ → Bool, BHSec.inCyl w ε ∧ ε ∉ C := by
   by_cases hCne : C.Nonempty
   · have : Countable C := hC.to_subtype
     have : Nonempty C := hCne.to_subtype
     obtain ⟨g, hg⟩ := exists_surjective_nat C
     let η : ℕ → Bool := fun j => !(g j).1 (w.length + j)
-    refine ⟨prependWord w η, BHSec.inCyl_prepend w η, fun hmem => ?_⟩
+    refine ⟨prependWord w η, BHSec.zz1b w η, fun hmem => ?_⟩
     obtain ⟨j, hj⟩ := hg ⟨prependWord w η, hmem⟩
     have h1 := congrFun (congrArg Subtype.val hj) (w.length + j)
     have h2 : prependWord w η (w.length + j) = η j := by
@@ -4301,7 +4286,7 @@ lemma exists_inCyl_avoiding_countable (w : List Bool) {C : Set (ℕ → Bool)} (
     dsimp only [η] at h1
     cases hb : (g j).1 (w.length + j) <;> simp [hb] at h1
   · rw [not_nonempty_iff_eq_empty] at hCne
-    exact ⟨prependWord w (fun _ => false), BHSec.inCyl_prepend w _, by simp [hCne]⟩
+    exact ⟨prependWord w (fun _ => false), BHSec.zz1b w _, by simp [hCne]⟩
 
 /-- Cylinder inclusion `inCyl u ⊆ inCyl w` implies `u` extends `w`. -/
 lemma inCyl_prefix_of_subset {w u : List Bool}
@@ -4309,8 +4294,8 @@ lemma inCyl_prefix_of_subset {w u : List Bool}
     ∃ s : List Bool, u = w ++ s := by
   have hlen : w.length ≤ u.length := by
     by_contra hlt; push Not at hlt
-    have h0 := h (prependWord u (fun _ => false)) (BHSec.inCyl_prepend u _) u.length hlt
-    have h1 := h (prependWord u (fun _ => true)) (BHSec.inCyl_prepend u _) u.length hlt
+    have h0 := h (prependWord u (fun _ => false)) (BHSec.zz1b u _) u.length hlt
+    have h1 := h (prependWord u (fun _ => true)) (BHSec.zz1b u _) u.length hlt
     have he0 : prependWord u (fun _ => false) u.length = false := by
       unfold prependWord; rw [dif_neg (lt_irrefl _)]
     have he1 : prependWord u (fun _ => true) u.length = true := by
@@ -4321,7 +4306,7 @@ lemma inCyl_prefix_of_subset {w u : List Bool}
   have htake : u.take w.length = w := by
     apply List.ext_getElem (by simp [hlen])
     intro i hi1 hi2
-    have h0 := h (prependWord u (fun _ => false)) (BHSec.inCyl_prepend u _) i hi2
+    have h0 := h (prependWord u (fun _ => false)) (BHSec.zz1b u _) i hi2
     have hiu : i < u.length := lt_of_lt_of_le hi2 hlen
     have he : prependWord u (fun _ => false) i = u[i] := by unfold prependWord; rw [dif_pos hiu]
     rw [List.getElem_take, ← he, h0]
@@ -4329,15 +4314,15 @@ lemma inCyl_prefix_of_subset {w u : List Bool}
 
 /-- If `E : BHSec` has `V.level ≤ E.level` and meets both `{x | x.1 V.level < V.lo}` and
     `{x | V.hi < x.1 V.level}`, then `E` contains a full strip `V.strip w` of `V`. -/
-lemma exists_strip_subset_of_meets_R1_R2 {V E : BHSec} (hle : V.level ≤ E.level)
+lemma zz0o {V E : BHSec} (hle : V.level ≤ E.level)
     {y₁ y₂ : BH} (hy₁E : y₁ ∈ E.carrier) (hy₁R1 : y₁.1 V.level < (V.lo : ℝ))
     (hy₂E : y₂ ∈ E.carrier) (hy₂R2 : (V.hi : ℝ) < y₂.1 V.level) :
     ∃ w : List Bool, w.length = E.level - V.level ∧ (V.strip w).carrier ⊆ E.carrier := by
   let m := E.level - V.level
   let s₁ := y₁.1 E.level
   let s₂ := y₂.1 E.level
-  have hf1 : tent^[m] s₁ = y₁.1 V.level := bh_tent_iterate_of_le y₁ hle
-  have hf2 : tent^[m] s₂ = y₂.1 V.level := bh_tent_iterate_of_le y₂ hle
+  have hf1 : tent^[m] s₁ = y₁.1 V.level := zz09 y₁ hle
+  have hf2 : tent^[m] s₂ = y₂.1 V.level := zz09 y₂ hle
   let a := min s₁ s₂
   let b := max s₁ s₂
   have hab_sub : Icc a b ⊆ Ioo (E.lo : ℝ) (E.hi : ℝ) := fun t ht =>
@@ -4347,23 +4332,23 @@ lemma exists_strip_subset_of_meets_R1_R2 {V E : BHSec} (hle : V.level ≤ E.leve
       isPreconnected_Icc.image _ (continuous_tent.iterate m).continuousOn
     have h1 : y₁.1 V.level ∈ tent^[m] '' Icc a b := ⟨s₁, ⟨min_le_left _ _, le_max_left _ _⟩, hf1⟩
     have h2 : y₂.1 V.level ∈ tent^[m] '' Icc a b := ⟨s₂, ⟨min_le_right _ _, le_max_right _ _⟩, hf2⟩
-    exact hconn.Icc_subset h1 h2 ⟨by linarith [V.lo_lt_hi_real], by linarith [V.lo_lt_hi_real]⟩
+    exact hconn.Icc_subset h1 h2 ⟨by linarith [V.zz01], by linarith [V.zz01]⟩
   rcases hmid_mem with ⟨tstar, htstar_J, htstar_f⟩
   have htstar_icc : tstar ∈ Icc (0 : ℝ) 1 :=
     ⟨le_of_lt (lt_trans E.lo_pos_real (hab_sub htstar_J).1),
-     le_of_lt (lt_trans (hab_sub htstar_J).2 E.hi_lt_one_real)⟩
+     le_of_lt (lt_trans (hab_sub htstar_J).2 E.zz03)⟩
   let xstar : BH := chart E.level (fun _ => false) ⟨tstar, htstar_icc⟩
-  have hxstar_E : xstar.1 E.level = tstar := chart_coord_self E.level _ _
+  have hxstar_E : xstar.1 E.level = tstar := zz02 E.level _ _
   have hxstar_V : xstar.1 V.level = ((V.lo : ℝ) + (V.hi : ℝ)) / 2 := by
-    rw [← bh_tent_iterate_of_le xstar hle, hxstar_E, htstar_f]
+    rw [← zz09 xstar hle, hxstar_E, htstar_f]
   let w : List Bool := List.ofFn (fun i : Fin m => bitsAt V.level xstar i)
   have hwlen : w.length = m := List.length_ofFn
   have hstrip_lvl : (V.strip w).level = E.level := by simp [BHSec.strip, hwlen, m]; omega
   have hxstar_strip : xstar ∈ (V.strip w).carrier := by
-    rw [V.mem_strip_carrier_iff w xstar]
+    rw [V.zz0a w xstar]
     refine ⟨?_, fun i hi => by simp [w]⟩
     change (V.lo : ℝ) < xstar.1 V.level ∧ xstar.1 V.level < V.hi
-    rw [hxstar_V]; constructor <;> linarith [V.lo_lt_hi_real]
+    rw [hxstar_V]; constructor <;> linarith [V.zz01]
   have htstar_ioo : tstar ∈ Ioo ((V.strip w).lo : ℝ) ((V.strip w).hi : ℝ) := by
     have h : (V.strip w).lo < xstar.1 (V.strip w).level ∧ xstar.1 (V.strip w).level < (V.strip w).hi := hxstar_strip
     rwa [hstrip_lvl, hxstar_E] at h
@@ -4371,14 +4356,14 @@ lemma exists_strip_subset_of_meets_R1_R2 {V E : BHSec} (hle : V.level ≤ E.leve
     intro s hs hmem
     have hs_icc : s ∈ Icc (0 : ℝ) 1 :=
       ⟨le_of_lt (lt_of_lt_of_le (V.strip w).lo_pos_real hmem.1),
-       le_of_lt (lt_of_le_of_lt hmem.2 (V.strip w).hi_lt_one_real)⟩
+       le_of_lt (lt_of_le_of_lt hmem.2 (V.strip w).zz03)⟩
     let z := chart E.level (fun _ => false) ⟨s, hs_icc⟩
     have hz_strip : z ∈ (V.strip w).bar := by
       change ((V.strip w).lo : ℝ) ≤ z.1 (V.strip w).level ∧ z.1 (V.strip w).level ≤ (V.strip w).hi
-      rw [hstrip_lvl, chart_coord_self]; exact hmem
-    have hz_V : z ∈ V.bar := ((V.mem_strip_bar_iff w z).mp hz_strip).1
+      rw [hstrip_lvl, zz02]; exact hmem
+    have hz_V : z ∈ V.bar := ((V.zz05 w z).mp hz_strip).1
     have hzf : tent^[m] s = z.1 V.level := by
-      have := bh_tent_iterate_of_le z hle; rwa [chart_coord_self] at this
+      have := zz09 z hle; rwa [zz02] at this
     rcases hs with rfl | rfl
     · linarith [hz_V.1, hf1]
     · linarith [hz_V.2, hf2]
@@ -4416,10 +4401,10 @@ lemma corridor_strip_subset {V Z E' : BHSec} {w : List Bool} (hblk : BHSec.IsBlo
     ∃ u : List Bool, (Z.strip u).carrier ⊆ E'.carrier := by
   have hZlvl : Z.level = V.level + w.length := hblk.1
   have hlo_r : ((V.strip w).lo : ℝ) = min (branchWord w V.lo) (branchWord w V.hi) := by
-    simp [BHSec.strip, branchWordQ_cast]
+    simp [BHSec.strip, zz06]
   have hhi_r : ((V.strip w).hi : ℝ) = max (branchWord w V.lo) (branchWord w V.hi) := by
-    simp [BHSec.strip, branchWordQ_cast]
-  have hma := branchWord_strictMono_or_anti w V.lo_lt_hi_real
+    simp [BHSec.strip, zz06]
+  have hma := zz00 w V.zz01
   -- Helper: no point of E' has V.level coordinate > V.hi
   have hE'_le_hi : ∀ z ∈ E'.carrier, z.1 V.level ≤ (V.hi : ℝ) := fun z hz =>
     not_lt.mp fun hgt => disjoint_left.mp hnoR2 hz hgt
@@ -4433,44 +4418,44 @@ lemma corridor_strip_subset {V Z E' : BHSec} {w : List Bool} (hblk : BHSec.IsBlo
     -- Show y.1 V.level > z.1 V.level for every z ∈ Z.carrier
     have hV_lt_y : ∀ z ∈ Z.carrier, z.1 V.level < y.1 V.level := by
       intro z hz
-      have hz_strip : z ∈ (V.strip w).carrier := BHSec.isBlock_carrier_subset hblk hz
+      have hz_strip : z ∈ (V.strip w).carrier := BHSec.zz0c hblk hz
       have hzy : z.1 Z.level < y.1 Z.level ∧ branchParity w = false ∨
                  y.1 Z.level < z.1 Z.level ∧ branchParity w = true := by
         cases hp : branchParity w
         · left; exact ⟨lt_trans hz.2 (hyside.1 hp), rfl⟩
         · right; exact ⟨lt_trans (hyside.2 hp) hz.1, rfl⟩
       have hzb : branchWord w (z.1 V.level) = z.1 Z.level := by
-        have hcyl := ((V.mem_strip_carrier_iff w z).mp hz_strip).2
+        have hcyl := ((V.zz0a w z).mp hz_strip).2
         have hprep : bitsAt V.level z = prependWord w (bitsAt (V.level + w.length) z) := by
           funext n; unfold prependWord; by_cases hn : n < w.length
           · rw [dif_pos hn]; exact hcyl n hn
           · rw [dif_neg hn]; simp only [bitsAt]; apply congrArg (fun k => decide (1 / 2 < z.1 k)); omega
-        have h1 := chart_shift_word V.level w (bitsAt (V.level + w.length) z) ⟨z.1 V.level, bh_mem_Icc z V.level⟩
-        rw [← hprep, chart_bitsAt] at h1
+        have h1 := zz0z V.level w (bitsAt (V.level + w.length) z) ⟨z.1 V.level, bh_mem_Icc z V.level⟩
+        rw [← hprep, zz0d] at h1
         have := congrArg (fun q : BH => q.1 (V.level + w.length)) h1
-        rw [chart_coord_self] at this; rw [hZlvl]; exact this
+        rw [zz02] at this; rw [hZlvl]; exact this
       have hyb : branchWord w (y.1 V.level) = y.1 Z.level := by
-        have hcyl := ((V.mem_strip_bar_iff w y).mp hybar).2
+        have hcyl := ((V.zz05 w y).mp hybar).2
         have hprep : bitsAt V.level y = prependWord w (bitsAt (V.level + w.length) y) := by
           funext n; unfold prependWord; by_cases hn : n < w.length
           · rw [dif_pos hn]; exact hcyl n hn
           · rw [dif_neg hn]; simp only [bitsAt]; apply congrArg (fun k => decide (1 / 2 < y.1 k)); omega
-        have h1 := chart_shift_word V.level w (bitsAt (V.level + w.length) y) ⟨y.1 V.level, bh_mem_Icc y V.level⟩
-        rw [← hprep, chart_bitsAt] at h1
+        have h1 := zz0z V.level w (bitsAt (V.level + w.length) y) ⟨y.1 V.level, bh_mem_Icc y V.level⟩
+        rw [← hprep, zz0d] at h1
         have := congrArg (fun q : BH => q.1 (V.level + w.length)) h1
-        rw [chart_coord_self] at this; rw [hZlvl]; exact this
+        rw [zz02] at this; rw [hZlvl]; exact this
       by_contra hge; push Not at hge
       rcases eq_or_lt_of_le hge with heq | hlt
       · rw [heq] at hyb
         rcases hzy with ⟨h1, _⟩ | ⟨h1, _⟩ <;> linarith [hzb, hyb]
-      · have hm' := branchWord_strictMono_or_anti w hlt
+      · have hm' := zz00 w hlt
         rcases hzy with ⟨h1, hp⟩ | ⟨h1, hp⟩
         · linarith [hm'.1 hp, hzb, hyb]
         · linarith [hm'.2 hp, hzb, hyb]
     -- Show branchWord w' (z.1 V.level) = z.1 E'.level for z ∈ (V.strip w).bar
     have hbw'_eq : ∀ z ∈ (V.strip w).bar, branchWord w' (z.1 V.level) = z.1 E'.level := by
       intro z hz
-      have hcyl : BHSec.inCyl w (bitsAt V.level z) := ((V.mem_strip_bar_iff w z).mp hz).2
+      have hcyl : BHSec.inCyl w (bitsAt V.level z) := ((V.zz05 w z).mp hz).2
       have hcyl' : BHSec.inCyl w' (bitsAt V.level z) := fun i hi => by
         rw [hw'_len] at hi
         have h := hcyl i (lt_trans hi hd_lt)
@@ -4479,32 +4464,32 @@ lemma corridor_strip_subset {V Z E' : BHSec} {w : List Bool} (hblk : BHSec.IsBlo
         funext n; unfold prependWord; by_cases hn : n < w'.length
         · rw [dif_pos hn]; exact hcyl' n hn
         · rw [dif_neg hn]; simp only [bitsAt]; apply congrArg (fun k => decide (1 / 2 < z.1 k)); omega
-      have h1 := chart_shift_word V.level w' (bitsAt (V.level + w'.length) z) ⟨z.1 V.level, bh_mem_Icc z V.level⟩
-      rw [← hprep, chart_bitsAt] at h1
+      have h1 := zz0z V.level w' (bitsAt (V.level + w'.length) z) ⟨z.1 V.level, bh_mem_Icc z V.level⟩
+      rw [← hprep, zz0d] at h1
       have := congrArg (fun q : BH => q.1 (V.level + w'.length)) h1
-      rw [chart_coord_self, hw'_len, hVd] at this; exact this
+      rw [zz02, hw'_len, hVd] at this; exact this
     have hy_V_gt_lo : (V.lo : ℝ) < y.1 V.level := by
       let t0 : ℝ := ((Z.lo : ℝ) + (Z.hi : ℝ)) / 2
-      have ht0_Z : t0 ∈ Ioo (Z.lo : ℝ) (Z.hi : ℝ) := by dsimp only [t0]; constructor <;> linarith [Z.lo_lt_hi_real]
-      have ht0_icc : t0 ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans Z.lo_pos_real ht0_Z.1), le_of_lt (lt_trans ht0_Z.2 Z.hi_lt_one_real)⟩
+      have ht0_Z : t0 ∈ Ioo (Z.lo : ℝ) (Z.hi : ℝ) := by dsimp only [t0]; constructor <;> linarith [Z.zz01]
+      have ht0_icc : t0 ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans Z.lo_pos_real ht0_Z.1), le_of_lt (lt_trans ht0_Z.2 Z.zz03)⟩
       let z0 := chart Z.level (fun _ => false) ⟨t0, ht0_icc⟩
-      have hz0Z : z0 ∈ Z.carrier := by simp only [z0, BHSec.carrier, mem_ofPred_eq, chart_coord_self]; exact ht0_Z
-      have hz0V : z0 ∈ V.carrier := (V.strip_carrier_subset w) (BHSec.isBlock_carrier_subset hblk hz0Z)
+      have hz0Z : z0 ∈ Z.carrier := by simp only [z0, BHSec.carrier, mem_ofPred_eq, zz02]; exact ht0_Z
+      have hz0V : z0 ∈ V.carrier := (V.zz08 w) (BHSec.zz0c hblk hz0Z)
       exact lt_trans hz0V.1 (hV_lt_y z0 hz0Z)
-    have hy_V_le_hi : y.1 V.level ≤ (V.hi : ℝ) := (((V.mem_strip_bar_iff w y).mp hybar).1).2
+    have hy_V_le_hi : y.1 V.level ≤ (V.hi : ℝ) := (((V.zz05 w y).mp hybar).1).2
     let t_bad : ℝ := ((V.hi : ℝ) + 1) / 2
-    have ht_bad_gt : (V.hi : ℝ) < t_bad := by dsimp only [t_bad]; linarith [V.hi_lt_one_real]
-    have ht_bad_icc : t_bad ∈ Icc (0 : ℝ) 1 := ⟨by dsimp only [t_bad]; linarith [V.lo_pos_real, V.lo_lt_hi_real],
-      by dsimp only [t_bad]; linarith [V.hi_lt_one_real]⟩
+    have ht_bad_gt : (V.hi : ℝ) < t_bad := by dsimp only [t_bad]; linarith [V.zz03]
+    have ht_bad_icc : t_bad ∈ Icc (0 : ℝ) 1 := ⟨by dsimp only [t_bad]; linarith [V.lo_pos_real, V.zz01],
+      by dsimp only [t_bad]; linarith [V.zz03]⟩
     have hbad_not_E' : branchWord w' t_bad ∉ Icc (min (y₁.1 E'.level) (y.1 E'.level)) (max (y₁.1 E'.level) (y.1 E'.level)) := by
       intro hmem
       have hioo : branchWord w' t_bad ∈ Ioo (E'.lo : ℝ) (E'.hi : ℝ) :=
         ⟨lt_of_lt_of_le (lt_min hy₁E.1 hyE.1) hmem.1, lt_of_le_of_lt hmem.2 (max_lt hy₁E.2 hyE.2)⟩
-      let q := chart E'.level (fun _ => false) ⟨branchWord w' t_bad, branchWord_mem_Icc w' ht_bad_icc⟩
-      have hqE' : q ∈ E'.carrier := by simp only [q, BHSec.carrier, mem_ofPred_eq, chart_coord_self]; exact hioo
+      let q := chart E'.level (fun _ => false) ⟨branchWord w' t_bad, zz0n w' ht_bad_icc⟩
+      have hqE' : q ∈ E'.carrier := by simp only [q, BHSec.carrier, mem_ofPred_eq, zz02]; exact hioo
       have hqV : q.1 V.level = t_bad := by
-        rw [← bh_tent_iterate_of_le q hle, chart_coord_self, show E'.level - V.level = w'.length by omega]
-        exact tent_iterate_branchWord w' ht_bad_icc
+        rw [← zz09 q hle, zz02, show E'.level - V.level = w'.length by omega]
+        exact zz0b w' ht_bad_icc
       linarith [hE'_le_hi q hqE', hqV]
     have hnot_in_lo_y : y₁.1 E'.level ∉ Icc (min (branchWord w' V.lo) (branchWord w' (y.1 V.level)))
         (max (branchWord w' V.lo) (branchWord w' (y.1 V.level))) := by
@@ -4512,7 +4497,7 @@ lemma corridor_strip_subset {V Z E' : BHSec} {w : List Bool} (hblk : BHSec.IsBlo
       have hsurj : ∃ t ∈ Icc (V.lo : ℝ) (y.1 V.level), branchWord w' t = y₁.1 E'.level := by
         have hcont_bw : Continuous (branchWord w') := by
           have hc : Continuous (fun t : ℝ => branchWord w' 0 + branchSign w' * t / (2 : ℝ) ^ w'.length) := by fun_prop
-          exact hc.congr fun t => (branchWord_affine w' t).symm
+          exact hc.congr fun t => (zz04 w' t).symm
         have hconn : IsPreconnected (branchWord w' '' Icc (V.lo : ℝ) (y.1 V.level)) :=
           isPreconnected_Icc.image (branchWord w') hcont_bw.continuousOn
         have h1 : branchWord w' V.lo ∈ branchWord w' '' Icc (V.lo : ℝ) (y.1 V.level) :=
@@ -4523,24 +4508,24 @@ lemma corridor_strip_subset {V Z E' : BHSec} {w : List Bool} (hblk : BHSec.IsBlo
           (by rcases max_choice (branchWord w' V.lo) (branchWord w' (y.1 V.level)) with h | h <;> rw [h] <;> assumption) hmem
       rcases hsurj with ⟨t, ht, hbt⟩
       have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_of_lt_of_le V.lo_pos_real ht.1),
-        le_of_lt (lt_of_le_of_lt (le_trans ht.2 hy_V_le_hi) V.hi_lt_one_real)⟩
+        le_of_lt (lt_of_le_of_lt (le_trans ht.2 hy_V_le_hi) V.zz03)⟩
       have hf : y₁.1 V.level = t := by
-        rw [← bh_tent_iterate_of_le y₁ hle, ← hbt, show E'.level - V.level = w'.length by omega]
-        exact tent_iterate_branchWord w' ht_icc
+        rw [← zz09 y₁ hle, ← hbt, show E'.level - V.level = w'.length by omega]
+        exact zz0b w' ht_icc
       linarith [ht.1]
     -- Conclude Z.carrier ⊆ E'.carrier
     refine ⟨[], fun z hz => ?_⟩
     rw [Z.strip_nil] at hz
-    have hz_bar : z ∈ (V.strip w).bar := BHSec.isBlock_bar_subset hblk (Z.carrier_subset_bar hz)
-    have hz_V_lo : (V.lo : ℝ) < z.1 V.level := ((V.strip_carrier_subset w) (BHSec.isBlock_carrier_subset hblk hz)).1
+    have hz_bar : z ∈ (V.strip w).bar := BHSec.zz0w hblk (Z.zz0j hz)
+    have hz_V_lo : (V.lo : ℝ) < z.1 V.level := ((V.zz08 w) (BHSec.zz0c hblk hz)).1
     have hz_V_y : z.1 V.level < y.1 V.level := hV_lt_y z hz
     have hze : z.1 E'.level = branchWord w' (z.1 V.level) := (hbw'_eq z hz_bar).symm
     have hye : y.1 E'.level = branchWord w' (y.1 V.level) := (hbw'_eq y hybar).symm
     cases hp' : branchParity w'
-    · have h1 : branchWord w' V.lo < branchWord w' (z.1 V.level) := (branchWord_strictMono_or_anti w' hz_V_lo).1 hp'
-      have h2 : branchWord w' (z.1 V.level) < branchWord w' (y.1 V.level) := (branchWord_strictMono_or_anti w' hz_V_y).1 hp'
+    · have h1 : branchWord w' V.lo < branchWord w' (z.1 V.level) := (zz00 w' hz_V_lo).1 hp'
+      have h2 : branchWord w' (z.1 V.level) < branchWord w' (y.1 V.level) := (zz00 w' hz_V_y).1 hp'
       have h3 : branchWord w' (y.1 V.level) < branchWord w' t_bad :=
-        (branchWord_strictMono_or_anti w' (lt_of_le_of_lt hy_V_le_hi ht_bad_gt)).1 hp'
+        (zz00 w' (lt_of_le_of_lt hy_V_le_hi ht_bad_gt)).1 hp'
       have hy1_lt : y₁.1 E'.level < branchWord w' V.lo := by
         by_contra hge; push Not at hge
         by_cases hle' : y₁.1 E'.level ≤ branchWord w' (y.1 V.level)
@@ -4557,25 +4542,25 @@ lemma corridor_strip_subset {V Z E' : BHSec} {w : List Bool} (hblk : BHSec.IsBlo
               have h2pos : (0 : ℝ) < (2 : ℝ) ^ w'.length := by positivity
               let t := (y₁.1 E'.level - branchWord w' 0) * (2 : ℝ) ^ w'.length
               have hbt : branchWord w' t = y₁.1 E'.level := by
-                rw [branchWord_affine w' t]; simp only [branchSign, hp', Bool.false_eq_true, ↓reduceIte, one_mul, t]
+                rw [zz04 w' t]; simp only [branchSign, hp', Bool.false_eq_true, ↓reduceIte, one_mul, t]
                 field_simp; ring
               have hmem_ioo : branchWord w' t ∈ Ioo (min (branchWord w' (y.1 V.level)) (branchWord w' t_bad))
                   (max (branchWord w' (y.1 V.level)) (branchWord w' t_bad)) := by
                 rw [min_eq_left (le_of_lt h3), max_eq_right (le_of_lt h3), hbt]; exact ⟨hle', hbad⟩
-              exact ⟨t, (branchWord_mem_Ioo_iff w' (lt_of_le_of_lt hy_V_le_hi ht_bad_gt)).mp hmem_ioo, hbt⟩
+              exact ⟨t, (zz0g w' (lt_of_le_of_lt hy_V_le_hi ht_bad_gt)).mp hmem_ioo, hbt⟩
             rcases hsurj with ⟨t, ht, hbt⟩
             have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans V.lo_pos_real (lt_trans hy_V_gt_lo ht.1)),
               le_of_lt (lt_of_lt_of_le ht.2 ht_bad_icc.2)⟩
             have hf : y₁.1 V.level = t := by
-              rw [← bh_tent_iterate_of_le y₁ hle, ← hbt, show E'.level - V.level = w'.length by omega]
-              exact tent_iterate_branchWord w' ht_icc
+              rw [← zz09 y₁ hle, ← hbt, show E'.level - V.level = w'.length by omega]
+              exact zz0b w' ht_icc
             linarith [ht.1, hy_V_gt_lo]
       change (E'.lo : ℝ) < z.1 E'.level ∧ z.1 E'.level < E'.hi
       rw [hze]; exact ⟨lt_trans hy₁E.1 (lt_trans hy1_lt h1), lt_trans h2 (by rw [← hye]; exact hyE.2)⟩
-    · have h1 : branchWord w' (z.1 V.level) < branchWord w' V.lo := (branchWord_strictMono_or_anti w' hz_V_lo).2 hp'
-      have h2 : branchWord w' (y.1 V.level) < branchWord w' (z.1 V.level) := (branchWord_strictMono_or_anti w' hz_V_y).2 hp'
+    · have h1 : branchWord w' (z.1 V.level) < branchWord w' V.lo := (zz00 w' hz_V_lo).2 hp'
+      have h2 : branchWord w' (y.1 V.level) < branchWord w' (z.1 V.level) := (zz00 w' hz_V_y).2 hp'
       have h3 : branchWord w' t_bad < branchWord w' (y.1 V.level) :=
-        (branchWord_strictMono_or_anti w' (lt_of_le_of_lt hy_V_le_hi ht_bad_gt)).2 hp'
+        (zz00 w' (lt_of_le_of_lt hy_V_le_hi ht_bad_gt)).2 hp'
       have hy1_gt : branchWord w' V.lo < y₁.1 E'.level := by
         by_contra hle'; push Not at hle'
         by_cases hge : branchWord w' (y.1 V.level) ≤ y₁.1 E'.level
@@ -4592,28 +4577,28 @@ lemma corridor_strip_subset {V Z E' : BHSec} {w : List Bool} (hblk : BHSec.IsBlo
               have h2pos : (0 : ℝ) < (2 : ℝ) ^ w'.length := by positivity
               let t := -(y₁.1 E'.level - branchWord w' 0) * (2 : ℝ) ^ w'.length
               have hbt : branchWord w' t = y₁.1 E'.level := by
-                rw [branchWord_affine w' t]; simp only [branchSign, hp', ↓reduceIte, neg_mul, one_mul, t]
+                rw [zz04 w' t]; simp only [branchSign, hp', ↓reduceIte, neg_mul, one_mul, t]
                 field_simp; ring
               have hmem_ioo : branchWord w' t ∈ Ioo (min (branchWord w' (y.1 V.level)) (branchWord w' t_bad))
                   (max (branchWord w' (y.1 V.level)) (branchWord w' t_bad)) := by
                 rw [min_eq_right (le_of_lt h3), max_eq_left (le_of_lt h3), hbt]; exact ⟨hbad, hge⟩
-              exact ⟨t, (branchWord_mem_Ioo_iff w' (lt_of_le_of_lt hy_V_le_hi ht_bad_gt)).mp hmem_ioo, hbt⟩
+              exact ⟨t, (zz0g w' (lt_of_le_of_lt hy_V_le_hi ht_bad_gt)).mp hmem_ioo, hbt⟩
             rcases hsurj with ⟨t, ht, hbt⟩
             have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans V.lo_pos_real (lt_trans hy_V_gt_lo ht.1)),
               le_of_lt (lt_of_lt_of_le ht.2 ht_bad_icc.2)⟩
             have hf : y₁.1 V.level = t := by
-              rw [← bh_tent_iterate_of_le y₁ hle, ← hbt, show E'.level - V.level = w'.length by omega]
-              exact tent_iterate_branchWord w' ht_icc
+              rw [← zz09 y₁ hle, ← hbt, show E'.level - V.level = w'.length by omega]
+              exact zz0b w' ht_icc
             linarith [ht.1, hy_V_gt_lo]
       change (E'.lo : ℝ) < z.1 E'.level ∧ z.1 E'.level < E'.hi
       rw [hze]; exact ⟨lt_trans (by rw [← hye]; exact hyE.1) h2, lt_trans h1 (lt_trans hy1_gt hy₁E.2)⟩
-  · -- Subcase Z.level ≤ E'.level: show y₁.1 Z.level lies on the opposite side of Z from y.1 Z.level, then apply exists_strip_subset_of_meets_R1_R2!
+  · -- Subcase Z.level ≤ E'.level: show y₁.1 Z.level lies on the opposite side of Z from y.1 Z.level, then apply zz0o!
     push Not at hEk
     let r := E'.level - Z.level
     let s₁ := y₁.1 E'.level
     let s₂ := y.1 E'.level
-    have hf1 : tent^[r] s₁ = y₁.1 Z.level := bh_tent_iterate_of_le y₁ hEk
-    have hf2 : tent^[r] s₂ = y.1 Z.level := bh_tent_iterate_of_le y hEk
+    have hf1 : tent^[r] s₁ = y₁.1 Z.level := zz09 y₁ hEk
+    have hf2 : tent^[r] s₂ = y.1 Z.level := zz09 y hEk
     let a := min s₁ s₂
     let b := max s₁ s₂
     have hab_sub : Icc a b ⊆ Ioo (E'.lo : ℝ) (E'.hi : ℝ) := fun t ht =>
@@ -4623,20 +4608,20 @@ lemma corridor_strip_subset {V Z E' : BHSec} {w : List Bool} (hblk : BHSec.IsBlo
     have h1_img : y₁.1 Z.level ∈ tent^[r] '' Icc a b := ⟨s₁, ⟨min_le_left _ _, le_max_left _ _⟩, hf1⟩
     have h2_img : y.1 Z.level ∈ tent^[r] '' Icc a b := ⟨s₂, ⟨min_le_right _ _, le_max_right _ _⟩, hf2⟩
     let t_bad : ℝ := ((V.hi : ℝ) + 1) / 2
-    have ht_bad_gt : (V.hi : ℝ) < t_bad := by dsimp only [t_bad]; linarith [V.hi_lt_one_real]
-    have ht_bad_icc : t_bad ∈ Icc (0 : ℝ) 1 := ⟨by dsimp only [t_bad]; linarith [V.lo_pos_real, V.lo_lt_hi_real],
-      by dsimp only [t_bad]; linarith [V.hi_lt_one_real]⟩
+    have ht_bad_gt : (V.hi : ℝ) < t_bad := by dsimp only [t_bad]; linarith [V.zz03]
+    have ht_bad_icc : t_bad ∈ Icc (0 : ℝ) 1 := ⟨by dsimp only [t_bad]; linarith [V.lo_pos_real, V.zz01],
+      by dsimp only [t_bad]; linarith [V.zz03]⟩
     have hbad_not_img : branchWord w t_bad ∉ tent^[r] '' Icc a b := by
       rintro ⟨t, htJ, htf⟩
       have ht_ioo := hab_sub htJ
       have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans E'.lo_pos_real ht_ioo.1),
-        le_of_lt (lt_trans ht_ioo.2 E'.hi_lt_one_real)⟩
+        le_of_lt (lt_trans ht_ioo.2 E'.zz03)⟩
       let q := chart E'.level (fun _ => false) ⟨t, ht_icc⟩
-      have hqE' : q ∈ E'.carrier := by simp only [q, BHSec.carrier, mem_ofPred_eq, chart_coord_self]; exact ht_ioo
+      have hqE' : q ∈ E'.carrier := by simp only [q, BHSec.carrier, mem_ofPred_eq, zz02]; exact ht_ioo
       have hqZ : q.1 Z.level = branchWord w t_bad := by
-        rw [← bh_tent_iterate_of_le q hEk, chart_coord_self, htf]
+        rw [← zz09 q hEk, zz02, htf]
       have hqV : q.1 V.level = t_bad := by
-        rw [← bh_tent_iterate q V.level w.length, ← hZlvl, hqZ, tent_iterate_branchWord w ht_bad_icc]
+        rw [← zz0s q V.level w.length, ← hZlvl, hqZ, zz0b w ht_bad_icc]
       linarith [hE'_le_hi q hqE', hqV]
     have hy1_not_bar : y₁.1 Z.level ∉ Icc ((V.strip w).lo : ℝ) ((V.strip w).hi : ℝ) := by
       intro hmem
@@ -4644,7 +4629,7 @@ lemma corridor_strip_subset {V Z E' : BHSec} {w : List Bool} (hblk : BHSec.IsBlo
       have hy1_strip : y₁ ∈ (V.strip w).bar := by
         change ((V.strip w).lo : ℝ) ≤ y₁.1 (V.strip w).level ∧ y₁.1 (V.strip w).level ≤ (V.strip w).hi
         rwa [← hblk.1]
-      linarith [(((V.mem_strip_bar_iff w y₁).mp hy1_strip).1).1]
+      linarith [(((V.zz05 w y₁).mp hy1_strip).1).1]
     have hy_in_bar : y.1 Z.level ∈ Icc ((V.strip w).lo : ℝ) ((V.strip w).hi : ℝ) := by
       have : ((V.strip w).lo : ℝ) ≤ y.1 (V.strip w).level ∧ y.1 (V.strip w).level ≤ (V.strip w).hi := hybar
       rwa [← hblk.1] at this
@@ -4654,7 +4639,7 @@ lemma corridor_strip_subset {V Z E' : BHSec} {w : List Bool} (hblk : BHSec.IsBlo
     · have hy_gt : (Z.hi : ℝ) < y.1 Z.level := hyside.1 hp
       have hbad_gt : ((V.strip w).hi : ℝ) < branchWord w t_bad := by
         rw [hhi_r, max_eq_right (le_of_lt (hma.1 hp))]
-        exact (branchWord_strictMono_or_anti w ht_bad_gt).1 hp
+        exact (zz00 w ht_bad_gt).1 hp
       have hy1_lt : y₁.1 Z.level < (Z.lo : ℝ) := by
         by_contra hge; push Not at hge
         have hy1_gt_hi : ((V.strip w).hi : ℝ) < y₁.1 Z.level := by
@@ -4669,26 +4654,26 @@ lemma corridor_strip_subset {V Z E' : BHSec} {w : List Bool} (hblk : BHSec.IsBlo
             have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
             let t := (y₁.1 Z.level - branchWord w 0) * (2 : ℝ) ^ w.length
             have hbt : branchWord w t = y₁.1 Z.level := by
-              rw [branchWord_affine w t]; simp only [branchSign, hp, Bool.false_eq_true, ↓reduceIte, one_mul, t]
+              rw [zz04 w t]; simp only [branchSign, hp, Bool.false_eq_true, ↓reduceIte, one_mul, t]
               field_simp; ring
             have hmem_ioo : branchWord w t ∈ Ioo (min (branchWord w V.hi) (branchWord w t_bad))
                 (max (branchWord w V.hi) (branchWord w t_bad)) := by
-              have h3 := (branchWord_strictMono_or_anti w ht_bad_gt).1 hp
+              have h3 := (zz00 w ht_bad_gt).1 hp
               rw [min_eq_left (le_of_lt h3), max_eq_right (le_of_lt h3), hbt, ← hhi_eq]
               exact ⟨hy1_gt_hi, hbad⟩
-            exact ⟨t, (branchWord_mem_Ioo_iff w ht_bad_gt).mp hmem_ioo, hbt⟩
+            exact ⟨t, (zz0g w ht_bad_gt).mp hmem_ioo, hbt⟩
           rcases hsurj with ⟨t, ht, hbt⟩
-          have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans V.lo_pos_real (lt_trans V.lo_lt_hi_real ht.1)),
+          have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans V.lo_pos_real (lt_trans V.zz01 ht.1)),
             le_of_lt (lt_of_lt_of_le ht.2 ht_bad_icc.2)⟩
           have hf : y₁.1 V.level = t := by
-            rw [← bh_tent_iterate y₁ V.level w.length, ← hZlvl, ← hbt, tent_iterate_branchWord w ht_icc]
-          linarith [ht.1, V.lo_lt_hi_real]
-      obtain ⟨u, _, hsub⟩ := exists_strip_subset_of_meets_R1_R2 hEk hy₁E hy1_lt hyE hy_gt
+            rw [← zz0s y₁ V.level w.length, ← hZlvl, ← hbt, zz0b w ht_icc]
+          linarith [ht.1, V.zz01]
+      obtain ⟨u, _, hsub⟩ := zz0o hEk hy₁E hy1_lt hyE hy_gt
       exact ⟨u, hsub⟩
     · have hy_lt : y.1 Z.level < (Z.lo : ℝ) := hyside.2 hp
       have hbad_lt : branchWord w t_bad < ((V.strip w).lo : ℝ) := by
         rw [hlo_r, min_eq_right (le_of_lt (hma.2 hp))]
-        exact (branchWord_strictMono_or_anti w ht_bad_gt).2 hp
+        exact (zz00 w ht_bad_gt).2 hp
       have hy1_gt : (Z.hi : ℝ) < y₁.1 Z.level := by
         by_contra hle'; push Not at hle'
         have hy1_lt_lo : y₁.1 Z.level < ((V.strip w).lo : ℝ) := by
@@ -4703,21 +4688,21 @@ lemma corridor_strip_subset {V Z E' : BHSec} {w : List Bool} (hblk : BHSec.IsBlo
             have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
             let t := -(y₁.1 Z.level - branchWord w 0) * (2 : ℝ) ^ w.length
             have hbt : branchWord w t = y₁.1 Z.level := by
-              rw [branchWord_affine w t]; simp only [branchSign, hp, ↓reduceIte, neg_mul, one_mul, t]
+              rw [zz04 w t]; simp only [branchSign, hp, ↓reduceIte, neg_mul, one_mul, t]
               field_simp; ring
             have hmem_ioo : branchWord w t ∈ Ioo (min (branchWord w V.hi) (branchWord w t_bad))
                 (max (branchWord w V.hi) (branchWord w t_bad)) := by
-              have h3 := (branchWord_strictMono_or_anti w ht_bad_gt).2 hp
+              have h3 := (zz00 w ht_bad_gt).2 hp
               rw [min_eq_right (le_of_lt h3), max_eq_left (le_of_lt h3), hbt, ← hlo_eq]
               exact ⟨hbad, hy1_lt_lo⟩
-            exact ⟨t, (branchWord_mem_Ioo_iff w ht_bad_gt).mp hmem_ioo, hbt⟩
+            exact ⟨t, (zz0g w ht_bad_gt).mp hmem_ioo, hbt⟩
           rcases hsurj with ⟨t, ht, hbt⟩
-          have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans V.lo_pos_real (lt_trans V.lo_lt_hi_real ht.1)),
+          have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans V.lo_pos_real (lt_trans V.zz01 ht.1)),
             le_of_lt (lt_of_lt_of_le ht.2 ht_bad_icc.2)⟩
           have hf : y₁.1 V.level = t := by
-            rw [← bh_tent_iterate y₁ V.level w.length, ← hZlvl, ← hbt, tent_iterate_branchWord w ht_icc]
-          linarith [ht.1, V.lo_lt_hi_real]
-      obtain ⟨u, _, hsub⟩ := exists_strip_subset_of_meets_R1_R2 hEk hyE hy_lt hy₁E hy1_gt
+            rw [← zz0s y₁ V.level w.length, ← hZlvl, ← hbt, zz0b w ht_icc]
+          linarith [ht.1, V.zz01]
+      obtain ⟨u, _, hsub⟩ := zz0o hEk hyE hy_lt hy₁E hy1_gt
       exact ⟨u, hsub⟩
 
 /-- Left (`R₁`-side) guard section for Rudin Lemma 3 Property (B). -/
@@ -4730,10 +4715,10 @@ lemma exists_left_guard_sec {V Z : BHSec} {w : List Bool} (hblk : BHSec.IsBlock 
       E.carrier ∩ V.carrier ⊆ (V.strip w).carrier \ Z.carrier := by
   have hZlvl : Z.level = V.level + w.length := hblk.1
   have hlo_r : ((V.strip w).lo : ℝ) = min (branchWord w V.lo) (branchWord w V.hi) := by
-    simp [BHSec.strip, branchWordQ_cast]
+    simp [BHSec.strip, zz06]
   have hhi_r : ((V.strip w).hi : ℝ) = max (branchWord w V.lo) (branchWord w V.hi) := by
-    simp [BHSec.strip, branchWordQ_cast]
-  have hma := branchWord_strictMono_or_anti w V.lo_lt_hi_real
+    simp [BHSec.strip, zz06]
+  have hma := zz00 w V.zz01
   have hx_bar' : ((V.strip w).lo : ℝ) ≤ x.1 Z.level ∧ x.1 Z.level ≤ ((V.strip w).hi : ℝ) := by
     have : ((V.strip w).lo : ℝ) ≤ x.1 (V.strip w).level ∧ x.1 (V.strip w).level ≤ (V.strip w).hi := hxbar
     rwa [← hblk.1] at this
@@ -4742,7 +4727,7 @@ lemma exists_left_guard_sec {V Z : BHSec} {w : List Bool} (hblk : BHSec.IsBlock 
     have hlo_eq : ((V.strip w).lo : ℝ) = branchWord w V.lo := by
       rw [hlo_r, min_eq_left (le_of_lt (hma.1 hp))]
     have h0_lt : branchWord w 0 < ((V.strip w).lo : ℝ) := by
-      rw [hlo_eq]; exact (branchWord_strictMono_or_anti w V.lo_pos_real).1 hp
+      rw [hlo_eq]; exact (zz00 w V.lo_pos_real).1 hp
     have hlow_lt : max (if (V.strip w).hi < 1 / 2 then (0 : ℝ) else 1 / 2) (branchWord w 0) < ((V.strip w).lo : ℝ) := by
       apply max_lt _ h0_lt
       split_ifs with hlt
@@ -4753,7 +4738,7 @@ lemma exists_left_guard_sec {V Z : BHSec} {w : List Bool} (hblk : BHSec.IsBlock 
     obtain ⟨a, ha1, ha2⟩ := exists_rat_btwn hlow_lt
     have ha_gt_bw0 : branchWord w 0 < (a : ℝ) := lt_of_le_of_lt (le_max_right _ _) ha1
     have ha_pos : (0 : ℚ) < a := by
-      have hbw0_nn : (0 : ℝ) ≤ branchWord w 0 := (branchWord_mem_Icc w ⟨le_rfl, zero_le_one⟩).1
+      have hbw0_nn : (0 : ℝ) ≤ branchWord w 0 := (zz0n w ⟨le_rfl, zero_le_one⟩).1
       exact_mod_cast lt_of_le_of_lt hbw0_nn ha_gt_bw0
     have ha_lt_Zlo : a < Z.lo := by
       exact_mod_cast lt_of_lt_of_le ha2 (by exact_mod_cast hblk.2.1 : ((V.strip w).lo : ℝ) ≤ Z.lo)
@@ -4772,27 +4757,27 @@ lemma exists_left_guard_sec {V Z : BHSec} {w : List Bool} (hblk : BHSec.IsBlock 
       let s : ℝ := ((a : ℝ) + ((V.strip w).lo : ℝ)) / 2
       have hs_ioo : s ∈ Ioo (a : ℝ) ((V.strip w).lo : ℝ) := by dsimp only [s]; constructor <;> linarith
       have hs_icc : s ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans E.lo_pos_real hs_ioo.1),
-        le_of_lt (lt_trans hs_ioo.2 (lt_trans (V.strip w).lo_lt_hi_real (V.strip w).hi_lt_one_real))⟩
+        le_of_lt (lt_trans hs_ioo.2 (lt_trans (V.strip w).zz01 (V.strip w).zz03))⟩
       let z := chart Z.level (fun _ => false) ⟨s, hs_icc⟩
       refine ⟨z, ?_, ?_⟩
-      · simp only [E, z, BHSec.carrier, mem_ofPred_eq, chart_coord_self]
+      · simp only [E, z, BHSec.carrier, mem_ofPred_eq, zz02]
         exact ⟨hs_ioo.1, lt_of_lt_of_le hs_ioo.2 (by exact_mod_cast hblk.2.1)⟩
       · have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
         let t := (s - branchWord w 0) * (2 : ℝ) ^ w.length
         have hbt : branchWord w t = s := by
-          rw [branchWord_affine w t]; simp only [branchSign, hp, Bool.false_eq_true, ↓reduceIte, one_mul, t]
+          rw [zz04 w t]; simp only [branchSign, hp, Bool.false_eq_true, ↓reduceIte, one_mul, t]
           field_simp; ring
         have ht_ioo : t ∈ Ioo (0 : ℝ) (V.lo : ℝ) := by
-          apply (branchWord_mem_Ioo_iff w V.lo_pos_real).mp
-          have h01 := (branchWord_strictMono_or_anti w V.lo_pos_real).1 hp
+          apply (zz0g w V.lo_pos_real).mp
+          have h01 := (zz00 w V.lo_pos_real).1 hp
           rw [min_eq_left (le_of_lt h01), max_eq_right (le_of_lt h01), hbt, ← hlo_eq]
           exact ⟨lt_trans ha_gt_bw0 hs_ioo.1, hs_ioo.2⟩
         have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt ht_ioo.1,
-          le_of_lt (lt_trans ht_ioo.2 (lt_trans V.lo_lt_hi_real V.hi_lt_one_real))⟩
+          le_of_lt (lt_trans ht_ioo.2 (lt_trans V.zz01 V.zz03))⟩
         have hzV : z.1 V.level = t := by
-          rw [← bh_tent_iterate z V.level w.length, ← hZlvl, chart_coord_self]
+          rw [← zz0s z V.level w.length, ← hZlvl, zz02]
           dsimp only
-          rw [← hbt, tent_iterate_branchWord w ht_icc]
+          rw [← hbt, zz0b w ht_icc]
         change z.1 V.level < (V.lo : ℝ); rw [hzV]; exact ht_ioo.2
     · intro y ⟨hyE, hyV⟩
       refine ⟨?_, fun hyZ => not_lt_of_gt hyE.2 hyZ.1⟩
@@ -4801,38 +4786,38 @@ lemma exists_left_guard_sec {V Z : BHSec} {w : List Bool} (hblk : BHSec.IsBlock 
         have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
         let t := (y.1 Z.level - branchWord w 0) * (2 : ℝ) ^ w.length
         have hbt : branchWord w t = y.1 Z.level := by
-          rw [branchWord_affine w t]; simp only [branchSign, hp, Bool.false_eq_true, ↓reduceIte, one_mul, t]
+          rw [zz04 w t]; simp only [branchSign, hp, Bool.false_eq_true, ↓reduceIte, one_mul, t]
           field_simp; ring
         have htl : (0 : ℝ) < t := by
           have : branchWord w 0 < y.1 Z.level := lt_trans ha_gt_bw0 hyE.1
           dsimp only [t]; exact mul_pos (by linarith) h2pos
         have htu : t ≤ (V.lo : ℝ) := by
           have hle2 : y.1 Z.level ≤ branchWord w V.lo := by rwa [← hlo_eq]
-          rw [branchWord_affine w V.lo] at hle2
+          rw [zz04 w V.lo] at hle2
           simp only [branchSign, hp, Bool.false_eq_true, ↓reduceIte, one_mul] at hle2
           have : y.1 Z.level - branchWord w 0 ≤ (V.lo : ℝ) / (2 : ℝ) ^ w.length := by linarith
           dsimp only [t]; exact (le_div_iff₀ h2pos).mp this
-        have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt htl, le_of_lt (lt_of_le_of_lt htu (lt_trans V.lo_lt_hi_real V.hi_lt_one_real))⟩
+        have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt htl, le_of_lt (lt_of_le_of_lt htu (lt_trans V.zz01 V.zz03))⟩
         have hy_V_eq : y.1 V.level = t := by
-          rw [← bh_tent_iterate y V.level w.length, ← hZlvl, ← hbt, tent_iterate_branchWord w ht_icc]
+          rw [← zz0s y V.level w.length, ← hZlvl, ← hbt, zz0b w ht_icc]
         linarith [hyV.1]
       change ((V.strip w).lo : ℝ) < y.1 (V.strip w).level ∧ y.1 (V.strip w).level < (V.strip w).hi
       rw [← hblk.1]
-      exact ⟨hy_gt, lt_of_lt_of_le hyE.2 (le_trans (le_of_lt Z.lo_lt_hi_real) (by exact_mod_cast hblk.2.2))⟩
+      exact ⟨hy_gt, lt_of_lt_of_le hyE.2 (le_trans (le_of_lt Z.zz01) (by exact_mod_cast hblk.2.2))⟩
   · have hx_gt : (Z.hi : ℝ) < x.1 Z.level := hxside.2 hp
     have hhi_eq : ((V.strip w).hi : ℝ) = branchWord w V.lo := by
       rw [hhi_r, max_eq_left (le_of_lt (hma.2 hp))]
     have h0_gt : ((V.strip w).hi : ℝ) < branchWord w 0 := by
-      rw [hhi_eq]; exact (branchWord_strictMono_or_anti w V.lo_pos_real).2 hp
+      rw [hhi_eq]; exact (zz00 w V.lo_pos_real).2 hp
     have hhigh_gt : ((V.strip w).hi : ℝ) < min (if (V.strip w).hi < 1 / 2 then (1 / 2 : ℝ) else 1) (branchWord w 0) := by
       apply lt_min _ h0_gt
       split_ifs with hlt
       · exact by simpa using (Rat.cast_lt (K := ℝ)).mpr hlt
-      · exact (V.strip w).hi_lt_one_real
+      · exact (V.strip w).zz03
     obtain ⟨b, hb1, hb2⟩ := exists_rat_btwn hhigh_gt
     have hb_lt_bw0 : (b : ℝ) < branchWord w 0 := lt_of_lt_of_le hb2 (min_le_right _ _)
     have hb_lt_one : b < 1 := by
-      have hbw0_le : branchWord w 0 ≤ 1 := (branchWord_mem_Icc w ⟨le_rfl, zero_le_one⟩).2
+      have hbw0_le : branchWord w 0 ≤ 1 := (zz0n w ⟨le_rfl, zero_le_one⟩).2
       exact_mod_cast lt_of_lt_of_le hb_lt_bw0 hbw0_le
     have hZhi_lt_b : Z.hi < b := by
       exact_mod_cast lt_of_le_of_lt (by exact_mod_cast hblk.2.2 : (Z.hi : ℝ) ≤ (V.strip w).hi) hb1
@@ -4848,28 +4833,28 @@ lemma exists_left_guard_sec {V Z : BHSec} {w : List Bool} (hblk : BHSec.IsBlock 
     refine ⟨E, rfl, ⟨hx_gt, lt_of_le_of_lt hx_bar'.2 hb1⟩, ?_, ?_⟩
     · let s : ℝ := (((V.strip w).hi : ℝ) + (b : ℝ)) / 2
       have hs_ioo : s ∈ Ioo ((V.strip w).hi : ℝ) (b : ℝ) := by dsimp only [s]; constructor <;> linarith
-      have hs_icc : s ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans (V.strip w).lo_pos_real (lt_trans (V.strip w).lo_lt_hi_real hs_ioo.1)),
-        le_of_lt (lt_trans hs_ioo.2 E.hi_lt_one_real)⟩
+      have hs_icc : s ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans (V.strip w).lo_pos_real (lt_trans (V.strip w).zz01 hs_ioo.1)),
+        le_of_lt (lt_trans hs_ioo.2 E.zz03)⟩
       let z := chart Z.level (fun _ => false) ⟨s, hs_icc⟩
       refine ⟨z, ?_, ?_⟩
-      · simp only [E, z, BHSec.carrier, mem_ofPred_eq, chart_coord_self]
+      · simp only [E, z, BHSec.carrier, mem_ofPred_eq, zz02]
         exact ⟨lt_of_le_of_lt (by exact_mod_cast hblk.2.2) hs_ioo.1, hs_ioo.2⟩
       · have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
         let t := -(s - branchWord w 0) * (2 : ℝ) ^ w.length
         have hbt : branchWord w t = s := by
-          rw [branchWord_affine w t]; simp only [branchSign, hp, ↓reduceIte, neg_mul, one_mul, t]
+          rw [zz04 w t]; simp only [branchSign, hp, ↓reduceIte, neg_mul, one_mul, t]
           field_simp; ring
         have ht_ioo : t ∈ Ioo (0 : ℝ) (V.lo : ℝ) := by
-          apply (branchWord_mem_Ioo_iff w V.lo_pos_real).mp
-          have h01 := (branchWord_strictMono_or_anti w V.lo_pos_real).2 hp
+          apply (zz0g w V.lo_pos_real).mp
+          have h01 := (zz00 w V.lo_pos_real).2 hp
           rw [min_eq_right (le_of_lt h01), max_eq_left (le_of_lt h01), hbt, ← hhi_eq]
           exact ⟨hs_ioo.1, lt_trans hs_ioo.2 hb_lt_bw0⟩
         have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt ht_ioo.1,
-          le_of_lt (lt_trans ht_ioo.2 (lt_trans V.lo_lt_hi_real V.hi_lt_one_real))⟩
+          le_of_lt (lt_trans ht_ioo.2 (lt_trans V.zz01 V.zz03))⟩
         have hzV : z.1 V.level = t := by
-          rw [← bh_tent_iterate z V.level w.length, ← hZlvl, chart_coord_self]
+          rw [← zz0s z V.level w.length, ← hZlvl, zz02]
           dsimp only
-          rw [← hbt, tent_iterate_branchWord w ht_icc]
+          rw [← hbt, zz0b w ht_icc]
         change z.1 V.level < (V.lo : ℝ); rw [hzV]; exact ht_ioo.2
     · intro y ⟨hyE, hyV⟩
       refine ⟨?_, fun hyZ => not_lt_of_gt hyE.1 hyZ.2⟩
@@ -4878,40 +4863,40 @@ lemma exists_left_guard_sec {V Z : BHSec} {w : List Bool} (hblk : BHSec.IsBlock 
         have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
         let t := -(y.1 Z.level - branchWord w 0) * (2 : ℝ) ^ w.length
         have hbt : branchWord w t = y.1 Z.level := by
-          rw [branchWord_affine w t]; simp only [branchSign, hp, ↓reduceIte, neg_mul, one_mul, t]
+          rw [zz04 w t]; simp only [branchSign, hp, ↓reduceIte, neg_mul, one_mul, t]
           field_simp; ring
         have htl : (0 : ℝ) < t := by
           have : y.1 Z.level < branchWord w 0 := lt_trans hyE.2 hb_lt_bw0
           dsimp only [t]; exact mul_pos (by linarith) h2pos
         have htu : t ≤ (V.lo : ℝ) := by
           have hge2 : branchWord w V.lo ≤ y.1 Z.level := by rwa [← hhi_eq]
-          rw [branchWord_affine w V.lo] at hge2
+          rw [zz04 w V.lo] at hge2
           simp only [branchSign, hp, ↓reduceIte, neg_mul, one_mul, neg_div] at hge2
           have : -(y.1 Z.level - branchWord w 0) ≤ (V.lo : ℝ) / (2 : ℝ) ^ w.length := by linarith
           dsimp only [t]; exact (le_div_iff₀ h2pos).mp this
-        have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt htl, le_of_lt (lt_of_le_of_lt htu (lt_trans V.lo_lt_hi_real V.hi_lt_one_real))⟩
+        have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt htl, le_of_lt (lt_of_le_of_lt htu (lt_trans V.zz01 V.zz03))⟩
         have hy_V_eq : y.1 V.level = t := by
-          rw [← bh_tent_iterate y V.level w.length, ← hZlvl, ← hbt, tent_iterate_branchWord w ht_icc]
+          rw [← zz0s y V.level w.length, ← hZlvl, ← hbt, zz0b w ht_icc]
         linarith [hyV.1]
       change ((V.strip w).lo : ℝ) < y.1 (V.strip w).level ∧ y.1 (V.strip w).level < (V.strip w).hi
       rw [← hblk.1]
-      exact ⟨lt_of_le_of_lt (le_trans (by exact_mod_cast hblk.2.1) (le_of_lt Z.lo_lt_hi_real)) hyE.1, hy_lt⟩
+      exact ⟨lt_of_le_of_lt (le_trans (by exact_mod_cast hblk.2.1) (le_of_lt Z.zz01)) hyE.1, hy_lt⟩
 
 /-- Rudin's property `λ` (Lemma 3, p. 19). -/
 def propLambda (A B : Set BH) (U : BHSec) : Prop :=
   ∃ S : Set BH, IsSepSet S ∧ Disjoint S A ∧ inG S U ∧
     ∀ W : BHSec, inG S W → (W.carrier ∩ B).Nonempty
 
-lemma propLambda_strip {A B : Set BH} {U : BHSec} (h : propLambda A B U) (w : List Bool) :
+lemma zz1z {A B : Set BH} {U : BHSec} (h : propLambda A B U) (w : List Bool) :
     propLambda A B (U.strip w) := by
   rcases h with ⟨S, hS, hSA, hSU, hSB⟩
   exact ⟨S, hS, hSA, inG_strip hSU w, hSB⟩
 
-lemma propLambda_inter_B {A B : Set BH} {U : BHSec} (h : propLambda A B U) :
+lemma zz0q {A B : Set BH} {U : BHSec} (h : propLambda A B U) :
     (U.carrier ∩ B).Nonempty := by
   rcases h with ⟨_, _, _, hSU, hSB⟩; exact hSB U hSU
 
-lemma pairwise_inCyl_eq {l : List (List Bool)}
+lemma zz1u {l : List (List Bool)}
     (hpw : l.Pairwise (fun u₁ u₂ => ∀ ε, ¬ (BHSec.inCyl u₁ ε ∧ BHSec.inCyl u₂ ε)))
     {u₁ u₂ : List Bool} (h1 : u₁ ∈ l) (h2 : u₂ ∈ l)
     (hmeet : ∃ ε, BHSec.inCyl u₁ ε ∧ BHSec.inCyl u₂ ε) : u₁ = u₂ := by
@@ -4927,7 +4912,7 @@ lemma pairwise_inCyl_eq {l : List (List Bool)}
     · exact ih hpw.2 h1' h2'
 
 /-- Odd-step cylinder partition of `U` around `q ∈ U.carrier ∩ B` (Rudin Lemma 3, p. 20). -/
-lemma odd_step_partition {A B : Set BH}
+lemma zz19 {A B : Set BH}
     (hW_lam : ∀ W : BHSec, (W.carrier ∩ B).Nonempty → ∃ w : List Bool, propLambda A B (W.strip w))
     {U : BHSec} (hU : propLambda A B U) {q : BH} (hqU : q ∈ U.carrier) (hqB : q ∈ B) :
     ∃ K : Set (List Bool × BHSec),
@@ -4948,12 +4933,12 @@ lemma odd_step_partition {A B : Set BH}
     let b_opp := !(bitsAt Qi.level q wi.length)
     let Pi := Qi.strip (wi ++ [b_opp])
     have hPi_lam : propLambda A B Pi := by
-      dsimp only [Pi]; rw [← BHSec.strip_append]; exact propLambda_strip hwi_lam [b_opp]
+      dsimp only [Pi]; rw [← BHSec.zz0t]; exact zz1z hwi_lam [b_opp]
     let uq : List Bool := List.ofFn (fun j : Fin (wi.length + 1) => bitsAt Qi.level q j)
     let Qq := Qi.strip uq
-    have hqQq : q ∈ Qq.carrier := (Qi.mem_strip_carrier_iff uq q).mpr ⟨hqQi, fun j hj => by rw [List.getElem_ofFn]⟩
-    have hq_ne0 : q ≠ bhZero := Qi.ne_bhZero_of_mem_bar (Qi.carrier_subset_bar hqQi)
-    obtain ⟨Qnext, _, _, hqQn, hQn_sub⟩ := BHSec.exists_sec_bar_subset_of_mem_open hq_ne0
+    have hqQq : q ∈ Qq.carrier := (Qi.zz0a uq q).mpr ⟨hqQi, fun j hj => by rw [List.getElem_ofFn]⟩
+    have hq_ne0 : q ≠ bhZero := Qi.zz1w (Qi.zz0j hqQi)
+    obtain ⟨Qnext, _, _, hqQn, hQn_sub⟩ := BHSec.zz0e hq_ne0
       (Qq.isOpen_carrier.inter (isOpen_bhBall q i)) ⟨hqQq, mem_bhBall_self q i⟩ 0 zero_lt_one
     exact ⟨Pi, Qnext, wi, rfl, hPi_lam, hqQn, hQn_sub⟩
   let QPack := {S : BHSec // q ∈ S.carrier ∧ S.carrier ⊆ U.carrier}
@@ -4962,7 +4947,7 @@ lemma odd_step_partition {A B : Set BH}
     let Qn := h.choose_spec.choose
     let hspec := h.choose_spec.choose_spec.choose_spec
     ⟨Qn, hspec.2.2.1, fun x hx =>
-      prev.2.2 ((prev.1.strip_carrier_subset _) (hspec.2.2.2 (Qn.carrier_subset_bar hx)).1)⟩
+      prev.2.2 ((prev.1.zz08 _) (hspec.2.2.2 (Qn.zz0j hx)).1)⟩
   let Qseq : ℕ → QPack := Nat.rec ⟨U, hqU, Subset.rfl⟩ (fun i prev => nextQ i prev)
   let Pseq : ℕ → BHSec := fun i => (hstep_Q i (Qseq i).1 (Qseq i).2.1 (Qseq i).2.2).choose
   let wseq : ℕ → List Bool := fun i =>
@@ -4976,42 +4961,42 @@ lemma odd_step_partition {A B : Set BH}
           bhBall q i := fun i =>
     (hstep_Q i (Qseq i).1 (Qseq i).2.1 (Qseq i).2.2).choose_spec.choose_spec.choose_spec
   have hP_sub_U : ∀ i, (Pseq i).carrier ⊆ U.carrier := fun i => by
-    rw [(hPQ_spec i).1]; exact ((Qseq i).1.strip_carrier_subset _).trans (Qseq i).2.2
+    rw [(hPQ_spec i).1]; exact ((Qseq i).1.zz08 _).trans (Qseq i).2.2
   have hQ_sub_U : ∀ i, (Qseq i).1.carrier ⊆ U.carrier := fun i => (Qseq i).2.2
   let wq : ℕ → List Bool := fun i => BHSec.subsecWord (hQ_sub_U i)
   let wp : ℕ → List Bool := fun i => BHSec.subsecWord (hP_sub_U i)
-  have hwq_blk : ∀ i, BHSec.IsBlock (Qseq i).1 (U.strip (wq i)) := fun i => (BHSec.subsecWord_spec (hQ_sub_U i)).2
-  have hwp_blk : ∀ i, BHSec.IsBlock (Pseq i) (U.strip (wp i)) := fun i => (BHSec.subsecWord_spec (hP_sub_U i)).2
+  have hwq_blk : ∀ i, BHSec.IsBlock (Qseq i).1 (U.strip (wq i)) := fun i => (BHSec.zz1r (hQ_sub_U i)).2
+  have hwp_blk : ∀ i, BHSec.IsBlock (Pseq i) (U.strip (wp i)) := fun i => (BHSec.zz1r (hP_sub_U i)).2
   have hwq0 : wq 0 = [] := by
-    have hlen := (BHSec.subsecWord_spec (hQ_sub_U 0)).1
+    have hlen := (BHSec.zz1r (hQ_sub_U 0)).1
     have h0 : (Qseq 0).1.level = U.level := rfl
     rw [h0, Nat.sub_self] at hlen
     exact List.eq_nil_of_length_eq_zero hlen
   have hwq_q : ∀ i, BHSec.inCyl (wq i) (bitsAt U.level q) := fun i =>
-    ((U.mem_strip_carrier_iff (wq i) q).mp (BHSec.isBlock_carrier_subset (hwq_blk i) (Qseq i).2.1)).2
+    ((U.zz0a (wq i) q).mp (BHSec.zz0c (hwq_blk i) (Qseq i).2.1)).2
   have hQ_step_sub : ∀ i, (Qseq (i + 1)).1.carrier ⊆ (Qseq i).1.carrier := fun i x hx =>
-    ((Qseq i).1.strip_carrier_subset _) ((hPQ_spec i).2.2.2 ((Qseq (i + 1)).1.carrier_subset_bar hx)).1
+    ((Qseq i).1.zz08 _) ((hPQ_spec i).2.2.2 ((Qseq (i + 1)).1.zz0j hx)).1
   have hP_step_sub : ∀ i, (Pseq i).carrier ⊆ (Qseq i).1.carrier := fun i => by
-    rw [(hPQ_spec i).1]; exact (Qseq i).1.strip_carrier_subset _
+    rw [(hPQ_spec i).1]; exact (Qseq i).1.zz08 _
   -- Cylinder inclusions: wp i ⊆ wq i, wq (i+1) ⊆ wq i, wp i ∩ wq (i+1) = ∅, len(wq i) < len(wq (i+1))
   have hcyl_of_sub : ∀ {W₁ W₂ : BHSec} {u₁ u₂ : List Bool},
       BHSec.IsBlock W₁ (U.strip u₁) → BHSec.IsBlock W₂ (U.strip u₂) →
       W₁.carrier ⊆ W₂.carrier → ∀ ε, BHSec.inCyl u₁ ε → BHSec.inCyl u₂ ε := by
     intro W₁ W₂ u₁ u₂ hb₁ hb₂ hsub ε hε
     let t : ℝ := ((W₁.lo : ℝ) + (W₁.hi : ℝ)) / 2
-    have ht_W : t ∈ Ioo (W₁.lo : ℝ) (W₁.hi : ℝ) := by dsimp only [t]; constructor <;> linarith [W₁.lo_lt_hi_real]
+    have ht_W : t ∈ Ioo (W₁.lo : ℝ) (W₁.hi : ℝ) := by dsimp only [t]; constructor <;> linarith [W₁.zz01]
     have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans W₁.lo_pos_real ht_W.1),
-      le_of_lt (lt_trans ht_W.2 W₁.hi_lt_one_real)⟩
+      le_of_lt (lt_trans ht_W.2 W₁.zz03)⟩
     let η : ℕ → Bool := fun j => ε (u₁.length + j)
     let x := chart W₁.level η ⟨t, ht_icc⟩
-    have hxW1 : x ∈ W₁.carrier := by simp only [x, BHSec.carrier, mem_ofPred_eq, chart_coord_self]; exact ht_W
-    have hxU1 : x ∈ (U.strip u₁).carrier := BHSec.isBlock_carrier_subset hb₁ hxW1
-    have hxU2 : x ∈ (U.strip u₂).carrier := BHSec.isBlock_carrier_subset hb₂ (hsub hxW1)
+    have hxW1 : x ∈ W₁.carrier := by simp only [x, BHSec.carrier, mem_ofPred_eq, zz02]; exact ht_W
+    have hxU1 : x ∈ (U.strip u₁).carrier := BHSec.zz0c hb₁ hxW1
+    have hxU2 : x ∈ (U.strip u₂).carrier := BHSec.zz0c hb₂ (hsub hxW1)
     have hbits_x : bitsAt U.level x = ε := by
-      have hcyl1 : BHSec.inCyl u₁ (bitsAt U.level x) := ((U.mem_strip_carrier_iff u₁ x).mp hxU1).2
+      have hcyl1 : BHSec.inCyl u₁ (bitsAt U.level x) := ((U.zz0a u₁ x).mp hxU1).2
       have hx_ioo : (⟨t, ht_icc⟩ : Icc (0 : ℝ) 1).1 ∈ Ioo (0 : ℝ) 1 :=
-        ⟨lt_trans W₁.lo_pos_real ht_W.1, lt_trans ht_W.2 W₁.hi_lt_one_real⟩
-      have htail := bitsAt_chart W₁.level η hx_ioo
+        ⟨lt_trans W₁.lo_pos_real ht_W.1, lt_trans ht_W.2 W₁.zz03⟩
+      have htail := zz18 W₁.level η hx_ioo
       funext n
       by_cases hn : n < u₁.length
       · rw [hcyl1 n hn, hε n hn]
@@ -5021,7 +5006,7 @@ lemma odd_step_partition {A B : Set BH}
           unfold bitsAt; rw [hidx]
         rw [h1, htail]; dsimp only [η]; congr 1; omega
     rw [← hbits_x]
-    exact ((U.mem_strip_carrier_iff u₂ x).mp hxU2).2
+    exact ((U.zz0a u₂ x).mp hxU2).2
   have hwp_in_wq : ∀ i ε, BHSec.inCyl (wp i) ε → BHSec.inCyl (wq i) ε := fun i =>
     hcyl_of_sub (hwp_blk i) (hwq_blk i) (hP_step_sub i)
   have hwq_succ_in : ∀ i ε, BHSec.inCyl (wq (i + 1)) ε → BHSec.inCyl (wq i) ε := fun i =>
@@ -5033,13 +5018,13 @@ lemma odd_step_partition {A B : Set BH}
     | step _ ih => exact fun ε h => ih ε (hwq_succ_in _ ε h)
   have hwq_len_lt : ∀ i, (wq i).length < (wq (i + 1)).length := by
     intro i
-    have h1 : (wq i).length = (Qseq i).1.level - U.level := (BHSec.subsecWord_spec (hQ_sub_U i)).1
-    have h2 : (wq (i + 1)).length = (Qseq (i + 1)).1.level - U.level := (BHSec.subsecWord_spec (hQ_sub_U (i + 1))).1
+    have h1 : (wq i).length = (Qseq i).1.level - U.level := (BHSec.zz1r (hQ_sub_U i)).1
+    have h2 : (wq (i + 1)).length = (Qseq (i + 1)).1.level - U.level := (BHSec.zz1r (hQ_sub_U (i + 1))).1
     have hsub_qq : (Qseq (i + 1)).1.carrier ⊆
         ((Qseq i).1.strip (List.ofFn (fun j : Fin ((wseq i).length + 1) => bitsAt (Qseq i).1.level q j))).carrier :=
-      fun x hx => ((hPQ_spec i).2.2.2 ((Qseq (i + 1)).1.carrier_subset_bar hx)).1
-    have hle_lvl := (BHSec.subsec_eq_block_of_strip hsub_qq).1
-    have hU_le := (BHSec.subsec_eq_block_of_strip (hQ_sub_U i)).1
+      fun x hx => ((hPQ_spec i).2.2.2 ((Qseq (i + 1)).1.zz0j hx)).1
+    have hle_lvl := (BHSec.zz0l hsub_qq).1
+    have hU_le := (BHSec.zz0l (hQ_sub_U i)).1
     simp only [BHSec.strip, List.length_ofFn] at hle_lvl
     omega
   have hwq_len_ge : ∀ i, i ≤ (wq i).length := by
@@ -5053,21 +5038,21 @@ lemma odd_step_partition {A B : Set BH}
         BHSec.inCyl (wq i ++ (wseq i ++ [!(bitsAt (Qseq i).1.level q (wseq i).length)])) η := by
       have hblk_P : BHSec.IsBlock (Pseq i)
           (U.strip (wq i ++ (wseq i ++ [!(bitsAt (Qseq i).1.level q (wseq i).length)]))) := by
-        rw [← BHSec.strip_append, (hPQ_spec i).1]
-        exact BHSec.isBlock_strip (hwq_blk i) _
+        rw [← BHSec.zz0t, (hPQ_spec i).1]
+        exact BHSec.zz12 (hwq_blk i) _
       exact hcyl_of_sub (hwp_blk i) hblk_P Subset.rfl
     have hQ_cyl : ∀ η, BHSec.inCyl (wq (i + 1)) η →
         BHSec.inCyl (wq i ++ List.ofFn (fun j : Fin ((wseq i).length + 1) => bitsAt (Qseq i).1.level q j)) η := by
       have hsub_qq : (Qseq (i + 1)).1.carrier ⊆
           ((Qseq i).1.strip (List.ofFn (fun j : Fin ((wseq i).length + 1) => bitsAt (Qseq i).1.level q j))).carrier :=
-        fun x hx => ((hPQ_spec i).2.2.2 ((Qseq (i + 1)).1.carrier_subset_bar hx)).1
+        fun x hx => ((hPQ_spec i).2.2.2 ((Qseq (i + 1)).1.zz0j hx)).1
       have hblk_Q : BHSec.IsBlock
           ((Qseq i).1.strip (List.ofFn (fun j : Fin ((wseq i).length + 1) => bitsAt (Qseq i).1.level q j)))
           (U.strip (wq i ++ List.ofFn (fun j : Fin ((wseq i).length + 1) => bitsAt (Qseq i).1.level q j))) := by
-        rw [← BHSec.strip_append]; exact BHSec.isBlock_strip (hwq_blk i) _
+        rw [← BHSec.zz0t]; exact BHSec.zz12 (hwq_blk i) _
       exact hcyl_of_sub (hwq_blk (i + 1)) hblk_Q hsub_qq
-    have hc1 := ((BHSec.inCyl_append _ _ _).mp (hP_cyl ε hp)).2 (wseq i).length (by simp)
-    have hc2 := ((BHSec.inCyl_append _ _ _).mp (hQ_cyl ε hq')).2 (wseq i).length (by simp)
+    have hc1 := ((BHSec.zz0h _ _ _).mp (hP_cyl ε hp)).2 (wseq i).length (by simp)
+    have hc2 := ((BHSec.zz0h _ _ _).mp (hQ_cyl ε hq')).2 (wseq i).length (by simp)
     simp only [List.getElem_append_right le_rfl, Nat.sub_self, List.getElem_singleton] at hc1
     simp only [List.getElem_ofFn] at hc2
     rw [hc2] at hc1
@@ -5084,8 +5069,8 @@ lemma odd_step_partition {A B : Set BH}
   have hside_in_wq : ∀ i u', u' ∈ sideWords i → ∀ ε, BHSec.inCyl u' ε →
       BHSec.inCyl (wq i) ε ∧ ¬ BHSec.inCyl (wq (i + 1)) ε := by
     rintro i u' ⟨u, hu, _, hu', hdisj_q⟩ ε hε
-    have hεu : BHSec.inCyl u ε := (BHSec.splitCyl_spec u (wq (i + 1))).1 ε |>.mpr ⟨u', hu', hε⟩
-    have hεwq : BHSec.inCyl (wq i) ε := (BHSec.splitCyl_spec (wq i) (wp i)).1 ε |>.mpr ⟨u, hu, hεu⟩
+    have hεu : BHSec.inCyl u ε := (BHSec.zz0f u (wq (i + 1))).1 ε |>.mpr ⟨u', hu', hε⟩
+    have hεwq : BHSec.inCyl (wq i) ε := (BHSec.zz0f (wq i) (wp i)).1 ε |>.mpr ⟨u, hu, hεu⟩
     exact ⟨hεwq, fun hq' => hdisj_q ε ⟨hε, hq'⟩⟩
   refine ⟨K, ?_, ?_, ?_, ?_⟩
   · -- Valid blocks with propLambda
@@ -5094,7 +5079,7 @@ lemma odd_step_partition {A B : Set BH}
       rw [mem_singleton_iff] at hi; subst hi
       exact ⟨hwp_blk i, (hPQ_spec i).2.1⟩
     · rcases mem_iUnion.mp h2 with ⟨i, u', _, rfl⟩
-      exact ⟨BHSec.isBlock_refl _, propLambda_strip hU u'⟩
+      exact ⟨BHSec.isBlock_refl _, zz1z hU u'⟩
   · -- Pairwise disjointness: intersecting cylinders imply equal pairs
     have htier : ∀ p ∈ K, ∃ i : ℕ, (p = (wp i, Pseq i) ∨ ∃ u' ∈ sideWords i, p = (u', U.strip u')) ∧
         ∀ ε, BHSec.inCyl p.1 ε → BHSec.inCyl (wq i) ε ∧ ¬ BHSec.inCyl (wq (i + 1)) ε := by
@@ -5116,16 +5101,16 @@ lemma odd_step_partition {A B : Set BH}
     rcases hform₁ with rfl | ⟨u₁', ⟨u₁, hu₁, hdisj_p1, hu₁', _⟩, rfl⟩
     · rcases hform₂ with rfl | ⟨u₂', ⟨u₂, hu₂, hdisj_p2, hu₂', _⟩, rfl⟩
       · rfl
-      · have hεu₂ : BHSec.inCyl u₂ ε := (BHSec.splitCyl_spec u₂ (wq (i₁ + 1))).1 ε |>.mpr ⟨u₂', hu₂', hε2⟩
+      · have hεu₂ : BHSec.inCyl u₂ ε := (BHSec.zz0f u₂ (wq (i₁ + 1))).1 ε |>.mpr ⟨u₂', hu₂', hε2⟩
         exact absurd ⟨hεu₂, hε1⟩ (hdisj_p2 ε)
     · rcases hform₂ with rfl | ⟨u₂', ⟨u₂, hu₂, hdisj_p2, hu₂', _⟩, rfl⟩
-      · have hεu₁ : BHSec.inCyl u₁ ε := (BHSec.splitCyl_spec u₁ (wq (i₁ + 1))).1 ε |>.mpr ⟨u₁', hu₁', hε1⟩
+      · have hεu₁ : BHSec.inCyl u₁ ε := (BHSec.zz0f u₁ (wq (i₁ + 1))).1 ε |>.mpr ⟨u₁', hu₁', hε1⟩
         exact absurd ⟨hεu₁, hε2⟩ (hdisj_p1 ε)
-      · have hεu₁ : BHSec.inCyl u₁ ε := (BHSec.splitCyl_spec u₁ (wq (i₁ + 1))).1 ε |>.mpr ⟨u₁', hu₁', hε1⟩
-        have hεu₂ : BHSec.inCyl u₂ ε := (BHSec.splitCyl_spec u₂ (wq (i₁ + 1))).1 ε |>.mpr ⟨u₂', hu₂', hε2⟩
-        have hu_eq : u₁ = u₂ := pairwise_inCyl_eq (BHSec.splitCyl_spec (wq i₁) (wp i₁)).2.1 hu₁ hu₂ ⟨ε, hεu₁, hεu₂⟩
+      · have hεu₁ : BHSec.inCyl u₁ ε := (BHSec.zz0f u₁ (wq (i₁ + 1))).1 ε |>.mpr ⟨u₁', hu₁', hε1⟩
+        have hεu₂ : BHSec.inCyl u₂ ε := (BHSec.zz0f u₂ (wq (i₁ + 1))).1 ε |>.mpr ⟨u₂', hu₂', hε2⟩
+        have hu_eq : u₁ = u₂ := zz1u (BHSec.zz0f (wq i₁) (wp i₁)).2.1 hu₁ hu₂ ⟨ε, hεu₁, hεu₂⟩
         subst hu_eq
-        have hu'_eq : u₁' = u₂' := pairwise_inCyl_eq (BHSec.splitCyl_spec u₁ (wq (i₁ + 1))).2.1 hu₁' hu₂' ⟨ε, hε1, hε2⟩
+        have hu'_eq : u₁' = u₂' := zz1u (BHSec.zz0f u₁ (wq (i₁ + 1))).2.1 hu₁' hu₂' ⟨ε, hε1, hε2⟩
         subst hu'_eq; rfl
   · -- Every ε ≠ bitsAt U.level q is covered
     intro ε hne
@@ -5145,11 +5130,11 @@ lemma odd_step_partition {A B : Set BH}
         by_contra hnot
         have hle := Nat.find_min' hex_exit hnot
         omega
-    obtain ⟨u, hu, hεu⟩ := (BHSec.splitCyl_spec (wq i) (wp i)).1 ε |>.mp hi_in
-    rcases (BHSec.splitCyl_spec (wq i) (wp i)).2.2.2 u hu with hsub_p | hdisj_p
+    obtain ⟨u, hu, hεu⟩ := (BHSec.zz0f (wq i) (wp i)).1 ε |>.mp hi_in
+    rcases (BHSec.zz0f (wq i) (wp i)).2.2.2 u hu with hsub_p | hdisj_p
     · exact ⟨(wp i, Pseq i), Or.inl (mem_iUnion.mpr ⟨i, mem_singleton _⟩), hsub_p ε hεu⟩
-    · obtain ⟨u', hu', hεu'⟩ := (BHSec.splitCyl_spec u (wq (i + 1))).1 ε |>.mp hεu
-      rcases (BHSec.splitCyl_spec u (wq (i + 1))).2.2.2 u' hu' with hsub_q | hdisj_q
+    · obtain ⟨u', hu', hεu'⟩ := (BHSec.zz0f u (wq (i + 1))).1 ε |>.mp hεu
+      rcases (BHSec.zz0f u (wq (i + 1))).2.2.2 u' hu' with hsub_q | hdisj_q
       · exact absurd (hsub_q ε hεu') hi_not
       · exact ⟨(u', U.strip u'), Or.inr (mem_iUnion.mpr ⟨i, u', ⟨u, hu, hdisj_p, hu', hdisj_q⟩, rfl⟩), hεu'⟩
   · -- For every i, Pseq (i + 1) ∈ K and (Pseq (i + 1)).bar ⊆ bhBall q i
@@ -5157,11 +5142,11 @@ lemma odd_step_partition {A B : Set BH}
     refine ⟨(wp (i + 1), Pseq (i + 1)), Or.inl (mem_iUnion.mpr ⟨i + 1, mem_singleton _⟩), fun x hx => ?_⟩
     have hxQ : x ∈ (Qseq (i + 1)).1.bar := by
       rw [(hPQ_spec (i + 1)).1] at hx
-      exact (((Qseq (i + 1)).1.mem_strip_bar_iff _ x).mp hx).1
+      exact (((Qseq (i + 1)).1.zz05 _ x).mp hx).1
     exact ((hPQ_spec i).2.2.2 hxQ).2
 
 /-- Even-step cylinder partition of `U` avoiding a chosen point `pA ∈ A ∩ U.bar` (Rudin Lemma 3, p. 19). -/
-lemma even_step_partition {A B : Set BH} {U : BHSec} (hU : propLambda A B U)
+lemma zz16 {A B : Set BH} {U : BHSec} (hU : propLambda A B U)
     (pA_of : (A ∩ U.bar).Nonempty → BH) (hpA_mem : ∀ hne, pA_of hne ∈ A ∩ U.bar) :
     ∃ K : Set (List Bool × BHSec),
       (∀ p ∈ K, BHSec.IsBlock p.2 (U.strip p.1) ∧ propLambda A B p.2) ∧
@@ -5180,7 +5165,7 @@ lemma even_step_partition {A B : Set BH} {U : BHSec} (hU : propLambda A B U)
     refine ⟨K, ?_, ?_, ?_, ?_⟩
     · rintro p (hp1 | ⟨u, _, _, rfl⟩)
       · rw [mem_singleton_iff] at hp1; subst hp1; exact ⟨hYblk, hY_lam⟩
-      · exact ⟨BHSec.isBlock_refl _, propLambda_strip ⟨S, hS, hSA, hSU, hSB⟩ u⟩
+      · exact ⟨BHSec.isBlock_refl _, zz1z ⟨S, hS, hSA, hSU, hSB⟩ u⟩
     · intro p₁ hp₁ p₂ hp₂ ⟨ε, hε1, hε2⟩
       rcases hp₁ with h1 | ⟨u₁, hu₁, hd₁, rfl⟩
       · rw [mem_singleton_iff] at h1; subst h1
@@ -5189,11 +5174,11 @@ lemma even_step_partition {A B : Set BH} {U : BHSec} (hU : propLambda A B U)
         · exact absurd ⟨hε2, hε1⟩ (hd₂ ε)
       · rcases hp₂ with h2 | ⟨u₂, hu₂, hd₂, rfl⟩
         · rw [mem_singleton_iff] at h2; subst h2; exact absurd ⟨hε1, hε2⟩ (hd₁ ε)
-        · have heq := pairwise_inCyl_eq (BHSec.splitCyl_spec [] yw).2.1 hu₁ hu₂ ⟨ε, hε1, hε2⟩
+        · have heq := zz1u (BHSec.zz0f [] yw).2.1 hu₁ hu₂ ⟨ε, hε1, hε2⟩
           subst heq; rfl
     · intro ε
-      obtain ⟨u, hu, hεu⟩ := (BHSec.splitCyl_spec [] yw).1 ε |>.mp (BHSec.inCyl_nil ε)
-      rcases (BHSec.splitCyl_spec [] yw).2.2.2 u hu with hsub | hdisj
+      obtain ⟨u, hu, hεu⟩ := (BHSec.zz0f [] yw).1 ε |>.mp (BHSec.inCyl_nil ε)
+      rcases (BHSec.zz0f [] yw).2.2.2 u hu with hsub | hdisj
       · exact ⟨(yw, Y), Or.inl rfl, hsub ε hεu⟩
       · exact ⟨(u, U.strip u), Or.inr ⟨u, hu, hdisj, rfl⟩, hεu⟩
     · intro hne' p hp
@@ -5223,20 +5208,20 @@ lemma lem3_build_T_from_F (V : BHSec) (F : ℕ → Set (List Bool × BHSec))
     V.level ≤ E.level ∧ (E.carrier ∩ R₁).Nonempty ∧ ∃ n : ℕ, ∀ p ∈ F n, Disjoint E.carrier p.2.carrier
   let D : Set BH := R₁ ∪ ⋃ (E : BHSec) (_ : GoodE E), E.carrier
   let T : Set BH := closure D \ D
-  have hR1_open : IsOpen R₁ := isOpen_lt (continuous_bhCoord V.level) continuous_const
-  have hR2_open : IsOpen R₂ := isOpen_lt continuous_const (continuous_bhCoord V.level)
+  have hR1_open : IsOpen R₁ := isOpen_lt (zz07 V.level) continuous_const
+  have hR2_open : IsOpen R₂ := isOpen_lt continuous_const (zz07 V.level)
   have hD_open : IsOpen D := hR1_open.union (isOpen_iUnion fun E => isOpen_iUnion fun _ => E.isOpen_carrier)
   have hGood_disj_R2 : ∀ E : BHSec, GoodE E → Disjoint E.carrier R₂ := by
     rintro E ⟨hle, ⟨y₁, hy₁E, hy₁R1⟩, n, hmiss⟩
     rw [disjoint_left]
     intro y₂ hy₂E hy₂R2
-    obtain ⟨w, _, hsub⟩ := exists_strip_subset_of_meets_R1_R2 hle hy₁E hy₁R1 hy₂E hy₂R2
+    obtain ⟨w, _, hsub⟩ := zz0o hle hy₁E hy₁R1 hy₂E hy₂R2
     obtain ⟨p, hp, z, hzV, hzW⟩ := hstrip_meets n w
     exact disjoint_left.mp (hmiss p hp) (hsub hzV) hzW
   have hD_disj_R2 : Disjoint D R₂ := by
     rw [disjoint_left]
     rintro x (h1 | h2) hR2
-    · exact not_lt_of_gt (lt_trans (show x.1 V.level < V.lo from h1) V.lo_lt_hi_real)
+    · exact not_lt_of_gt (lt_trans (show x.1 V.level < V.lo from h1) V.zz01)
         (show (V.hi : ℝ) < x.1 V.level from hR2)
     · rcases mem_iUnion₂.mp h2 with ⟨E, hE, hxE⟩
       exact disjoint_left.mp (hGood_disj_R2 E hE) hxE hR2
@@ -5244,9 +5229,9 @@ lemma lem3_build_T_from_F (V : BHSec) (F : ℕ → Set (List Bool × BHSec))
     rcases mem_closure_iff.mp hxcl R₂ hR2_open hxR2 with ⟨y, hyR2, hyD⟩
     exact disjoint_left.mp hD_disj_R2 hyD hyR2
   have hR1_ne : R₁.Nonempty := ⟨chart V.level (fun _ => false) ⟨0, le_rfl, zero_le_one⟩,
-    by simp [R₁, chart_coord_self, V.lo_pos_real]⟩
+    by simp [R₁, zz02, V.lo_pos_real]⟩
   have hR2_ne : R₂.Nonempty := ⟨chart V.level (fun _ => false) ⟨1, zero_le_one, le_rfl⟩,
-    by simp [R₂, chart_coord_self, V.hi_lt_one_real]⟩
+    by simp [R₂, zz02, V.zz03]⟩
   have hT_sep : IsSepSet T := by
     refine ⟨isClosed_closure.sdiff hD_open, D, (closure D)ᶜ, hD_open, isClosed_closure.isOpen_compl,
       disjoint_compl_right.mono_left subset_closure, hR1_ne.mono subset_union_left,
@@ -5269,12 +5254,12 @@ lemma lem3_build_T_from_F (V : BHSec) (F : ℕ → Set (List Bool × BHSec))
     have hE_good : GoodE E := by
       have hElvl' : V.level ≤ E.level := by rw [hElvl, hZlvl]; exact Nat.le_add_right _ _
       refine ⟨hElvl', hER1, n, fun p' hp' => disjoint_left.mpr fun y hyE hyp' => ?_⟩
-      have hyV : y ∈ V.carrier := (V.strip_carrier_subset p'.1)
-        (BHSec.isBlock_carrier_subset (hF_blk n p' hp') hyp')
+      have hyV : y ∈ V.carrier := (V.zz08 p'.1)
+        (BHSec.zz0c (hF_blk n p' hp') hyp')
       obtain ⟨hyVw, hynotZ⟩ := hEV_sub ⟨hyE, hyV⟩
       have hmeet : ∃ ε, BHSec.inCyl w ε ∧ BHSec.inCyl p'.1 ε :=
-        ⟨bitsAt V.level y, ((V.mem_strip_carrier_iff w y).mp hyVw).2,
-          ((V.mem_strip_carrier_iff p'.1 y).mp (BHSec.isBlock_carrier_subset (hF_blk n p' hp') hyp')).2⟩
+        ⟨bitsAt V.level y, ((V.zz0a w y).mp hyVw).2,
+          ((V.zz0a p'.1 y).mp (BHSec.zz0c (hF_blk n p' hp') hyp')).2⟩
       have heq := hF_disj n (w, Z) hp p' hp' hmeet
       rw [← heq] at hyp'; exact hynotZ hyp'
     exact hxT.2 (Or.inr (mem_iUnion₂.mpr ⟨E, hE_good, hxE⟩))
@@ -5286,16 +5271,16 @@ lemma lem3_build_T_from_F (V : BHSec) (F : ℕ → Set (List Bool × BHSec))
       else {z | branchWord w 1 < z.1 Z.level ∧ z.1 Z.level < (Z.lo : ℝ)}
     have hE2_open : IsOpen E₂ := by
       dsimp only [E₂]; split_ifs
-      · exact (isOpen_lt continuous_const (continuous_bhCoord Z.level)).inter
-          (isOpen_lt (continuous_bhCoord Z.level) continuous_const)
-      · exact (isOpen_lt continuous_const (continuous_bhCoord Z.level)).inter
-          (isOpen_lt (continuous_bhCoord Z.level) continuous_const)
+      · exact (isOpen_lt continuous_const (zz07 Z.level)).inter
+          (isOpen_lt (zz07 Z.level) continuous_const)
+      · exact (isOpen_lt continuous_const (zz07 Z.level)).inter
+          (isOpen_lt (zz07 Z.level) continuous_const)
     have hx_in_E2 : x ∈ E₂ := by
       have hlo_r : ((V.strip w).lo : ℝ) = min (branchWord w V.lo) (branchWord w V.hi) := by
-        simp [BHSec.strip, branchWordQ_cast]
+        simp [BHSec.strip, zz06]
       have hhi_r : ((V.strip w).hi : ℝ) = max (branchWord w V.lo) (branchWord w V.hi) := by
-        simp [BHSec.strip, branchWordQ_cast]
-      have hma := branchWord_strictMono_or_anti w V.lo_lt_hi_real
+        simp [BHSec.strip, zz06]
+      have hma := zz00 w V.zz01
       have hxbar' : ((V.strip w).lo : ℝ) ≤ x.1 Z.level ∧ x.1 Z.level ≤ (V.strip w).hi := by
         have : ((V.strip w).lo : ℝ) ≤ x.1 (V.strip w).level ∧ x.1 (V.strip w).level ≤ (V.strip w).hi := hxbar
         rwa [← hblk.1] at this
@@ -5304,22 +5289,22 @@ lemma lem3_build_T_from_F (V : BHSec) (F : ℕ → Set (List Bool × BHSec))
       · rw [if_pos rfl]
         have hlt1 : ((V.strip w).hi : ℝ) < branchWord w 1 := by
           rw [hhi_r, max_eq_right (le_of_lt (hma.1 hp_par))]
-          exact (branchWord_strictMono_or_anti w V.hi_lt_one_real).1 hp_par
+          exact (zz00 w V.zz03).1 hp_par
         exact ⟨hxside.1 hp_par, lt_of_le_of_lt hxbar'.2 hlt1⟩
       · rw [if_neg Bool.false_ne_true.symm]
         have hlt1 : branchWord w 1 < ((V.strip w).lo : ℝ) := by
           rw [hlo_r, min_eq_right (le_of_lt (hma.2 hp_par))]
-          exact (branchWord_strictMono_or_anti w V.hi_lt_one_real).2 hp_par
+          exact (zz00 w V.zz03).2 hp_par
         exact ⟨lt_of_lt_of_le hlt1 hxbar'.1, hxside.2 hp_par⟩
     have hE2_disj_D : Disjoint E₂ D := by
       rw [disjoint_left]
       intro y hyE2 hyD
       have hy_bar_or_R2 : y ∈ (V.strip w).bar ∨ y ∈ R₂ := by
         have hlo_r : ((V.strip w).lo : ℝ) = min (branchWord w V.lo) (branchWord w V.hi) := by
-          simp [BHSec.strip, branchWordQ_cast]
+          simp [BHSec.strip, zz06]
         have hhi_r : ((V.strip w).hi : ℝ) = max (branchWord w V.lo) (branchWord w V.hi) := by
-          simp [BHSec.strip, branchWordQ_cast]
-        have hma := branchWord_strictMono_or_anti w V.lo_lt_hi_real
+          simp [BHSec.strip, zz06]
+        have hma := zz00 w V.zz01
         have h2pos : (0 : ℝ) < (2 : ℝ) ^ w.length := by positivity
         dsimp only [E₂] at hyE2
         cases hp_par : branchParity w
@@ -5328,50 +5313,50 @@ lemma lem3_build_T_from_F (V : BHSec) (F : ℕ → Set (List Bool × BHSec))
           · left
             change ((V.strip w).lo : ℝ) ≤ y.1 (V.strip w).level ∧ y.1 (V.strip w).level ≤ (V.strip w).hi
             rw [← hblk.1]
-            exact ⟨le_trans (by exact_mod_cast hblk.2.1) (le_of_lt (lt_trans Z.lo_lt_hi_real hyE2.1)), hle'⟩
+            exact ⟨le_trans (by exact_mod_cast hblk.2.1) (le_of_lt (lt_trans Z.zz01 hyE2.1)), hle'⟩
           · right; push Not at hle'
             let t := (y.1 Z.level - branchWord w 0) * (2 : ℝ) ^ w.length
             have hbt : branchWord w t = y.1 Z.level := by
-              rw [branchWord_affine w t]; simp only [branchSign, hp_par, Bool.false_eq_true, ↓reduceIte, one_mul, t]
+              rw [zz04 w t]; simp only [branchSign, hp_par, Bool.false_eq_true, ↓reduceIte, one_mul, t]
               field_simp; ring
             have ht_ioo : t ∈ Ioo (V.hi : ℝ) 1 := by
-              apply (branchWord_mem_Ioo_iff w V.hi_lt_one_real).mp
-              have h3 := (branchWord_strictMono_or_anti w V.hi_lt_one_real).1 hp_par
+              apply (zz0g w V.zz03).mp
+              have h3 := (zz00 w V.zz03).1 hp_par
               have hhi_eq : ((V.strip w).hi : ℝ) = branchWord w V.hi := by
                 rw [hhi_r, max_eq_right (le_of_lt (hma.1 hp_par))]
               rw [min_eq_left (le_of_lt h3), max_eq_right (le_of_lt h3), hbt, ← hhi_eq]
               exact ⟨hle', hyE2.2⟩
-            have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans V.lo_pos_real (lt_trans V.lo_lt_hi_real ht_ioo.1)),
+            have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans V.lo_pos_real (lt_trans V.zz01 ht_ioo.1)),
               le_of_lt ht_ioo.2⟩
             have hyV : y.1 V.level = t := by
-              rw [← bh_tent_iterate y V.level w.length, ← hZlvl, ← hbt, tent_iterate_branchWord w ht_icc]
+              rw [← zz0s y V.level w.length, ← hZlvl, ← hbt, zz0b w ht_icc]
             change (V.hi : ℝ) < y.1 V.level; rw [hyV]; exact ht_ioo.1
         · rw [if_neg (by rw [hp_par]; exact Bool.false_ne_true.symm)] at hyE2
           by_cases hge' : ((V.strip w).lo : ℝ) ≤ y.1 Z.level
           · left
             change ((V.strip w).lo : ℝ) ≤ y.1 (V.strip w).level ∧ y.1 (V.strip w).level ≤ (V.strip w).hi
             rw [← hblk.1]
-            exact ⟨hge', le_trans (le_of_lt (lt_trans hyE2.2 Z.lo_lt_hi_real)) (by exact_mod_cast hblk.2.2)⟩
+            exact ⟨hge', le_trans (le_of_lt (lt_trans hyE2.2 Z.zz01)) (by exact_mod_cast hblk.2.2)⟩
           · right; push Not at hge'
             let t := -(y.1 Z.level - branchWord w 0) * (2 : ℝ) ^ w.length
             have hbt : branchWord w t = y.1 Z.level := by
-              rw [branchWord_affine w t]; simp only [branchSign, hp_par, ↓reduceIte, neg_mul, one_mul, t]
+              rw [zz04 w t]; simp only [branchSign, hp_par, ↓reduceIte, neg_mul, one_mul, t]
               field_simp; ring
             have ht_ioo : t ∈ Ioo (V.hi : ℝ) 1 := by
-              apply (branchWord_mem_Ioo_iff w V.hi_lt_one_real).mp
-              have h3 := (branchWord_strictMono_or_anti w V.hi_lt_one_real).2 hp_par
+              apply (zz0g w V.zz03).mp
+              have h3 := (zz00 w V.zz03).2 hp_par
               have hlo_eq : ((V.strip w).lo : ℝ) = branchWord w V.hi := by
                 rw [hlo_r, min_eq_right (le_of_lt (hma.2 hp_par))]
               rw [min_eq_right (le_of_lt h3), max_eq_left (le_of_lt h3), hbt, ← hlo_eq]
               exact ⟨hyE2.1, hge'⟩
-            have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans V.lo_pos_real (lt_trans V.lo_lt_hi_real ht_ioo.1)),
+            have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans V.lo_pos_real (lt_trans V.zz01 ht_ioo.1)),
               le_of_lt ht_ioo.2⟩
             have hyV : y.1 V.level = t := by
-              rw [← bh_tent_iterate y V.level w.length, ← hZlvl, ← hbt, tent_iterate_branchWord w ht_icc]
+              rw [← zz0s y V.level w.length, ← hZlvl, ← hbt, zz0b w ht_icc]
             change (V.hi : ℝ) < y.1 V.level; rw [hyV]; exact ht_ioo.1
       rcases hy_bar_or_R2 with hybar | hyR2
       · rcases hyD with hyR1 | hyU
-        · exact not_lt_of_ge (((V.mem_strip_bar_iff w y).mp hybar).1).1 hyR1
+        · exact not_lt_of_ge (((V.zz05 w y).mp hybar).1).1 hyR1
         · rcases mem_iUnion₂.mp hyU with ⟨E', hE'good, hyE'⟩
           rcases hE'good with ⟨hleE', ⟨y₁, hy₁E', hy₁R1⟩, m, hmiss⟩
           have hyside' : (branchParity w = false → (Z.hi : ℝ) < y.1 Z.level) ∧
@@ -5433,7 +5418,7 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
     rw [hxeq]; exact hfirst_mem E₁ h₁
   -- Step 2: Pick initial section V with propLambda A B V
   rcases hB_ne0 with ⟨b₀, hb₀B, hb₀_ne0⟩
-  obtain ⟨W₀, _, _, hb₀W, _⟩ := BHSec.exists_sec_bar_subset_of_mem_open hb₀_ne0 isOpen_univ (mem_univ b₀) 0 zero_lt_one
+  obtain ⟨W₀, _, _, hb₀W, _⟩ := BHSec.zz0e hb₀_ne0 isOpen_univ (mem_univ b₀) 0 zero_lt_one
   obtain ⟨w₀, hV_lam⟩ := hW_lam W₀ ⟨b₀, hb₀W, hb₀B⟩
   let V : BHSec := W₀.strip w₀
   -- Step 3: Enumerate all words v_seq : ℕ → List Bool
@@ -5444,12 +5429,12 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
   let children : ℕ → List Bool × BHSec → Set (List Bool × BHSec) := fun n ⟨w, U⟩ =>
     if hU : propLambda A B U then
       let K0 : Set (List Bool × BHSec) :=
-        if Even n then (even_step_partition hU (fun hne => firstOf (A ∩ U.bar) hne) (fun hne => hfirst_mem _ hne)).choose
+        if Even n then (zz16 hU (fun hne => firstOf (A ∩ U.bar) hne) (fun hne => hfirst_mem _ hne)).choose
         else
-          let hneB := propLambda_inter_B hU
+          let hneB := zz0q hU
           let q := firstOf (U.carrier ∩ B) hneB
           have hq := hfirst_mem (U.carrier ∩ B) hneB
-          (odd_step_partition hW_lam hU hq.1 hq.2).choose
+          (zz19 hW_lam hU hq.1 hq.2).choose
       ⋃ p ∈ K0, refineByV n (w ++ p.1, p.2)
     else ∅
   obtain ⟨F, hF0, hFsucc⟩ : ∃ F : ℕ → Set (List Bool × BHSec),
@@ -5465,16 +5450,16 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
         (∃ ε, BHSec.inCyl p₁.1 ε ∧ BHSec.inCyl p₂.1 ε) → p₁ = p₂) ∧
       (∀ ε, BHSec.inCyl w ε ↔ ∃ p ∈ refineByV n (w, W), BHSec.inCyl p.1 ε) := by
     intro n w W hblk hW
-    have hsp := BHSec.splitCyl_spec w (v_seq n)
+    have hsp := BHSec.zz0f w (v_seq n)
     refine ⟨?_, ?_, ?_⟩
     · rintro p ⟨u, hu, rfl⟩
       obtain ⟨s, hs⟩ := hsp.2.2.1 u hu
       have hdrop : u.drop w.length = s := by simp [hs]
-      refine ⟨?_, propLambda_strip hW _, fun x hx => ((W.mem_strip_bar_iff _ x).mp hx).1, hsp.2.2.2 u hu⟩
-      rw [hdrop, hs, ← BHSec.strip_append]
-      exact BHSec.isBlock_strip hblk s
+      refine ⟨?_, zz1z hW _, fun x hx => ((W.zz05 _ x).mp hx).1, hsp.2.2.2 u hu⟩
+      rw [hdrop, hs, ← BHSec.zz0t]
+      exact BHSec.zz12 hblk s
     · rintro p₁ ⟨u₁, hu₁, rfl⟩ p₂ ⟨u₂, hu₂, rfl⟩ hmeet
-      have heq := pairwise_inCyl_eq hsp.2.1 hu₁ hu₂ hmeet
+      have heq := zz1u hsp.2.1 hu₁ hu₂ hmeet
       subst heq; rfl
     · intro ε
       rw [hsp.1 ε]
@@ -5507,9 +5492,9 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
             ∃ p ∈ children n p0, BHSec.inCyl p.1 ε) := by
         intro ⟨w, U⟩ hp0
         obtain ⟨hUblk, hUlam⟩ := hvalid (w, U) hp0
-        let hEv := even_step_partition hUlam (fun hne => firstOf (A ∩ U.bar) hne) (fun hne => hfirst_mem _ hne)
-        let hOd := odd_step_partition hW_lam hUlam (hfirst_mem _ (propLambda_inter_B hUlam)).1
-          (hfirst_mem _ (propLambda_inter_B hUlam)).2
+        let hEv := zz16 hUlam (fun hne => firstOf (A ∩ U.bar) hne) (fun hne => hfirst_mem _ hne)
+        let hOd := zz19 hW_lam hUlam (hfirst_mem _ (zz0q hUlam)).1
+          (hfirst_mem _ (zz0q hUlam)).2
         let K0 := if Even n then hEv.choose else hOd.choose
         have hch_eq : children n (w, U) = ⋃ p ∈ K0, refineByV n (w ++ p.1, p.2) := by
           dsimp only [children, K0, hEv, hOd]; rw [dif_pos hUlam]
@@ -5527,15 +5512,15 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
           let η : ℕ → Bool := fun j => ε (w.length + j)
           dsimp only [K0]; split_ifs with hev
           · obtain ⟨p, hp, hη⟩ := hEv.choose_spec.2.2.1 η
-            exact ⟨p, hp, (BHSec.inCyl_append w p.1 ε).mpr ⟨hεw, hη⟩⟩
-          · let hneB := propLambda_inter_B hUlam
+            exact ⟨p, hp, (BHSec.zz0h w p.1 ε).mpr ⟨hεw, hη⟩⟩
+          · let hneB := zz0q hUlam
             let q := firstOf (U.carrier ∩ B) hneB
             have hq := hfirst_mem (U.carrier ∩ B) hneB
             have hη_ne : η ≠ bitsAt U.level q := by
               intro heq
-              have hqV : q ∈ V.carrier := (V.strip_carrier_subset w) (BHSec.isBlock_carrier_subset hUblk hq.1)
+              have hqV : q ∈ V.carrier := (V.zz08 w) (BHSec.zz0c hUblk hq.1)
               have hq_cyl : BHSec.inCyl w (bitsAt V.level q) :=
-                ((V.mem_strip_carrier_iff w q).mp (BHSec.isBlock_carrier_subset hUblk hq.1)).2
+                ((V.zz0a w q).mp (BHSec.zz0c hUblk hq.1)).2
               apply hnoB q ⟨hq.2, hqV⟩
               funext k
               by_cases hk : k < w.length
@@ -5545,27 +5530,27 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
                 have h1 : bitsAt V.level q k = bitsAt U.level q (k - w.length) := by unfold bitsAt; rw [hidx]
                 rw [h1, ← heq]; dsimp only [η]; congr 1; omega
             obtain ⟨p, hp, hη⟩ := hOd.choose_spec.2.2.1 η hη_ne
-            exact ⟨p, hp, (BHSec.inCyl_append w p.1 ε).mpr ⟨hεw, hη⟩⟩
+            exact ⟨p, hp, (BHSec.zz0h w p.1 ε).mpr ⟨hεw, hη⟩⟩
         have hK0_blkV : ∀ p ∈ K0, BHSec.IsBlock p.2 (V.strip (w ++ p.1)) := fun p hp => by
-          rw [← BHSec.strip_append]
-          exact BHSec.isBlock_trans (hK0_valid p hp).1 (BHSec.isBlock_strip hUblk p.1)
+          rw [← BHSec.zz0t]
+          exact BHSec.isBlock_trans (hK0_valid p hp).1 (BHSec.zz12 hUblk p.1)
         refine ⟨?_, ?_, ?_⟩
         · intro p hp
           rw [hch_eq] at hp; rcases mem_iUnion₂.mp hp with ⟨p1, hp1, hp2⟩
           have href := hrefine_spec n (w ++ p1.1) p1.2 (hK0_blkV p1 hp1) (hK0_valid p1 hp1).2
           obtain ⟨hblk, hlam, hbar, _⟩ := href.1 p hp2
           refine ⟨hblk, hlam, hbar.trans ?_, fun ε hε => ?_⟩
-          · exact Subset.trans (BHSec.isBlock_bar_subset (hK0_valid p1 hp1).1)
-              fun x hx => ((U.mem_strip_bar_iff p1.1 x).mp hx).1
-          · exact ((BHSec.inCyl_append w p1.1 ε).mp ((href.2.2 ε).mpr ⟨p, hp2, hε⟩)).1
+          · exact Subset.trans (BHSec.zz0w (hK0_valid p1 hp1).1)
+              fun x hx => ((U.zz05 p1.1 x).mp hx).1
+          · exact ((BHSec.zz0h w p1.1 ε).mp ((href.2.2 ε).mpr ⟨p, hp2, hε⟩)).1
         · intro p₁ hp₁ p₂ hp₂ ⟨ε, hε1, hε2⟩
           rw [hch_eq] at hp₁ hp₂
           rcases mem_iUnion₂.mp hp₁ with ⟨q₁, hq₁, hp₁'⟩
           rcases mem_iUnion₂.mp hp₂ with ⟨q₂, hq₂, hp₂'⟩
           have href1 := hrefine_spec n (w ++ q₁.1) q₁.2 (hK0_blkV q₁ hq₁) (hK0_valid q₁ hq₁).2
           have href2 := hrefine_spec n (w ++ q₂.1) q₂.2 (hK0_blkV q₂ hq₂) (hK0_valid q₂ hq₂).2
-          have hεq1 := (BHSec.inCyl_append w q₁.1 ε).mp ((href1.2.2 ε).mpr ⟨p₁, hp₁', hε1⟩)
-          have hεq2 := (BHSec.inCyl_append w q₂.1 ε).mp ((href2.2.2 ε).mpr ⟨p₂, hp₂', hε2⟩)
+          have hεq1 := (BHSec.zz0h w q₁.1 ε).mp ((href1.2.2 ε).mpr ⟨p₁, hp₁', hε1⟩)
+          have hεq2 := (BHSec.zz0h w q₂.1 ε).mp ((href2.2.2 ε).mpr ⟨p₂, hp₂', hε2⟩)
           have hq_eq : q₁ = q₂ := hK0_disj q₁ hq₁ q₂ hq₂ ⟨fun j => ε (w.length + j), hεq1.2, hεq2.2⟩
           subst hq_eq
           exact href1.2.1 p₁ hp₁' p₂ hp₂' ⟨ε, hε1, hε2⟩
@@ -5597,18 +5582,18 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
       ∃ x ∈ W.carrier, bitsAt V.level x = ε := by
     intro ε W wW hbW hεW
     let t : ℝ := ((W.lo : ℝ) + (W.hi : ℝ)) / 2
-    have ht_W : t ∈ Ioo (W.lo : ℝ) (W.hi : ℝ) := by dsimp only [t]; constructor <;> linarith [W.lo_lt_hi_real]
+    have ht_W : t ∈ Ioo (W.lo : ℝ) (W.hi : ℝ) := by dsimp only [t]; constructor <;> linarith [W.zz01]
     have ht_icc : t ∈ Icc (0 : ℝ) 1 := ⟨le_of_lt (lt_trans W.lo_pos_real ht_W.1),
-      le_of_lt (lt_trans ht_W.2 W.hi_lt_one_real)⟩
+      le_of_lt (lt_trans ht_W.2 W.zz03)⟩
     have ht_ioo : (⟨t, ht_icc⟩ : Icc (0 : ℝ) 1).1 ∈ Ioo (0 : ℝ) 1 :=
-      ⟨lt_trans W.lo_pos_real ht_W.1, lt_trans ht_W.2 W.hi_lt_one_real⟩
+      ⟨lt_trans W.lo_pos_real ht_W.1, lt_trans ht_W.2 W.zz03⟩
     let η : ℕ → Bool := fun j => ε (wW.length + j)
     let x := chart W.level η ⟨t, ht_icc⟩
-    have hxW : x ∈ W.carrier := by simp only [x, BHSec.carrier, mem_ofPred_eq, chart_coord_self]; exact ht_W
-    have hxVW : x ∈ (V.strip wW).carrier := BHSec.isBlock_carrier_subset hbW hxW
+    have hxW : x ∈ W.carrier := by simp only [x, BHSec.carrier, mem_ofPred_eq, zz02]; exact ht_W
+    have hxVW : x ∈ (V.strip wW).carrier := BHSec.zz0c hbW hxW
     refine ⟨x, hxW, ?_⟩
-    have hcylW := ((V.mem_strip_carrier_iff wW x).mp hxVW).2
-    have htail := bitsAt_chart W.level η ht_ioo
+    have hcylW := ((V.zz0a wW x).mp hxVW).2
+    have htail := zz18 W.level η ht_ioo
     funext k
     by_cases hk : k < wW.length
     · rw [hcylW k hk, hεW k hk]
@@ -5620,20 +5605,20 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
     intro n w
     let C : Set (ℕ → Bool) := (fun b => bitsAt V.level b) '' (B ∩ V.carrier)
     have hC_cnt : C.Countable := (hAB_cnt.mono (inter_subset_left.trans subset_union_right)).image _
-    obtain ⟨ε, hεw, hεC⟩ := exists_inCyl_avoiding_countable w hC_cnt
+    obtain ⟨ε, hεw, hεC⟩ := zz10 w hC_cnt
     have hnoB : ∀ b ∈ B ∩ V.carrier, bitsAt V.level b ≠ ε := fun b hb heq => hεC ⟨b, hb, heq⟩
     obtain ⟨p, hp, hεp⟩ := (hF_inv n).2.2 ε hnoB
     have hblk := ((hF_inv n).1 p hp).1
     obtain ⟨x, hxW, hbits⟩ := hmk_pt ε p.2 p.1 hblk hεp
-    have hxV : x ∈ V.carrier := (V.strip_carrier_subset p.1) (BHSec.isBlock_carrier_subset hblk hxW)
-    exact ⟨p, hp, x, (V.mem_strip_carrier_iff w x).mpr ⟨hxV, hbits.symm ▸ hεw⟩, hxW⟩
+    have hxV : x ∈ V.carrier := (V.zz08 p.1) (BHSec.zz0c hblk hxW)
+    exact ⟨p, hp, x, (V.zz0a w x).mpr ⟨hxV, hbits.symm ▸ hεw⟩, hxW⟩
   have hZstrip_meets_F : ∀ (n : ℕ) (p : List Bool × BHSec), p ∈ F n →
       ∀ (m : ℕ) (u : List Bool), ∃ q ∈ F m, ((p.2.strip u).carrier ∩ q.2.carrier).Nonempty := by
     intro n p hp m u
     have hblk := ((hF_inv n).1 p hp).1
     let C : Set (ℕ → Bool) := (fun b => bitsAt V.level b) '' (B ∩ V.carrier)
     have hC_cnt : C.Countable := (hAB_cnt.mono (inter_subset_left.trans subset_union_right)).image _
-    obtain ⟨ε, hεwu, hεC⟩ := exists_inCyl_avoiding_countable (p.1 ++ u) hC_cnt
+    obtain ⟨ε, hεwu, hεC⟩ := zz10 (p.1 ++ u) hC_cnt
     have hnoB : ∀ b ∈ B ∩ V.carrier, bitsAt V.level b ≠ ε := fun b hb heq => hεC ⟨b, hb, heq⟩
     obtain ⟨q, hq, hεq⟩ := (hF_inv m).2.2 ε hnoB
     have hqblk := ((hF_inv m).1 q hq).1
@@ -5654,44 +5639,44 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
         dsimp only [children] at hp2_ch
         rw [dif_pos hpm_valid.2] at hp2_ch
         rcases mem_iUnion₂.mp hp2_ch with ⟨p_mid, hp_mid, u_r, hu_r, hp2_eq⟩
-        have hsp := BHSec.splitCyl_spec (pm.1 ++ p_mid.1) (v_seq k)
+        have hsp := BHSec.zz0f (pm.1 ++ p_mid.1) (v_seq k)
         have hε_pm : BHSec.inCyl pm.1 ε := by
           have hfst : p₂.1 = u_r := congrArg Prod.fst hp2_eq
           have h1' : BHSec.inCyl u_r ε := hfst ▸ h2
-          exact ((BHSec.inCyl_append _ _ _).mp ((hsp.1 ε).mpr ⟨u_r, hu_r, h1'⟩)).1
+          exact ((BHSec.zz0h _ _ _).mp ((hsp.1 ε).mpr ⟨u_r, hu_r, h1'⟩)).1
         have hp2_sub_mid : p₂.2.carrier ⊆ p_mid.2.carrier := by
-          rw [hp2_eq]; exact p_mid.2.strip_carrier_subset _
+          rw [hp2_eq]; exact p_mid.2.zz08 _
         have hmid_blk : BHSec.IsBlock p_mid.2 (pm.2.strip p_mid.1) := by
           by_cases hev : Even k
           · rw [if_pos hev] at hp_mid
-            exact ((even_step_partition hpm_valid.2 (fun hne => firstOf (A ∩ pm.2.bar) hne)
+            exact ((zz16 hpm_valid.2 (fun hne => firstOf (A ∩ pm.2.bar) hne)
               (fun hne => hfirst_mem _ hne)).choose_spec.1 p_mid hp_mid).1
           · rw [if_neg hev] at hp_mid
-            exact ((odd_step_partition hW_lam hpm_valid.2
-              (hfirst_mem _ (propLambda_inter_B hpm_valid.2)).1
-              (hfirst_mem _ (propLambda_inter_B hpm_valid.2)).2).choose_spec.1 p_mid hp_mid).1
+            exact ((zz19 hW_lam hpm_valid.2
+              (hfirst_mem _ (zz0q hpm_valid.2)).1
+              (hfirst_mem _ (zz0q hpm_valid.2)).2).choose_spec.1 p_mid hp_mid).1
         have hmid_sub_pm : p_mid.2.carrier ⊆ pm.2.carrier :=
-          (BHSec.isBlock_carrier_subset hmid_blk).trans (pm.2.strip_carrier_subset _)
+          (BHSec.zz0c hmid_blk).trans (pm.2.zz08 _)
         exact hp2_sub_mid.trans (hmid_sub_pm.trans (ih hp₁ hpm h1 hε_pm))
-    have hεp : BHSec.inCyl p.1 ε := ((BHSec.inCyl_append p.1 u ε).mp hεwu).1
+    have hεp : BHSec.inCyl p.1 ε := ((BHSec.zz0h p.1 u ε).mp hεwu).1
     rcases le_total n m with hnm | hmn
     · have hsub := hdesc hnm hp hq hεp hεq
       obtain ⟨x, hxq, hbits⟩ := hmk_pt ε q.2 q.1 hqblk hεq
       have hxp : x ∈ p.2.carrier := hsub hxq
       have hxpu : x ∈ (p.2.strip u).carrier := by
-        rw [p.2.mem_strip_carrier_iff u x]
+        rw [p.2.zz0a u x]
         refine ⟨hxp, fun i hi => ?_⟩
         have hidx : p.2.level + i + 1 = V.level + (p.1.length + i) + 1 := by
           have : p.2.level = V.level + p.1.length := hblk.1; omega
         have h1 : bitsAt p.2.level x i = bitsAt V.level x (p.1.length + i) := by unfold bitsAt; rw [hidx]
         rw [h1, hbits]
-        exact ((BHSec.inCyl_append p.1 u ε).mp hεwu).2 i hi
+        exact ((BHSec.zz0h p.1 u ε).mp hεwu).2 i hi
       exact ⟨q, hq, x, hxpu, hxq⟩
     · have hsub := hdesc hmn hq hp hεq hεp
       have hblk_u : BHSec.IsBlock (p.2.strip u) (V.strip (p.1 ++ u)) := by
-        rw [← BHSec.strip_append]; exact BHSec.isBlock_strip hblk u
+        rw [← BHSec.zz0t]; exact BHSec.zz12 hblk u
       obtain ⟨x, hxpu, _⟩ := hmk_pt ε (p.2.strip u) (p.1 ++ u) hblk_u hεwu
-      exact ⟨q, hq, x, hxpu, hsub (p.2.strip_carrier_subset u hxpu)⟩
+      exact ⟨q, hq, x, hxpu, hsub (p.2.zz08 u hxpu)⟩
   -- Step 5: Build T via lem3_build_T_from_F!
   obtain ⟨T, hT_sep, hT_sub_Vbar, hPropB⟩ := lem3_build_T_from_F V F
     (fun n p hp => ((hF_inv n).1 p hp).1) (fun n => (hF_inv n).2.1) hstrip_meets_F hZstrip_meets_F
@@ -5704,15 +5689,15 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
     have hnoB : ∀ b ∈ B ∩ V.carrier, bitsAt V.level b ≠ ε := by
       intro b ⟨hbB, hbV⟩ heq
       apply hAB_comp p hpA b hbB
-      refine ⟨V.level, ε, ⟨⟨p.1 V.level, bh_mem_Icc p V.level⟩, chart_bitsAt V.level p⟩,
+      refine ⟨V.level, ε, ⟨⟨p.1 V.level, bh_mem_Icc p V.level⟩, zz0d V.level p⟩,
         ⟨⟨b.1 V.level, bh_mem_Icc b V.level⟩, ?_⟩⟩
-      rw [← heq]; exact chart_bitsAt V.level b
+      rw [← heq]; exact zz0d V.level b
     have hexF : ∀ n, ∃ q ∈ F n, BHSec.inCyl q.1 ε := fun n => (hF_inv n).2.2 ε hnoB
     obtain ⟨qseq, hq_mem, hq_cyl⟩ : ∃ qseq : ℕ → List Bool × BHSec,
         (∀ n, qseq n ∈ F n) ∧ (∀ n, BHSec.inCyl (qseq n).1 ε) :=
       ⟨fun n => (hexF n).choose, fun n => (hexF n).choose_spec.1, fun n => (hexF n).choose_spec.2⟩
     have hp_in_qbar : ∀ n, p ∈ (qseq n).2.bar := fun n =>
-      hPropB n (qseq n) (hq_mem n) ⟨(V.mem_strip_bar_iff (qseq n).1 p).mpr ⟨hpV, hq_cyl n⟩, hpT⟩
+      hPropB n (qseq n) (hq_mem n) ⟨(V.zz05 (qseq n).1 p).mpr ⟨hpV, hq_cyl n⟩, hpT⟩
     have hne_A : ∀ n, (A ∩ (qseq n).2.bar).Nonempty := fun n => ⟨p, hpA, hp_in_qbar n⟩
     have hq_step : ∀ n, (qseq (n + 1)).2.bar ⊆ (qseq n).2.bar ∧
         (Even n → firstOf (A ∩ (qseq n).2.bar) (hne_A n) ∉ (qseq (n + 1)).2.bar) := by
@@ -5723,28 +5708,28 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
       dsimp only [children] at hch
       rw [dif_pos hpm_valid.2] at hch
       rcases mem_iUnion₂.mp hch with ⟨p_mid, hp_mid, u_r, hu_r, hq_eq⟩
-      have hsp := BHSec.splitCyl_spec (pm.1 ++ p_mid.1) (v_seq n)
+      have hsp := BHSec.zz0f (pm.1 ++ p_mid.1) (v_seq n)
       have hε_pm : BHSec.inCyl pm.1 ε := by
         have hfst : (qseq (n + 1)).1 = u_r := congrArg Prod.fst hq_eq
         have h1 : BHSec.inCyl u_r ε := hfst ▸ hq_cyl (n + 1)
-        exact ((BHSec.inCyl_append _ _ _).mp ((hsp.1 ε).mpr ⟨u_r, hu_r, h1⟩)).1
+        exact ((BHSec.zz0h _ _ _).mp ((hsp.1 ε).mpr ⟨u_r, hu_r, h1⟩)).1
       have hpm_eq : pm = qseq n := (hF_inv n).2.1 pm hpm (qseq n) (hq_mem n) ⟨ε, hε_pm, hq_cyl n⟩
       subst hpm_eq
       have hsub1 : (qseq (n + 1)).2.bar ⊆ p_mid.2.bar := by
-        rw [hq_eq]; exact fun x hx => ((p_mid.2.mem_strip_bar_iff _ x).mp hx).1
+        rw [hq_eq]; exact fun x hx => ((p_mid.2.zz05 _ x).mp hx).1
       have hmid_blk : BHSec.IsBlock p_mid.2 ((qseq n).2.strip p_mid.1) := by
         by_cases hev : Even n
         · rw [if_pos hev] at hp_mid
-          exact ((even_step_partition hpm_valid.2 (fun hne => firstOf (A ∩ (qseq n).2.bar) hne)
+          exact ((zz16 hpm_valid.2 (fun hne => firstOf (A ∩ (qseq n).2.bar) hne)
             (fun hne => hfirst_mem _ hne)).choose_spec.1 p_mid hp_mid).1
         · rw [if_neg hev] at hp_mid
-          exact ((odd_step_partition hW_lam hpm_valid.2
-            (hfirst_mem _ (propLambda_inter_B hpm_valid.2)).1
-            (hfirst_mem _ (propLambda_inter_B hpm_valid.2)).2).choose_spec.1 p_mid hp_mid).1
-      refine ⟨hsub1.trans (Subset.trans (BHSec.isBlock_bar_subset hmid_blk)
-          (fun x hx => (((qseq n).2.mem_strip_bar_iff _ x).mp hx).1)), fun hev hmem => ?_⟩
+          exact ((zz19 hW_lam hpm_valid.2
+            (hfirst_mem _ (zz0q hpm_valid.2)).1
+            (hfirst_mem _ (zz0q hpm_valid.2)).2).choose_spec.1 p_mid hp_mid).1
+      refine ⟨hsub1.trans (Subset.trans (BHSec.zz0w hmid_blk)
+          (fun x hx => (((qseq n).2.zz05 _ x).mp hx).1)), fun hev hmem => ?_⟩
       rw [if_pos hev] at hp_mid
-      exact (even_step_partition hpm_valid.2 (fun hne => firstOf (A ∩ (qseq n).2.bar) hne)
+      exact (zz16 hpm_valid.2 (fun hne => firstOf (A ∩ (qseq n).2.bar) hne)
         (fun hne => hfirst_mem _ hne)).choose_spec.2.2.2 (hne_A n) p_mid hp_mid (hsub1 hmem)
     have hidx_grow : ∀ k : ℕ, k ≤ idx (firstOf (A ∩ (qseq (2 * k)).2.bar) (hne_A (2 * k))) := by
       intro k
@@ -5802,7 +5787,7 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
     obtain ⟨n, hn⟩ := hv_surj w
     let C : Set (ℕ → Bool) := (fun b => bitsAt V.level b) '' (B ∩ V.carrier)
     have hC_cnt : C.Countable := (hAB_cnt.mono (inter_subset_left.trans subset_union_right)).image _
-    obtain ⟨ε, hεw, hεC⟩ := exists_inCyl_avoiding_countable w hC_cnt
+    obtain ⟨ε, hεw, hεC⟩ := zz10 w hC_cnt
     have hnoB : ∀ b ∈ B ∩ V.carrier, bitsAt V.level b ≠ ε := fun b hb heq => hεC ⟨b, hb, heq⟩
     obtain ⟨p₁, hp₁, hε1⟩ := (hF_inv (n + 1)).2.2 ε hnoB
     have hp1_sub_w : ∀ η, BHSec.inCyl p₁.1 η → BHSec.inCyl w η := by
@@ -5812,7 +5797,7 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
       dsimp only [children] at hch
       rw [dif_pos hpm_valid.2] at hch
       rcases mem_iUnion₂.mp hch with ⟨p_mid, _, u_r, hu_r, hp1_eq⟩
-      have hdec := (BHSec.splitCyl_spec (pm.1 ++ p_mid.1) (v_seq n)).2.2.2 u_r hu_r
+      have hdec := (BHSec.zz0f (pm.1 ++ p_mid.1) (v_seq n)).2.2.2 u_r hu_r
       rw [hn] at hdec
       have hfst : p₁.1 = u_r := congrArg Prod.fst hp1_eq
       rcases hdec with hsub | hdisj
@@ -5838,24 +5823,24 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
         dsimp only [children] at hch
         rw [dif_pos hpm_valid.2] at hch
         rcases mem_iUnion₂.mp hch with ⟨p_mid, _, u_r, hu_r, hpW_eq⟩
-        have hsp := BHSec.splitCyl_spec (pm.1 ++ p_mid.1) (v_seq (n + 1))
+        have hsp := BHSec.zz0f (pm.1 ++ p_mid.1) (v_seq (n + 1))
         have hfst : pW.1 = u_r := congrArg Prod.fst hpW_eq
         have hε_pm : BHSec.inCyl pm.1 ε :=
-          ((BHSec.inCyl_append _ _ _).mp ((hsp.1 ε).mpr ⟨u_r, hu_r, hfst ▸ hεW⟩)).1
+          ((BHSec.zz0h _ _ _).mp ((hsp.1 ε).mpr ⟨u_r, hu_r, hfst ▸ hεW⟩)).1
         have hpm_eq := (hF_inv (n + 1)).2.1 pm hpm p₁ hp₁ ⟨ε, hε_pm, hε1⟩
         subst hpm_eq
         intro η hη
-        have h2 : BHSec.inCyl pm.1 η := ((BHSec.inCyl_append _ _ _).mp ((hsp.1 η).mpr ⟨u_r, hu_r, hfst ▸ hη⟩)).1
+        have h2 : BHSec.inCyl pm.1 η := ((BHSec.zz0h _ _ _).mp ((hsp.1 η).mpr ⟨u_r, hu_r, hfst ▸ hη⟩)).1
         exact hp1_sub_w η h2
     have hpW_lam := ((hF_inv m).1 pW hpW).2
-    let hneB := propLambda_inter_B hpW_lam
+    let hneB := zz0q hpW_lam
     let q := firstOf (pW.2.carrier ∩ B) hneB
     have hq := hfirst_mem (pW.2.carrier ∩ B) hneB
     have hq_notS : q ∈ Sᶜ := fun h => disjoint_left.mp hSB h hq.2
     obtain ⟨i, hi_sub⟩ := exists_bhBall_subset_of_isOpen hS.1.isOpen_compl hq_notS
-    obtain ⟨p_mid, hp_mid, hmid_ball⟩ := (odd_step_partition hW_lam hpW_lam hq.1 hq.2).choose_spec.2.2.2 i
-    have hsp := BHSec.splitCyl_spec (pW.1 ++ p_mid.1) (v_seq m)
-    obtain ⟨u_r, hu_r, _⟩ := (hsp.1 (prependWord (pW.1 ++ p_mid.1) (fun _ => false))).mp (BHSec.inCyl_prepend _ _)
+    obtain ⟨p_mid, hp_mid, hmid_ball⟩ := (zz19 hW_lam hpW_lam hq.1 hq.2).choose_spec.2.2.2 i
+    have hsp := BHSec.zz0f (pW.1 ++ p_mid.1) (v_seq m)
+    obtain ⟨u_r, hu_r, _⟩ := (hsp.1 (prependWord (pW.1 ++ p_mid.1) (fun _ => false))).mp (BHSec.zz1b _ _)
     let pZ : List Bool × BHSec := (u_r, p_mid.2.strip (u_r.drop (pW.1 ++ p_mid.1).length))
     have hpZ_mem : pZ ∈ F (m + 1) := by
       rw [hFsucc m]
@@ -5864,17 +5849,17 @@ lemma rudin_lemma3 {A B : Set BH} (_hAB_disj : Disjoint A B)
       exact mem_iUnion₂.mpr ⟨p_mid, hp_mid, u_r, hu_r, rfl⟩
     have hpZ_sub_w : ∀ η, BHSec.inCyl pZ.1 η → BHSec.inCyl w η := fun η hη => by
       have h1 : BHSec.inCyl (pW.1 ++ p_mid.1) η := (hsp.1 η).mpr ⟨u_r, hu_r, hη⟩
-      exact hpW_sub_w η ((BHSec.inCyl_append _ _ _).mp h1).1
+      exact hpW_sub_w η ((BHSec.zz0h _ _ _).mp h1).1
     obtain ⟨u, hu_eq⟩ := inCyl_prefix_of_subset hpZ_sub_w
     refine ⟨u, disjoint_left.mpr fun x ⟨hxVp, hxT⟩ hxS => ?_⟩
-    rw [BHSec.strip_append, ← hu_eq] at hxVp
-    have hcyl_Z : BHSec.inCyl pZ.1 (bitsAt V.level x) := ((Vplus.mem_strip_carrier_iff pZ.1 x).mp hxVp).2
-    have hx_Vstrip : x ∈ (V.strip pZ.1).bar := (V.mem_strip_bar_iff pZ.1 x).mpr ⟨hT_sub_Vbar hxT, hcyl_Z⟩
+    rw [BHSec.zz0t, ← hu_eq] at hxVp
+    have hcyl_Z : BHSec.inCyl pZ.1 (bitsAt V.level x) := ((Vplus.zz0a pZ.1 x).mp hxVp).2
+    have hx_Vstrip : x ∈ (V.strip pZ.1).bar := (V.zz05 pZ.1 x).mpr ⟨hT_sub_Vbar hxT, hcyl_Z⟩
     have hx_pZ : x ∈ pZ.2.bar := hPropB (m + 1) pZ hpZ_mem ⟨hx_Vstrip, hxT⟩
-    have hx_mid : x ∈ p_mid.2.bar := ((p_mid.2.mem_strip_bar_iff _ x).mp hx_pZ).1
+    have hx_mid : x ∈ p_mid.2.bar := ((p_mid.2.zz05 _ x).mp hx_pZ).1
     exact hi_sub (hmid_ball hx_mid) hxS
   obtain ⟨w_out, hdisj_out⟩ := rudin_lemma2 hT_sub_Vp hlem2_hyp hU
-  exact ⟨U.strip w_out, U.strip_carrier_subset w_out, inG_strip hU w_out, hdisj_out⟩
+  exact ⟨U.strip w_out, U.zz08 w_out, inG_strip hU w_out, hdisj_out⟩
 
 /- Section 6: Transfinite recursion under CH and main theorem -/
 
@@ -5904,11 +5889,11 @@ lemma rudin_case2iib_avoidable {A B : Set BH} {W : BHSec}
         obtain ⟨w, hdisj_w⟩ := rudin_lemma2 (inter_subset_left : Wi.carrier ∩ closure B ⊆ Wi.carrier) hWi hU₀
         obtain ⟨V, hVU1, hVinG, hrest⟩ := ih (fun Wj hWj => hL' Wj (List.mem_cons_of_mem Wi hWj))
           (U₀.strip w) (inG_strip hU₀ w)
-        refine ⟨V, hVU1.trans (U₀.strip_carrier_subset w), hVinG, fun Wj hWj => ?_⟩
+        refine ⟨V, hVU1.trans (U₀.zz08 w), hVinG, fun Wj hWj => ?_⟩
         rw [List.mem_cons] at hWj
         rcases hWj with rfl | hmem
         · have hVbar : V.bar ⊆ (U₀.strip w).bar := by
-            rw [← V.closure_carrier, ← (U₀.strip w).closure_carrier]; exact closure_mono hVU1
+            rw [← V.zz13, ← (U₀.strip w).zz13]; exact closure_mono hVU1
           exact hdisj_w.mono_left (inter_subset_inter_right S hVbar)
         · exact hrest Wj hmem
     obtain ⟨V, hVU, hVinG, hall_disj⟩ := hind L hall U hU
@@ -5924,11 +5909,11 @@ lemma rudin_case2iib_avoidable {A B : Set BH} {W : BHSec}
     rcases hall with ⟨Wi, hWiL, w₀, hall_hit⟩
     have hWiW : Wi.carrier ⊆ W.carrier := (hL_sub Wi hWiL).1
     have hWiU : Wi.carrier ⊆ U.carrier := (hL_sub Wi hWiL).2
-    obtain ⟨_, uW, _, hWi_blk⟩ := BHSec.subsec_eq_block_of_strip hWiW
+    obtain ⟨_, uW, _, hWi_blk⟩ := BHSec.zz0l hWiW
     let X := Wi.strip w₀
     have hX_blk_W : BHSec.IsBlock X (W.strip (uW ++ w₀)) := by
-      rw [← BHSec.strip_append]; exact BHSec.isBlock_strip hWi_blk w₀
-    have hX_sub_U : X.carrier ⊆ U.carrier := (Wi.strip_carrier_subset w₀).trans hWiU
+      rw [← BHSec.zz0t]; exact BHSec.zz12 hWi_blk w₀
+    have hX_sub_U : X.carrier ⊆ U.carrier := (Wi.zz08 w₀).trans hWiU
     have hX_hits : ∀ u : List Bool, ((X.strip u).carrier ∩ S).Nonempty := by
       intro u
       have hnd := hall_hit u
@@ -5940,22 +5925,22 @@ lemma rudin_case2iib_avoidable {A B : Set BH} {W : BHSec}
       have hXS : (X.carrier ∩ S).Nonempty := by simpa [X.strip_nil] using hX_hits []
       exact (hScan X hXS).1
     rcases hXD_ne with ⟨pD, hpDX, hpDD⟩
-    obtain ⟨L_sec, _, _, _, hL_sub_XD⟩ := BHSec.exists_sec_bar_subset_of_mem_open
-      (X.ne_bhZero_of_mem_bar (X.carrier_subset_bar hpDX)) (X.isOpen_carrier.inter hDo) ⟨hpDX, hpDD⟩ 0 zero_lt_one
-    obtain ⟨_, w₁, _, hL_blk⟩ := BHSec.subsec_eq_block_of_strip
-      (fun x hx => (hL_sub_XD (L_sec.carrier_subset_bar hx)).1)
+    obtain ⟨L_sec, _, _, _, hL_sub_XD⟩ := BHSec.zz0e
+      (X.zz1w (X.zz0j hpDX)) (X.isOpen_carrier.inter hDo) ⟨hpDX, hpDD⟩ 0 zero_lt_one
+    obtain ⟨_, w₁, _, hL_blk⟩ := BHSec.zz0l
+      (fun x hx => (hL_sub_XD (L_sec.zz0j hx)).1)
     let Y := X.strip w₁
     have hYE_ne : (Y.carrier ∩ E).Nonempty := (hScan Y (hX_hits w₁)).2
     rcases hYE_ne with ⟨pE, hpEY, hpEE⟩
-    obtain ⟨N_sec, _, _, _, hN_sub_YE⟩ := BHSec.exists_sec_bar_subset_of_mem_open
-      (Y.ne_bhZero_of_mem_bar (Y.carrier_subset_bar hpEY)) (Y.isOpen_carrier.inter hEo) ⟨hpEY, hpEE⟩ 0 zero_lt_one
-    obtain ⟨_, w₂, _, hN_blk⟩ := BHSec.subsec_eq_block_of_strip
-      (fun x hx => (hN_sub_YE (N_sec.carrier_subset_bar hx)).1)
+    obtain ⟨N_sec, _, _, _, hN_sub_YE⟩ := BHSec.zz0e
+      (Y.zz1w (Y.zz0j hpEY)) (Y.isOpen_carrier.inter hEo) ⟨hpEY, hpEE⟩ 0 zero_lt_one
+    obtain ⟨_, w₂, _, hN_blk⟩ := BHSec.zz0l
+      (fun x hx => (hN_sub_YE (N_sec.zz0j hx)).1)
     let Z := Y.strip w₂
     let L' := L_sec.strip w₂
-    have hL'_blk : BHSec.IsBlock L' Z := BHSec.isBlock_strip hL_blk w₂
+    have hL'_blk : BHSec.IsBlock L' Z := BHSec.zz12 hL_blk w₂
     have hL'_D : L'.bar ⊆ D := fun x hx =>
-      (hL_sub_XD ((L_sec.mem_strip_bar_iff w₂ x).mp hx).1).2
+      (hL_sub_XD ((L_sec.zz05 w₂ x).mp hx).1).2
     have hN_E : N_sec.bar ⊆ E := fun x hx => (hN_sub_YE hx).2
     have hdisj_LN : L'.hi < N_sec.lo ∨ N_sec.hi < L'.lo := by
       by_contra hno; push Not at hno
@@ -5968,12 +5953,12 @@ lemma rudin_case2iib_avoidable {A B : Set BH} {W : BHSec}
       let pt := chart Z.level (fun _ => false) ⟨(t_q : ℝ), ht_icc⟩
       have hptL : pt ∈ L'.bar := by
         change (L'.lo : ℝ) ≤ pt.1 L'.level ∧ pt.1 L'.level ≤ L'.hi
-        rw [hL'_blk.1, chart_coord_self]
+        rw [hL'_blk.1, zz02]
         exact ⟨Rat.cast_le.mpr (le_max_left L'.lo N_sec.lo),
           Rat.cast_le.mpr (le_trans ht_le (min_le_left L'.hi N_sec.hi))⟩
       have hptN : pt ∈ N_sec.bar := by
         change (N_sec.lo : ℝ) ≤ pt.1 N_sec.level ∧ pt.1 N_sec.level ≤ N_sec.hi
-        rw [hN_blk.1, chart_coord_self]
+        rw [hN_blk.1, zz02]
         exact ⟨Rat.cast_le.mpr (le_max_right L'.lo N_sec.lo),
           Rat.cast_le.mpr (le_trans ht_le (min_le_right L'.hi N_sec.hi))⟩
       exact disjoint_left.mp hDE (hL'_D hptL) (hN_E hptN)
@@ -5993,10 +5978,10 @@ lemma rudin_case2iib_avoidable {A B : Set BH} {W : BHSec}
           ⟨rfl, le_trans hL'_blk.2.1 (le_of_lt L'.hlt), le_trans (le_of_lt N_sec.hlt) hN_blk.2.2⟩
         have hQe0 : Q.end0 ⊆ D := fun x hx => hL'_D (by
           change (L'.lo : ℝ) ≤ x.1 L'.level ∧ x.1 L'.level ≤ L'.hi
-          rw [hL'_blk.1, show x.1 Z.level = (L'.hi : ℝ) from hx]; exact ⟨le_of_lt L'.lo_lt_hi_real, le_rfl⟩)
+          rw [hL'_blk.1, show x.1 Z.level = (L'.hi : ℝ) from hx]; exact ⟨le_of_lt L'.zz01, le_rfl⟩)
         have hQe1 : Q.end1 ⊆ E := fun x hx => hN_E (by
           change (N_sec.lo : ℝ) ≤ x.1 N_sec.level ∧ x.1 N_sec.level ≤ N_sec.hi
-          rw [hN_blk.1, show x.1 Z.level = (N_sec.lo : ℝ) from hx]; exact ⟨le_rfl, le_of_lt N_sec.lo_lt_hi_real⟩)
+          rw [hN_blk.1, show x.1 Z.level = (N_sec.lo : ℝ) from hx]; exact ⟨le_rfl, le_of_lt N_sec.zz01⟩)
         refine ⟨Q, hQ_blk, disjoint_left.mpr fun x hxS hxE => ?_, D, E, hDo, hEo, hDE,
           fun x hx => by rw [← hScov]; exact hx.2, hQe0, hQe1⟩
         have hmem : x ∈ D ∪ E := hxE.imp (fun h => hQe0 h) (fun h => hQe1 h)
@@ -6014,10 +5999,10 @@ lemma rudin_case2iib_avoidable {A B : Set BH} {W : BHSec}
           ⟨rfl, le_trans hN_blk.2.1 (le_of_lt N_sec.hlt), le_trans (le_of_lt L'.hlt) hL'_blk.2.2⟩
         have hQe0 : Q.end0 ⊆ E := fun x hx => hN_E (by
           change (N_sec.lo : ℝ) ≤ x.1 N_sec.level ∧ x.1 N_sec.level ≤ N_sec.hi
-          rw [hN_blk.1, show x.1 Z.level = (N_sec.hi : ℝ) from hx]; exact ⟨le_of_lt N_sec.lo_lt_hi_real, le_rfl⟩)
+          rw [hN_blk.1, show x.1 Z.level = (N_sec.hi : ℝ) from hx]; exact ⟨le_of_lt N_sec.zz01, le_rfl⟩)
         have hQe1 : Q.end1 ⊆ D := fun x hx => hL'_D (by
           change (L'.lo : ℝ) ≤ x.1 L'.level ∧ x.1 L'.level ≤ L'.hi
-          rw [hL'_blk.1, show x.1 Z.level = (L'.lo : ℝ) from hx]; exact ⟨le_rfl, le_of_lt L'.lo_lt_hi_real⟩)
+          rw [hL'_blk.1, show x.1 Z.level = (L'.lo : ℝ) from hx]; exact ⟨le_rfl, le_of_lt L'.zz01⟩)
         refine ⟨Q, hQ_blk, disjoint_left.mpr fun x hxS hxE => ?_, E, D, hEo, hDo, hDE.symm,
           fun x hx => by have : x ∈ Sᶜ := hx.2; rw [hScov] at this; exact this.symm, hQe0, hQe1⟩
         have hmem : x ∈ D ∪ E := (hxE.imp (fun h => hQe0 h) (fun h => hQe1 h)).symm
@@ -6025,8 +6010,8 @@ lemma rudin_case2iib_avoidable {A B : Set BH} {W : BHSec}
     rcases hexQ with ⟨Q, hQ_blk_Z, hQ_inG⟩
     have hZ_blk_W : BHSec.IsBlock Z (W.strip ((uW ++ w₀) ++ (w₁ ++ w₂))) := by
       change BHSec.IsBlock ((X.strip w₁).strip w₂) (W.strip ((uW ++ w₀) ++ (w₁ ++ w₂)))
-      rw [BHSec.strip_append X w₁ w₂, ← BHSec.strip_append W (uW ++ w₀) (w₁ ++ w₂)]
-      exact BHSec.isBlock_strip hX_blk_W (w₁ ++ w₂)
+      rw [BHSec.zz0t X w₁ w₂, ← BHSec.zz0t W (uW ++ w₀) (w₁ ++ w₂)]
+      exact BHSec.zz12 hX_blk_W (w₁ ++ w₂)
     have hQ_blk_W : BHSec.IsBlock Q (W.strip ((uW ++ w₀) ++ (w₁ ++ w₂))) :=
       BHSec.isBlock_trans hQ_blk_Z hZ_blk_W
     obtain ⟨hSQ_sep, hSQ_inG⟩ := inG_of_block hScl hQ_inG hQ_blk_W
@@ -6039,8 +6024,8 @@ lemma rudin_case2iib_avoidable {A B : Set BH} {W : BHSec}
     rcases hexJ with ⟨J, hJ_inG, hJ_disj_B⟩
     obtain ⟨V, hVJ, hVQ, hV_inG⟩ := exists_inG_subset_inter hScl hQ_inG hJ_inG
     have hQ_sub_U : Q.carrier ⊆ U.carrier :=
-      (BHSec.isBlock_carrier_subset hQ_blk_Z).trans
-        ((Y.strip_carrier_subset w₂).trans ((X.strip_carrier_subset w₁).trans hX_sub_U))
+      (BHSec.zz0c hQ_blk_Z).trans
+        ((Y.zz08 w₂).trans ((X.zz08 w₁).trans hX_sub_U))
     refine ⟨V, hVQ.trans hQ_sub_U, hV_inG, disjoint_left.mpr fun x ⟨hxS, hxVbar⟩ ⟨_, hxclB⟩ => ?_⟩
     have hxV : x ∈ V.carrier := by
       rw [V.bar_eq_carrier_union_ends] at hxVbar
@@ -6151,7 +6136,7 @@ def stepState (x : FamB ⊕ FamS) (st : RudinState) : RudinState :=
       else
         have hK_prop : ∀ E ∈ st.K, (∃ q : BH, E = compSet q) ∨ GAvd S E := fun E hE =>
           (hst.2.2.2.2.2.1 S hS E hE).resolve_left hmeet
-        let p := (rudin_lemma1 (canSep_isSepSet hS) hst.2.2.2.1 hK_prop).choose
+        let p := (rudin_lemma1 (zz1s hS) hst.2.2.2.1 hK_prop).choose
         { A := st.A ∪ {p}
           Z := st.Z ∪ (compSet p \ {p})
           K := st.K ∪ {compSet p} }
@@ -6216,8 +6201,8 @@ lemma validState_stepState (x : FamB ⊕ FamS) {st : RudinState} (hst : ValidSta
     · exact ⟨hH1, hH2, hH3, hH4, hZcov, hH5, hZ0⟩
     · have hK_prop : ∀ E ∈ st.K, (∃ q : BH, E = compSet q) ∨ GAvd S E := fun E hE =>
         (hH5 S hS E hE).resolve_left hmeet
-      set p := (rudin_lemma1 (canSep_isSepSet hS) hH4 hK_prop).choose
-      have hp_spec := (rudin_lemma1 (canSep_isSepSet hS) hH4 hK_prop).choose_spec
+      set p := (rudin_lemma1 (zz1s hS) hH4 hK_prop).choose
+      have hp_spec := (rudin_lemma1 (zz1s hS) hH4 hK_prop).choose_spec
       have hp_notZ : p ∉ st.Z := fun hpZ => by
         rcases mem_iUnion₂.mp (hZcov hpZ) with ⟨E, hE, hpE⟩
         exact hp_spec.2 E hE hpE
@@ -6295,7 +6280,7 @@ lemma validState_stepState (x : FamB ⊕ FamS) {st : RudinState} (hst : ValidSta
             · exact Or.inr (Or.inr havd)
           · exact Or.inr (Or.inl ⟨p, rfl⟩)
           · have hSB : Disjoint S B := disjoint_left.mpr fun y hyS hyB => hmeet ⟨y, hyS, Or.inr hyB⟩
-            exact Or.inr (Or.inr (hT_spec.2.2 S (canSep_isSepSet hS) hSB))
+            exact Or.inr (Or.inr (hT_spec.2.2 S (zz1s hS) hSB))
     · have hexW : ∃ W : BHSec, (W.carrier ∩ B).Nonempty ∧ ∀ w : List Bool, ¬ propLambda A B (W.strip w) := by
         push Not at hlam; exact hlam
       set W := hexW.choose
@@ -6329,7 +6314,7 @@ lemma stepState_meets_canSep (S : FamS) {st : RudinState} (hst : ValidState st) 
   · exact hmeet
   · have hK_prop : ∀ E ∈ st.K, (∃ q : BH, E = compSet q) ∨ GAvd S E := fun E hE =>
       (hst.2.2.2.2.2.1 S hS E hE).resolve_left hmeet
-    exact ⟨_, (rudin_lemma1 (canSep_isSepSet hS) hst.2.2.2.1 hK_prop).choose_spec.1, Or.inr rfl⟩
+    exact ⟨_, (rudin_lemma1 (zz1s hS) hst.2.2.2.1 hK_prop).choose_spec.1, Or.inr rfl⟩
 
 /-- Main theorem inside `BH` under CH. -/
 lemma rudin_exists_on_BH (hCH : (ℵ₁ : Cardinal.{0}) = 𝔠) :
@@ -6473,7 +6458,7 @@ lemma rudin_exists_on_BH (hCH : (ℵ₁ : Cardinal.{0}) = 𝔠) :
   -- Step 6: Prove (M \ N).Countable!
   have hclN_univ : closure N = univ := by
     by_contra hne
-    obtain ⟨m, η, hsub⟩ := proper_subcontinuum_subset_fiber isClosed_closure hN_conn.closure hne
+    obtain ⟨m, η, hsub⟩ := zz1a isClosed_closure hN_conn.closure hne
     rcases hN_nt with ⟨x, hxN, y, hyN, hxy⟩
     exact hxy (hM_comp x (hNM hxN) y (hNM hyN) ⟨m, η, hsub (subset_closure hxN), hsub (subset_closure hyN)⟩)
   by_contra huncnt
@@ -6621,15 +6606,15 @@ theorem OMA.solution : type_of% @Erdos910.erdos_910.variants.rudin_CH := by
     intro c hc0 hc1
     let S : Set Erdos910RudinCH.BH := {x | x.1 0 = c}
     have hS : Erdos910RudinCH.IsSepSet S := by
-      refine ⟨isClosed_eq (Erdos910RudinCH.continuous_bhCoord 0) continuous_const,
+      refine ⟨isClosed_eq (Erdos910RudinCH.zz07 0) continuous_const,
         {x | x.1 0 < c}, {x | c < x.1 0},
-        isOpen_lt (Erdos910RudinCH.continuous_bhCoord 0) continuous_const,
-        isOpen_lt continuous_const (Erdos910RudinCH.continuous_bhCoord 0),
+        isOpen_lt (Erdos910RudinCH.zz07 0) continuous_const,
+        isOpen_lt continuous_const (Erdos910RudinCH.zz07 0),
         disjoint_left.mpr fun x h1 h2 => lt_asymm (show x.1 0 < c from h1) (show c < x.1 0 from h2),
         ⟨Erdos910RudinCH.chart 0 (fun _ => false) ⟨0, le_rfl, zero_le_one⟩,
-          by simp [Erdos910RudinCH.chart_coord_self, hc0]⟩,
+          by simp [Erdos910RudinCH.zz02, hc0]⟩,
         ⟨Erdos910RudinCH.chart 0 (fun _ => false) ⟨1, zero_le_one, le_rfl⟩,
-          by simp [Erdos910RudinCH.chart_coord_self, hc1]⟩, ?_⟩
+          by simp [Erdos910RudinCH.zz02, hc1]⟩, ?_⟩
       ext x; simp only [S, mem_compl_iff, mem_union, mem_ofPred_eq]; exact ne_iff_lt_or_gt
     exact hM_sep S hS
   obtain ⟨x₁, hx₁M, hx₁0⟩ := hM_hit (1 / 3) (by norm_num) (by norm_num)

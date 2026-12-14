@@ -1,156 +1,141 @@
 import OMAStatements.S_mo_292132
-import Mathlib
 
-open HopfAlgebra Bialgebra
-open scoped TensorProduct
+open scoped BigOperators TensorProduct
 
-private abbrev CounterH : Type := AddMonoidAlgebra ℂ (ZMod 4)
+namespace OMA.P_mo_292132
 
-private lemma eq_zero_of_mul_star_eq_zero
-    {H : Type} [Ring H] [HopfAlgebra ℂ H] [StarRing H] [StarModule ℂ H]
-    {n : ℕ} (b : Module.Basis (Fin n) ℂ H)
-    (hcyc : OMA.S_mo_292132.IsCyclic (OMA.S_mo_292132.mulStarConstants b))
-    {x : H} (hx : x * star x = 0) : x = 0 := by
-  let S : H → H → H → ℂ := fun u v w =>
-    ∑ i : Fin n, ∑ j : Fin n, ∑ k : Fin n,
-      star (b.repr u i) * star (b.repr v j) * star (b.repr w k) *
-        OMA.S_mo_292132.mulStarConstants b i j k
-  have hrepr : ∀ u v : H, ∀ k : Fin n,
-      b.repr (star (u * v)) k =
-        ∑ i : Fin n, ∑ j : Fin n,
-          star (b.repr u i) * star (b.repr v j) *
-            OMA.S_mo_292132.mulStarConstants b i j k := by
-    intro u v k
-    conv_lhs => rw [← b.sum_repr u, ← b.sum_repr v]
-    simp only [Finset.sum_mul, Finset.mul_sum, smul_mul_assoc, mul_smul_comm, smul_smul,
-      star_sum, star_smul, map_sum, LinearEquiv.map_smul, Finsupp.finsetSum_apply,
-      Finsupp.smul_apply, smul_eq_mul, star_mul']
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-    simp only [OMA.S_mo_292132.mulStarConstants]
-    ring
-  have hS_eval : ∀ u v w : H,
-      S u v w = ∑ k : Fin n, star (b.repr w k) * b.repr (star (u * v)) k := by
-    intro u v w
-    symm
-    simp only [S, hrepr u v, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => ?_
-    ring
-  have hS_cyc : ∀ u v w : H, S u v w = S v w u := by
-    intro u v w
-    simp only [S]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun i _ => ?_
-    rw [hcyc i j k]
-    ring
-  have hsum : ∑ k : Fin n, star (b.repr x k) * b.repr x k = 0 := by
-    have h1 := hS_cyc x (star x) 1
-    rw [hS_eval, hS_eval, hx, star_zero, map_zero, mul_one, star_star] at h1
-    simpa using h1.symm
-  have hre : ∑ k : Fin n, Complex.normSq (b.repr x k) = 0 := by
-    have h := congrArg Complex.re hsum
-    rw [Complex.re_sum, Complex.zero_re] at h
-    refine Eq.trans ?_ h
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Complex.star_def, ← Complex.normSq_eq_conj_mul_self, Complex.ofReal_re]
-  have hzero : ∀ k : Fin n, b.repr x k = 0 := by
+open OMA.S_mo_292132
+
+/-- A cyclic multiplication-star tensor makes the squared coordinate norm of `x`
+equal to the pairing of `star (x * star x)` with the unit. -/
+private theorem eq_zero_of_mul_star_eq_zero {A : Type} [Ring A] [HopfAlgebra ℂ A]
+    [StarRing A] [StarModule ℂ A] {n : ℕ} (b : Module.Basis (Fin n) ℂ A)
+    (h : IsCyclic (mulStarConstants b)) {x : A} (hx : x * star x = 0) : x = 0 := by
+  let starCoord (k : Fin n) : A →ₗ[ℂ] ℂ :=
+    (starLinearEquiv ℂ (A := ℂ)).toLinearMap ∘ₛₗ
+      (b.coord k).comp (starLinearEquiv ℂ (A := A)).toLinearMap
+  let T : A →ₗ[ℂ] A →ₗ[ℂ] A →ₗ[ℂ] ℂ :=
+    ∑ k, (LinearMap.mul ℂ A).compr₂ ((starCoord k).smulRight (b.coord k))
+  have eval (a d e : A) : T a d e = ∑ k, star (b.repr (star (a * d)) k) * b.repr e k := by
+    simp [T, starCoord, Module.Basis.coord_apply, smul_eq_mul]
+  have extend {f g : A →ₗ[ℂ] ℂ} (hfg : ∀ i, f (b i) = g (b i)) (a : A) : f a = g a :=
+    DFunLike.congr_fun (b.ext hfg) a
+  have cyclic (a d e : A) : T a d e = T d e a := by
+    refine extend (f := (T.flip d).flip e) (g := T d e) ?_ a
+    intro i
+    refine extend (f := (T (b i)).flip e) (g := (T.flip e).flip (b i)) ?_ d
+    intro j
+    refine extend (f := T (b i) (b j)) (g := (T (b j)).flip (b i)) ?_ e
     intro k
-    have hk := (Finset.sum_eq_zero_iff_of_nonneg fun i _ => Complex.normSq_nonneg (b.repr x i)).mp
-      hre k (Finset.mem_univ k)
-    exact Complex.normSq_eq_zero.mp hk
-  exact b.repr.injective (by ext k; simp [hzero k])
+    change T (b i) (b j) (b k) = T (b j) (b k) (b i)
+    simpa [eval, Finsupp.single_apply, mul_ite, mulStarConstants] using
+      congrArg (star : ℂ → ℂ) (h i j k)
+  have hnorm : (∑ k, star (b.repr x k) * b.repr x k) = 0 := by
+    simpa [eval, hx] using (cyclic x (star x) 1).symm
+  have hnormReal : (∑ k, Complex.normSq (b.repr x k)) = 0 := by
+    calc
+      _ = Complex.reLm (∑ k, star (b.repr x k) * b.repr x k) := by
+        rw [map_sum]
+        refine Finset.sum_congr rfl fun k _ => ?_
+        change _ = (star (b.repr x k) * b.repr x k).re
+        rw [mul_comm, Complex.star_def, Complex.mul_conj, Complex.ofReal_re]
+      _ = 0 := by rw [hnorm, map_zero]
+  apply b.ext_elem_iff.mpr
+  intro k
+  have hzero := (Finset.sum_eq_zero_iff_of_nonneg fun k _ =>
+    Complex.normSq_nonneg (b.repr x k)).mp hnormReal k (Finset.mem_univ _)
+  simpa using Complex.normSq_eq_zero.mp hzero
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_292132.main) := by
-  intro hmain
-  letI : StarRing CounterH :=
-    { star := AddMonoidAlgebra.mapRingHom (ZMod 4) (starRingEnd ℂ)
-      star_involutive := fun a => by
-        apply AddMonoidAlgebra.coeff_injective
-        ext m
-        simp only [AddMonoidAlgebra.coeff_mapRingHom, starRingEnd_self_apply]
-      star_mul := fun a b => by
-        rw [map_mul, mul_comm]
-      star_add := fun a b => map_add _ a b }
-  letI : StarModule ℂ CounterH :=
-    { star_smul := fun c a => by
-        apply AddMonoidAlgebra.coeff_injective
-        ext m
-        change (AddMonoidAlgebra.mapRingHom (ZMod 4) (starRingEnd ℂ) (c • a)).coeff m =
-          (star c • AddMonoidAlgebra.mapRingHom (ZMod 4) (starRingEnd ℂ) a).coeff m
-        simp only [AddMonoidAlgebra.coeff_mapRingHom, AddMonoidAlgebra.coeff_smul_apply,
-          smul_eq_mul, map_mul, starRingEnd_apply] }
-  have hs : ∀ (m : ZMod 4) (c : ℂ),
-      star (AddMonoidAlgebra.single m c : CounterH) =
-        AddMonoidAlgebra.single m (star c) := fun m c => by
-    change AddMonoidAlgebra.mapRingHom (ZMod 4) (starRingEnd ℂ)
-      (AddMonoidAlgebra.single m c) = _
-    simp only [AddMonoidAlgebra.mapRingHom_single, starRingEnd_apply]
-  have hKac : OMA.S_mo_292132.IsKacAlgebra CounterH := by
-    refine ⟨Module.Finite.of_basis (AddMonoidAlgebra.basis (ZMod 4) ℂ), fun a => ?_⟩
-    induction a using AddMonoidAlgebra.induction_linear with
-    | zero => simp
-    | add u v hu hv => rw [star_add, map_add, map_add, star_add, hu, hv]
-    | single m c =>
-      rw [hs m c]
-      change Coalgebra.comul (R := ℂ) (AddMonoidAlgebra.single m (star c)) =
-        star (Coalgebra.comul (R := ℂ) (AddMonoidAlgebra.single m c))
-      simp only [AddMonoidAlgebra.comul_single, CommSemiring.comul_apply,
-        TensorProduct.map_tmul, AddMonoidAlgebra.lsingle_apply, TensorProduct.star_tmul,
-        hs, star_one]
-  obtain ⟨n, b, hcyc, _⟩ := hmain CounterH hKac
-  let g : CounterH := AddMonoidAlgebra.single (1 : ZMod 4) (1 : ℂ)
-  let x : CounterH := (1 - g ^ 2) * (1 + Complex.I • g)
-  have hg_star : star g = g := by
-    simpa [g] using hs (1 : ZMod 4) (1 : ℂ)
-  have hg2 : g ^ 2 = AddMonoidAlgebra.single (2 : ZMod 4) (1 : ℂ) := by
-    rw [sq, AddMonoidAlgebra.single_mul_single, mul_one]
-    exact congrArg (fun m : ZMod 4 => AddMonoidAlgebra.single m (1 : ℂ)) (by decide)
-  have hg3 : g ^ 3 = AddMonoidAlgebra.single (3 : ZMod 4) (1 : ℂ) := by
-    rw [pow_succ, hg2, AddMonoidAlgebra.single_mul_single, mul_one]
-    exact congrArg (fun m : ZMod 4 => AddMonoidAlgebra.single m (1 : ℂ)) (by decide)
-  have hg4 : g ^ 4 = 1 := by
-    rw [pow_succ, hg3, AddMonoidAlgebra.single_mul_single, mul_one, AddMonoidAlgebra.one_def]
-    exact congrArg (fun m : ZMod 4 => AddMonoidAlgebra.single m (1 : ℂ)) (by decide)
-  have hx_star : star x = (1 - g ^ 2) * (1 - Complex.I • g) := by
-    simp only [x, star_mul', star_neg, star_add, star_one, star_pow, star_smul, hg_star,
-      Complex.star_def, Complex.conj_I, neg_smul, sub_eq_add_neg]
-  have hx_mul : x * star x = 0 := by
-    rw [hx_star]
-    have hmid : (1 + Complex.I • g) * (1 - Complex.I • g) = 1 + g ^ 2 := by
-      calc (1 + Complex.I • g) * (1 - Complex.I • g)
-          = 1 - (Complex.I • g) * (Complex.I • g) := by ring
-        _ = 1 - (Complex.I * Complex.I) • (g * g) := by
-            rw [smul_mul_assoc, mul_smul_comm, smul_smul]
-        _ = 1 + g ^ 2 := by
-            rw [Complex.I_mul_I, neg_one_smul, sub_neg_eq_add, ← sq]
-    calc (1 - g ^ 2) * (1 + Complex.I • g) * ((1 - g ^ 2) * (1 - Complex.I • g))
-        = (1 - g ^ 2) * ((1 - g ^ 2) * ((1 + Complex.I • g) * (1 - Complex.I • g))) := by ring
-      _ = (1 - g ^ 2) * ((1 - g ^ 2) * (1 + g ^ 2)) := by rw [hmid]
-      _ = (1 - g ^ 2) * (1 - g ^ 4) := by ring
-      _ = 0 := by rw [hg4, sub_self, mul_zero]
-  have hx_exp : x = 1 + Complex.I • g - g ^ 2 - Complex.I • g ^ 3 := by
-    dsimp only [x]
-    calc (1 - g ^ 2) * (1 + Complex.I • g)
-        = 1 + Complex.I • g - g ^ 2 - g ^ 2 * (Complex.I • g) := by ring
-      _ = 1 + Complex.I • g - g ^ 2 - Complex.I • g ^ 3 := by
-          rw [mul_smul_comm, ← pow_succ]
-  have hx_ne : x ≠ 0 := by
-    intro h0
-    have hc := congrArg (fun a : CounterH => a.coeff (0 : ZMod 4)) h0
+private abbrev H := AddMonoidAlgebra ℂ (ZMod 4)
+
+open AddMonoidAlgebra
+
+/-- Coefficientwise conjugation fixes every group element of the cyclic group of order four. -/
+noncomputable scoped instance coefficientStar : StarRing H where
+  star := mapRingHom (ZMod 4) (starRingEnd ℂ)
+  star_involutive a := by
+    apply AddMonoidAlgebra.ext
+    ext g
+    simp only [coeff_mapRingHom, ← Complex.star_def, star_star]
+  star_mul a b := by
+    change mapRingHom (ZMod 4) (starRingEnd ℂ) (a * b) = _
+    rw [map_mul, mul_comm]
+  star_add a b := map_add (mapRingHom (ZMod 4) (starRingEnd ℂ)) a b
+
+@[simp] private theorem coeff_star (a : H) (g : ZMod 4) :
+    (star a).coeff g = star (a.coeff g) :=
+  coeff_mapRingHom _ _ _
+
+@[simp] private theorem star_single (g : ZMod 4) (r : ℂ) :
+    star (single g r : H) = single g (star r) :=
+  mapRingHom_single _ _ _
+
+scoped instance coefficientStarModule : StarModule ℂ H where
+  star_smul r a := by
+    apply AddMonoidAlgebra.ext
+    ext g
+    simp [coeff_smul, star_mul, mul_comm]
+
+private theorem isKac : IsKacAlgebra H := by
+  refine ⟨inferInstance, ?_⟩
+  let Δ : H →ₗ[ℂ] H ⊗[ℂ] H := CoalgebraStruct.comul
+  change ∀ a : H, Δ (star a) = star (Δ a)
+  intro a
+  induction a using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a d ha hd => simp only [star_add, map_add, ha, hd]
+  | single g r =>
+    let u : H := single g 1
+    have hu : Δ u = u ⊗ₜ[ℂ] u :=
+      (AddMonoidAlgebra.isGroupLikeElem_single_one (R := ℂ) (A := ℂ) g).comul_eq_tmul_self
+    have hs (r : ℂ) : (single g r : H) = r • u := by simp [u]
+    have hsu : star u = u := by simp [u]
+    simp only [hs, star_smul, hsu, map_smul, hu, TensorProduct.star_tmul]
+
+/-- The nonzero element `(1 + i u)(1 - u²)` has zero product with its star. -/
+private theorem exists_mul_star_eq_zero : ∃ x : H, x ≠ 0 ∧ x * star x = 0 := by
+  let u : H := single 1 1
+  let x : H := (1 + Complex.I • u) * (1 - u ^ 2)
+  have h2 : u ^ 2 = single 2 1 := by
+    rw [pow_two, show u = single 1 1 from rfl, single_mul_single, mul_one]
+    congr 1
+  have h4 : u ^ 4 = 1 := by
+    rw [show u ^ 4 = (u ^ 2) ^ 2 by ring, h2, pow_two, single_mul_single, mul_one,
+      AddMonoidAlgebra.one_def]
+    congr 1
+  have hx : x ≠ 0 := by
+    intro h
+    have hc := congrArg (fun a : H => a.coeff (0 : ZMod 4)) h
+    change ((1 + Complex.I • u) * (1 - u ^ 2)).coeff 0 = (0 : H).coeff 0 at hc
     have h10 : (1 : ZMod 4) ≠ 0 := by decide
     have h20 : (2 : ZMod 4) ≠ 0 := by decide
-    have h30 : (3 : ZMod 4) ≠ 0 := by decide
-    rw [hx_exp, hg2, hg3] at hc
-    simp only [AddMonoidAlgebra.coeff_sub, AddMonoidAlgebra.coeff_add,
-      AddMonoidAlgebra.coeff_smul, AddMonoidAlgebra.coeff_zero,
-      Finsupp.sub_apply, Finsupp.add_apply, Finsupp.smul_apply, Finsupp.zero_apply,
-      AddMonoidAlgebra.coeff_one_zero, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply, g, if_neg h10, if_neg h20, if_neg h30,
-      smul_zero, add_zero, sub_zero] at hc
-    exact one_ne_zero hc
-  exact hx_ne (eq_zero_of_mul_star_eq_zero b hcyc hx_mul)
+    have h30 : (1 + 2 : ZMod 4) ≠ 0 := by decide
+    simp [h2, u, AddMonoidAlgebra.one_def, add_mul, mul_sub, single_mul_single,
+      h10, h20, h30] at hc
+  have hu : star u = u := by simp [u]
+  have hs : star x = (1 - Complex.I • u) * (1 - u ^ 2) := by
+    simp [x, hu, sub_eq_add_neg, mul_comm]
+  refine ⟨x, hx, ?_⟩
+  let v : H := algebraMap ℂ H Complex.I
+  have hv : v ^ 2 = -1 := by
+    rw [show v = algebraMap ℂ H Complex.I from rfl, ← map_pow, pow_two, Complex.I_mul_I]
+    simp [AddMonoidAlgebra.one_def]
+  rw [hs]
+  change ((1 + Complex.I • u) * (1 - u ^ 2)) * ((1 - Complex.I • u) * (1 - u ^ 2)) = 0
+  simp only [Algebra.smul_def]
+  change ((1 + v * u) * (1 - u ^ 2)) * ((1 - v * u) * (1 - u ^ 2)) = 0
+  calc
+    _ = (1 - v ^ 2 * u ^ 2) * (1 - u ^ 2) ^ 2 := by ring
+    _ = (1 - u ^ 4) * (1 - u ^ 2) := by rw [hv]; ring
+    _ = 0 := by rw [h4, sub_self, zero_mul]
+
+end OMA.P_mo_292132
+
+open OMA.P_mo_292132
+open scoped OMA.P_mo_292132
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_292132.main) := by
+  intro h
+  obtain ⟨n, b, hb, _⟩ := h H isKac
+  obtain ⟨x, hne, hzero⟩ := exists_mul_star_eq_zero
+  exact hne (eq_zero_of_mul_star_eq_zero b hb hzero)

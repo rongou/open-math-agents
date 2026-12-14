@@ -1,5 +1,4 @@
 import OMAStatements.S_arxiv_2610_34808
-import Mathlib
 
 namespace OMAProof2610
 
@@ -49,13 +48,12 @@ theorem complete {q : ℕ} (hq : q.Prime) (h2 : q ≠ 2) :
   have hq1 : 1 < q := hq.one_lt
   rcases Nat.lt_or_ge n 2 with hn2 | hn2
   · interval_cases n
-    · simp at hn; have : 0 < 2^u * q^v := by positivity
-      omega
+    · aesop
     · simp only [Nat.totient_one] at hn
       have hu : u = 0 := by
         by_contra hu
         have : 2 ∣ 2^u * q^v := Dvd.dvd.mul_right (dvd_pow_self 2 hu) _
-        rw [← hn] at this; omega
+        omega
       have hv : v = 0 := by
         by_contra hv
         have : q ∣ 2^u * q^v := Dvd.dvd.mul_left (dvd_pow_self q hv) _
@@ -64,10 +62,6 @@ theorem complete {q : ℕ} (hq : q.Prime) (h2 : q ≠ 2) :
   · set p := n.minFac with hpdef
     have hp : p.Prime := Nat.minFac_prime (by omega)
     obtain ⟨m, hm⟩ : p ∣ n := Nat.minFac_dvd n
-    have hm0 : 0 < m := by
-      rcases Nat.eq_zero_or_pos m with h | h
-      · subst h; simp at hm; omega
-      · exact h
     have hmn : m < n := by
       rw [hm]; have := hp.two_le; nlinarith
     by_cases hpm : p ∣ m
@@ -81,7 +75,7 @@ theorem complete {q : ℕ} (hq : q.Prime) (h2 : q ≠ 2) :
         have hmt : m.totient = 2^(u-1) * q^v := by
           have : 2 * m.totient = 2 * (2^(u-1) * q^v) := by
             rw [← hp2, ← ht, hn, hp2, ← mul_assoc, ← pow_succ']
-            congr 2; omega
+            grind
           omega
         have := Generated.moreTwo (hp2 ▸ hpm) (ih m hmn _ _ hmt)
         rw [Nat.sub_add_cancel (by omega), ← hp2, ← hm] at this
@@ -122,26 +116,21 @@ theorem not_prime_cover {q : ℕ} (hq : q % 560403480 = 420381167) (a : ℕ) :
     ¬ (2^a * q + 1).Prime := by
   have hL : q ≡ 420381167 [MOD 70050435] := by
     unfold Nat.ModEq
-    rw [← Nat.mod_mod_of_dvd q (show 70050435 ∣ 560403480 by norm_num), hq]
-  have h36 : 2^36 ≡ 1 [MOD 70050435] := by
-    unfold Nat.ModEq; norm_num
+    omega
+  have h36 : 2^36 ≡ 1 [MOD 70050435] := by tauto
   have hpow : 2^a ≡ 2^(a%36) [MOD 70050435] := by
     have := (h36.pow (a/36)).mul_right (2^(a%36))
     rw [one_pow, one_mul, ← pow_mul, ← pow_add, Nat.div_add_mod] at this
-    exact this
+    omega
   have key : 2^a * q + 1 ≡ 2^(a%36) * 420381167 + 1 [MOD 70050435] :=
     (hpow.mul hL).add_right 1
   obtain ⟨p, hpP, hpd⟩ := cover_check (a%36) (Nat.mod_lt _ (by norm_num))
-  have hpL : p ∣ 70050435 ∧ 2 ≤ p ∧ p ≤ 73 := by
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hpP
-    rcases hpP with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num
+  have hpL : p ∣ 70050435 ∧ 2 ≤ p ∧ p ≤ 73 := by aesop
   have hd := (key.dvd_iff hpL.1).mpr hpd
-  have hqr : 420381167 ≤ q := by rw [← hq]; exact Nat.mod_le _ _
   have : q ≤ 2^a * q := Nat.le_mul_of_pos_left _ (by positivity)
   exact Nat.not_prime_of_dvd_of_lt hd hpL.2.1 (by omega)
 
-theorem mod8 {q : ℕ} (hq : q % 560403480 = 420381167) : q % 8 = 7 := by
-  rw [← Nat.mod_mod_of_dvd q (show 8 ∣ 560403480 by norm_num), hq]
+theorem mod8 {q : ℕ} (hq : q % 560403480 = 420381167) : q % 8 = 7 := by omega
 
 theorem ne_fermat {q : ℕ} (hq : q % 560403480 = 420381167) (a : ℕ) : q ≠ 2^a + 1 := by
   have h8 := mod8 hq
@@ -150,11 +139,10 @@ theorem ne_fermat {q : ℕ} (hq : q % 560403480 = 420381167) (a : ℕ) : q ≠ 2
   · norm_num at h8
   · norm_num at h8
   · norm_num at h8
-  · rw [pow_succ, pow_succ, pow_succ] at h8; omega
+  · omega
 
 theorem inv3 {q : ℕ} (hq : q.Prime) (hM : q % 560403480 = 420381167) {u v m : ℕ}
     (h : Generated q u v m) : v ≤ 1 → v = 0 ∧ ¬ q ∣ m := by
-  have hqr : 420381167 ≤ q := by rw [← hM]; exact Nat.mod_le _ _
   induction h with
   | one => intro _; exact ⟨rfl, hq.not_dvd_one⟩
   | @newPrime m u v a b p hp form fresh old ih =>
@@ -204,15 +192,10 @@ theorem dv {p a b : ℕ} (hp : p.Prime) (h : p ∣ a * b) (ha : ¬ p ∣ a) : p 
 theorem three_ndvd_pow (s : ℕ) : ¬ 3 ∣ 2^s := fun h => by
   have := Nat.Prime.dvd_of_dvd_pow Nat.prime_three h; omega
 
-theorem ne_zero_of_tot {n h q : ℕ} (hq : q.Prime) (hn : n.totient = 2^h * q) : n ≠ 0 := by
-  rintro rfl
-  rw [Nat.totient_zero] at hn
-  have := Nat.mul_pos (pow_pos two_pos h) hq.pos
-  omega
+theorem ne_zero_of_tot {n h q : ℕ} (hq : q.Prime) (hn : n.totient = 2^h * q) : n ≠ 0 := by aesop
 
 theorem other_preimage {q : ℕ} (hq : q.Prime) {s n : ℕ} (hn : n.totient = 2^s * q) :
     ∃ m : ℕ, m ≠ n ∧ m.totient = n.totient := by
-  have n0 := ne_zero_of_tot hq hn
   by_cases e1 : 2 ∣ n
   · obtain ⟨n1, rfl⟩ := e1
     by_cases e2 : 2 ∣ n1
@@ -225,7 +208,7 @@ theorem other_preimage {q : ℕ} (hq : q.Prime) {s n : ℕ} (hn : n.totient = 2^
           have hA : (2 * (3 * (3 * n3))).totient = 3 * (2 * (3 * n3)).totient := by
             rw [show 2 * (3 * (3 * n3)) = 3 * (2 * (3 * n3)) by ring]
             exact tot_dvd Nat.prime_three ⟨2 * n3, by ring⟩
-          have h3d : 3 ∣ 2^s * q^1 := by rw [pow_one, ← hn, hA]; exact dvd_mul_right _ _
+          have h3d : 3 ∣ 2^s * q^1 := by grind
           have hq3 : q = 3 := by
             rcases prime_dvd_form hq Nat.prime_three h3d with h | h
             · omega
@@ -246,8 +229,7 @@ theorem other_preimage {q : ℕ} (hq : q.Prime) {s n : ℕ} (hn : n.totient = 2^
             intro h
             have h7 := Nat.totient_dvd_of_dvd h
             rw [Nat.totient_prime (by norm_num)] at h7
-            have : 3 ∣ 2^s := by
-              rw [← hB, hC]; exact Dvd.dvd.mul_left ((show 3 ∣ 6 by norm_num).trans h7) _
+            have : 3 ∣ 2^s := by omega
             exact three_ndvd_pow s this
           refine ⟨7 * (2 * n3), by omega, ?_⟩
           rw [tot_ndvd (by norm_num) (nd (by norm_num) (by norm_num) e6), hA, hC,
@@ -297,7 +279,7 @@ theorem strip {q : ℕ} (hq : q.Prime) (h2 : q ≠ 2) {p c : ℕ} (hp : p.Prime)
     rw [tot_ndvd hp hpA, hc] at hφ
     obtain ⟨h', e⟩ := form_of_mul hq h2 hφ
     exact ⟨A, h', dvd_mul_left A p, h2A, hpA, e⟩
-  · exact ⟨N, h, dvd_rfl, hN2, hd, hφ⟩
+  · tauto
 
 theorem three_preimages {q : ℕ} (hq : q.Prime) (h2 : q ≠ 2) {s n : ℕ}
     (hn : n.totient = 2^s * q) : ∃ t ≥ 3, ∃ x y z : ℕ,
@@ -320,7 +302,6 @@ theorem three_preimages {q : ℕ} (hq : q.Prime) (h2 : q ≠ 2) {s n : ℕ}
   obtain ⟨A, h', hAd, hA2, hA3, hAφ⟩ := strip hq h2 (p := 3) (c := 1) Nat.prime_three
     (by norm_num) (by norm_num) hN12 hN1φ h9'
   have hA5 : ¬ 5 ∣ A := fun h => hN15 (h.trans hAd)
-  have hA0 := ne_zero_of_tot hq hAφ
   refine ⟨h' + 3, by omega, 8 * A, 10 * A, 12 * A, by omega, by omega, ?_, ?_, ?_⟩
   · rw [show 8 * A = 2 * (2 * (2 * A)) by ring, tot_dvd Nat.prime_two (dvd_mul_right 2 _),
       tot_dvd Nat.prime_two (dvd_mul_right 2 _), tot_dvd Nat.prime_two hA2, hAφ]

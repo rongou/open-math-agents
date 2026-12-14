@@ -39,14 +39,9 @@ end H203840
 
 theorem OMA.solution : type_of% @OMA.S_mo_203840.main := by
   intro X d₁ d₂ h hc
-  have c1 : @Continuous X X d₁.toUniformSpace.toTopologicalSpace
-      d₂.toUniformSpace.toTopologicalSpace id := by
-    rw [h]; exact continuous_id
-  have c2 : @Continuous X X d₂.toUniformSpace.toTopologicalSpace
-      d₁.toUniformSpace.toTopologicalSpace id := by
-    rw [h]; exact continuous_id
   let e : @Homeomorph X X d₁.toUniformSpace.toTopologicalSpace
       d₂.toUniformSpace.toTopologicalSpace :=
     @Homeomorph.mk X X d₁.toUniformSpace.toTopologicalSpace
-      d₂.toUniformSpace.toTopologicalSpace (Equiv.refl X) c1 c2
+      d₂.toUniformSpace.toTopologicalSpace (Equiv.refl X)
+      (by rw [h]; exact continuous_id) (by rw [h]; exact continuous_id)
   exact ⟨@H203840.homeo X X d₁ d₂ hc e⟩

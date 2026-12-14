@@ -11,15 +11,12 @@ private theorem obstruction {k : Type} [Field k] [Infinite k] (S : Set (PrimeSpe
       simp only [map_mul, eval_X, map_zero]
       by_cases hw : w 0 = 0
       · simp [hw]
-      · have hwZ := ((hs w).2 ⟨(w 1)/(w 0), by field_simp⟩).2
-        exact mul_eq_zero_of_right _ (show eval w f = 0 from hwZ hf)
-    have hf0 := (mul_eq_zero.mp h).resolve_left (X_ne_zero _)
-    simp [hf0]
+      · exact mul_eq_zero_of_right _ (((hs w).2 ⟨w 1 / w 0, by field_simp⟩).2 hf)
+    simp [(mul_eq_zero.mp h).resolve_left (X_ne_zero _)]
   obtain ⟨J,hJ⟩ := (PrimeSpectrum.isClosed_iff_zeroLocus _).mp hU.isClosed_compl
-  have orig := ((hs 0).2 ⟨0, by simp⟩).1
   have hn : ¬ point (0 : Fin 2 → k) ∈ PrimeSpectrum.zeroLocus J := by
     rw [← hJ]
-    exact fun h => h orig
+    exact fun h => h ((hs 0).2 ⟨0, by simp⟩).1
   rw [PrimeSpectrum.mem_zeroLocus, Set.not_subset] at hn
   obtain ⟨f,hf,hn⟩ := hn
   let g := bind₁ (fun j : Fin 2 => if j = 0 then 0 else X (1 : Fin 2)) f
@@ -38,13 +35,8 @@ private theorem obstruction {k : Type} [Field k] [Infinite k] (S : Set (PrimeSpe
         intro h
         obtain ⟨z,hz⟩ := (hs w).1 ⟨h, allZ w⟩
         exact hv (by simpa [w] using hz.symm)
-      have hmem : point w ∈ PrimeSpectrum.zeroLocus J := hJ ▸ hnU
-      exact mul_eq_zero_of_right _ (show eval w f = 0 from hmem hf)
-  have hg0 := (mul_eq_zero.mp hzero).resolve_left (X_ne_zero _)
-  apply hn
-  change eval 0 f = 0
-  have he := hg 0
-  simpa [hg0] using he.symm
+      exact mul_eq_zero_of_right _ ((hJ ▸ hnU : point w ∈ PrimeSpectrum.zeroLocus J) hf)
+  exact hn (by simpa [point, (mul_eq_zero.mp hzero).resolve_left (X_ne_zero _)] using (hg 0).symm)
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_420573.main) := by
   classical
@@ -65,10 +57,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_420573.main) := by
   rw [hs]
   constructor
   · rintro ⟨z,hz⟩
-    refine ⟨z 1, ?_⟩
-    have he := congrFun hz 0
-    simpa [A,u,Matrix.mulVec,dotProduct,Fin.sum_univ_two,← sub_eq_add_neg,sub_eq_zero] using he
+    exact ⟨z 1, by simpa [A,u,Matrix.mulVec,dotProduct,Fin.sum_univ_two,← sub_eq_add_neg,sub_eq_zero] using congrFun hz 0⟩
   · rintro ⟨z,hz⟩
-    refine ⟨![0,z], ?_⟩
-    funext i
+    refine ⟨![0,z], funext fun i => ?_⟩
     fin_cases i <;> simp [A,u,Matrix.mulVec,dotProduct,Fin.sum_univ_two,hz]

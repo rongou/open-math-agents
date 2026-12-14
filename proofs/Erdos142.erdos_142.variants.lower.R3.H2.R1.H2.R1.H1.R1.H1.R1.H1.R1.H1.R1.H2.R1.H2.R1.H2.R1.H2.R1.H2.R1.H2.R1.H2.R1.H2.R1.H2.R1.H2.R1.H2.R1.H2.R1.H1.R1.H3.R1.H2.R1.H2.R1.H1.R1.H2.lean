@@ -16,7 +16,7 @@ namespace Erdos3.BohrLattice.MinkowskiSecondBox
 open scoped BigOperators Matrix
 open Set Module Submodule
 
-noncomputable def minkowskiSecondConstant (n : ℕ) : ℝ :=
+noncomputable def q12 (n : ℕ) : ℝ :=
   (2 : ℝ) ^ (n * (n - 1) / 2)
 
 end Erdos3.BohrLattice.MinkowskiSecondBox
@@ -162,20 +162,20 @@ section
 
 namespace Erdos3
 
-noncomputable def realBoxCellCount (C : ℝ) (q : ℕ) : ℕ := ⌊2 * q * C⌋₊ + 1
+noncomputable def q9 (C : ℝ) (q : ℕ) : ℕ := ⌊2 * q * C⌋₊ + 1
 
-theorem realBoxCellCount_pos (C : ℝ) (q : ℕ) : 0 < realBoxCellCount C q := by
-  unfold realBoxCellCount
+theorem realBoxCellCount_pos (C : ℝ) (q : ℕ) : 0 < q9 C q := by
+  unfold q9
   omega
 
 theorem realBoxCellCount_le {C : ℝ} (hC : 0 ≤ C) (q : ℕ) :
-    (realBoxCellCount C q : ℝ) ≤ 2 * q * C + 1 := by
-  unfold realBoxCellCount
+    (q9 C q : ℝ) ≤ 2 * q * C + 1 := by
+  unfold q9
   push_cast
   exact add_le_add (Nat.floor_le (by positivity)) (le_refl 1)
 
 theorem realBoxCell_floor_lt {C : ℝ} (q : ℕ) (y : ℝ) (hy : |y| ≤ C) :
-    ⌊(q : ℝ) * (y + C)⌋₊ < realBoxCellCount C q := by
+    ⌊(q : ℝ) * (y + C)⌋₊ < q9 C q := by
   have hupper : (q : ℝ) * (y + C) ≤ 2 * q * C := by
     have h := mul_le_mul_of_nonneg_left (abs_le.mp hy).2 (Nat.cast_nonneg (α := ℝ) q)
     nlinarith
@@ -207,11 +207,11 @@ theorem exists_dense_real_box_cell {ι α : Type} [Fintype ι]
     (S : Finset α) (hS : S.Nonempty) (y : α → ι → ℝ)
     {C : ℝ} (hbound : ∀ a ∈ S, ∀ i, |y a i| ≤ C)
     (q : ℕ) (hq : 0 < q) :
-    ∃ T ⊆ S, T.Nonempty ∧ S.card ≤ realBoxCellCount C q ^ Fintype.card ι * T.card ∧
+    ∃ T ⊆ S, T.Nonempty ∧ S.card ≤ q9 C q ^ Fintype.card ι * T.card ∧
       ∃ c : ι → ℝ, (∀ i, |c i| ≤ C + (1 / 2 : ℝ) / q) ∧
         ∀ a ∈ T, ∀ i, |y a i - c i| ≤ (1 / 2 : ℝ) / q := by
   classical
-  let m := realBoxCellCount C q
+  let m := q9 C q
   have hm : 0 < m := realBoxCellCount_pos C q
   let : NeZero m := ⟨hm.ne'⟩
   let label (a : α) (i : ι) : Fin m :=
@@ -297,12 +297,12 @@ namespace Erdos3
 
 variable {H : Type*} [AddCommGroup H] [Fintype H]
 
-def multiplicativeDerivative (f : H → ℂ) (h : H) : H → ℂ :=
+def q13 (f : H → ℂ) (h : H) : H → ℂ :=
   fun x ↦ f x * star (f (x + h))
 
 noncomputable def gowersMoment : ℕ → (H → ℂ) → ℂ
   | 0, f => 𝔼 x, f x
-  | j + 1, f => 𝔼 h, gowersMoment j (multiplicativeDerivative f h)
+  | j + 1, f => 𝔼 h, gowersMoment j (q13 f h)
 
 omit [AddCommGroup H] in
 theorem expect_star (f : H → ℂ) : (𝔼 x, star (f x)) = star (𝔼 x, f x) := by
@@ -337,7 +337,7 @@ theorem gowersMoment_re_nonneg (j : ℕ) (f : H → ℂ) :
     exact Complex.normSq_nonneg _
   | succ j ih =>
     rw [gowersMoment, expect_re]
-    exact Finset.expect_nonneg (fun h _ ↦ ih (multiplicativeDerivative f h))
+    exact Finset.expect_nonneg (fun h _ ↦ ih (q13 f h))
 
 noncomputable def gowersNorm (j : ℕ) (f : H → ℂ) : ℝ :=
   (gowersMoment j f).re ^ (((2 ^ j : ℕ) : ℝ)⁻¹)
@@ -360,16 +360,16 @@ open scoped BigOperators
 
 namespace Erdos3
 
-def conjugationPower : ℕ → (ℂ →+* ℂ)
+def q15 : ℕ → (ℂ →+* ℂ)
   | 0 => RingHom.id ℂ
-  | n + 1 => (starRingEnd ℂ).comp (conjugationPower n)
+  | n + 1 => (starRingEnd ℂ).comp (q15 n)
 
 theorem conjugationPower_star (n : ℕ) (z : ℂ) :
-    conjugationPower n (star z) = star (conjugationPower n z) := by
+    q15 n (star z) = star (q15 n z) := by
   induction n with
   | zero => rfl
   | succ n ih =>
-    change star (conjugationPower n (star z)) = star (star (conjugationPower n z))
+    change star (q15 n (star z)) = star (star (q15 n z))
     exact congrArg star ih
 
 variable {H : Type*} [AddCommGroup H]
@@ -393,7 +393,7 @@ def crossDerivative (f g : H → ℂ) (h : H) : H → ℂ :=
 
 omit [Fintype H] in
 @[simp] theorem crossDerivative_self (f : H → ℂ) (h : H) :
-    crossDerivative f f h = multiplicativeDerivative f h := rfl
+    crossDerivative f f h = q13 f h := rfl
 
 end Erdos3
 
@@ -643,16 +643,16 @@ namespace Erdos3
 
 variable {H : Type*} [AddCommGroup H] [Fintype H]
 
-noncomputable def mixedGowersMoment : (j : ℕ) → ((Fin j → Bool) → H → ℂ) → ℂ
+noncomputable def q17 : (j : ℕ) → ((Fin j → Bool) → H → ℂ) → ℂ
   | 0, F => 𝔼 x, F default x
-  | j + 1, F => 𝔼 h, mixedGowersMoment j
+  | j + 1, F => 𝔼 h, q17 j
       (fun ω ↦ crossDerivative (F (Fin.cons false ω)) (F (Fin.cons true ω)) h)
 
 theorem mixedGowersMoment_const (j : ℕ) (f : H → ℂ) :
-    mixedGowersMoment j (fun _ ↦ f) = gowersMoment j f := by
+    q17 j (fun _ ↦ f) = gowersMoment j f := by
   induction j generalizing f with
   | zero => rfl
-  | succ j ih => simp only [mixedGowersMoment, crossDerivative_self, ih, gowersMoment]
+  | succ j ih => simp only [q17, crossDerivative_self, ih, gowersMoment]
 
 end Erdos3
 
@@ -664,18 +664,18 @@ open scoped BigOperators
 
 namespace Erdos3
 
-def booleanWeight {j : ℕ} (ω : Fin j → Bool) : ℕ :=
+def q16 {j : ℕ} (ω : Fin j → Bool) : ℕ :=
   ∑ i, if ω i then 1 else 0
 
 @[simp] theorem booleanWeight_cons_false {j : ℕ} (ω : Fin j → Bool) :
-    booleanWeight (Fin.cons false ω) = booleanWeight ω := by
-  unfold booleanWeight
+    q16 (Fin.cons false ω) = q16 ω := by
+  unfold q16
   rw [Fin.sum_univ_succ]
   simp
 
 @[simp] theorem booleanWeight_cons_true {j : ℕ} (ω : Fin j → Bool) :
-    booleanWeight (Fin.cons true ω) = booleanWeight ω + 1 := by
-  unfold booleanWeight
+    q16 (Fin.cons true ω) = q16 ω + 1 := by
+  unfold q16
   rw [Fin.sum_univ_succ]
   simp [Nat.add_comm]
 
@@ -692,24 +692,24 @@ def cubeShift {j : ℕ} (hs : Fin j → H) (ω : Fin j → Bool) : H :=
     (ω : Fin j → Bool) : cubeShift (Fin.cons h hs) (Fin.cons true ω) = h + cubeShift hs ω := by
   simp [cubeShift, Fin.sum_univ_succ]
 
-def mixedCubeProduct {j : ℕ} (F : (Fin j → Bool) → H → ℂ) (hs : Fin j → H) (x : H) : ℂ :=
-  ∏ ω, conjugationPower (booleanWeight ω) (F ω (x + cubeShift hs ω))
+def q14 {j : ℕ} (F : (Fin j → Bool) → H → ℂ) (hs : Fin j → H) (x : H) : ℂ :=
+  ∏ ω, q15 (q16 ω) (F ω (x + cubeShift hs ω))
 
 @[simp] theorem mixedCubeProduct_zero (F : (Fin 0 → Bool) → H → ℂ)
-    (hs : Fin 0 → H) (x : H) : mixedCubeProduct F hs x = F default x := by
-  unfold mixedCubeProduct
+    (hs : Fin 0 → H) (x : H) : q14 F hs x = F default x := by
+  unfold q14
   rw [Fintype.prod_subsingleton _ (default : Fin 0 → Bool)]
-  simp [booleanWeight, cubeShift, conjugationPower]
+  simp [q16, cubeShift, q15]
 
 theorem mixedCubeProduct_cons {j : ℕ} (F : (Fin (j + 1) → Bool) → H → ℂ)
     (h : H) (hs : Fin j → H) (x : H) :
-    mixedCubeProduct F (Fin.cons h hs) x =
-      mixedCubeProduct (fun ω ↦ F (Fin.cons false ω)) hs x *
-        star (mixedCubeProduct (fun ω ↦ F (Fin.cons true ω)) hs (x + h)) := by
-  simp only [mixedCubeProduct]
+    q14 F (Fin.cons h hs) x =
+      q14 (fun ω ↦ F (Fin.cons false ω)) hs x *
+        star (q14 (fun ω ↦ F (Fin.cons true ω)) hs (x + h)) := by
+  simp only [q14]
   rw [prod_bool_tuple_succ]
   simp only [booleanWeight_cons_false, booleanWeight_cons_true,
-    cubeShift_cons_false, cubeShift_cons_true, conjugationPower, RingHom.comp_apply,
+    cubeShift_cons_false, cubeShift_cons_true, q15, RingHom.comp_apply,
     starRingEnd_apply, ← add_assoc]
   change _ = _ * (starRingEnd ℂ) _
   rw [map_prod]
@@ -717,9 +717,9 @@ theorem mixedCubeProduct_cons {j : ℕ} (F : (Fin (j + 1) → Bool) → H → �
 
 theorem mixedCubeProduct_crossDerivative {j : ℕ} (F G : (Fin j → Bool) → H → ℂ)
     (h : H) (hs : Fin j → H) (x : H) :
-    mixedCubeProduct (fun ω ↦ crossDerivative (F ω) (G ω) h) hs x =
-      mixedCubeProduct F hs x * star (mixedCubeProduct G hs (x + h)) := by
-  simp only [mixedCubeProduct, crossDerivative, map_mul, conjugationPower_star,
+    q14 (fun ω ↦ crossDerivative (F ω) (G ω) h) hs x =
+      q14 F hs x * star (q14 G hs (x + h)) := by
+  simp only [q14, crossDerivative, map_mul, conjugationPower_star,
     Finset.prod_mul_distrib]
   change _ = _ * (starRingEnd ℂ) _
   rw [map_prod]
@@ -732,11 +732,11 @@ theorem mixedCubeProduct_crossDerivative {j : ℕ} (F G : (Fin j → Bool) → H
 variable [Fintype H]
 
 theorem mixedGowersMoment_eq_expect_cube {j : ℕ} (F : (Fin j → Bool) → H → ℂ) :
-    mixedGowersMoment j F = 𝔼 hs : Fin j → H, 𝔼 x, mixedCubeProduct F hs x := by
+    q17 j F = 𝔼 hs : Fin j → H, 𝔼 x, q14 F hs x := by
   induction j with
-  | zero => simp [mixedGowersMoment]
+  | zero => simp [q17]
   | succ j ih =>
-    rw [mixedGowersMoment, expect_fin_cons]
+    rw [q17, expect_fin_cons]
     simp_rw [ih, mixedCubeProduct_crossDerivative, mixedCubeProduct_cons]
 
 end Erdos3
@@ -777,13 +777,13 @@ namespace Erdos3
 open scoped BigOperators
 
 theorem conjugationPower_eq_if_mod (n : ℕ) (z : ℂ) :
-    conjugationPower n z = if n % 2 = 0 then z else star z := by
+    q15 n z = if n % 2 = 0 then z else star z := by
   induction n with
-  | zero => simp [conjugationPower]
+  | zero => simp [q15]
   | succ n ih =>
     have hn : n % 2 = 0 ∨ n % 2 = 1 := by omega
     rcases hn with hn | hn <;>
-      simp [conjugationPower, ih, Nat.add_mod, hn]
+      simp [q15, ih, Nat.add_mod, hn]
 
 end Erdos3
 
@@ -970,18 +970,18 @@ open Module MeasureTheory
 
 variable {ι : Type*} [Fintype ι]
 
-noncomputable def integerCoordinateLattice : Submodule ℤ (ι → ℝ) :=
+noncomputable def q7 : Submodule ℤ (ι → ℝ) :=
   Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι))
 
 instance integerCoordinateLattice_discrete :
-    DiscreteTopology (integerCoordinateLattice (ι := ι)) :=
+    DiscreteTopology (q7 (ι := ι)) :=
   inferInstanceAs (DiscreteTopology (Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι))))
 
-instance integerCoordinateLattice_full : IsZLattice ℝ (integerCoordinateLattice (ι := ι)) :=
+instance integerCoordinateLattice_full : IsZLattice ℝ (q7 (ι := ι)) :=
   inferInstanceAs (IsZLattice ℝ (Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι))))
 
 theorem mem_integerCoordinateLattice_iff (x : ι → ℝ) :
-    x ∈ integerCoordinateLattice ↔ x ∈ realIntegerGrid := by
+    x ∈ q7 ↔ x ∈ realIntegerGrid := by
   change x ∈ Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι)) ↔ _
   rw [(Pi.basisFun ℝ ι).mem_span_iff_repr_mem ℤ x]
   constructor
@@ -995,7 +995,7 @@ theorem mem_integerCoordinateLattice_iff (x : ι → ℝ) :
     exact ⟨z i, by simpa using congrFun hz i⟩
 
 theorem integerCoordinateLattice_covolume :
-    ZLattice.covolume (integerCoordinateLattice (ι := ι)) = 1 := by
+    ZLattice.covolume (q7 (ι := ι)) = 1 := by
   change ZLattice.covolume (Submodule.span ℤ (Set.range (Pi.basisFun ℝ ι))) = 1
   rw [ZLattice.covolume_eq_measure_fundamentalDomain _ volume
     (ZSpan.isAddFundamentalDomain (Pi.basisFun ℝ ι) volume), measureReal_def]
@@ -1007,9 +1007,9 @@ theorem integerCoordinateLattice_covolume :
 
 theorem integer_lattice_covolume_eq_index
     (L : Submodule ℤ (ι → ℝ)) [DiscreteTopology L] [IsZLattice ℝ L]
-    (hL : L ≤ integerCoordinateLattice) :
-    ZLattice.covolume L = L.toAddSubgroup.relIndex integerCoordinateLattice.toAddSubgroup := by
-  have h := ZLattice.covolume_div_covolume_eq_relIndex L integerCoordinateLattice hL
+    (hL : L ≤ q7) :
+    ZLattice.covolume L = L.toAddSubgroup.relIndex q7.toAddSubgroup := by
+  have h := ZLattice.covolume_div_covolume_eq_relIndex L q7 hL
   simpa only [integerCoordinateLattice_covolume, div_one] using h
 
 end Erdos3
@@ -1024,13 +1024,13 @@ open Module
 
 variable {ι : Type*}
 
-def integerVectorRealMap : (ι → ℤ) →ₗ[ℤ] (ι → ℝ) where
+def q4 : (ι → ℤ) →ₗ[ℤ] (ι → ℝ) where
   toFun x i := (x i : ℝ)
   map_add' x y := by ext i; simp
   map_smul' a x := by ext i; simp
 
 theorem integerVectorRealMap_injective :
-    Function.Injective (integerVectorRealMap (ι := ι)) := by
+    Function.Injective (q4 (ι := ι)) := by
   intro x y h
   ext i
   exact Int.cast_injective (congrFun h i)
@@ -1038,22 +1038,22 @@ theorem integerVectorRealMap_injective :
 variable [Fintype ι] {N : ℕ}
 
 noncomputable def integerVectorRealEquiv :
-    (ι → ℤ) ≃ₗ[ℤ] (integerCoordinateLattice (ι := ι)) :=
+    (ι → ℤ) ≃ₗ[ℤ] (q7 (ι := ι)) :=
   LinearEquiv.ofBijective
-    (integerVectorRealMap.codRestrict integerCoordinateLattice (fun x =>
+    (q4.codRestrict q7 (fun x =>
       (mem_integerCoordinateLattice_iff _).mpr ⟨x, rfl⟩))
     ⟨fun _ _ h => integerVectorRealMap_injective (congrArg Subtype.val h), by
       intro y
       obtain ⟨x, hx⟩ := (mem_integerCoordinateLattice_iff _).mp y.property
       exact ⟨x, Subtype.ext hx⟩⟩
 
-def cyclicIntegerKernel (η : (ι → ℤ) →+ ZMod N) : Submodule ℤ (ι → ℝ) :=
-  (LinearMap.ker η.toIntLinearMap).map integerVectorRealMap
+def q1 (η : (ι → ℤ) →+ ZMod N) : Submodule ℤ (ι → ℝ) :=
+  (LinearMap.ker η.toIntLinearMap).map q4
 
 omit [Fintype ι] in
 theorem integerVectorRealMap_mem_cyclicIntegerKernel
     (η : (ι → ℤ) →+ ZMod N) (x : ι → ℤ) :
-    integerVectorRealMap x ∈ cyclicIntegerKernel η ↔ η x = 0 := by
+    q4 x ∈ q1 η ↔ η x = 0 := by
   constructor
   · rintro ⟨y, hy, he⟩
     exact integerVectorRealMap_injective he ▸ hy
@@ -1061,12 +1061,12 @@ theorem integerVectorRealMap_mem_cyclicIntegerKernel
     exact ⟨x, hx, rfl⟩
 
 theorem cyclicIntegerKernel_le_integerCoordinateLattice
-    (η : (ι → ℤ) →+ ZMod N) : cyclicIntegerKernel η ≤ integerCoordinateLattice := by
+    (η : (ι → ℤ) →+ ZMod N) : q1 η ≤ q7 := by
   rintro y ⟨x, _, rfl⟩
   exact (mem_integerCoordinateLattice_iff _).mpr ⟨x, rfl⟩
 
 instance cyclicIntegerKernel_discrete (η : (ι → ℤ) →+ ZMod N) :
-    DiscreteTopology (cyclicIntegerKernel η) := by
+    DiscreteTopology (q1 η) := by
   apply isDiscrete_iff_discreteTopology.mp
   apply isDiscrete_realIntegerGrid.mono
   intro y hy
@@ -1076,12 +1076,12 @@ instance cyclicIntegerKernel_discrete (η : (ι → ℤ) →+ ZMod N) :
 omit [Fintype ι] in
 theorem nsmul_integerVectorRealMap_mem_cyclicIntegerKernel
     (η : (ι → ℤ) →+ ZMod N) (x : ι → ℤ) :
-    N • integerVectorRealMap x ∈ cyclicIntegerKernel η := by
+    N • q4 x ∈ q1 η := by
   rw [← map_nsmul, integerVectorRealMap_mem_cyclicIntegerKernel, map_nsmul]
   simp [nsmul_eq_mul]
 
 instance cyclicIntegerKernel_full [NeZero N] (η : (ι → ℤ) →+ ZMod N) :
-    IsZLattice ℝ (cyclicIntegerKernel η) := by
+    IsZLattice ℝ (q1 η) := by
   classical
   constructor
   apply top_unique
@@ -1089,16 +1089,16 @@ instance cyclicIntegerKernel_full [NeZero N] (η : (ι → ℤ) →+ ZMod N) :
   apply Submodule.span_le.mpr
   rintro y ⟨i, rfl⟩
   have hmem := nsmul_integerVectorRealMap_mem_cyclicIntegerKernel η (Pi.single i 1)
-  have hcast : integerVectorRealMap (Pi.single i (1 : ℤ)) = Pi.basisFun ℝ ι i := by
+  have hcast : q4 (Pi.single i (1 : ℤ)) = Pi.basisFun ℝ ι i := by
     ext j
-    simp [integerVectorRealMap, Pi.basisFun_apply, Pi.single_apply]
+    simp [q4, Pi.basisFun_apply, Pi.single_apply]
   rw [hcast] at hmem
-  have hmemR : (N : ℝ) • Pi.basisFun ℝ ι i ∈ cyclicIntegerKernel η := by
+  have hmemR : (N : ℝ) • Pi.basisFun ℝ ι i ∈ q1 η := by
     rw [Nat.cast_smul_eq_nsmul]
     exact hmem
   have hspan : (N : ℝ) • Pi.basisFun ℝ ι i ∈
-      Submodule.span ℝ (cyclicIntegerKernel η : Set (ι → ℝ)) := Submodule.subset_span hmemR
-  have hscale := (Submodule.span ℝ (cyclicIntegerKernel η : Set (ι → ℝ))).smul_mem
+      Submodule.span ℝ (q1 η : Set (ι → ℝ)) := Submodule.subset_span hmemR
+  have hscale := (Submodule.span ℝ (q1 η : Set (ι → ℝ))).smul_mem
     ((N : ℝ)⁻¹) hspan
   have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
   rw [smul_smul, inv_mul_cancel₀ hN, one_smul] at hscale
@@ -1106,14 +1106,14 @@ instance cyclicIntegerKernel_full [NeZero N] (η : (ι → ℤ) →+ ZMod N) :
 
 theorem cyclicIntegerKernel_covolume_eq_card_range [NeZero N]
     (η : (ι → ℤ) →+ ZMod N) :
-    ZLattice.covolume (cyclicIntegerKernel η) = (Nat.card η.range : ℝ) := by
+    ZLattice.covolume (q1 η) = (Nat.card η.range : ℝ) := by
   classical
   rw [integer_lattice_covolume_eq_index _ (cyclicIntegerKernel_le_integerCoordinateLattice η)]
-  have hindex : (cyclicIntegerKernel η).toAddSubgroup.relIndex
-      integerCoordinateLattice.toAddSubgroup = Nat.card η.range := by
+  have hindex : (q1 η).toAddSubgroup.relIndex
+      q7.toAddSubgroup = Nat.card η.range := by
     let e := (integerVectorRealEquiv (ι := ι)).toAddEquiv.toAddMonoidHom
-    let H := (cyclicIntegerKernel η).toAddSubgroup.addSubgroupOf
-      (integerCoordinateLattice (ι := ι)).toAddSubgroup
+    let H := (q1 η).toAddSubgroup.addSubgroupOf
+      (q7 (ι := ι)).toAddSubgroup
     have he : H.comap e = η.ker := by
       ext x
       exact integerVectorRealMap_mem_cyclicIntegerKernel η x
@@ -1204,41 +1204,41 @@ namespace Erdos3
 open Module
 
 variable {ι κ : Type} [Fintype ι] [Fintype κ] {N : ℕ} [NeZero N]
-  (η : (ι → ℤ) →+ ZMod N) (b : Basis κ ℤ (cyclicIntegerKernel η))
+  (η : (ι → ℤ) →+ ZMod N) (b : Basis κ ℤ (q1 η))
 
-noncomputable def cyclicKernelRealCoordinates : (ι → ℝ) ≃ₗ[ℝ] (κ → ℝ) :=
-  (b.ofZLatticeBasis ℝ (cyclicIntegerKernel η)).equivFun
+noncomputable def q5 : (ι → ℝ) ≃ₗ[ℝ] (κ → ℝ) :=
+  (b.ofZLatticeBasis ℝ (q1 η)).equivFun
 
-noncomputable def cyclicKernelCoordinateCharacter (i : κ) :
+noncomputable def q8 (i : κ) :
     (ι → ℤ) →+ AddCircle (1 : ℝ) where
-  toFun x := (cyclicKernelRealCoordinates η b (integerVectorRealMap x) i : ℝ)
+  toFun x := (q5 η b (q4 x) i : ℝ)
   map_zero' := by simp
   map_add' x y := by simp only [map_add, Pi.add_apply, AddCircle.coe_add]
 
 theorem cyclicKernelCoordinateCharacter_eq_zero (x : ι → ℤ) (hx : η x = 0) (i : κ) :
-    cyclicKernelCoordinateCharacter η b i x = 0 := by
-  let y : cyclicIntegerKernel η :=
-    ⟨integerVectorRealMap x, (integerVectorRealMap_mem_cyclicIntegerKernel η x).mpr hx⟩
-  change ((b.ofZLatticeBasis ℝ (cyclicIntegerKernel η)).repr (y : ι → ℝ) i :
+    q8 η b i x = 0 := by
+  let y : q1 η :=
+    ⟨q4 x, (integerVectorRealMap_mem_cyclicIntegerKernel η x).mpr hx⟩
+  change ((b.ofZLatticeBasis ℝ (q1 η)).repr (y : ι → ℝ) i :
     AddCircle (1 : ℝ)) = 0
   rw [Basis.ofZLatticeBasis_repr_apply]
   apply (AddCircle.coe_eq_zero_iff (1 : ℝ)).mpr
   exact ⟨b.repr y i, by simp⟩
 
 theorem cyclicKernelCoordinateCharacters_eq_zero_iff (x : ι → ℤ) :
-    (∀ i, cyclicKernelCoordinateCharacter η b i x = 0) ↔ η x = 0 := by
+    (∀ i, q8 η b i x = 0) ↔ η x = 0 := by
   refine ⟨?_, fun hx i => cyclicKernelCoordinateCharacter_eq_zero η b x hx i⟩
   intro h
   apply (integerVectorRealMap_mem_cyclicIntegerKernel η x).mp
-  rw [← b.ofZLatticeBasis_span ℝ (cyclicIntegerKernel η)]
+  rw [← b.ofZLatticeBasis_span ℝ (q1 η)]
   rw [Basis.mem_span_iff_repr_mem]
   intro i
   obtain ⟨z, hz⟩ := (AddCircle.coe_eq_zero_iff (1 : ℝ)).mp (h i)
-  exact ⟨z, by simpa [cyclicKernelRealCoordinates, Basis.equivFun_apply] using hz⟩
+  exact ⟨z, by simpa [q5, Basis.equivFun_apply] using hz⟩
 
 theorem cyclicKernelCoordinateCharacters_eq_iff (x y : ι → ℤ) :
-    (∀ i, cyclicKernelCoordinateCharacter η b i x =
-      cyclicKernelCoordinateCharacter η b i y) ↔ η x = η y := by
+    (∀ i, q8 η b i x =
+      q8 η b i y) ↔ η x = η y := by
   rw [← sub_eq_zero, ← map_sub, ← cyclicKernelCoordinateCharacters_eq_zero_iff η b]
   simp only [map_sub, sub_eq_zero]
 
@@ -1246,17 +1246,17 @@ theorem exists_cyclic_kernel_real_frequencies :
     ∃ t : κ → ℝ, (∀ i, t i ∈ Set.Ico (0 : ℝ) 1) ∧
       (∀ i, ∃ k : ℤ, (N : ℝ) * t i = (k : ℝ)) ∧
       ∀ (x : ι → ℤ) (n : ℤ), η x = (n : ZMod N) → ∀ i,
-        ((cyclicKernelRealCoordinates η b (integerVectorRealMap x) i : ℝ) :
+        ((q5 η b (q4 x) i : ℝ) :
           AddCircle (1 : ℝ)) = (((n : ℝ) * t i : ℝ) : AddCircle (1 : ℝ)) := by
   have h := fun i => exists_cyclic_real_character_lift η
-    (cyclicKernelCoordinateCharacter η b i)
+    (q8 η b i)
     (fun x hx => cyclicKernelCoordinateCharacter_eq_zero η b x hx i)
   choose t ht hperiod hformula using h
   exact ⟨t, ht, hperiod, fun x n hn i => hformula i x n hn⟩
 
 theorem cyclicKernelCoordinateCharacters_injOn
     (S : Set (ι → ℤ)) (hη : Set.InjOn η S) :
-    Set.InjOn (fun x i => cyclicKernelCoordinateCharacter η b i x) S := by
+    Set.InjOn (fun x i => q8 η b i x) S := by
   intro x hx y hy hxy
   apply hη hx hy
   exact (cyclicKernelCoordinateCharacters_eq_iff η b x y).mp (congrFun hxy)
@@ -1266,7 +1266,7 @@ theorem exists_affine_cyclic_kernel_real_frequencies
     ∃ t : κ → ℝ, (∀ i, t i ∈ Set.Ico (0 : ℝ) 1) ∧
       (∀ i, ∃ k : ℤ, (N : ℝ) * t i = (k : ℝ)) ∧
       ∀ (h : ZMod N) (x : ι → ℤ), h = h₀ + η x → ∀ i,
-        ((cyclicKernelRealCoordinates η b (integerVectorRealMap x) i : ℝ) :
+        ((q5 η b (q4 x) i : ℝ) :
           AddCircle (1 : ℝ)) =
             ((((h.val : ℝ) - h₀.val) * t i : ℝ) : AddCircle (1 : ℝ)) := by
   obtain ⟨t, ht, hperiod, hformula⟩ := exists_cyclic_kernel_real_frequencies η b
@@ -1295,16 +1295,16 @@ open scoped BigOperators
 
 variable {ι G : Type*} [Fintype ι] [DecidableEq ι] [AddCommGroup G]
 
-noncomputable def centeredIntegerBox (R : ι → ℕ) : Finset (ι → ℤ) :=
+noncomputable def q10 (R : ι → ℕ) : Finset (ι → ℤ) :=
   Fintype.piFinset (fun i => Finset.Icc (-(R i : ℤ)) (R i : ℤ))
 
 @[simp] theorem mem_centeredIntegerBox (R : ι → ℕ) (x : ι → ℤ) :
-    x ∈ centeredIntegerBox R ↔ ∀ i, |x i| ≤ (R i : ℤ) := by
-  simp only [centeredIntegerBox, Fintype.mem_piFinset, Finset.mem_Icc, abs_le]
+    x ∈ q10 R ↔ ∀ i, |x i| ≤ (R i : ℤ) := by
+  simp only [q10, Fintype.mem_piFinset, Finset.mem_Icc, abs_le]
 
 @[simp] theorem card_centeredIntegerBox (R : ι → ℕ) :
-    (centeredIntegerBox R).card = ∏ i, (2 * R i + 1) := by
-  rw [centeredIntegerBox, Fintype.card_piFinset]
+    (q10 R).card = ∏ i, (2 * R i + 1) := by
+  rw [q10, Fintype.card_piFinset]
   apply Finset.prod_congr rfl
   intro i _
   rw [Int.card_Icc]
@@ -1342,16 +1342,16 @@ theorem proper_cyclic_kernel_box_card_le_covolume
     {ι : Type} [Fintype ι] {N : ℕ} [NeZero N]
     (η : (ι → ℤ) →+ ZMod N) (R : ι → ℕ)
     (hinj : Set.InjOn η {x | ∀ i, |x i| ≤ (R i : ℤ)}) :
-    ((∏ i, (2 * R i + 1) : ℕ) : ℝ) ≤ ZLattice.covolume (cyclicIntegerKernel η) := by
+    ((∏ i, (2 * R i + 1) : ℕ) : ℝ) ≤ ZLattice.covolume (q1 η) := by
   classical
-  let f : {x // x ∈ centeredIntegerBox R} → η.range := fun x => η.rangeRestrict x.val
+  let f : {x // x ∈ q10 R} → η.range := fun x => η.rangeRestrict x.val
   have hf : Function.Injective f := by
     intro x y h
     apply Subtype.ext
     exact hinj ((mem_centeredIntegerBox R x.val).mp x.property)
       ((mem_centeredIntegerBox R y.val).mp y.property) (congrArg Subtype.val h)
   have hc := Nat.card_le_card_of_injective f hf
-  have hcard : (centeredIntegerBox R).card ≤ Nat.card η.range := by
+  have hcard : (q10 R).card ≤ Nat.card η.range := by
     simpa only [Nat.card_eq_fintype_card, Fintype.card_coe] using hc
   rw [card_centeredIntegerBox] at hcard
   rw [cyclicIntegerKernel_covolume_eq_card_range]
@@ -1361,7 +1361,7 @@ theorem proper_cyclic_kernel_covolume_lower_bound
     {ι : Type} [Fintype ι] {N : ℕ} [NeZero N]
     (η : (ι → ℤ) →+ ZMod N) (R : ι → ℕ)
     (hinj : Set.InjOn η {x | ∀ i, |x i| ≤ (R i : ℤ)}) :
-    (∏ i, ((R i : ℝ) + 1)) ≤ ZLattice.covolume (cyclicIntegerKernel η) := by
+    (∏ i, ((R i : ℝ) + 1)) ≤ ZLattice.covolume (q1 η) := by
   have hp : (∏ i, (R i + 1)) ≤ ∏ i, (2 * R i + 1) := by
     gcongr with i
     omega
@@ -1369,12 +1369,12 @@ theorem proper_cyclic_kernel_covolume_lower_bound
     exact_mod_cast hp
   exact hpR.trans (proper_cyclic_kernel_box_card_le_covolume η R hinj)
 
-noncomputable def properCyclicKernelBasisBound (r : ℕ) (δ : ℝ) : ℝ :=
-  (r : ℝ) * BohrLattice.MinkowskiSecondBox.minkowskiSecondConstant r * 2 ^ r / δ
+noncomputable def q3 (r : ℕ) (δ : ℝ) : ℝ :=
+  (r : ℝ) * BohrLattice.MinkowskiSecondBox.q12 r * 2 ^ r / δ
 
 theorem properCyclicKernelBasisBound_nonneg (r : ℕ) {δ : ℝ} (hδ : 0 < δ) :
-    0 ≤ properCyclicKernelBasisBound r δ := by
-  unfold properCyclicKernelBasisBound BohrLattice.MinkowskiSecondBox.minkowskiSecondConstant
+    0 ≤ q3 r δ := by
+  unfold q3 BohrLattice.MinkowskiSecondBox.q12
   positivity
 
 end Erdos3
@@ -1393,13 +1393,13 @@ namespace Erdos3
 
 open Module
 
-noncomputable def properCyclicCoordinateBound (r : ℕ) (δ : ℝ) : ℝ :=
-  (r : ℝ) * r.factorial * properCyclicKernelBasisBound r δ ^ (r - 1)
+noncomputable def q2 (r : ℕ) (δ : ℝ) : ℝ :=
+  (r : ℝ) * r.factorial * q3 r δ ^ (r - 1)
 
 theorem properCyclicCoordinateBound_nonneg (r : ℕ) {δ : ℝ} (hδ : 0 < δ) :
-    0 ≤ properCyclicCoordinateBound r δ := by
+    0 ≤ q2 r δ := by
   have h := properCyclicKernelBasisBound_nonneg r hδ
-  unfold properCyclicCoordinateBound
+  unfold q2
   positivity
 
 end Erdos3
@@ -1412,7 +1412,7 @@ namespace Erdos3
 
 theorem properCyclicKernelBasisBound_le_exp {r : ℕ} {p : ℝ}
     (hp : 0 ≤ p) (hr : (r : ℝ) ≤ p) :
-    properCyclicKernelBasisBound r (Real.exp (-p)) ≤ Real.exp ((p + 4) ^ 3) := by
+    q3 r (Real.exp (-p)) ≤ Real.exp ((p + 4) ^ 3) := by
   have htwo : (2 : ℝ) ≤ Real.exp 2 := by linarith [Real.add_one_le_exp (2 : ℝ)]
   have hpow (k : ℕ) : (2 : ℝ) ^ k ≤ Real.exp (2 * (k : ℝ)) := by
     calc
@@ -1423,17 +1423,17 @@ theorem properCyclicKernelBasisBound_le_exp {r : ℕ} {p : ℝ}
   have hkR : ((r * (r - 1) / 2 : ℕ) : ℝ) ≤ p ^ 2 := by
     have h : ((r * (r - 1) / 2 : ℕ) : ℝ) ≤ (r : ℝ) * r := by exact_mod_cast hk
     exact h.trans (by nlinarith [Nat.cast_nonneg (α := ℝ) r])
-  have hM : BohrLattice.MinkowskiSecondBox.minkowskiSecondConstant r ≤ Real.exp (2 * p ^ 2) :=
+  have hM : BohrLattice.MinkowskiSecondBox.q12 r ≤ Real.exp (2 * p ^ 2) :=
     (hpow _).trans (Real.exp_le_exp.mpr (by linarith))
   have h2r : (2 : ℝ) ^ r ≤ Real.exp (2 * p) :=
     (hpow r).trans (Real.exp_le_exp.mpr (by linarith))
   have hrp : (r : ℝ) ≤ Real.exp p := hr.trans
     ((le_add_of_nonneg_right zero_le_one).trans (Real.add_one_le_exp p))
-  have hM0 : 0 ≤ BohrLattice.MinkowskiSecondBox.minkowskiSecondConstant r := by
-    unfold BohrLattice.MinkowskiSecondBox.minkowskiSecondConstant
+  have hM0 : 0 ≤ BohrLattice.MinkowskiSecondBox.q12 r := by
+    unfold BohrLattice.MinkowskiSecondBox.q12
     positivity
-  have hmain : properCyclicKernelBasisBound r (Real.exp (-p)) ≤ Real.exp (2 * p ^ 2 + 4 * p) := by
-    unfold properCyclicKernelBasisBound
+  have hmain : q3 r (Real.exp (-p)) ≤ Real.exp (2 * p ^ 2 + 4 * p) := by
+    unfold q3
     rw [Real.exp_neg, div_eq_mul_inv, inv_inv]
     calc
       _ ≤ Real.exp p * Real.exp (2 * p ^ 2) * Real.exp (2 * p) * Real.exp p := by gcongr
@@ -1445,7 +1445,7 @@ theorem properCyclicKernelBasisBound_le_exp {r : ℕ} {p : ℝ}
 
 theorem properCyclicCoordinateBound_le_exp {r : ℕ} {p : ℝ}
     (hp : 0 ≤ p) (hr : (r : ℝ) ≤ p) :
-    properCyclicCoordinateBound r (Real.exp (-p)) ≤ Real.exp ((p + 4) ^ 5) := by
+    q2 r (Real.exp (-p)) ≤ Real.exp ((p + 4) ^ 5) := by
   have hB := properCyclicKernelBasisBound_le_exp hp hr
   have hB0 := properCyclicKernelBasisBound_nonneg r (Real.exp_pos (-p))
   have hrp : (r : ℝ) ≤ Real.exp p := hr.trans
@@ -1455,15 +1455,15 @@ theorem properCyclicCoordinateBound_le_exp {r : ℕ} {p : ℝ}
       (by nlinarith [Nat.cast_nonneg (α := ℝ) r]))
   have hsub : ((r - 1 : ℕ) : ℝ) ≤ p :=
     (Nat.cast_le.mpr (Nat.sub_le r 1)).trans hr
-  have hpower : properCyclicKernelBasisBound r (Real.exp (-p)) ^ (r - 1) ≤
+  have hpower : q3 r (Real.exp (-p)) ^ (r - 1) ≤
       Real.exp (p * (p + 4) ^ 3) := by
     calc
       _ ≤ (Real.exp ((p + 4) ^ 3)) ^ (r - 1) := pow_le_pow_left₀ hB0 hB _
       _ = Real.exp (((r - 1 : ℕ) : ℝ) * (p + 4) ^ 3) := by rw [Real.exp_nat_mul]
       _ ≤ _ := Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_right hsub (by positivity))
-  have hmain : properCyclicCoordinateBound r (Real.exp (-p)) ≤
+  have hmain : q2 r (Real.exp (-p)) ≤
       Real.exp (p + p ^ 2 + p * (p + 4) ^ 3) := by
-    unfold properCyclicCoordinateBound
+    unfold q2
     calc
       _ ≤ Real.exp p * Real.exp (p ^ 2) * Real.exp (p * (p + 4) ^ 3) := by gcongr
       _ = _ := by rw [← Real.exp_add, ← Real.exp_add]
@@ -1491,7 +1491,7 @@ theorem centeredCircleLift_coe {y : ℝ} (hy : |y| ≤ 1 / 4) :
   apply AddCircle.equivIco_coe_of_mem
   constructor <;> linarith [(abs_le.mp hy).1, (abs_le.mp hy).2]
 
-noncomputable def affineCyclicTorusLocalLift {r N : ℕ}
+noncomputable def q6 {r N : ℕ}
     (t c : Fin r → ℝ) (h₀ h : ZMod N) : Fin r → ℝ :=
   fun i => centeredCircleLift
     (((((h.val : ℝ) - h₀.val) * t i - c i) : ℝ) : AddCircle (1 : ℝ))
@@ -1506,14 +1506,14 @@ namespace Erdos3
 
 theorem local_cyclic_torus_cell_count_le_exp {r : ℕ} {p : ℝ}
     (hp : 0 ≤ p) (hr : (r : ℝ) ≤ p) :
-    ((realBoxCellCount (properCyclicCoordinateBound r (Real.exp (-p))) 8 : ℕ) : ℝ) ^ r ≤
+    ((q9 (q2 r (Real.exp (-p))) 8 : ℕ) : ℝ) ^ r ≤
       Real.exp ((r : ℝ) * ((p + 4) ^ 5 + 17)) := by
   have hC := properCyclicCoordinateBound_le_exp hp hr
   have hC0 := properCyclicCoordinateBound_nonneg r (Real.exp_pos (-p))
   have hm := realBoxCellCount_le hC0 8
   have hE : 1 ≤ Real.exp ((p + 4) ^ 5) := Real.one_le_exp (by positivity)
   have h17 : (17 : ℝ) ≤ Real.exp 17 := by linarith [Real.add_one_le_exp (17 : ℝ)]
-  have hcount : (realBoxCellCount (properCyclicCoordinateBound r (Real.exp (-p))) 8 : ℝ) ≤
+  have hcount : (q9 (q2 r (Real.exp (-p))) 8 : ℝ) ≤
       Real.exp ((p + 4) ^ 5 + 17) := by
     calc
       _ ≤ 17 * Real.exp ((p + 4) ^ 5) := by norm_num at hm; linarith
@@ -1547,7 +1547,7 @@ theorem local_cyclic_torus_total_loss_le {r : ℕ} {p : ℝ}
 theorem local_cyclic_torus_density {r N : ℕ} {p : ℝ}
     (hp : 0 ≤ p) (hr : (r : ℝ) ≤ p) (J K : Finset (ZMod N))
     (hJ : Real.exp (-p) * N ≤ (J.card : ℝ))
-    (hK : J.card ≤ realBoxCellCount (properCyclicCoordinateBound r (Real.exp (-p))) 8 ^ r * K.card) :
+    (hK : J.card ≤ q9 (q2 r (Real.exp (-p))) 8 ^ r * K.card) :
     Real.exp (-((p + 4) ^ 7)) * N ≤ (K.card : ℝ) := by
   let L := (r : ℝ) * ((p + 4) ^ 5 + 17)
   have hcount := local_cyclic_torus_cell_count_le_exp hp hr
@@ -1559,7 +1559,7 @@ theorem local_cyclic_torus_density {r N : ℕ} {p : ℝ}
         congr 2
         ring
       _ ≤ (J.card : ℝ) := hJ
-      _ ≤ ((realBoxCellCount (properCyclicCoordinateBound r (Real.exp (-p))) 8 : ℕ) : ℝ) ^ r * K.card := by
+      _ ≤ ((q9 (q2 r (Real.exp (-p))) 8 : ℕ) : ℝ) ^ r * K.card := by
         exact_mod_cast hK
       _ ≤ Real.exp L * K.card := mul_le_mul_of_nonneg_right hcount (Nat.cast_nonneg _)
   exact (mul_le_mul_of_nonneg_right
@@ -1610,8 +1610,8 @@ theorem mem_box {r : ℕ} (R : Fin r → ℕ) (x : Fin r → ℤ) :
     ⟨fun i => (abs_le.mp (h i)).1,fun i => (abs_le.mp (h i)).2⟩⟩
 
 theorem rearrange (r : ℕ) (d : ℝ) :
-    properCyclicKernelBasisBound r d = r*(2:ℝ)^(r*(r-1)/2+r)/d := by
-  unfold properCyclicKernelBasisBound BohrLattice.MinkowskiSecondBox.minkowskiSecondConstant
+    q3 r d = r*(2:ℝ)^(r*(r-1)/2+r)/d := by
+  unfold q3 BohrLattice.MinkowskiSecondBox.q12
   rw [pow_add,mul_assoc]
 
 end Erdos142Integral
@@ -1627,8 +1627,8 @@ theorem point (supply : Input)
     (h₀ : ZMod N) (J : Finset (ZMod N))
     (δ : ℝ) (hδ : 0 < δ) (hdense : δ * N ≤ (J.card : ℝ))
     (hrep : ∀ h ∈ J, ∃ x : Fin r → ℤ, (∀ i, |x i| ≤ (R i : ℤ)) ∧ h = h₀ + η x) :
-    ∃ b : Basis (Fin r) ℤ (cyclicIntegerKernel η), ∀ i j,
-      |(b i : Fin r → ℝ) j| ≤ properCyclicKernelBasisBound r δ * ((R j : ℝ) + 1) := by
+    ∃ b : Basis (Fin r) ℤ (q1 η), ∀ i j,
+      |(b i : Fin r → ℝ) j| ≤ q3 r δ * ((R j : ℝ) + 1) := by
   classical
   let n : ℕ+ := ⟨N,Nat.pos_of_ne_zero (NeZero.ne N)⟩
   let D := Finset.Icc (-(fun i => (R i : ℤ))) (fun i => (R i : ℤ))
@@ -1640,8 +1640,8 @@ theorem point (supply : Input)
       |((b i).1 j : ℝ)| ≤ r*(2:ℝ)^(r*(r-1)/2+r)/(D.card/(N:ℝ))*(R j+1) :=
     supply n r η R hi
   obtain ⟨b,hb⟩ := bounded
-  let e : η.toIntLinearMap.ker ≃ₗ[ℤ] cyclicIntegerKernel η :=
-    Submodule.equivMapOfInjective integerVectorRealMap integerVectorRealMap_injective η.toIntLinearMap.ker
+  let e : η.toIntLinearMap.ker ≃ₗ[ℤ] q1 η :=
+    Submodule.equivMapOfInjective q4 integerVectorRealMap_injective η.toIntLinearMap.ker
   have hsub : J ⊆ D.image (fun x => h₀+η x) := by
     intro h hh
     obtain ⟨x,hx,eq⟩ := hrep h hh
@@ -1671,20 +1671,20 @@ open scoped BigOperators
 variable {ι κ D V : Type} [Fintype ι] [Fintype κ]
   [AddCommGroup V] [Module ℝ V]
 
-noncomputable def affineBasisCoefficient
+noncomputable def q11
     (B : Basis ι ℝ (κ → ℝ)) (β : κ → D → V) (i : ι) (d : D) : V :=
   ∑ j, B i j • β j d
 
 noncomputable def affineBasisConstant
     (B : Basis ι ℝ (κ → ℝ)) (α : D → V) (β : κ → D → V) (c : ι → ℝ) (d : D) : V :=
-  α d + ∑ i, c i • affineBasisCoefficient B β i d
+  α d + ∑ i, c i • q11 B β i d
 
 theorem affine_basis_coordinate_sum
     (B : Basis ι ℝ (κ → ℝ)) (β : κ → D → V) (v : ι → ℝ) (d : D) :
-    (∑ j, B.equivFun.symm v j • β j d) = ∑ i, v i • affineBasisCoefficient B β i d := by
+    (∑ j, B.equivFun.symm v j • β j d) = ∑ i, v i • q11 B β i d := by
   classical
   rw [Basis.equivFun_symm_apply]
-  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, affineBasisCoefficient,
+  simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, q11,
     Finset.sum_smul, Finset.smul_sum, smul_smul]
   exact Finset.sum_comm
 
@@ -1692,7 +1692,7 @@ theorem affine_basis_change
     (B : Basis ι ℝ (κ → ℝ)) (α : D → V) (β : κ → D → V)
     (c u : ι → ℝ) (d : D) :
     α d + ∑ j, B.equivFun.symm (c + u) j • β j d =
-      affineBasisConstant B α β c d + ∑ i, u i • affineBasisCoefficient B β i d := by
+      affineBasisConstant B α β c d + ∑ i, u i • q11 B β i d := by
   rw [affine_basis_coordinate_sum]
   simp only [Pi.add_apply, add_smul, Finset.sum_add_distrib, affineBasisConstant, add_assoc]
 
@@ -1712,7 +1712,7 @@ open scoped BigOperators
 theorem norm_pow_eq {n : ℕ} [NeZero n] (s : ℕ) (f : ZMod n → ℂ) :
     gowersNorm (s+1) f ^ (2^(s+1) : ℕ) = moment (s+1) f := by
   rw [gowersNorm_pow, ← mixedGowersMoment_const, mixedGowersMoment_eq_expect_cube]
-  simp only [moment,mixedCubeProduct,conjugationPower_eq_if_mod,booleanWeight,cubeShift]
+  simp only [moment,q14,conjugationPower_eq_if_mod,q16,cubeShift]
 
 end Erdos142Cube
 end
@@ -1739,9 +1739,9 @@ theorem point (input : Input) :
       ∃ H : Finset (ZMod N), H.Nonempty ∧
         Real.exp (-((p + C) ^ C)) * N ≤ (H.card : ℝ) ∧
         ∃ (r : ℕ) (R : Fin r → ℕ) (η ξ : (Fin r → ℤ) →+ ZMod N) (h₀ ξ₀ : ZMod N),
-          (r : ℝ) ≤ (p + C) ^ C ∧ Set.InjOn η (centeredIntegerBox R : Set _) ∧
+          (r : ℝ) ≤ (p + C) ^ C ∧ Set.InjOn η (q10 R : Set _) ∧
           ∀ h ∈ H, ∃ x : Fin r → ℤ, (∀ i, |x i| ≤ (R i : ℤ)) ∧ h = h₀ + η x ∧
-            Real.exp (-((p + C) ^ C)) ≤ ‖finiteFourierCoeff (multiplicativeDerivative f h)
+            Real.exp (-((p + C) ^ C)) ≤ ‖finiteFourierCoeff (q13 f h)
               (AddChar.zmodAddEquiv (ξ₀ + ξ x))‖ := by
   obtain ⟨k,hk,loc⟩ := input
   refine ⟨k,hk,?_⟩
@@ -1751,7 +1751,7 @@ theorem point (input : Input) :
   obtain ⟨H,hd,r,R,e,a,u,v,hr,inj,per⟩ := loc ⟨n,Nat.pos_of_ne_zero (NeZero.ne n)⟩ p hp f hf hmass
   have hpos : 0 < (#H:ℝ) := lt_of_lt_of_le (mul_pos (exp_pos _) (by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne n))) hd
   have hne : H.Nonempty := Finset.card_pos.mp (by exact_mod_cast hpos)
-  have hD : (centeredIntegerBox R : Set (Fin r → ℤ)) = {x : Fin r → ℤ | ∀ i, |x i| ≤ (R i:ℤ)} := by
+  have hD : (q10 R : Set (Fin r → ℤ)) = {x : Fin r → ℤ | ∀ i, |x i| ≤ (R i:ℤ)} := by
     ext x
     exact mem_centeredIntegerBox R x
   exact ⟨H,hne,hd,r,R,e,a,u,v,hr,hD.symm ▸ inj,per⟩
@@ -1769,12 +1769,12 @@ theorem exists_proper_affine_torus_basis (kernel : Erdos142Integral.Input)
     (h₀ : ZMod N) (J : Finset (ZMod N))
     (δ : ℝ) (hδ : 0 < δ) (hdense : δ * N ≤ (J.card : ℝ))
     (hrep : ∀ h ∈ J, ∃ x : Fin r → ℤ, (∀ i, |x i| ≤ (R i : ℤ)) ∧ h = h₀ + η x) :
-    ∃ b : Basis (Fin r) ℤ (cyclicIntegerKernel η),
-      (∀ i j, |(b i : Fin r → ℝ) j| ≤ properCyclicKernelBasisBound r δ * ((R j : ℝ) + 1)) ∧
+    ∃ b : Basis (Fin r) ℤ (q1 η),
+      (∀ i j, |(b i : Fin r → ℝ) j| ≤ q3 r δ * ((R j : ℝ) + 1)) ∧
       ∃ t : Fin r → ℝ, (∀ i, t i ∈ Set.Ico (0 : ℝ) 1) ∧
         (∀ i, ∃ k : ℤ, (N : ℝ) * t i = (k : ℝ)) ∧
         ∀ (h : ZMod N) (x : Fin r → ℤ), h = h₀ + η x → ∀ i,
-          ((cyclicKernelRealCoordinates η b (integerVectorRealMap x) i : ℝ) :
+          ((q5 η b (q4 x) i : ℝ) :
             AddCircle (1 : ℝ)) =
               ((((h.val : ℝ) - h₀.val) * t i : ℝ) : AddCircle (1 : ℝ)) := by
   obtain ⟨b, hb⟩ := Erdos142Integral.point kernel η R hinj h₀ J δ hδ hdense hrep
@@ -1786,16 +1786,16 @@ theorem exists_controlled_cyclic_torus_model (kernel : Erdos142Integral.Input)
     (h₀ : ZMod N) (J : Finset (ZMod N))
     (δ : ℝ) (hδ : 0 < δ) (hdense : δ * N ≤ (J.card : ℝ))
     (hrep : ∀ h ∈ J, ∃ x : Fin r → ℤ, (∀ i, |x i| ≤ (R i : ℤ)) ∧ h = h₀ + η x) :
-    ∃ b : Basis (Fin r) ℤ (cyclicIntegerKernel η),
-      (∀ i j, |(b i : Fin r → ℝ) j| ≤ properCyclicKernelBasisBound r δ * ((R j : ℝ) + 1)) ∧
+    ∃ b : Basis (Fin r) ℤ (q1 η),
+      (∀ i j, |(b i : Fin r → ℝ) j| ≤ q3 r δ * ((R j : ℝ) + 1)) ∧
       (∀ x : Fin r → ℝ, (∀ j, |x j| ≤ (R j : ℝ) + 1) → ∀ i,
-        |cyclicKernelRealCoordinates η b x i| ≤ properCyclicCoordinateBound r δ) ∧
-      Set.InjOn (fun x i => cyclicKernelCoordinateCharacter η b i x)
+        |q5 η b x i| ≤ q2 r δ) ∧
+      Set.InjOn (fun x i => q8 η b i x)
         {x | ∀ i, |x i| ≤ (R i : ℤ)} ∧
       ∃ t : Fin r → ℝ, (∀ i, t i ∈ Set.Ico (0 : ℝ) 1) ∧
         (∀ i, ∃ k : ℤ, (N : ℝ) * t i = (k : ℝ)) ∧
         ∀ (h : ZMod N) (x : Fin r → ℤ), h = h₀ + η x → ∀ i,
-          ((cyclicKernelRealCoordinates η b (integerVectorRealMap x) i : ℝ) :
+          ((q5 η b (q4 x) i : ℝ) :
             AddCircle (1 : ℝ)) =
               ((((h.val : ℝ) - h₀.val) * t i : ℝ) : AddCircle (1 : ℝ)) := by
   obtain ⟨b, hb, t, ht, hperiod, hformula⟩ :=
@@ -1803,7 +1803,7 @@ theorem exists_controlled_cyclic_torus_model (kernel : Erdos142Integral.Input)
   refine ⟨b, hb, ?_, cyclicKernelCoordinateCharacters_injOn η b _ hinj,
     t, ht, hperiod, hformula⟩
   intro x hx i
-  exact lattice_basis_coordinates_bound (cyclicIntegerKernel η) b
+  exact lattice_basis_coordinates_bound (q1 η) b
     (fun j => (R j : ℝ) + 1) (by intro j; positivity)
     (properCyclicKernelBasisBound_nonneg r hδ) hb
     (proper_cyclic_kernel_covolume_lower_bound η R hinj) x hx i
@@ -1816,26 +1816,26 @@ theorem exists_localized_cyclic_torus_chart (kernel : Erdos142Integral.Input)
     (x : ZMod N → Fin r → ℤ)
     (hx : ∀ h ∈ J, ∀ i, |x h i| ≤ (R i : ℤ))
     (hrep : ∀ h ∈ J, h = h₀ + η (x h)) (q : ℕ) (hq : 2 ≤ q) :
-    ∃ b : Basis (Fin r) ℤ (cyclicIntegerKernel η),
-      (∀ i j, |(b i : Fin r → ℝ) j| ≤ properCyclicKernelBasisBound r δ * ((R j : ℝ) + 1)) ∧
+    ∃ b : Basis (Fin r) ℤ (q1 η),
+      (∀ i j, |(b i : Fin r → ℝ) j| ≤ q3 r δ * ((R j : ℝ) + 1)) ∧
       ∃ t : Fin r → ℝ, (∀ i, t i ∈ Set.Ico (0 : ℝ) 1) ∧
         (∀ i, ∃ k : ℤ, (N : ℝ) * t i = (k : ℝ)) ∧
         ∃ K ⊆ J, K.Nonempty ∧
-          J.card ≤ realBoxCellCount (properCyclicCoordinateBound r δ) q ^ r * K.card ∧
+          J.card ≤ q9 (q2 r δ) q ^ r * K.card ∧
           ∃ c : Fin r → ℝ,
-            (∀ i, |c i| ≤ properCyclicCoordinateBound r δ + (1 / 2 : ℝ) / q) ∧
+            (∀ i, |c i| ≤ q2 r δ + (1 / 2 : ℝ) / q) ∧
             ∀ h ∈ K,
-              cyclicKernelRealCoordinates η b (integerVectorRealMap (x h)) =
-                c + affineCyclicTorusLocalLift t c h₀ h ∧
-              (∀ i, |affineCyclicTorusLocalLift t c h₀ h i| ≤ (1 / 2 : ℝ) / q) ∧
-              integerVectorRealMap (x h) = (cyclicKernelRealCoordinates η b).symm
-                (c + affineCyclicTorusLocalLift t c h₀ h) := by
+              q5 η b (q4 (x h)) =
+                c + q6 t c h₀ h ∧
+              (∀ i, |q6 t c h₀ h i| ≤ (1 / 2 : ℝ) / q) ∧
+              q4 (x h) = (q5 η b).symm
+                (c + q6 t c h₀ h) := by
   classical
   obtain ⟨b, hb, hcoordinates, _, t, ht, hperiod, hphase⟩ :=
     Erdos142CoordKernel.exists_controlled_cyclic_torus_model kernel η R hinj h₀ J δ hδ hdense
       (fun h hh => ⟨x h, hx h hh, hrep h hh⟩)
-  let y (h : ZMod N) := cyclicKernelRealCoordinates η b (integerVectorRealMap (x h))
-  have hy : ∀ h ∈ J, ∀ i, |y h i| ≤ properCyclicCoordinateBound r δ := by
+  let y (h : ZMod N) := q5 η b (q4 (x h))
+  have hy : ∀ h ∈ J, ∀ i, |y h i| ≤ q2 r δ := by
     intro h hh i
     apply hcoordinates _ _ i
     intro j
@@ -1850,7 +1850,7 @@ theorem exists_localized_cyclic_torus_chart (kernel : Erdos142Integral.Input)
   refine ⟨b, hb, t, ht, hperiod, K, hKJ, hK, ?_, c, hc, ?_⟩
   · simpa only [Fintype.card_fin] using hcard
   · intro h hh
-    have hlocal (i) : affineCyclicTorusLocalLift t c h₀ h i = y h i - c i := by
+    have hlocal (i) : q6 t c h₀ h i = y h i - c i := by
       have he : ((y h i - c i : ℝ) : AddCircle (1 : ℝ)) =
           (((((h.val : ℝ) - h₀.val) * t i - c i) : ℝ) : AddCircle (1 : ℝ)) := by
         rw [AddCircle.coe_sub, AddCircle.coe_sub]
@@ -1859,7 +1859,7 @@ theorem exists_localized_cyclic_torus_chart (kernel : Erdos142Integral.Input)
       change centeredCircleLift _ = _
       rw [← he]
       exact centeredCircleLift_coe ((hclose h hh i).trans hquarter)
-    have he : y h = c + affineCyclicTorusLocalLift t c h₀ h := by
+    have he : y h = c + q6 t c h₀ h := by
       funext i
       rw [Pi.add_apply, hlocal]
       ring
@@ -1867,7 +1867,7 @@ theorem exists_localized_cyclic_torus_chart (kernel : Erdos142Integral.Input)
     · intro i
       rw [hlocal]
       exact hclose h hh i
-    · exact (LinearEquiv.eq_symm_apply (cyclicKernelRealCoordinates η b)).mpr he
+    · exact (LinearEquiv.eq_symm_apply (q5 η b)).mpr he
 
 theorem exists_local_affine_scalar_chart (kernel : Erdos142Integral.Input)
     {r N : ℕ} [NeZero N] {p : ℝ} (hp : 0 ≤ p) (hr : (r : ℝ) ≤ p)
@@ -1881,26 +1881,26 @@ theorem exists_local_affine_scalar_chart (kernel : Erdos142Integral.Input)
       ∃ (t c : Fin r → ℝ) (a' : ℝ) (b' : Fin r → ℝ),
         (∀ i, t i ∈ Set.Ico (0 : ℝ) 1) ∧
         (∀ i, ∃ k : ℤ, (N : ℝ) * t i = (k : ℝ)) ∧
-        (∀ i, |c i| ≤ properCyclicCoordinateBound r (Real.exp (-p)) + 1 / 16) ∧
-        ∀ h ∈ K, (∀ i, |affineCyclicTorusLocalLift t c h₀ h i| ≤ 1 / 16) ∧
+        (∀ i, |c i| ≤ q2 r (Real.exp (-p)) + 1 / 16) ∧
+        ∀ h ∈ K, (∀ i, |q6 t c h₀ h i| ≤ 1 / 16) ∧
           a + ∑ i, (x h i : ℝ) * b i =
-            a' + ∑ i, affineCyclicTorusLocalLift t c h₀ h i * b' i := by
+            a' + ∑ i, q6 t c h₀ h i * b' i := by
   obtain ⟨basis, _, t, ht, hperiod, K, hKJ, hK, hcard, c, hc, hdata⟩ :=
     Erdos142CoordKernel.exists_localized_cyclic_torus_chart kernel η R hinj h₀ J hJ (Real.exp (-p))
       (Real.exp_pos _) hdense x hx hrep 8 (by norm_num)
-  let B := basis.ofZLatticeBasis ℝ (cyclicIntegerKernel η)
+  let B := basis.ofZLatticeBasis ℝ (q1 η)
   let a' := affineBasisConstant B (fun _ : Unit => a) (fun i _ => b i) c ()
-  let b' (i : Fin r) := affineBasisCoefficient B (fun j (_ : Unit) => b j) i ()
+  let b' (i : Fin r) := q11 B (fun j (_ : Unit) => b j) i ()
   refine ⟨K, hKJ, hK, local_cyclic_torus_density hp hr J K hdense hcard,
     t, c, a', b', ht, hperiod, ?_, ?_⟩
   · simpa only [Nat.cast_ofNat, div_div, show (2 : ℝ) * 8 = 16 by norm_num] using hc
   · intro h hh
     obtain ⟨_, hsmall, hcoord⟩ := hdata h hh
     refine ⟨by norm_num at hsmall ⊢; exact hsmall, ?_⟩
-    change a + ∑ i, integerVectorRealMap (x h) i * b i = _
+    change a + ∑ i, q4 (x h) i * b i = _
     rw [hcoord]
     exact affine_basis_change B (fun _ : Unit => a) (fun i _ => b i) c
-      (affineCyclicTorusLocalLift t c h₀ h) ()
+      (q6 t c h₀ h) ()
 end Erdos142CoordKernel
 end
 
@@ -1919,11 +1919,11 @@ theorem nativeChart (basis : Erdos142Integral.Input) (axis : Input) :
           (∀ i, t i ∈ Set.Ico (0 : ℝ) 1) ∧
           (∀ i, ∃ k : ℤ, (N : ℝ) * t i = (k : ℝ)) ∧
           (∀ i, |c i| ≤ Real.exp ((p + C) ^ C)) ∧
-          ∀ h ∈ H, (∀ i, |affineCyclicTorusLocalLift t c h₀ h i| ≤ 1 / 16) ∧
+          ∀ h ∈ H, (∀ i, |q6 t c h₀ h i| ≤ 1 / 16) ∧
             Real.exp (-((p + C) ^ C)) ≤
-              ‖𝔼 n : ZMod N, multiplicativeDerivative f h n *
+              ‖𝔼 n : ZMod N, q13 f h n *
                 star (CircleFourier.character
-                  (((n.val : ℝ) * (a + ∑ i, affineCyclicTorusLocalLift t c h₀ h i * b i) : ℝ) :
+                  (((n.val : ℝ) * (a + ∑ i, q6 t c h₀ h i * b i) : ℝ) :
                     CircleFourier.Circle))‖ := by
   obtain ⟨A, _, hfrequencies⟩ := point axis
   let X : Polynomial ℕ := Polynomial.X
@@ -1955,7 +1955,7 @@ theorem nativeChart (basis : Erdos142Integral.Input) (axis : Input) :
   have hrep' (h : ZMod N) (hh : h ∈ J) : h = h₀ + η (x' h) := by
     simpa only [x', dif_pos hh] using hrep ⟨h, hh⟩
   have hlarge' (h : ZMod N) (hh : h ∈ J) : Real.exp (-q) ≤
-      ‖finiteFourierCoeff (multiplicativeDerivative f h) (AddChar.zmodAddEquiv (ξ₀ + ξ (x' h)))‖ := by
+      ‖finiteFourierCoeff (q13 f h) (AddChar.zmodAddEquiv (ξ₀ + ξ (x' h)))‖ := by
     simpa only [x', dif_pos hh] using hlarge ⟨h, hh⟩
   have hinj : Set.InjOn η {x | ∀ i, |x i| ≤ (R i : ℤ)} := by
     simpa only [Set.InjOn, Finset.mem_coe, mem_centeredIntegerBox, Set.mem_ofPred_eq] using hproper
@@ -1969,7 +1969,7 @@ theorem nativeChart (basis : Erdos142Integral.Input) (axis : Input) :
     have hcoord := properCyclicCoordinateBound_le_exp hq hrank
     have hE : 1 ≤ Real.exp ((q + 4) ^ 5) := Real.one_le_exp (by positivity)
     calc
-      |c i| ≤ properCyclicCoordinateBound r (Real.exp (-q)) + 1 / 16 := hc i
+      |c i| ≤ q2 r (Real.exp (-q)) + 1 / 16 := hc i
       _ ≤ 2 * Real.exp ((q + 4) ^ 5) := by linarith
       _ ≤ Real.exp 2 * Real.exp ((q + 4) ^ 5) := by
         gcongr
@@ -1980,7 +1980,7 @@ theorem nativeChart (basis : Erdos142Integral.Input) (axis : Input) :
     obtain ⟨hsmall, heq⟩ := hlocal h hh
     refine ⟨hsmall, ?_⟩
     have heval (n : ZMod N) : CircleFourier.character
-        (((n.val : ℝ) * (a' + ∑ i, affineCyclicTorusLocalLift t c h₀ h i * b' i) : ℝ) :
+        (((n.val : ℝ) * (a' + ∑ i, q6 t c h₀ h i * b' i) : ℝ) :
           CircleFourier.Circle) = AddChar.zmodAddEquiv (ξ₀ + ξ (x' h)) n := by
       rw [← heq]
       exact hphase (x' h) n

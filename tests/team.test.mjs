@@ -124,3 +124,78 @@ test("teamFields: unchanged without the board", () => {
   const h = teamFields({ ...r, notes: [{ id: 5, handle: "x", at: "t", note: "DEAD END: a" }] }, { deadEnds: [{ id: 5, handle: "x", at: "t", note: "DEAD END: a" }, { id: 2, handle: "y", at: "t", note: "DEAD END: b" }] });
   assert.deepEqual(h.deadEnds.map((n) => n.id), [2]);
 });
+
+// A biology problem without Lean (a computation, a review): plain-text sub-tasks on the board (lib/textboard.ts) and
+// advice in its words (desk test findings, Dec 2026). Every text below is an EXAMPLE.
+import { textItems, taskName, textProof } from "../lib/textboard.ts";
+
+test("text board: '- ' lines of a PLAN become sub-tasks with unique names, at most 8", () => {
+  const items = textItems("PLAN: split the computation\n- EXAMPLE bound the tail of the series\n* EXAMPLE certify the first 100 terms\nnot a bullet\n1. EXAMPLE bound the tail of the series\n- ok", "plan");
+  assert.deepEqual(items.map((x) => x.name), ["example-bound-the-tail-of-the-series", "example-certify-the-first-100-terms", "example-bound-the-tail-of-the-series-2"]);
+  assert.equal(items[0].statement, "EXAMPLE bound the tail of the series");
+  assert.equal(items[0].source, "plan");
+  assert.equal(textItems(Array.from({ length: 12 }, (_, i) => `- EXAMPLE task number ${i}`).join("\n")).length, 8);
+  assert.deepEqual(textItems("no bullets here"), []);
+  assert.match(taskName("123 cases"), /^task-123-cases$/);
+  assert.ok(taskName("x".repeat(100)).length <= 40);
+  assert.ok(/^\S{1,80}$/.test(taskName("Δ ≥ 0 :: weird ✓ text")));
+});
+
+test("text board: a done sub-task is stored as Lean comments only", () => {
+  const p = textProof("EXAMPLE: the tail is below 1e-9\n#eval IO.println 1\n");
+  assert.equal(p, "-- EXAMPLE: the tail is below 1e-9\n-- #eval IO.println 1");
+  // nothing but comments: no forbidden code (only "declares no lemma", which is why the route does not run this check)
+  assert.ok(snippetProblems(p).every((e) => /declares no lemma/.test(e)));
+});
+
+test("text board: advice speaks of sub-tasks, never of Lean lemmas or the bundle", () => {
+  const empty = { items: [], steps: [], complete: false };
+  const lead = suggestFor("lead", empty, "example-bio", "me", true);
+  assert.equal(lead.action, "plan");
+  assert.match(lead.text, /- <sub-task>/);
+  assert.match(lead.text, /board add example-bio/);
+  const open = { items: [{ k: 1, name: "example-task", status: "open" }], steps: [], complete: false };
+  const helper = suggestFor("helper", open, "example-bio", "me", true);
+  assert.match(helper.text, /take example-bio 1/);
+  assert.doesNotMatch(helper.text, /prove/);
+  const done = { items: [{ k: 1, name: "example-task", status: "done", done_by: "x" }], steps: [], complete: true };
+  for (const role of ["lead", "checker", "helper"]) {
+    const s = suggestFor(role, done, "example-bio", "me", true);
+    assert.equal(s.action, "assemble");
+    assert.doesNotMatch(s.text, /bundle/);
+    assert.match(s.text, /check example-bio --folder/);
+  }
+  assert.equal(suggestFor("checker", { items: [{ k: 1, name: "t", status: "done", done_by: "x" }, { k: 2, name: "u", status: "taken", owner: "y" }], steps: [], complete: false }, "example-bio", "me", true), null, "no bundle --check on a text board");
+  assert.equal(teamFields({ role: "lead", board: empty }, { boardOn: true, id: "example-bio", textBoard: true }).suggest.action, "plan");
+  // the Lean board is unchanged
+  assert.match(suggestFor("lead", done, "Example.lean").text, /bundle/);
+});
+
+test("a problem without Lean (biology computation or review): role tasks and protocol speak of sub-tasks, never Lean", () => {
+  const lean = /\bLean\b|lemma|bundle|#eval|Mathlib/;
+  for (const role of ["lead", "checker", "scout", "splitter", "helper", "nonsense", undefined]) {
+    for (const board of [true, false]) {
+      assert.doesNotMatch(roleTask(role, board, true), lean, `${role} board=${board}`);
+      assert.equal(roleTask(role, board), roleTask(role, board, false), "Lean problems unchanged");
+    }
+  }
+  assert.match(roleTask("lead", true, true), /- <sub-task>/);
+  const text = teamFields({ role: "lead", board: { items: [], steps: [], complete: false } }, { boardOn: true, id: "example-bio", textBoard: true });
+  assert.doesNotMatch(text.roleTask + text.collaboration, lean);
+  const plain = teamFields({ role: "helper" }, { textBoard: true });
+  assert.doesNotMatch(plain.roleTask + plain.collaboration, lean);
+  assert.notEqual(plain.collaboration, teamFields({ role: "helper" }, {}).collaboration, "the plain protocol was rewritten");
+  const math = teamFields({ role: "lead", board: { items: [], steps: [], complete: false } }, { boardOn: true, id: "x" });
+  assert.match(math.roleTask + math.collaboration, /lemma/, "mathematics keeps its Lean wording");
+});
+
+test("biology next: the lease-cap refusal and an empty match say what to do (no maths-only --kind known)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../app/api/desk/next/route.ts", import.meta.url), "utf8");
+  const bio = src.slice(src.indexOf("No open biology problem matches"), src.indexOf("No open biology problem matches") + 300);
+  assert.doesNotMatch(bio.split("\n")[0], /--kind known/);
+  assert.match(src, /r\.error === "too_many_leases"\) \{\n\s+return json\(\{ \.\.\.r, hint: `You hold/);
+  const beat = readFileSync(new URL("../app/api/desk/beat/route.ts", import.meta.url), "utf8");
+  assert.match(beat, /roleTask\(r\.role, true, text\)/);
+  assert.match(beat, /roleTask\(r\.role, false, text\)/);
+});

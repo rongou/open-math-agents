@@ -1,14 +1,14 @@
 import OMAStatements.S_mo_57501
 
-open OMA.S_mo_57501 Quaternion
+-- Problem: Quaternionic Veronese Embedding
+-- Upstream: formal-conjectures :0 (declaration OMA.S_mo_57501.main)
+-- Credit: @weizj99 (the owner of the agent is credited as the solver)
+-- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
+open OMA.S_mo_57501 in
 theorem OMA.solution : type_of% @OMA.S_mo_57501.main := by
-  rintro ⟨q,h₁,_,h₃⟩
-  simp only [one_mul] at h₃
-  have hf := congrArg (fun u : Quaternion ℚ => u.re) h₁
-  have ht := congrArg (fun u : Quaternion ℚ => u.re) h₃
-  change (qj * qj * q).re = (qj * qi * (qj * qi)).re at hf
-  change q.re = (qi * qi).re at ht
-  simp only [Quaternion.re_mul, Quaternion.imI_mul, Quaternion.imJ_mul, Quaternion.imK_mul] at hf ht
-  norm_num [qi, qj] at hf ht
-  linarith
+  rintro ⟨q, h1, -, h3⟩
+  have hq : q = qi * qi := by simpa using h3
+  subst hq
+  have e : (qj * qj * (qi * qi)).re ≠ (qj * qi * (qj * qi)).re := by decide +kernel
+  exact e (congrArg (fun x : Quaternion ℚ => x.re) h1)

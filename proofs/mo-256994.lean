@@ -1,41 +1,22 @@
 import OMAStatements.S_mo_256994
-import Mathlib
-open OMA.S_mo_256994 Real
-open scoped Real
+open OMA.S_mo_256994
 
 theorem OMA.solution : type_of% @OMA.S_mo_256994.main := by
-  intro e he ⟨φ,k,hc,h0,hadd,hd,h1⟩
-  let j := k+1
-  let z : P := (0, 2*π/e)
-  have hz : φ 1 z = deck j z := by
-    rw [h1]; ext <;> simp [standard, deck, z, j] <;> field_simp [he.ne'] <;> ring
-  have horb (t : ℝ) : deck k (standard e (φ t z)) = deck j (φ t z) := by
-    rw [← h1, ← hadd, add_comm, hadd, hz, hd]
-  have hsin (t : ℝ) : sin (φ t z).1 = 0 := by
-    have h := congrArg Prod.snd (horb t)
-    simp [deck, standard] at h
-    aesop
-  let f := fun t : ℝ => (φ t z).1
-  have cf : Continuous f := continuous_fst.comp (hc z)
-  have f0 : f 0 = 0 := by simp [f,h0,z]
-  have f1 : f 1 = (j:ℝ)*(2*π) := by simp [f,hz,deck,z]
-  have pos := pi_pos
-  by_cases hj : j = 0
-  · let w : P := (0,0)
-    have hw : φ 1 w = deck k w := by simp [h1,w,standard,deck]
-    have ho (t : ℝ) : deck k (standard e (φ t w)) = deck k (φ t w) := by
-      rw [← h1, ← hadd, add_comm, hadd, hw, hd]
-    have hs (t : ℝ) : sin (φ t w).1 = 0 := by
-      have h := congrArg Prod.snd (ho t); simp [deck,standard] at h; aesop
-    have hk : k = -1 := by dsimp [j] at hj; omega
-    obtain ⟨t,-,ht'⟩ := intermediate_value_Icc' (a := 0) (b := 1) zero_le_one (continuous_fst.comp (hc w)).continuousOn (show -π/2 ∈ Set.Icc ((φ 1 w).1) ((φ 0 w).1) by simp [hw,h0,w,deck,hk]; constructor <;> linarith)
-    change (φ t w).1 = _ at ht'
-    simpa [ht', neg_div] using hs t
-  · rcases lt_or_gt_of_ne hj with _|_
-    · have : (j:ℝ) ≤ -1 := mod_cast (by omega : j ≤ -1)
-      obtain ⟨t,-,ht'⟩ := intermediate_value_Icc' (a := 0) (b := 1) zero_le_one cf.continuousOn (show -π/2 ∈ Set.Icc (f 1) (f 0) by rw [f0,f1]; constructor <;> nlinarith)
-      specialize hsin t; simp [f, ht', neg_div] at hsin
-    · have : (1:ℝ) ≤ j := mod_cast (by omega : 1 ≤ j)
-      obtain ⟨t,-,ht'⟩ := intermediate_value_Icc (a := 0) (b := 1) zero_le_one cf.continuousOn (show π/2 ∈ Set.Icc (f 0) (f 1) by rw [f0,f1]; constructor <;> nlinarith)
-      specialize hsin t; simp [f, ht'] at hsin
-
+  rintro e he ⟨φ, k, hc, h0, hadd, hd, h1⟩
+  let z : P := (0, 2 * Real.pi * (k + 1) / e)
+  have hz : φ 1 z = deck (2 * k + 1) z := by
+    rw [h1]; ext <;> simp [standard, deck, z] <;> field_simp <;> ring
+  have hs t : Real.sin (φ t z).1 = 0 := by
+    have h := congrArg Prod.snd (show deck k (standard e (φ t z)) = deck (2 * k + 1) (φ t z) by
+      rw [← h1, ← hadd, add_comm, hadd, hz, hd])
+    simp [deck, standard] at h; aesop
+  obtain ⟨t, -, ht⟩ := intermediate_value_uIcc (a := 0) (b := 1) (continuous_fst.comp (hc z)).continuousOn
+    (show Real.pi * (2 * k + 1) / 2 ∈ Set.uIcc (φ 0 z).1 (φ 1 z).1 by
+      simp [hz, h0, z, deck, Set.mem_uIcc]
+      rcases le_or_gt (0 : ℝ) (2 * k + 1) with h | h <;> [left; right] <;> constructor <;> nlinarith [Real.pi_pos])
+  have := hs t
+  rw [show (φ t z).1 = _ from ht] at this
+  obtain ⟨n, hn⟩ := Real.sin_eq_zero_iff.1 this
+  have : 2 * n = 2 * k + 1 := by
+    exact_mod_cast mul_right_cancel₀ Real.pi_ne_zero (show (2 * n : ℝ) * _ = (2 * k + 1) * _ by linarith)
+  omega

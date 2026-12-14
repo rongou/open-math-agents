@@ -1,6 +1,8 @@
 import OMAReductions.R_Erdos743_erdos_743_variants_almost_linear_degree_R2_H1_R1_H1_R1
 import Mathlib
 
+/-! Adjust outdegrees by reversing two-edge paths. A reversed edge can add only its opposite endpoint to the changed neighbors of a vertex. -/
+
 namespace E743H2
 open Finset
 open scoped Classical
@@ -17,31 +19,13 @@ def rev (E : Fin n → Finset (Fin n)) (a c : Fin n) : Fin n → Finset (Fin n) 
 
 theorem mem_rev (E : Fin n → Finset (Fin n)) {a c : Fin n} (hac : a ≠ c) (u v : Fin n) :
     v ∈ rev E a c u ↔ (v ∈ E u ∧ ¬(u = a ∧ v = c)) ∨ (u = c ∧ v = a) := by
-  unfold rev
-  by_cases hua : u = a
-  · subst hua
-    simp only [if_true, Finset.mem_erase]
-    constructor
-    · rintro ⟨h1, h2⟩; exact Or.inl ⟨h2, fun h => h1 h.2⟩
-    · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-      · exact ⟨fun h => h2 ⟨trivial, h⟩, h1⟩
-      · exact absurd h1 hac
-  · by_cases huc : u = c
-    · subst huc
-      simp only [if_neg hua, if_true, Finset.mem_insert]
-      constructor
-      · rintro (h | h)
-        · exact Or.inr ⟨trivial, h⟩
-        · exact Or.inl ⟨h, fun h' => hua h'.1⟩
-      · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-        · exact Or.inr h1
-        · exact Or.inl h2
-    · simp only [if_neg hua, if_neg huc]
-      constructor
-      · intro h; exact Or.inl ⟨h, fun h' => hua h'.1⟩
-      · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-        · exact h1
-        · exact absurd h1 huc
+  by_cases hu : u = a
+  · subst u
+    simp [rev, hac, and_comm]
+  · by_cases hv : u = c
+    · subst u
+      simp [rev, hu, or_comm]
+    · simp [rev, hu, hv]
 
 theorem rev_asym {E : Fin n → Finset (Fin n)} {a c : Fin n}
     (has : ∀ u v, v∈E u → u∉E v) (hc : c ∈ E a) :
@@ -84,81 +68,17 @@ theorem rev_card (E : Fin n → Finset (Fin n)) {a c : Fin n} (hac : a ≠ c)
 theorem ch_rev (D E : Fin n → Finset (Fin n)) {a c : Fin n} (hac : a ≠ c) (v : Fin n) :
     (ch D (rev E a c) v).card ≤
       (ch D E v).card + (if v = a then 1 else 0) + (if v = c then 1 else 0) := by
-  by_cases hva : v = a
-  · subst hva
-    have hs : ch D (rev E v c) v ⊆ insert c (ch D E v) := by
-      intro t ht
-      rw [mem_insert]
-      by_cases htc : t = c
-      · exact Or.inl htc
-      · right
-        have e1 : t ∈ rev E v c v ↔ t ∈ E v := by
-          rw [mem_rev E hac]
-          constructor
-          · rintro (h | h)
-            · exact h.1
-            · exact absurd h.1 hac
-          · intro h; exact Or.inl ⟨h, fun h' => htc h'.2⟩
-        have e2 : v ∈ rev E v c t ↔ v ∈ E t := by
-          rw [mem_rev E hac]
-          constructor
-          · rintro (h | h)
-            · exact h.1
-            · exact absurd h.1 htc
-          · intro h; exact Or.inl ⟨h, fun h' => hac h'.2⟩
-        simp only [ch, mem_filter, mem_univ, true_and, e1, e2] at ht ⊢
-        exact ht
-    have := (card_le_card hs).trans (card_insert_le _ _)
-    simp only [if_true, if_neg hac]
-    omega
-  · by_cases hvc : v = c
-    · subst hvc
-      have hs : ch D (rev E a v) v ⊆ insert a (ch D E v) := by
-        intro t ht
-        rw [mem_insert]
-        by_cases hta : t = a
-        · exact Or.inl hta
-        · right
-          have e1 : t ∈ rev E a v v ↔ t ∈ E v := by
-            rw [mem_rev E hac]
-            constructor
-            · rintro (h | h)
-              · exact h.1
-              · exact absurd h.2 hta
-            · intro h; exact Or.inl ⟨h, fun h' => hva h'.1⟩
-          have e2 : v ∈ rev E a v t ↔ v ∈ E t := by
-            rw [mem_rev E hac]
-            constructor
-            · rintro (h | h)
-              · exact h.1
-              · exact absurd h.2 hva
-            · intro h; exact Or.inl ⟨h, fun h' => hta h'.1⟩
-          simp only [ch, mem_filter, mem_univ, true_and, e1, e2] at ht ⊢
-          exact ht
-      have := (card_le_card hs).trans (card_insert_le _ _)
-      simp only [if_true, if_neg hva]
-      omega
-    · have hs : ch D (rev E a c) v ⊆ ch D E v := by
-        intro t ht
-        have e1 : t ∈ rev E a c v ↔ t ∈ E v := by
-          rw [mem_rev E hac]
-          constructor
-          · rintro (h | h)
-            · exact h.1
-            · exact absurd h.1 hvc
-          · intro h; exact Or.inl ⟨h, fun h' => hva h'.1⟩
-        have e2 : v ∈ rev E a c t ↔ v ∈ E t := by
-          rw [mem_rev E hac]
-          constructor
-          · rintro (h | h)
-            · exact h.1
-            · exact absurd h.2 hva
-          · intro h; exact Or.inl ⟨h, fun h' => hvc h'.2⟩
-        simp only [ch, mem_filter, mem_univ, true_and, e1, e2] at ht ⊢
-        exact ht
-      have := card_le_card hs
-      simp only [if_neg hva, if_neg hvc]
-      omega
+  -- Only the opposite endpoint can newly appear among the changed neighbors.
+  let extra : Finset (Fin n) := if v = a then {c} else if v = c then {a} else ∅
+  have hs : ch D (rev E a c) v ⊆ ch D E v ∪ extra := by
+    intro t ht
+    by_cases ht' : t ∈ extra
+    · exact mem_union_right _ ht'
+    · apply mem_union_left
+      simp only [ch, mem_filter, mem_univ, true_and, mem_rev E hac] at ht ⊢
+      by_cases hv : v = a <;> by_cases hw : v = c <;> simp_all [extra]
+  have hc := (card_le_card hs).trans (card_union_le _ _)
+  by_cases hv : v = a <;> by_cases hw : v = c <;> simp_all [extra, Nat.add_assoc]
 
 theorem step (D E : Fin n → Finset (Fin n)) {x y z : Fin n}
     (has : ∀ u v, v∈E u → u∉E v) (hsub : ∀ u v, v∈E u → v∈D u ∨ u∈D v)

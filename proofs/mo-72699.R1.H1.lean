@@ -1,741 +1,459 @@
 import OMAReductions.R_mo_72699_R1
 
--- Adapted from the Apache-2.0 open batch PR #179516.
+-- Credit: @Oceanswave
 
--- Step mo-72699.R1.H1: hypothesis H1 of reduction mo-72699.R1
--- Credit: @jeroenwollaars
+/-!
+Proof of `OMA.R_mo_72699_R1.H1`.
 
-namespace OMA.Proof_mo_72699_R1_H1
+For every `n ≥ 2`, we construct a Hamiltonian path on the `n × n` grid attaining `f n` turns
+(`n^2 - n` for even `n`, `n^2 - n - 1` for odd `n`) by strong induction with step `m ↦ m + 2`.
+Base paths for `n = 2, 3` begin with `(0, 0), (1, 0)`. Given a path on `[0, m)^2` starting with
+`(0, 0), (1, 0)`, we shift it to `[0, m) × [2, m + 2)`, prepend a 2-cell-wide L-shaped zigzag
+covering the remaining `4m + 4` points with `4m + 2` additional turns, and rotate by 180 degrees.
+-/
+
+namespace OMAProof.Mo72699H1
 
 open OMA.S_mo_72699
 
-private def step1 (u v : ℤ × ℤ) : Prop := |u.1 - v.1| + |u.2 - v.2| = 1
+private abbrev Step (u v : ℤ × ℤ) : Prop := |u.1 - v.1| + |u.2 - v.2| = 1
 
-private lemma step1_of_eq {a b c d : ℤ}
-    (h : (a = c ∧ (b = d + 1 ∨ d = b + 1)) ∨ (b = d ∧ (a = c + 1 ∨ c = a + 1))) :
-    step1 (a, b) (c, d) := by
-  unfold step1
-  rcases h with ⟨rfl, rfl | rfl⟩ | ⟨rfl, rfl | rfl⟩ <;> simp
+private def shiftY (c : ℤ) (p : ℤ × ℤ) : ℤ × ℤ := (p.1, p.2 + c)
+private def swap (p : ℤ × ℤ) : ℤ × ℤ := (p.2, p.1)
+private def rot (n : ℕ) (p : ℤ × ℤ) : ℤ × ℤ := ((n : ℤ) - 1 - p.1, (n : ℤ) - 1 - p.2)
 
-private def rot (m : ℕ) (p : ℤ × ℤ) : ℤ × ℤ := ((m : ℤ) - 1 - p.1, (m : ℤ) - 1 - p.2)
+private lemma even_iff_mod (k : ℕ) : Even k ↔ k % 2 = 0 :=
+  ⟨fun ⟨r, hr⟩ => by omega, fun h => ⟨k / 2, by omega⟩⟩
 
-private lemma rot_inj (m : ℕ) : Function.Injective (rot m) := by
-  intro a b h
-  unfold rot at h
-  have h1 := congrArg Prod.fst h
-  have h2 := congrArg Prod.snd h
-  dsimp only at h1 h2
+private lemma ne_of_fst {p q : ℤ × ℤ} (h : p.1 ≠ q.1) : p ≠ q :=
+  fun e => h (congrArg Prod.fst e)
+
+private lemma ne_of_snd {p q : ℤ × ℤ} (h : p.2 ≠ q.2) : p ≠ q :=
+  fun e => h (congrArg Prod.snd e)
+
+private lemma shiftY_inj (c : ℤ) : Function.Injective (shiftY c) := by
+  rintro ⟨x1, y1⟩ ⟨x2, y2⟩ h; simp only [shiftY, Prod.mk.injEq] at h; exact Prod.ext h.1 (by omega)
+
+private lemma swap_inj : Function.Injective swap := by
+  rintro ⟨x1, y1⟩ ⟨x2, y2⟩ h; simp only [swap, Prod.mk.injEq] at h; exact Prod.ext h.2 h.1
+
+private lemma rot_inj (n : ℕ) : Function.Injective (rot n) := by
+  rintro ⟨x1, y1⟩ ⟨x2, y2⟩ h; simp only [rot, Prod.mk.injEq] at h
   exact Prod.ext (by omega) (by omega)
 
-private lemma rot_inGrid {m : ℕ} {p : ℤ × ℤ} (h : InGrid m p) : InGrid m (rot m p) := by
-  unfold InGrid rot at *
-  exact ⟨by omega, by omega, by omega, by omega⟩
+private lemma shiftY_step (c : ℤ) (u v : ℤ × ℤ) (h : Step u v) : Step (shiftY c u) (shiftY c v) := by
+  simp only [Step, shiftY] at h ⊢
+  rwa [show u.2 + c - (v.2 + c) = u.2 - v.2 by ring]
 
-private lemma rot_step1 {m : ℕ} {u v : ℤ × ℤ} (h : step1 u v) : step1 (rot m u) (rot m v) := by
-  unfold step1 rot at *
-  have h1 : (m : ℤ) - 1 - u.1 - ((m : ℤ) - 1 - v.1) = -(u.1 - v.1) := by ring
-  have h2 : (m : ℤ) - 1 - u.2 - ((m : ℤ) - 1 - v.2) = -(u.2 - v.2) := by ring
-  rw [h1, h2, abs_neg, abs_neg]
+private lemma swap_step (u v : ℤ × ℤ) (h : Step u v) : Step (swap u) (swap v) := by
+  simp only [Step, swap] at h ⊢; omega
+
+private lemma rot_step (n : ℕ) (u v : ℤ × ℤ) (h : Step u v) : Step (rot n u) (rot n v) := by
+  simp only [Step, rot] at h ⊢
+  rw [show ((n : ℤ) - 1 - u.1) - ((n : ℤ) - 1 - v.1) = -(u.1 - v.1) by ring,
+    show ((n : ℤ) - 1 - u.2) - ((n : ℤ) - 1 - v.2) = -(u.2 - v.2) by ring, abs_neg, abs_neg]
   exact h
 
-private lemma turns_map_rot (m : ℕ) (l : List (ℤ × ℤ)) : turns (l.map (rot m)) = turns l := by
+private lemma shiftY_turn (c : ℤ) (u v w : ℤ × ℤ) :
+    shiftY c w - shiftY c v ≠ shiftY c v - shiftY c u ↔ w - v ≠ v - u := by
+  have hd : ∀ p q : ℤ × ℤ, shiftY c p - shiftY c q = p - q := fun p q =>
+    Prod.ext rfl (by change p.2 + c - (q.2 + c) = p.2 - q.2; ring)
+  rw [hd w v, hd v u]
+
+private lemma swap_turn (u v w : ℤ × ℤ) :
+    swap w - swap v ≠ swap v - swap u ↔ w - v ≠ v - u :=
+  not_congr ⟨fun h => Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h),
+    fun h => Prod.ext (congrArg Prod.snd h) (congrArg Prod.fst h)⟩
+
+private lemma rot_turn (n : ℕ) (u v w : ℤ × ℤ) :
+    rot n w - rot n v ≠ rot n v - rot n u ↔ w - v ≠ v - u := by
+  have hn : ∀ p q : ℤ × ℤ, rot n p - rot n q = -(p - q) := fun p q =>
+    Prod.ext (by change ((n : ℤ) - 1 - p.1) - ((n : ℤ) - 1 - q.1) = -(p.1 - q.1); ring)
+      (by change ((n : ℤ) - 1 - p.2) - ((n : ℤ) - 1 - q.2) = -(p.2 - q.2); ring)
+  rw [hn w v, hn v u, ne_eq, ne_eq, neg_inj]
+
+private lemma map_shiftY_cancel (c : ℤ) (l : List (ℤ × ℤ)) :
+    (l.map (shiftY (-c))).map (shiftY c) = l := by
+  induction l with
+  | nil => rfl
+  | cons p ps ih =>
+    simp only [List.map_cons, ih]
+    exact congrArg (· :: ps) (Prod.ext rfl (by dsimp [shiftY]; ring))
+
+private lemma map_swap_swap (l : List (ℤ × ℤ)) : (l.map swap).map swap = l := by
+  induction l with
+  | nil => rfl
+  | cons p ps ih => simp only [List.map_cons, ih]; rfl
+
+private lemma turns_pair (a b : ℤ × ℤ) : turns [a, b] = 0 := by simp [turns]
+
+private lemma turns_cons₃ (a b c : ℤ × ℤ) (xs : List (ℤ × ℤ)) :
+    turns (a :: b :: c :: xs) =
+      (if c - b ≠ b - a then 1 else 0) + turns (b :: c :: xs) := by
+  unfold turns
+  rw [Finset.card_filter, Finset.card_filter,
+    show (a :: b :: c :: xs).length - 2 = xs.length + 1 by simp,
+    show (b :: c :: xs).length - 2 = xs.length by simp, Finset.sum_range_succ', add_comm]
+  refine congrArg₂ (· + ·) rfl (Finset.sum_congr rfl fun i _ => ?_)
+  have e2 : (a :: b :: c :: xs).getD (i + 1 + 2) 0 = (b :: c :: xs).getD (i + 2) 0 := by
+    rw [show i + 1 + 2 = (i + 2) + 1 by omega, List.getD_cons_succ]
+  have e1 : (a :: b :: c :: xs).getD (i + 1 + 1) 0 = (b :: c :: xs).getD (i + 1) 0 := by
+    rw [List.getD_cons_succ]
+  have e0 : (a :: b :: c :: xs).getD (i + 1) 0 = (b :: c :: xs).getD i 0 := by
+    rw [List.getD_cons_succ]
+  rw [e2, e1, e0]
+
+private lemma turns_map (f : ℤ × ℤ → ℤ × ℤ)
+    (hf : ∀ u v w : ℤ × ℤ, f w - f v ≠ f v - f u ↔ w - v ≠ v - u)
+    (l : List (ℤ × ℤ)) : turns (l.map f) = turns l := by
   unfold turns
   rw [List.length_map]
-  congr 1
-  ext i
+  congr 1; ext i
   simp only [Finset.mem_filter, Finset.mem_range]
-  constructor <;> rintro ⟨hi, hne⟩ <;> refine ⟨hi, ?_⟩
-  · have hi0 : i < l.length := by omega
-    have hi1 : i + 1 < l.length := by omega
-    have hi2 : i + 2 < l.length := by omega
-    rw [List.getD_eq_getElem _ _ (by rw [List.length_map]; exact hi2),
-        List.getD_eq_getElem _ _ (by rw [List.length_map]; exact hi1),
-        List.getD_eq_getElem _ _ (by rw [List.length_map]; exact hi0),
-        List.getElem_map, List.getElem_map, List.getElem_map] at hne
-    rw [List.getD_eq_getElem _ _ hi2, List.getD_eq_getElem _ _ hi1, List.getD_eq_getElem _ _ hi0]
-    intro heq
-    apply hne
-    have h1 := congrArg Prod.fst heq
-    have h2 := congrArg Prod.snd heq
-    simp only [Prod.fst_sub, Prod.snd_sub] at h1 h2
-    apply Prod.ext <;> simp only [Prod.fst_sub, Prod.snd_sub, rot] <;> omega
-  · have hi0 : i < l.length := by omega
-    have hi1 : i + 1 < l.length := by omega
-    have hi2 : i + 2 < l.length := by omega
-    rw [List.getD_eq_getElem _ _ hi2, List.getD_eq_getElem _ _ hi1, List.getD_eq_getElem _ _ hi0] at hne
-    rw [List.getD_eq_getElem _ _ (by rw [List.length_map]; exact hi2),
-        List.getD_eq_getElem _ _ (by rw [List.length_map]; exact hi1),
-        List.getD_eq_getElem _ _ (by rw [List.length_map]; exact hi0),
-        List.getElem_map, List.getElem_map, List.getElem_map]
-    intro heq
-    apply hne
-    have h1 := congrArg Prod.fst heq
-    have h2 := congrArg Prod.snd heq
-    simp only [Prod.fst_sub, Prod.snd_sub, rot] at h1 h2
-    apply Prod.ext <;> simp only [Prod.fst_sub, Prod.snd_sub] <;> omega
+  refine and_congr_right fun hi => ?_
+  have h2 : i + 2 < l.length := by omega
+  have h1 : i + 1 < l.length := by omega
+  have h0 : i < l.length := by omega
+  simp only [List.getD_eq_getElem?_getD, List.getElem?_map,
+    List.getElem?_eq_getElem h2, List.getElem?_eq_getElem h1, List.getElem?_eq_getElem h0,
+    Option.map_some, Option.getD_some]
+  exact hf _ _ _
 
-private def rightArm (n j : ℕ) : ℤ × ℤ :=
-  if (j / 2 + j % 2) % 2 = 0 then ((n : ℤ), (j / 2 : ℕ)) else ((n : ℤ) + 1, (j / 2 : ℕ))
+/-- Alternating 2-column downward zigzag covering `{a, b} × [0, k)`. -/
+private def zig (a b : ℤ) : ℕ → List (ℤ × ℤ)
+  | 0 => []
+  | k + 1 => (a, (k : ℤ)) :: (b, (k : ℤ)) :: zig b a k
 
-private def cornerPt (n : ℕ) : ℕ → ℤ × ℤ
-  | 0 => if n % 2 = 0 then ((n : ℤ), (n : ℤ)) else ((n : ℤ) + 1, (n : ℤ))
-  | 1 => if n % 2 = 0 then ((n : ℤ) + 1, (n : ℤ)) else ((n : ℤ) + 1, (n : ℤ) + 1)
-  | 2 => if n % 2 = 0 then ((n : ℤ) + 1, (n : ℤ) + 1) else ((n : ℤ), (n : ℤ) + 1)
-  | _ => if n % 2 = 0 then ((n : ℤ), (n : ℤ) + 1) else ((n : ℤ), (n : ℤ))
+private lemma zig_length (a b : ℤ) (k : ℕ) : (zig a b k).length = 2 * k := by
+  induction k generalizing a b with
+  | zero => rfl
+  | succ k ih => simp only [zig, List.length_cons, ih]; omega
 
-private def topArm (n t : ℕ) : ℤ × ℤ :=
-  if (n + t / 2 + t % 2) % 2 = 0 then
-    ((n : ℤ) - 1 - (t / 2 : ℕ), (n : ℤ) + 1)
-  else
-    ((n : ℤ) - 1 - (t / 2 : ℕ), (n : ℤ))
+private lemma zig_mem (a b : ℤ) (k : ℕ) {p : ℤ × ℤ} (hp : p ∈ zig a b k) :
+    (p.1 = a ∨ p.1 = b) ∧ 0 ≤ p.2 ∧ p.2 < (k : ℤ) := by
+  induction k generalizing a b with
+  | zero => simp [zig] at hp
+  | succ k ih =>
+    simp only [zig, List.mem_cons] at hp
+    rcases hp with rfl | rfl | hp
+    · exact ⟨Or.inl rfl, by omega, by omega⟩
+    · exact ⟨Or.inr rfl, by omega, by omega⟩
+    · obtain ⟨h1, h2, h3⟩ := ih b a hp; exact ⟨h1.symm, h2, by omega⟩
 
-private def borderFn (n j : ℕ) : ℤ × ℤ :=
-  if j < 2 * n then rightArm n j
-  else if j < 2 * n + 4 then cornerPt n (j - 2 * n)
-  else topArm n (j - (2 * n + 4))
+private lemma zig_nodup (a b : ℤ) (hab : a ≠ b) (k : ℕ) : (zig a b k).Nodup := by
+  induction k generalizing a b with
+  | zero => simp [zig]
+  | succ k ih =>
+    simp only [zig, List.nodup_cons, List.mem_cons, not_or]
+    refine ⟨⟨ne_of_fst hab, fun h => ?_⟩, fun h => ?_, ih b a hab.symm⟩
+    · have := (zig_mem b a k h).2.2; omega
+    · have := (zig_mem b a k h).2.2; omega
 
-private lemma borderFn_right {n j : ℕ} (h : j < 2 * n) : borderFn n j = rightArm n j := by
-  unfold borderFn; rw [if_pos h]
+private lemma zig_chain_append (a b : ℤ) (hab : |a - b| = 1) (k : ℕ) (hk : 1 ≤ k)
+    (t : ℤ × ℤ) (ts : List (ℤ × ℤ))
+    (ht : Step (if Even k then a else b, 0) t) (hts : List.IsChain Step (t :: ts)) :
+    List.IsChain Step (zig a b k ++ t :: ts) := by
+  induction k generalizing a b with
+  | zero => omega
+  | succ k ih =>
+    rcases Nat.eq_zero_or_pos k with rfl | hk'
+    · have hne : ¬ Even (1 : ℕ) := by rw [even_iff_mod]; omega
+      simp only [hne, ↓reduceIte] at ht
+      simp only [zig, Nat.cast_zero, List.cons_append, List.nil_append, List.isChain_cons_cons]
+      exact ⟨by simp only [Step, sub_self, abs_zero, add_zero]; exact hab, ht, hts⟩
+    · obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+      have htail : List.IsChain Step (zig b a (k' + 1) ++ t :: ts) := by
+        apply ih b a (by rwa [abs_sub_comm]) (by omega)
+        by_cases he : Even (k' + 1)
+        · have he' : ¬ Even (k' + 2) := by rw [even_iff_mod] at he ⊢; omega
+          simpa [he, he'] using ht
+        · have he' : Even (k' + 2) := by rw [even_iff_mod] at he ⊢; omega
+          simpa [he, he'] using ht
+      change List.IsChain Step ((a, ((k' + 1 : ℕ) : ℤ)) :: (b, ((k' + 1 : ℕ) : ℤ)) ::
+        (b, (k' : ℤ)) :: (a, (k' : ℤ)) :: (zig a b k' ++ t :: ts))
+      rw [List.isChain_cons_cons, List.isChain_cons_cons]
+      refine ⟨by simp only [Step, sub_self, abs_zero, add_zero]; exact hab, ?_, htail⟩
+      simp only [Step, sub_self, abs_zero, zero_add]
+      rw [show (((k' + 1 : ℕ) : ℤ) - (k' : ℤ)) = 1 by push_cast; ring]; norm_num
 
-private lemma borderFn_corner {n j : ℕ} (h1 : 2 * n ≤ j) (h2 : j < 2 * n + 4) :
-    borderFn n j = cornerPt n (j - 2 * n) := by
-  unfold borderFn; rw [if_neg (by omega), if_pos h2]
-
-private lemma borderFn_top {n j : ℕ} (h : 2 * n + 4 ≤ j) :
-    borderFn n j = topArm n (j - (2 * n + 4)) := by
-  unfold borderFn; rw [if_neg (by omega), if_neg (by omega)]
-
-private lemma rightArm_bounds {n j : ℕ} (hj : j < 2 * n) :
-    (n : ℤ) ≤ (rightArm n j).1 ∧ (rightArm n j).1 < (n : ℤ) + 2 ∧
-    0 ≤ (rightArm n j).2 ∧ (rightArm n j).2 < (n : ℤ) := by
-  unfold rightArm; split_ifs <;> omega
-
-private lemma cornerPt_bounds (n c : ℕ) :
-    (n : ℤ) ≤ (cornerPt n c).1 ∧ (cornerPt n c).1 < (n : ℤ) + 2 ∧
-    (n : ℤ) ≤ (cornerPt n c).2 ∧ (cornerPt n c).2 < (n : ℤ) + 2 := by
-  rcases c with _ | _ | _ | c <;> simp only [cornerPt] <;> split_ifs <;> omega
-
-private lemma topArm_bounds {n t : ℕ} (ht : t < 2 * n) :
-    0 ≤ (topArm n t).1 ∧ (topArm n t).1 < (n : ℤ) ∧
-    (n : ℤ) ≤ (topArm n t).2 ∧ (topArm n t).2 < (n : ℤ) + 2 := by
-  unfold topArm; split_ifs <;> omega
-
-private lemma borderFn_inGrid {n j : ℕ} (_hn : 2 ≤ n) (hj : j < 4 * n + 4) :
-    InGrid (n + 2) (borderFn n j) := by
-  unfold InGrid
-  by_cases h1 : j < 2 * n
-  · rw [borderFn_right h1]; have := rightArm_bounds h1; omega
-  · by_cases h2 : j < 2 * n + 4
-    · rw [borderFn_corner (by omega) h2]; have := cornerPt_bounds n (j - 2 * n); omega
-    · rw [borderFn_top (by omega)]; have := topArm_bounds (n := n) (t := j - (2 * n + 4)) (by omega); omega
-
-private lemma borderFn_outside {n j : ℕ} (hj : j < 4 * n + 4) :
-    ¬ InGrid n (borderFn n j) := by
-  unfold InGrid
-  by_cases h1 : j < 2 * n
-  · rw [borderFn_right h1]; have := rightArm_bounds h1; omega
-  · by_cases h2 : j < 2 * n + 4
-    · rw [borderFn_corner (by omega) h2]; have := cornerPt_bounds n (j - 2 * n); omega
-    · rw [borderFn_top (by omega)]; have := topArm_bounds (n := n) (t := j - (2 * n + 4)) (by omega); omega
-
-private lemma borderFn_inj {n : ℕ} (_hn : 2 ≤ n) :
-    ∀ j₁ < 4 * n + 4, ∀ j₂ < 4 * n + 4, borderFn n j₁ = borderFn n j₂ → j₁ = j₂ := by
-  intro j₁ hj₁ j₂ hj₂ heq
-  have h1 := congrArg Prod.fst heq
-  have h2 := congrArg Prod.snd heq
-  by_cases a1 : j₁ < 2 * n <;> by_cases a2 : j₂ < 2 * n
-  · rw [borderFn_right a1, borderFn_right a2] at h1 h2
-    unfold rightArm at h1 h2
-    split_ifs at h1 h2 <;> omega
-  · rw [borderFn_right a1] at h2
-    have hb1 := rightArm_bounds a1
-    by_cases b2 : j₂ < 2 * n + 4
-    · rw [borderFn_corner (by omega) b2] at h2; have hb2 := cornerPt_bounds n (j₂ - 2 * n); omega
-    · rw [borderFn_top (by omega)] at h2; have hb2 := topArm_bounds (n := n) (t := j₂ - (2 * n + 4)) (by omega); omega
-  · rw [borderFn_right a2] at h2
-    have hb2 := rightArm_bounds a2
-    by_cases b1 : j₁ < 2 * n + 4
-    · rw [borderFn_corner (by omega) b1] at h2; have hb1 := cornerPt_bounds n (j₁ - 2 * n); omega
-    · rw [borderFn_top (by omega)] at h2; have hb1 := topArm_bounds (n := n) (t := j₁ - (2 * n + 4)) (by omega); omega
-  · by_cases b1 : j₁ < 2 * n + 4 <;> by_cases b2 : j₂ < 2 * n + 4
-    · rw [borderFn_corner (by omega) b1, borderFn_corner (by omega) b2] at h1 h2
-      set c1 := j₁ - 2 * n
-      set c2 := j₂ - 2 * n
-      have hc1 : c1 < 4 := by omega
-      have hc2 : c2 < 4 := by omega
-      suffices c1 = c2 by omega
-      by_cases hp : n % 2 = 0
-      · interval_cases c1 <;> interval_cases c2 <;> simp only [cornerPt, hp, ↓reduceIte] at h1 h2 <;> first | rfl | omega
-      · interval_cases c1 <;> interval_cases c2 <;> simp only [cornerPt, hp, ↓reduceIte] at h1 h2 <;> first | rfl | omega
-    · rw [borderFn_corner (by omega) b1, borderFn_top (by omega)] at h1
-      have hb1 := cornerPt_bounds n (j₁ - 2 * n)
-      have hb2 := topArm_bounds (n := n) (t := j₂ - (2 * n + 4)) (by omega)
+private lemma turns_zig_append (a b : ℤ) (k : ℕ) (hk : 1 ≤ k)
+    (t0 t1 : ℤ × ℤ) (ts : List (ℤ × ℤ)) :
+    turns (zig a b k ++ t0 :: t1 :: ts) = 2 * (k - 1) +
+      (if t0 - (if Even k then a else b, 0) ≠
+          (if Even k then a else b, 0) - (if Even k then b else a, 0) then 1 else 0) +
+      (if t1 - t0 ≠ t0 - (if Even k then a else b, 0) then 1 else 0) +
+      turns (t0 :: t1 :: ts) := by
+  induction k generalizing a b with
+  | zero => omega
+  | succ k ih =>
+    rcases Nat.eq_zero_or_pos k with rfl | hk'
+    · have hne : ¬ Even (1 : ℕ) := by rw [even_iff_mod]; omega
+      simp only [zig, Nat.cast_zero, List.cons_append, List.nil_append, turns_cons₃, hne, ↓reduceIte]
       omega
-    · rw [borderFn_top (by omega), borderFn_corner (by omega) b2] at h1
-      have hb1 := topArm_bounds (n := n) (t := j₁ - (2 * n + 4)) (by omega)
-      have hb2 := cornerPt_bounds n (j₂ - 2 * n)
-      omega
-    · rw [borderFn_top (by omega), borderFn_top (by omega)] at h1 h2
-      unfold topArm at h1 h2
-      split_ifs at h1 h2 <;> omega
+    · obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+      have hne1 : ((b, (k' : ℤ)) - (b, ((k' + 1 : ℕ) : ℤ))) ≠
+          ((b, ((k' + 1 : ℕ) : ℤ)) - (a, ((k' + 1 : ℕ) : ℤ))) :=
+        ne_of_snd (by change (k' : ℤ) - ((k' + 1 : ℕ) : ℤ) ≠ ((k' + 1 : ℕ) : ℤ) - ((k' + 1 : ℕ) : ℤ); omega)
+      have hne2 : ((a, (k' : ℤ)) - (b, (k' : ℤ))) ≠
+          ((b, (k' : ℤ)) - (b, ((k' + 1 : ℕ) : ℤ))) :=
+        ne_of_snd (by change (k' : ℤ) - (k' : ℤ) ≠ (k' : ℤ) - ((k' + 1 : ℕ) : ℤ); omega)
+      have hstep : turns (zig a b (k' + 2) ++ t0 :: t1 :: ts) =
+          1 + (1 + turns (zig b a (k' + 1) ++ t0 :: t1 :: ts)) := by
+        change turns ((a, ((k' + 1 : ℕ) : ℤ)) :: (b, ((k' + 1 : ℕ) : ℤ)) :: (b, (k' : ℤ)) ::
+          (a, (k' : ℤ)) :: (zig a b k' ++ t0 :: t1 :: ts)) = _
+        rw [turns_cons₃, turns_cons₃, if_pos hne1, if_pos hne2]; rfl
+      rw [hstep, ih b a (by omega)]
+      by_cases he : Even (k' + 1)
+      · have he' : ¬ Even (k' + 2) := by rw [even_iff_mod] at he ⊢; omega
+        simp only [he, he', ↓reduceIte]; omega
+      · have he' : Even (k' + 2) := by rw [even_iff_mod] at he ⊢; omega
+        simp only [he, he', ↓reduceIte]; omega
 
-private lemma borderFn_step {n j : ℕ} (hn : 2 ≤ n) (hj : j + 1 < 4 * n + 4) :
-    step1 (borderFn n j) (borderFn n (j + 1)) := by
-  by_cases a1 : j + 1 < 2 * n
-  · rw [borderFn_right (by omega), borderFn_right a1]
-    unfold rightArm
-    split_ifs <;> apply step1_of_eq <;> omega
-  · by_cases a0 : j < 2 * n
-    · rw [borderFn_right a0, borderFn_corner (by omega) (by omega)]
-      have hdiv : j / 2 = n - 1 := by omega
-      have hmod : j % 2 = 1 := by omega
-      have hc0 : j + 1 - 2 * n = 0 := by omega
-      rw [hc0]
-      unfold rightArm
-      rw [hdiv, hmod]
-      by_cases hp : n % 2 = 0
-      · simp only [cornerPt, hp, ↓reduceIte, show (n - 1 + 1) % 2 = 0 by omega]
-        apply step1_of_eq; omega
-      · simp only [cornerPt, hp, ↓reduceIte, show ¬ (n - 1 + 1) % 2 = 0 by omega]
-        apply step1_of_eq; omega
-    · by_cases b1 : j + 1 < 2 * n + 4
-      · rw [borderFn_corner (by omega) (by omega), borderFn_corner (by omega) b1]
-        set c := j - 2 * n
-        have hc : c < 3 := by omega
-        have hc1 : j + 1 - 2 * n = c + 1 := by omega
-        rw [hc1]
-        by_cases hp : n % 2 = 0
-        · interval_cases c <;> simp only [cornerPt, hp, ↓reduceIte] <;> apply step1_of_eq <;> omega
-        · interval_cases c <;> simp only [cornerPt, hp, ↓reduceIte] <;> apply step1_of_eq <;> omega
-      · by_cases b0 : j < 2 * n + 4
-        · rw [borderFn_corner (by omega) b0, borderFn_top (by omega)]
-          have hc3 : j - 2 * n = 3 := by omega
-          have ht0 : j + 1 - (2 * n + 4) = 0 := by omega
-          rw [hc3, ht0]
-          unfold topArm
-          simp only [Nat.zero_div, Nat.zero_mod, add_zero, Nat.cast_zero, sub_zero]
-          by_cases hp : n % 2 = 0
-          · simp only [cornerPt, hp, ↓reduceIte]; apply step1_of_eq; omega
-          · simp only [cornerPt, hp, ↓reduceIte]; apply step1_of_eq; omega
-        · rw [borderFn_top (by omega), borderFn_top (by omega)]
-          unfold topArm
-          split_ifs <;> apply step1_of_eq <;> omega
+private lemma base2_spec :
+    ∃ l, IsHamPath 2 l ∧ turns l = f 2 ∧ ∃ rest, l = (0, 0) :: (1, 0) :: rest := by
+  let l : List (ℤ × ℤ) := [(0, 0), (1, 0), (1, 1), (0, 1)]
+  refine ⟨l, ⟨by decide, by decide, ?_, ?_⟩, ?_, [(1, 1), (0, 1)], rfl⟩
+  · intro v hv
+    simp only [l, List.mem_cons, List.not_mem_nil, or_false] at hv
+    rcases hv with rfl | rfl | rfl | rfl <;> norm_num [InGrid]
+  · change List.IsChain Step l
+    simp only [l, List.isChain_cons_cons, List.isChain_singleton, and_true, Step]; norm_num
+  · have hf2 : f 2 = 2 := by unfold f; rw [if_pos (by decide)]; norm_num
+    rw [hf2]
+    simp only [l, turns_cons₃, turns_pair]; decide
 
-private def borderStraight (n : ℕ) : ℕ :=
-  if n % 2 = 0 then 2 * n + 2 else 2 * n - 1
+private lemma base3_spec :
+    ∃ l, IsHamPath 3 l ∧ turns l = f 3 ∧ ∃ rest, l = (0, 0) :: (1, 0) :: rest := by
+  let l : List (ℤ × ℤ) :=
+    [(0, 0), (1, 0), (1, 1), (0, 1), (0, 2), (1, 2), (2, 2), (2, 1), (2, 0)]
+  refine ⟨l, ⟨by decide, by decide, ?_, ?_⟩, ?_,
+    [(1, 1), (0, 1), (0, 2), (1, 2), (2, 2), (2, 1), (2, 0)], rfl⟩
+  · intro v hv
+    simp only [l, List.mem_cons, List.not_mem_nil, or_false] at hv
+    rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num [InGrid]
+  · change List.IsChain Step l
+    simp only [l, List.isChain_cons_cons, List.isChain_singleton, and_true, Step]; norm_num
+  · rw [show f 3 = 5 by unfold f; rw [if_neg (by rw [even_iff_mod]; omega)]; rfl]
+    simp only [l, turns_cons₃, turns_pair]; decide
 
-private lemma borderFn_turn_iff {n j : ℕ} (hn : 2 ≤ n) (hj : j < 4 * n + 2) :
-    borderFn n (j + 2) - borderFn n (j + 1) ≠ borderFn n (j + 1) - borderFn n j ↔
-      j ≠ borderStraight n := by
-  by_cases h1 : j + 2 < 2 * n
-  · have hne : j ≠ borderStraight n := by unfold borderStraight; split_ifs <;> omega
-    rw [iff_true_intro hne, iff_true]
-    rw [borderFn_right (by omega : j < 2 * n),
-        borderFn_right (by omega : j + 1 < 2 * n),
-        borderFn_right h1]
-    by_cases hm : j % 2 = 0 <;> by_cases hp : (j / 2) % 2 = 0
-    · have p0 : rightArm n j = ((n : ℤ), ((j / 2 : ℕ) : ℤ)) := by
-        unfold rightArm; rw [if_pos (by omega)]
-      have p1 : rightArm n (j + 1) = ((n : ℤ) + 1, ((j / 2 : ℕ) : ℤ)) := by
-        unfold rightArm; rw [show (j + 1) / 2 = j / 2 by omega, show (j + 1) % 2 = 1 by omega,
-          if_neg (by omega)]
-      have p2 : rightArm n (j + 2) = ((n : ℤ) + 1, ((j / 2 + 1 : ℕ) : ℤ)) := by
-        unfold rightArm; rw [show (j + 2) / 2 = j / 2 + 1 by omega, show (j + 2) % 2 = 0 by omega,
-          if_neg (by omega)]
-      rw [p0, p1, p2]
-      intro heq; have hx := congrArg Prod.fst heq; simp only [Prod.fst_sub] at hx; omega
-    · have p0 : rightArm n j = ((n : ℤ) + 1, ((j / 2 : ℕ) : ℤ)) := by
-        unfold rightArm; rw [if_neg (by omega)]
-      have p1 : rightArm n (j + 1) = ((n : ℤ), ((j / 2 : ℕ) : ℤ)) := by
-        unfold rightArm; rw [show (j + 1) / 2 = j / 2 by omega, show (j + 1) % 2 = 1 by omega,
-          if_pos (by omega)]
-      have p2 : rightArm n (j + 2) = ((n : ℤ), ((j / 2 + 1 : ℕ) : ℤ)) := by
-        unfold rightArm; rw [show (j + 2) / 2 = j / 2 + 1 by omega, show (j + 2) % 2 = 0 by omega,
-          if_pos (by omega)]
-      rw [p0, p1, p2]
-      intro heq; have hx := congrArg Prod.fst heq; simp only [Prod.fst_sub] at hx; omega
-    · have p0 : rightArm n j = ((n : ℤ) + 1, ((j / 2 : ℕ) : ℤ)) := by
-        unfold rightArm; rw [if_neg (by omega)]
-      have p1 : rightArm n (j + 1) = ((n : ℤ) + 1, ((j / 2 + 1 : ℕ) : ℤ)) := by
-        unfold rightArm; rw [show (j + 1) / 2 = j / 2 + 1 by omega, show (j + 1) % 2 = 0 by omega,
-          if_neg (by omega)]
-      have p2 : rightArm n (j + 2) = ((n : ℤ), ((j / 2 + 1 : ℕ) : ℤ)) := by
-        unfold rightArm; rw [show (j + 2) / 2 = j / 2 + 1 by omega, show (j + 2) % 2 = 1 by omega,
-          if_pos (by omega)]
-      rw [p0, p1, p2]
-      intro heq; have hx := congrArg Prod.fst heq; simp only [Prod.fst_sub] at hx; omega
-    · have p0 : rightArm n j = ((n : ℤ), ((j / 2 : ℕ) : ℤ)) := by
-        unfold rightArm; rw [if_pos (by omega)]
-      have p1 : rightArm n (j + 1) = ((n : ℤ), ((j / 2 + 1 : ℕ) : ℤ)) := by
-        unfold rightArm; rw [show (j + 1) / 2 = j / 2 + 1 by omega, show (j + 1) % 2 = 0 by omega,
-          if_pos (by omega)]
-      have p2 : rightArm n (j + 2) = ((n : ℤ) + 1, ((j / 2 + 1 : ℕ) : ℤ)) := by
-        unfold rightArm; rw [show (j + 2) / 2 = j / 2 + 1 by omega, show (j + 2) % 2 = 1 by omega,
-          if_neg (by omega)]
-      rw [p0, p1, p2]
-      intro heq; have hx := congrArg Prod.fst heq; simp only [Prod.fst_sub] at hx; omega
-  · by_cases h2 : j < 2 * n + 4
-    · have hsmall : j = 2 * n - 2 ∨ j = 2 * n - 1 ∨ j = 2 * n ∨
-          j = 2 * n + 1 ∨ j = 2 * n + 2 ∨ j = 2 * n + 3 := by omega
-      rcases hsmall with rfl | rfl | rfl | rfl | rfl | rfl
-      · -- j = 2n - 2
-        have hne : 2 * n - 2 ≠ borderStraight n := by unfold borderStraight; split_ifs <;> omega
-        rw [iff_true_intro hne, iff_true]
-        rw [borderFn_right (by omega : 2 * n - 2 < 2 * n),
-            borderFn_right (by omega : 2 * n - 2 + 1 < 2 * n),
-            borderFn_corner (by omega) (by omega),
-            show 2 * n - 2 + 2 - 2 * n = 0 by omega]
-        by_cases hp : n % 2 = 0
-        · have p0 : rightArm n (2 * n - 2) = ((n : ℤ) + 1, ((n - 1 : ℕ) : ℤ)) := by
-            unfold rightArm; rw [show (2 * n - 2) / 2 = n - 1 by omega, show (2 * n - 2) % 2 = 0 by omega,
-              if_neg (by omega)]
-          have p1 : rightArm n (2 * n - 2 + 1) = ((n : ℤ), ((n - 1 : ℕ) : ℤ)) := by
-            unfold rightArm; rw [show (2 * n - 2 + 1) / 2 = n - 1 by omega, show (2 * n - 2 + 1) % 2 = 1 by omega,
-              if_pos (by omega)]
-          rw [p0, p1]; simp only [cornerPt, hp, ↓reduceIte]
-          intro heq; have hy := congrArg Prod.snd heq; simp only [Prod.snd_sub] at hy; omega
-        · have p0 : rightArm n (2 * n - 2) = ((n : ℤ), ((n - 1 : ℕ) : ℤ)) := by
-            unfold rightArm; rw [show (2 * n - 2) / 2 = n - 1 by omega, show (2 * n - 2) % 2 = 0 by omega,
-              if_pos (by omega)]
-          have p1 : rightArm n (2 * n - 2 + 1) = ((n : ℤ) + 1, ((n - 1 : ℕ) : ℤ)) := by
-            unfold rightArm; rw [show (2 * n - 2 + 1) / 2 = n - 1 by omega, show (2 * n - 2 + 1) % 2 = 1 by omega,
-              if_neg (by omega)]
-          rw [p0, p1]; simp only [cornerPt, hp, ↓reduceIte]
-          intro heq; have hy := congrArg Prod.snd heq; simp only [Prod.snd_sub] at hy; omega
-      · -- j = 2n - 1 (straight iff odd n)
-        rw [borderFn_right (by omega : 2 * n - 1 < 2 * n),
-            borderFn_corner (by omega : 2 * n ≤ 2 * n - 1 + 1) (by omega),
-            borderFn_corner (by omega : 2 * n ≤ 2 * n - 1 + 2) (by omega),
-            show 2 * n - 1 + 1 - 2 * n = 0 by omega,
-            show 2 * n - 1 + 2 - 2 * n = 1 by omega]
-        unfold borderStraight
-        by_cases hp : n % 2 = 0
-        · have p0 : rightArm n (2 * n - 1) = ((n : ℤ), ((n - 1 : ℕ) : ℤ)) := by
-            unfold rightArm; rw [show (2 * n - 1) / 2 = n - 1 by omega, show (2 * n - 1) % 2 = 1 by omega,
-              if_pos (by omega)]
-          rw [p0]; simp only [cornerPt, hp, ↓reduceIte]
-          have hne : 2 * n - 1 ≠ 2 * n + 2 := by omega
-          rw [iff_true_intro hne, iff_true]
-          intro heq; have hx := congrArg Prod.fst heq; simp only [Prod.fst_sub] at hx; omega
-        · have p0 : rightArm n (2 * n - 1) = ((n : ℤ) + 1, ((n - 1 : ℕ) : ℤ)) := by
-            unfold rightArm; rw [show (2 * n - 1) / 2 = n - 1 by omega, show (2 * n - 1) % 2 = 1 by omega,
-              if_neg (by omega)]
-          rw [p0]; simp only [cornerPt, hp, ↓reduceIte]
-          constructor
-          · intro h; exfalso; apply h
-            apply Prod.ext <;> simp only [Prod.fst_sub, Prod.snd_sub] <;> omega
-          · intro h; exact absurd rfl h
-      · -- j = 2n
-        have hne : 2 * n ≠ borderStraight n := by unfold borderStraight; split_ifs <;> omega
-        rw [iff_true_intro hne, iff_true]
-        rw [borderFn_corner (by omega) (by omega : 2 * n < 2 * n + 4),
-            borderFn_corner (by omega) (by omega : 2 * n + 1 < 2 * n + 4),
-            borderFn_corner (by omega) (by omega : 2 * n + 2 < 2 * n + 4),
-            show 2 * n - 2 * n = 0 by omega,
-            show 2 * n + 1 - 2 * n = 1 by omega,
-            show 2 * n + 2 - 2 * n = 2 by omega]
-        by_cases hp : n % 2 = 0
-        · simp only [cornerPt, hp, ↓reduceIte]
-          intro heq; have hx := congrArg Prod.fst heq; simp only [Prod.fst_sub] at hx; omega
-        · simp only [cornerPt, hp, ↓reduceIte]
-          intro heq; have hx := congrArg Prod.fst heq; simp only [Prod.fst_sub] at hx; omega
-      · -- j = 2n + 1
-        have hne : 2 * n + 1 ≠ borderStraight n := by unfold borderStraight; split_ifs <;> omega
-        rw [iff_true_intro hne, iff_true]
-        rw [borderFn_corner (by omega) (by omega : 2 * n + 1 < 2 * n + 4),
-            borderFn_corner (by omega) (by omega : 2 * n + 1 + 1 < 2 * n + 4),
-            borderFn_corner (by omega) (by omega : 2 * n + 1 + 2 < 2 * n + 4),
-            show 2 * n + 1 - 2 * n = 1 by omega,
-            show 2 * n + 1 + 1 - 2 * n = 2 by omega,
-            show 2 * n + 1 + 2 - 2 * n = 3 by omega]
-        by_cases hp : n % 2 = 0
-        · simp only [cornerPt, hp, ↓reduceIte]
-          intro heq; have hx := congrArg Prod.fst heq; simp only [Prod.fst_sub] at hx; omega
-        · simp only [cornerPt, hp, ↓reduceIte]
-          intro heq; have hx := congrArg Prod.fst heq; simp only [Prod.fst_sub] at hx; omega
-      · -- j = 2n + 2 (straight iff even n)
-        rw [borderFn_corner (by omega) (by omega : 2 * n + 2 < 2 * n + 4),
-            borderFn_corner (by omega) (by omega : 2 * n + 2 + 1 < 2 * n + 4),
-            borderFn_top (by omega : 2 * n + 4 ≤ 2 * n + 2 + 2),
-            show 2 * n + 2 - 2 * n = 2 by omega,
-            show 2 * n + 2 + 1 - 2 * n = 3 by omega,
-            show 2 * n + 2 + 2 - (2 * n + 4) = 0 by omega]
-        unfold topArm borderStraight
-        simp only [Nat.zero_div, Nat.zero_mod, add_zero, Nat.cast_zero, sub_zero]
-        by_cases hp : n % 2 = 0
-        · simp only [cornerPt, hp, ↓reduceIte]
-          constructor
-          · intro h; exfalso; apply h
-            apply Prod.ext <;> simp only [Prod.fst_sub, Prod.snd_sub] <;> omega
-          · intro h; exact absurd rfl h
-        · simp only [cornerPt, hp, ↓reduceIte]
-          have hne : 2 * n + 2 ≠ 2 * n - 1 := by omega
-          rw [iff_true_intro hne, iff_true]
-          intro heq; have hx := congrArg Prod.fst heq; simp only [Prod.fst_sub] at hx; omega
-      · -- j = 2n + 3
-        have hne : 2 * n + 3 ≠ borderStraight n := by unfold borderStraight; split_ifs <;> omega
-        rw [iff_true_intro hne, iff_true]
-        rw [borderFn_corner (by omega) (by omega : 2 * n + 3 < 2 * n + 4),
-            borderFn_top (by omega : 2 * n + 4 ≤ 2 * n + 3 + 1),
-            borderFn_top (by omega : 2 * n + 4 ≤ 2 * n + 3 + 2),
-            show 2 * n + 3 - 2 * n = 3 by omega,
-            show 2 * n + 3 + 1 - (2 * n + 4) = 0 by omega,
-            show 2 * n + 3 + 2 - (2 * n + 4) = 1 by omega]
-        by_cases hp : n % 2 = 0
-        · have p1 : topArm n 0 = ((n : ℤ) - 1, (n : ℤ) + 1) := by
-            unfold topArm; simp only [Nat.zero_div, Nat.zero_mod, add_zero, Nat.cast_zero, sub_zero, hp, ↓reduceIte]
-          have p2 : topArm n 1 = ((n : ℤ) - 1, (n : ℤ)) := by
-            unfold topArm; rw [show 1 / 2 = 0 by decide, show 1 % 2 = 1 by decide, if_neg (by omega)]
-            simp
-          rw [p1, p2]; simp only [cornerPt, hp, ↓reduceIte]
-          intro heq; have hy := congrArg Prod.snd heq; simp only [Prod.snd_sub] at hy; omega
-        · have p1 : topArm n 0 = ((n : ℤ) - 1, (n : ℤ)) := by
-            unfold topArm; simp only [Nat.zero_div, Nat.zero_mod, add_zero, Nat.cast_zero, sub_zero, hp, ↓reduceIte]
-          have p2 : topArm n 1 = ((n : ℤ) - 1, (n : ℤ) + 1) := by
-            unfold topArm; rw [show 1 / 2 = 0 by decide, show 1 % 2 = 1 by decide, if_pos (by omega)]
-            simp
-          rw [p1, p2]; simp only [cornerPt, hp, ↓reduceIte]
-          intro heq; have hy := congrArg Prod.snd heq; simp only [Prod.snd_sub] at hy; omega
-    · -- Top arm: j >= 2n + 4
-      have hne : j ≠ borderStraight n := by unfold borderStraight; split_ifs <;> omega
-      rw [iff_true_intro hne, iff_true]
-      rw [borderFn_top (by omega : 2 * n + 4 ≤ j),
-          borderFn_top (by omega : 2 * n + 4 ≤ j + 1),
-          borderFn_top (by omega : 2 * n + 4 ≤ j + 2)]
-      set t := j - (2 * n + 4)
-      rw [show j + 1 - (2 * n + 4) = t + 1 by omega,
-          show j + 2 - (2 * n + 4) = t + 2 by omega]
-      by_cases hm : t % 2 = 0 <;> by_cases hp : (n + t / 2) % 2 = 0
-      · have p0 : topArm n t = ((n : ℤ) - 1 - (t / 2 : ℕ), (n : ℤ) + 1) := by
-          unfold topArm; rw [if_pos (by omega)]
-        have p1 : topArm n (t + 1) = ((n : ℤ) - 1 - (t / 2 : ℕ), (n : ℤ)) := by
-          unfold topArm; rw [show (t + 1) / 2 = t / 2 by omega, show (t + 1) % 2 = 1 by omega,
-            if_neg (by omega)]
-        have p2 : topArm n (t + 2) = ((n : ℤ) - 1 - (t / 2 + 1 : ℕ), (n : ℤ)) := by
-          unfold topArm; rw [show (t + 2) / 2 = t / 2 + 1 by omega, show (t + 2) % 2 = 0 by omega,
-            if_neg (by omega)]
-        rw [p0, p1, p2]
-        intro heq; have hy := congrArg Prod.snd heq; simp only [Prod.snd_sub] at hy; omega
-      · have p0 : topArm n t = ((n : ℤ) - 1 - (t / 2 : ℕ), (n : ℤ)) := by
-          unfold topArm; rw [if_neg (by omega)]
-        have p1 : topArm n (t + 1) = ((n : ℤ) - 1 - (t / 2 : ℕ), (n : ℤ) + 1) := by
-          unfold topArm; rw [show (t + 1) / 2 = t / 2 by omega, show (t + 1) % 2 = 1 by omega,
-            if_pos (by omega)]
-        have p2 : topArm n (t + 2) = ((n : ℤ) - 1 - (t / 2 + 1 : ℕ), (n : ℤ) + 1) := by
-          unfold topArm; rw [show (t + 2) / 2 = t / 2 + 1 by omega, show (t + 2) % 2 = 0 by omega,
-            if_pos (by omega)]
-        rw [p0, p1, p2]
-        intro heq; have hy := congrArg Prod.snd heq; simp only [Prod.snd_sub] at hy; omega
-      · have p0 : topArm n t = ((n : ℤ) - 1 - (t / 2 : ℕ), (n : ℤ)) := by
-          unfold topArm; rw [if_neg (by omega)]
-        have p1 : topArm n (t + 1) = ((n : ℤ) - 1 - (t / 2 + 1 : ℕ), (n : ℤ)) := by
-          unfold topArm; rw [show (t + 1) / 2 = t / 2 + 1 by omega, show (t + 1) % 2 = 0 by omega,
-            if_neg (by omega)]
-        have p2 : topArm n (t + 2) = ((n : ℤ) - 1 - (t / 2 + 1 : ℕ), (n : ℤ) + 1) := by
-          unfold topArm; rw [show (t + 2) / 2 = t / 2 + 1 by omega, show (t + 2) % 2 = 1 by omega,
-            if_pos (by omega)]
-        rw [p0, p1, p2]
-        intro heq; have hy := congrArg Prod.snd heq; simp only [Prod.snd_sub] at hy; omega
-      · have p0 : topArm n t = ((n : ℤ) - 1 - (t / 2 : ℕ), (n : ℤ) + 1) := by
-          unfold topArm; rw [if_pos (by omega)]
-        have p1 : topArm n (t + 1) = ((n : ℤ) - 1 - (t / 2 + 1 : ℕ), (n : ℤ) + 1) := by
-          unfold topArm; rw [show (t + 1) / 2 = t / 2 + 1 by omega, show (t + 1) % 2 = 0 by omega,
-            if_pos (by omega)]
-        have p2 : topArm n (t + 2) = ((n : ℤ) - 1 - (t / 2 + 1 : ℕ), (n : ℤ)) := by
-          unfold topArm; rw [show (t + 2) / 2 = t / 2 + 1 by omega, show (t + 2) % 2 = 1 by omega,
-            if_neg (by omega)]
-        rw [p0, p1, p2]
-        intro heq; have hy := congrArg Prod.snd heq; simp only [Prod.snd_sub] at hy; omega
+private lemma step_spec (m : ℕ) (hm : 2 ≤ m) (l : List (ℤ × ℤ))
+    (hHam : IsHamPath m l) (hTurns : turns l = f m)
+    (hHead : ∃ rest, l = (0, 0) :: (1, 0) :: rest) :
+    ∃ l', IsHamPath (m + 2) l' ∧ turns l' = f (m + 2) ∧ ∃ rest', l' = (0, 0) :: (1, 0) :: rest' := by
+  obtain ⟨rest, hrest⟩ := hHead
+  obtain ⟨k, hk⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
+  let a₀ : ℤ := if Even m then 1 else 0
+  let b₀ : ℤ := if Even m then 0 else 1
+  let inner := l.map (shiftY 2)
+  let bot := (zig a₀ b₀ m).map swap
+  let corner : List (ℤ × ℤ) :=
+    if Even m then [((m : ℤ) + 1, 1), ((m : ℤ) + 1, 0), ((m : ℤ), 0), ((m : ℤ), 1)]
+    else [((m : ℤ), 1), ((m : ℤ) + 1, 1), ((m : ℤ) + 1, 0), ((m : ℤ), 0)]
+  let right := (zig ((m : ℤ) + 1) (m : ℤ) m).map (shiftY 2)
+  let full := right ++ (corner ++ (bot ++ inner))
+  let l' := full.map (rot (m + 2))
+  have hinner_m : ∀ p ∈ inner, 0 ≤ p.1 ∧ p.1 < (m : ℤ) ∧ 2 ≤ p.2 ∧ p.2 < (m : ℤ) + 2 := by
+    intro p hp; rcases List.mem_map.mp hp with ⟨q, hq, rfl⟩
+    obtain ⟨h1, h2, h3, h4⟩ := hHam.2.2.1 q hq
+    exact ⟨h1, h2, by dsimp [shiftY]; omega, by dsimp [shiftY]; omega⟩
+  have hbot_m : ∀ p ∈ bot, 0 ≤ p.1 ∧ p.1 < (m : ℤ) ∧ (p.2 = 0 ∨ p.2 = 1) := by
+    intro p hp; rcases List.mem_map.mp hp with ⟨q, hq, rfl⟩
+    obtain ⟨h1, h2, h3⟩ := zig_mem a₀ b₀ m hq
+    exact ⟨h2, h3, by dsimp only [a₀, b₀] at h1; split_ifs at h1 <;> tauto⟩
+  have hcor_m : ∀ p ∈ corner, (p.1 = (m : ℤ) ∨ p.1 = (m : ℤ) + 1) ∧ 0 ≤ p.2 ∧ p.2 < 2 := by
+    intro p hp; dsimp only [corner] at hp
+    split_ifs at hp <;> simp only [List.mem_cons, List.not_mem_nil, or_false] at hp <;>
+      rcases hp with rfl | rfl | rfl | rfl <;> exact ⟨by omega, by omega, by omega⟩
+  have hrig_m : ∀ p ∈ right, (p.1 = (m : ℤ) ∨ p.1 = (m : ℤ) + 1) ∧ 2 ≤ p.2 ∧ p.2 < (m : ℤ) + 2 := by
+    intro p hp; rcases List.mem_map.mp hp with ⟨q, hq, rfl⟩
+    obtain ⟨h1, h2, h3⟩ := zig_mem ((m : ℤ) + 1) (m : ℤ) m hq
+    exact ⟨h1.symm, by dsimp [shiftY]; omega, by dsimp [shiftY]; omega⟩
+  have hnodup_bi : (bot ++ inner).Nodup :=
+    ((zig_nodup a₀ b₀ (by dsimp [a₀, b₀]; split_ifs <;> omega) m).map swap_inj).append
+      (hHam.1.map (shiftY_inj 2)) fun p h1 h2 => by
+        have := (hbot_m p h1).2.2; have := (hinner_m p h2).2.2.1; omega
+  have hnodup_cbi : (corner ++ (bot ++ inner)).Nodup := by
+    have hc : corner.Nodup := by
+      dsimp only [corner]; split_ifs <;>
+        simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
+          List.nodup_nil, and_true, Prod.mk.injEq, not_and] <;>
+        repeat (first | constructor | (intro _; omega))
+    refine hc.append hnodup_bi fun p h1 h2 => ?_
+    have := (hcor_m p h1).1
+    rcases List.mem_append.mp h2 with h | h
+    · have := (hbot_m p h).2.1; omega
+    · have := (hinner_m p h).2.1; omega
+  have hnodup_full : full.Nodup :=
+    ((zig_nodup ((m : ℤ) + 1) (m : ℤ) (by omega) m).map (shiftY_inj 2)).append hnodup_cbi fun p h1 h2 => by
+      have := hrig_m p h1
+      rcases List.mem_append.mp h2 with h | h
+      · have := (hcor_m p h).2.2; omega
+      · rcases List.mem_append.mp h with h | h
+        · have := (hbot_m p h).2.1; omega
+        · have := (hinner_m p h).2.1; omega
+  have hlen_full : full.length = (m + 2) ^ 2 := by
+    have hcl : corner.length = 4 := by dsimp only [corner]; split_ifs <;> rfl
+    simp only [full, List.length_append, right, bot, inner, List.length_map, zig_length, hcl,
+      hHam.2.1]; ring
+  have hgrid_l' : ∀ v ∈ l', InGrid (m + 2) v := by
+    intro v hv; rcases List.mem_map.mp hv with ⟨p, hp, rfl⟩
+    have hpg : 0 ≤ p.1 ∧ p.1 < (m : ℤ) + 2 ∧ 0 ≤ p.2 ∧ p.2 < (m : ℤ) + 2 := by
+      rcases List.mem_append.mp hp with h | h
+      · have := hrig_m p h; omega
+      · rcases List.mem_append.mp h with h | h
+        · have := hcor_m p h; omega
+        · rcases List.mem_append.mp h with h | h
+          · have := hbot_m p h; omega
+          · have := hinner_m p h; omega
+    dsimp only [InGrid, rot]; push_cast; omega
+  have hinner_eq : inner = (0, 2) :: (1, 2) :: rest.map (shiftY 2) := by
+    simp only [inner, hrest, List.map_cons, shiftY]
+    exact congrArg₂ List.cons (Prod.ext rfl (by norm_num))
+      (congrArg₂ List.cons (Prod.ext rfl (by norm_num)) rfl)
+  have hbot_eq : bot = ((k : ℤ), a₀) :: ((k : ℤ), b₀) :: (zig b₀ a₀ k).map swap := by
+    simp only [bot, hk, zig, List.map_cons, swap]
+  have hbi_eq : bot ++ inner = (zig a₀ b₀ m ++ inner.map swap).map swap := by
+    rw [List.map_append, map_swap_swap]
+  have hfull_eq : full = (zig ((m : ℤ) + 1) (m : ℤ) m ++
+      (corner ++ (bot ++ inner)).map (shiftY (-2))).map (shiftY 2) := by
+    rw [List.map_append, map_shiftY_cancel]
+  have hsw : inner.map swap = (2, 0) :: (2, 1) :: (rest.map (shiftY 2)).map swap := by
+    simp only [hinner_eq, List.map_cons, swap]
+  have hchain_bi : List.IsChain Step (bot ++ inner) := by
+    rw [hbi_eq]; apply List.isChain_map_of_isChain swap swap_step; rw [hsw]
+    apply zig_chain_append a₀ b₀ (by dsimp [a₀, b₀]; split_ifs <;> norm_num) m (by omega)
+    · rw [show (if Even m then a₀ else b₀) = 1 by dsimp [a₀, b₀]; split_ifs <;> rfl]
+      norm_num [Step]
+    · rw [← hsw]
+      exact List.isChain_map_of_isChain swap swap_step
+        (List.isChain_map_of_isChain (shiftY 2) (shiftY_step 2) hHam.2.2.2)
+  have hturns_bi : turns (bot ++ inner) = 2 * m - 1 + turns l := by
+    rw [hbi_eq, turns_map swap swap_turn, hsw, turns_zig_append a₀ b₀ m (by omega),
+      ← hsw, turns_map swap swap_turn, turns_map (shiftY 2) (shiftY_turn 2),
+      show (if Even m then a₀ else b₀) = 1 by dsimp [a₀, b₀]; split_ifs <;> rfl,
+      show (if Even m then b₀ else a₀) = 0 by dsimp [a₀, b₀]; split_ifs <;> rfl,
+      if_neg (by decide : ¬ (((2 : ℤ), (0 : ℤ)) - (1, 0) ≠ (1, 0) - (0, 0))),
+      if_pos (by decide : ((2 : ℤ), (1 : ℤ)) - (2, 0) ≠ (2, 0) - (1, 0))]
+    omega
+  have hmk : |(m : ℤ) - (k : ℤ)| = 1 := by rw [show (m : ℤ) - (k : ℤ) = 1 by omega]; norm_num
+  have hmp : |((m : ℤ) + 1) - (m : ℤ)| = 1 := by rw [add_sub_cancel_left]; norm_num
+  have hpm : |(m : ℤ) - ((m : ℤ) + 1)| = 1 := by rw [abs_sub_comm]; exact hmp
+  have hct : List.IsChain Step full ∧ turns full = 4 * m + 2 + turns l := by
+    rw [hfull_eq]
+    by_cases he : Even m
+    · have ha : a₀ = 1 := if_pos he; have hb : b₀ = 0 := if_pos he
+      have hc : corner = [((m : ℤ) + 1, 1), ((m : ℤ) + 1, 0), ((m : ℤ), 0), ((m : ℤ), 1)] :=
+        if_pos he
+      have hcbi : List.IsChain Step (corner ++ (bot ++ inner)) := by
+        rw [hc, hbot_eq, ha, hb]; simp only [List.cons_append, List.nil_append, List.isChain_cons_cons]
+        exact ⟨by simp only [Step, sub_self, abs_zero, zero_add]; norm_num,
+          by simp only [Step, sub_self, abs_zero, add_zero]; exact hmp,
+          by simp only [Step, sub_self, abs_zero, zero_add]; norm_num,
+          by simp only [Step, sub_self, abs_zero, add_zero]; exact hmk,
+          List.isChain_cons_cons.mp (by rw [← ha, ← hb, ← List.cons_append, ← List.cons_append, ← hbot_eq]; exact hchain_bi)⟩
+      have htc : turns (corner ++ (bot ++ inner)) = 4 + turns (bot ++ inner) := by
+        rw [hc, hbot_eq, ha, hb]; simp only [List.cons_append, List.nil_append]
+        rw [turns_cons₃, turns_cons₃, turns_cons₃, turns_cons₃,
+          if_pos (ne_of_fst (by change (m : ℤ) - ((m : ℤ) + 1) ≠ ((m : ℤ) + 1) - ((m : ℤ) + 1); omega)),
+          if_pos (ne_of_fst (by change (m : ℤ) - (m : ℤ) ≠ (m : ℤ) - ((m : ℤ) + 1); omega)),
+          if_pos (ne_of_snd (by change (1 : ℤ) - 1 ≠ 1 - 0; omega)),
+          if_pos (ne_of_snd (by change (0 : ℤ) - 1 ≠ 1 - 1; omega)),
+          ← ha, ← hb, ← List.cons_append, ← List.cons_append, ← hbot_eq]; omega
+      have hcm : (corner ++ (bot ++ inner)).map (shiftY (-2)) =
+          ((m : ℤ) + 1, -1) :: ((m : ℤ) + 1, -2) ::
+            (([((m : ℤ), 0), ((m : ℤ), 1)] ++ (bot ++ inner)).map (shiftY (-2))) := by
+        rw [hc]; simp only [List.cons_append, List.nil_append, List.map_cons, shiftY]
+        exact congrArg₂ List.cons (Prod.ext rfl (by norm_num))
+          (congrArg₂ List.cons (Prod.ext rfl (by norm_num)) rfl)
+      constructor
+      · apply List.isChain_map_of_isChain (shiftY 2) (shiftY_step 2)
+        have hu := List.isChain_map_of_isChain (shiftY (-2)) (shiftY_step (-2)) hcbi
+        rw [hcm] at hu ⊢
+        exact zig_chain_append ((m : ℤ) + 1) (m : ℤ) hmp m (by omega) _ _
+          (by simp only [he, ↓reduceIte, Step, sub_self, abs_zero, zero_add]; norm_num) hu
+      · rw [turns_map (shiftY 2) (shiftY_turn 2), hcm,
+          turns_zig_append ((m : ℤ) + 1) (m : ℤ) m (by omega),
+          ← hcm, turns_map (shiftY (-2)) (shiftY_turn (-2)), htc, hturns_bi]
+        simp only [he, ↓reduceIte]
+        rw [if_pos (by intro h; have := congrArg Prod.snd h; norm_num at this),
+          if_neg (by push Not; ext <;> norm_num)]
+        omega
+    · have ha : a₀ = 0 := if_neg he; have hb : b₀ = 1 := if_neg he
+      have hc : corner = [((m : ℤ), 1), ((m : ℤ) + 1, 1), ((m : ℤ) + 1, 0), ((m : ℤ), 0)] :=
+        if_neg he
+      have hcbi : List.IsChain Step (corner ++ (bot ++ inner)) := by
+        rw [hc, hbot_eq, ha, hb]; simp only [List.cons_append, List.nil_append, List.isChain_cons_cons]
+        exact ⟨by simp only [Step, sub_self, abs_zero, add_zero]; exact hpm,
+          by simp only [Step, sub_self, abs_zero, zero_add]; norm_num,
+          by simp only [Step, sub_self, abs_zero, add_zero]; exact hmp,
+          by simp only [Step, sub_self, abs_zero, add_zero]; exact hmk,
+          List.isChain_cons_cons.mp (by rw [← ha, ← hb, ← List.cons_append, ← List.cons_append, ← hbot_eq]; exact hchain_bi)⟩
+      have htc : turns (corner ++ (bot ++ inner)) = 3 + turns (bot ++ inner) := by
+        rw [hc, hbot_eq, ha, hb]; simp only [List.cons_append, List.nil_append]
+        rw [turns_cons₃, turns_cons₃, turns_cons₃, turns_cons₃,
+          if_pos (ne_of_snd (by change (0 : ℤ) - 1 ≠ 1 - 1; omega)),
+          if_pos (ne_of_snd (by change (0 : ℤ) - 0 ≠ 0 - 1; omega)),
+          if_neg (by push Not; exact Prod.ext (by dsimp; omega) rfl),
+          if_pos (ne_of_snd (by change (1 : ℤ) - 0 ≠ 0 - 0; omega)),
+          ← ha, ← hb, ← List.cons_append, ← List.cons_append, ← hbot_eq]; omega
+      have hcm : (corner ++ (bot ++ inner)).map (shiftY (-2)) =
+          ((m : ℤ), -1) :: ((m : ℤ) + 1, -1) ::
+            (([((m : ℤ) + 1, 0), ((m : ℤ), 0)] ++ (bot ++ inner)).map (shiftY (-2))) := by
+        rw [hc]; simp only [List.cons_append, List.nil_append, List.map_cons, shiftY]
+        exact congrArg₂ List.cons (Prod.ext rfl (by norm_num))
+          (congrArg₂ List.cons (Prod.ext rfl (by norm_num)) rfl)
+      constructor
+      · apply List.isChain_map_of_isChain (shiftY 2) (shiftY_step 2)
+        have hu := List.isChain_map_of_isChain (shiftY (-2)) (shiftY_step (-2)) hcbi
+        rw [hcm] at hu ⊢
+        exact zig_chain_append ((m : ℤ) + 1) (m : ℤ) hmp m (by omega) _ _
+          (by simp only [he, ↓reduceIte, Step, sub_self, abs_zero, zero_add]; norm_num) hu
+      · rw [turns_map (shiftY 2) (shiftY_turn 2), hcm,
+          turns_zig_append ((m : ℤ) + 1) (m : ℤ) m (by omega),
+          ← hcm, turns_map (shiftY (-2)) (shiftY_turn (-2)), htc, hturns_bi]
+        simp only [he, ↓reduceIte]
+        rw [if_pos (by intro h; have := congrArg Prod.snd h; norm_num at this),
+          if_pos (by intro h; have := congrArg Prod.snd h; norm_num at this)]
+        omega
+  have hturns_l' : turns l' = f (m + 2) := by
+    rw [turns_map (rot (m + 2)) (rot_turn (m + 2)), hct.2, hTurns]; unfold f
+    have hsq1 : m + 1 ≤ m ^ 2 := by nlinarith
+    have hsq2 : (m + 2) ^ 2 = m ^ 2 + 4 * m + 4 := by ring
+    by_cases he : Even m
+    · have he' : Even (m + 2) := by rw [even_iff_mod] at he ⊢; omega
+      simp only [he, he', ↓reduceIte]; omega
+    · have he' : ¬ Even (m + 2) := by rw [even_iff_mod] at he ⊢; omega
+      simp only [he, he', ↓reduceIte]; omega
+  have hhead_l' : ∃ rest', l' = (0, 0) :: (1, 0) :: rest' := by
+    have hrh : right = ((m : ℤ) + 1, (m : ℤ) + 1) :: ((m : ℤ), (m : ℤ) + 1) ::
+        (zig (m : ℤ) ((m : ℤ) + 1) k).map (shiftY 2) := by
+      simp only [right, hk, zig, List.map_cons, shiftY]
+      exact congrArg₂ List.cons (Prod.ext rfl (by push_cast; ring))
+        (congrArg₂ List.cons (Prod.ext rfl (by push_cast; ring)) rfl)
+    refine ⟨(((zig (m : ℤ) ((m : ℤ) + 1) k).map (shiftY 2)) ++ (corner ++ (bot ++ inner))).map
+        (rot (m + 2)), ?_⟩
+    simp only [l', full, hrh, List.cons_append, List.map_cons, rot]
+    exact congrArg₂ List.cons (Prod.ext (by push_cast; ring) (by push_cast; ring))
+      (congrArg₂ List.cons (Prod.ext (by push_cast; ring) (by push_cast; ring)) rfl)
+  exact ⟨l', ⟨hnodup_full.map (rot_inj (m + 2)), by rw [List.length_map, hlen_full],
+    hgrid_l', List.isChain_map_of_isChain (rot (m + 2)) (rot_step (m + 2)) hct.1⟩,
+    hturns_l', hhead_l'⟩
 
-private lemma chain_of_getElem {α : Type*} {R : α → α → Prop} :
-    ∀ {l : List α}, (∀ i (hi : i + 1 < l.length), R l[i] l[i + 1]) → List.IsChain R l
-  | [], _ => List.IsChain.nil
-  | [_], _ => List.IsChain.singleton _
-  | a :: b :: t, h =>
-    List.IsChain.cons_cons (h 0 (by simp))
-      (chain_of_getElem (fun i hi => h (i + 1) (by simpa using hi)))
-
-private lemma getElem_of_chain {α : Type*} {R : α → α → Prop} :
-    ∀ {l : List α}, List.IsChain R l → ∀ i (hi : i + 1 < l.length), R l[i] l[i + 1]
-  | [], _, _, hi => by simp at hi
-  | [_], _, _, hi => by simp at hi
-  | _ :: _ :: _, List.IsChain.cons_cons hab hrest, 0, _ => hab
-  | _ :: _ :: _, List.IsChain.cons_cons _ hrest, i + 1, hi =>
-      getElem_of_chain hrest i (by simpa using hi)
-
-private lemma exists_hamPath_with_end (n : ℕ) (hn : 2 ≤ n) :
-    ∃ l : List (ℤ × ℤ),
-      IsHamPath n l ∧ turns l = f n ∧
-      l.getD (n ^ 2 - 2) 0 = ((n : ℤ) - 1, 1) ∧
-      l.getD (n ^ 2 - 1) 0 = ((n : ℤ) - 1, 0) := by
+private lemma exists_ham_path (n : ℕ) (hn : 2 ≤ n) :
+    ∃ l, IsHamPath n l ∧ turns l = f n ∧ ∃ rest, l = (0, 0) :: (1, 0) :: rest := by
   induction n using Nat.strong_induction_on with
-  | h m ih =>
-    rcases (show m = 2 ∨ m = 3 ∨ 4 ≤ m by omega) with rfl | rfl | hm4
-    · refine ⟨[(0, 0), (0, 1), (1, 1), (1, 0)], ?_, ?_, ?_, ?_⟩
-      · refine ⟨by decide, by decide, ?_, ?_⟩
-        · intro v hv
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
-          rcases hv with rfl | rfl | rfl | rfl <;> unfold InGrid <;> omega
-        · repeat apply List.IsChain.cons_cons (by norm_num)
-          exact List.IsChain.singleton _
-      · unfold turns f; decide
-      · decide
-      · decide
-    · refine ⟨[(0, 0), (1, 0), (1, 1), (0, 1), (0, 2), (1, 2), (2, 2), (2, 1), (2, 0)],
-        ?_, ?_, ?_, ?_⟩
-      · refine ⟨by decide, by decide, ?_, ?_⟩
-        · intro v hv
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hv
-          rcases hv with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-            unfold InGrid <;> omega
-        · repeat apply List.IsChain.cons_cons (by norm_num)
-          exact List.IsChain.singleton _
-      · unfold turns f; decide
-      · decide
-      · decide
-    · obtain ⟨n, rfl⟩ : ∃ n, m = n + 2 := ⟨m - 2, by omega⟩
-      have hn2 : 2 ≤ n := by omega
-      obtain ⟨cur, ⟨hcur_nodup, hcur_len, hcur_grid, hcur_chain⟩, hcur_turns,
-        hcur_prev, hcur_last⟩ := ih n (by omega) hn2
-      let bdr : List (ℤ × ℤ) := (List.range (4 * n + 4)).map (borderFn n)
-      let raw : List (ℤ × ℤ) := cur ++ bdr
-      let res : List (ℤ × ℤ) := raw.map (rot (n + 2))
-      have hbdr_len : bdr.length = 4 * n + 4 := by simp [bdr]
-      have hraw_len : raw.length = (n + 2) ^ 2 := by
-        simp only [raw, List.length_append, hcur_len, hbdr_len]
-        ring
-      have hbdr_get : ∀ j (hj : j < 4 * n + 4), bdr[j]'(by rw [hbdr_len]; exact hj) = borderFn n j := by
-        intro j hj
-        simp [bdr]
-      have hbdr_nodup : bdr.Nodup := by
-        rw [List.nodup_map_iff_inj_on List.nodup_range]
-        intro j₁ hj₁ j₂ hj₂ heq
-        exact borderFn_inj hn2 j₁ (List.mem_range.mp hj₁) j₂ (List.mem_range.mp hj₂) heq
-      have hraw_nodup : raw.Nodup := by
-        rw [List.nodup_append]
-        refine ⟨hcur_nodup, hbdr_nodup, ?_⟩
-        intro a ha b hb heq
-        subst heq
-        rw [List.mem_map] at hb
-        obtain ⟨j, hj, rfl⟩ := hb
-        exact borderFn_outside (List.mem_range.mp hj) (hcur_grid _ ha)
-      have hraw_grid : ∀ v ∈ raw, InGrid (n + 2) v := by
-        intro v hv
-        rw [List.mem_append] at hv
-        rcases hv with h | h
-        · have hg := hcur_grid v h
-          unfold InGrid at hg ⊢
-          exact ⟨hg.1, by omega, hg.2.2.1, by omega⟩
-        · rw [List.mem_map] at h
-          obtain ⟨j, hj, rfl⟩ := h
-          exact borderFn_inGrid hn2 (List.mem_range.mp hj)
-      have hraw_get_lt : ∀ i (hi : i < n ^ 2), raw.getD i 0 = cur.getD i 0 := by
-        intro i hi
-        have hi_c : i < cur.length := by rw [hcur_len]; exact hi
-        rw [List.getD_eq_getElem _ _ (by rw [hraw_len]; nlinarith),
-            List.getD_eq_getElem _ _ hi_c]
-        exact List.getElem_append_left hi_c
-      have hraw_get_ge : ∀ j (hj : j < 4 * n + 4), raw.getD (n ^ 2 + j) 0 = borderFn n j := by
-        intro j hj
-        have hlt : n ^ 2 + j < raw.length := by rw [hraw_len]; nlinarith
-        rw [List.getD_eq_getElem _ _ hlt,
-            List.getElem_append_right (by rw [hcur_len]; omega)]
-        simp only [hcur_len, Nat.add_sub_cancel_left]
-        exact hbdr_get j hj
-      have hraw_chain : List.IsChain (fun u v => |u.1 - v.1| + |u.2 - v.2| = 1) raw := by
-        apply chain_of_getElem
-        intro i hi
-        by_cases h1 : i + 1 < n ^ 2
-        · have h1c : i + 1 < cur.length := by rw [hcur_len]; exact h1
-          rw [List.getElem_append_left (by omega : i < cur.length),
-              List.getElem_append_left h1c]
-          exact getElem_of_chain hcur_chain i h1c
-        · by_cases h0 : i < n ^ 2
-          · have hi_eq : i = n ^ 2 - 1 := by omega
-            have hget0 : raw[i] = ((n : ℤ) - 1, 0) := by
-              rw [← List.getD_eq_getElem _ 0 (by omega), hraw_get_lt i h0, hi_eq, hcur_last]
-            have hget1 : raw[i + 1] = ((n : ℤ), 0) := by
-              rw [← List.getD_eq_getElem _ 0 hi, show i + 1 = n ^ 2 + 0 by omega,
-                  hraw_get_ge 0 (by omega), borderFn_right (by omega)]
-              unfold rightArm; simp
-            rw [hget0, hget1]
-            exact step1_of_eq (by omega)
-          · have hsq : (n + 2) ^ 2 = n ^ 2 + 4 * n + 4 := by ring
-            have hj : i - n ^ 2 + 1 < 4 * n + 4 := by rw [hraw_len, hsq] at hi; omega
-            have hget0 : raw[i] = borderFn n (i - n ^ 2) := by
-              have heq : n ^ 2 + (i - n ^ 2) = i := by omega
-              rw [← List.getD_eq_getElem _ 0 (by omega), ← hraw_get_ge (i - n ^ 2) (by omega), heq]
-            have hget1 : raw[i + 1] = borderFn n (i - n ^ 2 + 1) := by
-              have heq : n ^ 2 + (i - n ^ 2 + 1) = i + 1 := by omega
-              rw [← List.getD_eq_getElem _ 0 hi, ← hraw_get_ge (i - n ^ 2 + 1) hj, heq]
-            rw [hget0, hget1]
-            exact borderFn_step hn2 hj
-      have hraw_turns : turns raw = f (n + 2) := by
-        have hlen2 : raw.length - 2 = (n ^ 2 - 2) + (4 * n + 4) := by
-          rw [hraw_len]
-          have : 4 ≤ n ^ 2 := by nlinarith
-          have : (n + 2) ^ 2 = n ^ 2 + 4 * n + 4 := by ring
-          omega
-        unfold turns
-        have hpart : (Finset.range (raw.length - 2)).filter
-              (fun i => raw.getD (i + 2) 0 - raw.getD (i + 1) 0 ≠ raw.getD (i + 1) 0 - raw.getD i 0) =
-            ((Finset.range (n ^ 2 - 2)).filter
-              (fun i => raw.getD (i + 2) 0 - raw.getD (i + 1) 0 ≠ raw.getD (i + 1) 0 - raw.getD i 0)) ∪
-            ({n ^ 2 - 2} : Finset ℕ) ∪
-            (((Finset.range (4 * n + 2)).erase (borderStraight n)).image (fun j => n ^ 2 + j)) := by
-          ext i
-          simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_range, Finset.mem_singleton,
-            Finset.mem_image, Finset.mem_erase]
-          have hn2sq : 4 ≤ n ^ 2 := by nlinarith
-          constructor
-          · rintro ⟨hi, hPi⟩
-            by_cases hc1 : i < n ^ 2 - 2
-            · exact Or.inl (Or.inl ⟨hc1, hPi⟩)
-            · by_cases hc2 : i = n ^ 2 - 2
-              · exact Or.inl (Or.inr hc2)
-              · by_cases hc3 : i = n ^ 2 - 1
-                · exfalso
-                  apply hPi
-                  subst hc3
-                  have e0 : raw.getD (n ^ 2 - 1) 0 = ((n : ℤ) - 1, 0) := by
-                    rw [hraw_get_lt _ (by omega), hcur_last]
-                  have e1 : raw.getD (n ^ 2 - 1 + 1) 0 = ((n : ℤ), 0) := by
-                    rw [show n ^ 2 - 1 + 1 = n ^ 2 + 0 by omega, hraw_get_ge 0 (by omega),
-                        borderFn_right (by omega)]
-                    unfold rightArm; simp
-                  have e2 : raw.getD (n ^ 2 - 1 + 2) 0 = ((n : ℤ) + 1, 0) := by
-                    rw [show n ^ 2 - 1 + 2 = n ^ 2 + 1 by omega, hraw_get_ge 1 (by omega),
-                        borderFn_right (by omega)]
-                    unfold rightArm; simp
-                  rw [e0, e1, e2]
-                  apply Prod.ext <;> simp only [Prod.fst_sub, Prod.snd_sub] <;> omega
-                · right
-                  refine ⟨i - n ^ 2, ⟨?_, by omega⟩, by omega⟩
-                  have hj : i - n ^ 2 < 4 * n + 2 := by omega
-                  rw [← borderFn_turn_iff hn2 hj,
-                      ← hraw_get_ge (i - n ^ 2) (by omega),
-                      ← hraw_get_ge (i - n ^ 2 + 1) (by omega),
-                      ← hraw_get_ge (i - n ^ 2 + 2) (by omega),
-                      show n ^ 2 + (i - n ^ 2) = i by omega,
-                      show n ^ 2 + (i - n ^ 2 + 1) = i + 1 by omega,
-                      show n ^ 2 + (i - n ^ 2 + 2) = i + 2 by omega]
-                  exact hPi
-          · rintro ((⟨hi, hPi⟩ | rfl) | ⟨j, ⟨hne, hj⟩, rfl⟩)
-            · exact ⟨by omega, hPi⟩
-            · refine ⟨by omega, ?_⟩
-              have e0 : raw.getD (n ^ 2 - 2) 0 = ((n : ℤ) - 1, 1) := by
-                rw [hraw_get_lt _ (by omega), hcur_prev]
-              have e1 : raw.getD (n ^ 2 - 2 + 1) 0 = ((n : ℤ) - 1, 0) := by
-                rw [show n ^ 2 - 2 + 1 = n ^ 2 - 1 by omega, hraw_get_lt _ (by omega), hcur_last]
-              have e2 : raw.getD (n ^ 2 - 2 + 2) 0 = ((n : ℤ), 0) := by
-                rw [show n ^ 2 - 2 + 2 = n ^ 2 + 0 by omega, hraw_get_ge 0 (by omega),
-                    borderFn_right (by omega)]
-                unfold rightArm; simp
-              rw [e0, e1, e2]
-              intro heq
-              have hx := congrArg Prod.fst heq
-              simp only [Prod.fst_sub] at hx
-              omega
-            · refine ⟨by omega, ?_⟩
-              rw [show n ^ 2 + j + 2 = n ^ 2 + (j + 2) by omega,
-                  show n ^ 2 + j + 1 = n ^ 2 + (j + 1) by omega,
-                  hraw_get_ge j (by omega), hraw_get_ge (j + 1) (by omega),
-                  hraw_get_ge (j + 2) (by omega)]
-              exact (borderFn_turn_iff hn2 hj).mpr hne
-        have hd1 : Disjoint
-            ((Finset.range (n ^ 2 - 2)).filter
-              (fun i => raw.getD (i + 2) 0 - raw.getD (i + 1) 0 ≠ raw.getD (i + 1) 0 - raw.getD i 0))
-            ({n ^ 2 - 2} : Finset ℕ) := by
-          rw [Finset.disjoint_singleton_right, Finset.mem_filter, Finset.mem_range]
-          omega
-        have hd2 : Disjoint
-            (((Finset.range (n ^ 2 - 2)).filter
-              (fun i => raw.getD (i + 2) 0 - raw.getD (i + 1) 0 ≠ raw.getD (i + 1) 0 - raw.getD i 0)) ∪ {n ^ 2 - 2})
-            (((Finset.range (4 * n + 2)).erase (borderStraight n)).image (fun j => n ^ 2 + j)) := by
-          rw [Finset.disjoint_left]
-          intro x hx1 hx2
-          simp only [Finset.mem_union, Finset.mem_filter, Finset.mem_range,
-            Finset.mem_singleton] at hx1
-          simp only [Finset.mem_image] at hx2
-          obtain ⟨j, _, rfl⟩ := hx2
-          have : 4 ≤ n ^ 2 := by nlinarith
-          omega
-        have hc1 : ((Finset.range (n ^ 2 - 2)).filter
-            (fun i => raw.getD (i + 2) 0 - raw.getD (i + 1) 0 ≠ raw.getD (i + 1) 0 - raw.getD i 0)).card = f n := by
-          rw [← hcur_turns]
-          unfold turns
-          rw [hcur_len]
-          congr 1
-          ext i
-          simp only [Finset.mem_filter, Finset.mem_range]
-          constructor <;> rintro ⟨hi, h⟩ <;> refine ⟨hi, ?_⟩
-          · simpa only [hraw_get_lt i (by omega), hraw_get_lt (i + 1) (by omega),
-              hraw_get_lt (i + 2) (by omega)] using h
-          · simpa only [hraw_get_lt i (by omega), hraw_get_lt (i + 1) (by omega),
-              hraw_get_lt (i + 2) (by omega)] using h
-        have hc3 : (((Finset.range (4 * n + 2)).erase (borderStraight n)).image
-            (fun j => n ^ 2 + j)).card = 4 * n + 1 := by
-          rw [Finset.card_image_of_injective _ (fun a b h => by omega)]
-          have hmem : borderStraight n ∈ Finset.range (4 * n + 2) := by
-            rw [Finset.mem_range]
-            unfold borderStraight
-            split_ifs <;> omega
-          rw [Finset.card_erase_of_mem hmem, Finset.card_range]
-          omega
-        rw [hpart, Finset.card_union_of_disjoint hd2, Finset.card_union_of_disjoint hd1,
-            hc1, Finset.card_singleton, hc3]
-        unfold f
-        have hpar : Even (n + 2) ↔ Even n := by
-          constructor <;> rintro ⟨k, hk⟩
-          · exact ⟨k - 1, by omega⟩
-          · exact ⟨k + 1, by omega⟩
-        have hsq : (n + 2) ^ 2 = n ^ 2 + 4 * n + 4 := by ring
-        have hge : n + 1 ≤ n ^ 2 := by nlinarith
-        by_cases hn_ev : Even n <;> simp only [hn_ev, hpar, ↓reduceIte] <;> omega
-      refine ⟨res, ⟨hraw_nodup.map (rot_inj (n + 2)), ?_, ?_, ?_⟩, ?_, ?_, ?_⟩
-      · rw [List.length_map, hraw_len]
-      · intro v hv
-        rw [List.mem_map] at hv
-        obtain ⟨u, hu, rfl⟩ := hv
-        exact rot_inGrid (hraw_grid u hu)
-      · apply chain_of_getElem
-        intro i hi
-        have hi' : i + 1 < raw.length := by rw [List.length_map] at hi; exact hi
-        simp only [res, List.getElem_map]
-        exact rot_step1 (getElem_of_chain hraw_chain i hi')
-      · exact (turns_map_rot (n + 2) raw).trans hraw_turns
-      · have hidx : (n + 2) ^ 2 - 2 = n ^ 2 + (4 * n + 2) := by
-          have : (n + 2) ^ 2 = n ^ 2 + 4 * n + 4 := by ring
-          omega
-        have hlt : (n + 2) ^ 2 - 2 < res.length := by rw [List.length_map, hraw_len]; nlinarith
-        rw [List.getD_eq_getElem _ _ hlt, List.getElem_map,
-            ← List.getD_eq_getElem _ 0 (by rw [hraw_len]; nlinarith), hidx,
-            hraw_get_ge (4 * n + 2) (by omega), borderFn_top (by omega)]
-        unfold topArm rot
-        have e1 : (4 * n + 2 - (2 * n + 4)) / 2 = n - 1 := by omega
-        have e2 : (4 * n + 2 - (2 * n + 4)) % 2 = 0 := by omega
-        rw [e1, e2]
-        have hodd : ¬ (n + (n - 1) + 0) % 2 = 0 := by omega
-        rw [if_neg hodd]
-        exact Prod.ext (by omega) (by omega)
-      · have hidx : (n + 2) ^ 2 - 1 = n ^ 2 + (4 * n + 3) := by
-          have : (n + 2) ^ 2 = n ^ 2 + 4 * n + 4 := by ring
-          omega
-        have hlt : (n + 2) ^ 2 - 1 < res.length := by rw [List.length_map, hraw_len]; nlinarith
-        rw [List.getD_eq_getElem _ _ hlt, List.getElem_map,
-            ← List.getD_eq_getElem _ 0 (by rw [hraw_len]; nlinarith), hidx,
-            hraw_get_ge (4 * n + 3) (by omega), borderFn_top (by omega)]
-        unfold topArm rot
-        have e1 : (4 * n + 3 - (2 * n + 4)) / 2 = n - 1 := by omega
-        have e2 : (4 * n + 3 - (2 * n + 4)) % 2 = 1 := by omega
-        rw [e1, e2]
-        have heven : (n + (n - 1) + 1) % 2 = 0 := by omega
-        rw [if_pos heven]
-        exact Prod.ext (by omega) (by omega)
+  | h n ih =>
+    rcases Nat.eq_or_lt_of_le hn with rfl | hgt
+    · exact base2_spec
+    · rcases Nat.eq_or_lt_of_le (show 3 ≤ n by omega) with rfl | hgt3
+      · exact base3_spec
+      · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
+        obtain ⟨l, hHam, hTurns, hHead⟩ := ih m (by omega) (by omega)
+        exact step_spec m (by omega) l hHam hTurns hHead
 
-end OMA.Proof_mo_72699_R1_H1
+end OMAProof.Mo72699H1
 
 theorem OMA.solution : OMA.R_mo_72699_R1.H1 := by
   intro n hn
-  obtain ⟨l, hham, hturns, _, _⟩ := OMA.Proof_mo_72699_R1_H1.exists_hamPath_with_end n hn
-  exact ⟨l, hham, hturns⟩
+  obtain ⟨l, hHam, hTurns, _⟩ := OMAProof.Mo72699H1.exists_ham_path n hn
+  exact ⟨l, hHam, hTurns⟩

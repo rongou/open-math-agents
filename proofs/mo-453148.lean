@@ -22,9 +22,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_453148.main := by
   constructor
   · rintro ⟨g, hg, h⟩ x y
     rw [key g h, hi x y]
-    have hs : ‖g x - g y‖ ^ 2 ≤ ‖(x : H) - y‖ ^ 2 := by
-      nlinarith [hg x y, norm_nonneg (g x - g y), norm_nonneg ((x : H) - y)]
-    nlinarith [hs]
+    nlinarith [pow_le_pow_left₀ (norm_nonneg _) (hg x y) 2]
   · intro h
     let g := fun x : D => a⁻¹ • (f x - (1-a) • i x)
     have hd (x : D) : f x = (1-a) • i x + a • g x := by
@@ -33,8 +31,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_453148.main := by
     intro x y
     have hh := h x y
     rw [key g hd, hi x y] at hh
-    have hmul : a * ‖g x - g y‖ ^ 2 ≤ a * ‖(x : H) - y‖ ^ 2 := by
-      nlinarith [hh]
-    have hs : ‖g x - g y‖ ^ 2 ≤ ‖(x : H) - y‖ ^ 2 :=
-      (mul_le_mul_iff_of_pos_left ha).mp hmul
+    have hs : ‖g x - g y‖ ^ 2 ≤ ‖(x : H) - y‖ ^ 2 := (mul_le_mul_iff_of_pos_left ha).mp (by linarith)
     nlinarith [hs, norm_nonneg (g x - g y), norm_nonneg ((x : H) - y)]
+

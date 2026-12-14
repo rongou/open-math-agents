@@ -1,46 +1,39 @@
 import OMAStatements.S_mo_318806
 import Mathlib
 
-open Filter Topology
-
-/-- Identity before time `1`; crossing time `1` sends every state to `true`. -/
 theorem OMA.solution : type_of% @OMA.S_mo_318806.main := by
   refine ⟨fun s t i j => if s < 1 ∧ 1 ≤ t then (if j = true then 1 else 0)
-      else (if i = j then 1 else 0), ?_, ?_, ?_, ?_, ?_⟩
-  · intro s t _ i j; dsimp only; split_ifs <;> norm_num
-  · intro s t _ i; dsimp only; split_ifs <;> cases i <;> simp
+    else (if i = j then 1 else 0), ?_, ?_, ?_, ?_, ?_⟩
+  · intro s t _ i j
+    show (0:ℝ) ≤ if s < 1 ∧ 1 ≤ t then (if j = true then 1 else 0)
+      else (if i = j then 1 else 0)
+    split_ifs <;> norm_num
+  · intro s t _ i
+    simp only [Fintype.sum_bool]
+    by_cases h : s < 1 ∧ 1 ≤ t <;> cases i <;> simp [h]
   · intro t i j
-    have : ¬ (t < 1 ∧ 1 ≤ t) := fun h => absurd h.2 (not_le.mpr h.1)
-    simp [this]
+    have h : ¬ (t < 1 ∧ 1 ≤ t) := by
+      rintro ⟨h1, h2⟩
+      linarith
+    simp [h]
   · intro s u t hsu hut i j
-    rcases lt_or_ge s 1 with hs | hs <;> rcases lt_or_ge u 1 with hu | hu <;>
-      rcases lt_or_ge t 1 with ht | ht
-    · -- s, u, t < 1
-      have a1 : ¬ (1 ≤ t) := not_le.mpr ht
-      have a2 : ¬ (1 ≤ u) := not_le.mpr hu
-      cases i <;> cases j <;> simp [a1, a2]
-    · -- s, u < 1 ≤ t
-      have a2 : ¬ (1 ≤ u) := not_le.mpr hu
-      cases i <;> cases j <;> simp [hs, hu, ht, a2]
-    · exfalso; linarith
-    · -- s < 1 ≤ u ≤ t
-      have a3 : ¬ (u < 1) := not_lt.mpr hu
-      cases i <;> cases j <;> simp [hs, hu, ht, a3]
-    · exfalso; linarith
-    · exfalso; linarith
-    · exfalso; linarith
-    · -- 1 ≤ s ≤ u ≤ t
-      have a1 : ¬ (s < 1) := not_lt.mpr hs
-      have a3 : ¬ (u < 1) := not_lt.mpr hu
-      cases i <;> cases j <;> simp [a1, a3]
+    simp only [Fintype.sum_bool]
+    by_cases h1 : s < 1 <;> by_cases h2 : 1 ≤ u <;> by_cases h3 : u < 1 <;>
+      by_cases h4 : 1 ≤ t <;>
+      first
+        | (exfalso; linarith)
+        | (simp only [h1, h2, h3, h4, and_self, and_true, and_false, true_and, false_and,
+            if_true, if_false]
+           cases i <;> cases j <;> simp)
   · intro hc
-    have h1 : Tendsto (fun t : ℝ => if (0 : ℝ) < 1 ∧ 1 ≤ t then (1 : ℝ) else 0) (𝓝[<] 1) (𝓝 1) := by
-      have := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Set.Iio 1))
-      simpa using this
-    have h2 : Tendsto (fun t : ℝ => if (0 : ℝ) < 1 ∧ 1 ≤ t then (1 : ℝ) else 0) (𝓝[<] 1) (𝓝 0) := by
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with t ht
-      have : ¬ (1 ≤ t) := not_le.mpr ht
-      simp [this]
-    have := tendsto_nhds_unique h1 h2
-    norm_num at this
+    have hc' : ContinuousAt (fun t : ℝ => if 1 ≤ t then (1:ℝ) else 0) 1 := by
+      simpa using hc
+    rw [Metric.continuousAt_iff] at hc'
+    obtain ⟨δ, hδ, h⟩ := hc' (1/2) (by norm_num)
+    have hd : dist (1 - δ/2) (1:ℝ) < δ := by
+      rw [Real.dist_eq, abs_lt]
+      constructor <;> linarith
+    have h2 := h hd
+    have h3 : ¬ (1:ℝ) ≤ 1 - δ/2 := by linarith
+    simp only [if_neg h3, le_refl, if_true, Real.dist_eq] at h2
+    norm_num at h2

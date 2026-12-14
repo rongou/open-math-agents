@@ -256,25 +256,6 @@ theorem three_squares : ∀ m : ℕ, (¬∃ s t : ℕ, m = 4 ^ s * (8 * t + 7)) 
       push_cast [Int.natCast_natAbs, sq_abs]
       exact h
 
-theorem sorted_three (n : ℕ) (h4 : n % 4 ≠ 0) (h7 : n % 8 ≠ 7) :
-    ∃ a b c : ℕ, a ≤ b ∧ b ≤ c ∧ n = a ^ 2 + b ^ 2 + c ^ 2 := by
-  have hn : ¬∃ s t : ℕ, n = 4 ^ s * (8 * t + 7) := by
-    rintro ⟨s, t, rfl⟩
-    cases s with
-    | zero => omega
-    | succ s => rw [pow_succ] at h4; apply h4; rw [mul_assoc, mul_comm (4 ^ s), mul_assoc]; omega
-  obtain ⟨u, v, w, h⟩ := three_squares n hn
-  rcases le_total u v with h1 | h1 <;> rcases le_total v w with h2 | h2 <;>
-    rcases le_total u w with h3 | h3
-  · exact ⟨u, v, w, h1, h2, by rw [← h]⟩
-  · exact ⟨u, v, w, h1, h2, by rw [← h]⟩
-  · exact ⟨u, w, v, h3, h2, by rw [← h]; ring⟩
-  · exact ⟨w, u, v, h3, h1, by rw [← h]; ring⟩
-  · exact ⟨v, u, w, h1, h3, by rw [← h]; ring⟩
-  · exact ⟨v, w, u, h2, h3, by rw [← h]; ring⟩
-  · exact ⟨w, v, u, h2, h1, by rw [← h]; ring⟩
-  · exact ⟨w, v, u, h2, h1, by rw [← h]; ring⟩
-
 theorem cor : ∀ m : ℕ, (¬∃ s t : ℕ, m = 4 ^ s * (8 * t + 7)) → ∃ u v w : ℕ, u ^ 2 + v ^ 2 + w ^ 2 = m :=
   three_squares
 

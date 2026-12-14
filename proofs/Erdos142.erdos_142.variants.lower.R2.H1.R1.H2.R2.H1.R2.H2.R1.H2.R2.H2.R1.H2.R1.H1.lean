@@ -1,137 +1,155 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H2_R1_H2_R2_H2_R1_H2_R1
+
+-- Step Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H1.R2.H2.R1.H2.R2.H2.R1.H2.R1.H1: hypothesis H1 of reduction Erdos142.erdos_142.variants.lower.R2.H1.R1.H2.R2.H1.R2.H2.R1.H2.R2.H2.R1.H2.R1
+-- Credit: @58trgrgy2s-oss
 import Mathlib
 
-/-!
-# Block Bound and Prime Embedding for 4-AP-Free Sets
--/
+-- Block count: every block of four consecutive integers misses a point of a 4-AP-free set.
+-- Lifting: for a prime p > 2N, three residues of points of [1, N] in arithmetic progression
+-- modulo p are in arithmetic progression in the integers, so a 4-AP modulo p lifts.
 
-private lemma no_four_ap_nat {S : Finset ℕ} (hfree : (S : Set ℕ).IsAPOfLengthFree 4)
-    {a d : ℕ} (hd : d ≠ 0) (hmem : ∀ i : ℕ, i < 4 → a + i * d ∈ S) : False := by
-  let T : Finset ℕ := (Finset.range 4).image (fun n => a + n * d)
-  have ht_sub : (T : Set ℕ) ⊆ (S : Set ℕ) := by
-    intro x hx
-    simp only [T, Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio] at hx
-    rcases hx with ⟨n, hn, rfl⟩
-    exact hmem n hn
-  have hinj : Function.Injective (fun n : ℕ => a + n * d) := fun m n hmn =>
-    Nat.mul_right_cancel (Nat.pos_of_ne_zero hd) (Nat.add_left_cancel hmn)
-  have hT_card : T.card = 4 := by
-    rw [Finset.card_image_of_injective _ hinj, Finset.card_range]
-  have hcard : ENat.card (T : Set ℕ) = 4 := by
-    rw [ENat.card_coe_set_eq]
-    simpa [Nat.card_eq_fintype_card, Fintype.card_coe] using congrArg (Nat.cast (R := ℕ∞)) hT_card
-  have ht_eq : (T : Set ℕ) = {a + n • d | (n : ℕ) (_ : n < (4 : ℕ∞))} := by
-    ext x
-    simp only [T, Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio,
-      Set.mem_ofPred_eq, smul_eq_mul]
-    constructor
-    · rintro ⟨n, hn, rfl⟩
-      exact ⟨n, by exact_mod_cast hn, rfl⟩
-    · rintro ⟨n, hn, rfl⟩
-      exact ⟨n, by exact_mod_cast hn, rfl⟩
-  have hle : (4 : ℕ∞) ≤ 1 := hfree (T : Set ℕ) ht_sub ⟨a, d, hcard, ht_eq⟩
-  norm_num at hle
+namespace OMA.Erdos142Lift
 
-private lemma block_bound {N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
-    (hfree : (S : Set ℕ).IsAPOfLengthFree 4) : 4 * S.card ≤ 3 * (N + 3) := by
-  let k := (N + 3) / 4
-  have hsub : S ⊆ (Finset.range k).biUnion (fun m => S ∩ Finset.Icc (4 * m + 1) (4 * m + 4)) := by
+theorem no_ap4 (S : Set ℕ) (h : S.IsAPOfLengthFree 4) (a d : ℕ) (hd : 0 < d)
+    (hall : ∀ i < 4, a + i * d ∈ S) : False := by
+  have hinj : Function.Injective (fun i : ℕ => a + i * d) := by
+    intro i j hij
+    have : i * d = j * d := by simpa using hij
+    exact Nat.eq_of_mul_eq_mul_right hd this
+  have D3 : Set.IsAPOfLength (((Finset.range 4).image (fun i => a + i * d) : Finset ℕ) : Set ℕ)
+      ((4 : ℕ) : ℕ∞) := by
+    refine ⟨a, d, ?_, ?_⟩
+    · show Set.encard _ = _
+      rw [Set.encard_coe_eq_coe_finsetCard, Finset.card_image_of_injective _ hinj,
+        Finset.card_range]
+    · ext x
+      simp [smul_eq_mul]
+  have l4 : (((Finset.range 4).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) ⊆ S := by
     intro x hx
-    have hxIcc := Finset.mem_Icc.mp (hS hx)
-    rw [Finset.mem_biUnion]
-    refine ⟨(x - 1) / 4, Finset.mem_range.mpr ?_, Finset.mem_inter.mpr ⟨hx, Finset.mem_Icc.mpr ?_⟩⟩
-    · rw [Nat.div_lt_iff_lt_mul (by norm_num)]
-      have : (x - 1) / 4 * 4 ≤ x - 1 := Nat.div_mul_le_self _ 4
-      omega
-    · omega
-  have hcard_le : S.card ≤ ∑ m ∈ Finset.range k, (S ∩ Finset.Icc (4 * m + 1) (4 * m + 4)).card :=
-    (Finset.card_le_card hsub).trans Finset.card_biUnion_le
-  have hblock : ∀ m, (S ∩ Finset.Icc (4 * m + 1) (4 * m + 4)).card ≤ 3 := by
-    intro m
-    by_contra! hgt
-    have hIcc_card : (Finset.Icc (4 * m + 1) (4 * m + 4)).card = 4 := by
-      rw [Nat.card_Icc]; omega
-    have heq : S ∩ Finset.Icc (4 * m + 1) (4 * m + 4) = Finset.Icc (4 * m + 1) (4 * m + 4) :=
-      Finset.eq_of_subset_of_card_le Finset.inter_subset_right (by omega)
-    have hmem : ∀ i : ℕ, i < 4 → (4 * m + 1) + i * 1 ∈ S := by
-      intro i hi
-      have : (4 * m + 1) + i * 1 ∈ Finset.Icc (4 * m + 1) (4 * m + 4) := by
-        rw [Finset.mem_Icc]; omega
-      rw [← heq] at this
-      exact (Finset.mem_inter.mp this).1
-    exact no_four_ap_nat hfree one_ne_zero hmem
-  have hsum : ∑ m ∈ Finset.range k, (S ∩ Finset.Icc (4 * m + 1) (4 * m + 4)).card ≤ 3 * k := by
-    calc ∑ m ∈ Finset.range k, (S ∩ Finset.Icc (4 * m + 1) (4 * m + 4)).card
-        ≤ ∑ _m ∈ Finset.range k, 3 := Finset.sum_le_sum (fun m _ => hblock m)
-      _ = 3 * k := by simp [mul_comm]
-  have hdiv : 4 * k ≤ N + 3 := Nat.mul_div_le (N + 3) 4
+    simp only [Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio] at hx
+    obtain ⟨i, hi, rfl⟩ := hx
+    exact hall i hi
+  have h' : S.IsAPOfLengthFree ((4 : ℕ) : ℕ∞) := by
+    rw [Nat.cast_ofNat]
+    exact h
+  have := h' _ l4 D3
+  have : (4 : ℕ) ≤ 1 := by exact_mod_cast this
   omega
 
-private lemma mod_prime_embed {N : ℕ} (hN : 2 ≤ N) {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
-    (hfree : (S : Set ℕ).IsAPOfLengthFree 4) :
-    ∃ p : ℕ, p.Prime ∧ 2 * N < p ∧ p ≤ 4 * N ∧
-      (S.image (fun x : ℕ => (x : ZMod p))).card = S.card ∧
-      ¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < 4 →
-        a + (i : ZMod p) * d ∈ S.image (fun x : ℕ => (x : ZMod p)) := by
-  obtain ⟨p, hp, hp2N, hp4N⟩ := Nat.exists_prime_lt_and_le_two_mul (2 * N) (by omega)
-  refine ⟨p, hp, hp2N, by omega, ?_, ?_⟩
-  · apply Finset.card_image_of_injOn
-    intro x hx y hy hxy
-    have hxN : x ≤ N := (Finset.mem_Icc.mp (hS hx)).2
-    have hyN : y ≤ N := (Finset.mem_Icc.mp (hS hy)).2
-    have hv := congr_arg ZMod.val hxy
-    rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
-    exact hv
-  · rintro ⟨a, d, hd, hmem⟩
-    have hmem' : ∀ i : ℕ, i < 4 → ∃ x ∈ S, (x : ZMod p) = a + (i : ZMod p) * d := by
-      intro i hi
-      simpa [Finset.mem_image] using hmem i hi
-    obtain ⟨x0, hx0, h0⟩ := hmem' 0 (by norm_num)
-    obtain ⟨x1, hx1, h1⟩ := hmem' 1 (by norm_num)
-    obtain ⟨x2, hx2, h2⟩ := hmem' 2 (by norm_num)
-    obtain ⟨x3, hx3, h3⟩ := hmem' 3 (by norm_num)
-    have hbd : ∀ x ∈ S, 1 ≤ x ∧ x ≤ N := fun x hx => Finset.mem_Icc.mp (hS hx)
-    obtain ⟨hx0_1, hx0_N⟩ := hbd x0 hx0
-    obtain ⟨hx1_1, hx1_N⟩ := hbd x1 hx1
-    obtain ⟨hx2_1, hx2_N⟩ := hbd x2 hx2
-    obtain ⟨hx3_1, hx3_N⟩ := hbd x3 hx3
-    have hd01 : (((x1 : ℤ) - (x0 : ℤ) : ℤ) : ZMod p) = d := by
-      push_cast; rw [h1, h0]; ring
-    have hd12 : (((x2 : ℤ) - (x1 : ℤ) : ℤ) : ZMod p) = d := by
-      push_cast; rw [h2, h1]; ring
-    have hd23 : (((x3 : ℤ) - (x2 : ℤ) : ℤ) : ZMod p) = d := by
-      push_cast; rw [h3, h2]; ring
-    have heq_int : ∀ u v : ℤ, ((u : ZMod p) = (v : ZMod p)) → |u - v| < (p : ℤ) → u = v := by
-      intro u v huv hlt
-      have hdvd : (p : ℤ) ∣ u - v := by
-        rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-        push_cast; exact sub_eq_zero.mpr huv
-      exact sub_eq_zero.mp (Int.eq_zero_of_abs_lt_dvd hdvd hlt)
-    have hdiff12 : (x1 : ℤ) - (x0 : ℤ) = (x2 : ℤ) - (x1 : ℤ) :=
-      heq_int _ _ (hd01.trans hd12.symm) (by rw [abs_lt]; constructor <;> omega)
-    have hdiff23 : (x2 : ℤ) - (x1 : ℤ) = (x3 : ℤ) - (x2 : ℤ) :=
-      heq_int _ _ (hd12.trans hd23.symm) (by rw [abs_lt]; constructor <;> omega)
-    rcases lt_trichotomy x0 x1 with hlt | heq | hgt
-    · let δ := x1 - x0
-      have hδ : δ ≠ 0 := by omega
-      refine no_four_ap_nat hfree hδ (a := x0) (fun i hi => ?_)
-      interval_cases i
-      · simpa using hx0
-      · convert hx1 using 1; omega
-      · convert hx2 using 1; omega
-      · convert hx3 using 1; omega
-    · subst heq
-      rw [sub_self, Int.cast_zero] at hd01
-      exact hd hd01.symm
-    · let δ := x0 - x1
-      have hδ : δ ≠ 0 := by omega
-      refine no_four_ap_nat hfree hδ (a := x3) (fun i hi => ?_)
-      interval_cases i
-      · simpa using hx3
-      · convert hx2 using 1; omega
-      · convert hx1 using 1; omega
-      · convert hx0 using 1; omega
+theorem lift_eq {p : ℕ} (u v : ℕ) (hu : u < p) (hv : v < p)
+    (h : ((u : ℕ) : ZMod p) = ((v : ℕ) : ZMod p)) : u = v := by
+  have := congrArg ZMod.val h
+  rwa [ZMod.val_natCast_of_lt hu, ZMod.val_natCast_of_lt hv] at this
 
+end OMA.Erdos142Lift
+
+open OMA.Erdos142Lift in
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H2_R1_H2_R2_H2_R1_H2_R1.H1 := by
   intro N hN S hS hfree
-  exact ⟨block_bound hS hfree, mod_prime_embed hN hS hfree⟩
+  have noAP := no_ap4 (S : Set ℕ) hfree
+  refine ⟨?_, ?_⟩
+  · have hblock : ∀ j, (S.filter (fun x => (x - 1) / 4 = j)).card ≤ 3 := by
+      intro j
+      by_contra hc
+      push Not at hc
+      have hsub : S.filter (fun x => (x - 1) / 4 = j) ⊆ Finset.Icc (4 * j + 1) (4 * j + 4) := by
+        intro x hx
+        rw [Finset.mem_filter] at hx
+        have hx1 := hS hx.1
+        rw [Finset.mem_Icc] at hx1 ⊢
+        omega
+      have heq := Finset.eq_of_subset_of_card_le hsub (by rw [Nat.card_Icc]; omega)
+      apply noAP (4 * j + 1) 1 (by norm_num)
+      intro i hi
+      have hm : 4 * j + 1 + i * 1 ∈ S.filter (fun x => (x - 1) / 4 = j) := by
+        rw [heq, Finset.mem_Icc]
+        omega
+      exact (Finset.mem_filter.mp hm).1
+    have hcover : S ⊆ (Finset.range ((N + 3) / 4)).biUnion
+        (fun j => S.filter (fun x => (x - 1) / 4 = j)) := by
+      intro x hx
+      rw [Finset.mem_biUnion]
+      refine ⟨(x - 1) / 4, ?_, Finset.mem_filter.mpr ⟨hx, rfl⟩⟩
+      have hx1 := hS hx
+      rw [Finset.mem_Icc] at hx1
+      rw [Finset.mem_range]
+      omega
+    have hc1 := (Finset.card_le_card hcover).trans Finset.card_biUnion_le
+    have hc2 : ∑ j ∈ Finset.range ((N + 3) / 4), (S.filter (fun x => (x - 1) / 4 = j)).card ≤
+        ∑ j ∈ Finset.range ((N + 3) / 4), 3 := Finset.sum_le_sum (fun j _ => hblock j)
+    rw [Finset.sum_const, Finset.card_range, smul_eq_mul] at hc2
+    omega
+  · obtain ⟨p, hp, hp1, hp2⟩ := Nat.exists_prime_lt_and_le_two_mul (2 * N) (by omega)
+    refine ⟨p, hp, hp1, by omega, ?_, ?_⟩
+    · apply Finset.card_image_of_injOn
+      intro x hx y hy hxy
+      have hx' := hS (Finset.mem_coe.mp hx)
+      have hy' := hS (Finset.mem_coe.mp hy)
+      rw [Finset.mem_Icc] at hx' hy'
+      exact lift_eq x y (by omega) (by omega) hxy
+    · rintro ⟨a, d, hd, hall⟩
+      have hmem : ∀ i < 4, ∃ x ∈ S, (x : ZMod p) = a + ((i : ℕ) : ZMod p) * d := by
+        intro i hi
+        obtain ⟨x, hx, hx2⟩ := Finset.mem_image.mp (hall i hi)
+        exact ⟨x, hx, hx2⟩
+      obtain ⟨x0, h0S, h0⟩ := hmem 0 (by norm_num)
+      obtain ⟨x1, h1S, h1⟩ := hmem 1 (by norm_num)
+      obtain ⟨x2, h2S, h2⟩ := hmem 2 (by norm_num)
+      obtain ⟨x3, h3S, h3⟩ := hmem 3 (by norm_num)
+      have b0 := hS h0S
+      have b1 := hS h1S
+      have b2 := hS h2S
+      have b3 := hS h3S
+      rw [Finset.mem_Icc] at b0 b1 b2 b3
+      have e1 : x0 + x2 = 2 * x1 := by
+        refine lift_eq (p := p) (x0 + x2) (2 * x1) (by omega) (by omega) ?_
+        push_cast
+        rw [h0, h1, h2]
+        push_cast
+        ring
+      have e2 : x1 + x3 = 2 * x2 := by
+        refine lift_eq (p := p) (x1 + x3) (2 * x2) (by omega) (by omega) ?_
+        push_cast
+        rw [h1, h2, h3]
+        push_cast
+        ring
+      have hne : x0 ≠ x1 := by
+        intro h
+        apply hd
+        have hdd : ((x1 : ℕ) : ZMod p) - ((x0 : ℕ) : ZMod p) = d := by
+          rw [h0, h1]
+          push_cast
+          ring
+        rw [h, sub_self] at hdd
+        exact hdd.symm
+      rcases Nat.lt_or_gt_of_ne hne with hlt | hgt
+      · apply noAP x0 (x1 - x0) (by omega)
+        intro i hi
+        interval_cases i
+        · have e : x0 + 0 * (x1 - x0) = x0 := by omega
+          rw [e]
+          exact h0S
+        · have e : x0 + 1 * (x1 - x0) = x1 := by omega
+          rw [e]
+          exact h1S
+        · have e : x0 + 2 * (x1 - x0) = x2 := by omega
+          rw [e]
+          exact h2S
+        · have e : x0 + 3 * (x1 - x0) = x3 := by omega
+          rw [e]
+          exact h3S
+      · apply noAP x3 (x0 - x1) (by omega)
+        intro i hi
+        interval_cases i
+        · have e : x3 + 0 * (x0 - x1) = x3 := by omega
+          rw [e]
+          exact h3S
+        · have e : x3 + 1 * (x0 - x1) = x2 := by omega
+          rw [e]
+          exact h2S
+        · have e : x3 + 2 * (x0 - x1) = x1 := by omega
+          rw [e]
+          exact h1S
+        · have e : x3 + 3 * (x0 - x1) = x0 := by omega
+          rw [e]
+          exact h0S

@@ -27,7 +27,7 @@ namespace OMA.Erdos1162OrbitBudget
 
 open Finset
 
-private theorem product_dvd_of_pairwise_coprime {ι : Type*} (s : Finset ι) (f : ι → ℕ)
+private theorem q0 {ι : Type*} (s : Finset ι) (f : ι → ℕ)
     (N : ℕ) (hcop : (s : Set ι).Pairwise (fun i j => (f i).Coprime (f j)))
     (hdvd : ∀ i ∈ s, f i ∣ N) :
     (∏ i ∈ s, f i) ∣ N := by
@@ -46,7 +46,7 @@ private theorem product_dvd_of_pairwise_coprime {ι : Type*} (s : Finset ι) (f 
         intro i hi
         exact mem_insert_of_mem hi)) fun i hi => hdvd i (mem_insert_of_mem hi)
 
-private theorem sum_le_product_of_two_le {ι : Type*} (s : Finset ι) (f : ι → ℕ)
+private theorem q1 {ι : Type*} (s : Finset ι) (f : ι → ℕ)
     (htwo : ∀ i ∈ s, 2 ≤ f i) : (∑ i ∈ s, f i) ≤ ∏ i ∈ s, f i := by
   classical
   induction s using Finset.induction_on with
@@ -66,13 +66,13 @@ private theorem sum_le_product_of_two_le {ι : Type*} (s : Finset ι) (f : ι �
 
 /-- A set of pairwise coprime divisors of a positive number, all at least two,
 has total size at most that number. -/
-theorem sum_le_of_pairwise_coprime_divisors {ι : Type*} (s : Finset ι) (f : ι → ℕ)
+theorem q2 {ι : Type*} (s : Finset ι) (f : ι → ℕ)
     {N : ℕ} (hN : 0 < N)
     (hcop : (s : Set ι).Pairwise (fun i j => (f i).Coprime (f j)))
     (hsize : ∀ i ∈ s, 2 ≤ f i ∧ f i ∣ N) :
     (∑ i ∈ s, f i) ≤ N :=
-  (sum_le_product_of_two_le s f (fun i hi => (hsize i hi).1)).trans
-    (Nat.le_of_dvd hN (product_dvd_of_pairwise_coprime s f N hcop (fun i hi => (hsize i hi).2)))
+  (q1 s f (fun i hi => (hsize i hi).1)).trans
+    (Nat.le_of_dvd hN (q0 s f N hcop (fun i hi => (hsize i hi).2)))
 
 end OMA.Erdos1162OrbitBudget
 
@@ -84,7 +84,7 @@ open scoped Pointwise
 variable {G X : Type*} [Group G] [MulAction G X]
 
 /-- The orbit of a normal subgroup has cardinality dividing that of the containing orbit. -/
-theorem orbit_ncard_dvd_of_normal (N : Subgroup G) [N.Normal] (x : X) :
+theorem q3 (N : Subgroup G) [N.Normal] (x : X) :
     (orbit N x).ncard ∣ (orbit G x).ncard := by
   let a : orbit G x := ⟨x, mem_orbit_self x⟩
   have himage : Subtype.val '' orbit N a = orbit N x := by
@@ -101,32 +101,32 @@ theorem orbit_ncard_dvd_of_normal (N : Subgroup G) [N.Normal] (x : X) :
       ⟨a, mem_orbit_self a⟩
 
 /-- Every orbit of a Sylow subgroup is a prime power. -/
-theorem sylow_orbit_ncard_eq_pow [Finite X] {p : ℕ} [Fact p.Prime] (P : Sylow p G)
+theorem q4 [Finite X] {p : ℕ} [Fact p.Prime] (P : Sylow p G)
     (x : X) : ∃ k : ℕ, (orbit (P : Subgroup G) x).ncard = p ^ k := by
   simpa only [Nat.card_coe_set_eq] using P.isPGroup'.card_orbit x
 
 /-- A Sylow orbit in a nilpotent action has size dividing its containing orbit size. -/
-theorem sylow_orbit_ncard_dvd [Finite G] [Group.IsNilpotent G] {p : ℕ} [Fact p.Prime]
+theorem q5 [Finite G] [Group.IsNilpotent G] {p : ℕ} [Fact p.Prime]
     (P : Sylow p G) (x : X) :
     (orbit (P : Subgroup G) x).ncard ∣ (orbit G x).ncard :=
-  orbit_ncard_dvd_of_normal (P : Subgroup G) x
+  q3 (P : Subgroup G) x
 
 /-- A nontrivial Sylow orbit has at least as many points as its prime. -/
-theorem prime_le_sylow_orbit_ncard [Finite X] {p : ℕ} [Fact p.Prime] (P : Sylow p G)
+theorem q6 [Finite X] {p : ℕ} [Fact p.Prime] (P : Sylow p G)
     (x : X) (h : 1 < (orbit (P : Subgroup G) x).ncard) :
     p ≤ (orbit (P : Subgroup G) x).ncard := by
-  obtain ⟨k, hk⟩ := sylow_orbit_ncard_eq_pow P x
+  obtain ⟨k, hk⟩ := q4 P x
   have hkpos : 0 < k := Nat.pos_of_ne_zero fun he => by simp [hk, he] at h
   rw [hk]
   exact Nat.le_of_dvd (pow_pos (Fact.out (p := p.Prime)).pos k)
     (dvd_pow_self _ hkpos.ne')
 
 /-- Sylow orbit cardinalities at distinct primes are coprime. -/
-theorem sylow_orbit_ncard_coprime [Finite X] {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
+theorem q7 [Finite X] {p q : ℕ} [Fact p.Prime] [Fact q.Prime]
     (P : Sylow p G) (Q : Sylow q G) (hpq : p ≠ q) (x y : X) :
     (orbit (P : Subgroup G) x).ncard.Coprime (orbit (Q : Subgroup G) y).ncard := by
-  obtain ⟨k, hk⟩ := sylow_orbit_ncard_eq_pow P x
-  obtain ⟨l, hl⟩ := sylow_orbit_ncard_eq_pow Q y
+  obtain ⟨k, hk⟩ := q4 P x
+  obtain ⟨l, hl⟩ := q4 Q y
   rw [hk, hl]
   exact Nat.coprime_pow_primes k l Fact.out Fact.out hpq
 
@@ -134,7 +134,7 @@ end OMA.Erdos1162OrbitCard
 
 namespace OMA.Erdos1162SylowCentralizer
 
-theorem sylow_sup_centralizer_eq_top {G : Type*} [Group G] [Finite G]
+theorem q8 {G : Type*} [Group G] [Finite G]
     (hG : Group.IsNilpotent G) {p : ℕ} (hp : p.Prime) (P : Sylow p G) :
     (P : Subgroup G) ⊔ Subgroup.centralizer ((P : Subgroup G) : Set G) = ⊤ := by
   classical
@@ -162,14 +162,14 @@ theorem sylow_sup_centralizer_eq_top {G : Type*} [Group G] [Finite G]
       exact hCentral.trans le_sup_right
   exact Q.not_dvd_index (hqIndex.trans (Subgroup.index_dvd_of_le hQ))
 
-theorem sylow_mul_centralizer {G : Type*} [Group G] [Finite G]
+theorem q9 {G : Type*} [Group G] [Finite G]
     (hG : Group.IsNilpotent G) {p : ℕ} (hp : p.Prime) (P : Sylow p G) (g : G) :
     ∃ a : P, ∃ b : Subgroup.centralizer ((P : Subgroup G) : Set G),
       g = (a : G) * (b : G) := by
   let _ : Group.IsNilpotent G := hG
   let _ : Fact p.Prime := ⟨hp⟩
   have hg : g ∈ (P : Subgroup G) ⊔ Subgroup.centralizer ((P : Subgroup G) : Set G) := by
-    rw [sylow_sup_centralizer_eq_top hG hp P]
+    rw [q8 hG hp P]
     exact Subgroup.mem_top _
   obtain ⟨a, ha, b, hb, hab⟩ := Subgroup.mem_sup_of_normal_left.mp hg
   exact ⟨⟨a, ha⟩, ⟨b, hb⟩, hab.symm⟩
@@ -182,16 +182,16 @@ open MulAction
 
 variable {G X : Type*} [Group G] [MulAction G X] [Finite X]
 
-abbrev ActiveOrbit (P : Subgroup G) :=
+abbrev q10 (P : Subgroup G) :=
   {ω : orbitRel.Quotient G X // 1 < Nat.card (orbit P ω.out)}
 
-abbrev SelectedPoints (P : Subgroup G) :=
-  Σ ω : ActiveOrbit (X := X) P, orbit P ω.val.out
+abbrev q11 (P : Subgroup G) :=
+  Σ ω : q10 (X := X) P, orbit P ω.val.out
 
-private theorem fixes_all_of_fixes_representative_orbits (P : Subgroup G)
+private theorem q12 (P : Subgroup G)
     (factor : ∀ g : G, ∃ a : P, ∃ b : Subgroup.centralizer (P : Set G),
       g = (a : G) * (b : G)) (u : P)
-    (fix : ∀ w : ActiveOrbit (X := X) P, ∀ y : orbit P w.val.out, u • y = y)
+    (fix : ∀ w : q10 (X := X) P, ∀ y : orbit P w.val.out, u • y = y)
     (x : X) : u • x = x := by
   let w : orbitRel.Quotient G X := Quotient.mk'' x
   have hx : x ∈ w.orbit := (orbitRel.Quotient.mem_orbit).mpr rfl
@@ -219,30 +219,30 @@ private theorem fixes_all_of_fixes_representative_orbits (P : Subgroup G)
     _ = (b : G) • ((u : G) • (y : X)) := by rw [← mul_smul, hu', mul_smul]
     _ = x := by rw [hy', hx']
 
-theorem selectedAction_injective [FaithfulSMul G X] (P : Subgroup G)
+theorem q13 [FaithfulSMul G X] (P : Subgroup G)
     (factor : ∀ g : G, ∃ a : P, ∃ b : Subgroup.centralizer (P : Set G),
       g = (a : G) * (b : G)) :
-    Function.Injective (MulAction.toPermHom P (SelectedPoints (X := X) P)) := by
+    Function.Injective (MulAction.toPermHom P (q11 (X := X) P)) := by
   apply (MonoidHom.ker_eq_bot_iff _).mp
   apply le_antisymm _ bot_le
   intro u hu
-  change (MulAction.toPermHom P (SelectedPoints (X := X) P)) u = 1 at hu
+  change (MulAction.toPermHom P (q11 (X := X) P)) u = 1 at hu
   apply Subgroup.mem_bot.mpr
   apply eq_of_smul_eq_smul (α := X)
   intro x
   rw [one_smul]
-  apply fixes_all_of_fixes_representative_orbits P factor u _ x
+  apply q12 P factor u _ x
   intro w y
-  have h := congrArg (fun σ : Equiv.Perm (SelectedPoints (X := X) P) => σ ⟨w, y⟩) hu
+  have h := congrArg (fun σ : Equiv.Perm (q11 (X := X) P) => σ ⟨w, y⟩) hu
   exact heq_iff_eq.mp (Sigma.ext_iff.mp h).2
 
-theorem activeOrbit_nonempty [FaithfulSMul G X] (P : Subgroup G) [Nontrivial P]
+theorem q14 [FaithfulSMul G X] (P : Subgroup G) [Nontrivial P]
     (factor : ∀ g : G, ∃ a : P, ∃ b : Subgroup.centralizer (P : Set G),
-      g = (a : G) * (b : G)) : Nonempty (ActiveOrbit (X := X) P) := by
+      g = (a : G) * (b : G)) : Nonempty (q10 (X := X) P) := by
   obtain ⟨u, hu⟩ := exists_ne (1 : P)
   by_contra noOrbit
   apply hu
-  apply selectedAction_injective (X := X) P factor
+  apply q13 (X := X) P factor
   apply Equiv.ext
   intro z
   exact (noOrbit ⟨z.1⟩).elim
@@ -257,24 +257,24 @@ open scoped BigOperators
 variable {D X : Type*} [Group D] [MulAction D X]
   [Fintype (orbitRel.Quotient D X)]
 
-noncomputable def selectedDegree (P : Subgroup D) : ℕ :=
+noncomputable def q15 (P : Subgroup D) : ℕ :=
   ∑ w ∈ (univ : Finset (orbitRel.Quotient D X)).filter
     (fun w => 1 < Nat.card (orbit P w.out)), Nat.card (orbit P w.out)
 
-theorem selectedDegree_eq_card [Finite X] (P : Subgroup D) :
-    selectedDegree (X := X) P =
+theorem q16 [Finite X] (P : Subgroup D) :
+    q15 (X := X) P =
       Nat.card (Σ w : {w : orbitRel.Quotient D X // 1 < Nat.card (orbit P w.out)},
         orbit P w.val.out) := by
   classical
   rw [Nat.card_sigma]
-  unfold selectedDegree
+  unfold q15
   exact Finset.sum_subtype
     (p := fun w : orbitRel.Quotient D X => 1 < Nat.card (orbit P w.out))
     ((univ : Finset (orbitRel.Quotient D X)).filter (fun w => 1 < Nat.card (orbit P w.out)))
     (fun w => by simp only [mem_filter, mem_univ, true_and]) (fun w => Nat.card (orbit P w.out))
 
 omit [Fintype (orbitRel.Quotient D X)] in
-private theorem orbit_sum_le [Finite D] [Finite X] (hD : Group.IsNilpotent D)
+private theorem q17 [Finite D] [Finite X] (hD : Group.IsNilpotent D)
     (P : (p : (Nat.card D).primeFactors) → Sylow p D) (w : orbitRel.Quotient D X) :
     (∑ p : (Nat.card D).primeFactors,
       if 1 < Nat.card (orbit (P p : Subgroup D) w.out) then
@@ -291,39 +291,39 @@ private theorem orbit_sum_le [Finite D] [Finite X] (hD : Group.IsNilpotent D)
   calc
     _ = ∑ p ∈ active, size p := by simp only [active, sum_filter]
     _ ≤ _ := by
-      apply OMA.Erdos1162OrbitBudget.sum_le_of_pairwise_coprime_divisors active size hN
+      apply OMA.Erdos1162OrbitBudget.q2 active size hN
       · intro p _ q _ hpq
         let _ : Fact (Nat.Prime (p : ℕ)) := ⟨Nat.prime_of_mem_primeFactors p.property⟩
         let _ : Fact (Nat.Prime (q : ℕ)) := ⟨Nat.prime_of_mem_primeFactors q.property⟩
         have hne : (p : ℕ) ≠ (q : ℕ) := fun h => hpq (Subtype.ext h)
         simpa only [size, Nat.card_coe_set_eq] using
-          OMA.Erdos1162OrbitCard.sylow_orbit_ncard_coprime (P p) (P q) hne w.out w.out
+          OMA.Erdos1162OrbitCard.q7 (P p) (P q) hne w.out w.out
       · intro p hp
         let _ : Fact (Nat.Prime (p : ℕ)) := ⟨Nat.prime_of_mem_primeFactors p.property⟩
         have hActive : 1 < size p := (mem_filter.mp hp).2
         refine ⟨by omega, ?_⟩
         simpa only [size, Nat.card_coe_set_eq] using
-          OMA.Erdos1162OrbitCard.sylow_orbit_ncard_dvd (P p) w.out
+          OMA.Erdos1162OrbitCard.q5 (P p) w.out
 
-theorem sum_selectedDegree_le [Finite D] [Finite X] (hD : Group.IsNilpotent D)
+theorem q18 [Finite D] [Finite X] (hD : Group.IsNilpotent D)
     (P : (p : (Nat.card D).primeFactors) → Sylow p D) :
-    (∑ p : (Nat.card D).primeFactors, selectedDegree (X := X) (P p : Subgroup D)) ≤
+    (∑ p : (Nat.card D).primeFactors, q15 (X := X) (P p : Subgroup D)) ≤
       Nat.card X := by
   classical
-  simp_rw [selectedDegree, sum_filter]
+  simp_rw [q15, sum_filter]
   rw [Finset.sum_comm]
   calc
     _ ≤ ∑ w : orbitRel.Quotient D X, Nat.card (orbit D w.out) :=
-      sum_le_sum (fun w _ => orbit_sum_le hD P w)
+      sum_le_sum (fun w _ => q17 hD P w)
     _ = Nat.card X := Nat.card_sigma.symm.trans
       (Nat.card_congr (selfEquivSigmaOrbits D X).symm)
 
-theorem sum_degree_le [Finite D] [Finite X] (hD : Group.IsNilpotent D)
+theorem q19 [Finite D] [Finite X] (hD : Group.IsNilpotent D)
     (P : (p : (Nat.card D).primeFactors) → Sylow p D) {m : ℕ → ℕ}
-    (hm : ∀ p : (Nat.card D).primeFactors, m p = selectedDegree (X := X) (P p : Subgroup D)) :
+    (hm : ∀ p : (Nat.card D).primeFactors, m p = q15 (X := X) (P p : Subgroup D)) :
     (∑ p ∈ (Nat.card D).primeFactors, m p) ≤ Nat.card X := by
   rw [← Finset.sum_finset_coe]
-  exact (sum_congr rfl (fun p _ => hm p)).le.trans (sum_selectedDegree_le hD P)
+  exact (sum_congr rfl (fun p _ => hm p)).le.trans (q18 hD P)
 
 end OMA.Erdos1162SelectedDegree
 
@@ -332,7 +332,7 @@ namespace OMA.Erdos1162ActionCore
 open Finset MulAction
 open OMA.Erdos1162FaithfulSelected OMA.Erdos1162SelectedDegree
 
-private theorem sylow_nontrivial {G : Type*} [Group G] [Finite G] {p : ℕ}
+private theorem q20 {G : Type*} [Group G] [Finite G] {p : ℕ}
     (hp : p ∈ (Nat.card G).primeFactors) (P : Sylow p G) : Nontrivial P := by
   have hprime := Nat.prime_of_mem_primeFactors hp
   let _ : Fact p.Prime := ⟨hprime⟩
@@ -341,19 +341,19 @@ private theorem sylow_nontrivial {G : Type*} [Group G] [Finite G] {p : ℕ}
   have hdvd : p ∣ Nat.card P := (hprime.dvd_mul.mp h).resolve_right P.not_dvd_index
   exact Finite.one_lt_card_iff_nontrivial.mp (hprime.one_lt.trans_le (Nat.le_of_dvd Nat.card_pos hdvd))
 
-private theorem prime_le_selectedDegree {D X : Type*} [Group D] [Finite D]
+private theorem q21 {D X : Type*} [Group D] [Finite D]
     [MulAction D X] [Finite X] [FaithfulSMul D X] [Fintype (orbitRel.Quotient D X)]
     (hD : Group.IsNilpotent D) {p : ℕ} (hp : p ∈ (Nat.card D).primeFactors) (P : Sylow p D) :
-    p ≤ selectedDegree (X := X) (P : Subgroup D) := by
+    p ≤ q15 (X := X) (P : Subgroup D) := by
   classical
   have hprime := Nat.prime_of_mem_primeFactors hp
   let _ : Fact p.Prime := ⟨hprime⟩
-  let _ : Nontrivial P := sylow_nontrivial hp P
-  obtain ⟨w, hw⟩ := (activeOrbit_nonempty (X := X) (P : Subgroup D)
-    (OMA.Erdos1162SylowCentralizer.sylow_mul_centralizer hD hprime P)).some
-  have hsize := OMA.Erdos1162OrbitCard.prime_le_sylow_orbit_ncard P w.out
+  let _ : Nontrivial P := q20 hp P
+  obtain ⟨w, hw⟩ := (q14 (X := X) (P : Subgroup D)
+    (OMA.Erdos1162SylowCentralizer.q9 hD hprime P)).some
+  have hsize := OMA.Erdos1162OrbitCard.q6 P w.out
     (by simpa only [Nat.card_coe_set_eq] using hw)
-  unfold selectedDegree
+  unfold q15
   have hwActive : w ∈ (univ : Finset (orbitRel.Quotient D X)).filter (fun j =>
       1 < Nat.card (orbit (P : Subgroup D) j.out)) := mem_filter.mpr ⟨mem_univ w, hw⟩
   have hsum := Finset.single_le_sum (f := fun j : orbitRel.Quotient D X =>
@@ -361,7 +361,7 @@ private theorem prime_le_selectedDegree {D X : Type*} [Group D] [Finite D]
   exact (show p ≤ Nat.card (orbit (P : Subgroup D) w.out) by
     simpa only [Nat.card_coe_set_eq] using hsize).trans hsum
 
-theorem faithful_sylow_degrees (n : ℕ) (D : Subgroup (Equiv.Perm (Fin n)))
+theorem q22 (n : ℕ) (D : Subgroup (Equiv.Perm (Fin n)))
     (hD : Group.IsNilpotent D) (P : (p : (Nat.card D).primeFactors) → Sylow p D) :
     ∃ m : ℕ → ℕ, (∀ p ∈ (Nat.card D).primeFactors, p ≤ m p) ∧
       (∑ p ∈ (Nat.card D).primeFactors, m p) ≤ n ∧
@@ -369,20 +369,20 @@ theorem faithful_sylow_degrees (n : ℕ) (D : Subgroup (Equiv.Perm (Fin n)))
   classical
   let _ : Fintype (orbitRel.Quotient D (Fin n)) := Fintype.ofFinite _
   let S := (Nat.card D).primeFactors
-  let m (p : ℕ) := if hp : p ∈ S then selectedDegree (X := Fin n) (P ⟨p, hp⟩ : Subgroup D) else 0
-  have hm (p : S) : m p = selectedDegree (X := Fin n) (P p : Subgroup D) := dif_pos p.property
+  let m (p : ℕ) := if hp : p ∈ S then q15 (X := Fin n) (P ⟨p, hp⟩ : Subgroup D) else 0
+  have hm (p : S) : m p = q15 (X := Fin n) (P p : Subgroup D) := dif_pos p.property
   refine ⟨m, fun p hp => ?_, ?_, fun p => ?_⟩
   · rw [hm (⟨p, hp⟩ : S)]
-    exact prime_le_selectedDegree (X := Fin n) hD hp (P ⟨p, hp⟩)
-  · simpa only [Nat.card_fin] using sum_degree_le (X := Fin n) hD P hm
-  · let T := SelectedPoints (X := Fin n) (P p : Subgroup D)
+    exact q21 (X := Fin n) hD hp (P ⟨p, hp⟩)
+  · simpa only [Nat.card_fin] using q19 (X := Fin n) hD P hm
+  · let T := q11 (X := Fin n) (P p : Subgroup D)
     have hT : Nat.card T = m p := by
-      rw [hm p, selectedDegree_eq_card]
+      rw [hm p, q16]
     let e := Finite.equivFinOfCardEq hT
     refine ⟨e.permCongrHom.toMonoidHom.comp (toPermHom (P p) T),
       e.permCongrHom.injective.comp ?_⟩
-    exact selectedAction_injective (P p : Subgroup D)
-      (OMA.Erdos1162SylowCentralizer.sylow_mul_centralizer hD
+    exact q13 (P p : Subgroup D)
+      (OMA.Erdos1162SylowCentralizer.q9 hD
         (Nat.prime_of_mem_primeFactors p.property) (P p))
 
 end OMA.Erdos1162ActionCore
@@ -390,4 +390,4 @@ end OMA.Erdos1162ActionCore
 theorem OMA.solution :
     OMA.R_Erdos1162_erdos_1162_variants_roney_dougal_tracey_R1_H2_R2_H1_R1_H2_R1.H2 := by
   intro n D hD P
-  exact OMA.Erdos1162ActionCore.faithful_sylow_degrees n D hD P
+  exact OMA.Erdos1162ActionCore.q22 n D hD P

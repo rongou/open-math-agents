@@ -106,7 +106,7 @@ theorem zero_left {i : ℕ} (hi : S.step (i + 1) = 0) : S.step i = -1 := by
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem frequent_not_plus {i : ℕ} (hF : S.Frequent (S.word i)) : S.step i ≠ 1 := by
+theorem zz3l {i : ℕ} (hF : S.Frequent (S.word i)) : S.step i ≠ 1 := by
   rintro hi
   rcases hF with ⟨j, hw, hj⟩
   have h := S.no_opposite j i hw
@@ -114,7 +114,7 @@ theorem frequent_not_plus {i : ℕ} (hF : S.Frequent (S.word i)) : S.step i ≠ 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem rare_not_minus {i : ℕ} (hR : S.Rare (S.word i)) : S.step i ≠ -1 := by
+theorem zz7r {i : ℕ} (hR : S.Rare (S.word i)) : S.step i ≠ -1 := by
   rintro hi
   rcases hR with ⟨j, hw, hj⟩
   have h := S.no_opposite j i hw
@@ -122,7 +122,7 @@ theorem rare_not_minus {i : ℕ} (hR : S.Rare (S.word i)) : S.step i ≠ -1 := b
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem zero_next_ne_zero {i : ℕ} (hi : S.step i = 0) : S.step (S.next i) ≠ 0 := by
+theorem zz5o {i : ℕ} (hi : S.step i = 0) : S.step (S.next i) ≠ 0 := by
   intro hn
   have hp := S.zero_right hi
   have hpn := S.zero_right hn
@@ -141,7 +141,7 @@ theorem zero_next_ne_zero {i : ℕ} (hi : S.step i = 0) : S.step (S.next i) ≠ 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem frequent_vertical_step {i : ℕ} (hi : S.step i = 0)
+theorem zz6e {i : ℕ} (hi : S.step i = 0)
     (hF : S.Frequent (S.word i)) :
     S.step (i + d + 1) = 0 ∧ S.Frequent (S.word (i + d + 1)) := by
   have hp := S.zero_right hi
@@ -150,8 +150,8 @@ theorem frequent_vertical_step {i : ℕ} (hi : S.step i = 0)
     simpa [Nat.add_assoc] using this
   have hFnext : S.Frequent (S.word (S.next i)) := by
     simpa only [S.linked i] using hF
-  have hnotp := S.frequent_not_plus hFnext
-  have hnot0 := S.zero_next_ne_zero hi
+  have hnotp := S.zz3l hFnext
+  have hnot0 := S.zz5o hi
   have hb := S.bounds (S.next i)
   have hminus : S.step (S.next i) = -1 := by omega
   have hnext1 : S.next (i + 1) = S.next i + 2 := by
@@ -197,8 +197,8 @@ theorem rare_vertical_step {i : ℕ} (hi : S.step (i + 2) = 0)
   have hp := S.minus_left hm
   have hRnext : S.Rare (S.word (S.next (i + 2))) := by
     simpa only [S.linked (i + 2)] using hR
-  have hn := S.rare_not_minus hRnext
-  have hn0 := S.zero_next_ne_zero hi
+  have hn := S.zz7r hRnext
+  have hn0 := S.zz5o hi
   have hb := S.bounds (S.next (i + 2))
   have hplus : S.step (S.next (i + 2)) = 1 := by omega
   have heq : S.next (i + 2) = i + d + 2 := by
@@ -212,7 +212,7 @@ theorem rare_vertical_step {i : ℕ} (hi : S.step (i + 2) = 0)
     refine ⟨i + 1, ?_, hm⟩
     rw [← hnext1]
     exact (S.linked (i + 1)).symm
-  have hnotp := S.frequent_not_plus hF
+  have hnotp := S.zz3l hF
   have hnewb := S.bounds (i + d + 1)
   have hnewadj : S.step (i + d + 1) ≠ S.step (i + d + 2) := by
     simpa [Nat.add_assoc] using S.adjacent (i + d + 1)
@@ -231,7 +231,7 @@ theorem rare_vertical_step {i : ℕ} (hi : S.step (i + 2) = 0)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem frequent_rare_disjoint (a : A) : ¬ (S.Frequent a ∧ S.Rare a) := by
+theorem zz6f (a : A) : ¬ (S.Frequent a ∧ S.Rare a) := by
   rintro ⟨⟨i, hi, hsi⟩, ⟨j, hj, hsj⟩⟩
   have hw : S.word i = S.word j := hi.trans hj.symm
   have hc := S.no_opposite i j hw
@@ -239,7 +239,7 @@ theorem frequent_rare_disjoint (a : A) : ¬ (S.Frequent a ∧ S.Rare a) := by
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem progression_collision (a b E : ℕ) :
+theorem zz6m (a b E : ℕ) :
     ∃ t u : ℕ, a + t * (E + 3) = b + u * (E + 1) ∨
       a + t * (E + 3) + 1 = b + u * (E + 1) ∨
       a + t * (E + 3) = b + u * (E + 1) + 1 := by
@@ -267,13 +267,13 @@ theorem progression_collision (a b E : ℕ) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem frequent_progression {i : ℕ} (hi : S.step i = 0)
+theorem zz79 {i : ℕ} (hi : S.step i = 0)
     (hF : S.Frequent (S.word i)) (n : ℕ) :
     S.step (i + n * (d + 1)) = 0 ∧ S.Frequent (S.word (i + n * (d + 1))) := by
   induction n with
   | zero => simpa using And.intro hi hF
   | succ n ih =>
-    have ht := S.frequent_vertical_step ih.1 ih.2
+    have ht := S.zz6e ih.1 ih.2
     have heq : i + (n + 1) * (d + 1) = (i + n * (d + 1)) + d + 1 := by ring
     simpa only [heq] using ht
 
@@ -295,22 +295,22 @@ theorem rare_progression {E i : ℕ} (T : System A (E + 2))
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem vertical_classes_separate {E : ℕ} (T : System A (E + 2)) :
+theorem zz54 {E : ℕ} (T : System A (E + 2)) :
     ¬ ((∃ i, 2 ≤ i ∧ T.step i = 0 ∧ T.Frequent (T.word i)) ∧
       (∃ i, 2 ≤ i ∧ T.step i = 0 ∧ T.Rare (T.word i))) := by
   rintro ⟨⟨i, hi, hsi, hFi⟩, ⟨j, hj, hsj, hRj⟩⟩
   obtain ⟨j0, hj0⟩ : ∃ j0, j = j0 + 2 := ⟨j - 2, by omega⟩
-  obtain ⟨t, u, hc⟩ := progression_collision i j E
+  obtain ⟨t, u, hc⟩ := zz6m i j E
   have hF : T.step (i + t * (E + 3)) = 0 ∧
       T.Frequent (T.word (i + t * (E + 3))) := by
-    simpa [Nat.add_assoc] using T.frequent_progression hsi hFi t
+    simpa [Nat.add_assoc] using T.zz79 hsi hFi t
   have hR : T.step (j + u * (E + 1)) = 0 ∧
       T.Rare (T.word (j + u * (E + 1))) := by
     subst j
     exact T.rare_progression hsj hRj u
   rcases hc with heq | hne | hne
   · rw [heq] at hF
-    exact T.frequent_rare_disjoint _ ⟨hF.2, hR.2⟩
+    exact T.zz6f _ ⟨hF.2, hR.2⟩
   · have ha := T.adjacent (i + t * (E + 3))
     have hs : T.step (i + t * (E + 3) + 1) = 0 := by rw [hne]; exact hR.1
     exact ha (by rw [hF.1, hs])
@@ -320,22 +320,22 @@ theorem vertical_classes_separate {E : ℕ} (T : System A (E + 2)) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eventually_pure_class {E : ℕ} (T : System A (E + 2)) :
+theorem zz6s {E : ℕ} (T : System A (E + 2)) :
     (∀ i, 2 ≤ i → T.Frequent (T.word i) → T.step i = -1) ∨
       (∀ i, 2 ≤ i → T.Rare (T.word i) → T.step i = 1) := by
   classical
   by_cases hF : ∃ i, 2 ≤ i ∧ T.step i = 0 ∧ T.Frequent (T.word i)
   · right
     intro i hi hRi
-    have hm := T.rare_not_minus hRi
+    have hm := T.zz7r hRi
     have hz : T.step i ≠ 0 := by
       intro h
-      exact T.vertical_classes_separate ⟨hF, i, hi, h, hRi⟩
+      exact T.zz54 ⟨hF, i, hi, h, hRi⟩
     have hb := T.bounds i
     omega
   · left
     intro i hi hFi
-    have hp := T.frequent_not_plus hFi
+    have hp := T.zz3l hFi
     have hz : T.step i ≠ 0 := by
       intro h
       exact hF ⟨i, hi, h, hFi⟩
@@ -345,7 +345,7 @@ theorem eventually_pure_class {E : ℕ} (T : System A (E + 2)) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem pure_frequent_minus_period {E : ℕ} (T : System A (E + 2))
+theorem zz0y {E : ℕ} (T : System A (E + 2))
     (hpred : ∀ j, E + 3 ≤ j → ∃ p, T.next p = j)
     (hpure : ∀ i, 2 ≤ i → T.Frequent (T.word i) → T.step i = -1)
     {i : ℕ} (hi : 4 ≤ i) : T.step i = -1 ↔ T.step (i + (E + 1)) = -1 := by
@@ -374,16 +374,16 @@ theorem pure_frequent_minus_period {E : ℕ} (T : System A (E + 2))
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem pure_frequent_step_period {E : ℕ} (T : System A (E + 2))
+theorem zz57 {E : ℕ} (T : System A (E + 2))
     (hpred : ∀ j, E + 3 ≤ j → ∃ p, T.next p = j)
     (hpure : ∀ i, 2 ≤ i → T.Frequent (T.word i) → T.step i = -1)
     {i : ℕ} (hi : 4 ≤ i) : T.step (i + (E + 1)) = T.step i := by
-  have hm := T.pure_frequent_minus_period hpred hpure hi
+  have hm := T.zz0y hpred hpure hi
   have hp : T.step i = 1 ↔ T.step (i + (E + 1)) = 1 := by
     constructor
     · intro h
       have h1 := T.plus_right h
-      have h2 := (T.pure_frequent_minus_period hpred hpure (show 4 ≤ i + 1 by omega)).mp h1
+      have h2 := (T.zz0y hpred hpure (show 4 ≤ i + 1 by omega)).mp h1
       have h2' : T.step (i + (E + 1) + 1) = -1 := by
         convert h2 using 1 <;> congr 1 <;> omega
       exact T.minus_left h2'
@@ -391,7 +391,7 @@ theorem pure_frequent_step_period {E : ℕ} (T : System A (E + 2))
       have h1 := T.plus_right h
       have h1' : T.step ((i + 1) + (E + 1)) = -1 := by
         convert h1 using 1 <;> congr 1 <;> omega
-      have h2 := (T.pure_frequent_minus_period hpred hpure (show 4 ≤ i + 1 by omega)).mpr h1'
+      have h2 := (T.zz0y hpred hpure (show 4 ≤ i + 1 by omega)).mpr h1'
       exact T.minus_left h2
   have hbi := T.bounds i
   have hbt := T.bounds (i + (E + 1))
@@ -408,7 +408,7 @@ theorem pure_frequent_step_period {E : ℕ} (T : System A (E + 2))
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem pure_rare_plus_period {E : ℕ} (T : System A (E + 2))
+theorem zz1o {E : ℕ} (T : System A (E + 2))
     (hpred : ∀ j, E + 3 ≤ j → ∃ p, T.next p = j)
     (hpure : ∀ i, 2 ≤ i → T.Rare (T.word i) → T.step i = 1)
     {i : ℕ} (hi : 2 ≤ i) : T.step i = 1 ↔ T.step (i + (E + 3)) = 1 := by
@@ -437,11 +437,11 @@ theorem pure_rare_plus_period {E : ℕ} (T : System A (E + 2))
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem pure_rare_step_period {E : ℕ} (T : System A (E + 2))
+theorem zz6l {E : ℕ} (T : System A (E + 2))
     (hpred : ∀ j, E + 3 ≤ j → ∃ p, T.next p = j)
     (hpure : ∀ i, 2 ≤ i → T.Rare (T.word i) → T.step i = 1)
     {i : ℕ} (hi : 4 ≤ i) : T.step (i + (E + 3)) = T.step i := by
-  have hp := T.pure_rare_plus_period hpred hpure (show 2 ≤ i by omega)
+  have hp := T.zz1o hpred hpure (show 2 ≤ i by omega)
   have hm : T.step i = -1 ↔ T.step (i + (E + 3)) = -1 := by
     obtain ⟨j, hj⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
     subst i
@@ -449,14 +449,14 @@ theorem pure_rare_step_period {E : ℕ} (T : System A (E + 2))
     constructor
     · intro h
       have h1 := T.minus_left h
-      have h2 := (T.pure_rare_plus_period hpred hpure hj2).mp h1
+      have h2 := (T.zz1o hpred hpure hj2).mp h1
       have h3 := T.plus_right h2
       convert h3 using 1 <;> congr 1 <;> omega
     · intro h
       have h' : T.step ((j + (E + 3)) + 1) = -1 := by
         convert h using 1 <;> congr 1 <;> omega
       have h1 := T.minus_left h'
-      have h2 := (T.pure_rare_plus_period hpred hpure hj2).mpr h1
+      have h2 := (T.zz1o hpred hpure hj2).mpr h1
       exact T.plus_right h2
   have hbi := T.bounds i
   have hbt := T.bounds (i + (E + 3))
@@ -473,12 +473,12 @@ theorem pure_rare_step_period {E : ℕ} (T : System A (E + 2))
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eventually_step_periodic {E : ℕ} (T : System A (E + 2))
+theorem zz5l {E : ℕ} (T : System A (E + 2))
     (hpred : ∀ j, E + 3 ≤ j → ∃ p, T.next p = j) :
     ∃ P : ℕ, 0 < P ∧ ∀ i, 4 ≤ i → T.step (i + P) = T.step i := by
-  rcases T.eventually_pure_class with hF | hR
-  · exact ⟨E + 1, by omega, fun _ hi => T.pure_frequent_step_period hpred hF hi⟩
-  · exact ⟨E + 3, by omega, fun _ hi => T.pure_rare_step_period hpred hR hi⟩
+  rcases T.zz6s with hF | hR
+  · exact ⟨E + 1, by omega, fun _ hi => T.zz57 hpred hF hi⟩
+  · exact ⟨E + 3, by omega, fun _ hi => T.zz6l hpred hR hi⟩
 
 
 set_option maxHeartbeats 200000 in
@@ -494,7 +494,7 @@ theorem step_add_mul (N P : ℕ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem window_synchronizes (hd : 2 ≤ d)
+theorem zz7s (hd : 2 ≤ d)
     (hpred : ∀ j, d + 1 ≤ j → ∃ p, S.next p = j)
     {a b : ℕ}
     (hw : ∀ k, k < d + 1 → S.word (a + k) = S.word (b + k))
@@ -524,7 +524,7 @@ theorem window_synchronizes (hd : 2 ≤ d)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem periodic_tail_of_step_period [Finite A] (hd : 2 ≤ d)
+theorem zz4g [Finite A] (hd : 2 ≤ d)
     (hpred : ∀ j, d + 1 ≤ j → ∃ p, S.next p = j)
     (N P : ℕ) (hP : 0 < P)
     (hper : ∀ i, N ≤ i → S.step (i + P) = S.step i) :
@@ -561,7 +561,7 @@ theorem periodic_tail_of_step_period [Finite A] (hd : 2 ≤ d)
       ring
     rw [hidx]
     exact ht.symm
-  have hsync := S.window_synchronizes hd hpred hwin hgap
+  have hsync := S.zz7s hd hpred hwin hgap
   refine ⟨a, p, hp, ?_⟩
   intro k
   simpa only [hb] using hsync k
@@ -571,8 +571,8 @@ set_option maxRecDepth 100000 in
 theorem has_periodic_tail [Finite A] {E : ℕ} (T : System A (E + 2))
     (hpred : ∀ j, E + 3 ≤ j → ∃ p, T.next p = j) :
     ∃ a p : ℕ, 0 < p ∧ ∀ k, T.word (a + k) = T.word (a + p + k) := by
-  obtain ⟨P, hP, hper⟩ := T.eventually_step_periodic hpred
-  exact T.periodic_tail_of_step_period (by omega) (by simpa [Nat.add_assoc] using hpred)
+  obtain ⟨P, hP, hper⟩ := T.zz5l hpred
+  exact T.zz4g (by omega) (by simpa [Nat.add_assoc] using hpred)
     4 P hP hper
 
 end System
@@ -601,7 +601,7 @@ theorem separated_of_free {g : ℕ} (h : StrongFree w (g - 1)) (hg : 1 ≤ g) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem separated_pair {g i j : ℕ} (hs : Separated w g) (hij : i < j)
+theorem zz1k {g i j : ℕ} (hs : Separated w g) (hij : i < j)
     (heq : w i = w j) : i + g ≤ j := by
   have h := hs i (j - i) (by omega) (by simpa [Nat.add_sub_of_le (le_of_lt hij)] using heq)
   omega
@@ -610,7 +610,7 @@ theorem separated_pair {g i j : ℕ} (hs : Separated w g) (hij : i < j)
 letters are at least d-1 positions apart. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem missing_forces_period (hd : 2 ≤ d) (hs : Separated w (d - 1))
+theorem zz1p (hd : 2 ≤ d) (hs : Separated w (d - 1))
     (i : ℕ) (a : Fin d) (hm : ∀ k, k < d → w (i + k) ≠ a) :
     w i = w (i + (d - 1)) := by
   classical
@@ -620,11 +620,11 @@ theorem missing_forces_period (hd : 2 ≤ d) (hs : Separated w (d - 1))
     by_contra hjk
     have hjkv : j.val ≠ k.val := fun h => hjk (Fin.ext h)
     rcases lt_or_gt_of_ne hjkv with hlt | hlt
-    · have hdist := separated_pair w hs (by omega : i + j.val < i + k.val) heq
+    · have hdist := zz1k w hs (by omega : i + j.val < i + k.val) heq
       have hj0 : j.val = 0 := by omega
       have hkg : k.val = d - 1 := by omega
       exact hne (by simpa [hj0, hkg] using heq)
-    · have hdist := separated_pair w hs (by omega : i + k.val < i + j.val) heq.symm
+    · have hdist := zz1k w hs (by omega : i + k.val < i + j.val) heq.symm
       have hk0 : k.val = 0 := by omega
       have hjg : j.val = d - 1 := by omega
       exact hne (by simpa [hk0, hjg] using heq.symm)
@@ -634,7 +634,7 @@ theorem missing_forces_period (hd : 2 ≤ d) (hs : Separated w (d - 1))
 /- A block avoiding two distinct letters has length at most d-2. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem short_of_two_missing (hd : 2 ≤ d) (hs : Separated w (d - 1))
+theorem zz74 (hd : 2 ≤ d) (hs : Separated w (d - 1))
     (i L : ℕ) (a b : Fin d) (hab : a ≠ b)
     (ha : ∀ k < L, w (i + k) ≠ a) (hb : ∀ k < L, w (i + k) ≠ b) :
     L ≤ d - 2 := by
@@ -648,9 +648,9 @@ theorem short_of_two_missing (hd : 2 ≤ d) (hs : Separated w (d - 1))
     have hk' : k < d - 1 := Finset.mem_range.mp hk
     by_contra hne
     rcases lt_or_gt_of_ne hne with hlt | hlt
-    · have := separated_pair w hs (by omega : i + j < i + k) heq
+    · have := zz1k w hs (by omega : i + j < i + k) heq
       omega
-    · have := separated_pair w hs (by omega : i + k < i + j) heq.symm
+    · have := zz1k w hs (by omega : i + k < i + j) heq.symm
       omega
   have hsub : (Finset.range (d - 1)).image f ⊆ (Finset.univ.erase a).erase b := by
     intro x hx
@@ -669,7 +669,7 @@ theorem short_of_two_missing (hd : 2 ≤ d) (hs : Separated w (d - 1))
 /- Consecutive occurrences of a letter cannot have the same following letter. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem no_repeated_successor (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
+theorem zz3p (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
     (hs : Separated w (d - 1)) (i p : ℕ) (hp : 0 < p)
     (heq : w i = w (i + p))
     (hmid : ∀ k, 0 < k → k < p → w (i + k) ≠ w i) :
@@ -682,12 +682,12 @@ theorem no_repeated_successor (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
     omega
   by_cases hex : ∃ k, 2 ≤ k ∧ k < p ∧ w (i + k) = w (i + 1)
   · obtain ⟨k, hk2, hkp, hkb⟩ := hex
-    have hfirst := separated_pair w hs (by omega : i + 1 < i + k) hkb.symm
-    have hlast := separated_pair w hs (by omega : i + k < i + p + 1) (hkb.trans hb)
+    have hfirst := zz1k w hs (by omega : i + 1 < i + k) hkb.symm
+    have hlast := zz1k w hs (by omega : i + k < i + p + 1) (hkb.trans hb)
     have hp2 : 2 * (d - 1) ≤ p := by omega
     have hrun : ∀ t < d - 2, w ((i + 1) + t) = w ((i + 1) + (d - 1) + t) := by
       intro t ht
-      have h := missing_forces_period w (by omega) hs ((i + 1) + t) (w i) (by
+      have h := zz1p w (by omega) hs ((i + 1) + t) (w i) (by
         intro z hz
         have hk : 0 < 1 + t + z ∧ 1 + t + z < p := by omega
         simpa [Nat.add_assoc] using hmid (1 + t + z) hk.1 hk.2)
@@ -697,7 +697,7 @@ theorem no_repeated_successor (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
     have hrel : d - 1 = (d - 2) + 1 := by omega
     rw [hrel] at hbad
     nlinarith
-  · have hX : p - 2 ≤ d - 2 := short_of_two_missing w (by omega) hs (i + 2) (p - 2)
+  · have hX : p - 2 ≤ d - 2 := zz74 w (by omega) hs (i + 2) (p - 2)
         (w i) (w (i + 1)) hab
         (by intro k hk; have hk' : 0 < 2 + k ∧ 2 + k < p := by omega
             simpa [Nat.add_assoc] using hmid (2 + k) hk'.1 hk'.2)
@@ -713,21 +713,21 @@ theorem no_repeated_successor (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem complete_window (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
+theorem zz4v (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
     (hs : Separated w (d - 1)) (i : ℕ) (a : Fin d) :
     ∃ k, k < d + 1 ∧ w (i + k) = a := by
   by_contra hnot
   have hmiss : ∀ k < d + 1, w (i + k) ≠ a := by
     intro k hk h
     exact hnot ⟨k, hk, h⟩
-  have h0 := missing_forces_period w (by omega) hs i a (by intro k hk; exact hmiss k (by omega))
-  have h1 := missing_forces_period w (by omega) hs (i + 1) a (by
+  have h0 := zz1p w (by omega) hs i a (by intro k hk; exact hmiss k (by omega))
+  have h1 := zz1p w (by omega) hs (i + 1) a (by
     intro k hk; simpa [Nat.add_assoc] using hmiss (1 + k) (by omega))
   have hmid : ∀ k, 0 < k → k < d - 1 → w (i + k) ≠ w i := by
     intro k hk0 hk h
     have := hs i k hk0 h.symm
     omega
-  exact no_repeated_successor w hd hf hs i (d - 1) (by omega) h0 hmid
+  exact zz3p w hd hf hs i (d - 1) (by omega) h0 hmid
     (by simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h1)
 
 end D7BalancedLower
@@ -750,7 +750,7 @@ noncomputable def gaps (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
   classical
   have hex : ∀ i, ∃ p : ℕ, 0 < p ∧ w (i + p) = w i := by
     intro i
-    obtain ⟨k, hk, hw⟩ := complete_window w hd hf hs (i + 1) (w i)
+    obtain ⟨k, hk, hw⟩ := zz4v w hd hf hs (i + 1) (w i)
     exact ⟨1 + k, by omega, by simpa [Nat.add_assoc] using hw⟩
   let g : ℕ → ℕ := fun i => Nat.find (hex i)
   have hg : ∀ i, 0 < g i ∧ w (i + g i) = w i := fun i => Nat.find_spec (hex i)
@@ -761,7 +761,7 @@ noncomputable def gaps (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
   · intro i
     exact hs i (g i) (hg i).1 (hg i).2.symm
   · intro i
-    obtain ⟨k, hk, hw⟩ := complete_window w hd hf hs (i + 1) (w i)
+    obtain ⟨k, hk, hw⟩ := zz4v w hd hf hs (i + 1) (w i)
     have h := hmin i (1 + k) (by omega) (by simpa [Nat.add_assoc] using hw)
     omega
   · intro i k hk hkg hw
@@ -803,7 +803,7 @@ set_option maxRecDepth 100000 in
 theorem adjacent_gap_ne (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
     (hs : Separated w (d - 1)) (i : ℕ) : G.gap i ≠ G.gap (i + 1) := by
   intro heq
-  have hbad := no_repeated_successor w hd hf hs i (G.gap i) (G.positive i)
+  have hbad := zz3p w hd hf hs i (G.gap i) (G.positive i)
     (G.linked i).symm (G.minimal i)
   apply hbad
   have h := G.linked (i + 1)
@@ -812,7 +812,7 @@ theorem adjacent_gap_ne (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem predecessor_of_previous {j : ℕ} (hprev : ∃ i, i < j ∧ w i = w j) :
+theorem zz63 {j : ℕ} (hprev : ∃ i, i < j ∧ w i = w j) :
     ∃ p, G.next p = j := by
   classical
   let s := (Finset.range j).filter (fun i => w i = w j)
@@ -842,8 +842,8 @@ set_option maxRecDepth 100000 in
 theorem predecessor (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
     (hs : Separated w (d - 1)) (j : ℕ) (hj : d + 1 ≤ j) :
     ∃ p, G.next p = j := by
-  obtain ⟨k, hk, hw⟩ := complete_window w hd hf hs (j - (d + 1)) (w j)
-  exact G.predecessor_of_previous ⟨j - (d + 1) + k, by omega, hw⟩
+  obtain ⟨k, hk, hw⟩ := zz4v w hd hf hs (j - (d + 1)) (w j)
+  exact G.zz63 ⟨j - (d + 1) + k, by omega, hw⟩
 
 end Gaps
 
@@ -859,7 +859,7 @@ variable {w} (G : Gaps w)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem not_opposite_gaps (hd : 3 ≤ d) (hB : Balanced w)
+theorem zz5t (hd : 3 ≤ d) (hB : Balanced w)
     (i j : ℕ) (hw : w i = w j) (hi : G.gap i = d - 1) : G.gap j ≠ d + 1 := by
   classical
   intro hj
@@ -921,11 +921,11 @@ noncomputable def toSystem (hd : 5 ≤ d) (hf : StrongFree w (d - 2))
       · omega
       · exact Or.inr ⟨h, by omega⟩
     rcases hcases with ⟨hi, hj⟩ | ⟨hi, hj⟩
-    · apply G.not_opposite_gaps (by omega) hB i j hw
+    · apply G.zz5t (by omega) hB i j hw
         (by dsimp [s] at hi; omega)
       dsimp [s] at hj
       omega
-    · apply G.not_opposite_gaps (by omega) hB j i hw.symm
+    · apply G.zz5t (by omega) hB j i hw.symm
         (by dsimp [s] at hj; omega)
       dsimp [s] at hi
       omega
@@ -943,7 +943,7 @@ noncomputable def critical (w : ℕ → Fin d) : ENNReal :=
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem matched_ratio_le (w : ℕ → Fin d) (i p r : ℕ) (hp : 0 < p)
+theorem zz68 (w : ℕ → Fin d) (i p r : ℕ) (hp : 0 < p)
     (hrun : ∀ k < r, w (i + k) = w (i + p + k)) :
     (((p + r : ℕ) : ENNReal) / (p : ENNReal)) ≤ critical w := by
   have hper : 0 < p ∧ ∀ k, k + p < p + r → w (i + k) = w (i + k + p) := by
@@ -971,22 +971,22 @@ theorem ratio_bound_of_nat {D p r : ℕ} (hD : 0 < D) (hp : 0 < p) (hr : p ≤ D
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem free_of_critical_lt (w : ℕ → Fin d) {D : ℕ} (hD : 0 < D)
+theorem zz80 (w : ℕ → Fin d) {D : ℕ} (hD : 0 < D)
     (hcrit : critical w < (((D + 1 : ℕ) : ENNReal) / (D : ENNReal))) :
     StrongFree w D := by
   intro i p r hp hrun
   by_contra hnot
   have hrat := ratio_bound_of_nat hD hp (by omega : p ≤ D * r)
-  have hle := matched_ratio_le w i p r hp hrun
+  have hle := zz68 w i p r hp hrun
   exact (not_lt_of_ge (hrat.trans hle)) hcrit
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem periodic_tail_critical_ge_two (w : ℕ → Fin d)
+theorem zz3v (w : ℕ → Fin d)
     (hper : ∃ a p : ℕ, 0 < p ∧ ∀ k, w (a + k) = w (a + p + k)) :
     2 ≤ critical w := by
   obtain ⟨a, p, hp, hper⟩ := hper
-  have hle := matched_ratio_le w a p p hp (fun k _ => hper k)
+  have hle := zz68 w a p p hp (fun k _ => hper k)
   have hp0 : (p : ENNReal) ≠ 0 := by exact_mod_cast (Nat.ne_of_gt hp)
   have heq : (((p + p : ℕ) : ENNReal) / (p : ENNReal)) = 2 := by
     push_cast
@@ -996,13 +996,13 @@ theorem periodic_tail_critical_ge_two (w : ℕ → Fin d)
 /- Whole lower-bound component, independent of any construction of an extremizer. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem critical_lower_bound {E : ℕ} (hE : 3 ≤ E) (w : ℕ → Fin (E + 2))
+theorem zz4e {E : ℕ} (hE : 3 ≤ E) (w : ℕ → Fin (E + 2))
     (hB : Balanced w) :
     (((E + 1 : ℕ) : ENNReal) / (E : ENNReal)) ≤ critical w := by
   by_contra hnot
   have hcrit : critical w < (((E + 1 : ℕ) : ENNReal) / (E : ENNReal)) := lt_of_not_ge hnot
   have hf : StrongFree w ((E + 2) - 2) := by
-    simpa using free_of_critical_lt w (by omega : 0 < E) hcrit
+    simpa using zz80 w (by omega : 0 < E) hcrit
   have hs : Separated w ((E + 2) - 1) := by
     simpa using separated_of_free w (g := E + 1) (by simpa using hf) (by omega)
   let G := gaps w (by omega : 5 ≤ E + 2) hf hs
@@ -1011,7 +1011,7 @@ theorem critical_lower_bound {E : ℕ} (hE : 3 ≤ E) (w : ℕ → Fin (E + 2))
     intro j hj
     exact G.predecessor (by omega) hf hs j (by omega)
   have htail := T.has_periodic_tail hpred
-  have htwo := periodic_tail_critical_ge_two w htail
+  have htwo := zz3v w htail
   have htarget : (((E + 1 : ℕ) : ENNReal) / (E : ENNReal)) ≤ 2 := by
     apply (ENNReal.div_le_iff (by exact_mod_cast (show E ≠ 0 by omega)) (by simp)).mpr
     have hn : E + 1 ≤ 2 * E := by omega
@@ -1032,7 +1032,7 @@ noncomputable def mechanical (α : ℝ) (n : ℕ) : Bool := by
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem mechanical_iff_fract {α : ℝ} (_hα1 : α < 1) (n : ℕ) :
+theorem zz05 {α : ℝ} (_hα1 : α < 1) (n : ℕ) :
     mechanical α n = true ↔ 1 - α ≤ Int.fract (((n + 1 : ℕ) : ℝ) * α) := by
   classical
   simp [mechanical]
@@ -1061,20 +1061,20 @@ theorem prefixA_le (u : ℕ → Bool) (n : ℕ) : prefixA u n ≤ n := by
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem prefixA_succ (u : ℕ → Bool) (n : ℕ) :
+theorem zz0x (u : ℕ → Bool) (n : ℕ) :
     prefixA u (n + 1) = prefixA u n + if u n = true then 1 else 0 := rfl
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem prefixB_succ (u : ℕ → Bool) (n : ℕ) :
+theorem zz1d (u : ℕ → Bool) (n : ℕ) :
     prefixB u (n + 1) = prefixB u n + if u n = true then 0 else 1 := by
   have h := prefixA_le u n
-  simp only [prefixB, prefixA_succ]
+  simp only [prefixB, zz0x]
   split_ifs <;> omega
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem mechanical_floor_step {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1) (n : ℕ) :
+theorem zz6o {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1) (n : ℕ) :
     ⌊((n + 2 : ℕ) : ℝ) * alpha⌋ = ⌊((n + 1 : ℕ) : ℝ) * alpha⌋ +
       (if mechanical alpha n = true then 1 else 0 : ℤ) := by
   let x : ℝ := ((n + 1 : ℕ) : ℝ) * alpha
@@ -1086,31 +1086,31 @@ theorem mechanical_floor_step {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1) 
   change ⌊x + alpha⌋ = ⌊x⌋ + (if mechanical alpha n = true then 1 else 0 : ℤ)
   by_cases h : mechanical alpha n = true
   · rw [if_pos h]
-    have ht := (mechanical_iff_fract ha1 n).mp h
+    have ht := (zz05 ha1 n).mp h
     change 1 - alpha ≤ Int.fract x at ht
     apply Int.floor_eq_iff.mpr
     push_cast
     constructor <;> linarith
   · rw [if_neg h, add_zero]
     have ht : Int.fract x < 1 - alpha := by
-      have := mt (mechanical_iff_fract ha1 n).mpr h
+      have := mt (zz05 ha1 n).mpr h
       exact lt_of_not_ge this
     apply Int.floor_eq_iff.mpr
     constructor <;> linarith
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem prefixA_floor {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1) (n : ℕ) :
+theorem zz0s {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1) (n : ℕ) :
     (prefixA (mechanical alpha) n : ℤ) = ⌊((n + 1 : ℕ) : ℝ) * alpha⌋ := by
   induction n with
   | zero =>
     simp only [prefixA, Nat.cast_zero, zero_add, Nat.cast_one, one_mul]
     exact (Int.floor_eq_zero_iff.mpr ⟨le_of_lt ha0, ha1⟩).symm
   | succ n ih =>
-    rw [prefixA_succ]
+    rw [zz0x]
     push_cast
     rw [ih]
-    have h := mechanical_floor_step ha0 ha1 n
+    have h := zz6o ha0 ha1 n
     convert h.symm using 1 <;> push_cast <;> ring
 
 set_option maxHeartbeats 200000 in
@@ -1119,7 +1119,7 @@ theorem prefixB_floor {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (n : ℕ) :
     (prefixB (mechanical alpha) n : ℤ) = ⌊((n + 1 : ℕ) : ℝ) * (1 - alpha)⌋ := by
   have hlo := prefixA_le (mechanical alpha) n
-  rw [prefixB, Nat.cast_sub hlo, prefixA_floor ha0 ha1]
+  rw [prefixB, Nat.cast_sub hlo, zz0s ha0 ha1]
   let x : ℝ := ((n + 1 : ℕ) : ℝ) * alpha
   have hir : Irrational x := hi.natCast_mul (by omega)
   have hx0 : (⌊x⌋ : ℝ) < x := lt_of_le_of_ne (Int.floor_le x) (hir.ne_int ⌊x⌋).symm
@@ -1154,7 +1154,7 @@ theorem count_succ (w : ℕ → Fin d) (i n : ℕ) (a : Fin d) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem count_eq_potential (w : ℕ → Fin d) (a : Fin d) (rho x : ℝ)
+theorem zz32 (w : ℕ → Fin d) (a : Fin d) (rho x : ℝ)
     (hpot : ∀ n : ℕ, ⌊((n + 1 : ℕ) : ℝ) * rho + x⌋ - ⌊(n : ℝ) * rho + x⌋ =
       (if w n = a then 1 else 0 : ℤ)) (i L : ℕ) :
     count w i L a = ⌊((i + L : ℕ) : ℝ) * rho + x⌋ - ⌊(i : ℝ) * rho + x⌋ := by
@@ -1169,7 +1169,7 @@ theorem count_eq_potential (w : ℕ → Fin d) (a : Fin d) (rho x : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem floor_difference_bounds (x y : ℝ) :
+theorem zz2z (x y : ℝ) :
     ⌊y⌋ ≤ ⌊x + y⌋ - ⌊x⌋ ∧ ⌊x + y⌋ - ⌊x⌋ ≤ ⌊y⌋ + 1 := by
   have h0 : (⌊x⌋ : ℝ) ≤ x := Int.floor_le x
   have h1 : x < (⌊x⌋ : ℝ) + 1 := Int.lt_floor_add_one x
@@ -1185,12 +1185,12 @@ theorem floor_difference_bounds (x y : ℝ) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem balanced_of_floorModel (w : ℕ → Fin d) (hF : FloorModel w) : Balanced w := by
+theorem zz0g (w : ℕ → Fin d) (hF : FloorModel w) : Balanced w := by
   intro i j L a
   obtain ⟨rho, x, hrho, hp⟩ := hF a
-  rw [count_eq_potential w a rho x hp i L, count_eq_potential w a rho x hp j L]
-  have hi := floor_difference_bounds ((i : ℝ) * rho + x) ((L : ℝ) * rho)
-  have hj := floor_difference_bounds ((j : ℝ) * rho + x) ((L : ℝ) * rho)
+  rw [zz32 w a rho x hp i L, zz32 w a rho x hp j L]
+  have hi := zz2z ((i : ℝ) * rho + x) ((L : ℝ) * rho)
+  have hj := zz2z ((j : ℝ) * rho + x) ((L : ℝ) * rho)
   have hei : (((i + L : ℕ) : ℝ) * rho + x) = ((i : ℝ) * rho + x) + (L : ℝ) * rho := by push_cast; ring
   have hej : (((j + L : ℕ) : ℝ) * rho + x) = ((j : ℝ) * rho + x) + (L : ℝ) * rho := by push_cast; ring
   rw [hei, hej]
@@ -1198,7 +1198,7 @@ theorem balanced_of_floorModel (w : ℕ → Fin d) (hF : FloorModel w) : Balance
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem surjective_of_floorModel (w : ℕ → Fin d) (hF : FloorModel w) : Function.Surjective w := by
+theorem zz0e (w : ℕ → Fin d) (hF : FloorModel w) : Function.Surjective w := by
   intro a
   obtain ⟨rho, x, hrho, hp⟩ := hF a
   by_contra hnot
@@ -1214,7 +1214,7 @@ theorem surjective_of_floorModel (w : ℕ → Fin d) (hF : FloorModel w) : Funct
     apply Int.le_floor.mpr
     push_cast
     linarith
-  have heq := count_eq_potential w a rho x hp 0 n
+  have heq := zz32 w a rho x hp 0 n
   simp only [zero_add, Nat.cast_zero, zero_mul, hcounts] at heq
   omega
 
@@ -1265,20 +1265,20 @@ noncomputable def residuePotential (beta : ℝ) (g : ℕ) (c : ℤ) (n : ℕ) : 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem residuePotential_quotient {beta : ℝ} (hb0 : 0 < beta) (hb1 : beta < 1)
+theorem zz27 {beta : ℝ} (hb0 : 0 < beta) (hb1 : beta < 1)
     (g : ℕ) (c : ℤ) (n : ℕ) :
     residuePotential beta g c n = ((prefixA (mechanical beta) n : ℤ) + g - 1 - c) / g := by
-  rw [residuePotential, Int.floor_div_natCast, Int.floor_add_intCast, ← prefixA_floor hb0 hb1]
+  rw [residuePotential, Int.floor_div_natCast, Int.floor_add_intCast, ← zz0s hb0 hb1]
   congr 1
   ring
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem residuePotential_step {beta : ℝ} (hb0 : 0 < beta) (hb1 : beta < 1)
+theorem zz6k {beta : ℝ} (hb0 : 0 < beta) (hb1 : beta < 1)
     {g : ℕ} (hg : 0 < g) {c : ℤ} (hc0 : 0 ≤ c) (hc1 : c < g) (n : ℕ) :
     residuePotential beta g c (n + 1) - residuePotential beta g c n =
       if mechanical beta n = true ∧ (prefixA (mechanical beta) n : ℤ) % g = c then 1 else 0 := by
-  rw [residuePotential_quotient hb0 hb1, residuePotential_quotient hb0 hb1, prefixA_succ]
+  rw [zz27 hb0 hb1, zz27 hb0 hb1, zz0x]
   have hgZ : (0 : ℤ) < g := by exact_mod_cast hg
   by_cases hb : mechanical beta n = true
   · simp only [hb, ↓reduceIte, Nat.cast_add, Nat.cast_one, true_and]
@@ -1290,7 +1290,7 @@ theorem residuePotential_step {beta : ℝ} (hb0 : 0 < beta) (hb1 : beta < 1)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem floorModel_of_residue_coding {d : ℕ} (w : ℕ → Fin d)
+theorem zz4h {d : ℕ} (w : ℕ → Fin d)
     (hcode : ∀ a, ∃ beta : ℝ, ∃ g : ℕ, ∃ c : ℤ,
       0 < beta ∧ beta < 1 ∧ 0 < g ∧ 0 ≤ c ∧ c < g ∧
       ∀ n, w n = a ↔ mechanical beta n = true ∧
@@ -1303,7 +1303,7 @@ theorem floorModel_of_residue_coding {d : ℕ} (w : ℕ → Fin d)
   have hgR : (0 : ℝ) < g := by exact_mod_cast hg
   refine ⟨rho, x, div_pos hb0 hgR, ?_⟩
   intro n
-  have hstep := residuePotential_step hb0 hb1 hg hc0 hc1 n
+  have hstep := zz6k hb0 hb1 hg hc0 hc1 n
   have hV : ∀ j, residuePotential beta g c j = ⌊(j : ℝ) * rho + x⌋ := by
     intro j
     unfold residuePotential
@@ -1328,23 +1328,23 @@ def color {d : ℕ} (u : ℕ → Bool) (y z : ℕ → Fin d) (n : ℕ) : Fin d :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem complement_prefix {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz1y {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (n : ℕ) :
     prefixA (mechanical (1 - alpha)) n = prefixB (mechanical alpha) n := by
   have hb0 : 0 < 1 - alpha := by linarith
   have hb1 : 1 - alpha < 1 := by linarith
-  have hA := prefixA_floor hb0 hb1 n
+  have hA := zz0s hb0 hb1 n
   have hB := prefixB_floor ha0 ha1 hi n
   exact_mod_cast hA.trans hB.symm
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem mechanical_complement {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz0z {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (n : ℕ) :
     mechanical (1 - alpha) n = true ↔ mechanical alpha n ≠ true := by
-  have h0 := complement_prefix ha0 ha1 hi n
-  have h1 := complement_prefix ha0 ha1 hi (n + 1)
-  rw [prefixA_succ, prefixB_succ, h0] at h1
+  have h0 := zz1y ha0 ha1 hi n
+  have h1 := zz1y ha0 ha1 hi (n + 1)
+  rw [zz0x, zz1d, h0] at h1
   by_cases hA : mechanical alpha n = true <;>
     by_cases hB : mechanical (1 - alpha) n = true <;> simp_all
 
@@ -1365,7 +1365,7 @@ theorem color_false_iff {d : ℕ} (u : ℕ → Bool) (y z : ℕ → Fin d) (a : 
 /- Elementary floor-count proof of the constant-gap coloring principle. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem color_floorModel {d : ℕ} {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz69 {d : ℕ} {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (y z : ℕ → Fin d)
     (hpart : ∀ a : Fin d,
       (∃ g : ℕ, ∃ c : ℤ, 0 < g ∧ 0 ≤ c ∧ c < g ∧
@@ -1373,7 +1373,7 @@ theorem color_floorModel {d : ℕ} {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha 
       (∃ g : ℕ, ∃ c : ℤ, 0 < g ∧ 0 ≤ c ∧ c < g ∧
         (∀ t, z t = a ↔ (t : ℤ) % g = c) ∧ (∀ t, y t ≠ a))) :
     D7BalancedLower.FloorModel (color (mechanical alpha) y z) := by
-  apply floorModel_of_residue_coding
+  apply zz4h
   intro a
   rcases hpart a with ⟨g, c, hg, hc0, hc1, hy, hz⟩ | ⟨g, c, hg, hc0, hc1, hz, hy⟩
   · refine ⟨alpha, g, c, ha0, ha1, hg, hc0, hc1, ?_⟩
@@ -1381,15 +1381,15 @@ theorem color_floorModel {d : ℕ} {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha 
     rw [color_true_iff _ _ _ _ hz, hy]
   · refine ⟨1 - alpha, g, c, by linarith, by linarith, hg, hc0, hc1, ?_⟩
     intro n
-    rw [color_false_iff _ _ _ _ hy, hz, mechanical_complement ha0 ha1 hi,
-      complement_prefix ha0 ha1 hi]
+    rw [color_false_iff _ _ _ _ hy, hz, zz0z ha0 ha1 hi,
+      zz1y ha0 ha1 hi]
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem prefixA_mono (u : ℕ → Bool) : Monotone (prefixA u) := by
+theorem zz70 (u : ℕ → Bool) : Monotone (prefixA u) := by
   apply monotone_nat_of_le_succ
   intro n
-  rw [prefixA_succ]
+  rw [zz0x]
   split_ifs <;> omega
 
 set_option maxHeartbeats 200000 in
@@ -1397,7 +1397,7 @@ set_option maxRecDepth 100000 in
 theorem prefixB_mono (u : ℕ → Bool) : Monotone (prefixB u) := by
   apply monotone_nat_of_le_succ
   intro n
-  rw [prefixB_succ]
+  rw [zz1d]
   split_ifs <;> omega
 
 set_option maxHeartbeats 200000 in
@@ -1409,7 +1409,7 @@ theorem prefix_sum (u : ℕ → Bool) (n : ℕ) : prefixA u n + prefixB u n = n 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem binary_match_of_color_match {d : ℕ} (u : ℕ → Bool) (y z : ℕ → Fin d)
+theorem zz01 {d : ℕ} (u : ℕ → Bool) (y z : ℕ → Fin d)
     (hdis : ∀ a b, y a ≠ z b) {i j : ℕ} (h : color u y z i = color u y z j) : u i = u j := by
   by_cases hi : u i = true <;> by_cases hj : u j = true
   · exact hi.trans hj.symm
@@ -1421,7 +1421,7 @@ theorem binary_match_of_color_match {d : ℕ} (u : ℕ → Bool) (y z : ℕ → 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem prefixA_match_shift (u : ℕ → Bool) (i p r : ℕ)
+theorem zz7z (u : ℕ → Bool) (i p r : ℕ)
     (hmatch : ∀ k < r, u (i + k) = u (i + p + k)) :
     ∀ k, k ≤ r → prefixA u (i + p + k) + prefixA u i =
       prefixA u (i + k) + prefixA u (i + p) := by
@@ -1435,25 +1435,25 @@ theorem prefixA_match_shift (u : ℕ → Bool) (i p r : ℕ)
     have hm := hmatch k hk'
     have hidx1 : i + p + (k + 1) = (i + p + k) + 1 := by omega
     have hidx2 : i + (k + 1) = (i + k) + 1 := by omega
-    rw [hidx1, hidx2, prefixA_succ, prefixA_succ, ← hm]
+    rw [hidx1, hidx2, zz0x, zz0x, ← hm]
     omega
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem matching_prefix_counts (u : ℕ → Bool) (i p r : ℕ)
+theorem zz3f (u : ℕ → Bool) (i p r : ℕ)
     (hmatch : ∀ k < r, u (i + k) = u (i + p + k)) :
     ∃ a b : ℕ, p = a + b ∧ ∀ k, k ≤ r →
       prefixA u (i + p + k) = prefixA u (i + k) + a ∧
       prefixB u (i + p + k) = prefixB u (i + k) + b := by
   let a := prefixA u (i + p) - prefixA u i
   let b := prefixB u (i + p) - prefixB u i
-  have hA := prefixA_mono u (show i ≤ i + p by omega)
+  have hA := zz70 u (show i ≤ i + p by omega)
   have hB := prefixB_mono u (show i ≤ i + p by omega)
   have hs0 := prefix_sum u i
   have hs1 := prefix_sum u (i + p)
   refine ⟨a, b, by dsimp [a, b]; omega, ?_⟩
   intro k hk
-  have hshift := prefixA_match_shift u i p r hmatch k hk
+  have hshift := zz7z u i p r hmatch k hk
   have hs2 := prefix_sum u (i + k)
   have hs3 := prefix_sum u (i + p + k)
   dsimp [a, b]
@@ -1505,7 +1505,7 @@ theorem mod_two_odd (t g c : ℕ) : t % (2 * g) = 2 * c + 1 ↔ t % 2 ≠ 0 ∧ 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycleB_even_iff (r m : ℕ) (hm : 2 ≤ m) (a : Fin (alphabetSize r m))
+theorem zz4u (r m : ℕ) (hm : 2 ≤ m) (a : Fin (alphabetSize r m))
     (ha0 : r ≤ a.val) (ha1 : a.val < r + (m - 1)) (t : ℕ) :
     cycleB r m hm t = a ↔ t % (2 * (m - 1)) = 2 * (a.val - r) := by
   rw [mod_two_even]
@@ -1516,7 +1516,7 @@ theorem cycleB_even_iff (r m : ℕ) (hm : 2 ≤ m) (a : Fin (alphabetSize r m))
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycleB_odd_iff (r m : ℕ) (hm : 2 ≤ m) (a : Fin (alphabetSize r m))
+theorem zz5e (r m : ℕ) (hm : 2 ≤ m) (a : Fin (alphabetSize r m))
     (ha0 : r + (m - 1) ≤ a.val) (t : ℕ) :
     cycleB r m hm t = a ↔ t % (2 * m) = 2 * (a.val - (r + (m - 1))) + 1 := by
   rw [mod_two_odd]
@@ -1527,7 +1527,7 @@ theorem cycleB_odd_iff (r m : ℕ) (hm : 2 ≤ m) (a : Fin (alphabetSize r m))
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem int_mod_nat_iff (t g c : ℕ) : (t : ℤ) % (g : ℤ) = (c : ℤ) ↔ t % g = c := by
+theorem zz1q (t g c : ℕ) : (t : ℤ) % (g : ℤ) = (c : ℤ) ↔ t % g = c := by
   norm_cast
 
 set_option maxHeartbeats 200000 in
@@ -1543,7 +1543,7 @@ theorem cycle_partition (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
   · left
     refine ⟨r, (a.val : ℤ), hr, by positivity, by exact_mod_cast ha, ?_, ?_⟩
     · intro t
-      rw [int_mod_nat_iff]
+      rw [zz1q]
       exact Fin.ext_iff
     · intro t heq
       have h := cycleB_ge r m hm t
@@ -1556,8 +1556,8 @@ theorem cycle_partition (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
       · have : 2 * (a.val - r) < 2 * (m - 1) := by omega
         exact_mod_cast this
       · intro t
-        rw [int_mod_nat_iff]
-        exact cycleB_even_iff r m hm a ha0 hb t
+        rw [zz1q]
+        exact zz4u r m hm a ha0 hb t
       · intro t heq
         have h := Nat.mod_lt t hr
         have hv := congrArg Fin.val heq
@@ -1569,8 +1569,8 @@ theorem cycle_partition (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
       · have : 2 * (a.val - (r + (m - 1))) + 1 < 2 * m := by omega
         exact_mod_cast this
       · intro t
-        rw [int_mod_nat_iff]
-        exact cycleB_odd_iff r m hm a hb0 t
+        rw [zz1q]
+        exact zz5e r m hm a hb0 t
       · intro t heq
         have h := Nat.mod_lt t hr
         have hv := congrArg Fin.val heq
@@ -1579,7 +1579,7 @@ theorem cycle_partition (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_disjoint (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
+theorem zz0o (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
     ∀ a b, cycleA r m hr a ≠ cycleB r m hm b := by
   intro a b h
   have ha := Nat.mod_lt a hr
@@ -1593,10 +1593,10 @@ noncomputable def cycleWord (alpha : ℝ) (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycleWord_floorModel {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz17 {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) :
     D7BalancedLower.FloorModel (cycleWord alpha r m hr hm) :=
-  color_floorModel ha0 ha1 hi _ _ (cycle_partition r m hr hm)
+  zz69 ha0 ha1 hi _ _ (cycle_partition r m hr hm)
 
 end D7BalancedWord
 
@@ -1616,27 +1616,27 @@ theorem prefixA_flat (u : ℕ → Bool) (i L : ℕ)
     have h0 := ih (fun k hk => hn k (by omega))
     have hlast := hn L (by omega)
     have hidx : i + (L + 1) = (i + L) + 1 := by omega
-    rw [hidx, prefixA_succ, if_neg hlast, Nat.add_zero, h0]
+    rw [hidx, zz0x, if_neg hlast, Nat.add_zero, h0]
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem mechanical_match_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz0c {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (i p a : ℕ) (hi : mechanical alpha i = true) (hip : mechanical alpha (i + p) = true)
     (hshift : prefixA (mechanical alpha) (i + p) = prefixA (mechanical alpha) i + a) :
     |(p : ℝ) * alpha - a| < alpha := by
   let x := Int.fract (((i + 1 : ℕ) : ℝ) * alpha)
   let y := Int.fract (((i + p + 1 : ℕ) : ℝ) * alpha)
-  have hxlo : 1 - alpha ≤ x := (mechanical_iff_fract ha1 i).mp hi
-  have hylo : 1 - alpha ≤ y := (mechanical_iff_fract ha1 (i + p)).mp hip
+  have hxlo : 1 - alpha ≤ x := (zz05 ha1 i).mp hi
+  have hylo : 1 - alpha ≤ y := (zz05 ha1 (i + p)).mp hip
   have hxhi : x < 1 := Int.fract_lt_one _
   have hyhi : y < 1 := Int.fract_lt_one _
   have hx : (prefixA (mechanical alpha) i : ℝ) + x = ((i + 1 : ℕ) : ℝ) * alpha := by
     have h := Int.floor_add_fract (((i + 1 : ℕ) : ℝ) * alpha)
-    rw [← prefixA_floor ha0 ha1] at h
+    rw [← zz0s ha0 ha1] at h
     simpa only [Int.cast_natCast] using h
   have hy : (prefixA (mechanical alpha) (i + p) : ℝ) + y = ((i + p + 1 : ℕ) : ℝ) * alpha := by
     have h := Int.floor_add_fract (((i + p + 1 : ℕ) : ℝ) * alpha)
-    rw [← prefixA_floor ha0 ha1] at h
+    rw [← zz0s ha0 ha1] at h
     simpa only [Int.cast_natCast] using h
   have hsR : (prefixA (mechanical alpha) (i + p) : ℝ) =
       (prefixA (mechanical alpha) i : ℝ) + a := by exact_mod_cast hshift
@@ -1646,7 +1646,7 @@ theorem mechanical_match_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem all_false_match_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz10 {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (i p r a : ℕ)
     (hleft : ∀ k < r, mechanical alpha (i + k) ≠ true)
     (hright : ∀ k < r, mechanical alpha (i + p + k) ≠ true)
@@ -1654,10 +1654,10 @@ theorem all_false_match_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     |(p : ℝ) * alpha - a| < 1 - (r : ℝ) * alpha := by
   have hflat0 := prefixA_flat (mechanical alpha) i r hleft
   have hflat1 := prefixA_flat (mechanical alpha) (i + p) r hright
-  have hfloor0 := prefixA_floor ha0 ha1 i
-  have hfloor1 := prefixA_floor ha0 ha1 (i + p)
-  have hfloor2 := prefixA_floor ha0 ha1 (i + r)
-  have hfloor3 := prefixA_floor ha0 ha1 (i + p + r)
+  have hfloor0 := zz0s ha0 ha1 i
+  have hfloor1 := zz0s ha0 ha1 (i + p)
+  have hfloor2 := zz0s ha0 ha1 (i + r)
+  have hfloor3 := zz0s ha0 ha1 (i + p + r)
   rw [hflat0] at hfloor2
   rw [hflat1] at hfloor3
   have hlo0 := Int.floor_le (((i + 1 : ℕ) : ℝ) * alpha)
@@ -1676,18 +1676,18 @@ theorem all_false_match_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem true_gap_at_least_three {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
+theorem zz0j {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     (i p : ℕ) (hp : 0 < p) (hi : mechanical alpha i = true) (hip : mechanical alpha (i + p) = true) :
     3 ≤ p := by
   have ha1 : alpha < 1 := by linarith
   let a := prefixA (mechanical alpha) (i + p) - prefixA (mechanical alpha) i
-  have hmono := prefixA_mono (mechanical alpha) (show i + 1 ≤ i + p by omega)
-  rw [prefixA_succ, if_pos hi] at hmono
+  have hmono := zz70 (mechanical alpha) (show i + 1 ≤ i + p by omega)
+  rw [zz0x, if_pos hi] at hmono
   have ha : 1 ≤ a := by dsimp [a]; omega
   have hshift : prefixA (mechanical alpha) (i + p) = prefixA (mechanical alpha) i + a := by
     dsimp [a]
     omega
-  have herr := mechanical_match_error ha0 ha1 i p a hi hip hshift
+  have herr := zz0c ha0 ha1 i p a hi hip hshift
   have hbound := (abs_lt.mp herr).1
   by_contra hnot
   have hp2 : p ≤ 2 := by omega
@@ -1722,14 +1722,14 @@ namespace D7BalancedRotation
 -- Same generic floor helper as Hughes, used solely by the selected lemma.
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fract_eq_of_int_add {x y : ℝ} (k : ℤ) (h : x = (k : ℝ) + y)
+theorem zz04 {x y : ℝ} (k : ℤ) (h : x = (k : ℝ) + y)
     (hy0 : 0 ≤ y) (hy1 : y < 1) : Int.fract x = y := by
   rw [Int.fract_eq_iff]
   exact ⟨hy0, hy1, k, by linarith⟩
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
+theorem zz2s {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
     {p i r a b : ℕ} {m pa pb : ℤ}
     (hr : 1 ≤ r)
     (hδ0 : 0 < |(p : ℝ) * α - (m : ℝ)|)
@@ -1766,21 +1766,21 @@ theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
         rw [hceq] at hlo hhi
         -- x_i = z i + α ∈ [1 - δ, 1)
         have hxi : Int.fract (((i + 1 : ℕ) : ℝ) * α) = z (i : ℤ) + α := by
-          apply fract_eq_of_int_add Ki
+          apply zz04 Ki
           · have h1 : ((i + 1 : ℕ) : ℝ) * α = ((i : ℤ) : ℝ) * α + α := by push_cast; ring
             rw [h1, hzi_decom]; ring
           · linarith
           · linarith
-        have ht1 : mechanical α i = true := (mechanical_iff_fract hα1 i).mpr (by rw [hxi]; linarith)
+        have ht1 : mechanical α i = true := (zz05 hα1 i).mpr (by rw [hxi]; linarith)
         have hxip : Int.fract (((i + p + 1 : ℕ) : ℝ) * α) = z (i : ℤ) + α + ε - 1 := by
-          apply fract_eq_of_int_add (Ki + m + 1)
+          apply zz04 (Ki + m + 1)
           · have h1 : ((i + p + 1 : ℕ) : ℝ) * α = ((i : ℤ) : ℝ) * α + α + (p : ℝ) * α := by
               push_cast; ring
             rw [h1, hzi_decom]; push_cast; dsimp only [ε]; ring
           · linarith
           · linarith
         have ht2 : mechanical α (i + p) = true := by rw [← hmatch0, ht1]
-        have h2 := (mechanical_iff_fract hα1 (i + p)).mp ht2
+        have h2 := (zz05 hα1 (i + p)).mp ht2
         rw [hxip] at h2
         linarith
       · have hε_neg : ε < 0 := by
@@ -1791,24 +1791,24 @@ theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
         rw [hceq] at hlo hhi
         -- x_i = z i + α - 1 ∈ [0, δ)
         have hxi : Int.fract (((i + 1 : ℕ) : ℝ) * α) = z (i : ℤ) + α - 1 := by
-          apply fract_eq_of_int_add (Ki + 1)
+          apply zz04 (Ki + 1)
           · have h1 : ((i + 1 : ℕ) : ℝ) * α = ((i : ℤ) : ℝ) * α + α := by push_cast; ring
             rw [h1, hzi_decom]; push_cast; ring
           · linarith
           · linarith
         have hf1 : mechanical α i ≠ true := by
           intro ht1
-          have h1 := (mechanical_iff_fract hα1 i).mp ht1
+          have h1 := (zz05 hα1 i).mp ht1
           rw [hxi] at h1; linarith
         have hxip : Int.fract (((i + p + 1 : ℕ) : ℝ) * α) = z (i : ℤ) + α + ε := by
-          apply fract_eq_of_int_add (Ki + m)
+          apply zz04 (Ki + m)
           · have h1 : ((i + p + 1 : ℕ) : ℝ) * α = ((i : ℤ) : ℝ) * α + α + (p : ℝ) * α := by
               push_cast; ring
             rw [h1, hzi_decom]; push_cast; dsimp only [ε]; ring
           · linarith
           · linarith
         have ht2 : mechanical α (i + p) = true :=
-          (mechanical_iff_fract hα1 (i + p)).mpr (by rw [hxip]; linarith)
+          (zz05 hα1 (i + p)).mpr (by rw [hxip]; linarith)
         rw [← hmatch0] at ht2
         exact hf1 ht2
     · -- t = i + k + 1 with k < r: z t = x_{i+k} lands directly in J, contradicting match at k.
@@ -1828,17 +1828,17 @@ theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
         rw [hceq] at hlo hhi
         have hf1 : mechanical α (i + k) ≠ true := by
           intro ht1
-          have h1 := (mechanical_iff_fract hα1 (i + k)).mp ht1
+          have h1 := (zz05 hα1 (i + k)).mp ht1
           linarith
         have hxkp : Int.fract (((i + k + p + 1 : ℕ) : ℝ) * α) = xk + ε := by
-          apply fract_eq_of_int_add (Kk + m)
+          apply zz04 (Kk + m)
           · have h1 : ((i + k + p + 1 : ℕ) : ℝ) * α = ((i + k + 1 : ℕ) : ℝ) * α + (p : ℝ) * α := by
               push_cast; ring
             rw [h1, hxk_decom]; push_cast; dsimp only [ε]; ring
           · linarith
           · linarith
         have ht2 : mechanical α (i + k + p) = true :=
-          (mechanical_iff_fract hα1 (i + k + p)).mpr (by rw [hxkp]; linarith)
+          (zz05 hα1 (i + k + p)).mpr (by rw [hxkp]; linarith)
         rw [← hmatchk] at ht2
         exact hf1 ht2
       · have hε_neg : ε < 0 := by
@@ -1848,16 +1848,16 @@ theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
         have hceq : c = 1 - α := by simp only [c, hε, ↓reduceIte]
         rw [hceq] at hlo hhi
         have ht1 : mechanical α (i + k) = true :=
-          (mechanical_iff_fract hα1 (i + k)).mpr (by linarith)
+          (zz05 hα1 (i + k)).mpr (by linarith)
         have hxkp : Int.fract (((i + k + p + 1 : ℕ) : ℝ) * α) = xk + ε := by
-          apply fract_eq_of_int_add (Kk + m)
+          apply zz04 (Kk + m)
           · have h1 : ((i + k + p + 1 : ℕ) : ℝ) * α = ((i + k + 1 : ℕ) : ℝ) * α + (p : ℝ) * α := by
               push_cast; ring
             rw [h1, hxk_decom]; push_cast; dsimp only [ε]; ring
           · linarith
           · linarith
         have ht2 : mechanical α (i + k + p) = true := by rw [← hmatchk, ht1]
-        have h2 := (mechanical_iff_fract hα1 (i + k + p)).mp ht2
+        have h2 := (zz05 hα1 (i + k + p)).mp ht2
         rw [hxkp] at h2
         linarith
   -- Step 2: Explicit backward hit t₀ ≤ i with z t₀ ∈ [c, c + δ) using step -a (shift -e₁).
@@ -1887,14 +1887,14 @@ theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
       have hzi_decom : ((i : ℤ) : ℝ) * α = (Ki : ℝ) + zi := (Int.floor_add_fract _).symm
       by_cases hcz : c ≤ zi
       · have hd0_eq : d₀ = zi - c := by simp only [d₀, hcz, ↓reduceIte]
-        apply fract_eq_of_int_add (Ki - (K : ℤ) * pa)
+        apply zz04 (Ki - (K : ℤ) * pa)
         · have h1 : (t₀ : ℝ) * α = ((i : ℤ) : ℝ) * α - (K : ℝ) * ((a : ℝ) * α) := by
             dsimp only [t₀]; push_cast; ring
           rw [h1, hzi_decom, hd0_eq]; push_cast; dsimp only [e₁]; ring
         · linarith
         · linarith [he1.2]
       · have hd0_eq : d₀ = zi + 1 - c := by simp only [d₀, hcz, ↓reduceIte]
-        apply fract_eq_of_int_add (Ki - (K : ℤ) * pa - 1)
+        apply zz04 (Ki - (K : ℤ) * pa - 1)
         · have h1 : (t₀ : ℝ) * α = ((i : ℤ) : ℝ) * α - (K : ℝ) * ((a : ℝ) * α) := by
             dsimp only [t₀]; push_cast; ring
           rw [h1, hzi_decom, hd0_eq]; push_cast; dsimp only [e₁]; ring
@@ -1924,7 +1924,7 @@ theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
     by_cases h1 : y < c + δ - e₁
     · refine ⟨a, ha, by omega, ?_, ?_⟩
       · have hza : z (tp + (a : ℤ)) = y + e₁ := by
-          apply fract_eq_of_int_add (Kp + pa)
+          apply zz04 (Kp + pa)
           · have hcast : ((tp + (a : ℤ) : ℤ) : ℝ) * α = (tp : ℝ) * α + (a : ℝ) * α := by
               push_cast; ring
             rw [hcast, hyp_decom]; push_cast; dsimp only [e₁]; ring
@@ -1932,7 +1932,7 @@ theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
           · linarith
         rw [hza]; linarith [he1.1]
       · have hza : z (tp + (a : ℤ)) = y + e₁ := by
-          apply fract_eq_of_int_add (Kp + pa)
+          apply zz04 (Kp + pa)
           · have hcast : ((tp + (a : ℤ) : ℤ) : ℝ) * α = (tp : ℝ) * α + (a : ℝ) * α := by
               push_cast; ring
             rw [hcast, hyp_decom]; push_cast; dsimp only [e₁]; ring
@@ -1942,7 +1942,7 @@ theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
     · by_cases h2 : c + e₂ ≤ y
       · refine ⟨b, hb, by omega, ?_, ?_⟩
         · have hzb : z (tp + (b : ℤ)) = y - e₂ := by
-            apply fract_eq_of_int_add (Kp + pb)
+            apply zz04 (Kp + pb)
             · have hcast : ((tp + (b : ℤ) : ℤ) : ℝ) * α = (tp : ℝ) * α + (b : ℝ) * α := by
                 push_cast; ring
               rw [hcast, hyp_decom]; push_cast; dsimp only [e₂]; ring
@@ -1950,7 +1950,7 @@ theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
             · linarith [he2.1]
           rw [hzb]; linarith
         · have hzb : z (tp + (b : ℤ)) = y - e₂ := by
-            apply fract_eq_of_int_add (Kp + pb)
+            apply zz04 (Kp + pb)
             · have hcast : ((tp + (b : ℤ) : ℤ) : ℝ) * α = (tp : ℝ) * α + (b : ℝ) * α := by
                 push_cast; ring
               rw [hcast, hyp_decom]; push_cast; dsimp only [e₂]; ring
@@ -1960,7 +1960,7 @@ theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
       · push Not at h1 h2
         refine ⟨a + b, by omega, le_refl _, ?_, ?_⟩
         · have hzab : z (tp + ((a + b : ℕ) : ℤ)) = y + e₁ - e₂ := by
-            apply fract_eq_of_int_add (Kp + pa + pb)
+            apply zz04 (Kp + pa + pb)
             · have hcast : ((tp + ((a + b : ℕ) : ℤ) : ℤ) : ℝ) * α =
                   (tp : ℝ) * α + (a : ℝ) * α + (b : ℝ) * α := by push_cast; ring
               rw [hcast, hyp_decom]; push_cast; dsimp only [e₁, e₂]; ring
@@ -1968,7 +1968,7 @@ theorem three_gap_run_bound {α : ℝ} (_hα0 : 0 < α) (hα2 : α < 1 / 2)
             · linarith [he1.2]
           rw [hzab]; linarith [he2.2]
         · have hzab : z (tp + ((a + b : ℕ) : ℤ)) = y + e₁ - e₂ := by
-            apply fract_eq_of_int_add (Kp + pa + pb)
+            apply zz04 (Kp + pa + pb)
             · have hcast : ((tp + ((a + b : ℕ) : ℤ) : ℤ) : ℝ) * α =
                   (tp : ℝ) * α + (a : ℝ) * α + (b : ℝ) * α := by push_cast; ring
               rw [hcast, hyp_decom]; push_cast; dsimp only [e₁, e₂]; ring
@@ -2044,11 +2044,11 @@ theorem convQ_succ (a : ℕ → ℕ) (k : ℕ) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem convPPrev_succ (a : ℕ → ℕ) (k : ℕ) : convPPrev a (k + 1) = convP a k := rfl
+theorem zz15 (a : ℕ → ℕ) (k : ℕ) : convPPrev a (k + 1) = convP a k := rfl
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem convQPrev_succ (a : ℕ → ℕ) (k : ℕ) : convQPrev a (k + 1) = convQ a k := rfl
+theorem zz0h (a : ℕ → ℕ) (k : ℕ) : convQPrev a (k + 1) = convQ a k := rfl
 
 /- Unimodular determinant identity: `q_k p_{k-1} - p_k q_{k-1} = (-1)^k`. -/
 set_option maxHeartbeats 200000 in
@@ -2058,7 +2058,7 @@ theorem conv_det (a : ℕ → ℕ) (k : ℕ) :
   induction k with
   | zero => simp [convP, convQ, convPPrev, convQPrev, convPQ]
   | succ k ih =>
-    rw [convP_succ, convQ_succ, convPPrev_succ, convQPrev_succ]
+    rw [convP_succ, convQ_succ, zz15, zz0h]
     push_cast
     rw [pow_succ]
     linarith
@@ -2077,12 +2077,12 @@ theorem convQ_pos {a : ℕ → ℕ} (ha : ∀ j, 1 ≤ j → 1 ≤ a j) (k : ℕ
 /- `0 < q_{k-1}` and `q_{k-1} ≤ q_k` for all `k ≥ 1`. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem convQPrev_bounds {a : ℕ → ℕ} (ha : ∀ j, 1 ≤ j → 1 ≤ a j) {k : ℕ} (hk : 1 ≤ k) :
+theorem zz12 {a : ℕ → ℕ} (ha : ∀ j, 1 ≤ j → 1 ≤ a j) {k : ℕ} (hk : 1 ≤ k) :
     0 < convQPrev a k ∧ convQPrev a k ≤ convQ a k := by
   cases k with
   | zero => omega
   | succ k =>
-    rw [convQPrev_succ, convQ_succ]
+    rw [zz0h, convQ_succ]
     have hpos := convQ_pos ha k
     have h1 : 1 ≤ a (k + 1) := ha (k + 1) (by omega)
     exact ⟨hpos, by nlinarith⟩
@@ -2090,14 +2090,14 @@ theorem convQPrev_bounds {a : ℕ → ℕ} (ha : ∀ j, 1 ≤ j → 1 ≤ a j) {
 /- Exact recurrence for unsigned approximation errors: `η_{k+1} = η_{k-1} - a_{k+1} η_k` for `k ≥ 1`. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eta_recurrence (a : ℕ → ℕ) (α : ℝ) {k : ℕ} (hk : 1 ≤ k) :
+theorem zz1m (a : ℕ → ℕ) (α : ℝ) {k : ℕ} (hk : 1 ≤ k) :
     eta a α (k + 1) = eta a α (k - 1) - (a (k + 1) : ℝ) * eta a α k := by
   cases k with
   | zero => omega
   | succ k =>
     simp only [Nat.add_sub_cancel]
     unfold eta
-    rw [convQ_succ, convP_succ, convQPrev_succ, convPPrev_succ]
+    rw [convQ_succ, convP_succ, zz0h, zz15]
     push_cast
     have hp1 : (-1 : ℝ) ^ (k + 1 + 1) = (-1 : ℝ) ^ k := by rw [pow_succ, pow_succ]; ring
     have hp2 : (-1 : ℝ) ^ (k + 1) = -((-1 : ℝ) ^ k) := by rw [pow_succ]; ring
@@ -2166,7 +2166,7 @@ theorem level_basis_decomp {a : ℕ → ℕ} {α : ℝ} (ha : ∀ j, 1 ≤ j →
     rw [hdiff_eq, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
   rw [habs] at hδ
   have hqk_pos : 0 < convQ a k := convQ_pos ha k
-  have hqk1_pos : 0 < convQPrev a k := (convQPrev_bounds ha hk).1
+  have hqk1_pos : 0 < convQPrev a k := (zz12 ha hk).1
   have hc_pos : 1 ≤ cZ := by
     by_contra hle
     push Not at hle
@@ -2264,7 +2264,7 @@ noncomputable def slope (u : ℕ) : ℝ := 1 / ((u : ℝ) + 4 + prefixInv u)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem epsilon_bounds {u : ℕ} (hu : 1 ≤ u) :
+theorem zz2j {u : ℕ} (hu : 1 ≤ u) :
     0 < epsilon u ∧ epsilon u < 1 / 2 ∧
       2 * (u : ℝ) * epsilon u + 2 * epsilon u ^ 2 = u := by
   have huR : (1 : ℝ) ≤ u := by exact_mod_cast hu
@@ -2295,7 +2295,7 @@ theorem epsilon_irrational {u : ℕ} (hu : 1 ≤ u) : Irrational (epsilon u) := 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem parameters_irrational {u : ℕ} (hu : 1 ≤ u) :
+theorem zz6n {u : ℕ} (hu : 1 ≤ u) :
     Irrational (tailInv u) ∧ Irrational (prefixInv u) ∧ Irrational (slope u) := by
   have he := epsilon_irrational hu
   have ht : Irrational (tailInv u) := by
@@ -2310,7 +2310,7 @@ theorem parameters_irrational {u : ℕ} (hu : 1 ≤ u) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem parameter_relations {u : ℕ} (hu : 4 ≤ u) :
+theorem zz09 {u : ℕ} (hu : 4 ≤ u) :
     0 < tailInv u ∧ tailInv u < 1 / 4 ∧
     0 < prefixInv u ∧ prefixInv u < 1 / 2 ∧
     0 < slope u ∧ slope u < 1 / 2 ∧
@@ -2318,7 +2318,7 @@ theorem parameter_relations {u : ℕ} (hu : 4 ≤ u) :
     (2 + tailInv u) * epsilon u = 1 ∧
     ((u : ℝ) + 2 + tailInv u) * prefixInv u = 1 ∧
     ((u : ℝ) + 4 + prefixInv u) * slope u = 1 := by
-  obtain ⟨he0, he1, heq⟩ := epsilon_bounds (by omega : 1 ≤ u)
+  obtain ⟨he0, he1, heq⟩ := zz2j (by omega : 1 ≤ u)
   have huR : (4 : ℝ) ≤ u := by exact_mod_cast hu
   have hd : 0 < (u : ℝ) + epsilon u := by positivity
   have ht0 : 0 < tailInv u := one_div_pos.mpr hd
@@ -2361,7 +2361,7 @@ noncomputable def ratio (u n : ℕ) : ℝ :=
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem digits_positive {u : ℕ} (hu : 4 ≤ u) : ∀ n, 1 ≤ n → 1 ≤ digits u n := by
+theorem zz6x {u : ℕ} (hu : 4 ≤ u) : ∀ n, 1 ≤ n → 1 ≤ digits u n := by
   intro n hn
   simp only [digits]
   split_ifs <;> omega
@@ -2369,8 +2369,8 @@ theorem digits_positive {u : ℕ} (hu : 4 ≤ u) : ∀ n, 1 ≤ n → 1 ≤ digi
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem ratio_bounds {u : ℕ} (hu : 4 ≤ u) : ∀ n, 0 < ratio u n ∧ ratio u n ≤ 1 / 2 := by
-  obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, hrest⟩ := parameter_relations hu
-  obtain ⟨he0, he1, heq⟩ := epsilon_bounds (by omega : 1 ≤ u)
+  obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, hrest⟩ := zz09 hu
+  obtain ⟨he0, he1, heq⟩ := zz2j (by omega : 1 ≤ u)
   intro n
   simp only [ratio]
   split_ifs <;> constructor <;> linarith
@@ -2384,7 +2384,7 @@ set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem ratio_algebra {u : ℕ} (hu : 4 ≤ u) (n : ℕ) (hn : 1 ≤ n) :
     1 - (digits u (n + 1) : ℝ) * ratio u (n - 1) = ratio u (n - 1) * ratio u n := by
-  obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, ht, he, hq, ha⟩ := parameter_relations hu
+  obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, ht, he, hq, ha⟩ := zz09 hu
   by_cases h1 : n = 1
   · subst n
     norm_num [digits, ratio]
@@ -2420,11 +2420,11 @@ theorem eta_ratio {u : ℕ} (hu : 4 ≤ u) :
   intro n
   induction n with
   | zero =>
-    obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, ht, he, hq, ha⟩ := parameter_relations hu
+    obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, ht, he, hq, ha⟩ := zz09 hu
     norm_num [eta, convP, convQ, convPQ, digits, ratio]
     nlinarith [ha]
   | succ n ih =>
-    have hrec := eta_recurrence (digits u) (slope u) (k := n + 1) (by omega)
+    have hrec := zz1m (digits u) (slope u) (k := n + 1) (by omega)
     rw [Nat.add_sub_cancel, ih] at hrec
     have halg := ratio_algebra hu (n + 1) (by omega)
     simp only [Nat.add_sub_cancel] at halg
@@ -2445,7 +2445,7 @@ theorem eta_level {u : ℕ} (hu : 4 ≤ u) {delta : ℝ}
   have h0 : eta (digits u) (slope u) 0 = slope u := by simp [eta, convP, convQ, convPQ]
   apply error_level (E := eta (digits u) (slope u)) (R := ratio u) (M := 1 / 2)
   · rw [h0]
-    exact (parameter_relations hu).2.2.2.2.1
+    exact (zz09 hu).2.2.2.2.1
   · exact eta_ratio hu
   · exact ratio_bounds hu
   · norm_num
@@ -2460,7 +2460,7 @@ namespace D7BalancedCF
 /- Integer linear independence of 1 and an irrational slope. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem integer_linear_zero {alpha : ℝ} (hi : Irrational alpha) (x y : ℤ)
+theorem zz2t {alpha : ℝ} (hi : Irrational alpha) (x y : ℤ)
     (h : (x : ℝ) * alpha = y) : x = 0 ∧ y = 0 := by
   by_cases hx : x = 0
   · subst x
@@ -2473,7 +2473,7 @@ theorem integer_linear_zero {alpha : ℝ} (hi : Irrational alpha) (x y : ℤ)
 /- Consecutive convergent errors are linearly independent over the integers. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eta_integer_independent (a : ℕ → ℕ) {alpha : ℝ} (hi : Irrational alpha)
+theorem zz65 (a : ℕ → ℕ) {alpha : ℝ} (hi : Irrational alpha)
     {n : ℕ} (hn : 1 ≤ n) (x y : ℤ)
     (h : (x : ℝ) * eta a alpha n + (y : ℝ) * eta a alpha (n - 1) = 0) :
     x = 0 ∧ y = 0 := by
@@ -2491,9 +2491,9 @@ theorem eta_integer_independent (a : ℕ → ℕ) {alpha : ℝ} (hi : Irrational
         ((-x * (convP a (n + 1) : ℤ) + y * (convP a n : ℤ) : ℤ) : ℝ) := by
       push_cast
       linarith
-    obtain ⟨hX, hY⟩ := integer_linear_zero hi _ _ hlin
+    obtain ⟨hX, hY⟩ := zz2t hi _ _ hlin
     have hdet := conv_det a (n + 1)
-    rw [convPPrev_succ, convQPrev_succ] at hdet
+    rw [zz15, zz0h] at hdet
     have hxD : -x * (-1 : ℤ) ^ (n + 1) = 0 := by
       rw [← hdet]
       linear_combination (convP a n : ℤ) * hX - (convQ a n : ℤ) * hY
@@ -2508,7 +2508,7 @@ theorem eta_integer_independent (a : ℕ → ℕ) {alpha : ℝ} (hi : Irrational
 /- A common divisor of both shift counts divides their unimodular coefficients. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem coefficients_divisible (a : ℕ → ℕ) (n r p c d : ℕ) (m : ℤ)
+theorem zz3g (a : ℕ → ℕ) (n r p c d : ℕ) (m : ℤ)
     (hp : p = c * convQ a n + d * convQPrev a n)
     (hm : m = (c : ℤ) * convP a n + (d : ℤ) * convPPrev a n)
     (hrp : (r : ℤ) ∣ (p : ℤ)) (hrm : (r : ℤ) ∣ m) :
@@ -2614,7 +2614,7 @@ theorem select_branch (eta E delta : ℝ) (A c d : ℕ)
 /- Nonnegative return coefficients after passing to a semiconvergent basis. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem nonnegative_branch_coefficient (eta E delta : ℝ) (c d j : ℕ)
+theorem zz3n (eta E delta : ℝ) (c d j : ℕ)
     (heta : 0 < eta) (hc : 1 ≤ c) (hd : d ≠ 1)
     (hnu : 0 < E - (j : ℝ) * eta)
     (herr : delta = |(c : ℝ) * eta - (d : ℝ) * E|)
@@ -2651,7 +2651,7 @@ def GapPrinciple (alpha : ℝ) : Prop :=
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem convergent_run_bound {a : ℕ → ℕ} {alpha : ℝ}
+theorem zz7q {a : ℕ → ℕ} {alpha : ℝ}
     (ha : ∀ j, 1 ≤ j → 1 ≤ a j) (hGap : GapPrinciple alpha)
     {n j i p R : ℕ} {m : ℤ} (hn : 1 ≤ n) (hR : 1 ≤ R)
     (hdelta0 : 0 < |(p : ℝ) * alpha - m|) (hdeltaA : |(p : ℝ) * alpha - m| < alpha)
@@ -2688,7 +2688,7 @@ theorem convergent_run_bound {a : ℕ → ℕ} {alpha : ℝ}
     push_cast
     linear_combination hprev + (j : ℝ) * hcur
   have hQpos := convQ_pos ha n
-  have hQprev := (convQPrev_bounds ha hn).1
+  have hQprev := (zz12 ha hn).1
   have hsempos : 0 < convQPrev a n + j * convQ a n := by omega
   have hsum : convQ a n + (convQPrev a n + j * convQ a n) =
       (j + 1) * convQ a n + convQPrev a n := by ring
@@ -2717,7 +2717,7 @@ theorem convergent_run_bound {a : ℕ → ℕ} {alpha : ℝ}
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem branch_derived_condition (eta E delta : ℝ) (c d j k : ℕ)
+theorem zz5n (eta E delta : ℝ) (c d j k : ℕ)
     (heta : 0 < eta) (hcoef : c = k + j * d)
     (herr : delta = |(c : ℝ) * eta - (d : ℝ) * E|)
     (hcut : delta < E - ((j : ℝ) - 1) * eta) :
@@ -2764,7 +2764,7 @@ def SemiconvergentBound (a : ℕ → ℕ) (alpha : ℝ) (D ma mb : ℕ) : Prop :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem ne_one_of_divisor (r c : ℕ) (hr : 2 ≤ r) (hc : (r : ℤ) ∣ (c : ℤ)) : c ≠ 1 := by
+theorem zz5u (r c : ℕ) (hr : 2 ≤ r) (hc : (r : ℤ) ∣ (c : ℤ)) : c ≠ 1 := by
   intro h
   subst c
   have hdiv : r ∣ 1 := by exact_mod_cast hc
@@ -2775,7 +2775,7 @@ theorem ne_one_of_divisor (r c : ℕ) (hr : 2 ≤ r) (hc : (r : ℤ) ∣ (c : �
 any matched run. No bispecial-factor classification is assumed. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem run_bound_of_semiconvergents {a : ℕ → ℕ} {alpha : ℝ}
+theorem zz1i {a : ℕ → ℕ} {alpha : ℝ}
     (ha : ∀ j, 1 ≤ j → 1 ≤ a j) (hi : Irrational alpha)
     (hsc : ErrorScales a alpha) (hGap : GapPrinciple alpha)
     (D ma mb : ℕ) (hma : 2 ≤ ma) (hmab : ma ∣ mb)
@@ -2796,14 +2796,14 @@ theorem run_bound_of_semiconvergents {a : ℕ → ℕ} {alpha : ℝ}
   have hpMinus : (ma : ℤ) ∣ (p : ℤ) - m := dvd_trans hmabZ hB
   have hpDiv : (ma : ℤ) ∣ (p : ℤ) := by
     simpa only [sub_add_cancel] using dvd_add hpMinus hA
-  have hcd := coefficients_divisible a n ma p c d m hpEq hmEq hpDiv hA
-  have hc1 : c ≠ 1 := ne_one_of_divisor ma c hma hcd.1
-  have hd1 : d ≠ 1 := ne_one_of_divisor ma d hma hcd.2
+  have hcd := zz3g a n ma p c d m hpEq hmEq hpDiv hA
+  have hc1 : c ≠ 1 := zz5u ma c hma hcd.1
+  have hd1 : d ≠ 1 := zz5u ma d hma hcd.2
   have hind : ∀ x y : ℤ, (x : ℝ) * eta a alpha n + (y : ℝ) * eta a alpha (n - 1) = 0 →
-      x = 0 ∧ y = 0 := fun x y h => eta_integer_independent a hi hn x y h
+      x = 0 ∧ y = 0 := fun x y h => zz65 a hi hn x y h
   have hne := error_ne_current (eta a alpha n) (eta a alpha (n - 1)) delta c d hind hc1 hdEq
   have held : eta a alpha n < delta := lt_of_le_of_ne hnde hne.symm
-  have hrec := eta_recurrence a alpha hn
+  have hrec := zz1m a alpha hn
   have hnextpos := hsc.positive (n + 1)
   have hnextlt := hsc.decreasing n
   have hElo : (a (n + 1) : ℝ) * eta a alpha n < eta a alpha (n - 1) := by linarith
@@ -2811,10 +2811,10 @@ theorem run_bound_of_semiconvergents {a : ℕ → ℕ} {alpha : ℝ}
   obtain ⟨j, hj, hjA, hjpos, hjcut, hdj⟩ :=
     select_branch (eta a alpha n) (eta a alpha (n - 1)) delta (a (n + 1)) c d
       (hsc.positive n) (ha _ (by omega)) hElo hEhi held hdprev hind hd1 hdEq
-  have hjd : j * d ≤ c := nonnegative_branch_coefficient (eta a alpha n)
+  have hjd : j * d ≤ c := zz3n (eta a alpha n)
     (eta a alpha (n - 1)) delta c d j (hsc.positive n) hc hd1 hjpos hdEq hdj
   have hcEq : c = (c - j * d) + j * d := (Nat.sub_add_cancel hjd).symm
-  have hder := branch_derived_condition (eta a alpha n) (eta a alpha (n - 1)) delta c d j
+  have hder := zz5n (eta a alpha n) (eta a alpha (n - 1)) delta c d j
     (c - j * d) (hsc.positive n) hcEq hdEq hdj
   have hAd : (ma : ℤ) ∣ ((c : ℤ) * convP a n + (d : ℤ) * convPPrev a n) := by
     rwa [← hmEq]
@@ -2826,14 +2826,14 @@ theorem run_bound_of_semiconvergents {a : ℕ → ℕ} {alpha : ℝ}
     ring
   have hperiod := hbound n j c d hn hj hjA hc hAd hBd hjd hder.1 hder.2
   rw [← hpEq] at hperiod
-  have hrun := convergent_run_bound ha hGap hn hR hd0 hdA (hsc.positive n) held hjpos hjcut hmatch
+  have hrun := zz7q ha hGap hn hR hd0 hdA (hsc.positive n) held hjpos hjcut hmatch
   exact (Nat.mul_le_mul_left D (show R ≤ (j + 1) * convQ a n + convQPrev a n - 2 by omega)).trans hperiod
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem family_error_scales {u : ℕ} (hu : 4 ≤ u) : ErrorScales (digits u) (slope u) := by
+theorem zz4m {u : ℕ} (hu : 4 ≤ u) : ErrorScales (digits u) (slope u) := by
   have hpos : ∀ n, 0 < eta (digits u) (slope u) n := by
-    have ha0 := (parameter_relations hu).2.2.2.2.1
+    have ha0 := (zz09 hu).2.2.2.2.1
     have h := eta_level hu (delta := slope u / 2) (by positivity) (by linarith)
     exact h.1
   refine ⟨hpos, ?_, ?_⟩
@@ -2874,7 +2874,7 @@ theorem swap_derived (v : ℝ) (k l : ℕ) (hv : 0 < v)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem semiconvergentBound_of_lattice {a : ℕ → ℕ} {alpha : ℝ} {D ma mb : ℕ}
+theorem zz19 {a : ℕ → ℕ} {alpha : ℝ} {D ma mb : ℕ}
     (ha : ∀ n, 1 ≤ n → 1 ≤ a n) (hsc : ErrorScales a alpha)
     (hB : LatticeBound a alpha D ma mb) : SemiconvergentBound a alpha D ma mb := by
   intro n j c d hn hj hjA hc hA hBdiv hjd hlo hhi
@@ -2907,7 +2907,7 @@ theorem semiconvergentBound_of_lattice {a : ℕ → ℕ} {alpha : ℝ} {D ma mb 
     have hAd : (ma : ℤ) ∣ ((d : ℤ) * convP a (n + 1) +
         (k : ℤ) * ((0 : ℤ) * convP a (n + 1) + convPPrev a (n + 1))) := by
       convert hA using 1
-      simp only [zero_mul, zero_add, convPPrev_succ, convP_succ]
+      simp only [zero_mul, zero_add, zz15, convP_succ]
       push_cast
       rw [hcoefR]
       ring
@@ -2915,7 +2915,7 @@ theorem semiconvergentBound_of_lattice {a : ℕ → ℕ} {alpha : ℝ} {D ma mb 
         (k : ℤ) * ((0 : ℤ) * ((convQ a (n + 1) : ℤ) - convP a (n + 1)) +
           ((convQPrev a (n + 1) : ℤ) - convPPrev a (n + 1)))) := by
       convert hBdiv using 1
-      simp only [zero_mul, zero_add, convPPrev_succ, convQPrev_succ, convP_succ, convQ_succ]
+      simp only [zero_mul, zero_add, zz15, zz0h, convP_succ, convQ_succ]
       push_cast
       rw [hcoefR]
       ring
@@ -2923,7 +2923,7 @@ theorem semiconvergentBound_of_lattice {a : ℕ → ℕ} {alpha : ℝ} {D ma mb 
         eta a alpha (n + 1) / eta a alpha n := by
       apply (eq_div_iff (ne_of_gt (hsc.positive n))).mpr
       rw [sub_mul, div_mul_cancel₀ _ (ne_of_gt (hsc.positive n))]
-      have hrec := eta_recurrence a alpha hn
+      have hrec := zz1m a alpha hn
       linarith
     have hlo' : ((d : ℝ) - 1) * (eta a alpha (n + 1) / eta a alpha n) - 1 < k := by
       rwa [hnu] at hlo
@@ -2943,11 +2943,11 @@ theorem semiconvergentBound_of_lattice {a : ℕ → ℕ} {alpha : ℝ} {D ma mb 
       (by omega) hAd hBd hlow hupp
     have hper : d * convQ a (n + 1) + k * (0 * convQ a (n + 1) + convQPrev a (n + 1)) =
         c * convQ a n + d * convQPrev a n := by
-      rw [hcoef, convQ_succ, convQPrev_succ]
+      rw [hcoef, convQ_succ, zz0h]
       ring
     have hlen : (a (n + 1) + 1) * convQ a n + convQPrev a n =
         (0 + 1) * convQ a (n + 1) + convQPrev a (n + 1) := by
-      rw [convQ_succ, convQPrev_succ]
+      rw [convQ_succ, zz0h]
       ring
     rw [hper] at h
     rwa [hlen]
@@ -2959,7 +2959,7 @@ namespace D7BalancedCF
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem return_coefficients_divisible (a : ℕ → ℕ) (n m k l ma mb : ℕ) (hmab : ma ∣ mb)
+theorem zz0a (a : ℕ → ℕ) (n m k l ma mb : ℕ) (hmab : ma ∣ mb)
     (hA : (ma : ℤ) ∣ ((k : ℤ) * convP a n + (l : ℤ) * ((m : ℤ) * convP a n + convPPrev a n)))
     (hB : (mb : ℤ) ∣ ((k : ℤ) * ((convQ a n : ℤ) - convP a n) +
       (l : ℤ) * ((m : ℤ) * ((convQ a n : ℤ) - convP a n) + ((convQPrev a n : ℤ) - convPPrev a n)))) :
@@ -2980,7 +2980,7 @@ theorem return_coefficients_divisible (a : ℕ → ℕ) (n m k l ma mb : ℕ) (h
   have hmabZ : (ma : ℤ) ∣ (mb : ℤ) := by exact_mod_cast hmab
   have hsubDiv : (ma : ℤ) ∣ (p : ℤ) - z := dvd_trans hmabZ (by rw [hbEq]; exact hB)
   have hpDiv : (ma : ℤ) ∣ (p : ℤ) := by simpa only [sub_add_cancel] using dvd_add hsubDiv hzDiv
-  have hCDiv := coefficients_divisible a n ma p C l z rfl rfl hpDiv hzDiv
+  have hCDiv := zz3g a n ma p C l z rfl rfl hpDiv hzDiv
   have hkEq : (k : ℤ) = (C : ℤ) - (m : ℤ) * l := by dsimp [C]; push_cast; ring
   have hkDiv : (ma : ℤ) ∣ (k : ℤ) := by
     rw [hkEq]
@@ -2991,7 +2991,7 @@ theorem return_coefficients_divisible (a : ℕ → ℕ) (n m k l ma mb : ℕ) (h
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem factor_bound_of_normalized (D m k l Q P : ℕ) (hQ : 0 < Q)
+theorem zz02 (D m k l Q P : ℕ) (hQ : 0 < Q)
     (h : (D : ℝ) * ((m : ℝ) + 1 + (P : ℝ) / Q) ≤
       (k : ℝ) + (l : ℝ) * ((m : ℝ) + (P : ℝ) / Q)) :
     D * ((m + 1) * Q + P - 2) ≤ k * Q + l * (m * Q + P) := by
@@ -3007,12 +3007,12 @@ theorem factor_bound_of_normalized (D m k l Q P : ℕ) (hQ : 0 < Q)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem complete_quotient_of_step {a : ℕ → ℕ} {alpha : ℝ} {R : ℕ → ℝ}
+theorem zz0b {a : ℕ → ℕ} {alpha : ℝ} {R : ℕ → ℝ}
     (hstep : ∀ n, eta a alpha (n + 1) = R n * eta a alpha n)
     {n : ℕ} (hn : 1 ≤ n) (hpos : 0 < eta a alpha n) :
     eta a alpha (n - 1) / eta a alpha n = (a (n + 1) : ℝ) + R n := by
   apply (div_eq_iff (ne_of_gt hpos)).mpr
-  have hrec := eta_recurrence a alpha hn
+  have hrec := zz1m a alpha hn
   rw [hstep] at hrec
   nlinarith
 
@@ -3024,7 +3024,7 @@ namespace D7BalancedCF
 /- Generic ratio-to-error bridge for an eventually periodic continued fraction. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scales_of_ratio_algebra (a : ℕ → ℕ) (alpha : ℝ) (R : ℕ → ℝ) (M : ℝ)
+theorem zz0k (a : ℕ → ℕ) (alpha : ℝ) (R : ℕ → ℝ) (M : ℝ)
     (ha0 : 0 < alpha) (hbase : ((a 1 : ℝ) + R 0) * alpha = 1)
     (halg : ∀ n, 1 ≤ n → 1 - (a (n + 1) : ℝ) * R (n - 1) = R (n - 1) * R n)
     (hR : ∀ n, 0 < R n ∧ R n ≤ M) (hM : M < 1) : ErrorScales a alpha := by
@@ -3035,7 +3035,7 @@ theorem scales_of_ratio_algebra (a : ℕ → ℕ) (alpha : ℝ) (R : ℕ → ℝ
       norm_num [eta, convP, convQ, convPQ]
       nlinarith [hbase]
     | succ n ih =>
-      have hrec := eta_recurrence a alpha (k := n + 1) (by omega)
+      have hrec := zz1m a alpha (k := n + 1) (by omega)
       rw [Nat.add_sub_cancel, ih] at hrec
       have hid := halg (n + 1) (by omega)
       simp only [Nat.add_sub_cancel] at hid
@@ -3061,7 +3061,7 @@ noncomputable def fibSlope : ℝ := (Real.sqrt 5 - 1) / 2
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fibSlope_facts : 3 / 5 < fibSlope ∧ fibSlope < 5 / 8 ∧ fibSlope ^ 2 + fibSlope = 1 := by
+theorem zz1l : 3 / 5 < fibSlope ∧ fibSlope < 5 / 8 ∧ fibSlope ^ 2 + fibSlope = 1 := by
   have hs : Real.sqrt 5 ^ 2 = (5 : ℝ) := Real.sq_sqrt (by norm_num)
   have hn : 0 ≤ Real.sqrt 5 := Real.sqrt_nonneg _
   dsimp [fibSlope]
@@ -3086,10 +3086,10 @@ noncomputable def evenRatio (h n : ℕ) : ℝ := if n = 0 then evenQ h else fibS
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem even_parameter_facts {h : ℕ} (hh : 3 ≤ h) :
+theorem zz16 {h : ℕ} (hh : 3 ≤ h) :
     0 < evenQ h ∧ evenQ h < 1 / 2 ∧ 1 / 3 < evenAlpha h ∧ evenAlpha h < 1 / 2 ∧
       ((h : ℝ) + fibSlope) * evenQ h = 1 ∧ (2 + evenQ h) * evenAlpha h = 1 := by
-  obtain ⟨hp0, hp1, hpoly⟩ := fibSlope_facts
+  obtain ⟨hp0, hp1, hpoly⟩ := zz1l
   have hhR : (3 : ℝ) ≤ h := by exact_mod_cast hh
   have hd : 0 < (h : ℝ) + fibSlope := by linarith
   have hq0 : 0 < evenQ h := one_div_pos.mpr hd
@@ -3115,17 +3115,17 @@ theorem even_irrational (h : ℕ) : Irrational (evenAlpha h) := by
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem even_digits_positive {h : ℕ} (hh : 3 ≤ h) : ∀ n, 1 ≤ n → 1 ≤ evenDigits h n := by
+theorem zz25 {h : ℕ} (hh : 3 ≤ h) : ∀ n, 1 ≤ n → 1 ≤ evenDigits h n := by
   intro n hn
   simp only [evenDigits]
   split_ifs <;> omega
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem even_error_scales {h : ℕ} (hh : 3 ≤ h) : ErrorScales (evenDigits h) (evenAlpha h) := by
-  obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := even_parameter_facts hh
-  obtain ⟨hp0, hp1, hpoly⟩ := fibSlope_facts
-  apply scales_of_ratio_algebra (evenDigits h) (evenAlpha h) (evenRatio h) (5 / 8) (by linarith)
+theorem zz5w {h : ℕ} (hh : 3 ≤ h) : ErrorScales (evenDigits h) (evenAlpha h) := by
+  obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := zz16 hh
+  obtain ⟨hp0, hp1, hpoly⟩ := zz1l
+  apply zz0k (evenDigits h) (evenAlpha h) (evenRatio h) (5 / 8) (by linarith)
   · simpa [evenDigits, evenRatio] using harel
   · intro n hn
     by_cases hn1 : n = 1
@@ -3153,7 +3153,7 @@ namespace D7BalancedCF
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eta_step_of_algebra (a : ℕ → ℕ) (alpha : ℝ) (R : ℕ → ℝ)
+theorem zz0v (a : ℕ → ℕ) (alpha : ℝ) (R : ℕ → ℝ)
     (hbase : ((a 1 : ℝ) + R 0) * alpha = 1)
     (halg : ∀ n, 1 ≤ n → 1 - (a (n + 1) : ℝ) * R (n - 1) = R (n - 1) * R n) :
     ∀ n, eta a alpha (n + 1) = R n * eta a alpha n := by
@@ -3163,7 +3163,7 @@ theorem eta_step_of_algebra (a : ℕ → ℕ) (alpha : ℝ) (R : ℕ → ℝ)
     norm_num [eta, convP, convQ, convPQ]
     nlinarith [hbase]
   | succ n ih =>
-    have hrec := eta_recurrence a alpha (k := n + 1) (by omega)
+    have hrec := zz1m a alpha (k := n + 1) (by omega)
     rw [Nat.add_sub_cancel, ih] at hrec
     have hid := halg (n + 1) (by omega)
     simp only [Nat.add_sub_cancel] at hid
@@ -3177,8 +3177,8 @@ set_option maxRecDepth 100000 in
 theorem even_ratio_algebra {h : ℕ} (hh : 3 ≤ h) (n : ℕ) (hn : 1 ≤ n) :
     1 - (evenDigits h (n + 1) : ℝ) * evenRatio h (n - 1) =
       evenRatio h (n - 1) * evenRatio h n := by
-  obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := even_parameter_facts hh
-  obtain ⟨hp0, hp1, hpoly⟩ := fibSlope_facts
+  obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := zz16 hh
+  obtain ⟨hp0, hp1, hpoly⟩ := zz1l
   by_cases hn1 : n = 1
   · subst n
     norm_num [evenDigits, evenRatio]
@@ -3197,17 +3197,17 @@ set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem even_eta_step {h : ℕ} (hh : 3 ≤ h) :
     ∀ n, eta (evenDigits h) (evenAlpha h) (n + 1) = evenRatio h n * eta (evenDigits h) (evenAlpha h) n := by
-  apply eta_step_of_algebra
-  · obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := even_parameter_facts hh
+  apply zz0v
+  · obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := zz16 hh
     simpa [evenDigits, evenRatio] using harel
   · exact even_ratio_algebra hh
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem even_complete_quotient {h n : ℕ} (hh : 3 ≤ h) (hn : 1 ≤ n) :
+theorem zz6i {h n : ℕ} (hh : 3 ≤ h) (hn : 1 ≤ n) :
     eta (evenDigits h) (evenAlpha h) (n - 1) / eta (evenDigits h) (evenAlpha h) n =
       (evenDigits h (n + 1) : ℝ) + evenRatio h n :=
-  complete_quotient_of_step (even_eta_step hh) hn ((even_error_scales hh).positive n)
+  zz0b (even_eta_step hh) hn ((zz5w hh).positive n)
 
 end D7BalancedCF
 
@@ -3291,7 +3291,7 @@ theorem half_large_return (u m k l : ℕ) (e rho : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem half_boundary_return (u m k : ℕ) (rho : ℝ)
+theorem zz78 (u m k : ℕ) (rho : ℝ)
     (hu : 4 ≤ u) (hm : m < u) (hrho : 0 ≤ rho) (hrho1 : rho ≤ 1)
     (hk : k + (m + 1) * (2 * u + 2) = 2 * (u + 2) * (u + 1)) :
     ((2 * u + 3 : ℕ) : ℝ) * ((m : ℝ) + 1 + rho) ≤
@@ -3309,7 +3309,7 @@ theorem half_boundary_return (u m k : ℕ) (rho : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_large_return (n m k l : ℕ) (e rho : ℝ)
+theorem zz7x (n m k l : ℕ) (e rho : ℝ)
     (hn : 4 ≤ n) (hm : m + 2 < n) (hl : 8 * n ≤ l)
     (he : 2 / 3 ≤ e) (hrho : 0 ≤ rho)
     (hlo : ((l : ℝ) - 1) * ((n : ℝ) - 2 - m + e) - 1 < k) :
@@ -3335,7 +3335,7 @@ theorem scaled_large_return (n m k l : ℕ) (e rho : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem half_residue_divisor (g h l K : ℕ) (hodd : Odd g)
+theorem zz77 (g h l K : ℕ) (hodd : Odd g)
     (hl : l = 2 * h) (hK : K = g * l)
     (hmod : ((g : ℤ) ∣ 3 * (K : ℤ) + 2 * l) ∨ ((g : ℤ) ∣ (K : ℤ) - l)) : g ∣ h := by
   have hKg : g ∣ K := ⟨l, hK⟩
@@ -3357,7 +3357,7 @@ theorem half_residue_divisor (g h l K : ℕ) (hodd : Odd g)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem half_even_phase_return (u m k l : ℕ) (e rho : ℝ)
+theorem zz6d (u m k l : ℕ) (e rho : ℝ)
     (hu : 4 ≤ u) (hodd : Odd (u + 1)) (hm : m < u)
     (hl2 : 2 ≤ l) (hlEven : Even l)
     (he : 0 < e) (heb : e < 1 / 2)
@@ -3387,7 +3387,7 @@ theorem half_even_phase_return (u m k l : ℕ) (e rho : ℝ)
         (((u + 1 : ℕ) : ℤ) ∣ ((k + m * l : ℕ) : ℤ) - l) := by
       push_cast
       exact hmod
-    have hdvd : u + 1 ∣ h := half_residue_divisor (u + 1) h l (k + m * l) hodd hl hK hmod'
+    have hdvd : u + 1 ∣ h := zz77 (u + 1) h l (k + m * l) hodd hl hK hmod'
     have hhbig : u + 1 ≤ h := Nat.le_of_dvd hh0 hdvd
     have hheq : h = u + 1 := by omega
     have hleq : l = 2 * u + 2 := by omega
@@ -3395,7 +3395,7 @@ theorem half_even_phase_return (u m k l : ℕ) (e rho : ℝ)
       rw [hheq] at hj
       nlinarith [hj]
     rw [hleq]
-    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] using half_boundary_return u m k rho hu hm hrho hrho1 hkbound
+    simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] using zz78 u m k rho hu hm hrho hrho1 hkbound
   · have hlbig : 2 * u + 4 ≤ l := by omega
     exact half_large_return u m k l e rho hu hm hlbig he hrho hlower
 
@@ -3405,7 +3405,7 @@ theorem half_even_phase_return (u m k l : ℕ) (e rho : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem multiple_two_le {r x : ℕ} (hr : 0 < r) (hx : 0 < x) (hd : r ∣ x) (hne : x ≠ r) : 2 * r ≤ x := by
+theorem zz0d {r x : ℕ} (hr : 0 < r) (hx : 0 < x) (hd : r ∣ x) (hne : x ≠ r) : 2 * r ≤ x := by
   obtain ⟨q, hq⟩ := hd
   have hq2 : 2 ≤ q := by
     by_contra h
@@ -3430,7 +3430,7 @@ theorem multiple_three_le {r x : ℕ} (hr : 0 < r) (hx : 0 < x) (hd : r ∣ x)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem return_k_ge_l {delta k l : ℕ} {T : ℝ} (hd : 3 ≤ delta) (hl : 1 ≤ l)
+theorem zz1e {delta k l : ℕ} {T : ℝ} (hd : 3 ≤ delta) (hl : 1 ≤ l)
     (hdk : delta ∣ k) (hdl : delta ∣ l) (hT : 1 ≤ T)
     (hlo : ((l : ℝ) - 1) * T - 1 < k) : l ≤ k := by
   have hlR : (1 : ℝ) ≤ l := by exact_mod_cast hl
@@ -3463,7 +3463,7 @@ theorem even_tail_return (delta k l : ℕ) (T rho : ℝ)
     norm_num at hhi
     linarith
   have hlbig : delta ≤ l := Nat.le_of_dvd hlpos hdl
-  have hkbig : l ≤ k := return_k_ge_l (by omega) (by omega) hdk hdl (by linarith) hlo
+  have hkbig : l ≤ k := zz1e (by omega) (by omega) hdk hdl (by linarith) hlo
   by_cases hlEq : l = delta
   · have hkpos : 0 < k := by omega
     have hkNe : k ≠ delta := by
@@ -3482,7 +3482,7 @@ theorem even_tail_return (delta k l : ℕ) (T rho : ℝ)
     have hprod : 0 ≤ ((delta : ℝ) - 2) * (1 - rho) := mul_nonneg (by linarith) (by linarith)
     rw [hlEq]
     nlinarith
-  · have hl2 := multiple_two_le (by omega : 0 < delta) hlpos hdl hlEq
+  · have hl2 := zz0d (by omega : 0 < delta) hlpos hdl hlEq
     have hk2R : 2 * (delta : ℝ) ≤ k := by exact_mod_cast (show 2 * delta ≤ k by omega)
     have hl2R : 2 * (delta : ℝ) ≤ l := by exact_mod_cast hl2
     have hprod : 0 ≤ ((l : ℝ) - 2 * delta) * rho := mul_nonneg (by linarith) hr0
@@ -3513,7 +3513,7 @@ theorem even_prefix_return (delta h m k l : ℕ) (phi : ℝ)
     norm_num at hhi
     linarith
   have hlbig : delta ≤ l := Nat.le_of_dvd hlpos hdl
-  have hkbig : l ≤ k := return_k_ge_l (by omega) (by omega) hdk hdl (by linarith) hlo
+  have hkbig : l ≤ k := zz1e (by omega) (by omega) hdk hdl (by linarith) hlo
   by_cases hlEq : l = delta
   · obtain ⟨K, hK⟩ := hdk
     have hKR : (k : ℝ) = (delta : ℝ) * K := by exact_mod_cast hK
@@ -3553,7 +3553,7 @@ theorem even_prefix_return (delta h m k l : ℕ) (phi : ℝ)
       interval_cases delta <;> norm_num at hh <;> subst h <;> interval_cases m
       all_goals norm_num at hmBound
       all_goals norm_num
-  · have hl2 := multiple_two_le (by omega : 0 < delta) hlpos hdl hlEq
+  · have hl2 := zz0d (by omega : 0 < delta) hlpos hdl hlEq
     have hk2R : 2 * (delta : ℝ) ≤ k := by exact_mod_cast (show 2 * delta ≤ k by omega)
     have hl2R : 2 * (delta : ℝ) ≤ l := by exact_mod_cast hl2
     have hprod : 0 ≤ ((l : ℝ) - 2 * delta) * (2 * m + 1) := mul_nonneg (by linarith) (by positivity)
@@ -3565,7 +3565,7 @@ theorem even_prefix_return (delta h m k l : ℕ) (phi : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem period_lower_from_count (P g p b : ℕ) (beta : ℝ) (hb : 0 < beta)
+theorem zz08 (P g p b : ℕ) (beta : ℝ) (hb : 0 < beta)
     (hg : g ≤ b) (hdensity : (P : ℝ) * beta < g)
     (herr : |(p : ℝ) * beta - b| < beta) : P ≤ p := by
   by_contra hnot
@@ -3580,7 +3580,7 @@ theorem period_lower_from_count (P g p b : ℕ) (beta : ℝ) (hb : 0 < beta)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem no_uniform_BB_half_period (delta a : ℕ) (q : ℝ)
+theorem zz59 (delta a : ℕ) (q : ℝ)
     (hd : 3 ≤ delta) (hq0 : 0 < q)
     (hqlo : 1 < ((delta : ℝ) - 2) * q) (hqhi : ((delta : ℝ) - 1) * q < 2) :
     ¬ |(delta : ℝ) - (a : ℝ) * (1 + q)| < q := by
@@ -3651,7 +3651,7 @@ theorem BB_error_to_q (delta p a : ℕ) (alpha q : ℝ) (hq : 0 < q)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem uniform_prefix_short_parameters (delta h : ℕ) (phi q : ℝ)
+theorem zz14 (delta h : ℕ) (phi q : ℝ)
     (hd : 6 ≤ delta) (hh : h = delta / 2) (hp0 : 0 < phi) (hp1 : phi < 1)
     (hq0 : 0 < q) (hrel : ((h : ℝ) + phi) * q = 1) :
     1 < ((delta : ℝ) - 2) * q ∧ ((delta : ℝ) - 1) * q < 2 := by
@@ -3711,7 +3711,7 @@ theorem scaled_half_index (n m h k j : ℕ) (e : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_boundary_return (n m k : ℕ) (rho : ℝ)
+theorem zz6c (n m k : ℕ) (rho : ℝ)
     (hn : 4 ≤ n) (hm : m + 2 < n) (hrho : 0 ≤ rho)
     (hindex : k + (m + 1) * (8 * n - 4) = 4 * n * (2 * n - 1)) :
     ((4 * n + 1 : ℕ) : ℝ) * ((m : ℝ) + 1 + rho) ≤
@@ -3735,7 +3735,7 @@ theorem scaled_boundary_return (n m k : ℕ) (rho : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_residue_divisor (n h l K : ℕ) (hn : 1 ≤ n)
+theorem zz6b (n h l K : ℕ) (hn : 1 ≤ n)
     (hl : l = 4 * h) (hK : K = (n - 1) * l)
     (hmod : (((2 * n - 1 : ℕ) : ℤ) ∣ 3 * (K : ℤ) + ((n : ℤ) + 2) * l) ∨
       (((2 * n - 1 : ℕ) : ℤ) ∣ (K : ℤ))) : 2 * n - 1 ∣ h := by
@@ -3777,7 +3777,7 @@ theorem scaled_residue_divisor (n h l K : ℕ) (hn : 1 ≤ n)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_large_phase_return (n m k l : ℕ) (e rho : ℝ)
+theorem zz56 (n m k l : ℕ) (e rho : ℝ)
     (hn : 4 ≤ n) (hm : m + 2 < n) (hpos : 1 ≤ k + l) (hl4 : 4 ∣ l)
     (he : 2 / 3 ≤ e) (he1 : e < 1) (hrho : 0 ≤ rho)
     (hindex : 4 * n ∣ k + (m + 1) * l)
@@ -3822,7 +3822,7 @@ theorem scaled_large_phase_return (n m k l : ℕ) (e rho : ℝ)
         (((2 * n - 1 : ℕ) : ℤ) ∣ ((k + m * l : ℕ) : ℤ)) := by
       push_cast
       exact hmod
-    have hdvd := scaled_residue_divisor n h l (k + m * l) (by omega) hl hK hmod'
+    have hdvd := zz6b n h l (k + m * l) (by omega) hl hK hmod'
     have hbig := Nat.le_of_dvd hhpos hdvd
     have heq : h = 2 * n - 1 := by omega
     have hleq : l = 8 * n - 4 := by omega
@@ -3834,16 +3834,16 @@ theorem scaled_large_phase_return (n m k l : ℕ) (e rho : ℝ)
       rw [Nat.cast_sub hnat]
       norm_num
     rw [hcast]
-    exact scaled_boundary_return n m k rho hn hm hrho hindex'
+    exact zz6c n m k rho hn hm hrho hindex'
   · have hbig : 8 * n ≤ l := by omega
-    exact scaled_large_return n m k l e rho hn hm hbig he hrho hlo
+    exact zz7x n m k l e rho hn hm hbig he hrho hlo
 
 
 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem odd_ge_five_not_dvd_small (g : ℕ) (hg : 5 ≤ g) (hodd : Odd g) :
+theorem zz58 (g : ℕ) (hg : 5 ≤ g) (hodd : Odd g) :
     ¬g ∣ 2 ∧ ¬g ∣ 4 ∧ ¬g ∣ 6 := by
   have hn2 : ¬g ∣ 2 := by
     intro h
@@ -3865,7 +3865,7 @@ theorem odd_ge_five_not_dvd_small (g : ℕ) (hg : 5 ≤ g) (hodd : Odd g) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem half_odd_j_one_impossible (u k l : ℕ) (t : ℝ)
+theorem zz5a (u k l : ℕ) (t : ℝ)
     (hu : 4 ≤ u) (hodd : Odd (u + 1)) (hlEven : Even l)
     (ht0 : 0 < t) (ht1 : (u : ℝ) * t < 1)
     (hk : k = 2 * (u + 2))
@@ -3890,7 +3890,7 @@ theorem half_odd_j_one_impossible (u k l : ℕ) (t : ℝ)
   have hcases : l = 2 * u ∨ l = 2 * u + 2 ∨ l = 2 * u + 4 := by
     obtain ⟨h, hh⟩ := hlEven
     omega
-  obtain ⟨hn2, hn4, hn6⟩ := odd_ge_five_not_dvd_small (u + 1) (by omega) hodd
+  obtain ⟨hn2, hn4, hn6⟩ := zz58 (u + 1) (by omega) hodd
   have hsmall : ∀ z : ℤ, z = 2 ∨ z = -2 ∨ z = 4 ∨ z = -4 ∨ z = 6 ∨ z = -6 →
       ¬ ((u + 1 : ℕ) : ℤ) ∣ z := by
     intro z hz hd
@@ -3942,7 +3942,7 @@ theorem half_odd_j_one_impossible (u k l : ℕ) (t : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem half_odd_phase_return (u m k l : ℕ) (t rho : ℝ)
+theorem zz6q (u m k l : ℕ) (t rho : ℝ)
     (hu : 4 ≤ u) (hodd : Odd (u + 1)) (hm : m < 2)
     (hpos : 1 ≤ k + l) (hlEven : Even l)
     (ht0 : 0 < t) (ht1 : (u : ℝ) * t < 1)
@@ -4026,7 +4026,7 @@ theorem half_odd_phase_return (u m k l : ℕ) (t rho : ℝ)
     have hjne : j ≠ 1 := by
       intro heq
       have hk : k = 2 * (u + 2) := by dsimp [K] at hKJ; rw [heq] at hKJ; omega
-      exact half_odd_j_one_impossible u k l t hu hodd hlEven ht0 ht1 hk
+      exact zz5a u k l t hu hodd hlEven ht0 ht1 hk
         (by simpa using hmod) (by norm_num at hlo ⊢; exact hlo) (by norm_num at hhi ⊢; exact hhi)
     have hj2R : (2 : ℝ) ≤ j := by exact_mod_cast (show 2 ≤ j by omega)
     have hp : 0 ≤ ((l : ℝ) - 2) * (1 + rho) := mul_nonneg (by linarith) (by linarith)
@@ -4042,7 +4042,7 @@ theorem half_odd_phase_return (u m k l : ℕ) (t rho : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem six_return_multiples (k l : ℕ) (T : ℝ)
+theorem zz44 (k l : ℕ) (T : ℝ)
     (hpos : 1 ≤ k + l) (hk : 6 ∣ k) (hl : 6 ∣ l)
     (hT0 : 7 / 5 < T) (hT1 : T ≤ 9 / 2)
     (hlo : ((l : ℝ) - 1) * T - 1 < k)
@@ -4056,7 +4056,7 @@ theorem six_return_multiples (k l : ℕ) (T : ℝ)
     have hkR : (6 : ℝ) ≤ k := by exact_mod_cast hkbig
     linarith
   have hlbig : 6 ≤ l := Nat.le_of_dvd hlpos hl
-  have hkbig : l ≤ k := return_k_ge_l (by omega : 3 ≤ 6) (by omega) hk hl (by linarith) hlo
+  have hkbig : l ≤ k := zz1e (by omega : 3 ≤ 6) (by omega) hk hl (by linarith) hlo
   have hkpos : 0 < k := by omega
   have hkne : k ≠ 6 := by
     intro heq
@@ -4065,7 +4065,7 @@ theorem six_return_multiples (k l : ℕ) (T : ℝ)
     have hlR : (6 : ℝ) ≤ l := by exact_mod_cast hlbig
     have hprod : 0 ≤ ((l : ℝ) - 6) * T := mul_nonneg (by linarith) (by linarith)
     nlinarith
-  exact ⟨multiple_two_le (by norm_num : 0 < 6) hkpos hk hkne, hlbig⟩
+  exact ⟨zz0d (by norm_num : 0 < 6) hkpos hk hkne, hlbig⟩
 
 
 set_option maxHeartbeats 200000 in
@@ -4079,7 +4079,7 @@ theorem twelve_tail_return (m k l : ℕ) (phi rho : ℝ)
   have hm1 : m ≤ 1 := by omega
   have hmR : (m : ℝ) ≤ 1 := by exact_mod_cast hm1
   have hm0R : (0 : ℝ) ≤ m := by positivity
-  obtain ⟨hkbig, hlbig⟩ := six_return_multiples k l (2 - (m : ℝ) + phi)
+  obtain ⟨hkbig, hlbig⟩ := zz44 k l (2 - (m : ℝ) + phi)
     hpos hk hl (by linarith) (by linarith) hlo hhi
   have hkR : (12 : ℝ) ≤ k := by exact_mod_cast hkbig
   have hlR : (6 : ℝ) ≤ l := by exact_mod_cast hlbig
@@ -4095,7 +4095,7 @@ theorem twelve_tail_return (m k l : ℕ) (phi rho : ℝ)
       rw [heq] at hhi
       norm_num at hhi
       linarith
-    have hl12 := multiple_two_le (by norm_num : 0 < 6) (by omega : 0 < l) hl hlne
+    have hl12 := zz0d (by norm_num : 0 < 6) (by omega : 0 < l) hl hlne
     have hl12R : (12 : ℝ) ≤ l := by exact_mod_cast hl12
     have hprod : 0 ≤ ((l : ℝ) - 12) * (1 + rho) :=
       mul_nonneg (by linarith) (by linarith)
@@ -4105,7 +4105,7 @@ theorem twelve_tail_return (m k l : ℕ) (phi rho : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem twelve_prefix_return (m k l : ℕ) (phi : ℝ)
+theorem zz72 (m k l : ℕ) (phi : ℝ)
     (hm : m < 3) (hpos : 1 ≤ k + l) (hk : 6 ∣ k) (hl : 6 ∣ l)
     (hp0 : 2 / 5 < phi) (hp1 : phi < 1 / 2)
     (hlo : ((l : ℝ) - 1) * (3 - (m : ℝ) + phi) - 1 < k)
@@ -4113,7 +4113,7 @@ theorem twelve_prefix_return (m k l : ℕ) (phi : ℝ)
     10 * (2 * (m : ℝ) + 1) ≤ 2 * (k : ℝ) + l * (2 * m + 1) := by
   have hmR : (m : ℝ) ≤ 2 := by exact_mod_cast (show m ≤ 2 by omega)
   have hm0 : (0 : ℝ) ≤ m := by positivity
-  obtain ⟨hkbig, hlbig⟩ := six_return_multiples k l (3 - (m : ℝ) + phi)
+  obtain ⟨hkbig, hlbig⟩ := zz44 k l (3 - (m : ℝ) + phi)
     hpos hk hl (by linarith) (by linarith) hlo hhi
   have hkR : (12 : ℝ) ≤ k := by exact_mod_cast hkbig
   have hlR : (6 : ℝ) ≤ l := by exact_mod_cast hlbig
@@ -4193,16 +4193,16 @@ theorem Bval_two (u : ℕ) : Bval u 2 = ((u : ℤ) + 2) * ((u : ℤ) + 3) + 1 :=
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem Bval_recurrence (u n : ℕ) :
+theorem zz6y (u n : ℕ) :
     Bval u (n + 2) = (digits u (n + 2) : ℤ) * Bval u (n + 1) + Bval u n := by
   unfold Bval
-  rw [convQ_succ, convP_succ, convQPrev_succ, convPPrev_succ]
+  rw [convQ_succ, convP_succ, zz0h, zz15]
   push_cast
   ring
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem tail_digit_cast {R : Type*} [Ring R] (u n : ℕ) :
+theorem zz6w {R : Type*} [Ring R] (u n : ℕ) :
     (digits u (n + 3) : R) = if n % 2 = 0 then (u : R) else 2 := by
   have hn0 : n + 3 ≠ 0 := by omega
   have hn1 : n + 3 ≠ 1 := by omega
@@ -4231,9 +4231,9 @@ theorem family_B_mod_g (u n : ℕ) :
   | succ n ih =>
     rw [tableEight_step]
     apply Prod.ext
-    · have hrec := congrArg (fun z : ℤ => (z : ZMod (u + 1))) (Bval_recurrence u (n + 1))
+    · have hrec := congrArg (fun z : ℤ => (z : ZMod (u + 1))) (zz6y u (n + 1))
       push_cast at hrec
-      have hcoef := tail_digit_cast (R := ZMod (u + 1)) u n
+      have hcoef := zz6w (R := ZMod (u + 1)) u n
       rw [hU] at hcoef
       have hfst := congrArg Prod.fst ih
       have hsnd := congrArg Prod.snd ih
@@ -4260,9 +4260,9 @@ theorem family_B_mod_delta (u n : ℕ) :
   | succ n ih =>
     rw [tableFour_step]
     apply Prod.ext
-    · have hrec := congrArg (fun z : ℤ => (z : ZMod (u + 2))) (Bval_recurrence u (n + 1))
+    · have hrec := congrArg (fun z : ℤ => (z : ZMod (u + 2))) (zz6y u (n + 1))
       push_cast at hrec
-      have hcoef := tail_digit_cast (R := ZMod (u + 2)) u n
+      have hcoef := zz6w (R := ZMod (u + 2)) u n
       rw [hU] at hcoef
       have hfst := congrArg Prod.fst ih
       have hsnd := congrArg Prod.snd ih
@@ -4427,7 +4427,7 @@ namespace D7BalancedCF
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem divided_B_lattice (r d g k l m a b : ℕ) (B Bp : ℤ) (hr : 0 < r)
+theorem zz5z (r d g k l m a b : ℕ) (B Bp : ℤ) (hr : 0 < r)
     (hk : k = r * a) (hl : l = r * b)
     (hdiv : (((r * d * g : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) * B + (l : ℤ) * Bp) :
     (((d * g : ℕ) : ℤ)) ∣ ((a : ℤ) + m * b) * B + (b : ℤ) * Bp := by
@@ -4442,7 +4442,7 @@ theorem divided_B_lattice (r d g k l m a b : ℕ) (B Bp : ℤ) (hr : 0 < r)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem residue_linear_map (d : ℕ) (A L B Bp x y : ℤ)
+theorem zz00 (d : ℕ) (A L B Bp x y : ℤ)
     (hdiv : (d : ℤ) ∣ A * B + L * Bp)
     (hB : (B : ZMod d) = x) (hBp : (Bp : ZMod d) = y) : (d : ℤ) ∣ A * x + L * y := by
   apply (ZMod.intCast_zmod_eq_zero_iff_dvd _ d).mp
@@ -4453,7 +4453,7 @@ theorem residue_linear_map (d : ℕ) (A L B Bp x y : ℤ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem doubled_divisor (d : ℕ) (X : ℤ) (h : (d : ℤ) ∣ X) :
+theorem zz0r (d : ℕ) (X : ℤ) (h : (d : ℤ) ∣ X) :
     (((2 * d : ℕ) : ℤ)) ∣ 2 * X := by
   obtain ⟨z, hz⟩ := h
   refine ⟨z, ?_⟩
@@ -4463,7 +4463,7 @@ theorem doubled_divisor (d : ℕ) (X : ℤ) (h : (d : ℤ) ∣ X) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem family_return_residues (u s m k l : ℕ) (hk2 : 2 ∣ k) (hl2 : 2 ∣ l)
+theorem zz6h (u s m k l : ℕ) (hk2 : 2 ∣ k) (hl2 : 2 ∣ l)
     (hdiv : (((2 * (u + 2) * (u + 1) : ℕ) : ℤ)) ∣
       ((k : ℤ) + m * l) * Bval u (s + 2) + (l : ℤ) * Bval u (s + 1)) :
     if s % 2 = 0 then
@@ -4476,7 +4476,7 @@ theorem family_return_residues (u s m k l : ℕ) (hk2 : 2 ∣ k) (hl2 : 2 ∣ l)
          (((u + 1 : ℕ) : ℤ)) ∣ -2 * ((k : ℤ) + m * l) + l) := by
   obtain ⟨a, hka⟩ := hk2
   obtain ⟨b, hlb⟩ := hl2
-  have hsmall := divided_B_lattice 2 (u + 2) (u + 1) k l m a b (Bval u (s + 2)) (Bval u (s + 1))
+  have hsmall := zz5z 2 (u + 2) (u + 1) k l m a b (Bval u (s + 2)) (Bval u (s + 1))
     (by norm_num) hka hlb hdiv
   have hd : (((u + 2 : ℕ) : ℤ)) ∣ ((a : ℤ) + m * b) * Bval u (s + 2) + (b : ℤ) * Bval u (s + 1) :=
     dvd_trans (show (((u + 2 : ℕ) : ℤ)) ∣ (((u + 2) * (u + 1) : ℕ) : ℤ) from
@@ -4499,18 +4499,18 @@ theorem family_return_residues (u s m k l : ℕ) (hk2 : 2 ∣ k) (hl2 : 2 ∣ l)
   · norm_num at hfour
     norm_num [tableFour, tableEight, hfour, hres] at hdC hdP hgC hgP
     rw [if_pos (by omega)]
-    have hdMap := residue_linear_map (u + 2) ((a : ℤ) + m * b) b
+    have hdMap := zz00 (u + 2) ((a : ℤ) + m * b) b
       (Bval u (s + 2)) (Bval u (s + 1)) (1) (1) hd (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdP)
     have hdEq : (((a : ℤ) + m * b) * (1) + (b : ℤ) * (1)) = ((a : ℤ) + m * b) + b := by ring
     rw [hdEq] at hdMap
     have hdPos : (((u + 2 : ℕ) : ℤ)) ∣ ((a : ℤ) + m * b) + b := hdMap
-    have hIndex := doubled_divisor (u + 2) (((a : ℤ) + m * b) + b) hdPos
+    have hIndex := zz0r (u + 2) (((a : ℤ) + m * b) + b) hdPos
     have hIndexEq : 2 * (((a : ℤ) + m * b) + b) = (k : ℤ) + ((m : ℤ) + 1) * l := by
       rw [hka, hlb]
       push_cast
       ring
     rw [hIndexEq] at hIndex
-    have hgMap := residue_linear_map (u + 1) ((k : ℤ) + m * l) l
+    have hgMap := zz00 (u + 1) ((k : ℤ) + m * l) l
       (Bval u (s + 2)) (Bval u (s + 1)) (3) (2) hg (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgP)
     have hgEq : (((k : ℤ) + m * l) * (3) + (l : ℤ) * (2)) = 3 * ((k : ℤ) + m * l) + 2 * l := by ring
     rw [hgEq] at hgMap
@@ -4518,18 +4518,18 @@ theorem family_return_residues (u s m k l : ℕ) (hk2 : 2 ∣ k) (hl2 : 2 ∣ l)
   · norm_num at hfour
     norm_num [tableFour, tableEight, hfour, hres] at hdC hdP hgC hgP
     rw [if_neg (by omega)]
-    have hdMap := residue_linear_map (u + 2) ((a : ℤ) + m * b) b
+    have hdMap := zz00 (u + 2) ((a : ℤ) + m * b) b
       (Bval u (s + 2)) (Bval u (s + 1)) (-1) (1) hd (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdP)
     have hdEq : (((a : ℤ) + m * b) * (-1) + (b : ℤ) * (1)) = -(((a : ℤ) + m * b) - b) := by ring
     rw [hdEq] at hdMap
     have hdPos : (((u + 2 : ℕ) : ℤ)) ∣ ((a : ℤ) + m * b) - b := (dvd_neg.mp hdMap)
-    have hIndex := doubled_divisor (u + 2) (((a : ℤ) + m * b) - b) hdPos
+    have hIndex := zz0r (u + 2) (((a : ℤ) + m * b) - b) hdPos
     have hIndexEq : 2 * (((a : ℤ) + m * b) - b) = ((k : ℤ) + m * l) - l := by
       rw [hka, hlb]
       push_cast
       ring
     rw [hIndexEq] at hIndex
-    have hgMap := residue_linear_map (u + 1) ((k : ℤ) + m * l) l
+    have hgMap := zz00 (u + 1) ((k : ℤ) + m * l) l
       (Bval u (s + 2)) (Bval u (s + 1)) (-1) (3) hg (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgP)
     have hgEq : (((k : ℤ) + m * l) * (-1) + (l : ℤ) * (3)) = -((k : ℤ) + m * l) + 3 * l := by ring
     rw [hgEq] at hgMap
@@ -4537,18 +4537,18 @@ theorem family_return_residues (u s m k l : ℕ) (hk2 : 2 ∣ k) (hl2 : 2 ∣ l)
   · norm_num at hfour
     norm_num [tableFour, tableEight, hfour, hres] at hdC hdP hgC hgP
     rw [if_pos (by omega)]
-    have hdMap := residue_linear_map (u + 2) ((a : ℤ) + m * b) b
+    have hdMap := zz00 (u + 2) ((a : ℤ) + m * b) b
       (Bval u (s + 2)) (Bval u (s + 1)) (-1) (-1) hd (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdP)
     have hdEq : (((a : ℤ) + m * b) * (-1) + (b : ℤ) * (-1)) = -(((a : ℤ) + m * b) + b) := by ring
     rw [hdEq] at hdMap
     have hdPos : (((u + 2 : ℕ) : ℤ)) ∣ ((a : ℤ) + m * b) + b := (dvd_neg.mp hdMap)
-    have hIndex := doubled_divisor (u + 2) (((a : ℤ) + m * b) + b) hdPos
+    have hIndex := zz0r (u + 2) (((a : ℤ) + m * b) + b) hdPos
     have hIndexEq : 2 * (((a : ℤ) + m * b) + b) = (k : ℤ) + ((m : ℤ) + 1) * l := by
       rw [hka, hlb]
       push_cast
       ring
     rw [hIndexEq] at hIndex
-    have hgMap := residue_linear_map (u + 1) ((k : ℤ) + m * l) l
+    have hgMap := zz00 (u + 1) ((k : ℤ) + m * l) l
       (Bval u (s + 2)) (Bval u (s + 1)) (1) (-1) hg (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgP)
     have hgEq : (((k : ℤ) + m * l) * (1) + (l : ℤ) * (-1)) = ((k : ℤ) + m * l) - l := by ring
     rw [hgEq] at hgMap
@@ -4556,18 +4556,18 @@ theorem family_return_residues (u s m k l : ℕ) (hk2 : 2 ∣ k) (hl2 : 2 ∣ l)
   · norm_num at hfour
     norm_num [tableFour, tableEight, hfour, hres] at hdC hdP hgC hgP
     rw [if_neg (by omega)]
-    have hdMap := residue_linear_map (u + 2) ((a : ℤ) + m * b) b
+    have hdMap := zz00 (u + 2) ((a : ℤ) + m * b) b
       (Bval u (s + 2)) (Bval u (s + 1)) (1) (-1) hd (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdP)
     have hdEq : (((a : ℤ) + m * b) * (1) + (b : ℤ) * (-1)) = ((a : ℤ) + m * b) - b := by ring
     rw [hdEq] at hdMap
     have hdPos : (((u + 2 : ℕ) : ℤ)) ∣ ((a : ℤ) + m * b) - b := hdMap
-    have hIndex := doubled_divisor (u + 2) (((a : ℤ) + m * b) - b) hdPos
+    have hIndex := zz0r (u + 2) (((a : ℤ) + m * b) - b) hdPos
     have hIndexEq : 2 * (((a : ℤ) + m * b) - b) = ((k : ℤ) + m * l) - l := by
       rw [hka, hlb]
       push_cast
       ring
     rw [hIndexEq] at hIndex
-    have hgMap := residue_linear_map (u + 1) ((k : ℤ) + m * l) l
+    have hgMap := zz00 (u + 1) ((k : ℤ) + m * l) l
       (Bval u (s + 2)) (Bval u (s + 1)) (-2) (1) hg (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgP)
     have hgEq : (((k : ℤ) + m * l) * (-2) + (l : ℤ) * (1)) = -2 * ((k : ℤ) + m * l) + l := by ring
     rw [hgEq] at hgMap
@@ -4575,18 +4575,18 @@ theorem family_return_residues (u s m k l : ℕ) (hk2 : 2 ∣ k) (hl2 : 2 ∣ l)
   · norm_num at hfour
     norm_num [tableFour, tableEight, hfour, hres] at hdC hdP hgC hgP
     rw [if_pos (by omega)]
-    have hdMap := residue_linear_map (u + 2) ((a : ℤ) + m * b) b
+    have hdMap := zz00 (u + 2) ((a : ℤ) + m * b) b
       (Bval u (s + 2)) (Bval u (s + 1)) (1) (1) hd (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdP)
     have hdEq : (((a : ℤ) + m * b) * (1) + (b : ℤ) * (1)) = ((a : ℤ) + m * b) + b := by ring
     rw [hdEq] at hdMap
     have hdPos : (((u + 2 : ℕ) : ℤ)) ∣ ((a : ℤ) + m * b) + b := hdMap
-    have hIndex := doubled_divisor (u + 2) (((a : ℤ) + m * b) + b) hdPos
+    have hIndex := zz0r (u + 2) (((a : ℤ) + m * b) + b) hdPos
     have hIndexEq : 2 * (((a : ℤ) + m * b) + b) = (k : ℤ) + ((m : ℤ) + 1) * l := by
       rw [hka, hlb]
       push_cast
       ring
     rw [hIndexEq] at hIndex
-    have hgMap := residue_linear_map (u + 1) ((k : ℤ) + m * l) l
+    have hgMap := zz00 (u + 1) ((k : ℤ) + m * l) l
       (Bval u (s + 2)) (Bval u (s + 1)) (-3) (-2) hg (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgP)
     have hgEq : (((k : ℤ) + m * l) * (-3) + (l : ℤ) * (-2)) = -(3 * ((k : ℤ) + m * l) + 2 * l) := by ring
     rw [hgEq] at hgMap
@@ -4594,18 +4594,18 @@ theorem family_return_residues (u s m k l : ℕ) (hk2 : 2 ∣ k) (hl2 : 2 ∣ l)
   · norm_num at hfour
     norm_num [tableFour, tableEight, hfour, hres] at hdC hdP hgC hgP
     rw [if_neg (by omega)]
-    have hdMap := residue_linear_map (u + 2) ((a : ℤ) + m * b) b
+    have hdMap := zz00 (u + 2) ((a : ℤ) + m * b) b
       (Bval u (s + 2)) (Bval u (s + 1)) (-1) (1) hd (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdP)
     have hdEq : (((a : ℤ) + m * b) * (-1) + (b : ℤ) * (1)) = -(((a : ℤ) + m * b) - b) := by ring
     rw [hdEq] at hdMap
     have hdPos : (((u + 2 : ℕ) : ℤ)) ∣ ((a : ℤ) + m * b) - b := (dvd_neg.mp hdMap)
-    have hIndex := doubled_divisor (u + 2) (((a : ℤ) + m * b) - b) hdPos
+    have hIndex := zz0r (u + 2) (((a : ℤ) + m * b) - b) hdPos
     have hIndexEq : 2 * (((a : ℤ) + m * b) - b) = ((k : ℤ) + m * l) - l := by
       rw [hka, hlb]
       push_cast
       ring
     rw [hIndexEq] at hIndex
-    have hgMap := residue_linear_map (u + 1) ((k : ℤ) + m * l) l
+    have hgMap := zz00 (u + 1) ((k : ℤ) + m * l) l
       (Bval u (s + 2)) (Bval u (s + 1)) (1) (-3) hg (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgP)
     have hgEq : (((k : ℤ) + m * l) * (1) + (l : ℤ) * (-3)) = -(-((k : ℤ) + m * l) + 3 * l) := by ring
     rw [hgEq] at hgMap
@@ -4613,18 +4613,18 @@ theorem family_return_residues (u s m k l : ℕ) (hk2 : 2 ∣ k) (hl2 : 2 ∣ l)
   · norm_num at hfour
     norm_num [tableFour, tableEight, hfour, hres] at hdC hdP hgC hgP
     rw [if_pos (by omega)]
-    have hdMap := residue_linear_map (u + 2) ((a : ℤ) + m * b) b
+    have hdMap := zz00 (u + 2) ((a : ℤ) + m * b) b
       (Bval u (s + 2)) (Bval u (s + 1)) (-1) (-1) hd (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdP)
     have hdEq : (((a : ℤ) + m * b) * (-1) + (b : ℤ) * (-1)) = -(((a : ℤ) + m * b) + b) := by ring
     rw [hdEq] at hdMap
     have hdPos : (((u + 2 : ℕ) : ℤ)) ∣ ((a : ℤ) + m * b) + b := (dvd_neg.mp hdMap)
-    have hIndex := doubled_divisor (u + 2) (((a : ℤ) + m * b) + b) hdPos
+    have hIndex := zz0r (u + 2) (((a : ℤ) + m * b) + b) hdPos
     have hIndexEq : 2 * (((a : ℤ) + m * b) + b) = (k : ℤ) + ((m : ℤ) + 1) * l := by
       rw [hka, hlb]
       push_cast
       ring
     rw [hIndexEq] at hIndex
-    have hgMap := residue_linear_map (u + 1) ((k : ℤ) + m * l) l
+    have hgMap := zz00 (u + 1) ((k : ℤ) + m * l) l
       (Bval u (s + 2)) (Bval u (s + 1)) (-1) (1) hg (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgP)
     have hgEq : (((k : ℤ) + m * l) * (-1) + (l : ℤ) * (1)) = -(((k : ℤ) + m * l) - l) := by ring
     rw [hgEq] at hgMap
@@ -4632,18 +4632,18 @@ theorem family_return_residues (u s m k l : ℕ) (hk2 : 2 ∣ k) (hl2 : 2 ∣ l)
   · norm_num at hfour
     norm_num [tableFour, tableEight, hfour, hres] at hdC hdP hgC hgP
     rw [if_neg (by omega)]
-    have hdMap := residue_linear_map (u + 2) ((a : ℤ) + m * b) b
+    have hdMap := zz00 (u + 2) ((a : ℤ) + m * b) b
       (Bval u (s + 2)) (Bval u (s + 1)) (1) (-1) hd (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hdP)
     have hdEq : (((a : ℤ) + m * b) * (1) + (b : ℤ) * (-1)) = ((a : ℤ) + m * b) - b := by ring
     rw [hdEq] at hdMap
     have hdPos : (((u + 2 : ℕ) : ℤ)) ∣ ((a : ℤ) + m * b) - b := hdMap
-    have hIndex := doubled_divisor (u + 2) (((a : ℤ) + m * b) - b) hdPos
+    have hIndex := zz0r (u + 2) (((a : ℤ) + m * b) - b) hdPos
     have hIndexEq : 2 * (((a : ℤ) + m * b) - b) = ((k : ℤ) + m * l) - l := by
       rw [hka, hlb]
       push_cast
       ring
     rw [hIndexEq] at hIndex
-    have hgMap := residue_linear_map (u + 1) ((k : ℤ) + m * l) l
+    have hgMap := zz00 (u + 1) ((k : ℤ) + m * l) l
       (Bval u (s + 2)) (Bval u (s + 1)) (2) (-1) hg (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgC) (by simpa only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_natCast, Int.cast_ofNat, Int.cast_one, Int.cast_zero] using hgP)
     have hgEq : (((k : ℤ) + m * l) * (2) + (l : ℤ) * (-1)) = -(-2 * ((k : ℤ) + m * l) + l) := by ring
     rw [hgEq] at hgMap
@@ -4655,43 +4655,43 @@ namespace D7BalancedCF
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem convQ_digit_lower (a : ℕ → ℕ) {n : ℕ} (hn : 1 ≤ n) :
+theorem zz60 (a : ℕ → ℕ) {n : ℕ} (hn : 1 ≤ n) :
     a n * convQPrev a n ≤ convQ a n := by
   cases n with
   | zero => omega
   | succ n =>
-    rw [convQPrev_succ, convQ_succ]
+    rw [zz0h, convQ_succ]
     omega
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem family_complete_quotient {u n : ℕ} (hu : 4 ≤ u) (hn : 1 ≤ n) :
+theorem zz5k {u n : ℕ} (hu : 4 ≤ u) (hn : 1 ≤ n) :
     eta (digits u) (slope u) (n - 1) / eta (digits u) (slope u) n =
       (digits u (n + 1) : ℝ) + ratio u n :=
-  complete_quotient_of_step (eta_ratio hu) hn ((family_error_scales hu).positive n)
+  zz0b (eta_ratio hu) hn ((zz4m hu).positive n)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem family_tail_product {u : ℕ} (hu : 4 ≤ u) : (u : ℝ) * tailInv u < 1 := by
-  obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, ht, he, hq, ha⟩ := parameter_relations hu
-  have he0 := (epsilon_bounds (by omega : 1 ≤ u)).1
+theorem zz4l {u : ℕ} (hu : 4 ≤ u) : (u : ℝ) * tailInv u < 1 := by
+  obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, ht, he, hq, ha⟩ := zz09 hu
+  have he0 := (zz2j (by omega : 1 ≤ u)).1
   have hp : 0 < epsilon u * tailInv u := mul_pos he0 ht0
   nlinarith only [ht, hp]
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem family_lattice_bound (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
+theorem zz7m (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
     LatticeBound (digits u) (slope u) (2 * u + 3) 2 (2 * (u + 2) * (u + 1)) := by
   intro n m k l hn hm hpos hA hB hlo hhi
-  have haCF := digits_positive hu
-  have hdiv := return_coefficients_divisible (digits u) n m k l 2 (2 * (u + 2) * (u + 1))
+  have haCF := zz6x hu
+  have hdiv := zz0a (digits u) n m k l 2 (2 * (u + 2) * (u + 1))
     ⟨(u + 2) * (u + 1), by ring⟩ hA hB
   have hQpos := convQ_pos haCF n
   have hQR : (0 : ℝ) < convQ (digits u) n := by exact_mod_cast hQpos
   have hr0 : 0 ≤ (convQPrev (digits u) n : ℝ) / convQ (digits u) n := div_nonneg (by positivity) (le_of_lt hQR)
   have hr1 : (convQPrev (digits u) n : ℝ) / convQ (digits u) n ≤ 1 := by
     apply (div_le_iff₀ hQR).mpr
-    have h := (convQPrev_bounds haCF hn).2
+    have h := (zz12 haCF hn).2
     simpa only [one_mul] using (show (convQPrev (digits u) n : ℝ) ≤ convQ (digits u) n from by exact_mod_cast h)
   have hprev : (convQPrev (digits u) n : ℤ) - convPPrev (digits u) n = Bval u (n - 1) := by
     cases n with
@@ -4707,7 +4707,7 @@ theorem family_lattice_bound (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
       unfold Bval
       ring
     rwa [heq] at hB
-  have hCQ := family_complete_quotient hu hn
+  have hCQ := zz5k hu hn
   by_cases hn1 : n = 1
   · subst n
     let d := u + 2
@@ -4759,9 +4759,9 @@ theorem family_lattice_bound (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
     have hFHi : (K : ℝ) - d * l < tailInv u * ((l : ℝ) + 1) + d - m + 1 := by
       linear_combination hhi + hKR
     have htprod : ((d : ℝ) - 2) * tailInv u < 1 := by
-      simpa [d] using family_tail_product hu
+      simpa [d] using zz4l hu
     have hret := D7BalancedArithmetic.half_prefix_return d m K l v (tailInv u) hd hmD hvpos
-      hKeven hleven (parameter_relations hu).1 htprod hBR hFLo hFHi
+      hKeven hleven (zz09 hu).1 htprod hBR hFLo hFHi
     rw [hQ, hP]
     have hlenPos : 2 ≤ (m + 1) * (u + 4) + 1 := by
       have hp : 0 < (m + 1) * (u + 4) := Nat.mul_pos (by omega) (by omega)
@@ -4788,7 +4788,7 @@ theorem family_lattice_bound (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
     subst n
     have hprevIdx : s + 2 - 1 = s + 1 := by omega
     rw [hprevIdx] at hBgroup
-    have hres := family_return_residues u s m k l hdiv.1 hdiv.2 hBgroup
+    have hres := zz6h u s m k l hdiv.1 hdiv.2 hBgroup
     by_cases hsEven : s % 2 = 0
     · rw [if_pos hsEven] at hres
       have hnext : digits u (s + 2 + 1) = u := by
@@ -4813,15 +4813,15 @@ theorem family_lattice_bound (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
         norm_num at hindex hhi
         have hkbig := Nat.le_of_dvd (by omega : 0 < k) hindex
         have hkR : 2 * ((u : ℝ) + 2) ≤ k := by exact_mod_cast hkbig
-        have he := (epsilon_bounds (by omega : 1 ≤ u)).2.1
+        have he := (zz2j (by omega : 1 ≤ u)).2.1
         have hm0 : (0 : ℝ) ≤ m := by positivity
         linarith
       have hleven : Even l := by obtain ⟨b, hb⟩ := hdiv.2; exact ⟨b, by omega⟩
-      obtain ⟨he0, he1, heq⟩ := epsilon_bounds (by omega : 1 ≤ u)
-      have hret := D7BalancedArithmetic.half_even_phase_return u m k l (epsilon u)
+      obtain ⟨he0, he1, heq⟩ := zz2j (by omega : 1 ≤ u)
+      have hret := D7BalancedArithmetic.zz6d u m k l (epsilon u)
         ((convQPrev (digits u) (s + 2) : ℝ) / convQ (digits u) (s + 2)) hu hodd hmU
         (by obtain ⟨b, hb⟩ := hdiv.2; omega) hleven he0 he1 heq hr0 hr1 hindex hres.2 (by convert hlo using 1 <;> ring) (by convert hhi using 1 <;> ring)
-      exact factor_bound_of_normalized (2 * u + 3) m k l (convQ (digits u) (s + 2))
+      exact zz02 (2 * u + 3) m k l (convQ (digits u) (s + 2))
         (convQPrev (digits u) (s + 2)) hQpos hret
     · rw [if_neg hsEven] at hres
       have hnext : digits u (s + 2 + 1) = 2 := by
@@ -4844,17 +4844,17 @@ theorem family_lattice_bound (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
         have h2 : s + 2 ≠ 2 := by omega
         have hp : (s + 2) % 2 ≠ 0 := by omega
         simp only [digits, if_neg h0, if_neg h1, if_neg h2, if_neg hp]
-      have hQbound := convQ_digit_lower (digits u) (n := s + 2) (by omega)
+      have hQbound := zz60 (digits u) (n := s + 2) (by omega)
       rw [hcur] at hQbound
       have hRhoU : (u : ℝ) * ((convQPrev (digits u) (s + 2) : ℝ) / convQ (digits u) (s + 2)) ≤ 1 := by
         rw [← mul_div_assoc]
         apply (div_le_iff₀ hQR).mpr
         simpa only [one_mul] using (show (u : ℝ) * convQPrev (digits u) (s + 2) ≤ convQ (digits u) (s + 2) from by exact_mod_cast hQbound)
       have hleven : Even l := by obtain ⟨b, hb⟩ := hdiv.2; exact ⟨b, by omega⟩
-      have hret := D7BalancedArithmetic.half_odd_phase_return u m k l (tailInv u)
+      have hret := D7BalancedArithmetic.zz6q u m k l (tailInv u)
         ((convQPrev (digits u) (s + 2) : ℝ) / convQ (digits u) (s + 2)) hu hodd hmTwo hpos hleven
-        (parameter_relations hu).1 (family_tail_product hu) hr0 hRhoU hres.1 hres.2 (by convert hlo using 1 <;> ring) (by convert hhi using 1 <;> ring)
-      exact factor_bound_of_normalized (2 * u + 3) m k l (convQ (digits u) (s + 2))
+        (zz09 hu).1 (zz4l hu) hr0 hRhoU hres.1 hres.2 (by convert hlo using 1 <;> ring) (by convert hhi using 1 <;> ring)
+      exact zz02 (2 * u + 3) m k l (convQ (digits u) (s + 2))
         (convQPrev (digits u) (s + 2)) hQpos hret
 
 end D7BalancedCF
@@ -4901,7 +4901,7 @@ instance (D M b bp digit : ℕ) (lo hi rlo rhi : ℤ) (k l m : ℕ) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem lower_excluded_false (lo : ℤ) (k l m : ℕ) (T : ℝ)
+theorem zz46 (lo : ℤ) (k l m : ℕ) (T : ℝ)
     (hT : (lo : ℝ) ≤ (den : ℝ) * T)
     (hlo : ((l : ℝ) - 1) * (T - m) - 1 < k)
     (hc : LowerExcluded lo k l m) : False := by
@@ -4916,7 +4916,7 @@ theorem lower_excluded_false (lo : ℤ) (k l m : ℕ) (T : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem upper_excluded_false (hi : ℤ) (k l m : ℕ) (T : ℝ)
+theorem zz40 (hi : ℤ) (k l m : ℕ) (T : ℝ)
     (hT : (den : ℝ) * T ≤ hi)
     (hhi : (k : ℝ) < ((l : ℝ) + 1) * (T - m) + 1)
     (hc : UpperExcluded hi k l m) : False := by
@@ -4937,8 +4937,8 @@ theorem small_sound (D M Q P b bp digit : ℕ) (lo hi : ℤ) (k l m : ℕ) (T : 
     (hhi : (k : ℝ) < ((l : ℝ) + 1) * (T - m) + 1) :
     D * ((m + 1) * Q + P - 2) ≤ k * Q + l * (m * Q + P) := by
   rcases hcert hm hpos hmod with h | h | h
-  · exact False.elim (lower_excluded_false lo k l m T hTlo hlo h)
-  · exact False.elim (upper_excluded_false hi k l m T hThi hhi h)
+  · exact False.elim (zz46 lo k l m T hTlo hlo h)
+  · exact False.elim (zz40 hi k l m T hThi hhi h)
   · exact h
 
 set_option maxHeartbeats 200000 in
@@ -4952,8 +4952,8 @@ theorem large_sound (D M b bp digit : ℕ) (lo hi rlo rhi : ℤ) (k l m : ℕ) (
     (hhi : (k : ℝ) < ((l : ℝ) + 1) * (T - m) + 1) :
     (D : ℝ) * ((m : ℝ) + 1 + rho) ≤ (k : ℝ) + l * ((m : ℝ) + rho) := by
   rcases hcert hm hpos hmod with h | h | h
-  · exact False.elim (lower_excluded_false lo k l m T hTlo hlo h)
-  · exact False.elim (upper_excluded_false hi k l m T hThi hhi h)
+  · exact False.elim (zz46 lo k l m T hTlo hlo h)
+  · exact False.elim (zz40 hi k l m T hThi hhi h)
   · by_cases hDl : D ≤ l
     · rw [if_pos hDl] at h
       have hcR : 0 ≤ (den : ℝ) * ((k : ℝ) + ((l : ℝ) - D) * m - D) + ((l : ℝ) - D) * rlo := by
@@ -4975,7 +4975,7 @@ theorem large_sound (D M b bp digit : ℕ) (lo hi rlo rhi : ℤ) (k l m : ℕ) (
 /- Pure integer interval propagation for denominator ratios. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem rho_interval_step (Q P a lo hi lo' hi' : ℕ)
+theorem zz5s (Q P a lo hi lo' hi' : ℕ)
     (hlo : lo * Q ≤ den * P) (hhi : den * P ≤ hi * Q)
     (hc0 : lo' * (a * den + hi) ≤ den ^ 2)
     (hc1 : den ^ 2 ≤ hi' * (a * den + lo)) :
@@ -5500,7 +5500,7 @@ theorem state13_succ_mod (s : ℕ) : state13 ((s % 16 + 1) % 16) = state13 (s + 
   simp only [state13, heq]
 set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 100000 in
-theorem state13_step_finite : ∀ s : Fin 16,
+theorem zz7u : ∀ s : Fin 16,
     let c := state13 s.val
     let z := state13 ((s.val + 1) % 16)
     ((z.b : ZMod 84), (z.bp : ZMod 84)) =
@@ -5586,7 +5586,7 @@ noncomputable def fifteenRatio (j : ℕ) : ℝ :=
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_r_facts :
+theorem zz1n :
     632993 / 1000000 < elevenR ∧ elevenR < 632994 / 1000000 ∧
       3 * elevenR ^ 2 + 6 * elevenR - 5 = 0 := by
   have hs := Real.sq_sqrt (show (0 : ℝ) ≤ 6 by norm_num)
@@ -5598,7 +5598,7 @@ theorem eleven_r_facts :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_r_facts :
+theorem zz1a :
     366025 / 1000000 < fifteenR ∧ fifteenR < 366026 / 1000000 ∧
       2 * fifteenR ^ 2 + 2 * fifteenR - 1 = 0 := by
   have hs := Real.sq_sqrt (show (0 : ℝ) ≤ 3 by norm_num)
@@ -5630,7 +5630,7 @@ theorem fifteen_r_irrational : Irrational fifteenR := by
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_irrational : Irrational elevenAlpha := by
+theorem zz5y : Irrational elevenAlpha := by
   have hr0 : Irrational elevenR0 := by
     have h := ((eleven_r_irrational.mul_natCast (show (3 : ℕ) ≠ 0 by norm_num)).add_natCast 3).div_natCast
       (show (8 : ℕ) ≠ 0 by norm_num)
@@ -5639,7 +5639,7 @@ theorem eleven_irrational : Irrational elevenAlpha := by
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_irrational : Irrational fifteenAlpha := by
+theorem zz52 : Irrational fifteenAlpha := by
   have hr0 : Irrational (2 * fifteenR) := by
     simpa only [Nat.cast_ofNat, mul_comm] using
       fifteen_r_irrational.mul_natCast (show (2 : ℕ) ≠ 0 by norm_num)
@@ -5647,9 +5647,9 @@ theorem fifteen_irrational : Irrational fifteenAlpha := by
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_parameter_facts :
+theorem zz0p :
     0 < elevenAlpha ∧ elevenAlpha < 1 / 3 ∧ (6 + elevenR0) * elevenAlpha = 1 := by
-  obtain ⟨hr0, hr1, hpoly⟩ := eleven_r_facts
+  obtain ⟨hr0, hr1, hpoly⟩ := zz1n
   have hr : 0 < elevenR0 := by dsimp [elevenR0]; linarith
   have hd : 0 < 6 + elevenR0 := by linarith
   have ha0 : 0 < elevenAlpha := one_div_pos.mpr hd
@@ -5659,9 +5659,9 @@ theorem eleven_parameter_facts :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_parameter_facts :
+theorem zz0l :
     0 < fifteenAlpha ∧ fifteenAlpha < 1 / 3 ∧ (8 + 2 * fifteenR) * fifteenAlpha = 1 := by
-  obtain ⟨hr0, hr1, hpoly⟩ := fifteen_r_facts
+  obtain ⟨hr0, hr1, hpoly⟩ := zz1a
   have hr : 0 < fifteenR := by linarith
   have hd : 0 < 8 + 2 * fifteenR := by linarith
   have ha0 : 0 < fifteenAlpha := one_div_pos.mpr hd
@@ -5671,21 +5671,21 @@ theorem fifteen_parameter_facts :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_digits_positive : ∀ j, 1 ≤ j → 1 ≤ elevenDigits j := by
+theorem zz1h : ∀ j, 1 ≤ j → 1 ≤ elevenDigits j := by
   intro j hj
   simp only [elevenDigits]
   split_ifs <;> omega
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_digits_positive : ∀ j, 1 ≤ j → 1 ≤ fifteenDigits j := by
+theorem zz1b : ∀ j, 1 ≤ j → 1 ≤ fifteenDigits j := by
   intro j hj
   simp only [fifteenDigits]
   split_ifs <;> omega
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_digits_le_two {j : ℕ} (hj : 2 ≤ j) : elevenDigits j ≤ 2 := by
+theorem zz4a {j : ℕ} (hj : 2 ≤ j) : elevenDigits j ≤ 2 := by
   have hj0 : j ≠ 0 := by omega
   have hj1 : j ≠ 1 := by omega
   simp only [elevenDigits, if_neg hj0, if_neg hj1]
@@ -5693,7 +5693,7 @@ theorem eleven_digits_le_two {j : ℕ} (hj : 2 ≤ j) : elevenDigits j ≤ 2 := 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_digits_le_two {j : ℕ} (hj : 2 ≤ j) : fifteenDigits j ≤ 2 := by
+theorem zz3r {j : ℕ} (hj : 2 ≤ j) : fifteenDigits j ≤ 2 := by
   have hj0 : j ≠ 0 := by omega
   have hj1 : j ≠ 1 := by omega
   simp only [fifteenDigits, if_neg hj0, if_neg hj1]
@@ -5701,10 +5701,10 @@ theorem fifteen_digits_le_two {j : ℕ} (hj : 2 ≤ j) : fifteenDigits j ≤ 2 :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_ratio_algebra (j : ℕ) (hj : 1 ≤ j) :
+theorem zz49 (j : ℕ) (hj : 1 ≤ j) :
     1 - (elevenDigits (j + 1) : ℝ) * elevenRatio (j - 1) =
       elevenRatio (j - 1) * elevenRatio j := by
-  obtain ⟨hr0, hr1, hpoly⟩ := eleven_r_facts
+  obtain ⟨hr0, hr1, hpoly⟩ := zz1n
   by_cases hj1 : j = 1
   · subst j
     norm_num [elevenDigits, elevenRatio, elevenR0]
@@ -5727,10 +5727,10 @@ theorem eleven_ratio_algebra (j : ℕ) (hj : 1 ≤ j) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_ratio_algebra (j : ℕ) (hj : 1 ≤ j) :
+theorem zz3q (j : ℕ) (hj : 1 ≤ j) :
     1 - (fifteenDigits (j + 1) : ℝ) * fifteenRatio (j - 1) =
       fifteenRatio (j - 1) * fifteenRatio j := by
-  obtain ⟨hr0, hr1, hpoly⟩ := fifteen_r_facts
+  obtain ⟨hr0, hr1, hpoly⟩ := zz1a
   by_cases hj1 : j = 1
   · subst j
     norm_num [fifteenDigits, fifteenRatio]
@@ -5752,8 +5752,8 @@ theorem fifteen_ratio_algebra (j : ℕ) (hj : 1 ≤ j) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_ratio_bounds (j : ℕ) : 0 < elevenRatio j ∧ elevenRatio j ≤ 4 / 5 := by
-  obtain ⟨hr0, hr1, hpoly⟩ := eleven_r_facts
+theorem zz4n (j : ℕ) : 0 < elevenRatio j ∧ elevenRatio j ≤ 4 / 5 := by
+  obtain ⟨hr0, hr1, hpoly⟩ := zz1n
   unfold elevenRatio
   split_ifs
   · dsimp [elevenR0]
@@ -5762,44 +5762,44 @@ theorem eleven_ratio_bounds (j : ℕ) : 0 < elevenRatio j ∧ elevenRatio j ≤ 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_ratio_bounds (j : ℕ) : 0 < fifteenRatio j ∧ fifteenRatio j ≤ 4 / 5 := by
-  obtain ⟨hr0, hr1, hpoly⟩ := fifteen_r_facts
+theorem zz48 (j : ℕ) : 0 < fifteenRatio j ∧ fifteenRatio j ≤ 4 / 5 := by
+  obtain ⟨hr0, hr1, hpoly⟩ := zz1a
   unfold fifteenRatio
   split_ifs <;> constructor <;> linarith
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_error_scales : ErrorScales elevenDigits elevenAlpha := by
-  apply scales_of_ratio_algebra elevenDigits elevenAlpha elevenRatio (4 / 5) eleven_parameter_facts.1
-  · simpa [elevenDigits, elevenRatio] using eleven_parameter_facts.2.2
-  · exact eleven_ratio_algebra
-  · exact eleven_ratio_bounds
+  apply zz0k elevenDigits elevenAlpha elevenRatio (4 / 5) zz0p.1
+  · simpa [elevenDigits, elevenRatio] using zz0p.2.2
+  · exact zz49
+  · exact zz4n
   · norm_num
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_error_scales : ErrorScales fifteenDigits fifteenAlpha := by
-  apply scales_of_ratio_algebra fifteenDigits fifteenAlpha fifteenRatio (4 / 5) fifteen_parameter_facts.1
-  · simpa [fifteenDigits, fifteenRatio] using fifteen_parameter_facts.2.2
-  · exact fifteen_ratio_algebra
-  · exact fifteen_ratio_bounds
+  apply zz0k fifteenDigits fifteenAlpha fifteenRatio (4 / 5) zz0l.1
+  · simpa [fifteenDigits, fifteenRatio] using zz0l.2.2
+  · exact zz3q
+  · exact zz48
   · norm_num
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_eta_step :
     ∀ j, eta elevenDigits elevenAlpha (j + 1) = elevenRatio j * eta elevenDigits elevenAlpha j := by
-  apply eta_step_of_algebra
-  · simpa [elevenDigits, elevenRatio] using eleven_parameter_facts.2.2
-  · exact eleven_ratio_algebra
+  apply zz0v
+  · simpa [elevenDigits, elevenRatio] using zz0p.2.2
+  · exact zz49
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_eta_step :
     ∀ j, eta fifteenDigits fifteenAlpha (j + 1) = fifteenRatio j * eta fifteenDigits fifteenAlpha j := by
-  apply eta_step_of_algebra
-  · simpa [fifteenDigits, fifteenRatio] using fifteen_parameter_facts.2.2
-  · exact fifteen_ratio_algebra
+  apply zz0v
+  · simpa [fifteenDigits, fifteenRatio] using zz0l.2.2
+  · exact zz3q
 
 end D7BalancedCF
 
@@ -5807,714 +5807,714 @@ end D7BalancedCF
 namespace D7BalancedCF
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_0 : convPQ elevenDigits 0 = (0, 1, 1, 0) := rfl
+theorem zz3d : convPQ elevenDigits 0 = (0, 1, 1, 0) := rfl
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_0 : convP elevenDigits 0 = 0 :=
-  congrArg (Prod.fst) eleven_conv_0
+  congrArg (Prod.fst) zz3d
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_0 : convQ elevenDigits 0 = 1 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_0
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz3d
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_0 : convPPrev elevenDigits 0 = 1 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_0
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz3d
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_0 : convQPrev elevenDigits 0 = 0 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_0
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz3d
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_1 : convPQ elevenDigits 1 = (1, 6, 0, 1) := by
+theorem zz3c : convPQ elevenDigits 1 = (1, 6, 0, 1) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (6 * t.1 + t.2.2.1, 6 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_0
+    (6 * t.1 + t.2.2.1, 6 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz3d
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_1 : convP elevenDigits 1 = 1 :=
-  congrArg (Prod.fst) eleven_conv_1
+  congrArg (Prod.fst) zz3c
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_1 : convQ elevenDigits 1 = 6 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_1
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz3c
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_1 : convPPrev elevenDigits 1 = 0 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_1
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz3c
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_1 : convQPrev elevenDigits 1 = 1 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_1
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz3c
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_2 : convPQ elevenDigits 2 = (1, 7, 1, 6) := by
+theorem zz3b : convPQ elevenDigits 2 = (1, 7, 1, 6) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_1
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz3c
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_2 : convP elevenDigits 2 = 1 :=
-  congrArg (Prod.fst) eleven_conv_2
+  congrArg (Prod.fst) zz3b
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_2 : convQ elevenDigits 2 = 7 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_2
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz3b
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_2 : convPPrev elevenDigits 2 = 1 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_2
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz3b
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_2 : convQPrev elevenDigits 2 = 6 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_2
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz3b
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_3 : convPQ elevenDigits 3 = (2, 13, 1, 7) := by
+theorem zz3a : convPQ elevenDigits 3 = (2, 13, 1, 7) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_2
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz3b
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_3 : convP elevenDigits 3 = 2 :=
-  congrArg (Prod.fst) eleven_conv_3
+  congrArg (Prod.fst) zz3a
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_3 : convQ elevenDigits 3 = 13 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_3
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz3a
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_3 : convPPrev elevenDigits 3 = 1 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_3
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz3a
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_3 : convQPrev elevenDigits 3 = 7 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_3
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz3a
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_4 : convPQ elevenDigits 4 = (3, 20, 2, 13) := by
+theorem zz39 : convPQ elevenDigits 4 = (3, 20, 2, 13) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_3
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz3a
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_4 : convP elevenDigits 4 = 3 :=
-  congrArg (Prod.fst) eleven_conv_4
+  congrArg (Prod.fst) zz39
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_4 : convQ elevenDigits 4 = 20 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_4
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz39
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_4 : convPPrev elevenDigits 4 = 2 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_4
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz39
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_4 : convQPrev elevenDigits 4 = 13 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_4
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz39
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_5 : convPQ elevenDigits 5 = (5, 33, 3, 20) := by
+theorem zz38 : convPQ elevenDigits 5 = (5, 33, 3, 20) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_4
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz39
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_5 : convP elevenDigits 5 = 5 :=
-  congrArg (Prod.fst) eleven_conv_5
+  congrArg (Prod.fst) zz38
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_5 : convQ elevenDigits 5 = 33 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_5
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz38
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_5 : convPPrev elevenDigits 5 = 3 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_5
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz38
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_5 : convQPrev elevenDigits 5 = 20 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_5
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz38
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_6 : convPQ elevenDigits 6 = (13, 86, 5, 33) := by
+theorem zz37 : convPQ elevenDigits 6 = (13, 86, 5, 33) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_5
+    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz38
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_6 : convP elevenDigits 6 = 13 :=
-  congrArg (Prod.fst) eleven_conv_6
+  congrArg (Prod.fst) zz37
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_6 : convQ elevenDigits 6 = 86 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_6
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz37
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_6 : convPPrev elevenDigits 6 = 5 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_6
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz37
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_6 : convQPrev elevenDigits 6 = 33 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_6
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz37
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_7 : convPQ elevenDigits 7 = (18, 119, 13, 86) := by
+theorem zz36 : convPQ elevenDigits 7 = (18, 119, 13, 86) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_6
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz37
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_7 : convP elevenDigits 7 = 18 :=
-  congrArg (Prod.fst) eleven_conv_7
+  congrArg (Prod.fst) zz36
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_7 : convQ elevenDigits 7 = 119 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_7
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz36
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_7 : convPPrev elevenDigits 7 = 13 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_7
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz36
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_7 : convQPrev elevenDigits 7 = 86 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_7
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz36
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_8 : convPQ elevenDigits 8 = (31, 205, 18, 119) := by
+theorem zz35 : convPQ elevenDigits 8 = (31, 205, 18, 119) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_7
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz36
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_8 : convP elevenDigits 8 = 31 :=
-  congrArg (Prod.fst) eleven_conv_8
+  congrArg (Prod.fst) zz35
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_8 : convQ elevenDigits 8 = 205 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_8
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz35
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_8 : convPPrev elevenDigits 8 = 18 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_8
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz35
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_8 : convQPrev elevenDigits 8 = 119 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_8
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz35
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_9 : convPQ elevenDigits 9 = (49, 324, 31, 205) := by
+theorem zz34 : convPQ elevenDigits 9 = (49, 324, 31, 205) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_8
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz35
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_9 : convP elevenDigits 9 = 49 :=
-  congrArg (Prod.fst) eleven_conv_9
+  congrArg (Prod.fst) zz34
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_9 : convQ elevenDigits 9 = 324 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_9
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz34
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_9 : convPPrev elevenDigits 9 = 31 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_9
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz34
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_9 : convQPrev elevenDigits 9 = 205 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_9
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz34
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_10 : convPQ elevenDigits 10 = (129, 853, 49, 324) := by
+theorem zz2p : convPQ elevenDigits 10 = (129, 853, 49, 324) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_9
+    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz34
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_10 : convP elevenDigits 10 = 129 :=
-  congrArg (Prod.fst) eleven_conv_10
+  congrArg (Prod.fst) zz2p
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_10 : convQ elevenDigits 10 = 853 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_10
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2p
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_10 : convPPrev elevenDigits 10 = 49 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_10
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2p
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_10 : convQPrev elevenDigits 10 = 324 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_10
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2p
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_11 : convPQ elevenDigits 11 = (178, 1177, 129, 853) := by
+theorem zz2o : convPQ elevenDigits 11 = (178, 1177, 129, 853) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_10
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2p
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_11 : convP elevenDigits 11 = 178 :=
-  congrArg (Prod.fst) eleven_conv_11
+  congrArg (Prod.fst) zz2o
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_11 : convQ elevenDigits 11 = 1177 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_11
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2o
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_11 : convPPrev elevenDigits 11 = 129 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_11
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2o
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_11 : convQPrev elevenDigits 11 = 853 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_11
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2o
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_12 : convPQ elevenDigits 12 = (307, 2030, 178, 1177) := by
+theorem zz2n : convPQ elevenDigits 12 = (307, 2030, 178, 1177) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_11
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2o
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_12 : convP elevenDigits 12 = 307 :=
-  congrArg (Prod.fst) eleven_conv_12
+  congrArg (Prod.fst) zz2n
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_12 : convQ elevenDigits 12 = 2030 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_12
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2n
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_12 : convPPrev elevenDigits 12 = 178 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_12
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2n
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_12 : convQPrev elevenDigits 12 = 1177 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_12
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2n
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_13 : convPQ elevenDigits 13 = (485, 3207, 307, 2030) := by
+theorem zz2m : convPQ elevenDigits 13 = (485, 3207, 307, 2030) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_12
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2n
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_13 : convP elevenDigits 13 = 485 :=
-  congrArg (Prod.fst) eleven_conv_13
+  congrArg (Prod.fst) zz2m
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_13 : convQ elevenDigits 13 = 3207 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_13
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2m
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_13 : convPPrev elevenDigits 13 = 307 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_13
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2m
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_13 : convQPrev elevenDigits 13 = 2030 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_13
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2m
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_14 : convPQ elevenDigits 14 = (1277, 8444, 485, 3207) := by
+theorem zz2l : convPQ elevenDigits 14 = (1277, 8444, 485, 3207) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_13
+    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2m
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convP_14 : convP elevenDigits 14 = 1277 :=
-  congrArg (Prod.fst) eleven_conv_14
+  congrArg (Prod.fst) zz2l
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQ_14 : convQ elevenDigits 14 = 8444 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_14
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2l
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convPPrev_14 : convPPrev elevenDigits 14 = 485 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_14
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2l
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_convQPrev_14 : convQPrev elevenDigits 14 = 3207 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_14
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2l
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_15 : convPQ elevenDigits 15 = (1762, 11651, 1277, 8444) := by
+theorem zz2k : convPQ elevenDigits 15 = (1762, 11651, 1277, 8444) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_14
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2l
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_convP_15 : convP elevenDigits 15 = 1762 :=
-  congrArg (Prod.fst) eleven_conv_15
+theorem zz4s : convP elevenDigits 15 = 1762 :=
+  congrArg (Prod.fst) zz2k
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_convQ_15 : convQ elevenDigits 15 = 11651 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_15
+theorem zz4q : convQ elevenDigits 15 = 11651 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2k
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_convPPrev_15 : convPPrev elevenDigits 15 = 1277 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_15
+theorem zz2y : convPPrev elevenDigits 15 = 1277 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2k
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_convQPrev_15 : convQPrev elevenDigits 15 = 8444 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_15
+theorem zz2w : convQPrev elevenDigits 15 = 8444 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2k
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_conv_16 : convPQ elevenDigits 16 = (3039, 20095, 1762, 11651) := by
+theorem zz3t : convPQ elevenDigits 16 = (3039, 20095, 1762, 11651) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) eleven_conv_15
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2k
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_convP_16 : convP elevenDigits 16 = 3039 :=
-  congrArg (Prod.fst) eleven_conv_16
+theorem zz4r : convP elevenDigits 16 = 3039 :=
+  congrArg (Prod.fst) zz3t
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_convQ_16 : convQ elevenDigits 16 = 20095 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) eleven_conv_16
+theorem zz4p : convQ elevenDigits 16 = 20095 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz3t
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_convPPrev_16 : convPPrev elevenDigits 16 = 1762 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) eleven_conv_16
+theorem zz2x : convPPrev elevenDigits 16 = 1762 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz3t
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_convQPrev_16 : convQPrev elevenDigits 16 = 11651 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) eleven_conv_16
+theorem zz2v : convQPrev elevenDigits 16 = 11651 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz3t
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_0 : convPQ fifteenDigits 0 = (0, 1, 1, 0) := rfl
+theorem zz2i : convPQ fifteenDigits 0 = (0, 1, 1, 0) := rfl
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_0 : convP fifteenDigits 0 = 0 :=
-  congrArg (Prod.fst) fifteen_conv_0
+  congrArg (Prod.fst) zz2i
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_0 : convQ fifteenDigits 0 = 1 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_0
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2i
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_0 : convPPrev fifteenDigits 0 = 1 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_0
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2i
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_0 : convQPrev fifteenDigits 0 = 0 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_0
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2i
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_1 : convPQ fifteenDigits 1 = (1, 8, 0, 1) := by
+theorem zz2h : convPQ fifteenDigits 1 = (1, 8, 0, 1) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (8 * t.1 + t.2.2.1, 8 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_0
+    (8 * t.1 + t.2.2.1, 8 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2i
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_1 : convP fifteenDigits 1 = 1 :=
-  congrArg (Prod.fst) fifteen_conv_1
+  congrArg (Prod.fst) zz2h
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_1 : convQ fifteenDigits 1 = 8 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_1
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2h
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_1 : convPPrev fifteenDigits 1 = 0 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_1
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2h
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_1 : convQPrev fifteenDigits 1 = 1 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_1
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2h
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_2 : convPQ fifteenDigits 2 = (1, 9, 1, 8) := by
+theorem zz2g : convPQ fifteenDigits 2 = (1, 9, 1, 8) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_1
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2h
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_2 : convP fifteenDigits 2 = 1 :=
-  congrArg (Prod.fst) fifteen_conv_2
+  congrArg (Prod.fst) zz2g
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_2 : convQ fifteenDigits 2 = 9 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_2
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2g
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_2 : convPPrev fifteenDigits 2 = 1 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_2
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2g
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_2 : convQPrev fifteenDigits 2 = 8 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_2
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2g
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_3 : convPQ fifteenDigits 3 = (3, 26, 1, 9) := by
+theorem zz2f : convPQ fifteenDigits 3 = (3, 26, 1, 9) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_2
+    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2g
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_3 : convP fifteenDigits 3 = 3 :=
-  congrArg (Prod.fst) fifteen_conv_3
+  congrArg (Prod.fst) zz2f
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_3 : convQ fifteenDigits 3 = 26 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_3
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2f
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_3 : convPPrev fifteenDigits 3 = 1 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_3
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2f
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_3 : convQPrev fifteenDigits 3 = 9 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_3
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2f
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_4 : convPQ fifteenDigits 4 = (4, 35, 3, 26) := by
+theorem zz2e : convPQ fifteenDigits 4 = (4, 35, 3, 26) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_3
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2f
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_4 : convP fifteenDigits 4 = 4 :=
-  congrArg (Prod.fst) fifteen_conv_4
+  congrArg (Prod.fst) zz2e
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_4 : convQ fifteenDigits 4 = 35 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_4
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2e
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_4 : convPPrev fifteenDigits 4 = 3 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_4
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2e
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_4 : convQPrev fifteenDigits 4 = 26 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_4
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2e
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_5 : convPQ fifteenDigits 5 = (11, 96, 4, 35) := by
+theorem zz2d : convPQ fifteenDigits 5 = (11, 96, 4, 35) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_4
+    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2e
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_5 : convP fifteenDigits 5 = 11 :=
-  congrArg (Prod.fst) fifteen_conv_5
+  congrArg (Prod.fst) zz2d
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_5 : convQ fifteenDigits 5 = 96 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_5
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2d
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_5 : convPPrev fifteenDigits 5 = 4 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_5
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2d
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_5 : convQPrev fifteenDigits 5 = 35 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_5
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2d
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_6 : convPQ fifteenDigits 6 = (15, 131, 11, 96) := by
+theorem zz2c : convPQ fifteenDigits 6 = (15, 131, 11, 96) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_5
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2d
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_6 : convP fifteenDigits 6 = 15 :=
-  congrArg (Prod.fst) fifteen_conv_6
+  congrArg (Prod.fst) zz2c
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_6 : convQ fifteenDigits 6 = 131 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_6
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2c
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_6 : convPPrev fifteenDigits 6 = 11 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_6
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2c
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQPrev_6 : convQPrev fifteenDigits 6 = 96 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_6
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2c
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_7 : convPQ fifteenDigits 7 = (41, 358, 15, 131) := by
+theorem zz2b : convPQ fifteenDigits 7 = (41, 358, 15, 131) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_6
+    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2c
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_7 : convP fifteenDigits 7 = 41 :=
-  congrArg (Prod.fst) fifteen_conv_7
+  congrArg (Prod.fst) zz2b
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_7 : convQ fifteenDigits 7 = 358 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_7
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2b
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_7 : convPPrev fifteenDigits 7 = 15 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_7
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2b
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convQPrev_7 : convQPrev fifteenDigits 7 = 131 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_7
+theorem zz84 : convQPrev fifteenDigits 7 = 131 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2b
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_8 : convPQ fifteenDigits 8 = (56, 489, 41, 358) := by
+theorem zz2a : convPQ fifteenDigits 8 = (56, 489, 41, 358) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_7
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2b
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_8 : convP fifteenDigits 8 = 56 :=
-  congrArg (Prod.fst) fifteen_conv_8
+  congrArg (Prod.fst) zz2a
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_8 : convQ fifteenDigits 8 = 489 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_8
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz2a
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_8 : convPPrev fifteenDigits 8 = 41 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_8
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz2a
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convQPrev_8 : convQPrev fifteenDigits 8 = 358 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_8
+theorem zz83 : convQPrev fifteenDigits 8 = 358 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz2a
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_9 : convPQ fifteenDigits 9 = (153, 1336, 56, 489) := by
+theorem zz29 : convPQ fifteenDigits 9 = (153, 1336, 56, 489) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_8
+    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz2a
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_9 : convP fifteenDigits 9 = 153 :=
-  congrArg (Prod.fst) fifteen_conv_9
+  congrArg (Prod.fst) zz29
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_9 : convQ fifteenDigits 9 = 1336 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_9
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz29
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convPPrev_9 : convPPrev fifteenDigits 9 = 56 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_9
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz29
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convQPrev_9 : convQPrev fifteenDigits 9 = 489 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_9
+theorem zz82 : convQPrev fifteenDigits 9 = 489 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz29
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_10 : convPQ fifteenDigits 10 = (209, 1825, 153, 1336) := by
+theorem zz1w : convPQ fifteenDigits 10 = (209, 1825, 153, 1336) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_9
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz29
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_10 : convP fifteenDigits 10 = 209 :=
-  congrArg (Prod.fst) fifteen_conv_10
+  congrArg (Prod.fst) zz1w
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_10 : convQ fifteenDigits 10 = 1825 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_10
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz1w
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convPPrev_10 : convPPrev fifteenDigits 10 = 153 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_10
+theorem zz7j : convPPrev fifteenDigits 10 = 153 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz1w
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convQPrev_10 : convQPrev fifteenDigits 10 = 1336 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_10
+theorem zz7e : convQPrev fifteenDigits 10 = 1336 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz1w
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_11 : convPQ fifteenDigits 11 = (571, 4986, 209, 1825) := by
+theorem zz1v : convPQ fifteenDigits 11 = (571, 4986, 209, 1825) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_10
+    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz1w
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_11 : convP fifteenDigits 11 = 571 :=
-  congrArg (Prod.fst) fifteen_conv_11
+  congrArg (Prod.fst) zz1v
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_11 : convQ fifteenDigits 11 = 4986 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_11
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz1v
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convPPrev_11 : convPPrev fifteenDigits 11 = 209 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_11
+theorem zz7i : convPPrev fifteenDigits 11 = 209 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz1v
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convQPrev_11 : convQPrev fifteenDigits 11 = 1825 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_11
+theorem zz7d : convQPrev fifteenDigits 11 = 1825 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz1v
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_12 : convPQ fifteenDigits 12 = (780, 6811, 571, 4986) := by
+theorem zz1u : convPQ fifteenDigits 12 = (780, 6811, 571, 4986) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_11
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz1v
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_12 : convP fifteenDigits 12 = 780 :=
-  congrArg (Prod.fst) fifteen_conv_12
+  congrArg (Prod.fst) zz1u
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_12 : convQ fifteenDigits 12 = 6811 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_12
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz1u
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convPPrev_12 : convPPrev fifteenDigits 12 = 571 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_12
+theorem zz7h : convPPrev fifteenDigits 12 = 571 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz1u
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convQPrev_12 : convQPrev fifteenDigits 12 = 4986 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_12
+theorem zz7c : convQPrev fifteenDigits 12 = 4986 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz1u
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_13 : convPQ fifteenDigits 13 = (2131, 18608, 780, 6811) := by
+theorem zz1t : convPQ fifteenDigits 13 = (2131, 18608, 780, 6811) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_12
+    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz1u
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_13 : convP fifteenDigits 13 = 2131 :=
-  congrArg (Prod.fst) fifteen_conv_13
+  congrArg (Prod.fst) zz1t
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_13 : convQ fifteenDigits 13 = 18608 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_13
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz1t
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convPPrev_13 : convPPrev fifteenDigits 13 = 780 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_13
+theorem zz7g : convPPrev fifteenDigits 13 = 780 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz1t
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convQPrev_13 : convQPrev fifteenDigits 13 = 6811 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_13
+theorem zz7b : convQPrev fifteenDigits 13 = 6811 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz1t
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_14 : convPQ fifteenDigits 14 = (2911, 25419, 2131, 18608) := by
+theorem zz1s : convPQ fifteenDigits 14 = (2911, 25419, 2131, 18608) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_13
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz1t
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convP_14 : convP fifteenDigits 14 = 2911 :=
-  congrArg (Prod.fst) fifteen_conv_14
+  congrArg (Prod.fst) zz1s
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_convQ_14 : convQ fifteenDigits 14 = 25419 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_14
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz1s
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convPPrev_14 : convPPrev fifteenDigits 14 = 2131 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_14
+theorem zz7f : convPPrev fifteenDigits 14 = 2131 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz1s
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convQPrev_14 : convQPrev fifteenDigits 14 = 18608 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_14
+theorem zz7a : convQPrev fifteenDigits 14 = 18608 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz1s
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_15 : convPQ fifteenDigits 15 = (7953, 69446, 2911, 25419) := by
+theorem zz1r : convPQ fifteenDigits 15 = (7953, 69446, 2911, 25419) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_14
+    (2 * t.1 + t.2.2.1, 2 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz1s
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convP_15 : convP fifteenDigits 15 = 7953 :=
-  congrArg (Prod.fst) fifteen_conv_15
+theorem zz3z : convP fifteenDigits 15 = 7953 :=
+  congrArg (Prod.fst) zz1r
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convQ_15 : convQ fifteenDigits 15 = 69446 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_15
+theorem zz3x : convQ fifteenDigits 15 = 69446 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz1r
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convPPrev_15 : convPPrev fifteenDigits 15 = 2911 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_15
+theorem zz23 : convPPrev fifteenDigits 15 = 2911 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz1r
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convQPrev_15 : convQPrev fifteenDigits 15 = 25419 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_15
+theorem zz21 : convQPrev fifteenDigits 15 = 25419 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz1r
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_conv_16 : convPQ fifteenDigits 16 = (10864, 94865, 7953, 69446) := by
+theorem zz33 : convPQ fifteenDigits 16 = (10864, 94865, 7953, 69446) := by
   exact congrArg (fun t : ℕ × ℕ × ℕ × ℕ =>
-    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) fifteen_conv_15
+    (1 * t.1 + t.2.2.1, 1 * t.2.1 + t.2.2.2, t.1, t.2.1)) zz1r
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convP_16 : convP fifteenDigits 16 = 10864 :=
-  congrArg (Prod.fst) fifteen_conv_16
+theorem zz3y : convP fifteenDigits 16 = 10864 :=
+  congrArg (Prod.fst) zz33
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convQ_16 : convQ fifteenDigits 16 = 94865 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) fifteen_conv_16
+theorem zz3w : convQ fifteenDigits 16 = 94865 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.1) zz33
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convPPrev_16 : convPPrev fifteenDigits 16 = 7953 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) fifteen_conv_16
+theorem zz22 : convPPrev fifteenDigits 16 = 7953 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.1) zz33
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_convQPrev_16 : convQPrev fifteenDigits 16 = 69446 :=
-  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) fifteen_conv_16
+theorem zz20 : convQPrev fifteenDigits 16 = 69446 :=
+  congrArg (fun t : ℕ × ℕ × ℕ × ℕ => t.2.2.2) zz33
 end D7BalancedCF
 
 -- Component: BalancedFixedInfinite-v31-extra.lean
@@ -6526,10 +6526,10 @@ def Bdata (a : ℕ → ℕ) (n : ℕ) : ℤ := (convQ a n : ℤ) - convP a n
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem Bdata_recurrence (a : ℕ → ℕ) (n : ℕ) :
+theorem zz2r (a : ℕ → ℕ) (n : ℕ) :
     Bdata a (n + 2) = (a (n + 2) : ℤ) * Bdata a (n + 1) + Bdata a n := by
   unfold Bdata
-  rw [convQ_succ, convP_succ, convQPrev_succ, convPPrev_succ]
+  rw [convQ_succ, convP_succ, zz0h, zz15]
   push_cast
   ring
 
@@ -6543,7 +6543,7 @@ theorem Bdata_prev (a : ℕ → ℕ) {n : ℕ} (hn : 1 ≤ n) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem Bdata_mod_condition (M k l m b bp : ℕ) (B Bp : ℤ)
+theorem zz1c (M k l m b bp : ℕ) (B Bp : ℤ)
     (hB : (M : ℤ) ∣ (k : ℤ) * B + (l : ℤ) * ((m : ℤ) * B + Bp))
     (hcur : (B : ZMod M) = b) (hprev : (Bp : ZMod M) = bp) :
     ((k + m * l) * b + l * bp) % M = 0 := by
@@ -6557,7 +6557,7 @@ theorem Bdata_mod_condition (M k l m b bp : ℕ) (B Bp : ℤ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_state_digit (s : ℕ) : elevenDigits (s + 17) = (state9 s).digit := by
+theorem zz31 (s : ℕ) : elevenDigits (s + 17) = (state9 s).digit := by
   have hperiod : elevenDigits (s + 17) = elevenDigits (s % 32 + 17) := by
     have hp : (s + 17) % 4 = (s % 32 + 17) % 4 := by omega
     simp only [elevenDigits]
@@ -6568,7 +6568,7 @@ theorem eleven_state_digit (s : ℕ) : elevenDigits (s + 17) = (state9 s).digit 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_state_step (s : ℕ) :
+theorem zz5x (s : ℕ) :
     (( (state9 (s + 1)).b : ZMod 40), ((state9 (s + 1)).bp : ZMod 40)) =
       (((state9 s).digit : ZMod 40) * (state9 s).b + (state9 s).bp,
         ((state9 s).b : ZMod 40)) ∧
@@ -6585,15 +6585,15 @@ theorem eleven_B_state (s : ℕ) :
     ((Bdata elevenDigits (s + 16) : ZMod 40), (Bdata elevenDigits (s + 15) : ZMod 40)) =
       (((state9 s).b : ZMod 40), ((state9 s).bp : ZMod 40)) := by
   induction s with
-  | zero => simp only [Bdata, eleven_convP_15, eleven_convQ_15, eleven_convPPrev_15, eleven_convQPrev_15, eleven_convP_16, eleven_convQ_16, eleven_convPPrev_16, eleven_convQPrev_16] <;> decide
+  | zero => simp only [Bdata, zz4s, zz4q, zz2y, zz2w, zz4r, zz4p, zz2x, zz2v] <;> decide
   | succ s ih =>
-    have hrec := congrArg (fun z : ℤ => (z : ZMod 40)) (Bdata_recurrence elevenDigits (s + 15))
+    have hrec := congrArg (fun z : ℤ => (z : ZMod 40)) (zz2r elevenDigits (s + 15))
     push_cast at hrec
     have hfst := congrArg Prod.fst ih
     have hsnd := congrArg Prod.snd ih
     simp only [Prod.fst, Prod.snd] at hfst hsnd
-    rw [eleven_state_digit, hfst, hsnd] at hrec
-    have hstep := (eleven_state_step s).1
+    rw [zz31, hfst, hsnd] at hrec
+    have hstep := (zz5x s).1
     apply Prod.ext
     · have ht := congrArg Prod.fst hstep
       simp only [Prod.fst] at ht
@@ -6608,14 +6608,14 @@ theorem eleven_rho_state (s : ℕ) :
     (state9 s).rlo * convQ elevenDigits (s + 16) ≤ den * convQPrev elevenDigits (s + 16) ∧
       den * convQPrev elevenDigits (s + 16) ≤ (state9 s).rhi * convQ elevenDigits (s + 16) := by
   induction s with
-  | zero => simp only [Nat.zero_add, Bdata, eleven_convP_15, eleven_convQ_15, eleven_convPPrev_15, eleven_convQPrev_15, eleven_convP_16, eleven_convQ_16, eleven_convPPrev_16, eleven_convQPrev_16] <;> decide
+  | zero => simp only [Nat.zero_add, Bdata, zz4s, zz4q, zz2y, zz2w, zz4r, zz4p, zz2x, zz2v] <;> decide
   | succ s ih =>
-    have hstep := (eleven_state_step s).2
-    have h := rho_interval_step (convQ elevenDigits (s + 16)) (convQPrev elevenDigits (s + 16))
+    have hstep := (zz5x s).2
+    have h := zz5s (convQ elevenDigits (s + 16)) (convQPrev elevenDigits (s + 16))
       (state9 s).digit (state9 s).rlo (state9 s).rhi
       (state9 (s + 1)).rlo (state9 (s + 1)).rhi ih.1 ih.2 hstep.1 hstep.2
     have hQ : convQ elevenDigits (s + 17) = (state9 s).digit * convQ elevenDigits (s + 16) +
-        convQPrev elevenDigits (s + 16) := by rw [convQ_succ, eleven_state_digit]
+        convQPrev elevenDigits (s + 16) := by rw [convQ_succ, zz31]
     have hP : convQPrev elevenDigits (s + 17) = convQ elevenDigits (s + 16) := rfl
     change (state9 (s + 1)).rlo * convQ elevenDigits (s + 17) ≤ den * convQPrev elevenDigits (s + 17) ∧
       den * convQPrev elevenDigits (s + 17) ≤ (state9 (s + 1)).rhi * convQ elevenDigits (s + 17)
@@ -6631,22 +6631,22 @@ theorem eleven_small_data : ∀ i : Fin 15,
       (Bdata elevenDigits n : ZMod 40) = c.b ∧ (Bdata elevenDigits (n - 1) : ZMod 40) = c.bp ∧
         elevenDigits (n + 1) = c.digit := by
   intro i
-  fin_cases i <;> simp only [Bdata, eleven_convP_0, eleven_convQ_0, eleven_convPPrev_0, eleven_convQPrev_0, eleven_convP_1, eleven_convQ_1, eleven_convPPrev_1, eleven_convQPrev_1, eleven_convP_2, eleven_convQ_2, eleven_convPPrev_2, eleven_convQPrev_2, eleven_convP_3, eleven_convQ_3, eleven_convPPrev_3, eleven_convQPrev_3, eleven_convP_4, eleven_convQ_4, eleven_convPPrev_4, eleven_convQPrev_4, eleven_convP_5, eleven_convQ_5, eleven_convPPrev_5, eleven_convQPrev_5, eleven_convP_6, eleven_convQ_6, eleven_convPPrev_6, eleven_convQPrev_6, eleven_convP_7, eleven_convQ_7, eleven_convPPrev_7, eleven_convQPrev_7, eleven_convP_8, eleven_convQ_8, eleven_convPPrev_8, eleven_convQPrev_8, eleven_convP_9, eleven_convQ_9, eleven_convPPrev_9, eleven_convQPrev_9, eleven_convP_10, eleven_convQ_10, eleven_convPPrev_10, eleven_convQPrev_10, eleven_convP_11, eleven_convQ_11, eleven_convPPrev_11, eleven_convQPrev_11, eleven_convP_12, eleven_convQ_12, eleven_convPPrev_12, eleven_convQPrev_12, eleven_convP_13, eleven_convQ_13, eleven_convPPrev_13, eleven_convQPrev_13, eleven_convP_14, eleven_convQ_14, eleven_convPPrev_14, eleven_convQPrev_14, eleven_convP_15, eleven_convQ_15, eleven_convPPrev_15, eleven_convQPrev_15, eleven_convP_16, eleven_convQ_16, eleven_convPPrev_16, eleven_convQPrev_16] <;> decide
+  fin_cases i <;> simp only [Bdata, eleven_convP_0, eleven_convQ_0, eleven_convPPrev_0, eleven_convQPrev_0, eleven_convP_1, eleven_convQ_1, eleven_convPPrev_1, eleven_convQPrev_1, eleven_convP_2, eleven_convQ_2, eleven_convPPrev_2, eleven_convQPrev_2, eleven_convP_3, eleven_convQ_3, eleven_convPPrev_3, eleven_convQPrev_3, eleven_convP_4, eleven_convQ_4, eleven_convPPrev_4, eleven_convQPrev_4, eleven_convP_5, eleven_convQ_5, eleven_convPPrev_5, eleven_convQPrev_5, eleven_convP_6, eleven_convQ_6, eleven_convPPrev_6, eleven_convQPrev_6, eleven_convP_7, eleven_convQ_7, eleven_convPPrev_7, eleven_convQPrev_7, eleven_convP_8, eleven_convQ_8, eleven_convPPrev_8, eleven_convQPrev_8, eleven_convP_9, eleven_convQ_9, eleven_convPPrev_9, eleven_convQPrev_9, eleven_convP_10, eleven_convQ_10, eleven_convPPrev_10, eleven_convQPrev_10, eleven_convP_11, eleven_convQ_11, eleven_convPPrev_11, eleven_convQPrev_11, eleven_convP_12, eleven_convQ_12, eleven_convPPrev_12, eleven_convQPrev_12, eleven_convP_13, eleven_convQ_13, eleven_convPPrev_13, eleven_convQPrev_13, eleven_convP_14, eleven_convQ_14, eleven_convPPrev_14, eleven_convQPrev_14, zz4s, zz4q, zz2y, zz2w, zz4r, zz4p, zz2x, zz2v] <;> decide
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_complete_quotient {n : ℕ} (hn : 1 ≤ n) :
+theorem zz18 {n : ℕ} (hn : 1 ≤ n) :
     eta elevenDigits elevenAlpha (n - 1) / eta elevenDigits elevenAlpha n =
       (elevenDigits (n + 1) : ℝ) + elevenRatio n :=
-  complete_quotient_of_step eleven_eta_step hn (eleven_error_scales.positive n)
+  zz0b eleven_eta_step hn (eleven_error_scales.positive n)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_small_T (n : ℕ) (hn : 1 ≤ n) (hn16 : n < 16) :
     ((small9 n).lo : ℝ) ≤ (den : ℝ) * (eta elevenDigits elevenAlpha (n - 1) / eta elevenDigits elevenAlpha n) ∧
       (den : ℝ) * (eta elevenDigits elevenAlpha (n - 1) / eta elevenDigits elevenAlpha n) ≤ (small9 n).hi := by
-  rw [eleven_complete_quotient hn]
-  obtain ⟨hr0, hr1, hpoly⟩ := eleven_r_facts
+  rw [zz18 hn]
+  obtain ⟨hr0, hr1, hpoly⟩ := zz1n
   interval_cases n
   all_goals
     norm_num [small9, elevenDigits, elevenRatio, den]
@@ -6654,10 +6654,10 @@ theorem eleven_small_T (n : ℕ) (hn : 1 ≤ n) (hn16 : n < 16) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_large_T_finite (s : Fin 32) :
+theorem zz6t (s : Fin 32) :
     ((state9 s.val).lo : ℝ) ≤ (den : ℝ) * ((elevenDigits (s.val + 17) : ℝ) + elevenRatio (s.val + 16)) ∧
       (den : ℝ) * ((elevenDigits (s.val + 17) : ℝ) + elevenRatio (s.val + 16)) ≤ (state9 s.val).hi := by
-  obtain ⟨hr0, hr1, hpoly⟩ := eleven_r_facts
+  obtain ⟨hr0, hr1, hpoly⟩ := zz1n
   fin_cases s
   all_goals
     norm_num [state9, elevenDigits, elevenRatio, den]
@@ -6677,12 +6677,12 @@ theorem eleven_large_T (s : ℕ) :
     have h0 : s + 16 ≠ 0 := by omega
     have h1 : s % 32 + 16 ≠ 0 := by omega
     simp only [elevenRatio, if_neg h0, if_neg h1, hp]
-  rw [eleven_complete_quotient (by omega), hperiodD, hperiodR]
-  simpa only [state9_mod] using eleven_large_T_finite ⟨s % 32, Nat.mod_lt _ (by norm_num)⟩
+  rw [zz18 (by omega), hperiodD, hperiodR]
+  simpa only [state9_mod] using zz6t ⟨s % 32, Nat.mod_lt _ (by norm_num)⟩
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_state_digit (s : ℕ) : fifteenDigits (s + 17) = (state13 s).digit := by
+theorem zz2u (s : ℕ) : fifteenDigits (s + 17) = (state13 s).digit := by
   have hperiod : fifteenDigits (s + 17) = fifteenDigits (s % 16 + 17) := by
     have hp : (s + 17) % 2 = (s % 16 + 17) % 2 := by omega
     simp only [fifteenDigits]
@@ -6693,13 +6693,13 @@ theorem fifteen_state_digit (s : ℕ) : fifteenDigits (s + 17) = (state13 s).dig
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_state_step (s : ℕ) :
+theorem zz51 (s : ℕ) :
     (( (state13 (s + 1)).b : ZMod 84), ((state13 (s + 1)).bp : ZMod 84)) =
       (((state13 s).digit : ZMod 84) * (state13 s).b + (state13 s).bp,
         ((state13 s).b : ZMod 84)) ∧
     (state13 (s + 1)).rlo * ((state13 s).digit * den + (state13 s).rhi) ≤ den ^ 2 ∧
       den ^ 2 ≤ (state13 (s + 1)).rhi * ((state13 s).digit * den + (state13 s).rlo) := by
-  have ht := state13_step_finite ⟨s % 16, Nat.mod_lt _ (by norm_num)⟩
+  have ht := zz7u ⟨s % 16, Nat.mod_lt _ (by norm_num)⟩
   dsimp only at ht
   simp only [state13_succ_mod] at ht
   simpa only [state13_mod] using ht
@@ -6710,15 +6710,15 @@ theorem fifteen_B_state (s : ℕ) :
     ((Bdata fifteenDigits (s + 16) : ZMod 84), (Bdata fifteenDigits (s + 15) : ZMod 84)) =
       (((state13 s).b : ZMod 84), ((state13 s).bp : ZMod 84)) := by
   induction s with
-  | zero => simp only [Bdata, fifteen_convP_15, fifteen_convQ_15, fifteen_convPPrev_15, fifteen_convQPrev_15, fifteen_convP_16, fifteen_convQ_16, fifteen_convPPrev_16, fifteen_convQPrev_16] <;> decide
+  | zero => simp only [Bdata, zz3z, zz3x, zz23, zz21, zz3y, zz3w, zz22, zz20] <;> decide
   | succ s ih =>
-    have hrec := congrArg (fun z : ℤ => (z : ZMod 84)) (Bdata_recurrence fifteenDigits (s + 15))
+    have hrec := congrArg (fun z : ℤ => (z : ZMod 84)) (zz2r fifteenDigits (s + 15))
     push_cast at hrec
     have hfst := congrArg Prod.fst ih
     have hsnd := congrArg Prod.snd ih
     simp only [Prod.fst, Prod.snd] at hfst hsnd
-    rw [fifteen_state_digit, hfst, hsnd] at hrec
-    have hstep := (fifteen_state_step s).1
+    rw [zz2u, hfst, hsnd] at hrec
+    have hstep := (zz51 s).1
     apply Prod.ext
     · have ht := congrArg Prod.fst hstep
       simp only [Prod.fst] at ht
@@ -6733,14 +6733,14 @@ theorem fifteen_rho_state (s : ℕ) :
     (state13 s).rlo * convQ fifteenDigits (s + 16) ≤ den * convQPrev fifteenDigits (s + 16) ∧
       den * convQPrev fifteenDigits (s + 16) ≤ (state13 s).rhi * convQ fifteenDigits (s + 16) := by
   induction s with
-  | zero => simp only [Nat.zero_add, Bdata, fifteen_convP_15, fifteen_convQ_15, fifteen_convPPrev_15, fifteen_convQPrev_15, fifteen_convP_16, fifteen_convQ_16, fifteen_convPPrev_16, fifteen_convQPrev_16] <;> decide
+  | zero => simp only [Nat.zero_add, Bdata, zz3z, zz3x, zz23, zz21, zz3y, zz3w, zz22, zz20] <;> decide
   | succ s ih =>
-    have hstep := (fifteen_state_step s).2
-    have h := rho_interval_step (convQ fifteenDigits (s + 16)) (convQPrev fifteenDigits (s + 16))
+    have hstep := (zz51 s).2
+    have h := zz5s (convQ fifteenDigits (s + 16)) (convQPrev fifteenDigits (s + 16))
       (state13 s).digit (state13 s).rlo (state13 s).rhi
       (state13 (s + 1)).rlo (state13 (s + 1)).rhi ih.1 ih.2 hstep.1 hstep.2
     have hQ : convQ fifteenDigits (s + 17) = (state13 s).digit * convQ fifteenDigits (s + 16) +
-        convQPrev fifteenDigits (s + 16) := by rw [convQ_succ, fifteen_state_digit]
+        convQPrev fifteenDigits (s + 16) := by rw [convQ_succ, zz2u]
     have hP : convQPrev fifteenDigits (s + 17) = convQ fifteenDigits (s + 16) := rfl
     change (state13 (s + 1)).rlo * convQ fifteenDigits (s + 17) ≤ den * convQPrev fifteenDigits (s + 17) ∧
       den * convQPrev fifteenDigits (s + 17) ≤ (state13 (s + 1)).rhi * convQ fifteenDigits (s + 17)
@@ -6756,22 +6756,22 @@ theorem fifteen_small_data : ∀ i : Fin 15,
       (Bdata fifteenDigits n : ZMod 84) = c.b ∧ (Bdata fifteenDigits (n - 1) : ZMod 84) = c.bp ∧
         fifteenDigits (n + 1) = c.digit := by
   intro i
-  fin_cases i <;> simp only [Bdata, fifteen_convP_0, fifteen_convQ_0, fifteen_convPPrev_0, fifteen_convQPrev_0, fifteen_convP_1, fifteen_convQ_1, fifteen_convPPrev_1, fifteen_convQPrev_1, fifteen_convP_2, fifteen_convQ_2, fifteen_convPPrev_2, fifteen_convQPrev_2, fifteen_convP_3, fifteen_convQ_3, fifteen_convPPrev_3, fifteen_convQPrev_3, fifteen_convP_4, fifteen_convQ_4, fifteen_convPPrev_4, fifteen_convQPrev_4, fifteen_convP_5, fifteen_convQ_5, fifteen_convPPrev_5, fifteen_convQPrev_5, fifteen_convP_6, fifteen_convQ_6, fifteen_convPPrev_6, fifteen_convQPrev_6, fifteen_convP_7, fifteen_convQ_7, fifteen_convPPrev_7, fifteen_convQPrev_7, fifteen_convP_8, fifteen_convQ_8, fifteen_convPPrev_8, fifteen_convQPrev_8, fifteen_convP_9, fifteen_convQ_9, fifteen_convPPrev_9, fifteen_convQPrev_9, fifteen_convP_10, fifteen_convQ_10, fifteen_convPPrev_10, fifteen_convQPrev_10, fifteen_convP_11, fifteen_convQ_11, fifteen_convPPrev_11, fifteen_convQPrev_11, fifteen_convP_12, fifteen_convQ_12, fifteen_convPPrev_12, fifteen_convQPrev_12, fifteen_convP_13, fifteen_convQ_13, fifteen_convPPrev_13, fifteen_convQPrev_13, fifteen_convP_14, fifteen_convQ_14, fifteen_convPPrev_14, fifteen_convQPrev_14, fifteen_convP_15, fifteen_convQ_15, fifteen_convPPrev_15, fifteen_convQPrev_15, fifteen_convP_16, fifteen_convQ_16, fifteen_convPPrev_16, fifteen_convQPrev_16] <;> decide
+  fin_cases i <;> simp only [Bdata, fifteen_convP_0, fifteen_convQ_0, fifteen_convPPrev_0, fifteen_convQPrev_0, fifteen_convP_1, fifteen_convQ_1, fifteen_convPPrev_1, fifteen_convQPrev_1, fifteen_convP_2, fifteen_convQ_2, fifteen_convPPrev_2, fifteen_convQPrev_2, fifteen_convP_3, fifteen_convQ_3, fifteen_convPPrev_3, fifteen_convQPrev_3, fifteen_convP_4, fifteen_convQ_4, fifteen_convPPrev_4, fifteen_convQPrev_4, fifteen_convP_5, fifteen_convQ_5, fifteen_convPPrev_5, fifteen_convQPrev_5, fifteen_convP_6, fifteen_convQ_6, fifteen_convPPrev_6, fifteen_convQPrev_6, fifteen_convP_7, fifteen_convQ_7, fifteen_convPPrev_7, zz84, fifteen_convP_8, fifteen_convQ_8, fifteen_convPPrev_8, zz83, fifteen_convP_9, fifteen_convQ_9, fifteen_convPPrev_9, zz82, fifteen_convP_10, fifteen_convQ_10, zz7j, zz7e, fifteen_convP_11, fifteen_convQ_11, zz7i, zz7d, fifteen_convP_12, fifteen_convQ_12, zz7h, zz7c, fifteen_convP_13, fifteen_convQ_13, zz7g, zz7b, fifteen_convP_14, fifteen_convQ_14, zz7f, zz7a, zz3z, zz3x, zz23, zz21, zz3y, zz3w, zz22, zz20] <;> decide
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_complete_quotient {n : ℕ} (hn : 1 ≤ n) :
+theorem zz13 {n : ℕ} (hn : 1 ≤ n) :
     eta fifteenDigits fifteenAlpha (n - 1) / eta fifteenDigits fifteenAlpha n =
       (fifteenDigits (n + 1) : ℝ) + fifteenRatio n :=
-  complete_quotient_of_step fifteen_eta_step hn (fifteen_error_scales.positive n)
+  zz0b fifteen_eta_step hn (fifteen_error_scales.positive n)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem fifteen_small_T (n : ℕ) (hn : 1 ≤ n) (hn16 : n < 16) :
     ((small13 n).lo : ℝ) ≤ (den : ℝ) * (eta fifteenDigits fifteenAlpha (n - 1) / eta fifteenDigits fifteenAlpha n) ∧
       (den : ℝ) * (eta fifteenDigits fifteenAlpha (n - 1) / eta fifteenDigits fifteenAlpha n) ≤ (small13 n).hi := by
-  rw [fifteen_complete_quotient hn]
-  obtain ⟨hr0, hr1, hpoly⟩ := fifteen_r_facts
+  rw [zz13 hn]
+  obtain ⟨hr0, hr1, hpoly⟩ := zz1a
   interval_cases n
   all_goals
     norm_num [small13, fifteenDigits, fifteenRatio, den]
@@ -6779,10 +6779,10 @@ theorem fifteen_small_T (n : ℕ) (hn : 1 ≤ n) (hn16 : n < 16) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_large_T_finite (s : Fin 16) :
+theorem zz6g (s : Fin 16) :
     ((state13 s.val).lo : ℝ) ≤ (den : ℝ) * ((fifteenDigits (s.val + 17) : ℝ) + fifteenRatio (s.val + 16)) ∧
       (den : ℝ) * ((fifteenDigits (s.val + 17) : ℝ) + fifteenRatio (s.val + 16)) ≤ (state13 s.val).hi := by
-  obtain ⟨hr0, hr1, hpoly⟩ := fifteen_r_facts
+  obtain ⟨hr0, hr1, hpoly⟩ := zz1a
   fin_cases s
   all_goals
     norm_num [state13, fifteenDigits, fifteenRatio, den]
@@ -6801,8 +6801,8 @@ theorem fifteen_large_T (s : ℕ) :
     have hp : (s + 16) % 2 = (s % 16 + 16) % 2 := by omega
     simp only [fifteenRatio]
     rw [hp]
-  rw [fifteen_complete_quotient (by omega), hperiodD, hperiodR]
-  simpa only [state13_mod] using fifteen_large_T_finite ⟨s % 16, Nat.mod_lt _ (by norm_num)⟩
+  rw [zz13 (by omega), hperiodD, hperiodR]
+  simpa only [state13_mod] using zz6g ⟨s % 16, Nat.mod_lt _ (by norm_num)⟩
 end D7BalancedCF
 
 -- Component: BalancedFixedLattice-v33-extra.lean
@@ -6812,7 +6812,7 @@ open D7BalancedCertificate
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fixed_lattice_reduction (a : ℕ → ℕ) (alpha : ℝ) (D M : ℕ)
+theorem zz30 (a : ℕ → ℕ) (alpha : ℝ) (D M : ℕ)
     (hD : 0 < D) (hM : 2 ∣ M) (ha : ∀ n, 1 ≤ n → 1 ≤ a n)
     (ha2 : ∀ n, 2 ≤ n → a n ≤ 2)
     (hnu : ∀ n m : ℕ, 1 ≤ n → m < a (n + 1) →
@@ -6828,7 +6828,7 @@ theorem fixed_lattice_reduction (a : ℕ → ℕ) (alpha : ℝ) (D M : ℕ)
         k * convQ a n + l * (m * convQ a n + convQPrev a n)) :
     LatticeBound a alpha D 2 M := by
   intro n m k l hn hm hpos hA hB hlo hhi
-  have hdiv := return_coefficients_divisible a n m k l 2 M hM hA hB
+  have hdiv := zz0a a n m k l 2 M hM hA hB
   have hm2 : m < 2 := lt_of_lt_of_le hm (ha2 (n + 1) (by omega))
   have hmR : (m : ℝ) ≤ 1 := by exact_mod_cast (show m ≤ 1 by omega)
   have hQpos := convQ_pos ha n
@@ -6836,7 +6836,7 @@ theorem fixed_lattice_reduction (a : ℕ → ℕ) (alpha : ℝ) (D M : ℕ)
   have hr0 : 0 ≤ (convQPrev a n : ℝ) / convQ a n := div_nonneg (by positivity) (le_of_lt hQR)
   have hr1 : (convQPrev a n : ℝ) / convQ a n ≤ 1 := by
     apply (div_le_iff₀ hQR).mpr
-    have h := (convQPrev_bounds ha hn).2
+    have h := (zz12 ha hn).2
     simpa only [one_mul] using (show (convQPrev a n : ℝ) ≤ convQ a n from by exact_mod_cast h)
   by_cases hkbig : 3 * D ≤ k
   · have hkR : 3 * (D : ℝ) ≤ k := by exact_mod_cast hkbig
@@ -6845,7 +6845,7 @@ theorem fixed_lattice_reduction (a : ℕ → ℕ) (alpha : ℝ) (D M : ℕ)
       mul_nonneg (by positivity) (by linarith)
     have hprod2 : 0 ≤ (l : ℝ) * ((m : ℝ) + (convQPrev a n : ℝ) / convQ a n) :=
       mul_nonneg (by positivity) (by positivity)
-    apply factor_bound_of_normalized D m k l (convQ a n) (convQPrev a n) hQpos
+    apply zz02 D m k l (convQ a n) (convQPrev a n) hQpos
     nlinarith only [hkR, hprod, hprod2]
   · have hksmall : k < 3 * D := by omega
     have hlsmall : l < 3 * D + 2 := by
@@ -6862,12 +6862,12 @@ theorem fixed_lattice_reduction (a : ℕ → ℕ) (alpha : ℝ) (D M : ℕ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem eleven_lattice_bound : LatticeBound elevenDigits elevenAlpha 9 2 40 := by
-  apply fixed_lattice_reduction elevenDigits elevenAlpha 9 40 (by norm_num) (by norm_num)
-    eleven_digits_positive (fun n hn => eleven_digits_le_two hn)
+theorem zz7n : LatticeBound elevenDigits elevenAlpha 9 2 40 := by
+  apply zz30 elevenDigits elevenAlpha 9 40 (by norm_num) (by norm_num)
+    zz1h (fun n hn => zz4a hn)
   · intro n m hn hm
-    rw [eleven_complete_quotient hn]
-    have hr := (eleven_ratio_bounds n).1
+    rw [zz18 hn]
+    have hr := (zz4n n).1
     have hNat : m + 1 ≤ elevenDigits (n + 1) := by omega
     have hReal : (m : ℝ) + 1 ≤ elevenDigits (n + 1) := by exact_mod_cast hNat
     linarith
@@ -6876,7 +6876,7 @@ theorem eleven_lattice_bound : LatticeBound elevenDigits elevenAlpha 9 2 40 := b
     obtain ⟨j, rfl⟩ := hl2
     let ii : Fin 14 := ⟨i, by omega⟩
     let jj : Fin 15 := ⟨j, by omega⟩
-    have hm2 : m < 2 := lt_of_lt_of_le hm (eleven_digits_le_two (by omega))
+    have hm2 : m < 2 := lt_of_lt_of_le hm (zz4a (by omega))
     let mm : Fin 2 := ⟨m, hm2⟩
     have hB' : (40 : ℤ) ∣ ((2 * i : ℕ) : ℤ) * Bdata elevenDigits n +
         ((2 * j : ℕ) : ℤ) * ((m : ℤ) * Bdata elevenDigits n + Bdata elevenDigits (n - 1)) := by
@@ -6887,7 +6887,7 @@ theorem eleven_lattice_bound : LatticeBound elevenDigits elevenAlpha 9 2 40 := b
       have hidx : n - 1 + 1 = n := by omega
       simp only [hidx] at hdata
       obtain ⟨hQ, hP, hcur, hprev, hdig⟩ := hdata
-      have hmod := Bdata_mod_condition 40 (2 * i) (2 * j) m (small9 n).b (small9 n).bp
+      have hmod := zz1c 40 (2 * i) (2 * j) m (small9 n).b (small9 n).bp
         (Bdata elevenDigits n) (Bdata elevenDigits (n - 1)) hB' hcur hprev
       have hc := small9_all n hn hn16 ii jj mm
       have hm' : m < (small9 n).digit := by rwa [← hdig]
@@ -6906,13 +6906,13 @@ theorem eleven_lattice_bound : LatticeBound elevenDigits elevenAlpha 9 2 40 := b
       simp only [Prod.fst, Prod.snd] at hcur hprev
       have hidx : s + 16 - 1 = s + 15 := by omega
       rw [hidx] at hB'
-      have hmod := Bdata_mod_condition 40 (2 * i) (2 * j) m (state9 s).b (state9 s).bp
+      have hmod := zz1c 40 (2 * i) (2 * j) m (state9 s).b (state9 s).bp
         (Bdata elevenDigits (s + 16)) (Bdata elevenDigits (s + 15)) hB' hcur hprev
       have hc := large9_all s ii jj mm
-      have hm' : m < (state9 s).digit := by rwa [← eleven_state_digit]
+      have hm' : m < (state9 s).digit := by rwa [← zz31]
       have ht := eleven_large_T s
       have hR := eleven_rho_state s
-      have hQpos := convQ_pos eleven_digits_positive (s + 16)
+      have hQpos := convQ_pos zz1h (s + 16)
       have hQR : (0 : ℝ) < convQ elevenDigits (s + 16) := by exact_mod_cast hQpos
       have hrlo : ((state9 s).rlo : ℝ) ≤ (den : ℝ) *
           ((convQPrev elevenDigits (s + 16) : ℝ) / convQ elevenDigits (s + 16)) := by
@@ -6929,17 +6929,17 @@ theorem eleven_lattice_bound : LatticeBound elevenDigits elevenAlpha 9 2 40 := b
         (eta elevenDigits elevenAlpha (s + 16 - 1) / eta elevenDigits elevenAlpha (s + 16))
         ((convQPrev elevenDigits (s + 16) : ℝ) / convQ elevenDigits (s + 16))
         hc hm' (by omega) hmod ht.1 ht.2 hrlo hrhi hlo hhi
-      exact factor_bound_of_normalized 9 m (2 * i) (2 * j) (convQ elevenDigits (s + 16))
+      exact zz02 9 m (2 * i) (2 * j) (convQ elevenDigits (s + 16))
         (convQPrev elevenDigits (s + 16)) hQpos hret
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_lattice_bound : LatticeBound fifteenDigits fifteenAlpha 13 2 84 := by
-  apply fixed_lattice_reduction fifteenDigits fifteenAlpha 13 84 (by norm_num) (by norm_num)
-    fifteen_digits_positive (fun n hn => fifteen_digits_le_two hn)
+theorem zz6r : LatticeBound fifteenDigits fifteenAlpha 13 2 84 := by
+  apply zz30 fifteenDigits fifteenAlpha 13 84 (by norm_num) (by norm_num)
+    zz1b (fun n hn => zz3r hn)
   · intro n m hn hm
-    rw [fifteen_complete_quotient hn]
-    have hr := (fifteen_ratio_bounds n).1
+    rw [zz13 hn]
+    have hr := (zz48 n).1
     have hNat : m + 1 ≤ fifteenDigits (n + 1) := by omega
     have hReal : (m : ℝ) + 1 ≤ fifteenDigits (n + 1) := by exact_mod_cast hNat
     linarith
@@ -6948,7 +6948,7 @@ theorem fifteen_lattice_bound : LatticeBound fifteenDigits fifteenAlpha 13 2 84 
     obtain ⟨j, rfl⟩ := hl2
     let ii : Fin 20 := ⟨i, by omega⟩
     let jj : Fin 21 := ⟨j, by omega⟩
-    have hm2 : m < 2 := lt_of_lt_of_le hm (fifteen_digits_le_two (by omega))
+    have hm2 : m < 2 := lt_of_lt_of_le hm (zz3r (by omega))
     let mm : Fin 2 := ⟨m, hm2⟩
     have hB' : (84 : ℤ) ∣ ((2 * i : ℕ) : ℤ) * Bdata fifteenDigits n +
         ((2 * j : ℕ) : ℤ) * ((m : ℤ) * Bdata fifteenDigits n + Bdata fifteenDigits (n - 1)) := by
@@ -6959,7 +6959,7 @@ theorem fifteen_lattice_bound : LatticeBound fifteenDigits fifteenAlpha 13 2 84 
       have hidx : n - 1 + 1 = n := by omega
       simp only [hidx] at hdata
       obtain ⟨hQ, hP, hcur, hprev, hdig⟩ := hdata
-      have hmod := Bdata_mod_condition 84 (2 * i) (2 * j) m (small13 n).b (small13 n).bp
+      have hmod := zz1c 84 (2 * i) (2 * j) m (small13 n).b (small13 n).bp
         (Bdata fifteenDigits n) (Bdata fifteenDigits (n - 1)) hB' hcur hprev
       have hc := small13_all n hn hn16 ii jj mm
       have hm' : m < (small13 n).digit := by rwa [← hdig]
@@ -6978,13 +6978,13 @@ theorem fifteen_lattice_bound : LatticeBound fifteenDigits fifteenAlpha 13 2 84 
       simp only [Prod.fst, Prod.snd] at hcur hprev
       have hidx : s + 16 - 1 = s + 15 := by omega
       rw [hidx] at hB'
-      have hmod := Bdata_mod_condition 84 (2 * i) (2 * j) m (state13 s).b (state13 s).bp
+      have hmod := zz1c 84 (2 * i) (2 * j) m (state13 s).b (state13 s).bp
         (Bdata fifteenDigits (s + 16)) (Bdata fifteenDigits (s + 15)) hB' hcur hprev
       have hc := large13_all s ii jj mm
-      have hm' : m < (state13 s).digit := by rwa [← fifteen_state_digit]
+      have hm' : m < (state13 s).digit := by rwa [← zz2u]
       have ht := fifteen_large_T s
       have hR := fifteen_rho_state s
-      have hQpos := convQ_pos fifteen_digits_positive (s + 16)
+      have hQpos := convQ_pos zz1b (s + 16)
       have hQR : (0 : ℝ) < convQ fifteenDigits (s + 16) := by exact_mod_cast hQpos
       have hrlo : ((state13 s).rlo : ℝ) ≤ (den : ℝ) *
           ((convQPrev fifteenDigits (s + 16) : ℝ) / convQ fifteenDigits (s + 16)) := by
@@ -7001,7 +7001,7 @@ theorem fifteen_lattice_bound : LatticeBound fifteenDigits fifteenAlpha 13 2 84 
         (eta fifteenDigits fifteenAlpha (s + 16 - 1) / eta fifteenDigits fifteenAlpha (s + 16))
         ((convQPrev fifteenDigits (s + 16) : ℝ) / convQ fifteenDigits (s + 16))
         hc hm' (by omega) hmod ht.1 ht.2 hrlo hrhi hlo hhi
-      exact factor_bound_of_normalized 13 m (2 * i) (2 * j) (convQ fifteenDigits (s + 16))
+      exact zz02 13 m (2 * i) (2 * j) (convQ fifteenDigits (s + 16))
         (convQPrev fifteenDigits (s + 16)) hQpos hret
 end D7BalancedCF
 
@@ -7083,7 +7083,7 @@ theorem fixed9_mixed_short : ∀ a b : Fin 18, MixedShortOK 9 5 151230 151233 a.
 
 set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 100000 in
-theorem fixed13_mixed_short : ∀ a b : Fin 26, MixedShortOK 13 7 114519 114522 a.val b.val := by decide
+theorem zz81 : ∀ a b : Fin 26, MixedShortOK 13 7 114519 114522 a.val b.val := by decide
 
 set_option maxHeartbeats 5000000 in
 set_option maxRecDepth 100000 in
@@ -7101,8 +7101,8 @@ set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem eleven_alpha_bounds :
     (151230 : ℝ) ≤ 1000000 * elevenAlpha ∧ 1000000 * elevenAlpha ≤ 151233 := by
-  obtain ⟨hr0, hr1, hpoly⟩ := eleven_r_facts
-  obtain ⟨ha0, ha3, harel⟩ := eleven_parameter_facts
+  obtain ⟨hr0, hr1, hpoly⟩ := zz1n
+  obtain ⟨ha0, ha3, harel⟩ := zz0p
   have hrel : (51 + 3 * elevenR) * elevenAlpha = 8 := by
     dsimp [elevenR0] at harel
     nlinarith only [harel]
@@ -7114,10 +7114,10 @@ theorem eleven_alpha_bounds :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_alpha_bounds :
+theorem zz7l :
     (114519 : ℝ) ≤ 1000000 * fifteenAlpha ∧ 1000000 * fifteenAlpha ≤ 114522 := by
-  obtain ⟨hr0, hr1, hpoly⟩ := fifteen_r_facts
-  obtain ⟨ha0, ha3, hrel⟩ := fifteen_parameter_facts
+  obtain ⟨hr0, hr1, hpoly⟩ := zz1a
+  obtain ⟨ha0, ha3, hrel⟩ := zz0l
   have hp0 : 0 ≤ (366026 / 1000000 - fifteenR) * fifteenAlpha :=
     mul_nonneg (by linarith) (le_of_lt ha0)
   have hp1 : 0 ≤ (fifteenR - 366025 / 1000000) * fifteenAlpha :=
@@ -7160,7 +7160,7 @@ noncomputable def scaledRatio (n j : ℕ) : ℝ :=
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_x_facts {n : ℕ} (hn : 4 ≤ n) :
+theorem zz3s {n : ℕ} (hn : 4 ≤ n) :
     2 / 3 < scaledX n ∧ scaledX n < 1 - 1 / (n : ℝ) ∧
       (n : ℝ) * scaledX n ^ 2 + 2 * n * scaledX n - 3 * n + 4 = 0 := by
   have hnR : (4 : ℝ) ≤ n := by exact_mod_cast hn
@@ -7187,7 +7187,7 @@ theorem scaled_x_facts {n : ℕ} (hn : 4 ≤ n) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_x_irrational {n : ℕ} (hn : 4 ≤ n) : Irrational (scaledX n) := by
+theorem zz7v {n : ℕ} (hn : 4 ≤ n) : Irrational (scaledX n) := by
   have hnm : n - 1 + 1 = n := by omega
   have hns : ¬IsSquare (n * (n - 1)) := by
     rintro ⟨a, ha⟩
@@ -7203,7 +7203,7 @@ theorem scaled_x_irrational {n : ℕ} (hn : 4 ≤ n) : Irrational (scaledX n) :=
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_tail_facts {n : ℕ} (hn : 4 ≤ n) :
+theorem zz3i {n : ℕ} (hn : 4 ≤ n) :
     1 / 3 < scaledT3 n ∧ scaledT3 n < 3 / 8 ∧
       2 / 3 < scaledT2 n ∧ scaledT2 n < 3 / 4 ∧
       0 < scaledT1 n ∧ scaledT1 n < 1 / 2 ∧
@@ -7211,7 +7211,7 @@ theorem scaled_tail_facts {n : ℕ} (hn : 4 ≤ n) :
       (1 + scaledT3 n) * scaledT2 n = 1 ∧
       ((n : ℝ) - 2 + scaledT2 n) * scaledT1 n = 1 ∧
       (1 + scaledT1 n) * scaledX n = 1 := by
-  obtain ⟨hx0, hx1, hpoly⟩ := scaled_x_facts hn
+  obtain ⟨hx0, hx1, hpoly⟩ := zz3s hn
   have hnR : (4 : ℝ) ≤ n := by exact_mod_cast hn
   have hinv : 0 < 1 / (n : ℝ) := by positivity
   have hxlt : scaledX n < 1 := by linarith
@@ -7251,7 +7251,7 @@ theorem scaled_tail_facts {n : ℕ} (hn : 4 ≤ n) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_prefix_facts {n : ℕ} (hn : 4 ≤ n) :
+theorem zz0u {n : ℕ} (hn : 4 ≤ n) :
     1 / 2 < scaledP3 n ∧ scaledP3 n < 3 / 5 ∧
       0 < scaledP2 n ∧ scaledP2 n < 1 / 3 ∧
       3 / 4 < scaledP1 n ∧ scaledP1 n < 1 ∧
@@ -7260,7 +7260,7 @@ theorem scaled_prefix_facts {n : ℕ} (hn : 4 ≤ n) :
       ((n : ℝ) - 1 + scaledP3 n) * scaledP2 n = 1 ∧
       (1 + scaledP2 n) * scaledP1 n = 1 ∧
       (1 + scaledP1 n) * scaledP0 n = 1 := by
-  obtain ⟨hx0, hx1, hpoly⟩ := scaled_x_facts hn
+  obtain ⟨hx0, hx1, hpoly⟩ := zz3s hn
   have hnR : (4 : ℝ) ≤ n := by exact_mod_cast hn
   have hinv : 0 < 1 / (n : ℝ) := by positivity
   have hxlt : scaledX n < 1 := by linarith
@@ -7288,7 +7288,7 @@ theorem scaled_prefix_facts {n : ℕ} (hn : 4 ≤ n) :
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem scaled_irrational {n : ℕ} (hn : 4 ≤ n) : Irrational (scaledAlpha n) := by
-  have hx := scaled_x_irrational hn
+  have hx := zz7v hn
   have hp3 : Irrational (scaledP3 n) := by
     simpa only [scaledP3, one_div, Nat.cast_ofNat, Nat.cast_one] using (hx.natCast_add 1).inv
   have hp2 : Irrational (scaledP2 n) := by
@@ -7303,7 +7303,7 @@ theorem scaled_irrational {n : ℕ} (hn : 4 ≤ n) : Irrational (scaledAlpha n) 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_digits_positive {n : ℕ} (hn : 4 ≤ n) : ∀ j, 1 ≤ j → 1 ≤ scaledDigits n j := by
+theorem zz3e {n : ℕ} (hn : 4 ≤ n) : ∀ j, 1 ≤ j → 1 ≤ scaledDigits n j := by
   intro j hj
   simp only [scaledDigits]
   split_ifs <;> try omega
@@ -7343,7 +7343,7 @@ def scaledCoeff (R : Type*) [Ring R] (n s : ℕ) : R :=
   if s % 4 = 1 then (n : R) - 2 else if s % 4 = 3 then 2 else 1
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_digit_cast (R : Type*) [Ring R] (n s : ℕ) (hn : 4 ≤ n) :
+theorem zz3k (R : Type*) [Ring R] (n s : ℕ) (hn : 4 ≤ n) :
     (scaledDigits n (s + 6) : R) = scaledCoeff R n s := by
   have h0 : s + 6 ≠ 0 := by omega
   have h1 : s + 6 ≠ 1 := by omega
@@ -7425,7 +7425,7 @@ theorem scaled_tableG_step (R : Type*) [CommRing R] (n s : ℕ) (hG : 2 * (n : R
     norm_num [scaledTableG, scaledCoeff, heq, hnext, hprev, hphase] <;> linear_combination (2 : R) * hG
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_B_four (n : ℕ) (hn : 4 ≤ n) : Bdata (scaledDigits n) 4 = 2 * (n : ℤ) ^ 2 := by
+theorem zz66 (n : ℕ) (hn : 4 ≤ n) : Bdata (scaledDigits n) 4 = 2 * (n : ℤ) ^ 2 := by
   have hn1 : 1 ≤ n := by omega
   norm_num [Bdata, convP, convQ, convPQ, scaledDigits, Nat.cast_sub hn1] <;> ring
 set_option maxHeartbeats 200000 in
@@ -7441,13 +7441,13 @@ theorem scaled_B_mod_N (n s : ℕ) (hn : 4 ≤ n) :
   have hN : (n : ZMod n) = 0 := ZMod.natCast_self n
   induction s with
   | zero =>
-    rw [scaled_B_five n hn, scaled_B_four n hn]
+    rw [scaled_B_five n hn, zz66 n hn]
     push_cast
     simp [scaledTableN, hN]
   | succ s ih =>
-    have hrec := congrArg (fun z : ℤ => (z : ZMod n)) (Bdata_recurrence (scaledDigits n) (s + 4))
+    have hrec := congrArg (fun z : ℤ => (z : ZMod n)) (zz2r (scaledDigits n) (s + 4))
     push_cast at hrec
-    rw [scaled_digit_cast (ZMod n) n s hn, ih.1, ih.2] at hrec
+    rw [zz3k (ZMod n) n s hn, ih.1, ih.2] at hrec
     constructor
     · rw [scaled_tableN_step (ZMod n) n s hN]
       exact hrec
@@ -7469,7 +7469,7 @@ theorem scaled_B_mod_G (n s : ℕ) (hn : 4 ≤ n) :
     linear_combination hs
   induction s with
   | zero =>
-    rw [scaled_B_five n hn, scaled_B_four n hn]
+    rw [scaled_B_five n hn, zz66 n hn]
     push_cast
     constructor
     · norm_num [scaledTableG]
@@ -7477,9 +7477,9 @@ theorem scaled_B_mod_G (n s : ℕ) (hn : 4 ≤ n) :
     · norm_num [scaledTableG]
       linear_combination ((n : ZMod (2 * n - 1)) + 1) * hG
   | succ s ih =>
-    have hrec := congrArg (fun z : ℤ => (z : ZMod (2 * n - 1))) (Bdata_recurrence (scaledDigits n) (s + 4))
+    have hrec := congrArg (fun z : ℤ => (z : ZMod (2 * n - 1))) (zz2r (scaledDigits n) (s + 4))
     push_cast at hrec
-    rw [scaled_digit_cast (ZMod (2 * n - 1)) n s hn, ih.1, ih.2] at hrec
+    rw [zz3k (ZMod (2 * n - 1)) n s hn, ih.1, ih.2] at hrec
     constructor
     · rw [scaled_tableG_step (ZMod (2 * n - 1)) n s hG]
       exact hrec
@@ -7495,7 +7495,7 @@ namespace D7BalancedCF
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_ratio_tail (n j : ℕ) (hj : 4 ≤ j) :
+theorem zz3j (n j : ℕ) (hj : 4 ≤ j) :
     scaledRatio n j = match j % 4 with
       | 0 => scaledX n
       | 1 => scaledT1 n
@@ -7510,22 +7510,22 @@ theorem scaled_ratio_tail (n j : ℕ) (hj : 4 ≤ j) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_ratio_algebra {n : ℕ} (hn : 4 ≤ n) (j : ℕ) (hj : 1 ≤ j) :
+theorem zz45 {n : ℕ} (hn : 4 ≤ n) (j : ℕ) (hj : 1 ≤ j) :
     1 - (scaledDigits n (j + 1) : ℝ) * scaledRatio n (j - 1) =
       scaledRatio n (j - 1) * scaledRatio n j := by
-  obtain ⟨ht31, ht32, ht21, ht22, ht10, ht11, ht3eq, ht2eq, ht1eq, hxrel⟩ := scaled_tail_facts hn
-  obtain ⟨hp31, hp32, hp20, hp21, hp11, hp12, hp01, hp02, hp3eq, hp2eq, hp1eq, hp0eq⟩ := scaled_prefix_facts hn
+  obtain ⟨ht31, ht32, ht21, ht22, ht10, ht11, ht3eq, ht2eq, ht1eq, hxrel⟩ := zz3i hn
+  obtain ⟨hp31, hp32, hp20, hp21, hp11, hp12, hp01, hp02, hp3eq, hp2eq, hp1eq, hp0eq⟩ := zz0u hn
   by_cases hj4 : j ≤ 4
   · interval_cases j
     all_goals
       norm_num [scaledDigits, scaledRatio, Nat.cast_sub (by omega : 1 ≤ n)]
       nlinarith only [hp0eq, hp1eq, hp2eq, hp3eq]
   · have hj5 : 5 ≤ j := by omega
-    rw [scaled_ratio_tail n (j - 1) (by omega), scaled_ratio_tail n j (by omega)]
+    rw [zz3j n (j - 1) (by omega), zz3j n j (by omega)]
     obtain ⟨s, hs⟩ : ∃ s : ℕ, j + 1 = s + 6 := ⟨j - 5, by omega⟩
     have hprev : (j - 1) % 4 = (j % 4 + 3) % 4 := by omega
     have hsmod : s % 4 = (j % 4 + 3) % 4 := by omega
-    rw [hs, scaled_digit_cast ℝ n s hn]
+    rw [hs, zz3k ℝ n s hn]
     have hjmod : j % 4 < 4 := Nat.mod_lt _ (by norm_num)
     generalize heq : j % 4 = r at hprev hsmod ⊢
     have hr : r < 4 := by omega
@@ -7537,11 +7537,11 @@ theorem scaled_ratio_algebra {n : ℕ} (hn : 4 ≤ n) (j : ℕ) (hj : 1 ≤ j) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_ratio_bounds {n : ℕ} (hn : 4 ≤ n) (j : ℕ) :
+theorem zz4j {n : ℕ} (hn : 4 ≤ n) (j : ℕ) :
     0 < scaledRatio n j ∧ scaledRatio n j ≤ ((n : ℝ) + 1) / (n + 2) := by
-  obtain ⟨hx0, hx1, hpoly⟩ := scaled_x_facts hn
-  obtain ⟨ht31, ht32, ht21, ht22, ht10, ht11, ht3eq, ht2eq, ht1eq, hxrel⟩ := scaled_tail_facts hn
-  obtain ⟨hp31, hp32, hp20, hp21, hp11, hp12, hp01, hp02, hp3eq, hp2eq, hp1eq, hp0eq⟩ := scaled_prefix_facts hn
+  obtain ⟨hx0, hx1, hpoly⟩ := zz3s hn
+  obtain ⟨ht31, ht32, ht21, ht22, ht10, ht11, ht3eq, ht2eq, ht1eq, hxrel⟩ := zz3i hn
+  obtain ⟨hp31, hp32, hp20, hp21, hp11, hp12, hp01, hp02, hp3eq, hp2eq, hp1eq, hp0eq⟩ := zz0u hn
   have hnR : (4 : ℝ) ≤ n := by exact_mod_cast hn
   have hden : 0 < (n : ℝ) + 2 := by positivity
   have hM : (4 / 5 : ℝ) ≤ ((n : ℝ) + 1) / (n + 2) := by
@@ -7577,11 +7577,11 @@ theorem scaled_ratio_bounds {n : ℕ} (hn : 4 ≤ n) (j : ℕ) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_alpha_q_facts {n : ℕ} (hn : 4 ≤ n) :
+theorem zz1z {n : ℕ} (hn : 4 ≤ n) :
     0 < scaledAlpha n ∧ scaledAlpha n < 1 / 3 ∧
       0 < scaledQ n ∧ 2 * (n : ℝ) * scaledQ n < 1 ∧
       (2 * (n : ℝ) + 3 + scaledQ n) * scaledAlpha n = 2 := by
-  obtain ⟨hp31, hp32, hp20, hp21, hp11, hp12, hp01, hp02, hp3eq, hp2eq, hp1eq, hp0eq⟩ := scaled_prefix_facts hn
+  obtain ⟨hp31, hp32, hp20, hp21, hp11, hp12, hp01, hp02, hp3eq, hp2eq, hp1eq, hp0eq⟩ := zz0u hn
   have hnR : (4 : ℝ) ≤ n := by exact_mod_cast hn
   have hq0 : 0 < scaledQ n := by dsimp [scaledQ]; linarith
   have hP0 : scaledP0 n * (2 + scaledP2 n) = 1 + scaledP2 n := by
@@ -7605,19 +7605,19 @@ theorem scaled_alpha_q_facts {n : ℕ} (hn : 4 ≤ n) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_error_scales {n : ℕ} (hn : 4 ≤ n) :
+theorem zz4k {n : ℕ} (hn : 4 ≤ n) :
     ErrorScales (scaledDigits n) (scaledAlpha n) := by
-  obtain ⟨ha0, ha3, hq0, hq1, hrel⟩ := scaled_alpha_q_facts hn
-  apply scales_of_ratio_algebra (scaledDigits n) (scaledAlpha n) (scaledRatio n)
+  obtain ⟨ha0, ha3, hq0, hq1, hrel⟩ := zz1z hn
+  apply zz0k (scaledDigits n) (scaledAlpha n) (scaledRatio n)
     (((n : ℝ) + 1) / (n + 2)) ha0
   · have hden : (n : ℝ) + 1 + scaledP0 n ≠ 0 := by
-      have h := scaled_prefix_facts hn
+      have h := zz0u hn
       have hnR : (4 : ℝ) ≤ n := by exact_mod_cast hn
       linarith [h.2.2.2.2.2.2.1]
     norm_num [scaledDigits, scaledRatio, scaledAlpha]
     field_simp
-  · exact scaled_ratio_algebra hn
-  · exact scaled_ratio_bounds hn
+  · exact zz45 hn
+  · exact zz4j hn
   · apply (div_lt_iff₀ (show (0 : ℝ) < (n : ℝ) + 2 by positivity)).mpr
     linarith
 
@@ -7626,21 +7626,21 @@ set_option maxRecDepth 100000 in
 theorem scaled_eta_step {n : ℕ} (hn : 4 ≤ n) :
     ∀ j, eta (scaledDigits n) (scaledAlpha n) (j + 1) =
       scaledRatio n j * eta (scaledDigits n) (scaledAlpha n) j := by
-  apply eta_step_of_algebra
-  · have hp0 := (scaled_ratio_bounds hn 0).1
+  apply zz0v
+  · have hp0 := (zz4j hn 0).1
     have hden : (n : ℝ) + 1 + scaledP0 n ≠ 0 := by
       have hp : 0 < scaledP0 n := by simpa [scaledRatio] using hp0
       positivity
     norm_num [scaledDigits, scaledRatio, scaledAlpha]
     field_simp
-  · exact scaled_ratio_algebra hn
+  · exact zz45 hn
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_complete_quotient {n j : ℕ} (hn : 4 ≤ n) (hj : 1 ≤ j) :
+theorem zz5j {n j : ℕ} (hn : 4 ≤ n) (hj : 1 ≤ j) :
     eta (scaledDigits n) (scaledAlpha n) (j - 1) / eta (scaledDigits n) (scaledAlpha n) j =
       (scaledDigits n (j + 1) : ℝ) + scaledRatio n j :=
-  complete_quotient_of_step (scaled_eta_step hn) hj ((scaled_error_scales hn).positive j)
+  zz0b (scaled_eta_step hn) hj ((zz4k hn).positive j)
 
 end D7BalancedCF
 
@@ -7651,7 +7651,7 @@ namespace D7BalancedArithmetic
 coefficient within one four-unit interval of the complete quotient bound. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_near_index (n t l : ℕ) (T : ℝ)
+theorem zz5r (n t l : ℕ) (T : ℝ)
     (hn : 4 ≤ n) (ht : 2 ≤ t) (htn : t < n) (hl4 : 4 ∣ l)
     (hT0 : 1 < T) (hT1 : (t : ℝ) * (T - 1) < 1)
     (hlo : ((l : ℝ) - 1) * T - 1 < 4 * n)
@@ -7682,7 +7682,7 @@ theorem scaled_near_index (n t l : ℕ) (T : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_first_phase_easy (n k l : ℕ) (rho : ℝ)
+theorem zz62 (n k l : ℕ) (rho : ℝ)
     (hn : 4 ≤ n) (hk : 8 * n ≤ k) (hl : 4 ≤ l)
     (hr0 : 0 ≤ rho) (hr1 : rho ≤ 1) :
     (4 * (n : ℝ) + 1) * (1 + rho) ≤ (k : ℝ) + l * rho := by
@@ -7697,7 +7697,7 @@ theorem scaled_first_phase_easy (n k l : ℕ) (rho : ℝ)
 partial quotient is n-2. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_third_phase_easy (n k l : ℕ) (rho : ℝ)
+theorem zz61 (n k l : ℕ) (rho : ℝ)
     (hn : 4 ≤ n) (hkl : 4 * n + l ≤ k) (hl : 8 ≤ l)
     (hr0 : 0 ≤ rho) (hr1 : ((n : ℝ) - 2) * rho ≤ 1) :
     (4 * (n : ℝ) + 1) * (1 + rho) ≤ (k : ℝ) + l * rho := by
@@ -7711,7 +7711,7 @@ theorem scaled_third_phase_easy (n k l : ℕ) (rho : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_zero_phase_return (n m k l : ℕ) (e rho : ℝ)
+theorem zz5g (n m k l : ℕ) (e rho : ℝ)
     (hn : 4 ≤ n) (hm : m < 2) (hl : 4 * n ≤ l)
     (he : 2 / 3 ≤ e) (hr0 : 0 ≤ rho) (hr1 : rho ≤ 1)
     (hlo : ((l : ℝ) - 1) * (2 - (m : ℝ) + e) - 1 < k) :
@@ -7727,7 +7727,7 @@ theorem scaled_zero_phase_return (n m k l : ℕ) (e rho : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_prefix_third_return (n m k l : ℕ) (e rho : ℝ)
+theorem zz4x (n m k l : ℕ) (e rho : ℝ)
     (hn : 4 ≤ n) (hm : m + 1 < n) (hl : 8 * n - 12 ≤ l)
     (he : 1 / 2 ≤ e) (hr0 : 0 ≤ rho)
     (hlo : ((l : ℝ) - 1) * ((n : ℝ) - 1 - m + e) - 1 < k) :
@@ -7753,7 +7753,7 @@ namespace D7BalancedArithmetic
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem int_remainder_dvd (g a q r : ℤ) (h : g ∣ a) (heq : a = g * q + r) : g ∣ r := by
+theorem zz03 (g a q r : ℤ) (h : g ∣ a) (heq : a = g * q + r) : g ∣ r := by
   have hq : g ∣ g * q := ⟨q, rfl⟩
   have hs := dvd_sub h hq
   rw [heq] at hs
@@ -7761,7 +7761,7 @@ theorem int_remainder_dvd (g a q r : ℤ) (h : g ∣ a) (heq : a = g * q + r) : 
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem small_remainder_false (g r : ℕ) (hg : 7 ≤ g) (hr : 0 < r) (hr6 : r ≤ 6)
+theorem zz07 (g r : ℕ) (hg : 7 ≤ g) (hr : 0 < r) (hr6 : r ≤ 6)
     (hd : (g : ℤ) ∣ (r : ℤ)) : False := by
   have hdN : g ∣ r := by exact_mod_cast hd
   have hle := Nat.le_of_dvd hr hdN
@@ -7769,7 +7769,7 @@ theorem small_remainder_false (g r : ℕ) (hg : 7 ≤ g) (hr : 0 < r) (hr6 : r �
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_tail_first_index_false (n k l : ℕ) (hn : 4 ≤ n)
+theorem zz3u (n k l : ℕ) (hn : 4 ≤ n)
     (hk : k = 4 * n) (hl0 : 4 * n - 8 ≤ l) (hl1 : l ≤ 4 * n) (hl4 : 4 ∣ l)
     (hmod : (((2 * n - 1 : ℕ) : ℤ) ∣ ((n : ℤ) + 2) * k + (1 - (n : ℤ)) * l) ∨
       (((2 * n - 1 : ℕ) : ℤ) ∣ (l : ℤ))) : False := by
@@ -7788,14 +7788,14 @@ theorem scaled_tail_first_index_false (n k l : ℕ) (hn : 4 ≤ n)
     · have heq : ((n : ℤ) + 2) * k + (1 - (n : ℤ)) * l = (((2 * n - 1 : ℕ) : ℤ)) * (10) + (2) := by
         rw [hkZ, hlZ, hgZ]
         ring
-      have hd := int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (10) (2) hmod heq
-      exact small_remainder_false (2 * n - 1) 2 hg (by norm_num) (by norm_num) hd
+      have hd := zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (10) (2) hmod heq
+      exact zz07 (2 * n - 1) 2 hg (by norm_num) (by norm_num) hd
     · have heq : (l : ℤ) = (((2 * n - 1 : ℕ) : ℤ)) * (2) + (-6) := by
         rw [hlZ, hgZ]
         ring
-      have hd := int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (2) (-6) hmod heq
+      have hd := zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (2) (-6) hmod heq
       have hdpos : (((2 * n - 1 : ℕ) : ℤ)) ∣ (6 : ℤ) := by simpa only [dvd_neg] using hd
-      exact small_remainder_false (2 * n - 1) 6 hg (by norm_num) (by norm_num) hdpos
+      exact zz07 (2 * n - 1) 6 hg (by norm_num) (by norm_num) hdpos
   · have hlZ : (l : ℤ) = 4 * (n : ℤ) - 4 := by
       have hN : l + 4 = 4 * n := by omega
       have hZ : (l : ℤ) + 4 = 4 * n := by exact_mod_cast hN
@@ -7804,14 +7804,14 @@ theorem scaled_tail_first_index_false (n k l : ℕ) (hn : 4 ≤ n)
     · have heq : ((n : ℤ) + 2) * k + (1 - (n : ℤ)) * l = (((2 * n - 1 : ℕ) : ℤ)) * (8) + (4) := by
         rw [hkZ, hlZ, hgZ]
         ring
-      have hd := int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (8) (4) hmod heq
-      exact small_remainder_false (2 * n - 1) 4 hg (by norm_num) (by norm_num) hd
+      have hd := zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (8) (4) hmod heq
+      exact zz07 (2 * n - 1) 4 hg (by norm_num) (by norm_num) hd
     · have heq : (l : ℤ) = (((2 * n - 1 : ℕ) : ℤ)) * (2) + (-2) := by
         rw [hlZ, hgZ]
         ring
-      have hd := int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (2) (-2) hmod heq
+      have hd := zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (2) (-2) hmod heq
       have hdpos : (((2 * n - 1 : ℕ) : ℤ)) ∣ (2 : ℤ) := by simpa only [dvd_neg] using hd
-      exact small_remainder_false (2 * n - 1) 2 hg (by norm_num) (by norm_num) hdpos
+      exact zz07 (2 * n - 1) 2 hg (by norm_num) (by norm_num) hdpos
   · have hlZ : (l : ℤ) = 4 * (n : ℤ) - 0 := by
       have hN : l + 0 = 4 * n := by omega
       have hZ : (l : ℤ) + 0 = 4 * n := by exact_mod_cast hN
@@ -7820,16 +7820,16 @@ theorem scaled_tail_first_index_false (n k l : ℕ) (hn : 4 ≤ n)
     · have heq : ((n : ℤ) + 2) * k + (1 - (n : ℤ)) * l = (((2 * n - 1 : ℕ) : ℤ)) * (6) + (6) := by
         rw [hkZ, hlZ, hgZ]
         ring
-      have hd := int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (6) (6) hmod heq
-      exact small_remainder_false (2 * n - 1) 6 hg (by norm_num) (by norm_num) hd
+      have hd := zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (6) (6) hmod heq
+      exact zz07 (2 * n - 1) 6 hg (by norm_num) (by norm_num) hd
     · have heq : (l : ℤ) = (((2 * n - 1 : ℕ) : ℤ)) * (2) + (2) := by
         rw [hlZ, hgZ]
         ring
-      have hd := int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (2) (2) hmod heq
-      exact small_remainder_false (2 * n - 1) 2 hg (by norm_num) (by norm_num) hd
+      have hd := zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (2) (2) hmod heq
+      exact zz07 (2 * n - 1) 2 hg (by norm_num) (by norm_num) hd
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_prefix_first_index_false (n k l : ℕ) (hn : 4 ≤ n)
+theorem zz3h (n k l : ℕ) (hn : 4 ≤ n)
     (hk : k = 4 * n) (hl0 : 4 * n - 4 ≤ l) (hl1 : l ≤ 4 * n) (hl4 : 4 ∣ l)
     (hmod : (((2 * n - 1 : ℕ) : ℤ) ∣ ((n : ℤ) + 1) * k + (n : ℤ) * l)) : False := by
   have hg : 7 ≤ 2 * n - 1 := by omega
@@ -7846,8 +7846,8 @@ theorem scaled_prefix_first_index_false (n k l : ℕ) (hn : 4 ≤ n)
     have heq : ((n : ℤ) + 1) * k + (n : ℤ) * l = (((2 * n - 1 : ℕ) : ℤ)) * (4 * (n : ℤ) + 2) + (2) := by
       rw [hkZ, hlZ, hgZ]
       ring
-    have hd := int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (4 * (n : ℤ) + 2) (2) hmod heq
-    exact small_remainder_false (2 * n - 1) 2 hg (by norm_num) (by norm_num) hd
+    have hd := zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (4 * (n : ℤ) + 2) (2) hmod heq
+    exact zz07 (2 * n - 1) 2 hg (by norm_num) (by norm_num) hd
   · have hlZ : (l : ℤ) = 4 * (n : ℤ) - 0 := by
       have hN : l + 0 = 4 * n := by omega
       have hZ : (l : ℤ) + 0 = 4 * n := by exact_mod_cast hN
@@ -7855,12 +7855,12 @@ theorem scaled_prefix_first_index_false (n k l : ℕ) (hn : 4 ≤ n)
     have heq : ((n : ℤ) + 1) * k + (n : ℤ) * l = (((2 * n - 1 : ℕ) : ℤ)) * (4 * (n : ℤ) + 4) + (4) := by
       rw [hkZ, hlZ, hgZ]
       ring
-    have hd := int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (4 * (n : ℤ) + 4) (4) hmod heq
-    exact small_remainder_false (2 * n - 1) 4 hg (by norm_num) (by norm_num) hd
+    have hd := zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (4 * (n : ℤ) + 4) (4) hmod heq
+    exact zz07 (2 * n - 1) 4 hg (by norm_num) (by norm_num) hd
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_first_phase_reduce (n k l : ℕ) (T rho : ℝ)
+theorem zz26 (n k l : ℕ) (T rho : ℝ)
     (hn : 4 ≤ n) (hpos : 1 ≤ k + l) (hk : 4 * n ∣ k) (hl : 4 ∣ l)
     (hT0 : 1 < T) (hT1 : T < 3 / 2) (hr0 : 0 ≤ rho) (hr1 : rho ≤ 1)
     (hlo : ((l : ℝ) - 1) * T - 1 < k)
@@ -7877,16 +7877,16 @@ theorem scaled_first_phase_reduce (n k l : ℕ) (T rho : ℝ)
     norm_num at hhi
     linarith
   have hlbig : 4 ≤ l := Nat.le_of_dvd hlpos hl
-  have hkbig : l ≤ k := return_k_ge_l (by norm_num : 3 ≤ 4) (by omega)
+  have hkbig : l ≤ k := zz1e (by norm_num : 3 ≤ 4) (by omega)
     (dvd_trans (show 4 ∣ 4 * n from ⟨n, rfl⟩) hk) hl (le_of_lt hT0) hlo
   have hkpos : 0 < k := by omega
-  have hk2 := multiple_two_le (by omega : 0 < 4 * n) hkpos hk hkne
+  have hk2 := zz0d (by omega : 0 < 4 * n) hkpos hk hkne
   have hk8 : 8 * n ≤ k := by omega
-  exact scaled_first_phase_easy n k l rho hn hk8 hlbig hr0 hr1
+  exact zz62 n k l rho hn hk8 hlbig hr0 hr1
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_tail_first_return (n k l : ℕ) (T rho : ℝ)
+theorem zz5h (n k l : ℕ) (T rho : ℝ)
     (hn : 4 ≤ n) (hpos : 1 ≤ k + l) (hk : 4 * n ∣ k) (hl : 4 ∣ l)
     (hT0 : 1 < T) (hT1 : ((n : ℝ) - 2) * (T - 1) < 1)
     (hr0 : 0 ≤ rho) (hr1 : rho ≤ 1) (hmod : (((2 * n - 1 : ℕ) : ℤ) ∣ ((n : ℤ) + 2) * k + (1 - (n : ℤ)) * l) ∨
@@ -7898,19 +7898,19 @@ theorem scaled_tail_first_return (n k l : ℕ) (T rho : ℝ)
   have hTMax : T < 3 / 2 := by
     have hp : 0 ≤ ((n : ℝ) - 4) * (T - 1) := mul_nonneg (by linarith) (by linarith)
     nlinarith only [hT1, hp]
-  apply scaled_first_phase_reduce n k l T rho hn hpos hk hl hT0 hTMax hr0 hr1 hlo hhi
+  apply zz26 n k l T rho hn hpos hk hl hT0 hTMax hr0 hr1 hlo hhi
   intro hkEq
   have htNat : 2 ≤ n - 2 := by omega
   have htReal : ((n - 2 : ℕ) : ℝ) = (n : ℝ) - 2 := by
     norm_num only [Nat.cast_sub (by omega : 2 ≤ n), Nat.cast_ofNat, Nat.cast_one]
-  have hnear := scaled_near_index n (n - 2) l T hn htNat (by omega) hl hT0
+  have hnear := zz5r n (n - 2) l T hn htNat (by omega) hl hT0
     (by simpa only [htReal] using hT1) (by simpa only [hkEq, Nat.cast_mul, Nat.cast_ofNat] using hlo)
     (by simpa only [hkEq, Nat.cast_mul, Nat.cast_ofNat] using hhi)
-  apply scaled_tail_first_index_false n k l hn hkEq _ hnear.2 hl hmod
+  apply zz3u n k l hn hkEq _ hnear.2 hl hmod
   omega
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_prefix_first_return (n k l : ℕ) (T rho : ℝ)
+theorem zz4y (n k l : ℕ) (T rho : ℝ)
     (hn : 4 ≤ n) (hpos : 1 ≤ k + l) (hk : 4 * n ∣ k) (hl : 4 ∣ l)
     (hT0 : 1 < T) (hT1 : ((n : ℝ) - 1) * (T - 1) < 1)
     (hr0 : 0 ≤ rho) (hr1 : rho ≤ 1) (hmod : (((2 * n - 1 : ℕ) : ℤ) ∣ ((n : ℤ) + 1) * k + (n : ℤ) * l))
@@ -7921,15 +7921,15 @@ theorem scaled_prefix_first_return (n k l : ℕ) (T rho : ℝ)
   have hTMax : T < 3 / 2 := by
     have hp : 0 ≤ ((n : ℝ) - 3) * (T - 1) := mul_nonneg (by linarith) (by linarith)
     nlinarith only [hT1, hp]
-  apply scaled_first_phase_reduce n k l T rho hn hpos hk hl hT0 hTMax hr0 hr1 hlo hhi
+  apply zz26 n k l T rho hn hpos hk hl hT0 hTMax hr0 hr1 hlo hhi
   intro hkEq
   have htNat : 2 ≤ n - 1 := by omega
   have htReal : ((n - 1 : ℕ) : ℝ) = (n : ℝ) - 1 := by
     norm_num only [Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_ofNat, Nat.cast_one]
-  have hnear := scaled_near_index n (n - 1) l T hn htNat (by omega) hl hT0
+  have hnear := zz5r n (n - 1) l T hn htNat (by omega) hl hT0
     (by simpa only [htReal] using hT1) (by simpa only [hkEq, Nat.cast_mul, Nat.cast_ofNat] using hlo)
     (by simpa only [hkEq, Nat.cast_mul, Nat.cast_ofNat] using hhi)
-  apply scaled_prefix_first_index_false n k l hn hkEq _ hnear.2 hl hmod
+  apply zz3h n k l hn hkEq _ hnear.2 hl hmod
   omega
 end D7BalancedArithmetic
 
@@ -7938,7 +7938,7 @@ namespace D7BalancedArithmetic
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_l_positive (k l : ℕ) (T : ℝ) (hpos : 1 ≤ k + l) (hk4 : 4 ∣ k)
+theorem zz1x (k l : ℕ) (T : ℝ) (hpos : 1 ≤ k + l) (hk4 : 4 ∣ k)
     (hT : T < 3) (hhi : (k : ℝ) < ((l : ℝ) + 1) * T + 1) : 0 < l := by
   by_contra hz
   have hl0 : l = 0 := by omega
@@ -7950,7 +7950,7 @@ theorem scaled_l_positive (k l : ℕ) (T : ℝ) (hpos : 1 ≤ k + l) (hk4 : 4 �
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_third_phase_return (n k l : ℕ) (T rho : ℝ)
+theorem zz55 (n k l : ℕ) (T rho : ℝ)
     (hn : 4 ≤ n) (hpos : 1 ≤ k + l) (hk4 : 4 ∣ k) (hl4 : 4 ∣ l)
     (hT0 : 4 / 3 < T) (hT1 : T < 3 / 2)
     (hr0 : 0 ≤ rho) (hr1 : ((n : ℝ) - 2) * rho ≤ 1)
@@ -7961,9 +7961,9 @@ theorem scaled_third_phase_return (n k l : ℕ) (T rho : ℝ)
     (hhi : (k : ℝ) < ((l : ℝ) + 1) * T + 1) :
     (4 * (n : ℝ) + 1) * (1 + rho) ≤ (k : ℝ) + l * rho := by
   have hnR : (4 : ℝ) ≤ n := by exact_mod_cast hn
-  have hlpos := scaled_l_positive k l T hpos hk4 (by linarith) hhi
+  have hlpos := zz1x k l T hpos hk4 (by linarith) hhi
   have hlbig : 4 ≤ l := Nat.le_of_dvd hlpos hl4
-  have hkl : l ≤ k := return_k_ge_l (by norm_num : 3 ≤ 4) (by omega) hk4 hl4 (by linarith) hlo
+  have hkl : l ≤ k := zz1e (by norm_num : 3 ≤ 4) (by omega) hk4 hl4 (by linarith) hlo
   have hsub : 4 * n ∣ k - l := by
     have hcast : ((k - l : ℕ) : ℤ) = (k : ℤ) - l := by rw [Nat.cast_sub hkl]
     have hZ : (((4 * n : ℕ) : ℤ) ∣ ((k - l : ℕ) : ℤ)) := by rwa [hcast]
@@ -8005,12 +8005,12 @@ theorem scaled_third_phase_return (n k l : ℕ) (T rho : ℝ)
     rw [hlEq] at hhi
     norm_num at hhi
     linarith
-  have hl8 := multiple_two_le (by norm_num : 0 < 4) hlpos hl4 hlne
-  exact scaled_third_phase_easy n k l rho hn hklarge hl8 hr0 hr1
+  have hl8 := zz0d (by norm_num : 0 < 4) hlpos hl4 hlne
+  exact zz61 n k l rho hn hklarge hl8 hr0 hr1
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_single_large_return (n k l : ℕ) (e rho : ℝ)
+theorem zz4w (n k l : ℕ) (e rho : ℝ)
     (hn : 4 ≤ n) (hl : 4 * n ≤ l) (he : 2 / 3 ≤ e) (hr0 : 0 ≤ rho) (hr1 : rho ≤ 1)
     (hlo : ((l : ℝ) - 1) * (1 + e) - 1 < k) :
     (4 * (n : ℝ) + 1) * (1 + rho) ≤ (k : ℝ) + l * rho := by
@@ -8022,15 +8022,15 @@ theorem scaled_single_large_return (n k l : ℕ) (e rho : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_prefix_initial_return (n k l : ℕ) (T : ℝ)
+theorem zz4f (n k l : ℕ) (T : ℝ)
     (hn : 4 ≤ n) (hpos : 1 ≤ k + l) (hk4 : 4 ∣ k) (hl4 : 4 ∣ l)
     (hlN : 4 * n ∣ l) (hT0 : 1 < T) (hT1 : T < 2)
     (hlo : ((l : ℝ) - 1) * T - 1 < k)
     (hhi : (k : ℝ) < ((l : ℝ) + 1) * T + 1) :
     (4 * n + 1) * n ≤ k * (n + 1) + l := by
-  have hlpos := scaled_l_positive k l T hpos hk4 (by linarith) hhi
+  have hlpos := zz1x k l T hpos hk4 (by linarith) hhi
   have hlbig := Nat.le_of_dvd hlpos hlN
-  have hkbig : l ≤ k := return_k_ge_l (by norm_num : 3 ≤ 4) (by omega) hk4 hl4 (le_of_lt hT0) hlo
+  have hkbig : l ≤ k := zz1e (by norm_num : 3 ≤ 4) (by omega) hk4 hl4 (le_of_lt hT0) hlo
   have hp := Nat.mul_le_mul_right (n + 1) hkbig
   have hq := Nat.mul_le_mul_right (n + 2) hlbig
   nlinarith only [hp, hq]
@@ -8052,17 +8052,17 @@ theorem multiple_divisor (r d : ℕ) (X : ℤ) (h : (d : ℤ) ∣ X) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem residue_lift (r d g m k l : ℕ) (B Bp x y : ℤ) (hr : 0 < r)
+theorem zz06 (r d g m k l : ℕ) (B Bp x y : ℤ) (hr : 0 < r)
     (hkr : r ∣ k) (hlr : r ∣ l)
     (hdiv : (((r * d * g : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) * B + (l : ℤ) * Bp)
     (hB : (B : ZMod d) = x) (hBp : (Bp : ZMod d) = y) :
     (((r * d : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) * x + (l : ℤ) * y := by
   obtain ⟨a, hka⟩ := hkr
   obtain ⟨b, hlb⟩ := hlr
-  have hsmall := divided_B_lattice r d g k l m a b B Bp hr hka hlb hdiv
+  have hsmall := zz5z r d g k l m a b B Bp hr hka hlb hdiv
   have hd : (d : ℤ) ∣ ((a : ℤ) + m * b) * B + (b : ℤ) * Bp :=
     dvd_trans (show (d : ℤ) ∣ ((d * g : ℕ) : ℤ) from ⟨g, by push_cast <;> rfl⟩) hsmall
-  have hmap := residue_linear_map d ((a : ℤ) + m * b) b B Bp x y hd hB hBp
+  have hmap := zz00 d ((a : ℤ) + m * b) b B Bp x y hd hB hBp
   have hmult := multiple_divisor r d _ hmap
   have heq : (r : ℤ) * (((a : ℤ) + m * b) * x + (b : ℤ) * y) =
       ((k : ℤ) + m * l) * x + (l : ℤ) * y := by
@@ -8073,7 +8073,7 @@ theorem residue_lift (r d g m k l : ℕ) (B Bp x y : ℤ) (hr : 0 < r)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) (hl4 : 4 ∣ l)
+theorem zz6a (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) (hl4 : 4 ∣ l)
     (hdiv : (((4 * n * (2 * n - 1) : ℕ) : ℤ)) ∣
       ((k : ℤ) + m * l) * Bdata (scaledDigits n) (s + 5) +
         (l : ℤ) * Bdata (scaledDigits n) (s + 4)) :
@@ -8114,20 +8114,20 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (1) (0)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (1) + (l : ℤ) * (0) = ((k : ℤ) + m * l) := by ring
     rw [heq] at hIndex
     have hIdx : (((4 * n : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) := hIndex
-    have hmap := residue_linear_map (2 * n - 1) ((k : ℤ) + m * l) l
+    have hmap := zz00 (2 * n - 1) ((k : ℤ) + m * l) l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) ((n : ℤ) + 2) (-(n : ℤ) + 1)
       hg (by simpa using hGC) (by simpa using hGP)
     have hrem : ((k : ℤ) + m * l) * ((n : ℤ) + 2) + (l : ℤ) * (-(n : ℤ) + 1) =
         (((2 * n - 1 : ℕ) : ℤ)) * (0) + (((n : ℤ) + 2) * ((k : ℤ) + m * l) + (1 - (n : ℤ)) * l) := by
       rw [hgZ]
       ring
-    have hsmall := D7BalancedArithmetic.int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
+    have hsmall := D7BalancedArithmetic.zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
     exact ⟨hIdx, Or.inl hsmall⟩
   · norm_num at h8 hp8 hp16 h4
     simp only [h4]
@@ -8136,20 +8136,20 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (1) (1)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (1) + (l : ℤ) * (1) = ((k : ℤ) + m * l) + l := by ring
     rw [heq] at hIndex
     have hIdx : (((4 * n : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) + l := hIndex
-    have hmap := residue_linear_map (2 * n - 1) ((k : ℤ) + m * l) l
+    have hmap := zz00 (2 * n - 1) ((k : ℤ) + m * l) l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (3) ((n : ℤ) + 2)
       hg (by simpa using hGC) (by simpa using hGP)
     have hrem : ((k : ℤ) + m * l) * (3) + (l : ℤ) * ((n : ℤ) + 2) =
         (((2 * n - 1 : ℕ) : ℤ)) * (0) + (3 * ((k : ℤ) + m * l) + ((n : ℤ) + 2) * l) := by
       rw [hgZ]
       ring
-    have hsmall := D7BalancedArithmetic.int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
+    have hsmall := D7BalancedArithmetic.zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
     exact ⟨hIdx, Or.inl hsmall⟩
   · norm_num at h8 hp8 hp16 h4
     simp only [h4]
@@ -8158,20 +8158,20 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (-1) (1)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (-1) + (l : ℤ) * (1) = -(((k : ℤ) + m * l) - l) := by ring
     rw [heq] at hIndex
     have hIdx : (((4 * n : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) - l := dvd_neg.mp hIndex
-    have hmap := residue_linear_map (2 * n - 1) ((k : ℤ) + m * l) l
+    have hmap := zz00 (2 * n - 1) ((k : ℤ) + m * l) l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (-2) (3)
       hg (by simpa using hGC) (by simpa using hGP)
     have hrem : ((k : ℤ) + m * l) * (-2) + (l : ℤ) * (3) =
         (((2 * n - 1 : ℕ) : ℤ)) * (0) + (-2 * ((k : ℤ) + m * l) + 3 * l) := by
       rw [hgZ]
       ring
-    have hsmall := D7BalancedArithmetic.int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
+    have hsmall := D7BalancedArithmetic.zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
     exact ⟨hIdx, Or.inl hsmall⟩
   · norm_num at h8 hp8 hp16 h4
     simp only [h4]
@@ -8180,7 +8180,7 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (0) (-1)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (0) + (l : ℤ) * (-1) = -((l : ℤ)) := by ring
@@ -8194,20 +8194,20 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (-1) (0)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (-1) + (l : ℤ) * (0) = -(((k : ℤ) + m * l)) := by ring
     rw [heq] at hIndex
     have hIdx : (((4 * n : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) := dvd_neg.mp hIndex
-    have hmap := residue_linear_map (2 * n - 1) ((k : ℤ) + m * l) l
+    have hmap := zz00 (2 * n - 1) ((k : ℤ) + m * l) l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (0) (1)
       hg (by simpa using hGC) (by simpa using hGP)
     have hrem : ((k : ℤ) + m * l) * (0) + (l : ℤ) * (1) =
         (((2 * n - 1 : ℕ) : ℤ)) * (0) + ((l : ℤ)) := by
       rw [hgZ]
       ring
-    have hsmall := D7BalancedArithmetic.int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
+    have hsmall := D7BalancedArithmetic.zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
     exact ⟨hIdx, Or.inr hsmall⟩
   · norm_num at h8 hp8 hp16 h4
     simp only [h4]
@@ -8216,20 +8216,20 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (-1) (-1)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (-1) + (l : ℤ) * (-1) = -(((k : ℤ) + m * l) + l) := by ring
     rw [heq] at hIndex
     have hIdx : (((4 * n : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) + l := dvd_neg.mp hIndex
-    have hmap := residue_linear_map (2 * n - 1) ((k : ℤ) + m * l) l
+    have hmap := zz00 (2 * n - 1) ((k : ℤ) + m * l) l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (1) (0)
       hg (by simpa using hGC) (by simpa using hGP)
     have hrem : ((k : ℤ) + m * l) * (1) + (l : ℤ) * (0) =
         (((2 * n - 1 : ℕ) : ℤ)) * (0) + (((k : ℤ) + m * l)) := by
       rw [hgZ]
       ring
-    have hsmall := D7BalancedArithmetic.int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
+    have hsmall := D7BalancedArithmetic.zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
     exact ⟨hIdx, Or.inr hsmall⟩
   · norm_num at h8 hp8 hp16 h4
     simp only [h4]
@@ -8238,20 +8238,20 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (1) (-1)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (1) + (l : ℤ) * (-1) = ((k : ℤ) + m * l) - l := by ring
     rw [heq] at hIndex
     have hIdx : (((4 * n : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) - l := hIndex
-    have hmap := residue_linear_map (2 * n - 1) ((k : ℤ) + m * l) l
+    have hmap := zz00 (2 * n - 1) ((k : ℤ) + m * l) l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) ((n : ℤ) - 2) (1)
       hg (by simpa using hGC) (by simpa using hGP)
     have hrem : ((k : ℤ) + m * l) * ((n : ℤ) - 2) + (l : ℤ) * (1) =
         (((2 * n - 1 : ℕ) : ℤ)) * (0) + (((n : ℤ) - 2) * ((k : ℤ) + m * l) + l) := by
       rw [hgZ]
       ring
-    have hsmall := D7BalancedArithmetic.int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
+    have hsmall := D7BalancedArithmetic.zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
     exact ⟨hIdx, Or.inr hsmall⟩
   · norm_num at h8 hp8 hp16 h4
     simp only [h4]
@@ -8260,7 +8260,7 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (0) (1)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (0) + (l : ℤ) * (1) = (l : ℤ) := by ring
@@ -8274,20 +8274,20 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (1) (0)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (1) + (l : ℤ) * (0) = ((k : ℤ) + m * l) := by ring
     rw [heq] at hIndex
     have hIdx : (((4 * n : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) := hIndex
-    have hmap := residue_linear_map (2 * n - 1) ((k : ℤ) + m * l) l
+    have hmap := zz00 (2 * n - 1) ((k : ℤ) + m * l) l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) ((n : ℤ) - 3) ((n : ℤ) - 1)
       hg (by simpa using hGC) (by simpa using hGP)
     have hrem : ((k : ℤ) + m * l) * ((n : ℤ) - 3) + (l : ℤ) * ((n : ℤ) - 1) =
         (((2 * n - 1 : ℕ) : ℤ)) * (((k : ℤ) + m * l)) + -(((n : ℤ) + 2) * ((k : ℤ) + m * l) + (1 - (n : ℤ)) * l) := by
       rw [hgZ]
       ring
-    have hsmall := D7BalancedArithmetic.int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (((k : ℤ) + m * l)) _ hmap hrem
+    have hsmall := D7BalancedArithmetic.zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (((k : ℤ) + m * l)) _ hmap hrem
     exact ⟨hIdx, Or.inl (dvd_neg.mp hsmall)⟩
   · norm_num at h8 hp8 hp16 h4
     simp only [h4]
@@ -8296,20 +8296,20 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (1) (1)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (1) + (l : ℤ) * (1) = ((k : ℤ) + m * l) + l := by ring
     rw [heq] at hIndex
     have hIdx : (((4 * n : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) + l := hIndex
-    have hmap := residue_linear_map (2 * n - 1) ((k : ℤ) + m * l) l
+    have hmap := zz00 (2 * n - 1) ((k : ℤ) + m * l) l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (-3) ((n : ℤ) - 3)
       hg (by simpa using hGC) (by simpa using hGP)
     have hrem : ((k : ℤ) + m * l) * (-3) + (l : ℤ) * ((n : ℤ) - 3) =
         (((2 * n - 1 : ℕ) : ℤ)) * ((l : ℤ)) + -(3 * ((k : ℤ) + m * l) + ((n : ℤ) + 2) * l) := by
       rw [hgZ]
       ring
-    have hsmall := D7BalancedArithmetic.int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ ((l : ℤ)) _ hmap hrem
+    have hsmall := D7BalancedArithmetic.zz03 (((2 * n - 1 : ℕ) : ℤ)) _ ((l : ℤ)) _ hmap hrem
     exact ⟨hIdx, Or.inl (dvd_neg.mp hsmall)⟩
   · norm_num at h8 hp8 hp16 h4
     simp only [h4]
@@ -8318,20 +8318,20 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (-1) (1)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (-1) + (l : ℤ) * (1) = -(((k : ℤ) + m * l) - l) := by ring
     rw [heq] at hIndex
     have hIdx : (((4 * n : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) - l := dvd_neg.mp hIndex
-    have hmap := residue_linear_map (2 * n - 1) ((k : ℤ) + m * l) l
+    have hmap := zz00 (2 * n - 1) ((k : ℤ) + m * l) l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (2) (-3)
       hg (by simpa using hGC) (by simpa using hGP)
     have hrem : ((k : ℤ) + m * l) * (2) + (l : ℤ) * (-3) =
         (((2 * n - 1 : ℕ) : ℤ)) * (0) + -(-2 * ((k : ℤ) + m * l) + 3 * l) := by
       rw [hgZ]
       ring
-    have hsmall := D7BalancedArithmetic.int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
+    have hsmall := D7BalancedArithmetic.zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
     exact ⟨hIdx, Or.inl (dvd_neg.mp hsmall)⟩
   · norm_num at h8 hp8 hp16 h4
     simp only [h4]
@@ -8340,7 +8340,7 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (0) (-1)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (0) + (l : ℤ) * (-1) = -((l : ℤ)) := by ring
@@ -8354,20 +8354,20 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (-1) (0)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (-1) + (l : ℤ) * (0) = -(((k : ℤ) + m * l)) := by ring
     rw [heq] at hIndex
     have hIdx : (((4 * n : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) := dvd_neg.mp hIndex
-    have hmap := residue_linear_map (2 * n - 1) ((k : ℤ) + m * l) l
+    have hmap := zz00 (2 * n - 1) ((k : ℤ) + m * l) l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (0) (-1)
       hg (by simpa using hGC) (by simpa using hGP)
     have hrem : ((k : ℤ) + m * l) * (0) + (l : ℤ) * (-1) =
         (((2 * n - 1 : ℕ) : ℤ)) * (0) + -((l : ℤ)) := by
       rw [hgZ]
       ring
-    have hsmall := D7BalancedArithmetic.int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
+    have hsmall := D7BalancedArithmetic.zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
     exact ⟨hIdx, Or.inr (dvd_neg.mp hsmall)⟩
   · norm_num at h8 hp8 hp16 h4
     simp only [h4]
@@ -8376,20 +8376,20 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (-1) (-1)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (-1) + (l : ℤ) * (-1) = -(((k : ℤ) + m * l) + l) := by ring
     rw [heq] at hIndex
     have hIdx : (((4 * n : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) + l := dvd_neg.mp hIndex
-    have hmap := residue_linear_map (2 * n - 1) ((k : ℤ) + m * l) l
+    have hmap := zz00 (2 * n - 1) ((k : ℤ) + m * l) l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (-1) (0)
       hg (by simpa using hGC) (by simpa using hGP)
     have hrem : ((k : ℤ) + m * l) * (-1) + (l : ℤ) * (0) =
         (((2 * n - 1 : ℕ) : ℤ)) * (0) + -(((k : ℤ) + m * l)) := by
       rw [hgZ]
       ring
-    have hsmall := D7BalancedArithmetic.int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
+    have hsmall := D7BalancedArithmetic.zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
     exact ⟨hIdx, Or.inr (dvd_neg.mp hsmall)⟩
   · norm_num at h8 hp8 hp16 h4
     simp only [h4]
@@ -8398,20 +8398,20 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (1) (-1)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (1) + (l : ℤ) * (-1) = ((k : ℤ) + m * l) - l := by ring
     rw [heq] at hIndex
     have hIdx : (((4 * n : ℕ) : ℤ)) ∣ ((k : ℤ) + m * l) - l := hIndex
-    have hmap := residue_linear_map (2 * n - 1) ((k : ℤ) + m * l) l
+    have hmap := zz00 (2 * n - 1) ((k : ℤ) + m * l) l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (-(n : ℤ) + 2) (-1)
       hg (by simpa using hGC) (by simpa using hGP)
     have hrem : ((k : ℤ) + m * l) * (-(n : ℤ) + 2) + (l : ℤ) * (-1) =
         (((2 * n - 1 : ℕ) : ℤ)) * (0) + -(((n : ℤ) - 2) * ((k : ℤ) + m * l) + l) := by
       rw [hgZ]
       ring
-    have hsmall := D7BalancedArithmetic.int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
+    have hsmall := D7BalancedArithmetic.zz03 (((2 * n - 1 : ℕ) : ℤ)) _ (0) _ hmap hrem
     exact ⟨hIdx, Or.inr (dvd_neg.mp hsmall)⟩
   · norm_num at h8 hp8 hp16 h4
     simp only [h4]
@@ -8420,7 +8420,7 @@ theorem scaled_return_residues (n s m k l : ℕ) (hn : 4 ≤ n) (hk4 : 4 ∣ k) 
     have hGC := hG.1
     have hGP := hG.2
     norm_num [scaledTableN, scaledTableG, h8, hp8, hp16, hres] at hNC hNP hGC hGP
-    have hIndex := residue_lift 4 n (2 * n - 1) m k l
+    have hIndex := zz06 4 n (2 * n - 1) m k l
       (Bdata (scaledDigits n) (s + 5)) (Bdata (scaledDigits n) (s + 4)) (0) (1)
       (by norm_num) hk4 hl4 hdiv (by simpa using hNC) (by simpa using hNP)
     have heq : ((k : ℤ) + m * l) * (0) + (l : ℤ) * (1) = (l : ℤ) := by ring
@@ -8434,7 +8434,7 @@ namespace D7BalancedArithmetic
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_prefix_index (n m h k j : ℕ) (e : ℝ)
+theorem zz7w (n m h k j : ℕ) (e : ℝ)
     (hn : 4 ≤ n) (hh : 0 < h) (hh1 : h + 2 ≤ 2 * n)
     (he0 : 1 / 2 ≤ e) (he1 : e ≤ 3 / 5)
     (hindex : (k : ℝ) + ((m : ℝ) + 1) * (4 * h) = 4 * (n : ℝ) * j)
@@ -8469,7 +8469,7 @@ theorem scaled_prefix_index (n m h k j : ℕ) (e : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_prefix_third_full (n m k l : ℕ) (e rho : ℝ)
+theorem zz5i (n m k l : ℕ) (e rho : ℝ)
     (hn : 4 ≤ n) (hm : m + 1 < n) (hpos : 1 ≤ k + l) (hl4 : 4 ∣ l)
     (he0 : 1 / 2 ≤ e) (he1 : e ≤ 3 / 5) (hr0 : 0 ≤ rho)
     (hindex : 4 * n ∣ k + (m + 1) * l)
@@ -8497,7 +8497,7 @@ theorem scaled_prefix_third_full (n m k l : ℕ) (e rho : ℝ)
     have hjR : (k : ℝ) + ((m : ℝ) + 1) * (4 * h) = 4 * (n : ℝ) * j := by
       rw [hl] at hj
       exact_mod_cast hj
-    have hJ := scaled_prefix_index n m h k j e hn hhpos (by omega) he0 he1 hjR
+    have hJ := zz7w n m h k j e hn hhpos (by omega) he0 he1 hjR
       (by simpa only [hl, Nat.cast_mul, Nat.cast_ofNat] using hlo)
       (by simpa only [hl, Nat.cast_mul, Nat.cast_ofNat] using hhi)
     have hjZ : (k : ℤ) + ((m : ℤ) + 1) * (4 * h) = 4 * (n : ℤ) * j := by
@@ -8510,7 +8510,7 @@ theorem scaled_prefix_third_full (n m k l : ℕ) (e rho : ℝ)
         (((2 * n - 1 : ℕ) : ℤ)) * (4 * ((n : ℤ) + 1) * j - 2 * h) + 2 * (2 * (j : ℤ) - h) := by
       rw [hgZ]
       linear_combination (2 * (n : ℤ) + 1) * hjZ
-    have hd := int_remainder_dvd (((2 * n - 1 : ℕ) : ℤ)) _ _ _ hmod hrem
+    have hd := zz03 (((2 * n - 1 : ℕ) : ℤ)) _ _ _ hmod hrem
     have hcast : (((2 * (2 * j - h) : ℕ) : ℤ)) = 2 * (2 * (j : ℤ) - h) := by
       rw [Nat.cast_mul, Nat.cast_sub (by omega : h ≤ 2 * j)]
       push_cast <;> ring
@@ -8521,7 +8521,7 @@ theorem scaled_prefix_third_full (n m k l : ℕ) (e rho : ℝ)
     have hdNat' : 2 * n - 1 ∣ 2 * j - h := hodd.coprime_two_right.dvd_of_dvd_mul_left hdNat
     have hle := Nat.le_of_dvd (show 0 < 2 * j - h by omega) hdNat'
     omega
-  exact scaled_prefix_third_return n m k l e rho hn hm hlbound he0 hr0 hlo
+  exact zz4x n m k l e rho hn hm hlbound he0 hr0 hlo
 
 end D7BalancedArithmetic
 
@@ -8532,7 +8532,7 @@ def scaledNext (n s : ℕ) : ℕ := if s % 4 = 1 then n - 2 else if s % 4 = 3 th
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_next_digit (n s : ℕ) : scaledDigits n (s + 6) = scaledNext n s := by
+theorem zz5q (n s : ℕ) : scaledDigits n (s + 6) = scaledNext n s := by
   have h0 : s + 6 ≠ 0 := by omega
   have h1 : s + 6 ≠ 1 := by omega
   have h2 : s + 6 ≠ 2 := by omega
@@ -8549,15 +8549,15 @@ theorem scaled_B_zero (n : ℕ) : Bdata (scaledDigits n) 0 = 1 := by
   norm_num [Bdata, convQ, convP, convPQ]
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_B_one (n : ℕ) : Bdata (scaledDigits n) 1 = (n : ℤ) := by
+theorem zz6z (n : ℕ) : Bdata (scaledDigits n) 1 = (n : ℤ) := by
   norm_num [Bdata, convQ, convP, convPQ, scaledDigits]
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_B_two (n : ℕ) : Bdata (scaledDigits n) 2 = (n : ℤ) + 1 := by
+theorem zz5c (n : ℕ) : Bdata (scaledDigits n) 2 = (n : ℤ) + 1 := by
   norm_num [Bdata, convQ, convP, convPQ, scaledDigits]
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_B_three (n : ℕ) : Bdata (scaledDigits n) 3 = 2 * (n : ℤ) + 1 := by
+theorem zz5d (n : ℕ) : Bdata (scaledDigits n) 3 = 2 * (n : ℤ) + 1 := by
   norm_num [Bdata, convQ, convP, convPQ, scaledDigits] <;> ring
 
 set_option maxHeartbeats 200000 in
@@ -8571,15 +8571,15 @@ theorem scaled_prefix_modN (n N : ℕ) (hn : 4 ≤ n) (hN0 : 1 ≤ N) (hN1 : N �
       | _ => (0, 1) := by
   have hz : (n : ZMod n) = 0 := ZMod.natCast_self n
   interval_cases N
-  · rw [scaled_B_one, scaled_B_zero]
+  · rw [zz6z, scaled_B_zero]
     simpa only [hz, Int.cast_natCast, Int.cast_one]
-  · rw [scaled_B_two, scaled_B_one]
+  · rw [zz5c, zz6z]
     push_cast
     simp [hz]
-  · rw [scaled_B_three, scaled_B_two]
+  · rw [zz5d, zz5c]
     push_cast
     simp [hz]
-  · rw [scaled_B_four n hn, scaled_B_three]
+  · rw [zz66 n hn, zz5d]
     push_cast
     simp [hz]
 
@@ -8592,18 +8592,18 @@ open D7BalancedArithmetic
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
+theorem zz75 (n : ℕ) (hn : 4 ≤ n) :
     LatticeBound (scaledDigits n) (scaledAlpha n) (4 * n + 1) 4 (4 * n * (2 * n - 1)) := by
   intro N m k l hN hm hpos hA hB hlo hhi
-  have haCF := scaled_digits_positive hn
-  have hdiv := return_coefficients_divisible (scaledDigits n) N m k l 4 (4 * n * (2 * n - 1))
+  have haCF := zz3e hn
+  have hdiv := zz0a (scaledDigits n) N m k l 4 (4 * n * (2 * n - 1))
     ⟨n * (2 * n - 1), by ring⟩ hA hB
   have hQpos := convQ_pos haCF N
   have hQR : (0 : ℝ) < convQ (scaledDigits n) N := by exact_mod_cast hQpos
   have hr0 : 0 ≤ (convQPrev (scaledDigits n) N : ℝ) / convQ (scaledDigits n) N := div_nonneg (by positivity) (le_of_lt hQR)
   have hr1 : (convQPrev (scaledDigits n) N : ℝ) / convQ (scaledDigits n) N ≤ 1 := by
     apply (div_le_iff₀ hQR).mpr
-    simpa only [one_mul] using (show (convQPrev (scaledDigits n) N : ℝ) ≤ convQ (scaledDigits n) N from by exact_mod_cast (convQPrev_bounds haCF hN).2)
+    simpa only [one_mul] using (show (convQPrev (scaledDigits n) N : ℝ) ≤ convQ (scaledDigits n) N from by exact_mod_cast (zz12 haCF hN).2)
   have hBgroup : (((4 * n * (2 * n - 1) : ℕ) : ℤ)) ∣
       ((k : ℤ) + m * l) * Bdata (scaledDigits n) N + (l : ℤ) * Bdata (scaledDigits n) (N - 1) := by
     have hp := Bdata_prev (scaledDigits n) hN
@@ -8619,10 +8619,10 @@ theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
       ((k : ℤ) + m * l) * Bdata (scaledDigits n) N + (l : ℤ) * Bdata (scaledDigits n) (N - 1) :=
     dvd_trans (show (((2 * n - 1 : ℕ) : ℤ)) ∣ (((4 * n * (2 * n - 1) : ℕ) : ℤ)) from
       ⟨4 * n, by push_cast <;> ring⟩) hBgroup
-  have hCQ := scaled_complete_quotient hn hN
-  obtain ⟨ht31, ht32, ht21, ht22, ht10, ht11, ht3eq, ht2eq, ht1eq, hxrel⟩ := scaled_tail_facts hn
-  obtain ⟨hp31, hp32, hp20, hp21, hp11, hp12, hp01, hp02, hp3eq, hp2eq, hp1eq, hp0eq⟩ := scaled_prefix_facts hn
-  obtain ⟨hx0, hxup, hxpoly⟩ := scaled_x_facts hn
+  have hCQ := zz5j hn hN
+  obtain ⟨ht31, ht32, ht21, ht22, ht10, ht11, ht3eq, ht2eq, ht1eq, hxrel⟩ := zz3i hn
+  obtain ⟨hp31, hp32, hp20, hp21, hp11, hp12, hp01, hp02, hp3eq, hp2eq, hp1eq, hp0eq⟩ := zz0u hn
+  obtain ⟨hx0, hxup, hxpoly⟩ := zz3s hn
   have hx1 : scaledX n < 1 := by
     have hinv : 0 < 1 / (n : ℝ) := by positivity
     linarith only [hxup, hinv]
@@ -8635,7 +8635,7 @@ theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
 
     · have hcur' : (Bdata (scaledDigits n) 1 : ZMod n) = (0 : ℤ) := by simpa using hcur
       have hprev' : (Bdata (scaledDigits n) (1 - 1) : ZMod n) = (1 : ℤ) := by simpa using hprev
-      have hIdx := residue_lift 4 n (2 * n - 1) m k l
+      have hIdx := zz06 4 n (2 * n - 1) m k l
         (Bdata (scaledDigits n) 1) (Bdata (scaledDigits n) (1 - 1)) (0) (1)
         (by norm_num) hdiv.1 hdiv.2 hBgroup hcur' hprev'
       have hm0 : m = 0 := by norm_num [scaledDigits] at hm; omega
@@ -8645,7 +8645,7 @@ theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
         simpa [scaledDigits, scaledRatio, Nat.cast_sub (by omega : 1 ≤ n)] using hCQ
       rw [hCQ'] at hlo hhi
       have hlN : 4 * n ∣ l := by exact_mod_cast hIdx
-      have hret := scaled_prefix_initial_return n k l (1 + scaledP1 n) hn hpos hdiv.1 hdiv.2 hlN
+      have hret := zz4f n k l (1 + scaledP1 n) hn hpos hdiv.1 hdiv.2 hlN
         (by linarith only [hp11]) (by linarith only [hp12]) (by convert hlo using 1 <;> ring) (by convert hhi using 1 <;> ring)
       have hQ : convQ (scaledDigits n) 1 = n + 1 := by norm_num [convQ, convPQ, scaledDigits]
       have hP : convQPrev (scaledDigits n) 1 = 1 := rfl
@@ -8653,7 +8653,7 @@ theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
       simpa using hret
     · have hcur' : (Bdata (scaledDigits n) 2 : ZMod n) = (1 : ℤ) := by simpa using hcur
       have hprev' : (Bdata (scaledDigits n) (2 - 1) : ZMod n) = (0 : ℤ) := by simpa using hprev
-      have hIdx := residue_lift 4 n (2 * n - 1) m k l
+      have hIdx := zz06 4 n (2 * n - 1) m k l
         (Bdata (scaledDigits n) 2) (Bdata (scaledDigits n) (2 - 1)) (1) (0)
         (by norm_num) hdiv.1 hdiv.2 hBgroup hcur' hprev'
       have hm0 : m = 0 := by norm_num [scaledDigits] at hm; omega
@@ -8663,20 +8663,20 @@ theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
         simpa [scaledDigits, scaledRatio, Nat.cast_sub (by omega : 1 ≤ n)] using hCQ
       rw [hCQ'] at hlo hhi
       have hkN : 4 * n ∣ k := by exact_mod_cast hIdx
-      rw [scaled_B_two, scaled_B_one] at hGdiv
+      rw [zz5c, zz6z] at hGdiv
       have hMod : (((2 * n - 1 : ℕ) : ℤ)) ∣ ((n : ℤ) + 1) * k + (n : ℤ) * l := by
         simpa only [mul_comm] using hGdiv
       have hT : ((n : ℝ) - 1) * scaledP2 n < 1 := by
         have hp : 0 < scaledP3 n * scaledP2 n := mul_pos (by linarith only [hp31]) hp20
         nlinarith only [hp2eq, hp]
-      have hret := scaled_prefix_first_return n k l (1 + scaledP2 n)
+      have hret := zz4y n k l (1 + scaledP2 n)
         ((convQPrev (scaledDigits n) 2 : ℝ) / convQ (scaledDigits n) 2) hn hpos hkN hdiv.2
         (by linarith only [hp20]) (by simpa using hT) hr0 hr1 hMod (by convert hlo using 1 <;> ring) (by convert hhi using 1 <;> ring)
-      exact factor_bound_of_normalized (4 * n + 1) 0 k l (convQ (scaledDigits n) 2)
+      exact zz02 (4 * n + 1) 0 k l (convQ (scaledDigits n) 2)
         (convQPrev (scaledDigits n) 2) hQpos (by simpa using hret)
     · have hcur' : (Bdata (scaledDigits n) 3 : ZMod n) = (1 : ℤ) := by simpa using hcur
       have hprev' : (Bdata (scaledDigits n) (3 - 1) : ZMod n) = (1 : ℤ) := by simpa using hprev
-      have hIdx := residue_lift 4 n (2 * n - 1) m k l
+      have hIdx := zz06 4 n (2 * n - 1) m k l
         (Bdata (scaledDigits n) 3) (Bdata (scaledDigits n) (3 - 1)) (1) (1)
         (by norm_num) hdiv.1 hdiv.2 hBgroup hcur' hprev'
       have hCQ' : eta (scaledDigits n) (scaledAlpha n) (3 - 1) / eta (scaledDigits n) (scaledAlpha n) 3 = (n : ℝ) - 1 + scaledP3 n := by
@@ -8686,17 +8686,17 @@ theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
       have heq : ((k : ℤ) + m * l) * 1 + (l : ℤ) * 1 = (((k + (m + 1) * l : ℕ) : ℤ)) := by push_cast; ring
       rw [heq] at hIdx
       have hIndex : 4 * n ∣ k + (m + 1) * l := by exact_mod_cast hIdx
-      rw [scaled_B_three, scaled_B_two] at hGdiv
+      rw [zz5d, zz5c] at hGdiv
       have hMod : (((2 * n - 1 : ℕ) : ℤ)) ∣ (2 * (n : ℤ) + 1) * ((k : ℤ) + m * l) + ((n : ℤ) + 1) * l := by
         simpa only [mul_comm] using hGdiv
-      have hret := scaled_prefix_third_full n m k l (scaledP3 n)
+      have hret := zz5i n m k l (scaledP3 n)
         ((convQPrev (scaledDigits n) 3 : ℝ) / convQ (scaledDigits n) 3) hn hmN hpos hdiv.2
         (le_of_lt hp31) (le_of_lt hp32) hr0 hIndex hMod (by convert hlo using 1 <;> ring) (by convert hhi using 1 <;> ring)
-      exact factor_bound_of_normalized (4 * n + 1) m k l (convQ (scaledDigits n) 3)
+      exact zz02 (4 * n + 1) m k l (convQ (scaledDigits n) 3)
         (convQPrev (scaledDigits n) 3) hQpos (by simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_one, Nat.cast_ofNat] using hret)
     · have hcur' : (Bdata (scaledDigits n) 4 : ZMod n) = (0 : ℤ) := by simpa using hcur
       have hprev' : (Bdata (scaledDigits n) (4 - 1) : ZMod n) = (1 : ℤ) := by simpa using hprev
-      have hIdx := residue_lift 4 n (2 * n - 1) m k l
+      have hIdx := zz06 4 n (2 * n - 1) m k l
         (Bdata (scaledDigits n) 4) (Bdata (scaledDigits n) (4 - 1)) (0) (1)
         (by norm_num) hdiv.1 hdiv.2 hBgroup hcur' hprev'
       have hm0 : m = 0 := by norm_num [scaledDigits] at hm; omega
@@ -8706,21 +8706,21 @@ theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
         simpa [scaledDigits, scaledRatio, Nat.cast_sub (by omega : 1 ≤ n)] using hCQ
       rw [hCQ'] at hlo hhi
       have hlN : 4 * n ∣ l := by exact_mod_cast hIdx
-      have hlpos := scaled_l_positive k l (1 + scaledX n) hpos hdiv.1 (by linarith only [hx1]) (by convert hhi using 1 <;> ring)
+      have hlpos := zz1x k l (1 + scaledX n) hpos hdiv.1 (by linarith only [hx1]) (by convert hhi using 1 <;> ring)
       have hlbig := Nat.le_of_dvd hlpos hlN
-      have hret := scaled_single_large_return n k l (scaledX n)
+      have hret := zz4w n k l (scaledX n)
         ((convQPrev (scaledDigits n) 4 : ℝ) / convQ (scaledDigits n) 4) hn hlbig (le_of_lt hx0) hr0 hr1
         (by convert hlo using 1 <;> ring)
-      exact factor_bound_of_normalized (4 * n + 1) 0 k l (convQ (scaledDigits n) 4)
+      exact zz02 (4 * n + 1) 0 k l (convQ (scaledDigits n) 4)
         (convQPrev (scaledDigits n) 4) hQpos (by simpa using hret)
   · have hNlarge : 5 ≤ N := by omega
     obtain ⟨s, hs⟩ : ∃ s : ℕ, N = s + 5 := ⟨N - 5, by omega⟩
     subst N
     have hpIdx : s + 5 - 1 = s + 4 := by omega
     rw [hpIdx] at hBgroup
-    have hres := scaled_return_residues n s m k l hn hdiv.1 hdiv.2 hBgroup
-    have hnext := scaled_next_digit n s
-    have hrat := scaled_ratio_tail n (s + 5) (by omega)
+    have hres := zz6a n s m k l hn hdiv.1 hdiv.2 hBgroup
+    have hnext := zz5q n s
+    have hrat := zz3j n (s + 5) (by omega)
     have hp : (s + 5) % 4 = (s % 4 + 1) % 4 := by omega
     have hslt : s % 4 < 4 := Nat.mod_lt _ (by norm_num)
     generalize hphase : s % 4 = t at hp hslt
@@ -8739,10 +8739,10 @@ theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
       have hT : ((n : ℝ) - 2) * scaledT1 n < 1 := by
         have hp : 0 < scaledT2 n * scaledT1 n := mul_pos (by linarith only [ht21]) ht10
         nlinarith only [ht1eq, hp]
-      have hret := scaled_tail_first_return n k l (1 + scaledT1 n)
+      have hret := zz5h n k l (1 + scaledT1 n)
         ((convQPrev (scaledDigits n) (s + 5) : ℝ) / convQ (scaledDigits n) (s + 5)) hn hpos hkN hdiv.2
         (by linarith only [ht10]) (by simpa using hT) hr0 hr1 hres.2 (by convert hlo using 1 <;> ring) (by convert hhi using 1 <;> ring)
-      exact factor_bound_of_normalized (4 * n + 1) 0 k l (convQ (scaledDigits n) (s + 5))
+      exact zz02 (4 * n + 1) 0 k l (convQ (scaledDigits n) (s + 5))
         (convQPrev (scaledDigits n) (s + 5)) hQpos (by simpa using hret)
     · norm_num at hp
       simp only [hphase] at hres
@@ -8756,10 +8756,10 @@ theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
       have hIdx := hres.1
       rw [heq] at hIdx
       have hIndex : 4 * n ∣ k + (m + 1) * l := by exact_mod_cast hIdx
-      have hret := scaled_large_phase_return n m k l (scaledT2 n)
+      have hret := zz56 n m k l (scaledT2 n)
         ((convQPrev (scaledDigits n) (s + 5) : ℝ) / convQ (scaledDigits n) (s + 5)) hn hmN hpos hdiv.2
         (le_of_lt ht21) (by linarith only [ht22]) hr0 hIndex hres.2 (by convert hlo using 1 <;> ring) (by convert hhi using 1 <;> ring)
-      exact factor_bound_of_normalized (4 * n + 1) m k l (convQ (scaledDigits n) (s + 5))
+      exact zz02 (4 * n + 1) m k l (convQ (scaledDigits n) (s + 5))
         (convQPrev (scaledDigits n) (s + 5)) hQpos (by simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_one, Nat.cast_ofNat] using hret)
     · norm_num at hp
       simp only [hphase] at hres
@@ -8773,20 +8773,20 @@ theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
       rw [hCQ'] at hlo hhi
       have hcurDigit : scaledDigits n (s + 5) = n - 2 := by
         have hidx : s + 5 = s - 1 + 6 := by omega
-        rw [hidx, scaled_next_digit]
+        rw [hidx, zz5q]
         have hsmod : (s - 1) % 4 = 1 := by omega
         simp [scaledNext, hsmod]
-      have hQbound := convQ_digit_lower (scaledDigits n) (n := s + 5) (by omega)
+      have hQbound := zz60 (scaledDigits n) (n := s + 5) (by omega)
       rw [hcurDigit] at hQbound
       have hrN : ((n : ℝ) - 2) * ((convQPrev (scaledDigits n) (s + 5) : ℝ) / convQ (scaledDigits n) (s + 5)) ≤ 1 := by
         rw [← mul_div_assoc]
         apply (div_le_iff₀ hQR).mpr
         have hR : (((n - 2 : ℕ) : ℝ)) * convQPrev (scaledDigits n) (s + 5) ≤ convQ (scaledDigits n) (s + 5) := by exact_mod_cast hQbound
         simpa only [Nat.cast_sub (by omega : 2 ≤ n), Nat.cast_ofNat, one_mul] using hR
-      have hret := scaled_third_phase_return n k l (1 + scaledT3 n)
+      have hret := zz55 n k l (1 + scaledT3 n)
         ((convQPrev (scaledDigits n) (s + 5) : ℝ) / convQ (scaledDigits n) (s + 5)) hn hpos hdiv.1 hdiv.2
         (by linarith only [ht31]) (by linarith only [ht32]) hr0 hrN hres.1 hres.2 (by convert hlo using 1 <;> ring) (by convert hhi using 1 <;> ring)
-      exact factor_bound_of_normalized (4 * n + 1) 0 k l (convQ (scaledDigits n) (s + 5))
+      exact zz02 (4 * n + 1) 0 k l (convQ (scaledDigits n) (s + 5))
         (convQPrev (scaledDigits n) (s + 5)) hQpos (by simpa using hret)
     · norm_num at hp
       simp only [hphase] at hres
@@ -8798,12 +8798,12 @@ theorem scaled_lattice_bound (n : ℕ) (hn : 4 ≤ n) :
       have hmTwo : m < 2 := by simpa only [hNext] using hm
       have hlN : 4 * n ∣ l := by exact_mod_cast hres
       have hm0 : (0 : ℝ) ≤ m := by positivity
-      have hlpos := scaled_l_positive k l (2 - (m : ℝ) + scaledX n) hpos hdiv.1 (by linarith only [hx1, hm0]) (by convert hhi using 1 <;> ring)
+      have hlpos := zz1x k l (2 - (m : ℝ) + scaledX n) hpos hdiv.1 (by linarith only [hx1, hm0]) (by convert hhi using 1 <;> ring)
       have hlbig := Nat.le_of_dvd hlpos hlN
-      have hret := scaled_zero_phase_return n m k l (scaledX n)
+      have hret := zz5g n m k l (scaledX n)
         ((convQPrev (scaledDigits n) (s + 5) : ℝ) / convQ (scaledDigits n) (s + 5)) hn hmTwo hlbig
         (le_of_lt hx0) hr0 hr1 (by convert hlo using 1 <;> ring)
-      exact factor_bound_of_normalized (4 * n + 1) m k l (convQ (scaledDigits n) (s + 5))
+      exact zz02 (4 * n + 1) m k l (convQ (scaledDigits n) (s + 5))
         (convQPrev (scaledDigits n) (s + 5)) hQpos (by simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_one, Nat.cast_ofNat] using hret)
 end D7BalancedCF
 
@@ -8812,7 +8812,7 @@ namespace D7BalancedArithmetic
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem match_error_scale (c p a : ℕ) (alpha S : ℝ) (hS : 0 < S)
+theorem zz5v (c p a : ℕ) (alpha S : ℝ) (hS : 0 < S)
     (hrel : S * alpha = c) (herr : |(p : ℝ) * alpha - a| < alpha) :
     |(c : ℝ) * p - (a : ℝ) * S| < c := by
   have hid : S * ((p : ℝ) * alpha - a) = (c : ℝ) * p - (a : ℝ) * S := by
@@ -8874,7 +8874,7 @@ theorem half_B_run_short (m a R : ℕ) (q : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem half_mixed_two_impossible (m a b : ℕ) (q : ℝ)
+theorem zz5b (m a b : ℕ) (q : ℝ)
     (hm : 6 ≤ m) (ha : 2 ≤ a) (hb : 0 < b) (hq : 0 < q)
     (hdiv : 2 * (m - 1) ∣ b ∨ 2 * m ∣ b) (hp : a + b < 2 * (2 * m - 1))
     (herr : |(b : ℝ) - (a : ℝ) * ((m : ℝ) + 1 + q)| < 1) : False := by
@@ -8882,11 +8882,11 @@ theorem half_mixed_two_impossible (m a b : ℕ) (q : ℝ)
     rcases hdiv with hdiv | hdiv
     · by_cases heq : b = 2 * (m - 1)
       · omega
-      · have hbig := multiple_two_le (by omega : 0 < 2 * (m - 1)) hb hdiv heq
+      · have hbig := zz0d (by omega : 0 < 2 * (m - 1)) hb hdiv heq
         omega
     · by_cases heq : b = 2 * m
       · omega
-      · have hbig := multiple_two_le (by omega : 0 < 2 * m) hb hdiv heq
+      · have hbig := zz0d (by omega : 0 < 2 * m) hb hdiv heq
         omega
   have hmR : (6 : ℝ) ≤ m := by exact_mod_cast hm
   have haR : (2 : ℝ) ≤ a := by exact_mod_cast ha
@@ -8897,7 +8897,7 @@ theorem half_mixed_two_impossible (m a b : ℕ) (q : ℝ)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_mixed_two_impossible (n a b : ℕ) (q : ℝ)
+theorem zz4i (n a b : ℕ) (q : ℝ)
     (hn : 4 ≤ n) (ha : 0 < a) (ha4 : 4 ∣ a) (hb : 0 < b)
     (hq0 : 0 < q) (hq1 : 2 * (n : ℝ) * q < 1)
     (hdiv : (4 * n - 2) ∣ b ∨ 4 * n ∣ b) (hp : a + b < 2 * (4 * n + 1))
@@ -8923,7 +8923,7 @@ theorem scaled_mixed_two_impossible (n a b : ℕ) (q : ℝ)
           omega
     · by_cases heq : b = 4 * n
       · exact Or.inl (by omega)
-      · have hbig := multiple_two_le (by omega : 0 < 4 * n) hb hdiv heq
+      · have hbig := zz0d (by omega : 0 < 4 * n) hb hdiv heq
         omega
   have hnR : (4 : ℝ) ≤ n := by exact_mod_cast hn
   have he := abs_lt.mp herr
@@ -8957,7 +8957,7 @@ noncomputable def twelveRatio (n : ℕ) : ℝ := if n = 0 then twelveQ else twel
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem twelve_phi_facts :
+theorem zz11 :
     2 / 5 < twelvePhi ∧ twelvePhi < 1 / 2 ∧ twelvePhi ^ 2 + 2 * twelvePhi = 1 := by
   have hs : Real.sqrt 2 ^ 2 = (2 : ℝ) := Real.sq_sqrt (by norm_num)
   have hn := Real.sqrt_nonneg (2 : ℝ)
@@ -8968,10 +8968,10 @@ theorem twelve_phi_facts :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem twelve_parameter_facts :
+theorem zz0w :
     0 < twelveQ ∧ twelveQ < 1 / 2 ∧ 1 / 3 < twelveAlpha ∧ twelveAlpha < 1 / 2 ∧
       (3 + twelvePhi) * twelveQ = 1 ∧ (2 + twelveQ) * twelveAlpha = 1 := by
-  obtain ⟨hp0, hp1, hpoly⟩ := twelve_phi_facts
+  obtain ⟨hp0, hp1, hpoly⟩ := zz11
   have hd : 0 < 3 + twelvePhi := by linarith
   have hq0 : 0 < twelveQ := one_div_pos.mpr hd
   have hqrel : (3 + twelvePhi) * twelveQ = 1 := mul_one_div_cancel (ne_of_gt hd)
@@ -8987,7 +8987,7 @@ theorem twelve_parameter_facts :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem twelve_irrational : Irrational twelveAlpha := by
+theorem zz5p : Irrational twelveAlpha := by
   have hi := Nat.Prime.irrational_sqrt (show Nat.Prime 2 by norm_num)
   have hp : Irrational twelvePhi := by simpa [twelvePhi] using hi.sub_natCast 1
   have hq : Irrational twelveQ := by simpa only [twelveQ, one_div, Nat.cast_ofNat] using (hp.natCast_add 3).inv
@@ -8995,18 +8995,18 @@ theorem twelve_irrational : Irrational twelveAlpha := by
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem twelve_digits_positive : ∀ n, 1 ≤ n → 1 ≤ twelveDigits n := by
+theorem zz1g : ∀ n, 1 ≤ n → 1 ≤ twelveDigits n := by
   intro n hn
   simp only [twelveDigits]
   split_ifs <;> omega
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem twelve_ratio_algebra (n : ℕ) (hn : 1 ≤ n) :
+theorem zz43 (n : ℕ) (hn : 1 ≤ n) :
     1 - (twelveDigits (n + 1) : ℝ) * twelveRatio (n - 1) =
       twelveRatio (n - 1) * twelveRatio n := by
-  obtain ⟨hp0, hp1, hpoly⟩ := twelve_phi_facts
-  obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := twelve_parameter_facts
+  obtain ⟨hp0, hp1, hpoly⟩ := zz11
+  obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := zz0w
   by_cases hn1 : n = 1
   · subst n
     norm_num [twelveDigits, twelveRatio]
@@ -9023,11 +9023,11 @@ theorem twelve_ratio_algebra (n : ℕ) (hn : 1 ≤ n) :
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem twelve_error_scales : ErrorScales twelveDigits twelveAlpha := by
-  obtain ⟨hp0, hp1, hpoly⟩ := twelve_phi_facts
-  obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := twelve_parameter_facts
-  apply scales_of_ratio_algebra twelveDigits twelveAlpha twelveRatio (1 / 2) (by linarith)
+  obtain ⟨hp0, hp1, hpoly⟩ := zz11
+  obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := zz0w
+  apply zz0k twelveDigits twelveAlpha twelveRatio (1 / 2) (by linarith)
   · simpa [twelveDigits, twelveRatio] using harel
-  · exact twelve_ratio_algebra
+  · exact zz43
   · intro n
     simp only [twelveRatio]
     split_ifs <;> constructor <;> linarith
@@ -9037,26 +9037,26 @@ set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem twelve_eta_step :
     ∀ n, eta twelveDigits twelveAlpha (n + 1) = twelveRatio n * eta twelveDigits twelveAlpha n := by
-  apply eta_step_of_algebra
-  · obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := twelve_parameter_facts
+  apply zz0v
+  · obtain ⟨hq0, hq1, ha3, ha1, hqrel, harel⟩ := zz0w
     simpa [twelveDigits, twelveRatio] using harel
-  · exact twelve_ratio_algebra
+  · exact zz43
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem twelve_complete_quotient {n : ℕ} (hn : 1 ≤ n) :
+theorem zz5f {n : ℕ} (hn : 1 ≤ n) :
     eta twelveDigits twelveAlpha (n - 1) / eta twelveDigits twelveAlpha n =
       (twelveDigits (n + 1) : ℝ) + twelveRatio n :=
-  complete_quotient_of_step twelve_eta_step hn (twelve_error_scales.positive n)
+  zz0b twelve_eta_step hn (twelve_error_scales.positive n)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
 theorem twelve_Q_ratio {n : ℕ} (hn : 2 ≤ n) :
     (convQPrev twelveDigits n : ℝ) / convQ twelveDigits n ≤ 1 / 2 := by
-  have hQpos := convQ_pos twelve_digits_positive n
+  have hQpos := convQ_pos zz1g n
   have hQ : 2 * convQPrev twelveDigits n ≤ convQ twelveDigits n := by
     obtain ⟨t, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-    rw [convQPrev_succ, convQ_succ]
+    rw [zz0h, convQ_succ]
     have hdig : 2 ≤ twelveDigits (t + 1) := by
       have ht1 : t + 1 ≠ 1 := by omega
       have ht0 : t + 1 ≠ 0 := by omega
@@ -9069,18 +9069,18 @@ theorem twelve_Q_ratio {n : ℕ} (hn : 2 ≤ n) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem twelve_lattice_bound : LatticeBound twelveDigits twelveAlpha 10 6 6 := by
+theorem zz73 : LatticeBound twelveDigits twelveAlpha 10 6 6 := by
   intro n m k l hn hm hpos hA hB hlo hhi
-  have hdiv := return_coefficients_divisible twelveDigits n m k l 6 6 (dvd_refl _) hA hB
-  have hCQ := twelve_complete_quotient hn
-  obtain ⟨hp0, hp1, hpoly⟩ := twelve_phi_facts
+  have hdiv := zz0a twelveDigits n m k l 6 6 (dvd_refl _) hA hB
+  have hCQ := zz5f hn
+  obtain ⟨hp0, hp1, hpoly⟩ := zz11
   by_cases hn1 : n = 1
   · subst n
     have hm3 : m < 3 := by simpa [twelveDigits] using hm
     have hCQ' : eta twelveDigits twelveAlpha (1 - 1) / eta twelveDigits twelveAlpha 1 =
         3 + twelvePhi := by simpa [twelveDigits, twelveRatio] using hCQ
     rw [hCQ'] at hlo hhi
-    have hret := D7BalancedArithmetic.twelve_prefix_return m k l twelvePhi
+    have hret := D7BalancedArithmetic.zz72 m k l twelvePhi
       hm3 hpos hdiv.1 hdiv.2 hp0 hp1
       (by convert hlo using 1 <;> ring) (by convert hhi using 1 <;> ring)
     have hQ : convQ twelveDigits 1 = 2 := by rfl
@@ -9103,7 +9103,7 @@ theorem twelve_lattice_bound : LatticeBound twelveDigits twelveAlpha 10 6 6 := b
     have hCQ' : eta twelveDigits twelveAlpha (n - 1) / eta twelveDigits twelveAlpha n =
         2 + twelvePhi := by simpa [hnext, twelveRatio, hn0] using hCQ
     rw [hCQ'] at hlo hhi
-    have hQpos := convQ_pos twelve_digits_positive n
+    have hQpos := convQ_pos zz1g n
     have hQR : (0 : ℝ) < convQ twelveDigits n := by exact_mod_cast hQpos
     have hr0 : 0 ≤ (convQPrev twelveDigits n : ℝ) / convQ twelveDigits n :=
       div_nonneg (by positivity) (le_of_lt hQR)
@@ -9111,7 +9111,7 @@ theorem twelve_lattice_bound : LatticeBound twelveDigits twelveAlpha 10 6 6 := b
     have hret := D7BalancedArithmetic.twelve_tail_return m k l twelvePhi
       ((convQPrev twelveDigits n : ℝ) / convQ twelveDigits n) hm2 hpos hdiv.1 hdiv.2
       hp0 hp1 hr0 hr1 (by convert hlo using 1 <;> ring) (by convert hhi using 1 <;> ring)
-    exact factor_bound_of_normalized 10 m k l (convQ twelveDigits n)
+    exact zz02 10 m k l (convQ twelveDigits n)
       (convQPrev twelveDigits n) hQpos hret
 
 end D7BalancedCF
@@ -9128,12 +9128,12 @@ theorem even_lattice_bound (delta : ℕ) (hd : 7 ≤ delta) :
   let h := delta / 2
   have hh : 3 ≤ h := by dsimp [h]; omega
   have hhR : (3 : ℝ) ≤ h := by exact_mod_cast hh
-  obtain ⟨hp0, hp1, hpoly⟩ := fibSlope_facts
+  obtain ⟨hp0, hp1, hpoly⟩ := zz1l
   have hDcast : ((2 * delta - 2 : ℕ) : ℝ) = 2 * (delta : ℝ) - 2 := by
     norm_num only [Nat.cast_sub (by omega : 2 ≤ 2 * delta), Nat.cast_mul, Nat.cast_ofNat]
   intro n m k l hn hm hpos hA hB hlo hhi
-  have hdiv := return_coefficients_divisible (evenDigits h) n m k l delta delta (dvd_refl _) hA hB
-  have hcq := even_complete_quotient hh hn
+  have hdiv := zz0a (evenDigits h) n m k l delta delta (dvd_refl _) hA hB
+  have hcq := zz6i hh hn
   by_cases hn1 : n = 1
   · subst n
     have hQ : convQ (evenDigits h) 1 = 2 := by rfl
@@ -9150,7 +9150,7 @@ theorem even_lattice_bound (delta : ℕ) (hd : 7 ≤ delta) :
       have hkpos : 0 < k := by
         by_cases hl0 : l = 0
         · omega
-        · have hkl := D7BalancedArithmetic.return_k_ge_l (T := (h : ℝ) + fibSlope)
+        · have hkl := D7BalancedArithmetic.zz1e (T := (h : ℝ) + fibSlope)
             (by omega : 3 ≤ delta) (by omega : 1 ≤ l) hdiv.1 hdiv.2
             (by linarith only [hhR, hp0]) (by simpa only [Nat.cast_zero, sub_zero] using hlo)
           omega
@@ -9179,8 +9179,8 @@ theorem even_lattice_bound (delta : ℕ) (hd : 7 ≤ delta) :
       have hn0 : n ≠ 0 := by omega
       simpa [evenRatio, hn0] using hcq
     rw [hCQ] at hlo hhi
-    have hQpos := convQ_pos (even_digits_positive hh) n
-    have hQprev := (convQPrev_bounds (even_digits_positive hh) hn).2
+    have hQpos := convQ_pos (zz25 hh) n
+    have hQprev := (zz12 (zz25 hh) hn).2
     have hQR : (0 : ℝ) < convQ (evenDigits h) n := by exact_mod_cast hQpos
     have hrho0 : 0 ≤ (convQPrev (evenDigits h) n : ℝ) / convQ (evenDigits h) n := div_nonneg (by positivity) (le_of_lt hQR)
     have hrho1 : (convQPrev (evenDigits h) n : ℝ) / convQ (evenDigits h) n ≤ 1 := by
@@ -9193,7 +9193,7 @@ theorem even_lattice_bound (delta : ℕ) (hd : 7 ≤ delta) :
         ((0 : ℕ) + 1 + (convQPrev (evenDigits h) n : ℝ) / convQ (evenDigits h) n) ≤
         (k : ℝ) + l * ((0 : ℕ) + (convQPrev (evenDigits h) n : ℝ) / convQ (evenDigits h) n) := by
       simpa only [hDcast, Nat.cast_zero, zero_add] using hret
-    exact factor_bound_of_normalized (2 * delta - 2) 0 k l (convQ (evenDigits h) n)
+    exact zz02 (2 * delta - 2) 0 k l (convQ (evenDigits h) n)
       (convQPrev (evenDigits h) n) hQpos hret'
 
 end D7BalancedCF
@@ -9205,21 +9205,21 @@ open D7BalancedRotation
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem divisor_of_add_mod_eq (t b g : ℕ) (h : (t + b) % g = t % g) : g ∣ b := by
+theorem zz0q (t b g : ℕ) (h : (t + b) % g = t % g) : g ∣ b := by
   have heq : Nat.ModEq g t (t + b) := h.symm
   have hd := (Nat.modEq_iff_dvd' (show t ≤ t + b by omega)).mp heq
   simpa using hd
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycleA_match_divisor (r m : ℕ) (hr : 0 < r) (t a : ℕ)
+theorem zz7o (r m : ℕ) (hr : 0 < r) (t a : ℕ)
     (h : cycleA r m hr (t + a) = cycleA r m hr t) : r ∣ a := by
   have hv := congrArg Fin.val h
-  exact divisor_of_add_mod_eq t a r hv
+  exact zz0q t a r hv
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycleB_even_divisor (r m : ℕ) (hm : 2 ≤ m) (t b : ℕ) (ht : t % 2 = 0)
+theorem zz4o (r m : ℕ) (hm : 2 ≤ m) (t b : ℕ) (ht : t % 2 = 0)
     (h : cycleB r m hm (t + b) = cycleB r m hm t) : 2 * (m - 1) ∣ b := by
   let a := cycleB r m hm t
   have ha0 : r ≤ a.val := cycleB_ge r m hm t
@@ -9227,19 +9227,19 @@ theorem cycleB_even_divisor (r m : ℕ) (hm : 2 ≤ m) (t b : ℕ) (ht : t % 2 =
     have hmod := Nat.mod_lt (t / 2) (by omega : 0 < m - 1)
     simp [a, cycleB, ht]
     omega
-  have h0 := (cycleB_even_iff r m hm a ha0 ha1 t).mp rfl
-  have h1 := (cycleB_even_iff r m hm a ha0 ha1 (t + b)).mp h
-  exact divisor_of_add_mod_eq t b (2 * (m - 1)) (h1.trans h0.symm)
+  have h0 := (zz4u r m hm a ha0 ha1 t).mp rfl
+  have h1 := (zz4u r m hm a ha0 ha1 (t + b)).mp h
+  exact zz0q t b (2 * (m - 1)) (h1.trans h0.symm)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycleB_odd_divisor (r m : ℕ) (hm : 2 ≤ m) (t b : ℕ) (ht : t % 2 ≠ 0)
+theorem zz53 (r m : ℕ) (hm : 2 ≤ m) (t b : ℕ) (ht : t % 2 ≠ 0)
     (h : cycleB r m hm (t + b) = cycleB r m hm t) : 2 * m ∣ b := by
   let a := cycleB r m hm t
   have ha0 : r + (m - 1) ≤ a.val := by simp [a, cycleB, ht]
-  have h0 := (cycleB_odd_iff r m hm a ha0 t).mp rfl
-  have h1 := (cycleB_odd_iff r m hm a ha0 (t + b)).mp h
-  exact divisor_of_add_mod_eq t b (2 * m) (h1.trans h0.symm)
+  have h0 := (zz5e r m hm a ha0 t).mp rfl
+  have h1 := (zz5e r m hm a ha0 (t + b)).mp h
+  exact zz0q t b (2 * m) (h1.trans h0.symm)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
@@ -9255,28 +9255,28 @@ theorem false_both_phases {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     by_cases h0 : u i = true
     · have h1 : u (i + 1) ≠ true := by
         intro h
-        have := true_gap_at_least_three ha0 ha3 i 1 (by omega) h0 h
+        have := zz0j ha0 ha3 i 1 (by omega) h0 h
         omega
       have h2 : u (i + 2) ≠ true := by
         intro h
-        have := true_gap_at_least_three ha0 ha3 i 2 (by omega) h0 h
+        have := zz0j ha0 ha3 i 2 (by omega) h0 h
         omega
       refine ⟨1, 2, by omega, by omega, h1, h2, ?_⟩
-      simpa [Nat.add_assoc, h1] using prefixB_succ u (i + 1)
+      simpa [Nat.add_assoc, h1] using zz1d u (i + 1)
     · by_cases h1 : u (i + 1) = true
       · have h2 : u (i + 2) ≠ true := by
           intro h
-          have := true_gap_at_least_three ha0 ha3 (i + 1) 1 (by omega) h1 (by simpa [Nat.add_assoc] using h)
+          have := zz0j ha0 ha3 (i + 1) 1 (by omega) h1 (by simpa [Nat.add_assoc] using h)
           omega
         refine ⟨0, 2, by omega, by omega, by simpa using h0, h2, ?_⟩
-        have hB0 := prefixB_succ u i
-        have hB1 := prefixB_succ u (i + 1)
+        have hB0 := zz1d u i
+        have hB1 := zz1d u (i + 1)
         simp only [if_neg h0, if_pos h1] at hB0 hB1
         have hidx : i + 2 = i + 1 + 1 := by omega
         simp only [Nat.add_zero]
         rw [hidx, hB1, hB0]
       · refine ⟨0, 1, by omega, by omega, by simpa using h0, h1, ?_⟩
-        simpa [h0] using prefixB_succ u i
+        simpa [h0] using zz1d u i
   obtain ⟨k, l, hk, hl, hfk, hfl, hbl⟩ := hex
   by_cases he : prefixB u (i + k) % 2 = 0
   · refine ⟨k, l, hk, hl, hfk, hfl, he, ?_⟩
@@ -9288,36 +9288,36 @@ theorem false_both_phases {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_match_counts {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
+theorem zz0m {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
     (i p R : ℕ) (hmatch : ∀ k < R,
       cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k)) :
     ∃ a b : ℕ, p = a + b ∧ ∀ k, k ≤ R →
       prefixA (mechanical alpha) (i + p + k) = prefixA (mechanical alpha) (i + k) + a ∧
       prefixB (mechanical alpha) (i + p + k) = prefixB (mechanical alpha) (i + k) + b := by
-  apply matching_prefix_counts
+  apply zz3f
   intro k hk
-  exact binary_match_of_color_match _ _ _ (cycle_disjoint r m hr hm) (hmatch k hk)
+  exact zz01 _ _ _ (zz0o r m hr hm) (hmatch k hk)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_true_shift_divisor {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
+theorem zz0i {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
     (i p R a : ℕ) (hmatch : ∀ k < R,
       cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
     (hshift : ∀ k, k ≤ R → prefixA (mechanical alpha) (i + p + k) =
       prefixA (mechanical alpha) (i + k) + a)
     (hA : ∃ k < R, mechanical alpha (i + k) = true) : r ∣ a := by
   obtain ⟨k, hk, hAk⟩ := hA
-  have hb := binary_match_of_color_match _ _ _ (cycle_disjoint r m hr hm) (hmatch k hk)
+  have hb := zz01 _ _ _ (zz0o r m hr hm) (hmatch k hk)
   have hAr : mechanical alpha (i + p + k) = true := hb.symm.trans hAk
   have hw := hmatch k hk
   change color _ _ _ (i + k) = color _ _ _ (i + p + k) at hw
   simp only [color, if_pos hAk, if_pos hAr] at hw
   rw [hshift k (by omega)] at hw
-  exact cycleA_match_divisor r m hr _ a hw.symm
+  exact zz7o r m hr _ a hw.symm
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_false_shift_divisors {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
+theorem zz4z {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) (i p R b : ℕ) (hR : 3 ≤ R)
     (hmatch : ∀ k < R, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
     (hshift : ∀ k, k ≤ R → prefixB (mechanical alpha) (i + p + k) =
@@ -9328,15 +9328,15 @@ theorem cycle_false_shift_divisors {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha 
       cycleB r m hm (prefixB (mechanical alpha) (i + k) + b) =
       cycleB r m hm (prefixB (mechanical alpha) (i + k)) := by
     intro k hk hf
-    have hb := binary_match_of_color_match _ _ _ (cycle_disjoint r m hr hm) (hmatch k hk)
+    have hb := zz01 _ _ _ (zz0o r m hr hm) (hmatch k hk)
     have hfr : mechanical alpha (i + p + k) ≠ true := by rwa [← hb]
     have hw := hmatch k hk
     change color _ _ _ (i + k) = color _ _ _ (i + p + k) at hw
     simp only [color, if_neg hf, if_neg hfr] at hw
     rw [hshift k (by omega)] at hw
     exact hw.symm
-  exact ⟨cycleB_even_divisor r m hm _ b he (hB ke hke hfe),
-    cycleB_odd_divisor r m hm _ b ho (hB ko hko hfo)⟩
+  exact ⟨zz4o r m hm _ b he (hB ke hke hfe),
+    zz53 r m hm _ b ho (hB ko hko hfo)⟩
 
 end D7BalancedWord
 
@@ -9347,7 +9347,7 @@ open D7BalancedRotation
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem combine_B_periods (m b : ℕ) (hm : 2 ≤ m)
+theorem zz3m (m b : ℕ) (hm : 2 ≤ m)
     (h0 : 2 * (m - 1) ∣ b) (h1 : 2 * m ∣ b) : 2 * m * (m - 1) ∣ b := by
   have htwo : 2 ∣ b := dvd_trans (show 2 ∣ 2 * (m - 1) from ⟨m - 1, rfl⟩) h0
   obtain ⟨B, hB⟩ := htwo
@@ -9373,14 +9373,14 @@ theorem cycle_long_lattice {alpha : ℝ} (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
       ∀ k, k ≤ R →
         prefixA (mechanical alpha) (i + p + k) = prefixA (mechanical alpha) (i + k) + a ∧
         prefixB (mechanical alpha) (i + p + k) = prefixB (mechanical alpha) (i + k) + b := by
-  obtain ⟨a, b, hp, hshift⟩ := cycle_match_counts r m hr hm i p R hmatch
-  have hAd := cycle_true_shift_divisor r m hr hm i p R a hmatch (fun k hk => (hshift k hk).1) hA
-  have hBd := cycle_false_shift_divisors ha0 ha3 r m hr hm i p R b hR hmatch (fun k hk => (hshift k hk).2)
-  exact ⟨a, b, hp, hAd, combine_B_periods m b hm hBd.1 hBd.2, hshift⟩
+  obtain ⟨a, b, hp, hshift⟩ := zz0m r m hr hm i p R hmatch
+  have hAd := zz0i r m hr hm i p R a hmatch (fun k hk => (hshift k hk).1) hA
+  have hBd := zz4z ha0 ha3 r m hr hm i p R b hR hmatch (fun k hk => (hshift k hk).2)
+  exact ⟨a, b, hp, hAd, zz3m m b hm hBd.1 hBd.2, hshift⟩
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_run_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz4t {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) (i p R a : ℕ)
     (hmatch : ∀ k < R, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
     (hshift : ∀ k, k ≤ R → prefixA (mechanical alpha) (i + p + k) =
@@ -9388,13 +9388,13 @@ theorem cycle_run_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hA : ∃ k < R, mechanical alpha (i + k) = true) :
     |(p : ℝ) * alpha - a| < alpha := by
   obtain ⟨k, hk, hAk⟩ := hA
-  have hb := binary_match_of_color_match _ _ _ (cycle_disjoint r m hr hm) (hmatch k hk)
+  have hb := zz01 _ _ _ (zz0o r m hr hm) (hmatch k hk)
   have hAr : mechanical alpha (i + k + p) = true := by
     have h : mechanical alpha (i + p + k) = true := hb.symm.trans hAk
     simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h
   have hs : prefixA (mechanical alpha) (i + k + p) = prefixA (mechanical alpha) (i + k) + a := by
     simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hshift k (by omega)
-  exact mechanical_match_error ha0 ha1 (i + k) p a hAk hAr hs
+  exact zz0c ha0 ha1 (i + k) p a hAk hAr hs
 
 end D7BalancedWord
 
@@ -9411,7 +9411,7 @@ def uniformB (delta : ℕ) (hd : 0 < delta) (t : ℕ) : Fin (2 * delta) :=
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem uniform_disjoint (delta : ℕ) (hd : 0 < delta) :
+theorem zz1f (delta : ℕ) (hd : 0 < delta) :
     ∀ a b, uniformA delta hd a ≠ uniformB delta hd b := by
   intro a b heq
   have h := Nat.mod_lt a hd
@@ -9432,7 +9432,7 @@ theorem uniform_partition (delta : ℕ) (hd : 0 < delta) :
   · left
     refine ⟨delta, (a.val : ℤ), hd, by positivity, by exact_mod_cast ha, ?_, ?_⟩
     · intro t
-      rw [int_mod_nat_iff]
+      rw [zz1q]
       exact Fin.ext_iff
     · intro t heq
       have hv := congrArg Fin.val heq
@@ -9443,7 +9443,7 @@ theorem uniform_partition (delta : ℕ) (hd : 0 < delta) :
     have ha1 : a.val - delta < delta := by have := a.isLt; omega
     refine ⟨delta, (a.val - delta : ℕ), hd, by positivity, by exact_mod_cast ha1, ?_, ?_⟩
     · intro t
-      rw [int_mod_nat_iff]
+      rw [zz1q]
       rw [Fin.ext_iff]
       change delta + t % delta = a.val ↔ t % delta = a.val - delta
       omega
@@ -9458,16 +9458,16 @@ noncomputable def uniformWord (alpha : ℝ) (delta : ℕ) (hd : 0 < delta) : ℕ
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem uniform_floorModel {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz50 {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (delta : ℕ) (hd : 0 < delta) :
     D7BalancedLower.FloorModel (uniformWord alpha delta hd) :=
-  color_floorModel ha0 ha1 hi _ _ (uniform_partition delta hd)
+  zz69 ha0 ha1 hi _ _ (uniform_partition delta hd)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem all_false_length {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1) (i R : ℕ)
+theorem zz2q {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1) (i R : ℕ)
     (hF : ∀ k < R, mechanical alpha (i + k) ≠ true) : (R : ℝ) * alpha < 1 := by
-  have h := all_false_match_error ha0 ha1 i 0 R 0 hF (by simpa using hF) (by simp)
+  have h := zz10 ha0 ha1 i 0 R 0 hF (by simpa using hF) (by simp)
   norm_num at h
   linarith
 
@@ -9476,9 +9476,9 @@ set_option maxRecDepth 100000 in
 theorem all_true_length {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (i R : ℕ) (hT : ∀ k < R, mechanical alpha (i + k) = true) :
     (R : ℝ) * (1 - alpha) < 1 := by
-  apply all_false_length (by linarith) (by linarith) i R
+  apply zz2q (by linarith) (by linarith) i R
   intro k hk h
-  have hnot := (mechanical_complement ha0 ha1 hi (i + k)).mp h
+  have hnot := (zz0z ha0 ha1 hi (i + k)).mp h
   exact hnot (hT k hk)
 
 end D7BalancedWord
@@ -9490,44 +9490,44 @@ open D7BalancedRotation
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem uniform_match_counts {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
+theorem zz42 {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
     (i p R : ℕ) (hmatch : ∀ k < R,
       uniformWord alpha delta hd (i + k) = uniformWord alpha delta hd (i + p + k)) :
     ∃ a b : ℕ, p = a + b ∧ ∀ k, k ≤ R →
       prefixA (mechanical alpha) (i + p + k) = prefixA (mechanical alpha) (i + k) + a ∧
       prefixB (mechanical alpha) (i + p + k) = prefixB (mechanical alpha) (i + k) + b := by
-  apply matching_prefix_counts
+  apply zz3f
   intro k hk
-  exact binary_match_of_color_match _ _ _ (uniform_disjoint delta hd) (hmatch k hk)
+  exact zz01 _ _ _ (zz1f delta hd) (hmatch k hk)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem uniform_true_divisor {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
+theorem zz41 {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
     (i p R a : ℕ) (hmatch : ∀ k < R,
       uniformWord alpha delta hd (i + k) = uniformWord alpha delta hd (i + p + k))
     (hshift : ∀ k, k ≤ R → prefixA (mechanical alpha) (i + p + k) =
       prefixA (mechanical alpha) (i + k) + a)
     (hA : ∃ k < R, mechanical alpha (i + k) = true) : delta ∣ a := by
   obtain ⟨k, hk, hAk⟩ := hA
-  have hb := binary_match_of_color_match _ _ _ (uniform_disjoint delta hd) (hmatch k hk)
+  have hb := zz01 _ _ _ (zz1f delta hd) (hmatch k hk)
   have hAr : mechanical alpha (i + p + k) = true := hb.symm.trans hAk
   have hw := hmatch k hk
   change color _ _ _ (i + k) = color _ _ _ (i + p + k) at hw
   simp only [color, if_pos hAk, if_pos hAr] at hw
   rw [hshift k (by omega)] at hw
   have hmod := congrArg Fin.val hw.symm
-  exact divisor_of_add_mod_eq _ a delta hmod
+  exact zz0q _ a delta hmod
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem uniform_false_divisor {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
+theorem zz3o {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
     (i p R b : ℕ) (hmatch : ∀ k < R,
       uniformWord alpha delta hd (i + k) = uniformWord alpha delta hd (i + p + k))
     (hshift : ∀ k, k ≤ R → prefixB (mechanical alpha) (i + p + k) =
       prefixB (mechanical alpha) (i + k) + b)
     (hB : ∃ k < R, mechanical alpha (i + k) ≠ true) : delta ∣ b := by
   obtain ⟨k, hk, hBk⟩ := hB
-  have hb := binary_match_of_color_match _ _ _ (uniform_disjoint delta hd) (hmatch k hk)
+  have hb := zz01 _ _ _ (zz1f delta hd) (hmatch k hk)
   have hBr : mechanical alpha (i + p + k) ≠ true := by rwa [← hb]
   have hw := hmatch k hk
   change color _ _ _ (i + k) = color _ _ _ (i + p + k) at hw
@@ -9537,35 +9537,35 @@ theorem uniform_false_divisor {alpha : ℝ} (delta : ℕ) (hd : 0 < delta)
   change delta + (prefixB (mechanical alpha) (i + k) + b) % delta =
     delta + prefixB (mechanical alpha) (i + k) % delta at hmod
   have heq := Nat.add_left_cancel hmod
-  exact divisor_of_add_mod_eq _ b delta heq
+  exact zz0q _ b delta heq
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem true_count_positive (u : ℕ → Bool) (i p a : ℕ) (hp : 0 < p) (hi : u i = true)
+theorem zz0t (u : ℕ → Bool) (i p a : ℕ) (hp : 0 < p) (hi : u i = true)
     (hs : prefixA u (i + p) = prefixA u i + a) : 0 < a := by
-  have hm := prefixA_mono u (show i + 1 ≤ i + p by omega)
-  rw [prefixA_succ, if_pos hi] at hm
+  have hm := zz70 u (show i + 1 ≤ i + p by omega)
+  rw [zz0x, if_pos hi] at hm
   omega
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem false_count_positive (u : ℕ → Bool) (i p b : ℕ) (hp : 0 < p) (hi : u i ≠ true)
+theorem zz0f (u : ℕ → Bool) (i p b : ℕ) (hp : 0 < p) (hi : u i ≠ true)
     (hs : prefixB u (i + p) = prefixB u i + b) : 0 < b := by
   have hm := prefixB_mono u (show i + 1 ≤ i + p by omega)
-  rw [prefixB_succ, if_neg hi] at hm
+  rw [zz1d, if_neg hi] at hm
   omega
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem false_endpoint_error {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz24 {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (i p b : ℕ)
     (hiB : mechanical alpha i ≠ true) (hipB : mechanical alpha (i + p) ≠ true)
     (hs : prefixB (mechanical alpha) (i + p) = prefixB (mechanical alpha) i + b) :
     |(p : ℝ) * (1 - alpha) - b| < 1 - alpha := by
-  apply mechanical_match_error (by linarith) (by linarith) i p b
-  · exact (mechanical_complement ha0 ha1 hi i).mpr hiB
-  · exact (mechanical_complement ha0 ha1 hi (i + p)).mpr hipB
-  · simpa only [complement_prefix ha0 ha1 hi] using hs
+  apply zz0c (by linarith) (by linarith) i p b
+  · exact (zz0z ha0 ha1 hi i).mpr hiB
+  · exact (zz0z ha0 ha1 hi (i + p)).mpr hipB
+  · simpa only [zz1y ha0 ha1 hi] using hs
 
 end D7BalancedWord
 
@@ -9578,7 +9578,7 @@ open D7BalancedRotation D7BalancedArithmetic
 case, with all one-letter and monochromatic runs discharged by floor bounds. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem uniform_run_of_mixed (delta : ℕ) (hd : 3 ≤ delta) (alpha q : ℝ)
+theorem zz71 (delta : ℕ) (hd : 3 ≤ delta) (alpha q : ℝ)
     (ha0 : 0 < alpha) (ha3 : 1 / 3 < alpha) (ha2 : alpha < 1 / 2)
     (hi : Irrational alpha) (hq0 : 0 < q) (hrel : (2 + q) * alpha = 1)
     (hqlo : 1 < ((delta : ℝ) - 2) * q) (hqhi : ((delta : ℝ) - 1) * q < 2)
@@ -9600,14 +9600,14 @@ theorem uniform_run_of_mixed (delta : ℕ) (hd : 3 ≤ delta) (alpha q : ℝ)
   by_cases hR0 : R = 0
   · simp [hR0]
   have hRpos : 1 ≤ R := by omega
-  obtain ⟨a, b, hpab, hshift⟩ := uniform_match_counts delta (by omega) i p R hmatch
+  obtain ⟨a, b, hpab, hshift⟩ := zz42 delta (by omega) i p R hmatch
   have hSA : prefixA (mechanical alpha) (i + p) = prefixA (mechanical alpha) i + a := by
     simpa using (hshift 0 (by omega)).1
   have hSB : prefixB (mechanical alpha) (i + p) = prefixB (mechanical alpha) i + b := by
     simpa using (hshift 0 (by omega)).2
   have hbin : ∀ k < R, mechanical alpha (i + k) = mechanical alpha (i + p + k) := by
     intro k hk
-    exact binary_match_of_color_match _ _ _ (uniform_disjoint delta (by omega)) (hmatch k hk)
+    exact zz01 _ _ _ (zz1f delta (by omega)) (hmatch k hk)
   have hbin0 : mechanical alpha i = mechanical alpha (i + p) := by simpa using hbin 0 (by omega)
   by_cases hA : ∃ k < R, mechanical alpha (i + k) = true
   · by_cases hB : ∃ k < R, mechanical alpha (i + k) ≠ true
@@ -9625,17 +9625,17 @@ theorem uniform_run_of_mixed (delta : ℕ) (hd : 3 ≤ delta) (alpha q : ℝ)
         nlinarith
       have hstart : mechanical alpha i = true := by simpa using hall 0 (by omega)
       have hend : mechanical alpha (i + p) = true := hbin0.symm.trans hstart
-      have hcount := true_count_positive (mechanical alpha) i p a hp hstart hSA
-      have hdiv := uniform_true_divisor delta (by omega) i p R a hmatch
+      have hcount := zz0t (mechanical alpha) i p a hp hstart hSA
+      have hdiv := zz41 delta (by omega) i p R a hmatch
         (fun k hk => (hshift k hk).1) hA
       have hbig := Nat.le_of_dvd hcount hdiv
-      have herr := mechanical_match_error ha0 ha1 i p a hstart hend hSA
-      have hperiod := period_lower_from_count D delta p a alpha ha0 hbig hdenA herr
+      have herr := zz0c ha0 ha1 i p a hstart hend hSA
+      have hperiod := zz08 D delta p a alpha ha0 hbig hdenA herr
       simpa only [hR1, Nat.mul_one] using hperiod
   · have hall : ∀ k < R, mechanical alpha (i + k) ≠ true := by
       intro k hk h
       exact hA ⟨k, hk, h⟩
-    have hlen := all_false_length ha0 ha1 i R hall
+    have hlen := zz2q ha0 ha1 i R hall
     have hRle : R ≤ 2 := by
       by_contra hnot
       have hRN : 3 ≤ R := by omega
@@ -9644,13 +9644,13 @@ theorem uniform_run_of_mixed (delta : ℕ) (hd : 3 ≤ delta) (alpha q : ℝ)
       nlinarith
     have hstart : mechanical alpha i ≠ true := by simpa using hall 0 (by omega)
     have hend : mechanical alpha (i + p) ≠ true := by rwa [← hbin0]
-    have hcount := false_count_positive (mechanical alpha) i p b hp hstart hSB
-    have hdiv := uniform_false_divisor delta (by omega) i p R b hmatch
+    have hcount := zz0f (mechanical alpha) i p b hp hstart hSB
+    have hdiv := zz3o delta (by omega) i p R b hmatch
       (fun k hk => (hshift k hk).2) ⟨0, by omega, by simpa using hstart⟩
     have hbig := Nat.le_of_dvd hcount hdiv
-    have herr := false_endpoint_error ha0 ha1 hi i p b hstart hend hSB
+    have herr := zz24 ha0 ha1 hi i p b hstart hend hSB
     by_cases hR1 : R = 1
-    · have hperiod := period_lower_from_count D delta p b (1 - alpha) hbeta hbig hdenB herr
+    · have hperiod := zz08 D delta p b (1 - alpha) hbeta hbig hdenB herr
       simpa only [hR1, Nat.mul_one] using hperiod
     · have hR2 : R = 2 := by omega
       subst R
@@ -9659,15 +9659,15 @@ theorem uniform_run_of_mixed (delta : ℕ) (hd : 3 ≤ delta) (alpha q : ℝ)
         have hright : ∀ k < 2, mechanical alpha (i + p + k) ≠ true := by
           intro k hk h
           exact hall k hk ((hbin k hk).trans h)
-        have herr0 := all_false_match_error ha0 ha1 i p 2 a hall hright hSA
+        have herr0 := zz10 ha0 ha1 i p 2 a hall hright hSA
         have hp' : p = a + delta := by simpa only [hbEq] using hpab
         have hqerr := BB_error_to_q delta p a alpha q hq0 hrel hp' (by simpa only [Nat.cast_ofNat] using herr0)
-        exact no_uniform_BB_half_period delta a q hd hq0 hqlo hqhi hqerr
-      have hb2 := multiple_two_le (by omega : 0 < delta) hcount hdiv hbNe
+        exact zz59 delta a q hd hq0 hqlo hqhi hqerr
+      have hb2 := zz0d (by omega : 0 < delta) hcount hdiv hbNe
       have hden2 : ((2 * D : ℕ) : ℝ) * (1 - alpha) < ((2 * delta : ℕ) : ℝ) := by
         push_cast
         nlinarith [hdenB]
-      have hperiod := period_lower_from_count (2 * D) (2 * delta) p b (1 - alpha) hbeta hb2 hden2 herr
+      have hperiod := zz08 (2 * D) (2 * delta) p b (1 - alpha) hbeta hb2 hden2 herr
       simpa only [D, Nat.mul_comm] using hperiod
 
 end D7BalancedWord
@@ -9679,7 +9679,7 @@ open D7BalancedRotation D7BalancedCF
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem uniform_mixed_bound {aCF : ℕ → ℕ} {alpha : ℝ}
+theorem zz7t {aCF : ℕ → ℕ} {alpha : ℝ}
     (haCF : ∀ n, 1 ≤ n → 1 ≤ aCF n) (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hi : Irrational alpha) (hsc : ErrorScales aCF alpha) (hGap : GapPrinciple alpha)
     (D delta : ℕ) (hd : 2 ≤ delta) (hLattice : LatticeBound aCF alpha D delta delta)
@@ -9688,12 +9688,12 @@ theorem uniform_mixed_bound {aCF : ℕ → ℕ} {alpha : ℝ}
       uniformWord alpha delta (by omega) (i + p + k))
     (hA : ∃ k < R, mechanical alpha (i + k) = true)
     (hB : ∃ k < R, mechanical alpha (i + k) ≠ true) : D * R ≤ p := by
-  obtain ⟨a, b, hpab, hshift⟩ := uniform_match_counts delta (by omega) i p R hmatch
-  have hAd := uniform_true_divisor delta (by omega) i p R a hmatch (fun k hk => (hshift k hk).1) hA
-  have hBd := uniform_false_divisor delta (by omega) i p R b hmatch (fun k hk => (hshift k hk).2) hB
+  obtain ⟨a, b, hpab, hshift⟩ := zz42 delta (by omega) i p R hmatch
+  have hAd := zz41 delta (by omega) i p R a hmatch (fun k hk => (hshift k hk).1) hA
+  have hBd := zz3o delta (by omega) i p R b hmatch (fun k hk => (hshift k hk).2) hB
   have hbin : ∀ k < R, mechanical alpha (i + k) = mechanical alpha (i + p + k) := by
     intro k hk
-    exact binary_match_of_color_match _ _ _ (uniform_disjoint delta (by omega)) (hmatch k hk)
+    exact zz01 _ _ _ (zz1f delta (by omega)) (hmatch k hk)
   obtain ⟨k, hk, hAk⟩ := hA
   have hR : 1 ≤ R := by omega
   have hAr : mechanical alpha (i + k + p) = true := by
@@ -9701,12 +9701,12 @@ theorem uniform_mixed_bound {aCF : ℕ → ℕ} {alpha : ℝ}
     simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h
   have hSA : prefixA (mechanical alpha) (i + k + p) = prefixA (mechanical alpha) (i + k) + a := by
     simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using (hshift k (by omega)).1
-  have herr := mechanical_match_error ha0 ha1 (i + k) p a hAk hAr hSA
+  have herr := zz0c ha0 ha1 (i + k) p a hAk hAr hSA
   have hnon : (p : ℝ) * alpha - a ≠ 0 := by
     intro hzero
     have hlin : ((p : ℤ) : ℝ) * alpha = ((a : ℤ) : ℝ) := by
       simpa only [Int.cast_natCast] using sub_eq_zero.mp hzero
-    have hz := integer_linear_zero hi (p : ℤ) (a : ℤ) hlin
+    have hz := zz2t hi (p : ℤ) (a : ℤ) hlin
     have hp0 : p = 0 := by exact_mod_cast hz.1
     omega
   have hAint : (delta : ℤ) ∣ (a : ℤ) := by exact_mod_cast hAd
@@ -9714,8 +9714,8 @@ theorem uniform_mixed_bound {aCF : ℕ → ℕ} {alpha : ℝ}
     have hpZ : (p : ℤ) = (a : ℤ) + b := by exact_mod_cast hpab
     rw [hpZ, add_sub_cancel_left]
     exact_mod_cast hBd
-  have hSem := semiconvergentBound_of_lattice haCF hsc hLattice
-  exact run_bound_of_semiconvergents haCF hi hsc hGap D delta delta hd (dvd_refl _) hSem p i R a hp hR
+  have hSem := zz19 haCF hsc hLattice
+  exact zz1i haCF hi hsc hGap D delta delta hd (dvd_refl _) hSem p i R a hp hR
     hAint hBint (by simpa only [Int.cast_natCast] using abs_pos.mpr hnon)
     (by simpa only [Int.cast_natCast] using herr)
     (by intro j hj; simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hbin j hj)
@@ -9729,26 +9729,26 @@ open D7BalancedCF D7BalancedRotation
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_false_match_at {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
+theorem zz0n {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
     (i p R b k : ℕ) (hk : k < R)
     (hmatch : ∀ k < R, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
     (hshift : ∀ k, k ≤ R → prefixB (mechanical alpha) (i + p + k) =
       prefixB (mechanical alpha) (i + k) + b)
     (hf : mechanical alpha (i + k) ≠ true) :
     if prefixB (mechanical alpha) (i + k) % 2 = 0 then 2 * (m - 1) ∣ b else 2 * m ∣ b := by
-  have hb := binary_match_of_color_match _ _ _ (cycle_disjoint r m hr hm) (hmatch k hk)
+  have hb := zz01 _ _ _ (zz0o r m hr hm) (hmatch k hk)
   have hfr : mechanical alpha (i + p + k) ≠ true := by rwa [← hb]
   have hw := hmatch k hk
   change color _ _ _ (i + k) = color _ _ _ (i + p + k) at hw
   simp only [color, if_neg hf, if_neg hfr] at hw
   rw [hshift k (by omega)] at hw
   split_ifs with he
-  · exact cycleB_even_divisor r m hm _ b he hw.symm
-  · exact cycleB_odd_divisor r m hm _ b he hw.symm
+  · exact zz4o r m hm _ b he hw.symm
+  · exact zz53 r m hm _ b he hw.symm
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_all_false_shift_period {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
+theorem zz1j {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m)
     (i p R b : ℕ) (hR : 2 ≤ R)
     (hmatch : ∀ k < R, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
     (hshift : ∀ k, k ≤ R → prefixB (mechanical alpha) (i + p + k) =
@@ -9756,24 +9756,24 @@ theorem cycle_all_false_shift_period {alpha : ℝ} (r m : ℕ) (hr : 0 < r) (hm 
     (hall : ∀ k < R, mechanical alpha (i + k) ≠ true) : 2 * m * (m - 1) ∣ b := by
   have hf0 : mechanical alpha i ≠ true := by simpa using hall 0 (by omega)
   have hf1 : mechanical alpha (i + 1) ≠ true := hall 1 (by omega)
-  have hd0 := cycle_false_match_at r m hr hm i p R b 0 (by omega) hmatch hshift
+  have hd0 := zz0n r m hr hm i p R b 0 (by omega) hmatch hshift
     (by simpa using hf0)
-  have hd1 := cycle_false_match_at r m hr hm i p R b 1 (by omega) hmatch hshift hf1
+  have hd1 := zz0n r m hr hm i p R b 1 (by omega) hmatch hshift hf1
   have hcount : prefixB (mechanical alpha) (i + 1) = prefixB (mechanical alpha) i + 1 := by
-    simpa [hf0] using prefixB_succ (mechanical alpha) i
+    simpa [hf0] using zz1d (mechanical alpha) i
   by_cases he : prefixB (mechanical alpha) i % 2 = 0
   · have ho : prefixB (mechanical alpha) (i + 1) % 2 ≠ 0 := by omega
     simp only [Nat.add_zero, if_pos he] at hd0
     simp only [if_neg ho] at hd1
-    exact combine_B_periods m b hm hd0 hd1
+    exact zz3m m b hm hd0 hd1
   · have he1 : prefixB (mechanical alpha) (i + 1) % 2 = 0 := by omega
     simp only [Nat.add_zero, if_neg he] at hd0
     simp only [if_pos he1] at hd1
-    exact combine_B_periods m b hm hd1 hd0
+    exact zz3m m b hm hd1 hd0
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_long_run_bound {aCF : ℕ → ℕ} {alpha : ℝ}
+theorem zz4c {aCF : ℕ → ℕ} {alpha : ℝ}
     (haCF : ∀ n, 1 ≤ n → 1 ≤ aCF n) (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     (hi : Irrational alpha) (hsc : ErrorScales aCF alpha) (hGap : GapPrinciple alpha)
     (D r m : ℕ) (hr : 2 ≤ r) (hm : 2 ≤ m) (hrM : r ∣ 2 * m * (m - 1))
@@ -9784,13 +9784,13 @@ theorem cycle_long_run_bound {aCF : ℕ → ℕ} {alpha : ℝ}
     (hA : ∃ k < R, mechanical alpha (i + k) = true) : D * R ≤ p := by
   have ha1 : alpha < 1 := by linarith
   obtain ⟨a, b, hpab, hAd, hBd, hshift⟩ := cycle_long_lattice ha0 ha3 r m (by omega) hm i p R hR hmatch hA
-  have herr := cycle_run_error ha0 ha1 r m (by omega) hm i p R a hmatch
+  have herr := zz4t ha0 ha1 r m (by omega) hm i p R a hmatch
     (fun k hk => (hshift k hk).1) hA
   have hnon : (p : ℝ) * alpha - a ≠ 0 := by
     intro hz
     have hlin : ((p : ℤ) : ℝ) * alpha = ((a : ℤ) : ℝ) := by
       simpa only [Int.cast_natCast] using sub_eq_zero.mp hz
-    have h := integer_linear_zero hi (p : ℤ) (a : ℤ) hlin
+    have h := zz2t hi (p : ℤ) (a : ℤ) hlin
     have hp0 : p = 0 := by exact_mod_cast h.1
     omega
   have hAint : (r : ℤ) ∣ (a : ℤ) := by exact_mod_cast hAd
@@ -9798,12 +9798,12 @@ theorem cycle_long_run_bound {aCF : ℕ → ℕ} {alpha : ℝ}
     have hpZ : (p : ℤ) = a + b := by exact_mod_cast hpab
     rw [hpZ, add_sub_cancel_left]
     exact_mod_cast hBd
-  have hSem := semiconvergentBound_of_lattice haCF hsc hLattice
-  exact run_bound_of_semiconvergents haCF hi hsc hGap D r (2 * m * (m - 1)) hr hrM hSem
+  have hSem := zz19 haCF hsc hLattice
+  exact zz1i haCF hi hsc hGap D r (2 * m * (m - 1)) hr hrM hSem
     p i R a hp (by omega) hAint hBint (by simpa only [Int.cast_natCast] using abs_pos.mpr hnon)
     (by simpa only [Int.cast_natCast] using herr) (by
       intro k hk
-      have h := binary_match_of_color_match _ _ _ (cycle_disjoint r m (by omega) hm) (hmatch k hk)
+      have h := zz01 _ _ _ (zz0o r m (by omega) hm) (hmatch k hk)
       simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using h)
 
 end D7BalancedWord
@@ -9814,7 +9814,7 @@ open D7BalancedRotation D7BalancedCF D7BalancedArithmetic
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_run_of_short_bounds {aCF : ℕ → ℕ} {alpha : ℝ}
+theorem zz28 {aCF : ℕ → ℕ} {alpha : ℝ}
     (haCF : ∀ n, 1 ≤ n → 1 ≤ aCF n) (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     (hi : Irrational alpha) (hsc : ErrorScales aCF alpha)
     (D r m : ℕ) (hr : 2 ≤ r) (hm : 2 ≤ m) (hrM : r ∣ 2 * m * (m - 1))
@@ -9834,23 +9834,23 @@ theorem cycle_run_of_short_bounds {aCF : ℕ → ℕ} {alpha : ℝ}
   have ha1 : alpha < 1 := by linarith
   have hGap : GapPrinciple alpha := by
     intro p i R a b z pa pb hR hd0 hdA ha hb h1 h2 hmatch
-    exact three_gap_run_bound ha0 (by linarith) hR hd0 hdA ha hb h1 h2 hmatch
+    exact zz2s ha0 (by linarith) hR hd0 hdA ha hb h1 h2 hmatch
   intro i p R hp hmatch
   by_cases hR0 : R = 0
   · simp [hR0]
   have hRpos : 1 ≤ R := by omega
-  obtain ⟨a, b, hpab, hshift⟩ := cycle_match_counts r m (by omega) hm i p R hmatch
+  obtain ⟨a, b, hpab, hshift⟩ := zz0m r m (by omega) hm i p R hmatch
   have hSA : prefixA (mechanical alpha) (i + p) = prefixA (mechanical alpha) i + a := by
     simpa using (hshift 0 (by omega)).1
   have hSB : prefixB (mechanical alpha) (i + p) = prefixB (mechanical alpha) i + b := by
     simpa using (hshift 0 (by omega)).2
   have hbin0 : mechanical alpha i = mechanical alpha (i + p) := by
-    have h := binary_match_of_color_match _ _ _ (cycle_disjoint r m (by omega) hm)
+    have h := zz01 _ _ _ (zz0o r m (by omega) hm)
       (hmatch 0 (by omega))
     simpa using h
   by_cases hA : ∃ k < R, mechanical alpha (i + k) = true
   · by_cases hR3 : 3 ≤ R
-    · exact cycle_long_run_bound haCF ha0 ha3 hi hsc hGap D r m hr hm
+    · exact zz4c haCF ha0 ha3 hi hsc hGap D r m hr hm
         hrM hLattice i p R hp hR3 hmatch hA
     · by_cases hR1 : R = 1
       · subst R
@@ -9859,12 +9859,12 @@ theorem cycle_run_of_short_bounds {aCF : ℕ → ℕ} {alpha : ℝ}
           have hk0 : k = 0 := by omega
           simpa [hk0] using hAk
         have hend : mechanical alpha (i + p) = true := hbin0.symm.trans hstart
-        have hapos := true_count_positive (mechanical alpha) i p a hp hstart hSA
-        have hdiv := cycle_true_shift_divisor r m (by omega) hm i p 1 a hmatch
+        have hapos := zz0t (mechanical alpha) i p a hp hstart hSA
+        have hdiv := zz0i r m (by omega) hm i p 1 a hmatch
           (fun k hk => (hshift k hk).1) hA
         have hbig := Nat.le_of_dvd hapos hdiv
-        have herr := mechanical_match_error ha0 ha1 i p a hstart hend hSA
-        have hret := period_lower_from_count D r p a alpha ha0 hbig hdenA herr
+        have herr := zz0c ha0 ha1 i p a hstart hend hSA
+        have hret := zz08 D r p a alpha ha0 hbig hdenA herr
         simpa only [Nat.mul_one] using hret
       · have hR2 : R = 2 := by omega
         subst R
@@ -9875,7 +9875,7 @@ theorem cycle_run_of_short_bounds {aCF : ℕ → ℕ} {alpha : ℝ}
             intro k hk
             by_contra hz
             exact hB ⟨k, hk, hz⟩
-          have hgap := true_gap_at_least_three ha0 ha3 i 1 (by norm_num)
+          have hgap := zz0j ha0 ha3 i 1 (by norm_num)
             (by simpa using hall 0 (by norm_num)) (hall 1 (by norm_num))
           omega
   · have hall : ∀ k < R, mechanical alpha (i + k) ≠ true := by
@@ -9885,16 +9885,16 @@ theorem cycle_run_of_short_bounds {aCF : ℕ → ℕ} {alpha : ℝ}
     · subst R
       have hstart : mechanical alpha i ≠ true := by simpa using hall 0 (by norm_num)
       have hend : mechanical alpha (i + p) ≠ true := by rwa [← hbin0]
-      have hbpos := false_count_positive (mechanical alpha) i p b hp hstart hSB
-      have hdiv := cycle_false_match_at r m (by omega) hm i p 1 b 0 (by norm_num) hmatch
+      have hbpos := zz0f (mechanical alpha) i p b hp hstart hSB
+      have hdiv := zz0n r m (by omega) hm i p 1 b 0 (by norm_num) hmatch
         (fun k hk => (hshift k hk).2) (by simpa using hstart)
       have hbig : 2 * (m - 1) ≤ b := by
         split_ifs at hdiv
         · exact Nat.le_of_dvd hbpos hdiv
         · have hbig := Nat.le_of_dvd hbpos hdiv
           omega
-      have herr := false_endpoint_error ha0 ha1 hi i p b hstart hend hSB
-      have hret := period_lower_from_count D (2 * (m - 1)) p b (1 - alpha)
+      have herr := zz24 ha0 ha1 hi i p b hstart hend hSB
+      have hret := zz08 D (2 * (m - 1)) p b (1 - alpha)
         (by linarith) hbig hdenB herr
       simpa only [Nat.mul_one] using hret
     · have hR2 : 2 ≤ R := by omega
@@ -9909,7 +9909,7 @@ open D7BalancedRotation D7BalancedCF D7BalancedArithmetic D7BalancedCertificate
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_all_false_bound {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz6v {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (D m Rmax : ℕ) (hm : 2 ≤ m) (lo hi : ℤ)
     (hloA : (lo : ℝ) ≤ (den : ℝ) * alpha) (hhiA : (den : ℝ) * alpha ≤ hi)
     (hmax : 1 ≤ ((Rmax + 1 : ℕ) : ℝ) * alpha)
@@ -9922,14 +9922,14 @@ theorem cycle_all_false_bound {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hall : ∀ k < R, mechanical alpha (i + k) ≠ true) : D * R ≤ p := by
   by_contra hz
   have hbad : p < D * R := by omega
-  obtain ⟨a, b, hpab, hshift⟩ := cycle_match_counts 2 m (by norm_num) hm i p R hmatch
+  obtain ⟨a, b, hpab, hshift⟩ := zz0m 2 m (by norm_num) hm i p R hmatch
   have hF0 : mechanical alpha i ≠ true := by simpa using hall 0 (by omega)
   have hSB : prefixB (mechanical alpha) (i + p) = prefixB (mechanical alpha) i + b := by
     simpa using (hshift 0 (by omega)).2
-  have hbpos := false_count_positive (mechanical alpha) i p b hp hF0 hSB
-  have hbdiv := cycle_all_false_shift_period 2 m (by norm_num) hm i p R b hR hmatch
+  have hbpos := zz0f (mechanical alpha) i p b hp hF0 hSB
+  have hbdiv := zz1j 2 m (by norm_num) hm i p R b hR hmatch
     (fun k hk => (hshift k hk).2) hall
-  have hlen := all_false_length ha0 ha1 i R hall
+  have hlen := zz2q ha0 ha1 i R hall
   have hRmax : R ≤ Rmax := by
     by_contra hnot
     have hRN : Rmax + 1 ≤ R := by omega
@@ -9940,18 +9940,18 @@ theorem cycle_all_false_bound {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     by_contra hnot
     have hm1 : 0 < m - 1 := by omega
     have hMpos : 0 < 2 * m * (m - 1) := by positivity
-    have hb2 := multiple_two_le hMpos hbpos hbdiv hnot
+    have hb2 := zz0d hMpos hbpos hbdiv hnot
     have hmon := Nat.mul_le_mul_left D hRmax
     omega
   have hmon := Nat.mul_le_mul_left D hRmax
   have habound : a < D * Rmax := by omega
   have hright : ∀ k < R, mechanical alpha (i + p + k) ≠ true := by
     intro k hk
-    have hb := binary_match_of_color_match _ _ _ (cycle_disjoint 2 m (by norm_num) hm) (hmatch k hk)
+    have hb := zz01 _ _ _ (zz0o 2 m (by norm_num) hm) (hmatch k hk)
     exact fun hz => hall k hk (hb.trans hz)
   have hSA : prefixA (mechanical alpha) (i + p) = prefixA (mechanical alpha) i + a := by
     simpa using (hshift 0 (by omega)).1
-  have herr := all_false_match_error ha0 ha1 i p R a hall hright hSA
+  have herr := zz10 ha0 ha1 i p R a hall hright hSA
   have hpEq : p = a + 2 * m * (m - 1) := by simpa only [hbEq] using hpab
   rw [hpEq] at herr
   have hRle : R ≤ a + 2 * m * (m - 1) := by omega
@@ -9961,7 +9961,7 @@ theorem cycle_all_false_bound {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_two_mixed_bound {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz6u {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (D m : ℕ) (hm : 2 ≤ m) (lo hi : ℤ)
     (hloA : (lo : ℝ) ≤ (den : ℝ) * alpha) (hhiA : (den : ℝ) * alpha ≤ hi)
     (hcert : ∀ a b : ℕ, a < 2 * D → b < 2 * D → MixedShortOK D m lo hi a b)
@@ -9972,24 +9972,24 @@ theorem cycle_two_mixed_bound {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (hB : ∃ k < 2, mechanical alpha (i + k) ≠ true) : 2 * D ≤ p := by
   by_contra hz
   have hpSmall : p < 2 * D := by omega
-  obtain ⟨a, b, hpab, hshift⟩ := cycle_match_counts 2 m (by norm_num) hm i p 2 hmatch
-  have hAd := cycle_true_shift_divisor 2 m (by norm_num) hm i p 2 a hmatch
+  obtain ⟨a, b, hpab, hshift⟩ := zz0m 2 m (by norm_num) hm i p 2 hmatch
+  have hAd := zz0i 2 m (by norm_num) hm i p 2 a hmatch
     (fun k hk => (hshift k hk).1) hA
   have hApos : 0 < a := by
     obtain ⟨k, hk, hAk⟩ := hA
-    apply true_count_positive (mechanical alpha) (i + k) p a hp hAk
+    apply zz0t (mechanical alpha) (i + k) p a hp hAk
     simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using (hshift k (by omega)).1
   obtain ⟨k, hk, hBk⟩ := hB
   have hBpos : 0 < b := by
-    apply false_count_positive (mechanical alpha) (i + k) p b hp hBk
+    apply zz0f (mechanical alpha) (i + k) p b hp hBk
     simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using (hshift k (by omega)).2
-  have hBd := cycle_false_match_at 2 m (by norm_num) hm i p 2 b k hk hmatch
+  have hBd := zz0n 2 m (by norm_num) hm i p 2 b k hk hmatch
     (fun k hk => (hshift k hk).2) hBk
   have hBdiv : 2 * (m - 1) ∣ b ∨ 2 * m ∣ b := by
     split_ifs at hBd
     · exact Or.inl hBd
     · exact Or.inr hBd
-  have herr := cycle_run_error ha0 ha1 2 m (by norm_num) hm i p 2 a hmatch
+  have herr := zz4t ha0 ha1 2 m (by norm_num) hm i p 2 a hmatch
     (fun k hk => (hshift k hk).1) hA
   have hret := mixed_short_sound D m a b lo hi alpha (hcert a b (by omega) (by omega))
     hApos hBpos hAd hBdiv hloA hhiA (by simpa only [hpab] using herr)
@@ -9997,7 +9997,7 @@ theorem cycle_two_mixed_bound {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fixed_cycle_full_run {aCF : ℕ → ℕ} {alpha : ℝ}
+theorem zz47 {aCF : ℕ → ℕ} {alpha : ℝ}
     (haCF : ∀ n, 1 ≤ n → 1 ≤ aCF n) (ha0 : 0 < alpha) (ha3 : alpha < 1 / 3)
     (hi : Irrational alpha) (hsc : ErrorScales aCF alpha)
     (D m Rmax : ℕ) (hm : 2 ≤ m) (lo hiA : ℤ)
@@ -10016,23 +10016,23 @@ theorem fixed_cycle_full_run {aCF : ℕ → ℕ} {alpha : ℝ}
   have ha1 : alpha < 1 := by linarith
   have hGap : GapPrinciple alpha := by
     intro p i R a b z pa pb hR hd0 hdA ha hb h1 h2 hmatch
-    exact three_gap_run_bound ha0 (by linarith) hR hd0 hdA ha hb h1 h2 hmatch
+    exact zz2s ha0 (by linarith) hR hd0 hdA ha hb h1 h2 hmatch
   intro i p R hp hmatch
   by_cases hR0 : R = 0
   · simp [hR0]
   have hRpos : 1 ≤ R := by omega
-  obtain ⟨a, b, hpab, hshift⟩ := cycle_match_counts 2 m (by norm_num) hm i p R hmatch
+  obtain ⟨a, b, hpab, hshift⟩ := zz0m 2 m (by norm_num) hm i p R hmatch
   have hSA : prefixA (mechanical alpha) (i + p) = prefixA (mechanical alpha) i + a := by
     simpa using (hshift 0 (by omega)).1
   have hSB : prefixB (mechanical alpha) (i + p) = prefixB (mechanical alpha) i + b := by
     simpa using (hshift 0 (by omega)).2
   have hbin0 : mechanical alpha i = mechanical alpha (i + p) := by
-    have h := binary_match_of_color_match _ _ _ (cycle_disjoint 2 m (by norm_num) hm)
+    have h := zz01 _ _ _ (zz0o 2 m (by norm_num) hm)
       (hmatch 0 (by omega))
     simpa using h
   by_cases hA : ∃ k < R, mechanical alpha (i + k) = true
   · by_cases hR3 : 3 ≤ R
-    · exact cycle_long_run_bound haCF ha0 ha3 hi hsc hGap D 2 m (by norm_num) hm
+    · exact zz4c haCF ha0 ha3 hi hsc hGap D 2 m (by norm_num) hm
         ⟨m * (m - 1), by ring⟩ hLattice i p R hp hR3 hmatch hA
     · by_cases hR1 : R = 1
       · subst R
@@ -10041,23 +10041,23 @@ theorem fixed_cycle_full_run {aCF : ℕ → ℕ} {alpha : ℝ}
           have hk0 : k = 0 := by omega
           simpa [hk0] using hAk
         have hend : mechanical alpha (i + p) = true := hbin0.symm.trans hstart
-        have hapos := true_count_positive (mechanical alpha) i p a hp hstart hSA
-        have hdiv := cycle_true_shift_divisor 2 m (by norm_num) hm i p 1 a hmatch
+        have hapos := zz0t (mechanical alpha) i p a hp hstart hSA
+        have hdiv := zz0i 2 m (by norm_num) hm i p 1 a hmatch
           (fun k hk => (hshift k hk).1) hA
         have hbig := Nat.le_of_dvd hapos hdiv
-        have herr := mechanical_match_error ha0 ha1 i p a hstart hend hSA
-        have hret := period_lower_from_count D 2 p a alpha ha0 hbig hdenA herr
+        have herr := zz0c ha0 ha1 i p a hstart hend hSA
+        have hret := zz08 D 2 p a alpha ha0 hbig hdenA herr
         simpa only [Nat.mul_one] using hret
       · have hR2 : R = 2 := by omega
         subst R
         by_cases hB : ∃ k < 2, mechanical alpha (i + k) ≠ true
-        · have hret := cycle_two_mixed_bound ha0 ha1 D m hm lo hiA hloA hhiA hMixed i p hp hmatch hA hB
+        · have hret := zz6u ha0 ha1 D m hm lo hiA hloA hhiA hMixed i p hp hmatch hA hB
           simpa only [Nat.mul_comm] using hret
         · have hall : ∀ k < 2, mechanical alpha (i + k) = true := by
             intro k hk
             by_contra hz
             exact hB ⟨k, hk, hz⟩
-          have hgap := true_gap_at_least_three ha0 ha3 i 1 (by norm_num)
+          have hgap := zz0j ha0 ha3 i 1 (by norm_num)
             (by simpa using hall 0 (by norm_num)) (hall 1 (by norm_num))
           omega
   · have hall : ∀ k < R, mechanical alpha (i + k) ≠ true := by
@@ -10067,20 +10067,20 @@ theorem fixed_cycle_full_run {aCF : ℕ → ℕ} {alpha : ℝ}
     · subst R
       have hstart : mechanical alpha i ≠ true := by simpa using hall 0 (by norm_num)
       have hend : mechanical alpha (i + p) ≠ true := by rwa [← hbin0]
-      have hbpos := false_count_positive (mechanical alpha) i p b hp hstart hSB
-      have hdiv := cycle_false_match_at 2 m (by norm_num) hm i p 1 b 0 (by norm_num) hmatch
+      have hbpos := zz0f (mechanical alpha) i p b hp hstart hSB
+      have hdiv := zz0n 2 m (by norm_num) hm i p 1 b 0 (by norm_num) hmatch
         (fun k hk => (hshift k hk).2) (by simpa using hstart)
       have hbig : 2 * (m - 1) ≤ b := by
         split_ifs at hdiv
         · exact Nat.le_of_dvd hbpos hdiv
         · have hbig := Nat.le_of_dvd hbpos hdiv
           omega
-      have herr := false_endpoint_error ha0 ha1 hi i p b hstart hend hSB
-      have hret := period_lower_from_count D (2 * (m - 1)) p b (1 - alpha)
+      have herr := zz24 ha0 ha1 hi i p b hstart hend hSB
+      have hret := zz08 D (2 * (m - 1)) p b (1 - alpha)
         (by linarith) hbig hdenB herr
       simpa only [Nat.mul_one] using hret
     · have hR2 : 2 ≤ R := by omega
-      exact cycle_all_false_bound ha0 ha1 D m Rmax hm lo hiA hloA hhiA hmax hdouble hshort hAllB
+      exact zz6v ha0 ha1 D m Rmax hm lo hiA hloA hhiA hmax hdouble hshort hAllB
         i p R hp hR2 hmatch hall
 
 end D7BalancedWord
@@ -10119,7 +10119,7 @@ theorem half_all_B_bound (m a b R : ℕ) (alpha q : ℝ)
     by_contra hnot
     have hm1 : 0 < m - 1 := by omega
     have hMpos : 0 < 2 * m * (m - 1) := by positivity
-    have hbig := multiple_two_le hMpos hb hdiv hnot
+    have hbig := zz0d hMpos hb hdiv hnot
     have hmon := Nat.mul_le_mul_left (2 * m - 1) hRmax
     omega
   have he := false_error_scale 1 (a + b) a R alpha ((m : ℝ) + 2 + q) hS (by simpa only [Nat.cast_one] using hrel) herr
@@ -10165,56 +10165,56 @@ open D7BalancedRotation D7BalancedArithmetic
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_all_false_data {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz4d {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) (i p R : ℕ) (hp : 0 < p) (hR : 2 ≤ R)
     (hmatch : ∀ k < R, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
     (hall : ∀ k < R, mechanical alpha (i + k) ≠ true) :
     ∃ a b : ℕ, p = a + b ∧ 0 < b ∧ 2 * m * (m - 1) ∣ b ∧
       (R : ℝ) * alpha < 1 ∧ |(p : ℝ) * alpha - a| < 1 - (R : ℝ) * alpha := by
-  obtain ⟨a, b, hpab, hshift⟩ := cycle_match_counts r m hr hm i p R hmatch
+  obtain ⟨a, b, hpab, hshift⟩ := zz0m r m hr hm i p R hmatch
   have hf0 : mechanical alpha i ≠ true := by simpa using hall 0 (by omega)
   have hSB : prefixB (mechanical alpha) (i + p) = prefixB (mechanical alpha) i + b := by
     simpa using (hshift 0 (by omega)).2
-  have hbpos := false_count_positive (mechanical alpha) i p b hp hf0 hSB
-  have hbdiv := cycle_all_false_shift_period r m hr hm i p R b hR hmatch
+  have hbpos := zz0f (mechanical alpha) i p b hp hf0 hSB
+  have hbdiv := zz1j r m hr hm i p R b hR hmatch
     (fun k hk => (hshift k hk).2) hall
   have hright : ∀ k < R, mechanical alpha (i + p + k) ≠ true := by
     intro k hk
-    have hb := binary_match_of_color_match _ _ _ (cycle_disjoint r m hr hm) (hmatch k hk)
+    have hb := zz01 _ _ _ (zz0o r m hr hm) (hmatch k hk)
     exact fun hz => hall k hk (hb.trans hz)
   have hSA : prefixA (mechanical alpha) (i + p) = prefixA (mechanical alpha) i + a := by
     simpa using (hshift 0 (by omega)).1
-  exact ⟨a, b, hpab, hbpos, hbdiv, all_false_length ha0 ha1 i R hall,
-    all_false_match_error ha0 ha1 i p R a hall hright hSA⟩
+  exact ⟨a, b, hpab, hbpos, hbdiv, zz2q ha0 ha1 i R hall,
+    zz10 ha0 ha1 i p R a hall hright hSA⟩
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem cycle_two_mixed_data {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
+theorem zz4b {alpha : ℝ} (ha0 : 0 < alpha) (ha1 : alpha < 1)
     (r m : ℕ) (hr : 0 < r) (hm : 2 ≤ m) (i p : ℕ) (hp : 0 < p)
     (hmatch : ∀ k < 2, cycleWord alpha r m hr hm (i + k) = cycleWord alpha r m hr hm (i + p + k))
     (hA : ∃ k < 2, mechanical alpha (i + k) = true)
     (hB : ∃ k < 2, mechanical alpha (i + k) ≠ true) :
     ∃ a b : ℕ, p = a + b ∧ 0 < a ∧ 0 < b ∧ r ∣ a ∧
       (2 * (m - 1) ∣ b ∨ 2 * m ∣ b) ∧ |(p : ℝ) * alpha - a| < alpha := by
-  obtain ⟨a, b, hpab, hshift⟩ := cycle_match_counts r m hr hm i p 2 hmatch
-  have hAd := cycle_true_shift_divisor r m hr hm i p 2 a hmatch
+  obtain ⟨a, b, hpab, hshift⟩ := zz0m r m hr hm i p 2 hmatch
+  have hAd := zz0i r m hr hm i p 2 a hmatch
     (fun k hk => (hshift k hk).1) hA
   have hApos : 0 < a := by
     obtain ⟨k, hk, hAk⟩ := hA
-    apply true_count_positive (mechanical alpha) (i + k) p a hp hAk
+    apply zz0t (mechanical alpha) (i + k) p a hp hAk
     simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using (hshift k (by omega)).1
   obtain ⟨k, hk, hBk⟩ := hB
   have hBpos : 0 < b := by
-    apply false_count_positive (mechanical alpha) (i + k) p b hp hBk
+    apply zz0f (mechanical alpha) (i + k) p b hp hBk
     simpa [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using (hshift k (by omega)).2
-  have hBd := cycle_false_match_at r m hr hm i p 2 b k hk hmatch
+  have hBd := zz0n r m hr hm i p 2 b k hk hmatch
     (fun k hk => (hshift k hk).2) hBk
   have hBdiv : 2 * (m - 1) ∣ b ∨ 2 * m ∣ b := by
     split_ifs at hBd
     · exact Or.inl hBd
     · exact Or.inr hBd
   exact ⟨a, b, hpab, hApos, hBpos, hAd, hBdiv,
-    cycle_run_error ha0 ha1 r m hr hm i p 2 a hmatch (fun k hk => (hshift k hk).1) hA⟩
+    zz4t ha0 ha1 r m hr hm i p 2 a hmatch (fun k hk => (hshift k hk).1) hA⟩
 
 end D7BalancedWord
 
@@ -10225,7 +10225,7 @@ open D7BalancedCF D7BalancedRotation D7BalancedLower
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem uniform_full_run {aCF : ℕ → ℕ} {alpha q : ℝ}
+theorem zz67 {aCF : ℕ → ℕ} {alpha q : ℝ}
     (haCF : ∀ n, 1 ≤ n → 1 ≤ aCF n) (ha0 : 0 < alpha)
     (ha3 : 1 / 3 < alpha) (ha2 : alpha < 1 / 2)
     (hi : Irrational alpha) (hsc : ErrorScales aCF alpha)
@@ -10237,49 +10237,49 @@ theorem uniform_full_run {aCF : ℕ → ℕ} {alpha q : ℝ}
         uniformWord alpha delta (by omega) (i + p + k)) → (2 * delta - 2) * R ≤ p := by
   have hGap : GapPrinciple alpha := by
     intro p i R a b m pa pb hR hd0 hdA ha hb h1 h2 hmatch
-    exact three_gap_run_bound ha0 ha2 hR hd0 hdA ha hb h1 h2 hmatch
+    exact zz2s ha0 ha2 hR hd0 hdA ha hb h1 h2 hmatch
   intro i p R hp hmatch
-  apply uniform_run_of_mixed delta hd alpha q ha0 ha3 ha2 hi hq0 hrel hqlo hqhi i p R hp hmatch
+  apply zz71 delta hd alpha q ha0 ha3 ha2 hi hq0 hrel hqlo hqhi i p R hp hmatch
   intro hA hB
-  exact uniform_mixed_bound haCF ha0 (by linarith) hi hsc hGap
+  exact zz7t haCF ha0 (by linarith) hi hsc hGap
     (2 * delta - 2) delta (by omega) hLattice i p R hp hmatch hA hB
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem even_construction_large (delta : ℕ) (hd : 7 ≤ delta) :
+theorem zz64 (delta : ℕ) (hd : 7 ≤ delta) :
     ∃ w : ℕ → Fin (2 * delta), Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) →
         (2 * delta - 2) * R ≤ p := by
   let h := delta / 2
   have hh : 3 ≤ h := by dsimp [h]; omega
-  obtain ⟨hq0, hq1, ha3, ha2, hqrel, harel⟩ := even_parameter_facts hh
+  obtain ⟨hq0, hq1, ha3, ha2, hqrel, harel⟩ := zz16 hh
   have ha0 : 0 < evenAlpha h := by linarith
   have hi := even_irrational h
-  have hF := uniform_floorModel ha0 (by linarith : evenAlpha h < 1) hi delta (by omega)
-  obtain ⟨hqs0, hqs1⟩ := D7BalancedArithmetic.uniform_prefix_short_parameters
-    delta h fibSlope (evenQ h) (by omega) rfl (by linarith [fibSlope_facts.1])
-    (by linarith [fibSlope_facts.2.1]) hq0 hqrel
-  refine ⟨uniformWord (evenAlpha h) delta (by omega), surjective_of_floorModel _ hF,
-    balanced_of_floorModel _ hF, ?_⟩
-  exact uniform_full_run (even_digits_positive hh) ha0 ha3 ha2 hi (even_error_scales hh)
+  have hF := zz50 ha0 (by linarith : evenAlpha h < 1) hi delta (by omega)
+  obtain ⟨hqs0, hqs1⟩ := D7BalancedArithmetic.zz14
+    delta h fibSlope (evenQ h) (by omega) rfl (by linarith [zz1l.1])
+    (by linarith [zz1l.2.1]) hq0 hqrel
+  refine ⟨uniformWord (evenAlpha h) delta (by omega), zz0e _ hF,
+    zz0g _ hF, ?_⟩
+  exact zz67 (zz25 hh) ha0 ha3 ha2 hi (zz5w hh)
     delta (by omega) hq0 harel hqs0 hqs1 (even_lattice_bound delta hd)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem even_construction_twelve :
+theorem zz5m :
     ∃ w : ℕ → Fin 12, Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) → 10 * R ≤ p := by
-  obtain ⟨hq0, hq1, ha3, ha2, hqrel, harel⟩ := twelve_parameter_facts
+  obtain ⟨hq0, hq1, ha3, ha2, hqrel, harel⟩ := zz0w
   have ha0 : 0 < twelveAlpha := by linarith
-  have hF := uniform_floorModel ha0 (by linarith : twelveAlpha < 1) twelve_irrational 6 (by norm_num)
-  obtain ⟨hqs0, hqs1⟩ := D7BalancedArithmetic.uniform_prefix_short_parameters
-    6 3 twelvePhi twelveQ (by norm_num) (by norm_num) (by linarith [twelve_phi_facts.1])
-    (by linarith [twelve_phi_facts.2.1]) hq0 hqrel
-  refine ⟨uniformWord twelveAlpha 6 (by norm_num), surjective_of_floorModel _ hF,
-    balanced_of_floorModel _ hF, ?_⟩
+  have hF := zz50 ha0 (by linarith : twelveAlpha < 1) zz5p 6 (by norm_num)
+  obtain ⟨hqs0, hqs1⟩ := D7BalancedArithmetic.zz14
+    6 3 twelvePhi twelveQ (by norm_num) (by norm_num) (by linarith [zz11.1])
+    (by linarith [zz11.2.1]) hq0 hqrel
+  refine ⟨uniformWord twelveAlpha 6 (by norm_num), zz0e _ hF,
+    zz0g _ hF, ?_⟩
   simpa only [show 2 * 6 - 2 = 10 from rfl] using
-    uniform_full_run twelve_digits_positive ha0 ha3 ha2 twelve_irrational twelve_error_scales
-      6 (by norm_num) hq0 harel hqs0 hqs1 twelve_lattice_bound
+    zz67 zz1g ha0 ha3 ha2 zz5p twelve_error_scales
+      6 (by norm_num) hq0 harel hqs0 hqs1 zz73
 
 end D7BalancedWord
 
@@ -10291,15 +10291,15 @@ set_option maxRecDepth 100000 in
 theorem eleven_construction :
     ∃ w : ℕ → Fin 11, Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) → 9 * R ≤ p := by
-  obtain ⟨ha0, ha3, harel⟩ := eleven_parameter_facts
+  obtain ⟨ha0, ha3, harel⟩ := zz0p
   have hbounds := eleven_alpha_bounds
-  have hF := cycleWord_floorModel ha0 (by linarith : elevenAlpha < 1) eleven_irrational 2 5
+  have hF := zz17 ha0 (by linarith : elevenAlpha < 1) zz5y 2 5
     (by norm_num) (by norm_num)
   refine ⟨cycleWord elevenAlpha 2 5 (by norm_num) (by norm_num),
-    surjective_of_floorModel _ hF, balanced_of_floorModel _ hF, ?_⟩
-  apply fixed_cycle_full_run eleven_digits_positive ha0 ha3 eleven_irrational eleven_error_scales
+    zz0e _ hF, zz0g _ hF, ?_⟩
+  apply zz47 zz1h ha0 ha3 zz5y eleven_error_scales
     9 5 6 (by norm_num) 151230 151233
-  · exact eleven_lattice_bound
+  · exact zz7n
   · simpa only [den, Nat.cast_ofNat, Int.cast_ofNat] using hbounds.1
   · simpa only [den, Nat.cast_ofNat, Int.cast_ofNat] using hbounds.2
   · norm_num <;> linarith only [hbounds.2]
@@ -10313,18 +10313,18 @@ theorem eleven_construction :
     exact fixed9_allB_short ⟨R, by omega⟩ ⟨a, ha⟩
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem fifteen_construction :
+theorem zz7k :
     ∃ w : ℕ → Fin 15, Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) → 13 * R ≤ p := by
-  obtain ⟨ha0, ha3, harel⟩ := fifteen_parameter_facts
-  have hbounds := fifteen_alpha_bounds
-  have hF := cycleWord_floorModel ha0 (by linarith : fifteenAlpha < 1) fifteen_irrational 2 7
+  obtain ⟨ha0, ha3, harel⟩ := zz0l
+  have hbounds := zz7l
+  have hF := zz17 ha0 (by linarith : fifteenAlpha < 1) zz52 2 7
     (by norm_num) (by norm_num)
   refine ⟨cycleWord fifteenAlpha 2 7 (by norm_num) (by norm_num),
-    surjective_of_floorModel _ hF, balanced_of_floorModel _ hF, ?_⟩
-  apply fixed_cycle_full_run fifteen_digits_positive ha0 ha3 fifteen_irrational fifteen_error_scales
+    zz0e _ hF, zz0g _ hF, ?_⟩
+  apply zz47 zz1b ha0 ha3 zz52 fifteen_error_scales
     13 7 8 (by norm_num) 114519 114522
-  · exact fifteen_lattice_bound
+  · exact zz6r
   · simpa only [den, Nat.cast_ofNat, Int.cast_ofNat] using hbounds.1
   · simpa only [den, Nat.cast_ofNat, Int.cast_ofNat] using hbounds.2
   · norm_num <;> linarith only [hbounds.2]
@@ -10333,7 +10333,7 @@ theorem fifteen_construction :
   · norm_num
   · norm_num
   · intro a b ha hb
-    exact fixed13_mixed_short ⟨a, ha⟩ ⟨b, hb⟩
+    exact zz81 ⟨a, ha⟩ ⟨b, hb⟩
   · intro R a hR ha
     exact fixed13_allB_short ⟨R, by omega⟩ ⟨a, ha⟩
 end D7BalancedWord
@@ -10344,13 +10344,13 @@ open D7BalancedRotation D7BalancedCF D7BalancedArithmetic D7BalancedLower
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem half_word_parameters {u : ℕ} (hu : 4 ≤ u) :
+theorem zz76 {u : ℕ} (hu : 4 ≤ u) :
     0 < slope u ∧ slope u < 1 / 3 ∧ 0 < prefixInv u ∧
       ((u : ℝ) + 2) * prefixInv u < 1 ∧
       ((u : ℝ) + 4 + prefixInv u) * slope u = 1 ∧
       (2 * (u : ℝ) + 3) * slope u < 2 ∧
       (2 * (u : ℝ) + 3) * (1 - slope u) < 2 * ((u : ℝ) + 1) := by
-  obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, ht, he, hq, ha⟩ := parameter_relations hu
+  obtain ⟨ht0, ht1, hq0, hq1, ha0, ha1, ht, he, hq, ha⟩ := zz09 hu
   have huR : (4 : ℝ) ≤ u := by exact_mod_cast hu
   have htq := mul_pos ht0 hq0
   have hmq : ((u : ℝ) + 2) * prefixInv u < 1 := by nlinarith only [hq, htq]
@@ -10369,12 +10369,12 @@ theorem half_construction (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
     ∃ w : ℕ → Fin (2 * u + 5), Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) →
         (2 * u + 3) * R ≤ p := by
-  obtain ⟨ha0, ha3, hq0, hq1, hrel, hDA, hDB⟩ := half_word_parameters hu
+  obtain ⟨ha0, ha3, hq0, hq1, hrel, hDA, hDB⟩ := zz76 hu
   have ha1 : slope u < 1 := by linarith
-  have hi := (parameters_irrational (by omega : 1 ≤ u)).2.2
+  have hi := (zz6n (by omega : 1 ≤ u)).2.2
   have hm : 2 ≤ u + 2 := by omega
-  have hF := cycleWord_floorModel ha0 ha1 hi 2 (u + 2) (by norm_num) hm
-  have hlat := family_lattice_bound u hu hodd
+  have hF := zz17 ha0 ha1 hi 2 (u + 2) (by norm_num) hm
+  have hlat := zz7m u hu hodd
   have hL : LatticeBound (digits u) (slope u) (2 * u + 3) 2 (2 * (u + 2) * (u + 1)) := by
     simpa only [show u + 2 - 1 = u + 1 by omega] using hlat
   have hTwo : ∀ i p : ℕ, 0 < p →
@@ -10383,29 +10383,29 @@ theorem half_construction (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
       (∃ k < 2, mechanical (slope u) (i + k) = true) →
       (∃ k < 2, mechanical (slope u) (i + k) ≠ true) → 2 * (2 * u + 3) ≤ p := by
     intro i p hp hmatch hA hB
-    obtain ⟨a,b,hpab,hap,hbp,had,hbd,herr⟩ := cycle_two_mixed_data ha0 ha1 2 (u + 2)
+    obtain ⟨a,b,hpab,hap,hbp,had,hbd,herr⟩ := zz4b ha0 ha1 2 (u + 2)
       (by norm_num) hm i p hp hmatch hA hB
     by_contra hz
-    have he := match_error_scale 1 p a (slope u) ((u : ℝ) + 4 + prefixInv u)
+    have he := zz5v 1 p a (slope u) ((u : ℝ) + 4 + prefixInv u)
       (by positivity) (by simpa only [Nat.cast_one, Nat.cast_ofNat, Nat.cast_one] using hrel) herr
     rw [hpab] at he
     have he' : |(b : ℝ) - (a : ℝ) * (((u + 2 : ℕ) : ℝ) + 1 + prefixInv u)| < 1 := by
       convert he using 1 <;> push_cast <;> ring
-    exact half_mixed_two_impossible (u + 2) a b (prefixInv u) (by omega)
+    exact zz5b (u + 2) a b (prefixInv u) (by omega)
       (Nat.le_of_dvd hap had) hbp hq0 hbd (by omega) he'
   have hAll : ∀ i p R : ℕ, 0 < p → 2 ≤ R →
       (∀ k < R, cycleWord (slope u) 2 (u + 2) (by norm_num) hm (i + k) =
         cycleWord (slope u) 2 (u + 2) (by norm_num) hm (i + p + k)) →
       (∀ k < R, mechanical (slope u) (i + k) ≠ true) → (2 * u + 3) * R ≤ p := by
     intro i p R hp hR hmatch hall
-    obtain ⟨a,b,hpab,hbp,hbd,hlen,herr⟩ := cycle_all_false_data ha0 ha1 2 (u + 2)
+    obtain ⟨a,b,hpab,hbp,hbd,hlen,herr⟩ := zz4d ha0 ha1 2 (u + 2)
       (by norm_num) hm i p R hp hR hmatch hall
     have hret := half_all_B_bound (u + 2) a b R (slope u) (prefixInv u) (by omega) ha0 hq0
       (by simpa only [Nat.cast_add, Nat.cast_ofNat, Nat.cast_one] using hq1)
       (by convert hrel using 1 <;> push_cast <;> ring)
       hbp hbd hlen (by simpa only [hpab] using herr)
     simpa only [show 2 * (u + 2) - 1 = 2 * u + 3 by omega, ← hpab] using hret
-  have hrun := cycle_run_of_short_bounds (digits_positive hu) ha0 ha3 hi (family_error_scales hu)
+  have hrun := zz28 (zz6x hu) ha0 ha3 hi (zz4m hu)
     (2 * u + 3) 2 (u + 2) (by norm_num) hm ⟨(u + 2) * (u + 1), by rw [show u + 2 - 1 = u + 1 by omega]; ring⟩
     (by simpa only [show u + 2 - 1 = u + 1 by omega] using hL)
     (by simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one] using hDA)
@@ -10414,17 +10414,17 @@ theorem half_construction (u : ℕ) (hu : 4 ≤ u) (hodd : Odd (u + 1)) :
   have hex : ∃ w : ℕ → Fin (alphabetSize 2 (u + 2)), Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) → (2 * u + 3) * R ≤ p :=
     ⟨cycleWord (slope u) 2 (u + 2) (by norm_num) hm,
-      surjective_of_floorModel _ hF, balanced_of_floorModel _ hF, hrun⟩
+      zz0e _ hF, zz0g _ hF, hrun⟩
   have hsize : alphabetSize 2 (u + 2) = 2 * u + 5 := by unfold alphabetSize; omega
   rw [hsize] at hex
   exact hex
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_word_densities {n : ℕ} (hn : 4 ≤ n) :
+theorem zz6j {n : ℕ} (hn : 4 ≤ n) :
     (4 * (n : ℝ) + 1) * scaledAlpha n < 4 ∧
       (4 * (n : ℝ) + 1) * (1 - scaledAlpha n) < 4 * n - 2 := by
-  obtain ⟨ha0, ha3, hq0, hq1, hrel⟩ := scaled_alpha_q_facts hn
+  obtain ⟨ha0, ha3, hq0, hq1, hrel⟩ := zz1z hn
   have hnR : (4 : ℝ) ≤ n := by exact_mod_cast hn
   have hqa := mul_pos hq0 ha0
   have hDA : (4 * (n : ℝ) + 1) * scaledAlpha n < 4 := by nlinarith only [hrel, hqa, ha0]
@@ -10438,54 +10438,54 @@ theorem scaled_word_densities {n : ℕ} (hn : 4 ≤ n) :
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem scaled_construction (n : ℕ) (hn : 4 ≤ n) :
+theorem zz7y (n : ℕ) (hn : 4 ≤ n) :
     ∃ w : ℕ → Fin (4 * n + 3), Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) →
         (4 * n + 1) * R ≤ p := by
-  obtain ⟨ha0, ha3, hq0, hq1, hrel⟩ := scaled_alpha_q_facts hn
-  obtain ⟨hDA, hDB⟩ := scaled_word_densities hn
+  obtain ⟨ha0, ha3, hq0, hq1, hrel⟩ := zz1z hn
+  obtain ⟨hDA, hDB⟩ := zz6j hn
   have ha1 : scaledAlpha n < 1 := by linarith
   have hi := scaled_irrational hn
   have hm : 2 ≤ 2 * n := by omega
   have hM : 2 * (2 * n) * (2 * n - 1) = 4 * n * (2 * n - 1) := by ring
   have hB0 : 2 * (2 * n - 1) = 4 * n - 2 := by omega
-  have hF := cycleWord_floorModel ha0 ha1 hi 4 (2 * n) (by norm_num) hm
+  have hF := zz17 ha0 ha1 hi 4 (2 * n) (by norm_num) hm
   have hTwo : ∀ i p : ℕ, 0 < p →
       (∀ k < 2, cycleWord (scaledAlpha n) 4 (2 * n) (by norm_num) hm (i + k) =
         cycleWord (scaledAlpha n) 4 (2 * n) (by norm_num) hm (i + p + k)) →
       (∃ k < 2, mechanical (scaledAlpha n) (i + k) = true) →
       (∃ k < 2, mechanical (scaledAlpha n) (i + k) ≠ true) → 2 * (4 * n + 1) ≤ p := by
     intro i p hp hmatch hA hB
-    obtain ⟨a,b,hpab,hap,hbp,had,hbd,herr⟩ := cycle_two_mixed_data ha0 ha1 4 (2 * n)
+    obtain ⟨a,b,hpab,hap,hbp,had,hbd,herr⟩ := zz4b ha0 ha1 4 (2 * n)
       (by norm_num) hm i p hp hmatch hA hB
     by_contra hz
-    have he := match_error_scale 2 p a (scaledAlpha n) (2 * (n : ℝ) + 3 + scaledQ n)
+    have he := zz5v 2 p a (scaledAlpha n) (2 * (n : ℝ) + 3 + scaledQ n)
       (by positivity) (by simpa only [Nat.cast_one, Nat.cast_ofNat, Nat.cast_one] using hrel) herr
     rw [hpab] at he
     have he' : |2 * (b : ℝ) - (a : ℝ) * (2 * n + 1 + scaledQ n)| < 2 := by
       convert he using 1 <;> push_cast <;> ring
-    exact scaled_mixed_two_impossible n a b (scaledQ n) hn hap had hbp hq0 hq1
+    exact zz4i n a b (scaledQ n) hn hap had hbp hq0 hq1
       (by simpa only [hB0, show 2 * (2 * n) = 4 * n by omega] using hbd) (by omega) he'
   have hAll : ∀ i p R : ℕ, 0 < p → 2 ≤ R →
       (∀ k < R, cycleWord (scaledAlpha n) 4 (2 * n) (by norm_num) hm (i + k) =
         cycleWord (scaledAlpha n) 4 (2 * n) (by norm_num) hm (i + p + k)) →
       (∀ k < R, mechanical (scaledAlpha n) (i + k) ≠ true) → (4 * n + 1) * R ≤ p := by
     intro i p R hp hR hmatch hall
-    obtain ⟨a,b,hpab,hbp,hbd,hlen,herr⟩ := cycle_all_false_data ha0 ha1 4 (2 * n)
+    obtain ⟨a,b,hpab,hbp,hbd,hlen,herr⟩ := zz4d ha0 ha1 4 (2 * n)
       (by norm_num) hm i p R hp hR hmatch hall
     have hret := scaled_all_B_bound n a b R (scaledAlpha n) (scaledQ n) hn hq0 hq1 hrel
       hbp (by simpa only [hM] using hbd) hlen
     simpa only [← hpab] using hret
-  have hrun := cycle_run_of_short_bounds (scaled_digits_positive hn) ha0 ha3 hi (scaled_error_scales hn)
+  have hrun := zz28 (zz3e hn) ha0 ha3 hi (zz4k hn)
     (4 * n + 1) 4 (2 * n) (by norm_num) hm ⟨n * (2 * n - 1), by rw [hM]; ring⟩
-    (by simpa only [hM] using scaled_lattice_bound n hn)
+    (by simpa only [hM] using zz75 n hn)
     (by simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one] using hDA)
     (by simpa only [hB0, Nat.cast_sub (by omega : 2 ≤ 4 * n), Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one] using hDB)
     hTwo hAll
   have hex : ∃ w : ℕ → Fin (alphabetSize 4 (2 * n)), Function.Surjective w ∧ Balanced w ∧
       ∀ i p R : ℕ, 0 < p → (∀ k < R, w (i + k) = w (i + p + k)) → (4 * n + 1) * R ≤ p :=
     ⟨cycleWord (scaledAlpha n) 4 (2 * n) (by norm_num) hm,
-      surjective_of_floorModel _ hF, balanced_of_floorModel _ hF, hrun⟩
+      zz0e _ hF, zz0g _ hF, hrun⟩
   have hsize : alphabetSize 4 (2 * n) = 4 * n + 3 := by unfold alphabetSize; omega
   rw [hsize] at hex
   exact hex
@@ -10519,7 +10519,7 @@ theorem ratio_upper_of_nat {D n p : ℕ} (hD : 0 < D) (hp : 0 < p)
 
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem critical_upper_bound (w : ℕ → Fin d) {D : ℕ} (hD : 0 < D) (hB : RunBound w D) :
+theorem zz7p (w : ℕ → Fin d) {D : ℕ} (hD : 0 < D) (hB : RunBound w D) :
     critical w ≤ (((D + 1 : ℕ) : ENNReal) / (D : ENNReal)) := by
   refine iSup_le fun i => iSup_le fun n => iSup_le fun p => iSup_le fun hper => ?_
   obtain ⟨hp, hper⟩ := hper
@@ -10544,18 +10544,18 @@ namespace D7BalancedLower
 construction hypothesis is not discharged by this generic support lemma. -/
 set_option maxHeartbeats 200000 in
 set_option maxRecDepth 100000 in
-theorem least_of_construction {E : ℕ} (hE : 3 ≤ E)
+theorem zz6p {E : ℕ} (hE : 3 ≤ E)
     (hc : ∃ w : ℕ → Fin (E + 2), Function.Surjective w ∧ Balanced w ∧ RunBound w E) :
     IsLeast {e : ENNReal | ∃ w : ℕ → Fin (E + 2),
       Function.Surjective w ∧ Balanced w ∧ e = critical w}
       (((E + 1 : ℕ) : ENNReal) / (E : ENNReal)) := by
   obtain ⟨w, hsurj, hbal, hrun⟩ := hc
   have heq : critical w = (((E + 1 : ℕ) : ENNReal) / (E : ENNReal)) :=
-    le_antisymm (critical_upper_bound w (by omega) hrun) (critical_lower_bound hE w hbal)
+    le_antisymm (zz7p w (by omega) hrun) (zz4e hE w hbal)
   refine ⟨⟨w, hsurj, hbal, heq.symm⟩, ?_⟩
   intro e he
   obtain ⟨v, hvsurj, hvbal, rfl⟩ := he
-  exact critical_lower_bound hE v hvbal
+  exact zz4e hE v hvbal
 
 end D7BalancedLower
 
@@ -10572,7 +10572,7 @@ theorem whole_construction (d : ℕ) (hd : 11 ≤ d) :
     exact eleven_construction
   by_cases h15 : d = 15
   · subst d
-    exact fifteen_construction
+    exact zz7k
   by_cases heven : d % 2 = 0
   · let delta := d / 2
     have hdelt : 6 ≤ delta := by dsimp [delta]; omega
@@ -10580,9 +10580,9 @@ theorem whole_construction (d : ℕ) (hd : 11 ≤ d) :
     by_cases h6 : delta = 6
     · have hd12 : d = 12 := by omega
       rw [hd12]
-      exact even_construction_twelve
+      exact zz5m
     · have hlarge : 7 ≤ delta := by omega
-      have hc := even_construction_large delta hlarge
+      have hc := zz64 delta hlarge
       rw [hsize] at hc
       exact hc
   · have hodd : d % 2 = 1 := by omega
@@ -10600,7 +10600,7 @@ theorem whole_construction (d : ℕ) (hd : 11 ≤ d) :
       have hn : 4 ≤ n := by dsimp [n]; omega
       have hsize : 4 * n + 3 = d := by dsimp [n]; omega
       have hD : 4 * n + 1 = d - 2 := by omega
-      have hc := scaled_construction n hn
+      have hc := zz7y n hn
       rw [hsize, hD] at hc
       exact hc
 
@@ -10618,7 +10618,7 @@ theorem balanced_root (d : ℕ) (hd : 11 ≤ d) :
   have hc : ∃ w : ℕ → Fin (d - 2 + 2), Function.Surjective w ∧ Balanced w ∧ RunBound w (d - 2) := by
     rw [hsize]
     exact D7BalancedWord.whole_construction d hd
-  have hroot := least_of_construction (by omega : 3 ≤ d - 2) hc
+  have hroot := zz6p (by omega : 3 ≤ d - 2) hc
   rw [hsize, hnum] at hroot
   exact hroot
 

@@ -283,17 +283,17 @@ theorem not_eventual_iff_unbounded :
 noncomputable def dyadicExceptions (X : ℕ) : Finset ℕ :=
   @Finset.filter ℕ Exceptional (Classical.decPred Exceptional) (Finset.Ioc X (2 * X))
 
-theorem mem_dyadicExceptions (X n : ℕ) :
+theorem zz5c (X n : ℕ) :
     n ∈ dyadicExceptions X ↔ X < n ∧ n ≤ 2 * X ∧ Exceptional n := by
   simp [dyadicExceptions, and_assoc]
 
-theorem unbounded_of_eventually_dyadic_nonempty
+theorem zz1j
     (h : ∀ᶠ X : ℕ in Filter.atTop, (dyadicExceptions X).Nonempty) :
     UnboundedExceptions := by
   obtain ⟨X₀, hX₀⟩ := Filter.eventually_atTop.mp h
   intro N
   obtain ⟨n, hn⟩ := hX₀ (max X₀ N) (le_max_left _ _)
-  obtain ⟨hl, _, he⟩ := (mem_dyadicExceptions _ _).mp hn
+  obtain ⟨hl, _, he⟩ := (zz5c _ _).mp hn
   exact ⟨n, le_trans (le_max_right _ _) hl.le, he⟩
 
 end Erdos676
@@ -492,7 +492,7 @@ theorem periodic_count_mul (p : ℕ → Prop) [DecidablePred p] (m k : ℕ)
         simpa [Nat.add_comm] using (hp.nat_mul k) j
       simp [hshift, Nat.add_mul]
 
-theorem periodic_count_decomposition (p : ℕ → Prop) [DecidablePred p] (m N : ℕ)
+theorem zz5u (p : ℕ → Prop) [DecidablePred p] (m N : ℕ)
     (hp : Function.Periodic p m) :
     Nat.count p N = (N / m) * Nat.count p m + Nat.count p (N % m) := by
   conv_lhs => rw [← Nat.div_add_mod N m]
@@ -502,7 +502,7 @@ theorem periodic_count_decomposition (p : ℕ → Prop) [DecidablePred p] (m N :
     simpa [Nat.add_comm] using (hp.nat_mul (N / m)) j
   simp [hshift]
 
-theorem periodic_count_scaled_error (p : ℕ → Prop) [DecidablePred p] (m N : ℕ)
+theorem zz6h (p : ℕ → Prop) [DecidablePred p] (m N : ℕ)
     (hm : 0 < m) (hp : Function.Periodic p m) :
     |(m : ℤ) * Nat.count p N - (N : ℤ) * Nat.count p m| ≤
       (m : ℤ) * Nat.count p m := by
@@ -520,12 +520,12 @@ theorem periodic_count_scaled_error (p : ℕ → Prop) [DecidablePred p] (m N : 
   have hN : (N : ℤ) = (N / m : ℤ) * m + (N % m : ℤ) := by
     exact_mod_cast (by simpa [Nat.mul_comm] using (Nat.div_add_mod N m).symm)
   have hNmul := congrArg (fun t : ℤ => t * (Nat.count p m : ℤ)) hN
-  rw [periodic_count_decomposition p m N hp]
+  rw [zz5u p m N hp]
   push_cast
   apply abs_le.mpr
   constructor <;> nlinarith
 
-theorem periodic_count_shift_period (p : ℕ → Prop) [DecidablePred p] (m S : ℕ)
+theorem zz6g (p : ℕ → Prop) [DecidablePred p] (m S : ℕ)
     (hp : Function.Periodic p m) :
     Nat.count (fun j => p (S + j)) m = Nat.count p m := by
   have hshift : (fun j => p (m + j)) = p := by
@@ -535,15 +535,15 @@ theorem periodic_count_shift_period (p : ℕ → Prop) [DecidablePred p] (m S : 
   simp only [Nat.count_add, hshift] at h
   omega
 
-theorem periodic_interval_count_scaled_error (p : ℕ → Prop) [DecidablePred p]
+theorem zz28 (p : ℕ → Prop) [DecidablePred p]
     (m S N : ℕ) (hm : 0 < m) (hp : Function.Periodic p m) :
     |(m : ℤ) * Nat.count (fun j => p (S + j)) N - (N : ℤ) * Nat.count p m| ≤
       (m : ℤ) * Nat.count p m := by
   have hsp : Function.Periodic (fun j => p (S + j)) m := by
     intro j
     simpa [Nat.add_assoc] using hp (S + j)
-  simpa only [periodic_count_shift_period p m S hp] using
-    periodic_count_scaled_error (fun j => p (S + j)) m N hm hsp
+  simpa only [zz6g p m S hp] using
+    zz6h (fun j => p (S + j)) m N hm hsp
 
 end Erdos676
 end
@@ -569,7 +569,7 @@ theorem residueCondition_periodic {ι : Type*} [Fintype ι]
   simp only [Nat.cast_add, hz, add_zero]
 
 
-theorem residueCondition_count_period {ι : Type*} [Fintype ι]
+theorem zz4y {ι : Type*} [Fintype ι]
     (m : ι → ℕ) (A : ∀ i, Finset (ZMod (m i)))
     (hm : ∀ i, 0 < m i) (hc : Pairwise (fun i j => (m i).Coprime (m j))) :
     @Nat.count (residueCondition m A) (Classical.decPred _) (∏ i, m i) =
@@ -617,7 +617,7 @@ theorem residueCondition_count_period {ι : Type*} [Fintype ι]
       Fintype.card_congr ((e₁.trans e₂).trans Equiv.subtypePiEquivPi)
     _ = ∏ i, (A i).card := by simp
 
-theorem residueCondition_interval_error {ι : Type*} [Fintype ι]
+theorem zz43 {ι : Type*} [Fintype ι]
     (m : ι → ℕ) (A : ∀ i, Finset (ZMod (m i)))
     (hm : ∀ i, 0 < m i) (hc : Pairwise (fun i j => (m i).Coprime (m j)))
     (S N : ℕ) :
@@ -628,9 +628,9 @@ theorem residueCondition_interval_error {ι : Type*} [Fintype ι]
   let M := ∏ i, m i
   let ρ := ∏ i, (A i).card
   have hM : 0 < M := Finset.prod_pos (fun i _ => hm i)
-  have hi := periodic_interval_count_scaled_error (residueCondition m A) M S N hM
+  have hi := zz28 (residueCondition m A) M S N hM
     (residueCondition_periodic m A)
-  rw [residueCondition_count_period m A hm hc] at hi
+  rw [zz4y m A hm hc] at hi
   have hr : |(M : ℝ) * Nat.count (fun j => residueCondition m A (S + j)) N -
       (N : ℝ) * ρ| ≤ (M : ℝ) * ρ := by exact_mod_cast hi
   have hMr : (0 : ℝ) < M := by exact_mod_cast hM
@@ -650,7 +650,7 @@ namespace Erdos676
 def smallResidues (p : ℕ) : Finset (ZMod (p ^ 2)) :=
   (Finset.range p).image (fun r : ℕ => (r : ZMod (p ^ 2)))
 
-theorem smallResidues_card (p : ℕ) (hp : 1 ≤ p) : (smallResidues p).card = p := by
+theorem zz05 (p : ℕ) (hp : 1 ≤ p) : (smallResidues p).card = p := by
   have hsq : p ≤ p ^ 2 := by nlinarith
   unfold smallResidues
   rw [Finset.card_image_iff.mpr, Finset.card_range]
@@ -660,7 +660,7 @@ theorem smallResidues_card (p : ℕ) (hp : 1 ≤ p) : (smallResidues p).card = p
   have hval := congrArg ZMod.val hab
   simpa only [ZMod.val_natCast_of_lt ha', ZMod.val_natCast_of_lt hb'] using hval
 
-theorem mem_smallResidues (p n : ℕ) (hp : 1 ≤ p) :
+theorem zz48 (p n : ℕ) (hp : 1 ≤ p) :
     (n : ZMod (p ^ 2)) ∈ smallResidues p ↔ n % p ^ 2 < p := by
   have hsq : p ≤ p ^ 2 := by nlinarith
   constructor
@@ -765,16 +765,16 @@ end AddGroup
 noncomputable def twoPositionResidues (p : ℕ) (k : ZMod (p ^ 2)) :
     Finset (ZMod (p ^ 2)) := smallResidues p ∪ translatedBack (smallResidues p) k
 
-theorem twoPositionResidues_card (p : ℕ) (hp : 1 ≤ p) (k : ZMod (p ^ 2)) :
+theorem zz2h (p : ℕ) (hp : 1 ≤ p) (k : ZMod (p ^ 2)) :
     (twoPositionResidues p k).card + overlap (smallResidues p) k = 2 * p := by
-  rw [twoPositionResidues, two_position_card, smallResidues_card p hp]
+  rw [twoPositionResidues, two_position_card, zz05 p hp]
 
 noncomputable def twoPositionDensity (p : ℕ) (k : ZMod (p ^ 2)) : ℝ :=
   (twoPositionResidues p k).card / (p : ℝ) ^ 2
 
-theorem twoPositionDensity_formula (p : ℕ) (hp : 1 ≤ p) (k : ZMod (p ^ 2)) :
+theorem zz6z (p : ℕ) (hp : 1 ≤ p) (k : ZMod (p ^ 2)) :
     twoPositionDensity p k = 2 / p - (overlap (smallResidues p) k : ℝ) / (p : ℝ) ^ 2 := by
-  have hcard := twoPositionResidues_card p hp k
+  have hcard := zz2h p hp k
   have hc : ((twoPositionResidues p k).card : ℝ) + overlap (smallResidues p) k = 2 * p := by
     exact_mod_cast hcard
   have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast (by omega : p ≠ 0)
@@ -796,7 +796,7 @@ theorem normalized_overlap_sum (p : ℕ) [NeZero p] (hp : 1 ≤ p) :
     (∑ k : ZMod (p ^ 2), normalizedFactor p (overlap (smallResidues p) k)) =
       (p : ℝ) ^ 2 := by
   have ho : (∑ k : ZMod (p ^ 2), (overlap (smallResidues p) k : ℝ)) = (p : ℝ) ^ 2 := by
-    exact_mod_cast (by simpa only [smallResidues_card p hp] using sum_overlap (smallResidues p))
+    exact_mod_cast (by simpa only [zz05 p hp] using sum_overlap (smallResidues p))
   have hmean : (∑ k : ZMod (p ^ 2), (overlap (smallResidues p) k : ℝ)) =
       (Finset.univ : Finset (ZMod (p ^ 2))).card := by
     simpa only [Finset.card_univ, ZMod.card, Nat.cast_pow] using ho
@@ -838,7 +838,7 @@ theorem residueFourier_zero {m : ℕ} [NeZero m] (A : Finset (ZMod m)) :
   rw [residue_dft_sum]
   simp
 
-theorem residueFourier_norm_le {m : ℕ} [NeZero m]
+theorem zz3u {m : ℕ} [NeZero m]
     (A : Finset (ZMod m)) (k : ZMod m) :
     ‖residueFourier A k‖ ≤ (A.card : ℝ) / (m : ℝ) := by
   unfold residueFourier
@@ -860,21 +860,21 @@ theorem residueFourier_inversion {m : ℕ} [NeZero m]
   intro k hk
   ring
 
-theorem smallResidues_fourier_zero (p : ℕ) (hp : 1 ≤ p) :
+theorem zz73 (p : ℕ) (hp : 1 ≤ p) :
     letI : NeZero p := ⟨by omega⟩
     residueFourier (smallResidues p) 0 = 1 / (p : ℂ) := by
   letI : NeZero p := ⟨by omega⟩
-  rw [residueFourier_zero, smallResidues_card p hp, Nat.cast_pow]
+  rw [residueFourier_zero, zz05 p hp, Nat.cast_pow]
   have hp0 : (p : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   field_simp
 
-theorem smallResidues_fourier_norm_le (p : ℕ) (hp : 1 ≤ p) :
+theorem zz4u (p : ℕ) (hp : 1 ≤ p) :
     letI : NeZero p := ⟨by omega⟩
     ∀ k : ZMod (p ^ 2), ‖residueFourier (smallResidues p) k‖ ≤ 1 / (p : ℝ) := by
   letI : NeZero p := ⟨by omega⟩
   intro k
-  have h := residueFourier_norm_le (smallResidues p) k
-  rw [smallResidues_card p hp, Nat.cast_pow] at h
+  have h := zz3u (smallResidues p) k
+  rw [zz05 p hp, Nat.cast_pow] at h
   have hp0 : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   have heq : (p : ℝ) / (p : ℝ) ^ 2 = 1 / p := by field_simp
   rwa [heq] at h
@@ -959,13 +959,13 @@ noncomputable def residueCharacter {m : ℕ} [NeZero m] (k : ZMod m) : AddChar �
   map_zero_eq_one' := by simp [AddChar.map_zero_eq_one]
   map_add_eq_mul' a b := by rw [Int.cast_add, mul_add, AddChar.map_add_eq_mul]
 
-theorem residueCharacter_norm {m : ℕ} [NeZero m] (k : ZMod m) (n : ℤ) :
+theorem zz1p {m : ℕ} [NeZero m] (k : ZMod m) (n : ℤ) :
     ‖residueCharacter k n‖ = 1 := norm_stdAddChar _
 
-theorem residueCharacter_one {m : ℕ} [NeZero m] (k : ZMod m) :
+theorem zz23 {m : ℕ} [NeZero m] (k : ZMod m) :
     residueCharacter k 1 = ZMod.stdAddChar k := by simp [residueCharacter]
 
-theorem abs_residueFrequency_le_half {m : ℕ} [NeZero m] (k : ZMod m) :
+theorem zz66 {m : ℕ} [NeZero m] (k : ZMod m) :
     |residueFrequency k| ≤ 1 / 2 := by
   have hm : (0 : ℝ) < m := by exact_mod_cast (Nat.pos_of_ne_zero (NeZero.ne m))
   have hlo : -(m : ℝ) < (k.valMinAbs : ℝ) * 2 := by exact_mod_cast k.valMinAbs_mem_Ioc.1
@@ -981,7 +981,7 @@ theorem residueFrequency_ne_zero {m : ℕ} [NeZero m] {k : ZMod m} (hk : k ≠ 0
   · exact Int.cast_ne_zero.mpr (fun h => hk ((ZMod.valMinAbs_eq_zero k).mp h))
   · exact Nat.cast_ne_zero.mpr (NeZero.ne m)
 
-theorem stdAddChar_frequency {m : ℕ} [NeZero m] (k : ZMod m) :
+theorem zz5a {m : ℕ} [NeZero m] (k : ZMod m) :
     ZMod.stdAddChar k = Complex.exp (Complex.I * ((2 * Real.pi * residueFrequency k : ℝ) : ℂ)) := by
   calc
     _ = ZMod.stdAddChar (k.valMinAbs : ZMod m) := congrArg ZMod.stdAddChar k.coe_valMinAbs.symm
@@ -990,7 +990,7 @@ theorem stdAddChar_frequency {m : ℕ} [NeZero m] (k : ZMod m) :
 
 theorem stdAddChar_sub_one_lower {m : ℕ} [NeZero m] (k : ZMod m) :
     4 * |residueFrequency k| ≤ ‖ZMod.stdAddChar k - 1‖ := by
-  have hfreq := abs_residueFrequency_le_half k
+  have hfreq := zz66 k
   have harg : |Real.pi * residueFrequency k| ≤ Real.pi / 2 := by
     rw [abs_mul, abs_of_pos Real.pi_pos]
     calc
@@ -1001,12 +1001,12 @@ theorem stdAddChar_sub_one_lower {m : ℕ} [NeZero m] (k : ZMod m) :
     rw [abs_mul, abs_of_pos Real.pi_pos]
     field_simp
   rw [hcancel] at hsin
-  rw [stdAddChar_frequency, Complex.norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs]
+  rw [zz5a, Complex.norm_exp_I_mul_ofReal_sub_one, Real.norm_eq_abs]
   have harg' : 2 * Real.pi * residueFrequency k / 2 = Real.pi * residueFrequency k := by ring
   rw [harg', abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
   linarith
 
-theorem residue_boxMultiplier_decay {m : ℕ} [NeZero m] (k : ZMod m) (hk : k ≠ 0)
+theorem zz6e {m : ℕ} [NeZero m] (k : ZMod m) (hk : k ≠ 0)
     (H : ℕ) (hH : 0 < H) :
     ‖boxMultiplier H (residueCharacter k)‖ ≤ 1 / ((H : ℝ) * |residueFrequency k|) := by
   have hk1 : ZMod.stdAddChar k ≠ 1 := by
@@ -1014,9 +1014,9 @@ theorem residue_boxMultiplier_decay {m : ℕ} [NeZero m] (k : ZMod m) (hk : k �
     apply hk
     apply ZMod.injective_stdAddChar
     simpa only [AddChar.map_zero_eq_one] using h
-  have hc1 : residueCharacter k 1 ≠ 1 := by rwa [residueCharacter_one]
-  have h := norm_boxMultiplier_decay H hH (residueCharacter k) (residueCharacter_norm k) hc1
-  rw [residueCharacter_one] at h
+  have hc1 : residueCharacter k 1 ≠ 1 := by rwa [zz23]
+  have h := norm_boxMultiplier_decay H hH (residueCharacter k) (zz1p k) hc1
+  rw [zz23] at h
   have hf : 0 < |residueFrequency k| := abs_pos.mpr (residueFrequency_ne_zero hk)
   have hHreal : (0 : ℝ) < H := by exact_mod_cast hH
   have hnorm : 0 < ‖ZMod.stdAddChar k - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hk1)
@@ -1060,14 +1060,14 @@ theorem pair_character_sum (L : ℕ) (χ : AddChar ℤ ℂ) (hχ : ∀ n, ‖χ 
     hstar, Finset.sum_mul, Finset.mul_sum, starRingEnd_apply]
   rw [Finset.sum_comm]
 
-theorem pair_character_sum_norm (L : ℕ) (χ : AddChar ℤ ℂ) (hχ : ∀ n, ‖χ n‖ = 1) :
+theorem zz3b (L : ℕ) (χ : AddChar ℤ ℂ) (hχ : ∀ n, ‖χ n‖ = 1) :
     ‖∑ a ∈ Finset.range L, ∑ b ∈ Finset.range L, χ ((a : ℤ) - b)‖ =
       ‖∑ a ∈ Finset.range L, χ a‖ ^ 2 := by
   rw [pair_character_sum L χ hχ, norm_mul, norm_star, pow_two]
 
 theorem pair_character_sum_norm_le (L : ℕ) (χ : AddChar ℤ ℂ) (hχ : ∀ n, ‖χ n‖ = 1) :
     ‖∑ a ∈ Finset.range L, ∑ b ∈ Finset.range L, χ ((a : ℤ) - b)‖ ≤ (L : ℝ) ^ 2 := by
-  rw [pair_character_sum_norm L χ hχ]
+  rw [zz3b L χ hχ]
   exact pow_le_pow_left₀ (norm_nonneg _) (character_sum_norm_le L χ hχ) 2
 
 end Erdos676
@@ -1085,7 +1085,7 @@ noncomputable def realCharacter (θ : ℝ) : AddChar ℤ ℂ where
     push_cast
     ring
 
-theorem realCharacter_norm (θ : ℝ) (n : ℤ) : ‖realCharacter θ n‖ = 1 := by
+theorem zz0t (θ : ℝ) (n : ℤ) : ‖realCharacter θ n‖ = 1 := by
   simp [realCharacter, Complex.norm_exp, Complex.mul_re]
 
 theorem realCharacter_one (θ : ℝ) :
@@ -1111,7 +1111,7 @@ theorem realCharacter_gap (θ : ℝ) (hθ : |θ| ≤ 1 / 2) :
 
 theorem realCharacter_difference (θ φ : ℝ) (n : ℤ) :
     star (realCharacter θ n) * realCharacter φ n = realCharacter (φ - θ) n := by
-  have hinv := Complex.inv_eq_conj (realCharacter_norm θ n)
+  have hinv := Complex.inv_eq_conj (zz0t θ n)
   rw [starRingEnd_apply] at hinv
   rw [← hinv, mul_comm, ← div_eq_mul_inv]
   change Complex.exp _ / Complex.exp _ = Complex.exp _
@@ -1120,7 +1120,7 @@ theorem realCharacter_difference (θ φ : ℝ) (n : ℤ) :
   push_cast
   ring
 
-theorem residueCharacter_eq_realCharacter {m : ℕ} [NeZero m] (k : ZMod m) :
+theorem zz2x {m : ℕ} [NeZero m] (k : ZMod m) :
     residueCharacter k = realCharacter (residueFrequency k) := by
   apply AddChar.ext
   intro n
@@ -1128,7 +1128,7 @@ theorem residueCharacter_eq_realCharacter {m : ℕ} [NeZero m] (k : ZMod m) :
     simpa using (residueCharacter k).map_zsmul_eq_zpow n (1 : ℤ)
   have hright : realCharacter (residueFrequency k) n = (realCharacter (residueFrequency k) 1) ^ n := by
     simpa using (realCharacter (residueFrequency k)).map_zsmul_eq_zpow n (1 : ℤ)
-  rw [hleft, hright, residueCharacter_one, realCharacter_one, stdAddChar_frequency]
+  rw [hleft, hright, zz23, realCharacter_one, zz5a]
 
 end Erdos676
 end
@@ -1157,7 +1157,7 @@ theorem real_pair_kernel_bound (L : ℕ) (hL : 0 < L) (θ : ℝ) (hθ : |θ| ≤
     ‖∑ a ∈ Finset.range L, ∑ b ∈ Finset.range L, realCharacter θ ((a : ℤ) - b)‖ ≤
       4 * (L : ℝ) ^ 2 / (1 + L * |θ|) ^ 2 := by
   let K := ‖∑ a ∈ Finset.range L, ∑ b ∈ Finset.range L, realCharacter θ ((a : ℤ) - b)‖
-  have hbase : K ≤ (L : ℝ) ^ 2 := pair_character_sum_norm_le L _ (realCharacter_norm θ)
+  have hbase : K ≤ (L : ℝ) ^ 2 := pair_character_sum_norm_le L _ (zz0t θ)
   have htail : K * |θ| ^ 2 ≤ 1 := by
     by_cases hz : θ = 0
     · simp [hz]
@@ -1167,7 +1167,7 @@ theorem real_pair_kernel_bound (L : ℕ) (hL : 0 < L) (θ : ℝ) (hθ : |θ| ≤
         intro heq
         rw [heq, sub_self, norm_zero] at hgap
         linarith
-      have hsum := character_sum_decay L (realCharacter θ) (realCharacter_norm θ) hne
+      have hsum := character_sum_decay L (realCharacter θ) (zz0t θ) hne
       have hnorm : 0 < ‖realCharacter θ 1 - 1‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hne)
       have hrecip : 2 / ‖realCharacter θ 1 - 1‖ ≤ 1 / |θ| := by
         apply (div_le_div_iff₀ hnorm hpos).mpr
@@ -1175,7 +1175,7 @@ theorem real_pair_kernel_bound (L : ℕ) (hL : 0 < L) (θ : ℝ) (hθ : |θ| ≤
       have hsquare := pow_le_pow_left₀ (norm_nonneg _) (hsum.trans hrecip) 2
       have heq : (1 / |θ|) ^ 2 * |θ| ^ 2 = 1 := by field_simp
       have hscaled := mul_le_mul_of_nonneg_right hsquare (sq_nonneg |θ|)
-      rw [← pair_character_sum_norm L (realCharacter θ) (realCharacter_norm θ)] at hscaled
+      rw [← zz3b L (realCharacter θ) (zz0t θ)] at hscaled
       exact hscaled.trans_eq heq
   exact kernel_envelope L |θ| K (by exact_mod_cast hL) (abs_nonneg _) (norm_nonneg _) hbase htail
 
@@ -1195,7 +1195,7 @@ namespace Real
 
 open Filter Asymptotics
 
-theorem inv_log_eq_o_one : (fun x ↦ 1 / log x) =o[atTop] (fun _ ↦ (1:ℝ)) := by
+theorem zz58 : (fun x ↦ 1 / log x) =o[atTop] (fun _ ↦ (1:ℝ)) := by
     rw [isLittleO_one_iff]
     convert tendsto_log_atTop.inv_tendsto_atTop using 1
     ext; simp
@@ -1206,7 +1206,7 @@ section Issue1584
 open MeasureTheory Set Filter Topology
 
 
-private lemma integrableOn_log_mul_exp_neg :
+private lemma zz1f :
     IntegrableOn (fun v : ℝ => Real.log v * Real.exp (-v)) (Ioi 0) := by
   rw [← Set.Ioc_union_Ioi_eq_Ioi (zero_le_one' ℝ), integrableOn_union]
   constructor
@@ -1250,7 +1250,7 @@ private lemma integrableOn_log_mul_exp_neg :
       exact hstep
 
 
-private lemma integral_log_mul_exp_neg_eq_deriv_Gamma :
+private lemma zz1l :
     ∫ t in Ioi (0:ℝ), Real.log t * Real.exp (-t) = deriv Real.Gamma 1 := by
   set I : ℝ := ∫ t in Ioi (0:ℝ), Real.log t * Real.exp (-t) with hI
   have h1 := Complex.hasDerivAt_GammaIntegral (s := (1 : ℂ)) (by norm_num)
@@ -1349,7 +1349,7 @@ private theorem mul_integ_log_log_eq_aux (s : ℝ) (hs : 1 < s) :
   have hg1 : IntegrableOn g (f '' Ici 1) := by
     rw [himg_Ici, integrableOn_Ici_iff_integrableOn_Ioi]
     have e1 : IntegrableOn (fun u => Real.log u * Real.exp (-u)) (Ioi 0) :=
-      integrableOn_log_mul_exp_neg
+      zz1f
     have e2 : IntegrableOn (fun u => Real.log (s - 1) * Real.exp (-u)) (Ioi 0) :=
       (integrableOn_exp_neg_Ioi 0).const_mul _
     have : g = fun u => Real.log u * Real.exp (-u) - Real.log (s - 1) * Real.exp (-u) := by
@@ -1380,7 +1380,7 @@ private theorem mul_integ_log_log_eq_aux (s : ℝ) (hs : 1 < s) :
   rw [hf1] at hcov
   have hrhs : ∫ u in Ioi (0:ℝ), g u = deriv Real.Gamma 1 - Real.log (s - 1) := by
     have e1 : IntegrableOn (fun u => Real.log u * Real.exp (-u)) (Ioi 0) :=
-      integrableOn_log_mul_exp_neg
+      zz1f
     have e2 : IntegrableOn (fun u => Real.log (s - 1) * Real.exp (-u)) (Ioi 0) :=
       (integrableOn_exp_neg_Ioi 0).const_mul _
     have hsplit : (fun u => g u)
@@ -1389,7 +1389,7 @@ private theorem mul_integ_log_log_eq_aux (s : ℝ) (hs : 1 < s) :
     rw [show (∫ u in Ioi (0:ℝ), g u)
         = ∫ u in Ioi (0:ℝ), (Real.log u * Real.exp (-u) - Real.log (s - 1) * Real.exp (-u))
         from by rw [hsplit]]
-    rw [integral_sub e1 e2, integral_log_mul_exp_neg_eq_deriv_Gamma]
+    rw [integral_sub e1 e2, zz1l]
     rw [integral_const_mul, integral_exp_neg_Ioi_zero, mul_one]
   have hlhs : ∫ x in Ioi (1:ℝ), (g ∘ f) x * f' x
       = (s - 1) * ∫ x in Ioi (1:ℝ), Real.log (Real.log x) * x ^ (-s) := by
@@ -1429,7 +1429,7 @@ namespace Mertens
 open Real Finset Filter Asymptotics Topology
 open ArithmeticFunction hiding log
 
-lemma sum_Ioc_one_eq_sum_Ioc_zero {f : ℕ → ℝ} {x : ℕ} (hx : 1 ≤ x) (hf : f 1 = 0) :
+lemma zz03 {f : ℕ → ℝ} {x : ℕ} (hx : 1 ≤ x) (hf : f 1 = 0) :
     ∑ n ∈ Ioc 1 x, f n = ∑ n ∈ Ioc 0 x, f n := by
   rw [(by rfl : Ioc 0 x = Icc 1 x), ← add_sum_Ioc_eq_sum_Icc hx]
   simpa
@@ -1487,14 +1487,14 @@ theorem sum_log_ge {x : ℝ} (hx : 1 ≤ x) :
     tsub_le_iff_right, sub_add_cancel, le_add_iff_nonneg_right, zero_le_one]
   _ ≥ _ := by linarith [log_le_self (by linarith : 0 ≤ x)]
 
-theorem sum_log_eq_sum_mangoldt {x : ℝ} :
+theorem zz36 {x : ℝ} :
     ∑ n ∈ Ioc 0 ⌊x⌋₊, log n = ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d * ⌊x / d⌋₊ := by
   have : ∀ n : ℕ, log n = (Λ * zeta) n := by simp [vonMangoldt_mul_zeta]
   simp_rw [this, sum_Ioc_mul_zeta_eq_sum, ← Nat.floor_div_natCast]
 
 noncomputable abbrev E₁Λ (x : ℝ) : ℝ := ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / d - log x
 
-theorem sum_mangoldt_div_eq (x : ℝ) : ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / d = log x + E₁Λ x := by
+theorem zz6r (x : ℝ) : ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / d = log x + E₁Λ x := by
     grind
 
 theorem E₁Λ.ge {x : ℝ} (hx : 1 ≤ x) :
@@ -1510,7 +1510,7 @@ theorem E₁Λ.ge {x : ℝ} (hx : 1 ≤ x) :
     gcongr
     exact Nat.floor_le <| div_nonneg (by linarith) (by linarith)
   _ ≥ x * log x - 2 * x :=
-    sum_log_eq_sum_mangoldt ▸ sum_log_ge hx
+    zz36 ▸ sum_log_ge hx
   _ = _ := by ring
 
 theorem E₁Λ.le {x : ℝ} (hx : 1 ≤ x) :
@@ -1527,28 +1527,28 @@ theorem E₁Λ.le {x : ℝ} (hx : 1 ≤ x) :
     exact Nat.lt_floor_add_one _|>.le
   _ = (∑ d ∈ Ioc 0 ⌊x⌋₊, log d) + ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d := by
     simp_rw [mul_add, mul_one]
-    rw [Finset.sum_add_distrib, sum_log_eq_sum_mangoldt]
+    rw [Finset.sum_add_distrib, zz36]
   _ ≤ x * log x + (log 4 + 4) * x := by
     gcongr
     · exact sum_log_le hx
     · exact Chebyshev.psi_le_const_mul_self (by linarith)
   _ = _ := by ring
 
-theorem sum_mangoldt_div_eq_log {x : ℝ} (hx : 1 ≤ x) :
+theorem zz35 {x : ℝ} (hx : 1 ≤ x) :
     |∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / d - log x| ≤ log 4 + 4 := by
   grind [E₁Λ.le hx, E₁Λ.ge hx, log_nonneg]
 
 theorem E₁Λ.bounded' : ∃ c > 0, ∀ x ≥ 1, |E₁Λ x| ≤ c := by
-  exact ⟨log 4 + 4, (by positivity), fun x hx ↦ sum_mangoldt_div_eq_log hx⟩
+  exact ⟨log 4 + 4, (by positivity), fun x hx ↦ zz35 hx⟩
 
 theorem E₁Λ.bounded : E₁Λ =O[atTop] (fun _ ↦ (1:ℝ)) := by
   simp only [isBigO_iff, norm_eq_abs, norm_one, mul_one,
     eventually_atTop]
-  exact ⟨log 4 + 4, 1, fun _ hx ↦ sum_mangoldt_div_eq_log hx⟩
+  exact ⟨log 4 + 4, 1, fun _ hx ↦ zz35 hx⟩
 
 noncomputable abbrev E₁p (x : ℝ) : ℝ := ∑ p ∈ Ioc 0 ⌊ x ⌋₊ with p.Prime, (log p) / p - log x
 
-theorem sum_log_prime_div_eq (x : ℝ) : ∑ p ∈ Ioc 0 ⌊ x ⌋₊ with p.Prime, (log p) / p = log x + E₁p x := by
+theorem zz59 (x : ℝ) : ∑ p ∈ Ioc 0 ⌊ x ⌋₊ with p.Prime, (log p) / p = log x + E₁p x := by
     grind
 
 theorem E₁p.le_E₁Λ (x : ℝ) :
@@ -1618,11 +1618,11 @@ private lemma antitoneOn_log_div_sq :
     gcongr
     nlinarith [exp_one_lt_three]
 
-private lemma log_div_sq_nonneg :
+private lemma zz22 :
     ∀ t ∈ Set.Ioi 0, 0 ≤ log (t + 2) / (t + 2) ^ 2 := by
   exact fun t ht ↦  div_nonneg (log_nonneg (by simp_all; linarith)) (by positivity)
 
-private lemma log_div_sq_is_deriv :
+private lemma zz6u :
     ∀ x ∈ Set.Ici 0, HasDerivAt (fun t ↦ (-log (t + 2) - 1) / (t + 2)) (log (x + 2) / (x + 2) ^ 2) x := by
   intro t ht
   simp at ht
@@ -1635,7 +1635,7 @@ private lemma log_div_sq_is_deriv :
   · exact hasDerivAt_id _
   · linarith
 
-private lemma tendsto_antideriv_log_div_sq :
+private lemma zz1c :
     Tendsto (fun t ↦ (-log (t + 2) - 1) / (t + 2)) atTop (nhds 0) := by
   have : Tendsto (fun (t : ℝ) ↦ t + 2) atTop atTop := by exact tendsto_atTop_add_const_right atTop 2 tendsto_id
   apply Tendsto.comp (g := (fun t ↦ (-log t - 1) / t)) _ this
@@ -1646,13 +1646,13 @@ private lemma tendsto_antideriv_log_div_sq :
     · ext; ring
     · simp
 
-private lemma integrableOn_log_div_sq :
+private lemma zz3d :
     MeasureTheory.IntegrableOn (fun t ↦ log (t + 2) / (t + 2) ^ 2) (Set.Ioi 0) := by
-  exact MeasureTheory.integrableOn_Ioi_deriv_of_nonneg' log_div_sq_is_deriv log_div_sq_nonneg tendsto_antideriv_log_div_sq
+  exact MeasureTheory.integrableOn_Ioi_deriv_of_nonneg' zz6u zz22 zz1c
 
 private lemma integral_log_div_sq :
     ∫ t in Set.Ioi 0, log (t + 2) / (t + 2) ^ 2 = (log 2 + 1) / 2 := by
-  rw [MeasureTheory.integral_Ioi_of_hasDerivAt_of_nonneg' log_div_sq_is_deriv log_div_sq_nonneg tendsto_antideriv_log_div_sq]
+  rw [MeasureTheory.integral_Ioi_of_hasDerivAt_of_nonneg' zz6u zz22 zz1c]
   ring_nf
 
 private lemma summable_log_div_sq :
@@ -1663,7 +1663,7 @@ private lemma summable_log_div_sq :
     unfold g
     push_cast
     ring_nf
-  exact antitoneOn_log_div_sq.summable_of_integrableOn_Ioi_zero integrableOn_log_div_sq log_div_sq_nonneg
+  exact antitoneOn_log_div_sq.summable_of_integrableOn_Ioi_zero zz3d zz22
 
 private lemma sum_log_div_sq_le :
     ∑' (n : ℕ), log (n + 3) / (n + 3) ^2 ≤ (log 2 + 1) / 2 := by
@@ -1675,7 +1675,7 @@ private lemma sum_log_div_sq_le :
     push_cast
     ring_nf
   _ ≤ ∫ x in Set.Ioi 0, g x := by
-    exact antitoneOn_log_div_sq.tsum_add_one_le_integral integrableOn_log_div_sq log_div_sq_nonneg
+    exact antitoneOn_log_div_sq.tsum_add_one_le_integral zz3d zz22
   _ = _ := by
     exact integral_log_div_sq
 
@@ -1752,7 +1752,7 @@ theorem E₁p.ge {x : ℝ} (hx : 1 ≤ x) :
     E₁p x ≥ -2 - E₁ := by
     linarith [E₁Λ.le_E₁p_add_E₁ hx, E₁Λ.ge hx]
 
-theorem sum_log_prime_div_eq_log {x : ℝ} (hx : 1 ≤ x) :
+theorem zz2i {x : ℝ} (hx : 1 ≤ x) :
     |∑ p ∈ Ioc 0 ⌊ x ⌋₊ with p.Prime, (log p) / p - log x| ≤ log 4 + 4 := by
     rw [abs_le']
     refine ⟨ E₁p.le hx, ?_ ⟩
@@ -1761,15 +1761,15 @@ theorem sum_log_prime_div_eq_log {x : ℝ} (hx : 1 ≤ x) :
     grind [E₁p.ge hx, E₁.le]
 
 theorem E₁p.bounded : ∃ c > 0, ∀ x ≥ 1, |E₁p x| ≤ c := by
-  exact ⟨log 4 + 4, (by positivity), fun _ hx ↦ sum_log_prime_div_eq_log  hx⟩
+  exact ⟨log 4 + 4, (by positivity), fun _ hx ↦ zz2i  hx⟩
 
 noncomputable abbrev γ : ℝ := (∫ t in Set.Ioi 2, E₁Λ t / (t * log t^2)) + 1 - log (log 2)
 
 noncomputable abbrev E₂Λ (x : ℝ) : ℝ := ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / (d * log d) - log (log x) - γ
 
-lemma sum_Ioc_one_eq_sum_Icc_zero {f : ℕ → ℝ} {x : ℕ} (hx : 1 ≤ x) (hf1 : f 1 = 0) (hf0 : f 0 = 0) :
+lemma zz0n {f : ℕ → ℝ} {x : ℕ} (hx : 1 ≤ x) (hf1 : f 1 = 0) (hf0 : f 0 = 0) :
     ∑ n ∈ Ioc 1 x, f n = ∑ n ∈ Icc 0 x, f n := by
-  rw [sum_Ioc_one_eq_sum_Ioc_zero hx hf1, ← add_sum_Ioc_eq_sum_Icc (by linarith)]
+  rw [zz03 hx hf1, ← add_sum_Ioc_eq_sum_Icc (by linarith)]
   simpa
 
 private theorem sum_div_log_eq {x : ℝ} (hx : 2 ≤ x) (f : ℕ → ℝ) :
@@ -1777,7 +1777,7 @@ private theorem sum_div_log_eq {x : ℝ} (hx : 2 ≤ x) (f : ℕ → ℝ) :
       (∑ n ∈ Ioc 1 ⌊ x ⌋₊, f n) / log x + ∫ t in 2..x, (∑ n ∈ Ioc 1 ⌊ t ⌋₊, f n) / (t * log t^2) := by
   let g : ℕ → ℝ := (fun n ↦ if n < 2 then 0 else f n)
   trans ∑ n ∈ Icc 0 ⌊ x ⌋₊, (log n)⁻¹ * g n
-  · rw [← sum_Ioc_one_eq_sum_Icc_zero (Nat.le_floor (by grind)) (by simp) (by simp)]
+  · rw [← zz0n (Nat.le_floor (by grind)) (by simp) (by simp)]
     refine sum_congr rfl fun n hn ↦ ?_
     have : ¬(n ≤ 1) := by simp_all
     simp [g, this]
@@ -1786,7 +1786,7 @@ private theorem sum_div_log_eq {x : ℝ} (hx : 2 ≤ x) (f : ℕ → ℝ) :
   · rw [intervalIntegral.integral_of_le hx, mul_comm, ← div_eq_mul_inv, ← sub_neg_eq_add]
     simp_rw [deriv_inv_log]
     congr 1
-    · rw [← sum_Ioc_one_eq_sum_Icc_zero (Nat.le_floor (by grind)) (by simp [g]) (by simp [g])]
+    · rw [← zz0n (Nat.le_floor (by grind)) (by simp [g]) (by simp [g])]
       congr 1
       refine sum_congr rfl fun n hn ↦ ?_
       simp only [mem_Ioc] at hn
@@ -1795,7 +1795,7 @@ private theorem sum_div_log_eq {x : ℝ} (hx : 2 ≤ x) (f : ℕ → ℝ) :
     · rw [← MeasureTheory.integral_neg]
       refine  MeasureTheory.setIntegral_congr_fun (by measurability) fun t ht ↦ ?_
       simp only [Set.mem_Ioc] at ht
-      rw [← sum_Ioc_one_eq_sum_Icc_zero (Nat.le_floor (by grind)) (by simp [g]) (by simp [g])]
+      rw [← zz0n (Nat.le_floor (by grind)) (by simp [g]) (by simp [g])]
       field_simp
       congr 2
       refine sum_congr rfl fun n hn ↦ ?_
@@ -1812,7 +1812,7 @@ private theorem sum_div_log_eq {x : ℝ} (hx : 2 ≤ x) (f : ℕ → ℝ) :
     have : log t ^2 ≠ 0 := by simp; grind
     fun_prop (disch := grind)
 
-private theorem integrable_const_div_mul_log_sq {x : ℝ} (c : ℝ) (hx : 2 ≤ x) :
+private theorem zz01 {x : ℝ} (c : ℝ) (hx : 2 ≤ x) :
     MeasureTheory.IntegrableOn (fun x ↦ c / (x * log x ^ 2)) (Set.Ioi x) MeasureTheory.volume := by
   conv => arg 1; ext t; rw [← mul_one_div]
   apply MeasureTheory.Integrable.const_mul
@@ -1832,7 +1832,7 @@ private theorem integrable_const_div_mul_log_sq {x : ℝ} (c : ℝ) (hx : 2 ≤ 
 private theorem integrable_E₁Λ_div_mul_log_sq {x : ℝ} (hx : 2 ≤ x) :
     MeasureTheory.IntegrableOn (fun x ↦ E₁Λ x / (x * log x ^ 2)) (Set.Ioi x) MeasureTheory.volume := by
   obtain ⟨c, hc1, hc2⟩ := E₁Λ.bounded'
-  apply MeasureTheory.Integrable.mono (integrable_const_div_mul_log_sq c hx)
+  apply MeasureTheory.Integrable.mono (zz01 c hx)
   · exact Measurable.aestronglyMeasurable (by fun_prop)
   · filter_upwards [MeasureTheory.ae_restrict_mem (by measurability)] with t ht
     simp only [Set.mem_Ioi] at ht
@@ -1843,7 +1843,7 @@ private theorem integrable_E₁Λ_div_mul_log_sq {x : ℝ} (hx : 2 ≤ x) :
 private theorem integrable_E₁p_div_mul_log_sq {x : ℝ} (hx : 2 ≤ x) :
     MeasureTheory.IntegrableOn (fun x ↦ E₁p x / (x * log x ^ 2)) (Set.Ioi x) MeasureTheory.volume := by
   obtain ⟨c, hc1, hc2⟩ := E₁p.bounded
-  apply MeasureTheory.Integrable.mono (integrable_const_div_mul_log_sq c hx)
+  apply MeasureTheory.Integrable.mono (zz01 c hx)
   · exact Measurable.aestronglyMeasurable (by fun_prop)
   · filter_upwards [MeasureTheory.ae_restrict_mem (by measurability)] with t ht
     simp only [Set.mem_Ioi] at ht
@@ -1856,7 +1856,7 @@ lemma deriv_log_log {x : ℝ} (hx : 1 < x) :
   rw [deriv.log (differentiableAt_log (by linarith)) (by simp; grind), deriv_log]
   field
 
-lemma integral_one_div_mul_log {x : ℝ} (hx : 2 ≤ x) :
+lemma zz2o {x : ℝ} (hx : 2 ≤ x) :
     ∫ t in 2..x, 1 / (t * log t) = log (log x) - log (log 2) := by
   rw [← intervalIntegral.integral_deriv_eq_sub (f := fun t ↦ log (log t))]
   · refine intervalIntegral.integral_congr fun t ht ↦ ?_
@@ -1877,7 +1877,7 @@ lemma integral_one_div_mul_log {x : ℝ} (hx : 2 ≤ x) :
       rw [Set.uIcc_of_le hx, Set.mem_Icc] at ht
       exact deriv_log_log (by linarith)
 
-lemma intervalIntegrable_one_div_mul_log {x : ℝ} (hx : 2 ≤ x) :
+lemma zz0p {x : ℝ} (hx : 2 ≤ x) :
     IntervalIntegrable (fun t ↦ 1 / (t * log t)) MeasureTheory.volume 2 x := by
   refine ContinuousOn.intervalIntegrable fun t ht ↦ ContinuousAt.continuousWithinAt ?_
   rw [Set.uIcc_of_le hx, Set.mem_Icc] at ht
@@ -1887,17 +1887,17 @@ lemma intervalIntegrable_one_div_mul_log {x : ℝ} (hx : 2 ≤ x) :
 theorem E₂Λ.eq {x : ℝ} (hx : 2 ≤ x) :
     E₂Λ x = E₁Λ x / log x - ∫ t in Set.Ioi x, E₁Λ t / (t * log t^2) := by
   unfold E₂Λ
-  rw [← sum_Ioc_one_eq_sum_Ioc_zero (Nat.le_floor (by grind)) (by simp)]
+  rw [← zz03 (Nat.le_floor (by grind)) (by simp)]
   conv => lhs; arg 1; arg 1; arg 2; ext n; rw [(by field : Λ n / (n * log n) = (Λ n / n) / log n)]
   rw [sum_div_log_eq hx]
-  rw [sum_Ioc_one_eq_sum_Ioc_zero (Nat.le_floor (by grind)) (by simp), sum_mangoldt_div_eq]
+  rw [zz03 (Nat.le_floor (by grind)) (by simp), zz6r]
   have : ∫ t in 2..x, (∑ n ∈ Ioc 1 ⌊t⌋₊, Λ n / n) / (t * log t ^ 2) = ∫ t in 2..x, (1 / (t * log t) + E₁Λ t / (t * log t ^ 2)) := by
     refine intervalIntegral.integral_congr fun t ht ↦ ?_
     rw [Set.uIcc_of_le hx, Set.mem_Icc] at ht
-    rw [sum_Ioc_one_eq_sum_Ioc_zero (Nat.le_floor (by grind)) (by simp), sum_mangoldt_div_eq]
+    rw [zz03 (Nat.le_floor (by grind)) (by simp), zz6r]
     field
   rw [this, intervalIntegral.integral_add]
-  · rw [integral_one_div_mul_log hx, add_div, div_self (by simp; grind)]
+  · rw [zz2o hx, add_div, div_self (by simp; grind)]
     unfold γ
     calc
     _ = E₁Λ x / log x + (∫ (x : ℝ) in 2..x, E₁Λ x / (x * log x ^ 2)) -
@@ -1905,14 +1905,14 @@ theorem E₂Λ.eq {x : ℝ} (hx : 2 ≤ x) :
     _ = _ := by
       rw [← intervalIntegral.integral_interval_add_Ioi (integrable_E₁Λ_div_mul_log_sq (by rfl)) (integrable_E₁Λ_div_mul_log_sq hx)]
       ring
-  · exact intervalIntegrable_one_div_mul_log hx
+  · exact zz0p hx
   · rw [intervalIntegrable_iff, Set.uIoc_of_le hx]
     exact integrable_E₁Λ_div_mul_log_sq (x := 2) (by rfl)|>.mono (by grind) (by rfl)
 
-private theorem integ_div_mul_log_sq {x : ℝ} (c : ℝ) (hx : 2 ≤ x) :
+private theorem zz0c {x : ℝ} (c : ℝ) (hx : 2 ≤ x) :
     ∫ t in Set.Ioi x, c / (t * log t^2) = c / log x := by
     convert! MeasureTheory.integral_Ioi_of_hasDerivAt_of_tendsto' (m := 0) (f := fun x ↦ - c / log x) ?_
-      (integrable_const_div_mul_log_sq c hx) ?_ using 1
+      (zz01 c hx) ?_ using 1
     · grind
     · intro t ht; simp at ht
       convert! HasDerivAt.fun_div (hasDerivAt_const _ (-c)) (hasDerivAt_log (by linarith)) ?_ using 1
@@ -1929,25 +1929,25 @@ theorem E₂Λ.abs_le {x : ℝ} (hx : 2 ≤ x) :
     · grw [E₁Λ.le (by linarith)]
       have : ∫ t in Set.Ioi x, E₁Λ t / (t * log t^2) ≥ - 2 / log x := calc
         _ ≥ ∫ t in Set.Ioi x, (-2) / (t * log t^2) := by
-          apply MeasureTheory.setIntegral_mono_on (integrable_const_div_mul_log_sq (-2) hx)
+          apply MeasureTheory.setIntegral_mono_on (zz01 (-2) hx)
             (integrable_E₁Λ_div_mul_log_sq hx) (by measurability)
           intro y hy; simp at hy
           have : 1 < y := by linarith
           have : 0 < log y := log_pos this
           gcongr; exact E₁Λ.ge (by linarith)
-        _ = _ := integ_div_mul_log_sq (-2) hx
+        _ = _ := zz0c (-2) hx
       grw [this]
       grind
     grw [E₁Λ.ge (by linarith)]
     have : ∫ t in Set.Ioi x, E₁Λ t / (t * log t^2) ≤ (log 4 + 4) / log x := calc
         _ ≤ ∫ t in Set.Ioi x, (log 4 + 4) / (t * log t^2) := by
           apply MeasureTheory.setIntegral_mono_on (integrable_E₁Λ_div_mul_log_sq hx)
-            (integrable_const_div_mul_log_sq (log 4 + 4) hx) (by measurability)
+            (zz01 (log 4 + 4) hx) (by measurability)
           intro y hy; simp at hy
           have : 1 < y := by linarith
           have : 0 < log y := log_pos this
           gcongr; exact E₁Λ.le (by linarith)
-        _ = _ := integ_div_mul_log_sq (log 4 + 4) hx
+        _ = _ := zz0c (log 4 + 4) hx
     grw [this]
     grind
 
@@ -1959,7 +1959,7 @@ theorem E₂Λ.bound : E₂Λ =O[atTop] (fun x ↦ 1 / log x) := by
     have : 0 < log x := by apply log_pos; linarith
     grind [abs_of_pos this]
 
-theorem E₂Λ.bound' : E₂Λ =o[atTop] (fun _ ↦ (1:ℝ)) := E₂Λ.bound.trans_isLittleO inv_log_eq_o_one
+theorem E₂Λ.bound' : E₂Λ =o[atTop] (fun _ ↦ (1:ℝ)) := E₂Λ.bound.trans_isLittleO zz58
 
 theorem log_zeta_eq_sum (s : ℝ) (hs : 1 < s) :
     log (riemannZeta (s:ℂ)).re = ∑' n, Λ n / (n^s * log n) := by
@@ -2091,7 +2091,7 @@ private lemma c_nonneg (d : ℕ) : 0 ≤ c d := by
     positivity
 
 
-private lemma summable_log_rpow_div_rpow (a : ℝ) {s : ℝ} (hs : 1 < s) :
+private lemma zz70 (a : ℝ) {s : ℝ} (hs : 1 < s) :
     Summable (fun n : ℕ => (Real.log n) ^ a / (n:ℝ) ^ s) := by
   have hε : (0:ℝ) < (s - 1) / 2 := by linarith
   refine summable_of_isBigO_nat (g := fun n : ℕ => (n:ℝ) ^ ((s - 1) / 2 - s)) ?_ ?_
@@ -2108,10 +2108,10 @@ private lemma summable_log_rpow_div_rpow (a : ℝ) {s : ℝ} (hs : 1 < s) :
     exact (hmul.trans_eventuallyEq heq).natCast_atTop
 
 
-private lemma summable_vonMangoldt_div_rpow (s : ℝ) (hs : 1 < s) :
+private lemma zz4t (s : ℝ) (hs : 1 < s) :
     Summable (fun n : ℕ => (Λ n : ℝ) / (n:ℝ) ^ s) := by
   refine Summable.of_nonneg_of_le (fun n => div_nonneg vonMangoldt_nonneg (by positivity)) ?_
-    (summable_log_rpow_div_rpow 1 hs)
+    (zz70 1 hs)
   intro n
   rw [Real.rpow_one]
   gcongr
@@ -2123,7 +2123,7 @@ private lemma summable_c_term (s : ℝ) (hs : 1 < s) :
   have hs1 : (0:ℝ) < s - 1 := by linarith
   have hlog2 : (0:ℝ) < Real.log 2 := Real.log_pos (by norm_num)
   refine Summable.of_nonneg_of_le (fun d => ?_) (fun d => ?_)
-    ((summable_vonMangoldt_div_rpow s hs).mul_left (1 / (Real.log 2 * (s - 1))))
+    ((zz4t s hs).mul_left (1 / (Real.log 2 * (s - 1))))
   · -- `0 ≤ c d * (d^(1-s)/(s-1))`
     refine mul_nonneg (c_nonneg d) (div_nonneg ?_ hs1.le)
     rcases eq_or_ne (d:ℝ) 0 with hd | hd
@@ -2278,7 +2278,7 @@ private theorem mul_integ_gamma_eq (s) (hs : 1 < s) : (s - 1) * ∫ x in .Ioi 1,
 -- Each summand of `(log (log x) + γ + E₂Λ x) * x^(-s)` is separately integrable on `Ioi 1`.
 
 
-private theorem integrableOn_Ioi_mul_rpow_neg_of_abs_le
+private theorem zz0j
     {c B a s : ℝ} (hc : 0 < c) (has : a + 1 < s) {f : ℝ → ℝ} (hf : Measurable f)
     (hbound : ∀ x ∈ Set.Ioi c, |f x| ≤ B * x ^ a) :
     MeasureTheory.IntegrableOn (fun x => f x * x ^ (-s)) (Set.Ioi c) := by
@@ -2295,7 +2295,7 @@ private theorem integrableOn_Ioi_mul_rpow_neg_of_abs_le
     _ = B * x ^ (a - s) := by rw [mul_assoc, ← Real.rpow_add hxpos, sub_eq_add_neg]
 
 
-private theorem integrableOn_log_log_mul_rpow (s : ℝ) (hs : 1 < s) :
+private theorem zz0k (s : ℝ) (hs : 1 < s) :
     MeasureTheory.IntegrableOn (fun x => log (log x) * x ^ (-s)) (Set.Ioi 1) := by
   rw [← Set.Ioc_union_Ioi_eq_Ioi (by norm_num : (1:ℝ) ≤ 2)]
   apply MeasureTheory.IntegrableOn.union
@@ -2319,7 +2319,7 @@ private theorem integrableOn_log_log_mul_rpow (s : ℝ) (hs : 1 < s) :
   · -- Tail (`Ioi 2`): `|log (log x)| ≤ (1/ε + |log (log 2)|)·x^ε` with `ε = (s-1)/2`, `ε + 1 < s`.
     set ε := (s - 1) / 2 with hε
     have hεpos : 0 < ε := by rw [hε]; linarith
-    refine integrableOn_Ioi_mul_rpow_neg_of_abs_le (a := ε) (B := 1 / ε + |log (log 2)|)
+    refine zz0j (a := ε) (B := 1 / ε + |log (log 2)|)
       (by norm_num) (by rw [hε]; linarith) (Real.measurable_log.comp Real.measurable_log) ?_
     intro x hx
     simp only [Set.mem_Ioi] at hx
@@ -2354,7 +2354,7 @@ private theorem integrableOn_E₂Λ_mul_rpow (s : ℝ) (hs : 1 < s) :
   · -- Near `1`: `⌊x⌋₊ = 1`, the sum is `0`, so `E₂Λ x = -log (log x) - γ`.
     have hsub : Set.Ioo (1:ℝ) 2 ⊆ Set.Ioi 1 := fun x hx => hx.1
     have h1 := (integrableOn_γ_mul_rpow s hs).mono_set hsub
-    have h2 := (integrableOn_log_log_mul_rpow s hs).mono_set hsub
+    have h2 := (zz0k s hs).mono_set hsub
     have hb : MeasureTheory.IntegrableOn
         (fun x => -(log (log x) * x ^ (-s)) - γ * x ^ (-s)) (Set.Ioo 1 2) :=
       h2.neg.sub h1
@@ -2370,7 +2370,7 @@ private theorem integrableOn_E₂Λ_mul_rpow (s : ℝ) (hs : 1 < s) :
     rw [hsum]; ring
   · -- Tail: `|E₂Λ x| ≤ (log 4 + 6)/log x ≤ (log 4 + 6)/log 2` is bounded (`a = 0`), times decay.
     rw [integrableOn_Ici_iff_integrableOn_Ioi]
-    refine integrableOn_Ioi_mul_rpow_neg_of_abs_le (a := 0) (B := (log 4 + 6) / log 2)
+    refine zz0j (a := 0) (B := (log 4 + 6) / log 2)
       (by norm_num) (by linarith) (by fun_prop) ?_
     intro x hx
     simp only [Set.mem_Ioi] at hx
@@ -2388,18 +2388,18 @@ private theorem log_zeta_eq (s : ℝ) (hs : 1 < s) :
       = (∫ x in Set.Ioi 1, log (log x) * x ^ (-s))
         + (∫ x in Set.Ioi 1, γ * x ^ (-s))
         + (∫ x in Set.Ioi 1, E₂Λ x * x ^ (-s)) := by
-    rw [← MeasureTheory.integral_add (integrableOn_log_log_mul_rpow s hs)
+    rw [← MeasureTheory.integral_add (zz0k s hs)
       (integrableOn_γ_mul_rpow s hs)]
     rw [← MeasureTheory.integral_add (f := fun x => log (log x) * x ^ (-s) + γ * x ^ (-s))
       (g := fun x => E₂Λ x * x ^ (-s))
-      ((integrableOn_log_log_mul_rpow s hs).add (integrableOn_γ_mul_rpow s hs))
+      ((zz0k s hs).add (integrableOn_γ_mul_rpow s hs))
       (integrableOn_E₂Λ_mul_rpow s hs)]
     apply MeasureTheory.setIntegral_congr_fun measurableSet_Ioi
     intro x _
     ring
   rw [key, mul_add, mul_add, mul_integ_log_log_eq s hs, mul_integ_gamma_eq s hs]
 
-private lemma zeta_pole_mul_re_tendsto_one :
+private lemma zz5i :
     Filter.Tendsto (fun s : ℝ => (s - 1) * (riemannZeta (s : ℂ)).re)
       (nhdsWithin 1 (Set.Ioi 1)) (nhds 1) := by
   have hofReal :
@@ -2431,7 +2431,7 @@ private theorem log_zeta_limit :
         (fun s : ℝ => Real.log ((s - 1) * (riemannZeta (s : ℂ)).re))
         (nhdsWithin 1 (Set.Ioi 1)) (nhds (Real.log 1)) :=
     (Real.continuousAt_log (by norm_num : (1 : ℝ) ≠ 0)).tendsto.comp
-      zeta_pole_mul_re_tendsto_one
+      zz5i
   have hEq :
       (fun s : ℝ => Real.log (riemannZeta (s : ℂ)).re + Real.log (s - 1))
         =ᶠ[nhdsWithin 1 (Set.Ioi 1)]
@@ -2501,7 +2501,7 @@ private lemma abs_E₂Λ_le_const {x : ℝ} (hx : 2 ≤ x) :
     (Real.log_pos (by norm_num)) (Real.log_le_log (by norm_num) hx)
 
 
-private lemma integrableOn_log_sub_one_bound :
+private lemma zz4g :
     IntegrableOn (fun x => |log (x - 1)| + log 2 + |γ|) (Set.Ioo 1 2) volume := by
   have hlog : IntegrableOn (fun x => |log (x - 1)|) (Set.Ioo 1 2) volume := by
     have h0 : IntervalIntegrable (fun x => log x) volume 0 1 :=
@@ -2526,7 +2526,7 @@ private lemma integrableOn_E₂Λ_Ioo {X : ℝ} (_hX : 2 ≤ X) :
     · exact Or.inr ⟨h, hx.2.le⟩
   apply IntegrableOn.mono_set _ hsub
   apply IntegrableOn.union
-  · have hg := integrableOn_log_sub_one_bound
+  · have hg := zz4g
     refine Integrable.mono' hg measurable_E₂Λ.aestronglyMeasurable ?_
     filter_upwards [self_mem_ae_restrict measurableSet_Ioo] with x hx
     rw [Real.norm_eq_abs]; exact abs_E₂Λ_le_on_Ioo hx
@@ -2670,21 +2670,21 @@ theorem M.le : M ≤ (log 4 + 4) / log 2 + 1 - log (log 2) := calc
     _ ≤ (∫ t in Set.Ioi 2, (log 4 + 4) / (t * log t^2)) + 1 - log (log 2) := by
       unfold M; gcongr with x hx
       · exact integrable_E₁p_div_mul_log_sq (by norm_num)
-      · exact integrable_const_div_mul_log_sq _ (by norm_num)
+      · exact zz01 _ (by norm_num)
       · measurability
       · simp at hx; positivity
       simp at hx; exact E₁p.le (by linarith)
-    _ = _ := by rw [integ_div_mul_log_sq _ (by norm_num)]
+    _ = _ := by rw [zz0c _ (by norm_num)]
 
 theorem M.ge : M ≥ (-2 - E₁) / log 2 + 1 - log (log 2) := calc
     _ ≥ (∫ t in Set.Ioi 2, (-2 - E₁) / (t * log t^2)) + 1 - log (log 2) := by
       unfold M; gcongr with x hx
-      · exact integrable_const_div_mul_log_sq _ (by norm_num)
+      · exact zz01 _ (by norm_num)
       · exact integrable_E₁p_div_mul_log_sq (by norm_num)
       · measurability
       · simp at hx; positivity
       simp at hx; exact E₁p.ge (by linarith)
-    _ = _ := by rw [integ_div_mul_log_sq _ (by norm_num)]
+    _ = _ := by rw [zz0c _ (by norm_num)]
 
 noncomputable abbrev E₂p (x : ℝ) : ℝ := ∑ p ∈ Ioc 0 ⌊ x ⌋₊ with p.Prime, (1:ℝ) / p - log (log x) - M
 
@@ -2694,22 +2694,22 @@ theorem sum_prime_div_eq (x : ℝ) : ∑ p ∈ Ioc 0 ⌊ x ⌋₊ with p.Prime, 
 theorem E₂p.eq {x : ℝ} (hx : 2 ≤ x) :
     E₂p x = E₁p x / log x - ∫ t in Set.Ioi x, E₁p t / (t * log t^2) := by
   unfold E₂p
-  rw [sum_filter, ← sum_Ioc_one_eq_sum_Ioc_zero (Nat.le_floor (by grind)) (by simp [Nat.not_prime_one])]
+  rw [sum_filter, ← zz03 (Nat.le_floor (by grind)) (by simp [Nat.not_prime_one])]
   have (n : ℕ) : (if Nat.Prime n then (1 : ℝ) / n else 0) = (if Nat.Prime n then log n / n else 0) / log n := by
     split_ifs with h
     · have : log n ≠ 0 := by simp; grind [h.two_le]
       field
     · simp
   simp_rw [this]
-  rw [sum_div_log_eq hx, sum_Ioc_one_eq_sum_Ioc_zero (Nat.le_floor (by grind)) (by simp), ← sum_filter]
-  rw [sum_log_prime_div_eq]
+  rw [sum_div_log_eq hx, zz03 (Nat.le_floor (by grind)) (by simp), ← sum_filter]
+  rw [zz59]
   have : ∫ t in 2..x, (∑ n ∈ Ioc 1 ⌊t⌋₊, if Nat.Prime n then log ↑n / ↑n else 0) / (t * log t ^ 2) = ∫ t in 2..x, (1 / (t * log t) + E₁p t / (t * log t ^2)) := by
     refine intervalIntegral.integral_congr fun t ht ↦ ?_
     rw [Set.uIcc_of_le hx, Set.mem_Icc] at ht
-    rw [sum_Ioc_one_eq_sum_Ioc_zero (Nat.le_floor (by grind)) (by simp), ← sum_filter, sum_log_prime_div_eq]
+    rw [zz03 (Nat.le_floor (by grind)) (by simp), ← sum_filter, zz59]
     field
   rw [this, intervalIntegral.integral_add]
-  · rw [integral_one_div_mul_log hx, add_div, div_self (by simp; grind)]
+  · rw [zz2o hx, add_div, div_self (by simp; grind)]
     unfold M
     calc
     _ = E₁p x / log x + (∫ (x : ℝ) in 2..x, E₁p x / (x * log x ^ 2)) -
@@ -2717,7 +2717,7 @@ theorem E₂p.eq {x : ℝ} (hx : 2 ≤ x) :
     _ = _ := by
       rw [← intervalIntegral.integral_interval_add_Ioi (integrable_E₁p_div_mul_log_sq (by rfl)) (integrable_E₁p_div_mul_log_sq hx)]
       ring
-  · exact intervalIntegrable_one_div_mul_log hx
+  · exact zz0p hx
   · rw [intervalIntegrable_iff, Set.uIoc_of_le hx]
     exact integrable_E₁p_div_mul_log_sq (x := 2) (by rfl)|>.mono (by grind) (by rfl)
 
@@ -2729,25 +2729,25 @@ theorem E₂p.abs_le {x : ℝ} (hx : 2 ≤ x) :
     · grw [E₁p.le (by linarith)]
       have : ∫ t in Set.Ioi x, E₁p t / (t * log t^2) ≥ (- 2 - E₁) / log x := calc
         _ ≥ ∫ t in Set.Ioi x, (-2 - E₁) / (t * log t^2) := by
-          apply MeasureTheory.setIntegral_mono_on (integrable_const_div_mul_log_sq (-2 - E₁) hx)
+          apply MeasureTheory.setIntegral_mono_on (zz01 (-2 - E₁) hx)
             (integrable_E₁p_div_mul_log_sq hx) (by measurability)
           intro y hy; simp at hy
           have : 1 < y := by linarith
           have : 0 < log y := log_pos this
           gcongr; exact E₁p.ge (by linarith)
-        _ = _ := integ_div_mul_log_sq (-2 - E₁) hx
+        _ = _ := zz0c (-2 - E₁) hx
       grw [this]
       grind
     grw [E₁p.ge (by linarith)]
     have : ∫ t in Set.Ioi x, E₁p t / (t * log t^2) ≤ (log 4 + 4) / log x := calc
         _ ≤ ∫ t in Set.Ioi x, (log 4 + 4) / (t * log t^2) := by
           apply MeasureTheory.setIntegral_mono_on (integrable_E₁p_div_mul_log_sq hx)
-            (integrable_const_div_mul_log_sq (log 4 + 4) hx) (by measurability)
+            (zz01 (log 4 + 4) hx) (by measurability)
           intro y hy; simp at hy
           have : 1 < y := by linarith
           have : 0 < log y := log_pos this
           gcongr; exact E₁p.le (by linarith)
-        _ = _ := integ_div_mul_log_sq (log 4 + 4) hx
+        _ = _ := zz0c (log 4 + 4) hx
     grw [this]
     grind
 
@@ -2759,9 +2759,9 @@ theorem E₂p.bound : E₂p =O[atTop] (fun x ↦ 1 / log x) := by
     have : 0 < log x := by apply log_pos; linarith
     grind [abs_of_pos this]
 
-theorem E₂p.bound' : E₂p =o[atTop] (fun _ ↦ (1:ℝ)) := E₂p.bound.trans_isLittleO inv_log_eq_o_one
+theorem E₂p.bound' : E₂p =o[atTop] (fun _ ↦ (1:ℝ)) := E₂p.bound.trans_isLittleO zz58
 
-lemma HasSum_log_one_sub_one_div_prime {p : ℕ} (hp : p.Prime) :
+lemma zz0x {p : ℕ} (hp : p.Prime) :
     HasSum (fun n : ℕ ↦ (-1 : ℝ) / (( n + 1) * p ^ (n + 1))) (log (1 - 1 / p)) := by
   convert! Real.hasSum_pow_div_log_of_abs_lt_one (x := 1 / p) _|>.neg using 1
   · ext
@@ -2836,7 +2836,7 @@ lemma tsum_M_eq_f_eq_tsum :
     tsum_primes_eq_tsum_ite (fun p ↦ ∑' (k : ℕ), M_eq_f (p ^ (k + 2))), ← tsum_neg]
   refine tsum_congr fun n ↦ ?_
   split_ifs with hn
-  · rw [← HasSum_log_one_sub_one_div_prime hn|>.tsum_eq, HasSum_log_one_sub_one_div_prime hn|>.summable.tsum_eq_zero_add]
+  · rw [← zz0x hn|>.tsum_eq, zz0x hn|>.summable.tsum_eq_zero_add]
     simp only [ite_not, Nat.cast_pow, log_pow, Nat.cast_add, Nat.cast_ofNat, CharP.cast_eq_zero,
       zero_add, pow_one, one_mul, Nat.cast_one, one_div]
     trans -∑' (k : ℕ), (1 : ℝ) / ((k + 2) * n ^ (k + 2))
@@ -2860,7 +2860,7 @@ theorem M.eq : M = γ + ∑' p : ℕ, if p.Prime then log (1 - 1 / p) + 1 / p el
 
 noncomputable def E₃ (x : ℝ) : ℝ := ∑ p ∈ Ioc 0 ⌊ x ⌋₊ with p.Prime, log (1 - (1:ℝ) / p) + log (log x) + eulerMascheroniConstant
 
-theorem prod_one_minus_div_prime_eq {x : ℝ} (hx : 1 < x) :
+theorem zz6f {x : ℝ} (hx : 1 < x) :
     ∏ p ∈ Ioc 0 ⌊x⌋₊ with p.Prime, (1 - (1 : ℝ) / p) =
       exp (-eulerMascheroniConstant) * exp (E₃ x) / log x := by
   have hlog : 0 < log x := log_pos hx
@@ -2986,7 +2986,7 @@ theorem E₃.bound : E₃ =O[atTop] (fun x ↦ 1 / log x) := by
     have : 0 < 1 / log x := by positivity
     grind [abs_of_pos this]
 
-theorem E₃.bound' : E₃ =o[atTop] (fun _ ↦ (1:ℝ)) := E₃.bound.trans_isLittleO inv_log_eq_o_one
+theorem E₃.bound' : E₃ =o[atTop] (fun _ ↦ (1:ℝ)) := E₃.bound.trans_isLittleO zz58
 
 end Mertens
 end
@@ -3006,7 +3006,7 @@ noncomputable def primeReciprocalSum (x : ℝ) : ℝ :=
 noncomputable def survivalProduct (x : ℝ) : ℝ :=
   ∏ p ∈ primesUpToReal x, (1 - (1 : ℝ) / p)
 
-theorem survivalProduct_pos (x : ℝ) : 0 < survivalProduct x := by
+theorem zz0h (x : ℝ) : 0 < survivalProduct x := by
   unfold survivalProduct
   apply Finset.prod_pos
   intro p hp
@@ -3015,10 +3015,10 @@ theorem survivalProduct_pos (x : ℝ) : 0 < survivalProduct x := by
   have hp1 : (1 : ℝ) < p := by exact_mod_cast hprime.one_lt
   exact sub_pos.mpr ((div_lt_one hp0).mpr hp1)
 
-theorem survivalProduct_formula {x : ℝ} (hx : 1 < x) :
+theorem zz12 {x : ℝ} (hx : 1 < x) :
     survivalProduct x = Real.exp (-Real.eulerMascheroniConstant) *
       Real.exp (Mertens.E₃ x) / Real.log x := by
-  exact Mertens.prod_one_minus_div_prime_eq hx
+  exact Mertens.zz6f hx
 
 end Erdos676
 end
@@ -3098,13 +3098,13 @@ noncomputable def bernoulliWeight {ι : Type*} [DecidableEq ι]
     (s t : Finset ι) (g : ι → ℝ) : ℝ :=
   (∏ i ∈ t, g i) * ∏ i ∈ s \ t, (1 - g i)
 
-theorem sum_bernoulliWeight {ι : Type*} [DecidableEq ι]
+theorem zz2f {ι : Type*} [DecidableEq ι]
     (s : Finset ι) (g : ι → ℝ) :
     ∑ t ∈ s.powerset, bernoulliWeight s t g = 1 := by
   have h := Finset.prod_add g (fun i => 1 - g i) s
   simpa [bernoulliWeight] using h.symm
 
-theorem bernoulliWeight_nonneg {ι : Type*} [DecidableEq ι]
+theorem zz3y {ι : Type*} [DecidableEq ι]
     (s t : Finset ι) (g : ι → ℝ) (ht : t ⊆ s)
     (hg0 : ∀ i ∈ s, 0 ≤ g i) (hg1 : ∀ i ∈ s, g i ≤ 1) :
     0 ≤ bernoulliWeight s t g := by
@@ -3113,7 +3113,7 @@ theorem bernoulliWeight_nonneg {ι : Type*} [DecidableEq ι]
     (Finset.prod_nonneg fun i hi => sub_nonneg.mpr (hg1 i (Finset.mem_sdiff.mp hi).1))
 
 
-theorem weighted_square_tail_bound {ι : Type*} [DecidableEq ι]
+theorem zz6x {ι : Type*} [DecidableEq ι]
     (s : Finset ι) (w value : ι → ℝ) (R : ℝ) (hR : 0 ≤ R)
     (hw : ∀ i ∈ s, 0 ≤ w i) :
     (∑ i ∈ s with R < value i, w i) * R ^ 2 ≤
@@ -3138,7 +3138,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem bernoulliWeight_factorization {ι : Type*} [DecidableEq ι]
+theorem zz57 {ι : Type*} [DecidableEq ι]
     (s t : Finset ι) (g : ι → ℝ) (ht : t ⊆ s)
     (hg : ∀ i ∈ s, g i ≠ 1) :
     bernoulliWeight s t g =
@@ -3152,7 +3152,7 @@ theorem bernoulliWeight_factorization {ι : Type*} [DecidableEq ι]
   field_simp
 
 
-theorem truncated_sieve_normalization {ι : Type*} [DecidableEq ι]
+theorem zz4s {ι : Type*} [DecidableEq ι]
     (s : Finset ι) (g : ι → ℝ) (keep : Finset ι → Prop) [DecidablePred keep]
     (hg : ∀ i ∈ s, g i ≠ 1) :
     (∑ t ∈ s.powerset with keep t, ∏ i ∈ t, g i / (1 - g i)) *
@@ -3161,7 +3161,7 @@ theorem truncated_sieve_normalization {ι : Type*} [DecidableEq ι]
   rw [Finset.sum_mul]
   apply Finset.sum_congr rfl
   intro t ht
-  rw [bernoulliWeight_factorization s t g
+  rw [zz57 s t g
     (Finset.mem_powerset.mp (Finset.mem_filter.mp ht).1) hg]
   ring
 
@@ -3174,10 +3174,10 @@ theorem bernoulli_truncation_bound {ι : Type*} [DecidableEq ι]
   classical
   have htotal := Finset.sum_filter_add_sum_filter_not s.powerset
     (fun t => value t ≤ R) (fun t => bernoulliWeight s t g)
-  rw [sum_bernoulliWeight] at htotal
+  rw [zz2f] at htotal
   simp only [not_le] at htotal
-  have ht := weighted_square_tail_bound s.powerset (fun t => bernoulliWeight s t g)
-    value R hR (fun t ht => bernoulliWeight_nonneg s t g
+  have ht := zz6x s.powerset (fun t => bernoulliWeight s t g)
+    value R hR (fun t ht => zz3y s t g
       (Finset.mem_powerset.mp ht) hg0 hg1)
   nlinarith
 
@@ -3189,7 +3189,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem bernoulliWeight_insert_absent {ι : Type*} [DecidableEq ι]
+theorem zz56 {ι : Type*} [DecidableEq ι]
     (s t : Finset ι) (g : ι → ℝ) (i : ι) (hi : i ∉ s) (ht : t ⊆ s) :
     bernoulliWeight (insert i s) t g = (1 - g i) * bernoulliWeight s t g := by
   have hit : i ∉ t := fun h => hi (ht h)
@@ -3198,7 +3198,7 @@ theorem bernoulliWeight_insert_absent {ι : Type*} [DecidableEq ι]
   rw [Finset.insert_sdiff_of_notMem _ hit, Finset.prod_insert hisdiff]
   ring
 
-theorem bernoulliWeight_insert_present {ι : Type*} [DecidableEq ι]
+theorem zz4m {ι : Type*} [DecidableEq ι]
     (s t : Finset ι) (g : ι → ℝ) (i : ι) (hi : i ∉ s) (ht : t ⊆ s) :
     bernoulliWeight (insert i s) (insert i t) g = g i * bernoulliWeight s t g := by
   have hit : i ∉ t := fun h => hi (ht h)
@@ -3206,7 +3206,7 @@ theorem bernoulliWeight_insert_present {ι : Type*} [DecidableEq ι]
     Finset.sdiff_insert_of_notMem hi, Finset.prod_insert hit]
   ring
 
-theorem bernoulli_expectation_insert {ι : Type*} [DecidableEq ι]
+theorem zz1h {ι : Type*} [DecidableEq ι]
     (s : Finset ι) (g : ι → ℝ) (F : Finset ι → ℝ) (i : ι) (hi : i ∉ s) :
     (∑ t ∈ (insert i s).powerset, bernoulliWeight (insert i s) t g * F t) =
       (1 - g i) * (∑ t ∈ s.powerset, bernoulliWeight s t g * F t) +
@@ -3215,11 +3215,11 @@ theorem bernoulli_expectation_insert {ι : Type*} [DecidableEq ι]
   congr 1
   · apply Finset.sum_congr rfl
     intro t ht
-    rw [bernoulliWeight_insert_absent s t g i hi (Finset.mem_powerset.mp ht)]
+    rw [zz56 s t g i hi (Finset.mem_powerset.mp ht)]
     ring
   · apply Finset.sum_congr rfl
     intro t ht
-    rw [bernoulliWeight_insert_present s t g i hi (Finset.mem_powerset.mp ht)]
+    rw [zz4m s t g i hi (Finset.mem_powerset.mp ht)]
     ring
 
 theorem bernoulli_first_moment {ι : Type*} [DecidableEq ι]
@@ -3229,7 +3229,7 @@ theorem bernoulli_first_moment {ι : Type*} [DecidableEq ι]
   induction s using Finset.induction_on with
   | empty => simp [bernoulliWeight]
   | @insert i s hi ih =>
-      rw [bernoulli_expectation_insert s g _ i hi]
+      rw [zz1h s g _ i hi]
       have hshift : (∑ t ∈ s.powerset, bernoulliWeight s t g * (∑ j ∈ insert i t, f j)) =
           f i + (∑ j ∈ s, g j * f j) := by
         calc
@@ -3240,7 +3240,7 @@ theorem bernoulli_first_moment {ι : Type*} [DecidableEq ι]
             rw [Finset.sum_insert (fun h => hi (Finset.mem_powerset.mp ht h))]
           _ = f i + (∑ j ∈ s, g j * f j) := by
             simp only [mul_add, Finset.sum_add_distrib, ← Finset.sum_mul,
-              sum_bernoulliWeight, one_mul, ih]
+              zz2f, one_mul, ih]
       rw [ih, hshift, Finset.sum_insert hi]
       ring
 
@@ -3251,7 +3251,7 @@ theorem bernoulli_second_moment {ι : Type*} [DecidableEq ι]
   induction s using Finset.induction_on with
   | empty => simp [bernoulliWeight]
   | @insert i s hi ih =>
-      rw [bernoulli_expectation_insert s g _ i hi]
+      rw [zz1h s g _ i hi]
       have hshift : (∑ t ∈ s.powerset, bernoulliWeight s t g *
           (∑ j ∈ insert i t, f j) ^ 2) =
           (∑ t ∈ s.powerset, bernoulliWeight s t g * (∑ j ∈ t, f j) ^ 2) +
@@ -3267,7 +3267,7 @@ theorem bernoulli_second_moment {ι : Type*} [DecidableEq ι]
             ring
           _ = _ := by
             simp only [Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.mul_sum,
-              sum_bernoulliWeight, one_mul, bernoulli_first_moment]
+              zz2f, one_mul, bernoulli_first_moment]
       rw [hshift, ih, Finset.sum_insert hi, Finset.sum_insert hi]
       ring
 
@@ -3293,7 +3293,7 @@ namespace Erdos676
 
 theorem prime_log_reciprocal_upper {z : ℝ} (hz : 1 ≤ z) :
     (∑ p ∈ primesUpToReal z, Real.log p / p) ≤ Real.log z + (Real.log 4 + 4) := by
-  have h := (abs_le.mp (Mertens.sum_log_prime_div_eq_log hz)).2
+  have h := (abs_le.mp (Mertens.zz2i hz)).2
   change (∑ p ∈ primesUpToReal z, Real.log p / p) - Real.log z ≤ Real.log 4 + 4 at h
   linarith
 
@@ -3409,7 +3409,7 @@ theorem bernoulli_product_split {P : Type*} [DecidableEq P]
   rw [← Finset.prod_sdiff ht, hleft, hright]
   ring
 
-theorem bernoulli_product_expectation {P : Type*} [DecidableEq P]
+theorem zz0l {P : Type*} [DecidableEq P]
     (s : Finset P) (g a b : P → ℝ) :
     (∑ t ∈ s.powerset, bernoulliWeight s t g *
       (∏ p ∈ s, if p ∈ t then a p else b p)) =
@@ -3425,7 +3425,7 @@ noncomputable def bernoulliBasis {P : Type*} [Fintype P] [DecidableEq P]
     (g : P → ℝ) (r t : Finset P) : ℝ :=
   ∏ p : P, if p ∈ t then (if p ∈ r then 1 - 1 / g p else 1) else 1
 
-theorem bernoulliBasis_product_expectation {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz2u {P : Type*} [Fintype P] [DecidableEq P]
     (g : P → ℝ) (r u : Finset P) :
     (∑ t : Finset P, bernoulliWeight Finset.univ t g * bernoulliBasis g r t *
       bernoulliBasis g u t) =
@@ -3449,7 +3449,7 @@ theorem bernoulliBasis_product_expectation {P : Type*} [Fintype P] [DecidableEq 
       ring
     _ = _ := by
       simpa only [Finset.powerset_univ, mul_one] using
-        bernoulli_product_expectation Finset.univ g
+        zz0l Finset.univ g
           (fun p => (if p ∈ r then 1 - 1 / g p else 1) *
             (if p ∈ u then 1 - 1 / g p else 1)) (fun _ => 1)
 
@@ -3461,12 +3461,12 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem bernoulliBasis_orthogonal {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz0w {P : Type*} [Fintype P] [DecidableEq P]
     (g : P → ℝ) (hg : ∀ p, g p ≠ 0) (r u : Finset P) :
     (∑ t : Finset P, bernoulliWeight Finset.univ t g * bernoulliBasis g r t *
       bernoulliBasis g u t) =
       if r = u then ∏ p ∈ r, (1 - g p) / g p else 0 := by
-  rw [bernoulliBasis_product_expectation]
+  rw [zz2u]
   by_cases hru : r = u
   · subst u
     simp only [ite_true]
@@ -3496,7 +3496,7 @@ theorem bernoulliBasis_orthogonal {P : Type*} [Fintype P] [DecidableEq P]
       field_simp [hg p]
       ring
 
-theorem weighted_square_expansion {A B : Type*}
+theorem zz0i {A B : Type*}
     (S : Finset A) (T : Finset B) (weight : B → ℝ) (basis : A → B → ℝ)
     (coefficient : A → ℝ) :
     (∑ t ∈ T, weight t * (∑ a ∈ S, coefficient a * basis a t) ^ 2) =
@@ -3524,14 +3524,14 @@ theorem weighted_square_expansion {A B : Type*}
       intro b _
       exact (Finset.mul_sum _ _ _).symm
 
-theorem weighted_orthogonal_square {A B : Type*} [DecidableEq A]
+theorem zz6y {A B : Type*} [DecidableEq A]
     (S : Finset A) (T : Finset B) (weight : B → ℝ) (basis : A → B → ℝ)
     (coefficient norm : A → ℝ)
     (horth : ∀ a ∈ S, ∀ b ∈ S,
       (∑ t ∈ T, weight t * basis a t * basis b t) = if a = b then norm a else 0) :
     (∑ t ∈ T, weight t * (∑ a ∈ S, coefficient a * basis a t) ^ 2) =
       ∑ a ∈ S, (coefficient a) ^ 2 * norm a := by
-  rw [weighted_square_expansion]
+  rw [zz0i]
   apply Finset.sum_congr rfl
   intro a ha
   rw [Finset.sum_eq_single a]
@@ -3564,7 +3564,7 @@ theorem selbergQ_nonneg {P : Type*} (g : P → ℝ) (r : Finset P)
     (hg0 : ∀ p, 0 ≤ g p) (hg1 : ∀ p, g p ≤ 1) : 0 ≤ selbergQ g r := by
   exact Finset.prod_nonneg (fun p _ => div_nonneg (hg0 p) (sub_nonneg.mpr (hg1 p)))
 
-theorem selbergNormalizer_pos {P : Type*} [DecidableEq P]
+theorem zz1n {P : Type*} [DecidableEq P]
     (T : Finset (Finset P)) (g : P → ℝ) (hEmpty : ∅ ∈ T)
     (hg0 : ∀ p, 0 ≤ g p) (hg1 : ∀ p, g p ≤ 1) :
     0 < selbergNormalizer T g := by
@@ -3582,18 +3582,18 @@ theorem selbergQ_mul_norm {P : Type*} (g : P → ℝ)
   intro p _
   field_simp [hg0 p, sub_ne_zero.mpr (Ne.symm (hg1 p))]
 
-theorem selbergMixture_second_moment {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz5q {P : Type*} [Fintype P] [DecidableEq P]
     (T : Finset (Finset P)) (g : P → ℝ)
     (hg0 : ∀ p, g p ≠ 0) (hg1 : ∀ p, g p ≠ 1)
     (hG : selbergNormalizer T g ≠ 0) :
     (∑ t : Finset P, bernoulliWeight Finset.univ t g * (selbergMixture T g t) ^ 2) =
       1 / selbergNormalizer T g := by
   unfold selbergMixture
-  rw [weighted_orthogonal_square T Finset.univ
+  rw [zz6y T Finset.univ
     (fun t => bernoulliWeight Finset.univ t g) (bernoulliBasis g)
     (fun r => selbergQ g r / selbergNormalizer T g)
     (fun r => ∏ p ∈ r, (1 - g p) / g p)
-    (fun r _ u _ => bernoulliBasis_orthogonal g hg0 r u)]
+    (fun r _ u _ => zz0w g hg0 r u)]
   calc
     _ = ∑ r ∈ T, selbergQ g r / (selbergNormalizer T g) ^ 2 := by
       apply Finset.sum_congr rfl
@@ -3622,7 +3622,7 @@ noncomputable def eventBasis {P N : Type*} (g : P → ℝ) (r : Finset P)
 noncomputable def basisCoefficient {P : Type*} (g : P → ℝ) (d : Finset P) : ℝ :=
   ∏ p ∈ d, (-1 / g p)
 
-theorem eventBasis_expansion {P N : Type*} [DecidableEq P]
+theorem zz5g {P N : Type*} [DecidableEq P]
     (g : P → ℝ) (r : Finset P) (E : P → N → Prop) (n : N) :
     eventBasis g r E n = ∑ d ∈ r.powerset, basisCoefficient g d * eventProduct E d n := by
   classical
@@ -3660,7 +3660,7 @@ theorem basisCoefficient_abs_sum {P : Type*} [DecidableEq P]
   simpa only [basisCoefficient, Finset.abs_prod, Finset.prod_const_one, mul_one,
     abs_div, abs_neg, abs_one, add_comm] using h.symm
 
-theorem basisCoefficient_abs_sum_le {P : Type*} [DecidableEq P]
+theorem zz6o {P : Type*} [DecidableEq P]
     (g size : P → ℝ) (r : Finset P)
     (hsize : ∀ p ∈ r, 2 ≤ size p) (hrecip : ∀ p ∈ r, |1 / g p| ≤ size p) :
     (∑ d ∈ r.powerset, |basisCoefficient g d|) ≤ (∏ p ∈ r, size p) ^ 2 := by
@@ -3681,7 +3681,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem bernoulli_event_mean {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz5h {P : Type*} [Fintype P] [DecidableEq P]
     (g : P → ℝ) (d : Finset P) :
     (∑ t : Finset P, bernoulliWeight Finset.univ t g *
       eventProduct (fun p u => p ∈ u) d t) = ∏ p ∈ d, g p := by
@@ -3713,14 +3713,14 @@ theorem bernoulli_event_mean {P : Type*} [Fintype P] [DecidableEq P]
       simp_rw [hproduct]
     _ = ∏ p : P, (g p * 1 + (1 - g p) * (if p ∈ d then 0 else 1)) := by
       simpa only [Finset.powerset_univ] using
-        bernoulli_product_expectation Finset.univ g (fun _ => 1) (fun p => if p ∈ d then 0 else 1)
+        zz0l Finset.univ g (fun _ => 1) (fun p => if p ∈ d then 0 else 1)
     _ = ∏ p ∈ d, g p := by
       conv_rhs => rw [← Finset.prod_ite_mem_eq]
       apply Finset.prod_congr rfl
       intro p _
       by_cases hp : p ∈ d <;> simp [hp]
 
-theorem eventBasis_inner_expansion {P N : Type*} [DecidableEq P]
+theorem zz1w {P N : Type*} [DecidableEq P]
     (I : Finset N) (g : P → ℝ) (r u : Finset P) (E : P → N → Prop) (w : N → ℝ) :
     (∑ n ∈ I, w n * eventBasis g r E n * eventBasis g u E n) =
       ∑ d ∈ r.powerset, ∑ e ∈ u.powerset,
@@ -3732,7 +3732,7 @@ theorem eventBasis_inner_expansion {P N : Type*} [DecidableEq P]
           (w n * eventProduct E (d ∪ e) n) := by
       apply Finset.sum_congr rfl
       intro n _
-      rw [eventBasis_expansion, eventBasis_expansion, Finset.mul_sum]
+      rw [zz5g, zz5g, Finset.mul_sum]
       simp only [Finset.sum_mul, Finset.mul_sum]
       rw [Finset.sum_comm]
       apply Finset.sum_congr rfl
@@ -3758,7 +3758,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem double_sum_error_bound {A B : Type*} (S : Finset A) (T : Finset B)
+theorem zz3x {A B : Type*} (S : Finset A) (T : Finset B)
     (a : A → ℝ) (b : B → ℝ) (C D : A → B → ℝ) (K : ℝ)
     (h : ∀ i ∈ S, ∀ j ∈ T, |C i j - D i j| ≤ K) :
     |(∑ i ∈ S, ∑ j ∈ T, a i * b j * C i j) -
@@ -3794,12 +3794,12 @@ theorem eventBasis_inner_error {P N : Type*} [Fintype P] [DecidableEq P]
       M * (if r = u then ∏ p ∈ r, (1 - g p) / g p else 0)| ≤
       (∑ d ∈ r.powerset, |basisCoefficient g d|) *
         (∑ e ∈ u.powerset, |basisCoefficient g e|) * K := by
-  have hmodel := eventBasis_inner_expansion Finset.univ g r u
+  have hmodel := zz1w Finset.univ g r u
     (fun p t => p ∈ t) (fun t => bernoulliWeight Finset.univ t g)
   simp only [eventBasis_pattern] at hmodel
-  rw [bernoulliBasis_orthogonal g hg r u] at hmodel
-  simp_rw [bernoulli_event_mean] at hmodel
-  have hactual := eventBasis_inner_expansion I g r u E (fun _ => 1)
+  rw [zz0w g hg r u] at hmodel
+  simp_rw [zz5h] at hmodel
+  have hactual := zz1w I g r u E (fun _ => 1)
   simp only [one_mul] at hactual
   rw [hactual, hmodel]
   have hscale : M * (∑ d ∈ r.powerset, ∑ e ∈ u.powerset,
@@ -3813,7 +3813,7 @@ theorem eventBasis_inner_error {P N : Type*} [Fintype P] [DecidableEq P]
     intro e _
     ring
   rw [hscale]
-  exact double_sum_error_bound r.powerset u.powerset (basisCoefficient g) (basisCoefficient g)
+  exact zz3x r.powerset u.powerset (basisCoefficient g) (basisCoefficient g)
     (fun d e => ∑ n ∈ I, eventProduct E (d ∪ e) n)
     (fun d e => M * ∏ p ∈ d ∪ e, g p) K happrox
 
@@ -3829,7 +3829,7 @@ noncomputable def eventMixture {P N : Type*}
     (T : Finset (Finset P)) (g : P → ℝ) (E : P → N → Prop) (n : N) : ℝ :=
   ∑ r ∈ T, (selbergQ g r / selbergNormalizer T g) * eventBasis g r E n
 
-theorem selberg_coefficient_sum {P : Type*} (T : Finset (Finset P)) (g : P → ℝ)
+theorem zz38 {P : Type*} (T : Finset (Finset P)) (g : P → ℝ)
     (hG : selbergNormalizer T g ≠ 0) :
     (∑ r ∈ T, selbergQ g r / selbergNormalizer T g) = 1 := by
   rw [← Finset.sum_div]
@@ -3841,7 +3841,7 @@ theorem eventMixture_of_avoids {P N : Type*}
   have hb (r : Finset P) : eventBasis g r E n = 1 := by
     simp [eventBasis, hn]
   simp only [eventMixture, hb, mul_one]
-  exact selberg_coefficient_sum T g hG
+  exact zz38 T g hG
 
 theorem selberg_model_quadratic {P : Type*} [Fintype P] [DecidableEq P]
     (T : Finset (Finset P)) (g : P → ℝ)
@@ -3849,28 +3849,28 @@ theorem selberg_model_quadratic {P : Type*} [Fintype P] [DecidableEq P]
     (∑ r ∈ T, ∑ u ∈ T, (selbergQ g r / selbergNormalizer T g) *
       (selbergQ g u / selbergNormalizer T g) *
         (if r = u then ∏ p ∈ r, (1 - g p) / g p else 0)) = 1 / selbergNormalizer T g := by
-  have h := weighted_square_expansion T Finset.univ
+  have h := zz0i T Finset.univ
     (fun t => bernoulliWeight Finset.univ t g) (bernoulliBasis g)
     (fun r => selbergQ g r / selbergNormalizer T g)
-  simp_rw [bernoulliBasis_orthogonal g hg0] at h
-  exact h.symm.trans (selbergMixture_second_moment T g hg0 hg1 hG)
+  simp_rw [zz0w g hg0] at h
+  exact h.symm.trans (zz5q T g hg0 hg1 hG)
 
-theorem eventMixture_second_moment_upper {P N : Type*} [Fintype P] [DecidableEq P]
+theorem zz3s {P N : Type*} [Fintype P] [DecidableEq P]
     (I : Finset N) (T : Finset (Finset P)) (g : P → ℝ) (E : P → N → Prop)
     (hEmpty : ∅ ∈ T) (hg0 : ∀ p, 0 < g p) (hg1 : ∀ p, g p < 1) (M D : ℝ)
     (happrox : ∀ r ∈ T, ∀ u ∈ T,
       |(∑ n ∈ I, eventBasis g r E n * eventBasis g u E n) -
         M * (if r = u then ∏ p ∈ r, (1 - g p) / g p else 0)| ≤ D) :
     (∑ n ∈ I, (eventMixture T g E n) ^ 2) ≤ M / selbergNormalizer T g + D := by
-  have hG : 0 < selbergNormalizer T g := selbergNormalizer_pos T g hEmpty
+  have hG : 0 < selbergNormalizer T g := zz1n T g hEmpty
     (fun p => (hg0 p).le) (fun p => (hg1 p).le)
   let c (r : Finset P) := selbergQ g r / selbergNormalizer T g
   have hc (r : Finset P) : 0 ≤ c r :=
     div_nonneg (selbergQ_nonneg g r (fun p => (hg0 p).le) (fun p => (hg1 p).le)) hG.le
   have hcsum : (∑ r ∈ T, |c r|) = 1 := by
     simp_rw [abs_of_nonneg (hc _)]
-    exact selberg_coefficient_sum T g (ne_of_gt hG)
-  have herror := double_sum_error_bound T T c c
+    exact zz38 T g (ne_of_gt hG)
+  have herror := zz3x T T c c
     (fun r u => ∑ n ∈ I, eventBasis g r E n * eventBasis g u E n)
     (fun r u => M * (if r = u then ∏ p ∈ r, (1 - g p) / g p else 0)) D happrox
   rw [hcsum, one_mul, one_mul] at herror
@@ -3891,14 +3891,14 @@ theorem eventMixture_second_moment_upper {P N : Type*} [Fintype P] [DecidableEq 
           (fun p => ne_of_lt (hg1 p)) (ne_of_gt hG)]
         ring
   rw [hmodel] at herror
-  have hactual := weighted_square_expansion T I (fun _ => 1)
+  have hactual := zz0i T I (fun _ => 1)
     (fun r n => eventBasis g r E n) c
   simp only [one_mul] at hactual
   change (∑ n ∈ I, (∑ r ∈ T, c r * eventBasis g r E n) ^ 2) ≤ _
   rw [hactual]
   linarith [(abs_le.mp herror).2]
 
-theorem selberg_avoidance_upper_from_inner {P N : Type*} [Fintype P] [DecidableEq P]
+theorem zz2q {P N : Type*} [Fintype P] [DecidableEq P]
     (I : Finset N) (T : Finset (Finset P)) (g : P → ℝ) (E : P → N → Prop)
     (hEmpty : ∅ ∈ T) (hg0 : ∀ p, 0 < g p) (hg1 : ∀ p, g p < 1) (M D : ℝ)
     (happrox : ∀ r ∈ T, ∀ u ∈ T,
@@ -3907,7 +3907,7 @@ theorem selberg_avoidance_upper_from_inner {P N : Type*} [Fintype P] [DecidableE
     (∑ n ∈ I, eventProduct (fun p n => ¬ E p n) Finset.univ n) ≤
       M / selbergNormalizer T g + D := by
   classical
-  have hG := selbergNormalizer_pos T g hEmpty (fun p => (hg0 p).le) (fun p => (hg1 p).le)
+  have hG := zz1n T g hEmpty (fun p => (hg0 p).le) (fun p => (hg1 p).le)
   calc
     _ ≤ ∑ n ∈ I, (eventMixture T g E n) ^ 2 := by
       apply Finset.sum_le_sum
@@ -3918,9 +3918,9 @@ theorem selberg_avoidance_upper_from_inner {P N : Type*} [Fintype P] [DecidableE
         rw [eventMixture_of_avoids T g E n (ne_of_gt hG) hn']
         norm_num
       · exact sq_nonneg _
-    _ ≤ _ := eventMixture_second_moment_upper I T g E hEmpty hg0 hg1 M D happrox
+    _ ≤ _ := zz3s I T g E hEmpty hg0 hg1 M D happrox
 
-theorem selberg_avoidance_upper_from_counts {P N : Type*} [Fintype P] [DecidableEq P]
+theorem zz2d {P N : Type*} [Fintype P] [DecidableEq P]
     (I : Finset N) (T : Finset (Finset P)) (g : P → ℝ) (E : P → N → Prop)
     (hEmpty : ∅ ∈ T) (hg0 : ∀ p, 0 < g p) (hg1 : ∀ p, g p < 1)
     (M K L : ℝ) (hK : 0 ≤ K) (hL : 0 ≤ L)
@@ -3929,7 +3929,7 @@ theorem selberg_avoidance_upper_from_counts {P N : Type*} [Fintype P] [Decidable
       |(∑ n ∈ I, eventProduct E (d ∪ e) n) - M * (∏ p ∈ d ∪ e, g p)| ≤ K) :
     (∑ n ∈ I, eventProduct (fun p n => ¬ E p n) Finset.univ n) ≤
       M / selbergNormalizer T g + L ^ 2 * K := by
-  apply selberg_avoidance_upper_from_inner I T g E hEmpty hg0 hg1 M (L ^ 2 * K)
+  apply zz2q I T g E hEmpty hg0 hg1 M (L ^ 2 * K)
   intro r hr u hu
   have h := eventBasis_inner_error I g (fun p => ne_of_gt (hg0 p)) r u E M K
     (hcounts r hr u hu)
@@ -3967,12 +3967,12 @@ theorem nat_prod_subsets_union_le {P : Type*} [DecidableEq P]
   have hmul := Nat.mul_le_mul (hdprod.trans hr) (heprod.trans hu)
   simpa only [pow_two] using hunion.trans hmul
 
-theorem prime_size_coefficient_bound {P : Type*} [DecidableEq P]
+theorem zz5t {P : Type*} [DecidableEq P]
     (a : P → ℕ) (g : P → ℝ) (r : Finset P) (R : ℕ)
     (ha : ∀ p, 2 ≤ a p) (hg : ∀ p, |1 / g p| ≤ a p)
     (hr : (∏ p ∈ r, a p) ≤ R) :
     (∑ d ∈ r.powerset, |basisCoefficient g d|) ≤ (R : ℝ) ^ 2 := by
-  have h := basisCoefficient_abs_sum_le g (fun p => (a p : ℝ)) r
+  have h := zz6o g (fun p => (a p : ℝ)) r
     (fun p _ => by exact_mod_cast ha p) (fun p _ => hg p)
   have hprod : (∏ p ∈ r, (a p : ℝ)) ≤ R := by exact_mod_cast hr
   have hprod0 : 0 ≤ ∏ p ∈ r, (a p : ℝ) := Finset.prod_nonneg (fun p _ => Nat.cast_nonneg _)
@@ -3995,7 +3995,7 @@ def residueEvent {P : Type*} (a : P → ℕ)
     (A : ∀ p, Finset (ZMod ((a p) ^ 2))) (S : ℕ) (p : P) (n : ℕ) : Prop :=
   ((S + n : ℕ) : ZMod ((a p) ^ 2)) ∈ A p
 
-theorem residueDensity_bounds {P : Type*} (a : P → ℕ)
+theorem zz1o {P : Type*} (a : P → ℕ)
     (A : ∀ p, Finset (ZMod ((a p) ^ 2))) (p : P)
     (ha : 0 < a p) (hmin : a p ≤ (A p).card) (hmax : (A p).card < (a p) ^ 2) :
     0 < residueDensity a A p ∧ residueDensity a A p < 1 ∧
@@ -4011,7 +4011,7 @@ theorem residueDensity_bounds {P : Type*} (a : P → ℕ)
   apply (div_le_iff₀ hc).mpr
   nlinarith
 
-theorem residueEvent_count_error {P : Type*} [DecidableEq P]
+theorem zz2l {P : Type*} [DecidableEq P]
     (a : P → ℕ) (A : ∀ p, Finset (ZMod ((a p) ^ 2)))
     (ha : ∀ p, 0 < a p) (hc : Pairwise (fun p q => ((a p) ^ 2).Coprime ((a q) ^ 2)))
     (d : Finset P) (S N : ℕ) :
@@ -4024,7 +4024,7 @@ theorem residueEvent_count_error {P : Type*} [DecidableEq P]
   have hd : Pairwise (fun p q : d => (m p).Coprime (m q)) := by
     intro p q hpq
     exact hc (Subtype.coe_ne_coe.mpr hpq)
-  have h := residueCondition_interval_error m B hm hd S N
+  have h := zz43 m B hm hd S N
   have hp (n : ℕ) : residueCondition m B (S + n) ↔
       ∀ p ∈ d, residueEvent a A S p n := by
     constructor
@@ -4056,19 +4056,19 @@ noncomputable def sieveSubsets {P : Type*} [Fintype P] [DecidableEq P]
   Finset.univ.filter (fun r => (∏ p ∈ r, a p) ≤ R)
 
 
-theorem square_residue_sieve_upper {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz71 {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) (A : ∀ p, Finset (ZMod ((a p) ^ 2)))
     (ha : ∀ p, 2 ≤ a p) (hc : Pairwise (fun p q => ((a p) ^ 2).Coprime ((a q) ^ 2)))
     (hmin : ∀ p, a p ≤ (A p).card) (hmax : ∀ p, (A p).card < (a p) ^ 2)
     (R S N : ℕ) (hR : 1 ≤ R) :
     (∑ n ∈ Finset.range N, eventProduct (fun p n => ¬ residueEvent a A S p n) Finset.univ n) ≤
       (N : ℝ) / selbergNormalizer (sieveSubsets a R) (residueDensity a A) + (R : ℝ) ^ 8 := by
-  have hb (p : P) := residueDensity_bounds a A p (by have := ha p; omega) (hmin p) (hmax p)
+  have hb (p : P) := zz1o a A p (by have := ha p; omega) (hmin p) (hmax p)
   have hEmpty : ∅ ∈ sieveSubsets a R := by simp [sieveSubsets, hR]
   have hcoef : ∀ r ∈ sieveSubsets a R,
       (∑ d ∈ r.powerset, |basisCoefficient (residueDensity a A) d|) ≤ (R : ℝ) ^ 2 := by
     intro r hr
-    exact prime_size_coefficient_bound a (residueDensity a A) r R ha (fun p => (hb p).2.2)
+    exact zz5t a (residueDensity a A) r R ha (fun p => (hb p).2.2)
       (Finset.mem_filter.mp hr).2
   have hcounts : ∀ r ∈ sieveSubsets a R, ∀ u ∈ sieveSubsets a R,
       ∀ d ∈ r.powerset, ∀ e ∈ u.powerset,
@@ -4086,8 +4086,8 @@ theorem square_residue_sieve_upper {P : Type*} [Fintype P] [DecidableEq P]
         _ ≤ (R ^ 2) ^ 2 := Nat.pow_le_pow_left hprod 2
         _ = R ^ 4 := by ring
     have hcard' : (∏ p ∈ d ∪ e, ((A p).card : ℝ)) ≤ (R : ℝ) ^ 4 := by exact_mod_cast hcard
-    exact (residueEvent_count_error a A (fun p => by have := ha p; omega) hc (d ∪ e) S N).trans hcard'
-  have h := selberg_avoidance_upper_from_counts (Finset.range N) (sieveSubsets a R)
+    exact (zz2l a A (fun p => by have := ha p; omega) hc (d ∪ e) S N).trans hcard'
+  have h := zz2d (Finset.range N) (sieveSubsets a R)
     (residueDensity a A) (residueEvent a A S) hEmpty (fun p => (hb p).1)
     (fun p => (hb p).2.1) (N : ℝ) ((R : ℝ) ^ 4) ((R : ℝ) ^ 2)
     (by positivity) (sq_nonneg _) hcoef hcounts
@@ -4101,7 +4101,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem reciprocal_bound_of_relative_loss {G V e : ℝ}
+theorem zz2y {G V e : ℝ}
     (hG : 0 < G) (he : 0 ≤ e) (hehalf : e ≤ 1 / 2)
     (hbound : 1 - e ≤ G * V) :
     1 / G ≤ (1 + 2 * e) * V := by
@@ -4126,7 +4126,7 @@ theorem inverse_normalizer_bound {G V R L : ℝ}
     have hdiv := (le_div_iff₀ hR2).mpr htail
     rw [← hratio] at hdiv
     linarith
-  have h := reciprocal_bound_of_relative_loss hG he0 hehalf hbound
+  have h := zz2y hG he0 hehalf hbound
   convert h using 1 <;> first | rfl | ring
 
 end Erdos676
@@ -4150,15 +4150,15 @@ theorem product_le_iff_sum_log_le {P : Type*} (a : P → ℕ) (ha : ∀ p, 0 < a
   have hR' : (0 : ℝ) < R := by exact_mod_cast hR
   rw [← log_nat_product a ha r, Real.log_le_log_iff hp hR', Nat.cast_le]
 
-theorem selbergNormalizer_bernoulli_probability {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz1k {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) (R : ℕ) (g : P → ℝ) (hg : ∀ p, g p ≠ 1) :
     selbergNormalizer (sieveSubsets a R) g * (∏ p : P, (1 - g p)) =
       ∑ r ∈ sieveSubsets a R, bernoulliWeight Finset.univ r g := by
-  have h := truncated_sieve_normalization (Finset.univ : Finset P) g
+  have h := zz4s (Finset.univ : Finset P) g
     (fun r => (∏ p ∈ r, a p) ≤ R) (fun p _ => hg p)
   simpa only [Finset.powerset_univ, selbergNormalizer, sieveSubsets, selbergQ] using h
 
-theorem selbergNormalizer_log_tail {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz77 {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) (ha : ∀ p, 0 < a p) (R : ℕ) (hR : 1 ≤ R) (g : P → ℝ)
     (hg0 : ∀ p, 0 ≤ g p) (hg1 : ∀ p, g p < 1) :
     (1 - selbergNormalizer (sieveSubsets a R) g * (∏ p : P, (1 - g p))) * (Real.log R) ^ 2 ≤
@@ -4174,10 +4174,10 @@ theorem selbergNormalizer_log_tail {P : Type*} [Fintype P] [DecidableEq P]
     simp only [Finset.powerset_univ, sieveSubsets, Finset.mem_filter,
       Finset.mem_univ, true_and]
     exact (product_le_iff_sum_log_le a ha r (by omega)).symm
-  rw [hfilter, ← selbergNormalizer_bernoulli_probability a R g (fun p => ne_of_lt (hg1 p))] at htail
+  rw [hfilter, ← zz1k a R g (fun p => ne_of_lt (hg1 p))] at htail
   exact htail.trans (bernoulli_second_moment_le Finset.univ g (fun p => Real.log (a p)))
 
-theorem square_residue_sieve_moment_bound {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz2v {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) (A : ∀ p, Finset (ZMod ((a p) ^ 2)))
     (ha : ∀ p, 2 ≤ a p) (hc : Pairwise (fun p q => ((a p) ^ 2).Coprime ((a q) ^ 2)))
     (hmin : ∀ p, a p ≤ (A p).card) (hmax : ∀ p, (A p).card < (a p) ^ 2)
@@ -4188,16 +4188,16 @@ theorem square_residue_sieve_moment_bound {P : Type*} [Fintype P] [DecidableEq P
     (∑ n ∈ Finset.range N, eventProduct (fun p n => ¬ residueEvent a A S p n) Finset.univ n) ≤
       (1 + 40 * (L / Real.log R) ^ 2) * N *
         (∏ p : P, (1 - residueDensity a A p)) + (R : ℝ) ^ 8 := by
-  have hb (p : P) := residueDensity_bounds a A p (by have := ha p; omega) (hmin p) (hmax p)
+  have hb (p : P) := zz1o a A p (by have := ha p; omega) (hmin p) (hmax p)
   have hEmpty : ∅ ∈ sieveSubsets a R := by simp [sieveSubsets]; omega
-  have hG := selbergNormalizer_pos (sieveSubsets a R) (residueDensity a A) hEmpty
+  have hG := zz1n (sieveSubsets a R) (residueDensity a A) hEmpty
     (fun p => (hb p).1.le) (fun p => (hb p).2.1.le)
   have hlogR : 0 < Real.log (R : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < R))
-  have htail := selbergNormalizer_log_tail a (fun p => by have := ha p; omega) R
+  have htail := zz77 a (fun p => by have := ha p; omega) R
     (by omega) (residueDensity a A) (fun p => (hb p).1.le) (fun p => (hb p).2.1)
   have hinverse := inverse_normalizer_bound hG hlogR hsmall (htail.trans hmoment)
   have hmain := mul_le_mul_of_nonneg_left hinverse (Nat.cast_nonneg N)
-  have hsieve := square_residue_sieve_upper a A ha hc hmin hmax R S N (by omega)
+  have hsieve := zz71 a A ha hc hmin hmax R S N (by omega)
   calc
     _ ≤ (N : ℝ) / selbergNormalizer (sieveSubsets a R) (residueDensity a A) + (R : ℝ) ^ 8 := hsieve
     _ ≤ _ := by
@@ -4216,7 +4216,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem prime_square_sieve_upper_strict {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz44 {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) (hinj : Function.Injective a) (hprime : ∀ p, (a p).Prime)
     (A : ∀ p, Finset (ZMod ((a p) ^ 2)))
     (hmin : ∀ p, a p ≤ (A p).card) (hmax : ∀ p, (A p).card < (a p) ^ 2)
@@ -4227,7 +4227,7 @@ theorem prime_square_sieve_upper_strict {P : Type*} [Fintype P] [DecidableEq P]
     (∑ n ∈ Finset.range N, eventProduct (fun p n => ¬ residueEvent a A S p n) Finset.univ n) ≤
       (1 + 40 * (Real.log z / Real.log R) ^ 2) * N *
         (∏ p : P, (1 - residueDensity a A p)) + (R : ℝ) ^ 8 := by
-  have hb (p : P) := residueDensity_bounds a A p (hprime p).pos (hmin p) (hmax p)
+  have hb (p : P) := zz1o a A p (hprime p).pos (hmin p) (hmax p)
   have hg (p : P) : residueDensity a A p ≤ 2 / a p := by
     have hap : (0 : ℝ) < a p := by exact_mod_cast (hprime p).pos
     have hcard' : ((A p).card : ℝ) ≤ 2 * a p := by exact_mod_cast hcard p
@@ -4242,7 +4242,7 @@ theorem prime_square_sieve_upper_strict {P : Type*} [Fintype P] [DecidableEq P]
     intro p q hpq
     exact ((Nat.coprime_primes (hprime p) (hprime q)).mpr
       (fun heq => hpq (hinj heq))).pow 2 2
-  exact square_residue_sieve_moment_bound a A (fun p => (hprime p).two_le) hc
+  exact zz2v a A (fun p => (hprime p).two_le) hc
     hmin hmax R S N hR (Real.log z) hmoment hsmall
 
 
@@ -4258,7 +4258,7 @@ theorem prime_square_sieve_upper {P : Type*} [Fintype P] [DecidableEq P]
         (∏ p : P, (1 - residueDensity a A p)) + (R : ℝ) ^ 8 := by
   classical
   by_cases hstrict : ∀ p, (A p).card < (a p) ^ 2
-  · exact prime_square_sieve_upper_strict a hinj hprime A hmin hstrict hcard
+  · exact zz44 a hinj hprime A hmin hstrict hcard
       R S N hR z hz hle hlarge hsmall
   · obtain ⟨p, hp⟩ := not_forall.mp hstrict
     let : NeZero (a p) := ⟨(hprime p).ne_zero⟩
@@ -4307,9 +4307,9 @@ theorem two_shift_sieve_upper {P : Type*} [Fintype P] [DecidableEq P]
   have hmin (p : P) : a p ≤ (A p).card := by
     have h : (smallResidues (a p)).card ≤ (A p).card :=
       Finset.card_le_card Finset.subset_union_left
-    rwa [smallResidues_card (a p) (hprime p).one_lt.le] at h
+    rwa [zz05 (a p) (hprime p).one_lt.le] at h
   have hcard (p : P) : (A p).card ≤ 2 * a p := by
-    have h := twoPositionResidues_card (a p) (hprime p).one_lt.le (k : ZMod ((a p) ^ 2))
+    have h := zz2h (a p) (hprime p).one_lt.le (k : ZMod ((a p) ^ 2))
     dsimp [A]
     omega
   have h := prime_square_sieve_upper a hinj hprime A hmin hcard R S N hR z hz hle hlarge hsmall
@@ -4326,11 +4326,11 @@ namespace Erdos676
 def alternatingChoose (K m : ℕ) : ℤ :=
   ∑ i ∈ Finset.range (m + 1), (-1) ^ i * (K.choose i : ℤ)
 
-theorem alternatingChoose_succ (K m : ℕ) :
+theorem zz40 (K m : ℕ) :
     alternatingChoose (K + 1) m = (-1) ^ m * (K.choose m : ℤ) := by
   exact Int.alternating_sum_range_choose_eq_choose
 
-theorem alternatingChoose_zero (m : ℕ) : alternatingChoose 0 m = 1 := by
+theorem zz3z (m : ℕ) : alternatingChoose 0 m = 1 := by
   induction m with
   | zero => simp [alternatingChoose]
   | succ m ih =>
@@ -4338,20 +4338,20 @@ theorem alternatingChoose_zero (m : ℕ) : alternatingChoose 0 m = 1 := by
       rw [Finset.sum_range_succ]
       simp [ih]
 
-theorem alternatingChoose_even_upper (K m : ℕ) (hm : Even m) :
+theorem zz65 (K m : ℕ) (hm : Even m) :
     (if K = 0 then (1 : ℤ) else 0) ≤ alternatingChoose K m := by
   cases K with
-  | zero => simp [alternatingChoose_zero]
+  | zero => simp [zz3z]
   | succ K =>
-      rw [alternatingChoose_succ, hm.neg_one_pow]
+      rw [zz40, hm.neg_one_pow]
       simp
 
-theorem alternatingChoose_odd_lower (K m : ℕ) (hm : Odd m) :
+theorem zz6q (K m : ℕ) (hm : Odd m) :
     alternatingChoose K m ≤ (if K = 0 then (1 : ℤ) else 0) := by
   cases K with
-  | zero => simp [alternatingChoose_zero]
+  | zero => simp [zz3z]
   | succ K =>
-      rw [alternatingChoose_succ, hm.neg_one_pow]
+      rw [zz40, hm.neg_one_pow]
       simp
 
 end Erdos676
@@ -4385,7 +4385,7 @@ noncomputable def bonferroniEvent {P N : Type*} [DecidableEq P]
   ∑ j ∈ Finset.range (k + 1), (-1 : ℝ) ^ j *
     (∑ d ∈ s.powersetCard j, eventProduct E d n)
 
-theorem bonferroniEvent_eq_alternatingChoose {P N : Type*} [DecidableEq P]
+theorem zz0m {P N : Type*} [DecidableEq P]
     (s : Finset P) (k : ℕ) (E : P → N → Prop) (n : N) :
     bonferroniEvent s k E n =
       (alternatingChoose ((@Finset.filter P (fun p => E p n) (Classical.decPred _) s).card) k : ℝ) := by
@@ -4394,7 +4394,7 @@ theorem bonferroniEvent_eq_alternatingChoose {P N : Type*} [DecidableEq P]
   push_cast
   rfl
 
-theorem eventAvoidance_eq_zero_count {P N : Type*} [DecidableEq P]
+theorem zz1g {P N : Type*} [DecidableEq P]
     (s : Finset P) (E : P → N → Prop) (n : N) :
     eventProduct (fun p n => ¬ E p n) s n =
       if (@Finset.filter P (fun p => E p n) (Classical.decPred _) s).card = 0 then (1 : ℝ) else 0 := by
@@ -4405,19 +4405,19 @@ theorem eventAvoidance_eq_zero_count {P N : Type*} [DecidableEq P]
   congr 1
   exact propext hz.symm
 
-theorem bonferroniEvent_even_upper {P N : Type*} [DecidableEq P]
+theorem zz1z {P N : Type*} [DecidableEq P]
     (s : Finset P) (k : ℕ) (E : P → N → Prop) (n : N) (hk : Even k) :
     eventProduct (fun p n => ¬ E p n) s n ≤ bonferroniEvent s k E n := by
   classical
-  rw [eventAvoidance_eq_zero_count, bonferroniEvent_eq_alternatingChoose]
-  exact_mod_cast alternatingChoose_even_upper ((s.filter (fun p => E p n)).card) k hk
+  rw [zz1g, zz0m]
+  exact_mod_cast zz65 ((s.filter (fun p => E p n)).card) k hk
 
 theorem bonferroniEvent_odd_lower {P N : Type*} [DecidableEq P]
     (s : Finset P) (k : ℕ) (E : P → N → Prop) (n : N) (hk : Odd k) :
     bonferroniEvent s k E n ≤ eventProduct (fun p n => ¬ E p n) s n := by
   classical
-  rw [eventAvoidance_eq_zero_count, bonferroniEvent_eq_alternatingChoose]
-  exact_mod_cast alternatingChoose_odd_lower ((s.filter (fun p => E p n)).card) k hk
+  rw [zz1g, zz0m]
+  exact_mod_cast zz6q ((s.filter (fun p => E p n)).card) k hk
 
 end Erdos676
 end
@@ -4427,7 +4427,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem weighted_sum_linearCombination {A B : Type*}
+theorem zz0z {A B : Type*}
     (S : Finset A) (T : Finset B) (weight : B → ℝ) (coefficient : A → ℝ) (f : A → B → ℝ) :
     (∑ t ∈ T, weight t * (∑ a ∈ S, coefficient a * f a t)) =
       ∑ a ∈ S, coefficient a * (∑ t ∈ T, weight t * f a t) := by
@@ -4470,7 +4470,7 @@ theorem bernoulli_avoidance_mean {P : Type*} [Fintype P] [DecidableEq P]
         (∏ p : P, if p ∈ t then (if p ∈ s then (0 : ℝ) else 1) else 1) := by simp_rw [hproduct]
     _ = ∏ p : P, (g p * (if p ∈ s then (0 : ℝ) else 1) + (1 - g p) * 1) := by
       simpa only [Finset.powerset_univ] using
-        bernoulli_product_expectation Finset.univ g (fun p => if p ∈ s then 0 else 1) (fun _ => 1)
+        zz0l Finset.univ g (fun p => if p ∈ s then 0 else 1) (fun _ => 1)
     _ = ∏ p ∈ s, (1 - g p) := by
       conv_rhs => rw [← Finset.prod_ite_mem_eq]
       apply Finset.prod_congr rfl
@@ -4480,12 +4480,12 @@ theorem bernoulli_avoidance_mean {P : Type*} [Fintype P] [DecidableEq P]
 noncomputable def bonferroniModel {P : Type*} (s : Finset P) (k : ℕ) (g : P → ℝ) : ℝ :=
   ∑ j ∈ Finset.range (k + 1), (-1 : ℝ) ^ j * (∑ d ∈ s.powersetCard j, ∏ p ∈ d, g p)
 
-theorem bonferroni_model_expectation {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz62 {P : Type*} [Fintype P] [DecidableEq P]
     (g : P → ℝ) (s : Finset P) (k : ℕ) :
     (∑ t : Finset P, bernoulliWeight Finset.univ t g *
       bonferroniEvent s k (fun p u => p ∈ u) t) = bonferroniModel s k g := by
   unfold bonferroniEvent bonferroniModel
-  rw [weighted_sum_linearCombination]
+  rw [zz0z]
   apply Finset.sum_congr rfl
   intro j _
   congr 1
@@ -4493,17 +4493,17 @@ theorem bonferroni_model_expectation {P : Type*} [Fintype P] [DecidableEq P]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro d _
-  exact bernoulli_event_mean g d
+  exact zz5h g d
 
-theorem bonferroniModel_even_upper {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz1y {P : Type*} [Fintype P] [DecidableEq P]
     (g : P → ℝ) (s : Finset P) (k : ℕ) (hk : Even k)
     (hg0 : ∀ p, 0 ≤ g p) (hg1 : ∀ p, g p ≤ 1) :
     (∏ p ∈ s, (1 - g p)) ≤ bonferroniModel s k g := by
-  rw [← bernoulli_avoidance_mean, ← bonferroni_model_expectation]
+  rw [← bernoulli_avoidance_mean, ← zz62]
   apply Finset.sum_le_sum
   intro t _
-  exact mul_le_mul_of_nonneg_left (bonferroniEvent_even_upper s k (fun p u => p ∈ u) t hk)
-    (bernoulliWeight_nonneg Finset.univ t g (Finset.subset_univ _)
+  exact mul_le_mul_of_nonneg_left (zz1z s k (fun p u => p ∈ u) t hk)
+    (zz3y Finset.univ t g (Finset.subset_univ _)
       (fun p _ => hg0 p) (fun p _ => hg1 p))
 
 theorem bonferroniModel_gap {P : Type*} (g : P → ℝ) (s : Finset P) (k : ℕ)
@@ -4525,7 +4525,7 @@ namespace Erdos676
 def bonferroniSupport {P : Type*} (s : Finset P) (k : ℕ) : Finset (Finset P) :=
   s.powerset.filter (fun d => d.card ≤ k)
 
-theorem truncated_card_sum {P R : Type*} [Semiring R] (s : Finset P) (k : ℕ)
+theorem zz3g {P R : Type*} [Semiring R] (s : Finset P) (k : ℕ)
     (c : ℕ → R) (f : Finset P → R) :
     (∑ j ∈ Finset.range (k + 1), c j * (∑ d ∈ s.powersetCard j, f d)) =
       ∑ d ∈ bonferroniSupport s k, c d.card * f d := by
@@ -4540,14 +4540,14 @@ theorem bonferroniEvent_expansion {P N : Type*} [DecidableEq P]
     (s : Finset P) (k : ℕ) (E : P → N → Prop) (n : N) :
     bonferroniEvent s k E n =
       ∑ d ∈ bonferroniSupport s k, (-1 : ℝ) ^ d.card * eventProduct E d n :=
-  truncated_card_sum s k (fun j => (-1 : ℝ) ^ j) (fun d => eventProduct E d n)
+  zz3g s k (fun j => (-1 : ℝ) ^ j) (fun d => eventProduct E d n)
 
 theorem bonferroniModel_expansion {P : Type*} (s : Finset P) (k : ℕ) (g : P → ℝ) :
     bonferroniModel s k g =
       ∑ d ∈ bonferroniSupport s k, (-1 : ℝ) ^ d.card * (∏ p ∈ d, g p) :=
-  truncated_card_sum s k (fun j => (-1 : ℝ) ^ j) (fun d => ∏ p ∈ d, g p)
+  zz3g s k (fun j => (-1 : ℝ) ^ j) (fun d => ∏ p ∈ d, g p)
 
-theorem eventProduct_biUnion {J P N : Type*} [DecidableEq J] [DecidableEq P]
+theorem zz5f {J P N : Type*} [DecidableEq J] [DecidableEq P]
     (s : Finset J) (d : J → Finset P) (E : P → N → Prop) (n : N) :
     eventProduct E (s.biUnion d) n = ∏ j ∈ s, eventProduct E (d j) n := by
   induction s using Finset.induction_on with
@@ -4563,7 +4563,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem disjoint_polynomial_transfer {J P N : Type*} [Fintype J] [DecidableEq J] [DecidableEq P]
+theorem zz60 {J P N : Type*} [Fintype J] [DecidableEq J] [DecidableEq P]
     (I : Finset N) (T : J → Finset (Finset P)) (c : J → Finset P → ℝ)
     (E : P → N → Prop) (g a : P → ℝ) (M : ℝ)
     (hdisjoint : ∀ i j, i ≠ j → ∀ d ∈ T i, ∀ e ∈ T j, Disjoint d e)
@@ -4587,7 +4587,7 @@ theorem disjoint_polynomial_transfer {J P N : Type*} [Fintype J] [DecidableEq J]
     apply Finset.sum_congr rfl
     intro b hb
     rw [Finset.prod_mul_distrib]
-    rw [eventProduct_biUnion]
+    rw [zz5f]
   have hmodel : (∏ j : J, ∑ d ∈ T j, c j d * (∏ p ∈ d, g p)) =
       ∑ b ∈ Fintype.piFinset T, w b * (∏ p ∈ U b, g p) := by
     rw [Finset.prod_univ_sum]
@@ -4597,7 +4597,7 @@ theorem disjoint_polynomial_transfer {J P N : Type*} [Fintype J] [DecidableEq J]
   have hexpand : (∑ n ∈ I, ∏ j : J, ∑ d ∈ T j, c j d * eventProduct E d n) =
       ∑ b ∈ Fintype.piFinset T, w b * (∑ n ∈ I, eventProduct E (U b) n) := by
     simp_rw [hactual]
-    have h := weighted_sum_linearCombination (Fintype.piFinset T) I (fun _ => 1) w
+    have h := zz0z (Fintype.piFinset T) I (fun _ => 1) w
       (fun b n => eventProduct E (U b) n)
     simpa only [one_mul] using h
   rw [hexpand, hmodel]
@@ -4635,7 +4635,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem bonferroni_product_count_error {J P N : Type*}
+theorem zz4l {J P N : Type*}
     [Fintype J] [DecidableEq J] [DecidableEq P]
     (I : Finset N) (blocks : J → Finset P) (k : J → ℕ)
     (E : P → N → Prop) (g a : P → ℝ) (M : ℝ)
@@ -4652,7 +4652,7 @@ theorem bonferroni_product_count_error {J P N : Type*}
     have hd' : d ⊆ blocks i := Finset.mem_powerset.mp (Finset.mem_filter.mp hd).1
     have he' : e ⊆ blocks j := Finset.mem_powerset.mp (Finset.mem_filter.mp he).1
     exact (hdisjoint hij).mono hd' he'
-  have h := disjoint_polynomial_transfer I T c E g a M hpair (fun b _ => hcount _)
+  have h := zz60 I T c E g a M hpair (fun b _ => hcount _)
   simpa only [bonferroniEvent_expansion, bonferroniModel_expansion, T, c,
     abs_pow, abs_neg, abs_one, one_pow, one_mul] using h
 
@@ -4664,14 +4664,14 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem one_shift_prime_count_error {P : Type*} [DecidableEq P]
+theorem zz6i {P : Type*} [DecidableEq P]
     (a : P → ℕ) (hinj : Function.Injective a) (hprime : ∀ p, (a p).Prime)
     (d : Finset P) (S N : ℕ) :
     |(∑ n ∈ Finset.range N,
       eventProduct (residueEvent a (fun p => smallResidues (a p)) S) d n) -
       (N : ℝ) * (∏ p ∈ d, (1 : ℝ) / a p)| ≤ ∏ p ∈ d, (a p : ℝ) := by
   let A (p : P) := smallResidues (a p)
-  have hcard (p : P) : (A p).card = a p := smallResidues_card (a p) (hprime p).one_lt.le
+  have hcard (p : P) : (A p).card = a p := zz05 (a p) (hprime p).one_lt.le
   have hdensity (p : P) : residueDensity a A p = (1 : ℝ) / a p := by
     unfold residueDensity
     rw [hcard]
@@ -4681,7 +4681,7 @@ theorem one_shift_prime_count_error {P : Type*} [DecidableEq P]
     intro p q hpq
     exact ((Nat.coprime_primes (hprime p) (hprime q)).mpr
       (fun h => hpq (hinj h))).pow 2 2
-  have h := residueEvent_count_error a A (fun p => (hprime p).pos) hcoprime d S N
+  have h := zz2l a A (fun p => (hprime p).pos) hcoprime d S N
   simpa only [hcard, hdensity, A] using h
 
 end Erdos676
@@ -4715,10 +4715,10 @@ theorem bounded_elementary_sum {P : Type*} [DecidableEq P]
       simpa only [Finset.prod_const, (Finset.mem_powersetCard.mp hd).2] using hprod
     _ = s.card.choose k * B ^ k := by simp
 
-theorem truncated_block_weight_bound {P : Type*} [DecidableEq P]
+theorem zz5j {P : Type*} [DecidableEq P]
     (s : Finset P) (a : P → ℕ) (B k : ℕ) (ha : ∀ p ∈ s, a p ≤ B) :
     (∑ d ∈ bonferroniSupport s k, ∏ p ∈ d, a p) ≤ (1 + s.card * B) ^ k := by
-  have hsum := truncated_card_sum s k (fun _ => (1 : ℕ)) (fun d => ∏ p ∈ d, a p)
+  have hsum := zz3g s k (fun _ => (1 : ℕ)) (fun d => ∏ p ∈ d, a p)
   simp only [one_mul] at hsum
   rw [← hsum]
   calc
@@ -4737,7 +4737,7 @@ theorem block_weight_power_bound {P : Type*} [DecidableEq P]
     (∑ d ∈ bonferroniSupport s k, ∏ p ∈ d, a p) ≤ B ^ (2 * k) := by
   have hbase : 1 + s.card * B ≤ B ^ 2 := by nlinarith
   calc
-    _ ≤ (1 + s.card * B) ^ k := truncated_block_weight_bound s a B k ha
+    _ ≤ (1 + s.card * B) ^ k := zz5j s a B k ha
     _ ≤ (B ^ 2) ^ k := Nat.pow_le_pow_left hbase k
     _ = B ^ (2 * k) := (pow_mul B 2 k).symm
 
@@ -4752,7 +4752,7 @@ theorem bounded_block_card {P : Type*} [DecidableEq P]
   rw [Finset.card_image_iff.mpr hinj, Nat.card_Icc] at hcard
   omega
 
-theorem bounded_block_coefficient_sum {P : Type*} [DecidableEq P]
+theorem zz55 {P : Type*} [DecidableEq P]
     (s : Finset P) (a : P → ℕ) (hinj : Set.InjOn a s) (B k : ℕ) (hB : 1 ≤ B)
     (hmin : ∀ p ∈ s, 2 ≤ a p) (hmax : ∀ p ∈ s, a p ≤ B) :
     (∑ d ∈ bonferroniSupport s k, ∏ p ∈ d, a p) ≤ B ^ (2 * k) :=
@@ -4766,7 +4766,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem bounded_block_product_count_error {J P : Type*}
+theorem zz0q {J P : Type*}
     [Fintype J] [DecidableEq J] [DecidableEq P]
     (a : P → ℕ) (hinj : Function.Injective a) (hprime : ∀ p, (a p).Prime)
     (blocks : J → Finset P) (k B : J → ℕ)
@@ -4777,16 +4777,16 @@ theorem bounded_block_product_count_error {J P : Type*}
         (residueEvent a (fun p => smallResidues (a p)) S) n) -
       (N : ℝ) * (∏ j : J, bonferroniModel (blocks j) (k j) (fun p => (1 : ℝ) / a p))| ≤
       ∏ j : J, (B j : ℝ) ^ (2 * k j) := by
-  have h := bonferroni_product_count_error (Finset.range N) blocks k
+  have h := zz4l (Finset.range N) blocks k
     (residueEvent a (fun p => smallResidues (a p)) S)
     (fun p => (1 : ℝ) / a p) (fun p => (a p : ℝ)) N hdisjoint
-    (fun d => one_shift_prime_count_error a hinj hprime d S N)
+    (fun d => zz6i a hinj hprime d S N)
   apply h.trans
   apply Finset.prod_le_prod
   · intro j hj
     exact Finset.sum_nonneg (fun d hd => Finset.prod_nonneg (fun p hp => Nat.cast_nonneg (a p)))
   · intro j hj
-    have hNat := bounded_block_coefficient_sum (blocks j) a hinj.injOn (B j) (k j) (hB j)
+    have hNat := zz55 (blocks j) a hinj.injOn (B j) (k j) (hB j)
       (fun p hp => (hprime p).two_le) (hmax j)
     exact_mod_cast hNat
 
@@ -4798,7 +4798,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem bracketLoss_replacements {J : Type*} [DecidableEq J]
+theorem zz2p {J : Type*} [DecidableEq J]
     (s : Finset J) (lower upper : J → ℝ) :
     bracketLoss s lower upper = ∑ j ∈ s,
       ((∏ i ∈ s, upper i) - ∏ i ∈ s, Function.update upper j (lower j) i) := by
@@ -4843,14 +4843,14 @@ theorem product_bracket_transfer {J N : Type*} [DecidableEq J]
   have hmodel : M * ((∏ j ∈ s, u j) - bracketLoss s l u) =
       M * (∏ j ∈ s, u j) -
         ∑ j ∈ s, (M * (∏ i ∈ s, u i) - M * (∏ i ∈ s, Function.update u j (l j) i)) := by
-    rw [bracketLoss_replacements]
+    rw [zz2p]
     simp only [mul_sub, Finset.mul_sum]
   have hactual : (∑ n ∈ I, ((∏ j ∈ s, upper j n) -
       bracketLoss s (fun j => lower j n) (fun j => upper j n))) =
       (∑ n ∈ I, ∏ j ∈ s, upper j n) - ∑ j ∈ s,
         ((∑ n ∈ I, ∏ i ∈ s, upper i n) -
           ∑ n ∈ I, ∏ i ∈ s, Function.update (fun i => upper i n) j (lower j n) i) := by
-    simp_rw [bracketLoss_replacements]
+    simp_rw [zz2p]
     rw [Finset.sum_sub_distrib, Finset.sum_comm]
     simp only [Finset.sum_sub_distrib]
   rw [hmodel, hactual]
@@ -4886,7 +4886,7 @@ theorem grouped_first_moment_lower {J P : Type*}
   let l (j : J) := bonferroniModel (blocks j) (k j - 1) (fun p => (1 : ℝ) / a p)
   let error : ℝ := ∏ j : J, (B j : ℝ) ^ (2 * k j)
   have hU : |(∑ n ∈ Finset.range N, ∏ j : J, upper j n) - N * (∏ j : J, u j)| ≤ error :=
-    bounded_block_product_count_error a hinj hprime blocks k B hdisjoint hB hmax S N
+    zz0q a hinj hprime blocks k B hdisjoint hB hmax S N
   have hL : ∀ j : J, j ∈ (Finset.univ : Finset J) →
       |(∑ n ∈ Finset.range N, ∏ i : J, Function.update (fun i => upper i n) j (lower j n) i) -
         N * (∏ i : J, Function.update u j (l j) i)| ≤ error := by
@@ -4900,7 +4900,7 @@ theorem grouped_first_moment_lower {J P : Type*}
         exact pow_nonneg (Nat.cast_nonneg _) _
       · intro i hi
         exact pow_le_pow_right₀ (by exact_mod_cast hB i) (Nat.mul_le_mul_left 2 (hsmall i))
-    have h := (bounded_block_product_count_error a hinj hprime blocks k' B hdisjoint hB hmax S N).trans herror
+    have h := (zz0q a hinj hprime blocks k' B hdisjoint hB hmax S N).trans herror
     have hactual (i : J) (n : ℕ) : bonferroniEvent (blocks i) (k' i) ev n =
         Function.update (fun i => upper i n) j (lower j n) i := by
       by_cases hi : i = j <;> simp [k', upper, lower, hi]
@@ -4927,8 +4927,8 @@ theorem grouped_first_moment_lower {J P : Type*}
         unfold eventProduct
         split_ifs <;> norm_num)
       (fun j hj => bonferroniEvent_odd_lower (blocks j) (k j - 1) ev n (hodd j))
-      (fun j hj => bonferroniEvent_even_upper (blocks j) (k j) ev n (hk j))
-    rwa [← eventProduct_biUnion] at h
+      (fun j hj => zz1z (blocks j) (k j) ev n (hk j))
+    rwa [← zz5f] at h
   have hsum := Finset.sum_le_sum (fun n (_ : n ∈ Finset.range N) => hpointwise n)
   simpa only [Finset.card_univ] using htransfer.trans hsum
 
@@ -4961,7 +4961,7 @@ theorem scaled_elementary_sum_le {P : Type*} [DecidableEq P]
       simpa only [Finset.prod_const_one, mul_one, add_comm] using
         (Finset.prod_add (fun p => 2 * g p) (fun _ => (1 : ℝ)) s).symm
 
-theorem elementary_sum_geometric_bound {P : Type*} [DecidableEq P]
+theorem zz4k {P : Type*} [DecidableEq P]
     (s : Finset P) (g : P → ℝ) (k : ℕ) (C : ℝ)
     (hg : ∀ p ∈ s, 0 ≤ g p) (hC : (∑ p ∈ s, g p) ≤ C) :
     (∑ d ∈ s.powersetCard k, ∏ p ∈ d, g p) ≤ Real.exp (2 * C) / (2 : ℝ) ^ k := by
@@ -5009,7 +5009,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem bonferroniModel_relative_gap {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz63 {P : Type*} [Fintype P] [DecidableEq P]
     (g : P → ℝ) (s : Finset P) (k : ℕ) (hk : Even (k + 1)) (C : ℝ)
     (hg0 : ∀ p, 0 ≤ g p) (hg1 : ∀ p, g p ≤ 1 / 2)
     (hC : (∑ p ∈ s, g p) ≤ C) :
@@ -5026,15 +5026,15 @@ theorem bonferroniModel_relative_gap {P : Type*} [Fintype P] [DecidableEq P]
       Real.exp (2 * C) / (2 : ℝ) ^ (k + 1) := by
     rw [div_mul_eq_mul_div, hexp]
   rw [hid] at hscaled
-  have hupper := bonferroniModel_even_upper g s (k + 1) hk hg0 (fun p => by have := hg1 p; linarith)
+  have hupper := zz1y g s (k + 1) hk hg0 (fun p => by have := hg1 p; linarith)
   calc
     _ = ∑ d ∈ s.powersetCard (k + 1), ∏ p ∈ d, g p := bonferroniModel_gap g s k hk
     _ ≤ Real.exp (2 * C) / (2 : ℝ) ^ (k + 1) :=
-      elementary_sum_geometric_bound s g (k + 1) C (fun p _ => hg0 p) hC
+      zz4k s g (k + 1) C (fun p _ => hg0 p) hC
     _ ≤ (Real.exp (4 * C) / (2 : ℝ) ^ (k + 1)) * (∏ p ∈ s, (1 - g p)) := hscaled
     _ ≤ _ := mul_le_mul_of_nonneg_left hupper hcoef
 
-theorem product_bracket_relative_lower {J : Type*} [DecidableEq J]
+theorem zz49 {J : Type*} [DecidableEq J]
     (s : Finset J) (V lower upper error : J → ℝ)
     (hV : ∀ j ∈ s, 0 ≤ V j) (hupper : ∀ j ∈ s, V j ≤ upper j)
     (hgap : ∀ j ∈ s, upper j - lower j ≤ error j * upper j)
@@ -5127,7 +5127,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem prime_block_first_moment_lower {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz4b {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) (hinj : Function.Injective a) (hprime : ∀ p, (a p).Prime)
     (J L : ℕ) (hL : 1 ≤ L) (blocks : Fin J → Finset P) (B : Fin J → ℕ)
     (hdisjoint : Pairwise (fun i j => Disjoint (blocks i) (blocks j)))
@@ -5162,17 +5162,17 @@ theorem prime_block_first_moment_lower {P : Type*} [Fintype P] [DecidableEq P]
     linarith
   have hupper : ∀ j ∈ (Finset.univ : Finset (Fin J)), V j ≤ u j := by
     intro j hj
-    exact bonferroniModel_even_upper g (blocks j) (k j) (hk j) hg0 (fun p => by have := hg1 p; linarith)
+    exact zz1y g (blocks j) (k j) (hk j) hg0 (fun p => by have := hg1 p; linarith)
   have hgap : ∀ j ∈ (Finset.univ : Finset (Fin J)), u j - l j ≤ error j * u j := by
     intro j hj
     have hsub : k j - 1 + 1 = k j := Nat.sub_add_cancel (hkpos j)
     have heven : Even (k j - 1 + 1) := by rw [hsub]; exact hk j
-    have h := bonferroniModel_relative_gap g (blocks j) (k j - 1) heven C hg0 hg1 (hC j)
+    have h := zz63 g (blocks j) (k j - 1) heven C hg0 hg1 (hC j)
     simpa only [hsub, u, l, error] using h
   have hsum : (∑ j : Fin J, error j) ≤ 2 * Real.exp (4 * C) / (2 : ℝ) ^ (2 * L) := by
     have h := block_error_sum C L J
     simpa only [Finset.sum_range, error, k] using h
-  have hmodel := product_bracket_relative_lower (Finset.univ : Finset (Fin J))
+  have hmodel := zz49 (Finset.univ : Finset (Fin J))
     V l u error hV hupper hgap (hsum.trans hsmall)
   have hVprod : 0 ≤ ∏ j : Fin J, V j := Finset.prod_nonneg hV
   have hcompare := mul_le_mul_of_nonneg_right (sub_le_sub_left hsum 1) hVprod
@@ -5206,12 +5206,12 @@ open scoped Topology
 
 namespace Erdos676
 
-theorem primeReciprocalSum_eq (x : ℝ) :
+theorem zz4q (x : ℝ) :
     primeReciprocalSum x = Real.log (Real.log x) + Mertens.M + Mertens.E₂p x := by
   exact Mertens.sum_prime_div_eq x
 
 
-theorem prime_power_band_limit (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
+theorem zz0f (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
     Tendsto (fun X : ℝ => primeReciprocalSum (X ^ b) - primeReciprocalSum (X ^ a))
       atTop (nhds (Real.log b - Real.log a)) := by
   have herror : Tendsto Mertens.E₂p atTop (nhds (0 : ℝ)) :=
@@ -5226,7 +5226,7 @@ theorem prime_power_band_limit (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :
   filter_upwards [eventually_gt_atTop (1 : ℝ)] with X hX
   have hX0 : 0 < X := lt_trans zero_lt_one hX
   have hlog : 0 < Real.log X := Real.log_pos hX
-  rw [primeReciprocalSum_eq, primeReciprocalSum_eq,
+  rw [zz4q, zz4q,
     Real.log_rpow hX0 b, Real.log_rpow hX0 a,
     Real.log_mul (ne_of_gt hb) (ne_of_gt hlog),
     Real.log_mul (ne_of_gt ha) (ne_of_gt hlog)]
@@ -5241,7 +5241,7 @@ open Filter
 
 namespace Erdos676
 
-theorem mem_primesUpToReal (x : ℝ) (p : ℕ) :
+theorem zz00 (x : ℝ) (p : ℕ) :
     p ∈ primesUpToReal x ↔ p.Prime ∧ (p : ℝ) ≤ x := by
   constructor
   · intro hp
@@ -5251,23 +5251,23 @@ theorem mem_primesUpToReal (x : ℝ) (p : ℕ) :
   · rintro ⟨hprime, hx⟩
     exact Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨hprime.pos, Nat.le_floor hx⟩, hprime⟩
 
-theorem primesUpToReal_subset {x y : ℝ} (hxy : x ≤ y) : primesUpToReal x ⊆ primesUpToReal y := by
+theorem zz04 {x y : ℝ} (hxy : x ≤ y) : primesUpToReal x ⊆ primesUpToReal y := by
   intro p hp
-  obtain ⟨hprime, hpx⟩ := (mem_primesUpToReal x p).mp hp
-  exact (mem_primesUpToReal y p).mpr ⟨hprime, hpx.trans hxy⟩
+  obtain ⟨hprime, hpx⟩ := (zz00 x p).mp hp
+  exact (zz00 y p).mpr ⟨hprime, hpx.trans hxy⟩
 
 theorem primeReciprocalSum_nonneg (x : ℝ) : 0 ≤ primeReciprocalSum x :=
   Finset.sum_nonneg (fun p _ => div_nonneg (by norm_num) (Nat.cast_nonneg p))
 
 theorem primeReciprocalSum_mono : Monotone primeReciprocalSum := by
   intro x y hxy
-  exact Finset.sum_le_sum_of_subset_of_nonneg (primesUpToReal_subset hxy)
+  exact Finset.sum_le_sum_of_subset_of_nonneg (zz04 hxy)
     (fun p _ _ => div_nonneg (by norm_num) (Nat.cast_nonneg p))
 
-theorem exists_half_power_prime_mass_bound :
+theorem zz2t :
     ∃ C : ℝ, 0 < C ∧ ∀ x : ℝ,
       primeReciprocalSum x - primeReciprocalSum (x ^ (1 / 2 : ℝ)) ≤ C := by
-  have hlimit := prime_power_band_limit (1 / 2 : ℝ) 1 (by norm_num) (by norm_num)
+  have hlimit := zz0f (1 / 2 : ℝ) 1 (by norm_num) (by norm_num)
   simp only [Real.rpow_one] at hlimit
   let limit := Real.log 1 - Real.log (1 / 2 : ℝ)
   have hevent : ∀ᶠ x : ℝ in atTop,
@@ -5300,9 +5300,9 @@ theorem prime_interval_mass_le {P : Type*} [Fintype P] [DecidableEq P]
     intro q hq
     obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hq
     apply Finset.mem_sdiff.mpr
-    refine ⟨(mem_primesUpToReal x (a p)).mpr ⟨hprime p, hmax p⟩, ?_⟩
+    refine ⟨(zz00 x (a p)).mpr ⟨hprime p, hmax p⟩, ?_⟩
     intro hbad
-    have hle := ((mem_primesUpToReal y (a p)).mp hbad).2
+    have hle := ((zz00 y (a p)).mp hbad).2
     exact (not_le_of_gt (hmin p)) hle
   have hsum : (∑ p : P, (1 : ℝ) / a p) =
       ∑ q ∈ Finset.univ.image a, (1 : ℝ) / q := by
@@ -5314,7 +5314,7 @@ theorem prime_interval_mass_le {P : Type*} [Fintype P] [DecidableEq P]
     (fun p _ _ => div_nonneg (by norm_num : (0 : ℝ) ≤ 1) (Nat.cast_nonneg p))
   have hsplit : (∑ p ∈ primesUpToReal x \ primesUpToReal y, (1 : ℝ) / p) +
       primeReciprocalSum y = primeReciprocalSum x :=
-    Finset.sum_sdiff (primesUpToReal_subset hyx)
+    Finset.sum_sdiff (zz04 hyx)
   rw [hsum]
   linarith
 
@@ -5330,22 +5330,22 @@ noncomputable def dyadicCutoff (z : ℝ) : ℕ → ℝ
   | 0 => z
   | j + 1 => dyadicCutoff z j ^ (1 / 2 : ℝ)
 
-theorem one_le_dyadicCutoff {z : ℝ} (hz : 1 ≤ z) (j : ℕ) : 1 ≤ dyadicCutoff z j := by
+theorem zz0o {z : ℝ} (hz : 1 ≤ z) (j : ℕ) : 1 ≤ dyadicCutoff z j := by
   induction j with
   | zero => exact hz
   | succ j ih => exact Real.one_le_rpow ih (by norm_num)
 
-theorem dyadicCutoff_antitone {z : ℝ} (hz : 1 ≤ z) : Antitone (dyadicCutoff z) := by
+theorem zz1s {z : ℝ} (hz : 1 ≤ z) : Antitone (dyadicCutoff z) := by
   apply antitone_nat_of_succ_le
   intro j
-  exact Real.rpow_le_self_of_one_le (one_le_dyadicCutoff hz j) (by norm_num)
+  exact Real.rpow_le_self_of_one_le (zz0o hz j) (by norm_num)
 
 theorem log_dyadicCutoff {z : ℝ} (hz : 1 ≤ z) (j : ℕ) :
     Real.log (dyadicCutoff z j) = (1 / 2 : ℝ) ^ j * Real.log z := by
   induction j with
   | zero => simp [dyadicCutoff]
   | succ j ih =>
-      have hp : 0 < dyadicCutoff z j := lt_of_lt_of_le zero_lt_one (one_le_dyadicCutoff hz j)
+      have hp : 0 < dyadicCutoff z j := lt_of_lt_of_le zero_lt_one (zz0o hz j)
       rw [dyadicCutoff, Real.log_rpow hp, ih, pow_succ]
       ring
 
@@ -5365,7 +5365,7 @@ noncomputable def dyadicPrimeBlock {P : Type*} [Fintype P]
   classical
   exact Finset.univ.filter (fun p => dyadicCutoff z (j + 1) < (a p : ℝ) ∧ (a p : ℝ) ≤ dyadicCutoff z j)
 
-theorem mem_dyadicPrimeBlock {P : Type*} [Fintype P]
+theorem zz0b {P : Type*} [Fintype P]
     (a : P → ℕ) (z : ℝ) (j : ℕ) (p : P) :
     p ∈ dyadicPrimeBlock a z j ↔
       dyadicCutoff z (j + 1) < (a p : ℝ) ∧ (a p : ℝ) ≤ dyadicCutoff z j := by
@@ -5378,12 +5378,12 @@ theorem dyadicPrimeBlocks_disjoint {P : Type*} [Fintype P] [DecidableEq P]
   intro i j hij
   apply Finset.disjoint_left.mpr
   intro p hpi hpj
-  have hi := (mem_dyadicPrimeBlock a z i p).mp hpi
-  have hj := (mem_dyadicPrimeBlock a z j p).mp hpj
+  have hi := (zz0b a z i p).mp hpi
+  have hj := (zz0b a z j p).mp hpj
   rcases lt_or_gt_of_ne hij with hlt | hgt
-  · have hcut := dyadicCutoff_antitone hz (Nat.succ_le_of_lt hlt)
+  · have hcut := zz1s hz (Nat.succ_le_of_lt hlt)
     linarith
-  · have hcut := dyadicCutoff_antitone hz (Nat.succ_le_of_lt hgt)
+  · have hcut := zz1s hz (Nat.succ_le_of_lt hgt)
     linarith
 
 theorem dyadicPrimeBlocks_cover {P : Type*} [Fintype P] [DecidableEq P]
@@ -5396,7 +5396,7 @@ theorem dyadicPrimeBlocks_cover {P : Type*} [Fintype P] [DecidableEq P]
   obtain ⟨j, hj, hlow, hupp⟩ := exists_cutoff_interval (dyadicCutoff z) J (a p)
     (hmax p) (hlast.trans_le hp2)
   exact Finset.mem_biUnion.mpr
-    ⟨⟨j, hj⟩, Finset.mem_univ _, (mem_dyadicPrimeBlock a z j p).mpr ⟨hlow, hupp⟩⟩
+    ⟨⟨j, hj⟩, Finset.mem_univ _, (zz0b a z j p).mpr ⟨hlow, hupp⟩⟩
 
 theorem dyadicPrimeBlock_mass_le {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) (hinj : Function.Injective a) (hprime : ∀ p, (a p).Prime)
@@ -5405,12 +5405,12 @@ theorem dyadicPrimeBlock_mass_le {P : Type*} [Fintype P] [DecidableEq P]
     (j : ℕ) : (∑ p ∈ dyadicPrimeBlock a z j, (1 : ℝ) / a p) ≤ C := by
   let block := dyadicPrimeBlock a z j
   have hlow (p : block) : dyadicCutoff z (j + 1) < (a p : ℝ) :=
-    ((mem_dyadicPrimeBlock a z j p).mp p.property).1
+    ((zz0b a z j p).mp p.property).1
   have hupp (p : block) : (a p : ℝ) ≤ dyadicCutoff z j :=
-    ((mem_dyadicPrimeBlock a z j p).mp p.property).2
+    ((zz0b a z j p).mp p.property).2
   have h := prime_interval_mass_le (fun p : block => a p)
     (fun p q hpq => Subtype.ext (hinj hpq)) (fun p => hprime p)
-    (dyadicCutoff_antitone hz (Nat.le_succ j)) hlow hupp
+    (zz1s hz (Nat.le_succ j)) hlow hupp
   have hbound := h.trans (hC (dyadicCutoff z j))
   have hsum : (∑ p : block, (1 : ℝ) / a p) = ∑ p ∈ block, (1 : ℝ) / a p :=
     Finset.sum_coe_sort block (fun p => (1 : ℝ) / a p)
@@ -5425,14 +5425,14 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem floor_dyadicCutoff_pos {z : ℝ} (hz : 1 ≤ z) (j : ℕ) :
-    1 ≤ ⌊dyadicCutoff z j⌋₊ := Nat.le_floor (by simpa only [Nat.cast_one] using one_le_dyadicCutoff hz j)
+theorem zz1b {z : ℝ} (hz : 1 ≤ z) (j : ℕ) :
+    1 ≤ ⌊dyadicCutoff z j⌋₊ := Nat.le_floor (by simpa only [Nat.cast_one] using zz0o hz j)
 
 theorem log_floor_dyadicCutoff_le {z : ℝ} (hz : 1 ≤ z) (j : ℕ) :
     Real.log (⌊dyadicCutoff z j⌋₊ : ℝ) ≤ (1 / 2 : ℝ) ^ j * Real.log z := by
   have hfloor : (0 : ℝ) < ⌊dyadicCutoff z j⌋₊ := by
-    exact_mod_cast (by have := floor_dyadicCutoff_pos hz j; omega : 0 < ⌊dyadicCutoff z j⌋₊)
-  have hle := Real.log_le_log hfloor (Nat.floor_le (by have := one_le_dyadicCutoff hz j; linarith))
+    exact_mod_cast (by have := zz1b hz j; omega : 0 < ⌊dyadicCutoff z j⌋₊)
+  have hle := Real.log_le_log hfloor (Nat.floor_le (by have := zz0o hz j; linarith))
   simpa only [log_dyadicCutoff hz j] using hle
 
 
@@ -5440,7 +5440,7 @@ theorem dyadic_error_product_le {z : ℝ} (hz : 1 ≤ z) (L J : ℕ) :
     (∏ j : Fin J, (⌊dyadicCutoff z j.val⌋₊ : ℝ) ^ (4 * (L + j.val))) ≤
       z ^ (8 * L + 8) := by
   have hbasepos (j : Fin J) : (0 : ℝ) < ⌊dyadicCutoff z j.val⌋₊ := by
-    exact_mod_cast (by have := floor_dyadicCutoff_pos hz j.val; omega : 0 < ⌊dyadicCutoff z j.val⌋₊)
+    exact_mod_cast (by have := zz1b hz j.val; omega : 0 < ⌊dyadicCutoff z j.val⌋₊)
   have hprodpos : 0 < ∏ j : Fin J, (⌊dyadicCutoff z j.val⌋₊ : ℝ) ^ (4 * (L + j.val)) :=
     Finset.prod_pos (fun j _ => pow_pos (hbasepos j) _)
   have hzpos : 0 < z := lt_of_lt_of_le zero_lt_one hz
@@ -5495,12 +5495,12 @@ theorem dyadic_first_moment_lower {P : Type*} [Fintype P] [DecidableEq P]
   have hdisjoint : Pairwise (fun i j => Disjoint (blocks i) (blocks j)) := by
     intro i j hij
     exact dyadicPrimeBlocks_disjoint a hz (fun h => hij (Fin.ext h))
-  have hB (j : Fin J) : 1 ≤ B j := floor_dyadicCutoff_pos hz j.val
+  have hB (j : Fin J) : 1 ≤ B j := zz1b hz j.val
   have hbound (j : Fin J) (p : P) (hp : p ∈ blocks j) : a p ≤ B j :=
-    Nat.le_floor ((mem_dyadicPrimeBlock a z j.val p).mp hp).2
+    Nat.le_floor ((zz0b a z j.val p).mp hp).2
   have hmass (j : Fin J) : (∑ p ∈ blocks j, (1 : ℝ) / a p) ≤ C :=
     dyadicPrimeBlock_mass_le a hinj hprime hz C hC j.val
-  have h := prime_block_first_moment_lower a hinj hprime J L hL blocks B
+  have h := zz4b a hinj hprime J L hL blocks B
     hdisjoint hB hbound C hmass hsmall S N
   have hcover' : Finset.univ.biUnion blocks = Finset.univ :=
     dyadicPrimeBlocks_cover a hprime z hmax J hcover
@@ -5572,7 +5572,7 @@ noncomputable def smallAverage (z H n : ℕ) : ℝ := by
   classical
   exact (∑ j ∈ Finset.range H, if SmallAvoidance z (n + j) then 1 else 0) / (H : ℝ)
 
-theorem smallAverage_mass_le_exceptions (U E : Finset ℕ) (z H : ℕ) (hH : 0 < H)
+theorem zz42 (U E : Finset ℕ) (z H : ℕ) (hH : 0 < H)
     (hlarge : ∀ n ∈ U, ∀ j < H, LargeAvoidance z (n + j))
     (hmem : ∀ n ∈ U, ∀ j < H, Exceptional (n + j) → n + j ∈ E) :
     (∑ n ∈ U, smallAverage z H n) ≤ E.card := by
@@ -5610,7 +5610,7 @@ noncomputable def smallPrimeCount (z S N : ℕ) : ℝ := by
   classical
   exact ∑ n ∈ Finset.range N, if SmallAvoidance z (S + n) then 1 else 0
 
-theorem smallAvoidance_iff_prime_family (z : ℝ) (n : ℕ) :
+theorem zz0g (z : ℝ) (n : ℕ) :
     SmallAvoidance ⌊z⌋₊ n ↔
       ∀ p : primesUpToReal z, ¬ (n : ZMod (p.val ^ 2)) ∈ smallResidues p.val := by
   constructor
@@ -5618,13 +5618,13 @@ theorem smallAvoidance_iff_prime_family (z : ℝ) (n : ℕ) :
     have hp := (Finset.mem_filter.mp p.property).2
     have hple := (Finset.mem_Ioc.mp (Finset.mem_filter.mp p.property).1).2
     have hlarge := hs p hp hple
-    exact (Nat.not_lt.mpr hlarge) ((mem_smallResidues p n hp.one_lt.le).mp hmem)
+    exact (Nat.not_lt.mpr hlarge) ((zz48 p n hp.one_lt.le).mp hmem)
   · intro hs p hp hple
     have hmem : p ∈ primesUpToReal z :=
       Finset.mem_filter.mpr ⟨Finset.mem_Ioc.mpr ⟨hp.pos, hple⟩, hp⟩
     apply Nat.le_of_not_gt
     intro hsmall
-    exact hs ⟨p, hmem⟩ ((mem_smallResidues p n hp.one_lt.le).mpr hsmall)
+    exact hs ⟨p, hmem⟩ ((zz48 p n hp.one_lt.le).mpr hsmall)
 
 theorem smallPrimeCount_eq_family (z : ℝ) (S N : ℕ) :
     smallPrimeCount ⌊z⌋₊ S N =
@@ -5639,7 +5639,7 @@ theorem smallPrimeCount_eq_family (z : ℝ) (S N : ℕ) :
       ¬ residueEvent (fun p => p.val) (fun p => smallResidues p.val) S p n) ↔
         SmallAvoidance ⌊z⌋₊ (S + n) := by
     simp only [Finset.mem_univ, forall_true_left, residueEvent]
-    exact (smallAvoidance_iff_prime_family z (S + n)).symm
+    exact (zz0g z (S + n)).symm
   by_cases hs : SmallAvoidance ⌊z⌋₊ (S + n)
   · have hq := hiff.mpr hs
     simpa [eventProduct, hs] using hq
@@ -5648,7 +5648,7 @@ theorem smallPrimeCount_eq_family (z : ℝ) (S N : ℕ) :
       fun h => hs (hiff.mp h)
     simpa [eventProduct, hs] using hq
 
-theorem smallPrimeCount_finite_lower (z : ℝ) (hz : 1 ≤ z)
+theorem zz5l (z : ℝ) (hz : 1 ≤ z)
     (J L : ℕ) (hL : 1 ≤ L) (hcover : dyadicCutoff z J < 2)
     (C : ℝ)
     (hC : ∀ x : ℝ, primeReciprocalSum x - primeReciprocalSum (x ^ (1 / 2 : ℝ)) ≤ C)
@@ -5657,7 +5657,7 @@ theorem smallPrimeCount_finite_lower (z : ℝ) (hz : 1 ≤ z)
       (2 * (J : ℝ) + 1) * z ^ (8 * L + 8) ≤ smallPrimeCount ⌊z⌋₊ S N := by
   let P := primesUpToReal z
   have hprime (p : P) : p.val.Prime := (Finset.mem_filter.mp p.property).2
-  have hmax (p : P) : (p.val : ℝ) ≤ z := ((mem_primesUpToReal z p.val).mp p.property).2
+  have hmax (p : P) : (p.val : ℝ) ≤ z := ((zz00 z p.val).mp p.property).2
   have h := dyadic_first_moment_lower (fun p : P => p.val) Subtype.val_injective hprime
     z hz hmax J L hL hcover C hC hsmall S N
   have hprod : (∏ p : P, (1 - (1 : ℝ) / p.val)) = survivalProduct z :=
@@ -5711,8 +5711,8 @@ theorem smallPairCount_eq_family (z : ℝ) (S N i j : ℕ) :
       SmallAvoidance ⌊z⌋₊ (S + n + i) ∧ SmallAvoidance ⌊z⌋₊ (S + n + j) := by
     simp only [Finset.mem_univ, forall_true_left, residueEvent, pair_residue_membership, not_or]
     rw [forall_and]
-    exact and_congr (smallAvoidance_iff_prime_family z (S + n + i)).symm
-      (smallAvoidance_iff_prime_family z (S + n + j)).symm
+    exact and_congr (zz0g z (S + n + i)).symm
+      (zz0g z (S + n + j)).symm
   by_cases hs : SmallAvoidance ⌊z⌋₊ (S + n + i) ∧ SmallAvoidance ⌊z⌋₊ (S + n + j)
   · have hq := hiff.mpr hs
     simpa [eventProduct, hs] using hq
@@ -5722,7 +5722,7 @@ theorem smallPairCount_eq_family (z : ℝ) (S N i j : ℕ) :
       fun h => hs (hiff.mp h)
     simpa [eventProduct, hs] using hq
 
-theorem smallPairCount_sieve_bound (z : ℝ) (hz : 2 ≤ z) (R S N i j : ℕ)
+theorem zz74 (z : ℝ) (hz : 2 ≤ z) (R S N i j : ℕ)
     (hR : 2 ≤ R) (hlarge : Real.log 4 + 4 ≤ Real.log z)
     (hsmall : 20 * (Real.log z) ^ 2 ≤ (Real.log R) ^ 2 / 2) :
     smallPairCount ⌊z⌋₊ S N i j ≤
@@ -5730,7 +5730,7 @@ theorem smallPairCount_sieve_bound (z : ℝ) (hz : 2 ≤ z) (R S N i j : ℕ)
         (R : ℝ) ^ 8 := by
   let P := primesUpToReal z
   have hprime (p : P) : p.val.Prime := (Finset.mem_filter.mp p.property).2
-  have hmax (p : P) : (p.val : ℝ) ≤ z := ((mem_primesUpToReal z p.val).mp p.property).2
+  have hmax (p : P) : (p.val : ℝ) ≤ z := ((zz00 z p.val).mp p.property).2
   have h := two_shift_sieve_upper (fun p : P => p.val) Subtype.val_injective hprime
     ((j : ℤ) - i) R (S + i) N hR z hz hmax hlarge hsmall
   have hprod : (∏ p : P, (1 - twoPositionDensity p.val (Int.cast ((j : ℤ) - (i : ℤ)) : ZMod (p.val ^ 2)))) =
@@ -5757,18 +5757,18 @@ noncomputable def localSingularExcess (p : ℕ) (k : ZMod (p ^ 2)) : ℝ :=
 noncomputable def singularFactorProduct (z : ℝ) (k : ℤ) : ℝ :=
   ∏ p ∈ primesUpToReal z, localSingularFactor p (k : ZMod (p ^ 2))
 
-theorem localSingularFactor_nonneg (p : ℕ) (hp : 2 ≤ p) (k : ZMod (p ^ 2)) :
+theorem zz0d (p : ℕ) (hp : 2 ≤ p) (k : ZMod (p ^ 2)) :
     0 ≤ localSingularFactor p k :=
   normalizedFactor_nonneg (by exact_mod_cast hp) (Nat.cast_nonneg _)
 
-theorem localSingularFactor_le (p : ℕ) (hp : 2 ≤ p) (k : ZMod (p ^ 2)) :
+theorem zz3w (p : ℕ) (hp : 2 ≤ p) (k : ZMod (p ^ 2)) :
     localSingularFactor p k ≤ (p : ℝ) / (p - 1) := by
   apply normalizedFactor_le (by exact_mod_cast hp)
   have h := overlap_le_card (smallResidues p) k
-  rw [smallResidues_card p (by omega)] at h
+  rw [zz05 p (by omega)] at h
   exact_mod_cast h
 
-theorem localSingularExcess_le_overlap (p : ℕ) (hp : 2 ≤ p) (k : ZMod (p ^ 2)) :
+theorem zz4f (p : ℕ) (hp : 2 ≤ p) (k : ZMod (p ^ 2)) :
     localSingularExcess p k ≤ (overlap (smallResidues p) k : ℝ) / ((p : ℝ) - 1) ^ 2 := by
   have hp' : (2 : ℝ) ≤ p := by exact_mod_cast hp
   have hden : 0 < ((p : ℝ) - 1) ^ 2 := sq_pos_of_pos (by linarith)
@@ -5779,45 +5779,45 @@ theorem localSingularExcess_le_overlap (p : ℕ) (hp : 2 ≤ p) (k : ZMod (p ^ 2
     linarith
   · exact div_nonneg (Nat.cast_nonneg _) hden.le
 
-theorem one_add_localSingularExcess_le (p : ℕ) (hp : 2 ≤ p) (k : ZMod (p ^ 2)) :
+theorem zz4d (p : ℕ) (hp : 2 ≤ p) (k : ZMod (p ^ 2)) :
     1 + localSingularExcess p k ≤ (p : ℝ) / (p - 1) := by
   have hp' : (2 : ℝ) ≤ p := by exact_mod_cast hp
   have hp1 : 0 < (p : ℝ) - 1 := by linarith
   have hone : (1 : ℝ) ≤ (p : ℝ) / (p - 1) := (le_div_iff₀ hp1).mpr (by linarith)
-  have hfactor := localSingularFactor_le p hp k
+  have hfactor := zz3w p hp k
   unfold localSingularExcess
   rw [add_max]
   apply max_le <;> linarith
 
-theorem localSingularFactor_identity (p : ℕ) (hp : 2 ≤ p) (k : ZMod (p ^ 2)) :
+theorem zz5w (p : ℕ) (hp : 2 ≤ p) (k : ZMod (p ^ 2)) :
     1 - twoPositionDensity p k = (1 - (1 : ℝ) / p) ^ 2 * localSingularFactor p k := by
   have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast (by omega : p ≠ 0)
   have hp' : (2 : ℝ) ≤ p := by exact_mod_cast hp
   have hp1 : (p : ℝ) - 1 ≠ 0 := by linarith
-  rw [twoPositionDensity_formula p (by omega)]
+  rw [zz6z p (by omega)]
   unfold localSingularFactor normalizedFactor
   field_simp
   ring
 
-theorem pairSurvivalProduct_factorization (z : ℝ) (k : ℤ) :
+theorem zz2z (z : ℝ) (k : ℤ) :
     pairSurvivalProduct z k = (survivalProduct z) ^ 2 * singularFactorProduct z k := by
   unfold pairSurvivalProduct survivalProduct singularFactorProduct
   calc
     _ = ∏ p ∈ primesUpToReal z, (1 - (1 : ℝ) / p) ^ 2 * localSingularFactor p (k : ZMod (p ^ 2)) := by
       apply Finset.prod_congr rfl
       intro p hp
-      exact localSingularFactor_identity p (Finset.mem_filter.mp hp).2.two_le _
+      exact zz5w p (Finset.mem_filter.mp hp).2.two_le _
     _ = _ := by rw [Finset.prod_mul_distrib, Finset.prod_pow]
 
 theorem localSingularExcess_sum_le (p : ℕ) [NeZero p] (hp : 2 ≤ p) :
     (∑ k : ZMod (p ^ 2), localSingularExcess p k) ≤ (p : ℝ) ^ 2 / ((p : ℝ) - 1) ^ 2 := by
   calc
     _ ≤ ∑ k : ZMod (p ^ 2), (overlap (smallResidues p) k : ℝ) / ((p : ℝ) - 1) ^ 2 :=
-      Finset.sum_le_sum (fun k _ => localSingularExcess_le_overlap p hp k)
+      Finset.sum_le_sum (fun k _ => zz4f p hp k)
     _ = _ := by
       rw [← Finset.sum_div]
       have hsum : (∑ k : ZMod (p ^ 2), (overlap (smallResidues p) k : ℝ)) = (p : ℝ) ^ 2 := by
-        exact_mod_cast (by simpa only [smallResidues_card p (by omega)] using sum_overlap (smallResidues p))
+        exact_mod_cast (by simpa only [zz05 p (by omega)] using sum_overlap (smallResidues p))
       rw [hsum]
 
 end Erdos676
@@ -5828,7 +5828,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem shifted_reciprocal_square_le (p : ℕ) (hp : 2 ≤ p) :
+theorem zz5o (p : ℕ) (hp : 2 ≤ p) :
     1 / ((p : ℝ) - 1) ^ 2 ≤ 4 * ((p : ℝ) ^ 2)⁻¹ := by
   have hp' : (2 : ℝ) ≤ p := by exact_mod_cast hp
   have hp0 : 0 < (p : ℝ) := by linarith
@@ -5845,7 +5845,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem nat_shifted_square_kernel_sum (s : Finset ℕ) :
+theorem zz50 (s : Finset ℕ) :
     (∑ n ∈ s, ((1 + (n : ℝ)) ^ 2)⁻¹) ≤ 2 := by
   classical
   let N := s.sup id + 2
@@ -5869,7 +5869,7 @@ theorem nat_shifted_square_kernel_sum (s : Finset ℕ) :
   norm_num only [Nat.cast_zero, zero_add, div_one] at htail
   exact hbound.trans htail
 
-theorem signed_square_kernel_sum (s : Finset ℤ)
+theorem zz2k (s : Finset ℤ)
     (hs : (∀ n ∈ s, 0 ≤ n) ∨ (∀ n ∈ s, n ≤ 0)) :
     (∑ n ∈ s, ((1 + |(n : ℝ)|) ^ 2)⁻¹) ≤ 2 := by
   classical
@@ -5885,14 +5885,14 @@ theorem signed_square_kernel_sum (s : Finset ℤ)
     intro n hn
     rw [Nat.cast_natAbs, Int.cast_abs]
   rw [hsum]
-  exact nat_shifted_square_kernel_sum _
+  exact zz50 _
 
 theorem integer_square_kernel_sum (s : Finset ℤ) :
     (∑ n ∈ s, ((1 + |(n : ℝ)|) ^ 2)⁻¹) ≤ 4 := by
   classical
-  have hpos := signed_square_kernel_sum (s.filter (fun n => 0 ≤ n))
+  have hpos := zz2k (s.filter (fun n => 0 ≤ n))
     (Or.inl (fun n hn => (Finset.mem_filter.mp hn).2))
-  have hneg := signed_square_kernel_sum (s.filter (fun n => ¬0 ≤ n))
+  have hneg := zz2k (s.filter (fun n => ¬0 ≤ n))
     (Or.inr (fun n hn => (le_of_not_ge (Finset.mem_filter.mp hn).2)))
   have hsplit := Finset.sum_filter_add_sum_filter_not s (fun n : ℤ => 0 ≤ n)
     (fun n => ((1 + |(n : ℝ)|) ^ 2)⁻¹)
@@ -5920,7 +5920,7 @@ theorem floor_abs_le_abs_add_one (x : ℝ) : |(⌊x⌋ : ℝ)| ≤ |x| + 1 := by
   have hhi := Int.lt_floor_add_one x
   exact abs_le.mpr ⟨by linarith [neg_abs_le x], by linarith [le_abs_self x]⟩
 
-theorem inverse_square_floor_kernel (x : ℝ) :
+theorem zz6j (x : ℝ) :
     ((1 + |x|) ^ 2)⁻¹ ≤ 4 * ((1 + |(⌊x⌋ : ℝ)|) ^ 2)⁻¹ := by
   have hx : 0 < 1 + |x| := by positivity
   have hm : 0 < 1 + |(⌊x⌋ : ℝ)| := by positivity
@@ -5947,14 +5947,14 @@ theorem separated_floor_injective {P : Type*} (s : Finset P) (θ : P → ℝ) (L
   rw [abs_mul, abs_of_pos hL] at habs
   linarith
 
-theorem separated_square_kernel_sum {P : Type*} (s : Finset P) (θ : P → ℝ) (L base : ℝ)
+theorem zz6b {P : Type*} (s : Finset P) (θ : P → ℝ) (L base : ℝ)
     (hL : 0 < L) (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → 1 ≤ L * |θ i - θ j|) :
     (∑ i ∈ s, ((1 + L * |θ i - base|) ^ 2)⁻¹) ≤ 16 := by
   have hinj := separated_floor_injective s θ L base hL hsep
   have hsum := indexed_integer_kernel_sum s (fun i => (⌊L * (θ i - base)⌋ : ℤ)) hinj
   have hpoint (i : P) : ((1 + L * |θ i - base|) ^ 2)⁻¹ ≤
       4 * ((1 + |((⌊L * (θ i - base)⌋ : ℤ) : ℝ)|) ^ 2)⁻¹ := by
-    have h := inverse_square_floor_kernel (L * (θ i - base))
+    have h := zz6j (L * (θ i - base))
     simpa only [abs_mul, abs_of_pos hL] using h
   have hbound := Finset.sum_le_sum (fun i (_ : i ∈ s) => hpoint i)
   rw [← Finset.mul_sum] at hbound
@@ -5979,7 +5979,7 @@ theorem pair_sample_sum {R : Type*} [AddCommMonoid R] (L : ℕ) (F : ℤ → R) 
       exact (Finset.sum_range (fun b => F ((a.val : ℤ) - b))).symm
     _ = _ := (Finset.sum_range (fun a => ∑ b ∈ Finset.range L, F ((a : ℤ) - b))).symm
 
-theorem separated_pair_sampling_bound {P : Type*} (s : Finset P) (θ : P → ℝ)
+theorem zz4x {P : Type*} (s : Finset P) (θ : P → ℝ)
     (c : P → ℂ) (L : ℕ) (hL : 0 < L)
     (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → 1 ≤ (L : ℝ) * |θ i - θ j|)
     (hdiam : ∀ i ∈ s, ∀ j ∈ s, |θ i - θ j| ≤ 1 / 2) :
@@ -5996,7 +5996,7 @@ theorem separated_pair_sampling_bound {P : Type*} (s : Finset P) (θ : P → ℝ
   have hrow : ∀ i ∈ s, (∑ j ∈ s, ‖∑ t : Fin L × Fin L, star (f i t) * f j t‖) ≤
       64 * (L : ℝ) ^ 2 := by
     intro i hi
-    have hsum := separated_square_kernel_sum s θ L (θ i) hLreal hsep
+    have hsum := zz6b s θ L (θ i) hLreal hsep
     have hbound : (∑ j ∈ s, ‖∑ t : Fin L × Fin L, star (f i t) * f j t‖) ≤
         4 * (L : ℝ) ^ 2 * ∑ j ∈ s, ((1 + L * |θ j - θ i|) ^ 2)⁻¹ := by
       rw [Finset.mul_sum]
@@ -6058,13 +6058,13 @@ theorem interval_sum_le_pair_sum (N : ℕ) (F : ℤ → ℝ) (hF : ∀ n, 0 ≤ 
       Finset.sum_le_sum_of_subset_of_nonneg hsub (fun t ht hnot => hF _)
     _ = _ := by dsimp [large]; rw [Finset.sum_product]
 
-theorem separated_interval_sampling_bound {P : Type*} (s : Finset P) (θ : P → ℝ)
+theorem zz2w {P : Type*} (s : Finset P) (θ : P → ℝ)
     (c : P → ℂ) (N : ℕ) (hN : 0 < N)
     (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → 1 ≤ (2 * N : ℕ) * |θ i - θ j|)
     (hdiam : ∀ i ∈ s, ∀ j ∈ s, |θ i - θ j| ≤ 1 / 2) :
     (∑ n ∈ Finset.range N, ‖∑ i ∈ s, c i * realCharacter (θ i) n‖ ^ 2) ≤
       256 * N * ∑ i ∈ s, ‖c i‖ ^ 2 := by
-  have hpair := separated_pair_sampling_bound s θ c (2 * N) (by omega) hsep hdiam
+  have hpair := zz4x s θ c (2 * N) (by omega) hsep hdiam
   have hmajor := interval_sum_le_pair_sum N
     (fun n => ‖∑ i ∈ s, c i * realCharacter (θ i) n‖ ^ 2) (fun n => sq_nonneg _)
   have hNreal : (0 : ℝ) < N := by exact_mod_cast hN
@@ -6072,20 +6072,20 @@ theorem separated_interval_sampling_bound {P : Type*} (s : Finset P) (θ : P →
   push_cast at hbound
   nlinarith
 
-theorem separated_translated_sampling_bound {P : Type*} (s : Finset P) (θ : P → ℝ)
+theorem zz2c {P : Type*} (s : Finset P) (θ : P → ℝ)
     (c : P → ℂ) (S : ℤ) (N : ℕ) (hN : 0 < N)
     (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → 1 ≤ (2 * N : ℕ) * |θ i - θ j|)
     (hdiam : ∀ i ∈ s, ∀ j ∈ s, |θ i - θ j| ≤ 1 / 2) :
     (∑ n ∈ Finset.range N, ‖∑ i ∈ s, c i * realCharacter (θ i) (S + n)‖ ^ 2) ≤
       256 * N * ∑ i ∈ s, ‖c i‖ ^ 2 := by
-  have h := separated_interval_sampling_bound s θ (fun i => c i * realCharacter (θ i) S) N hN hsep hdiam
+  have h := zz2w s θ (fun i => c i * realCharacter (θ i) S) N hN hsep hdiam
   have hfun (n : ℕ) : (∑ i ∈ s, c i * realCharacter (θ i) (S + n)) =
       ∑ i ∈ s, (c i * realCharacter (θ i) S) * realCharacter (θ i) n := by
     apply Finset.sum_congr rfl
     intro i hi
     rw [AddChar.map_add_eq_mul]
     ring
-  simpa only [hfun, norm_mul, realCharacter_norm, mul_one] using h
+  simpa only [hfun, norm_mul, zz0t, mul_one] using h
 
 end Erdos676
 end
@@ -6115,7 +6115,7 @@ theorem prime_frequency_cross_ne (p q : ℕ) (a b : ℤ)
       · exact hp.ne_one hp1
       · exact hpq hpq'
 
-theorem integer_fraction_separation (p q : ℕ) (a b : ℤ)
+theorem zz6k (p q : ℕ) (a b : ℤ)
     (hp : 0 < p) (hq : 0 < q)
     (hcross : a * (q : ℤ) ^ 2 ≠ b * (p : ℤ) ^ 2) :
     1 / ((p : ℝ) ^ 2 * (q : ℝ) ^ 2) ≤
@@ -6143,10 +6143,10 @@ theorem prime_frequency_separation (p q : ℕ) (a b : ℤ)
     (hpair : ¬(p = q ∧ a = b)) :
     1 / ((p : ℝ) ^ 2 * (q : ℝ) ^ 2) ≤
       |(a : ℝ) / (p : ℝ) ^ 2 - (b : ℝ) / (q : ℝ) ^ 2| :=
-  integer_fraction_separation p q a b hp.pos hq.pos
+  zz6k p q a b hp.pos hq.pos
     (prime_frequency_cross_ne p q a b hp hq ha habound hpair)
 
-theorem prime_frequency_abs_le_quarter (p : ℕ) (a : ℤ) (hp : 2 ≤ p) (ha : a.natAbs < p) :
+theorem zz10 (p : ℕ) (a : ℤ) (hp : 2 ≤ p) (ha : a.natAbs < p) :
     |(a : ℝ) / (p : ℝ) ^ 2| ≤ 1 / 4 := by
   have hp' : (2 : ℝ) ≤ p := by exact_mod_cast hp
   have hboundInt : |a| ≤ (p : ℤ) - 1 := by
@@ -6167,7 +6167,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem prime_frequency_sampling_bound {P : Type*} (s : Finset P)
+theorem zz4a {P : Type*} (s : Finset P)
     (p : P → ℕ) (k : P → ℤ) (c : P → ℂ) (S : ℤ) (N : ℕ) (hN : 0 < N)
     (hprime : ∀ i ∈ s, (p i).Prime) (hnonzero : ∀ i ∈ s, k i ≠ 0)
     (hsmall : ∀ i ∈ s, (k i).natAbs < p i)
@@ -6194,13 +6194,13 @@ theorem prime_frequency_sampling_bound {P : Type*} (s : Finset P)
     nlinarith
   have hdiam : ∀ i ∈ s, ∀ j ∈ s, |θ i - θ j| ≤ 1 / 2 := by
     intro i hi j hj
-    have hi' := prime_frequency_abs_le_quarter (p i) (k i) (hprime i hi).two_le (hsmall i hi)
-    have hj' := prime_frequency_abs_le_quarter (p j) (k j) (hprime j hj).two_le (hsmall j hj)
+    have hi' := zz10 (p i) (k i) (hprime i hi).two_le (hsmall i hi)
+    have hj' := zz10 (p j) (k j) (hprime j hj).two_le (hsmall j hj)
     have h := abs_sub_le (θ i) 0 (θ j)
     simp only [sub_zero, zero_sub, abs_neg] at h
     dsimp [θ] at h
     linarith
-  exact separated_translated_sampling_bound s θ c S N hN hsep hdiam
+  exact zz2c s θ c S N hN hsep hdiam
 
 end Erdos676
 end
@@ -6213,7 +6213,7 @@ namespace Erdos676
 noncomputable def retainedFrequencies (m : ℕ) [NeZero m] (D : ℝ) : Finset (ZMod m) :=
   Finset.univ.filter (fun k => k ≠ 0 ∧ |residueFrequency k| ≤ D)
 
-theorem retained_frequency_abs_bound {m : ℕ} [NeZero m] {D : ℝ} (hD : 0 ≤ D)
+theorem zz5r {m : ℕ} [NeZero m] {D : ℝ} (hD : 0 ≤ D)
     {k : ZMod m} (hk : k ∈ retainedFrequencies m D) : k.valMinAbs.natAbs ≤ ⌊(m : ℝ) * D⌋₊ := by
   have hm : (0 : ℝ) < m := by exact_mod_cast (Nat.pos_of_ne_zero (NeZero.ne m))
   have hfreq := (Finset.mem_filter.mp hk).2.2
@@ -6226,7 +6226,7 @@ theorem retained_frequency_abs_bound {m : ℕ} [NeZero m] {D : ℝ} (hD : 0 ≤ 
   rw [habs]
   nlinarith
 
-theorem retainedFrequencies_card_le (m : ℕ) [NeZero m] (D : ℝ) (hD : 0 ≤ D) :
+theorem zz6d (m : ℕ) [NeZero m] (D : ℝ) (hD : 0 ≤ D) :
     (retainedFrequencies m D).card ≤ 2 * ⌊(m : ℝ) * D⌋₊ := by
   classical
   let M := ⌊(m : ℝ) * D⌋₊
@@ -6234,7 +6234,7 @@ theorem retainedFrequencies_card_le (m : ℕ) [NeZero m] (D : ℝ) (hD : 0 ≤ D
   have hsub : (retainedFrequencies m D).image ZMod.valMinAbs ⊆ target := by
     intro z hz
     obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hz
-    have habs := retained_frequency_abs_bound hD hk
+    have habs := zz5r hD hk
     have habs' : |k.valMinAbs| ≤ (M : ℤ) := by
       simpa only [Int.natCast_natAbs] using (show (k.valMinAbs.natAbs : ℤ) ≤ M by exact_mod_cast habs)
     apply Finset.mem_erase.mpr
@@ -6249,14 +6249,14 @@ theorem retainedFrequencies_card_le (m : ℕ) [NeZero m] (D : ℝ) (hD : 0 ≤ D
     omega
   rwa [htarget] at hcard
 
-theorem retainedFrequencies_card_real_le (m : ℕ) [NeZero m] (D : ℝ) (hD : 0 ≤ D) :
+theorem zz3n (m : ℕ) [NeZero m] (D : ℝ) (hD : 0 ≤ D) :
     ((retainedFrequencies m D).card : ℝ) ≤ 2 * m * D := by
   have hcard : ((retainedFrequencies m D).card : ℝ) ≤ 2 * (⌊(m : ℝ) * D⌋₊ : ℝ) :=
-    by exact_mod_cast retainedFrequencies_card_le m D hD
+    by exact_mod_cast zz6d m D hD
   have hfloor := Nat.floor_le (mul_nonneg (Nat.cast_nonneg m) hD)
   nlinarith
 
-theorem retained_prime_fourier_mass (p : ℕ) (hp : 1 ≤ p) (D : ℝ) (hD : 0 ≤ D) :
+theorem zz6c (p : ℕ) (hp : 1 ≤ p) (D : ℝ) (hD : 0 ≤ D) :
     letI : NeZero p := ⟨by omega⟩
     (∑ k ∈ retainedFrequencies (p ^ 2) D, ‖residueFourier (smallResidues p) k‖ ^ 2) ≤ 2 * D := by
   letI : NeZero p := ⟨by omega⟩
@@ -6265,9 +6265,9 @@ theorem retained_prime_fourier_mass (p : ℕ) (hp : 1 ≤ p) (D : ℝ) (hD : 0 �
       ((retainedFrequencies (p ^ 2) D).card : ℝ) * (1 / (p : ℝ)) ^ 2 := by
     calc
       _ ≤ ∑ k ∈ retainedFrequencies (p ^ 2) D, (1 / (p : ℝ)) ^ 2 :=
-        Finset.sum_le_sum (fun k hk => pow_le_pow_left₀ (norm_nonneg _) (smallResidues_fourier_norm_le p hp k) 2)
+        Finset.sum_le_sum (fun k hk => pow_le_pow_left₀ (norm_nonneg _) (zz4u p hp k) 2)
       _ = _ := by simp only [Finset.sum_const, nsmul_eq_mul]
-  have hcount := retainedFrequencies_card_real_le (p ^ 2) D hD
+  have hcount := zz3n (p ^ 2) D hD
   rw [Nat.cast_pow] at hcount
   have hscaled := mul_le_mul_of_nonneg_right hcount (sq_nonneg (1 / (p : ℝ)))
   have heq : (2 * (p : ℝ) ^ 2 * D) * (1 / (p : ℝ)) ^ 2 = 2 * D := by field_simp
@@ -6313,7 +6313,7 @@ theorem residueIndicator_fourier {m : ℕ} [NeZero m] (A : Finset (ZMod m)) (n :
     residueIndicator A (n : ZMod m) = residueFourierPart A Finset.univ n :=
   residueFourier_inversion A (n : ZMod m)
 
-theorem smoothed_residueFourierPart {m : ℕ} [NeZero m]
+theorem zz06 {m : ℕ} [NeZero m]
     (A s : Finset (ZMod m)) (H J : ℕ) (n : ℤ) :
     boxSmooth H J (residueFourierPart A s) n =
       ∑ k ∈ s, residueFourier A k * (boxMultiplier H (residueCharacter k)) ^ J * residueCharacter k n := by
@@ -6330,13 +6330,13 @@ theorem residueFourier_mass_le {m : ℕ} [NeZero m]
   have hc : (s.card : ℝ) ≤ m := by
     exact_mod_cast (show s.card ≤ m by simpa only [ZMod.card] using Finset.card_le_univ s)
   calc
-    _ ≤ ∑ k ∈ s, (A.card : ℝ) / m := Finset.sum_le_sum (fun k hk => residueFourier_norm_le A k)
+    _ ≤ ∑ k ∈ s, (A.card : ℝ) / m := Finset.sum_le_sum (fun k hk => zz3u A k)
     _ = (s.card : ℝ) * ((A.card : ℝ) / m) := by simp only [Finset.sum_const, nsmul_eq_mul]
     _ ≤ (m : ℝ) * ((A.card : ℝ) / m) :=
       mul_le_mul_of_nonneg_right hc (div_nonneg (Nat.cast_nonneg _) hm.le)
     _ = _ := by field_simp
 
-theorem smoothed_fourier_tail_bound {m : ℕ} [NeZero m]
+theorem zz69 {m : ℕ} [NeZero m]
     (A s : Finset (ZMod m)) (H J : ℕ) (hH : 0 < H) (D : ℝ) (hD : 0 < D)
     (hs : ∀ k ∈ s, k ≠ 0 ∧ D ≤ |residueFrequency k|) (n : ℤ) :
     ‖boxSmooth H J (residueFourierPart A s) n‖ ≤
@@ -6345,17 +6345,17 @@ theorem smoothed_fourier_tail_bound {m : ℕ} [NeZero m]
   have hdecay (k : ZMod m) (hk : k ∈ s) :
       ‖boxMultiplier H (residueCharacter k)‖ ^ J ≤ (1 / ((H : ℝ) * D)) ^ J := by
     apply pow_le_pow_left₀ (norm_nonneg _)
-    exact (residue_boxMultiplier_decay k (hs k hk).1 H hH).trans
+    exact (zz6e k (hs k hk).1 H hH).trans
       (one_div_le_one_div_of_le (mul_pos hHreal hD)
         (mul_le_mul_of_nonneg_left (hs k hk).2 hHreal.le))
-  rw [smoothed_residueFourierPart]
+  rw [zz06]
   calc
     _ ≤ ∑ k ∈ s, ‖residueFourier A k * (boxMultiplier H (residueCharacter k)) ^ J * residueCharacter k n‖ :=
       norm_sum_le _ _
     _ ≤ ∑ k ∈ s, ‖residueFourier A k‖ * (1 / ((H : ℝ) * D)) ^ J := by
       apply Finset.sum_le_sum
       intro k hk
-      rw [norm_mul, norm_mul, norm_pow, residueCharacter_norm, mul_one]
+      rw [norm_mul, norm_mul, norm_pow, zz1p, mul_one]
       exact mul_le_mul_of_nonneg_left (hdecay k hk) (norm_nonneg _)
     _ = (∑ k ∈ s, ‖residueFourier A k‖) * (1 / ((H : ℝ) * D)) ^ J := by rw [Finset.sum_mul]
     _ ≤ _ := mul_le_mul_of_nonneg_right (residueFourier_mass_le A s) (by positivity)
@@ -6368,7 +6368,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem retained_prime_band_energy {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz78 {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) [∀ p, NeZero (a p)] (hprime : ∀ p, (a p).Prime)
     (hinj : Function.Injective a) (D : ℝ) (hD : 0 ≤ D)
     (hsmall : ∀ p, D * a p < 1) (H J N : ℕ) (hH : 0 < H) (hN : 0 < N) (S : ℤ)
@@ -6408,7 +6408,7 @@ theorem retained_prime_band_energy {P : Type*} [Fintype P] [DecidableEq P]
     have hkl' : k = l := Subtype.ext hfreq
     subst l
     rfl
-  have henergy := prime_frequency_sampling_bound (Finset.univ : Finset Q) prime label coeff S N hN
+  have henergy := zz4a (Finset.univ : Finset Q) prime label coeff S N hN
     (fun q _ => hpQ q) (fun q _ => hnQ q) (fun q _ => hsQ q)
     (fun i _ j _ => hinjQ i j) (fun i _ j _ => hsize i.1 j.1)
   have hmass : (∑ q : Q, ‖coeff q‖ ^ 2) ≤ (Fintype.card P : ℝ) * (2 * D) := by
@@ -6420,7 +6420,7 @@ theorem retained_prime_band_energy {P : Type*} [Fintype P] [DecidableEq P]
         intro p hp
         apply Finset.sum_le_sum
         intro k hk
-        have hm := norm_boxMultiplier_le_one H hH (residueCharacter k.val) (residueCharacter_norm k.val)
+        have hm := norm_boxMultiplier_le_one H hH (residueCharacter k.val) (zz1p k.val)
         have hpow := pow_le_one₀ (norm_nonneg _) hm (n := J)
         have hmul := mul_le_mul_of_nonneg_left hpow (norm_nonneg (residueFourier (smallResidues (a p)) k.val))
         apply pow_le_pow_left₀ (norm_nonneg _)
@@ -6431,7 +6431,7 @@ theorem retained_prime_band_energy {P : Type*} [Fintype P] [DecidableEq P]
         have heq := Finset.sum_coe_sort (retainedFrequencies ((a p) ^ 2) D)
           (fun k => ‖residueFourier (smallResidues (a p)) k‖ ^ 2)
         rw [heq]
-        exact retained_prime_fourier_mass (a p) (hprime p).one_lt.le D hD
+        exact zz6c (a p) (hprime p).one_lt.le D hD
       _ = _ := by simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   have hseries (n : ℕ) : (∑ q : Q, coeff q * realCharacter ((label q : ℝ) / (prime q : ℝ) ^ 2) (S + n)) =
       ∑ p : P, ∑ k ∈ retainedFrequencies ((a p) ^ 2) D,
@@ -6448,7 +6448,7 @@ theorem retained_prime_band_energy {P : Type*} [Fintype P] [DecidableEq P]
     intro k hk
     have hfreq : (label ⟨p, k⟩ : ℝ) / (prime ⟨p, k⟩ : ℝ) ^ 2 = residueFrequency k.val := by
       simp only [label, prime, residueFrequency, Nat.cast_pow]
-    rw [hfreq, ← residueCharacter_eq_realCharacter]
+    rw [hfreq, ← zz2x]
   simp only [hseries] at henergy
   have hscaled := mul_le_mul_of_nonneg_left hmass (show 0 ≤ 256 * (N : ℝ) by positivity)
   nlinarith
@@ -6468,7 +6468,7 @@ theorem zero_not_mem_retained (m : ℕ) [NeZero m] (D : ℝ) :
     (0 : ZMod m) ∉ retainedFrequencies m D := by
   simp [retainedFrequencies]
 
-theorem discarded_frequency_lower {m : ℕ} [NeZero m] {D : ℝ}
+theorem zz2b {m : ℕ} [NeZero m] {D : ℝ}
     {k : ZMod m} (hk : k ∈ discardedFrequencies m D) :
     k ≠ 0 ∧ D < |residueFrequency k| := by
   have hnot := (Finset.mem_sdiff.mp hk).2
@@ -6481,7 +6481,7 @@ theorem discarded_frequency_lower {m : ℕ} [NeZero m] {D : ℝ}
   apply hnot
   exact Finset.mem_insert_of_mem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hk0, hle⟩)
 
-theorem frequency_sum_decomposition {m : ℕ} [NeZero m] (D : ℝ) (F : ZMod m → ℂ) :
+theorem zz6m {m : ℕ} [NeZero m] (D : ℝ) (F : ZMod m → ℂ) :
     (∑ k : ZMod m, F k) = F 0 + (∑ k ∈ retainedFrequencies m D, F k) +
       ∑ k ∈ discardedFrequencies m D, F k := by
   classical
@@ -6491,31 +6491,31 @@ theorem frequency_sum_decomposition {m : ℕ} [NeZero m] (D : ℝ) (F : ZMod m �
   rw [← h]
   ring
 
-theorem residueCharacter_zero {m : ℕ} [NeZero m] (n : ℤ) :
+theorem zz4p {m : ℕ} [NeZero m] (n : ℤ) :
     residueCharacter (0 : ZMod m) n = 1 := by simp [residueCharacter, AddChar.map_zero_eq_one]
 
 theorem boxMultiplier_zero {m : ℕ} [NeZero m] (H : ℕ) (hH : 0 < H) :
     boxMultiplier H (residueCharacter (0 : ZMod m)) = 1 := by
   have hH0 : (H : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt hH)
-  simp [boxMultiplier, residueCharacter_zero, hH0]
+  simp [boxMultiplier, zz4p, hH0]
 
-theorem smoothed_indicator_decomposition {m : ℕ} [NeZero m]
+theorem zz3j {m : ℕ} [NeZero m]
     (A : Finset (ZMod m)) (D : ℝ) (H J : ℕ) (hH : 0 < H) (n : ℤ) :
     boxSmooth H J (fun k : ℤ => residueIndicator A (k : ZMod m)) n = residueFourier A 0 +
       boxSmooth H J (residueFourierPart A (retainedFrequencies m D)) n +
       boxSmooth H J (residueFourierPart A (discardedFrequencies m D)) n := by
   have hfun : (fun k : ℤ => residueIndicator A (k : ZMod m)) = residueFourierPart A Finset.univ :=
     funext (residueIndicator_fourier A)
-  rw [hfun, smoothed_residueFourierPart, smoothed_residueFourierPart, smoothed_residueFourierPart,
-    frequency_sum_decomposition D]
-  simp only [boxMultiplier_zero H hH, one_pow, residueCharacter_zero, mul_one]
+  rw [hfun, zz06, zz06, zz06,
+    zz6m D]
+  simp only [boxMultiplier_zero H hH, one_pow, zz4p, mul_one]
 
 theorem smoothed_discarded_bound {m : ℕ} [NeZero m]
     (A : Finset (ZMod m)) (D : ℝ) (hD : 0 < D) (H J : ℕ) (hH : 0 < H) (n : ℤ) :
     ‖boxSmooth H J (residueFourierPart A (discardedFrequencies m D)) n‖ ≤
       A.card * (1 / ((H : ℝ) * D)) ^ J :=
-  smoothed_fourier_tail_bound A _ H J hH D hD
-    (fun k hk => ⟨(discarded_frequency_lower hk).1, (discarded_frequency_lower hk).2.le⟩) n
+  zz69 A _ H J hH D hD
+    (fun k hk => ⟨(zz2b hk).1, (zz2b hk).2.le⟩) n
 
 end Erdos676
 end
@@ -6545,8 +6545,8 @@ theorem smoothed_prime_band_split {P : Type*} [Fintype P] (a : P → ℕ) [∀ p
       retainedPrimeBand a H J D n + discardedPrimeBand a H J D n := by
   unfold primeBandSignal
   rw [boxSmooth_sum]
-  have hterm (p : P) := smoothed_indicator_decomposition (smallResidues (a p)) D H J hH n
-  simp only [smallResidues_fourier_zero (a _) (hprime _).one_lt.le] at hterm
+  have hterm (p : P) := zz3j (smallResidues (a p)) D H J hH n
+  simp only [zz73 (a _) (hprime _).one_lt.le] at hterm
   have hsum := Finset.sum_congr (s₁ := Finset.univ) (s₂ := Finset.univ) rfl (fun p hp => hterm p)
   simp only [Finset.sum_add_distrib] at hsum
   unfold retainedPrimeBand discardedPrimeBand
@@ -6564,11 +6564,11 @@ theorem discardedPrimeBand_bound {P : Type*} [Fintype P] (a : P → ℕ) [∀ p,
     _ ≤ ∑ p : P, (a p : ℝ) * (1 / ((H : ℝ) * D)) ^ J := by
       apply Finset.sum_le_sum
       intro p hp
-      simpa only [smallResidues_card (a p) (hprime p).one_lt.le] using
+      simpa only [zz05 (a p) (hprime p).one_lt.le] using
         smoothed_discarded_bound (smallResidues (a p)) D hD H J hH n
     _ = _ := by rw [Finset.sum_mul]
 
-theorem smoothed_prime_band_energy {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz72 {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) [∀ p, NeZero (a p)] (hprime : ∀ p, (a p).Prime) (hinj : Function.Injective a)
     (D : ℝ) (hD : 0 < D) (hsmall : ∀ p, D * a p < 1)
     (H J N : ℕ) (hH : 0 < H) (hN : 0 < N) (S : ℤ)
@@ -6577,10 +6577,10 @@ theorem smoothed_prime_band_energy {P : Type*} [Fintype P] [DecidableEq P]
       ‖boxSmooth H J (primeBandSignal a) (S + n) - (∑ p : P, 1 / (a p : ℂ))‖ ^ 2) ≤
       1024 * N * Fintype.card P * D +
         2 * N * (∑ p : P, (a p : ℝ)) ^ 2 * (1 / ((H : ℝ) * D)) ^ (2 * J) := by
-  have hret := retained_prime_band_energy a hprime hinj D hD.le hsmall H J N hH hN S hsize
+  have hret := zz78 a hprime hinj D hD.le hsmall H J N hH hN S hsize
   have hret' : (∑ n ∈ Finset.range N, ‖retainedPrimeBand a H J D (S + n)‖ ^ 2) ≤
       512 * N * Fintype.card P * D := by
-    simpa only [retainedPrimeBand, smoothed_residueFourierPart] using hret
+    simpa only [retainedPrimeBand, zz06] using hret
   have hpoint (n : ℕ) :
       ‖boxSmooth H J (primeBandSignal a) (S + n) - (∑ p : P, 1 / (a p : ℂ))‖ ^ 2 ≤
       2 * ‖retainedPrimeBand a H J D (S + n)‖ ^ 2 +
@@ -6612,14 +6612,14 @@ namespace Erdos676
 
 noncomputable def powerFloor (r x : ℝ) : ℕ := ⌊x ^ r⌋₊
 
-theorem floor_ge_half {x : ℝ} (hx : 2 ≤ x) : x / 2 ≤ (⌊x⌋₊ : ℝ) := by
+theorem zz29 {x : ℝ} (hx : 2 ≤ x) : x / 2 ≤ (⌊x⌋₊ : ℝ) := by
   have h := Nat.lt_floor_add_one x
   linarith
 
 theorem log_floor_ge_half_log {x : ℝ} (hx : 4 ≤ x) :
     Real.log x / 2 ≤ Real.log (⌊x⌋₊ : ℝ) := by
   have hxpos : 0 < x := by linarith
-  have hhalf := floor_ge_half (by linarith : 2 ≤ x)
+  have hhalf := zz29 (by linarith : 2 ≤ x)
   have hfloorpos : (0 : ℝ) < ⌊x⌋₊ := lt_of_lt_of_le (by positivity : 0 < x / 2) hhalf
   have hlog := Real.log_le_log (by positivity : 0 < x / 2) hhalf
   rw [Real.log_div (ne_of_gt hxpos) (by norm_num : (2 : ℝ) ≠ 0)] at hlog
@@ -6637,7 +6637,7 @@ theorem half_pow_le_inv_succ (j : ℕ) :
   rw [one_div_pow]
   exact one_div_le_one_div_of_le (by positivity) hj'
 
-theorem eventually_log_le_power {r c : ℝ} (hr : 0 < r) (hc : 0 < c) :
+theorem zz15 {r c : ℝ} (hr : 0 < r) (hc : 0 < c) :
     ∀ᶠ x : ℝ in atTop, Real.log x ≤ c * x ^ r := by
   have h := (isLittleO_log_rpow_atTop hr).bound hc
   filter_upwards [h, eventually_gt_atTop (0 : ℝ)] with x hx hxpos
@@ -6645,12 +6645,12 @@ theorem eventually_log_le_power {r c : ℝ} (hr : 0 < r) (hc : 0 < c) :
   have hpow : ‖x ^ r‖ = x ^ r := Real.norm_of_nonneg (Real.rpow_pos_of_pos hxpos r).le
   exact hnorm.trans (by simpa only [hpow] using hx)
 
-theorem eventually_powerFloor_half {r : ℝ} (hr : 0 < r) :
+theorem zz1v {r : ℝ} (hr : 0 < r) :
     ∀ᶠ x : ℝ in atTop, x ^ r / 2 ≤ (powerFloor r x : ℝ) := by
   filter_upwards [(tendsto_rpow_atTop hr).eventually_ge_atTop 2] with x hx
-  exact floor_ge_half hx
+  exact zz29 hx
 
-theorem eventually_log_powerFloor_lower {r : ℝ} (hr : 0 < r) :
+theorem zz47 {r : ℝ} (hr : 0 < r) :
     ∀ᶠ x : ℝ in atTop, (r / 2) * Real.log x ≤ Real.log (powerFloor r x : ℝ) := by
   filter_upwards [(tendsto_rpow_atTop hr).eventually_ge_atTop 4,
     eventually_gt_atTop (0 : ℝ)] with x hx hxpos
@@ -6666,7 +6666,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem prime_family_card_le {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz24 {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) (hinj : Function.Injective a) (hprime : ∀ p, (a p).Prime)
     (z : ℝ) (hz : 0 ≤ z) (hle : ∀ p, (a p : ℝ) ≤ z) :
     (Fintype.card P : ℝ) ≤ z := by
@@ -6683,11 +6683,11 @@ theorem prime_family_sum_le_square {P : Type*} [Fintype P] [DecidableEq P]
     (z : ℝ) (hz : 0 ≤ z) (hle : ∀ p, (a p : ℝ) ≤ z) :
     (∑ p : P, (a p : ℝ)) ≤ z ^ 2 := by
   have hsum := Finset.sum_le_sum (fun p (_ : p ∈ (Finset.univ : Finset P)) => hle p)
-  have hcard := mul_le_mul_of_nonneg_right (prime_family_card_le a hinj hprime z hz hle) hz
+  have hcard := mul_le_mul_of_nonneg_right (zz24 a hinj hprime z hz hle) hz
   simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hsum
   nlinarith
 
-theorem smoothed_prime_band_energy_size {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz41 {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) [∀ p, NeZero (a p)] (hprime : ∀ p, (a p).Prime) (hinj : Function.Injective a)
     (z D : ℝ) (hz : 0 ≤ z) (hD : 0 < D) (hle : ∀ p, (a p : ℝ) ≤ z)
     (hcut : D * z < 1) (H J N : ℕ) (hH : 0 < H) (hN : 0 < N) (S : ℤ)
@@ -6702,8 +6702,8 @@ theorem smoothed_prime_band_energy_size {P : Type*} [Fintype P] [DecidableEq P]
     have hq := pow_le_pow_left₀ (Nat.cast_nonneg (a q)) (hle q) 2
     have h := mul_le_mul hp hq (sq_nonneg _) (sq_nonneg z)
     nlinarith
-  have h := smoothed_prime_band_energy a hprime hinj D hD hsmall H J N hH hN S hpair
-  have hcard := prime_family_card_le a hinj hprime z hz hle
+  have h := zz72 a hprime hinj D hD hsmall H J N hH hN S hpair
+  have hcard := zz24 a hinj hprime z hz hle
   have hsum := prime_family_sum_le_square a hinj hprime z hz hle
   have hsum0 : 0 ≤ ∑ p : P, (a p : ℝ) := Finset.sum_nonneg (fun p hp => Nat.cast_nonneg _)
   have hsum2 := pow_le_pow_left₀ hsum0 hsum 2
@@ -6725,8 +6725,8 @@ theorem growing_dyadic_covers {α δ : ℝ} (hα : 0 < α) (hδ : 0 < δ) :
     ∀ᶠ x : ℝ in atTop, dyadicCutoff (x ^ α) (powerFloor δ x) < 2 := by
   have hlog2 : 0 < Real.log (2 : ℝ) := Real.log_pos (by norm_num)
   have hc : 0 < Real.log 2 / (4 * α) := div_pos hlog2 (by positivity)
-  have hlog := eventually_log_le_power hδ hc
-  have hfloor := eventually_powerFloor_half hδ
+  have hlog := zz15 hδ hc
+  have hfloor := zz1v hδ
   filter_upwards [hlog, hfloor, eventually_ge_atTop (1 : ℝ)] with x hxlog hxfloor hx
   have hxpos : 0 < x := lt_of_lt_of_le zero_lt_one hx
   have hz : 1 ≤ x ^ α := Real.one_le_rpow hx hα.le
@@ -6748,7 +6748,7 @@ theorem growing_dyadic_covers {α δ : ℝ} (hα : 0 < α) (hδ : 0 < δ) :
   have hstrict : Real.log (dyadicCutoff (x ^ α) (powerFloor δ x)) < Real.log 2 := by
     linarith
   exact (Real.log_lt_log_iff
-    (lt_of_lt_of_le zero_lt_one (one_le_dyadicCutoff hz _)) (by norm_num)).mp hstrict
+    (lt_of_lt_of_le zero_lt_one (zz0o hz _)) (by norm_num)).mp hstrict
 
 theorem powerFloor_power_le {x : ℝ} (hx : 0 ≤ x) (r : ℝ) (m : ℕ) :
     (powerFloor r x : ℝ) ^ m ≤ x ^ (r * m) := by
@@ -6845,7 +6845,7 @@ open scoped Topology BigOperators
 
 namespace Erdos676
 
-theorem fourier_threshold_product_le {x β ε η : ℝ} (hx : 0 < x)
+theorem zz5z {x β ε η : ℝ} (hx : 0 < x)
     (hH : x ^ η / 2 ≤ (powerFloor η x : ℝ)) (hrelation : η = β + 2 * ε) :
     fourierThreshold η ε x * x ^ β ≤ 2 * x ^ (-ε) := by
   have h := div_le_div_of_nonneg_left (Real.rpow_nonneg hx.le ε)
@@ -6858,7 +6858,7 @@ theorem fourier_threshold_product_le {x β ε η : ℝ} (hx : 0 < x)
       _ = _ := by congr 1; congr 1; linarith
   exact hscaled.trans_eq heq
 
-theorem growing_fourier_cutoffs {β ε η : ℝ} (hε : 0 < ε) (hη : 0 < η)
+theorem zz3e {β ε η : ℝ} (hε : 0 < ε) (hη : 0 < η)
     (hrelation : η = β + 2 * ε) :
     ∀ᶠ x : ℝ in atTop, 1 ≤ x ∧ 0 < powerFloor η x ∧
       x ^ η / 2 ≤ (powerFloor η x : ℝ) ∧ 0 < fourierThreshold η ε x ∧
@@ -6866,13 +6866,13 @@ theorem growing_fourier_cutoffs {β ε η : ℝ} (hε : 0 < ε) (hη : 0 < η)
   have hlimit := (tendsto_rpow_neg_atTop hε).const_mul (2 : ℝ)
   have hsmall : ∀ᶠ x : ℝ in atTop, 2 * x ^ (-ε) < 1 :=
     (tendsto_order.mp (by simpa only [mul_zero] using hlimit)).2 1 (by norm_num)
-  filter_upwards [eventually_ge_atTop (1 : ℝ), eventually_powerFloor_half hη, hsmall]
+  filter_upwards [eventually_ge_atTop (1 : ℝ), zz1v hη, hsmall]
     with x hx hhalf htail
   have hx0 : 0 < x := zero_lt_one.trans_le hx
   have hHreal : (0 : ℝ) < powerFloor η x := lt_of_lt_of_le (by positivity : 0 < x ^ η / 2) hhalf
   have hHnat : 0 < powerFloor η x := by exact_mod_cast hHreal
   refine ⟨hx, hHnat, hhalf, div_pos (Real.rpow_pos_of_pos hx0 ε) hHreal, ?_⟩
-  exact (fourier_threshold_product_le hx0 hhalf hrelation).trans_lt htail
+  exact (zz5z hx0 hhalf hrelation).trans_lt htail
 
 universe u
 
@@ -6893,7 +6893,7 @@ theorem growing_prime_band_energy {β ε η : ℝ} (hβ : 0 < β) (hβsmall : β
     nlinarith
   refine ⟨J, ?_⟩
   filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually
-    (growing_fourier_cutoffs hε hη hrelation)] with X hX
+    (zz3e hε hη hrelation)] with X hX
   obtain ⟨hx, hH, hhalf, hD, hcut⟩ := hX
   intro P instF instD a instN hprime hinj hle S
   have hx0 : (0 : ℝ) < X := zero_lt_one.trans_le hx
@@ -6902,7 +6902,7 @@ theorem growing_prime_band_energy {β ε η : ℝ} (hβ : 0 < β) (hβsmall : β
     rw [← Real.rpow_natCast, ← Real.rpow_mul (Nat.cast_nonneg X)]
     have hpow := Real.rpow_le_rpow_of_exponent_le hx (show β * (4 : ℝ) ≤ 1 by linarith)
     simpa only [Real.rpow_one, Nat.cast_ofNat] using hpow
-  have h := smoothed_prime_band_energy_size a hprime hinj ((X : ℝ) ^ β)
+  have h := zz41 a hprime hinj ((X : ℝ) ^ β)
     (fourierThreshold η ε X) (Real.rpow_nonneg (Nat.cast_nonneg X) β) hD hle hcut
     (powerFloor η X) J (4 * X) hH (by omega) S (by push_cast; nlinarith)
   have herr := fourier_error_bound hx hhalf hrelation J hJ'
@@ -6919,7 +6919,7 @@ namespace Erdos676
 
 def boxPathShift {H J : ℕ} (p : Fin J → Fin H) : ℤ := ∑ j : Fin J, (p j : ℤ)
 
-theorem boxPathShift_nonneg {H J : ℕ} (p : Fin J → Fin H) : 0 ≤ boxPathShift p :=
+theorem zz6w {H J : ℕ} (p : Fin J → Fin H) : 0 ≤ boxPathShift p :=
   Finset.sum_nonneg (fun j hj => Int.natCast_nonneg _)
 
 theorem boxPathShift_le {H J : ℕ} (p : Fin J → Fin H) :
@@ -7025,9 +7025,9 @@ theorem smoothing_sandwich (L U V : Finset ℤ) (G : ℤ → ℝ) (H J : ℕ) (h
     (∑ n ∈ L, realBoxSmooth H J G n) ≤ (∑ n ∈ U, G n) ∧
       (∑ n ∈ U, G n) ≤ ∑ n ∈ V, realBoxSmooth H J G n := by
   have hlower (p : Fin J → Fin H) := shifted_sum_lower L U G (boxPathShift p) hG
-    (hLU _ (boxPathShift_nonneg p) (boxPathShift_le p))
+    (hLU _ (zz6w p) (boxPathShift_le p))
   have hupper (p : Fin J → Fin H) := shifted_sum_upper U V G (boxPathShift p) hG
-    (hUV _ (boxPathShift_nonneg p) (boxPathShift_le p))
+    (hUV _ (zz6w p) (boxPathShift_le p))
   have hconst : (∑ _p : Fin J → Fin H, ∑ n ∈ U, G n) / (H : ℝ) ^ J = ∑ n ∈ U, G n :=
     realBoxSmooth_const H J hH _ 0
   have hlo := div_le_div_of_nonneg_right
@@ -7055,7 +7055,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem sum_deviation_bound {I : Type*} (W : Finset I) (F : I → ℝ) (μ E : ℝ)
+theorem zz6s {I : Type*} (W : Finset I) (F : I → ℝ) (μ E : ℝ)
     (hE : ∑ n ∈ W, (F n - μ) ^ 2 ≤ E) :
     |(∑ n ∈ W, F n) - μ * W.card| ≤ Real.sqrt (W.card * E) := by
   have hE0 : 0 ≤ E := (Finset.sum_nonneg (fun n hn => sq_nonneg (F n - μ))).trans hE
@@ -7068,7 +7068,7 @@ theorem sum_deviation_bound {I : Type*} (W : Finset I) (F : I → ℝ) (μ E : �
   apply (Real.le_sqrt (abs_nonneg _) (mul_nonneg (Nat.cast_nonneg _) hE0)).mpr
   simpa only [sq_abs] using hcs.trans hscaled
 
-theorem correlation_from_smoothing_bounds (L U V : Finset ℤ) (G F : ℤ → ℝ) (μ E M B : ℝ)
+theorem zz34 (L U V : Finset ℤ) (G F : ℤ → ℝ) (μ E M B : ℝ)
     (hμ : 0 ≤ μ) (hE : 0 ≤ E)
     (hlower : (∑ n ∈ L, F n) ≤ ∑ n ∈ U, G n)
     (hupper : (∑ n ∈ U, G n) ≤ ∑ n ∈ V, F n)
@@ -7077,8 +7077,8 @@ theorem correlation_from_smoothing_bounds (L U V : Finset ℤ) (G F : ℤ → �
     (hLM : (L.card : ℝ) ≤ M) (hVM : (V.card : ℝ) ≤ M)
     (hLU : (U.card : ℝ) ≤ L.card + B) (hUV : (V.card : ℝ) ≤ U.card + B) :
     |(∑ n ∈ U, G n) - μ * U.card| ≤ Real.sqrt (M * E) + μ * B := by
-  have hdl := sum_deviation_bound L F μ E hEL
-  have hdv := sum_deviation_bound V F μ E hEV
+  have hdl := zz6s L F μ E hEL
+  have hdv := zz6s V F μ E hEV
   have hrootL := Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hLM hE)
   have hrootV := Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hVM hE)
   have hcl := mul_le_mul_of_nonneg_left hLU hμ
@@ -7105,11 +7105,11 @@ def contractedResidues (m p R : ℕ) : Finset (ZMod m) := initialResidues m (p -
 def boundaryResidues (m p R : ℕ) : Finset (ZMod m) :=
   expandedResidues m p R \ contractedResidues m p R
 
-theorem contracted_subset_initial (m p R : ℕ) : contractedResidues m p R ⊆ initialResidues m p := by
+theorem zz0v (m p R : ℕ) : contractedResidues m p R ⊆ initialResidues m p := by
   apply Finset.image_subset_image
   exact Finset.range_mono (Nat.sub_le p R)
 
-theorem initial_subset_expanded (m p R : ℕ) : initialResidues m p ⊆ expandedResidues m p R := by
+theorem zz14 (m p R : ℕ) : initialResidues m p ⊆ expandedResidues m p R := by
   intro n hn
   obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hn
   refine Finset.mem_image.mpr ⟨k + R, Finset.mem_range.mpr (by have := Finset.mem_range.mp hk; omega), ?_⟩
@@ -7129,7 +7129,7 @@ theorem initial_shift_expanded (m p R h : ℕ) (hh : h ≤ R) (n : ZMod m)
   rw [Nat.cast_add, Nat.cast_sub hh, heq]
   ring
 
-theorem initialResidues_card (m p : ℕ) (hp : p ≤ m) : (initialResidues m p).card = p := by
+theorem zz5e (m p : ℕ) (hp : p ≤ m) : (initialResidues m p).card = p := by
   unfold initialResidues
   rw [Finset.card_image_iff.mpr, Finset.card_range]
   intro a ha b hb hab
@@ -7140,8 +7140,8 @@ theorem initialResidues_card (m p : ℕ) (hp : p ≤ m) : (initialResidues m p).
 
 theorem boundaryResidues_card_le (m p R : ℕ) (hp : p ≤ m) :
     (boundaryResidues m p R).card ≤ 2 * R := by
-  have hsub := (contracted_subset_initial m p R).trans (initial_subset_expanded m p R)
-  have hcon : (contractedResidues m p R).card = p - R := initialResidues_card m (p - R)
+  have hsub := (zz0v m p R).trans (zz14 m p R)
+  have hcon : (contractedResidues m p R).card = p - R := zz5e m (p - R)
     ((Nat.sub_le p R).trans hp)
   have hexp : (expandedResidues m p R).card ≤ p + R := by
     exact (Finset.card_image_le).trans_eq (Finset.card_range (p + R))
@@ -7174,7 +7174,7 @@ noncomputable def upperAvoidSet {P : Type*} [Fintype P] (a : P → ℕ) (A B : �
   exact (Finset.Icc (A - R) B).filter
     (fun n => ∀ p, (n : ZMod ((a p) ^ 2)) ∉ contractedResidues ((a p) ^ 2) (a p) R)
 
-theorem lowerAvoidSet_subset {P : Type*} [Fintype P] (a : P → ℕ) (A B : ℤ) (R : ℕ) :
+theorem zz5d {P : Type*} [Fintype P] (a : P → ℕ) (A B : ℤ) (R : ℕ) :
     lowerAvoidSet a A B R ⊆ originalAvoidSet a A B := by
   classical
   intro n hn
@@ -7182,9 +7182,9 @@ theorem lowerAvoidSet_subset {P : Type*} [Fintype P] (a : P → ℕ) (A B : ℤ)
   apply Finset.mem_filter.mpr
   refine ⟨Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hnI).1, by have := (Finset.mem_Icc.mp hnI).2; omega⟩, ?_⟩
   intro p hp
-  exact hnA p (initial_subset_expanded _ _ _ hp)
+  exact hnA p (zz14 _ _ _ hp)
 
-theorem originalAvoidSet_subset {P : Type*} [Fintype P] (a : P → ℕ) (A B : ℤ) (R : ℕ) :
+theorem zz3c {P : Type*} [Fintype P] (a : P → ℕ) (A B : ℤ) (R : ℕ) :
     originalAvoidSet a A B ⊆ upperAvoidSet a A B R := by
   classical
   intro n hn
@@ -7192,9 +7192,9 @@ theorem originalAvoidSet_subset {P : Type*} [Fintype P] (a : P → ℕ) (A B : �
   apply Finset.mem_filter.mpr
   refine ⟨Finset.mem_Icc.mpr ⟨by have := (Finset.mem_Icc.mp hnI).1; omega, (Finset.mem_Icc.mp hnI).2⟩, ?_⟩
   intro p hp
-  exact hnA p (contracted_subset_initial _ _ _ hp)
+  exact hnA p (zz0v _ _ _ hp)
 
-theorem lowerAvoidSet_shift {P : Type*} [Fintype P] (a : P → ℕ) (A B : ℤ) (R : ℕ)
+theorem zz6t {P : Type*} [Fintype P] (a : P → ℕ) (A B : ℤ) (R : ℕ)
     (t : ℤ) (ht0 : 0 ≤ t) (htR : t ≤ R) (n : ℤ) (hn : n ∈ lowerAvoidSet a A B R) :
     n + t ∈ originalAvoidSet a A B := by
   classical
@@ -7228,7 +7228,7 @@ theorem upperAvoidSet_shift {P : Type*} [Fintype P] (a : P → ℕ) (A B : ℤ) 
   apply hnA p
   simpa only [htmod, ← Int.cast_add, sub_add_cancel] using hbad
 
-theorem avoidance_smoothing_sandwich {P : Type*} [Fintype P] (a : P → ℕ)
+theorem zz64 {P : Type*} [Fintype P] (a : P → ℕ)
     (A B : ℤ) (H J : ℕ) (hH : 0 < H) (G : ℤ → ℝ) (hG : ∀ n, 0 ≤ G n) :
     (∑ n ∈ lowerAvoidSet a A B (J * H), realBoxSmooth H J G n) ≤
       (∑ n ∈ originalAvoidSet a A B, G n) ∧
@@ -7236,7 +7236,7 @@ theorem avoidance_smoothing_sandwich {P : Type*} [Fintype P] (a : P → ℕ)
       ∑ n ∈ upperAvoidSet a A B (J * H), realBoxSmooth H J G n := by
   apply smoothing_sandwich _ _ _ G H J hH hG
   · intro t ht0 htR n hn
-    exact lowerAvoidSet_shift a A B (J * H) t ht0 (by exact_mod_cast htR) n hn
+    exact zz6t a A B (J * H) t ht0 (by exact_mod_cast htR) n hn
   · intro t ht0 htR n hn
     exact upperAvoidSet_shift a A B (J * H) t ht0 (by exact_mod_cast htR) n hn
 
@@ -7341,7 +7341,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem periodic_sum_upper_mean (f : ℕ → ℝ) (m H : ℕ) (μ : ℝ)
+theorem zz3a (f : ℕ → ℝ) (m H : ℕ) (μ : ℝ)
     (hm : 0 < m) (hf : Function.Periodic f m) (hf0 : ∀ i, 0 ≤ f i)
     (hmean : (∑ i ∈ Finset.range m, f i) ≤ (m : ℝ) * μ) :
     (∑ i ∈ Finset.range H, f i) ≤ ((H : ℝ) + m) * μ := by
@@ -7372,7 +7372,7 @@ theorem zmod_double_average_upper (m H : ℕ) [NeZero m]
       have h := Equiv.sum_comp (Equiv.addRight (-(j : ZMod m))) f
       change (∑ r : ZMod m, f (r + -(j : ZMod m))) = _ at h
       simpa only [sub_eq_add_neg] using h
-    apply periodic_sum_upper_mean _ m H μ hm hp (fun i => hf0 _)
+    apply zz3a _ m H μ hm hp (fun i => hf0 _)
     rwa [hsum]
   have hsum := Finset.sum_le_sum (fun j (_ : j ∈ Finset.range H) => hinner j)
   have hsum' : (∑ j ∈ Finset.range H, ∑ i ∈ Finset.range H,
@@ -7414,7 +7414,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem modular_interval_upper (m : ℕ) [NeZero m] (A : Finset (ZMod m)) (S : ℤ) (N : ℕ) :
+theorem zz3v (m : ℕ) [NeZero m] (A : Finset (ZMod m)) (S : ℤ) (N : ℕ) :
     (∑ n ∈ Finset.range N, if (S + (n : ℤ) : ZMod m) ∈ A then (1 : ℝ) else 0) ≤
       ((N : ℝ) / m + 1) * A.card := by
   classical
@@ -7434,7 +7434,7 @@ theorem modular_interval_upper (m : ℕ) [NeZero m] (A : Finset (ZMod m)) (S : �
     rw [hsum]
     field_simp
     rfl
-  have h := periodic_sum_upper_mean (fun n : ℕ => F (n : ZMod m)) m N (A.card / (m : ℝ))
+  have h := zz3a (fun n : ℕ => F (n : ZMod m)) m N (A.card / (m : ℝ))
     (Nat.pos_of_ne_zero (NeZero.ne m)) hperiod hnonneg hmean
   have hid : ((N : ℝ) + m) * (A.card / (m : ℝ)) = ((N : ℝ) / m + 1) * A.card := by
     field_simp
@@ -7442,11 +7442,11 @@ theorem modular_interval_upper (m : ℕ) [NeZero m] (A : Finset (ZMod m)) (S : �
   rw [hid] at h
   simpa only [F, Int.cast_add, Int.cast_natCast] using h
 
-theorem prime_boundary_interval_upper (p R N : ℕ) (hp : p.Prime) (S : ℤ) :
+theorem zz4z (p R N : ℕ) (hp : p.Prime) (S : ℤ) :
     (∑ n ∈ Finset.range N, if (S + (n : ℤ) : ZMod (p ^ 2)) ∈ boundaryResidues (p ^ 2) p R
       then (1 : ℝ) else 0) ≤ 2 * R * ((N : ℝ) / (p : ℝ) ^ 2 + 1) := by
   letI : NeZero p := ⟨hp.ne_zero⟩
-  have h := modular_interval_upper (p ^ 2) (boundaryResidues (p ^ 2) p R) S N
+  have h := zz3v (p ^ 2) (boundaryResidues (p ^ 2) p R) S N
   have hcard : ((boundaryResidues (p ^ 2) p R).card : ℝ) ≤ 2 * R := by
     exact_mod_cast boundaryResidues_card_le (p ^ 2) p R (by nlinarith [hp.two_le])
   have hmul := mul_le_mul_of_nonneg_left hcard
@@ -7454,7 +7454,7 @@ theorem prime_boundary_interval_upper (p R N : ℕ) (hp : p.Prime) (S : ℤ) :
   rw [Nat.cast_pow] at h
   nlinarith
 
-theorem finite_union_indicator_le {P : Type*} [Fintype P] (B : P → Prop) [DecidablePred B] :
+theorem zz2a {P : Type*} [Fintype P] (B : P → Prop) [DecidablePred B] :
     (if ∃ p, B p then (1 : ℝ) else 0) ≤ ∑ p : P, if B p then 1 else 0 := by
   classical
   by_cases h : ∃ p, B p
@@ -7467,7 +7467,7 @@ theorem finite_union_indicator_le {P : Type*} [Fintype P] (B : P → Prop) [Deci
   · simp only [h, ite_false]
     exact Finset.sum_nonneg (fun p hp => by split_ifs <;> norm_num)
 
-theorem family_boundary_interval_upper {P : Type*} [Fintype P]
+theorem zz4i {P : Type*} [Fintype P]
     (a : P → ℕ) [∀ p, NeZero (a p)] (hprime : ∀ p, (a p).Prime) (R N : ℕ) (S : ℤ) :
     (∑ n ∈ Finset.range N, if ∃ p : P,
       (S + (n : ℤ) : ZMod ((a p) ^ 2)) ∈ boundaryResidues ((a p) ^ 2) (a p) R
@@ -7475,11 +7475,11 @@ theorem family_boundary_interval_upper {P : Type*} [Fintype P]
       2 * R * ((N : ℝ) * (∑ p : P, ((a p : ℝ) ^ 2)⁻¹) + Fintype.card P) := by
   classical
   have hpoint := Finset.sum_le_sum (fun n (_ : n ∈ Finset.range N) =>
-    finite_union_indicator_le (fun p : P =>
+    zz2a (fun p : P =>
       (S + (n : ℤ) : ZMod ((a p) ^ 2)) ∈ boundaryResidues ((a p) ^ 2) (a p) R))
   rw [Finset.sum_comm] at hpoint
   have hsum := Finset.sum_le_sum (fun p (_ : p ∈ (Finset.univ : Finset P)) =>
-    prime_boundary_interval_upper (a p) R N (hprime p) S)
+    zz4z (a p) R N (hprime p) S)
   have hid : (∑ p : P, 2 * R * ((N : ℝ) / (a p : ℝ) ^ 2 + 1)) =
       2 * R * ((N : ℝ) * (∑ p : P, ((a p : ℝ) ^ 2)⁻¹) + Fintype.card P) := by
     simp only [mul_add, Finset.sum_add_distrib, ← Finset.mul_sum, div_eq_mul_inv,
@@ -7500,7 +7500,7 @@ noncomputable def avoidanceBoundarySet {P : Type*} [Fintype P]
   exact (Finset.Icc A B).filter (fun n => ∃ p,
     (n : ZMod ((a p) ^ 2)) ∈ boundaryResidues ((a p) ^ 2) (a p) R)
 
-theorem lower_avoidance_difference_bound {P : Type*} [Fintype P]
+theorem zz3p {P : Type*} [Fintype P]
     (a : P → ℕ) (A B : ℤ) (R : ℕ) :
     (originalAvoidSet a A B \ lowerAvoidSet a A B R).card ≤
       R + (avoidanceBoundarySet a A B R).card := by
@@ -7521,14 +7521,14 @@ theorem lower_avoidance_difference_bound {P : Type*} [Fintype P]
       refine ⟨Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hnI).1, hcut⟩, ?_⟩
       intro p hp
       apply hnone p
-      exact Finset.mem_sdiff.mpr ⟨hp, fun hc => hnA p (contracted_subset_initial _ _ _ hc)⟩
+      exact Finset.mem_sdiff.mpr ⟨hp, fun hc => hnA p (zz0v _ _ _ hc)⟩
     · apply Finset.mem_union_left
       exact Finset.mem_Icc.mpr ⟨by omega, (Finset.mem_Icc.mp hnI).2⟩
   have hcard := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
   have hlayer : (Finset.Icc (B - R + 1) B).card = R := by rw [Int.card_Icc]; omega
   rwa [hlayer] at hcard
 
-theorem upper_avoidance_difference_bound {P : Type*} [Fintype P]
+theorem zz3i {P : Type*} [Fintype P]
     (a : P → ℕ) (A B : ℤ) (R : ℕ) :
     (upperAvoidSet a A B R \ originalAvoidSet a A B).card ≤
       R + (avoidanceBoundarySet a A B R).card := by
@@ -7548,21 +7548,21 @@ theorem upper_avoidance_difference_bound {P : Type*} [Fintype P]
       apply Finset.mem_filter.mpr
       refine ⟨Finset.mem_Icc.mpr ⟨hcut, (Finset.mem_Icc.mp hnI).2⟩, ?_⟩
       intro p hp
-      exact hnone p (Finset.mem_sdiff.mpr ⟨initial_subset_expanded _ _ _ hp, hnA p⟩)
+      exact hnone p (Finset.mem_sdiff.mpr ⟨zz14 _ _ _ hp, hnA p⟩)
     · apply Finset.mem_union_left
       exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hnI).1, by omega⟩
   have hcard := (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
   have hlayer : (Finset.Icc (A - R) (A - 1)).card = R := by rw [Int.card_Icc]; omega
   rwa [hlayer] at hcard
 
-theorem avoidance_card_bounds {P : Type*} [Fintype P]
+theorem zz4r {P : Type*} [Fintype P]
     (a : P → ℕ) (A B : ℤ) (R : ℕ) :
     (originalAvoidSet a A B).card ≤ (lowerAvoidSet a A B R).card + R + (avoidanceBoundarySet a A B R).card ∧
     (upperAvoidSet a A B R).card ≤ (originalAvoidSet a A B).card + R + (avoidanceBoundarySet a A B R).card := by
-  have hlo := lower_avoidance_difference_bound a A B R
-  have hhi := upper_avoidance_difference_bound a A B R
-  have hsplitL := Finset.card_sdiff_add_card_eq_card (lowerAvoidSet_subset a A B R)
-  have hsplitV := Finset.card_sdiff_add_card_eq_card (originalAvoidSet_subset a A B R)
+  have hlo := zz3p a A B R
+  have hhi := zz3i a A B R
+  have hsplitL := Finset.card_sdiff_add_card_eq_card (zz5d a A B R)
+  have hsplitV := Finset.card_sdiff_add_card_eq_card (zz3c a A B R)
   omega
 
 end Erdos676
@@ -7594,7 +7594,7 @@ theorem int_interval_image (S : ℤ) (N : ℕ) :
     have hnat : (((m - S).toNat : ℕ) : ℤ) = m - S := Int.toNat_of_nonneg (by omega)
     exact Finset.mem_image.mpr ⟨(m - S).toNat, Finset.mem_range.mpr (by omega), by omega⟩
 
-theorem sum_int_interval {T : Type*} [AddCommMonoid T] (S : ℤ) (N : ℕ) (f : ℤ → T) :
+theorem zz2e {T : Type*} [AddCommMonoid T] (S : ℤ) (N : ℕ) (f : ℤ → T) :
     (∑ n ∈ Finset.Icc S (S + N - 1), f n) = ∑ n ∈ Finset.range N, f (S + n) := by
   rw [← int_interval_image S N]
   apply Finset.sum_image
@@ -7614,7 +7614,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem family_reciprocal_square_tail {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz53 {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) (hinj : Function.Injective a) (m : ℕ) (hm : 0 < m)
     (hlo : ∀ p, m < a p) : (∑ p : P, ((a p : ℝ) ^ 2)⁻¹) ≤ (m : ℝ)⁻¹ := by
   let s := Finset.univ.image a
@@ -7635,23 +7635,23 @@ theorem family_reciprocal_square_tail {P : Type*} [Fintype P] [DecidableEq P]
   have hN0 : 0 ≤ (N : ℝ)⁻¹ := by positivity
   linarith
 
-theorem avoidance_boundary_card_bound {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz19 {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) [∀ p, NeZero (a p)] (hprime : ∀ p, (a p).Prime) (hinj : Function.Injective a)
     (m : ℕ) (hm : 0 < m) (hlo : ∀ p, m < a p) (z : ℝ) (hz : 0 ≤ z)
     (hle : ∀ p, (a p : ℝ) ≤ z) (S : ℤ) (N R : ℕ) :
     ((avoidanceBoundarySet a S (S + N - 1) R).card : ℝ) ≤
       2 * R * ((N : ℝ) / m + z) := by
   classical
-  have hcount := family_boundary_interval_upper a hprime R N S
-  have htail := family_reciprocal_square_tail a hinj m hm hlo
-  have hcard := prime_family_card_le a hinj hprime z hz hle
+  have hcount := zz4i a hprime R N S
+  have htail := zz53 a hinj m hm hlo
+  have hcard := zz24 a hinj hprime z hz hle
   have hinner := add_le_add (mul_le_mul_of_nonneg_left htail (Nat.cast_nonneg N)) hcard
   have hscaled := mul_le_mul_of_nonneg_left hinner (show 0 ≤ 2 * (R : ℝ) by positivity)
   have hsum : ((avoidanceBoundarySet a S (S + N - 1) R).card : ℝ) =
       ∑ n ∈ Finset.range N, if ∃ p : P,
         (S + (n : ℤ) : ZMod ((a p) ^ 2)) ∈ boundaryResidues ((a p) ^ 2) (a p) R then 1 else 0 := by
     unfold avoidanceBoundarySet
-    rw [card_filter_real, sum_int_interval]
+    rw [card_filter_real, zz2e]
     simp only [Int.cast_add]
   rw [hsum]
   have h := hcount.trans hscaled
@@ -7665,7 +7665,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem avoidance_correlation_bound {P : Type*} [Fintype P] (a : P → ℕ)
+theorem zz6p {P : Type*} [Fintype P] (a : P → ℕ)
     (A B : ℤ) (H J : ℕ) (hH : 0 < H) (G : ℤ → ℝ) (hG : ∀ n, 0 ≤ G n)
     (μ E : ℝ) (hμ : 0 ≤ μ) (hE : 0 ≤ E)
     (henergy : ∑ n ∈ Finset.Icc (A - (J * H : ℕ)) B,
@@ -7677,25 +7677,25 @@ theorem avoidance_correlation_bound {P : Type*} [Fintype P] (a : P → ℕ)
   let W := Finset.Icc (A - (R : ℤ)) B
   have hVW : upperAvoidSet a A B R ⊆ W := Finset.filter_subset _ _
   have hLW : lowerAvoidSet a A B R ⊆ W :=
-    (lowerAvoidSet_subset a A B R).trans ((originalAvoidSet_subset a A B R).trans hVW)
+    (zz5d a A B R).trans ((zz3c a A B R).trans hVW)
   have henergyL : ∑ n ∈ lowerAvoidSet a A B R, (realBoxSmooth H J G n - μ) ^ 2 ≤ E :=
     (Finset.sum_le_sum_of_subset_of_nonneg hLW (fun n hn hnot => sq_nonneg _)).trans henergy
   have henergyV : ∑ n ∈ upperAvoidSet a A B R, (realBoxSmooth H J G n - μ) ^ 2 ≤ E :=
     (Finset.sum_le_sum_of_subset_of_nonneg hVW (fun n hn hnot => sq_nonneg _)).trans henergy
   have hLM : ((lowerAvoidSet a A B R).card : ℝ) ≤ W.card := by exact_mod_cast Finset.card_le_card hLW
   have hVM : ((upperAvoidSet a A B R).card : ℝ) ≤ W.card := by exact_mod_cast Finset.card_le_card hVW
-  have hcards := avoidance_card_bounds a A B R
+  have hcards := zz4r a A B R
   have hLU : ((originalAvoidSet a A B).card : ℝ) ≤ (lowerAvoidSet a A B R).card +
       ((R : ℝ) + (avoidanceBoundarySet a A B R).card) := by
     exact_mod_cast (by simpa only [Nat.add_assoc] using hcards.1)
   have hUV : ((upperAvoidSet a A B R).card : ℝ) ≤ (originalAvoidSet a A B).card +
       ((R : ℝ) + (avoidanceBoundarySet a A B R).card) := by
     exact_mod_cast (by simpa only [Nat.add_assoc] using hcards.2)
-  have hsand := avoidance_smoothing_sandwich a A B H J hH G hG
-  exact correlation_from_smoothing_bounds _ _ _ G (realBoxSmooth H J G) μ E W.card
+  have hsand := zz64 a A B H J hH G hG
+  exact zz34 _ _ _ G (realBoxSmooth H J G) μ E W.card
     ((R : ℝ) + (avoidanceBoundarySet a A B R).card) hμ hE hsand.1 hsand.2 henergyL henergyV hLM hVM hLU hUV
 
-theorem avoidance_correlation_explicit {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz4n {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) [∀ p, NeZero (a p)] (hprime : ∀ p, (a p).Prime) (hinj : Function.Injective a)
     (m : ℕ) (hm : 0 < m) (hlo : ∀ p, m < a p) (z : ℝ) (hz : 0 ≤ z) (hle : ∀ p, (a p : ℝ) ≤ z)
     (S : ℤ) (N H J : ℕ) (hH : 0 < H) (G : ℤ → ℝ) (hG : ∀ n, 0 ≤ G n)
@@ -7704,8 +7704,8 @@ theorem avoidance_correlation_explicit {P : Type*} [Fintype P] [DecidableEq P]
       (realBoxSmooth H J G n - μ) ^ 2 ≤ E) :
     |(∑ n ∈ originalAvoidSet a S (S + N - 1), G n) - μ * (originalAvoidSet a S (S + N - 1)).card| ≤
       Real.sqrt (((N : ℝ) + J * H) * E) + μ * ((J * H : ℕ) + 2 * (J * H : ℕ) * ((N : ℝ) / m + z)) := by
-  have h := avoidance_correlation_bound a S (S + N - 1) H J hH G hG μ E hμ hE henergy
-  have hb := avoidance_boundary_card_bound a hprime hinj m hm hlo z hz hle S N (J * H)
+  have h := zz6p a S (S + N - 1) H J hH G hG μ E hμ hE henergy
+  have hb := zz19 a hprime hinj m hm hlo z hz hle S N (J * H)
   rw [int_enlarged_interval_card, Nat.cast_add, Nat.cast_mul] at h
   have hscaled := mul_le_mul_of_nonneg_left hb hμ
   simp only [Nat.cast_mul] at hscaled ⊢
@@ -7734,7 +7734,7 @@ theorem boundary_ratio_bound {x c : ℝ} (hx : 1 ≤ x) (hc : c ≤ 1 / 2) (hlar
     x / (⌊x ^ c / 2⌋₊ : ℝ) + 2 * x ^ (1 / 2 : ℝ) ≤ 6 * x ^ (1 - c) := by
   have hx0 : 0 < x := zero_lt_one.trans_le hx
   have hfloor : x ^ c / 4 ≤ (⌊x ^ c / 2⌋₊ : ℝ) := by
-    have h := floor_ge_half (show 2 ≤ x ^ c / 2 by linarith)
+    have h := zz29 (show 2 ≤ x ^ c / 2 by linarith)
     nlinarith
   have hden : 0 < x ^ c / 4 := by positivity
   have hdiv := div_le_div_of_nonneg_left hx0.le hden hfloor
@@ -7745,7 +7745,7 @@ theorem boundary_ratio_bound {x c : ℝ} (hx : 1 ≤ x) (hc : c ≤ 1 / 2) (hlar
   have hpow := Real.rpow_le_rpow_of_exponent_le hx (show (1 / 2 : ℝ) ≤ 1 - c by linarith)
   linarith
 
-theorem boundary_error_power_bound {x R c η : ℝ} (hx : 1 ≤ x) (hc : c ≤ 1 / 2)
+theorem zz1x {x R c η : ℝ} (hx : 1 ≤ x) (hc : c ≤ 1 / 2)
     (hlarge : 4 ≤ x ^ c) (hR : 0 ≤ R) (J : ℕ) (hRupper : R ≤ J * x ^ η) :
     R + 2 * R * (x / (⌊x ^ c / 2⌋₊ : ℝ) + 2 * x ^ (1 / 2 : ℝ)) ≤
       13 * J * x ^ (1 + η - c) := by
@@ -7766,7 +7766,7 @@ theorem boundary_error_power_bound {x R c η : ℝ} (hx : 1 ≤ x) (hc : c ≤ 1
   rw [hconvert] at hrhs
   nlinarith
 
-theorem correlation_sqrt_power_bound {x R ε : ℝ} (hx : 0 < x) (hR : R ≤ x) :
+theorem zz61 {x R ε : ℝ} (hx : 0 < x) (hR : R ≤ x) :
     Real.sqrt ((x + R) * (8200 * x ^ (1 - ε))) ≤ 200 * x ^ (1 - ε / 2) := by
   apply (Real.sqrt_le_iff).mpr
   refine ⟨by positivity, ?_⟩
@@ -7789,7 +7789,7 @@ open scoped BigOperators Topology
 
 namespace Erdos676
 
-theorem prime_family_reciprocal_band_le {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz0y {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) (hinj : Function.Injective a) (hprime : ∀ p, (a p).Prime)
     (y z : ℝ) (hyz : y ≤ z) (hlo : ∀ p, y < a p) (hhi : ∀ p, (a p : ℝ) ≤ z) :
     (∑ p : P, 1 / (a p : ℝ)) ≤ primeReciprocalSum z - primeReciprocalSum y := by
@@ -7797,9 +7797,9 @@ theorem prime_family_reciprocal_band_le {P : Type*} [Fintype P] [DecidableEq P]
     intro q hq
     obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp hq
     apply Finset.mem_sdiff.mpr
-    refine ⟨(mem_primesUpToReal z (a p)).mpr ⟨hprime p, hhi p⟩, ?_⟩
+    refine ⟨(zz00 z (a p)).mpr ⟨hprime p, hhi p⟩, ?_⟩
     intro hmem
-    exact (not_le_of_gt (hlo p)) ((mem_primesUpToReal y (a p)).mp hmem).2
+    exact (not_le_of_gt (hlo p)) ((zz00 y (a p)).mp hmem).2
   have himage : (∑ p : P, 1 / (a p : ℝ)) = ∑ q ∈ Finset.univ.image a, 1 / (q : ℝ) := by
     symm
     apply Finset.sum_image
@@ -7808,7 +7808,7 @@ theorem prime_family_reciprocal_band_le {P : Type*} [Fintype P] [DecidableEq P]
   have hbound := Finset.sum_le_sum_of_subset_of_nonneg hsub
     (fun p hp hnot => by positivity : ∀ p, p ∈ primesUpToReal z \ primesUpToReal y →
       p ∉ Finset.univ.image a → 0 ≤ 1 / (p : ℝ))
-  have hsplit := Finset.sum_sdiff (f := fun p : ℕ => 1 / (p : ℝ)) (primesUpToReal_subset hyz)
+  have hsplit := Finset.sum_sdiff (f := fun p : ℕ => 1 / (p : ℝ)) (zz04 hyz)
   rw [himage]
   change (∑ q ∈ primesUpToReal z \ primesUpToReal y, 1 / (q : ℝ)) + primeReciprocalSum y =
     primeReciprocalSum z at hsplit
@@ -7816,14 +7816,14 @@ theorem prime_family_reciprocal_band_le {P : Type*} [Fintype P] [DecidableEq P]
 
 universe u
 
-theorem exists_prime_band_reciprocal_bound {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+theorem zz2s {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ X : ℝ in atTop,
       ∀ (P : Type u) [Fintype P] [DecidableEq P] (p : P → ℕ),
         Function.Injective p → (∀ i, (p i).Prime) → (∀ i, X ^ a ≤ (p i : ℝ)) →
         (∀ i, (p i : ℝ) ≤ X ^ b) → (∑ i : P, 1 / (p i : ℝ)) ≤ C := by
   let limit := Real.log b - Real.log (a / 2)
   have hb : 0 < b := ha.trans_le hab
-  have hlimit := prime_power_band_limit (a / 2) b (by positivity) hb
+  have hlimit := zz0f (a / 2) b (by positivity) hb
   have hnear : ∀ᶠ X : ℝ in atTop, primeReciprocalSum (X ^ b) - primeReciprocalSum (X ^ (a / 2)) < limit + 1 :=
     (tendsto_order.mp hlimit).2 _ (by dsimp [limit]; linarith)
   refine ⟨|limit| + 2, by positivity, ?_⟩
@@ -7831,7 +7831,7 @@ theorem exists_prime_band_reciprocal_bound {a b : ℝ} (ha : 0 < a) (hab : a ≤
   intro P instF instD p hinj hprime hlo hhi
   have hstrict : X ^ (a / 2) < X ^ a := Real.rpow_lt_rpow_of_exponent_lt hx (by linarith)
   have horder : X ^ (a / 2) ≤ X ^ b := hstrict.le.trans (Real.rpow_le_rpow_of_exponent_le hx.le hab)
-  have h := prime_family_reciprocal_band_le p hinj hprime _ _ horder
+  have h := zz0y p hinj hprime _ _ horder
     (fun i => hstrict.trans_le (hlo i)) hhi
   linarith [le_abs_self limit]
 
@@ -7862,7 +7862,7 @@ theorem coe_primeBandCount {P : Type*} [Fintype P] (a : P → ℕ) [∀ p, NeZer
   intro p hp
   split_ifs with h <;> simp [residueIndicator, h]
 
-theorem primeBandCount_energy_identity {P : Type*} [Fintype P]
+theorem zz4c {P : Type*} [Fintype P]
     (a : P → ℕ) [∀ p, NeZero (a p)] (H J : ℕ) (n : ℤ) :
     (realBoxSmooth H J (primeBandCount a) n - (∑ p : P, 1 / (a p : ℝ))) ^ 2 =
       ‖boxSmooth H J (primeBandSignal a) n - (∑ p : P, 1 / (a p : ℂ))‖ ^ 2 := by
@@ -7903,7 +7903,7 @@ theorem high_prime_averaging {a b η c : ℝ} (ha : 0 < a) (hab : a ≤ b)
   have hc0 : 0 < c := hη0.trans hηc
   have hrelation : η = b + 2 * ε := by dsimp [ε]; ring
   obtain ⟨J, henergy⟩ := growing_prime_band_energy hb0 hb hε hrelation
-  obtain ⟨C, hC, hreciprocal⟩ := exists_prime_band_reciprocal_bound ha hab
+  obtain ⟨C, hC, hreciprocal⟩ := zz2s ha hab
   let δ := min (ε / 2) (c - η)
   let K := 200 + 13 * J * C
   have hδ : 0 < δ := lt_min (by positivity) (by linarith)
@@ -7911,7 +7911,7 @@ theorem high_prime_averaging {a b η c : ℝ} (ha : 0 < a) (hab : a ≤ b)
   refine ⟨K, δ, hK, hδ, ?_⟩
   filter_upwards [henergy,
     (tendsto_natCast_atTop_atTop (R := ℝ)).eventually hreciprocal,
-    (tendsto_natCast_atTop_atTop (R := ℝ)).eventually (growing_fourier_cutoffs hε hη0 hrelation),
+    (tendsto_natCast_atTop_atTop (R := ℝ)).eventually (zz3e hε hη0 hrelation),
     (tendsto_natCast_atTop_atTop (R := ℝ)).eventually (eventually_box_radius_le (by linarith : η < 1) J),
     (tendsto_natCast_atTop_atTop (R := ℝ)).eventually ((tendsto_rpow_atTop hc0).eventually_ge_atTop 4)]
     with X henergyX hrecX hcutX hradius hcX
@@ -7945,22 +7945,22 @@ theorem high_prime_averaging {a b η c : ℝ} (ha : 0 < a) (hab : a ≤ b)
   have henergyAll : (∑ n ∈ Finset.Icc 0 ((4 * X : ℕ) - 1 : ℤ),
       (realBoxSmooth H J (primeBandCount p) n - μ) ^ 2) ≤ E := by
     rw [show ((4 * X : ℕ) - 1 : ℤ) = (0 : ℤ) + (4 * X : ℕ) - 1 by omega,
-      sum_int_interval]
+      zz2e]
     dsimp only [μ]
-    simp_rw [primeBandCount_energy_identity]
+    simp_rw [zz4c]
     simpa only [zero_add] using henergy0
   have henergyFrame := (Finset.sum_le_sum_of_subset_of_nonneg hframe
     (fun n hn hnot => sq_nonneg (realBoxSmooth H J (primeBandCount p) n - μ))).trans henergyAll
   have hend : (X : ℤ) + 1 + X - 1 = 2 * X := by ring
-  have hcorr := avoidance_correlation_explicit q hq hinjq m hm hmq
+  have hcorr := zz4n q hq hinjq m hm hmq
     (2 * (X : ℝ) ^ (1 / 2 : ℝ)) (by positivity) hhiq ((X : ℤ) + 1) X H J hH
     (primeBandCount p) (primeBandCount_nonneg p) μ E hμ hE (by simpa only [hend] using henergyFrame)
   rw [hend] at hcorr
-  have hsqrt := correlation_sqrt_power_bound hx0 hRreal (ε := ε)
+  have hsqrt := zz61 hx0 hRreal (ε := ε)
   have hRupper : (R : ℝ) ≤ J * (X : ℝ) ^ η :=
     by simpa only [R, H, powerFloor, Nat.cast_mul] using
       (mul_le_mul_of_nonneg_left (Nat.floor_le (Real.rpow_nonneg hx0.le η)) (Nat.cast_nonneg J))
-  have hboundary := boundary_error_power_bound hx hc hcX (Nat.cast_nonneg R) J hRupper
+  have hboundary := zz1x hx hc hcX (Nat.cast_nonneg R) J hRupper
   have hboundary0 : 0 ≤ (R : ℝ) + 2 * R * ((X : ℝ) / m + 2 * (X : ℝ) ^ (1 / 2 : ℝ)) := by positivity
   have hμbound := mul_le_mul_of_nonneg_left hboundary hμ
   have hCbound := mul_le_mul_of_nonneg_right hμC (show 0 ≤ 13 * J * (X : ℝ) ^ (1 + η - c) by positivity)
@@ -7987,14 +7987,14 @@ namespace Erdos676
 theorem avoid_indicator_lower {P : Type*} [Fintype P] (B : P → Prop) [DecidablePred B] :
     1 - (∑ p : P, if B p then (1 : ℝ) else 0) ≤ if ∀ p, ¬B p then 1 else 0 := by
   classical
-  have h := finite_union_indicator_le B
+  have h := zz2a B
   by_cases hall : ∀ p, ¬B p
   · simp [hall]
   · have hex : ∃ p, B p := by simpa only [not_forall, not_not] using hall
     simp only [hall, hex, ite_true, ite_false] at h ⊢
     linarith
 
-theorem avoid_filter_card_lower {I P : Type*} [Fintype P] (U : Finset I)
+theorem zz3f {I P : Type*} [Fintype P] (U : Finset I)
     (B : P → I → Prop) [∀ p, DecidablePred (B p)] :
     letI : DecidablePred (fun n => ∀ p, ¬B p n) := Classical.decPred _
     (U.card : ℝ) - (∑ n ∈ U, ∑ p : P, if B p n then (1 : ℝ) else 0) ≤
@@ -8015,7 +8015,7 @@ theorem avoidance_block_lower {I P : Type*} [Fintype P] (U : Finset I)
     (hcount : (∑ n ∈ U, ∑ p : P, if B p n then (1 : ℝ) else 0) ≤ mass * U.card + error) :
     letI : DecidablePred (fun n => ∀ p, ¬B p n) := Classical.decPred _
     (1 - mass) * U.card - error ≤ (U.filter (fun n => ∀ p, ¬B p n)).card := by
-  have h := avoid_filter_card_lower U B
+  have h := zz3f U B
   nlinarith
 
 end Erdos676
@@ -8039,7 +8039,7 @@ noncomputable def primeWitnessCount (s : Finset ℕ) (n : ℤ) : ℝ := by
 
 noncomputable def primeMass (s : Finset ℕ) : ℝ := ∑ p ∈ s, 1 / (p : ℝ)
 
-theorem primeAvoidSet_subtype (s : Finset ℕ) (A B : ℤ) :
+theorem zz1r (s : Finset ℕ) (A B : ℤ) :
     originalAvoidSet (fun p : s => (p : ℕ)) A B = primeAvoidSet s A B := by
   classical
   ext n
@@ -8064,7 +8064,7 @@ theorem primeAvoidSet_mono {s t : Finset ℕ} (hst : s ⊆ t) (A B : ℤ) :
   obtain ⟨hnI, hnP⟩ := Finset.mem_filter.mp hn
   exact Finset.mem_filter.mpr ⟨hnI, fun p hp => hnP p (hst hp)⟩
 
-theorem prime_avoidance_step (s t : Finset ℕ) (A B : ℤ) (mass error : ℝ)
+theorem zz5b (s t : Finset ℕ) (A B : ℤ) (mass error : ℝ)
     (hcount : (∑ n ∈ primeAvoidSet s A B, primeWitnessCount t n) ≤
       mass * (primeAvoidSet s A B).card + error) :
     (1 - mass) * (primeAvoidSet s A B).card - error ≤ (primeAvoidSet (s ∪ t) A B).card := by
@@ -8110,7 +8110,7 @@ theorem prime_set_high_averaging {a b η c : ℝ} (ha : 0 < a) (hab : a ≤ b)
     (fun p => htlo p p.property) (fun p => hthi p p.property)
     s (fun p : s => (p : ℕ)) (fun p => hs p p.property) Subtype.val_injective
     (fun p => hslo p p.property) (fun p => hshi p p.property)
-  simpa only [primeAvoidSet_subtype, primeBandCount_subtype, primeMass_subtype] using hbound
+  simpa only [zz1r, primeBandCount_subtype, primeMass_subtype] using hbound
 
 end Erdos676
 end
@@ -8130,7 +8130,7 @@ theorem discreteCutoff_pos (L : ℕ) : 0 < discreteCutoff L := by
 theorem discreteCutoff_tendsto : Tendsto discreteCutoff atTop (nhds 0) :=
   tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
 
-theorem discreteCutoff_degree_tendsto :
+theorem zz54 :
     Tendsto (fun L : ℕ => discreteCutoff L * (8 * L + 8 : ℕ)) atTop (nhds (0 : ℝ)) := by
   have hlinear := tendsto_self_mul_const_pow_of_lt_one
     (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) < 1)
@@ -8165,7 +8165,7 @@ theorem log_two_lt_three_fourths : Real.log 2 < 3 / 4 := by
   norm_num at h
   linarith
 
-theorem dyadicRetention_bounds : (1 / 4 : ℝ) < dyadicRetention ∧ dyadicRetention < 1 := by
+theorem zz02 : (1 / 4 : ℝ) < dyadicRetention ∧ dyadicRetention < 1 := by
   have hlogpos := Real.log_pos (by norm_num : (1 : ℝ) < 2)
   dsimp [dyadicRetention]
   constructor <;> linarith [log_two_lt_three_fourths]
@@ -8175,21 +8175,21 @@ theorem discreteCutoff_sq (L : ℕ) : (discreteCutoff L) ^ 2 = (1 / 4 : ℝ) ^ L
   rw [pow_two, ← mul_pow]
   norm_num
 
-theorem exists_dyadic_retention_margin {c C : ℝ} (hc : 0 < c) (hC : 0 < C) :
+theorem zz4j {c C : ℝ} (hc : 0 < c) (hC : 0 < C) :
     ∃ L : ℕ, 3 ≤ L ∧ discreteCutoff L ≤ 1 / 200 ∧
       discreteCutoff L * (8 * L + 8 : ℕ) ≤ 1 / 2 ∧
       C * (discreteCutoff L) ^ 2 < c * dyadicRetention ^ L := by
-  have hd : 0 < dyadicRetention := lt_trans (by norm_num) dyadicRetention_bounds.1
+  have hd : 0 < dyadicRetention := lt_trans (by norm_num) zz02.1
   let r := (1 / 4 : ℝ) / dyadicRetention
   have hr0 : 0 ≤ r := by dsimp [r]; positivity
-  have hr1 : r < 1 := (div_lt_one hd).mpr dyadicRetention_bounds.1
+  have hr1 : r < 1 := (div_lt_one hd).mpr zz02.1
   have hlim := (tendsto_pow_atTop_nhds_zero_of_lt_one hr0 hr1).const_mul C
   have hsmall : ∀ᶠ L : ℕ in atTop, C * r ^ L < c := by
     exact (tendsto_order.mp (by simpa only [mul_zero] using hlim)).2 c hc
   have hcut : ∀ᶠ L : ℕ in atTop, discreteCutoff L < 1 / 200 :=
     (tendsto_order.mp discreteCutoff_tendsto).2 _ (by norm_num)
   have hdegree : ∀ᶠ L : ℕ in atTop, discreteCutoff L * (8 * L + 8 : ℕ) < 1 / 2 :=
-    (tendsto_order.mp discreteCutoff_degree_tendsto).2 _ (by norm_num)
+    (tendsto_order.mp zz54).2 _ (by norm_num)
   obtain ⟨L, hL, hsmallL, hcutL, hdegreeL⟩ :=
     ((eventually_ge_atTop 3).and (hsmall.and (hcut.and hdegree))).exists
   refine ⟨L, hL, hcutL.le, hdegreeL.le, ?_⟩
@@ -8211,15 +8211,15 @@ namespace Erdos676
 noncomputable def highPrimeLevel (j : ℕ) : ℝ := (1 / 4 : ℝ) * (1 / 2 : ℝ) ^ j
 noncomputable def highPrimeBlockUpper (τ : ℝ) (j : ℕ) : ℝ := (1 - τ) * highPrimeLevel j
 
-theorem highPrimeLevel_pos (j : ℕ) : 0 < highPrimeLevel j := by unfold highPrimeLevel; positivity
+theorem zz0a (j : ℕ) : 0 < highPrimeLevel j := by unfold highPrimeLevel; positivity
 
-theorem highPrimeLevel_zero : highPrimeLevel 0 = 1 / 4 := by simp [highPrimeLevel]
+theorem zz6v : highPrimeLevel 0 = 1 / 4 := by simp [highPrimeLevel]
 
-theorem highPrimeLevel_succ (j : ℕ) : highPrimeLevel (j + 1) = highPrimeLevel j / 2 := by
+theorem zz2g (j : ℕ) : highPrimeLevel (j + 1) = highPrimeLevel j / 2 := by
   simp only [highPrimeLevel, pow_succ]
   ring
 
-theorem highPrimeLevel_le_quarter (j : ℕ) : highPrimeLevel j ≤ 1 / 4 := by
+theorem zz0u (j : ℕ) : highPrimeLevel j ≤ 1 / 4 := by
   have h : (1 / 2 : ℝ) ^ j ≤ 1 := pow_le_one₀ (by norm_num) (by norm_num)
   unfold highPrimeLevel
   linarith
@@ -8229,22 +8229,22 @@ theorem highPrimeLevel_discrete (j : ℕ) : highPrimeLevel j = discreteCutoff (j
   norm_num
   ring
 
-theorem highPrimeBlock_bounds {τ : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1 / 2) (j : ℕ) :
+theorem zz0s {τ : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1 / 2) (j : ℕ) :
     0 < highPrimeLevel (j + 1) ∧ highPrimeLevel (j + 1) < highPrimeBlockUpper τ j ∧
       highPrimeBlockUpper τ j < highPrimeLevel j ∧ highPrimeLevel j ≤ 1 / 4 := by
-  have hj := highPrimeLevel_pos j
-  rw [highPrimeLevel_succ]
+  have hj := zz0a j
+  rw [zz2g]
   dsimp only [highPrimeBlockUpper]
-  refine ⟨by positivity, ?_, ?_, highPrimeLevel_le_quarter j⟩ <;> nlinarith
+  refine ⟨by positivity, ?_, ?_, zz0u j⟩ <;> nlinarith
 
 theorem highPrimeBlock_log_mass {τ : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1 / 2) (j : ℕ) :
     Real.log (highPrimeBlockUpper τ j) - Real.log (highPrimeLevel (j + 1)) < Real.log 2 := by
-  have hj := highPrimeLevel_pos j
+  have hj := zz0a j
   have hone : 0 < 1 - τ := by linarith
-  have hden : highPrimeLevel (j + 1) ≠ 0 := (highPrimeLevel_pos (j + 1)).ne'
+  have hden : highPrimeLevel (j + 1) ≠ 0 := (zz0a (j + 1)).ne'
   have hnum : highPrimeBlockUpper τ j ≠ 0 := mul_ne_zero hone.ne' hj.ne'
   have hratio : highPrimeBlockUpper τ j / highPrimeLevel (j + 1) = 2 * (1 - τ) := by
-    rw [highPrimeLevel_succ]
+    rw [zz2g]
     unfold highPrimeBlockUpper
     field_simp
   rw [← Real.log_div hnum hden, hratio]
@@ -8253,7 +8253,7 @@ theorem highPrimeBlock_log_mass {τ : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1 / 2) (j
 
 theorem highPrimeGap_log_mass {τ : ℝ} (hτ0 : 0 ≤ τ) (hτ : τ < 1) (j : ℕ) :
     Real.log (highPrimeLevel j) - Real.log (highPrimeBlockUpper τ j) = -Real.log (1 - τ) := by
-  rw [highPrimeBlockUpper, Real.log_mul (by positivity : 1 - τ ≠ 0) (highPrimeLevel_pos j).ne']
+  rw [highPrimeBlockUpper, Real.log_mul (by positivity : 1 - τ ≠ 0) (zz0a j).ne']
   ring
 
 theorem highPrimeGap_loss_le {τ : ℝ} (hτ0 : 0 ≤ τ) (hτ : τ ≤ 1 / 2) :
@@ -8287,23 +8287,23 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem prime_witness_interval_upper (p N : ℕ) (hp : p.Prime) (S : ℤ) :
+theorem zz1e (p N : ℕ) (hp : p.Prime) (S : ℤ) :
     (∑ n ∈ Finset.range N,
       if (S + (n : ℤ) : ZMod (p ^ 2)) ∈ initialResidues (p ^ 2) p then (1 : ℝ) else 0) ≤
       (N : ℝ) / p + p := by
   letI : NeZero p := ⟨hp.ne_zero⟩
-  have h := modular_interval_upper (p ^ 2) (initialResidues (p ^ 2) p) S N
-  rw [initialResidues_card _ _ (by nlinarith [hp.two_le]), Nat.cast_pow] at h
+  have h := zz3v (p ^ 2) (initialResidues (p ^ 2) p) S N
+  rw [zz5e _ _ (by nlinarith [hp.two_le]), Nat.cast_pow] at h
   have hp0 : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hp.ne_zero
   have heq : ((N : ℝ) / (p : ℝ) ^ 2 + 1) * p = (N : ℝ) / p + p := by field_simp
   rwa [heq] at h
 
-theorem initial_avoidance_card_lower {P : Type*} [Fintype P]
+theorem zz5x {P : Type*} [Fintype P]
     (a : P → ℕ) [∀ p, NeZero (a p)] (hprime : ∀ p, (a p).Prime) (S : ℤ) (N : ℕ) :
     (N : ℝ) - N * (∑ p : P, 1 / (a p : ℝ)) - (∑ p : P, (a p : ℝ)) ≤
       (originalAvoidSet a S (S + N - 1)).card := by
   classical
-  have hcount := avoid_filter_card_lower (Finset.Icc S (S + N - 1))
+  have hcount := zz3f (Finset.Icc S (S + N - 1))
     (fun p n => (n : ZMod ((a p) ^ 2)) ∈ initialResidues ((a p) ^ 2) (a p))
   have hcount' : ((Finset.Icc S (S + N - 1)).card : ℝ) -
       (∑ n ∈ Finset.Icc S (S + N - 1), ∑ p : P,
@@ -8318,9 +8318,9 @@ theorem initial_avoidance_card_lower {P : Type*} [Fintype P]
   have hsum : (∑ n ∈ Finset.Icc S (S + N - 1), ∑ p : P,
       if (n : ZMod ((a p) ^ 2)) ∈ initialResidues ((a p) ^ 2) (a p) then (1 : ℝ) else 0) ≤
       N * (∑ p : P, 1 / (a p : ℝ)) + (∑ p : P, (a p : ℝ)) := by
-    rw [sum_int_interval, Finset.sum_comm]
+    rw [zz2e, Finset.sum_comm]
     have h := Finset.sum_le_sum (fun p (_ : p ∈ (Finset.univ : Finset P)) =>
-      prime_witness_interval_upper (a p) N (hprime p) S)
+      zz1e (a p) N (hprime p) S)
     simpa only [Finset.sum_add_distrib, div_eq_mul_inv, one_mul, Finset.mul_sum, Int.cast_add] using h
   nlinarith
 
@@ -8347,7 +8347,7 @@ theorem prime_family_card_le_count {P : Type*} [Fintype P] [DecidableEq P]
 
 universe u
 
-theorem prime_endpoint_sum_small {ε : ℝ} (hε : 0 < ε) :
+theorem zz2m {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ X : ℝ in atTop,
       ∀ (P : Type u) [Fintype P] [DecidableEq P] (a : P → ℕ),
         Function.Injective a → (∀ p, (a p).Prime) →
@@ -8406,7 +8406,7 @@ theorem log_five_halves_lt_one : Real.log (5 / 2 : ℝ) < 1 := by
   norm_num [Finset.sum_range_succ] at h
   linarith
 
-theorem initial_prime_cutoff_bounds :
+theorem zz6l :
     ∀ᶠ X : ℝ in atTop, X ^ (6 / 25 : ℝ) < X ^ (1 / 4 : ℝ) ∧
       2 * X ^ (1 / 2 : ℝ) ≤ X ^ (3 / 5 : ℝ) := by
   filter_upwards [eventually_gt_atTop (1 : ℝ),
@@ -8421,7 +8421,7 @@ theorem initial_prime_cutoff_bounds :
 
 universe u
 
-theorem initial_large_prime_avoidance :
+theorem zz51 :
     ∃ d : ℝ, 0 < d ∧ ∀ᶠ X : ℕ in atTop,
       ∀ (P : Type u) [Fintype P] [DecidableEq P] (a : P → ℕ) [∀ p, NeZero (a p)],
         (∀ p, (a p).Prime) → Function.Injective a →
@@ -8430,7 +8430,7 @@ theorem initial_large_prime_avoidance :
         d * X ≤ (originalAvoidSet a ((X : ℤ) + 1) (2 * (X : ℤ))).card := by
   let d₀ := 1 - Real.log (5 / 2 : ℝ)
   have hd₀ : 0 < d₀ := by dsimp [d₀]; linarith [log_five_halves_lt_one]
-  have hlimit := prime_power_band_limit (6 / 25 : ℝ) (3 / 5 : ℝ) (by norm_num) (by norm_num)
+  have hlimit := zz0f (6 / 25 : ℝ) (3 / 5 : ℝ) (by norm_num) (by norm_num)
   have hlog : Real.log (3 / 5 : ℝ) - Real.log (6 / 25 : ℝ) = Real.log (5 / 2 : ℝ) := by
     rw [← Real.log_div (by norm_num : (3 / 5 : ℝ) ≠ 0) (by norm_num : (6 / 25 : ℝ) ≠ 0)]
     norm_num
@@ -8440,16 +8440,16 @@ theorem initial_large_prime_avoidance :
     (tendsto_order.mp hlimit).2 _ (by linarith)
   refine ⟨d₀ / 2, by positivity, ?_⟩
   filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually hnear,
-    (tendsto_natCast_atTop_atTop (R := ℝ)).eventually initial_prime_cutoff_bounds,
-    (tendsto_natCast_atTop_atTop (R := ℝ)).eventually (prime_endpoint_sum_small (by positivity : 0 < d₀ / 4)),
+    (tendsto_natCast_atTop_atTop (R := ℝ)).eventually zz6l,
+    (tendsto_natCast_atTop_atTop (R := ℝ)).eventually (zz2m (by positivity : 0 < d₀ / 4)),
     eventually_ge_atTop (1 : ℕ)] with X hX hcuts hend hpos
   intro P instF instD a instN hprime hinj hlo hhi
   have horder' : (X : ℝ) ^ (6 / 25 : ℝ) ≤ (X : ℝ) ^ (3 / 5 : ℝ) :=
     Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hpos) (by norm_num)
-  have hmass := prime_family_reciprocal_band_le a hinj hprime _ _ horder'
+  have hmass := zz0y a hinj hprime _ _ horder'
     (fun p => hcuts.1.trans_le (hlo p)) (fun p => (hhi p).trans hcuts.2)
   have hsum := hend P a hinj hprime hhi
-  have hlow := initial_avoidance_card_lower a hprime ((X : ℤ) + 1) X
+  have hlow := zz5x a hprime ((X : ℤ) + 1) X
   have heq : (X : ℤ) + 1 + X - 1 = 2 * X := by ring
   rw [heq] at hlow
   have hscaled := mul_le_mul_of_nonneg_left (hmass.trans hX.le) (Nat.cast_nonneg X)
@@ -8468,14 +8468,14 @@ namespace Erdos676
 noncomputable def primeBandSet (x a b : ℝ) : Finset ℕ :=
   primesUpToReal (x ^ b) \ primesUpToReal (x ^ a)
 
-theorem mem_primeBandSet (x a b : ℝ) (p : ℕ) :
+theorem zz1a (x a b : ℝ) (p : ℕ) :
     p ∈ primeBandSet x a b ↔ p.Prime ∧ x ^ a < p ∧ (p : ℝ) ≤ x ^ b := by
-  simp only [primeBandSet, Finset.mem_sdiff, mem_primesUpToReal]
+  simp only [primeBandSet, Finset.mem_sdiff, zz00]
   aesop
 
 theorem primeBandSet_mass {x a b : ℝ} (hx : 1 ≤ x) (hab : a ≤ b) :
     primeMass (primeBandSet x a b) = primeReciprocalSum (x ^ b) - primeReciprocalSum (x ^ a) := by
-  have hsub := primesUpToReal_subset (Real.rpow_le_rpow_of_exponent_le hx hab)
+  have hsub := zz04 (Real.rpow_le_rpow_of_exponent_le hx hab)
   have h := Finset.sum_sdiff (f := fun p : ℕ => 1 / (p : ℝ)) hsub
   change primeMass (primeBandSet x a b) + primeReciprocalSum (x ^ a) =
     primeReciprocalSum (x ^ b) at h
@@ -8488,9 +8488,9 @@ noncomputable def selectedHighPrimes (X : ℕ) (τ : ℝ) : ℕ → Finset ℕ
   | 0 => initialHighPrimeSet X
   | j + 1 => selectedHighPrimes X τ j ∪ primeBandSet X (highPrimeLevel (j + 1)) (highPrimeBlockUpper τ j)
 
-theorem initialHighPrimeSet_bounds {X p : ℕ} (hp : p ∈ initialHighPrimeSet X) :
+theorem zz08 {X p : ℕ} (hp : p ∈ initialHighPrimeSet X) :
     p.Prime ∧ (X : ℝ) ^ (1 / 4 : ℝ) < p ∧ (p : ℝ) ≤ 2 * (X : ℝ) ^ (1 / 2 : ℝ) := by
-  simp only [initialHighPrimeSet, Finset.mem_sdiff, mem_primesUpToReal] at hp
+  simp only [initialHighPrimeSet, Finset.mem_sdiff, zz00] at hp
   aesop
 
 theorem selectedHighPrimes_bounds {X : ℕ} (hX : 1 ≤ X) {τ : ℝ}
@@ -8502,45 +8502,45 @@ theorem selectedHighPrimes_bounds {X : ℕ} (hX : 1 ≤ X) {τ : ℝ}
   induction j with
   | zero =>
       intro p hp
-      simpa only [highPrimeLevel_zero] using initialHighPrimeSet_bounds hp
+      simpa only [zz6v] using zz08 hp
   | succ j ih =>
       intro p hp
       rcases Finset.mem_union.mp hp with hp | hp
       · obtain ⟨hprime, hlo, hhi⟩ := ih p hp
         refine ⟨hprime, ?_, hhi⟩
         exact (Real.rpow_le_rpow_of_exponent_le hx (by
-          rw [highPrimeLevel_succ]; linarith [highPrimeLevel_pos j])).trans_lt hlo
-      · obtain ⟨hprime, hlo, hhi⟩ := (mem_primeBandSet _ _ _ p).mp hp
+          rw [zz2g]; linarith [zz0a j])).trans_lt hlo
+      · obtain ⟨hprime, hlo, hhi⟩ := (zz1a _ _ _ p).mp hp
         refine ⟨hprime, hlo, hhi.trans ?_⟩
-        have hbound := highPrimeBlock_bounds hτ0 hτ j
+        have hbound := zz0s hτ0 hτ j
         have hpowers := Real.rpow_le_rpow_of_exponent_le hx (show highPrimeBlockUpper τ j ≤ 1 / 2 by linarith)
         have hpos := Real.rpow_nonneg (Nat.cast_nonneg X) (1 / 2 : ℝ)
         linarith
 
-theorem highPrimeBlock_mass_eventually {τ : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1 / 2) (j : ℕ) :
+theorem zz4h {τ : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1 / 2) (j : ℕ) :
     ∀ᶠ X : ℕ in atTop,
       primeMass (primeBandSet X (highPrimeLevel (j + 1)) (highPrimeBlockUpper τ j)) ≤ Real.log 2 := by
-  have hb := highPrimeBlock_bounds hτ0 hτ j
-  have hlim := (prime_power_band_limit _ _ hb.1 (hb.1.trans hb.2.1)).comp
+  have hb := zz0s hτ0 hτ j
+  have hlim := (zz0f _ _ hb.1 (hb.1.trans hb.2.1)).comp
     (tendsto_natCast_atTop_atTop (R := ℝ))
   have hnear := (tendsto_order.mp hlim).2 (Real.log 2) (highPrimeBlock_log_mass hτ0 hτ j)
   filter_upwards [hnear, eventually_ge_atTop (1 : ℕ)] with X hX hx
   rw [primeBandSet_mass (by exact_mod_cast hx) hb.2.1.le]
   exact hX.le
 
-theorem initialHighPrimeSet_avoidance :
+theorem zz52 :
     ∃ d : ℝ, 0 < d ∧ ∀ᶠ X : ℕ in atTop,
       d * X ≤ (primeAvoidSet (initialHighPrimeSet X) ((X : ℤ) + 1) (2 * X)).card := by
-  obtain ⟨d, hd, hevent⟩ := initial_large_prime_avoidance.{0}
+  obtain ⟨d, hd, hevent⟩ := zz51.{0}
   refine ⟨d, hd, ?_⟩
   filter_upwards [hevent] with X hX
   let s := initialHighPrimeSet X
-  letI (p : s) : NeZero (p : ℕ) := ⟨(initialHighPrimeSet_bounds p.property).1.ne_zero⟩
+  letI (p : s) : NeZero (p : ℕ) := ⟨(zz08 p.property).1.ne_zero⟩
   have h := hX s (fun p : s => (p : ℕ))
-    (fun p => (initialHighPrimeSet_bounds p.property).1) Subtype.val_injective
-    (fun p => (initialHighPrimeSet_bounds p.property).2.1.le)
-    (fun p => (initialHighPrimeSet_bounds p.property).2.2)
-  simpa only [primeAvoidSet_subtype] using h
+    (fun p => (zz08 p.property).1) Subtype.val_injective
+    (fun p => (zz08 p.property).2.1.le)
+    (fun p => (zz08 p.property).2.2)
+  simpa only [zz1r] using h
 
 end Erdos676
 end
@@ -8551,7 +8551,7 @@ open scoped BigOperators Topology
 
 namespace Erdos676
 
-theorem power_saving_eventually {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) (K : ℝ) :
+theorem zz39 {δ ε : ℝ} (hδ : 0 < δ) (hε : 0 < ε) (K : ℝ) :
     ∀ᶠ X : ℕ in atTop, K * (X : ℝ) ^ (1 - δ) ≤ ε * X := by
   have hlim := ((tendsto_rpow_neg_atTop hδ).const_mul K).comp
     (tendsto_natCast_atTop_atTop (R := ℝ))
@@ -8572,19 +8572,19 @@ theorem highPrimeStep_eventually {τ ε : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1 / 2
     ∀ᶠ X : ℕ in atTop,
       dyadicRetention * (primeAvoidSet (selectedHighPrimes X τ j) ((X : ℤ) + 1) (2 * X)).card - ε * X ≤
         (primeAvoidSet (selectedHighPrimes X τ (j + 1)) ((X : ℤ) + 1) (2 * X)).card := by
-  have hb := highPrimeBlock_bounds hτ0 hτ j
+  have hb := zz0s hτ0 hτ j
   let η := (highPrimeBlockUpper τ j + highPrimeLevel j) / 2
   obtain ⟨K, δ, hK, hδ, havg⟩ := prime_set_high_averaging hb.1 hb.2.1.le
     (hb.2.2.1.le.trans hb.2.2.2)
     (show highPrimeBlockUpper τ j < η by dsimp [η]; linarith [hb.2.2.1])
     (show η < highPrimeLevel j by dsimp [η]; linarith [hb.2.2.1])
     (show highPrimeLevel j ≤ 1 / 2 by linarith [hb.2.2.2])
-  filter_upwards [havg, power_saving_eventually hδ hε K,
-    highPrimeBlock_mass_eventually hτ0 hτ j, eventually_ge_atTop (1 : ℕ)] with X hX herr hmass hx
+  filter_upwards [havg, zz39 hδ hε K,
+    zz4h hτ0 hτ j, eventually_ge_atTop (1 : ℕ)] with X hX herr hmass hx
   let s := selectedHighPrimes X τ j
   let t := primeBandSet X (highPrimeLevel (j + 1)) (highPrimeBlockUpper τ j)
   have hs := selectedHighPrimes_bounds hx hτ0 hτ j
-  have ht (p : ℕ) (hp : p ∈ t) := (mem_primeBandSet _ _ _ p).mp hp
+  have ht (p : ℕ) (hp : p ∈ t) := (zz1a _ _ _ p).mp hp
   have hbound := hX s t (fun p hp => (hs p hp).1) (fun p hp => (ht p hp).1)
     (fun p hp => (hs p hp).2.1.le) (fun p hp => (hs p hp).2.2)
     (fun p hp => (ht p hp).2.1.le) (fun p hp => (ht p hp).2.2)
@@ -8594,14 +8594,14 @@ theorem highPrimeStep_eventually {τ ε : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1 / 2
     have hscaled := mul_le_mul_of_nonneg_right hmass
       (Nat.cast_nonneg (primeAvoidSet s ((X : ℤ) + 1) (2 * X)).card)
     linarith
-  exact prime_avoidance_step s t _ _ (Real.log 2) (ε * X) hcount
+  exact zz5b s t _ _ (Real.log 2) (ε * X) hcount
 
-theorem selectedHighPrimes_avoidance :
+theorem zz5p :
     ∃ d : ℝ, 0 < d ∧ ∀ (τ : ℝ), 0 < τ → τ < 1 / 2 → ∀ (j : ℕ) (ε : ℝ), 0 < ε →
       ∀ᶠ X : ℕ in atTop,
         (d * dyadicRetention ^ j - ε) * X ≤
           (primeAvoidSet (selectedHighPrimes X τ j) ((X : ℤ) + 1) (2 * X)).card := by
-  obtain ⟨d, hd, hinit⟩ := initialHighPrimeSet_avoidance
+  obtain ⟨d, hd, hinit⟩ := zz52
   refine ⟨d, hd, ?_⟩
   intro τ hτ0 hτ j
   induction j with
@@ -8615,9 +8615,9 @@ theorem selectedHighPrimes_avoidance :
       intro ε hε
       have hε2 : 0 < ε / 2 := by positivity
       filter_upwards [ih (ε / 2) hε2, highPrimeStep_eventually hτ0 hτ hε2 j] with X hprev hstep
-      have hd0 : 0 ≤ dyadicRetention := by linarith [dyadicRetention_bounds.1]
+      have hd0 : 0 ≤ dyadicRetention := by linarith [zz02.1]
       have hscaled := mul_le_mul_of_nonneg_left hprev hd0
-      have he := mul_le_mul_of_nonneg_right dyadicRetention_bounds.2.le
+      have he := mul_le_mul_of_nonneg_right zz02.2.le
         (show 0 ≤ ε / 2 * (X : ℝ) by positivity)
       rw [pow_succ]
       nlinarith
@@ -8648,8 +8648,8 @@ theorem highPrime_covered (X : ℕ) (τ : ℝ) (j p : ℕ) (hp : p.Prime)
   induction j with
   | zero =>
       left
-      simp only [selectedHighPrimes, initialHighPrimeSet, Finset.mem_sdiff, mem_primesUpToReal]
-      rw [highPrimeLevel_zero] at hlo
+      simp only [selectedHighPrimes, initialHighPrimeSet, Finset.mem_sdiff, zz00]
+      rw [zz6v] at hlo
       exact ⟨⟨hp, hhi⟩, fun h => (not_le_of_gt hlo) h.2⟩
   | succ j ih =>
       by_cases hold : (X : ℝ) ^ highPrimeLevel j < p
@@ -8659,11 +8659,11 @@ theorem highPrime_covered (X : ℕ) (τ : ℝ) (j p : ℕ) (hp : p.Prime)
       · have hle : (p : ℝ) ≤ (X : ℝ) ^ highPrimeLevel j := le_of_not_gt hold
         by_cases hblock : (p : ℝ) ≤ (X : ℝ) ^ highPrimeBlockUpper τ j
         · left
-          exact Finset.mem_union_right _ ((mem_primeBandSet _ _ _ p).mpr ⟨hp, hlo, hblock⟩)
+          exact Finset.mem_union_right _ ((zz1a _ _ _ p).mpr ⟨hp, hlo, hblock⟩)
         · right
-          exact Finset.mem_union_right _ ((mem_primeBandSet _ _ _ p).mpr ⟨hp, lt_of_not_ge hblock, hle⟩)
+          exact Finset.mem_union_right _ ((zz1a _ _ _ p).mpr ⟨hp, lt_of_not_ge hblock, hle⟩)
 
-theorem omittedHighPrimes_bounds {X : ℕ} (hX : 1 ≤ X) (τ : ℝ) (j : ℕ) :
+theorem zz2n {X : ℕ} (hX : 1 ≤ X) (τ : ℝ) (j : ℕ) :
     ∀ p ∈ omittedHighPrimes X τ j, p.Prime ∧ (p : ℝ) ≤ 2 * (X : ℝ) ^ (1 / 2 : ℝ) := by
   induction j with
   | zero => simp [omittedHighPrimes]
@@ -8671,21 +8671,21 @@ theorem omittedHighPrimes_bounds {X : ℕ} (hX : 1 ≤ X) (τ : ℝ) (j : ℕ) :
       intro p hp
       rcases Finset.mem_union.mp hp with hp | hp
       · exact ih p hp
-      · obtain ⟨hprime, hlo, hhi⟩ := (mem_primeBandSet _ _ _ p).mp hp
+      · obtain ⟨hprime, hlo, hhi⟩ := (zz1a _ _ _ p).mp hp
         refine ⟨hprime, hhi.trans ?_⟩
         have hx : (1 : ℝ) ≤ X := by exact_mod_cast hX
         have hpow := Real.rpow_le_rpow_of_exponent_le hx
-          (show highPrimeLevel j ≤ 1 / 2 by linarith [highPrimeLevel_le_quarter j])
+          (show highPrimeLevel j ≤ 1 / 2 by linarith [zz0u j])
         have hnonneg := Real.rpow_nonneg (Nat.cast_nonneg X) (1 / 2 : ℝ)
         linarith
 
-theorem highPrimeGap_mass_eventually {τ ε : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1 / 2)
+theorem zz5y {τ ε : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1 / 2)
     (hε : 0 < ε) (j : ℕ) :
     ∀ᶠ X : ℕ in atTop,
       primeMass (primeBandSet X (highPrimeBlockUpper τ j) (highPrimeLevel j)) ≤
         -Real.log (1 - τ) + ε := by
-  have hb := highPrimeBlock_bounds hτ0 hτ j
-  have hlim := (prime_power_band_limit _ _ (hb.1.trans hb.2.1) (highPrimeLevel_pos j)).comp
+  have hb := zz0s hτ0 hτ j
+  have hlim := (zz0f _ _ (hb.1.trans hb.2.1) (zz0a j)).comp
     (tendsto_natCast_atTop_atTop (R := ℝ))
   rw [highPrimeGap_log_mass hτ0.le (by linarith)] at hlim
   have hnear := (tendsto_order.mp hlim).2 (-Real.log (1 - τ) + ε) (by linarith)
@@ -8693,7 +8693,7 @@ theorem highPrimeGap_mass_eventually {τ ε : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1
   rw [primeBandSet_mass (by exact_mod_cast hx) hb.2.2.1.le]
   exact hX.le
 
-theorem omittedHighPrimes_mass_eventually {τ ε : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1 / 2)
+theorem zz30 {τ ε : ℝ} (hτ0 : 0 < τ) (hτ : τ < 1 / 2)
     (hε : 0 < ε) (j : ℕ) :
     ∀ᶠ X : ℕ in atTop, primeMass (omittedHighPrimes X τ j) ≤
       j * (-Real.log (1 - τ)) + ε := by
@@ -8703,7 +8703,7 @@ theorem omittedHighPrimes_mass_eventually {τ ε : ℝ} (hτ0 : 0 < τ) (hτ : �
       simpa [omittedHighPrimes, primeMass] using hε.le
   | succ j ih =>
       have hε2 : 0 < ε / 2 := by positivity
-      filter_upwards [ih hε2, highPrimeGap_mass_eventually hτ0 hτ hε2 j] with X hprev hgap
+      filter_upwards [ih hε2, zz5y hτ0 hτ hε2 j] with X hprev hgap
       have hsum := primeMass_union_le (omittedHighPrimes X τ j)
         (primeBandSet X (highPrimeBlockUpper τ j) (highPrimeLevel j))
       change primeMass (omittedHighPrimes X τ (j + 1)) ≤ _ at hsum
@@ -8729,8 +8729,8 @@ theorem prime_witness_sum_upper (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (S 
       N * primeMass s + ∑ p ∈ s, (p : ℝ) := by
   classical
   unfold primeWitnessCount
-  rw [sum_int_interval, Finset.sum_comm]
-  have h := Finset.sum_le_sum (fun p (hp : p ∈ s) => prime_witness_interval_upper p N (hs p hp) S)
+  rw [zz2e, Finset.sum_comm]
+  have h := Finset.sum_le_sum (fun p (hp : p ∈ s) => zz1e p N (hs p hp) S)
   simpa only [primeMass, Finset.sum_add_distrib, div_eq_mul_inv, one_mul,
     Finset.mul_sum, Int.cast_add] using h
 
@@ -8744,7 +8744,7 @@ theorem prime_avoidance_gap_lower (s t : Finset ℕ) (ht : ∀ p ∈ t, p.Prime)
   have hsum := Finset.sum_le_sum_of_subset_of_nonneg hsub
     (fun n _ _ => primeWitnessCount_nonneg t n)
   have hbound := hsum.trans (prime_witness_sum_upper t ht S N)
-  have h := prime_avoidance_step s t S (S + N - 1) 0
+  have h := zz5b s t S (S + N - 1) 0
     (N * primeMass t + ∑ p ∈ t, (p : ℝ)) (by simpa only [zero_mul, zero_add] using hbound)
   simpa only [sub_zero, one_mul] using h
 
@@ -8755,18 +8755,18 @@ theorem allHighPrimes_covered (X j : ℕ) (τ : ℝ) :
     allHighPrimes X j ⊆ selectedHighPrimes X τ j ∪ omittedHighPrimes X τ j := by
   intro p hp
   obtain ⟨hhi, hlo⟩ := Finset.mem_sdiff.mp hp
-  obtain ⟨hprime, hupper⟩ := (mem_primesUpToReal _ p).mp hhi
+  obtain ⟨hprime, hupper⟩ := (zz00 _ p).mp hhi
   have hlower : (X : ℝ) ^ highPrimeLevel j < p := by
     by_contra h
-    exact hlo ((mem_primesUpToReal _ p).mpr ⟨hprime, le_of_not_gt h⟩)
+    exact hlo ((zz00 _ p).mpr ⟨hprime, le_of_not_gt h⟩)
   exact Finset.mem_union.mpr (highPrime_covered X τ j p hprime hlower hupper)
 
-theorem omittedHighPrimes_endpoint_sum {ε : ℝ} (hε : 0 < ε) (τ : ℝ) (j : ℕ) :
+theorem zz4e {ε : ℝ} (hε : 0 < ε) (τ : ℝ) (j : ℕ) :
     ∀ᶠ X : ℕ in atTop, (∑ p ∈ omittedHighPrimes X τ j, (p : ℝ)) ≤ ε * X := by
   filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually
-    (prime_endpoint_sum_small.{0} hε), eventually_ge_atTop (1 : ℕ)] with X hX hx
+    (zz2m.{0} hε), eventually_ge_atTop (1 : ℕ)] with X hX hx
   let s := omittedHighPrimes X τ j
-  have hb := omittedHighPrimes_bounds hx τ j
+  have hb := zz2n hx τ j
   have h := hX s (fun p : s => (p : ℕ)) Subtype.val_injective
     (fun p => (hb p p.property).1) (fun p => (hb p p.property).2)
   simpa only [Finset.sum_coe_sort] using h
@@ -8775,17 +8775,17 @@ theorem allHighPrimes_avoidance :
     ∃ d : ℝ, 0 < d ∧ ∀ j : ℕ, ∀ᶠ X : ℕ in atTop,
       d * dyadicRetention ^ j * X ≤
         (primeAvoidSet (allHighPrimes X j) ((X : ℤ) + 1) (2 * X)).card := by
-  obtain ⟨d, hd, hselected⟩ := selectedHighPrimes_avoidance
+  obtain ⟨d, hd, hselected⟩ := zz5p
   refine ⟨d / 2, by positivity, ?_⟩
   intro j
   let g := d * dyadicRetention ^ j
-  have hg : 0 < g := mul_pos hd (pow_pos (by linarith [dyadicRetention_bounds.1]) j)
+  have hg : 0 < g := mul_pos hd (pow_pos (by linarith [zz02.1]) j)
   have he : 0 < g / 8 := by positivity
   obtain ⟨τ, hτ0, hτ, hgap⟩ := exists_small_highPrimeGap j he
   filter_upwards [hselected τ hτ0 hτ j (g / 8) he,
-    omittedHighPrimes_mass_eventually hτ0 hτ he j,
-    omittedHighPrimes_endpoint_sum he τ j, eventually_ge_atTop (1 : ℕ)] with X hsel hmass hend hx
-  have hb := omittedHighPrimes_bounds hx τ j
+    zz30 hτ0 hτ he j,
+    zz4e he τ j, eventually_ge_atTop (1 : ℕ)] with X hsel hmass hend hx
+  have hb := zz2n hx τ j
   have hlower := prime_avoidance_gap_lower (selectedHighPrimes X τ j) (omittedHighPrimes X τ j)
     (fun p hp => (hb p hp).1) ((X : ℤ) + 1) X
   have heq : (X : ℤ) + 1 + X - 1 = 2 * X := by ring
@@ -8811,7 +8811,7 @@ namespace Erdos676
 theorem allHighPrimes_bounds {X j p : ℕ} (hp : p ∈ allHighPrimes X j) :
     p.Prime ∧ (X : ℝ) ^ highPrimeLevel j < p ∧
       (p : ℝ) ≤ 2 * (X : ℝ) ^ (1 / 2 : ℝ) := by
-  simp only [allHighPrimes, Finset.mem_sdiff, mem_primesUpToReal] at hp
+  simp only [allHighPrimes, Finset.mem_sdiff, zz00] at hp
   aesop
 
 noncomputable def stableHighSet (X j : ℕ) (η : ℝ) : Finset ℤ :=
@@ -8825,13 +8825,13 @@ theorem stable_high_avoidance :
   refine ⟨d / 2, by positivity, ?_⟩
   intro j η hη
   let c := highPrimeLevel j
-  have hc0 : 0 < c := highPrimeLevel_pos j
-  have hc : c ≤ 1 / 2 := by dsimp [c]; linarith [highPrimeLevel_le_quarter j]
+  have hc0 : 0 < c := zz0a j
+  have hc : c ≤ 1 / 2 := by dsimp [c]; linarith [zz0u j]
   let g := d * dyadicRetention ^ j
-  have hg : 0 < g := mul_pos hd (pow_pos (by linarith [dyadicRetention_bounds.1]) j)
+  have hg : 0 < g := mul_pos hd (pow_pos (by linarith [zz02.1]) j)
   have hlarge := (tendsto_natCast_atTop_atTop (R := ℝ)).eventually
     ((tendsto_rpow_atTop hc0).eventually_ge_atTop 4)
-  have herror := power_saving_eventually (show 0 < c - η by dsimp [c]; linarith)
+  have herror := zz39 (show 0 < c - η by dsimp [c]; linarith)
     (show 0 < g / 2 by positivity) 13
   filter_upwards [hfull j, hlarge, herror, eventually_ge_atTop (1 : ℕ)] with X hcount hlargeX herr hx
   let s := allHighPrimes X j
@@ -8842,7 +8842,7 @@ theorem stable_high_avoidance :
   letI (p : s) : NeZero (a p) := ⟨(hs p).1.ne_zero⟩
   have hxreal : (1 : ℝ) ≤ X := by exact_mod_cast hx
   have hmreal : 0 < (m : ℝ) := by
-    have hhalf := floor_ge_half (show 2 ≤ (X : ℝ) ^ c / 2 by linarith)
+    have hhalf := zz29 (show 2 ≤ (X : ℝ) ^ c / 2 by linarith)
     dsimp [m]
     linarith
   have hm : 0 < m := by exact_mod_cast hmreal
@@ -8852,22 +8852,22 @@ theorem stable_high_avoidance :
     dsimp only [c] at hfloor hlargeX
     have hreal : (m : ℝ) < (a p : ℝ) := by dsimp [a]; linarith
     exact_mod_cast hreal
-  have hb := avoidance_boundary_card_bound a (fun p => (hs p).1) Subtype.val_injective
+  have hb := zz19 a (fun p => (hs p).1) Subtype.val_injective
     m hm hlo (2 * (X : ℝ) ^ (1 / 2 : ℝ)) (by positivity)
     (fun p => (hs p).2.2) ((X : ℤ) + 1) X H
   have heq : (X : ℤ) + 1 + X - 1 = 2 * X := by ring
   rw [heq] at hb
-  have hcards := (avoidance_card_bounds a ((X : ℤ) + 1) (2 * X) H).1
+  have hcards := (zz4r a ((X : ℤ) + 1) (2 * X) H).1
   have hcardsR : ((originalAvoidSet a ((X : ℤ) + 1) (2 * X)).card : ℝ) ≤
       (lowerAvoidSet a ((X : ℤ) + 1) (2 * X) H).card + H +
         (avoidanceBoundarySet a ((X : ℤ) + 1) (2 * X) H).card := by exact_mod_cast hcards
-  have hpower := boundary_error_power_bound hxreal hc (by simpa only [c] using hlargeX)
+  have hpower := zz1x hxreal hc (by simpa only [c] using hlargeX)
     (Nat.cast_nonneg H) 1 (show (H : ℝ) ≤ (1 : ℕ) * (X : ℝ) ^ η by
       simpa only [H, powerFloor, Nat.cast_one, one_mul] using Nat.floor_le (Real.rpow_nonneg (Nat.cast_nonneg X) η))
   have hpowe : 1 + η - c = 1 - (c - η) := by ring
   simp only [Nat.cast_one, mul_one, hpowe] at hpower
   have hcount' : g * X ≤ (originalAvoidSet a ((X : ℤ) + 1) (2 * X)).card := by
-    simpa only [a, s, g, primeAvoidSet_subtype] using hcount
+    simpa only [a, s, g, zz1r] using hcount
   change d / 2 * dyadicRetention ^ j * X ≤ (lowerAvoidSet a ((X : ℤ) + 1) (2 * X) H).card
   dsimp only [g] at herr hcount'
   dsimp only [m] at hb
@@ -8885,7 +8885,7 @@ namespace Erdos676
 noncomputable def stableNaturalCenters (X j : ℕ) (η : ℝ) : Finset ℕ :=
   (stableHighSet X j η).image Int.toNat
 
-theorem stableHighSet_interval {X j : ℕ} {η : ℝ} {n : ℤ} (hn : n ∈ stableHighSet X j η) :
+theorem zz0e {X j : ℕ} {η : ℝ} {n : ℤ} (hn : n ∈ stableHighSet X j η) :
     (X : ℤ) + 1 ≤ n ∧ n ≤ 2 * X - powerFloor η X := by
   classical
   exact Finset.mem_Icc.mp (Finset.mem_filter.mp hn).1
@@ -8895,39 +8895,39 @@ theorem stableNaturalCenters_card (X j : ℕ) (η : ℝ) :
   classical
   apply Finset.card_image_iff.mpr
   intro a ha b hb hab
-  have ha0 : 0 ≤ a := by have := (stableHighSet_interval ha).1; omega
-  have hb0 : 0 ≤ b := by have := (stableHighSet_interval hb).1; omega
+  have ha0 : 0 ≤ a := by have := (zz0e ha).1; omega
+  have hb0 : 0 ≤ b := by have := (zz0e hb).1; omega
   have h := congrArg (fun n : ℕ => (n : ℤ)) hab
   simpa only [Int.toNat_of_nonneg ha0, Int.toNat_of_nonneg hb0] using h
 
-theorem stableNaturalCenters_shifts {X j : ℕ} {η : ℝ} {n k : ℕ}
+theorem zz68 {X j : ℕ} {η : ℝ} {n k : ℕ}
     (hn : n ∈ stableNaturalCenters X j η) (hk : k < powerFloor η X) :
     X < n + k ∧ n + k ≤ 2 * X := by
   classical
   obtain ⟨m, hm, rfl⟩ := Finset.mem_image.mp hn
-  obtain ⟨hmlo, hmhi⟩ := stableHighSet_interval hm
+  obtain ⟨hmlo, hmhi⟩ := zz0e hm
   have hm0 : 0 ≤ m := by omega
   have hcast := Int.toNat_of_nonneg hm0
   omega
 
-theorem stableNaturalCenters_subset (X j : ℕ) (η : ℝ) :
+theorem zz67 (X j : ℕ) (η : ℝ) :
     stableNaturalCenters X j η ⊆ Finset.Ioc X (2 * X) := by
   classical
   intro n hn
   obtain ⟨m, hm, rfl⟩ := Finset.mem_image.mp hn
-  obtain ⟨hmlo, hmhi⟩ := stableHighSet_interval hm
+  obtain ⟨hmlo, hmhi⟩ := zz0e hm
   have hm0 : 0 ≤ m := by omega
   have hcast := Int.toNat_of_nonneg hm0
   exact Finset.mem_Ioc.mpr (by omega)
 
-theorem stableNaturalCenters_large_avoidance {X j : ℕ} {η : ℝ} {n k : ℕ}
+theorem zz25 {X j : ℕ} {η : ℝ} {n k : ℕ}
     (hn : n ∈ stableNaturalCenters X j η) (hk : k < powerFloor η X) :
     LargeAvoidance ⌊(X : ℝ) ^ highPrimeLevel j⌋₊ (n + k) := by
   classical
   obtain ⟨m, hm, rfl⟩ := Finset.mem_image.mp hn
-  have hm0 : 0 ≤ m := by have := (stableHighSet_interval hm).1; omega
+  have hm0 : 0 ≤ m := by have := (zz0e hm).1; omega
   have hcast := Int.toNat_of_nonneg hm0
-  have hshift := lowerAvoidSet_shift (fun p : allHighPrimes X j => (p : ℕ))
+  have hshift := zz6t (fun p : allHighPrimes X j => (p : ℕ))
     ((X : ℤ) + 1) (2 * X) (powerFloor η X) (k : ℤ) (by omega) (by omega) m hm
   have hres := (Finset.mem_filter.mp hshift).2
   intro p hp hcut hpn
@@ -8944,14 +8944,14 @@ theorem stableNaturalCenters_large_avoidance {X j : ℕ} {η : ℝ} {n k : ℕ}
     nlinarith [(Nat.cast_nonneg p : (0 : ℝ) ≤ p)]
   have hmem : p ∈ allHighPrimes X j := by
     apply Finset.mem_sdiff.mpr
-    exact ⟨(mem_primesUpToReal _ p).mpr ⟨hp, hupper⟩,
-      fun h => (not_le_of_gt hlow) ((mem_primesUpToReal _ p).mp h).2⟩
+    exact ⟨(zz00 _ p).mpr ⟨hp, hupper⟩,
+      fun h => (not_le_of_gt hlow) ((zz00 _ p).mp h).2⟩
   have havoid := hres ⟨p, hmem⟩
   have heqm : ((m.toNat : ℕ) : ZMod (p ^ 2)) = (m : ZMod (p ^ 2)) := by
     rw [← Int.cast_natCast, hcast]
   have havoidNat : ((m.toNat + k : ℕ) : ZMod (p ^ 2)) ∉ smallResidues p := by
     simpa only [Nat.cast_add, heqm, Int.cast_add, Int.cast_natCast, initial_prime_square] using havoid
-  exact Nat.le_of_not_gt (fun hsmall => havoidNat ((mem_smallResidues p _ hp.one_lt.le).mpr hsmall))
+  exact Nat.le_of_not_gt (fun hsmall => havoidNat ((zz48 p _ hp.one_lt.le).mpr hsmall))
 
 theorem stable_natural_centers :
     ∃ d : ℝ, 0 < d ∧ d ≤ 1 ∧ ∀ (j : ℕ) (η : ℝ), η < highPrimeLevel j →
@@ -8963,7 +8963,7 @@ theorem stable_natural_centers :
   rw [stableNaturalCenters_card]
   have h := mul_le_mul_of_nonneg_right (min_le_left d 1)
     (show 0 ≤ dyadicRetention ^ j * (X : ℝ) by
-      apply mul_nonneg (pow_nonneg (by linarith [dyadicRetention_bounds.1]) _) (Nat.cast_nonneg X))
+      apply mul_nonneg (pow_nonneg (by linarith [zz02.1]) _) (Nat.cast_nonneg X))
   nlinarith
 
 end Erdos676
@@ -8975,7 +8975,7 @@ open scoped Topology
 
 namespace Erdos676
 
-theorem exists_eventual_survival_lower :
+theorem zz09 :
     ∃ c : ℝ, 0 < c ∧ ∀ᶠ x : ℝ in atTop, c / Real.log x ≤ survivalProduct x := by
   let c := Real.exp (-Real.eulerMascheroniConstant) * Real.exp (-1)
   have hlimit : Tendsto Mertens.E₃ atTop (nhds (0 : ℝ)) :=
@@ -8984,15 +8984,15 @@ theorem exists_eventual_survival_lower :
     (tendsto_order.mp hlimit).1 _ (by norm_num)
   refine ⟨c, by dsimp [c]; positivity, ?_⟩
   filter_upwards [hevent, eventually_gt_atTop (1 : ℝ)] with x hx hx1
-  rw [survivalProduct_formula hx1]
+  rw [zz12 hx1]
   apply div_le_div_of_nonneg_right _ (Real.log_pos hx1).le
   exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hx.le) (Real.exp_pos _).le
 
-theorem eventually_power_error_absorbed {α β C η : ℝ}
+theorem zz46 {α β C η : ℝ}
     (hα : 0 < α) (hβ : β < 1) (hC : 0 < C) (hη : 0 < η) :
     ∀ᶠ x : ℝ in atTop, C * x ^ β ≤ η * x * survivalProduct (x ^ α) := by
-  obtain ⟨c, hc, hsurvival⟩ := exists_eventual_survival_lower
-  have hlog := eventually_log_le_power (by linarith : 0 < 1 - β)
+  obtain ⟨c, hc, hsurvival⟩ := zz09
+  have hlog := zz15 (by linarith : 0 < 1 - β)
     (div_pos (mul_pos hη hc) (mul_pos hC hα))
   have hsurvival' := (tendsto_rpow_atTop hα).eventually hsurvival
   filter_upwards [hlog, hsurvival', eventually_gt_atTop (1 : ℝ)] with x hxlog hxV hx1
@@ -9026,7 +9026,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem smallAverage_sum_eq_counts (z H S N : ℕ) :
+theorem zz75 (z H S N : ℕ) :
     (∑ n ∈ Finset.range N, smallAverage z H (S + n)) =
       (∑ j ∈ Finset.range H, smallPrimeCount z (S + j) N) / (H : ℝ) := by
   classical
@@ -9042,12 +9042,12 @@ theorem smallAverage_sum_eq_counts (z H S N : ℕ) :
 theorem smallAverage_sum_lower (z H S N : ℕ) (hH : 0 < H) (B : ℝ)
     (hcount : ∀ T : ℕ, B ≤ smallPrimeCount z T N) :
     B ≤ ∑ n ∈ Finset.range N, smallAverage z H (S + n) := by
-  rw [smallAverage_sum_eq_counts]
+  rw [zz75]
   apply (le_div_iff₀ (by exact_mod_cast hH : (0 : ℝ) < H)).mpr
   have h := Finset.sum_le_sum (fun j (_ : j ∈ Finset.range H) => hcount (S + j))
   simpa only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_comm] using h
 
-theorem sum_dyadic_interval_eq_range (X : ℕ) (f : ℕ → ℝ) :
+theorem zz1d (X : ℕ) (f : ℕ → ℝ) :
     (∑ n ∈ Finset.Ioc X (2 * X), f n) = ∑ n ∈ Finset.range X, f (X + 1 + n) := by
   have hset : Finset.Ioc X (2 * X) = Finset.Ico (X + 1) (2 * X + 1) := by
     ext n
@@ -9060,7 +9060,7 @@ theorem sum_dyadic_interval_eq_range (X : ℕ) (f : ℕ → ℝ) :
 theorem smallAverage_dyadic_lower (z H X : ℕ) (hH : 0 < H) (B : ℝ)
     (hcount : ∀ T : ℕ, B ≤ smallPrimeCount z T X) :
     B ≤ ∑ n ∈ Finset.Ioc X (2 * X), smallAverage z H n := by
-  rw [sum_dyadic_interval_eq_range]
+  rw [zz1d]
   exact smallAverage_sum_lower z H (X + 1) X hH B hcount
 
 end Erdos676
@@ -9072,7 +9072,7 @@ open scoped Topology
 
 namespace Erdos676
 
-theorem smallPrimeCount_first_moment {α C η : ℝ} (L : ℕ)
+theorem zz5k {α C η : ℝ} (L : ℕ)
     (hα : 0 < α) (hL : 1 ≤ L) (hη : 0 < η)
     (hdegree : α * (8 * L + 8 : ℕ) ≤ 1 / 2)
     (hC : ∀ x : ℝ, primeReciprocalSum x - primeReciprocalSum (x ^ (1 / 2 : ℝ)) ≤ C)
@@ -9083,13 +9083,13 @@ theorem smallPrimeCount_first_moment {α C η : ℝ} (L : ℕ)
   have hcover := (tendsto_natCast_atTop_atTop (R := ℝ)).eventually
     (growing_dyadic_covers hα (by norm_num : (0 : ℝ) < 1 / 4))
   have habsorb := (tendsto_natCast_atTop_atTop (R := ℝ)).eventually
-    (eventually_power_error_absorbed hα (by norm_num : (3 / 4 : ℝ) < 1)
+    (zz46 hα (by norm_num : (3 / 4 : ℝ) < 1)
       (by norm_num : (0 : ℝ) < 3) hη)
   filter_upwards [hcover, habsorb, eventually_ge_atTop (1 : ℕ)] with N hcov habs hN
   intro S
   have hNreal : (1 : ℝ) ≤ N := by exact_mod_cast hN
   have hz : 1 ≤ (N : ℝ) ^ α := Real.one_le_rpow hNreal hα.le
-  have hfinite := smallPrimeCount_finite_lower ((N : ℝ) ^ α) hz
+  have hfinite := zz5l ((N : ℝ) ^ α) hz
     (powerFloor (1 / 4) N) L hL hcov C hC hsmall S N
   have herror := growing_first_error_bound (α := α) hNreal (by norm_num : (0 : ℝ) ≤ 1 / 4) (8 * L + 8)
   have hexponent : (1 / 4 : ℝ) + α * (8 * L + 8 : ℕ) ≤ 3 / 4 := by linarith
@@ -9115,7 +9115,7 @@ theorem smallAverage_first_moment {α C η : ℝ} (L : ℕ)
       (1 - 2 * Real.exp (4 * C) / (2 : ℝ) ^ (2 * L) - η) * N *
         survivalProduct ((N : ℝ) ^ α) ≤
           ∑ n ∈ Finset.Ioc N (2 * N), smallAverage ⌊(N : ℝ) ^ α⌋₊ H n := by
-  filter_upwards [smallPrimeCount_first_moment L hα hL hη hdegree hC hsmall] with N hN
+  filter_upwards [zz5k L hα hL hη hdegree hC hsmall] with N hN
   intro H hH
   exact smallAverage_dyadic_lower _ H N hH _ hN
 
@@ -9129,7 +9129,7 @@ theorem final_parameter_choice {d : ℝ} (hd : 0 < d) (C : ℝ) :
     ∃ L : ℕ, 3 ≤ L ∧ discreteCutoff L ≤ 1 / 200 ∧
       discreteCutoff L * (8 * L + 8 : ℕ) ≤ 1 / 2 ∧
       16 * (2 * Real.exp (4 * C) + 40000) * (discreteCutoff L) ^ 2 < d * dyadicRetention ^ L := by
-  exact exists_dyadic_retention_margin hd (by positivity)
+  exact zz4j hd (by positivity)
 
 end Erdos676
 end
@@ -9151,7 +9151,7 @@ theorem pairMean_add (H : ℕ) (f g : ℤ → ℝ) :
     pairMean H (fun k => f k + g k) = pairMean H f + pairMean H g := by
   simp only [pairMean, Finset.sum_add_distrib, add_div]
 
-theorem pairMean_mul_const (H : ℕ) (c : ℝ) (f : ℤ → ℝ) :
+theorem zz3h (H : ℕ) (c : ℝ) (f : ℤ → ℝ) :
     pairMean H (fun k => c * f k) = c * pairMean H f := by
   simp only [pairMean, ← Finset.mul_sum]
   ring
@@ -9174,7 +9174,7 @@ theorem localSingularFactor_sum (p : ℕ) [NeZero p] (hp : 1 ≤ p) :
     (∑ k : ZMod (p ^ 2), localSingularFactor p k) = (p : ℝ) ^ 2 :=
   normalized_overlap_sum p hp
 
-theorem singular_mixed_average_upper {P : Type*} [Fintype P] [DecidableEq P]
+theorem zz5n {P : Type*} [Fintype P] [DecidableEq P]
     (a : P → ℕ) (hinj : Function.Injective a) (hprime : ∀ p, (a p).Prime)
     (s : Finset P) (H : ℕ) (hH : 0 < H) :
     (∑ j ∈ Finset.range H, ∑ i ∈ Finset.range H,
@@ -9197,7 +9197,7 @@ theorem singular_mixed_average_upper {P : Type*} [Fintype P] [DecidableEq P]
   · intro p k
     split_ifs
     · exact le_max_right _ _
-    · exact localSingularFactor_nonneg _ (hprime p).two_le _
+    · exact zz0d _ (hprime p).two_le _
   · intro p
     by_cases hp : p ∈ s
     · simp only [hp, if_true, Nat.cast_pow]
@@ -9236,21 +9236,21 @@ theorem product_increment_upper {P : Type*} [LinearOrder P]
     _ ≤ v p * (∏ q ∈ s, c q) := mul_le_mul_of_nonneg_left hprefix (hv p hp)
     _ = _ := mul_comm _ _
 
-theorem singular_tail_increment_upper (s : Finset ℕ) (hs : ∀ p ∈ s, 2 ≤ p)
+theorem zz4v (s : Finset ℕ) (hs : ∀ p ∈ s, 2 ≤ p)
     (k : ℤ) :
     (∏ p ∈ s, localSingularFactor p (k : ZMod (p ^ 2))) ≤
       1 + (∏ p ∈ s, (p : ℝ) / (p - 1)) *
         ∑ p ∈ s, localSingularExcess p (k : ZMod (p ^ 2)) := by
   calc
     _ ≤ ∏ p ∈ s, (1 + localSingularExcess p (k : ZMod (p ^ 2))) :=
-      Finset.prod_le_prod (fun p hp => localSingularFactor_nonneg p (hs p hp) _)
+      Finset.prod_le_prod (fun p hp => zz0d p (hs p hp) _)
         (fun p _ => by
           have h := le_max_left (localSingularFactor p (k : ZMod (p ^ 2)) - 1) 0
           change _ ≤ 1 + max _ _
           linarith)
     _ ≤ _ := product_increment_upper s _ _
       (fun _ _ => le_max_right _ _)
-      (fun p hp => one_add_localSingularExcess_le p (hs p hp) _)
+      (fun p hp => zz4d p (hs p hp) _)
 
 end Erdos676
 end
@@ -9269,18 +9269,18 @@ noncomputable def singularExcessAt (p : ℕ) (k : ℤ) : ℝ :=
 noncomputable def singularMajorant (s : Finset ℕ) : ℝ :=
   ∏ p ∈ s, (p : ℝ) / (p - 1)
 
-theorem singularProductOn_nonneg (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (k : ℤ) :
+theorem zz2j (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (k : ℤ) :
     0 ≤ singularProductOn s k :=
-  Finset.prod_nonneg (fun p hp => localSingularFactor_nonneg p (hs p hp).two_le _)
+  Finset.prod_nonneg (fun p hp => zz0d p (hs p hp).two_le _)
 
-theorem singular_mixed_finset_mean (s u : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
+theorem zz1t (s u : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
     (H : ℕ) (hH : 0 < H) :
     pairMean H (fun k => ∏ p ∈ s, if p ∈ u then singularExcessAt p k
       else localSingularFactor p (k : ZMod (p ^ 2))) ≤
       (1 + (∏ p ∈ s, p ^ 2 : ℕ) / (H : ℝ)) *
         ∏ p ∈ s, if p ∈ u then 1 / ((p : ℝ) - 1) ^ 2 else 1 := by
   classical
-  have h := singular_mixed_average_upper (fun p : s => (p : ℕ)) Subtype.val_injective
+  have h := zz5n (fun p : s => (p : ℕ)) Subtype.val_injective
     (fun p => hs p p.property) (Finset.univ.filter (fun p : s => (p : ℕ) ∈ u)) H hH
   simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h
   have hvalue (i j : ℕ) :
@@ -9303,9 +9303,9 @@ theorem singularProductOn_mean (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
     pairMean H (singularProductOn s) ≤ 1 + (∏ p ∈ s, p ^ 2 : ℕ) / (H : ℝ) := by
   change pairMean H (fun k => ∏ p ∈ s, localSingularFactor p (k : ZMod (p ^ 2))) ≤ _
   simpa only [Finset.notMem_empty, ite_false,
-    Finset.prod_const_one, mul_one] using singular_mixed_finset_mean s ∅ hs H hH
+    Finset.prod_const_one, mul_one] using zz1t s ∅ hs H hH
 
-theorem singularProductOn_excess_mean (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
+theorem zz4w (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
     (q : ℕ) (hq : q.Prime) (hqs : q ∉ s) (H : ℕ) (hH : 0 < H) :
     pairMean H (fun k => singularProductOn s k * singularExcessAt q k) ≤
       (1 + ((q ^ 2 * ∏ p ∈ s, p ^ 2 : ℕ) : ℝ) / H) /
@@ -9316,7 +9316,7 @@ theorem singularProductOn_excess_mean (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prim
     rcases Finset.mem_insert.mp hp with rfl | hp
     · exact hq
     · exact hs p hp
-  have h := singular_mixed_finset_mean (insert q s) {q} hs' H hH
+  have h := zz1t (insert q s) {q} hs' H hH
   have hfun : (fun k : ℤ => ∏ p ∈ insert q s, if p ∈ ({q} : Finset ℕ)
       then singularExcessAt p k else localSingularFactor p (k : ZMod (p ^ 2))) =
       (fun k => singularProductOn s k * singularExcessAt q k) := by
@@ -9342,7 +9342,7 @@ theorem singularProductOn_excess_mean (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prim
   rw [hfun, hprod, Finset.prod_insert hqs] at h
   simpa only [div_eq_mul_inv, one_mul] using h
 
-theorem singularProductOn_union (s t : Finset ℕ) (hst : Disjoint s t) (k : ℤ) :
+theorem zz37 (s t : Finset ℕ) (hst : Disjoint s t) (k : ℤ) :
     singularProductOn (s ∪ t) k = singularProductOn s k * singularProductOn t k :=
   Finset.prod_union hst
 
@@ -9354,29 +9354,29 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem singularMajorant_nonneg (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
+theorem zz07 (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) :
     0 ≤ singularMajorant s := by
   apply Finset.prod_nonneg
   intro p hp
   have hp' : (2 : ℝ) ≤ p := by exact_mod_cast (hs p hp).two_le
   exact div_nonneg (by positivity) (by linarith)
 
-theorem singularProductOn_le_majorant (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (k : ℤ) :
+theorem zz18 (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime) (k : ℤ) :
     singularProductOn s k ≤ singularMajorant s :=
-  Finset.prod_le_prod (fun p hp => localSingularFactor_nonneg p (hs p hp).two_le _)
-    (fun p hp => localSingularFactor_le p (hs p hp).two_le _)
+  Finset.prod_le_prod (fun p hp => zz0d p (hs p hp).two_le _)
+    (fun p hp => zz3w p (hs p hp).two_le _)
 
-theorem singular_range_mean_increment (s t : Finset ℕ) (hst : Disjoint s t)
+theorem zz17 (s t : Finset ℕ) (hst : Disjoint s t)
     (hs : ∀ p ∈ s, p.Prime) (ht : ∀ p ∈ t, p.Prime) (H : ℕ) :
     pairMean H (singularProductOn (s ∪ t)) ≤ pairMean H (singularProductOn s) +
       singularMajorant t * ∑ p ∈ t,
         pairMean H (fun k => singularProductOn s k * singularExcessAt p k) := by
   have hpoint (k : ℤ) : singularProductOn (s ∪ t) k ≤ singularProductOn s k +
       singularMajorant t * ∑ p ∈ t, singularProductOn s k * singularExcessAt p k := by
-    have htail := singular_tail_increment_upper t (fun p hp => (ht p hp).two_le) k
+    have htail := zz4v t (fun p hp => (ht p hp).two_le) k
     change singularProductOn t k ≤ 1 + singularMajorant t * ∑ p ∈ t, singularExcessAt p k at htail
-    have h := mul_le_mul_of_nonneg_left htail (singularProductOn_nonneg s hs k)
-    rw [singularProductOn_union s t hst]
+    have h := mul_le_mul_of_nonneg_left htail (zz2j s hs k)
+    rw [zz37 s t hst]
     calc
       _ ≤ singularProductOn s k * (1 + singularMajorant t * ∑ p ∈ t, singularExcessAt p k) := h
       _ = _ := by
@@ -9386,17 +9386,17 @@ theorem singular_range_mean_increment (s t : Finset ℕ) (hst : Disjoint s t)
         intro p hp
         ring
   have h := pairMean_mono H hpoint
-  simpa only [pairMean_add, pairMean_mul_const, pairMean_sum] using h
+  simpa only [pairMean_add, zz3h, pairMean_sum] using h
 
-theorem singular_excess_mean_bound (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
+theorem zz1u (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
     (q : ℕ) (hq : q.Prime) (hqs : q ∉ s) (H : ℕ) (hH : 0 < H) :
     pairMean H (fun k => singularProductOn s k * singularExcessAt q k) ≤
       4 * (((q : ℝ) ^ 2)⁻¹ + (∏ p ∈ s, p ^ 2 : ℕ) / (H : ℝ)) := by
-  have h := singularProductOn_excess_mean s hs q hq hqs H hH
+  have h := zz4w s hs q hq hqs H hH
   have hq0 : (q : ℝ) ≠ 0 := by exact_mod_cast hq.ne_zero
   have hH0 : 0 < (H : ℝ) := by exact_mod_cast hH
   have hnonneg : 0 ≤ 1 + (q : ℝ) ^ 2 * (∏ p ∈ s, p ^ 2 : ℕ) / H := by positivity
-  have hbound := mul_le_mul_of_nonneg_left (shifted_reciprocal_square_le q hq.two_le) hnonneg
+  have hbound := mul_le_mul_of_nonneg_left (zz5o q hq.two_le) hnonneg
   have heq : (1 + (q : ℝ) ^ 2 * (∏ p ∈ s, p ^ 2 : ℕ) / H) *
       (4 * ((q : ℝ) ^ 2)⁻¹) =
       4 * (((q : ℝ) ^ 2)⁻¹ + (∏ p ∈ s, p ^ 2 : ℕ) / (H : ℝ)) := by
@@ -9412,10 +9412,10 @@ theorem singular_range_mean_bound (s t : Finset ℕ) (hst : Disjoint s t)
     pairMean H (singularProductOn (s ∪ t)) ≤ pairMean H (singularProductOn s) +
       4 * singularMajorant t * ((m : ℝ)⁻¹ +
         t.card * (∏ p ∈ s, p ^ 2 : ℕ) / (H : ℝ)) := by
-  have hinc := singular_range_mean_increment s t hst hs ht H
+  have hinc := zz17 s t hst hs ht H
   have hsum : (∑ p ∈ t, pairMean H (fun k => singularProductOn s k * singularExcessAt p k)) ≤
       4 * ((m : ℝ)⁻¹ + t.card * (∏ p ∈ s, p ^ 2 : ℕ) / (H : ℝ)) := by
-    have heach := Finset.sum_le_sum (fun p hp => singular_excess_mean_bound s hs p (ht p hp)
+    have heach := Finset.sum_le_sum (fun p hp => zz1u s hs p (ht p hp)
       (fun hps => (Finset.disjoint_left.mp hst hps) hp) H hH)
     have htail' : (∑ p ∈ t, ((p : ℝ) ^ 2)⁻¹) ≤ (m : ℝ)⁻¹ := by
       have hsub := Finset.sum_le_sum_of_subset_of_nonneg htail
@@ -9427,7 +9427,7 @@ theorem singular_range_mean_bound (s t : Finset ℕ) (hst : Disjoint s t)
       nsmul_eq_mul] at heach
     simp only [div_eq_mul_inv] at heach ⊢
     nlinarith
-  have hscaled := mul_le_mul_of_nonneg_left hsum (singularMajorant_nonneg t ht)
+  have hscaled := mul_le_mul_of_nonneg_left hsum (zz07 t ht)
   nlinarith
 
 end Erdos676
@@ -9442,32 +9442,32 @@ theorem singularExcessAt_mean (q H : ℕ) (hq : q.Prime) (hH : 0 < H) :
     pairMean H (singularExcessAt q) ≤ 4 * (((q : ℝ) ^ 2)⁻¹ + 1 / (H : ℝ)) := by
   change pairMean H (fun k => singularExcessAt q k) ≤ _
   simpa only [singularProductOn, Finset.prod_empty, Nat.cast_one, one_mul] using
-    singular_excess_mean_bound ∅ (by simp) q hq (by simp) H hH
+    zz1u ∅ (by simp) q hq (by simp) H hH
 
-theorem singular_excess_mean_coarse (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
+theorem zz6a (s : Finset ℕ) (hs : ∀ p ∈ s, p.Prime)
     (q H : ℕ) (hq : q.Prime) (hH : 0 < H) :
     pairMean H (fun k => singularProductOn s k * singularExcessAt q k) ≤
       4 * singularMajorant s * (((q : ℝ) ^ 2)⁻¹ + 1 / (H : ℝ)) := by
   have hpoint (k : ℤ) : singularProductOn s k * singularExcessAt q k ≤
       singularMajorant s * singularExcessAt q k :=
-    mul_le_mul_of_nonneg_right (singularProductOn_le_majorant s hs k) (le_max_right _ _)
+    mul_le_mul_of_nonneg_right (zz18 s hs k) (le_max_right _ _)
   have h := pairMean_mono H hpoint
-  rw [pairMean_mul_const] at h
+  rw [zz3h] at h
   have hbound := mul_le_mul_of_nonneg_left (singularExcessAt_mean q H hq hH)
-    (singularMajorant_nonneg s hs)
+    (zz07 s hs)
   nlinarith
 
-theorem singular_range_mean_bound_coarse (s t : Finset ℕ) (hst : Disjoint s t)
+theorem zz3m (s t : Finset ℕ) (hst : Disjoint s t)
     (hs : ∀ p ∈ s, p.Prime) (ht : ∀ p ∈ t, p.Prime)
     (H m n : ℕ) (hH : 0 < H) (hm : 1 ≤ m) (hn : m ≤ n)
     (htail : t ⊆ Finset.Ioc m n) :
     pairMean H (singularProductOn (s ∪ t)) ≤ pairMean H (singularProductOn s) +
       4 * singularMajorant s * singularMajorant t *
         ((m : ℝ)⁻¹ + t.card / (H : ℝ)) := by
-  have hinc := singular_range_mean_increment s t hst hs ht H
+  have hinc := zz17 s t hst hs ht H
   have hsum : (∑ p ∈ t, pairMean H (fun k => singularProductOn s k * singularExcessAt p k)) ≤
       4 * singularMajorant s * ((m : ℝ)⁻¹ + t.card / (H : ℝ)) := by
-    have heach := Finset.sum_le_sum (fun p hp => singular_excess_mean_coarse s hs p H (ht p hp) hH)
+    have heach := Finset.sum_le_sum (fun p hp => zz6a s hs p H (ht p hp) hH)
     have htail' : (∑ p ∈ t, ((p : ℝ) ^ 2)⁻¹) ≤ (m : ℝ)⁻¹ := by
       have hsub := Finset.sum_le_sum_of_subset_of_nonneg htail
         (fun p _ _ => by positivity : ∀ p, p ∈ Finset.Ioc m n → p ∉ t → 0 ≤ ((p : ℝ) ^ 2)⁻¹)
@@ -9475,11 +9475,11 @@ theorem singular_range_mean_bound_coarse (s t : Finset ℕ) (hst : Disjoint s t)
       have hn0 : 0 ≤ (n : ℝ)⁻¹ := by positivity
       linarith
     simp only [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul] at heach
-    have hfactor : 0 ≤ 4 * singularMajorant s := mul_nonneg (by norm_num) (singularMajorant_nonneg s hs)
+    have hfactor : 0 ≤ 4 * singularMajorant s := mul_nonneg (by norm_num) (zz07 s hs)
     have hscaled := mul_le_mul_of_nonneg_left htail' hfactor
     simp only [div_eq_mul_inv, one_mul] at heach ⊢
     nlinarith
-  have hscaled := mul_le_mul_of_nonneg_left hsum (singularMajorant_nonneg t ht)
+  have hscaled := mul_le_mul_of_nonneg_left hsum (zz07 t ht)
   nlinarith
 
 end Erdos676
@@ -9494,7 +9494,7 @@ theorem singularMajorant_union (s t : Finset ℕ) (hst : Disjoint s t) :
     singularMajorant (s ∪ t) = singularMajorant s * singularMajorant t :=
   Finset.prod_union hst
 
-theorem singular_three_ranges_mean_bound (s t u : Finset ℕ)
+theorem zz3l (s t u : Finset ℕ)
     (hst : s ⊆ t) (htu : t ⊆ u) (hu : ∀ p ∈ u, p.Prime)
     (H m n r : ℕ) (hH : 0 < H) (hm : 1 ≤ m) (hmn : m ≤ n) (hnr : n ≤ r)
     (hfirst : t \ s ⊆ Finset.Ioc m n) (hsecond : u \ t ⊆ Finset.Ioc n r) :
@@ -9516,7 +9516,7 @@ theorem singular_three_ranges_mean_bound (s t u : Finset ℕ)
   have hlow := singularProductOn_mean s hs H hH
   have hmiddle := singular_range_mean_bound s (t \ s) hst' hs
     (fun p hp => ht p (Finset.mem_sdiff.mp hp).1) H m n hH hm hmn hfirst
-  have hupper := singular_range_mean_bound_coarse t (u \ t) htu' ht
+  have hupper := zz3m t (u \ t) htu' ht
     (fun p hp => hu p (Finset.mem_sdiff.mp hp).1) H n r hH (hm.trans hmn) hnr hsecond
   rw [hsplit1] at hmiddle
   rw [hsplit2] at hupper
@@ -9536,12 +9536,12 @@ theorem singular_mean_extension (s t : Finset ℕ) (hst : s ⊆ t)
     rw [Finset.union_comm, Finset.sdiff_union_of_subset hst]
   have hpoint (k : ℤ) : singularProductOn t k ≤
       singularMajorant (t \ s) * singularProductOn s k := by
-    conv_lhs => rw [← hsplit, singularProductOn_union s (t \ s) hdisj]
+    conv_lhs => rw [← hsplit, zz37 s (t \ s) hdisj]
     have h := mul_le_mul_of_nonneg_left
-      (singularProductOn_le_majorant (t \ s) (fun p hp => ht p (Finset.mem_sdiff.mp hp).1) k)
-      (singularProductOn_nonneg s hs k)
+      (zz18 (t \ s) (fun p hp => ht p (Finset.mem_sdiff.mp hp).1) k)
+      (zz2j s hs k)
     simpa only [mul_comm] using h
-  simpa only [pairMean_mul_const] using pairMean_mono H hpoint
+  simpa only [zz3h] using pairMean_mono H hpoint
 
 end Erdos676
 end
@@ -9551,21 +9551,21 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem prime_band_subset_Ioc {x y : ℝ} :
+theorem zz1q {x y : ℝ} :
     primesUpToReal y \ primesUpToReal x ⊆ Finset.Ioc ⌊x⌋₊ ⌊y⌋₊ := by
   intro p hp
   obtain ⟨hpy, hpx⟩ := Finset.mem_sdiff.mp hp
-  obtain ⟨hprime, hpy⟩ := (mem_primesUpToReal y p).mp hpy
+  obtain ⟨hprime, hpy⟩ := (zz00 y p).mp hpy
   have hpx' : x < (p : ℝ) := by
     by_contra h
-    exact hpx ((mem_primesUpToReal x p).mpr ⟨hprime, le_of_not_gt h⟩)
+    exact hpx ((zz00 x p).mpr ⟨hprime, le_of_not_gt h⟩)
   have hlower : ⌊x⌋₊ < p := Nat.lt_of_not_ge (fun h =>
     (not_le_of_gt hpx') ((Nat.le_floor_iff' hprime.ne_zero).mp h))
   exact Finset.mem_Ioc.mpr ⟨hlower, Nat.le_floor hpy⟩
 
 theorem prime_band_card_le {x y : ℝ} :
     (primesUpToReal y \ primesUpToReal x).card ≤ ⌊y⌋₊ := by
-  have h := Finset.card_le_card (prime_band_subset_Ioc (x := x) (y := y))
+  have h := Finset.card_le_card (zz1q (x := x) (y := y))
   rw [Nat.card_Ioc] at h
   omega
 
@@ -9583,7 +9583,7 @@ noncomputable def primeSquarePeriod (y : ℝ) : ℕ :=
 theorem primeSquarePeriod_pos (y : ℝ) : 0 < primeSquarePeriod y := by
   apply Finset.prod_pos
   intro p hp
-  exact pow_pos ((mem_primesUpToReal y p).mp hp).1.pos 2
+  exact pow_pos ((zz00 y p).mp hp).1.pos 2
 
 theorem log_primeSquarePeriod (y : ℝ) :
     Real.log (primeSquarePeriod y : ℝ) = 2 * Chebyshev.theta y := by
@@ -9594,7 +9594,7 @@ theorem log_primeSquarePeriod (y : ℝ) :
       2 * ∑ p ∈ primesUpToReal y, Real.log p
     rw [Finset.mul_sum]
   · intro p hp
-    exact_mod_cast (pow_ne_zero 2 ((mem_primesUpToReal y p).mp hp).1.ne_zero)
+    exact_mod_cast (pow_ne_zero 2 ((zz00 y p).mp hp).1.ne_zero)
 
 theorem primeSquarePeriod_le_exp {y : ℝ} (hy : 0 ≤ y) :
     (primeSquarePeriod y : ℝ) ≤ Real.exp (2 * Real.log 4 * y) := by
@@ -9604,7 +9604,7 @@ theorem primeSquarePeriod_le_exp {y : ℝ} (hy : 0 ≤ y) :
   rw [log_primeSquarePeriod]
   nlinarith [Chebyshev.theta_le_log4_mul_x hy]
 
-theorem logarithmic_primeSquarePeriod_le {H : ℝ} (hH : 1 ≤ H) :
+theorem zz3q {H : ℝ} (hH : 1 ≤ H) :
     (primeSquarePeriod (Real.log H / (8 * Real.log 4)) : ℝ) ≤ H ^ (1 / 4 : ℝ) := by
   have hlog4 : 0 < Real.log 4 := Real.log_pos (by norm_num)
   have hH0 : 0 < H := lt_of_lt_of_le zero_lt_one hH
@@ -9624,7 +9624,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem singular_cutoff_mean_bound (y₀ y₁ y₂ : ℝ) (H : ℕ)
+theorem zz76 (y₀ y₁ y₂ : ℝ) (H : ℕ)
     (h01 : y₀ ≤ y₁) (h12 : y₁ ≤ y₂) (hfloor : 1 ≤ ⌊y₀⌋₊) (hH : 0 < H) :
     pairMean H (singularFactorProduct y₂) ≤
       1 + (primeSquarePeriod y₀ : ℝ) / H +
@@ -9633,11 +9633,11 @@ theorem singular_cutoff_mean_bound (y₀ y₁ y₂ : ℝ) (H : ℕ)
       4 * singularMajorant (primesUpToReal y₂) *
         ((⌊y₁⌋₊ : ℝ)⁻¹ + (⌊y₂⌋₊ : ℝ) / H) := by
   have hprime (y : ℝ) : ∀ p ∈ primesUpToReal y, p.Prime :=
-    fun p hp => ((mem_primesUpToReal y p).mp hp).1
-  have h := singular_three_ranges_mean_bound (primesUpToReal y₀) (primesUpToReal y₁)
-    (primesUpToReal y₂) (primesUpToReal_subset h01) (primesUpToReal_subset h12)
+    fun p hp => ((zz00 y p).mp hp).1
+  have h := zz3l (primesUpToReal y₀) (primesUpToReal y₁)
+    (primesUpToReal y₂) (zz04 h01) (zz04 h12)
     (hprime y₂) H ⌊y₀⌋₊ ⌊y₁⌋₊ ⌊y₂⌋₊ hH hfloor (Nat.floor_mono h01) (Nat.floor_mono h12)
-    prime_band_subset_Ioc prime_band_subset_Ioc
+    zz1q zz1q
   have hc1 : ((primesUpToReal y₁ \ primesUpToReal y₀).card : ℝ) ≤ ⌊y₁⌋₊ :=
     by exact_mod_cast (prime_band_card_le (x := y₀) (y := y₁))
   have hc2 : ((primesUpToReal y₂ \ primesUpToReal y₁).card : ℝ) ≤ ⌊y₂⌋₊ :=
@@ -9647,8 +9647,8 @@ theorem singular_cutoff_mean_bound (y₀ y₁ y₂ : ℝ) (H : ℕ)
     (mul_le_mul_of_nonneg_right hc1 (Nat.cast_nonneg (primeSquarePeriod y₀))) hH0
   have hterm2 := div_le_div_of_nonneg_right hc2 hH0
   have hmajor1 : 0 ≤ singularMajorant (primesUpToReal y₁ \ primesUpToReal y₀) :=
-    singularMajorant_nonneg _ (fun p hp => hprime y₁ p (Finset.mem_sdiff.mp hp).1)
-  have hmajor2 := singularMajorant_nonneg _ (hprime y₂)
+    zz07 _ (fun p hp => hprime y₁ p (Finset.mem_sdiff.mp hp).1)
+  have hmajor2 := zz07 _ (hprime y₂)
   have hscaled1 := mul_le_mul_of_nonneg_left hterm1 (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4) hmajor1)
   have hscaled2 := mul_le_mul_of_nonneg_left hterm2 (mul_nonneg (by norm_num : (0 : ℝ) ≤ 4) hmajor2)
   change pairMean H (singularProductOn (primesUpToReal y₂)) ≤ _
@@ -9667,34 +9667,34 @@ open scoped Topology BigOperators
 
 namespace Erdos676
 
-theorem singularMajorant_primes (y : ℝ) :
+theorem zz13 (y : ℝ) :
     singularMajorant (primesUpToReal y) = (survivalProduct y)⁻¹ := by
   unfold singularMajorant survivalProduct
   rw [← Finset.prod_inv_distrib]
   apply Finset.prod_congr rfl
   intro p hp
-  have hp' : (2 : ℝ) ≤ p := by exact_mod_cast ((mem_primesUpToReal y p).mp hp).1.two_le
+  have hp' : (2 : ℝ) ≤ p := by exact_mod_cast ((zz00 y p).mp hp).1.two_le
   have hp0 : (p : ℝ) ≠ 0 := by linarith
   have hp1 : (p : ℝ) - 1 ≠ 0 := by linarith
   field_simp
 
-theorem singularMajorant_band {y z : ℝ} (hyz : y ≤ z) :
+theorem zz4o {y z : ℝ} (hyz : y ≤ z) :
     singularMajorant (primesUpToReal z \ primesUpToReal y) =
       survivalProduct y / survivalProduct z := by
   have h := Finset.prod_sdiff (f := fun p : ℕ => (p : ℝ) / (p - 1))
-    (primesUpToReal_subset hyz)
+    (zz04 hyz)
   change singularMajorant (primesUpToReal z \ primesUpToReal y) *
     singularMajorant (primesUpToReal y) = singularMajorant (primesUpToReal z) at h
-  rw [singularMajorant_primes, singularMajorant_primes] at h
-  have hy := (survivalProduct_pos y).ne'
-  have hz := (survivalProduct_pos z).ne'
+  rw [zz13, zz13] at h
+  have hy := (zz0h y).ne'
+  have hz := (zz0h z).ne'
   field_simp at h ⊢
   nlinarith
 
-theorem survival_ratio_formula {y z : ℝ} (hy : 1 < y) (hz : 1 < z) :
+theorem zz3t {y z : ℝ} (hy : 1 < y) (hz : 1 < z) :
     survivalProduct y / survivalProduct z =
       Real.exp (Mertens.E₃ y - Mertens.E₃ z) * (Real.log z / Real.log y) := by
-  rw [survivalProduct_formula hy, survivalProduct_formula hz, Real.exp_sub]
+  rw [zz12 hy, zz12 hz, Real.exp_sub]
   have hylog := (Real.log_pos hy).ne'
   have hzlog := (Real.log_pos hz).ne'
   have he := Real.exp_ne_zero (-Real.eulerMascheroniConstant)
@@ -9716,7 +9716,7 @@ theorem survival_ratio_limit {f g : ℝ → ℝ} {L : ℝ}
   apply Filter.Tendsto.congr' _ hprod
   filter_upwards [hf.eventually (eventually_gt_atTop (1 : ℝ)),
     hg.eventually (eventually_gt_atTop (1 : ℝ))] with x hfx hgx
-  exact (survival_ratio_formula hfx hgx).symm
+  exact (zz3t hfx hgx).symm
 
 end Erdos676
 end
@@ -9727,7 +9727,7 @@ open scoped Topology
 
 namespace Erdos676
 
-theorem exists_survival_ratio_log_bound :
+theorem zz45 :
     ∃ T : ℝ, 1 < T ∧ ∀ y z : ℝ, T ≤ y → T ≤ z →
       survivalProduct y / survivalProduct z ≤
         Real.exp 2 * (Real.log z / Real.log y) := by
@@ -9744,14 +9744,14 @@ theorem exists_survival_ratio_log_bound :
   have hz1 : 1 < z := lt_of_lt_of_le (by norm_num) ((le_max_left _ _).trans hz)
   have hyE := hT y ((le_max_right _ _).trans hy)
   have hzE := hT z ((le_max_right _ _).trans hz)
-  rw [survival_ratio_formula hy1 hz1]
+  rw [zz3t hy1 hz1]
   apply mul_le_mul_of_nonneg_right _ (div_nonneg (Real.log_pos hz1).le (Real.log_pos hy1).le)
   exact Real.exp_le_exp.mpr (by linarith)
 
-theorem exists_singularMajorant_log_bound :
+theorem zz31 :
     ∃ C T : ℝ, 0 < C ∧ 1 < T ∧ ∀ y : ℝ, T ≤ y →
       singularMajorant (primesUpToReal y) ≤ C * Real.log y := by
-  obtain ⟨c, hc, hevent⟩ := exists_eventual_survival_lower
+  obtain ⟨c, hc, hevent⟩ := zz09
   obtain ⟨T, hT⟩ := eventually_atTop.mp hevent
   refine ⟨c⁻¹, max 2 T, inv_pos.mpr hc,
     lt_of_lt_of_le (by norm_num) (le_max_left _ _), ?_⟩
@@ -9759,8 +9759,8 @@ theorem exists_singularMajorant_log_bound :
   have hy1 : 1 < y := lt_of_lt_of_le (by norm_num) ((le_max_left _ _).trans hy)
   have hV := hT y ((le_max_right _ _).trans hy)
   have hproduct := (div_le_iff₀ (Real.log_pos hy1)).mp hV
-  rw [singularMajorant_primes]
-  apply (inv_le_iff_one_le_mul₀ (survivalProduct_pos y)).mpr
+  rw [zz13]
+  apply (inv_le_iff_one_le_mul₀ (zz0h y)).mpr
   have hscaled := mul_le_mul_of_nonneg_left hproduct (inv_nonneg.mpr hc.le)
   simpa only [inv_mul_cancel₀ hc.ne', mul_comm, mul_left_comm, mul_assoc] using hscaled
 
@@ -9779,18 +9779,18 @@ theorem logarithmicCutoff_tendsto : Tendsto logarithmicCutoff atTop atTop := by
   exact Real.tendsto_log_atTop.atTop_div_const
     (mul_pos (by norm_num) (Real.log_pos (by norm_num)))
 
-theorem logarithmicCutoff_eventually_le_power {b : ℝ} (hb : 0 < b) :
+theorem zz21 {b : ℝ} (hb : 0 < b) :
     ∀ᶠ x : ℝ in atTop, logarithmicCutoff x ≤ x ^ b := by
-  have h := eventually_log_le_power hb
+  have h := zz15 hb
     (mul_pos (by norm_num : (0 : ℝ) < 8) (Real.log_pos (by norm_num : (1 : ℝ) < 4)))
   filter_upwards [h] with x hx
   exact (div_le_iff₀ (mul_pos (by norm_num) (Real.log_pos (by norm_num)))).mpr
     (by simpa only [mul_comm] using hx)
 
-theorem inverse_floor_le_twice_inverse {x : ℝ} (hx : 2 ≤ x) :
+theorem zz11 {x : ℝ} (hx : 2 ≤ x) :
     (⌊x⌋₊ : ℝ)⁻¹ ≤ 2 / x := by
   have hx0 : 0 < x := by linarith
-  have hfloor := floor_ge_half hx
+  have hfloor := zz29 hx
   have hhalf : 0 < x / 2 := by positivity
   have h := one_div_le_one_div_of_le hhalf hfloor
   simpa only [one_div, inv_div] using h
@@ -9891,17 +9891,17 @@ theorem singular_core_bound (H : ℕ) (C b : ℝ) (hH : 1 < (H : ℝ))
   have hy1 : (1 : ℝ) ≤ y := by dsimp [y, x]; linarith
   have hfloor : 1 ≤ ⌊y⌋₊ := Nat.le_floor (by simpa only [Nat.cast_one] using hy1)
   have horder := Real.rpow_le_rpow_of_exponent_le hx.le hb
-  have h := singular_cutoff_mean_bound y (x ^ (1 / 4 : ℝ)) (x ^ b) H hyquarter horder hfloor hHnat
-  have hM : (primeSquarePeriod y : ℝ) ≤ x ^ (1 / 4 : ℝ) := logarithmic_primeSquarePeriod_le hx.le
+  have h := zz76 y (x ^ (1 / 4 : ℝ)) (x ^ b) H hyquarter horder hfloor hHnat
+  have hM : (primeSquarePeriod y : ℝ) ≤ x ^ (1 / 4 : ℝ) := zz3q hx.le
   have hbase : (primeSquarePeriod y : ℝ) / x ≤ x ^ (-(3 / 4 : ℝ)) := by
     have hdiv := div_le_div_of_nonneg_right hM hx0.le
     have heq : x ^ (1 / 4 : ℝ) / x = x ^ (-(3 / 4 : ℝ)) := by
       rw [rpow_div_self hx0, Real.rpow_neg hx0.le]
       norm_num
     rwa [heq] at hdiv
-  have hinv0 : (⌊y⌋₊ : ℝ)⁻¹ ≤ 2 / y := inverse_floor_le_twice_inverse hy
+  have hinv0 : (⌊y⌋₊ : ℝ)⁻¹ ≤ 2 / y := zz11 hy
   have hinv1 : (⌊x ^ (1 / 4 : ℝ)⌋₊ : ℝ)⁻¹ ≤ 2 / x ^ (1 / 4 : ℝ) :=
-    inverse_floor_le_twice_inverse hq
+    zz11 hq
   have hfloor1 : (⌊x ^ (1 / 4 : ℝ)⌋₊ : ℝ) ≤ x ^ (1 / 4 : ℝ) :=
     Nat.floor_le (Real.rpow_nonneg hx0.le _)
   have hfloor2 : (⌊x ^ b⌋₊ : ℝ) ≤ x ^ b := Nat.floor_le (Real.rpow_nonneg hx0.le _)
@@ -9938,11 +9938,11 @@ open scoped Topology
 
 namespace Erdos676
 
-theorem exists_singular_core_error_bound {b : ℝ} (hb : (1 / 4 : ℝ) ≤ b) :
+theorem zz3r {b : ℝ} (hb : (1 / 4 : ℝ) ≤ b) :
     ∃ C : ℝ, 0 < C ∧ ∀ᶠ H : ℕ in atTop,
       pairMean H (singularFactorProduct ((H : ℝ) ^ b)) ≤ 1 + singularCoreError C b H := by
-  obtain ⟨T₁, hT₁, hratio⟩ := exists_survival_ratio_log_bound
-  obtain ⟨C, T₂, hC, hT₂, hmajor⟩ := exists_singularMajorant_log_bound
+  obtain ⟨T₁, hT₁, hratio⟩ := zz45
+  obtain ⟨C, T₂, hC, hT₂, hmajor⟩ := zz31
   refine ⟨C, hC, ?_⟩
   have hevent : ∀ᶠ x : ℝ in atTop, 1 < x ∧ 2 ≤ logarithmicCutoff x ∧
       Real.exp 1 ≤ logarithmicCutoff x ∧ T₁ ≤ logarithmicCutoff x ∧
@@ -9951,7 +9951,7 @@ theorem exists_singular_core_error_bound {b : ℝ} (hb : (1 / 4 : ℝ) ≤ b) :
       logarithmicCutoff_tendsto.eventually_ge_atTop (Real.exp 1),
       logarithmicCutoff_tendsto.eventually_ge_atTop T₁,
       logarithmicCutoff_tendsto.eventually_ge_atTop T₂,
-      logarithmicCutoff_eventually_le_power (by norm_num : (0 : ℝ) < 1 / 4)]
+      zz21 (by norm_num : (0 : ℝ) < 1 / 4)]
       with x hx hy hexp h₁ h₂ hpower
     exact ⟨hx, hy, hexp, h₁, h₂, hpower⟩
   filter_upwards [(tendsto_natCast_atTop_atTop (R := ℝ)).eventually hevent] with H hH
@@ -9964,7 +9964,7 @@ theorem exists_singular_core_error_bound {b : ℝ} (hb : (1 / 4 : ℝ) ≤ b) :
   have hmajor1 : singularMajorant (primesUpToReal ((H : ℝ) ^ (1 / 4 : ℝ)) \
       primesUpToReal (logarithmicCutoff H)) ≤
       Real.exp 2 * Real.log H / Real.log (logarithmicCutoff H) := by
-    rw [singularMajorant_band hpower]
+    rw [zz4o hpower]
     have hfirst := hratio (logarithmicCutoff H) ((H : ℝ) ^ (1 / 4 : ℝ)) h₁ (h₁.trans hpower)
     have hlogpower : Real.log ((H : ℝ) ^ (1 / 4 : ℝ)) ≤ Real.log H := by
       rw [Real.log_rpow hx0]
@@ -9988,14 +9988,14 @@ open scoped Topology
 
 namespace Erdos676
 
-theorem powerFloor_tendsto {η : ℝ} (hη : 0 < η) :
+theorem zz1i {η : ℝ} (hη : 0 < η) :
     Tendsto (powerFloor η) atTop atTop := by
   apply tendsto_atTop.2
   intro n
   filter_upwards [(tendsto_rpow_atTop hη).eventually_ge_atTop (n : ℝ)] with x hx
   exact Nat.le_floor hx
 
-theorem log_powerFloor_ratio_bounds {η : ℝ} (hη : 0 < η) :
+theorem zz1m {η : ℝ} (hη : 0 < η) :
     ∀ᶠ x : ℝ in atTop,
       η - Real.log 2 / Real.log x ≤ Real.log (powerFloor η x : ℝ) / Real.log x ∧
       Real.log (powerFloor η x : ℝ) / Real.log x ≤ η := by
@@ -10003,7 +10003,7 @@ theorem log_powerFloor_ratio_bounds {η : ℝ} (hη : 0 < η) :
     eventually_gt_atTop (1 : ℝ)] with x hp hx
   have hx0 : 0 < x := lt_trans zero_lt_one hx
   have hpow0 : 0 < x ^ η := Real.rpow_pos_of_pos hx0 η
-  have hhalf := floor_ge_half hp
+  have hhalf := zz29 hp
   have hfloor0 : 0 < (powerFloor η x : ℝ) :=
     lt_of_lt_of_le (by positivity : 0 < x ^ η / 2) hhalf
   have hlo := Real.log_le_log (by positivity : 0 < x ^ η / 2) hhalf
@@ -10018,7 +10018,7 @@ theorem log_powerFloor_ratio_bounds {η : ℝ} (hη : 0 < η) :
     rwa [heq]
   · exact (div_le_iff₀ (Real.log_pos hx)).mpr hhi
 
-theorem log_powerFloor_ratio_tendsto {η : ℝ} (hη : 0 < η) :
+theorem zz5v {η : ℝ} (hη : 0 < η) :
     Tendsto (fun x : ℝ => Real.log (powerFloor η x : ℝ) / Real.log x) atTop (nhds η) := by
   have hsmall : Tendsto (fun x : ℝ => Real.log 2 / Real.log x) atTop (nhds 0) := by
     simpa only [div_eq_mul_inv, mul_zero, Pi.inv_apply] using
@@ -10026,8 +10026,8 @@ theorem log_powerFloor_ratio_tendsto {η : ℝ} (hη : 0 < η) :
   have hlo : Tendsto (fun x : ℝ => η - Real.log 2 / Real.log x) atTop (nhds η) := by
     simpa only [sub_zero] using tendsto_const_nhds.sub hsmall
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo tendsto_const_nhds
-    ((log_powerFloor_ratio_bounds hη).mono (fun _ h => h.1))
-    ((log_powerFloor_ratio_bounds hη).mono (fun _ h => h.2))
+    ((zz1m hη).mono (fun _ h => h.1))
+    ((zz1m hη).mono (fun _ h => h.2))
 
 end Erdos676
 end
@@ -10038,9 +10038,9 @@ open scoped Topology
 
 namespace Erdos676
 
-theorem cast_powerFloor_tendsto {η : ℝ} (hη : 0 < η) :
+theorem zz16 {η : ℝ} (hη : 0 < η) :
     Tendsto (fun x : ℝ => (powerFloor η x : ℝ)) atTop atTop :=
-  (tendsto_natCast_atTop_atTop (R := ℝ)).comp (powerFloor_tendsto hη)
+  (tendsto_natCast_atTop_atTop (R := ℝ)).comp (zz1i hη)
 
 theorem floor_power_cutoff_le {x η b α : ℝ} (hx : 1 ≤ x) (_hη : 0 < η)
     (hb : 0 < b) (hα : η * b ≤ α) :
@@ -10055,15 +10055,15 @@ theorem floor_survival_ratio_limit {η b α : ℝ}
     (hη : 0 < η) (hb : 0 < b) (hα : 0 < α) :
     Tendsto (fun x : ℝ => survivalProduct ((powerFloor η x : ℝ) ^ b) /
       survivalProduct (x ^ α)) atTop (nhds (α / (b * η))) := by
-  apply survival_ratio_limit ((tendsto_rpow_atTop hb).comp (cast_powerFloor_tendsto hη))
+  apply survival_ratio_limit ((tendsto_rpow_atTop hb).comp (zz16 hη))
     (tendsto_rpow_atTop hα)
   change Tendsto (fun x : ℝ => Real.log (x ^ α) / Real.log ((powerFloor η x : ℝ) ^ b))
     atTop (nhds (α / (b * η)))
   have hlim : Tendsto (fun x : ℝ => α / (b * (Real.log (powerFloor η x : ℝ) / Real.log x)))
       atTop (nhds (α / (b * η))) :=
-    tendsto_const_nhds.div ((log_powerFloor_ratio_tendsto hη).const_mul b) (mul_pos hb hη).ne'
+    tendsto_const_nhds.div ((zz5v hη).const_mul b) (mul_pos hb hη).ne'
   apply Filter.Tendsto.congr' _ hlim
-  filter_upwards [eventually_gt_atTop (1 : ℝ), (cast_powerFloor_tendsto hη).eventually_gt_atTop 1]
+  filter_upwards [eventually_gt_atTop (1 : ℝ), (zz16 hη).eventually_gt_atTop 1]
     with x hx hfloor
   have hx0 : 0 < x := lt_trans zero_lt_one hx
   have hfloor0 : 0 < (powerFloor η x : ℝ) := lt_trans zero_lt_one hfloor
@@ -10088,8 +10088,8 @@ theorem growing_singular_average {η b α ε : ℝ}
     ∀ᶠ x : ℝ in atTop,
       pairMean (powerFloor η x) (singularFactorProduct (x ^ α)) ≤ α / (b * η) + ε := by
   have hb0 : 0 < b := lt_of_lt_of_le (by norm_num) hb
-  obtain ⟨C, hC, hcore⟩ := exists_singular_core_error_bound hb
-  have herr := (singularCoreError_tendsto C hb1).comp (cast_powerFloor_tendsto hη)
+  obtain ⟨C, hC, hcore⟩ := zz3r hb
+  have herr := (singularCoreError_tendsto C hb1).comp (zz16 hη)
   have hratio := floor_survival_ratio_limit hη hb0 hα
   have hone : Tendsto (fun _ : ℝ => (1 : ℝ)) atTop (nhds 1) := tendsto_const_nhds
   have hlimit : Tendsto (fun x : ℝ =>
@@ -10097,18 +10097,18 @@ theorem growing_singular_average {η b α ε : ℝ}
         (1 + singularCoreError C b (powerFloor η x))) atTop (nhds (α / (b * η))) := by
     simpa only [add_zero, mul_one, Function.comp_apply] using hratio.mul (hone.add herr)
   have hsmall := (tendsto_order.mp hlimit).2 (α / (b * η) + ε) (by linarith)
-  filter_upwards [(powerFloor_tendsto hη).eventually hcore,
+  filter_upwards [(zz1i hη).eventually hcore,
     eventually_ge_atTop (1 : ℝ), hsmall] with x hxcore hx hxsmall
   have hcuts := floor_power_cutoff_le hx hη hb0 hcut
   have hext := singular_mean_extension (primesUpToReal ((powerFloor η x : ℝ) ^ b))
-    (primesUpToReal (x ^ α)) (primesUpToReal_subset hcuts)
-    (fun p hp => ((mem_primesUpToReal (x ^ α) p).mp hp).1) (powerFloor η x)
+    (primesUpToReal (x ^ α)) (zz04 hcuts)
+    (fun p hp => ((zz00 (x ^ α) p).mp hp).1) (powerFloor η x)
   change pairMean (powerFloor η x) (singularFactorProduct (x ^ α)) ≤
     singularMajorant (primesUpToReal (x ^ α) \ primesUpToReal ((powerFloor η x : ℝ) ^ b)) *
       pairMean (powerFloor η x) (singularFactorProduct ((powerFloor η x : ℝ) ^ b)) at hext
-  rw [singularMajorant_band hcuts] at hext
+  rw [zz4o hcuts] at hext
   have hnonneg : 0 ≤ survivalProduct ((powerFloor η x : ℝ) ^ b) / survivalProduct (x ^ α) :=
-    div_nonneg (survivalProduct_pos _).le (survivalProduct_pos _).le
+    div_nonneg (zz0h _).le (zz0h _).le
   have hscale := mul_le_mul_of_nonneg_left hxcore hnonneg
   exact (hext.trans hscale).trans hxsmall.le
 
@@ -10140,13 +10140,13 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem smallAverage_square_sum_eq_pairs (z H S N : ℕ) :
+theorem zz3k (z H S N : ℕ) :
     (∑ n ∈ Finset.range N, (smallAverage z H (S + n)) ^ 2) =
       (∑ i ∈ Finset.range H, ∑ j ∈ Finset.range H, smallPairCount z S N i j) / (H : ℝ) ^ 2 := by
   classical
   simp only [smallAverage, div_pow, ← Finset.sum_div]
   congr 1
-  have h := weighted_square_expansion (Finset.range H) (Finset.range N) (fun _ => (1 : ℝ))
+  have h := zz0i (Finset.range H) (Finset.range N) (fun _ => (1 : ℝ))
     (fun i n => if SmallAvoidance z (S + n + i) then (1 : ℝ) else 0) (fun _ => (1 : ℝ))
   simp only [one_mul] at h
   rw [h]
@@ -10172,7 +10172,7 @@ theorem smallAverage_second_upper (z H S N : ℕ) (hH : 0 < H)
     apply Finset.sum_le_sum
     intro j hj
     exact hpairs i (Finset.mem_range.mp hi) j (Finset.mem_range.mp hj)
-  rw [smallAverage_square_sum_eq_pairs]
+  rw [zz3k]
   calc
     _ ≤ (∑ i ∈ Finset.range H, ∑ j ∈ Finset.range H, (B * V i j + E)) / (H : ℝ) ^ 2 :=
       div_le_div_of_nonneg_right hsum (sq_nonneg _)
@@ -10198,7 +10198,7 @@ theorem pairSurvivalProduct_nonneg (z : ℝ) (k : ℤ) : 0 ≤ pairSurvivalProdu
   have hprime := (Finset.mem_filter.mp hp).2
   exact sub_nonneg.mpr (twoPositionDensity_le_one p hprime.one_lt.le _)
 
-theorem eventually_pair_cutoff_conditions {α ρ : ℝ} (hα : 0 < α) (hρ : 0 < ρ)
+theorem zz32 {α ρ : ℝ} (hα : 0 < α) (hρ : 0 < ρ)
     (hsmall : 20 * α ≤ ρ) :
     ∀ᶠ x : ℝ in atTop,
       2 ≤ x ^ α ∧ 2 ≤ powerFloor ρ x ∧ Real.log 4 + 4 ≤ Real.log (x ^ α) ∧
@@ -10208,7 +10208,7 @@ theorem eventually_pair_cutoff_conditions {α ρ : ℝ} (hα : 0 < α) (hρ : 0 
   have hz := (tendsto_rpow_atTop hα).eventually_ge_atTop 2
   have hR := (tendsto_rpow_atTop hρ).eventually_ge_atTop 3
   have hlogz := (Real.tendsto_log_atTop.comp (tendsto_rpow_atTop hα)).eventually_ge_atTop (Real.log 4 + 4)
-  filter_upwards [hz, hR, hlogz, eventually_log_powerFloor_lower hρ,
+  filter_upwards [hz, hR, hlogz, zz47 hρ,
     eventually_gt_atTop (1 : ℝ)] with x hxz hxR hxlogz hxlogR hx1
   have hx0 : 0 < x := lt_trans zero_lt_one hx1
   have hxlog : 0 < Real.log x := Real.log_pos hx1
@@ -10237,18 +10237,18 @@ theorem eventually_pair_cutoff_conditions {α ρ : ℝ} (hα : 0 < α) (hρ : 0 
   have hnormalize : (2 * α / ρ) ^ 2 = 4 * (α / ρ) ^ 2 := by ring
   nlinarith [hnormalize]
 
-theorem smallPairCount_growing_upper {α ρ : ℝ} (hα : 0 < α) (hρ : 0 < ρ)
+theorem zz5m {α ρ : ℝ} (hα : 0 < α) (hρ : 0 < ρ)
     (hsmall : 20 * α ≤ ρ) :
     ∀ᶠ N : ℕ in atTop, ∀ S i j : ℕ,
       smallPairCount ⌊(N : ℝ) ^ α⌋₊ S N i j ≤
         (1 + 160 * (α / ρ) ^ 2) * N * pairSurvivalProduct ((N : ℝ) ^ α) ((j : ℤ) - i) +
           (N : ℝ) ^ (8 * ρ) := by
   have hconditions := (tendsto_natCast_atTop_atTop (R := ℝ)).eventually
-    (eventually_pair_cutoff_conditions hα hρ hsmall)
+    (zz32 hα hρ hsmall)
   filter_upwards [hconditions] with N hN
   intro S i j
   obtain ⟨hz, hR, hlarge, hsize, hcoef⟩ := hN
-  have h := smallPairCount_sieve_bound ((N : ℝ) ^ α) hz (powerFloor ρ N) S N i j
+  have h := zz74 ((N : ℝ) ^ α) hz (powerFloor ρ N) S N i j
     hR hlarge hsize
   have hV := pairSurvivalProduct_nonneg ((N : ℝ) ^ α) ((j : ℤ) - i)
   have hscaled := mul_le_mul_of_nonneg_right hcoef (mul_nonneg (Nat.cast_nonneg N) hV)
@@ -10257,7 +10257,7 @@ theorem smallPairCount_growing_upper {α ρ : ℝ} (hα : 0 < α) (hρ : 0 < ρ)
     simpa only [Nat.cast_ofNat, mul_comm] using herror
   nlinarith
 
-theorem smallAverage_second_moment_reduction {α ρ : ℝ} (hα : 0 < α) (hρ : 0 < ρ)
+theorem zz26 {α ρ : ℝ} (hα : 0 < α) (hρ : 0 < ρ)
     (hsmall : 20 * α ≤ ρ) :
     ∀ᶠ N : ℕ in atTop, ∀ H : ℕ, 0 < H →
       (∑ n ∈ Finset.Ioc N (2 * N), (smallAverage ⌊(N : ℝ) ^ α⌋₊ H n) ^ 2) ≤
@@ -10265,9 +10265,9 @@ theorem smallAverage_second_moment_reduction {α ρ : ℝ} (hα : 0 < α) (hρ :
           ((∑ i ∈ Finset.range H, ∑ j ∈ Finset.range H,
             pairSurvivalProduct ((N : ℝ) ^ α) ((j : ℤ) - i)) / (H : ℝ) ^ 2) +
           (N : ℝ) ^ (8 * ρ) := by
-  filter_upwards [smallPairCount_growing_upper hα hρ hsmall] with N hN
+  filter_upwards [zz5m hα hρ hsmall] with N hN
   intro H hH
-  rw [sum_dyadic_interval_eq_range]
+  rw [zz1d]
   exact smallAverage_second_upper _ H (N + 1) N hH
     (fun i j => pairSurvivalProduct ((N : ℝ) ^ α) ((j : ℤ) - i))
     ((1 + 160 * (α / ρ) ^ 2) * N) ((N : ℝ) ^ (8 * ρ))
@@ -10282,7 +10282,7 @@ open scoped Topology
 
 namespace Erdos676
 
-theorem eventually_log_pow_le_power (q : ℕ) {r c : ℝ} (hr : 0 < r) (hc : 0 < c) :
+theorem zz6n (q : ℕ) {r c : ℝ} (hr : 0 < r) (hc : 0 < c) :
     ∀ᶠ x : ℝ in atTop, (Real.log x) ^ q ≤ c * x ^ r := by
   have h : (fun x : ℝ => (Real.log x) ^ q) =o[atTop] (fun x => x ^ r) := by
     simpa only [Real.rpow_natCast] using isLittleO_log_rpow_rpow_atTop (q : ℝ) hr
@@ -10291,11 +10291,11 @@ theorem eventually_log_pow_le_power (q : ℕ) {r c : ℝ} (hr : 0 < r) (hc : 0 <
   have hpow0 : 0 ≤ x ^ r := (Real.rpow_pos_of_pos (lt_trans zero_lt_one hx1) r).le
   simpa only [Real.norm_eq_abs, abs_of_nonneg hlog0, abs_of_nonneg hpow0] using hx
 
-theorem eventually_power_error_absorbed_by_survival_pow (q : ℕ) {α β C η : ℝ}
+theorem zz0r (q : ℕ) {α β C η : ℝ}
     (hα : 0 < α) (hβ : β < 1) (hC : 0 < C) (hη : 0 < η) :
     ∀ᶠ x : ℝ in atTop, C * x ^ β ≤ η * x * (survivalProduct (x ^ α)) ^ q := by
-  obtain ⟨c, hc, hsurvival⟩ := exists_eventual_survival_lower
-  have hlog := eventually_log_pow_le_power q (by linarith : 0 < 1 - β)
+  obtain ⟨c, hc, hsurvival⟩ := zz09
+  have hlog := zz6n q (by linarith : 0 < 1 - β)
     (div_pos (mul_pos hη (pow_pos hc q)) (mul_pos hC (pow_pos hα q)))
   have hsurvival' := (tendsto_rpow_atTop hα).eventually hsurvival
   filter_upwards [hlog, hsurvival', eventually_gt_atTop (1 : ℝ)] with x hxlog hxV hx1
@@ -10334,16 +10334,16 @@ open scoped Topology BigOperators
 
 namespace Erdos676
 
-theorem pairSurvival_average_factorization (z : ℝ) (H : ℕ) :
+theorem zz2r (z : ℝ) (H : ℕ) :
     (∑ i ∈ Finset.range H, ∑ j ∈ Finset.range H,
       pairSurvivalProduct z ((j : ℤ) - i)) / (H : ℝ) ^ 2 =
     (survivalProduct z) ^ 2 *
       ((∑ i ∈ Finset.range H, ∑ j ∈ Finset.range H,
         singularFactorProduct z ((j : ℤ) - i)) / (H : ℝ) ^ 2) := by
-  simp_rw [pairSurvivalProduct_factorization, ← Finset.mul_sum]
+  simp_rw [zz2z, ← Finset.mul_sum]
   ring
 
-theorem second_moment_bound_of_singular_mean {α ρ K ε : ℝ}
+theorem zz27 {α ρ K ε : ℝ}
     (hα : 0 < α) (hρ : 0 < ρ) (hsmall : 20 * α ≤ ρ)
     (hρ8 : 8 * ρ < 1) (hε : 0 < ε) (H : ℕ → ℕ)
     (hH : ∀ᶠ N : ℕ in atTop, 0 < H N)
@@ -10355,14 +10355,14 @@ theorem second_moment_bound_of_singular_mean {α ρ K ε : ℝ}
         ((1 + 160 * (α / ρ) ^ 2) * K + ε) * N *
           (survivalProduct ((N : ℝ) ^ α)) ^ 2 := by
   have herr := (tendsto_natCast_atTop_atTop (R := ℝ)).eventually
-    (eventually_power_error_absorbed_by_survival_pow 2 hα hρ8 zero_lt_one hε)
-  filter_upwards [smallAverage_second_moment_reduction hα hρ hsmall, hH, hmean, herr]
+    (zz0r 2 hα hρ8 zero_lt_one hε)
+  filter_upwards [zz26 hα hρ hsmall, hH, hmean, herr]
     with N hred hHN hMN hEN
   have hc : 0 ≤ (1 + 160 * (α / ρ) ^ 2) * (N : ℝ) *
       (survivalProduct ((N : ℝ) ^ α)) ^ 2 := by positivity
   have hscaled := mul_le_mul_of_nonneg_left hMN hc
   have h := hred (H N) hHN
-  rw [pairSurvival_average_factorization] at h
+  rw [zz2r] at h
   have hEN' : (N : ℝ) ^ (8 * ρ) ≤ ε * N * (survivalProduct ((N : ℝ) ^ α)) ^ 2 := by
     simpa only [one_mul] using hEN
   nlinarith
@@ -10386,13 +10386,13 @@ theorem original_second_moment {α ρ ε : ℝ} (hα : 0 < α) (hsmall : α < 1 
   have hb : 0 < 1 - α ^ 2 := by nlinarith
   have hη : 0 < α * (1 - α ^ 2) := mul_pos hα hb
   have hH : ∀ᶠ N : ℕ in atTop, 0 < powerFloor (α * (1 - α ^ 2)) N :=
-    ((powerFloor_tendsto hη).comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_gt_atTop 0
+    ((zz1i hη).comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_gt_atTop 0
   have hmean := original_singular_average hα hsmall hε
-  apply second_moment_bound_of_singular_mean hα hρ hcut hρ8 hε
+  apply zz27 hα hρ hcut hρ8 hε
     (fun N => powerFloor (α * (1 - α ^ 2)) N) hH
   simpa only [pairMean] using hmean
 
-theorem original_second_moment_quadratic {α ε : ℝ} (hα : 0 < α)
+theorem zz3o {α ε : ℝ} (hα : 0 < α)
     (hsmall : α ≤ 1 / 200) (hε : 0 < ε) :
     ∀ᶠ N : ℕ in atTop,
       (∑ n ∈ Finset.Ioc N (2 * N),
@@ -10465,11 +10465,11 @@ def QuantitativeDisproof : Prop :=
   ∃ c : ℝ, 0 < c ∧ ∀ᶠ X : ℕ in Filter.atTop,
     c * X / Real.log X ≤ (dyadicExceptions X).card
 
-theorem quantitativeDisproof_implies_disproof (h : QuantitativeDisproof) :
+theorem zz20 (h : QuantitativeDisproof) :
     ¬ EventualRepresentation := by
   obtain ⟨c, hc, hcount⟩ := h
   apply not_eventual_iff_unbounded.mpr
-  apply unbounded_of_eventually_dyadic_nonempty
+  apply zz1j
   filter_upwards [hcount, Filter.eventually_ge_atTop 2] with X hX hX2
   have hXreal : (1 : ℝ) < X := by exact_mod_cast (by omega : 1 < X)
   have hpositive : 0 < c * X / Real.log X :=
@@ -10486,7 +10486,7 @@ open scoped BigOperators
 
 namespace Erdos676
 
-theorem quantitative_restricted_mass {ι : Type*} [DecidableEq ι]
+theorem zz5s {ι : Type*} [DecidableEq ι]
     (I U : Finset ι) (f : ι → ℝ) (hUI : U ⊆ I) {N V d e : ℝ}
     (hN : 0 ≤ N) (hV : 0 ≤ V) (hd : 0 ≤ d) (hd1 : d ≤ 1)
     (he : 0 ≤ e) (heSmall : e ≤ d / 8)
@@ -10529,12 +10529,12 @@ theorem quantitative_dyadic_count (X z H : ℕ) (U : Finset ℕ)
     (hlarge : ∀ n ∈ U, ∀ j < H, LargeAvoidance z (n + j))
     (hshift : ∀ n ∈ U, ∀ j < H, X < n + j ∧ n + j ≤ 2 * X) :
     (d / 8) * X * V ≤ (dyadicExceptions X).card := by
-  have hmass := quantitative_restricted_mass (Finset.Ioc X (2 * X)) U
+  have hmass := zz5s (Finset.Ioc X (2 * X)) U
     (smallAverage z H) hU
     (Nat.cast_nonneg X) hV hd hd1 he heSmall hfirst hsecond hcomplement
-  have hcount := smallAverage_mass_le_exceptions U (dyadicExceptions X) z H hH hlarge (by
+  have hcount := zz42 U (dyadicExceptions X) z H hH hlarge (by
     intro n hn j hj hexc
-    exact (mem_dyadicExceptions X (n + j)).mpr
+    exact (zz5c X (n + j)).mpr
       ⟨(hshift n hn j hj).1, (hshift n hn j hj).2, hexc⟩)
   exact hmass.trans hcount
 
@@ -10547,11 +10547,11 @@ open scoped BigOperators Topology
 
 namespace Erdos676
 
-theorem eventual_exception_survival_lower :
+theorem zz33 :
     ∃ α c : ℝ, 0 < α ∧ 0 < c ∧ ∀ᶠ X : ℕ in atTop,
       c * X * survivalProduct ((X : ℝ) ^ α) ≤ (dyadicExceptions X).card := by
   obtain ⟨d, hd, hd1, hcenters⟩ := stable_natural_centers
-  obtain ⟨C, hC0, hC⟩ := exists_half_power_prime_mass_bound
+  obtain ⟨C, hC0, hC⟩ := zz2t
   obtain ⟨L, hL, hsmall, hdegree, hmargin⟩ := final_parameter_choice hd C
   let α := discreteCutoff L
   let j := L - 2
@@ -10559,10 +10559,10 @@ theorem eventual_exception_survival_lower :
   let η := α * (1 - α ^ 2)
   have hα : 0 < α := discreteCutoff_pos L
   have hαsmall : α ≤ 1 / 200 := hsmall
-  have hret0 : 0 < dyadicRetention := by linarith [dyadicRetention_bounds.1]
+  have hret0 : 0 < dyadicRetention := by linarith [zz02.1]
   have hγ : 0 < γ := mul_pos hd (pow_pos hret0 L)
   have hγ1 : γ ≤ 1 := by
-    have hpow := pow_le_one₀ hret0.le dyadicRetention_bounds.2.le (n := L)
+    have hpow := pow_le_one₀ hret0.le zz02.2.le (n := L)
     dsimp [γ]
     nlinarith
   have hη : 0 < η := mul_pos hα (by dsimp [α] at hαsmall ⊢; nlinarith [sq_nonneg (discreteCutoff L)])
@@ -10575,7 +10575,7 @@ theorem eventual_exception_survival_lower :
     rw [hj]
   have hηlevel : η < highPrimeLevel j := by rwa [hlevel]
   have hpow : dyadicRetention ^ L ≤ dyadicRetention ^ j :=
-    pow_le_pow_of_le_one hret0.le dyadicRetention_bounds.2.le (by dsimp [j]; omega)
+    pow_le_pow_of_le_one hret0.le zz02.2.le (by dsimp [j]; omega)
   have hfirstloss : 2 * Real.exp (4 * C) / (2 : ℝ) ^ (2 * L) < γ / 16 := by
     rw [truncation_loss_discrete]
     dsimp only [γ, α] at *
@@ -10588,16 +10588,16 @@ theorem eventual_exception_survival_lower :
   have hfirstsmall : 2 * Real.exp (4 * C) / (2 : ℝ) ^ (2 * L) ≤ 1 := by linarith
   have hfirst := smallAverage_first_moment L hα (by omega) (show 0 < γ / 16 by positivity)
     hdegree hC hfirstsmall
-  have hsecond := original_second_moment_quadratic hα hαsmall (show 0 < γ / 16 by positivity)
+  have hsecond := zz3o hα hαsmall (show 0 < γ / 16 by positivity)
   have hH : ∀ᶠ X : ℕ in atTop, 0 < powerFloor η X :=
-    ((powerFloor_tendsto hη).comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_gt_atTop 0
+    ((zz1i hη).comp (tendsto_natCast_atTop_atTop (R := ℝ))).eventually_gt_atTop 0
   refine ⟨α, γ / 8, hα, by positivity, ?_⟩
   filter_upwards [hcenters j η hηlevel, hfirst, hsecond, hH] with X hU hfirstX hsecondX hHX
   let U := stableNaturalCenters X j η
   let H := powerFloor η X
   let V := survivalProduct ((X : ℝ) ^ α)
-  have hV : 0 ≤ V := (survivalProduct_pos _).le
-  have hUsub : U ⊆ Finset.Ioc X (2 * X) := stableNaturalCenters_subset X j η
+  have hV : 0 ≤ V := (zz0h _).le
+  have hUsub : U ⊆ Finset.Ioc X (2 * X) := zz67 X j η
   have hsize : γ * X ≤ (U.card : ℝ) := by
     have hscaled := mul_le_mul_of_nonneg_left hpow hd.le
     have hscaledX := mul_le_mul_of_nonneg_right hscaled (Nat.cast_nonneg X)
@@ -10621,13 +10621,13 @@ theorem eventual_exception_survival_lower :
   apply quantitative_dyadic_count X ⌊(X : ℝ) ^ α⌋₊ H U hHX hUsub hV hγ.le hγ1
     (show 0 ≤ γ / 8 by positivity) le_rfl hfirstBound hsecondBound hcomp
   · intro n hn k hk
-    have h := stableNaturalCenters_large_avoidance hn hk
+    have h := zz25 hn hk
     rwa [hlevel] at h
-  · exact fun n hn k hk => stableNaturalCenters_shifts hn hk
+  · exact fun n hn k hk => zz68 hn hk
 
 theorem full_quantitative_disproof : QuantitativeDisproof := by
-  obtain ⟨α, c, hα, hc, hcount⟩ := eventual_exception_survival_lower
-  obtain ⟨v, hv, hsurvival⟩ := exists_eventual_survival_lower
+  obtain ⟨α, c, hα, hc, hcount⟩ := zz33
+  obtain ⟨v, hv, hsurvival⟩ := zz09
   refine ⟨c * v / α, by positivity, ?_⟩
   have hsurvival' := (tendsto_natCast_atTop_atTop (R := ℝ)).eventually
     ((tendsto_rpow_atTop hα).eventually hsurvival)
@@ -10640,7 +10640,7 @@ theorem full_quantitative_disproof : QuantitativeDisproof := by
   exact hscaled.trans hX
 
 theorem full_disproof : ¬ EventualRepresentation :=
-  quantitativeDisproof_implies_disproof full_quantitative_disproof
+  zz20 full_quantitative_disproof
 
 end Erdos676
 end

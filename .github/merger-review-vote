@@ -1,0 +1,3 @@
+# tools/merger_loop.sh review_vote_schedule: "every <seconds 600-86400> <max seconds 60-1200>" or "off".
+# 13 Dec: hourly, 10 minutes, while GitHub throttles the git backend. Delete this file to go back to every 1800 s, 1200 s.
+every 3600 600

@@ -20,10 +20,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_247591.main := by
   have hg : (1 + C (d : ℤ) * X) * G = 1 := geom_inv _
   have hg2 : (1 + C (d : ℤ) * X)^2 * G^2 = 1 := by rw [← mul_pow, hg, one_pow]
   have hs : S = G^2 := by
-    calc
-      S = ((1 + C (d : ℤ) * X)^2 * G^2) * S := by rw [hg2, one_mul]
-      _ = ((1 + C (d : ℤ) * X)^2 * S) * G^2 := by ring
-      _ = G^2 := by rw [h, one_mul]
+    linear_combination G^2 * h - S * hg2
   have hc (k : ℕ) : coeff k S = ((k : ℤ)+1) * (-(d : ℤ))^k := by
     rw [hs, pow_two, coeff_mul]
     simp only [G, coeff_mk]

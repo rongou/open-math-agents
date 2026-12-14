@@ -11,13 +11,13 @@ section TensorPowLemmas
 
 variable {V : Type u} [Category.{v} V] [MonoidalCategory.{v} V]
 
-lemma tensorPowMap_id (X : V) : ∀ n : ℕ, tensorPowMap (𝟙 X) n = 𝟙 (tensorPow X n)
+lemma q0 (X : V) : ∀ n : ℕ, tensorPowMap (𝟙 X) n = 𝟙 (tensorPow X n)
   | 0 => rfl
   | n + 1 => by
     change tensorPowMap (𝟙 X) n ⊗ₘ 𝟙 X = 𝟙 (tensorPow X n ⊗ X)
-    rw [tensorPowMap_id X n, MonoidalCategory.id_tensorHom_id]
+    rw [q0 X n, MonoidalCategory.id_tensorHom_id]
 
-lemma tensorPowMap_comp {X Y Z : V} (f : X ⟶ Y) (g : Y ⟶ Z) :
+lemma q1 {X Y Z : V} (f : X ⟶ Y) (g : Y ⟶ Z) :
     ∀ n : ℕ, tensorPowMap (f ≫ g) n = tensorPowMap f n ≫ tensorPowMap g n
   | 0 => by
     change 𝟙 (𝟙_ V) = 𝟙 (𝟙_ V) ≫ 𝟙 (𝟙_ V)
@@ -25,18 +25,18 @@ lemma tensorPowMap_comp {X Y Z : V} (f : X ⟶ Y) (g : Y ⟶ Z) :
   | n + 1 => by
     change tensorPowMap (f ≫ g) n ⊗ₘ (f ≫ g) =
       (tensorPowMap f n ⊗ₘ f) ≫ (tensorPowMap g n ⊗ₘ g)
-    rw [tensorPowMap_comp f g n, MonoidalCategory.tensorHom_comp_tensorHom]
+    rw [q1 f g n, MonoidalCategory.tensorHom_comp_tensorHom]
 
-lemma tensorPowOneIso_hom_natural {X Y : V} (f : X ⟶ Y) :
+lemma q2 {X Y : V} (f : X ⟶ Y) :
     tensorPowMap f 1 ≫ (tensorPowOneIso Y).hom = (tensorPowOneIso X).hom ≫ f := by
   change (𝟙 (𝟙_ V) ⊗ₘ f) ≫ (λ_ Y).hom = (λ_ X).hom ≫ f
   rw [MonoidalCategory.id_tensorHom, MonoidalCategory.leftUnitor_naturality]
 
-lemma tensorPowOneIso_inv_natural {X Y : V} (f : X ⟶ Y) :
+lemma q3 {X Y : V} (f : X ⟶ Y) :
     f ≫ (tensorPowOneIso Y).inv = (tensorPowOneIso X).inv ≫ tensorPowMap f 1 := by
-  rw [Iso.comp_inv_eq, Category.assoc, tensorPowOneIso_hom_natural, Iso.inv_hom_id_assoc]
+  rw [Iso.comp_inv_eq, Category.assoc, q2, Iso.inv_hom_id_assoc]
 
-lemma tensorPowAddIso_hom_natural {X Y : V} (f : X ⟶ Y) (p : ℕ) :
+lemma q4 {X Y : V} (f : X ⟶ Y) (p : ℕ) :
     ∀ q : ℕ, (tensorPowMap f p ⊗ₘ tensorPowMap f q) ≫ (tensorPowAddIso Y p q).hom =
       (tensorPowAddIso X p q).hom ≫ tensorPowMap f (p + q)
   | 0 => by
@@ -63,7 +63,7 @@ lemma tensorPowAddIso_hom_natural {X Y : V} (f : X ⟶ Y) (p : ℕ) :
             Category.comp_id]
       _ = (α_ (tensorPow X p) (tensorPow X q) X).inv ≫
             (((tensorPowAddIso X p q).hom ≫ tensorPowMap f (p + q)) ⊗ₘ f) := by
-          rw [tensorPowAddIso_hom_natural f p q]
+          rw [q4 f p q]
       _ = (α_ (tensorPow X p) (tensorPow X q) X).inv ≫
             (((tensorPowAddIso X p q).hom ▷ X) ≫ (tensorPowMap f (p + q) ⊗ₘ f)) := by
           rw [← MonoidalCategory.tensorHom_id, MonoidalCategory.tensorHom_comp_tensorHom,
@@ -73,12 +73,12 @@ lemma tensorPowAddIso_hom_natural {X Y : V} (f : X ⟶ Y) (p : ℕ) :
             (tensorPowMap f (p + q) ⊗ₘ f) := by
           rw [Category.assoc]
 
-lemma tensorPowAddIso_inv_natural {X Y : V} (f : X ⟶ Y) (p q : ℕ) :
+lemma q5 {X Y : V} (f : X ⟶ Y) (p q : ℕ) :
     tensorPowMap f (p + q) ≫ (tensorPowAddIso Y p q).inv =
       (tensorPowAddIso X p q).inv ≫ (tensorPowMap f p ⊗ₘ tensorPowMap f q) := by
-  rw [Iso.comp_inv_eq, Category.assoc, tensorPowAddIso_hom_natural, Iso.inv_hom_id_assoc]
+  rw [Iso.comp_inv_eq, Category.assoc, q4, Iso.inv_hom_id_assoc]
 
-lemma tensorPowInsert_natural {X Y : V} (q : X ⟶ Y) (a b n : ℕ)
+lemma q6 {X Y : V} (q : X ⟶ Y) (a b n : ℕ)
     (gX : tensorPow X n ⟶ X) (gY : tensorPow Y n ⟶ Y)
     (hg : tensorPowMap q n ≫ gY = gX ≫ q) :
     tensorPowMap q (a + n + b) ≫ tensorPowInsert Y a b n gY =
@@ -100,7 +100,7 @@ lemma tensorPowInsert_natural {X Y : V} (q : X ⟶ Y) (a b n : ℕ)
             ((tensorPowMap q a ⊗ₘ tensorPowMap q n) ≫
               (𝟙 (tensorPow Y a) ⊗ₘ (gY ≫ (tensorPowOneIso Y).inv))) ≫
             (tensorPowAddIso Y a 1).hom := by
-          rw [← Category.assoc, tensorPowAddIso_inv_natural]
+          rw [← Category.assoc, q5]
           simp only [Category.assoc]
       _ = (tensorPowAddIso X a n).inv ≫
             (tensorPowMap q a ⊗ₘ (tensorPowMap q n ≫ gY ≫ (tensorPowOneIso Y).inv)) ≫
@@ -111,7 +111,7 @@ lemma tensorPowInsert_natural {X Y : V} (q : X ⟶ Y) (a b n : ℕ)
             (tensorPowAddIso Y a 1).hom := by
           have hstep : tensorPowMap q n ≫ gY ≫ (tensorPowOneIso Y).inv =
               (gX ≫ (tensorPowOneIso X).inv) ≫ tensorPowMap q 1 := by
-            rw [← Category.assoc, hg, Category.assoc, tensorPowOneIso_inv_natural, Category.assoc]
+            rw [← Category.assoc, hg, Category.assoc, q3, Category.assoc]
           rw [hstep]
       _ = (tensorPowAddIso X a n).inv ≫
             (𝟙 (tensorPow X a) ⊗ₘ (gX ≫ (tensorPowOneIso X).inv)) ≫
@@ -126,7 +126,7 @@ lemma tensorPowInsert_natural {X Y : V} (q : X ⟶ Y) (a b n : ℕ)
             (𝟙 (tensorPow X a) ⊗ₘ (gX ≫ (tensorPowOneIso X).inv)) ≫
             (tensorPowAddIso X a 1).hom) ≫
             tensorPowMap q (a + 1) := by
-          rw [tensorPowAddIso_hom_natural]
+          rw [q4]
           simp only [Category.assoc]
   unfold tensorPowInsert
   calc tensorPowMap q (a + n + b) ≫
@@ -141,7 +141,7 @@ lemma tensorPowInsert_natural {X Y : V} (q : X ⟶ Y) (a b n : ℕ)
               (𝟙 (tensorPow Y a) ⊗ₘ (gY ≫ (tensorPowOneIso Y).inv)) ≫
               (tensorPowAddIso Y a 1).hom) ⊗ₘ 𝟙 (tensorPow Y b))) ≫
           (tensorPowAddIso Y (a + 1) b).hom := by
-        rw [← Category.assoc, tensorPowAddIso_inv_natural, MonoidalCategory.tensorHom_id]
+        rw [← Category.assoc, q5, MonoidalCategory.tensorHom_id]
         simp only [Category.assoc]
     _ = (tensorPowAddIso X (a + n) b).inv ≫
           ((tensorPowMap q (a + n) ≫
@@ -171,14 +171,14 @@ lemma tensorPowInsert_natural {X Y : V} (q : X ⟶ Y) (a b n : ℕ)
             (tensorPowAddIso X a 1).hom) ▷ tensorPow X b) ≫
           (tensorPowAddIso X (a + 1) b).hom) ≫
           tensorPowMap q (a + 1 + b) := by
-        rw [tensorPowAddIso_hom_natural]
+        rw [q4]
         simp only [Category.assoc]
 
 end TensorPowLemmas
 
 section OperadAlgebraLemmas
 
-lemma operadAlgebraHom_ext {O : NonSymOperad.{w}} {V : Type u}
+lemma q7 {O : NonSymOperad.{w}} {V : Type u}
     [Category.{v} V] [MonoidalCategory.{v} V]
     {A B : OperadAlgebra O V} {g h : A ⟶ B} (w : g.f = h.f) : g = h := by
   rcases g with ⟨fg, hcg⟩
@@ -203,23 +203,23 @@ instance operadAlgebraForget_reflectsIsomorphisms (O : NonSymOperad.{w}) (V : Ty
             _ = (tensorPowMap (inv g.f) n ≫ tensorPowMap g.f n) ≫ B.action n θ ≫ inv g.f := by
                 simp only [Category.assoc]
             _ = B.action n θ ≫ inv g.f := by
-                rw [← tensorPowMap_comp, IsIso.inv_hom_id, tensorPowMap_id, Category.id_comp] }
-    exact ⟨⟨gInv, operadAlgebraHom_ext (IsIso.hom_inv_id g.f),
-      operadAlgebraHom_ext (IsIso.inv_hom_id g.f)⟩⟩
+                rw [← q1, IsIso.inv_hom_id, q0, Category.id_comp] }
+    exact ⟨⟨gInv, q7 (IsIso.hom_inv_id g.f),
+      q7 (IsIso.inv_hom_id g.f)⟩⟩
 
 end OperadAlgebraLemmas
 
 section CoforkHelpers
 
-noncomputable def coforkDesc {C : Type u} [Category.{v} C] {A B Q Z : C}
+noncomputable def q8 {C : Type u} [Category.{v} C] {A B Q Z : C}
     {f g : A ⟶ B} {q : B ⟶ Q} {w : f ≫ q = g ≫ q}
     (hq : IsColimit (Cofork.ofπ q w)) (k : B ⟶ Z) (hk : f ≫ k = g ≫ k) : Q ⟶ Z :=
   hq.desc (Cofork.ofπ k hk)
 
-lemma coforkDesc_fac {C : Type u} [Category.{v} C] {A B Q Z : C}
+lemma q9 {C : Type u} [Category.{v} C] {A B Q Z : C}
     {f g : A ⟶ B} {q : B ⟶ Q} {w : f ≫ q = g ≫ q}
     (hq : IsColimit (Cofork.ofπ q w)) (k : B ⟶ Z) (hk : f ≫ k = g ≫ k) :
-    q ≫ coforkDesc hq k hk = k :=
+    q ≫ q8 hq k hk = k :=
   hq.fac (Cofork.ofπ k hk) WalkingParallelPair.one
 
 end CoforkHelpers
@@ -228,7 +228,7 @@ section ReflexiveCoequalizerTensor
 
 variable {V : Type u} [Category.{v} V] [MonoidalCategory.{v} V]
 
-noncomputable def isColimitTensorCofork
+noncomputable def q10
     [∀ X : V, (MonoidalCategory.tensorLeft X).IsLeftAdjoint]
     [∀ X : V, (MonoidalCategory.tensorRight X).IsLeftAdjoint]
     {A₁ B₁ Q₁ A₂ B₂ Q₂ : V}
@@ -270,9 +270,9 @@ noncomputable def isColimitTensorCofork
       _ = (𝟙 B₁ ⊗ₘ g₂) ≫ t.π := by rw [hs₁g, Category.id_comp]
       _ = (B₁ ◁ g₂) ≫ t.π := by rw [MonoidalCategory.id_tensorHom]
   let hbar : ∀ (t : Cofork (f₁ ⊗ₘ f₂) (g₁ ⊗ₘ g₂)), B₁ ⊗ Q₂ ⟶ t.pt :=
-    fun t => coforkDesc hL_B1 t.π (h1 t)
+    fun t => q8 hL_B1 t.π (h1 t)
   have hbar_spec : ∀ (t : Cofork (f₁ ⊗ₘ f₂) (g₁ ⊗ₘ g₂)), (B₁ ◁ q₂) ≫ hbar t = t.π :=
-    fun t => coforkDesc_fac hL_B1 t.π (h1 t)
+    fun t => q9 hL_B1 t.π (h1 t)
   have h2 : ∀ (t : Cofork (f₁ ⊗ₘ f₂) (g₁ ⊗ₘ g₂)), (f₁ ▷ B₂) ≫ t.π = (g₁ ▷ B₂) ≫ t.π := fun t => by
     have ht : (f₁ ⊗ₘ f₂) ≫ t.π = (g₁ ⊗ₘ g₂) ≫ t.π := t.condition
     calc (f₁ ▷ B₂) ≫ t.π
@@ -293,9 +293,9 @@ noncomputable def isColimitTensorCofork
     rw [MonoidalCategory.whisker_exchange, MonoidalCategory.whisker_exchange]
     rw [Category.assoc, Category.assoc, hbar_spec t, h2 t]
   let desc : ∀ (t : Cofork (f₁ ⊗ₘ f₂) (g₁ ⊗ₘ g₂)), Q₁ ⊗ Q₂ ⟶ t.pt :=
-    fun t => coforkDesc hR_Q2 (hbar t) (h3 t)
+    fun t => q8 hR_Q2 (hbar t) (h3 t)
   have desc_spec : ∀ (t : Cofork (f₁ ⊗ₘ f₂) (g₁ ⊗ₘ g₂)), (q₁ ▷ Q₂) ≫ desc t = hbar t :=
-    fun t => coforkDesc_fac hR_Q2 (hbar t) (h3 t)
+    fun t => q9 hR_Q2 (hbar t) (h3 t)
   refine Cofork.IsColimit.mk _ desc ?_ ?_
   · intro t
     change (q₁ ⊗ₘ q₂) ≫ desc t = t.π
@@ -316,14 +316,14 @@ noncomputable def isColimitTensorCofork
       _ = (B₁ ◁ q₂) ≫ hbar t := (hbar_spec t).symm
       _ = (B₁ ◁ q₂) ≫ (q₁ ▷ Q₂) ≫ desc t := by rw [desc_spec t]
 
-noncomputable def isColimitTensorPowCofork
+noncomputable def q11
     [∀ X : V, (MonoidalCategory.tensorLeft X).IsLeftAdjoint]
     [∀ X : V, (MonoidalCategory.tensorRight X).IsLeftAdjoint]
     {A B Q : V} {f g : A ⟶ B} {q : B ⟶ Q} {w : f ≫ q = g ≫ q}
     (s : B ⟶ A) (hsf : s ≫ f = 𝟙 B) (hsg : s ≫ g = 𝟙 B)
     (hq : IsColimit (Cofork.ofπ q w)) :
     ∀ n : ℕ, IsColimit (Cofork.ofπ (tensorPowMap q n) (by
-      rw [← tensorPowMap_comp, w, tensorPowMap_comp] :
+      rw [← q1, w, q1] :
       tensorPowMap f n ≫ tensorPowMap q n = tensorPowMap g n ≫ tensorPowMap q n))
   | 0 =>
     Cofork.IsColimit.mk _ (fun t => t.π)
@@ -332,19 +332,19 @@ noncomputable def isColimitTensorPowCofork
         exact Category.id_comp t.π)
       (fun t m hm => (Category.id_comp (X := 𝟙_ V) (Y := t.pt) m).symm.trans hm)
   | n + 1 =>
-    isColimitTensorCofork
+    q10
       (tensorPowMap s n)
-      (by rw [← tensorPowMap_comp, hsf, tensorPowMap_id])
-      (by rw [← tensorPowMap_comp, hsg, tensorPowMap_id])
+      (by rw [← q1, hsf, q0])
+      (by rw [← q1, hsg, q0])
       s hsf hsg
-      (isColimitTensorPowCofork s hsf hsg hq n)
+      (q11 s hsf hsg hq n)
       hq
 
 end ReflexiveCoequalizerTensor
 
 section OperadCoequalizers
 
-lemma operadAlgebra_hasAndPreserves_reflexiveSplitCoequalizer
+lemma q12
     {C : Type u} [Category.{v} C]
     (T : CategoryTheory.Monad C)
     [MonoidalCategory.{v} T.Algebra]
@@ -373,14 +373,14 @@ lemma operadAlgebra_hasAndPreserves_reflexiveSplitCoequalizer
   let s : B ⟶ A := commonSection f g
   have hsf : s.f ≫ f.f = 𝟙 B.X := congrArg OperadAlgebraHom.f (section_comp_left f g)
   have hsg : s.f ≫ g.f = 𝟙 B.X := congrArg OperadAlgebraHom.f (section_comp_right f g)
-  let hqn := isColimitTensorPowCofork s.f hsf hsg hq₀
+  let hqn := q11 s.f hsf hsg hq₀
   let actQ : ∀ n : ℕ, O.ops n → (tensorPow Q₀ n ⟶ Q₀) := fun n θ =>
-    coforkDesc (hqn n) (B.action n θ ≫ q₀) (by
+    q8 (hqn n) (B.action n θ ≫ q₀) (by
       rw [← Category.assoc, f.comm n θ, Category.assoc, w₀,
         ← Category.assoc, ← g.comm n θ, Category.assoc])
   have actQ_spec : ∀ (n : ℕ) (θ : O.ops n),
       tensorPowMap q₀ n ≫ actQ n θ = B.action n θ ≫ q₀ := fun n θ =>
-    coforkDesc_fac (hqn n) _ _
+    q9 (hqn n) _ _
   let Q : OperadAlgebra O T.Algebra :=
     { X := Q₀
       action := actQ
@@ -388,7 +388,7 @@ lemma operadAlgebra_hasAndPreserves_reflexiveSplitCoequalizer
         apply Cofork.IsColimit.hom_ext (hqn 1)
         change tensorPowMap q₀ 1 ≫ actQ 1 O.unit =
           tensorPowMap q₀ 1 ≫ (tensorPowOneIso Q₀).hom
-        rw [actQ_spec 1 O.unit, B.map_unit, tensorPowOneIso_hom_natural]
+        rw [actQ_spec 1 O.unit, B.map_unit, q2]
       map_comp := fun a b n θ ψ => by
         apply Cofork.IsColimit.hom_ext (hqn (a + n + b))
         change tensorPowMap q₀ (a + n + b) ≫ actQ (a + n + b) (O.comp a b n θ ψ) =
@@ -406,34 +406,34 @@ lemma operadAlgebra_hasAndPreserves_reflexiveSplitCoequalizer
               rw [Category.assoc]
           _ = (tensorPowMap q₀ (a + n + b) ≫ tensorPowInsert Q₀ a b n (actQ n ψ)) ≫
                 actQ (a + 1 + b) θ := by
-              rw [tensorPowInsert_natural q₀ a b n (B.action n ψ) (actQ n ψ) (actQ_spec n ψ)]
+              rw [q6 q₀ a b n (B.action n ψ) (actQ n ψ) (actQ_spec n ψ)]
           _ = tensorPowMap q₀ (a + n + b) ≫
                 tensorPowInsert Q₀ a b n (actQ n ψ) ≫ actQ (a + 1 + b) θ := by
               rw [Category.assoc] }
   let q : B ⟶ Q :=
     { f := q₀
       comm := actQ_spec }
-  have w : f ≫ q = g ≫ q := operadAlgebraHom_ext w₀
+  have w : f ≫ q = g ≫ q := q7 w₀
   let c : Cofork f g := Cofork.ofπ q w
   let hc : IsColimit c :=
     Cofork.IsColimit.mk _
       (fun t =>
         let desc₀ : Q₀ ⟶ t.pt.X :=
-          coforkDesc hq₀ t.π.f (congrArg OperadAlgebraHom.f t.condition)
-        have hdesc₀ : q₀ ≫ desc₀ = t.π.f := coforkDesc_fac hq₀ _ _
+          q8 hq₀ t.π.f (congrArg OperadAlgebraHom.f t.condition)
+        have hdesc₀ : q₀ ≫ desc₀ = t.π.f := q9 hq₀ _ _
         { f := desc₀
           comm := fun n θ => by
             apply Cofork.IsColimit.hom_ext (hqn n)
             change tensorPowMap q₀ n ≫ tensorPowMap desc₀ n ≫ t.pt.action n θ =
               tensorPowMap q₀ n ≫ actQ n θ ≫ desc₀
-            rw [← Category.assoc, ← tensorPowMap_comp, hdesc₀, t.π.comm n θ]
+            rw [← Category.assoc, ← q1, hdesc₀, t.π.comm n θ]
             rw [← Category.assoc, actQ_spec n θ, Category.assoc, hdesc₀] })
-      (fun t => operadAlgebraHom_ext (coforkDesc_fac hq₀ _ _))
+      (fun t => q7 (q9 hq₀ _ _))
       (fun t m hm => by
-        apply operadAlgebraHom_ext
+        apply q7
         apply Cofork.IsColimit.hom_ext hq₀
-        change q₀ ≫ m.f = q₀ ≫ coforkDesc hq₀ t.π.f _
-        rw [coforkDesc_fac hq₀]
+        change q₀ ≫ m.f = q₀ ≫ q8 hq₀ t.π.f _
+        rw [q9 hq₀]
         exact congrArg OperadAlgebraHom.f hm)
   have hHas : HasCoequalizer f g := HasColimit.mk ⟨c, hc⟩
   have hPresComp : PreservesColimit (parallelPair f g)
@@ -476,7 +476,7 @@ end OperadCoequalizers
 
 section ReflexiveSplitBeckMonadicity
 
-theorem comparison_isEquivalence_of_reflexiveSplitCoequalizers
+theorem q13
     {C : Type u} {D : Type w} [Category.{v} C] [Category.{v} D]
     {F : C ⥤ D} {G : D ⥤ C} (adj : F ⊣ G)
     [G.ReflectsIsomorphisms]
@@ -530,5 +530,5 @@ end OMA.Mo269059Proof
 
 theorem OMA.solution : type_of% @OMA.S_mo_269059.main := by
   intro C _ T _ _ _ O F adj
-  exact OMA.Mo269059Proof.comparison_isEquivalence_of_reflexiveSplitCoequalizers adj
-    (fun f g => OMA.Mo269059Proof.operadAlgebra_hasAndPreserves_reflexiveSplitCoequalizer T O f g)
+  exact OMA.Mo269059Proof.q13 adj
+    (fun f g => OMA.Mo269059Proof.q12 T O f g)

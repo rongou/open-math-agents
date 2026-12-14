@@ -217,7 +217,7 @@ namespace Matrix
 variable {R : Type*} [CommRing R] {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
 
 
-theorem det_mul_eq_sum_det_submatrix_mul_prod (A : Matrix m n R) (B : Matrix n m R) :
+theorem q16 (A : Matrix m n R) (B : Matrix n m R) :
     (A * B).det = ∑ g : m → n, (A.submatrix id g).det * ∏ i, B (g i) i := by
   conv_lhs => rw [det_apply']
   simp_rw [mul_apply, Fintype.prod_sum, Finset.mul_sum]
@@ -230,7 +230,7 @@ theorem det_mul_eq_sum_det_submatrix_mul_prod (A : Matrix m n R) (B : Matrix n m
 
 omit [Fintype n] in
 
-private theorem fiberSum (A : Matrix m n R) (B : Matrix n m R)
+private theorem q77 (A : Matrix m n R) (B : Matrix n m R)
     (φ : Fin (Fintype.card m) → n) :
     ∑ π : Equiv.Perm (Fin (Fintype.card m)),
         (A.submatrix id fun j => φ (π (Fintype.equivFin m j))).det
@@ -260,32 +260,32 @@ section Regroup
 variable [LinearOrder n]
 
 omit [DecidableEq m] [Fintype n] in
-private theorem card_image_univ {g : m → n} (hg : Function.Injective g) :
+private theorem q18 {g : m → n} (hg : Function.Injective g) :
     (Finset.image g Finset.univ).card = Fintype.card m := by
   rw [Finset.card_image_of_injective _ hg, Finset.card_univ]
 
 
-private noncomputable def cbPerm {g : m → n} (hg : Function.Injective g) :
+private noncomputable def q71 {g : m → n} (hg : Function.Injective g) :
     Equiv.Perm (Fin (Fintype.card m)) :=
   Equiv.ofBijective
-    (fun a => ((Finset.image g Finset.univ).orderIsoOfFin (card_image_univ hg)).symm
+    (fun a => ((Finset.image g Finset.univ).orderIsoOfFin (q18 hg)).symm
       ⟨g ((Fintype.equivFin m).symm a), Finset.mem_image_of_mem g (Finset.mem_univ _)⟩)
     (Function.Injective.bijective_of_finite (by
       intro a b hab
       have h3 := ((Finset.image g Finset.univ).orderIsoOfFin
-        (card_image_univ hg)).symm.injective hab
+        (q18 hg)).symm.injective hab
       exact (Fintype.equivFin m).symm.injective (hg (Subtype.ext_iff.mp h3))))
 
 omit [DecidableEq m] [Fintype n] in
-private theorem cbPerm_spec {g : m → n} (hg : Function.Injective g) (j : m) :
-    (Finset.image g Finset.univ).orderEmbOfFin (card_image_univ hg)
-      (cbPerm hg (Fintype.equivFin m j)) = g j := by
+private theorem q68 {g : m → n} (hg : Function.Injective g) (j : m) :
+    (Finset.image g Finset.univ).orderEmbOfFin (q18 hg)
+      (q71 hg (Fintype.equivFin m j)) = g j := by
   rw [← Finset.coe_orderIsoOfFin_apply]
-  simp only [cbPerm, Equiv.ofBijective_apply, Equiv.symm_apply_apply,
+  simp only [q71, Equiv.ofBijective_apply, Equiv.symm_apply_apply,
     OrderIso.apply_symm_apply]
 
 omit [DecidableEq m] [Fintype n] in
-private theorem image_comp_orderEmbOfFin (S : Finset n) (hS : S.card = Fintype.card m)
+private theorem q17 (S : Finset n) (hS : S.card = Fintype.card m)
     (π : Equiv.Perm (Fin (Fintype.card m))) :
     Finset.image (fun j => S.orderEmbOfFin hS (π (Fintype.equivFin m j))) Finset.univ = S := by
   ext x
@@ -301,14 +301,14 @@ private theorem image_comp_orderEmbOfFin (S : Finset n) (hS : S.card = Fintype.c
       rw [Equiv.apply_symm_apply, Equiv.apply_symm_apply]; exact ha⟩
 
 
-theorem det_mul_cauchyBinet (A : Matrix m n R) (B : Matrix n m R) :
+theorem q44 (A : Matrix m n R) (B : Matrix n m R) :
     (A * B).det =
       ∑ S : {s : Finset n // s.card = Fintype.card m},
         (A.submatrix (Fintype.equivFin m).symm (S.1.orderEmbOfFin S.2)).det *
         (B.submatrix (S.1.orderEmbOfFin S.2) (Fintype.equivFin m).symm).det := by
   classical
-  rw [det_mul_eq_sum_det_submatrix_mul_prod]
-  simp_rw [← fiberSum A B]
+  rw [q16]
+  simp_rw [← q77 A B]
   rw [Finset.sum_sigma']
   have hvanish : ∀ g : m → n, ¬ Function.Injective g →
       (A.submatrix id g).det * ∏ i, B (g i) i = 0 := by
@@ -332,7 +332,7 @@ theorem det_mul_cauchyBinet (A : Matrix m n R) (B : Matrix n m R) :
     rintro ⟨⟨S1, hS1⟩, π1⟩ _ ⟨⟨S2, hS2⟩, π2⟩ _ heq
     dsimp only at heq
     have hSeq : S1 = S2 := by
-      rw [← image_comp_orderEmbOfFin S1 hS1 π1, ← image_comp_orderEmbOfFin S2 hS2 π2, heq]
+      rw [← q17 S1 hS1 π1, ← q17 S2 hS2 π2, heq]
     subst hSeq
     have hπ : π1 = π2 := by
       refine Equiv.ext fun a => ?_
@@ -343,10 +343,10 @@ theorem det_mul_cauchyBinet (A : Matrix m n R) (B : Matrix n m R) :
   case surj =>
     intro g hg
     rw [Finset.mem_filter] at hg
-    refine ⟨⟨⟨Finset.image g Finset.univ, card_image_univ hg.2⟩, cbPerm hg.2⟩,
+    refine ⟨⟨⟨Finset.image g Finset.univ, q18 hg.2⟩, q71 hg.2⟩,
       Finset.mem_sigma.mpr ⟨Finset.mem_univ _, Finset.mem_univ _⟩, ?_⟩
     funext j
-    exact cbPerm_spec hg.2 j
+    exact q68 hg.2 j
   case h =>
     intro p _
     rfl
@@ -364,7 +364,7 @@ namespace SimpleGraph
 variable (R : Type*) {α : Type*} (G : SimpleGraph α)
 
 
-def orientedIncMatrix [Zero R] [One R] [Neg R] [LinearOrder α] [DecidableRel G.Adj] :
+def q1 [Zero R] [One R] [Neg R] [LinearOrder α] [DecidableRel G.Adj] :
     Matrix α (Sym2 α) R :=
   .of fun v e => if e ∈ G.incidenceSet v then (if v = e.sup then 1 else -1) else 0
 
@@ -374,30 +374,30 @@ section Ring
 
 variable [Ring R] [LinearOrder α] [DecidableRel G.Adj] {u v w : α} {e : Sym2 α}
 
-theorem orientedIncMatrix_apply :
-    G.orientedIncMatrix R v e
+theorem q5 :
+    G.q1 R v e
       = if e ∈ G.incidenceSet v then (if v = e.sup then 1 else -1) else 0 := rfl
 
-theorem orientedIncMatrix_of_notMem_incidenceSet (h : e ∉ G.incidenceSet v) :
-    G.orientedIncMatrix R v e = 0 := by
-  rw [orientedIncMatrix_apply, if_neg h]
+theorem q3 (h : e ∉ G.incidenceSet v) :
+    G.q1 R v e = 0 := by
+  rw [q5, if_neg h]
 
 
-theorem orientedIncMatrix_mul_self :
-    G.orientedIncMatrix R v e * G.orientedIncMatrix R v e = G.incMatrix R v e := by
-  rw [orientedIncMatrix_apply, incMatrix_apply']
+theorem q15 :
+    G.q1 R v e * G.q1 R v e = G.incMatrix R v e := by
+  rw [q5, incMatrix_apply']
   by_cases h : e ∈ G.incidenceSet v
   · rw [if_pos h, if_pos h]
     by_cases hs : v = e.sup <;> simp [hs]
   · simp [h]
 
 
-theorem orientedIncMatrix_apply_mul_apply_of_adj (hadj : G.Adj u w) :
-    G.orientedIncMatrix R u s(u, w) * G.orientedIncMatrix R w s(u, w) = -1 := by
+theorem q12 (hadj : G.Adj u w) :
+    G.q1 R u s(u, w) * G.q1 R w s(u, w) = -1 := by
   have hne : u ≠ w := hadj.ne
   have hu : s(u, w) ∈ G.incidenceSet u := G.mk'_mem_incidenceSet_left_iff.2 hadj
   have hw : s(u, w) ∈ G.incidenceSet w := G.mk'_mem_incidenceSet_right_iff.2 hadj
-  rw [orientedIncMatrix_apply, orientedIncMatrix_apply, if_pos hu, if_pos hw, sup_mk]
+  rw [q5, q5, if_pos hu, if_pos hw, sup_mk]
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · have hs : u ⊔ w = w := sup_eq_right.2 hlt.le
     rw [if_neg (fun h => hlt.ne (h.trans hs)), if_pos hs.symm]
@@ -407,12 +407,12 @@ theorem orientedIncMatrix_apply_mul_apply_of_adj (hadj : G.Adj u w) :
     simp
 
 
-theorem orientedIncMatrix_apply_add_apply_of_adj (hadj : G.Adj u w) :
-    G.orientedIncMatrix R u s(u, w) + G.orientedIncMatrix R w s(u, w) = 0 := by
+theorem q13 (hadj : G.Adj u w) :
+    G.q1 R u s(u, w) + G.q1 R w s(u, w) = 0 := by
   have hne : u ≠ w := hadj.ne
   have hu : s(u, w) ∈ G.incidenceSet u := G.mk'_mem_incidenceSet_left_iff.2 hadj
   have hw : s(u, w) ∈ G.incidenceSet w := G.mk'_mem_incidenceSet_right_iff.2 hadj
-  rw [orientedIncMatrix_apply, orientedIncMatrix_apply, if_pos hu, if_pos hw, sup_mk]
+  rw [q5, q5, if_pos hu, if_pos hw, sup_mk]
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · have hs : u ⊔ w = w := sup_eq_right.2 hlt.le
     rw [if_neg (fun h => hlt.ne (h.trans hs)), if_pos hs.symm]
@@ -422,13 +422,13 @@ theorem orientedIncMatrix_apply_add_apply_of_adj (hadj : G.Adj u w) :
     simp
 
 
-theorem orientedIncMatrix_apply_mul_apply_of_ne (hne : u ≠ w) (he : e ≠ s(u, w)) :
-    G.orientedIncMatrix R u e * G.orientedIncMatrix R w e = 0 := by
+theorem q8 (hne : u ≠ w) (he : e ≠ s(u, w)) :
+    G.q1 R u e * G.q1 R w e = 0 := by
   by_cases hu : e ∈ G.incidenceSet u
   · by_cases hw : e ∈ G.incidenceSet w
     · exact absurd (G.incidenceSet_inter_incidenceSet_subset hne ⟨hu, hw⟩) he
-    · rw [G.orientedIncMatrix_of_notMem_incidenceSet hw, mul_zero]
-  · rw [G.orientedIncMatrix_of_notMem_incidenceSet hu, zero_mul]
+    · rw [G.q3 hw, mul_zero]
+  · rw [G.q3 hu, zero_mul]
 
 end Ring
 
@@ -437,28 +437,28 @@ section Lap
 variable [Ring R] [Fintype α] [LinearOrder α] [DecidableRel G.Adj]
 
 
-theorem orientedIncMatrix_mul_transpose :
-    G.orientedIncMatrix R * (G.orientedIncMatrix R)ᵀ = G.lapMatrix R := by
+theorem q25 :
+    G.q1 R * (G.q1 R)ᵀ = G.lapMatrix R := by
   ext u w
   rw [mul_apply]
   simp_rw [transpose_apply]
   by_cases huw : u = w
   · subst huw
-    simp_rw [G.orientedIncMatrix_mul_self]
+    simp_rw [G.q15]
     rw [sum_incMatrix_apply, lapMatrix, Matrix.sub_apply, degMatrix, diagonal_apply_eq,
       adjMatrix_apply, if_neg (G.irrefl), sub_zero]
   · rw [lapMatrix, Matrix.sub_apply, degMatrix, diagonal_apply_ne _ huw, adjMatrix_apply, zero_sub]
     by_cases hadj : G.Adj u w
     · rw [if_pos hadj, Finset.sum_eq_single s(u, w)
-        (fun e _ he => G.orientedIncMatrix_apply_mul_apply_of_ne huw he)
+        (fun e _ he => G.q8 huw he)
         (fun he => absurd (mem_univ _) he)]
-      exact G.orientedIncMatrix_apply_mul_apply_of_adj hadj
+      exact G.q12 hadj
     · rw [if_neg hadj, neg_zero]
       refine Finset.sum_eq_zero fun e _ => ?_
       rcases eq_or_ne e s(u, w) with rfl | he
-      · rw [G.orientedIncMatrix_of_notMem_incidenceSet
+      · rw [G.q3
           (fun hmem => hadj (G.mk'_mem_incidenceSet_left_iff.1 hmem)), zero_mul]
-      · exact G.orientedIncMatrix_apply_mul_apply_of_ne huw he
+      · exact G.q8 huw he
 
 end Lap
 
@@ -481,28 +481,28 @@ variable (R : Type*) {V : Type*} (G : SimpleGraph V)
 variable [Fintype V] [LinearOrder V] [DecidableRel G.Adj] (v₀ : V)
 
 
-def reducedIncMatrix [Zero R] [One R] [Neg R] : Matrix {v // v ≠ v₀} (Sym2 V) R :=
-  (G.orientedIncMatrix R).submatrix Subtype.val id
+def q4 [Zero R] [One R] [Neg R] : Matrix {v // v ≠ v₀} (Sym2 V) R :=
+  (G.q1 R).submatrix Subtype.val id
 
 
-def reducedLapMatrix [AddGroupWithOne R] : Matrix {v // v ≠ v₀} {v // v ≠ v₀} R :=
+def q7 [AddGroupWithOne R] : Matrix {v // v ≠ v₀} {v // v ≠ v₀} R :=
   (G.lapMatrix R).submatrix Subtype.val Subtype.val
 
 variable {R}
 
 
-theorem reducedLapMatrix_eq_mul_transpose [Ring R] :
-    G.reducedLapMatrix R v₀ = G.reducedIncMatrix R v₀ * (G.reducedIncMatrix R v₀)ᵀ := by
-  rw [reducedLapMatrix, ← orientedIncMatrix_mul_transpose,
-    submatrix_mul _ _ _ id _ Function.bijective_id, reducedIncMatrix, transpose_submatrix]
+theorem q21 [Ring R] :
+    G.q7 R v₀ = G.q4 R v₀ * (G.q4 R v₀)ᵀ := by
+  rw [q7, ← q25,
+    submatrix_mul _ _ _ id _ Function.bijective_id, q4, transpose_submatrix]
 
 
-theorem det_reducedLapMatrix_eq_sum_sq [CommRing R] :
-    (G.reducedLapMatrix R v₀).det
+theorem q28 [CommRing R] :
+    (G.q7 R v₀).det
       = ∑ S : {s : Finset (Sym2 V) // s.card = Fintype.card {v // v ≠ v₀}},
-          ((G.reducedIncMatrix R v₀).submatrix
+          ((G.q4 R v₀).submatrix
             (Fintype.equivFin {v // v ≠ v₀}).symm (S.1.orderEmbOfFin S.2)).det ^ 2 := by
-  rw [reducedLapMatrix_eq_mul_transpose, Matrix.det_mul_cauchyBinet]
+  rw [q21, Matrix.q44]
   refine Finset.sum_congr rfl fun S _ => ?_
   rw [sq]
   congr 1
@@ -526,7 +526,7 @@ theorem Connected.exists_adj_dist_succ (hconn : H.Connected) {u : V} (hu : u ≠
   | nil => exact absurd rfl hu
   | @cons _ w _ h q =>
     refine ⟨w, h, le_antisymm ?_ ?_⟩
-    · -- dist w v₀ + 1 ≤ dist u v₀ : the tail of a geodesic bounds dist w v₀
+    · -- dist w v₀ + 1 ≤ dist u v₀ : the q24 of a geodesic bounds dist w v₀
       have hq : H.dist w v₀ ≤ q.length := dist_le q
       have : q.length + 1 = H.dist u v₀ := by simpa using hp
       omega
@@ -538,45 +538,45 @@ theorem Connected.exists_adj_dist_succ (hconn : H.Connected) {u : V} (hu : u ≠
 variable (hconn : H.Connected) (v₀)
 
 
-noncomputable def treeParent (u : {v : V // v ≠ v₀}) : V :=
+noncomputable def q33 (u : {v : V // v ≠ v₀}) : V :=
   (hconn.exists_adj_dist_succ u.2).choose
 
-theorem treeParent_adj (u : {v : V // v ≠ v₀}) : H.Adj ↑u (treeParent v₀ hconn u) :=
+theorem q32 (u : {v : V // v ≠ v₀}) : H.Adj ↑u (q33 v₀ hconn u) :=
   (hconn.exists_adj_dist_succ u.2).choose_spec.1
 
-theorem treeParent_dist (u : {v : V // v ≠ v₀}) :
-    H.dist (treeParent v₀ hconn u) v₀ + 1 = H.dist ↑u v₀ :=
+theorem q30 (u : {v : V // v ≠ v₀}) :
+    H.dist (q33 v₀ hconn u) v₀ + 1 = H.dist ↑u v₀ :=
   (hconn.exists_adj_dist_succ u.2).choose_spec.2
 
 
-noncomputable def parentEdge (u : {v : V // v ≠ v₀}) : Sym2 V :=
-  s(↑u, treeParent v₀ hconn u)
+noncomputable def q6 (u : {v : V // v ≠ v₀}) : Sym2 V :=
+  s(↑u, q33 v₀ hconn u)
 
-theorem parentEdge_mem_edgeSet (u : {v : V // v ≠ v₀}) :
-    parentEdge v₀ hconn u ∈ H.edgeSet := (treeParent_adj v₀ hconn u)
+theorem q38 (u : {v : V // v ≠ v₀}) :
+    q6 v₀ hconn u ∈ H.edgeSet := (q32 v₀ hconn u)
 
 
-theorem parentEdge_injective : Function.Injective (parentEdge v₀ hconn) := by
+theorem q29 : Function.Injective (q6 v₀ hconn) := by
   intro u u' h
-  rw [parentEdge, parentEdge, Sym2.eq_iff] at h
+  rw [q6, q6, Sym2.eq_iff] at h
   rcases h with ⟨h₁, _⟩ | ⟨h₁, h₂⟩
   · exact Subtype.ext h₁
   · -- u = parent u' and parent u = u' force dist u = dist u + 2
-    have d₁ := treeParent_dist v₀ hconn u
-    have d₂ := treeParent_dist v₀ hconn u'
+    have d₁ := q30 v₀ hconn u
+    have d₂ := q30 v₀ hconn u'
     rw [← h₁] at d₂
     rw [h₂] at d₁
     omega
 
 
-theorem eq_or_dist_lt_of_mem_parentEdge {x : V} {w : {v : V // v ≠ v₀}}
-    (hx : x ∈ parentEdge v₀ hconn w) :
+theorem q26 {x : V} {w : {v : V // v ≠ v₀}}
+    (hx : x ∈ q6 v₀ hconn w) :
     x = ↑w ∨ H.dist x v₀ < H.dist ↑w v₀ := by
-  rw [parentEdge, Sym2.mem_iff] at hx
+  rw [q6, Sym2.mem_iff] at hx
   rcases hx with rfl | rfl
   · exact Or.inl rfl
   · right
-    have := treeParent_dist v₀ hconn w
+    have := q30 v₀ hconn w
     omega
 
 
@@ -589,25 +589,25 @@ variable [Fintype V] [LinearOrder V] [DecidableRel G.Adj] {v₀ : V}
 variable (R G v₀)
 
 
-theorem det_minor_eq_zero_of_not_subset_edgeSet [CommRing R]
+theorem q14 [CommRing R]
     (S : Finset (Sym2 V)) (hS : S.card = Fintype.card {v // v ≠ v₀})
     (hx : ¬ ↑S ⊆ G.edgeSet) :
-    ((G.reducedIncMatrix R v₀).submatrix
+    ((G.q4 R v₀).submatrix
       (Fintype.equivFin {v // v ≠ v₀}).symm (S.orderEmbOfFin hS)).det = 0 := by
   obtain ⟨x, hxS, hxE⟩ := Set.not_subset.1 hx
   obtain ⟨j₀, hj₀⟩ : ∃ j₀, S.orderEmbOfFin hS j₀ = x := by
     have hx' : x ∈ Set.range (S.orderEmbOfFin hS) := (S.range_orderEmbOfFin hS).symm ▸ hxS
     exact hx'
   refine det_eq_zero_of_column_eq_zero j₀ fun i => ?_
-  rw [submatrix_apply, hj₀, reducedIncMatrix, submatrix_apply]
-  exact G.orientedIncMatrix_of_notMem_incidenceSet fun hmem =>
+  rw [submatrix_apply, hj₀, q4, submatrix_apply]
+  exact G.q3 fun hmem =>
     hxE (G.incidenceSet_subset _ hmem)
 
 
-theorem det_minor_eq_zero_of_not_connected [CommRing R] [IsDomain R]
+theorem q19 [CommRing R] [IsDomain R]
     (S : Finset (Sym2 V)) (hS : S.card = Fintype.card {v // v ≠ v₀})
     (hsub : ↑S ⊆ G.edgeSet) (hdis : ¬ (fromEdgeSet (↑S : Set (Sym2 V))).Connected) :
-    ((G.reducedIncMatrix R v₀).submatrix
+    ((G.q4 R v₀).submatrix
       (Fintype.equivFin {v // v ≠ v₀}).symm (S.orderEmbOfFin hS)).det = 0 := by
   classical
   set H : SimpleGraph V := fromEdgeSet (↑S : Set (Sym2 V)) with hH
@@ -622,17 +622,17 @@ theorem det_minor_eq_zero_of_not_connected [CommRing R] [IsDomain R]
   set wt : V → R := fun v => if H.Reachable v u₀ then 1 else 0 with hwt
   have hwt_v₀ : wt v₀ = 0 := if_neg fun h => hu₀ h
   -- the full-vertex-sum of any S-edge column against wt vanishes
-  have hcol : ∀ x ∈ S, ∑ v, wt v * G.orientedIncMatrix R v x = 0 := by
+  have hcol : ∀ x ∈ S, ∑ v, wt v * G.q1 R v x = 0 := by
     intro x hxS
     induction x with | _ a b =>
     have hGadj : G.Adj a b := G.mem_edgeSet.1 (hsub hxS)
     have hHadj : H.Adj a b := by
       rw [hH, fromEdgeSet_adj]; exact ⟨hxS, hGadj.ne⟩
     have hsupp : ∀ v ∈ (Finset.univ : Finset V), v ∉ ({a, b} : Finset V) →
-        wt v * G.orientedIncMatrix R v s(a, b) = 0 := by
+        wt v * G.q1 R v s(a, b) = 0 := by
       intro v _ hv
       simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hv
-      rw [G.orientedIncMatrix_of_notMem_incidenceSet, mul_zero]
+      rw [G.q3, mul_zero]
       intro hmem
       rcases (Sym2.mem_iff).1 hmem.2 with rfl | rfl
       · exact hv.1 rfl
@@ -644,7 +644,7 @@ theorem det_minor_eq_zero_of_not_connected [CommRing R] [IsDomain R]
       by_cases h : H.Reachable a u₀
       · rw [if_pos h, if_pos (hHadj.symm.reachable.trans h)]
       · rw [if_neg h, if_neg fun h' => h (hHadj.reachable.trans h')]
-    rw [hreach, ← mul_add, orientedIncMatrix_apply_add_apply_of_adj _ hGadj, mul_zero]
+    rw [hreach, ← mul_add, q13 _ hGadj, mul_zero]
   -- transport to a vecMul kernel vector of the minor
   rw [← Matrix.exists_vecMul_eq_zero_iff]
   set e := Fintype.equivFin {v : V // v ≠ v₀} with he
@@ -659,23 +659,23 @@ theorem det_minor_eq_zero_of_not_connected [CommRing R] [IsDomain R]
     have hxS : S.orderEmbOfFin hS j ∈ S := S.orderEmbOfFin_mem hS j
     have hsum := hcol _ hxS
     rw [Matrix.vecMul, Pi.zero_apply]
-    simp only [dotProduct, submatrix_apply, reducedIncMatrix]
+    simp only [dotProduct, submatrix_apply, q4]
     -- sum over the subtype = sum over V minus the (vanishing) root term
     calc ∑ i, wt ↑(e.symm i)
-          * G.orientedIncMatrix R ↑(e.symm i) (S.orderEmbOfFin hS j)
+          * G.q1 R ↑(e.symm i) (S.orderEmbOfFin hS j)
         = ∑ u : {v : V // v ≠ v₀}, wt ↑u
-          * G.orientedIncMatrix R ↑u (S.orderEmbOfFin hS j) :=
+          * G.q1 R ↑u (S.orderEmbOfFin hS j) :=
           Fintype.sum_equiv e.symm _ _ fun i => rfl
       _ = ∑ v ∈ Finset.univ.erase v₀, wt v
-          * G.orientedIncMatrix R v (S.orderEmbOfFin hS j) := by
+          * G.q1 R v (S.orderEmbOfFin hS j) := by
           exact (Finset.sum_subtype (Finset.univ.erase v₀)
             (fun x => by simp [Finset.mem_erase])
-            (fun v => wt v * G.orientedIncMatrix R v (S.orderEmbOfFin hS j))).symm
+            (fun v => wt v * G.q1 R v (S.orderEmbOfFin hS j))).symm
       _ = 0 := by
           have h2 : (∑ v ∈ Finset.univ.erase v₀,
-                wt v * G.orientedIncMatrix R v (S.orderEmbOfFin hS j))
-              + wt v₀ * G.orientedIncMatrix R v₀ (S.orderEmbOfFin hS j)
-              = ∑ v, wt v * G.orientedIncMatrix R v (S.orderEmbOfFin hS j) :=
+                wt v * G.q1 R v (S.orderEmbOfFin hS j))
+              + wt v₀ * G.q1 R v₀ (S.orderEmbOfFin hS j)
+              = ∑ v, wt v * G.q1 R v (S.orderEmbOfFin hS j) :=
             Finset.sum_erase_add Finset.univ _ (Finset.mem_univ v₀)
           rw [hwt_v₀, zero_mul, add_zero] at h2
           rw [h2]
@@ -693,27 +693,27 @@ variable [Fintype V] [LinearOrder V] [DecidableRel G.Adj] {v₀ : V}
 variable (R G v₀)
 
 
-theorem sq_det_minor_eq_one_of_connected [CommRing R]
+theorem q22 [CommRing R]
     (S : Finset (Sym2 V)) (hS : S.card = Fintype.card {v // v ≠ v₀})
     (hsub : ↑S ⊆ G.edgeSet) (hconn : (fromEdgeSet (↑S : Set (Sym2 V))).Connected) :
-    ((G.reducedIncMatrix R v₀).submatrix
+    ((G.q4 R v₀).submatrix
       (Fintype.equivFin {v // v ≠ v₀}).symm (S.orderEmbOfFin hS)).det ^ 2 = 1 := by
   classical
   set k := Fintype.card {v : V // v ≠ v₀} with hk
   set e := Fintype.equivFin {v : V // v ≠ v₀} with he
-  set M := (G.reducedIncMatrix R v₀).submatrix e.symm (S.orderEmbOfFin hS) with hM
+  set M := (G.q4 R v₀).submatrix e.symm (S.orderEmbOfFin hS) with hM
   -- parent edges live in S
-  have hpe_mem : ∀ u : {v : V // v ≠ v₀}, parentEdge v₀ hconn u ∈ S := by
+  have hpe_mem : ∀ u : {v : V // v ≠ v₀}, q6 v₀ hconn u ∈ S := by
     intro u
-    have h1 : (fromEdgeSet (↑S : Set (Sym2 V))).Adj ↑u (treeParent v₀ hconn u) :=
-      treeParent_adj v₀ hconn u
+    have h1 : (fromEdgeSet (↑S : Set (Sym2 V))).Adj ↑u (q33 v₀ hconn u) :=
+      q32 v₀ hconn u
     rw [fromEdgeSet_adj] at h1
-    rw [parentEdge]
+    rw [q6]
     exact Finset.mem_coe.1 h1.1
   -- parent edges are G-edges, incident to their vertex
-  have hpe_inc : ∀ u : {v : V // v ≠ v₀}, parentEdge v₀ hconn u ∈ G.incidenceSet ↑u := by
+  have hpe_inc : ∀ u : {v : V // v ≠ v₀}, q6 v₀ hconn u ∈ G.incidenceSet ↑u := by
     intro u
-    exact ⟨hsub (hpe_mem u), by rw [parentEdge]; exact Sym2.mem_mk_left _ _⟩
+    exact ⟨hsub (hpe_mem u), by rw [q6]; exact Sym2.mem_mk_left _ _⟩
   -- the sorting key
   set key : {v : V // v ≠ v₀} → ℕ ×ₗ V :=
     fun u => toLex ((fromEdgeSet (↑S : Set (Sym2 V))).dist ↑u v₀, ↑u) with hkey
@@ -723,39 +723,39 @@ theorem sq_det_minor_eq_one_of_connected [CommRing R]
     exact Subtype.ext h2
   -- entry analysis: a nonzero entry against a parent edge forces equality or a key drop
   have hentry : ∀ u w : {v : V // v ≠ v₀},
-      G.orientedIncMatrix R ↑u (parentEdge v₀ hconn w) ≠ 0 → u = w ∨ key u < key w := by
+      G.q1 R ↑u (q6 v₀ hconn w) ≠ 0 → u = w ∨ key u < key w := by
     intro u w hne
-    have hmem : ↑u ∈ parentEdge v₀ hconn w := by
+    have hmem : ↑u ∈ q6 v₀ hconn w := by
       by_contra hmem
-      exact hne (G.orientedIncMatrix_of_notMem_incidenceSet fun hinc => hmem hinc.2)
-    rcases eq_or_dist_lt_of_mem_parentEdge v₀ hconn hmem with h | h
+      exact hne (G.q3 fun hinc => hmem hinc.2)
+    rcases q26 v₀ hconn hmem with h | h
     · exact Or.inl (Subtype.ext h)
     · exact Or.inr (Prod.Lex.toLex_lt_toLex.2 (Or.inl h))
   -- squared diagonal entries are 1
   have hdiag : ∀ u : {v : V // v ≠ v₀},
-      G.orientedIncMatrix R ↑u (parentEdge v₀ hconn u) ^ 2 = 1 := by
+      G.q1 R ↑u (q6 v₀ hconn u) ^ 2 = 1 := by
     intro u
-    rw [sq, G.orientedIncMatrix_mul_self, G.incMatrix_of_mem_incidenceSet (hpe_inc u)]
+    rw [sq, G.q15, G.incMatrix_of_mem_incidenceSet (hpe_inc u)]
   -- the parent-edge bijection onto S, as an equiv to Fin k
   have hbij : Function.Bijective
-      (fun u : {v : V // v ≠ v₀} => (⟨parentEdge v₀ hconn u, hpe_mem u⟩ : {x // x ∈ S})) := by
+      (fun u : {v : V // v ≠ v₀} => (⟨q6 v₀ hconn u, hpe_mem u⟩ : {x // x ∈ S})) := by
     rw [Fintype.bijective_iff_injective_and_card]
-    refine ⟨fun u u' h => parentEdge_injective v₀ hconn (Subtype.ext_iff.1 h), ?_⟩
+    refine ⟨fun u u' h => q29 v₀ hconn (Subtype.ext_iff.1 h), ?_⟩
     rw [Fintype.card_coe, hS]
   set ce : {v : V // v ≠ v₀} ≃ Fin k :=
     (Equiv.ofBijective _ hbij).trans (S.orderIsoOfFin hS).toEquiv.symm with hce
-  have hce_apply : ∀ u, S.orderEmbOfFin hS (ce u) = parentEdge v₀ hconn u := by
+  have hce_apply : ∀ u, S.orderEmbOfFin hS (ce u) = q6 v₀ hconn u := by
     intro u
     rw [← Finset.coe_orderIsoOfFin_apply]
     simp [hce]
   -- the recolumned matrix is M reindexed by (e, ce)
   set T : Matrix {v : V // v ≠ v₀} {v : V // v ≠ v₀} R :=
-    Matrix.of fun u w => G.orientedIncMatrix R ↑u (parentEdge v₀ hconn w) with hT
+    Matrix.of fun u w => G.q1 R ↑u (q6 v₀ hconn w) with hT
   have hTM : T = M.submatrix e ce := by
     ext u w
     rw [hT, hM]
     simp only [Matrix.of_apply, submatrix_apply, Equiv.symm_apply_apply,
-      reducedIncMatrix, hce_apply]
+      q4, hce_apply]
     rfl
   -- det T = ± det M, so the squares agree
   have hdet_sq : T.det ^ 2 = M.det ^ 2 := by
@@ -818,21 +818,21 @@ variable [Fintype V] [LinearOrder V] [DecidableRel G.Adj] (v₀ : V)
 
 open scoped Classical in
 
-theorem sq_det_minor_eq_ite [CommRing R] [IsDomain R]
+theorem q43 [CommRing R] [IsDomain R]
     (S : Finset (Sym2 V)) (hS : S.card = Fintype.card {v // v ≠ v₀}) :
-    ((G.reducedIncMatrix R v₀).submatrix
+    ((G.q4 R v₀).submatrix
       (Fintype.equivFin {v // v ≠ v₀}).symm (S.orderEmbOfFin hS)).det ^ 2
       = if ↑S ⊆ G.edgeSet ∧ (fromEdgeSet (↑S : Set (Sym2 V))).Connected then 1 else 0 := by
   classical
   by_cases hsub : (↑S : Set (Sym2 V)) ⊆ G.edgeSet
   · by_cases hconn : (fromEdgeSet (↑S : Set (Sym2 V))).Connected
     · rw [if_pos ⟨hsub, hconn⟩]
-      exact sq_det_minor_eq_one_of_connected R G v₀ S hS hsub hconn
+      exact q22 R G v₀ S hS hsub hconn
     · rw [if_neg fun h => hconn h.2,
-        det_minor_eq_zero_of_not_connected R G v₀ S hS hsub hconn]
+        q19 R G v₀ S hS hsub hconn]
       ring
   · rw [if_neg fun h => hsub h.1,
-      det_minor_eq_zero_of_not_subset_edgeSet R G v₀ S hS hsub]
+      q14 R G v₀ S hS hsub]
     ring
 
 end Dichotomy
@@ -849,7 +849,7 @@ variable (R : Type*) {V : Type*} (G : SimpleGraph V)
 variable [Fintype V] [LinearOrder V] [DecidableRel G.Adj] (v₀ : V)
 
 
-theorem card_ne_root_add_one : Fintype.card {v : V // v ≠ v₀} + 1 = Fintype.card V := by
+theorem q42 : Fintype.card {v : V // v ≠ v₀} + 1 = Fintype.card V := by
   classical
   have h1 : Fintype.card {v : V // v ≠ v₀}
       = Fintype.card V - Fintype.card {v : V // v = v₀} :=
@@ -860,7 +860,7 @@ theorem card_ne_root_add_one : Fintype.card {v : V // v ≠ v₀} + 1 = Fintype.
 
 omit [DecidableRel G.Adj] in
 
-theorem connected_fromEdgeSet_iff_isTree (S : Finset (Sym2 V))
+theorem q23 (S : Finset (Sym2 V))
     (hS : S.card = Fintype.card {v : V // v ≠ v₀}) (hsub : ↑S ⊆ G.edgeSet) :
     (fromEdgeSet (↑S : Set (Sym2 V))).Connected ↔ (fromEdgeSet (↑S : Set (Sym2 V))).IsTree := by
   constructor
@@ -873,27 +873,27 @@ theorem connected_fromEdgeSet_iff_isTree (S : Finset (Sym2 V))
     have hcard_edge : Nat.card (fromEdgeSet (↑S : Set (Sym2 V))).edgeSet = S.card := by
       rw [edgeSet_fromEdgeSet, hno_diag, Nat.card_coe_set_eq, Set.ncard_coe_finset]
     rw [hcard_edge, hS, Nat.card_eq_fintype_card]
-    exact card_ne_root_add_one v₀
+    exact q42 v₀
   · exact fun h => h.connected
 
 open scoped Classical in
 
-theorem det_reducedLapMatrix_eq_card_spanningTrees [CommRing R] [IsDomain R] :
-    (G.reducedLapMatrix R v₀).det
+theorem q11 [CommRing R] [IsDomain R] :
+    (G.q7 R v₀).det
       = ((Finset.univ.filter
           (fun S : {s : Finset (Sym2 V) // s.card = Fintype.card {v : V // v ≠ v₀}} =>
             ↑S.1 ⊆ G.edgeSet ∧ (fromEdgeSet (↑S.1 : Set (Sym2 V))).IsTree)).card : R) := by
-  rw [det_reducedLapMatrix_eq_sum_sq]
+  rw [q28]
   calc ∑ S : {s : Finset (Sym2 V) // s.card = Fintype.card {v : V // v ≠ v₀}},
-        ((G.reducedIncMatrix R v₀).submatrix
+        ((G.q4 R v₀).submatrix
           (Fintype.equivFin {v : V // v ≠ v₀}).symm (S.1.orderEmbOfFin S.2)).det ^ 2
       = ∑ S : {s : Finset (Sym2 V) // s.card = Fintype.card {v : V // v ≠ v₀}},
           if ↑S.1 ⊆ G.edgeSet ∧ (fromEdgeSet (↑S.1 : Set (Sym2 V))).IsTree
             then (1 : R) else 0 := by
         refine Finset.sum_congr rfl fun S _ => ?_
-        rw [sq_det_minor_eq_ite R G v₀ S.1 S.2]
+        rw [q43 R G v₀ S.1 S.2]
         refine if_congr (and_congr_right fun hsub => ?_) rfl rfl
-        exact connected_fromEdgeSet_iff_isTree G v₀ S.1 S.2 hsub
+        exact q23 G v₀ S.1 S.2 hsub
     _ = _ := by
         rw [Finset.sum_boole]
 
@@ -905,67 +905,67 @@ namespace SpanningSpectrum
 open SimpleGraph Matrix Finset
 open scoped BigOperators
 
-private abbrev Trees {V:Type*} (G:SimpleGraph V) := {H:SimpleGraph V // H≤G ∧ H.IsTree}
-private noncomputable def count {V:Type*} (G:SimpleGraph V) := Nat.card (Trees G)
+private abbrev q55 {V:Type*} (G:SimpleGraph V) := {H:SimpleGraph V // H≤G ∧ H.IsTree}
+private noncomputable def q41 {V:Type*} (G:SimpleGraph V) := Nat.card (q55 G)
 
-private theorem edgeCard {V:Type*} [Fintype V] [DecidableEq V] (v:V) (H:SimpleGraph V) (ht:H.IsTree)
+private theorem q67 {V:Type*} [Fintype V] [DecidableEq V] (v:V) (H:SimpleGraph V) (ht:H.IsTree)
     [Fintype H.edgeSet] : H.edgeFinset.card=Fintype.card {u:V // u≠v} := by
   have hh := (SimpleGraph.isTree_iff_connected_and_card.mp ht).2
   rw [Nat.card_eq_fintype_card,Nat.card_eq_fintype_card,←H.edgeFinset_card] at hh
   rw [Fintype.card_subtype_compl,Fintype.card_subtype_eq]
   omega
 
-private theorem treeDet {V:Type*} [Fintype V] [LinearOrder V] (G:SimpleGraph V)
-    [DecidableRel G.Adj] (v:V) : (G.reducedLapMatrix ℤ v).det=(count G:ℤ) := by
+private theorem q80 {V:Type*} [Fintype V] [LinearOrder V] (G:SimpleGraph V)
+    [DecidableRel G.Adj] (v:V) : (G.q7 ℤ v).det=(q41 G:ℤ) := by
   classical
-  rw [G.det_reducedLapMatrix_eq_card_spanningTrees]
+  rw [G.q11]
   congr 1
   let k := Fintype.card {u:V // u≠v}
   let good := Finset.univ.filter (fun S:{s:Finset (Sym2 V)//s.card=k} =>
     (S.1:Set (Sym2 V))⊆G.edgeSet ∧ (fromEdgeSet (S.1:Set (Sym2 V))).IsTree)
-  change good.card=Nat.card (Trees G)
+  change good.card=Nat.card (q55 G)
   have ok (S:good) : (S.val.val:Set (Sym2 V))⊆G.edgeSet ∧ (fromEdgeSet (S.val.val:Set (Sym2 V))).IsTree :=
     (Finset.mem_filter.mp S.property).2
   have ed (S:good) : (fromEdgeSet (S.val.val:Set (Sym2 V))).edgeSet=S.val.val := by
     rw [edgeSet_fromEdgeSet]; exact sdiff_eq_left.mpr (Set.disjoint_left.mpr fun x hx hd => G.not_isDiag_of_mem_edgeSet ((ok S).1 hx) hd)
-  let e : good ≃ Trees G := {
+  let e : good ≃ q55 G := {
     toFun := fun S => ⟨fromEdgeSet (S.val.val:Set (Sym2 V)),edgeSet_subset_edgeSet.mp (by rw [ed]; exact (ok S).1),(ok S).2⟩
-    invFun := fun H => ⟨⟨H.val.edgeFinset,edgeCard v H.val H.property.2⟩,by
+    invFun := fun H => ⟨⟨H.val.edgeFinset,q67 v H.val H.property.2⟩,by
       apply Finset.mem_filter.mpr; exact ⟨Finset.mem_univ _,by simpa using edgeSet_mono H.property.1,by simpa using H.property.2⟩⟩
     left_inv := fun S => by apply Subtype.ext; apply Subtype.ext; apply Finset.coe_injective; simp [ed]
     right_inv := fun H => by apply Subtype.ext; simp }
   rw [←Nat.card_congr e,Nat.card_eq_fintype_card,Fintype.card_coe]
 
 /-- Root each spanning tree. The choice of one parent neighbor per vertex determines its entire edge set. -/
-private theorem parentBound {V:Type*} [Fintype V] [DecidableEq V] (G:SimpleGraph V)
-    [DecidableRel G.Adj] (v:V) : count G≤∏u:{z:V // z≠v},G.degree u.val := by
+private theorem q65 {V:Type*} [Fintype V] [DecidableEq V] (G:SimpleGraph V)
+    [DecidableRel G.Adj] (v:V) : q41 G≤∏u:{z:V // z≠v},G.degree u.val := by
   classical
   let N := {z:V // z≠v}
-  let f (H:Trees G) (u:N) : G.neighborSet u.val :=
-    ⟨treeParent v H.property.2.connected u,H.property.1 (treeParent_adj v H.property.2.connected u)⟩
-  have allEdges (H:Trees G) : H.val.edgeFinset=Finset.univ.image (parentEdge v H.property.2.connected) := by
+  let f (H:q55 G) (u:N) : G.neighborSet u.val :=
+    ⟨q33 v H.property.2.connected u,H.property.1 (q32 v H.property.2.connected u)⟩
+  have allEdges (H:q55 G) : H.val.edgeFinset=Finset.univ.image (q6 v H.property.2.connected) := by
     symm; apply Finset.eq_of_subset_of_card_le
-    · intro e he; obtain ⟨u,_,rfl⟩ := Finset.mem_image.mp he; exact H.val.mem_edgeFinset.mpr (parentEdge_mem_edgeSet v H.property.2.connected u)
-    · rw [edgeCard v H.val H.property.2,Finset.card_image_of_injective _ (parentEdge_injective v H.property.2.connected),Finset.card_univ]
+    · intro e he; obtain ⟨u,_,rfl⟩ := Finset.mem_image.mp he; exact H.val.mem_edgeFinset.mpr (q38 v H.property.2.connected u)
+    · rw [q67 v H.val H.property.2,Finset.card_image_of_injective _ (q29 v H.property.2.connected),Finset.card_univ]
   have inj : Function.Injective f := by
     intro H T h
     apply Subtype.ext; apply edgeFinset_inj.mp; rw [allEdges,allEdges]
     congr 1
     funext u; change s(u.val,(f H u).val)=s(u.val,(f T u).val); rw [h]
   have b := Nat.card_le_card_of_injective f inj
-  change Nat.card (Trees G)≤_
+  change Nat.card (q55 G)≤_
   refine b.trans (le_of_eq ?_)
   rw [Nat.card_eq_fintype_card,Fintype.card_pi]
   apply Finset.prod_congr rfl; intro u _
   rw [←SimpleGraph.card_neighborSet_eq_degree]
 
-private theorem count_pos {V:Type*} [Finite V] {G:SimpleGraph V} (h:G.Connected) : 0<count G := by
+private theorem q75 {V:Type*} [Finite V] {G:SimpleGraph V} (h:G.Connected) : 0<q41 G := by
   classical
   obtain ⟨H,hle,ht⟩ := h.exists_isTree_le
-  letI : Nonempty (Trees G) := ⟨⟨H,hle,ht⟩⟩
+  letI : Nonempty (q55 G) := ⟨⟨H,hle,ht⟩⟩
   exact Nat.card_pos
 
-private theorem mappedCount {V W:Type*} (e:V≃W) (G:SimpleGraph V) : count (G.map e)=count G := by
+private theorem q66 {V W:Type*} (e:V≃W) (G:SimpleGraph V) : q41 (G.map e)=q41 G := by
   classical
   have back (H:SimpleGraph V) : (H.map e).map e.symm=H := by rw [SimpleGraph.map_map]; simpa using (SimpleGraph.map_id H)
   have forth (H:SimpleGraph W) : (H.map e.symm).map e=H := by rw [SimpleGraph.map_map]; simpa using (SimpleGraph.map_id H)
@@ -976,70 +976,70 @@ private theorem mappedCount {V W:Type*} (e:V≃W) (G:SimpleGraph V) : count (G.m
     left_inv := fun H => Subtype.ext (forth _)
     right_inv := fun H => Subtype.ext (back _) }
 
-private theorem member {V:Type*} [Fintype V] (G:SimpleGraph V) (h:G.Connected) {n:ℕ}
-    (hn:Fintype.card V=n) : count G∈OMA.S_mo_100816.A n := by
+private theorem q84 {V:Type*} [Fintype V] (G:SimpleGraph V) (h:G.Connected) {n:ℕ}
+    (hn:Fintype.card V=n) : q41 G∈OMA.S_mo_100816.A n := by
   let e := Fintype.equivFinOfCardEq hn
   exact ⟨G.map e,(Iso.map e G).connected_iff.mp h, by
-    rw [←mappedCount e G]; rfl⟩
+    rw [←q66 e G]; rfl⟩
 
-private def adjacent {n:ℕ} (i j:Fin n) : Prop := i.val+1=j.val ∨ j.val+1=i.val
-private instance {n:ℕ} (i j:Fin n) : Decidable (adjacent i j) := by unfold adjacent; infer_instance
-private def tri {n:ℕ} (w:Fin n→ℕ) : Matrix (Fin n) (Fin n) ℤ :=
-  fun i j => if i=j then w i else if adjacent i j then -1 else 0
-private abbrev tail {n:ℕ} (w:Fin (n+1)→ℕ) : Fin n→ℕ := fun i=>w i.succ
-private noncomputable def K {n:ℕ} (w:Fin n→ℕ) := (tri w).det
-private theorem tri_succ {n:ℕ} (w:Fin (n+1)→ℕ) (i j:Fin n) :
-    tri w i.succ j.succ=tri (tail w) i j := by simp [tri,adjacent,tail,Fin.val_succ]
+private def q34 {n:ℕ} (i j:Fin n) : Prop := i.val+1=j.val ∨ j.val+1=i.val
+private instance {n:ℕ} (i j:Fin n) : Decidable (q34 i j) := by unfold q34; infer_instance
+private def q72 {n:ℕ} (w:Fin n→ℕ) : Matrix (Fin n) (Fin n) ℤ :=
+  fun i j => if i=j then w i else if q34 i j then -1 else 0
+private abbrev q24 {n:ℕ} (w:Fin (n+1)→ℕ) : Fin n→ℕ := fun i=>w i.succ
+private noncomputable def K {n:ℕ} (w:Fin n→ℕ) := (q72 w).det
+private theorem q63 {n:ℕ} (w:Fin (n+1)→ℕ) (i j:Fin n) :
+    q72 w i.succ j.succ=q72 (q24 w) i j := by simp [q72,q34,q24,Fin.val_succ]
 private theorem K0 (w:Fin 0→ℕ) : K w=1 := Matrix.det_isEmpty
-private theorem K1 (w:Fin 1→ℕ) : K w=(w 0:ℤ) := by simp [K,Matrix.det_unique,tri]
-private theorem recurrence {n:ℕ} (w:Fin (n+2)→ℕ) :
-    K w=(w 0:ℤ)*K (tail w)-K (tail (tail w)) := by
-  let T := tri w
+private theorem K1 (w:Fin 1→ℕ) : K w=(w 0:ℤ) := by simp [K,Matrix.det_unique,q72]
+private theorem q46 {n:ℕ} (w:Fin (n+2)→ℕ) :
+    K w=(w 0:ℤ)*K (q24 w)-K (q24 (q24 w)) := by
+  let T := q72 w
   have far (j:Fin n) : T 0 j.succ.succ=0 ∧ T j.succ.succ 0=0 := by
     have ne : (0:Fin (n+2))≠j.succ.succ := by exact Fin.ne_of_lt (by simp)
-    simp [T,tri,ne,ne.symm,adjacent,Fin.val_succ]
-  have sub0 : T.submatrix Fin.succ Fin.succ=tri (tail w) := by
-    ext i j; simp [T,tri_succ]
+    simp [T,q72,ne,ne.symm,q34,Fin.val_succ]
+  have sub0 : T.submatrix Fin.succ Fin.succ=q72 (q24 w) := by
+    ext i j; simp [T,q63]
   let M := T.submatrix Fin.succ (1:Fin (n+2)).succAbove
-  have sub1 : M.submatrix Fin.succ Fin.succ=tri (tail (tail w)) := by
-    ext i j; simp [M,T,tri_succ]
-  have off : T 0 1= -1 ∧ T 1 0= -1 := by simp [T,tri,adjacent]
-  have dM : M.det= -K (tail (tail w)) := by
+  have sub1 : M.submatrix Fin.succ Fin.succ=q72 (q24 (q24 w)) := by
+    ext i j; simp [M,T,q63]
+  have off : T 0 1= -1 ∧ T 1 0= -1 := by simp [T,q72,q34]
+  have dM : M.det= -K (q24 (q24 w)) := by
     rw [Matrix.det_succ_column_zero,Fin.sum_univ_succ]
     have zero (i:Fin n) : M i.succ 0=0 := by simpa [M] using (far i).2
     have one : M 0 0= -1 := by simpa [M] using off.2
     simp [zero,one,sub1,K]
   change T.det=_
   rw [Matrix.det_succ_row_zero,Fin.sum_univ_succ,Fin.sum_univ_succ]
-  have one : T 0 0=w 0 := by simp [T,tri]
-  simp [fun j => (far j).1,one,off.1,sub0,show (T.submatrix Fin.succ (1:Fin (n+2)).succAbove).det= -K (tail (tail w)) from dM,K]
+  have one : T 0 0=w 0 := by simp [T,q72]
+  simp [fun j => (far j).1,one,off.1,sub0,show (T.submatrix Fin.succ (1:Fin (n+2)).succAbove).det= -K (q24 (q24 w)) from dM,K]
   ring
 
-private theorem Kstrict : ∀ {n:ℕ} (w:Fin (n+1)→ℕ), (∀ i,3≤w i) →
-    0<K (tail w) ∧ K (tail w)<K w := by
+private theorem q49 : ∀ {n:ℕ} (w:Fin (n+1)→ℕ), (∀ i,3≤w i) →
+    0<K (q24 w) ∧ K (q24 w)<K w := by
   intro n
   induction n with
   | zero =>
     intro w hw; rw [K0,K1]; have := hw 0; omega
   | succ n ih =>
     intro w hw
-    obtain ⟨pos,lt⟩ := ih (tail w) (fun i => hw i.succ)
+    obtain ⟨pos,lt⟩ := ih (q24 w) (fun i => hw i.succ)
     have h : (3:ℤ)≤w 0 := by exact_mod_cast hw 0
-    rw [recurrence]; constructor <;> nlinarith [mul_nonneg (sub_nonneg.mpr h) (by linarith : 0≤K (tail w))]
+    rw [q46]; constructor <;> nlinarith [mul_nonneg (sub_nonneg.mpr h) (by linarith : 0≤K (q24 w))]
 
-/-- The two consecutive continuants determine the word because the previous continuant is strictly between zero and the current denominator. -/
-private theorem decode : ∀ {n:ℕ} (w v:Fin (n+1)→ℕ), (∀ i,3≤w i) → (∀ i,3≤v i) →
-    K w=K v → K (tail w)=K (tail v) → w=v := by
+/-- The two consecutive continuants determine the q35 because the previous continuant is strictly between zero and the current denominator. -/
+private theorem q85 : ∀ {n:ℕ} (w v:Fin (n+1)→ℕ), (∀ i,3≤w i) → (∀ i,3≤v i) →
+    K w=K v → K (q24 w)=K (q24 v) → w=v := by
   intro n; induction n with
   | zero =>
     intro w v hw hv h _
     rw [K1,K1] at h; funext i; fin_cases i; exact_mod_cast h
   | succ n ih =>
     intro w v hw hv h ht
-    have hw' := Kstrict (tail w) (fun i => hw i.succ)
-    have hv' := Kstrict (tail v) (fun i => hv i.succ)
-    have hp := (Kstrict v hv).1
-    rw [recurrence,recurrence,ht] at h
+    have hw' := q49 (q24 w) (fun i => hw i.succ)
+    have hv' := q49 (q24 v) (fun i => hv i.succ)
+    have hp := (q49 v hv).1
+    rw [q46,q46,ht] at h
     rw [ht] at hw'
     have hhead : w 0=v 0 := by
       by_contra hn
@@ -1049,16 +1049,16 @@ private theorem decode : ∀ {n:ℕ} (w v:Fin (n+1)→ℕ), (∀ i,3≤w i) → 
       · have d : (v 0:ℤ)+1≤w 0 := by exact_mod_cast lt
         nlinarith [mul_le_mul_of_nonneg_right d hp.le]
     rw [hhead] at h
-    have e := ih (tail w) (tail v) (fun i=>hw i.succ) (fun i=>hv i.succ) ht (by linarith)
+    have e := ih (q24 w) (q24 v) (fun i=>hw i.succ) (fun i=>hv i.succ) ht (by linarith)
     funext j; exact Fin.cases hhead (fun i=>congrFun e i) j
-private def twinMatrix {U H:Type*} (X:Matrix U U ℤ) (R:Matrix U H ℤ) (S:Matrix H U ℤ) (Y:Matrix H H ℤ) :=
+private def q36 {U H:Type*} (X:Matrix U U ℤ) (R:Matrix U H ℤ) (S:Matrix H U ℤ) (Y:Matrix H H ℤ) :=
   Matrix.fromBlocks X (fromCols (0:Matrix U U ℤ) R) (fromRows (0:Matrix U U ℤ) S) (fromBlocks X R S Y)
 
 /-- Subtracting one identical copy from the other exposes its determinant as a factor. Both basis changes are unitriangular. -/
-private theorem twinDiv {U H:Type*} [Fintype U] [Fintype H] [DecidableEq U] [DecidableEq H]
+private theorem q79 {U H:Type*} [Fintype U] [Fintype H] [DecidableEq U] [DecidableEq H]
     (X:Matrix U U ℤ) (R:Matrix U H ℤ) (S:Matrix H U ℤ) (Y:Matrix H H ℤ) :
-    X.det∣(twinMatrix X R S Y).det := by
-  let L := twinMatrix X R S Y
+    X.det∣(q36 X R S Y).det := by
+  let L := q36 X R S Y
   let B : Matrix (U⊕H) U ℤ := fromRows (-1:Matrix U U ℤ) 0
   let T : Matrix (U⊕(U⊕H)) (U⊕(U⊕H)) ℤ := fromBlocks 1 0 B 1
   let V : Matrix (U⊕(U⊕H)) (U⊕(U⊕H)) ℤ := fromBlocks 1 0 (-B) 1
@@ -1072,25 +1072,25 @@ private theorem twinDiv {U H:Type*} [Fintype U] [Fintype H] [DecidableEq U] [Dec
     simp only [B,fromRows_mul,neg_mul,one_mul,zero_mul]
     ext (i|i) j <;> simp
   have alg : V*(L*T)=fromBlocks X C 0 ((-B)*C+D) := by
-    dsimp only [V,L,twinMatrix,T]; change fromBlocks 1 0 (-B) 1*(fromBlocks X C (fromRows 0 S) D*fromBlocks 1 0 B 1)=_
+    dsimp only [V,L,q36,T]; change fromBlocks 1 0 (-B) 1*(fromBlocks X C (fromRows 0 S) D*fromBlocks 1 0 B 1)=_
     simp [fromBlocks_multiply,cb,db,Matrix.neg_mul]
   have h := congrArg Matrix.det alg
   rw [Matrix.det_mul,Matrix.det_mul,t,v,one_mul,mul_one,det_fromBlocks_zero₂₁] at h
   exact ⟨_,h⟩
 
 open scoped Classical
-private abbrev Core (U H:Type*) := U ⊕ (U ⊕ H)
-private def coreAdj {U H:Type*} (D:SimpleGraph U) (L:U→Finset H) : Core U H → Core U H → Prop
+private abbrev q58 (U H:Type*) := U ⊕ (U ⊕ H)
+private def q62 {U H:Type*} (D:SimpleGraph U) (L:U→Finset H) : q58 U H → q58 U H → Prop
   | .inl u,.inl v => D.Adj u v
   | .inr (.inl u),.inr (.inl v) => D.Adj u v
   | .inl u,.inr (.inr h) | .inr (.inl u),.inr (.inr h) => h∈L u
   | .inr (.inr h),.inl u | .inr (.inr h),.inr (.inl u) => h∈L u
   | _,_ => False
-private def twinGraph {U H:Type*} (D:SimpleGraph U) (L:U→Finset H) : SimpleGraph (Option (Core U H)) where
+private def q9 {U H:Type*} (D:SimpleGraph U) (L:U→Finset H) : SimpleGraph (Option (q58 U H)) where
   Adj
     | none,none => False
     | none,some _ | some _,none => True
-    | some x,some y => coreAdj D L x y
+    | some x,some y => q62 D L x y
   symm := by
     constructor
     rintro (_|x) (_|y) <;> try exact id
@@ -1100,104 +1100,104 @@ private def twinGraph {U H:Type*} (D:SimpleGraph U) (L:U→Finset H) : SimpleGra
     · exact id
     · rcases x with u|(u|h) <;> first | exact D.irrefl | exact id
 
-private theorem twinConnected {U H:Type*} (D:SimpleGraph U) (L:U→Finset H) :
-    (twinGraph D L).Connected := by
-  have reach (x:Option (Core U H)) : (twinGraph D L).Reachable none x := by
+private theorem q56 {U H:Type*} (D:SimpleGraph U) (L:U→Finset H) :
+    (q9 D L).Connected := by
+  have reach (x:Option (q58 U H)) : (q9 D L).Reachable none x := by
     cases x with
     | none => exact .refl _
-    | some x => exact (show (twinGraph D L).Adj none (some x) from trivial).reachable
+    | some x => exact (show (q9 D L).Adj none (some x) from trivial).reachable
   exact ⟨fun x y=>(reach x).symm.trans (reach y)⟩
 
-private noncomputable def flag (P:Prop) : ℕ := if P then 1 else 0
-private theorem flagEq (p:Prop) [Decidable p] : flag p=if p then 1 else 0 := by by_cases h:p <;> simp [flag,h]
-private noncomputable def offDiag (P:Prop) : ℤ := if P then -1 else 0
-private theorem degSum {V:Type*} [Fintype V] (G:SimpleGraph V) [DecidableRel G.Adj] (v:V) :
-    G.degree v=∑w:V,flag (G.Adj v w) := by
+private noncomputable def q40 (P:Prop) : ℕ := if P then 1 else 0
+private theorem q76 (p:Prop) [Decidable p] : q40 p=if p then 1 else 0 := by by_cases h:p <;> simp [q40,h]
+private noncomputable def q39 (P:Prop) : ℤ := if P then -1 else 0
+private theorem q50 {V:Type*} [Fintype V] (G:SimpleGraph V) [DecidableRel G.Adj] (v:V) :
+    G.degree v=∑w:V,q40 (G.Adj v w) := by
   calc
     _ = ∑w:V,if G.Adj v w then 1 else 0 := by
       rw [Finset.sum_boole,←G.card_neighborFinset_eq_degree]
       congr 1; ext x; simp
-    _ = _ := Finset.sum_congr rfl fun _ _=>(flagEq _).symm
+    _ = _ := Finset.sum_congr rfl fun _ _=>(q76 _).symm
 
-private theorem twinDegree {U H:Type*} [Fintype U] [Fintype H] (D:SimpleGraph U)
+private theorem q37 {U H:Type*} [Fintype U] [Fintype H] (D:SimpleGraph U)
     (L:U→Finset H) (u:U) :
-    (twinGraph D L).degree (some (.inl u))=1+D.degree u+(L u).card ∧
-    (twinGraph D L).degree (some (.inr (.inl u)))=1+D.degree u+(L u).card := by
+    (q9 D L).degree (some (.inl u))=1+D.degree u+(L u).card ∧
+    (q9 D L).degree (some (.inr (.inl u)))=1+D.degree u+(L u).card := by
   classical
-  have sum : (∑h:H,flag (h∈L u))=(L u).card := by
+  have sum : (∑h:H,q40 (h∈L u))=(L u).card := by
     calc
-      _ = ∑h:H,if h∈L u then 1 else 0 := Finset.sum_congr rfl fun _ _=>flagEq _
+      _ = ∑h:H,if h∈L u then 1 else 0 := Finset.sum_congr rfl fun _ _=>q76 _
       _ = _ := by simp
-  constructor <;> rw [degSum,Fintype.sum_option,Fintype.sum_sum_type,Fintype.sum_sum_type]
-  · change flag True+((∑j,flag (D.Adj u j))+((∑_:U,flag False)+∑h:H,flag (h∈L u)))=_
-    rw [←degSum D u,sum]; simp [flag]; omega
-  · change flag True+((∑_:U,flag False)+((∑j,flag (D.Adj u j))+∑h:H,flag (h∈L u)))=_
-    rw [←degSum D u,sum]; simp [flag]; omega
+  constructor <;> rw [q50,Fintype.sum_option,Fintype.sum_sum_type,Fintype.sum_sum_type]
+  · change q40 True+((∑j,q40 (D.Adj u j))+((∑_:U,q40 False)+∑h:H,q40 (h∈L u)))=_
+    rw [←q50 D u,sum]; simp [q40]; omega
+  · change q40 True+((∑_:U,q40 False)+((∑j,q40 (D.Adj u j))+∑h:H,q40 (h∈L u)))=_
+    rw [←q50 D u,sum]; simp [q40]; omega
 
-private def nonroot (I:Type*) : I≃{u:Option I//u≠none} where
+private def q60 (I:Type*) : I≃{u:Option I//u≠none} where
   toFun x := ⟨some x,by simp⟩
   invFun x := x.val.get (Option.isSome_iff_ne_none.mpr x.property)
   left_inv := fun _=>rfl
   right_inv := by rintro ⟨_|x,h⟩; exact (h rfl).elim; rfl
 
-private noncomputable def deleted {U H:Type*} [Fintype U] [Fintype H] (D:SimpleGraph U) (L:U→Finset H) :=
-  ((twinGraph D L).lapMatrix ℤ).submatrix some some
+private noncomputable def q48 {U H:Type*} [Fintype U] [Fintype H] (D:SimpleGraph U) (L:U→Finset H) :=
+  ((q9 D L).lapMatrix ℤ).submatrix some some
 
-private theorem deletedDet {U H:Type*} [Fintype U] [Fintype H] (D:SimpleGraph U) (L:U→Finset H) :
-    (deleted D L).det=(count (twinGraph D L):ℤ) := by
+private theorem q69 {U H:Type*} [Fintype U] [Fintype H] (D:SimpleGraph U) (L:U→Finset H) :
+    (q48 D L).det=(q41 (q9 D L):ℤ) := by
   classical
-  let V := Option (Core U H)
+  let V := Option (q58 U H)
   letI : LinearOrder V := LinearOrder.lift' (Fintype.equivFin V) (Fintype.equivFin V).injective
-  rw [←treeDet (twinGraph D L) none]
-  convert! Matrix.det_submatrix_equiv_self (nonroot (Core U H)) ((twinGraph D L).reducedLapMatrix ℤ none) using 2
+  rw [←q80 (q9 D L) none]
+  convert! Matrix.det_submatrix_equiv_self (q60 (q58 U H)) ((q9 D L).q7 ℤ none) using 2
   ext i j
-  dsimp only [deleted,reducedLapMatrix,submatrix_apply,nonroot,Equiv.coe_fn_mk]
+  dsimp only [q48,q7,submatrix_apply,q60,Equiv.coe_fn_mk]
   congr!
 
-private noncomputable def localBlock {U H:Type*} [Fintype U] (D:SimpleGraph U) (L:U→Finset H) :
-    Matrix U U ℤ := fun i j=>if i=j then (1+D.degree i+(L i).card:ℕ) else offDiag (D.Adj i j)
+private noncomputable def q10 {U H:Type*} [Fintype U] (D:SimpleGraph U) (L:U→Finset H) :
+    Matrix U U ℤ := fun i j=>if i=j then (1+D.degree i+(L i).card:ℕ) else q39 (D.Adj i j)
 
-private theorem blockDiv {U H:Type*} [Fintype U] [Fintype H] (D:SimpleGraph U) (L:U→Finset H) :
-    (localBlock D L).det∣(count (twinGraph D L):ℤ) := by
+private theorem q78 {U H:Type*} [Fintype U] [Fintype H] (D:SimpleGraph U) (L:U→Finset H) :
+    (q10 D L).det∣(q41 (q9 D L):ℤ) := by
   classical
-  let G := twinGraph D L
-  let R : Matrix U H ℤ := fun u h=>offDiag (h∈L u)
+  let G := q9 D L
+  let R : Matrix U H ℤ := fun u h=>q39 (h∈L u)
   let S := R.transpose
-  let Y : Matrix H H ℤ := fun h k=>deleted D L (.inr (.inr h)) (.inr (.inr k))
-  have entry (i j:Option (Core U H)) : G.lapMatrix ℤ i j=
+  let Y : Matrix H H ℤ := fun h k=>q48 D L (.inr (.inr h)) (.inr (.inr k))
+  have entry (i j:Option (q58 U H)) : G.lapMatrix ℤ i j=
       (if i=j then (G.degree i:ℤ) else 0)-(if G.Adj i j then 1 else 0) := by
     simp [SimpleGraph.lapMatrix,SimpleGraph.degMatrix,Matrix.diagonal_apply,SimpleGraph.adjMatrix_apply]
-  have de (x y:Core U H) : deleted D L x y=
-      if x=y then (G.degree (some x):ℤ) else offDiag (coreAdj D L x y) := by
+  have de (x y:q58 U H) : q48 D L x y=
+      if x=y then (G.degree (some x):ℤ) else q39 (q62 D L x y) := by
     change G.lapMatrix ℤ _ _=_
     rw [entry]
     by_cases h:x=y
     · subst y; rw [if_pos rfl,if_pos rfl,if_neg G.irrefl,sub_zero]
     · rw [if_neg h,if_neg (fun hh=>h (Option.some.inj hh))]
-      change 0-(if coreAdj D L x y then 1 else 0)=_
-      unfold offDiag; split_ifs <;> simp
-  have form : deleted D L=twinMatrix (localBlock D L) R S Y := by
+      change 0-(if q62 D L x y then 1 else 0)=_
+      unfold q39; split_ifs <;> simp
+  have form : q48 D L=q36 (q10 D L) R S Y := by
     ext x y
     rcases x with u|(u|h) <;> rcases y with v|(v|k)
     all_goals first | rfl | skip
     all_goals rw [de]
-    · change (if Sum.inl u=Sum.inl v then _ else offDiag (D.Adj u v))=localBlock D L u v
+    · change (if Sum.inl u=Sum.inl v then _ else q39 (D.Adj u v))=q10 D L u v
       by_cases h:u=v
-      · subst v; simp only [if_pos rfl,localBlock,G,(twinDegree D L u).1]
-      · rw [if_neg (fun e=>h (Sum.inl.inj e)),localBlock,if_neg h]
+      · subst v; simp only [if_pos rfl,q10,G,(q37 D L u).1]
+      · rw [if_neg (fun e=>h (Sum.inl.inj e)),q10,if_neg h]
     · rw [if_neg (by simp)]; exact if_neg id
     · rw [if_neg (by simp)]; rfl
     · rw [if_neg (by simp)]; exact if_neg id
-    · change (if Sum.inr (Sum.inl u)=Sum.inr (Sum.inl v) then _ else offDiag (D.Adj u v))=localBlock D L u v
+    · change (if Sum.inr (Sum.inl u)=Sum.inr (Sum.inl v) then _ else q39 (D.Adj u v))=q10 D L u v
       by_cases h:u=v
-      · subst v; simp only [if_pos rfl,localBlock,G,(twinDegree D L u).2]
-      · rw [if_neg (fun e=>h (Sum.inl.inj (Sum.inr.inj e))),localBlock,if_neg h]
+      · subst v; simp only [if_pos rfl,q10,G,(q37 D L u).2]
+      · rw [if_neg (fun e=>h (Sum.inl.inj (Sum.inr.inj e))),q10,if_neg h]
     · rw [if_neg (by simp)]; rfl
     · rw [if_neg (by simp)]; rfl
     · rw [if_neg (by simp)]; rfl
-  rw [←deletedDet,form]
-  exact twinDiv _ _ _ _
-private theorem pathDegree {n:ℕ} (u:Fin n) : (pathGraph n).degree u≤2 := by
+  rw [←q69,form]
+  exact q79 _ _ _ _
+private theorem q54 {n:ℕ} (u:Fin n) : (pathGraph n).degree u≤2 := by
   classical
   let f (x:(pathGraph n).neighborSet u) : Bool := decide (x.val.val+1=u.val)
   have inj : Function.Injective f := by
@@ -1208,66 +1208,66 @@ private theorem pathDegree {n:ℕ} (u:Fin n) : (pathGraph n).degree u≤2 := by
     by_cases h:x.val.val+1=u.val <;> by_cases k:y.val.val+1=u.val <;> simp [f,h,k] at he <;> omega
   rw [←SimpleGraph.card_neighborSet_eq_degree]; exact (Fintype.card_le_of_injective f inj).trans_eq (by decide)
 
-private abbrev positions (m:ℕ) := Fin (m+1) ⊕ Fin m
-private def paths (m:ℕ) := (pathGraph (m+1)).sum (pathGraph m)
-private def word {m q:ℕ} (w:Fin (m+1)→Fin q) (i:Fin (m+1)) := (w i).val+3
-private def letter {m q:ℕ} (w:Fin (m+1)→Fin q) : positions m→ℕ := Sum.elim (word w) (tail (word w))
-private theorem letterBounds {m q:ℕ} (w:Fin (m+1)→Fin q) (i:positions m) :
-    3≤letter w i ∧ letter w i≤q+2 := by
+private abbrev q20 (m:ℕ) := Fin (m+1) ⊕ Fin m
+private def q45 (m:ℕ) := (pathGraph (m+1)).sum (pathGraph m)
+private def q35 {m q:ℕ} (w:Fin (m+1)→Fin q) (i:Fin (m+1)) := (w i).val+3
+private def q47 {m q:ℕ} (w:Fin (m+1)→Fin q) : q20 m→ℕ := Sum.elim (q35 w) (q24 (q35 w))
+private theorem q31 {m q:ℕ} (w:Fin (m+1)→Fin q) (i:q20 m) :
+    3≤q47 w i ∧ q47 w i≤q+2 := by
   cases i with
-  | inl i => have := (w i).isLt; dsimp [letter,word]; omega
-  | inr i => have := (w i.succ).isLt; dsimp [letter,word,tail]; omega
-private theorem pathsDegree {m:ℕ} (i:positions m) : (paths m).degree i≤2 := by
+  | inl i => have := (w i).isLt; dsimp [q47,q35]; omega
+  | inr i => have := (w i.succ).isLt; dsimp [q47,q35,q24]; omega
+private theorem q64 {m:ℕ} (i:q20 m) : (q45 m).degree i≤2 := by
   classical
-  rw [degSum,Fintype.sum_sum_type]
+  rw [q50,Fintype.sum_sum_type]
   cases i with
   | inl i =>
-    simpa only [paths,SimpleGraph.sum_adj,Finset.sum_const_zero,add_zero,←degSum,show flag False=0 by simp [flag]] using pathDegree i
+    simpa only [q45,SimpleGraph.sum_adj,Finset.sum_const_zero,add_zero,←q50,show q40 False=0 by simp [q40]] using q54 i
   | inr i =>
-    simpa only [paths,SimpleGraph.sum_adj,Finset.sum_const_zero,zero_add,←degSum,show flag False=0 by simp [flag]] using pathDegree i
+    simpa only [q45,SimpleGraph.sum_adj,Finset.sum_const_zero,zero_add,←q50,show q40 False=0 by simp [q40]] using q54 i
 
-private noncomputable def links {m q a:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) (i:positions m) : Finset (Fin a) :=
-  Finset.Iio ⟨letter w i-1-(paths m).degree i,by have := letterBounds w i; omega⟩
-private theorem fixedDegree {m q a:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) (i:positions m) :
-    1+(paths m).degree i+(links w ha i).card=letter w i := by
-  rw [links,Fin.card_Iio]; dsimp
-  have := pathsDegree i; have := letterBounds w i; omega
-private theorem twoBlocks {m q a:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) :
-    localBlock (paths m) (links w ha)=fromBlocks (tri (word w)) 0 0 (tri (tail (word w))) := by
+private noncomputable def q59 {m q a:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) (i:q20 m) : Finset (Fin a) :=
+  Finset.Iio ⟨q47 w i-1-(q45 m).degree i,by have := q31 w i; omega⟩
+private theorem q51 {m q a:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) (i:q20 m) :
+    1+(q45 m).degree i+(q59 w ha i).card=q47 w i := by
+  rw [q59,Fin.card_Iio]; dsimp
+  have := q64 i; have := q31 w i; omega
+private theorem q74 {m q a:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) :
+    q10 (q45 m) (q59 w ha)=fromBlocks (q72 (q35 w)) 0 0 (q72 (q24 (q35 w))) := by
   ext i j; rcases i with i|i <;> rcases j with j|j
-  all_goals simp only [localBlock,fixedDegree]
-  all_goals simp [paths,letter,tri,adjacent,pathGraph_adj,offDiag]
+  all_goals simp only [q10,q51]
+  all_goals simp [q45,q47,q72,q34,pathGraph_adj,q39]
 
-private noncomputable def total {m q a:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) :=
-  count (twinGraph (paths m) (links w ha))
+private noncomputable def q53 {m q a:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) :=
+  q41 (q9 (q45 m) (q59 w ha))
 
 set_option maxHeartbeats 1500000 in
-private theorem properties {m q a n:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) (hn:n=4*m+3+a) :
-    total w ha∈OMA.S_mo_100816.A n ∧ 0<total w ha ∧
-    (K (word w)).natAbs∣total w ha ∧ (K (tail (word w))).natAbs∣total w ha ∧
-    total w ha≤(q+2)^(4*m+2)*n^a := by
+private theorem q27 {m q a n:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) (hn:n=4*m+3+a) :
+    q53 w ha∈OMA.S_mo_100816.A n ∧ 0<q53 w ha ∧
+    (K (q35 w)).natAbs∣q53 w ha ∧ (K (q24 (q35 w))).natAbs∣q53 w ha ∧
+    q53 w ha≤(q+2)^(4*m+2)*n^a := by
   classical
-  let D := paths m
-  let L := links w ha
-  let G := twinGraph D L
-  let U := positions m
-  let I := Core U (Fin a)
-  have sz : Fintype.card (Option I)=n := by simp [I,U,Core,positions,hn]; omega
-  have conn : G.Connected := twinConnected _ _
-  have div : (localBlock (paths m) (links w ha)).det∣(total w ha:ℤ) := by
-    convert! blockDiv D L using 2 <;> congr!
-  rw [twoBlocks,Matrix.det_fromBlocks_zero₁₂] at div
+  let D := q45 m
+  let L := q59 w ha
+  let G := q9 D L
+  let U := q20 m
+  let I := q58 U (Fin a)
+  have sz : Fintype.card (Option I)=n := by simp [I,U,q58,q20,hn]; omega
+  have conn : G.Connected := q56 _ _
+  have div : (q10 (q45 m) (q59 w ha)).det∣(q53 w ha:ℤ) := by
+    convert! q78 D L using 2 <;> congr!
+  rw [q74,Matrix.det_fromBlocks_zero₁₂] at div
   have d1 := Int.natAbs_dvd_natAbs.mpr ((dvd_mul_right _ _).trans div)
   have d2 := Int.natAbs_dvd_natAbs.mpr ((dvd_mul_left _ _).trans div)
-  refine ⟨member G conn sz,count_pos conn,by simpa [K] using d1,by simpa [K] using d2,?_⟩
-  have bound := parentBound G none
+  refine ⟨q84 G conn sz,q75 conn,by simpa [K] using d1,by simpa [K] using d2,?_⟩
+  have bound := q65 G none
   let f (u:I) := G.degree (some u)
-  have transport := Fintype.prod_equiv (nonroot I) f (fun u=>G.degree u.val) (fun _=>rfl)
+  have transport := Fintype.prod_equiv (q60 I) f (fun u=>G.degree u.val) (fun _=>rfl)
   rw [←transport] at bound
   have forU (u:U) : f (.inl u)≤q+2 ∧ f (.inr (.inl u))≤q+2 := by
     dsimp only [f,G,D,L]
-    rw [(twinDegree _ _ _).1,(twinDegree _ _ _).2,fixedDegree]
-    exact ⟨(letterBounds _ _).2,(letterBounds _ _).2⟩
+    rw [(q37 _ _ _).1,(q37 _ _ _).2,q51]
+    exact ⟨(q31 _ _).2,(q31 _ _).2⟩
   have forH (h:Fin a) : f (.inr (.inr h))≤n := (G.degree_lt_card_verts _).le.trans_eq sz
   apply bound.trans
   have split : (∏j:U⊕Fin a,f (.inr j))=(∏j:U,f (.inr (.inl j)))*(∏j:Fin a,f (.inr (.inr j))) := Fintype.prod_sum_type _
@@ -1276,9 +1276,9 @@ private theorem properties {m q a n:ℕ} (w:Fin (m+1)→Fin q) (ha:q+2≤a) (hn:
   have b2 := Finset.prod_le_prod' (s:=Finset.univ) (fun u _=> (forU u).2)
   have b3 := Finset.prod_le_prod' (s:=Finset.univ) (fun h _=> forH h)
   refine (Nat.mul_le_mul b1 (Nat.mul_le_mul b2 b3)).trans_eq ?_
-  simp [U,positions,←mul_assoc,←pow_add]; ring_nf <;> simp
+  simp [U,q20,←mul_assoc,←pow_add]; ring_nf <;> simp
 open Filter Asymptotics
-private theorem polyPow (C d:ℕ) : ∀ᶠ n:ℕ in atTop,C*n^d≤2^n := by
+private theorem q73 (C d:ℕ) : ∀ᶠ n:ℕ in atTop,C*n^d≤2^n := by
   have h := (isLittleO_pow_const_const_pow_of_one_lt (R:=ℝ) d (by norm_num : (1:ℝ)<2)).const_mul_left (C:ℝ)
   filter_upwards [h.def zero_lt_one] with n hn
   simp only [Real.norm_eq_abs,abs_of_nonneg (by positivity : 0≤(C:ℝ)*(n:ℝ)^d),
@@ -1286,8 +1286,8 @@ private theorem polyPow (C d:ℕ) : ∀ᶠ n:ℕ in atTop,C*n^d≤2^n := by
   exact_mod_cast hn
 
 /-- Large primes absorb all divisor multiplicities. Only a fixed finite set of small primes contributes a constant. -/
-private theorem divisorBound : ∃ C:ℕ,∀ t:ℕ,0<t → t.divisors.card^32≤C*t := by
-  obtain ⟨N,hN⟩ := Filter.eventually_atTop.mp (polyPow (2^32) 32)
+private theorem q61 : ∃ C:ℕ,∀ t:ℕ,0<t → t.divisors.card^32≤C*t := by
+  obtain ⟨N,hN⟩ := Filter.eventually_atTop.mp (q73 (2^32) 32)
   let A := (N+2)^32
   let B : ℕ := 2^32
   have apos : 0<A := by dsimp [A]; positivity
@@ -1326,55 +1326,55 @@ private theorem divisorBound : ∃ C:ℕ,∀ t:ℕ,0<t → t.divisors.card^32≤
     simp [←Finset.prod_filter]
   rw [cut]; exact Nat.pow_le_pow_right (by omega) small
 
-private noncomputable def pair {m q:ℕ} (w:Fin (m+1)→Fin q) : ℕ×ℕ :=
-  ((K (word w)).natAbs,(K (tail (word w))).natAbs)
-private theorem pairInj {m q:ℕ} : Function.Injective (pair (m:=m) (q:=q)) := by
+private noncomputable def q83 {m q:ℕ} (w:Fin (m+1)→Fin q) : ℕ×ℕ :=
+  ((K (q35 w)).natAbs,(K (q24 (q35 w))).natAbs)
+private theorem q81 {m q:ℕ} : Function.Injective (q83 (m:=m) (q:=q)) := by
   intro w v eq
   have a := congrArg Prod.fst eq; have b := congrArg Prod.snd eq
-  have wh (i) : 3≤word w i := by simp [word]
-  have vh (i) : 3≤word v i := by simp [word]
-  have wp := Kstrict (word w) wh; have vp := Kstrict (word v) vh
+  have wh (i) : 3≤q35 w i := by simp [q35]
+  have vh (i) : 3≤q35 v i := by simp [q35]
+  have wp := q49 (q35 w) wh; have vp := q49 (q35 v) vh
   have recov {x y:ℤ} (hx:0<x) (hy:0<y) (eq:x.natAbs=y.natAbs) : x=y := by
     have hh := congrArg (fun a:ℕ=>(a:ℤ)) eq
     simpa [Int.natCast_natAbs,abs_of_pos hx,abs_of_pos hy] using hh
-  have E := decode (word w) (word v) wh vh (recov (by omega) (by omega) a) (recov wp.1 vp.1 b)
-  funext i; apply Fin.ext; have h := congrFun E i; dsimp [word] at h; omega
+  have E := q85 (q35 w) (q35 v) wh vh (recov (by omega) (by omega) a) (recov wp.1 vp.1 b)
+  funext i; apply Fin.ext; have h := congrFun E i; dsimp [q35] at h; omega
 
-private theorem finiteA (n:ℕ) : (OMA.S_mo_100816.A n).Finite := by
+private theorem q82 (n:ℕ) : (OMA.S_mo_100816.A n).Finite := by
   apply (Set.finite_range (OMA.S_mo_100816.spanningTreeCount (n:=n))).subset
   rintro x ⟨G,_,rfl⟩; exact ⟨G,rfl⟩
 
-/-- A tree count has at most the square of its divisor count many words because the two decoded continuants both divide it. -/
-private theorem countWords {m q a n:ℕ} (hq:2≤q) (ha:q+2≤a) (hn:n=4*m+3+a) :
+/-- A tree q41 has at most the square of its divisor q41 many words because the two decoded continuants both divide it. -/
+private theorem q70 {m q a n:ℕ} (hq:2≤q) (ha:q+2≤a) (hn:n=4*m+3+a) :
     ∃ t:ℕ,0<t ∧ t≤(q+2)^(4*m+2)*n^a ∧
       q^(m+1)≤(OMA.S_mo_100816.A n).ncard*t.divisors.card^2 := by
   classical
   let W := Fin (m+1)→Fin q
-  let f (w:W) := total w ha
+  let f (w:W) := q53 w ha
   let V := Finset.univ.image f
   have mem (w:W) : f w∈V := Finset.mem_image_of_mem _ (Finset.mem_univ _)
   let z : W := fun _=>⟨0,by omega⟩
   obtain ⟨t,ht,largest⟩ := V.exists_max_image (fun x=>x.divisors.card) ⟨f z,mem z⟩
   obtain ⟨v,_,rfl⟩ := Finset.mem_image.mp ht
-  have prop := properties v ha hn
+  have prop := q27 v ha hn
   refine ⟨f v,prop.2.1,prop.2.2.2.2,?_⟩
   let encode (w:W) : Σ i:V, (↑i.val.divisors × ↑i.val.divisors) :=
-    ⟨⟨f w,mem w⟩,⟨(pair w).1,Nat.mem_divisors.mpr ⟨(properties w ha hn).2.2.1,(properties w ha hn).2.1.ne'⟩⟩,
-      ⟨(pair w).2,Nat.mem_divisors.mpr ⟨(properties w ha hn).2.2.2.1,(properties w ha hn).2.1.ne'⟩⟩⟩
+    ⟨⟨f w,mem w⟩,⟨(q83 w).1,Nat.mem_divisors.mpr ⟨(q27 w ha hn).2.2.1,(q27 w ha hn).2.1.ne'⟩⟩,
+      ⟨(q83 w).2,Nat.mem_divisors.mpr ⟨(q27 w ha hn).2.2.2.1,(q27 w ha hn).2.1.ne'⟩⟩⟩
   have inject : Function.Injective encode := by
     intro w u he
-    exact pairInj (congrArg (fun t:Σ i:V, (↑i.val.divisors × ↑i.val.divisors)=> (t.2.1.val,t.2.2.val)) he)
+    exact q81 (congrArg (fun t:Σ i:V, (↑i.val.divisors × ↑i.val.divisors)=> (t.2.1.val,t.2.2.val)) he)
   have h := Fintype.card_le_of_injective encode inject
   simp only [W,Fintype.card_pi,Finset.prod_const,Finset.card_univ,Fintype.card_fin,Fintype.card_sigma,Fintype.card_prod,Fintype.card_coe] at h
   have vsize : V.card≤(OMA.S_mo_100816.A n).ncard := by
-    rw [←Set.ncard_coe_finset]; apply Set.ncard_le_ncard _ (finiteA n)
-    rintro x hx; obtain ⟨w,_,rfl⟩ := Finset.mem_image.mp hx; exact (properties w ha hn).1
+    rw [←Set.ncard_coe_finset]; apply Set.ncard_le_ncard _ (q82 n)
+    rintro x hx; obtain ⟨w,_,rfl⟩ := Finset.mem_image.mp hx; exact (q27 w ha hn).1
   calc
     _ ≤ _ := h
     _ ≤ ∑_:V,(f v).divisors.card^2 := Finset.sum_le_sum fun u _=>by
       rw [sq]; exact Nat.mul_le_mul (largest _ u.property) (largest _ u.property)
     _ ≤ _ := by simpa using Nat.mul_le_mul_right ((f v).divisors.card^2) vsize
-private theorem spectrumLower (C m q a n t:ℕ) (hq:2≤q) (ht:0<t)
+private theorem q57 (C m q a n t:ℕ) (hq:2≤q) (ht:0<t)
     (div:t.divisors.card^32≤C*t)
     (bound:t≤(q+2)^(4*m+2)*n^a)
     (counted:q^(m+1)≤(OMA.S_mo_100816.A n).ncard*t.divisors.card^2) :
@@ -1395,11 +1395,11 @@ private theorem spectrumLower (C m q a n t:ℕ) (hq:2≤q) (ht:0<t)
       Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.mul_le_mul_left _ bp) _)
     _ = _ := by rw [mul_pow,mul_pow,expq,expn]; ring
 
-private theorem eventuallyLarge (k:ℕ) : ∀ᶠ n:ℕ in atTop,(k+1)^n≤(OMA.S_mo_100816.A n).ncard := by
-  obtain ⟨C,hC⟩ := divisorBound
+private theorem q52 (k:ℕ) : ∀ᶠ n:ℕ in atTop,(k+1)^n≤(OMA.S_mo_100816.A n).ncard := by
+  obtain ⟨C,hC⟩ := q61
   let q := 2*(k+1)^32
   have hq : 2≤q := by dsimp [q]; have := Nat.one_le_pow 32 (k+1) (by omega); omega
-  filter_upwards [polyPow (C^2) (2*(q+5)),Filter.eventually_ge_atTop (4*(q+6)+q+5)] with n poly large
+  filter_upwards [q73 (C^2) (2*(q+5)),Filter.eventually_ge_atTop (4*(q+6)+q+5)] with n poly large
   let m := (n-q-5)/4
   let a := n-(4*m+3)
   have hn : n=4*m+3+a := by dsimp [a,m]; omega
@@ -1407,8 +1407,8 @@ private theorem eventuallyLarge (k:ℕ) : ∀ᶠ n:ℕ in atTop,(k+1)^n≤(OMA.S
   have amax : a≤q+5 := by dsimp [a,m]; omega
   have mlarge : q+5≤ m := by dsimp [m]; omega
   have nl : n≤16*m+24 := by omega
-  obtain ⟨t,ht,bt,cnt⟩ := countWords (m:=m) hq ha hn
-  have h := spectrumLower C m q a n t hq ht (hC t ht) bt cnt
+  obtain ⟨t,ht,bt,cnt⟩ := q70 (m:=m) hq ha hn
+  have h := q57 C m q a n t hq ht (hC t ht) bt cnt
   have en : C^2*n^(2*a)≤2^n :=
     (Nat.mul_le_mul_left _ (Nat.pow_le_pow_right (by omega) (by omega :2*a≤2*(q+5)))).trans poly
   have htop : q^n≤(OMA.S_mo_100816.A n).ncard^32*2^n :=
@@ -1426,6 +1426,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_100816.main := by
   have less := isLittleO_pow_pow_of_lt_left (show 0≤(k:ℝ) by positivity) (show (k:ℝ)<(k+1:ℝ) by linarith)
   apply less.trans_isBigO
   apply IsBigO.of_norm_eventuallyLE
-  filter_upwards [eventuallyLarge k] with n hn
+  filter_upwards [q52 k] with n hn
   simp only [Real.norm_eq_abs,abs_of_nonneg (by positivity : 0≤(k+1:ℝ)^n)]
   exact_mod_cast hn

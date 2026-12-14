@@ -1,113 +1,112 @@
 import OMAStatements.S_mo_72411
 import Mathlib
 
-namespace OMA.S_mo_72411.Proof
+open Finset
 
-open OMA.S_mo_72411
-
-/-- Erdős–Szekeres: a set of at least `C(i+j, i)` vertices contains an `(i+1)`-clique of `G` or
-an `(j+1)`-clique of the complement. -/
-lemma ramsey : ∀ k : ℕ, ∀ i j : ℕ, i + j = k → ∀ {V : Type} [DecidableEq V]
-    (G : SimpleGraph V) (S : Finset V), (i + j).choose i ≤ S.card →
-    (∃ t ⊆ S, G.IsNClique (i + 1) t) ∨ (∃ t ⊆ S, Gᶜ.IsNClique (j + 1) t) := by
-  intro k
-  induction k with
+theorem OMA.ramsey {V : Type} [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj] :
+    ∀ i j : ℕ, ∀ S : Finset V, (i + j).choose i ≤ S.card →
+      (∃ s ⊆ S, G.IsNClique (i + 1) s) ∨ (∃ t ⊆ S, Gᶜ.IsNClique (j + 1) t) := by
+  have base : ∀ S : Finset V, 1 ≤ S.card → ∀ H : SimpleGraph V, ∃ s ⊆ S, H.IsNClique 1 s := by
+    intro S hS H
+    obtain ⟨v, hv⟩ := Finset.card_pos.mp hS
+    refine ⟨{v}, by simpa using hv, ?_⟩
+    rw [SimpleGraph.isNClique_iff]
+    simp
+  intro i
+  induction i with
   | zero =>
-    intro i j hij V _ G S hS
-    obtain ⟨rfl, rfl⟩ : i = 0 ∧ j = 0 := by omega
-    obtain ⟨v, hv⟩ : S.Nonempty := Finset.card_pos.1 (by simpa using hS)
-    exact Or.inl ⟨{v}, by simpa using hv, SimpleGraph.isNClique_one.2 ⟨v, rfl⟩⟩
-  | succ k ih =>
-    intro i j hij V _ G S hS
-    classical
-    rcases i with _ | i
-    · obtain ⟨v, hv⟩ : S.Nonempty := Finset.card_pos.1 (by simpa using hS)
-      exact Or.inl ⟨{v}, by simpa using hv, SimpleGraph.isNClique_one.2 ⟨v, rfl⟩⟩
-    rcases j with _ | j
-    · obtain ⟨v, hv⟩ : S.Nonempty := Finset.card_pos.1 (by simpa using hS)
-      exact Or.inr ⟨{v}, by simpa using hv, SimpleGraph.isNClique_one.2 ⟨v, rfl⟩⟩
-    have hpos : 0 < (i + 1 + (j + 1)).choose (i + 1) := Nat.choose_pos (by omega)
-    obtain ⟨v, hv⟩ : S.Nonempty := Finset.card_pos.1 (lt_of_lt_of_le hpos hS)
-    set N := (S.erase v).filter (G.Adj v) with hNdef
-    set M := (S.erase v).filter (fun w => ¬ G.Adj v w) with hMdef
-    have hNM : N.card + M.card = S.card - 1 := by
-      rw [hNdef, hMdef, Finset.card_filter_add_card_filter_not,
-        Finset.card_erase_of_mem hv]
-    have hpas : (i + 1 + (j + 1)).choose (i + 1) =
-        (i + (j + 1)).choose i + (i + 1 + j).choose (i + 1) := by
-      rw [show i + 1 + (j + 1) = (i + j + 1) + 1 by ring, Nat.choose_succ_succ,
-        show i + (j + 1) = i + j + 1 by ring, show i + 1 + j = i + j + 1 by ring]
-    have hNS : N ⊆ S := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
-    have hMS : M ⊆ S := (Finset.filter_subset _ _).trans (Finset.erase_subset _ _)
-    by_cases hN : (i + (j + 1)).choose i ≤ N.card
-    · rcases ih i (j + 1) (by omega) G N hN with ⟨t, htN, ht⟩ | ⟨t, htN, ht⟩
-      · left
-        refine ⟨insert v t, Finset.insert_subset hv (htN.trans hNS), ht.insert ?_⟩
-        intro b hb
-        have := htN hb
-        rw [hNdef, Finset.mem_filter] at this
-        exact this.2
-      · exact Or.inr ⟨t, htN.trans hNS, ht⟩
-    · have hM : (i + 1 + j).choose (i + 1) ≤ M.card := by omega
-      rcases ih (i + 1) j (by omega) G M hM with ⟨t, htM, ht⟩ | ⟨t, htM, ht⟩
-      · exact Or.inl ⟨t, htM.trans hMS, ht⟩
-      · right
-        refine ⟨insert v t, Finset.insert_subset hv (htM.trans hMS), ht.insert ?_⟩
-        intro b hb
-        have := htM hb
-        rw [hMdef, Finset.mem_filter, Finset.mem_erase] at this
-        rw [SimpleGraph.compl_adj]
-        exact ⟨this.1.1.symm, this.2⟩
+    intro j S hS
+    left
+    exact base S (by simpa using hS) G
+  | succ i ihi =>
+    intro j
+    induction j with
+    | zero =>
+      intro S hS
+      right
+      exact base S (by simpa using hS) Gᶜ
+    | succ j ihj =>
+      intro S hS
+      have hch : (i + 1 + (j + 1)).choose (i + 1)
+          = (i + (j + 1)).choose i + (i + 1 + j).choose (i + 1) := by
+        have : i + 1 + (j + 1) = (i + (j + 1)) + 1 := by ring
+        rw [this, Nat.choose_succ_succ]
+        congr 2
+        ring
+      have hpos : 0 < (i + (j + 1)).choose i := Nat.choose_pos (by omega)
+      have hpos2 : 0 < (i + 1 + j).choose (i + 1) := Nat.choose_pos (by omega)
+      have hSpos : 0 < S.card := by omega
+      obtain ⟨v, hv⟩ := Finset.card_pos.mp hSpos
+      have hsplit : ((S.erase v).filter (fun w => G.Adj v w)).card
+          + ((S.erase v).filter (fun w => ¬ G.Adj v w)).card = S.card - 1 := by
+        rw [Finset.card_filter_add_card_filter_not, Finset.card_erase_of_mem hv]
+      by_cases hN : (i + (j + 1)).choose i ≤ ((S.erase v).filter (fun w => G.Adj v w)).card
+      · rcases ihi (j + 1) _ hN with ⟨s, hs, hc⟩ | ⟨t, ht, hc⟩
+        · left
+          refine ⟨insert v s, ?_, hc.insert ?_⟩
+          · intro x hx
+            rcases Finset.mem_insert.mp hx with rfl | hx
+            · exact hv
+            · exact Finset.mem_of_mem_erase (Finset.mem_of_mem_filter _ (hs hx))
+          · intro b hb
+            exact (Finset.mem_filter.mp (hs hb)).2
+        · right
+          refine ⟨t, ?_, hc⟩
+          intro x hx
+          exact Finset.mem_of_mem_erase (Finset.mem_of_mem_filter _ (ht hx))
+      · have hM : (i + 1 + j).choose (i + 1)
+            ≤ ((S.erase v).filter (fun w => ¬ G.Adj v w)).card := by omega
+        rcases ihj _ hM with ⟨s, hs, hc⟩ | ⟨t, ht, hc⟩
+        · left
+          refine ⟨s, ?_, hc⟩
+          intro x hx
+          exact Finset.mem_of_mem_erase (Finset.mem_of_mem_filter _ (hs hx))
+        · right
+          refine ⟨insert v t, ?_, hc.insert ?_⟩
+          · intro x hx
+            rcases Finset.mem_insert.mp hx with rfl | hx
+            · exact hv
+            · exact Finset.mem_of_mem_erase (Finset.mem_of_mem_filter _ (ht hx))
+          · intro b hb
+            have h1 := Finset.mem_filter.mp (ht hb)
+            rw [SimpleGraph.compl_adj]
+            exact ⟨(Finset.ne_of_mem_erase h1.1).symm, h1.2⟩
 
-lemma count_le (i j m : ℕ) : count i j m ≤ 2 ^ (m.choose 2) := by
+theorem OMA.countZero (i j n : ℕ) (hn : (i + j).choose i ≤ n) :
+    OMA.S_mo_72411.count i j n = 0 := by
   classical
-  rw [count, ← Nat.card_coe_set_eq]
-  let f : {G : SimpleGraph (Fin m) |
-      (∃ s, G.IsNClique i s) ∧ G.CliqueFree (i + 1) ∧
-        (∃ t, Gᶜ.IsNClique j t) ∧ Gᶜ.CliqueFree (j + 1)} →
-      Finset {e : Sym2 (Fin m) // ¬ e.IsDiag} :=
-    fun G => Finset.univ.filter (fun e => e.1 ∈ G.1.edgeSet)
-  have hf : Function.Injective f := by
-    intro G₁ G₂ h
-    apply Subtype.ext
-    rw [← SimpleGraph.edgeSet_inj]
-    ext e
-    constructor
-    · intro he
-      have hmem : (⟨e, G₁.1.not_isDiag_of_mem_edgeSet he⟩ :
-          {e : Sym2 (Fin m) // ¬ e.IsDiag}) ∈ f G₁ := by simp [f, he]
-      rw [h] at hmem
-      simpa [f] using hmem
-    · intro he
-      have hmem : (⟨e, G₂.1.not_isDiag_of_mem_edgeSet he⟩ :
-          {e : Sym2 (Fin m) // ¬ e.IsDiag}) ∈ f G₂ := by simp [f, he]
-      rw [← h] at hmem
-      simpa [f] using hmem
-  calc _ ≤ Nat.card (Finset {e : Sym2 (Fin m) // ¬ e.IsDiag}) :=
-        Nat.card_le_card_of_injective f hf
-    _ = 2 ^ (m.choose 2) := by
-        rw [Nat.card_eq_fintype_card, Fintype.card_finset, Sym2.card_subtype_not_diag,
-          Fintype.card_fin]
+  unfold OMA.S_mo_72411.count
+  rw [Set.ncard_eq_zero]
+  ext G
+  simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+  rintro ⟨-, h2, -, h4⟩
+  rcases OMA.ramsey G i j Finset.univ (by simpa using hn) with ⟨s, -, hc⟩ | ⟨t, -, hc⟩
+  · exact h2 s hc
+  · exact h4 t hc
 
-end OMA.S_mo_72411.Proof
+theorem OMA.countLe (i j n : ℕ) : OMA.S_mo_72411.count i j n ≤ 2 ^ n.choose 2 := by
+  classical
+  unfold OMA.S_mo_72411.count
+  refine (Set.ncard_le_card _).trans ?_
+  rw [Nat.card_eq_fintype_card]
+  have h := Finset.card_le_card_of_injOn (s := (Finset.univ : Finset (SimpleGraph (Fin n))))
+    (t := ((⊤ : SimpleGraph (Fin n)).edgeFinset).powerset) (fun G => G.edgeFinset)
+    (by
+      intro G _
+      simp only [Finset.mem_coe, Finset.mem_powerset]
+      exact SimpleGraph.edgeFinset_mono le_top)
+    (by
+      intro G _ H _ h
+      exact SimpleGraph.edgeFinset_inj.mp h)
+  rw [Finset.card_powerset, SimpleGraph.card_edgeFinset_top_eq_card_choose_two] at h
+  simpa using h
 
-open OMA.S_mo_72411 OMA.S_mo_72411.Proof in
 theorem OMA.solution : type_of% @OMA.S_mo_72411.main := by
   intro i j
-  dsimp only
-  have hzero : ∀ n ≥ (i + j).choose i, count i j n = 0 := by
-    intro n hn
-    rw [count, Set.ncard_eq_zero]
-    ext G
-    simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-    rintro ⟨-, hG1, -, hG2⟩
-    rcases ramsey (i + j) i j rfl G Finset.univ (by simpa using hn) with
-      ⟨t, -, ht⟩ | ⟨t, -, ht⟩
-    · exact hG1 t ht
-    · exact hG2 t ht
-  refine ⟨hzero, ?_⟩
+  refine ⟨fun n hn => OMA.countZero i j n hn, ?_⟩
   rw [tsum_eq_sum (s := Finset.range ((i + j).choose i - 1))]
-  · exact Finset.sum_le_sum fun n _ => count_le i j (n + 1)
+  · exact Finset.sum_le_sum fun n _ => OMA.countLe i j (n + 1)
   · intro n hn
+    apply OMA.countZero
     simp only [Finset.mem_range, not_lt] at hn
-    exact hzero (n + 1) (by omega)
+    omega

@@ -1,10 +1,11 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H4_R1_H2_R2_H2_R3
-import Mathlib
+-- adapted from proofs/Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R3.H2.R3.H3.R1.H1.R3.H1.lean (merged on main; its author is not shown on the site page)
+
+-- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R3.H2.R3.H3.R1.H1.R3.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H4.R3.H2.R3.H3.R1.H1.R3
+-- Credit: @ProprietorIvan
+-- H1 := ∀ n : ℕ, 0 < n → 2 ^ padicValNat 2 n ∣ n ∧ 2 ^ padicValNat 2 n ≤ n
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H4_R1_H2_R2_H2_R3.H1 := by
   intro n hn
-  have hfac : padicValNat 2 n = n.factorization 2 := (Nat.factorization_def n Nat.prime_two).symm
-  have hdvd : 2 ^ padicValNat 2 n ∣ n := by
-    rw [hfac]
-    exact (Nat.prime_two.pow_dvd_iff_le_factorization (Nat.pos_iff_ne_zero.mp hn)).mpr le_rfl
-  exact ⟨hdvd, Nat.le_of_dvd hn hdvd⟩
+  exact ⟨pow_padicValNat_dvd, Nat.le_of_dvd hn pow_padicValNat_dvd⟩
+

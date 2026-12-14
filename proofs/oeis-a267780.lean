@@ -24,7 +24,7 @@ lemma G (m : ℕ) : ∑ k ∈ range (m + 1), (2 : ℤ) ^ (m - k) = 2 ^ (m + 1) -
 lemma K (n : ℕ) (hn : 0 < n) : (a n : ℤ) = 2 * 4 ^ n - 5 - 2 * (-1) ^ n := by
   unfold a
   push_cast
-  simp only [S, decide_eq_true_eq]
+  simp_all [S]
   have hp : ((-1 : ℤ) ^ n = 1 ∧ n % 2 = 0) ∨ ((-1 : ℤ) ^ n = -1 ∧ n % 2 = 1) := by
     rcases Nat.even_or_odd n with h | h
     · exact .inl ⟨h.neg_one_pow, Nat.even_iff.mp h⟩
@@ -36,20 +36,19 @@ lemma K (n : ℕ) (hn : 0 < n) : (a n : ℤ) = 2 * 4 ^ n - 5 - 2 * (-1) ^ n := b
         first | omega | (rw [show 2 * n - k = 1 by omega]; norm_num) | (rw [show 2 * n - k = 2 by omega]; norm_num) | ring,
     sum_sub_distrib, sum_sub_distrib, G, sum_ite_eq', sum_ite_eq', if_pos (by rw [mem_range]; omega),
     if_pos (by rw [mem_range]; omega), pow_succ, pow_mul]
-  norm_num <;> ring
+  ring_nf
 
 lemma R (n : ℕ) (hn : 3 < n) : (a n : ℤ) = 4 * a (n - 1) + a (n - 2) - 4 * a (n - 3) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
   have := K (m + 4) (by omega); have := K (m + 3) (by omega); have := K (m + 2) (by omega)
   have := K (m + 1) (by omega)
-  simp only [pow_add, show m + 4 - 1 = m + 3 by omega, show m + 4 - 2 = m + 2 by omega,
-    show m + 4 - 3 = m + 1 by omega] at *
+  show (a (m + 4) : ℤ) = 4 * a (m + 3) + a (m + 2) - 4 * a (m + 1)
+  simp only [pow_add] at *
   push_cast at *
   linarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a267780.main := by
   refine ⟨R, ?_⟩
-  have v : a 0 = 1 ∧ a 1 = 5 ∧ a 2 = 25 ∧ a 3 = 125 := by decide
   set F := mk fun n => (a n : ℤ)
   rw [show F * ((1 - X) * (1 + X) * (1 - 4 * X)) = F - (4 : ℤ) • (F * X ^ 1) - F * X ^ 2 +
       (4 : ℤ) • (F * X ^ 3) by simp only [zsmul_eq_mul]; push_cast; ring,
@@ -58,6 +57,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267780.main := by
   ext n
   simp only [map_add, map_sub, map_zsmul, coeff_mul_X_pow', F, coeff_mk, coeff_X_pow, smul_eq_mul]
   rcases Nat.lt_or_ge n 4 with h | h
-  · interval_cases n <;> simp [v.1, v.2.1, v.2.2.1, v.2.2.2]
+  · interval_cases n <;> decide
   · have := R n (by omega)
     split_ifs <;> first | omega | linarith
+

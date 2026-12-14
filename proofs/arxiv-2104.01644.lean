@@ -15,7 +15,7 @@ reversion identity in Proposition 9.
 Here the revert coefficients are identified by formal Lagrange inversion.
 Separate changes of variables and a Schur complement relate the two
 determinants. A change of parameter expresses the common kernel in terms of a
-beta moment determinant, which is evaluated by elimination and the product
+q10 moment determinant, which is evaluated by elimination and the product
 formula for the Robbins numbers.
 -/
 
@@ -28,39 +28,39 @@ variable {R : Type*} [CommRing R]
 
 noncomputable def xy (i j : ℕ) : Fin 2 →₀ ℕ := Finsupp.single 0 i + Finsupp.single 1 j
 
-@[simp] theorem xy_zero (i j : ℕ) : xy i j 0 = i := by simp [xy]
+@[simp] theorem q83 (i j : ℕ) : xy i j 0 = i := by simp [xy]
 @[simp] theorem xy_one (i j : ℕ) : xy i j 1 = j := by simp [xy]
 
-theorem xy_repr (e : Fin 2 →₀ ℕ) : xy (e 0) (e 1) = e := by
+theorem q38 (e : Fin 2 →₀ ℕ) : xy (e 0) (e 1) = e := by
   ext r
   fin_cases r <;> simp
 
-noncomputable def indices : (ℕ × ℕ) ≃ (Fin 2 →₀ ℕ) where
+noncomputable def q84 : (ℕ × ℕ) ≃ (Fin 2 →₀ ℕ) where
   toFun a := xy a.1 a.2
   invFun e := (e 0, e 1)
   left_inv a := by simp
-  right_inv := xy_repr
+  right_inv := q38
 
-noncomputable def axis (r : Fin 2) : PowerSeries R →ₐ[R] MvPowerSeries (Fin 2) R :=
+noncomputable def q1 (r : Fin 2) : PowerSeries R →ₐ[R] MvPowerSeries (Fin 2) R :=
   PowerSeries.substAlgHom (PowerSeries.HasSubst.X r)
 
-theorem axis_coeff (r : Fin 2) (f : PowerSeries R) (e : Fin 2 →₀ ℕ) :
-    MvPowerSeries.coeff e (axis r f) =
+theorem q9 (r : Fin 2) (f : PowerSeries R) (e : Fin 2 →₀ ℕ) :
+    MvPowerSeries.coeff e (q1 r f) =
       if e = Finsupp.single r (e r) then PowerSeries.coeff (e r) f else 0 := by
-  rw [axis, PowerSeries.coe_substAlgHom, PowerSeries.coeff_subst_single]
+  rw [q1, PowerSeries.coe_substAlgHom, PowerSeries.coeff_subst_single]
 
 /-- Two separate univariate coordinate factors have outer-product coefficients. -/
-theorem axes_coeff (f g : PowerSeries R) (i j : ℕ) :
-    MvPowerSeries.coeff (xy i j) (axis 0 f*axis 1 g) =
+theorem q34 (f g : PowerSeries R) (i j : ℕ) :
+    MvPowerSeries.coeff (xy i j) (q1 0 f*q1 1 g) =
       PowerSeries.coeff i f * PowerSeries.coeff j g := by
   classical
   rw [MvPowerSeries.coeff_mul]
   rw [Finset.sum_eq_single_of_mem (Finsupp.single 0 i, Finsupp.single 1 j)
     (by simp [xy])]
-  · simp [axis_coeff]
+  · simp [q9]
   · rintro ⟨a,b⟩ hab ne
     have hab : a+b=xy i j := by simpa using hab
-    rw [axis_coeff, axis_coeff]
+    rw [q9, q9]
     split_ifs with ha hb
     · exfalso
       change a = Finsupp.single 0 (a 0) at ha
@@ -74,24 +74,24 @@ theorem axes_coeff (f g : PowerSeries R) (i j : ℕ) :
       exact Prod.ext (ha.trans (congrArg _ hi)) (hb.trans (congrArg _ hj))
     all_goals simp
 
-noncomputable def replacements (U V : PowerSeries R) (r : Fin 2) : MvPowerSeries (Fin 2) R :=
-  if r = 0 then axis 0 U else axis 1 V
+noncomputable def q0 (U V : PowerSeries R) (r : Fin 2) : MvPowerSeries (Fin 2) R :=
+  if r = 0 then q1 0 U else q1 1 V
 
-theorem replacements_ok {U V : PowerSeries R} (hU : PowerSeries.constantCoeff U = 0)
-    (hV : PowerSeries.constantCoeff V = 0) : MvPowerSeries.HasSubst (replacements U V) := by
+theorem q3 {U V : PowerSeries R} (hU : PowerSeries.constantCoeff U = 0)
+    (hV : PowerSeries.constantCoeff V = 0) : MvPowerSeries.HasSubst (q0 U V) := by
   apply MvPowerSeries.hasSubst_of_constantCoeff_nilpotent
   intro r
   have h (s : Fin 2) (f : PowerSeries R) :
-      MvPowerSeries.constantCoeff (axis s f) = PowerSeries.constantCoeff f := by
-    rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, axis_coeff]
+      MvPowerSeries.constantCoeff (q1 s f) = PowerSeries.constantCoeff f := by
+    rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, q9]
     simp [PowerSeries.coeff_zero_eq_constantCoeff]
-  fin_cases r <;> simp [replacements, h, hU, hV]
+  fin_cases r <;> simp [q0, h, hU, hV]
 
-theorem term_coeff (U V : PowerSeries R) (i j : ℕ) (e : Fin 2 →₀ ℕ) :
-    MvPowerSeries.coeff (xy i j) (e.prod fun r k => (replacements U V r)^k) =
+theorem q67 (U V : PowerSeries R) (i j : ℕ) (e : Fin 2 →₀ ℕ) :
+    MvPowerSeries.coeff (xy i j) (e.prod fun r k => (q0 U V r)^k) =
       PowerSeries.coeff i (U^(e 0)) * PowerSeries.coeff j (V^(e 1)) := by
   rw [Finsupp.prod_fintype _ _ (by simp), Fin.prod_univ_two]
-  simpa [replacements, map_pow] using axes_coeff (U^(e 0)) (V^(e 1)) i j
+  simpa [q0, map_pow] using q34 (U^(e 0)) (V^(e 1)) i j
 
 end BarryRiordan
 end
@@ -104,47 +104,45 @@ namespace BarryMobius
 open PowerSeries BarryRiordan
 
 noncomputable def b : ℂ := (1 + Complex.I * (Real.sqrt 3 : ℂ))/2
-noncomputable def slope : ℂ := 3*(2*b-1)
+noncomputable def q51 : ℂ := 3*(2*b-1)
 
-theorem b_relation : b^2-b+1=0 := by
+theorem q35 : b^2-b+1=0 := by
   have sr : (Real.sqrt 3 : ℂ)^2=3 := by exact_mod_cast Real.sq_sqrt (by norm_num : (0:ℝ)≤3)
   dsimp [b]
   have hi := Complex.I_sq
   linear_combination ((Real.sqrt 3 : ℂ)^2/4)*hi - sr/4
 
-theorem slope_sq : slope^2 = -27 := by
-  dsimp [slope]
-  linear_combination 36*b_relation
-
-theorem slope_ne : slope≠0 := by intro h; have := slope_sq; norm_num [h] at this
+theorem q77 : q51^2 = -27 := by
+  dsimp [q51]
+  linear_combination 36*q35
 
 noncomputable def d : PowerSeries ℂ := 1-C b*X
 noncomputable def m : PowerSeries ℂ := 1-C (1-b)*X
 noncomputable def U : PowerSeries ℂ := m*d⁻¹
 noncomputable def V : PowerSeries ℂ := U^3-1
 
-@[simp] theorem d_zero : constantCoeff d=1 := by simp [d]
+@[simp] theorem q68 : constantCoeff d=1 := by simp [d]
 @[simp] theorem m_zero : constantCoeff m=1 := by simp [m]
 
 theorem U_d : U*d=m := by
   simp only [U,mul_assoc,PowerSeries.inv_mul_cancel d (by simp),mul_one]
 
-@[simp] theorem U_zero : constantCoeff U = 1 := by
-  simpa only [map_mul,d_zero,m_zero,mul_one] using congrArg constantCoeff U_d
+@[simp] theorem q69 : constantCoeff U = 1 := by
+  simpa only [map_mul,q68,m_zero,mul_one] using congrArg constantCoeff U_d
 
 @[simp] theorem V_zero : constantCoeff V = 0 := by simp [V]
 
-theorem U_linear : coeff 1 U=2*b-1 := by
+theorem q78 : coeff 1 U=2*b-1 := by
   have h := congrArg (coeff (R:=ℂ) 1) U_d
-  simp only [coeff_one_mul, U_zero, d_zero, mul_one] at h
+  simp only [coeff_one_mul, q69, q68, mul_one] at h
   simp [d,m,coeff_one] at h
   linear_combination h
 
-theorem V_linear : coeff 1 V=slope := by
-  simp [V,coeff_one_pow,U_linear,coeff_one,slope]
+theorem q79 : coeff 1 V=q51 := by
+  simp [V,coeff_one_pow,q78,coeff_one,q51]
 
 /-- A cleared polynomial identity for the cubic divided difference. -/
-theorem mobius_cleared {R : Type*} [CommRing R] (z x y : R) (hz : z^2-z+1=0) :
+theorem q52 {R : Type*} [CommRing R] (z x y : R) (hz : z^2-z+1=0) :
     ((1-(1-z)*x)*(1-z*y))^2+
     ((1-(1-z)*x)*(1-z*y))*((1-(1-z)*y)*(1-z*x))+
     ((1-(1-z)*y)*(1-z*x))^2=3*(1-x+x*y)*(1-y+x*y) := by
@@ -156,26 +154,26 @@ noncomputable def denominator {R : Type*} [CommRing R] : MvPowerSeries (Fin 2) R
   let y := MvPowerSeries.X (R:=R) (1:Fin 2)
   (1-x+x*y)*(1-y+x*y)
 
-theorem axis_C (i : Fin 2) (z : ℂ) : axis i (C z)=MvPowerSeries.C z := by
-  exact (axis i).commutes z
+theorem q87 (i : Fin 2) (z : ℂ) : q1 i (C z)=MvPowerSeries.C z := by
+  exact (q1 i).commutes z
 
-theorem axis_X (i : Fin 2) : axis (R:=ℂ) i X=MvPowerSeries.X i := by
-  rw [axis, coe_substAlgHom, subst_X (HasSubst.X i)]
+theorem q70 (i : Fin 2) : q1 (R:=ℂ) i X=MvPowerSeries.X i := by
+  rw [q1, coe_substAlgHom, subst_X (HasSubst.X i)]
 
-theorem quartic :
-    ((axis 0 U)^2+(axis 0 U)*(axis 1 U)+(axis 1 U)^2)*
-        ((axis 0 d)^2*(axis 1 d)^2)=3*denominator := by
+theorem q85 :
+    ((q1 0 U)^2+(q1 0 U)*(q1 1 U)+(q1 1 U)^2)*
+        ((q1 0 d)^2*(q1 1 d)^2)=3*denominator := by
   let x := MvPowerSeries.X (R:=ℂ) (0:Fin 2)
   let y := MvPowerSeries.X (R:=ℂ) (1:Fin 2)
   let z : MvPowerSeries (Fin 2) ℂ := MvPowerSeries.C b
   have hz : z^2-z+1=0 := by
     simpa only [map_add,map_sub,map_pow,map_one,map_zero] using
-      congrArg (MvPowerSeries.C (σ:=Fin 2)) b_relation
-  have ht := mobius_cleared z x y hz
-  have ht' : ((axis 0 m)*(axis 1 d))^2+((axis 0 m)*(axis 1 d))*((axis 1 m)*(axis 0 d))+
-      ((axis 1 m)*(axis 0 d))^2=3*denominator := by
-    simpa only [m,d,denominator,map_sub,map_mul,map_one,axis_X,axis_C,mul_assoc] using! ht
-  have ax (i : Fin 2) : axis i U*axis i d=axis i m := by rw [←map_mul,U_d]
+      congrArg (MvPowerSeries.C (σ:=Fin 2)) q35
+  have ht := q52 z x y hz
+  have ht' : ((q1 0 m)*(q1 1 d))^2+((q1 0 m)*(q1 1 d))*((q1 1 m)*(q1 0 d))+
+      ((q1 1 m)*(q1 0 d))^2=3*denominator := by
+    simpa only [m,d,denominator,map_sub,map_mul,map_one,q70,q87,mul_assoc] using! ht
+  have ax (i : Fin 2) : q1 i U*q1 i d=q1 i m := by rw [←map_mul,U_d]
   rw [←ax 0, ←ax 1] at ht'
   linear_combination ht'
 
@@ -189,18 +187,18 @@ namespace BarryRiordan
 open Finset PowerSeries Matrix
 variable {R : Type*} [CommRing R]
 
-/-- Coefficient of the `k`th column of an ordinary Riordan matrix. -/
-noncomputable def column (a U : PowerSeries R) (i k : ℕ) : R := coeff i (a*U^k)
+/-- Coefficient of the `k`th q5 of an ordinary Riordan matrix. -/
+noncomputable def q5 (a U : PowerSeries R) (i k : ℕ) : R := coeff i (a*U^k)
 
-theorem column_shape (a U : PowerSeries R) (hU : constantCoeff U = 0)
+theorem q21 (a U : PowerSeries R) (hU : constantCoeff U = 0)
     (ha : constantCoeff a = 1) (h1 : coeff 1 U = 1) :
-    (∀ i k, i<k → column a U i k = 0) ∧ ∀ i, column a U i i = 1 := by
+    (∀ i k, i<k → q5 a U i k = 0) ∧ ∀ i, q5 a U i i = 1 := by
   obtain ⟨u, rfl⟩ := X_dvd_iff.mpr hU
   have hu : constantCoeff u = 1 := by
     simpa [← coeff_zero_eq_constantCoeff,coeff_succ_X_mul] using h1
-  have eq (i k : ℕ) : column a (X*u) i k =
+  have eq (i k : ℕ) : q5 a (X*u) i k =
       if k ≤ i then coeff (i-k) (a*u^k) else 0 := by
-    rw [column, mul_pow, mul_left_comm a, coeff_X_pow_mul']
+    rw [q5, mul_pow, mul_left_comm a, coeff_X_pow_mul']
   constructor
   · intro i k hik
     simp [eq, Nat.not_le_of_gt hik]
@@ -213,45 +211,45 @@ private theorem pad {i n : ℕ} (hi : i<n) (f : ℕ → R) (hf : ∀ k, i<k → 
   rw [Fin.sum_univ_eq_sum_range f n]
   exact sum_subset (range_mono (by omega)) fun k _ hk => hf k (by simpa using hk)
 
-/-- Lower-triangular changes of the row and column coefficient arrays. -/
-def array (L K T : ℕ → ℕ → R) (i j : ℕ) : R :=
+/-- Lower-triangular changes of the row and q5 coefficient arrays. -/
+def q19 (L K T : ℕ → ℕ → R) (i j : ℕ) : R :=
   ∑ k ∈ range (i+1), ∑ l ∈ range (j+1), L i k * K k l * T j l
 
-theorem matrix_array (L K T : ℕ → ℕ → R)
+theorem q22 (L K T : ℕ → ℕ → R)
     (hL : ∀ i k, i<k → L i k=0) (hT : ∀ i k, i<k → T i k=0) (n : ℕ) :
-    Matrix.of (fun i j : Fin n => array L K T i.val j.val) =
+    Matrix.of (fun i j : Fin n => q19 L K T i.val j.val) =
       Matrix.of (fun i j : Fin n => L i.val j.val) *
         (Matrix.of (fun i j : Fin n => K i.val j.val) *
           (Matrix.of (fun i j : Fin n => T i.val j.val))ᵀ) := by
   ext i j
-  simp only [Matrix.of_apply, Matrix.mul_apply, Matrix.transpose_apply, array,
+  simp only [Matrix.of_apply, Matrix.mul_apply, Matrix.transpose_apply, q19,
     Finset.mul_sum, mul_assoc]
   rw [pad i.isLt _ (fun k hk => by simp [hL _ _ hk])]
   apply Finset.sum_congr rfl
   intro k _
   exact pad j.isLt _ (fun l hl => by simp [hT _ _ hl])
 
-theorem det_array_of_unitriangular (L K T : ℕ → ℕ → R)
+theorem q17 (L K T : ℕ → ℕ → R)
     (hL : ∀ i k, i<k → L i k=0) (dL : ∀ i, L i i=1)
     (hT : ∀ i k, i<k → T i k=0) (dT : ∀ i, T i i=1) (n : ℕ) :
-    (Matrix.of (fun i j : Fin n => array L K T i.val j.val)).det =
+    (Matrix.of (fun i j : Fin n => q19 L K T i.val j.val)).det =
       (Matrix.of (fun i j : Fin n => K i.val j.val)).det := by
   have d (W : ℕ → ℕ → R) (hW : ∀ i k, i<k → W i k=0) (dW : ∀ i, W i i=1) :
       (Matrix.of (fun i j : Fin n => W i.val j.val)).det = 1 := by
     rw [Matrix.det_of_isLowerTriangular]
     · simp [dW]
     · exact fun _ _ h => hW _ _ h
-  rw [matrix_array _ _ _ hL hT, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose,
+  rw [q22 _ _ _ hL hT, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose,
     d L hL dL, d T hT dT, one_mul, mul_one]
 
-theorem det_array (K : ℕ → ℕ → R) (a U b V : PowerSeries R)
+theorem q43 (K : ℕ → ℕ → R) (a U b V : PowerSeries R)
     (ha : constantCoeff a = 1) (hU : constantCoeff U = 0) (h1U : coeff 1 U = 1)
     (hb : constantCoeff b = 1) (hV : constantCoeff V = 0) (h1V : coeff 1 V = 1) (n : ℕ) :
-    (Matrix.of (fun i j : Fin n => array (column a U) K (column b V) i.val j.val)).det =
+    (Matrix.of (fun i j : Fin n => q19 (q5 a U) K (q5 b V) i.val j.val)).det =
       (Matrix.of (fun i j : Fin n => K i.val j.val)).det := by
-  obtain ⟨hL,dL⟩ := column_shape a U hU ha h1U
-  obtain ⟨hT,dT⟩ := column_shape b V hV hb h1V
-  exact det_array_of_unitriangular _ _ _ hL dL hT dT n
+  obtain ⟨hL,dL⟩ := q21 a U hU ha h1U
+  obtain ⟨hT,dT⟩ := q21 b V hV hb h1V
+  exact q17 _ _ _ hL dL hT dT n
 
 end BarryRiordan
 end
@@ -266,25 +264,25 @@ variable {R : Type*} [CommRing R]
 noncomputable def entry (B : MvPowerSeries (Fin 2) R) (i j : ℕ) : R :=
   MvPowerSeries.coeff (xy i j) B
 
-theorem high_power {U : PowerSeries R} (hU : PowerSeries.constantCoeff U=0) {i k : ℕ}
+theorem q13 {U : PowerSeries R} (hU : PowerSeries.constantCoeff U=0) {i k : ℕ}
     (hi : i < k) : PowerSeries.coeff i (U^k)=0 := by
   obtain ⟨u, rfl⟩ := PowerSeries.X_dvd_iff.mpr hU
   rw [mul_pow, PowerSeries.coeff_X_pow_mul']
   simp [Nat.not_le_of_gt hi]
 
-theorem entry_subst (B : MvPowerSeries (Fin 2) R) {U V : PowerSeries R}
+theorem q26 (B : MvPowerSeries (Fin 2) R) {U V : PowerSeries R}
     (hU : PowerSeries.constantCoeff U=0) (hV : PowerSeries.constantCoeff V=0) (i j : ℕ) :
-    entry (MvPowerSeries.subst (replacements U V) B) i j =
-      array (column 1 U) (entry B) (column 1 V) i j := by
+    entry (MvPowerSeries.subst (q0 U V) B) i j =
+      q19 (q5 1 U) (entry B) (q5 1 V) i j := by
   classical
   unfold entry
-  rw [MvPowerSeries.coeff_subst (replacements_ok hU hV), ← finsum_comp_equiv indices]
-  simp only [term_coeff, smul_eq_mul]
+  rw [MvPowerSeries.coeff_subst (q3 hU hV), ← finsum_comp_equiv q84]
+  simp only [q67, smul_eq_mul]
   change ∑ᶠ e : ℕ × ℕ, MvPowerSeries.coeff (xy e.1 e.2) B *
           (PowerSeries.coeff i (U^(xy e.1 e.2 0))*PowerSeries.coeff j (V^(xy e.1 e.2 1))) = _
-  simp only [xy_zero, xy_one]
+  simp only [q83, xy_one]
   rw [finsum_eq_sum_of_support_subset _ (s := range (i+1) ×ˢ range (j+1)) ?_, sum_product]
-  · simp only [array, column, one_mul]
+  · simp only [q19, q5, one_mul]
     apply sum_congr rfl
     intro k _
     apply sum_congr rfl
@@ -295,19 +293,19 @@ theorem entry_subst (B : MvPowerSeries (Fin 2) R) {U V : PowerSeries R}
     simp only [Finset.mem_coe, mem_product, mem_range]
     constructor
     · by_contra! h
-      exact hk (by simp [high_power hU (show i<k by omega)])
+      exact hk (by simp [q13 hU (show i<k by omega)])
     · by_contra! h
-      exact hk (by simp [high_power hV (show j<l by omega)])
+      exact hk (by simp [q13 hV (show j<l by omega)])
 
 /-- Applying separate tangent-to-identity substitutions to the two variables
-preserves every leading principal minor of a bivariate coefficient array. -/
-theorem det_subst (B : MvPowerSeries (Fin 2) R) {U V : PowerSeries R}
+preserves every leading principal minor of a bivariate coefficient q19. -/
+theorem q74 (B : MvPowerSeries (Fin 2) R) {U V : PowerSeries R}
     (hU : PowerSeries.constantCoeff U = 0) (h1U : PowerSeries.coeff 1 U = 1)
     (hV : PowerSeries.constantCoeff V = 0) (h1V : PowerSeries.coeff 1 V = 1) (n : ℕ) :
-    (Matrix.of (fun i j : Fin n => entry (MvPowerSeries.subst (replacements U V) B) i.val j.val)).det =
+    (Matrix.of (fun i j : Fin n => entry (MvPowerSeries.subst (q0 U V) B) i.val j.val)).det =
       (Matrix.of (fun i j : Fin n => entry B i.val j.val)).det := by
-  simp_rw [entry_subst B hU hV]
-  exact det_array (entry B) 1 U 1 V (by simp) hU h1U (by simp) hV h1V n
+  simp_rw [q26 B hU hV]
+  exact q43 (entry B) 1 U 1 V (by simp) hU h1U (by simp) hV h1V n
 
 end BarryRiordan
 end
@@ -317,37 +315,37 @@ end
 section
 namespace Barry
 
-def rise (a : ℚ) (k : ℕ) : ℚ := ∏ i ∈ Finset.range k, (a+i)
+def q6 (a : ℚ) (k : ℕ) : ℚ := ∏ i ∈ Finset.range k, (a+i)
 
-@[simp] theorem rise_zero (a : ℚ) : rise a 0 = 1 := by simp [rise]
+@[simp] theorem rise_zero (a : ℚ) : q6 a 0 = 1 := by simp [q6]
 
-theorem rise_succ (a : ℚ) (k : ℕ) : rise a (k+1) = rise a k*(a+k) :=
+theorem q8 (a : ℚ) (k : ℕ) : q6 a (k+1) = q6 a k*(a+k) :=
   Finset.prod_range_succ _ _
 
-theorem rise_pos {a : ℚ} (ha : 0<a) (k : ℕ) : 0<rise a k :=
+theorem q27 {a : ℚ} (ha : 0<a) (k : ℕ) : 0<q6 a k :=
   Finset.prod_pos fun i _ => by positivity
 
-theorem rise_succ_left (a : ℚ) (k : ℕ) : rise a (k+1) = a*rise (a+1) k := by
+theorem q2 (a : ℚ) (k : ℕ) : q6 a (k+1) = a*q6 (a+1) k := by
   induction k with
-  | zero => simp [rise_succ]
+  | zero => simp [q8]
   | succ k ih =>
-    rw [rise_succ a (k+1), ih, rise_succ (a+1) k, Nat.cast_add_one]
+    rw [q8 a (k+1), ih, q8 (a+1) k, Nat.cast_add_one]
     ring
 
-def beta (a b : ℚ) (k : ℕ) : ℚ := rise a k / rise b k
+def q10 (a b : ℚ) (k : ℕ) : ℚ := q6 a k / q6 b k
 
-@[simp] theorem beta_zero (a b : ℚ) : beta a b 0 = 1 := by simp [beta]
+@[simp] theorem beta_zero (a b : ℚ) : q10 a b 0 = 1 := by simp [q10]
 
-theorem beta_succ (a b : ℚ) (k : ℕ) : beta a b (k+1) = (a+k)/(b+k)* beta a b k := by
-  rw [beta, beta, rise_succ, rise_succ]
+theorem q20 (a b : ℚ) (k : ℕ) : q10 a b (k+1) = (a+k)/(b+k)* q10 a b k := by
+  rw [q10, q10, q8, q8]
   rw [mul_div_mul_comm, mul_comm]
 
-def betaMoment (k : ℕ) : ℚ := beta (2/3) 2 k
+def betaMoment (k : ℕ) : ℚ := q10 (2/3) 2 k
 
 @[simp] theorem betaMoment_zero : betaMoment 0 = 1 := beta_zero _ _
 
-theorem betaMoment_succ (k : ℕ) :
-    betaMoment (k+1) = ((2/3:ℚ)+k)/(2+k)*betaMoment k := beta_succ _ _ _
+theorem q48 (k : ℕ) :
+    betaMoment (k+1) = ((2/3:ℚ)+k)/(2+k)*betaMoment k := q20 _ _ _
 
 end Barry
 end
@@ -369,8 +367,8 @@ open Finset
 namespace Barry
 open OMA.S_arxiv_2104_01644
 
-/-- Gauss triplication at the three numerator parameters of the cubic kernel. -/
-theorem triplication (j : ℕ) :
+/-- Gauss q59 at the three numerator parameters of the cubic kernel. -/
+theorem q59 (j : ℕ) :
     (27:ℚ)^j*j.factorial * (∏ k ∈ range j, (2/3+(k:ℚ))) *
       (∏ k ∈ range j, (4/3+(k:ℚ))) = (3*j+1).factorial := by
   induction j with
@@ -382,7 +380,7 @@ theorem triplication (j : ℕ) :
     push_cast
     linear_combination ((3*(j:ℚ)+4)*(3*j+3)*(3*j+2))*ih
 
-theorem denominator_product (k : ℕ) :
+theorem q33 (k : ℕ) :
     (∏ j ∈ range k, (2+(j:ℚ))) = (k+1).factorial := by
   induction k with
   | zero => norm_num
@@ -391,7 +389,7 @@ theorem denominator_product (k : ℕ) :
     push_cast
     ring
 
-theorem sum_range_triangle (n : ℕ) : ∑ j ∈ range n, j = n.choose 2 := by
+theorem q36 (n : ℕ) : ∑ j ∈ range n, j = n.choose 2 := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -399,19 +397,19 @@ theorem sum_range_triangle (n : ℕ) : ∑ j ∈ range n, j = n.choose 2 := by
     change n.choose 2+n=n+n.choose 2
     exact Nat.add_comm ..
 
-/-- After scaling by the cubic change of coordinates, the single beta
+/-- After scaling by the cubic change of coordinates, the single q10
 determinant product is the registered alternating-sign-matrix product. -/
-theorem beta_product_robbins (n : ℕ) :
+theorem q28 (n : ℕ) :
     (27:ℚ)^(n.choose 2) *
       (∏ j ∈ range n,
         ((j.factorial:ℚ)*(∏ k ∈ range j, (2/3+(k:ℚ)))*(∏ k ∈ range j, (4/3+(k:ℚ))))/
           (∏ k ∈ range (n+j-1), (2+(k:ℚ)))) = robbins n := by
-  rw [← sum_range_triangle, ← Finset.prod_pow_eq_pow_sum, ← prod_mul_distrib]
+  rw [← q36, ← Finset.prod_pow_eq_pow_sum, ← prod_mul_distrib]
   unfold robbins
   apply prod_congr rfl
   intro j hj
   have hjn := mem_range.mp hj
-  rw [denominator_product,show n+j-1+1=n+j by omega,← triplication j]
+  rw [q33,show n+j-1+1=n+j by omega,← q59 j]
   ring
 
 end Barry
@@ -426,7 +424,7 @@ open OMA.S_arxiv_2104_01644
 
 private noncomputable abbrev idx (i j : ℕ) : Fin 2 →₀ ℕ := Finsupp.single 0 i+Finsupp.single 1 j
 
-theorem entry_x (b : Bivariate) (i j : ℕ) :
+theorem q60 (b : Bivariate) (i j : ℕ) :
     entry (X 0*b) i j = if i=0 then 0 else entry b (i-1) j := by
   cases i with
   | zero =>
@@ -440,7 +438,7 @@ theorem entry_x (b : Bivariate) (i j : ℕ) :
     rw [e, X,coeff_add_monomial_mul]
     simp [idx]
 
-theorem entry_y (b : Bivariate) (i j : ℕ) :
+theorem q61 (b : Bivariate) (i j : ℕ) :
     entry (X 1*b) i j = if j=0 then 0 else entry b i (j-1) := by
   cases j with
   | zero =>
@@ -457,62 +455,62 @@ theorem entry_y (b : Bivariate) (i j : ℕ) :
 noncomputable def principal (b : Bivariate) (n : ℕ) : Matrix (Fin n) (Fin n) ℚ :=
   Matrix.of fun i j => entry b i.val j.val
 
-private def prev {n : ℕ} (i : Fin n) : Fin n := ⟨i.val-1, (Nat.sub_le ..).trans_lt i.isLt⟩
-private def shift (n : ℕ) : Matrix (Fin n) (Fin n) ℚ :=
-  Matrix.of fun i k => if i.val=0 then 0 else if k=prev i then 1 else 0
+private def q29 {n : ℕ} (i : Fin n) : Fin n := ⟨i.val-1, (Nat.sub_le ..).trans_lt i.isLt⟩
+private def q12 (n : ℕ) : Matrix (Fin n) (Fin n) ℚ :=
+  Matrix.of fun i k => if i.val=0 then 0 else if k=q29 i then 1 else 0
 
-private theorem diff_det (n : ℕ) : (1-shift n).det=1 := by
-  have up : (1-shift n).IsLowerTriangular := by
+private theorem q80 (n : ℕ) : (1-q12 n).det=1 := by
+  have up : (1-q12 n).IsLowerTriangular := by
     intro i j h
     have hh : i.val<j.val := h
-    have ne : j≠prev i := by intro e; have z:=congrArg Fin.val e; simp [prev] at z; omega
+    have ne : j≠q29 i := by intro e; have z:=congrArg Fin.val e; simp [q29] at z; omega
     have ij : i≠j := by exact Fin.ne_of_lt hh
-    simp [Matrix.sub_apply,shift,ne,ij]
-  rw [Matrix.det_of_isLowerTriangular (M:=1-shift n) up]
+    simp [Matrix.sub_apply,q12,ne,ij]
+  rw [Matrix.det_of_isLowerTriangular (M:=1-q12 n) up]
   apply Finset.prod_eq_one
   intro i _
   by_cases h : i.val=0
-  · simp [Matrix.sub_apply,shift,h]
-  · have ne : i≠prev i := by intro e; have z:=congrArg Fin.val e; simp [prev] at z; omega
-    simp [Matrix.sub_apply,shift,h,ne]
+  · simp [Matrix.sub_apply,q12,h]
+  · have ne : i≠q29 i := by intro e; have z:=congrArg Fin.val e; simp [q29] at z; omega
+    simp [Matrix.sub_apply,q12,h,ne]
 
 private theorem row (b : Bivariate) (n : ℕ) :
-    principal ((1-X 0)*b) n = (1-shift n)*principal b n := by
+    principal ((1-X 0)*b) n = (1-q12 n)*principal b n := by
   rw [Matrix.sub_mul,Matrix.one_mul,sub_mul,one_mul]
   ext i j
   change coeff (idx i.val j.val) (b-X 0*b) = _
   rw [map_sub]
   change entry b _ _ - entry (X 0*b) _ _ = _
-  rw [entry_x,Matrix.sub_apply,Matrix.mul_apply]
+  rw [q60,Matrix.sub_apply,Matrix.mul_apply]
   by_cases h : i.val=0
-  · simp [shift,h,principal]
-  · simp only [shift,principal,Matrix.of_apply,if_neg h,sub_right_inj]
-    rw [sum_eq_single (prev i)]
-    · simp [prev]
+  · simp [q12,h,principal]
+  · simp only [q12,principal,Matrix.of_apply,if_neg h,sub_right_inj]
+    rw [sum_eq_single (q29 i)]
+    · simp [q29]
     · intro k _ ne; simp [ne]
     · simp
 
 private theorem col (b : Bivariate) (n : ℕ) :
-    principal ((1-X 1)*b) n = principal b n*(1-shift n)ᵀ := by
+    principal ((1-X 1)*b) n = principal b n*(1-q12 n)ᵀ := by
   rw [Matrix.transpose_sub,Matrix.transpose_one,Matrix.mul_sub,Matrix.mul_one,sub_mul,one_mul]
   ext i j
   change coeff (idx i.val j.val) (b-X 1*b) = _
   rw [map_sub]
   change entry b _ _ - entry (X 1*b) _ _ = _
-  rw [entry_y,Matrix.sub_apply,Matrix.mul_apply]
+  rw [q61,Matrix.sub_apply,Matrix.mul_apply]
   by_cases h : j.val=0
-  · simp [shift,h,principal]
-  · simp only [shift,principal,Matrix.of_apply,Matrix.transpose_apply,if_neg h,sub_right_inj]
-    rw [sum_eq_single (prev j)]
-    · simp [prev]
+  · simp [q12,h,principal]
+  · simp only [q12,principal,Matrix.of_apply,Matrix.transpose_apply,if_neg h,sub_right_inj]
+    rw [sum_eq_single (q29 j)]
+    · simp [q29]
     · intro k _ ne; simp [ne]
     · simp
 
-/-- Multiplication by one first-difference factor in each coordinate
+/-- Multiplication by one first-difference q14 in each coordinate
 preserves every leading coefficient determinant of an arbitrary series. -/
-theorem principal_first_difference (b : Bivariate) (n : ℕ) :
+theorem q18 (b : Bivariate) (n : ℕ) :
     (principal ((1-X 0)*((1-X 1)*b)) n).det = (principal b n).det := by
-  rw [row,col,det_mul,det_mul,det_transpose,diff_det,one_mul,mul_one]
+  rw [row,col,det_mul,det_mul,det_transpose,q80,one_mul,mul_one]
 
 end Barry
 end
@@ -524,7 +522,7 @@ open Matrix MvPowerSeries Finset
 namespace Barry
 open OMA.S_arxiv_2104_01644
 
-private theorem entry_one (i j : ℕ) :
+private theorem q75 (i j : ℕ) :
     entry 1 i j = if i=0 ∧ j=0 then 1 else 0 := by
   rw [entry,coeff_one]
   congr 1
@@ -536,27 +534,27 @@ private theorem entry_one (i j : ℕ) :
     simpa [Finsupp.single_apply] using And.intro a b
   · rintro ⟨rfl,rfl⟩; simp
 
-private theorem border_entry (f : Bivariate) (i j : ℕ) :
+private theorem q15 (f : Bivariate) (i j : ℕ) :
     entry (1-X 0*(X 1*f)) i j =
     (if i=0 ∧ j=0 then 1 else 0) -
       (if i=0 ∨ j=0 then 0 else entry f (i-1) (j-1)) := by
   change coeff _ (1-_) = _
   rw [map_sub]
   change entry 1 _ _ - entry (X 0*(X 1*f)) _ _ = _
-  rw [entry_one,entry_x,entry_y]
+  rw [q75,q60,q61]
   by_cases hi : i=0 <;> by_cases hj : j=0 <;> simp [hi,hj]
 
 /-- Removing the leading 1 leaves the negative of the shifted coefficient matrix. -/
-theorem bordered_det (f : Bivariate) (n : ℕ) :
+theorem q62 (f : Bivariate) (n : ℕ) :
     (principal (1-X 0*(X 1*f)) (n+1)).det = (-1:ℚ)^n*(principal f n).det := by
   let A := principal (1-X 0*(X 1*f)) (n+1)
   change A.det = _
-  have tl : A 0 0=1 := by simp [A,principal,border_entry]
+  have tl : A 0 0=1 := by simp [A,principal,q15]
   have row (j : Fin (n+1)) (hj : j≠0) : A 0 j=0 := by
-    simp [A,principal,border_entry,hj]
+    simp [A,principal,q15,hj]
   have rest : A.submatrix Fin.succ (0 : Fin (n+1)).succAbove = -principal f n := by
     ext i j
-    simp [A,principal,Matrix.submatrix_apply,border_entry]
+    simp [A,principal,Matrix.submatrix_apply,q15]
   rw [Matrix.det_succ_row_zero, sum_eq_single 0]
   · rw [rest,Matrix.det_neg]
     simp [tl]
@@ -565,7 +563,7 @@ theorem bordered_det (f : Bivariate) (n : ℕ) :
 
 /-- The rational numerator leaves a one-dimensional leading block after
 first differences in both variables. The series k is the reciprocal denominator. -/
-theorem schur_determinant (b k : Bivariate)
+theorem q39 (b k : Bivariate)
     (hd : let x : Bivariate := X 0; let y : Bivariate := X 1;
       (1-x-y+3*x*y-x*y^2-x^2*y+x^2*y^2)*b=1+x*y)
     (hk : let x : Bivariate := X 0; let y : Bivariate := X 1;
@@ -585,10 +583,10 @@ theorem schur_determinant (b k : Bivariate)
         rw [hd]
         dsimp only [d] at hk ⊢
         linear_combination x*y*hk
-  rw [← principal_first_difference b (n+1)]
+  rw [← q18 b (n+1)]
   change (principal ((1-x)*((1-y)*b)) (n+1)).det = _
   rw [eq]
-  exact bordered_det k n
+  exact q62 k n
 
 end Barry
 end
@@ -599,7 +597,7 @@ section
 namespace Barry
 open OMA.S_arxiv_2104_01644 Matrix Finset MvPowerSeries
 
-/-- The registered sign multiplies column j by (-1)^j. -/
+/-- The registered sign multiplies q5 j by (-1)^j. -/
 theorem signed_principal (b : Bivariate) (m : ℕ) :
     (Matrix.of (fun i j : Fin m => signedEntry b i.val j.val)).det =
       (-1 : ℚ)^(m.choose 2) * (principal b m).det := by
@@ -615,8 +613,8 @@ theorem signed_principal (b : Bivariate) (m : ℕ) :
     _ = _ := by
       rw [Finset.prod_pow_eq_pow_sum, Fin.sum_univ_eq_sum_range (fun j => j), triangle]
 
-/-- The column sign and the Schur sign remove the reciprocal kernel's sign. -/
-theorem signed_schur (b k : Bivariate)
+/-- The q5 sign and the Schur sign remove the reciprocal kernel's sign. -/
+theorem q63 (b k : Bivariate)
     (hd : let x : Bivariate := X 0; let y : Bivariate := X 1;
       (1-x-y+3*x*y-x*y^2-x^2*y+x^2*y^2)*b=1+x*y)
     (hk : let x : Bivariate := X 0; let y : Bivariate := X 1;
@@ -625,7 +623,7 @@ theorem signed_schur (b k : Bivariate)
     (Matrix.of (fun i j : Fin (n+1) => signedEntry b i.val j.val)).det = robbins n := by
   have triangle : (n+1).choose 2 = n + n.choose 2 := by
     rw [Nat.choose_succ_succ',Nat.choose_one_right]
-  rw [signed_principal, schur_determinant b k hd hk n, kernel_det, triangle,
+  rw [signed_principal, q39 b k hd hk n, kernel_det, triangle,
     ← mul_assoc ((-1:ℚ)^n), ← pow_add, ← mul_assoc, ← mul_pow]
   norm_num
 
@@ -639,12 +637,12 @@ namespace Barry
 open OMA.S_arxiv_2104_01644 Matrix MvPowerSeries
 
 /-- The rational denominator descends through extension of scalars to ℂ. -/
-theorem descend_kernel (K : Bivariate) (hk : BarryMobius.denominator*K=1) (n : ℕ)
+theorem q53 (K : Bivariate) (hk : BarryMobius.denominator*K=1) (n : ℕ)
     (chart : ∀ L : MvPowerSeries (Fin 2) ℂ, BarryMobius.denominator*L=1 →
       (Matrix.of fun i j : Fin n => BarryRiordan.entry L i.val j.val).det =
       (-27:ℂ)^(n.choose 2)*(Matrix.of fun i j : Fin n => (betaMoment (i.val+j.val):ℂ)).det)
     (betaEval : (Matrix.of fun i j : Fin n => betaMoment (i.val+j.val)).det =
-      ∏ j ∈ Finset.range n,(j.factorial:ℚ)*rise (2/3) j*rise (4/3) j/rise 2 (n+j-1)) :
+      ∏ j ∈ Finset.range n,(j.factorial:ℚ)*q6 (2/3) j*q6 (4/3) j/q6 2 (n+j-1)) :
     (principal K n).det = (-1:ℚ)^(n.choose 2)*robbins n := by
   let L := map (Rat.castHom ℂ) K
   have hL : BarryMobius.denominator*L=1 := by
@@ -665,20 +663,20 @@ theorem descend_kernel (K : Bivariate) (hk : BarryMobius.denominator*K=1) (n : �
   rw [qr,show (-27:ℚ)=(-1)*27 by norm_num,mul_pow,mul_assoc]
   congr 1
   rw [show A.det = _ from betaEval]
-  exact beta_product_robbins n
+  exact q28 n
 
-theorem inverse_kernel_exists : ∃ K : Bivariate, BarryMobius.denominator*K=1 := by
+theorem q24 : ∃ K : Bivariate, BarryMobius.denominator*K=1 := by
   let d : Bivariate := BarryMobius.denominator
   exact ⟨invOfUnit d 1, mul_invOfUnit d 1 (by simp [d,BarryMobius.denominator])⟩
 
 /-- Simultaneous coefficient data for both of Barry's registered claims. -/
-theorem bivariate_witness
+theorem q40
     (evalK : ∀ K : Bivariate, BarryMobius.denominator*K=1 → ∀ n,
       (principal K n).det=(-1:ℚ)^(n.choose 2)*robbins n) :
     ∃ b : Bivariate, (let x : Bivariate := X 0; let y : Bivariate := X 1;
       (1-x-y+3*x*y-x*y^2-x^2*y+x^2*y^2)*b=1+x*y) ∧
       (∀ n : ℕ, (Matrix.of (fun i j : Fin (n+1) => signedEntry b i.val j.val)).det=robbins n) := by
-  obtain ⟨K,hK⟩ := inverse_kernel_exists
+  obtain ⟨K,hK⟩ := q24
   let x : Bivariate := X 0
   let y : Bivariate := X 1
   let b := (1+x*y)*K
@@ -686,7 +684,7 @@ theorem bivariate_witness
     simp only [BarryMobius.denominator,x,y]; ring
   have h : (1-x-y+3*x*y-x*y^2-x^2*y+x^2*y^2)*b=1+x*y := by
     dsimp only [b]; rw [d,mul_left_comm,hK,mul_one]
-  refine ⟨b,h,fun n => signed_schur b K h ?_ n (evalK K hK n)⟩
+  refine ⟨b,h,fun n => q63 b K h ?_ n (evalK K hK n)⟩
   change (1-x-y+3*x*y-x*y^2-x^2*y+x^2*y^2)*K=1
   rwa [d]
 
@@ -709,12 +707,12 @@ noncomputable def kernel (H : PowerSeries R) : MvPowerSeries (Fin 2) R :=
 @[simp] theorem coeff_kernel (H : PowerSeries R) (d : Fin 2 →₀ ℕ) :
     MvPowerSeries.coeff d (kernel H) = PowerSeries.coeff (d 0+d 1) H := rfl
 
-private theorem axis0 (d : Fin 2 →₀ ℕ) : d=Finsupp.single 0 (d 0) ↔ d 1=0 := by
+private theorem q89 (d : Fin 2 →₀ ℕ) : d=Finsupp.single 0 (d 0) ↔ d 1=0 := by
   constructor
   · intro h; simpa using DFunLike.congr_fun h 1
   · intro h; ext i; fin_cases i <;> simp [h]
 
-private theorem axis1 (d : Fin 2 →₀ ℕ) : d=Finsupp.single 1 (d 1) ↔ d 0=0 := by
+private theorem q90 (d : Fin 2 →₀ ℕ) : d=Finsupp.single 1 (d 1) ↔ d 0=0 := by
   constructor
   · intro h; simpa using DFunLike.congr_fun h 0
   · intro h; ext i; fin_cases i <;> simp [h]
@@ -728,7 +726,7 @@ theorem divided_difference (H : PowerSeries R) :
   rw [sub_mul]
   apply MvPowerSeries.ext
   intro d
-  simp only [map_sub, PowerSeries.coeff_subst_single, axis0, axis1]
+  simp only [map_sub, PowerSeries.coeff_subst_single, q89, q90]
   simp only [MvPowerSeries.X, MvPowerSeries.coeff_monomial_mul,
     Finsupp.single_le_iff, one_mul, coeff_kernel, Finsupp.tsub_apply]
   rcases h0 : d 0 with _ | i <;> rcases h1 : d 1 with _ | j <;>
@@ -744,8 +742,8 @@ namespace BarryRiordan
 open Finset
 variable {R : Type*} [CommRing R]
 
-/-- The bivariate Cauchy product in ordinary pairs of natural indices. -/
-theorem entry_mul (B C : MvPowerSeries (Fin 2) R) (i j : ℕ) :
+/-- The bivariate Cauchy product in ordinary pairs of natural q84. -/
+theorem q76 (B C : MvPowerSeries (Fin 2) R) (i j : ℕ) :
     entry (B*C) i j =
       ∑ k ∈ range (i+1), ∑ l ∈ range (j+1), entry B k l * entry C (i-k) (j-l) := by
   classical
@@ -772,41 +770,31 @@ theorem entry_mul (B C : MvPowerSeries (Fin 2) R) (i j : ℕ) :
     ext t
     fin_cases t <;> simp <;> omega
   · rintro ⟨a,b⟩ h
-    exact Prod.ext (xy_repr _) (second (by simpa using h))
+    exact Prod.ext (q38 _) (second (by simpa using h))
   · rintro ⟨k,l⟩ h
     simp
   · rintro ⟨a,b⟩ h
-    simp [xy_repr, second (by simpa using h)]
+    simp [q38, second (by simpa using h)]
 
 /-- Multiplication by independent univariate factors with constant coefficient
 one preserves all leading principal minors. -/
-theorem det_mul_axes (B : MvPowerSeries (Fin 2) R) (a b : PowerSeries R)
+theorem q23 (B : MvPowerSeries (Fin 2) R) (a b : PowerSeries R)
     (ha : PowerSeries.constantCoeff a = 1) (hb : PowerSeries.constantCoeff b = 1) (n : ℕ) :
-    (Matrix.of (fun i j : Fin n => entry (B * (axis 0 a * axis 1 b)) i.val j.val)).det =
+    (Matrix.of (fun i j : Fin n => entry (B * (q1 0 a * q1 1 b)) i.val j.val)).det =
       (Matrix.of (fun i j : Fin n => entry B i.val j.val)).det := by
-  have eq (i j : ℕ) : entry (B * (axis 0 a * axis 1 b)) i j =
-      array (column a PowerSeries.X) (entry B) (column b PowerSeries.X) i j := by
-    rw [entry_mul]
+  have eq (i j : ℕ) : entry (B * (q1 0 a * q1 1 b)) i j =
+      q19 (q5 a PowerSeries.X) (entry B) (q5 b PowerSeries.X) i j := by
+    rw [q76]
     apply sum_congr rfl
     intro k hk
     apply sum_congr rfl
     intro l hl
-    simp only [entry, axes_coeff]
-    simp only [column, PowerSeries.coeff_mul_X_pow', if_pos (show k ≤ i by simpa using hk),
+    simp only [entry, q34]
+    simp only [q5, PowerSeries.coeff_mul_X_pow', if_pos (show k ≤ i by simpa using hk),
       if_pos (show l ≤ j by simpa using hl)]
     ring
   simp_rw [eq]
-  exact det_array (entry B) a _ b _ ha (by simp) (by simp) hb (by simp) (by simp) n
-
-theorem det_weighted_subst (B : MvPowerSeries (Fin 2) R) (a b : PowerSeries R)
-    {U V : PowerSeries R}
-    (ha : PowerSeries.constantCoeff a = 1) (hb : PowerSeries.constantCoeff b = 1)
-    (hU : PowerSeries.constantCoeff U = 0) (h1U : PowerSeries.coeff 1 U = 1)
-    (hV : PowerSeries.constantCoeff V = 0) (h1V : PowerSeries.coeff 1 V = 1) (n : ℕ) :
-    (Matrix.of (fun i j : Fin n =>
-      entry (MvPowerSeries.subst (replacements U V) B * (axis 0 a * axis 1 b)) i.val j.val)).det =
-      (Matrix.of (fun i j : Fin n => entry B i.val j.val)).det :=
-  (det_mul_axes _ _ _ ha hb _).trans (det_subst B hU h1U hV h1V n)
+  exact q43 (entry B) a _ b _ ha (by simp) (by simp) hb (by simp) (by simp) n
 
 end BarryRiordan
 end
@@ -818,12 +806,12 @@ namespace BarryRiordan
 open Finset PowerSeries
 variable {R : Type*} [CommRing R]
 
-theorem det_columns {U : PowerSeries R} (hU : constantCoeff U=0) (n : ℕ) :
-    (Matrix.of (fun i k : Fin n => column 1 U i.val k.val)).det =
+theorem q30 {U : PowerSeries R} (hU : constantCoeff U=0) (n : ℕ) :
+    (Matrix.of (fun i k : Fin n => q5 1 U i.val k.val)).det =
       (coeff 1 U)^(n.choose 2) := by
   rw [Matrix.det_of_isLowerTriangular]
   · obtain ⟨u,rfl⟩ := X_dvd_iff.mpr hU
-    simp only [Matrix.of_apply, column, one_mul, mul_pow, coeff_X_pow_mul',
+    simp only [Matrix.of_apply, q5, one_mul, mul_pow, coeff_X_pow_mul',
       le_refl, if_true, Nat.sub_self, coeff_zero_eq_constantCoeff, map_pow]
     rw [prod_pow_eq_pow_sum, Fin.sum_univ_eq_sum_range (fun i => i) n, sum_range_id,
       Nat.choose_two_right]
@@ -831,28 +819,28 @@ theorem det_columns {U : PowerSeries R} (hU : constantCoeff U=0) (n : ℕ) :
       simp [← coeff_zero_eq_constantCoeff, coeff_succ_X_mul]
     rw [h]
   · intro i k hik
-    simpa [column] using high_power hU (i:=i.val) (k:=k.val) hik
+    simpa [q5] using q13 hU (i:=i.val) (k:=k.val) hik
 
 /-- Separate substitutions with arbitrary (possibly noninvertible) slopes.
 The size-n determinant is scaled by the product of the slopes to choose(n,2). -/
-theorem det_subst_scaled (B : MvPowerSeries (Fin 2) R) {U V : PowerSeries R}
+theorem q44 (B : MvPowerSeries (Fin 2) R) {U V : PowerSeries R}
     (hU : constantCoeff U=0) (hV : constantCoeff V=0) (n : ℕ) :
-    (Matrix.of (fun i j : Fin n => entry (MvPowerSeries.subst (replacements U V) B) i.val j.val)).det =
+    (Matrix.of (fun i j : Fin n => entry (MvPowerSeries.subst (q0 U V) B) i.val j.val)).det =
       (coeff 1 U * coeff 1 V)^(n.choose 2) *
       (Matrix.of (fun i j : Fin n => entry B i.val j.val)).det := by
   have tri {W : PowerSeries R} (hw : constantCoeff W=0) (i k : ℕ) (h : i<k) :
-      column 1 W i k = 0 := by simpa [column] using high_power hw h
-  simp_rw [entry_subst B hU hV]
-  rw [matrix_array _ _ _ (tri hU) (tri hV), Matrix.det_mul, Matrix.det_mul,
-    Matrix.det_transpose, det_columns hU, det_columns hV, mul_pow]
+      q5 1 W i k = 0 := by simpa [q5] using q13 hw h
+  simp_rw [q26 B hU hV]
+  rw [q22 _ _ _ (tri hU) (tri hV), Matrix.det_mul, Matrix.det_mul,
+    Matrix.det_transpose, q30 hU, q30 hV, mul_pow]
   ring
 
-theorem det_subst_same (B : MvPowerSeries (Fin 2) R) {U : PowerSeries R}
+theorem q54 (B : MvPowerSeries (Fin 2) R) {U : PowerSeries R}
     (hU : constantCoeff U=0) (n : ℕ) :
-    (Matrix.of (fun i j : Fin n => entry (MvPowerSeries.subst (replacements U U) B) i.val j.val)).det =
+    (Matrix.of (fun i j : Fin n => entry (MvPowerSeries.subst (q0 U U) B) i.val j.val)).det =
       ((coeff 1 U)^2)^(n.choose 2) *
       (Matrix.of (fun i j : Fin n => entry B i.val j.val)).det := by
-  simpa [pow_two] using det_subst_scaled B hU hU n
+  simpa [pow_two] using q44 B hU hU n
 
 end BarryRiordan
 end
@@ -863,33 +851,33 @@ section
 namespace BarryMobius
 open PowerSeries BarryRiordan
 
-noncomputable def moments (J : PowerSeries ℂ) : PowerSeries ℂ :=
+noncomputable def q11 (J : PowerSeries ℂ) : PowerSeries ℂ :=
   PowerSeries.mk fun k => 3 * coeff (k+1) J
 
-theorem tail_eq (J : PowerSeries ℂ) (hJ : constantCoeff J=1) :
-    X*moments J = 3*(J-1) := by
+theorem q86 (J : PowerSeries ℂ) (hJ : constantCoeff J=1) :
+    X*q11 J = 3*(J-1) := by
   ext n
   rcases n with _ | n
   · simp [coeff_zero_eq_constantCoeff,hJ]
   · rw [show (3 : PowerSeries ℂ) = C 3 from (map_ofNat (C (R:=ℂ)) 3).symm,coeff_C_mul]
-    simp [moments,coeff_succ_X_mul,coeff_one]
+    simp [q11,coeff_succ_X_mul,coeff_one]
 
-theorem divided_cubic (J : PowerSeries ℂ) (hJ : constantCoeff J=1) (cube : J^3=1+X) :
-    ((axis 0 J)^2+axis 0 J*axis 1 J+(axis 1 J)^2)*BarryHankel.kernel (moments J)=3 := by
+theorem q57 (J : PowerSeries ℂ) (hJ : constantCoeff J=1) (cube : J^3=1+X) :
+    ((q1 0 J)^2+q1 0 J*q1 1 J+(q1 1 J)^2)*BarryHankel.kernel (q11 J)=3 := by
   let x := MvPowerSeries.X (R:=ℂ) (0:Fin 2)
   let y := MvPowerSeries.X (R:=ℂ) (1:Fin 2)
-  let a := axis (R:=ℂ) 0 J
-  let b' := axis (R:=ℂ) 1 J
-  have first := BarryHankel.divided_difference (moments J)
+  let a := q1 (R:=ℂ) 0 J
+  let b' := q1 (R:=ℂ) 1 J
+  have first := BarryHankel.divided_difference (q11 J)
   dsimp only at first
-  have asub (s : Fin 2) (W : PowerSeries ℂ) : PowerSeries.subst (MvPowerSeries.X s) W=axis s W := by
-    rw [axis,coe_substAlgHom]
+  have asub (s : Fin 2) (W : PowerSeries ℂ) : PowerSeries.subst (MvPowerSeries.X s) W=q1 s W := by
+    rw [q1,coe_substAlgHom]
   rw [asub,asub] at first
-  rw [tail_eq J hJ] at first
+  rw [q86 J hJ] at first
   simp only [map_mul,map_sub,map_one,map_ofNat] at first
   change (x-y)*_=3*(a-1)-3*(b'-1) at first
-  have cubes (s : Fin 2) : (axis s J)^3=1+MvPowerSeries.X s := by
-    rw [←map_pow,cube,map_add,map_one,axis_X]
+  have cubes (s : Fin 2) : (q1 s J)^3=1+MvPowerSeries.X s := by
+    rw [←map_pow,cube,map_add,map_one,q70]
   have diff : a^3-b'^3=x-y := by
     dsimp only [a,b',x,y]
     rw [cubes,cubes]
@@ -900,32 +888,32 @@ theorem divided_cubic (J : PowerSeries ℂ) (hJ : constantCoeff J=1) (cube : J^3
   change (x-y)*((a^2+a*b'+b'^2)*_)=_
   linear_combination (a^2+a*b'+b'^2)*first + 3*diff
 
-theorem subst_axis_V (J : PowerSeries ℂ) (s : Fin 2) :
-    MvPowerSeries.subst (replacements V V) (axis s J)=axis s (PowerSeries.subst V J) := by
-  have h := replacements_ok V_zero V_zero
+theorem q64 (J : PowerSeries ℂ) (s : Fin 2) :
+    MvPowerSeries.subst (q0 V V) (q1 s J)=q1 s (PowerSeries.subst V J) := by
+  have h := q3 V_zero V_zero
   have hv : PowerSeries.HasSubst V := HasSubst.of_constantCoeff_zero' V_zero
-  simp only [axis, PowerSeries.coe_substAlgHom]
+  simp only [q1, PowerSeries.coe_substAlgHom]
   conv_lhs => rw [PowerSeries.subst_def]
   rw [MvPowerSeries.subst_comp_subst_apply (PowerSeries.HasSubst.X (S:=ℂ) s).const h]
   simp only [MvPowerSeries.subst_X h]
-  change PowerSeries.subst (replacements V V s) J = PowerSeries.subst (MvPowerSeries.X s) (PowerSeries.subst V J)
+  change PowerSeries.subst (q0 V V s) J = PowerSeries.subst (MvPowerSeries.X s) (PowerSeries.subst V J)
   rw [PowerSeries.subst_comp_subst_apply hv (PowerSeries.HasSubst.X s)]
-  have : replacements V V s = axis s V := by fin_cases s <;> simp [replacements]
-  rw [this,axis,coe_substAlgHom]
+  have : q0 V V s = q1 s V := by fin_cases s <;> simp [q0]
+  rw [this,q1,coe_substAlgHom]
 
 /-- A simultaneous Möbius change of both axes expresses the rational inverse kernel using
 the cubic-root divided difference. Both denominator factors are unipotent multipliers. -/
-theorem pullback (J : PowerSeries ℂ) (hJ : constantCoeff J=1) (cube : J^3=1+X)
+theorem q81 (J : PowerSeries ℂ) (hJ : constantCoeff J=1) (cube : J^3=1+X)
     (comp : PowerSeries.subst V J=U) (K : MvPowerSeries (Fin 2) ℂ) (hK : denominator*K=1) :
-    MvPowerSeries.subst (replacements V V) (BarryHankel.kernel (moments J)) =
-      K*(axis 0 (d^2)*axis 1 (d^2)) := by
-  let f := MvPowerSeries.substAlgHom (R:=ℂ) (replacements_ok V_zero V_zero)
-  have h := congrArg f (divided_cubic J hJ cube)
+    MvPowerSeries.subst (q0 V V) (BarryHankel.kernel (q11 J)) =
+      K*(q1 0 (d^2)*q1 1 (d^2)) := by
+  let f := MvPowerSeries.substAlgHom (R:=ℂ) (q3 V_zero V_zero)
+  have h := congrArg f (q57 J hJ cube)
   simp only [map_add,map_mul,map_pow,map_ofNat] at h
-  simp only [f, MvPowerSeries.coe_substAlgHom,subst_axis_V,comp] at h
-  let F := (axis 0 U)^2+axis 0 U*axis 1 U+(axis 1 U)^2
-  have const_axis (s : Fin 2) : MvPowerSeries.constantCoeff (axis s U)=1 := by
-    rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply,axis_coeff]
+  simp only [f, MvPowerSeries.coe_substAlgHom,q64,comp] at h
+  let F := (q1 0 U)^2+q1 0 U*q1 1 U+(q1 1 U)^2
+  have const_axis (s : Fin 2) : MvPowerSeries.constantCoeff (q1 s U)=1 := by
+    rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply,q9]
     simp [coeff_zero_eq_constantCoeff]
   have nz : F ≠ 0 := by
     intro e
@@ -933,10 +921,10 @@ theorem pullback (J : PowerSeries ℂ) (hJ : constantCoeff J=1) (cube : J^3=1+X)
     simp [F,const_axis] at eq
     norm_num at eq
   apply mul_left_cancel₀ nz
-  rw [show F*(MvPowerSeries.subst (replacements V V) (BarryHankel.kernel (moments J))) = 3 from h, map_pow, map_pow]
+  rw [show F*(MvPowerSeries.subst (q0 V V) (BarryHankel.kernel (q11 J))) = 3 from h, map_pow, map_pow]
   calc
     3 = (3*denominator)*K := by rw [mul_assoc,hK,mul_one]
-    _ = _ := by rw [←quartic]; dsimp [F]; ring
+    _ = _ := by rw [←q85]; dsimp [F]; ring
 
 end BarryMobius
 end
@@ -944,7 +932,7 @@ end
 
 /- ThirdRoot -/
 section
-/-! The unique formal cube root of `1+X` with constant term one. -/
+/-! The q88 formal cube root of `1+X` with constant term one. -/
 
 namespace Barry
 open PowerSeries
@@ -957,18 +945,18 @@ theorem thirdRoot_cube : thirdRoot^3 = 1+X := by
   rw [thirdRoot, pow_succ, pow_two, ← binomialSeries_add, ← binomialSeries_add,
     show (1/3 : ℚ)+1/3+1/3 = ((1:ℕ):ℚ) by norm_num, binomialSeries_nat, pow_one]
 
-private theorem choose_next (x : ℚ) (k : ℕ) :
+private theorem q65 (x : ℚ) (k : ℕ) :
     ((k:ℚ)+1)*Ring.choose x (k+1) = Ring.choose x k*(x-k) := by
   simpa [nsmul_eq_mul, Nat.choose_succ_self_right, Ring.choose_one_right] using
     (Ring.choose_smul_choose x (n:=k+1) (k:=k) (by omega))
 
-private theorem thirdRoot_choose (k : ℕ) :
+private theorem q45 (k : ℕ) :
     3*Ring.choose (1/3:ℚ) (k+1) = (-1:ℚ)^k * betaMoment k := by
   induction k with
   | zero => norm_num [Ring.choose_one_right]
   | succ k ih =>
-    rw [betaMoment_succ,pow_succ]
-    have h := choose_next (1/3:ℚ) (k+1)
+    rw [q48,pow_succ]
+    have h := q65 (1/3:ℚ) (k+1)
     push_cast at h
     have hp : (2:ℚ)+k ≠ 0 := by positivity
     apply mul_left_cancel₀ hp
@@ -978,10 +966,10 @@ private theorem thirdRoot_choose (k : ℕ) :
       _ = -(2/3+(k:ℚ))*((-1:ℚ)^k * betaMoment k) := by rw [ih]
       _ = _ := by field_simp [hp]
 
-theorem thirdRoot_coeff (k : ℕ) :
+theorem q49 (k : ℕ) :
     3 * PowerSeries.coeff (k+1) thirdRoot = (-1:ℂ)^k * (betaMoment k : ℂ) := by
   rw [thirdRoot,binomialSeries_coeff,Algebra.smul_def,mul_one]
-  have h := congrArg (algebraMap ℚ ℂ) (thirdRoot_choose k)
+  have h := congrArg (algebraMap ℚ ℂ) (q45 k)
   have hc (a : ℚ) : (algebraMap ℚ ℂ) a = (a : ℂ) := by
     simpa only [Rat.cast_id] using (map_ratCast (algebraMap ℚ ℂ) a)
   simp only [map_mul,map_ofNat,map_pow,map_neg,map_one] at h
@@ -1027,7 +1015,7 @@ section
 namespace Barry
 
 /-- The signs on the shifted cube-root coefficients split between the row
-and column indices, so their product in every determinant term is one. -/
+and q5 q84, so their product in every determinant term is one. -/
 theorem det_signed_beta (n : ℕ) :
     (Matrix.of (fun i j : Fin n =>
       3 * PowerSeries.coeff (i.val+j.val+1) thirdRoot)).det =
@@ -1040,7 +1028,7 @@ theorem det_signed_beta (n : ℕ) :
       3 * PowerSeries.coeff (i.val+j.val+1) thirdRoot) =
       Matrix.of (fun i j : Fin n => s i * B i j) := by
     ext i j
-    simp only [Matrix.of_apply, thirdRoot_coeff, pow_add, s, B, A]
+    simp only [Matrix.of_apply, q49, pow_add, s, B, A]
     ring
   have pair : (∏ i, s i)*(∏ i, s i) = 1 := by
     rw [← Finset.prod_mul_distrib]
@@ -1064,19 +1052,19 @@ namespace BarryMobius
 open BarryRiordan PowerSeries
 
 /-- Coefficient determinant of the reciprocal of Barry's factored rational denominator.
-The cubic Möbius coordinate has squared slope -27. -/
+The cubic Möbius coordinate has squared q51 -27. -/
 theorem det_inverse (K : MvPowerSeries (Fin 2) ℂ) (hK : denominator*K=1) (n : ℕ) :
     (Matrix.of (fun i j : Fin n => entry K i.val j.val)).det =
       (-27:ℂ)^(n.choose 2) *
         (Matrix.of (fun i j : Fin n => (Barry.betaMoment (i.val+j.val):ℂ))).det := by
-  let B := BarryHankel.kernel (moments Barry.thirdRoot)
-  have h := pullback Barry.thirdRoot Barry.thirdRoot_constant Barry.thirdRoot_cube
-    (Barry.thirdRoot_subst_cube U U_zero) K hK
-  have s := det_subst_same B V_zero n
-  change MvPowerSeries.subst (replacements V V) B =_ at h
-  rw [h, det_mul_axes _ _ _ (by simp) (by simp),V_linear,slope_sq] at s
+  let B := BarryHankel.kernel (q11 Barry.thirdRoot)
+  have h := q81 Barry.thirdRoot Barry.thirdRoot_constant Barry.thirdRoot_cube
+    (Barry.thirdRoot_subst_cube U q69) K hK
+  have s := q54 B V_zero n
+  change MvPowerSeries.subst (q0 V V) B =_ at h
+  rw [h, q23 _ _ _ (by simp) (by simp),q79,q77] at s
   have entries (i j : ℕ) : entry B i j=3*coeff (i+j+1) Barry.thirdRoot := by
-    simp [entry,B,BarryHankel.coeff_kernel,moments]
+    simp [entry,B,BarryHankel.coeff_kernel,q11]
   simp_rw [entries] at s
   rw [Barry.det_signed_beta] at s
   exact s
@@ -1089,37 +1077,37 @@ end
 section
 namespace Barry
 
-noncomputable def betaMatrix (a b : ℚ) (n : ℕ) : Matrix (Fin n) (Fin n) ℚ :=
-  Matrix.of fun i j => beta a b (i.val+j.val)
+noncomputable def q7 (a b : ℚ) (n : ℕ) : Matrix (Fin n) (Fin n) ℚ :=
+  Matrix.of fun i j => q10 a b (i.val+j.val)
 
-private theorem adjacent (a b : ℚ) (hb : 0<b) (i j : ℕ) :
-    beta a b (i+j+2) - (a+i)/(b+i)*beta a b (i+j+1) =
+private theorem q82 (a b : ℚ) (hb : 0<b) (i j : ℕ) :
+    q10 a b (i+j+2) - (a+i)/(b+i)*q10 a b (i+j+1) =
     (a*(b-a)/(b*(b+1))/(b+i)) *
-      (((j:ℚ)+1)*beta (a+1) (b+2) (i+j)) := by
-  have e : beta a b (i+j+1)/(b+((i:ℚ)+j)+1) =
-      a/(b*(b+1))*beta (a+1) (b+2) (i+j) := by
-    rw [beta, beta, rise_succ_left, rise_succ_left]
-    have h : rise (b+1) (i+j) * (b + ((i:ℚ)+j) + 1) = (b+1)*rise (b+2) (i+j) := by
-      convert (rise_succ (b+1) (i+j)).symm.trans (rise_succ_left (b+1) (i+j)) using 1 <;>
+      (((j:ℚ)+1)*q10 (a+1) (b+2) (i+j)) := by
+  have e : q10 a b (i+j+1)/(b+((i:ℚ)+j)+1) =
+      a/(b*(b+1))*q10 (a+1) (b+2) (i+j) := by
+    rw [q10, q10, q2, q2]
+    have h : q6 (b+1) (i+j) * (b + ((i:ℚ)+j) + 1) = (b+1)*q6 (b+2) (i+j) := by
+      convert (q8 (b+1) (i+j)).symm.trans (q2 (b+1) (i+j)) using 1 <;>
         push_cast <;> ring_nf
-    have hden := (rise_pos (a:=b+1) (by positivity) (i+j)).ne'
-    have hden' := (rise_pos (a:=b+2) (by positivity) (i+j)).ne'
+    have hden := (q27 (a:=b+1) (by positivity) (i+j)).ne'
+    have hden' := (q27 (a:=b+2) (by positivity) (i+j)).ne'
     field_simp
-    linear_combination (a * rise (a+1) (i+j)) * (-h)
-  rw [show i+j+2=(i+j+1)+1 by omega, beta_succ a b (i+j+1)]
+    linear_combination (a * q6 (a+1) (i+j)) * (-h)
+  rw [show i+j+2=(i+j+1)+1 by omega, q20 a b (i+j+1)]
   push_cast
   calc
-    _ = (b-a)/(b+i)*((j:ℚ)+1)*(beta a b (i+j+1)/(b+(i+j)+1)) := by
+    _ = (b-a)/(b+i)*((j:ℚ)+1)*(q10 a b (i+j+1)/(b+(i+j)+1)) := by
       field_simp; ring
     _ = _ := by rw [e]; ring
 
-/-- Eliminate the first column using consecutive rows. The interior minor
-is a diagonal row and column scaling of the matrix at (a+1,b+2). -/
-theorem det_beta_succ (a b : ℚ) (hb : 0<b) (n : ℕ) :
-    (betaMatrix a b (n+1)).det =
+/-- Eliminate the first q5 using consecutive rows. The interior minor
+is a diagonal row and q5 scaling of the matrix at (a+1,b+2). -/
+theorem q58 (a b : ℚ) (hb : 0<b) (n : ℕ) :
+    (q7 a b (n+1)).det =
       (∏ i : Fin n, a*(b-a)/(b*(b+1))/(b+(i:ℕ))) *
-      (∏ j : Fin n, (((j:ℕ):ℚ)+1)) * (betaMatrix (a+1) (b+2) n).det := by
-  let A := betaMatrix a b (n+1)
+      (∏ j : Fin n, (((j:ℕ):ℚ)+1)) * (q7 (a+1) (b+2) n).det := by
+  let A := q7 a b (n+1)
   let c (i : Fin n) : ℚ := (a+i.val)/(b+i.val)
   let B : Matrix (Fin (n+1)) (Fin (n+1)) ℚ :=
     Fin.cases (A 0) fun i j => A i.succ j - c i*A i.castSucc j
@@ -1128,8 +1116,8 @@ theorem det_beta_succ (a b : ℚ) (hb : 0<b) (n : ℕ) :
       change _ = (_ - _) + _
       ring
   have hm (i : Fin n) : B i.succ 0 = 0 := by
-    change beta a b ((i.val+1)+0) - (a+i.val)/(b+i.val)*beta a b (i.val+0) = 0
-    simp [beta_succ]
+    change q10 a b ((i.val+1)+0) - (a+i.val)/(b+i.val)*q10 a b (i.val+0) = 0
+    simp [q20]
   have h00 : B 0 0 = 1 := beta_zero a b
   have reduced : B.det = (B.submatrix Fin.succ Fin.succ).det := by
     rw [Matrix.det_succ_column_zero, Fin.sum_univ_succ]
@@ -1137,12 +1125,12 @@ theorem det_beta_succ (a b : ℚ) (hb : 0<b) (n : ℕ) :
   let r (i : Fin n) : ℚ := a*(b-a)/(b*(b+1))/(b+i.val)
   let v (j : Fin n) : ℚ := j.val+1
   have lower : B.submatrix Fin.succ Fin.succ =
-      Matrix.of (fun i j => r i * (Matrix.of (fun i j => v j * betaMatrix (a+1) (b+2) n i j)) i j) := by
+      Matrix.of (fun i j => r i * (Matrix.of (fun i j => v j * q7 (a+1) (b+2) n i j)) i j) := by
     ext i j
-    change beta a b ((i.val+1)+(j.val+1)) - _*beta a b (i.val+(j.val+1)) = _
+    change q10 a b ((i.val+1)+(j.val+1)) - _*q10 a b (i.val+(j.val+1)) = _
     rw [show (i.val+1)+(j.val+1)=i.val+j.val+2 by omega,
       show i.val+(j.val+1)=i.val+j.val+1 by omega]
-    exact adjacent a b hb i j
+    exact q82 a b hb i j
   change A.det=_
   rw [he, reduced, lower, Matrix.det_mul_column, Matrix.det_mul_row, mul_assoc]
 
@@ -1154,48 +1142,48 @@ end
 section
 namespace Barry
 
-private def factor (n : ℕ) (a b : ℚ) (j : ℕ) : ℚ :=
-  (j.factorial:ℚ)*rise a j*rise (b-a) j/rise b (n+j-1)
+private def q14 (n : ℕ) (a b : ℚ) (j : ℕ) : ℚ :=
+  (j.factorial:ℚ)*q6 a j*q6 (b-a) j/q6 b (n+j-1)
 
-private theorem shifted_factor (n j : ℕ) (hj : j<n) (a b : ℚ) (hb : 0<b) :
-    factor (n+1) a b (j+1) =
-      (a*(b-a)/(b*(b+1)))*((j:ℚ)+1)*factor n (a+1) (b+2) j := by
-  unfold factor
-  rw [show n+1+(j+1)-1 = (n+j-1+1)+1 by omega, rise_succ_left b,
-    rise_succ_left (b+1), rise_succ_left a, rise_succ_left (b-a),
+private theorem q55 (n j : ℕ) (hj : j<n) (a b : ℚ) (hb : 0<b) :
+    q14 (n+1) a b (j+1) =
+      (a*(b-a)/(b*(b+1)))*((j:ℚ)+1)*q14 n (a+1) (b+2) j := by
+  unfold q14
+  rw [show n+1+(j+1)-1 = (n+j-1+1)+1 by omega, q2 b,
+    q2 (b+1), q2 a, q2 (b-a),
     show (b+1)+1=b+2 by ring, show b+2-(a+1)=(b-a)+1 by ring,
     Nat.factorial_succ, Nat.cast_mul, Nat.cast_add_one]
-  have h := (rise_pos (a:=b+2) (by positivity) (n+j-1)).ne'
+  have h := (q27 (a:=b+2) (by positivity) (n+j-1)).ne'
   field_simp
 
-/-- The finite Hankel determinant of the beta moments (a)_k/(b)_k.
+/-- The finite Hankel determinant of the q10 q11 (a)_k/(b)_k.
 Only b > 0 is needed: the numerator parameters may be arbitrary. -/
-theorem beta_hankel_det (n : ℕ) (a b : ℚ) (hb : 0<b) :
-    (betaMatrix a b n).det =
+theorem q50 (n : ℕ) (a b : ℚ) (hb : 0<b) :
+    (q7 a b n).det =
       ∏ j ∈ Finset.range n,
-        (j.factorial:ℚ)*rise a j*rise (b-a) j/rise b (n+j-1) := by
-  change _ = ∏ j ∈ Finset.range n, factor n a b j
+        (j.factorial:ℚ)*q6 a j*q6 (b-a) j/q6 b (n+j-1) := by
+  change _ = ∏ j ∈ Finset.range n, q14 n a b j
   induction n generalizing a b with
   | zero => simp
   | succ n ih =>
-    rw [det_beta_succ a b hb n, ih _ _ (by positivity), Finset.prod_range_succ']
-    have posfac : (∏ j ∈ Finset.range n, factor (n+1) a b (j+1)) =
+    rw [q58 a b hb n, ih _ _ (by positivity), Finset.prod_range_succ']
+    have posfac : (∏ j ∈ Finset.range n, q14 (n+1) a b (j+1)) =
         ∏ j ∈ Finset.range n,
-          (a*(b-a)/(b*(b+1)))*((j:ℚ)+1)*factor n (a+1) (b+2) j :=
-      Finset.prod_congr rfl fun j hj => shifted_factor n j (Finset.mem_range.mp hj) a b hb
+          (a*(b-a)/(b*(b+1)))*((j:ℚ)+1)*q14 n (a+1) (b+2) j :=
+      Finset.prod_congr rfl fun j hj => q55 n j (Finset.mem_range.mp hj) a b hb
     rw [posfac]
-    have first : factor (n+1) a b 0 = 1/rise b n := by simp [factor]
+    have first : q14 (n+1) a b 0 = 1/q6 b n := by simp [q14]
     rw [first, Fin.prod_univ_eq_prod_range (fun i => a*(b-a)/(b*(b+1))/(b+(i:ℕ))) n,
       Fin.prod_univ_eq_prod_range (fun j => (j:ℚ)+1) n]
-    simp only [Finset.prod_mul_distrib, rise, div_eq_mul_inv, one_mul, Finset.prod_inv_distrib]
+    simp only [Finset.prod_mul_distrib, q6, div_eq_mul_inv, one_mul, Finset.prod_inv_distrib]
     ring
 
-theorem betaMoment_hankel_det (n : ℕ) :
+theorem q25 (n : ℕ) :
     (Matrix.of fun i j : Fin n => betaMoment (i.val+j.val)).det =
       ∏ j ∈ Finset.range n,
-        (j.factorial:ℚ)*rise (2/3) j*rise (4/3) j/rise 2 (n+j-1) := by
-  simpa only [betaMatrix, betaMoment, show (2:ℚ)-2/3=4/3 by norm_num] using
-    beta_hankel_det n (2/3) 2 (by norm_num)
+        (j.factorial:ℚ)*q6 (2/3) j*q6 (4/3) j/q6 2 (n+j-1) := by
+  simpa only [q7, betaMoment, show (2:ℚ)-2/3=4/3 by norm_num] using
+    q50 n (2/3) 2 (by norm_num)
 
 end Barry
 end
@@ -1207,16 +1195,16 @@ namespace Barry
 open OMA.S_arxiv_2104_01644 Matrix MvPowerSeries
 
 /-- The inverse bivariate kernel has the signed Robbins determinant in every size. -/
-theorem kernel_robbins (K : Bivariate) (hk : BarryMobius.denominator*K=1) (n : ℕ) :
+theorem q56 (K : Bivariate) (hk : BarryMobius.denominator*K=1) (n : ℕ) :
     (principal K n).det = (-1:ℚ)^(n.choose 2)*robbins n :=
-  descend_kernel K hk n (fun L hL => BarryMobius.det_inverse L hL n) (betaMoment_hankel_det n)
+  q53 K hk n (fun L hL => BarryMobius.det_inverse L hL n) (q25 n)
 
 /-- The bivariate coefficient determinant in the registered statement. -/
 theorem full_second :
     ∃ b : Bivariate, (let x : Bivariate := X 0; let y : Bivariate := X 1;
       (1-x-y+3*x*y-x*y^2-x^2*y+x^2*y^2)*b=1+x*y) ∧
       (∀ n : ℕ, (Matrix.of (fun i j : Fin (n+1) => signedEntry b i.val j.val)).det=robbins n) :=
-  bivariate_witness kernel_robbins
+  q40 q56
 
 end Barry
 end
@@ -1229,16 +1217,16 @@ open PowerSeries
 open scoped PowerSeries
 
 
-private theorem shift_coeff (z : (PowerSeries ℚ)) (n k : ℕ) :
+private theorem q66 (z : (PowerSeries ℚ)) (n k : ℕ) :
     coeff (k+n) (X^k*z) = coeff n z := by
   rw [Nat.add_comm k n,coeff_X_pow_mul]
 
-private theorem a_power_g_power {a g : (PowerSeries ℚ)} (inv : a*g=1) (k : ℕ) :
+private theorem q16 {a g : (PowerSeries ℚ)} (inv : a*g=1) (k : ℕ) :
     a^k*g^k=1 := by rw [←mul_pow,inv,one_pow]
 
 /-- Pairing the derivative of a power of X/g against g^N kills every
 subdiagonal entry of the change-of-variable matrix. -/
-theorem dual_below {a g : (PowerSeries ℚ)} (inv : a*g=1) (k r : ℕ) :
+theorem q71 {a g : (PowerSeries ℚ)} (inv : a*g=1) (k r : ℕ) :
     coeff (k+(r+1)) ((PowerSeries.derivative ℚ) ((X*a)^(k+1))*g^(k+r+2))=0 := by
   have dinv : (PowerSeries.derivative ℚ) a * g + a * (PowerSeries.derivative ℚ) g=0 := by
     simpa [Derivation.leibniz, mul_comm, add_comm] using congrArg (PowerSeries.derivative ℚ) inv
@@ -1247,7 +1235,7 @@ theorem dual_below {a g : (PowerSeries ℚ)} (inv : a*g=1) (k r : ℕ) :
   have eq : (PowerSeries.derivative ℚ) ((X*a)^(k+1))*g^(k+r+2) =
       X^k * (C ((k:ℚ)+1) *
           (g^(r+1) - X*(g^r*(PowerSeries.derivative ℚ) g))) := by
-    have ak := a_power_g_power inv k
+    have ak := q16 inv k
     rw [derivative_pow, Nat.add_sub_cancel, mul_pow, Derivation.leibniz,
       derivative_X,smul_eq_mul,smul_eq_mul]
     rw [show (g^(k+r+2))=g^k*g^r*g^2 by simp [pow_add,mul_assoc]]
@@ -1257,7 +1245,7 @@ theorem dual_below {a g : (PowerSeries ℚ)} (inv : a*g=1) (k r : ℕ) :
       _ = X^k * ((k:(PowerSeries ℚ))+1) * (a^k*g^k) *
         (g^r * ((g*a)*g + X*(g^2*(PowerSeries.derivative ℚ) a))) := by ring
       _ = _ := by rw [ak,deriv,show g*a=1 from (mul_comm _ _).trans inv,pow_succ]; ring
-  rw [eq,shift_coeff,coeff_C_mul,map_sub,
+  rw [eq,q66,coeff_C_mul,map_sub,
     show X*(g^r*(PowerSeries.derivative ℚ) g)=(X:(PowerSeries ℚ))^1*(g^r*(PowerSeries.derivative ℚ) g) by simp,coeff_X_pow_mul']
   simp only [if_pos (show 1 ≤ r+1 by omega),Nat.add_sub_cancel]
   have diff := coeff_derivative (g^(r+1)) r
@@ -1270,9 +1258,9 @@ theorem dual_below {a g : (PowerSeries ℚ)} (inv : a*g=1) (k r : ℕ) :
   simp [same]
 
 /-- The diagonal entry equals the order N. -/
-theorem dual_equal {a g : (PowerSeries ℚ)} (inv : a*g=1) (k : ℕ) :
+theorem q72 {a g : (PowerSeries ℚ)} (inv : a*g=1) (k : ℕ) :
     coeff k ((PowerSeries.derivative ℚ) ((X*a)^(k+1))*g^(k+1))=k+1 := by
-  have ak := a_power_g_power inv k
+  have ak := q16 inv k
   have eq : (PowerSeries.derivative ℚ) ((X*a)^(k+1))*g^(k+1) =
       X^k*(C ((k:ℚ)+1)*(1+X*((PowerSeries.derivative ℚ) a*g))) := by
     rw [derivative_pow,Nat.add_sub_cancel,mul_pow,Derivation.leibniz,derivative_X,
@@ -1285,12 +1273,6 @@ theorem dual_equal {a g : (PowerSeries ℚ)} (inv : a*g=1) (k : ℕ) :
   rw [eq,coeff_X_pow_mul',if_pos (le_refl k),Nat.sub_self]
   simp
 
-theorem dual_above {a g : (PowerSeries ℚ)} {k n : ℕ} (gt : n<k) :
-    coeff n ((PowerSeries.derivative ℚ) ((X*a)^(k+1))*g^(n+1))=0 := by
-  rw [derivative_pow,Nat.add_sub_cancel,mul_pow]
-  have h : ((k+1:ℕ):(PowerSeries ℚ))*(X^k*a^k)*(PowerSeries.derivative ℚ) (X*a)*g^(n+1) =
-      X^k*(((k+1:ℕ):(PowerSeries ℚ))*a^k*(PowerSeries.derivative ℚ) (X*a)*g^(n+1)) := by ring
-  rw [h,coeff_X_pow_mul',if_neg (by omega)]
 end BarryReversion
 end
 
@@ -1301,7 +1283,7 @@ namespace BarryReversion
 open PowerSeries Finset
 open scoped PowerSeries
 
-private theorem coeff_subst_local (h a : (PowerSeries ℚ)) (d n : ℕ) (dn : d≤n) :
+private theorem q41 (h a : (PowerSeries ℚ)) (d n : ℕ) (dn : d≤n) :
     coeff d (h.subst (X*a))=∑ k ∈ range (n+1), coeff k h * coeff d ((X*a)^k) := by
   rw [coeff_subst' (.of_constantCoeff_zero' (by simp))]
   apply finsum_eq_sum_of_support_subset
@@ -1311,14 +1293,14 @@ private theorem coeff_subst_local (h a : (PowerSeries ℚ)) (d n : ℕ) (dn : d�
   have z : coeff d ((X*a)^k)=0 := by rw [mul_pow,coeff_X_pow_mul',if_neg lt.not_ge]
   exact hsupport (by simp [z])
 
-private theorem weighted_subst_coeff (h a v : (PowerSeries ℚ)) (n : ℕ) :
+private theorem q31 (h a v : (PowerSeries ℚ)) (n : ℕ) :
     coeff n (h.subst (X*a)*v)=∑ k ∈ range (n+1), coeff k h * coeff n ((X*a)^k*v) := by
   let T : (PowerSeries ℚ) := ∑ k ∈ range (n+1), C (coeff k h)*(X*a)^k
   have same : coeff n (h.subst (X*a)*v)=coeff n (T*v) := by
     rw [coeff_mul,coeff_mul]
     refine sum_congr rfl fun ⟨d,j⟩ hm => ?_
     have dj := mem_antidiagonal.mp hm
-    rw [coeff_subst_local h a d n (by omega)]
+    rw [q41 h a d n (by omega)]
     dsimp only [T]
     simp [map_sum,coeff_C_mul]
   rw [same]
@@ -1328,17 +1310,17 @@ private theorem weighted_subst_coeff (h a v : (PowerSeries ℚ)) (n : ℕ) :
 
 /-- Lagrange inversion for the normalized coefficients used in Barry's registered
 statement. The proof pairs a derivative with powers of g after substitution. -/
-theorem lagrange_coefficient {g a f : (PowerSeries ℚ)} (inv : a*g=1) (comp : f.subst (X*a)=X) (n : ℕ) :
+theorem q32 {g a f : (PowerSeries ℚ)} (inv : a*g=1) (comp : f.subst (X*a)=X) (n : ℕ) :
     coeff (n+1) f = coeff n (g^(n+1))/(n+1:ℕ) := by
   have dual (k : ℕ) (hk : k∈range (n+1)) :
       coeff n ((PowerSeries.derivative ℚ) ((X*a)^(k+1))*g^(n+1))=if k=n then (n:ℚ)+1 else 0 := by
     by_cases e:k=n
-    · subst k; simpa using dual_equal inv n
+    · subst k; simpa using q72 inv n
     · have le : k<n := by have := mem_range.mp hk; omega
       obtain ⟨r,hr⟩ := Nat.exists_eq_add_of_le (show k+1≤n by omega)
       have nn : n=k+(r+1) := by omega
       rw [if_neg e,nn]
-      simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using dual_below inv k r
+      simpa [Nat.add_assoc,Nat.add_comm,Nat.add_left_comm] using q71 inv k r
   have dcomp : ((PowerSeries.derivative ℚ) f).subst (X*a) * (PowerSeries.derivative ℚ) (X*a)=1 := by
     rw [←derivative_subst (.of_constantCoeff_zero' (by simp)),comp,derivative_X]
   have eq : coeff n (g^(n+1)) = ∑ k ∈ range (n+1), coeff (k+1) f *
@@ -1346,7 +1328,7 @@ theorem lagrange_coefficient {g a f : (PowerSeries ℚ)} (inv : a*g=1) (comp : f
     calc
       _ = coeff n (((PowerSeries.derivative ℚ) f).subst (X*a) * ((PowerSeries.derivative ℚ) (X*a)*g^(n+1))) := by rw [← mul_assoc,dcomp,one_mul]
       _ = _ := by
-        rw [weighted_subst_coeff]
+        rw [q31]
         apply sum_congr rfl
         intro k _
         rw [coeff_derivative,derivative_pow,Nat.add_sub_cancel]
@@ -1372,7 +1354,7 @@ namespace BarryWitnesses
 
 open PowerSeries
 
-private theorem parameter_algebra {R : Type*} [CommRing R] (x t g : R)
+private theorem q42 {R : Type*} [CommRing R] (x t g : R)
     (ht : t = x * (1-t-t^2))
     (hg : g * (1+x*t) = 1+x*t-x^2) :
     x * (1-2*t-t^2+t^3) = g*t*(1-t) := by
@@ -1445,7 +1427,7 @@ theorem exists_parametrization :
   change x*f=x*(1-(x*f)-(x*f)^2) ∧ PowerSeries.subst h (x*f) = x ∧
     PowerSeries.subst (x*f) h = x ∧ x*(1-2*(x*f)-(x*f)^2+(x*f)^3)=g*(x*f)*(1-x*f)
   rw [xf]
-  exact ⟨eq.symm, hht, hth, parameter_algebra x t g eq.symm hg'⟩
+  exact ⟨eq.symm, hht, hth, q42 x t g eq.symm hg'⟩
 
 end BarryWitnesses
 end
@@ -1460,7 +1442,7 @@ namespace BarryWitnesses
 
 open PowerSeries
 
-theorem unique {f g F G : PowerSeries ℚ}
+theorem q88 {f g F G : PowerSeries ℚ}
     (hf : f*(1+X+X^2*f)=1) (hg : g*(1+X^2*f)=1+X^2*f-X^2)
     (hF : F*(1+X+X^2*F)=1) (hG : G*(1+X^2*F)=1+X^2*F-X^2) :
     f = F ∧ g = G := by
@@ -1483,7 +1465,7 @@ theorem rational_substitution {f g : PowerSeries ℚ}
     let h := x*(1-x-x^2)⁻¹
     PowerSeries.subst h (x*g⁻¹) = x*(1-x)*(1-2*x-x^2+x^3)⁻¹ := by
   obtain ⟨F,G,hF,hG,_,g0,_,p,_,cross⟩ := exists_parametrization
-  obtain ⟨rfl,rfl⟩ := unique hf hg hF hG
+  obtain ⟨rfl,rfl⟩ := q88 hf hg hF hG
   let x : PowerSeries ℚ := X
   let t := x*f
   let h := x*(1-x-x^2)⁻¹
@@ -1514,7 +1496,7 @@ open PowerSeries OMA.S_arxiv_2104_01644
 
 /-- Lagrange inversion on the actual normalized coefficient definition.
 The power series X times the Hankel moment series is the inverse of X/g. -/
-theorem actual_reversion (g : (PowerSeries ℚ)) (g0 : constantCoeff g = 1) :
+theorem q46 (g : (PowerSeries ℚ)) (g0 : constantCoeff g = 1) :
     let H := PowerSeries.mk (revertCoeff g)
     (X*H).subst (X*g⁻¹)=X := by
   intro H
@@ -1529,13 +1511,13 @@ theorem actual_reversion (g : (PowerSeries ℚ)) (g0 : constantCoeff g = 1) :
     cases n with
     | zero => simp [V,coeff_zero_eq_constantCoeff_apply]
     | succ n =>
-      have h := lagrange_coefficient (g:=g) (a:=g⁻¹) (f:=V)
+      have h := q32 (g:=g) (a:=g⁻¹) (f:=V)
         (PowerSeries.inv_mul_cancel g (by rw [g0]; decide)) comp n
       simpa only [coeff_succ_X_mul,H,coeff_mk,revertCoeff] using h.symm
   simpa only [eq] using comp
 
 /-- The two rational substitutions controlling the Hankel determinant. -/
-theorem rational_reversion {f g : (PowerSeries ℚ)}
+theorem q37 {f g : (PowerSeries ℚ)}
     (hf : f*(1+X+X^2*f)=1) (hg : g*(1+X^2*f)=1+X^2*f-X^2) :
     let x : (PowerSeries ℚ) := X
     let H := PowerSeries.mk (revertCoeff g)
@@ -1548,7 +1530,7 @@ theorem rational_reversion {f g : (PowerSeries ℚ)}
   have hq : HasSubst q := .of_constantCoeff_zero' (by simp [q,x])
   have hs : (x*g⁻¹).subst q=phi := BarryWitnesses.rational_substitution hf hg
   rw [←hs,←subst_comp_subst_apply h0 hq]
-  rw [actual_reversion g g0,subst_X hq]
+  rw [q46 g g0,subst_X hq]
 
 end BarryReversion
 end
@@ -1559,7 +1541,7 @@ section
 namespace BarryReversion
 open OMA.S_arxiv_2104_01644 BarryRiordan
 
-private theorem transfer_algebra {R : Type*} [CommRing R] [NoZeroDivisors R] [Nontrivial R]
+private theorem q47 {R : Type*} [CommRing R] [NoZeroDivisors R] [Nontrivial R]
     (x y b T px py qx qy ax ay : R)
     (xy : x-y≠0) (ex : 1-x-x^2≠0) (ey : 1-y-y^2≠0)
     (d : 1-x-y+3*x*y-x*y^2-x^2*y+x^2*y^2≠0)
@@ -1591,21 +1573,21 @@ private theorem transfer_algebra {R : Type*} [CommRing R] [NoZeroDivisors R] [No
       change ay*ey'=ky at my
       rw [←bp,←mx,←my]; ring
 
-private theorem axis_shift (r : Fin 2) (phi : (PowerSeries ℚ)) (zero : PowerSeries.constantCoeff phi=0)
+private theorem q73 (r : Fin 2) (phi : (PowerSeries ℚ)) (zero : PowerSeries.constantCoeff phi=0)
     (f : (PowerSeries ℚ)) :
-    MvPowerSeries.subst (replacements phi phi) (axis r f) = axis r (f.subst phi) := by
-  have ok := replacements_ok zero zero
+    MvPowerSeries.subst (q0 phi phi) (q1 r f) = q1 r (f.subst phi) := by
+  have ok := q3 zero zero
   have hphi : PowerSeries.HasSubst phi := .of_constantCoeff_zero' zero
-  have hr : replacements phi phi r = axis r phi := by
-    fin_cases r <;> simp [replacements]
-  simp only [axis,PowerSeries.coe_substAlgHom]
+  have hr : q0 phi phi r = q1 r phi := by
+    fin_cases r <;> simp [q0]
+  simp only [q1,PowerSeries.coe_substAlgHom]
   rw [PowerSeries.subst_comp_subst_apply hphi (.X r)]
   rw [PowerSeries.subst_def (MvPowerSeries.X r), MvPowerSeries.subst_comp_subst_apply
     (PowerSeries.HasSubst.X r).const ok]
-  change PowerSeries.subst (MvPowerSeries.subst (replacements phi phi) (MvPowerSeries.X r)) f = _
-  rw [MvPowerSeries.subst_X ok,hr,axis,PowerSeries.coe_substAlgHom]
+  change PowerSeries.subst (MvPowerSeries.subst (q0 phi phi) (MvPowerSeries.X r)) f = _
+  rw [MvPowerSeries.subst_X ok,hr,q1,PowerSeries.coe_substAlgHom]
 
-private theorem axis_coordinate (r : Fin 2) : axis r (PowerSeries.X:(PowerSeries ℚ))=MvPowerSeries.X r := by
+private theorem q4 (r : Fin 2) : q1 r (PowerSeries.X:(PowerSeries ℚ))=MvPowerSeries.X r := by
   exact PowerSeries.substAlgHom_X (.X r)
 
 set_option maxHeartbeats 2000000 in
@@ -1639,19 +1621,19 @@ theorem hankel_eq_bivariate {f g : (PowerSeries ℚ)}
   have pp : phi*num=X*(1-X) := by simp [phi,mul_assoc,ni]
   have qq : q*den=X := by simp [q,mul_assoc,ei]
   have ww : w*den=num := by simp [w,mul_assoc,ei]
-  let θ := MvPowerSeries.substAlgHom (R:=ℚ) (replacements_ok hphi hphi)
-  have ix (r : Fin 2) : θ (MvPowerSeries.X r) = axis r phi := by
+  let θ := MvPowerSeries.substAlgHom (R:=ℚ) (q3 hphi hphi)
+  have ix (r : Fin 2) : θ (MvPowerSeries.X r) = q1 r phi := by
     dsimp only [θ]
     rw [MvPowerSeries.coe_substAlgHom]
-    rw [MvPowerSeries.subst_X (replacements_ok hphi hphi)]
-    fin_cases r <;> simp [replacements]
-  have rf : (X*H).subst phi=q := rational_reversion hf hg
-  have tr (r:Fin 2) : θ (PowerSeries.subst (MvPowerSeries.X r) (X*H))=axis r q := by
+    rw [MvPowerSeries.subst_X (q3 hphi hphi)]
+    fin_cases r <;> simp [q0]
+  have rf : (X*H).subst phi=q := q37 hf hg
+  have tr (r:Fin 2) : θ (PowerSeries.subst (MvPowerSeries.X r) (X*H))=q1 r q := by
     dsimp only [θ]
     rw [MvPowerSeries.coe_substAlgHom]
-    have emb : PowerSeries.subst (MvPowerSeries.X r) (X*H) = axis r (X*H) := by rw [axis,PowerSeries.coe_substAlgHom]
+    have emb : PowerSeries.subst (MvPowerSeries.X r) (X*H) = q1 r (X*H) := by rw [q1,PowerSeries.coe_substAlgHom]
     rw [emb]
-    rw [axis_shift _ _ hphi,rf]
+    rw [q73 _ _ hphi,rf]
   have basic := congrArg θ (BarryHankel.divided_difference H)
   change θ ((x-y)*K) = θ (PowerSeries.subst x (X*H)-PowerSeries.subst y (X*H)) at basic
   rw [map_mul,map_sub,map_sub,ix 0,ix 1,tr 0,tr 1] at basic
@@ -1661,30 +1643,30 @@ theorem hankel_eq_bivariate {f g : (PowerSeries ℚ)}
     have ne : Finsupp.single (0:Fin 2) (1:ℕ) ≠ Finsupp.single (1:Fin 2) 1 := by
       intro hh; have := DFunLike.congr_fun hh (0:Fin 2); simp at this
     norm_num [x,y,MvPowerSeries.X,MvPowerSeries.coeff_monomial,ne,Ne.symm ne] at eq
-  have ax2 (r:Fin 2) : axis r (2:(PowerSeries ℚ)) = (2:Bivariate) := by
-    exact map_ofNat (axis r) 2
-  have eqK : θ K=b*(axis 0 w*axis 1 w) := by
-    apply transfer_algebra x y b (θ K) (axis 0 phi) (axis 1 phi) (axis 0 q) (axis 1 q)
-      (axis 0 w) (axis 1 w) diffne
+  have ax2 (r:Fin 2) : q1 r (2:(PowerSeries ℚ)) = (2:Bivariate) := by
+    exact map_ofNat (q1 r) 2
+  have eqK : θ K=b*(q1 0 w*q1 1 w) := by
+    apply q47 x y b (θ K) (q1 0 phi) (q1 1 phi) (q1 0 q) (q1 1 q)
+      (q1 0 w) (q1 1 w) diffne
     · intro h; have := congrArg MvPowerSeries.constantCoeff h; simp [x] at this
     · intro h; have := congrArg MvPowerSeries.constantCoeff h; simp [y] at this
     · intro h; have := congrArg MvPowerSeries.constantCoeff h; simp [x,y] at this
     · exact hb
     · exact basic
-    · simpa [num,den,X,x,y,axis_coordinate,ax2] using congrArg (axis 0) pp
-    · simpa [num,den,X,x,y,axis_coordinate,ax2] using congrArg (axis 1) pp
-    · simpa [num,den,X,x,y,axis_coordinate,ax2] using congrArg (axis 0) qq
-    · simpa [num,den,X,x,y,axis_coordinate,ax2] using congrArg (axis 1) qq
-    · simpa [num,den,X,x,y,axis_coordinate,ax2] using congrArg (axis 0) ww
-    · simpa [num,den,X,x,y,axis_coordinate,ax2] using congrArg (axis 1) ww
+    · simpa [num,den,X,x,y,q4,ax2] using congrArg (q1 0) pp
+    · simpa [num,den,X,x,y,q4,ax2] using congrArg (q1 1) pp
+    · simpa [num,den,X,x,y,q4,ax2] using congrArg (q1 0) qq
+    · simpa [num,den,X,x,y,q4,ax2] using congrArg (q1 1) qq
+    · simpa [num,den,X,x,y,q4,ax2] using congrArg (q1 0) ww
+    · simpa [num,den,X,x,y,q4,ax2] using congrArg (q1 1) ww
   have entries (i j : Fin n) : entry K i.val j.val = revertCoeff g (i.val+j.val) := by
     simp [entry,K,BarryHankel.coeff_kernel,H]
-  have d := det_subst K hphi hlin hphi hlin n
-  have θK : MvPowerSeries.subst (replacements phi phi) K = θ K := by dsimp only [θ]; rw [MvPowerSeries.coe_substAlgHom]
+  have d := q74 K hphi hlin hphi hlin n
+  have θK : MvPowerSeries.subst (q0 phi phi) K = θ K := by dsimp only [θ]; rw [MvPowerSeries.coe_substAlgHom]
   rw [θK] at d
   simp_rw [entries] at d
   rw [eqK] at d
-  exact d.symm.trans (det_mul_axes b w w hw hw n)
+  exact d.symm.trans (q23 b w w hw hw n)
 
 end BarryReversion
 end

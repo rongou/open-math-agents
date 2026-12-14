@@ -1,60 +1,39 @@
 import OMAReductions.R_oeis_a155114_R1
-import Mathlib
-
-private def c0 : List (ℕ × ℕ × ℕ) := [(3, 1, 1), (3, 1, 1), (3, 1, 1), (3, 1, 1), (3, 1, 1), (3, 1, 1), (3, 1, 1), (3, 3, 1), (5, 1, 1), (5, 3, 1), (7, 1, 1), (7, 3, 1), (7, 1, 3), (7, 3, 3), (11, 1, 1), (11, 3, 1), (13, 1, 1), (13, 3, 1), (13, 1, 3), (13, 3, 3), (17, 1, 1), (17, 3, 1), (19, 1, 1), (19, 3, 1), (19, 1, 3), (19, 3, 3), (23, 1, 1), (23, 3, 1), (23, 1, 3), (23, 3, 3), (23, 1, 4), (23, 3, 4)]
-private def c1 : List (ℕ × ℕ × ℕ) := [(29, 1, 1), (29, 3, 1), (31, 1, 1), (31, 3, 1), (31, 1, 3), (31, 3, 3), (31, 1, 4), (31, 3, 4), (37, 1, 1), (37, 3, 1), (37, 1, 3), (37, 3, 3), (41, 1, 1), (41, 3, 1), (43, 1, 1), (43, 3, 1), (43, 1, 3), (43, 3, 3), (47, 1, 1), (47, 3, 1), (47, 1, 3), (47, 3, 3), (47, 1, 4), (47, 3, 4), (53, 1, 1), (53, 3, 1), (53, 1, 3), (53, 3, 3), (53, 1, 4), (53, 3, 4), (59, 1, 1), (59, 3, 1)]
-private def c2 : List (ℕ × ℕ × ℕ) := [(61, 1, 1), (61, 3, 1), (61, 1, 3), (61, 3, 3), (61, 1, 4), (61, 3, 4), (67, 1, 1), (67, 3, 1), (67, 1, 3), (67, 3, 3), (71, 1, 1), (71, 3, 1), (73, 1, 1), (73, 3, 1), (73, 1, 3), (73, 3, 3), (73, 1, 4), (73, 3, 4), (79, 1, 1), (79, 3, 1), (79, 1, 3), (79, 3, 3), (83, 1, 1), (83, 3, 1), (83, 1, 3), (83, 3, 3), (83, 1, 4), (83, 3, 4), (89, 1, 1), (89, 3, 1), (89, 1, 3), (89, 3, 3)]
-private def c3 : List (ℕ × ℕ × ℕ) := [(89, 1, 4), (89, 3, 4), (71, 1, 7), (71, 3, 7), (97, 1, 1), (97, 3, 1), (97, 1, 3), (97, 3, 3), (101, 1, 1), (101, 3, 1), (103, 1, 1), (103, 3, 1), (103, 1, 3), (103, 3, 3), (107, 1, 1), (107, 3, 1), (109, 1, 1), (109, 3, 1), (109, 1, 3), (109, 3, 3), (113, 1, 1), (113, 3, 1), (113, 1, 3), (113, 3, 3), (113, 1, 4), (113, 3, 4), (79, 1, 8), (79, 3, 8), (113, 1, 5), (113, 3, 5), (109, 1, 6), (109, 3, 6)]
-private def c4 : List (ℕ × ℕ × ℕ) := [(101, 1, 7), (101, 3, 7), (127, 1, 1), (127, 3, 1), (127, 1, 3), (127, 3, 3), (131, 1, 1), (131, 3, 1), (131, 1, 3), (131, 3, 3), (131, 1, 4), (131, 3, 4), (137, 1, 1), (137, 3, 1), (139, 1, 1), (139, 3, 1), (139, 1, 3), (139, 3, 3), (139, 1, 4), (139, 3, 4), (137, 1, 5), (137, 3, 5), (139, 1, 5), (139, 3, 5), (149, 1, 1), (149, 3, 1), (151, 1, 1), (151, 3, 1), (151, 1, 3), (151, 3, 3), (151, 1, 4), (151, 3, 4)]
-private def c5 : List (ℕ × ℕ × ℕ) := [(157, 1, 1), (157, 3, 1), (157, 1, 3), (157, 3, 3), (157, 1, 4), (157, 3, 4), (163, 1, 1), (163, 3, 1), (163, 1, 3), (163, 3, 3), (167, 1, 1), (167, 3, 1), (167, 1, 3), (167, 3, 3), (167, 1, 4), (167, 3, 4), (173, 1, 1), (173, 3, 1), (173, 1, 3), (173, 3, 3), (173, 1, 4), (173, 3, 4), (179, 1, 1), (179, 3, 1), (181, 1, 1), (181, 3, 1), (181, 1, 3), (181, 3, 3), (181, 1, 4), (181, 3, 4), (179, 1, 5), (179, 3, 5)]
-private def c6 : List (ℕ × ℕ × ℕ) := [(181, 1, 5), (181, 3, 5), (191, 1, 1), (191, 3, 1), (193, 1, 1), (193, 3, 1), (193, 1, 3), (193, 3, 3), (197, 1, 1), (197, 3, 1), (199, 1, 1), (199, 3, 1), (199, 1, 3), (199, 3, 3), (199, 1, 4), (199, 3, 4), (197, 1, 5), (197, 3, 5), (199, 1, 5), (199, 3, 5), (101, 1, 10), (101, 3, 10), (211, 1, 1), (211, 3, 1), (211, 1, 3), (211, 3, 3), (211, 1, 4), (211, 3, 4), (193, 1, 7), (193, 3, 7), (211, 1, 5), (211, 3, 5)]
-private def c7 : List (ℕ × ℕ × ℕ) := [(197, 1, 7), (197, 3, 7), (223, 1, 1), (223, 3, 1), (223, 1, 3), (223, 3, 3), (227, 1, 1), (227, 3, 1), (229, 1, 1), (229, 3, 1), (229, 1, 3), (229, 3, 3), (233, 1, 1), (233, 3, 1), (233, 1, 3), (233, 3, 3), (233, 1, 4), (233, 3, 4), (239, 1, 1), (239, 3, 1), (241, 1, 1), (241, 3, 1), (241, 1, 3), (241, 3, 3), (241, 1, 4), (241, 3, 4), (239, 1, 5), (239, 3, 5), (241, 1, 5), (241, 3, 5), (251, 1, 1), (251, 3, 1)]
-private def c8 : List (ℕ × ℕ × ℕ) := [(251, 1, 3), (251, 3, 3), (251, 1, 4), (251, 3, 4), (257, 1, 1), (257, 3, 1), (257, 1, 3), (257, 3, 3), (257, 1, 4), (257, 3, 4), (263, 1, 1), (263, 3, 1), (263, 1, 3), (263, 3, 3), (263, 1, 4), (263, 3, 4), (269, 1, 1), (269, 3, 1), (271, 1, 1), (271, 3, 1), (271, 1, 3), (271, 3, 3), (271, 1, 4), (271, 3, 4), (277, 1, 1), (277, 3, 1), (277, 1, 3), (277, 3, 3), (281, 1, 1), (281, 3, 1), (283, 1, 1), (283, 3, 1)]
-private def c9 : List (ℕ × ℕ × ℕ) := [(283, 1, 3), (283, 3, 3), (283, 1, 4), (283, 3, 4), (281, 1, 5), (281, 3, 5), (283, 1, 5), (283, 3, 5), (293, 1, 1), (293, 3, 1), (293, 1, 3), (293, 3, 3), (293, 1, 4)]
-
-private abbrev GoodTuple (t : ℕ × ℕ × ℕ) (n : ℕ) : Prop :=
-  t.1.Prime ∧ t.1 % 2 = 1 ∧ 1 ≤ t.2.1 ∧ 1 ≤ t.2.2 ∧
-  n = t.1 + Nat.fib t.2.1 + 2 * Nat.fib t.2.2
-
-private lemma ok0 : ∀ k : Fin 32, 6 ≤ k.val → GoodTuple (c0.getD k.val (3, 1, 1)) k.val := by decide
-private lemma ok1 : ∀ k : Fin 32, GoodTuple (c1.getD k.val (3, 1, 1)) (32 + k.val) := by decide
-private lemma ok2 : ∀ k : Fin 32, GoodTuple (c2.getD k.val (3, 1, 1)) (64 + k.val) := by decide
-private lemma ok3 : ∀ k : Fin 32, GoodTuple (c3.getD k.val (3, 1, 1)) (96 + k.val) := by decide
-private lemma ok4 : ∀ k : Fin 32, GoodTuple (c4.getD k.val (3, 1, 1)) (128 + k.val) := by decide
-set_option maxRecDepth 20000 in
-private lemma ok5 : ∀ k : Fin 32, GoodTuple (c5.getD k.val (3, 1, 1)) (160 + k.val) := by decide
-set_option maxRecDepth 20000 in
-private lemma ok6 : ∀ k : Fin 32, GoodTuple (c6.getD k.val (3, 1, 1)) (192 + k.val) := by decide
-set_option maxRecDepth 20000 in
-private lemma ok7 : ∀ k : Fin 32, GoodTuple (c7.getD k.val (3, 1, 1)) (224 + k.val) := by decide
-set_option maxRecDepth 20000 in
-private lemma ok8 : ∀ k : Fin 32, GoodTuple (c8.getD k.val (3, 1, 1)) (256 + k.val) := by decide
-set_option maxRecDepth 20000 in
-private lemma ok9 : ∀ k : Fin 13, GoodTuple (c9.getD k.val (3, 1, 1)) (288 + k.val) := by decide
-
-private lemma finish {t : ℕ × ℕ × ℕ} {m n : ℕ} (h : GoodTuple t m) (hmn : m = n) :
-    ∃ p i j : ℕ, p.Prime ∧ Odd p ∧ 1 ≤ i ∧ 1 ≤ j ∧ n = p + Nat.fib i + 2 * Nat.fib j := by
-  rcases h with ⟨hp, hodd, hi, hj, heq⟩
-  exact ⟨t.1, t.2.1, t.2.2, hp, Nat.odd_iff.mpr hodd, hi, hj, hmn ▸ heq⟩
-
-theorem OMA.solution : OMA.R_oeis_a155114_R1.H1 := by
-  intro n hn300 hn6
-  by_cases h0 : n < 32
-  · exact finish (ok0 ⟨n, h0⟩ hn6) rfl
-  · by_cases h1 : n < 64
-    · exact finish (ok1 ⟨n - 32, by omega⟩) (by dsimp; omega)
-    · by_cases h2 : n < 96
-      · exact finish (ok2 ⟨n - 64, by omega⟩) (by dsimp; omega)
-      · by_cases h3 : n < 128
-        · exact finish (ok3 ⟨n - 96, by omega⟩) (by dsimp; omega)
-        · by_cases h4 : n < 160
-          · exact finish (ok4 ⟨n - 128, by omega⟩) (by dsimp; omega)
-          · by_cases h5 : n < 192
-            · exact finish (ok5 ⟨n - 160, by omega⟩) (by dsimp; omega)
-            · by_cases h6 : n < 224
-              · exact finish (ok6 ⟨n - 192, by omega⟩) (by dsimp; omega)
-              · by_cases h7 : n < 256
-                · exact finish (ok7 ⟨n - 224, by omega⟩) (by dsimp; omega)
-                · by_cases h8 : n < 288
-                  · exact finish (ok8 ⟨n - 256, by omega⟩) (by dsimp; omega)
-                  · exact finish (ok9 ⟨n - 288, by omega⟩) (by dsimp; omega)
+namespace OMA.Auto
+def pl : ℕ → ℕ → ℕ → Bool
+  | 0, x, d => Nat.blt x (d * d)
+  | f + 1, x, d => Nat.blt x (d * d) || (Nat.blt 0 (x % d) && pl f x (d + 2))
+theorem pl_sound : ∀ f x d, pl f x d = true → ∀ m, d ≤ m → m * m ≤ x → m % 2 = d % 2 → x % m ≠ 0 := by
+  intro f
+  induction f with
+  | zero =>
+    intro x d h m hm hmx _
+    simp only [pl, Nat.blt_eq] at h
+    nlinarith [Nat.mul_le_mul hm hm]
+  | succ f ih =>
+    intro x d h m hm hmx hpar
+    simp only [pl, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true] at h
+    rcases h with h | ⟨h1, h2⟩
+    · nlinarith [Nat.mul_le_mul hm hm]
+    · rcases Nat.eq_or_lt_of_le hm with rfl | hlt
+      · omega
+      · exact ih x (d + 2) h2 m (by omega) hmx (by omega)
+def pr (x : ℕ) : Bool := Nat.beq x 2 || (Nat.blt 2 x && Nat.blt 0 (x % 2) && pl x x 3)
+theorem pr_prime (x : ℕ) : pr x = true → x.Prime := by
+  simp only [pr, Bool.or_eq_true, Nat.beq_eq, Bool.and_eq_true, Nat.blt_eq]
+  rintro (rfl | ⟨⟨h1, h2⟩, h3⟩)
+  · exact Nat.prime_two
+  · by_contra hp
+    have h4 := Nat.minFac_prime (show x ≠ 1 by omega)
+    have hs := Nat.minFac_sq_le_self (show 0 < x by omega) hp
+    have hd := Nat.minFac_dvd x
+    have hodd : x.minFac % 2 = 1 := by
+      rcases h4.eq_two_or_odd with h5 | h5
+      · rw [h5] at hd; omega
+      · exact h5
+    rcases Nat.eq_or_lt_of_le h4.two_le with h5 | h5
+    · omega
+    · exact pl_sound _ _ _ h3 _ (by omega) (by nlinarith) (by omega) (Nat.mod_eq_zero_of_dvd hd)
+end OMA.Auto
+open OMA.Auto in
+theorem OMA.solution : OMA.R_oeis_a155114_R1.H1 := λ n a b => ((by decide +kernel : ∀ n ≤ 300, 6 ≤ n → ∃ x ∈ [(1, 1), (1, 4), (1, 5), (1, 7), (3, 1), (3, 3), (3, 4), (3, 5), (6, 6), (6, 9), (7, 7), (10, 5)], pr (n - Nat.fib x.1 - 2 * Nat.fib x.2) = true ∧ Odd (n - Nat.fib x.1 - 2 * Nat.fib x.2) ∧ 1 ≤ x.1 ∧ 1 ≤ x.2 ∧ Nat.fib x.1 + 2 * Nat.fib x.2 ≤ n) n a b).elim λ x h => ⟨n - Nat.fib x.1 - 2 * Nat.fib x.2, x.1, x.2, pr_prime _ h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, by omega⟩

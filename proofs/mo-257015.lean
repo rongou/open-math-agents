@@ -1,57 +1,42 @@
 import OMAStatements.S_mo_257015
 import Mathlib
 
-namespace OMA.P257015
-
-theorem deg_eq {V : Type} [Fintype V] (G H : SimpleGraph V) (h : G = H) (v : V)
-    [i1 : Fintype (G.neighborSet v)] [i2 : Fintype (H.neighborSet v)] :
-    G.degree v = H.degree v := by
+theorem OMA.srgTransfer {n k l μ : ℕ} {G G' : SimpleGraph (Fin n)} [i1 : DecidableRel G.Adj]
+    [i2 : DecidableRel G'.Adj] (h : G = G') (hG : G.IsSRGWith n k l μ) :
+    G'.IsSRGWith n k l μ := by
   subst h
-  rw [Subsingleton.elim i1 i2]
+  convert hG
 
-theorem cn_eq {V : Type} [Fintype V] (G H : SimpleGraph V) (h : G = H) (v w : V)
-    [i1 : Fintype (G.commonNeighbors v w)] [i2 : Fintype (H.commonNeighbors v w)] :
-    Fintype.card (G.commonNeighbors v w) = Fintype.card (H.commonNeighbors v w) := by
-  subst h
-  rw [Subsingleton.elim i1 i2]
-
-end OMA.P257015
-
+open OMA.S_mo_257015 in
 theorem OMA.solution : type_of% @OMA.S_mo_257015.main := by
-  unfold OMA.S_mo_257015.search
+  unfold search
   rw [decide_eq_true_iff]
   constructor
   · rintro ⟨m, h1, h2, h3⟩
-    classical
-    refine ⟨OMA.S_mo_257015.graph m, inferInstance, ?_⟩
-    refine ⟨Fintype.card_fin _, ?_, ?_, ?_⟩
-    · intro v
-      rw [← h1 v]
-    · intro v w hvw
-      rw [← h2 v w hvw]
-    · intro v w hne hvw
-      rw [← h3 v w hne hvw]
-  · rintro ⟨G, inst, h⟩
-    let m : OMA.S_mo_257015.Mask 3250 := fun i j => decide (G.Adj i j)
-    have hg : OMA.S_mo_257015.graph m = G := by
+    refine ⟨graph m, inferInstance, ?_⟩
+    refine ⟨by simp, ?_, ?_, ?_⟩
+    · intro i
+      convert h1 i
+    · intro i j hij
+      convert h2 i j hij
+    · intro i j hij hn
+      convert h3 i j hij hn
+  · rintro ⟨G, inst, hG⟩
+    refine ⟨fun i j => decide (G.Adj i j), ?_⟩
+    have hg : graph (fun i j => decide (G.Adj i j)) = G := by
       ext i j
-      simp only [OMA.S_mo_257015.graph, SimpleGraph.fromRel_adj, m, decide_eq_true_eq]
+      simp only [SimpleGraph.fromRel_adj, decide_eq_true_eq]
       constructor
       · rintro ⟨_, h | h⟩
         · exact h
         · exact h.symm
       · intro h
         exact ⟨G.ne_of_adj h, Or.inl h⟩
-    refine ⟨m, ?_, ?_, ?_⟩
+    have hG' := @OMA.srgTransfer _ _ _ _ _ _ inst inferInstance hg.symm hG
+    refine ⟨?_, ?_, ?_⟩
     · intro i
-      rw [OMA.P257015.deg_eq _ G hg i]
-      exact h.regular i
+      convert hG'.regular i
     · intro i j hij
-      rw [hg] at hij
-      rw [OMA.P257015.cn_eq _ G hg i j]
-      exact h.of_adj i j hij
-    · intro i j hne hij
-      rw [hg] at hij
-      rw [OMA.P257015.cn_eq _ G hg i j]
-      exact h.of_not_adj hne hij
-
+      convert hG'.of_adj i j hij
+    · intro i j hij hn
+      convert hG'.of_not_adj hij hn

@@ -1,4 +1,5 @@
 import OMAReductions.R_CollatzConjecture_collatz_conjecture_R3_H1_R3
+-- Shorter proof: @HaiTaoYan-NanKai
 
 /-! Harmonic rigidity for shortcut-invariant labels. -/
 
@@ -106,355 +107,225 @@ lemma rig_scale (Ψ : ℕ → ℝ) (h2 : ∀ n, Ψ (2 * n) = 2 * Ψ n)
     have e : 2 ^ (i + 1) * 3 ^ j * n = 2 * (2 ^ i * 3 ^ j * n) := by ring
     rw [e, h2, ih]; ring
 
-lemma rig_squeeze (a b : ℝ) (hb : 0 ≤ b) (h : ∀ ε : ℝ, 0 < ε → a ≤ (1 + ε) * b) : a ≤ b := by
-  apply le_of_forall_pos_le_add
-  intro δ hδ
-  have hpos : 0 < b + 1 := by linarith
-  have h1 := h (δ / (b + 1)) (by positivity)
-  have hle : δ / (b + 1) * b ≤ δ := by
-    rw [div_mul_eq_mul_div, div_le_iff₀ hpos]
-    nlinarith
-  linarith
-
+open Filter Topology in
 lemma rig_mono_two_three_linear (Ψ : ℕ → ℝ) (hmono : Monotone Ψ)
     (h2 : ∀ n, Ψ (2 * n) = 2 * Ψ n) (h3 : ∀ n, Ψ (3 * n) = 3 * Ψ n) :
     ∀ n, Ψ n = n * Ψ 1 := by
-  have h0 : Ψ 0 = 0 := by
-    have := h2 0
-    simp at this
+  have hzero : Ψ 0 = 0 := by
+    have h := h2 0
+    simp at h
     linarith
-  have hnn : ∀ n, 0 ≤ Ψ n := fun n => h0 ▸ hmono (Nat.zero_le n)
+  have nonneg (v : ℕ) : 0 ≤ Ψ v := hzero ▸ hmono (Nat.zero_le v)
+  -- Compare every two positive inputs using the same one-sided approximation.
+  have compare (u v : ℕ) (hu : 0 < u) (hv : 0 < v) : Ψ u ≤ (u / (v : ℝ)) * Ψ v := by
+    have hv' : (0 : ℝ) < v := by exact_mod_cast hv
+    have lim : Tendsto (fun t : ℝ => t * Ψ v) (𝓝[>] (u / (v : ℝ))) (𝓝 ((u / (v : ℝ)) * Ψ v)) :=
+      continuousWithinAt_id.mul_const _
+    apply ge_of_tendsto lim
+    filter_upwards [self_mem_nhdsWithin] with t ht
+    obtain ⟨i, j, p, q, lo, hi⟩ := rig_exp_between (u / (v : ℝ)) t (by positivity) ht
+    let a := 2 ^ i * 3 ^ j
+    let b := 2 ^ p * 3 ^ q
+    have lower : (u : ℝ) * b / v < a := by simpa [a, b, div_mul_eq_mul_div] using lo
+    have upper : (a : ℝ) ≤ t * b := by simpa [a, b] using hi.le
+    have huv : b * u ≤ a * v := by
+      exact_mod_cast (show (b : ℝ) * u ≤ a * v by linarith [(div_lt_iff₀ hv').mp lower])
+    have bound := hmono huv
+    dsimp only [a, b] at bound
+    rw [rig_scale Ψ h2 h3, rig_scale Ψ h2 h3] at bound
+    have scaled : (b : ℝ) * Ψ u ≤ a * Ψ v := by simpa [a, b] using bound
+    refine le_of_mul_le_mul_left (a := (b : ℝ)) ?_ (by dsimp [b]; positivity)
+    calc (b : ℝ) * Ψ u ≤ a * Ψ v := scaled
+      _ ≤ (t * b) * Ψ v := mul_le_mul_of_nonneg_right upper (nonneg v)
+      _ = b * (t * Ψ v) := by ring
   intro n
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [h0]
-  have hn' : (0:ℝ) < n := by exact_mod_cast hn
-  have hup : ∀ ε : ℝ, 0 < ε → Ψ n ≤ (1 + ε) * (n * Ψ 1) := by
-    intro ε hε
-    obtain ⟨i, j, p, q, h1, h2'⟩ :=
-      rig_exp_between (n:ℝ) ((1 + ε) * n) hn' (by nlinarith)
-    have hnat : 2 ^ p * 3 ^ q * n ≤ 2 ^ i * 3 ^ j * 1 := by
-      have : ((2 ^ p * 3 ^ q * n : ℕ) : ℝ) ≤ ((2 ^ i * 3 ^ j * 1 : ℕ) : ℝ) := by
-        push_cast; linarith
-      exact_mod_cast this
-    have hΨ := hmono hnat
-    rw [rig_scale Ψ h2 h3, rig_scale Ψ h2 h3] at hΨ
-    have hc : (0:ℝ) < 2 ^ p * 3 ^ q := by positivity
-    have : (2:ℝ) ^ p * 3 ^ q * Ψ n ≤ (2 ^ p * 3 ^ q) * ((1 + ε) * (n * Ψ 1)) := by
-      calc (2:ℝ) ^ p * 3 ^ q * Ψ n ≤ 2 ^ i * 3 ^ j * Ψ 1 := hΨ
-        _ ≤ ((1 + ε) * n * (2 ^ p * 3 ^ q)) * Ψ 1 :=
-            mul_le_mul_of_nonneg_right h2'.le (hnn 1)
-        _ = _ := by ring
-    exact le_of_mul_le_mul_left this hc
-  have hdown : ∀ ε : ℝ, 0 < ε → n * Ψ 1 ≤ (1 + ε) * Ψ n := by
-    intro ε hε
-    have h1ε : (0:ℝ) < 1 + ε := by linarith
-    obtain ⟨i, j, p, q, h1, h2'⟩ :=
-      rig_exp_between ((n:ℝ) / (1 + ε)) n (by positivity)
-        (by rw [div_lt_iff₀ h1ε]; nlinarith)
-    have hnat : 2 ^ i * 3 ^ j * 1 ≤ 2 ^ p * 3 ^ q * n := by
-      have : ((2 ^ i * 3 ^ j * 1 : ℕ) : ℝ) ≤ ((2 ^ p * 3 ^ q * n : ℕ) : ℝ) := by
-        push_cast; linarith
-      exact_mod_cast this
-    have hΨ := hmono hnat
-    rw [rig_scale Ψ h2 h3, rig_scale Ψ h2 h3] at hΨ
-    have hc : (0:ℝ) < 2 ^ p * 3 ^ q := by positivity
-    have h1' : (n:ℝ) * (2 ^ p * 3 ^ q) ≤ (1 + ε) * (2 ^ i * 3 ^ j) := by
-      have := h1.le
-      rw [div_mul_eq_mul_div, div_le_iff₀ h1ε] at this
-      linarith
-    have : (2:ℝ) ^ p * 3 ^ q * (n * Ψ 1) ≤ (2 ^ p * 3 ^ q) * ((1 + ε) * Ψ n) := by
-      calc (2:ℝ) ^ p * 3 ^ q * (n * Ψ 1) = (n * (2 ^ p * 3 ^ q)) * Ψ 1 := by ring
-        _ ≤ ((1 + ε) * (2 ^ i * 3 ^ j)) * Ψ 1 := mul_le_mul_of_nonneg_right h1' (hnn 1)
-        _ = (1 + ε) * (2 ^ i * 3 ^ j * Ψ 1) := by ring
-        _ ≤ (1 + ε) * (2 ^ p * 3 ^ q * Ψ n) := mul_le_mul_of_nonneg_left hΨ h1ε.le
-        _ = _ := by ring
-    exact le_of_mul_le_mul_left this hc
-  apply le_antisymm
-  · exact rig_squeeze _ _ (mul_nonneg hn'.le (hnn 1)) hup
-  · exact rig_squeeze _ _ (hnn n) hdown
+  · simp [hzero]
+  · apply le_antisymm
+    · simpa using compare n 1 hn Nat.one_pos
+    · have h := compare 1 n Nat.one_pos hn
+      have hn' : (0 : ℝ) < n := by exact_mod_cast hn
+      rw [Nat.cast_one, one_div, inv_mul_eq_div] at h
+      simpa [mul_comm] using (le_div_iff₀ hn').mp h
 
 namespace H3aux
 
 open Finset Filter Topology
 
-/- Sum lemmas -/
+variable (g : ℕ → ℝ)
 
-lemma sum_Ico_double (g : ℕ → ℝ) (u v : ℕ) (h : u ≤ v) :
-    ∑ n ∈ Finset.Ico (2 * u) (2 * v), g n
-      = ∑ n ∈ Finset.Ico u v, (g (2 * n) + g (2 * n + 1)) := by
+lemma sum_Ico_double (u v : ℕ) (h : u ≤ v) :
+    ∑ n ∈ Ico (2 * u) (2 * v), g n = ∑ n ∈ Ico u v, (g (2 * n) + g (2 * n + 1)) := by
   induction v, h using Nat.le_induction with
   | base => simp
   | succ v hv ih =>
-    have e1 : 2 * (v + 1) = 2 * v + 1 + 1 := by ring
-    rw [e1, Finset.sum_Ico_succ_top (by omega), Finset.sum_Ico_succ_top (by omega),
-      Finset.sum_Ico_succ_top hv, ih]
+    rw [show 2 * (v + 1) = 2 * v + 1 + 1 by omega,
+      sum_Ico_succ_top (by omega), sum_Ico_succ_top (by omega), sum_Ico_succ_top hv, ih]
     ring
 
-lemma sum_range_double (g : ℕ → ℝ) (X : ℕ) :
-    ∑ n ∈ Finset.range (2 * X), g n
-      = ∑ n ∈ Finset.range X, (g (2 * n) + g (2 * n + 1)) := by
-  rw [Finset.range_eq_Ico, Finset.range_eq_Ico]
-  exact sum_Ico_double g 0 X (Nat.zero_le _)
-
-lemma sum_range_triple (g : ℕ → ℝ) (X : ℕ) :
-    ∑ n ∈ Finset.range (3 * X), g n
-      = ∑ n ∈ Finset.range X, (g (3 * n) + g (3 * n + 1) + g (3 * n + 2)) := by
+lemma sum_range_triple (X : ℕ) :
+    ∑ n ∈ range (3 * X), g n = ∑ n ∈ range X, (g (3 * n) + g (3 * n + 1) + g (3 * n + 2)) := by
   induction X with
   | zero => simp
   | succ X ih =>
-    have e1 : 3 * (X + 1) = 3 * X + 1 + 1 + 1 := by ring
-    rw [e1, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
-      Finset.sum_range_succ, ih]
+    rw [show 3 * (X + 1) = 3 * X + 1 + 1 + 1 by omega,
+      sum_range_succ, sum_range_succ, sum_range_succ, sum_range_succ, ih]
     ring
 
-lemma sum_blocks (g : ℕ → ℝ) (L N : ℕ) :
-    ∑ n ∈ Finset.range N, ∑ x ∈ Finset.Ico (n * L) ((n + 1) * L), g x
-      = ∑ x ∈ Finset.range (N * L), g x := by
+lemma sum_blocks (L N : ℕ) :
+    ∑ n ∈ range N, ∑ x ∈ Ico (n * L) ((n + 1) * L), g x = ∑ x ∈ range (N * L), g x := by
   induction N with
   | zero => simp
   | succ N ih =>
-    rw [Finset.sum_range_succ, ih, Finset.range_eq_Ico, Finset.range_eq_Ico,
-      Finset.sum_Ico_consecutive _ (Nat.zero_le _) (Nat.mul_le_mul_right L (Nat.le_succ N))]
+    rw [sum_range_succ, ih, sum_range_add_sum_Ico g (Nat.mul_le_mul_right L (Nat.le_succ N))]
 
-/- Indicator functions -/
+section
 
-noncomputable def fb (b : ℕ → Prop) (n : ℕ) : ℝ := if b n then 1 else 0
+variable (b : ℕ → Prop)
 
-noncomputable def bd (b : ℕ → Prop) (n : ℕ) : ℝ := if (b n ↔ b (n + 1)) then 0 else 1
-
-noncomputable def mx (b : ℕ → Prop) (n : ℕ) : ℝ :=
+noncomputable def fb (n : ℕ) : ℝ := if b n then 1 else 0
+noncomputable def bd (n : ℕ) : ℝ := if b n ↔ b (n + 1) then 0 else 1
+noncomputable def mx (n : ℕ) : ℝ :=
   if (b n ↔ b (n + 1)) ∧ ¬ (b n ↔ b (3 * n + 2)) then 1 else 0
+noncomputable def ew (n : ℕ) : ℝ := bd b n + mx b n
 
-noncomputable def ew (b : ℕ → Prop) (n : ℕ) : ℝ := bd b n + mx b n
+lemma fb_nonneg (n : ℕ) : 0 ≤ fb b n := by unfold fb; split_ifs <;> norm_num
+lemma bd_nonneg (n : ℕ) : 0 ≤ bd b n := by unfold bd; split_ifs <;> norm_num
+lemma mx_nonneg (n : ℕ) : 0 ≤ mx b n := by unfold mx; split_ifs <;> norm_num
+lemma ew_nonneg (n : ℕ) : 0 ≤ ew b n := add_nonneg (bd_nonneg b n) (mx_nonneg b n)
+lemma bd_le_ew (n : ℕ) : bd b n ≤ ew b n := le_add_of_nonneg_right (mx_nonneg b n)
 
-lemma fb_nonneg (b : ℕ → Prop) (n : ℕ) : 0 ≤ fb b n := by
-  unfold fb; split_ifs <;> norm_num
-
-lemma fb_le_one (b : ℕ → Prop) (n : ℕ) : fb b n ≤ 1 := by
-  unfold fb; split_ifs <;> norm_num
-
-lemma bd_nonneg (b : ℕ → Prop) (n : ℕ) : 0 ≤ bd b n := by
-  unfold bd; split_ifs <;> norm_num
-
-lemma mx_nonneg (b : ℕ → Prop) (n : ℕ) : 0 ≤ mx b n := by
-  unfold mx; split_ifs <;> norm_num
-
-lemma ew_nonneg (b : ℕ → Prop) (n : ℕ) : 0 ≤ ew b n :=
-  add_nonneg (bd_nonneg b n) (mx_nonneg b n)
-
-lemma bd_le_ew (b : ℕ → Prop) (n : ℕ) : bd b n ≤ ew b n := by
-  unfold ew; linarith [mx_nonneg b n]
-
-lemma mx_le_ew (b : ℕ → Prop) (n : ℕ) : mx b n ≤ ew b n := by
-  unfold ew; linarith [bd_nonneg b n]
-
-section pointwise
-
-variable (b : ℕ → Prop) (hd : ∀ n, b (2 * n) ↔ b n)
-  (ho : ∀ n, b (2 * n + 1) ↔ b (3 * n + 2))
-
-include hd ho in
-lemma bd_double (n : ℕ) :
-    bd b (2 * n) + bd b (2 * n + 1) = bd b n + 2 * mx b n := by
-  have h1 : b (2 * n + 1 + 1) ↔ b (n + 1) := by
-    have : 2 * n + 1 + 1 = 2 * (n + 1) := by ring
-    rw [this]; exact hd (n + 1)
-  unfold bd mx
-  simp only [hd n, ho n, h1]
-  by_cases p : b n <;> by_cases q : b (n + 1) <;> by_cases r : b (3 * n + 2) <;>
-    simp [p, q, r] <;> norm_num
-
-include hd ho in
-lemma fb_double (n : ℕ) :
-    |fb b (2 * n) + fb b (2 * n + 1) - 2 * fb b n| ≤ ew b n := by
+lemma fb_three (n : ℕ) : |fb b (3 * n + 2) - fb b n| ≤ ew b n := by
   unfold fb ew bd mx
-  simp only [hd n, ho n]
-  by_cases p : b n <;> by_cases q : b (n + 1) <;> by_cases r : b (3 * n + 2) <;>
-    simp [p, q, r] <;> norm_num
+  by_cases p : b n <;> by_cases q : b (n + 1) <;> by_cases r : b (3 * n + 2) <;> simp [p, q, r]
 
-lemma fb_three (n : ℕ) :
-    |fb b (3 * n + 2) - fb b n| ≤ ew b n := by
-  unfold fb ew bd mx
-  by_cases p : b n <;> by_cases q : b (n + 1) <;> by_cases r : b (3 * n + 2) <;>
-    simp [p, q, r]
-
-lemma fb_succ (n : ℕ) :
-    |fb b n - fb b (n + 1)| ≤ bd b n := by
+lemma fb_succ (n : ℕ) : |fb b n - fb b (n + 1)| ≤ bd b n := by
   unfold fb bd
   by_cases p : b n <;> by_cases q : b (n + 1) <;> simp [p, q]
 
-end pointwise
+lemma bd_double (hd : ∀ n, b (2 * n) ↔ b n)
+    (ho : ∀ n, b (2 * n + 1) ↔ b (3 * n + 2)) (n : ℕ) : bd b (2 * n) + bd b (2 * n + 1) = bd b n + 2 * mx b n := by
+  unfold bd mx
+  rw [show 2 * n + 1 + 1 = 2 * (n + 1) by omega]
+  simp only [hd, ho]
+  by_cases p : b n <;> by_cases q : b (n + 1) <;> by_cases r : b (3 * n + 2) <;>
+    simp [p, q, r] <;> norm_num
 
-/- Counting lemmas -/
+lemma fb_double (hd : ∀ n, b (2 * n) ↔ b n)
+    (ho : ∀ n, b (2 * n + 1) ↔ b (3 * n + 2)) (n : ℕ) :
+    |fb b (2 * n) + fb b (2 * n + 1) - 2 * fb b n| ≤ ew b n := by
+  calc
+    _ = |fb b (3 * n + 2) - fb b n| := by congr 1; simp only [fb, hd n, ho n]; ring
+    _ ≤ _ := fb_three b n
 
-section counting
+lemma bd_sum_double (hd : ∀ n, b (2 * n) ↔ b n)
+    (ho : ∀ n, b (2 * n + 1) ↔ b (3 * n + 2)) (X : ℕ) :
+    ∑ n ∈ range (2 * X), bd b n = ∑ n ∈ range X, bd b n + 2 * ∑ n ∈ range X, mx b n := by
+  rw [mul_sum, ← sum_add_distrib]
+  simpa only [Nat.mul_zero, Nat.Ico_zero_eq_range, bd_double b hd ho] using
+    sum_Ico_double (bd b) 0 X (Nat.zero_le _)
 
-variable (b : ℕ → Prop) (hd : ∀ n, b (2 * n) ↔ b n)
-  (ho : ∀ n, b (2 * n + 1) ↔ b (3 * n + 2))
-
-include hd ho in
-lemma bd_sum_double (X : ℕ) :
-    ∑ n ∈ Finset.range (2 * X), bd b n
-      = ∑ n ∈ Finset.range X, bd b n + 2 * ∑ n ∈ Finset.range X, mx b n := by
-  rw [sum_range_double, Finset.mul_sum, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl (fun n _ => bd_double b hd ho n)
-
-include hd ho in
-lemma fb_Ico_double (u v : ℕ) (h : u ≤ v) :
-    |∑ n ∈ Finset.Ico (2 * u) (2 * v), fb b n - 2 * ∑ n ∈ Finset.Ico u v, fb b n|
-      ≤ ∑ n ∈ Finset.Ico u v, ew b n := by
-  rw [sum_Ico_double _ _ _ h, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  exact (Finset.abs_sum_le_sum_abs _ _).trans
-    (Finset.sum_le_sum (fun n _ => fb_double b hd ho n))
+lemma fb_Ico_double (hd : ∀ n, b (2 * n) ↔ b n)
+    (ho : ∀ n, b (2 * n + 1) ↔ b (3 * n + 2)) (u v : ℕ) (h : u ≤ v) :
+    |∑ n ∈ Ico (2 * u) (2 * v), fb b n - 2 * ∑ n ∈ Ico u v, fb b n| ≤ ∑ n ∈ Ico u v, ew b n := by
+  rw [sum_Ico_double _ _ _ h, mul_sum, ← sum_sub_distrib]
+  exact (abs_sum_le_sum_abs _ _).trans (sum_le_sum (fun n _ => fb_double b hd ho n))
 
 lemma fb_sum_triple (X : ℕ) :
-    |∑ n ∈ Finset.range (3 * X), fb b n - 3 * ∑ n ∈ Finset.range X, fb b n|
-      ≤ 2 * ∑ n ∈ Finset.range (3 * X), bd b n + 3 * ∑ n ∈ Finset.range X, ew b n := by
-  rw [sum_range_triple (fb b), sum_range_triple (bd b), Finset.mul_sum, Finset.mul_sum,
-    Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum (fun n _ => ?_))
-  have h1 : |fb b (3 * n) - fb b (3 * n + 1)| ≤ bd b (3 * n) := fb_succ b (3 * n)
-  have h2 : |fb b (3 * n + 1) - fb b (3 * n + 2)| ≤ bd b (3 * n + 1) := fb_succ b (3 * n + 1)
-  have h3 := fb_three b n
-  have h4 := bd_nonneg b (3 * n + 2)
-  have h5 := bd_nonneg b (3 * n)
-  have h6 := bd_nonneg b (3 * n + 1)
-  rw [abs_le] at h1 h2 h3 ⊢
-  constructor <;> linarith
+    |∑ n ∈ range (3 * X), fb b n - 3 * ∑ n ∈ range X, fb b n| ≤
+      2 * ∑ n ∈ range (3 * X), bd b n + 3 * ∑ n ∈ range X, ew b n := by
+  rw [sum_range_triple (fb b), sum_range_triple (bd b), mul_sum, mul_sum, mul_sum,
+    ← sum_sub_distrib, ← sum_add_distrib]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum (fun n _ => ?_))
+  rw [abs_le]
+  constructor <;> linarith [abs_le.mp (fb_succ b (3 * n)), abs_le.mp (fb_succ b (3 * n + 1)),
+    abs_le.mp (fb_three b n), bd_nonneg b (3 * n), bd_nonneg b (3 * n + 2)]
 
 lemma ew_sum_mono {X Y : ℕ} (h : X ≤ Y) :
-    ∑ n ∈ Finset.range X, ew b n ≤ ∑ n ∈ Finset.range Y, ew b n :=
-  Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono h) (fun _ _ _ => ew_nonneg b _)
+    ∑ n ∈ range X, ew b n ≤ ∑ n ∈ range Y, ew b n :=
+  sum_le_sum_of_subset_of_nonneg (range_mono h) (fun _ _ _ => ew_nonneg b _)
 
 lemma fb_sum_mono {X Y : ℕ} (h : X ≤ Y) :
-    ∑ n ∈ Finset.range X, fb b n ≤ ∑ n ∈ Finset.range Y, fb b n :=
-  Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono h) (fun _ _ _ => fb_nonneg b _)
+    ∑ n ∈ range X, fb b n ≤ ∑ n ∈ range Y, fb b n :=
+  sum_le_sum_of_subset_of_nonneg (range_mono h) (fun _ _ _ => fb_nonneg b _)
 
-end counting
-
-/- Summability -/
-
-lemma rec_bound (a h : ℕ → ℝ) (C : ℝ) (ha : ∀ k, 0 ≤ a k)
-    (hrec : ∀ k, a (k + 1) ≤ a k / 2 + h k)
-    (hC : ∀ K, ∑ k ∈ Finset.range K, h k ≤ C) :
-    ∀ K, ∑ k ∈ Finset.range K, a k ≤ 2 * (a 0 + C) := by
-  intro K
-  have h1 : ∑ k ∈ Finset.range (K + 1), a k = a 0 + ∑ k ∈ Finset.range K, a (k + 1) := by
-    rw [Finset.sum_range_succ', add_comm]
-  have h2 : ∑ k ∈ Finset.range K, a (k + 1)
-      ≤ (∑ k ∈ Finset.range K, a k) / 2 + ∑ k ∈ Finset.range K, h k := by
-    rw [Finset.sum_div, ← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum (fun k _ => hrec k)
-  have h3 : ∑ k ∈ Finset.range (K + 1), a k = ∑ k ∈ Finset.range K, a k + a K :=
-    Finset.sum_range_succ _ _
-  have h4 := hC K
-  have h5 := ha K
-  linarith
+end
 
 lemma rec_summable (a h : ℕ → ℝ) (C : ℝ) (ha : ∀ k, 0 ≤ a k)
     (hrec : ∀ k, a (k + 1) ≤ a k / 2 + h k)
-    (hC : ∀ K, ∑ k ∈ Finset.range K, h k ≤ C) : Summable a :=
-  summable_of_sum_range_le ha (rec_bound a h C ha hrec hC)
+    (hC : ∀ K, ∑ k ∈ range K, h k ≤ C) : Summable a := by
+  apply summable_of_sum_range_le ha (c := 2 * (a 0 + C))
+  intro K
+  have step := sum_le_sum (s := range K) (fun k _ => hrec k)
+  rw [sum_add_distrib, ← sum_div] at step
+  have shift := Finset.sum_range_succ' a K
+  rw [Finset.sum_range_succ] at shift
+  linarith [ha K, hC K]
 
-noncomputable def Bk (b : ℕ → Prop) (k : ℕ) : ℝ :=
-  (∑ n ∈ Finset.range (2 ^ k), bd b n) / 2 ^ k
+section
+variable (b : ℕ → Prop)
 
-noncomputable def Mk (b : ℕ → Prop) (k : ℕ) : ℝ :=
-  (∑ n ∈ Finset.range (2 ^ k), mx b n) / 2 ^ k
+noncomputable def Bk (k : ℕ) : ℝ := (∑ n ∈ range (2 ^ k), bd b n) / 2 ^ k
+noncomputable def Mk (k : ℕ) : ℝ := (∑ n ∈ range (2 ^ k), mx b n) / 2 ^ k
+noncomputable def Ek (k : ℕ) : ℝ := (∑ n ∈ range (2 ^ k), ew b n) / 2 ^ k
+noncomputable def Hn (N : ℕ) : ℝ := ∑ n ∈ range N, mx b n / ((n : ℝ) + 1)
 
-noncomputable def Ek (b : ℕ → Prop) (k : ℕ) : ℝ :=
-  (∑ n ∈ Finset.range (2 ^ k), ew b n) / 2 ^ k
+lemma Bk_nonneg (k : ℕ) : 0 ≤ Bk b k :=
+  div_nonneg (sum_nonneg (fun n _ => bd_nonneg b n)) (by positivity)
 
-noncomputable def Hn (b : ℕ → Prop) (N : ℕ) : ℝ :=
-  ∑ n ∈ Finset.range N, mx b n / ((n : ℝ) + 1)
+lemma Mk_nonneg (k : ℕ) : 0 ≤ Mk b k :=
+  div_nonneg (sum_nonneg (fun n _ => mx_nonneg b n)) (by positivity)
 
-lemma Bk_nonneg (b : ℕ → Prop) (k : ℕ) : 0 ≤ Bk b k :=
-  div_nonneg (Finset.sum_nonneg (fun n _ => bd_nonneg b n)) (by positivity)
+lemma Ek_nonneg (k : ℕ) : 0 ≤ Ek b k :=
+  div_nonneg (sum_nonneg (fun n _ => ew_nonneg b n)) (by positivity)
 
-lemma Mk_nonneg (b : ℕ → Prop) (k : ℕ) : 0 ≤ Mk b k :=
-  div_nonneg (Finset.sum_nonneg (fun n _ => mx_nonneg b n)) (by positivity)
-
-lemma Ek_nonneg (b : ℕ → Prop) (k : ℕ) : 0 ≤ Ek b k :=
-  div_nonneg (Finset.sum_nonneg (fun n _ => ew_nonneg b n)) (by positivity)
-
-lemma Ek_eq (b : ℕ → Prop) (k : ℕ) : Ek b k = Bk b k + Mk b k := by
-  unfold Ek Bk Mk ew
-  rw [Finset.sum_add_distrib, add_div]
-
-lemma Hn_nonneg (b : ℕ → Prop) (N : ℕ) : 0 ≤ Hn b N :=
-  Finset.sum_nonneg (fun n _ => div_nonneg (mx_nonneg b n) (by positivity))
-
-lemma real_aux1 (A I J P : ℝ) (hP : 0 < P) (h : I ≤ P * 2 * J) :
-    (A + I) / (P * 2) ≤ A / P / 2 + J := by
-  rw [div_le_iff₀ (by positivity)]
-  have h1 : A / P / 2 * (P * 2) = A := by field_simp
-  rw [add_mul, h1]
-  linarith
-
-lemma Mk_rec (b : ℕ → Prop) (k : ℕ) :
+lemma Mk_rec (k : ℕ) :
     Mk b (k + 1) ≤ Mk b k / 2 + (Hn b (2 ^ (k + 1)) - Hn b (2 ^ k)) := by
-  have hle : 2 ^ k ≤ 2 ^ (k + 1) := Nat.pow_le_pow_right (by norm_num) (Nat.le_succ k)
-  have hsplit := Finset.sum_range_add_sum_Ico (mx b) hle
-  have hH : Hn b (2 ^ (k + 1)) - Hn b (2 ^ k)
-      = ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), mx b n / ((n : ℝ) + 1) := by
-    unfold Hn
-    rw [Finset.sum_Ico_eq_sub _ hle]
-  have hterm : ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), mx b n
-      ≤ 2 ^ (k + 1) * ∑ n ∈ Finset.Ico (2 ^ k) (2 ^ (k + 1)), mx b n / ((n : ℝ) + 1) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_le_sum (fun n hn => ?_)
-    have hn2 : n + 1 ≤ 2 ^ (k + 1) := (Finset.mem_Ico.mp hn).2
-    have hn3 : ((n : ℝ) + 1) ≤ 2 ^ (k + 1) := by exact_mod_cast hn2
-    have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-    have hq : 0 ≤ mx b n / ((n : ℝ) + 1) := div_nonneg (mx_nonneg b n) hpos.le
-    calc mx b n = ((n : ℝ) + 1) * (mx b n / ((n : ℝ) + 1)) := by field_simp
-      _ ≤ 2 ^ (k + 1) * (mx b n / ((n : ℝ) + 1)) := mul_le_mul_of_nonneg_right hn3 hq
-  have hp : (0 : ℝ) < 2 ^ k := by positivity
-  unfold Mk
-  rw [hH, ← hsplit]
-  have e : (2 : ℝ) ^ (k + 1) = 2 ^ k * 2 := pow_succ _ _
-  rw [e] at hterm ⊢
-  exact real_aux1 _ _ _ _ hp hterm
+  have hle : 2 ^ k ≤ 2 ^ (k + 1) := Nat.pow_le_pow_right (by decide) (Nat.le_succ k)
+  unfold Mk Hn
+  rw [← sum_range_add_sum_Ico (mx b) hle, ← sum_Ico_eq_sub _ hle, add_div,
+    div_div, ← pow_succ]
+  apply add_le_add_right
+  rw [sum_div]
+  apply sum_le_sum
+  intro n hn
+  have h : n + 1 ≤ 2 ^ (k + 1) := (mem_Ico.mp hn).2
+  exact div_le_div_of_nonneg_left (mx_nonneg b n) (by positivity) (by exact_mod_cast h)
 
-lemma Mk_summable (b : ℕ → Prop) (C : ℝ) (hC : ∀ N, Hn b N ≤ C) : Summable (Mk b) := by
-  refine rec_summable (Mk b) (fun k => Hn b (2 ^ (k + 1)) - Hn b (2 ^ k)) C
-    (Mk_nonneg b) (Mk_rec b) (fun K => ?_)
-  rw [Finset.sum_range_sub (fun k => Hn b (2 ^ k))]
-  have h1 := hC (2 ^ K)
-  have h2 := Hn_nonneg b (2 ^ 0)
-  linarith
+lemma Mk_summable (C : ℝ) (hC : ∀ N, Hn b N ≤ C) : Summable (Mk b) := by
+  refine rec_summable (Mk b) _ C (Mk_nonneg b) (Mk_rec b) (fun K => ?_)
+  rw [sum_range_sub (fun k => Hn b (2 ^ k))]
+  have h0 : 0 ≤ Hn b (2 ^ 0) :=
+    sum_nonneg (fun n _ => div_nonneg (mx_nonneg b n) (by positivity))
+  exact (sub_le_self _ h0).trans (hC _)
 
-lemma Bk_rec (b : ℕ → Prop) (hd : ∀ n, b (2 * n) ↔ b n)
-    (ho : ∀ n, b (2 * n + 1) ↔ b (3 * n + 2)) (k : ℕ) :
-    Bk b (k + 1) = Bk b k / 2 + Mk b k := by
-  unfold Bk Mk
-  rw [pow_succ', bd_sum_double b hd ho]
-  have hp : (0 : ℝ) < 2 ^ k := by positivity
-  field_simp
-  ring
-
-lemma Ek_summable (b : ℕ → Prop) (hd : ∀ n, b (2 * n) ↔ b n)
+lemma Ek_summable (hd : ∀ n, b (2 * n) ↔ b n)
     (ho : ∀ n, b (2 * n + 1) ↔ b (3 * n + 2)) (C : ℝ) (hC : ∀ N, Hn b N ≤ C) :
     Summable (Ek b) := by
   have hM := Mk_summable b C hC
   have hB : Summable (Bk b) := by
-    refine rec_summable (Bk b) (Mk b) (∑' k, Mk b k) (Bk_nonneg b)
-      (fun k => (Bk_rec b hd ho k).le) (fun K => ?_)
-    exact hM.sum_le_tsum _ (fun i _ => Mk_nonneg b i)
-  have : Ek b = fun k => Bk b k + Mk b k := funext (Ek_eq b)
-  rw [this]
-  exact hB.add hM
+    apply rec_summable (Bk b) (Mk b) (∑' k, Mk b k) (Bk_nonneg b)
+    · intro k
+      apply le_of_eq
+      unfold Bk Mk
+      rw [pow_succ', bd_sum_double b hd ho]
+      field_simp
+      ring
+    · exact fun K => hM.sum_le_tsum _ (fun i _ => Mk_nonneg b i)
+  apply (hB.add hM).congr
+  intro k
+  simp only [Ek, ew, Bk, Mk, sum_add_distrib, add_div]
 
-/- Dyadic block averages -/
+noncomputable def blk (u v m : ℕ) : ℝ :=
+  (∑ x ∈ Ico (u * 2 ^ m) (v * 2 ^ m), fb b x) / 2 ^ m
 
-noncomputable def blk (b : ℕ → Prop) (u v m : ℕ) : ℝ :=
-  (∑ x ∈ Finset.Ico (u * 2 ^ m) (v * 2 ^ m), fb b x) / 2 ^ m
+noncomputable def eblk (u v m : ℕ) : ℝ :=
+  (∑ x ∈ Ico (u * 2 ^ m) (v * 2 ^ m), ew b x) / 2 ^ m
 
-noncomputable def eblk (b : ℕ → Prop) (u v m : ℕ) : ℝ :=
-  (∑ x ∈ Finset.Ico (u * 2 ^ m) (v * 2 ^ m), ew b x) / 2 ^ m
+lemma eblk_nonneg (u v m : ℕ) : 0 ≤ eblk b u v m :=
+  div_nonneg (sum_nonneg (fun n _ => ew_nonneg b n)) (by positivity)
 
-lemma eblk_nonneg (b : ℕ → Prop) (u v m : ℕ) : 0 ≤ eblk b u v m :=
-  div_nonneg (Finset.sum_nonneg (fun n _ => ew_nonneg b n)) (by positivity)
+end
 
 lemma blk_zero_eq (b : ℕ → Prop) (n m : ℕ) :
     blk b 0 n m = (∑ x ∈ Finset.range (n * 2 ^ m), fb b x) / 2 ^ m := by
@@ -647,26 +518,20 @@ lemma dev_limit (b : ℕ → Prop) (hd : ∀ n, b (2 * n) ↔ b n)
 lemma c_zero_or_one (b : ℕ → Prop) (c : ℝ)
     (hT : ∀ k, ∑ n ∈ Finset.range (2 ^ k), |c - fb b n| ≤ 2 ^ k * Tk b k) :
     c = 0 ∨ c = 1 := by
-  have hmin : ∀ k, min |c| |c - 1| ≤ Tk b k := by
-    intro k
-    have h1 : ∑ _n ∈ Finset.range (2 ^ k), min |c| |c - 1|
+  have hmin (k : ℕ) : min |c| |c - 1| ≤ Tk b k := by
+    have h : ∑ _n ∈ Finset.range (2 ^ k), min |c| |c - 1|
         ≤ ∑ n ∈ Finset.range (2 ^ k), |c - fb b n| := by
-      refine Finset.sum_le_sum (fun n _ => ?_)
-      unfold fb
-      split_ifs
-      · exact min_le_right _ _
-      · rw [sub_zero]; exact min_le_left _ _
-    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at h1
-    have h2 := h1.trans (hT k)
-    push_cast at h2
-    exact le_of_mul_le_mul_left h2 (by positivity)
-  have h0 : min |c| |c - 1| ≤ 0 := ge_of_tendsto' (Tk_tendsto b) hmin
-  rcases min_le_iff.mp h0 with h | h
-  · left
-    exact abs_eq_zero.mp (le_antisymm h (abs_nonneg _))
-  · right
-    have h3 := abs_eq_zero.mp (le_antisymm h (abs_nonneg _))
-    linarith
+      apply Finset.sum_le_sum
+      intro n _
+      by_cases hn : b n
+      · simpa only [fb, if_pos hn] using min_le_right |c| |c - 1|
+      · simpa only [fb, if_neg hn, sub_zero] using min_le_left |c| |c - 1|
+    have hbound := h.trans (hT k)
+    simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_pow,
+      Nat.cast_ofNat] at hbound
+    exact le_of_mul_le_mul_left hbound (by positivity)
+  simpa only [min_le_iff, abs_nonpos_iff, sub_eq_zero] using
+    (ge_of_tendsto' (Tk_tendsto b) hmin)
 
 lemma sparse_of_dyadic (p : ℕ → Prop) [DecidablePred p] (T : ℕ → ℝ)
     (hT : Tendsto T atTop (𝓝 0))
@@ -675,101 +540,49 @@ lemma sparse_of_dyadic (p : ℕ → Prop) [DecidablePred p] (T : ℕ → ℝ)
       d * ((Finset.range X).filter p).card < X := by
   intro d hd
   have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have hev : ∀ᶠ k in atTop, T k < 1 / (2 * d) :=
-    (tendsto_order.1 hT).2 (1 / (2 * d)) (by positivity)
-  obtain ⟨k0, hk0⟩ := eventually_atTop.mp hev
-  refine ⟨2 ^ k0, fun X hX => ?_⟩
-  have hX0 : X ≠ 0 := by
-    have : 0 < 2 ^ k0 := by positivity
-    omega
-  have hlo : 2 ^ Nat.log 2 X ≤ X := Nat.pow_log_le_self 2 hX0
-  have hhi : X < 2 ^ (Nat.log 2 X + 1) := Nat.lt_pow_succ_log_self (by norm_num) X
-  generalize Nat.log 2 X = k at hlo hhi
-  have hk : k0 ≤ k + 1 := by
-    have : 2 ^ k0 < 2 ^ (k + 1) := lt_of_le_of_lt hX hhi
-    exact ((Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp this).le
-  have hTk := hk0 (k + 1) hk
-  have hcard : ((Finset.range X).filter p).card ≤ ((Finset.range (2 ^ (k + 1))).filter p).card :=
-    Finset.card_le_card (Finset.filter_subset_filter _ (Finset.range_mono hhi.le))
-  have hc0 : (((Finset.range X).filter p).card : ℝ)
-      ≤ (((Finset.range (2 ^ (k + 1))).filter p).card : ℝ) := by exact_mod_cast hcard
-  have hc1 := h (k + 1)
-  have hc2 : (2 : ℝ) ^ (k + 1) * T (k + 1) < 2 ^ (k + 1) * (1 / (2 * d)) :=
-    mul_lt_mul_of_pos_left hTk (by positivity)
-  have hc3 : (d : ℝ) * (2 ^ (k + 1) * (1 / (2 * d))) = 2 ^ k := by
-    rw [pow_succ]
-    field_simp
-  have hXr : (2 : ℝ) ^ k ≤ X := by exact_mod_cast hlo
-  have hfin : (d : ℝ) * (((Finset.range X).filter p).card : ℝ) < X := by
-    calc (d : ℝ) * (((Finset.range X).filter p).card : ℝ)
-        ≤ d * (2 ^ (k + 1) * T (k + 1)) :=
-          mul_le_mul_of_nonneg_left (hc0.trans hc1) hd'.le
-      _ < d * (2 ^ (k + 1) * (1 / (2 * d))) := mul_lt_mul_of_pos_left hc2 hd'
-      _ = 2 ^ k := hc3
-      _ ≤ X := hXr
-  exact_mod_cast hfin
-
-lemma mx_div (b : ℕ → Prop) (n : ℕ) :
-    mx b n / ((n : ℝ) + 1)
-      = if (b n ↔ b (n + 1)) ∧ ¬ (b n ↔ b (3 * n + 2))
-        then (1 : ℝ) / ((n : ℝ) + 1) else 0 := by
-  unfold mx
-  split_ifs <;> simp
-
-/- Assembly -/
-
-lemma main_aux :
-  ∀ b : ℕ → Prop,
-    (∀ n, b (2 * n) ↔ b n) →
-    (∀ n, b (2 * n + 1) ↔ b (3 * n + 2)) →
-    (∃ C : ℝ, ∀ N : ℕ,
-      (∑ n ∈ Finset.range N,
-        if (b n ↔ b (n + 1)) ∧ ¬ (b n ↔ b (3 * n + 2))
-        then (1 : ℝ) / ((n : ℝ) + 1) else 0) ≤ C) →
-    (∀ d : ℕ, 0 < d → ∃ N : ℕ, ∀ X : ℕ, N ≤ X →
-      d * ((Finset.range X).filter b).card < X) ∨
-    (∀ d : ℕ, 0 < d → ∃ N : ℕ, ∀ X : ℕ, N ≤ X →
-      d * ((Finset.range X).filter (fun n => ¬ b n)).card < X) := by
-  intro b hd ho hC
-  obtain ⟨C, hC⟩ := hC
-  have hH : ∀ N, Hn b N ≤ C := by
-    intro N
-    unfold Hn
-    rw [Finset.sum_congr rfl (fun n _ => mx_div b n)]
-    exact hC N
-  have hE : Summable (Ek b) := Ek_summable b hd ho C hH
-  choose Ψ hΨ using blk_zero_tendsto b hd ho hE
-  have hlin := rig_mono_two_three_linear Ψ (Psi_mono b Ψ hΨ) (Psi_two b Ψ hΨ)
-    (Psi_three b hE Ψ hΨ)
-  have hc : ∀ n, Ψ (n + 1) - Ψ n = Ψ 1 := by
-    intro n
-    rw [hlin (n + 1), hlin n]
-    push_cast
-    ring
-  have hdev := dev_limit b hd ho hE Ψ hΨ (Ψ 1) hc
-  rcases c_zero_or_one b (Ψ 1) hdev with h0 | h1
-  · left
-    refine sparse_of_dyadic b (Tk b) (Tk_tendsto b) (fun k => ?_)
-    have h2 := hdev k
-    rw [h0] at h2
-    rw [Finset.natCast_card_filter]
-    refine le_trans (le_of_eq ?_) h2
-    refine Finset.sum_congr rfl (fun n _ => ?_)
-    unfold fb
-    split_ifs <;> simp
-  · right
-    refine sparse_of_dyadic (fun n => ¬ b n) (Tk b) (Tk_tendsto b) (fun k => ?_)
-    have h2 := hdev k
-    rw [h1] at h2
-    rw [Finset.natCast_card_filter]
-    refine le_trans (le_of_eq ?_) h2
-    refine Finset.sum_congr rfl (fun n _ => ?_)
-    unfold fb
-    split_ifs <;> simp
+  obtain ⟨k₀, hsmall⟩ := eventually_atTop.mp
+    ((tendsto_order.1 hT).2 (1 / (2 * d)) (by positivity))
+  refine ⟨2 ^ k₀, fun X hX => ?_⟩
+  let k := Nat.log 2 X
+  have hk : k₀ ≤ k := Nat.le_log_of_pow_le (by decide) hX
+  have hhi : X ≤ 2 ^ (k + 1) := (Nat.lt_pow_succ_log_self (by decide) X).le
+  have hlo : (2 : ℝ) ^ k ≤ X := by
+    exact_mod_cast Nat.pow_log_le_self 2 (Nat.ne_of_gt ((Nat.two_pow_pos k₀).trans_le hX))
+  have hcard : (((Finset.range X).filter p).card : ℝ) ≤
+      (((Finset.range (2 ^ (k + 1))).filter p).card : ℝ) := by
+    exact_mod_cast Finset.card_le_card (Finset.filter_subset_filter p (Finset.range_mono hhi))
+  have hcount := mul_le_mul_of_nonneg_left (hcard.trans (h (k + 1))) hd'.le
+  have hTk := (lt_div_iff₀ (show (0 : ℝ) < 2 * d by positivity)).mp
+    (hsmall (k + 1) (by omega))
+  have hbound := mul_lt_mul_of_pos_left hTk (show 0 < (2 : ℝ) ^ k by positivity)
+  rw [pow_succ] at hcount
+  exact_mod_cast (show (d : ℝ) * (((Finset.range X).filter p).card : ℝ) < X by
+    nlinarith only [hcount, hbound, hlo])
 
 end H3aux
 
-end
+open H3aux
 
-theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3.H3 :=
-  H3aux.main_aux
+theorem OMA.solution : OMA.R_CollatzConjecture_collatz_conjecture_R3_H1_R3.H3 := by
+  intro b hd ho ⟨C, hC⟩
+  have hE := Ek_summable b hd ho C (fun N => by
+    simpa only [Hn, mx, ite_div, zero_div] using hC N)
+  choose Ψ hΨ using blk_zero_tendsto b hd ho hE
+  have hlin := rig_mono_two_three_linear Ψ (Psi_mono b Ψ hΨ) (Psi_two b Ψ hΨ)
+    (Psi_three b hE Ψ hΨ)
+  have hdev := dev_limit b hd ho hE Ψ hΨ (Ψ 1) (fun n => by
+    rw [hlin (n + 1), hlin n]
+    push_cast
+    ring)
+  rcases c_zero_or_one b (Ψ 1) hdev with h | h
+  · left
+    refine sparse_of_dyadic b (Tk b) (Tk_tendsto b) (fun k => ?_)
+    rw [Finset.natCast_card_filter]
+    simpa only [h, fb, zero_sub, abs_neg, abs_ite, abs_one, abs_zero] using hdev k
+  · right
+    refine sparse_of_dyadic (fun n => ¬ b n) (Tk b) (Tk_tendsto b) (fun k => ?_)
+    rw [Finset.natCast_card_filter]
+    simpa only [h, fb, sub_ite, sub_self, sub_zero, abs_ite, abs_zero, abs_one,
+      ite_not] using hdev k
+
+end

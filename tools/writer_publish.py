@@ -42,7 +42,7 @@ def git(repo, *args, data=None, timeout=25):
 
 def remote_tips(repo, *, require_owner=True):
     tips = dict.fromkeys(REFS)
-    for line in git(repo, 'ls-remote', '--refs', 'origin', *REFS).splitlines():
+    for line in git(repo, 'ls-remote', '--refs', '--heads', 'origin', *REFS).splitlines():
         oid, ref = line.split('\t')
         if ref not in tips or tips[ref] is not None or not OID.fullmatch(oid):
             raise ValueError('invalid remote publication refs')
@@ -409,11 +409,63 @@ def fetch_inputs(repo, tip_refs, refs):
                 raise
 
 
-def checkout_inputs(repo, tips, candidates):
+def import_review_objects(repo, root, missing):
+    """Copy exact commits from local checkouts in one shallow pack before going to GitHub.
+
+    Only the temporary bare repository borrows object stores. No worker refs,
+    configuration, hooks or paths from review rows enter the publisher.
+    """
+    if not missing or len(missing) > 129 or not all(OID.fullmatch(oid) for oid in missing):
+        return set()
+    root = root.resolve()
+    stores = []
+    for name in ['base', *(f'base_{i}' for i in range(1, 57))]:
+        objects = root / name / '.git' / 'objects'
+        if (objects.is_dir() and objects.resolve() == objects
+                and not (objects / 'info/alternates').is_symlink()
+                and not (objects / 'info/alternates').exists()):
+            stores.append(objects)
+    if not stores or any(c in str(root) for c in '\r\n'):
+        return set()
+    with TemporaryDirectory(dir=repo.parent, prefix='review-pack-') as tmp:
+        stage = Path(tmp)
+        git(stage, 'init', '--bare', '--quiet', '--template=', timeout=3)
+        (stage / 'objects/info/alternates').write_text(''.join(f'{path}\n' for path in stores))
+        found = local_commits(stage, missing)
+        if not found:
+            return set()
+        refs = []
+        for oid in sorted(found):
+            ref = f'refs/heads/{oid}'
+            (stage / ref).write_text(oid + '\n')
+            refs.append(ref)
+        (stage / 'shallow').write_text(''.join(f'{oid}\n' for oid in sorted(found)))
+        result = subprocess.run([
+            'timeout', '-k', '2', '12', 'git', '--no-lazy-fetch', '-C', repo,
+            '-c', 'protocol.allow=never', '-c', 'protocol.file.allow=always',
+            'fetch', '--quiet', '--depth=1', '--no-tags', '--no-write-fetch-head',
+            '--no-recurse-submodules', stage.as_uri(), *refs], capture_output=True)
+        if result.returncode:
+            return set()
+    return local_commits(repo, found)
+
+
+def checkout_inputs(repo, tips, candidates, root=None):
     required = {oid for oid in tips.values() if oid}
     for row in candidates:
         required.update((row['head'], row['checked_base']))
     present = local_commits(repo, required)
+    # The checked revisions and main are immutable inputs to preparation only.
+    # Both planning and the final locked push still require live GitHub evidence.
+    reusable = {tips[MAIN]} | {row[k] for row in candidates for k in ('head', 'checked_base')}
+    if root is not None and reusable - present:
+        try:
+            copied = import_review_objects(repo, root, reusable - present)
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
+            copied = set()
+        if copied:
+            print(f'durable writer: local objects {len(copied)}/{len(reusable - present)}', flush=True)
+            present.update(copied)
     tip_refs = [ref for ref in REFS if tips[ref] and tips[ref] not in present]
     refs = set()
     for row in candidates:
@@ -605,7 +657,7 @@ class Publisher:
         if self.prepared and self.prepared[0] == key:
             prepared = self.prepared[1]
         elif eligible:
-            fetched = checkout_inputs(repo, tips, eligible)
+            fetched = checkout_inputs(repo, tips, eligible, root)
             returned = [row for row in eligible if row not in fetched]
             with TemporaryDirectory(dir=repo.parent) as directory:
                 prepared = prepare(repo, self.github_repo, tips, fetched, self.read, lambda _: True, {},

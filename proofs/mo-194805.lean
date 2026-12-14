@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_194805
 import Mathlib
+-- Shorter proof of mo-194805. Credit: @AssamTx
 
 open Polynomial OMA.S_mo_194805
 open scoped ENNReal
@@ -29,22 +30,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_194805.main := by
   have hq : (1 : ℝ) ≤ Fintype.card K := by exact_mod_cast (Fintype.one_lt_card (α := K)).le
   have hr : r ≤ 1 := by
     simpa [r] using ENNReal.ofReal_le_ofReal (Real.rpow_le_one_of_one_le_of_nonpos hq (neg_nonpos.mpr hγ.le))
-  have hpair (b : Bool) (p : Source n) :
-      (mo194805SwapPairs b p.val).nonzero ∧
-      (mo194805SwapPairs b p.val).x₁ + (mo194805SwapPairs b p.val).x₂ +
-        (mo194805SwapPairs b p.val).x₃ = n ∧
-      (mo194805SwapPairs b p.val).x₁ + (mo194805SwapPairs b p.val).x₂ =
-        (mo194805SwapPairs b p.val).x₅ + (mo194805SwapPairs b p.val).x₆ := by
+  let P (q : Five K) : Prop := q.nonzero ∧ q.x₁ + q.x₂ + q.x₃ = n ∧ q.x₁ + q.x₂ = q.x₅ + q.x₆
+  have hpair (b : Bool) (p : Source n) : P (mo194805SwapPairs b p.val) := by
     rcases p with ⟨p, ⟨h₁, h₂, h₃, h₅, h₆⟩, hn, hb⟩
     cases b
     · exact ⟨⟨h₁, h₂, h₃, h₅, h₆⟩, hn, hb⟩
     · exact ⟨⟨h₅, h₆, h₃, h₁, h₂⟩, by simpa [mo194805SwapPairs, ← hb] using hn, hb.symm⟩
-  have hlast (b : Bool) (p : Source n) :
-      (mo194805SwapLast b p.val).nonzero ∧
-      (mo194805SwapLast b p.val).x₁ + (mo194805SwapLast b p.val).x₂ +
-        (mo194805SwapLast b p.val).x₃ = n ∧
-      (mo194805SwapLast b p.val).x₁ + (mo194805SwapLast b p.val).x₂ =
-        (mo194805SwapLast b p.val).x₅ + (mo194805SwapLast b p.val).x₆ := by
+  have hlast (b : Bool) (p : Source n) : P (mo194805SwapLast b p.val) := by
     rcases p with ⟨p, ⟨h₁, h₂, h₃, h₅, h₆⟩, hn, hb⟩
     cases b
     · exact ⟨⟨h₁, h₂, h₃, h₅, h₆⟩, hn, hb⟩

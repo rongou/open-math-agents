@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a202253
 
+-- Adapted from the merged proof at upstream commit 4271396052279e720cd947a4f80c161c6a255cda (proofs/oeis-a202253.lean).
+
 /- R. H. Hardin's arrays and Clark Kimberling's formula (OEIS A202253).
 Statement #12969, original proof #16968. The shifted differences have a common
 residue r modulo three. Their two quotients i,j independently index a square. -/
@@ -26,11 +28,9 @@ private theorem grids (n : ℕ) : a n =
       omega
     · rintro ⟨r,i,j⟩ h
       simp [grid, side] at h
-      have hr : (2*i+j+r-(n:ℤ)-(j-i)+n)%3 = r := by omega
-      have hi : (2*i+j+r-(n:ℤ)-(j-i)+n)/3 = i := by omega
-      have hj : (j-i-((n:ℤ)-i-2*j-r)+n)/3 = j := by omega
       dsimp only
-      rw [hr, hi, hj]
+      simp only [Sigma.mk.inj_iff, heq_eq_eq, Prod.mk.injEq]
+      omega
   simpa [a, grid, card_sigma, card_product, pow_two] using count
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a202253.main := by

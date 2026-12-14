@@ -1,17 +1,16 @@
 import OMAStatements.S_mo_374033
-import Mathlib
 open OMA.S_mo_374033
-private abbrev a : Letter 3 := (0,true)
-private abbrev b : Letter 3 := (1,true)
-private abbrev A : Letter 3 := (0,false)
-private abbrev B : Letter 3 := (1,false)
-private abbrev w : Word 3 := [a,a,a,B,B,B]
-private abbrev D : Word 3 := [a,b,a]
-private abbrev E : Word 3 := [A,B,A]
-private def Step (u v : Word 3) : Prop := ∃ p q x y : Word 3,
+abbrev a : Letter 3 := (0,true)
+abbrev b : Letter 3 := (1,true)
+abbrev A : Letter 3 := (0,false)
+abbrev B : Letter 3 := (1,false)
+abbrev w : Word 3 := [a,a,a,B,B,B]
+abbrev D : Word 3 := [a,b,a]
+abbrev E : Word 3 := [A,B,A]
+def Step (u v : Word 3) : Prop := ∃ p q x y : Word 3,
   Artin 3 x y ∧ u = p ++ x ++ q ∧ v = p ++ y ++ q
-private abbrev R := Relation.EqvGen Step
-private theorem ctx {u v : Word 3} (h : R u v) (p q : Word 3) : R (p ++ u ++ q) (p ++ v ++ q) := by
+abbrev R := Relation.EqvGen Step
+theorem ctx {u v : Word 3} (h : R u v) (p q : Word 3) : R (p ++ u ++ q) (p ++ v ++ q) := by
   induction h with
   | rel _ _ h =>
     obtain ⟨p',q',x,y,h,rfl,rfl⟩ := h
@@ -19,35 +18,35 @@ private theorem ctx {u v : Word 3} (h : R u v) (p q : Word 3) : R (p ++ u ++ q) 
   | refl => exact .refl _
   | symm _ _ _ ih => exact .symm _ _ ih
   | trans _ _ _ _ _ ih1 ih2 => exact .trans _ _ _ ih1 ih2
-private theorem cancel (i : Fin 2) (s : Bool) : R [(i,s),(i,!s)] [] :=
+theorem cancel (i : Fin 2) (s : Bool) : R [(i,s),(i,!s)] [] :=
   .rel _ _ ⟨[],[],_,_,.cancel i s,rfl,rfl⟩
-private theorem br : R D [b,a,b] := .rel _ _ ⟨[],[],_,_,.braid 0 1 (by decide),rfl,rfl⟩
-private theorem da : R (D ++ [a]) ([b] ++ D) := ctx br [] [a]
-private theorem db : R (D ++ [b]) ([a] ++ D) := ctx br.symm [a] []
-private theorem dB : R (D ++ [B]) ([A] ++ D) := by
+theorem br : R D [b,a,b] := .rel _ _ ⟨[],[],_,_,.braid 0 1 (by decide),rfl,rfl⟩
+theorem da : R (D ++ [a]) ([b] ++ D) := ctx br [] [a]
+theorem db : R (D ++ [b]) ([a] ++ D) := ctx br.symm [a] []
+theorem dB : R (D ++ [B]) ([A] ++ D) := by
   calc
     R (D ++ [B]) ([A,a] ++ D ++ [B]) := (ctx (cancel 0 false) [] (D ++ [B])).symm
     R _ ([A] ++ D ++ [b,B]) := ctx db.symm [A] [B]
     R _ ([A] ++ D) := ctx (cancel 1 true) ([A] ++ D) []
-private theorem de : R (D ++ E) [] := by
+theorem de : R (D ++ E) [] := by
   calc
     R (D ++ E) [a,b,B,A] := ctx (cancel 0 true) [a,b] [B,A]
     R _ [a,A] := ctx (cancel 1 true) [a] [A]
     R _ [] := cancel 0 true
-private theorem ed : R (E ++ D) [] := by
+theorem ed : R (E ++ D) [] := by
   calc
     R (E ++ D) [A,B,b,a] := ctx (cancel 0 false) [A,B] [b,a]
     R _ [A,a] := ctx (cancel 1 false) [A] [a]
     R _ [] := cancel 0 false
-private theorem slide (u v : Word 3) : ClosedEq (u ++ v) (v ++ u) :=
+theorem slide (u v : Word 3) : ClosedEq (u ++ v) (v ++ u) :=
   .rel _ _ (Or.inr ⟨u,v,rfl,rfl⟩)
-private theorem close {u v : Word 3} (h : R u v) : ClosedEq u v := by
+theorem close {u v : Word 3} (h : R u v) : ClosedEq u v := by
   induction h with
   | rel _ _ h => exact .rel _ _ (Or.inl h)
   | refl => exact .refl _
   | symm _ _ _ ih => exact .symm _ _ ih
   | trans _ _ _ _ _ ih1 ih2 => exact .trans _ _ _ ih1 ih2
-private theorem push : R (D ++ w) ([b,b,b,A,A,A] ++ D) := by
+theorem push : R (D ++ w) ([b,b,b,A,A,A] ++ D) := by
   calc
     R (D ++ w) ([b] ++ D ++ [a,a,B,B,B]) := ctx da [] [a,a,B,B,B]
     R _ ([b,b] ++ D ++ [a,B,B,B]) := ctx da [b] [a,B,B,B]

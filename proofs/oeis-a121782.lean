@@ -51,46 +51,20 @@ lemma closed (n : ℕ) : 3 * a n = (n : ℤ) ^ 2 * (n - 1) * (n ^ 2 + 2) := by
     push_cast
     ring
 
-lemma a0 : a 0 = 0 := by have := closed 0; norm_num at this; linarith
-lemma a1 : a 1 = 0 := by have := closed 1; norm_num at this; linarith
-lemma a2 : a 2 = 8 := by have := closed 2; norm_num at this; linarith
-lemma a3 : a 3 = 66 := by have := closed 3; norm_num at this; linarith
-lemma a4 : a 4 = 288 := by have := closed 4; norm_num at this; linarith
-lemma a5 : a 5 = 900 := by have := closed 5; norm_num at this; linarith
-
-lemma big (k : ℕ) : productCoeff (k + 6) = 0 := by
-  show (if 0 ≤ k + 6 then a (k + 6 - 0) else 0) - 6 * (if 1 ≤ k + 6 then a (k + 6 - 1) else 0) +
-      15 * (if 2 ≤ k + 6 then a (k + 6 - 2) else 0) - 20 * (if 3 ≤ k + 6 then a (k + 6 - 3) else 0) +
-      15 * (if 4 ≤ k + 6 then a (k + 6 - 4) else 0) - 6 * (if 5 ≤ k + 6 then a (k + 6 - 5) else 0) +
-      (if 6 ≤ k + 6 then a (k + 6 - 6) else 0) = 0
-  rw [if_pos (show 0 ≤ k + 6 by omega), if_pos (show 1 ≤ k + 6 by omega),
-    if_pos (show 2 ≤ k + 6 by omega), if_pos (show 3 ≤ k + 6 by omega),
-    if_pos (show 4 ≤ k + 6 by omega), if_pos (show 5 ≤ k + 6 by omega),
-    if_pos (show 6 ≤ k + 6 by omega)]
-  rw [show k + 6 - 0 = k + 6 by omega, show k + 6 - 1 = k + 5 by omega,
-    show k + 6 - 2 = k + 4 by omega, show k + 6 - 3 = k + 3 by omega,
-    show k + 6 - 4 = k + 2 by omega, show k + 6 - 5 = k + 1 by omega,
-    show k + 6 - 6 = k by omega]
-  have c0 := closed (k + 6)
-  have c1 := closed (k + 5)
-  have c2 := closed (k + 4)
-  have c3 := closed (k + 3)
-  have c4 := closed (k + 2)
-  have c5 := closed (k + 1)
-  have c6 := closed k
-  push_cast at c0 c1 c2 c3 c4 c5 c6
-  have H : 3 * (a (k + 6) - 6 * a (k + 5) + 15 * a (k + 4) - 20 * a (k + 3) + 15 * a (k + 2) -
-      6 * a (k + 1) + a k) = 0 := by
-    linear_combination c0 - 6 * c1 + 15 * c2 - 20 * c3 + 15 * c4 - 6 * c5 + c6
-  omega
-
 end OMA.A121782
 
 open OMA.S_oeis_a121782 OMA.A121782 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a121782.main := by
   refine ⟨closed, fun n => ?_⟩
   rcases Nat.lt_or_ge n 6 with h | h
-  · interval_cases n <;> simp [productCoeff, numerator, a0, a1, a2, a3, a4, a5]
+  · have := closed 0; have := closed 1; have := closed 2; have := closed 3; have := closed 4
+    have := closed 5
+    interval_cases n <;> norm_num [productCoeff, numerator] at * <;> linarith
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
-    rw [big]
-    simp [numerator]
+    have := closed k; have := closed (k + 1); have := closed (k + 2); have := closed (k + 3)
+    have := closed (k + 4); have := closed (k + 5); have := closed (k + 6)
+    simp (disch := omega) only [productCoeff, numerator, if_pos, Nat.reduceSubDiff, Nat.sub_zero,
+      Nat.add_sub_cancel]
+    push_cast at *
+    simp
+    linarith

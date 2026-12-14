@@ -179,12 +179,14 @@ export async function freshMainSnapshot(store: Partial<MainIndexReader> | null |
 
 // --- the shortest-proof length ---------------------------------------------------------------------------------------
 // tools/prooflen.py, character for character: the batch job's "already proved: ... A new proof replaces it only if it is
-// at least 5% and 20 characters shorter, comments and spaces not counted" (tools/batch_check.sh). Comments (-- to the end
-// of the line, /- -/ nested) and all whitespace removed, string literals kept (a comment marker inside one is not a
-// comment); the length is in characters (code points, as Python counts them, not UTF-16 units). Python reads the file
-// with universal newlines (\r\n and \r are \n: a -- comment ends there) and its \s is Unicode whitespace
-// (str.isspace), which is not JavaScript's \s (that has U+FEFF, and lacks U+001C-U+001F and U+0085): the class below
-// is Python's, checked over every code point by tests/mainindex.test.mjs.
+// at least 5% and 20 characters shorter, comments and spaces not counted" (tools/batch_check.sh). Comments are found
+// with Lean's own lexing rules (leanScan below, a port of prooflen.py's lean_scan: nested /- -/, string, raw string and
+// character literals, «» identifiers); where Lean's reading cannot be known from the text, everything from there on
+// counts, comments included, as prooflen.py strip() does. All whitespace is then removed and the length is in
+// characters (code points, as Python counts them, not UTF-16 units). Python reads the file with universal newlines
+// (\r\n and \r are \n: a -- comment ends there) and its \s is Unicode whitespace (str.isspace), which is not
+// JavaScript's \s (that has U+FEFF, and lacks U+001C-U+001F and U+0085): the class below is Python's, checked over
+// every code point by tests/mainindex.test.mjs, which also checks the whole length against prooflen.py.
 const PY_SPACE = /[\t\n\v\f\r \x1c-\x1f\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+/g;
 export const MIN_RATIO = 0.95, MIN_CHARS = 20;
 
@@ -198,30 +200,293 @@ function wellFormed(src: string): string {
     : src.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "�");
 }
 
+// prooflen.py's lean_scan (tools/prooflen.py "Lean 4 lexer", the same block as tools/lint.py's), over code points:
+// `c` holds the source's code points, indexed as Python indexes the str. Each function below is the one of the same
+// name there (_lean_id_first: idFirst, and so on), rule for rule; see prooflen.py for why each rule is what Lean does.
+const WS = (v: number) => v === 0x20 || v === 0x09 || v === 0x0d || v === 0x0a;
+const OPEN = (v: number) => v === 0x28 || v === 0x5b || v === 0x7b || v === 0x27e8 || v === 0x2c;   // ( [ { ⟨ ,
+const CLOSE = (v: number) => v === 0x29 || v === 0x5d || v === 0x7d || v === 0x27e9;                // ) ] } ⟩
+const DIGIT = (v: number) => v >= 0x30 && v <= 0x39;
+const HEX = (v: number) => DIGIT(v) || (v >= 0x61 && v <= 0x66) || (v >= 0x41 && v <= 0x46);
+const ESC = (v: number) => v === 0x5c || v === 0x22 || v === 0x27 || v === 0x72 || v === 0x6e || v === 0x74;   // \ " ' r n t
+const LETTERLIKE: [number, number][] = [[0x3b1, 0x3c9], [0x391, 0x3a9], [0x3ca, 0x3fb], [0x1f00, 0x1ffe], [0x2100, 0x214f],
+  [0x1d49c, 0x1d59f], [0xc0, 0xff], [0x100, 0x17f]];
+const SUBSCRIPT: [number, number][] = [[0x2080, 0x2089], [0x2090, 0x209c], [0x1d62, 0x1d6a], [0x2c7c, 0x2c7c]];
+const inRanges = (v: number, rs: [number, number][]) => rs.some(([a, b]) => a <= v && v <= b);
+const letterlike = (v: number) => !(v === 0x3bb || v === 0x3a0 || v === 0x3a3 || v === 0xd7 || v === 0xf7) && inRanges(v, LETTERLIKE);
+const idFirst = (v: number) => (v >= 0x61 && v <= 0x7a) || (v >= 0x41 && v <= 0x5a) || v === 0x5f || (v > 0x7f && letterlike(v));
+const idRest = (v: number) => idFirst(v) || DIGIT(v) || v === 0x27 || v === 0x21 || v === 0x3f || (v > 0x7f && inRanges(v, SUBSCRIPT));
+type Prev = "start" | "ident" | "symbol";
+type Before = "space" | "ident" | "number" | "symbol";
+type Issue = [kind: string, pos: number, spans: number];
+
+/** The end of the numeral that starts at c[j] (an ASCII digit), as numberFnAux reads it (prooflen.py _lean_number_end). */
+function numberEnd(c: Int32Array, j: number): number {
+  const n = c.length;
+  if (c[j] === 0x30 && j + 1 < n && "bBoOxX".includes(String.fromCodePoint(c[j + 1]))) {
+    const b = c[j + 1] | 0x20, ok = b === 0x62 ? (v: number) => v === 0x30 || v === 0x31 : b === 0x6f ? (v: number) => v >= 0x30 && v <= 0x37 : HEX;
+    j += 2;
+    while (j < n && (c[j] === 0x5f || ok(c[j]))) j++;
+    return j;
+  }
+  j++;
+  while (j < n && (c[j] === 0x5f || DIGIT(c[j]))) j++;
+  if (c[j] === 0x2e && c[j + 1] === 0x2e) return j;   // ..
+  if (c[j] === 0x2e) {
+    j++;
+    while (j < n && (c[j] === 0x5f || DIGIT(c[j]))) j++;
+  }
+  if (j < n && (c[j] === 0x65 || c[j] === 0x45)) {   // e E
+    const k = j + 1 < n && (c[j + 1] === 0x2b || c[j + 1] === 0x2d) ? j + 2 : j + 1;
+    if (k < n && DIGIT(c[k])) {
+      j = k;
+      while (j < n && (c[j] === 0x5f || DIGIT(c[j]))) j++;
+    }
+  }
+  return j;
+}
+
+/** What Lean has just read when it reaches c[p] (prooflen.py _lean_before). */
+function before(c: Int32Array, i: number, p: number, prev: Prev): Before {
+  if (p === 0 || WS(c[p - 1])) return "space";
+  if (p === i) return prev === "start" ? "space" : prev;
+  let k = p;
+  while (k > i && (idRest(c[k - 1]) || c[k - 1] === 0x2e)) k--;
+  if (k === p) return "symbol";
+  let last: Before = k === i ? (prev === "start" ? "space" : prev) : "symbol", j = k;
+  const n = c.length;
+  while (j < p) {
+    const v = c[j];
+    if (idFirst(v)) {
+      j++;
+      while (j < n && (idRest(c[j]) || (c[j] === 0x2e && j + 1 < n && idFirst(c[j + 1])))) j++;
+      if (j > p) return "ident";
+      last = "ident";
+    } else if (DIGIT(v)) { j = numberEnd(c, j); last = "number"; } else { j++; last = "symbol"; }
+  }
+  return last;
+}
+
+/** The end of the character literal at c[p] === "'", or -1 (prooflen.py _lean_char_lit_end). */
+function charLitEnd(c: Int32Array, p: number): number {
+  const n = c.length;
+  let j = p + 1;
+  if (j >= n) return -1;
+  if (c[j] === 0x5c) {
+    j++;
+    const hex = (a: number, m: number) => a + m <= n && c.slice(a, a + m).every(HEX);
+    if (j < n && ESC(c[j])) j++;
+    else if (c[j] === 0x78 && hex(j + 1, 2)) j += 3;   // x
+    else if (c[j] === 0x75 && hex(j + 1, 4)) j += 5;   // u
+    else return -1;
+  } else j++;
+  return c[j] === 0x27 ? j + 1 : -1;
+}
+
+/** Where Lean parses on after a quote at c[p] that starts no character literal (prooflen.py _lean_char_error_at). */
+function charErrorAt(c: Int32Array, p: number): number {
+  const n = c.length;
+  let j = p + 1;
+  if (j >= n) return n;
+  j++;
+  if (c[j - 1] === 0x5c) {
+    if (j >= n) return n;
+    if (ESC(c[j])) j++;
+    else if (c[j] === 0x78 || c[j] === 0x75) {
+      const end = j + (c[j] === 0x78 ? 3 : 5);
+      for (let q = j + 1; q < end; q++) if (q >= n || !HEX(c[q])) return Math.min(q, n);
+      j = end;
+    } else return j;
+  }
+  return Math.min(j + 1, n);
+}
+
+/** True if the scan would start a comment, literal or «» identifier in c[a..b-1] (prooflen.py _lean_starts_special). */
+function startsSpecial(c: Int32Array, a: number, b: number): boolean {
+  for (let q = a; q < Math.min(b, c.length); q++) {
+    const v = c[q];
+    if (v === 0x27 || v === 0x22 || v === 0xab || v === 0xbb || v === 0x60) return true;
+    if ((v === 0x2d || v === 0x2f) && c[q + 1] === 0x2d) return true;   // -- /-
+    if (v === 0x72) {
+      let k = q + 1;
+      while (c[k] === 0x23) k++;
+      if (c[k] === 0x22) return true;
+    }
+  }
+  return false;
+}
+
+/** Whether Lean's two readings of a quote at c[p] meet again at e (prooflen.py _lean_same_after; `budget`: its [64]). */
+function sameAfter(c: Int32Array, p: number, e: number, budget = { n: 64 }): boolean {
+  const n = c.length;
+  for (;;) {
+    if (--budget.n < 0 || startsSpecial(c, p + 1, e)) return false;
+    if (e >= n) return true;
+    const v = c[e];
+    if (!(idRest(c[e - 1]) && idRest(v))) return true;
+    if (v === 0x27) {
+      if (c[e + 1] === 0x27) {
+        return sameAfter(c, e + 1, e + 2, budget) && charLitEnd(c, e + 1) < 0 && sameAfter(c, e + 1, charErrorAt(c, e + 1), budget);
+      }
+      if (charLitEnd(c, e) > 0) return false;
+      p = e; e = charErrorAt(c, e);
+    } else if (v === 0x72 && (c[e + 1] === 0x23 || c[e + 1] === 0x22)) return false;
+    else if (idFirst(v)) return true;
+    else if (DIGIT(v)) { e = numberEnd(c, e); p = e - 1; } else { p = e; e = e + 1; }
+  }
+}
+
+/** For a backslash at c[j] inside a plain string: [issue or null, end] (prooflen.py _lean_bad_escape). */
+function badEscape(c: Int32Array, j: number): [string | null, number] {
+  const n = c.length, v = j + 1 < n ? c[j + 1] : -1;
+  if (v >= 0 && ESC(v)) return [null, j + 2];
+  if (v === 0x78 || v === 0x75) {
+    const k = j + (v === 0x78 ? 4 : 6);
+    return [k <= n && c.slice(j + 2, k).every(HEX) ? null : "badesc", k];
+  }
+  if (v === 0x0a) {   // a string gap: whitespace holding exactly this one newline
+    let k = j + 2;
+    while (k < n && WS(c[k])) {
+      if (c[k] === 0x0a) return ["badesc", k];
+      k++;
+    }
+    return [null, k];
+  }
+  return [v === 0x7b ? "interp?" : "badesc", j + 2];
+}
+
+/** Whether a string body c[a..b-1] could read differently as an s!/m!/f! string (prooflen.py _lean_interp_differs). */
+function interpDiffers(c: Int32Array, a: number, b: number): boolean {
+  let depth = 0, i = a;
+  while (i < b) {
+    const v = c[i];
+    if (v === 0x5c) {
+      if (depth) return true;
+      i += 2; continue;
+    }
+    if (v === 0x7b) depth++;
+    else if (v === 0x7d && depth) depth--;
+    else if (depth && (v === 0x27 || v === 0xab || ((v === 0x2d || v === 0x2f) && i + 1 < b && c[i + 1] === 0x2d))) return true;
+    i++;
+  }
+  return depth > 0;
+}
+
+/** prooflen.py lean_scan over code points: [spans of the code Lean compiles, issues (kind, position, spans before)]. */
+function leanScan(c: Int32Array): [[number, number][], Issue[]] {
+  const spans: [number, number][] = [], issues: Issue[] = [], n = c.length;
+  let i = 0, prev: Prev = "start";
+  scan: while (i < n) {
+    // the next of -- /- " ' « r#*" (prooflen.py's `interest`), at p; t its length
+    let p = i, t = 0, kind = 0;
+    for (; p < n; p++) {
+      const v = c[p];
+      if ((v === 0x2d || v === 0x2f) && c[p + 1] === 0x2d) { t = 2; kind = v; break; }
+      if (v === 0x22 || v === 0x27 || v === 0xab) { t = 1; kind = v; break; }
+      if (v === 0x72) {
+        let k = p + 1;
+        while (c[k] === 0x23) k++;
+        if (c[k] === 0x22) { t = k - p + 1; kind = v; break; }
+      }
+    }
+    if (p >= n) { spans.push([i, n]); break; }
+    if (p > i) spans.push([i, p]);
+    if (kind === 0x2d || kind === 0x2f) {   // -- or /-
+      if (before(c, i, p, prev) === "symbol" && !OPEN(c[p - 1]) && !CLOSE(c[p - 1])) issues.push(["comment?", p, spans.length]);
+      if (kind === 0x2d) {
+        const j = c.indexOf(0x0a, p);
+        i = j < 0 ? n : j; prev = "start"; continue;
+      }
+      let j = p + 3, depth = 1;
+      while (depth) {
+        let k = j;
+        while (k + 1 < n && !((c[k] === 0x2f && c[k + 1] === 0x2d) || (c[k] === 0x2d && c[k + 1] === 0x2f))) k++;
+        if (j > n || k + 1 >= n) { issues.push(["open", p, spans.length]); j = n; break; }
+        depth += c[k] === 0x2f ? 1 : -1;
+        j = k + 2;
+      }
+      i = j; prev = "start"; continue;
+    }
+    if (kind === 0xab) {   // «
+      const j = c.indexOf(0xbb, p + 1);
+      if (j < 0) { issues.push(["open", p, spans.length]); spans.push([p, n]); break; }
+      spans.push([p, j + 1]); i = j + 1; prev = "start"; continue;
+    }
+    if (kind === 0x27 || (kind === 0x72 && before(c, i, p, prev) === "ident")) {
+      let b = before(c, i, p, prev);
+      if (b === "ident") {   // h', x'', f'' ...: the identifier goes on
+        let j = p + 1;
+        while (j < n && idRest(c[j])) j++;
+        spans.push([p, j]); i = j; prev = "ident"; continue;
+      }
+      if (c[p + 1] === 0x27) {   // ''
+        if (charLitEnd(c, p + 1) > 0 || !sameAfter(c, p + 1, charErrorAt(c, p + 1))) issues.push(["char?", p, spans.length]);
+        spans.push([p, p + 2]); i = p + 2; prev = "symbol"; continue;
+      }
+      if (b === "symbol" && c[p - 1] === 0x5d) { spans.push([p, p + 1]); i = p + 1; prev = "symbol"; continue; }   // ]'
+      if (b === "symbol" && OPEN(c[p - 1])) b = "space";
+      const j = charLitEnd(c, p);
+      if (j < 0) {
+        if (b === "space") issues.push(["badchar", p, spans.length]);
+        else if (!sameAfter(c, p, charErrorAt(c, p))) issues.push(["char?", p, spans.length]);
+        spans.push([p, p + 1]); i = p + 1; prev = "symbol"; continue;
+      }
+      const plain = b === "symbol" && j === p + 3 && idFirst(c[p + 1]) && j < n && (WS(c[j]) || CLOSE(c[j]) || c[j] === 0x2c);
+      issues.push([b === "space" || plain ? "char" : "char?", p, spans.length]);
+      spans.push([p, j]); i = j; prev = "start"; continue;
+    }
+    // a string: " or r#*"
+    let j: number;
+    if (kind === 0x72) {
+      if (before(c, i, p, prev) !== "space") issues.push(["raw?", p, spans.length]);
+      const hashes = t - 2;
+      j = -1;
+      for (let q = p + t; q < n; q++) {
+        if (c[q] !== 0x22) continue;
+        let h = 0;
+        while (h < hashes && c[q + 1 + h] === 0x23) h++;
+        if (h === hashes) { j = q + 1 + hashes; break; }
+      }
+    } else {
+      j = p + 1;
+      while (j < n && c[j] !== 0x22) {
+        if (c[j] === 0x5c) {
+          const [bad, e] = badEscape(c, j);
+          if (bad) issues.push([bad, p, spans.length]);
+          j = e;
+        } else j++;
+      }
+      if (j >= n) j = -1;
+      else if (interpDiffers(c, p + 1, j)) issues.push(["interp?", p, spans.length]);   // (false without a {)
+      if (j >= 0) j++;
+    }
+    if (j < 0) { issues.push(["open", p, spans.length]); spans.push([p, n]); break scan; }
+    spans.push([p, j]); i = j; prev = "start";
+  }
+  return [spans, issues];
+}
+
 /** prooflen.py strip(): the code without comments, and (unless keepWhitespace) without whitespace. */
 export function stripLean(src: string, keepWhitespace = false): string {
   src = wellFormed(src).replace(/\r\n?/g, "\n");
-  const out: string[] = [];   // (runs of code, as slices: not one string a character)
-  const n = src.length;
-  let i = 0, depth = 0, from = 0;
-  const flush = (to: number) => { if (to > from) out.push(src.slice(from, to)); };
-  while (i < n) {
-    if (depth) {
-      if (src.startsWith("/-", i)) { depth++; i += 2; } else if (src.startsWith("-/", i)) { depth--; i += 2; } else i++;
-      if (!depth) from = i;
-      continue;
-    }
-    if (src.startsWith("/-", i)) { flush(i); depth++; i += 2; continue; }
-    if (src.startsWith("--", i)) { flush(i); const j = src.indexOf("\n", i); i = j < 0 ? n : j; from = i; continue; }
-    if (src.charCodeAt(i) === 34) {   // '"'
-      // (UTF-16 units here, code points in Python: the markers are ASCII, so the same text is kept)
-      let j = i + 1;
-      while (j < n && src.charCodeAt(j) !== 34) j += src.charCodeAt(j) === 92 ? 2 : 1;
-      i = Math.min(j + 1, n); continue;
-    }
-    i++;
+  // the code points; `at`: where each starts in src (UTF-16 units), only when a code point takes two units
+  const all = new Int32Array(src.length);
+  let n = 0, astral = false;
+  for (let u = 0; u < src.length; u++) { const v = src.codePointAt(u)!; all[n++] = v; if (v > 0xffff) { u++; astral = true; } }
+  const c = all.subarray(0, n);
+  let at: Int32Array | null = null;
+  if (astral) {
+    at = new Int32Array(n + 1);
+    for (let k = 0, u = 0; k < n; k++) { at[k] = u; u += c[k] > 0xffff ? 2 : 1; }
+    at[n] = src.length;
   }
-  if (!depth) flush(n);
+  const u16 = (k: number) => (at ? at[k] : k);
+  const [spans, issues] = leanScan(c);
+  // from the first issue that is not a plain character literal on, everything counts (comments included)
+  const cut = issues.find(([kind]) => kind !== "char");
+  const out: string[] = [];   // (runs of code, as slices: not one string a character)
+  for (const [a, b] of cut ? spans.slice(0, cut[2]) : spans) out.push(src.slice(u16(a), u16(b)));
+  if (cut) out.push(src.slice(u16(cut[1])));
   const code = out.join("");
   return keepWhitespace ? code : code.replace(PY_SPACE, "");
 }

@@ -1,12 +1,11 @@
 import OMAStatements.S_arxiv_2201_09216
-import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2201_09216.main := by
   intro K C _ _ _ d hd C' hC' n z hz y
-  set N := LinearMap.range d ⊔ C' with hN
-  set v := fun i => N.mkQ (z i : C) with hv
+  set N := LinearMap.range d ⊔ C'
+  set v := fun i => N.mkQ (z i : C)
   let g0 : Submodule.span K (Set.range v) →ₗ[K] K :=
-    (Finsupp.linearCombination K y) ∘ₗ (hz.repr : _ →ₗ[K] Fin n →₀ K)
+    (Finsupp.linearCombination K y) ∘ₗ hz.repr
   obtain ⟨g, hg⟩ := LinearMap.exists_extend g0
   refine ⟨g ∘ₗ N.mkQ, ?_, ?_, ?_⟩
   · ext x
@@ -24,5 +23,5 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2201_09216.main := by
     show g (v i) = y i
     rw [h1]
     simp only [g0, LinearMap.comp_apply, LinearMap.coe_comp, Function.comp_apply]
-    have : hz.repr ⟨v i, hmem⟩ = Finsupp.single i 1 := hz.repr_eq_single i _ rfl
-    rw [this, Finsupp.linearCombination_single, one_smul]
+    rw [hz.repr_eq_single i _ rfl, Finsupp.linearCombination_single, one_smul]
+

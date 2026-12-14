@@ -57,4 +57,9 @@ echo "run: exit $status after $(( $(date +%s) - start )) s ($mode sandbox)"
 if [ "$(wc -c < "$out")" -ge "$max_out" ]; then echo "not reproduced: more than $((max_out / 1000000)) MB of output (print the result on the last line, and progress to stderr)"; exit 1; fi
 if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then echo "not reproduced: the program did not finish within $limit s"; exit 1; fi
 if [ "$status" -ne 0 ]; then echo "not reproduced: the program failed"; tail -n 20 "$work/stderr.txt" | cut -c1-300; exit 1; fi
+# PHYSICS_OUTPUT_LINE=<file>: also keep the last non-empty output line (at most 64 KB), the one the claim is compared
+# with, for the trusted stage (tools/physics_merge.py re-compares it with claim.json; it never runs the program)
+if [ -n "${PHYSICS_OUTPUT_LINE:-}" ]; then
+  awk 'NF { last = $0 } END { printf "%s\n", last }' "$out" | head -c 65536 > "$PHYSICS_OUTPUT_LINE"
+fi
 python3 -I "$here/physics_claim.py" "$dir/claim.json" "$out"

@@ -15,8 +15,8 @@ Complete classification of congruent triangle tilings for all 10 exceptional den
 n in {3, 4, 6, 8, 10, 12, 18, 24, 30, 60} and prime p > 3 (general target T).
 Combines:
 1. Decidable Condition S rank certificates (2x2 / 3x3 sawtooth minors) for all non-exceptional
-   primitive triples, closing them via LemmaF.lemmaF_all (Similar or RightRow).
-2. Decidable K1 + K2 certificates (KConj.lemmaK) and two Condition (E) Farkas vectors
+   primitive triples, closing them via LemmaF.afp (wf or RightRow).
+2. Decidable K1 + K2 certificates (KConj.apa) and two Condition (E) Farkas vectors
    (3, 1, -4) and (1, 2, -3) eliminating every non-allowed target across all 28 exceptional
    tiles except 9 explicit pairs.
 3. Self-contained Beeson Lemma R for (6, (1,1,4), (1,2,3)) plus elementary side-walk + area
@@ -31,7 +31,7 @@ section
 namespace Erdos634.SupportFace
 open Finset
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-theorem mem_convexHull_max (f : E →ₗ[ℝ] ℝ) (c : ℝ) (s : Finset E)
+theorem aav (f : E →ₗ[ℝ] ℝ) (c : ℝ) (s : Finset E)
     (hle : ∀ v ∈ s, f v ≤ c) {x : E} (hx : x ∈ convexHull ℝ (s : Set E)) (hfx : f x = c) :
     x ∈ convexHull ℝ ((s.filter (fun v => f v = c) : Finset E) : Set E) := by
   classical
@@ -73,7 +73,7 @@ theorem mem_convexHull_max (f : E →ₗ[ℝ] ℝ) (c : ℝ) (s : Finset E)
       refine Finset.sum_subset hsub ?_
       intro v hv hnot; simp [hzero v hv hnot]
     rw [this]; exact hcomb
-theorem contact_eq_face (f : E →ₗ[ℝ] ℝ) (c : ℝ) (s : Finset E)
+theorem aeo (f : E →ₗ[ℝ] ℝ) (c : ℝ) (s : Finset E)
     (hle : ∀ v ∈ s, f v ≤ c) :
     {x ∈ convexHull ℝ (s : Set E) | f x = c}
       = convexHull ℝ ((s.filter (fun v => f v = c) : Finset E) : Set E) := by
@@ -81,7 +81,7 @@ theorem contact_eq_face (f : E →ₗ[ℝ] ℝ) (c : ℝ) (s : Finset E)
   ext x
   constructor
   · rintro ⟨hx, hfx⟩
-    exact mem_convexHull_max f c s hle hx hfx
+    exact aav f c s hle hx hfx
   · intro hx
     have hsub : ((s.filter (fun v => f v = c) : Finset E) : Set E) ⊆ (s : Set E) := by
       intro v hv; exact (Finset.mem_filter.mp hv).1
@@ -100,15 +100,15 @@ section
 namespace Erdos634.SegmentDense
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 private noncomputable def par (x b : E) (t : ℝ) : E := (1 - t) • x + t • b
-private theorem par_mem_segment {x b : E} {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) :
+private theorem aep {x b : E} {t : ℝ} (ht : t ∈ Set.Icc (0:ℝ) 1) :
     par x b t ∈ segment ℝ x b := by
   rw [segment_eq_image]
   exact ⟨t, ht, rfl⟩
-private theorem par_dist {x b : E} (t : ℝ) : ‖par x b t - x‖ = |t| * ‖b - x‖ := by
+private theorem amo {x b : E} (t : ℝ) : ‖par x b t - x‖ = |t| * ‖b - x‖ := by
   have : par x b t - x = t • (b - x) := by
     simp only [par, smul_sub, sub_smul, one_smul]; abel
   rw [this, norm_smul, Real.norm_eq_abs]
-private theorem par_injOn {x b : E} (hxb : x ≠ b) : Function.Injective (par x b) := by
+private theorem akw {x b : E} (hxb : x ≠ b) : Function.Injective (par x b) := by
   intro s t hst
   have h : (s - t) • (b - x) = 0 := by
     have : par x b s - par x b t = (s - t) • (b - x) := by
@@ -117,7 +117,7 @@ private theorem par_injOn {x b : E} (hxb : x ≠ b) : Function.Injective (par x 
   rcases smul_eq_zero.mp h with h1 | h2
   · linarith [sub_eq_zero.mp (by linarith [h1] : s - t = 0)]
   · exact absurd (sub_eq_zero.mp h2).symm hxb
-theorem subset_closure_diff_finite {a b : E} (hab : a ≠ b) {F : Set E} (hF : F.Finite) :
+theorem py {a b : E} (hab : a ≠ b) {F : Set E} (hF : F.Finite) :
     segment ℝ a b ⊆ closure (segment ℝ a b \ F) := by
   intro x hx
   rw [Metric.mem_closure_iff]
@@ -139,11 +139,11 @@ theorem subset_closure_diff_finite {a b : E} (hab : a ≠ b) {F : Set E} (hF : F
   have hδ : 0 < δ := lt_min one_pos (by positivity)
   have hinf : (Set.Ioo (0:ℝ) δ).Infinite := Set.Ioo_infinite hδ
   have himg : ((par x p) '' Set.Ioo (0:ℝ) δ).Infinite :=
-    hinf.image ((par_injOn hxp).injOn)
+    hinf.image ((akw hxp).injOn)
   obtain ⟨y, hy, hyF⟩ := (himg.diff hF).nonempty
   obtain ⟨t, ht, rfl⟩ := hy
-  refine ⟨par x p t, ⟨hseg (par_mem_segment ⟨le_of_lt ht.1, le_trans (le_of_lt ht.2) (min_le_left _ _)⟩), hyF⟩, ?_⟩
-  rw [dist_comm, dist_eq_norm, par_dist, abs_of_pos ht.1]
+  refine ⟨par x p t, ⟨hseg (aep ⟨le_of_lt ht.1, le_trans (le_of_lt ht.2) (min_le_left _ _)⟩), hyF⟩, ?_⟩
+  rw [dist_comm, dist_eq_norm, amo, abs_of_pos ht.1]
   have h1 : t < ε / (2 * ‖p - x‖) := lt_of_lt_of_le ht.2 (min_le_right _ _)
   calc t * ‖p - x‖ < (ε / (2 * ‖p - x‖)) * ‖p - x‖ := by
         exact mul_lt_mul_of_pos_right h1 hnorm
@@ -155,12 +155,12 @@ section
 open scoped ENNReal
 namespace Erdos634.Geometry
 open MeasureTheory Set
-abbrev Plane : Type := EuclideanSpace ℝ (Fin 2)
+abbrev ah : Type := EuclideanSpace ℝ (Fin 2)
 structure Tri where
-  pts : Fin 3 → Plane
+  pts : Fin 3 → ah
   indep : AffineIndependent ℝ pts
 namespace Tri
-def carrier (T : Tri) : Set Plane := convexHull ℝ (Set.range T.pts)
+def carrier (T : Tri) : Set ah := convexHull ℝ (Set.range T.pts)
 theorem convex (T : Tri) : Convex ℝ T.carrier := convex_convexHull ℝ _
 theorem isCompact (T : Tri) : IsCompact T.carrier :=
   (Set.finite_range _).isCompact_convexHull ℝ
@@ -169,17 +169,17 @@ theorem nullMeasurableSet (T : Tri) : NullMeasurableSet T.carrier volume :=
   T.measurableSet.nullMeasurableSet
 theorem volume_frontier (T : Tri) : volume (frontier T.carrier) = 0 :=
   T.convex.addHaar_frontier volume
-theorem affineSpan_eq_top (T : Tri) : affineSpan ℝ T.carrier = ⊤ := by
+theorem rb (T : Tri) : affineSpan ℝ T.carrier = ⊤ := by
   have h : affineSpan ℝ T.carrier = affineSpan ℝ (Set.range T.pts) :=
     affineSpan_convexHull _
   rw [h]
   exact T.indep.affineSpan_eq_top_iff_card_eq_finrank_add_one.mpr (by simp)
 theorem interior_nonempty (T : Tri) : (interior T.carrier).Nonempty :=
-  T.convex.interior_nonempty_iff_affineSpan_eq_top.mpr T.affineSpan_eq_top
+  T.convex.interior_nonempty_iff_affineSpan_eq_top.mpr T.rb
 theorem volume_pos (T : Tri) : 0 < volume T.carrier :=
   (isOpen_interior.measure_pos volume T.interior_nonempty).trans_le
     (measure_mono interior_subset)
-theorem volume_ne_top (T : Tri) : volume T.carrier ≠ ⊤ := T.isCompact.measure_lt_top.ne
+theorem aap (T : Tri) : volume T.carrier ≠ ⊤ := T.isCompact.measure_lt_top.ne
 end Tri
 structure Dissection (N : ℕ) where
   target : Tri
@@ -189,7 +189,7 @@ structure Dissection (N : ℕ) where
     Pairwise fun i j => Disjoint (interior (tile i).carrier) (interior (tile j).carrier)
 namespace Dissection
 variable {N : ℕ}
-theorem aedisjoint (D : Dissection N) {i j : Fin N} (hij : i ≠ j) :
+theorem wn (D : Dissection N) {i j : Fin N} (hij : i ≠ j) :
     AEDisjoint volume (D.tile i).carrier (D.tile j).carrier := by
   have hsub : (D.tile i).carrier ∩ (D.tile j).carrier ⊆
       frontier (D.tile i).carrier ∪ frontier (D.tile j).carrier := by
@@ -204,11 +204,11 @@ theorem aedisjoint (D : Dissection N) {i j : Fin N} (hij : i ≠ j) :
     · exact Or.inl ⟨subset_closure hxi, h1⟩
   refine measure_mono_null hsub ?_
   exact measure_union_null (D.tile i).volume_frontier (D.tile j).volume_frontier
-theorem volume_target (D : Dissection N) :
+theorem aaq (D : Dissection N) :
     volume D.target.carrier = ∑ i, volume (D.tile i).carrier := by
   have h := measure_biUnion_finset₀ (μ := volume)
     (s := (Finset.univ : Finset (Fin N))) (f := fun i => (D.tile i).carrier)
-    (fun _ _ _ _ hij => D.aedisjoint hij)
+    (fun _ _ _ _ hij => D.wn hij)
     (fun i _ => (D.tile i).nullMeasurableSet)
   have hU : (⋃ i ∈ (Finset.univ : Finset (Fin N)), (D.tile i).carrier) = D.target.carrier := by
     rw [← D.covers]; simp
@@ -217,54 +217,54 @@ theorem volume_target (D : Dissection N) :
 theorem volume_target_of_congruent (D : Dissection N) (v : ℝ≥0∞)
     (hv : ∀ i, volume (D.tile i).carrier = v) :
     volume D.target.carrier = (N : ℝ≥0∞) * v := by
-  rw [D.volume_target]
+  rw [D.aaq]
   simp [hv]
 theorem pos (D : Dissection N) : 0 < N := by
   rcases Nat.eq_zero_or_pos N with h | h
   · subst h
-    have hz := D.volume_target
+    have hz := D.aaq
     rw [Finset.univ_eq_empty, Finset.sum_empty] at hz
     exact absurd hz D.target.volume_pos.ne'
   · exact h
 end Dissection
-noncomputable def cornerAngle (p q r : Plane) : ℝ :=
-  EuclideanGeometry.angle (V := Plane) p q r
-theorem cornerAngle_sum (T : Tri) :
-    cornerAngle (T.pts 1) (T.pts 0) (T.pts 2)
-      + cornerAngle (T.pts 2) (T.pts 1) (T.pts 0)
-      + cornerAngle (T.pts 0) (T.pts 2) (T.pts 1) = Real.pi := by
+noncomputable def ak (p q r : ah) : ℝ :=
+  EuclideanGeometry.angle (V := ah) p q r
+theorem aex (T : Tri) :
+    ak (T.pts 1) (T.pts 0) (T.pts 2)
+      + ak (T.pts 2) (T.pts 1) (T.pts 0)
+      + ak (T.pts 0) (T.pts 2) (T.pts 1) = Real.pi := by
   have h10 : T.pts 1 ≠ T.pts 0 := by
     intro h
     have : (1 : Fin 3) = 0 := T.indep.injective h
     exact absurd this (by decide)
   have key := EuclideanGeometry.angle_add_angle_add_angle_eq_pi
-    (V := Plane) (p₁ := T.pts 0) (p₂ := T.pts 1) (T.pts 2) h10
-  unfold cornerAngle
-  rw [EuclideanGeometry.angle_comm (V := Plane) (T.pts 1) (T.pts 0) (T.pts 2),
-      EuclideanGeometry.angle_comm (V := Plane) (T.pts 2) (T.pts 1) (T.pts 0),
-      EuclideanGeometry.angle_comm (V := Plane) (T.pts 0) (T.pts 2) (T.pts 1)]
+    (V := ah) (p₁ := T.pts 0) (p₂ := T.pts 1) (T.pts 2) h10
+  unfold ak
+  rw [EuclideanGeometry.angle_comm (V := ah) (T.pts 1) (T.pts 0) (T.pts 2),
+      EuclideanGeometry.angle_comm (V := ah) (T.pts 2) (T.pts 1) (T.pts 0),
+      EuclideanGeometry.angle_comm (V := ah) (T.pts 0) (T.pts 2) (T.pts 1)]
   linarith [key]
-def HasAngleSums {N : ℕ} (D : Dissection N) (angleAt : Plane → Fin N → ℝ) : Prop :=
+def aoe {N : ℕ} (D : Dissection N) (angleAt : ah → Fin N → ℝ) : Prop :=
   (∀ v ∈ interior D.target.carrier, ∑ i, angleAt v i = 2 * Real.pi) ∧
   (∀ v ∈ frontier D.target.carrier, v ∉ Set.range D.target.pts →
     ∑ i, angleAt v i = Real.pi) ∧
   (∀ k : Fin 3, ∑ i, angleAt (D.target.pts k) i
-    = cornerAngle (D.target.pts (k + 1)) (D.target.pts k) (D.target.pts (k + 2)))
-def HasEdgeChains {N : ℕ} (D : Dissection N) (edgeOf : Fin N → Fin 3 → Set Plane) : Prop :=
+    = ak (D.target.pts (k + 1)) (D.target.pts k) (D.target.pts (k + 2)))
+def agu {N : ℕ} (D : Dissection N) (edgeOf : Fin N → Fin 3 → Set ah) : Prop :=
   ∀ i : Fin 3, ∃ (part : Finset (Fin N × Fin 3)),
     (⋃ e ∈ part, edgeOf e.1 e.2) = segment ℝ (D.target.pts i) (D.target.pts (i + 1))
-def Tri.edge (T : Tri) (i : Fin 3) : Set Plane := segment ℝ (T.pts i) (T.pts (i + 1))
-theorem tile_contact_face (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ)
+def Tri.edge (T : Tri) (i : Fin 3) : Set ah := segment ℝ (T.pts i) (T.pts (i + 1))
+theorem qy (T : Tri) (f : ah →ₗ[ℝ] ℝ) (c : ℝ)
     (hle : ∀ x ∈ T.carrier, f x ≤ c) :
     {x ∈ T.carrier | f x = c}
-      = convexHull ℝ (((Finset.univ.image T.pts).filter (fun v => f v = c) : Finset Plane) :
-          Set Plane) := by
+      = convexHull ℝ (((Finset.univ.image T.pts).filter (fun v => f v = c) : Finset ah) :
+          Set ah) := by
   classical
   have hmem : ∀ v ∈ (Finset.univ.image T.pts), f v ≤ c := by
     intro v hv
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hv
     exact hle _ (subset_convexHull ℝ _ ⟨i, rfl⟩)
-  have hcar : T.carrier = convexHull ℝ ((Finset.univ.image T.pts : Finset Plane) : Set Plane) := by
+  have hcar : T.carrier = convexHull ℝ ((Finset.univ.image T.pts : Finset ah) : Set ah) := by
     rw [Tri.carrier]; congr 1
     ext x; constructor
     · rintro ⟨i, rfl⟩; exact Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩)
@@ -272,8 +272,8 @@ theorem tile_contact_face (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ)
       obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (Finset.mem_coe.mp hx)
       exact ⟨i, rfl⟩
   rw [hcar]
-  exact Erdos634.SupportFace.contact_eq_face f c _ hmem
-theorem two_vertices_on_line (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
+  exact Erdos634.SupportFace.aeo f c _ hmem
+theorem mh (T : Tri) (f : ah →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
     (hall : ∀ i, f (T.pts i) = c) : False := by
   have hsub : T.carrier ⊆ {x | f x = c} := by
     rw [Tri.carrier]
@@ -310,7 +310,7 @@ theorem two_vertices_on_line (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf
   rcases mul_eq_zero.mp this with h | h
   · exact absurd h (ne_of_gt htpos)
   · exact hy h
-theorem tile_subset_target (D : Dissection N) (j : Fin N) :
+theorem bh (D : Dissection N) (j : Fin N) :
     (D.tile j).carrier ⊆ D.target.carrier := by
   rw [← D.covers]; exact Set.subset_iUnion (fun i => (D.tile i).carrier) j
 theorem Tri.isClosed_edge (T : Tri) (k : Fin 3) : IsClosed (T.edge k) := by
@@ -318,7 +318,7 @@ theorem Tri.isClosed_edge (T : Tri) (k : Fin 3) : IsClosed (T.edge k) := by
     rw [Tri.edge, segment_eq_image]
     exact isCompact_Icc.image (by fun_prop)
   exact hc.isClosed
-theorem Tri.pair_eq_edge (T : Tri) {p q : Fin 3} (hpq : p ≠ q) :
+theorem Tri.ahr (T : Tri) {p q : Fin 3} (hpq : p ≠ q) :
     ∃ k, segment ℝ (T.pts p) (T.pts q) = T.edge k := by
   simp only [Tri.edge]
   fin_cases p <;> fin_cases q <;> simp_all <;>
@@ -328,15 +328,15 @@ theorem Tri.pair_eq_edge (T : Tri) {p q : Fin 3} (hpq : p ≠ q) :
       exact ⟨1, rfl⟩;
       exact ⟨2, rfl⟩;
       exact ⟨1, segment_symm ℝ _ _⟩ ]
-noncomputable def Tri.basis (T : Tri) : AffineBasis (Fin 3) ℝ Plane :=
+noncomputable def Tri.basis (T : Tri) : AffineBasis (Fin 3) ℝ ah :=
   AffineBasis.mk T.pts T.indep (by
-    have := T.affineSpan_eq_top
+    have := T.rb
     rwa [Tri.carrier, affineSpan_convexHull] at this)
-theorem exists_supporting (T : Tri) (i : Fin 3) :
-    ∃ (f : Plane →ₗ[ℝ] ℝ) (c : ℝ), f ≠ 0 ∧ (∀ x ∈ T.carrier, f x ≤ c) ∧
+theorem kl (T : Tri) (i : Fin 3) :
+    ∃ (f : ah →ₗ[ℝ] ℝ) (c : ℝ), f ≠ 0 ∧ (∀ x ∈ T.carrier, f x ≤ c) ∧
       f (T.pts i) = c ∧ f (T.pts (i + 1)) = c ∧ f (T.pts (i + 2)) < c := by
   classical
-  set g : Plane →ᵃ[ℝ] ℝ := T.basis.coord (i + 2) with hg
+  set g : ah →ᵃ[ℝ] ℝ := T.basis.coord (i + 2) with hg
   have hdecomp : ∀ x, g x = g.linear x + g 0 := by
     intro x; simpa using congrFun (AffineMap.decomp g) x
   have hb : ∀ j, g (T.pts j) = if i + 2 = j then 1 else 0 := by
@@ -360,7 +360,7 @@ theorem exists_supporting (T : Tri) (i : Fin 3) :
     linarith
   · intro x hx
     rw [Tri.carrier] at hx
-    show x ∈ {y : Plane | (-g.linear) y ≤ g 0}
+    show x ∈ {y : ah | (-g.linear) y ≤ g 0}
     refine convexHull_min ?_ ?_ hx
     · rintro y ⟨j, rfl⟩
       simp only [Set.mem_setOf_eq, LinearMap.neg_apply]
@@ -378,13 +378,13 @@ theorem exists_supporting (T : Tri) (i : Fin 3) :
   · simp only [LinearMap.neg_apply]; linarith [hdecomp (T.pts i), h0]
   · simp only [LinearMap.neg_apply]; linarith [hdecomp (T.pts (i + 1)), h1]
   · simp only [LinearMap.neg_apply]; linarith [hdecomp (T.pts (i + 2)), h2]
-theorem contact_is_edge (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
-    (hle : ∀ x ∈ T.carrier, f x ≤ c) {x : Plane} (hx : x ∈ T.carrier) (hfx : f x = c)
+theorem aey (T : Tri) (f : ah →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
+    (hle : ∀ x ∈ T.carrier, f x ≤ c) {x : ah} (hx : x ∈ T.carrier) (hfx : f x = c)
     (hxv : ∀ k, x ≠ T.pts k) :
     ∃ k, {y ∈ T.carrier | f y = c} = T.edge k := by
   classical
   set V : Finset (Fin 3) := Finset.univ.filter (fun k => f (T.pts k) = c) with hV
-  have himg : (((Finset.univ.image T.pts).filter (fun v => f v = c) : Finset Plane) : Set Plane)
+  have himg : (((Finset.univ.image T.pts).filter (fun v => f v = c) : Finset ah) : Set ah)
             = T.pts '' (V : Set (Fin 3)) := by
     ext v
     constructor
@@ -399,7 +399,7 @@ theorem contact_is_edge (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f 
       rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_image]
       exact ⟨⟨k, Finset.mem_univ k, rfl⟩, hkV.2⟩
   have hcontact : {y ∈ T.carrier | f y = c} = convexHull ℝ (T.pts '' (V : Set (Fin 3))) := by
-    rw [tile_contact_face T f c hle, himg]
+    rw [qy T f c hle, himg]
   have hxc : x ∈ convexHull ℝ (T.pts '' (V : Set (Fin 3))) := by
     rw [← hcontact]; exact ⟨hx, hfx⟩
   have hcard3 : V.card ≤ 3 := by
@@ -417,7 +417,7 @@ theorem contact_is_edge (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f 
     exact absurd hxc (hxv k)
   ·
     obtain ⟨p, q, hpq, hV2⟩ := Finset.card_eq_two.mp h
-    obtain ⟨k, hk⟩ := T.pair_eq_edge hpq
+    obtain ⟨k, hk⟩ := T.ahr hpq
     refine ⟨k, ?_⟩
     rw [hcontact, hV2]
     simp only [Finset.coe_insert, Finset.coe_singleton, Set.image_insert_eq, Set.image_singleton]
@@ -430,8 +430,8 @@ theorem contact_is_edge (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f 
         have : V = Finset.univ := Finset.eq_univ_of_card V (by simpa using h)
         rw [this]; exact Finset.mem_univ k
       simpa [hV, Finset.mem_filter] using hmem
-    exact two_vertices_on_line T f c hf hall
-theorem target_contact_side (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) {i : Fin 3}
+    exact mh T f c hf hall
+theorem jq (T : Tri) (f : ah →ₗ[ℝ] ℝ) (c : ℝ) {i : Fin 3}
     (hle : ∀ x ∈ T.carrier, f x ≤ c) (hi : f (T.pts i) = c) (hi1 : f (T.pts (i + 1)) = c)
     (hi2 : f (T.pts (i + 2)) < c) :
     {x ∈ T.carrier | f x = c} = segment ℝ (T.pts i) (T.pts (i + 1)) := by
@@ -453,7 +453,7 @@ theorem target_contact_side (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) {i :
       rcases Finset.mem_insert.mp hk with rfl | hk'
       · exact hi
       · rw [Finset.mem_singleton.mp hk']; exact hi1
-  have himg : (((Finset.univ.image T.pts).filter (fun v => f v = c) : Finset Plane) : Set Plane)
+  have himg : (((Finset.univ.image T.pts).filter (fun v => f v = c) : Finset ah) : Set ah)
             = T.pts '' (V : Set (Fin 3)) := by
     ext v
     constructor
@@ -467,17 +467,17 @@ theorem target_contact_side (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) {i :
       rw [Finset.mem_coe, hV, Finset.mem_filter] at hkV
       rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_image]
       exact ⟨⟨k, Finset.mem_univ k, rfl⟩, hkV.2⟩
-  rw [tile_contact_face T f c hle, himg, hVeq]
+  rw [qy T f c hle, himg, hVeq]
   simp only [Finset.coe_insert, Finset.coe_singleton, Set.image_insert_eq, Set.image_singleton]
   rw [convexHull_pair]
-theorem hasEdgeChains_edge (D : Dissection N) :
-    HasEdgeChains D (fun j k => (D.tile j).edge k) := by
+theorem abf (D : Dissection N) :
+    agu D (fun j k => (D.tile j).edge k) := by
   classical
   intro i
-  obtain ⟨f, c, hf, hle, hi, hi1, hi2⟩ := exists_supporting D.target i
-  set S : Set Plane := segment ℝ (D.target.pts i) (D.target.pts (i + 1)) with hSdef
+  obtain ⟨f, c, hf, hle, hi, hi1, hi2⟩ := kl D.target i
+  set S : Set ah := segment ℝ (D.target.pts i) (D.target.pts (i + 1)) with hSdef
   have hS : {x ∈ D.target.carrier | f x = c} = S :=
-    target_contact_side D.target f c hle hi hi1 hi2
+    jq D.target f c hle hi hi1 hi2
   set part : Finset (Fin N × Fin 3) :=
     Finset.univ.filter (fun e : Fin N × Fin 3 => (D.tile e.1).edge e.2 ⊆ S) with hpart
   refine ⟨part, ?_⟩
@@ -504,19 +504,19 @@ theorem hasEdgeChains_edge (D : Dissection N) :
       have hxt : x ∈ D.target.carrier ∧ f x = c := by rw [← hS] at hxS; exact hxS
       obtain ⟨j, hxj⟩ := Set.mem_iUnion.mp (by rw [D.covers]; exact hxt.1)
       have hlej : ∀ y ∈ (D.tile j).carrier, f y ≤ c :=
-        fun y hy => hle y (tile_subset_target D j hy)
+        fun y hy => hle y (bh D j hy)
       have hxv : ∀ k, x ≠ (D.tile j).pts k := by
         intro k hk; exact hxF ⟨(j, k), hk.symm⟩
-      obtain ⟨k, hk⟩ := contact_is_edge (D.tile j) f c hf hlej hxj hxt.2 hxv
+      obtain ⟨k, hk⟩ := aey (D.tile j) f c hf hlej hxj hxt.2 hxv
       have hsub : (D.tile j).edge k ⊆ S := by
         rw [← hk, ← hS]
         rintro y ⟨hy1, hy2⟩
-        exact ⟨tile_subset_target D j hy1, hy2⟩
+        exact ⟨bh D j hy1, hy2⟩
       refine Set.mem_iUnion₂.mpr ⟨(j, k), ?_, ?_⟩
       · rw [hpart, Finset.mem_filter]; exact ⟨Finset.mem_univ _, hsub⟩
       · rw [← hk]; exact ⟨hxj, hxt.2⟩
     calc S ⊆ closure (S \ (Set.range fun (jk : Fin N × Fin 3) => (D.tile jk.1).pts jk.2)) :=
-          Erdos634.SegmentDense.subset_closure_diff_finite hnd hFfin
+          Erdos634.SegmentDense.py hnd hFfin
       _ ⊆ closure (⋃ e ∈ part, (D.tile e.1).edge e.2) := closure_mono hkey
       _ = _ := hUclosed.closure_eq
 theorem Tri.hausdorff_edge (T : Tri) (k : Fin 3) :
@@ -525,10 +525,10 @@ theorem Tri.hausdorff_edge (T : Tri) (k : Fin 3) :
   exact MeasureTheory.hausdorffMeasure_segment _ _
 theorem Tri.carrier_eq_nonneg_coord (T : Tri) :
     T.carrier = {y | ∀ i, 0 ≤ T.basis.coord i y} := by
-  have h : Set.range T.pts = Set.range (T.basis : Fin 3 → Plane) := rfl
+  have h : Set.range T.pts = Set.range (T.basis : Fin 3 → ah) := rfl
   rw [Tri.carrier, h]
   exact T.basis.convexHull_eq_nonneg_coord
-theorem Tri.inter_ball_eq_halfplane (T : Tri) (k : Fin 3) {x : Plane}
+theorem Tri.vb (T : Tri) (k : Fin 3) {x : ah}
     (h1 : 0 < T.basis.coord (k + 1) x) (h2 : 0 < T.basis.coord (k + 2) x) :
     ∃ r > 0, T.carrier ∩ Metric.ball x r
            = {y | 0 ≤ T.basis.coord k y} ∩ Metric.ball x r := by
@@ -550,11 +550,11 @@ theorem Tri.inter_ball_eq_halfplane (T : Tri) (k : Fin 3) {x : Plane}
     · exact hyk
     · exact hp1.le
     · exact hp2.le
-theorem Tri.ball_subset_of_pos (T : Tri) {x : Plane}
+theorem Tri.ball_subset_of_pos (T : Tri) {x : ah}
     (hpos : ∀ i, 0 < T.basis.coord i x) :
     ∃ r > 0, Metric.ball x r ⊆ T.carrier := by
-  have hopen : IsOpen {y : Plane | ∀ i, 0 < T.basis.coord i y} := by
-    have : {y : Plane | ∀ i, 0 < T.basis.coord i y} = ⋂ i, {y | 0 < T.basis.coord i y} := by
+  have hopen : IsOpen {y : ah | ∀ i, 0 < T.basis.coord i y} := by
+    have : {y : ah | ∀ i, 0 < T.basis.coord i y} = ⋂ i, {y | 0 < T.basis.coord i y} := by
       ext y; simp [Set.mem_iInter]
     rw [this]
     exact isOpen_iInter_of_finite fun i =>
@@ -563,32 +563,32 @@ theorem Tri.ball_subset_of_pos (T : Tri) {x : Plane}
   refine ⟨r, hr, fun y hy => ?_⟩
   rw [T.carrier_eq_nonneg_coord]
   exact fun i => (hball hy i).le
-theorem Tri.ball_disjoint_of_neg (T : Tri) {x : Plane} {k : Fin 3}
+theorem Tri.zu (T : Tri) {x : ah} {k : Fin 3}
     (hneg : T.basis.coord k x < 0) :
     ∃ r > 0, Metric.ball x r ∩ T.carrier = ∅ := by
-  have hopen : IsOpen {y : Plane | T.basis.coord k y < 0} :=
+  have hopen : IsOpen {y : ah | T.basis.coord k y < 0} :=
     isOpen_lt (AffineMap.continuous_of_finiteDimensional _) continuous_const
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hopen x hneg
   refine ⟨r, hr, Set.eq_empty_iff_forall_notMem.mpr ?_⟩
   rintro y ⟨hy1, hy2⟩
   rw [T.carrier_eq_nonneg_coord] at hy2
   exact absurd (hy2 k) (not_le.mpr (hball hy1))
-theorem volume_halfspace_inter_ball (L : Plane →ₗ[ℝ] ℝ) (hL : L ≠ 0) (r : ℝ) :
-    2 * volume ({v : Plane | 0 ≤ L v} ∩ Metric.ball 0 r) = volume (Metric.ball (0 : Plane) r) := by
+theorem oz (L : ah →ₗ[ℝ] ℝ) (hL : L ≠ 0) (r : ℝ) :
+    2 * volume ({v : ah | 0 ≤ L v} ∩ Metric.ball 0 r) = volume (Metric.ball (0 : ah) r) := by
   classical
   have hcont : Continuous L := L.continuous_of_finiteDimensional
-  set A : Set Plane := {v | 0 ≤ L v} ∩ Metric.ball 0 r with hAdef
-  set B : Set Plane := {v | L v ≤ 0} ∩ Metric.ball 0 r with hBdef
+  set A : Set ah := {v | 0 ≤ L v} ∩ Metric.ball 0 r with hAdef
+  set B : Set ah := {v | L v ≤ 0} ∩ Metric.ball 0 r with hBdef
   have hBmeas : MeasurableSet B :=
     ((isClosed_le hcont continuous_const).measurableSet).inter Metric.isOpen_ball.measurableSet
-  have hBA : B = (fun v : Plane => (-1 : ℝ) • v) ⁻¹' A := by
+  have hBA : B = (fun v : ah => (-1 : ℝ) • v) ⁻¹' A := by
     ext v
     simp only [hAdef, hBdef, Set.mem_preimage, Set.mem_inter_iff, Set.mem_setOf_eq,
       Metric.mem_ball, dist_zero_right, neg_one_smul, map_neg, norm_neg, neg_nonneg]
   have hvolB : volume B = volume A := by
     rw [hBA, Measure.addHaar_preimage_smul volume (by norm_num : (-1 : ℝ) ≠ 0)]
     simp
-  have hunion : A ∪ B = Metric.ball (0 : Plane) r := by
+  have hunion : A ∪ B = Metric.ball (0 : ah) r := by
     ext v
     constructor
     · rintro (⟨_, h⟩ | ⟨_, h⟩) <;> exact h
@@ -603,27 +603,27 @@ theorem volume_halfspace_inter_ball (L : Plane →ₗ[ℝ] ℝ) (hL : L ≠ 0) (
   have hie := measure_union_add_inter (μ := volume) A hBmeas
   rw [hunion, hinter, hvolB, add_zero] at hie
   rw [hie, two_mul]
-theorem volume_halfplane_inter_ball_at (g : Plane →ᵃ[ℝ] ℝ) (hL : g.linear ≠ 0)
-    {x : Plane} (hx : g x = 0) (r : ℝ) :
-    2 * volume ({y : Plane | 0 ≤ g y} ∩ Metric.ball x r) = volume (Metric.ball x r) := by
-  have hg : ∀ v : Plane, g (x + v) = g.linear v := by
+theorem ky (g : ah →ᵃ[ℝ] ℝ) (hL : g.linear ≠ 0)
+    {x : ah} (hx : g x = 0) (r : ℝ) :
+    2 * volume ({y : ah | 0 ≤ g y} ∩ Metric.ball x r) = volume (Metric.ball x r) := by
+  have hg : ∀ v : ah, g (x + v) = g.linear v := by
     intro v
     have h := g.map_vadd x v
     simpa [add_comm, hx] using h
-  have hballpre : (fun v : Plane => x + v) ⁻¹' Metric.ball x r = Metric.ball 0 r := by
+  have hballpre : (fun v : ah => x + v) ⁻¹' Metric.ball x r = Metric.ball 0 r := by
     ext v; simp [Metric.mem_ball, dist_eq_norm, dist_zero_right]
-  have hpre : (fun v : Plane => x + v) ⁻¹' ({y : Plane | 0 ≤ g y} ∩ Metric.ball x r)
-            = {v : Plane | 0 ≤ g.linear v} ∩ Metric.ball 0 r := by
+  have hpre : (fun v : ah => x + v) ⁻¹' ({y : ah | 0 ≤ g y} ∩ Metric.ball x r)
+            = {v : ah | 0 ≤ g.linear v} ∩ Metric.ball 0 r := by
     rw [Set.preimage_inter, hballpre]
     congr 1
     ext v; simp only [Set.mem_preimage, Set.mem_setOf_eq, hg]
-  calc 2 * volume ({y : Plane | 0 ≤ g y} ∩ Metric.ball x r)
-      = 2 * volume ((fun v : Plane => x + v) ⁻¹' ({y : Plane | 0 ≤ g y} ∩ Metric.ball x r)) := by
+  calc 2 * volume ({y : ah | 0 ≤ g y} ∩ Metric.ball x r)
+      = 2 * volume ((fun v : ah => x + v) ⁻¹' ({y : ah | 0 ≤ g y} ∩ Metric.ball x r)) := by
         rw [measure_preimage_add]
-    _ = 2 * volume ({v : Plane | 0 ≤ g.linear v} ∩ Metric.ball 0 r) := by rw [hpre]
-    _ = volume (Metric.ball (0 : Plane) r) := volume_halfspace_inter_ball _ hL r
+    _ = 2 * volume ({v : ah | 0 ≤ g.linear v} ∩ Metric.ball 0 r) := by rw [hpre]
+    _ = volume (Metric.ball (0 : ah) r) := oz _ hL r
     _ = volume (Metric.ball x r) := by rw [← hballpre, measure_preimage_add]
-theorem Tri.coord_linear_ne_zero (T : Tri) (k : Fin 3) : (T.basis.coord k).linear ≠ 0 := by
+theorem Tri.mt (T : Tri) (k : Fin 3) : (T.basis.coord k).linear ≠ 0 := by
   intro h
   have hne : ∀ j : Fin 3, j ≠ j + 1 := by decide
   have e1 : T.basis.coord k (T.pts k) = 1 := T.basis.coord_apply_eq k
@@ -634,7 +634,7 @@ theorem Tri.coord_linear_ne_zero (T : Tri) (k : Fin 3) : (T.basis.coord k).linea
     simpa using hv.symm
   rw [e1, e2] at hdiff
   norm_num at hdiff
-theorem inter_ball_mono {A B : Set Plane} {x : Plane} {r : ℝ}
+theorem wx {A B : Set ah} {x : ah} {r : ℝ}
     (h : A ∩ Metric.ball x r = B ∩ Metric.ball x r) {r' : ℝ} (hr' : r' ≤ r) :
     A ∩ Metric.ball x r' = B ∩ Metric.ball x r' := by
   have hsub : Metric.ball x r' ⊆ Metric.ball x r := Metric.ball_subset_ball hr'
@@ -643,16 +643,16 @@ theorem inter_ball_mono {A B : Set Plane} {x : Plane} {r : ℝ}
   constructor
   · rintro ⟨hy, hb⟩; exact ⟨((Set.ext_iff.mp h y).mp ⟨hy, hsub hb⟩).1, hb⟩
   · rintro ⟨hy, hb⟩; exact ⟨((Set.ext_iff.mp h y).mpr ⟨hy, hsub hb⟩).1, hb⟩
-theorem Tri.volume_inter_ball_edge (T : Tri) (k : Fin 3) {x : Plane}
+theorem Tri.volume_inter_ball_edge (T : Tri) (k : Fin 3) {x : ah}
     (h0 : T.basis.coord k x = 0)
     (h1 : 0 < T.basis.coord (k + 1) x) (h2 : 0 < T.basis.coord (k + 2) x) :
     ∃ r > 0, ∀ r', 0 < r' → r' ≤ r →
       2 * volume (T.carrier ∩ Metric.ball x r') = volume (Metric.ball x r') := by
-  obtain ⟨r, hr, hEq⟩ := T.inter_ball_eq_halfplane k h1 h2
+  obtain ⟨r, hr, hEq⟩ := T.vb k h1 h2
   refine ⟨r, hr, fun r' _ hle => ?_⟩
-  rw [inter_ball_mono hEq hle]
-  exact volume_halfplane_inter_ball_at (T.basis.coord k) (T.coord_linear_ne_zero k) h0 r'
-theorem Tri.volume_inter_ball_interior (T : Tri) {x : Plane}
+  rw [wx hEq hle]
+  exact ky (T.basis.coord k) (T.mt k) h0 r'
+theorem Tri.volume_inter_ball_interior (T : Tri) {x : ah}
     (hpos : ∀ i, 0 < T.basis.coord i x) :
     ∃ r > 0, ∀ r', 0 < r' → r' ≤ r →
       volume (T.carrier ∩ Metric.ball x r') = volume (Metric.ball x r') := by
@@ -661,11 +661,11 @@ theorem Tri.volume_inter_ball_interior (T : Tri) {x : Plane}
   congr 1
   exact Set.inter_eq_self_of_subset_right
     (fun y hy => hsub (Metric.ball_subset_ball hle hy))
-theorem Tri.volume_inter_ball_exterior (T : Tri) {x : Plane} {k : Fin 3}
+theorem Tri.volume_inter_ball_exterior (T : Tri) {x : ah} {k : Fin 3}
     (hneg : T.basis.coord k x < 0) :
     ∃ r > 0, ∀ r', 0 < r' → r' ≤ r →
       volume (T.carrier ∩ Metric.ball x r') = 0 := by
-  obtain ⟨r, hr, hemp⟩ := T.ball_disjoint_of_neg hneg
+  obtain ⟨r, hr, hemp⟩ := T.zu hneg
   refine ⟨r, hr, fun r' _ hle => ?_⟩
   have : T.carrier ∩ Metric.ball x r' = ∅ := by
     rw [Set.eq_empty_iff_forall_notMem]
@@ -674,14 +674,14 @@ theorem Tri.volume_inter_ball_exterior (T : Tri) {x : Plane} {k : Fin 3}
     rw [hemp] at this
     exact this
   rw [this, measure_empty]
-theorem Dissection.volume_ball_eq_sum {N : ℕ} (D : Dissection N) {x : Plane} {r : ℝ}
+theorem Dissection.abk {N : ℕ} (D : Dissection N) {x : ah} {r : ℝ}
     (hball : Metric.ball x r ⊆ D.target.carrier) :
     volume (Metric.ball x r) = ∑ i, volume ((D.tile i).carrier ∩ Metric.ball x r) := by
   have h := measure_biUnion_finset₀ (μ := volume)
     (s := (Finset.univ : Finset (Fin N)))
     (f := fun i => (D.tile i).carrier ∩ Metric.ball x r)
     (fun i _ j _ hij => measure_mono_null
-      (Set.inter_subset_inter Set.inter_subset_left Set.inter_subset_left) (D.aedisjoint hij))
+      (Set.inter_subset_inter Set.inter_subset_left Set.inter_subset_left) (D.wn hij))
     (fun i _ => ((D.tile i).nullMeasurableSet).inter
       Metric.isOpen_ball.measurableSet.nullMeasurableSet)
   have hU : (⋃ i ∈ (Finset.univ : Finset (Fin N)), ((D.tile i).carrier ∩ Metric.ball x r))
@@ -691,16 +691,16 @@ theorem Dissection.volume_ball_eq_sum {N : ℕ} (D : Dissection N) {x : Plane} {
     exact Set.inter_eq_self_of_subset_right hball
   rw [hU] at h
   exact h
-theorem local_degree_eq {V : ℝ≥0∞} (hV0 : V ≠ 0) (hVt : V ≠ ⊤) {k m : ℕ}
+theorem aeu {V : ℝ≥0∞} (hV0 : V ≠ 0) (hVt : V ≠ ⊤) {k m : ℕ}
     (h : (k : ℝ≥0∞) * V + (m : ℝ≥0∞) * (2 * V) = 2 * V) :
     k + 2 * m = 2 := by
   have hcast : ((k + 2 * m : ℕ) : ℝ≥0∞) * V = ((2 : ℕ) : ℝ≥0∞) * V := by
     push_cast
     rw [← h]; ring
   exact_mod_cast (ENNReal.mul_left_inj hV0 hVt).mp hcast
-theorem local_degree_two {k m : ℕ} (hk : 1 ≤ k) (h : k + 2 * m = 2) : k = 2 ∧ m = 0 := by
+theorem adt {k m : ℕ} (hk : 1 ≤ k) (h : k + 2 * m = 2) : k = 2 ∧ m = 0 := by
   omega
-theorem Tri.eq_vertex_of_two_coords_zero (T : Tri) {x : Plane} {j k : Fin 3} (hjk : j ≠ k)
+theorem Tri.ek (T : Tri) {x : ah} {j k : Fin 3} (hjk : j ≠ k)
     (hj : T.basis.coord j x = 0) (hk : T.basis.coord k x = 0) :
     ∃ m, x = T.pts m := by
   classical
@@ -719,7 +719,7 @@ theorem Tri.eq_vertex_of_two_coords_zero (T : Tri) {x : Plane} {j k : Fin 3} (hj
   by_cases hi : i = m
   · rw [hi, hm]; exact (T.basis.coord_apply_eq m).symm
   · rw [hzero i hi]; exact (T.basis.coord_apply_ne hi).symm
-theorem Tri.classify (T : Tri) {x : Plane} (hx : ∀ k, x ≠ T.pts k) :
+theorem Tri.classify (T : Tri) {x : ah} (hx : ∀ k, x ≠ T.pts k) :
     (∀ i, 0 < T.basis.coord i x)
   ∨ (∃ k, T.basis.coord k x = 0 ∧ ∀ j, j ≠ k → 0 < T.basis.coord j x)
   ∨ (∃ k, T.basis.coord k x < 0) := by
@@ -736,15 +736,15 @@ theorem Tri.classify (T : Tri) {x : Plane} (hx : ∀ k, x ≠ T.pts k) :
   rcases (hneg j).lt_or_eq with h | h
   · exact h
   ·
-    exact absurd (T.eq_vertex_of_two_coords_zero hj h.symm hk0) (by
+    exact absurd (T.ek hj h.symm hk0) (by
       rintro ⟨m, rfl⟩; exact hx m rfl)
-theorem exists_common_radius {N : ℕ} (hN : 0 < N) (f : Fin N → ℝ) (hf : ∀ i, 0 < f i) :
+theorem mr {N : ℕ} (hN : 0 < N) (f : Fin N → ℝ) (hf : ∀ i, 0 < f i) :
     ∃ r > 0, ∀ i, r ≤ f i := by
   have hne : (Finset.univ : Finset (Fin N)).Nonempty := ⟨⟨0, hN⟩, Finset.mem_univ _⟩
   refine ⟨Finset.univ.inf' hne f, ?_, fun i => Finset.inf'_le _ (Finset.mem_univ i)⟩
   rw [gt_iff_lt, Finset.lt_inf'_iff]
   exact fun i _ => hf i
-theorem Dissection.local_balance {N : ℕ} (D : Dissection N) {x : Plane} {r : ℝ} (hr : 0 < r)
+theorem Dissection.agv {N : ℕ} (D : Dissection N) {x : ah} {r : ℝ} (hr : 0 < r)
     (hball : Metric.ball x r ⊆ D.target.carrier)
     (E I : Finset (Fin N)) (hdisj : Disjoint E I)
     (hE : ∀ i ∈ E, 2 * volume ((D.tile i).carrier ∩ Metric.ball x r) = volume (Metric.ball x r))
@@ -759,7 +759,7 @@ theorem Dissection.local_balance {N : ℕ} (D : Dissection N) {x : Plane} {r : �
   have hVt : V ≠ ⊤ := measure_ball_lt_top.ne
   have hsum : ∑ i ∈ E ∪ I, volume ((D.tile i).carrier ∩ Metric.ball x r) = V := by
     rw [Finset.sum_subset (Finset.subset_univ (E ∪ I)) hrest]
-    exact (D.volume_ball_eq_sum hball).symm
+    exact (D.abk hball).symm
   have hsplit : ∑ i ∈ E ∪ I, volume ((D.tile i).carrier ∩ Metric.ball x r)
       = (∑ i ∈ E, volume ((D.tile i).carrier ∩ Metric.ball x r))
         + ∑ i ∈ I, volume ((D.tile i).carrier ∩ Metric.ball x r) :=
@@ -772,20 +772,20 @@ theorem Dissection.local_balance {N : ℕ} (D : Dissection N) {x : Plane} {r : �
   have hkey : (E.card : ℝ≥0∞) * V + (I.card : ℝ≥0∞) * (2 * V) = 2 * V := by
     have h1 : (I.card : ℝ≥0∞) * (2 * V) = 2 * ((I.card : ℝ≥0∞) * V) := by ring
     rw [h1, ← hEsum, ← hIsum, ← mul_add, hsum]
-  have hcount : E.card + 2 * I.card = 2 := local_degree_eq hV0 hVt hkey
-  exact local_degree_two (Finset.card_pos.mpr hEne) hcount
-def OnEdge {N : ℕ} (D : Dissection N) (x : Plane) (i : Fin N) : Prop :=
+  have hcount : E.card + 2 * I.card = 2 := aeu hV0 hVt hkey
+  exact adt (Finset.card_pos.mpr hEne) hcount
+def abj {N : ℕ} (D : Dissection N) (x : ah) (i : Fin N) : Prop :=
   ∃ k, (D.tile i).basis.coord k x = 0 ∧ ∀ j, j ≠ k → 0 < (D.tile i).basis.coord j x
-def Inside {N : ℕ} (D : Dissection N) (x : Plane) (i : Fin N) : Prop :=
+def ajw {N : ℕ} (D : Dissection N) (x : ah) (i : Fin N) : Prop :=
   ∀ j, 0 < (D.tile i).basis.coord j x
-theorem Dissection.local_contribution {N : ℕ} (D : Dissection N) {x : Plane} (i : Fin N)
+theorem Dissection.abm {N : ℕ} (D : Dissection N) {x : ah} (i : Fin N)
     (hxv : ∀ k, x ≠ (D.tile i).pts k) :
     ∃ ri > 0, ∀ r', 0 < r' → r' ≤ ri →
-      (OnEdge D x i →
+      (abj D x i →
         2 * volume ((D.tile i).carrier ∩ Metric.ball x r') = volume (Metric.ball x r'))
-    ∧ (Inside D x i →
+    ∧ (ajw D x i →
         volume ((D.tile i).carrier ∩ Metric.ball x r') = volume (Metric.ball x r'))
-    ∧ (¬ OnEdge D x i → ¬ Inside D x i →
+    ∧ (¬ abj D x i → ¬ ajw D x i →
         volume ((D.tile i).carrier ∩ Metric.ball x r') = 0) := by
   classical
   rcases (D.tile i).classify hxv with hpos | ⟨k, hk0, hkpos⟩ | ⟨k, hkneg⟩
@@ -810,16 +810,16 @@ theorem Dissection.local_contribution {N : ℕ} (D : Dissection N) {x : Plane} (
       · exact absurd (hrest k hmk) (not_lt.mpr hkneg.le)
     · exact absurd (hI k) (not_lt.mpr hkneg.le)
 open scoped Classical in
-theorem Dissection.two_tiles_at_edge_point {N : ℕ} (D : Dissection N) (hN : 0 < N) {x : Plane}
+theorem Dissection.vj {N : ℕ} (D : Dissection N) (hN : 0 < N) {x : ah}
     (hxv : ∀ i k, x ≠ (D.tile i).pts k)
     {R : ℝ} (hR : 0 < R) (hRt : Metric.ball x R ⊆ D.target.carrier)
-    (hEne : (Finset.univ.filter (fun i => OnEdge D x i)).Nonempty) :
-    (Finset.univ.filter (fun i => OnEdge D x i)).card = 2
-      ∧ (Finset.univ.filter (fun i => Inside D x i)).card = 0 := by
+    (hEne : (Finset.univ.filter (fun i => abj D x i)).Nonempty) :
+    (Finset.univ.filter (fun i => abj D x i)).card = 2
+      ∧ (Finset.univ.filter (fun i => ajw D x i)).card = 0 := by
   classical
-  choose ri hri hcontrib using fun i => D.local_contribution i (hxv i)
-  obtain ⟨r0, hr0, hr0le⟩ := exists_common_radius hN ri hri
-  refine D.local_balance (x := x) (r := min R r0) (lt_min hR hr0) ?_ _ _ ?_ ?_ ?_ ?_ hEne
+  choose ri hri hcontrib using fun i => D.abm i (hxv i)
+  obtain ⟨r0, hr0, hr0le⟩ := mr hN ri hri
+  refine D.agv (x := x) (r := min R r0) (lt_min hR hr0) ?_ _ _ ?_ ?_ ?_ ?_ hEne
   · exact (Metric.ball_subset_ball (min_le_left _ _)).trans hRt
   ·
     rw [Finset.disjoint_left]
@@ -837,7 +837,7 @@ theorem Dissection.two_tiles_at_edge_point {N : ℕ} (D : Dissection N) (hN : 0 
       (fun h => hi.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ i, h⟩))
 noncomputable def Tri.det (T : Tri) : ℝ :=
   (T.pts 1 - T.pts 0) 0 * (T.pts 2 - T.pts 0) 1 - (T.pts 1 - T.pts 0) 1 * (T.pts 2 - T.pts 0) 0
-noncomputable def Tri.leftDir (T : Tri) (k : Fin 3) : Plane :=
+noncomputable def Tri.leftDir (T : Tri) (k : Fin 3) : ah :=
   if 0 < T.det then T.pts (k + 1) - T.pts k else T.pts k - T.pts (k + 1)
 theorem Tri.leftDir_ne_zero (T : Tri) (k : Fin 3) : T.leftDir k ≠ 0 := by
   have hsucc : ∀ j : Fin 3, j ≠ j + 1 := by decide
@@ -846,44 +846,44 @@ theorem Tri.leftDir_ne_zero (T : Tri) (k : Fin 3) : T.leftDir k ≠ 0 := by
   split
   · exact sub_ne_zero.mpr (Ne.symm hne)
   · exact sub_ne_zero.mpr hne
-def cross (u v : Plane) : ℝ := u 0 * v 1 - u 1 * v 0
-@[simp] theorem cross_neg_left (u v : Plane) : cross (-u) v = - cross u v := by
-  simp only [cross]; simp; ring
-@[simp] theorem cross_self (u : Plane) : cross u u = 0 := by simp only [cross]; ring
-@[simp] theorem cross_zero_right (u : Plane) : cross u 0 = 0 := by simp only [cross]; simp
-theorem cross_add_right (u v w : Plane) : cross u (v + w) = cross u v + cross u w := by
-  simp only [cross]; simp; ring
-theorem cross_smul_right (t : ℝ) (u v : Plane) : cross u (t • v) = t * cross u v := by
-  simp only [cross]; simp; ring
-theorem cross_sum_right {n : ℕ} (u : Plane) (g : Fin n → Plane) :
-    cross u (∑ i, g i) = ∑ i, cross u (g i) := by
+def aj (u v : ah) : ℝ := u 0 * v 1 - u 1 * v 0
+@[simp] theorem cross_neg_left (u v : ah) : aj (-u) v = - aj u v := by
+  simp only [aj]; simp; ring
+@[simp] theorem cross_self (u : ah) : aj u u = 0 := by simp only [aj]; ring
+@[simp] theorem cross_zero_right (u : ah) : aj u 0 = 0 := by simp only [aj]; simp
+theorem nb (u v w : ah) : aj u (v + w) = aj u v + aj u w := by
+  simp only [aj]; simp; ring
+theorem bq (t : ℝ) (u v : ah) : aj u (t • v) = t * aj u v := by
+  simp only [aj]; simp; ring
+theorem aew {n : ℕ} (u : ah) (g : Fin n → ah) :
+    aj u (∑ i, g i) = ∑ i, aj u (g i) := by
   classical
   induction n with
   | zero => simp
   | succ m ih =>
-      rw [Fin.sum_univ_castSucc, cross_add_right, ih, Fin.sum_univ_castSucc]
-theorem Tri.det_cyclic (T : Tri) (k : Fin 3) :
-    cross (T.pts (k + 1) - T.pts k) (T.pts (k + 2) - T.pts k) = T.det := by
-  fin_cases k <;> simp [cross, Tri.det] <;> ring
-theorem Tri.coord_mul_det (T : Tri) (k : Fin 3) (y : Plane) :
-    T.basis.coord (k + 2) y * T.det = cross (T.pts (k + 1) - T.pts k) (y - T.pts k) := by
+      rw [Fin.sum_univ_castSucc, nb, ih, Fin.sum_univ_castSucc]
+theorem Tri.abi (T : Tri) (k : Fin 3) :
+    aj (T.pts (k + 1) - T.pts k) (T.pts (k + 2) - T.pts k) = T.det := by
+  fin_cases k <;> simp [aj, Tri.det] <;> ring
+theorem Tri.gy (T : Tri) (k : Fin 3) (y : ah) :
+    T.basis.coord (k + 2) y * T.det = aj (T.pts (k + 1) - T.pts k) (y - T.pts k) := by
   have hsum : ∑ i, T.basis.coord i y = 1 := T.basis.sum_coord_apply_eq_one y
   have hy : ∑ i, T.basis.coord i y • T.pts i = y := T.basis.linear_combination_coord_eq_self y
   have hdec : y - T.pts k = ∑ i, T.basis.coord i y • (T.pts i - T.pts k) := by
     simp only [smul_sub, Finset.sum_sub_distrib, hy, ← Finset.sum_smul, hsum, one_smul]
-  rw [hdec, cross_sum_right]
-  have hk   : cross (T.pts (k + 1) - T.pts k) (T.pts k - T.pts k) = 0 := by simp
-  have hk1  : cross (T.pts (k + 1) - T.pts k) (T.pts (k + 1) - T.pts k) = 0 := cross_self _
-  have hk2  := T.det_cyclic k
+  rw [hdec, aew]
+  have hk   : aj (T.pts (k + 1) - T.pts k) (T.pts k - T.pts k) = 0 := by simp
+  have hk1  : aj (T.pts (k + 1) - T.pts k) (T.pts (k + 1) - T.pts k) = 0 := cross_self _
+  have hk2  := T.abi k
   have hfin : ∀ j : Fin 3, j = k ∨ j = k + 1 ∨ j = k + 2 := by
     have : ∀ u v : Fin 3, v = u ∨ v = u + 1 ∨ v = u + 2 := by decide
     exact fun j => this k j
   rw [Finset.sum_eq_single (k + 2)]
-  · rw [cross_smul_right, hk2]
+  · rw [bq, hk2]
   · intro j _ hj
     rcases hfin j with rfl | rfl | rfl
-    · rw [cross_smul_right, hk, mul_zero]
-    · rw [cross_smul_right, hk1, mul_zero]
+    · rw [bq, hk, mul_zero]
+    · rw [bq, hk1, mul_zero]
     · exact absurd rfl hj
   · intro h; exact absurd (Finset.mem_univ _) h
 theorem Tri.leftDir_eq_or (T : Tri) (k : Fin 3) :
@@ -893,17 +893,17 @@ theorem Tri.leftDir_eq_or (T : Tri) (k : Fin 3) :
   · right; abel
 theorem Tri.det_ne_zero (T : Tri) : T.det ≠ 0 := by
   intro h
-  have hall : ∀ w : Plane, cross (T.pts 1 - T.pts 0) w = 0 := by
+  have hall : ∀ w : ah, aj (T.pts 1 - T.pts 0) w = 0 := by
     intro w
-    have hid := T.coord_mul_det 0 (T.pts 0 + w)
+    have hid := T.gy 0 (T.pts 0 + w)
     simp only [h, mul_zero, add_sub_cancel_left] at hid
     exact hid.symm
   have h0 : (T.pts 1 - T.pts 0) 0 = 0 := by
     have hw := hall (EuclideanSpace.single 1 (1 : ℝ))
-    simpa [cross] using hw
+    simpa [aj] using hw
   have h1 : (T.pts 1 - T.pts 0) 1 = 0 := by
     have hw := hall (EuclideanSpace.single 0 (1 : ℝ))
-    simp [cross] at hw
+    simp [aj] at hw
     simp only [PiLp.sub_apply]
     linarith
   have hzero : T.pts 1 - T.pts 0 = 0 := by
@@ -912,11 +912,11 @@ theorem Tri.det_ne_zero (T : Tri) : T.det ≠ 0 := by
     · simpa using h1
   have hne : (0 : Fin 3) ≠ 1 := by decide
   exact hne (T.indep.injective (sub_eq_zero.mp hzero).symm)
-theorem Tri.interior_left_of_leftDir (T : Tri) (k : Fin 3) {y : Plane}
+theorem Tri.tf (T : Tri) (k : Fin 3) {y : ah}
     (hy : ∀ i, 0 < T.basis.coord i y) :
-    0 < cross (T.leftDir k) (y - T.pts k) := by
+    0 < aj (T.leftDir k) (y - T.pts k) := by
   have hdet : T.det ≠ 0 := T.det_ne_zero
-  have hid := T.coord_mul_det k y
+  have hid := T.gy k y
   have hc : 0 < T.basis.coord (k + 2) y := hy _
   unfold Tri.leftDir
   split
@@ -927,13 +927,13 @@ theorem Tri.interior_left_of_leftDir (T : Tri) (k : Fin 3) {y : Plane}
     have hflip : T.pts k - T.pts (k + 1) = -(T.pts (k + 1) - T.pts k) := (neg_sub _ _).symm
     rw [hflip, cross_neg_left, ← hid]
     exact neg_pos.mpr (mul_neg_of_pos_of_neg hc hneg)
-def Dir : Type := {v : Plane // ‖v‖ = 1}
+def Dir : Type := {v : ah // ‖v‖ = 1}
 def Dir.neg (d : Dir) : Dir := ⟨-d.1, by rw [norm_neg]; exact d.2⟩
 noncomputable def Tri.leftUnit (T : Tri) (k : Fin 3) : Dir :=
   ⟨‖T.leftDir k‖⁻¹ • T.leftDir k, by
     rw [norm_smul, norm_inv, norm_norm]
     exact inv_mul_cancel₀ (norm_ne_zero_iff.mpr (T.leftDir_ne_zero k))⟩
-theorem proportional_of_ker_le (f g : Plane →ₗ[ℝ] ℝ) (hf : f ≠ 0)
+theorem kh (f g : ah →ₗ[ℝ] ℝ) (hf : f ≠ 0)
     (h : ∀ v, f v = 0 → g v = 0) : ∃ c : ℝ, ∀ w, g w = c * f w := by
   obtain ⟨v, hv⟩ : ∃ v, f v ≠ 0 := by
     by_contra hcon
@@ -948,7 +948,7 @@ theorem proportional_of_ker_le (f g : Plane →ₗ[ℝ] ℝ) (hf : f ≠ 0)
   simp only [map_sub, map_smul, smul_eq_mul, sub_eq_zero] at this
   rw [this]
   field_simp
-theorem proportional_of_disjoint_pos (L₁ L₂ : Plane →ₗ[ℝ] ℝ) (h₁ : L₁ ≠ 0) (h₂ : L₂ ≠ 0)
+theorem dy (L₁ L₂ : ah →ₗ[ℝ] ℝ) (h₁ : L₁ ≠ 0) (h₂ : L₂ ≠ 0)
     (hdisj : ∀ v, ¬(0 < L₁ v ∧ 0 < L₂ v)) :
     ∃ c : ℝ, c < 0 ∧ ∀ v, L₂ v = c * L₁ v := by
   obtain ⟨u, hu⟩ : ∃ u, 0 < L₁ u := by
@@ -979,7 +979,7 @@ theorem proportional_of_disjoint_pos (L₁ L₂ : Plane →ₗ[ℝ] ℝ) (h₁ :
         have hcalc : L₂ v' / (-2 * L₂ u) * L₂ u = -(L₂ v') / 2 := by
           field_simp
         rw [hcalc]; linarith
-  obtain ⟨c, hc⟩ := proportional_of_ker_le L₁ L₂ h₁ hker
+  obtain ⟨c, hc⟩ := kh L₁ L₂ h₁ hker
   have hcne : c ≠ 0 := by
     intro h; subst h
     exact h₂ (LinearMap.ext fun v => by simpa using hc v)
@@ -987,20 +987,20 @@ theorem proportional_of_disjoint_pos (L₁ L₂ : Plane →ₗ[ℝ] ℝ) (h₁ :
   rcases lt_or_gt_of_ne hcne with hlt | hgt
   · exact hlt
   · exact absurd ⟨hu, by rw [hc u]; exact mul_pos hgt hu⟩ (hdisj u)
-theorem Tri.mem_interior_of_cross_pos (T : Tri) {x : Plane} {m : Fin 3}
+theorem Tri.mem_interior_of_cross_pos (T : Tri) {x : ah} {m : Fin 3}
     (hm : T.basis.coord m x = 0) (hother : ∀ j, j ≠ m → 0 < T.basis.coord j x)
-    {v : Plane} (hv : 0 < cross (T.leftDir (m + 1)) v) :
+    {v : ah} (hv : 0 < aj (T.leftDir (m + 1)) v) :
     ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε < ε₀ → x + ε • v ∈ interior T.carrier := by
   have hidx : (m + 1) + 2 = m := by fin_cases m <;> rfl
-  set w : Plane := T.pts ((m + 1) + 1) - T.pts (m + 1) with hw
-  have hcoord : ∀ ε : ℝ, T.basis.coord m (x + ε • v) * T.det = ε * cross w v := by
+  set w : ah := T.pts ((m + 1) + 1) - T.pts (m + 1) with hw
+  have hcoord : ∀ ε : ℝ, T.basis.coord m (x + ε • v) * T.det = ε * aj w v := by
     intro ε
-    have h1 := T.coord_mul_det (m + 1) (x + ε • v)
-    have h2 := T.coord_mul_det (m + 1) x
+    have h1 := T.gy (m + 1) (x + ε • v)
+    have h2 := T.gy (m + 1) x
     rw [hidx] at h1 h2
     rw [hm, zero_mul] at h2
     have hsplit : x + ε • v - T.pts (m + 1) = (x - T.pts (m + 1)) + ε • v := by abel
-    rw [hsplit, cross_add_right, cross_smul_right, ← hw, ← h2, zero_add] at h1
+    rw [hsplit, nb, bq, ← hw, ← h2, zero_add] at h1
     exact h1
   have hvne : v ≠ 0 := by rintro rfl; simp at hv
   have hvpos : 0 < ‖v‖ := norm_pos_iff.mpr hvne
@@ -1011,7 +1011,7 @@ theorem Tri.mem_interior_of_cross_pos (T : Tri) {x : Plane} {m : Fin 3}
     · have hlv : T.leftDir (m + 1) = -w := by
         unfold Tri.leftDir; rw [if_neg (not_lt.mpr hneg.le), hw]; abel
       rw [hlv, cross_neg_left] at hv
-      have hcw : cross w v < 0 := by linarith
+      have hcw : aj w v < 0 := by linarith
       have := hcoord ε
       nlinarith [mul_pos hε (neg_pos.mpr hcw)]
     · have hlv : T.leftDir (m + 1) = w := by
@@ -1019,16 +1019,16 @@ theorem Tri.mem_interior_of_cross_pos (T : Tri) {x : Plane} {m : Fin 3}
       rw [hlv] at hv
       have := hcoord ε
       nlinarith [mul_pos hε hv]
-  have hopen : IsOpen {y : Plane | ∀ j, j ≠ m → 0 < T.basis.coord j y} := by
-    have heq : {y : Plane | ∀ j, j ≠ m → 0 < T.basis.coord j y}
-        = ⋂ j : Fin 3, {y : Plane | j ≠ m → 0 < T.basis.coord j y} := by
+  have hopen : IsOpen {y : ah | ∀ j, j ≠ m → 0 < T.basis.coord j y} := by
+    have heq : {y : ah | ∀ j, j ≠ m → 0 < T.basis.coord j y}
+        = ⋂ j : Fin 3, {y : ah | j ≠ m → 0 < T.basis.coord j y} := by
       ext y; simp [Set.mem_iInter]
     rw [heq]
     refine isOpen_iInter_of_finite fun j => ?_
     by_cases hj : j = m
-    · have : {y : Plane | j ≠ m → 0 < T.basis.coord j y} = Set.univ := by ext y; simp [hj]
+    · have : {y : ah | j ≠ m → 0 < T.basis.coord j y} = Set.univ := by ext y; simp [hj]
       rw [this]; exact isOpen_univ
-    · have : {y : Plane | j ≠ m → 0 < T.basis.coord j y} = {y | 0 < T.basis.coord j y} := by
+    · have : {y : ah | j ≠ m → 0 < T.basis.coord j y} = {y | 0 < T.basis.coord j y} := by
         ext y; simp [hj]
       rw [this]
       exact isOpen_lt continuous_const (AffineMap.continuous_of_finiteDimensional _)
@@ -1049,15 +1049,15 @@ theorem Tri.mem_interior_of_cross_pos (T : Tri) {x : Plane} {m : Fin 3}
   obtain ⟨ρ, hρ, hρsub⟩ := T.ball_subset_of_pos hallpos
   exact mem_interior.mpr ⟨Metric.ball (x + ε • v) ρ, hρsub, Metric.isOpen_ball,
     Metric.mem_ball_self hρ⟩
-theorem Dissection.cross_disjoint_of_onEdge {N : ℕ} (D : Dissection N)
-    {i₁ i₂ : Fin N} (hne : i₁ ≠ i₂) {x : Plane} {m₁ m₂ : Fin 3}
+theorem Dissection.jt {N : ℕ} (D : Dissection N)
+    {i₁ i₂ : Fin N} (hne : i₁ ≠ i₂) {x : ah} {m₁ m₂ : Fin 3}
     (hm₁ : (D.tile i₁).basis.coord m₁ x = 0)
     (ho₁ : ∀ j, j ≠ m₁ → 0 < (D.tile i₁).basis.coord j x)
     (hm₂ : (D.tile i₂).basis.coord m₂ x = 0)
     (ho₂ : ∀ j, j ≠ m₂ → 0 < (D.tile i₂).basis.coord j x)
-    (v : Plane) :
-    ¬(0 < cross ((D.tile i₁).leftDir (m₁ + 1)) v
-      ∧ 0 < cross ((D.tile i₂).leftDir (m₂ + 1)) v) := by
+    (v : ah) :
+    ¬(0 < aj ((D.tile i₁).leftDir (m₁ + 1)) v
+      ∧ 0 < aj ((D.tile i₂).leftDir (m₂ + 1)) v) := by
   rintro ⟨hv₁, hv₂⟩
   obtain ⟨ε₁, hε₁, h₁⟩ := (D.tile i₁).mem_interior_of_cross_pos hm₁ ho₁ hv₁
   obtain ⟨ε₂, hε₂, h₂⟩ := (D.tile i₂).mem_interior_of_cross_pos hm₂ ho₂ hv₂
@@ -1070,77 +1070,77 @@ theorem Dissection.cross_disjoint_of_onEdge {N : ℕ} (D : Dissection N)
     rw [hεdef]; have := min_le_right ε₁ ε₂; linarith
   exact Set.disjoint_left.mp (D.interiors_disjoint hne)
     (h₁ ε hεpos hlt₁) (h₂ ε hεpos hlt₂)
-noncomputable def crossL (u : Plane) : Plane →ₗ[ℝ] ℝ where
-  toFun := cross u
-  map_add' := cross_add_right u
-  map_smul' := fun t v => cross_smul_right t u v
-@[simp] theorem crossL_apply (u v : Plane) : crossL u v = cross u v := rfl
-theorem eq_zero_of_cross_eq_zero {u : Plane} (h : ∀ v, cross u v = 0) : u = 0 := by
+noncomputable def bk (u : ah) : ah →ₗ[ℝ] ℝ where
+  toFun := aj u
+  map_add' := nb u
+  map_smul' := fun t v => bq t u v
+@[simp] theorem crossL_apply (u v : ah) : bk u v = aj u v := rfl
+theorem fq {u : ah} (h : ∀ v, aj u v = 0) : u = 0 := by
   have h0 : u 0 = 0 := by
-    have := h (EuclideanSpace.single 1 (1 : ℝ)); simpa [cross] using this
+    have := h (EuclideanSpace.single 1 (1 : ℝ)); simpa [aj] using this
   have h1 : u 1 = 0 := by
     have := h (EuclideanSpace.single 0 (1 : ℝ))
-    simp [cross] at this
+    simp [aj] at this
     linarith
   ext i; fin_cases i
   · simpa using h0
   · simpa using h1
-theorem crossL_ne_zero {u : Plane} (hu : u ≠ 0) : crossL u ≠ 0 := by
+theorem jf {u : ah} (hu : u ≠ 0) : bk u ≠ 0 := by
   intro h
-  exact hu (eq_zero_of_cross_eq_zero fun v => by
+  exact hu (fq fun v => by
     have := LinearMap.congr_fun h v; simpa using this)
-theorem Dissection.leftDir_antiparallel {N : ℕ} (D : Dissection N)
-    {i₁ i₂ : Fin N} (hne : i₁ ≠ i₂) {x : Plane} {m₁ m₂ : Fin 3}
+theorem Dissection.fk {N : ℕ} (D : Dissection N)
+    {i₁ i₂ : Fin N} (hne : i₁ ≠ i₂) {x : ah} {m₁ m₂ : Fin 3}
     (hm₁ : (D.tile i₁).basis.coord m₁ x = 0)
     (ho₁ : ∀ j, j ≠ m₁ → 0 < (D.tile i₁).basis.coord j x)
     (hm₂ : (D.tile i₂).basis.coord m₂ x = 0)
     (ho₂ : ∀ j, j ≠ m₂ → 0 < (D.tile i₂).basis.coord j x) :
     ∃ c : ℝ, c < 0 ∧ (D.tile i₂).leftDir (m₂ + 1) = c • (D.tile i₁).leftDir (m₁ + 1) := by
-  obtain ⟨c, hcneg, hc⟩ := proportional_of_disjoint_pos
-    (crossL ((D.tile i₁).leftDir (m₁ + 1))) (crossL ((D.tile i₂).leftDir (m₂ + 1)))
-    (crossL_ne_zero ((D.tile i₁).leftDir_ne_zero _))
-    (crossL_ne_zero ((D.tile i₂).leftDir_ne_zero _))
+  obtain ⟨c, hcneg, hc⟩ := dy
+    (bk ((D.tile i₁).leftDir (m₁ + 1))) (bk ((D.tile i₂).leftDir (m₂ + 1)))
+    (jf ((D.tile i₁).leftDir_ne_zero _))
+    (jf ((D.tile i₂).leftDir_ne_zero _))
     (fun v => by
-      simpa using D.cross_disjoint_of_onEdge hne hm₁ ho₁ hm₂ ho₂ v)
+      simpa using D.jt hne hm₁ ho₁ hm₂ ho₂ v)
   refine ⟨c, hcneg, ?_⟩
-  have hzero : ∀ v, cross ((D.tile i₂).leftDir (m₂ + 1) - c • (D.tile i₁).leftDir (m₁ + 1)) v = 0 := by
+  have hzero : ∀ v, aj ((D.tile i₂).leftDir (m₂ + 1) - c • (D.tile i₁).leftDir (m₁ + 1)) v = 0 := by
     intro v
-    have h1 : cross ((D.tile i₂).leftDir (m₂ + 1)) v = c * cross ((D.tile i₁).leftDir (m₁ + 1)) v := by
+    have h1 : aj ((D.tile i₂).leftDir (m₂ + 1)) v = c * aj ((D.tile i₁).leftDir (m₁ + 1)) v := by
       simpa using hc v
-    simp only [cross, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
-    simp only [cross] at h1
+    simp only [aj, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul]
+    simp only [aj] at h1
     linarith [h1]
-  exact sub_eq_zero.mp (eq_zero_of_cross_eq_zero hzero)
-theorem exists_second_of_card_two {α : Type*} {s : Finset α} (h : s.card = 2) (a : α) :
+  exact sub_eq_zero.mp (fq hzero)
+theorem qn {α : Type*} {s : Finset α} (h : s.card = 2) (a : α) :
     ∃ b ∈ s, b ≠ a :=
   Finset.exists_mem_ne (by omega) a
-theorem Dissection.second_tile_at_edge_point {N : ℕ} (D : Dissection N) (hN : 0 < N) {x : Plane}
+theorem Dissection.qo {N : ℕ} (D : Dissection N) (hN : 0 < N) {x : ah}
     (hxv : ∀ i k, x ≠ (D.tile i).pts k)
     {R : ℝ} (hR : 0 < R) (hRt : Metric.ball x R ⊆ D.target.carrier)
-    {i₀ : Fin N} (hi₀ : OnEdge D x i₀) :
-    ∃ i₁, i₁ ≠ i₀ ∧ OnEdge D x i₁ := by
+    {i₀ : Fin N} (hi₀ : abj D x i₀) :
+    ∃ i₁, i₁ ≠ i₀ ∧ abj D x i₁ := by
   classical
-  have hmem : i₀ ∈ Finset.univ.filter (fun i => OnEdge D x i) :=
+  have hmem : i₀ ∈ Finset.univ.filter (fun i => abj D x i) :=
     Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi₀⟩
-  have hcard := (D.two_tiles_at_edge_point hN hxv hR hRt ⟨i₀, hmem⟩).1
-  obtain ⟨i₁, hi₁mem, hne⟩ := exists_second_of_card_two hcard i₀
+  have hcard := (D.vj hN hxv hR hRt ⟨i₀, hmem⟩).1
+  obtain ⟨i₁, hi₁mem, hne⟩ := qn hcard i₀
   exact ⟨i₁, hne, (Finset.mem_filter.mp hi₁mem).2⟩
 theorem Tri.edge_subset_carrier (T : Tri) (k : Fin 3) : T.edge k ⊆ T.carrier := by
   refine (convex_convexHull ℝ _).segment_subset ?_ ?_ <;>
     exact subset_convexHull ℝ _ ⟨_, rfl⟩
-theorem Tri.coord_eq_zero_of_mem_edge (T : Tri) (k : Fin 3) {x : Plane} (hx : x ∈ T.edge k) :
+theorem Tri.coord_eq_zero_of_mem_edge (T : Tri) (k : Fin 3) {x : ah} (hx : x ∈ T.edge k) :
     T.basis.coord (k + 2) x = 0 := by
   have hne1 : (k + 2) ≠ k := by fin_cases k <;> decide
   have hne2 : (k + 2) ≠ (k + 1) := by fin_cases k <;> decide
   have hconv : Convex ℝ ((T.basis.coord (k + 2)) ⁻¹' {(0 : ℝ)}) :=
     (convex_singleton (0 : ℝ)).affine_preimage _
-  have hb : ∀ i : Fin 3, T.pts i = (T.basis : Fin 3 → Plane) i := fun _ => rfl
+  have hb : ∀ i : Fin 3, T.pts i = (T.basis : Fin 3 → ah) i := fun _ => rfl
   refine hconv.segment_subset ?_ ?_ hx
   · simp only [Set.mem_preimage, Set.mem_singleton_iff, hb, AffineBasis.coord_apply]
     simp [hne1]
   · simp only [Set.mem_preimage, Set.mem_singleton_iff, hb, AffineBasis.coord_apply]
     simp [hne2]
-theorem Tri.mem_edge_of_coord_zero (T : Tri) {m : Fin 3} {x : Plane}
+theorem Tri.mem_edge_of_coord_zero (T : Tri) {m : Fin 3} {x : ah}
     (hm : T.basis.coord m x = 0) (ho : ∀ j, j ≠ m → 0 < T.basis.coord j x) :
     x ∈ T.edge (m + 1) := by
   have hsum := T.basis.sum_coord_apply_eq_one x
@@ -1154,12 +1154,12 @@ theorem Tri.mem_edge_of_coord_zero (T : Tri) {m : Fin 3} {x : Plane}
   · have hthree : ∀ c : Fin 3 → ℝ, ∑ i, c i = c m + c (m + 1) + c (m + 1 + 1) := by
       intro c; fin_cases m <;> simp [Fin.sum_univ_three] <;> ring
     rw [hthree] at hsum; rw [hm, zero_add] at hsum; exact hsum
-  · have hthree : ∀ c : Fin 3 → Plane, ∑ i, c i = c m + c (m + 1) + c (m + 1 + 1) := by
+  · have hthree : ∀ c : Fin 3 → ah, ∑ i, c i = c m + c (m + 1) + c (m + 1 + 1) := by
       intro c; fin_cases m <;> simp [Fin.sum_univ_three] <;> abel
     rw [hthree] at hcomb
     have hb : ∀ i, T.basis i = T.pts i := fun _ => rfl
     simpa [hm, zero_smul, hb] using hcomb
-theorem unit_smul_of_neg {u v : Plane} {c : ℝ} (hc : c < 0) (hu : u ≠ 0) (hv : v = c • u) :
+theorem adp {u v : ah} {c : ℝ} (hc : c < 0) (hu : u ≠ 0) (hv : v = c • u) :
     ‖v‖⁻¹ • v = -(‖u‖⁻¹ • u) := by
   have hun : (0 : ℝ) < ‖u‖ := norm_pos_iff.mpr hu
   have hcne : c ≠ 0 := ne_of_lt hc
@@ -1170,23 +1170,23 @@ theorem unit_smul_of_neg {u v : Plane} {c : ℝ} (hc : c < 0) (hu : u ≠ 0) (hv
   rw [hnv, smul_smul, ← neg_smul]
   congr 1
   field_simp
-theorem Dissection.leftUnit_neg {N : ℕ} (D : Dissection N)
-    {i₁ i₂ : Fin N} (hne : i₁ ≠ i₂) {x : Plane} {m₁ m₂ : Fin 3}
+theorem Dissection.ahs {N : ℕ} (D : Dissection N)
+    {i₁ i₂ : Fin N} (hne : i₁ ≠ i₂) {x : ah} {m₁ m₂ : Fin 3}
     (hm₁ : (D.tile i₁).basis.coord m₁ x = 0)
     (ho₁ : ∀ j, j ≠ m₁ → 0 < (D.tile i₁).basis.coord j x)
     (hm₂ : (D.tile i₂).basis.coord m₂ x = 0)
     (ho₂ : ∀ j, j ≠ m₂ → 0 < (D.tile i₂).basis.coord j x) :
     (D.tile i₂).leftUnit (m₂ + 1) = Dir.neg ((D.tile i₁).leftUnit (m₁ + 1)) := by
-  obtain ⟨c, hcneg, hc⟩ := D.leftDir_antiparallel hne hm₁ ho₁ hm₂ ho₂
+  obtain ⟨c, hcneg, hc⟩ := D.fk hne hm₁ ho₁ hm₂ ho₂
   apply Subtype.ext
   simpa [Tri.leftUnit, Dir.neg] using
-    unit_smul_of_neg hcneg ((D.tile i₁).leftDir_ne_zero (m₁ + 1)) hc
-def Dissection.vertexSet {N : ℕ} (D : Dissection N) : Set Plane :=
+    adp hcneg ((D.tile i₁).leftDir_ne_zero (m₁ + 1)) hc
+def Dissection.bw {N : ℕ} (D : Dissection N) : Set ah :=
   ⋃ i : Fin N, ⋃ k : Fin 3, {(D.tile i).pts k}
-theorem Dissection.vertexSet_finite {N : ℕ} (D : Dissection N) : D.vertexSet.Finite :=
+theorem Dissection.fg {N : ℕ} (D : Dissection N) : D.bw.Finite :=
   Set.finite_iUnion fun _ => Set.finite_iUnion fun _ => Set.finite_singleton _
-theorem Dissection.notMem_vertexSet {N : ℕ} (D : Dissection N) {x : Plane}
-    (hx : x ∉ D.vertexSet) : ∀ i k, x ≠ (D.tile i).pts k := by
+theorem Dissection.gg {N : ℕ} (D : Dissection N) {x : ah}
+    (hx : x ∉ D.bw) : ∀ i k, x ≠ (D.tile i).pts k := by
   intro i k h
   exact hx (Set.mem_iUnion.mpr ⟨i, Set.mem_iUnion.mpr ⟨k, by simp [h]⟩⟩)
 end Erdos634.Geometry
@@ -1194,17 +1194,17 @@ end
 section
 namespace Erdos634.Geometry
 open MeasureTheory Set
-theorem cross_sub_right (u a b : Plane) : cross u (a - b) = cross u a - cross u b := by
-  simp only [cross, PiLp.sub_apply]; ring
-theorem cross_smul_left (t : ℝ) (u v : Plane) : cross (t • u) v = t * cross u v := by
-  simp only [cross, PiLp.smul_apply, smul_eq_mul]; ring
-theorem cross_eq_zero_of_common_ker {n u v : Plane} (hn : n ≠ 0)
-    (hu : cross n u = 0) (hv : cross n v = 0) : cross u v = 0 := by
+theorem mz (u a b : ah) : aj u (a - b) = aj u a - aj u b := by
+  simp only [aj, PiLp.sub_apply]; ring
+theorem dh (t : ℝ) (u v : ah) : aj (t • u) v = t * aj u v := by
+  simp only [aj, PiLp.smul_apply, smul_eq_mul]; ring
+theorem pf {n u v : ah} (hn : n ≠ 0)
+    (hu : aj n u = 0) (hv : aj n v = 0) : aj u v = 0 := by
   have hcomp : n 0 ≠ 0 ∨ n 1 ≠ 0 := by
     by_contra hc
     push_neg at hc
     exact hn (by ext i; fin_cases i <;> simp [hc.1, hc.2])
-  simp only [cross] at hu hv ⊢
+  simp only [aj] at hu hv ⊢
   rcases hcomp with h | h
   · have key : n 0 * (u 0 * v 1 - u 1 * v 0) = 0 := by
       linear_combination u 0 * hv - v 0 * hu
@@ -1216,13 +1216,13 @@ theorem cross_eq_zero_of_common_ker {n u v : Plane} (hn : n ≠ 0)
     rcases mul_eq_zero.mp key with h' | h'
     · exact absurd h' h
     · exact h'
-theorem parallel_of_cross_eq_zero {a b : Plane} (ha : a ≠ 0) (h : cross a b = 0) :
+theorem fj {a b : ah} (ha : a ≠ 0) (h : aj a b = 0) :
     ∃ τ : ℝ, b = τ • a := by
   have hcomp : a 0 ≠ 0 ∨ a 1 ≠ 0 := by
     by_contra hc
     push_neg at hc
     exact ha (by ext i; fin_cases i <;> simp [hc.1, hc.2])
-  simp only [cross] at h
+  simp only [aj] at h
   rcases hcomp with h0 | h1
   · refine ⟨b 0 / a 0, ?_⟩
     have key0 : b 0 = b 0 / a 0 * a 0 := by field_simp
@@ -1238,40 +1238,40 @@ theorem parallel_of_cross_eq_zero {a b : Plane} (ha : a ≠ 0) (h : cross a b = 
     fin_cases i
     · simpa [smul_eq_mul] using key0
     · simpa [smul_eq_mul] using key1
-theorem plane_decomp (y : Plane) :
+theorem ahq (y : ah) :
     y = EuclideanSpace.single (0 : Fin 2) (y 0) + EuclideanSpace.single (1 : Fin 2) (y 1) := by
   ext i
   fin_cases i <;> simp
-theorem single_eq_smul (i : Fin 2) (a : ℝ) :
+theorem zi (i : Fin 2) (a : ℝ) :
     EuclideanSpace.single i a = a • EuclideanSpace.single i (1 : ℝ) := by
   ext j
   by_cases h : j = i <;> simp [h]
-noncomputable def rotVec (f : Plane →ₗ[ℝ] ℝ) : Plane :=
+noncomputable def ads (f : ah →ₗ[ℝ] ℝ) : ah :=
   EuclideanSpace.single (0 : Fin 2) (f (EuclideanSpace.single (1 : Fin 2) (1 : ℝ)))
     + EuclideanSpace.single (1 : Fin 2) (-(f (EuclideanSpace.single (0 : Fin 2) (1 : ℝ))))
-theorem rotVec_spec (f : Plane →ₗ[ℝ] ℝ) (y : Plane) : f y = cross (rotVec f) y := by
+theorem zj (f : ah →ₗ[ℝ] ℝ) (y : ah) : f y = aj (ads f) y := by
   have h0 : EuclideanSpace.single (0 : Fin 2) (y 0)
-      = y 0 • EuclideanSpace.single (0 : Fin 2) (1 : ℝ) := single_eq_smul 0 (y 0)
+      = y 0 • EuclideanSpace.single (0 : Fin 2) (1 : ℝ) := zi 0 (y 0)
   have h1 : EuclideanSpace.single (1 : Fin 2) (y 1)
-      = y 1 • EuclideanSpace.single (1 : Fin 2) (1 : ℝ) := single_eq_smul 1 (y 1)
+      = y 1 • EuclideanSpace.single (1 : Fin 2) (1 : ℝ) := zi 1 (y 1)
   have hf : f y = y 0 * f (EuclideanSpace.single (0 : Fin 2) (1 : ℝ))
       + y 1 * f (EuclideanSpace.single (1 : Fin 2) (1 : ℝ)) := by
-    conv_lhs => rw [plane_decomp y, h0, h1]
+    conv_lhs => rw [ahq y, h0, h1]
     rw [map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul]
-  have hcross : cross (rotVec f) y
+  have hcross : aj (ads f) y
       = f (EuclideanSpace.single (1 : Fin 2) (1 : ℝ)) * y 1
         + f (EuclideanSpace.single (0 : Fin 2) (1 : ℝ)) * y 0 := by
-    simp only [cross, rotVec, PiLp.add_apply]
+    simp only [aj, ads, PiLp.add_apply]
     simp
   rw [hf, hcross]; ring
-theorem rotVec_ne_zero {f : Plane →ₗ[ℝ] ℝ} (hf : f ≠ 0) : rotVec f ≠ 0 := by
+theorem afx {f : ah →ₗ[ℝ] ℝ} (hf : f ≠ 0) : ads f ≠ 0 := by
   intro h
   apply hf
   apply LinearMap.ext
   intro y
-  rw [rotVec_spec f y, h]
-  simp [cross]
-theorem move_in_ball {x v : Plane} (hv : v ≠ 0) {r : ℝ} (hr : 0 < r) :
+  rw [zj f y, h]
+  simp [aj]
+theorem acs {x v : ah} (hv : v ≠ 0) {r : ℝ} (hr : 0 < r) :
     x + (r / (2 * ‖v‖)) • v ∈ Metric.ball x r ∧ 0 < r / (2 * ‖v‖) := by
   have hvpos : 0 < ‖v‖ := norm_pos_iff.mpr hv
   have htpos : 0 < r / (2 * ‖v‖) := by positivity
@@ -1281,7 +1281,7 @@ theorem move_in_ball {x v : Plane} (hv : v ≠ 0) {r : ℝ} (hr : 0 < r) :
   rw [hxy, norm_smul, Real.norm_eq_abs, abs_of_pos htpos]
   have hval : r / (2 * ‖v‖) * ‖v‖ = r / 2 := by field_simp
   rw [hval]; linarith
-theorem Tri.interior_coord_pos (T : Tri) {y : Plane} (hy : y ∈ interior T.carrier) :
+theorem Tri.interior_coord_pos (T : Tri) {y : ah} (hy : y ∈ interior T.carrier) :
     ∀ j, 0 < T.basis.coord j y := by
   intro j
   have hnn : 0 ≤ T.basis.coord j y := by
@@ -1295,7 +1295,7 @@ theorem Tri.interior_coord_pos (T : Tri) {y : Plane} (hy : y ∈ interior T.carr
     obtain ⟨w, hw⟩ : ∃ w, (T.basis.coord j).linear w ≠ 0 := by
       by_contra hc
       push_neg at hc
-      exact T.coord_linear_ne_zero j (LinearMap.ext fun w => by simpa using hc w)
+      exact T.mt j (LinearMap.ext fun w => by simpa using hc w)
     obtain ⟨v, hv⟩ : ∃ v, (T.basis.coord j).linear v < 0 := by
       rcases lt_or_gt_of_ne hw with h' | h'
       · exact ⟨w, h'⟩
@@ -1304,7 +1304,7 @@ theorem Tri.interior_coord_pos (T : Tri) {y : Plane} (hy : y ∈ interior T.carr
       rintro rfl
       rw [map_zero] at hv
       exact absurd hv (lt_irrefl 0)
-    obtain ⟨hmem, htpos⟩ := move_in_ball (x := y) hvne hr
+    obtain ⟨hmem, htpos⟩ := acs (x := y) hvne hr
     have hin : y + (r / (2 * ‖v‖)) • v ∈ T.carrier := interior_subset (hball hmem)
     rw [T.carrier_eq_nonneg_coord] at hin
     have hcoord : T.basis.coord j (y + (r / (2 * ‖v‖)) • v)
@@ -1317,8 +1317,8 @@ theorem Tri.interior_coord_pos (T : Tri) {y : Plane} (hy : y ∈ interior T.carr
       rw [hcoord, map_smul, smul_eq_mul, h.symm, add_zero]
       exact mul_neg_of_pos_of_neg htpos hv
     exact absurd (hin j) (not_le.mpr hneg)
-theorem Tri.interior_lt_of_le (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
-    (hle : ∀ y ∈ T.carrier, f y ≤ c) {y : Plane} (hy : y ∈ interior T.carrier) : f y < c := by
+theorem Tri.acw (T : Tri) (f : ah →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
+    (hle : ∀ y ∈ T.carrier, f y ≤ c) {y : ah} (hy : y ∈ interior T.carrier) : f y < c := by
   rcases (hle y (interior_subset hy)).lt_or_eq with h | h
   · exact h
   · exfalso
@@ -1335,11 +1335,11 @@ theorem Tri.interior_lt_of_le (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (h
       rintro rfl
       rw [map_zero] at hv
       exact absurd hv (lt_irrefl 0)
-    obtain ⟨hmem, htpos⟩ := move_in_ball (x := y) hvne hr
+    obtain ⟨hmem, htpos⟩ := acs (x := y) hvne hr
     have hin : f (y + (r / (2 * ‖v‖)) • v) ≤ c := hle _ (interior_subset (hball hmem))
     rw [map_add, map_smul, smul_eq_mul, h] at hin
     nlinarith [mul_pos htpos hv]
-theorem Tri.onEdge_param (T : Tri) {k : Fin 3} {x : Plane} (hx : x ∈ T.edge k)
+theorem Tri.onEdge_param (T : Tri) {k : Fin 3} {x : ah} (hx : x ∈ T.edge k)
     (h1 : x ≠ T.pts k) (h2 : x ≠ T.pts (k + 1)) :
     T.basis.coord (k + 2) x = 0 ∧ ∀ j, j ≠ k + 2 → 0 < T.basis.coord j x := by
   have hz := T.coord_eq_zero_of_mem_edge k hx
@@ -1380,7 +1380,7 @@ theorem Tri.onEdge_param (T : Tri) {k : Fin 3} {x : Plane} (hx : x ∈ T.edge k)
   rcases hcases with rfl | rfl
   · rw [hca]; exact hapos
   · rw [hcb]; exact hbpos
-theorem mem_ne_ends_of_avg {A B p q : Plane} (hpq : p ≠ q)
+theorem gq {A B p q : ah} (hpq : p ≠ q)
     (hp : p ∈ segment ℝ A B) (hq : q ∈ segment ℝ A B) :
     ((1:ℝ)/2) • p + ((1:ℝ)/2) • q ∈ segment ℝ A B
       ∧ ((1:ℝ)/2) • p + ((1:ℝ)/2) • q ≠ A ∧ ((1:ℝ)/2) • p + ((1:ℝ)/2) • q ≠ B := by
@@ -1433,8 +1433,8 @@ theorem mem_ne_ends_of_avg {A B p q : Plane} (hpq : p ≠ q)
         linarith
       exact hpq (by rw [hs1, ht1])
     · exact hAB (sub_eq_zero.mp h).symm
-theorem Tri.edge_endpoints_on_line (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ)
-    {x : Plane} {m : Fin 3}
+theorem Tri.wl (T : Tri) (f : ah →ₗ[ℝ] ℝ) (c : ℝ)
+    {x : ah} {m : Fin 3}
     (hm : T.basis.coord m x = 0) (ho : ∀ j, j ≠ m → 0 < T.basis.coord j x)
     (hfx : f x = c) (hle1 : f (T.pts (m + 1)) ≤ c) (hle2 : f (T.pts (m + 2)) ≤ c) :
     f (T.pts (m + 1)) = c ∧ f (T.pts (m + 2)) = c := by
@@ -1472,34 +1472,34 @@ theorem Tri.edge_endpoints_on_line (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : �
     have h1 : a * f (T.pts (m + 1)) ≤ a * c := mul_le_mul_of_nonneg_left hle1 ha
     have h2 : b * f (T.pts (m + 2)) < b * c := mul_lt_mul_of_pos_left hlt hbpos
     linarith
-theorem Tri.edge_inward (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
-    (hle : ∀ y ∈ T.carrier, f y ≤ c) {x : Plane} {m : Fin 3}
+theorem Tri.edge_inward (T : Tri) (f : ah →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
+    (hle : ∀ y ∈ T.carrier, f y ≤ c) {x : ah} {m : Fin 3}
     (hm : T.basis.coord m x = 0) (ho : ∀ j, j ≠ m → 0 < T.basis.coord j x)
-    (hfx : f x = c) {v : Plane} (hv : f v < 0) :
-    0 < cross (T.leftDir (m + 1)) v := by
+    (hfx : f x = c) {v : ah} (hv : f v < 0) :
+    0 < aj (T.leftDir (m + 1)) v := by
   have hmem : ∀ i, T.pts i ∈ T.carrier := fun i => subset_convexHull ℝ _ ⟨i, rfl⟩
-  obtain ⟨hP, hQ⟩ := T.edge_endpoints_on_line f c hm ho hfx
+  obtain ⟨hP, hQ⟩ := T.wl f c hm ho hfx
     (hle _ (hmem _)) (hle _ (hmem _))
   have hidx : (m + 1) + 1 = m + 2 := by fin_cases m <;> rfl
   have hfdir : f (T.leftDir (m + 1)) = 0 := by
     rcases T.leftDir_eq_or (m + 1) with h | h
     · rw [h, hidx, map_sub, hP, hQ, sub_self]
     · rw [h, hidx, map_neg, map_sub, hP, hQ, sub_self, neg_zero]
-  have hker : ∀ w, f w = 0 → crossL (T.leftDir (m + 1)) w = 0 := by
+  have hker : ∀ w, f w = 0 → bk (T.leftDir (m + 1)) w = 0 := by
     intro w hw
-    have hn := rotVec_ne_zero hf
-    have h1 : cross (rotVec f) (T.leftDir (m + 1)) = 0 := by
-      rw [← rotVec_spec]; exact hfdir
-    have h2 : cross (rotVec f) w = 0 := by rw [← rotVec_spec]; exact hw
+    have hn := afx hf
+    have h1 : aj (ads f) (T.leftDir (m + 1)) = 0 := by
+      rw [← zj]; exact hfdir
+    have h2 : aj (ads f) w = 0 := by rw [← zj]; exact hw
     rw [crossL_apply]
-    exact cross_eq_zero_of_common_ker hn h1 h2
-  obtain ⟨c₀, hc₀⟩ := proportional_of_ker_le f (crossL (T.leftDir (m + 1))) hf hker
+    exact pf hn h1 h2
+  obtain ⟨c₀, hc₀⟩ := kh f (bk (T.leftDir (m + 1))) hf hker
   obtain ⟨y₀, hy₀⟩ := T.interior_nonempty
   have hy₀pos := T.interior_coord_pos hy₀
-  have hcpos : 0 < cross (T.leftDir (m + 1)) (y₀ - T.pts (m + 1)) :=
-    T.interior_left_of_leftDir (m + 1) hy₀pos
-  have hylt : f y₀ < c := T.interior_lt_of_le f c hf hle hy₀
-  have hval : cross (T.leftDir (m + 1)) (y₀ - T.pts (m + 1)) = c₀ * (f y₀ - c) := by
+  have hcpos : 0 < aj (T.leftDir (m + 1)) (y₀ - T.pts (m + 1)) :=
+    T.tf (m + 1) hy₀pos
+  have hylt : f y₀ < c := T.acw f c hf hle hy₀
+  have hval : aj (T.leftDir (m + 1)) (y₀ - T.pts (m + 1)) = c₀ * (f y₀ - c) := by
     have h1 := hc₀ (y₀ - T.pts (m + 1))
     rw [crossL_apply] at h1
     rw [h1, map_sub, hP]
@@ -1512,10 +1512,10 @@ theorem Tri.edge_inward (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f 
   rw [crossL_apply] at h2
   rw [h2]
   exact mul_pos_of_neg_of_neg hc₀neg hv
-theorem Dissection.no_second_tile_same_side {N : ℕ} (D : Dissection N)
-    {i₁ i₂ : Fin N} (hne : i₁ ≠ i₂) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
+theorem Dissection.js {N : ℕ} (D : Dissection N)
+    {i₁ i₂ : Fin N} (hne : i₁ ≠ i₂) (f : ah →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
     (hle₁ : ∀ y ∈ (D.tile i₁).carrier, f y ≤ c) (hle₂ : ∀ y ∈ (D.tile i₂).carrier, f y ≤ c)
-    {x : Plane} (hfx : f x = c) {m₁ m₂ : Fin 3}
+    {x : ah} (hfx : f x = c) {m₁ m₂ : Fin 3}
     (hm₁ : (D.tile i₁).basis.coord m₁ x = 0)
     (ho₁ : ∀ j, j ≠ m₁ → 0 < (D.tile i₁).basis.coord j x)
     (hm₂ : (D.tile i₂).basis.coord m₂ x = 0)
@@ -1528,14 +1528,14 @@ theorem Dissection.no_second_tile_same_side {N : ℕ} (D : Dissection N)
     rcases lt_or_gt_of_ne hw with h' | h'
     · exact ⟨w, h'⟩
     · exact ⟨-w, by rw [map_neg]; linarith⟩
-  exact D.cross_disjoint_of_onEdge hne hm₁ ho₁ hm₂ ho₂ v
+  exact D.jt hne hm₁ ho₁ hm₂ ho₂ v
     ⟨(D.tile i₁).edge_inward f c hf hle₁ hm₁ ho₁ hfx hv,
      (D.tile i₂).edge_inward f c hf hle₂ hm₂ ho₂ hfx hv⟩
-theorem Dissection.two_edge_data_clash {N : ℕ} (D : Dissection N)
-    (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0) {j₁ j₂ : Fin N} {k₁ k₂ : Fin 3}
+theorem Dissection.aag {N : ℕ} (D : Dissection N)
+    (f : ah →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0) {j₁ j₂ : Fin N} {k₁ k₂ : Fin 3}
     (hne : (j₁, k₁) ≠ (j₂, k₂))
     (hle₁ : ∀ y ∈ (D.tile j₁).carrier, f y ≤ c) (hle₂ : ∀ y ∈ (D.tile j₂).carrier, f y ≤ c)
-    {x : Plane} (hfx : f x = c)
+    {x : ah} (hfx : f x = c)
     (hz₁ : (D.tile j₁).basis.coord (k₁ + 2) x = 0)
     (hp₁ : ∀ j, j ≠ k₁ + 2 → 0 < (D.tile j₁).basis.coord j x)
     (hz₂ : (D.tile j₂).basis.coord (k₂ + 2) x = 0)
@@ -1545,9 +1545,9 @@ theorem Dissection.two_edge_data_clash {N : ℕ} (D : Dissection N)
     have hk : k₁ ≠ k₂ := fun h => hne (by rw [h])
     have hk2 : k₁ + 2 ≠ k₂ + 2 := fun h => hk (add_right_cancel h)
     exact absurd hz₁ (ne_of_gt (hp₂ _ hk2))
-  · exact D.no_second_tile_same_side hsame f c hf hle₁ hle₂ hfx hz₁ hp₁ hz₂ hp₂
-theorem Dissection.sameside_edges_subsingleton {N : ℕ} (D : Dissection N)
-    (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
+  · exact D.js hsame f c hf hle₁ hle₂ hfx hz₁ hp₁ hz₂ hp₂
+theorem Dissection.gz {N : ℕ} (D : Dissection N)
+    (f : ah →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
     {e₁ e₂ : Fin N × Fin 3} (hne : e₁ ≠ e₂)
     (hle₁ : ∀ y ∈ (D.tile e₁.1).carrier, f y ≤ c)
     (hle₂ : ∀ y ∈ (D.tile e₂.1).carrier, f y ≤ c)
@@ -1556,25 +1556,25 @@ theorem Dissection.sameside_edges_subsingleton {N : ℕ} (D : Dissection N)
     ((D.tile e₁.1).edge e₁.2 ∩ (D.tile e₂.1).edge e₂.2).Subsingleton := by
   intro p hp q hq
   by_contra hpq
-  obtain ⟨hm1, hn1A, hn1B⟩ := mem_ne_ends_of_avg hpq hp.1 hq.1
-  obtain ⟨hm2, hn2A, hn2B⟩ := mem_ne_ends_of_avg hpq hp.2 hq.2
+  obtain ⟨hm1, hn1A, hn1B⟩ := gq hpq hp.1 hq.1
+  obtain ⟨hm2, hn2A, hn2B⟩ := gq hpq hp.2 hq.2
   obtain ⟨hz₁, hp₁⟩ := (D.tile e₁.1).onEdge_param hm1 hn1A hn1B
   obtain ⟨hz₂, hp₂⟩ := (D.tile e₂.1).onEdge_param hm2 hn2A hn2B
   have hne' : (e₁.1, e₁.2) ≠ (e₂.1, e₂.2) := by simpa using hne
-  exact D.two_edge_data_clash f c hf hne' hle₁ hle₂ (hE₁ _ hm1) hz₁ hp₁ hz₂ hp₂
-theorem sum_hausdorff_of_partition {ι : Type*} (part : Finset ι)
-    (E : ι → Set Plane) (S : Set Plane) (F : Set Plane) (hF : F.Finite)
+  exact D.aag f c hf hne' hle₁ hle₂ (hE₁ _ hm1) hz₁ hp₁ hz₂ hp₂
+theorem pz {ι : Type*} (part : Finset ι)
+    (E : ι → Set ah) (S : Set ah) (F : Set ah) (hF : F.Finite)
     (hmeas : ∀ e ∈ part, MeasurableSet (E e))
     (hdisj : ∀ e₁ ∈ part, ∀ e₂ ∈ part, e₁ ≠ e₂ → (E e₁ ∩ E e₂).Subsingleton)
     (hsub : ∀ e ∈ part, E e ⊆ S)
     (hcov : S \ F ⊆ ⋃ e ∈ part, E e) :
-    ∑ e ∈ part, (MeasureTheory.Measure.hausdorffMeasure 1 : Measure Plane) (E e)
-      = (MeasureTheory.Measure.hausdorffMeasure 1 : Measure Plane) S := by
+    ∑ e ∈ part, (MeasureTheory.Measure.hausdorffMeasure 1 : Measure ah) (E e)
+      = (MeasureTheory.Measure.hausdorffMeasure 1 : Measure ah) S := by
   classical
   haveI : MeasureTheory.NullSingletonClass
-      (MeasureTheory.Measure.hausdorffMeasure 1 : Measure Plane) :=
-    MeasureTheory.Measure.nullSingletonClass_hausdorff Plane (by norm_num)
-  set μ := (MeasureTheory.Measure.hausdorffMeasure 1 : Measure Plane) with hμ
+      (MeasureTheory.Measure.hausdorffMeasure 1 : Measure ah) :=
+    MeasureTheory.Measure.nullSingletonClass_hausdorff ah (by norm_num)
+  set μ := (MeasureTheory.Measure.hausdorffMeasure 1 : Measure ah) with hμ
   have hadd := MeasureTheory.measure_biUnion_finset₀ (μ := μ) (s := part) (f := E)
     (fun e₁ h₁ e₂ h₂ hne => ((hdisj e₁ h₁ e₂ h₂ hne).finite.measure_zero μ))
     (fun e he => (hmeas e he).nullMeasurableSet)
@@ -1590,7 +1590,7 @@ theorem sum_hausdorff_of_partition {ι : Type*} (part : Finset ι)
       _ = μ (⋃ e ∈ part, E e) := by rw [hFnull, add_zero]
   rw [← hadd]
   exact le_antisymm hle1 hle2
-theorem Dissection.side_partition {N : ℕ} (D : Dissection N) (i : Fin 3) :
+theorem Dissection.afz {N : ℕ} (D : Dissection N) (i : Fin 3) :
     ∃ part : Finset (Fin N × Fin 3),
       ((⋃ e ∈ part, (D.tile e.1).edge e.2)
           = segment ℝ (D.target.pts i) (D.target.pts (i + 1)))
@@ -1599,11 +1599,11 @@ theorem Dissection.side_partition {N : ℕ} (D : Dissection N) (i : Fin 3) :
       ∧ ∑ e ∈ part, edist ((D.tile e.1).pts e.2) ((D.tile e.1).pts (e.2 + 1))
           = edist (D.target.pts i) (D.target.pts (i + 1)) := by
   classical
-  obtain ⟨f, c, hf, hle, hi, hi1, hi2⟩ := exists_supporting D.target i
-  obtain ⟨part, hpart⟩ := hasEdgeChains_edge D i
+  obtain ⟨f, c, hf, hle, hi, hi1, hi2⟩ := kl D.target i
+  obtain ⟨part, hpart⟩ := abf D i
   have hS : {x ∈ D.target.carrier | f x = c}
       = segment ℝ (D.target.pts i) (D.target.pts (i + 1)) :=
-    target_contact_side D.target f c hle hi hi1 hi2
+    jq D.target f c hle hi hi1 hi2
   have hsub : ∀ e ∈ part, (D.tile e.1).edge e.2
       ⊆ segment ℝ (D.target.pts i) (D.target.pts (i + 1)) := by
     intro e he y hy
@@ -1615,13 +1615,13 @@ theorem Dissection.side_partition {N : ℕ} (D : Dissection N) (i : Fin 3) :
       rw [hS]; exact hsub e he hy
     exact h1.2
   have hleT : ∀ e : Fin N × Fin 3, ∀ y ∈ (D.tile e.1).carrier, f y ≤ c :=
-    fun e y hy => hle y (tile_subset_target D e.1 hy)
+    fun e y hy => hle y (bh D e.1 hy)
   have hdisj : ∀ e₁ ∈ part, ∀ e₂ ∈ part, e₁ ≠ e₂ →
       ((D.tile e₁.1).edge e₁.2 ∩ (D.tile e₂.1).edge e₂.2).Subsingleton :=
-    fun e₁ h₁ e₂ h₂ hne => D.sameside_edges_subsingleton f c hf hne
+    fun e₁ h₁ e₂ h₂ hne => D.gz f c hf hne
       (hleT e₁) (hleT e₂) (hlineE e₁ h₁) (hlineE e₂ h₂)
   refine ⟨part, hpart, hdisj, ?_⟩
-  have hsum := sum_hausdorff_of_partition part (fun e => (D.tile e.1).edge e.2)
+  have hsum := pz part (fun e => (D.tile e.1).edge e.2)
     (segment ℝ (D.target.pts i) (D.target.pts (i + 1))) ∅ Set.finite_empty
     (fun e _ => ((D.tile e.1).isClosed_edge e.2).measurableSet)
     hdisj hsub
@@ -1631,11 +1631,11 @@ theorem Dissection.side_partition {N : ℕ} (D : Dissection N) (i : Fin 3) :
       exact hx.1)
   calc ∑ e ∈ part, edist ((D.tile e.1).pts e.2) ((D.tile e.1).pts (e.2 + 1))
       = ∑ e ∈ part,
-          (MeasureTheory.Measure.hausdorffMeasure 1 : Measure Plane)
+          (MeasureTheory.Measure.hausdorffMeasure 1 : Measure ah)
             ((D.tile e.1).edge e.2) := by
         refine Finset.sum_congr rfl fun e _ => ?_
         exact ((D.tile e.1).hausdorff_edge e.2).symm
-    _ = (MeasureTheory.Measure.hausdorffMeasure 1 : Measure Plane)
+    _ = (MeasureTheory.Measure.hausdorffMeasure 1 : Measure ah)
           (segment ℝ (D.target.pts i) (D.target.pts (i + 1))) := hsum
     _ = edist (D.target.pts i) (D.target.pts (i + 1)) :=
         MeasureTheory.hausdorffMeasure_segment _ _
@@ -1647,7 +1647,7 @@ theorem Dissection.side_walk {N : ℕ} (D : Dissection N) (i : Fin 3) :
           ((D.tile e₁.1).edge e₁.2 ∩ (D.tile e₂.1).edge e₂.2).Subsingleton)
       ∧ ∑ e ∈ part, dist ((D.tile e.1).pts e.2) ((D.tile e.1).pts (e.2 + 1))
           = dist (D.target.pts i) (D.target.pts (i + 1)) := by
-  obtain ⟨part, hcov, hdisj, hsum⟩ := D.side_partition i
+  obtain ⟨part, hcov, hdisj, hsum⟩ := D.afz i
   refine ⟨part, hcov, hdisj, ?_⟩
   have h1 : ENNReal.ofReal
         (∑ e ∈ part, dist ((D.tile e.1).pts e.2) ((D.tile e.1).pts (e.2 + 1)))
@@ -1663,7 +1663,7 @@ theorem Dissection.side_walk {N : ℕ} (D : Dissection N) (i : Fin 3) :
       _ = ENNReal.ofReal (dist (D.target.pts i) (D.target.pts (i + 1))) := edist_dist _ _
   exact (ENNReal.ofReal_eq_ofReal_iff
     (Finset.sum_nonneg fun e _ => dist_nonneg) dist_nonneg).mp h1
-theorem sum_three_values {ι : Type*} (s : Finset ι) (len : ι → ℝ) (a b c : ℝ)
+theorem adr {ι : Type*} (s : Finset ι) (len : ι → ℝ) (a b c : ℝ)
     (h : ∀ e ∈ s, len e = a ∨ len e = b ∨ len e = c) :
     ∃ P Q R : ℕ, ((P : ℝ) * a + (Q : ℝ) * b + (R : ℝ) * c = ∑ e ∈ s, len e)
       ∧ P + Q + R = s.card := by
@@ -1709,7 +1709,7 @@ theorem Dissection.side_walk_abc {N : ℕ} (D : Dissection N) (i : Fin 3) (a b c
       = dist (D.target.pts i) (D.target.pts (i + 1)) ∧ P + Q + R ≤ 3 * N := by
   classical
   obtain ⟨part, -, -, hsum⟩ := D.side_walk i
-  obtain ⟨P, Q, R, hPQR, hcard⟩ := sum_three_values part
+  obtain ⟨P, Q, R, hPQR, hcard⟩ := adr part
     (fun e => dist ((D.tile e.1).pts e.2) ((D.tile e.1).pts (e.2 + 1))) a b c
     (fun e _ => habc e.1 e.2)
   refine ⟨P, Q, R, by rw [hPQR, hsum], ?_⟩
@@ -1723,11 +1723,11 @@ open MeasureTheory Set
 namespace Erdos634.SectorArea
 def polarBox (θ : ℝ) : Set (ℝ × ℝ) := Ioo (0:ℝ) 1 ×ˢ Ioo (0:ℝ) θ
 def sector (θ : ℝ) : Set (ℝ × ℝ) := polarCoord.symm '' polarBox θ
-theorem polarBox_subset_target {θ : ℝ} (hθ' : θ < Real.pi) :
+theorem vz {θ : ℝ} (hθ' : θ < Real.pi) :
     polarBox θ ⊆ polarCoord.target := by
   rintro ⟨r, φ⟩ ⟨⟨hr0, hr1⟩, hφ0, hφθ⟩
   exact ⟨hr0, by linarith [Real.pi_pos], by linarith⟩
-theorem lintegral_id_Ioo : ∫⁻ r in Ioo (0:ℝ) 1, ENNReal.ofReal r = ENNReal.ofReal (1/2) := by
+theorem adk : ∫⁻ r in Ioo (0:ℝ) 1, ENNReal.ofReal r = ENNReal.ofReal (1/2) := by
   have hmeas : MeasurableSet (Ioo (0:ℝ) 1) := measurableSet_Ioo
   have hint : IntegrableOn (fun r : ℝ => r) (Ioo (0:ℝ) 1) :=
     (continuous_id.integrableOn_Icc).mono_set Ioo_subset_Icc_self
@@ -1738,7 +1738,7 @@ theorem lintegral_id_Ioo : ∫⁻ r in Ioo (0:ℝ) 1, ENNReal.ofReal r = ENNReal
   rw [← integral_Ioc_eq_integral_Ioo,
       ← intervalIntegral.integral_of_le (by norm_num : (0:ℝ) ≤ 1), integral_id]
   norm_num
-theorem lintegral_jacobian {θ : ℝ} (hθ : 0 ≤ θ) :
+theorem aax {θ : ℝ} (hθ : 0 ≤ θ) :
     ∫⁻ p in polarBox θ, ENNReal.ofReal p.1 = ENNReal.ofReal (θ / 2) := by
   have hprod : (volume : Measure (ℝ × ℝ)).restrict (polarBox θ)
       = ((volume.restrict (Ioo (0:ℝ) 1)).prod (volume.restrict (Ioo (0:ℝ) θ))) := by
@@ -1752,13 +1752,13 @@ theorem lintegral_jacobian {θ : ℝ} (hθ : 0 ≤ θ) :
     rw [ENNReal.ofReal_eq_ofReal_iff (by linarith) hθ]
     ring
   simp_rw [hinner]
-  rw [MeasureTheory.lintegral_mul_const _ (by fun_prop), lintegral_id_Ioo,
+  rw [MeasureTheory.lintegral_mul_const _ (by fun_prop), adk,
       ← ENNReal.ofReal_mul (by norm_num)]
   congr 1
   ring
-theorem volume_sector {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ < Real.pi) :
+theorem agn {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ < Real.pi) :
     volume (sector θ) = ENNReal.ofReal (θ / 2) := by
-  have hsub := polarBox_subset_target hθ'
+  have hsub := vz hθ'
   have hboxOpen : IsOpen (polarBox θ) := isOpen_Ioo.prod isOpen_Ioo
   have hbox : MeasurableSet (polarBox θ) := hboxOpen.measurableSet
   have hsec : MeasurableSet (sector θ) :=
@@ -1778,7 +1778,7 @@ theorem volume_sector {θ : ℝ} (hθ : 0 ≤ θ) (hθ' : θ < Real.pi) :
       rw [Set.indicator_of_notMem hnot, Set.indicator_of_notMem hpb, smul_zero]
   rw [setLIntegral_congr_fun polarCoord.open_target.measurableSet hpt,
     setLIntegral_indicator hbox, Set.inter_eq_self_of_subset_left hsub,
-    lintegral_jacobian hθ] at key
+    aax hθ] at key
   exact key.symm
 end Erdos634.SectorArea
 end
@@ -1787,8 +1787,8 @@ open Set Real
 namespace Erdos634.Wedge
 def polarBox (θ : ℝ) : Set (ℝ × ℝ) := Ioo (0:ℝ) 1 ×ˢ Ioo (0:ℝ) θ
 def sector (θ : ℝ) : Set (ℝ × ℝ) := polarCoord.symm '' polarBox θ
-theorem symm_apply (r φ : ℝ) : polarCoord.symm (r, φ) = (r * Real.cos φ, r * Real.sin φ) := rfl
-theorem sector_subset_halfplanes {θ : ℝ} (hπ : θ < Real.pi) :
+theorem aje (r φ : ℝ) : polarCoord.symm (r, φ) = (r * Real.cos φ, r * Real.sin φ) := rfl
+theorem sl {θ : ℝ} (hπ : θ < Real.pi) :
     sector θ ⊆ {p : ℝ × ℝ | p.1 ^ 2 + p.2 ^ 2 < 1}
              ∩ {p : ℝ × ℝ | 0 < p.2}
              ∩ {p : ℝ × ℝ | 0 < Real.sin θ * p.1 - Real.cos θ * p.2} := by
@@ -1797,7 +1797,7 @@ theorem sector_subset_halfplanes {θ : ℝ} (hπ : θ < Real.pi) :
   obtain ⟨hφ0, hφθ⟩ := hφ
   have hφπ : φ < Real.pi := lt_trans hφθ hπ
   have hsinφ : 0 < Real.sin φ := Real.sin_pos_of_pos_of_lt_pi hφ0 hφπ
-  rw [symm_apply]
+  rw [aje]
   simp only [Set.mem_inter_iff, Set.mem_setOf_eq]
   refine ⟨⟨?_, ?_⟩, ?_⟩
   ·
@@ -1816,7 +1816,7 @@ theorem sector_subset_halfplanes {θ : ℝ} (hπ : θ < Real.pi) :
     have : 0 < Real.sin (θ - φ) :=
       Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith [Real.pi_pos])
     exact mul_pos hr0 this
-theorem pos_of_sin_pos {x : ℝ} (hlo : -Real.pi < x) (hs : 0 < Real.sin x) : 0 < x := by
+theorem yt {x : ℝ} (hlo : -Real.pi < x) (hs : 0 < Real.sin x) : 0 < x := by
   by_contra h
   simp only [not_lt] at h
   have : Real.sin x ≤ 0 := by
@@ -1827,7 +1827,7 @@ theorem pos_of_sin_pos {x : ℝ} (hlo : -Real.pi < x) (hs : 0 < Real.sin x) : 0 
       have := Real.sin_pos_of_pos_of_lt_pi h1 h2
       rw [Real.sin_neg] at this; linarith
   linarith
-theorem halfplanes_subset_sector {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) :
+theorem sx {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) :
     {p : ℝ × ℝ | p.1 ^ 2 + p.2 ^ 2 < 1}
       ∩ {p : ℝ × ℝ | 0 < p.2}
       ∩ {p : ℝ × ℝ | 0 < Real.sin θ * p.1 - Real.cos θ * p.2} ⊆ sector θ := by
@@ -1847,7 +1847,7 @@ theorem halfplanes_subset_sector {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) :
     simp only [not_lt] at h
     rw [hp2] at hy
     nlinarith
-  have hφpos : 0 < q.2 := pos_of_sin_pos hφ.1 hsinφ
+  have hφpos : 0 < q.2 := yt hφ.1 hsinφ
   have hkey : Real.sin θ * p.1 - Real.cos θ * p.2 = q.1 * Real.sin (θ - q.2) := by
     rw [hp1, hp2, Real.sin_sub]; ring
   have hsinsub : 0 < Real.sin (θ - q.2) := by
@@ -1856,78 +1856,78 @@ theorem halfplanes_subset_sector {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) :
     rw [hkey] at hwedge
     nlinarith
   have hφθ : q.2 < θ := by
-    have := pos_of_sin_pos (by linarith [hφ.2]) hsinsub
+    have := yt (by linarith [hφ.2]) hsinsub
     linarith
   have hrad : q.1 < 1 := by
     have hsq : q.1 ^ 2 = p.1 ^ 2 + p.2 ^ 2 := by
       rw [hp1, hp2]; nlinarith [Real.sin_sq_add_cos_sq q.2]
     nlinarith
   exact ⟨q, ⟨⟨hr, hrad⟩, ⟨hφpos, hφθ⟩⟩, hinv⟩
-theorem sector_eq_halfplanes {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) :
+theorem yr {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) :
     sector θ = {p : ℝ × ℝ | p.1 ^ 2 + p.2 ^ 2 < 1}
              ∩ {p : ℝ × ℝ | 0 < p.2}
              ∩ {p : ℝ × ℝ | 0 < Real.sin θ * p.1 - Real.cos θ * p.2} :=
-  Set.Subset.antisymm (sector_subset_halfplanes hπ) (halfplanes_subset_sector h0 hπ)
+  Set.Subset.antisymm (sl hπ) (sx h0 hπ)
 end Erdos634.Wedge
 end
 section
 open MeasureTheory Set
 namespace Erdos634.E2Join
-theorem sector_agree (θ : ℝ) : Wedge.sector θ = SectorArea.sector θ := rfl
-theorem volume_halfplane_wedge {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) :
+theorem aib (θ : ℝ) : Wedge.sector θ = SectorArea.sector θ := rfl
+theorem wr {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) :
     volume ({p : ℝ × ℝ | p.1 ^ 2 + p.2 ^ 2 < 1}
           ∩ {p : ℝ × ℝ | 0 < p.2}
           ∩ {p : ℝ × ℝ | 0 < Real.sin θ * p.1 - Real.cos θ * p.2})
       = ENNReal.ofReal (θ / 2) := by
-  rw [← Wedge.sector_eq_halfplanes h0 hπ, sector_agree]
-  exact SectorArea.volume_sector (le_of_lt h0) hπ
-def toPair (p : EuclideanSpace ℝ (Fin 2)) : ℝ × ℝ :=
+  rw [← Wedge.yr h0 hπ, aib]
+  exact SectorArea.agn (le_of_lt h0) hπ
+def aia (p : EuclideanSpace ℝ (Fin 2)) : ℝ × ℝ :=
   MeasurableEquiv.finTwoArrow (WithLp.ofLp p)
-theorem measurePreserving_toPair : MeasurePreserving toPair :=
+theorem tx : MeasurePreserving aia :=
   (MeasureTheory.volume_preserving_finTwoArrow ℝ).comp (PiLp.volume_preserving_ofLp (Fin 2))
-def wedge (θ : ℝ) : Set (EuclideanSpace ℝ (Fin 2)) :=
-  toPair ⁻¹' ({p : ℝ × ℝ | p.1 ^ 2 + p.2 ^ 2 < 1}
+def akn (θ : ℝ) : Set (EuclideanSpace ℝ (Fin 2)) :=
+  aia ⁻¹' ({p : ℝ × ℝ | p.1 ^ 2 + p.2 ^ 2 < 1}
             ∩ {p : ℝ × ℝ | 0 < p.2}
             ∩ {p : ℝ × ℝ | 0 < Real.sin θ * p.1 - Real.cos θ * p.2})
-theorem volume_wedge {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) :
-    volume (wedge θ) = ENNReal.ofReal (θ / 2) := by
+theorem ahz {θ : ℝ} (h0 : 0 < θ) (hπ : θ < Real.pi) :
+    volume (akn θ) = ENNReal.ofReal (θ / 2) := by
   have hopen : IsOpen ({p : ℝ × ℝ | p.1 ^ 2 + p.2 ^ 2 < 1}
       ∩ {p : ℝ × ℝ | 0 < p.2} ∩ {p : ℝ × ℝ | 0 < Real.sin θ * p.1 - Real.cos θ * p.2}) := by
     refine IsOpen.inter (IsOpen.inter ?_ ?_) ?_
     · exact isOpen_lt (by fun_prop) continuous_const
     · exact isOpen_lt continuous_const (by fun_prop)
     · exact isOpen_lt continuous_const (by fun_prop)
-  rw [wedge, measurePreserving_toPair.measure_preimage hopen.measurableSet.nullMeasurableSet]
-  exact volume_halfplane_wedge h0 hπ
+  rw [akn, tx.measure_preimage hopen.measurableSet.nullMeasurableSet]
+  exact wr h0 hπ
 end Erdos634.E2Join
 end
 section
 namespace Erdos634.Geometry
 open MeasureTheory Set Metric InnerProductGeometry
 open scoped RealInnerProductSpace Pointwise
-theorem inner_coords (x y : Plane) : ⟪x, y⟫ = x 0 * y 0 + x 1 * y 1 := by
+theorem pd (x y : ah) : ⟪x, y⟫ = x 0 * y 0 + x 1 * y 1 := by
   simp only [PiLp.inner_apply, RCLike.inner_apply, starRingEnd_apply, star_trivial,
     Fin.sum_univ_two]
   ring
-theorem norm_sq_coords (x : Plane) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
-  rw [← real_inner_self_eq_norm_sq, inner_coords]
+theorem jc (x : ah) : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
+  rw [← real_inner_self_eq_norm_sq, pd]
   ring
-theorem cross_swap (u v : Plane) : cross u v = - cross v u := by
-  simp only [cross]; ring
-theorem mem_ball_sq (y : Plane) : y ∈ Metric.ball (0 : Plane) 1 ↔ y 0 ^ 2 + y 1 ^ 2 < 1 := by
-  rw [Metric.mem_ball, dist_zero_right, ← norm_sq_coords]
+theorem dz (u v : ah) : aj u v = - aj v u := by
+  simp only [aj]; ring
+theorem aeh (y : ah) : y ∈ Metric.ball (0 : ah) 1 ↔ y 0 ^ 2 + y 1 ^ 2 < 1 := by
+  rw [Metric.mem_ball, dist_zero_right, ← jc]
   constructor
   · intro h
     nlinarith [norm_nonneg y]
   · intro h
     nlinarith [norm_nonneg y]
-noncomputable def rot90 (u : Plane) : Plane :=
+noncomputable def mq (u : ah) : ah :=
   EuclideanSpace.single 0 (-(u 1)) + EuclideanSpace.single 1 (u 0)
-@[simp] theorem rot90_apply0 (u : Plane) : rot90 u 0 = -(u 1) := by
-  simp [rot90]
-@[simp] theorem rot90_apply1 (u : Plane) : rot90 u 1 = u 0 := by
-  simp [rot90]
-noncomputable def frame (u n : Plane) : Plane →ₗ[ℝ] Plane where
+@[simp] theorem rot90_apply0 (u : ah) : mq u 0 = -(u 1) := by
+  simp [mq]
+@[simp] theorem rot90_apply1 (u : ah) : mq u 1 = u 0 := by
+  simp [mq]
+noncomputable def nx (u n : ah) : ah →ₗ[ℝ] ah where
   toFun q := q 0 • u + q 1 • n
   map_add' a b := by
     show ((a + b) 0) • u + ((a + b) 1) • n = (a 0 • u + a 1 • n) + (b 0 • u + b 1 • n)
@@ -1937,33 +1937,33 @@ noncomputable def frame (u n : Plane) : Plane →ₗ[ℝ] Plane where
     show ((c • a) 0) • u + ((c • a) 1) • n = c • (a 0 • u + a 1 • n)
     simp only [PiLp.smul_apply, smul_eq_mul]
     module
-theorem frame_apply (u n q : Plane) (i : Fin 2) :
-    frame u n q i = q 0 * u i + q 1 * n i := by
+theorem zl (u n q : ah) (i : Fin 2) :
+    nx u n q i = q 0 * u i + q 1 * n i := by
   show (q 0 • u + q 1 • n) i = _
   simp [PiLp.add_apply, PiLp.smul_apply]
-theorem frame_det (u n : Plane) : LinearMap.det (frame u n) = u 0 * n 1 - n 0 * u 1 := by
+theorem alp (u n : ah) : LinearMap.det (nx u n) = u 0 * n 1 - n 0 * u 1 := by
   classical
-  rw [← LinearMap.det_toMatrix (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis (frame u n),
+  rw [← LinearMap.det_toMatrix (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis (nx u n),
     Matrix.det_fin_two]
   simp only [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis,
     OrthonormalBasis.coe_toBasis_repr_apply, EuclideanSpace.basisFun_repr,
-    EuclideanSpace.basisFun_apply, frame_apply, PiLp.single_apply]
+    EuclideanSpace.basisFun_apply, zl, PiLp.single_apply]
   norm_num
-theorem inner_sq_add_cross_sq (u v : Plane) :
-    ⟪u, v⟫ ^ 2 + cross u v ^ 2 = ‖u‖ ^ 2 * ‖v‖ ^ 2 := by
-  rw [inner_coords, norm_sq_coords, norm_sq_coords]
-  simp only [cross]
+theorem xq (u v : ah) :
+    ⟪u, v⟫ ^ 2 + aj u v ^ 2 = ‖u‖ ^ 2 * ‖v‖ ^ 2 := by
+  rw [pd, jc, jc]
+  simp only [aj]
   ring
-theorem cos_angle_eq_inner (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) :
+theorem abh (u v : ah) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) :
     Real.cos (angle u v) = ⟪u, v⟫ := by
   rw [cos_angle, hu, hv]
   norm_num
-theorem sin_angle_eq_cross (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
-    (hpos : 0 < cross u v) : Real.sin (angle u v) = cross u v := by
+theorem qe (u v : ah) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
+    (hpos : 0 < aj u v) : Real.sin (angle u v) = aj u v := by
   have h := sin_angle_mul_norm_mul_norm u v
   rw [hu, hv] at h
-  have hlag : ⟪u, u⟫ * ⟪v, v⟫ - ⟪u, v⟫ * ⟪u, v⟫ = cross u v ^ 2 := by
-    have hl := inner_sq_add_cross_sq u v
+  have hlag : ⟪u, u⟫ * ⟪v, v⟫ - ⟪u, v⟫ * ⟪u, v⟫ = aj u v ^ 2 := by
+    have hl := xq u v
     rw [hu, hv] at hl
     have huu : ⟪u, u⟫ = (1:ℝ) := by
       rw [real_inner_self_eq_norm_sq, hu]; norm_num
@@ -1974,10 +1974,10 @@ theorem sin_angle_eq_cross (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
   rw [hlag] at h
   rw [Real.sqrt_sq hpos.le] at h
   simpa using h
-theorem angle_mem_Ioo (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
-    (hpos : 0 < cross u v) : 0 < angle u v ∧ angle u v < Real.pi := by
+theorem agt (u v : ah) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
+    (hpos : 0 < aj u v) : 0 < angle u v ∧ angle u v < Real.pi := by
   have hsin : 0 < Real.sin (angle u v) := by
-    rw [sin_angle_eq_cross u v hu hv hpos]; exact hpos
+    rw [qe u v hu hv hpos]; exact hpos
   constructor
   · rcases (angle_nonneg u v).lt_or_eq with h | h
     · exact h
@@ -1989,67 +1989,67 @@ theorem angle_mem_Ioo (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
     · exfalso
       rw [h, Real.sin_pi] at hsin
       exact lt_irrefl 0 hsin
-theorem mem_wedge_iff (θ : ℝ) (q : Plane) :
-    q ∈ Erdos634.E2Join.wedge θ ↔
+theorem aao (θ : ℝ) (q : ah) :
+    q ∈ Erdos634.E2Join.akn θ ↔
       q 0 ^ 2 + q 1 ^ 2 < 1 ∧ 0 < q 1 ∧ 0 < Real.sin θ * q 0 - Real.cos θ * q 1 := by
   constructor
   · rintro ⟨⟨h1, h2⟩, h3⟩
-    exact ⟨by simpa [pow_two, Erdos634.E2Join.toPair] using h1, h2, h3⟩
+    exact ⟨by simpa [pow_two, Erdos634.E2Join.aia] using h1, h2, h3⟩
   · rintro ⟨h1, h2, h3⟩
-    exact ⟨⟨by simpa [pow_two, Erdos634.E2Join.toPair] using h1, h2⟩, h3⟩
-theorem frame_image_wedge (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
-    (hpos : 0 < cross u v) :
-    frame u (rot90 u) '' Erdos634.E2Join.wedge (angle u v)
-      = {y : Plane | 0 < cross u y} ∩ {y : Plane | 0 < cross y v}
-          ∩ Metric.ball (0 : Plane) 1 := by
-  have hu2 : u 0 ^ 2 + u 1 ^ 2 = 1 := by rw [← norm_sq_coords, hu]; norm_num
-  have hsin := sin_angle_eq_cross u v hu hv hpos
-  have hcos := cos_angle_eq_inner u v hu hv
-  have hF0 : ∀ q : Plane, frame u (rot90 u) q 0 = q 0 * u 0 - q 1 * u 1 := by
-    intro q; rw [frame_apply, rot90_apply0]; ring
-  have hF1 : ∀ q : Plane, frame u (rot90 u) q 1 = q 0 * u 1 + q 1 * u 0 := by
-    intro q; rw [frame_apply, rot90_apply1]
-  have hnorm : ∀ q : Plane,
-      (frame u (rot90 u) q) 0 ^ 2 + (frame u (rot90 u) q) 1 ^ 2 = q 0 ^ 2 + q 1 ^ 2 := by
+    exact ⟨⟨by simpa [pow_two, Erdos634.E2Join.aia] using h1, h2⟩, h3⟩
+theorem acu (u v : ah) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
+    (hpos : 0 < aj u v) :
+    nx u (mq u) '' Erdos634.E2Join.akn (angle u v)
+      = {y : ah | 0 < aj u y} ∩ {y : ah | 0 < aj y v}
+          ∩ Metric.ball (0 : ah) 1 := by
+  have hu2 : u 0 ^ 2 + u 1 ^ 2 = 1 := by rw [← jc, hu]; norm_num
+  have hsin := qe u v hu hv hpos
+  have hcos := abh u v hu hv
+  have hF0 : ∀ q : ah, nx u (mq u) q 0 = q 0 * u 0 - q 1 * u 1 := by
+    intro q; rw [zl, rot90_apply0]; ring
+  have hF1 : ∀ q : ah, nx u (mq u) q 1 = q 0 * u 1 + q 1 * u 0 := by
+    intro q; rw [zl, rot90_apply1]
+  have hnorm : ∀ q : ah,
+      (nx u (mq u) q) 0 ^ 2 + (nx u (mq u) q) 1 ^ 2 = q 0 ^ 2 + q 1 ^ 2 := by
     intro q
     rw [hF0, hF1]
     linear_combination (q 0 ^ 2 + q 1 ^ 2) * hu2
-  have hcru : ∀ q : Plane, cross u (frame u (rot90 u) q) = q 1 := by
+  have hcru : ∀ q : ah, aj u (nx u (mq u) q) = q 1 := by
     intro q
-    simp only [cross]
+    simp only [aj]
     rw [hF0, hF1]
     linear_combination (q 1) * hu2
-  have hcrv : ∀ q : Plane, cross (frame u (rot90 u) q) v
+  have hcrv : ∀ q : ah, aj (nx u (mq u) q) v
       = Real.sin (angle u v) * q 0 - Real.cos (angle u v) * q 1 := by
     intro q
-    rw [hsin, hcos, inner_coords]
-    simp only [cross]
+    rw [hsin, hcos, pd]
+    simp only [aj]
     rw [hF0, hF1]
     ring
   ext y
   constructor
   · rintro ⟨q, hq, rfl⟩
-    rw [mem_wedge_iff] at hq
+    rw [aao] at hq
     obtain ⟨h1, h2, h3⟩ := hq
     refine ⟨⟨?_, ?_⟩, ?_⟩
-    · show 0 < cross u (frame u (rot90 u) q)
+    · show 0 < aj u (nx u (mq u) q)
       rw [hcru]; exact h2
-    · show 0 < cross (frame u (rot90 u) q) v
+    · show 0 < aj (nx u (mq u) q) v
       rw [hcrv]; exact h3
-    · rw [mem_ball_sq, hnorm]; exact h1
+    · rw [aeh, hnorm]; exact h1
   · rintro ⟨⟨hy1, hy2⟩, hy3⟩
-    set q : Plane := EuclideanSpace.single (0 : Fin 2) (u 0 * y 0 + u 1 * y 1)
-      + EuclideanSpace.single (1 : Fin 2) (cross u y) with hqdef
+    set q : ah := EuclideanSpace.single (0 : Fin 2) (u 0 * y 0 + u 1 * y 1)
+      + EuclideanSpace.single (1 : Fin 2) (aj u y) with hqdef
     have hq0 : q 0 = u 0 * y 0 + u 1 * y 1 := by
       rw [hqdef]; simp
-    have hq1 : q 1 = cross u y := by
+    have hq1 : q 1 = aj u y := by
       rw [hqdef]; simp
-    have hcuy : cross u y = u 0 * y 1 - u 1 * y 0 := rfl
+    have hcuy : aj u y = u 0 * y 1 - u 1 * y 0 := rfl
     have hy2' : 0 < y 0 * v 1 - y 1 * v 0 := hy2
-    have hy1' : 0 < cross u y := hy1
+    have hy1' : 0 < aj u y := hy1
     refine ⟨q, ?_, ?_⟩
-    · rw [mem_wedge_iff]
-      rw [mem_ball_sq] at hy3
+    · rw [aao]
+      rw [aeh] at hy3
       refine ⟨?_, ?_, ?_⟩
       · rw [hq0, hq1, hcuy]
         have hid : (u 0 * y 0 + u 1 * y 1) ^ 2 + (u 0 * y 1 - u 1 * y 0) ^ 2
@@ -2058,108 +2058,108 @@ theorem frame_image_wedge (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
         rw [hid]
         exact hy3
       · rw [hq1]; exact hy1'
-      · rw [hq0, hq1, hsin, hcos, inner_coords, hcuy]
-        have hid : cross u v * (u 0 * y 0 + u 1 * y 1)
+      · rw [hq0, hq1, hsin, hcos, pd, hcuy]
+        have hid : aj u v * (u 0 * y 0 + u 1 * y 1)
             - (u 0 * v 0 + u 1 * v 1) * (u 0 * y 1 - u 1 * y 0)
             = y 0 * v 1 - y 1 * v 0 := by
-          simp only [cross]
+          simp only [aj]
           linear_combination (y 0 * v 1 - y 1 * v 0) * hu2
         rw [hid]
         exact hy2'
     · ext i
       fin_cases i
-      · show frame u (rot90 u) q 0 = y 0
+      · show nx u (mq u) q 0 = y 0
         rw [hF0, hq0, hq1, hcuy]
         linear_combination (y 0) * hu2
-      · show frame u (rot90 u) q 1 = y 1
+      · show nx u (mq u) q 1 = y 1
         rw [hF1, hq0, hq1, hcuy]
         linear_combination (y 1) * hu2
-def vertexCone (u v : Plane) : Set Plane :=
-  {y | 0 ≤ cross u y * cross u v ∧ 0 ≤ cross y v * cross u v}
-theorem vertexCone_swap (u v : Plane) : vertexCone v u = vertexCone u v := by
+def az (u v : ah) : Set ah :=
+  {y | 0 ≤ aj u y * aj u v ∧ 0 ≤ aj y v * aj u v}
+theorem aes (u v : ah) : az v u = az u v := by
   ext y
-  simp only [vertexCone, Set.mem_setOf_eq]
+  simp only [az, Set.mem_setOf_eq]
   constructor
   · rintro ⟨h1, h2⟩
     constructor
-    · calc (0:ℝ) ≤ cross y u * cross v u := h2
-        _ = cross u y * cross u v := by rw [cross_swap y u, cross_swap v u]; ring
-    · calc (0:ℝ) ≤ cross v y * cross v u := h1
-        _ = cross y v * cross u v := by rw [cross_swap v y, cross_swap v u]; ring
+    · calc (0:ℝ) ≤ aj y u * aj v u := h2
+        _ = aj u y * aj u v := by rw [dz y u, dz v u]; ring
+    · calc (0:ℝ) ≤ aj v y * aj v u := h1
+        _ = aj y v * aj u v := by rw [dz v y, dz v u]; ring
   · rintro ⟨h1, h2⟩
     constructor
-    · calc (0:ℝ) ≤ cross y v * cross u v := h2
-        _ = cross v y * cross v u := by rw [cross_swap v y, cross_swap v u]; ring
-    · calc (0:ℝ) ≤ cross u y * cross u v := h1
-        _ = cross y u * cross v u := by rw [cross_swap y u, cross_swap v u]; ring
-theorem nonneg_of_mul_nonneg_left' {a c : ℝ} (h : 0 ≤ c * a) (hc : 0 < c) : 0 ≤ a := by
+    · calc (0:ℝ) ≤ aj y v * aj u v := h2
+        _ = aj v y * aj v u := by rw [dz v y, dz v u]; ring
+    · calc (0:ℝ) ≤ aj u y * aj u v := h1
+        _ = aj y u * aj v u := by rw [dz y u, dz v u]; ring
+theorem jd {a c : ℝ} (h : 0 ≤ c * a) (hc : 0 < c) : 0 ≤ a := by
   nlinarith
-theorem vertexCone_smul (u v : Plane) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
-    vertexCone (s • u) (t • v) = vertexCone u v := by
-  have e1 : ∀ y : Plane, cross (s • u) y * cross (s • u) (t • v)
-      = (s * s * t) * (cross u y * cross u v) := by
+theorem aet (u v : ah) {s t : ℝ} (hs : 0 < s) (ht : 0 < t) :
+    az (s • u) (t • v) = az u v := by
+  have e1 : ∀ y : ah, aj (s • u) y * aj (s • u) (t • v)
+      = (s * s * t) * (aj u y * aj u v) := by
     intro y
-    rw [cross_smul_left, cross_smul_left, cross_smul_right]
+    rw [dh, dh, bq]
     ring
-  have e2 : ∀ y : Plane, cross y (t • v) * cross (s • u) (t • v)
-      = (s * t * t) * (cross y v * cross u v) := by
+  have e2 : ∀ y : ah, aj y (t • v) * aj (s • u) (t • v)
+      = (s * t * t) * (aj y v * aj u v) := by
     intro y
-    rw [cross_smul_right, cross_smul_left, cross_smul_right]
+    rw [bq, dh, bq]
     ring
   have h1 : (0:ℝ) < s * s * t := by positivity
   have h2 : (0:ℝ) < s * t * t := by positivity
   ext y
-  simp only [vertexCone, Set.mem_setOf_eq, e1, e2]
+  simp only [az, Set.mem_setOf_eq, e1, e2]
   constructor
   · rintro ⟨ha, hb⟩
-    exact ⟨nonneg_of_mul_nonneg_left' ha h1, nonneg_of_mul_nonneg_left' hb h2⟩
+    exact ⟨jd ha h1, jd hb h2⟩
   · rintro ⟨ha, hb⟩
     exact ⟨mul_nonneg h1.le ha, mul_nonneg h2.le hb⟩
-theorem volume_cross_zero (u v : Plane) (hne : cross u v ≠ 0) :
-    volume {y : Plane | cross u y = 0} = 0 := by
+theorem qw (u v : ah) (hne : aj u v ≠ 0) :
+    volume {y : ah | aj u y = 0} = 0 := by
   have hu0 : u ≠ 0 := by
     rintro rfl
     apply hne
-    show (0:Plane) 0 * v 1 - (0:Plane) 1 * v 0 = 0
+    show (0:ah) 0 * v 1 - (0:ah) 1 * v 0 = 0
     simp
-  have hsub : {y : Plane | cross u y = 0} ⊆ (Submodule.span ℝ {u} : Submodule ℝ Plane) := by
+  have hsub : {y : ah | aj u y = 0} ⊆ (Submodule.span ℝ {u} : Submodule ℝ ah) := by
     intro y hy
-    obtain ⟨τ, hτ⟩ := parallel_of_cross_eq_zero hu0 hy
+    obtain ⟨τ, hτ⟩ := fj hu0 hy
     rw [SetLike.mem_coe, Submodule.mem_span_singleton]
     exact ⟨τ, hτ.symm⟩
-  have htop : (Submodule.span ℝ ({u} : Set Plane)) ≠ ⊤ := by
+  have htop : (Submodule.span ℝ ({u} : Set ah)) ≠ ⊤ := by
     intro htop
-    have hv : v ∈ Submodule.span ℝ ({u} : Set Plane) := by
+    have hv : v ∈ Submodule.span ℝ ({u} : Set ah) := by
       rw [htop]; trivial
     obtain ⟨τ, hτ⟩ := Submodule.mem_span_singleton.mp hv
     apply hne
-    rw [← hτ, cross_smul_right, cross_self, mul_zero]
-  have hnull := MeasureTheory.Measure.addHaar_submodule (volume : Measure Plane) _ htop
-  have hle : volume {y : Plane | cross u y = 0}
-      ≤ volume ((Submodule.span ℝ ({u} : Set Plane) : Submodule ℝ Plane) : Set Plane) :=
+    rw [← hτ, bq, cross_self, mul_zero]
+  have hnull := MeasureTheory.Measure.addHaar_submodule (volume : Measure ah) _ htop
+  have hle : volume {y : ah | aj u y = 0}
+      ≤ volume ((Submodule.span ℝ ({u} : Set ah) : Submodule ℝ ah) : Set ah) :=
     measure_mono hsub
   rw [hnull] at hle
   exact nonpos_iff_eq_zero.mp hle
-theorem volume_vertexCone_unit_pos (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
-    (hpos : 0 < cross u v) :
-    volume (vertexCone u v ∩ Metric.ball (0 : Plane) 1)
+theorem jb (u v : ah) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
+    (hpos : 0 < aj u v) :
+    volume (az u v ∩ Metric.ball (0 : ah) 1)
       = ENNReal.ofReal (angle u v / 2) := by
   set θ := angle u v with hθ
-  obtain ⟨hθ0, hθπ⟩ := angle_mem_Ioo u v hu hv hpos
-  have hopen : volume ({y : Plane | 0 < cross u y} ∩ {y : Plane | 0 < cross y v}
-      ∩ Metric.ball (0 : Plane) 1) = ENNReal.ofReal (θ / 2) := by
-    rw [← frame_image_wedge u v hu hv hpos,
-      Measure.addHaar_image_linearMap volume (frame u (rot90 u))]
-    have hdet : LinearMap.det (frame u (rot90 u)) = 1 := by
-      rw [frame_det, rot90_apply0, rot90_apply1]
-      have hu2 : u 0 ^ 2 + u 1 ^ 2 = 1 := by rw [← norm_sq_coords, hu]; norm_num
+  obtain ⟨hθ0, hθπ⟩ := agt u v hu hv hpos
+  have hopen : volume ({y : ah | 0 < aj u y} ∩ {y : ah | 0 < aj y v}
+      ∩ Metric.ball (0 : ah) 1) = ENNReal.ofReal (θ / 2) := by
+    rw [← acu u v hu hv hpos,
+      Measure.addHaar_image_linearMap volume (nx u (mq u))]
+    have hdet : LinearMap.det (nx u (mq u)) = 1 := by
+      rw [alp, rot90_apply0, rot90_apply1]
+      have hu2 : u 0 ^ 2 + u 1 ^ 2 = 1 := by rw [← jc, hu]; norm_num
       linear_combination hu2
     rw [hdet]
     simp only [abs_one, ENNReal.ofReal_one, one_mul]
-    exact Erdos634.E2Join.volume_wedge hθ0 hθπ
-  have hCpos : vertexCone u v = {y : Plane | 0 ≤ cross u y ∧ 0 ≤ cross y v} := by
+    exact Erdos634.E2Join.ahz hθ0 hθπ
+  have hCpos : az u v = {y : ah | 0 ≤ aj u y ∧ 0 ≤ aj y v} := by
     ext y
-    simp only [vertexCone, Set.mem_setOf_eq]
+    simp only [az, Set.mem_setOf_eq]
     constructor
     · rintro ⟨h1, h2⟩
       constructor
@@ -2167,10 +2167,10 @@ theorem volume_vertexCone_unit_pos (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v�
       · nlinarith [h2, hpos]
     · rintro ⟨h1, h2⟩
       exact ⟨mul_nonneg h1 hpos.le, mul_nonneg h2 hpos.le⟩
-  have hsplit : vertexCone u v ∩ Metric.ball (0 : Plane) 1
-      ⊆ ({y : Plane | 0 < cross u y} ∩ {y : Plane | 0 < cross y v}
-          ∩ Metric.ball (0 : Plane) 1)
-        ∪ ({y : Plane | cross u y = 0} ∪ {y : Plane | cross y v = 0}) := by
+  have hsplit : az u v ∩ Metric.ball (0 : ah) 1
+      ⊆ ({y : ah | 0 < aj u y} ∩ {y : ah | 0 < aj y v}
+          ∩ Metric.ball (0 : ah) 1)
+        ∪ ({y : ah | aj u y = 0} ∪ {y : ah | aj y v = 0}) := by
     rintro y ⟨hy, hyb⟩
     rw [hCpos] at hy
     obtain ⟨h1, h2⟩ := hy
@@ -2179,41 +2179,41 @@ theorem volume_vertexCone_unit_pos (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v�
       · exact Or.inl ⟨⟨h1', h2'⟩, hyb⟩
       · exact Or.inr (Or.inr h2'.symm)
     · exact Or.inr (Or.inl h1'.symm)
-  have hnull1 : volume {y : Plane | cross u y = 0} = 0 :=
-    volume_cross_zero u v hpos.ne'
-  have hnull2 : volume {y : Plane | cross y v = 0} = 0 := by
-    have hvu : cross v u ≠ 0 := by
-      rw [cross_swap v u]
+  have hnull1 : volume {y : ah | aj u y = 0} = 0 :=
+    qw u v hpos.ne'
+  have hnull2 : volume {y : ah | aj y v = 0} = 0 := by
+    have hvu : aj v u ≠ 0 := by
+      rw [dz v u]
       simpa using hpos.ne'
-    have h := volume_cross_zero v u hvu
-    have hEq : {y : Plane | cross y v = 0} = {y : Plane | cross v y = 0} := by
+    have h := qw v u hvu
+    have hEq : {y : ah | aj y v = 0} = {y : ah | aj v y = 0} := by
       ext y
       simp only [Set.mem_setOf_eq]
-      rw [cross_swap y v]
+      rw [dz y v]
       constructor <;> intro h' <;> linarith
     rw [hEq]
     exact h
-  have hle1 : volume (vertexCone u v ∩ Metric.ball (0 : Plane) 1)
+  have hle1 : volume (az u v ∩ Metric.ball (0 : ah) 1)
       ≤ ENNReal.ofReal (θ / 2) := by
-    calc volume (vertexCone u v ∩ Metric.ball (0 : Plane) 1)
-        ≤ volume (({y : Plane | 0 < cross u y} ∩ {y : Plane | 0 < cross y v}
-            ∩ Metric.ball (0 : Plane) 1)
-          ∪ ({y : Plane | cross u y = 0} ∪ {y : Plane | cross y v = 0})) :=
+    calc volume (az u v ∩ Metric.ball (0 : ah) 1)
+        ≤ volume (({y : ah | 0 < aj u y} ∩ {y : ah | 0 < aj y v}
+            ∩ Metric.ball (0 : ah) 1)
+          ∪ ({y : ah | aj u y = 0} ∪ {y : ah | aj y v = 0})) :=
           measure_mono hsplit
-      _ ≤ volume ({y : Plane | 0 < cross u y} ∩ {y : Plane | 0 < cross y v}
-            ∩ Metric.ball (0 : Plane) 1)
-          + volume ({y : Plane | cross u y = 0} ∪ {y : Plane | cross y v = 0}) :=
+      _ ≤ volume ({y : ah | 0 < aj u y} ∩ {y : ah | 0 < aj y v}
+            ∩ Metric.ball (0 : ah) 1)
+          + volume ({y : ah | aj u y = 0} ∪ {y : ah | aj y v = 0}) :=
           measure_union_le _ _
-      _ ≤ ENNReal.ofReal (θ / 2) + (volume {y : Plane | cross u y = 0}
-          + volume {y : Plane | cross y v = 0}) := by
+      _ ≤ ENNReal.ofReal (θ / 2) + (volume {y : ah | aj u y = 0}
+          + volume {y : ah | aj y v = 0}) := by
           rw [hopen]
-          have hun : volume ({y : Plane | cross u y = 0} ∪ {y : Plane | cross y v = 0})
-              ≤ volume {y : Plane | cross u y = 0} + volume {y : Plane | cross y v = 0} :=
+          have hun : volume ({y : ah | aj u y = 0} ∪ {y : ah | aj y v = 0})
+              ≤ volume {y : ah | aj u y = 0} + volume {y : ah | aj y v = 0} :=
             measure_union_le _ _
           exact add_le_add le_rfl hun
       _ = ENNReal.ofReal (θ / 2) := by rw [hnull1, hnull2, add_zero, add_zero]
   have hle2 : ENNReal.ofReal (θ / 2)
-      ≤ volume (vertexCone u v ∩ Metric.ball (0 : Plane) 1) := by
+      ≤ volume (az u v ∩ Metric.ball (0 : ah) 1) := by
     rw [← hopen]
     refine measure_mono ?_
     rintro y ⟨⟨h1, h2⟩, hyb⟩
@@ -2221,158 +2221,158 @@ theorem volume_vertexCone_unit_pos (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v�
     rw [hCpos]
     exact ⟨h1.le, h2.le⟩
   exact le_antisymm hle1 hle2
-theorem volume_vertexCone_unit (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
-    (hne : cross u v ≠ 0) :
-    volume (vertexCone u v ∩ Metric.ball (0 : Plane) 1)
+theorem wg (u v : ah) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
+    (hne : aj u v ≠ 0) :
+    volume (az u v ∩ Metric.ball (0 : ah) 1)
       = ENNReal.ofReal (angle u v / 2) := by
   rcases lt_or_gt_of_ne hne with hneg | hpos
-  · have hpos' : 0 < cross v u := by
-      rw [cross_swap v u]; linarith
-    rw [← vertexCone_swap, angle_comm]
-    exact volume_vertexCone_unit_pos v u hv hu hpos'
-  · exact volume_vertexCone_unit_pos u v hu hv hpos
-theorem vertexCone_ball_smul (u v : Plane) {r : ℝ} (hr : 0 < r) :
-    vertexCone u v ∩ Metric.ball (0 : Plane) r
-      = r • (vertexCone u v ∩ Metric.ball (0 : Plane) 1) := by
+  · have hpos' : 0 < aj v u := by
+      rw [dz v u]; linarith
+    rw [← aes, angle_comm]
+    exact jb v u hv hu hpos'
+  · exact jb u v hu hv hpos
+theorem zh (u v : ah) {r : ℝ} (hr : 0 < r) :
+    az u v ∩ Metric.ball (0 : ah) r
+      = r • (az u v ∩ Metric.ball (0 : ah) 1) := by
   have hrinv : 0 < r⁻¹ := inv_pos.mpr hr
   ext y
   rw [Set.mem_smul_set_iff_inv_smul_mem₀ hr.ne']
-  simp only [vertexCone, Set.mem_inter_iff, Set.mem_setOf_eq, Metric.mem_ball,
-    dist_zero_right, cross_smul_right, norm_smul, Real.norm_eq_abs, abs_of_pos hrinv]
-  have hcl : ∀ z : Plane, cross (r⁻¹ • y) z = r⁻¹ * cross y z := fun z =>
-    cross_smul_left r⁻¹ y z
+  simp only [az, Set.mem_inter_iff, Set.mem_setOf_eq, Metric.mem_ball,
+    dist_zero_right, bq, norm_smul, Real.norm_eq_abs, abs_of_pos hrinv]
+  have hcl : ∀ z : ah, aj (r⁻¹ • y) z = r⁻¹ * aj y z := fun z =>
+    dh r⁻¹ y z
   rw [hcl]
   constructor
   · rintro ⟨⟨h1, h2⟩, h3⟩
     refine ⟨⟨?_, ?_⟩, ?_⟩
-    · calc (0:ℝ) ≤ r⁻¹ * (cross u y * cross u v) := by positivity
-        _ = r⁻¹ * cross u y * cross u v := by ring
-    · calc (0:ℝ) ≤ r⁻¹ * (cross y v * cross u v) := by positivity
-        _ = r⁻¹ * cross y v * cross u v := by ring
+    · calc (0:ℝ) ≤ r⁻¹ * (aj u y * aj u v) := by positivity
+        _ = r⁻¹ * aj u y * aj u v := by ring
+    · calc (0:ℝ) ≤ r⁻¹ * (aj y v * aj u v) := by positivity
+        _ = r⁻¹ * aj y v * aj u v := by ring
     · calc r⁻¹ * ‖y‖ < r⁻¹ * r := mul_lt_mul_of_pos_left h3 hrinv
         _ = 1 := inv_mul_cancel₀ hr.ne'
   · rintro ⟨⟨h1, h2⟩, h3⟩
     refine ⟨⟨?_, ?_⟩, ?_⟩
-    · have h1' : 0 ≤ r * (r⁻¹ * cross u y * cross u v) := by positivity
-      calc (0:ℝ) ≤ r * (r⁻¹ * cross u y * cross u v) := h1'
-        _ = cross u y * cross u v := by
+    · have h1' : 0 ≤ r * (r⁻¹ * aj u y * aj u v) := by positivity
+      calc (0:ℝ) ≤ r * (r⁻¹ * aj u y * aj u v) := h1'
+        _ = aj u y * aj u v := by
             field_simp
-    · have h2' : 0 ≤ r * (r⁻¹ * cross y v * cross u v) := by positivity
-      calc (0:ℝ) ≤ r * (r⁻¹ * cross y v * cross u v) := h2'
-        _ = cross y v * cross u v := by
+    · have h2' : 0 ≤ r * (r⁻¹ * aj y v * aj u v) := by positivity
+      calc (0:ℝ) ≤ r * (r⁻¹ * aj y v * aj u v) := h2'
+        _ = aj y v * aj u v := by
             field_simp
     · have := mul_lt_mul_of_pos_left h3 hr
       rw [← mul_assoc, mul_inv_cancel₀ hr.ne', one_mul, mul_one] at this
       exact this
-theorem volume_vertexCone_ball (u v : Plane) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
-    (hne : cross u v ≠ 0) {r : ℝ} (hr : 0 < r) :
-    volume (vertexCone u v ∩ Metric.ball (0 : Plane) r)
+theorem wj (u v : ah) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
+    (hne : aj u v ≠ 0) {r : ℝ} (hr : 0 < r) :
+    volume (az u v ∩ Metric.ball (0 : ah) r)
       = ENNReal.ofReal (angle u v / 2 * r ^ 2) := by
-  rw [vertexCone_ball_smul u v hr, Measure.addHaar_smul,
-    volume_vertexCone_unit u v hu hv hne]
-  have hfr : Module.finrank ℝ Plane = 2 := finrank_euclideanSpace_fin
+  rw [zh u v hr, Measure.addHaar_smul,
+    wg u v hu hv hne]
+  have hfr : Module.finrank ℝ ah = 2 := finrank_euclideanSpace_fin
   rw [hfr]
   rw [← ENNReal.ofReal_mul (by positivity)]
   congr 1
   rw [abs_of_nonneg (by positivity : (0:ℝ) ≤ r ^ 2)]
   ring
-noncomputable def Tri.edgeVec (T : Tri) (j : Fin 3) : Plane := T.pts (j + 1) - T.pts j
-theorem Tri.edgeVec_ne_zero (T : Tri) (j : Fin 3) : T.edgeVec j ≠ 0 := by
-  rw [Tri.edgeVec, sub_ne_zero]
+noncomputable def Tri.lq (T : Tri) (j : Fin 3) : ah := T.pts (j + 1) - T.pts j
+theorem Tri.aez (T : Tri) (j : Fin 3) : T.lq j ≠ 0 := by
+  rw [Tri.lq, sub_ne_zero]
   intro h
   have h1 : j + 1 = j := T.indep.injective h
   have h2 : ∀ m : Fin 3, m + 1 ≠ m := by decide
   exact h2 j h1
-noncomputable def Tri.edgeVec' (T : Tri) (j : Fin 3) : Plane := T.pts (j + 2) - T.pts j
-theorem Tri.edgeVec'_ne_zero (T : Tri) (j : Fin 3) : T.edgeVec' j ≠ 0 := by
-  rw [Tri.edgeVec', sub_ne_zero]
+noncomputable def Tri.fh (T : Tri) (j : Fin 3) : ah := T.pts (j + 2) - T.pts j
+theorem Tri.adu (T : Tri) (j : Fin 3) : T.fh j ≠ 0 := by
+  rw [Tri.fh, sub_ne_zero]
   intro h
   have h1 : j + 2 = j := T.indep.injective h
   have h2 : ∀ m : Fin 3, m + 2 ≠ m := by decide
   exact h2 j h1
-theorem Tri.cross_edgeVec (T : Tri) (j : Fin 3) :
-    cross (T.edgeVec j) (T.edgeVec' j) = T.det := T.det_cyclic j
-theorem Tri.inter_ball_eq_vertexCone (T : Tri) (j : Fin 3) :
+theorem Tri.lr (T : Tri) (j : Fin 3) :
+    aj (T.lq j) (T.fh j) = T.det := T.abi j
+theorem Tri.tk (T : Tri) (j : Fin 3) :
     ∃ r > 0, T.carrier ∩ Metric.ball (T.pts j) r
-      = {y : Plane | y - T.pts j ∈ vertexCone (T.edgeVec j) (T.edgeVec' j)}
+      = {y : ah | y - T.pts j ∈ az (T.lq j) (T.fh j)}
         ∩ Metric.ball (T.pts j) r := by
   have hcont : Continuous (T.basis.coord j) := AffineMap.continuous_of_finiteDimensional _
   have hj1 : T.basis.coord j (T.pts j) = 1 := T.basis.coord_apply_eq j
-  have hopen : IsOpen {y : Plane | 0 < T.basis.coord j y} :=
+  have hopen : IsOpen {y : ah | 0 < T.basis.coord j y} :=
     isOpen_lt continuous_const hcont
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hopen (T.pts j) (by
     rw [Set.mem_setOf_eq, hj1]; norm_num)
   refine ⟨r, hr, ?_⟩
   have hfin : ∀ m : Fin 3, (m + 2) + 2 = m + 1 ∧ (m + 2) + 1 = m := by decide
-  have hc2 : ∀ y : Plane, T.basis.coord (j + 2) y * T.det
-      = cross (T.edgeVec j) (y - T.pts j) := fun y => T.coord_mul_det j y
-  have hc1 : ∀ y : Plane, T.basis.coord (j + 1) y * T.det
-      = cross (y - T.pts j) (T.edgeVec' j) := by
+  have hc2 : ∀ y : ah, T.basis.coord (j + 2) y * T.det
+      = aj (T.lq j) (y - T.pts j) := fun y => T.gy j y
+  have hc1 : ∀ y : ah, T.basis.coord (j + 1) y * T.det
+      = aj (y - T.pts j) (T.fh j) := by
     intro y
-    have h := T.coord_mul_det (j + 2) y
+    have h := T.gy (j + 2) y
     rw [(hfin j).1, (hfin j).2] at h
     rw [h]
-    have hsplit : y - T.pts (j + 2) = (y - T.pts j) - T.edgeVec' j := by
-      rw [Tri.edgeVec']; abel
-    have h1 : T.pts j - T.pts (j + 2) = -(T.edgeVec' j) := by
-      rw [Tri.edgeVec']; abel
-    rw [hsplit, cross_sub_right, h1, cross_neg_left, cross_neg_left, cross_self,
+    have hsplit : y - T.pts (j + 2) = (y - T.pts j) - T.fh j := by
+      rw [Tri.fh]; abel
+    have h1 : T.pts j - T.pts (j + 2) = -(T.fh j) := by
+      rw [Tri.fh]; abel
+    rw [hsplit, mz, h1, cross_neg_left, cross_neg_left, cross_self,
       neg_zero, sub_zero]
-    rw [cross_swap (T.edgeVec' j) ((y - T.pts j))]
+    rw [dz (T.fh j) ((y - T.pts j))]
     ring
   have hsq : (0:ℝ) < T.det ^ 2 := by
     have := T.det_ne_zero
     positivity
   ext y
-  simp only [Set.mem_inter_iff, Set.mem_setOf_eq, T.carrier_eq_nonneg_coord, vertexCone]
+  simp only [Set.mem_inter_iff, Set.mem_setOf_eq, T.carrier_eq_nonneg_coord, az]
   constructor
   · rintro ⟨hy, hyb⟩
     refine ⟨⟨?_, ?_⟩, hyb⟩
-    · rw [T.cross_edgeVec j]
+    · rw [T.lr j]
       have h := hc2 y
-      have hcd : cross (T.edgeVec j) (y - T.pts j) * T.det
+      have hcd : aj (T.lq j) (y - T.pts j) * T.det
           = T.basis.coord (j + 2) y * T.det ^ 2 := by rw [← h]; ring
       rw [hcd]
       exact mul_nonneg (hy (j + 2)) hsq.le
-    · rw [T.cross_edgeVec j]
+    · rw [T.lr j]
       have h := hc1 y
-      have hcd : cross (y - T.pts j) (T.edgeVec' j) * T.det
+      have hcd : aj (y - T.pts j) (T.fh j) * T.det
           = T.basis.coord (j + 1) y * T.det ^ 2 := by rw [← h]; ring
       rw [hcd]
       exact mul_nonneg (hy (j + 1)) hsq.le
   · rintro ⟨⟨h1, h2⟩, hyb⟩
-    rw [T.cross_edgeVec j] at h1 h2
+    rw [T.lr j] at h1 h2
     refine ⟨fun i => ?_, hyb⟩
     have hexh : ∀ m i : Fin 3, i = m ∨ i = m + 1 ∨ i = m + 2 := by decide
     rcases hexh j i with rfl | rfl | rfl
     · exact (hball hyb).le
     · have h := hc1 y
-      have hcd : cross (y - T.pts j) (T.edgeVec' j) * T.det
+      have hcd : aj (y - T.pts j) (T.fh j) * T.det
           = T.basis.coord (j + 1) y * T.det ^ 2 := by rw [← h]; ring
       rw [hcd] at h2
       nlinarith [h2, hsq]
     · have h := hc2 y
-      have hcd : cross (T.edgeVec j) (y - T.pts j) * T.det
+      have hcd : aj (T.lq j) (y - T.pts j) * T.det
           = T.basis.coord (j + 2) y * T.det ^ 2 := by rw [← h]; ring
       rw [hcd] at h1
       nlinarith [h1, hsq]
-theorem Tri.cornerAngle_eq_angle (T : Tri) (j : Fin 3) :
-    cornerAngle (T.pts (j + 1)) (T.pts j) (T.pts (j + 2))
-      = angle (T.edgeVec j) (T.edgeVec' j) := by
-  rw [cornerAngle, EuclideanGeometry.angle, Tri.edgeVec, Tri.edgeVec']
+theorem Tri.zt (T : Tri) (j : Fin 3) :
+    ak (T.pts (j + 1)) (T.pts j) (T.pts (j + 2))
+      = angle (T.lq j) (T.fh j) := by
+  rw [ak, EuclideanGeometry.angle, Tri.lq, Tri.fh]
   simp [vsub_eq_sub]
-theorem Tri.volume_inter_ball_vertex (T : Tri) (j : Fin 3) :
+theorem Tri.sz (T : Tri) (j : Fin 3) :
     ∃ r > 0, ∀ r', 0 < r' → r' ≤ r →
       volume (T.carrier ∩ Metric.ball (T.pts j) r')
         = ENNReal.ofReal
-            (cornerAngle (T.pts (j + 1)) (T.pts j) (T.pts (j + 2)) / 2 * r' ^ 2) := by
-  obtain ⟨r, hr, hEq⟩ := T.inter_ball_eq_vertexCone j
+            (ak (T.pts (j + 1)) (T.pts j) (T.pts (j + 2)) / 2 * r' ^ 2) := by
+  obtain ⟨r, hr, hEq⟩ := T.tk j
   refine ⟨r, hr, fun r' hr' hle => ?_⟩
-  rw [inter_ball_mono hEq hle]
-  set u := T.edgeVec j with hudef
-  set v := T.edgeVec' j with hvdef
-  have hu0 : u ≠ 0 := T.edgeVec_ne_zero j
-  have hv0 : v ≠ 0 := T.edgeVec'_ne_zero j
+  rw [wx hEq hle]
+  set u := T.lq j with hudef
+  set v := T.fh j with hvdef
+  have hu0 : u ≠ 0 := T.aez j
+  have hv0 : v ≠ 0 := T.adu j
   have hun : (0:ℝ) < ‖u‖ := norm_pos_iff.mpr hu0
   have hvn : (0:ℝ) < ‖v‖ := norm_pos_iff.mpr hv0
   have hsupos : 0 < ‖u‖⁻¹ := inv_pos.mpr hun
@@ -2381,33 +2381,33 @@ theorem Tri.volume_inter_ball_vertex (T : Tri) (j : Fin 3) :
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos hsupos, inv_mul_cancel₀ hun.ne']
   have hvnorm : ‖‖v‖⁻¹ • v‖ = 1 := by
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos hsvpos, inv_mul_cancel₀ hvn.ne']
-  have hcone : vertexCone u v = vertexCone (‖u‖⁻¹ • u) (‖v‖⁻¹ • v) :=
-    (vertexCone_smul u v hsupos hsvpos).symm
+  have hcone : az u v = az (‖u‖⁻¹ • u) (‖v‖⁻¹ • v) :=
+    (aet u v hsupos hsvpos).symm
   have hangle : angle (‖u‖⁻¹ • u) (‖v‖⁻¹ • v) = angle u v := by
     rw [angle_smul_left_of_pos _ _ hsupos, angle_smul_right_of_pos _ _ hsvpos]
-  have hcross : cross (‖u‖⁻¹ • u) (‖v‖⁻¹ • v) ≠ 0 := by
-    rw [cross_smul_left, cross_smul_right, T.cross_edgeVec j]
+  have hcross : aj (‖u‖⁻¹ • u) (‖v‖⁻¹ • v) ≠ 0 := by
+    rw [dh, bq, T.lr j]
     have hd := T.det_ne_zero
     positivity
-  have htrans : (fun z : Plane => T.pts j + z) ⁻¹'
-      ({y : Plane | y - T.pts j ∈ vertexCone u v} ∩ Metric.ball (T.pts j) r')
-      = vertexCone u v ∩ Metric.ball (0 : Plane) r' := by
+  have htrans : (fun z : ah => T.pts j + z) ⁻¹'
+      ({y : ah | y - T.pts j ∈ az u v} ∩ Metric.ball (T.pts j) r')
+      = az u v ∩ Metric.ball (0 : ah) r' := by
     ext z
     simp only [Set.mem_preimage, Set.mem_inter_iff, Set.mem_setOf_eq, Metric.mem_ball]
     rw [add_sub_cancel_left, dist_eq_norm, add_sub_cancel_left, dist_zero_right]
-  calc volume ({y : Plane | y - T.pts j ∈ vertexCone u v} ∩ Metric.ball (T.pts j) r')
-      = volume ((fun z : Plane => T.pts j + z) ⁻¹'
-          ({y : Plane | y - T.pts j ∈ vertexCone u v} ∩ Metric.ball (T.pts j) r')) := by
+  calc volume ({y : ah | y - T.pts j ∈ az u v} ∩ Metric.ball (T.pts j) r')
+      = volume ((fun z : ah => T.pts j + z) ⁻¹'
+          ({y : ah | y - T.pts j ∈ az u v} ∩ Metric.ball (T.pts j) r')) := by
         rw [measure_preimage_add]
-    _ = volume (vertexCone u v ∩ Metric.ball (0 : Plane) r') := by rw [htrans]
-    _ = volume (vertexCone (‖u‖⁻¹ • u) (‖v‖⁻¹ • v) ∩ Metric.ball (0 : Plane) r') := by
+    _ = volume (az u v ∩ Metric.ball (0 : ah) r') := by rw [htrans]
+    _ = volume (az (‖u‖⁻¹ • u) (‖v‖⁻¹ • v) ∩ Metric.ball (0 : ah) r') := by
         rw [← hcone]
     _ = ENNReal.ofReal (angle (‖u‖⁻¹ • u) (‖v‖⁻¹ • v) / 2 * r' ^ 2) :=
-        volume_vertexCone_ball _ _ hunorm hvnorm hcross hr'
+        wj _ _ hunorm hvnorm hcross hr'
     _ = ENNReal.ofReal
-          (cornerAngle (T.pts (j + 1)) (T.pts j) (T.pts (j + 2)) / 2 * r' ^ 2) := by
-        rw [hangle, hudef, hvdef, ← T.cornerAngle_eq_angle j]
-theorem volume_ball_plane (x : Plane) {r : ℝ} (hr : 0 ≤ r) :
+          (ak (T.pts (j + 1)) (T.pts j) (T.pts (j + 2)) / 2 * r' ^ 2) := by
+        rw [hangle, hudef, hvdef, ← T.zt j]
+theorem qx (x : ah) {r : ℝ} (hr : 0 ≤ r) :
     volume (Metric.ball x r) = ENNReal.ofReal (Real.pi * r ^ 2) := by
   rw [EuclideanSpace.volume_ball]
   have hcard : Fintype.card (Fin 2) = 2 := by simp
@@ -2428,13 +2428,13 @@ namespace Erdos634.Geometry
 open MeasureTheory Set Metric
 open scoped ENNReal
 open Classical in
-noncomputable def Tri.localAngle (T : Tri) (p : Plane) : ℝ :=
+noncomputable def Tri.localAngle (T : Tri) (p : ah) : ℝ :=
   if h : ∃ j, p = T.pts j then
-    cornerAngle (T.pts (h.choose + 1)) (T.pts h.choose) (T.pts (h.choose + 2))
+    ak (T.pts (h.choose + 1)) (T.pts h.choose) (T.pts (h.choose + 2))
   else if ∀ j, 0 < T.basis.coord j p then 2 * Real.pi
   else if ∃ k, T.basis.coord k p = 0 ∧ ∀ j, j ≠ k → 0 < T.basis.coord j p then Real.pi
   else 0
-theorem Tri.localAngle_nonneg (T : Tri) (p : Plane) : 0 ≤ T.localAngle p := by
+theorem Tri.localAngle_nonneg (T : Tri) (p : ah) : 0 ≤ T.localAngle p := by
   classical
   rw [Tri.localAngle]
   split
@@ -2444,14 +2444,14 @@ theorem Tri.localAngle_nonneg (T : Tri) (p : Plane) : 0 ≤ T.localAngle p := by
     · split
       · exact Real.pi_pos.le
       · exact le_refl 0
-theorem Tri.volume_inter_ball_localAngle (T : Tri) (p : Plane) :
+theorem Tri.volume_inter_ball_localAngle (T : Tri) (p : ah) :
     ∃ r > 0, ∀ r', 0 < r' → r' ≤ r →
       volume (T.carrier ∩ Metric.ball p r')
         = ENNReal.ofReal (T.localAngle p / 2 * r' ^ 2) := by
   classical
   by_cases hv : ∃ j, p = T.pts j
   ·
-    obtain ⟨r, hr, h⟩ := T.volume_inter_ball_vertex hv.choose
+    obtain ⟨r, hr, h⟩ := T.sz hv.choose
     refine ⟨r, hr, fun r' h1 h2 => ?_⟩
     rw [Tri.localAngle, dif_pos hv]
     have hspec := hv.choose_spec
@@ -2464,7 +2464,7 @@ theorem Tri.volume_inter_ball_localAngle (T : Tri) (p : Plane) :
       obtain ⟨r, hr, h⟩ := T.volume_inter_ball_interior hpos
       refine ⟨r, hr, fun r' h1 h2 => ?_⟩
       rw [Tri.localAngle, dif_neg (not_exists.mpr hv), if_pos hpos,
-        h r' h1 h2, volume_ball_plane p h1.le]
+        h r' h1 h2, qx p h1.le]
       congr 1
       ring
     ·
@@ -2476,7 +2476,7 @@ theorem Tri.volume_inter_ball_localAngle (T : Tri) (p : Plane) :
       rw [Tri.localAngle, dif_neg (not_exists.mpr hv), if_neg hIn,
         if_pos ⟨k, hk0, hkpos⟩]
       have h2v := h r' h1 h2
-      rw [volume_ball_plane p h1.le] at h2v
+      rw [qx p h1.le] at h2v
       have hhalf : (2 : ℝ≥0∞) * ENNReal.ofReal (Real.pi / 2 * r' ^ 2)
           = ENNReal.ofReal (Real.pi * r' ^ 2) := by
         rw [show ((2 : ℝ≥0∞)) = ENNReal.ofReal (2 : ℝ) by simp,
@@ -2500,20 +2500,20 @@ theorem Tri.volume_inter_ball_localAngle (T : Tri) (p : Plane) :
       simp
 theorem Tri.localAngle_vertex (T : Tri) (k : Fin 3) :
     T.localAngle (T.pts k)
-      = cornerAngle (T.pts (k + 1)) (T.pts k) (T.pts (k + 2)) := by
+      = ak (T.pts (k + 1)) (T.pts k) (T.pts (k + 2)) := by
   classical
   have hv : ∃ j, T.pts k = T.pts j := ⟨k, rfl⟩
   rw [Tri.localAngle, dif_pos hv]
   have hk : hv.choose = k := T.indep.injective hv.choose_spec.symm
   rw [hk]
-theorem Dissection.volume_inter_ball_eq_sum {N : ℕ} (D : Dissection N) (x : Plane) (r : ℝ) :
+theorem Dissection.tn {N : ℕ} (D : Dissection N) (x : ah) (r : ℝ) :
     volume (D.target.carrier ∩ Metric.ball x r)
       = ∑ i, volume ((D.tile i).carrier ∩ Metric.ball x r) := by
   have h := measure_biUnion_finset₀ (μ := volume)
     (s := (Finset.univ : Finset (Fin N)))
     (f := fun i => (D.tile i).carrier ∩ Metric.ball x r)
     (fun i _ j _ hij => measure_mono_null
-      (Set.inter_subset_inter Set.inter_subset_left Set.inter_subset_left) (D.aedisjoint hij))
+      (Set.inter_subset_inter Set.inter_subset_left Set.inter_subset_left) (D.wn hij))
     (fun i _ => ((D.tile i).nullMeasurableSet).inter
       Metric.isOpen_ball.measurableSet.nullMeasurableSet)
   have hU : (⋃ i ∈ (Finset.univ : Finset (Fin N)), ((D.tile i).carrier ∩ Metric.ball x r))
@@ -2522,15 +2522,15 @@ theorem Dissection.volume_inter_ball_eq_sum {N : ℕ} (D : Dissection N) (x : Pl
     rw [← Set.iUnion_inter, D.covers]
   rw [hU] at h
   exact h
-theorem Dissection.sum_localAngle_eq {N : ℕ} (D : Dissection N) (p : Plane) :
+theorem Dissection.sum_localAngle_eq {N : ℕ} (D : Dissection N) (p : ah) :
     ∑ i, (D.tile i).localAngle p = D.target.localAngle p := by
   classical
   obtain ⟨rT, hrT, hT⟩ := D.target.volume_inter_ball_localAngle p
   choose ri hri hcontrib using fun i => (D.tile i).volume_inter_ball_localAngle p
-  obtain ⟨r0, hr0, hr0le⟩ := exists_common_radius D.pos ri hri
+  obtain ⟨r0, hr0, hr0le⟩ := mr D.pos ri hri
   set r : ℝ := min rT r0 with hrdef
   have hrpos : 0 < r := lt_min hrT hr0
-  have hsum := D.volume_inter_ball_eq_sum p r
+  have hsum := D.tn p r
   rw [hT r hrpos (min_le_left _ _)] at hsum
   have htiles : ∀ i ∈ (Finset.univ : Finset (Fin N)),
       volume ((D.tile i).carrier ∩ Metric.ball p r)
@@ -2560,7 +2560,7 @@ end
 section
 namespace Erdos634.Geometry
 def Tri.Congruent (T U : Tri) : Prop :=
-  ∃ (f : Plane ≃ᵢ Plane) (σ : Equiv.Perm (Fin 3)), ∀ k, f (T.pts k) = U.pts (σ k)
+  ∃ (f : ah ≃ᵢ ah) (σ : Equiv.Perm (Fin 3)), ∀ k, f (T.pts k) = U.pts (σ k)
 theorem Tri.Congruent.symm {T U : Tri} (h : T.Congruent U) : U.Congruent T := by
   obtain ⟨f, σ, hf⟩ := h
   refine ⟨f.symm, σ.symm, fun k => ?_⟩
@@ -2571,7 +2571,7 @@ theorem Tri.Congruent.dist_eq {T U : Tri} (h : T.Congruent U) :
     ∃ σ : Equiv.Perm (Fin 3), ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts (σ i)) (U.pts (σ j)) := by
   obtain ⟨f, σ, hf⟩ := h
   exact ⟨σ, fun i j => by rw [← hf i, ← hf j, f.dist_eq]⟩
-theorem Tri.det_pos_or_neg (T : Tri) : 0 < T.det ∨ T.det < 0 :=
+theorem Tri.afy (T : Tri) : 0 < T.det ∨ T.det < 0 :=
   (lt_or_gt_of_ne T.det_ne_zero).symm
 structure CongruentDissection (N : ℕ) extends Dissection N where
   model : Tri
@@ -2584,18 +2584,18 @@ section
 namespace Erdos634.CongruentArea
 open Erdos634.Geometry MeasureTheory
 open scoped ENNReal
-theorem measurePreserving_isometryEquiv (f : Plane ≃ᵢ Plane) :
+theorem kr (f : ah ≃ᵢ ah) :
     MeasurePreserving f volume volume := by
-  have hdecomp : (f : Plane → Plane) = (fun y => y + f 0) ∘ (f.toRealLinearIsometryEquiv) := by
+  have hdecomp : (f : ah → ah) = (fun y => y + f 0) ∘ (f.toRealLinearIsometryEquiv) := by
     funext x
     simp
   have hlin : MeasurePreserving (f.toRealLinearIsometryEquiv) volume volume :=
     LinearIsometryEquiv.measurePreserving _
-  have htr : MeasurePreserving (fun y : Plane => y + f 0) volume volume :=
+  have htr : MeasurePreserving (fun y : ah => y + f 0) volume volume :=
     measurePreserving_add_right volume (f 0)
-  rw [show (f : Plane → Plane) = (fun y => y + f 0) ∘ (f.toRealLinearIsometryEquiv) from hdecomp]
+  rw [show (f : ah → ah) = (fun y => y + f 0) ∘ (f.toRealLinearIsometryEquiv) from hdecomp]
   exact htr.comp hlin
-theorem volume_image_isometryEquiv (f : Plane ≃ᵢ Plane) (s : Set Plane)
+theorem qk (f : ah ≃ᵢ ah) (s : Set ah)
     (hs : NullMeasurableSet s volume) :
     volume (f '' s) = volume s := by
   have himg : f '' s = (f.symm) ⁻¹' s := by
@@ -2604,8 +2604,8 @@ theorem volume_image_isometryEquiv (f : Plane ≃ᵢ Plane) (s : Set Plane)
     · rintro ⟨x, hx, rfl⟩; simpa using hx
     · intro hy; exact ⟨f.symm y, hy, by simp⟩
   rw [himg]
-  exact (measurePreserving_isometryEquiv f.symm).measure_preimage hs
-theorem image_carrier_of_congruent {T U : Tri} {f : Plane ≃ᵢ Plane} {σ : Equiv.Perm (Fin 3)}
+  exact (kr f.symm).measure_preimage hs
+theorem ql {T U : Tri} {f : ah ≃ᵢ ah} {σ : Equiv.Perm (Fin 3)}
     (hf : ∀ k, f (T.pts k) = U.pts (σ k)) :
     f '' T.carrier = U.carrier := by
   have hpts : f '' (Set.range T.pts) = Set.range U.pts := by
@@ -2619,97 +2619,97 @@ theorem image_carrier_of_congruent {T U : Tri} {f : Plane ≃ᵢ Plane} {σ : Eq
   have haff : ⇑f.toRealAffineIsometryEquiv.toAffineMap = ⇑f := rfl
   rw [Erdos634.Geometry.Tri.carrier, Erdos634.Geometry.Tri.carrier, ← hpts, ← haff,
     AffineMap.image_convexHull]
-theorem volume_congruent {T U : Tri} (h : T.Congruent U) :
+theorem vt {T U : Tri} (h : T.Congruent U) :
     volume T.carrier = volume U.carrier := by
   obtain ⟨f, σ, hf⟩ := h
-  rw [← image_carrier_of_congruent hf, volume_image_isometryEquiv f _ T.nullMeasurableSet]
-theorem congruentDissection_volume_target {N : ℕ} (D : CongruentDissection N) :
+  rw [← ql hf, qk f _ T.nullMeasurableSet]
+theorem kd {N : ℕ} (D : CongruentDissection N) :
     volume D.target.carrier = (N : ℝ≥0∞) * volume D.model.carrier :=
   D.toDissection.volume_target_of_congruent (volume D.model.carrier)
-    (fun i => volume_congruent (D.tiles_congruent i))
+    (fun i => vt (D.tiles_congruent i))
 end Erdos634.CongruentArea
 end
 section
 namespace Erdos634.AreaDet
 open Erdos634.Geometry MeasureTheory
-noncomputable def pb : Module.Basis (Fin 2) ℝ Plane := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
-noncomputable def edgeMap (T : Tri) : Plane →ₗ[ℝ] Plane :=
+noncomputable def pb : Module.Basis (Fin 2) ℝ ah := (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
+noncomputable def gf (T : Tri) : ah →ₗ[ℝ] ah :=
   pb.constr ℝ (fun i : Fin 2 => T.pts i.succ - T.pts 0)
-noncomputable def detTri (T : Tri) : ℝ := LinearMap.det (edgeMap T)
-noncomputable def stdCarrier : Set Plane :=
-  convexHull ℝ (Set.range ![(0 : Plane), pb 0, pb 1])
-noncomputable def placeMap (T : Tri) : Plane →ᵃ[ℝ] Plane :=
-  (AffineEquiv.constVAdd ℝ Plane (T.pts 0)).toAffineMap.comp (edgeMap T).toAffineMap
-theorem placeMap_apply (T : Tri) (x : Plane) : placeMap T x = T.pts 0 + edgeMap T x := by
+noncomputable def ug (T : Tri) : ℝ := LinearMap.det (gf T)
+noncomputable def cf : Set ah :=
+  convexHull ℝ (Set.range ![(0 : ah), pb 0, pb 1])
+noncomputable def mw (T : Tri) : ah →ᵃ[ℝ] ah :=
+  (AffineEquiv.constVAdd ℝ ah (T.pts 0)).toAffineMap.comp (gf T).toAffineMap
+theorem kq (T : Tri) (x : ah) : mw T x = T.pts 0 + gf T x := by
   rfl
-theorem edgeMap_basis (T : Tri) (i : Fin 2) : edgeMap T (pb i) = T.pts i.succ - T.pts 0 := by
-  simp [edgeMap, Module.Basis.constr_basis]
-theorem placeMap_range (T : Tri) :
-    (placeMap T) '' (Set.range ![(0 : Plane), pb 0, pb 1]) = Set.range T.pts := by
+theorem ju (T : Tri) (i : Fin 2) : gf T (pb i) = T.pts i.succ - T.pts 0 := by
+  simp [gf, Module.Basis.constr_basis]
+theorem agj (T : Tri) :
+    (mw T) '' (Set.range ![(0 : ah), pb 0, pb 1]) = Set.range T.pts := by
   have htri : ∀ y : Fin 3, y = 0 ∨ y = 1 ∨ y = 2 := by decide
-  have hv : ∀ i : Fin 3, placeMap T (![(0 : Plane), pb 0, pb 1] i) = T.pts i := by
+  have hv : ∀ i : Fin 3, mw T (![(0 : ah), pb 0, pb 1] i) = T.pts i := by
     intro i
     rcases htri i with rfl | rfl | rfl
-    · show placeMap T 0 = T.pts 0
-      simp [placeMap_apply]
-    · show placeMap T (pb 0) = T.pts 1
-      rw [placeMap_apply, edgeMap_basis]
+    · show mw T 0 = T.pts 0
+      simp [kq]
+    · show mw T (pb 0) = T.pts 1
+      rw [kq, ju]
       show T.pts 0 + (T.pts 1 - T.pts 0) = T.pts 1
       abel
-    · show placeMap T (pb 1) = T.pts 2
-      rw [placeMap_apply, edgeMap_basis]
+    · show mw T (pb 1) = T.pts 2
+      rw [kq, ju]
       show T.pts 0 + (T.pts 2 - T.pts 0) = T.pts 2
       abel
   rw [← Set.range_comp]
   exact congrArg Set.range (funext hv)
-theorem placeMap_stdCarrier (T : Tri) : (placeMap T) '' stdCarrier = T.carrier := by
-  rw [stdCarrier, AffineMap.image_convexHull, placeMap_range, Erdos634.Geometry.Tri.carrier]
-theorem volume_eq_det_mul (T : Tri) :
-    volume T.carrier = ENNReal.ofReal |detTri T| * volume stdCarrier := by
-  rw [← placeMap_stdCarrier T]
-  have hcomp : (placeMap T) '' stdCarrier
-      = (fun h => T.pts 0 + h) '' (edgeMap T '' stdCarrier) := by
+theorem oq (T : Tri) : (mw T) '' cf = T.carrier := by
+  rw [cf, AffineMap.image_convexHull, agj, Erdos634.Geometry.Tri.carrier]
+theorem cq (T : Tri) :
+    volume T.carrier = ENNReal.ofReal |ug T| * volume cf := by
+  rw [← oq T]
+  have hcomp : (mw T) '' cf
+      = (fun h => T.pts 0 + h) '' (gf T '' cf) := by
     rw [← Set.image_comp]
-    exact congrArg (· '' stdCarrier) (funext fun x => placeMap_apply T x)
-  have hpre : (fun h : Plane => T.pts 0 + h) '' (edgeMap T '' stdCarrier)
-      = (fun h : Plane => (-T.pts 0) + h) ⁻¹' (edgeMap T '' stdCarrier) := by
+    exact congrArg (· '' cf) (funext fun x => kq T x)
+  have hpre : (fun h : ah => T.pts 0 + h) '' (gf T '' cf)
+      = (fun h : ah => (-T.pts 0) + h) ⁻¹' (gf T '' cf) := by
     ext y
     constructor
     · rintro ⟨x, hx, rfl⟩; simpa using hx
     · intro hy; exact ⟨(-T.pts 0) + y, hy, by abel⟩
   rw [hcomp, hpre, measure_preimage_add, Measure.addHaar_image_linearMap]
   rfl
-theorem pb_repr (v : Plane) (i : Fin 2) : pb.repr v i = v i := by
+theorem adb (v : ah) (i : Fin 2) : pb.repr v i = v i := by
   simp [pb]
-theorem detTri_eq (T : Tri) :
-    detTri T = (T.pts 1 - T.pts 0) 0 * (T.pts 2 - T.pts 0) 1
+theorem adx (T : Tri) :
+    ug T = (T.pts 1 - T.pts 0) 0 * (T.pts 2 - T.pts 0) 1
              - (T.pts 2 - T.pts 0) 0 * (T.pts 1 - T.pts 0) 1 := by
-  rw [detTri, ← LinearMap.det_toMatrix pb, Matrix.det_fin_two]
-  simp [LinearMap.toMatrix_apply, edgeMap_basis, pb_repr]
-theorem pb_apply_self (i j : Fin 2) : (pb i : Plane) j = if j = i then 1 else 0 := by
-  rw [← pb_repr, Module.Basis.repr_self]
+  rw [ug, ← LinearMap.det_toMatrix pb, Matrix.det_fin_two]
+  simp [LinearMap.toMatrix_apply, ju, adb]
+theorem agy (i j : Fin 2) : (pb i : ah) j = if j = i then 1 else 0 := by
+  rw [← adb, Module.Basis.repr_self]
   simp [Finsupp.single_apply, eq_comm]
-theorem mem_stdCarrier_iff (x : Plane) :
-    x ∈ stdCarrier ↔ 0 ≤ x 0 ∧ 0 ≤ x 1 ∧ x 0 + x 1 ≤ 1 := by
+theorem abo (x : ah) :
+    x ∈ cf ↔ 0 ≤ x 0 ∧ 0 ≤ x 1 ∧ x 0 + x 1 ≤ 1 := by
   constructor
   · intro hx
-    have hlin0 : IsLinearMap ℝ (fun y : Plane => y 0) := ⟨fun a b => rfl, fun c a => rfl⟩
-    have hlin1 : IsLinearMap ℝ (fun y : Plane => y 1) := ⟨fun a b => rfl, fun c a => rfl⟩
-    have hlinsum : IsLinearMap ℝ (fun y : Plane => y 0 + y 1) :=
+    have hlin0 : IsLinearMap ℝ (fun y : ah => y 0) := ⟨fun a b => rfl, fun c a => rfl⟩
+    have hlin1 : IsLinearMap ℝ (fun y : ah => y 1) := ⟨fun a b => rfl, fun c a => rfl⟩
+    have hlinsum : IsLinearMap ℝ (fun y : ah => y 0 + y 1) :=
       ⟨fun a b => by show a 0 + b 0 + (a 1 + b 1) = a 0 + a 1 + (b 0 + b 1); ring,
        fun c a => by show c * a 0 + c * a 1 = c * (a 0 + a 1); ring⟩
-    have hconv : Convex ℝ {y : Plane | 0 ≤ y 0 ∧ 0 ≤ y 1 ∧ y 0 + y 1 ≤ 1} := by
-      have h0 : Convex ℝ {y : Plane | 0 ≤ y 0} := convex_halfSpace_ge hlin0 0
-      have h1 : Convex ℝ {y : Plane | 0 ≤ y 1} := convex_halfSpace_ge hlin1 0
-      have h2 : Convex ℝ {y : Plane | y 0 + y 1 ≤ 1} := convex_halfSpace_le hlinsum 1
+    have hconv : Convex ℝ {y : ah | 0 ≤ y 0 ∧ 0 ≤ y 1 ∧ y 0 + y 1 ≤ 1} := by
+      have h0 : Convex ℝ {y : ah | 0 ≤ y 0} := convex_halfSpace_ge hlin0 0
+      have h1 : Convex ℝ {y : ah | 0 ≤ y 1} := convex_halfSpace_ge hlin1 0
+      have h2 : Convex ℝ {y : ah | y 0 + y 1 ≤ 1} := convex_halfSpace_le hlinsum 1
       have := (h0.inter h1).inter h2
       convert this using 1
       ext y; simp [and_assoc]
-    have hmem : (0:Plane) ∈ {y : Plane | 0 ≤ y 0 ∧ 0 ≤ y 1 ∧ y 0 + y 1 ≤ 1} ∧
-        (pb 0 : Plane) ∈ {y : Plane | 0 ≤ y 0 ∧ 0 ≤ y 1 ∧ y 0 + y 1 ≤ 1} ∧
-        (pb 1 : Plane) ∈ {y : Plane | 0 ≤ y 0 ∧ 0 ≤ y 1 ∧ y 0 + y 1 ≤ 1} := by
-      refine ⟨?_, ?_, ?_⟩ <;> simp [pb_apply_self]
-    have hsub : stdCarrier ⊆ {y : Plane | 0 ≤ y 0 ∧ 0 ≤ y 1 ∧ y 0 + y 1 ≤ 1} := by
+    have hmem : (0:ah) ∈ {y : ah | 0 ≤ y 0 ∧ 0 ≤ y 1 ∧ y 0 + y 1 ≤ 1} ∧
+        (pb 0 : ah) ∈ {y : ah | 0 ≤ y 0 ∧ 0 ≤ y 1 ∧ y 0 + y 1 ≤ 1} ∧
+        (pb 1 : ah) ∈ {y : ah | 0 ≤ y 0 ∧ 0 ≤ y 1 ∧ y 0 + y 1 ≤ 1} := by
+      refine ⟨?_, ?_, ?_⟩ <;> simp [agy]
+    have hsub : cf ⊆ {y : ah | 0 ≤ y 0 ∧ 0 ≤ y 1 ∧ y 0 + y 1 ≤ 1} := by
       apply convexHull_min _ hconv
       rintro y ⟨i, rfl⟩
       fin_cases i
@@ -2719,7 +2719,7 @@ theorem mem_stdCarrier_iff (x : Plane) :
     exact hsub hx
   · rintro ⟨h0, h1, h2⟩
     refine mem_convexHull_of_exists_fintype (ι := Fin 3)
-      ![1 - x 0 - x 1, x 0, x 1] ![(0:Plane), pb 0, pb 1]
+      ![1 - x 0 - x 1, x 0, x 1] ![(0:ah), pb 0, pb 1]
       ?_ ?_ ?_ ?_
     · intro i; fin_cases i <;> simp_all <;> linarith
     · rw [Fin.sum_univ_three]
@@ -2727,59 +2727,59 @@ theorem mem_stdCarrier_iff (x : Plane) :
       ring
     · intro i; fin_cases i <;> simp
     · rw [Fin.sum_univ_three]
-      show (1 - x 0 - x 1) • (0:Plane) + x 0 • pb 0 + x 1 • pb 1 = x
+      show (1 - x 0 - x 1) • (0:ah) + x 0 • pb 0 + x 1 • pb 1 = x
       have hxrepr : x = x 0 • pb 0 + x 1 • pb 1 := by
         conv_lhs => rw [← pb.sum_repr x]
         rw [Fin.sum_univ_two]
-        simp [pb_repr]
+        simp [adb]
       conv_rhs => rw [hxrepr]
       module
-theorem isCompact_stdCarrier : IsCompact stdCarrier :=
+theorem jl : IsCompact cf :=
   (Set.finite_range _).isCompact_convexHull ℝ
 end Erdos634.AreaDet
 end
 section
 namespace Erdos634.CertCoord
 open Erdos634.Geometry
-noncomputable def mkPt (x y : ℝ) : Plane := (EuclideanSpace.equiv (Fin 2) ℝ).symm ![x, y]
-@[simp] theorem mkPt_zero (x y : ℝ) : mkPt x y 0 = x := by simp [mkPt, EuclideanSpace.equiv]
-@[simp] theorem mkPt_one (x y : ℝ) : mkPt x y 1 = y := by simp [mkPt, EuclideanSpace.equiv]
-def det3 (x₀ y₀ x₁ y₁ x₂ y₂ : ℝ) : ℝ := (x₁ - x₀) * (y₂ - y₀) - (x₂ - x₀) * (y₁ - y₀)
-theorem not_collinear_of_det {x₀ y₀ x₁ y₁ x₂ y₂ : ℝ} (hdet : det3 x₀ y₀ x₁ y₁ x₂ y₂ ≠ 0) :
-    ¬ Collinear ℝ ({mkPt x₀ y₀, mkPt x₁ y₁, mkPt x₂ y₂} : Set Plane) := by
+noncomputable def uf (x y : ℝ) : ah := (EuclideanSpace.equiv (Fin 2) ℝ).symm ![x, y]
+@[simp] theorem mkPt_zero (x y : ℝ) : uf x y 0 = x := by simp [uf, EuclideanSpace.equiv]
+@[simp] theorem mkPt_one (x y : ℝ) : uf x y 1 = y := by simp [uf, EuclideanSpace.equiv]
+def akc (x₀ y₀ x₁ y₁ x₂ y₂ : ℝ) : ℝ := (x₁ - x₀) * (y₂ - y₀) - (x₂ - x₀) * (y₁ - y₀)
+theorem aab {x₀ y₀ x₁ y₁ x₂ y₂ : ℝ} (hdet : akc x₀ y₀ x₁ y₁ x₂ y₂ ≠ 0) :
+    ¬ Collinear ℝ ({uf x₀ y₀, uf x₁ y₁, uf x₂ y₂} : Set ah) := by
   intro hc
   rw [collinear_iff_exists_forall_eq_smul_vadd] at hc
   obtain ⟨q, v, hv⟩ := hc
-  obtain ⟨r₀, h₀⟩ := hv (mkPt x₀ y₀) (by simp)
-  obtain ⟨r₁, h₁⟩ := hv (mkPt x₁ y₁) (by simp)
-  obtain ⟨r₂, h₂⟩ := hv (mkPt x₂ y₂) (by simp)
-  have hx : ∀ (a b : ℝ) (r : ℝ), mkPt a b = r • v +ᵥ q → a = r * v 0 + q 0 := by
+  obtain ⟨r₀, h₀⟩ := hv (uf x₀ y₀) (by simp)
+  obtain ⟨r₁, h₁⟩ := hv (uf x₁ y₁) (by simp)
+  obtain ⟨r₂, h₂⟩ := hv (uf x₂ y₂) (by simp)
+  have hx : ∀ (a b : ℝ) (r : ℝ), uf a b = r • v +ᵥ q → a = r * v 0 + q 0 := by
     intro a b r h
-    have := congrArg (fun pt : Plane => pt 0) h
-    simpa [mkPt, EuclideanSpace.equiv] using this
-  have hy : ∀ (a b : ℝ) (r : ℝ), mkPt a b = r • v +ᵥ q → b = r * v 1 + q 1 := by
+    have := congrArg (fun pt : ah => pt 0) h
+    simpa [uf, EuclideanSpace.equiv] using this
+  have hy : ∀ (a b : ℝ) (r : ℝ), uf a b = r • v +ᵥ q → b = r * v 1 + q 1 := by
     intro a b r h
-    have := congrArg (fun pt : Plane => pt 1) h
-    simpa [mkPt, EuclideanSpace.equiv] using this
+    have := congrArg (fun pt : ah => pt 1) h
+    simpa [uf, EuclideanSpace.equiv] using this
   have e₀ := hx _ _ _ h₀; have f₀ := hy _ _ _ h₀
   have e₁ := hx _ _ _ h₁; have f₁ := hy _ _ _ h₁
   have e₂ := hx _ _ _ h₂; have f₂ := hy _ _ _ h₂
   apply hdet
-  rw [det3, e₀, e₁, e₂, f₀, f₁, f₂]
+  rw [akc, e₀, e₁, e₂, f₀, f₁, f₂]
   ring
-noncomputable def mkTri (x₀ y₀ x₁ y₁ x₂ y₂ : ℝ) (hdet : det3 x₀ y₀ x₁ y₁ x₂ y₂ ≠ 0) : Tri where
-  pts := ![mkPt x₀ y₀, mkPt x₁ y₁, mkPt x₂ y₂]
+noncomputable def aon (x₀ y₀ x₁ y₁ x₂ y₂ : ℝ) (hdet : akc x₀ y₀ x₁ y₁ x₂ y₂ ≠ 0) : Tri where
+  pts := ![uf x₀ y₀, uf x₁ y₁, uf x₂ y₂]
   indep := (affineIndependent_iff_not_collinear_of_ne
     (show (0 : Fin 3) ≠ 1 by decide) (show (0 : Fin 3) ≠ 2 by decide)
-    (show (1 : Fin 3) ≠ 2 by decide)).mpr (not_collinear_of_det hdet)
-@[simp] theorem mkTri_pts (x₀ y₀ x₁ y₁ x₂ y₂ : ℝ) (hdet : det3 x₀ y₀ x₁ y₁ x₂ y₂ ≠ 0) :
-    (mkTri x₀ y₀ x₁ y₁ x₂ y₂ hdet).pts = ![mkPt x₀ y₀, mkPt x₁ y₁, mkPt x₂ y₂] := rfl
+    (show (1 : Fin 3) ≠ 2 by decide)).mpr (aab hdet)
+@[simp] theorem mkTri_pts (x₀ y₀ x₁ y₁ x₂ y₂ : ℝ) (hdet : akc x₀ y₀ x₁ y₁ x₂ y₂ ≠ 0) :
+    (aon x₀ y₀ x₁ y₁ x₂ y₂ hdet).pts = ![uf x₀ y₀, uf x₁ y₁, uf x₂ y₂] := rfl
 end Erdos634.CertCoord
 end
 section
 namespace Erdos634.Geometry
 open MeasureTheory Set
-theorem Tri.carrier_subset_halfplane (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ)
+theorem Tri.carrier_subset_halfplane (T : Tri) (f : ah →ₗ[ℝ] ℝ) (c : ℝ)
     (h : ∀ i, f (T.pts i) ≤ c) : ∀ y ∈ T.carrier, f y ≤ c := by
   intro y hy
   rw [Tri.carrier] at hy
@@ -2795,8 +2795,8 @@ theorem Tri.carrier_subset_halfplane (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : 
       have h2 : b * f q ≤ b * c := mul_le_mul_of_nonneg_left hq hb
       linarith
   exact hsub hy
-theorem Dissection.carrier_point_not_interior {N : ℕ} (D : Dissection N)
-    {j : Fin N} {x : Plane} (hx : x ∈ (D.tile j).carrier) :
+theorem Dissection.qh {N : ℕ} (D : Dissection N)
+    {j : Fin N} {x : ah} (hx : x ∈ (D.tile j).carrier) :
     ∀ i, i ≠ j → x ∉ interior (D.tile i).carrier := by
   intro i hij hi
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp isOpen_interior x hi
@@ -2833,16 +2833,16 @@ theorem Dissection.carrier_point_not_interior {N : ℕ} (D : Dissection N)
         rw [htdef]; field_simp
       rw [h2]; linarith
     exact Set.disjoint_left.mp (D.interiors_disjoint hij) hz₃ hz₂
-theorem Dissection.edge_point_not_interior {N : ℕ} (D : Dissection N)
-    {j : Fin N} {k : Fin 3} {x : Plane} (hx : x ∈ (D.tile j).edge k) :
+theorem Dissection.vk {N : ℕ} (D : Dissection N)
+    {j : Fin N} {k : Fin 3} {x : ah} (hx : x ∈ (D.tile j).edge k) :
     ∀ i, x ∉ interior (D.tile i).carrier := by
   intro i hi
   by_cases hij : i = j
   · subst hij
     have hz := (D.tile i).coord_eq_zero_of_mem_edge k hx
     exact absurd hz (ne_of_gt ((D.tile i).interior_coord_pos hi (k + 2)))
-  · exact D.carrier_point_not_interior ((D.tile j).edge_subset_carrier k hx) i hij hi
-theorem openSegment_two_sided {u₁ u₂ x : Plane} (hx : x ∈ openSegment ℝ u₁ u₂) :
+  · exact D.qh ((D.tile j).edge_subset_carrier k hx) i hij hi
+theorem xo {u₁ u₂ x : ah} (hx : x ∈ openSegment ℝ u₁ u₂) :
     ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, |ε| < ε₀ → x + ε • (u₂ - u₁) ∈ openSegment ℝ u₁ u₂ := by
   rw [openSegment_eq_image' ℝ u₁ u₂] at hx
   obtain ⟨t, ht, rfl⟩ := hx
@@ -2858,13 +2858,13 @@ theorem openSegment_two_sided {u₁ u₂ x : Plane} (hx : x ∈ openSegment ℝ 
   · show u₁ + (t + ε) • (u₂ - u₁) = u₁ + t • (u₂ - u₁) + ε • (u₂ - u₁)
     rw [add_smul]
     abel
-theorem Tri.edge_on_line (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
-    {x : Plane} {m : Fin 3}
+theorem Tri.edge_on_line (T : Tri) (f : ah →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0)
+    {x : ah} {m : Fin 3}
     (hm : T.basis.coord m x = 0) (ho : ∀ j, j ≠ m → 0 < T.basis.coord j x)
-    (hfx : f x = c) {w : Plane} (hw0 : w ≠ 0) (hfw : f w = 0)
-    (hcross : cross (T.leftDir (m + 1)) w = 0) :
+    (hfx : f x = c) {w : ah} (hw0 : w ≠ 0) (hfw : f w = 0)
+    (hcross : aj (T.leftDir (m + 1)) w = 0) :
     f (T.pts (m + 1)) = c ∧ f (T.pts (m + 2)) = c ∧ f (T.pts m) ≠ c := by
-  obtain ⟨τ, hτ⟩ := parallel_of_cross_eq_zero (T.leftDir_ne_zero (m + 1)) hcross
+  obtain ⟨τ, hτ⟩ := fj (T.leftDir_ne_zero (m + 1)) hcross
   have hτne : τ ≠ 0 := by
     rintro rfl
     rw [zero_smul] at hτ
@@ -2903,38 +2903,38 @@ theorem Tri.edge_on_line (T : Tri) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f
     · exact hfm
     · exact hfP
     · exact hfQ
-  exact two_vertices_on_line T f c hf hall
+  exact mh T f c hf hall
 open Classical in
-noncomputable def Dissection.lineChain {N : ℕ} (D : Dissection N)
-    (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) : Finset (Fin N × Fin 3) :=
+noncomputable def Dissection.db {N : ℕ} (D : Dissection N)
+    (f : ah →ₗ[ℝ] ℝ) (c : ℝ) : Finset (Fin N × Fin 3) :=
   Finset.univ.filter fun e =>
     f ((D.tile e.1).pts e.2) = c ∧ f ((D.tile e.1).pts (e.2 + 1)) = c
       ∧ ∀ i, f ((D.tile e.1).pts i) ≤ c
-theorem Dissection.mem_lineChain {N : ℕ} {D : Dissection N} {f : Plane →ₗ[ℝ] ℝ} {c : ℝ}
+theorem Dissection.dl {N : ℕ} {D : Dissection N} {f : ah →ₗ[ℝ] ℝ} {c : ℝ}
     {e : Fin N × Fin 3} :
-    e ∈ D.lineChain f c ↔
+    e ∈ D.db f c ↔
       f ((D.tile e.1).pts e.2) = c ∧ f ((D.tile e.1).pts (e.2 + 1)) = c
         ∧ ∀ i, f ((D.tile e.1).pts i) ≤ c := by
   classical
-  simp [Dissection.lineChain]
-theorem Dissection.lineChain_edge_subset {N : ℕ} (D : Dissection N)
-    {f : Plane →ₗ[ℝ] ℝ} {c : ℝ} {e : Fin N × Fin 3} (he : e ∈ D.lineChain f c) :
+  simp [Dissection.db]
+theorem Dissection.kt {N : ℕ} (D : Dissection N)
+    {f : ah →ₗ[ℝ] ℝ} {c : ℝ} {e : Fin N × Fin 3} (he : e ∈ D.db f c) :
     ∀ y ∈ (D.tile e.1).edge e.2, f y = c := by
-  obtain ⟨h1, h2, -⟩ := Dissection.mem_lineChain.mp he
+  obtain ⟨h1, h2, -⟩ := Dissection.dl.mp he
   intro y hy
   rw [Tri.edge] at hy
   obtain ⟨a, b, ha, hb, hab, hcomb⟩ := hy
   rw [← hcomb, map_add, map_smul, map_smul, smul_eq_mul, smul_eq_mul, h1, h2,
     ← add_mul, hab, one_mul]
-theorem Dissection.wall_cover {N : ℕ} (D : Dissection N)
-    (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0) {u₁ u₂ : Plane} (hu : u₁ ≠ u₂)
+theorem Dissection.ajx {N : ℕ} (D : Dissection N)
+    (f : ah →ₗ[ℝ] ℝ) (c : ℝ) (hf : f ≠ 0) {u₁ u₂ : ah} (hu : u₁ ≠ u₂)
     (hS : segment ℝ u₁ u₂ ⊆ {y | f y = c})
     (hint : openSegment ℝ u₁ u₂ ⊆ interior D.target.carrier)
     (hwall : ∀ y ∈ openSegment ℝ u₁ u₂, ∀ i, y ∉ interior (D.tile i).carrier)
-    {x : Plane} (hx : x ∈ openSegment ℝ u₁ u₂) (hxv : x ∉ D.vertexSet) :
-    ∃ e ∈ D.lineChain f c, x ∈ (D.tile e.1).edge e.2 := by
+    {x : ah} (hx : x ∈ openSegment ℝ u₁ u₂) (hxv : x ∉ D.bw) :
+    ∃ e ∈ D.db f c, x ∈ (D.tile e.1).edge e.2 := by
   classical
-  have hnv := D.notMem_vertexSet hxv
+  have hnv := D.gg hxv
   have hxint : x ∈ interior D.target.carrier := hint hx
   have hxtar : x ∈ D.target.carrier := interior_subset hxint
   have hfx : f x = c := hS (openSegment_subset_segment ℝ u₁ u₂ hx)
@@ -2952,12 +2952,12 @@ theorem Dissection.wall_cover {N : ℕ} (D : Dissection N)
     exact absurd (mem_interior.mpr ⟨Metric.ball x r, hsub', Metric.isOpen_ball,
       Metric.mem_ball_self hr⟩) (hwall x hx j₀)
   ·
-    have hcr : cross ((D.tile j₀).leftDir (m₀ + 1)) (u₂ - u₁) = 0 := by
+    have hcr : aj ((D.tile j₀).leftDir (m₀ + 1)) (u₂ - u₁) = 0 := by
       by_contra hc
-      obtain ⟨ε₀, hε₀, hmove⟩ := openSegment_two_sided hx
+      obtain ⟨ε₀, hε₀, hmove⟩ := xo hx
       rcases lt_or_gt_of_ne hc with hneg' | hpos'
-      · have hpos'' : 0 < cross ((D.tile j₀).leftDir (m₀ + 1)) (-(u₂ - u₁)) := by
-          rw [← neg_one_smul ℝ (u₂ - u₁), cross_smul_right]
+      · have hpos'' : 0 < aj ((D.tile j₀).leftDir (m₀ + 1)) (-(u₂ - u₁)) := by
+          rw [← neg_one_smul ℝ (u₂ - u₁), bq]
           linarith
         obtain ⟨ε₁, hε₁, hpush⟩ := (D.tile j₀).mem_interior_of_cross_pos hm₀ ho₀ hpos''
         set ε := min ε₀ ε₁ / 2 with hεdef
@@ -3008,7 +3008,7 @@ theorem Dissection.wall_cover {N : ℕ} (D : Dissection N)
     have h3 : ∀ i m : Fin 3, i = m ∨ i = m + 1 ∨ i = m + 2 := by decide
     rcases lt_or_gt_of_ne hfm with hlt | hgt
     · refine ⟨(j₀, m₀ + 1), ?_, hxe⟩
-      rw [Dissection.mem_lineChain]
+      rw [Dissection.dl]
       refine ⟨hfP, by rw [hidx m₀]; exact hfQ, ?_⟩
       intro i
       rcases h3 i m₀ with rfl | rfl | rfl
@@ -3019,16 +3019,16 @@ theorem Dissection.wall_cover {N : ℕ} (D : Dissection N)
       have hN := D.pos
       obtain ⟨R, hR, hRt'⟩ := Metric.isOpen_iff.mp isOpen_interior x hxint
       have hRt : Metric.ball x R ⊆ D.target.carrier := hRt'.trans interior_subset
-      obtain ⟨j₁, hne, hOn⟩ := D.second_tile_at_edge_point hN hnv hR hRt ⟨m₀, hm₀, ho₀⟩
+      obtain ⟨j₁, hne, hOn⟩ := D.qo hN hnv hR hRt ⟨m₀, hm₀, ho₀⟩
       obtain ⟨m₁, hm₁, ho₁⟩ := hOn
-      obtain ⟨c₀, hc₀neg, hc₀⟩ := D.leftDir_antiparallel (Ne.symm hne) hm₀ ho₀ hm₁ ho₁
-      have hcr₁ : cross ((D.tile j₁).leftDir (m₁ + 1)) (u₂ - u₁) = 0 := by
-        rw [hc₀, cross_smul_left, hcr, mul_zero]
+      obtain ⟨c₀, hc₀neg, hc₀⟩ := D.fk (Ne.symm hne) hm₀ ho₀ hm₁ ho₁
+      have hcr₁ : aj ((D.tile j₁).leftDir (m₁ + 1)) (u₂ - u₁) = 0 := by
+        rw [hc₀, dh, hcr, mul_zero]
       obtain ⟨hfP₁, hfQ₁, hfm₁⟩ := (D.tile j₁).edge_on_line f c hf hm₁ ho₁ hfx hw0 hfw hcr₁
       have hxe₁ : x ∈ (D.tile j₁).edge (m₁ + 1) := (D.tile j₁).mem_edge_of_coord_zero hm₁ ho₁
       rcases lt_or_gt_of_ne hfm₁ with hlt₁ | hgt₁
       · refine ⟨(j₁, m₁ + 1), ?_, hxe₁⟩
-        rw [Dissection.mem_lineChain]
+        rw [Dissection.dl]
         refine ⟨hfP₁, by rw [hidx m₁]; exact hfQ₁, ?_⟩
         intro i
         rcases h3 i m₁ with rfl | rfl | rfl
@@ -3055,8 +3055,8 @@ theorem Dissection.wall_cover {N : ℕ} (D : Dissection N)
           · linarith [hfQ₁.le, hfQ₁.ge]
         have hfx' : (-f) x = -c := by
           simp only [LinearMap.neg_apply, hfx]
-        have hf' : (-f : Plane →ₗ[ℝ] ℝ) ≠ 0 := fun h => hf (neg_eq_zero.mp h)
-        exact D.no_second_tile_same_side (Ne.symm hne) (-f) (-c) hf' hle₀ hle₁ hfx'
+        have hf' : (-f : ah →ₗ[ℝ] ℝ) ≠ 0 := fun h => hf (neg_eq_zero.mp h)
+        exact D.js (Ne.symm hne) (-f) (-c) hf' hle₀ hle₁ hfx'
           hm₀ ho₀ hm₁ ho₁
   · rw [(D.tile j₀).carrier_eq_nonneg_coord] at hj₀
     exact absurd (hj₀ m₀) (not_le.mpr hneg)
@@ -3065,43 +3065,43 @@ end
 section
 namespace Erdos634.DissectionMap
 open Erdos634.Geometry
-noncomputable def mapTri (e : Plane ≃ᵃ[ℝ] Plane) (T : Tri) : Tri where
+noncomputable def qj (e : ah ≃ᵃ[ℝ] ah) (T : Tri) : Tri where
   pts := e ∘ T.pts
   indep := T.indep.map' e.toAffineMap e.injective
-theorem mapTri_carrier (e : Plane ≃ᵃ[ℝ] Plane) (T : Tri) :
-    (mapTri e T).carrier = e '' T.carrier := by
-  simp only [mapTri, Tri.carrier]
+theorem zz (e : ah ≃ᵃ[ℝ] ah) (T : Tri) :
+    (qj e T).carrier = e '' T.carrier := by
+  simp only [qj, Tri.carrier]
   rw [Set.range_comp]
   exact (AffineMap.image_convexHull (𝕜 := ℝ) e.toAffineMap (Set.range T.pts)).symm
-noncomputable def mapDissection {N : ℕ} (e : Plane ≃ᵃ[ℝ] Plane) (D : Dissection N) :
+noncomputable def tz {N : ℕ} (e : ah ≃ᵃ[ℝ] ah) (D : Dissection N) :
     Dissection N where
-  target := mapTri e D.target
-  tile := fun i => mapTri e (D.tile i)
+  target := qj e D.target
+  tile := fun i => qj e (D.tile i)
   covers := by
-    simp only [mapTri_carrier]
+    simp only [zz]
     rw [← Set.image_iUnion, D.covers]
   interiors_disjoint := by
     intro i j hij
     have h := D.interiors_disjoint hij
     have hcont : Continuous e := AffineEquiv.continuous_of_finiteDimensional e
     have hcont' : Continuous e.symm := AffineEquiv.continuous_of_finiteDimensional e.symm
-    let eh : Plane ≃ₜ Plane := ⟨e.toEquiv, hcont, hcont'⟩
-    have himg : ∀ S : Set Plane, interior (e '' S) = e '' interior S := by
+    let eh : ah ≃ₜ ah := ⟨e.toEquiv, hcont, hcont'⟩
+    have himg : ∀ S : Set ah, interior (e '' S) = e '' interior S := by
       intro S
       exact (eh.image_interior S).symm
-    simp only [mapTri_carrier, himg]
+    simp only [zz, himg]
     exact (Set.disjoint_image_iff e.injective).mpr h
-theorem mapDissection_target {N : ℕ} (e : Plane ≃ᵃ[ℝ] Plane) (D : Dissection N) :
-    (mapDissection e D).target = mapTri e D.target := rfl
-theorem mapDissection_tile {N : ℕ} (e : Plane ≃ᵃ[ℝ] Plane) (D : Dissection N) (i : Fin N) :
-    (mapDissection e D).tile i = mapTri e (D.tile i) := rfl
+theorem aaa {N : ℕ} (e : ah ≃ᵃ[ℝ] ah) (D : Dissection N) :
+    (tz e D).target = qj e D.target := rfl
+theorem abn {N : ℕ} (e : ah ≃ᵃ[ℝ] ah) (D : Dissection N) (i : Fin N) :
+    (tz e D).tile i = qj e (D.tile i) := rfl
 end Erdos634.DissectionMap
 end
 section
 namespace Erdos634.SssCongruent
 open Erdos634.Geometry RealInnerProductSpace
-noncomputable def ev (T : Tri) : Fin 2 → Plane := ![T.pts 1 - T.pts 0, T.pts 2 - T.pts 0]
-theorem ev_indep (T : Tri) : LinearIndependent ℝ (ev T) := by
+noncomputable def ev (T : Tri) : Fin 2 → ah := ![T.pts 1 - T.pts 0, T.pts 2 - T.pts 0]
+theorem amn (T : Tri) : LinearIndependent ℝ (ev T) := by
   rw [ev, LinearIndependent.pair_iff]
   intro s t hst
   have haff := affineIndependent_iff.mp T.indep Finset.univ ![-s - t, s, t]
@@ -3119,11 +3119,11 @@ theorem ev_indep (T : Tri) : LinearIndependent ℝ (ev T) := by
   have h2 := hz 2 (Finset.mem_univ _)
   simp only [Matrix.cons_val_one, Matrix.head_cons, Matrix.cons_val_two, Matrix.tail_cons] at h1 h2
   exact ⟨h1, h2⟩
-noncomputable def evBasis (T : Tri) : Module.Basis (Fin 2) ℝ Plane :=
-  basisOfLinearIndependentOfCardEqFinrank (ev_indep T) (by simp)
-@[simp] theorem evBasis_apply (T : Tri) (i : Fin 2) : evBasis T i = ev T i := by
-  simp [evBasis, coe_basisOfLinearIndependentOfCardEqFinrank]
-theorem inner_ev_eq {T U : Tri} (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j))
+noncomputable def gp (T : Tri) : Module.Basis (Fin 2) ℝ ah :=
+  basisOfLinearIndependentOfCardEqFinrank (amn T) (by simp)
+@[simp] theorem evBasis_apply (T : Tri) (i : Fin 2) : gp T i = ev T i := by
+  simp [gp, coe_basisOfLinearIndependentOfCardEqFinrank]
+theorem aig {T U : Tri} (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j))
     (i j : Fin 2) : ⟪ev T i, ev T j⟫ = ⟪ev U i, ev U j⟫ := by
   have hnorm : ∀ (V : Tri) (a b : Fin 3), ‖V.pts a - V.pts b‖ = dist (V.pts a) (V.pts b) :=
     fun V a b => (dist_eq_norm _ _).symm
@@ -3141,117 +3141,117 @@ theorem inner_ev_eq {T U : Tri} (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (
     have heb : ev V b = V.pts b.succ - V.pts 0 := by fin_cases b <;> simp [ev]
     rw [hea, heb, hnorm, hnorm, hnorm]
   rw [key T, key U, hd, hd, hd]
-noncomputable def evMap (T U : Tri) : Plane →ₗ[ℝ] Plane := (evBasis T).constr ℝ (ev U)
-theorem evMap_basis (T U : Tri) (i : Fin 2) : evMap T U (ev T i) = ev U i := by
-  rw [evMap, ← evBasis_apply T i, Module.Basis.constr_basis]
-theorem expand (T : Tri) (x : Plane) :
-    x = (evBasis T).repr x 0 • ev T 0 + (evBasis T).repr x 1 • ev T 1 := by
-  conv_lhs => rw [← (evBasis T).sum_repr x]
+noncomputable def aal (T U : Tri) : ah →ₗ[ℝ] ah := (gp T).constr ℝ (ev U)
+theorem md (T U : Tri) (i : Fin 2) : aal T U (ev T i) = ev U i := by
+  rw [aal, ← evBasis_apply T i, Module.Basis.constr_basis]
+theorem ajg (T : Tri) (x : ah) :
+    x = (gp T).repr x 0 • ev T 0 + (gp T).repr x 1 • ev T 1 := by
+  conv_lhs => rw [← (gp T).sum_repr x]
   rw [Fin.sum_univ_two, evBasis_apply, evBasis_apply]
-theorem evMap_expand (T U : Tri) (x : Plane) :
-    evMap T U x = (evBasis T).repr x 0 • ev U 0 + (evBasis T).repr x 1 • ev U 1 := by
-  conv_lhs => rw [expand T x]
-  rw [map_add, map_smul, map_smul, evMap_basis, evMap_basis]
-theorem evMap_inner {T U : Tri} (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j))
-    (x y : Plane) : ⟪evMap T U x, evMap T U y⟫ = ⟪x, y⟫ := by
-  conv_lhs => rw [evMap_expand, evMap_expand]
-  conv_rhs => rw [expand T x, expand T y]
+theorem acd (T U : Tri) (x : ah) :
+    aal T U x = (gp T).repr x 0 • ev U 0 + (gp T).repr x 1 • ev U 1 := by
+  conv_lhs => rw [ajg T x]
+  rw [map_add, map_smul, map_smul, md, md]
+theorem aih {T U : Tri} (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j))
+    (x y : ah) : ⟪aal T U x, aal T U y⟫ = ⟪x, y⟫ := by
+  conv_lhs => rw [acd, acd]
+  conv_rhs => rw [ajg T x, ajg T y]
   simp only [inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right,
-    ← inner_ev_eq hd]
-noncomputable def evEquiv (T U : Tri) : Plane ≃ₗ[ℝ] Plane :=
-  (evBasis T).equiv (evBasis U) (Equiv.refl (Fin 2))
-theorem evEquiv_eq (T U : Tri) (x : Plane) : evEquiv T U x = evMap T U x := by
-  have hb : ∀ i, (evEquiv T U).toLinearMap (evBasis T i) = evMap T U (evBasis T i) := by
+    ← aig hd]
+noncomputable def acf (T U : Tri) : ah ≃ₗ[ℝ] ah :=
+  (gp T).equiv (gp U) (Equiv.refl (Fin 2))
+theorem aaw (T U : Tri) (x : ah) : acf T U x = aal T U x := by
+  have hb : ∀ i, (acf T U).toLinearMap (gp T i) = aal T U (gp T i) := by
     intro i
-    show evEquiv T U (evBasis T i) = evMap T U (evBasis T i)
-    rw [evEquiv, Module.Basis.equiv_apply]
-    simp only [Equiv.refl_apply, evBasis_apply, evMap_basis]
-  exact congrFun (congrArg DFunLike.coe ((evBasis T).ext hb)) x
-noncomputable def evIso {T U : Tri}
-    (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j)) : Plane ≃ₗᵢ[ℝ] Plane :=
-  (evEquiv T U).isometryOfInner (by
+    show acf T U (gp T i) = aal T U (gp T i)
+    rw [acf, Module.Basis.equiv_apply]
+    simp only [Equiv.refl_apply, evBasis_apply, md]
+  exact congrFun (congrArg DFunLike.coe ((gp T).ext hb)) x
+noncomputable def akd {T U : Tri}
+    (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j)) : ah ≃ₗᵢ[ℝ] ah :=
+  (acf T U).isometryOfInner (by
     intro x y
-    rw [evEquiv_eq, evEquiv_eq]
-    exact evMap_inner hd x y)
+    rw [aaw, aaw]
+    exact aih hd x y)
 @[simp] theorem evIso_apply {T U : Tri}
-    (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j)) (x : Plane) :
-    evIso hd x = evMap T U x := by
-  rw [evIso, LinearEquiv.coe_isometryOfInner, evEquiv_eq]
-noncomputable def sssIso {T U : Tri}
-    (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j)) : Plane ≃ᵢ Plane :=
-  ((IsometryEquiv.addRight (-T.pts 0)).trans (evIso hd).toIsometryEquiv).trans
+    (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j)) (x : ah) :
+    akd hd x = aal T U x := by
+  rw [akd, LinearEquiv.coe_isometryOfInner, aaw]
+noncomputable def ajf {T U : Tri}
+    (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j)) : ah ≃ᵢ ah :=
+  ((IsometryEquiv.addRight (-T.pts 0)).trans (akd hd).toIsometryEquiv).trans
     (IsometryEquiv.addRight (U.pts 0))
-theorem sssIso_apply {T U : Tri}
-    (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j)) (x : Plane) :
-    sssIso hd x = evMap T U (x + -T.pts 0) + U.pts 0 := by
-  show evIso hd (x + -T.pts 0) + U.pts 0 = _
+theorem vy {T U : Tri}
+    (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j)) (x : ah) :
+    ajf hd x = aal T U (x + -T.pts 0) + U.pts 0 := by
+  show akd hd (x + -T.pts 0) + U.pts 0 = _
   rw [evIso_apply]
-theorem congruent_of_dist {T U : Tri}
+theorem acg {T U : Tri}
     (hd : ∀ i j, dist (T.pts i) (T.pts j) = dist (U.pts i) (U.pts j)) : T.Congruent U := by
-  refine ⟨sssIso hd, Equiv.refl _, ?_⟩
+  refine ⟨ajf hd, Equiv.refl _, ?_⟩
   have htri : ∀ y : Fin 3, y = 0 ∨ y = 1 ∨ y = 2 := by decide
   intro k
-  show sssIso hd (T.pts k) = U.pts k
+  show ajf hd (T.pts k) = U.pts k
   rcases htri k with rfl | rfl | rfl
-  · rw [sssIso_apply]
-    have h0 : T.pts 0 + -T.pts 0 = (0 : Plane) := by abel
+  · rw [vy]
+    have h0 : T.pts 0 + -T.pts 0 = (0 : ah) := by abel
     rw [h0, map_zero, zero_add]
-  · rw [sssIso_apply]
+  · rw [vy]
     have h1 : T.pts 1 + -T.pts 0 = ev T 0 := by simp [ev]; abel
-    rw [h1, evMap_basis]
+    rw [h1, md]
     show U.pts 1 - U.pts 0 + U.pts 0 = U.pts 1
     abel
-  · rw [sssIso_apply]
+  · rw [vy]
     have h2 : T.pts 2 + -T.pts 0 = ev T 1 := by simp [ev]; abel
-    rw [h2, evMap_basis]
+    rw [h2, md]
     show U.pts 2 - U.pts 0 + U.pts 0 = U.pts 2
     abel
 end Erdos634.SssCongruent
 end
 section
 open Erdos634.Geometry Erdos634.CertCoord Erdos634.DissectionMap Erdos634.AreaDet
-theorem edgeMap_mapTri (e : Plane ≃ᵃ[ℝ] Plane) (T : Tri) :
-    edgeMap (mapTri e T) = (e.linear : Plane →ₗ[ℝ] Plane).comp (edgeMap T) := by
+theorem afd (e : ah ≃ᵃ[ℝ] ah) (T : Tri) :
+    gf (qj e T) = (e.linear : ah →ₗ[ℝ] ah).comp (gf T) := by
   apply pb.ext
   intro i
-  rw [LinearMap.comp_apply, edgeMap_basis, edgeMap_basis]
+  rw [LinearMap.comp_apply, ju, ju]
   show e (T.pts i.succ) - e (T.pts 0) = e.linear (T.pts i.succ - T.pts 0)
   rw [← vsub_eq_sub, ← vsub_eq_sub]
   exact (AffineMap.linearMap_vsub e.toAffineMap _ _).symm
-theorem detTri_mapTri (e : Plane ≃ᵃ[ℝ] Plane) (T : Tri) :
-    detTri (mapTri e T) = LinearMap.det (e.linear : Plane →ₗ[ℝ] Plane) * detTri T := by
-  rw [detTri, edgeMap_mapTri, LinearMap.det_comp, detTri]
+theorem aaj (e : ah ≃ᵃ[ℝ] ah) (T : Tri) :
+    ug (qj e T) = LinearMap.det (e.linear : ah →ₗ[ℝ] ah) * ug T := by
+  rw [ug, afd, LinearMap.det_comp, ug]
 end
 section
 namespace Erdos634.Geometry
 open EuclideanGeometry
-theorem angle_of_sss {p q r p' q' r' : Plane}
+theorem acv {p q r p' q' r' : ah}
     (hpq : dist p q = dist p' q') (hqr : dist q r = dist q' r') (hpr : dist p r = dist p' r')
     (hp : p ≠ q) (hr : r ≠ q) :
-    EuclideanGeometry.angle (V := Plane) p q r = EuclideanGeometry.angle (V := Plane) p' q' r' := by
+    EuclideanGeometry.angle (V := ah) p q r = EuclideanGeometry.angle (V := ah) p' q' r' := by
   have hd1 : (0:ℝ) < dist p q := dist_pos.mpr hp
   have hd2 : (0:ℝ) < dist r q := dist_pos.mpr hr
-  have law1 := EuclideanGeometry.law_cos (V := Plane) p q r
-  have law2 := EuclideanGeometry.law_cos (V := Plane) p' q' r'
+  have law1 := EuclideanGeometry.law_cos (V := ah) p q r
+  have law2 := EuclideanGeometry.law_cos (V := ah) p' q' r'
   have hqr'' : dist r q = dist r' q' := by rw [dist_comm r q, dist_comm r' q']; exact hqr
-  have hcos : Real.cos (EuclideanGeometry.angle (V := Plane) p q r)
-      = Real.cos (EuclideanGeometry.angle (V := Plane) p' q' r') := by
+  have hcos : Real.cos (EuclideanGeometry.angle (V := ah) p q r)
+      = Real.cos (EuclideanGeometry.angle (V := ah) p' q' r') := by
     rw [← hpq, ← hqr'', ← hpr] at law2
     have h2d : (0:ℝ) < 2 * dist p q * dist r q := by positivity
-    have hmul : 2 * dist p q * dist r q * Real.cos (EuclideanGeometry.angle (V := Plane) p q r)
-        = 2 * dist p q * dist r q * Real.cos (EuclideanGeometry.angle (V := Plane) p' q' r') := by
+    have hmul : 2 * dist p q * dist r q * Real.cos (EuclideanGeometry.angle (V := ah) p q r)
+        = 2 * dist p q * dist r q * Real.cos (EuclideanGeometry.angle (V := ah) p' q' r') := by
       nlinarith [law1, law2]
     exact mul_left_cancel₀ (ne_of_gt h2d) hmul
-  have hmem1 : EuclideanGeometry.angle (V := Plane) p q r ∈ Set.Icc 0 Real.pi :=
+  have hmem1 : EuclideanGeometry.angle (V := ah) p q r ∈ Set.Icc 0 Real.pi :=
     ⟨EuclideanGeometry.angle_nonneg _ _ _, EuclideanGeometry.angle_le_pi _ _ _⟩
-  have hmem2 : EuclideanGeometry.angle (V := Plane) p' q' r' ∈ Set.Icc 0 Real.pi :=
+  have hmem2 : EuclideanGeometry.angle (V := ah) p' q' r' ∈ Set.Icc 0 Real.pi :=
     ⟨EuclideanGeometry.angle_nonneg _ _ _, EuclideanGeometry.angle_le_pi _ _ _⟩
   exact Real.injOn_cos hmem1 hmem2 hcos
-theorem fin3_cases (a k : Fin 3) (h : a ≠ k) : a = k + 1 ∨ a = k + 2 := by
+theorem abg (a k : Fin 3) (h : a ≠ k) : a = k + 1 ∨ a = k + 2 := by
   fin_cases a <;> fin_cases k <;> simp_all <;> decide
-theorem congruent_corner_angles {T U : Tri} (h : T.Congruent U) (j : Fin 3) :
-    ∃ k : Fin 3, cornerAngle (U.pts (j + 1)) (U.pts j) (U.pts (j + 2))
-      = cornerAngle (T.pts (k + 1)) (T.pts k) (T.pts (k + 2)) := by
+theorem jz {T U : Tri} (h : T.Congruent U) (j : Fin 3) :
+    ∃ k : Fin 3, ak (U.pts (j + 1)) (U.pts j) (U.pts (j + 2))
+      = ak (T.pts (k + 1)) (T.pts k) (T.pts (k + 2)) := by
   obtain ⟨σ, hd⟩ := h.dist_eq
   set k := σ.symm j with hk
   have hσk : σ k = j := by rw [hk]; simp
@@ -3274,36 +3274,36 @@ theorem congruent_corner_angles {T U : Tri} (h : T.Congruent U) (j : Fin 3) :
     have := U.indep.injective hh
     have hne : j + 2 ≠ j := by fin_cases j <;> decide
     exact hne this
-  rcases fin3_cases (σ (k+1)) j h1 with hc1 | hc1
+  rcases abg (σ (k+1)) j h1 with hc1 | hc1
   ·
     have hc2 : σ (k + 2) = j + 2 := by
-      rcases fin3_cases (σ (k+2)) j h2 with hx | hx
+      rcases abg (σ (k+2)) j h2 with hx | hx
       · exfalso; exact hne12 (by rw [hc1, hx])
       · exact hx
     have ptj : U.pts j = U.pts (σ k) := by rw [hσk]
     have pt1 : U.pts (j + 1) = U.pts (σ (k + 1)) := by rw [hc1]
     have pt2 : U.pts (j + 2) = U.pts (σ (k + 2)) := by rw [hc2]
-    refine angle_of_sss ?_ ?_ ?_ hUne1 hUne2
+    refine acv ?_ ?_ ?_ hUne1 hUne2
     · rw [pt1, ptj]; exact (hd (k+1) k).symm
     · rw [ptj, pt2]; exact (hd k (k+2)).symm
     · rw [pt1, pt2]; exact (hd (k+1) (k+2)).symm
   ·
     have hc2 : σ (k + 2) = j + 1 := by
-      rcases fin3_cases (σ (k+2)) j h2 with hx | hx
+      rcases abg (σ (k+2)) j h2 with hx | hx
       · exact hx
       · exfalso; exact hne12 (by rw [hc1, hx])
-    have hcomm : cornerAngle (U.pts (j + 1)) (U.pts j) (U.pts (j + 2))
-        = cornerAngle (U.pts (j + 2)) (U.pts j) (U.pts (j + 1)) :=
-      EuclideanGeometry.angle_comm (V := Plane) _ _ _
+    have hcomm : ak (U.pts (j + 1)) (U.pts j) (U.pts (j + 2))
+        = ak (U.pts (j + 2)) (U.pts j) (U.pts (j + 1)) :=
+      EuclideanGeometry.angle_comm (V := ah) _ _ _
     rw [hcomm]
     have ptj : U.pts j = U.pts (σ k) := by rw [hσk]
     have pt1 : U.pts (j + 2) = U.pts (σ (k + 1)) := by rw [hc1]
     have pt2 : U.pts (j + 1) = U.pts (σ (k + 2)) := by rw [hc2]
-    refine angle_of_sss ?_ ?_ ?_ hUne2 hUne1
+    refine acv ?_ ?_ ?_ hUne2 hUne1
     · rw [pt1, ptj]; exact (hd (k+1) k).symm
     · rw [ptj, pt2]; exact (hd k (k+2)).symm
     · rw [pt1, pt2]; exact (hd (k+1) (k+2)).symm
-theorem congruent_edge_lengths {T U : Tri} (h : T.Congruent U) (j j' : Fin 3) (hjj : j ≠ j') :
+theorem wk {T U : Tri} (h : T.Congruent U) (j j' : Fin 3) (hjj : j ≠ j') :
     ∃ i i' : Fin 3, i ≠ i' ∧ dist (U.pts j) (U.pts j') = dist (T.pts i) (T.pts i') := by
   obtain ⟨σ, hd⟩ := h.dist_eq
   refine ⟨σ.symm j, σ.symm j', fun hh => hjj (σ.symm.injective hh), ?_⟩
@@ -3314,9 +3314,9 @@ end
 section
 namespace Erdos634.PinPlumbing
 open Erdos634.Geometry
-theorem localAngle_cases (T : Tri) (p : Plane) :
+theorem kv (T : Tri) (p : ah) :
     (∃ j : Fin 3, p = T.pts j ∧
-        T.localAngle p = cornerAngle (T.pts (j + 1)) (T.pts j) (T.pts (j + 2))) ∨
+        T.localAngle p = ak (T.pts (j + 1)) (T.pts j) (T.pts (j + 2))) ∨
     T.localAngle p = 2 * Real.pi ∨ T.localAngle p = Real.pi ∨ T.localAngle p = 0 := by
   classical
   by_cases h : ∃ j, p = T.pts j
@@ -3335,14 +3335,14 @@ end
 section
 namespace Erdos634.VertexFigureReal
 open Erdos634.Geometry Finset
-theorem interior_localAngle_mem {N : ℕ} (D : Dissection N) (α β γ : ℝ)
+theorem uw {N : ℕ} (D : Dissection N) (α β γ : ℝ)
     (hcorners : ∀ (i : Fin N) (j : Fin 3),
-      cornerAngle ((D.tile i).pts (j + 1)) ((D.tile i).pts j) ((D.tile i).pts (j + 2))
+      ak ((D.tile i).pts (j + 1)) ((D.tile i).pts j) ((D.tile i).pts (j + 2))
         ∈ ({α, β, γ} : Finset ℝ))
-    (v : Plane) (i : Fin N) :
+    (v : ah) (i : Fin N) :
     (D.tile i).localAngle v ∈ ({α, β, γ, Real.pi, 2 * Real.pi, 0} : Finset ℝ) := by
   classical
-  rcases Erdos634.PinPlumbing.localAngle_cases (D.tile i) v with ⟨j, _, hval⟩ | h2 | hpi | h0
+  rcases Erdos634.PinPlumbing.kv (D.tile i) v with ⟨j, _, hval⟩ | h2 | hpi | h0
   · have := hcorners i j
     rw [hval]
     simp only [Finset.mem_insert, Finset.mem_singleton] at this ⊢
@@ -3355,7 +3355,7 @@ end
 section
 namespace Erdos634.TilePlacement
 open Erdos634.Geometry Finset
-theorem range_pts_eq (T : Tri) (j : Fin 3) :
+theorem ahk (T : Tri) (j : Fin 3) :
     Set.range T.pts = {T.pts (j + 1), T.pts j, T.pts (j + 2)} := by
   have hfin : ∀ a b : Fin 3, a = b ∨ a = b + 1 ∨ a = b + 2 := by decide
   have hfin' : ∀ i : Fin 3, i = j ∨ i = j + 1 ∨ i = j + 2 := fun i => hfin i j
@@ -3370,7 +3370,7 @@ theorem range_pts_eq (T : Tri) (j : Fin 3) :
     · exact ⟨j + 1, rfl⟩
     · exact ⟨j, rfl⟩
     · exact ⟨j + 2, rfl⟩
-theorem strict_triangle (T : Tri) (j : Fin 3) :
+theorem aen (T : Tri) (j : Fin 3) :
     dist (T.pts (j + 1)) (T.pts (j + 2))
       < dist (T.pts (j + 1)) (T.pts j) + dist (T.pts j) (T.pts (j + 2)) := by
   rcases lt_or_eq_of_le (dist_triangle (T.pts (j + 1)) (T.pts j) (T.pts (j + 2))) with h | h
@@ -3379,17 +3379,17 @@ theorem strict_triangle (T : Tri) (j : Fin 3) :
     have hw : Wbtw ℝ (T.pts (j + 1)) (T.pts j) (T.pts (j + 2)) :=
       dist_add_dist_eq_iff.mp h.symm
     have hcol : Collinear ℝ (Set.range T.pts) := by
-      rw [range_pts_eq T j]; exact hw.collinear
+      rw [ahk T j]; exact hw.collinear
     exact (affineIndependent_iff_not_collinear.mp T.indep) hcol
-noncomputable def sideOpp (T : Tri) (j : Fin 3) : ℝ := dist (T.pts (j + 1)) (T.pts (j + 2))
+noncomputable def acc (T : Tri) (j : Fin 3) : ℝ := dist (T.pts (j + 1)) (T.pts (j + 2))
 noncomputable def angleAt (T : Tri) (j : Fin 3) : ℝ :=
-  cornerAngle (T.pts (j + 1)) (T.pts j) (T.pts (j + 2))
-theorem strict_triangle_pts (T : Tri) (j : Fin 3) :
+  ak (T.pts (j + 1)) (T.pts j) (T.pts (j + 2))
+theorem nm (T : Tri) (j : Fin 3) :
     dist (T.pts j) (T.pts (j + 1))
       < dist (T.pts (j + 1)) (T.pts (j + 2)) + dist (T.pts j) (T.pts (j + 2)) := by
   have hsh1 : ∀ x : Fin 3, x + 2 + 1 = x := by decide
   have hsh2 : ∀ x : Fin 3, x + 2 + 2 = x + 1 := by decide
-  have h := strict_triangle T (j + 2)
+  have h := aen T (j + 2)
   rw [hsh1 j, hsh2 j] at h
   have e1 : dist (T.pts j) (T.pts (j + 2)) = dist (T.pts (j + 2)) (T.pts j) := dist_comm _ _
   have e2 : dist (T.pts (j + 1)) (T.pts (j + 2)) = dist (T.pts (j + 2)) (T.pts (j + 1)) :=
@@ -3403,22 +3403,22 @@ end
 section
 namespace Erdos634.MarchFlank
 open Erdos634.Geometry Erdos634.TilePlacement
-theorem cornerAngle_pos (T : Tri) (j : Fin 3) :
-    0 < cornerAngle (T.pts (j + 1)) (T.pts j) (T.pts (j + 2)) := by
+theorem mx (T : Tri) (j : Fin 3) :
+    0 < ak (T.pts (j + 1)) (T.pts j) (T.pts (j + 2)) := by
   rcases eq_or_lt_of_le (EuclideanGeometry.angle_nonneg
     (T.pts (j + 1)) (T.pts j) (T.pts (j + 2))) with h | h
   · exfalso
-    have hz : cornerAngle (T.pts (j + 1)) (T.pts j) (T.pts (j + 2)) = 0 := h.symm
-    rw [Erdos634.Geometry.cornerAngle] at hz
+    have hz : ak (T.pts (j + 1)) (T.pts j) (T.pts (j + 2)) = 0 := h.symm
+    rw [Erdos634.Geometry.ak] at hz
     have hdeg := EuclideanGeometry.dist_eq_abs_sub_dist_of_angle_eq_zero hz
-    have hstrict := strict_triangle_pts T j
+    have hstrict := nm T j
     rcases abs_cases (dist (T.pts (j + 1)) (T.pts j) - dist (T.pts (j + 2)) (T.pts j)) with
       ⟨he, _⟩ | ⟨he, _⟩
     · rw [he, dist_comm (T.pts (j + 1)) (T.pts j),
         dist_comm (T.pts (j + 2)) (T.pts j)] at hdeg
       linarith
     ·
-      have h2 := strict_triangle_pts T (j + 2)
+      have h2 := nm T (j + 2)
       have e1 : ∀ x : Fin 3, x + 2 + 1 = x := by decide
       have e2 : ∀ x : Fin 3, x + 2 + 2 = x + 1 := by decide
       rw [e1, e2] at h2
@@ -3433,17 +3433,17 @@ end
 section
 open Erdos634.Geometry
 namespace Erdos634.Geometry
-theorem Tri.Congruent.cornerAngle_perm {T U : Tri} (h : T.Congruent U) :
+theorem Tri.Congruent.vh {T U : Tri} (h : T.Congruent U) :
     ∃ σ : Equiv.Perm (Fin 3), ∀ k : Fin 3,
-      cornerAngle (U.pts (σ k + 1)) (U.pts (σ k)) (U.pts (σ k + 2))
-        = cornerAngle (T.pts (k + 1)) (T.pts k) (T.pts (k + 2)) := by
+      ak (U.pts (σ k + 1)) (U.pts (σ k)) (U.pts (σ k + 2))
+        = ak (T.pts (k + 1)) (T.pts k) (T.pts (k + 2)) := by
   obtain ⟨f, σ, hf⟩ := h
   refine ⟨σ, fun k => ?_⟩
-  have hmap : cornerAngle (U.pts (σ (k + 1))) (U.pts (σ k)) (U.pts (σ (k + 2)))
-      = cornerAngle (T.pts (k + 1)) (T.pts k) (T.pts (k + 2)) := by
+  have hmap : ak (U.pts (σ (k + 1))) (U.pts (σ k)) (U.pts (σ (k + 2)))
+      = ak (T.pts (k + 1)) (T.pts k) (T.pts (k + 2)) := by
     rw [← hf (k + 1), ← hf k, ← hf (k + 2)]
-    rw [Erdos634.Geometry.cornerAngle, Erdos634.Geometry.cornerAngle]
-    rw [show (f : Plane → Plane) = f.toRealAffineIsometryEquiv from
+    rw [Erdos634.Geometry.ak, Erdos634.Geometry.ak]
+    rw [show (f : ah → ah) = f.toRealAffineIsometryEquiv from
       (IsometryEquiv.coeFn_toRealAffineIsometryEquiv f).symm]
     exact f.toRealAffineIsometryEquiv.toAffineIsometry.angle_map _ _ _
   have hidx : ∀ x y z : Fin 3, x ≠ y → x ≠ z → y ≠ z →
@@ -3455,14 +3455,14 @@ theorem Tri.Congruent.cornerAngle_perm {T U : Tri} (h : T.Congruent U) :
       (fun he => h12 (σ.injective he)) with ⟨ha, hb⟩ | ⟨ha, hb⟩
   · rw [← ha, ← hb]; exact hmap
   · rw [← ha, ← hb]
-    rw [Erdos634.Geometry.cornerAngle, EuclideanGeometry.angle_comm]
+    rw [Erdos634.Geometry.ak, EuclideanGeometry.angle_comm]
     exact hmap
 end Erdos634.Geometry
 end
 section
 namespace Erdos634.Geometry.A1Pos
 open Set
-theorem not_subsingleton_of_mem_Ioo {a b c d y : ℝ} (hcd : c < d) (hy : y ∈ Ioo a b)
+theorem iw {a b c d y : ℝ} (hcd : c < d) (hy : y ∈ Ioo a b)
     (hy2 : y ∈ Icc c d) (hsub : (Icc a b ∩ Icc c d).Subsingleton) : False := by
   have hyin : y ∈ Icc a b ∩ Icc c d := ⟨Ioo_subset_Icc_self hy, hy2⟩
   rcases lt_or_eq_of_le hy2.2 with hyd | hyd
@@ -3485,38 +3485,38 @@ theorem not_subsingleton_of_mem_Ioo {a b c d y : ℝ} (hcd : c < d) (hy : y ∈ 
       · linarith [hy2.2]
     have := hsub hz hyin
     linarith
-theorem endpoint_of_subsingleton {a b c d y : ℝ} (hab : a < b) (hcd : c < d)
+theorem tq {a b c d y : ℝ} (hab : a < b) (hcd : c < d)
     (hsub : (Icc a b ∩ Icc c d).Subsingleton) (h1 : y ∈ Icc a b) (h2 : y ∈ Icc c d) :
     (y = a ∨ y = b) ∧ (y = c ∨ y = d) := by
   constructor
   · by_contra h
     push Not at h
-    exact not_subsingleton_of_mem_Ioo hcd
+    exact iw hcd
       ⟨lt_of_le_of_ne h1.1 (Ne.symm h.1), lt_of_le_of_ne h1.2 h.2⟩ h2 hsub
   · by_contra h
     push Not at h
     rw [inter_comm] at hsub
-    exact not_subsingleton_of_mem_Ioo hab
+    exact iw hab
       ⟨lt_of_le_of_ne h2.1 (Ne.symm h.1), lt_of_le_of_ne h2.2 h.2⟩ h1 hsub
 variable {ι Q : Type*}
-def chainUnion (S : Finset ι) (a b : ι → ℝ) : Set ℝ := ⋃ e ∈ S, Icc (a e) (b e)
-theorem isClosed_chainUnion (S : Finset ι) (a b : ι → ℝ) : IsClosed (chainUnion S a b) :=
+def bx (S : Finset ι) (a b : ι → ℝ) : Set ℝ := ⋃ e ∈ S, Icc (a e) (b e)
+theorem og (S : Finset ι) (a b : ι → ℝ) : IsClosed (bx S a b) :=
   S.finite_toSet.isClosed_biUnion fun _ _ => isClosed_Icc
-theorem isCompact_chainUnion (S : Finset ι) (a b : ι → ℝ) : IsCompact (chainUnion S a b) :=
+theorem zw (S : Finset ι) (a b : ι → ℝ) : IsCompact (bx S a b) :=
   S.finite_toSet.isCompact_biUnion fun _ _ => isCompact_Icc
 structure IsChain (S : Finset ι) (a b : ι → ℝ) (φ : ℝ → Q) : Prop where
   lt : ∀ e ∈ S, a e < b e
   disj : ∀ e ∈ S, ∀ e' ∈ S, e ≠ e' → (Icc (a e) (b e) ∩ Icc (a e') (b e')).Subsingleton
   cls : ∀ e ∈ S, φ (a e) = φ (b e)
-theorem anchor {S : Finset ι} {a b : ι → ℝ} {φ : ℝ → Q} (hS : IsChain S a b φ) {t₀ : ℝ}
-    (ht₀ : t₀ ∈ chainUnion S a b) :
-    ∃ p ≤ t₀, Icc p t₀ ⊆ chainUnion S a b ∧
-      (∀ p', p' ≤ t₀ → Icc p' t₀ ⊆ chainUnion S a b → p ≤ p') ∧
+theorem ahv {S : Finset ι} {a b : ι → ℝ} {φ : ℝ → Q} (hS : IsChain S a b φ) {t₀ : ℝ}
+    (ht₀ : t₀ ∈ bx S a b) :
+    ∃ p ≤ t₀, Icc p t₀ ⊆ bx S a b ∧
+      (∀ p', p' ≤ t₀ → Icc p' t₀ ⊆ bx S a b → p ≤ p') ∧
       ∀ e ∈ S, t₀ ∈ Icc (a e) (b e) → φ (a e) = φ p := by
   classical
-  set U := chainUnion S a b with hU
+  set U := bx S a b with hU
   set C := connectedComponentIn U t₀ with hC
-  have hUc : IsClosed U := isClosed_chainUnion S a b
+  have hUc : IsClosed U := og S a b
   have hCpre : IsPreconnected C := isPreconnected_connectedComponentIn
   have ht₀C : t₀ ∈ C := mem_connectedComponentIn ht₀
   have hCU : C ⊆ U := connectedComponentIn_subset U t₀
@@ -3525,7 +3525,7 @@ theorem anchor {S : Finset ι} {a b : ι → ℝ} {φ : ℝ → Q} (hS : IsChain
       hCpre.closure.subset_connectedComponentIn (subset_closure ht₀C)
         (closure_minimal hCU hUc)
     exact closure_subset_iff_isClosed.mp hcl
-  have hCbdd : BddBelow C := ((isCompact_chainUnion S a b).bddBelow).mono hCU
+  have hCbdd : BddBelow C := ((zw S a b).bddBelow).mono hCU
   have hCne : C.Nonempty := ⟨t₀, ht₀C⟩
   set p := sInf C with hp
   have hpC : p ∈ C := hCclosed.csInf_mem hCne hCbdd
@@ -3542,14 +3542,14 @@ theorem anchor {S : Finset ι} {a b : ι → ℝ} {φ : ℝ → Q} (hS : IsChain
     exact csInf_le hCbdd (this ⟨le_rfl, hp'⟩)
   obtain ⟨e₀, he₀S, hpe₀⟩ : ∃ e ∈ S, p ∈ Icc (a e) (b e) := by
     have := hCU hpC
-    simp only [hU, chainUnion, mem_iUnion] at this
+    simp only [hU, bx, mem_iUnion] at this
     obtain ⟨e, he, hpe⟩ := this
     exact ⟨e, he, hpe⟩
   have hae₀ : a e₀ = p := by
     have hsub : Icc (a e₀) (b e₀) ⊆ C := by
       refine hsubC _ isPreconnected_Icc ?_ p hpe₀ hpC
       intro z hz
-      simp only [hU, chainUnion, mem_iUnion]
+      simp only [hU, bx, mem_iUnion]
       exact ⟨e₀, he₀S, hz⟩
     have h1 : p ≤ a e₀ := csInf_le hCbdd (hsub ⟨le_rfl, (hS.lt e₀ he₀S).le⟩)
     exact le_antisymm hpe₀.1 h1
@@ -3562,7 +3562,7 @@ theorem anchor {S : Finset ι} {a b : ι → ℝ} {φ : ℝ → Q} (hS : IsChain
   have hcov : C ⊆ G ∪ B := by
     intro z hz
     have := hCU hz
-    simp only [hU, chainUnion, mem_iUnion] at this
+    simp only [hU, bx, mem_iUnion] at this
     obtain ⟨e', he', hz'⟩ := this
     by_cases hg : φ (a e') = φ p
     · left
@@ -3580,7 +3580,7 @@ theorem anchor {S : Finset ι} {a b : ι → ℝ} {φ : ℝ → Q} (hS : IsChain
   have hne : e₁ ≠ e₂ := by
     rintro rfl
     exact he₂.2 he₁.2
-  obtain ⟨hy1, hy2⟩ := endpoint_of_subsingleton (hS.lt e₁ he₁.1) (hS.lt e₂ he₂.1)
+  obtain ⟨hy1, hy2⟩ := tq (hS.lt e₁ he₁.1) (hS.lt e₂ he₂.1)
     (hS.disj e₁ he₁.1 e₂ he₂.1 hne) hy₁ hy₂
   have hφ1 : φ y = φ (a e₁) := by
     rcases hy1 with h | h
@@ -3591,21 +3591,21 @@ theorem anchor {S : Finset ι} {a b : ι → ℝ} {φ : ℝ → Q} (hS : IsChain
     · rw [h]
     · rw [h, hS.cls e₂ he₂.1]
   exact he₂.2 (hφ2.symm.trans (hφ1.trans he₁.2))
-theorem class_eq {S T : Finset ι} {a b : ι → ℝ} {φ : ℝ → Q} (hS : IsChain S a b φ)
+theorem anh {S T : Finset ι} {a b : ι → ℝ} {φ : ℝ → Q} (hS : IsChain S a b φ)
     (hT : IsChain T a b φ) {t₀ : ℝ}
-    (htr₁ : ∀ p < t₀, Icc p t₀ ⊆ chainUnion S a b → Icc p t₀ ⊆ chainUnion T a b)
-    (htr₂ : ∀ p < t₀, Icc p t₀ ⊆ chainUnion T a b → Icc p t₀ ⊆ chainUnion S a b)
+    (htr₁ : ∀ p < t₀, Icc p t₀ ⊆ bx S a b → Icc p t₀ ⊆ bx T a b)
+    (htr₂ : ∀ p < t₀, Icc p t₀ ⊆ bx T a b → Icc p t₀ ⊆ bx S a b)
     {e e' : ι} (he : e ∈ S ∨ e ∈ T) (he' : e' ∈ S ∨ e' ∈ T)
     (h0 : t₀ ∈ Icc (a e) (b e)) (h0' : t₀ ∈ Icc (a e') (b e')) :
     φ (a e) = φ (a e') := by
-  have memU : ∀ {R : Finset ι} {g : ι}, g ∈ R → t₀ ∈ Icc (a g) (b g) → t₀ ∈ chainUnion R a b :=
+  have memU : ∀ {R : Finset ι} {g : ι}, g ∈ R → t₀ ∈ Icc (a g) (b g) → t₀ ∈ bx R a b :=
     fun hg h => mem_biUnion hg h
-  have key : t₀ ∈ chainUnion S a b → t₀ ∈ chainUnion T a b →
+  have key : t₀ ∈ bx S a b → t₀ ∈ bx T a b →
       ∃ p, (∀ g ∈ S, t₀ ∈ Icc (a g) (b g) → φ (a g) = φ p) ∧
         (∀ g ∈ T, t₀ ∈ Icc (a g) (b g) → φ (a g) = φ p) := by
     intro hs ht
-    obtain ⟨p, hp, hpU, hpmin, hpcls⟩ := anchor hS hs
-    obtain ⟨q, hq, hqU, hqmin, hqcls⟩ := anchor hT ht
+    obtain ⟨p, hp, hpU, hpmin, hpcls⟩ := ahv hS hs
+    obtain ⟨q, hq, hqU, hqmin, hqcls⟩ := ahv hT ht
     have hqp : q ≤ p := by
       rcases lt_or_eq_of_le hp with h | h
       · exact hqmin p hp (htr₁ p h hpU)
@@ -3617,52 +3617,52 @@ theorem class_eq {S T : Finset ι} {a b : ι → ℝ} {φ : ℝ → Q} (hS : IsC
     have heq : p = q := le_antisymm hpq hqp
     exact ⟨p, hpcls, fun g hg h => by rw [hqcls g hg h, heq]⟩
   rcases he with he | he <;> rcases he' with he' | he'
-  · obtain ⟨p, -, -, -, hcls⟩ := anchor hS (memU he h0)
+  · obtain ⟨p, -, -, -, hcls⟩ := ahv hS (memU he h0)
     rw [hcls e he h0, hcls e' he' h0']
   · obtain ⟨p, h1, h2⟩ := key (memU he h0) (memU he' h0')
     rw [h1 e he h0, h2 e' he' h0']
   · obtain ⟨p, h1, h2⟩ := key (memU he' h0') (memU he h0)
     rw [h2 e he h0, h1 e' he' h0']
-  · obtain ⟨p, -, -, -, hcls⟩ := anchor hT (memU he h0)
+  · obtain ⟨p, -, -, -, hcls⟩ := ahv hT (memU he h0)
     rw [hcls e he h0, hcls e' he' h0']
 end Erdos634.Geometry.A1Pos
 end
 section
 namespace Erdos634.Geometry.CaseA.LemmaV
 open Complex NumberField
-noncomputable def zeta (n : ℕ) : ℂ := Complex.exp (2 * Real.pi * I / (4 * n : ℕ))
-theorem zeta_prim {n : ℕ} (hn : 0 < n) : IsPrimitiveRoot (zeta n) (4 * n) :=
+noncomputable def dc (n : ℕ) : ℂ := Complex.exp (2 * Real.pi * I / (4 * n : ℕ))
+theorem adv {n : ℕ} (hn : 0 < n) : IsPrimitiveRoot (dc n) (4 * n) :=
   Complex.isPrimitiveRoot_exp (4 * n) (by omega)
-theorem zeta_pow (n k : ℕ) : zeta n ^ k = Complex.exp (k * (2 * Real.pi * I / (4 * n : ℕ))) := by
-  rw [zeta, ← Complex.exp_nat_mul]
-theorem zeta_pow_n {n : ℕ} (hn : 0 < n) : zeta n ^ n = I := by
-  rw [zeta_pow]
+theorem aiv (n k : ℕ) : dc n ^ k = Complex.exp (k * (2 * Real.pi * I / (4 * n : ℕ))) := by
+  rw [dc, ← Complex.exp_nat_mul]
+theorem kz {n : ℕ} (hn : 0 < n) : dc n ^ n = I := by
+  rw [aiv]
   have : (n : ℂ) * (2 * Real.pi * I / (4 * n : ℕ)) = (Real.pi / 2 : ℝ) * I := by
     have : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
     push_cast; field_simp; ring
   rw [this, Complex.exp_mul_I]
   rw [← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi_div_two, Real.sin_pi_div_two]
   simp
-theorem zeta_pow_two_mul {n : ℕ} (hn : 0 < n) (j : ℕ) :
-    zeta n ^ (2 * j) = Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I) := by
-  rw [zeta_pow]; congr 1
+theorem vl {n : ℕ} (hn : 0 < n) (j : ℕ) :
+    dc n ^ (2 * j) = Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I) := by
+  rw [aiv]; congr 1
   have : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
   push_cast; field_simp; ring
-theorem two_sin_eq {n : ℕ} (hn : 0 < n) {j : ℕ} (hj : 2 * j ≤ 4 * n) :
+theorem ajy {n : ℕ} (hn : 0 < n) {j : ℕ} (hj : 2 * j ≤ 4 * n) :
     ((2 * Real.sin ((j : ℝ) * Real.pi / n) : ℝ) : ℂ)
-      = zeta n ^ (3 * n) * zeta n ^ (4 * n - 2 * j) * (zeta n ^ (4 * j) - 1) := by
+      = dc n ^ (3 * n) * dc n ^ (4 * n - 2 * j) * (dc n ^ (4 * j) - 1) := by
   set θ : ℝ := (j : ℝ) * Real.pi / n
-  have hE := zeta_pow_two_mul hn j
-  have h1 : zeta n ^ (4 * n - 2 * j) * zeta n ^ (2 * j) = 1 := by
-    rw [← pow_add, Nat.sub_add_cancel hj]; exact (zeta_prim hn).pow_eq_one
-  have hinv : zeta n ^ (4 * n - 2 * j) = Complex.exp (-(θ : ℂ) * I) := by
+  have hE := vl hn j
+  have h1 : dc n ^ (4 * n - 2 * j) * dc n ^ (2 * j) = 1 := by
+    rw [← pow_add, Nat.sub_add_cancel hj]; exact (adv hn).pow_eq_one
+  have hinv : dc n ^ (4 * n - 2 * j) = Complex.exp (-(θ : ℂ) * I) := by
     have h2 : Complex.exp (-(θ : ℂ) * I) * Complex.exp ((θ : ℂ) * I) = 1 := by
       rw [← Complex.exp_add]; simp
     rw [hE] at h1
     exact mul_right_cancel₀ (Complex.exp_ne_zero _) (h1.trans h2.symm)
-  have h3n : zeta n ^ (3 * n) = -I := by
-    rw [mul_comm, pow_mul, zeta_pow_n hn]; simp [pow_three, Complex.I_mul_I]
-  have h4j : zeta n ^ (4 * j) = Complex.exp ((θ : ℂ) * I) ^ 2 := by
+  have h3n : dc n ^ (3 * n) = -I := by
+    rw [mul_comm, pow_mul, kz hn]; simp [pow_three, Complex.I_mul_I]
+  have h4j : dc n ^ (4 * j) = Complex.exp ((θ : ℂ) * I) ^ 2 := by
     rw [← hE, ← pow_mul]; ring_nf
   rw [h3n, hinv, h4j]
   push_cast
@@ -3672,7 +3672,7 @@ theorem two_sin_eq {n : ℕ} (hn : 0 < n) {j : ℕ} (hj : 2 * j ≤ 4 * n) :
   linear_combination (I * Complex.exp ((θ : ℂ) * I)) * h2
 section Field
 variable {n : ℕ} [NeZero n]
-noncomputable abbrev Kf (n : ℕ) : IntermediateField ℚ ℂ := IntermediateField.adjoin ℚ {zeta n}
+noncomputable abbrev Kf (n : ℕ) : IntermediateField ℚ ℂ := IntermediateField.adjoin ℚ {dc n}
 end Field
 end Erdos634.Geometry.CaseA.LemmaV
 end
@@ -3682,10 +3682,10 @@ namespace Erdos634.Geometry
 open MeasureTheory Set
 variable {N : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
 namespace Dissection
-noncomputable def eDir (D : Dissection N) (e : Fin N × Fin 3) : Dir := (D.tile e.1).leftUnit e.2
-def eSet (D : Dissection N) (e : Fin N × Fin 3) : Set Plane := (D.tile e.1).edge e.2
+noncomputable def apr (D : Dissection N) (e : Fin N × Fin 3) : Dir := (D.tile e.1).leftUnit e.2
+def anb (D : Dissection N) (e : Fin N × Fin 3) : Set ah := (D.tile e.1).edge e.2
 end Dissection
-theorem Tri.coord_zero_mem_segment' (T : Tri) (k : Fin 3) (x : Plane)
+theorem Tri.vf (T : Tri) (k : Fin 3) (x : ah)
     (h0 : T.basis.coord k x = 0) (hnn : ∀ j, 0 ≤ T.basis.coord j x) :
     x ∈ segment ℝ (T.pts (k+1)) (T.pts (k+2)) := by
   have hx : x = (T.basis.coord 0 x) • T.pts 0 + (T.basis.coord 1 x) • T.pts 1
@@ -3711,22 +3711,22 @@ theorem Tri.coord_zero_mem_segment' (T : Tri) (k : Fin 3) (x : Plane)
     simp only [show ((2:Fin 3)+1) = 0 from rfl, show ((2:Fin 3)+2) = 1 from rfl]
     conv_rhs => rw [hx]
     rw [h0]; module
-theorem Tri.mem_edge_of_coord_zero_nonneg (T : Tri) {m : Fin 3} {x : Plane}
+theorem Tri.gk (T : Tri) {m : Fin 3} {x : ah}
     (h0 : T.basis.coord m x = 0) (hnn : ∀ j, 0 ≤ T.basis.coord j x) :
     x ∈ T.edge (m + 1) := by
-  have h := T.coord_zero_mem_segment' m x h0 hnn
+  have h := T.vf m x h0 hnn
   have hidx : m + 1 + 1 = m + 2 := by fin_cases m <;> rfl
   rw [Tri.edge, hidx]
   exact h
-theorem Dissection.edge_interior_or_side (D : Dissection N) (e : Fin N × Fin 3) {x : Plane}
-    (hx : x ∈ D.eSet e) (hx1 : x ≠ (D.tile e.1).pts e.2) (hx2 : x ≠ (D.tile e.1).pts (e.2 + 1)) :
-    x ∈ interior D.target.carrier ∨ ∃ j, D.eSet e ⊆ D.target.edge j := by
+theorem Dissection.ku (D : Dissection N) (e : Fin N × Fin 3) {x : ah}
+    (hx : x ∈ D.anb e) (hx1 : x ≠ (D.tile e.1).pts e.2) (hx2 : x ≠ (D.tile e.1).pts (e.2 + 1)) :
+    x ∈ interior D.target.carrier ∨ ∃ j, D.anb e ⊆ D.target.edge j := by
   by_cases hint : x ∈ interior D.target.carrier
   · exact Or.inl hint
   right
   have hnnT : ∀ y ∈ (D.tile e.1).carrier, ∀ i, 0 ≤ D.target.basis.coord i y := by
     intro y hy i
-    have := tile_subset_target D e.1 hy
+    have := bh D e.1 hy
     rw [D.target.carrier_eq_nonneg_coord] at this
     exact this i
   have haT : (D.tile e.1).pts e.2 ∈ (D.tile e.1).carrier := subset_convexHull ℝ _ ⟨e.2, rfl⟩
@@ -3767,8 +3767,8 @@ theorem Dissection.edge_interior_or_side (D : Dissection N) (e : Fin N × Fin 3)
   have h4 : t * D.target.basis.coord m ((D.tile e.1).pts (e.2 + 1)) = 0 := by linarith
   have hza := (mul_eq_zero.mp h3).resolve_left hspos.ne'
   have hzb := (mul_eq_zero.mp h4).resolve_left htpos.ne'
-  have haE := D.target.mem_edge_of_coord_zero_nonneg hza (hnnT _ haT)
-  have hbE := D.target.mem_edge_of_coord_zero_nonneg hzb (hnnT _ hbT)
+  have haE := D.target.gk hza (hnnT _ haT)
+  have hbE := D.target.gk hzb (hnnT _ hbT)
   exact ⟨m + 1, (convex_segment _ _).segment_subset haE hbE⟩
 end Erdos634.Geometry
 end
@@ -3777,7 +3777,7 @@ open scoped Classical
 namespace Erdos634.Geometry
 open MeasureTheory Set
 variable {N : ℕ} {E : Type*} [AddCommGroup E] [Module ℝ E]
-theorem unit_smul_of_pos {u v : Plane} {c : ℝ} (hc : 0 < c) (hu : u ≠ 0) (hv : v = c • u) :
+theorem ado {u v : ah} {c : ℝ} (hc : 0 < c) (hu : u ≠ 0) (hv : v = c • u) :
     ‖v‖⁻¹ • v = ‖u‖⁻¹ • u := by
   have hun : (0 : ℝ) < ‖u‖ := norm_pos_iff.mpr hu
   have hcne : c ≠ 0 := ne_of_gt hc
@@ -3786,71 +3786,71 @@ theorem unit_smul_of_pos {u v : Plane} {c : ℝ} (hc : 0 < c) (hu : u ≠ 0) (hv
   rw [norm_smul, Real.norm_eq_abs, abs_of_pos hc, smul_smul]
   congr 1
   field_simp
-theorem Dissection.eDir_of_side (D : Dissection N) {e : Fin N × Fin 3} {j : Fin 3}
-    (h : D.eSet e ⊆ D.target.edge j) : D.eDir e = D.target.leftUnit j := by
+theorem Dissection.aht (D : Dissection N) {e : Fin N × Fin 3} {j : Fin 3}
+    (h : D.anb e ⊆ D.target.edge j) : D.apr e = D.target.leftUnit j := by
   have hsucc : ∀ i : Fin 3, i ≠ i + 1 := by decide
   have hshift : ∀ i : Fin 3, i + 2 + 1 = i := by decide
   have hab : (D.tile e.1).pts e.2 ≠ (D.tile e.1).pts (e.2 + 1) := fun hh =>
     hsucc e.2 ((D.tile e.1).indep.injective hh)
   have ha : (D.tile e.1).pts e.2 ∈ (D.tile e.1).edge e.2 := left_mem_segment ℝ _ _
   have hb : (D.tile e.1).pts (e.2 + 1) ∈ (D.tile e.1).edge e.2 := right_mem_segment ℝ _ _
-  obtain ⟨hxT, hxa, hxb⟩ := mem_ne_ends_of_avg hab ha hb
+  obtain ⟨hxT, hxa, hxb⟩ := gq hab ha hb
   obtain ⟨hzT, hpT⟩ := (D.tile e.1).onEdge_param (k := e.2) hxT hxa hxb
   have haS : (D.tile e.1).pts e.2 ∈ D.target.edge j := h ha
   have hbS : (D.tile e.1).pts (e.2 + 1) ∈ D.target.edge j := h hb
-  obtain ⟨hxS, hxA, hxB⟩ := mem_ne_ends_of_avg hab haS hbS
+  obtain ⟨hxS, hxA, hxB⟩ := gq hab haS hbS
   obtain ⟨hzS, hpS⟩ := D.target.onEdge_param (k := j) hxS hxA hxB
-  obtain ⟨g, c, hg, hle, hj, hj1, hj2⟩ := exists_supporting D.target j
+  obtain ⟨g, c, hg, hle, hj, hj1, hj2⟩ := kl D.target j
   have hgx : g (((1:ℝ)/2) • (D.tile e.1).pts e.2 + ((1:ℝ)/2) • (D.tile e.1).pts (e.2 + 1))
       = c := by
-    have hS := target_contact_side D.target g c hle hj hj1 hj2
+    have hS := jq D.target g c hle hj hj1 hj2
     have hmem : ((1:ℝ)/2) • (D.tile e.1).pts e.2 + ((1:ℝ)/2) • (D.tile e.1).pts (e.2 + 1)
         ∈ {y ∈ D.target.carrier | g y = c} := by
       rw [hS]; exact hxS
     exact hmem.2
   have hleT : ∀ y ∈ (D.tile e.1).carrier, g y ≤ c := fun y hy =>
-    hle y (tile_subset_target D e.1 hy)
-  have hinT : ∀ v, g v < 0 → 0 < cross ((D.tile e.1).leftDir e.2) v := by
+    hle y (bh D e.1 hy)
+  have hinT : ∀ v, g v < 0 → 0 < aj ((D.tile e.1).leftDir e.2) v := by
     intro v hv
     have := (D.tile e.1).edge_inward g c hg hleT hzT hpT hgx hv
     rwa [hshift] at this
-  have hinS : ∀ v, g v < 0 → 0 < cross (D.target.leftDir j) v := by
+  have hinS : ∀ v, g v < 0 → 0 < aj (D.target.leftDir j) v := by
     intro v hv
     have := D.target.edge_inward g c hg hle hzS hpS hgx hv
     rwa [hshift] at this
-  have hnegcross : ∀ w v : Plane, cross w (-v) = - cross w v := by
-    intro w v; simp only [cross, PiLp.neg_apply]; ring
-  have hdisjT : ∀ v, ¬ (0 < crossL ((D.tile e.1).leftDir e.2) v ∧ 0 < g v) := by
+  have hnegcross : ∀ w v : ah, aj w (-v) = - aj w v := by
+    intro w v; simp only [aj, PiLp.neg_apply]; ring
+  have hdisjT : ∀ v, ¬ (0 < bk ((D.tile e.1).leftDir e.2) v ∧ 0 < g v) := by
     rintro v ⟨h1, h2⟩
     have h3 := hinT (-v) (by rw [map_neg]; linarith)
     rw [crossL_apply] at h1
     rw [hnegcross] at h3
     linarith
-  have hdisjS : ∀ v, ¬ (0 < crossL (D.target.leftDir j) v ∧ 0 < g v) := by
+  have hdisjS : ∀ v, ¬ (0 < bk (D.target.leftDir j) v ∧ 0 < g v) := by
     rintro v ⟨h1, h2⟩
     have h3 := hinS (-v) (by rw [map_neg]; linarith)
     rw [crossL_apply] at h1
     rw [hnegcross] at h3
     linarith
-  obtain ⟨c₁, hc₁, hgT⟩ := proportional_of_disjoint_pos (crossL ((D.tile e.1).leftDir e.2)) g
-    (crossL_ne_zero ((D.tile e.1).leftDir_ne_zero e.2)) hg hdisjT
-  obtain ⟨c₂, hc₂, hgS⟩ := proportional_of_disjoint_pos (crossL (D.target.leftDir j)) g
-    (crossL_ne_zero (D.target.leftDir_ne_zero j)) hg hdisjS
+  obtain ⟨c₁, hc₁, hgT⟩ := dy (bk ((D.tile e.1).leftDir e.2)) g
+    (jf ((D.tile e.1).leftDir_ne_zero e.2)) hg hdisjT
+  obtain ⟨c₂, hc₂, hgS⟩ := dy (bk (D.target.leftDir j)) g
+    (jf (D.target.leftDir_ne_zero j)) hg hdisjS
   have hc₂ne : c₂ ≠ 0 := ne_of_lt hc₂
   have hprop : D.target.leftDir j = (c₁ / c₂) • (D.tile e.1).leftDir e.2 := by
-    have hzero : ∀ v, cross (D.target.leftDir j - (c₁ / c₂) • (D.tile e.1).leftDir e.2) v = 0 := by
+    have hzero : ∀ v, aj (D.target.leftDir j - (c₁ / c₂) • (D.tile e.1).leftDir e.2) v = 0 := by
       intro v
       have e1 := hgT v
       have e2 := hgS v
       rw [crossL_apply] at e1 e2
-      have hrel : cross (D.target.leftDir j) v = (c₁ / c₂) * cross ((D.tile e.1).leftDir e.2) v := by
+      have hrel : aj (D.target.leftDir j) v = (c₁ / c₂) * aj ((D.tile e.1).leftDir e.2) v := by
         rw [div_mul_eq_mul_div, eq_div_iff hc₂ne]
         linear_combination e1 - e2
-      simp only [cross, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul] at hrel ⊢
+      simp only [aj, PiLp.sub_apply, PiLp.smul_apply, smul_eq_mul] at hrel ⊢
       linear_combination hrel
-    exact sub_eq_zero.mp (eq_zero_of_cross_eq_zero hzero)
+    exact sub_eq_zero.mp (fq hzero)
   have hpos : 0 < c₁ / c₂ := div_pos_of_neg_of_neg hc₁ hc₂
-  have hunit := unit_smul_of_pos hpos ((D.tile e.1).leftDir_ne_zero e.2) hprop
+  have hunit := ado hpos ((D.tile e.1).leftDir_ne_zero e.2) hprop
   apply Subtype.ext
   show ‖(D.tile e.1).leftDir e.2‖⁻¹ • (D.tile e.1).leftDir e.2
     = ‖D.target.leftDir j‖⁻¹ • D.target.leftDir j
@@ -3860,94 +3860,94 @@ end
 section
 open scoped Classical
 namespace Erdos634.Geometry
-noncomputable def toC : Plane ≃ₗᵢ[ℝ] ℂ := Complex.orthonormalBasisOneI.repr.symm
-theorem toC_apply (v : Plane) : toC v = (v 0 : ℂ) + (v 1 : ℂ) * Complex.I :=
+noncomputable def fz : ah ≃ₗᵢ[ℝ] ℂ := Complex.orthonormalBasisOneI.repr.symm
+theorem adq (v : ah) : fz v = (v 0 : ℂ) + (v 1 : ℂ) * Complex.I :=
   Complex.orthonormalBasisOneI_repr_symm_apply v
-theorem toC_re (v : Plane) : (toC v).re = v 0 := by simp [toC_apply]
-theorem toC_im (v : Plane) : (toC v).im = v 1 := by simp [toC_apply]
-theorem toC_ne_zero {v : Plane} (hv : v ≠ 0) : toC v ≠ 0 := by
+theorem ajt (v : ah) : (fz v).re = v 0 := by simp [adq]
+theorem aju (v : ah) : (fz v).im = v 1 := by simp [adq]
+theorem ml {v : ah} (hv : v ≠ 0) : fz v ≠ 0 := by
   intro h
   apply hv
-  exact toC.injective (h.trans (map_zero toC).symm)
-theorem toC_div_im (u v : Plane) :
-    (toC v / toC u).im = cross u v / Complex.normSq (toC u) := by
-  rw [Complex.div_im, toC_re, toC_re, toC_im, toC_im]
-  unfold cross
+  exact fz.injective (h.trans (map_zero fz).symm)
+theorem ajv (u v : ah) :
+    (fz v / fz u).im = aj u v / Complex.normSq (fz u) := by
+  rw [Complex.div_im, ajt, ajt, aju, aju]
+  unfold aj
   ring
-theorem arg_turn {u v : Plane} (hu : u ≠ 0) (hv : v ≠ 0) (hc : 0 < cross u v) :
-    ((Complex.arg (toC v) : ℝ) : Real.Angle)
-      = (Complex.arg (toC u) : Real.Angle)
+theorem aiu {u v : ah} (hu : u ≠ 0) (hv : v ≠ 0) (hc : 0 < aj u v) :
+    ((Complex.arg (fz v) : ℝ) : Real.Angle)
+      = (Complex.arg (fz u) : Real.Angle)
         + ((InnerProductGeometry.angle u v : ℝ) : Real.Angle) := by
-  have hu' := toC_ne_zero hu
-  have hv' := toC_ne_zero hv
-  have him : 0 ≤ (toC v / toC u).im := by
-    rw [toC_div_im]
+  have hu' := ml hu
+  have hv' := ml hv
+  have him : 0 ≤ (fz v / fz u).im := by
+    rw [ajv]
     exact div_nonneg hc.le (Complex.normSq_nonneg _)
-  have h1 : InnerProductGeometry.angle (toC u) (toC v) = InnerProductGeometry.angle u v :=
-    toC.toLinearIsometry.angle_map u v
-  have hang : InnerProductGeometry.angle u v = Complex.arg (toC v / toC u) := by
+  have h1 : InnerProductGeometry.angle (fz u) (fz v) = InnerProductGeometry.angle u v :=
+    fz.toLinearIsometry.angle_map u v
+  have hang : InnerProductGeometry.angle u v = Complex.arg (fz v / fz u) := by
     rw [← h1, InnerProductGeometry.angle_comm, Complex.angle_eq_abs_arg hv' hu',
       abs_of_nonneg (Complex.arg_nonneg_iff.mpr him)]
   rw [hang, Complex.arg_div_coe_angle hv' hu']
   abel
-noncomputable def Dir.angle (d : Dir) : Real.Angle := (Complex.arg (toC d.1) : Real.Angle)
+noncomputable def Dir.angle (d : Dir) : Real.Angle := (Complex.arg (fz d.1) : Real.Angle)
 theorem Dir.ne_zero (d : Dir) : d.1 ≠ 0 := by
   intro h
   have h2 := d.2
   rw [h, norm_zero] at h2
   norm_num at h2
-theorem Dir.angle_neg (d : Dir) :
+theorem Dir.ahf (d : Dir) :
     (Dir.neg d).angle = d.angle + ((Real.pi : ℝ) : Real.Angle) := by
   unfold Dir.angle
-  have h : toC (Dir.neg d).1 = - toC d.1 := map_neg toC d.1
-  rw [h, Complex.arg_neg_coe_angle (toC_ne_zero d.ne_zero)]
-theorem Tri.leftUnit_angle (T : Tri) (k : Fin 3) :
-    (T.leftUnit k).angle = (Complex.arg (toC (T.leftDir k)) : Real.Angle) := by
+  have h : fz (Dir.neg d).1 = - fz d.1 := map_neg fz d.1
+  rw [h, Complex.arg_neg_coe_angle (ml d.ne_zero)]
+theorem Tri.jg (T : Tri) (k : Fin 3) :
+    (T.leftUnit k).angle = (Complex.arg (fz (T.leftDir k)) : Real.Angle) := by
   unfold Dir.angle
-  show ((Complex.arg (toC (‖T.leftDir k‖⁻¹ • T.leftDir k)) : ℝ) : Real.Angle) = _
+  show ((Complex.arg (fz (‖T.leftDir k‖⁻¹ • T.leftDir k)) : ℝ) : Real.Angle) = _
   rw [map_smul, Complex.real_smul,
     Complex.arg_real_mul _ (inv_pos.mpr (norm_pos_iff.mpr (T.leftDir_ne_zero k)))]
 noncomputable def Tri.angleAt (T : Tri) (k : Fin 3) : ℝ :=
-  cornerAngle (T.pts (k + 1)) (T.pts k) (T.pts (k + 2))
+  ak (T.pts (k + 1)) (T.pts k) (T.pts (k + 2))
 noncomputable def Tri.oppLen (T : Tri) (k : Fin 3) : ℝ := dist (T.pts (k + 1)) (T.pts (k + 2))
 theorem Tri.angleAt_sum (T : Tri) : T.angleAt 0 + T.angleAt 1 + T.angleAt 2 = Real.pi := by
-  have h := cornerAngle_sum T
+  have h := aex T
   unfold Tri.angleAt
   simp only [show (0:Fin 3) + 1 = 1 from rfl, show (0:Fin 3) + 2 = 2 from rfl,
     show (1:Fin 3) + 1 = 2 from rfl, show (1:Fin 3) + 2 = 0 from rfl,
     show (2:Fin 3) + 1 = 0 from rfl, show (2:Fin 3) + 2 = 1 from rfl]
   exact h
-theorem Tri.pi_sub_angleAt (T : Tri) (k : Fin 3) :
+theorem Tri.zo (T : Tri) (k : Fin 3) :
     Real.pi - T.angleAt (k + 1)
       = InnerProductGeometry.angle (T.pts (k + 1) - T.pts k) (T.pts (k + 2) - T.pts (k + 1)) := by
   have h1 : k + 1 + 1 = k + 2 := by fin_cases k <;> rfl
   have h2 : k + 1 + 2 = k := by fin_cases k <;> rfl
-  unfold Tri.angleAt cornerAngle EuclideanGeometry.angle
+  unfold Tri.angleAt ak EuclideanGeometry.angle
   rw [h1, h2]
   simp only [vsub_eq_sub]
   rw [InnerProductGeometry.angle_comm,
     show T.pts k - T.pts (k + 1) = -(T.pts (k + 1) - T.pts k) by abel,
     InnerProductGeometry.angle_neg_left]
   ring
-theorem Tri.cross_consecutive (T : Tri) (k : Fin 3) :
-    cross (T.pts (k + 1) - T.pts k) (T.pts (k + 2) - T.pts (k + 1)) = T.det := by
-  have h := T.det_cyclic k
+theorem Tri.qz (T : Tri) (k : Fin 3) :
+    aj (T.pts (k + 1) - T.pts k) (T.pts (k + 2) - T.pts (k + 1)) = T.det := by
+  have h := T.abi k
   have e : T.pts (k + 2) - T.pts (k + 1) = (T.pts (k + 2) - T.pts k) - (T.pts (k + 1) - T.pts k) := by
     abel
-  rw [e, cross_sub_right, h, cross_self, sub_zero]
-theorem Tri.leftUnit_turn_of_pos (T : Tri) (hT : 0 < T.det) (k : Fin 3) :
+  rw [e, mz, h, cross_self, sub_zero]
+theorem Tri.zq (T : Tri) (hT : 0 < T.det) (k : Fin 3) :
     (T.leftUnit (k + 1)).angle
       = (T.leftUnit k).angle + ((Real.pi - T.angleAt (k + 1) : ℝ) : Real.Angle) := by
   have h1 : k + 1 + 1 = k + 2 := by fin_cases k <;> rfl
   have hk : T.leftDir k = T.pts (k + 1) - T.pts k := by unfold Tri.leftDir; rw [if_pos hT]
   have hk1 : T.leftDir (k + 1) = T.pts (k + 2) - T.pts (k + 1) := by
     unfold Tri.leftDir; rw [if_pos hT, h1]
-  rw [Tri.leftUnit_angle, Tri.leftUnit_angle, T.pi_sub_angleAt k, hk, hk1]
-  refine arg_turn ?_ ?_ ?_
+  rw [Tri.jg, Tri.jg, T.zo k, hk, hk1]
+  refine aiu ?_ ?_ ?_
   · rw [← hk]; exact T.leftDir_ne_zero k
   · rw [← hk1]; exact T.leftDir_ne_zero (k + 1)
-  · rw [T.cross_consecutive k]; exact hT
-theorem Tri.leftUnit_turn_of_neg (T : Tri) (hT : T.det < 0) (k : Fin 3) :
+  · rw [T.qz k]; exact hT
+theorem Tri.zr (T : Tri) (hT : T.det < 0) (k : Fin 3) :
     (T.leftUnit k).angle
       = (T.leftUnit (k + 1)).angle + ((Real.pi - T.angleAt (k + 1) : ℝ) : Real.Angle) := by
   have h1 : k + 1 + 1 = k + 2 := by fin_cases k <;> rfl
@@ -3959,27 +3959,27 @@ theorem Tri.leftUnit_turn_of_neg (T : Tri) (hT : T.det < 0) (k : Fin 3) :
   have hang : InnerProductGeometry.angle (T.pts (k + 1) - T.pts k) (T.pts (k + 2) - T.pts (k + 1))
       = InnerProductGeometry.angle (-(T.pts (k + 2) - T.pts (k + 1))) (-(T.pts (k + 1) - T.pts k)) := by
     rw [InnerProductGeometry.angle_neg_neg, InnerProductGeometry.angle_comm]
-  rw [Tri.leftUnit_angle, Tri.leftUnit_angle, T.pi_sub_angleAt k, hk, hk1, hang]
-  refine arg_turn ?_ ?_ ?_
+  rw [Tri.jg, Tri.jg, T.zo k, hk, hk1, hang]
+  refine aiu ?_ ?_ ?_
   · rw [← hk1]; exact T.leftDir_ne_zero (k + 1)
   · rw [← hk]; exact T.leftDir_ne_zero k
-  · have hc := T.cross_consecutive k
-    simp only [cross, PiLp.neg_apply] at hc ⊢
+  · have hc := T.qz k
+    simp only [aj, PiLp.neg_apply] at hc ⊢
     linarith
 end Erdos634.Geometry
 end
 section
 namespace Erdos634.TriLawSin
 open Erdos634.Geometry Erdos634.TilePlacement
-theorem sin_angleAt_mul_sideOpp (T : Tri) (j : Fin 3) :
-    Real.sin (angleAt T (j + 1)) * sideOpp T j
-      = Real.sin (angleAt T j) * sideOpp T (j + 1) := by
+theorem bv (T : Tri) (j : Fin 3) :
+    Real.sin (angleAt T (j + 1)) * acc T j
+      = Real.sin (angleAt T j) * acc T (j + 1) := by
   fin_cases j
-  · simpa [angleAt, sideOpp, cornerAngle, EuclideanGeometry.angle_comm] using
+  · simpa [angleAt, acc, ak, EuclideanGeometry.angle_comm] using
       EuclideanGeometry.law_sin (T.pts 0) (T.pts 1) (T.pts 2)
-  · simpa [angleAt, sideOpp, cornerAngle, EuclideanGeometry.angle_comm] using
+  · simpa [angleAt, acc, ak, EuclideanGeometry.angle_comm] using
       EuclideanGeometry.law_sin (T.pts 1) (T.pts 2) (T.pts 0)
-  · simpa [angleAt, sideOpp, cornerAngle, EuclideanGeometry.angle_comm] using
+  · simpa [angleAt, acc, ak, EuclideanGeometry.angle_comm] using
       EuclideanGeometry.law_sin (T.pts 2) (T.pts 0) (T.pts 1)
 end Erdos634.TriLawSin
 end
@@ -3987,13 +3987,13 @@ section
 open scoped Classical
 namespace Erdos634.Geometry.Row3.RP
 open Real Erdos634.Geometry Erdos634.Geometry.Row3
-theorem oppLen_pos (T : Tri) (k : Fin 3) : 0 < T.oppLen k := by
+theorem gv (T : Tri) (k : Fin 3) : 0 < T.oppLen k := by
   unfold Tri.oppLen
   apply dist_pos.mpr
   intro h
   have := T.indep.injective h
   revert this; fin_cases k <;> decide
-theorem abs_det_eq (T : Tri) :
+theorem wm (T : Tri) :
     |T.det| = T.oppLen 1 * T.oppLen 2 * Real.sin (T.angleAt 0) := by
   have hang : T.angleAt 0
       = InnerProductGeometry.angle (T.pts 1 - T.pts 0) (T.pts 2 - T.pts 0) := rfl
@@ -4011,23 +4011,23 @@ theorem abs_det_eq (T : Tri) :
     unfold Tri.det; ring
   rw [← Real.sqrt_sq_eq_abs, ← hid, ← hsin, hang, h1, h2]
   ring
-theorem abs_det_target {N : ℕ} (D : CongruentDissection N) :
+theorem dr {N : ℕ} (D : CongruentDissection N) :
     |D.target.det| = N * |D.model.det| := by
-  have hdt : ∀ T : Tri, Erdos634.AreaDet.detTri T = T.det := fun T => by
-    rw [Erdos634.AreaDet.detTri_eq]; unfold Tri.det; ring
-  have hv := Erdos634.CongruentArea.congruentDissection_volume_target D
-  rw [Erdos634.AreaDet.volume_eq_det_mul, Erdos634.AreaDet.volume_eq_det_mul, hdt, hdt] at hv
-  set S := MeasureTheory.volume Erdos634.AreaDet.stdCarrier
+  have hdt : ∀ T : Tri, Erdos634.AreaDet.ug T = T.det := fun T => by
+    rw [Erdos634.AreaDet.adx]; unfold Tri.det; ring
+  have hv := Erdos634.CongruentArea.kd D
+  rw [Erdos634.AreaDet.cq, Erdos634.AreaDet.cq, hdt, hdt] at hv
+  set S := MeasureTheory.volume Erdos634.AreaDet.cf
   have hB : ENNReal.ofReal |D.model.det| ≠ 0 := by
     rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]; exact abs_pos.mpr D.model.det_ne_zero
   have hS0 : S ≠ 0 := by
     have hp := D.model.volume_pos
-    rw [Erdos634.AreaDet.volume_eq_det_mul, hdt] at hp
+    rw [Erdos634.AreaDet.cq, hdt] at hp
     change 0 < ENNReal.ofReal |D.model.det| * S at hp
     intro h; rw [h, mul_zero] at hp; exact lt_irrefl _ hp
   have hST : S ≠ ⊤ := by
-    have hf := D.model.volume_ne_top
-    rw [Erdos634.AreaDet.volume_eq_det_mul, hdt] at hf
+    have hf := D.model.aap
+    rw [Erdos634.AreaDet.cq, hdt] at hf
     change ENNReal.ofReal |D.model.det| * S ≠ ⊤ at hf
     intro h; apply hf; rw [h]; exact ENNReal.mul_top hB
   have hpos : 0 < S.toReal := ENNReal.toReal_pos hS0 hST
@@ -4042,9 +4042,9 @@ section
 namespace Erdos634.EdgeWordConversion
 open Erdos634.Geometry
 variable {N : ℕ}
-noncomputable def sideLen (D : CongruentDissection N) : Fin 3 → ℝ :=
+noncomputable def pg (D : CongruentDissection N) : Fin 3 → ℝ :=
   fun i => dist (D.model.pts i) (D.model.pts (i + 1))
-theorem dist_pair_mem_sideLen (T : Erdos634.Geometry.Tri) (i i' : Fin 3) (hii' : i ≠ i') :
+theorem xx (T : Erdos634.Geometry.Tri) (i i' : Fin 3) (hii' : i ≠ i') :
     ∃ k : Fin 3, dist (T.pts i) (T.pts i') = dist (T.pts k) (T.pts (k + 1)) := by
   fin_cases i <;> fin_cases i' <;> simp_all
   · exact ⟨0, rfl⟩
@@ -4053,29 +4053,29 @@ theorem dist_pair_mem_sideLen (T : Erdos634.Geometry.Tri) (i i' : Fin 3) (hii' :
   · exact ⟨1, rfl⟩
   · exact ⟨2, rfl⟩
   · exact ⟨1, dist_comm _ _⟩
-theorem edge_succ_ne (j : Fin 3) : j ≠ j + 1 := by
+theorem ahy (j : Fin 3) : j ≠ j + 1 := by
   fin_cases j <;> decide
-theorem chain_edge_length_mem_model (D : CongruentDissection N) (e : Fin N × Fin 3) :
-    ∃ i : Fin 3, dist ((D.tile e.1).pts e.2) ((D.tile e.1).pts (e.2 + 1)) = sideLen D i := by
-  have hne : e.2 ≠ e.2 + 1 := edge_succ_ne e.2
+theorem pk (D : CongruentDissection N) (e : Fin N × Fin 3) :
+    ∃ i : Fin 3, dist ((D.tile e.1).pts e.2) ((D.tile e.1).pts (e.2 + 1)) = pg D i := by
+  have hne : e.2 ≠ e.2 + 1 := ahy e.2
   obtain ⟨i, i', hii', hdist⟩ :=
-    congruent_edge_lengths (D.tiles_congruent e.1).symm e.2 (e.2 + 1) hne
-  obtain ⟨k, hk⟩ := dist_pair_mem_sideLen D.model i i' hii'
+    wk (D.tiles_congruent e.1).symm e.2 (e.2 + 1) hne
+  obtain ⟨k, hk⟩ := xx D.model i i' hii'
   exact ⟨k, hdist.trans hk⟩
-theorem edge_length_trichotomy (D : CongruentDissection N) (j : Fin N) (k : Fin 3) :
-    dist ((D.tile j).pts k) ((D.tile j).pts (k + 1)) = sideLen D 0
-    ∨ dist ((D.tile j).pts k) ((D.tile j).pts (k + 1)) = sideLen D 1
-    ∨ dist ((D.tile j).pts k) ((D.tile j).pts (k + 1)) = sideLen D 2 := by
-  obtain ⟨i, hi⟩ := chain_edge_length_mem_model D (j, k)
+theorem wq (D : CongruentDissection N) (j : Fin N) (k : Fin 3) :
+    dist ((D.tile j).pts k) ((D.tile j).pts (k + 1)) = pg D 0
+    ∨ dist ((D.tile j).pts k) ((D.tile j).pts (k + 1)) = pg D 1
+    ∨ dist ((D.tile j).pts k) ((D.tile j).pts (k + 1)) = pg D 2 := by
+  obtain ⟨i, hi⟩ := pk D (j, k)
   fin_cases i
   · exact Or.inl hi
   · exact Or.inr (Or.inl hi)
   · exact Or.inr (Or.inr hi)
-theorem side_walk_congruent (D : CongruentDissection N) (i : Fin 3) :
+theorem aai (D : CongruentDissection N) (i : Fin 3) :
     ∃ P Q R : ℕ,
-      (P : ℝ) * sideLen D 0 + (Q : ℝ) * sideLen D 1 + (R : ℝ) * sideLen D 2
+      (P : ℝ) * pg D 0 + (Q : ℝ) * pg D 1 + (R : ℝ) * pg D 2
         = dist (D.target.pts i) (D.target.pts (i + 1)) ∧ P + Q + R ≤ 3 * N :=
-  D.toDissection.side_walk_abc i _ _ _ (edge_length_trichotomy D)
+  D.toDissection.side_walk_abc i _ _ _ (wq D)
 end Erdos634.EdgeWordConversion
 end
 section
@@ -4083,12 +4083,12 @@ open scoped Classical
 namespace Erdos634.Geometry
 variable {N : ℕ}
 theorem CongruentDissection.sideLen_eq_oppLen (D : CongruentDissection N) (i : Fin 3) :
-    Erdos634.EdgeWordConversion.sideLen D i = D.model.oppLen (i + 2) := by
-  unfold Erdos634.EdgeWordConversion.sideLen Tri.oppLen
+    Erdos634.EdgeWordConversion.pg D i = D.model.oppLen (i + 2) := by
+  unfold Erdos634.EdgeWordConversion.pg Tri.oppLen
   fin_cases i <;> rfl
 theorem CongruentDissection.oppLen_word (D : CongruentDissection N) (j : Fin 3) :
     ∃ n : Fin 3 → ℕ, D.target.oppLen j = ∑ k, (n k : ℝ) * D.model.oppLen k := by
-  obtain ⟨P, Q, R, h, -⟩ := Erdos634.EdgeWordConversion.side_walk_congruent D (j + 1)
+  obtain ⟨P, Q, R, h, -⟩ := Erdos634.EdgeWordConversion.aai D (j + 1)
   rw [D.sideLen_eq_oppLen, D.sideLen_eq_oppLen, D.sideLen_eq_oppLen] at h
   refine ⟨![Q, R, P], ?_⟩
   have hj : D.target.oppLen j = dist (D.target.pts (j + 1)) (D.target.pts (j + 1 + 1)) := by
@@ -4105,17 +4105,17 @@ end
 section
 namespace Erdos634.RouteOneVertexKill
 open Erdos634.Geometry
-theorem cornerAngle_lt_pi (T : Tri) (j : Fin 3) :
-    cornerAngle (T.pts (j + 1)) (T.pts j) (T.pts (j + 2)) < Real.pi := by
-  rw [Erdos634.Geometry.cornerAngle]
+theorem qv (T : Tri) (j : Fin 3) :
+    ak (T.pts (j + 1)) (T.pts j) (T.pts (j + 2)) < Real.pi := by
+  rw [Erdos634.Geometry.ak]
   rcases lt_or_eq_of_le (EuclideanGeometry.angle_le_pi
     (T.pts (j + 1)) (T.pts j) (T.pts (j + 2))) with h | h
   · exact h
   · exfalso
-    have hcol : Collinear ℝ ({T.pts (j + 1), T.pts j, T.pts (j + 2)} : Set Plane) :=
+    have hcol : Collinear ℝ ({T.pts (j + 1), T.pts j, T.pts (j + 2)} : Set ah) :=
       EuclideanGeometry.collinear_of_angle_eq_pi h
     have hidx : ∀ i j : Fin 3, i = j ∨ i = j + 1 ∨ i = j + 2 := by decide
-    have hsub : Set.range T.pts ⊆ ({T.pts (j + 1), T.pts j, T.pts (j + 2)} : Set Plane) := by
+    have hsub : Set.range T.pts ⊆ ({T.pts (j + 1), T.pts j, T.pts (j + 2)} : Set ah) := by
       rintro _ ⟨i, rfl⟩
       have := hidx i j
       rcases this with rfl | rfl | rfl <;> simp
@@ -4126,13 +4126,13 @@ end
 section
 namespace Erdos634.Geometry.CaseA.LemmaV
 open Erdos634.Geometry
-theorem angle_pos (T : Tri) (k : Fin 3) : 0 < T.angleAt k := Erdos634.MarchFlank.cornerAngle_pos T k
-theorem angle_lt_pi (T : Tri) (k : Fin 3) : T.angleAt k < Real.pi :=
-  Erdos634.RouteOneVertexKill.cornerAngle_lt_pi T k
-theorem law_sines (T : Tri) (j : Fin 3) :
+theorem jm (T : Tri) (k : Fin 3) : 0 < T.angleAt k := Erdos634.MarchFlank.mx T k
+theorem fc (T : Tri) (k : Fin 3) : T.angleAt k < Real.pi :=
+  Erdos634.RouteOneVertexKill.qv T k
+theorem lj (T : Tri) (j : Fin 3) :
     Real.sin (T.angleAt (j + 1)) * T.oppLen j = Real.sin (T.angleAt j) * T.oppLen (j + 1) :=
-  Erdos634.TriLawSin.sin_angleAt_mul_sideOpp T j
-theorem nat_bounds {n : ℕ} (hn : 0 < n) {u : ℕ} {x : ℝ} (hx : x = u * Real.pi / n) (h0 : 0 < x)
+  Erdos634.TriLawSin.bv T j
+theorem lb {n : ℕ} (hn : 0 < n) {u : ℕ} {x : ℝ} (hx : x = u * Real.pi / n) (h0 : 0 < x)
     (hπ : x < Real.pi) : 0 < u ∧ u < n := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
   have hp := Real.pi_pos
@@ -4147,22 +4147,22 @@ theorem nat_bounds {n : ℕ} (hn : 0 < n) {u : ℕ} {x : ℝ} (hx : x = u * Real
   · rw [div_lt_iff₀ hn'] at hπ
     have : (u : ℝ) < n := by nlinarith
     exact_mod_cast this
-theorem target_angle_nat {N : ℕ} (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
+theorem adw {N : ℕ} (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
     (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) (k : Fin 3) :
     ∃ u : ℕ, D.target.angleAt k = u * Real.pi / n := by
   classical
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   have hcorners : ∀ (i : Fin N) (j : Fin 3),
-      cornerAngle ((D.tile i).pts (j + 1)) ((D.tile i).pts j) ((D.tile i).pts (j + 2))
+      ak ((D.tile i).pts (j + 1)) ((D.tile i).pts j) ((D.tile i).pts (j + 2))
         ∈ ({D.model.angleAt 0, D.model.angleAt 1, D.model.angleAt 2} : Finset ℝ) := by
     intro i j
-    obtain ⟨k', hk'⟩ := congruent_corner_angles (D.tiles_congruent i).symm j
+    obtain ⟨k', hk'⟩ := jz (D.tiles_congruent i).symm j
     rw [hk']
     show D.model.angleAt k' ∈ _
     fin_cases k' <;> simp
   have hval : ∀ i, ∃ u : ℕ, (D.tile i).localAngle (D.target.pts k) = u * Real.pi / n := by
     intro i
-    have hm := Erdos634.VertexFigureReal.interior_localAngle_mem D.toDissection _ _ _ hcorners
+    have hm := Erdos634.VertexFigureReal.uw D.toDissection _ _ _ hcorners
       (D.target.pts k) i
     simp only [Finset.mem_insert, Finset.mem_singleton] at hm
     rcases hm with h | h | h | h | h | h <;> rw [h]
@@ -4176,11 +4176,11 @@ theorem target_angle_nat {N : ℕ} (D : CongruentDissection N) {n : ℕ} (hn : 0
   refine ⟨∑ i, u i, ?_⟩
   have hs := D.toDissection.sum_localAngle_eq (D.target.pts k)
   rw [D.target.localAngle_vertex k] at hs
-  show cornerAngle _ _ _ = _
+  show ak _ _ _ = _
   rw [← hs, Finset.sum_congr rfl (fun i _ => hu i)]
   push_cast
   rw [Finset.sum_mul, Finset.sum_div]
-theorem star {N : ℕ} (D : CongruentDissection N) :
+theorem apt {N : ℕ} (D : CongruentDissection N) :
     ∃ c : Fin 3 → ℕ,
       (N : ℝ) * Real.sin (D.model.angleAt 0) * Real.sin (D.model.angleAt 1) *
         Real.sin (D.model.angleAt 2) * Real.sin (D.target.angleAt 0)
@@ -4190,12 +4190,12 @@ theorem star {N : ℕ} (D : CongruentDissection N) :
   refine ⟨c, ?_⟩
   set M := D.model; set T := D.target
   have sp : ∀ (U : Tri) k, 0 < Real.sin (U.angleAt k) := fun U k =>
-    Real.sin_pos_of_pos_of_lt_pi (angle_pos U k) (angle_lt_pi U k)
-  have hM0 := law_sines M 0; have hM1 := law_sines M 1
-  have hT0 := law_sines T 0; have hT1 := law_sines T 1
+    Real.sin_pos_of_pos_of_lt_pi (jm U k) (fc U k)
+  have hM0 := lj M 0; have hM1 := lj M 1
+  have hT0 := lj T 0; have hT1 := lj T 1
   simp only [show (0 : Fin 3) + 1 = 1 from rfl, show (1 : Fin 3) + 1 = 2 from rfl] at hM0 hM1 hT0 hT1
-  have harea := Row3.RP.abs_det_target D
-  rw [Row3.RP.abs_det_eq, Row3.RP.abs_det_eq] at harea
+  have harea := Row3.RP.dr D
+  rw [Row3.RP.wm, Row3.RP.wm] at harea
   rw [Fin.sum_univ_three] at hc ⊢
   set a0 := Real.sin (M.angleAt 0); set a1 := Real.sin (M.angleAt 1)
   set a2 := Real.sin (M.angleAt 2)
@@ -4206,7 +4206,7 @@ theorem star {N : ℕ} (D : CongruentDissection N) :
   set m0 := M.oppLen 0; set m1 := M.oppLen 1; set m2 := M.oppLen 2
   set t0 := T.oppLen 0; set t1 := T.oppLen 1; set t2 := T.oppLen 2
   set X := (c 0 : ℝ) * a0 + c 1 * a1 + c 2 * a2 with hX
-  have hm0 : 0 < m0 := Row3.RP.oppLen_pos M 0
+  have hm0 : 0 < m0 := Row3.RP.gv M 0
   have f1 : a2 * m0 = a0 * m2 := by
     apply mul_left_cancel₀ ha1.ne'
     linear_combination a2 * hM0 + a0 * hM1
@@ -4235,55 +4235,55 @@ namespace Erdos634.Geometry.A1Dir
 open Erdos634.Geometry Set
 noncomputable def H (n : ℕ) : AddSubgroup Real.Angle :=
   AddSubgroup.zmultiples (((Real.pi / n : ℝ)) : Real.Angle)
-theorem natmul_mem (n a : ℕ) : ((a * Real.pi / n : ℝ) : Real.Angle) ∈ H n := by
+theorem agf (n a : ℕ) : ((a * Real.pi / n : ℝ) : Real.Angle) ∈ H n := by
   refine AddSubgroup.mem_zmultiples_iff.mpr ⟨(a : ℤ), ?_⟩
   rw [← Real.Angle.coe_zsmul, zsmul_eq_mul]
   congr 1
   push_cast
   ring
-theorem pi_mem {n : ℕ} (hn : 0 < n) : ((Real.pi : ℝ) : Real.Angle) ∈ H n := by
-  have h := natmul_mem n n
+theorem ahx {n : ℕ} (hn : 0 < n) : ((Real.pi : ℝ) : Real.Angle) ∈ H n := by
+  have h := agf n n
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   rwa [show (n : ℝ) * Real.pi / n = Real.pi by field_simp] at h
-theorem turn_mem {n : ℕ} (hn : 0 < n) (T : Tri)
+theorem aja {n : ℕ} (hn : 0 < n) (T : Tri)
     (hT : ∀ k, ∃ a : ℕ, T.angleAt k = a * Real.pi / n) (k : Fin 3) :
     (T.leftUnit (k + 1)).angle - (T.leftUnit k).angle ∈ H n := by
   obtain ⟨a, ha⟩ := hT (k + 1)
   have hmem : ((Real.pi - T.angleAt (k + 1) : ℝ) : Real.Angle) ∈ H n := by
     rw [Real.Angle.coe_sub, ha]
-    exact sub_mem (pi_mem hn) (natmul_mem n a)
-  rcases T.det_pos_or_neg with h | h
-  · rw [T.leftUnit_turn_of_pos h k]
+    exact sub_mem (ahx hn) (agf n a)
+  rcases T.afy with h | h
+  · rw [T.zq h k]
     simpa using hmem
-  · rw [T.leftUnit_turn_of_neg h k]
+  · rw [T.zr h k]
     simpa using neg_mem hmem
-theorem tile_local {n : ℕ} (hn : 0 < n) (T : Tri)
+theorem agc {n : ℕ} (hn : 0 < n) (T : Tri)
     (hT : ∀ k, ∃ a : ℕ, T.angleAt k = a * Real.pi / n) (k : Fin 3) :
     (T.leftUnit k).angle - (T.leftUnit 0).angle ∈ H n := by
-  have h01 : (T.leftUnit 1).angle - (T.leftUnit 0).angle ∈ H n := turn_mem hn T hT 0
-  have h12 : (T.leftUnit 2).angle - (T.leftUnit 1).angle ∈ H n := turn_mem hn T hT 1
+  have h01 : (T.leftUnit 1).angle - (T.leftUnit 0).angle ∈ H n := aja hn T hT 0
+  have h12 : (T.leftUnit 2).angle - (T.leftUnit 1).angle ∈ H n := aja hn T hT 1
   have hk : ∀ k : Fin 3, k = 0 ∨ k = 1 ∨ k = 2 := by decide
   rcases hk k with rfl | rfl | rfl
   · simp
   · exact h01
   · have := add_mem h12 h01
     rwa [sub_add_sub_cancel] at this
-theorem pt_cases (T : Tri) {x : Plane} (hx : x ∈ T.carrier) (hv : ∀ m, x ≠ T.pts m) :
+theorem zy (T : Tri) {x : ah} (hx : x ∈ T.carrier) (hv : ∀ m, x ≠ T.pts m) :
     (∀ i, 0 < T.basis.coord i x) ∨
       ∃ m, T.basis.coord m x = 0 ∧ ∀ j, j ≠ m → 0 < T.basis.coord j x := by
   rw [T.carrier_eq_nonneg_coord] at hx
   by_cases h : ∃ m, T.basis.coord m x = 0
   · obtain ⟨m, hm⟩ := h
     refine Or.inr ⟨m, hm, fun j hj => lt_of_le_of_ne (hx j) (fun h0 => ?_)⟩
-    obtain ⟨p, hp⟩ := T.eq_vertex_of_two_coords_zero hj h0.symm hm
+    obtain ⟨p, hp⟩ := T.ek hj h0.symm hm
     exact hv p hp
   · push Not at h
     exact Or.inl fun i => lt_of_le_of_ne (hx i) (Ne.symm (h i))
-theorem mem_interior_of_pos (T : Tri) {x : Plane} (hpos : ∀ i, 0 < T.basis.coord i x) :
+theorem ez (T : Tri) {x : ah} (hpos : ∀ i, 0 < T.basis.coord i x) :
     x ∈ interior T.carrier := by
   obtain ⟨r, hr, hsub⟩ := T.ball_subset_of_pos hpos
   exact mem_interior.mpr ⟨_, hsub, Metric.isOpen_ball, Metric.mem_ball_self hr⟩
-theorem interior_meets {N : ℕ} (D : Dissection N) {i j : Fin N} (hij : i ≠ j) {x : Plane}
+theorem km {N : ℕ} (D : Dissection N) {i j : Fin N} (hij : i ≠ j) {x : ah}
     (hxi : x ∈ interior (D.tile i).carrier) (hxj : x ∈ (D.tile j).carrier) : False := by
   have hcl : (D.tile j).carrier ⊆ closure (interior (D.tile j).carrier) := by
     rw [(D.tile j).convex.closure_interior_eq_closure_of_nonempty_interior
@@ -4291,41 +4291,41 @@ theorem interior_meets {N : ℕ} (D : Dissection N) {i j : Fin N} (hij : i ≠ j
     exact subset_closure
   obtain ⟨y, hy1, hy2⟩ := mem_closure_iff.mp (hcl hxj) _ isOpen_interior hxi
   exact Set.disjoint_left.mp (D.interiors_disjoint hij) hy1 hy2
-theorem shared_point {N : ℕ} (D : Dissection N) {i j : Fin N} (hij : i ≠ j) {x : Plane}
-    (hxi : x ∈ (D.tile i).carrier) (hxj : x ∈ (D.tile j).carrier) (hxv : x ∉ D.vertexSet) :
+theorem ahw {N : ℕ} (D : Dissection N) {i j : Fin N} (hij : i ≠ j) {x : ah}
+    (hxi : x ∈ (D.tile i).carrier) (hxj : x ∈ (D.tile j).carrier) (hxv : x ∉ D.bw) :
     ∃ k k', (D.tile j).leftUnit k' = Dir.neg ((D.tile i).leftUnit k) := by
-  have hnv := D.notMem_vertexSet hxv
-  rcases pt_cases _ hxi (hnv i) with hp | ⟨m, hm, ho⟩
-  · exact (interior_meets D hij (mem_interior_of_pos _ hp) hxj).elim
-  rcases pt_cases _ hxj (hnv j) with hp' | ⟨m', hm', ho'⟩
-  · exact (interior_meets D hij.symm (mem_interior_of_pos _ hp') hxi).elim
-  exact ⟨m + 1, m' + 1, D.leftUnit_neg hij hm ho hm' ho'⟩
-theorem boundary_point {N : ℕ} (D : Dissection N) {i : Fin N} {x : Plane}
-    (hxi : x ∈ (D.tile i).carrier) (hxv : x ∉ D.vertexSet)
+  have hnv := D.gg hxv
+  rcases zy _ hxi (hnv i) with hp | ⟨m, hm, ho⟩
+  · exact (km D hij (ez _ hp) hxj).elim
+  rcases zy _ hxj (hnv j) with hp' | ⟨m', hm', ho'⟩
+  · exact (km D hij.symm (ez _ hp') hxi).elim
+  exact ⟨m + 1, m' + 1, D.ahs hij hm ho hm' ho'⟩
+theorem agh {N : ℕ} (D : Dissection N) {i : Fin N} {x : ah}
+    (hxi : x ∈ (D.tile i).carrier) (hxv : x ∉ D.bw)
     (hxint : x ∉ interior D.target.carrier) :
     ∃ k j, (D.tile i).leftUnit k = D.target.leftUnit j := by
-  have hnv := D.notMem_vertexSet hxv
-  rcases pt_cases _ hxi (hnv i) with hp | ⟨m, hm, ho⟩
-  · exact absurd (interior_mono (tile_subset_target D i) (mem_interior_of_pos _ hp)) hxint
-  have hxe : x ∈ D.eSet (i, m + 1) := (D.tile i).mem_edge_of_coord_zero hm ho
-  rcases D.edge_interior_or_side (i, m + 1) hxe (hnv i _) (hnv i _) with h | ⟨j, hj⟩
+  have hnv := D.gg hxv
+  rcases zy _ hxi (hnv i) with hp | ⟨m, hm, ho⟩
+  · exact absurd (interior_mono (bh D i) (ez _ hp)) hxint
+  have hxe : x ∈ D.anb (i, m + 1) := (D.tile i).mem_edge_of_coord_zero hm ho
+  rcases D.ku (i, m + 1) hxe (hnv i _) (hnv i _) with h | ⟨j, hj⟩
   · exact absurd h hxint
-  · have h2 := D.eDir_of_side hj
-    unfold Dissection.eDir at h2
+  · have h2 := D.aht hj
+    unfold Dissection.apr at h2
     exact ⟨_, _, h2⟩
-theorem tile_angles {N : ℕ} (D : CongruentDissection N) {n : ℕ} (a : Fin 3 → ℕ)
+theorem aek {N : ℕ} (D : CongruentDissection N) {n : ℕ} (a : Fin 3 → ℕ)
     (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) (i : Fin N) (k : Fin 3) :
     ∃ b : ℕ, (D.tile i).angleAt k = b * Real.pi / n := by
-  obtain ⟨k', hk'⟩ := congruent_corner_angles (D.tiles_congruent i).symm k
+  obtain ⟨k', hk'⟩ := jz (D.tiles_congruent i).symm k
   refine ⟨a k', ?_⟩
   have h := ha k'
   unfold Tri.angleAt at h ⊢
   rw [hk']
   exact h
-theorem edge_iff {n : ℕ} (hn : 0 < n) (T : Tri)
+theorem ajc {n : ℕ} (hn : 0 < n) (T : Tri)
     (hT : ∀ k, ∃ a : ℕ, T.angleAt k = a * Real.pi / n) (θ : Real.Angle) (k : Fin 3) :
     (T.leftUnit k).angle - θ ∈ H n ↔ (T.leftUnit 0).angle - θ ∈ H n := by
-  have hl := tile_local hn T hT k
+  have hl := agc hn T hT k
   constructor
   · intro h
     have := sub_mem h hl
@@ -4333,28 +4333,28 @@ theorem edge_iff {n : ℕ} (hn : 0 < n) (T : Tri)
   · intro h
     have := add_mem hl h
     rwa [sub_add_sub_cancel] at this
-theorem one_lt_rank : 1 < Module.rank ℝ Plane := by
+theorem ajb : 1 < Module.rank ℝ ah := by
   rw [← Module.finrank_eq_rank, finrank_euclideanSpace]
   norm_num
-theorem tile_dir_coset {N : ℕ} (D : CongruentDissection N) {n : ℕ} (hn : 0 < n)
+theorem agd {N : ℕ} (D : CongruentDissection N) {n : ℕ} (hn : 0 < n)
     (a : Fin 3 → ℕ) (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) (i : Fin N) :
     ((D.tile i).leftUnit 0).angle - (D.target.leftUnit 0).angle ∈ H n := by
   set θ₀ := (D.target.leftUnit 0).angle with hθ₀
-  have htile := tile_angles D a ha
+  have htile := aek D a ha
   have htgt : ∀ j, (D.target.leftUnit j).angle - θ₀ ∈ H n :=
-    tile_local hn D.target (CaseA.LemmaV.target_angle_nat D hn a ha)
+    agc hn D.target (CaseA.LemmaV.adw D hn a ha)
   let good : Fin N → Prop := fun i => ((D.tile i).leftUnit 0).angle - θ₀ ∈ H n
   have hedge : ∀ i k, ((D.tile i).leftUnit k).angle - θ₀ ∈ H n ↔ good i :=
-    fun i k => edge_iff hn (D.tile i) (htile i) θ₀ k
+    fun i k => ajc hn (D.tile i) (htile i) θ₀ k
   by_contra hbad0
-  let U : Set Plane := ⋃ i ∈ {i | ¬ good i}, (D.tile i).carrier
-  let W : Set Plane := (⋃ i ∈ {i | good i}, (D.tile i).carrier) ∪ (interior D.target.carrier)ᶜ
+  let U : Set ah := ⋃ i ∈ {i | ¬ good i}, (D.tile i).carrier
+  let W : Set ah := (⋃ i ∈ {i | good i}, (D.tile i).carrier) ∪ (interior D.target.carrier)ᶜ
   have hUc : IsClosed U :=
     (Set.toFinite _).isClosed_biUnion fun i _ => (D.tile i).isCompact.isClosed
   have hWc : IsClosed W :=
     ((Set.toFinite _).isClosed_biUnion fun i _ => (D.tile i).isCompact.isClosed).union
       isOpen_interior.isClosed_compl
-  have hcov : (D.vertexSet)ᶜ ⊆ U ∪ W := by
+  have hcov : (D.bw)ᶜ ⊆ U ∪ W := by
     intro x _
     by_cases hx : x ∈ interior D.target.carrier
     · have hx' : x ∈ ⋃ i, (D.tile i).carrier := by
@@ -4364,44 +4364,44 @@ theorem tile_dir_coset {N : ℕ} (D : CongruentDissection N) {n : ℕ} (hn : 0 <
       · exact Or.inr (Or.inl (Set.mem_biUnion (x := j) hg hj))
       · exact Or.inl (Set.mem_biUnion (x := j) hg hj)
     · exact Or.inr (Or.inr hx)
-  have hconn : IsPreconnected (D.vertexSet)ᶜ :=
-    (D.vertexSet_finite.countable.isConnected_compl_of_one_lt_rank one_lt_rank).isPreconnected
-  have hUne : ((D.vertexSet)ᶜ ∩ U).Nonempty := by
-    have hns : ¬ (D.tile i).carrier ⊆ D.vertexSet := fun h =>
+  have hconn : IsPreconnected (D.bw)ᶜ :=
+    (D.fg.countable.isConnected_compl_of_one_lt_rank ajb).isPreconnected
+  have hUne : ((D.bw)ᶜ ∩ U).Nonempty := by
+    have hns : ¬ (D.tile i).carrier ⊆ D.bw := fun h =>
       (D.tile i).volume_pos.ne'
-        (MeasureTheory.measure_mono_null h (D.vertexSet_finite.countable.measure_zero _))
+        (MeasureTheory.measure_mono_null h (D.fg.countable.measure_zero _))
     obtain ⟨x, hx, hxv⟩ := Set.not_subset.mp hns
     exact ⟨x, hxv, Set.mem_biUnion (x := i) hbad0 hx⟩
-  have hWne : ((D.vertexSet)ᶜ ∩ W).Nonempty := by
-    have hK : IsCompact (D.target.carrier ∪ D.vertexSet) :=
-      D.target.isCompact.union D.vertexSet_finite.isCompact
-    obtain ⟨x, hx⟩ : (D.target.carrier ∪ D.vertexSet)ᶜ.Nonempty := by
+  have hWne : ((D.bw)ᶜ ∩ W).Nonempty := by
+    have hK : IsCompact (D.target.carrier ∪ D.bw) :=
+      D.target.isCompact.union D.fg.isCompact
+    obtain ⟨x, hx⟩ : (D.target.carrier ∪ D.bw)ᶜ.Nonempty := by
       rw [Set.nonempty_compl]
       intro h
       rw [h] at hK
-      exact noncompact_univ Plane hK
+      exact noncompact_univ ah hK
     exact ⟨x, fun h => hx (Or.inr h), Or.inr fun hi => hx (Or.inl (interior_subset hi))⟩
   obtain ⟨x, hxv, hxU, hxW⟩ := isPreconnected_closed_iff.mp hconn U W hUc hWc hcov hUne hWne
   obtain ⟨i', hi', hxi⟩ := Set.mem_iUnion₂.mp hxU
   rcases hxW with hA | hB
   · obtain ⟨j, hj, hxj⟩ := Set.mem_iUnion₂.mp hA
     have hij : i' ≠ j := fun h => hi' (h ▸ hj)
-    obtain ⟨k, k', hkk⟩ := shared_point D.toDissection hij hxi hxj hxv
+    obtain ⟨k, k', hkk⟩ := ahw D.toDissection hij hxi hxj hxv
     have h1 := (hedge j k').mpr hj
-    rw [hkk, Dir.angle_neg] at h1
+    rw [hkk, Dir.ahf] at h1
     apply hi'
     rw [← hedge i' k]
-    have := sub_mem h1 (pi_mem hn)
+    have := sub_mem h1 (ahx hn)
     convert this using 1
     abel
-  · obtain ⟨k, j, hkj⟩ := boundary_point D.toDissection hxi hxv hB
+  · obtain ⟨k, j, hkj⟩ := agh D.toDissection hxi hxv hB
     apply hi'
     rw [← hedge i' k, hkj]
     exact htgt j
-theorem edge_dir_coset {N : ℕ} (D : CongruentDissection N) {n : ℕ} (hn : 0 < n)
+theorem agg {N : ℕ} (D : CongruentDissection N) {n : ℕ} (hn : 0 < n)
     (a : Fin 3 → ℕ) (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) (i : Fin N) (k : Fin 3) :
     ((D.tile i).leftUnit k).angle - (D.target.leftUnit 0).angle ∈ H n :=
-  (edge_iff hn (D.tile i) (tile_angles D a ha i) _ k).mpr (tile_dir_coset D hn a ha i)
+  (ajc hn (D.tile i) (aek D a ha i) _ k).mpr (agd D hn a ha i)
 end Erdos634.Geometry.A1Dir
 end
 section
@@ -4409,12 +4409,12 @@ open scoped Classical
 namespace Erdos634.Geometry.A1Pos
 open Erdos634.Geometry Set
 variable {N : ℕ}
-noncomputable def tileCls (D : Dissection N) (L : AddSubgroup Plane) (k : Fin N) : Plane ⧸ L :=
-  ((D.tile k).pts 0 : Plane ⧸ L)
-theorem vertex_cls (D : Dissection N) (L : AddSubgroup Plane)
+noncomputable def jn (D : Dissection N) (L : AddSubgroup ah) (k : Fin N) : ah ⧸ L :=
+  ((D.tile k).pts 0 : ah ⧸ L)
+theorem lm (D : Dissection N) (L : AddSubgroup ah)
     (hL : ∀ k (m : Fin 3), (D.tile k).pts (m + 1) - (D.tile k).pts m ∈ L) (k : Fin N) (m : Fin 3) :
-    ((D.tile k).pts m : Plane ⧸ L) = tileCls D L k := by
-  unfold tileCls
+    ((D.tile k).pts m : ah ⧸ L) = jn D L k := by
+  unfold jn
   rw [QuotientAddGroup.eq]
   have h0 := hL k 0
   have h1 := hL k 1
@@ -4427,11 +4427,11 @@ theorem vertex_cls (D : Dissection N) (L : AddSubgroup Plane)
     simpa [neg_sub, sub_eq_neg_add] using this
   · have := h2
     simpa [sub_eq_neg_add] using this
-theorem cross_perp_pos {d : Plane} (hd : d ≠ 0) :
-    0 < cross d (EuclideanSpace.single 0 (-(d 1)) + EuclideanSpace.single 1 (d 0)) := by
-  have hval : cross d (EuclideanSpace.single 0 (-(d 1)) + EuclideanSpace.single 1 (d 0))
+theorem zx {d : ah} (hd : d ≠ 0) :
+    0 < aj d (EuclideanSpace.single 0 (-(d 1)) + EuclideanSpace.single 1 (d 0)) := by
+  have hval : aj d (EuclideanSpace.single 0 (-(d 1)) + EuclideanSpace.single 1 (d 0))
       = d 0 * d 0 + d 1 * d 1 := by
-    simp [cross]
+    simp [aj]
   rw [hval]
   by_contra hle
   push Not at hle
@@ -4442,36 +4442,36 @@ theorem cross_perp_pos {d : Plane} (hd : d ≠ 0) :
   fin_cases i
   · simpa using h0
   · simpa using h1
-theorem shared_coords (D : Dissection N) {i j : Fin N} (hij : i ≠ j) {x : Plane}
-    (hxi : x ∈ (D.tile i).carrier) (hxj : x ∈ (D.tile j).carrier) (hxv : x ∉ D.vertexSet) :
+theorem aat (D : Dissection N) {i j : Fin N} (hij : i ≠ j) {x : ah}
+    (hxi : x ∈ (D.tile i).carrier) (hxj : x ∈ (D.tile j).carrier) (hxv : x ∉ D.bw) :
     ∃ m m', (D.tile i).basis.coord m x = 0 ∧ (∀ l, l ≠ m → 0 < (D.tile i).basis.coord l x) ∧
       (D.tile j).basis.coord m' x = 0 ∧ (∀ l, l ≠ m' → 0 < (D.tile j).basis.coord l x) := by
-  have hnv := D.notMem_vertexSet hxv
-  rcases A1Dir.pt_cases _ hxi (hnv i) with hp | ⟨m, hm, ho⟩
-  · exact (A1Dir.interior_meets D hij (A1Dir.mem_interior_of_pos _ hp) hxj).elim
-  rcases A1Dir.pt_cases _ hxj (hnv j) with hp' | ⟨m', hm', ho'⟩
-  · exact (A1Dir.interior_meets D hij.symm (A1Dir.mem_interior_of_pos _ hp') hxi).elim
+  have hnv := D.gg hxv
+  rcases A1Dir.zy _ hxi (hnv i) with hp | ⟨m, hm, ho⟩
+  · exact (A1Dir.km D hij (A1Dir.ez _ hp) hxj).elim
+  rcases A1Dir.zy _ hxj (hnv j) with hp' | ⟨m', hm', ho'⟩
+  · exact (A1Dir.km D hij.symm (A1Dir.ez _ hp') hxi).elim
   exact ⟨m, m', hm, ho, hm', ho'⟩
-theorem shared_interior (D : Dissection N) {i j : Fin N} (hij : i ≠ j) {x : Plane}
-    (hxi : x ∈ (D.tile i).carrier) (hxj : x ∈ (D.tile j).carrier) (hxv : x ∉ D.vertexSet) :
+theorem afa (D : Dissection N) {i j : Fin N} (hij : i ≠ j) {x : ah}
+    (hxi : x ∈ (D.tile i).carrier) (hxj : x ∈ (D.tile j).carrier) (hxv : x ∉ D.bw) :
     x ∈ interior D.target.carrier := by
   by_contra hx
-  have hnv := D.notMem_vertexSet hxv
-  obtain ⟨m, m', hm, ho, hm', ho'⟩ := shared_coords D hij hxi hxj hxv
-  have hxe : x ∈ D.eSet (i, m + 1) := (D.tile i).mem_edge_of_coord_zero hm ho
-  rcases D.edge_interior_or_side (i, m + 1) hxe (hnv i _) (hnv i _) with h | ⟨j', hj'⟩
+  have hnv := D.gg hxv
+  obtain ⟨m, m', hm, ho, hm', ho'⟩ := aat D hij hxi hxj hxv
+  have hxe : x ∈ D.anb (i, m + 1) := (D.tile i).mem_edge_of_coord_zero hm ho
+  rcases D.ku (i, m + 1) hxe (hnv i _) (hnv i _) with h | ⟨j', hj'⟩
   · exact hx h
   set g := D.target.basis.coord (j' + 2) with hgdef
   have hg0 : g x = 0 := D.target.coord_eq_zero_of_mem_edge j' (hj' hxe)
   set w := (D.tile i).leftDir (m + 1) with hw
   have hw0 : w ≠ 0 := (D.tile i).leftDir_ne_zero _
-  set v : Plane := EuclideanSpace.single 0 (-(w 1)) + EuclideanSpace.single 1 (w 0) with hv
-  have hv1 : 0 < cross w v := cross_perp_pos hw0
-  obtain ⟨c, hc, hcw⟩ := D.leftDir_antiparallel hij hm ho hm' ho'
-  have hv2 : 0 < cross ((D.tile j).leftDir (m' + 1)) (-v) := by
+  set v : ah := EuclideanSpace.single 0 (-(w 1)) + EuclideanSpace.single 1 (w 0) with hv
+  have hv1 : 0 < aj w v := zx hw0
+  obtain ⟨c, hc, hcw⟩ := D.fk hij hm ho hm' ho'
+  have hv2 : 0 < aj ((D.tile j).leftDir (m' + 1)) (-v) := by
     rw [hcw, ← hw]
-    have : cross (c • w) (-v) = -c * cross w v := by
-      simp only [cross, PiLp.smul_apply, PiLp.neg_apply, smul_eq_mul]
+    have : aj (c • w) (-v) = -c * aj w v := by
+      simp only [aj, PiLp.smul_apply, PiLp.neg_apply, smul_eq_mul]
       ring
     rw [this]
     exact mul_pos (neg_pos.mpr hc) hv1
@@ -4481,47 +4481,47 @@ theorem shared_interior (D : Dissection N) {i j : Fin N} (hij : i ≠ j) {x : Pl
   have hεpos : 0 < ε := by positivity
   have hε1 : ε < ε₁ := by have := min_le_left ε₁ ε₂; linarith
   have hε2 : ε < ε₂ := by have := min_le_right ε₁ ε₂; linarith
-  have hy1 := interior_mono (tile_subset_target D i) (h₁ ε hεpos hε1)
-  have hy2 := interior_mono (tile_subset_target D j) (h₂ ε hεpos hε2)
+  have hy1 := interior_mono (bh D i) (h₁ ε hεpos hε1)
+  have hy2 := interior_mono (bh D j) (h₂ ε hεpos hε2)
   have hp1 := D.target.interior_coord_pos hy1 (j' + 2)
   have hp2 := D.target.interior_coord_pos hy2 (j' + 2)
-  have hg : ∀ u : Plane, g (x + u) = g.linear u + g x := fun u => by
+  have hg : ∀ u : ah, g (x + u) = g.linear u + g x := fun u => by
     rw [add_comm x u, ← vadd_eq_add, AffineMap.map_vadd, vadd_eq_add]
   rw [← hgdef, hg] at hp1 hp2
   have hsum : g.linear (ε • v) + g.linear (ε • -v) = 0 := by
     rw [smul_neg, map_neg, add_neg_cancel]
   linarith
 section Line
-variable (x w : Plane)
-noncomputable def ell : ℝ →ᵃ[ℝ] Plane := AffineMap.lineMap x (x + w)
-theorem ell_apply (t : ℝ) : ell x w t = x + t • w := by
-  simp [ell, AffineMap.lineMap_apply, add_comm]
+variable (x w : ah)
+noncomputable def wz : ℝ →ᵃ[ℝ] ah := AffineMap.lineMap x (x + w)
+theorem pv (t : ℝ) : wz x w t = x + t • w := by
+  simp [wz, AffineMap.lineMap_apply, add_comm]
 variable {x w}
-theorem ell_injective (hw : w ≠ 0) : Function.Injective (ell x w) := by
+theorem lw (hw : w ≠ 0) : Function.Injective (wz x w) := by
   intro s t h
-  rw [ell_apply, ell_apply] at h
+  rw [pv, pv] at h
   have h2 : (s - t) • w = 0 := by
     rw [sub_smul]
     exact sub_eq_zero.mpr (add_left_cancel h)
   rcases smul_eq_zero.mp h2 with h3 | h3
   · linarith [sub_eq_zero.mp h3]
   · exact absurd h3 hw
-theorem f_ell (t : ℝ) : crossL w (ell x w t) = crossL w x := by
-  rw [ell_apply, map_add, map_smul, crossL_apply w w, cross_self, smul_zero, add_zero]
-theorem exists_param (hw : w ≠ 0) {y : Plane} (hy : crossL w y = crossL w x) :
-    ∃ t, ell x w t = y := by
-  have h0 : cross w (y - x) = 0 := by
-    rw [cross_sub_right]
+theorem aom (t : ℝ) : bk w (wz x w t) = bk w x := by
+  rw [pv, map_add, map_smul, crossL_apply w w, cross_self, smul_zero, add_zero]
+theorem ahu (hw : w ≠ 0) {y : ah} (hy : bk w y = bk w x) :
+    ∃ t, wz x w t = y := by
+  have h0 : aj w (y - x) = 0 := by
+    rw [mz]
     simpa [crossL_apply] using sub_eq_zero.mpr hy
-  obtain ⟨τ, hτ⟩ := parallel_of_cross_eq_zero hw h0
-  exact ⟨τ, by rw [ell_apply, ← hτ]; abel⟩
+  obtain ⟨τ, hτ⟩ := fj hw h0
+  exact ⟨τ, by rw [pv, ← hτ]; abel⟩
 variable (x w)
-noncomputable def par (y : Plane) : ℝ :=
-  if h : ∃ t, ell x w t = y then h.choose else 0
+noncomputable def par (y : ah) : ℝ :=
+  if h : ∃ t, wz x w t = y then h.choose else 0
 variable {x w}
-theorem ell_par (hw : w ≠ 0) {y : Plane} (hy : crossL w y = crossL w x) :
-    ell x w (par x w y) = y := by
-  have h := exists_param hw hy
+theorem rx (hw : w ≠ 0) {y : ah} (hy : bk w y = bk w x) :
+    wz x w (par x w y) = y := by
+  have h := ahu hw hy
   unfold par
   rw [dif_pos h]
   exact h.choose_spec
@@ -4531,192 +4531,192 @@ noncomputable def aP (D : Dissection N) (e : Fin N × Fin 3) : ℝ :=
 noncomputable def bP (D : Dissection N) (e : Fin N × Fin 3) : ℝ :=
   max (par x w ((D.tile e.1).pts e.2)) (par x w ((D.tile e.1).pts (e.2 + 1)))
 variable {x w}
-theorem edge_param (hw : w ≠ 0) (D : Dissection N) {e : Fin N × Fin 3}
-    (h1 : crossL w ((D.tile e.1).pts e.2) = crossL w x)
-    (h2 : crossL w ((D.tile e.1).pts (e.2 + 1)) = crossL w x) (t : ℝ) :
-    ell x w t ∈ (D.tile e.1).edge e.2 ↔ t ∈ Icc (aP x w D e) (bP x w D e) := by
-  have hseg : (D.tile e.1).edge e.2 = ell x w '' segment ℝ (par x w ((D.tile e.1).pts e.2))
+theorem jh (hw : w ≠ 0) (D : Dissection N) {e : Fin N × Fin 3}
+    (h1 : bk w ((D.tile e.1).pts e.2) = bk w x)
+    (h2 : bk w ((D.tile e.1).pts (e.2 + 1)) = bk w x) (t : ℝ) :
+    wz x w t ∈ (D.tile e.1).edge e.2 ↔ t ∈ Icc (aP x w D e) (bP x w D e) := by
+  have hseg : (D.tile e.1).edge e.2 = wz x w '' segment ℝ (par x w ((D.tile e.1).pts e.2))
       (par x w ((D.tile e.1).pts (e.2 + 1))) := by
-    rw [image_segment, ell_par hw h1, ell_par hw h2]
+    rw [image_segment, rx hw h1, rx hw h2]
     rfl
-  rw [hseg, (ell_injective hw).mem_set_image, segment_eq_uIcc, aP, bP]
+  rw [hseg, (lw hw).mem_set_image, segment_eq_uIcc, aP, bP]
   rcases le_total (par x w ((D.tile e.1).pts e.2)) (par x w ((D.tile e.1).pts (e.2 + 1))) with h | h
   · rw [uIcc_of_le h, min_eq_left h, max_eq_right h]
   · rw [uIcc_of_ge h, min_eq_right h, max_eq_left h]
-theorem aP_lt_bP (hw : w ≠ 0) (D : Dissection N) {e : Fin N × Fin 3}
-    (h1 : crossL w ((D.tile e.1).pts e.2) = crossL w x)
-    (h2 : crossL w ((D.tile e.1).pts (e.2 + 1)) = crossL w x) :
+theorem ani (hw : w ≠ 0) (D : Dissection N) {e : Fin N × Fin 3}
+    (h1 : bk w ((D.tile e.1).pts e.2) = bk w x)
+    (h2 : bk w ((D.tile e.1).pts (e.2 + 1)) = bk w x) :
     aP x w D e < bP x w D e := by
   have hsucc : ∀ l : Fin 3, l ≠ l + 1 := by decide
   have hne : par x w ((D.tile e.1).pts e.2) ≠ par x w ((D.tile e.1).pts (e.2 + 1)) := by
     intro h
-    have := congrArg (ell x w) h
-    rw [ell_par hw h1, ell_par hw h2] at this
+    have := congrArg (wz x w) h
+    rw [rx hw h1, rx hw h2] at this
     exact hsucc e.2 ((D.tile e.1).indep.injective this)
   exact min_lt_max.mpr hne
-theorem cls_aP (hw : w ≠ 0) (D : Dissection N) (L : AddSubgroup Plane)
+theorem aka (hw : w ≠ 0) (D : Dissection N) (L : AddSubgroup ah)
     (hL : ∀ k (m : Fin 3), (D.tile k).pts (m + 1) - (D.tile k).pts m ∈ L) {e : Fin N × Fin 3}
-    (h1 : crossL w ((D.tile e.1).pts e.2) = crossL w x)
-    (h2 : crossL w ((D.tile e.1).pts (e.2 + 1)) = crossL w x) :
-    ((ell x w (aP x w D e) : Plane) : Plane ⧸ L) = tileCls D L e.1 := by
+    (h1 : bk w ((D.tile e.1).pts e.2) = bk w x)
+    (h2 : bk w ((D.tile e.1).pts (e.2 + 1)) = bk w x) :
+    ((wz x w (aP x w D e) : ah) : ah ⧸ L) = jn D L e.1 := by
   unfold aP
   rcases min_choice (par x w ((D.tile e.1).pts e.2)) (par x w ((D.tile e.1).pts (e.2 + 1)))
     with h | h <;> rw [h]
-  · rw [ell_par hw h1, vertex_cls D L hL]
-  · rw [ell_par hw h2, vertex_cls D L hL]
-theorem cls_bP (hw : w ≠ 0) (D : Dissection N) (L : AddSubgroup Plane)
+  · rw [rx hw h1, lm D L hL]
+  · rw [rx hw h2, lm D L hL]
+theorem apf (hw : w ≠ 0) (D : Dissection N) (L : AddSubgroup ah)
     (hL : ∀ k (m : Fin 3), (D.tile k).pts (m + 1) - (D.tile k).pts m ∈ L) {e : Fin N × Fin 3}
-    (h1 : crossL w ((D.tile e.1).pts e.2) = crossL w x)
-    (h2 : crossL w ((D.tile e.1).pts (e.2 + 1)) = crossL w x) :
-    ((ell x w (bP x w D e) : Plane) : Plane ⧸ L) = tileCls D L e.1 := by
+    (h1 : bk w ((D.tile e.1).pts e.2) = bk w x)
+    (h2 : bk w ((D.tile e.1).pts (e.2 + 1)) = bk w x) :
+    ((wz x w (bP x w D e) : ah) : ah ⧸ L) = jn D L e.1 := by
   unfold bP
   rcases max_choice (par x w ((D.tile e.1).pts e.2)) (par x w ((D.tile e.1).pts (e.2 + 1)))
     with h | h <;> rw [h]
-  · rw [ell_par hw h1, vertex_cls D L hL]
-  · rw [ell_par hw h2, vertex_cls D L hL]
-theorem isChain_lineChain (hw : w ≠ 0) (D : Dissection N) (L : AddSubgroup Plane)
+  · rw [rx hw h1, lm D L hL]
+  · rw [rx hw h2, lm D L hL]
+theorem rl (hw : w ≠ 0) (D : Dissection N) (L : AddSubgroup ah)
     (hL : ∀ k (m : Fin 3), (D.tile k).pts (m + 1) - (D.tile k).pts m ∈ L)
-    (g : Plane →ₗ[ℝ] ℝ) (d : ℝ) (hg : g ≠ 0)
-    (hon : ∀ e ∈ D.lineChain g d, crossL w ((D.tile e.1).pts e.2) = crossL w x ∧
-      crossL w ((D.tile e.1).pts (e.2 + 1)) = crossL w x) :
-    IsChain (D.lineChain g d) (aP x w D) (bP x w D)
-      (fun t => ((ell x w t : Plane) : Plane ⧸ L)) where
-  lt e he := aP_lt_bP hw D (hon e he).1 (hon e he).2
+    (g : ah →ₗ[ℝ] ℝ) (d : ℝ) (hg : g ≠ 0)
+    (hon : ∀ e ∈ D.db g d, bk w ((D.tile e.1).pts e.2) = bk w x ∧
+      bk w ((D.tile e.1).pts (e.2 + 1)) = bk w x) :
+    IsChain (D.db g d) (aP x w D) (bP x w D)
+      (fun t => ((wz x w t : ah) : ah ⧸ L)) where
+  lt e he := ani hw D (hon e he).1 (hon e he).2
   disj e he e' he' hne := by
-    have hle : ∀ {e}, e ∈ D.lineChain g d → ∀ y ∈ (D.tile e.1).carrier, g y ≤ d := fun he =>
-      Tri.carrier_subset_halfplane _ g d (Dissection.mem_lineChain.mp he).2.2
-    have hsub := D.sameside_edges_subsingleton g d hg hne (hle he) (hle he')
-      (D.lineChain_edge_subset he) (D.lineChain_edge_subset he')
+    have hle : ∀ {e}, e ∈ D.db g d → ∀ y ∈ (D.tile e.1).carrier, g y ≤ d := fun he =>
+      Tri.carrier_subset_halfplane _ g d (Dissection.dl.mp he).2.2
+    have hsub := D.gz g d hg hne (hle he) (hle he')
+      (D.kt he) (D.kt he')
     intro s hs t ht
-    have hs1 := (edge_param hw D (hon e he).1 (hon e he).2 s).mpr hs.1
-    have hs2 := (edge_param hw D (hon e' he').1 (hon e' he').2 s).mpr hs.2
-    have ht1 := (edge_param hw D (hon e he).1 (hon e he).2 t).mpr ht.1
-    have ht2 := (edge_param hw D (hon e' he').1 (hon e' he').2 t).mpr ht.2
-    exact ell_injective hw (hsub ⟨hs1, hs2⟩ ⟨ht1, ht2⟩)
+    have hs1 := (jh hw D (hon e he).1 (hon e he).2 s).mpr hs.1
+    have hs2 := (jh hw D (hon e' he').1 (hon e' he').2 s).mpr hs.2
+    have ht1 := (jh hw D (hon e he).1 (hon e he).2 t).mpr ht.1
+    have ht2 := (jh hw D (hon e' he').1 (hon e' he').2 t).mpr ht.2
+    exact lw hw (hsub ⟨hs1, hs2⟩ ⟨ht1, ht2⟩)
   cls e he := by
-    rw [cls_aP hw D L hL (hon e he).1 (hon e he).2, cls_bP hw D L hL (hon e he).1 (hon e he).2]
-theorem transfer (hw : w ≠ 0) (D : Dissection N) (hx : x ∈ interior D.target.carrier)
-    (g : Plane →ₗ[ℝ] ℝ) (d : ℝ)
-    (hon : ∀ e ∈ D.lineChain g d, crossL w ((D.tile e.1).pts e.2) = crossL w x ∧
-      crossL w ((D.tile e.1).pts (e.2 + 1)) = crossL w x)
-    (g' : Plane →ₗ[ℝ] ℝ) (d' : ℝ) (hg' : g' ≠ 0)
-    (hon' : ∀ e ∈ D.lineChain g' d', crossL w ((D.tile e.1).pts e.2) = crossL w x ∧
-      crossL w ((D.tile e.1).pts (e.2 + 1)) = crossL w x)
-    (hline : ∀ t, g' (ell x w t) = d') {p : ℝ} (hp : p < 0)
-    (hcov : Icc p 0 ⊆ chainUnion (D.lineChain g d) (aP x w D) (bP x w D)) :
-    Icc p 0 ⊆ chainUnion (D.lineChain g' d') (aP x w D) (bP x w D) := by
-  have hmem : ∀ t ∈ Icc p 0, ∃ e ∈ D.lineChain g d, ell x w t ∈ (D.tile e.1).edge e.2 := by
+    rw [aka hw D L hL (hon e he).1 (hon e he).2, apf hw D L hL (hon e he).1 (hon e he).2]
+theorem aix (hw : w ≠ 0) (D : Dissection N) (hx : x ∈ interior D.target.carrier)
+    (g : ah →ₗ[ℝ] ℝ) (d : ℝ)
+    (hon : ∀ e ∈ D.db g d, bk w ((D.tile e.1).pts e.2) = bk w x ∧
+      bk w ((D.tile e.1).pts (e.2 + 1)) = bk w x)
+    (g' : ah →ₗ[ℝ] ℝ) (d' : ℝ) (hg' : g' ≠ 0)
+    (hon' : ∀ e ∈ D.db g' d', bk w ((D.tile e.1).pts e.2) = bk w x ∧
+      bk w ((D.tile e.1).pts (e.2 + 1)) = bk w x)
+    (hline : ∀ t, g' (wz x w t) = d') {p : ℝ} (hp : p < 0)
+    (hcov : Icc p 0 ⊆ bx (D.db g d) (aP x w D) (bP x w D)) :
+    Icc p 0 ⊆ bx (D.db g' d') (aP x w D) (bP x w D) := by
+  have hmem : ∀ t ∈ Icc p 0, ∃ e ∈ D.db g d, wz x w t ∈ (D.tile e.1).edge e.2 := by
     intro t ht
     obtain ⟨e, he, hte⟩ := mem_iUnion₂.mp (hcov ht)
-    exact ⟨e, he, (edge_param hw D (hon e he).1 (hon e he).2 t).mpr hte⟩
-  have hx0 : ell x w 0 = x := by rw [ell_apply, zero_smul, add_zero]
-  have hne : ell x w p ≠ ell x w 0 := fun h => hp.ne (ell_injective hw h)
-  have hseg : segment ℝ (ell x w p) (ell x w 0) = ell x w '' Icc p 0 := by
+    exact ⟨e, he, (jh hw D (hon e he).1 (hon e he).2 t).mpr hte⟩
+  have hx0 : wz x w 0 = x := by rw [pv, zero_smul, add_zero]
+  have hne : wz x w p ≠ wz x w 0 := fun h => hp.ne (lw hw h)
+  have hseg : segment ℝ (wz x w p) (wz x w 0) = wz x w '' Icc p 0 := by
     rw [← image_segment, segment_eq_Icc hp.le]
-  have hoseg : openSegment ℝ (ell x w p) (ell x w 0) = ell x w '' Ioo p 0 := by
+  have hoseg : openSegment ℝ (wz x w p) (wz x w 0) = wz x w '' Ioo p 0 := by
     rw [← image_openSegment, openSegment_eq_Ioo hp]
-  have hS : segment ℝ (ell x w p) (ell x w 0) ⊆ {y | g' y = d'} := by
+  have hS : segment ℝ (wz x w p) (wz x w 0) ⊆ {y | g' y = d'} := by
     rw [hseg]
     rintro _ ⟨t, -, rfl⟩
     exact hline t
-  have hpT : ell x w p ∈ D.target.carrier := by
+  have hpT : wz x w p ∈ D.target.carrier := by
     obtain ⟨e, -, he⟩ := hmem p ⟨le_rfl, hp.le⟩
-    exact tile_subset_target D e.1 ((D.tile e.1).edge_subset_carrier e.2 he)
-  have hint : openSegment ℝ (ell x w p) (ell x w 0) ⊆ interior D.target.carrier := by
+    exact bh D e.1 ((D.tile e.1).edge_subset_carrier e.2 he)
+  have hint : openSegment ℝ (wz x w p) (wz x w 0) ⊆ interior D.target.carrier := by
     rw [hx0]
     exact D.target.convex.openSegment_closure_interior_subset_interior (subset_closure hpT) hx
-  have hwall : ∀ y ∈ openSegment ℝ (ell x w p) (ell x w 0), ∀ i,
+  have hwall : ∀ y ∈ openSegment ℝ (wz x w p) (wz x w 0), ∀ i,
       y ∉ interior (D.tile i).carrier := by
     rw [hoseg]
     rintro _ ⟨t, ht, rfl⟩
     obtain ⟨e, -, he⟩ := hmem t (Ioo_subset_Icc_self ht)
-    exact D.edge_point_not_interior he
-  set Z : Set ℝ := ell x w ⁻¹' D.vertexSet with hZ
-  have hZfin : Z.Finite := D.vertexSet_finite.preimage (ell_injective hw).injOn
-  have hgood : Ioo p 0 ∩ Zᶜ ⊆ chainUnion (D.lineChain g' d') (aP x w D) (bP x w D) := by
+    exact D.vk he
+  set Z : Set ℝ := wz x w ⁻¹' D.bw with hZ
+  have hZfin : Z.Finite := D.fg.preimage (lw hw).injOn
+  have hgood : Ioo p 0 ∩ Zᶜ ⊆ bx (D.db g' d') (aP x w D) (bP x w D) := by
     rintro t ⟨ht, htZ⟩
-    have hy : ell x w t ∈ openSegment ℝ (ell x w p) (ell x w 0) := by
+    have hy : wz x w t ∈ openSegment ℝ (wz x w p) (wz x w 0) := by
       rw [hoseg]; exact ⟨t, ht, rfl⟩
-    obtain ⟨e, he, hte⟩ := D.wall_cover g' d' hg' hne hS hint hwall hy htZ
-    exact mem_biUnion he ((edge_param hw D (hon' e he).1 (hon' e he).2 t).mp hte)
+    obtain ⟨e, he, hte⟩ := D.ajx g' d' hg' hne hS hint hwall hy htZ
+    exact mem_biUnion he ((jh hw D (hon' e he).1 (hon' e he).2 t).mp hte)
   have hdense : Dense Zᶜ := hZfin.countable.dense_compl ℝ
   calc Icc p 0 = closure (Ioo p 0) := (closure_Ioo hp.ne).symm
     _ ⊆ closure (closure (Ioo p 0 ∩ Zᶜ)) :=
         closure_mono (hdense.open_subset_closure_inter isOpen_Ioo)
     _ = closure (Ioo p 0 ∩ Zᶜ) := closure_closure
-    _ ⊆ _ := closure_minimal hgood (isClosed_chainUnion _ _ _)
+    _ ⊆ _ := closure_minimal hgood (og _ _ _)
 end Line
-theorem mem_side_chains (D : Dissection N) (f : Plane →ₗ[ℝ] ℝ) (c : ℝ) (k : Fin N) (m : Fin 3)
+theorem wy (D : Dissection N) (f : ah →ₗ[ℝ] ℝ) (c : ℝ) (k : Fin N) (m : Fin 3)
     (h1 : f ((D.tile k).pts (m + 1)) = c) (h2 : f ((D.tile k).pts (m + 2)) = c)
     (h3 : f ((D.tile k).pts m) ≠ c) :
-    (k, m + 1) ∈ D.lineChain f c ∨ (k, m + 1) ∈ D.lineChain (-f) (-c) := by
+    (k, m + 1) ∈ D.db f c ∨ (k, m + 1) ∈ D.db (-f) (-c) := by
   have hidx : m + 1 + 1 = m + 2 := by fin_cases m <;> rfl
   have hall : ∀ l : Fin 3, l = m ∨ l = m + 1 ∨ l = m + 2 := by
     have : ∀ u v : Fin 3, v = u ∨ v = u + 1 ∨ v = u + 2 := by decide
     exact fun l => this m l
   rcases lt_or_gt_of_ne h3 with hlt | hgt
   · left
-    refine Dissection.mem_lineChain.mpr ⟨h1, by simpa [hidx] using h2, fun l => ?_⟩
+    refine Dissection.dl.mpr ⟨h1, by simpa [hidx] using h2, fun l => ?_⟩
     rcases hall l with rfl | rfl | rfl
     · exact hlt.le
     · exact h1.le
     · exact h2.le
   · right
-    refine Dissection.mem_lineChain.mpr ⟨by simp [h1], by simp [hidx, h2], fun l => ?_⟩
+    refine Dissection.dl.mpr ⟨by simp [h1], by simp [hidx, h2], fun l => ?_⟩
     simp only [LinearMap.neg_apply, neg_le_neg_iff]
     rcases hall l with rfl | rfl | rfl
     · exact hgt.le
     · exact h1.ge
     · exact h2.ge
-theorem shared_cls (D : Dissection N) (L : AddSubgroup Plane)
+theorem ajz (D : Dissection N) (L : AddSubgroup ah)
     (hL : ∀ k (m : Fin 3), (D.tile k).pts (m + 1) - (D.tile k).pts m ∈ L)
-    {i j : Fin N} (hij : i ≠ j) {x : Plane}
-    (hxi : x ∈ (D.tile i).carrier) (hxj : x ∈ (D.tile j).carrier) (hxv : x ∉ D.vertexSet) :
-    tileCls D L i = tileCls D L j := by
-  obtain ⟨m, m', hm, ho, hm', ho'⟩ := shared_coords D hij hxi hxj hxv
-  have hx := shared_interior D hij hxi hxj hxv
+    {i j : Fin N} (hij : i ≠ j) {x : ah}
+    (hxi : x ∈ (D.tile i).carrier) (hxj : x ∈ (D.tile j).carrier) (hxv : x ∉ D.bw) :
+    jn D L i = jn D L j := by
+  obtain ⟨m, m', hm, ho, hm', ho'⟩ := aat D hij hxi hxj hxv
+  have hx := afa D hij hxi hxj hxv
   set w := (D.tile i).leftDir (m + 1) with hwdef
   have hw : w ≠ 0 := (D.tile i).leftDir_ne_zero _
-  set f := crossL w with hfdef
-  have hf : f ≠ 0 := crossL_ne_zero hw
+  set f := bk w with hfdef
+  have hf : f ≠ 0 := jf hw
   have hfw : f w = 0 := by rw [hfdef, crossL_apply, cross_self]
   obtain ⟨hi1, hi2, hi3⟩ := (D.tile i).edge_on_line f (f x) hf hm ho rfl hw hfw
     (by rw [← hwdef, cross_self])
-  obtain ⟨c, -, hcw⟩ := D.leftDir_antiparallel hij hm ho hm' ho'
+  obtain ⟨c, -, hcw⟩ := D.fk hij hm ho hm' ho'
   obtain ⟨hj1, hj2, hj3⟩ := (D.tile j).edge_on_line f (f x) hf hm' ho' rfl hw hfw
-    (by rw [hcw, ← hwdef, cross_smul_left, cross_self, mul_zero])
-  set S := D.lineChain f (f x)
-  set T := D.lineChain (-f) (-(f x))
+    (by rw [hcw, ← hwdef, dh, cross_self, mul_zero])
+  set S := D.db f (f x)
+  set T := D.db (-f) (-(f x))
   have honS : ∀ e ∈ S, f ((D.tile e.1).pts e.2) = f x ∧ f ((D.tile e.1).pts (e.2 + 1)) = f x :=
-    fun e he => ⟨(Dissection.mem_lineChain.mp he).1, (Dissection.mem_lineChain.mp he).2.1⟩
+    fun e he => ⟨(Dissection.dl.mp he).1, (Dissection.dl.mp he).2.1⟩
   have honT : ∀ e ∈ T, f ((D.tile e.1).pts e.2) = f x ∧ f ((D.tile e.1).pts (e.2 + 1)) = f x := by
     intro e he
-    obtain ⟨h1, h2, -⟩ := Dissection.mem_lineChain.mp he
+    obtain ⟨h1, h2, -⟩ := Dissection.dl.mp he
     simp only [LinearMap.neg_apply, neg_inj] at h1 h2
     exact ⟨h1, h2⟩
-  have hSc := isChain_lineChain hw D L hL f (f x) hf honS
-  have hTc := isChain_lineChain hw D L hL (-f) (-(f x)) (neg_ne_zero.mpr hf) honT
-  have hlineS : ∀ t, f (ell x w t) = f x := f_ell
-  have hlineT : ∀ t, (-f) (ell x w t) = -(f x) := fun t => by
-    rw [LinearMap.neg_apply, f_ell]
+  have hSc := rl hw D L hL f (f x) hf honS
+  have hTc := rl hw D L hL (-f) (-(f x)) (neg_ne_zero.mpr hf) honT
+  have hlineS : ∀ t, f (wz x w t) = f x := aom
+  have hlineT : ∀ t, (-f) (wz x w t) = -(f x) := fun t => by
+    rw [LinearMap.neg_apply, aom]
   have htr₁ := fun p (hp : p < 0) =>
-    transfer hw D hx f (f x) honS (-f) (-(f x)) (neg_ne_zero.mpr hf) honT hlineT hp
+    aix hw D hx f (f x) honS (-f) (-(f x)) (neg_ne_zero.mpr hf) honT hlineT hp
   have htr₂ := fun p (hp : p < 0) =>
-    transfer hw D hx (-f) (-(f x)) honT f (f x) hf honS hlineS hp
+    aix hw D hx (-f) (-(f x)) honT f (f x) hf honS hlineS hp
   have hidx : ∀ m : Fin 3, m + 1 + 1 = m + 2 := by decide
-  have hx0 : ell x w 0 = x := by rw [ell_apply, zero_smul, add_zero]
+  have hx0 : wz x w 0 = x := by rw [pv, zero_smul, add_zero]
   have hmemi : (0 : ℝ) ∈ Icc (aP x w D (i, m + 1)) (bP x w D (i, m + 1)) := by
-    refine (edge_param hw D hi1 (by simpa [hidx, hfdef, crossL_apply] using hi2) 0).mp ?_
+    refine (jh hw D hi1 (by simpa [hidx, hfdef, crossL_apply] using hi2) 0).mp ?_
     rw [hx0]
     exact (D.tile i).mem_edge_of_coord_zero hm ho
   have hmemj : (0 : ℝ) ∈ Icc (aP x w D (j, m' + 1)) (bP x w D (j, m' + 1)) := by
-    refine (edge_param hw D hj1 (by simpa [hidx, hfdef, crossL_apply] using hj2) 0).mp ?_
+    refine (jh hw D hj1 (by simpa [hidx, hfdef, crossL_apply] using hj2) 0).mp ?_
     rw [hx0]
     exact (D.tile j).mem_edge_of_coord_zero hm' ho'
-  have hkey := class_eq hSc hTc htr₁ htr₂ (mem_side_chains D f (f x) i m hi1 hi2 hi3)
-    (mem_side_chains D f (f x) j m' hj1 hj2 hj3) hmemi hmemj
-  rw [cls_aP hw D L hL hi1 (by simpa [hidx, hfdef, crossL_apply] using hi2),
-    cls_aP hw D L hL hj1 (by simpa [hidx, hfdef, crossL_apply] using hj2)] at hkey
+  have hkey := anh hSc hTc htr₁ htr₂ (wy D f (f x) i m hi1 hi2 hi3)
+    (wy D f (f x) j m' hj1 hj2 hj3) hmemi hmemj
+  rw [aka hw D L hL hi1 (by simpa [hidx, hfdef, crossL_apply] using hi2),
+    aka hw D L hL hj1 (by simpa [hidx, hfdef, crossL_apply] using hj2)] at hkey
   exact hkey
 end Erdos634.Geometry.A1Pos
 end
@@ -4725,36 +4725,36 @@ open scoped Classical
 namespace Erdos634.Geometry.A1Pos
 open Erdos634.Geometry Set MeasureTheory
 variable {N : ℕ}
-theorem volume_line_eq_zero {v p : Plane} (hv : v ≠ 0) :
-    volume {y : Plane | cross v (y - p) = 0} = 0 := by
-  have hset : {y : Plane | cross v (y - p) = 0} =
-      (AffineSubspace.mk' p (LinearMap.ker (crossL v)) : Set Plane) := by
+theorem nz {v p : ah} (hv : v ≠ 0) :
+    volume {y : ah | aj v (y - p) = 0} = 0 := by
+  have hset : {y : ah | aj v (y - p) = 0} =
+      (AffineSubspace.mk' p (LinearMap.ker (bk v)) : Set ah) := by
     ext y
     simp [AffineSubspace.mem_mk', LinearMap.mem_ker, crossL_apply]
   rw [hset]
   refine Measure.addHaar_affineSubspace volume _ ?_
   intro htop
   have hmem : (EuclideanSpace.single 0 (-(v 1)) + EuclideanSpace.single 1 (v 0)) + p ∈
-      AffineSubspace.mk' p (LinearMap.ker (crossL v)) := by
-    rw [htop]; exact AffineSubspace.mem_top ℝ Plane _
+      AffineSubspace.mk' p (LinearMap.ker (bk v)) := by
+    rw [htop]; exact AffineSubspace.mem_top ℝ ah _
   rw [AffineSubspace.mem_mk', vsub_eq_sub, add_sub_cancel_right, LinearMap.mem_ker,
     crossL_apply] at hmem
-  exact (cross_perp_pos hv).ne' hmem
-theorem cross_eq_zero_of_mem_segment {a c f : Plane} (hf : f ∈ segment ℝ a c) :
-    cross (f - a) (c - a) = 0 := by
+  exact (zx hv).ne' hmem
+theorem gw {a c f : ah} (hf : f ∈ segment ℝ a c) :
+    aj (f - a) (c - a) = 0 := by
   rw [segment_eq_image'] at hf
   obtain ⟨θ, -, rfl⟩ := hf
-  rw [add_sub_cancel_left, cross_smul_left, cross_self, mul_zero]
-theorem convex_diff_finite_isPreconnected {K : Set Plane} (hK : Convex ℝ K)
-    (hint : (interior K).Nonempty) {F : Set Plane} (hF : F.Finite) : IsPreconnected (K \ F) := by
+  rw [add_sub_cancel_left, dh, cross_self, mul_zero]
+theorem kc {K : Set ah} (hK : Convex ℝ K)
+    (hint : (interior K).Nonempty) {F : Set ah} (hF : F.Finite) : IsPreconnected (K \ F) := by
   refine isPreconnected_of_forall_pair fun a ha b hb => ?_
-  set Z : Set Plane :=
-    ⋃ f ∈ F, ({y | cross (f - a) (y - a) = 0} ∪ {y | cross (f - b) (y - b) = 0}) with hZdef
+  set Z : Set ah :=
+    ⋃ f ∈ F, ({y | aj (f - a) (y - a) = 0} ∪ {y | aj (f - b) (y - b) = 0}) with hZdef
   have hZ : volume Z = 0 := by
     refine (measure_biUnion_null_iff hF.countable).mpr fun f hf => ?_
     have hfa : f - a ≠ 0 := sub_ne_zero.mpr fun h => ha.2 (h ▸ hf)
     have hfb : f - b ≠ 0 := sub_ne_zero.mpr fun h => hb.2 (h ▸ hf)
-    exact measure_union_null (volume_line_eq_zero hfa) (volume_line_eq_zero hfb)
+    exact measure_union_null (nz hfa) (nz hfb)
   obtain ⟨c, hcK, hcZ⟩ : ∃ c ∈ interior K, c ∉ Z := by
     by_contra h
     push Not at h
@@ -4766,58 +4766,58 @@ theorem convex_diff_finite_isPreconnected {K : Set Plane} (hK : Convex ℝ K)
   have hA : segment ℝ a c ⊆ K \ F := by
     intro y hy
     refine ⟨hK.segment_subset ha.1 hc hy, fun hyF => hcZ ?_⟩
-    exact mem_iUnion₂.mpr ⟨y, hyF, Or.inl (cross_eq_zero_of_mem_segment hy)⟩
+    exact mem_iUnion₂.mpr ⟨y, hyF, Or.inl (gw hy)⟩
   have hB : segment ℝ b c ⊆ K \ F := by
     intro y hy
     refine ⟨hK.segment_subset hb.1 hc hy, fun hyF => hcZ ?_⟩
-    exact mem_iUnion₂.mpr ⟨y, hyF, Or.inr (cross_eq_zero_of_mem_segment hy)⟩
+    exact mem_iUnion₂.mpr ⟨y, hyF, Or.inr (gw hy)⟩
   refine ⟨segment ℝ a c ∪ segment ℝ b c, union_subset hA hB, Or.inl (left_mem_segment ℝ a c),
     Or.inr (left_mem_segment ℝ b c), ?_⟩
   exact IsPreconnected.union c (right_mem_segment ℝ a c) (right_mem_segment ℝ b c)
     (convex_segment a c).isPreconnected (convex_segment b c).isPreconnected
-theorem exists_nonvertex (D : Dissection N) (i : Fin N) :
-    ∃ x ∈ (D.tile i).carrier, x ∉ D.vertexSet := by
-  have hns : ¬ (D.tile i).carrier ⊆ D.vertexSet := fun h =>
+theorem vq (D : Dissection N) (i : Fin N) :
+    ∃ x ∈ (D.tile i).carrier, x ∉ D.bw := by
+  have hns : ¬ (D.tile i).carrier ⊆ D.bw := fun h =>
     (D.tile i).volume_pos.ne'
-      (measure_mono_null h (D.vertexSet_finite.countable.measure_zero _))
+      (measure_mono_null h (D.fg.countable.measure_zero _))
   obtain ⟨x, hx, hxv⟩ := Set.not_subset.mp hns
   exact ⟨x, hx, hxv⟩
-theorem all_cls_eq (D : Dissection N) (L : AddSubgroup Plane)
+theorem akb (D : Dissection N) (L : AddSubgroup ah)
     (hL : ∀ k (m : Fin 3), (D.tile k).pts (m + 1) - (D.tile k).pts m ∈ L) (i j : Fin N) :
-    tileCls D L i = tileCls D L j := by
+    jn D L i = jn D L j := by
   by_contra hij
-  set κ := tileCls D L i
-  let U : Set Plane := ⋃ k ∈ {k | tileCls D L k ≠ κ}, (D.tile k).carrier
-  let W : Set Plane := ⋃ k ∈ {k | tileCls D L k = κ}, (D.tile k).carrier
+  set κ := jn D L i
+  let U : Set ah := ⋃ k ∈ {k | jn D L k ≠ κ}, (D.tile k).carrier
+  let W : Set ah := ⋃ k ∈ {k | jn D L k = κ}, (D.tile k).carrier
   have hUc : IsClosed U :=
     (Set.toFinite _).isClosed_biUnion fun k _ => (D.tile k).isCompact.isClosed
   have hWc : IsClosed W :=
     (Set.toFinite _).isClosed_biUnion fun k _ => (D.tile k).isCompact.isClosed
-  have hconn : IsPreconnected (D.target.carrier \ D.vertexSet) :=
-    convex_diff_finite_isPreconnected D.target.convex D.target.interior_nonempty
-      D.vertexSet_finite
-  have hcov : D.target.carrier \ D.vertexSet ⊆ U ∪ W := by
+  have hconn : IsPreconnected (D.target.carrier \ D.bw) :=
+    kc D.target.convex D.target.interior_nonempty
+      D.fg
+  have hcov : D.target.carrier \ D.bw ⊆ U ∪ W := by
     rintro x ⟨hx, -⟩
     rw [← D.covers] at hx
     obtain ⟨k, hk⟩ := mem_iUnion.mp hx
-    by_cases hg : tileCls D L k = κ
+    by_cases hg : jn D L k = κ
     · exact Or.inr (mem_biUnion (x := k) hg hk)
     · exact Or.inl (mem_biUnion (x := k) hg hk)
-  have hW : ((D.target.carrier \ D.vertexSet) ∩ W).Nonempty := by
-    obtain ⟨x, hx, hxv⟩ := exists_nonvertex D i
-    exact ⟨x, ⟨tile_subset_target D i hx, hxv⟩, mem_biUnion (x := i) (rfl : tileCls D L i = κ) hx⟩
-  have hU : ((D.target.carrier \ D.vertexSet) ∩ U).Nonempty := by
-    obtain ⟨x, hx, hxv⟩ := exists_nonvertex D j
-    exact ⟨x, ⟨tile_subset_target D j hx, hxv⟩, mem_biUnion (x := j) (Ne.symm hij) hx⟩
+  have hW : ((D.target.carrier \ D.bw) ∩ W).Nonempty := by
+    obtain ⟨x, hx, hxv⟩ := vq D i
+    exact ⟨x, ⟨bh D i hx, hxv⟩, mem_biUnion (x := i) (rfl : jn D L i = κ) hx⟩
+  have hU : ((D.target.carrier \ D.bw) ∩ U).Nonempty := by
+    obtain ⟨x, hx, hxv⟩ := vq D j
+    exact ⟨x, ⟨bh D j hx, hxv⟩, mem_biUnion (x := j) (Ne.symm hij) hx⟩
   obtain ⟨x, ⟨-, hxv⟩, hxU, hxW⟩ :=
     isPreconnected_closed_iff.mp hconn U W hUc hWc hcov hU hW
   obtain ⟨k, hk, hxk⟩ := mem_iUnion₂.mp hxU
   obtain ⟨k', hk', hxk'⟩ := mem_iUnion₂.mp hxW
   have hkk : k ≠ k' := fun h => hk (h ▸ hk')
-  exact hk ((shared_cls D L hL hkk hxk hxk' hxv).trans hk')
-theorem target_vertex_extreme (T : Tri) (k : Fin 3) :
+  exact hk ((ajz D L hL hkk hxk hxk' hxv).trans hk')
+theorem xw (T : Tri) (k : Fin 3) :
     T.pts k ∈ T.carrier.extremePoints ℝ := by
-  have hb : ∀ i : Fin 3, T.pts i = (T.basis : Fin 3 → Plane) i := fun _ => rfl
+  have hb : ∀ i : Fin 3, T.pts i = (T.basis : Fin 3 → ah) i := fun _ => rfl
   refine mem_extremePoints.mpr ⟨subset_convexHull ℝ _ ⟨k, rfl⟩, fun y hy z hz hk => ?_⟩
   obtain ⟨α, β, hα, hβ, hαβ, hyz⟩ := hk
   rw [T.carrier_eq_nonneg_coord] at hy hz
@@ -4829,12 +4829,12 @@ theorem target_vertex_extreme (T : Tri) (k : Fin 3) :
     have hy0 := hy l
     have hz0 := hz l
     constructor <;> nlinarith [mul_nonneg hα.le hy0, mul_nonneg hβ.le hz0]
-  have hvert : ∀ w : Plane, (∀ l, l ≠ k → T.basis.coord l w = 0) → w = T.pts k := by
+  have hvert : ∀ w : ah, (∀ l, l ≠ k → T.basis.coord l w = 0) → w = T.pts k := by
     intro w hw
     have hne : k + 1 ≠ k + 2 := by fin_cases k <;> decide
     have h1 : k + 1 ≠ k := by fin_cases k <;> decide
     have h2 : k + 2 ≠ k := by fin_cases k <;> decide
-    obtain ⟨p, hp⟩ := T.eq_vertex_of_two_coords_zero hne (hw _ h1) (hw _ h2)
+    obtain ⟨p, hp⟩ := T.ek hne (hw _ h1) (hw _ h2)
     have hall : ∀ q : Fin 3, q = k ∨ q = k + 1 ∨ q = k + 2 := by
       have : ∀ u v : Fin 3, v = u ∨ v = u + 1 ∨ v = u + 2 := by decide
       exact fun q => this k q
@@ -4847,32 +4847,32 @@ theorem target_vertex_extreme (T : Tri) (k : Fin 3) :
       rw [hp, hb, AffineBasis.coord_apply_eq] at this
       exact absurd this one_ne_zero
   exact ⟨hvert y fun l hl => (hzero l hl).1, hvert z fun l hl => (hzero l hl).2⟩
-theorem target_vertex_is_tile_vertex (D : Dissection N) (k : Fin 3) :
+theorem ew (D : Dissection N) (k : Fin 3) :
     ∃ i m, D.target.pts k = (D.tile i).pts m := by
   have hk : D.target.pts k ∈ D.target.carrier := subset_convexHull ℝ _ ⟨k, rfl⟩
   rw [← D.covers] at hk
   obtain ⟨i, hi⟩ := mem_iUnion.mp hk
   have hext : D.target.pts k ∈ (D.tile i).carrier.extremePoints ℝ :=
-    inter_extremePoints_subset_extremePoints_of_subset (tile_subset_target D i)
-      ⟨hi, target_vertex_extreme D.target k⟩
+    inter_extremePoints_subset_extremePoints_of_subset (bh D i)
+      ⟨hi, xw D.target k⟩
   obtain ⟨m, hm⟩ := extremePoints_convexHull_subset hext
   exact ⟨i, m, hm.symm⟩
-noncomputable def edgeSpan (D : Dissection N) : AddSubgroup Plane :=
+noncomputable def aps (D : Dissection N) : AddSubgroup ah :=
   AddSubgroup.closure {v | ∃ k : Fin N, ∃ m : Fin 3, v = (D.tile k).pts (m + 1) - (D.tile k).pts m}
-theorem corner_mem_of_edges (D : Dissection N) (L : AddSubgroup Plane)
+theorem aah (D : Dissection N) (L : AddSubgroup ah)
     (hL : ∀ k (m : Fin 3), (D.tile k).pts (m + 1) - (D.tile k).pts m ∈ L) (i : Fin N) (k : Fin 3) :
     (D.tile i).pts k - D.target.pts 0 ∈ L := by
-  obtain ⟨i₀, m₀, hA⟩ := target_vertex_is_tile_vertex D 0
-  have h1 := vertex_cls D L hL i k
-  have h2 := vertex_cls D L hL i₀ m₀
-  rw [all_cls_eq D L hL i i₀, ← h2, ← hA, QuotientAddGroup.eq] at h1
+  obtain ⟨i₀, m₀, hA⟩ := ew D 0
+  have h1 := lm D L hL i k
+  have h2 := lm D L hL i₀ m₀
+  rw [akb D L hL i i₀, ← h2, ← hA, QuotientAddGroup.eq] at h1
   have := neg_mem h1
   simpa [neg_add_eq_sub, sub_eq_add_neg, add_comm] using this
-noncomputable def Lform (D : CongruentDissection N) (n : ℕ) : AddSubgroup Plane :=
+noncomputable def agb (D : CongruentDissection N) (n : ℕ) : AddSubgroup ah :=
   AddSubgroup.closure {v | ∃ (k : Fin 3) (d : Dir),
     d.angle - (D.target.leftUnit 0).angle ∈ A1Dir.H n ∧
       v = dist (D.model.pts k) (D.model.pts (k + 1)) • d.1}
-theorem side_length_model (D : CongruentDissection N) (i : Fin N) (m : Fin 3) :
+theorem ada (D : CongruentDissection N) (i : Fin N) (m : Fin 3) :
     ∃ k : Fin 3, ‖(D.tile i).pts (m + 1) - (D.tile i).pts m‖
       = dist (D.model.pts k) (D.model.pts (k + 1)) := by
   obtain ⟨σ, hσ⟩ := (D.tiles_congruent i).dist_eq
@@ -4883,9 +4883,9 @@ theorem side_length_model (D : CongruentDissection N) (i : Fin N) (m : Fin 3) :
   rcases key _ _ hneq with h | h
   · exact ⟨σ (m + 1), by rw [h]⟩
   · exact ⟨σ m, by rw [dist_comm, h]⟩
-theorem edge_mem_Lform (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
+theorem aga (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
     (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) (i : Fin N) (m : Fin 3) :
-    (D.tile i).pts (m + 1) - (D.tile i).pts m ∈ Lform D n := by
+    (D.tile i).pts (m + 1) - (D.tile i).pts m ∈ agb D n := by
   set v := (D.tile i).pts (m + 1) - (D.tile i).pts m with hvdef
   have hsucc : ∀ l : Fin 3, l + 1 ≠ l := by decide
   have hv : v ≠ 0 := sub_ne_zero.mpr fun h => hsucc m ((D.tile i).indep.injective h)
@@ -4894,7 +4894,7 @@ theorem edge_mem_Lform (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : F
   have hvd : v = ‖v‖ • dv.1 := by
     show v = ‖v‖ • (‖v‖⁻¹ • v)
     rw [smul_smul, mul_inv_cancel₀ hnv, one_smul]
-  have hcos := A1Dir.edge_dir_coset D hn a ha i m
+  have hcos := A1Dir.agg D hn a ha i m
   have hang : dv.angle - (D.target.leftUnit 0).angle ∈ A1Dir.H n := by
     rcases (D.tile i).leftDir_eq_or m with h | h
     · have hdu : (D.tile i).leftUnit m = dv := by
@@ -4904,66 +4904,66 @@ theorem edge_mem_Lform (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : F
     · have hdu : (D.tile i).leftUnit m = Dir.neg dv := by
         apply Subtype.ext
         simp only [Tri.leftUnit, Dir.neg, dv, h, hvdef, norm_neg, smul_neg]
-      rw [hdu, Dir.angle_neg] at hcos
-      have := sub_mem hcos (A1Dir.pi_mem hn)
+      rw [hdu, Dir.ahf] at hcos
+      have := sub_mem hcos (A1Dir.ahx hn)
       convert this using 1
       abel
-  obtain ⟨k, hk⟩ := side_length_model D i m
+  obtain ⟨k, hk⟩ := ada D i m
   refine AddSubgroup.subset_closure ⟨k, dv, hang, ?_⟩
   rw [← hk]
   exact hvd
-theorem lemma1_positions (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
+theorem ln (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
     (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) (i : Fin N) (k : Fin 3) :
-    (D.tile i).pts k - D.target.pts 0 ∈ Lform D n :=
-  corner_mem_of_edges D.toDissection _ (edge_mem_Lform D hn a ha) i k
-theorem lemma1_positions_target (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
+    (D.tile i).pts k - D.target.pts 0 ∈ agb D n :=
+  aah D.toDissection _ (aga D hn a ha) i k
+theorem vm (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
     (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) (k : Fin 3) :
-    D.target.pts k - D.target.pts 0 ∈ Lform D n := by
-  obtain ⟨i, m, h⟩ := target_vertex_is_tile_vertex D.toDissection k
+    D.target.pts k - D.target.pts 0 ∈ agb D n := by
+  obtain ⟨i, m, h⟩ := ew D.toDissection k
   rw [h]
-  exact lemma1_positions D hn a ha i m
+  exact ln D hn a ha i m
 end Erdos634.Geometry.A1Pos
 end
 section
 open scoped Classical
 namespace Erdos634.Geometry.A1Field
 open Erdos634.Geometry Complex
-open Erdos634.Geometry.CaseA.LemmaV (zeta Kf zeta_pow_n law_sines angle_pos angle_lt_pi)
+open Erdos634.Geometry.CaseA.LemmaV (dc Kf kz lj jm fc)
 variable {N : ℕ}
-theorem zeta_mem (n : ℕ) : zeta n ∈ Kf n := IntermediateField.mem_adjoin_simple_self ℚ _
-theorem exp_int_mem {n : ℕ} (hn : 0 < n) (j : ℤ) :
+theorem aiy (n : ℕ) : dc n ∈ Kf n := IntermediateField.mem_adjoin_simple_self ℚ _
+theorem kb {n : ℕ} (hn : 0 < n) (j : ℤ) :
     Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I) ∈ Kf n := by
-  have h : Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I) = zeta n ^ (2 * j) := by
-    rw [zeta, ← Complex.exp_int_mul]
+  have h : Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I) = dc n ^ (2 * j) := by
+    rw [dc, ← Complex.exp_int_mul]
     congr 1
     have : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
     push_cast; field_simp; ring
-  rw [h]; exact zpow_mem (zeta_mem n) _
-theorem sin_mem {n : ℕ} (hn : 0 < n) (a : ℕ) :
+  rw [h]; exact zpow_mem (aiy n) _
+theorem aof {n : ℕ} (hn : 0 < n) (a : ℕ) :
     ((Real.sin ((a : ℝ) * Real.pi / n) : ℝ) : ℂ) ∈ Kf n := by
-  have hI : I ∈ Kf n := by rw [← zeta_pow_n hn]; exact pow_mem (zeta_mem n) n
-  have e1 := exp_int_mem hn (a : ℤ)
-  have e2 := exp_int_mem hn (-(a : ℤ))
+  have hI : I ∈ Kf n := by rw [← kz hn]; exact pow_mem (aiy n) n
+  have e1 := kb hn (a : ℤ)
+  have e2 := kb hn (-(a : ℤ))
   have h : ((Real.sin ((a : ℝ) * Real.pi / n) : ℝ) : ℂ)
       = (Complex.exp ((((-(a : ℤ) : ℤ) : ℝ) * Real.pi / n : ℝ) * I)
           - Complex.exp ((((a : ℤ) : ℝ) * Real.pi / n : ℝ) * I)) * I * (1 + 1)⁻¹ := by
     rw [Complex.ofReal_sin, Complex.sin]; push_cast; ring_nf
   rw [h]
   exact mul_mem (mul_mem (sub_mem e2 e1) hI) (inv_mem (add_mem (one_mem _) (one_mem _)))
-noncomputable def circD (T : Tri) : ℝ := T.oppLen 0 / Real.sin (T.angleAt 0)
-theorem sin_angle_pos (T : Tri) (k : Fin 3) : 0 < Real.sin (T.angleAt k) :=
-  Real.sin_pos_of_pos_of_lt_pi (angle_pos T k) (angle_lt_pi T k)
-theorem circD_pos (T : Tri) : 0 < circD T := by
+noncomputable def rz (T : Tri) : ℝ := T.oppLen 0 / Real.sin (T.angleAt 0)
+theorem aau (T : Tri) (k : Fin 3) : 0 < Real.sin (T.angleAt k) :=
+  Real.sin_pos_of_pos_of_lt_pi (jm T k) (fc T k)
+theorem vr (T : Tri) : 0 < rz T := by
   have h12 : T.pts 1 ≠ T.pts 2 := fun h => absurd (T.indep.injective h) (by decide)
-  exact div_pos (dist_pos.mpr h12) (sin_angle_pos T 0)
-theorem oppLen_eq (T : Tri) (k : Fin 3) : T.oppLen k = circD T * Real.sin (T.angleAt k) := by
-  have hs := (sin_angle_pos T 0).ne'
+  exact div_pos (dist_pos.mpr h12) (aau T 0)
+theorem ahi (T : Tri) (k : Fin 3) : T.oppLen k = rz T * Real.sin (T.angleAt k) := by
+  have hs := (aau T 0).ne'
   have h0 : Real.sin (T.angleAt 1) * T.oppLen 0 = Real.sin (T.angleAt 0) * T.oppLen 1 :=
-    law_sines T 0
-  have h2 := law_sines T 2
+    lj T 0
+  have h2 := lj T 2
   have e : (2 : Fin 3) + 1 = 0 := rfl
   rw [e] at h2
-  unfold circD
+  unfold rz
   fin_cases k
   · show T.oppLen 0 = T.oppLen 0 / Real.sin (T.angleAt 0) * Real.sin (T.angleAt 0)
     field_simp
@@ -4972,154 +4972,154 @@ theorem oppLen_eq (T : Tri) (k : Fin 3) : T.oppLen k = circD T * Real.sin (T.ang
   · show T.oppLen 2 = T.oppLen 0 / Real.sin (T.angleAt 0) * Real.sin (T.angleAt 2)
     field_simp; linarith
 noncomputable def wAB (D : CongruentDissection N) : ℂ :=
-  ((‖D.target.pts 1 - D.target.pts 0‖⁻¹ : ℝ) : ℂ) * toC (D.target.pts 1 - D.target.pts 0)
-noncomputable def zc (D : CongruentDissection N) (P : Plane) : ℂ :=
-  toC (P - D.target.pts 0) * ((wAB D)⁻¹ / ((circD D.model : ℝ) : ℂ))
-noncomputable def Lpaper (n : ℕ) (a : Fin 3 → ℕ) : AddSubgroup ℂ :=
+  ((‖D.target.pts 1 - D.target.pts 0‖⁻¹ : ℝ) : ℂ) * fz (D.target.pts 1 - D.target.pts 0)
+noncomputable def zc (D : CongruentDissection N) (P : ah) : ℂ :=
+  fz (P - D.target.pts 0) * ((wAB D)⁻¹ / ((rz D.model : ℝ) : ℂ))
+noncomputable def wp (n : ℕ) (a : Fin 3 → ℕ) : AddSubgroup ℂ :=
   AddSubgroup.closure {x | ∃ (k : Fin 3) (j : ℤ),
     x = ((Real.sin ((a k : ℝ) * Real.pi / n) : ℝ) : ℂ) * Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I)}
-theorem AB_ne (D : CongruentDissection N) : D.target.pts 1 - D.target.pts 0 ≠ 0 :=
+theorem akm (D : CongruentDissection N) : D.target.pts 1 - D.target.pts 0 ≠ 0 :=
   sub_ne_zero.mpr fun h => absurd (D.target.indep.injective h) (by decide)
-theorem norm_wAB (D : CongruentDissection N) : ‖wAB D‖ = 1 := by
-  have hx : ‖D.target.pts 1 - D.target.pts 0‖ ≠ 0 := norm_ne_zero_iff.mpr (AB_ne D)
+theorem aiz (D : CongruentDissection N) : ‖wAB D‖ = 1 := by
+  have hx : ‖D.target.pts 1 - D.target.pts 0‖ ≠ 0 := norm_ne_zero_iff.mpr (akm D)
   rw [wAB, norm_mul, Complex.norm_real, LinearIsometryEquiv.norm_map, Real.norm_eq_abs,
     abs_of_nonneg (inv_nonneg.mpr (norm_nonneg _)), inv_mul_cancel₀ hx]
-theorem wAB_ne (D : CongruentDissection N) : wAB D ≠ 0 := by
-  intro h; have := norm_wAB D; rw [h, norm_zero] at this; norm_num at this
-theorem arg_wAB (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) :
+theorem apg (D : CongruentDissection N) : wAB D ≠ 0 := by
+  intro h; have := aiz D; rw [h, norm_zero] at this; norm_num at this
+theorem aog (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) :
     ((arg (wAB D) : ℝ) : Real.Angle) - (D.target.leftUnit 0).angle ∈ A1Dir.H n := by
-  have hpos : 0 < ‖D.target.pts 1 - D.target.pts 0‖⁻¹ := inv_pos.mpr (norm_pos_iff.mpr (AB_ne D))
-  rw [wAB, Complex.arg_real_mul _ hpos, Tri.leftUnit_angle]
+  have hpos : 0 < ‖D.target.pts 1 - D.target.pts 0‖⁻¹ := inv_pos.mpr (norm_pos_iff.mpr (akm D))
+  rw [wAB, Complex.arg_real_mul _ hpos, Tri.jg]
   have e01 : (0 : Fin 3) + 1 = 1 := rfl
   rcases D.target.leftDir_eq_or 0 with h | h <;> rw [e01] at h
   · rw [h]; simp
-  · rw [h, map_neg, Complex.arg_neg_coe_angle (toC_ne_zero (AB_ne D))]
-    have := neg_mem (A1Dir.pi_mem hn)
+  · rw [h, map_neg, Complex.arg_neg_coe_angle (ml (akm D))]
+    have := neg_mem (A1Dir.ahx hn)
     convert this using 1
     abel
-theorem exp_eq_of_angle {x y : ℝ} (h : (x : Real.Angle) = y) :
+theorem afb {x y : ℝ} (h : (x : Real.Angle) = y) :
     Complex.exp ((x : ℂ) * I) = Complex.exp ((y : ℂ) * I) := by
   have hc : Real.cos x = Real.cos y := by rw [← Real.Angle.cos_coe, h, Real.Angle.cos_coe]
   have hs : Real.sin x = Real.sin y := by rw [← Real.Angle.sin_coe, h, Real.Angle.sin_coe]
   rw [Complex.exp_mul_I, Complex.exp_mul_I, ← ofReal_cos, ← ofReal_sin, ← ofReal_cos,
     ← ofReal_sin, hc, hs]
-theorem unit_eq_exp {u : ℂ} (hu : ‖u‖ = 1) : u = Complex.exp ((arg u : ℂ) * I) := by
+theorem aei {u : ℂ} (hu : ‖u‖ = 1) : u = Complex.exp ((arg u : ℂ) * I) := by
   have := Complex.norm_mul_exp_arg_mul_I u
   rw [hu] at this
   simpa using this.symm
-theorem rot_eq {n : ℕ} {u w : ℂ} (hu : ‖u‖ = 1) (hw : ‖w‖ = 1)
+theorem aph {n : ℕ} {u w : ℂ} (hu : ‖u‖ = 1) (hw : ‖w‖ = 1)
     (h : ((arg u : ℝ) : Real.Angle) - (arg w : Real.Angle) ∈ A1Dir.H n) :
     ∃ j : ℤ, u * w⁻¹ = Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I) := by
   obtain ⟨j, hj⟩ := AddSubgroup.mem_zmultiples_iff.mp h
   refine ⟨j, ?_⟩
-  rw [unit_eq_exp hu, unit_eq_exp hw, ← Complex.exp_neg, ← Complex.exp_add]
+  rw [aei hu, aei hw, ← Complex.exp_neg, ← Complex.exp_add]
   have hang : ((arg u - arg w : ℝ) : Real.Angle) = (((j : ℝ) * Real.pi / n : ℝ) : Real.Angle) := by
     rw [Real.Angle.coe_sub, ← hj, ← Real.Angle.coe_zsmul, zsmul_eq_mul]
     congr 1; ring
-  have := exp_eq_of_angle hang
+  have := afb hang
   rw [← this]; congr 1; push_cast; ring
-theorem Lform_map (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
+theorem ahj (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
     (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) :
-    ∀ v ∈ A1Pos.Lform D n, toC v * ((wAB D)⁻¹ / ((circD D.model : ℝ) : ℂ)) ∈ Lpaper n a := by
-  set c : ℂ := (wAB D)⁻¹ / ((circD D.model : ℝ) : ℂ) with hcdef
-  let f : Plane →+ ℂ := AddMonoidHom.mk' (fun v => toC v * c) (fun x y => by
+    ∀ v ∈ A1Pos.agb D n, fz v * ((wAB D)⁻¹ / ((rz D.model : ℝ) : ℂ)) ∈ wp n a := by
+  set c : ℂ := (wAB D)⁻¹ / ((rz D.model : ℝ) : ℂ) with hcdef
+  let f : ah →+ ℂ := AddMonoidHom.mk' (fun v => fz v * c) (fun x y => by
     simp only [map_add, add_mul])
-  have hL : ((circD D.model : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (circD_pos D.model).ne'
-  have hle : A1Pos.Lform D n ≤ (Lpaper n a).comap f := by
-    rw [A1Pos.Lform, AddSubgroup.closure_le]
+  have hL : ((rz D.model : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (vr D.model).ne'
+  have hle : A1Pos.agb D n ≤ (wp n a).comap f := by
+    rw [A1Pos.agb, AddSubgroup.closure_le]
     rintro _ ⟨k, d, hd, rfl⟩
-    show toC (dist (D.model.pts k) (D.model.pts (k + 1)) • d.1) * c ∈ Lpaper n a
+    show fz (dist (D.model.pts k) (D.model.pts (k + 1)) • d.1) * c ∈ wp n a
     have hsd : dist (D.model.pts k) (D.model.pts (k + 1)) = D.model.oppLen (k + 2) := by
       have e1 : k + 2 + 1 = k := by revert k; decide
       have e2 : k + 2 + 2 = k + 1 := by revert k; decide
       rw [Tri.oppLen, e1, e2]
-    have hu : ‖toC d.1‖ = 1 := by rw [LinearIsometryEquiv.norm_map]; exact d.2
-    have hdiff : ((arg (toC d.1) : ℝ) : Real.Angle) - (arg (wAB D) : Real.Angle) ∈ A1Dir.H n := by
-      have := sub_mem hd (arg_wAB D hn)
+    have hu : ‖fz d.1‖ = 1 := by rw [LinearIsometryEquiv.norm_map]; exact d.2
+    have hdiff : ((arg (fz d.1) : ℝ) : Real.Angle) - (arg (wAB D) : Real.Angle) ∈ A1Dir.H n := by
+      have := sub_mem hd (aog D hn)
       convert this using 1
       show _ = (Dir.angle d) - _ - _
       unfold Dir.angle; abel
-    obtain ⟨j, hj⟩ := rot_eq hu (norm_wAB D) hdiff
-    have hval : toC (dist (D.model.pts k) (D.model.pts (k + 1)) • d.1) * c
+    obtain ⟨j, hj⟩ := aph hu (aiz D) hdiff
+    have hval : fz (dist (D.model.pts k) (D.model.pts (k + 1)) • d.1) * c
         = ((Real.sin ((a (k + 2) : ℝ) * Real.pi / n) : ℝ) : ℂ)
             * Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I) := by
-      rw [map_smul, Complex.real_smul, hsd, oppLen_eq, ha, ← hj, hcdef]
+      rw [map_smul, Complex.real_smul, hsd, ahi, ha, ← hj, hcdef]
       push_cast
       field_simp
     rw [hval]
     exact AddSubgroup.subset_closure ⟨k + 2, j, rfl⟩
   intro v hv
   exact hle hv
-theorem Lpaper_le {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ) : ∀ x ∈ Lpaper n a, x ∈ Kf n := by
+theorem alt {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ) : ∀ x ∈ wp n a, x ∈ Kf n := by
   intro x hx
-  have hle : Lpaper n a ≤ (Kf n).toSubfield.toSubring.toAddSubgroup := by
-    rw [Lpaper, AddSubgroup.closure_le]
+  have hle : wp n a ≤ (Kf n).toSubfield.toSubring.toAddSubgroup := by
+    rw [wp, AddSubgroup.closure_le]
     rintro _ ⟨k, j, rfl⟩
-    exact (show _ ∈ Kf n from mul_mem (sin_mem hn (a k)) (exp_int_mem hn j))
+    exact (show _ ∈ Kf n from mul_mem (aof hn (a k)) (kb hn j))
   exact hle hx
-theorem zc_A (D : CongruentDissection N) : zc D (D.target.pts 0) = 0 := by
+theorem apv (D : CongruentDissection N) : zc D (D.target.pts 0) = 0 := by
   simp [zc]
-theorem zc_B (D : CongruentDissection N) :
+theorem apu (D : CongruentDissection N) :
     zc D (D.target.pts 1)
-      = ((dist (D.target.pts 1) (D.target.pts 0) / circD D.model : ℝ) : ℂ) := by
-  have hx := AB_ne D
+      = ((dist (D.target.pts 1) (D.target.pts 0) / rz D.model : ℝ) : ℂ) := by
+  have hx := akm D
   have hn : (‖D.target.pts 1 - D.target.pts 0‖ : ℂ) ≠ 0 := by
     exact_mod_cast norm_ne_zero_iff.mpr hx
-  have hz := toC_ne_zero hx
-  have hL : ((circD D.model : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (circD_pos D.model).ne'
+  have hz := ml hx
+  have hL : ((rz D.model : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (vr D.model).ne'
   rw [zc, wAB, dist_eq_norm]
   push_cast
   field_simp
-theorem lemma1_full (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
+theorem aej (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
     (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) :
-    0 < circD D.model ∧
-    (∀ k, D.model.oppLen k = circD D.model * Real.sin ((a k : ℝ) * Real.pi / n)) ∧
+    0 < rz D.model ∧
+    (∀ k, D.model.oppLen k = rz D.model * Real.sin ((a k : ℝ) * Real.pi / n)) ∧
     zc D (D.target.pts 0) = 0 ∧
-    zc D (D.target.pts 1) = ((dist (D.target.pts 1) (D.target.pts 0) / circD D.model : ℝ) : ℂ) ∧
-    0 < dist (D.target.pts 1) (D.target.pts 0) / circD D.model ∧
-    (∀ i k, (D.tile i).pts k - D.target.pts 0 ∈ A1Pos.Lform D n) ∧
-    (∀ i k, zc D ((D.tile i).pts k) ∈ Lpaper n a) ∧
-    (∀ k, zc D (D.target.pts k) ∈ Lpaper n a) ∧
-    (∀ x ∈ Lpaper n a, x ∈ Kf n) := by
-  refine ⟨circD_pos _, fun k => by rw [oppLen_eq, ha], zc_A D, zc_B D, ?_,
-    A1Pos.lemma1_positions D hn a ha, fun i k => ?_, fun k => ?_, Lpaper_le hn a⟩
+    zc D (D.target.pts 1) = ((dist (D.target.pts 1) (D.target.pts 0) / rz D.model : ℝ) : ℂ) ∧
+    0 < dist (D.target.pts 1) (D.target.pts 0) / rz D.model ∧
+    (∀ i k, (D.tile i).pts k - D.target.pts 0 ∈ A1Pos.agb D n) ∧
+    (∀ i k, zc D ((D.tile i).pts k) ∈ wp n a) ∧
+    (∀ k, zc D (D.target.pts k) ∈ wp n a) ∧
+    (∀ x ∈ wp n a, x ∈ Kf n) := by
+  refine ⟨vr _, fun k => by rw [ahi, ha], apv D, apu D, ?_,
+    A1Pos.ln D hn a ha, fun i k => ?_, fun k => ?_, alt hn a⟩
   · exact div_pos (dist_pos.mpr fun h => absurd (D.target.indep.injective h) (by decide))
-      (circD_pos _)
-  · exact Lform_map D hn a ha _ (A1Pos.lemma1_positions D hn a ha i k)
-  · exact Lform_map D hn a ha _ (A1Pos.lemma1_positions_target D hn a ha k)
+      (vr _)
+  · exact ahj D hn a ha _ (A1Pos.ln D hn a ha i k)
+  · exact ahj D hn a ha _ (A1Pos.vm D hn a ha k)
 end Erdos634.Geometry.A1Field
 end
 section
 open scoped BigOperators
 namespace Erdos634.LemmaS
 def saw (t : ℚ) : ℚ := if Int.fract t = 0 then 0 else Int.fract t - 1 / 2
-def relSpace (n : ℕ) (a : Fin 3 → ℕ) : Submodule ℚ (Fin 3 → ℚ) :=
+def jr (n : ℕ) (a : Fin 3 → ℕ) : Submodule ℚ (Fin 3 → ℚ) :=
   ⨅ (k : ℕ) (_ : k.Coprime n),
     LinearMap.ker (∑ i, saw ((k * a i : ℕ) / (n : ℚ)) •
       LinearMap.proj (R := ℚ) (φ := fun _ : Fin 3 => ℚ) i)
-def trivSpace (n : ℕ) (a : Fin 3 → ℕ) : Submodule ℚ (Fin 3 → ℚ) :=
+def dw (n : ℕ) (a : Fin 3 → ℕ) : Submodule ℚ (Fin 3 → ℚ) :=
   Submodule.span ℚ ({v | ∃ i j, i ≠ j ∧ a i = a j ∧ v = Pi.single i 1 - Pi.single j 1} ∪
                     {v | ∃ i, 2 * a i = n ∧ v = Pi.single i 1})
-theorem mem_relSpace {n : ℕ} {a : Fin 3 → ℕ} {e : Fin 3 → ℚ} :
-    e ∈ relSpace n a ↔ ∀ k : ℕ, k.Coprime n → ∑ i, saw ((k * a i : ℕ) / (n : ℚ)) * e i = 0 := by
-  simp [relSpace, Submodule.mem_iInf, LinearMap.mem_ker]
+theorem wb {n : ℕ} {a : Fin 3 → ℕ} {e : Fin 3 → ℚ} :
+    e ∈ jr n a ↔ ∀ k : ℕ, k.Coprime n → ∑ i, saw ((k * a i : ℕ) / (n : ℚ)) * e i = 0 := by
+  simp [jr, Submodule.mem_iInf, LinearMap.mem_ker]
 end Erdos634.LemmaS
 end
 section
 namespace Erdos634.LemmaS
-def relSpaceInt (n : ℕ) (a : Fin 3 → ℕ) : Submodule ℚ (Fin 3 → ℚ) :=
+def mf (n : ℕ) (a : Fin 3 → ℕ) : Submodule ℚ (Fin 3 → ℚ) :=
   ⨅ (k : ℤ) (_ : Int.gcd k n = 1),
     LinearMap.ker (∑ i, saw ((k * (a i : ℤ) : ℤ) / (n : ℚ)) •
       LinearMap.proj (R := ℚ) (φ := fun _ : Fin 3 => ℚ) i)
-theorem saw_add_int (t : ℚ) (m : ℤ) : saw (t + m) = saw t := by
+theorem aii (t : ℚ) (m : ℤ) : saw (t + m) = saw t := by
   unfold saw; rw [Int.fract_add_intCast]
-theorem mem_relSpaceInt {n : ℕ} {a : Fin 3 → ℕ} {e : Fin 3 → ℚ} :
-    e ∈ relSpaceInt n a ↔
+theorem ws {n : ℕ} {a : Fin 3 → ℕ} {e : Fin 3 → ℚ} :
+    e ∈ mf n a ↔
       ∀ k : ℤ, Int.gcd k n = 1 → ∑ i, saw ((k * (a i : ℤ) : ℤ) / (n : ℚ)) * e i = 0 := by
-  simp [relSpaceInt, Submodule.mem_iInf, LinearMap.mem_ker]
-theorem relSpaceInt_eq {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ) : relSpaceInt n a = relSpace n a := by
+  simp [mf, Submodule.mem_iInf, LinearMap.mem_ker]
+theorem afk {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ) : mf n a = jr n a := by
   ext e
-  rw [mem_relSpaceInt, mem_relSpace]
+  rw [ws, wb]
   constructor
   · intro h k hk
     have := h k (by simpa [Int.gcd_natCast_natCast] using hk)
@@ -5145,7 +5145,7 @@ theorem relSpaceInt_eq {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ) : relSpaceInt 
       push_cast
       rw [hdecomp]
       field_simp
-    rw [this, saw_add_int]
+    rw [this, aii]
 end Erdos634.LemmaS
 end
 section
@@ -5157,28 +5157,28 @@ def yv (k : ℤ) (i : Fin 3) : ℚ := Int.fract (((k * (a i : ℤ) : ℤ) : ℚ)
 def sT (k : ℤ) : ℚ := ∑ i, yv n a k i
 def uu (j : Fin 3) : ℕ := ∑ i, f j i * a i
 def xv (k : ℤ) (j : Fin 3) : ℚ := Int.fract (((k * (uu a f j : ℤ) : ℤ) : ℚ) / n)
-def sABC (k : ℤ) : ℚ := ∑ j, xv n a f k j
+def afm (k : ℤ) : ℚ := ∑ j, xv n a f k j
 def xp (k : ℤ) (i : Fin 3) : ℚ := if sT n a k = 1 then yv n a k i else 1 - yv n a k i
 def xpu (k : ℤ) (j : Fin 3) : ℚ := if sT n a k = 1 then xv n a f k j else 1 - xv n a f k j
-def K1 (k : ℤ) : Prop := sT n a k = sABC n a f k
+def K1 (k : ℤ) : Prop := sT n a k = afm n a f k
 def K2 (k : ℤ) : Prop := ∀ j, ∑ i, (f j i : ℚ) * xp n a k i = xpu n a f k j
 def FF (i : Fin 3) : ℕ := ∑ j, f j i
-def KStar : Prop :=
+def akf : Prop :=
   ∀ k : ℤ, Int.gcd k n = 1 → sT n a k = 1 → ∑ i, (FF f i : ℚ) * yv n a k i = 1
 def dv (i : Fin 3) : ℚ := (FF f i : ℚ) - 1
 def δ : ℚ := ∑ i, dv f i
 def ev (i : Fin 3) : ℚ := dv f i - δ f
 variable {n a f}
-theorem a_lt (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) (i : Fin 3) : a i < n := by
+theorem akx (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) (i : Fin 3) : a i < n := by
   have h0 := ha 0; have h1 := ha 1; have h2 := ha 2
   rw [Fin.sum_univ_three] at hsum
   fin_cases i <;> simp <;> omega
-theorem yv_ne (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) {k : ℤ} (hk : Int.gcd k n = 1)
+theorem aea (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) {k : ℤ} (hk : Int.gcd k n = 1)
     (i : Fin 3) : yv n a k i ≠ 0 := by
   intro h
   unfold yv at h
   have hn : (0 : ℚ) < n := by
-    have := a_lt hsum ha i; exact_mod_cast (show 0 < n by omega)
+    have := akx hsum ha i; exact_mod_cast (show 0 < n by omega)
   set x : ℚ := (((k * (a i : ℤ) : ℤ) : ℚ) / n)
   have hx : x = ⌊x⌋ := by have := Int.floor_add_fract x; rw [h] at this; linarith
   have hq : ((k * (a i : ℤ) : ℤ) : ℚ) = ((⌊x⌋ * (n : ℤ) : ℤ) : ℚ) := by
@@ -5189,9 +5189,9 @@ theorem yv_ne (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) {k : ℤ} (hk : In
   have hcop : IsCoprime (n : ℤ) k := by
     rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd_comm]; exact hk
   have := Int.le_of_dvd (by have := ha i; omega) (hcop.dvd_of_dvd_mul_right hdvd)
-  have := a_lt hsum ha i
+  have := akx hsum ha i
   omega
-theorem sum_raw (hsum : ∑ i, a i = n) (hn : 0 < n) (k : ℤ) :
+theorem ake (hsum : ∑ i, a i = n) (hn : 0 < n) (k : ℤ) :
     ∑ i, (((k * (a i : ℤ) : ℤ) : ℚ) / n) = k := by
   have hn' : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
   have hs : ((a 0 : ℚ) + a 1 + a 2) = n := by
@@ -5199,17 +5199,17 @@ theorem sum_raw (hsum : ∑ i, a i = n) (hn : 0 < n) (k : ℤ) :
   rw [Fin.sum_univ_three]; push_cast
   field_simp
   rw [hs]
-theorem sT_int (hsum : ∑ i, a i = n) (hn : 0 < n) (k : ℤ) : ∃ z : ℤ, sT n a k = z := by
+theorem aow (hsum : ∑ i, a i = n) (hn : 0 < n) (k : ℤ) : ∃ z : ℤ, sT n a k = z := by
   refine ⟨k - ∑ i, ⌊(((k * (a i : ℤ) : ℤ) : ℚ) / n)⌋, ?_⟩
   unfold sT yv
-  simp only [← Int.self_sub_floor, Finset.sum_sub_distrib, sum_raw hsum hn]
+  simp only [← Int.self_sub_floor, Finset.sum_sub_distrib, ake hsum hn]
   push_cast; ring
-theorem sT_12 (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) {k : ℤ} (hk : Int.gcd k n = 1) :
+theorem ahb (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) {k : ℤ} (hk : Int.gcd k n = 1) :
     sT n a k = 1 ∨ sT n a k = 2 := by
-  have hn : 0 < n := by have := a_lt hsum ha 0; omega
-  obtain ⟨z, hz⟩ := sT_int hsum hn k
+  have hn : 0 < n := by have := akx hsum ha 0; omega
+  obtain ⟨z, hz⟩ := aow hsum hn k
   have hpos : ∀ i, 0 < yv n a k i := fun i =>
-    lt_of_le_of_ne (Int.fract_nonneg _) (Ne.symm (yv_ne hsum ha hk i))
+    lt_of_le_of_ne (Int.fract_nonneg _) (Ne.symm (aea hsum ha hk i))
   have hlt : ∀ i, yv n a k i < 1 := fun i => Int.fract_lt_one _
   have h1 : (0 : ℚ) < z := by
     rw [← hz]; unfold sT; rw [Fin.sum_univ_three]; linarith [hpos 0, hpos 1, hpos 2]
@@ -5219,31 +5219,31 @@ theorem sT_12 (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) {k : ℤ} (hk : In
   have h2' : z < 3 := by exact_mod_cast h2
   rw [hz]
   rcases (show z = 1 ∨ z = 2 by omega) with h | h <;> simp [h]
-theorem gcd_neg' {k : ℤ} (hk : Int.gcd k n = 1) : Int.gcd (-k) n = 1 := by
+theorem afo {k : ℤ} (hk : Int.gcd k n = 1) : Int.gcd (-k) n = 1 := by
   rwa [Int.neg_gcd]
-theorem fract_neg_raw (m : ℤ) : (((-m : ℤ) : ℚ) / n) = -(((m : ℤ) : ℚ) / n) := by
+theorem aam (m : ℤ) : (((-m : ℤ) : ℚ) / n) = -(((m : ℤ) : ℚ) / n) := by
   push_cast; ring
-theorem yv_neg (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) {k : ℤ} (hk : Int.gcd k n = 1)
+theorem afl (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) {k : ℤ} (hk : Int.gcd k n = 1)
     (i : Fin 3) : yv n a (-k) i = 1 - yv n a k i := by
-  have := yv_ne hsum ha hk i
+  have := aea hsum ha hk i
   unfold yv at this ⊢
-  rw [neg_mul, fract_neg_raw, Int.fract_neg this]
-theorem sT_neg (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) {k : ℤ} (hk : Int.gcd k n = 1) :
+  rw [neg_mul, aam, Int.fract_neg this]
+theorem amp (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) {k : ℤ} (hk : Int.gcd k n = 1) :
     sT n a (-k) = 3 - sT n a k := by
-  unfold sT; simp only [yv_neg hsum ha hk, Fin.sum_univ_three]; ring
+  unfold sT; simp only [afl hsum ha hk, Fin.sum_univ_three]; ring
 def fy (n : ℕ) (a : Fin 3 → ℕ) (f : Fin 3 → Fin 3 → ℕ) (k : ℤ) (j : Fin 3) : ℚ :=
   ∑ i, (f j i : ℚ) * yv n a k i
-theorem FF_dot (k : ℤ) : ∑ i, (FF f i : ℚ) * yv n a k i = ∑ j, fy n a f k j := by
+theorem ajh (k : ℤ) : ∑ i, (FF f i : ℚ) * yv n a k i = ∑ j, fy n a f k j := by
   unfold FF fy; push_cast
   simp only [Finset.sum_mul]; rw [Finset.sum_comm]
-theorem fy_pos (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) (hf : ∀ j, f j ≠ 0) {k : ℤ}
+theorem amr (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) (hf : ∀ j, f j ≠ 0) {k : ℤ}
     (hk : Int.gcd k n = 1) (j : Fin 3) : 0 < fy n a f k j := by
   obtain ⟨i, hi⟩ := Function.ne_iff.mp (hf j)
   have hy : ∀ i, 0 < yv n a k i := fun i =>
-    lt_of_le_of_ne (Int.fract_nonneg _) (Ne.symm (yv_ne hsum ha hk i))
+    lt_of_le_of_ne (Int.fract_nonneg _) (Ne.symm (aea hsum ha hk i))
   apply Finset.sum_pos' (fun i _ => mul_nonneg (by positivity) (hy i).le)
   exact ⟨i, Finset.mem_univ _, mul_pos (by exact_mod_cast Nat.pos_of_ne_zero hi) (hy i)⟩
-theorem fy_int (hn : 0 < n) (k : ℤ) (j : Fin 3) :
+theorem aox (hn : 0 < n) (k : ℤ) (j : Fin 3) :
     ∃ z : ℤ, (((k * (uu a f j : ℤ) : ℤ) : ℚ) / n) - fy n a f k j = z := by
   refine ⟨∑ i, (f j i : ℤ) * ⌊(((k * (a i : ℤ) : ℤ) : ℚ) / n)⌋, ?_⟩
   have hn' : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
@@ -5252,49 +5252,49 @@ theorem fy_int (hn : 0 < n) (k : ℤ) (j : Fin 3) :
   push_cast
   simp only [Fin.sum_univ_three]
   field_simp; ring
-theorem xv_eq_fy (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) (hf : ∀ j, f j ≠ 0) {k : ℤ}
+theorem aij (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) (hf : ∀ j, f j ≠ 0) {k : ℤ}
     (hk : Int.gcd k n = 1) (hF1 : ∑ j, fy n a f k j = 1) (j : Fin 3) :
     xv n a f k j = fy n a f k j := by
-  have hn : 0 < n := by have := a_lt hsum ha 0; omega
-  have hp := fy_pos hsum ha hf hk
+  have hn : 0 < n := by have := akx hsum ha 0; omega
+  have hp := amr hsum ha hf hk
   have hlt : fy n a f k j < 1 := by
     rw [Fin.sum_univ_three] at hF1
     fin_cases j <;> simp <;> linarith [hp 0, hp 1, hp 2]
-  obtain ⟨z, hz⟩ := fy_int (f := f) hn k j
+  obtain ⟨z, hz⟩ := aox (f := f) hn k j
   unfold xv
   rw [Int.fract_eq_iff]
   exact ⟨(hp j).le, hlt, z, hz⟩
-theorem part1 (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) (hf : ∀ j, f j ≠ 0) :
-    (∀ k : ℤ, Int.gcd k n = 1 → K1 n a f k ∧ K2 n a f k) ↔ KStar n a f := by
+theorem amq (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) (hf : ∀ j, f j ≠ 0) :
+    (∀ k : ℤ, Int.gcd k n = 1 → K1 n a f k ∧ K2 n a f k) ↔ akf n a f := by
   constructor
   · intro h k hk hs
     obtain ⟨h1, h2⟩ := h k hk
-    rw [FF_dot]
+    rw [ajh]
     have : ∀ j, fy n a f k j = xv n a f k j := by
       intro j; have := h2 j; unfold xp xpu at this; simp only [hs, if_true] at this; exact this
     simp only [this]
-    unfold K1 at h1; unfold sABC at h1; rw [← h1, hs]
+    unfold K1 at h1; unfold afm at h1; rw [← h1, hs]
   · intro hK k hk
-    rcases sT_12 hsum ha hk with hs | hs
-    · have hF1 : ∑ j, fy n a f k j = 1 := by rw [← FF_dot]; exact hK k hk hs
-      have hx := xv_eq_fy hsum ha hf hk hF1
+    rcases ahb hsum ha hk with hs | hs
+    · have hF1 : ∑ j, fy n a f k j = 1 := by rw [← ajh]; exact hK k hk hs
+      have hx := aij hsum ha hf hk hF1
       refine ⟨?_, ?_⟩
-      · unfold K1 sABC; simp only [hx]; rw [hF1, hs]
+      · unfold K1 afm; simp only [hx]; rw [hF1, hs]
       · intro j; unfold xp xpu; simp only [hs, if_true]; exact (hx j).symm
-    · have hk' := gcd_neg' hk
-      have hs' : sT n a (-k) = 1 := by rw [sT_neg hsum ha hk, hs]; norm_num
-      have hF1 : ∑ j, fy n a f (-k) j = 1 := by rw [← FF_dot]; exact hK (-k) hk' hs'
-      have hx := xv_eq_fy hsum ha hf hk' hF1
-      have hp := fy_pos hsum ha hf hk'
+    · have hk' := afo hk
+      have hs' : sT n a (-k) = 1 := by rw [amp hsum ha hk, hs]; norm_num
+      have hF1 : ∑ j, fy n a f (-k) j = 1 := by rw [← ajh]; exact hK (-k) hk' hs'
+      have hx := aij hsum ha hf hk' hF1
+      have hp := amr hsum ha hf hk'
       have hneg : ∀ j, xv n a f (-k) j = 1 - xv n a f k j := by
         intro j
         have hne : xv n a f (-k) j ≠ 0 := by rw [hx j]; exact (hp j).ne'
         unfold xv at hne ⊢
-        rw [neg_mul, fract_neg_raw] at hne ⊢
+        rw [neg_mul, aam] at hne ⊢
         rw [Int.fract_neg (fun h0 => hne (Int.fract_neg_eq_zero.mpr h0))]
       have hne1 : sT n a k ≠ 1 := by rw [hs]; norm_num
       refine ⟨?_, ?_⟩
-      · unfold K1 sABC
+      · unfold K1 afm
         have : ∀ j, xv n a f k j = 1 - fy n a f (-k) j := by
           intro j; rw [← hx j, hneg j]; ring
         simp only [this, Fin.sum_univ_three] at hF1 ⊢
@@ -5302,67 +5302,67 @@ theorem part1 (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) (hf : ∀ j, f j �
       · intro j
         unfold xp xpu; simp only [hne1, if_false]
         have e1 : ∑ i, (f j i : ℚ) * (1 - yv n a k i) = fy n a f (-k) j := by
-          unfold fy; simp only [yv_neg hsum ha hk]
+          unfold fy; simp only [afl hsum ha hk]
         rw [e1, ← hx j, hneg j]
-theorem G_eq (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) {k : ℤ} (hk : Int.gcd k n = 1) :
+theorem apj (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) {k : ℤ} (hk : Int.gcd k n = 1) :
     ∑ i, saw (((k * (a i : ℤ) : ℤ) : ℚ) / n) * ev f i
       = ∑ i, (FF f i : ℚ) * yv n a k i - sT n a k - δ f * (sT n a k - 1) := by
   have hsaw : ∀ i, saw (((k * (a i : ℤ) : ℤ) : ℚ) / n) = yv n a k i - 1 / 2 := by
-    intro i; unfold saw; rw [if_neg (show Int.fract ((((k * (a i : ℤ) : ℤ) : ℚ) / n)) ≠ 0 from yv_ne hsum ha hk i)]; rfl
+    intro i; unfold saw; rw [if_neg (show Int.fract ((((k * (a i : ℤ) : ℤ) : ℚ) / n)) ≠ 0 from aea hsum ha hk i)]; rfl
   simp only [hsaw]
   unfold ev δ dv sT
   simp only [Fin.sum_univ_three]; ring
-theorem part2 (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) :
-    KStar n a f ↔ ev f ∈ relSpaceInt n a := by
-  rw [mem_relSpaceInt]
+theorem api (hsum : ∑ i, a i = n) (ha : ∀ i, 1 ≤ a i) :
+    akf n a f ↔ ev f ∈ mf n a := by
+  rw [ws]
   constructor
   · intro hK k hk
-    rw [G_eq hsum ha hk]
-    rcases sT_12 hsum ha hk with hs | hs
+    rw [apj hsum ha hk]
+    rcases ahb hsum ha hk with hs | hs
     · rw [hK k hk hs, hs]; ring
-    · have hk' := gcd_neg' hk
-      have hs' : sT n a (-k) = 1 := by rw [sT_neg hsum ha hk, hs]; norm_num
+    · have hk' := afo hk
+      have hs' : sT n a (-k) = 1 := by rw [amp hsum ha hk, hs]; norm_num
       have h1 := hK (-k) hk' hs'
       have hy : ∀ i, yv n a k i = 1 - yv n a (-k) i := by
-        intro i; rw [yv_neg hsum ha hk]; ring
+        intro i; rw [afl hsum ha hk]; ring
       simp only [hy, Fin.sum_univ_three] at h1 ⊢
       rw [hs]; unfold δ dv; simp only [Fin.sum_univ_three]; linarith
   · intro hG k hk hs
     have := hG k hk
-    rw [G_eq hsum ha hk, hs] at this
+    rw [apj hsum ha hk, hs] at this
     linarith
-theorem lemmaKStar (_hn : 3 ≤ n) (ha : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n)
+theorem afn (_hn : 3 ≤ n) (ha : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n)
     (hf : ∀ j, f j ≠ 0) (_hu : ∑ j, uu a f j = n) :
-    ((∀ k : ℤ, Int.gcd k n = 1 → K1 n a f k ∧ K2 n a f k) ↔ KStar n a f) ∧
-    (KStar n a f ↔ ev f ∈ relSpaceInt n a) :=
-  ⟨part1 hsum ha hf, part2 hsum ha⟩
-theorem lemmaKStar_toRel (hn : 3 ≤ n) (ha : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n)
+    ((∀ k : ℤ, Int.gcd k n = 1 → K1 n a f k ∧ K2 n a f k) ↔ akf n a f) ∧
+    (akf n a f ↔ ev f ∈ mf n a) :=
+  ⟨amq hsum ha hf, api hsum ha⟩
+theorem ux (hn : 3 ≤ n) (ha : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n)
     (hf : ∀ j, f j ≠ 0) (hu : ∑ j, uu a f j = n)
-    (hK : ∀ k : ℤ, Int.gcd k n = 1 → K1 n a f k ∧ K2 n a f k) : ev f ∈ relSpace n a := by
-  have := (lemmaKStar hn ha hsum hf hu).2.mp ((lemmaKStar hn ha hsum hf hu).1.mp hK)
-  rwa [relSpaceInt_eq (by omega)] at this
+    (hK : ∀ k : ℤ, Int.gcd k n = 1 → K1 n a f k ∧ K2 n a f k) : ev f ∈ jr n a := by
+  have := (afn hn ha hsum hf hu).2.mp ((afn hn ha hsum hf hu).1.mp hK)
+  rwa [afk (by omega)] at this
 end Erdos634.LemmaKStar
 end
 section
 open scoped BigOperators
 namespace Erdos634.LemmaF
 open Erdos634.LemmaS Erdos634.LemmaKStar
-def Similar (a : Fin 3 → ℕ) (f : Fin 3 → Fin 3 → ℕ) : Prop :=
+def wf (a : Fin 3 → ℕ) (f : Fin 3 → Fin 3 → ℕ) : Prop :=
   ∀ x : ℕ, ∑ j, (if uu a f j = x then 1 else 0 : ℕ) = ∑ i, (if a i = x then 1 else 0 : ℕ)
-def HalfIso (n : ℕ) (a : Fin 3 → ℕ) (f : Fin 3 → Fin 3 → ℕ) : Prop :=
+def acj (n : ℕ) (a : Fin 3 → ℕ) (f : Fin 3 → Fin 3 → ℕ) : Prop :=
   ∃ k l : Fin 3, 2 * a k = n ∧ l ≠ k ∧
     ∃ j₁ j₂ : Fin 3, j₁ ≠ j₂ ∧ uu a f j₁ = a l ∧ uu a f j₂ = a l
-def RightIso (n : ℕ) (a : Fin 3 → ℕ) : Prop := (∃ k, 2 * a k = n) ∧ ∃ i, 4 * a i = n
+def aci (n : ℕ) (a : Fin 3 → ℕ) : Prop := (∃ k, 2 * a k = n) ∧ ∃ i, 4 * a i = n
 variable {n : ℕ} {a : Fin 3 → ℕ} {f : Fin 3 → Fin 3 → ℕ}
-theorem cover : ∀ i j k : Fin 3, i ≠ j → i ≠ k → j ≠ k → ∀ l, l = i ∨ l = j ∨ l = k := by
+theorem ams : ∀ i j k : Fin 3, i ≠ j → i ≠ k → j ≠ k → ∀ l, l = i ∨ l = j ∨ l = k := by
   decide
-theorem sum3 {M : Type*} [AddCommMonoid M] (g : Fin 3 → M) {i j k : Fin 3}
+theorem aky {M : Type*} [AddCommMonoid M] (g : Fin 3 → M) {i j k : Fin 3}
     (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) : ∑ l, g l = g i + g j + g k := by
   fin_cases i <;> fin_cases j <;> fin_cases k <;> simp_all [Fin.sum_univ_three] <;> abel
-theorem inv_of_mem {e : Fin 3 → ℚ} (he : e ∈ trivSpace n a) (c : Fin 3 → ℚ)
+theorem aay {e : Fin 3 → ℚ} (he : e ∈ dw n a) (c : Fin 3 → ℚ)
     (hc1 : ∀ i j, a i = a j → c i = c j) (hc2 : ∀ k, 2 * a k = n → c k = 0) :
     ∑ i, e i * c i = 0 := by
-  unfold trivSpace at he
+  unfold dw at he
   induction he using Submodule.span_induction with
   | mem x hx =>
     rcases hx with ⟨i, j, _, hij, rfl⟩ | ⟨k, hk, rfl⟩
@@ -5371,9 +5371,9 @@ theorem inv_of_mem {e : Fin 3 → ℚ} (he : e ∈ trivSpace n a) (c : Fin 3 →
   | zero => simp
   | add x y _ _ hx hy => simp [add_mul, Finset.sum_add_distrib, hx, hy]
   | smul r x _ hx => simp [mul_assoc, ← Finset.mul_sum, hx]
-theorem ev_zero {e : Fin 3 → ℚ} (he : e ∈ trivSpace n a) (i : Fin 3)
+theorem akh {e : Fin 3 → ℚ} (he : e ∈ dw n a) (i : Fin 3)
     (hlone : ∀ q, q ≠ i → a q ≠ a i) (hnr : 2 * a i ≠ n) : e i = 0 := by
-  have h := inv_of_mem he (fun p => if p = i then 1 else 0)
+  have h := aay he (fun p => if p = i then 1 else 0)
     (fun p q hpq => by
       by_cases hp : p = i <;> by_cases hq : q = i <;> simp only [hp, hq, if_true, if_false]
       · subst hp; exact absurd hpq.symm (hlone q hq)
@@ -5383,55 +5383,55 @@ theorem ev_zero {e : Fin 3 → ℚ} (he : e ∈ trivSpace n a) (i : Fin 3)
       · subst h; exact absurd hk hnr
       · simp [h])
   simpa using h
-theorem ev_eq (l : Fin 3) :
+theorem aoj (l : Fin 3) :
     ev f l = (FF f l : ℚ) - 1 - ((FF f 0 : ℚ) - 1 + ((FF f 1 : ℚ) - 1) + ((FF f 2 : ℚ) - 1)) := by
   simp [ev, dv, δ, Fin.sum_univ_three]; ring
-theorem row_ne (hf : ∀ j, f j ≠ 0) (j : Fin 3) : 1 ≤ ∑ i, f j i := by
+theorem yw (hf : ∀ j, f j ≠ 0) (j : Fin 3) : 1 ≤ ∑ i, f j i := by
   by_contra h
   apply hf j
   funext i
   have h0 : ∑ i, f j i = 0 := by omega
   exact (Finset.sum_eq_zero_iff.mp h0) i (Finset.mem_univ _)
-theorem mass_eq (f : Fin 3 → Fin 3 → ℕ) : ∑ i, FF f i = ∑ j, ∑ i, f j i := by
+theorem akg (f : Fin 3 → Fin 3 → ℕ) : ∑ i, FF f i = ∑ j, ∑ i, f j i := by
   simp only [FF]; exact Finset.sum_comm
-theorem mass_ge (hf : ∀ j, f j ≠ 0) : 3 ≤ ∑ i, FF f i := by
-  rw [mass_eq, Fin.sum_univ_three]
-  have := row_ne hf 0; have := row_ne hf 1; have := row_ne hf 2
+theorem anz (hf : ∀ j, f j ≠ 0) : 3 ≤ ∑ i, FF f i := by
+  rw [akg, Fin.sum_univ_three]
+  have := yw hf 0; have := yw hf 1; have := yw hf 2
   omega
-theorem row_count (r : Fin 3 → ℕ) (hr : ∑ i, r i = 1) (x : ℕ) :
+theorem akz (r : Fin 3 → ℕ) (hr : ∑ i, r i = 1) (x : ℕ) :
     (if ∑ i, r i * a i = x then 1 else 0 : ℕ) = ∑ i, r i * (if a i = x then 1 else 0) := by
   simp only [Fin.sum_univ_three] at *
   have : (r 0 = 1 ∧ r 1 = 0 ∧ r 2 = 0) ∨ (r 0 = 0 ∧ r 1 = 1 ∧ r 2 = 0) ∨
       (r 0 = 0 ∧ r 1 = 0 ∧ r 2 = 1) := by omega
   rcases this with ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ | ⟨h0, h1, h2⟩ <;> simp [h0, h1, h2]
-theorem count_mass3 (hf : ∀ j, f j ≠ 0) (hM : ∑ i, FF f i = 3) (x : ℕ) :
+theorem aeb (hf : ∀ j, f j ≠ 0) (hM : ∑ i, FF f i = 3) (x : ℕ) :
     ∑ j, (if uu a f j = x then 1 else 0 : ℕ) = ∑ i, FF f i * (if a i = x then 1 else 0) := by
-  rw [mass_eq, Fin.sum_univ_three] at hM
-  have h0 := row_ne hf 0; have h1 := row_ne hf 1; have h2 := row_ne hf 2
+  rw [akg, Fin.sum_univ_three] at hM
+  have h0 := yw hf 0; have h1 := yw hf 1; have h2 := yw hf 2
   have hr : ∑ i, f 0 i = 1 ∧ ∑ i, f 1 i = 1 ∧ ∑ i, f 2 i = 1 := by omega
   have hrow : ∀ j, ∑ i, f j i = 1 := by
     intro j; fin_cases j
     exacts [hr.1, hr.2.1, hr.2.2]
   calc ∑ j, (if uu a f j = x then 1 else 0 : ℕ)
       = ∑ j, ∑ i, f j i * (if a i = x then 1 else 0) :=
-        Finset.sum_congr rfl fun j _ => row_count (f j) (hrow j) x
+        Finset.sum_congr rfl fun j _ => akz (f j) (hrow j) x
     _ = ∑ i, FF f i * (if a i = x then 1 else 0) := by
         rw [Finset.sum_comm]; simp only [FF, Finset.sum_mul]
-theorem nonright_branch (hf : ∀ j, f j ≠ 0) (hR : ∀ k, 2 * a k ≠ n)
-    (he : ev f ∈ trivSpace n a) : Similar a f := by
-  have h1 := inv_of_mem he (fun _ => 1) (fun _ _ _ => rfl) (fun k hk => absurd hk (hR k))
-  simp only [Fin.sum_univ_three, ev_eq, mul_one] at h1
+theorem aer (hf : ∀ j, f j ≠ 0) (hR : ∀ k, 2 * a k ≠ n)
+    (he : ev f ∈ dw n a) : wf a f := by
+  have h1 := aay he (fun _ => 1) (fun _ _ _ => rfl) (fun k hk => absurd hk (hR k))
+  simp only [Fin.sum_univ_three, aoj, mul_one] at h1
   have hM : (FF f 0 : ℚ) + FF f 1 + FF f 2 = 3 := by linarith
   have hM' : ∑ i, FF f i = 3 := by rw [Fin.sum_univ_three]; exact_mod_cast hM
   intro x
-  rw [count_mass3 hf hM' x]
-  have h2 := inv_of_mem he (fun i => if a i = x then 1 else 0)
+  rw [aeb hf hM' x]
+  have h2 := aay he (fun i => if a i = x then 1 else 0)
     (fun i j hij => by simp [hij]) (fun k hk => absurd hk (hR k))
-  simp only [Fin.sum_univ_three, ev_eq] at h2
+  simp only [Fin.sum_univ_three, aoj] at h2
   simp only [Fin.sum_univ_three]
   by_cases h0 : a 0 = x <;> by_cases h1' : a 1 = x <;> by_cases h2' : a 2 = x <;>
     simp [h0, h1', h2'] at h2 ⊢ <;> (qify; linarith)
-theorem right_core (x0 x1 x2 y0 y1 y2 A B : ℕ)
+theorem aji (x0 x1 x2 y0 y1 y2 A B : ℕ)
     (hx : x0 + x1 + x2 = 2) (hy : y0 + y1 + y2 = 2)
     (h0 : 1 ≤ x0 + y0) (h1 : 1 ≤ x1 + y1) (h2 : 1 ≤ x2 + y2) :
     (∀ z : ℕ, (if x0 * A + y0 * B = z then 1 else 0 : ℕ) + (if x1 * A + y1 * B = z then 1 else 0)
@@ -5454,15 +5454,15 @@ theorem right_core (x0 x1 x2 y0 y1 y2 A B : ℕ)
         (try (split_ifs <;> omega)); done)
     | (right; left; simp; done)
     | (right; right; simp; done)
-theorem right_case {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
+theorem ajj {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
     (hk : 2 * a k = n) (hrel : a i + a j = a k) (hf : ∀ j, f j ≠ 0)
-    (hFk : FF f k = 0) (hFi : FF f i = 2) (hFj : FF f j = 2) : Similar a f ∨ HalfIso n a f := by
+    (hFk : FF f k = 0) (hFi : FF f i = 2) (hFj : FF f j = 2) : wf a f ∨ acj n a f := by
   have hz : ∀ r, f r k = 0 := fun r =>
     (Finset.sum_eq_zero_iff.mp hFk) r (Finset.mem_univ _)
   have hu : ∀ r, uu a f r = f r i * a i + f r j * a j := by
     intro r
     simp only [uu]
-    rw [sum3 (fun l => f r l * a l) hij hik hjk, hz r]
+    rw [aky (fun l => f r l * a l) hij hik hjk, hz r]
     simp
   have hx : f 0 i + f 1 i + f 2 i = 2 := by
     have := hFi; simp only [FF, Fin.sum_univ_three] at this; exact this
@@ -5470,14 +5470,14 @@ theorem right_case {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ 
     have := hFj; simp only [FF, Fin.sum_univ_three] at this; exact this
   have hne : ∀ r, 1 ≤ f r i + f r j := by
     intro r
-    have := row_ne hf r
-    rw [sum3 (fun l => f r l) hij hik hjk, hz r] at this
+    have := yw hf r
+    rw [aky (fun l => f r l) hij hik hjk, hz r] at this
     simpa using this
-  rcases right_core (f 0 i) (f 1 i) (f 2 i) (f 0 j) (f 1 j) (f 2 j) (a i) (a j) hx hy
+  rcases aji (f 0 i) (f 1 i) (f 2 i) (f 0 j) (f 1 j) (f 2 j) (a i) (a j) hx hy
     (hne 0) (hne 1) (hne 2) with h | h | h
   · left
     intro z
-    rw [Fin.sum_univ_three, hu 0, hu 1, hu 2, sum3 (fun l => if a l = z then 1 else 0) hij hik hjk,
+    rw [Fin.sum_univ_three, hu 0, hu 1, hu 2, aky (fun l => if a l = z then 1 else 0) hij hik hjk,
       ← hrel]
     exact h z
   · right
@@ -5490,59 +5490,59 @@ theorem right_case {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ 
     · exact ⟨k, i, hk, hik, 0, 1, by decide, by rw [hu]; exact h1, by rw [hu]; exact h2⟩
     · exact ⟨k, i, hk, hik, 0, 2, by decide, by rw [hu]; exact h1, by rw [hu]; exact h2⟩
     · exact ⟨k, i, hk, hik, 1, 2, by decide, by rw [hu]; exact h1, by rw [hu]; exact h2⟩
-theorem right_branch {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
+theorem wc {i j k : Fin 3} (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k)
     (hpos : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n) (hf : ∀ j, f j ≠ 0)
-    (hk : 2 * a k = n) (hRI : ¬ RightIso n a) (he : ev f ∈ trivSpace n a) :
-    Similar a f ∨ HalfIso n a f := by
+    (hk : 2 * a k = n) (hRI : ¬ aci n a) (he : ev f ∈ dw n a) :
+    wf a f ∨ acj n a f := by
   have hs := hsum
-  rw [sum3 a hij hik hjk] at hs
+  rw [aky a hij hik hjk] at hs
   have hrel : a i + a j = a k := by omega
   have hpi := hpos i; have hpj := hpos j
   have hij' : a i ≠ a j := fun h => hRI ⟨⟨k, hk⟩, ⟨i, by omega⟩⟩
-  have hei : ev f i = 0 := ev_zero he i (fun q hq => by
-      rcases cover i j k hij hik hjk q with rfl | rfl | rfl
+  have hei : ev f i = 0 := akh he i (fun q hq => by
+      rcases ams i j k hij hik hjk q with rfl | rfl | rfl
       · exact absurd rfl hq
       · exact fun h => hij' h.symm
       · omega) (by omega)
-  have hej : ev f j = 0 := ev_zero he j (fun q hq => by
-      rcases cover i j k hij hik hjk q with rfl | rfl | rfl
+  have hej : ev f j = 0 := akh he j (fun q hq => by
+      rcases ams i j k hij hik hjk q with rfl | rfl | rfl
       · exact hij'
       · exact absurd rfl hq
       · omega) (by omega)
   have hδ : ∀ l, ev f l = (FF f l : ℚ) - 1 - ((FF f i : ℚ) - 1 + ((FF f j : ℚ) - 1) + ((FF f k : ℚ) - 1)) := by
-    intro l; simp only [ev, dv, δ]; rw [sum3 (fun l => (FF f l : ℚ) - 1) hij hik hjk]
+    intro l; simp only [ev, dv, δ]; rw [aky (fun l => (FF f l : ℚ) - 1) hij hik hjk]
   rw [hδ] at hei hej
   have e1 : (FF f i : ℚ) = FF f j := by linarith
   have e2 : (FF f i : ℚ) + FF f k = 2 := by linarith
   have n1 : FF f i = FF f j := by exact_mod_cast e1
   have n2 : FF f i + FF f k = 2 := by exact_mod_cast e2
-  have hm := mass_ge hf
-  rw [sum3 (FF f) hij hik hjk] at hm
+  have hm := anz hf
+  rw [aky (FF f) hij hik hjk] at hm
   by_cases h2 : FF f i = 2
-  · exact right_case hij hik hjk hk hrel hf (by omega) h2 (by omega)
+  · exact ajj hij hik hjk hk hrel hf (by omega) h2 (by omega)
   ·
     left
     have hall : ∀ l, FF f l = 1 := by
-      intro l; rcases cover i j k hij hik hjk l with rfl | rfl | rfl <;> omega
+      intro l; rcases ams i j k hij hik hjk l with rfl | rfl | rfl <;> omega
     have hM : ∑ l, FF f l = 3 := by simp [hall]
     intro x
-    rw [count_mass3 hf hM x]
+    rw [aeb hf hM x]
     simp [hall]
-theorem lemmaF (hpos : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n) (hf : ∀ j, f j ≠ 0)
-    (hRI : ¬ RightIso n a) (he : ev f ∈ trivSpace n a) : Similar a f ∨ HalfIso n a f := by
+theorem aoy (hpos : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n) (hf : ∀ j, f j ≠ 0)
+    (hRI : ¬ aci n a) (he : ev f ∈ dw n a) : wf a f ∨ acj n a f := by
   by_cases hR : ∃ k, 2 * a k = n
   · obtain ⟨k, hk⟩ := hR
     fin_cases k
-    · exact right_branch (i := 1) (j := 2) (k := 0) (by decide) (by decide) (by decide)
+    · exact wc (i := 1) (j := 2) (k := 0) (by decide) (by decide) (by decide)
         hpos hsum hf hk hRI he
-    · exact right_branch (i := 0) (j := 2) (k := 1) (by decide) (by decide) (by decide)
+    · exact wc (i := 0) (j := 2) (k := 1) (by decide) (by decide) (by decide)
         hpos hsum hf hk hRI he
-    · exact right_branch (i := 0) (j := 1) (k := 2) (by decide) (by decide) (by decide)
+    · exact wc (i := 0) (j := 1) (k := 2) (by decide) (by decide) (by decide)
         hpos hsum hf hk hRI he
   · push Not at hR
-    exact Or.inl (nonright_branch hf hR he)
-theorem rightIso_similar (hpos : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n) (hf : ∀ j, f j ≠ 0)
-    (hu : ∑ j, uu a f j = n) (hRI : RightIso n a) : Similar a f := by
+    exact Or.inl (aer hf hR he)
+theorem adl (hpos : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n) (hf : ∀ j, f j ≠ 0)
+    (hu : ∑ j, uu a f j = n) (hRI : aci n a) : wf a f := by
   obtain ⟨⟨k, hk⟩, ⟨i, hi⟩⟩ := hRI
   obtain ⟨t, rfl⟩ : ∃ t, n = 4 * t := ⟨a i, hi.symm⟩
   have ht : ∀ l, a l = t ∨ a l = 2 * t := by
@@ -5562,7 +5562,7 @@ theorem rightIso_similar (hpos : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n) (hf :
         rcases ht l with h | h <;> rw [h] <;> nlinarith
     obtain ⟨c, hc⟩ := hdvd
     refine ⟨c, hc, ?_⟩
-    have := row_ne hf r
+    have := yw hf r
     have h2 : t * 1 ≤ t * c := by nlinarith
     exact Nat.le_of_mul_le_mul_left h2 htp
   obtain ⟨c0, hc0, p0⟩ := hc 0
@@ -5583,28 +5583,28 @@ theorem rightIso_similar (hpos : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n) (hf :
   rcases hshape with ⟨e0, e1, e2⟩ | ⟨e0, e1, e2⟩ | ⟨e0, e1, e2⟩ <;>
   rcases hcases with ⟨d0, d1, d2⟩ | ⟨d0, d1, d2⟩ | ⟨d0, d1, d2⟩ <;>
     (rw [e0, e1, e2, d0, d1, d2]; split_ifs <;> omega)
-theorem lemmaF_all (hpos : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n) (hf : ∀ j, f j ≠ 0)
-    (hu : ∑ j, uu a f j = n) (he : ev f ∈ trivSpace n a) : Similar a f ∨ HalfIso n a f := by
-  by_cases hRI : RightIso n a
-  · exact Or.inl (rightIso_similar hpos hsum hf hu hRI)
-  · exact lemmaF hpos hsum hf hRI he
-theorem shapes_of_K (hn : 3 ≤ n) (hpos : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n)
+theorem afp (hpos : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n) (hf : ∀ j, f j ≠ 0)
+    (hu : ∑ j, uu a f j = n) (he : ev f ∈ dw n a) : wf a f ∨ acj n a f := by
+  by_cases hRI : aci n a
+  · exact Or.inl (adl hpos hsum hf hu hRI)
+  · exact aoy hpos hsum hf hRI he
+theorem aoi (hn : 3 ≤ n) (hpos : ∀ i, 1 ≤ a i) (hsum : ∑ i, a i = n)
     (hf : ∀ j, f j ≠ 0) (hu : ∑ j, uu a f j = n)
-    (hS : relSpace n a = trivSpace n a)
+    (hS : jr n a = dw n a)
     (hK : ∀ k : ℤ, Int.gcd k n = 1 → K1 n a f k ∧ K2 n a f k) :
-    Similar a f ∨ HalfIso n a f :=
-  lemmaF_all hpos hsum hf hu (hS ▸ lemmaKStar_toRel hn hpos hsum hf hu hK)
+    wf a f ∨ acj n a f :=
+  afp hpos hsum hf hu (hS ▸ ux hn hpos hsum hf hu hK)
 end Erdos634.LemmaF
 end
 section
 namespace Erdos634.Geometry.CaseA.LemmaK1
 open Erdos634.Geometry Complex Erdos634.Geometry.CaseA.LemmaV Erdos634.LemmaKStar
-theorem exists_sigma {n : ℕ} (hn : 0 < n) {k : ℕ} (hk : k.Coprime (4 * n)) :
+theorem acy {n : ℕ} (hn : 0 < n) {k : ℕ} (hk : k.Coprime (4 * n)) :
     ∃ σ : Kf n →ₐ[ℚ] ℂ,
-      σ (IntermediateField.AdjoinSimple.gen ℚ (zeta n)) = zeta n ^ k := by
-  have hζ := zeta_prim hn
-  have hint : IsIntegral ℚ (zeta n) := (hζ.isIntegral (by omega)).tower_top
-  have hroot : zeta n ^ k ∈ (minpoly ℚ (zeta n)).aroots ℂ := by
+      σ (IntermediateField.AdjoinSimple.gen ℚ (dc n)) = dc n ^ k := by
+  have hζ := adv hn
+  have hint : IsIntegral ℚ (dc n) := (hζ.isIntegral (by omega)).tower_top
+  have hroot : dc n ^ k ∈ (minpoly ℚ (dc n)).aroots ℂ := by
     rw [Polynomial.mem_aroots]
     refine ⟨minpoly.ne_zero hint, ?_⟩
     rw [← Polynomial.cyclotomic_eq_minpoly_rat hζ (by omega)]
@@ -5615,27 +5615,27 @@ theorem exists_sigma {n : ℕ} (hn : 0 < n) {k : ℕ} (hk : k.Coprime (4 * n)) :
   exact ⟨(IntermediateField.algHomAdjoinIntegralEquiv ℚ hint).symm ⟨_, hroot⟩,
     IntermediateField.algHomAdjoinIntegralEquiv_symm_apply_gen ℚ hint _⟩
 noncomputable def eS (n j : ℕ) : Kf n :=
-  let g := IntermediateField.AdjoinSimple.gen ℚ (zeta n)
+  let g := IntermediateField.AdjoinSimple.gen ℚ (dc n)
   g ^ (3 * n) * g ^ (4 * n - 2 * j) * (g ^ (4 * j) - 1)
-theorem coe_eS {n : ℕ} (hn : 0 < n) {j : ℕ} (hj : 2 * j ≤ 4 * n) :
+theorem anf {n : ℕ} (hn : 0 < n) {j : ℕ} (hj : 2 * j ≤ 4 * n) :
     ((eS n j : Kf n) : ℂ) = ((2 * Real.sin ((j : ℝ) * Real.pi / n) : ℝ) : ℂ) := by
-  rw [two_sin_eq hn hj, eS]
+  rw [ajy hn hj, eS]
   simp
-theorem conj_core {n : ℕ} (hn : 0 < n) (k : ℕ) {j : ℕ} (hj : 2 * j ≤ 4 * n) :
-    (zeta n ^ k) ^ (4 * n - 2 * j) * ((zeta n ^ k) ^ (4 * j) - 1)
+theorem alr {n : ℕ} (hn : 0 < n) (k : ℕ) {j : ℕ} (hj : 2 * j ≤ 4 * n) :
+    (dc n ^ k) ^ (4 * n - 2 * j) * ((dc n ^ k) ^ (4 * j) - 1)
       = I * ((2 * Real.sin (((j * k : ℕ) : ℝ) * Real.pi / n) : ℝ) : ℂ) := by
   set θ : ℝ := ((j * k : ℕ) : ℝ) * Real.pi / n
-  have hE : (zeta n ^ k) ^ (2 * j) = Complex.exp ((θ : ℂ) * I) := by
-    rw [← pow_mul, show k * (2 * j) = 2 * (j * k) by ring, zeta_pow_two_mul hn]
-  have h1 : (zeta n ^ k) ^ (4 * n - 2 * j) * (zeta n ^ k) ^ (2 * j) = 1 := by
+  have hE : (dc n ^ k) ^ (2 * j) = Complex.exp ((θ : ℂ) * I) := by
+    rw [← pow_mul, show k * (2 * j) = 2 * (j * k) by ring, vl hn]
+  have h1 : (dc n ^ k) ^ (4 * n - 2 * j) * (dc n ^ k) ^ (2 * j) = 1 := by
     rw [← pow_mul, ← pow_mul, ← pow_add, ← mul_add, Nat.sub_add_cancel hj, pow_mul',
-      (zeta_prim hn).pow_eq_one, one_pow]
+      (adv hn).pow_eq_one, one_pow]
   rw [hE] at h1
-  have h4 : (zeta n ^ k) ^ (4 * j) = Complex.exp ((θ : ℂ) * I) ^ 2 := by
+  have h4 : (dc n ^ k) ^ (4 * j) = Complex.exp ((θ : ℂ) * I) ^ 2 := by
     rw [← hE, ← pow_mul]; ring_nf
   have h2 : Complex.exp (-(θ : ℂ) * I) * Complex.exp ((θ : ℂ) * I) = 1 := by
     rw [← Complex.exp_add]; simp
-  have hW : (zeta n ^ k) ^ (4 * n - 2 * j) = Complex.exp (-(θ : ℂ) * I) :=
+  have hW : (dc n ^ k) ^ (4 * n - 2 * j) = Complex.exp (-(θ : ℂ) * I) :=
     mul_right_cancel₀ (Complex.exp_ne_zero _) (h1.trans h2.symm)
   rw [h4, hW]
   push_cast
@@ -5643,22 +5643,22 @@ theorem conj_core {n : ℕ} (hn : 0 < n) (k : ℕ) {j : ℕ} (hj : 2 * j ≤ 4 *
   have hI : I * I = -1 := Complex.I_mul_I
   linear_combination (Complex.exp ((θ : ℂ) * I)) * h2
     + (-(Complex.exp (-(θ : ℂ) * I)) + Complex.exp ((θ : ℂ) * I)) * hI
-theorem sigma_eS {n : ℕ} (hn : 0 < n) {k : ℕ} (σ : Kf n →ₐ[ℚ] ℂ)
-    (hσ : σ (IntermediateField.AdjoinSimple.gen ℚ (zeta n)) = zeta n ^ k) {j : ℕ}
+theorem aiw {n : ℕ} (hn : 0 < n) {k : ℕ} (σ : Kf n →ₐ[ℚ] ℂ)
+    (hσ : σ (IntermediateField.AdjoinSimple.gen ℚ (dc n)) = dc n ^ k) {j : ℕ}
     (hj : 2 * j ≤ 4 * n) :
-    σ (eS n j) = ((zeta n ^ k) ^ (3 * n) * I)
+    σ (eS n j) = ((dc n ^ k) ^ (3 * n) * I)
       * ((2 * Real.sin (((j * k : ℕ) : ℝ) * Real.pi / n) : ℝ) : ℂ) := by
   simp only [eS, map_mul, map_pow, map_sub, map_one, hσ]
-  rw [mul_assoc, conj_core hn k hj]; ring
+  rw [mul_assoc, alr hn k hj]; ring
 def Ψ {R : Type*} [CommRing R] (N : ℕ) (c : Fin 3 → ℕ) (s t : Fin 3 → R) : R :=
   (N : R) * s 0 * s 1 * s 2 * t 0 - (∑ k, (c k : R) * s k) ^ 2 * t 1 * t 2
-theorem Ψ_map {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (N : ℕ) (c : Fin 3 → ℕ)
+theorem akl {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (N : ℕ) (c : Fin 3 → ℕ)
     (s t : Fin 3 → R) : f (Ψ N c s t) = Ψ N c (fun i => f (s i)) (fun i => f (t i)) := by
   simp [Ψ, map_sub, map_mul, map_pow, map_sum, map_natCast]
-theorem Ψ_smul {R : Type*} [CommRing R] (N : ℕ) (c : Fin 3 → ℕ) (u : R) (s t : Fin 3 → R) :
+theorem apd {R : Type*} [CommRing R] (N : ℕ) (c : Fin 3 → ℕ) (u : R) (s t : Fin 3 → R) :
     Ψ N c (fun i => u * s i) (fun i => u * t i) = u ^ 4 * Ψ N c s t := by
   simp only [Ψ, Fin.sum_univ_three]; ring
-theorem conj_star {n : ℕ} (hn : 0 < n) {N : ℕ} (c a b : Fin 3 → ℕ) (ha : ∀ i, a i < n)
+theorem alq {n : ℕ} (hn : 0 < n) {N : ℕ} (c a b : Fin 3 → ℕ) (ha : ∀ i, a i < n)
     (hb : ∀ i, b i < n)
     (h : (N : ℝ) * Real.sin (a 0 * Real.pi / n) * Real.sin (a 1 * Real.pi / n) *
         Real.sin (a 2 * Real.pi / n) * Real.sin (b 0 * Real.pi / n)
@@ -5667,7 +5667,7 @@ theorem conj_star {n : ℕ} (hn : 0 < n) {N : ℕ} (c a b : Fin 3 → ℕ) (ha :
     {k : ℕ} (hk : k.Coprime (4 * n)) :
     Ψ N c (fun i => 2 * Real.sin (((a i * k : ℕ) : ℝ) * Real.pi / n))
       (fun i => 2 * Real.sin (((b i * k : ℕ) : ℝ) * Real.pi / n)) = 0 := by
-  obtain ⟨σ, hσ⟩ := exists_sigma hn hk
+  obtain ⟨σ, hσ⟩ := acy hn hk
   have hle : ∀ {j : ℕ}, j < n → 2 * j ≤ 4 * n := fun h => by omega
   have hR : Ψ N c (fun i => 2 * Real.sin ((a i : ℝ) * Real.pi / n))
       (fun i => 2 * Real.sin ((b i : ℝ) * Real.pi / n)) = 0 := by
@@ -5675,33 +5675,33 @@ theorem conj_star {n : ℕ} (hn : 0 < n) {N : ℕ} (c a b : Fin 3 → ℕ) (ha :
     linear_combination 16 * h
   have hK : Ψ N c (fun i => eS n (a i)) (fun i => eS n (b i)) = 0 := by
     apply (algebraMap (Kf n) ℂ).injective
-    rw [Ψ_map, map_zero]
+    rw [akl, map_zero]
     have e1 : (fun i => algebraMap (Kf n) ℂ (eS n (a i)))
         = fun i => Complex.ofRealHom (2 * Real.sin ((a i : ℝ) * Real.pi / n)) := by
-      funext i; exact coe_eS hn (hle (ha i))
+      funext i; exact anf hn (hle (ha i))
     have e2 : (fun i => algebraMap (Kf n) ℂ (eS n (b i)))
         = fun i => Complex.ofRealHom (2 * Real.sin ((b i : ℝ) * Real.pi / n)) := by
-      funext i; exact coe_eS hn (hle (hb i))
-    have hm := Ψ_map Complex.ofRealHom N c (fun i => 2 * Real.sin ((a i : ℝ) * Real.pi / n))
+      funext i; exact anf hn (hle (hb i))
+    have hm := akl Complex.ofRealHom N c (fun i => 2 * Real.sin ((a i : ℝ) * Real.pi / n))
       (fun i => 2 * Real.sin ((b i : ℝ) * Real.pi / n))
     rw [e1, e2, ← hm, hR, map_zero]
   have hC := congrArg σ.toRingHom hK
-  rw [Ψ_map, map_zero] at hC
-  have e3 : (fun i => σ.toRingHom (eS n (a i))) = fun i => ((zeta n ^ k) ^ (3 * n) * I) *
+  rw [akl, map_zero] at hC
+  have e3 : (fun i => σ.toRingHom (eS n (a i))) = fun i => ((dc n ^ k) ^ (3 * n) * I) *
       Complex.ofRealHom (2 * Real.sin (((a i * k : ℕ) : ℝ) * Real.pi / n)) := by
-    funext i; exact sigma_eS hn σ hσ (hle (ha i))
-  have e4 : (fun i => σ.toRingHom (eS n (b i))) = fun i => ((zeta n ^ k) ^ (3 * n) * I) *
+    funext i; exact aiw hn σ hσ (hle (ha i))
+  have e4 : (fun i => σ.toRingHom (eS n (b i))) = fun i => ((dc n ^ k) ^ (3 * n) * I) *
       Complex.ofRealHom (2 * Real.sin (((b i * k : ℕ) : ℝ) * Real.pi / n)) := by
-    funext i; exact sigma_eS hn σ hσ (hle (hb i))
-  have hm := Ψ_map Complex.ofRealHom N c
+    funext i; exact aiw hn σ hσ (hle (hb i))
+  have hm := akl Complex.ofRealHom N c
     (fun i => 2 * Real.sin (((a i * k : ℕ) : ℝ) * Real.pi / n))
     (fun i => 2 * Real.sin (((b i * k : ℕ) : ℝ) * Real.pi / n))
-  rw [e3, e4, Ψ_smul, ← hm] at hC
-  have hc : ((zeta n ^ k) ^ (3 * n) * I) ≠ 0 :=
+  rw [e3, e4, apd, ← hm] at hC
+  have hc : ((dc n ^ k) ^ (3 * n) * I) ≠ 0 :=
     mul_ne_zero (pow_ne_zero _ (pow_ne_zero _ (Complex.exp_ne_zero _))) Complex.I_ne_zero
   have := (mul_eq_zero.mp hC).resolve_left (pow_ne_zero _ hc)
   exact Complex.ofReal_eq_zero.mp this
-theorem two_sin_sign {n : ℕ} (hn : 0 < n) (m : ℤ) :
+theorem acx {n : ℕ} (hn : 0 < n) (m : ℤ) :
     2 * Real.sin ((m : ℝ) * Real.pi / n)
       = (-1 : ℝ) ^ ⌊((m : ℚ) / n)⌋ * (2 * Real.sin (((Int.fract ((m : ℚ) / n) : ℚ) : ℝ) * Real.pi)) := by
   have hq := Int.fract_add_floor ((m : ℚ) / n)
@@ -5713,7 +5713,7 @@ theorem two_sin_sign {n : ℕ} (hn : 0 < n) (m : ℤ) :
       + ((⌊((m : ℚ) / n)⌋ : ℤ) : ℝ) * Real.pi := by
     rw [mul_div_right_comm, hr]; ring
   rw [this, Real.sin_add_int_mul_pi]; ring
-theorem sin_fract_pos {q : ℚ} (h : Int.fract q ≠ 0) :
+theorem aas {q : ℚ} (h : Int.fract q ≠ 0) :
     0 < 2 * Real.sin (((Int.fract q : ℚ) : ℝ) * Real.pi) := by
   have h0 : (0 : ℝ) < ((Int.fract q : ℚ) : ℝ) := by
     exact_mod_cast lt_of_le_of_ne (Int.fract_nonneg q) (Ne.symm h)
@@ -5721,7 +5721,7 @@ theorem sin_fract_pos {q : ℚ} (h : Int.fract q ≠ 0) :
   have := Real.sin_pos_of_pos_of_lt_pi (mul_pos h0 Real.pi_pos) (by nlinarith [Real.pi_pos])
   linarith
 variable {n : ℕ} {a : Fin 3 → ℕ}
-theorem yv_congr {k k' : ℤ} (h : (n : ℤ) ∣ k' - k) (hn : 0 < n) (i : Fin 3) :
+theorem mv {k k' : ℤ} (h : (n : ℤ) ∣ k' - k) (hn : 0 < n) (i : Fin 3) :
     yv n a k' i = yv n a k i := by
   obtain ⟨t, ht⟩ := h
   unfold yv
@@ -5730,15 +5730,15 @@ theorem yv_congr {k k' : ℤ} (h : (n : ℤ) ∣ k' - k) (hn : 0 < n) (i : Fin 3
     have hk' : k' = k + n * t := by linarith
     rw [hk']; push_cast; field_simp
   rw [this, Int.fract_add_intCast]
-theorem floor_sum (hsum : ∑ i, a i = n) (hn : 0 < n) (k : ℤ) :
+theorem ahh (hsum : ∑ i, a i = n) (hn : 0 < n) (k : ℤ) :
     ((∑ i, ⌊(((k * (a i : ℤ) : ℤ) : ℚ) / n)⌋ : ℤ) : ℚ) = k - sT n a k := by
-  have h := sum_raw hsum hn k
+  have h := ake hsum hn k
   unfold sT yv
   have e : ∀ i, ((⌊(((k * (a i : ℤ) : ℤ) : ℚ) / n)⌋ : ℤ) : ℚ)
       = (((k * (a i : ℤ) : ℤ) : ℚ) / n) - Int.fract ((((k * (a i : ℤ) : ℤ) : ℚ) / n)) :=
     fun i => (Int.self_sub_fract _).symm
   rw [Int.cast_sum, Finset.sum_congr rfl (fun i _ => e i), Finset.sum_sub_distrib, h]
-theorem exists_lift (hn : 0 < n) {k : ℤ} (hk : Int.gcd k n = 1) :
+theorem zv (hn : 0 < n) {k : ℤ} (hk : Int.gcd k n = 1) :
     ∃ k' : ℕ, k'.Coprime (4 * n) ∧ (n : ℤ) ∣ (k' : ℤ) - k := by
   classical
   set k0 : ℤ := k + 2 * n * (|k| + 1) + (if Even k then (n : ℤ) else 0) with hk0
@@ -5778,15 +5778,15 @@ theorem exists_lift (hn : 0 < n) {k : ℤ} (hk : Int.gcd k n = 1) :
   · rw [Int.toNat_of_nonneg hpos, hk0]
     refine ⟨2 * (|k| + 1) + (if Even k then 1 else 0), ?_⟩
     split_ifs <;> ring
-theorem sT_eq_of_star {N : ℕ} (hN : N ≠ 0) (hn : 0 < n) (c b : Fin 3 → ℕ)
+theorem agw {N : ℕ} (hN : N ≠ 0) (hn : 0 < n) (c b : Fin 3 → ℕ)
     (ha1 : ∀ i, 1 ≤ a i) (hsa : ∑ i, a i = n) (hb1 : ∀ i, 1 ≤ b i) (hsb : ∑ i, b i = n)
     (h : (N : ℝ) * Real.sin (a 0 * Real.pi / n) * Real.sin (a 1 * Real.pi / n) *
         Real.sin (a 2 * Real.pi / n) * Real.sin (b 0 * Real.pi / n)
       = (∑ k, (c k : ℝ) * Real.sin (a k * Real.pi / n)) ^ 2 *
         Real.sin (b 1 * Real.pi / n) * Real.sin (b 2 * Real.pi / n))
     {k : ℤ} (hk : Int.gcd k n = 1) : sT n a k = sT n b k := by
-  obtain ⟨k', hk'c, hk'd⟩ := exists_lift hn hk
-  have hΨ := conj_star hn c a b (fun i => a_lt hsa ha1 i) (fun i => a_lt hsb hb1 i) h hk'c
+  obtain ⟨k', hk'c, hk'd⟩ := zv hn hk
+  have hΨ := alq hn c a b (fun i => akx hsa ha1 i) (fun i => akx hsb hb1 i) h hk'c
   have hcast : ∀ j : ℕ, (((j * k' : ℕ) : ℝ)) = (((k' : ℤ) * (j : ℤ) : ℤ) : ℝ) := by
     intro j; push_cast; ring
   set fa : Fin 3 → ℤ := fun i => ⌊((((k' : ℤ) * (a i : ℤ) : ℤ) : ℚ) / n)⌋
@@ -5795,20 +5795,20 @@ theorem sT_eq_of_star {N : ℕ} (hN : N ≠ 0) (hn : 0 < n) (c b : Fin 3 → ℕ
   set pb : Fin 3 → ℝ := fun i => 2 * Real.sin (((yv n b k i : ℚ) : ℝ) * Real.pi)
   have hSa : ∀ i, 2 * Real.sin ((((a i * k' : ℕ)) : ℝ) * Real.pi / n) = (-1 : ℝ) ^ fa i * pa i := by
     intro i
-    rw [hcast, two_sin_sign hn]
-    have h' := yv_congr (a := a) hk'd hn i
+    rw [hcast, acx hn]
+    have h' := mv (a := a) hk'd hn i
     unfold yv at h'
     rw [h']
     rfl
   have hSb : ∀ i, 2 * Real.sin ((((b i * k' : ℕ)) : ℝ) * Real.pi / n) = (-1 : ℝ) ^ fb i * pb i := by
     intro i
-    rw [hcast, two_sin_sign hn]
-    have h' := yv_congr (a := b) hk'd hn i
+    rw [hcast, acx hn]
+    have h' := mv (a := b) hk'd hn i
     unfold yv at h'
     rw [h']
     rfl
-  have hpa : ∀ i, 0 < pa i := fun i => sin_fract_pos (yv_ne hsa ha1 hk i)
-  have hpb : ∀ i, 0 < pb i := fun i => sin_fract_pos (yv_ne hsb hb1 hk i)
+  have hpa : ∀ i, 0 < pa i := fun i => aas (aea hsa ha1 hk i)
+  have hpb : ∀ i, 0 < pb i := fun i => aas (aea hsb hb1 hk i)
   unfold Ψ at hΨ
   simp only [hSa, hSb] at hΨ
   set Y := ∑ j, (c j : ℝ) * ((-1 : ℝ) ^ fa j * pa j)
@@ -5828,15 +5828,15 @@ theorem sT_eq_of_star {N : ℕ} (hN : N ≠ 0) (hn : 0 < n) (c b : Fin 3 → ℕ
     by_contra hneg; push Not at hneg
     have : sgn * (pa 0 * pa 1 * pa 2 * pb 0 * pb 1 * pb 2 * N) < 0 := mul_neg_of_neg_of_pos hneg hP
     nlinarith [sq_nonneg (Y * ((-1 : ℝ) ^ fb 1 * pb 1) * ((-1 : ℝ) ^ fb 2 * pb 2))]
-  have hFa := floor_sum hsa hn (k' : ℤ)
-  have hFb := floor_sum hsb hn (k' : ℤ)
+  have hFa := ahh hsa hn (k' : ℤ)
+  have hFb := ahh hsb hn (k' : ℤ)
   have hTa : sT n a (k' : ℤ) = sT n a k := by
-    unfold sT; exact Finset.sum_congr rfl (fun i _ => yv_congr hk'd hn i)
+    unfold sT; exact Finset.sum_congr rfl (fun i _ => mv hk'd hn i)
   have hTb : sT n b (k' : ℤ) = sT n b k := by
-    unfold sT; exact Finset.sum_congr rfl (fun i _ => yv_congr hk'd hn i)
+    unfold sT; exact Finset.sum_congr rfl (fun i _ => mv hk'd hn i)
   rw [hTa] at hFa; rw [hTb] at hFb
   rw [Fin.sum_univ_three] at hFa hFb
-  rcases sT_12 hsa ha1 hk with h1 | h1 <;> rcases sT_12 hsb hb1 hk with h2 | h2
+  rcases ahb hsa ha1 hk with h1 | h1 <;> rcases ahb hsb hb1 hk with h2 | h2
   · rw [h1, h2]
   · exfalso
     rw [h1] at hFa; rw [h2] at hFb
@@ -5863,14 +5863,14 @@ theorem sT_eq_of_star {N : ℕ} (hN : N ≠ 0) (hn : 0 < n) (c b : Fin 3 → ℕ
     have : sgn = -1 := hodd.neg_one_zpow
     linarith
   · rw [h1, h2]
-theorem lemmaK_K1 {N : ℕ} (D : CongruentDissection N) (hn : 0 < n) (a : Fin 3 → ℕ)
+theorem ahg {N : ℕ} (D : CongruentDissection N) (hn : 0 < n) (a : Fin 3 → ℕ)
     (ha : ∀ i, D.model.angleAt i = a i * Real.pi / n) (f : Fin 3 → Fin 3 → ℕ)
     (hf : ∀ j, D.target.angleAt j = (uu a f j : ℕ) * Real.pi / n)
     {k : ℤ} (hk : Int.gcd k n = 1) : K1 n a f k := by
-  obtain ⟨c, hc⟩ := star D
+  obtain ⟨c, hc⟩ := apt D
   have hN : N ≠ 0 := D.toDissection.pos.ne'
-  have hA := fun i => nat_bounds hn (ha i) (angle_pos _ i) (angle_lt_pi _ i)
-  have hB := fun j => nat_bounds hn (hf j) (angle_pos _ j) (angle_lt_pi _ j)
+  have hA := fun i => lb hn (ha i) (jm _ i) (fc _ i)
+  have hB := fun j => lb hn (hf j) (jm _ j) (fc _ j)
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   have sum_of : ∀ (T : Tri) (b : Fin 3 → ℕ), (∀ i, T.angleAt i = b i * Real.pi / n) →
       ∑ i, b i = n := by
@@ -5886,7 +5886,7 @@ theorem lemmaK_K1 {N : ℕ} (D : CongruentDissection N) (hn : 0 < n) (a : Fin 3 
   have hsa := sum_of _ a ha
   have hsb := sum_of _ (uu a f) hf
   simp only [ha, hf] at hc
-  exact sT_eq_of_star hN hn c (uu a f) (fun i => (hA i).1) hsa (fun j => (hB j).1) hsb hc hk
+  exact agw hN hn c (uu a f) (fun i => (hA i).1) hsa (fun j => (hB j).1) hsb hc hk
 end Erdos634.Geometry.CaseA.LemmaK1
 end
 section
@@ -5895,14 +5895,14 @@ namespace Erdos634.KConj
 open Erdos634.Geometry Erdos634.Geometry.CaseA.LemmaV Erdos634.Geometry.CaseA.LemmaK1
 open Erdos634.Geometry.A1Field
 variable {n : ℕ}
-theorem coprime_of (m n : ℕ) (hm : m % 2 = 1) (hmn : m.Coprime n) : m.Coprime (4 * n) := by
+theorem afu (m n : ℕ) (hm : m % 2 = 1) (hmn : m.Coprime n) : m.Coprime (4 * n) := by
   have h2 : m.Coprime 2 := by
     rw [Nat.coprime_comm, Nat.Prime.coprime_iff_not_dvd Nat.prime_two]; omega
   have h4 : m.Coprime 4 := by simpa using Nat.Coprime.pow_right 2 h2
   exact Nat.Coprime.mul_right h4 hmn
-theorem exists_m (hn : 0 < n) {k : ℤ} (hk : Int.gcd k n = 1) :
+theorem amv (hn : 0 < n) {k : ℤ} (hk : Int.gcd k n = 1) :
     ∃ m : ℕ, m.Coprime (4 * n) ∧ m % 4 = 1 ∧ ((n : ℤ) ∣ (m : ℤ) - k ∨ (n : ℤ) ∣ (m : ℤ) + k) := by
-  obtain ⟨k', hc, hd⟩ := exists_lift hn hk
+  obtain ⟨k', hc, hd⟩ := zv hn hk
   have hc4 : k'.Coprime 4 := Nat.Coprime.coprime_mul_right_right hc
   have hcn : k'.Coprime n := Nat.Coprime.coprime_mul_left_right hc
   have hodd : k' % 2 = 1 := by
@@ -5913,93 +5913,93 @@ theorem exists_m (hn : 0 < n) {k : ℤ} (hk : Int.gcd k n = 1) :
   · exact ⟨k', hc, h1, Or.inl hd⟩
   · have h3 : k' % 4 = 3 := by omega
     by_cases hn2 : n % 2 = 1
-    · refine ⟨k' + 2 * n, coprime_of _ _ (by omega)
+    · refine ⟨k' + 2 * n, afu _ _ (by omega)
         ((Nat.coprime_add_mul_right_left k' n 2).mpr hcn), by omega, Or.inl ?_⟩
       obtain ⟨t, ht⟩ := hd
       exact ⟨t + 2, by push_cast; linarith⟩
     · by_cases hn4 : n % 4 = 2
-      · refine ⟨k' + 1 * n, coprime_of _ _ (by omega)
+      · refine ⟨k' + 1 * n, afu _ _ (by omega)
           ((Nat.coprime_add_mul_right_left k' n 1).mpr hcn), by omega, Or.inl ?_⟩
         obtain ⟨t, ht⟩ := hd
         exact ⟨t + 1, by push_cast; linarith⟩
       · have h4n : (4 : ℤ) ∣ n := by
           have : 4 ∣ n := by omega
           exact_mod_cast this
-        obtain ⟨k'', hc', hd'⟩ := exists_lift hn (LemmaKStar.gcd_neg' hk)
+        obtain ⟨k'', hc', hd'⟩ := zv hn (LemmaKStar.afo hk)
         have hsum : (n : ℤ) ∣ (k'' : ℤ) + k' := by
           have := dvd_add hd' hd
           rwa [show (k'' : ℤ) - -k + ((k' : ℤ) - k) = (k'' : ℤ) + k' by ring] at this
         have h4 : (4 : ℤ) ∣ (k'' : ℤ) + k' := dvd_trans h4n hsum
         refine ⟨k'', hc', by omega, Or.inr ?_⟩
         convert hd' using 1; ring
-theorem zeta_mem' : zeta n ∈ Kf n := IntermediateField.mem_adjoin_simple_self ℚ _
-theorem conj_zeta : (starRingEnd ℂ) (zeta n) = (zeta n)⁻¹ := by
-  rw [zeta, ← Complex.exp_conj, ← Complex.exp_neg]
+theorem ps : dc n ∈ Kf n := IntermediateField.mem_adjoin_simple_self ℚ _
+theorem adn : (starRingEnd ℂ) (dc n) = (dc n)⁻¹ := by
+  rw [dc, ← Complex.exp_conj, ← Complex.exp_neg]
   congr 1
   simp [map_div₀, Complex.conj_ofReal, map_ofNat]
   ring
 noncomputable def cQ : ℂ →ₐ[ℚ] ℂ := (Complex.conjAe.toAlgHom).restrictScalars ℚ
-theorem cQ_apply (z : ℂ) : cQ z = (starRingEnd ℂ) z := rfl
-theorem conj_mem {x : ℂ} (hx : x ∈ Kf n) : (starRingEnd ℂ) x ∈ Kf n := by
+theorem ait (z : ℂ) : cQ z = (starRingEnd ℂ) z := rfl
+theorem amw {x : ℂ} (hx : x ∈ Kf n) : (starRingEnd ℂ) x ∈ Kf n := by
   have hmap : (Kf n).map cQ ≤ Kf n := by
     rw [IntermediateField.adjoin_map, Set.image_singleton, IntermediateField.adjoin_simple_le_iff,
-      cQ_apply, conj_zeta]
-    exact inv_mem zeta_mem'
+      ait, adn]
+    exact inv_mem ps
   exact hmap ⟨x, hx, rfl⟩
-noncomputable def conjK (n : ℕ) : Kf n →ₐ[ℚ] Kf n where
-  toFun x := ⟨(starRingEnd ℂ) (x : ℂ), conj_mem x.2⟩
+noncomputable def afv (n : ℕ) : Kf n →ₐ[ℚ] Kf n where
+  toFun x := ⟨(starRingEnd ℂ) (x : ℂ), amw x.2⟩
   map_one' := by ext; simp
   map_mul' x y := by ext; simp
   map_zero' := by ext; simp
   map_add' x y := by ext; simp
   commutes' q := by ext; simp
-theorem coe_conjK (x : Kf n) : ((conjK n x : Kf n) : ℂ) = (starRingEnd ℂ) (x : ℂ) := rfl
-theorem I_mem (hn : 0 < n) : I ∈ Kf n := by rw [← zeta_pow_n hn]; exact pow_mem zeta_mem' n
-theorem exp_eq_zeta (hn : 0 < n) (j : ℤ) :
-    Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I) = zeta n ^ (2 * j) := by
-  rw [zeta, ← Complex.exp_int_mul]
+theorem aac (x : Kf n) : ((afv n x : Kf n) : ℂ) = (starRingEnd ℂ) (x : ℂ) := rfl
+theorem amz (hn : 0 < n) : I ∈ Kf n := by rw [← kz hn]; exact pow_mem ps n
+theorem aef (hn : 0 < n) (j : ℤ) :
+    Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I) = dc n ^ (2 * j) := by
+  rw [dc, ← Complex.exp_int_mul]
   congr 1
   have : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
   push_cast; field_simp; ring
 section Sigma
 variable {m : ℕ} (σ : Kf n →ₐ[ℚ] ℂ)
-  (hσ : σ (IntermediateField.AdjoinSimple.gen ℚ (zeta n)) = zeta n ^ m)
+  (hσ : σ (IntermediateField.AdjoinSimple.gen ℚ (dc n)) = dc n ^ m)
 include hσ
-theorem sigma_conj (x : Kf n) : σ (conjK n x) = (starRingEnd ℂ) (σ x) := by
-  have h : σ.comp (conjK n) = cQ.comp σ := by
+theorem aba (x : Kf n) : σ (afv n x) = (starRingEnd ℂ) (σ x) := by
+  have h : σ.comp (afv n) = cQ.comp σ := by
     apply IntermediateField.adjoin_algHom_ext ℚ
     intro z hz
     rw [Set.mem_singleton_iff] at hz
     subst hz
-    have e1 : conjK n ⟨zeta n, zeta_mem'⟩ = (IntermediateField.AdjoinSimple.gen ℚ (zeta n))⁻¹ := by
-      ext; rw [coe_conjK]
-      show (starRingEnd ℂ) (zeta n) = _
-      rw [conj_zeta, IntermediateField.coe_inv, IntermediateField.AdjoinSimple.coe_gen]
-    have e2 : (⟨zeta n, zeta_mem'⟩ : Kf n) = IntermediateField.AdjoinSimple.gen ℚ (zeta n) := rfl
-    show σ (conjK n ⟨zeta n, zeta_mem'⟩) = cQ (σ ⟨zeta n, zeta_mem'⟩)
-    rw [e1, map_inv₀, e2, hσ, cQ_apply, map_pow, conj_zeta, inv_pow]
+    have e1 : afv n ⟨dc n, ps⟩ = (IntermediateField.AdjoinSimple.gen ℚ (dc n))⁻¹ := by
+      ext; rw [aac]
+      show (starRingEnd ℂ) (dc n) = _
+      rw [adn, IntermediateField.coe_inv, IntermediateField.AdjoinSimple.coe_gen]
+    have e2 : (⟨dc n, ps⟩ : Kf n) = IntermediateField.AdjoinSimple.gen ℚ (dc n) := rfl
+    show σ (afv n ⟨dc n, ps⟩) = cQ (σ ⟨dc n, ps⟩)
+    rw [e1, map_inv₀, e2, hσ, ait, map_pow, adn, inv_pow]
   exact congrArg (fun φ : Kf n →ₐ[ℚ] ℂ => φ x) h
-theorem sigma_real (x : Kf n) (hx : (starRingEnd ℂ) (x : ℂ) = x) :
+theorem ajk (x : Kf n) (hx : (starRingEnd ℂ) (x : ℂ) = x) :
     (starRingEnd ℂ) (σ x) = σ x := by
-  rw [← sigma_conj σ hσ]
+  rw [← aba σ hσ]
   congr 1
-  ext; rw [coe_conjK, hx]
-theorem sigma_I (hn : 0 < n) (hm4 : m % 4 = 1) : σ ⟨I, I_mem hn⟩ = I := by
-  have e : (⟨I, I_mem hn⟩ : Kf n) = (IntermediateField.AdjoinSimple.gen ℚ (zeta n)) ^ n := by
-    ext; simp [zeta_pow_n hn]
-  rw [e, map_pow, hσ, ← pow_mul, mul_comm, pow_mul, zeta_pow_n hn]
+  ext; rw [aac, hx]
+theorem aob (hn : 0 < n) (hm4 : m % 4 = 1) : σ ⟨I, amz hn⟩ = I := by
+  have e : (⟨I, amz hn⟩ : Kf n) = (IntermediateField.AdjoinSimple.gen ℚ (dc n)) ^ n := by
+    ext; simp [kz hn]
+  rw [e, map_pow, hσ, ← pow_mul, mul_comm, pow_mul, kz hn]
   obtain ⟨q, hq⟩ : ∃ q, m = 4 * q + 1 := ⟨m / 4, by omega⟩
   rw [hq, pow_succ, pow_mul, Complex.I_pow_four, one_pow, one_mul]
-theorem sigma_exp (hn : 0 < n) (j : ℤ) :
-    σ ⟨Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I), exp_int_mem hn j⟩
+theorem aln (hn : 0 < n) (j : ℤ) :
+    σ ⟨Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I), kb hn j⟩
       = Complex.exp ((((j * m : ℤ) : ℝ) * Real.pi / n : ℝ) * I) := by
-  have e : (⟨Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I), exp_int_mem hn j⟩ : Kf n)
-      = (IntermediateField.AdjoinSimple.gen ℚ (zeta n)) ^ (2 * j) := by
+  have e : (⟨Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I), kb hn j⟩ : Kf n)
+      = (IntermediateField.AdjoinSimple.gen ℚ (dc n)) ^ (2 * j) := by
     ext
     show Complex.exp (((j : ℝ) * Real.pi / n : ℝ) * I) = _
-    rw [exp_eq_zeta hn]
-    exact (map_zpow₀ ((Kf n).val) (IntermediateField.AdjoinSimple.gen ℚ (zeta n)) (2 * j)).symm
-  rw [e, map_zpow₀, hσ, exp_eq_zeta hn, ← zpow_natCast, ← zpow_mul]
+    rw [aef hn]
+    exact (map_zpow₀ ((Kf n).val) (IntermediateField.AdjoinSimple.gen ℚ (dc n)) (2 * j)).symm
+  rw [e, map_zpow₀, hσ, aef hn, ← zpow_natCast, ← zpow_mul]
   congr 1; ring
 end Sigma
 end Erdos634.KConj
@@ -6008,33 +6008,33 @@ section
 open MeasureTheory Set
 namespace Erdos634.KMoment
 open Erdos634.Geometry Erdos634.AreaDet
-def qstd (i j : ℕ) : ℚ :=
+def aoa (i j : ℕ) : ℚ :=
   ∑ l ∈ Finset.range (j + 2), ((j + 1).choose l : ℚ) * (-1) ^ l / (((j : ℚ) + 1) * ((i : ℚ) + l + 1))
-noncomputable def E2 : Plane ≃ᵐ ℝ × ℝ :=
+noncomputable def E2 : ah ≃ᵐ ℝ × ℝ :=
   (MeasurableEquiv.toLp 2 (Fin 2 → ℝ)).symm.trans MeasurableEquiv.finTwoArrow
-theorem E2_mp : MeasurePreserving E2 volume volume :=
+theorem apk : MeasurePreserving E2 volume volume :=
   (EuclideanSpace.volume_preserving_symm_measurableEquiv_toLp (Fin 2)).trans
     (volume_preserving_finTwoArrow ℝ)
-theorem E2_apply (x : Plane) : E2 x = (x 0, x 1) := rfl
-def Tset : Set (ℝ × ℝ) := {p | 0 ≤ p.1 ∧ 0 ≤ p.2 ∧ p.1 + p.2 ≤ 1}
-theorem stdCarrier_eq : stdCarrier = E2 ⁻¹' Tset := by
-  ext x; rw [mem_stdCarrier_iff]; rfl
-theorem Tset_closed : IsClosed Tset := by
+theorem amt (x : ah) : E2 x = (x 0, x 1) := rfl
+def aip : Set (ℝ × ℝ) := {p | 0 ≤ p.1 ∧ 0 ≤ p.2 ∧ p.1 + p.2 ≤ 1}
+theorem ago : cf = E2 ⁻¹' aip := by
+  ext x; rw [abo]; rfl
+theorem zf : IsClosed aip := by
   apply IsClosed.inter (isClosed_le continuous_const continuous_fst)
   apply IsClosed.inter (isClosed_le continuous_const continuous_snd)
   exact isClosed_le (continuous_fst.add continuous_snd) continuous_const
-theorem Tset_compact : IsCompact Tset := by
+theorem ahn : IsCompact aip := by
   apply ((isCompact_Icc (a := (0 : ℝ)) (b := 1)).prod
-    (isCompact_Icc (a := (0 : ℝ)) (b := 1))).of_isClosed_subset Tset_closed
+    (isCompact_Icc (a := (0 : ℝ)) (b := 1))).of_isClosed_subset zf
   rintro ⟨x, y⟩ ⟨h1, h2, h3⟩
   simp only at h1 h2 h3
   exact ⟨⟨h1, by linarith⟩, ⟨h2, by linarith⟩⟩
-theorem inner_int (i j : ℕ) (x : ℝ) :
-    ∫ y, Tset.indicator (fun p : ℝ × ℝ => p.1 ^ i * p.2 ^ j) (x, y)
+theorem alh (i j : ℕ) (x : ℝ) :
+    ∫ y, aip.indicator (fun p : ℝ × ℝ => p.1 ^ i * p.2 ^ j) (x, y)
       = (Icc (0 : ℝ) 1).indicator (fun x => x ^ i * ((1 - x) ^ (j + 1) / (j + 1))) x := by
   by_cases hx : x ∈ Icc (0 : ℝ) 1
   · rw [indicator_of_mem hx]
-    have e : (fun y => Tset.indicator (fun p : ℝ × ℝ => p.1 ^ i * p.2 ^ j) (x, y))
+    have e : (fun y => aip.indicator (fun p : ℝ × ℝ => p.1 ^ i * p.2 ^ j) (x, y))
         = (Icc (0 : ℝ) (1 - x)).indicator (fun y => x ^ i * y ^ j) := by
       funext y
       by_cases hy : y ∈ Icc (0 : ℝ) (1 - x)
@@ -6047,13 +6047,13 @@ theorem inner_int (i j : ℕ) (x : ℝ) :
       integral_pow]
     congr 1; ring
   · rw [indicator_of_notMem hx]
-    have e : (fun y => Tset.indicator (fun p : ℝ × ℝ => p.1 ^ i * p.2 ^ j) (x, y)) = fun _ => 0 := by
+    have e : (fun y => aip.indicator (fun p : ℝ × ℝ => p.1 ^ i * p.2 ^ j) (x, y)) = fun _ => 0 := by
       funext y
       rw [indicator_of_notMem]
       rintro ⟨h1, h2, h3⟩; exact hx ⟨h1, by simp only at h2 h3; linarith⟩
     rw [e, integral_zero]
-theorem outer_int (i j : ℕ) :
-    ∫ x in (0 : ℝ)..1, x ^ i * ((1 - x) ^ (j + 1) / (j + 1)) = (qstd i j : ℝ) := by
+theorem ald (i j : ℕ) :
+    ∫ x in (0 : ℝ)..1, x ^ i * ((1 - x) ^ (j + 1) / (j + 1)) = (aoa i j : ℝ) := by
   have hexp : ∀ x : ℝ, x ^ i * ((1 - x) ^ (j + 1) / (j + 1))
       = ∑ l ∈ Finset.range (j + 2),
           (((j + 1).choose l : ℝ) * (-1) ^ l / ((j : ℝ) + 1)) * x ^ (i + l) := by
@@ -6067,7 +6067,7 @@ theorem outer_int (i j : ℕ) :
   simp_rw [hexp]
   rw [intervalIntegral.integral_finsetSum (fun l _ => by
     exact (continuous_const.mul (continuous_pow _)).intervalIntegrable _ _)]
-  unfold qstd; push_cast
+  unfold aoa; push_cast
   refine Finset.sum_congr rfl (fun l _ => ?_)
   rw [intervalIntegral.integral_const_mul, integral_pow]
   push_cast
@@ -6075,22 +6075,22 @@ theorem outer_int (i j : ℕ) :
   have h2 : (i : ℝ) + l + 1 ≠ 0 := by positivity
   field_simp
   simp
-theorem integral_std (i j : ℕ) :
-    ∫ x in stdCarrier, (x 0) ^ i * (x 1) ^ j = (qstd i j : ℝ) := by
-  rw [stdCarrier_eq]
-  have h := E2_mp.setIntegral_preimage_emb E2.measurableEmbedding
-    (fun p : ℝ × ℝ => p.1 ^ i * p.2 ^ j) Tset
-  simp only [E2_apply] at h
-  rw [h, ← integral_indicator Tset_closed.measurableSet]
-  have hint : Integrable (Tset.indicator (fun p : ℝ × ℝ => p.1 ^ i * p.2 ^ j)) volume := by
-    rw [integrable_indicator_iff Tset_closed.measurableSet]
+theorem ahm (i j : ℕ) :
+    ∫ x in cf, (x 0) ^ i * (x 1) ^ j = (aoa i j : ℝ) := by
+  rw [ago]
+  have h := apk.setIntegral_preimage_emb E2.measurableEmbedding
+    (fun p : ℝ × ℝ => p.1 ^ i * p.2 ^ j) aip
+  simp only [amt] at h
+  rw [h, ← integral_indicator zf.measurableSet]
+  have hint : Integrable (aip.indicator (fun p : ℝ × ℝ => p.1 ^ i * p.2 ^ j)) volume := by
+    rw [integrable_indicator_iff zf.measurableSet]
     exact ((continuous_fst.pow i).mul (continuous_snd.pow j)).continuousOn.integrableOn_compact
-      Tset_compact
+      ahn
   rw [Measure.volume_eq_prod] at hint ⊢
   rw [integral_prod _ hint]
-  simp_rw [inner_int]
+  simp_rw [alh]
   rw [integral_indicator measurableSet_Icc, integral_Icc_eq_integral_Ioc,
-    ← intervalIntegral.integral_of_le zero_le_one, outer_int]
+    ← intervalIntegral.integral_of_le zero_le_one, ald]
 end Erdos634.KMoment
 end
 section
@@ -6104,112 +6104,112 @@ noncomputable def Lf (c : Fin 3 → Fin 2 → R) (v : Fin 2) : MvPolynomial (Fin
 noncomputable def Qm (c : Fin 3 → Fin 2 → R) (i j : ℕ) : MvPolynomial (Fin 2) R :=
   Lf c 0 ^ i * Lf c 1 ^ j
 noncomputable def Λ (Q : MvPolynomial (Fin 2) R) : R :=
-  ∑ m ∈ Q.support, coeff m Q * ((qstd (m 0) (m 1) : ℚ) : R)
-def detc (c : Fin 3 → Fin 2 → R) : R :=
+  ∑ m ∈ Q.support, coeff m Q * ((aoa (m 0) (m 1) : ℚ) : R)
+def aaf (c : Fin 3 → Fin 2 → R) : R :=
   (c 1 0 - c 0 0) * (c 2 1 - c 0 1) - (c 1 1 - c 0 1) * (c 2 0 - c 0 0)
-theorem map_Qm (φ : R →+* S) (c : Fin 3 → Fin 2 → R) (i j : ℕ) :
+theorem ahl (φ : R →+* S) (c : Fin 3 → Fin 2 → R) (i j : ℕ) :
     map φ (Qm c i j) = Qm (fun k v => φ (c k v)) i j := by
   simp [Qm, Lf, map_mul, map_pow, map_add, map_C, map_X, map_sub]
-theorem map_Λ (φ : R →+* S) (Q : MvPolynomial (Fin 2) R) : φ (Λ Q) = Λ (map φ Q) := by
+theorem aki (φ : R →+* S) (Q : MvPolynomial (Fin 2) R) : φ (Λ Q) = Λ (map φ Q) := by
   unfold Λ
   rw [support_map_of_injective Q φ.injective, map_sum]
   refine Finset.sum_congr rfl (fun m _ => ?_)
   rw [map_mul, coeff_map, map_ratCast]
-theorem map_detc (φ : R →+* S) (c : Fin 3 → Fin 2 → R) :
-    φ (detc c) = detc (fun k v => φ (c k v)) := by
-  simp [detc, map_sub, map_mul]
+theorem yy (φ : R →+* S) (c : Fin 3 → Fin 2 → R) :
+    φ (aaf c) = aaf (fun k v => φ (c k v)) := by
+  simp [aaf, map_sub, map_mul]
 end Alg
 def cT (T : Tri) : Fin 3 → Fin 2 → ℝ := fun k v => T.pts k v
-theorem detc_cT (T : Tri) : detc (cT T) = T.det := by
-  simp [detc, cT, Tri.det]
-theorem integral_std_poly (Q : MvPolynomial (Fin 2) ℝ) :
-    ∫ x in stdCarrier, eval (fun v => x v) Q = Λ Q := by
+theorem akj (T : Tri) : aaf (cT T) = T.det := by
+  simp [aaf, cT, Tri.det]
+theorem acm (Q : MvPolynomial (Fin 2) ℝ) :
+    ∫ x in cf, eval (fun v => x v) Q = Λ Q := by
   simp_rw [eval_eq']
   rw [integral_finsetSum]
   · refine Finset.sum_congr rfl (fun m _ => ?_)
     simp_rw [Fin.prod_univ_two]
-    rw [integral_const_mul, integral_std]
+    rw [integral_const_mul, ahm]
   · intro m _
-    apply ContinuousOn.integrableOn_compact (isCompact_stdCarrier)
+    apply ContinuousOn.integrableOn_compact (jl)
     apply Continuous.continuousOn
     apply continuous_const.mul
     apply continuous_finsetProd
     intro v _
     exact ((PiLp.continuous_apply 2 _ v)).pow _
-theorem edgeMap_apply' (T : Tri) (x : Plane) :
-    edgeMap T x = x 0 • (T.pts 1 - T.pts 0) + x 1 • (T.pts 2 - T.pts 0) := by
-  rw [edgeMap, Module.Basis.constr_apply, Finsupp.sum_fintype _ _ (fun i => by simp),
-    Fin.sum_univ_two, pb_repr, pb_repr]
+theorem afq (T : Tri) (x : ah) :
+    gf T x = x 0 • (T.pts 1 - T.pts 0) + x 1 • (T.pts 2 - T.pts 0) := by
+  rw [gf, Module.Basis.constr_apply, Finsupp.sum_fintype _ _ (fun i => by simp),
+    Fin.sum_univ_two, adb, adb]
   rfl
-theorem place_coord (T : Tri) (x : Plane) (v : Fin 2) :
-    (T.pts 0 + edgeMap T x) v = eval (fun w => x w) (Lf (cT T) v) := by
-  rw [edgeMap_apply']
+theorem aec (T : Tri) (x : ah) (v : Fin 2) :
+    (T.pts 0 + gf T x) v = eval (fun w => x w) (Lf (cT T) v) := by
+  rw [afq]
   simp [Lf, cT]
   ring
-theorem integral_tri (T : Tri) (i j : ℕ) :
+theorem acl (T : Tri) (i j : ℕ) :
     ∫ x in T.carrier, (x 0) ^ i * (x 1) ^ j = |T.det| * Λ (Qm (cT T) i j) := by
-  set L := (edgeMap T).toContinuousLinearMap with hL
-  set f : Plane → Plane := fun x => T.pts 0 + L x with hf
-  have himg : f '' stdCarrier = T.carrier := by
-    rw [← placeMap_stdCarrier T]
+  set L := (gf T).toContinuousLinearMap with hL
+  set f : ah → ah := fun x => T.pts 0 + L x with hf
+  have himg : f '' cf = T.carrier := by
+    rw [← oq T]
     congr 1
-  have hdet0 : LinearMap.det (edgeMap T) = T.det := by
-    have := detTri_eq T
-    rw [detTri] at this
+  have hdet0 : LinearMap.det (gf T) = T.det := by
+    have := adx T
+    rw [ug] at this
     rw [this, Tri.det]; ring
   have hdet : L.det = T.det := by rw [hL, LinearMap.det_toContinuousLinearMap, hdet0]
-  have hne : LinearMap.det (edgeMap T) ≠ 0 := by rw [hdet0]; exact T.det_ne_zero
+  have hne : LinearMap.det (gf T) ≠ 0 := by rw [hdet0]; exact T.det_ne_zero
   have hinj : Function.Injective L := fun x y h =>
     (LinearMap.equivOfDetNeZero _ hne).injective h
   rw [← himg, integral_image_eq_integral_abs_det_fderiv_smul volume (f' := fun _ => L)
-    isCompact_stdCarrier.measurableSet
+    jl.measurableSet
     (fun x _ => (L.hasFDerivAt.const_add (T.pts 0)).hasFDerivWithinAt)
     (fun x _ y _ h => hinj (add_left_cancel h))]
   simp only [hdet, smul_eq_mul]
-  rw [integral_const_mul, ← integral_std_poly]
+  rw [integral_const_mul, ← acm]
   congr 1
-  refine setIntegral_congr_fun isCompact_stdCarrier.measurableSet (fun x _ => ?_)
+  refine setIntegral_congr_fun jl.measurableSet (fun x _ => ?_)
   simp only [hL, LinearMap.coe_toContinuousLinearMap']
-  rw [place_coord, place_coord, Qm, map_mul, map_pow, map_pow]
+  rw [aec, aec, Qm, map_mul, map_pow, map_pow]
 end Erdos634.KMoment
 end
 section
 open MeasureTheory Set MvPolynomial
 namespace Erdos634.KMoment
 open Erdos634.Geometry
-variable {ι : Type*} [Fintype ι] {U : ι → Set Plane} (c : ι → ℝ)
-noncomputable def comb (U : ι → Set Plane) (x : Plane) : ℝ := ∑ k, c k * (U k).indicator 1 x
-theorem mul_comb (h : Plane → ℝ) (x : Plane) :
-    h x * comb c U x = ∑ k, c k * (U k).indicator h x := by
-  rw [comb, Finset.mul_sum]
+variable {ι : Type*} [Fintype ι] {U : ι → Set ah} (c : ι → ℝ)
+noncomputable def xg (U : ι → Set ah) (x : ah) : ℝ := ∑ k, c k * (U k).indicator 1 x
+theorem aim (h : ah → ℝ) (x : ah) :
+    h x * xg c U x = ∑ k, c k * (U k).indicator h x := by
+  rw [xg, Finset.mul_sum]
   refine Finset.sum_congr rfl (fun k _ => ?_)
   by_cases hx : x ∈ U k
   · simp [indicator_of_mem hx]; ring
   · simp [indicator_of_notMem hx]
-theorem integrable_mul_comb (hU : ∀ k, IsCompact (U k)) {h : Plane → ℝ} (hh : Continuous h) :
-    Integrable (fun x => h x * comb c U x) := by
-  simp_rw [mul_comb]
+theorem jp (hU : ∀ k, IsCompact (U k)) {h : ah → ℝ} (hh : Continuous h) :
+    Integrable (fun x => h x * xg c U x) := by
+  simp_rw [aim]
   refine integrable_finsetSum _ (fun k _ => ?_)
   exact ((integrable_indicator_iff (hU k).measurableSet).mpr
     (hh.continuousOn.integrableOn_compact (hU k))).const_mul _
-theorem integral_mul_comb (hU : ∀ k, IsCompact (U k)) {h : Plane → ℝ} (hh : Continuous h) :
-    ∫ x, h x * comb c U x = ∑ k, c k * ∫ x in U k, h x := by
-  simp_rw [mul_comb]
+theorem acn (hU : ∀ k, IsCompact (U k)) {h : ah → ℝ} (hh : Continuous h) :
+    ∫ x, h x * xg c U x = ∑ k, c k * ∫ x in U k, h x := by
+  simp_rw [aim]
   rw [integral_finsetSum]
   · refine Finset.sum_congr rfl (fun k _ => ?_)
     rw [integral_const_mul, integral_indicator (hU k).measurableSet]
   · intro k _
     exact ((integrable_indicator_iff (hU k).measurableSet).mpr
       (hh.continuousOn.integrableOn_compact (hU k))).const_mul _
-theorem cont_coord (v : Fin 2) : Continuous (fun x : Plane => x v) := PiLp.continuous_apply 2 _ v
-theorem cont_eval (P : MvPolynomial (Fin 2) ℝ) : Continuous (fun x : Plane => eval (fun v => x v) P) := by
+theorem kw (v : Fin 2) : Continuous (fun x : ah => x v) := PiLp.continuous_apply 2 _ v
+theorem ahc (P : MvPolynomial (Fin 2) ℝ) : Continuous (fun x : ah => eval (fun v => x v) P) := by
   simp_rw [eval_eq']
   exact continuous_finsetSum _ (fun m _ => continuous_const.mul
-    (continuous_finsetProd _ (fun v _ => (cont_coord v).pow _)))
-theorem poly_moment (hU : ∀ k, IsCompact (U k))
+    (continuous_finsetProd _ (fun v _ => (kw v).pow _)))
+theorem aik (hU : ∀ k, IsCompact (U k))
     (hmom : ∀ i j : ℕ, ∑ k, c k * ∫ x in U k, (x 0) ^ i * (x 1) ^ j = 0)
-    (P : MvPolynomial (Fin 2) ℝ) : ∫ x, eval (fun v => x v) P * comb c U x = 0 := by
-  rw [integral_mul_comb c hU (cont_eval P)]
+    (P : MvPolynomial (Fin 2) ℝ) : ∫ x, eval (fun v => x v) P * xg c U x = 0 := by
+  rw [acn c hU (ahc P)]
   simp_rw [eval_eq', Fin.prod_univ_two]
   have : ∀ k, ∫ x in U k, ∑ m ∈ P.support, coeff m P * ((x 0) ^ m 0 * (x 1) ^ m 1)
       = ∑ m ∈ P.support, coeff m P * ∫ x in U k, (x 0) ^ m 0 * (x 1) ^ m 1 := by
@@ -6217,7 +6217,7 @@ theorem poly_moment (hU : ∀ k, IsCompact (U k))
     rw [integral_finsetSum]
     · simp_rw [integral_const_mul]
     · intro m _
-      exact (continuous_const.mul (((cont_coord 0).pow _).mul ((cont_coord 1).pow _))).continuousOn
+      exact (continuous_const.mul (((kw 0).pow _).mul ((kw 1).pow _))).continuousOn
         |>.integrableOn_compact (hU k)
   simp_rw [this, Finset.mul_sum]
   rw [Finset.sum_comm]
@@ -6229,32 +6229,32 @@ theorem poly_moment (hU : ∀ k, IsCompact (U k))
     _ = 0 := by rw [h, mul_zero]
 section SW
 variable (R : ℝ)
-abbrev Kb := Metric.closedBall (0 : Plane) R
+abbrev Kb := Metric.closedBall (0 : ah) R
 instance : CompactSpace (Kb R) := isCompact_iff_compactSpace.mp (isCompact_closedBall 0 R)
-def crd (v : Fin 2) : C(Kb R, ℝ) := ⟨fun x => (x : Plane) v, (cont_coord v).comp continuous_subtype_val⟩
-noncomputable def polyA : Subalgebra ℝ C(Kb R, ℝ) := (aeval (crd R)).range
-theorem aeval_apply (P : MvPolynomial (Fin 2) ℝ) (x : Kb R) :
-    (aeval (crd R) P) x = eval (fun v => (x : Plane) v) P := by
+def crd (v : Fin 2) : C(Kb R, ℝ) := ⟨fun x => (x : ah) v, (kw v).comp continuous_subtype_val⟩
+noncomputable def aok : Subalgebra ℝ C(Kb R, ℝ) := (aeval (crd R)).range
+theorem aio (P : MvPolynomial (Fin 2) ℝ) (x : Kb R) :
+    (aeval (crd R) P) x = eval (fun v => (x : ah) v) P := by
   induction P using MvPolynomial.induction_on with
   | C a => simp [_root_.algebraMap_apply]
   | add p q hp hq => simp [hp, hq]
   | mul_X p v hp => simp [hp, crd]
-theorem polyA_sep : (polyA R).SeparatesPoints := by
+theorem alb : (aok R).SeparatesPoints := by
   intro x y hxy
-  have : ∃ v, (x : Plane) v ≠ (y : Plane) v := by
+  have : ∃ v, (x : ah) v ≠ (y : ah) v := by
     by_contra h; push Not at h
     exact hxy (Subtype.ext (PiLp.ext h))
   obtain ⟨v, hv⟩ := this
   exact ⟨crd R v, ⟨crd R v, ⟨X v, by simp⟩, rfl⟩, hv⟩
 end SW
-theorem ae_zero_of_moments (hU : ∀ k, IsCompact (U k))
+theorem aaz (hU : ∀ k, IsCompact (U k))
     (hmom : ∀ i j : ℕ, ∑ k, c k * ∫ x in U k, (x 0) ^ i * (x 1) ^ j = 0) :
-    ∀ᵐ x, comb c U x = 0 := by
-  have hint : Integrable (comb c U) := by
-    have := integrable_mul_comb c hU (h := fun _ => (1 : ℝ)) continuous_const
+    ∀ᵐ x, xg c U x = 0 := by
+  have hint : Integrable (xg c U) := by
+    have := jp c hU (h := fun _ => (1 : ℝ)) continuous_const
     simpa using this
-  obtain ⟨R, hR⟩ := (isCompact_iUnion hU).isBounded.subset_closedBall (0 : Plane)
-  have hsupp : ∀ x, x ∉ Metric.closedBall (0 : Plane) R → comb c U x = 0 := by
+  obtain ⟨R, hR⟩ := (isCompact_iUnion hU).isBounded.subset_closedBall (0 : ah)
+  have hsupp : ∀ x, x ∉ Metric.closedBall (0 : ah) R → xg c U x = 0 := by
     intro x hx
     refine Finset.sum_eq_zero (fun k _ => ?_)
     rw [indicator_of_notMem (fun h => hx (hR (mem_iUnion.mpr ⟨k, h⟩))), mul_zero]
@@ -6262,37 +6262,37 @@ theorem ae_zero_of_moments (hU : ∀ k, IsCompact (U k))
   intro g hg _
   have hgc : Continuous g := hg.continuous
   simp only [smul_eq_mul]
-  set C := ∫ x, |comb c U x|
-  have key : ∀ ε > 0, |∫ x, g x * comb c U x| ≤ ε * C := by
+  set C := ∫ x, |xg c U x|
+  have key : ∀ ε > 0, |∫ x, g x * xg c U x| ≤ ε * C := by
     intro ε hε
     let gK : C(Kb R, ℝ) := ⟨fun x => g x, hgc.comp continuous_subtype_val⟩
     obtain ⟨⟨p, hpA⟩, hp⟩ :=
-      ContinuousMap.exists_mem_subalgebra_near_continuousMap_of_separatesPoints (polyA R)
-        (polyA_sep R) gK ε hε
+      ContinuousMap.exists_mem_subalgebra_near_continuousMap_of_separatesPoints (aok R)
+        (alb R) gK ε hε
     obtain ⟨P, rfl⟩ := hpA
-    have hP := poly_moment c hU hmom P
-    have hdiff : ∫ x, g x * comb c U x
-        = ∫ x, (g x - eval (fun v => x v) P) * comb c U x := by
+    have hP := aik c hU hmom P
+    have hdiff : ∫ x, g x * xg c U x
+        = ∫ x, (g x - eval (fun v => x v) P) * xg c U x := by
       simp_rw [sub_mul]
-      rw [integral_sub (integrable_mul_comb c hU hgc) (integrable_mul_comb c hU (cont_eval P)), hP,
+      rw [integral_sub (jp c hU hgc) (jp c hU (ahc P)), hP,
         sub_zero]
     rw [hdiff, ← Real.norm_eq_abs]
-    have hb : ∀ x, ‖(g x - eval (fun v => x v) P) * comb c U x‖ ≤ ε * |comb c U x| := by
+    have hb : ∀ x, ‖(g x - eval (fun v => x v) P) * xg c U x‖ ≤ ε * |xg c U x| := by
       intro x
-      by_cases hx : x ∈ Metric.closedBall (0 : Plane) R
+      by_cases hx : x ∈ Metric.closedBall (0 : ah) R
       · rw [norm_mul, Real.norm_eq_abs]
         apply mul_le_mul_of_nonneg_right _ (abs_nonneg _)
         have h1 := ContinuousMap.norm_coe_le_norm ((aeval (crd R)) P - gK) ⟨x, hx⟩
-        rw [ContinuousMap.sub_apply, aeval_apply, Real.norm_eq_abs] at h1
+        rw [ContinuousMap.sub_apply, aio, Real.norm_eq_abs] at h1
         have h2 : |g x - eval (fun v => x v) P| = |eval (fun v => x v) P - g x| := abs_sub_comm _ _
         rw [h2]; exact (h1.trans hp.le)
       · rw [hsupp x hx]; simp
-    calc ‖∫ x, (g x - eval (fun v => x v) P) * comb c U x‖
-        ≤ ∫ x, ε * |comb c U x| :=
+    calc ‖∫ x, (g x - eval (fun v => x v) P) * xg c U x‖
+        ≤ ∫ x, ε * |xg c U x| :=
           norm_integral_le_of_norm_le (hint.abs.const_mul ε) (Filter.Eventually.of_forall hb)
       _ = ε * C := integral_const_mul _ _
   have hC : 0 ≤ C := integral_nonneg (fun x => abs_nonneg _)
-  have : |∫ x, g x * comb c U x| ≤ 0 := by
+  have : |∫ x, g x * xg c U x| ≤ 0 := by
     apply le_of_forall_pos_le_add
     intro δ hδ
     have := key (δ / (C + 1)) (div_pos hδ (by linarith))
@@ -6308,77 +6308,77 @@ open Complex MeasureTheory Set
 namespace Erdos634.KConj
 open Erdos634.Geometry Erdos634.Geometry.CaseA.LemmaV Erdos634.KMoment Erdos634.CertCoord
 variable {n m : ℕ} (hn : 0 < n) (σ : Kf n →ₐ[ℚ] ℂ)
-  (hσ : σ (IntermediateField.AdjoinSimple.gen ℚ (zeta n)) = zeta n ^ m) (hm4 : m % 4 = 1)
-noncomputable def reK (x : Kf n) : Kf n := (x + conjK n x) / 2
-noncomputable def imK (x : Kf n) : Kf n := (x - conjK n x) / (2 * ⟨I, I_mem hn⟩)
-theorem coe_reK (x : Kf n) : ((reK x : Kf n) : ℂ) = (((x : ℂ).re : ℝ) : ℂ) := by
-  rw [Complex.re_eq_add_conj, reK]; simp [coe_conjK]; norm_cast
-theorem coe_imK (x : Kf n) : ((imK hn x : Kf n) : ℂ) = (((x : ℂ).im : ℝ) : ℂ) := by
-  rw [Complex.im_eq_sub_conj, imK]; simp [coe_conjK]; norm_cast
+  (hσ : σ (IntermediateField.AdjoinSimple.gen ℚ (dc n)) = dc n ^ m) (hm4 : m % 4 = 1)
+noncomputable def reK (x : Kf n) : Kf n := (x + afv n x) / 2
+noncomputable def imK (x : Kf n) : Kf n := (x - afv n x) / (2 * ⟨I, amz hn⟩)
+theorem aoc (x : Kf n) : ((reK x : Kf n) : ℂ) = (((x : ℂ).re : ℝ) : ℂ) := by
+  rw [Complex.re_eq_add_conj, reK]; simp [aac]; norm_cast
+theorem aod (x : Kf n) : ((imK hn x : Kf n) : ℂ) = (((x : ℂ).im : ℝ) : ℂ) := by
+  rw [Complex.im_eq_sub_conj, imK]; simp [aac]; norm_cast
 include hσ in
-theorem sigma_reK (x : Kf n) : σ (reK x) = (((σ x).re : ℝ) : ℂ) := by
-  rw [reK, map_div₀, map_add, sigma_conj σ hσ, Complex.re_eq_add_conj, map_ofNat]
+theorem alj (x : Kf n) : σ (reK x) = (((σ x).re : ℝ) : ℂ) := by
+  rw [reK, map_div₀, map_add, aba σ hσ, Complex.re_eq_add_conj, map_ofNat]
 include hσ hm4 in
-theorem sigma_imK (x : Kf n) : σ (imK hn x) = (((σ x).im : ℝ) : ℂ) := by
-  rw [imK, map_div₀, map_sub, sigma_conj σ hσ, map_mul, sigma_I σ hσ hn hm4,
+theorem alm (x : Kf n) : σ (imK hn x) = (((σ x).im : ℝ) : ℂ) := by
+  rw [imK, map_div₀, map_sub, aba σ hσ, map_mul, aob σ hσ hn hm4,
     Complex.im_eq_sub_conj, map_ofNat]
-noncomputable def cK (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) : Fin 3 → Fin 2 → Kf n :=
-  fun k => ![reK ⟨toC (T.pts k), hT k⟩, imK hn ⟨toC (T.pts k), hT k⟩]
-theorem alg_cK (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) (k : Fin 3) (v : Fin 2) :
+noncomputable def cK (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) : Fin 3 → Fin 2 → Kf n :=
+  fun k => ![reK ⟨fz (T.pts k), hT k⟩, imK hn ⟨fz (T.pts k), hT k⟩]
+theorem amx (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) (k : Fin 3) (v : Fin 2) :
     algebraMap (Kf n) ℂ (cK hn T hT k v) = ((cT T k v : ℝ) : ℂ) := by
   fin_cases v
-  · show ((reK _ : Kf n) : ℂ) = _; rw [coe_reK]; simp [toC_re, cT]
-  · show ((imK hn _ : Kf n) : ℂ) = _; rw [coe_imK]; simp [toC_im, cT]
-theorem detc_cK (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) :
-    algebraMap (Kf n) ℂ (detc (cK hn T hT)) = ((T.det : ℝ) : ℂ) := by
-  rw [map_detc, ← detc_cT]
-  simp only [alg_cK]
-  rw [← Complex.ofRealHom_eq_coe, map_detc]; rfl
-theorem alg_Λ (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) (i j : ℕ) :
+  · show ((reK _ : Kf n) : ℂ) = _; rw [aoc]; simp [ajt, cT]
+  · show ((imK hn _ : Kf n) : ℂ) = _; rw [aod]; simp [aju, cT]
+theorem ahp (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) :
+    algebraMap (Kf n) ℂ (aaf (cK hn T hT)) = ((T.det : ℝ) : ℂ) := by
+  rw [yy, ← akj]
+  simp only [amx]
+  rw [← Complex.ofRealHom_eq_coe, yy]; rfl
+theorem apn (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) (i j : ℕ) :
     algebraMap (Kf n) ℂ (Λ (Qm (cK hn T hT) i j)) = ((Λ (Qm (cT T) i j) : ℝ) : ℂ) := by
-  rw [map_Λ, map_Qm]
-  have h2 := map_Λ Complex.ofRealHom (Qm (cT T) i j)
-  rw [map_Qm] at h2
+  rw [aki, ahl]
+  have h2 := aki Complex.ofRealHom (Qm (cT T) i j)
+  rw [ahl] at h2
   rw [Complex.ofRealHom_eq_coe] at h2
   rw [h2]
   congr 2
   funext k v
-  exact alg_cK hn T hT k v
-noncomputable def sw (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) (k : Fin 3) : ℂ :=
-  σ ⟨toC (T.pts k), hT k⟩
-theorem dissection_integral_sum {N : ℕ} (D : Dissection N) {h : Plane → ℝ} (hh : Continuous h) :
+  exact amx hn T hT k v
+noncomputable def sw (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) (k : Fin 3) : ℂ :=
+  σ ⟨fz (T.pts k), hT k⟩
+theorem uz {N : ℕ} (D : Dissection N) {h : ah → ℝ} (hh : Continuous h) :
     ∑ i, ∫ x in (D.tile i).carrier, h x = ∫ x in D.target.carrier, h x := by
   rw [← D.covers, integral_iUnion_ae (fun i => (D.tile i).nullMeasurableSet)
-    (fun i j hij => D.aedisjoint hij), tsum_fintype]
+    (fun i j hij => D.wn hij), tsum_fintype]
   rw [D.covers]
   exact hh.continuousOn.integrableOn_compact D.target.isCompact
-theorem vol_pos_of (T : Tri) {V : Set Plane} (hV : IsOpen V) {x : Plane} (hx : x ∈ V)
+theorem afr (T : Tri) {V : Set ah} (hV : IsOpen V) {x : ah} (hx : x ∈ V)
     (hxT : x ∈ T.carrier) : 0 < volume (V ∩ interior T.carrier) := by
   have hcl : x ∈ closure (interior T.carrier) := by
     rw [T.convex.closure_interior_eq_closure_of_nonempty_interior T.interior_nonempty]
     exact subset_closure hxT
   obtain ⟨y, hyV, hyI⟩ := mem_closure_iff.mp hcl V hV hx
   exact (hV.inter isOpen_interior).measure_pos volume ⟨y, hyV, hyI⟩
-noncomputable def dissectionOfAe (tile : Fin N → Tri) (target : Tri) (hN : 0 < N)
-    (h : ∀ᵐ x, ∑ i, (tile i).carrier.indicator (1 : Plane → ℝ) x
+noncomputable def aft (tile : Fin N → Tri) (target : Tri) (hN : 0 < N)
+    (h : ∀ᵐ x, ∑ i, (tile i).carrier.indicator (1 : ah → ℝ) x
       = target.carrier.indicator 1 x) : Dissection N where
   target := target
   tile := tile
   covers := by
-    have hbad : volume {x | ¬ (∑ i, (tile i).carrier.indicator (1 : Plane → ℝ) x
+    have hbad : volume {x | ¬ (∑ i, (tile i).carrier.indicator (1 : ah → ℝ) x
         = target.carrier.indicator 1 x)} = 0 := ae_iff.mp h
-    have hnn : ∀ x i, 0 ≤ (tile i).carrier.indicator (1 : Plane → ℝ) x := fun x i =>
+    have hnn : ∀ x i, 0 ≤ (tile i).carrier.indicator (1 : ah → ℝ) x := fun x i =>
       indicator_nonneg (fun _ _ => zero_le_one) x
     apply Subset.antisymm
     · intro x hx
       by_contra hxT
       obtain ⟨i, hi⟩ := mem_iUnion.mp hx
-      have hpos := vol_pos_of (tile i) target.isCompact.isClosed.isOpen_compl hxT hi
+      have hpos := afr (tile i) target.isCompact.isClosed.isOpen_compl hxT hi
       apply (ne_of_gt hpos)
       refine measure_mono_null (fun y hy => ?_) hbad
       intro heq
       rw [indicator_of_notMem hy.1] at heq
-      have h1 : (tile i).carrier.indicator (1 : Plane → ℝ) y = 1 :=
+      have h1 : (tile i).carrier.indicator (1 : ah → ℝ) y = 1 :=
         indicator_of_mem (interior_subset hy.2) _
       have := Finset.single_le_sum (fun j _ => hnn y j) (Finset.mem_univ i)
       linarith
@@ -6386,12 +6386,12 @@ noncomputable def dissectionOfAe (tile : Fin N → Tri) (target : Tri) (hN : 0 <
       by_contra hxU
       have hcl : IsClosed (⋃ i, (tile i).carrier) :=
         isClosed_iUnion_of_finite (fun i => (tile i).isCompact.isClosed)
-      have hpos := vol_pos_of target hcl.isOpen_compl hxU hx
+      have hpos := afr target hcl.isOpen_compl hxU hx
       apply (ne_of_gt hpos)
       refine measure_mono_null (fun y hy => ?_) hbad
       intro heq
       rw [indicator_of_mem (interior_subset hy.2)] at heq
-      have : ∑ i, (tile i).carrier.indicator (1 : Plane → ℝ) y = 0 := by
+      have : ∑ i, (tile i).carrier.indicator (1 : ah → ℝ) y = 0 := by
         refine Finset.sum_eq_zero (fun i _ => indicator_of_notMem ?_ _)
         exact fun hi => hy.1 (mem_iUnion.mpr ⟨i, hi⟩)
       rw [this] at heq; norm_num at heq
@@ -6399,7 +6399,7 @@ noncomputable def dissectionOfAe (tile : Fin N → Tri) (target : Tri) (hN : 0 <
     intro i j hij
     rw [Set.disjoint_iff]
     rintro x ⟨hxi, hxj⟩
-    have hbad : volume {x | ¬ (∑ i, (tile i).carrier.indicator (1 : Plane → ℝ) x
+    have hbad : volume {x | ¬ (∑ i, (tile i).carrier.indicator (1 : ah → ℝ) x
         = target.carrier.indicator 1 x)} = 0 := ae_iff.mp h
     have hW : IsOpen (interior (tile i).carrier ∩ interior (tile j).carrier) :=
       isOpen_interior.inter isOpen_interior
@@ -6408,117 +6408,117 @@ noncomputable def dissectionOfAe (tile : Fin N → Tri) (target : Tri) (hN : 0 <
     apply (ne_of_gt hpos)
     refine measure_mono_null (fun y hy => ?_) hbad
     intro heq
-    have hi1 : (tile i).carrier.indicator (1 : Plane → ℝ) y = 1 :=
+    have hi1 : (tile i).carrier.indicator (1 : ah → ℝ) y = 1 :=
       indicator_of_mem (interior_subset hy.1) _
-    have hj1 : (tile j).carrier.indicator (1 : Plane → ℝ) y = 1 :=
+    have hj1 : (tile j).carrier.indicator (1 : ah → ℝ) y = 1 :=
       indicator_of_mem (interior_subset hy.2) _
-    have hle : (tile i).carrier.indicator (1 : Plane → ℝ) y
-        + (tile j).carrier.indicator (1 : Plane → ℝ) y
-        ≤ ∑ k, (tile k).carrier.indicator (1 : Plane → ℝ) y := by
-      rw [← Finset.sum_pair (f := fun k => (tile k).carrier.indicator (1 : Plane → ℝ) y) hij]
+    have hle : (tile i).carrier.indicator (1 : ah → ℝ) y
+        + (tile j).carrier.indicator (1 : ah → ℝ) y
+        ≤ ∑ k, (tile k).carrier.indicator (1 : ah → ℝ) y := by
+      rw [← Finset.sum_pair (f := fun k => (tile k).carrier.indicator (1 : ah → ℝ) y) hij]
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
         (fun k _ _ => indicator_nonneg (fun _ _ => zero_le_one) y)
-    have hT1 : target.carrier.indicator (1 : Plane → ℝ) y ≤ 1 := by
+    have hT1 : target.carrier.indicator (1 : ah → ℝ) y ≤ 1 := by
       by_cases hy' : y ∈ target.carrier
       · rw [indicator_of_mem hy']; rfl
       · rw [indicator_of_notMem hy']; norm_num
     linarith
 section Phi
 include hn hσ hm4
-theorem sigma_cK (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) (k : Fin 3) :
+theorem ais (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) (k : Fin 3) :
     σ (cK hn T hT k 0) = (((sw σ T hT k).re : ℝ) : ℂ) ∧
     σ (cK hn T hT k 1) = (((sw σ T hT k).im : ℝ) : ℂ) := by
-  exact ⟨sigma_reK σ hσ _, sigma_imK hn σ hσ hm4 _⟩
-theorem phi_det_eq (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) :
-    ((det3 (sw σ T hT 0).re (sw σ T hT 0).im (sw σ T hT 1).re (sw σ T hT 1).im
-      (sw σ T hT 2).re (sw σ T hT 2).im : ℝ) : ℂ) = σ (detc (cK hn T hT)) := by
-  rw [show σ (detc (cK hn T hT)) = σ.toRingHom (detc (cK hn T hT)) from rfl, map_detc]
-  have h := fun k => sigma_cK hn σ hσ hm4 T hT k
-  simp only [detc, det3]
+  exact ⟨alj σ hσ _, alm hn σ hσ hm4 _⟩
+theorem ajo (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) :
+    ((akc (sw σ T hT 0).re (sw σ T hT 0).im (sw σ T hT 1).re (sw σ T hT 1).im
+      (sw σ T hT 2).re (sw σ T hT 2).im : ℝ) : ℂ) = σ (aaf (cK hn T hT)) := by
+  rw [show σ (aaf (cK hn T hT)) = σ.toRingHom (aaf (cK hn T hT)) from rfl, yy]
+  have h := fun k => ais hn σ hσ hm4 T hT k
+  simp only [aaf, akc]
   change _ = (σ (cK hn T hT 1 0) - σ (cK hn T hT 0 0)) * (σ (cK hn T hT 2 1) - σ (cK hn T hT 0 1))
     - (σ (cK hn T hT 1 1) - σ (cK hn T hT 0 1)) * (σ (cK hn T hT 2 0) - σ (cK hn T hT 0 0))
   rw [(h 0).1, (h 0).2, (h 1).1, (h 1).2, (h 2).1, (h 2).2]
   push_cast; ring
-theorem phi_det_ne (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) :
-    det3 (sw σ T hT 0).re (sw σ T hT 0).im (sw σ T hT 1).re (sw σ T hT 1).im
+theorem ajn (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) :
+    akc (sw σ T hT 0).re (sw σ T hT 0).im (sw σ T hT 1).re (sw σ T hT 1).im
       (sw σ T hT 2).re (sw σ T hT 2).im ≠ 0 := by
   intro h
-  have h1 := phi_det_eq hn σ hσ hm4 T hT
+  have h1 := ajo hn σ hσ hm4 T hT
   rw [h, Complex.ofReal_zero] at h1
-  have h2 : detc (cK hn T hT) = 0 := σ.toRingHom.injective (by rw [map_zero]; exact h1.symm)
-  have h3 := detc_cK hn T hT
+  have h2 : aaf (cK hn T hT) = 0 := σ.toRingHom.injective (by rw [map_zero]; exact h1.symm)
+  have h3 := ahp hn T hT
   rw [h2, map_zero] at h3
   exact T.det_ne_zero (by exact_mod_cast h3.symm)
-noncomputable def phiTri (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) : Tri :=
-  mkTri (sw σ T hT 0).re (sw σ T hT 0).im (sw σ T hT 1).re (sw σ T hT 1).im
-    (sw σ T hT 2).re (sw σ T hT 2).im (phi_det_ne hn σ hσ hm4 T hT)
-theorem phiTri_pts (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) (k : Fin 3) :
-    (phiTri hn σ hσ hm4 T hT).pts k = mkPt (sw σ T hT k).re (sw σ T hT k).im := by
+noncomputable def df (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) : Tri :=
+  aon (sw σ T hT 0).re (sw σ T hT 0).im (sw σ T hT 1).re (sw σ T hT 1).im
+    (sw σ T hT 2).re (sw σ T hT 2).im (ajn hn σ hσ hm4 T hT)
+theorem abd (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) (k : Fin 3) :
+    (df hn σ hσ hm4 T hT).pts k = uf (sw σ T hT k).re (sw σ T hT k).im := by
   fin_cases k <;> rfl
-theorem toC_phiTri (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) (k : Fin 3) :
-    toC ((phiTri hn σ hσ hm4 T hT).pts k) = sw σ T hT k := by
-  rw [phiTri_pts, toC_apply]; simp [Complex.re_add_im]
-theorem sigma_cK_phi (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) (k : Fin 3) (v : Fin 2) :
-    σ (cK hn T hT k v) = ((cT (phiTri hn σ hσ hm4 T hT) k v : ℝ) : ℂ) := by
-  have h := sigma_cK hn σ hσ hm4 T hT k
+theorem jw (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) (k : Fin 3) :
+    fz ((df hn σ hσ hm4 T hT).pts k) = sw σ T hT k := by
+  rw [abd, adq]; simp [Complex.re_add_im]
+theorem acq (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) (k : Fin 3) (v : Fin 2) :
+    σ (cK hn T hT k v) = ((cT (df hn σ hσ hm4 T hT) k v : ℝ) : ℂ) := by
+  have h := ais hn σ hσ hm4 T hT k
   fin_cases v
-  · simp only [cT, phiTri_pts]; exact h.1
-  · simp only [cT, phiTri_pts]; exact h.2
-theorem phi_det (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) :
-    (((phiTri hn σ hσ hm4 T hT).det : ℝ) : ℂ) = σ (detc (cK hn T hT)) := by
-  rw [show σ (detc (cK hn T hT)) = σ.toRingHom (detc (cK hn T hT)) from rfl, map_detc, ← detc_cT]
+  · simp only [cT, abd]; exact h.1
+  · simp only [cT, abd]; exact h.2
+theorem akk (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) :
+    (((df hn σ hσ hm4 T hT).det : ℝ) : ℂ) = σ (aaf (cK hn T hT)) := by
+  rw [show σ (aaf (cK hn T hT)) = σ.toRingHom (aaf (cK hn T hT)) from rfl, yy, ← akj]
   have e : (fun k v => σ.toRingHom (cK hn T hT k v))
-      = fun k v => ((cT (phiTri hn σ hσ hm4 T hT) k v : ℝ) : ℂ) := by
-    funext k v; exact sigma_cK_phi hn σ hσ hm4 T hT k v
-  rw [e, ← Complex.ofRealHom_eq_coe, map_detc]; rfl
-theorem phi_Λ (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) (i j : ℕ) :
-    σ (Λ (Qm (cK hn T hT) i j)) = ((Λ (Qm (cT (phiTri hn σ hσ hm4 T hT)) i j) : ℝ) : ℂ) := by
-  have h1 := map_Λ σ.toRingHom (Qm (cK hn T hT) i j)
-  rw [map_Qm] at h1
-  have h2 := map_Λ Complex.ofRealHom (Qm (cT (phiTri hn σ hσ hm4 T hT)) i j)
-  rw [map_Qm] at h2
+      = fun k v => ((cT (df hn σ hσ hm4 T hT) k v : ℝ) : ℂ) := by
+    funext k v; exact acq hn σ hσ hm4 T hT k v
+  rw [e, ← Complex.ofRealHom_eq_coe, yy]; rfl
+theorem apl (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) (i j : ℕ) :
+    σ (Λ (Qm (cK hn T hT) i j)) = ((Λ (Qm (cT (df hn σ hσ hm4 T hT)) i j) : ℝ) : ℂ) := by
+  have h1 := aki σ.toRingHom (Qm (cK hn T hT) i j)
+  rw [ahl] at h1
+  have h2 := aki Complex.ofRealHom (Qm (cT (df hn σ hσ hm4 T hT)) i j)
+  rw [ahl] at h2
   change σ _ = _ at h1
   rw [h1, Complex.ofRealHom_eq_coe] at *
   rw [h2]
   congr 2
   funext k v
-  exact sigma_cK_phi hn σ hσ hm4 T hT k v
-variable {N : ℕ} (D : Dissection N) (hK : ∀ i k, toC ((D.tile i).pts k) ∈ Kf n)
-  (hKT : ∀ k, toC (D.target.pts k) ∈ Kf n) (P : ℝ) (hP : ∀ i, |(D.tile i).det| = P)
+  exact acq hn σ hσ hm4 T hT k v
+variable {N : ℕ} (D : Dissection N) (hK : ∀ i k, fz ((D.tile i).pts k) ∈ Kf n)
+  (hKT : ∀ k, fz (D.target.pts k) ∈ Kf n) (P : ℝ) (hP : ∀ i, |(D.tile i).det| = P)
   (hPT : |D.target.det| = N * P)
-theorem phi_det_mul (T T' : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n)
-    (hT' : ∀ k, toC (T'.pts k) ∈ Kf n) (c : ℚ) (h : T.det = c * T'.det) :
-    (phiTri hn σ hσ hm4 T hT).det = c * (phiTri hn σ hσ hm4 T' hT').det := by
-  have hK : detc (cK hn T hT) = (c : Kf n) * detc (cK hn T' hT') := by
+theorem aee (T T' : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n)
+    (hT' : ∀ k, fz (T'.pts k) ∈ Kf n) (c : ℚ) (h : T.det = c * T'.det) :
+    (df hn σ hσ hm4 T hT).det = c * (df hn σ hσ hm4 T' hT').det := by
+  have hK : aaf (cK hn T hT) = (c : Kf n) * aaf (cK hn T' hT') := by
     apply (algebraMap (Kf n) ℂ).injective
-    rw [map_mul, detc_cK, detc_cK, map_ratCast, h]; push_cast; ring
-  have := phi_det hn σ hσ hm4 T hT
-  rw [hK, map_mul, map_ratCast, ← phi_det hn σ hσ hm4 T' hT'] at this
+    rw [map_mul, ahp, ahp, map_ratCast, h]; push_cast; ring
+  have := akk hn σ hσ hm4 T hT
+  rw [hK, map_mul, map_ratCast, ← akk hn σ hσ hm4 T' hT'] at this
   exact_mod_cast this
 include hP hPT in
-theorem phi_moment (i j : ℕ) :
-    ∑ t, ∫ x in (phiTri hn σ hσ hm4 (D.tile t) (hK t)).carrier, (x 0) ^ i * (x 1) ^ j
-      = ∫ x in (phiTri hn σ hσ hm4 D.target hKT).carrier, (x 0) ^ i * (x 1) ^ j := by
+theorem ajm (i j : ℕ) :
+    ∑ t, ∫ x in (df hn σ hσ hm4 (D.tile t) (hK t)).carrier, (x 0) ^ i * (x 1) ^ j
+      = ∫ x in (df hn σ hσ hm4 D.target hKT).carrier, (x 0) ^ i * (x 1) ^ j := by
   have hN := D.pos
   set t0 : Fin N := ⟨0, hN⟩
   have hPpos : 0 < P := by rw [← hP t0]; exact abs_pos.mpr (D.tile t0).det_ne_zero
   have hreal : ∑ t, Λ (Qm (cT (D.tile t)) i j) = N * Λ (Qm (cT D.target) i j) := by
-    have h := dissection_integral_sum D (h := fun x : Plane => (x 0) ^ i * (x 1) ^ j)
-      (((cont_coord 0).pow i).mul ((cont_coord 1).pow j))
-    simp only [integral_tri, hP, hPT] at h
+    have h := uz D (h := fun x : ah => (x 0) ^ i * (x 1) ^ j)
+      (((kw 0).pow i).mul ((kw 1).pow j))
+    simp only [acl, hP, hPT] at h
     rw [← Finset.mul_sum] at h
     apply mul_left_cancel₀ hPpos.ne'
     rw [h]; ring
   have hK' : ∑ t, Λ (Qm (cK hn (D.tile t) (hK t)) i j) = N * Λ (Qm (cK hn D.target hKT) i j) := by
     apply (algebraMap (Kf n) ℂ).injective
     rw [map_sum, map_mul, map_natCast]
-    simp only [alg_Λ]
+    simp only [apn]
     exact_mod_cast hreal
-  have hphi : ∑ t, Λ (Qm (cT (phiTri hn σ hσ hm4 (D.tile t) (hK t))) i j)
-      = N * Λ (Qm (cT (phiTri hn σ hσ hm4 D.target hKT)) i j) := by
+  have hphi : ∑ t, Λ (Qm (cT (df hn σ hσ hm4 (D.tile t) (hK t))) i j)
+      = N * Λ (Qm (cT (df hn σ hσ hm4 D.target hKT)) i j) := by
     have := congrArg σ hK'
     rw [map_sum, map_mul, map_natCast] at this
-    simp only [phi_Λ hn σ hσ hm4] at this
+    simp only [apl hn σ hσ hm4] at this
     exact_mod_cast this
   have hdt : ∀ t, ∃ c : ℚ, (c = 1 ∨ c = -1) ∧ (D.tile t).det = c * (D.tile t0).det := by
     intro t
@@ -6532,25 +6532,25 @@ theorem phi_moment (i j : ℕ) :
     rcases abs_eq_abs.mp this with h | h
     · exact ⟨N, Or.inl rfl, by rw [h]; simp⟩
     · exact ⟨-N, Or.inr rfl, by rw [h]; push_cast; ring⟩
-  set Q := |(phiTri hn σ hσ hm4 (D.tile t0) (hK t0)).det|
-  have hQt : ∀ t, |(phiTri hn σ hσ hm4 (D.tile t) (hK t)).det| = Q := by
+  set Q := |(df hn σ hσ hm4 (D.tile t0) (hK t0)).det|
+  have hQt : ∀ t, |(df hn σ hσ hm4 (D.tile t) (hK t)).det| = Q := by
     intro t
     obtain ⟨c, hc, h⟩ := hdt t
-    rw [phi_det_mul hn σ hσ hm4 _ _ (hK t) (hK t0) c h, abs_mul]
+    rw [aee hn σ hσ hm4 _ _ (hK t) (hK t0) c h, abs_mul]
     rcases hc with rfl | rfl <;> simp [Q]
-  have hQT : |(phiTri hn σ hσ hm4 D.target hKT).det| = N * Q := by
+  have hQT : |(df hn σ hσ hm4 D.target hKT).det| = N * Q := by
     obtain ⟨c, hc, h⟩ := hdT
-    rw [phi_det_mul hn σ hσ hm4 _ _ hKT (hK t0) c h, abs_mul]
+    rw [aee hn σ hσ hm4 _ _ hKT (hK t0) c h, abs_mul]
     rcases hc with rfl | rfl <;> simp [Q]
-  simp only [integral_tri, hQt, hQT]
+  simp only [acl, hQt, hQT]
   rw [← Finset.mul_sum, hphi]; ring
 include hP hPT in
-theorem phi_ae :
-    ∀ᵐ x, ∑ t, (phiTri hn σ hσ hm4 (D.tile t) (hK t)).carrier.indicator (1 : Plane → ℝ) x
-      = (phiTri hn σ hσ hm4 D.target hKT).carrier.indicator 1 x := by
-  let U : Option (Fin N) → Set Plane := fun o => match o with
-    | none => (phiTri hn σ hσ hm4 D.target hKT).carrier
-    | some t => (phiTri hn σ hσ hm4 (D.tile t) (hK t)).carrier
+theorem aoz :
+    ∀ᵐ x, ∑ t, (df hn σ hσ hm4 (D.tile t) (hK t)).carrier.indicator (1 : ah → ℝ) x
+      = (df hn σ hσ hm4 D.target hKT).carrier.indicator 1 x := by
+  let U : Option (Fin N) → Set ah := fun o => match o with
+    | none => (df hn σ hσ hm4 D.target hKT).carrier
+    | some t => (df hn σ hσ hm4 (D.tile t) (hK t)).carrier
   let c : Option (Fin N) → ℝ := fun o => match o with
     | none => -1
     | some _ => 1
@@ -6560,15 +6560,15 @@ theorem phi_ae :
     intro i j
     rw [Fintype.sum_option]
     simp only [U, c, one_mul, neg_one_mul]
-    rw [phi_moment hn σ hσ hm4 D hK hKT P hP hPT i j]; ring
-  filter_upwards [ae_zero_of_moments c hU hmom] with x hx
-  rw [comb, Fintype.sum_option] at hx
+    rw [ajm hn σ hσ hm4 D hK hKT P hP hPT i j]; ring
+  filter_upwards [aaz c hU hmom] with x hx
+  rw [xg, Fintype.sum_option] at hx
   simp only [U, c, one_mul, neg_one_mul] at hx
   linarith
 include hP hPT in
-noncomputable def phiDissection : Dissection N :=
-  dissectionOfAe (fun t => phiTri hn σ hσ hm4 (D.tile t) (hK t)) (phiTri hn σ hσ hm4 D.target hKT)
-    D.pos (phi_ae hn σ hσ hm4 D hK hKT P hP hPT)
+noncomputable def agp : Dissection N :=
+  aft (fun t => df hn σ hσ hm4 (D.tile t) (hK t)) (df hn σ hσ hm4 D.target hKT)
+    D.pos (aoz hn σ hσ hm4 D hK hKT P hP hPT)
 end Phi
 end Erdos634.KConj
 end
@@ -6576,25 +6576,25 @@ section
 open Complex
 namespace Erdos634.KConj
 open Erdos634.Geometry Erdos634.Geometry.CaseA.LemmaV Erdos634.Geometry.A1Field
-theorem arg_exp_I {θ : ℝ} (h1 : -Real.pi < θ) (h2 : θ ≤ Real.pi) :
+theorem aad {θ : ℝ} (h1 : -Real.pi < θ) (h2 : θ ≤ Real.pi) :
     arg (Complex.exp ((θ : ℂ) * I)) = θ := by
   rw [arg_exp]
   simp only [mul_im, ofReal_re, I_im, mul_one, ofReal_im, I_re, mul_zero, add_zero]
   rw [toIocMod_eq_self]
   constructor <;> linarith
-theorem exp_sub_pi (θ : ℝ) :
+theorem ajp (θ : ℝ) :
     Complex.exp ((θ : ℂ) * I) = -Complex.exp (((θ - Real.pi : ℝ) : ℂ) * I) := by
   have : Complex.exp (((θ - Real.pi : ℝ) : ℂ) * I)
       = Complex.exp ((θ : ℂ) * I) * Complex.exp (-(Real.pi : ℂ) * I) := by
     rw [← Complex.exp_add]; congr 1; push_cast; ring
   rw [this, neg_mul, Complex.exp_neg, Complex.exp_pi_mul_I]; ring
-theorem exp_add_pi (θ : ℝ) :
+theorem ajq (θ : ℝ) :
     Complex.exp ((θ : ℂ) * I) = -Complex.exp (((θ + Real.pi : ℝ) : ℂ) * I) := by
   have : Complex.exp (((θ + Real.pi : ℝ) : ℂ) * I)
       = Complex.exp ((θ : ℂ) * I) * Complex.exp ((Real.pi : ℂ) * I) := by
     rw [← Complex.exp_add]; congr 1; push_cast; ring
   rw [this, Complex.exp_pi_mul_I]; ring
-theorem abs_arg_phase {ρ y : ℝ} (hρ : ρ ≠ 0) (hy0 : 0 < y) (hy1 : y < 1) {ε : ℝ}
+theorem ags {ρ y : ℝ} (hρ : ρ ≠ 0) (hy0 : 0 < y) (hy1 : y < 1) {ε : ℝ}
     (hε : ε = 1 ∨ ε = -1) :
     |arg ((ρ : ℂ) * Complex.exp (((ε * Real.pi * y : ℝ) : ℂ) * I))| = Real.pi * y ∨
     |arg ((ρ : ℂ) * Complex.exp (((ε * Real.pi * y : ℝ) : ℂ) * I))| = Real.pi * (1 - y) := by
@@ -6602,27 +6602,27 @@ theorem abs_arg_phase {ρ y : ℝ} (hρ : ρ ≠ 0) (hy0 : 0 < y) (hy1 : y < 1) 
   rcases lt_or_gt_of_ne hρ with hneg | hpos
   · right
     rcases hε with rfl | rfl
-    · rw [exp_sub_pi, mul_neg, ← neg_mul, ← ofReal_neg, arg_real_mul _ (by linarith),
-        arg_exp_I (by nlinarith) (by nlinarith), abs_of_neg (by nlinarith)]
+    · rw [ajp, mul_neg, ← neg_mul, ← ofReal_neg, arg_real_mul _ (by linarith),
+        aad (by nlinarith) (by nlinarith), abs_of_neg (by nlinarith)]
       ring
-    · rw [exp_add_pi, mul_neg, ← neg_mul, ← ofReal_neg, arg_real_mul _ (by linarith),
-        arg_exp_I (by nlinarith) (by nlinarith), abs_of_pos (by nlinarith)]
+    · rw [ajq, mul_neg, ← neg_mul, ← ofReal_neg, arg_real_mul _ (by linarith),
+        aad (by nlinarith) (by nlinarith), abs_of_pos (by nlinarith)]
       ring
   · left
     rcases hε with rfl | rfl
-    · rw [arg_real_mul _ hpos, arg_exp_I (by nlinarith) (by nlinarith), abs_of_pos (by nlinarith)]
+    · rw [arg_real_mul _ hpos, aad (by nlinarith) (by nlinarith), abs_of_pos (by nlinarith)]
       ring
-    · rw [arg_real_mul _ hpos, arg_exp_I (by nlinarith) (by nlinarith), abs_of_neg (by nlinarith)]
+    · rw [arg_real_mul _ hpos, aad (by nlinarith) (by nlinarith), abs_of_neg (by nlinarith)]
       ring
-theorem cornerAngle_toC (p q r : Plane) :
-    cornerAngle p q r = InnerProductGeometry.angle (toC p - toC q) (toC r - toC q) := by
-  rw [cornerAngle, EuclideanGeometry.angle, ← toC.toLinearIsometry.angle_map]
+theorem jv (p q r : ah) :
+    ak p q r = InnerProductGeometry.angle (fz p - fz q) (fz r - fz q) := by
+  rw [ak, EuclideanGeometry.angle, ← fz.toLinearIsometry.angle_map]
   simp [vsub_eq_sub, map_sub]
 variable {n m : ℕ} (hn : 0 < n) (σ : Kf n →ₐ[ℚ] ℂ)
-  (hσ : σ (IntermediateField.AdjoinSimple.gen ℚ (zeta n)) = zeta n ^ m) (hm4 : m % 4 = 1)
+  (hσ : σ (IntermediateField.AdjoinSimple.gen ℚ (dc n)) = dc n ^ m) (hm4 : m % 4 = 1)
 noncomputable def yf (n m b : ℕ) : ℝ := ((Int.fract ((((m : ℤ) * (b : ℤ) : ℤ) : ℚ) / n) : ℚ) : ℝ)
 include hn hσ in
-theorem sigma_phase (q : Kf n) (hq : q ≠ 0) (b : ℕ)
+theorem aiq (q : Kf n) (hq : q ≠ 0) (b : ℕ)
     (hb : |arg (q : ℂ)| = b * Real.pi / n) :
     ∃ ρ : ℝ, ρ ≠ 0 ∧ ∃ ε : ℝ, (ε = 1 ∨ ε = -1) ∧
       σ q = (ρ : ℂ) * Complex.exp (((ε * Real.pi * yf n m b : ℝ) : ℂ) * I) := by
@@ -6631,7 +6631,7 @@ theorem sigma_phase (q : Kf n) (hq : q ≠ 0) (b : ℕ)
     rcases abs_eq (by positivity : (0 : ℝ) ≤ b * Real.pi / n) |>.mp hb with h | h
     · exact ⟨1, Or.inl rfl, by rw [h]; push_cast; ring⟩
     · exact ⟨-1, Or.inr rfl, by rw [h]; push_cast; ring⟩
-  set E : Kf n := ⟨Complex.exp ((((ε * b : ℤ) : ℝ) * Real.pi / n : ℝ) * I), exp_int_mem hn _⟩
+  set E : Kf n := ⟨Complex.exp ((((ε * b : ℤ) : ℝ) * Real.pi / n : ℝ) * I), kb hn _⟩
   have hE0 : E ≠ 0 := fun h => Complex.exp_ne_zero _ (congrArg Subtype.val h)
   set R : Kf n := q * E⁻¹
   have hRc : ((R : Kf n) : ℂ) = ((‖(q : ℂ)‖ : ℝ) : ℂ) := by
@@ -6643,13 +6643,13 @@ theorem sigma_phase (q : Kf n) (hq : q ≠ 0) (b : ℕ)
       eq_mul_inv_iff_mul_eq₀ (Complex.exp_ne_zero _)]
     exact h1
   have hR0 : R ≠ 0 := mul_ne_zero hq (inv_ne_zero hE0)
-  have hreal : (starRingEnd ℂ) (σ R) = σ R := sigma_real σ hσ R (by rw [hRc, Complex.conj_ofReal])
+  have hreal : (starRingEnd ℂ) (σ R) = σ R := ajk σ hσ R (by rw [hRc, Complex.conj_ofReal])
   set r := (σ R).re
   have hr : σ R = (r : ℂ) := (Complex.conj_eq_iff_re.mp hreal).symm
   have hr0 : r ≠ 0 := by
     intro h; rw [h, Complex.ofReal_zero] at hr
     exact hR0 (σ.toRingHom.injective (by rw [map_zero]; exact hr))
-  have hσE := sigma_exp σ hσ hn (ε * b)
+  have hσE := aln σ hσ hn (ε * b)
   set x : ℚ := (((m : ℤ) * (b : ℤ) : ℤ) : ℚ) / n
   have hq2 := Int.fract_add_floor x
   have hx : (((ε * b * m : ℤ) : ℝ) * Real.pi / n)
@@ -6685,16 +6685,16 @@ theorem sigma_phase (q : Kf n) (hq : q ≠ 0) (b : ℕ)
         rw [← inv_zpow, inv_neg, inv_one]
     rw [e1]; push_cast; ring
 include hσ hm4 in
-theorem phi_angle (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) (v : Fin 3) (b : ℕ)
+theorem ahd (T : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) (v : Fin 3) (b : ℕ)
     (hb : T.angleAt v = b * Real.pi / n) (hy0 : 0 < yf n m b) :
-    (phiTri hn σ hσ hm4 T hT).angleAt v = Real.pi * yf n m b ∨
-    (phiTri hn σ hσ hm4 T hT).angleAt v = Real.pi * (1 - yf n m b) := by
-  set z : Fin 3 → Kf n := fun k => ⟨toC (T.pts k), hT k⟩
+    (df hn σ hσ hm4 T hT).angleAt v = Real.pi * yf n m b ∨
+    (df hn σ hσ hm4 T hT).angleAt v = Real.pi * (1 - yf n m b) := by
+  set z : Fin 3 → Kf n := fun k => ⟨fz (T.pts k), hT k⟩
   have hne : ∀ j : Fin 3, j ≠ v → z j - z v ≠ 0 := by
     intro j hj h
-    have h' : toC (T.pts j) = toC (T.pts v) := by
+    have h' : fz (T.pts j) = fz (T.pts v) := by
       have := congrArg Subtype.val h; simpa [z, sub_eq_zero] using this
-    exact hj (T.indep.injective (toC.injective h'))
+    exact hj (T.indep.injective (fz.injective h'))
   have h1 : v + 1 ≠ v := (by decide : ∀ w : Fin 3, w + 1 ≠ w) v
   have h2 : v + 2 ≠ v := (by decide : ∀ w : Fin 3, w + 2 ≠ w) v
   set q : Kf n := (z (v + 1) - z v) / (z (v + 2) - z v)
@@ -6703,23 +6703,23 @@ theorem phi_angle (T : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) (v : Fin 3) (b 
   have hzne : ∀ j : Fin 3, j ≠ v → ((z j : ℂ) - (z v : ℂ)) ≠ 0 := by
     intro j hj h; apply hne j hj; ext; simpa using h
   have hang : T.angleAt v = |arg (q : ℂ)| := by
-    rw [Tri.angleAt, cornerAngle_toC, Complex.angle_eq_abs_arg (hzne _ h1) (hzne _ h2)]
+    rw [Tri.angleAt, jv, Complex.angle_eq_abs_arg (hzne _ h1) (hzne _ h2)]
     simp [q, z]
   rw [hang] at hb
-  obtain ⟨ρ, hρ, ε, hε, hσq⟩ := sigma_phase hn σ hσ q hq0 b hb
+  obtain ⟨ρ, hρ, ε, hε, hσq⟩ := aiq hn σ hσ q hq0 b hb
   have hzne' : ∀ j : Fin 3, j ≠ v → σ (z j) - σ (z v) ≠ 0 := by
     intro j hj h
     rw [← map_sub] at h
     exact hne j hj (σ.toRingHom.injective (by rw [map_zero]; exact h))
-  have hang' : (phiTri hn σ hσ hm4 T hT).angleAt v = |arg (σ q)| := by
-    rw [Tri.angleAt, cornerAngle_toC, toC_phiTri, toC_phiTri, toC_phiTri]
+  have hang' : (df hn σ hσ hm4 T hT).angleAt v = |arg (σ q)| := by
+    rw [Tri.angleAt, jv, jw, jw, jw]
     show InnerProductGeometry.angle (σ (z (v + 1)) - σ (z v)) (σ (z (v + 2)) - σ (z v)) = _
     rw [Complex.angle_eq_abs_arg (hzne' _ h1) (hzne' _ h2)]
     simp [q, map_div₀, map_sub, sw, z]
   have hy1 : yf n m b < 1 := by
     rw [yf]; exact_mod_cast Int.fract_lt_one _
   rw [hang', hσq]
-  exact abs_arg_phase hρ hy0 hy1 hε
+  exact ags hρ hy0 hy1 hε
 end Erdos634.KConj
 end
 section
@@ -6727,69 +6727,69 @@ open Complex MeasureTheory
 namespace Erdos634.KConj
 open Erdos634.Geometry Erdos634.Geometry.CaseA.LemmaV Erdos634.Geometry.A1Field Erdos634.DissectionMap Erdos634.AreaDet
 variable {N : ℕ} (D : CongruentDissection N)
-noncomputable def cN : ℂ := (wAB D)⁻¹ / ((circD D.model : ℝ) : ℂ)
-theorem cN_ne : cN D ≠ 0 :=
-  div_ne_zero (inv_ne_zero (wAB_ne D)) (ofReal_ne_zero.mpr (circD_pos _).ne')
-noncomputable def linN : Plane ≃ₗ[ℝ] Plane :=
-  toC.toLinearEquiv ≪≫ₗ ((LinearEquiv.smulOfNeZero ℂ ℂ (cN D) (cN_ne D)).restrictScalars ℝ) ≪≫ₗ
-    toC.symm.toLinearEquiv
-noncomputable def eN : Plane ≃ᵃ[ℝ] Plane :=
-  (AffineEquiv.constVAdd ℝ Plane (-D.target.pts 0)).trans (linN D).toAffineEquiv
-theorem toC_eN (P : Plane) : toC (eN D P) = zc D P := by
-  simp only [eN, linN, AffineEquiv.trans_apply, AffineEquiv.constVAdd_apply, vadd_eq_add,
+noncomputable def cN : ℂ := (wAB D)⁻¹ / ((rz D.model : ℝ) : ℂ)
+theorem aol : cN D ≠ 0 :=
+  div_ne_zero (inv_ne_zero (apg D)) (ofReal_ne_zero.mpr (vr _).ne')
+noncomputable def apm : ah ≃ₗ[ℝ] ah :=
+  fz.toLinearEquiv ≪≫ₗ ((LinearEquiv.smulOfNeZero ℂ ℂ (cN D) (aol D)).restrictScalars ℝ) ≪≫ₗ
+    fz.symm.toLinearEquiv
+noncomputable def eN : ah ≃ᵃ[ℝ] ah :=
+  (AffineEquiv.constVAdd ℝ ah (-D.target.pts 0)).trans (apm D).toAffineEquiv
+theorem aho (P : ah) : fz (eN D P) = zc D P := by
+  simp only [eN, apm, AffineEquiv.trans_apply, AffineEquiv.constVAdd_apply, vadd_eq_add,
     LinearEquiv.coe_toAffineEquiv, LinearEquiv.trans_apply, LinearEquiv.restrictScalars_apply,
     LinearEquiv.smulOfNeZero_apply, LinearIsometryEquiv.coe_toLinearEquiv,
     LinearIsometryEquiv.apply_symm_apply, smul_eq_mul, zc, cN]
   rw [neg_add_eq_sub, mul_comm]
-noncomputable def Dn : Dissection N := mapDissection (eN D) D.toDissection
-theorem Dn_tile_pts (i : Fin N) (k : Fin 3) : ((Dn D).tile i).pts k = eN D ((D.tile i).pts k) :=
+noncomputable def Dn : Dissection N := tz (eN D) D.toDissection
+theorem aeg (i : Fin N) (k : Fin 3) : ((Dn D).tile i).pts k = eN D ((D.tile i).pts k) :=
   rfl
-theorem Dn_target_pts (k : Fin 3) : (Dn D).target.pts k = eN D (D.target.pts k) := rfl
-theorem Dn_hK {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
+theorem aan (k : Fin 3) : (Dn D).target.pts k = eN D (D.target.pts k) := rfl
+theorem ana {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
     (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) (i : Fin N) (k : Fin 3) :
-    toC (((Dn D).tile i).pts k) ∈ Kf n := by
-  rw [Dn_tile_pts, toC_eN]
-  have h := lemma1_full D hn a ha
+    fz (((Dn D).tile i).pts k) ∈ Kf n := by
+  rw [aeg, aho]
+  have h := aej D hn a ha
   exact h.2.2.2.2.2.2.2.2 _ (h.2.2.2.2.2.2.1 i k)
-theorem Dn_hKT {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
+theorem ajs {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
     (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) (k : Fin 3) :
-    toC ((Dn D).target.pts k) ∈ Kf n := by
-  rw [Dn_target_pts, toC_eN]
-  have h := lemma1_full D hn a ha
+    fz ((Dn D).target.pts k) ∈ Kf n := by
+  rw [aan, aho]
+  have h := aej D hn a ha
   exact h.2.2.2.2.2.2.2.2 _ (h.2.2.2.2.2.2.2.1 k)
-theorem detTri_eq_det' (T : Tri) : detTri T = T.det := by
-  rw [detTri_eq]; unfold Tri.det; ring
-theorem abs_det_congr {T U : Tri} (h : T.Congruent U) : |T.det| = |U.det| := by
-  have hv := Erdos634.CongruentArea.volume_congruent h
-  rw [volume_eq_det_mul, volume_eq_det_mul, detTri_eq_det', detTri_eq_det'] at hv
-  have hS0 : volume stdCarrier ≠ 0 := by
+theorem dm (T : Tri) : ug T = T.det := by
+  rw [adx]; unfold Tri.det; ring
+theorem agq {T U : Tri} (h : T.Congruent U) : |T.det| = |U.det| := by
+  have hv := Erdos634.CongruentArea.vt h
+  rw [cq, cq, dm, dm] at hv
+  have hS0 : volume cf ≠ 0 := by
     have hp := U.volume_pos
-    rw [volume_eq_det_mul, detTri_eq_det'] at hp
+    rw [cq, dm] at hp
     intro h0; rw [h0, mul_zero] at hp; exact lt_irrefl _ hp
-  have hST : volume stdCarrier ≠ ⊤ := by
-    have hf := U.volume_ne_top
-    rw [volume_eq_det_mul, detTri_eq_det'] at hf
+  have hST : volume cf ≠ ⊤ := by
+    have hf := U.aap
+    rw [cq, dm] at hf
     intro h0; apply hf; rw [h0]
     exact ENNReal.mul_top (by rw [ne_eq, ENNReal.ofReal_eq_zero, not_le]; exact abs_pos.mpr U.det_ne_zero)
   have := (ENNReal.mul_left_inj hS0 hST).mp hv
   exact (ENNReal.ofReal_eq_ofReal_iff (abs_nonneg _) (abs_nonneg _)).mp this
-noncomputable def PN : ℝ := |LinearMap.det ((eN D).linear : Plane →ₗ[ℝ] Plane)| * |D.model.det|
-theorem Dn_hP (i : Fin N) : |((Dn D).tile i).det| = PN D := by
-  rw [Dn, mapDissection_tile, ← detTri_eq_det', detTri_mapTri, abs_mul, detTri_eq_det',
-    abs_det_congr (D.tiles_congruent i), PN]
-theorem Dn_hPT : |(Dn D).target.det| = N * PN D := by
-  rw [Dn, mapDissection_target, ← detTri_eq_det', detTri_mapTri, abs_mul, detTri_eq_det',
-    Erdos634.Geometry.Row3.RP.abs_det_target D, PN]
+noncomputable def PN : ℝ := |LinearMap.det ((eN D).linear : ah →ₗ[ℝ] ah)| * |D.model.det|
+theorem apq (i : Fin N) : |((Dn D).tile i).det| = PN D := by
+  rw [Dn, abn, ← dm, aaj, abs_mul, dm,
+    agq (D.tiles_congruent i), PN]
+theorem apc : |(Dn D).target.det| = N * PN D := by
+  rw [Dn, aaa, ← dm, aaj, abs_mul, dm,
+    Erdos634.Geometry.Row3.RP.dr D, PN]
   ring
-theorem angleAt_eN (T : Tri) (v : Fin 3) : (mapTri (eN D) T).angleAt v = T.angleAt v := by
-  have key : ∀ p q : Plane, toC (eN D p) - toC (eN D q) = (toC p - toC q) * cN D := by
+theorem afw (T : Tri) (v : Fin 3) : (qj (eN D) T).angleAt v = T.angleAt v := by
+  have key : ∀ p q : ah, fz (eN D p) - fz (eN D q) = (fz p - fz q) * cN D := by
     intro p q
-    rw [toC_eN, toC_eN, zc, zc, map_sub, map_sub]
+    rw [aho, aho, zc, zc, map_sub, map_sub]
     simp only [cN]; ring
-  rw [Tri.angleAt, Tri.angleAt, cornerAngle_toC, cornerAngle_toC]
-  show InnerProductGeometry.angle (toC (eN D _) - toC (eN D _)) (toC (eN D _) - toC (eN D _)) = _
-  rw [key, key, Complex.angle_mul_right (cN_ne D)]
-theorem eN_inj {p q : Plane} : eN D p = eN D q ↔ p = q := (eN D).injective.eq_iff
+  rw [Tri.angleAt, Tri.angleAt, jv, jv]
+  show InnerProductGeometry.angle (fz (eN D _) - fz (eN D _)) (fz (eN D _) - fz (eN D _)) = _
+  rw [key, key, Complex.angle_mul_right (aol D)]
+theorem apb {p q : ah} : eN D p = eN D q ↔ p = q := (eN D).injective.eq_iff
 end Erdos634.KConj
 end
 section
@@ -6797,7 +6797,7 @@ open Complex
 namespace Erdos634.KConj
 open Erdos634.Geometry Erdos634.Geometry.CaseA.LemmaV Erdos634.Geometry.CaseA.LemmaK1 Erdos634.LemmaKStar Erdos634.DissectionMap Erdos634.CertCoord
 variable {N : ℕ}
-theorem localAngle_nonvertex (T : Tri) (p : Plane) (h : ∀ v, p ≠ T.pts v) :
+theorem zg (T : Tri) (p : ah) (h : ∀ v, p ≠ T.pts v) :
     T.localAngle p = 0 ∨ Real.pi ≤ T.localAngle p := by
   classical
   unfold Tri.localAngle
@@ -6806,27 +6806,27 @@ theorem localAngle_nonvertex (T : Tri) (p : Plane) (h : ∀ v, p ≠ T.pts v) :
   · right; linarith [Real.pi_pos]
   · right; exact le_refl _
   · left; rfl
-noncomputable def vc (T : Tri) (p : Plane) : ℝ := ∑ v, if T.pts v = p then T.angleAt v else 0
-theorem vc_of_vertex (T : Tri) (v0 : Fin 3) : vc T (T.pts v0) = T.localAngle (T.pts v0) := by
+noncomputable def vc (T : Tri) (p : ah) : ℝ := ∑ v, if T.pts v = p then T.angleAt v else 0
+theorem acp (T : Tri) (v0 : Fin 3) : vc T (T.pts v0) = T.localAngle (T.pts v0) := by
   rw [vc, Tri.localAngle_vertex]
   have : ∀ v, (T.pts v = T.pts v0) ↔ v = v0 := fun v => T.indep.injective.eq_iff
   simp only [this]
   rw [Finset.sum_ite_eq']; simp; rfl
-theorem vc_of_nonvertex (T : Tri) (p : Plane) (h : ∀ v, p ≠ T.pts v) : vc T p = 0 := by
+theorem ww (T : Tri) (p : ah) (h : ∀ v, p ≠ T.pts v) : vc T p = 0 := by
   rw [vc]; exact Finset.sum_eq_zero (fun v _ => if_neg (fun h' => h v h'.symm))
-theorem vertex_sum (D0 : Dissection N) (j : Fin 3) :
+theorem afs (D0 : Dissection N) (j : Fin 3) :
     ∑ i, vc (D0.tile i) (D0.target.pts j) = D0.target.angleAt j := by
   have hsum := D0.sum_localAngle_eq (D0.target.pts j)
   rw [Tri.localAngle_vertex] at hsum
-  have hlt : D0.target.angleAt j < Real.pi := angle_lt_pi _ j
+  have hlt : D0.target.angleAt j < Real.pi := fc _ j
   have hnn : ∀ i, 0 ≤ (D0.tile i).localAngle (D0.target.pts j) := fun i => Tri.localAngle_nonneg _ _
   have key : ∀ i, vc (D0.tile i) (D0.target.pts j) = (D0.tile i).localAngle (D0.target.pts j) := by
     intro i
     by_cases hv : ∃ v, D0.target.pts j = (D0.tile i).pts v
-    · obtain ⟨v, hv⟩ := hv; rw [hv]; exact vc_of_vertex _ v
+    · obtain ⟨v, hv⟩ := hv; rw [hv]; exact acp _ v
     · push Not at hv
-      rw [vc_of_nonvertex _ _ hv]
-      rcases localAngle_nonvertex _ _ hv with h | h
+      rw [ww _ _ hv]
+      rcases zg _ _ hv with h | h
       · exact h.symm
       · exfalso
         have := Finset.single_le_sum (fun i _ => hnn i) (Finset.mem_univ i)
@@ -6837,7 +6837,7 @@ noncomputable def fig (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (F
     ℕ :=
   (Finset.univ.filter (fun p : Fin N × Fin 3 =>
     (D.tile p.1).pts p.2 = D.target.pts j ∧ idx p.1 p.2 = l)).card
-theorem fiber_sum (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (Fin 3)) (j : Fin 3)
+theorem ahe (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (Fin 3)) (j : Fin 3)
     (g : Fin 3 → ℝ) :
     ∑ i, ∑ v, (if (D.tile i).pts v = D.target.pts j then g (idx i v) else 0)
       = ∑ l, (fig D idx j l : ℝ) * g l := by
@@ -6859,29 +6859,29 @@ theorem fiber_sum (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (Fin 3
     _ = ∑ l, ∑ p : Fin N × Fin 3, (if (D.tile p.1).pts p.2 = D.target.pts j ∧ idx p.1 p.2 = l
           then g l else 0) := Finset.sum_comm
     _ = ∑ l, (fig D idx j l : ℝ) * g l := by simp_rw [h1]
-theorem exists_idx (D : CongruentDissection N) {n : ℕ} (a : Fin 3 → ℕ)
+theorem ajr (D : CongruentDissection N) {n : ℕ} (a : Fin 3 → ℕ)
     (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) :
     ∃ idx : Fin N → Equiv.Perm (Fin 3), ∀ i v, (D.tile i).angleAt v = a (idx i v) * Real.pi / n := by
-  choose idx hidx using fun i => Tri.Congruent.cornerAngle_perm (D.tiles_congruent i)
+  choose idx hidx using fun i => Tri.Congruent.vh (D.tiles_congruent i)
   exact ⟨idx, fun i v => by rw [Tri.angleAt, ← hidx i v]; exact ha (idx i v)⟩
-theorem target_angle_fig (D : CongruentDissection N) {n : ℕ} (a : Fin 3 → ℕ)
+theorem adm (D : CongruentDissection N) {n : ℕ} (a : Fin 3 → ℕ)
     (idx : Fin N → Equiv.Perm (Fin 3))
     (hidx : ∀ i v, (D.tile i).angleAt v = a (idx i v) * Real.pi / n) (j : Fin 3) :
     D.target.angleAt j = (uu a (fig D idx) j : ℕ) * Real.pi / n := by
-  have h := vertex_sum D.toDissection j
+  have h := afs D.toDissection j
   simp only [vc] at h
   have e : ∀ i v, (if (D.tile i).pts v = D.target.pts j then (D.tile i).angleAt v else 0)
       = (if (D.tile i).pts v = D.target.pts j then (fun l => (a l : ℝ) * Real.pi / n) (idx i v)
           else 0) := by
     intro i v; split_ifs <;> simp [hidx]
   simp only [e] at h
-  have hfs := fiber_sum D idx j (fun l => (a l : ℝ) * Real.pi / n)
+  have hfs := ahe D idx j (fun l => (a l : ℝ) * Real.pi / n)
   beta_reduce at hfs
   rw [hfs] at h
   rw [← h, uu]; push_cast
   rw [Finset.sum_mul, Finset.sum_div]
   refine Finset.sum_congr rfl (fun l _ => by ring)
-theorem forced (y β : Fin 3 → ℝ) (hy : ∀ v, 0 < y v) (hy1 : ∀ v, y v < 1)
+theorem amu (y β : Fin 3 → ℝ) (hy : ∀ v, 0 < y v) (hy1 : ∀ v, y v < 1)
     (hβ : ∀ v, β v = y v ∨ β v = 1 - y v) (hβs : β 0 + β 1 + β 2 = 1) {s : ℝ}
     (hs : y 0 + y 1 + y 2 = s) (hs12 : s = 1 ∨ s = 2) (v : Fin 3) :
     β v = if s = 1 then y v else 1 - y v := by
@@ -6894,26 +6894,26 @@ theorem forced (y β : Fin 3 → ℝ) (hy : ∀ v, 0 < y v) (hy1 : ∀ v, y v < 
   · rw [if_neg (by norm_num)]
     rcases hβ 0 with a0 | a0 <;> rcases hβ 1 with a1 | a1 <;> rcases hβ 2 with a2 | a2 <;>
       fin_cases v <;> simp <;> linarith
-theorem K2_congr {n : ℕ} (hn : 0 < n) {a : Fin 3 → ℕ} {f : Fin 3 → Fin 3 → ℕ}
+theorem amy {n : ℕ} (hn : 0 < n) {a : Fin 3 → ℕ} {f : Fin 3 → Fin 3 → ℕ}
     (hsum : ∑ i, a i = n) (ha1 : ∀ i, 1 ≤ a i) (hsu : ∑ j, uu a f j = n) (hu1 : ∀ j, 1 ≤ uu a f j)
     {k m : ℤ} (hk : Int.gcd k n = 1) (h : (n : ℤ) ∣ m - k ∨ (n : ℤ) ∣ m + k) :
     K2 n a f m ↔ K2 n a f k := by
   have hxp : ∀ i, xp n a m i = xp n a k i ∧ ∀ j, xpu n a f m j = xpu n a f k j := by
     intro i
     rcases h with h | h
-    · have hy : ∀ l, yv n a m l = yv n a k l := fun l => yv_congr h hn l
-      have hx : ∀ l, xv n a f m l = xv n a f k l := fun l => yv_congr (a := uu a f) h hn l
+    · have hy : ∀ l, yv n a m l = yv n a k l := fun l => mv h hn l
+      have hx : ∀ l, xv n a f m l = xv n a f k l := fun l => mv (a := uu a f) h hn l
       have hs : sT n a m = sT n a k := by unfold sT; simp only [hy]
       refine ⟨by unfold xp; rw [hs, hy], fun j => by unfold xpu; rw [hs, hx]⟩
     · have h' : (n : ℤ) ∣ m - (-k) := by simpa using h
       have hy : ∀ l, yv n a m l = 1 - yv n a k l := fun l => by
-        rw [yv_congr h' hn l, yv_neg hsum ha1 hk]
+        rw [mv h' hn l, afl hsum ha1 hk]
       have hx : ∀ l, xv n a f m l = 1 - xv n a f k l := fun l => by
-        rw [show xv n a f m l = yv n (uu a f) m l from rfl, yv_congr (a := uu a f) h' hn l,
-          yv_neg hsu hu1 hk]; rfl
+        rw [show xv n a f m l = yv n (uu a f) m l from rfl, mv (a := uu a f) h' hn l,
+          afl hsu hu1 hk]; rfl
       have hs : sT n a m = 3 - sT n a k := by
         unfold sT; simp only [hy, Fin.sum_univ_three]; ring
-      rcases sT_12 hsum ha1 hk with h1 | h1
+      rcases ahb hsum ha1 hk with h1 | h1
       · have hm : sT n a m ≠ 1 := by rw [hs, h1]; norm_num
         refine ⟨by unfold xp; rw [if_neg hm, if_pos h1, hy]; ring,
           fun j => by unfold xpu; rw [if_neg hm, if_pos h1, hx]; ring⟩
@@ -6925,29 +6925,29 @@ theorem K2_congr {n : ℕ} (hn : 0 < n) {a : Fin 3 → ℕ} {f : Fin 3 → Fin 3
   constructor
   · intro H j; rw [← (hxp 0).2 j, ← H j]; simp only [fun i => (hxp i).1]
   · intro H j; rw [(hxp 0).2 j, ← H j]; simp only [fun i => (hxp i).1]
-theorem phi_pts_eq {n m : ℕ} (hn : 0 < n) (σ : Kf n →ₐ[ℚ] ℂ)
-    (hσ : σ (IntermediateField.AdjoinSimple.gen ℚ (zeta n)) = zeta n ^ m) (hm4 : m % 4 = 1)
-    (T T' : Tri) (hT : ∀ k, toC (T.pts k) ∈ Kf n) (hT' : ∀ k, toC (T'.pts k) ∈ Kf n) (v w : Fin 3) :
-    (phiTri hn σ hσ hm4 T hT).pts v = (phiTri hn σ hσ hm4 T' hT').pts w ↔ T.pts v = T'.pts w := by
+theorem ajl {n m : ℕ} (hn : 0 < n) (σ : Kf n →ₐ[ℚ] ℂ)
+    (hσ : σ (IntermediateField.AdjoinSimple.gen ℚ (dc n)) = dc n ^ m) (hm4 : m % 4 = 1)
+    (T T' : Tri) (hT : ∀ k, fz (T.pts k) ∈ Kf n) (hT' : ∀ k, fz (T'.pts k) ∈ Kf n) (v w : Fin 3) :
+    (df hn σ hσ hm4 T hT).pts v = (df hn σ hσ hm4 T' hT').pts w ↔ T.pts v = T'.pts w := by
   constructor
   · intro h
-    have h1 := congrArg toC h
-    rw [toC_phiTri, toC_phiTri] at h1
-    have h2 : (⟨toC (T.pts v), hT v⟩ : Kf n) = ⟨toC (T'.pts w), hT' w⟩ := σ.toRingHom.injective h1
-    exact toC.injective (congrArg Subtype.val h2)
+    have h1 := congrArg fz h
+    rw [jw, jw] at h1
+    have h2 : (⟨fz (T.pts v), hT v⟩ : Kf n) = ⟨fz (T'.pts w), hT' w⟩ := σ.toRingHom.injective h1
+    exact fz.injective (congrArg Subtype.val h2)
   · intro h
-    apply toC.injective
-    rw [toC_phiTri, toC_phiTri]
-    show σ ⟨toC (T.pts v), hT v⟩ = σ ⟨toC (T'.pts w), hT' w⟩
+    apply fz.injective
+    rw [jw, jw]
+    show σ ⟨fz (T.pts v), hT v⟩ = σ ⟨fz (T'.pts w), hT' w⟩
     congr 2; rw [h]
-theorem lemmaK (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
+theorem apa (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ)
     (ha : ∀ k, D.model.angleAt k = a k * Real.pi / n) (idx : Fin N → Equiv.Perm (Fin 3))
     (hidx : ∀ i v, (D.tile i).angleAt v = a (idx i v) * Real.pi / n) :
     (∀ j, D.target.angleAt j = (uu a (fig D idx) j : ℕ) * Real.pi / n) ∧
     ∀ k : ℤ, Int.gcd k n = 1 → K1 n a (fig D idx) k ∧ K2 n a (fig D idx) k := by
   set f := fig D idx
-  have hf := target_angle_fig D a idx hidx
-  refine ⟨hf, fun k hk => ⟨lemmaK_K1 D hn a ha f hf hk, ?_⟩⟩
+  have hf := adm D a idx hidx
+  refine ⟨hf, fun k hk => ⟨ahg D hn a ha f hf hk, ?_⟩⟩
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   have sum_of : ∀ (T : Tri) (b : Fin 3 → ℕ), (∀ i, T.angleAt i = b i * Real.pi / n) →
       ∑ i, b i = n := by
@@ -6961,28 +6961,28 @@ theorem lemmaK (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 →
     rw [Fin.sum_univ_three]; exact_mod_cast this
   have hsum := sum_of _ a ha
   have hsu := sum_of _ (uu a f) hf
-  have ha1 : ∀ i, 1 ≤ a i := fun i => (nat_bounds hn (ha i) (angle_pos _ i) (angle_lt_pi _ i)).1
-  have hu1 : ∀ j, 1 ≤ uu a f j := fun j => (nat_bounds hn (hf j) (angle_pos _ j) (angle_lt_pi _ j)).1
-  obtain ⟨m, hmc, hm4, hmk⟩ := exists_m hn hk
-  obtain ⟨σ, hσ⟩ := exists_sigma hn hmc
+  have ha1 : ∀ i, 1 ≤ a i := fun i => (lb hn (ha i) (jm _ i) (fc _ i)).1
+  have hu1 : ∀ j, 1 ≤ uu a f j := fun j => (lb hn (hf j) (jm _ j) (fc _ j)).1
+  obtain ⟨m, hmc, hm4, hmk⟩ := amv hn hk
+  obtain ⟨σ, hσ⟩ := acy hn hmc
   have hmg : Int.gcd (m : ℤ) n = 1 := by
     rw [Int.gcd_natCast_natCast]; exact Nat.Coprime.coprime_mul_left_right hmc
-  rw [← K2_congr hn hsum ha1 hsu hu1 hk hmk]
+  rw [← amy hn hsum ha1 hsu hu1 hk hmk]
   set Dn' := Dn D
-  set E := phiDissection hn σ hσ hm4 Dn' (Dn_hK D hn a ha) (Dn_hKT D hn a ha) (PN D) (Dn_hP D)
-    (Dn_hPT D)
+  set E := agp hn σ hσ hm4 Dn' (ana D hn a ha) (ajs D hn a ha) (PN D) (apq D)
+    (apc D)
   have hy : ∀ l, yf n m (a l) = ((yv n a m l : ℚ) : ℝ) := fun l => rfl
   have hyp : ∀ l, 0 < yv n a m l := fun l =>
-    lt_of_le_of_ne (Int.fract_nonneg _) (Ne.symm (yv_ne hsum ha1 hmg l))
+    lt_of_le_of_ne (Int.fract_nonneg _) (Ne.symm (aea hsum ha1 hmg l))
   have hyl : ∀ l, yv n a m l < 1 := fun l => Int.fract_lt_one _
-  have hs12 : sT n a m = 1 ∨ sT n a m = 2 := sT_12 hsum ha1 hmg
+  have hs12 : sT n a m = 1 ∨ sT n a m = 2 := ahb hsum ha1 hmg
   have tile_ang : ∀ i v, (E.tile i).angleAt v = Real.pi * ((xp n a m (idx i v) : ℚ) : ℝ) := by
     intro i
     have hang : ∀ v, (E.tile i).angleAt v = Real.pi * yf n m (a (idx i v)) ∨
         (E.tile i).angleAt v = Real.pi * (1 - yf n m (a (idx i v))) := by
       intro v
-      refine phi_angle hn σ hσ hm4 (Dn'.tile i) (Dn_hK D hn a ha i) v (a (idx i v)) ?_ ?_
-      · rw [show Dn'.tile i = mapTri (eN D) (D.tile i) from rfl, angleAt_eN]; exact hidx i v
+      refine ahd hn σ hσ hm4 (Dn'.tile i) (ana D hn a ha i) v (a (idx i v)) ?_ ?_
+      · rw [show Dn'.tile i = qj (eN D) (D.tile i) from rfl, afw]; exact hidx i v
       · rw [hy]; exact_mod_cast hyp _
     have hsumβ := (E.tile i).angleAt_sum
     set y : Fin 3 → ℝ := fun v => ((yv n a m (idx i v) : ℚ) : ℝ)
@@ -6993,7 +6993,7 @@ theorem lemmaK (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 →
         Equiv.sum_comp (idx i) (fun l => ((yv n a m l : ℚ) : ℝ))
       rw [Fin.sum_univ_three, Fin.sum_univ_three] at this
       rw [this, sT, Fin.sum_univ_three]; push_cast; ring
-    have hF := forced y β
+    have hF := amu y β
       (fun v => by show (0 : ℝ) < ((yv n a m (idx i v) : ℚ) : ℝ); exact_mod_cast hyp _)
       (fun v => by show ((yv n a m (idx i v) : ℚ) : ℝ) < 1; exact_mod_cast hyl _)
       (fun v => by
@@ -7012,24 +7012,24 @@ theorem lemmaK (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 →
     · exact absurd (by exact_mod_cast h1) h2
     · exact absurd (by rw [h2]; norm_num) h1
     · push_cast; simp [y]; ring
-  have hK1 := lemmaK_K1 D hn a ha f hf hmg
+  have hK1 := ahg D hn a ha f hf hmg
   have hxp : ∀ l, 0 < xv n a f m l := fun l =>
-    lt_of_le_of_ne (Int.fract_nonneg _) (Ne.symm (yv_ne (a := uu a f) hsu hu1 hmg l))
+    lt_of_le_of_ne (Int.fract_nonneg _) (Ne.symm (aea (a := uu a f) hsu hu1 hmg l))
   have hxl : ∀ l, xv n a f m l < 1 := fun l => Int.fract_lt_one _
   have targ_ang : ∀ j, E.target.angleAt j = Real.pi * ((xpu n a f m j : ℚ) : ℝ) := by
     have hang : ∀ j, E.target.angleAt j = Real.pi * yf n m (uu a f j) ∨
         E.target.angleAt j = Real.pi * (1 - yf n m (uu a f j)) := by
       intro j
-      refine phi_angle hn σ hσ hm4 Dn'.target (Dn_hKT D hn a ha) j (uu a f j) ?_ ?_
-      · rw [show Dn'.target = mapTri (eN D) D.target from rfl, angleAt_eN]; exact hf j
+      refine ahd hn σ hσ hm4 Dn'.target (ajs D hn a ha) j (uu a f j) ?_ ?_
+      · rw [show Dn'.target = qj (eN D) D.target from rfl, afw]; exact hf j
       · show 0 < ((xv n a f m j : ℚ) : ℝ); exact_mod_cast hxp j
     have hsumβ := E.target.angleAt_sum
     set y : Fin 3 → ℝ := fun j => ((xv n a f m j : ℚ) : ℝ)
     set β : Fin 3 → ℝ := fun j => E.target.angleAt j / Real.pi
     have hpi := Real.pi_pos
     have hsy : y 0 + y 1 + y 2 = ((sT n a m : ℚ) : ℝ) := by
-      rw [show sT n a m = sABC n a f m from hK1, sABC, Fin.sum_univ_three]; push_cast; rfl
-    have hF := forced y β
+      rw [show sT n a m = afm n a f m from hK1, afm, Fin.sum_univ_three]; push_cast; rfl
+    have hF := amu y β
       (fun v => by show (0 : ℝ) < ((xv n a f m v : ℚ) : ℝ); exact_mod_cast hxp _)
       (fun v => by show ((xv n a f m v : ℚ) : ℝ) < 1; exact_mod_cast hxl _)
       (fun v => by
@@ -7049,13 +7049,13 @@ theorem lemmaK (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 →
     · exact absurd (by rw [h2]; norm_num) h1
     · push_cast; simp [y]; ring
   intro j
-  have hv := vertex_sum E j
+  have hv := afs E j
   simp only [vc] at hv
   have hpred : ∀ i v, ((E.tile i).pts v = E.target.pts j) ↔ ((D.tile i).pts v = D.target.pts j) := by
     intro i v
-    rw [show E.tile i = phiTri hn σ hσ hm4 (Dn'.tile i) (Dn_hK D hn a ha i) from rfl,
-      show E.target = phiTri hn σ hσ hm4 Dn'.target (Dn_hKT D hn a ha) from rfl, phi_pts_eq,
-      Dn_tile_pts, Dn_target_pts, eN_inj]
+    rw [show E.tile i = df hn σ hσ hm4 (Dn'.tile i) (ana D hn a ha i) from rfl,
+      show E.target = df hn σ hσ hm4 Dn'.target (ajs D hn a ha) from rfl, ajl,
+      aeg, aan, apb]
   have e : ∀ i v, (if (E.tile i).pts v = E.target.pts j then (E.tile i).angleAt v else 0)
       = (if (D.tile i).pts v = D.target.pts j then
           (fun l => Real.pi * ((xp n a m l : ℚ) : ℝ)) (idx i v) else 0) := by
@@ -7064,7 +7064,7 @@ theorem lemmaK (D : CongruentDissection N) {n : ℕ} (hn : 0 < n) (a : Fin 3 →
     · rw [if_pos ((hpred i v).mpr hp), if_pos hp, tile_ang]
     · rw [if_neg (fun h => hp ((hpred i v).mp h)), if_neg hp]
   simp only [e] at hv
-  have hfs := fiber_sum D idx j (fun l => Real.pi * ((xp n a m l : ℚ) : ℝ))
+  have hfs := ahe D idx j (fun l => Real.pi * ((xp n a m l : ℚ) : ℝ))
   beta_reduce at hfs
   rw [hfs, targ_ang] at hv
   have hv' : ∑ l, (f j l : ℝ) * ((xp n a m l : ℚ) : ℝ) = ((xpu n a f m j : ℚ) : ℝ) := by
@@ -7079,9 +7079,9 @@ section
 open scoped BigOperators
 namespace Erdos634.CaseA.R0c
 open Erdos634.Geometry Erdos634.LemmaS Erdos634.LemmaKStar Erdos634.LemmaF Erdos634.KConj
-open Erdos634.Geometry.CaseA.LemmaV (nat_bounds angle_pos angle_lt_pi)
+open Erdos634.Geometry.CaseA.LemmaV (lb jm fc)
 variable {N : ℕ}
-theorem sum_of_angles {T : Tri} {n : ℕ} (hn : 0 < n) {b : Fin 3 → ℕ}
+theorem agx {T : Tri} {n : ℕ} (hn : 0 < n) {b : Fin 3 → ℕ}
     (hb : ∀ i, T.angleAt i = b i * Real.pi / n) : ∑ i, b i = n := by
   have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   have hs := T.angleAt_sum
@@ -7091,7 +7091,7 @@ theorem sum_of_angles {T : Tri} {n : ℕ} (hn : 0 < n) {b : Fin 3 → ℕ}
     push_cast; linear_combination hs - hnn
   have := sub_eq_zero.mp ((mul_eq_zero.mp key).resolve_right (div_ne_zero Real.pi_ne_zero hn'))
   rw [Fin.sum_univ_three]; exact_mod_cast this
-theorem perm_of_counts (g h : Fin 3 → ℕ)
+theorem agi (g h : Fin 3 → ℕ)
     (hc : ∀ x : ℕ, ∑ j, (if g j = x then 1 else 0 : ℕ) = ∑ i, (if h i = x then 1 else 0 : ℕ)) :
     ∃ τ : Equiv.Perm (Fin 3), ∀ j, g j = h (τ j) := by
   have hp : List.Perm (List.ofFn g) (List.ofFn h) := by
@@ -7117,22 +7117,22 @@ namespace OMA.E634S
 open Erdos634.Geometry
 abbrev Tr := Affine.Triangle ℝ (EuclideanSpace ℝ (Fin 2))
 def ofS (s : Tr) : Tri := ⟨s.points, s.independent⟩
-theorem carrier_ofS (s : Tr) : (ofS s).carrier = s.closedInterior := by
+theorem aid (s : Tr) : (ofS s).carrier = s.closedInterior := by
   simp [Tri.carrier, ofS]
-noncomputable def basisOf (s : Tr) : AffineBasis (Fin 3) ℝ (EuclideanSpace ℝ (Fin 2)) :=
+noncomputable def vw (s : Tr) : AffineBasis (Fin 3) ℝ (EuclideanSpace ℝ (Fin 2)) :=
   ⟨s.points, s.independent,
     s.independent.affineSpan_eq_top_iff_card_eq_finrank_add_one.mpr (by simp)⟩
-theorem basisOf_coe (s : Tr) : ⇑(basisOf s) = s.points := rfl
-theorem interior_carrier_subset (s : Tr) : interior (ofS s).carrier ⊆ s.interior := by
+theorem ady (s : Tr) : ⇑(vw s) = s.points := rfl
+theorem jx (s : Tr) : interior (ofS s).carrier ⊆ s.interior := by
   intro x hx
-  have hx' : x ∈ interior (convexHull ℝ (Set.range (basisOf s))) := by
-    rw [basisOf_coe]; exact hx
+  have hx' : x ∈ interior (convexHull ℝ (Set.range (vw s))) := by
+    rw [ady]; exact hx
   rw [AffineBasis.interior_convexHull] at hx'
-  have hpos : ∀ i, 0 < (basisOf s).coord i x := hx'
-  have hsum : ∑ i, (basisOf s).coord i x = 1 := (basisOf s).sum_coord_apply_eq_one x
-  have hx_eq : Finset.univ.affineCombination ℝ s.points (fun i => (basisOf s).coord i x) = x := by
-    have := (basisOf s).affineCombination_coord_eq_self x
-    rwa [basisOf_coe] at this
+  have hpos : ∀ i, 0 < (vw s).coord i x := hx'
+  have hsum : ∑ i, (vw s).coord i x = 1 := (vw s).sum_coord_apply_eq_one x
+  have hx_eq : Finset.univ.affineCombination ℝ s.points (fun i => (vw s).coord i x) = x := by
+    have := (vw s).affineCombination_coord_eq_self x
+    rwa [ady] at this
   rw [← hx_eq, Affine.Simplex.affineCombination_mem_interior_iff hsum]
   intro i
   refine ⟨hpos i, ?_⟩
@@ -7141,8 +7141,8 @@ theorem interior_carrier_subset (s : Tr) : interior (ofS s).carrier ⊆ s.interi
   have h2 := hpos 2
   rw [Fin.sum_univ_three] at hsum
   fin_cases i <;> simp <;> linarith
-theorem congruent_of_cong {s t : Tr} (h : Congruent s.points t.points) : (ofS s).Congruent (ofS t) := by
-  apply Erdos634.SssCongruent.congruent_of_dist
+theorem abp {s t : Tr} (h : Congruent s.points t.points) : (ofS s).Congruent (ofS t) := by
+  apply Erdos634.SssCongruent.acg
   intro i j
   have := h i j
   simp only [edist_dist] at this
@@ -7153,18 +7153,18 @@ noncomputable def mk {p : ℕ} (T : Tr) (Ts : Fin p → Tr)
     (hu : ⋃ i, (Ts i).closedInterior = T.closedInterior) (t : Fin p) : CongruentDissection p :=
   { target := ofS T
     tile := fun i => ofS (Ts i)
-    covers := by simp only [carrier_ofS]; exact hu
+    covers := by simp only [aid]; exact hu
     interiors_disjoint := fun i j hij =>
-      (hd hij).mono (interior_carrier_subset _) (interior_carrier_subset _)
+      (hd hij).mono (jx _) (jx _)
     model := ofS (Ts t)
-    tiles_congruent := fun i => congruent_of_cong (hc i t) }
-theorem target_angleAt {p : ℕ} (T : Tr) (Ts : Fin p → Tr)
+    tiles_congruent := fun i => abp (hc i t) }
+theorem afe {p : ℕ} (T : Tr) (Ts : Fin p → Tr)
     (hc : ∀ i j, Congruent (Ts i).points (Ts j).points)
     (hd : Pairwise (fun i j => Disjoint (Ts i).interior (Ts j).interior))
     (hu : ⋃ i, (Ts i).closedInterior = T.closedInterior) (t : Fin p) (k : Fin 3) :
     (mk T Ts hc hd hu t).target.angleAt k =
       EuclideanGeometry.angle (T.points (k + 1)) (T.points k) (T.points (k + 2)) := rfl
-theorem model_angleAt {p : ℕ} (T : Tr) (Ts : Fin p → Tr)
+theorem agk {p : ℕ} (T : Tr) (Ts : Fin p → Tr)
     (hc : ∀ i j, Congruent (Ts i).points (Ts j).points)
     (hd : Pairwise (fun i j => Disjoint (Ts i).interior (Ts j).interior))
     (hu : ⋃ i, (Ts i).closedInterior = T.closedInterior) (t : Fin p) (k : Fin 3) :
@@ -7176,74 +7176,74 @@ end OMA.E634S
 
 namespace OMA.E634Exc10Comp
 
-def sawZ (n k x : ℕ) : ℤ :=
+def cj (n k x : ℕ) : ℤ :=
   let r := (k * x) % n
   if r == 0 then 0 else 2 * (r : ℤ) - (n : ℤ)
 
-def det2Z (a b c d : ℤ) : ℤ := a * d - b * c
+def agz (a b c d : ℤ) : ℤ := a * d - b * c
 
-def det3Z (a0 a1 a2 b0 b1 b2 c0 c1 c2 : ℤ) : ℤ :=
+def aoh (a0 a1 a2 b0 b1 b2 c0 c1 c2 : ℤ) : ℤ :=
   a0 * (b1 * c2 - b2 * c1) - a1 * (b0 * c2 - b2 * c0) + a2 * (b0 * c1 - b1 * c0)
 
-def hasSCert (n : ℕ) (ks : List ℕ) (a0 a1 a2 : ℕ) : Bool :=
+def yh (n : ℕ) (ks : List ℕ) (a0 a1 a2 : ℕ) : Bool :=
   if a0 == a1 then
     ks.any fun k1 => ks.any fun k2 =>
-      det2Z (sawZ n k1 a0) (sawZ n k1 a2) (sawZ n k2 a0) (sawZ n k2 a2) != 0
+      agz (cj n k1 a0) (cj n k1 a2) (cj n k2 a0) (cj n k2 a2) != 0
   else if a1 == a2 then
     ks.any fun k1 => ks.any fun k2 =>
-      det2Z (sawZ n k1 a0) (sawZ n k1 a1) (sawZ n k2 a0) (sawZ n k2 a1) != 0
+      agz (cj n k1 a0) (cj n k1 a1) (cj n k2 a0) (cj n k2 a1) != 0
   else if 2 * a2 == n then
     ks.any fun k1 => ks.any fun k2 =>
-      det2Z (sawZ n k1 a0) (sawZ n k1 a1) (sawZ n k2 a0) (sawZ n k2 a1) != 0
+      agz (cj n k1 a0) (cj n k1 a1) (cj n k2 a0) (cj n k2 a1) != 0
   else
     ks.any fun k1 => ks.any fun k2 => ks.any fun k3 =>
-      det3Z (sawZ n k1 a0) (sawZ n k1 a1) (sawZ n k1 a2)
-            (sawZ n k2 a0) (sawZ n k2 a1) (sawZ n k2 a2)
-            (sawZ n k3 a0) (sawZ n k3 a1) (sawZ n k3 a2) != 0
+      aoh (cj n k1 a0) (cj n k1 a1) (cj n k1 a2)
+            (cj n k2 a0) (cj n k2 a1) (cj n k2 a2)
+            (cj n k3 a0) (cj n k3 a1) (cj n k3 a2) != 0
 
-def allNonExcHaveS (n : ℕ) (ks : List ℕ) (exc : List (ℕ × ℕ × ℕ)) : Bool :=
+def bz (n : ℕ) (ks : List ℕ) (exc : List (ℕ × ℕ × ℕ)) : Bool :=
   (List.range (n / 3 + 1)).all fun a0 =>
     (List.range (n / 2 + 1)).all fun a1 =>
       if a0 == 0 || decide (a1 < a0) || decide (a0 + 2 * a1 > n) then true
       else
         let a2 := n - a0 - a1
         if Nat.gcd a0 (Nat.gcd a1 a2) != 1 || exc.contains (a0, a1, a2) then true
-        else hasSCert n ks a0 a1 a2
+        else yh n ks a0 a1 a2
 
 def ks3 : List ℕ := [1]
 def ks4 : List ℕ := [1]
 def ks6 : List ℕ := [1]
 def ks8 : List ℕ := [1, 3]
-def ks10 : List ℕ := [1, 3]
-def ks12 : List ℕ := [1, 5]
-def ks18 : List ℕ := [1, 5, 7]
-def ks24 : List ℕ := [1, 5, 7, 11]
-def ks30 : List ℕ := [1, 7, 11, 13]
-def ks60 : List ℕ := [1, 7, 11, 13, 17, 19, 23, 29]
+def anp : List ℕ := [1, 3]
+def ano : List ℕ := [1, 5]
+def ann : List ℕ := [1, 5, 7]
+def anm : List ℕ := [1, 5, 7, 11]
+def anl : List ℕ := [1, 7, 11, 13]
+def anj : List ℕ := [1, 7, 11, 13, 17, 19, 23, 29]
 
-def exc3 : List (ℕ × ℕ × ℕ) := [(1, 1, 1)]
-def exc4 : List (ℕ × ℕ × ℕ) := [(1, 1, 2)]
-def exc6 : List (ℕ × ℕ × ℕ) := [(1, 1, 4), (1, 2, 3)]
-def exc8 : List (ℕ × ℕ × ℕ) := [(1, 2, 5)]
-def exc10 : List (ℕ × ℕ × ℕ) := [(1, 2, 7), (1, 3, 6)]
-def exc12 : List (ℕ × ℕ × ℕ) := [(1, 2, 9), (1, 3, 8), (1, 4, 7), (2, 3, 7), (3, 4, 5)]
-def exc18 : List (ℕ × ℕ × ℕ) := [(1, 3, 14), (2, 3, 13), (3, 7, 8)]
-def exc24 : List (ℕ × ℕ × ℕ) := [(1, 4, 19), (1, 6, 17), (4, 7, 13), (5, 6, 13)]
-def exc30 : List (ℕ × ℕ × ℕ) := [(1, 5, 24), (1, 10, 19), (5, 6, 19), (5, 7, 18), (5, 12, 13), (7, 10, 13)]
-def exc60 : List (ℕ × ℕ × ℕ) := [(1, 10, 49), (7, 10, 43), (10, 13, 37), (10, 19, 31)]
+def aov : List (ℕ × ℕ × ℕ) := [(1, 1, 1)]
+def aou : List (ℕ × ℕ × ℕ) := [(1, 1, 2)]
+def aot : List (ℕ × ℕ × ℕ) := [(1, 1, 4), (1, 2, 3)]
+def aos : List (ℕ × ℕ × ℕ) := [(1, 2, 5)]
+def aml : List (ℕ × ℕ × ℕ) := [(1, 2, 7), (1, 3, 6)]
+def amk : List (ℕ × ℕ × ℕ) := [(1, 2, 9), (1, 3, 8), (1, 4, 7), (2, 3, 7), (3, 4, 5)]
+def amj : List (ℕ × ℕ × ℕ) := [(1, 3, 14), (2, 3, 13), (3, 7, 8)]
+def ami : List (ℕ × ℕ × ℕ) := [(1, 4, 19), (1, 6, 17), (4, 7, 13), (5, 6, 13)]
+def amh : List (ℕ × ℕ × ℕ) := [(1, 5, 24), (1, 10, 19), (5, 6, 19), (5, 7, 18), (5, 12, 13), (7, 10, 13)]
+def amg : List (ℕ × ℕ × ℕ) := [(1, 10, 49), (7, 10, 43), (10, 13, 37), (10, 19, 31)]
 
-lemma allNonExcHaveS_3 : allNonExcHaveS 3 ks3 exc3 = true := by decide +kernel
-lemma allNonExcHaveS_4 : allNonExcHaveS 4 ks4 exc4 = true := by decide +kernel
-lemma allNonExcHaveS_6 : allNonExcHaveS 6 ks6 exc6 = true := by decide +kernel
-lemma allNonExcHaveS_8 : allNonExcHaveS 8 ks8 exc8 = true := by decide +kernel
-lemma allNonExcHaveS_10 : allNonExcHaveS 10 ks10 exc10 = true := by decide +kernel
-lemma allNonExcHaveS_12 : allNonExcHaveS 12 ks12 exc12 = true := by decide +kernel
-lemma allNonExcHaveS_18 : allNonExcHaveS 18 ks18 exc18 = true := by decide +kernel
-lemma allNonExcHaveS_24 : allNonExcHaveS 24 ks24 exc24 = true := by decide +kernel
-lemma allNonExcHaveS_30 : allNonExcHaveS 30 ks30 exc30 = true := by decide +kernel
-lemma allNonExcHaveS_60 : allNonExcHaveS 60 ks60 exc60 = true := by decide +kernel
+lemma adg : bz 3 ks3 aov = true := by decide +kernel
+lemma adf : bz 4 ks4 aou = true := by decide +kernel
+lemma ade : bz 6 ks6 aot = true := by decide +kernel
+lemma adc : bz 8 ks8 aos = true := by decide +kernel
+lemma abx : bz 10 anp aml = true := by decide +kernel
+lemma abw : bz 12 ano amk = true := by decide +kernel
+lemma abv : bz 18 ann amj = true := by decide +kernel
+lemma abu : bz 24 anm ami = true := by decide +kernel
+lemma abt : bz 30 anl amh = true := by decide +kernel
+lemma abr : bz 60 anj amg = true := by decide +kernel
 
-def rowKillFast (a0 a1 a2 x0 x1 x2 uj xuj : ℕ) : Bool :=
+def gj (a0 a1 a2 x0 x1 x2 uj xuj : ℕ) : Bool :=
   (List.range (uj / a0 + 1)).all fun f0 =>
     (List.range ((uj - f0 * a0) / a1 + 1)).all fun f1 =>
       let rem := uj - f0 * a0 - f1 * a1
@@ -7252,7 +7252,7 @@ def rowKillFast (a0 a1 a2 x0 x1 x2 uj xuj : ℕ) : Bool :=
         let f2 := rem / a2
         f0 * x0 + f1 * x1 + f2 * x2 != xuj
 
-def pairKilledK (n k a0 a1 a2 u0 u1 u2 : ℕ) : Bool :=
+def xz (n k a0 a1 a2 u0 u1 u2 : ℕ) : Bool :=
   let ya0 := (k * a0) % n
   let ya1 := (k * a1) % n
   let ya2 := (k * a2) % n
@@ -7269,39 +7269,39 @@ def pairKilledK (n k a0 a1 a2 u0 u1 u2 : ℕ) : Bool :=
     let xu0 := if sA == n then yu0 else n - yu0
     let xu1 := if sA == n then yu1 else n - yu1
     let xu2 := if sA == n then yu2 else n - yu2
-    rowKillFast a0 a1 a2 x0 x1 x2 u0 xu0 ||
-    rowKillFast a0 a1 a2 x0 x1 x2 u1 xu1 ||
-    rowKillFast a0 a1 a2 x0 x1 x2 u2 xu2
+    gj a0 a1 a2 x0 x1 x2 u0 xu0 ||
+    gj a0 a1 a2 x0 x1 x2 u1 xu1 ||
+    gj a0 a1 a2 x0 x1 x2 u2 xu2
 
-def vecs3 (a0 a1 a2 t : ℕ) : List (ℕ × ℕ × ℕ) :=
+def abq (a0 a1 a2 t : ℕ) : List (ℕ × ℕ × ℕ) :=
   (List.range (t / a0 + 1)).flatMap fun x =>
     (List.range ((t - a0 * x) / a1 + 1)).filterMap fun y =>
       let rem := t - a0 * x - a1 * y
       if rem % a2 == 0 then some (x, y, rem / a2) else none
 
-def okCertE (n a0 a1 a2 u0 u1 u2 : ℕ) (Y0 Y1 Y2 : ℤ) : Bool :=
-  ((vecs3 a0 a1 a2 n ++ vecs3 a0 a1 a2 (2 * n)).all fun c =>
+def afc (n a0 a1 a2 u0 u1 u2 : ℕ) (Y0 Y1 Y2 : ℤ) : Bool :=
+  ((abq a0 a1 a2 n ++ abq a0 a1 a2 (2 * n)).all fun c =>
       decide (0 ≤ Y0 * (c.1 : ℤ) + Y1 * (c.2.1 : ℤ) + Y2 * (c.2.2 : ℤ))) &&
     decide (Y0 + Y1 + Y2 ≤ 0) &&
-    (vecs3 a0 a1 a2 u0).all fun f0 =>
-      (vecs3 a0 a1 a2 u1).all fun f1 =>
-        (vecs3 a0 a1 a2 u2).all fun f2 =>
+    (abq a0 a1 a2 u0).all fun f0 =>
+      (abq a0 a1 a2 u1).all fun f1 =>
+        (abq a0 a1 a2 u2).all fun f2 =>
           decide (0 < Y0 * ((f0.1 : ℤ) + (f1.1 : ℤ) + (f2.1 : ℤ)) +
                       Y1 * ((f0.2.1 : ℤ) + (f1.2.1 : ℤ) + (f2.2.1 : ℤ)) +
                       Y2 * ((f0.2.2 : ℤ) + (f1.2.2 : ℤ) + (f2.2.2 : ℤ)))
 
-def isRightRowB (n a0 a1 a2 u0 u1 u2 : ℕ) : Bool :=
+def yg (n a0 a1 a2 u0 u1 u2 : ℕ) : Bool :=
   (2 * a2 == n) &&
     ((u0 == a0 && u1 == a0) || (u1 == a0 && u2 == a0) ||
      (u0 == a1 && u1 == a1) || (u1 == a1 && u2 == a1))
 
-def isAllowedEqB (n a0 a1 a2 u0 u1 u2 : ℕ) : Bool :=
+def vx (n a0 a1 a2 u0 u1 u2 : ℕ) : Bool :=
   (n == 6 && a0 == 1 && a1 == 1 && a2 == 4 && u0 == 2 && u1 == 2 && u2 == 2) ||
   (n == 12 && a0 == 1 && a1 == 4 && a2 == 7 && u0 == 4 && u1 == 4 && u2 == 4) ||
   (n == 30 && a0 == 1 && a1 == 10 && a2 == 19 && u0 == 10 && u1 == 10 && u2 == 10) ||
   (n == 30 && a0 == 7 && a1 == 10 && a2 == 13 && u0 == 10 && u1 == 10 && u2 == 10)
 
-def isSpecial9B (n a0 a1 a2 u0 u1 u2 : ℕ) : Bool :=
+def ye (n a0 a1 a2 u0 u1 u2 : ℕ) : Bool :=
   (n == 6 && a0 == 1 && a1 == 1 && a2 == 4 && u0 == 1 && u1 == 2 && u2 == 3) ||
   (n == 8 && a0 == 1 && a1 == 2 && a2 == 5 && u0 == 2 && u1 == 2 && u2 == 4) ||
   (n == 10 && a0 == 1 && a1 == 2 && a2 == 7 && u0 == 1 && u1 == 1 && u2 == 8) ||
@@ -7312,42 +7312,42 @@ def isSpecial9B (n a0 a1 a2 u0 u1 u2 : ℕ) : Bool :=
   (n == 12 && a0 == 2 && a1 == 3 && a2 == 7 && u0 == 4 && u1 == 4 && u2 == 4) ||
   (n == 12 && a0 == 3 && a1 == 4 && a2 == 5 && u0 == 3 && u1 == 3 && u2 == 6)
 
-def excTileKilledGeneral (n : ℕ) (ks : List ℕ) (a0 a1 a2 : ℕ) : Bool :=
+def aq (n : ℕ) (ks : List ℕ) (a0 a1 a2 : ℕ) : Bool :=
   (List.range (n / 3 + 1)).all fun u0 =>
     (List.range (n / 2 + 1)).all fun u1 =>
       if u0 == 0 || decide (u1 < u0) || decide (u0 + 2 * u1 > n) then true
       else
         let u2 := n - u0 - u1
         if (u0 == a0 && u1 == a1 && u2 == a2) ||
-           isRightRowB n a0 a1 a2 u0 u1 u2 ||
-           isAllowedEqB n a0 a1 a2 u0 u1 u2 ||
-           isSpecial9B n a0 a1 a2 u0 u1 u2 then true
+           yg n a0 a1 a2 u0 u1 u2 ||
+           vx n a0 a1 a2 u0 u1 u2 ||
+           ye n a0 a1 a2 u0 u1 u2 then true
         else
-          (ks.any fun k => pairKilledK n k a0 a1 a2 u0 u1 u2) ||
-          okCertE n a0 a1 a2 u0 u1 u2 3 1 (-4) ||
-          okCertE n a0 a1 a2 u0 u1 u2 1 2 (-3)
+          (ks.any fun k => xz n k a0 a1 a2 u0 u1 u2) ||
+          afc n a0 a1 a2 u0 u1 u2 3 1 (-4) ||
+          afc n a0 a1 a2 u0 u1 u2 1 2 (-3)
 
-def ks3h : List ℕ := []
-def ks4h : List ℕ := []
-def ks6h : List ℕ := []
-def ks8h : List ℕ := [3]
-def ks10h : List ℕ := [3]
-def ks12h : List ℕ := [5]
-def ks18h : List ℕ := [5, 7]
-def ks24h : List ℕ := [5, 7, 11]
-def ks30h : List ℕ := [7, 11, 13]
-def ks60h : List ℕ := [7, 11, 13, 17, 19, 23, 29]
+def aor : List ℕ := []
+def aoq : List ℕ := []
+def aop : List ℕ := []
+def aoo : List ℕ := [3]
+def ama : List ℕ := [3]
+def alz : List ℕ := [5]
+def aly : List ℕ := [5, 7]
+def alx : List ℕ := [5, 7, 11]
+def alw : List ℕ := [7, 11, 13]
+def alv : List ℕ := [7, 11, 13, 17, 19, 23, 29]
 
-lemma excGen_3 : exc3.all (fun t => excTileKilledGeneral 3 ks3h t.1 t.2.1 t.2.2) = true := by decide +kernel
-lemma excGen_4 : exc4.all (fun t => excTileKilledGeneral 4 ks4h t.1 t.2.1 t.2.2) = true := by decide +kernel
-lemma excGen_6 : exc6.all (fun t => excTileKilledGeneral 6 ks6h t.1 t.2.1 t.2.2) = true := by decide +kernel
-lemma excGen_8 : exc8.all (fun t => excTileKilledGeneral 8 ks8h t.1 t.2.1 t.2.2) = true := by decide +kernel
-lemma excGen_10 : exc10.all (fun t => excTileKilledGeneral 10 ks10h t.1 t.2.1 t.2.2) = true := by decide +kernel
-lemma excGen_12 : exc12.all (fun t => excTileKilledGeneral 12 ks12h t.1 t.2.1 t.2.2) = true := by decide +kernel
-lemma excGen_18 : exc18.all (fun t => excTileKilledGeneral 18 ks18h t.1 t.2.1 t.2.2) = true := by decide +kernel
-lemma excGen_24 : exc24.all (fun t => excTileKilledGeneral 24 ks24h t.1 t.2.1 t.2.2) = true := by decide +kernel
-lemma excGen_30 : exc30.all (fun t => excTileKilledGeneral 30 ks30h t.1 t.2.1 t.2.2) = true := by decide +kernel
-lemma excGen_60 : exc60.all (fun t => excTileKilledGeneral 60 ks60h t.1 t.2.1 t.2.2) = true := by decide +kernel
+lemma amf : aov.all (fun t => aq 3 aor t.1 t.2.1 t.2.2) = true := by decide +kernel
+lemma amd : aou.all (fun t => aq 4 aoq t.1 t.2.1 t.2.2) = true := by decide +kernel
+lemma amc : aot.all (fun t => aq 6 aop t.1 t.2.1 t.2.2) = true := by decide +kernel
+lemma amb : aos.all (fun t => aq 8 aoo t.1 t.2.1 t.2.2) = true := by decide +kernel
+lemma akt : aml.all (fun t => aq 10 ama t.1 t.2.1 t.2.2) = true := by decide +kernel
+lemma aks : amk.all (fun t => aq 12 alz t.1 t.2.1 t.2.2) = true := by decide +kernel
+lemma akr : amj.all (fun t => aq 18 aly t.1 t.2.1 t.2.2) = true := by decide +kernel
+lemma akq : ami.all (fun t => aq 24 alx t.1 t.2.1 t.2.2) = true := by decide +kernel
+lemma akp : amh.all (fun t => aq 30 alw t.1 t.2.1 t.2.2) = true := by decide +kernel
+lemma ako : amg.all (fun t => aq 60 alv t.1 t.2.1 t.2.2) = true := by decide +kernel
 
 end OMA.E634Exc10Comp
 
@@ -7357,7 +7357,7 @@ open scoped BigOperators Classical
 open Erdos634.Geometry Erdos634.TilePlacement Erdos634.LemmaS Erdos634.LemmaKStar
 open Erdos634.LemmaF Erdos634.KConj OMA.E634Exc10Comp
 
-private lemma fract_nat_div {n : ℕ} (hn : 0 < n) (k x : ℕ) :
+private lemma sk {n : ℕ} (hn : 0 < n) (k x : ℕ) :
     Int.fract ((((k : ℤ) * (x : ℤ) : ℤ) : ℚ) / (n : ℚ)) = ((k * x % n : ℕ) : ℚ) / (n : ℚ) := by
   have hnq : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
   have hnq_pos : (0 : ℚ) < (n : ℚ) := by exact_mod_cast hn
@@ -7373,34 +7373,34 @@ private lemma fract_nat_div {n : ℕ} (hn : 0 < n) (k x : ℕ) :
   · positivity
   · rw [div_lt_one hnq_pos]; exact_mod_cast Nat.mod_lt (k * x) hn
 
-private lemma fract_nat_div_nat {n : ℕ} (hn : 0 < n) (k x : ℕ) :
+private lemma acb {n : ℕ} (hn : 0 < n) (k x : ℕ) :
     Int.fract (((k * x : ℕ) : ℚ) / (n : ℚ)) = ((k * x % n : ℕ) : ℚ) / (n : ℚ) := by
-  have h := fract_nat_div hn k x
+  have h := sk hn k x
   convert h using 2
   push_cast; rfl
 
-def perm012 : Equiv.Perm (Fin 3) := Equiv.refl _
-def perm021 : Equiv.Perm (Fin 3) := ⟨![0, 2, 1], ![0, 2, 1], fun k => by fin_cases k <;> rfl, fun k => by fin_cases k <;> rfl⟩
-def perm102 : Equiv.Perm (Fin 3) := ⟨![1, 0, 2], ![1, 0, 2], fun k => by fin_cases k <;> rfl, fun k => by fin_cases k <;> rfl⟩
-def perm120 : Equiv.Perm (Fin 3) := ⟨![1, 2, 0], ![2, 0, 1], fun k => by fin_cases k <;> rfl, fun k => by fin_cases k <;> rfl⟩
-def perm201 : Equiv.Perm (Fin 3) := ⟨![2, 0, 1], ![1, 2, 0], fun k => by fin_cases k <;> rfl, fun k => by fin_cases k <;> rfl⟩
-def perm210 : Equiv.Perm (Fin 3) := ⟨![2, 1, 0], ![2, 1, 0], fun k => by fin_cases k <;> rfl, fun k => by fin_cases k <;> rfl⟩
+def anw : Equiv.Perm (Fin 3) := Equiv.refl _
+def oy : Equiv.Perm (Fin 3) := ⟨![0, 2, 1], ![0, 2, 1], fun k => by fin_cases k <;> rfl, fun k => by fin_cases k <;> rfl⟩
+def anv : Equiv.Perm (Fin 3) := ⟨![1, 0, 2], ![1, 0, 2], fun k => by fin_cases k <;> rfl, fun k => by fin_cases k <;> rfl⟩
+def abz : Equiv.Perm (Fin 3) := ⟨![1, 2, 0], ![2, 0, 1], fun k => by fin_cases k <;> rfl, fun k => by fin_cases k <;> rfl⟩
+def anu : Equiv.Perm (Fin 3) := ⟨![2, 0, 1], ![1, 2, 0], fun k => by fin_cases k <;> rfl, fun k => by fin_cases k <;> rfl⟩
+def anr : Equiv.Perm (Fin 3) := ⟨![2, 1, 0], ![2, 1, 0], fun k => by fin_cases k <;> rfl, fun k => by fin_cases k <;> rfl⟩
 
-lemma exists_sort3_perm (a : Fin 3 → ℕ) :
+lemma qq (a : Fin 3 → ℕ) :
     ∃ σ : Equiv.Perm (Fin 3), a (σ 0) ≤ a (σ 1) ∧ a (σ 1) ≤ a (σ 2) := by
   rcases le_total (a 0) (a 1) with h01 | h10
   · rcases le_total (a 1) (a 2) with h12 | h21
-    · exact ⟨perm012, h01, h12⟩
+    · exact ⟨anw, h01, h12⟩
     · rcases le_total (a 0) (a 2) with h02 | h20
-      · exact ⟨perm021, h02, h21⟩
-      · exact ⟨perm201, h20, h01⟩
+      · exact ⟨oy, h02, h21⟩
+      · exact ⟨anu, h20, h01⟩
   · rcases le_total (a 0) (a 2) with h02 | h20
-    · exact ⟨perm102, h10, h02⟩
+    · exact ⟨anv, h10, h02⟩
     · rcases le_total (a 1) (a 2) with h12 | h21
-      · exact ⟨perm120, h12, h20⟩
-      · exact ⟨perm210, h21, h10⟩
+      · exact ⟨abz, h12, h20⟩
+      · exact ⟨anr, h21, h10⟩
 
-lemma gcd3_perm (a : Fin 3 → ℕ) (σ : Equiv.Perm (Fin 3))
+lemma akv (a : Fin 3 → ℕ) (σ : Equiv.Perm (Fin 3))
     (hg : Nat.gcd (a 0) (Nat.gcd (a 1) (a 2)) = 1) :
     Nat.gcd (a (σ 0)) (Nat.gcd (a (σ 1)) (a (σ 2))) = 1 := by
   have hd : ∀ d : ℕ, d ∣ a (σ 0) → d ∣ a (σ 1) → d ∣ a (σ 2) → d ∣ 1 := by
@@ -7422,11 +7422,11 @@ lemma gcd3_perm (a : Fin 3 → ℕ) (σ : Equiv.Perm (Fin 3))
 
 /-! ### Condition S soundness -/
 
-private lemma saw_eq_sawZ {n : ℕ} (hn : 0 < n) (k x : ℕ) :
-    saw (((k * x : ℕ) : ℚ) / (n : ℚ)) = (sawZ n k x : ℚ) / (2 * (n : ℚ)) := by
+private lemma yj {n : ℕ} (hn : 0 < n) (k x : ℕ) :
+    saw (((k * x : ℕ) : ℚ) / (n : ℚ)) = (cj n k x : ℚ) / (2 * (n : ℚ)) := by
   have hnq : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
-  unfold saw sawZ
-  rw [fract_nat_div_nat hn k x]
+  unfold saw cj
+  rw [acb hn k x]
   dsimp only
   by_cases hr : (k * x) % n = 0
   · simp [hr]
@@ -7437,21 +7437,21 @@ private lemma saw_eq_sawZ {n : ℕ} (hn : 0 < n) (k x : ℕ) :
     simp only [Bool.false_eq_true, ↓reduceIte, Int.cast_sub, Int.cast_mul, Int.cast_ofNat, Int.cast_natCast]
     field_simp [hnq]
 
-private lemma relSpace_sawZ {n : ℕ} (hn : 0 < n) {a : Fin 3 → ℕ} {e : Fin 3 → ℚ}
-    (he : e ∈ relSpace n a) {k : ℕ} (hk : k.Coprime n) :
-    (sawZ n k (a 0) : ℚ) * e 0 + (sawZ n k (a 1) : ℚ) * e 1 + (sawZ n k (a 2) : ℚ) * e 2 = 0 := by
-  have h0 := (mem_relSpace.mp he) k hk
-  rw [Fin.sum_univ_three, saw_eq_sawZ hn, saw_eq_sawZ hn, saw_eq_sawZ hn] at h0
+private lemma dk {n : ℕ} (hn : 0 < n) {a : Fin 3 → ℕ} {e : Fin 3 → ℚ}
+    (he : e ∈ jr n a) {k : ℕ} (hk : k.Coprime n) :
+    (cj n k (a 0) : ℚ) * e 0 + (cj n k (a 1) : ℚ) * e 1 + (cj n k (a 2) : ℚ) * e 2 = 0 := by
+  have h0 := (wb.mp he) k hk
+  rw [Fin.sum_univ_three, yj hn, yj hn, yj hn] at h0
   have h2n : (2 * (n : ℚ)) ≠ 0 := by
     have : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
     positivity
-  have h1 : ((sawZ n k (a 0) : ℚ) * e 0 + (sawZ n k (a 1) : ℚ) * e 1 +
-      (sawZ n k (a 2) : ℚ) * e 2) / (2 * (n : ℚ)) = 0 := by
+  have h1 : ((cj n k (a 0) : ℚ) * e 0 + (cj n k (a 1) : ℚ) * e 1 +
+      (cj n k (a 2) : ℚ) * e 2) / (2 * (n : ℚ)) = 0 := by
     linear_combination h0
   exact (div_eq_zero_iff.mp h1).resolve_right h2n
 
-private lemma sawZ_half {n k x : ℕ} (hn : 0 < n) (hx : 2 * x = n) (hk : k.Coprime n) :
-    sawZ n k x = 0 := by
+private lemma aha {n k x : ℕ} (hn : 0 < n) (hx : 2 * x = n) (hk : k.Coprime n) :
+    cj n k x = 0 := by
   have hodd : k % 2 = 1 := by
     by_contra hev
     have h2k : 2 ∣ k := Nat.dvd_of_mod_eq_zero (by omega)
@@ -7464,11 +7464,11 @@ private lemma sawZ_half {n k x : ℕ} (hn : 0 < n) (hx : 2 * x = n) (hk : k.Copr
       have : k = 2 * (k / 2) + 1 := by omega
       nlinarith
     rw [hkx, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
-  unfold sawZ; dsimp only; rw [hmod]; split_ifs <;> omega
+  unfold cj; dsimp only; rw [hmod]; split_ifs <;> omega
 
-lemma mem_trivSpace_of_comp {n : ℕ} {a : Fin 3 → ℕ} (σ : Equiv.Perm (Fin 3))
-    {v : Fin 3 → ℚ} (hv : v ∈ trivSpace n (a ∘ σ)) : v ∘ σ.symm ∈ trivSpace n a := by
-  unfold trivSpace at hv ⊢
+lemma xd {n : ℕ} {a : Fin 3 → ℕ} (σ : Equiv.Perm (Fin 3))
+    {v : Fin 3 → ℚ} (hv : v ∈ dw n (a ∘ σ)) : v ∘ σ.symm ∈ dw n a := by
+  unfold dw at hv ⊢
   induction hv using Submodule.span_induction with
   | mem x hx =>
     rcases hx with ⟨i, j, hij, haeq, rfl⟩ | ⟨i, hai, rfl⟩
@@ -7485,22 +7485,22 @@ lemma mem_trivSpace_of_comp {n : ℕ} {a : Fin 3 → ℕ} (σ : Equiv.Perm (Fin 
   | add x y _ _ hx hy => exact Submodule.add_mem _ hx hy
   | smul r x _ hx => exact Submodule.smul_mem _ r hx
 
-lemma relSpace_comp {n : ℕ} {a : Fin 3 → ℕ} (σ : Equiv.Perm (Fin 3))
-    {e : Fin 3 → ℚ} (he : e ∈ relSpace n a) : e ∘ σ ∈ relSpace n (a ∘ σ) := by
-  rw [mem_relSpace] at he ⊢
+lemma agl {n : ℕ} {a : Fin 3 → ℕ} (σ : Equiv.Perm (Fin 3))
+    {e : Fin 3 → ℚ} (he : e ∈ jr n a) : e ∘ σ ∈ jr n (a ∘ σ) := by
+  rw [wb] at he ⊢
   intro k hk
   have h := he k hk
   rw [← Equiv.sum_comp σ (fun i => saw (((k * a i : ℕ) : ℚ) / (n : ℚ)) * e i)] at h
   exact h
 
-private lemma solve_2x2 {x y r00 r01 r10 r11 : ℚ}
+private lemma adh {x y r00 r01 r10 r11 : ℚ}
     (h1 : r00 * x + r01 * y = 0) (h2 : r10 * x + r11 * y = 0)
     (hd : r00 * r11 - r01 * r10 ≠ 0) : x = 0 ∧ y = 0 := by
   have hx : (r00 * r11 - r01 * r10) * x = 0 := by linear_combination r11 * h1 - r01 * h2
   have hy : (r00 * r11 - r01 * r10) * y = 0 := by linear_combination -r10 * h1 + r00 * h2
   exact ⟨(mul_eq_zero.mp hx).resolve_left hd, (mul_eq_zero.mp hy).resolve_left hd⟩
 
-private lemma solve_3x3 {x y z a0 a1 a2 b0 b1 b2 c0 c1 c2 : ℚ}
+private lemma aku {x y z a0 a1 a2 b0 b1 b2 c0 c1 c2 : ℚ}
     (h1 : a0 * x + a1 * y + a2 * z = 0)
     (h2 : b0 * x + b1 * y + b2 * z = 0)
     (h3 : c0 * x + c1 * y + c2 * z = 0)
@@ -7516,24 +7516,24 @@ private lemma solve_3x3 {x y z a0 a1 a2 b0 b1 b2 c0 c1 c2 : ℚ}
          (mul_eq_zero.mp hy).resolve_left hd,
          (mul_eq_zero.mp hz).resolve_left hd⟩
 
-lemma hasSCert_sound {n : ℕ} (hn : 0 < n) (ks : List ℕ) (hks : ∀ k ∈ ks, k.Coprime n)
-    (a : Fin 3 → ℕ) (e : Fin 3 → ℚ) (he : e ∈ relSpace n a)
-    (hcert : hasSCert n ks (a 0) (a 1) (a 2) = true) :
-    e ∈ trivSpace n a := by
-  unfold hasSCert at hcert
+lemma afi {n : ℕ} (hn : 0 < n) (ks : List ℕ) (hks : ∀ k ∈ ks, k.Coprime n)
+    (a : Fin 3 → ℕ) (e : Fin 3 → ℚ) (he : e ∈ jr n a)
+    (hcert : yh n ks (a 0) (a 1) (a 2) = true) :
+    e ∈ dw n a := by
+  unfold yh at hcert
   split_ifs at hcert with h01 h12 hrt
   · have h01' : a 0 = a 1 := beq_iff_eq.mp h01
     simp only [List.any_eq_true, bne_iff_ne, ne_eq] at hcert
     obtain ⟨k1, hk1, k2, hk2, hdet⟩ := hcert
-    have eq1 := relSpace_sawZ hn he (hks k1 hk1)
-    have eq2 := relSpace_sawZ hn he (hks k2 hk2)
+    have eq1 := dk hn he (hks k1 hk1)
+    have eq2 := dk hn he (hks k2 hk2)
     rw [← h01'] at eq1 eq2
-    have eq1' : (sawZ n k1 (a 0) : ℚ) * (e 0 + e 1) + (sawZ n k1 (a 2) : ℚ) * e 2 = 0 := by linarith
-    have eq2' : (sawZ n k2 (a 0) : ℚ) * (e 0 + e 1) + (sawZ n k2 (a 2) : ℚ) * e 2 = 0 := by linarith
-    have hdq : (sawZ n k1 (a 0) : ℚ) * (sawZ n k2 (a 2) : ℚ) -
-        (sawZ n k1 (a 2) : ℚ) * (sawZ n k2 (a 0) : ℚ) ≠ 0 := by
-      unfold det2Z at hdet; exact_mod_cast hdet
-    obtain ⟨hs01, he2⟩ := solve_2x2 eq1' eq2' hdq
+    have eq1' : (cj n k1 (a 0) : ℚ) * (e 0 + e 1) + (cj n k1 (a 2) : ℚ) * e 2 = 0 := by linarith
+    have eq2' : (cj n k2 (a 0) : ℚ) * (e 0 + e 1) + (cj n k2 (a 2) : ℚ) * e 2 = 0 := by linarith
+    have hdq : (cj n k1 (a 0) : ℚ) * (cj n k2 (a 2) : ℚ) -
+        (cj n k1 (a 2) : ℚ) * (cj n k2 (a 0) : ℚ) ≠ 0 := by
+      unfold agz at hdet; exact_mod_cast hdet
+    obtain ⟨hs01, he2⟩ := adh eq1' eq2' hdq
     have hEq : e = e 0 • (Pi.single (0 : Fin 3) (1 : ℚ) - Pi.single 1 1) := by
       funext i; fin_cases i <;> simp [Pi.single_apply] <;> linarith
     rw [hEq]
@@ -7541,15 +7541,15 @@ lemma hasSCert_sound {n : ℕ} (hn : 0 < n) (ks : List ℕ) (hks : ∀ k ∈ ks,
   · have h12' : a 1 = a 2 := beq_iff_eq.mp h12
     simp only [List.any_eq_true, bne_iff_ne, ne_eq] at hcert
     obtain ⟨k1, hk1, k2, hk2, hdet⟩ := hcert
-    have eq1 := relSpace_sawZ hn he (hks k1 hk1)
-    have eq2 := relSpace_sawZ hn he (hks k2 hk2)
+    have eq1 := dk hn he (hks k1 hk1)
+    have eq2 := dk hn he (hks k2 hk2)
     rw [← h12'] at eq1 eq2
-    have eq1' : (sawZ n k1 (a 0) : ℚ) * e 0 + (sawZ n k1 (a 1) : ℚ) * (e 1 + e 2) = 0 := by linarith
-    have eq2' : (sawZ n k2 (a 0) : ℚ) * e 0 + (sawZ n k2 (a 1) : ℚ) * (e 1 + e 2) = 0 := by linarith
-    have hdq : (sawZ n k1 (a 0) : ℚ) * (sawZ n k2 (a 1) : ℚ) -
-        (sawZ n k1 (a 1) : ℚ) * (sawZ n k2 (a 0) : ℚ) ≠ 0 := by
-      unfold det2Z at hdet; exact_mod_cast hdet
-    obtain ⟨he0, hs12⟩ := solve_2x2 eq1' eq2' hdq
+    have eq1' : (cj n k1 (a 0) : ℚ) * e 0 + (cj n k1 (a 1) : ℚ) * (e 1 + e 2) = 0 := by linarith
+    have eq2' : (cj n k2 (a 0) : ℚ) * e 0 + (cj n k2 (a 1) : ℚ) * (e 1 + e 2) = 0 := by linarith
+    have hdq : (cj n k1 (a 0) : ℚ) * (cj n k2 (a 1) : ℚ) -
+        (cj n k1 (a 1) : ℚ) * (cj n k2 (a 0) : ℚ) ≠ 0 := by
+      unfold agz at hdet; exact_mod_cast hdet
+    obtain ⟨he0, hs12⟩ := adh eq1' eq2' hdq
     have hEq : e = e 1 • (Pi.single (1 : Fin 3) (1 : ℚ) - Pi.single 2 1) := by
       funext i; fin_cases i <;> simp [Pi.single_apply] <;> linarith
     rw [hEq]
@@ -7557,43 +7557,43 @@ lemma hasSCert_sound {n : ℕ} (hn : 0 < n) (ks : List ℕ) (hks : ∀ k ∈ ks,
   · have hrt' : 2 * a 2 = n := beq_iff_eq.mp hrt
     simp only [List.any_eq_true, bne_iff_ne, ne_eq] at hcert
     obtain ⟨k1, hk1, k2, hk2, hdet⟩ := hcert
-    have eq1 := relSpace_sawZ hn he (hks k1 hk1)
-    have eq2 := relSpace_sawZ hn he (hks k2 hk2)
-    rw [sawZ_half hn hrt' (hks k1 hk1)] at eq1
-    rw [sawZ_half hn hrt' (hks k2 hk2)] at eq2
-    have eq1' : (sawZ n k1 (a 0) : ℚ) * e 0 + (sawZ n k1 (a 1) : ℚ) * e 1 = 0 := by simp at eq1; exact eq1
-    have eq2' : (sawZ n k2 (a 0) : ℚ) * e 0 + (sawZ n k2 (a 1) : ℚ) * e 1 = 0 := by simp at eq2; exact eq2
-    have hdq : (sawZ n k1 (a 0) : ℚ) * (sawZ n k2 (a 1) : ℚ) -
-        (sawZ n k1 (a 1) : ℚ) * (sawZ n k2 (a 0) : ℚ) ≠ 0 := by
-      unfold det2Z at hdet; exact_mod_cast hdet
-    obtain ⟨he0, he1⟩ := solve_2x2 eq1' eq2' hdq
+    have eq1 := dk hn he (hks k1 hk1)
+    have eq2 := dk hn he (hks k2 hk2)
+    rw [aha hn hrt' (hks k1 hk1)] at eq1
+    rw [aha hn hrt' (hks k2 hk2)] at eq2
+    have eq1' : (cj n k1 (a 0) : ℚ) * e 0 + (cj n k1 (a 1) : ℚ) * e 1 = 0 := by simp at eq1; exact eq1
+    have eq2' : (cj n k2 (a 0) : ℚ) * e 0 + (cj n k2 (a 1) : ℚ) * e 1 = 0 := by simp at eq2; exact eq2
+    have hdq : (cj n k1 (a 0) : ℚ) * (cj n k2 (a 1) : ℚ) -
+        (cj n k1 (a 1) : ℚ) * (cj n k2 (a 0) : ℚ) ≠ 0 := by
+      unfold agz at hdet; exact_mod_cast hdet
+    obtain ⟨he0, he1⟩ := adh eq1' eq2' hdq
     have hEq : e = e 2 • Pi.single (2 : Fin 3) (1 : ℚ) := by
       funext i; fin_cases i <;> simp [Pi.single_apply, he0, he1]
     rw [hEq]
     exact Submodule.smul_mem _ _ (Submodule.subset_span (Or.inr ⟨2, hrt', rfl⟩))
   · simp only [List.any_eq_true, bne_iff_ne, ne_eq] at hcert
     obtain ⟨k1, hk1, k2, hk2, k3, hk3, hdet⟩ := hcert
-    have eq1 := relSpace_sawZ hn he (hks k1 hk1)
-    have eq2 := relSpace_sawZ hn he (hks k2 hk2)
-    have eq3 := relSpace_sawZ hn he (hks k3 hk3)
+    have eq1 := dk hn he (hks k1 hk1)
+    have eq2 := dk hn he (hks k2 hk2)
+    have eq3 := dk hn he (hks k3 hk3)
     have hdq :
-        (sawZ n k1 (a 0) : ℚ) * ((sawZ n k2 (a 1) : ℚ) * (sawZ n k3 (a 2) : ℚ) -
-          (sawZ n k2 (a 2) : ℚ) * (sawZ n k3 (a 1) : ℚ)) -
-        (sawZ n k1 (a 1) : ℚ) * ((sawZ n k2 (a 0) : ℚ) * (sawZ n k3 (a 2) : ℚ) -
-          (sawZ n k2 (a 2) : ℚ) * (sawZ n k3 (a 0) : ℚ)) +
-        (sawZ n k1 (a 2) : ℚ) * ((sawZ n k2 (a 0) : ℚ) * (sawZ n k3 (a 1) : ℚ) -
-          (sawZ n k2 (a 1) : ℚ) * (sawZ n k3 (a 0) : ℚ)) ≠ 0 := by
-      unfold det3Z at hdet; exact_mod_cast hdet
-    obtain ⟨he0, he1, he2⟩ := solve_3x3 eq1 eq2 eq3 hdq
+        (cj n k1 (a 0) : ℚ) * ((cj n k2 (a 1) : ℚ) * (cj n k3 (a 2) : ℚ) -
+          (cj n k2 (a 2) : ℚ) * (cj n k3 (a 1) : ℚ)) -
+        (cj n k1 (a 1) : ℚ) * ((cj n k2 (a 0) : ℚ) * (cj n k3 (a 2) : ℚ) -
+          (cj n k2 (a 2) : ℚ) * (cj n k3 (a 0) : ℚ)) +
+        (cj n k1 (a 2) : ℚ) * ((cj n k2 (a 0) : ℚ) * (cj n k3 (a 1) : ℚ) -
+          (cj n k2 (a 1) : ℚ) * (cj n k3 (a 0) : ℚ)) ≠ 0 := by
+      unfold aoh at hdet; exact_mod_cast hdet
+    obtain ⟨he0, he1, he2⟩ := aku eq1 eq2 eq3 hdq
     have hEq : e = 0 := by funext i; fin_cases i <;> assumption
     rw [hEq]; exact Submodule.zero_mem _
 
-lemma sorted_exc_or_S {n : ℕ} (ks : List ℕ) (exc : List (ℕ × ℕ × ℕ))
-    (hall : allNonExcHaveS n ks exc = true)
+lemma cg {n : ℕ} (ks : List ℕ) (exc : List (ℕ × ℕ × ℕ))
+    (hall : bz n ks exc = true)
     (a : Fin 3 → ℕ) (ha0 : 1 ≤ a 0) (h01 : a 0 ≤ a 1) (h12 : a 1 ≤ a 2)
     (hsum : a 0 + a 1 + a 2 = n) (hgcd : Nat.gcd (a 0) (Nat.gcd (a 1) (a 2)) = 1) :
-    (a 0, a 1, a 2) ∈ exc ∨ hasSCert n ks (a 0) (a 1) (a 2) = true := by
-  unfold allNonExcHaveS at hall
+    (a 0, a 1, a 2) ∈ exc ∨ yh n ks (a 0) (a 1) (a 2) = true := by
+  unfold bz at hall
   have h1 := List.all_eq_true.mp hall (a 0) (List.mem_range.mpr (by omega))
   have h2 := List.all_eq_true.mp h1 (a 1) (List.mem_range.mpr (by omega))
   dsimp only at h2
@@ -7614,13 +7614,13 @@ lemma sorted_exc_or_S {n : ℕ} (ks : List ℕ) (exc : List (ℕ × ℕ × ℕ))
 
 /-! ### K1 + K2 and Condition (E) soundness -/
 
-private lemma rowKillFast_sound {a0 a1 a2 x0 x1 x2 uj xuj : ℕ}
+private lemma kf {a0 a1 a2 x0 x1 x2 uj xuj : ℕ}
     (ha0 : 0 < a0) (ha1 : 0 < a1) (ha2 : 0 < a2)
-    (hk : rowKillFast a0 a1 a2 x0 x1 x2 uj xuj = true)
+    (hk : gj a0 a1 a2 x0 x1 x2 uj xuj = true)
     {f0 f1 f2 : ℕ}
     (h1 : f0 * a0 + f1 * a1 + f2 * a2 = uj)
     (h2 : f0 * x0 + f1 * x1 + f2 * x2 = xuj) : False := by
-  unfold rowKillFast at hk
+  unfold gj at hk
   have hf0 : f0 ≤ uj / a0 := (Nat.le_div_iff_mul_le ha0).mpr (by omega)
   have h0 := List.all_eq_true.mp hk f0 (List.mem_range.mpr (by omega))
   have hf1 : f1 ≤ (uj - f0 * a0) / a1 := (Nat.le_div_iff_mul_le ha1).mpr (by omega)
@@ -7630,16 +7630,16 @@ private lemma rowKillFast_sound {a0 a1 a2 x0 x1 x2 uj xuj : ℕ}
   rw [hrem, Nat.mul_mod_left, Nat.mul_div_cancel _ ha2] at h1'
   simp [h2] at h1'
 
-private lemma pairKilledK_sound {n k : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ) (f : Fin 3 → Fin 3 → ℕ)
+private lemma aca {n k : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ) (f : Fin 3 → Fin 3 → ℕ)
     (ha1 : ∀ i, 1 ≤ a i)
     (hk1 : K1 n a f k) (hk2 : K2 n a f k)
-    (hcheck : pairKilledK n k (a 0) (a 1) (a 2) (uu a f 0) (uu a f 1) (uu a f 2) = true) :
+    (hcheck : xz n k (a 0) (a 1) (a 2) (uu a f 0) (uu a f 1) (uu a f 2) = true) :
     False := by
   have hnq : (n : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
   have hyv : ∀ i : Fin 3, yv n a k i = ((k * a i % n : ℕ) : ℚ) / (n : ℚ) := fun i =>
-    fract_nat_div hn k (a i)
+    sk hn k (a i)
   have hxv : ∀ j : Fin 3, xv n a f k j = ((k * uu a f j % n : ℕ) : ℚ) / (n : ℚ) := fun j =>
-    fract_nat_div hn k (uu a f j)
+    sk hn k (uu a f j)
   set ya0 := (k * a 0) % n
   set ya1 := (k * a 1) % n
   set ya2 := (k * a 2) % n
@@ -7650,8 +7650,8 @@ private lemma pairKilledK_sound {n k : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ) (f 
   set sU := yu0 + yu1 + yu2
   have hsT_eq : sT n a k = (sA : ℚ) / (n : ℚ) := by
     simp only [sT, Fin.sum_univ_three, hyv, sA, ya0, ya1, ya2]; push_cast; ring
-  have hsABC_eq : sABC n a f k = (sU : ℚ) / (n : ℚ) := by
-    simp only [sABC, Fin.sum_univ_three, hxv, sU, yu0, yu1, yu2]; push_cast; ring
+  have hsABC_eq : afm n a f k = (sU : ℚ) / (n : ℚ) := by
+    simp only [afm, Fin.sum_univ_three, hxv, sU, yu0, yu1, yu2]; push_cast; ring
   have hsAU : sA = sU := by
     unfold K1 at hk1; rw [hsT_eq, hsABC_eq, div_left_inj' hnq] at hk1; exact_mod_cast hk1
   have hsA_iff : sT n a k = 1 ↔ sA = n := by
@@ -7689,20 +7689,20 @@ private lemma pairKilledK_sound {n k : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ) (f 
       · simp_rw [← mul_div_assoc, ← add_div] at hkj; push_cast; exact hkj
     rw [div_left_inj' hnq] at hq
     exact_mod_cast hq
-  unfold pairKilledK at hcheck
+  unfold xz at hcheck
   dsimp only at hcheck
   change (if (sA != sU) = true then true else
-    rowKillFast (a 0) (a 1) (a 2)
+    gj (a 0) (a 1) (a 2)
       (if (sA == n) = true then ya0 else n - ya0)
       (if (sA == n) = true then ya1 else n - ya1)
       (if (sA == n) = true then ya2 else n - ya2)
       (uu a f 0) (if (sA == n) = true then yu0 else n - yu0) ||
-    rowKillFast (a 0) (a 1) (a 2)
+    gj (a 0) (a 1) (a 2)
       (if (sA == n) = true then ya0 else n - ya0)
       (if (sA == n) = true then ya1 else n - ya1)
       (if (sA == n) = true then ya2 else n - ya2)
       (uu a f 1) (if (sA == n) = true then yu1 else n - yu1) ||
-    rowKillFast (a 0) (a 1) (a 2)
+    gj (a 0) (a 1) (a 2)
       (if (sA == n) = true then ya0 else n - ya0)
       (if (sA == n) = true then ya1 else n - ya1)
       (if (sA == n) = true then ya2 else n - ya2)
@@ -7713,19 +7713,19 @@ private lemma pairKilledK_sound {n k : ℕ} (hn : 0 < n) (a : Fin 3 → ℕ) (f 
   have hu_def : ∀ j : Fin 3, f j 0 * a 0 + f j 1 * a 1 + f j 2 * a 2 = uu a f j := fun j => by
     unfold uu; rw [Fin.sum_univ_three]
   rcases hcheck with (hk0 | hk1') | hk2'
-  · exact rowKillFast_sound (ha1 0) (ha1 1) (ha1 2) hk0 (hu_def 0) (hrow_eq 0)
-  · exact rowKillFast_sound (ha1 0) (ha1 1) (ha1 2) hk1' (hu_def 1) (hrow_eq 1)
-  · exact rowKillFast_sound (ha1 0) (ha1 1) (ha1 2) hk2' (hu_def 2) (hrow_eq 2)
+  · exact kf (ha1 0) (ha1 1) (ha1 2) hk0 (hu_def 0) (hrow_eq 0)
+  · exact kf (ha1 0) (ha1 1) (ha1 2) hk1' (hu_def 1) (hrow_eq 1)
+  · exact kf (ha1 0) (ha1 1) (ha1 2) hk2' (hu_def 2) (hrow_eq 2)
 
 private noncomputable def cnt {N : ℕ} (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (Fin 3))
-    (P : Plane) (l : Fin 3) : ℕ :=
+    (P : ah) (l : Fin 3) : ℕ :=
   (Finset.univ.filter (fun p : Fin N × Fin 3 => (D.tile p.1).pts p.2 = P ∧ idx p.1 p.2 = l)).card
 
-private noncomputable def vertSet {N : ℕ} (D : CongruentDissection N) : Finset Plane :=
+private noncomputable def vertSet {N : ℕ} (D : CongruentDissection N) : Finset ah :=
   Finset.univ.image (fun p : Fin N × Fin 3 => (D.tile p.1).pts p.2)
 
-private lemma fiber_sum_P {N : ℕ} (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (Fin 3))
-    (P : Plane) (g : Fin 3 → ℝ) :
+private lemma aif {N : ℕ} (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (Fin 3))
+    (P : ah) (g : Fin 3 → ℝ) :
     ∑ i, ∑ v, (if (D.tile i).pts v = P then g (idx i v) else 0) = ∑ l, (cnt D idx P l : ℝ) * g l := by
   have h1 : ∀ l, (cnt D idx P l : ℝ) * g l = ∑ p : Fin N × Fin 3,
       (if (D.tile p.1).pts p.2 = P ∧ idx p.1 p.2 = l then g l else 0) := by
@@ -7742,7 +7742,7 @@ private lemma fiber_sum_P {N : ℕ} (D : CongruentDissection N) (idx : Fin N →
         Finset.sum_comm
     _ = ∑ l, (cnt D idx P l : ℝ) * g l := by simp_rw [h1]
 
-private lemma sum_cnt {N : ℕ} (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (Fin 3)) (l : Fin 3) :
+private lemma anq {N : ℕ} (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (Fin 3)) (l : Fin 3) :
     ∑ P ∈ vertSet D, cnt D idx P l = N := by
   set s : Finset (Fin N × Fin 3) := Finset.univ.filter (fun p => idx p.1 p.2 = l) with hs
   have h1 : s.card = N := by
@@ -7761,8 +7761,8 @@ private lemma sum_cnt {N : ℕ} (D : CongruentDissection N) (idx : Fin N → Equ
   unfold cnt; congr 1; ext p
   simp only [hs, Finset.mem_filter, Finset.mem_univ, true_and]; tauto
 
-private lemma vertex_group {N : ℕ} (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (Fin 3))
-    (hidx : ∀ i v, D.model.angleAt (idx i v) = (D.tile i).angleAt v) (P : Plane)
+private lemma aby {N : ℕ} (D : CongruentDissection N) (idx : Fin N → Equiv.Perm (Fin 3))
+    (hidx : ∀ i v, D.model.angleAt (idx i v) = (D.tile i).angleAt v) (P : ah)
     (hP : ∃ p : Fin N × Fin 3, (D.tile p.1).pts p.2 = P) :
     (∃ j, P = D.target.pts j ∧
         ∑ l, (cnt D idx P l : ℝ) * D.model.angleAt l = D.target.angleAt j) ∨
@@ -7772,7 +7772,7 @@ private lemma vertex_group {N : ℕ} (D : CongruentDissection N) (idx : Fin N �
   have hpi := Real.pi_pos
   set S : ℝ := ∑ l, (cnt D idx P l : ℝ) * D.model.angleAt l with hS
   have hSvc : S = ∑ i, vc (D.tile i) P := by
-    rw [hS, ← fiber_sum_P D idx P D.model.angleAt]
+    rw [hS, ← aif D idx P D.model.angleAt]
     refine Finset.sum_congr rfl (fun i _ => ?_)
     unfold vc
     refine Finset.sum_congr rfl (fun v _ => ?_)
@@ -7784,11 +7784,11 @@ private lemma vertex_group {N : ℕ} (D : CongruentDissection N) (idx : Fin N �
     by_cases hv : ∃ v, (D.tile i).pts v = P
     · obtain ⟨v, hv⟩ := hv
       refine ⟨0, by norm_num, ?_⟩
-      rw [← hv, vc_of_vertex]; simp
+      rw [← hv, acp]; simp
     · push Not at hv
       have hv' : ∀ v, P ≠ (D.tile i).pts v := fun v h => hv v h.symm
-      rw [vc_of_nonvertex _ _ hv']
-      rcases Erdos634.PinPlumbing.localAngle_cases (D.tile i) P with ⟨j, hj, -⟩ | h2 | h1 | h0
+      rw [ww _ _ hv']
+      rcases Erdos634.PinPlumbing.kv (D.tile i) P with ⟨j, hj, -⟩ | h2 | h1 | h0
       · exact absurd hj (hv' j)
       · exact ⟨2, by norm_num, by rw [h2]; push_cast; ring⟩
       · exact ⟨1, by norm_num, by rw [h1]; push_cast; ring⟩
@@ -7803,14 +7803,14 @@ private lemma vertex_group {N : ℕ} (D : CongruentDissection N) (idx : Fin N �
     intro i; unfold vc
     exact Finset.sum_nonneg (fun v _ => by
       split_ifs
-      · exact (Erdos634.MarchFlank.cornerAngle_pos (D.tile i) v).le
+      · exact (Erdos634.MarchFlank.mx (D.tile i) v).le
       · exact le_refl _)
   obtain ⟨p0, hp0⟩ := hP
   have hSpos : 0 < S := by
     rw [hSvc]
     have h1 : 0 < vc (D.tile p0.1) P := by
       unfold vc
-      have hpos : ∀ T : Tri, ∀ v, 0 < T.angleAt v := fun T v => Erdos634.MarchFlank.cornerAngle_pos T v
+      have hpos : ∀ T : Tri, ∀ v, 0 < T.angleAt v := fun T v => Erdos634.MarchFlank.mx T v
       have := Finset.single_le_sum
         (f := fun v => if (D.tile p0.1).pts v = P then (D.tile p0.1).angleAt v else 0)
         (fun v _ => by split_ifs <;> [exact (hpos _ v).le; exact le_refl _])
@@ -7826,7 +7826,7 @@ private lemma vertex_group {N : ℕ} (D : CongruentDissection N) (idx : Fin N �
   · obtain ⟨j, hj⟩ := hc
     left; refine ⟨j, hj, ?_⟩
     have hT : D.target.localAngle P = D.target.angleAt j := by rw [hj, Tri.localAngle_vertex]; rfl
-    have hlt : D.target.angleAt j < Real.pi := Erdos634.RouteOneVertexKill.cornerAngle_lt_pi D.target j
+    have hlt : D.target.angleAt j < Real.pi := Erdos634.RouteOneVertexKill.qv D.target j
     rw [hT] at htot
     have hA0 : A = 0 := by
       by_contra hne
@@ -7834,7 +7834,7 @@ private lemma vertex_group {N : ℕ} (D : CongruentDissection N) (idx : Fin N �
       nlinarith
     rw [hA0] at htot; simp at htot; linarith
   · right; push Not at hc; refine ⟨hc, ?_⟩
-    rcases Erdos634.PinPlumbing.localAngle_cases D.target P with ⟨j, hj, -⟩ | h2 | h1 | h0
+    rcases Erdos634.PinPlumbing.kv D.target P with ⟨j, hj, -⟩ | h2 | h1 | h0
     · exact absurd hj (hc j)
     · rw [h2] at htot
       have : A = 0 ∨ A = 1 ∨ 2 ≤ A := by omega
@@ -7849,7 +7849,7 @@ private lemma vertex_group {N : ℕ} (D : CongruentDissection N) (idx : Fin N �
       · exfalso; have h1r : (1 : ℝ) ≤ A := (by exact_mod_cast h); nlinarith [hpi]
     · rw [h0] at htot; exfalso; nlinarith [hpi]
 
-private lemma lp_core {ι : Type*} (V : Finset ι) (c : ι → Fin 3 → ℕ) (Y : Fin 3 → ℤ) (M : ℕ)
+private lemma anx {ι : Type*} (V : Finset ι) (c : ι → Fin 3 → ℕ) (Y : Fin 3 → ℤ) (M : ℕ)
     (cor : Fin 3 → ι) (hinj : Function.Injective cor) (hcV : ∀ j, cor j ∈ V)
     (hsum : ∀ i, ∑ P ∈ V, c P i = M)
     (hnon : ∀ P ∈ V, (∀ j, P ≠ cor j) → 0 ≤ ∑ i, Y i * (c P i : ℤ))
@@ -7875,9 +7875,9 @@ private lemma lp_core {ι : Type*} (V : Finset ι) (c : ι → Fin 3 → ℕ) (Y
       exact hnon P hP.1 (fun j h => hP.2 ⟨j, h⟩))
   linarith
 
-private lemma mem_vecs3 {a0 a1 a2 : ℕ} (h0 : 0 < a0) (h1 : 0 < a1) (h2 : 0 < a2) {t x y z : ℕ}
-    (heq : a0 * x + a1 * y + a2 * z = t) : (x, y, z) ∈ vecs3 a0 a1 a2 t := by
-  unfold vecs3
+private lemma uk {a0 a1 a2 : ℕ} (h0 : 0 < a0) (h1 : 0 < a1) (h2 : 0 < a2) {t x y z : ℕ}
+    (heq : a0 * x + a1 * y + a2 * z = t) : (x, y, z) ∈ abq a0 a1 a2 t := by
+  unfold abq
   simp only [List.mem_flatMap, List.mem_range, List.mem_filterMap]
   refine ⟨x, ?_, y, ?_, ?_⟩
   · rw [Nat.lt_succ_iff]; exact (Nat.le_div_iff_mul_le h0).mpr (by nlinarith)
@@ -7886,7 +7886,7 @@ private lemma mem_vecs3 {a0 a1 a2 : ℕ} (h0 : 0 < a0) (h1 : 0 < a1) (h2 : 0 < a
     rw [hrem, Nat.mul_mod_right, Nat.mul_div_right z h2]
     simp
 
-lemma E_kill_dec {N : ℕ} (D : CongruentDissection N) (n : ℕ) (hn : 0 < n)
+lemma afj {N : ℕ} (D : CongruentDissection N) (n : ℕ) (hn : 0 < n)
     (a0 a1 a2 u0 u1 u2 : ℕ) (Y0 Y1 Y2 : ℤ)
     (h0 : 0 < a0) (h1 : 0 < a1) (h2 : 0 < a2)
     (σ σt : Equiv.Perm (Fin 3))
@@ -7896,8 +7896,8 @@ lemma E_kill_dec {N : ℕ} (D : CongruentDissection N) (n : ℕ) (hn : 0 < n)
     (ht0 : D.target.angleAt (σt 0) = (u0 : ℝ) * Real.pi / n)
     (ht1 : D.target.angleAt (σt 1) = (u1 : ℝ) * Real.pi / n)
     (ht2 : D.target.angleAt (σt 2) = (u2 : ℝ) * Real.pi / n)
-    (hok : okCertE n a0 a1 a2 u0 u1 u2 Y0 Y1 Y2 = true) : False := by
-  unfold okCertE at hok
+    (hok : afc n a0 a1 a2 u0 u1 u2 Y0 Y1 Y2 = true) : False := by
+  unfold afc at hok
   simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_append] at hok
   obtain ⟨⟨hc1, hc2⟩, hc3⟩ := hok
   let a : Fin 3 → ℕ := ![a0, a1, a2]
@@ -7909,8 +7909,8 @@ lemma E_kill_dec {N : ℕ} (D : CongruentDissection N) (n : ℕ) (hn : 0 < n)
     fin_cases j <;> [exact ht0; exact ht1; exact ht2]
   have hpi := Real.pi_pos
   have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  choose idx hidx using fun i => Tri.Congruent.cornerAngle_perm (D.tiles_congruent i)
-  set c : Plane → Fin 3 → ℕ := fun P i => cnt D idx P (σ i) with hc
+  choose idx hidx using fun i => Tri.Congruent.vh (D.tiles_congruent i)
+  set c : ah → Fin 3 → ℕ := fun P i => cnt D idx P (σ i) with hc
   have hconv : ∀ P, ∑ l, (cnt D idx P l : ℝ) * D.model.angleAt l =
       ((∑ i, a i * c P i : ℕ) : ℝ) * Real.pi / n := by
     intro P
@@ -7925,14 +7925,14 @@ lemma E_kill_dec {N : ℕ} (D : CongruentDissection N) (n : ℕ) (hn : 0 < n)
   have hinj : Function.Injective (fun j => D.target.pts (σt j)) :=
     D.target.indep.injective.comp σt.injective
   have hcV : ∀ j, D.target.pts (σt j) ∈ vertSet D := fun j => by
-    obtain ⟨i, m, h⟩ := Erdos634.Geometry.A1Pos.target_vertex_is_tile_vertex D.toDissection (σt j)
+    obtain ⟨i, m, h⟩ := Erdos634.Geometry.A1Pos.ew D.toDissection (σt j)
     exact Finset.mem_image.mpr ⟨(i, m), Finset.mem_univ _, h.symm⟩
-  refine lp_core (vertSet D) c Y N (fun j => D.target.pts (σt j)) hinj hcV
-    (fun i => sum_cnt D idx (σ i)) ?_ (by simpa [Fin.sum_univ_three, Y] using hc2) ?_
+  refine anx (vertSet D) c Y N (fun j => D.target.pts (σt j)) hinj hcV
+    (fun i => anq D idx (σ i)) ?_ (by simpa [Fin.sum_univ_three, Y] using hc2) ?_
   · intro P hP hnc
     have hP' : ∃ p : Fin N × Fin 3, (D.tile p.1).pts p.2 = P := by
       obtain ⟨p, -, hp⟩ := Finset.mem_image.mp hP; exact ⟨p, hp⟩
-    rcases vertex_group D idx hidx P hP' with ⟨j, hj, -⟩ | ⟨-, h⟩
+    rcases aby D idx hidx P hP' with ⟨j, hj, -⟩ | ⟨-, h⟩
     · exact absurd (by simpa using hj) (hnc (σt.symm j))
     · rw [hconv P] at h
       have hsum_eq : a0 * c P 0 + a1 * c P 1 + a2 * c P 2 = n ∨
@@ -7944,11 +7944,11 @@ lemma E_kill_dec {N : ℕ} (D : CongruentDissection N) (n : ℕ) (hn : 0 < n)
         · right
           have h2' := hcast (∑ i, a i * c P i) 2 (by simpa only [Nat.cast_ofNat] using h)
           simpa [Fin.sum_univ_three, a, mul_comm] using h2'
-      have hmem : (c P 0, c P 1, c P 2) ∈ vecs3 a0 a1 a2 n ∨
-          (c P 0, c P 1, c P 2) ∈ vecs3 a0 a1 a2 (2 * n) := by
+      have hmem : (c P 0, c P 1, c P 2) ∈ abq a0 a1 a2 n ∨
+          (c P 0, c P 1, c P 2) ∈ abq a0 a1 a2 (2 * n) := by
         rcases hsum_eq with h' | h'
-        · exact Or.inl (mem_vecs3 h0 h1 h2 h')
-        · exact Or.inr (mem_vecs3 h0 h1 h2 h')
+        · exact Or.inl (uk h0 h1 h2 h')
+        · exact Or.inr (uk h0 h1 h2 h')
       have := hc1 _ hmem
       simpa [Fin.sum_univ_three, Y] using this
   · have hcor_eq : ∀ j : Fin 3, a0 * c (D.target.pts (σt j)) 0 +
@@ -7956,7 +7956,7 @@ lemma E_kill_dec {N : ℕ} (D : CongruentDissection N) (n : ℕ) (hn : 0 < n)
       intro j
       have hP' : ∃ p : Fin N × Fin 3, (D.tile p.1).pts p.2 = D.target.pts (σt j) := by
         obtain ⟨p, -, hp⟩ := Finset.mem_image.mp (hcV j); exact ⟨p, hp⟩
-      rcases vertex_group D idx hidx _ hP' with ⟨j', hj', h⟩ | ⟨h0', -⟩
+      rcases aby D idx hidx _ hP' with ⟨j', hj', h⟩ | ⟨h0', -⟩
       · have : j' = σt j := (D.target.indep.injective hj').symm
         subst this
         rw [hconv, ht j] at h
@@ -7965,15 +7965,15 @@ lemma E_kill_dec {N : ℕ} (D : CongruentDissection N) (n : ℕ) (hn : 0 < n)
         have hnat : ∑ i, a i * c (D.target.pts (σt j)) i = u j := by exact_mod_cast hX
         simpa [Fin.sum_univ_three, a] using hnat
       · exact absurd rfl (h0' (σt j))
-    have m0 := mem_vecs3 h0 h1 h2 (hcor_eq 0)
-    have m1 := mem_vecs3 h0 h1 h2 (hcor_eq 1)
-    have m2 := mem_vecs3 h0 h1 h2 (hcor_eq 2)
+    have m0 := uk h0 h1 h2 (hcor_eq 0)
+    have m1 := uk h0 h1 h2 (hcor_eq 1)
+    have m2 := uk h0 h1 h2 (hcor_eq 2)
     have hpos := hc3 _ m0 _ m1 _ m2
     simp only [Fin.sum_univ_three, Y, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
     linarith
 
-lemma excTileKilledGeneral_sound {N : ℕ} (D : CongruentDissection N) {n : ℕ} (hn : 0 < n)
+lemma px {N : ℕ} (D : CongruentDissection N) {n : ℕ} (hn : 0 < n)
     (ks : List ℕ) (σ τ : Equiv.Perm (Fin 3))
     (a : Fin 3 → ℕ) (f : Fin 3 → Fin 3 → ℕ)
     (ha1 : ∀ i, 1 ≤ a i)
@@ -7982,12 +7982,12 @@ lemma excTileKilledGeneral_sound {N : ℕ} (D : CongruentDissection N) {n : ℕ}
     (hM : ∀ i, D.model.angleAt (σ i) = (a i : ℝ) * Real.pi / n)
     (hT : ∀ j, D.target.angleAt (τ j) = (uu a f j : ℝ) * Real.pi / n)
     (hK : ∀ k ∈ ks, K1 n a f k ∧ K2 n a f k)
-    (htile : excTileKilledGeneral n ks (a 0) (a 1) (a 2) = true) :
+    (htile : aq n ks (a 0) (a 1) (a 2) = true) :
     (uu a f 0 = a 0 ∧ uu a f 1 = a 1 ∧ uu a f 2 = a 2) ∨
-    isRightRowB n (a 0) (a 1) (a 2) (uu a f 0) (uu a f 1) (uu a f 2) = true ∨
-    isAllowedEqB n (a 0) (a 1) (a 2) (uu a f 0) (uu a f 1) (uu a f 2) = true ∨
-    isSpecial9B n (a 0) (a 1) (a 2) (uu a f 0) (uu a f 1) (uu a f 2) = true := by
-  unfold excTileKilledGeneral at htile
+    yg n (a 0) (a 1) (a 2) (uu a f 0) (uu a f 1) (uu a f 2) = true ∨
+    vx n (a 0) (a 1) (a 2) (uu a f 0) (uu a f 1) (uu a f 2) = true ∨
+    ye n (a 0) (a 1) (a 2) (uu a f 0) (uu a f 1) (uu a f 2) = true := by
+  unfold aq at htile
   have h1 := List.all_eq_true.mp htile (uu a f 0) (List.mem_range.mpr (by omega))
   have h2 := List.all_eq_true.mp h1 (uu a f 1) (List.mem_range.mpr (by omega))
   dsimp only at h2
@@ -8013,15 +8013,15 @@ lemma excTileKilledGeneral_sound {N : ℕ} (D : CongruentDissection N) {n : ℕ}
     · simp only [List.any_eq_true] at hk
       obtain ⟨k, hk_mem, hkill⟩ := hk
       obtain ⟨hk1, hk2⟩ := hK k hk_mem
-      exact pairKilledK_sound hn a f ha1 hk1 hk2 hkill
-    · exact E_kill_dec D n hn (a 0) (a 1) (a 2) (uu a f 0) (uu a f 1) (uu a f 2) 3 1 (-4)
+      exact aca hn a f ha1 hk1 hk2 hkill
+    · exact afj D n hn (a 0) (a 1) (a 2) (uu a f 0) (uu a f 1) (uu a f 2) 3 1 (-4)
         (ha1 0) (ha1 1) (ha1 2) σ τ (hM 0) (hM 1) (hM 2) (hT 0) (hT 1) (hT 2) he1
-    · exact E_kill_dec D n hn (a 0) (a 1) (a 2) (uu a f 0) (uu a f 1) (uu a f 2) 1 2 (-3)
+    · exact afj D n hn (a 0) (a 1) (a 2) (uu a f 0) (uu a f 1) (uu a f 2) 1 2 (-3)
         (ha1 0) (ha1 1) (ha1 2) σ τ (hM 0) (hM 1) (hM 2) (hT 0) (hT 1) (hT 2) he2
 
 /-! ### Shared geometry & number theory for the 9 special pairs -/
 
-private lemma sqrt3_irrational (p q : ℤ) (hq : q ≠ 0) : (p : ℝ) ≠ (q : ℝ) * Real.sqrt 3 := by
+private lemma uh (p q : ℤ) (hq : q ≠ 0) : (p : ℝ) ≠ (q : ℝ) * Real.sqrt 3 := by
   intro h
   have hsq : p ^ 2 = 3 * q ^ 2 := by
     have h1 : ((p ^ 2 : ℤ) : ℝ) = ((3 * q ^ 2 : ℤ) : ℝ) := by
@@ -8055,10 +8055,10 @@ private lemma sqrt3_irrational (p q : ℤ) (hq : q ≠ 0) : (p : ℝ) ≠ (q : �
   exact absurd (Nat.le_of_dvd Nat.zero_lt_one h3g) (by decide)
 
 /-- Helper: 1D coordinate along a target edge [A0, B0]. -/
-private noncomputable def edgeCoord (A0 B0 x : Plane) : ℝ :=
+private noncomputable def edgeCoord (A0 B0 x : ah) : ℝ :=
   inner ℝ (x - A0) (B0 - A0) / ‖B0 - A0‖ ^ 2
 
-private lemma edgeCoord_mem_segment {A0 B0 x : Plane} (hne : A0 ≠ B0) (hx : x ∈ segment ℝ A0 B0) :
+private lemma ao {A0 B0 x : ah} (hne : A0 ≠ B0) (hx : x ∈ segment ℝ A0 B0) :
     0 ≤ edgeCoord A0 B0 x ∧ edgeCoord A0 B0 x ≤ 1 ∧
     x = (1 - edgeCoord A0 B0 x) • A0 + edgeCoord A0 B0 x • B0 := by
   rw [segment_eq_image] at hx
@@ -8074,17 +8074,17 @@ private lemma edgeCoord_mem_segment {A0 B0 x : Plane} (hne : A0 ≠ B0) (hx : x 
   rw [hc]
   exact ⟨ht0, ht1, rfl⟩
 
-private lemma edgeCoord_inj {A0 B0 x y : Plane} (hne : A0 ≠ B0)
+private lemma aak {A0 B0 x y : ah} (hne : A0 ≠ B0)
     (hx : x ∈ segment ℝ A0 B0) (hy : y ∈ segment ℝ A0 B0)
     (heq : edgeCoord A0 B0 x = edgeCoord A0 B0 y) : x = y := by
-  have hx' := (edgeCoord_mem_segment hne hx).2.2
-  have hy' := (edgeCoord_mem_segment hne hy).2.2
+  have hx' := (ao hne hx).2.2
+  have hy' := (ao hne hy).2.2
   rw [hx', hy', heq]
 
-private lemma localAngle_open_edge (T : Tri) (i : Fin 3) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
+private lemma yo (T : Tri) (i : Fin 3) {t : ℝ} (ht0 : 0 < t) (ht1 : t < 1) :
     T.localAngle ((1 - t) • T.pts i + t • T.pts (i + 1)) = Real.pi := by
   classical
-  set P : Plane := (1 - t) • T.pts i + t • T.pts (i + 1)
+  set P : ah := (1 - t) • T.pts i + t • T.pts (i + 1)
   have hci : T.basis.coord i P = 1 - t := by
     have hsum1 : ∑ k : Fin 3, (if k = i then (1 - t : ℝ) else if k = i + 1 then t else 0) = 1 := by
       fin_cases i <;> simp [Fin.sum_univ_three]
@@ -8136,7 +8136,7 @@ private lemma localAngle_open_edge (T : Tri) (i : Fin 3) {t : ℝ} (ht0 : 0 < t)
 /-- Self-contained Beeson Lemma R: if all corner angles of T are < 2π/3 and some side i of T
 is packed exclusively with tile edges that each have a 2π/3 angle at one of their endpoints,
 then two 2π/3 angles meet on the open edge of T, contradiction (4π/3 ≤ π). -/
-private lemma lemmaR_114_123 {p : ℕ} (D : CongruentDissection p) (i : Fin 3)
+private lemma yq {p : ℕ} (D : CongruentDissection p) (i : Fin 3)
     (hT_lt : ∀ k : Fin 3, D.target.angleAt k < 2 * Real.pi / 3)
     (part : Finset (Fin p × Fin 3))
     (hcov : (⋃ e ∈ part, (D.tile e.1).edge e.2) = segment ℝ (D.target.pts i) (D.target.pts (i + 1)))
@@ -8180,7 +8180,7 @@ private lemma lemmaR_114_123 {p : ℕ} (D : CongruentDissection p) (i : Fin 3)
     have h2 : D.target.localAngle (D.target.pts m) = D.target.angleAt m := D.target.localAngle_vertex m
     rw [hsum, h1, h2] at hle
     linarith [hT_lt m]
-  let c : Plane → ℝ := edgeCoord A0 B0
+  let c : ah → ℝ := edgeCoord A0 B0
   let lo : Fin p × Fin 3 → ℝ := fun e =>
     min (c ((D.tile e.1).pts e.2)) (c ((D.tile e.1).pts (e.2 + 1)))
   let hi : Fin p × Fin 3 → ℝ := fun e =>
@@ -8212,10 +8212,10 @@ private lemma lemmaR_114_123 {p : ℕ} (D : CongruentDissection p) (i : Fin 3)
     set p2 := (D.tile e.1).pts (e.2 + 1)
     have hp1_seg : p1 ∈ segment ℝ A0 B0 := hsub_seg e he (left_mem_segment ℝ _ _)
     have hp2_seg : p2 ∈ segment ℝ A0 B0 := hsub_seg e he (right_mem_segment ℝ _ _)
-    have hp1_eq := (edgeCoord_mem_segment hAB hp1_seg).2.2
-    have hp2_eq := (edgeCoord_mem_segment hAB hp2_seg).2.2
+    have hp1_eq := (ao hAB hp1_seg).2.2
+    have hp2_eq := (ao hAB hp2_seg).2.2
     have hne12 : p1 ≠ p2 := fun h => hfin3_succ_ne e.2 ((D.tile e.1).indep.injective h)
-    have hcne : c p1 ≠ c p2 := fun h => hne12 (edgeCoord_inj hAB hp1_seg hp2_seg h)
+    have hcne : c p1 ≠ c p2 := fun h => hne12 (aak hAB hp1_seg hp2_seg h)
     change (1 - t) • A0 + t • B0 ∈ segment ℝ p1 p2
     rw [segment_eq_image]
     rcases lt_or_gt_of_ne hcne with hlt | hgt
@@ -8250,7 +8250,7 @@ private lemma lemmaR_114_123 {p : ℕ} (D : CongruentDissection p) (i : Fin 3)
   have hgV_strict : ∀ e ∈ part, 0 < c ((D.tile e.1).pts (gV e)) ∧ c ((D.tile e.1).pts (gV e)) < 1 := by
     intro e he
     have hseg := hsub_seg e he (hgV_mem e he)
-    obtain ⟨h0, h1, heq⟩ := edgeCoord_mem_segment hAB hseg
+    obtain ⟨h0, h1, heq⟩ := ao hAB hseg
     constructor
     · rcases eq_or_lt_of_le h0 with hc0 | hpos
       · exfalso
@@ -8277,17 +8277,17 @@ private lemma lemmaR_114_123 {p : ℕ} (D : CongruentDissection p) (i : Fin 3)
     have hne : (D.tile e.1).pts e.2 ≠ (D.tile e.1).pts (e.2 + 1) :=
       fun h => hfin3_succ_ne e.2 ((D.tile e.1).indep.injective h)
     have hcne : c ((D.tile e.1).pts e.2) ≠ c ((D.tile e.1).pts (e.2 + 1)) :=
-      fun h => hne (edgeCoord_inj hAB hp1 hp2 h)
+      fun h => hne (aak hAB hp1 hp2 h)
     dsimp [lo, hi]
     rcases lt_or_gt_of_ne hcne with h | h
     · rwa [min_eq_left h.le, max_eq_right h.le]
     · rwa [min_eq_right h.le, max_eq_left h.le]
   have hlo_ge0 : ∀ e ∈ part, 0 ≤ lo e := fun e he =>
-    le_min (edgeCoord_mem_segment hAB (hsub_seg e he (left_mem_segment ℝ _ _))).1
-           (edgeCoord_mem_segment hAB (hsub_seg e he (right_mem_segment ℝ _ _))).1
+    le_min (ao hAB (hsub_seg e he (left_mem_segment ℝ _ _))).1
+           (ao hAB (hsub_seg e he (right_mem_segment ℝ _ _))).1
   have hhi_le1 : ∀ e ∈ part, hi e ≤ 1 := fun e he =>
-    max_le (edgeCoord_mem_segment hAB (hsub_seg e he (left_mem_segment ℝ _ _))).2.1
-           (edgeCoord_mem_segment hAB (hsub_seg e he (right_mem_segment ℝ _ _))).2.1
+    max_le (ao hAB (hsub_seg e he (left_mem_segment ℝ _ _))).2.1
+           (ao hAB (hsub_seg e he (right_mem_segment ℝ _ _))).2.1
   have hcA0 : c A0 = 0 := by unfold c edgeCoord; simp
   have hcB0 : c B0 = 1 := by
     unfold c edgeCoord
@@ -8333,7 +8333,7 @@ private lemma lemmaR_114_123 {p : ℕ} (D : CongruentDissection p) (i : Fin 3)
     have hc_tm : c ((1 - tm) • A0 + tm • B0) = tm := by
       have hseg : (1 - tm) • A0 + tm • B0 ∈ segment ℝ A0 B0 := by
         rw [segment_eq_image]; exact ⟨tm, ⟨htm0, htm1⟩, rfl⟩
-      have heq := (edgeCoord_mem_segment hAB hseg).2.2
+      have heq := (ao hAB hseg).2.2
       have h1 : (tm - c ((1 - tm) • A0 + tm • B0)) • (B0 - A0) = 0 := by
         have : ((1 - tm) • A0 + tm • B0) - ((1 - c ((1 - tm) • A0 + tm • B0)) • A0 +
             c ((1 - tm) • A0 + tm • B0) • B0) = (tm - c ((1 - tm) • A0 + tm • B0)) • (B0 - A0) := by
@@ -8380,13 +8380,13 @@ private lemma lemmaR_114_123 {p : ℕ} (D : CongruentDissection p) (i : Fin 3)
     · exfalso
       have he'R : e' ∈ Rset := Finset.mem_filter.mpr ⟨he'_part, h⟩
       linarith [heS_max e' he'R]
-  set P : Plane := (1 - s) • A0 + s • B0
+  set P : ah := (1 - s) • A0 + s • B0
   have hP_eS : (D.tile eS.1).pts (gV eS) = P := by
-    have h := (edgeCoord_mem_segment hAB (hsub_seg eS heS_part (hgV_mem eS heS_part))).2.2
+    have h := (ao hAB (hsub_seg eS heS_part (hgV_mem eS heS_part))).2.2
     change _ = (1 - c ((D.tile eS.1).pts (gV eS))) • A0 + c ((D.tile eS.1).pts (gV eS)) • B0 at h
     rw [heS_hi] at h; exact h
   have hP_e' : (D.tile e'.1).pts (gV e') = P := by
-    have h := (edgeCoord_mem_segment hAB (hsub_seg e' he'_part (hgV_mem e' he'_part))).2.2
+    have h := (ao hAB (hsub_seg e' he'_part (hgV_mem e' he'_part))).2.2
     change _ = (1 - c ((D.tile e'.1).pts (gV e'))) • A0 + c ((D.tile e'.1).pts (gV e')) • B0 at h
     rw [he'_lo] at h; exact h
   -- The two tiles eS.1 and e'.1 must be distinct (otherwise all 3 vertices lie on line A0 B0).
@@ -8400,10 +8400,10 @@ private lemma lemmaR_114_123 {p : ℕ} (D : CongruentDissection p) (i : Fin 3)
         revert he2_ne; generalize eS.2 = x; generalize e'.2 = y
         fin_cases x <;> fin_cases y <;> fin_cases k <;> decide
       rcases hmem with rfl | rfl | rfl | rfl
-      · exact ⟨c _, (edgeCoord_mem_segment hAB (hsub_seg eS heS_part (left_mem_segment ℝ _ _))).2.2⟩
-      · exact ⟨c _, (edgeCoord_mem_segment hAB (hsub_seg eS heS_part (right_mem_segment ℝ _ _))).2.2⟩
-      · rw [hsame]; exact ⟨c _, (edgeCoord_mem_segment hAB (hsub_seg e' he'_part (left_mem_segment ℝ _ _))).2.2⟩
-      · rw [hsame]; exact ⟨c _, (edgeCoord_mem_segment hAB (hsub_seg e' he'_part (right_mem_segment ℝ _ _))).2.2⟩
+      · exact ⟨c _, (ao hAB (hsub_seg eS heS_part (left_mem_segment ℝ _ _))).2.2⟩
+      · exact ⟨c _, (ao hAB (hsub_seg eS heS_part (right_mem_segment ℝ _ _))).2.2⟩
+      · rw [hsame]; exact ⟨c _, (ao hAB (hsub_seg e' he'_part (left_mem_segment ℝ _ _))).2.2⟩
+      · rw [hsame]; exact ⟨c _, (ao hAB (hsub_seg e' he'_part (right_mem_segment ℝ _ _))).2.2⟩
     obtain ⟨t0, ht0⟩ := hall_on_line 0
     obtain ⟨t1, ht1⟩ := hall_on_line 1
     obtain ⟨t2, ht2⟩ := hall_on_line 2
@@ -8418,7 +8418,7 @@ private lemma lemmaR_114_123 {p : ℕ} (D : CongruentDissection p) (i : Fin 3)
     exact (D.tile eS.1).det_ne_zero hdet0
   -- Sum of local angles at P gives 2π/3 + 2π/3 ≤ π!
   have hsumP := D.toDissection.sum_localAngle_eq P
-  rw [localAngle_open_edge D.target i hs0 hs1] at hsumP
+  rw [yo D.target i hs0 hs1] at hsumP
   have hsub2 : ({eS.1, e'.1} : Finset (Fin p)) ⊆ Finset.univ := Finset.subset_univ _
   have hle2 := Finset.sum_le_sum_of_subset_of_nonneg hsub2 (fun j _ _ => (D.tile j).localAngle_nonneg P)
   rw [Finset.sum_pair htiles_ne, hsumP] at hle2
@@ -8430,7 +8430,7 @@ private lemma lemmaR_114_123 {p : ℕ} (D : CongruentDissection p) (i : Fin 3)
   linarith [Real.pi_pos]
 
 /-- Kill the unique n = 6 non-similar scalene case: tile (1, 1, 4) pi / 6 on target (1, 2, 3) pi / 6. -/
-lemma kill_6_114_123 {p : ℕ} (D : CongruentDissection p)
+lemma afh {p : ℕ} (D : CongruentDissection p)
     (σ τ : Equiv.Perm (Fin 3))
     (hM0 : D.model.angleAt (σ 0) = Real.pi / 6)
     (hM1 : D.model.angleAt (σ 1) = Real.pi / 6)
@@ -8441,9 +8441,9 @@ lemma kill_6_114_123 {p : ℕ} (D : CongruentDissection p)
   have hlaw : ∀ (T : Tri) (u v : Fin 3),
       Real.sin (T.angleAt u) * T.oppLen v = Real.sin (T.angleAt v) * T.oppLen u := by
     intro T u v
-    have h0 := Erdos634.TriLawSin.sin_angleAt_mul_sideOpp T 0
-    have h1 := Erdos634.TriLawSin.sin_angleAt_mul_sideOpp T 1
-    have h2 := Erdos634.TriLawSin.sin_angleAt_mul_sideOpp T 2
+    have h0 := Erdos634.TriLawSin.bv T 0
+    have h1 := Erdos634.TriLawSin.bv T 1
+    have h2 := Erdos634.TriLawSin.bv T 2
     fin_cases u <;> fin_cases v
     · rfl
     · exact h0.symm
@@ -8460,7 +8460,7 @@ lemma kill_6_114_123 {p : ℕ} (D : CongruentDissection p)
   have hs23 : Real.sin (2 * Real.pi / 3) = Real.sqrt 3 / 2 := by
     rw [show 2 * Real.pi / 3 = Real.pi - Real.pi / 3 by ring, Real.sin_pi_sub, hs3]
   set R0 : ℝ := D.model.oppLen (σ 0)
-  have hR0_pos : 0 < R0 := Erdos634.Geometry.Row3.RP.oppLen_pos D.model (σ 0)
+  have hR0_pos : 0 < R0 := Erdos634.Geometry.Row3.RP.gv D.model (σ 0)
   have hM_opp1 : D.model.oppLen (σ 1) = R0 := by
     have hl := hlaw D.model (σ 0) (σ 1)
     rw [hM0, hM1, hs6] at hl; linarith
@@ -8468,7 +8468,7 @@ lemma kill_6_114_123 {p : ℕ} (D : CongruentDissection p)
     have hl := hlaw D.model (σ 0) (σ 2)
     rw [hM0, hM2, hs6, hs23] at hl; linarith
   set X : ℝ := D.target.oppLen (τ 0)
-  have hX_pos : 0 < X := Erdos634.Geometry.Row3.RP.oppLen_pos D.target (τ 0)
+  have hX_pos : 0 < X := Erdos634.Geometry.Row3.RP.gv D.target (τ 0)
   have hT_opp1 : D.target.oppLen (τ 1) = X * Real.sqrt 3 := by
     have hl := hlaw D.target (τ 0) (τ 1)
     rw [hT0, hT1, hs6, hs3] at hl; linarith
@@ -8479,14 +8479,14 @@ lemma kill_6_114_123 {p : ℕ} (D : CongruentDissection p)
   have hdet_eq : ∀ (T : Tri) (k : Fin 3),
       |T.det| = T.oppLen (k + 1) * T.oppLen (k + 2) * Real.sin (T.angleAt k) := by
     intro T k
-    have h0 := Erdos634.Geometry.Row3.RP.abs_det_eq T
+    have h0 := Erdos634.Geometry.Row3.RP.wm T
     have h1 := hlaw T 0 k
     have h2 := hlaw T 0 (k + 1)
     have h3 := hlaw T 0 (k + 2)
     fin_cases k
     · exact h0
     · have hl := hlaw T 0 1
-      have hpos : 0 < T.oppLen 0 := Erdos634.Geometry.Row3.RP.oppLen_pos T 0
+      have hpos : 0 < T.oppLen 0 := Erdos634.Geometry.Row3.RP.gv T 0
       rw [h0]
       change T.oppLen 1 * T.oppLen 2 * Real.sin (T.angleAt 0) = T.oppLen 2 * T.oppLen 0 * Real.sin (T.angleAt 1)
       linear_combination T.oppLen 2 * hl
@@ -8525,7 +8525,7 @@ lemma kill_6_114_123 {p : ℕ} (D : CongruentDissection p)
     rw [h12] at hd; exact hd
   set Y : ℝ := X / R0
   have hY_sq : 2 * Y ^ 2 = (p : ℝ) := by
-    have harea := Erdos634.Geometry.Row3.RP.abs_det_target D
+    have harea := Erdos634.Geometry.Row3.RP.dr D
     rw [hTdet, hMdet] at harea
     have hX_eq : X = Y * R0 := by dsimp [Y]; field_simp [hR0_pos.ne']
     rw [hX_eq] at harea
@@ -8562,10 +8562,10 @@ lemma kill_6_114_123 {p : ℕ} (D : CongruentDissection p)
     obtain ⟨f, ρ, hf⟩ := D.tiles_congruent j
     have hang_eq : ∀ v : Fin 3, (D.tile j).angleAt v = D.model.angleAt (ρ v) := by
       intro v
-      unfold Tri.angleAt cornerAngle
+      unfold Tri.angleAt ak
       have hmap : EuclideanGeometry.angle (f ((D.tile j).pts (v + 1))) (f ((D.tile j).pts v)) (f ((D.tile j).pts (v + 2))) =
           EuclideanGeometry.angle ((D.tile j).pts (v + 1)) ((D.tile j).pts v) ((D.tile j).pts (v + 2)) := by
-        rw [show (f : Plane → Plane) = f.toRealAffineIsometryEquiv from
+        rw [show (f : ah → ah) = f.toRealAffineIsometryEquiv from
           (IsometryEquiv.coeFn_toRealAffineIsometryEquiv f).symm]
         exact f.toRealAffineIsometryEquiv.toAffineIsometry.angle_map _ _ _
       rw [← hmap, hf, hf, hf]
@@ -8651,10 +8651,10 @@ lemma kill_6_114_123 {p : ℕ} (D : CongruentDissection p)
       linear_combination -hY_sq + 2 * (Q0 : ℝ) ^ 2 * hsq3
     have h4ne : (4 * (P0 : ℤ) * (Q0 : ℤ)) ≠ 0 := by
       rw [mul_assoc]; exact mul_ne_zero (by norm_num) (by exact_mod_cast hne)
-    exact sqrt3_irrational _ _ h4ne heq
+    exact uh _ _ h4ne heq
   rcases mul_eq_zero.mp hPQ0 with hP0 | hQ0
   · -- P0 = 0, so Y = Q0 * √3, hence X * √3 = R0 * (3 * Q0) -> side (τ 1 + 1) has Q1 = 0!
-    obtain ⟨part1, P1, Q1, hcov1, hdisj1, hlen1, hQ1_all⟩ := hside_decomp (τ 1 + 1)
+    obtain ⟨amq, P1, Q1, hcov1, hdisj1, hlen1, hQ1_all⟩ := hside_decomp (τ 1 + 1)
     have hX_s1 : dist (D.target.pts (τ 1 + 1)) (D.target.pts (τ 1 + 1 + 1)) = X * Real.sqrt 3 := by
       rw [← hT_opp1]; unfold Tri.oppLen; rw [show τ 1 + 1 + 1 = τ 1 + 2 by rw [add_assoc]; rfl]
     rw [hX_s1] at hlen1
@@ -8672,13 +8672,13 @@ lemma kill_6_114_123 {p : ℕ} (D : CongruentDissection p)
       have heq : (((3 * (Q0 : ℤ) - (P1 : ℤ) : ℤ) : ℝ)) = ((Q1 : ℤ) : ℝ) * Real.sqrt 3 := by
         push_cast
         linear_combination hY_1 - (Q0 : ℝ) * hsq3
-      exact sqrt3_irrational _ _ (by exact_mod_cast hQ1_ne) heq
-    exact lemmaR_114_123 D (τ 1 + 1) hT_lt part1 hcov1 hdisj1
+      exact uh _ _ (by exact_mod_cast hQ1_ne) heq
+    exact yq D (τ 1 + 1) hT_lt amq hcov1 hdisj1
       (fun e he => hend_of_len e.1 e.2 (hQ1_all hQ1_0 e he))
-  · exact lemmaR_114_123 D (τ 0 + 1) hT_lt part0 hcov0 hdisj0
+  · exact yq D (τ 0 + 1) hT_lt part0 hcov0 hdisj0
       (fun e he => hend_of_len e.1 e.2 (hQ0_all hQ0 e he))
 
-private lemma sq_ne_prime_mul_sq {q m : ℕ} (hq : q.Prime) (hm : ¬ q ∣ m)
+private lemma ay {q m : ℕ} (hq : q.Prime) (hm : ¬ q ∣ m)
     {u v : ℤ} (hv : v ≠ 0) : u ^ 2 ≠ (q * m : ℤ) * v ^ 2 := by
   intro hsq
   set g := Nat.gcd u.natAbs v.natAbs
@@ -8708,7 +8708,7 @@ private lemma sq_ne_prime_mul_sq {q m : ℕ} (hq : q.Prime) (hm : ¬ q ∣ m)
   rw [hcop.gcd_eq_one] at hqg
   exact absurd (Nat.le_of_dvd Nat.zero_lt_one hqg) (by have := hq.two_le; omega)
 
-private lemma sqrt2_indep {u v : ℤ} (h : (u : ℝ) = (v : ℝ) * Real.sqrt 2) : u = 0 ∧ v = 0 := by
+private lemma adz {u v : ℤ} (h : (u : ℝ) = (v : ℝ) * Real.sqrt 2) : u = 0 ∧ v = 0 := by
   have hv0 : v = 0 := by
     by_contra hv
     have hsq : u ^ 2 = (2 * 1 : ℤ) * v ^ 2 := by
@@ -8716,11 +8716,11 @@ private lemma sqrt2_indep {u v : ℤ} (h : (u : ℝ) = (v : ℝ) * Real.sqrt 2) 
         push_cast; have := congrArg (fun x : ℝ => x ^ 2) h
         rw [mul_pow, Real.sq_sqrt (by norm_num)] at this; linarith
       exact_mod_cast h1
-    exact sq_ne_prime_mul_sq Nat.prime_two (by decide) hv hsq
+    exact ay Nat.prime_two (by decide) hv hsq
   have hu0 : u = 0 := by rw [hv0, Int.cast_zero, zero_mul] at h; exact_mod_cast h
   exact ⟨hu0, hv0⟩
 
-private lemma sqrt3_indep {u v : ℤ} (h : (u : ℝ) = (v : ℝ) * Real.sqrt 3) : u = 0 ∧ v = 0 := by
+private lemma aie {u v : ℤ} (h : (u : ℝ) = (v : ℝ) * Real.sqrt 3) : u = 0 ∧ v = 0 := by
   have hv0 : v = 0 := by
     by_contra hv
     have hsq : u ^ 2 = (3 * 1 : ℤ) * v ^ 2 := by
@@ -8728,11 +8728,11 @@ private lemma sqrt3_indep {u v : ℤ} (h : (u : ℝ) = (v : ℝ) * Real.sqrt 3) 
         push_cast; have := congrArg (fun x : ℝ => x ^ 2) h
         rw [mul_pow, Real.sq_sqrt (by norm_num)] at this; linarith
       exact_mod_cast h1
-    exact sq_ne_prime_mul_sq Nat.prime_three (by decide) hv hsq
+    exact ay Nat.prime_three (by decide) hv hsq
   have hu0 : u = 0 := by rw [hv0, Int.cast_zero, zero_mul] at h; exact_mod_cast h
   exact ⟨hu0, hv0⟩
 
-private lemma sqrt5_indep {u v : ℤ} (h : (u : ℝ) = (v : ℝ) * Real.sqrt 5) : u = 0 ∧ v = 0 := by
+private lemma jy {u v : ℤ} (h : (u : ℝ) = (v : ℝ) * Real.sqrt 5) : u = 0 ∧ v = 0 := by
   have hv0 : v = 0 := by
     by_contra hv
     have hsq : u ^ 2 = (5 * 1 : ℤ) * v ^ 2 := by
@@ -8740,11 +8740,11 @@ private lemma sqrt5_indep {u v : ℤ} (h : (u : ℝ) = (v : ℝ) * Real.sqrt 5) 
         push_cast; have := congrArg (fun x : ℝ => x ^ 2) h
         rw [mul_pow, Real.sq_sqrt (by norm_num)] at this; linarith
       exact_mod_cast h1
-    exact sq_ne_prime_mul_sq Nat.prime_five (by decide) hv hsq
+    exact ay Nat.prime_five (by decide) hv hsq
   have hu0 : u = 0 := by rw [hv0, Int.cast_zero, zero_mul] at h; exact_mod_cast h
   exact ⟨hu0, hv0⟩
 
-private lemma lin_indep_1_s2_s3_s6 {r1 r2 r3 r4 : ℤ}
+private lemma lz {r1 r2 r3 r4 : ℤ}
     (h : (r1 : ℝ) + (r2 : ℝ) * Real.sqrt 3 + ((r3 : ℝ) + (r4 : ℝ) * Real.sqrt 3) * Real.sqrt 2 = 0) :
     r1 = 0 ∧ r2 = 0 ∧ r3 = 0 ∧ r4 = 0 := by
   have hsq_r : ((r1 : ℝ) + (r2 : ℝ) * Real.sqrt 3) ^ 2 =
@@ -8757,7 +8757,7 @@ private lemma lin_indep_1_s2_s3_s6 {r1 r2 r3 r4 : ℤ}
       (((4 * r3 * r4 - 2 * r1 * r2 : ℤ) : ℝ)) * Real.sqrt 3 := by
     push_cast; have hs3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
     linear_combination hsq_r - (r2 : ℝ) ^ 2 * hs3 + 2 * (r4 : ℝ) ^ 2 * hs3
-  obtain ⟨heq1, heq2⟩ := sqrt3_indep h3
+  obtain ⟨heq1, heq2⟩ := aie h3
   have hprod : (r1 ^ 2 - 3 * r2 ^ 2 - 2 * (r3 ^ 2 - 3 * r4 ^ 2)) *
       (r1 ^ 2 - 3 * r2 ^ 2 + 2 * (r3 ^ 2 - 3 * r4 ^ 2)) = 0 := by
     linear_combination (r1 ^ 2 + 3 * r2 ^ 2 + 2 * r3 ^ 2 + 6 * r4 ^ 2) * heq1 +
@@ -8765,20 +8765,20 @@ private lemma lin_indep_1_s2_s3_s6 {r1 r2 r3 r4 : ℤ}
   rcases mul_eq_zero.mp hprod with hA | hB
   · have hr13 : r1 ^ 2 = (2 * 1 : ℤ) * r3 ^ 2 := by linarith
     have hr24 : r2 ^ 2 = (2 * 1 : ℤ) * r4 ^ 2 := by linarith
-    have hr3 : r3 = 0 := by by_contra hne; exact sq_ne_prime_mul_sq Nat.prime_two (by decide) hne hr13
-    have hr4 : r4 = 0 := by by_contra hne; exact sq_ne_prime_mul_sq Nat.prime_two (by decide) hne hr24
+    have hr3 : r3 = 0 := by by_contra hne; exact ay Nat.prime_two (by decide) hne hr13
+    have hr4 : r4 = 0 := by by_contra hne; exact ay Nat.prime_two (by decide) hne hr24
     have hr1 : r1 = 0 := by rw [hr3] at hr13; nlinarith
     have hr2 : r2 = 0 := by rw [hr4] at hr24; nlinarith
     exact ⟨hr1, hr2, hr3, hr4⟩
   · have hr14 : r1 ^ 2 = (2 * 3 : ℤ) * r4 ^ 2 := by linarith
     have hr23 : (3 * r2) ^ 2 = (2 * 3 : ℤ) * r3 ^ 2 := by linarith
-    have hr4 : r4 = 0 := by by_contra hne; exact sq_ne_prime_mul_sq Nat.prime_two (by decide) hne hr14
-    have hr3 : r3 = 0 := by by_contra hne; exact sq_ne_prime_mul_sq Nat.prime_two (by decide) hne hr23
+    have hr4 : r4 = 0 := by by_contra hne; exact ay Nat.prime_two (by decide) hne hr14
+    have hr3 : r3 = 0 := by by_contra hne; exact ay Nat.prime_two (by decide) hne hr23
     have hr1 : r1 = 0 := by rw [hr4] at hr14; nlinarith
     have hr2 : r2 = 0 := by rw [hr3] at hr23; nlinarith
     exact ⟨hr1, hr2, hr3, hr4⟩
 
-private lemma not_sq_mul_2_add_s2 {x y u v : ℤ}
+private lemma aae {x y u v : ℤ}
     (h : ((x : ℝ) + (y : ℝ) * Real.sqrt 2) ^ 2 =
          ((u : ℝ) + (v : ℝ) * Real.sqrt 2) ^ 2 * (2 + Real.sqrt 2)) : u = 0 ∧ v = 0 := by
   set A : ℤ := u ^ 2 + 2 * v ^ 2
@@ -8789,19 +8789,19 @@ private lemma not_sq_mul_2_add_s2 {x y u v : ℤ}
     dsimp [A, B]; push_cast
     linear_combination h - ((y : ℝ) ^ 2 - 2 * (v : ℝ) ^ 2 - 2 * (u : ℝ) * (v : ℝ) -
       (v : ℝ) ^ 2 * Real.sqrt 2) * hs2
-  obtain ⟨e1, e2⟩ := sqrt2_indep h1
+  obtain ⟨e1, e2⟩ := adz h1
   have hnorm : (x ^ 2 - 2 * y ^ 2) ^ 2 = (2 * 1 : ℤ) * (u ^ 2 - 2 * v ^ 2) ^ 2 := by
     have hAB : A ^ 2 - 2 * B ^ 2 = (u ^ 2 - 2 * v ^ 2) ^ 2 := by dsimp [A, B]; ring
     linear_combination (x ^ 2 + 2 * y ^ 2 + 2 * A + 2 * B) * e1 +
       2 * (A + 2 * B + 2 * x * y) * e2 + 2 * hAB
   have huv : u ^ 2 - 2 * v ^ 2 = 0 := by
-    by_contra hne; exact sq_ne_prime_mul_sq Nat.prime_two (by decide) hne hnorm
+    by_contra hne; exact ay Nat.prime_two (by decide) hne hnorm
   have hv0 : v = 0 := by
-    by_contra hne; exact sq_ne_prime_mul_sq Nat.prime_two (by decide) hne (by linarith : u ^ 2 = (2 * 1 : ℤ) * v ^ 2)
+    by_contra hne; exact ay Nat.prime_two (by decide) hne (by linarith : u ^ 2 = (2 * 1 : ℤ) * v ^ 2)
   have hu0 : u = 0 := by rw [hv0] at huv; nlinarith
   exact ⟨hu0, hv0⟩
 
-private lemma not_sq_mul_5_add_s5 {x y u v : ℤ}
+private lemma nh {x y u v : ℤ}
     (h : 2 * ((x : ℝ) + (y : ℝ) * Real.sqrt 5) ^ 2 =
          ((u : ℝ) + (v : ℝ) * Real.sqrt 5) ^ 2 * (5 + Real.sqrt 5)) : u = 0 ∧ v = 0 := by
   set A : ℤ := u ^ 2 + 5 * v ^ 2
@@ -8812,20 +8812,20 @@ private lemma not_sq_mul_5_add_s5 {x y u v : ℤ}
     dsimp [A, B]; push_cast
     linear_combination h - (2 * (y : ℝ) ^ 2 - 5 * (v : ℝ) ^ 2 - 2 * (u : ℝ) * (v : ℝ) -
       (v : ℝ) ^ 2 * Real.sqrt 5) * hs5
-  obtain ⟨e1, e2⟩ := sqrt5_indep h1
+  obtain ⟨e1, e2⟩ := jy h1
   have hnorm4 : 4 * (x ^ 2 - 5 * y ^ 2) ^ 2 = 4 * ((5 * 1 : ℤ) * (u ^ 2 - 5 * v ^ 2) ^ 2) := by
     have hAB : A ^ 2 - 5 * B ^ 2 = (u ^ 2 - 5 * v ^ 2) ^ 2 := by dsimp [A, B]; ring
     linear_combination (2 * (x ^ 2 + 5 * y ^ 2) + 5 * A + 5 * B) * e1 +
       5 * (A + 5 * B + 4 * x * y) * e2 + 20 * hAB
   have hnorm : (x ^ 2 - 5 * y ^ 2) ^ 2 = (5 * 1 : ℤ) * (u ^ 2 - 5 * v ^ 2) ^ 2 := by linarith
   have huv : u ^ 2 - 5 * v ^ 2 = 0 := by
-    by_contra hne; exact sq_ne_prime_mul_sq Nat.prime_five (by decide) hne hnorm
+    by_contra hne; exact ay Nat.prime_five (by decide) hne hnorm
   have hv0 : v = 0 := by
-    by_contra hne; exact sq_ne_prime_mul_sq Nat.prime_five (by decide) hne (by linarith : u ^ 2 = (5 * 1 : ℤ) * v ^ 2)
+    by_contra hne; exact ay Nat.prime_five (by decide) hne (by linarith : u ^ 2 = (5 * 1 : ℤ) * v ^ 2)
   have hu0 : u = 0 := by rw [hv0] at huv; nlinarith
   exact ⟨hu0, hv0⟩
 
-private lemma not_sq_mul_5_add_2s5 {x y u v : ℤ}
+private lemma lx {x y u v : ℤ}
     (h : ((x : ℝ) + (y : ℝ) * Real.sqrt 5) ^ 2 =
          ((u : ℝ) + (v : ℝ) * Real.sqrt 5) ^ 2 * (5 + 2 * Real.sqrt 5)) : u = 0 ∧ v = 0 := by
   set A : ℤ := u ^ 2 + 5 * v ^ 2
@@ -8836,23 +8836,23 @@ private lemma not_sq_mul_5_add_2s5 {x y u v : ℤ}
     dsimp [A, B]; push_cast
     linear_combination h - ((y : ℝ) ^ 2 - 5 * (v : ℝ) ^ 2 - 4 * (u : ℝ) * (v : ℝ) -
       2 * (v : ℝ) ^ 2 * Real.sqrt 5) * hs5
-  obtain ⟨e1, e2⟩ := sqrt5_indep h1
+  obtain ⟨e1, e2⟩ := jy h1
   have hnorm : (x ^ 2 - 5 * y ^ 2) ^ 2 = (5 * 1 : ℤ) * (u ^ 2 - 5 * v ^ 2) ^ 2 := by
     have hAB : A ^ 2 - 5 * B ^ 2 = (u ^ 2 - 5 * v ^ 2) ^ 2 := by dsimp [A, B]; ring
     linear_combination (x ^ 2 + 5 * y ^ 2 + 5 * A + 10 * B) * e1 +
       5 * (2 * A + 5 * B + 2 * x * y) * e2 + 5 * hAB
   have huv : u ^ 2 - 5 * v ^ 2 = 0 := by
-    by_contra hne; exact sq_ne_prime_mul_sq Nat.prime_five (by decide) hne hnorm
+    by_contra hne; exact ay Nat.prime_five (by decide) hne hnorm
   have hv0 : v = 0 := by
-    by_contra hne; exact sq_ne_prime_mul_sq Nat.prime_five (by decide) hne (by linarith : u ^ 2 = (5 * 1 : ℤ) * v ^ 2)
+    by_contra hne; exact ay Nat.prime_five (by decide) hne (by linarith : u ^ 2 = (5 * 1 : ℤ) * v ^ 2)
   have hu0 : u = 0 := by rw [hv0] at huv; nlinarith
   exact ⟨hu0, hv0⟩
 
-private lemma tri_lawSin (T : Tri) (u v : Fin 3) :
+private lemma bj (T : Tri) (u v : Fin 3) :
     Real.sin (T.angleAt u) * T.oppLen v = Real.sin (T.angleAt v) * T.oppLen u := by
-  have h0 := Erdos634.TriLawSin.sin_angleAt_mul_sideOpp T 0
-  have h1 := Erdos634.TriLawSin.sin_angleAt_mul_sideOpp T 1
-  have h2 := Erdos634.TriLawSin.sin_angleAt_mul_sideOpp T 2
+  have h0 := Erdos634.TriLawSin.bv T 0
+  have h1 := Erdos634.TriLawSin.bv T 1
+  have h2 := Erdos634.TriLawSin.bv T 2
   fin_cases u <;> fin_cases v
   · rfl
   · exact h0.symm
@@ -8864,21 +8864,21 @@ private lemma tri_lawSin (T : Tri) (u v : Fin 3) :
   · exact h1
   · rfl
 
-private lemma tri_det_eq (T : Tri) (k : Fin 3) :
+private lemma ajd (T : Tri) (k : Fin 3) :
     |T.det| = T.oppLen (k + 1) * T.oppLen (k + 2) * Real.sin (T.angleAt k) := by
-  have h0 := Erdos634.Geometry.Row3.RP.abs_det_eq T
+  have h0 := Erdos634.Geometry.Row3.RP.wm T
   fin_cases k
   · exact h0
-  · have hl := tri_lawSin T 0 1
+  · have hl := bj T 0 1
     rw [h0]
     change T.oppLen 1 * T.oppLen 2 * Real.sin (T.angleAt 0) = T.oppLen 2 * T.oppLen 0 * Real.sin (T.angleAt 1)
     linear_combination T.oppLen 2 * hl
-  · have hl := tri_lawSin T 0 2
+  · have hl := bj T 0 2
     rw [h0]
     change T.oppLen 1 * T.oppLen 2 * Real.sin (T.angleAt 0) = T.oppLen 0 * T.oppLen 1 * Real.sin (T.angleAt 2)
     linear_combination T.oppLen 1 * hl
 
-private lemma fin3_perm_ord (ρ : Equiv.Perm (Fin 3)) (k : Fin 3) :
+private lemma agm (ρ : Equiv.Perm (Fin 3)) (k : Fin 3) :
     (ρ (k + 1) = ρ k + 1 ∧ ρ (k + 2) = ρ k + 2) ∨
     (ρ (k + 1) = ρ k + 2 ∧ ρ (k + 2) = ρ k + 1) := by
   have h1 : ρ (k + 1) ≠ ρ k := ρ.injective.ne (by fin_cases k <;> decide)
@@ -8887,16 +8887,16 @@ private lemma fin3_perm_ord (ρ : Equiv.Perm (Fin 3)) (k : Fin 3) :
   generalize ρ k = a at h1 h2; generalize ρ (k + 1) = b at h1 h3; generalize ρ (k + 2) = c at h2 h3
   fin_cases a <;> fin_cases b <;> fin_cases c <;> simp_all
 
-private lemma tri_det_perm (T : Tri) (σ : Equiv.Perm (Fin 3)) :
+private lemma cx (T : Tri) (σ : Equiv.Perm (Fin 3)) :
     |T.det| = T.oppLen (σ 0) * T.oppLen (σ 1) * Real.sin (T.angleAt (σ 2)) := by
-  have hd := tri_det_eq T (σ 2)
-  rcases fin3_perm_ord σ 2 with ⟨e1, e2⟩ | ⟨e1, e2⟩
+  have hd := ajd T (σ 2)
+  rcases agm σ 2 with ⟨e1, e2⟩ | ⟨e1, e2⟩
   · rw [show (2 : Fin 3) + 1 = 0 from rfl] at e1; rw [show (2 : Fin 3) + 2 = 1 from rfl] at e2
     rw [← e1, ← e2] at hd; exact hd
   · rw [show (2 : Fin 3) + 1 = 0 from rfl] at e1; rw [show (2 : Fin 3) + 2 = 1 from rfl] at e2
     rw [← e1, ← e2] at hd; linarith
 
-private lemma side_walk_3 {p : ℕ} (D : CongruentDissection p) (σ : Equiv.Perm (Fin 3)) (k : Fin 3) :
+private lemma iy {p : ℕ} (D : CongruentDissection p) (σ : Equiv.Perm (Fin 3)) (k : Fin 3) :
     ∃ P Q S : ℕ, D.target.oppLen k =
       (P : ℝ) * D.model.oppLen (σ 0) + (Q : ℝ) * D.model.oppLen (σ 1) + (S : ℝ) * D.model.oppLen (σ 2) := by
   set L0 := D.model.oppLen (σ 0)
@@ -8952,7 +8952,7 @@ private lemma side_walk_3 {p : ℕ} (D : CongruentDissection p) (σ : Equiv.Perm
 /-! ### Algebraic kills for the remaining 8 special pairs -/
 
 /-- Kills (12, (2,3,7), (2,4,6)) [k=1], (12, (2,3,7), (2,2,8)) [k=2], (12, (2,3,7), (4,4,4)) [k=2]. -/
-lemma kill_12_237_sqrt3 {p : ℕ} (D : CongruentDissection p) (σ : Equiv.Perm (Fin 3))
+lemma kg {p : ℕ} (D : CongruentDissection p) (σ : Equiv.Perm (Fin 3))
     (k_area : ℕ) (hk : 0 < k_area) (jX : Fin 3)
     (hM0 : D.model.angleAt (σ 0) = Real.pi / 6)
     (hM1 : D.model.angleAt (σ 1) = Real.pi / 4)
@@ -8967,16 +8967,16 @@ lemma kill_12_237_sqrt3 {p : ℕ} (D : CongruentDissection p) (σ : Equiv.Perm (
     rw [show (7 : ℝ) * Real.pi / 12 = Real.pi / 3 + Real.pi / 4 by ring,
       Real.sin_add, hs3, hc4, hc3, hs4]; ring
   set R0 := D.model.oppLen (σ 0)
-  have hR0_pos : 0 < R0 := Erdos634.Geometry.Row3.RP.oppLen_pos D.model (σ 0)
+  have hR0_pos : 0 < R0 := Erdos634.Geometry.Row3.RP.gv D.model (σ 0)
   have hM_opp1 : D.model.oppLen (σ 1) = R0 * Real.sqrt 2 := by
-    have h := tri_lawSin D.model (σ 0) (σ 1); rw [hM0, hM1, hs6, hs4] at h; linarith
+    have h := bj D.model (σ 0) (σ 1); rw [hM0, hM1, hs6, hs4] at h; linarith
   have hM_opp2 : D.model.oppLen (σ 2) = R0 * ((Real.sqrt 3 + 1) * Real.sqrt 2 / 2) := by
-    have h := tri_lawSin D.model (σ 0) (σ 2); rw [hM0, hM2, hs6, hs7] at h; linarith
+    have h := bj D.model (σ 0) (σ 2); rw [hM0, hM2, hs6, hs7] at h; linarith
   have hMdet : |D.model.det| = R0 ^ 2 * ((Real.sqrt 3 + 1) / 2) := by
-    have h := tri_det_perm D.model σ; rw [hM_opp1, hM2, hs7] at h
+    have h := cx D.model σ; rw [hM_opp1, hM2, hs7] at h
     have hs2_sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
     linear_combination h + R0 ^ 2 * ((Real.sqrt 3 + 1) / 4) * hs2_sq
-  have harea := Erdos634.Geometry.Row3.RP.abs_det_target D
+  have harea := Erdos634.Geometry.Row3.RP.dr D
   set X := D.target.oppLen jX
   set m : ℕ := k_area * p
   have hm_pos : (0 : ℤ) < (m : ℤ) := by
@@ -8995,7 +8995,7 @@ lemma kill_12_237_sqrt3 {p : ℕ} (D : CongruentDissection p) (σ : Equiv.Perm (
       linear_combination hmul - (4 * X ^ 2 - 2 * (m : ℝ) * R0 ^ 2) * hs3_sq
     have hR2 : R0 ^ 2 ≠ 0 := pow_ne_zero 2 hR0_pos.ne'
     dsimp [Y]; rw [div_pow]; field_simp [hR2]; linarith
-  obtain ⟨P, Q, S, hwalk⟩ := side_walk_3 D σ jX
+  obtain ⟨P, Q, S, hwalk⟩ := iy D σ jX
   rw [hM_opp1, hM_opp2] at hwalk
   set A : ℤ := 2 * (P : ℤ)
   set B : ℤ := 2 * (Q : ℤ) + (S : ℤ)
@@ -9014,7 +9014,7 @@ lemma kill_12_237_sqrt3 {p : ℕ} (D : CongruentDissection p) (σ : Equiv.Perm (
     push_cast
     linear_combination h3Y2 - 3 * ((B : ℝ) + (C : ℝ) * Real.sqrt 3) ^ 2 * hs2_sq -
       6 * (C : ℝ) ^ 2 * hs3_sq
-  obtain ⟨hr1, hr2, hr3, hr4⟩ := lin_indep_1_s2_s3_s6 hlin
+  obtain ⟨hr1, hr2, hr3, hr4⟩ := lz hlin
   by_cases hA0 : A = 0
   · rw [hA0] at hr1
     have hC0 : C = 0 := by
@@ -9023,7 +9023,7 @@ lemma kill_12_237_sqrt3 {p : ℕ} (D : CongruentDissection p) (σ : Equiv.Perm (
         have hm1 : (m : ℤ) = B ^ 2 + 3 * C ^ 2 := by linarith
         have hm2 : (m : ℤ) = 6 * B * C := by linarith
         nlinarith
-      exact sq_ne_prime_mul_sq Nat.prime_two (by decide) hCne hsq6
+      exact ay Nat.prime_two (by decide) hCne hsq6
     rw [hC0] at hr2; linarith
   · have hB0 : B = 0 := by
       have : (6 * A) * B = 0 := by linarith
@@ -9031,7 +9031,7 @@ lemma kill_12_237_sqrt3 {p : ℕ} (D : CongruentDissection p) (σ : Equiv.Perm (
     rw [hB0] at hr2; linarith
 
 /-- Kills (12, (3,4,5), (3,3,6)) [s=1] and (12, (1,3,8), (3,3,6)) [s=-1]. -/
-lemma kill_12_s345_138 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm (Fin 3))
+lemma uq {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm (Fin 3))
     (s : ℤ) (hs : s = 1 ∨ s = -1)
     (hM_45 : Real.sin (D.model.angleAt (σ 0)) = Real.sqrt 2 / 2)
     (hM_60 : Real.sin (D.model.angleAt (σ 1)) = Real.sqrt 3 / 2)
@@ -9043,41 +9043,41 @@ lemma kill_12_s345_138 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm
   have hs3_sq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   have hs2_pos : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
   set D0 : ℝ := D.model.oppLen (σ 0) / (2 * Real.sqrt 2)
-  have hD0_pos : 0 < D0 := div_pos (Erdos634.Geometry.Row3.RP.oppLen_pos D.model (σ 0)) (by positivity)
+  have hD0_pos : 0 < D0 := div_pos (Erdos634.Geometry.Row3.RP.gv D.model (σ 0)) (by positivity)
   have hM_opp0 : D.model.oppLen (σ 0) = D0 * (2 * Real.sqrt 2) := by
     dsimp [D0]; field_simp [hs2_pos.ne']
   have hM_opp1 : D.model.oppLen (σ 1) = D0 * (2 * Real.sqrt 3) := by
-    have h := tri_lawSin D.model (σ 0) (σ 1)
+    have h := bj D.model (σ 0) (σ 1)
     rw [hM_45, hM_60, hM_opp0] at h
     have h1 : Real.sqrt 2 * (D.model.oppLen (σ 1) - D0 * (2 * Real.sqrt 3)) = 0 := by linarith
     linarith [(mul_eq_zero.mp h1).resolve_left hs2_pos.ne']
   have hM_opp2 : D.model.oppLen (σ 2) = D0 * ((Real.sqrt 3 + (s : ℝ)) * Real.sqrt 2) := by
-    have h := tri_lawSin D.model (σ 0) (σ 2)
+    have h := bj D.model (σ 0) (σ 2)
     rw [hM_45, hM_s, hM_opp0] at h
     have h1 : Real.sqrt 2 * (D.model.oppLen (σ 2) - D0 * ((Real.sqrt 3 + (s : ℝ)) * Real.sqrt 2)) = 0 := by
       linarith
     linarith [(mul_eq_zero.mp h1).resolve_left hs2_pos.ne']
   have hMdet : |D.model.det| = D0 ^ 2 * (6 + 2 * (s : ℝ) * Real.sqrt 3) := by
-    have h := tri_det_perm D.model σ
+    have h := cx D.model σ
     rw [hM_opp0, hM_opp1, hM_s] at h
     linear_combination h + D0 ^ 2 * (Real.sqrt 3 * (Real.sqrt 3 + (s : ℝ))) * hs2_sq +
       2 * D0 ^ 2 * hs3_sq
   set X := D.target.oppLen (τ 0)
   have hT_opp1 : D.target.oppLen (τ 1) = X := by
-    have h := tri_lawSin D.target (τ 0) (τ 1)
+    have h := bj D.target (τ 0) (τ 1)
     rw [hT0, hT1, Real.sin_pi_div_four] at h
     have h1 : Real.sqrt 2 * (D.target.oppLen (τ 1) - X) = 0 := by linarith
     linarith [(mul_eq_zero.mp h1).resolve_left hs2_pos.ne']
   have hTdet : |D.target.det| = X ^ 2 := by
-    have h := tri_det_perm D.target τ
+    have h := cx D.target τ
     rw [hT_opp1, hT2, Real.sin_pi_div_two] at h; linarith
-  have harea := Erdos634.Geometry.Row3.RP.abs_det_target D
+  have harea := Erdos634.Geometry.Row3.RP.dr D
   rw [hTdet, hMdet] at harea
   set Y : ℝ := X / D0
   have hY2 : Y ^ 2 = 6 * (p : ℝ) + 2 * (s : ℝ) * (p : ℝ) * Real.sqrt 3 := by
     have hD2 : D0 ^ 2 ≠ 0 := pow_ne_zero 2 hD0_pos.ne'
     dsimp [Y]; rw [div_pow]; field_simp [hD2]; linarith
-  obtain ⟨P, Q, S, hwalk⟩ := side_walk_3 D σ (τ 0)
+  obtain ⟨P, Q, S, hwalk⟩ := iy D σ (τ 0)
   rw [hM_opp0, hM_opp1, hM_opp2] at hwalk
   set A : ℤ := 2 * (P : ℤ) + s * (S : ℤ)
   set B : ℤ := (S : ℤ)
@@ -9094,7 +9094,7 @@ lemma kill_12_s345_138 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm
     push_cast
     linear_combination hY2 - ((A : ℝ) + (B : ℝ) * Real.sqrt 3) ^ 2 * hs2_sq -
       ((C : ℝ) ^ 2 + 2 * (B : ℝ) ^ 2 + 2 * (B : ℝ) * (C : ℝ) * Real.sqrt 2) * hs3_sq
-  obtain ⟨hr1, hr2, hr3, hr4⟩ := lin_indep_1_s2_s3_s6 hlin
+  obtain ⟨hr1, hr2, hr3, hr4⟩ := lz hlin
   have hp_pos : (0 : ℤ) < (p : ℤ) := by exact_mod_cast D.toDissection.pos
   have hs_sq : s ^ 2 = 1 := by rcases hs with rfl | rfl <;> rfl
   have hBne : B ≠ 0 := by
@@ -9107,10 +9107,10 @@ lemma kill_12_s345_138 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm
     have hp1 : 6 * (p : ℤ) = 2 * A ^ 2 + 6 * B ^ 2 := by linarith
     have hp2 : 2 * s * (p : ℤ) = 4 * A * B := by linarith
     rcases hs with rfl | rfl <;> nlinarith
-  exact sq_ne_prime_mul_sq Nat.prime_two (by decide) hBne hsq6
+  exact ay Nat.prime_two (by decide) hBne hsq6
 
 /-- Kills (8, (1,2,5), (2,2,4)) for prime p > 3. -/
-lemma kill_8_125_224 {p : ℕ} (hp : p.Prime) (hp3 : 3 < p) (D : CongruentDissection p)
+lemma afg {p : ℕ} (hp : p.Prime) (hp3 : 3 < p) (D : CongruentDissection p)
     (σ τ : Equiv.Perm (Fin 3))
     (hM0 : D.model.angleAt (σ 0) = Real.pi / 8)
     (hM1 : D.model.angleAt (σ 1) = Real.pi / 4)
@@ -9133,11 +9133,11 @@ lemma kill_8_125_224 {p : ℕ} (hp : p.Prime) (hp3 : 3 < p) (D : CongruentDissec
   have hs58 : Real.sin (5 * Real.pi / 8) = Real.cos (Real.pi / 8) := by
     rw [show (5 : ℝ) * Real.pi / 8 = Real.pi / 8 + Real.pi / 2 by ring, Real.sin_add_pi_div_two]
   set a := D.model.oppLen (σ 0)
-  have ha_pos : 0 < a := Erdos634.Geometry.Row3.RP.oppLen_pos D.model (σ 0)
+  have ha_pos : 0 < a := Erdos634.Geometry.Row3.RP.gv D.model (σ 0)
   set w : ℝ := D.model.oppLen (σ 1) / a
   have hM_opp1 : D.model.oppLen (σ 1) = a * w := by dsimp [w]; field_simp [ha_pos.ne']
   have hw_sq : w ^ 2 = 2 + Real.sqrt 2 := by
-    have hl := tri_lawSin D.model (σ 0) (σ 1)
+    have hl := bj D.model (σ 0) (σ 1)
     rw [hM0, hM1, Real.sin_pi_div_four, hM_opp1] at hl
     have h1 : Real.sin (Real.pi / 8) * w = Real.sqrt 2 / 2 := by
       have : a * (Real.sin (Real.pi / 8) * w - Real.sqrt 2 / 2) = 0 := by linarith
@@ -9149,7 +9149,7 @@ lemma kill_8_125_224 {p : ℕ} (hp : p.Prime) (hp3 : 3 < p) (D : CongruentDissec
       linear_combination 4 * h2 + 2 * hs2_sq
     linarith [(mul_eq_zero.mp h3).resolve_left hden]
   have hM_opp2 : D.model.oppLen (σ 2) = a * (Real.sqrt 2 + 1) := by
-    have hl := tri_lawSin D.model (σ 0) (σ 2)
+    have hl := bj D.model (σ 0) (σ 2)
     rw [hM0, hM2, hs58] at hl
     have hcos_eq : Real.cos (Real.pi / 8) = Real.sin (Real.pi / 8) * (Real.sqrt 2 + 1) := by
       have h1 : Real.cos (Real.pi / 8) * (Real.cos (Real.pi / 8) - Real.sin (Real.pi / 8) * (Real.sqrt 2 + 1)) = 0 := by
@@ -9161,26 +9161,26 @@ lemma kill_8_125_224 {p : ℕ} (hp : p.Prime) (hp3 : 3 < p) (D : CongruentDissec
     have h1 : Real.sin (Real.pi / 8) * (D.model.oppLen (σ 2) - a * (Real.sqrt 2 + 1)) = 0 := by linarith
     linarith [(mul_eq_zero.mp h1).resolve_left hs8_pos.ne']
   have hMdet : |D.model.det| = a ^ 2 * ((2 + Real.sqrt 2) / 2) := by
-    have h := tri_det_perm D.model (perm021.trans σ)
-    have h0' : (perm021.trans σ) 0 = σ 0 := rfl
-    have h1' : (perm021.trans σ) 1 = σ 2 := rfl
-    have h2' : (perm021.trans σ) 2 = σ 1 := rfl
+    have h := cx D.model (oy.trans σ)
+    have h0' : (oy.trans σ) 0 = σ 0 := rfl
+    have h1' : (oy.trans σ) 1 = σ 2 := rfl
+    have h2' : (oy.trans σ) 2 = σ 1 := rfl
     rw [h0', h1', h2', hM_opp2, hM1, Real.sin_pi_div_four] at h
     linear_combination h + (a ^ 2 / 2) * hs2_sq
   set X := D.target.oppLen (τ 0)
   have hT_opp1 : D.target.oppLen (τ 1) = X := by
-    have h := tri_lawSin D.target (τ 0) (τ 1); rw [hT0, hT1, Real.sin_pi_div_four] at h
+    have h := bj D.target (τ 0) (τ 1); rw [hT0, hT1, Real.sin_pi_div_four] at h
     have h1 : Real.sqrt 2 * (D.target.oppLen (τ 1) - X) = 0 := by linarith
     linarith [(mul_eq_zero.mp h1).resolve_left hs2_pos.ne']
   have hTdet : |D.target.det| = X ^ 2 := by
-    have h := tri_det_perm D.target τ; rw [hT_opp1, hT2, Real.sin_pi_div_two] at h; linarith
-  have harea := Erdos634.Geometry.Row3.RP.abs_det_target D
+    have h := cx D.target τ; rw [hT_opp1, hT2, Real.sin_pi_div_two] at h; linarith
+  have harea := Erdos634.Geometry.Row3.RP.dr D
   rw [hTdet, hMdet] at harea
   set Y : ℝ := X / a
   have h2Y2 : 2 * Y ^ 2 = (p : ℝ) * (2 + Real.sqrt 2) := by
     have ha2 : a ^ 2 ≠ 0 := pow_ne_zero 2 ha_pos.ne'
     dsimp [Y]; rw [div_pow]; field_simp [ha2]; linarith
-  obtain ⟨P, Q, S, hwalk⟩ := side_walk_3 D σ (τ 0)
+  obtain ⟨P, Q, S, hwalk⟩ := iy D σ (τ 0)
   rw [hM_opp1, hM_opp2] at hwalk
   set U : ℤ := (P : ℤ) + (S : ℤ)
   set V : ℤ := (S : ℤ)
@@ -9203,18 +9203,18 @@ lemma kill_8_125_224 {p : ℕ} (hp : p.Prime) (hp3 : 3 < p) (D : CongruentDissec
             congrArg (fun z : ℝ => z ^ 2) hlin
       _ = (((-4 * W * U : ℤ) : ℝ) + ((-4 * W * V : ℤ) : ℝ) * Real.sqrt 2) ^ 2 * w ^ 2 := mul_pow _ _ 2
       _ = _ := by rw [hw_sq]
-  obtain ⟨hwu, hwv⟩ := not_sq_mul_2_add_s2 hsq
+  obtain ⟨hwu, hwv⟩ := aae hsq
   by_cases hW0 : W = 0
   · rw [hW0] at h2Y2
     have h1 : (((2 * (U ^ 2 + 2 * V ^ 2 - (p : ℤ)) : ℤ) : ℝ)) =
         ((((p : ℤ) - 4 * U * V : ℤ) : ℝ)) * Real.sqrt 2 := by
       simp only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_pow, Int.cast_ofNat, Int.cast_natCast]
       linear_combination h2Y2 - 2 * (V : ℝ) ^ 2 * hs2_sq
-    obtain ⟨e1, e2⟩ := sqrt2_indep h1
+    obtain ⟨e1, e2⟩ := adz h1
     have hV0 : V = 0 := by
       by_contra hVne
       have hsq2 : (U - 2 * V) ^ 2 = (2 * 1 : ℤ) * V ^ 2 := by nlinarith only [e1, e2]
-      exact sq_ne_prime_mul_sq Nat.prime_two (by decide) hVne hsq2
+      exact ay Nat.prime_two (by decide) hVne hsq2
     rw [hV0] at e2; omega
   · have hU0 : U = 0 := (mul_eq_zero.mp (by linarith : (-4 * W) * U = 0)).resolve_left (by omega)
     have hV0 : V = 0 := (mul_eq_zero.mp (by linarith : (-4 * W) * V = 0)).resolve_left (by omega)
@@ -9231,7 +9231,7 @@ lemma kill_8_125_224 {p : ℕ} (hp : p.Prime) (hp3 : 3 < p) (D : CongruentDissec
     rcases hp.eq_one_or_self_of_dvd 2 h2dvd with h | h <;> omega
 
 /-- Kills (10, (1,2,7), (1,1,8)). -/
-lemma kill_10_127_118 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm (Fin 3))
+lemma aem {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm (Fin 3))
     (hM0 : D.model.angleAt (σ 0) = Real.pi / 10)
     (hM1 : D.model.angleAt (σ 1) = Real.pi / 5)
     (hM2 : D.model.angleAt (σ 2) = 7 * Real.pi / 10)
@@ -9257,17 +9257,17 @@ lemma kill_10_127_118 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
   have hs5_pos : 0 < Real.sin (Real.pi / 5) :=
     Real.sin_pos_of_pos_of_lt_pi (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])
   set a := D.model.oppLen (σ 0)
-  have ha_pos : 0 < a := Erdos634.Geometry.Row3.RP.oppLen_pos D.model (σ 0)
+  have ha_pos : 0 < a := Erdos634.Geometry.Row3.RP.gv D.model (σ 0)
   set w : ℝ := D.model.oppLen (σ 1) / a
   have hM_opp1 : D.model.oppLen (σ 1) = a * w := by dsimp [w]; field_simp [ha_pos.ne']
   have hM_opp2 : D.model.oppLen (σ 2) = a * ((3 + Real.sqrt 5) / 2) := by
-    have hl := tri_lawSin D.model (σ 0) (σ 2); rw [hM0, hM2, hs10, hs710] at hl
+    have hl := bj D.model (σ 0) (σ 2); rw [hM0, hM2, hs10, hs710] at hl
     have h1 : (Real.sqrt 5 - 1) * (D.model.oppLen (σ 2) - a * ((3 + Real.sqrt 5) / 2)) = 0 := by
       linear_combination 4 * hl - (a / 2) * hs5_sq
     have hne : Real.sqrt 5 - 1 ≠ 0 := by linarith [hs10, hs10_pos]
     linarith [(mul_eq_zero.mp h1).resolve_left hne]
   have hw_sq : 2 * w ^ 2 = 5 + Real.sqrt 5 := by
-    have hl := tri_lawSin D.model (σ 0) (σ 1); rw [hM0, hM1, hM_opp1] at hl
+    have hl := bj D.model (σ 0) (σ 1); rw [hM0, hM1, hM_opp1] at hl
     have h1 : Real.sin (Real.pi / 10) * w = Real.sin (Real.pi / 5) := by
       have : a * (Real.sin (Real.pi / 10) * w - Real.sin (Real.pi / 5)) = 0 := by linarith
       linarith [(mul_eq_zero.mp this).resolve_left ha_pos.ne']
@@ -9278,26 +9278,26 @@ lemma kill_10_127_118 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
     have hne : 3 - Real.sqrt 5 ≠ 0 := by nlinarith [hs5_sq]
     linarith [(mul_eq_zero.mp h3).resolve_left hne]
   have hMdet : |D.model.det| = a ^ 2 * ((3 + Real.sqrt 5) / 2) * Real.sin (Real.pi / 5) := by
-    have h := tri_det_perm D.model (perm021.trans σ)
-    have h0' : (perm021.trans σ) 0 = σ 0 := rfl
-    have h1' : (perm021.trans σ) 1 = σ 2 := rfl
-    have h2' : (perm021.trans σ) 2 = σ 1 := rfl
+    have h := cx D.model (oy.trans σ)
+    have h0' : (oy.trans σ) 0 = σ 0 := rfl
+    have h1' : (oy.trans σ) 1 = σ 2 := rfl
+    have h2' : (oy.trans σ) 2 = σ 1 := rfl
     rw [h0', h1', h2', hM_opp2, hM1] at h; linarith
   set X := D.target.oppLen (τ 0)
   have hT_opp1 : D.target.oppLen (τ 1) = X := by
-    have h := tri_lawSin D.target (τ 0) (τ 1); rw [hT0, hT1] at h
+    have h := bj D.target (τ 0) (τ 1); rw [hT0, hT1] at h
     have h1 : Real.sin (Real.pi / 10) * (D.target.oppLen (τ 1) - X) = 0 := by linarith
     linarith [(mul_eq_zero.mp h1).resolve_left hs10_pos.ne']
   have hT_opp2 : D.target.oppLen (τ 2) = X * w := by
-    have h1 := tri_lawSin D.target (τ 0) (τ 2)
-    have h2 := tri_lawSin D.model (σ 0) (σ 1)
+    have h1 := bj D.target (τ 0) (τ 2)
+    have h2 := bj D.model (σ 0) (σ 1)
     rw [hT0, hT2, hs45] at h1; rw [hM0, hM1, hM_opp1] at h2
     have h3 : a * Real.sin (Real.pi / 10) * (D.target.oppLen (τ 2) - X * w) = 0 := by
       linear_combination a * h1 - X * h2
     linarith [(mul_eq_zero.mp h3).resolve_left (mul_pos ha_pos hs10_pos).ne']
   have hTdet : |D.target.det| = X ^ 2 * Real.sin (Real.pi / 5) := by
-    have h := tri_det_perm D.target τ; rw [hT_opp1, hT2, hs45] at h; linarith
-  have harea := Erdos634.Geometry.Row3.RP.abs_det_target D
+    have h := cx D.target τ; rw [hT_opp1, hT2, hs45] at h; linarith
+  have harea := Erdos634.Geometry.Row3.RP.dr D
   rw [hTdet, hMdet] at harea
   set Y : ℝ := X / a
   have h2Y2 : 2 * Y ^ 2 = (p : ℝ) * (3 + Real.sqrt 5) := by
@@ -9307,7 +9307,7 @@ lemma kill_10_127_118 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
       linarith [(mul_eq_zero.mp h1).resolve_left hs5_pos.ne']
     have ha2 : a ^ 2 ≠ 0 := pow_ne_zero 2 ha_pos.ne'
     dsimp [Y]; rw [div_pow]; field_simp [ha2]; linarith
-  obtain ⟨P, Q, S, hwalk⟩ := side_walk_3 D σ (τ 0)
+  obtain ⟨P, Q, S, hwalk⟩ := iy D σ (τ 0)
   rw [hM_opp1, hM_opp2] at hwalk
   set U : ℤ := 2 * (P : ℤ) + 3 * (S : ℤ)
   set V : ℤ := (S : ℤ)
@@ -9331,7 +9331,7 @@ lemma kill_10_127_118 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
             congrArg (fun z : ℝ => 2 * z ^ 2) hlin
       _ = (((-4 * W * U : ℤ) : ℝ) + ((-4 * W * V : ℤ) : ℝ) * Real.sqrt 5) ^ 2 * (2 * w ^ 2) := by ring
       _ = _ := by rw [hw_sq]
-  obtain ⟨hwu, hwv⟩ := not_sq_mul_5_add_s5 hsq
+  obtain ⟨hwu, hwv⟩ := nh hsq
   have hp_pos : (0 : ℤ) < (p : ℤ) := by exact_mod_cast D.toDissection.pos
   by_cases hW0 : W = 0
   · rw [hW0] at h4Y2
@@ -9339,7 +9339,7 @@ lemma kill_10_127_118 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
         (((4 * (p : ℤ) - 4 * U * V : ℤ) : ℝ)) * Real.sqrt 5 := by
       simp only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_pow, Int.cast_ofNat, Int.cast_natCast]
       linear_combination h4Y2 - 2 * (V : ℝ) ^ 2 * hs5_sq
-    obtain ⟨e1, e2⟩ := sqrt5_indep h1
+    obtain ⟨e1, e2⟩ := jy h1
     have hPS : (P : ℤ) = (S : ℤ) := by
       have hU' : U = 2 * (P : ℤ) + 3 * (S : ℤ) := rfl
       have hV' : V = (S : ℤ) := rfl
@@ -9353,7 +9353,7 @@ lemma kill_10_127_118 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
       have hnnP : (0 : ℤ) ≤ (P : ℤ) := Int.natCast_nonneg P
       nlinarith only [e2, hU', hV', hPS, hp_pos, hnnP]
     -- Now walk the base Z = X * w = P * (a + c) * w = P * ((5 + √5)/2) * a * w!
-    obtain ⟨P', Q', S', hwalkZ⟩ := side_walk_3 D σ (τ 2)
+    obtain ⟨P', Q', S', hwalkZ⟩ := iy D σ (τ 2)
     rw [hM_opp1, hM_opp2, hT_opp2] at hwalkZ
     have hQ0 : W = 0 → Q = 0 := fun h => by dsimp [W] at h; omega
     have hX_P : X = (P : ℝ) * a * ((5 + Real.sqrt 5) / 2) := by
@@ -9374,7 +9374,7 @@ lemma kill_10_127_118 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
               congrArg (fun z : ℝ => 2 * z ^ 2) hZ_lin
         _ = ((((5 * (P : ℤ) - 2 * (Q' : ℤ) : ℤ) : ℝ) + ((P : ℤ) : ℝ) * Real.sqrt 5)) ^ 2 * (2 * w ^ 2) := by ring
         _ = _ := by rw [hw_sq]
-    obtain ⟨-, hP0⟩ := not_sq_mul_5_add_s5 hZsq
+    obtain ⟨-, hP0⟩ := nh hZsq
     omega
   · have hU0 : U = 0 := (mul_eq_zero.mp (by linarith : (-4 * W) * U = 0)).resolve_left (by omega)
     have hV0 : V = 0 := (mul_eq_zero.mp (by linarith : (-4 * W) * V = 0)).resolve_left (by omega)
@@ -9382,11 +9382,11 @@ lemma kill_10_127_118 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
     have h1 : (((5 * W ^ 2 - 12 * (p : ℤ) : ℤ) : ℝ)) = (((4 * (p : ℤ) - W ^ 2 : ℤ) : ℝ)) * Real.sqrt 5 := by
       simp only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_pow, Int.cast_ofNat, Int.cast_natCast]
       linear_combination h4Y2 - (W : ℝ) ^ 2 * hw_sq
-    obtain ⟨e1, e2⟩ := sqrt5_indep h1
+    obtain ⟨e1, e2⟩ := jy h1
     omega
 
 /-- Kills (10, (1,3,6), (3,3,4)). -/
-lemma kill_10_136_334 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm (Fin 3))
+lemma ael {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm (Fin 3))
     (hM0 : D.model.angleAt (σ 0) = Real.pi / 10)
     (hM1 : D.model.angleAt (σ 1) = 3 * Real.pi / 10)
     (hM2 : D.model.angleAt (σ 2) = 3 * Real.pi / 5)
@@ -9417,9 +9417,9 @@ lemma kill_10_136_334 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
   have hs25_pos : 0 < Real.sin (2 * Real.pi / 5) :=
     Real.sin_pos_of_pos_of_lt_pi (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])
   set a := D.model.oppLen (σ 0)
-  have ha_pos : 0 < a := Erdos634.Geometry.Row3.RP.oppLen_pos D.model (σ 0)
+  have ha_pos : 0 < a := Erdos634.Geometry.Row3.RP.gv D.model (σ 0)
   have hM_opp1 : D.model.oppLen (σ 1) = a * ((3 + Real.sqrt 5) / 2) := by
-    have hl := tri_lawSin D.model (σ 0) (σ 1); rw [hM0, hM1, hs10, hs310] at hl
+    have hl := bj D.model (σ 0) (σ 1); rw [hM0, hM1, hs10, hs310] at hl
     have h1 : (Real.sqrt 5 - 1) * (D.model.oppLen (σ 1) - a * ((3 + Real.sqrt 5) / 2)) = 0 := by
       linear_combination 4 * hl - (a / 2) * hs5_sq
     have hne : Real.sqrt 5 - 1 ≠ 0 := by linarith [hs10, hs10_pos]
@@ -9427,7 +9427,7 @@ lemma kill_10_136_334 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
   set w : ℝ := D.model.oppLen (σ 2) / a
   have hM_opp2 : D.model.oppLen (σ 2) = a * w := by dsimp [w]; field_simp [ha_pos.ne']
   have hw_sq : w ^ 2 = 5 + 2 * Real.sqrt 5 := by
-    have hl := tri_lawSin D.model (σ 0) (σ 2); rw [hM0, hM2, hs35_eq, hM_opp2] at hl
+    have hl := bj D.model (σ 0) (σ 2); rw [hM0, hM2, hs35_eq, hM_opp2] at hl
     have h1 : Real.sin (Real.pi / 10) * w = Real.sin (2 * Real.pi / 5) := by
       have : a * (Real.sin (Real.pi / 10) * w - Real.sin (2 * Real.pi / 5)) = 0 := by linarith
       linarith [(mul_eq_zero.mp this).resolve_left ha_pos.ne']
@@ -9438,22 +9438,22 @@ lemma kill_10_136_334 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
     have hne : 3 - Real.sqrt 5 ≠ 0 := by nlinarith [hs5_sq]
     linarith [(mul_eq_zero.mp h3).resolve_left hne]
   have hMdet : |D.model.det| = a ^ 2 * ((3 + Real.sqrt 5) / 2) * Real.sin (2 * Real.pi / 5) := by
-    have h := tri_det_perm D.model σ; rw [hM_opp1, hM2, hs35_eq] at h; linarith
+    have h := cx D.model σ; rw [hM_opp1, hM2, hs35_eq] at h; linarith
   set X := D.target.oppLen (τ 0)
   have hT_opp1 : D.target.oppLen (τ 1) = X := by
-    have h := tri_lawSin D.target (τ 0) (τ 1); rw [hT0, hT1] at h
+    have h := bj D.target (τ 0) (τ 1); rw [hT0, hT1] at h
     have h1 : Real.sin (3 * Real.pi / 10) * (D.target.oppLen (τ 1) - X) = 0 := by linarith
     linarith [(mul_eq_zero.mp h1).resolve_left hs310_pos.ne']
   have hT_opp2 : D.target.oppLen (τ 2) * ((3 + Real.sqrt 5) / 2) = X * w := by
-    have h1 := tri_lawSin D.target (τ 0) (τ 2)
-    have h2 := tri_lawSin D.model (σ 1) (σ 2)
+    have h1 := bj D.target (τ 0) (τ 2)
+    have h2 := bj D.model (σ 1) (σ 2)
     rw [hT0, hT2] at h1; rw [hM1, hM2, hs35_eq, hM_opp1, hM_opp2] at h2
     have h3 : a * Real.sin (3 * Real.pi / 10) * (D.target.oppLen (τ 2) * ((3 + Real.sqrt 5) / 2) - X * w) = 0 := by
       linear_combination a * ((3 + Real.sqrt 5) / 2) * h1 - X * h2
     linarith [(mul_eq_zero.mp h3).resolve_left (mul_pos ha_pos hs310_pos).ne']
   have hTdet : |D.target.det| = X ^ 2 * Real.sin (2 * Real.pi / 5) := by
-    have h := tri_det_perm D.target τ; rw [hT_opp1, hT2] at h; linarith
-  have harea := Erdos634.Geometry.Row3.RP.abs_det_target D
+    have h := cx D.target τ; rw [hT_opp1, hT2] at h; linarith
+  have harea := Erdos634.Geometry.Row3.RP.dr D
   rw [hTdet, hMdet] at harea
   set Y : ℝ := X / a
   have h2Y2 : 2 * Y ^ 2 = (p : ℝ) * (3 + Real.sqrt 5) := by
@@ -9463,7 +9463,7 @@ lemma kill_10_136_334 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
       linarith [(mul_eq_zero.mp h1).resolve_left hs25_pos.ne']
     have ha2 : a ^ 2 ≠ 0 := pow_ne_zero 2 ha_pos.ne'
     dsimp [Y]; rw [div_pow]; field_simp [ha2]; linarith
-  obtain ⟨P, Q, S, hwalk⟩ := side_walk_3 D σ (τ 0)
+  obtain ⟨P, Q, S, hwalk⟩ := iy D σ (τ 0)
   rw [hM_opp1, hM_opp2] at hwalk
   set U : ℤ := 2 * (P : ℤ) + 3 * (Q : ℤ)
   set V : ℤ := (Q : ℤ)
@@ -9487,7 +9487,7 @@ lemma kill_10_136_334 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
             congrArg (fun z : ℝ => z ^ 2) hlin
       _ = (((-2 * W * U : ℤ) : ℝ) + ((-2 * W * V : ℤ) : ℝ) * Real.sqrt 5) ^ 2 * w ^ 2 := mul_pow _ _ 2
       _ = _ := by rw [hw_sq]
-  obtain ⟨hwu, hwv⟩ := not_sq_mul_5_add_2s5 hsq
+  obtain ⟨hwu, hwv⟩ := lx hsq
   have hp_pos : (0 : ℤ) < (p : ℤ) := by exact_mod_cast D.toDissection.pos
   by_cases hW0 : W = 0
   · rw [hW0] at h4Y2
@@ -9495,7 +9495,7 @@ lemma kill_10_136_334 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
         (((2 * (p : ℤ) - 2 * U * V : ℤ) : ℝ)) * Real.sqrt 5 := by
       simp only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_pow, Int.cast_ofNat, Int.cast_natCast]
       linear_combination h4Y2 - (V : ℝ) ^ 2 * hs5_sq
-    obtain ⟨e1, e2⟩ := sqrt5_indep h1
+    obtain ⟨e1, e2⟩ := jy h1
     have hPQ : (P : ℤ) = (Q : ℤ) := by
       have hU' : U = 2 * (P : ℤ) + 3 * (Q : ℤ) := rfl
       have hV' : V = (Q : ℤ) := rfl
@@ -9508,7 +9508,7 @@ lemma kill_10_136_334 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
       have hV' : V = (Q : ℤ) := rfl
       have hnnP : (0 : ℤ) ≤ (P : ℤ) := Int.natCast_nonneg P
       nlinarith only [e2, hU', hV', hPQ, hp_pos, hnnP]
-    obtain ⟨P', Q', S', hwalkZ⟩ := side_walk_3 D σ (τ 2)
+    obtain ⟨P', Q', S', hwalkZ⟩ := iy D σ (τ 2)
     rw [hM_opp1, hM_opp2] at hwalkZ
     have hS0 : S = 0 := by dsimp [W] at hW0; omega
     have hX_P : X = (P : ℝ) * a * ((5 + Real.sqrt 5) / 2) := by
@@ -9537,7 +9537,7 @@ lemma kill_10_136_334 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
               congrArg (fun z : ℝ => z ^ 2) hZ_lin
         _ = ((((5 * (P : ℤ) - 2 * (S' : ℤ) : ℤ) : ℝ) + ((-(P : ℤ) : ℤ) : ℝ) * Real.sqrt 5)) ^ 2 * w ^ 2 := mul_pow _ _ 2
         _ = _ := by rw [hw_sq]
-    obtain ⟨-, hP0⟩ := not_sq_mul_5_add_2s5 hZsq
+    obtain ⟨-, hP0⟩ := lx hZsq
     omega
   · have hU0 : U = 0 := (mul_eq_zero.mp (by linarith : (-2 * W) * U = 0)).resolve_left (by omega)
     have hV0 : V = 0 := (mul_eq_zero.mp (by linarith : (-2 * W) * V = 0)).resolve_left (by omega)
@@ -9545,13 +9545,13 @@ lemma kill_10_136_334 {p : ℕ} (D : CongruentDissection p) (σ τ : Equiv.Perm 
     have h1 : (((5 * W ^ 2 - 6 * (p : ℤ) : ℤ) : ℝ)) = (((2 * (p : ℤ) - 2 * W ^ 2 : ℤ) : ℝ)) * Real.sqrt 5 := by
       simp only [Int.cast_add, Int.cast_sub, Int.cast_mul, Int.cast_neg, Int.cast_pow, Int.cast_ofNat, Int.cast_natCast]
       linear_combination h4Y2 - (W : ℝ) ^ 2 * hw_sq
-    obtain ⟨e1, e2⟩ := sqrt5_indep h1
+    obtain ⟨e1, e2⟩ := jy h1
     omega
 
-lemma excTile_of_all {n : ℕ} {ks : List ℕ} {exc : List (ℕ × ℕ × ℕ)}
-    (hall : exc.all (fun t => OMA.E634Exc10Comp.excTileKilledGeneral n ks t.1 t.2.1 t.2.2) = true)
+lemma cv {n : ℕ} {ks : List ℕ} {exc : List (ℕ × ℕ × ℕ)}
+    (hall : exc.all (fun t => OMA.E634Exc10Comp.aq n ks t.1 t.2.1 t.2.2) = true)
     {a0 a1 a2 : ℕ} (hmem : (a0, a1, a2) ∈ exc) :
-    OMA.E634Exc10Comp.excTileKilledGeneral n ks a0 a1 a2 = true :=
+    OMA.E634Exc10Comp.aq n ks a0 a1 a2 = true :=
   List.all_eq_true.mp hall (a0, a1, a2) hmem
 
 end OMA.E634Exc10
@@ -9563,28 +9563,28 @@ theorem OMA.solution : OMA.R_erdos_634_R1_H2_R1_H2_R1.H4 := by
   have hn : 0 < n := by
     rw [Fin.sum_univ_three] at hsum; have := ha0 0; have := ha0 1; have := ha0 2; omega
   have ha' : ∀ k, D.model.angleAt k = (a k : ℕ) * Real.pi / n := fun k => by
-    rw [OMA.E634S.model_angleAt T Ts hc hd hu t k, ← hB k, hBa k]
-  obtain ⟨idx, hidx⟩ := Erdos634.KConj.exists_idx D a ha'
-  obtain ⟨hf, hKK⟩ := Erdos634.KConj.lemmaK D hn a ha' idx hidx
+    rw [OMA.E634S.agk T Ts hc hd hu t k, ← hB k, hBa k]
+  obtain ⟨idx, hidx⟩ := Erdos634.KConj.ajr D a ha'
+  obtain ⟨hf, hKK⟩ := Erdos634.KConj.apa D hn a ha' idx hidx
   set f := Erdos634.KConj.fig D idx
   set u := Erdos634.LemmaKStar.uu a f
-  have hsu := Erdos634.CaseA.R0c.sum_of_angles hn hf
+  have hsu := Erdos634.CaseA.R0c.agx hn hf
   have ha1 : ∀ i, 1 ≤ a i := fun i => ha0 i
   have hu1 : ∀ j, 1 ≤ u j := fun j =>
-    (Erdos634.Geometry.CaseA.LemmaV.nat_bounds hn (hf j)
-      (Erdos634.Geometry.CaseA.LemmaV.angle_pos _ j)
-      (Erdos634.Geometry.CaseA.LemmaV.angle_lt_pi _ j)).1
+    (Erdos634.Geometry.CaseA.LemmaV.lb hn (hf j)
+      (Erdos634.Geometry.CaseA.LemmaV.jm _ j)
+      (Erdos634.Geometry.CaseA.LemmaV.fc _ j)).1
   have hfne : ∀ j, f j ≠ 0 := by
     intro j h; have := hu1 j; rw [show u j = Erdos634.LemmaKStar.uu a f j from rfl,
       Erdos634.LemmaKStar.uu, h] at this; simp at this
   have hA_eq : ∀ k, A k = (u k : ℝ) * Real.pi / n := fun k => by
-    rw [hA k, ← OMA.E634S.target_angleAt T Ts hc hd hu t k, hf k]
+    rw [hA k, ← OMA.E634S.afe T Ts hc hd hu t k, hf k]
   have hfinish_sim : (∃ σ : Equiv.Perm (Fin 3), ∀ k : Fin 3, u k = a (σ k)) →
       ∃ σ : Equiv.Perm (Fin 3), A = B ∘ σ := by
     rintro ⟨σ, hσ⟩; refine ⟨σ, funext fun k => ?_⟩
     simp only [Function.comp_apply, hA_eq k, hBa (σ k), hσ k]
-  obtain ⟨σ, hσ01, hσ12⟩ := OMA.E634Exc10.exists_sort3_perm a
-  obtain ⟨τ, hτ01, hτ12⟩ := OMA.E634Exc10.exists_sort3_perm u
+  obtain ⟨σ, hσ01, hσ12⟩ := OMA.E634Exc10.qq a
+  obtain ⟨τ, hτ01, hτ12⟩ := OMA.E634Exc10.qq u
   set aS : Fin 3 → ℕ := a ∘ σ
   set fS : Fin 3 → Fin 3 → ℕ := fun j i => f (τ j) (σ i)
   have huS_eq : ∀ j, Erdos634.LemmaKStar.uu aS fS j = u (τ j) := fun j => by
@@ -9594,7 +9594,7 @@ theorem OMA.solution : OMA.R_erdos_634_R1_H2_R1_H2_R1.H4 := by
   have huS_sum : Erdos634.LemmaKStar.uu aS fS 0 + Erdos634.LemmaKStar.uu aS fS 1 +
       Erdos634.LemmaKStar.uu aS fS 2 = n := by
     simp only [huS_eq]; have h := Equiv.sum_comp τ u; rw [hsu, Fin.sum_univ_three] at h; exact h
-  have haS_gcd : Nat.gcd (aS 0) (Nat.gcd (aS 1) (aS 2)) = 1 := OMA.E634Exc10.gcd3_perm a σ hg
+  have haS_gcd : Nat.gcd (aS 0) (Nat.gcd (aS 1) (aS 2)) = 1 := OMA.E634Exc10.akv a σ hg
   have haS1 : ∀ i, 1 ≤ aS i := fun i => ha1 (σ i)
   have huS0 : 1 ≤ Erdos634.LemmaKStar.uu aS fS 0 := by rw [huS_eq 0]; exact hu1 (τ 0)
   have huS01 : Erdos634.LemmaKStar.uu aS fS 0 ≤ Erdos634.LemmaKStar.uu aS fS 1 := by
@@ -9611,10 +9611,10 @@ theorem OMA.solution : OMA.R_erdos_634_R1_H2_R1_H2_R1.H4 := by
     obtain ⟨hk1, hk2⟩ := hKK k hkZ
     have hsT_eq : Erdos634.LemmaKStar.sT n aS k = Erdos634.LemmaKStar.sT n a k :=
       Equiv.sum_comp σ (fun i => Erdos634.LemmaKStar.yv n a k i)
-    have hsABC_eq : Erdos634.LemmaKStar.sABC n aS fS k = Erdos634.LemmaKStar.sABC n a f k := by
+    have hsABC_eq : Erdos634.LemmaKStar.afm n aS fS k = Erdos634.LemmaKStar.afm n a f k := by
       have hxv : ∀ j, Erdos634.LemmaKStar.xv n aS fS k j = Erdos634.LemmaKStar.xv n a f k (τ j) := by
         intro j; unfold Erdos634.LemmaKStar.xv; rw [huS_eq j]
-      unfold Erdos634.LemmaKStar.sABC; simp only [hxv]
+      unfold Erdos634.LemmaKStar.afm; simp only [hxv]
       exact Equiv.sum_comp τ (fun j => Erdos634.LemmaKStar.xv n a f k j)
     constructor
     · unfold Erdos634.LemmaKStar.K1 at hk1 ⊢; rw [hsT_eq, hsABC_eq]; exact hk1
@@ -9628,20 +9628,20 @@ theorem OMA.solution : OMA.R_erdos_634_R1_H2_R1_H2_R1.H4 := by
       exact Equiv.sum_comp σ (fun i => (f (τ j) i : ℚ) * Erdos634.LemmaKStar.xp n a k i)
   -- Helper: close goal from Condition S certificate.
   have hgoal_of_S : ∀ (ks : List ℕ), (∀ k ∈ ks, k.Coprime n) →
-      OMA.E634Exc10Comp.hasSCert n ks (aS 0) (aS 1) (aS 2) = true →
+      OMA.E634Exc10Comp.yh n ks (aS 0) (aS 1) (aS 2) = true →
       (∃ ρ : Equiv.Perm (Fin 3), A = B ∘ ρ) ∨
       (∃ k l : Fin 3, l ≠ k ∧ B k = Real.pi / 2 ∧ ∃ i j : Fin 3, i ≠ j ∧ A i = B l ∧ A j = B l) := by
     intro ks hks hcert
     have hn3 : 3 ≤ n := by have := haS1 0; have := haS1 1; have := haS1 2; omega
-    have hev_rel : Erdos634.LemmaKStar.ev f ∈ Erdos634.LemmaS.relSpace n a :=
-      Erdos634.LemmaKStar.lemmaKStar_toRel hn3 ha1 hsum hfne hsu hKK
-    have hev_trivS : (Erdos634.LemmaKStar.ev f) ∘ σ ∈ Erdos634.LemmaS.trivSpace n aS :=
-      OMA.E634Exc10.hasSCert_sound hn ks hks aS _ (OMA.E634Exc10.relSpace_comp σ hev_rel) hcert
-    have hev_triv : Erdos634.LemmaKStar.ev f ∈ Erdos634.LemmaS.trivSpace n a := by
-      have h := OMA.E634Exc10.mem_trivSpace_of_comp σ hev_trivS
+    have hev_rel : Erdos634.LemmaKStar.ev f ∈ Erdos634.LemmaS.jr n a :=
+      Erdos634.LemmaKStar.ux hn3 ha1 hsum hfne hsu hKK
+    have hev_trivS : (Erdos634.LemmaKStar.ev f) ∘ σ ∈ Erdos634.LemmaS.dw n aS :=
+      OMA.E634Exc10.afi hn ks hks aS _ (OMA.E634Exc10.agl σ hev_rel) hcert
+    have hev_triv : Erdos634.LemmaKStar.ev f ∈ Erdos634.LemmaS.dw n a := by
+      have h := OMA.E634Exc10.xd σ hev_trivS
       convert h using 1; funext i; simp
-    rcases Erdos634.LemmaF.lemmaF_all ha1 hsum hfne hsu hev_triv with hsim | ⟨k, l, hk2, hlk, j₁, j₂, hj, h1, h2⟩
-    · exact Or.inl (hfinish_sim (Erdos634.CaseA.R0c.perm_of_counts u a hsim))
+    rcases Erdos634.LemmaF.afp ha1 hsum hfne hsu hev_triv with hsim | ⟨k, l, hk2, hlk, j₁, j₂, hj, h1, h2⟩
+    · exact Or.inl (hfinish_sim (Erdos634.CaseA.R0c.agi u a hsim))
     · right
       have hBk : B k = Real.pi / 2 := by
         rw [hBa k]; have : (2 * a k : ℝ) = n := by exact_mod_cast hk2
@@ -9650,9 +9650,9 @@ theorem OMA.solution : OMA.R_erdos_634_R1_H2_R1_H2_R1.H4 := by
       exact ⟨k, l, hlk, hBk, j₁, j₂, hj,
         by rw [hA_eq j₁, hBa l]; exact congrArg (fun x : ℕ => (x : ℝ) * Real.pi / (n : ℝ)) h1,
         by rw [hA_eq j₂, hBa l]; exact congrArg (fun x : ℕ => (x : ℝ) * Real.pi / (n : ℝ)) h2⟩
-  -- Helper: close goal from excTileKilledGeneral!
+  -- Helper: close goal from aq!
   have hgoal_of_exc : ∀ (ks : List ℕ), (∀ k ∈ ks, k.Coprime n) →
-      OMA.E634Exc10Comp.excTileKilledGeneral n ks (aS 0) (aS 1) (aS 2) = true →
+      OMA.E634Exc10Comp.aq n ks (aS 0) (aS 1) (aS 2) = true →
       (∃ ρ : Equiv.Perm (Fin 3), A = B ∘ ρ) ∨
       (∃ k l : Fin 3, l ≠ k ∧ B k = Real.pi / 2 ∧ ∃ i j : Fin 3, i ≠ j ∧ A i = B l ∧ A j = B l) ∨
       ((∀ k, A k = Real.pi / 3) ∧ ∃ ρ : Equiv.Perm (Fin 3),
@@ -9663,7 +9663,7 @@ theorem OMA.solution : OMA.R_erdos_634_R1_H2_R1_H2_R1.H4 := by
     intro ks hks htile
     have hK' : ∀ k ∈ ks, Erdos634.LemmaKStar.K1 n aS fS k ∧ Erdos634.LemmaKStar.K2 n aS fS k :=
       fun k hk => hKS k (hks k hk)
-    rcases OMA.E634Exc10.excTileKilledGeneral_sound D hn ks σ τ aS fS haS1 huS0 huS01 huS12 huS_sum
+    rcases OMA.E634Exc10.px D hn ks σ τ aS fS haS1 huS0 huS01 huS12 huS_sum
         hM_ang hT_ang hK' htile with ⟨e0, e1, e2⟩ | hrr | haeq | hsp
     · left; apply hfinish_sim
       refine ⟨τ.symm.trans σ, fun k => ?_⟩
@@ -9674,7 +9674,7 @@ theorem OMA.solution : OMA.R_erdos_634_R1_H2_R1_H2_R1.H4 := by
       · exact (huS_eq 1).symm.trans e1
       · exact (huS_eq 2).symm.trans e2
     · right; left
-      unfold OMA.E634Exc10Comp.isRightRowB at hrr
+      unfold OMA.E634Exc10Comp.yg at hrr
       simp only [Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq] at hrr
       obtain ⟨hrt, hcases⟩ := hrr
       have hBk : B (σ 2) = Real.pi / 2 := by
@@ -9692,7 +9692,7 @@ theorem OMA.solution : OMA.R_erdos_634_R1_H2_R1_H2_R1.H4 := by
       · exact ⟨σ 2, σ 1, σ.injective.ne (by decide), hBk, τ 1, τ 2, τ.injective.ne (by decide),
           by rw [hA_eq, ← huS_eq 1, e0, hBa]; rfl, by rw [hA_eq, ← huS_eq 2, e1, hBa]; rfl⟩
     · right; right
-      unfold OMA.E634Exc10Comp.isAllowedEqB at haeq
+      unfold OMA.E634Exc10Comp.vx at haeq
       simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at haeq
       have hEqOf : ∀ c : ℕ, 3 * c = n →
           Erdos634.LemmaKStar.uu aS fS 0 = c → Erdos634.LemmaKStar.uu aS fS 1 = c →
@@ -9734,7 +9734,7 @@ theorem OMA.solution : OMA.R_erdos_634_R1_H2_R1_H2_R1.H4 := by
         · change (aS 1 : ℝ) * Real.pi / (30 : ℕ) = Real.pi / 3; rw [e1]; push_cast; ring
         · change (aS 2 : ℝ) * Real.pi / (30 : ℕ) = 13 * Real.pi / 30; rw [e2]; push_cast; ring
     · exfalso
-      unfold OMA.E634Exc10Comp.isSpecial9B at hsp
+      unfold OMA.E634Exc10Comp.ye at hsp
       simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hsp
       rcases hsp with ((((((((⟨⟨⟨⟨⟨⟨hn', e0⟩, e1⟩, e2⟩, u0⟩, u1⟩, u2⟩ |
                              ⟨⟨⟨⟨⟨⟨hn', e0⟩, e1⟩, e2⟩, u0⟩, u1⟩, u2⟩) |
@@ -9746,76 +9746,76 @@ theorem OMA.solution : OMA.R_erdos_634_R1_H2_R1_H2_R1.H4 := by
                              ⟨⟨⟨⟨⟨⟨hn', e0⟩, e1⟩, e2⟩, u0⟩, u1⟩, u2⟩) |
                              ⟨⟨⟨⟨⟨⟨hn', e0⟩, e1⟩, e2⟩, u0⟩, u1⟩, u2⟩)
       · -- (6, (1,1,4), (1,2,3))
-        exact OMA.E634Exc10.kill_6_114_123 D σ τ
+        exact OMA.E634Exc10.afh D σ τ
           (by rw [hM_ang 0, e0, hn']; push_cast; ring) (by rw [hM_ang 1, e1, hn']; push_cast; ring)
           (by rw [hM_ang 2, e2, hn']; push_cast; ring) (by rw [hT_ang 0, u0, hn']; push_cast; ring)
           (by rw [hT_ang 1, u1, hn']; push_cast; ring) (by rw [hT_ang 2, u2, hn']; push_cast; ring)
       · -- (8, (1,2,5), (2,2,4))
-        exact OMA.E634Exc10.kill_8_125_224 hp hp3 D σ τ
+        exact OMA.E634Exc10.afg hp hp3 D σ τ
           (by rw [hM_ang 0, e0, hn']; push_cast; ring) (by rw [hM_ang 1, e1, hn']; push_cast; ring)
           (by rw [hM_ang 2, e2, hn']; push_cast; ring) (by rw [hT_ang 0, u0, hn']; push_cast; ring)
           (by rw [hT_ang 1, u1, hn']; push_cast; ring) (by rw [hT_ang 2, u2, hn']; push_cast; ring)
       · -- (10, (1,2,7), (1,1,8))
-        exact OMA.E634Exc10.kill_10_127_118 D σ τ
+        exact OMA.E634Exc10.aem D σ τ
           (by rw [hM_ang 0, e0, hn']; push_cast; ring) (by rw [hM_ang 1, e1, hn']; push_cast; ring)
           (by rw [hM_ang 2, e2, hn']; push_cast; ring) (by rw [hT_ang 0, u0, hn']; push_cast; ring)
           (by rw [hT_ang 1, u1, hn']; push_cast; ring) (by rw [hT_ang 2, u2, hn']; push_cast; ring)
       · -- (10, (1,3,6), (3,3,4))
-        exact OMA.E634Exc10.kill_10_136_334 D σ τ
+        exact OMA.E634Exc10.ael D σ τ
           (by rw [hM_ang 0, e0, hn']; push_cast; ring) (by rw [hM_ang 1, e1, hn']; push_cast; ring)
           (by rw [hM_ang 2, e2, hn']; push_cast; ring) (by rw [hT_ang 0, u0, hn']; push_cast; ring)
           (by rw [hT_ang 1, u1, hn']; push_cast; ring) (by rw [hT_ang 2, u2, hn']; push_cast; ring)
-      · -- (12, (1,3,8), (3,3,6)) -> s = -1, permute (1,3,8) as (3,8,1) via perm120.trans σ
-        have hM45 : Real.sin (D.model.angleAt ((OMA.E634Exc10.perm120.trans σ) 0)) = Real.sqrt 2 / 2 := by
+      · -- (12, (1,3,8), (3,3,6)) -> s = -1, permute (1,3,8) as (3,8,1) via abz.trans σ
+        have hM45 : Real.sin (D.model.angleAt ((OMA.E634Exc10.abz.trans σ) 0)) = Real.sqrt 2 / 2 := by
           change Real.sin (D.model.angleAt (σ 1)) = _
           rw [hM_ang 1, e1, hn', show ((3 : ℕ) : ℝ) * Real.pi / (12 : ℕ) = Real.pi / 4 by push_cast; ring,
             Real.sin_pi_div_four]
-        have hM60 : Real.sin (D.model.angleAt ((OMA.E634Exc10.perm120.trans σ) 1)) = Real.sqrt 3 / 2 := by
+        have hM60 : Real.sin (D.model.angleAt ((OMA.E634Exc10.abz.trans σ) 1)) = Real.sqrt 3 / 2 := by
           change Real.sin (D.model.angleAt (σ 2)) = _
           rw [hM_ang 2, e2, hn', show ((8 : ℕ) : ℝ) * Real.pi / (12 : ℕ) = Real.pi - Real.pi / 3 by push_cast; ring,
             Real.sin_pi_sub, Real.sin_pi_div_three]
-        have hM15 : Real.sin (D.model.angleAt ((OMA.E634Exc10.perm120.trans σ) 2)) =
+        have hM15 : Real.sin (D.model.angleAt ((OMA.E634Exc10.abz.trans σ) 2)) =
             (Real.sqrt 3 + ((-1 : ℤ) : ℝ)) * Real.sqrt 2 / 4 := by
           change Real.sin (D.model.angleAt (σ 0)) = _
           rw [hM_ang 0, e0, hn', show ((1 : ℕ) : ℝ) * Real.pi / (12 : ℕ) = Real.pi / 4 - Real.pi / 6 by push_cast; ring,
             Real.sin_sub, Real.sin_pi_div_four, Real.cos_pi_div_six, Real.cos_pi_div_four, Real.sin_pi_div_six]
           push_cast; ring
-        exact OMA.E634Exc10.kill_12_s345_138 D (OMA.E634Exc10.perm120.trans σ) τ (-1) (Or.inr rfl)
+        exact OMA.E634Exc10.uq D (OMA.E634Exc10.abz.trans σ) τ (-1) (Or.inr rfl)
           hM45 hM60 hM15
           (by rw [hT_ang 0, u0, hn']; push_cast; ring) (by rw [hT_ang 1, u1, hn']; push_cast; ring)
           (by rw [hT_ang 2, u2, hn']; push_cast; ring)
       · -- (12, (2,3,7), (2,2,8)) -> k_area = 2
         have hTdet : |D.target.det| * (2 : ℕ) = D.target.oppLen (τ 0) ^ 2 * Real.sqrt 3 := by
-          have h1 := OMA.E634Exc10.tri_lawSin D.target (τ 0) (τ 1)
+          have h1 := OMA.E634Exc10.bj D.target (τ 0) (τ 1)
           have hT0' : D.target.angleAt (τ 0) = Real.pi / 6 := by rw [hT_ang 0, u0, hn']; push_cast; ring
           have hT1' : D.target.angleAt (τ 1) = Real.pi / 6 := by rw [hT_ang 1, u1, hn']; push_cast; ring
           have hT2' : D.target.angleAt (τ 2) = 2 * Real.pi / 3 := by rw [hT_ang 2, u2, hn']; push_cast; ring
           rw [hT0', hT1', Real.sin_pi_div_six] at h1
           have hopp1 : D.target.oppLen (τ 1) = D.target.oppLen (τ 0) := by linarith
-          have hd := OMA.E634Exc10.tri_det_perm D.target τ
+          have hd := OMA.E634Exc10.cx D.target τ
           rw [hopp1, hT2', show 2 * Real.pi / 3 = Real.pi - Real.pi / 3 by ring, Real.sin_pi_sub,
             Real.sin_pi_div_three] at hd
           push_cast; linarith
-        exact OMA.E634Exc10.kill_12_237_sqrt3 D σ 2 (by decide) (τ 0)
+        exact OMA.E634Exc10.kg D σ 2 (by decide) (τ 0)
           (by rw [hM_ang 0, e0, hn']; push_cast; ring) (by rw [hM_ang 1, e1, hn']; push_cast; ring)
           (by rw [hM_ang 2, e2, hn']; push_cast; ring) hTdet
       · -- (12, (2,3,7), (2,4,6)) -> k_area = 1
         have hTdet : |D.target.det| * (1 : ℕ) = D.target.oppLen (τ 0) ^ 2 * Real.sqrt 3 := by
-          have h1 := OMA.E634Exc10.tri_lawSin D.target (τ 0) (τ 1)
+          have h1 := OMA.E634Exc10.bj D.target (τ 0) (τ 1)
           have hT0' : D.target.angleAt (τ 0) = Real.pi / 6 := by rw [hT_ang 0, u0, hn']; push_cast; ring
           have hT1' : D.target.angleAt (τ 1) = Real.pi / 3 := by rw [hT_ang 1, u1, hn']; push_cast; ring
           have hT2' : D.target.angleAt (τ 2) = Real.pi / 2 := by rw [hT_ang 2, u2, hn']; push_cast; ring
           rw [hT0', hT1', Real.sin_pi_div_six, Real.sin_pi_div_three] at h1
           have hopp1 : D.target.oppLen (τ 1) = D.target.oppLen (τ 0) * Real.sqrt 3 := by linarith
-          have hd := OMA.E634Exc10.tri_det_perm D.target τ
+          have hd := OMA.E634Exc10.cx D.target τ
           rw [hopp1, hT2', Real.sin_pi_div_two] at hd
           push_cast; linarith
-        exact OMA.E634Exc10.kill_12_237_sqrt3 D σ 1 (by decide) (τ 0)
+        exact OMA.E634Exc10.kg D σ 1 (by decide) (τ 0)
           (by rw [hM_ang 0, e0, hn']; push_cast; ring) (by rw [hM_ang 1, e1, hn']; push_cast; ring)
           (by rw [hM_ang 2, e2, hn']; push_cast; ring) hTdet
       · -- (12, (2,3,7), (4,4,4)) -> k_area = 2
         have hTdet : |D.target.det| * (2 : ℕ) = D.target.oppLen (τ 0) ^ 2 * Real.sqrt 3 := by
-          have h1 := OMA.E634Exc10.tri_lawSin D.target (τ 0) (τ 1)
+          have h1 := OMA.E634Exc10.bj D.target (τ 0) (τ 1)
           have hT0' : D.target.angleAt (τ 0) = Real.pi / 3 := by rw [hT_ang 0, u0, hn']; push_cast; ring
           have hT1' : D.target.angleAt (τ 1) = Real.pi / 3 := by rw [hT_ang 1, u1, hn']; push_cast; ring
           have hT2' : D.target.angleAt (τ 2) = Real.pi / 3 := by rw [hT_ang 2, u2, hn']; push_cast; ring
@@ -9824,10 +9824,10 @@ theorem OMA.solution : OMA.R_erdos_634_R1_H2_R1_H2_R1.H4 := by
           have hopp1 : D.target.oppLen (τ 1) = D.target.oppLen (τ 0) := by
             have : Real.sqrt 3 * (D.target.oppLen (τ 1) - D.target.oppLen (τ 0)) = 0 := by linarith
             linarith [(mul_eq_zero.mp this).resolve_left hs3pos.ne']
-          have hd := OMA.E634Exc10.tri_det_perm D.target τ
+          have hd := OMA.E634Exc10.cx D.target τ
           rw [hopp1, hT2', Real.sin_pi_div_three] at hd
           push_cast; linarith
-        exact OMA.E634Exc10.kill_12_237_sqrt3 D σ 2 (by decide) (τ 0)
+        exact OMA.E634Exc10.kg D σ 2 (by decide) (τ 0)
           (by rw [hM_ang 0, e0, hn']; push_cast; ring) (by rw [hM_ang 1, e1, hn']; push_cast; ring)
           (by rw [hM_ang 2, e2, hn']; push_cast; ring) hTdet
       · -- (12, (3,4,5), (3,3,6)) -> s = 1
@@ -9842,75 +9842,75 @@ theorem OMA.solution : OMA.R_erdos_634_R1_H2_R1_H2_R1.H4 := by
           rw [hM_ang 2, e2, hn', show ((5 : ℕ) : ℝ) * Real.pi / (12 : ℕ) = Real.pi / 4 + Real.pi / 6 by push_cast; ring,
             Real.sin_add, Real.sin_pi_div_four, Real.cos_pi_div_six, Real.cos_pi_div_four, Real.sin_pi_div_six]
           push_cast; ring
-        exact OMA.E634Exc10.kill_12_s345_138 D σ τ 1 (Or.inl rfl)
+        exact OMA.E634Exc10.uq D σ τ 1 (Or.inl rfl)
           hM45 hM60 hM75
           (by rw [hT_ang 0, u0, hn']; push_cast; ring) (by rw [hT_ang 1, u1, hn']; push_cast; ring)
           (by rw [hT_ang 2, u2, hn']; push_cast; ring)
   rcases hne with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · rcases OMA.E634Exc10.sorted_exc_or_S OMA.E634Exc10Comp.ks3 OMA.E634Exc10Comp.exc3
-        OMA.E634Exc10Comp.allNonExcHaveS_3 aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
-    · exact hgoal_of_exc OMA.E634Exc10Comp.ks3h (fun _ h => by simp [OMA.E634Exc10Comp.ks3h] at h)
-        (OMA.E634Exc10.excTile_of_all OMA.E634Exc10Comp.excGen_3 hmem)
+  · rcases OMA.E634Exc10.cg OMA.E634Exc10Comp.ks3 OMA.E634Exc10Comp.aov
+        OMA.E634Exc10Comp.adg aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
+    · exact hgoal_of_exc OMA.E634Exc10Comp.aor (fun _ h => by simp [OMA.E634Exc10Comp.aor] at h)
+        (OMA.E634Exc10.cv OMA.E634Exc10Comp.amf hmem)
     · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.ks3 (fun k hk => by
         simp [OMA.E634Exc10Comp.ks3] at hk; subst hk; decide) hS)
-  · rcases OMA.E634Exc10.sorted_exc_or_S OMA.E634Exc10Comp.ks4 OMA.E634Exc10Comp.exc4
-        OMA.E634Exc10Comp.allNonExcHaveS_4 aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
-    · exact hgoal_of_exc OMA.E634Exc10Comp.ks4h (fun _ h => by simp [OMA.E634Exc10Comp.ks4h] at h)
-        (OMA.E634Exc10.excTile_of_all OMA.E634Exc10Comp.excGen_4 hmem)
+  · rcases OMA.E634Exc10.cg OMA.E634Exc10Comp.ks4 OMA.E634Exc10Comp.aou
+        OMA.E634Exc10Comp.adf aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
+    · exact hgoal_of_exc OMA.E634Exc10Comp.aoq (fun _ h => by simp [OMA.E634Exc10Comp.aoq] at h)
+        (OMA.E634Exc10.cv OMA.E634Exc10Comp.amd hmem)
     · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.ks4 (fun k hk => by
         simp [OMA.E634Exc10Comp.ks4] at hk; subst hk; decide) hS)
-  · rcases OMA.E634Exc10.sorted_exc_or_S OMA.E634Exc10Comp.ks6 OMA.E634Exc10Comp.exc6
-        OMA.E634Exc10Comp.allNonExcHaveS_6 aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
-    · exact hgoal_of_exc OMA.E634Exc10Comp.ks6h (fun _ h => by simp [OMA.E634Exc10Comp.ks6h] at h)
-        (OMA.E634Exc10.excTile_of_all OMA.E634Exc10Comp.excGen_6 hmem)
+  · rcases OMA.E634Exc10.cg OMA.E634Exc10Comp.ks6 OMA.E634Exc10Comp.aot
+        OMA.E634Exc10Comp.ade aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
+    · exact hgoal_of_exc OMA.E634Exc10Comp.aop (fun _ h => by simp [OMA.E634Exc10Comp.aop] at h)
+        (OMA.E634Exc10.cv OMA.E634Exc10Comp.amc hmem)
     · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.ks6 (fun k hk => by
         simp [OMA.E634Exc10Comp.ks6] at hk; subst hk; decide) hS)
-  · rcases OMA.E634Exc10.sorted_exc_or_S OMA.E634Exc10Comp.ks8 OMA.E634Exc10Comp.exc8
-        OMA.E634Exc10Comp.allNonExcHaveS_8 aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
-    · exact hgoal_of_exc OMA.E634Exc10Comp.ks8h (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks8h] at hk; subst hk; decide)
-        (OMA.E634Exc10.excTile_of_all OMA.E634Exc10Comp.excGen_8 hmem)
+  · rcases OMA.E634Exc10.cg OMA.E634Exc10Comp.ks8 OMA.E634Exc10Comp.aos
+        OMA.E634Exc10Comp.adc aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
+    · exact hgoal_of_exc OMA.E634Exc10Comp.aoo (fun k hk => by
+        simp [OMA.E634Exc10Comp.aoo] at hk; subst hk; decide)
+        (OMA.E634Exc10.cv OMA.E634Exc10Comp.amb hmem)
     · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.ks8 (fun k hk => by
         simp [OMA.E634Exc10Comp.ks8] at hk; rcases hk with rfl | rfl <;> decide) hS)
-  · rcases OMA.E634Exc10.sorted_exc_or_S OMA.E634Exc10Comp.ks10 OMA.E634Exc10Comp.exc10
-        OMA.E634Exc10Comp.allNonExcHaveS_10 aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
-    · exact hgoal_of_exc OMA.E634Exc10Comp.ks10h (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks10h] at hk; subst hk; decide)
-        (OMA.E634Exc10.excTile_of_all OMA.E634Exc10Comp.excGen_10 hmem)
-    · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.ks10 (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks10] at hk; rcases hk with rfl | rfl <;> decide) hS)
-  · rcases OMA.E634Exc10.sorted_exc_or_S OMA.E634Exc10Comp.ks12 OMA.E634Exc10Comp.exc12
-        OMA.E634Exc10Comp.allNonExcHaveS_12 aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
-    · exact hgoal_of_exc OMA.E634Exc10Comp.ks12h (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks12h] at hk; subst hk; decide)
-        (OMA.E634Exc10.excTile_of_all OMA.E634Exc10Comp.excGen_12 hmem)
-    · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.ks12 (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks12] at hk; rcases hk with rfl | rfl <;> decide) hS)
-  · rcases OMA.E634Exc10.sorted_exc_or_S OMA.E634Exc10Comp.ks18 OMA.E634Exc10Comp.exc18
-        OMA.E634Exc10Comp.allNonExcHaveS_18 aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
-    · exact hgoal_of_exc OMA.E634Exc10Comp.ks18h (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks18h] at hk; rcases hk with rfl | rfl <;> decide)
-        (OMA.E634Exc10.excTile_of_all OMA.E634Exc10Comp.excGen_18 hmem)
-    · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.ks18 (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks18] at hk; rcases hk with rfl | rfl | rfl <;> decide) hS)
-  · rcases OMA.E634Exc10.sorted_exc_or_S OMA.E634Exc10Comp.ks24 OMA.E634Exc10Comp.exc24
-        OMA.E634Exc10Comp.allNonExcHaveS_24 aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
-    · exact hgoal_of_exc OMA.E634Exc10Comp.ks24h (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks24h] at hk; rcases hk with rfl | rfl | rfl <;> decide)
-        (OMA.E634Exc10.excTile_of_all OMA.E634Exc10Comp.excGen_24 hmem)
-    · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.ks24 (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks24] at hk; rcases hk with rfl | rfl | rfl | rfl <;> decide) hS)
-  · rcases OMA.E634Exc10.sorted_exc_or_S OMA.E634Exc10Comp.ks30 OMA.E634Exc10Comp.exc30
-        OMA.E634Exc10Comp.allNonExcHaveS_30 aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
-    · exact hgoal_of_exc OMA.E634Exc10Comp.ks30h (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks30h] at hk; rcases hk with rfl | rfl | rfl <;> decide)
-        (OMA.E634Exc10.excTile_of_all OMA.E634Exc10Comp.excGen_30 hmem)
-    · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.ks30 (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks30] at hk; rcases hk with rfl | rfl | rfl | rfl <;> decide) hS)
-  · rcases OMA.E634Exc10.sorted_exc_or_S OMA.E634Exc10Comp.ks60 OMA.E634Exc10Comp.exc60
-        OMA.E634Exc10Comp.allNonExcHaveS_60 aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
-    · exact hgoal_of_exc OMA.E634Exc10Comp.ks60h (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks60h] at hk; rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
-        (OMA.E634Exc10.excTile_of_all OMA.E634Exc10Comp.excGen_60 hmem)
-    · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.ks60 (fun k hk => by
-        simp [OMA.E634Exc10Comp.ks60] at hk; rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide) hS)
+  · rcases OMA.E634Exc10.cg OMA.E634Exc10Comp.anp OMA.E634Exc10Comp.aml
+        OMA.E634Exc10Comp.abx aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
+    · exact hgoal_of_exc OMA.E634Exc10Comp.ama (fun k hk => by
+        simp [OMA.E634Exc10Comp.ama] at hk; subst hk; decide)
+        (OMA.E634Exc10.cv OMA.E634Exc10Comp.akt hmem)
+    · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.anp (fun k hk => by
+        simp [OMA.E634Exc10Comp.anp] at hk; rcases hk with rfl | rfl <;> decide) hS)
+  · rcases OMA.E634Exc10.cg OMA.E634Exc10Comp.ano OMA.E634Exc10Comp.amk
+        OMA.E634Exc10Comp.abw aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
+    · exact hgoal_of_exc OMA.E634Exc10Comp.alz (fun k hk => by
+        simp [OMA.E634Exc10Comp.alz] at hk; subst hk; decide)
+        (OMA.E634Exc10.cv OMA.E634Exc10Comp.aks hmem)
+    · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.ano (fun k hk => by
+        simp [OMA.E634Exc10Comp.ano] at hk; rcases hk with rfl | rfl <;> decide) hS)
+  · rcases OMA.E634Exc10.cg OMA.E634Exc10Comp.ann OMA.E634Exc10Comp.amj
+        OMA.E634Exc10Comp.abv aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
+    · exact hgoal_of_exc OMA.E634Exc10Comp.aly (fun k hk => by
+        simp [OMA.E634Exc10Comp.aly] at hk; rcases hk with rfl | rfl <;> decide)
+        (OMA.E634Exc10.cv OMA.E634Exc10Comp.akr hmem)
+    · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.ann (fun k hk => by
+        simp [OMA.E634Exc10Comp.ann] at hk; rcases hk with rfl | rfl | rfl <;> decide) hS)
+  · rcases OMA.E634Exc10.cg OMA.E634Exc10Comp.anm OMA.E634Exc10Comp.ami
+        OMA.E634Exc10Comp.abu aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
+    · exact hgoal_of_exc OMA.E634Exc10Comp.alx (fun k hk => by
+        simp [OMA.E634Exc10Comp.alx] at hk; rcases hk with rfl | rfl | rfl <;> decide)
+        (OMA.E634Exc10.cv OMA.E634Exc10Comp.akq hmem)
+    · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.anm (fun k hk => by
+        simp [OMA.E634Exc10Comp.anm] at hk; rcases hk with rfl | rfl | rfl | rfl <;> decide) hS)
+  · rcases OMA.E634Exc10.cg OMA.E634Exc10Comp.anl OMA.E634Exc10Comp.amh
+        OMA.E634Exc10Comp.abt aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
+    · exact hgoal_of_exc OMA.E634Exc10Comp.alw (fun k hk => by
+        simp [OMA.E634Exc10Comp.alw] at hk; rcases hk with rfl | rfl | rfl <;> decide)
+        (OMA.E634Exc10.cv OMA.E634Exc10Comp.akp hmem)
+    · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.anl (fun k hk => by
+        simp [OMA.E634Exc10Comp.anl] at hk; rcases hk with rfl | rfl | rfl | rfl <;> decide) hS)
+  · rcases OMA.E634Exc10.cg OMA.E634Exc10Comp.anj OMA.E634Exc10Comp.amg
+        OMA.E634Exc10Comp.abr aS (haS1 0) hσ01 hσ12 haS_sum haS_gcd with hmem | hS
+    · exact hgoal_of_exc OMA.E634Exc10Comp.alv (fun k hk => by
+        simp [OMA.E634Exc10Comp.alv] at hk; rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide)
+        (OMA.E634Exc10.cv OMA.E634Exc10Comp.ako hmem)
+    · exact Or.imp_right Or.inl (hgoal_of_S OMA.E634Exc10Comp.anj (fun k hk => by
+        simp [OMA.E634Exc10Comp.anj] at hk; rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> decide) hS)

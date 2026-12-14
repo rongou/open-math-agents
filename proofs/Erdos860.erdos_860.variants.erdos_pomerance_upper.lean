@@ -17,7 +17,7 @@ lemma card_Ioc_dvd (a b d : ℕ) (hab : a ≤ b) :
   have hu : Ioc 0 a ∪ Ioc a b = Ioc 0 b := Ioc_union_Ioc_eq_Ioc (Nat.zero_le _) hab
   have hdisj : Disjoint ({x ∈ Ioc 0 a | d ∣ x}) ({x ∈ Ioc a b | d ∣ x}) := by
     apply Finset.disjoint_filter_filter
-    exact Finset.Ioc_disjoint_Ioc_of_le le_rfl
+    simp
   have : #{x ∈ Ioc 0 b | d ∣ x} = #{x ∈ Ioc 0 a | d ∣ x} + #{x ∈ Ioc a b | d ∣ x} := by
     rw [← card_union_of_disjoint hdisj, ← filter_union, hu]
   omega
@@ -37,9 +37,7 @@ lemma card_Ioo_dvd_le (m L d : ℕ) (hd : 0 < d) :
   have hle : m / d ≤ (m + L) / d := Nat.div_le_div_right (by omega)
   have : ((m + L) / d - m / d) * d ≤ L + d := by
     rw [Nat.sub_mul]
-    have := Nat.mul_comm d ((m + L) / d)
-    have := Nat.mul_comm d (m / d)
-    omega
+    grind
   have hc : ((#{x ∈ Ioo m (m + L) | d ∣ x} : ℕ) : ℝ) * d ≤ L + d := by
     exact_mod_cast (Nat.mul_le_mul_right d h).trans this
   rw [div_add_one hdR.ne', le_div_iff₀ hdR]
@@ -48,9 +46,8 @@ lemma card_Ioo_dvd_le (m L d : ℕ) (hd : 0 < d) :
 lemma card_Ioo_dvd_ge (m L d : ℕ) (hd : 0 < d) :
     (L : ℝ) / d - 2 ≤ (#{x ∈ Ioo m (m + L) | d ∣ x} : ℝ) := by
   rcases Nat.eq_zero_or_pos L with rfl | hL
-  · simp only [Nat.cast_zero, zero_div]; linarith [(#{x ∈ Ioo m (m + 0) | d ∣ x}).cast_nonneg (α := ℝ)]
-  have hIoo : Ioo m (m + L) = Ioc m (m + L - 1) := by
-    ext x; simp only [mem_Ioo, mem_Ioc]; omega
+  · simp
+  have hIoo : Ioo m (m + L) = Ioc m (m + L - 1) := by grind
   rw [hIoo, card_Ioc_dvd _ _ _ (by omega)]
   have hdR : (0 : ℝ) < d := by exact_mod_cast hd
   have k1 := Nat.div_add_mod (m + L - 1) d
@@ -60,9 +57,7 @@ lemma card_Ioo_dvd_ge (m L d : ℕ) (hd : 0 < d) :
   have hle : m / d ≤ (m + L - 1) / d := Nat.div_le_div_right (by omega)
   have : L ≤ ((m + L - 1) / d - m / d) * d + 2 * d := by
     rw [Nat.sub_mul]
-    have := Nat.mul_comm d ((m + L - 1) / d)
-    have := Nat.mul_comm d (m / d)
-    omega
+    grind
   have hc : (L : ℝ) ≤ (((m + L - 1) / d - m / d : ℕ) : ℝ) * d + 2 * d := by exact_mod_cast this
   rw [sub_le_iff_le_add, div_le_iff₀ hdR]
   linarith
@@ -86,20 +81,13 @@ lemma final_ineq (s U A B L σ n : ℝ) (hs : 0 < s) (hn : 0 < n) (hσ : s / n �
       nlinarith
     have h2 : 16 * s ^ 3 ≤ (L * s / n) ^ 2 := by
       rw [div_pow, le_div_iff₀ (by positivity)]; nlinarith
-    linarith
-  have hsXσ : s * (L * σ ^ 2) ≤ X ^ 2 / 16 := by
-    rw [hX]; have : 16 * s ≤ L := by linarith
-    have : 0 ≤ σ ^ 2 := sq_nonneg _
-    nlinarith
-  have hsB : s * B ≤ 3 * X ^ 2 / 16 := by
-    have : s * B ≤ s * (L * σ ^ 2 + s ^ 2 + L * σ) := mul_le_mul_of_nonneg_left hB hs.le
-    nlinarith
+    grind
+  have hsXσ : s * (L * σ ^ 2) ≤ X ^ 2 / 16 := by nlinarith
+  have hsB : s * B ≤ 3 * X ^ 2 / 16 := by nlinarith
   have hA' : 7 * X / 8 ≤ A := by linarith
   have hXpos : 0 < X := by linarith
   have hA2 : 49 * X ^ 2 / 64 ≤ A ^ 2 := by nlinarith
-  have hBpos : 0 < B := by
-    by_contra hb; push Not at hb
-    nlinarith
+  have hBpos : 0 < B := by nlinarith
   have : s * B ≤ U * B := by nlinarith [sq_nonneg X]
   exact le_of_mul_le_mul_right this hBpos
 
@@ -119,9 +107,7 @@ lemma key {ι : Type*} [DecidableEq ι] (p : ι → ℕ) (hp : ∀ i, (p i).Prim
   have hsn : #S ≤ n + 1 := by
     have : #(S.image p) ≤ #(range (n + 1)) := by
       apply card_le_card
-      intro x hx
-      obtain ⟨i, -, rfl⟩ := mem_image.1 hx
-      exact mem_range.2 (Nat.lt_succ_of_le (hpn i))
+      grind
     rwa [card_image_of_injective _ hinj, card_range] at this
   set r : ℕ → ℕ := fun a => #{i ∈ S | a ∈ T i} with hr
   have hTU : ∀ i ∈ S, T i ⊆ U := fun i hi => subset_biUnion_of_mem T hi
@@ -144,7 +130,7 @@ lemma key {ι : Type*} [DecidableEq ι] (p : ι → ℕ) (hp : ∀ i, (p i).Prim
     refine sum_congr rfl fun a _ => ?_
     simp only [hr, card_filter, sq, sum_mul_sum]
     refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
-    by_cases h1 : a ∈ T i <;> by_cases h2 : a ∈ T j <;> simp [h1, h2, mem_inter]
+    grind
   -- real bounds
   set σ : ℝ := ∑ i ∈ S, (1 : ℝ) / p i with hσ
   have hAge : (L : ℝ) * σ - 2 * #S ≤ ∑ i ∈ S, (#(T i) : ℝ) := by
@@ -188,8 +174,7 @@ lemma key {ι : Type*} [DecidableEq ι] (p : ι → ℕ) (hp : ∀ i, (p i).Prim
       simp [sq]
     have e3 : ∑ i ∈ S, ∑ j ∈ S, (if i = j then (L : ℝ) * (1 / p i) else 0) = L * σ := by
       rw [hσ, mul_sum]
-      refine sum_congr rfl fun i hi => ?_
-      rw [sum_ite_eq, if_pos hi]
+      simp
     apply le_of_eq
     simp only [sum_add_distrib]
     rw [e1, e2, e3]
@@ -239,9 +224,7 @@ lemma h_le_bound (n : ℕ) : Erdos860.h n ≤ 32 * n * (Nat.sqrt (Nat.primeCount
       nlinarith
   obtain ⟨f, hf, hft⟩ := (Finset.all_card_le_biUnion_card_iff_exists_injective _).1 hall
   refine ⟨f, hf, fun i => ?_⟩
-  have := hft i
-  simp only [mem_filter, mem_Ioo] at this
-  exact ⟨this.1.1, this.1.2, this.2⟩
+  grind
 
 
 open Filter Asymptotics in
@@ -251,7 +234,7 @@ theorem main : (fun n : ℕ ↦ (Erdos860.h n : ℝ)) =O[atTop]
     have : Real.log 4 = 2 * Real.log 2 := by
       rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; norm_num
     have := Real.log_two_lt_d9
-    linarith
+    grind
   have hpi : ∀ᶠ n : ℕ in atTop,
       (Nat.primeCounting n : ℝ) ≤ (Real.log 4 + 0.6) * n / Real.log n := by
     have := tendsto_natCast_atTop_atTop.eventually
@@ -279,12 +262,11 @@ theorem main : (fun n : ℕ ↦ (Erdos860.h n : ℝ)) =O[atTop]
     exact (Nat.cast_le.2 this).trans h2
   have hg : (n : ℝ) ^ (3 / 2 : ℝ) = n * √n := by
     rw [Real.sqrt_eq_rpow, ← Real.rpow_one_add' (by positivity) (by norm_num)]
-    norm_num
+    grind
   have hsl : 0 < √(Real.log n) := Real.sqrt_pos.2 hlog
   have hone : (1 : ℝ) ≤ √n / √(Real.log n) := by
     rw [le_div_iff₀ hsl, one_mul]; exact Real.sqrt_le_sqrt hlogle
-  have h2 : √2 ≤ 2 := by
-    rw [Real.sqrt_le_left (by norm_num)]; norm_num
+  have h2 : √2 ≤ 2 := by simp
   rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), hg]
   have hn0 : (0 : ℝ) ≤ n := by linarith
   calc (Erdos860.h n : ℝ) ≤ 32 * n * (√(Nat.primeCounting n : ℝ) + 1) := hh

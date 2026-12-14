@@ -3,54 +3,28 @@ import Mathlib
 
 open scoped InnerProductSpace NNReal
 
-namespace Arxiv261003633Aux
-
-theorem divide {μ t A x : ℝ} (hμ : 0 < μ) (ht : 0 < t) (hA : 0 ≤ A) (hx : 0 ≤ x)
-    (h : μ * x ^ 2 ≤ t * A * x) : x ≤ t * A / μ := by
-  rw [le_div_iff₀ hμ]
-  rcases hx.eq_or_lt with h0 | hpos
-  · rw [← h0]; simp; positivity
-  · have : μ * x * x ≤ t * A * x := by nlinarith
-    have := le_of_mul_le_mul_right this hpos
-    linarith
-
-end Arxiv261003633Aux
+private lemma bound {Y : Type} [NormedAddCommGroup Y] [InnerProductSpace ℝ Y] {g : Y → Y} {μ : ℝ} (hm : 0 < μ) (h : ∀ y z, μ * ‖y-z‖^2 ≤ ⟪g y-g z,y-z⟫_ℝ) (y z : Y) : ‖y-z‖ ≤ ‖g y-g z‖ / μ := by
+  apply (le_div_iff₀ hm).2
+  by_cases he : ‖y-z‖ = 0
+  · simp [he]
+  · apply le_of_mul_le_mul_right _ (lt_of_le_of_ne (norm_nonneg _) (Ne.symm he))
+    calc
+      _ = μ * ‖y-z‖^2 := by ring
+      _ ≤ _ := h y z
+      _ ≤ _ := real_inner_le_norm _ _
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2610_03633.main := by
-  intro X Y _ _ _ _ gy gx fx μ t Cf L hμ ht hmono hL y₀ yt hy₀ hyt a a' ha ha'
-  have hg : ∀ b, gy (yt b) = -(t • b) := fun b => eq_neg_of_add_eq_zero_left (hyt b)
-  have key : ∀ b b' : Y, ‖yt b - yt b'‖ ≤ t * ‖b - b'‖ / μ := by
-    intro b b'
-    apply Arxiv261003633Aux.divide hμ ht (norm_nonneg _) (norm_nonneg _)
-    have h1 := hmono (yt b) (yt b')
-    have h2 : gy (yt b) - gy (yt b') = -(t • (b - b')) := by
-      rw [hg, hg, smul_sub]; abel
-    rw [h2, inner_neg_left, real_inner_smul_left] at h1
-    have h3 := real_inner_le_norm (b - b') (yt b - yt b')
-    have h4 := abs_real_inner_le_norm (b - b') (yt b - yt b')
-    have h5 := neg_abs_le (⟪b - b', yt b - yt b'⟫_ℝ)
-    nlinarith
-  refine ⟨?_, ?_, ?_⟩
-  · apply Arxiv261003633Aux.divide hμ ht (by linarith [norm_nonneg a]) (norm_nonneg _)
-    have h1 := hmono (yt a) y₀
-    rw [hg, hy₀, sub_zero, inner_neg_left, real_inner_smul_left] at h1
-    have h4 := abs_real_inner_le_norm a (yt a - y₀)
-    have h5 := neg_abs_le (⟪a, yt a - y₀⟫_ℝ)
-    have h6 := mul_le_mul_of_nonneg_right ha (norm_nonneg (yt a - y₀))
-    nlinarith
-  · have := key a a'
-    calc ‖yt a - yt a'‖ ≤ t * ‖a - a'‖ / μ := this
-      _ = t / μ * ‖a - a'‖ := by ring
-  · simp only
-    have e : fx + t⁻¹ • (gx (yt a) - gx y₀) - (fx + t⁻¹ • (gx (yt a') - gx y₀)) =
-        t⁻¹ • (gx (yt a) - gx (yt a')) := by
-      rw [add_sub_add_left_eq_sub, ← smul_sub]; congr 1; abel
-    rw [e, norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos ht]
-    have h1 := hL.norm_sub_le (yt a) (yt a')
-    have h2 := key a a'
-    calc t⁻¹ * ‖gx (yt a) - gx (yt a')‖ ≤ t⁻¹ * ((L : ℝ) * ‖yt a - yt a'‖) :=
-          mul_le_mul_of_nonneg_left h1 (inv_nonneg.2 ht.le)
-      _ ≤ t⁻¹ * ((L : ℝ) * (t * ‖a - a'‖ / μ)) := by
-          apply mul_le_mul_of_nonneg_left _ (inv_nonneg.2 ht.le)
-          exact mul_le_mul_of_nonneg_left h2 L.coe_nonneg
-      _ = (L : ℝ) / μ * ‖a - a'‖ := by field_simp
+  intro X Y _ _ _ _ g f x μ t C L hm ht h hl y v hy hv a b ha hb
+  have e (u : Y) : g (v u) = -(t • u) := eq_neg_of_add_eq_zero_left (hv u)
+  have A := bound hm h (v a) y
+  have B := bound hm h (v a) (v b)
+  have E : g (v a) - g (v b) = -(t • (a-b)) := by rw [e, e, smul_sub]; abel
+  rw [e, hy, sub_zero, norm_neg, norm_smul, Real.norm_eq_abs, abs_of_pos ht] at A
+  rw [E, norm_neg, norm_smul, Real.norm_eq_abs, abs_of_pos ht] at B
+  refine ⟨A.trans (by gcongr), B.trans_eq (by ring), ?_⟩
+  dsimp
+  rw [add_sub_add_left_eq_sub, ← smul_sub, sub_sub_sub_cancel_right, norm_smul, Real.norm_eq_abs, abs_of_pos (inv_pos.mpr ht)]
+  calc
+    _ ≤ t⁻¹ * ((L : ℝ) * ‖v a-v b‖) := by gcongr; exact hl.norm_sub_le _ _
+    _ ≤ t⁻¹ * ((L : ℝ) * (t * ‖a-b‖ / μ)) := by gcongr
+    _ = _ := by field_simp <;> ring

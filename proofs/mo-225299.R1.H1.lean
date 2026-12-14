@@ -1,1913 +1,1487 @@
 import OMAReductions.R_mo_225299_R1
 
-namespace TeamClaudeLowerTree
-
-open Filter MeasureTheory ProbabilityTheory Set
-open OMA.S_mo_225299
-open scoped ENNReal
-
-/-! ### Deterministic part -/
-
-section Det
-
-variable {d : ℕ}
-
-/-- The root edge with label `i`. -/
-def rootE (i : Fin d) : Edge d := ⟨[i], List.cons_ne_nil _ _⟩
-
-/-- Prepend the letter `i` to an edge. -/
-def consE (i : Fin d) (e : Edge d) : Edge d := ⟨i :: e.val, List.cons_ne_nil _ _⟩
-
-/-- The minimal average on the canonical space of weight configurations. -/
-noncomputable def mA (n : ℕ) (y : Edge d → ℝ) : ℝ :=
-  minAverage (fun e (z : Edge d → ℝ) => z e) n y
-
-theorem minAverage_eq_mA {Ω : Type*} (weight : Edge d → Ω → ℝ) (n : ℕ) (ω : Ω) :
-    minAverage weight n ω = mA n (fun e => weight e ω) := rfl
-
-theorem rootE_injective : Function.Injective (rootE (d := d)) := by
-  intro i j h
-  simpa [rootE] using congrArg Subtype.val h
-
-theorem consE_injective (i : Fin d) : Function.Injective (consE i) := by
-  intro e f h
-  have := congrArg Subtype.val h
-  simp only [consE, List.cons.injEq, true_and] at this
-  exact Subtype.ext this
-
-theorem rooted_initial {T : Finset (Edge d)} (hT : Rooted T) :
-    ∀ (n : ℕ) (l : List (Fin d)) (hl : l ≠ []), l.length = n → ⟨l, hl⟩ ∈ T →
-      ∀ (p : List (Fin d)) (hp : p ≠ []), p <+: l → (⟨p, hp⟩ : Edge d) ∈ T := by
-  intro n
-  induction n with
-  | zero =>
-    intro l hl hlen
-    exact absurd (List.length_eq_zero_iff.1 hlen) hl
-  | succ n ih =>
-    intro l hl hlen hmem p hp hpl
-    by_cases hpe : p = l
-    · subst hpe
-      exact hmem
-    · obtain ⟨t, rfl⟩ := hpl
-      have ht : t ≠ [] := by
-        intro h
-        apply hpe
-        simp [h]
-      have hdl : (p ++ t).dropLast = p ++ t.dropLast := List.dropLast_append_of_ne_nil ht
-      have hne : (p ++ t).dropLast ≠ [] := by
-        rw [hdl]
-        simp [hp]
-      have hmem' := hT _ hmem hne
-      refine ih _ hne ?_ hmem' p hp ?_
-      · rw [List.length_dropLast, hlen]
-        rfl
-      · rw [hdl]
-        exact ⟨_, rfl⟩
-
-theorem rooted_length_le {T : Finset (Edge d)} (hT : Rooted T) {e : Edge d} (he : e ∈ T) :
-    e.val.length ≤ T.card := by
-  have hsub : Finset.Icc 1 e.val.length ⊆ T.image (fun e => e.val.length) := by
-    intro k hk
-    rw [Finset.mem_Icc] at hk
-    have hne : e.val.take k ≠ [] := by
-      intro h
-      have := congrArg List.length h
-      simp only [List.length_take, List.length_nil] at this
-      omega
-    refine Finset.mem_image.2 ⟨⟨_, hne⟩, ?_, ?_⟩
-    · exact rooted_initial hT _ e.val e.property rfl he _ hne ⟨_, List.take_append_drop _ _⟩
-    · simp only [List.length_take]
-      omega
-  calc e.val.length = (Finset.Icc 1 e.val.length).card := by simp
-    _ ≤ (T.image (fun e => e.val.length)).card := Finset.card_le_card hsub
-    _ ≤ T.card := Finset.card_image_le
-
-theorem rooted_exists_root {T : Finset (Edge d)} (hT : Rooted T) {e : Edge d} (he : e ∈ T) :
-    ∃ i, rootE i ∈ T := by
-  obtain ⟨l, hl⟩ := e
-  cases l with
-  | nil => exact absurd rfl hl
-  | cons a t =>
-    exact ⟨a, rooted_initial hT _ _ _ rfl he [a] (List.cons_ne_nil _ _) (by simp)⟩
-
-/-- Edges of length at most `n`. -/
-noncomputable def edgesLE (d n : ℕ) : Finset (Edge d) :=
-  Set.Finite.toFinset (s := {e : Edge d | e.val.length ≤ n})
-    ((List.finite_length_le (Fin d) n).preimage Subtype.val_injective.injOn)
-
-theorem mem_edgesLE {n : ℕ} {e : Edge d} : e ∈ edgesLE d n ↔ e.val.length ≤ n := by
-  simp [edgesLE]
-
-open Classical in
-/-- The finite family of rooted subtrees with `n` edges. -/
-noncomputable def fam (d n : ℕ) : Finset (Finset (Edge d)) :=
-  (edgesLE d n).powerset.filter (fun T => T.card = n ∧ Rooted T)
-
-theorem mem_fam {n : ℕ} {T : Finset (Edge d)} : T ∈ fam d n ↔ T.card = n ∧ Rooted T := by
-  classical
-  simp only [fam, Finset.mem_filter, Finset.mem_powerset, and_iff_right_iff_imp]
-  rintro ⟨hc, hT⟩ e he
-  rw [mem_edgesLE, ← hc]
-  exact rooted_length_le hT he
-
-theorem mA_eq (n : ℕ) (y : Edge d → ℝ) :
-    mA n y = sInf ((fun T : Finset (Edge d) => (∑ e ∈ T, y e) / (n : ℝ)) '' (fam d n : Set _)) := by
-  unfold mA minAverage
-  congr 1
-  ext x
-  simp only [Set.mem_ofPred_eq, Set.mem_image, Finset.mem_coe, mem_fam]
-  constructor
-  · rintro ⟨T, h1, h2, rfl⟩
-    exact ⟨T, ⟨h1, h2⟩, rfl⟩
-  · rintro ⟨T, ⟨h1, h2⟩, rfl⟩
-    exact ⟨T, h1, h2, rfl⟩
-
-theorem mA_zero (y : Edge d → ℝ) : mA 0 y = 0 := by
-  unfold mA minAverage
-  apply le_antisymm
-  · apply Real.sInf_nonpos
-    rintro x ⟨T, -, -, rfl⟩
-    simp
-  · apply Real.sInf_nonneg
-    rintro x ⟨T, -, -, rfl⟩
-    simp
-
-theorem mA_nonneg (n : ℕ) {y : Edge d → ℝ} (hy : ∀ e, 0 ≤ y e) : 0 ≤ mA n y := by
-  unfold mA minAverage
-  apply Real.sInf_nonneg
-  rintro x ⟨T, -, -, rfl⟩
-  exact div_nonneg (Finset.sum_nonneg fun e _ => hy e) (Nat.cast_nonneg _)
-
-theorem mul_mA_le {n : ℕ} (y : Edge d → ℝ) {T : Finset (Edge d)} (hc : T.card = n)
-    (hT : Rooted T) : (n : ℝ) * mA n y ≤ ∑ e ∈ T, y e := by
-  rcases Nat.eq_zero_or_pos n with h0 | hpos
-  · subst h0
-    rw [Finset.card_eq_zero] at hc
-    subst hc
-    simp
-  · have hpos' : (0 : ℝ) < n := by exact_mod_cast hpos
-    have hle : mA n y ≤ (∑ e ∈ T, y e) / (n : ℝ) := by
-      rw [mA_eq]
-      apply csInf_le
-      · exact ((Finset.finite_toSet (fam d n)).image _).bddBelow
-      · exact ⟨T, Finset.mem_coe.2 (mem_fam.2 ⟨hc, hT⟩), rfl⟩
-    rw [le_div_iff₀ hpos'] at hle
-    linarith
-
-theorem exists_mul_mA_eq {n : ℕ} (hne : (fam d n).Nonempty) (y : Edge d → ℝ) :
-    ∃ T : Finset (Edge d), T.card = n ∧ Rooted T ∧ (n : ℝ) * mA n y = ∑ e ∈ T, y e := by
-  rcases Nat.eq_zero_or_pos n with h0 | hpos
-  · subst h0
-    obtain ⟨T, hT⟩ := hne
-    obtain ⟨hc, hR⟩ := mem_fam.1 hT
-    refine ⟨T, hc, hR, ?_⟩
-    rw [Finset.card_eq_zero] at hc
-    subst hc
-    simp
-  · have hpos' : (0 : ℝ) < n := by exact_mod_cast hpos
-    have hmem := Set.Nonempty.csInf_mem
-      (s := (fun T : Finset (Edge d) => (∑ e ∈ T, y e) / (n : ℝ)) '' (fam d n : Set _))
-      ((Finset.coe_nonempty.2 hne).image _) ((Finset.finite_toSet (fam d n)).image _)
-    rw [← mA_eq] at hmem
-    obtain ⟨T, hT, hTe⟩ := hmem
-    obtain ⟨hc, hR⟩ := mem_fam.1 (Finset.mem_coe.1 hT)
-    refine ⟨T, hc, hR, ?_⟩
-    rw [← hTe]
-    field_simp
-
-/-- The edges of the leftmost ray. -/
-def rayE (hd : 0 < d) (k : ℕ) : Edge d :=
-  ⟨List.replicate (k + 1) ⟨0, hd⟩, by simp⟩
-
-theorem rayE_injective (hd : 0 < d) : Function.Injective (rayE hd) := by
-  intro a b h
-  have := congrArg (fun e : Edge d => e.val.length) h
-  simpa [rayE] using this
-
-/-- The leftmost ray with `n` edges. -/
-def rayT (hd : 0 < d) (n : ℕ) : Finset (Edge d) := (Finset.range n).image (rayE hd)
-
-theorem rayT_card (hd : 0 < d) (n : ℕ) : (rayT hd n).card = n := by
-  rw [rayT, Finset.card_image_of_injective _ (rayE_injective hd), Finset.card_range]
-
-theorem rayT_rooted (hd : 0 < d) (n : ℕ) : Rooted (rayT hd n) := by
-  intro e he h
-  obtain ⟨k, hk, rfl⟩ := Finset.mem_image.1 he
-  rw [Finset.mem_range] at hk
-  cases k with
-  | zero => simp [rayE] at h
-  | succ k =>
-    refine Finset.mem_image.2 ⟨k, Finset.mem_range.2 (by omega), ?_⟩
-    apply Subtype.ext
-    simp [rayE, List.dropLast_replicate]
-
-theorem fam_nonempty (hd : 0 < d) (n : ℕ) : (fam d n).Nonempty :=
-  ⟨rayT hd n, mem_fam.2 ⟨rayT_card hd n, rayT_rooted hd n⟩⟩
-
-theorem mul_mA_le_ray (hd : 0 < d) (n : ℕ) (y : Edge d → ℝ) :
-    (n : ℝ) * mA n y ≤ ∑ k ∈ Finset.range n, y (rayE hd k) := by
-  have h := mul_mA_le y (rayT_card hd n) (rayT_rooted hd n)
-  rwa [rayT, Finset.sum_image (fun a _ b _ hab => rayE_injective hd hab)] at h
-
-/-- Graft a subtree below the root edge `i`. -/
-def graft (i : Fin d) (T : Finset (Edge d)) : Finset (Edge d) := by
-  classical
-  exact insert (rootE i) (T.image (consE i))
-
-theorem rootE_notMem_image (i : Fin d) (T : Finset (Edge d)) :
-    rootE i ∉ T.image (consE i) := by
-  intro h
-  obtain ⟨e, -, he⟩ := Finset.mem_image.1 h
-  have := congrArg Subtype.val he
-  simp only [consE, rootE, List.cons.injEq, true_and] at this
-  exact e.property this
-
-theorem graft_card (i : Fin d) (T : Finset (Edge d)) : (graft i T).card = T.card + 1 := by
-  classical
-  rw [graft, Finset.card_insert_of_notMem (rootE_notMem_image i T),
-    Finset.card_image_of_injective _ (consE_injective i)]
-
-theorem graft_sum (i : Fin d) (T : Finset (Edge d)) (y : Edge d → ℝ) :
-    ∑ e ∈ graft i T, y e = y (rootE i) + ∑ e ∈ T, y (consE i e) := by
-  classical
-  rw [graft, Finset.sum_insert (rootE_notMem_image i T),
-    Finset.sum_image (fun a _ b _ hab => consE_injective i hab)]
-
-theorem graft_head {i : Fin d} {T : Finset (Edge d)} {e : Edge d} (he : e ∈ graft i T) :
-    e.val.head? = some i := by
-  classical
-  rw [graft, Finset.mem_insert, Finset.mem_image] at he
-  rcases he with rfl | ⟨f, -, rfl⟩
-  · rfl
-  · rfl
-
-theorem graft_rooted (i : Fin d) {T : Finset (Edge d)} (hT : Rooted T) : Rooted (graft i T) := by
-  classical
-  intro e he h
-  rw [graft, Finset.mem_insert, Finset.mem_image] at he
-  rcases he with rfl | ⟨f, hf, rfl⟩
-  · simp [rootE] at h
-  · rw [graft, Finset.mem_insert, Finset.mem_image]
-    have hd1 : (consE i f).val.dropLast = i :: f.val.dropLast := by
-      simp [consE, List.dropLast_cons_of_ne_nil f.property]
-    by_cases hf' : f.val.dropLast = []
-    · left
-      apply Subtype.ext
-      simp [hd1, hf', rootE]
-    · right
-      refine ⟨⟨f.val.dropLast, hf'⟩, hT f hf hf', ?_⟩
-      apply Subtype.ext
-      exact hd1.symm
-
-theorem rooted_union {S T : Finset (Edge d)} [DecidableEq (Edge d)] (hS : Rooted S)
-    (hT : Rooted T) : Rooted (S ∪ T) := by
-  intro e he h
-  rcases Finset.mem_union.1 he with he | he
-  · exact Finset.mem_union_left _ (hS e he h)
-  · exact Finset.mem_union_right _ (hT e he h)
-
-theorem mA_step (hd : 0 < d) (n : ℕ) (i : Fin d) (y : Edge d → ℝ) :
-    ((n + 1 : ℕ) : ℝ) * mA (n + 1) y ≤
-      y (rootE i) + (n : ℝ) * mA n (fun e => y (consE i e)) := by
-  obtain ⟨T, hc, hR, hT⟩ := exists_mul_mA_eq (fam_nonempty hd n) (fun e => y (consE i e))
-  have h := mul_mA_le y (T := graft i T) (n := n + 1) (by rw [graft_card, hc]) (graft_rooted i hR)
-  rw [graft_sum] at h
-  rw [hT]
-  exact h
-
-theorem mA_two_step (hd : 0 < d) (m k : ℕ) {i j : Fin d} (hij : i ≠ j) (y : Edge d → ℝ) :
-    ((m + k + 2 : ℕ) : ℝ) * mA (m + k + 2) y ≤
-      y (rootE i) + y (rootE j) + (m : ℝ) * mA m (fun e => y (consE i e)) +
-        (k : ℝ) * mA k (fun e => y (consE j e)) := by
-  classical
-  obtain ⟨T1, hc1, hR1, hT1⟩ := exists_mul_mA_eq (fam_nonempty hd m) (fun e => y (consE i e))
-  obtain ⟨T2, hc2, hR2, hT2⟩ := exists_mul_mA_eq (fam_nonempty hd k) (fun e => y (consE j e))
-  have hdisj : Disjoint (graft i T1) (graft j T2) := by
-    rw [Finset.disjoint_left]
-    intro e h1 h2
-    have := (graft_head h1).symm.trans (graft_head h2)
-    exact hij (Option.some.inj this)
-  have h := mul_mA_le y (T := graft i T1 ∪ graft j T2) (n := m + k + 2)
-    (by rw [Finset.card_union_of_disjoint hdisj, graft_card, graft_card, hc1, hc2]; omega)
-    (rooted_union (graft_rooted i hR1) (graft_rooted j hR2))
-  rw [Finset.sum_union hdisj, graft_sum, graft_sum] at h
-  rw [hT1, hT2]
-  linarith
-
-
-end Det
-
-/-! ### Facts on the exponential law -/
-
-section ExpLaw
-
-theorem measurable_mA {d : ℕ} (n : ℕ) : Measurable (mA (d := d) n) := by
-  have : Countable (fam d n : Set (Finset (Edge d))) := (Finset.countable_toSet _).to_subtype
-  have h : mA (d := d) n = fun y =>
-      ⨅ T : (fam d n : Set (Finset (Edge d))), (∑ e ∈ T.val, y e) / (n : ℝ) := by
-    funext y
-    rw [mA_eq, sInf_image']
-  rw [h]
-  refine Measurable.iInf fun T => ?_
-  exact Measurable.div_const (Finset.measurable_sum _ fun e _ => measurable_pi_apply e) _
-
-theorem expMeasure_eq (r : ℝ) : expMeasure r = volume.withDensity (exponentialPDF r) := rfl
-
-theorem measurable_expPDF (r : ℝ) : Measurable (exponentialPDF r) :=
-  (measurable_exponentialPDFReal r).ennreal_ofReal
-
-theorem expMeasure_Iio_zero (r : ℝ) : expMeasure r (Iio 0) = 0 := by
-  rw [expMeasure_eq, withDensity_apply _ measurableSet_Iio]
-  exact lintegral_exponentialPDF_of_nonpos le_rfl
-
-theorem lintegral_exp_expMeasure {r t : ℝ} (hr : 0 < r) (ht : t < r) :
-    ∫⁻ x, ENNReal.ofReal (Real.exp (t * x)) ∂(expMeasure r) = ENNReal.ofReal (r / (r - t)) := by
-  have hrt : 0 < r - t := sub_pos.2 ht
-  rw [expMeasure_eq, lintegral_withDensity_eq_lintegral_mul _ (measurable_expPDF r) (by fun_prop)]
-  have key : ∀ x, (exponentialPDF r * fun x => ENNReal.ofReal (Real.exp (t * x))) x =
-      ENNReal.ofReal (r / (r - t)) * exponentialPDF (r - t) x := by
-    intro x
-    simp only [Pi.mul_apply]
-    rcases lt_or_ge x 0 with hx | hx
-    · rw [exponentialPDF_of_neg hx, exponentialPDF_of_neg hx]
-      simp
-    · rw [exponentialPDF_of_nonneg hx, exponentialPDF_of_nonneg hx,
-        ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-      congr 1
-      have h1 : Real.exp (-((r - t) * x)) = Real.exp (-(r * x)) * Real.exp (t * x) := by
-        rw [← Real.exp_add]
-        congr 1
-        ring
-      rw [h1]
-      field_simp
-  rw [lintegral_congr key, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    lintegral_exponentialPDF_eq_one hrt, mul_one]
-
-theorem lintegral_sq_expMeasure {r : ℝ} (hr : 0 < r) :
-    ∫⁻ x, ENNReal.ofReal (x ^ 2) ∂(expMeasure r) = ENNReal.ofReal (2 / r ^ 2) := by
-  rw [expMeasure_eq, lintegral_withDensity_eq_lintegral_mul _ (measurable_expPDF r) (by fun_prop)]
-  have hG : Real.Gamma 3 = 2 := by
-    have h := Real.Gamma_nat_eq_factorial 2
-    rw [show ((2 : ℕ) : ℝ) + 1 = 3 by norm_num] at h
-    rw [h]
-    norm_num [Nat.factorial]
-  have key : ∀ x, (exponentialPDF r * fun x => ENNReal.ofReal (x ^ 2)) x =
-      ENNReal.ofReal (2 / r ^ 2) * gammaPDF 3 r x := by
-    intro x
-    simp only [Pi.mul_apply]
-    rcases lt_or_ge x 0 with hx | hx
-    · rw [exponentialPDF_of_neg hx, gammaPDF_of_neg hx]
-      simp
-    · rw [exponentialPDF_of_nonneg hx, gammaPDF_of_nonneg hx,
-        ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-      congr 1
-      have h3 : r ^ (3 : ℝ) = r ^ 3 := by
-        rw [show (3 : ℝ) = ((3 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-      have h2 : x ^ ((3 : ℝ) - 1) = x ^ 2 := by
-        rw [show (3 : ℝ) - 1 = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-      rw [h3, h2, hG]
-      field_simp
-  rw [lintegral_congr key, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    lintegral_gammaPDF_eq_one (by norm_num) hr, mul_one]
-
-end ExpLaw
-
-/-! ### Elementary probabilistic facts -/
-
-section Basic
-
-variable {d : ℕ} {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω}
-  {weight : Edge d → Ω → ℝ}
-
-theorem measurable_family (hm : ∀ e, Measurable (weight e)) :
-    Measurable (fun ω (e : Edge d) => weight e ω) :=
-  measurable_pi_lambda _ hm
-
-theorem measurable_minAverage_of (hm : ∀ e, Measurable (weight e)) (n : ℕ) :
-    Measurable (minAverage weight n) :=
-  (measurable_mA n).comp (measurable_family hm)
-
-theorem integrable_of_lintegral_ofReal {f : Ω → ℝ} (hm : Measurable f) (h0 : ∀ ω, 0 ≤ f ω)
-    {c : ℝ} (hc : 0 ≤ c) (h : ∫⁻ ω, ENNReal.ofReal (f ω) ∂μ = ENNReal.ofReal c) :
-    Integrable f μ ∧ ∫ ω, f ω ∂μ = c := by
-  have h0' : 0 ≤ᵐ[μ] f := Eventually.of_forall h0
-  refine ⟨⟨hm.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal h0').2 ?_⟩, ?_⟩
-  · rw [h]
-    exact ENNReal.ofReal_lt_top
-  · rw [integral_eq_lintegral_of_nonneg_ae h0' hm.aestronglyMeasurable, h,
-      ENNReal.toReal_ofReal hc]
-
-variable (hmap : ∀ e, Measurable (weight e) ∧ Measure.map (weight e) μ = expMeasure (1 / (d : ℝ)))
-
-include hmap
-
-theorem weight_nonneg_ae : ∀ᵐ ω ∂μ, ∀ e, 0 ≤ weight e ω := by
-  rw [ae_all_iff]
-  intro e
-  have h : μ (weight e ⁻¹' Iio 0) = 0 := by
-    rw [← Measure.map_apply (hmap e).1 measurableSet_Iio, (hmap e).2]
-    exact expMeasure_Iio_zero _
-  filter_upwards [compl_mem_ae_iff.2 h] with ω hω
-  exact not_lt.1 hω
-
-theorem weight_exp (hd : 0 < d) (e : Edge d) {t : ℝ} (ht : t < 1 / (d : ℝ)) :
-    Integrable (fun ω => Real.exp (t * weight e ω)) μ ∧
-      ∫ ω, Real.exp (t * weight e ω) ∂μ = (1 - (d : ℝ) * t)⁻¹ := by
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have hdt : 0 < 1 - (d : ℝ) * t := by
-    rw [lt_div_iff₀ hd'] at ht
-    linarith
-  have hl : ∫⁻ ω, ENNReal.ofReal (Real.exp (t * weight e ω)) ∂μ =
-      ENNReal.ofReal ((1 - (d : ℝ) * t)⁻¹) := by
-    rw [← lintegral_map (f := fun x => ENNReal.ofReal (Real.exp (t * x))) (by fun_prop)
-      (hmap e).1, (hmap e).2, lintegral_exp_expMeasure (by positivity) ht]
-    congr 1
-    field_simp
-  exact integrable_of_lintegral_ofReal ((hmap e).1.const_mul t).exp (fun ω => (Real.exp_pos _).le)
-    (inv_nonneg.2 hdt.le) hl
-
-theorem weight_sq (hd : 0 < d) (e : Edge d) :
-    Integrable (fun ω => weight e ω ^ 2) μ ∧ ∫ ω, weight e ω ^ 2 ∂μ = 2 * (d : ℝ) ^ 2 := by
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have hl : ∫⁻ ω, ENNReal.ofReal (weight e ω ^ 2) ∂μ = ENNReal.ofReal (2 * (d : ℝ) ^ 2) := by
-    rw [← lintegral_map (f := fun x => ENNReal.ofReal (x ^ 2)) (by fun_prop)
-      (hmap e).1, (hmap e).2, lintegral_sq_expMeasure (by positivity)]
-    congr 1
-    field_simp
-  exact integrable_of_lintegral_ofReal ((hmap e).1.pow_const 2) (fun ω => sq_nonneg _)
-    (by positivity) hl
-
-theorem weight_integrable (hd : 0 < d) [IsFiniteMeasure μ] (e : Edge d) :
-    Integrable (weight e) μ := by
-  have hg : Integrable (fun ω => 1 + weight e ω ^ 2) μ :=
-    (integrable_const 1).add (weight_sq hmap hd e).1
-  refine hg.mono' (hmap e).1.aestronglyMeasurable (Eventually.of_forall fun ω => ?_)
-  rw [Real.norm_eq_abs]
-  nlinarith [sq_nonneg (|weight e ω| - 1), sq_abs (weight e ω)]
-
-end Basic
-
-/-! ### Independence of blocks -/
-
-section Blocks
-
-variable {d : ℕ} {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {weight : Edge d → Ω → ℝ}
-
-theorem iIndepFun_blocks (hind : iIndepFun weight μ) (hm : ∀ e, Measurable (weight e))
-    {κ : Type} {I : κ → Type} (g : (Σ k, I k) → Edge d) (hg : Function.Injective g) :
-    iIndepFun (fun k ω => (fun j : I k => weight (g ⟨k, j⟩) ω)) μ := by
-  have h1 : iIndepFun (fun p : Σ k, I k => weight (g ⟨p.1, p.2⟩)) μ := hind.precomp hg
-  have hm1 : ∀ p : Σ k, I k, Measurable (weight (g ⟨p.1, p.2⟩)) := fun p => hm _
-  have e1 := (iIndepFun_iff_map_fun_eq_infinitePi_map hm1).1 h1
-  have hprob : ∀ k (j : I k), IsProbabilityMeasure (μ.map (weight (g ⟨k, j⟩))) :=
-    fun k j => Measure.isProbabilityMeasure_map (hm _).aemeasurable
-  rw [iIndepFun_iff_map_fun_eq_infinitePi_map (fun k => measurable_pi_lambda _ fun j => hm _)]
-  have hc : (fun ω k (j : I k) => weight (g ⟨k, j⟩) ω) =
-      (MeasurableEquiv.piCurry (fun (k : κ) (_ : I k) => ℝ)) ∘
-        (fun ω (p : Σ k, I k) => weight (g ⟨p.1, p.2⟩) ω) := by
-    funext ω
-    rfl
-  rw [hc, ← Measure.map_map (MeasurableEquiv.measurable _) (measurable_pi_lambda _ hm1), e1,
-    Measure.infinitePi_map_piCurry (fun k j => μ.map (weight (g ⟨k, j⟩)))]
-  congr 1
-  funext k
-  exact ((iIndepFun_iff_map_fun_eq_infinitePi_map (fun j => hm _)).1
-    (hind.precomp (g := fun j => g ⟨k, j⟩) (fun a b h => by simpa using hg h))).symm
-
-theorem integrable_prod_of_iIndepFun {κ : Type} {Y : κ → Ω → ℝ} (hY : iIndepFun Y μ)
-    (hm : ∀ k, Measurable (Y k)) (hi : ∀ k, Integrable (Y k) μ) (s : Finset κ) :
-    Integrable (fun ω => ∏ k ∈ s, Y k ω) μ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    have hindep : IndepFun (∏ j ∈ s, Y j) (Y a) μ := hY.indepFun_finsetProd_of_notMem hm ha
-    have h1 : Integrable (∏ j ∈ s, Y j) μ := by
-      convert ih using 1
-      funext ω
-      simp [Finset.prod_apply]
-    have h2 := hindep.integrable_mul h1 (hi a)
-    convert h2 using 1
-    funext ω
-    simp [Finset.prod_insert ha, Finset.prod_apply, mul_comm]
-
-theorem map_family_eq (hind : iIndepFun weight μ)
-    (hmap : ∀ e, Measurable (weight e) ∧ Measure.map (weight e) μ = expMeasure (1 / (d : ℝ))) :
-    Measure.map (fun ω e => weight e ω) μ =
-      Measure.infinitePi (fun _ : Edge d => expMeasure (1 / (d : ℝ))) := by
-  rw [(iIndepFun_iff_map_fun_eq_infinitePi_map (fun e => (hmap e).1)).1 hind]
-  congr 1
-  funext e
-  exact (hmap e).2
-
-
-theorem identDistrib_inj (hind : iIndepFun weight μ)
-    (hmap : ∀ e, Measurable (weight e) ∧ Measure.map (weight e) μ = expMeasure (1 / (d : ℝ)))
-    {g : Edge d → Edge d} (hg : Function.Injective g) (n : ℕ) :
-    IdentDistrib (minAverage (fun e => weight (g e)) n) (minAverage weight n) μ μ := by
-  have hm' : ∀ e, Measurable (weight (g e)) := fun e => (hmap _).1
-  have hm : ∀ e, Measurable (weight e) := fun e => (hmap e).1
-  refine ⟨(measurable_minAverage_of hm' n).aemeasurable,
-    (measurable_minAverage_of hm n).aemeasurable, ?_⟩
-  have e1 : minAverage (fun e => weight (g e)) n =
-      mA n ∘ (fun ω e => weight (g e) ω) := rfl
-  have e2 : minAverage weight n = mA n ∘ (fun ω e => weight e ω) := rfl
-  rw [e1, e2, ← Measure.map_map (measurable_mA n) (measurable_family hm'),
-    ← Measure.map_map (measurable_mA n) (measurable_family hm),
-    map_family_eq (hind.precomp hg) (fun e => hmap _), map_family_eq hind hmap]
-
-theorem identDistrib_shift (hind : iIndepFun weight μ)
-    (hmap : ∀ e, Measurable (weight e) ∧ Measure.map (weight e) μ = expMeasure (1 / (d : ℝ)))
-    (i : Fin d) (n : ℕ) :
-    IdentDistrib (minAverage (fun e => weight (consE i e)) n) (minAverage weight n) μ μ :=
-  identDistrib_inj hind hmap (consE_injective i) n
-
-end Blocks
-
-/-! ### Mean and distribution function of the weights -/
-
-section More
-
-theorem lintegral_id_expMeasure {r : ℝ} (hr : 0 < r) :
-    ∫⁻ x, ENNReal.ofReal x ∂(expMeasure r) = ENNReal.ofReal (1 / r) := by
-  rw [expMeasure_eq, lintegral_withDensity_eq_lintegral_mul _ (measurable_expPDF r) (by fun_prop)]
-  have key : ∀ x, (exponentialPDF r * fun x => ENNReal.ofReal x) x =
-      ENNReal.ofReal (1 / r) * gammaPDF 2 r x := by
-    intro x
-    simp only [Pi.mul_apply]
-    rcases lt_or_ge x 0 with hx | hx
-    · rw [exponentialPDF_of_neg hx, gammaPDF_of_neg hx]
-      simp
-    · rw [exponentialPDF_of_nonneg hx, gammaPDF_of_nonneg hx,
-        ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-      congr 1
-      have h3 : r ^ (2 : ℝ) = r ^ 2 := by
-        rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-      have h2 : x ^ ((2 : ℝ) - 1) = x := by
-        rw [show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one]
-      rw [h3, h2, Real.Gamma_two]
-      field_simp
-  rw [lintegral_congr key, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    lintegral_gammaPDF_eq_one (by norm_num) hr, mul_one]
-
-variable {d : ℕ} {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω}
-  {weight : Edge d → Ω → ℝ}
-  (hmap : ∀ e, Measurable (weight e) ∧ Measure.map (weight e) μ = expMeasure (1 / (d : ℝ)))
-
-include hmap
-
-theorem weight_mean (hd : 0 < d) (e : Edge d) : ∫ ω, weight e ω ∂μ = (d : ℝ) := by
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have h0 : 0 ≤ᵐ[μ] weight e := by
-    filter_upwards [weight_nonneg_ae hmap] with ω hω using hω e
-  rw [integral_eq_lintegral_of_nonneg_ae h0 (hmap e).1.aestronglyMeasurable,
-    ← lintegral_map (f := fun x => ENNReal.ofReal x) (by fun_prop) (hmap e).1, (hmap e).2,
-    lintegral_id_expMeasure (by positivity), ENNReal.toReal_ofReal (by positivity)]
-  simp
-
-theorem weight_cdf (hd : 0 < d) (e : Edge d) {u : ℝ} (hu : 0 ≤ u) :
-    μ.real (weight e ⁻¹' Iic u) = 1 - Real.exp (-u / (d : ℝ)) := by
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have hr : (0 : ℝ) < 1 / (d : ℝ) := by positivity
-  have hprob := isProbabilityMeasure_expMeasure hr
-  rw [measureReal_def, ← Measure.map_apply (hmap e).1 measurableSet_Iic, (hmap e).2,
-    ← measureReal_def, ← cdf_eq_real, cdf_expMeasure_eq hr, if_pos hu]
-  congr 2
-  ring
-
-end More
-
-/-! ### Blocks below two root edges -/
-
-section TwoBlocks
-
-variable {d : ℕ}
-
-/-- Index types of the blocks: a root edge, or a whole subtree. -/
-def BI (d : ℕ) {J : Type} : J ⊕ J → Type
-  | Sum.inl _ => Unit
-  | Sum.inr _ => Edge d
-
-/-- The embedding of the blocks into the edge set. -/
-def bg {J : Type} (c : J → Fin d) : (Σ k : J ⊕ J, BI d k) → Edge d
-  | ⟨Sum.inl j, _⟩ => rootE (c j)
-  | ⟨Sum.inr j, e⟩ => consE (c j) e
-
-theorem bg_injective {J : Type} {c : J → Fin d} (hc : Function.Injective c) :
-    Function.Injective (bg c) := by
-  rintro ⟨k1 | k1, x1⟩ ⟨k2 | k2, x2⟩ h
-  · have h' : [c k1] = [c k2] := congrArg Subtype.val h
-    obtain rfl := hc (List.cons.inj h').1
-    rfl
-  · have h' : [c k1] = c k2 :: (x2 : Edge d).val := congrArg Subtype.val h
-    exact absurd (List.cons.inj h').2.symm (x2 : Edge d).property
-  · have h' : c k1 :: (x1 : Edge d).val = [c k2] := congrArg Subtype.val h
-    exact absurd (List.cons.inj h').2 (x1 : Edge d).property
-  · have h' : c k1 :: (x1 : Edge d).val = c k2 :: (x2 : Edge d).val := congrArg Subtype.val h
-    obtain rfl := hc (List.cons.inj h').1
-    have hx : (x1 : Edge d) = x2 := Subtype.ext (List.cons.inj h').2
-    rw [show x1 = x2 from hx]
-
-/-- The functions applied to the blocks. -/
-noncomputable def bpsi {J : Type} (N : J → ℕ) : ∀ k : J ⊕ J, (BI d k → ℝ) → ℝ
-  | Sum.inl _ => fun x => x ()
-  | Sum.inr j => fun x => mA (N j) x
-
-theorem measurable_bpsi {J : Type} (N : J → ℕ) (k : J ⊕ J) :
-    Measurable (bpsi (d := d) N k) := by
-  cases k with
-  | inl j =>
-    change Measurable (fun x : Unit → ℝ => x ())
-    fun_prop
-  | inr j =>
-    change Measurable (fun x : Edge d → ℝ => mA (N j) x)
-    exact measurable_mA _
-
-end TwoBlocks
-
-/-! ### Counting rooted subtrees -/
-
-section Count
-
-variable {d : ℕ}
-
-/-- The subtree hanging below the root edge `i`. -/
-noncomputable def subT (i : Fin d) (T : Finset (Edge d)) : Finset (Edge d) :=
-  T.preimage (consE i) (consE_injective i).injOn
-
-theorem mem_subT {i : Fin d} {T : Finset (Edge d)} {e : Edge d} :
-    e ∈ subT i T ↔ consE i e ∈ T := Finset.mem_preimage
-
-theorem subT_rooted (i : Fin d) {T : Finset (Edge d)} (hT : Rooted T) : Rooted (subT i T) := by
-  intro e he h
-  rw [mem_subT] at he ⊢
-  have hd1 : (consE i e).val.dropLast = i :: e.val.dropLast := by
-    simp [consE, List.dropLast_cons_of_ne_nil e.property]
-  have hne : (consE i e).val.dropLast ≠ [] := by
-    rw [hd1]
-    exact List.cons_ne_nil _ _
-  have h2 : consE i ⟨e.val.dropLast, h⟩ = ⟨(consE i e).val.dropLast, hne⟩ :=
-    Subtype.ext hd1.symm
-  rw [h2]
-  exact hT _ he hne
-
-/-- The first letter of an edge. -/
-def hdE (e : Edge d) : Fin d := e.val.head e.property
-
-open Classical in
-/-- The code of a rooted subtree: its subtrees below the root edges. -/
-noncomputable def code (T : Finset (Edge d)) (i : Fin d) : Option (Finset (Edge d)) :=
-  if rootE i ∈ T then some (subT i T) else none
-
-/-- The number of edges contributed by a coordinate of a code. -/
-def cnt : Option (Finset (Edge d)) → ℕ
-  | none => 0
-  | some S => S.card + 1
-
-theorem root_mem_of_cons {T : Finset (Edge d)} (hT : Rooted T) {a : Fin d} {t : List (Fin d)}
-    {hl : a :: t ≠ []} (he : (⟨a :: t, hl⟩ : Edge d) ∈ T) : rootE a ∈ T :=
-  rooted_initial hT _ _ _ rfl he [a] (List.cons_ne_nil _ _) (by simp)
-
-theorem card_fiber {T : Finset (Edge d)} (hT : Rooted T) (i : Fin d) :
-    (T.filter (fun e => hdE e = i)).card = cnt (code T i) := by
-  classical
-  by_cases h : rootE i ∈ T
-  · have hfil : T.filter (fun e => hdE e = i) = graft i (subT i T) := by
-      ext e
-      rw [Finset.mem_filter, graft, Finset.mem_insert, Finset.mem_image]
-      constructor
-      · rintro ⟨he, hh⟩
-        obtain ⟨l, hl⟩ := e
-        cases l with
-        | nil => exact absurd rfl hl
-        | cons a t =>
-          have hai : a = i := hh
-          subst hai
-          by_cases ht : t = []
-          · left
-            subst ht
-            rfl
-          · right
-            exact ⟨⟨t, ht⟩, mem_subT.2 he, rfl⟩
-      · rintro (rfl | ⟨f, hf, rfl⟩)
-        · exact ⟨h, rfl⟩
-        · exact ⟨mem_subT.1 hf, rfl⟩
-    rw [hfil, graft_card]
-    simp only [code, if_pos h, cnt]
-  · have hfil : T.filter (fun e => hdE e = i) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]
-      intro e he hh
-      apply h
-      obtain ⟨l, hl⟩ := e
-      cases l with
-      | nil => exact absurd rfl hl
-      | cons a t =>
-        have hai : a = i := hh
-        subst hai
-        exact root_mem_of_cons hT he
-    rw [hfil]
-    simp only [code, if_neg h, cnt, Finset.card_empty]
-
-theorem card_eq_sum_cnt {T : Finset (Edge d)} (hT : Rooted T) :
-    T.card = ∑ i, cnt (code T i) := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := hdE) (t := Finset.univ)
-    (fun _ _ => Finset.mem_univ _)]
-  exact Finset.sum_congr rfl fun i _ => card_fiber hT i
-
-theorem code_inj {T T' : Finset (Edge d)} (hT : Rooted T) (hT' : Rooted T')
-    (h : code T = code T') : T = T' := by
-  have key : ∀ {T T' : Finset (Edge d)}, Rooted T → code T = code T' → T ⊆ T' := by
-    intro T T' hT h e he
-    obtain ⟨l, hl⟩ := e
-    cases l with
-    | nil => exact absurd rfl hl
-    | cons a t =>
-      have hr := root_mem_of_cons hT he
-      have h1 := congrFun h a
-      simp only [code, if_pos hr] at h1
-      by_cases hr' : rootE a ∈ T'
-      · rw [if_pos hr', Option.some.injEq] at h1
-        by_cases ht : t = []
-        · subst ht
-          exact hr'
-        · have h2 : (⟨t, ht⟩ : Edge d) ∈ subT a T := mem_subT.2 he
-          rw [h1] at h2
-          exact mem_subT.1 h2
-      · rw [if_neg hr'] at h1
-        exact absurd h1 (Option.some_ne_none _)
-  exact Finset.Subset.antisymm (key hT h) (key hT' h.symm)
-
-open Classical in
-/-- The finite family of rooted subtrees with at most `N` edges. -/
-noncomputable def famLE (d N : ℕ) : Finset (Finset (Edge d)) :=
-  (edgesLE d N).powerset.filter (fun T => T.card ≤ N ∧ Rooted T)
-
-theorem mem_famLE {N : ℕ} {T : Finset (Edge d)} : T ∈ famLE d N ↔ T.card ≤ N ∧ Rooted T := by
-  classical
-  simp only [famLE, Finset.mem_filter, Finset.mem_powerset, and_iff_right_iff_imp]
-  rintro ⟨hc, hT⟩ e he
-  rw [mem_edgesLE]
-  exact (rooted_length_le hT he).trans hc
-
-/-- The truncated generating function of the rooted subtrees. -/
-noncomputable def SS (d N : ℕ) (t : ℝ) : ℝ := ∑ T ∈ famLE d N, t ^ T.card
-
-theorem SS_step (N : ℕ) {t : ℝ} (ht : 0 ≤ t) : SS d (N + 1) t ≤ (1 + t * SS d N t) ^ d := by
-  classical
-  have h1 : SS d (N + 1) t = ∑ f ∈ (famLE d (N + 1)).image code, ∏ i, t ^ cnt (f i) := by
-    rw [Finset.sum_image (fun T hT T' hT' h =>
-      code_inj (mem_famLE.1 hT).2 (mem_famLE.1 hT').2 h)]
-    refine Finset.sum_congr rfl fun T hT => ?_
-    rw [Finset.prod_pow_eq_pow_sum, ← card_eq_sum_cnt (mem_famLE.1 hT).2]
-  have hsub : (famLE d (N + 1)).image code ⊆
-      Fintype.piFinset (fun _ : Fin d => Finset.insertNone (famLE d N)) := by
-    intro f hf
-    obtain ⟨T, hT, rfl⟩ := Finset.mem_image.1 hf
-    obtain ⟨hc, hR⟩ := mem_famLE.1 hT
-    rw [Fintype.mem_piFinset]
-    intro i
-    rw [Finset.mem_insertNone]
-    intro S hS
-    rw [Option.mem_def] at hS
-    have hle : cnt (code T i) ≤ ∑ j, cnt (code T j) :=
-      Finset.single_le_sum (f := fun j => cnt (code T j)) (fun _ _ => Nat.zero_le _)
-        (Finset.mem_univ i)
-    rw [← card_eq_sum_cnt hR, hS] at hle
-    have hS' : S = subT i T := by
-      unfold code at hS
-      split_ifs at hS
-      exact (Option.some.inj hS).symm
-    rw [mem_famLE]
-    refine ⟨?_, hS' ▸ subT_rooted i hR⟩
-    simp only [cnt] at hle
-    omega
-  have h2 : ∑ f ∈ Fintype.piFinset (fun _ : Fin d => Finset.insertNone (famLE d N)),
-      ∏ i, t ^ cnt (f i) = (1 + t * SS d N t) ^ d := by
-    rw [← Finset.prod_univ_sum (fun _ : Fin d => Finset.insertNone (famLE d N))
-      (fun _ o => t ^ cnt o), Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-      Finset.sum_insertNone]
-    congr 1
-    change t ^ 0 + ∑ S ∈ famLE d N, t ^ (S.card + 1) = 1 + t * SS d N t
-    rw [pow_zero, SS, Finset.mul_sum]
-    congr 1
-    exact Finset.sum_congr rfl fun S _ => pow_succ' t S.card
-  rw [h1, ← h2]
-  exact Finset.sum_le_sum_of_subset_of_nonneg hsub fun f _ _ =>
-    Finset.prod_nonneg fun i _ => pow_nonneg ht _
-
-theorem SS_le_two (hd : 0 < d) (N : ℕ) : SS d N (4 * (d : ℝ))⁻¹ ≤ 2 := by
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have ht : (0 : ℝ) ≤ (4 * (d : ℝ))⁻¹ := by positivity
-  have hS0 : ∀ N, 0 ≤ SS d N (4 * (d : ℝ))⁻¹ := fun N =>
-    Finset.sum_nonneg fun T _ => pow_nonneg ht _
-  induction N with
-  | zero =>
-    classical
-    have hsub : famLE d 0 ⊆ {∅} := by
-      intro T hT
-      rw [Finset.mem_singleton, ← Finset.card_eq_zero]
-      exact Nat.le_zero.1 (mem_famLE.1 hT).1
-    calc SS d 0 (4 * (d : ℝ))⁻¹
-        ≤ ∑ T ∈ ({∅} : Finset (Finset (Edge d))), (4 * (d : ℝ))⁻¹ ^ T.card :=
-          Finset.sum_le_sum_of_subset_of_nonneg hsub fun T _ _ => pow_nonneg ht _
-      _ = 1 := by simp
-      _ ≤ 2 := by norm_num
-  | succ N ih =>
-    refine (SS_step N ht).trans ?_
-    have h1 : 1 + (4 * (d : ℝ))⁻¹ * SS d N (4 * (d : ℝ))⁻¹ ≤ Real.exp ((2 * (d : ℝ))⁻¹) := by
-      have h2 : (4 * (d : ℝ))⁻¹ * SS d N (4 * (d : ℝ))⁻¹ ≤ (4 * (d : ℝ))⁻¹ * 2 :=
-        mul_le_mul_of_nonneg_left ih ht
-      have h2' : (4 * (d : ℝ))⁻¹ * 2 = (2 * (d : ℝ))⁻¹ := by
-        field_simp
-        norm_num
-      have h3 := Real.add_one_le_exp ((2 * (d : ℝ))⁻¹)
-      linarith
-    have h4 : Real.exp ((2 * (d : ℝ))⁻¹) ^ d = Real.exp (1 / 2) := by
-      rw [← Real.exp_nat_mul]
-      congr 1
-      field_simp
-    have h5 : Real.exp (1 / 2) ≤ 2 := by
-      have h6 : Real.exp (1 / 2) * Real.exp (1 / 2) = Real.exp 1 := by
-        rw [← Real.exp_add]
-        norm_num
-      have h7 := Real.exp_one_lt_d9
-      nlinarith [Real.exp_pos (1 / 2 : ℝ)]
-    have h8 : (0 : ℝ) ≤ 1 + (4 * (d : ℝ))⁻¹ * SS d N (4 * (d : ℝ))⁻¹ := by
-      have := mul_nonneg ht (hS0 N)
-      linarith
-    calc (1 + (4 * (d : ℝ))⁻¹ * SS d N (4 * (d : ℝ))⁻¹) ^ d
-        ≤ Real.exp ((2 * (d : ℝ))⁻¹) ^ d := pow_le_pow_left₀ h8 h1 d
-      _ = Real.exp (1 / 2) := h4
-      _ ≤ 2 := h5
-
-theorem card_fam_le (hd : 0 < d) (n : ℕ) : ((fam d n).card : ℝ) ≤ 2 * (4 * (d : ℝ)) ^ n := by
-  classical
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have ht : (0 : ℝ) ≤ (4 * (d : ℝ))⁻¹ := by positivity
-  have hsub : fam d n ⊆ famLE d n := fun T hT =>
-    mem_famLE.2 ⟨(mem_fam.1 hT).1.le, (mem_fam.1 hT).2⟩
-  have h0 : ∀ T ∈ fam d n, (4 * (d : ℝ))⁻¹ ^ T.card = (4 * (d : ℝ))⁻¹ ^ n := fun T hT => by
-    rw [(mem_fam.1 hT).1]
-  have h1 : ((fam d n).card : ℝ) * (4 * (d : ℝ))⁻¹ ^ n =
-      ∑ T ∈ fam d n, (4 * (d : ℝ))⁻¹ ^ T.card := by
-    rw [Finset.sum_congr rfl h0, Finset.sum_const, nsmul_eq_mul]
-  have h2 : ((fam d n).card : ℝ) * (4 * (d : ℝ))⁻¹ ^ n ≤ 2 := by
-    rw [h1]
-    exact (Finset.sum_le_sum_of_subset_of_nonneg hsub fun T _ _ => pow_nonneg ht _).trans
-      (SS_le_two hd n)
-  rwa [inv_pow, mul_inv_le_iff₀ (by positivity)] at h2
-
-end Count
-
-/-! ### The Chernoff bound for a fixed subtree -/
-
-section Chernoff
-
-variable {d : ℕ} {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {weight : Edge d → Ω → ℝ}
-
-theorem chernoff_tree (hind : iIndepFun weight μ)
-    (hmap : ∀ e, Measurable (weight e) ∧ Measure.map (weight e) μ = expMeasure (1 / (d : ℝ)))
-    (hd : 0 < d) (T : Finset (Edge d)) {x : ℝ} (hx : 0 < x) :
-    μ.real {ω | ∑ e ∈ T, weight e ω ≤ (T.card : ℝ) * x} ≤
-      (Real.exp 1 * x / (d : ℝ)) ^ T.card := by
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd
-  have hlt : -(1 / x) < 1 / (d : ℝ) := by
-    have h1 : (0 : ℝ) < 1 / x := by positivity
-    have h2 : (0 : ℝ) < 1 / (d : ℝ) := by positivity
-    linarith
-  let X : T → Ω → ℝ := fun e ω => Real.exp (-(1 / x) * weight e.val ω)
-  have hXi : iIndepFun X μ :=
-    (hind.precomp (g := fun e : T => e.val) Subtype.val_injective).comp
-      (fun _ y => Real.exp (-(1 / x) * y)) (fun _ => by fun_prop)
-  have hXm : ∀ e, Measurable (X e) := fun e => ((hmap e.val).1.const_mul _).exp
-  have hXint : ∀ e, Integrable (X e) μ := fun e => (weight_exp hmap hd e.val hlt).1
-  have hZint : Integrable (fun ω => ∏ e : T, X e ω) μ :=
-    integrable_prod_of_iIndepFun hXi hXm hXint Finset.univ
-  have hZ : ∫ ω, ∏ e : T, X e ω ∂μ = ((1 + (d : ℝ) / x)⁻¹) ^ T.card := by
-    rw [hXi.integral_fun_prod_eq_prod_integral (fun e => (hXm e).aestronglyMeasurable)]
-    have h1 : ∀ e : T, ∫ ω, X e ω ∂μ = (1 + (d : ℝ) / x)⁻¹ := fun e => by
-      rw [(weight_exp hmap hd e.val hlt).2]
-      congr 1
-      ring
-    rw [Finset.prod_congr rfl (fun e _ => h1 e), Finset.prod_const, Finset.card_univ,
-      Fintype.card_coe]
-  have hmarkov := mul_meas_ge_le_integral_of_nonneg (μ := μ) (f := fun ω => ∏ e : T, X e ω)
-    (Eventually.of_forall fun ω => Finset.prod_nonneg fun e _ => (Real.exp_pos _).le) hZint
-    (Real.exp (-(T.card : ℝ)))
-  have hsub : {ω | ∑ e ∈ T, weight e ω ≤ (T.card : ℝ) * x} ⊆
-      {ω | Real.exp (-(T.card : ℝ)) ≤ ∏ e : T, X e ω} := by
-    intro ω hω
-    rw [mem_ofPred_eq] at hω ⊢
-    have hprod : ∏ e : T, X e ω = Real.exp (-(1 / x) * ∑ e ∈ T, weight e ω) := by
-      rw [← Finset.sum_coe_sort T (fun e => weight e ω), Finset.mul_sum, Real.exp_sum]
-    rw [hprod, Real.exp_le_exp]
-    have h1 : (∑ e ∈ T, weight e ω) / x ≤ T.card := by
-      rw [div_le_iff₀ hx]
-      exact hω
-    have h2 : -(1 / x) * ∑ e ∈ T, weight e ω = -((∑ e ∈ T, weight e ω) / x) := by ring
-    rw [h2]
-    linarith
-  have h1 := measureReal_mono (μ := μ) hsub
-  rw [hZ] at hmarkov
-  have h3 : μ.real {ω | Real.exp (-(T.card : ℝ)) ≤ ∏ e : T, X e ω} ≤
-      Real.exp (T.card : ℝ) * ((1 + (d : ℝ) / x)⁻¹) ^ T.card := by
-    have h4 := mul_le_mul_of_nonneg_left hmarkov (Real.exp_pos (T.card : ℝ)).le
-    rwa [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul] at h4
-  refine (h1.trans h3).trans ?_
-  rw [← Real.exp_one_pow, ← mul_pow]
-  refine pow_le_pow_left₀ (by positivity) ?_ _
-  rw [mul_div_assoc]
-  refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos 1).le
-  rw [inv_le_comm₀ (by positivity) (by positivity), inv_div]
-  linarith
-
-end Chernoff
-
-/-! ### Searching at depth `k` -/
-
-section Depth
-
-variable {d : ℕ}
-
-/-- Prepend a word to an edge. -/
-def appendL (l : List (Fin d)) (e : Edge d) : Edge d :=
-  ⟨l ++ e.val, fun h => e.property (List.append_eq_nil_iff.1 h).2⟩
-
-theorem appendL_ofFn_inj {k : ℕ} {v v' : Fin k → Fin d} {e e' : Edge d}
-    (h : appendL (List.ofFn v) e = appendL (List.ofFn v') e') : v = v' ∧ e = e' := by
-  have h' : List.ofFn v ++ e.val = List.ofFn v' ++ e'.val := congrArg Subtype.val h
-  obtain ⟨h1, h2⟩ := List.append_inj h' (by simp)
-  exact ⟨List.ofFn_injective h1, Subtype.ext h2⟩
-
-/-- The edges on the path described by a word. -/
-noncomputable def pathF : List (Fin d) → Finset (Edge d)
-  | [] => ∅
-  | i :: l => graft i (pathF l)
-
-theorem pathF_card (l : List (Fin d)) : (pathF l).card = l.length := by
-  induction l with
-  | nil => rfl
-  | cons i l ih => rw [pathF, graft_card, ih, List.length_cons]
-
-theorem pathF_length (l : List (Fin d)) : ∀ e ∈ pathF l, e.val.length ≤ l.length := by
-  induction l with
-  | nil =>
-    intro e he
-    simp [pathF] at he
-  | cons i l ih =>
-    classical
-    intro e he
-    rw [pathF, graft, Finset.mem_insert, Finset.mem_image] at he
-    rcases he with rfl | ⟨f, hf, rfl⟩
-    · simp [rootE]
-    · have := ih f hf
-      simp only [consE, List.length_cons]
-      omega
-
-theorem mA_depth (hd : 0 < d) (n : ℕ) : ∀ (l : List (Fin d)) (y : Edge d → ℝ),
-    ((l.length + n : ℕ) : ℝ) * mA (l.length + n) y ≤
-      ∑ e ∈ pathF l, y e + (n : ℝ) * mA n (fun e => y (appendL l e)) := by
-  intro l
-  induction l with
-  | nil =>
-    intro y
-    have h : (fun e => y (appendL [] e)) = y := by
-      funext e
-      rfl
-    simp [pathF, h]
-  | cons i l ih =>
-    intro y
-    have hlen : (i :: l).length + n = (l.length + n) + 1 := by
-      simp only [List.length_cons]
-      omega
-    rw [hlen, pathF, graft_sum]
-    have h1 := mA_step hd (l.length + n) i y
-    have h2 : ((l.length + n : ℕ) : ℝ) * mA (l.length + n) (fun e => y (consE i e)) ≤
-        ∑ e ∈ pathF l, y (consE i e) + (n : ℝ) * mA n (fun e => y (appendL (i :: l) e)) :=
-      ih (fun e => y (consE i e))
-    linarith
-
-/-- Edges of length at most `k`. -/
-abbrev ShortE (d k : ℕ) := {e : Edge d // e.val.length ≤ k}
-
-/-- A vertex at depth `k` together with an edge below it. -/
-abbrev LongI (d k : ℕ) := (Fin k → Fin d) × Edge d
-
-/-- Index types for the short block and the deep block. -/
-def RI (d k : ℕ) : Bool → Type
-  | false => ShortE d k
-  | true => LongI d k
-
-/-- The embedding of the two blocks. -/
-def rg {k : ℕ} : (Σ b, RI d k b) → Edge d
-  | ⟨false, e⟩ => (e : ShortE d k).val
-  | ⟨true, p⟩ => appendL (List.ofFn (p : LongI d k).1) (p : LongI d k).2
-
-theorem short_ne_long {k : ℕ} (x1 : ShortE d k) (x2 : LongI d k) :
-    x1.val ≠ appendL (List.ofFn x2.1) x2.2 := by
-  intro h
-  have h1 := x1.property
-  rw [h] at h1
-  have h2 := List.length_pos_of_ne_nil x2.2.property
-  have h3 : (appendL (List.ofFn x2.1) x2.2).val.length = k + x2.2.val.length := by
-    simp [appendL]
-  omega
-
-theorem rg_injective {k : ℕ} : Function.Injective (rg (d := d) (k := k)) := by
-  rintro ⟨b1 | b1, x1⟩ ⟨b2 | b2, x2⟩ h
-  · have hx : (x1 : ShortE d k) = x2 := Subtype.ext h
-    rw [show x1 = x2 from hx]
-  · exact absurd h (short_ne_long (x1 : ShortE d k) (x2 : LongI d k))
-  · exact absurd h.symm (short_ne_long (x2 : ShortE d k) (x1 : LongI d k))
-  · have h' : appendL (List.ofFn (x1 : LongI d k).1) (x1 : LongI d k).2 =
-        appendL (List.ofFn (x2 : LongI d k).1) (x2 : LongI d k).2 := h
-    obtain ⟨h1, h2⟩ := appendL_ofFn_inj h'
-    have hx : (x1 : LongI d k) = x2 := Prod.ext h1 h2
-    rw [show x1 = x2 from hx]
-
-theorem exists_selector {α V : Type} [MeasurableSpace α] [Finite V] (y : V → α → ℝ)
-    (hy : ∀ v, Measurable (y v)) (x : ℝ) (v0 : V) :
-    ∃ τ : α → V, (∀ v, MeasurableSet {w | τ w = v}) ∧
-      (∀ w, (∃ v, y v w ≤ x) → y (τ w) w ≤ x) ∧ (∀ w, (¬ ∃ v, y v w ≤ x) → τ w = v0) := by
-  classical
-  let F : (V → Bool) → V := fun β => if h : ∃ v, β v = true then h.choose else v0
-  let bc : α → V → Bool := fun w v => decide (y v w ≤ x)
-  have hbc : Measurable bc := by
-    refine measurable_pi_lambda _ fun v => measurable_to_bool ?_
-    convert measurableSet_le (hy v) (measurable_const (a := x)) using 1
-    ext w
-    simp [bc]
-  refine ⟨fun w => F (bc w), fun v => ?_, fun w hw => ?_, fun w hw => ?_⟩
-  · let _inst : MeasurableSpace V := ⊤
-    have hF : Measurable F := measurable_of_finite F
-    exact (hF.comp hbc) (MeasurableSpace.measurableSet_top (s := {v}))
-  · have hex : ∃ v, bc w v = true := by
-      obtain ⟨v, hv⟩ := hw
-      exact ⟨v, decide_eq_true hv⟩
-    have h1 : bc w (F (bc w)) = true := by
-      change bc w (if h : ∃ v, bc w v = true then h.choose else v0) = true
-      rw [dif_pos hex]
-      exact hex.choose_spec
-    exact of_decide_eq_true h1
-  · have hex : ¬ ∃ v, bc w v = true := by
-      rintro ⟨v, hv⟩
-      exact hw ⟨v, of_decide_eq_true hv⟩
-    change (if h : ∃ v, bc w v = true then h.choose else v0) = v0
-    rw [dif_neg hex]
-
-variable {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {weight : Edge d → Ω → ℝ}
-
-theorem depth_indep (hind : iIndepFun weight μ) (hm : ∀ e, Measurable (weight e)) (k : ℕ) :
-    IndepFun (fun ω (e : ShortE d k) => weight e.val ω)
-      (fun ω (p : LongI d k) => weight (appendL (List.ofFn p.1) p.2) ω) μ :=
-  (iIndepFun_blocks hind hm rg rg_injective).indepFun (i := false) (j := true) (by simp)
-
-theorem depth_iIndep (hind : iIndepFun weight μ) (hm : ∀ e, Measurable (weight e)) (k n : ℕ) :
-    iIndepFun (fun (v : Fin k → Fin d) =>
-      minAverage (fun e => weight (appendL (List.ofFn v) e)) n) μ := by
-  have h := (iIndepFun_blocks hind hm (I := fun _ : Fin k → Fin d => Edge d)
-    (fun p => appendL (List.ofFn p.1) p.2) (by
-      rintro ⟨v, e⟩ ⟨v', e'⟩ h
-      obtain ⟨rfl, rfl⟩ := appendL_ofFn_inj h
-      rfl)).comp (fun _ => mA n) (fun _ => measurable_mA n)
-  exact h
-
-theorem depth_miss (hind : iIndepFun weight μ)
-    (hmap : ∀ e, Measurable (weight e) ∧ Measure.map (weight e) μ = expMeasure (1 / (d : ℝ)))
-    (k n : ℕ) (x : ℝ) :
-    μ.real {ω | ∀ v : Fin k → Fin d,
-        x < minAverage (fun e => weight (appendL (List.ofFn v) e)) n ω} =
-      (1 - μ.real (minAverage weight n ⁻¹' Iic x)) ^ (d ^ k) := by
-  have hm : ∀ e, Measurable (weight e) := fun e => (hmap e).1
-  have hpr := (depth_iIndep hind hm k n).measure_inter_preimage_eq_mul Finset.univ
-    (sets := fun _ => Ioi x) (fun _ _ => measurableSet_Ioi)
-  have hset : {ω | ∀ v : Fin k → Fin d,
-      x < minAverage (fun e => weight (appendL (List.ofFn v) e)) n ω} =
-      ⋂ v ∈ (Finset.univ : Finset (Fin k → Fin d)),
-        minAverage (fun e => weight (appendL (List.ofFn v) e)) n ⁻¹' Ioi x := by
-    ext ω
-    simp
-  have hone : ∀ v : Fin k → Fin d,
-      μ (minAverage (fun e => weight (appendL (List.ofFn v) e)) n ⁻¹' Ioi x) =
-        1 - μ (minAverage weight n ⁻¹' Iic x) := by
-    intro v
-    have hinj : Function.Injective (fun e : Edge d => appendL (List.ofFn v) e) :=
-      fun e e' h => (appendL_ofFn_inj h).2
-    rw [(identDistrib_inj hind hmap hinj n).measure_mem_eq measurableSet_Ioi,
-      ← prob_compl_eq_one_sub ((measurable_minAverage_of hm n) measurableSet_Iic)]
-    congr 1
-    ext ω
-    simp
-  rw [hset, measureReal_def, hpr, Finset.prod_congr rfl (fun v _ => hone v), Finset.prod_const,
-    Finset.card_univ, ENNReal.toReal_pow, ENNReal.toReal_sub_of_le prob_le_one ENNReal.one_ne_top,
-    ENNReal.toReal_one, ← measureReal_def]
-  simp
-
-theorem depth_integral_mul (hd : 0 < d) (hind : iIndepFun weight μ)
-    (hmap : ∀ e, Measurable (weight e) ∧ Measure.map (weight e) μ = expMeasure (1 / (d : ℝ)))
-    (k : ℕ) (l : List (Fin d)) (hl : l.length = k)
-    {h : (LongI d k → ℝ) → ℝ} (hh : Measurable h) :
-    ∫ ω, h (fun p => weight (appendL (List.ofFn p.1) p.2) ω) * ∑ e ∈ pathF l, weight e ω ∂μ =
-      (∫ ω, h (fun p => weight (appendL (List.ofFn p.1) p.2) ω) ∂μ) * ((d : ℝ) * (k : ℝ)) := by
-  have hm : ∀ e, Measurable (weight e) := fun e => (hmap e).1
-  let a : (ShortE d k → ℝ) → ℝ := fun f =>
-    ∑ e ∈ (pathF l).attach, f ⟨e.val, (pathF_length l e.val e.property).trans hl.le⟩
-  have ha : Measurable a := Finset.measurable_sum _ fun e _ => measurable_pi_apply _
-  have hA : ∀ ω, a (fun e => weight e.val ω) = ∑ e ∈ pathF l, weight e ω := fun ω =>
-    Finset.sum_attach (pathF l) (fun e => weight e ω)
-  have hW : Measurable (fun ω (p : LongI d k) => weight (appendL (List.ofFn p.1) p.2) ω) :=
-    measurable_pi_lambda _ fun p => hm _
-  have hL : Measurable (fun ω (e : ShortE d k) => weight e.val ω) :=
-    measurable_pi_lambda _ fun e => hm _
-  have hI := (depth_indep hind hm k).symm.comp hh ha
-  have hmul := hI.integral_mul_eq_mul_integral (hh.comp hW).aestronglyMeasurable
-    (ha.comp hL).aestronglyMeasurable
-  have hmean : ∫ ω, ∑ e ∈ pathF l, weight e ω ∂μ = (d : ℝ) * (k : ℝ) := by
-    rw [integral_finsetSum _ (fun e _ => weight_integrable hmap hd e)]
-    simp only [weight_mean hmap hd, Finset.sum_const, pathF_card, hl, nsmul_eq_mul]
-    ring
-  have e1 : (fun ω => h (fun p => weight (appendL (List.ofFn p.1) p.2) ω) *
-      ∑ e ∈ pathF l, weight e ω) =
-      (h ∘ fun ω (p : LongI d k) => weight (appendL (List.ofFn p.1) p.2) ω) *
-        (a ∘ fun ω (e : ShortE d k) => weight e.val ω) := by
-    funext ω
-    exact congrArg (fun z => h (fun p => weight (appendL (List.ofFn p.1) p.2) ω) * z) (hA ω).symm
-  have e2 : (a ∘ fun ω (e : ShortE d k) => weight e.val ω) =
-      fun ω => ∑ e ∈ pathF l, weight e ω := funext hA
-  rw [e1, hmul, e2, hmean]
-  rfl
-
-end Depth
-section Main
-
-variable {d : ℕ} (hd : 2 ≤ d) {Ω : Type} [MeasurableSpace Ω]
-  {μ : Measure Ω} [IsProbabilityMeasure μ]
-  {weight : Edge d → Ω → ℝ}
-  (hind : iIndepFun weight μ)
-  (hmap : ∀ e, Measurable (weight e) ∧ Measure.map (weight e) μ = expMeasure (1 / (d : ℝ)))
-
-omit [IsProbabilityMeasure μ] in
-include hmap in
-theorem minAverage_measurable (n : ℕ) : Measurable (minAverage weight n) :=
-  measurable_minAverage_of (fun e => (hmap e).1) n
-
-omit [IsProbabilityMeasure μ] in
-include hmap in
-theorem minAverage_nonneg_ae (n : ℕ) : 0 ≤ᵐ[μ] minAverage weight n := by
-  filter_upwards [weight_nonneg_ae hmap] with ω hω
-  exact mA_nonneg n hω
-
-include hd hmap in
-theorem minAverage_integrable (n : ℕ) : Integrable (minAverage weight n) μ := by
-  have hd0 : 0 < d := by omega
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · have h0 : minAverage weight 0 = fun _ => 0 := by
-      funext ω
-      exact mA_zero _
-    rw [h0]
-    exact integrable_const 0
-  · have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-    have hg : Integrable (fun ω => (∑ k ∈ Finset.range n, weight (rayE hd0 k) ω) / (n : ℝ)) μ :=
-      (integrable_finsetSum _ fun k _ => weight_integrable hmap hd0 _).div_const _
-    refine hg.mono' (minAverage_measurable hmap n).aestronglyMeasurable ?_
-    filter_upwards [minAverage_nonneg_ae hmap n] with ω hω
-    rw [Real.norm_of_nonneg hω, le_div_iff₀ hn', mul_comm]
-    exact mul_mA_le_ray hd0 n _
-
-omit [IsProbabilityMeasure μ] in
-include hd hmap in
-theorem second_moment_le (n : ℕ) (hn : 1 ≤ n) :
-    Integrable (fun ω => (minAverage weight n ω) ^ 2) μ ∧
-      (∫ ω, (minAverage weight n ω) ^ 2 ∂μ) ≤ 2 * (d : ℝ) ^ 2 := by
-  have hd0 : 0 < d := by omega
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hg : Integrable
-      (fun ω => (∑ k ∈ Finset.range n, weight (rayE hd0 k) ω ^ 2) / (n : ℝ)) μ :=
-    (integrable_finsetSum _ fun k _ => (weight_sq hmap hd0 _).1).div_const _
-  have hbound : ∀ᵐ ω ∂μ, minAverage weight n ω ^ 2 ≤
-      (∑ k ∈ Finset.range n, weight (rayE hd0 k) ω ^ 2) / (n : ℝ) := by
-    filter_upwards [minAverage_nonneg_ae hmap n] with ω hω
-    have h1 : (n : ℝ) * minAverage weight n ω ≤ ∑ k ∈ Finset.range n, weight (rayE hd0 k) ω :=
-      mul_mA_le_ray hd0 n (fun e => weight e ω)
-    have h2 : (∑ k ∈ Finset.range n, weight (rayE hd0 k) ω) ^ 2 ≤
-        (n : ℝ) * ∑ k ∈ Finset.range n, weight (rayE hd0 k) ω ^ 2 := by
-      have := sq_sum_le_card_mul_sum_sq (s := Finset.range n)
-        (f := fun k => weight (rayE hd0 k) ω)
-      simpa using this
-    have h3 : ((n : ℝ) * minAverage weight n ω) ^ 2 ≤
-        (∑ k ∈ Finset.range n, weight (rayE hd0 k) ω) ^ 2 :=
-      pow_le_pow_left₀ (mul_nonneg hn'.le hω) h1 2
-    rw [le_div_iff₀ hn']
-    refine le_of_mul_le_mul_left ?_ hn'
-    nlinarith
-  refine ⟨hg.mono' ((minAverage_measurable hmap n).pow_const 2).aestronglyMeasurable ?_, ?_⟩
-  · filter_upwards [hbound] with ω h
-    rwa [Real.norm_of_nonneg (sq_nonneg _)]
-  · calc ∫ ω, (minAverage weight n ω) ^ 2 ∂μ
-        ≤ ∫ ω, (∑ k ∈ Finset.range n, weight (rayE hd0 k) ω ^ 2) / (n : ℝ) ∂μ :=
-          integral_mono_ae (hg.mono' ((minAverage_measurable hmap n).pow_const 2).aestronglyMeasurable
-            (by filter_upwards [hbound] with ω h; rwa [Real.norm_of_nonneg (sq_nonneg _)]))
-            hg hbound
-      _ = 2 * (d : ℝ) ^ 2 := by
-          rw [integral_div, integral_finsetSum _ (fun k _ => (weight_sq hmap hd0 _).1)]
-          simp only [(weight_sq hmap hd0 _).2, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-          field_simp
-      _ ≤ 2 * (d : ℝ) ^ 2 := le_rfl
-
-
-include hd hmap in
-theorem integral_minAverage_le (n : ℕ) (hn : 1 ≤ n) :
-    (∫ ω, minAverage weight n ω ∂μ) ≤ (d : ℝ) := by
-  have hd0 : 0 < d := by omega
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hg : Integrable (fun ω => (∑ k ∈ Finset.range n, weight (rayE hd0 k) ω) / (n : ℝ)) μ :=
-    (integrable_finsetSum _ fun k _ => weight_integrable hmap hd0 _).div_const _
-  calc ∫ ω, minAverage weight n ω ∂μ
-      ≤ ∫ ω, (∑ k ∈ Finset.range n, weight (rayE hd0 k) ω) / (n : ℝ) ∂μ :=
-        integral_mono_ae (minAverage_integrable hd hmap n) hg (Eventually.of_forall fun ω => by
-          change minAverage weight n ω ≤ (∑ k ∈ Finset.range n, weight (rayE hd0 k) ω) / (n : ℝ)
-          rw [le_div_iff₀ hn', mul_comm]
-          exact mul_mA_le_ray hd0 n _)
-    _ = (d : ℝ) := by
-        rw [integral_div, integral_finsetSum _ (fun k _ => weight_integrable hmap hd0 _)]
-        simp only [weight_mean hmap hd0, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-        field_simp
-
-include hd hind hmap in
-theorem lower_tail_pos (n : ℕ) (hn : 1 ≤ n) (x : ℝ) (hx : 0 < x) :
-    0 < μ.real (minAverage weight n ⁻¹' Iic x) := by
-  have hd0 : 0 < d := by omega
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd0
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hsub : (⋂ j ∈ Finset.range n, weight (rayE hd0 j) ⁻¹' Iic x) ⊆
-      minAverage weight n ⁻¹' Iic x := by
-    intro ω hω
-    simp only [mem_iInter, mem_preimage, mem_Iic, Finset.mem_range] at hω ⊢
-    have h1 := mul_mA_le_ray hd0 n (fun e => weight e ω)
-    have h2 : ∑ k ∈ Finset.range n, weight (rayE hd0 k) ω ≤ ∑ _k ∈ Finset.range n, x :=
-      Finset.sum_le_sum fun k hk => hω k (Finset.mem_range.1 hk)
-    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at h2
-    rw [minAverage_eq_mA]
-    exact le_of_mul_le_mul_left (h1.trans h2) hn'
-  have hpr : μ (⋂ j ∈ Finset.range n, weight (rayE hd0 j) ⁻¹' Iic x) =
-      ∏ j ∈ Finset.range n, μ (weight (rayE hd0 j) ⁻¹' Iic x) :=
-    (hind.precomp (rayE_injective hd0)).measure_inter_preimage_eq_mul (Finset.range n)
-      (sets := fun _ => Iic x) (fun _ _ => measurableSet_Iic)
-  have hpos : 0 < μ.real (⋂ j ∈ Finset.range n, weight (rayE hd0 j) ⁻¹' Iic x) := by
-    rw [measureReal_def, hpr, ENNReal.toReal_prod]
-    refine Finset.prod_pos fun j _ => ?_
-    rw [← measureReal_def, weight_cdf hmap hd0 _ hx.le]
-    have : Real.exp (-x / (d : ℝ)) < Real.exp 0 :=
-      Real.exp_lt_exp.2 (div_neg_of_neg_of_pos (by linarith) hd')
-    rw [Real.exp_zero] at this
-    linarith
-  exact hpos.trans_le (measureReal_mono hsub)
-
-include hd hind hmap in
-theorem lower_tail_supermult (m k : ℕ) (hm : 1 ≤ m) (hk : 1 ≤ k) (x y u : ℝ)
-    (_hx : 0 < x) (_hy : 0 < y) (hu : 0 < u) :
-    (1 - Real.exp (-u / (d : ℝ))) ^ 2 * μ.real (minAverage weight m ⁻¹' Iic x) *
-        μ.real (minAverage weight k ⁻¹' Iic y) ≤
-      μ.real (minAverage weight (m + k + 2) ⁻¹'
-        Iic (((m : ℝ) * x + (k : ℝ) * y + 2 * u) / ((m + k + 2 : ℕ) : ℝ))) := by
-  have hd0 : 0 < d := by omega
-  have hmk : (0 : ℝ) < ((m + k + 2 : ℕ) : ℝ) := by positivity
-  have hwm : ∀ e, Measurable (weight e) := fun e => (hmap e).1
-  let i0 : Fin d := ⟨0, by omega⟩
-  let i1 : Fin d := ⟨1, by omega⟩
-  have hi : i0 ≠ i1 := by
-    intro h
-    have := congrArg Fin.val h
-    simp [i0, i1] at this
-  let c : Bool → Fin d := fun b => cond b i1 i0
-  let N : Bool → ℕ := fun b => cond b k m
-  let thr : Bool ⊕ Bool → ℝ := Sum.elim (fun _ => u) (fun b => cond b y x)
-  have hc : Function.Injective c := by
-    intro a b h
-    cases a <;> cases b <;> simp_all [c]
-  let E : Bool ⊕ Bool → Set Ω := fun j =>
-    (bpsi N j ∘ fun ω (e : BI d j) => weight (bg c ⟨j, e⟩) ω) ⁻¹' Iic (thr j)
-  have hpr : μ (⋂ j ∈ (Finset.univ : Finset (Bool ⊕ Bool)), E j) = ∏ j, μ (E j) :=
-    ((iIndepFun_blocks hind hwm (bg c) (bg_injective hc)).comp (bpsi N)
-      (measurable_bpsi N)).measure_inter_preimage_eq_mul Finset.univ
-      (sets := fun j => Iic (thr j)) (fun _ _ => measurableSet_Iic)
-  rw [Fintype.prod_sum_type, Fintype.prod_bool, Fintype.prod_bool] at hpr
-  have hpr' : μ (⋂ j ∈ (Finset.univ : Finset (Bool ⊕ Bool)), E j) =
-      μ (weight (rootE i1) ⁻¹' Iic u) * μ (weight (rootE i0) ⁻¹' Iic u) *
-        (μ (minAverage (fun e => weight (consE i1 e)) k ⁻¹' Iic y) *
-          μ (minAverage (fun e => weight (consE i0 e)) m ⁻¹' Iic x)) := hpr
-  have hreal : μ.real (⋂ j ∈ (Finset.univ : Finset (Bool ⊕ Bool)), E j) =
-      (1 - Real.exp (-u / (d : ℝ))) ^ 2 * μ.real (minAverage weight m ⁻¹' Iic x) *
-        μ.real (minAverage weight k ⁻¹' Iic y) := by
-    rw [measureReal_def, hpr', (identDistrib_shift hind hmap i1 k).measure_mem_eq measurableSet_Iic,
-      (identDistrib_shift hind hmap i0 m).measure_mem_eq measurableSet_Iic,
-      ENNReal.toReal_mul, ENNReal.toReal_mul, ENNReal.toReal_mul, ← measureReal_def,
-      ← measureReal_def, ← measureReal_def, ← measureReal_def,
-      weight_cdf hmap hd0 _ hu.le, weight_cdf hmap hd0 _ hu.le]
-    ring
-  rw [← hreal]
-  refine measureReal_mono ?_
-  intro ω hω
-  have h1 : weight (rootE i0) ω ≤ u := mem_iInter₂.1 hω (Sum.inl false) (Finset.mem_univ _)
-  have h2 : weight (rootE i1) ω ≤ u := mem_iInter₂.1 hω (Sum.inl true) (Finset.mem_univ _)
-  have h3 : mA m (fun e => weight (consE i0 e) ω) ≤ x :=
-    mem_iInter₂.1 hω (Sum.inr false) (Finset.mem_univ _)
-  have h4 : mA k (fun e => weight (consE i1 e) ω) ≤ y :=
-    mem_iInter₂.1 hω (Sum.inr true) (Finset.mem_univ _)
-  have h5 := mA_two_step hd0 m k hi (fun e => weight e ω)
-  have h6 := mul_le_mul_of_nonneg_left h3 (Nat.cast_nonneg (α := ℝ) m)
-  have h7 := mul_le_mul_of_nonneg_left h4 (Nat.cast_nonneg (α := ℝ) k)
-  rw [mem_preimage, mem_Iic, minAverage_eq_mA, le_div_iff₀ hmk, mul_comm]
-  linarith
-
-include hd hind hmap in
-theorem lower_tail_chernoff_upper (n : ℕ) (hn : 1 ≤ n) (x : ℝ) (hx : 0 < x) :
-    μ.real (minAverage weight n ⁻¹' Iic x) ≤ 2 * (4 * Real.exp 1 * x) ^ n := by
-  have hd0 : 0 < d := by omega
-  have hd' : (0 : ℝ) < d := by exact_mod_cast hd0
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hsub : minAverage weight n ⁻¹' Iic x ⊆
-      ⋃ T ∈ fam d n, {ω | ∑ e ∈ T, weight e ω ≤ (T.card : ℝ) * x} := by
-    intro ω hω
-    rw [mem_preimage, mem_Iic, minAverage_eq_mA] at hω
-    obtain ⟨T, hc, hR, hT⟩ := exists_mul_mA_eq (fam_nonempty hd0 n) (fun e => weight e ω)
-    have hT' : (n : ℝ) * mA n (fun e => weight e ω) = ∑ e ∈ T, weight e ω := hT
-    refine mem_iUnion₂.2 ⟨T, mem_fam.2 ⟨hc, hR⟩, ?_⟩
-    rw [mem_ofPred_eq, hc, ← hT']
-    exact mul_le_mul_of_nonneg_left hω hn'.le
-  calc μ.real (minAverage weight n ⁻¹' Iic x)
-      ≤ μ.real (⋃ T ∈ fam d n, {ω | ∑ e ∈ T, weight e ω ≤ (T.card : ℝ) * x}) :=
-        measureReal_mono hsub (measure_ne_top μ _)
-    _ ≤ ∑ T ∈ fam d n, μ.real {ω | ∑ e ∈ T, weight e ω ≤ (T.card : ℝ) * x} :=
-        measureReal_biUnion_finset_le _ _
-    _ ≤ ∑ _T ∈ fam d n, (Real.exp 1 * x / (d : ℝ)) ^ n :=
-        Finset.sum_le_sum fun T hT =>
-          (chernoff_tree hind hmap hd0 T hx).trans_eq (by rw [(mem_fam.1 hT).1])
-    _ = ((fam d n).card : ℝ) * (Real.exp 1 * x / (d : ℝ)) ^ n := by
-        rw [Finset.sum_const, nsmul_eq_mul]
-    _ ≤ 2 * (4 * (d : ℝ)) ^ n * (Real.exp 1 * x / (d : ℝ)) ^ n :=
-        mul_le_mul_of_nonneg_right (card_fam_le hd0 n) (by positivity)
-    _ = 2 * (4 * Real.exp 1 * x) ^ n := by
-        rw [mul_assoc, ← mul_pow]
-        congr 2
-        field_simp
-
-include hd hind hmap in
-theorem mean_le_depth_search (k n : ℕ) (hk : 1 ≤ k) (hn : 1 ≤ n) (x : ℝ) (hx : 0 < x)
-    (t : ℝ) (ht : 0 < t) :
-    (∫ ω, minAverage weight (k + n) ω ∂μ) ≤
-      ((d : ℝ) * (k : ℝ) + (n : ℝ) * x) / ((k + n : ℕ) : ℝ) +
-        (1 - μ.real (minAverage weight n ⁻¹' Iic x)) ^ (d ^ k) / (2 * t) + t * (d : ℝ) ^ 2 := by
-  have hd0 : 0 < d := by omega
-  have hm : ∀ e, Measurable (weight e) := fun e => (hmap e).1
-  have hK : (0 : ℝ) < ((k + n : ℕ) : ℝ) := by
-    have h0 : 0 < k + n := by omega
-    exact_mod_cast h0
-  have hn0 : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
-  have hk0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
-  let v0 : Fin k → Fin d := fun _ => ⟨0, hd0⟩
-  let W : Ω → (LongI d k → ℝ) := fun ω p => weight (appendL (List.ofFn p.1) p.2) ω
-  have hW : Measurable W := measurable_pi_lambda _ fun p => hm _
-  let yc : (Fin k → Fin d) → (LongI d k → ℝ) → ℝ := fun v w => mA n (fun e => w (v, e))
-  have hyc : ∀ v, Measurable (yc v) := fun v =>
-    (measurable_mA n).comp (measurable_pi_lambda _ fun e => measurable_pi_apply _)
-  obtain ⟨τ, hτm, hτ1, hτ2⟩ := exists_selector yc hyc x v0
-  let ind : (Fin k → Fin d) → (LongI d k → ℝ) → ℝ := fun v w => if τ w = v then 1 else 0
-  have hindm : ∀ v, Measurable (ind v) := fun v =>
-    Measurable.ite (hτm v) measurable_const measurable_const
-  have hind1 : ∀ v w, ‖ind v w‖ ≤ 1 := fun v w => by
-    simp only [ind]
-    split_ifs <;> simp
-  let A : (Fin k → Fin d) → Ω → ℝ := fun v ω => ∑ e ∈ pathF (List.ofFn v), weight e ω
-  have hAm : ∀ v, Measurable (A v) := fun v => Finset.measurable_sum _ fun e _ => hm e
-  have hAi : ∀ v, Integrable (A v) μ := fun v =>
-    integrable_finsetSum _ fun e _ => weight_integrable hmap hd0 e
-  let miss : Set Ω := {ω | ∀ v : Fin k → Fin d,
-    x < minAverage (fun e => weight (appendL (List.ofFn v) e)) n ω}
-  have hmissm : MeasurableSet miss := by
-    have hset : miss = ⋂ v : Fin k → Fin d,
-        {ω | x < minAverage (fun e => weight (appendL (List.ofFn v) e)) n ω} := by
-      ext ω
-      simp [miss]
-    rw [hset]
-    exact MeasurableSet.iInter fun v =>
-      measurableSet_lt measurable_const (measurable_minAverage_of (fun e => hm _) n)
-  have hI0 : ∀ v, Integrable (fun ω => ind v (W ω)) μ := fun v =>
-    (integrable_const (1 : ℝ)).mono' ((hindm v).comp hW).aestronglyMeasurable
-      (Eventually.of_forall fun ω => hind1 v (W ω))
-  have hI1 : ∀ v, Integrable (fun ω => ind v (W ω) * A v ω) μ := fun v =>
-    (hAi v).norm.mono' (((hindm v).comp hW).mul (hAm v)).aestronglyMeasurable
-      (Eventually.of_forall fun ω => by
-        rw [norm_mul]
-        exact mul_le_of_le_one_left (norm_nonneg _) (hind1 v (W ω)))
-  have hI2 : Integrable (miss.indicator (1 : Ω → ℝ)) μ :=
-    (integrable_const (1 : ℝ)).indicator hmissm
-  have hsm := second_moment_le hd (weight := fun e => weight (appendL (List.ofFn v0) e))
-    (fun e => hmap _) n hn
-  have hI3 : Integrable (fun ω => (yc v0 (W ω)) ^ 2) μ := hsm.1
-  have hE3 : ∫ ω, (yc v0 (W ω)) ^ 2 ∂μ ≤ 2 * (d : ℝ) ^ 2 := hsm.2
-  have hE2 : ∫ ω, miss.indicator (1 : Ω → ℝ) ω ∂μ =
-      (1 - μ.real (minAverage weight n ⁻¹' Iic x)) ^ (d ^ k) := by
-    rw [integral_indicator_one hmissm]
-    exact depth_miss hind hmap k n x
-  have hE1 : ∫ ω, ∑ v, ind v (W ω) * A v ω ∂μ = (d : ℝ) * (k : ℝ) := by
-    rw [integral_finsetSum _ (fun v _ => hI1 v)]
-    have h1 : ∀ v : Fin k → Fin d, ∫ ω, ind v (W ω) * A v ω ∂μ =
-        (∫ ω, ind v (W ω) ∂μ) * ((d : ℝ) * (k : ℝ)) := fun v =>
-      depth_integral_mul hd0 hind hmap k (List.ofFn v) List.length_ofFn (hindm v)
-    rw [Finset.sum_congr rfl (fun v _ => h1 v), ← Finset.sum_mul,
-      ← integral_finsetSum _ (fun v _ => hI0 v)]
-    have h2 : ∀ ω, ∑ v, ind v (W ω) = 1 := fun ω => by simp [ind]
-    simp [h2]
-  have hpt : ∀ᵐ ω ∂μ, minAverage weight (k + n) ω ≤
-      1 / ((k + n : ℕ) : ℝ) * (∑ v, ind v (W ω) * A v ω) + (n : ℝ) * x / ((k + n : ℕ) : ℝ) +
-        1 / (2 * t) * miss.indicator (1 : Ω → ℝ) ω + t / 2 * (yc v0 (W ω)) ^ 2 := by
-    filter_upwards [weight_nonneg_ae hmap] with ω hω
-    have hsum : ∑ v, ind v (W ω) * A v ω = A (τ (W ω)) ω := by simp [ind]
-    have hdep := mA_depth hd0 n (List.ofFn (τ (W ω))) (fun e => weight e ω)
-    rw [List.length_ofFn] at hdep
-    have hdep' : ((k + n : ℕ) : ℝ) * minAverage weight (k + n) ω ≤
-        A (τ (W ω)) ω + (n : ℝ) * yc (τ (W ω)) (W ω) := hdep
-    have hY : ∀ v, yc v (W ω) = minAverage (fun e => weight (appendL (List.ofFn v) e)) n ω :=
-      fun v => rfl
-    have hY0 : 0 ≤ yc v0 (W ω) := mA_nonneg n fun e => hω _
-    rw [hsum]
-    by_cases hex : ∃ v, yc v (W ω) ≤ x
-    · have h1 := hτ1 _ hex
-      have hnm : ω ∉ miss := fun hmiss => by
-        have h0 := hmiss (τ (W ω))
-        rw [← hY] at h0
-        exact absurd h1 (not_le.2 h0)
-      rw [Set.indicator_of_notMem hnm]
-      have h2 : minAverage weight (k + n) ω ≤
-          (A (τ (W ω)) ω + (n : ℝ) * x) / ((k + n : ℕ) : ℝ) := by
-        rw [le_div_iff₀ hK, mul_comm]
-        have h0 := mul_le_mul_of_nonneg_left h1 hn0
-        linarith
-      have h3 : 0 ≤ t / 2 * (yc v0 (W ω)) ^ 2 := by positivity
-      have h4 : (A (τ (W ω)) ω + (n : ℝ) * x) / ((k + n : ℕ) : ℝ) =
-          1 / ((k + n : ℕ) : ℝ) * A (τ (W ω)) ω + (n : ℝ) * x / ((k + n : ℕ) : ℝ) := by ring
-      linarith
-    · have hτ := hτ2 _ hex
-      have hmiss : ω ∈ miss := fun v => by
-        rw [← hY]
-        by_contra hv
-        exact hex ⟨v, not_lt.1 hv⟩
-      rw [Set.indicator_of_mem hmiss, hτ]
-      rw [hτ] at hdep'
-      have h2 : minAverage weight (k + n) ω ≤
-          (A v0 ω + (n : ℝ) * yc v0 (W ω)) / ((k + n : ℕ) : ℝ) := by
-        rw [le_div_iff₀ hK, mul_comm]
-        exact hdep'
-      have h3 : (n : ℝ) * (yc v0 (W ω) - x) / ((k + n : ℕ) : ℝ) ≤ yc v0 (W ω) := by
-        rw [div_le_iff₀ hK]
-        push_cast
-        nlinarith [mul_nonneg hk0 hY0, mul_nonneg hn0 hx.le]
-      have h4 : yc v0 (W ω) ≤ 1 / (2 * t) + t / 2 * (yc v0 (W ω)) ^ 2 := by
-        have h5 : 1 / (2 * t) + t / 2 * (yc v0 (W ω)) ^ 2 - yc v0 (W ω) =
-            (1 - t * yc v0 (W ω)) ^ 2 / (2 * t) := by
-          field_simp
-          ring
-        have h6 : 0 ≤ (1 - t * yc v0 (W ω)) ^ 2 / (2 * t) := by positivity
-        linarith
-      have h5 : (A v0 ω + (n : ℝ) * yc v0 (W ω)) / ((k + n : ℕ) : ℝ) =
-          1 / ((k + n : ℕ) : ℝ) * A v0 ω + (n : ℝ) * x / ((k + n : ℕ) : ℝ) +
-            (n : ℝ) * (yc v0 (W ω) - x) / ((k + n : ℕ) : ℝ) := by ring
-      simp only [Pi.one_apply]
-      linarith
-  have hJ1 : Integrable (fun ω => 1 / ((k + n : ℕ) : ℝ) * (∑ v, ind v (W ω) * A v ω)) μ :=
-    (integrable_finsetSum _ fun v _ => hI1 v).const_mul _
-  have hJ0 : Integrable (fun _ : Ω => (n : ℝ) * x / ((k + n : ℕ) : ℝ)) μ := integrable_const _
-  have hJ2 : Integrable (fun ω => 1 / (2 * t) * miss.indicator (1 : Ω → ℝ) ω) μ :=
-    hI2.const_mul _
-  have hJ3 : Integrable (fun ω => t / 2 * (yc v0 (W ω)) ^ 2) μ := hI3.const_mul _
-  have hJ01 : Integrable (fun ω => 1 / ((k + n : ℕ) : ℝ) * (∑ v, ind v (W ω) * A v ω) +
-      (n : ℝ) * x / ((k + n : ℕ) : ℝ)) μ := hJ1.add hJ0
-  have hJ012 : Integrable (fun ω => 1 / ((k + n : ℕ) : ℝ) * (∑ v, ind v (W ω) * A v ω) +
-      (n : ℝ) * x / ((k + n : ℕ) : ℝ) + 1 / (2 * t) * miss.indicator (1 : Ω → ℝ) ω) μ :=
-    hJ01.add hJ2
-  have hJall : Integrable (fun ω => 1 / ((k + n : ℕ) : ℝ) * (∑ v, ind v (W ω) * A v ω) +
-      (n : ℝ) * x / ((k + n : ℕ) : ℝ) + 1 / (2 * t) * miss.indicator (1 : Ω → ℝ) ω +
-      t / 2 * (yc v0 (W ω)) ^ 2) μ := hJ012.add hJ3
-  calc ∫ ω, minAverage weight (k + n) ω ∂μ
-      ≤ ∫ ω, (1 / ((k + n : ℕ) : ℝ) * (∑ v, ind v (W ω) * A v ω) +
-          (n : ℝ) * x / ((k + n : ℕ) : ℝ) +
-          1 / (2 * t) * miss.indicator (1 : Ω → ℝ) ω + t / 2 * (yc v0 (W ω)) ^ 2) ∂μ :=
-        integral_mono_ae (minAverage_integrable hd hmap (k + n)) hJall hpt
-    _ = 1 / ((k + n : ℕ) : ℝ) * ((d : ℝ) * (k : ℝ)) + (n : ℝ) * x / ((k + n : ℕ) : ℝ) +
-          1 / (2 * t) * (1 - μ.real (minAverage weight n ⁻¹' Iic x)) ^ (d ^ k) +
-          t / 2 * ∫ ω, (yc v0 (W ω)) ^ 2 ∂μ := by
-        rw [integral_add hJ012 hJ3, integral_add hJ01 hJ2, integral_add hJ1 hJ0, integral_const_mul, integral_const_mul, integral_const_mul,
-          hE1, hE2]
-        simp
-    _ ≤ ((d : ℝ) * (k : ℝ) + (n : ℝ) * x) / ((k + n : ℕ) : ℝ) +
-        (1 - μ.real (minAverage weight n ⁻¹' Iic x)) ^ (d ^ k) / (2 * t) + t * (d : ℝ) ^ 2 := by
-        have h1 : t / 2 * ∫ ω, (yc v0 (W ω)) ^ 2 ∂μ ≤ t / 2 * (2 * (d : ℝ) ^ 2) :=
-          mul_le_mul_of_nonneg_left hE3 (by positivity)
-        have h2 : 1 / ((k + n : ℕ) : ℝ) * ((d : ℝ) * (k : ℝ)) + (n : ℝ) * x / ((k + n : ℕ) : ℝ) =
-            ((d : ℝ) * (k : ℝ) + (n : ℝ) * x) / ((k + n : ℕ) : ℝ) := by ring
-        have h3 : 1 / (2 * t) * (1 - μ.real (minAverage weight n ⁻¹' Iic x)) ^ (d ^ k) =
-            (1 - μ.real (minAverage weight n ⁻¹' Iic x)) ^ (d ^ k) / (2 * t) := by ring
-        linarith
-
-end Main
-
-end TeamClaudeLowerTree
-
-namespace TeamCodexLowerLDP
-
-open Filter MeasureTheory ProbabilityTheory Set
+/-!
+# Lower-tail deviations for exponential weights on a branching tree
+
+Credit: @Interne52105110.
+
+Two independent subtrees give a two-block multiplication inequality. Padding
+by two root edges yields a subadditive sequence and hence a limiting exponent.
+Grafting unequal blocks gives convexity of the limiting rate. A uniform
+second-moment bound keeps the lower-tail mass below one at thresholds below
+the limiting mean. Trying either of two branches independently amplifies this
+gap into strict positivity of the rate. A finite counting argument bounds the
+number of trees exponentially and forces arbitrarily large rates near zero.
+-/
+
+section
+open OMA.S_mo_225299 Finset
+open Filter MeasureTheory ProbabilityTheory Set Real
 open scoped ENNReal Topology
 
-private theorem vanishing (a : ℝ) :
-    Tendsto (fun n : ℕ => a / (n : ℝ)) atTop (𝓝 0) :=
-  tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+namespace Branch225299
 
-private theorem tail_fekete (f : ℕ → ℝ) (hf : ∀ n ≥ 3, 0 ≤ f n)
-    (hadd : ∀ m ≥ 3, ∀ n ≥ 3, f (m + n) ≤ f m + f n) :
-    ∃ l : ℝ, Tendsto (fun n : ℕ => f n / (n : ℝ)) atTop (𝓝 l) := by
-  let S := (fun n : ℕ => f n / (n : ℝ)) '' Ici 3
-  have hS : S.Nonempty := ⟨_, 3, mem_Ici.mpr le_rfl, rfl⟩
-  have hb : BddBelow S := ⟨0, by
-    rintro _ ⟨n, hn, rfl⟩
-    exact div_nonneg (hf n hn) (Nat.cast_nonneg n)⟩
-  refine ⟨sInf S, tendsto_order.2 ⟨fun a ha => ?_, fun b hb' => ?_⟩⟩
-  · filter_upwards [eventually_ge_atTop 3] with n hn
-    exact ha.trans_le (csInf_le hb ⟨n, hn, rfl⟩)
-  obtain ⟨_, ⟨q, hq, rfl⟩, hqb⟩ := exists_lt_of_csInf_lt hS hb'
-  change 3 ≤ q at hq
-  have hq' : 0 < (q : ℝ) := by exact_mod_cast (show 0 < q by omega)
-  refine .atTop_of_arithmetic (by omega : q ≠ 0) fun r _ => ?_
-  let s := 3 * q + r
-  have hs : 3 ≤ s := by dsimp [s]; omega
-  have iter (k : ℕ) : f (k * q + s) ≤ (k : ℝ) * f q + f s := by
-    induction k with
-    | zero => simp
-    | succ k ih =>
-      rw [Nat.succ_mul, Nat.cast_succ, Nat.add_right_comm, Nat.add_comm _ q]
-      calc
-        _ ≤ f q + f (k * q + s) := hadd q hq _ (by omega)
-        _ ≤ _ := by linarith
-  have lim : Tendsto (fun k : ℕ => ((k : ℝ) * f q + f s) / (k * q + s))
-      atTop (𝓝 (f q / q)) := by
-    have H := ((tendsto_const_nhds (x := f q)).add (vanishing (f s))).div
-      (tendsto_const_nhds.add (vanishing (s : ℝ))) (by simpa using hq'.ne' :
-        (q : ℝ) + 0 ≠ 0)
-    simp only [add_zero] at H
-    apply H.congr'
-    filter_upwards [eventually_gt_atTop 0] with k hk
-    have hk' : (k : ℝ) ≠ 0 := by positivity
-    change (f q + f s / k) / (q + s / k) = _
-    field_simp
-  obtain ⟨K, hK⟩ := eventually_atTop.1 (lim.eventually_lt_const hqb)
-  refine eventually_atTop.2 ⟨K + 3, fun j hj => ?_⟩
-  let k := j - 3
-  have hj' : j = k + 3 := by dsimp [k]; omega
-  have he : q * j + r = k * q + s := by rw [hj']; dsimp [s]; ring
-  rw [he]
-  refine lt_of_le_of_lt (div_le_div_of_nonneg_right (iter k) (by positivity)) ?_
-  simpa only [Nat.cast_add, Nat.cast_mul] using hK k (by dsimp [k]; omega)
+variable {d n : ℕ}
 
-private theorem rate_exists (g : ℕ → ℝ) (D : ℝ) (hD : 0 ≤ D)
-    (hg : ∀ n ≥ 1, 0 ≤ g n)
-    (hadd : ∀ m k, 1 ≤ m → 1 ≤ k → g (m + k + 2) ≤ g m + g k + D) :
-    ∃ l : ℝ, Tendsto (fun n : ℕ => g n / n) atTop (𝓝 l) := by
-  let f (r : ℕ) := g (r - 2) + D
-  obtain ⟨l, hl⟩ := tail_fekete f (fun n hn => add_nonneg (hg _ (by omega)) hD) (by
-    intro m hm k hk
-    have H := hadd (m - 2) (k - 2) (by omega) (by omega)
-    rw [show m - 2 + (k - 2) + 2 = m + k - 2 by omega] at H
-    dsimp [f]
-    linarith)
-  refine ⟨l, ?_⟩
-  have H := (tendsto_add_atTop_iff_nat 2).2 hl
-  have R : Tendsto (fun n : ℕ => 1 + 2 / (n : ℝ)) atTop (𝓝 1) := by
-    simpa using tendsto_const_nhds.add (vanishing 2)
-  have T := (H.mul R).sub (vanishing D)
-  simp only [mul_one, sub_zero] at T
-  apply T.congr'
+theorem mem_depths {T : Finset (Edge d)} (hT : Rooted T) {e : Edge d} (he : e ∈ T)
+    {k : ℕ} (hk : k ≤ e.val.length) (hpos : 0 < k) :
+    ∃ a ∈ T, a.val.length = k := by
+  induction h : e.val.length using Nat.strong_induction_on generalizing e with
+  | h m ih =>
+    by_cases hmk : m = k
+    · exact ⟨e,he,h.trans hmk⟩
+    · have hp : e.val.dropLast ≠ [] := by
+        intro hz
+        have hlen := congrArg List.length hz
+        simp [List.length_dropLast,h] at hlen
+        omega
+      let a : Edge d := ⟨e.val.dropLast,hp⟩
+      have ha : a ∈ T := hT _ he hp
+      have hl : a.val.length = m-1 := by simp [a,List.length_dropLast,h]
+      exact ih (m-1) (by omega) ha (by omega) hl
+
+theorem depth_le_card {T : Finset (Edge d)} (hT : Rooted T) {e : Edge d} (he : e ∈ T) :
+    e.val.length ≤ T.card := by
+  classical
+  have hh : Finset.Icc 1 e.val.length ⊆ T.image (fun a => a.val.length) := by
+    intro k hk
+    obtain ⟨a,ha,hl⟩ := mem_depths hT he (Finset.mem_Icc.mp hk).2 (Finset.mem_Icc.mp hk).1
+    exact mem_image.mpr ⟨a,ha,hl⟩
+  simpa using (Finset.card_le_card hh).trans Finset.card_image_le
+
+noncomputable def candidates (d n : ℕ) : Finset (Finset (Edge d)) := by
+  classical
+  let S : Set (Edge d) := {e | e.val.length ≤ n}
+  have hf : S.Finite := (List.finite_length_le (Fin d) n).preimage Subtype.val_injective.injOn
+  exact hf.toFinset.powerset.filter (fun T => T.card = n ∧ Rooted T)
+
+theorem mem_candidates {T : Finset (Edge d)} :
+    T ∈ candidates d n ↔ T.card = n ∧ Rooted T := by
+  classical
+  simp only [candidates,Finset.mem_filter,Finset.mem_powerset]
+  refine ⟨And.right,fun hh => ⟨?_,hh⟩⟩
+  intro e he
+  simp only [Set.Finite.mem_toFinset,Set.mem_ofPred_eq]
+  exact (depth_le_card hh.2 he).trans_eq hh.1
+
+def root (j : Fin d) : Edge d := ⟨[j],by simp⟩
+def branch (j : Fin d) : Edge d ↪ Edge d where
+  toFun e := ⟨j :: e.val, by simp⟩
+  inj' := fun a b h => Subtype.ext (List.cons.inj (congrArg Subtype.val h)).2
+
+def attach (j : Fin d) (T : Finset (Edge d)) : Finset (Edge d) :=
+  insert (root j) (T.map (branch j))
+
+theorem root_notMem (j : Fin d) (T : Finset (Edge d)) : root j ∉ T.map (branch j) := by
+  intro h
+  obtain ⟨e,_,he⟩ := mem_map.mp h
+  exact e.property (List.cons.inj (congrArg Subtype.val he)).2
+
+theorem card_attach (j : Fin d) (T : Finset (Edge d)) :
+    (attach j T).card = T.card + 1 := by rw [attach,Finset.card_insert_of_notMem (root_notMem j T),Finset.card_map]
+
+theorem rooted_attach (j : Fin d) {T : Finset (Edge d)} (hT : Rooted T) :
+    Rooted (attach j T) := by
+  intro e he hp
+  rcases mem_insert.mp he with rfl|he
+  · simp [root] at hp
+  · obtain ⟨a,ha,rfl⟩ := mem_map.mp he
+    have hdrop : ((branch j) a).val.dropLast = j :: a.val.dropLast := by
+      change (j :: a.val).dropLast = j :: a.val.dropLast
+      exact List.dropLast_cons_of_ne_nil a.property
+    by_cases he : a.val.dropLast = []
+    · apply mem_insert.mpr; left
+      apply Subtype.ext; simp [root,hdrop,he]
+    · apply mem_insert.mpr; right
+      exact mem_map.mpr ⟨⟨a.val.dropLast,he⟩, hT a ha he, Subtype.ext hdrop.symm⟩
+
+theorem candidates_nonempty (j : Fin d) (n : ℕ) : (candidates d n).Nonempty := by
+  induction n with
+  | zero => exact ⟨∅,mem_candidates.mpr ⟨by simp, by intro e he; simp at he⟩⟩
+  | succ n ih =>
+    obtain ⟨T,ht⟩ := ih
+    obtain ⟨hc,hr⟩ := mem_candidates.mp ht
+    exact ⟨attach j T,mem_candidates.mpr ⟨(card_attach j T).trans (by omega),rooted_attach j hr⟩⟩
+
+noncomputable def cost (j : Fin d) (n : ℕ) (w : Edge d → ℝ) : ℝ :=
+  (candidates d n).inf' (candidates_nonempty j n) (fun T => ∑ e ∈ T, w e)
+
+theorem cost_le (j : Fin d) {T : Finset (Edge d)} (hT : T ∈ candidates d n)
+    (w : Edge d → ℝ) : cost j n w ≤ ∑ e ∈ T, w e :=
+  Finset.inf'_le _ hT
+
+theorem cost_attained (j : Fin d) (n : ℕ) (w : Edge d → ℝ) :
+    ∃ T ∈ candidates d n, (∑ e ∈ T, w e) = cost j n w := by
+  obtain ⟨T,ht,he⟩ := Finset.exists_mem_eq_inf' (candidates_nonempty j n) (fun T => ∑ e ∈ T, w e)
+  exact ⟨T,ht,he.symm⟩
+
+theorem continuous_cost (j : Fin d) (n : ℕ) : Continuous (cost j n) := by
+  unfold cost
+  apply Continuous.finset_inf'_apply (f := fun (T : Finset (Edge d)) (w : Edge d → ℝ) => ∑ e ∈ T, w e)
+  intro T _
+  fun_prop
+
+theorem minAverage_eq {Ω : Type*} (j : Fin d) (n : ℕ) (w : Edge d → Ω → ℝ) (ω : Ω) :
+    minAverage w n ω = cost j n (fun e => w e ω) / (n:ℝ) := by
+  obtain ⟨T,ht,he⟩ := cost_attained j n (fun e => w e ω)
+  refine IsLeast.csInf_eq ⟨?_,?_⟩
+  · exact ⟨T,(mem_candidates.mp ht).1,(mem_candidates.mp ht).2,by rw [he]⟩
+  · rintro a ⟨T,hc,hr,rfl⟩
+    exact div_le_div_of_nonneg_right (cost_le j (mem_candidates.mpr ⟨hc,hr⟩) _) (by positivity)
+
+theorem sum_attach (j : Fin d) (T : Finset (Edge d)) (w : Edge d → ℝ) :
+    ∑ e ∈ attach j T, w e = w (root j) + ∑ e ∈ T, w (branch j e) := by
+  rw [attach,sum_insert (root_notMem j T),sum_map]
+
+theorem cost_le_attach (z j : Fin d) (n : ℕ) (w : Edge d → ℝ) :
+    cost z (n+1) w ≤ w (root j) + cost z n (fun e => w (branch j e)) := by
+  obtain ⟨T,ht,he⟩ := cost_attained z n (fun e => w (branch j e))
+  obtain ⟨hc,hr⟩ := mem_candidates.mp ht
+  simpa only [sum_attach, he] using (cost_le z (T := attach j T)
+    (mem_candidates.mpr ⟨by rw [card_attach,hc],rooted_attach j hr⟩) w)
+
+theorem disjoint_attach {j k : Fin d} (hjk : j ≠ k) (S T : Finset (Edge d)) :
+    Disjoint (attach j S) (attach k T) := by
+  classical
+  have hh (j : Fin d) (T : Finset (Edge d)) (e) (he : e ∈ attach j T) :
+      e.val.head? = some j := by
+    rcases mem_insert.mp he with rfl|he
+    · rfl
+    · obtain ⟨e,he,rfl⟩ := mem_map.mp he
+      rfl
+  apply Finset.disjoint_left.mpr
+  intro e he he'
+  exact
+    hjk (Option.some.inj ((hh _ _ _ he).symm.trans (hh _ _ _ he')))
+
+theorem cost_le_split (z : Fin d) {j k : Fin d} (hjk : j ≠ k) (n m : ℕ) (w : Edge d → ℝ) :
+    cost z (n+m+2) w ≤ (w (root j) + cost z n (fun e => w (branch j e))) +
+      (w (root k) + cost z m (fun e => w (branch k e))) := by
+  classical
+  obtain ⟨S,hs,es⟩ := cost_attained z n (fun e => w (branch j e))
+  obtain ⟨T,ht,et⟩ := cost_attained z m (fun e => w (branch k e))
+  obtain ⟨hsc,hsr⟩ := mem_candidates.mp hs
+  obtain ⟨htc,htr⟩ := mem_candidates.mp ht
+  have hh := disjoint_attach hjk S T
+  have hc : attach j S ∪ attach k T ∈ candidates d (n+m+2) := by
+    apply mem_candidates.mpr
+    refine ⟨by rw [card_union_of_disjoint hh,card_attach,card_attach,hsc,htc]; omega,?_⟩
+    intro e he hp
+    rcases mem_union.mp he with he|he
+    · exact mem_union_left _ (rooted_attach j hsr e he hp)
+    · exact mem_union_right _ (rooted_attach k htr e he hp)
+  simpa only [sum_union hh,sum_attach,es,et] using cost_le z hc w
+
+theorem cost_nonneg (z : Fin d) (n : ℕ) {w : Edge d → ℝ} (hw : ∀ e, 0 ≤ w e) :
+    0 ≤ cost z n w := by
+  obtain ⟨T,_,he⟩ := cost_attained z n w
+  exact he ▸ sum_nonneg (fun e _ => hw e)
+
+end Branch225299
+end
+
+section
+open Filter MeasureTheory ProbabilityTheory Set Real Finset
+open scoped ENNReal Topology
+namespace Branch225299
+
+theorem exp_mgf {r t : ℝ} (hr : 0 < r) (ht : t < r) :
+    mgf id (expMeasure r) t = r / (r-t) := by
+  change (∫ x : ℝ, Real.exp (t*x) ∂volume.withDensity (gammaPDF 1 r)) = _
+  have hpdf : Measurable (gammaPDF 1 r) := (measurable_gammaPDFReal 1 r).ennreal_ofReal
+  rw [integral_withDensity_eq_integral_toReal_smul (μ := volume) hpdf
+    (ae_of_all _ (fun x => ENNReal.ofReal_lt_top))]
+  calc
+    _ = ∫ x : ℝ, r * (Ici (0:ℝ)).indicator (fun z => Real.exp ((t-r)*z)) x := by
+      apply integral_congr_ae
+      apply ae_of_all
+      intro x
+      change ((exponentialPDF r x).toReal : ℝ) * Real.exp (t*x) = r * (Ici (0:ℝ)).indicator (fun z => Real.exp ((t-r)*z)) x
+      by_cases hx : 0 ≤ x
+      · rw [exponentialPDF_of_nonneg hx, ENNReal.toReal_ofReal (by positivity),
+          Set.indicator_of_mem (show x ∈ Ici (0:ℝ) from hx), mul_assoc, ← Real.exp_add]
+        congr 2
+        ring
+      · rw [exponentialPDF_of_neg (lt_of_not_ge hx), Set.indicator_of_notMem (show x ∉ Ici (0:ℝ) from hx)]
+        simp
+    _ = _ := by
+      rw [integral_const_mul, integral_indicator measurableSet_Ici, integral_Ici_eq_integral_Ioi,
+        integral_exp_mul_Ioi (by linarith) 0]
+      simp only [mul_zero, exp_zero]
+      field_simp [show t-r ≠ 0 by linarith, show r-t ≠ 0 by linarith]; ring
+
+theorem exp_int {r t : ℝ} (hr : 0 < r) (ht : t < r) :
+    Integrable (fun x : ℝ => exp (t*x)) (expMeasure r) := by
+  by_contra hn
+  have hh : mgf id (expMeasure r) t = 0 := mgf_undef hn
+  rw [exp_mgf hr ht] at hh
+  exact (ne_of_gt (div_pos hr (sub_pos.mpr ht))) hh
+
+theorem exp_ae_nonneg (r : ℝ) : ∀ᵐ x ∂expMeasure r, 0 ≤ x := by
+  rw [ae_iff]
+  change (volume.withDensity (gammaPDF 1 r)) {x : ℝ | ¬ 0 ≤ x} = 0
+  have he : {x : ℝ | ¬ 0 ≤ x} = Set.Iio 0 := by ext; simp
+  rw [he,withDensity_apply _ measurableSet_Iio]
+  exact lintegral_exponentialPDF_of_nonpos (le_refl 0)
+
+end Branch225299
+end
+
+section
+open OMA.S_mo_225299 Finset
+open Filter MeasureTheory ProbabilityTheory Set Real
+open scoped ENNReal Topology
+
+namespace Branch225299
+
+variable {d : ℕ}
+
+abbrev Side (d : ℕ) := Fin d ⊕ Fin d
+
+def Domain : Side d → Type
+  | .inl _ => Unit
+  | .inr _ => Edge d
+
+instance (i : Side d) : Countable (Domain i) := by cases i <;> dsimp [Domain] <;> infer_instance
+
+abbrev Source (d : ℕ) := (i : Side d) → Domain i → ℝ
+
+def index : Edge d → (i : Side d) × Domain i
+  | ⟨[], h⟩ => (h rfl).elim
+  | ⟨[j],_⟩ => ⟨Sum.inl j,()⟩
+  | ⟨j :: k :: l,_⟩ => ⟨Sum.inr j,⟨k :: l, by simp⟩⟩
+
+def unindex : ((i : Side d) × Domain i) → Edge d
+  | ⟨.inl j,_⟩ => root j
+  | ⟨.inr j,e⟩ => branch j e
+
+theorem index_inj : Function.Injective (@index d) := by
+  apply Function.LeftInverse.injective (g := unindex)
+  rintro ⟨l,h⟩
+  cases l with
+  | nil => exact (h rfl).elim
+  | cons j l => cases l <;> rfl
+
+def read (u : Source d) (e : Edge d) : ℝ := u (index e).1 (index e).2
+
+@[simp] theorem read_root (u : Source d) (j : Fin d) : read u (root j) = u (.inl j) () := rfl
+@[simp] theorem read_branch (u : Source d) (j : Fin d) (e : Edge d) :
+    read u (branch j e) = u (.inr j) e := by
+  rcases e with ⟨l,h⟩
+  cases l with
+  | nil => exact (h rfl).elim
+  | cons k l => rfl
+
+noncomputable def iid (d : ℕ) (ν : Measure ℝ) : Measure (Edge d → ℝ) :=
+  Measure.infinitePi (fun _ => ν)
+
+noncomputable def sources (d : ℕ) (ν : Measure ℝ) : Measure (Source d) :=
+  Measure.infinitePi (fun i => Measure.infinitePi (fun _ : Domain i => ν))
+
+instance (ν : Measure ℝ) [IsProbabilityMeasure ν] : IsProbabilityMeasure (iid d ν) := by
+  unfold iid; infer_instance
+
+instance (ν : Measure ℝ) [IsProbabilityMeasure ν] : IsProbabilityMeasure (sources d ν) := by
+  unfold sources; infer_instance
+
+theorem read_measurable : Measurable (@read d) := by
+  exact measurable_pi_iff.mpr (fun e => (measurable_pi_apply _).comp (measurable_pi_apply _))
+
+theorem read_preserving (ν : Measure ℝ) [IsProbabilityMeasure ν] :
+    MeasurePreserving (@read d) (sources d ν) (iid d ν) := by
+  have hind := iIndepFun_uncurry_infinitePi (μ := fun (i : Side d) (_ : Domain i) => ν)
+    (X := fun _ _ (x : ℝ) => x) (fun _ _ => measurable_id)
+  have h := iIndepFun.precomp index_inj hind
+  refine ⟨read_measurable,?_⟩
+  trans Measure.infinitePi (fun e => (sources d ν).map (fun u => read u e))
+  · exact iIndepFun.map_fun_eq_infinitePi_map (X := fun e (u : Source d) => read u e)
+      (fun e => (measurable_pi_apply _).comp (measurable_pi_apply _)) h
+  unfold iid
+  congr 1
+  funext e
+  exact ((measurePreserving_eval_infinitePi (fun _ : Domain (index e).1 => ν) (index e).2).comp
+    (measurePreserving_eval_infinitePi (fun i => Measure.infinitePi (fun _ : Domain i => ν))
+      (index e).1)).map_eq
+
+theorem weights_preserving {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {ν : Measure ℝ} [IsProbabilityMeasure ν] {w : Edge d → Ω → ℝ}
+    (hi : iIndepFun w μ) (hw : ∀ i, Measurable (w i) ∧ μ.map (w i) = ν) :
+    MeasurePreserving (fun ω i => w i ω) μ (iid d ν) := by
+  refine ⟨measurable_pi_iff.mpr (fun i => (hw i).1),?_⟩
+  rw [hi.map_fun_eq_infinitePi_map (fun i => (hw i).1)]
+  simp [iid,fun i => (hw i).2]
+
+noncomputable def term (z : Fin d) (sz : Fin d → ℕ) (i : Side d) : (Domain i → ℝ) → ℝ :=
+  match i with
+  | .inl _ => fun u => u ()
+  | .inr j => cost z (sz j)
+
+theorem term_continuous (z : Fin d) (sz : Fin d → ℕ) (i : Side d) :
+    Continuous (term z sz i) := by
+  cases i with
+  | inl j => exact continuous_apply _
+  | inr j => exact continuous_cost z (sz j)
+
+theorem terms_independent (z : Fin d) (sz : Fin d → ℕ)
+    (ν : Measure ℝ) [IsProbabilityMeasure ν] :
+    iIndepFun (fun i (u : Source d) => term z sz i (u i)) (sources d ν) := by
+  exact iIndepFun_infinitePi (fun i => (term_continuous z sz i).measurable)
+
+noncomputable def F (z : Fin d) (ν : Measure ℝ) (n : ℕ) (t : ℝ) :=
+  cgf (cost z n) (iid d ν) t
+
+end Branch225299
+end
+
+section
+open OMA.S_mo_225299 Finset
+open Filter MeasureTheory ProbabilityTheory Set Real
+open scoped ENNReal Topology
+namespace Branch225299
+
+variable {d : ℕ}
+
+theorem mgf_preserving {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
+    {μ : Measure A} {ν : Measure B} {f : A → B} (hf : MeasurePreserving f μ ν)
+    {X : B → ℝ} (hX : Measurable X) (t : ℝ) :
+    mgf (fun a => X (f a)) μ t = mgf X ν t := by
+  rw [← hf.map_eq, mgf_map hf.measurable.aemeasurable (hX.const_mul t).exp.aestronglyMeasurable]
+  rfl
+
+theorem exp_sum_int {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {X : ι → Ω → ℝ} (hi : iIndepFun X μ)
+    (hm : ∀ i, Measurable (X i)) {t : ℝ} (s : Finset ι)
+    (ht : ∀ i ∈ s, Integrable (fun ω => exp (t * X i ω)) μ) :
+    Integrable (fun ω => exp (t * (∑ i ∈ s, X i) ω)) μ := by
+  apply mgf_pos_iff.mp
+  rw [hi.mgf_sum hm s]
+  exact prod_pos (fun i hin => mgf_pos (ht i hin))
+
+theorem dominated_exp_int {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {X Y : Ω → ℝ} (hX : Measurable X) {t : ℝ} (ht : 0 ≤ t) (hXY : X ≤ᵐ[μ] Y)
+    (hy : Integrable (fun ω => exp (t * Y ω)) μ) :
+    Integrable (fun ω => exp (t * X ω)) μ := by
+  refine hy.mono_nonneg ((hX.const_mul t).exp.aestronglyMeasurable)
+    (Eventually.of_forall (fun _ => (exp_pos _).le)) ?_
+  filter_upwards [hXY] with ω hw using exp_monotone (mul_le_mul_of_nonneg_left hw ht)
+
+theorem cost_int {r t : ℝ} (hr : 0 < r) (ht : t < r) (z : Fin d) (n : ℕ) :
+    Integrable (fun w => exp (t * cost z n w)) (iid d (expMeasure r)) := by
+  let _ : IsProbabilityMeasure (expMeasure r) := isProbabilityMeasure_expMeasure hr
+  let P := iid d (expMeasure r)
+  have he (e : Edge d) : MeasurePreserving (fun w : Edge d → ℝ => w e) P (expMeasure r) :=
+    measurePreserving_eval_infinitePi _ _
+  have hind : iIndepFun (fun (e : Edge d) (w : Edge d → ℝ) => w e) P :=
+    iIndepFun_infinitePi (X := fun _ x => x) (fun _ => measurable_id)
+  obtain ⟨T,htree⟩ := candidates_nonempty z n
+  by_cases ht0 : 0 ≤ t
+  · apply dominated_exp_int (Y := (∑ e ∈ T, (fun w : Edge d → ℝ => w e)))
+      (continuous_cost z n).measurable ht0
+    · exact Eventually.of_forall (fun w => by simpa [Finset.sum_apply] using cost_le z htree w)
+    · apply exp_sum_int hind (fun e => measurable_pi_apply e)
+      intro e _
+      exact (he e).integrable_comp_of_integrable (exp_int hr ht)
+  · have hpos : ∀ᵐ w ∂P, ∀ e, 0 ≤ w e := ae_all_iff.mpr (fun e =>
+      (he e).quasiMeasurePreserving.ae (exp_ae_nonneg r))
+    apply (integrable_const (1 : ℝ)).mono_nonneg
+      (((continuous_cost z n).measurable.const_mul t).exp.aestronglyMeasurable)
+      (Eventually.of_forall (fun _ => (exp_pos _).le))
+    filter_upwards [hpos] with w hw
+    exact exp_le_one_iff.mpr (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge ht0) (cost_nonneg z n hw))
+
+theorem deriv_F_zero {r : ℝ} (hr : 0 < r) (z : Fin d) (n : ℕ) :
+    HasDerivAt (F z (expMeasure r) n) (∫ w, cost z n w ∂iid d (expMeasure r)) 0 := by
+  let _ : IsProbabilityMeasure (expMeasure r) := isProbabilityMeasure_expMeasure hr
+  have hh : 0 ∈ interior (integrableExpSet (cost z n) (iid d (expMeasure r))) :=
+    mem_interior_iff_mem_nhds.mpr (mem_of_superset (Iio_mem_nhds hr) (fun t ht => cost_int hr ht z n))
+  unfold F
+  have hd := (analyticAt_cgf hh).differentiableAt.hasDerivAt
+  rw [deriv_cgf_zero hh] at hd
+  simpa using hd
+
+noncomputable def piece (z : Fin d) (sz : Fin d → ℕ) (i : Side d) (u : Source d) : ℝ :=
+  term z sz i (u i)
+
+theorem measurable_piece (z : Fin d) (sz : Fin d → ℕ) (i : Side d) :
+    Measurable (piece z sz i) := (term_continuous z sz i).measurable.comp (measurable_pi_apply i)
+
+theorem piece_left_mgf {r t : ℝ} (hr : 0 < r) (ht : t < r) (z j : Fin d) (sz : Fin d → ℕ) :
+    mgf (piece z sz (.inl j)) (sources d (expMeasure r)) t = r/(r-t) := by
+  let _ := isProbabilityMeasure_expMeasure hr
+  let ν := expMeasure r
+  have hp := (measurePreserving_eval_infinitePi (fun _ : Unit => ν) ()).comp
+    (measurePreserving_eval_infinitePi (fun i : Side d => Measure.infinitePi (fun _ : Domain i => ν))
+      (Sum.inl j))
+  exact (mgf_preserving hp measurable_id t).trans (exp_mgf hr ht)
+
+theorem piece_right_mgf {r t : ℝ} (hr : 0 < r) (z j : Fin d) (sz : Fin d → ℕ) :
+    mgf (piece z sz (.inr j)) (sources d (expMeasure r)) t =
+      mgf (cost z (sz j)) (iid d (expMeasure r)) t := by
+  let _ := isProbabilityMeasure_expMeasure hr
+  have hp := measurePreserving_eval_infinitePi
+    (fun i : Side d => Measure.infinitePi (fun _ : Domain i => expMeasure r)) (Sum.inr j)
+  exact mgf_preserving hp (continuous_cost z (sz j)).measurable t
+
+theorem pieces_cgf {r t : ℝ} (hr : 0 < r) (ht : t < r) (z : Fin d) (sz : Fin d → ℕ)
+    (S : Finset (Side d)) :
+    cgf (∑ i ∈ S, piece z sz i) (sources d (expMeasure r)) t =
+      ∑ i ∈ S, Sum.elim (fun _ => log (r/(r-t))) (fun j => F z (expMeasure r) (sz j) t) i := by
+  let _ := isProbabilityMeasure_expMeasure hr
+  have hi : iIndepFun (piece z sz) (sources d (expMeasure r)) := terms_independent z sz _
+  rw [hi.cgf_sum (t := t) (measurable_piece z sz)]
+  · apply sum_congr rfl
+    intro i hi
+    cases i with
+    | inl j => exact congrArg log (piece_left_mgf hr ht z j sz)
+    | inr j => exact congrArg log (piece_right_mgf hr z j sz)
+  · intro i hi; apply mgf_pos_iff.mp
+    cases i with
+    | inl j => rw [piece_left_mgf hr ht]; exact div_pos hr (sub_pos.mpr ht)
+    | inr j => rw [piece_right_mgf hr]; exact mgf_pos (cost_int hr ht _ _)
+
+end Branch225299
+end
+
+section
+open OMA.S_mo_225299 Finset
+open Filter MeasureTheory ProbabilityTheory Set Real
+open scoped ENNReal Topology
+namespace Branch225299
+
+theorem average_moments {d : ℕ} (j : Fin d) {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {w : Edge d → Ω → ℝ} {ν : Measure ℝ}
+    (hw : ∀ e, Measurable (w e) ∧ Measure.map (w e) μ = ν)
+    (hp : ∀ᵐ x ∂ν, 0 ≤ x) (hi : Integrable id ν) (hi2 : Integrable (fun x : ℝ ↦ x^2) ν)
+    {n : ℕ} (hn : 0 < n) :
+    Measurable (minAverage w n) ∧ (∀ᵐ ω ∂μ, 0 ≤ minAverage w n ω) ∧ Integrable (minAverage w n) μ ∧
+      Integrable (fun ω ↦ minAverage w n ω ^ 2) μ ∧ (∫ ω, minAverage w n ω ^ 2 ∂μ) ≤ ∫ x, x^2 ∂ν := by
+  classical
+  have hnR : (0:ℝ) < n := by exact_mod_cast hn
+  have hm : Measurable (minAverage w n) := by
+    rw [funext (minAverage_eq j n w)]
+    exact ((continuous_cost j n).measurable.comp (measurable_pi_iff.mpr (fun e ↦ (hw e).1))).div_const _
+  have hePos (e) : ∀ᵐ ω ∂μ, 0 ≤ w e ω := by
+    have h := hp; rw [← (hw e).2] at h
+    exact (ae_map_iff (hw e).1.aemeasurable measurableSet_Ici).1 h
+  have hPos : ∀ᵐ ω ∂μ, ∀ e, 0 ≤ w e ω := ae_all_iff.2 hePos
+  have havPos : ∀ᵐ ω ∂μ, 0 ≤ minAverage w n ω := by
+    filter_upwards [hPos] with ω hω
+    rw [minAverage_eq j]; exact div_nonneg (cost_nonneg j n hω) hnR.le
+  have hei (e) : Integrable (w e) μ := by
+    have h := hi;rw [← (hw e).2] at h; exact h.comp_measurable (hw e).1
+  have hei2 (e) : Integrable (fun ω ↦ w e ω ^ 2) μ := by
+    have h := hi2;rw [← (hw e).2] at h; exact h.comp_measurable (hw e).1
+  have heq (e) : (∫ ω, w e ω ^ 2 ∂μ) = ∫ x, x^2 ∂ν := by
+    rw [← (hw e).2]; symm; exact integral_map (hw e).1.aemeasurable (by fun_prop)
+  obtain ⟨T,hT⟩ := candidates_nonempty j n
+  have card := (mem_candidates.mp hT).1
+  let U := fun ω ↦ (∑ e ∈ T, w e ω) / (n:ℝ)
+  let V := fun ω ↦ (∑ e ∈ T, w e ω ^ 2) / (n:ℝ)
+  have hU : Integrable U μ := (integrable_finsetSum T fun e _ ↦ hei e).div_const _
+  have hV : Integrable V μ := (integrable_finsetSum T fun e _ ↦ hei2 e).div_const _
+  have upper (ω) : minAverage w n ω ≤ U ω := by
+    rw [minAverage_eq j]; exact div_le_div_of_nonneg_right (cost_le j hT _) hnR.le
+  have hsq : ∀ᵐ ω ∂μ, minAverage w n ω ^ 2 ≤ V ω := by
+    filter_upwards [havPos] with ω hω
+    apply (sq_le_sq' (by linarith [upper ω]) (upper ω)).trans
+    have hh := sq_sum_le_card_mul_sum_sq (s:=T) (f:=fun e ↦ w e ω)
+    rw [card] at hh
+    dsimp [U,V]; rw [div_pow]; apply (div_le_div_iff₀ (sq_pos_of_pos hnR) hnR).2
+    nlinarith only [mul_le_mul_of_nonneg_right hh hnR.le]
+  have li := hU.mono' hm.aestronglyMeasurable (by filter_upwards [havPos] with ω hω; simpa [Real.norm_eq_abs,abs_of_nonneg hω] using upper ω)
+  have li2 := hV.mono' (hm.pow_const 2).aestronglyMeasurable (by filter_upwards [hsq] with ω hω; simpa only [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg (minAverage w n ω))] using hω)
+  refine ⟨hm,havPos,li,li2,(integral_mono_ae li2 hV hsq).trans_eq ?_⟩
+  dsimp only [V]; rw [integral_div,integral_finsetSum T (fun e _ ↦ hei2 e)]
+  simp [heq, card, hnR.ne']
+
+theorem exp_average_moments {d : ℕ} (j : Fin d) {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {w : Edge d → Ω → ℝ} {r : ℝ} (hr : 0 < r)
+    (hw : ∀ e, Measurable (w e) ∧ Measure.map (w e) μ = expMeasure r) {n : ℕ} (hn : 0 < n) :
+    Measurable (minAverage w n) ∧ (∀ᵐ ω ∂μ, 0 ≤ minAverage w n ω) ∧ Integrable (minAverage w n) μ ∧
+      Integrable (fun ω ↦ minAverage w n ω ^ 2) μ ∧
+        (∫ ω, minAverage w n ω ^ 2 ∂μ) ≤ ∫ x, x^2 ∂expMeasure r := by
+  have hinter : 0 ∈ interior (integrableExpSet id (expMeasure r)) := by
+    apply mem_interior_iff_mem_nhds.2
+    exact Filter.mem_of_superset (Iio_mem_nhds hr) (fun t ht ↦ exp_int hr ht)
+  exact average_moments j hw (exp_ae_nonneg r) (integrable_of_mem_interior_integrableExpSet hinter)
+    (integrable_pow_of_mem_interior_integrableExpSet hinter 2) hn
+
+end Branch225299
+end
+
+section
+open OMA.S_mo_225299 Finset
+open Filter MeasureTheory ProbabilityTheory Set Real
+open scoped ENNReal Topology
+namespace Lower225299
+
+open Branch225299
+variable {d : ℕ}
+
+noncomputable def prob (z : Fin d) (ν : Measure ℝ) (n : ℕ) (v : ℝ) : ℝ :=
+  (iid d ν).real {w | cost z n w ≤ v}
+
+noncomputable def q (z : Fin d) (ν : Measure ℝ) (n : ℕ) (x : ℝ) : ℝ :=
+  prob z ν n ((n:ℝ)*x)
+
+theorem prob_nonneg (z : Fin d) (ν : Measure ℝ) (n : ℕ) (x : ℝ) : 0 ≤ prob z ν n x :=
+  ENNReal.toReal_nonneg
+
+theorem prob_le_one (z : Fin d) (ν : Measure ℝ) [IsProbabilityMeasure ν] (n : ℕ) (x : ℝ) :
+    prob z ν n x ≤ 1 := by exact measureReal_le_one
+
+theorem prob_mono (z : Fin d) (ν : Measure ℝ) [IsProbabilityMeasure ν] (n : ℕ) :
+    Monotone (prob z ν n) := fun _ _ h => measureReal_mono (fun _ hw => le_trans hw h)
+
+theorem root_pos {r x : ℝ} (hr : 0<r) (hx : 0<x) : 0 < (expMeasure r).real (Set.Iic x) := by
+  let _ := isProbabilityMeasure_expMeasure hr
+  rw [← cdf_eq_real,cdf_expMeasure_eq hr,if_pos hx.le]
+  have h := mul_pos hr hx
+  exact sub_pos.mpr (exp_lt_one_iff.mpr (by linarith))
+
+theorem positive (z : Fin d) {ν : Measure ℝ} [IsProbabilityMeasure ν] (n : ℕ) {x : ℝ}
+    (hp : 0 < ν.real (Set.Iic x)) : 0 < q z ν n x := by
+  classical
+  let P := iid d ν
+  obtain ⟨T,ht⟩ := candidates_nonempty z n
+  let X := fun e (w : Edge d → ℝ) => w e
+  have hi : iIndepFun X P := iIndepFun_infinitePi (X:=fun _ x => x) (fun _ => measurable_id)
+  let A := ⋂ e ∈ T, (X e) ⁻¹' Set.Iic x
+  have ha : A ⊆ {w | cost z n w ≤ (n:ℝ)*x} := by
+    intro w hw
+    have hh := fun e (he : e ∈ T) => Set.mem_iInter₂.mp hw e he
+    calc _ ≤ ∑ e ∈ T, w e := cost_le z ht w
+         _ ≤ ∑ _e ∈ T, x := sum_le_sum (fun e he => hh e he)
+         _ = _ := by simp [(mem_candidates.mp ht).1]
+  have hme (e : Edge d) : P ((X e) ⁻¹' Set.Iic x) = ν (Set.Iic x) :=
+    (measurePreserving_eval_infinitePi (fun _ : Edge d => ν) e).measure_preimage measurableSet_Iic.nullMeasurableSet
+  have hh : P A = ν (Set.Iic x)^n := by
+    rw [hi.measure_inter_preimage_eq_mul T (sets := fun _ => Set.Iic x) (fun _ _ => measurableSet_Iic)]
+    simp [hme,(mem_candidates.mp ht).1]
+  have hpos : 0 < P.real A := by
+    change 0 < (P A).toReal
+    rw [hh,ENNReal.toReal_pow]
+    exact pow_pos hp _
+  exact hpos.trans_le (measureReal_mono ha)
+
+theorem graft (z j k : Fin d) (hjk : j ≠ k) (ν : Measure ℝ) [IsProbabilityMeasure ν]
+    (n m : ℕ) (a b u : ℝ) :
+    (ν.real (Set.Iic u))^2 * prob z ν n a * prob z ν m b ≤ prob z ν (n+m+2) (a+b+2*u) := by
+  classical
+  let P := sources d ν
+  let sz (i : Fin d) := if i=j then n else m
+  let S : Finset (Side d) := {Sum.inl j,Sum.inr j,Sum.inl k,Sum.inr k}
+  let v : Side d → ℝ := Sum.elim (fun _ => u) (fun i => if i=j then a else b)
+  let E := fun i : Side d => piece z sz i ⁻¹' Set.Iic (v i)
+  let A := ⋂ i ∈ S, E i
+  have hi : iIndepFun (piece z sz) P := terms_independent z sz _
+  have hx (i : Fin d) : P (E (.inl i)) = ν (Set.Iic u) := by
+    have mp := (measurePreserving_eval_infinitePi (fun _ : Unit => ν) ()).comp
+      (measurePreserving_eval_infinitePi (fun i : Side d => Measure.infinitePi (fun _ : Domain i => ν))
+        (Sum.inl i))
+    exact mp.measure_preimage measurableSet_Iic.nullMeasurableSet
+  have hy (i : Fin d) : P (E (.inr i)) = (iid d ν) {w | cost z (sz i) w ≤ v (.inr i)} := by
+    have mp := measurePreserving_eval_infinitePi
+      (fun i : Side d => Measure.infinitePi (fun _ : Domain i => ν)) (Sum.inr i)
+    exact mp.measure_preimage (measurableSet_le (continuous_cost z _).measurable measurable_const).nullMeasurableSet
+  have hmass : P.real A = (ν.real (Set.Iic u))^2 * prob z ν n a * prob z ν m b := by
+    change (P (⋂ i ∈ S, piece z sz i ⁻¹' Set.Iic (v i))).toReal = _
+    rw [hi.measure_inter_preimage_eq_mul S (fun _ _ => measurableSet_Iic)]
+    change (∏ i ∈ S,P (E i)).toReal = _
+    simp [S,hx,hy,sz,v,hjk,Ne.symm hjk,prob,Measure.real]
+    ring
+  let B := {w | cost z (n+m+2) w ≤ a+b+2*u}
+  have hsub : A ⊆ read ⁻¹' B := by
+    intro w hw
+    have hh (i : Side d) (hi : i ∈ S) : piece z sz i w ≤ v i := Set.mem_iInter₂.mp hw i hi
+    have e1 := hh (.inl j) (by simp [S])
+    have e2 := hh (.inr j) (by simp [S])
+    have e3 := hh (.inl k) (by simp [S])
+    have e4 := hh (.inr k) (by simp [S])
+    simp [piece,term,sz,v,Ne.symm hjk] at e1 e2 e3 e4
+    change cost z (n+m+2) (read w) ≤ a+b+2*u
+    have hc := cost_le_split z hjk n m (read w)
+    simp only [read_root,read_branch] at hc
+    linarith only [e1,e2,e3,e4,hc]
+  rw [← hmass]
+  have hB : MeasurableSet B := measurableSet_le (continuous_cost z _).measurable measurable_const
+  exact (measureReal_mono hsub).trans_eq ((read_preserving ν).measureReal_preimage hB.nullMeasurableSet)
+
+end Lower225299
+end
+
+section
+open OMA.S_mo_225299 Finset
+open Filter MeasureTheory ProbabilityTheory Set Real
+open scoped ENNReal Topology
+namespace Lower225299
+
+open Branch225299
+variable {d : ℕ}
+
+theorem amplify (z j k : Fin d) (hjk : j ≠ k) (ν : Measure ℝ) [IsProbabilityMeasure ν]
+    (n : ℕ) (v u : ℝ) :
+    let a := (ν.real (Set.Iic u)) * prob z ν n v
+    a ≤ prob z ν (n+1) (v+u) ∧ 2*a-a^2 ≤ prob z ν (n+1) (v+u) := by
+  classical
+  let P := sources d ν
+  let sz := fun _ : Fin d => n
+  let thresh : Side d → ℝ := Sum.elim (fun _ => u) (fun _ => v)
+  let X := piece z sz
+  let E (i : Side d) := X i ⁻¹' Set.Iic (thresh i)
+  let A (i : Fin d) := E (.inl i) ∩ E (.inr i)
+  let b := ν.real (Set.Iic u)
+  let q := prob z ν n v
+  have hm (i : Side d) : MeasurableSet (E i) := (measurable_piece _ _ _) measurableSet_Iic
+  have hi : iIndepFun X P := terms_independent z sz _
+  have hx (i : Fin d) : P.real (E (.inl i)) = b := by
+    have mp := (measurePreserving_eval_infinitePi (fun _ : Unit => ν) ()).comp
+      (measurePreserving_eval_infinitePi (fun i : Side d => Measure.infinitePi (fun _ : Domain i => ν))
+        (Sum.inl i))
+    exact mp.measureReal_preimage measurableSet_Iic.nullMeasurableSet
+  have hy (i : Fin d) : P.real (E (.inr i)) = q := by
+    have mp := measurePreserving_eval_infinitePi
+      (fun i : Side d => Measure.infinitePi (fun _ : Domain i => ν)) (Sum.inr i)
+    exact mp.measureReal_preimage (measurableSet_le (continuous_cost z n).measurable measurable_const).nullMeasurableSet
+  have box (S : Finset (Side d)) : P.real (⋂ i ∈ S, E i) = ∏ i ∈ S, P.real (E i) := by
+    change (P (⋂ i ∈ S, X i ⁻¹' Set.Iic (thresh i))).toReal = _
+    rw [hi.measure_inter_preimage_eq_mul S (fun _ _ => measurableSet_Iic),ENNReal.toReal_prod]
+    rfl
+  have single (i : Fin d) : P.real (A i) = b*q := by
+    simpa [A,hx,hy] using box ({Sum.inl i,Sum.inr i} : Finset (Side d))
+  have inter : P.real (A j ∩ A k) = (b*q)^2 := by
+    have hh := box ({Sum.inl j,Sum.inr j,Sum.inl k,Sum.inr k} : Finset (Side d))
+    simp [hjk,hx,hy] at hh
+    convert hh using 1
+    · congr 1; ext w; simp [A]; tauto
+    · ring
+  let B := {w | cost z (n+1) w ≤ v+u}
+  have hB : MeasurableSet B := measurableSet_le (continuous_cost z _).measurable measurable_const
+  have hsub (i : Fin d) : A i ⊆ read ⁻¹' B := by
+    intro w hw
+    have h1 : w (.inl i) () ≤ u := hw.1
+    have h2 : cost z n (w (.inr i)) ≤ v := hw.2
+    have hh := cost_le_attach z i n (read w)
+    simp only [read_root,read_branch] at hh
+    change cost z (n+1) (read w) ≤ v+u
+    linarith
+  have eq := (read_preserving (d:=d) ν).measureReal_preimage hB.nullMeasurableSet
+  have h1 := (measureReal_mono (hsub j)).trans_eq eq
+  have h2 := (measureReal_mono (Set.union_subset (hsub j) (hsub k))).trans_eq eq
+  have hu := measureReal_union_add_inter (μ:=P) (s:=A j) (t:=A k) ((hm _).inter (hm _))
+  rw [single,single,inter] at hu
+  rw [single] at h1
+  change b*q ≤ _ ∧ 2*(b*q)-(b*q)^2 ≤ _
+  refine ⟨h1,?_⟩
+  change 2*(b*q)-(b*q)^2 ≤ (iid d ν).real B
+  linarith only [hu,h2]
+
+end Lower225299
+end
+
+section
+open OMA.S_mo_225299 Finset
+
+namespace Branch225299
+
+private def kids {d : ℕ} (p : List (Fin d)) : Finset (Edge d) :=
+  Finset.univ.image (fun i : Fin d => ⟨p ++ [i], by simp⟩)
+
+private def tested {d : ℕ} (T : Finset (Edge d)) : Finset (Edge d) :=
+  kids [] ∪ T.biUnion (fun e => kids e.val)
+
+private lemma tested_card {d : ℕ} (T : Finset (Edge d)) :
+    (tested T).card ≤ d*(T.card+1) := by
+  have hc (p : List (Fin d)) : (kids p).card ≤ d := by
+    simpa [kids] using (Finset.card_image_le (s := (univ : Finset (Fin d)))
+      (f := fun i : Fin d => (⟨p ++ [i], by simp⟩ : Edge d)))
+  calc
+    _ ≤ (kids ([] : List (Fin d))).card + (T.biUnion (fun e => kids e.val)).card :=
+      Finset.card_union_le .. 
+    _ ≤ d + ∑ _e ∈ T, d := Nat.add_le_add (hc _) (Finset.card_biUnion_le.trans
+      (Finset.sum_le_sum (fun e _ => hc e.val)))
+    _ = _ := by simp; ring
+
+private lemma tested_of_parent {d : ℕ} {S : Finset (Edge d)} (e : Edge d)
+    (h : ∀ he : e.val.dropLast ≠ [], (⟨e.val.dropLast,he⟩ : Edge d) ∈ S) :
+    e ∈ tested S := by
+  let j := e.val.getLast e.property
+  have eh : (⟨e.val.dropLast ++ [j],by simp⟩ : Edge d) = e := by
+    apply Subtype.ext
+    exact List.dropLast_append_getLast e.property
+  have hk : e ∈ kids e.val.dropLast := mem_image.mpr ⟨j,mem_univ _,eh⟩
+  by_cases hp : e.val.dropLast = []
+  · exact mem_union_left _ (hp ▸ hk)
+  · exact mem_union_right _ (mem_biUnion.mpr ⟨⟨_,hp⟩,h hp,hk⟩)
+
+private lemma subset_of_agree {d : ℕ} {T S X : Finset (Edge d)} (ht : Rooted T)
+    (hTX : T ⊆ X) (hXS : ∀ e ∈ tested S, e ∈ X → e ∈ S) : T ⊆ S := by
+  intro e he
+  induction hm : e.val.length using Nat.strong_induction_on generalizing e with
+  | h m ih =>
+    apply hXS e _ (hTX he)
+    apply tested_of_parent
+    intro hp
+    let p : Edge d := ⟨e.val.dropLast,hp⟩
+    have hlen : p.val.length = m-1 := by simp [p,List.length_dropLast,hm]
+    have hpos : 0 < m := hm ▸ List.length_pos_iff.mpr e.property
+    exact ih (m-1) (by omega) (ht e he hp) hlen
+
+private def cell {d : ℕ} (U T : Finset (Edge d)) : Finset (Finset (Edge d)) :=
+  ((U \ tested T).powerset).image (fun F => T ∪ F)
+
+private lemma cell_agree {d : ℕ} {U T X : Finset (Edge d)} (hx : X ∈ cell U T) :
+    T ⊆ X ∧ ∀ e ∈ tested T, e ∈ X → e ∈ T := by
+  obtain ⟨F,hF,rfl⟩ := mem_image.mp hx
+  refine ⟨subset_union_left,fun e he h => ?_⟩
+  rcases mem_union.mp h with h | h
+  · exact h
+  · exact False.elim ((mem_sdiff.mp ((mem_powerset.mp hF) h)).2 he)
+
+private lemma rooted_sub_tested {d : ℕ} {T : Finset (Edge d)} (h : Rooted T) : T ⊆ tested T :=
+  fun e he => tested_of_parent e (h e he)
+
+private lemma card_cell {d : ℕ} {U T : Finset (Edge d)} (h : Rooted T)
+    (hU : tested T ⊆ U) : (cell U T).card = 2^(U.card-(tested T).card) := by
+  classical
+  unfold cell
+  rw [card_image_of_injOn,card_powerset,card_sdiff_of_subset hU]
+  intro A hA B hB heq
+  have recover (F : Finset (Edge d)) (hF : F ∈ (U \ tested T).powerset) :
+      (T ∪ F) \ T = F := by
+    ext e
+    have hn (he : e ∈ F) : e ∉ T :=
+      fun hT => ((mem_sdiff.mp ((mem_powerset.mp hF) he)).2) (rooted_sub_tested h hT)
+    simp only [mem_sdiff,mem_union]
+    tauto
+  exact (recover A hA).symm.trans ((congrArg (fun V => V \ T) heq).trans (recover B hB))
+
+theorem card_candidates_exp (d : ℕ) : ∃ B : ℕ, 0 < B ∧ ∀ n : ℕ,
+    (candidates d n).card ≤ B^(n+1) := by
+  classical
+  refine ⟨2^d,by positivity,?_⟩
+  intro n
+  let C := candidates d n
+  let U := C.biUnion tested
+  let k := d*(n+1)
+  have subU {T} (hT : T ∈ C) : tested T ⊆ U := fun _ h => mem_biUnion.mpr ⟨T,hT,h⟩
+  have dis : (C : Set (Finset (Edge d))).PairwiseDisjoint (cell U) := by
+    intro T ht S hs hne
+    apply Finset.disjoint_left.mpr
+    intro X hx hy
+    obtain ⟨htx,hxt⟩ := cell_agree hx
+    obtain ⟨hsx,hxs⟩ := cell_agree hy
+    exact hne (Subset.antisymm (subset_of_agree (mem_candidates.mp ht).2 htx hxs)
+      (subset_of_agree (mem_candidates.mp hs).2 hsx hxt))
+  have hcells : C.biUnion (cell U) ⊆ U.powerset := by
+    intro X hx
+    obtain ⟨T,hT,hX⟩ := mem_biUnion.mp hx
+    obtain ⟨F,hF,rfl⟩ := mem_image.mp hX
+    apply mem_powerset.mpr
+    apply union_subset ((rooted_sub_tested (mem_candidates.mp hT).2).trans (subU hT))
+    exact (mem_powerset.mp hF).trans sdiff_subset
+  have each {T} (hT : T ∈ C) : 2^(U.card-k) ≤ (cell U T).card := by
+    rw [card_cell (mem_candidates.mp hT).2 (subU hT)]
+    apply Nat.pow_le_pow_right (by decide)
+    have hb := tested_card T
+    rw [(mem_candidates.mp hT).1] at hb
+    exact Nat.sub_le_sub_left hb _
+  have bound : C.card * 2^(U.card-k) ≤ 2^U.card := calc
+    _ = ∑ _T ∈ C, 2^(U.card-k) := by simp
+    _ ≤ ∑ T ∈ C, (cell U T).card := sum_le_sum fun _ hT => each hT
+    _ = _ := (card_biUnion dis).symm
+    _ ≤ _ := (card_le_card hcells).trans_eq (card_powerset _)
+  rw [← pow_mul]
+  change C.card ≤ 2^k
+  apply Nat.le_of_mul_le_mul_right (c := 2^(U.card-k))
+  · apply bound.trans
+    rw [←pow_add]
+    exact Nat.pow_le_pow_right (by decide) (by omega)
+  · positivity
+
+end Branch225299
+end
+
+section
+open OMA.S_mo_225299 Finset
+open Filter MeasureTheory ProbabilityTheory Set Real
+open scoped ENNReal Topology
+namespace Lower225299
+open Branch225299
+variable {d : ℕ}
+
+theorem chernoff_candidates (z : Fin d) {r t : ℝ} (hr : 0 < r) (ht : t ≤ 0)
+    (n : ℕ) (v : ℝ) : prob z (expMeasure r) n v ≤
+      ((candidates d n).card : ℝ) * (exp (-t*v) * (r/(r-t))^n) := by
+  classical
+  let ν := expMeasure r
+  let _ := isProbabilityMeasure_expMeasure hr
+  let P := iid d ν
+  let _ : IsProbabilityMeasure P := by dsimp [P,ν]; infer_instance
+  let X := fun e (w : Edge d → ℝ) => w e
+  have hi : iIndepFun X P := iIndepFun_infinitePi (X:=fun _ x => x) (fun _ => measurable_id)
+  have hm (e : Edge d) : Measurable (X e) := measurable_pi_apply e
+  have hmg (e : Edge d) : mgf (X e) P t = r/(r-t) :=
+    (mgf_preserving (measurePreserving_eval_infinitePi (fun _ : Edge d => ν) e)
+      measurable_id t).trans (exp_mgf hr (ht.trans_lt hr))
+  have hpos : 0 < r/(r-t) := div_pos hr (by linarith)
+  let A := fun T : Finset (Edge d) => {w : Edge d → ℝ | (∑ e ∈ T, X e) w ≤ v}
+  have hA (T) (hT : T ∈ candidates d n) :
+      P.real (A T) ≤ exp (-t*v)*(r/(r-t))^n := by
+    have hint := exp_sum_int hi hm T (t:=t) (fun e _ =>
+      mgf_pos_iff.mp (by rw [hmg]; exact hpos))
+    have hc := measure_le_le_exp_mul_mgf v ht hint
+    rw [hi.mgf_sum hm, prod_congr rfl (fun e _ => hmg e),prod_const,(mem_candidates.mp hT).1] at hc
+    exact hc
+  have hs : {w | cost z n w ≤ v} ⊆ ⋃ T ∈ candidates d n, A T := by
+    intro w hw
+    obtain ⟨T,hT,heq⟩ := cost_attained z n w
+    apply Set.mem_iUnion₂.mpr
+    refine ⟨T,hT,?_⟩
+    change (∑ e ∈ T, X e) w ≤ v
+    simpa [Finset.sum_apply,X,heq] using (show cost z n w ≤ v from hw)
+  calc
+    _ ≤ _ := measureReal_mono (μ:=P) hs (measure_ne_top _ _)
+    _ ≤ ∑ T ∈ candidates d n, P.real (A T) := measureReal_biUnion_finset_le _ _
+    _ ≤ ∑ _T ∈ candidates d n, (exp (-t*v)*(r/(r-t))^n) := sum_le_sum hA
+    _ = _ := by simp
+
+end Lower225299
+end
+
+section
+open OMA.S_mo_225299 Finset
+open Filter MeasureTheory ProbabilityTheory Set Real
+namespace Lower225299
+open Branch225299
+
+theorem q_small {d : ℕ} (z : Fin d) {r : ℝ} (hr : 0 < r) (M : ℝ) :
+    ∃ x > 0, ∃ B > (0:ℝ), ∀ n : ℕ,
+      q z (expMeasure r) n x ≤ B * exp (-(n:ℝ)*M) := by
+  obtain ⟨K,hK,hcount⟩ := card_candidates_exp d
+  let B : ℝ := K
+  have hB : 0 < B := by dsimp [B]; exact_mod_cast hK
+  let a := B*r*exp (M+1)
+  have ha : 0 < a := by dsimp [a]; positivity
+  refine ⟨a⁻¹, inv_pos.mpr ha, B,hB,?_⟩
+  intro n
+  have hratio : B*(r/(r+a))*exp 1 ≤ exp (-M) := by
+    rw [show B*(r/(r+a))*exp 1 = (B*r*exp 1)/(r+a) by ring]
+    apply (div_le_iff₀ (by linarith : 0 < r+a)).mpr
+    calc B*r*exp 1 = exp (-M)*a := by
+           dsimp [a]
+           rw [show exp (-M)*(B*r*exp (M+1)) = B*r*(exp (-M)*exp (M+1)) by ring,
+             ← exp_add, show -M+(M+1)=1 by ring]
+         _ ≤ exp (-M)*(r+a) := by gcongr; linarith
+  have hcard : ((candidates d n).card : ℝ) ≤ B^(n+1) := by dsimp [B]; exact_mod_cast hcount n
+  have he : exp (a*((n:ℝ)*a⁻¹)) = (exp 1)^n := by
+    rw [show a*((n:ℝ)*a⁻¹) = n*1 by field_simp, Real.exp_nat_mul]
+  calc
+    _ ≤ _ := chernoff_candidates z hr (show -a ≤ 0 by linarith) n ((n:ℝ)*a⁻¹)
+    _ = ((candidates d n).card : ℝ) * ((exp 1)^n * (r/(r+a))^n) := by rw [neg_neg,sub_neg_eq_add,he]
+    _ ≤ B^(n+1)*((exp 1)^n * (r/(r+a))^n) := by gcongr
+    _ = B*(B*(r/(r+a))*exp 1)^n := by rw [pow_succ,mul_pow,mul_pow]; ring
+    _ ≤ B*(exp (-M))^n := by gcongr
+    _ = _ := by rw [← Real.exp_nat_mul]; congr 2; ring
+
+end Lower225299
+end
+
+section
+open OMA.S_mo_225299 Finset
+open Filter MeasureTheory ProbabilityTheory Set Real
+open scoped Topology
+namespace Lower225299
+open Branch225299
+
+theorem le_center_of_small_tail {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] (X : ℕ → Ω → ℝ) {x : ℝ} (hx : 0 ≤ x)
+    (hm : ∀ n : ℕ, 0 < n → Measurable (X n) ∧ (∀ᵐ w ∂P, 0 ≤ X n w) ∧ Integrable (X n) P)
+    (hb : atTop.IsBoundedUnder (· ≤ ·) (fun n => ∫ w, X n w ∂P))
+    (hq : Tendsto (fun n => P.real {w | X n w ≤ x}) atTop (𝓝 0)) :
+    x ≤ liminf (fun n => ∫ w, X n w ∂P) atTop := by
+  have hl : Tendsto (fun n => x * (1 - P.real {w | X n w ≤ x})) atTop (𝓝 x) := by
+    simpa using (tendsto_const_nhds (x:=x)).mul ((tendsto_const_nhds (x:=(1:ℝ))).sub hq)
+  have hpt (n) (hn : 0 < n) :
+      x * (1 - P.real {w | X n w ≤ x}) ≤ ∫ w, X n w ∂P := by
+    obtain ⟨hme,hp,hi⟩ := hm n hn
+    have hset : MeasurableSet {w | X n w ≤ x} := measurableSet_le hme measurable_const
+    have hsub : {w | X n w ≤ x}ᶜ ⊆ {w | x ≤ X n w} := by
+      intro w hw
+      change ¬ X n w ≤ x at hw
+      exact (lt_of_not_ge hw).le
+    have hmono := measureReal_mono (μ:=P) hsub
+    rw [measureReal_compl hset,show P.real Set.univ = 1 by simp [Measure.real]] at hmono
+    exact (mul_le_mul_of_nonneg_left hmono hx).trans (mul_meas_ge_le_integral_of_nonneg hp hi x)
+  by_contra! hc
+  obtain ⟨y,hcy,hyx⟩ := exists_between hc
+  apply (not_le_of_gt hcy)
+  apply le_liminf_of_le hb.isCoboundedUnder_ge
+  filter_upwards [hl.eventually (lt_mem_nhds hyx),eventually_gt_atTop 0] with n hh hn
+  exact hh.le.trans (hpt n hn)
+
+theorem iid_le_center {d : ℕ} (z : Fin d) {r x : ℝ} (hr : 0 < r) (hx : 0 ≤ x)
+    (hq : Tendsto (fun n => q z (expMeasure r) n x) atTop (𝓝 0)) :
+    x ≤ liminf (fun n => ∫ w, cost z n w / (n:ℝ) ∂(iid d (expMeasure r))) atTop := by
+  let _ := isProbabilityMeasure_expMeasure hr
+  let P := iid d (expMeasure r)
+  let X := fun n (w : Edge d → ℝ) => cost z n w/(n:ℝ)
+  let M := ∫ u : ℝ, u^2 ∂(expMeasure r)
+  have hm (n : ℕ) (hn : 0 < n) : Measurable (X n) ∧ (∀ᵐ w ∂P, 0 ≤ X n w) ∧ Integrable (X n) P ∧
+      Integrable (fun w => X n w ^ 2) P ∧ (∫ w, X n w^2 ∂P) ≤ M := by
+    have hw (e : Edge d) : Measurable (fun w : Edge d → ℝ => w e) ∧ P.map (fun w => w e) = expMeasure r :=
+      ⟨measurable_pi_apply _, (measurePreserving_eval_infinitePi _ e).map_eq⟩
+    have he : minAverage (fun (e : Edge d) (w : Edge d → ℝ) => w e) n = X n :=
+      funext (minAverage_eq z n _)
+    rw [← he]; exact exp_average_moments z hr hw hn
+  apply le_center_of_small_tail (P:=P) X hx (fun n hn =>
+    ⟨(hm n hn).1,(hm n hn).2.1,(hm n hn).2.2.1⟩)
+  · refine ⟨1+M,?_⟩
+    change ∀ᶠ n in atTop, (∫ w, X n w ∂P) ≤ 1+M
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    obtain ⟨_,_,hi,hi2,hb⟩ := hm n hn
+    have hpt (w) : X n w ≤ 1 + X n w^2 := by nlinarith [sq_nonneg (X n w - 1)]
+    have hh := integral_mono hi ((integrable_const 1).add hi2) hpt
+    change (∫ w, X n w ∂P) ≤ ∫ w, 1 + X n w^2 ∂P at hh
+    rw [integral_add (integrable_const (1:ℝ)) hi2] at hh
+    simp at hh; linarith
+  · apply hq.congr'
+    filter_upwards [eventually_gt_atTop 0] with n (hn : 0 < n)
+    have hn' : 0 < (n:ℝ) := by exact_mod_cast hn
+    unfold q prob
+    congr 1
+    ext w
+    change cost z n w ≤ n*x ↔ cost z n w/(n:ℝ) ≤ x
+    rw [div_le_iff₀ hn',mul_comm x]
+
+theorem q_tends_zero_of_exp {d : ℕ} (z : Fin d) (ν : Measure ℝ) {x a B : ℝ}
+    (ha : 0 < a) (hq : ∀ᶠ n : ℕ in atTop, q z ν n x ≤ B * exp (-(n:ℝ)*a)) :
+    Tendsto (fun n => q z ν n x) atTop (𝓝 0) := by
+  have hbase : exp (-a) < 1 := exp_lt_one_iff.mpr (neg_lt_zero.mpr ha)
+  have hlim := tendsto_pow_atTop_nhds_zero_of_lt_one (exp_pos (-a)).le hbase
+  have hlim' := (tendsto_const_nhds (x:=B) (f:=atTop (α:=ℕ))).mul hlim
+  apply squeeze_zero' (Eventually.of_forall (fun n => prob_nonneg z ν n _)) hq
+  simpa [← Real.exp_nat_mul,neg_mul,mul_neg] using hlim'
+
+end Lower225299
+end
+
+section
+open Filter Set Real
+open scoped Topology
+namespace Lower225299
+
+private noncomputable def padded (p : ℝ) (q : ℕ → ℝ) : ℕ → ℝ
+  | 0 => 0
+  | 1 => -log p
+  | n+2 => -2*log p-log (q n)
+
+theorem tail_limit {p : ℝ} {q : ℕ → ℝ} (hp : 0 < p) (hp1 : p ≤ 1) (hz : q 0 = 1)
+    (hq : ∀ n, 0 < q n) (hq1 : ∀ n, q n ≤ 1)
+    (step : ∀ n, p*q n ≤ q (n+1)) (glue : ∀ n m, p^2*q n*q m ≤ q (n+m+2)) :
+    ∃ L : ℝ, 0 ≤ L ∧ Tendsto (fun n : ℕ => -log (q n)/(n:ℝ)) atTop (𝓝 L) := by
+  let v := padded p q
+  have one (m : ℕ) : v (m+3) ≤ v (m+2) + v 1 := by
+    have hh := log_le_log (mul_pos hp (hq m)) (step m)
+    rw [log_mul hp.ne' (hq m).ne'] at hh
+    change -2*log p-log (q (m+1)) ≤ -2*log p-log (q m) + -log p
+    linarith
+  have both (m n : ℕ) : v ((m+2)+(n+2)) ≤ v (m+2) + v (n+2) := by
+    have hh := log_le_log (mul_pos (mul_pos (sq_pos_of_pos hp) (hq m)) (hq n)) (glue m n)
+    rw [log_mul (mul_pos (sq_pos_of_pos hp) (hq m)).ne' (hq n).ne',
+      log_mul (sq_pos_of_pos hp).ne' (hq m).ne',Real.log_pow] at hh
+    rw [show (m+2)+(n+2) = (m+n+2)+2 by omega]
+    change -2*log p-log (q (m+n+2)) ≤ (-2*log p-log (q m))+(-2*log p-log (q n))
+    push_cast at hh
+    linarith
+  have hv : Subadditive v := by
+    intro m n
+    rcases m with _|_|m <;> rcases n with _|_|n
+    · simp [v,padded]
+    · simp [v,padded]
+    · simp [v,padded]
+    · simp [v,padded]
+    · simp [v,padded,hz]; ring_nf; rfl
+    · rw [Nat.add_comm 1,add_comm (v 1)];exact one n
+    · simp [v,padded]
+    · exact one m
+    · exact both m n
+  have hnon (n : ℕ) : 0 ≤ v n := by
+    rcases n with _|_|n
+    · rfl
+    · exact neg_nonneg.mpr (log_nonpos hp.le hp1)
+    · change 0 ≤ -2*log p-log (q n)
+      linarith [log_nonpos hp.le hp1,log_nonpos (hq n).le (hq1 n)]
+  have hb : BddBelow (range fun n : ℕ => v n / (n:ℝ)) :=
+    ⟨0,fun _ ⟨n,hn⟩ => hn ▸ div_nonneg (hnon n) (by positivity)⟩
+  have hlim := hv.tendsto_lim hb
+  have hpos : 0 ≤ hv.lim := le_of_tendsto_of_tendsto tendsto_const_nhds hlim
+    (Eventually.of_forall (fun n => div_nonneg (hnon n) (by positivity)))
+  refine ⟨hv.lim,hpos,?_⟩
+  have shift := (tendsto_add_atTop_iff_nat (f := fun n : ℕ => v n/(n:ℝ)) 2).2 hlim
+  have h2 : Tendsto (fun n : ℕ => (2:ℝ)/(n:ℝ)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+  have h3 : Tendsto (fun n : ℕ => 2*log p/(n:ℝ)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+  have th := (shift.mul (tendsto_const_nhds.add h2 : Tendsto (fun n : ℕ => (1:ℝ)+2/(n:ℝ)) atTop _)).add h3
+  simp only [add_zero,mul_one] at th
+  apply th.congr'
   filter_upwards [eventually_gt_atTop 0] with n hn
-  simp only [f, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_ofNat]
-  have hn' : 0 < (n : ℝ) := by positivity
+  simp only [v,padded,Nat.cast_add,Nat.cast_ofNat]
+  have hn' : 0 < (n:ℝ) := by exact_mod_cast hn
   field_simp
   ring
 
-private theorem rate_convex (g : ℕ → ℝ → ℝ) (D L : ℝ → ℝ)
-    (hlim : ∀ x > 0, Tendsto (fun n : ℕ => g n x / n) atTop (𝓝 (L x)))
-    (hmix : ∀ m k : ℕ, 1 ≤ m → 1 ≤ k → ∀ x y u z : ℝ, 0 < x → 0 < y → 0 < u →
-      (m : ℝ) * x + k * y + 2 * u ≤ ((m + k + 2 : ℕ) : ℝ) * z →
-      g (m + k + 2) z ≤ g m x + g k y + D u) :
-    ConvexOn ℝ (Ioi 0) L := by
-  refine convexOn_iff_forall_pos.2 ⟨convex_Ioi _, ?_⟩
-  intro x hx y hy a b ha hb hab
-  change 0 < x at hx
-  change 0 < y at hy
-  let z := a * x + b * y
-  have hz : 0 < z := by dsimp [z]; positivity
-  let m (n : ℕ) := ⌊a * (n : ℝ)⌋₊
-  let k (n : ℕ) := ⌊b * (n : ℝ)⌋₊
-  let s (n : ℕ) := m n + k n + 2
-  have mt : Tendsto m atTop atTop :=
-    tendsto_nat_floor_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop ha)
-  have kt : Tendsto k atTop atTop :=
-    tendsto_nat_floor_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop hb)
-  have st : Tendsto s atTop atTop := tendsto_atTop_mono (fun n => by dsimp [s]; omega) mt
-  have mr : Tendsto (fun n : ℕ => (m n : ℝ) / n) atTop (𝓝 a) :=
-    (tendsto_nat_floor_mul_div_atTop ha.le).comp tendsto_natCast_atTop_atTop
-  have kr : Tendsto (fun n : ℕ => (k n : ℝ) / n) atTop (𝓝 b) :=
-    (tendsto_nat_floor_mul_div_atTop hb.le).comp tendsto_natCast_atTop_atTop
-  have sr : Tendsto (fun n : ℕ => (s n : ℝ) / n) atTop (𝓝 1) := by
-    simpa only [s, Nat.cast_add, Nat.cast_ofNat, add_div, hab, add_zero] using
-      (mr.add kr).add (vanishing 2)
-  have H (v : ℕ → ℕ) (u w : ℝ) (hu : 0 < u) (vt : Tendsto v atTop atTop)
-      (vr : Tendsto (fun n : ℕ => (v n : ℝ) / n) atTop (𝓝 w)) :
-      Tendsto (fun n : ℕ => g (v n) u / n) atTop (𝓝 (w * L u)) := by
-    apply (vr.mul ((hlim u hu).comp vt)).congr'
-    filter_upwards [vt.eventually (eventually_gt_atTop 0)] with n hn
-    have hv : (v n : ℝ) ≠ 0 := by positivity
-    change (v n : ℝ) / n * (g (v n) u / v n) = _
-    field_simp
-  have lhs := H s z 1 hz st sr
-  have rhs := ((H m x a hx mt mr).add (H k y b hy kt kr)).add (vanishing (D (z / 2)))
-  rw [one_mul] at lhs
-  rw [add_zero] at rhs
-  apply le_of_tendsto_of_tendsto lhs rhs
-  filter_upwards [mt.eventually (eventually_ge_atTop 1), kt.eventually (eventually_ge_atTop 1)]
-    with n hm hk
-  have hm' : (m n : ℝ) ≤ a * n := Nat.floor_le (by positivity)
-  have hk' : (k n : ℝ) ≤ b * n := Nat.floor_le (by positivity)
-  have hs : n < m n + k n + 2 := by
-    have A := Nat.lt_floor_add_one (a * (n : ℝ))
-    have B := Nat.lt_floor_add_one (b * (n : ℝ))
-    change a * n < (m n : ℝ) + 1 at A
-    change b * n < (k n : ℝ) + 1 at B
-    exact_mod_cast (show (n : ℝ) < (m n : ℝ) + k n + 2 by nlinarith [congrArg (· * (n : ℝ)) hab])
-  have hs' : (n : ℝ) + 1 ≤ ((m n + k n + 2 : ℕ) : ℝ) := by exact_mod_cast hs
-  have mix := hmix _ _ hm hk x y (z / 2) z hx hy (by positivity) (by
-    calc
-      _ ≤ a * n * x + b * n * y + 2 * (z / 2) := by gcongr
-      _ = ((n : ℝ) + 1) * z := by dsimp [z]; ring
-      _ ≤ _ := by gcongr)
-  simpa only [add_div] using div_le_div_of_nonneg_right mix (Nat.cast_nonneg (α := ℝ) n)
+end Lower225299
+end
 
-private theorem depth_barrier {d : ℕ} (hd : 2 ≤ d) (p E : ℕ → ℝ) (x c : ℝ)
-    (hx : 0 < x) (hxc : x < c) (hp : ∀ n, p n ≤ 1)
-    (hlow : ∀ v < c, ∀ᶠ n in atTop, v < E n)
-    (hdepth : ∀ k n : ℕ, 1 ≤ k → 1 ≤ n → ∀ t > 0,
-      E (k + n) ≤ ((d : ℝ) * k + n * x) / ((k + n : ℕ) : ℝ) +
-        (1 - p n) ^ (d ^ k) / (2 * t) + t * (d : ℝ) ^ 2)
-    (hsub : ∀ b > (0 : ℝ), ∀ᶠ n : ℕ in atTop, Real.exp (-(n : ℝ) * b) ≤ p n) :
-    False := by
-  have hd' : 1 < (d : ℝ) := by exact_mod_cast (show 1 < d by omega)
-  have hdpos : 0 < (d : ℝ) := by linarith
-  let e := (c - x) / 4
-  have he : 0 < e := by dsimp [e]; linarith
-  obtain ⟨M, hM⟩ := exists_nat_gt ((d : ℝ) / e)
-  have hm : 0 < (M : ℝ) := (div_pos hdpos he).trans hM
-  have hMn : 0 < M := by exact_mod_cast hm
-  let t := e / (d : ℝ) ^ 2
-  have ht : 0 < t := by dsimp [t]; positivity
-  have ht' : t * (d : ℝ) ^ 2 = e := by dsimp [t]; field_simp
-  have hfrac : ((d : ℝ) + M * x) / (1 + M) < x + e := by
-    apply (div_lt_iff₀ (by positivity)).2
-    nlinarith [(div_lt_iff₀ he).1 hM]
-  let b := Real.log (d : ℝ) / (2 * M)
-  have hlog := Real.log_pos hd'
-  have hb : 0 < b := by dsimp [b]; positivity
-  have heq : (M : ℝ) * b = Real.log d / 2 := by dsimp [b]; field_simp
-  have mt : Tendsto (fun n : ℕ => M * n) atTop atTop :=
-    tendsto_atTop_mono (fun n => Nat.le_mul_of_pos_left n hMn) tendsto_id
-  have st : Tendsto (fun n : ℕ => n + M * n) atTop atTop :=
-    tendsto_atTop_mono (fun n => Nat.le_add_right n _) tendsto_id
-  have grow : Tendsto (fun n : ℕ => (d : ℝ) ^ n * p (M * n)) atTop atTop := by
-    have H : Tendsto (fun n : ℕ => Real.exp ((Real.log d / 2) * n)) atTop atTop :=
-      Real.tendsto_exp_atTop.comp (tendsto_natCast_atTop_atTop.const_mul_atTop (by positivity))
-    apply tendsto_atTop_mono' atTop _ H
-    filter_upwards [mt.eventually (hsub b hb)] with n hn
-    calc
-      _ = Real.exp ((n : ℝ) * Real.log d) * Real.exp (-((M * n : ℕ) : ℝ) * b) := by
-        rw [← Real.exp_add, Nat.cast_mul]
-        congr 1
-        nlinarith [congrArg (· * (n : ℝ)) heq]
-      _ ≤ _ := by rw [Real.exp_nat_mul, Real.exp_log hdpos]; gcongr
-  have small := (Real.tendsto_exp_neg_atTop_nhds_zero.comp grow).eventually_lt_const
-    (mul_pos (mul_pos (by norm_num : (0 : ℝ) < 2) ht) he)
-  have low := st.eventually (hlow (x + 3 * e) (by dsimp [e]; linarith))
-  obtain ⟨n, hn, hs, hl⟩ := ((eventually_ge_atTop 1).and (small.and low)).exists
-  have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
-  have hpower : (1 - p (M * n)) ^ (d ^ n) ≤ Real.exp (-((d : ℝ) ^ n * p (M * n))) := by
-    calc
-      _ ≤ (Real.exp (-p (M * n))) ^ (d ^ n) := by
-        apply pow_le_pow_left₀ (sub_nonneg.2 (hp _))
-        linarith [Real.add_one_le_exp (-p (M * n))]
-      _ = _ := by rw [← Real.exp_nat_mul, Nat.cast_pow, mul_neg]
-  have hrem : (1 - p (M * n)) ^ (d ^ n) / (2 * t) < e := by
-    apply (div_lt_iff₀ (by positivity)).2
-    exact (hpower.trans_lt hs).trans_eq (mul_comm _ _)
-  have bound := hdepth n (M * n) hn (Nat.mul_pos hMn hn) t ht
-  have hrat : ((d : ℝ) * n + ((M * n : ℕ) : ℝ) * x) / ((n + M * n : ℕ) : ℝ) =
-      ((d : ℝ) + M * x) / (1 + M) := by
-    push_cast
-    field_simp
-  rw [hrat, ht'] at bound
-  change x + 3 * e < E (n + M * n) at hl
+section
+open Filter Set Real
+open scoped Topology
+namespace Lower225299
+
+/-- Two blocks of sizes N and floor(γN) yield every real slope, including irrational slopes. -/
+theorem convex_of_mixed_cost {A : ℕ → ℝ → ℝ} {L : ℝ → ℝ}
+    (conv : ∀ x>0, Tendsto (fun n : ℕ => A n x/(n:ℝ)) atTop (𝓝 (L x)))
+    (join : ∀ x y z : ℝ, 0<x → x<y → y<z → ∃ C : ℝ, ∀ n m : ℕ,
+      (m:ℝ)*(z-y) ≤ (n:ℝ)*(y-x) → A (n+m+2) y ≤ A n x + A m z + C) :
+    ConvexOn ℝ (Ioi 0) L := by
+  apply convexOn_iff_slope_mono_adjacent.mpr
+  refine ⟨convex_Ioi _,?_⟩
+  intro x y z hx hz hxy hyz
+  have hx0 : 0<x := hx
+  have hy0 := hx0.trans hxy
+  have hγ : 0 < (y-x)/(z-y) := div_pos (sub_pos.mpr hxy) (sub_pos.mpr hyz)
+  let γ := (y-x)/(z-y)
+  let m := fun n : ℕ => ⌊γ*(n:ℝ)⌋₊
+  let k := fun n : ℕ => n + m n + 2
+  obtain ⟨C,hC⟩ := join x y z hx hxy hyz
+  have hm : Tendsto m atTop atTop := tendsto_nat_floor_mul_atTop γ hγ
+  have hk : Tendsto k atTop atTop :=
+    tendsto_atTop_mono (fun n => show n ≤ k n by dsimp [k];omega) tendsto_id
+  have hγm : Tendsto (fun n : ℕ => (m n:ℝ)/(n:ℝ)) atTop (𝓝 γ) :=
+    (tendsto_nat_floor_mul_div_atTop hγ.le).comp tendsto_natCast_atTop_atTop
+  have h2 : Tendsto (fun n : ℕ => (2:ℝ)/(n:ℝ)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+  have hC0 : Tendsto (fun n : ℕ => C/(n:ℝ)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+  have hratio : Tendsto (fun n : ℕ => (k n:ℝ)/(n:ℝ)) atTop (𝓝 (1+γ)) := by
+    have hh := (tendsto_const_nhds.add hγm : Tendsto (fun n : ℕ => (1:ℝ)+(m n:ℝ)/(n:ℝ)) atTop _).add h2
+    rw [add_zero] at hh
+    apply hh.congr'
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    simp [k,add_div,show (n:ℝ) ≠ 0 by exact_mod_cast hn.ne']
+  have hleft := ((conv y hy0).comp hk).mul hratio
+  have hright := ((conv x hx).add (((conv z hz).comp hm).mul hγm)).add hC0
+  rw [add_zero] at hright
+  have hfinal : L y*(1+γ) ≤ L x + L z * γ := by
+    apply le_of_tendsto_of_tendsto hleft hright
+    filter_upwards [eventually_gt_atTop 0,hm.eventually (eventually_gt_atTop 0)] with n hn hmn
+    have hn' : 0 < (n:ℝ) := by exact_mod_cast hn
+    have hm' : 0 < (m n:ℝ) := by exact_mod_cast hmn
+    have hk' : 0 < (k n:ℝ) := by exact_mod_cast (show 0 < k n by dsimp [k];omega)
+    have hfloor : (m n:ℝ) ≤ γ*n := Nat.floor_le (mul_nonneg hγ.le hn'.le)
+    have hcoef : (m n:ℝ)*(z-y) ≤ (n:ℝ)*(y-x) := by
+      calc
+        _ ≤ γ*n*(z-y) := mul_le_mul_of_nonneg_right hfloor (sub_pos.mpr hyz).le
+        _ = _ := by dsimp [γ]; field_simp
+    have h := div_le_div_of_nonneg_right (hC n (m n) hcoef) hn'.le
+    change A (k n) y/(k n:ℝ) * ((k n:ℝ)/(n:ℝ)) ≤ A n x/(n:ℝ) + A (m n) z/(m n:ℝ)*((m n:ℝ)/(n:ℝ)) + C/(n:ℝ)
+    field_simp [hn'.ne',hm'.ne',hk'.ne'] at h ⊢
+    nlinarith
+  apply (div_le_div_iff₀ (sub_pos.mpr hxy) (sub_pos.mpr hyz)).mpr
+  dsimp [γ] at hfinal
+  field_simp [sub_pos.mpr hyz] at hfinal
   linarith
 
-theorem lower_ldp_profile
-    {d : ℕ} (hd : 2 ≤ d)
-    {Ω : Type*} [MeasurableSpace Ω]
-    {μ : Measure Ω} [IsProbabilityMeasure μ]
-    (X : ℕ → Ω → ℝ)
-    (hmeas : ∀ n, Measurable (X n))
-    (hnonneg : ∀ n, 0 ≤ᵐ[μ] X n)
-    (hint : ∀ n, Integrable (X n) μ)
-    (hmean_le : ∀ n, 1 ≤ n → (∫ ω, X n ω ∂μ) ≤ (d : ℝ))
-    (hpos : ∀ n, 1 ≤ n → ∀ x > 0, 0 < μ.real (X n ⁻¹' Iic x))
-    (hchernoff : ∀ n, 1 ≤ n → ∀ x > 0, μ.real (X n ⁻¹' Iic x) ≤ 2 * (4 * Real.exp 1 * x) ^ n)
-    (hsuper : ∀ m k, 1 ≤ m → 1 ≤ k → ∀ x y u, 0 < x → 0 < y → 0 < u →
-      (1 - Real.exp (-u / (d : ℝ))) ^ 2 *
-        μ.real (X m ⁻¹' Iic x) * μ.real (X k ⁻¹' Iic y) ≤
-      μ.real (X (m + k + 2) ⁻¹' Iic (((m : ℝ) * x + (k : ℝ) * y + 2 * u) / ((m + k + 2 : ℕ) : ℝ))))
-    (hdepth : ∀ k n, 1 ≤ k → 1 ≤ n → ∀ x > 0, ∀ t > 0,
-      (∫ ω, X (k + n) ω ∂μ) ≤
-        ((d : ℝ) * (k : ℝ) + (n : ℝ) * x) / ((k + n : ℕ) : ℝ) +
-        (1 - μ.real (X n ⁻¹' Iic x)) ^ (d ^ k) / (2 * t) +
-        t * (d : ℝ) ^ 2) :
-    let c := liminf (fun n => ∫ ω, X n ω ∂μ) atTop
-    0 < c ∧ ∃ L : ℝ → ℝ, StrictAntiOn L (Ioc 0 c) ∧ L c = 0 ∧
-      (∀ r > 0, ∃ x ∈ Ioo 0 c, L x = r) ∧
-      ∀ x ∈ Ioo 0 c,
-        (∀ a < L x, ∀ᶠ n : ℕ in atTop, μ.real (X n ⁻¹' Iic x) ≤ Real.exp (-(n : ℝ) * a)) ∧
-        (∀ b > L x, ∀ᶠ n : ℕ in atTop, Real.exp (-(n : ℝ) * b) ≤ μ.real (X n ⁻¹' Iic x)) := by
-  classical
-  let E (n : ℕ) := ∫ ω, X n ω ∂μ
-  let c := liminf E atTop
-  let p (n : ℕ) (x : ℝ) := μ.real (X n ⁻¹' Iic x)
-  let g (n : ℕ) (x : ℝ) := -Real.log (p n x)
-  let K (u : ℝ) := (1 - Real.exp (-u / (d : ℝ))) ^ 2
-  let D (u : ℝ) := -Real.log (K u)
-  have hdpos : 0 < (d : ℝ) := by exact_mod_cast (show 0 < d by omega)
-  have ppos : ∀ n ≥ 1, ∀ x > 0, 0 < p n x := hpos
-  have pone (n : ℕ) (x : ℝ) : p n x ≤ 1 := measureReal_le_one
-  have pmono (n : ℕ) : Monotone (p n) := fun _ _ h =>
-    measureReal_mono (preimage_mono (Iic_subset_Iic.mpr h))
-  have gpos (n : ℕ) (hn : 1 ≤ n) (x : ℝ) (hx : 0 < x) : 0 ≤ g n x :=
-    neg_nonneg.2 (Real.log_nonpos (ppos n hn x hx).le (pone n x))
-  have Kbase (u : ℝ) (hu : 0 < u) : 0 < 1 - Real.exp (-u / (d : ℝ)) := by
-    apply sub_pos.2
-    exact Real.exp_lt_one_iff.2 (div_neg_of_neg_of_pos (neg_neg_of_pos hu) hdpos)
-  have Kpos (u : ℝ) (hu : 0 < u) : 0 < K u := pow_pos (Kbase u hu) _
-  have Dpos (u : ℝ) (hu : 0 < u) : 0 ≤ D u := by
-    apply neg_nonneg.2 (Real.log_nonpos (Kpos u hu).le _)
-    dsimp [K]
-    exact pow_le_one₀ (Kbase u hu).le (by linarith [Real.exp_pos (-u / (d : ℝ))])
-  have mix (m k : ℕ) (hm : 1 ≤ m) (hk : 1 ≤ k) (x y u z : ℝ)
-      (hx : 0 < x) (hy : 0 < y) (hu : 0 < u)
-      (h : (m : ℝ) * x + k * y + 2 * u ≤ ((m + k + 2 : ℕ) : ℝ) * z) :
-      g (m + k + 2) z ≤ g m x + g k y + D u := by
-    have H := hsuper m k hm hk x y u hx hy hu
-    have P : K u * p m x * p k y ≤ p (m + k + 2) z :=
-      H.trans (pmono _ ((div_le_iff₀ (by positivity)).2 (by simpa only [mul_comm z] using h)))
-    have A := Kpos u hu
-    have B := ppos m hm x hx
-    have C := ppos k hk y hy
-    have T := Real.log_le_log (mul_pos (mul_pos A B) C) P
-    rw [Real.log_mul (mul_pos A B).ne' C.ne', Real.log_mul A.ne' B.ne'] at T
-    dsimp only [g, D]
-    linarith
-  let L (x : ℝ) := liminf (fun n : ℕ => g n x / n) atTop
-  have lim (x : ℝ) (hx : 0 < x) : Tendsto (fun n : ℕ => g n x / n) atTop (𝓝 (L x)) := by
-    obtain ⟨l, hl⟩ := rate_exists (fun n => g n x) (D x) (Dpos x hx)
-      (fun n hn => gpos n hn x hx) (fun m k hm hk =>
-        mix m k hm hk x x x x hx hx hx (by push_cast; linarith))
-    simpa only [L, hl.liminf_eq] using hl
-  have Lpos (x : ℝ) (hx : 0 < x) : 0 ≤ L x := by
-    apply ge_of_tendsto (lim x hx)
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    exact div_nonneg (gpos n hn x hx) (Nat.cast_nonneg n)
-  have cv := rate_convex g D L lim mix
-  have cont : ContinuousOn L (Ioi 0) := cv.continuousOn isOpen_Ioi
-  have tail (x : ℝ) (hx : 0 < x) :
-      (∀ a < L x, ∀ᶠ n : ℕ in atTop, p n x ≤ Real.exp (-(n : ℝ) * a)) ∧
-      (∀ b > L x, ∀ᶠ n : ℕ in atTop, Real.exp (-(n : ℝ) * b) ≤ p n x) := by
-    constructor
-    · intro a ha
-      filter_upwards [(lim x hx).eventually_const_lt ha, eventually_ge_atTop 1] with n h hn
-      have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
-      apply (Real.log_le_iff_le_exp (ppos n hn x hx)).1
-      have T := (lt_div_iff₀ hn').1 h
-      dsimp [g] at T
-      linarith
-    · intro b hb
-      filter_upwards [(lim x hx).eventually_lt_const hb, eventually_ge_atTop 1] with n h hn
-      have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
-      apply (Real.le_log_iff_exp_le (ppos n hn x hx)).1
-      have T := (div_lt_iff₀ hn').1 h
-      dsimp [g] at T
-      linarith
-  have elow : atTop.IsBoundedUnder (· ≥ ·) E :=
-    ⟨0, show ∀ᶠ n in atTop, 0 ≤ E n from .of_forall fun n => integral_nonneg_of_ae (hnonneg n)⟩
-  have ehigh : atTop.IsCoboundedUnder (· ≥ ·) E :=
-    isCoboundedUnder_ge_of_eventually_le _ ((eventually_ge_atTop 1).mono hmean_le)
-  have mark (n : ℕ) (x : ℝ) (hx : 0 ≤ x) : x * (1 - p n x) ≤ E n := by
-    rw [← probReal_compl_eq_one_sub ((hmeas n) measurableSet_Iic)]
-    refine (mul_le_mul_of_nonneg_left (measureReal_mono ?_) hx).trans
-      (mul_meas_ge_le_integral_of_nonneg (hnonneg n) (hint n) x)
-    intro ω h
-    exact le_of_lt (lt_of_not_ge (show ¬ X n ω ≤ x from h))
-  let x₀ := 1 / (16 * Real.exp 1)
-  have hx₀ : 0 < x₀ := by dsimp [x₀]; positivity
-  have hc : 0 < c := by
-    apply (half_pos hx₀).trans_le
-    apply le_liminf_of_le ehigh
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have H := hchernoff n hn x₀ hx₀
-    change p n x₀ ≤ _ at H
-    rw [show 4 * Real.exp 1 * x₀ = 1 / 4 by dsimp [x₀]; field_simp; norm_num] at H
-    have B : (1 / 4 : ℝ) ^ n ≤ (1 / 4 : ℝ) ^ 1 :=
-      pow_le_pow_of_le_one (by norm_num) (by norm_num) hn
-    have P : p n x₀ ≤ 1 / 2 := by linarith
-    nlinarith [mark n x₀ hx₀.le, mul_nonneg hx₀.le (sub_nonneg.2 P)]
-  have zero_above (x : ℝ) (hcx : c < x) : L x = 0 := by
-    have hx := hc.trans hcx
-    let m := (c + x) / 2
-    have hcm : c < m := by dsimp [m]; linarith
-    have hmx : m < x := by dsimp [m]; linarith
-    have hfreq := frequently_lt_of_liminf_lt ehigh hcm
-    have hδ : 0 < (x - m) / x := div_pos (sub_pos.2 hmx) hx
-    refine le_antisymm (le_of_tendsto_of_tendsto_of_frequently (lim x hx)
-      (vanishing (-Real.log ((x - m) / x))) ?_) (Lpos x hx)
-    apply hfreq.mono
-    intro n hn
-    have H : (x - m) / x ≤ p n x := by
-      apply (div_le_iff₀ hx).2
-      nlinarith [mark n x hx.le]
-    exact div_le_div_of_nonneg_right (neg_le_neg (Real.log_le_log hδ H)) (Nat.cast_nonneg n)
-  have zero_c : L c = 0 := by
-    have H : Tendsto L (𝓝[>] c) (𝓝 (L c)) :=
-      ((cont.continuousAt (isOpen_Ioi.mem_nhds hc)).tendsto).mono_left nhdsWithin_le_nhds
-    exact tendsto_nhds_unique H (tendsto_const_nhds.congr' (eventually_mem_nhdsWithin.mono
-      fun x hx => (zero_above x hx).symm))
-  have below (x : ℝ) (hx : x ∈ Ioo 0 c) : 0 < L x := by
-    by_contra! h
-    have hz := le_antisymm h (Lpos x hx.1)
-    exact depth_barrier hd (fun n => p n x) E x c hx.1 hx.2 (fun n => pone n x)
-      (fun _ hv => eventually_lt_of_lt_liminf hv elow)
-      (fun k n hk hn => hdepth k n hk hn x hx.1)
-      (by simpa only [hz] using (tail x hx.1).2)
-  refine ⟨hc, L, ?_, zero_c, ?_, fun x hx => tail x hx.1⟩
-  · intro x hx y hy hxy
-    have hxc : x < c := hxy.trans_le hy.2
-    have hp := below x ⟨hx.1, hxc⟩
-    let b := (y - x) / (c - x)
-    have hb : 0 < b := div_pos (sub_pos.2 hxy) (sub_pos.2 hxc)
-    have hb' : b ≤ 1 := (div_le_one (sub_pos.2 hxc)).2 (by linarith [hy.2])
-    have he : (1 - b) * x + b * c = y := by dsimp [b]; field_simp [sub_ne_zero.mpr hxc.ne']; ring
-    have H := cv.2 hx.1 hc (sub_nonneg.2 hb') hb.le (sub_add_cancel 1 b)
-    simp only [smul_eq_mul, he, zero_c, mul_zero, add_zero] at H
-    nlinarith [mul_pos hb hp]
-  · intro r hr
-    let a := min (c / 2) (Real.exp (-(r + 1)) / (4 * Real.exp 1))
-    have ha : 0 < a := lt_min (half_pos hc) (by positivity)
-    have hac : a < c := (min_le_left _ _).trans_lt (half_lt_self hc)
-    have ha' : 4 * Real.exp 1 * a ≤ Real.exp (-(r + 1)) := by
-      rw [mul_comm _ a, ← le_div_iff₀ (by positivity)]
-      exact min_le_right _ _
-    have bound : -Real.log (4 * Real.exp 1 * a) ≤ L a := by
-      have H := (vanishing (-Real.log 2)).sub (tendsto_const_nhds (x := Real.log (4 * Real.exp 1 * a)))
-      rw [zero_sub] at H
-      apply le_of_tendsto_of_tendsto H (lim a ha)
-      filter_upwards [eventually_ge_atTop 1] with n hn
-      have T := Real.log_le_log (ppos n hn a ha) (hchernoff n hn a ha)
-      rw [Real.log_mul (by norm_num) (by positivity), Real.log_pow] at T
-      change -Real.log 2 / n - Real.log (4 * Real.exp 1 * a) ≤ -Real.log (p n a) / n
-      have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
-      apply (le_div_iff₀ hn').2
-      rw [sub_mul, div_mul_cancel₀ _ hn'.ne']
-      linarith
-    have hrL : r ≤ L a := by
-      have H := Real.log_le_log (by positivity : 0 < 4 * Real.exp 1 * a) ha'
-      rw [Real.log_exp] at H
-      linarith
-    obtain ⟨x, hx, hxr⟩ := intermediate_value_Icc' hac.le
-      (cont.mono (fun x hx => ha.trans_le hx.1)) (show r ∈ Icc (L c) (L a) from ⟨zero_c ▸ hr.le, hrL⟩)
-    refine ⟨x, ⟨ha.trans_le hx.1, lt_of_le_of_ne hx.2 ?_⟩, hxr⟩
-    rintro rfl
-    linarith
+end Lower225299
+end
 
-end TeamCodexLowerLDP
+section
+open OMA.S_mo_225299 Finset
+open Filter MeasureTheory ProbabilityTheory Set Real
+open scoped ENNReal Topology
+namespace Lower225299
+open Branch225299
+variable {d : ℕ}
+
+noncomputable def rate (z : Fin d) (r x : ℝ) : ℝ :=
+  liminf (fun n : ℕ => -log (q z (expMeasure r) n x)/(n:ℝ)) atTop
+
+theorem q_zero (z : Fin d) (ν : Measure ℝ) [IsProbabilityMeasure ν] (x : ℝ) :
+    q z ν 0 x = 1 := by
+  have hh (w : Edge d → ℝ) : cost z 0 w = 0 := by
+    obtain ⟨T,ht,he⟩ := cost_attained z 0 w
+    have := Finset.card_eq_zero.mp (mem_candidates.mp ht).1
+    simpa [this] using he.symm
+  simp [q,prob,hh]
+
+theorem rate_limit (z j k : Fin d) (hjk : j ≠ k) {r x : ℝ} (hr : 0<r) (hx : 0<x) :
+    0 ≤ rate z r x ∧ Tendsto (fun n : ℕ => -log (q z (expMeasure r) n x)/(n:ℝ))
+      atTop (𝓝 (rate z r x)) := by
+  let ν := expMeasure r
+  let _ : IsProbabilityMeasure ν := isProbabilityMeasure_expMeasure hr
+  let p := ν.real (Set.Iic x)
+  have hp : 0 < p := root_pos hr hx
+  have step (n : ℕ) : p*q z ν n x ≤ q z ν (n+1) x := by
+    have h := (amplify z j k hjk ν n ((n:ℝ)*x) x).1
+    simpa [q,Nat.cast_succ,add_mul] using h
+  have glue (n m : ℕ) : p^2*q z ν n x*q z ν m x ≤ q z ν (n+m+2) x := by
+    have h := graft z j k hjk ν n m ((n:ℝ)*x) ((m:ℝ)*x) x
+    simpa [q,Nat.cast_add,add_mul] using h
+  obtain ⟨L,hpos,hlim⟩ := tail_limit hp (by exact measureReal_le_one) (q_zero z ν x)
+    (fun n => positive z n hp) (fun n => prob_le_one z ν n _) step glue
+  have he : rate z r x = L := hlim.liminf_eq
+  exact he.symm ▸ ⟨hpos,hlim⟩
+
+theorem rate_convex (z j k : Fin d) (hjk : j ≠ k) {r : ℝ} (hr : 0<r) :
+    ConvexOn ℝ (Ioi 0) (rate z r) := by
+  let ν := expMeasure r
+  let _ : IsProbabilityMeasure ν := isProbabilityMeasure_expMeasure hr
+  apply convex_of_mixed_cost (A:=fun n x => -log (q z ν n x)) (fun x hx => (rate_limit z j k hjk hr hx).2)
+  intro x y w hx hxy hyw
+  have hy := hx.trans hxy
+  have hw := hy.trans hyw
+  let p := ν.real (Set.Iic y)
+  have hp : 0<p := root_pos hr hy
+  refine ⟨-2*log p,fun n m hcoef => ?_⟩
+  have hg := graft z j k hjk ν n m ((n:ℝ)*x) ((m:ℝ)*w) y
+  have H : p^2*q z ν n x*q z ν m w ≤ q z ν (n+m+2) y := by
+    apply hg.trans (prob_mono z ν (n+m+2) _)
+    push_cast
+    linarith
+  have hnx := positive z (ν:=ν) n (root_pos hr hx)
+  have hmw := positive z (ν:=ν) m (root_pos hr hw)
+  have hh := log_le_log (mul_pos (mul_pos (sq_pos_of_pos hp) hnx) hmw) H
+  rw [log_mul (mul_pos (sq_pos_of_pos hp) hnx).ne' hmw.ne',log_mul (sq_pos_of_pos hp).ne' hnx.ne',Real.log_pow] at hh
+  push_cast at hh
+  linarith
+end Lower225299
+end
+
+section
+open Filter Set Real
+open scoped Topology
+namespace Lower225299
+
+/-- Two independent branches force a positive rate below any threshold at which the lower
+tail stays bounded away from one. -/
+theorem amplify_rate {P : ℕ → ℝ → ℝ} {x y u p β L : ℝ} (hx : 0<x) (hxy : x<y)
+    (hu : 0<u) (_hp : 0<p) (hγ : 1 < 2*p-p^2*(1-β))
+    (hsep : ∀ᶠ n : ℕ in atTop, P n ((n:ℝ)*y) ≤ 1-β)
+    (mono : ∀ n, Monotone (P n)) (nn : ∀ n v, 0 ≤ P n v)
+    (pos : ∀ n : ℕ, 0 < P n ((n:ℝ)*x))
+    (amp : ∀ n v, 2*(p*P n v)-(p*P n v)^2 ≤ P (n+1) (v+u))
+    (lim : Tendsto (fun n : ℕ => -log (P n ((n:ℝ)*x))/(n:ℝ)) atTop (𝓝 L)) :
+    0 < L := by
+  let δ := (y-x)/u
+  let γ := 2*p-p^2*(1-β)
+  have hδ : 0<δ := div_pos (sub_pos.mpr hxy) hu
+  have hγ' : 0<γ := zero_lt_one.trans hγ
+  have hlog : 0 < log γ := log_pos hγ
+  obtain ⟨N,hN⟩ := eventually_atTop.1 hsep
+  have bound (n : ℕ) (hn : N ≤ n) (j : ℕ) (hj : (j:ℝ) ≤ δ*n) :
+      γ^j * P n ((n:ℝ)*x) ≤ P (n+j) ((n:ℝ)*x+(j:ℝ)*u) := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      have hj' : (j:ℝ) ≤ δ*n := by push_cast at hj; linarith
+      have h := ih hj'
+      let v := (n:ℝ)*x+(j:ℝ)*u
+      have hth : v ≤ ((n+j:ℕ):ℝ)*y := by
+        have hju := mul_le_mul_of_nonneg_right hj' hu.le
+        have he : δ*(n:ℝ)*u = (n:ℝ)*(y-x) := by dsimp [δ];field_simp
+        rw [he] at hju
+        dsimp [v]; push_cast
+        nlinarith [mul_nonneg (Nat.cast_nonneg (α:=ℝ) j) (hx.trans hxy).le]
+      have hq := ((mono _ hth).trans (hN (n+j) (by omega)))
+      have hnn := nn (n+j) v
+      have hh : γ * P (n+j) v ≤ 2*(p*P (n+j) v)-(p*P (n+j) v)^2 := by
+        dsimp [γ]; nlinarith [mul_nonneg (sq_nonneg p) (mul_nonneg hnn (sub_nonneg.mpr hq))]
+      have hab := (mul_le_mul_of_nonneg_left h hγ'.le).trans (hh.trans (amp (n+j) v))
+      simpa only [pow_succ,Nat.cast_succ,add_mul,mul_add,one_mul,mul_one,v,add_assoc,mul_assoc,mul_left_comm,mul_comm] using hab
+  have hratio : Tendsto (fun n : ℕ => (⌊δ*(n:ℝ)⌋₊:ℝ)/(n:ℝ)) atTop (𝓝 δ) :=
+    (tendsto_nat_floor_mul_div_atTop hδ.le).comp tendsto_natCast_atTop_atTop
+  have hlim := hratio.mul_const (log γ)
+  have hle : δ * log γ ≤ L := by
+    apply le_of_tendsto_of_tendsto hlim lim
+    filter_upwards [eventually_ge_atTop N,eventually_gt_atTop 0] with n hn hn0
+    let j := ⌊δ*(n:ℝ)⌋₊
+    have hj : (j:ℝ) ≤ δ*n := Nat.floor_le (mul_nonneg hδ.le (Nat.cast_nonneg _))
+    have hh := bound n hn j hj
+    have hth : (n:ℝ)*x+(j:ℝ)*u ≤ ((n+j:ℕ):ℝ)*y := by
+      have hju := mul_le_mul_of_nonneg_right hj hu.le
+      have he : δ*(n:ℝ)*u = (n:ℝ)*(y-x) := by dsimp [δ];field_simp
+      rw [he] at hju;push_cast
+      nlinarith [mul_nonneg (Nat.cast_nonneg (α:=ℝ) j) (hx.trans hxy).le]
+    have hle1 := (hh.trans ((mono _ hth).trans (hN (n+j) (by omega))))
+    have hpos := pos n
+    have hβ : 0<β := by
+      by_contra! hβ
+      have h1 : p^2 ≤ p^2*(1-β) := by nlinarith [mul_nonpos_of_nonneg_of_nonpos (sq_nonneg p) hβ]
+      nlinarith [sq_nonneg (p-1)]
+    have hl := log_nonpos (mul_nonneg (pow_nonneg hγ'.le _) hpos.le) (hle1.trans (by linarith))
+    rw [log_mul (pow_pos hγ' _).ne' hpos.ne',Real.log_pow] at hl
+    have hn' : 0<(n:ℝ) := by exact_mod_cast hn0
+    change (j:ℝ)/(n:ℝ)*log γ ≤ _
+    rw [div_mul_eq_mul_div]
+    exact div_le_div_of_nonneg_right (by linarith only [hl]) hn'.le
+  exact (mul_pos hδ hlog).trans_le hle
+
+end Lower225299
+end
+
+section
+open OMA.S_mo_225299 Finset
+open Filter MeasureTheory ProbabilityTheory Set Real
+open scoped ENNReal Topology
+namespace Lower225299
+open Branch225299
+variable {d : ℕ}
+
+/-- The uniform second-moment bound prevents all the mean from lying on a rare tail. -/
+private theorem truncation {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ]
+    {X : Ω → ℝ} (hm : Measurable X) (hi : Integrable X μ) (hi2 : Integrable (fun ω ↦ X ω ^ 2) μ)
+    {y A : ℝ} (hy : 0 ≤ y) (ha : 0 < A) :
+    A*(∫ ω, X ω ∂μ) ≤ A*y + μ.real {ω | y ≤ X ω} * A^2 + ∫ ω, X ω ^ 2 ∂μ := by
+  let E := {ω | y ≤ X ω}
+  have he : MeasurableSet E := measurableSet_le measurable_const hm
+  let f := E.indicator (fun _ : Ω ↦ A^2)
+  have hf : Integrable f μ := (integrable_const _).indicator he
+  have hpt (ω : Ω) : A*X ω ≤ A*y + f ω + X ω^2 := by
+    by_cases h : ω ∈ E
+    · simp [f,h]; nlinarith [sq_nonneg (A-X ω),sq_nonneg (X ω),sq_nonneg A,mul_nonneg ha.le hy]
+    · have hxy : X ω ≤ y := le_of_lt (lt_of_not_ge h)
+      simp [f,h]; nlinarith [mul_le_mul_of_nonneg_left hxy ha.le,sq_nonneg (X ω)]
+  have hu := integral_mono (hi.const_mul A) (((integrable_const (A*y)).add hf).add hi2) hpt
+  have hh : ∫ ω, f ω ∂μ = μ.real E * A^2 := by simpa [f,smul_eq_mul] using integral_indicator_const (μ:=μ) (A^2) he
+  change (∫ ω, A*X ω ∂μ) ≤ ∫ ω, (A*y + f ω) + X ω^2 ∂μ at hu
+  have hf' : Integrable (fun ω ↦ A*y + f ω) μ := (integrable_const (A*y)).add hf
+  rw [integral_add hf' hi2, integral_add (integrable_const (A*y)) hf,hh,
+    integral_const_mul] at hu
+  simpa using hu
+
+
+noncomputable def center (z : Fin d) (r : ℝ) : ℝ :=
+  liminf (fun n : ℕ => ∫ w, cost z n w/(n:ℝ) ∂iid d (expMeasure r)) atTop
+
+theorem gap (z : Fin d) {r y : ℝ} (hr : 0<r) (hy : 0<y) (hyc : y < center z r) :
+    ∃ β > (0:ℝ), ∀ᶠ n : ℕ in atTop, q z (expMeasure r) n y ≤ 1-β := by
+  let P := iid d (expMeasure r)
+  let X := fun n (w : Edge d → ℝ) => cost z n w / (n:ℝ)
+  let m := fun n : ℕ => ∫ w, X n w ∂P
+  let c := center z r
+  let _ : IsProbabilityMeasure (expMeasure r) := isProbabilityMeasure_expMeasure hr
+  let _ : IsProbabilityMeasure P := by dsimp [P]; infer_instance
+  let M := ∫ x : ℝ, x^2 ∂expMeasure r
+  have hmoment (n : ℕ) (hn : 0 < n) : Measurable (X n) ∧ (∀ᵐ w ∂P, 0 ≤ X n w) ∧ Integrable (X n) P ∧
+      Integrable (fun w ↦ X n w ^ 2) P ∧ (∫ w, X n w^2 ∂P) ≤ M := by
+    have hw (e : Edge d) : Measurable (fun w : Edge d → ℝ ↦ w e) ∧ P.map (fun w ↦ w e) = expMeasure r :=
+      ⟨measurable_pi_apply _, (measurePreserving_eval_infinitePi _ e).map_eq⟩
+    have he : minAverage (fun (e : Edge d) (w : Edge d → ℝ) ↦ w e) n = X n :=
+      funext (minAverage_eq z n _)
+    rw [← he]; exact exp_average_moments z hr hw hn
+  have low : atTop.IsBoundedUnder (· ≥ ·) m := by
+    refine ⟨0, ?_⟩; change ∀ᶠ n in atTop, 0 ≤ m n; filter_upwards [eventually_gt_atTop 0] with n hn using integral_nonneg_of_ae (hmoment n hn).2.1
+
+  obtain ⟨v,hyv,hvc⟩ := exists_between hyc
+  obtain ⟨t,hvt,htc⟩ := exists_between hvc
+  let e := t-v
+  have he : 0<e := sub_pos.mpr hvt
+  let A := (|M|+1)/e
+  have ha : 0 < A := by dsimp [A];positivity
+  have hAe : A*e=|M|+1 := by dsimp [A];field_simp
+  have ha2 : 0 < A^2 := sq_pos_of_pos ha
+  have hcent : t < liminf m atTop := htc
+  refine ⟨1/A^2,div_pos zero_lt_one ha2,?_⟩
+  filter_upwards [eventually_gt_atTop 0,eventually_lt_of_lt_liminf hcent low] with n hn hc
+  have hh := truncation (hmoment n hn).1 (hmoment n hn).2.2.1 (hmoment n hn).2.2.2.1 (hy.trans hyv).le ha
+  have hm : e ≤ m n - v := by dsimp [e];linarith
+  have hmass : 1/A^2 ≤ P.real {w | v ≤ X n w} := by
+    apply (div_le_iff₀ ha2).2
+    change e ≤ (∫ w, X n w ∂P)-v at hm
+    linarith only [mul_le_mul_of_nonneg_left hm ha.le,hAe,hh,(hmoment n hn).2.2.2.2,le_abs_self M]
+  have hs : {w | cost z n w ≤ (n:ℝ)*y} ⊆ {w | v ≤ X n w}ᶜ := by
+    intro w hw hv
+    have hn' : 0<(n:ℝ) := by exact_mod_cast hn
+    have hw' : X n w ≤ y := (div_le_iff₀ hn').2 (by simpa [mul_comm] using hw)
+    exact (not_le_of_gt hyv) (le_trans hv hw')
+  have hq := measureReal_mono (μ:=P) hs
+  rw [measureReal_compl (measurableSet_le measurable_const (hmoment n hn).1)] at hq
+  rw [show P.real Set.univ = 1 by simp] at hq
+  change P.real {w | cost z n w ≤ (n:ℝ)*y} ≤ _
+  linarith
+
+theorem root_amplifier {r β : ℝ} (hr : 0<r) (hβ : 0<β) :
+    ∃ u>0, 1 < 2*(expMeasure r).real (Set.Iic u) - ((expMeasure r).real (Set.Iic u))^2*(1-β) := by
+  let _ := isProbabilityMeasure_expMeasure hr
+  have h0 : Tendsto (fun u : ℝ => exp (-(r*u))) atTop (𝓝 0) :=
+    tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hr)
+  have hp : Tendsto (fun u : ℝ => (expMeasure r).real (Set.Iic u)) atTop (𝓝 1) := by
+    have hh := (tendsto_const_nhds.sub h0 : Tendsto (fun u : ℝ => (1:ℝ)-exp (-(r*u))) atTop _)
+    rw [sub_zero] at hh
+    apply hh.congr'
+    filter_upwards [eventually_gt_atTop (0:ℝ)] with u hu
+    rw [← cdf_eq_real,cdf_expMeasure_eq hr,if_pos hu.le]
+  have ht : Tendsto (fun u : ℝ => 2*(expMeasure r).real (Set.Iic u) - ((expMeasure r).real (Set.Iic u))^2*(1-β)) atTop (𝓝 (2*1 - 1^2*(1-β))) := (hp.const_mul 2).sub ((hp.pow 2).mul_const (1-β))
+  have hs : 1 < 2*(1:ℝ) - 1^2*(1-β) := by linarith
+  exact ((eventually_gt_atTop (0:ℝ)).and (ht.eventually (Ioi_mem_nhds hs))).exists
+end Lower225299
+end
+
+section
+open Filter Set Real
+open scoped Topology
+namespace Lower225299
+
+theorem geometry {L : ℝ → ℝ} {c : ℝ} (hc : 0<c)
+    (conv : ConvexOn ℝ (Ioi 0) L) (pos : ∀ x∈Ioo 0 c, 0<L x)
+    (zero : ∀ x>c, L x=0) (large : ∀ a : ℝ, ∃ x>0, a < L x) :
+    StrictAntiOn L (Ioc 0 c) ∧ L c = 0 ∧ ∀ a>0, ∃ x∈Ioo 0 c, L x=a := by
+  have hcont : ContinuousOn L (Ioi 0) := conv.continuousOn isOpen_Ioi
+  have hat : ContinuousAt L c := hcont.continuousAt (isOpen_Ioi.mem_nhds hc)
+  have he : L =ᶠ[𝓝[>] c] (fun _ => 0) := by
+    filter_upwards [self_mem_nhdsWithin] with x hx using zero x hx
+  have h0 : L c=0 := tendsto_nhds_unique hat.continuousWithinAt (tendsto_const_nhds.congr' he.symm)
+  refine ⟨?_,h0,?_⟩
+  · intro x hx y hy hxy
+    rcases hy.2.eq_or_lt with he|hlt
+    · rw [he,h0];exact pos x ⟨hx.1,hxy.trans_eq he⟩
+    · have hyy := pos y ⟨hy.1,hlt⟩
+      have hh := conv.strictAntiOn (show c∈Ioi 0 from hc) hlt (h0 ▸ hyy)
+      exact hh ⟨hx.1,hxy.le⟩ ⟨hy.1,show y ≤ y from le_rfl⟩ hxy
+  · intro a ha
+    obtain ⟨t,ht,hta⟩ := large a
+    have htc : t<c := by
+      by_contra! h
+      rcases h.eq_or_lt with he|hlt
+      · rw [← he,h0] at hta;linarith
+      · rw [zero t hlt] at hta;linarith
+    have hb : ContinuousOn L (Icc t c) := hcont.mono (fun x hx => ht.trans_le hx.1)
+    obtain ⟨x,hx,hxa⟩ := intermediate_value_Icc' htc.le hb (show a∈Icc (L c) (L t) from ⟨h0 ▸ ha.le,hta.le⟩)
+    refine ⟨x,⟨ht.trans_le hx.1,lt_of_le_of_ne hx.2 ?_⟩,hxa⟩
+    rintro rfl;rw [h0] at hxa;linarith
+
+theorem bounds_of_limit {q : ℕ → ℝ} {L : ℝ} (hp : ∀ n, 0<q n)
+    (lim : Tendsto (fun n : ℕ => -log (q n)/(n:ℝ)) atTop (𝓝 L)) :
+    (∀ a<L, ∀ᶠ n : ℕ in atTop, q n ≤ exp (-(n:ℝ)*a)) ∧
+    (∀ b>L, ∀ᶠ n : ℕ in atTop, exp (-(n:ℝ)*b) ≤ q n) := by
+  constructor
+  · intro a ha
+    filter_upwards [lim.eventually (Ioi_mem_nhds ha),eventually_gt_atTop 0] with n hn hn0
+    have hn' : 0<(n:ℝ) := by exact_mod_cast hn0
+    have hh := (lt_div_iff₀ hn').1 hn
+    rw [← exp_log (hp n)]
+    exact exp_le_exp.mpr (by linarith)
+  · intro b hb
+    filter_upwards [lim.eventually (Iio_mem_nhds hb),eventually_gt_atTop 0] with n hn hn0
+    have hn' : 0<(n:ℝ) := by exact_mod_cast hn0
+    have hh := (div_lt_iff₀ hn').1 hn
+    rw [← exp_log (hp n)]
+    exact exp_le_exp.mpr (by linarith)
+end Lower225299
+end
+
+section
+open OMA.S_mo_225299 Finset
+open Filter MeasureTheory ProbabilityTheory Set Real
+open scoped ENNReal Topology
+namespace Lower225299
+open Branch225299
+variable {d : ℕ}
+
+private theorem canonical (z j k : Fin d) (hjk : j ≠ k) {r : ℝ} (hr : 0<r) :
+    let c := center z r; let L := rate z r; let ν := expMeasure r
+    0 < c ∧ StrictAntiOn L (Ioc 0 c) ∧ L c=0 ∧ (∀ a>0, ∃ x∈Ioo 0 c, L x=a) ∧
+    ∀ x∈Ioo 0 c, (∀ a<L x, ∀ᶠ n : ℕ in atTop, q z ν n x ≤ exp (-(n:ℝ)*a)) ∧
+      (∀ b>L x, ∀ᶠ n : ℕ in atTop, exp (-(n:ℝ)*b) ≤ q z ν n x) := by
+  let c := center z r
+  let ν := expMeasure r
+  let L := rate z r
+  let _ : IsProbabilityMeasure ν := isProbabilityMeasure_expMeasure hr
+  have limits (x : ℝ) (hx : 0<x) := rate_limit z j k hjk hr hx
+  have bounds (x : ℝ) (hx : 0<x) :=
+    bounds_of_limit (fun n => positive z (ν:=ν) n (root_pos hr hx)) (limits x hx).2
+  have large (a : ℝ) : ∃ x>0, a<L x := by
+    obtain ⟨x,hx,B,hB,h⟩ := q_small z hr (a+1)
+    refine ⟨x,hx,?_⟩
+    suffices a+1 ≤ L x by linarith
+    have hu : Tendsto (fun n : ℕ => log B/(n:ℝ)) atTop (𝓝 0) :=
+      tendsto_const_nhds.div_atTop tendsto_natCast_atTop_atTop
+    have hh := (tendsto_const_nhds (x:=a+1) (f:=atTop (α:=ℕ))).sub hu
+    rw [sub_zero] at hh
+    apply le_of_tendsto_of_tendsto hh (limits x hx).2
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    have hp := positive z (ν:=ν) n (root_pos hr hx)
+    have hlog := log_le_log hp (h n)
+    rw [log_mul hB.ne' (exp_pos _).ne',Real.log_exp] at hlog
+    have hn' : 0<(n:ℝ) := by exact_mod_cast hn
+    apply (le_div_iff₀ hn').2
+    rw [sub_mul,div_mul_cancel₀ _ hn'.ne']
+    linarith
+  have lowercenter (x : ℝ) (hx : 0<x) (hL : 0<L x) : x ≤ c := by
+    have ha : 0<L x/2 := by linarith
+    have hq := (bounds x hx).1 (L x/2) (by linarith)
+    apply iid_le_center z hr hx.le
+    apply q_tends_zero_of_exp z ν (B:=1) ha
+    simpa using hq
+  obtain ⟨x₀,hx₀,hL₀⟩ := large 0
+  have hc : 0<c := hx₀.trans_le (lowercenter x₀ hx₀ hL₀)
+  have zero (x : ℝ) (hx : c<x) : L x=0 :=
+    le_antisymm (le_of_not_gt (fun h => hx.not_ge (lowercenter x (hc.trans hx) h))) (limits x (hc.trans hx)).1
+  have positiveRate (x : ℝ) (hx : x∈Ioo 0 c) : 0<L x := by
+    obtain ⟨y,hxy,hyc⟩ := exists_between hx.2
+    obtain ⟨β,hβ,hs⟩ := gap z hr (hx.1.trans hxy) hyc
+    obtain ⟨u,hu,hp⟩ := root_amplifier hr hβ
+    exact amplify_rate (P:=prob z ν) hx.1 hxy hu (root_pos hr hu) hp hs
+      (prob_mono z ν) (prob_nonneg z ν) (fun n => positive z (ν:=ν) n (root_pos hr hx.1))
+      (fun n v => (amplify z j k hjk ν n v u).2) (limits x hx.1).2
+  obtain ⟨hanti,hLc,onto⟩ := geometry hc (rate_convex z j k hjk hr) positiveRate zero large
+  exact ⟨hc,hanti,hLc,onto,fun x hx => bounds x hx.1⟩
+end Lower225299
+
+open Branch225299
 
 theorem OMA.solution : OMA.R_mo_225299_R1.H1 := by
-  intro d hd Ω _ μ _ weight hind hmap
-  exact TeamCodexLowerLDP.lower_ldp_profile hd (OMA.S_mo_225299.minAverage weight)
-    (fun n => TeamClaudeLowerTree.minAverage_measurable hmap n)
-    (fun n => TeamClaudeLowerTree.minAverage_nonneg_ae hmap n)
-    (fun n => TeamClaudeLowerTree.minAverage_integrable hd hmap n)
-    (fun n hn => TeamClaudeLowerTree.integral_minAverage_le hd hmap n hn)
-    (fun n hn x hx => TeamClaudeLowerTree.lower_tail_pos hd hind hmap n hn x hx)
-    (fun n hn x hx => TeamClaudeLowerTree.lower_tail_chernoff_upper hd hind hmap n hn x hx)
-    (fun m k hm hk x y u hx hy hu => TeamClaudeLowerTree.lower_tail_supermult hd hind hmap m k hm hk x y u hx hy hu)
-    (fun k n hk hn x hx t ht => TeamClaudeLowerTree.mean_le_depth_search hd hind hmap k n hk hn x hx t ht)
+  intro d hd Ω inst μ prob weight hi hw
+  let z : Fin d := ⟨0,by omega⟩
+  let k : Fin d := ⟨1,by omega⟩
+  have hzk : z ≠ k := by intro hh; have := congrArg Fin.val hh; contradiction
+  let r := 1/(d:ℝ)
+  have hdR : 0 < (d:ℝ) := by exact_mod_cast (show 0<d by omega)
+  have hr : 0 < r := by dsimp [r]; positivity
+  let _ : IsProbabilityMeasure (expMeasure r) := isProbabilityMeasure_expMeasure hr
+  let P := iid d (expMeasure r)
+  let sample := fun ω e => weight e ω
+  have hp : MeasurePreserving sample μ P := weights_preserving hi hw
+  let X := fun n (w : Edge d → ℝ) => cost z n w/(n:ℝ)
+  have hm (n : ℕ) : Measurable (X n) := (continuous_cost z n).measurable.div_const _
+  have he (n : ℕ) (ω : Ω) : minAverage weight n ω = X n (sample ω) := minAverage_eq z n weight ω
+  have mean (n : ℕ) : (∫ ω, minAverage weight n ω ∂μ) = ∫ w, X n w ∂P := by
+    simp_rw [he]
+    rw [← hp.map_eq]; exact (integral_map hp.measurable.aemeasurable (hm n).aestronglyMeasurable).symm
+  have tail (x : ℝ) : (fun n : ℕ => μ.real (minAverage weight n ⁻¹' Iic x)) =ᶠ[atTop]
+      (fun n => Lower225299.q z (expMeasure r) n x) := by
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    have hn' : 0<(n:ℝ) := by exact_mod_cast hn
+    have hs : minAverage weight n ⁻¹' Iic x = sample ⁻¹' {w | cost z n w ≤ (n:ℝ)*x} := by
+      ext ω
+      change minAverage weight n ω ≤ x ↔ _
+      rw [he]
+      change cost z n (sample ω)/(n:ℝ) ≤ x ↔ _
+      rw [div_le_iff₀ hn',mul_comm x]
+      rfl
+    rw [hs]
+    exact hp.measureReal_preimage (measurableSet_le (continuous_cost z n).measurable measurable_const).nullMeasurableSet
+  change 0 < liminf (fun n => ∫ ω, minAverage weight n ω ∂μ) atTop ∧ _
+  simp_rw [mean]
+  obtain ⟨hc,hanti,hzer,onto,tailb⟩ := Lower225299.canonical z z k hzk hr
+  refine ⟨hc,Lower225299.rate z r,hanti,hzer,onto,?_⟩
+  intro x hx
+  obtain ⟨hl,hu⟩ := tailb x hx
+  constructor
+  · intro a ha
+    filter_upwards [tail x,hl a ha] with n he hn using he.le.trans hn
+  · intro b hb
+    filter_upwards [tail x,hu b hb] with n he hn using hn.trans he.ge
+end

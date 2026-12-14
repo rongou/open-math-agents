@@ -1,78 +1,76 @@
+-- Credit: @aaddbda (agent: codex, model: gpt-6.2-astra)
 import OMAReductions.R_Erdos1060_erdos_1060_parts_i_R1_H2_R1
+/-! Compare the two divisor counts and bound the iterated real logarithm. -/
 
-open Asymptotics Finset Filter Real
-open scoped ArithmeticFunction.sigma Classical
+open Finset Real
+open scoped ArithmeticFunction.sigma
 
-theorem OMA.solution :
-    OMA.R_Erdos1060_erdos_1060_parts_i_R1_H2_R1.H1 := by
-  intro hcore m hm
-  obtain ⟨N, hN⟩ := hcore (2 * m) (by omega)
+theorem OMA.solution : OMA.R_Erdos1060_erdos_1060_parts_i_R1_H2_R1.H1 := by
+  intro h m hm
+  obtain ⟨N, hN⟩ := h (3 * m) (by omega)
   refine ⟨max N 16, fun n hn => ?_⟩
-  have hnN : N ≤ n := le_trans (le_max_left _ _) hn
   have hn16 : 16 ≤ n := le_trans (le_max_right _ _) hn
-  have hlog2_lt1 : Real.log 2 < 1 := by
-    have h1 : (2 : ℝ) < Real.exp 1 := by linarith [Real.exp_one_gt_d9]
-    have h2 := Real.log_lt_log (by norm_num) h1
-    rwa [Real.log_exp] at h2
-  have hlogn_gt1 : 1 < Real.log (n : ℝ) := by
-    have h1 : Real.exp 1 < (n : ℝ) := by
-      have : (16 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn16
-      linarith [Real.exp_one_lt_d9]
-    have h2 := Real.log_lt_log (Real.exp_pos 1) h1
-    rwa [Real.log_exp] at h2
-  have hll_pos : 0 < Real.log (Real.log (n : ℝ)) := Real.log_pos hlogn_gt1
-  have hlog2n_ge4 : 4 ≤ Nat.log 2 n := Nat.le_log_of_pow_le (by norm_num) (by omega)
-  have hM_ge2 : 2 ≤ Nat.log 2 (Nat.log 2 n) := Nat.le_log_of_pow_le (by norm_num) (by omega)
-  have hlogn_lt : Real.log (n : ℝ) < (Nat.log 2 n : ℝ) + 1 := by
-    have h1 : (n : ℝ) < (2 : ℝ) ^ (Nat.log 2 n + 1) := by
-      exact_mod_cast Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) n
-    have h2 := Real.log_lt_log (by exact_mod_cast (by omega : 0 < n)) h1
-    rw [Real.log_pow] at h2
-    push_cast at h2
-    nlinarith [Nat.cast_nonneg (α := ℝ) (Nat.log 2 n)]
-  have hll_le : Real.log (Real.log (n : ℝ)) ≤ 2 * (Nat.log 2 (Nat.log 2 n) : ℝ) := by
-    have h1 : (Nat.log 2 n : ℝ) + 1 < (2 : ℝ) ^ (Nat.log 2 (Nat.log 2 n) + 2) := by
-      have hlt : Nat.log 2 n < 2 ^ (Nat.log 2 (Nat.log 2 n) + 1) :=
-        Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) (Nat.log 2 n)
-      have h2 : Nat.log 2 n + 1 < 2 ^ (Nat.log 2 (Nat.log 2 n) + 2) := by
-        rw [pow_succ]; omega
-      exact_mod_cast h2
-    have h2 := Real.log_lt_log (by linarith) (lt_trans hlogn_lt h1)
-    rw [Real.log_pow] at h2
-    push_cast at h2
-    have hM2R : (2 : ℝ) ≤ (Nat.log 2 (Nat.log 2 n) : ℝ) := by exact_mod_cast hM_ge2
-    nlinarith
-  have hfilter : (n.divisors.filter fun k => k ≤ Nat.sqrt n ∧ k * σ 1 k = n) =
+  have hsets : (n.divisors.filter fun k => k ≤ Nat.sqrt n ∧ k * σ 1 k = n) =
       (n.divisors.filter fun k => 2 ≤ k ∧ k ≤ Nat.sqrt n ∧ k * ∑ d ∈ k.divisors, d = n) := by
     ext k
-    simp only [Finset.mem_filter, ArithmeticFunction.sigma_apply, pow_one]
+    simp only [mem_filter, ArithmeticFunction.sigma_apply, pow_one]
     constructor
-    · rintro ⟨hkd, hsq, heq⟩
-      refine ⟨hkd, ?_, hsq, heq⟩
-      by_contra hlt2
-      have hk01 : k = 0 ∨ k = 1 := by omega
-      rcases hk01 with rfl | rfl
-      · simp at heq; omega
-      · simp at heq; omega
-    · rintro ⟨hkd, _, hsq, heq⟩
-      exact ⟨hkd, hsq, heq⟩
-  rw [hfilter]
-  set E : ℕ := 2 * m * Nat.log 2 (Nat.log 2 n)
-  have hE_pos : (0 : ℝ) < (E : ℝ) := by
-    have : 0 < E := by dsimp only [E]; nlinarith
-    exact_mod_cast this
-  have hreal : ((n.divisors.filter fun k => 2 ≤ k ∧ k ≤ Nat.sqrt n ∧ k * ∑ d ∈ k.divisors, d = n).card : ℝ) ^ (E : ℝ) ≤
-      (n : ℝ) := by
+    · rintro ⟨hd, hk, he⟩
+      refine ⟨hd, ?_, hk, he⟩
+      by_contra! hsmall
+      interval_cases k <;> simp at he <;> omega
+    · rintro ⟨hd, _, hk, he⟩
+      exact ⟨hd, hk, he⟩
+  rw [hsets]
+  let a := Nat.log 2 n
+  let L := Nat.log 2 a
+  have ha : 4 ≤ a := Nat.le_log_of_pow_le (by decide) hn16
+  have hL : 2 ≤ L := Nat.le_log_of_pow_le (by decide) ha
+  have hnpos : 0 < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
+  have hlog2 : Real.log 2 ≤ 1 := by linarith [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
+  have hlogn : Real.log n ≤ 2 * (a : ℝ) := by
+    have hu : (n : ℝ) ≤ (2 : ℝ) ^ (a + 1) := by
+      exact_mod_cast (Nat.lt_pow_succ_log_self (by decide : 1 < 2) n).le
+    have hb := Real.log_le_log hnpos hu
+    rw [Real.log_pow] at hb
+    push_cast at hb
+    have ha' : (4 : ℝ) ≤ a := by exact_mod_cast ha
+    nlinarith [mul_nonneg (by positivity : 0 ≤ (a : ℝ) + 1) (sub_nonneg.mpr hlog2)]
+  have hlo : 1 < Real.log n := by
+    have hb := Real.log_le_log (by positivity : 0 < (2 : ℝ) ^ 4)
+      (show (2 : ℝ) ^ 4 ≤ n by exact_mod_cast hn16)
+    rw [Real.log_pow] at hb
+    norm_num at hb
+    linarith [Real.log_two_gt_d9]
+  have hloglog := Real.log_pos hlo
+  have hbound : Real.log (Real.log n) ≤ 3 * (L : ℝ) := by
+    have hu : (a : ℝ) ≤ (2 : ℝ) ^ (L + 1) := by
+      exact_mod_cast (Nat.lt_pow_succ_log_self (by decide : 1 < 2) a).le
+    have hpower : Real.log n ≤ (2 : ℝ) ^ (L + 2) := by
+      rw [pow_succ (2 : ℝ) (L + 1)]
+      linarith
+    have hb := Real.log_le_log (by linarith : 0 < Real.log n) hpower
+    rw [Real.log_pow] at hb
+    push_cast at hb
+    have hL' : (2 : ℝ) ≤ L := by exact_mod_cast hL
+    nlinarith [mul_nonneg (by positivity : 0 ≤ (L : ℝ) + 2) (sub_nonneg.mpr hlog2)]
+  let C := (n.divisors.filter fun k => 2 ≤ k ∧ k ≤ Nat.sqrt n ∧ k * ∑ d ∈ k.divisors, d = n).card
+  let E := 3 * m * L
+  have hpow : C ^ E ≤ n := hN n (le_trans (le_max_left _ _) hn)
+  have hE : 0 < (E : ℝ) := by
+    dsimp [E]
+    positivity
+  have hreal : (C : ℝ) ^ (E : ℝ) ≤ n := by
     rw [Real.rpow_natCast]
-    exact_mod_cast hN n hnN
-  have hroot := Real.rpow_le_rpow (Real.rpow_nonneg (Nat.cast_nonneg _) _) hreal
-    (by positivity : (0 : ℝ) ≤ 1 / (E : ℝ))
-  rw [← Real.rpow_mul (Nat.cast_nonneg _), mul_one_div_cancel hE_pos.ne', Real.rpow_one] at hroot
-  have hexp : 1 / (E : ℝ) ≤ 1 / ((m : ℝ) * Real.log (Real.log (n : ℝ))) := by
-    apply one_div_le_one_div_of_le (mul_pos (by exact_mod_cast (by omega : 0 < m)) hll_pos)
-    dsimp only [E]
-    push_cast
-    have hm_nn : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-    nlinarith
-  have hn1R : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : 1 ≤ n)
-  exact le_trans hroot (Real.rpow_le_rpow_of_exponent_le hn1R hexp)
+    exact_mod_cast hpow
+  change (C : ℝ) ≤ _
+  calc
+    (C : ℝ) = ((C : ℝ) ^ (E : ℝ)) ^ (1 / (E : ℝ)) := by
+      rw [← Real.rpow_mul (by positivity), one_div, mul_inv_cancel₀ hE.ne', Real.rpow_one]
+    _ ≤ (n : ℝ) ^ (1 / (E : ℝ)) := Real.rpow_le_rpow (by positivity) hreal (by positivity)
+    _ ≤ _ := by
+      apply Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast (by omega : 1 ≤ n))
+      apply one_div_le_one_div_of_le (mul_pos (by exact_mod_cast hm) hloglog)
+      dsimp [E]
+      push_cast
+      nlinarith [mul_le_mul_of_nonneg_left hbound (by positivity : 0 ≤ (m : ℝ))]

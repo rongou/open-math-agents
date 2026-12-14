@@ -78,13 +78,6 @@ theorem row_prime_powers_dvd_det {R ι : Type*} [CommRing R]
   simpa only [Finset.prod_pow_eq_pow_sum] using
     product_row_factors_dvd_det M (fun i => p ^ h i) hrow
 
-theorem det_unitriangular_mul {R ι : Type*} [CommRing R]
-    [Fintype ι] [DecidableEq ι] [LinearOrder ι]
-    (U M : Matrix ι ι R) (htri : U.IsLowerTriangular)
-    (hdiag : ∀ i, U i i = 1) : (U * M).det = M.det := by
-  rw [Matrix.det_mul, Matrix.det_of_isLowerTriangular U htri]
-  simp [hdiag]
-
 theorem dvd_iterate_derivative_mul {R : Type*} [CommRing R]
     (a z : R) (P Q : Polynomial R)
     (hP : ∀ j : ℕ, a ∣ (Polynomial.derivative^[j] P).eval z) (n : ℕ) :
@@ -236,14 +229,6 @@ theorem rowDifference_eq_sum {K : Type*} [CommRing K]
     intro i _
     simp only [rowDifferenceCoeff, rowDifference]
     ring
-
-theorem rowDifference_map {K V W : Type*} [Ring K]
-    [AddCommGroup V] [AddCommGroup W] [Module K V] [Module K W]
-    (L : V →ₗ[K] W) (p h r s : ℕ) (B : ℕ → ℕ → V) :
-    L (rowDifference p B h r s) = rowDifference p (fun r s => L (B r s)) h r s := by
-  induction h generalizing r s with
-  | zero => rfl
-  | succ h ih => simp only [rowDifference, map_sub, ih]
 
 theorem rowDifference_polynomial {K : Type*} [CommRing K]
     (p h r s : ℕ) (w : K) (hr : p * h ≤ r) :
@@ -1170,17 +1155,6 @@ section
 
 namespace MissingLinnik
 
-def greenHeight (p S : ℕ) (i : ℕ × ℕ) : ℕ := min (i.1 / p) (S - 1 - i.2)
-
-theorem greenHeight_mul_le (p S : ℕ) (i : ℕ × ℕ) : p * greenHeight p S i ≤ i.1 := by
-  exact (Nat.mul_le_mul_left p (min_le_left _ _)).trans (Nat.mul_div_le i.1 p)
-
-theorem greenHeight_add_lt (p S : ℕ) (i : ℕ × ℕ) (hs : i.2 < S) :
-    i.2 + greenHeight p S i < S := by
-  have h := min_le_right (i.1 / p) (S - 1 - i.2)
-  unfold greenHeight
-  omega
-
 def vanDijkHeight (p T : ℕ) (i : ℕ × ℕ) : ℕ := if i.2 < T then i.1 / p else 0
 
 theorem vanDijkHeight_mul_le (p T : ℕ) (i : ℕ × ℕ) : p * vanDijkHeight p T i ≤ i.1 := by
@@ -1195,18 +1169,6 @@ theorem vanDijkHeight_add_lt (p m T S : ℕ) (i : ℕ × ℕ)
   have hd : i.1 / p < m := (Nat.div_lt_iff_lt_mul hp).mpr (by simpa [mul_comm] using hr)
   unfold vanDijkHeight
   split_ifs <;> omega
-
-theorem green_norm_dvd (p R S : ℕ) (d : ℤ) [Fact p.Prime]
-    (hp2 : p ≠ 2) (hd : legendreSym p d = -1)
-    (z : (Fin R × Fin S) → Zsqrtd d) (j : (Fin R × Fin S) → ℕ) :
-    (p : ℤ) ^ (2 * ∑ i : Fin R × Fin S, greenHeight p S (i.1.val, i.2.val)) ∣
-      ((Matrix.of (fun i c => monomialJet (z c) (star (z c)) (j c) i.1.val i.2.val)).det).norm := by
-  apply prime_power_dvd_quadratic_norm
-  apply prime_power_dvd_jet_determinant p R S z (fun c => star (z c)) j
-    (fun i => greenHeight p S (i.1.val, i.2.val)) (Nat.Prime.pos Fact.out)
-  · intro i; exact greenHeight_mul_le p S _
-  · intro i; exact greenHeight_add_lt p S (i.1.val, i.2.val) i.2.isLt
-  · intro c; exact inert_frobenius_congruence p hp2 d hd (z c)
 
 theorem vanDijkHeight_sum (p R S T : ℕ) (hT : T ≤ S) :
     (∑ i : Fin R × Fin S, vanDijkHeight p T (i.1.val, i.2.val)) =
@@ -1375,32 +1337,6 @@ section
 
 namespace MissingLinnik
 
-theorem sum_range_real_id (R : ℕ) :
-    (∑ r ∈ Finset.range R, (r : ℝ)) = (R : ℝ) * (R - 1) / 2 := by
-  induction R with
-  | zero => simp
-  | succ R ih => rw [Finset.sum_range_succ, ih]; push_cast; ring
-
-theorem floor_sum_lower (R p : ℕ) (hp : 0 < p) :
-    (R : ℝ) * (R - 1) / (2 * p) - R ≤
-      ∑ r ∈ Finset.range R, ((r / p : ℕ) : ℝ) := by
-  have hpR : (0 : ℝ) < p := by exact_mod_cast hp
-  have hterm (r : ℕ) : (r : ℝ) ≤ (p : ℝ) * (r / p : ℕ) + p := by
-    have hn : r ≤ p * (r / p) + p := by
-      have hm := Nat.mod_lt r hp
-      have he := Nat.mod_add_div r p
-      omega
-    exact_mod_cast hn
-  have hs := Finset.sum_le_sum (s := Finset.range R) (fun r _ => hterm r)
-  rw [sum_range_real_id] at hs
-  simp only [Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
-    Finset.card_range, nsmul_eq_mul] at hs
-  apply (mul_le_mul_iff_left₀ hpR).mp
-  have he : ((R : ℝ) * (R - 1) / (2 * p) - R) * p =
-      (R : ℝ) * (R - 1) / 2 - R * p := by field_simp <;> (first | rfl | ring)
-  rw [he]
-  nlinarith
-
 end MissingLinnik
 
 end
@@ -1439,23 +1375,6 @@ end
 section
 
 namespace MissingLinnik
-
-theorem weighted_floor_sum_lower (P : Finset ℕ) (R T : ℕ)
-    (hp : ∀ p ∈ P, 0 < p) :
-    (T : ℝ) * R * (R - 1) * (∑ p ∈ P, Real.log p / p) -
-      2 * T * R * (∑ p ∈ P, Real.log p) ≤
-      ∑ p ∈ P, ((2 * (T * ∑ r ∈ Finset.range R, r / p) : ℕ) : ℝ) * Real.log p := by
-  have hterm (p : ℕ) (hmem : p ∈ P) :
-      (T : ℝ) * R * (R - 1) * (Real.log p / p) - 2 * T * R * Real.log p ≤
-      ((2 * (T * ∑ r ∈ Finset.range R, r / p) : ℕ) : ℝ) * Real.log p := by
-    have h := mul_le_mul_of_nonneg_right (floor_sum_lower R p (hp p hmem))
-      (show 0 ≤ (2 : ℝ) * T * Real.log p by positivity)
-    have he : ((R : ℝ) * (R - 1) / (2 * p) - R) * (2 * T * Real.log p) =
-        (T : ℝ) * R * (R - 1) * (Real.log p / p) - 2 * T * R * Real.log p := by ring
-    rw [he] at h
-    convert h using 1 <;> push_cast <;> (first | rfl | ring)
-  have hs := Finset.sum_le_sum (fun p hmem => hterm p hmem)
-  simpa only [Finset.sum_sub_distrib, ← Finset.mul_sum] using hs
 
 end MissingLinnik
 
@@ -1596,30 +1515,6 @@ section
 
 namespace MissingLinnik
 
-theorem sum_fin_real_id (R : ℕ) :
-    (∑ r : Fin R, (r.val : ℝ)) = (R : ℝ) * (R - 1) / 2 := by
-  rw [Fin.sum_univ_eq_sum_range (fun r => (r : ℝ)) R, sum_range_real_id]
-
-theorem twice_rectangle_degree_sum (R S : ℕ) :
-    2 * (∑ i : Fin R × Fin S, ((i.1.val + i.2.val : ℕ) : ℝ)) =
-      (R : ℝ) * S * (R + S - 2) := by
-  rw [Fintype.sum_prod_type]
-  simp only [Nat.cast_add, Finset.sum_add_distrib, Finset.sum_const,
-    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  rw [← Finset.mul_sum, sum_fin_real_id, sum_fin_real_id]
-  ring
-
-theorem rectangular_log_bound (R S : ℕ) (B : ℝ) (hB : 1 ≤ B) :
-    2 * (∑ i : Fin R × Fin S, ((S : ℝ) * Real.log R +
-      ((i.1.val + i.2.val : ℕ) : ℝ) * Real.log B)) ≤
-      2 * S * (R * S) * Real.log R + (R * S) * (R + S) * Real.log B := by
-  rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_prod,
-    Fintype.card_fin, Fintype.card_fin, nsmul_eq_mul, Nat.cast_mul,
-    ← Finset.sum_mul, mul_add]
-  have hs := twice_rectangle_degree_sum R S
-  have hlog : 0 ≤ Real.log B := Real.log_nonneg hB
-  nlinarith [mul_nonneg (show (0 : ℝ) ≤ R * S by positivity) hlog]
-
 end MissingLinnik
 
 end
@@ -1644,35 +1539,6 @@ theorem prime_log_sum_le (P : Finset ℕ) (S : ℕ)
     (fun p hp _ => Real.log_nonneg (by exact_mod_cast (Nat.mem_primesLE.mp hp).2.one_le))
   exact hh.trans (by simpa only [Chebyshev.theta_eq_sum_primesLE_log] using
     Chebyshev.theta_le_log4_mul_x (x := (S : ℝ)) (by positivity))
-
-theorem normalized_determinant_bound (R S T : ℕ) (B M θ : ℝ)
-    (hR : 2 ≤ R) (hT : 0 < T) (hB : 1 ≤ B)
-    (hbound : (T : ℝ) * R * (R - 1) * M ≤
-      2 * Real.log ((R * S).factorial : ℝ) +
-      2 * ∑ i : Fin R × Fin S, ((S : ℝ) * Real.log R +
-        ((i.1.val + i.2.val : ℕ) : ℝ) * Real.log B) + 2 * T * R * θ) :
-    M ≤ ((S : ℝ) / T) *
-      (((R : ℝ) + S) / (R - 1) * Real.log B +
-        2 * S / (R - 1) * Real.log R + 2 * Real.log (R * S) / (R - 1)) +
-      2 * θ / (R - 1) := by
-  have hf := log_factorial_le (R*S)
-  push_cast at hf
-  have hs := rectangular_log_bound R S B hB
-  have hr : (0 : ℝ) < R := by exact_mod_cast (show 0 < R by omega)
-  have hr1 : (0 : ℝ) < R - 1 := by
-    have : (2 : ℝ) ≤ R := by exact_mod_cast hR
-    linarith
-  have ht : (0 : ℝ) < T := by exact_mod_cast hT
-  apply (mul_le_mul_iff_right₀ (show (0:ℝ) < T * R * (R-1) by positivity)).mp
-  have he : (((S : ℝ) / T) *
-      (((R : ℝ) + S) / (R - 1) * Real.log B +
-        2 * S / (R - 1) * Real.log R + 2 * Real.log (R * S) / (R - 1)) +
-      2 * θ / (R - 1)) * (T * R * (R-1)) =
-      2 * (R*S) * Real.log (R*S) + 2 * S * (R*S) * Real.log R +
-      (R*S) * (R+S) * Real.log B + 2 * T * R * θ := by
-    field_simp
-    <;> (first | rfl | ring)
-  nlinarith [he]
 
 end MissingLinnik
 
@@ -1906,34 +1772,6 @@ theorem prime_mass_small_le (P : Finset ℕ) (X : ℕ)
   simpa using prime_mass_tail_le P X 1 (by norm_num) hp
     (fun p h => by exact_mod_cast (hp p h).one_le) hupper
 
-theorem logarithmic_parameter_bound (k L Q b M : ℝ) (hk : 8 ≤ k)
-    (hL : 0 ≤ L) (hQ : 0 ≤ Q)
-    (hb : b ≤ L/2 + Q/2 + Real.log 8)
-    (hM : M ≤ (1+5/k)*b + (5/k)*L + (3/k)*Real.log 4) :
-    M ≤ (1/2+8/k)*L + Q + 8 := by
-  have hk0 : 0 < k := by linarith
-  have ht0 : 0 ≤ k⁻¹ := inv_nonneg.mpr hk0.le
-  have ht : k⁻¹ ≤ 1/8 := by
-    simpa using (one_div_le_one_div_of_le (by norm_num : (0:ℝ)<8) hk)
-  have hl2 : Real.log (2:ℝ) ≤ 1 := by
-    have hh := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)
-    linarith
-  have hl4 : Real.log (4:ℝ) ≤ 2 := by
-    rw [show (4:ℝ)=2^2 by norm_num, Real.log_pow]
-    norm_num
-    linarith
-  have hl8 : Real.log (8:ℝ) ≤ 3 := by
-    rw [show (8:ℝ)=2^3 by norm_num, Real.log_pow]
-    norm_num
-    linarith
-  have hb' := mul_le_mul_of_nonneg_left hb (show 0 ≤ 1+5/k by positivity)
-  have he8 := mul_le_mul_of_nonneg_left hl8 (show 0 ≤ 1+5/k by positivity)
-  have he4 := mul_le_mul_of_nonneg_left hl4 (show 0 ≤ 3/k by positivity)
-  have hq := mul_nonneg (show 0 ≤ 1/2 - (5/2)*k⁻¹ by linarith) hQ
-  have hl := mul_nonneg ht0 hL
-  simp only [div_eq_mul_inv] at hM hb' he8 he4 ⊢
-  nlinarith
-
 end MissingLinnik
 
 end
@@ -2016,41 +1854,6 @@ theorem real_character_quadratic {N : ℕ} [NeZero N]
     · exact Or.inr (Or.inr h)
   · exact Or.inl (MulChar.map_nonunit ψ hx)
 
-noncomputable def integerCharacterValue {N : ℕ} (ψ : DirichletCharacter ℝ N) (x : ZMod N) : ℤ :=
-  if ψ x = 0 then 0 else if ψ x = 1 then 1 else -1
-
-theorem integerCharacterValue_cast {N : ℕ} [NeZero N]
-    (ψ : DirichletCharacter ℝ N) (x : ZMod N) :
-    (integerCharacterValue ψ x:ℝ) = ψ x := by
-  rcases real_character_quadratic ψ x with h | h | h <;>
-    norm_num [integerCharacterValue,h]
-
-noncomputable def integerCharacter {N : ℕ} [NeZero N]
-    (ψ : DirichletCharacter ℝ N) : DirichletCharacter ℤ N where
-  toFun := integerCharacterValue ψ
-  map_one' := by
-    apply Int.cast_injective (α := ℝ)
-    rw [integerCharacterValue_cast,map_one,Int.cast_one]
-  map_mul' := by
-    intro x y
-    apply Int.cast_injective (α := ℝ)
-    rw [Int.cast_mul,integerCharacterValue_cast,integerCharacterValue_cast,integerCharacterValue_cast,map_mul]
-  map_nonunit' := by
-    intro x hx
-    simp [integerCharacterValue,MulChar.map_nonunit ψ hx]
-
-theorem integerCharacter_cast {N : ℕ} [NeZero N]
-    (ψ : DirichletCharacter ℝ N) (x : ZMod N) : (integerCharacter ψ x:ℝ) = ψ x :=
-  integerCharacterValue_cast ψ x
-
-theorem integerCharacter_quadratic {N : ℕ} [NeZero N]
-    (ψ : DirichletCharacter ℝ N) : (integerCharacter ψ).IsQuadratic := by
-  intro x
-  rcases real_character_quadratic ψ x with h | h | h
-  · left; apply Int.cast_injective (α := ℝ); simpa only [integerCharacter_cast,Int.cast_zero] using h
-  · right; left; apply Int.cast_injective (α := ℝ); simpa only [integerCharacter_cast,Int.cast_one] using h
-  · right; right; apply Int.cast_injective (α := ℝ); simpa only [integerCharacter_cast,Int.cast_neg,Int.cast_one] using h
-
 end MissingLinnik
 
 end
@@ -2103,22 +1906,6 @@ theorem real_character_prime_power_eq_legendre (p k : ℕ) [Fact p.Prime]
   letI := ZMod.isCyclic_units_of_prime_pow p (Fact.out : p.Prime) hp k
   apply real_character_unique_of_cyclic ψ _ hψ
   simpa using realLegendreCharacter_nonprincipal p hp
-
-theorem primitive_real_odd_prime_power_exponent (p k : ℕ) [Fact p.Prime]
-    (hp : p ≠ 2) (hk : 1 ≤ k) (ψ : DirichletCharacter ℝ (p^k))
-    (hψ : ψ ≠ 1) (hprim : ψ.IsPrimitive) : k = 1 := by
-  have he := real_character_prime_power_eq_legendre p k hp hk ψ hψ
-  have hf : ψ.FactorsThrough p := ⟨_, realLegendreCharacter p, he⟩
-  have hle : ψ.conductor ≤ p := Nat.sInf_le hf
-  change ψ.conductor = p^k at hprim
-  rw [hprim] at hle
-  have hp1 : 1 < p := (Fact.out : p.Prime).one_lt
-  have hk' : k ≤ 1 := by
-    by_contra hn
-    have hpow : p^1 < p^k := (pow_lt_pow_right₀ hp1 (by omega))
-    rw [pow_one] at hpow
-    exact not_lt_of_ge hle hpow
-  omega
 
 end MissingLinnik
 
@@ -2308,18 +2095,6 @@ theorem real_character_eight_cases (ψ : DirichletCharacter ℝ 8) :
     rcases enumerate_eight x with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       norm_num [h3,h5,realEightCharacter,MulChar.ringHomComp_apply,ZMod.χ₈]
 
-theorem primitive_real_character_eight (ψ : DirichletCharacter ℝ 8)
-    (hψ : ψ ≠ 1) (hprim : ψ.IsPrimitive) :
-    ψ = realEightCharacter ∨ ψ = realEightCharacter' := by
-  rcases real_character_eight_cases ψ with hp | hfour | h8 | h8'
-  · exact (hψ hp).elim
-  · have hf : ψ.FactorsThrough 4 := ⟨by decide, realFourCharacter, hfour⟩
-    have hle : ψ.conductor ≤ 4 := Nat.sInf_le hf
-    change ψ.conductor = 8 at hprim
-    omega
-  · exact Or.inl h8
-  · exact Or.inr h8'
-
 end MissingLinnik
 
 end
@@ -2406,18 +2181,6 @@ theorem real_character_two_power_factors_eight (n : ℕ)
     exact (hn rfl).elim
   · rw [h]; norm_num
   · rw [h]; norm_num
-
-theorem primitive_real_two_power_exponent (k : ℕ)
-    (ψ : DirichletCharacter ℝ (2^k)) (hprim : ψ.IsPrimitive) : k ≤ 3 := by
-  by_contra hk
-  obtain ⟨n, rfl⟩ : ∃ n, k = n+3 := ⟨k-3, by omega⟩
-  have hf := real_character_two_power_factors_eight n ψ
-  have hle : ψ.conductor ≤ 8 := Nat.sInf_le hf
-  change ψ.conductor = 2^(n+3) at hprim
-  rw [hprim] at hle
-  have hp : (2:ℕ)^3 < 2^(n+3) := pow_lt_pow_right₀ (by norm_num) (by omega)
-  norm_num at hp
-  omega
 
 end MissingLinnik
 
@@ -2678,31 +2441,6 @@ def AntiConcentrationBounds (A : ℕ → ℕ) : Prop :=
     ψ.IsPrimitive → ψ ≠ 1 → ∀ x : ℝ,
     (f : ℝ) ^ A k ≤ x →
       negativePrimeMass ψ x ≤ (1 / 2 + 1 / ((k : ℝ) + 1)) * Real.log x
-
-def EffectiveAntiConcentration : Prop :=
-  ∃ A : ℕ → ℕ, Computable A ∧ AntiConcentrationBounds A
-
-def AntiConcentration : Prop :=
-  ∀ ε : ℝ, 0 < ε → ∃ A : ℕ, ∀ f : ℕ, 1 ≤ f →
-    ∀ ψ : DirichletCharacter ℝ f, ψ.IsPrimitive → ψ ≠ 1 →
-      ∀ x : ℝ, (f : ℝ) ^ A ≤ x →
-        negativePrimeMass ψ x ≤ (1 / 2 + ε) * Real.log x
-
-def Linnik : Prop :=
-  ∃ L : ℕ, ∀ q : ℕ, 2 ≤ q → ∀ a : ℤ, IsCoprime a (q : ℤ) →
-    ∃ p : ℕ, Nat.Prime p ∧ p ≤ q ^ L ∧ Int.ModEq q (p : ℤ) a
-
-theorem effectiveAntiConcentration_implies_antiConcentration
-    (h : EffectiveAntiConcentration) : AntiConcentration := by
-  obtain ⟨A, _, hA⟩ := h
-  intro ε hε
-  obtain ⟨k, hk⟩ := exists_nat_one_div_lt hε
-  refine ⟨A k, ?_⟩
-  intro f hf ψ hp hn x hx
-  have hf' : (1 : ℝ) ≤ f := by exact_mod_cast hf
-  have hx1 : (1 : ℝ) ≤ x := (one_le_pow₀ hf').trans hx
-  exact (hA k f hf ψ hp hn x hx).trans
-    (mul_le_mul_of_nonneg_right (by linarith) (Real.log_nonneg hx1))
 
 end
 end MissingLinnik
@@ -3380,13 +3118,6 @@ theorem fullSieveH_pos (P : ℕ) (hP : P ≠ 0) : 0 < fullSieveH P := by
   · intro r hr; positivity
   · exact ⟨1,Nat.mem_divisors.mpr ⟨one_dvd _,hP⟩,by norm_num⟩
 
-theorem sieveH_le_full (P R : ℕ) : sieveH P R ≤ fullSieveH P := by
-  apply Finset.sum_le_sum
-  intro r hr
-  split_ifs
-  · exact le_rfl
-  · positivity
-
 theorem sieveH_tail_rankin (P R : ℕ) (hR : 1 ≤ R) (α : ℝ) (hα : 0 ≤ α) :
     fullSieveH P - sieveH P R ≤
       (R:ℝ)^(-α) * ∑ r ∈ P.divisors, (r:ℝ)^α/r.totient := by
@@ -3545,28 +3276,6 @@ theorem rankin_euler_product_bound (P z : ℕ) (hP : Squarefree P) (hz : 2 ≤ z
       _ = 16 := by field_simp; norm_num
   exact hh.trans (mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hs) (fullSieveH_pos P hP.ne_zero).le)
 
-theorem sieveH_tail_power (P z h : ℕ) (hP : Squarefree P) (hz : 2 ≤ z)
-    (hpz : ∀ p ∈ P.primeFactors, p ≤ z) :
-    fullSieveH P - sieveH P (z^h) ≤ fullSieveH P * Real.exp (16-(h:ℝ)) := by
-  have hz0 : (0:ℝ) < z := by exact_mod_cast (show 0<z by omega)
-  have hlz : 0 < Real.log (z:ℝ) := Real.log_pos (by exact_mod_cast (show 1<z by omega))
-  have hh := sieveH_tail_rankin P (z^h) (one_le_pow₀ (by omega : 1≤z))
-    ((Real.log z)⁻¹) (by positivity)
-  have hb := rankin_euler_product_bound P z hP hz hpz
-  have ht := mul_le_mul_of_nonneg_left hb
-    (Real.rpow_nonneg (Nat.cast_nonneg (z^h)) (-((Real.log z)⁻¹)))
-  have he : ((z^h:ℕ):ℝ)^(-((Real.log z)⁻¹)) = Real.exp (-(h:ℝ)) := by
-    rw [Nat.cast_pow,Real.rpow_def_of_pos (pow_pos hz0 _),Real.log_pow]
-    congr 1
-    field_simp
-  rw [he] at ht hh
-  have he' : Real.exp (-(h:ℝ))*(fullSieveH P*Real.exp 16) =
-      fullSieveH P*Real.exp (16-(h:ℝ)) := by
-    rw [← mul_assoc,mul_comm (Real.exp (-(h:ℝ))),mul_assoc,← Real.exp_add]
-    congr 2
-    ring
-  exact hh.trans (he' ▸ ht)
-
 theorem inverse_truncation_bound (H H₀ δ : ℝ) (hH : 0 < H) (hH₀ : 0 < H₀)
     (hδ0 : 0 ≤ δ) (hδ : δ ≤ 1/2) (htail : H₀-H ≤ H₀*δ) :
     1/H ≤ (1+2*δ)/H₀ := by
@@ -3588,34 +3297,6 @@ theorem exp_sixteen_sub_le_half (h : ℕ) (hh : 17 ≤ h) :
     simpa only [one_div] using one_div_le_one_div_of_le (by norm_num : (0:ℝ)<2)
       (show (2:ℝ) ≤ Real.exp 1 by linarith)
   exact hm.trans hi
-
-theorem sieveH_inverse_power (P z h : ℕ) (hP : Squarefree P) (hz : 2 ≤ z)
-    (hh : 17 ≤ h) (hpz : ∀ p ∈ P.primeFactors, p ≤ z) :
-    1/sieveH P (z^h) ≤ (1+2*Real.exp (16-(h:ℝ)))/fullSieveH P := by
-  exact inverse_truncation_bound _ _ _
-    (sieveH_pos P (z^h) hP.ne_zero (one_le_pow₀ (by omega : 1≤z)))
-    (fullSieveH_pos P hP.ne_zero) (Real.exp_pos _).le (exp_sixteen_sub_le_half h hh)
-    (sieveH_tail_power P z h hP hz hpz)
-
-theorem rough_progression_upper (N q b P z h : ℕ) (hq : 0 < q)
-    (hP : Squarefree P) (hcop : q.Coprime P) (hz : 2 ≤ z) (hh : 17 ≤ h)
-    (hpz : ∀ p ∈ P.primeFactors, p ≤ z) :
-    ((((Finset.range N).filter (fun n => Nat.ModEq q n b)).filter
-      (fun n => n.Coprime P)).card:ℝ) ≤
-      ((N:ℝ)/q)*(1+2*Real.exp (16-(h:ℝ)))/fullSieveH P + (z:ℝ)^(4*h) := by
-  have hs := selberg_progression_upper N q b P (z^h) hq hP hcop
-    (one_le_pow₀ (by omega : 1≤z))
-  have hi := mul_le_mul_of_nonneg_left (sieveH_inverse_power P z h hP hz hh hpz)
-    (show (0:ℝ) ≤ (N:ℝ)/q by positivity)
-  have he : (N:ℝ)/(q*sieveH P (z^h)) = ((N:ℝ)/q)*(1/sieveH P (z^h)) := by ring
-  rw [he] at hs
-  have he' : (((z^h:ℕ):ℝ)^4) = (z:ℝ)^(4*h) := by
-    rw [Nat.cast_pow,← pow_mul,Nat.mul_comm]
-  rw [he'] at hs
-  have ht : ((N:ℝ)/q)*((1+2*Real.exp (16-(h:ℝ)))/fullSieveH P) =
-      ((N:ℝ)/q)*(1+2*Real.exp (16-(h:ℝ)))/fullSieveH P := by ring
-  rw [ht] at hi
-  linarith
 
 end MissingLinnik
 
@@ -4837,22 +4518,6 @@ namespace MissingLinnik
 
 open Finset ArithmeticFunction
 
-noncomputable def primeMass (x : ℝ) : ℝ :=
-  ∑ p ∈ Nat.primesLE (Nat.floor x), Real.log p/(p:ℝ)
-
-noncomputable def primeCoefficient (n : ℕ) : ℝ :=
-  if n.Prime then Real.log n/(n:ℝ) else 0
-
-theorem primeCoefficient_nonneg (n : ℕ) : 0 ≤ primeCoefficient n := by
-  unfold primeCoefficient
-  split_ifs with hn
-  · exact div_nonneg (Real.log_nonneg (by exact_mod_cast hn.one_le)) (Nat.cast_nonneg n)
-  · exact le_rfl
-
-theorem sum_primeCoefficient (x : ℝ) :
-    (∑ n ∈ Finset.Icc 0 (Nat.floor x), primeCoefficient n) = primeMass x := by
-  simp only [primeCoefficient,primeMass,← Finset.sum_filter,Nat.primesLE_eq_filter_Icc_zero]
-
 theorem log_floor_gap (x : ℝ) (hx : 1 ≤ x) :
     0 ≤ Real.log x-Real.log (Nat.floor x) ∧ Real.log x-Real.log (Nat.floor x) ≤ 1 := by
   have hN : 1 ≤ Nat.floor x := Nat.le_floor (by simpa using hx)
@@ -4867,19 +4532,6 @@ theorem log_floor_gap (x : ℝ) (hx : 1 ≤ x) :
   have hlog2 := Real.log_le_sub_one_of_pos (by norm_num : (0:ℝ)<2)
   constructor <;> linarith
 
-theorem prime_mass_mertens (x : ℝ) (hx : 1 ≤ x) :
-    |primeMass x-Real.log x| ≤ 79 := by
-  have hn : 1 ≤ Nat.floor x := Nat.le_floor (by simpa using hx)
-  have hm := abs_le.mp (prime_weighted_mertens (Nat.floor x) hn)
-  have hg := log_floor_gap x hx
-  unfold primeMass
-  apply abs_le.mpr
-  constructor <;> linarith
-
-theorem primeMass_nonneg (x : ℝ) : 0 ≤ primeMass x := by
-  rw [← sum_primeCoefficient]
-  exact Finset.sum_nonneg (fun n hn => primeCoefficient_nonneg n)
-
 end MissingLinnik
 
 end
@@ -4891,18 +4543,6 @@ namespace MissingLinnik
 
 open Finset MeasureTheory
 
-noncomputable def primeLogMoment (x : ℝ) : ℝ :=
-  ∑ p ∈ Nat.primesLE (Nat.floor x), (Real.log p)^2/(p:ℝ)
-
-theorem sum_log_primeCoefficient (x : ℝ) :
-    (∑ n ∈ Finset.Icc 0 (Nat.floor x), Real.log n*primeCoefficient n) = primeLogMoment x := by
-  rw [primeLogMoment,Nat.primesLE_eq_filter_Icc_zero,Finset.sum_filter]
-  apply Finset.sum_congr rfl
-  intro n hn
-  by_cases hp : n.Prime
-  · simp [primeCoefficient,hp]; ring
-  · simp [primeCoefficient,hp]
-
 theorem inv_integrableOn_Icc_one (x : ℝ) :
     IntegrableOn (fun t : ℝ => t⁻¹) (Set.Icc 1 x) := by
   apply ContinuousOn.integrableOn_Icc
@@ -4910,15 +4550,6 @@ theorem inv_integrableOn_Icc_one (x : ℝ) :
   intro t ht
   change t ≠ 0
   linarith [ht.1]
-
-theorem prime_log_moment_identity (x : ℝ) :
-    primeLogMoment x = Real.log x*primeMass x-
-      ∫ t in Set.Ioc 1 x, t⁻¹*primeMass t := by
-  have hh := sum_mul_eq_sub_integral_mul₀ primeCoefficient (by simp [primeCoefficient]) x
-    (f := Real.log)
-    (fun t ht => Real.differentiableAt_log (by linarith [ht.1]))
-    (by simpa only [Real.deriv_log'] using inv_integrableOn_Icc_one x)
-  simpa only [sum_log_primeCoefficient,sum_primeCoefficient,Real.deriv_log] using hh
 
 theorem log_inv_continuousOn_Icc_one (x : ℝ) :
     ContinuousOn (fun t : ℝ => t⁻¹*Real.log t) (Set.Icc 1 x) := by
@@ -4940,55 +4571,6 @@ theorem integral_log_inv_one (x : ℝ) (hx : 1 ≤ x) :
     ((log_inv_continuousOn_Icc_one x).intervalIntegrable_of_Icc hx)
   rw [intervalIntegral.integral_of_le hx] at hh
   simpa using hh
-
-theorem primeMass_inv_integrableOn (x : ℝ) :
-    IntegrableOn (fun t : ℝ => t⁻¹*primeMass t) (Set.Icc 1 x) := by
-  have hh := integrableOn_mul_sum_Icc primeCoefficient (m := 0)
-    (by norm_num : (0:ℝ) ≤ 1) (inv_integrableOn_Icc_one x)
-  simpa only [sum_primeCoefficient] using hh
-
-theorem integral_primeMass_error (x : ℝ) (hx : 1 ≤ x) :
-    |(∫ t in Set.Ioc 1 x, t⁻¹*primeMass t)-(Real.log x)^2/2| ≤ 79*Real.log x := by
-  have hi := (inv_integrableOn_Icc_one x).mono_set Set.Ioc_subset_Icc_self
-  have hl : IntegrableOn (fun t : ℝ => t⁻¹*Real.log t) (Set.Ioc 1 x) :=
-    (log_inv_continuousOn_Icc_one x).integrableOn_Icc.mono_set Set.Ioc_subset_Icc_self
-  have hm := (primeMass_inv_integrableOn x).mono_set Set.Ioc_subset_Icc_self
-  have hconst := hi.const_mul 79
-  have hlo := MeasureTheory.setIntegral_mono_on (hl.sub hconst) hm measurableSet_Ioc
-    (fun t ht => by
-      have herr := (abs_le.mp (prime_mass_mertens t ht.1.le)).1
-      have ht0 : (0:ℝ) ≤ t⁻¹ := inv_nonneg.mpr (by linarith [ht.1])
-      have hh := mul_le_mul_of_nonneg_left herr ht0
-      dsimp
-      nlinarith only [hh])
-  have hhi := MeasureTheory.setIntegral_mono_on hm (hl.add hconst) measurableSet_Ioc
-    (fun t ht => by
-      have herr := (abs_le.mp (prime_mass_mertens t ht.1.le)).2
-      have ht0 : (0:ℝ) ≤ t⁻¹ := inv_nonneg.mpr (by linarith [ht.1])
-      have hh := mul_le_mul_of_nonneg_left herr ht0
-      dsimp
-      nlinarith only [hh])
-  have he : (∫ t in Set.Ioc 1 x, (t:ℝ)⁻¹) = Real.log x := by
-    have hh := integral_inv_of_pos (by norm_num : (0:ℝ)<1) (show 0<x by linarith)
-    rw [intervalIntegral.integral_of_le hx] at hh
-    simpa using hh
-  simp only [Pi.sub_apply,Pi.add_apply] at hlo hhi
-  rw [MeasureTheory.integral_sub hl hconst,MeasureTheory.integral_const_mul,
-    integral_log_inv_one x hx,he] at hlo
-  rw [MeasureTheory.integral_add hl hconst,MeasureTheory.integral_const_mul,
-    integral_log_inv_one x hx,he] at hhi
-  exact abs_le.mpr ⟨by linarith,by linarith⟩
-
-theorem prime_log_moment_estimate (x : ℝ) (hx : 1 ≤ x) :
-    |primeLogMoment x-(Real.log x)^2/2| ≤ 158*Real.log x := by
-  have hmass := abs_le.mp (prime_mass_mertens x hx)
-  have hint := abs_le.mp (integral_primeMass_error x hx)
-  have hlog : 0 ≤ Real.log x := Real.log_nonneg hx
-  have hlo := mul_le_mul_of_nonneg_left hmass.1 hlog
-  have hhi := mul_le_mul_of_nonneg_left hmass.2 hlog
-  rw [prime_log_moment_identity]
-  apply abs_le.mpr
-  constructor <;> nlinarith only [hint.1,hint.2,hlo,hhi]
 
 end MissingLinnik
 
@@ -7249,13 +6831,6 @@ noncomputable def residueCoefficient {q : ℕ} [NeZero q]
     (w : (ZMod q)ˣ → ℝ) (χ : DirichletCharacter ℂ q) : ℂ :=
   finiteCoefficient (fun χ u => χ (u : ZMod q)) w χ
 
-theorem residue_parseval {q : ℕ} [NeZero q] (w : (ZMod q)ˣ → ℝ) :
-    (∑ χ : DirichletCharacter ℂ q, ‖residueCoefficient w χ‖^2) =
-      (q.totient : ℝ) * ∑ u, (w u)^2 := by
-  exact finite_parseval _ w q.totient (by
-    intro u v
-    simpa only [Complex.ofReal_natCast] using dirichlet_unit_orthogonality q u v)
-
 theorem residue_energy_bound {q : ℕ} [NeZero q] (w : (ZMod q)ˣ → ℝ) (K : ℝ)
     (hw : ∀ u, 0 ≤ w u) (hmax : ∀ u, q.totient * w u ≤ K) :
     (∑ χ : DirichletCharacter ℂ q, ‖residueCoefficient w χ‖^2) ≤ K * ∑ u, w u := by
@@ -7266,12 +6841,6 @@ theorem residue_energy_bound {q : ℕ} [NeZero q] (w : (ZMod q)ˣ → ℝ) (K : 
 theorem residueCoefficient_principal {q : ℕ} [NeZero q] (w : (ZMod q)ˣ → ℝ) :
     residueCoefficient w 1 = ((∑ u, w u : ℝ) : ℂ) := by
   simp [residueCoefficient, finiteCoefficient, MulChar.one_apply]
-
-theorem residueCoefficient_conjugate {q : ℕ} [NeZero q] (w : (ZMod q)ˣ → ℝ)
-    (χ : DirichletCharacter ℂ q) :
-    residueCoefficient w (star χ) = star (residueCoefficient w χ) := by
-  exact finiteCoefficient_star (fun c u => c (u : ZMod q)) w star
-    (fun c i => MulChar.star_apply c (i : ZMod q)) χ
 
 theorem residue_cubic_identity {q : ℕ} [NeZero q]
     (w : (ZMod q)ˣ → ℝ) (a : (ZMod q)ˣ) :
@@ -7359,16 +6928,6 @@ theorem unitArithmeticMass_convolution {q : ℕ} [NeZero q] (f g : ArithmeticFun
   by_cases hfd : f d=0
   · simp only [hfd,zero_div,zero_mul]
   · rw [inverseResidue_unit q d (hf d hfd)]
-
-theorem arithmetic_mul_support_coprime {q : ℕ} (f g : ArithmeticFunction ℝ)
-    (hf : ∀ n, f n≠0 → n.Coprime q) (hg : ∀ n, g n≠0 → n.Coprime q)
-    (n : ℕ) (hn : (f*g) n≠0) : n.Coprime q := by
-  rw [ArithmeticFunction.mul_apply] at hn
-  obtain ⟨a,ha,hnz⟩ := Finset.exists_ne_zero_of_sum_ne_zero hn
-  have hd := hf a.1 (left_ne_zero_of_mul hnz)
-  have hm := hg a.2 (right_ne_zero_of_mul hnz)
-  rw [← (Nat.mem_divisorsAntidiagonal.mp ha).1]
-  exact hd.mul_left hm
 
 end MissingLinnik
 
@@ -7517,11 +7076,6 @@ theorem unitPairMass_weighted_sum {q : ℕ} [NeZero q] (f : ArithmeticFunction �
     (∑ a,unitArithmeticMass (f*f) x a*H a)=∑ u,∑ v,unitPairMass f x u v*H (u*v) := by
   simp_rw [unitPairMass_convolution f hf]
   exact pair_mass_reindex (unitPairMass f x) H
-
-theorem unitPairMass_total {q : ℕ} [NeZero q] (f : ArithmeticFunction ℝ)
-    (hf : ∀ n,f n≠0 → n.Coprime q) (x : ℝ) :
-    (∑ a : (ZMod q)ˣ,unitArithmeticMass (f*f) x a)=∑ u : (ZMod q)ˣ,∑ v,unitPairMass f x u v := by
-  simpa only [mul_one] using unitPairMass_weighted_sum f hf x (fun _ : (ZMod q)ˣ => 1)
 
 theorem real_character_sum_units {q : ℕ} [NeZero q] (ψ : DirichletCharacter ℝ q) (hψ : ψ≠1) :
     (∑ u : (ZMod q)ˣ, ψ (u:ZMod q))=0 := by
@@ -7748,18 +7302,6 @@ theorem induced_negative_prime_bound
     exact div_nonneg (Real.log_nonneg (by
       exact_mod_cast (Finset.mem_filter.mp hp).2.1.one_le)) (Nat.cast_nonneg _)
 
-theorem induced_three_quarters_bound
-    (A : ℕ → ℕ) (hA : AntiConcentrationBounds A)
-    (q : ℕ) (hq : 2 ≤ q) (χ : DirichletCharacter ℝ q) (hχ : χ ≠ 1)
-    (x : ℝ) (hx : (q:ℝ)^A 3 ≤ x)
-    (P : Finset ℕ) (hprime : ∀ p ∈ P, p.Prime)
-    (hlower : ∀ p ∈ P, q < p) (hupper : ∀ p ∈ P, (p:ℝ) ≤ x)
-    (hneg : ∀ p ∈ P, χ (p:ZMod q) = -1) :
-    (∑ p ∈ P, Real.log p/p) ≤ (3/4)*Real.log x := by
-  have hh := induced_negative_prime_bound A hA 3 q hq χ hχ x hx P hprime hlower hupper hneg
-  norm_num at hh ⊢
-  exact hh
-
 end MissingLinnik
 
 end
@@ -7848,42 +7390,6 @@ namespace MissingLinnik
 
 open scoped BigOperators
 
-theorem exists_large_coefficient {ι : Type*} (s : Finset ι) (w : ι → ℝ)
-    (h₂ : ∑ i ∈ s, w i ^ 2 ≤ 11 / 10)
-    (h₃ : 1 ≤ ∑ i ∈ s, w i ^ 3) :
-    ∃ i ∈ s, 9 / 10 < w i := by
-  by_contra! h
-  have hterm : ∀ i ∈ s, w i ^ 3 ≤ (9 / 10) * w i ^ 2 := by
-    intro i hi
-    have hh := mul_le_mul_of_nonneg_right (h i hi) (sq_nonneg (w i))
-    nlinarith
-  have hs := Finset.sum_le_sum hterm
-  rw [← Finset.mul_sum] at hs
-  linarith
-
-theorem exists_large_fixed_coefficient {ι : Type*} [DecidableEq ι]
-    (s : Finset ι) (w : ι → ℝ) (τ : ι → ι)
-    (hmem : ∀ i ∈ s, τ i ∈ s)
-    (hweight : ∀ i ∈ s, w (τ i) = w i)
-    (h₂ : ∑ i ∈ s, w i ^ 2 ≤ 11 / 10)
-    (h₃ : 1 ≤ ∑ i ∈ s, w i ^ 3) :
-    ∃ i ∈ s, 9 / 10 < w i ∧ τ i = i := by
-  obtain ⟨i, hi, hlarge⟩ := exists_large_coefficient s w h₂ h₃
-  refine ⟨i, hi, hlarge, ?_⟩
-  by_contra hne
-  have hsubset : ({i, τ i} : Finset ι) ⊆ s := by
-    intro j hj
-    simp only [Finset.mem_insert, Finset.mem_singleton] at hj
-    rcases hj with rfl | rfl
-    · exact hi
-    · exact hmem i hi
-  have hpair : w i ^ 2 + w (τ i) ^ 2 ≤ ∑ j ∈ s, w j ^ 2 := by
-    have hh := Finset.sum_le_sum_of_subset_of_nonneg hsubset
-      (fun j _ _ => sq_nonneg (w j))
-    simpa [Ne.symm hne] using hh
-  rw [hweight i hi] at hpair
-  nlinarith [sq_nonneg (w i - 9 / 10)]
-
 end MissingLinnik
 
 end
@@ -7965,29 +7471,6 @@ section
 namespace MissingLinnik
 
 open Classical
-
-theorem signed_symmetry_difference_bound {I : Type*} [Fintype I]
-    (w u : I → ℝ) (v : I → I → ℝ) (a : I → ℝ)
-    (hw : ∀ i, 0 ≤ w i) (hmass : ∑ i, w i = 1)
-    (hu : ∀ i, 0 ≤ u i ∧ u i ≤ w i)
-    (hv : ∀ i j, 0 ≤ v i j ∧ v i j ≤ w i * w j)
-    (ha : ∀ i, a i = 1 ∨ a i = -1) :
-    (∑ i, u i) + (∑ i, ∑ j, v i j) -
-      ((∑ i, u i * a i) + (∑ i, ∑ j, v i j * (a i * a j))) ≤
-      3 * (1 - ∑ i, w i * a i) := by
-  have hsingle (i : I) : u i - u i * a i ≤ w i - w i * a i := by
-    rcases ha i with h | h <;> rw [h] <;> nlinarith [(hu i).2]
-  have hpair (i j : I) :
-      v i j - v i j * (a i * a j) ≤
-        (w i - w i * a i) * w j + w i * (w j - w j * a j) := by
-    rcases ha i with hi | hi <;> rcases ha j with hj | hj <;>
-      rw [hi, hj] <;> nlinarith [(hv i j).1, (hv i j).2, mul_nonneg (hw i) (hw j)]
-  have hs := Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) => hsingle i)
-  have hp := Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) =>
-    Finset.sum_le_sum (fun j (_ : j ∈ Finset.univ) => hpair i j))
-  simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
-    ← Finset.sum_mul, hmass, mul_one] at hs hp
-  linarith
 
 theorem negative_mass_identity {I : Type*} [Fintype I]
     (w a : I → ℝ) (ha : ∀ i, a i = 1 ∨ a i = -1) :
@@ -8308,10 +7791,6 @@ theorem logWeight_nonneg (f : ArithmeticFunction ℝ) (hf : ∀ n,0≤f n) :
   · simp [hn]
   · exact mul_nonneg (Real.log_nonneg (by exact_mod_cast (show 1≤n by omega))) (hf n)
 
-theorem logWeight_support_coprime {q : ℕ} (f : ArithmeticFunction ℝ)
-    (hf : ∀ n,f n≠0 → n.Coprime q) (n : ℕ) (hn : logWeight f n≠0) : n.Coprime q := by
-  exact hf n (right_ne_zero_of_mul hn)
-
 theorem unitArithmeticMass_log_le {q : ℕ} (f : ArithmeticFunction ℝ)
     (hf : ∀ n,0≤f n) (x : ℝ) (hx : 1≤x) (u : (ZMod q)ˣ) :
     unitArithmeticMass (logWeight f) x u≤Real.log x*unitArithmeticMass f x u := by
@@ -8341,21 +7820,6 @@ theorem unit_two_mass_weighted {q : ℕ} [NeZero q] (f : ArithmeticFunction ℝ)
   apply Finset.sum_congr rfl
   intro u hu
   simp only [twoKernel,unitArithmeticMass,arithmeticClassSum_add,add_mul]
-
-theorem rough_unit_two_total {q : ℕ} [NeZero q] (Y : ℕ) (hqY : q≤Y) (x : ℝ) :
-    (∑ u : (ZMod q)ˣ,unitArithmeticMass (logWeight (roughRestriction Y vonMangoldt)) x u)+
-      (∑ u : (ZMod q)ˣ,∑ v,unitPairMass (roughRestriction Y vonMangoldt) x u v)=roughQ 1 0 Y x := by
-  have hf := roughRestriction_support_coprime q Y (NeZero.pos q) hqY
-  have ht : ∀ n,twoKernel (roughRestriction Y vonMangoldt) n≠0 → n.Coprime q := by
-    intro n hn
-    by_cases hl : logWeight (roughRestriction Y vonMangoldt) n=0
-    · apply arithmetic_mul_support_coprime _ _ hf hf n
-      simpa only [twoKernel,ArithmeticFunction.add_apply,hl,zero_add] using hn
-    · exact logWeight_support_coprime _ hf n hl
-  have hh := unit_two_mass_weighted (roughRestriction Y vonMangoldt) hf x (fun _ : (ZMod q)ˣ => 1)
-  simp only [mul_one] at hh
-  rw [hh,unitArithmeticMass_total _ ht,roughQ_eq_arithmeticClassSum]
-  simp only [arithmeticClassSum,Nat.ModEq,Nat.mod_one,Finset.filter_true]
 
 theorem rough_negative_unit_mass {q : ℕ} [NeZero q] (Y : ℕ) (hqY : q≤Y)
     (x : ℝ) (ψ : DirichletCharacter ℝ q) :
@@ -8618,15 +8082,6 @@ theorem linnikB_covers_anti_exponent (a : ℕ) : a≤(linnikB a)^2 := by
 
 set_option maxRecDepth 10000 in
 set_option maxHeartbeats 2000000 in
-theorem linnikCandidateExponent_computable : Computable linnikCandidateExponent := by
-  have ht : Primrec (fun a : ℕ => a+1) := Primrec.nat_add.comp Primrec.id (Primrec.const 1)
-  have hs : Primrec linnikScale := Primrec.nat_mul.comp (Primrec.const (10^60)) ht
-  have hp : Primrec (fun a : ℕ => 170*linnikScale a) := Primrec.nat_mul.comp (Primrec.const 170) hs
-  have hB : Primrec linnikB := Primrec.nat_mul.comp hp hp
-  exact (Primrec.nat_mul.comp (Primrec.const 3) (Primrec.nat_mul.comp hB hB)).to_comp
-
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 theorem linnik_logarithmic_error (a : ℕ) :
     (10:ℝ)^46*(1+Real.log (linnikB a:ℝ))/(linnikB a:ℝ) ≤ 1/1000000 := by
   let P : ℝ := 170*(linnikScale a:ℝ)
@@ -8777,12 +8232,6 @@ theorem linnik_from_anti_concentration (A : ℕ → ℕ) (hA : AntiConcentration
   · apply (ZMod.intCast_eq_intCast_iff _ _ q).mp
     have hh := (ZMod.natCast_eq_natCast_iff p (u:ZMod q).val q).mpr hpu
     simpa only [Int.cast_natCast,ZMod.natCast_zmod_val,hu] using hh
-
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 10000 in
-theorem linnik_of_effectiveAntiConcentration (h : EffectiveAntiConcentration) : Linnik := by
-  obtain ⟨A,hcomp,hA⟩ := h
-  exact ⟨linnikCandidateExponent (A 7),linnik_from_anti_concentration A hA⟩
 
 end MissingLinnik
 

@@ -4,15 +4,17 @@ import OMAReductions.R_oeis_a079098_R1
 
 /-! Primes increase, so the next prime is p + 1 + d with d^2 < 4p, hence d < 2 sqrt p and the next prime is below (sqrt p + 1)^2. -/
 
+open OMA.S_oeis_a079098
+
 theorem OMA.solution : OMA.R_oeis_a079098_R1.H1 := by
   intro h i hi
   have key := h i hi
-  have hlt : OMA.S_oeis_a079098.prime i < OMA.S_oeis_a079098.prime (i + 1) := by
-    unfold OMA.S_oeis_a079098.prime
+  have hlt : prime i < prime (i + 1) := by
+    unfold prime
     apply Nat.nth_strictMono Nat.infinite_setOfPred_prime
     omega
-  set p := OMA.S_oeis_a079098.prime i with hp
-  set q := OMA.S_oeis_a079098.prime (i + 1) with hq
+  set p := prime i with hp
+  set q := prime (i + 1) with hq
   obtain ⟨d, hd⟩ : ∃ d, q = p + 1 + d := ⟨q - p - 1, by omega⟩
   have hd' : q - p - 1 = d := by omega
   rw [hd'] at key
@@ -26,8 +28,7 @@ theorem OMA.solution : OMA.R_oeis_a079098_R1.H1 := by
     push Not at hc
     nlinarith [mul_le_mul hc hc (by positivity) hd0]
   have hq' : Real.sqrt (q : ℝ) < Real.sqrt p + 1 := by
-    rw [Real.sqrt_lt' (by linarith)]
-    rw [hd]
+    rw [Real.sqrt_lt' (by linarith), hd]
     push_cast
     nlinarith
   linarith

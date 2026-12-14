@@ -10,8 +10,6 @@ Proof. Any two distinct naturals form a 2-term progression, so a set without a n
 o(N / log N) because log x = o(x), so x / log x tends to infinity.
 -/
 
-namespace OMATwoTerm
-
 open Filter Asymptotics
 
 /-- A set of naturals without a nontrivial 2-term progression has at most one element. -/
@@ -58,14 +56,8 @@ theorem one_isLittleO :
     simp [inv_div]
   exact tendsto_norm_atTop_atTop.comp (h3.comp tendsto_natCast_atTop_atTop)
 
-theorem two_term :
-    (fun N : ℕ ↦ (Erdos142.r 2 N : ℝ)) =o[atTop] (fun N : ℕ ↦ (N : ℝ) / Real.log (N : ℝ)) := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R48.H3 := by
   refine IsBigO.trans_isLittleO ?_ one_isLittleO
   refine IsBigO.of_bound 1 (Eventually.of_forall fun N => ?_)
   simp only [Real.norm_natCast, norm_one, mul_one]
   exact_mod_cast r_two_le N
-
-end OMATwoTerm
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R48.H3 :=
-  OMATwoTerm.two_term

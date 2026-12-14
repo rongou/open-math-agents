@@ -1,85 +1,76 @@
 import OMAStatements.S_arxiv_2003_09570
-import Mathlib
+open OMA.S_arxiv_2003_09570
+
+private lemma odometer_sum_zero {B : Type*} [CStarAlgebra B] (s : Finset ℕ) (f : ℕ → B)
+    (h : ∑ i ∈ s, star (f i) * f i = 0) (i : ℕ) (hi : i ∈ s) : f i = 0 := by
+  let : PartialOrder B := CStarAlgebra.spectralOrder B
+  let : StarOrderedRing B := CStarAlgebra.spectralOrderedRing B
+  apply (CStarRing.star_mul_self_eq_zero_iff _).mp
+  exact (Finset.sum_eq_zero_iff_of_nonneg (fun j _ => star_mul_self_nonneg (f j))).mp h i hi
+
+private lemma odometer_covariance {B : Type*} [CStarAlgebra B] (v : B)
+    (a b : unitary B) (h : v * (a : B) = (b : B) * v) (k : ℤ) :
+    v * (↑(a ^ k) : B) = (↑(b ^ k) : B) * v := by
+  let c : unitary B →* B := (unitary B).subtype
+  change v * c a = c b * v at h
+  have hinv : v * c a⁻¹ = c b⁻¹ * v := calc
+    v * c a⁻¹ = c b⁻¹ * (c b * v) * c a⁻¹ := by
+      rw [← mul_assoc (c b⁻¹), ← c.map_mul, inv_mul_cancel, c.map_one, one_mul]
+    _ = c b⁻¹ * v := by
+      rw [← h]
+      simp only [mul_assoc, ← c.map_mul, mul_inv_cancel, c.map_one, mul_one]
+  change v * c (a ^ k) = c (b ^ k) * v
+  induction k using Int.induction_on with
+  | zero => simp
+  | succ k ih =>
+      simp only [zpow_add, zpow_one, c.map_mul, ← mul_assoc, ih]
+      rw [mul_assoc (c (b ^ (k : ℤ))) v, h, ← mul_assoc]
+  | pred k ih =>
+      simp only [sub_eq_add_neg, zpow_add, zpow_neg_one, c.map_mul, ← mul_assoc, ih]
+      rw [mul_assoc (c (b ^ (-(k : ℤ)))) v, hinv, ← mul_assoc]
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2003_09570.main := by
-  intro B _ S V U _ hS _ hiso hcomm hsum n z hz
-  letI := CStarAlgebra.spectralOrder B
-  letI := CStarAlgebra.spectralOrderedRing B
-  set v := V n with hv
-  set w : ℤ → B := fun a => ((U ^ a : unitary B) : B) with hw
-  have wadd : ∀ a b, w (a + b) = w a * w b := fun a b => by simp [hw, zpow_add]
-  have w0 : w 0 = 1 := by simp [hw]
-  have wstar : ∀ a, star (w a) = w (-a) := fun a => by
-    show star ((U ^ a : unitary B) : B) = ((U ^ (-a) : unitary B) : B)
-    rw [zpow_neg, ← Unitary.star_eq_inv, Unitary.coe_star]
-  have wnat : ∀ k : ℕ, ((U ^ k : unitary B) : B) = w k := fun k => by simp [hw, zpow_natCast]
-  have hvv : star v * v = 1 := hiso n
-  have h1 : v * w 1 = w (n : ℕ) * v := by
-    have := hcomm n
-    rw [wnat] at this
-    simpa [hw] using this
-  have F1 : ∀ q : ℤ, v * w q = w ((n : ℕ) * q) * v := by
-    intro q
-    induction q using Int.induction_on with
-    | zero => simp [w0]
-    | succ k ih =>
-      rw [wadd, ← mul_assoc, ih, mul_assoc, h1, ← mul_assoc, ← wadd]
-      congr 2 <;> ring
-    | pred k ih =>
-      have e : w (-((n : ℕ) : ℤ)) * w ((n : ℕ) : ℤ) = 1 := by rw [← wadd]; simp [w0]
-      have e2 : w 1 * w (-1) = 1 := by rw [← wadd]; simp [w0]
-      have hm1 : v * w (-1) = w (-((n : ℕ) : ℤ)) * v := by
-        calc v * w (-1) = w (-((n : ℕ) : ℤ)) * (w ((n : ℕ) : ℤ) * v) * w (-1) := by
-              rw [← mul_assoc, e, one_mul]
-          _ = w (-((n : ℕ) : ℤ)) * (v * w 1) * w (-1) := by rw [h1]
-          _ = w (-((n : ℕ) : ℤ)) * v * (w 1 * w (-1)) := by noncomm_ring
-          _ = w (-((n : ℕ) : ℤ)) * v := by rw [e2, mul_one]
-      rw [show -(k : ℤ) - 1 = -(k : ℤ) + -1 by ring, wadd, ← mul_assoc, ih, mul_assoc, hm1,
-        ← mul_assoc, ← wadd]
-      congr 2 <;> ring
-  have hprod : ∀ a : ℤ, (star v * w a * v) * star (star v * w a * v) =
-      star v * (w a * v * star v * star (w a)) * v := by
-    intro a
-    simp only [star_mul, star_star]
-    noncomm_ring
-  have hsum' : ∑ i ∈ Finset.range (n : ℕ),
-      (star v * w i * v) * star (star v * w i * v) = 1 := by
-    have := congrArg (fun x => star v * x * v) (hsum n)
-    simp only [Finset.mul_sum, Finset.sum_mul, mul_one, hvv] at this
-    rw [← this]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [hprod, wnat]
-  have hn1 : 1 < (n : ℕ) := hS n n.2
-  obtain ⟨m, hm⟩ : ∃ m, (n : ℕ) = m + 1 := ⟨(n : ℕ) - 1, by omega⟩
-  rw [hm, Finset.sum_range_succ'] at hsum'
-  have hX0 : (star v * w ((0 : ℕ) : ℤ) * v) * star (star v * w ((0 : ℕ) : ℤ) * v) = 1 := by
-    simp [w0, hvv]
-  rw [hX0] at hsum'
-  have hs0 : ∑ i ∈ Finset.range m,
-      (star v * w ((i + 1 : ℕ) : ℤ) * v) * star (star v * w ((i + 1 : ℕ) : ℤ) * v) = 0 := by
-    have := congrArg (fun x => x - 1) hsum'
-    simpa using this
-  have hnn : ∀ i ∈ Finset.range m,
-      0 ≤ (star v * w ((i + 1 : ℕ) : ℤ) * v) * star (star v * w ((i + 1 : ℕ) : ℤ) * v) :=
-    fun i _ => mul_star_self_nonneg _
-  have hz0 := (Finset.sum_eq_zero_iff_of_nonneg hnn).1 hs0
-  have hX : ∀ i < m, star v * w ((i + 1 : ℕ) : ℤ) * v = 0 := fun i hi =>
-    (CStarRing.mul_star_self_eq_zero_iff _).1 (hz0 i (Finset.mem_range.2 hi))
-  have hn0 : (0 : ℤ) < ((n : ℕ) : ℤ) := by omega
-  have hr0 : 0 ≤ z % ((n : ℕ) : ℤ) := Int.emod_nonneg _ hn0.ne'
-  have hrn : z % ((n : ℕ) : ℤ) < ((n : ℕ) : ℤ) := Int.emod_lt_of_pos _ hn0
-  have hrne : z % ((n : ℕ) : ℤ) ≠ 0 := fun h => hz (Int.dvd_of_emod_eq_zero h)
-  have hzdec : z = z % ((n : ℕ) : ℤ) + ((n : ℕ) : ℤ) * (z / ((n : ℕ) : ℤ)) := by
-    have := Int.mul_ediv_add_emod z ((n : ℕ) : ℤ); linarith
-  obtain ⟨i, hi⟩ : ∃ i : ℕ, z % ((n : ℕ) : ℤ) = ((i + 1 : ℕ) : ℤ) :=
-    ⟨(z % ((n : ℕ) : ℤ)).toNat - 1, by omega⟩
-  have him : i < m := by omega
-  show star v * w z * v = 0
-  calc star v * w z * v = star v * w (z % ((n : ℕ) : ℤ)) *
-        (w (((n : ℕ) : ℤ) * (z / ((n : ℕ) : ℤ))) * v) := by
-          conv_lhs => rw [hzdec]
-          rw [wadd]
-          noncomm_ring
-    _ = star v * w (z % ((n : ℕ) : ℤ)) * (v * w (z / ((n : ℕ) : ℤ))) := by rw [F1]
-    _ = (star v * w (z % ((n : ℕ) : ℤ)) * v) * w (z / ((n : ℕ) : ℤ)) := by noncomm_ring
-    _ = 0 := by rw [hi, hX i him, zero_mul]
+  intro B _ S V U _ hn _ hiso hcov hsum n z hnd
+  let m : ℤ := (n : ℕ)
+  let r : ℕ := (z % m).toNat
+  have hm : 0 < m := by
+    have := hn n n.property
+    change 0 < ((n : ℕ) : ℤ)
+    exact_mod_cast (show 0 < (n : ℕ) by omega)
+  have hrCast : (r : ℤ) = z % m := Int.toNat_of_nonneg (Int.emod_nonneg _ (ne_of_gt hm))
+  have hrLt : r < (n : ℕ) := by
+    have hh := Int.emod_lt_of_pos z hm
+    rw [← hrCast] at hh
+    change (r : ℤ) < ((n : ℕ) : ℤ) at hh
+    exact_mod_cast hh
+  have hrNz : r ≠ 0 := by
+    intro he
+    apply hnd
+    apply Int.dvd_iff_emod_eq_zero.mpr
+    simpa [he] using hrCast.symm
+  let s := Finset.range (n : ℕ)
+  let x (i : ℕ) := star ((↑(U ^ i) : B) * V n) * V n
+  have hx0 : x 0 = 1 := by simp [x, hiso n]
+  have h0 : 0 ∈ s := Finset.mem_range.mpr (by omega)
+  have hs : ∑ i ∈ s, star (x i) * x i = 1 := calc
+    _ = star (V n) * (∑ i ∈ s, (↑(U ^ i) : B) * V n * star (V n) *
+        star ((↑(U ^ i) : B))) * V n := by
+      simp only [Finset.mul_sum, Finset.sum_mul, x, star_mul, star_star, mul_assoc]
+    _ = 1 := by rw [hsum n, mul_one, hiso n]
+  have hErase : ∑ i ∈ s.erase 0, star (x i) * x i = 0 := by
+    apply add_right_cancel (b := (1 : B))
+    simpa [hx0, hs] using Finset.sum_erase_add s (fun i => star (x i) * x i) h0
+  have hx : x r = 0 :=
+    odometer_sum_zero _ _ hErase _ (Finset.mem_erase.mpr ⟨hrNz, Finset.mem_range.mpr hrLt⟩)
+  have hrZero : star (V n) * (↑(U ^ r) : B) * V n = 0 := by
+    simpa [x, star_mul, mul_assoc] using congrArg star hx
+  have hsplit : U ^ z = U ^ r * (U ^ (n : ℕ)) ^ (z / m) := calc
+    _ = U ^ ((r : ℤ) + m * (z / m)) := by rw [hrCast, Int.emod_add_mul_ediv]
+    _ = _ := by rw [zpow_add, zpow_mul]; simp [m]
+  let c : unitary B →* B := (unitary B).subtype
+  have hq := odometer_covariance (V n) U (U ^ (n : ℕ)) (hcov n) (z / m)
+  change V n * c (U ^ (z / m)) = c ((U ^ (n : ℕ)) ^ (z / m)) * V n at hq
+  change star (V n) * c (U ^ r) * V n = 0 at hrZero
+  change star (V n) * c (U ^ z) * V n = 0
+  rw [hsplit, c.map_mul, ← mul_assoc, mul_assoc (star (V n) * c (U ^ r)),
+    ← hq, ← mul_assoc, hrZero, zero_mul]

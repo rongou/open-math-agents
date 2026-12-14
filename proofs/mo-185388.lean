@@ -17,16 +17,16 @@ end OMA.W214
 open OMA.S_mo_185388 in
 theorem OMA.solution : type_of% @OMA.S_mo_185388.main := by
   refine ⟨fun t => ⟨?_, ?_, ?_, ?_⟩, fun t => ?_⟩
-  · have h2 : HasDerivAt (fun s : ℝ => 2 * s) (2 * 1) t := (hasDerivAt_id' t).const_mul 2
+  · have h2 := (hasDerivAt_id' t).const_mul 2
     have key := ((Real.hasDerivAt_cos t).add h2.cos).add_const 1
     exact key.congr_deriv (by simp only [x1]; ring)
-  · have h2 : HasDerivAt (fun s : ℝ => 2 * s) (2 * 1) t := (hasDerivAt_id' t).const_mul 2
+  · have h2 := (hasDerivAt_id' t).const_mul 2
     have key := (Real.hasDerivAt_sin t).add h2.sin
     exact key.congr_deriv (by simp only [y1]; ring)
-  · have h2 : HasDerivAt (fun s : ℝ => 2 * s) (2 * 1) t := (hasDerivAt_id' t).const_mul 2
+  · have h2 := (hasDerivAt_id' t).const_mul 2
     have key := (Real.hasDerivAt_sin t).neg.sub (h2.sin.const_mul 2)
     exact key.congr_deriv (by simp only [x2]; ring)
-  · have h2 : HasDerivAt (fun s : ℝ => 2 * s) (2 * 1) t := (hasDerivAt_id' t).const_mul 2
+  · have h2 := (hasDerivAt_id' t).const_mul 2
     have key := (Real.hasDerivAt_cos t).add (h2.cos.const_mul 2)
     exact key.congr_deriv (by simp only [y2]; ring)
   · rw [OMA.W214.hS, OMA.W214.hD]
@@ -49,4 +49,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_185388.main := by
     · intro h
       have : 2 * (5 + 4 * Real.cos t) = 9 + 6 * Real.cos t := by rw [h]; ring
       rw [← this]; ring
+
 

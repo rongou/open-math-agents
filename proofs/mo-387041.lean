@@ -68,8 +68,12 @@ private lemma linearCombination_support_card_le {k ι α : Type*} [Field k] [Dec
   obtain ⟨a, ha, haN⟩ := hsum
   exact hf a ha N (Finsupp.support_smul haN)
 
-private lemma actRec_card_bounds {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) :
+section CommonVars
+
+variable {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L] [LinearOrder ι]
+  (b : Module.Basis ι k L)
+
+private lemma actRec_card_bounds  :
     ∀ (m : ℕ) (i : ι) (M : Multiset ι), M.card ≤ m →
       (∀ N ∈ (actRec b m i M).support, N.card ≤ M.card + 1) ∧
       (∀ N ∈ (actRec b m i M - Finsupp.single (i ::ₘ M) 1).support, N.card ≤ M.card) := by
@@ -162,8 +166,7 @@ private lemma actRec_card_bounds {k L ι : Type*} [Field k] [LieRing L] [LieAlge
           · exact hterm1 N hN1
           · exact hterm2 N hN2
 
-private lemma actRec_succ_eq {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) :
+private lemma actRec_succ_eq  :
     ∀ (m : ℕ) (i : ι) (M : Multiset ι), M.card ≤ m →
       actRec b (m + 1) i M = actRec b m i M := by
   intro m
@@ -215,8 +218,7 @@ private lemma actRec_succ_eq {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra 
               Finsupp.linearCombination k (fun r => actRec b m r M') (b.repr ⁅b i, b j⁆))
         rw [if_neg hij, if_neg hij, hlin1, hlin2]
 
-private lemma actRec_eq_of_le {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) {m₁ m₂ : ℕ} (hle : m₁ ≤ m₂) (i : ι)
+private lemma actRec_eq_of_le  {m₁ m₂ : ℕ} (hle : m₁ ≤ m₂) (i : ι)
     (M : Multiset ι) (hcard : M.card ≤ m₁) :
     actRec b m₂ i M = actRec b m₁ i M := by
   induction hle with
@@ -224,28 +226,23 @@ private lemma actRec_eq_of_le {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra
   | @step n hn ih =>
     rw [actRec_succ_eq b n i M (hcard.trans hn), ih]
 
-private noncomputable def act {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) (i : ι) (M : Multiset ι) : Multiset ι →₀ k :=
+private noncomputable def act  (i : ι) (M : Multiset ι) : Multiset ι →₀ k :=
   actRec b M.card i M
 
-private lemma actRec_eq_act {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) {m : ℕ} (i : ι) (M : Multiset ι)
+private lemma actRec_eq_act  {m : ℕ} (i : ι) (M : Multiset ι)
     (hcard : M.card ≤ m) :
     actRec b m i M = act b i M :=
   actRec_eq_of_le b hcard i M le_rfl
 
-private noncomputable def bwRep {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) :
+private noncomputable def bwRep  :
     L →ₗ[k] Module.End k (Multiset ι →₀ k) :=
   b.constr k fun i => Finsupp.linearCombination k (act b i)
 
-private lemma bwRep_basis_single {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) (i : ι) (M : Multiset ι) :
+private lemma bwRep_basis_single  (i : ι) (M : Multiset ι) :
     bwRep b (b i) (Finsupp.single M 1) = act b i M := by
   simp [bwRep, Module.Basis.constr_basis, Finsupp.linearCombination_single]
 
-private lemma bwRep_single_eq_linearCombination {k L ι : Type*} [Field k] [LieRing L]
-    [LieAlgebra k L] [LinearOrder ι] (b : Module.Basis ι k L) (x : L) (M : Multiset ι) :
+private lemma bwRep_single_eq_linearCombination  (x : L) (M : Multiset ι) :
     bwRep b x (Finsupp.single M 1) =
       Finsupp.linearCombination k (fun r => act b r M) (b.repr x) := by
   have h : (LinearMap.applyₗ (Finsupp.single M 1)).comp (bwRep b) =
@@ -255,19 +252,16 @@ private lemma bwRep_single_eq_linearCombination {k L ι : Type*} [Field k] [LieR
     simp [bwRep_basis_single]
   exact LinearMap.congr_fun h x
 
-private lemma act_zero {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) (i : ι) :
+private lemma act_zero  (i : ι) :
     act b i 0 = Finsupp.single {i} 1 := by
   simp [act, actRec]
 
-private lemma act_card_bounds {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) (i : ι) (M : Multiset ι) :
+private lemma act_card_bounds  (i : ι) (M : Multiset ι) :
     (∀ N ∈ (act b i M).support, N.card ≤ M.card + 1) ∧
     (∀ N ∈ (act b i M - Finsupp.single (i ::ₘ M) 1).support, N.card ≤ M.card) :=
   actRec_card_bounds b M.card i M le_rfl
 
-private lemma act_of_le_all {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) (i : ι) (M : Multiset ι)
+private lemma act_of_le_all  (i : ι) (M : Multiset ι)
     (hle : ∀ x ∈ M, i ≤ x) :
     act b i M = Finsupp.single (i ::ₘ M) 1 := by
   by_cases hM : M = 0
@@ -294,8 +288,7 @@ private lemma min'_cons_of_le {ι : Type*} [LinearOrder ι] (j : ι) (M' : Multi
     · exact le_rfl
     · exact hj y hy'
 
-private lemma act_cons_of_lt {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) {j i : ι} {M' : Multiset ι}
+private lemma act_cons_of_lt  {j i : ι} {M' : Multiset ι}
     (hj : ∀ x ∈ M', j ≤ x) (hji : j < i) :
     act b i (j ::ₘ M') =
       Finsupp.single (i ::ₘ j ::ₘ M') 1 +
@@ -332,8 +325,7 @@ private lemma act_cons_of_lt {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra 
     rw [actRec_eq_act b r M' le_rfl]
   rw [h1, h2]
 
-private lemma bwRep_min_comm_basis {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) (i j : ι) (M' : Multiset ι)
+private lemma bwRep_min_comm_basis  (i j : ι) (M' : Multiset ι)
     (hj : ∀ x ∈ M', j ≤ x) :
     bwRep b (b i) (bwRep b (b j) (Finsupp.single M' 1)) -
       bwRep b (b j) (bwRep b (b i) (Finsupp.single M' 1)) =
@@ -399,8 +391,7 @@ private lemma bwRep_min_comm_basis {k L ι : Type*} [Field k] [LieRing L] [LieAl
     rw [h1, h2, hswap]
     abel
 
-private lemma bwRep_comm_extend_left {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) (y : L) (v : Multiset ι →₀ k)
+private lemma bwRep_comm_extend_left  (y : L) (v : Multiset ι →₀ k)
     (h : ∀ r : ι, bwRep b (b r) (bwRep b y v) - bwRep b y (bwRep b (b r) v) =
       bwRep b ⁅b r, y⁆ v)
     (x : L) :
@@ -421,8 +412,7 @@ private lemma bwRep_comm_extend_left {k L ι : Type*} [Field k] [LieRing L] [Lie
   have heq : f1 = f2 := b.ext h
   exact LinearMap.congr_fun heq x
 
-private lemma bwRep_comm_extend_right {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) (x : L) (v : Multiset ι →₀ k)
+private lemma bwRep_comm_extend_right  (x : L) (v : Multiset ι →₀ k)
     (h : ∀ r : ι, bwRep b x (bwRep b (b r) v) - bwRep b (b r) (bwRep b x v) =
       bwRep b ⁅x, b r⁆ v)
     (y : L) :
@@ -443,8 +433,7 @@ private lemma bwRep_comm_extend_right {k L ι : Type*} [Field k] [LieRing L] [Li
   have heq : f1 = f2 := b.ext h
   exact LinearMap.congr_fun heq y
 
-private lemma bwRep_comm_extend_vec {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) (x y : L) (v : Multiset ι →₀ k)
+private lemma bwRep_comm_extend_vec  (x y : L) (v : Multiset ι →₀ k)
     (h : ∀ M ∈ v.support,
       bwRep b x (bwRep b y (Finsupp.single M 1)) -
         bwRep b y (bwRep b x (Finsupp.single M 1)) =
@@ -464,8 +453,7 @@ private lemma bwRep_comm_extend_vec {k L ι : Type*} [Field k] [LieRing L] [LieA
   dsimp only
   rw [← smul_sub, h M hM]
 
-private lemma bwRep_min_comm_right {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) (x : L) (j : ι) (M' : Multiset ι)
+private lemma bwRep_min_comm_right  (x : L) (j : ι) (M' : Multiset ι)
     (hj : ∀ y ∈ M', j ≤ y) :
     bwRep b x (bwRep b (b j) (Finsupp.single M' 1)) -
       bwRep b (b j) (bwRep b x (Finsupp.single M' 1)) =
@@ -473,8 +461,7 @@ private lemma bwRep_min_comm_right {k L ι : Type*} [Field k] [LieRing L] [LieAl
   bwRep_comm_extend_left b (b j) (Finsupp.single M' 1)
     (fun r => bwRep_min_comm_basis b r j M' hj) x
 
-private lemma bwRep_basis_comm_le {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) :
+private lemma bwRep_basis_comm_le  :
     ∀ (m : ℕ) (i k_idx : ι) (M : Multiset ι), M.card ≤ m →
       bwRep b (b i) (bwRep b (b k_idx) (Finsupp.single M 1)) -
         bwRep b (b k_idx) (bwRep b (b i) (Finsupp.single M 1)) =
@@ -651,8 +638,7 @@ private lemma bwRep_basis_comm_le {k L ι : Type*} [Field k] [LieRing L] [LieAlg
     · have h := h_lt k_idx i M hm hik
       rw [← lie_skew (b i) (b k_idx), map_neg, LinearMap.neg_apply, ← h, neg_sub]
 
-private lemma bwRep_comm {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
-    [LinearOrder ι] (b : Module.Basis ι k L) (x y : L) (v : Multiset ι →₀ k) :
+private lemma bwRep_comm  (x y : L) (v : Multiset ι →₀ k) :
     bwRep b x (bwRep b y v) - bwRep b y (bwRep b x v) = bwRep b ⁅x, y⁆ v := by
   apply bwRep_comm_extend_vec b x y v
   intro M _
@@ -661,6 +647,8 @@ private lemma bwRep_comm {k L ι : Type*} [Field k] [LieRing L] [LieAlgebra k L]
   apply bwRep_comm_extend_right b (b i) (Finsupp.single M 1)
   intro r
   exact bwRep_basis_comm_le b M.card i r M le_rfl
+
+end CommonVars
 
 section UniversalProperty
 

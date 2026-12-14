@@ -1,182 +1,151 @@
 import OMAStatements.S_arxiv_2501_05437
-import Mathlib
 
-namespace OMA.P_arxiv_2501_05437
+section
+open Filter Topology
+theorem oma_rpow_cancel (t ν : ℝ) (ht : 0 < t) : t ^ (ν - 1) * t ^ (1 - ν) = 1 := by
+  rw [← Real.rpow_add ht, show ν - 1 + (1 - ν) = 0 by ring, Real.rpow_zero]
+end
 
 open Filter Topology
 
-lemma anti_aux (f f' : ℝ → ℝ) (ν c T : ℝ) (hν : 1 < ν) (hT : 0 < T)
-    (hd : ∀ t, T ≤ t → HasDerivAt f (f' t) t)
-    (hg : ∀ t, T ≤ t → t ^ ν * f' t ≤ c) :
-    AntitoneOn (fun t => f t + c * t ^ (1 - ν) / (ν - 1)) (Set.Ici T) := by
-  have hderiv : ∀ t, T ≤ t → HasDerivAt (fun t => f t + c * t ^ (1 - ν) / (ν - 1))
-      (f' t + c * ((1 - ν) * t ^ (1 - ν - 1)) / (ν - 1)) t := by
-    intro t ht
-    have ht0 : t ≠ 0 := by linarith
-    exact (hd t ht).add (((Real.hasDerivAt_rpow_const (p := 1 - ν) (Or.inl ht0)).const_mul c).div_const
-      (ν - 1))
-  apply antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici T)
-  · intro t ht
-    exact (hderiv t ht).continuousAt.continuousWithinAt
-  · intro t ht
-    rw [interior_Ici] at ht
-    exact (hderiv t (le_of_lt ht)).hasDerivWithinAt
-  · intro t ht
-    rw [interior_Ici] at ht
-    have ht' : T ≤ t := le_of_lt ht
-    have tpos : 0 < t := by linarith
-    have hP : 0 < t ^ ν := Real.rpow_pos_of_pos tpos ν
-    have he : t ^ (1 - ν - 1) = (t ^ ν)⁻¹ := by
-      rw [show 1 - ν - 1 = -ν by ring, Real.rpow_neg tpos.le]
-    rw [he]
-    have h1 := hg t ht'
-    have hν1 : ν - 1 ≠ 0 := by linarith
-    have key : f' t + c * ((1 - ν) * (t ^ ν)⁻¹) / (ν - 1) = (t ^ ν * f' t - c) / t ^ ν := by
-      field_simp
-      ring
-    rw [key]
-    apply div_nonpos_of_nonpos_of_nonneg _ hP.le
-    linarith
+theorem tailComparison {f g df dg : ℝ → ℝ} {N C : ℝ}
+    (hf : ∀ z ≥ N, HasDerivAt f (df z) z) (hg : ∀ z ≥ N, HasDerivAt g (dg z) z)
+    (hb : ∀ z ≥ N, |df z| ≤ C * |dg z|) (hn : ∀ z ≥ N, dg z ≠ 0)
+    {x y : ℝ} (hx : N ≤ x) (hy : N ≤ y) : |f x - f y| ≤ C * |g x - g y| := by
+  wlog hxy : x ≤ y generalizing x y
+  · simpa only [abs_sub_comm (f y) (f x), abs_sub_comm (g y) (g x)] using this hy hx (le_of_not_ge hxy)
+  rcases hxy.eq_or_lt with rfl | hxy
+  · simp
+  have F : ∀ z ∈ Set.Icc x y, HasDerivAt f (df z) z := fun z hz => hf _ (hx.trans hz.1)
+  have G : ∀ z ∈ Set.Icc x y, HasDerivAt g (dg z) z := fun z hz => hg _ (hx.trans hz.1)
+  obtain ⟨z,hz,he⟩ := exists_ratio_deriv_eq_ratio_slope f hxy (fun z hz => (F z hz).continuousAt.continuousWithinAt) (fun z hz => (F z (Set.Ioo_subset_Icc_self hz)).differentiableAt.differentiableWithinAt) g (fun z hz => (G z hz).continuousAt.continuousWithinAt) (fun z hz => (G z (Set.Ioo_subset_Icc_self hz)).differentiableAt.differentiableWithinAt)
+  have hzN := hx.trans hz.1.le
+  rw [(hf z hzN).deriv, (hg z hzN).deriv] at he
+  have ha := congrArg abs he
+  simp only [abs_mul, abs_sub_comm (g y) (g x), abs_sub_comm (f y) (f x)] at ha
+  apply le_of_mul_le_mul_right (a := |dg z|) _ (abs_pos.mpr (hn z hzN))
+  nlinarith [mul_le_mul_of_nonneg_left (hb z hzN) (abs_nonneg (g x - g y))]
 
-lemma mono_aux (f f' : ℝ → ℝ) (ν c T : ℝ) (hν : 1 < ν) (hT : 0 < T)
-    (hd : ∀ t, T ≤ t → HasDerivAt f (f' t) t)
-    (hg : ∀ t, T ≤ t → c ≤ t ^ ν * f' t) :
-    MonotoneOn (fun t => f t + c * t ^ (1 - ν) / (ν - 1)) (Set.Ici T) := by
-  have h := anti_aux (fun t => -f t) (fun t => -f' t) ν (-c) T hν hT
-    (fun t ht => (hd t ht).neg) (fun t ht => by have := hg t ht; linarith)
-  intro x hx y hy hxy
-  have := h hx hy hxy
-  simp only at this
-  have e1 : -c * x ^ (1 - ν) / (ν - 1) = -(c * x ^ (1 - ν) / (ν - 1)) := by ring
-  have e2 : -c * y ^ (1 - ν) / (ν - 1) = -(c * y ^ (1 - ν) / (ν - 1)) := by ring
-  rw [e1, e2] at this
-  simp only
+section
+open Filter Topology
+end
+
+section
+open Filter Topology
+end
+
+section
+open Filter Topology
+theorem oma_eventually_forall_ge {p : ℝ → Prop} (h : ∀ᶠ t in atTop, p t) : ∃ N : ℝ, ∀ t ≥ N, p t := by
+  simpa only [Filter.eventually_atTop] using h
+end
+
+section
+open Filter Topology
+end
+
+section
+open Filter Topology
+end
+
+open Filter Topology
+
+theorem eventual_deriv_bound {f f' : ℝ → ℝ} {ν a : ℝ}
+    (hlim : Tendsto (fun t : ℝ => t ^ ν * f' t) atTop (𝓝 a)) :
+    ∀ᶠ t in atTop, 0 < t ∧ |f' t| ≤ (|a| + 1) * t ^ (-ν) := by
+  have h : ∀ᶠ t in atTop, |t ^ ν * f' t - a| < 1 := by
+    filter_upwards [hlim.eventually (Metric.ball_mem_nhds a (by norm_num : (0:ℝ) < 1))] with z hz
+    simpa [Real.dist_eq] using hz
+  filter_upwards [h, (eventually_gt_atTop (0 : ℝ))] with t ht htp
+  have hu : |t ^ ν * f' t| ≤ |a| + 1 := by
+    calc
+      |t ^ ν * f' t| = |(t ^ ν * f' t - a) + a| := by ring_nf
+      _ ≤ |t ^ ν * f' t - a| + |a| := abs_add_le _ _
+      _ ≤ 1 + |a| := by linarith
+      _ = |a| + 1 := by ring
+  have hp : 0 < t ^ ν := Real.rpow_pos_of_pos htp ν
+  have hi : 0 < t ^ (-ν) := Real.rpow_pos_of_pos htp (-ν)
+  rw [abs_mul] at hu
+  have hb : |f' t| ≤ (|a| + 1) / t ^ ν := (le_div_iff₀ hp).2 (by simpa only [abs_of_pos hp, mul_comm (t ^ ν)] using hu)
+  constructor
+  · exact htp
+  · calc
+      |f' t| ≤ (|a| + 1) / t ^ ν := hb
+      _ = (|a| + 1) * t ^ (-ν) := by rw [Real.rpow_neg (le_of_lt htp)]; ring
+
+open Filter Topology
+
+open Filter Topology
+
+theorem tailComparisonLimit {f g df dg : ℝ → ℝ} {N C : ℝ} (hC : 0 < C)
+    (hf : ∀ z ≥ N, HasDerivAt f (df z) z) (hg : ∀ z ≥ N, HasDerivAt g (dg z) z)
+    (hb : ∀ z ≥ N, |df z| ≤ C * |dg z|) (hn : ∀ z ≥ N, dg z ≠ 0)
+    (hl : Tendsto g atTop (𝓝 0)) : ∃ L, Tendsto f atTop (𝓝 L) := by
+  apply cauchy_map_iff_exists_tendsto.mp
+  change CauchySeq f
+  apply Metric.cauchySeq_iff.mpr
+  intro ε he
+  obtain ⟨K,hK⟩ := Metric.cauchySeq_iff.mp hl.cauchySeq (ε / C) (div_pos he hC)
+  refine ⟨max N K, fun x hx y hy => ?_⟩
+  have h1 := tailComparison hf hg hb hn ((le_max_left _ _).trans hx) ((le_max_left _ _).trans hy)
+  have h2 := hK x ((le_max_right _ _).trans hx) y ((le_max_right _ _).trans hy)
+  rw [Real.dist_eq] at h2 ⊢
+  rw [lt_div_iff₀ hC] at h2
   linarith
 
-lemma pow_tendsto (ν : ℝ) (hν : 1 < ν) :
-    Tendsto (fun t : ℝ => t ^ (1 - ν)) atTop (𝓝 0) := by
-  have := tendsto_rpow_neg_atTop (y := ν - 1) (by linarith)
-  simpa [neg_sub] using this
+open Filter Topology
 
-lemma pow_mul_one (ν t : ℝ) (ht : 0 < t) : t ^ (ν - 1) * t ^ (1 - ν) = 1 := by
-  rw [← Real.rpow_add ht]
-  simp
+theorem finiteLimit22 (f f' : ℝ → ℝ) (ν a : ℝ) (hν : 1 < ν)
+    (hf : ∀ᶠ t in atTop, HasDerivAt f (f' t) t)
+    (hlim : Tendsto (fun t : ℝ => t ^ ν * f' t) atTop (𝓝 a)) : ∃ L, Tendsto f atTop (𝓝 L) := by
+  obtain ⟨N,hN⟩ := oma_eventually_forall_ge (hf.and (eventual_deriv_bound (f := f) hlim))
+  let C := (|a| + 1) / (ν - 1)
+  have hv : 0 < ν - 1 := sub_pos.mpr hν
+  have hc : 0 < C := div_pos (by positivity) hv
+  apply tailComparisonLimit (N := N) (C := C) (g := fun t : ℝ => t ^ (1 - ν)) (df := f') (dg := fun t : ℝ => (1-ν)*t^(-ν)) hc (fun z hz => (hN z hz).1)
+  · intro z hz
+    convert Real.hasDerivAt_rpow_const (p := 1-ν) (Or.inl (hN z hz).2.1.ne') using 1 <;> ring_nf
+  · intro z hz
+    have hp := Real.rpow_pos_of_pos (hN z hz).2.1 (-ν)
+    rw [abs_mul, abs_of_neg (sub_neg.mpr hν), abs_of_pos hp]
+    apply (hN z hz).2.2.trans
+    dsimp [C]
+    apply le_of_eq
+    field_simp
+    ring
+  · intro z hz
+    exact mul_ne_zero (sub_ne_zero.mpr hν.ne) (Real.rpow_pos_of_pos (hN z hz).2.1 (-ν)).ne'
+  · convert tendsto_rpow_neg_atTop hv using 1 <;> ring_nf
 
-lemma eventually_T (f f' : ℝ → ℝ) (ν a ε : ℝ) (hε : 0 < ε)
-    (hd : ∀ᶠ t in atTop, HasDerivAt f (f' t) t)
-    (hlim : Tendsto (fun t => t ^ ν * f' t) atTop (𝓝 a)) (T0 : ℝ) :
-    ∃ T, 0 < T ∧ T0 ≤ T ∧ (∀ t, T ≤ t → HasDerivAt f (f' t) t) ∧
-      (∀ t, T ≤ t → t ^ ν * f' t ≤ a + ε) ∧ (∀ t, T ≤ t → a - ε ≤ t ^ ν * f' t) := by
-  have h1 : ∀ᶠ t in atTop, t ^ ν * f' t < a + ε :=
-    (tendsto_order.1 hlim).2 _ (by linarith)
-  have h2 : ∀ᶠ t in atTop, a - ε < t ^ ν * f' t :=
-    (tendsto_order.1 hlim).1 _ (by linarith)
-  obtain ⟨T, hT⟩ := eventually_atTop.1 (hd.and (h1.and h2))
-  refine ⟨max (max T T0) 1, by positivity, by simp, ?_, ?_, ?_⟩
-  · intro t ht; exact (hT t (le_trans (by simp) ht)).1
-  · intro t ht; exact (hT t (le_trans (by simp) ht)).2.1.le
-  · intro t ht; exact (hT t (le_trans (by simp) ht)).2.2.le
+open Filter Topology
 
-lemma exists_limit (f f' : ℝ → ℝ) (ν a : ℝ) (hν : 1 < ν)
-    (hd : ∀ᶠ t in atTop, HasDerivAt f (f' t) t)
-    (hlim : Tendsto (fun t => t ^ ν * f' t) atTop (𝓝 a)) :
-    ∃ L : ℝ, Tendsto f atTop (𝓝 L) := by
-  obtain ⟨T, hT0, -, hdT, hup, hlo⟩ := eventually_T f f' ν a 1 one_pos hd hlim 0
-  set h : ℝ → ℝ := fun t => f t + (a + 1) * t ^ (1 - ν) / (ν - 1) with hh
-  have hanti := anti_aux f f' ν (a + 1) T hν hT0 hdT hup
-  have hmono := mono_aux f f' ν (a - 1) T hν hT0 hdT hlo
-  set φ : ℝ → ℝ := fun t => h (max t T) with hφ
-  have φanti : Antitone φ := by
-    intro x y hxy
-    exact hanti (Set.mem_Ici.2 (le_max_right _ _)) (Set.mem_Ici.2 (le_max_right _ _))
-      (max_le_max hxy le_rfl)
-  have hν1 : 0 < ν - 1 := by linarith
-  have φbdd : BddBelow (Set.range φ) := by
-    refine ⟨f T + (a - 1) * T ^ (1 - ν) / (ν - 1), ?_⟩
-    rintro _ ⟨x, rfl⟩
-    have hm := hmono (Set.mem_Ici.2 le_rfl) (Set.mem_Ici.2 (le_max_right x T)) (le_max_right x T)
-    simp only at hm
-    have hp : 0 < (max x T) ^ (1 - ν) := Real.rpow_pos_of_pos (by
-      exact lt_of_lt_of_le hT0 (le_max_right _ _)) _
-    have : (a - 1) * (max x T) ^ (1 - ν) / (ν - 1) ≤ (a + 1) * (max x T) ^ (1 - ν) / (ν - 1) := by
-      apply div_le_div_of_nonneg_right _ hν1.le
-      nlinarith
-    simp only [hφ, hh]
-    linarith
-  have hφt := tendsto_atTop_ciInf φanti φbdd
-  have hht : Tendsto h atTop (𝓝 (⨅ i, φ i)) := by
-    apply hφt.congr'
-    filter_upwards [eventually_ge_atTop T] with t ht
-    simp [hφ, max_eq_left ht]
-  refine ⟨⨅ i, φ i, ?_⟩
-  have hp := ((pow_tendsto ν hν).const_mul (a + 1)).div_const (ν - 1)
-  have := hht.sub hp
-  simp only [zero_div, mul_zero, sub_zero] at this
-  apply this.congr
-  intro t
-  simp [hh]
+section
+open Filter Topology
+end
 
-theorem solution_main : type_of% @OMA.S_arxiv_2501_05437.main := by
-  intro f f' ν a hν hd hlim
-  obtain ⟨L, hL⟩ := exists_limit f f' ν a hν hd hlim
-  refine ⟨L, hL, ?_⟩
-  have hν1 : 0 < ν - 1 := by linarith
-  have bound : ∀ ε, 0 < ε → ∀ᶠ t in atTop,
-      |t ^ (ν - 1) * (f t - L) - a / (1 - ν)| ≤ ε / (ν - 1) := by
-    intro ε hε
-    obtain ⟨T, hT0, -, hdT, hup, hlo⟩ := eventually_T f f' ν a ε hε hd hlim 0
-    have hanti := anti_aux f f' ν (a + ε) T hν hT0 hdT hup
-    have hmono := mono_aux f f' ν (a - ε) T hν hT0 hdT hlo
-    have lim_c : ∀ c : ℝ, Tendsto (fun t => f t + c * t ^ (1 - ν) / (ν - 1)) atTop (𝓝 L) := by
-      intro c
-      have := hL.add (((pow_tendsto ν hν).const_mul c).div_const (ν - 1))
-      simpa using this
-    filter_upwards [eventually_ge_atTop T] with t ht
-    have tpos : 0 < t := by linarith
-    have ge1 : L ≤ f t + (a + ε) * t ^ (1 - ν) / (ν - 1) := by
-      apply le_of_tendsto (lim_c (a + ε))
-      filter_upwards [eventually_ge_atTop t] with s hs
-      exact hanti (Set.mem_Ici.2 ht) (Set.mem_Ici.2 (le_trans ht hs)) hs
-    have le1 : f t + (a - ε) * t ^ (1 - ν) / (ν - 1) ≤ L := by
-      apply ge_of_tendsto (lim_c (a - ε))
-      filter_upwards [eventually_ge_atTop t] with s hs
-      exact hmono (Set.mem_Ici.2 ht) (Set.mem_Ici.2 (le_trans ht hs)) hs
-    have hq : 0 < t ^ (ν - 1) := Real.rpow_pos_of_pos tpos _
-    have hm := pow_mul_one ν t tpos
-    set p := t ^ (1 - ν)
-    set q := t ^ (ν - 1)
-    have e1 : a / (1 - ν) = -a / (ν - 1) := by
-      rw [show 1 - ν = -(ν - 1) by ring, div_neg, neg_div]
-    rw [e1]
-    have A : -(a + ε) * (q * p) ≤ q * (f t - L) * (ν - 1) := by
-      have : -(a + ε) * p ≤ (f t - L) * (ν - 1) := by
-        have := mul_le_mul_of_nonneg_right ge1 hν1.le
-        rw [add_mul, div_mul_cancel₀ _ hν1.ne'] at this
-        linarith
-      nlinarith
-    have B : q * (f t - L) * (ν - 1) ≤ -(a - ε) * (q * p) := by
-      have : (f t - L) * (ν - 1) ≤ -(a - ε) * p := by
-        have := mul_le_mul_of_nonneg_right le1 hν1.le
-        rw [add_mul, div_mul_cancel₀ _ hν1.ne'] at this
-        linarith
-      nlinarith
-    rw [hm] at A B
-    have eX : q * (f t - L) - -a / (ν - 1) = (q * (f t - L) * (ν - 1) + a) / (ν - 1) := by
-      field_simp
-      ring
-    rw [eX, abs_div, abs_of_pos hν1]
-    apply div_le_div_of_nonneg_right _ hν1.le
-    rw [abs_le]
-    constructor <;> linarith
-  rw [Metric.tendsto_nhds]
-  intro δ hδ
-  filter_upwards [bound (δ * (ν - 1) / 2) (by positivity)] with t ht
-  rw [Real.dist_eq]
-  have : δ * (ν - 1) / 2 / (ν - 1) = δ / 2 := by field_simp
-  rw [this] at ht
-  linarith
+section
+open Filter Topology
+theorem oma_second {f f' : ℝ → ℝ} {ν a L : ℝ} (hν : 1 < ν) (hf : ∀ᶠ t in atTop, HasDerivAt f (f' t) t) (hlim : Tendsto (fun t => t ^ ν * f' t) atTop (𝓝 a)) (hL : Tendsto f atTop (𝓝 L)) : Tendsto (fun t => t ^ (ν-1) * (f t-L)) atTop (𝓝 (a/(1-ν))) := by
+  have hd : ∀ᶠ t : ℝ in atTop, HasDerivAt (fun x : ℝ => x^(1-ν)) ((1-ν)*t^(-ν)) t := by
+    filter_upwards [eventually_gt_atTop (0:ℝ)] with t ht
+    convert Real.hasDerivAt_rpow_const (p := 1-ν) (Or.inl ht.ne') using 1 <;> ring_nf
+  have hq : Tendsto (fun t => f' t / ((1-ν)*t^(-ν))) atTop (𝓝 (a/(1-ν))) := by
+    apply (hlim.div_const (1-ν)).congr'
+    filter_upwards [eventually_gt_atTop (0:ℝ)] with t ht
+    rw [Real.rpow_neg ht.le]
+    field_simp
+  have hz : Tendsto (fun x : ℝ => x^(1-ν)) atTop (𝓝 0) := by
+    convert tendsto_rpow_neg_atTop (sub_pos.mpr hν) using 1 <;> ring_nf
+  have hh := HasDerivAt.lhopital_zero_atTop (f := fun x => f x-L) (f' := f') (by filter_upwards [hf] with t ht; exact ht.sub_const L) hd (by filter_upwards [eventually_gt_atTop (0:ℝ)] with t ht; exact mul_ne_zero (sub_ne_zero.mpr hν.ne) (Real.rpow_pos_of_pos ht _).ne') (by simpa using hL.sub_const L) hz hq
+  apply hh.congr'
+  filter_upwards [eventually_gt_atTop (0:ℝ)] with t ht
+  apply (div_eq_iff (Real.rpow_pos_of_pos ht _).ne').2
+  rw [mul_right_comm, oma_rpow_cancel t ν ht, one_mul]
+end
 
-end OMA.P_arxiv_2501_05437
+open OMA.S_arxiv_2501_05437
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_2501_05437.main :=
-  OMA.P_arxiv_2501_05437.solution_main
+theorem OMA.solution : type_of% @OMA.S_arxiv_2501_05437.main := by
+  intro f f' ν a hν hf hlim
+  obtain ⟨L, hL⟩ := finiteLimit22 f f' ν a hν hf hlim
+  exact ⟨L, hL, oma_second hν hf hlim hL⟩

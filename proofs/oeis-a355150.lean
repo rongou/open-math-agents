@@ -1300,21 +1300,12 @@ private lemma advance_used_pair_pow2s {m E x y d : ℕ} (hm : 1 ≤ m) (hxy : x 
       FreeState (2 * m + 3) (E + 2) [x, y, d] := by
   have hxE := hs.freeLt x (by simp)
   have hyE := hs.freeLt y (by simp)
-  have h1 := decide_pow2_two (Nat.ne_of_lt hxy) hs hused
-  have hm1 : 1 ≤ m + 1 := by omega
-  have hs1 := freeState_odd_pow2 hm1 hs (by simpa [show 2 * (m + 1) - 1 = 2 * m + 1 by omega] using h1)
-  have hused2 : ∃ k < 2 * m + 2, A354169 k = 2 ^ x + 2 ^ y :=
-    let ⟨k, hk, hkeq⟩ := hused; ⟨k, by omega, hkeq⟩
-  have h2 := decide_pow2_two (Nat.ne_of_lt hxy) (by simpa [show 2 * (m + 1) = 2 * m + 2 by omega] using hs1) hused2
-  have hs2 := freeState_even_pow2 hm1 (by simpa [show 2 * (m + 1) = 2 * m + 2 by omega] using hs1) h2
-    (F' := [x, y, d])
+  have h1 := decide_pow2_two hxy.ne hs hused
+  have hs1 := freeState_odd_pow2 (m := m + 1) (by omega) hs h1
+  have h2 := decide_pow2_two hxy.ne hs1 (let ⟨k, hk, e⟩ := hused; ⟨k, by omega, e⟩)
+  exact ⟨h1, h2, freeState_even_pow2 (by omega) hs1 h2
     (fun e he => by simp at he; rcases he with rfl | rfl | rfl <;> omega)
-    (fun e _ => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, hAm1, Nat.testBit_two_pow,
-        decide_eq_true_eq]
-      tauto)
-    (by simp; omega)
-  exact ⟨h1, h2, by simpa [show 2 * (m + 1) + 1 = 2 * m + 3 by omega] using hs2⟩
+    (fun e _ => by simp [hAm1, Nat.testBit_two_pow]; tauto) (by simp; omega)⟩
 
 private lemma advance_pair_then_pow2_to_one {m E u v d : ℕ} (hm : 1 ≤ m) (huv : u < v) (hdE : d < E)
     (hs : FreeState (2 * m - 1) E [u, v]) (hunused : ∀ k < 2 * m - 1, A354169 k ≠ 2 ^ u + 2 ^ v)
@@ -1355,24 +1346,10 @@ private lemma advance_triple_then_pow2_general {m E x y z : ℕ} {F' : List ℕ}
   have hyE := hs.freeLt y (by simp)
   have hzE := hs.freeLt z (by simp)
   have h1 := decide_pair3_ordered_second hxy hyz hs hxy_used hxz_unused
-  have hm2 : 1 ≤ m + 2 := by omega
-  have hs1 := freeState_odd_pair hm2
-    (by simpa [show 2 * (m + 2) - 1 = 2 * m + 3 by omega] using hs)
-    (lt_trans hxy hyz) hzE
-    (by simpa [show 2 * (m + 2) - 1 = 2 * m + 3 by omega] using h1)
-    (F' := [y]) (fun e he => by simp at he; subst he; exact hyE) (fun e _ => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false]
-      constructor
-      · rintro rfl; exact ⟨Or.inr (Or.inl rfl), by omega, by omega⟩
-      · rintro ⟨rfl | rfl | rfl, h1, h2⟩ <;> [contradiction; rfl; contradiction])
-  have h2 := decide_pow2_one (by simpa [show 2 * (m + 2) = 2 * m + 4 by omega] using hs1)
-  have hs2 := freeState_even_pow2 hm2
-    (by simpa [show 2 * (m + 2) = 2 * m + 4 by omega] using hs1) h2 hF'
-    (fun e he => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false]
-      exact hspec e he)
-    hEnot
-  exact ⟨h1, h2, by simpa [show 2 * (m + 2) + 1 = 2 * m + 5 by omega] using hs2⟩
+  have hs1 := freeState_odd_pair (m := m + 2) (by omega) hs (hxy.trans hyz) hzE h1
+    (F' := [y]) (fun e he => by simp at he; omega) (fun e _ => by simp; omega)
+  have h2 := decide_pow2_one hs1
+  exact ⟨h1, h2, freeState_even_pow2 (by omega) hs1 h2 hF' (by simpa using hspec) hEnot⟩
 
 private lemma advance_triple_then_pow2 {m E x y z w : ℕ} (hm : 1 ≤ m)
     (hxy : x < y) (hyz : y < z) (hwE : w < E)
@@ -1397,21 +1374,12 @@ private lemma advance_one_then_pair {m E x y z : ℕ} (hm : 1 ≤ m) (hyz : y < 
     A354169 (2 * m + 1) = 2 ^ E ∧ A354169 (2 * m + 2) = 2 ^ (E + 1) ∧
       FreeState (2 * m + 3) (E + 2) F' := by
   have h1 := decide_pow2_one hs
-  have hm1 : 1 ≤ m + 1 := by omega
-  have hs1 := freeState_odd_pow2 hm1 hs (by simpa [show 2 * (m + 1) - 1 = 2 * m + 1 by omega] using h1)
-  have h2 := decide_pow2_one (by simpa [show 2 * (m + 1) = 2 * m + 2 by omega] using hs1)
-  have hs2 := freeState_even_pow2 hm1
-    (by simpa [show 2 * (m + 1) = 2 * m + 2 by omega] using hs1) h2
-    (F' := F')
+  have hs1 := freeState_odd_pow2 (m := m + 1) (by omega) hs h1
+  have h2 := decide_pow2_one hs1
+  exact ⟨h1, h2, freeState_even_pow2 (by omega) hs1 h2
     (fun e he => by rcases hF' e he with rfl | rfl | rfl <;> omega)
-    (fun e _ => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, hAm1, testBit_two_pow_pair hyz,
-        Bool.or_eq_true, decide_eq_true_eq]
-      constructor
-      · intro he; exact hF' e he
-      · intro he; exact hF'_rev e he)
-    (fun hmem => by rcases hF' (E + 1) hmem with h | h | h <;> omega)
-  exact ⟨h1, h2, by simpa [show 2 * (m + 1) + 1 = 2 * m + 3 by omega] using hs2⟩
+    (fun e _ => by simp [hAm1, testBit_two_pow_pair hyz]; exact ⟨hF' e, hF'_rev e⟩)
+    (fun hmem => by rcases hF' (E + 1) hmem with h | h | h <;> omega)⟩
 
 private lemma virgin_lift {n m x : ℕ} (_hnm : n ≤ m) (hv : virginBit n x)
     (hno : ∀ k, n ≤ k → k < m → (A354169 k).testBit x = false) : virginBit m x := by
@@ -1442,6 +1410,20 @@ private lemma virgin_window {idx M e_val : ℕ} (hM : idx < M) (hidx : M ≤ 2 *
   exact window_preserve_testBit (Nat.lt_succ_self idx) hwin e_val
     (by rw [hAidx, Nat.testBit_two_pow]; simp) k hk1 hk2
 
+private lemma vlift {N M q x : ℕ} (hv : virginBit N x) (hq : A354169 q = 2 ^ x) (h1 : q < N)
+    (h2 : M ≤ 2 * q + 1) : virginBit M x := fun k hk hb =>
+  (lt_or_ge k N).elim (hv k · hb) fun h => by
+    simp [window_preserve_testBit h1 (fun n _ _ => by omega) x (by simp [hq]) k h hk] at hb
+
+private lemma vstep {n e x : ℕ} (hA : A354169 n = 2 ^ e) (hv : virginBit n x) :
+    virginBit (n + 1) x := fun k hk hb =>
+  (Nat.lt_succ_iff_lt_or_eq.mp hk).elim (hv k · hb) fun h => by subst h; rw [hA]; exact wt_two_pow e
+
+private lemma vwin {i M e e' : ℕ} (hA : A354169 i = 2 ^ e) (hb : ∀ k < i - 1, A354169 k < 2 ^ e')
+    (hl : A354169 (i - 1) < 2 ^ e) (h1 : 1 ≤ i) (h2 : i < M) (h3 : M ≤ 2 * i + 1) (he : e' ≤ e) :
+    virginBit M e :=
+  virgin_window h2 h3 hA (bound_succ_of_lt h1 (bound_le_pow he hb) hl)
+
 private lemma vw_step {p E t u b c d e f : ℕ}
     (hs : FreeState (2 * p - 1) E [t, u]) (htu : t < u)
     (hunused : ∀ k < 2 * p - 1, A354169 k ≠ 2 ^ t + 2 ^ u)
@@ -1451,149 +1433,42 @@ private lemma vw_step {p E t u b c d e f : ℕ}
       RealizesBlock (2 * p + 11) (2 * p + 5) (.vw c (d + 1) (E + 4) e (d + 2)) ∧
       ∀ k < 2 * p + 11, A354169 k ≠ 2 ^ f + 2 ^ (d + 3) := by
   rcases hblk with ⟨hp7, hbc, hcd, hef, hfd, hp0, hp1, hp2, hp3, hp4, hp5, vd, vd1, vd2, vd3⟩
-  have hp1_pos : 1 ≤ p := by omega
-  have hltE := hs.bound
-  have pow_lt_of : ∀ k x, k < 2 * p - 1 → A354169 k = 2 ^ x → x < E := fun k x hk hAk => by
-    have := hltE k hk; rw [hAk] at this
-    exact (Nat.pow_lt_pow_iff_right (by omega : 1 < 2)).mp this
-  have hd_lt : d < E := pow_lt_of (p + 1) d (by omega) hp1
-  have hd1_lt : d + 1 < E := pow_lt_of (p + 2) (d + 1) (by omega) hp2
-  have hd2_lt : d + 2 < E := pow_lt_of (p + 3) (d + 2) (by omega) hp3
-  have hd3_lt : d + 3 < E := pow_lt_of (p + 5) (d + 3) (by omega) hp5
-  have hcE : c < E := lt_trans hcd hd_lt
-  have htu_lt : u < E := hs.freeLt u (by simp)
-  -- Steps `2p-1 .. 2p`: `[t, u]`, `[E]`, free `[b, c]`
-  obtain ⟨h2p_1, h2p, hs1⟩ := advance_pair_then_pow2 hp1_pos htu hs hunused b c hp0 hbc hcE
-  -- Steps `2p+1 .. 2p+2`: `[E+1]`, `[E+2]`, free `[b, c, d]`
-  have hbc_used : ∃ k < 2 * p + 1, A354169 k = 2 ^ b + 2 ^ c := ⟨p, by omega, hp0⟩
-  obtain ⟨h2p1, h2p2, hs2⟩ := advance_used_pair_pow2s hp1_pos hbc (by omega : d < E + 1) hs1 hbc_used hp1
-  -- Lift `virginBit` on `d` to `2p + 3`:
-  have vd_2p3 : virginBit (2 * p + 3) d := virgin_lift (by omega) vd (fun k hk1 hk2 =>
-    window_preserve_testBit (by omega : p + 1 < 2 * p - 1)
-      (fun n _ hn2 => by omega) d (by rw [hp1, Nat.testBit_two_pow]; simp) k hk1 hk2)
-  have hbd_unused : ∀ k < 2 * p + 3, A354169 k ≠ 2 ^ b + 2 ^ d :=
-    virginBit_ne_pair vd_2p3 (by omega)
-  -- Steps `2p+3 .. 2p+4`: `[b, d]`, `[E+3]`, free `[c, d+1]`
-  have hbc_used2 : ∃ k < 2 * p + 3, A354169 k = 2 ^ b + 2 ^ c := ⟨p, by omega, hp0⟩
-  obtain ⟨h2p3, h2p4, hs3⟩ := advance_triple_then_pow2 hp1_pos hbc hcd (by omega : d + 1 < E + 3)
-    hs2 hbc_used2 hbd_unused hp2
-  -- Lift `virginBit` on `d + 1` to `2p + 5`:
-  have vd1_2p5 : virginBit (2 * p + 5) (d + 1) := virgin_lift (by omega) vd1 (fun k hk1 hk2 =>
-    window_preserve_testBit (by omega : p + 2 < 2 * p - 1)
-      (fun n _ hn2 => by omega) (d + 1) (by rw [hp2, Nat.testBit_two_pow]; simp) k hk1 hk2)
-  have hcd1_unused : ∀ k < 2 * p + 5, A354169 k ≠ 2 ^ c + 2 ^ (d + 1) :=
-    virginBit_ne_pair vd1_2p5 (by omega)
-  -- Steps `2p+5 .. 2p+6` (`m = p + 3`): `[c, d+1]`, `[E+4]`, free `[d+2]`
-  have hp3_pos : 1 ≤ p + 3 := by omega
-  have hs3' : FreeState (2 * (p + 3) - 1) (E + 4) [c, d + 1] := by
-    simpa [show 2 * (p + 3) - 1 = 2 * p + 5 by omega] using hs3
-  have hcd1_unused' : ∀ k < 2 * (p + 3) - 1, A354169 k ≠ 2 ^ c + 2 ^ (d + 1) := by
-    simpa [show 2 * (p + 3) - 1 = 2 * p + 5 by omega] using hcd1_unused
-  obtain ⟨h2p5, h2p6, hs4⟩ := advance_pair_then_pow2_to_one hp3_pos (by omega : c < d + 1)
-    (by omega : d + 2 < E + 4) hs3' hcd1_unused' hp3
-  -- Steps `2p+7 .. 2p+8`: `[E+5]`, `[E+6]`, free `[e, f, d+2]`
-  have he_lt : e < E + 5 := by omega
-  have hf_lt : f < E + 5 := by omega
-  obtain ⟨h2p7, h2p8, hs5⟩ := advance_one_then_pair hp3_pos hef (by omega : d + 2 < E + 5)
-    he_lt hf_lt (by simpa [show 2 * (p + 3) + 1 = 2 * p + 7 by omega] using hs4) hp4
-    (F' := [e, f, d + 2])
-    (fun x hx => by simp at hx; tauto) (fun x hx => by simp; tauto)
-  have h2p7' : A354169 (2 * p + 7) = 2 ^ (E + 5) := by
-    simpa [show 2 * (p + 3) + 1 = 2 * p + 7 by omega] using h2p7
-  have h2p8' : A354169 (2 * p + 8) = 2 ^ (E + 6) := by
-    simpa [show 2 * (p + 3) + 2 = 2 * p + 8 by omega] using h2p8
-  have hbd7 : ∀ k < 2 * p + 7, A354169 k < 2 ^ (E + 5) := by
-    simpa [show 2 * (p + 3) + 1 = 2 * p + 7 by omega] using hs4.bound
-  have hE6_bd : ∀ k < 2 * p + 8, A354169 k < 2 ^ (E + 6) :=
-    bound_succ_of_lt (by omega)
-      (bound_le_pow (by omega : E + 5 ≤ E + 6) hbd7)
-      (by rw [show 2 * p + 8 - 1 = 2 * p + 7 by omega, h2p7']
-          exact Nat.pow_lt_pow_right (by omega) (by omega))
-  -- Lift `virginBit` on `d + 2` to `2p + 7`, then `2p + 8`, then `2p + 9`:
-  have vd2_2p7 : virginBit (2 * p + 7) (d + 2) := virgin_lift (by omega) vd2 (fun k hk1 hk2 =>
-    window_preserve_testBit (by omega : p + 3 < 2 * p - 1)
-      (fun n _ hn2 => by omega) (d + 2) (by rw [hp3, Nat.testBit_two_pow]; simp) k hk1 hk2)
-  have vd2_2p8 : virginBit (2 * p + 8) (d + 2) :=
-    (virginBit_step_pow2 hbd7 h2p7').2 (by omega : d + 2 < E + 5) vd2_2p7
-  have vd2_2p9 : virginBit (2 * p + 9) (d + 2) :=
-    (virginBit_step_pow2 hE6_bd h2p8').2 (by omega : d + 2 < E + 6) vd2_2p8
-  have hed2_unused : ∀ k < 2 * p + 9, A354169 k ≠ 2 ^ e + 2 ^ (d + 2) :=
-    virginBit_ne_pair vd2_2p9 (by omega)
-  have hef_used : ∃ k < 2 * (p + 3) + 3, A354169 k = 2 ^ e + 2 ^ f := ⟨p + 4, by omega, hp4⟩
-  -- Steps `2p+9 .. 2p+10`: `[e, d+2]`, `[E+7]`, free `[f, d+3]`
-  obtain ⟨h2p9, h2p10, hs6⟩ := advance_triple_then_pow2 hp3_pos hef hfd (by omega : d + 3 < E + 7)
-    (by simpa [show 2 * (p + 3) + 3 = 2 * p + 9 by omega] using hs5) hef_used
-    (by simpa [show 2 * (p + 3) + 3 = 2 * p + 9 by omega] using hed2_unused) hp5
-  have h2p5' : A354169 (2 * p + 5) = 2 ^ c + 2 ^ (d + 1) := by
-    simpa [show 2 * (p + 3) - 1 = 2 * p + 5 by omega] using h2p5
-  have h2p6' : A354169 (2 * p + 6) = 2 ^ (E + 4) := by
-    simpa [show 2 * (p + 3) = 2 * p + 6 by omega] using h2p6
-  have h2p9' : A354169 (2 * p + 9) = 2 ^ e + 2 ^ (d + 2) := by
-    simpa [show 2 * (p + 3) + 3 = 2 * p + 9 by omega] using h2p9
-  have h2p10' : A354169 (2 * p + 10) = 2 ^ (E + 7) := by
-    simpa [show 2 * (p + 3) + 4 = 2 * p + 10 by omega] using h2p10
-  have hs6' : FreeState (2 * p + 11) (E + 8) [f, d + 3] := by
-    simpa [show 2 * (p + 3) + 5 = 2 * p + 11 by omega, show E + 7 + 1 = E + 8 by omega] using hs6
-  -- `virginBit` on `E..E+7` up to `2p+11`:
-  have hE0_bd : ∀ k < 2 * p, A354169 k < 2 ^ E :=
-    bound_succ_of_lt (by omega)
-      (by simpa [show 2 * p - 1 = (2 * p - 1) by rfl] using hs.bound)
-      (by rw [show 2 * p - 1 = (2 * p - 1) by rfl, h2p_1]; exact pair_lt_pow2 htu htu_lt)
-  have hE0 : virginBit (2 * p + 11) E :=
-    virgin_window (by omega) (by omega) h2p hE0_bd
-  have hE1 : virginBit (2 * p + 11) (E + 1) :=
-    virgin_window (by omega) (by omega) h2p1 hs1.bound
-  have hE2_bd : ∀ k < 2 * p + 2, A354169 k < 2 ^ (E + 2) :=
-    bound_succ_of_lt (by omega)
-      (bound_le_pow (by omega : E + 1 ≤ E + 2) hs1.bound)
-      (by rw [show 2 * p + 2 - 1 = 2 * p + 1 by omega, h2p1]
-          exact Nat.pow_lt_pow_right (by omega) (by omega))
-  have hE2 : virginBit (2 * p + 11) (E + 2) :=
-    virgin_window (by omega) (by omega) h2p2 hE2_bd
-  have hE3_bd : ∀ k < 2 * p + 4, A354169 k < 2 ^ (E + 3) :=
-    bound_succ_of_lt (by omega)
-      hs2.bound
-      (by rw [show 2 * p + 4 - 1 = 2 * p + 3 by omega, h2p3]
-          exact lt_trans (pair_lt_pow2 (lt_trans hbc hcd) hd_lt)
-            (Nat.pow_lt_pow_right (by omega) (by omega)))
-  have hE3 : virginBit (2 * p + 11) (E + 3) :=
-    virgin_window (by omega) (by omega) h2p4 hE3_bd
-  have hE4_bd : ∀ k < 2 * p + 6, A354169 k < 2 ^ (E + 4) :=
-    bound_succ_of_lt (by omega)
-      (by simpa [show 2 * (p + 3) - 1 = 2 * p + 5 by omega] using hs3'.bound)
-      (by rw [show 2 * p + 6 - 1 = 2 * p + 5 by omega, h2p5']
-          exact lt_trans (pair_lt_pow2 (by omega) hd1_lt)
-            (Nat.pow_lt_pow_right (by omega) (by omega)))
-  have hE4 : virginBit (2 * p + 11) (E + 4) :=
-    virgin_window (by omega) (by omega) h2p6' hE4_bd
-  have hE5 : virginBit (2 * p + 11) (E + 5) :=
-    virgin_window (by omega) (by omega) h2p7' hbd7
-  have hE6 : virginBit (2 * p + 11) (E + 6) :=
-    virgin_window (by omega) (by omega) h2p8' hE6_bd
-  have hE7_bd : ∀ k < 2 * p + 10, A354169 k < 2 ^ (E + 7) :=
-    bound_succ_of_lt (by omega)
-      (by simpa [show 2 * (p + 3) + 3 = 2 * p + 9 by omega] using hs5.bound)
-      (by rw [show 2 * p + 10 - 1 = 2 * p + 9 by omega, h2p9']
-          exact lt_trans (pair_lt_pow2 (lt_trans hef hfd) hd2_lt)
-            (Nat.pow_lt_pow_right (by omega) (by omega)))
-  have hE7 : virginBit (2 * p + 11) (E + 7) :=
-    virgin_window (by omega) (by omega) h2p10' hE7_bd
-  have vd3_2p11 : virginBit (2 * p + 11) (d + 3) :=
-    virgin_lift (by omega) vd3 (fun k hk1 hk2 =>
-      window_preserve_testBit (by omega : p + 5 < 2 * p - 1)
-        (fun n _ hn2 => by omega) (d + 3) (by rw [hp5, Nat.testBit_two_pow]; simp) k hk1 hk2)
-  have hfd3_unused : ∀ k < 2 * p + 11, A354169 k ≠ 2 ^ f + 2 ^ (d + 3) :=
-    virginBit_ne_pair vd3_2p11 (by omega)
-  refine ⟨hs6', ?_, ?_, hfd3_unused⟩
-  · refine ⟨by omega, htu, htu_lt, lt_trans hbc hcd, by omega,
-      h2p_1, ?_, ?_, ?_, ?_, ?_, hE0, hE1, hE2, hE3⟩
-    · rw [show (2 * p - 1) + 1 = 2 * p by omega]; exact h2p
-    · rw [show (2 * p - 1) + 2 = 2 * p + 1 by omega]; exact h2p1
-    · rw [show (2 * p - 1) + 3 = 2 * p + 2 by omega]; exact h2p2
-    · rw [show (2 * p - 1) + 4 = 2 * p + 3 by omega]; exact h2p3
-    · rw [show (2 * p - 1) + 5 = 2 * p + 4 by omega]; exact h2p4
-  · exact ⟨by omega, by omega, by omega, lt_trans hef hfd, by omega,
-      h2p5', h2p6', h2p7', h2p8', h2p9', h2p10', hE4, hE5, hE6, hE7⟩
+  obtain ⟨p, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
+  have hd : d + 2 < E := by
+    have := hs.bound _ (show p + 1 + 3 < 2 * (p + 1) - 1 by omega)
+    rwa [hp3, Nat.pow_lt_pow_iff_right (by omega)] at this
+  have hu := hs.freeLt u (by simp)
+  obtain ⟨h0, h1, hs1⟩ := advance_pair_then_pow2 (by omega) htu hs hunused b c hp0 hbc (by omega)
+  obtain ⟨h2, h3, hs2⟩ := advance_used_pair_pow2s (by omega) hbc (by omega : d < E + 1) hs1
+    ⟨p + 1, by omega, hp0⟩ hp1
+  obtain ⟨h4, h5, hs3⟩ := advance_triple_then_pow2 (by omega) hbc hcd (by omega : d + 1 < E + 3)
+    hs2 ⟨p + 1, by omega, hp0⟩ (virginBit_ne_pair (vlift vd hp1 (by omega) (by omega)) (by omega)) hp2
+  obtain ⟨h6, h7, hs4⟩ := advance_pair_then_pow2_to_one (m := p + 4) (by omega)
+    (by omega : c < d + 1) (by omega : d + 2 < E + 4) hs3
+    (virginBit_ne_pair (vlift vd1 hp2 (by omega) (by omega)) (by omega)) hp3
+  obtain ⟨h8, h9, hs5⟩ := advance_one_then_pair (by omega) hef (by omega : d + 2 < E + 5)
+    (by omega) (by omega) hs4 hp4 (F' := [e, f, d + 2]) (fun x hx => by simp at hx; tauto)
+    (fun x hx => by simp; tauto)
+  obtain ⟨h10, h11, hs6⟩ := advance_triple_then_pow2 (by omega) hef hfd (by omega : d + 3 < E + 7)
+    hs5 ⟨p + 5, by omega, hp4⟩
+    (virginBit_ne_pair (vstep h9 (vstep h8 (vlift vd2 hp3 (by omega) (by omega)))) (by omega)) hp5
+  exact ⟨hs6, ⟨by omega, htu, hu, hbc.trans hcd, by omega, h0, h1, h2, h3, h4, h5,
+      vwin h1 hs.bound (h0.trans_lt (pair_lt_pow2 htu hu))
+        (by omega) (by omega) (by omega) (by omega),
+      virgin_window (by omega) (by omega) h2 hs1.bound,
+      vwin h3 hs1.bound (h2.trans_lt (Nat.pow_lt_pow_right (by omega) (by omega)))
+        (by omega) (by omega) (by omega) (by omega),
+      vwin h5 hs2.bound (h4.trans_lt (pair_lt_pow2 (hbc.trans hcd) (by omega)))
+        (by omega) (by omega) (by omega) (by omega)⟩,
+    ⟨by omega, by omega, by omega, hef.trans hfd, by omega, h6, h7, h8, h9, h10, h11,
+      vwin h7 hs3.bound (h6.trans_lt (pair_lt_pow2 (by omega) (by omega)))
+        (by omega) (by omega) (by omega) (by omega),
+      virgin_window (by omega) (by omega) h8 hs4.bound,
+      vwin h9 hs4.bound (h8.trans_lt (Nat.pow_lt_pow_right (by omega) (by omega)))
+        (by omega) (by omega) (by omega) (by omega),
+      vwin h11 hs5.bound (h10.trans_lt (pair_lt_pow2 (hef.trans hfd) (by omega)))
+        (by omega) (by omega) (by omega) (by omega)⟩,
+    virginBit_ne_pair (vlift vd3 hp5 (by omega) (by omega)) (by omega)⟩
 
 private lemma xu_step {p E t u b c d e f g h i j : ℕ}
     (hs : FreeState (2 * p - 1) E [t, u]) (htu : t < u)
@@ -1608,223 +1483,67 @@ private lemma xu_step {p E t u b c d e f g h i j : ℕ}
   rcases hblk with ⟨hp13, hbc, hcj, hde, hej2, hfg, hgj4, hgi, hhi, hij5,
     hp0, hp1, hp2, hp3, hp4, hp5, hp6, hp7, hp8, hp9, hp10, hp11,
     vj, vj1, vj2, vj3, vj4, vj5, vj6, vj7, whi, hanc, hgh⟩
-  have pow_lt_of : ∀ k x, k < 2 * p - 1 → A354169 k = 2 ^ x → x < E := fun k x hk hAk => by
-    have := hs.bound k hk; rw [hAk] at this
-    exact (Nat.pow_lt_pow_iff_right (by omega : 1 < 2)).mp this
-  have hj_lt : j < E := pow_lt_of (p + 1) j (by omega) hp1
-  have hj1_lt : j + 1 < E := pow_lt_of (p + 2) (j + 1) (by omega) hp2
-  have hj2_lt : j + 2 < E := pow_lt_of (p + 3) (j + 2) (by omega) hp3
-  have hj3_lt : j + 3 < E := pow_lt_of (p + 5) (j + 3) (by omega) hp5
-  have hj4_lt : j + 4 < E := pow_lt_of (p + 7) (j + 4) (by omega) hp7
-  have hj5_lt : j + 5 < E := pow_lt_of (p + 9) (j + 5) (by omega) hp9
-  have hj6_lt : j + 6 < E := pow_lt_of (p + 10) (j + 6) (by omega) hp10
-  have hj7_lt : j + 7 < E := pow_lt_of (p + 11) (j + 7) (by omega) hp11
-  have hvw_first : RealizesBlock (2 * p - 1) p (.vw b c j d e) :=
+  obtain ⟨p, rfl⟩ : ∃ q, p = q + 1 := ⟨p - 1, by omega⟩
+  have hj : j + 7 < E := by
+    have := hs.bound _ (show p + 1 + 11 < 2 * (p + 1) - 1 by omega)
+    rwa [hp11, Nat.pow_lt_pow_iff_right (by omega)] at this
+  obtain ⟨hs_mid, hblk1, hblk2, hunused_mid⟩ := vw_step hs htu hunused
     ⟨by omega, hbc, hcj, hde, hej2, hp0, hp1, hp2, hp3, hp4, hp5, vj, vj1, vj2, vj3⟩
-  obtain ⟨hs_mid, hblk1, hblk2, hunused_mid⟩ := vw_step hs htu hunused hvw_first
-  -- Lift `hblk1` and `hblk2` from `2p + 11` to `2p + 23`:
-  have hpair_blks : RealizesBlocks (2 * p + 23) (2 * p - 1)
-      [.vw t u E b j, .vw c (j + 1) (E + 4) d (j + 2)] := by
-    refine realizations_advance (by omega : 2 * p + 11 ≤ 2 * p + 23)
-      [.vw t u E b j, .vw c (j + 1) (E + 4) d (j + 2)]
-      (by simp [BlockKind.len, blocksLen]; omega) (fun n _ hn2 => by omega) ?_
-    exact ⟨hblk1, by simpa [BlockKind.len, show (2 * p - 1) + 6 = 2 * p + 5 by omega] using hblk2, trivial⟩
-  -- Steps `2p+11 .. 2p+12` (`m = p + 6`, `E' = E + 8`): `[e, j+3]`, `[E+8]`, free `[f, g]`
-  have hm6 : 1 ≤ p + 6 := by omega
-  have hs_mid' : FreeState (2 * (p + 6) - 1) (E + 8) [e, j + 3] := by
-    simpa [show 2 * (p + 6) - 1 = 2 * p + 11 by omega] using hs_mid
-  have hunused_mid' : ∀ k < 2 * (p + 6) - 1, A354169 k ≠ 2 ^ e + 2 ^ (j + 3) := by
-    simpa [show 2 * (p + 6) - 1 = 2 * p + 11 by omega] using hunused_mid
-  obtain ⟨h2p11, h2p12, hs7⟩ := advance_pair_then_pow2 hm6 (by omega : e < j + 3)
-    hs_mid' hunused_mid' f g hp6 hfg (lt_trans hgj4 (by omega))
-  -- Steps `2p+13 .. 2p+14`: `[E+9]`, `[E+10]`, free `[f, g, j+4]`
-  have hfg_used : ∃ k < 2 * (p + 6) + 1, A354169 k = 2 ^ f + 2 ^ g := ⟨p + 6, by omega, hp6⟩
-  obtain ⟨h2p13, h2p14, hs8⟩ := advance_used_pair_pow2s hm6 hfg (by omega : j + 4 < E + 9)
-    hs7 hfg_used hp7
-  -- Lift `virginBit` on `j + 4` to `2p + 15`:
-  have vj4_2p15 : virginBit (2 * p + 15) (j + 4) := virgin_lift (by omega) vj4 (fun k hk1 hk2 =>
-    window_preserve_testBit (by omega : p + 7 < 2 * p - 1)
-      (fun n _ hn2 => by omega) (j + 4) (by rw [hp7, Nat.testBit_two_pow]; simp) k hk1 hk2)
-  have hfj4_unused : ∀ k < 2 * (p + 6) + 3, A354169 k ≠ 2 ^ f + 2 ^ (j + 4) := by
-    simpa [show 2 * (p + 6) + 3 = 2 * p + 15 by omega] using virginBit_ne_pair vj4_2p15 (by omega)
-  have hfg_used2 : ∃ k < 2 * (p + 6) + 3, A354169 k = 2 ^ f + 2 ^ g := ⟨p + 6, by omega, hp6⟩
-  -- Steps `2p+15 .. 2p+16`: `[f, j+4]`, `[E+11]`, free `[g, h, i]`
-  obtain ⟨h2p15, h2p16, hs9⟩ := advance_triple_then_pow2_general hm6 hfg hgj4
-    hs8 hfg_used2 hfj4_unused (F' := [g, h, i])
-    (fun x hx => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-      rcases hx with rfl | rfl | rfl <;> omega)
-    (fun x _ => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, hp8, testBit_two_pow_pair hhi,
-        Bool.or_eq_true, decide_eq_true_eq])
-    (fun hmem => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
-      rcases hmem with h' | h' | h' <;> omega)
-  -- Step `2p+17`: `[g, i]` via `decide_pair3_anc`, leaving `[h]`
-  have whi_2p17 : onceWithBit (2 * p + 17) h i := fun k hk hbit => by
-    rcases Nat.lt_or_ge k (2 * p - 1) with hlt | hge
-    · exact whi k hlt hbit
-    · have hf := window_preserve_testBit (by omega : p + 8 < 2 * p - 1)
-        (fun n _ hn2 => by omega) i (by rw [hp8, testBit_two_pow_pair hhi]; simp) k hge hk
-      simp [hf] at hbit
-  have hgh_used : ∃ k < 2 * p + 17, A354169 k = 2 ^ g + 2 ^ h :=
-    let ⟨m, hm, hmeq⟩ := hanc; ⟨m, by omega, hmeq⟩
-  have hhi_used : ∃ k < 2 * p + 17, A354169 k = 2 ^ h + 2 ^ i := ⟨p + 8, by omega, hp8⟩
-  have hgi_unused : ∀ k < 2 * p + 17, A354169 k ≠ 2 ^ g + 2 ^ i :=
-    onceWithBit_ne_pair whi_2p17 hgi hhi hgh
-  have h2p17 : A354169 (2 * p + 17) = 2 ^ g + 2 ^ i :=
-    decide_pair3_anc hgi hhi hgh (by simpa [show 2 * (p + 6) + 5 = 2 * p + 17 by omega] using hs9)
-      hgh_used hhi_used hgi_unused
-  have hs9_17 : FreeState (2 * (p + 9) - 1) (E + 12) [g, h, i] := by
-    simpa [show 2 * (p + 6) + 5 = 2 * (p + 9) - 1 by omega, show E + 9 + 2 + 1 = E + 12 by omega]
-      using hs9
-  have hs10_odd := freeState_odd_pair (by omega : 1 ≤ p + 9) hs9_17 hgi (by omega)
-    (by simpa [show 2 * (p + 9) - 1 = 2 * p + 17 by omega] using h2p17)
-    (F' := [h]) (fun x hx => by simp at hx; subst hx; omega)
-    (fun x _ => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false]
-      constructor
-      · rintro rfl; exact ⟨Or.inr (Or.inl rfl), hgh.symm, Nat.ne_of_lt hhi⟩
-      · rintro ⟨rfl | rfl | rfl, hx1, hx2⟩
-        · exact absurd rfl hx1
-        · rfl
-        · exact absurd rfl hx2)
-  -- Step `2p+18`: `[E+12]`, freeing `j+5` -> `[h, j+5]`
-  have h2p18_ev := decide_pow2_one hs10_odd
-  have hs10 := freeState_even_pow2 (by omega : 1 ≤ p + 9) hs10_odd h2p18_ev (F' := [h, j + 5])
-    (fun x hx => by simp at hx; rcases hx with rfl | rfl <;> omega)
-    (fun x _ => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, hp9, Nat.testBit_two_pow,
-        decide_eq_true_eq]
-      exact ⟨fun hx => hx.elim Or.inl (fun hx2 => Or.inr hx2.symm),
-        fun hx => hx.elim Or.inl (fun hx2 => Or.inr hx2.symm)⟩)
+  obtain ⟨hb1, hb2, -⟩ := realizations_advance (N := 2 * p + 13) (M := 2 * p + 25) (by omega)
+    [.vw t u E b j, .vw c (j + 1) (E + 4) d (j + 2)] (by simp [BlockKind.len, blocksLen]; omega)
+    (fun n _ _ => by omega) ⟨hblk1, hblk2, trivial⟩
+  obtain ⟨h11, h12, hs7⟩ := advance_pair_then_pow2 (m := p + 7) (by omega) (by omega : e < j + 3)
+    hs_mid hunused_mid f g hp6 hfg (by omega)
+  obtain ⟨h13, h14, hs8⟩ := advance_used_pair_pow2s (by omega) hfg (by omega : j + 4 < E + 9)
+    hs7 ⟨p + 7, by omega, hp6⟩ hp7
+  obtain ⟨h15, h16, hs9⟩ := advance_triple_then_pow2_general (by omega) hfg hgj4
+    hs8 ⟨p + 7, by omega, hp6⟩ (virginBit_ne_pair (vlift vj4 hp7 (by omega) (by omega)) (by omega))
+    (F' := [g, h, i]) (fun x hx => by simp at hx; omega)
+    (fun x _ => by rw [(hp8 : A354169 (p + 7 + 2) = _)]; simp [testBit_two_pow_pair hhi])
     (by simp; omega)
-  -- Lift `virginBit` on `j + 5` to `2p + 19`:
-  have vj5_2p19 : virginBit (2 * p + 19) (j + 5) := virgin_lift (by omega) vj5 (fun k hk1 hk2 =>
-    window_preserve_testBit (by omega : p + 9 < 2 * p - 1)
-      (fun n _ hn2 => by omega) (j + 5) (by rw [hp9, Nat.testBit_two_pow]; simp) k hk1 hk2)
-  have hhj5_unused : ∀ k < 2 * (p + 10) - 1, A354169 k ≠ 2 ^ h + 2 ^ (j + 5) := by
-    simpa [show 2 * (p + 10) - 1 = 2 * p + 19 by omega] using virginBit_ne_pair vj5_2p19 (by omega)
-  -- Steps `2p+19 .. 2p+20` (`m = p + 10`): `[h, j+5]`, `[E+13]`, leaving `[j+6]`
-  obtain ⟨h2p19, h2p20, hs11⟩ := advance_pair_then_pow2_to_one (by omega : 1 ≤ p + 10)
-    (by omega : h < j + 5) (by omega : j + 6 < E + 13)
-    (by simpa [show 2 * (p + 9) + 1 = 2 * (p + 10) - 1 by omega] using hs10)
-    hhj5_unused hp10
-  -- Steps `2p+21 .. 2p+22` (`m = p + 11`): `[E+14]`, `[E+15]`, leaving `[j+6, j+7]`
-  have hs11' : FreeState (2 * (p + 11) - 1) (E + 14) [j + 6] := by
-    simpa [show 2 * (p + 10) + 1 = 2 * (p + 11) - 1 by omega] using hs11
-  have h2p21 := decide_pow2_one hs11'
-  have hs12_odd := freeState_odd_pow2 (by omega : 1 ≤ p + 11) hs11' h2p21
-  have h2p22 := decide_pow2_one hs12_odd
-  have hs12 := freeState_even_pow2 (by omega : 1 ≤ p + 11) hs12_odd h2p22 (F' := [j + 6, j + 7])
-    (fun x hx => by simp at hx; rcases hx with rfl | rfl <;> omega)
-    (fun x _ => by
-      simp only [List.mem_cons, List.not_mem_nil, or_false, hp11, Nat.testBit_two_pow,
-        decide_eq_true_eq]
-      exact ⟨fun hx => hx.elim Or.inl (fun hx2 => Or.inr hx2.symm),
-        fun hx => hx.elim Or.inl (fun hx2 => Or.inr hx2.symm)⟩)
+  have h17 := decide_pair3_anc hgi hhi hgh hs9 (let ⟨m, hm, e⟩ := hanc; ⟨m, by omega, e⟩)
+    ⟨p + 9, by omega, hp8⟩ (onceWithBit_ne_pair (fun k hk hb =>
+      (lt_or_ge k (2 * (p + 1) - 1)).elim (whi k · hb) fun hk' => by
+        simp [window_preserve_testBit (show p + 1 + 8 < 2 * (p + 1) - 1 by omega)
+          (fun n _ _ => by omega) i (by simp [hp8, testBit_two_pow_pair hhi]) k hk' hk] at hb)
+      hgi hhi hgh)
+  have hs10 := freeState_odd_pair (m := p + 10) (by omega) hs9 hgi (by omega) h17 (F' := [h])
+    (fun x hx => by simp at hx; omega) (fun x _ => by simp; omega)
+  have h18 := decide_pow2_one hs10
+  have hs10 := freeState_even_pow2 (by omega) hs10 h18 (F' := [h, j + 5])
+    (fun x hx => by simp at hx; omega)
+    (fun x _ => by rw [(hp9 : A354169 (p + 10) = _)]; simp [Nat.testBit_two_pow]; omega)
     (by simp; omega)
-  -- Normalize all `h2p11 .. h2p22` indices and exponents:
-  have h2p11' : A354169 (2 * p + 11) = 2 ^ e + 2 ^ (j + 3) := by
-    simpa [show 2 * (p + 6) - 1 = 2 * p + 11 by omega] using h2p11
-  have h2p12' : A354169 (2 * p + 12) = 2 ^ (E + 8) := by
-    simpa [show 2 * (p + 6) = 2 * p + 12 by omega] using h2p12
-  have h2p13' : A354169 (2 * p + 13) = 2 ^ (E + 9) := by
-    simpa [show 2 * (p + 6) + 1 = 2 * p + 13 by omega] using h2p13
-  have h2p14' : A354169 (2 * p + 14) = 2 ^ (E + 10) := by
-    simpa [show 2 * (p + 6) + 2 = 2 * p + 14 by omega] using h2p14
-  have h2p15' : A354169 (2 * p + 15) = 2 ^ f + 2 ^ (j + 4) := by
-    simpa [show 2 * (p + 6) + 3 = 2 * p + 15 by omega] using h2p15
-  have h2p16' : A354169 (2 * p + 16) = 2 ^ (E + 11) := by
-    simpa [show 2 * (p + 6) + 4 = 2 * p + 16 by omega, show E + 9 + 2 = E + 11 by omega] using h2p16
-  have h2p18' : A354169 (2 * p + 18) = 2 ^ (E + 12) := by
-    simpa [show 2 * (p + 9) = 2 * p + 18 by omega] using h2p18_ev
-  have h2p19' : A354169 (2 * p + 19) = 2 ^ h + 2 ^ (j + 5) := by
-    simpa [show 2 * (p + 10) - 1 = 2 * p + 19 by omega] using h2p19
-  have h2p20' : A354169 (2 * p + 20) = 2 ^ (E + 13) := by
-    simpa [show 2 * (p + 10) = 2 * p + 20 by omega] using h2p20
-  have h2p21' : A354169 (2 * p + 21) = 2 ^ (E + 14) := by
-    simpa [show 2 * (p + 11) - 1 = 2 * p + 21 by omega] using h2p21
-  have h2p22' : A354169 (2 * p + 22) = 2 ^ (E + 15) := by
-    simpa [show 2 * (p + 11) = 2 * p + 22 by omega] using h2p22
-  have hs12' : FreeState (2 * p + 23) (E + 16) [j + 6, j + 7] := by
-    simpa [show 2 * (p + 11) + 1 = 2 * p + 23 by omega, show E + 14 + 1 + 1 = E + 16 by omega]
-      using hs12
-  -- Normalized `FreeState` bounds for `virginBit` on `E+8 .. E+15`:
-  have hs7_bd : ∀ k < 2 * p + 13, A354169 k < 2 ^ (E + 9) := by
-    simpa [show 2 * (p + 6) + 1 = 2 * p + 13 by omega] using hs7.bound
-  have hs8_bd : ∀ k < 2 * p + 15, A354169 k < 2 ^ (E + 11) := by
-    simpa [show 2 * (p + 6) + 3 = 2 * p + 15 by omega] using hs8.bound
-  have hs9_bd : ∀ k < 2 * p + 17, A354169 k < 2 ^ (E + 12) := by
-    simpa [show 2 * (p + 6) + 5 = 2 * p + 17 by omega] using hs9.bound
-  have hs10_bd : ∀ k < 2 * p + 19, A354169 k < 2 ^ (E + 13) := by
-    simpa [show 2 * (p + 9) + 1 = 2 * p + 19 by omega] using hs10.bound
-  have hs11_bd : ∀ k < 2 * p + 21, A354169 k < 2 ^ (E + 14) := by
-    simpa [show 2 * (p + 10) + 1 = 2 * p + 21 by omega] using hs11.bound
-  have hs_mid_bd : ∀ k < 2 * p + 11, A354169 k < 2 ^ (E + 8) := hs_mid.bound
-  -- `virginBit` on `E+8 .. E+15` up to `2p + 23`:
-  have hE8 : virginBit (2 * p + 23) (E + 8) :=
-    virgin_window (by omega) (by omega) h2p12'
-      (bound_succ_of_lt (by omega) hs_mid_bd
-        (by rw [show 2 * p + 12 - 1 = 2 * p + 11 by omega, h2p11']
-            exact pair_lt_pow2 (by omega) (by omega)))
-  have hE9 : virginBit (2 * p + 23) (E + 9) :=
-    virgin_window (by omega) (by omega) h2p13' hs7_bd
-  have hE10 : virginBit (2 * p + 23) (E + 10) :=
-    virgin_window (by omega) (by omega) h2p14'
-      (bound_succ_of_lt (by omega) (bound_le_pow (by omega) hs7_bd)
-        (by rw [show 2 * p + 14 - 1 = 2 * p + 13 by omega, h2p13']
-            exact Nat.pow_lt_pow_right (by omega) (by omega)))
-  have hE11 : virginBit (2 * p + 23) (E + 11) :=
-    virgin_window (by omega) (by omega) h2p16'
-      (bound_succ_of_lt (by omega) hs8_bd
-        (by rw [show 2 * p + 16 - 1 = 2 * p + 15 by omega, h2p15']
-            exact lt_trans (pair_lt_pow2 (lt_trans hfg hgj4) hj4_lt)
-              (Nat.pow_lt_pow_right (by omega) (by omega))))
-  have hE12 : virginBit (2 * p + 23) (E + 12) :=
-    virgin_window (by omega) (by omega) h2p18'
-      (bound_succ_of_lt (by omega) hs9_bd
-        (by rw [show 2 * p + 18 - 1 = 2 * p + 17 by omega, h2p17]
-            exact lt_trans (pair_lt_pow2 hgi (lt_trans hij5 hj5_lt))
-              (Nat.pow_lt_pow_right (by omega) (by omega))))
-  have hE13 : virginBit (2 * p + 23) (E + 13) :=
-    virgin_window (by omega) (by omega) h2p20'
-      (bound_succ_of_lt (by omega) hs10_bd
-        (by rw [show 2 * p + 20 - 1 = 2 * p + 19 by omega, h2p19']
-            exact lt_trans (pair_lt_pow2 (lt_trans hhi hij5) hj5_lt)
-              (Nat.pow_lt_pow_right (by omega) (by omega))))
-  have hE14 : virginBit (2 * p + 23) (E + 14) :=
-    virgin_window (by omega) (by omega) h2p21' hs11_bd
-  have hE15 : virginBit (2 * p + 23) (E + 15) :=
-    virgin_window (by omega) (by omega) h2p22'
-      (bound_succ_of_lt (by omega) (bound_le_pow (by omega) hs11_bd)
-        (by rw [show 2 * p + 22 - 1 = 2 * p + 21 by omega, h2p21']
-            exact Nat.pow_lt_pow_right (by omega) (by omega)))
-  -- Lift `virginBit` on `j + 5` to `2p + 19` already done (`vj5_2p19`), build `onceWithBit`:
-  have wh_2p20 : onceWithBit (2 * p + 20) h (j + 5) :=
-    onceWithBit_become (by omega) vj5_2p19 h2p19'
-  have wh_2p21 : onceWithBit (2 * p + 21) h (j + 5) :=
-    onceWithBit_step_pow2 (by omega : j + 5 < E + 13) h2p20' wh_2p20
-  have wh_2p22 : onceWithBit (2 * p + 22) h (j + 5) :=
-    onceWithBit_step_pow2 (by omega : j + 5 < E + 14) h2p21' wh_2p21
-  have wh_2p23 : onceWithBit (2 * p + 23) h (j + 5) :=
-    onceWithBit_step_pow2 (by omega : j + 5 < E + 15) h2p22' wh_2p22
-  -- Lift `vj7` to `2p + 23` and prove `2^(j+6) + 2^(j+7)` unused:
-  have vj7_2p23 : virginBit (2 * p + 23) (j + 7) := virgin_lift (by omega) vj7 (fun k hk1 hk2 =>
-    window_preserve_testBit (by omega : p + 11 < 2 * p - 1)
-      (fun n _ hn2 => by omega) (j + 7) (by rw [hp11, Nat.testBit_two_pow]; simp) k hk1 hk2)
-  have hj67_unused : ∀ k < 2 * p + 23, A354169 k ≠ 2 ^ (j + 6) + 2 ^ (j + 7) :=
-    virginBit_ne_pair vj7_2p23 (by omega)
-  have hxu_last : RealizesBlock (2 * p + 23) (2 * p + 11)
-      (.xu e (j + 3) f (j + 4) g i h (j + 5) (E + 8)) := by
-    refine ⟨by omega, by omega, by omega, by omega, by omega, hgi, by omega, hij5,
-      by omega, by omega, h2p11', h2p12', h2p13', h2p14', h2p15', h2p16', h2p17, h2p18',
-      h2p19', h2p20', h2p21', h2p22', hE8, hE9, hE10, hE11, hE12, hE13, hE14, hE15,
-      wh_2p23, ⟨p + 8, by omega, by rw [hp8, Nat.add_comm]⟩, by omega⟩
-  refine ⟨hs12', ?_, hj67_unused⟩
-  rcases hpair_blks with ⟨hb1, hb2, _⟩
-  exact ⟨hb1, hb2, by simpa [BlockKind.len, show (2 * p - 1) + 6 + 6 = 2 * p + 11 by omega] using hxu_last,
-    trivial⟩
+  obtain ⟨h19, h20, hs11⟩ := advance_pair_then_pow2_to_one (m := p + 11) (by omega)
+    (by omega : h < j + 5) (by omega : j + 6 < E + 13) hs10
+    (virginBit_ne_pair (vlift vj5 hp9 (by omega) (by omega)) (by omega)) hp10
+  have h21 := decide_pow2_one hs11
+  have hs12 := freeState_odd_pow2 (m := p + 12) (by omega) hs11 h21
+  have h22 := decide_pow2_one hs12
+  refine ⟨freeState_even_pow2 (by omega) hs12 h22 (F' := [j + 6, j + 7])
+    (fun x hx => by simp at hx; omega)
+    (fun x _ => by rw [(hp11 : A354169 (p + 12) = _)]; simp [Nat.testBit_two_pow]; omega)
+    (by simp; omega), ⟨hb1, hb2, ⟨by omega, by omega, by omega, by omega, by omega, hgi, by omega,
+      hij5, by omega, by omega, h11, h12, h13, h14, h15, h16, h17, h18, h19, h20, h21, h22,
+      vwin h12 hs_mid.bound (h11.trans_lt (pair_lt_pow2 (by omega) (by omega)))
+        (by omega) (by omega) (by omega) (by omega),
+      virgin_window (by omega) (by omega) h13 hs7.bound,
+      vwin h14 hs7.bound (h13.trans_lt (Nat.pow_lt_pow_right (by omega) (by omega)))
+        (by omega) (by omega) (by omega) (by omega),
+      vwin h16 hs8.bound (h15.trans_lt (pair_lt_pow2 (hfg.trans hgj4) (by omega)))
+        (by omega) (by omega) (by omega) (by omega),
+      vwin h18 hs9.bound (h17.trans_lt (pair_lt_pow2 hgi (by omega)))
+        (by omega) (by omega) (by omega) (by omega),
+      vwin h20 hs10.bound (h19.trans_lt (pair_lt_pow2 (by omega) (by omega)))
+        (by omega) (by omega) (by omega) (by omega),
+      virgin_window (by omega) (by omega) h21 hs11.bound,
+      vwin h22 hs11.bound (h21.trans_lt (Nat.pow_lt_pow_right (by omega) (by omega)))
+        (by omega) (by omega) (by omega) (by omega),
+      onceWithBit_step_pow2 (by omega) h22 (onceWithBit_step_pow2 (by omega) h21
+        (onceWithBit_step_pow2 (by omega) h20
+          (onceWithBit_become (by omega) (vlift vj5 hp9 (by omega) (by omega)) h19))),
+      ⟨p + 9, by omega, by rw [hp8, Nat.add_comm]⟩, by omega⟩, trivial⟩,
+    virginBit_ne_pair (vlift vj7 hp11 (by omega) (by omega)) (by omega)⟩
 
 /-! ## Section 5: Base `R(2)` verification and `R(k)` atom decomposition -/
 

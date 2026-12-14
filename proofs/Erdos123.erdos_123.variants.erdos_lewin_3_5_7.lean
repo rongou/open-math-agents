@@ -19,30 +19,30 @@ open Filter Asymptotics
 namespace E123P
 
 /-- The positive integers representable as `a^k b^l c^m` with natural exponents. -/
-def Smooth3 (a b c : ℕ) : Set ℕ :=
+def q0 (a b c : ℕ) : Set ℕ :=
   {x | ∃ k l m : ℕ, x = a ^ k * b ^ l * c ^ m}
 
 /-- No two distinct members of `s` are comparable in the divisibility order. -/
-def IsPrimitive (s : Finset ℕ) : Prop :=
+def q1 (s : Finset ℕ) : Prop :=
   ∀ ⦃x⦄, x ∈ s → ∀ ⦃y⦄, y ∈ s → x ≠ y → ¬x ∣ y
 
 /-- One target has a primitive representation using terms of `A`. -/
-def IsRepresentable (A : Set ℕ) (n : ℕ) : Prop :=
-  ∃ s : Finset ℕ, (∀ x ∈ s, x ∈ A) ∧ IsPrimitive s ∧ s.sum id = n
+def q2 (A : Set ℕ) (n : ℕ) : Prop :=
+  ∃ s : Finset ℕ, (∀ x ∈ s, x ∈ A) ∧ q1 s ∧ s.sum id = n
 
 /-- Every sufficiently large natural number is the sum of a finite primitive
 set of distinct members of `A`. Distinctness is built into `Finset`. -/
-def IsDComplete (A : Set ℕ) : Prop :=
+def q3 (A : Set ℕ) : Prop :=
   ∃ N : ℕ, ∀ n : ℕ, N ≤ n →
     ∃ s : Finset ℕ,
-      (∀ x ∈ s, x ∈ A) ∧ IsPrimitive s ∧ s.sum id = n
+      (∀ x ∈ s, x ∈ A) ∧ q1 s ∧ s.sum id = n
 
 noncomputable section
 
 /-- A positive near-relation `p*α-q*β=d` produces an eventually dense
 nonnegative additive semigroup: every sufficiently large `x` has a semigroup
 point in `(x-ε,x]`. -/
-theorem additiveSemigroup_eventually_leftDense
+theorem q4
     {α β d ε : ℝ} {p q : ℕ} (hβ : 0 < β) (hq : 0 < q)
     (hd : d = (p : ℝ) * α - (q : ℝ) * β)
     (hdPos : 0 < d) (hdε : d < ε) :
@@ -72,13 +72,13 @@ theorem additiveSemigroup_eventually_leftDense
   rw [e]
   constructor <;> linarith
 
-private def encodeWord {ι : Type*} [Fintype ι] (L : ℕ)
+private def q5 {ι : Type*} [Fintype ι] (L : ℕ)
     (x : ι → Fin L) : ℕ :=
   Nat.ofDigits L (List.ofFn (fun j : Fin (Fintype.card ι) =>
     (x ((Fintype.equivFin ι).symm j) : ℕ)))
 
-private theorem encodeWord_lt {ι : Type*} [Fintype ι] {L : ℕ} (hL : 1 < L)
-    (x : ι → Fin L) : encodeWord L x < L ^ Fintype.card ι := by
+private theorem q6 {ι : Type*} [Fintype ι] {L : ℕ} (hL : 1 < L)
+    (x : ι → Fin L) : q5 L x < L ^ Fintype.card ι := by
   have h := Nat.ofDigits_lt_base_pow_length (b := L)
     (l := List.ofFn (fun j : Fin (Fintype.card ι) =>
       (x ((Fintype.equivFin ι).symm j) : ℕ))) hL
@@ -87,55 +87,55 @@ private theorem encodeWord_lt {ι : Type*} [Fintype ι] {L : ℕ} (hL : 1 < L)
     simp only [List.mem_ofFn] at hd
     rcases hd with ⟨j, rfl⟩
     exact (x ((Fintype.equivFin ι).symm j)).isLt)
-  simpa [encodeWord] using hh
+  simpa [q5] using hh
 
-private def lineOptions {α ι : Type*} [Fintype ι] (l : Line α ι) :
+private def q7 {α ι : Type*} [Fintype ι] (l : Line α ι) :
     List (Option α) :=
   List.ofFn (fun j : Fin (Fintype.card ι) =>
     l.idxFun ((Fintype.equivFin ι).symm j))
 
-private def optionMask {α : Type*} : Option α → ℕ
+private def q8 {α : Type*} : Option α → ℕ
   | none => 1
   | some _ => 0
 
-private def optionBase {L : ℕ} : Option (Fin L) → ℕ
+private def q9 {L : ℕ} : Option (Fin L) → ℕ
   | none => 0
   | some x => (x : ℕ)
 
-private theorem ofDigits_option_line {L : ℕ} (r : Fin L)
+private theorem q10 {L : ℕ} (r : Fin L)
     (opts : List (Option (Fin L))) :
     Nat.ofDigits L (opts.map (fun o : Option (Fin L) => (o.getD r : ℕ))) =
-      Nat.ofDigits L (opts.map optionBase) +
-        (r : ℕ) * Nat.ofDigits L (opts.map optionMask) := by
+      Nat.ofDigits L (opts.map q9) +
+        (r : ℕ) * Nat.ofDigits L (opts.map q8) := by
   induction opts with
   | nil => simp
   | cons o opts ih =>
-      cases o <;> simp [Nat.ofDigits_cons, optionMask, optionBase, ih] <;> ring
+      cases o <;> simp [Nat.ofDigits_cons, q8, q9, ih] <;> ring
 
-private theorem line_step_pos {ι : Type*} [Fintype ι] {L : ℕ} (hL : 1 < L)
+private theorem q11 {ι : Type*} [Fintype ι] {L : ℕ} (hL : 1 < L)
     (l : Line (Fin L) ι) :
-    0 < Nat.ofDigits L ((lineOptions l).map optionMask) := by
+    0 < Nat.ofDigits L ((q7 l).map q8) := by
   by_contra h
-  have hz : Nat.ofDigits L ((lineOptions l).map optionMask) = 0 := by omega
+  have hz : Nat.ofDigits L ((q7 l).map q8) = 0 := by omega
   rcases l.proper with ⟨i, hi⟩
-  have hmemOpt : (none : Option (Fin L)) ∈ lineOptions l := by
-    unfold lineOptions
+  have hmemOpt : (none : Option (Fin L)) ∈ q7 l := by
+    unfold q7
     simp only [List.mem_ofFn]
     refine ⟨(Fintype.equivFin ι) i, ?_⟩
     simp [hi]
-  have hmemOne : 1 ∈ (lineOptions l).map optionMask := by
+  have hmemOne : 1 ∈ (q7 l).map q8 := by
     exact List.mem_map.mpr ⟨none, hmemOpt, rfl⟩
   have hallzero := Nat.digits_zero_of_eq_zero (by omega : L ≠ 0) hz 1 hmemOne
   omega
 
-private theorem encode_line_affine {ι : Type*} [Fintype ι] {L : ℕ}
+private theorem q12 {ι : Type*} [Fintype ι] {L : ℕ}
     (hL : 1 < L) (l : Line (Fin L) ι) (r : Fin L) :
     let zero : Fin L := ⟨0, by omega⟩
-    encodeWord L (l r) =
-      encodeWord L (l zero) + (r : ℕ) *
-        Nat.ofDigits L ((lineOptions l).map optionMask) := by
+    q5 L (l r) =
+      q5 L (l zero) + (r : ℕ) *
+        Nat.ofDigits L ((q7 l).map q8) := by
   let zero : Fin L := ⟨0, by omega⟩
-  change encodeWord L (l r) = encodeWord L (l zero) + _
+  change q5 L (l r) = q5 L (l zero) + _
   let opts : List (Option (Fin L)) :=
     List.ofFn (fun j : Fin (Fintype.card ι) =>
       l.idxFun ((Fintype.equivFin ι).symm j))
@@ -149,21 +149,21 @@ private theorem encode_line_affine {ι : Type*} [Fintype ι] {L : ℕ}
   have hzList :
       List.ofFn (fun j : Fin (Fintype.card ι) =>
         ((l zero) ((Fintype.equivFin ι).symm j) : ℕ)) =
-        opts.map optionBase := by
+        opts.map q9 := by
     rw [List.map_ofFn, List.ofFn_inj]
     funext j
     simp only [Function.comp_apply, Line.coe_apply]
     cases l.idxFun ((Fintype.equivFin ι).symm j) <;>
-      simp [optionBase, zero]
-  unfold encodeWord lineOptions
+      simp [q9, zero]
+  unfold q5 q7
   rw [hrList, hzList]
-  exact ofDigits_option_line r opts
+  exact q10 r opts
 
 /-- A finite van der Waerden theorem obtained from Hales--Jewett: for every
 number of colors and every requested length at least two, one finite initial
 interval already forces a monochromatic arithmetic progression of that
 length. -/
-theorem finite_van_der_waerden (K L : ℕ) (hL : 1 < L) :
+theorem q13 (K L : ℕ) (hL : 1 < L) :
     ∃ N : ℕ, 0 < N ∧ ∀ color : ℕ → Fin K,
       ∃ b d : ℕ, 0 < d ∧ b + (L - 1) * d < N ∧
         ∀ r : Fin L, color (b + (r : ℕ) * d) = color b := by
@@ -176,34 +176,34 @@ theorem finite_van_der_waerden (K L : ℕ) (hL : 1 < L) :
     positivity
   refine ⟨N, hN, ?_⟩
   intro color
-  let C : (ι → Fin L) → Fin K := fun x => color (encodeWord L x)
+  let C : (ι → Fin L) → Fin K := fun x => color (q5 L x)
   rcases hmono C with ⟨l, k, hk⟩
   let zero : Fin L := ⟨0, by omega⟩
   let last : Fin L := ⟨L - 1, by omega⟩
-  let b := encodeWord L (l zero)
-  let d := Nat.ofDigits L ((lineOptions l).map optionMask)
-  have hd : 0 < d := line_step_pos hL l
+  let b := q5 L (l zero)
+  let d := Nat.ofDigits L ((q7 l).map q8)
+  have hd : 0 < d := q11 hL l
   have hlast : b + (L - 1) * d < N := by
-    have hcode := encodeWord_lt hL (l last)
+    have hcode := q6 hL (l last)
     have hval : (last : ℕ) = L - 1 := rfl
-    rw [encode_line_affine hL l last, hval] at hcode
+    rw [q12 hL l last, hval] at hcode
     exact hcode
   refine ⟨b, d, hd, hlast, ?_⟩
   intro r
   dsimp [b, d]
-  rw [← encode_line_affine hL l r]
+  rw [← q12 hL l r]
   change C (l r) = C (l zero)
   exact (hk r).trans (hk zero).symm
 
 /-- Evaluation of a three-dimensional exponent vector. -/
-def eval3 (a b c i j k : ℕ) : ℕ := a ^ i * b ^ j * c ^ k
+def q14 (a b c i j k : ℕ) : ℕ := a ^ i * b ^ j * c ^ k
 
 /-- For pairwise-coprime bases greater than one, divisibility of monomials is
 exactly coordinatewise comparison of their exponent vectors. -/
-theorem eval3_dvd_iff {a b c i j k i' j' k' : ℕ}
+theorem q15 {a b c i j k i' j' k' : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c) :
-    eval3 a b c i j k ∣ eval3 a b c i' j' k' ↔
+    q14 a b c i j k ∣ q14 a b c i' j' k' ↔
       i ≤ i' ∧ j ≤ j' ∧ k ≤ k' := by
   refine ⟨fun h => ?_, fun ⟨hi, hj, hk⟩ => Nat.mul_dvd_mul
     (Nat.mul_dvd_mul (pow_dvd_pow a hi) (pow_dvd_pow b hj)) (pow_dvd_pow c hk)⟩
@@ -211,7 +211,7 @@ theorem eval3_dvd_iff {a b c i j k i' j' k' : ℕ}
       (h : x ^ i * y ∣ x ^ i' * z) : i ≤ i' :=
     (Nat.pow_dvd_pow_iff_le_right hx).1
       ((hz.pow_left i).dvd_of_dvd_mul_right ((dvd_mul_right _ _).trans h))
-  unfold eval3 at h
+  unfold q14 at h
   exact ⟨key ha (y := b ^ j * c ^ k) ((hab.pow_right j').mul_right (hac.pow_right k'))
       (by convert h using 1 <;> ring),
     key hb (y := a ^ i * c ^ k) ((hab.symm.pow_right i').mul_right (hbc.pow_right k'))
@@ -221,55 +221,55 @@ theorem eval3_dvd_iff {a b c i j k i' j' k' : ℕ}
 
 /-- Divisibility between two monomials of the same total exponent degree forces
 the exponent triples to be identical. -/
-theorem exponents_eq_of_eval3_dvd_of_degree_eq
+theorem q16
     {a b c i j k i' j' k' : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
-    (hdiv : eval3 a b c i j k ∣ eval3 a b c i' j' k')
+    (hdiv : q14 a b c i j k ∣ q14 a b c i' j' k')
     (hdegree : i + j + k = i' + j' + k') :
     i = i' ∧ j = j' ∧ k = k' := by
-  have hcoord := (eval3_dvd_iff ha hb hc hab hac hbc).mp hdiv
+  have hcoord := (q15 ha hb hc hab hac hbc).mp hdiv
   omega
 
 /-- Distinct exponent triples on one homogeneous level evaluate to a
 pairwise-nondividing family, hence every subset of a level is a valid primitive
 family of summands. -/
-theorem not_eval3_dvd_of_same_degree
+theorem q17
     {a b c i j k i' j' k' : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
     (hdegree : i + j + k = i' + j' + k')
     (hne : ¬(i = i' ∧ j = j' ∧ k = k')) :
-    ¬eval3 a b c i j k ∣ eval3 a b c i' j' k' := by
+    ¬q14 a b c i j k ∣ q14 a b c i' j' k' := by
   intro hdiv
-  exact hne (exponents_eq_of_eval3_dvd_of_degree_eq
+  exact hne (q16
     ha hb hc hab hac hbc hdiv hdegree)
 
 /-- The `t`-th term in a residue correction gadget of length `r`. -/
-def correctionTerm (a b c r t : ℕ) : ℕ :=
+def q18 (a b c r t : ℕ) : ℕ :=
   b ^ (a.totient * t) * c ^ (a.totient * (r - 1 - t))
 
 /-- The correction gadget as a genuine set of distinct integer summands. -/
-def correctionSet (a b c r : ℕ) : Finset ℕ :=
-  (Finset.range r).image (correctionTerm a b c r)
+def q19 (a b c r : ℕ) : Finset ℕ :=
+  (Finset.range r).image (q18 a b c r)
 
 /-- Every correction term is congruent to one modulo `a`. -/
-theorem correctionTerm_modEq_one {a b c r t : ℕ}
+theorem q20 {a b c r t : ℕ}
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) :
-    correctionTerm a b c r t ≡ 1 [MOD a] := by
+    q18 a b c r t ≡ 1 [MOD a] := by
   have hb : b ^ a.totient ≡ 1 [MOD a] := Nat.ModEq.pow_totient hab.symm
   have hc : c ^ a.totient ≡ 1 [MOD a] := Nat.ModEq.pow_totient hac.symm
   have hbt := hb.pow t
   have hct := hc.pow (r - 1 - t)
-  simpa [correctionTerm, pow_mul] using hbt.mul hct
+  simpa [q18, pow_mul] using hbt.mul hct
 
 /-- Different indices in a gadget give monomials which do not divide one
 another. -/
-theorem correctionTerm_not_dvd {a b c r t u : ℕ}
+theorem q21 {a b c r t u : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
     (ht : t < r) (hu : u < r) (htu : t ≠ u) :
-    ¬correctionTerm a b c r t ∣ correctionTerm a b c r u := by
+    ¬q18 a b c r t ∣ q18 a b c r u := by
   have htot : 0 < a.totient := Nat.totient_pos.mpr (by omega)
   have ht' : t ≤ r - 1 := by omega
   have hu' : u ≤ r - 1 := by omega
@@ -283,46 +283,46 @@ theorem correctionTerm_not_dvd {a b c r t u : ℕ}
       a.totient * (r - 1 - t) = a.totient * (r - 1 - u) ∧ (0 : ℕ) = 0) := by
     intro h
     exact htu (Nat.eq_of_mul_eq_mul_left htot h.1)
-  have h := not_eval3_dvd_of_same_degree hb hc ha hbc hab.symm hac.symm hdegree hne
-  simpa [eval3, correctionTerm, mul_assoc] using h
+  have h := q17 hb hc ha hbc hab.symm hac.symm hdegree hne
+  simpa [q14, q18, mul_assoc] using h
 
 /-- The index-to-value map is injective on the gadget range. -/
-theorem correctionTerm_injOn {a b c r : ℕ}
+theorem q22 {a b c r : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c) :
-    Set.InjOn (correctionTerm a b c r) (Finset.range r : Set ℕ) := by
+    Set.InjOn (q18 a b c r) (Finset.range r : Set ℕ) := by
   intro t ht u hu heq
   by_contra htu
-  have hnot := correctionTerm_not_dvd ha hb hc hab hac hbc
+  have hnot := q21 ha hb hc hab hac hbc
     (Finset.mem_range.mp ht) (Finset.mem_range.mp hu) htu
   apply hnot
   rw [heq]
 
 /-- The correction set is a divisibility antichain. -/
-theorem correctionSet_isPrimitive {a b c r : ℕ}
+theorem q23 {a b c r : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c) :
-    IsPrimitive (correctionSet a b c r) := by
+    q1 (q19 a b c r) := by
   intro x hx y hy hxy
   rcases Finset.mem_image.mp hx with ⟨t, ht, rfl⟩
   rcases Finset.mem_image.mp hy with ⟨u, hu, rfl⟩
-  apply correctionTerm_not_dvd ha hb hc hab hac hbc
+  apply q21 ha hb hc hab hac hbc
     (Finset.mem_range.mp ht) (Finset.mem_range.mp hu)
   intro htu
   subst u
   exact hxy rfl
 
 /-- A length-`r` correction gadget has sum congruent to `r` modulo `a`. -/
-theorem correctionSet_sum_modEq {a b c r : ℕ}
+theorem q24 {a b c r : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c) :
-    (correctionSet a b c r).sum id ≡ r [MOD a] := by
-  have hinj := correctionTerm_injOn (r := r) ha hb hc hab hac hbc
-  rw [correctionSet, Finset.sum_image hinj]
+    (q19 a b c r).sum id ≡ r [MOD a] := by
+  have hinj := q22 (r := r) ha hb hc hab hac hbc
+  rw [q19, Finset.sum_image hinj]
   have hsum :
-      (Finset.range r).sum (correctionTerm a b c r) ≡
+      (Finset.range r).sum (q18 a b c r) ≡
       (Finset.range r).sum (fun _t => 1) [MOD a] :=
-    Nat.ModEq.sum (fun t ht => correctionTerm_modEq_one hab hac)
+    Nat.ModEq.sum (fun t ht => q20 hab hac)
   have hones : (Finset.range r).sum (fun _t => (1 : ℕ)) = r := by simp
   rw [hones] at hsum
   simpa only [id_eq] using hsum
@@ -330,13 +330,13 @@ theorem correctionSet_sum_modEq {a b c r : ℕ}
 /-- Recursive bounded-coefficient sums with homogeneous two-base weights.
 At stage `M`, this is exactly the set of sums
 `Σ_{i=0}^M s_i A^(M-i) B^i` with `s_i<L`. -/
-def HomogeneousRadixRep (A B L : ℕ) : ℕ → ℕ → Prop
+def q25 (A B L : ℕ) : ℕ → ℕ → Prop
   | 0, n => n < L
   | M + 1, n => ∃ x s : ℕ,
-      HomogeneousRadixRep A B L M x ∧ s < L ∧
+      q25 A B L M x ∧ s < L ∧
         n = A * x + B ^ (M + 1) * s
 
-private theorem exists_interval_shift_decomposition
+private theorem q26
     {U V P K y : ℕ} (hP : 0 < P) (hK : 0 < K)
     (hUV : U ≤ V) (hwidth : P - 1 ≤ V - U)
     (hyLo : U ≤ y) (hyHi : y ≤ V + P * (K - 1)) :
@@ -379,7 +379,7 @@ private theorem exists_interval_shift_decomposition
     · dsimp [x]
       exact (Nat.sub_add_cancel hPq).symm
 
-private theorem bounded_residue_power {A B e : ℕ}
+private theorem q27 {A B e : ℕ}
     (hA : 0 < A) (hcop : Nat.Coprime A B) (n : ℕ) :
     ∃ r : ℕ, r < A ∧ (B ^ e * r) % A = n % A := by
   let f : Fin A → Fin A := fun r =>
@@ -400,21 +400,21 @@ private theorem bounded_residue_power {A B e : ℕ}
   exact ⟨r, r.isLt, congrArg Fin.val hr⟩
 
 /-- One interval-amplification step for homogeneous bounded radix sums. -/
-theorem homogeneousRadixRep_interval_step
+theorem q28
     {A B L M U V K : ℕ}
     (hA : 0 < A) (hB : 0 < B) (hcop : Nat.Coprime A B)
     (hK : 0 < K) (hL : L = A * K)
     (hUV : U ≤ V)
     (hwidth : B ^ (M + 1) - 1 ≤ V - U)
-    (hrep : ∀ n, U ≤ n → n ≤ V → HomogeneousRadixRep A B L M n) :
+    (hrep : ∀ n, U ≤ n → n ≤ V → q25 A B L M n) :
     ∀ n,
       A * U + B ^ (M + 1) * (A - 1) ≤ n →
       n ≤ A * (V + B ^ (M + 1) * (K - 1)) →
-      HomogeneousRadixRep A B L (M + 1) n := by
+      q25 A B L (M + 1) n := by
   intro n hnLo hnHi
   let P := B ^ (M + 1)
   have hP : 0 < P := pow_pos hB _
-  rcases bounded_residue_power (e := M + 1) hA hcop n with ⟨r, hrA, hrmod⟩
+  rcases q27 (e := M + 1) hA hcop n with ⟨r, hrA, hrmod⟩
   let z := P * r
   have hzle : z ≤ P * (A - 1) := by
     dsimp [z]
@@ -447,7 +447,7 @@ theorem homogeneousRadixRep_interval_step
     rw [hAy]
     dsimp [z, P] at hnHi ⊢
     omega
-  rcases exists_interval_shift_decomposition hP hK hUV
+  rcases q26 hP hK hUV
       (by simpa [P] using hwidth) hyLo hyHi with
     ⟨x, q, hxLo, hxHi, hqK, hy⟩
   let s := A * q + r
@@ -463,12 +463,12 @@ theorem homogeneousRadixRep_interval_step
 
 /-- Choosing `L=4AB` gives a robust interval whose width grows at least like
 `B^(M+1)` at every homogeneous-radix stage. -/
-theorem homogeneousRadixRep_large_interval
+theorem q29
     {A B : ℕ} (hA : 0 < A) (hB : 0 < B) (hcop : Nat.Coprime A B) :
     let L := 4 * A * B
     ∀ M : ℕ, ∃ U V : ℕ,
       U ≤ V ∧ 2 * A * B ^ (M + 1) ≤ V - U ∧
-      ∀ n, U ≤ n → n ≤ V → HomogeneousRadixRep A B L M n := by
+      ∀ n, U ≤ n → n ≤ V → q25 A B L M n := by
   dsimp only
   let L := 4 * A * B
   intro M
@@ -482,7 +482,7 @@ theorem homogeneousRadixRep_large_interval
         have hh : 2 * (A * B) ≤ 4 * (A * B) - 1 := by omega
         simpa [Nat.mul_assoc] using hh
       · intro n _hn0 hn
-        simp only [HomogeneousRadixRep]
+        simp only [q25]
         dsimp [L] at hn ⊢
         have hLpos : 0 < 4 * A * B := by positivity
         omega
@@ -491,7 +491,7 @@ theorem homogeneousRadixRep_large_interval
       let K := 4 * B
       let U' := A * U + B ^ (M + 1) * (A - 1)
       let V' := A * (V + B ^ (M + 1) * (K - 1))
-      have hstep := homogeneousRadixRep_interval_step hA hB hcop
+      have hstep := q28 hA hB hcop
         (K := K) (by dsimp [K]; positivity) (by dsimp [L, K]; ring)
         hUV (by
           have hcoef : 0 < 2 * A := by positivity
@@ -538,7 +538,7 @@ theorem homogeneousRadixRep_large_interval
       · intro n hnLo hnHi
         exact hstep n hnLo hnHi
 
-private theorem exists_eventual_pow_period (x d : ℕ) (hd : 0 < d) :
+private theorem q30 (x d : ℕ) (hd : 0 < d) :
     ∃ P T : ℕ, 0 < T ∧ ∀ m n, P ≤ n → x ^ (n + m * T) ≡ x ^ n [MOD d] := by
   obtain ⟨u, v, huv, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt
     (fun i : Fin (d + 1) => (⟨x ^ (i : ℕ) % d, Nat.mod_lt _ hd⟩ : Fin d)) (by simp)
@@ -559,14 +559,14 @@ private theorem exists_eventual_pow_period (x d : ℕ) (hd : 0 < d) :
 
 /-- Three arbitrary bases have a common positive eventual exponent period
 modulo every positive modulus. No coprimality with the modulus is needed. -/
-theorem exists_common_pow_period (a b c d : ℕ) (hd : 0 < d) :
+theorem q31 (a b c d : ℕ) (hd : 0 < d) :
     ∃ P T : ℕ, 0 < P ∧ 0 < T ∧
       (∀ m n, P ≤ n → a ^ (n + m * T) ≡ a ^ n [MOD d]) ∧
       (∀ m n, P ≤ n → b ^ (n + m * T) ≡ b ^ n [MOD d]) ∧
       (∀ m n, P ≤ n → c ^ (n + m * T) ≡ c ^ n [MOD d]) := by
-  obtain ⟨Pa, Ta, hTa, ha⟩ := exists_eventual_pow_period a d hd
-  obtain ⟨Pb, Tb, hTb, hb⟩ := exists_eventual_pow_period b d hd
-  obtain ⟨Pc, Tc, hTc, hc⟩ := exists_eventual_pow_period c d hd
+  obtain ⟨Pa, Ta, hTa, ha⟩ := q30 a d hd
+  obtain ⟨Pb, Tb, hTb, hb⟩ := q30 b d hd
+  obtain ⟨Pc, Tc, hTc, hc⟩ := q30 c d hd
   refine ⟨Pa + Pb + Pc + 1, Ta * Tb * Tc, by omega, by positivity, fun m n hn => ?_,
     fun m n hn => ?_, fun m n hn => ?_⟩
   · rw [show m * (Ta * Tb * Tc) = m * Tb * Tc * Ta by ring]; exact ha _ n (by omega)
@@ -575,7 +575,7 @@ theorem exists_common_pow_period (a b c d : ℕ) (hd : 0 < d) :
 
 /-- An integer Bezout combination gives bounded nonnegative coefficients
 realizing every residue modulo a positive modulus. -/
-theorem bounded_residue_combo_of_int_bezout {g₁ g₂ g₃ d : ℕ} (hd : 0 < d)
+theorem q32 {g₁ g₂ g₃ d : ℕ} (hd : 0 < d)
     {u v w : ℤ}
     (hbez : u * (g₁ : ℤ) + v * (g₂ : ℤ) + w * (g₃ : ℤ) = 1)
     (r : ℕ) :
@@ -602,7 +602,7 @@ theorem bounded_residue_combo_of_int_bezout {g₁ g₂ g₃ d : ℕ} (hd : 0 < d
       (r : ZMod d) * (u * g₁ + v * g₂ + w * g₃) := by ring
     _ = r := by rw [hbezZ]; simp
 
-private theorem periodic_split_modEq {x y d P T R D t count : ℕ}
+private theorem q33 {x y d P T R D t count : ℕ}
     (hPR : P ≤ R) (hmargin : P + count * T ≤ D - R)
     (hx : ∀ m n, P ≤ n → x ^ (n + m * T) ≡ x ^ n [MOD d])
     (hy : ∀ m n, P ≤ n → y ^ (n + m * T) ≡ y ^ n [MOD d])
@@ -615,7 +615,7 @@ private theorem periodic_split_modEq {x y d P T R D t count : ℕ}
 
 /-- Asymmetric opposite-face products still have gcd one, with an explicit
 integer Bezout identity. -/
-theorem asymmetric_face_products_int_bezout {a b c R S : ℕ}
+theorem q34 {a b c R S : ℕ}
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c) :
     ∃ u v w : ℤ,
       u * ((b ^ R * c ^ S : ℕ) : ℤ) +
@@ -651,19 +651,19 @@ theorem asymmetric_face_products_int_bezout {a b c R S : ℕ}
 /-- On every sufficiently high exact homogeneous degree, every residue has a
 primitive face-supported correction. For ordered bases `a≤c<b`, all correction
 sums are bounded by one constant times `c^D`. -/
-theorem exact_degree_bounded_face_corrections {a b c d : ℕ}
+theorem q35 {a b c d : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hacOrder : a ≤ c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
     (hd : 0 < d) :
     ∃ C D₀ : ℕ, 0 < C ∧ ∀ D : ℕ, D₀ ≤ D → ∀ r : ℕ,
       ∃ s : Finset ℕ,
-        (∀ z ∈ s, z ∈ Smooth3 a b c) ∧
+        (∀ z ∈ s, z ∈ q0 a b c) ∧
         (∀ z ∈ s, ∃ i j k : ℕ,
-          i + j + k = D ∧ z = eval3 a b c i j k ∧
+          i + j + k = D ∧ z = q14 a b c i j k ∧
           (i = 0 ∨ j = 0 ∨ k = 0)) ∧
-        IsPrimitive s ∧ s.sum id ≡ r [MOD d] ∧ s.sum id ≤ C * c ^ D := by
-  obtain ⟨P, T, hP, hT, hpa, hpb, hpc⟩ := exists_common_pow_period a b c d hd
+        q1 s ∧ s.sum id ≡ r [MOD d] ∧ s.sum id ≤ C * c ^ D := by
+  obtain ⟨P, T, hP, hT, hpa, hpb, hpc⟩ := q31 a b c d hd
   let R := P + d * T
   let E := R + d * T
   let C := 3 * d * b ^ E
@@ -675,17 +675,17 @@ theorem exact_degree_bounded_face_corrections {a b c d : ℕ}
     dsimp [D₀] at hD
     omega
   let S := D - R
-  obtain ⟨u, v, w, hbez⟩ := asymmetric_face_products_int_bezout
+  obtain ⟨u, v, w, hbez⟩ := q34
     (R := R) (S := S) hab hac hbc
   obtain ⟨ni, nj, nk, hni, hnj, hnk, hcombo⟩ :=
-    bounded_residue_combo_of_int_bezout hd hbez r
+    q32 hd hbez r
   let I := Fin ni ⊕ (Fin nj ⊕ Fin nk)
   let expo : I → ℕ × ℕ × ℕ := fun z => match z with
     | Sum.inl t => (0, R + (t : ℕ) * T, D - R - (t : ℕ) * T)
     | Sum.inr (Sum.inl t) => (R + (t : ℕ) * T, 0, D - R - (t : ℕ) * T)
     | Sum.inr (Sum.inr t) => (D - R - (t : ℕ) * T, R + (t : ℕ) * T, 0)
   let term : I → ℕ := fun z =>
-    eval3 a b c (expo z).1 (expo z).2.1 (expo z).2.2
+    q14 a b c (expo z).1 (expo z).2.1 (expo z).2.2
   let tagBase : I → ℕ := fun z => match z with
     | Sum.inl _ => b ^ R * c ^ S
     | Sum.inr (Sum.inl _) => a ^ R * c ^ S
@@ -722,16 +722,16 @@ theorem exact_degree_bounded_face_corrections {a b c d : ℕ}
         have ht := Nat.mul_le_mul_right T (Nat.le_of_lt hz)
         omega
   have heval_inj : Function.Injective (fun p : ℕ × ℕ × ℕ =>
-      eval3 a b c p.1 p.2.1 p.2.2) := by
+      q14 a b c p.1 p.2.1 p.2.2) := by
     intro p q hpq
-    change eval3 a b c p.1 p.2.1 p.2.2 =
-      eval3 a b c q.1 q.2.1 q.2.2 at hpq
-    have h1 : eval3 a b c p.1 p.2.1 p.2.2 ∣
-        eval3 a b c q.1 q.2.1 q.2.2 := by rw [hpq]
-    have h2 : eval3 a b c q.1 q.2.1 q.2.2 ∣
-        eval3 a b c p.1 p.2.1 p.2.2 := by rw [hpq]
-    have hle := (eval3_dvd_iff ha hb hc hab hac hbc).mp h1
-    have hge := (eval3_dvd_iff ha hb hc hab hac hbc).mp h2
+    change q14 a b c p.1 p.2.1 p.2.2 =
+      q14 a b c q.1 q.2.1 q.2.2 at hpq
+    have h1 : q14 a b c p.1 p.2.1 p.2.2 ∣
+        q14 a b c q.1 q.2.1 q.2.2 := by rw [hpq]
+    have h2 : q14 a b c q.1 q.2.1 q.2.2 ∣
+        q14 a b c p.1 p.2.1 p.2.2 := by rw [hpq]
+    have hle := (q15 ha hb hc hab hac hbc).mp h1
+    have hge := (q15 ha hb hc hab hac hbc).mp h2
     apply Prod.ext
     · omega
     · apply Prod.ext <;> omega
@@ -811,7 +811,7 @@ theorem exact_degree_bounded_face_corrections {a b c d : ℕ}
     rcases Finset.mem_image.mp hx with ⟨ix, _hix, rfl⟩
     rcases Finset.mem_image.mp hy with ⟨iy, _hiy, rfl⟩
     apply hxy
-    have he := exponents_eq_of_eval3_dvd_of_degree_eq ha hb hc hab hac hbc hdvd
+    have he := q16 ha hb hc hab hac hbc hdvd
       ((hexpo_degree ix).trans (hexpo_degree iy).symm)
     unfold term
     rw [he.1, he.2.1, he.2.2]
@@ -820,19 +820,19 @@ theorem exact_degree_bounded_face_corrections {a b c d : ℕ}
       have hi := hindex_lt idx
       cases idx with
       | inl t =>
-        dsimp [term, expo, tagBase, S, eval3]
+        dsimp [term, expo, tagBase, S, q14]
         simp only [one_mul]
-        exact periodic_split_modEq (by dsimp [R]; omega) hmargin hpb hpc hi
+        exact q33 (by dsimp [R]; omega) hmargin hpb hpc hi
       | inr idx => cases idx with
         | inl t =>
-          dsimp [term, expo, tagBase, S, eval3]
+          dsimp [term, expo, tagBase, S, q14]
           simp only [mul_one]
-          exact periodic_split_modEq (by dsimp [R]; omega) hmargin hpa hpc hi
+          exact q33 (by dsimp [R]; omega) hmargin hpa hpc hi
         | inr t =>
-          dsimp [term, expo, tagBase, S, eval3]
+          dsimp [term, expo, tagBase, S, q14]
           simp only [mul_one]
           simpa [Nat.mul_comm] using
-            (periodic_split_modEq (by dsimp [R]; omega) hmargin hpb hpa hi)
+            (q33 (by dsimp [R]; omega) hmargin hpb hpa hi)
     have hsumImage : s.sum id = ∑ idx : I, term idx := by
       change (Finset.univ.image term).sum id = ∑ idx : I, term idx
       rw [Finset.sum_image]
@@ -872,7 +872,7 @@ theorem exact_degree_bounded_face_corrections {a b c d : ℕ}
           dsimp [E]
           have hm := Nat.mul_le_mul_right T (Nat.le_of_lt hi)
           omega
-        dsimp [term, expo, eval3]
+        dsimp [term, expo, q14]
         simp only [one_mul]
         have hbpow := Nat.pow_le_pow_right (by omega : 0 < b) hhigh
         have hcpow : c ^ (D - R - (t : ℕ) * T) ≤ c ^ D :=
@@ -884,7 +884,7 @@ theorem exact_degree_bounded_face_corrections {a b c d : ℕ}
             dsimp [E]
             have hm := Nat.mul_le_mul_right T (Nat.le_of_lt hi)
             omega
-          dsimp [term, expo, eval3]
+          dsimp [term, expo, q14]
           simp only [mul_one]
           have hapow : a ^ (R + (t : ℕ) * T) ≤ c ^ (R + (t : ℕ) * T) :=
             Nat.pow_le_pow_left hacOrder _
@@ -901,7 +901,7 @@ theorem exact_degree_bounded_face_corrections {a b c d : ℕ}
             dsimp [E]
             have hm := Nat.mul_le_mul_right T (Nat.le_of_lt hi)
             omega
-          dsimp [term, expo, eval3]
+          dsimp [term, expo, q14]
           simp only [mul_one]
           have hapow : a ^ (D - R - (t : ℕ) * T) ≤
               c ^ (D - R - (t : ℕ) * T) := Nat.pow_le_pow_left hacOrder _
@@ -920,10 +920,10 @@ theorem exact_degree_bounded_face_corrections {a b c d : ℕ}
       _ = C * c ^ D := by dsimp [C]; ring
 
 /-- Multiply every member of a finite set by a common factor. -/
-def scaleFinset (a : ℕ) (s : Finset ℕ) : Finset ℕ :=
+def q36 (a : ℕ) (s : Finset ℕ) : Finset ℕ :=
   s.image (fun x => a * x)
 
-private theorem scaleFinset_injOn {a : ℕ} (ha : 0 < a) (s : Finset ℕ) :
+private theorem q37 {a : ℕ} (ha : 0 < a) (s : Finset ℕ) :
     Set.InjOn (fun x : ℕ => a * x) (s : Set ℕ) := by
   intro x _hx y _hy hxy
   exact Nat.eq_of_mul_eq_mul_left ha hxy
@@ -932,14 +932,14 @@ private theorem scaleFinset_injOn {a : ℕ} (ha : 0 < a) (s : Finset ℕ) :
 representation may be scaled by `a` and joined to a primitive correction set,
 provided every old term is smaller than every correction term and correction
 terms are coprime to `a`. -/
-theorem isPrimitive_scaleFinset_union {a : ℕ} {s t : Finset ℕ}
+theorem q38 {a : ℕ} {s t : Finset ℕ}
     (ha : 1 < a)
     (hsPos : ∀ x ∈ s, 0 < x)
-    (hsPrimitive : IsPrimitive s)
-    (htPrimitive : IsPrimitive t)
+    (hsPrimitive : q1 s)
+    (htPrimitive : q1 t)
     (htCoprime : ∀ y ∈ t, Nat.Coprime a y)
     (hsep : ∀ x ∈ s, ∀ y ∈ t, x < y) :
-    IsPrimitive (scaleFinset a s ∪ t) := by
+    q1 (q36 a s ∪ t) := by
   intro z hz w hw hzw hdvd
   rcases Finset.mem_union.mp hz with hzs | hzt
   · rcases Finset.mem_image.mp hzs with ⟨x, hx, rfl⟩
@@ -961,9 +961,9 @@ theorem isPrimitive_scaleFinset_union {a : ℕ} {s t : Finset ℕ}
     · exact htPrimitive hzt hwt hzw hdvd
 
 /-- The scaled old set and a coprime correction set are disjoint. -/
-theorem disjoint_scaleFinset_correction {a : ℕ} {s t : Finset ℕ}
+theorem q39 {a : ℕ} {s t : Finset ℕ}
     (ha : 1 < a) (htCoprime : ∀ y ∈ t, Nat.Coprime a y) :
-    Disjoint (scaleFinset a s) t := by
+    Disjoint (q36 a s) t := by
   rw [Finset.disjoint_left]
   intro y hyScale hyT
   rcases Finset.mem_image.mp hyScale with ⟨x, _hx, rfl⟩
@@ -972,19 +972,19 @@ theorem disjoint_scaleFinset_correction {a : ℕ} {s t : Finset ℕ}
   omega
 
 /-- Exact sum formula for adjoining a correction set after scaling. -/
-theorem sum_scaleFinset_union {a : ℕ} {s t : Finset ℕ}
+theorem q40 {a : ℕ} {s t : Finset ℕ}
     (ha : 1 < a) (htCoprime : ∀ y ∈ t, Nat.Coprime a y) :
-    (scaleFinset a s ∪ t).sum id = a * s.sum id + t.sum id := by
-  rw [Finset.sum_union (disjoint_scaleFinset_correction ha htCoprime)]
+    (q36 a s ∪ t).sum id = a * s.sum id + t.sum id := by
+  rw [Finset.sum_union (q39 ha htCoprime)]
   congr 1
-  unfold scaleFinset
-  rw [Finset.sum_image (scaleFinset_injOn (by omega) s)]
+  unfold q36
+  rw [Finset.sum_image (q37 (by omega) s)]
   simpa only [id_eq] using (Finset.mul_sum s id a).symm
 
 /-- A geometric grid between `q*a^R` and `q*c^R` has a point immediately
 below any target in that interval.  The second inequality is the useful
 multiplicative lower bound on that point. -/
-theorem exists_geometric_grid_point {a c q R T : ℕ}
+theorem q41 {a c q R T : ℕ}
     (_ha : 0 < a) (hac : a < c) (_hq : 0 < q)
     (hlo : q * a ^ R ≤ T) (hhi : T ≤ q * c ^ R) :
     ∃ k : ℕ, k ≤ R ∧
@@ -1030,7 +1030,7 @@ theorem exists_geometric_grid_point {a c q R T : ℕ}
 multiplicative window around the interior ray `(b^u c^v)^M`.  The strip is
 placed beyond a prescribed `b`-exponent cutoff `H` and all its terms are strict
 interior terms after one common `abc` shift. -/
-theorem exists_long_interior_shell {a b c u v δ M H : ℕ}
+theorem q42 {a b c u v δ M H : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hacLt : a < c) (hcb : c < b)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
@@ -1046,9 +1046,9 @@ theorem exists_long_interior_shell {a b c u v δ M H : ℕ}
         0 < i ∧ 0 < j ∧ 0 < k ∧
         i + j + k = δ + G * M + 3 ∧
         u * M + H + 2 < j ∧
-        z = eval3 a b c i j k) ∧
-      (∀ z ∈ p, z ∈ Smooth3 a b c) ∧
-      IsPrimitive p ∧
+        z = q14 a b c i j k) ∧
+      (∀ z ∈ p, z ∈ q0 a b c) ∧
+      q1 p ∧
       (∀ z ∈ p, z ≤ X ∧ a * X ≤ c * z) := by
   dsimp only
   let G := u + v
@@ -1092,13 +1092,13 @@ theorem exists_long_interior_shell {a b c u v δ M H : ℕ}
       b ^ s.1 * a ^ (v * M + δ - s.1 - k) * c ^ k ≤ c ^ (v * M) ∧
       a * c ^ (v * M) ≤
         c * (b ^ s.1 * a ^ (v * M + δ - s.1 - k) * c ^ k) := by
-    exact exists_geometric_grid_point (a := a) (c := c) (q := b ^ s.1)
+    exact q41 (a := a) (c := c) (q := b ^ s.1)
       (R := v * M + δ - s.1) (T := c ^ (v * M))
       (by omega) hacLt (pow_pos (by omega) _) (hlow s.1 s.2) (hhigh s.1 s.2)
   let kval (s : JS) : ℕ := Classical.choose (hex s)
   have hkval (s : JS) := Classical.choose_spec (hex s)
   let term (s : JS) : ℕ :=
-    eval3 a b c
+    q14 a b c
       (v * M + δ - s.1 - kval s + 1)
       (u * M + s.1 + 1)
       (kval s + 1)
@@ -1106,9 +1106,9 @@ theorem exists_long_interior_shell {a b c u v δ M H : ℕ}
   have hterm_inj : Function.Injective term := by
     intro s t hst
     have hdvd : term s ∣ term t := by rw [hst]
-    have hcoord := (eval3_dvd_iff ha hb hc hab hac hbc).mp hdvd
+    have hcoord := (q15 ha hb hc hab hac hbc).mp hdvd
     have hdvd' : term t ∣ term s := by rw [hst]
-    have hcoord' := (eval3_dvd_iff ha hb hc hab hac hbc).mp hdvd'
+    have hcoord' := (q15 ha hb hc hab hac hbc).mp hdvd'
     apply Subtype.ext
     omega
   have hdegree (s : JS) :
@@ -1128,7 +1128,7 @@ theorem exists_long_interior_shell {a b c u v δ M H : ℕ}
   have hterm_value (s : JS) : term s =
       (a * b * c * b ^ (u * M)) *
         (b ^ s.1 * a ^ (v * M + δ - s.1 - kval s) * c ^ (kval s)) := by
-    dsimp [term, eval3]
+    dsimp [term, q14]
     rw [pow_succ, pow_succ, pow_succ, pow_add]
     ring
   have hX_value : X =
@@ -1160,7 +1160,7 @@ theorem exists_long_interior_shell {a b c u v δ M H : ℕ}
     rcases Finset.mem_image.mp hx with ⟨s, _hs, rfl⟩
     rcases Finset.mem_image.mp hy with ⟨t, _ht, rfl⟩
     apply hxy
-    have he := exponents_eq_of_eval3_dvd_of_degree_eq ha hb hc hab hac hbc hdvd
+    have he := q16 ha hb hc hab hac hbc hdvd
       ((hdegree s).trans (hdegree t).symm)
     simp only [term]
     rw [he.1, he.2.1, he.2.2]
@@ -1177,7 +1177,7 @@ theorem exists_long_interior_shell {a b c u v δ M H : ℕ}
       convert hmul using 1 <;> ring
 
 /-- Positive powers of coprime nontrivial natural numbers cannot coincide. -/
-theorem coprime_pow_ne_pow {b c p q : ℕ}
+theorem q43 {b c p q : ℕ}
     (hb : 1 < b) (hbc : Nat.Coprime b c) (hp : 0 < p) (_hq : 0 < q) :
     b ^ p ≠ c ^ q := by
   intro heq
@@ -1188,7 +1188,7 @@ theorem coprime_pow_ne_pow {b c p q : ℕ}
   omega
 
 /-- The logarithms of coprime nontrivial integers have irrational ratio. -/
-theorem irrational_log_ratio {b c : ℕ}
+theorem q44 {b c : ℕ}
     (hb : 1 < b) (hc : 1 < c) (hbc : Nat.Coprime b c) :
     Irrational (Real.log (b : ℝ) / Real.log (c : ℝ)) := by
   rw [Irrational]
@@ -1230,16 +1230,16 @@ theorem irrational_log_ratio {b c : ℕ}
     · exact pow_pos (show (0 : ℝ) < (c : ℝ) by exact_mod_cast (show 0 < c by omega)) p
     · exact hlogPowers
   have hpowersNat : b ^ q = c ^ p := by exact_mod_cast hpowersReal
-  exact coprime_pow_ne_pow hb hbc hqPos hpPos hpowersNat
+  exact q43 hb hbc hqPos hpPos hpowersNat
 
 /-- Integer linear combinations of the two logarithms occur in every positive
 neighborhood of zero. -/
-theorem exists_small_positive_log_combination {b c : ℕ}
+theorem q45 {b c : ℕ}
     (hb : 1 < b) (hc : 1 < c) (hbc : Nat.Coprime b c)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ m n : ℤ, 0 < m • Real.log (b : ℝ) + n • Real.log (c : ℝ) ∧
       m • Real.log (b : ℝ) + n • Real.log (c : ℝ) < ε := by
-  have hirr := irrational_log_ratio hb hc hbc
+  have hirr := q44 hb hc hbc
   have hdense : Dense (AddSubgroup.closure
       ({Real.log (b : ℝ), Real.log (c : ℝ)} : Set ℝ) : Set ℝ) :=
     (dense_addSubgroupClosure_pair_iff).mpr hirr
@@ -1249,7 +1249,7 @@ theorem exists_small_positive_log_combination {b c : ℕ}
 
 /-- There are positive powers of `b` and `c` whose logarithms differ, in
 one orientation or the other, by any prescribed positive amount. -/
-theorem exists_close_power_logs {b c : ℕ}
+theorem q46 {b c : ℕ}
     (hb : 1 < b) (hc : 1 < c) (hbc : Nat.Coprime b c)
     {ε : ℝ} (hε : 0 < ε) :
     ∃ p q : ℕ, 0 < p ∧ 0 < q ∧
@@ -1264,7 +1264,7 @@ theorem exists_close_power_logs {b c : ℕ}
   have hδε : δ ≤ ε := min_le_left _ _
   have hδb : δ ≤ Real.log (b : ℝ) := (min_le_right _ _).trans (min_le_left _ _)
   have hδc : δ ≤ Real.log (c : ℝ) := (min_le_right _ _).trans (min_le_right _ _)
-  rcases exists_small_positive_log_combination hb hc hbc hδ with
+  rcases q45 hb hc hbc hδ with
     ⟨m, n, hz0, hzδ⟩
   simp only [zsmul_eq_mul] at hz0 hzδ
   have hzε : (m : ℝ) * Real.log (b : ℝ) + (n : ℝ) * Real.log (c : ℝ) < ε :=
@@ -1326,7 +1326,7 @@ theorem exists_close_power_logs {b c : ℕ}
 /-- The multiplicative semigroup generated by two coprime nontrivial integers
 is asymptotically dense on every fixed multiplicative scale: every sufficiently
 large `x` has a semigroup point in `(x/ρ,x]`. -/
-theorem smooth2_eventually_multiplicatively_leftDense
+theorem q47
     {b c : ℕ} (hb : 1 < b) (hc : 1 < c) (hbc : Nat.Coprime b c)
     {ρ : ℝ} (hρ : 1 < ρ) :
     ∃ Y : ℝ, ∀ x : ℝ, Y ≤ x →
@@ -1338,11 +1338,11 @@ theorem smooth2_eventually_multiplicatively_leftDense
   have hcpos : (0 : ℝ) < (c : ℝ) := by exact_mod_cast (show 0 < c by omega)
   have hρpos : 0 < ρ := by linarith
   have hlogρ : 0 < Real.log ρ := Real.log_pos hρ
-  rcases exists_close_power_logs hb hc hbc hlogρ with
+  rcases q46 hb hc hbc hlogρ with
     ⟨p, q, hp, hq, hdir | hdir⟩
   · let d : ℝ := (p : ℝ) * Real.log (b : ℝ) - (q : ℝ) * Real.log (c : ℝ)
     have hd : d = (p : ℝ) * Real.log (b : ℝ) - (q : ℝ) * Real.log (c : ℝ) := rfl
-    rcases additiveSemigroup_eventually_leftDense hlc hq hd hdir.1 hdir.2 with
+    rcases q4 hlc hq hd hdir.1 hdir.2 with
       ⟨X, hX⟩
     refine ⟨Real.exp X, ?_⟩
     intro x hx
@@ -1361,7 +1361,7 @@ theorem smooth2_eventually_multiplicatively_leftDense
         Real.exp_log hcpos, Real.exp_log hxpos] using he
   · let d : ℝ := (q : ℝ) * Real.log (c : ℝ) - (p : ℝ) * Real.log (b : ℝ)
     have hd : d = (q : ℝ) * Real.log (c : ℝ) - (p : ℝ) * Real.log (b : ℝ) := rfl
-    rcases additiveSemigroup_eventually_leftDense hlb hp hd hdir.1 hdir.2 with
+    rcases q4 hlb hp hd hdir.1 hdir.2 with
       ⟨X, hX⟩
     refine ⟨Real.exp X, ?_⟩
     intro x hx
@@ -1381,7 +1381,7 @@ theorem smooth2_eventually_multiplicatively_leftDense
 
 /-- A power of a larger natural base eventually dominates any fixed multiple
 of the corresponding power of a smaller base. -/
-theorem eventually_const_mul_pow_le_pow {x y C : ℕ} (hxy : x < y) :
+theorem q48 {x y C : ℕ} (hxy : x < y) :
     ∃ N : ℕ, ∀ n, N ≤ n → C * x ^ n ≤ y ^ n := by
   have hreal : (0 : ℝ) ≤ (x : ℝ) := by positivity
   have hlt : (x : ℝ) < (y : ℝ) := by exact_mod_cast hxy
@@ -1412,28 +1412,28 @@ theorem eventually_const_mul_pow_le_pow {x y C : ℕ} (hxy : x < y) :
 
 /-- If `a<c`, one can choose a positive exponent for which the `c` power
 beats an arbitrarily prescribed multiple of the `a` power. -/
-theorem exists_positive_pow_multiple_le {a c K : ℕ} (hac : a < c) :
+theorem q49 {a c K : ℕ} (hac : a < c) :
     ∃ v : ℕ, 0 < v ∧ K * a ^ v ≤ c ^ v := by
-  rcases eventually_const_mul_pow_le_pow (C := K) hac with ⟨N, hN⟩
+  rcases q48 (C := K) hac with ⟨N, hN⟩
   let v := max N 1
   exact ⟨v, by dsimp [v]; omega, hN v (by dsimp [v]; omega)⟩
 
 /-- Evaluation of a position-dependent digit code in ordinary radix `q`.
 The actual digit selected at position `i` may be much larger than `q`; only its
 residue will matter below. -/
-def radixEval {q n : ℕ} (digit : Fin n → Fin q → ℕ)
+def q50 {q n : ℕ} (digit : Fin n → Fin q → ℕ)
     (word : Fin n → Fin q) : ℕ :=
   ∑ i : Fin n, q ^ (i : ℕ) * digit i (word i)
 
-private theorem radixEval_succ {q n : ℕ}
+private theorem q51 {q n : ℕ}
     (digit : Fin (n + 1) → Fin q → ℕ)
     (word : Fin (n + 1) → Fin q) :
-    radixEval digit word = digit 0 (word 0) +
-      q * radixEval (fun i => digit i.succ) (fun i => word i.succ) := by
-  rw [radixEval, Fin.sum_univ_succ]
+    q50 digit word = digit 0 (word 0) +
+      q * q50 (fun i => digit i.succ) (fun i => word i.succ) := by
+  rw [q50, Fin.sum_univ_succ]
   simp only [Fin.val_zero, pow_zero, one_mul]
   congr 1
-  rw [radixEval, Finset.mul_sum]
+  rw [q50, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro i _hi
   simp only [Fin.val_succ, pow_succ]
@@ -1442,10 +1442,10 @@ private theorem radixEval_succ {q n : ℕ}
 /-- If each position's actual digits have pairwise distinct residues modulo
 `q`, then radix evaluation is injective modulo `q^n`. This remains true even
 when the actual digits are large and position-dependent. -/
-theorem radixEval_mod_injective {q n : ℕ} (hq : 1 < q)
+theorem q52 {q n : ℕ} (hq : 1 < q)
     (digit : Fin n → Fin q → ℕ)
     (hdigit : ∀ i, Function.Injective (fun r => digit i r % q)) :
-    Function.Injective (fun word : Fin n → Fin q => radixEval digit word % q ^ n) := by
+    Function.Injective (fun word : Fin n → Fin q => q50 digit word % q ^ n) := by
   induction n with
   | zero =>
       intro x y _h
@@ -1453,23 +1453,23 @@ theorem radixEval_mod_injective {q n : ℕ} (hq : 1 < q)
       exact Fin.elim0 i
   | succ n ih =>
       intro x y hxy
-      have hmod : radixEval digit x ≡ radixEval digit y [MOD q ^ (n + 1)] := hxy
-      have hmodq : radixEval digit x ≡ radixEval digit y [MOD q] :=
+      have hmod : q50 digit x ≡ q50 digit y [MOD q ^ (n + 1)] := hxy
+      have hmodq : q50 digit x ≡ q50 digit y [MOD q] :=
         hmod.of_dvd (by exact dvd_pow_self q (by omega : n + 1 ≠ 0))
-      rw [radixEval_succ, radixEval_succ] at hmodq
+      rw [q51, q51] at hmodq
       have hheadResidue : digit 0 (x 0) % q = digit 0 (y 0) % q := by
         simpa [Nat.ModEq] using hmodq
       have hhead : x 0 = y 0 := hdigit 0 hheadResidue
       have htailMod :
-          radixEval (fun (i : Fin n) => digit i.succ)
+          q50 (fun (i : Fin n) => digit i.succ)
               (fun (i : Fin n) => x i.succ) ≡
-            radixEval (fun (i : Fin n) => digit i.succ)
+            q50 (fun (i : Fin n) => digit i.succ)
               (fun (i : Fin n) => y i.succ) [MOD q ^ n] := by
-        rw [radixEval_succ, radixEval_succ, hhead] at hmod
+        rw [q51, q51, hhead] at hmod
         have hcancelAdd :
-            q * radixEval (fun (i : Fin n) => digit i.succ)
+            q * q50 (fun (i : Fin n) => digit i.succ)
                 (fun (i : Fin n) => x i.succ) ≡
-              q * radixEval (fun (i : Fin n) => digit i.succ)
+              q * q50 (fun (i : Fin n) => digit i.succ)
                 (fun (i : Fin n) => y i.succ) [MOD q ^ (n + 1)] :=
           Nat.ModEq.add_left_cancel
             (Nat.ModEq.refl (digit 0 (y 0))) hmod
@@ -1487,50 +1487,50 @@ theorem radixEval_mod_injective {q n : ℕ} (hq : 1 < q)
       exact congrFun htailEq j
 
 /-- Number of edge degrees reserved for a block of `c-1` equal-residue terms. -/
-def edgeDigitDepth (c : ℕ) : ℕ := c.totient * (c - 2)
+def q53 (c : ℕ) : ℕ := c.totient * (c - 2)
 
 /-- The `t`-th reserved term on the `a,b` edge of homogeneous degree `E`.
-For `E ≥ edgeDigitDepth c` and `t<c-1`, its two exponents sum to `E`. -/
-def edgeDigitTerm (a b c E t : ℕ) : ℕ :=
-  a ^ (E - edgeDigitDepth c) * correctionTerm c a b (c - 1) t
+For `E ≥ q53 c` and `t<c-1`, its two exponents sum to `E`. -/
+def q54 (a b c E t : ℕ) : ℕ :=
+  a ^ (E - q53 c) * q18 c a b (c - 1) t
 
 /-- Nested subset digit: choose the first `r` terms of the reserved edge block. -/
-def edgeDigit (a b c E r : ℕ) : ℕ :=
-  (Finset.range r).sum (edgeDigitTerm a b c E)
+def q55 (a b c E r : ℕ) : ℕ :=
+  (Finset.range r).sum (q54 a b c E)
 
 /-- Every reserved edge term has the same unit residue modulo `c`. -/
-theorem edgeDigitTerm_modEq {a b c E t : ℕ}
+theorem q56 {a b c E t : ℕ}
     (hca : Nat.Coprime c a) (hcb : Nat.Coprime c b) :
-    edgeDigitTerm a b c E t ≡ a ^ (E - edgeDigitDepth c) [MOD c] := by
-  have h := correctionTerm_modEq_one (r := c - 1) (t := t) hca hcb
-  simpa [edgeDigitTerm] using h.mul_left (a ^ (E - edgeDigitDepth c))
+    q54 a b c E t ≡ a ^ (E - q53 c) [MOD c] := by
+  have h := q20 (r := c - 1) (t := t) hca hcb
+  simpa [q54] using h.mul_left (a ^ (E - q53 c))
 
 /-- A nested digit of length `r` is congruent to `r` times the common edge
 unit. -/
-theorem edgeDigit_modEq {a b c E r : ℕ}
+theorem q57 {a b c E r : ℕ}
     (hca : Nat.Coprime c a) (hcb : Nat.Coprime c b) :
-    edgeDigit a b c E r ≡ r * a ^ (E - edgeDigitDepth c) [MOD c] := by
+    q55 a b c E r ≡ r * a ^ (E - q53 c) [MOD c] := by
   have hsum :
-      (Finset.range r).sum (edgeDigitTerm a b c E) ≡
+      (Finset.range r).sum (q54 a b c E) ≡
         (Finset.range r).sum
-          (fun _t => a ^ (E - edgeDigitDepth c)) [MOD c] :=
-    Nat.ModEq.sum (fun t _ht => edgeDigitTerm_modEq hca hcb)
-  simpa [edgeDigit] using hsum
+          (fun _t => a ^ (E - q53 c)) [MOD c] :=
+    Nat.ModEq.sum (fun t _ht => q56 hca hcb)
+  simpa [q55] using hsum
 
 /-- The `c` nested edge digits have pairwise distinct residues modulo `c`.
 Thus they can serve as one position of the radix code in F-018. -/
-theorem edgeDigit_residue_injective {a b c E : ℕ} (_hc : 1 < c)
+theorem q58 {a b c E : ℕ} (_hc : 1 < c)
     (hca : Nat.Coprime c a) (hcb : Nat.Coprime c b) :
-    Function.Injective (fun r : Fin c => edgeDigit a b c E r % c) := by
+    Function.Injective (fun r : Fin c => q55 a b c E r % c) := by
   intro r s hrs
-  have hrsMod : edgeDigit a b c E r ≡ edgeDigit a b c E s [MOD c] := hrs
-  have hr := edgeDigit_modEq (E := E) (r := (r : ℕ)) hca hcb
-  have hs := edgeDigit_modEq (E := E) (r := (s : ℕ)) hca hcb
+  have hrsMod : q55 a b c E r ≡ q55 a b c E s [MOD c] := hrs
+  have hr := q57 (E := E) (r := (r : ℕ)) hca hcb
+  have hs := q57 (E := E) (r := (s : ℕ)) hca hcb
   have hmul :
-      a ^ (E - edgeDigitDepth c) * (r : ℕ) ≡
-        a ^ (E - edgeDigitDepth c) * (s : ℕ) [MOD c] := by
+      a ^ (E - q53 c) * (r : ℕ) ≡
+        a ^ (E - q53 c) * (s : ℕ) [MOD c] := by
     simpa [Nat.mul_comm] using hr.symm.trans (hrsMod.trans hs)
-  have hcop : Nat.Coprime c (a ^ (E - edgeDigitDepth c)) :=
+  have hcop : Nat.Coprime c (a ^ (E - q53 c)) :=
     hca.pow_right _
   have hrs' : (r : ℕ) ≡ (s : ℕ) [MOD c] :=
     Nat.ModEq.cancel_left_of_coprime hcop hmul
@@ -1538,9 +1538,9 @@ theorem edgeDigit_residue_injective {a b c E : ℕ} (_hc : 1 < c)
   exact Nat.ModEq.eq_of_lt_of_lt hrs' r.isLt s.isLt
 
 /-- The reserved edge term really lies on homogeneous degree `E`. -/
-theorem edgeDigitTerm_exponent_sum {c E t : ℕ}
-    (hE : edgeDigitDepth c ≤ E) (ht : t < c - 1) :
-    (E - edgeDigitDepth c + c.totient * t) +
+theorem q59 {c E t : ℕ}
+    (hE : q53 c ≤ E) (ht : t < c - 1) :
+    (E - q53 c + c.totient * t) +
         c.totient * (c - 1 - 1 - t) = E := by
   have ht' : t ≤ c - 2 := by omega
   have hsplit : t + (c - 2 - t) = c - 2 := by omega
@@ -1548,71 +1548,71 @@ theorem edgeDigitTerm_exponent_sum {c E t : ℕ}
       c.totient * (c - 2) := by
     rw [← Nat.mul_add, hsplit]
   have hcsub : c - 1 - 1 - t = c - 2 - t := by omega
-  simp only [edgeDigitDepth] at hE ⊢
+  simp only [q53] at hE ⊢
   rw [hcsub, add_assoc, hmul]
   exact Nat.sub_add_cancel hE
 
 /-- Degree of the `a,b` edge paired with c-adic position `i`. -/
-def edgeCodeDegree (c n : ℕ) (i : Fin n) : ℕ :=
-  edgeDigitDepth c + (n - 1 - (i : ℕ))
+def q60 (c n : ℕ) (i : Fin n) : ℕ :=
+  q53 c + (n - 1 - (i : ℕ))
 
 /-- Numeric evaluation of the nested edge choices in `n` consecutive c-adic
 layers of one homogeneous level. -/
-def edgeCodeEval (a b c n : ℕ) (word : Fin n → Fin c) : ℕ :=
-  radixEval (fun i r =>
-    edgeDigit a b c (edgeCodeDegree c n i) (r : ℕ)) word
+def q61 (a b c n : ℕ) (word : Fin n → Fin c) : ℕ :=
+  q50 (fun i r =>
+    q55 a b c (q60 c n i) (r : ℕ)) word
 
 /-- The `c^n` edge-choice words give pairwise distinct residues modulo `c^n`.
 This is the promised complete-residue subsystem inside consecutive layers of a
 homogeneous level. -/
-theorem edgeCodeEval_mod_injective {a b c n : ℕ} (hc : 1 < c)
+theorem q62 {a b c n : ℕ} (hc : 1 < c)
     (hca : Nat.Coprime c a) (hcb : Nat.Coprime c b) :
     Function.Injective
-      (fun word : Fin n → Fin c => edgeCodeEval a b c n word % c ^ n) := by
-  unfold edgeCodeEval
-  apply radixEval_mod_injective hc
+      (fun word : Fin n → Fin c => q61 a b c n word % c ^ n) := by
+  unfold q61
+  apply q52 hc
   intro i
-  exact edgeDigit_residue_injective hc hca hcb
+  exact q58 hc hca hcb
 
 /-- Every term used at c-adic position `i` has total three-variable exponent
-`edgeDigitDepth c + n - 1`, independent of `i` and of the nested-digit index. -/
-theorem edgeCodeTerm_total_degree {c n : ℕ} (i : Fin n) {t : ℕ}
+`q53 c + n - 1`, independent of `i` and of the nested-digit index. -/
+theorem q63 {c n : ℕ} (i : Fin n) {t : ℕ}
     (ht : t < c - 1) :
-    ((edgeCodeDegree c n i - edgeDigitDepth c + c.totient * t) +
+    ((q60 c n i - q53 c + c.totient * t) +
       c.totient * (c - 1 - 1 - t)) + (i : ℕ) =
-      edgeDigitDepth c + n - 1 := by
+      q53 c + n - 1 := by
   have hi : (i : ℕ) ≤ n - 1 := by omega
-  have hE : edgeDigitDepth c ≤ edgeCodeDegree c n i := by
-    simp [edgeCodeDegree]
-  rw [edgeDigitTerm_exponent_sum hE ht]
-  simp only [edgeCodeDegree]
+  have hE : q53 c ≤ q60 c n i := by
+    simp [q60]
+  rw [q59 hE ht]
+  simp only [q60]
   omega
 
 /-- Total value of the fixed `c-1`-term edge block before translating it to a
 larger homogeneous degree. -/
-def edgeDigitMass (a b c : ℕ) : ℕ :=
-  (Finset.range (c - 1)).sum (correctionTerm c a b (c - 1))
+def q64 (a b c : ℕ) : ℕ :=
+  (Finset.range (c - 1)).sum (q18 c a b (c - 1))
 
 /-- Every nested digit is bounded by the translated mass of the full reserved
 edge block. -/
-theorem edgeDigit_le_mass {a b c E r : ℕ} (hr : r ≤ c - 1) :
-    edgeDigit a b c E r ≤
-      a ^ (E - edgeDigitDepth c) * edgeDigitMass a b c := by
+theorem q65 {a b c E r : ℕ} (hr : r ≤ c - 1) :
+    q55 a b c E r ≤
+      a ^ (E - q53 c) * q64 a b c := by
   have hsub : Finset.range r ⊆ Finset.range (c - 1) := by
     intro t ht
     simp only [Finset.mem_range] at ht ⊢
     omega
-  have hsum := Finset.sum_le_sum_of_subset (f := correctionTerm c a b (c - 1)) hsub
-  rw [edgeDigit, edgeDigitMass]
+  have hsum := Finset.sum_le_sum_of_subset (f := q18 c a b (c - 1)) hsub
+  rw [q55, q64]
   calc
-    (Finset.range r).sum (edgeDigitTerm a b c E) =
-        a ^ (E - edgeDigitDepth c) *
-          (Finset.range r).sum (correctionTerm c a b (c - 1)) := by
+    (Finset.range r).sum (q54 a b c E) =
+        a ^ (E - q53 c) *
+          (Finset.range r).sum (q18 c a b (c - 1)) := by
       rw [Finset.mul_sum]
       rfl
     _ ≤ _ := Nat.mul_le_mul_left _ hsum
 
-private theorem geom_edge_sum_le_pow {a c n : ℕ} (hac : a < c) :
+private theorem q66 {a c n : ℕ} (hac : a < c) :
     (Finset.range n).sum (fun i => c ^ i * a ^ (n - 1 - i)) ≤ c ^ n := by
   let S := (Finset.range n).sum (fun i => c ^ i * a ^ (n - 1 - i))
   have hgeom : S * (c - a) = c ^ n - a ^ n := by
@@ -1627,91 +1627,91 @@ private theorem geom_edge_sum_le_pow {a c n : ℕ} (hac : a < c) :
 /-- Uniform carry bound for the homogeneous edge radix code. Although it has
 `c^n` different residue words, every evaluation is at most a fixed block mass
 times `c^n`. -/
-theorem edgeCodeEval_le_mass_mul_pow {a b c n : ℕ} (hac : a < c)
+theorem q67 {a b c n : ℕ} (hac : a < c)
     (word : Fin n → Fin c) :
-    edgeCodeEval a b c n word ≤ edgeDigitMass a b c * c ^ n := by
-  rw [edgeCodeEval, radixEval]
+    q61 a b c n word ≤ q64 a b c * c ^ n := by
+  rw [q61, q50]
   calc
     (∑ i : Fin n, c ^ (i : ℕ) *
-        edgeDigit a b c (edgeCodeDegree c n i) (word i : ℕ))
+        q55 a b c (q60 c n i) (word i : ℕ))
         ≤ ∑ i : Fin n, c ^ (i : ℕ) *
-          (a ^ (n - 1 - (i : ℕ)) * edgeDigitMass a b c) := by
+          (a ^ (n - 1 - (i : ℕ)) * q64 a b c) := by
             apply Finset.sum_le_sum
             intro i _hi
             apply Nat.mul_le_mul_left
             have hr : (word i : ℕ) ≤ c - 1 := by omega
-            have h := edgeDigit_le_mass
-              (a := a) (b := b) (c := c) (E := edgeCodeDegree c n i) hr
-            have hdeg : edgeCodeDegree c n i - edgeDigitDepth c =
+            have h := q65
+              (a := a) (b := b) (c := c) (E := q60 c n i) hr
+            have hdeg : q60 c n i - q53 c =
                 n - 1 - (i : ℕ) := by
-              simp [edgeCodeDegree]
+              simp [q60]
             simpa [hdeg] using h
-    _ = edgeDigitMass a b c *
+    _ = q64 a b c *
         (∑ i : Fin n, c ^ (i : ℕ) * a ^ (n - 1 - (i : ℕ))) := by
           rw [Finset.mul_sum]
           apply Finset.sum_congr rfl
           intro i _hi
           ac_rfl
-    _ = edgeDigitMass a b c *
+    _ = q64 a b c *
         (Finset.range n).sum (fun i => c ^ i * a ^ (n - 1 - i)) := by
           congr 1
           exact Fin.sum_univ_eq_sum_range
             (fun i : ℕ => c ^ i * a ^ (n - 1 - i)) n
-    _ ≤ edgeDigitMass a b c * c ^ n :=
-      Nat.mul_le_mul_left _ (geom_edge_sum_le_pow hac)
-abbrev EdgeCodeIndex (_c n : ℕ) := Fin n × ℕ
+    _ ≤ q64 a b c * c ^ n :=
+      Nat.mul_le_mul_left _ (q66 hac)
+abbrev q68 (_c n : ℕ) := Fin n × ℕ
 
 /-- Exponent evaluation attached to one reserved code position. -/
-def edgeCodeValue (a b c n : ℕ) (p : EdgeCodeIndex c n) : ℕ :=
-  eval3 a b c
-    (edgeCodeDegree c n p.1 - edgeDigitDepth c + c.totient * p.2)
+def q69 (a b c n : ℕ) (p : q68 c n) : ℕ :=
+  q14 a b c
+    (q60 c n p.1 - q53 c + c.totient * p.2)
     (c.totient * (c - 1 - 1 - p.2)) (p.1 : ℕ)
 
 /-- Positions selected by a nested-digit word. -/
-def edgeCodeIndexSet {c n : ℕ} (word : Fin n → Fin c) :
-    Finset (EdgeCodeIndex c n) :=
+def q70 {c n : ℕ} (word : Fin n → Fin c) :
+    Finset (q68 c n) :=
   ((Finset.univ : Finset (Fin n)).product (Finset.range (c - 1))).filter
     (fun p => p.2 < (word p.1 : ℕ))
 
 /-- The actual finite set of smooth integer terms selected by a code word. -/
-def edgeCodeFinset (a b c n : ℕ) (word : Fin n → Fin c) : Finset ℕ :=
-  (edgeCodeIndexSet word).image (edgeCodeValue a b c n)
+def q71 (a b c n : ℕ) (word : Fin n → Fin c) : Finset ℕ :=
+  (q70 word).image (q69 a b c n)
 
-private theorem edgeCodeValue_eq {a b c n : ℕ} (p : EdgeCodeIndex c n) :
-    edgeCodeValue a b c n p =
-      c ^ (p.1 : ℕ) * edgeDigitTerm a b c (edgeCodeDegree c n p.1) p.2 := by
-  unfold edgeCodeValue eval3 edgeDigitTerm correctionTerm
+private theorem q72 {a b c n : ℕ} (p : q68 c n) :
+    q69 a b c n p =
+      c ^ (p.1 : ℕ) * q54 a b c (q60 c n p.1) p.2 := by
+  unfold q69 q14 q54 q18
   rw [pow_add]
   have hcsub : c - 1 - 1 - p.2 = c - 2 - p.2 := by omega
   rw [hcsub]
   ac_rfl
 
-private theorem edgeCodeValue_degree {c n : ℕ} (p : EdgeCodeIndex c n)
+private theorem q73 {c n : ℕ} (p : q68 c n)
     (hp : p.2 < c - 1) :
-    (edgeCodeDegree c n p.1 - edgeDigitDepth c + c.totient * p.2) +
+    (q60 c n p.1 - q53 c + c.totient * p.2) +
       c.totient * (c - 1 - 1 - p.2) + (p.1 : ℕ) =
-        edgeDigitDepth c + n - 1 := by
-  exact edgeCodeTerm_total_degree p.1 hp
+        q53 c + n - 1 := by
+  exact q63 p.1 hp
 
-private theorem edgeCodeValue_injective {a b c n : ℕ}
+private theorem q74 {a b c n : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
-    {p q : EdgeCodeIndex c n} (hp : p.2 < c - 1) (hq : q.2 < c - 1)
-    (hpq : edgeCodeValue a b c n p = edgeCodeValue a b c n q) : p = q := by
-  have hdiv : edgeCodeValue a b c n p ∣ edgeCodeValue a b c n q := by
+    {p q : q68 c n} (hp : p.2 < c - 1) (hq : q.2 < c - 1)
+    (hpq : q69 a b c n p = q69 a b c n q) : p = q := by
+  have hdiv : q69 a b c n p ∣ q69 a b c n q := by
     rw [hpq]
-  have hexp := exponents_eq_of_eval3_dvd_of_degree_eq ha hb hc hab hac hbc hdiv
-    (edgeCodeValue_degree p hp |>.trans (edgeCodeValue_degree q hq).symm)
+  have hexp := q16 ha hb hc hab hac hbc hdiv
+    (q73 p hp |>.trans (q73 q hq).symm)
   have hp1 : p.1 = q.1 := Fin.ext hexp.2.2
   have hmul : c.totient * p.2 = c.totient * q.2 := by
-    have hdegree : edgeCodeDegree c n p.1 = edgeCodeDegree c n q.1 := by
+    have hdegree : q60 c n p.1 = q60 c n q.1 := by
       rw [hp1]
     omega
   have htot : 0 < c.totient := Nat.totient_pos.mpr (by omega)
   have hp2 : p.2 = q.2 := Nat.eq_of_mul_eq_mul_left htot hmul
   exact Prod.ext hp1 hp2
 
-private theorem sum_range_if_lt {C r : ℕ} (hr : r ≤ C) (f : ℕ → ℕ) :
+private theorem q75 {C r : ℕ} (hr : r ≤ C) (f : ℕ → ℕ) :
     (∑ t ∈ Finset.range C, if t < r then f t else 0) =
       ∑ t ∈ Finset.range r, f t := by
   calc
@@ -1733,39 +1733,39 @@ private theorem sum_range_if_lt {C r : ℕ} (hr : r ≤ C) (f : ℕ → ℕ) :
 
 /-- Summing the actual finite set gives exactly the arithmetic radix evaluation
 used in F-019. -/
-theorem edgeCodeFinset_sum {a b c n : ℕ}
+theorem q76 {a b c n : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
     (word : Fin n → Fin c) :
-    (edgeCodeFinset a b c n word).sum id = edgeCodeEval a b c n word := by
-  rw [edgeCodeFinset, Finset.sum_image]
-  · rw [edgeCodeIndexSet, Finset.sum_filter]
+    (q71 a b c n word).sum id = q61 a b c n word := by
+  rw [q71, Finset.sum_image]
+  · rw [q70, Finset.sum_filter]
     change (∑ p ∈ (Finset.univ : Finset (Fin n)).product (Finset.range (c - 1)),
-      if p.2 < (word p.1 : ℕ) then edgeCodeValue a b c n p else 0) = _
+      if p.2 < (word p.1 : ℕ) then q69 a b c n p else 0) = _
     rw [show
       (∑ p ∈ (Finset.univ : Finset (Fin n)).product (Finset.range (c - 1)),
-        if p.2 < (word p.1 : ℕ) then edgeCodeValue a b c n p else 0) =
+        if p.2 < (word p.1 : ℕ) then q69 a b c n p else 0) =
       ∑ i : Fin n, ∑ t ∈ Finset.range (c - 1),
-        if t < (word i : ℕ) then edgeCodeValue a b c n (i, t) else 0 by
+        if t < (word i : ℕ) then q69 a b c n (i, t) else 0 by
           simpa using Finset.sum_product (Finset.univ : Finset (Fin n))
             (Finset.range (c - 1))
             (fun p => if p.2 < (word p.1 : ℕ) then
-              edgeCodeValue a b c n p else 0)]
-    rw [edgeCodeEval, radixEval]
+              q69 a b c n p else 0)]
+    rw [q61, q50]
     apply Finset.sum_congr rfl
     intro i _hi
     have hr : (word i : ℕ) ≤ c - 1 := by omega
-    rw [sum_range_if_lt hr (fun t => edgeCodeValue a b c n (i, t))]
-    rw [edgeDigit]
+    rw [q75 hr (fun t => q69 a b c n (i, t))]
+    rw [q55]
     calc
-      (∑ t ∈ Finset.range (word i : ℕ), edgeCodeValue a b c n (i, t)) =
+      (∑ t ∈ Finset.range (word i : ℕ), q69 a b c n (i, t)) =
           ∑ t ∈ Finset.range (word i : ℕ),
-            c ^ (i : ℕ) * edgeDigitTerm a b c (edgeCodeDegree c n i) t := by
+            c ^ (i : ℕ) * q54 a b c (q60 c n i) t := by
               apply Finset.sum_congr rfl
               intro t _ht
-              rw [edgeCodeValue_eq (p := (i, t))]
+              rw [q72 (p := (i, t))]
       _ = c ^ (i : ℕ) * (Finset.range (word i : ℕ)).sum
-          (edgeDigitTerm a b c (edgeCodeDegree c n i)) := by
+          (q54 a b c (q60 c n i)) := by
             rw [Finset.mul_sum]
   · intro p hp q hq hpq
     have hp' : p.2 < c - 1 := by
@@ -1774,21 +1774,21 @@ theorem edgeCodeFinset_sum {a b c n : ℕ}
     have hq' : q.2 < c - 1 := by
       exact Finset.mem_range.mp
         ((Finset.mem_product.mp (Finset.mem_filter.mp hq).1).2)
-    exact edgeCodeValue_injective ha hb hc hab hac hbc hp' hq' hpq
+    exact q74 ha hb hc hab hac hbc hp' hq' hpq
 
 /-- The complete-residue edge code contains arithmetic progressions of every
 prescribed finite length.  The progression occurs among actual evaluations,
 not merely among their residues. -/
-theorem edgeCodeEval_arbitrarily_long_progressions {a b c : ℕ}
+theorem q77 {a b c : ℕ}
     (_ha : 1 < a) (_hb : 1 < b) (hc : 1 < c) (hacLt : a < c)
     (_hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
     (L : ℕ) (hL : 1 < L) :
     ∃ n B d : ℕ, 0 < d ∧
       ∃ words : Fin L → (Fin n → Fin c),
         ∀ r : Fin L,
-          edgeCodeEval a b c n (words r) = B + (r : ℕ) * d := by
-  let A := edgeDigitMass a b c
-  rcases finite_van_der_waerden (A + 1) L hL with ⟨N, hN, hvdw⟩
+          q61 a b c n (words r) = B + (r : ℕ) * d := by
+  let A := q64 a b c
+  rcases q13 (A + 1) L hL with ⟨N, hN, hvdw⟩
   rcases pow_unbounded_of_one_lt N hc with ⟨n, hnStrict⟩
   have hn : N ≤ c ^ n := hnStrict.le
   let Q := c ^ n
@@ -1796,10 +1796,10 @@ theorem edgeCodeEval_arbitrarily_long_progressions {a b c : ℕ}
     dsimp [Q]
     positivity
   let residueMap : (Fin n → Fin c) → Fin Q := fun w =>
-    ⟨edgeCodeEval a b c n w % Q, Nat.mod_lt _ hQ⟩
+    ⟨q61 a b c n w % Q, Nat.mod_lt _ hQ⟩
   have hresInj : Function.Injective residueMap := by
     intro u v huv
-    apply edgeCodeEval_mod_injective hc hac.symm hbc.symm
+    apply q62 hc hac.symm hbc.symm
     exact congrArg Fin.val huv
   have hcard : Fintype.card (Fin n → Fin c) = Fintype.card (Fin Q) := by
     simp [Q]
@@ -1809,13 +1809,13 @@ theorem edgeCodeEval_arbitrarily_long_progressions {a b c : ℕ}
   have hwordFor (r : Fin Q) : residueMap (wordFor r) = r := by
     exact Classical.choose_spec (hresBij.2 r)
   have hcarry (r : Fin Q) :
-      edgeCodeEval a b c n (wordFor r) / Q ≤ A := by
+      q61 a b c n (wordFor r) / Q ≤ A := by
     apply Nat.div_le_of_le_mul
-    have hbound := edgeCodeEval_le_mass_mul_pow (a := a) (b := b) (c := c)
+    have hbound := q67 (a := a) (b := b) (c := c)
       hacLt (wordFor r)
     simpa [A, Q, Nat.mul_comm] using hbound
   let color : ℕ → Fin (A + 1) := fun x =>
-    ⟨edgeCodeEval a b c n (wordFor ⟨x % Q, Nat.mod_lt _ hQ⟩) / Q,
+    ⟨q61 a b c n (wordFor ⟨x % Q, Nat.mod_lt _ hQ⟩) / Q,
       by have := hcarry ⟨x % Q, Nat.mod_lt _ hQ⟩; omega⟩
   rcases hvdw color with ⟨b0, d, hd, hlast, hmono⟩
   have hquery (r : Fin L) : b0 + (r : ℕ) * d < Q := by
@@ -1827,8 +1827,8 @@ theorem edgeCodeEval_arbitrarily_long_progressions {a b c : ℕ}
     wordFor ⟨b0 + (r : ℕ) * d, hquery r⟩
   let zero : Fin L := ⟨0, by omega⟩
   have hcarryEq (r : Fin L) :
-      edgeCodeEval a b c n (words r) / Q =
-        edgeCodeEval a b c n (words zero) / Q := by
+      q61 a b c n (words r) / Q =
+        q61 a b c n (words zero) / Q := by
     have hcEq : color (b0 + (r : ℕ) * d) = color b0 := hmono r
     have hbQ : b0 < Q := by
       have hz := hquery zero
@@ -1836,14 +1836,14 @@ theorem edgeCodeEval_arbitrarily_long_progressions {a b c : ℕ}
     simpa [color, words, zero, Nat.mod_eq_of_lt (hquery r),
       Nat.mod_eq_of_lt hbQ] using congrArg Fin.val hcEq
   have hresidue (r : Fin L) :
-      edgeCodeEval a b c n (words r) % Q = b0 + (r : ℕ) * d := by
+      q61 a b c n (words r) % Q = b0 + (r : ℕ) * d := by
     have hw := congrArg Fin.val (hwordFor ⟨b0 + (r : ℕ) * d, hquery r⟩)
     exact hw
-  let B := edgeCodeEval a b c n (words zero)
+  let B := q61 a b c n (words zero)
   refine ⟨n, B, d, hd, words, ?_⟩
   intro r
-  have hdecomp := Nat.mod_add_div (edgeCodeEval a b c n (words r)) Q
-  have hdecomp0 := Nat.mod_add_div (edgeCodeEval a b c n (words zero)) Q
+  have hdecomp := Nat.mod_add_div (q61 a b c n (words r)) Q
+  have hdecomp0 := Nat.mod_add_div (q61 a b c n (words zero)) Q
   rw [hresidue r, hcarryEq r] at hdecomp
   have hzero : (zero : ℕ) = 0 := rfl
   rw [hresidue zero, hzero, Nat.zero_mul, Nat.add_zero] at hdecomp0
@@ -1851,110 +1851,110 @@ theorem edgeCodeEval_arbitrarily_long_progressions {a b c : ℕ}
   omega
 
 /-- A common `b,c`-smooth scale which remains one modulo `a`. -/
-def correctionMultiplier (a b c u v : ℕ) : ℕ :=
+def q78 (a b c u v : ℕ) : ℕ :=
   b ^ (a.totient * u) * c ^ (a.totient * v)
 
 /-- A residue gadget shifted to a desired multiplicative scale. -/
-def shiftedCorrectionSet (a b c r u v : ℕ) : Finset ℕ :=
-  scaleFinset (correctionMultiplier a b c u v) (correctionSet a b c r)
+def q79 (a b c r u v : ℕ) : Finset ℕ :=
+  q36 (q78 a b c u v) (q19 a b c r)
 
-theorem correctionMultiplier_modEq_one {a b c u v : ℕ}
+theorem q80 {a b c u v : ℕ}
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) :
-    correctionMultiplier a b c u v ≡ 1 [MOD a] := by
+    q78 a b c u v ≡ 1 [MOD a] := by
   have hb : b ^ a.totient ≡ 1 [MOD a] := Nat.ModEq.pow_totient hab.symm
   have hc : c ^ a.totient ≡ 1 [MOD a] := Nat.ModEq.pow_totient hac.symm
-  simpa [correctionMultiplier, pow_mul] using (hb.pow u).mul (hc.pow v)
+  simpa [q78, pow_mul] using (hb.pow u).mul (hc.pow v)
 
-theorem correctionMultiplier_pos {a b c u v : ℕ} (hb : 1 < b) (hc : 1 < c) :
-    0 < correctionMultiplier a b c u v := by
-  simp [correctionMultiplier, pow_pos (by omega : 0 < b), pow_pos (by omega : 0 < c)]
+theorem q81 {a b c u v : ℕ} (hb : 1 < b) (hc : 1 < c) :
+    0 < q78 a b c u v := by
+  simp [q78, pow_pos (by omega : 0 < b), pow_pos (by omega : 0 < c)]
 
-private theorem correctionTerm_pos {a b c r t : ℕ} (hb : 1 < b) (hc : 1 < c) :
-    0 < correctionTerm a b c r t := by
-  simp [correctionTerm, pow_pos (by omega : 0 < b), pow_pos (by omega : 0 < c)]
+private theorem q82 {a b c r t : ℕ} (hb : 1 < b) (hc : 1 < c) :
+    0 < q18 a b c r t := by
+  simp [q18, pow_pos (by omega : 0 < b), pow_pos (by omega : 0 < c)]
 
 /-- Every shifted correction term is at least its common multiplier. -/
-theorem correctionMultiplier_le_of_mem_shifted {a b c r u v y : ℕ}
+theorem q83 {a b c r u v y : ℕ}
     (hb : 1 < b) (hc : 1 < c)
-    (hy : y ∈ shiftedCorrectionSet a b c r u v) :
-    correctionMultiplier a b c u v ≤ y := by
+    (hy : y ∈ q79 a b c r u v) :
+    q78 a b c u v ≤ y := by
   rcases Finset.mem_image.mp hy with ⟨z, hz, rfl⟩
   rcases Finset.mem_image.mp hz with ⟨t, ht, rfl⟩
-  exact Nat.le_mul_of_pos_right _ (correctionTerm_pos hb hc)
+  exact Nat.le_mul_of_pos_right _ (q82 hb hc)
 
 /-- Common scaling preserves the gadget antichain. -/
-theorem shiftedCorrectionSet_isPrimitive {a b c r u v : ℕ}
+theorem q84 {a b c r u v : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c) :
-    IsPrimitive (shiftedCorrectionSet a b c r u v) := by
+    q1 (q79 a b c r u v) := by
   intro x hx y hy hxy
   rcases Finset.mem_image.mp hx with ⟨x₀, hx₀, rfl⟩
   rcases Finset.mem_image.mp hy with ⟨y₀, hy₀, rfl⟩
   intro hdvd
-  apply (correctionSet_isPrimitive ha hb hc hab hac hbc) hx₀ hy₀
+  apply (q23 ha hb hc hab hac hbc) hx₀ hy₀
   · intro heq
     subst y₀
     exact hxy rfl
-  · exact (Nat.mul_dvd_mul_iff_left (correctionMultiplier_pos hb hc)).mp hdvd
+  · exact (Nat.mul_dvd_mul_iff_left (q81 hb hc)).mp hdvd
 
 /-- Exact shifted-gadget sum. -/
-theorem shiftedCorrectionSet_sum {a b c r u v : ℕ}
+theorem q85 {a b c r u v : ℕ}
     (_ha : 1 < a) (hb : 1 < b) (hc : 1 < c) :
-    (shiftedCorrectionSet a b c r u v).sum id =
-      correctionMultiplier a b c u v * (correctionSet a b c r).sum id := by
-  unfold shiftedCorrectionSet scaleFinset
-  have hinj : Set.InjOn (fun x : ℕ => correctionMultiplier a b c u v * x)
-      (correctionSet a b c r : Set ℕ) := by
+    (q79 a b c r u v).sum id =
+      q78 a b c u v * (q19 a b c r).sum id := by
+  unfold q79 q36
+  have hinj : Set.InjOn (fun x : ℕ => q78 a b c u v * x)
+      (q19 a b c r : Set ℕ) := by
     intro x _hx y _hy hxy
-    exact Nat.eq_of_mul_eq_mul_left (correctionMultiplier_pos hb hc) hxy
+    exact Nat.eq_of_mul_eq_mul_left (q81 hb hc) hxy
   rw [Finset.sum_image hinj]
   simpa only [id_eq] using
-    (Finset.mul_sum (correctionSet a b c r) id (correctionMultiplier a b c u v)).symm
+    (Finset.mul_sum (q19 a b c r) id (q78 a b c u v)).symm
 
 /-- Every shifted correction term is coprime to `a`. -/
-theorem shiftedCorrectionSet_coprime {a b c r u v y : ℕ}
+theorem q86 {a b c r u v y : ℕ}
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c)
-    (hy : y ∈ shiftedCorrectionSet a b c r u v) :
+    (hy : y ∈ q79 a b c r u v) :
     Nat.Coprime a y := by
   rcases Finset.mem_image.mp hy with ⟨z, hz, rfl⟩
   rcases Finset.mem_image.mp hz with ⟨t, ht, rfl⟩
-  unfold correctionMultiplier correctionTerm
+  unfold q78 q18
   exact (((hab.pow_right _).mul_right (hac.pow_right _)).mul_right
     ((hab.pow_right _).mul_right (hac.pow_right _)))
 
 /-- The shifted correction sum retains residue `r` modulo `a`. -/
-theorem shiftedCorrectionSet_sum_modEq {a b c r u v : ℕ}
+theorem q87 {a b c r u v : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c) :
-    (shiftedCorrectionSet a b c r u v).sum id ≡ r [MOD a] := by
-  rw [shiftedCorrectionSet_sum ha hb hc]
-  simpa using (correctionMultiplier_modEq_one (u := u) (v := v) hab hac).mul
-    (correctionSet_sum_modEq (r := r) ha hb hc hab hac hbc)
+    (q79 a b c r u v).sum id ≡ r [MOD a] := by
+  rw [q85 ha hb hc]
+  simpa using (q80 (u := u) (v := v) hab hac).mul
+    (q24 (r := r) ha hb hc hab hac hbc)
 
 /-- Every shifted correction term belongs to the original three-base smooth set. -/
-theorem shiftedCorrectionSet_subset_smooth3 {a b c r u v : ℕ}
-    {y : ℕ} (hy : y ∈ shiftedCorrectionSet a b c r u v) :
-    y ∈ Smooth3 a b c := by
+theorem q88 {a b c r u v : ℕ}
+    {y : ℕ} (hy : y ∈ q79 a b c r u v) :
+    y ∈ q0 a b c := by
   rcases Finset.mem_image.mp hy with ⟨z, hz, rfl⟩
   rcases Finset.mem_image.mp hz with ⟨t, ht, rfl⟩
   refine ⟨0, a.totient * u + a.totient * t,
     a.totient * v + a.totient * (r - 1 - t), ?_⟩
-  simp [correctionMultiplier, correctionTerm, pow_add, mul_assoc, mul_comm, mul_left_comm]
+  simp [q78, q18, pow_add, mul_assoc, mul_comm, mul_left_comm]
 
-private theorem smooth3_pos {a b c x : ℕ}
-    (ha : 1 < a) (hb : 1 < b) (hc : 1 < c) (hx : x ∈ Smooth3 a b c) :
+private theorem q89 {a b c x : ℕ}
+    (ha : 1 < a) (hb : 1 < b) (hc : 1 < c) (hx : x ∈ q0 a b c) :
     0 < x := by
   rcases hx with ⟨i, j, k, rfl⟩
   positivity
 
-private theorem correctionSet_sum_pos {a b c r : ℕ}
+private theorem q90 {a b c r : ℕ}
     (_hb : 1 < b) (hc : 1 < c) (hr : 0 < r) :
-    0 < (correctionSet a b c r).sum id := by
-  have hmem : correctionTerm a b c r 0 ∈ correctionSet a b c r := by
+    0 < (q19 a b c r).sum id := by
+  have hmem : q18 a b c r 0 ∈ q19 a b c r := by
     apply Finset.mem_image.mpr
     exact ⟨0, Finset.mem_range.mpr hr, rfl⟩
-  have hterm : 0 < correctionTerm a b c r 0 := by
-    unfold correctionTerm
+  have hterm : 0 < q18 a b c r 0 := by
+    unfold q18
     positivity
   exact hterm.trans_le (by
     simpa only [id_eq] using Finset.single_le_sum (fun z _hz => Nat.zero_le z) hmem)
@@ -1963,18 +1963,18 @@ private theorem correctionSet_sum_pos {a b c r : ℕ}
 in that residue reduces to a smaller target by an F-010 correction. The smaller
 target loses at most the explicit factor `a*(S+1)`, where `S` is the unshifted
 correction-gadget sum. -/
-theorem eventually_reduce_nonzero_residue
+theorem q91
     {a b c r : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
     (hr : 0 < r) :
-    let S := (correctionSet a b c r).sum id
+    let S := (q19 a b c r).sum id
     ∃ N : ℕ, ∀ n : ℕ, N ≤ n → n ≡ r [MOD a] →
       ∃ m : ℕ, m < n ∧ n ≤ a * (S + 1) * m ∧
-        (IsRepresentable (Smooth3 a b c) m → IsRepresentable (Smooth3 a b c) n) := by
+        (q2 (q0 a b c) m → q2 (q0 a b c) n) := by
   dsimp only
-  let S : ℕ := (correctionSet a b c r).sum id
-  have hS : 0 < S := correctionSet_sum_pos hb hc hr
+  let S : ℕ := (q19 a b c r).sum id
+  have hS : 0 < S := q90 hb hc hr
   have hφ : 0 < a.totient := Nat.totient_pos.mpr (by omega)
   let B₀ : ℕ := b ^ a.totient
   let C₀ : ℕ := c ^ a.totient
@@ -1986,7 +1986,7 @@ theorem eventually_reduce_nonzero_residue
     dsimp [ρ]
     rw [one_lt_div (by positivity : (0 : ℝ) < (S + 1 : ℕ))]
     exact_mod_cast (show S + 1 < S + a by omega)
-  rcases smooth2_eventually_multiplicatively_leftDense hB₀ hC₀ hBC hρ with
+  rcases q47 hB₀ hC₀ hBC hρ with
     ⟨Y, hY⟩
   rcases exists_nat_ge (Y * (S + 1 : ℕ)) with ⟨N, hN⟩
   refine ⟨N, ?_⟩
@@ -1997,9 +1997,9 @@ theorem eventually_reduce_nonzero_residue
     apply (le_div_iff₀ hden).mpr
     exact hN.trans hnCast
   rcases hY ((n : ℝ) / (S + 1 : ℕ)) hxY with ⟨u, v, hwLower, hwUpper⟩
-  let w : ℕ := correctionMultiplier a b c u v
+  let w : ℕ := q78 a b c u v
   have hwCast : (w : ℝ) = (B₀ : ℝ) ^ u * (C₀ : ℝ) ^ v := by
-    simp [w, B₀, C₀, correctionMultiplier, pow_mul]
+    simp [w, B₀, C₀, q78, pow_mul]
   have hfrac : ((n : ℝ) / (S + 1 : ℕ)) / ρ = (n : ℝ) / (S + a : ℕ) := by
     dsimp [ρ]
     field_simp
@@ -2011,17 +2011,17 @@ theorem eventually_reduce_nonzero_residue
     (le_div_iff₀ (by positivity : (0 : ℝ) < (S + 1 : ℕ))).mp hwUpper
   have hCrit : n < w * (S + a) := by exact_mod_cast hCritReal
   have hUpper : w * (S + 1) ≤ n := by exact_mod_cast hUpperReal
-  let t : Finset ℕ := shiftedCorrectionSet a b c r u v
+  let t : Finset ℕ := q79 a b c r u v
   let B : ℕ := t.sum id
   have hB : B = w * S := by
     dsimp [B, t, w, S]
-    exact shiftedCorrectionSet_sum ha hb hc
+    exact q85 ha hb hc
   have hBLe : B ≤ n := by
     rw [hB]
     nlinarith
   have hBmod : B ≡ r [MOD a] := by
     dsimp [B, t]
-    exact shiftedCorrectionSet_sum_modEq ha hb hc hab hac hbc
+    exact q87 ha hb hc hab hac hbc
   have hsubmod : n - B ≡ 0 [MOD a] := by
     simpa using hnmod.sub hBLe (le_refl r) hBmod
   have hdiv : a ∣ n - B := Nat.modEq_zero_iff_dvd.mp hsubmod
@@ -2046,7 +2046,7 @@ theorem eventually_reduce_nonzero_residue
     calc
       a * m + w * S ≤ a * m + (a * m) * S := Nat.add_le_add_left (Nat.mul_le_mul_right S hwLeAm) _
       _ = a * (S + 1) * m := by ring
-  have hwPos : 0 < w := correctionMultiplier_pos hb hc
+  have hwPos : 0 < w := q81 hb hc
   have hnPos : 0 < n := (Nat.mul_pos hwPos (by omega)).trans_le hUpper
   have hmPos : 0 < m := by
     by_contra hm0
@@ -2063,82 +2063,82 @@ theorem eventually_reduce_nonzero_residue
     exact hmLtAm.trans_le hamLe
   refine ⟨m, hmLtN, hnBound, ?_⟩
   rintro ⟨s, hsA, hsPrimitive, hsSum⟩
-  have hsPos : ∀ x ∈ s, 0 < x := fun x hx => smooth3_pos ha hb hc (hsA x hx)
-  have htPrimitive : IsPrimitive t := by
+  have hsPos : ∀ x ∈ s, 0 < x := fun x hx => q89 ha hb hc (hsA x hx)
+  have htPrimitive : q1 t := by
     dsimp [t]
-    exact shiftedCorrectionSet_isPrimitive ha hb hc hab hac hbc
+    exact q84 ha hb hc hab hac hbc
   have htCoprime : ∀ y ∈ t, Nat.Coprime a y := by
     intro y hy
-    exact shiftedCorrectionSet_coprime hab hac hy
+    exact q86 hab hac hy
   have hsep : ∀ x ∈ s, ∀ y ∈ t, x < y := by
     intro x hx y hy
     have hxLe : x ≤ m := by
       rw [← hsSum]
       simpa only [id_eq] using Finset.single_le_sum (fun z _hz => Nat.zero_le z) hx
-    have hwLe : w ≤ y := correctionMultiplier_le_of_mem_shifted hb hc hy
+    have hwLe : w ≤ y := q83 hb hc hy
     exact hxLe.trans_lt (hmLtW.trans_le hwLe)
-  refine ⟨scaleFinset a s ∪ t, ?_,
-    isPrimitive_scaleFinset_union ha hsPos hsPrimitive htPrimitive htCoprime hsep, ?_⟩
+  refine ⟨q36 a s ∪ t, ?_,
+    q38 ha hsPos hsPrimitive htPrimitive htCoprime hsep, ?_⟩
   · intro y hy
     rcases Finset.mem_union.mp hy with hyOld | hyCorr
     · rcases Finset.mem_image.mp hyOld with ⟨x, hx, rfl⟩
       rcases hsA x hx with ⟨i, j, k, rfl⟩
       refine ⟨i + 1, j, k, ?_⟩
       simp [pow_succ, mul_assoc, mul_comm]
-    · exact shiftedCorrectionSet_subset_smooth3 hyCorr
-  · rw [sum_scaleFinset_union ha htCoprime, hsSum]
+    · exact q88 hyCorr
+  · rw [q40 ha htCoprime, hsSum]
     change a * m + B = n
     exact hnEq.symm
 
-private theorem representable_scale_base {a b c m : ℕ}
+private theorem q92 {a b c m : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
-    (hrep : IsRepresentable (Smooth3 a b c) m) :
-    IsRepresentable (Smooth3 a b c) (a * m) := by
+    (hrep : q2 (q0 a b c) m) :
+    q2 (q0 a b c) (a * m) := by
   rcases hrep with ⟨s, hsA, hsPrimitive, hsSum⟩
   have hsPos : ∀ x ∈ s, 0 < x := by
     intro x hx
     rcases hsA x hx with ⟨i, j, k, rfl⟩
     positivity
-  have htPrimitive : IsPrimitive (∅ : Finset ℕ) := by simp [IsPrimitive]
+  have htPrimitive : q1 (∅ : Finset ℕ) := by simp [q1]
   have htCoprime : ∀ y ∈ (∅ : Finset ℕ), Nat.Coprime a y := by simp
   have hsep : ∀ x ∈ s, ∀ y ∈ (∅ : Finset ℕ), x < y := by simp
-  refine ⟨scaleFinset a s, ?_, ?_, ?_⟩
+  refine ⟨q36 a s, ?_, ?_, ?_⟩
   · intro y hy
     rcases Finset.mem_image.mp hy with ⟨x, hx, rfl⟩
     rcases hsA x hx with ⟨i, j, k, rfl⟩
     refine ⟨i + 1, j, k, ?_⟩
     simp [pow_succ, mul_assoc, mul_comm]
-  · simpa using isPrimitive_scaleFinset_union ha hsPos hsPrimitive
+  · simpa using q38 ha hsPos hsPrimitive
       htPrimitive htCoprime hsep
-  · have hsum := sum_scaleFinset_union (s := s) (t := ∅) ha htCoprime
+  · have hsum := q40 (s := s) (t := ∅) ha htCoprime
     simp only [Finset.union_empty, Finset.sum_empty, add_zero] at hsum
     rw [hsum, hsSum]
 
 /-- Flexible form of the finite seed gate: once the reduction constants are
 fixed, a represented block may start at any larger threshold, not only at the
 particular threshold used to define the constants. -/
-theorem flexible_finite_seed_gate
+theorem q93
     {a b c : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c) :
     ∃ N₀ C : ℕ, 0 < N₀ ∧ 1 < C ∧
       ∀ N : ℕ, N₀ ≤ N →
         ((∀ n : ℕ, N ≤ n → n ≤ C * N →
-            IsRepresentable (Smooth3 a b c) n) →
-          IsDComplete (Smooth3 a b c)) := by
+            q2 (q0 a b c) n) →
+          q3 (q0 a b c)) := by
   classical
   have hall : ∀ r : ℕ, 0 < r → ∃ Nr : ℕ,
       ∀ n : ℕ, Nr ≤ n → n ≡ r [MOD a] →
         ∃ m : ℕ, m < n ∧
-          n ≤ a * ((correctionSet a b c r).sum id + 1) * m ∧
-          (IsRepresentable (Smooth3 a b c) m →
-            IsRepresentable (Smooth3 a b c) n) := by
+          n ≤ a * ((q19 a b c r).sum id + 1) * m ∧
+          (q2 (q0 a b c) m →
+            q2 (q0 a b c) n) := by
     intro r hr
-    rcases eventually_reduce_nonzero_residue ha hb hc hab hac hbc hr with ⟨N, hN⟩
+    rcases q91 ha hb hc hab hac hbc hr with ⟨N, hN⟩
     exact ⟨N, hN⟩
   choose! Nr hNr using hall
   let N₀ : ℕ := 1 + ∑ r ∈ Finset.range a, Nr r
-  let Cr : ℕ → ℕ := fun r => a * ((correctionSet a b c r).sum id + 1)
+  let Cr : ℕ → ℕ := fun r => a * ((q19 a b c r).sum id + 1)
   let C : ℕ := a + ∑ r ∈ Finset.range a, Cr r
   have hN₀pos : 0 < N₀ := by simp [N₀]
   have hCgeA : a ≤ C := by simp [C]
@@ -2162,8 +2162,8 @@ theorem flexible_finite_seed_gate
   intro N hN₀N hseed
   have hreduce : ∀ n : ℕ, C * N < n →
       ∃ m : ℕ, N ≤ m ∧ m < n ∧
-        (IsRepresentable (Smooth3 a b c) m →
-          IsRepresentable (Smooth3 a b c) n) := by
+        (q2 (q0 a b c) m →
+          q2 (q0 a b c) n) := by
     intro n hnLarge
     let r : ℕ := n % a
     have hrlt : r < a := Nat.mod_lt n (by omega)
@@ -2185,7 +2185,7 @@ theorem flexible_finite_seed_gate
       refine ⟨m, hNm, hmLt, ?_⟩
       intro hmRep
       rw [← ham]
-      exact representable_scale_base ha hb hc hmRep
+      exact q92 ha hb hc hmRep
     · have hrpos : 0 < r := by omega
       have hNn : N ≤ n :=
         (Nat.le_mul_of_pos_left N hCpos).trans (Nat.le_of_lt hnLarge)
@@ -2208,25 +2208,25 @@ theorem flexible_finite_seed_gate
         exact hlift (ih m hmn hmN)
 
 /-- Exponent information for every actual term selected by an edge-code word. -/
-theorem edgeCodeFinset_exponent_region {a b c n : ℕ}
-    (word : Fin n → Fin c) {x : ℕ} (hx : x ∈ edgeCodeFinset a b c n word) :
-    ∃ i j k : ℕ, x = eval3 a b c i j k ∧
-      i + j + k = edgeDigitDepth c + n - 1 ∧ j ≤ edgeDigitDepth c := by
+theorem q94 {a b c n : ℕ}
+    (word : Fin n → Fin c) {x : ℕ} (hx : x ∈ q71 a b c n word) :
+    ∃ i j k : ℕ, x = q14 a b c i j k ∧
+      i + j + k = q53 c + n - 1 ∧ j ≤ q53 c := by
   rcases Finset.mem_image.mp hx with ⟨p, hp, rfl⟩
   have hpRange : p.2 < c - 1 := by
     exact Finset.mem_range.mp
       ((Finset.mem_product.mp (Finset.mem_filter.mp hp).1).2)
-  refine ⟨edgeCodeDegree c n p.1 - edgeDigitDepth c + c.totient * p.2,
+  refine ⟨q60 c n p.1 - q53 c + c.totient * p.2,
     c.totient * (c - 1 - 1 - p.2), (p.1 : ℕ), rfl,
-    edgeCodeTerm_total_degree p.1 hpRange, ?_⟩
-  simp only [edgeDigitDepth]
+    q63 p.1 hpRange, ?_⟩
+  simp only [q53]
   have hsub : c - 1 - 1 - p.2 ≤ c - 2 := by omega
   exact Nat.mul_le_mul_left c.totient hsub
 
 /-- Exact sum after scaling a finite set by a positive scalar. -/
-theorem scaleFinset_sum {q : ℕ} (hq : 0 < q) (s : Finset ℕ) :
-    (scaleFinset q s).sum id = q * s.sum id := by
-  unfold scaleFinset
+theorem q95 {q : ℕ} (hq : 0 < q) (s : Finset ℕ) :
+    (q36 q s).sum id = q * s.sum id := by
+  unfold q36
   rw [Finset.sum_image]
   · simpa only [id_eq] using (Finset.mul_sum s id q).symm
   · intro x _hx y _hy hxy
@@ -2234,21 +2234,21 @@ theorem scaleFinset_sum {q : ℕ} (hq : 0 < q) (s : Finset ℕ) :
 
 /-- All members of a finset are strict-interior monomials on one exact level,
 with a common upper bound on their `b` exponent. -/
-def IsInteriorLevelBand (a b c D J : ℕ) (s : Finset ℕ) : Prop :=
+def q96 (a b c D J : ℕ) (s : Finset ℕ) : Prop :=
   ∀ x ∈ s, ∃ i j k : ℕ,
     0 < i ∧ 0 < j ∧ 0 < k ∧ i + j + k = D ∧ j ≤ J ∧
-      x = eval3 a b c i j k
+      x = q14 a b c i j k
 
 /-- Any finite set whose members have one exact exponent degree is primitive. -/
-theorem isPrimitive_of_exact_level {a b c D : ℕ} {s : Finset ℕ}
+theorem q97 {a b c D : ℕ} {s : Finset ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
     (hs : ∀ x ∈ s, ∃ i j k : ℕ,
-      i + j + k = D ∧ x = eval3 a b c i j k) : IsPrimitive s := by
+      i + j + k = D ∧ x = q14 a b c i j k) : q1 s := by
   intro x hx y hy hxy hdvd
   rcases hs x hx with ⟨ix, jx, kx, hxdeg, rfl⟩
   rcases hs y hy with ⟨iy, jy, ky, hydeg, rfl⟩
-  apply not_eval3_dvd_of_same_degree ha hb hc hab hac hbc
+  apply q17 ha hb hc hab hac hbc
     (hxdeg.trans hydeg.symm) _ hdvd
   intro he
   apply hxy
@@ -2256,26 +2256,26 @@ theorem isPrimitive_of_exact_level {a b c D : ℕ} {s : Finset ℕ}
   rfl
 
 /-- The sum of the homogeneous weights through stage `M`. -/
-def homogeneousWeightMass (A B : ℕ) : ℕ → ℕ
+def q98 (A B : ℕ) : ℕ → ℕ
   | 0 => 1
-  | M + 1 => A * homogeneousWeightMass A B M + B ^ (M + 1)
+  | M + 1 => A * q98 A B M + B ^ (M + 1)
 
 /-- The homogeneous weight mass is bounded by one further power of the larger
 base. -/
-theorem homogeneousWeightMass_le_pow {A B M : ℕ}
+theorem q99 {A B M : ℕ}
     (hA : 0 < A) (hAB : A < B) :
-    homogeneousWeightMass A B M ≤ B ^ (M + 1) := by
+    q98 A B M ≤ B ^ (M + 1) := by
   induction M with
   | zero =>
-      simp [homogeneousWeightMass]
+      simp [q98]
       omega
   | succ M ih =>
-      rw [homogeneousWeightMass]
+      rw [q98]
       have hmul := Nat.mul_le_mul_left A ih
       have hApow : A * B ^ (M + 1) ≤ (B - 1) * B ^ (M + 1) :=
         Nat.mul_le_mul_right _ (by omega)
       calc
-        A * homogeneousWeightMass A B M + B ^ (M + 1) ≤
+        A * q98 A B M + B ^ (M + 1) ≤
             A * B ^ (M + 1) + B ^ (M + 1) := Nat.add_le_add_right hmul _
         _ ≤ (B - 1) * B ^ (M + 1) + B ^ (M + 1) :=
           Nat.add_le_add_right hApow _
@@ -2292,60 +2292,60 @@ theorem homogeneousWeightMass_le_pow {A B M : ℕ}
 
 /-- Every bounded homogeneous-radix value is at most `L` times the homogeneous
 weight mass. -/
-theorem HomogeneousRadixRep.le_mass {A B L M n : ℕ}
-    (hrep : HomogeneousRadixRep A B L M n) :
-    n ≤ L * homogeneousWeightMass A B M := by
+theorem q25.le_mass {A B L M n : ℕ}
+    (hrep : q25 A B L M n) :
+    n ≤ L * q98 A B M := by
   induction M generalizing n with
   | zero =>
-      simp only [HomogeneousRadixRep] at hrep
-      simp [homogeneousWeightMass]
+      simp only [q25] at hrep
+      simp [q98]
       omega
   | succ M ih =>
       rcases hrep with ⟨x, s, hx, hs, rfl⟩
       have hxle := ih hx
-      rw [homogeneousWeightMass]
+      rw [q98]
       calc
         A * x + B ^ (M + 1) * s ≤
-            A * (L * homogeneousWeightMass A B M) + B ^ (M + 1) * L :=
+            A * (L * q98 A B M) + B ^ (M + 1) * L :=
           Nat.add_le_add (Nat.mul_le_mul_left A hxle)
             (Nat.mul_le_mul_left _ hs.le)
-        _ = L * (A * homogeneousWeightMass A B M + B ^ (M + 1)) := by ring
+        _ = L * (A * q98 A B M + B ^ (M + 1)) := by ring
 
 /-- Scaling an interior band in the `a` direction preserves its interior
 geometry and raises its exact degree. -/
-theorem scaleInteriorBandA {a b c D J G : ℕ} {s : Finset ℕ}
-    (_ha : 0 < a) (hs : IsInteriorLevelBand a b c D J s) :
-    IsInteriorLevelBand a b c (D + G) J (scaleFinset (a ^ G) s) := by
+theorem q100 {a b c D J G : ℕ} {s : Finset ℕ}
+    (_ha : 0 < a) (hs : q96 a b c D J s) :
+    q96 a b c (D + G) J (q36 (a ^ G) s) := by
   intro x hx
   rcases Finset.mem_image.mp hx with ⟨y, hy, rfl⟩
   rcases hs y hy with ⟨i, j, k, hi, hj, hk, hdeg, hjJ, rfl⟩
   refine ⟨i + G, j, k, by omega, hj, hk, by omega, hjJ, ?_⟩
-  dsimp [eval3]
+  dsimp [q14]
   rw [pow_add]
   ring
 
 /-- A raw edge block translated by `abc*(b^u c^v)^e` is a strict-interior
 exact-level block in the corresponding `b`-exponent band. -/
-theorem translatedEdgeCode_interiorBand {a b c n u v e : ℕ}
+theorem q101 {a b c n u v e : ℕ}
     (word : Fin n → Fin c) :
-    let H := edgeDigitDepth c
+    let H := q53 c
     let δ := H + n - 1
     let q := a * b * c * (b ^ u * c ^ v) ^ e
-    IsInteriorLevelBand a b c (δ + (u + v) * e + 3)
-      (u * e + H + 1) (scaleFinset q (edgeCodeFinset a b c n word)) := by
+    q96 a b c (δ + (u + v) * e + 3)
+      (u * e + H + 1) (q36 q (q71 a b c n word)) := by
   dsimp only
-  let H := edgeDigitDepth c
+  let H := q53 c
   let δ := H + n - 1
   let q := a * b * c * (b ^ u * c ^ v) ^ e
   intro x hx
   rcases Finset.mem_image.mp hx with ⟨y, hy, rfl⟩
-  rcases edgeCodeFinset_exponent_region word hy with
+  rcases q94 word hy with
     ⟨i, j, k, rfl, hdegree, hjH⟩
   refine ⟨i + 1, j + u * e + 1, k + v * e + 1,
     by omega, by omega, by omega, ?_, by omega, ?_⟩
   · rw [Nat.add_mul]
     omega
-  · dsimp [q, eval3]
+  · dsimp [q, q14]
     simp only [mul_pow]
     rw [pow_add, pow_add, pow_add]
     ring
@@ -2354,60 +2354,60 @@ theorem translatedEdgeCode_interiorBand {a b c n u v e : ℕ}
 of translated copies of one primitive AP digit family.  All actual terms are
 strict-interior monomials on one exact degree, and the digit copies occupy
 separated `b`-exponent bands. -/
-theorem homogeneousRadixRep_realized_by_edge_AP
+theorem q102
     {a b c n L B₀ d u v M value : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
-    (huBand : edgeDigitDepth c + 1 < u)
+    (huBand : q53 c + 1 < u)
     (words : Fin L → (Fin n → Fin c))
     (hwords : ∀ r : Fin L,
-      edgeCodeEval a b c n (words r) = B₀ + (r : ℕ) * d)
-    (hrep : HomogeneousRadixRep (a ^ (u + v)) (b ^ u * c ^ v) L M value) :
-    let H := edgeDigitDepth c
+      q61 a b c n (words r) = B₀ + (r : ℕ) * d)
+    (hrep : q25 (a ^ (u + v)) (b ^ u * c ^ v) L M value) :
+    let H := q53 c
     let δ := H + n - 1
     let A := a ^ (u + v)
     let B := b ^ u * c ^ v
     let q := a * b * c
     ∃ s : Finset ℕ,
-      IsInteriorLevelBand a b c (δ + (u + v) * M + 3)
+      q96 a b c (δ + (u + v) * M + 3)
         (u * M + H + 1) s ∧
-      s.sum id = q * (B₀ * homogeneousWeightMass A B M + d * value) := by
+      s.sum id = q * (B₀ * q98 A B M + d * value) := by
   dsimp only
-  let H := edgeDigitDepth c
+  let H := q53 c
   let δ := H + n - 1
   let A := a ^ (u + v)
   let B := b ^ u * c ^ v
   let q := a * b * c
   induction M generalizing value with
   | zero =>
-      simp only [HomogeneousRadixRep] at hrep
+      simp only [q25] at hrep
       let r : Fin L := ⟨value, hrep⟩
-      let s := scaleFinset q (edgeCodeFinset a b c n (words r))
+      let s := q36 q (q71 a b c n (words r))
       refine ⟨s, ?_, ?_⟩
-      · have hbnd := translatedEdgeCode_interiorBand (a := a) (b := b) (c := c)
+      · have hbnd := q101 (a := a) (b := b) (c := c)
           (u := u) (v := v) (e := 0) (words r)
         simpa [s, H, δ, q] using hbnd
       · dsimp [s]
-        rw [scaleFinset_sum (by dsimp [q]; positivity)]
-        rw [edgeCodeFinset_sum ha hb hc hab hac hbc, hwords r]
-        simp [homogeneousWeightMass, r]
+        rw [q95 (by dsimp [q]; positivity)]
+        rw [q76 ha hb hc hab hac hbc, hwords r]
+        simp [q98, r]
         ring
   | succ M ih =>
       rcases hrep with ⟨oldValue, digit, hold, hdigit, rfl⟩
       rcases ih hold with ⟨oldSet, holdBand, holdSum⟩
       let r : Fin L := ⟨digit, hdigit⟩
-      let oldScaled := scaleFinset A oldSet
-      let newSet := scaleFinset (q * B ^ (M + 1))
-        (edgeCodeFinset a b c n (words r))
+      let oldScaled := q36 A oldSet
+      let newSet := q36 (q * B ^ (M + 1))
+        (q71 a b c n (words r))
       let s := oldScaled ∪ newSet
-      have holdScaled : IsInteriorLevelBand a b c
+      have holdScaled : q96 a b c
           (δ + (u + v) * M + 3 + (u + v))
           (u * M + H + 1) oldScaled := by
-        exact scaleInteriorBandA (by omega : 0 < a) holdBand
-      have hnewBand : IsInteriorLevelBand a b c
+        exact q100 (by omega : 0 < a) holdBand
+      have hnewBand : q96 a b c
           (δ + (u + v) * (M + 1) + 3)
           (u * (M + 1) + H + 1) newSet := by
-        have hbnd := translatedEdgeCode_interiorBand (a := a) (b := b) (c := c)
+        have hbnd := q101 (a := a) (b := b) (c := c)
           (u := u) (v := v) (e := M + 1) (words r)
         simpa [newSet, q, B, H, δ, mul_assoc] using hbnd
       have hdegreeEq : δ + (u + v) * M + 3 + (u + v) =
@@ -2419,37 +2419,37 @@ theorem homogeneousRadixRep_realized_by_edge_AP
           ⟨io, jo, ko, _hio, _hjo, _hko, _hdo, hjoBand, hxo⟩
         rcases hnewBand x hxnew with
           ⟨inw, jnw, knw, _hinw, _hjnw, _hknw, _hdn, _hjnwBand, hxn⟩
-        have heq : eval3 a b c io jo ko = eval3 a b c inw jnw knw := by
+        have heq : q14 a b c io jo ko = q14 a b c inw jnw knw := by
           rw [← hxo, ← hxn]
-        have hdvd : eval3 a b c io jo ko ∣ eval3 a b c inw jnw knw := by rw [heq]
-        have hcoord := (eval3_dvd_iff ha hb hc hab hac hbc).mp hdvd
-        have hdvdRev : eval3 a b c inw jnw knw ∣ eval3 a b c io jo ko := by
+        have hdvd : q14 a b c io jo ko ∣ q14 a b c inw jnw knw := by rw [heq]
+        have hcoord := (q15 ha hb hc hab hac hbc).mp hdvd
+        have hdvdRev : q14 a b c inw jnw knw ∣ q14 a b c io jo ko := by
           rw [heq]
-        have hcoordRev := (eval3_dvd_iff ha hb hc hab hac hbc).mp hdvdRev
+        have hcoordRev := (q15 ha hb hc hab hac hbc).mp hdvdRev
         have hjnewLo : u * (M + 1) + 1 ≤ jnw := by
           rcases Finset.mem_image.mp hxnew with ⟨y, hy, hyv⟩
-          rcases edgeCodeFinset_exponent_region (words r) hy with
+          rcases q94 (words r) hy with
             ⟨ii, jj, kk, hyval, _hdeg, _hjj⟩
           have hscaledVal : q * B ^ (M + 1) * y =
-              eval3 a b c (ii + 1) (jj + u * (M + 1) + 1)
+              q14 a b c (ii + 1) (jj + u * (M + 1) + 1)
                 (kk + v * (M + 1) + 1) := by
             rw [hyval]
-            dsimp [q, B, eval3]
+            dsimp [q, B, q14]
             simp only [mul_pow]
             rw [pow_add, pow_add, pow_add]
             ring
-          have heqNew : eval3 a b c inw jnw knw =
-              eval3 a b c (ii + 1) (jj + u * (M + 1) + 1)
+          have heqNew : q14 a b c inw jnw knw =
+              q14 a b c (ii + 1) (jj + u * (M + 1) + 1)
                 (kk + v * (M + 1) + 1) := by
             rw [← hxn, ← hyv, hscaledVal]
-          have hd1 : eval3 a b c inw jnw knw ∣
-              eval3 a b c (ii + 1) (jj + u * (M + 1) + 1)
+          have hd1 : q14 a b c inw jnw knw ∣
+              q14 a b c (ii + 1) (jj + u * (M + 1) + 1)
                 (kk + v * (M + 1) + 1) := by rw [heqNew]
-          have hd2 : eval3 a b c (ii + 1) (jj + u * (M + 1) + 1)
-                (kk + v * (M + 1) + 1) ∣ eval3 a b c inw jnw knw := by
+          have hd2 : q14 a b c (ii + 1) (jj + u * (M + 1) + 1)
+                (kk + v * (M + 1) + 1) ∣ q14 a b c inw jnw knw := by
             rw [heqNew]
-          have _hc1 := (eval3_dvd_iff ha hb hc hab hac hbc).mp hd1
-          have hc2 := (eval3_dvd_iff ha hb hc hab hac hbc).mp hd2
+          have _hc1 := (q15 ha hb hc hab hac hbc).mp hd1
+          have hc2 := (q15 ha hb hc hab hac hbc).mp hd2
           exact (by
             calc
               u * (M + 1) + 1 ≤ jj + u * (M + 1) + 1 := by omega
@@ -2478,17 +2478,17 @@ theorem homogeneousRadixRep_realized_by_edge_AP
         rw [Finset.sum_union hdis]
         change oldScaled.sum id + newSet.sum id = _
         dsimp [oldScaled, newSet]
-        rw [scaleFinset_sum (pow_pos (by omega) _), holdSum]
-        rw [scaleFinset_sum (by dsimp [q, B]; positivity)]
-        rw [edgeCodeFinset_sum ha hb hc hab hac hbc, hwords r]
+        rw [q95 (pow_pos (by omega) _), holdSum]
+        rw [q95 (by dsimp [q, B]; positivity)]
+        rw [q76 ha hb hc hab hac hbc, hwords r]
         dsimp [A, B, q]
-        rw [homogeneousWeightMass]
+        rw [q98]
         ring
 
 /-- If every optional summand is no larger than an existing interval width plus
 one, adjoining arbitrary subsets of those summands extends the interval all
 the way by their total sum. -/
-theorem interval_decompose_with_optional {p : Finset ℕ} {L U n : ℕ}
+theorem q103 {p : Finset ℕ} {L U n : ℕ}
     (hLU : L ≤ U)
     (hp : ∀ x ∈ p, x ≤ U - L + 1)
     (hnL : L ≤ n) (hnU : n ≤ U + p.sum id) :
@@ -2538,25 +2538,25 @@ theorem interval_decompose_with_optional {p : Finset ℕ} {L U n : ℕ}
 /-- An exact-level represented interval can be extended by a disjoint optional
 finset whose terms fit below its width.  Exact degree guarantees primitive
 unions automatically. -/
-theorem representable_interval_extend_by_level_finset
+theorem q104
     {a b c D L U : ℕ} {p : Finset ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
     (hLU : L ≤ U)
     (hpBound : ∀ x ∈ p, x ≤ U - L + 1)
-    (hpSmooth : ∀ x ∈ p, x ∈ Smooth3 a b c)
+    (hpSmooth : ∀ x ∈ p, x ∈ q0 a b c)
     (hpDegree : ∀ x ∈ p, ∃ i j k : ℕ,
-      i + j + k = D ∧ x = eval3 a b c i j k)
+      i + j + k = D ∧ x = q14 a b c i j k)
     (hbase : ∀ n : ℕ, L ≤ n → n ≤ U →
       ∃ s : Finset ℕ,
-        (∀ x ∈ s, x ∈ Smooth3 a b c) ∧
+        (∀ x ∈ s, x ∈ q0 a b c) ∧
         (∀ x ∈ s, ∃ i j k : ℕ,
-          i + j + k = D ∧ x = eval3 a b c i j k) ∧
+          i + j + k = D ∧ x = q14 a b c i j k) ∧
         Disjoint s p ∧ s.sum id = n) :
     ∀ n : ℕ, L ≤ n → n ≤ U + p.sum id →
-      IsRepresentable (Smooth3 a b c) n := by
+      q2 (q0 a b c) n := by
   intro n hnL hnU
-  rcases interval_decompose_with_optional hLU hpBound hnL hnU with
+  rcases q103 hLU hpBound hnL hnU with
     ⟨q, hqp, m, hmL, hmU, hnm⟩
   rcases hbase m hmL hmU with ⟨s, hsSmooth, hsDegree, hsp, hsSum⟩
   have hsq : Disjoint s q := hsp.mono_right hqp
@@ -2566,7 +2566,7 @@ theorem representable_interval_extend_by_level_finset
     rcases Finset.mem_union.mp hx with hxs | hxq
     · exact hsSmooth x hxs
     · exact hpSmooth x (hqp hxq)
-  · refine isPrimitive_of_exact_level (D := D) ha hb hc hab hac hbc ?_
+  · refine q97 (D := D) ha hb hc hab hac hbc ?_
     intro x hx
     rcases Finset.mem_union.mp hx with hxs | hxq
     · exact hsDegree x hxs
@@ -2576,62 +2576,62 @@ theorem representable_interval_extend_by_level_finset
 
 /-- A member of a seed construction is either on a coordinate face, or is a
 strict-interior term in the bounded `b`-exponent part of one exact level. -/
-def IsSeedLevelSet (a b c D J : ℕ) (s : Finset ℕ) : Prop :=
+def q105 (a b c D J : ℕ) (s : Finset ℕ) : Prop :=
   ∀ x ∈ s, ∃ i j k : ℕ,
-    i + j + k = D ∧ x = eval3 a b c i j k ∧
+    i + j + k = D ∧ x = q14 a b c i j k ∧
       ((i = 0 ∨ j = 0 ∨ k = 0) ∨
         (0 < i ∧ 0 < j ∧ 0 < k ∧ j ≤ J))
 
 /-- A seed-level set consists of smooth terms. -/
-theorem seedLevelSet_subset_smooth3 {a b c D J : ℕ} {s : Finset ℕ}
-    (hs : IsSeedLevelSet a b c D J s) :
-    ∀ x ∈ s, x ∈ Smooth3 a b c := by
+theorem q106 {a b c D J : ℕ} {s : Finset ℕ}
+    (hs : q105 a b c D J s) :
+    ∀ x ∈ s, x ∈ q0 a b c := by
   intro x hx
   rcases hs x hx with ⟨i, j, k, _hdeg, rfl, _hshape⟩
   exact ⟨i, j, k, rfl⟩
 
 /-- A seed-level set is disjoint from a strict-interior shell lying beyond its
 `b`-exponent cutoff. -/
-theorem seedLevelSet_disjoint_high_shell
+theorem q107
     {a b c D J : ℕ} {s p : Finset ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
-    (hs : IsSeedLevelSet a b c D J s)
+    (hs : q105 a b c D J s)
     (hp : ∀ x ∈ p, ∃ i j k : ℕ,
       0 < i ∧ 0 < j ∧ 0 < k ∧ i + j + k = D ∧ J < j ∧
-        x = eval3 a b c i j k) :
+        x = q14 a b c i j k) :
     Disjoint s p := by
   rw [Finset.disjoint_left]
   intro x hxs hxp
   rcases hs x hxs with ⟨i, j, k, _hdeg, hxval, hshape⟩
   rcases hp x hxp with ⟨i', j', k', hi', hj', hk', _hdeg', hjHigh, hxval'⟩
-  have heq : eval3 a b c i j k = eval3 a b c i' j' k' := by
+  have heq : q14 a b c i j k = q14 a b c i' j' k' := by
     rw [← hxval, ← hxval']
-  have hd1 : eval3 a b c i j k ∣ eval3 a b c i' j' k' := by rw [heq]
-  have hd2 : eval3 a b c i' j' k' ∣ eval3 a b c i j k := by rw [heq]
-  have hc1 := (eval3_dvd_iff ha hb hc hab hac hbc).mp hd1
-  have hc2 := (eval3_dvd_iff ha hb hc hab hac hbc).mp hd2
+  have hd1 : q14 a b c i j k ∣ q14 a b c i' j' k' := by rw [heq]
+  have hd2 : q14 a b c i' j' k' ∣ q14 a b c i j k := by rw [heq]
+  have hc1 := (q15 ha hb hc hab hac hbc).mp hd1
+  have hc2 := (q15 ha hb hc hab hac hbc).mp hd2
   rcases hshape with hface | hinterior
   · rcases hface with rfl | rfl | rfl <;> omega
   · omega
 
-private theorem seed_base {a b c n L B₀ d u v M D S O Z U V target : ℕ}
+private theorem q108 {a b c n L B₀ d u v M D S O Z U V target : ℕ}
     {words : Fin L → Fin n → Fin c} {p : Finset ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c)
-    (huBand : edgeDigitDepth c + 1 < u) (hS : S = a * b * c * d) (hqd : 0 < S)
-    (hD : D = edgeDigitDepth c + n - 1 + (u + v) * M + 3)
-    (hO : O = a * b * c * (B₀ * homogeneousWeightMass (a ^ (u + v)) (b ^ u * c ^ v) M))
-    (hwords : ∀ r : Fin L, edgeCodeEval a b c n (words r) = B₀ + r * d)
-    (hcorr : ∀ r : ℕ, ∃ s : Finset ℕ, (∀ z ∈ s, z ∈ Smooth3 a b c) ∧
-      (∀ z ∈ s, ∃ i j k : ℕ, i + j + k = D ∧ z = eval3 a b c i j k ∧
-        (i = 0 ∨ j = 0 ∨ k = 0)) ∧ IsPrimitive s ∧ s.sum id ≡ r [MOD S] ∧ s.sum id ≤ Z)
-    (hradix : ∀ n, U ≤ n → n ≤ V → HomogeneousRadixRep (a ^ (u + v)) (b ^ u * c ^ v) L M n)
+    (huBand : q53 c + 1 < u) (hS : S = a * b * c * d) (hqd : 0 < S)
+    (hD : D = q53 c + n - 1 + (u + v) * M + 3)
+    (hO : O = a * b * c * (B₀ * q98 (a ^ (u + v)) (b ^ u * c ^ v) M))
+    (hwords : ∀ r : Fin L, q61 a b c n (words r) = B₀ + r * d)
+    (hcorr : ∀ r : ℕ, ∃ s : Finset ℕ, (∀ z ∈ s, z ∈ q0 a b c) ∧
+      (∀ z ∈ s, ∃ i j k : ℕ, i + j + k = D ∧ z = q14 a b c i j k ∧
+        (i = 0 ∨ j = 0 ∨ k = 0)) ∧ q1 s ∧ s.sum id ≡ r [MOD S] ∧ s.sum id ≤ Z)
+    (hradix : ∀ n, U ≤ n → n ≤ V → q25 (a ^ (u + v)) (b ^ u * c ^ v) L M n)
     (hpHigh : ∀ x ∈ p, ∃ i j k : ℕ, 0 < i ∧ 0 < j ∧ 0 < k ∧ i + j + k = D ∧
-      u * M + edgeDigitDepth c + 1 < j ∧ x = eval3 a b c i j k)
+      u * M + q53 c + 1 < j ∧ x = q14 a b c i j k)
     (htLo : O + S * U + Z ≤ target) (htHi : target ≤ O + S * V) :
-    ∃ s : Finset ℕ, (∀ x ∈ s, x ∈ Smooth3 a b c) ∧
-      (∀ x ∈ s, ∃ i j k : ℕ, i + j + k = D ∧ x = eval3 a b c i j k) ∧
+    ∃ s : Finset ℕ, (∀ x ∈ s, x ∈ q0 a b c) ∧
+      (∀ x ∈ s, ∃ i j k : ℕ, i + j + k = D ∧ x = q14 a b c i j k) ∧
       Disjoint s p ∧ s.sum id = target := by
   subst hD
   obtain ⟨Y, hY⟩ : ∃ Y, Y = target - O := ⟨_, rfl⟩
@@ -2641,10 +2641,10 @@ private theorem seed_base {a b c n L B₀ d u v M D S O Z U V target : ℕ}
     (hcorrMod.trans (Nat.mod_modEq Y S))
   have hcoeffU : U ≤ coeff := Nat.le_of_mul_le_mul_left (by omega) hqd
   have hcoeffV : coeff ≤ V := Nat.le_of_mul_le_mul_left (by omega) hqd
-  rcases homogeneousRadixRep_realized_by_edge_AP ha hb hc hab hac hbc
+  rcases q102 ha hb hc hab hac hbc
       huBand words hwords (hradix coeff hcoeffU hcoeffV) with ⟨ap, hapBand, hapSum⟩
-  have hsSeed : IsSeedLevelSet a b c (edgeDigitDepth c + n - 1 + (u + v) * M + 3)
-      (u * M + edgeDigitDepth c + 1) (ap ∪ corr) := by
+  have hsSeed : q105 a b c (q53 c + n - 1 + (u + v) * M + 3)
+      (u * M + q53 c + 1) (ap ∪ corr) := by
     intro x hx
     rcases Finset.mem_union.mp hx with hx | hx
     · rcases hapBand x hx with ⟨i, j, k, hi, hj, hk, hdeg, hjBound, hval⟩
@@ -2656,11 +2656,11 @@ private theorem seed_base {a b c n L B₀ d u v M D S O Z U V target : ℕ}
     intro x hxap hxcorr
     rcases hapBand x hxap with ⟨i, j, k, _hi, _hj, _hk, _hdeg, _hjB, rfl⟩
     rcases hcorrShape _ hxcorr with ⟨i', j', k', _hdeg', hval', hface⟩
-    have hc1 := (eval3_dvd_iff ha hb hc hab hac hbc).mp hval'.dvd
-    have hc2 := (eval3_dvd_iff ha hb hc hab hac hbc).mp hval'.symm.dvd
+    have hc1 := (q15 ha hb hc hab hac hbc).mp hval'.dvd
+    have hc2 := (q15 ha hb hc hab hac hbc).mp hval'.symm.dvd
     rcases hface with rfl | rfl | rfl <;> omega
-  refine ⟨ap ∪ corr, seedLevelSet_subset_smooth3 hsSeed, ?_,
-    seedLevelSet_disjoint_high_shell ha hb hc hab hac hbc hsSeed hpHigh, ?_⟩
+  refine ⟨ap ∪ corr, q106 hsSeed, ?_,
+    q107 ha hb hc hab hac hbc hsSeed hpHigh, ?_⟩
   · intro x hx
     rcases hsSeed x hx with ⟨i, j, k, hdeg, hval, _hshape⟩
     exact ⟨i, j, k, hdeg, hval⟩
@@ -2672,18 +2672,18 @@ private theorem seed_base {a b c n L B₀ d u v M D S O Z U V target : ℕ}
 /-- Ordered bases `a<c<b` have primitive represented intervals of arbitrarily
 large multiplicative width.  The construction combines a homogeneous AP-radix
 interval, exact-degree face corrections, and a long optional interior shell. -/
-theorem ordered_arbitrarily_wide_primitive_seed
+theorem q109
     {a b c R Nmin : ℕ}
     (ha : 1 < a) (hb : 1 < b) (hc : 1 < c)
     (hacLt : a < c) (hcb : c < b)
     (hab : Nat.Coprime a b) (hac : Nat.Coprime a c) (hbc : Nat.Coprime b c) :
     ∃ N : ℕ, Nmin ≤ N ∧ 0 < N ∧ ∀ n : ℕ, N ≤ n → n ≤ R * N →
-      IsRepresentable (Smooth3 a b c) n := by
-  let H := edgeDigitDepth c
+      q2 (q0 a b c) n := by
+  let H := q53 c
   let u := H + 2
   have hu : 0 < u := by dsimp [u]; omega
-  have huBand : edgeDigitDepth c + 1 < u := by dsimp [u, H]; omega
-  rcases exists_positive_pow_multiple_le (a := a) (c := c) (K := 2 * b) hacLt with
+  have huBand : q53 c + 1 < u := by dsimp [u, H]; omega
+  rcases q49 (a := a) (c := c) (K := 2 * b) hacLt with
     ⟨v, hv, hvDom⟩
   let G := u + v
   let A := a ^ G
@@ -2712,23 +2712,23 @@ theorem ordered_arbitrarily_wide_primitive_seed
     have hA1 : 1 ≤ A := hA
     have hB1 : 1 ≤ B := hB
     nlinarith
-  rcases edgeCodeEval_arbitrarily_long_progressions ha hb hc hacLt hab hac hbc L hL with
+  rcases q77 ha hb hc hacLt hab hac hbc L hL with
     ⟨n₀, B₀, d, hd, words, hwords⟩
   let δ := H + n₀ - 1
   have hqd : 0 < q * d := by dsimp [q]; positivity
-  rcases exact_degree_bounded_face_corrections ha hb hc hacLt.le hab hac hbc hqd with
+  rcases q35 ha hb hc hacLt.le hab hac hbc hqd with
     ⟨Ccorr, D₀, hCcorr, hcorr⟩
   have hsmallShellBase : b * a ^ v < c ^ v := by
     have hpos : 0 < b * a ^ v := by positivity
     nlinarith [hvDom]
-  rcases eventually_const_mul_pow_le_pow (C := a ^ δ) hsmallShellBase with
+  rcases q48 (C := a ^ δ) hsmallShellBase with
     ⟨Nshell, hNshell⟩
   have hsmallCorrBase : c ^ G < B := by
     dsimp [G, B]
     rw [pow_add]
     have hpow := Nat.pow_lt_pow_left hcb (Nat.ne_of_gt hu)
     exact Nat.mul_lt_mul_of_pos_right hpow (pow_pos (by omega) v)
-  rcases eventually_const_mul_pow_le_pow
+  rcases q48
       (C := Ccorr * c ^ (δ + 3)) hsmallCorrBase with
     ⟨Ncorr, hNcorr⟩
   let Step := q * d
@@ -2755,17 +2755,17 @@ theorem ordered_arbitrarily_wide_primitive_seed
     rw [show δ + G * M + 3 = (δ + 3) + G * M by omega, pow_add,
       show c ^ (G * M) = (c ^ G) ^ M by rw [pow_mul]]
     simpa [mul_assoc] using hcorrDom0
-  rcases homogeneousRadixRep_large_interval hA hB hcopAB M with
+  rcases q29 hA hB hcopAB M with
     ⟨U, V, hUV, hwidth, hradix⟩
-  let Mass := homogeneousWeightMass A B M
+  let Mass := q98 A B M
   let Offset := q * (B₀ * Mass)
   let Z := Ccorr * c ^ D
   let Lo := Offset + Step * U + Z
   let Hi := Offset + Step * V
   have hMass : Mass ≤ B ^ (M + 1) :=
-    homogeneousWeightMass_le_pow hA hAB
+    q99 hA hAB
   have hUbound : U ≤ L * Mass :=
-    (HomogeneousRadixRep.le_mass (hradix U (le_refl U) hUV))
+    (q25.le_mass (hradix U (le_refl U) hUV))
   have hZ : Z ≤ B ^ M := by exact hcorrDom
   have hBpowStep : B ^ M ≤ B ^ (M + 1) :=
     Nat.pow_le_pow_right (by omega) (by omega)
@@ -2800,22 +2800,22 @@ theorem ordered_arbitrarily_wide_primitive_seed
     (Nat.le_add_right _ _))
   have : δ + G * M + 3 = D := rfl
   have : Offset + Step * U + Z = Lo := rfl
-  rcases exists_long_interior_shell ha hb hc hacLt hcb hab hac hbc hu hv hHM
+  rcases q42 ha hb hc hacLt hcb hab hac hbc hu hv hHM
       hshellDom (H := H) with ⟨p, hpCard, hpShape, hpSmooth, hpPrim, hpBounds⟩
   have hpDegree : ∀ x ∈ p, ∃ i j k : ℕ,
-      i + j + k = D ∧ x = eval3 a b c i j k := by
+      i + j + k = D ∧ x = q14 a b c i j k := by
     intro x hx
     rcases hpShape x hx with ⟨i, j, k, _hi, _hj, _hk, hdeg, _hhigh, hval⟩
     exact ⟨i, j, k, hdeg, hval⟩
   have hpHigh : ∀ x ∈ p, ∃ i j k : ℕ,
       0 < i ∧ 0 < j ∧ 0 < k ∧ i + j + k = D ∧
-        u * M + H + 1 < j ∧ x = eval3 a b c i j k := by
+        u * M + H + 1 < j ∧ x = q14 a b c i j k := by
     intro x hx
     rcases hpShape x hx with ⟨i, j, k, hi, hj, hk, hdeg, hhigh, hval⟩
     exact ⟨i, j, k, hi, hj, hk, hdeg, Nat.lt_of_succ_lt hhigh, hval⟩
   have hpFit : ∀ x ∈ p, x ≤ Hi - Lo + 1 := fun x hx =>
     (hpBounds x hx).1.trans (hWidthX.trans (Nat.le_add_right _ 1))
-  have hbase := fun target (h1 : Lo ≤ target) (h2 : target ≤ Hi) => seed_base (p := p)
+  have hbase := fun target (h1 : Lo ≤ target) (h2 : target ≤ Hi) => q108 (p := p)
     (words := words) ha hb hc hab hac hbc huBand rfl hqd rfl rfl hwords (hcorr D hMDegree)
     hradix hpHigh h1 h2
   have hsumLower : p.card * (a * (q * B ^ M)) ≤ c * p.sum id := by
@@ -2835,7 +2835,7 @@ theorem ordered_arbitrarily_wide_primitive_seed
   refine ⟨Lo, by linarith only [this, ‹_ = Lo›, ‹M ≤ G * M›, ‹D < c ^ D›, hcD, ‹Nmin ≤ M›,
     ‹δ + G * M + 3 = D›, Nat.zero_le δ], by linarith only [this, ‹_ = Lo›, ‹D < c ^ D›, hcD], ?_⟩
   intro target htLo htR
-  apply representable_interval_extend_by_level_finset ha hb hc hab hac hbc
+  apply q104 ha hb hc hab hac hbc
     hLoHi hpFit hpSmooth hpDegree hbase target htLo
   exact htR.trans ((Nat.sub_le_iff_le_add.1 hoptionalEnough).trans
     (by rw [add_comm]; exact Nat.add_le_add_right hLoHi _))
@@ -2845,9 +2845,9 @@ end E123P
 
 theorem OMA.solution : type_of% @Erdos123.erdos_123.variants.erdos_lewin_3_5_7 :=
   by
-  obtain ⟨N₀, C, -, -, hg⟩ := E123P.flexible_finite_seed_gate (a := 3) (b := 7) (c := 5)
+  obtain ⟨N₀, C, -, -, hg⟩ := E123P.q93 (a := 3) (b := 7) (c := 5)
     (by decide) (by decide) (by decide) (by decide) (by decide) (by decide)
-  obtain ⟨N, h1, -, h2⟩ := E123P.ordered_arbitrarily_wide_primitive_seed (a := 3) (b := 7)
+  obtain ⟨N, h1, -, h2⟩ := E123P.q109 (a := 3) (b := 7)
     (c := 5) (by decide) (by decide) (by decide) (by decide) (by decide)
     (by decide) (by decide) (by decide) (R := C) (Nmin := N₀)
   obtain ⟨N, hN⟩ := hg N h1 h2

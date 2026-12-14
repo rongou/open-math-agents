@@ -28,33 +28,12 @@ private lemma conj_identity {d : ℕ} (Q : Matrix (Fin d) (Fin d) ℝ) (v : Fin 
     simp [Matrix.fromBlocks, Matrix.mul_apply, Matrix.mulVec, dotProduct,
       mul_comm]
 
-theorem OMA.solution : type_of% @OMA.S_mo_231263.main := by
-  intro d
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro v w h
-    funext i
-    exact congrFun (congrFun h (.inl i)) (.inr ())
-  · intro v w c
-    ext i j
-    cases i <;> cases j <;> simp [off, Matrix.fromBlocks, mul_add] <;> ring
-  · intro X
-    constructor
-    · rintro ⟨v, rfl⟩
-      exact ⟨by ext i j <;> cases i <;> cases j <;> simp [off, Matrix.transpose_apply, Matrix.fromBlocks], by simp [off, Matrix.fromBlocks]⟩
-    · rintro ⟨hs, hzero, hlast⟩
-      refine ⟨fun i => X (.inl i) (.inr ()), ?_⟩
-      ext i j
-      cases i with
-      | inl i =>
-        cases j with
-        | inl j => simpa [off, Matrix.fromBlocks] using (hzero i j).symm
-        | inr j => cases j; rfl
-      | inr i =>
-        cases i
-        cases j with
-        | inl j =>
-          have h := congrFun (congrFun hs (.inl j)) (.inr ())
-          simpa [off, Matrix.fromBlocks, Matrix.transpose_apply] using h.symm
-        | inr j => cases j; simpa [off, Matrix.fromBlocks] using hlast.symm
-  · exact fun A h v => comm_identity A h v
-  · exact fun Q _ v => conj_identity Q v
+theorem OMA.solution : type_of% @OMA.S_mo_231263.main := fun d => by
+  refine ⟨fun v w h => funext fun i => congrFun (congrFun h (.inl i)) (.inr ()), fun v w c => ?_, fun X => ⟨?_, fun ⟨hs, hz, hl⟩ => ⟨fun i => X (.inl i) (.inr ()), ?_⟩⟩, fun A h v => comm_identity A h v, fun Q _ v => conj_identity Q v⟩
+  · ext (i|i) (j|j) <;> simp [off, Matrix.fromBlocks] <;> ring
+  · rintro ⟨v, rfl⟩
+    refine ⟨?_, by simp [off], by simp [off]⟩
+    ext (i|i) (j|j) <;> simp [off, Matrix.fromBlocks]
+  · have := fun j => congrFun (congrFun hs (.inl j)) (.inr ())
+    simp at this
+    ext (i|i) (j|j) <;> simp [off, Matrix.fromBlocks, hz, hl, this]

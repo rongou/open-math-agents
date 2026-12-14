@@ -62,14 +62,14 @@ theorem fourierDeriv_zero (s : Finset ℕ) (a : ℕ → ℂ) (x : ℝ) :
       ∑ k ∈ s, a k * Complex.exp (((k : ℂ) * (x : ℂ)) * Complex.I) := by
   simp [fourierDeriv]
 
-theorem eval_reflect_mul_pow {p : Polynomial ℂ} {n : ℕ} (hdeg : p.natDegree ≤ n)
+theorem zz62 {p : Polynomial ℂ} {n : ℕ} (hdeg : p.natDegree ≤ n)
     {w : ℂ} (hw : w ≠ 0) :
     (p.reflect n).eval w⁻¹ * w ^ n = p.eval w := by
   let iw : Invertible w := invertibleOfNonzero hw
   simpa [invOf_eq_inv] using
     (@Polynomial.eval₂_reflect_mul_pow ℂ _ ℂ _ (RingHom.id ℂ) w iw n p hdeg)
 
-theorem norm_reflect_eval_le_of_circ_bound {p : Polynomial ℂ} {n : ℕ}
+theorem zz0w {p : Polynomial ℂ} {n : ℕ}
     (hdeg : p.natDegree ≤ n) {M : ℝ}
     (hM : ∀ z : ℂ, ‖z‖ = 1 → ‖p.eval z‖ ≤ M)
     {u : ℂ} (hu : ‖u‖ ≤ 1) :
@@ -81,7 +81,7 @@ theorem norm_reflect_eval_le_of_circ_bound {p : Polynomial ℂ} {n : ℕ}
       intro hzzero
       simp [hzzero] at hz
     have hzinv : ‖z⁻¹‖ = 1 := by simp [hz]
-    have hrel := eval_reflect_mul_pow hdeg (w := z⁻¹) (inv_ne_zero hz0)
+    have hrel := zz62 hdeg (w := z⁻¹) (inv_ne_zero hz0)
     have hnorm : ‖q.eval z‖ = ‖p.eval z⁻¹‖ := by
       have hpownorm : ‖(z⁻¹) ^ n‖ = 1 := by
         rw [norm_pow, hzinv, one_pow]
@@ -107,7 +107,7 @@ theorem norm_reflect_eval_le_of_circ_bound {p : Polynomial ℂ} {n : ℕ}
     simpa [Metric.mem_sphere, dist_zero_right] using hzsphere
   · exact subset_closure (by simpa [Metric.mem_ball, dist_zero_right] using hult)
 
-theorem norm_eval_le_circ_bound_mul_pow {p : Polynomial ℂ} {n : ℕ}
+theorem zz4q {p : Polynomial ℂ} {n : ℕ}
     (hdeg : p.natDegree ≤ n) {M : ℝ}
     (hM : ∀ z : ℂ, ‖z‖ = 1 → ‖p.eval z‖ ≤ M)
     {w : ℂ} (hw : 1 ≤ ‖w‖) :
@@ -118,24 +118,24 @@ theorem norm_eval_le_circ_bound_mul_pow {p : Polynomial ℂ} {n : ℕ}
   have hu : ‖w⁻¹‖ ≤ 1 := by
     rw [norm_inv]
     exact (inv_le_one₀ (lt_of_lt_of_le zero_lt_one hw)).2 hw
-  have hq := norm_reflect_eval_le_of_circ_bound hdeg hM hu
-  have hrel := eval_reflect_mul_pow hdeg hw0
+  have hq := zz0w hdeg hM hu
+  have hrel := zz62 hdeg hw0
   calc
     ‖p.eval w‖ = ‖(p.reflect n).eval w⁻¹‖ * ‖w‖ ^ n := by
       rw [← hrel, norm_mul, norm_pow]
     _ ≤ M * ‖w‖ ^ n :=
       mul_le_mul_of_nonneg_right hq (by positivity)
 
-theorem norm_coeff_le_of_circ_bound {p : Polynomial ℂ} {n : ℕ}
+theorem zz6k {p : Polynomial ℂ} {n : ℕ}
     (hdeg : p.natDegree ≤ n) {M : ℝ}
     (hM : ∀ z : ℂ, ‖z‖ = 1 → ‖p.eval z‖ ≤ M) :
     ‖p.coeff n‖ ≤ M := by
-  have hq := norm_reflect_eval_le_of_circ_bound hdeg hM (u := (0 : ℂ)) (by norm_num)
+  have hq := zz0w hdeg hM (u := (0 : ℂ)) (by norm_num)
   rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_reflect,
     Polynomial.revAt_zero] at hq
   exact hq
 
-theorem norm_deriv_eval_le_degree_mul_circSup {p : Polynomial ℂ} {n : ℕ}
+theorem zz2o {p : Polynomial ℂ} {n : ℕ}
     (hdeg : p.natDegree ≤ n) {M : ℝ}
     (hM : ∀ w : ℂ, ‖w‖ = 1 → ‖p.eval w‖ ≤ M)
     {z : ℂ} (hz : ‖z‖ = 1) :
@@ -166,7 +166,7 @@ theorem norm_deriv_eval_le_degree_mul_circSup {p : Polynomial ℂ} {n : ℕ}
     rw [hβnorm, lt_div_iff₀ hnReal]
     simpa [mul_comm] using hbound
   let P : Polynomial ℂ := p - Polynomial.C β * Polynomial.X ^ n
-  have hpcoeff : ‖p.coeff n‖ ≤ M := norm_coeff_le_of_circ_bound hdeg hM
+  have hpcoeff : ‖p.coeff n‖ ≤ M := zz6k hdeg hM
   have hcoeffne : p.coeff n ≠ β := by
     intro heq
     rw [heq] at hpcoeff
@@ -200,7 +200,7 @@ theorem norm_deriv_eval_le_degree_mul_circSup {p : Polynomial ℂ} {n : ℕ}
     have hwlt : ‖w‖ < 1 := by
       by_contra hwlt
       have hwge : 1 ≤ ‖w‖ := le_of_not_gt hwlt
-      have hout := norm_eval_le_circ_bound_mul_pow hdeg hM hwge
+      have hout := zz4q hdeg hM hwge
       have hmul : ‖β‖ * ‖w‖ ^ n ≤ M * ‖w‖ ^ n := by
         rw [hPeval, norm_mul, norm_pow] at hout
         exact hout
@@ -238,7 +238,7 @@ theorem natDegree_eulerDeriv_le (p : Polynomial ℂ) :
       exact Nat.add_le_add_left hd 1
     _ = p.natDegree := by omega
 
-theorem natDegree_iterate_eulerDeriv_le (r : ℕ) (p : Polynomial ℂ) :
+theorem zz4r (r : ℕ) (p : Polynomial ℂ) :
     (eulerDeriv^[r] p).natDegree ≤ p.natDegree := by
   induction r with
   | zero => simp
@@ -246,7 +246,7 @@ theorem natDegree_iterate_eulerDeriv_le (r : ℕ) (p : Polynomial ℂ) :
       rw [Function.iterate_succ_apply']
       exact (natDegree_eulerDeriv_le _).trans ih
 
-theorem norm_iterate_eulerDeriv_eval_le_pow_mul_circSup
+theorem zz11
     {p : Polynomial ℂ} {n : ℕ} (hdeg : p.natDegree ≤ n) {M : ℝ}
     (hM : ∀ w : ℂ, ‖w‖ = 1 → ‖p.eval w‖ ≤ M)
     (r : ℕ) {z : ℂ} (hz : ‖z‖ = 1) :
@@ -256,12 +256,12 @@ theorem norm_iterate_eulerDeriv_eval_le_pow_mul_circSup
   | succ r ih =>
       let q := eulerDeriv^[r] p
       have hqdeg : q.natDegree ≤ n :=
-        (natDegree_iterate_eulerDeriv_le r p).trans hdeg
+        (zz4r r p).trans hdeg
       have hqM : ∀ w : ℂ, ‖w‖ = 1 → ‖q.eval w‖ ≤ (n : ℝ) ^ r * M := by
         intro w hw
         exact ih hw
       have hderiv :=
-        norm_deriv_eval_le_degree_mul_circSup hqdeg hqM hz
+        zz2o hqdeg hqM hz
       rw [Function.iterate_succ_apply']
       calc
         ‖(eulerDeriv q).eval z‖ = ‖q.derivative.eval z‖ := by
@@ -304,7 +304,7 @@ def leadingReal (k : ℕ) (A B : ℂ) : ℝ :=
     leadingReal 3 A B = A.im + 8 * B.im := by
   norm_num [leadingReal, leadingDeriv, pow_succ]
 
-theorem energy_le_of_leadingReal_le {A B : ℂ} {ε : ℝ}
+theorem zz6p {A B : ℂ} {ε : ℝ}
     (hε : 0 ≤ ε)
     (h0 : |leadingReal 0 A B| ≤ ε)
     (h1 : |leadingReal 1 A B| ≤ ε)
@@ -346,10 +346,10 @@ theorem energy_le_of_leadingReal_le {A B : ℂ} {ε : ℝ}
   rw [sq_norm, sq_norm, normSq_apply, normSq_apply]
   nlinarith
 
-theorem energy_le_fiftyFive_div_sixtyFour {A B : ℂ}
+theorem zz3v {A B : ℂ}
     (h : ∀ k : Fin 4, |leadingReal k A B| ≤ 3 / 8) :
     ‖A‖ ^ 2 + ‖B‖ ^ 2 ≤ (55 / 64 : ℝ) := by
-  have hbound := energy_le_of_leadingReal_le (A := A) (B := B)
+  have hbound := zz6p (A := A) (B := B)
     (ε := (3 / 8 : ℝ)) (by norm_num)
     (by simpa using h ⟨0, by omega⟩)
     (by simpa using h ⟨1, by omega⟩)
@@ -373,11 +373,11 @@ theorem exists_large_of_real_error {A B : ℂ} (D : Fin 4 → ℝ)
         have hk := herror k
         have hk' := hlarge k
         linarith
-  have hsmall := energy_le_fiftyFive_div_sixtyFour hleading
+  have hsmall := zz3v hleading
   rw [henergy] at hsmall
   norm_num at hsmall
 
-theorem exists_large_re_of_complex_error {A B : ℂ} (D : Fin 4 → ℂ)
+theorem zz4e {A B : ℂ} (D : Fin 4 → ℂ)
     (henergy : ‖A‖ ^ 2 + ‖B‖ ^ 2 = 1)
     (herror : ∀ k : Fin 4, ‖D k - leadingDeriv k A B‖ ≤ 1 / 8) :
     ∃ k : Fin 4, 1 / 4 ≤ |(D k).re| := by
@@ -401,14 +401,14 @@ theorem phase_energy {u v α beta : ℂ}
   rw [norm_mul, norm_mul, hu, hv, one_mul, one_mul]
   exact henergy
 
-theorem exists_large_re_of_norm_modes {u v α beta : ℂ}
+theorem zz5o {u v α beta : ℂ}
     (hu : ‖u‖ = 1) (hv : ‖v‖ = 1)
     (henergy : ‖α‖ ^ 2 + ‖beta‖ ^ 2 = 1)
     (D : Fin 4 → ℂ)
     (herror : ∀ k : Fin 4,
       ‖D k - leadingDeriv k (u * α) (v * beta)‖ ≤ 1 / 8) :
     ∃ k : Fin 4, 1 / 4 ≤ |(D k).re| :=
-  exists_large_re_of_complex_error D (phase_energy hu hv henergy) herror
+  zz4e D (phase_energy hu hv henergy) herror
 
 end CosAlgebra
 
@@ -460,7 +460,7 @@ theorem unitPt_pow_add_inv_pow (θ : ℝ) (k : ℕ) :
   push_cast
   ring
 
-theorem unitPt_pow_sub_inv_pow (θ : ℝ) (k : ℕ) :
+theorem zz4i (θ : ℝ) (k : ℕ) :
     unitPt θ ^ k - (unitPt θ)⁻¹ ^ k =
       (2 * sin (k * θ) : ℝ) * Complex.I := by
   rw [unitPt_pow, unitPt_inv_pow]
@@ -496,7 +496,7 @@ theorem asmValue_im (c se so : ℝ) :
     (asmValue c se so).im = 2 * (se + so) := by
   simp [asmValue]
 
-theorem pairLaurentValue_eq_asmValue (C Se So : Finset ℕ)
+theorem zz67 (C Se So : Finset ℕ)
     (epsC epsE epsO : ℕ → ℝ) (θ : ℝ) :
     pairLaurentValue C Se So epsC epsE epsO θ =
       asmValue (cosSum C epsC θ)
@@ -523,7 +523,7 @@ theorem pairLaurentValue_eq_asmValue (C Se So : Finset ℕ)
     simp only [Finset.mul_sum, Finset.sum_mul]
     apply sum_congr rfl
     intro k hk
-    rw [unitPt_pow_sub_inv_pow]
+    rw [zz4i]
     push_cast
     ring
   have hO :
@@ -535,7 +535,7 @@ theorem pairLaurentValue_eq_asmValue (C Se So : Finset ℕ)
     simp only [Finset.mul_sum, Finset.sum_mul]
     apply sum_congr rfl
     intro k hk
-    rw [unitPt_pow_sub_inv_pow]
+    rw [zz4i]
     push_cast
     ring
   rw [pairLaurentValue, hC, hE, hO]
@@ -543,7 +543,7 @@ theorem pairLaurentValue_eq_asmValue (C Se So : Finset ℕ)
   push_cast
   ring
 
-theorem two_mul_abs_sub_one_le_norm_asmValue (c se so : ℝ) :
+theorem zz2t (c se so : ℝ) :
     2 * |c| - 1 ≤ ‖asmValue c se so‖ := by
   have htriangle : |2 * c| ≤ |1 + 2 * c| + 1 := by
     calc
@@ -556,7 +556,7 @@ theorem two_mul_abs_sub_one_le_norm_asmValue (c se so : ℝ) :
   norm_num at htriangle
   linarith
 
-theorem two_mul_abs_sub_abs_le_norm_asmValue (c se so : ℝ) :
+theorem zz2u (c se so : ℝ) :
     2 * (|so| - |se|) ≤ ‖asmValue c se so‖ := by
   have htriangle : |so| ≤ |se + so| + |se| := by
     calc
@@ -568,10 +568,10 @@ theorem two_mul_abs_sub_abs_le_norm_asmValue (c se so : ℝ) :
   norm_num at him
   linarith
 
-theorem le_norm_asmValue_of_sin_gap {a c se so : ℝ}
+theorem zz6l {a c se so : ℝ}
     (hgap : a / 2 + |se| ≤ |so|) :
     a ≤ ‖asmValue c se so‖ := by
-  have h := two_mul_abs_sub_abs_le_norm_asmValue c se so
+  have h := zz2u c se so
   linarith
 
 theorem norm_asmValue_le (c se so A B D : ℝ)
@@ -593,7 +593,7 @@ theorem norm_asmValue_le (c se so A B D : ℝ)
         _ = (1 + 2 * |c|) + 2 * (|se| + |so|) := by norm_num
     _ ≤ 1 + 2 * (A + B + D) := by linarith
 
-theorem norm_asmValue_le_two_pow_twelve_sqrt {n : ℕ} {c se so : ℝ}
+theorem zz2x {n : ℕ} {c se so : ℝ}
     (hn : 1 ≤ n)
     (hc : |c| ≤ sqrt n)
     (hse : |se| ≤ 6 * sqrt n)
@@ -607,11 +607,11 @@ theorem norm_asmValue_le_two_pow_twelve_sqrt {n : ℕ} {c se so : ℝ}
   norm_num at h ⊢
   nlinarith
 
-theorem eight_sqrt_le_norm_asmValue_of_odd_sin {n : ℕ} {c se so : ℝ}
+theorem zz2g {n : ℕ} {c se so : ℝ}
     (hse : |se| ≤ 6 * sqrt n)
     (hso : 10 * sqrt n ≤ |so|) :
     8 * sqrt n ≤ ‖asmValue c se so‖ := by
-  apply le_norm_asmValue_of_sin_gap
+  apply zz6l
   linarith
 
 end
@@ -646,17 +646,17 @@ end
     rudinShapiroQ (t + 1) =
       rudinShapiroP t - Polynomial.X ^ (2 ^ t) * rudinShapiroQ t := rfl
 
-@[simp] theorem eval_rsP_succ (t : ℕ) (z : ℂ) :
+@[simp] theorem zz4g (t : ℕ) (z : ℂ) :
     (rudinShapiroP (t + 1)).eval z =
       (rudinShapiroP t).eval z + z ^ (2 ^ t) * (rudinShapiroQ t).eval z := by
   simp [rsP_succ]
 
-@[simp] theorem eval_rsQ_succ (t : ℕ) (z : ℂ) :
+@[simp] theorem zz4f (t : ℕ) (z : ℂ) :
     (rudinShapiroQ (t + 1)).eval z =
       (rudinShapiroP t).eval z - z ^ (2 ^ t) * (rudinShapiroQ t).eval z := by
   simp [rsQ_succ]
 
-lemma normSq_add_mul_add_normSq_sub_mul (a b u : ℂ) :
+lemma zz3t (a b u : ℂ) :
     normSq (a + u * b) + normSq (a - u * b) =
       2 * (normSq a + normSq u * normSq b) := by
   rw [Complex.normSq_add, Complex.normSq_sub, Complex.normSq_mul]
@@ -668,9 +668,9 @@ theorem rs_energy (t : ℕ) {z : ℂ} (hz : ‖z‖ = 1) :
   induction t with
   | zero => norm_num
   | succ t ih =>
-      rw [eval_rsP_succ, eval_rsQ_succ,
+      rw [zz4g, zz4f,
         ← normSq_eq_norm_sq, ← normSq_eq_norm_sq,
-        normSq_add_mul_add_normSq_sub_mul]
+        zz3t]
       have hzu : normSq (z ^ (2 ^ t)) = 1 := by
         simp [normSq_eq_norm_sq, norm_pow, hz]
       rw [hzu, one_mul, normSq_eq_norm_sq, normSq_eq_norm_sq, ih]
@@ -678,7 +678,7 @@ theorem rs_energy (t : ℕ) {z : ℂ} (hz : ‖z‖ = 1) :
         rw [pow_succ]]
       ring
 
-theorem norm_eval_rsP_le (t : ℕ) {z : ℂ} (hz : ‖z‖ = 1) :
+theorem zz3d (t : ℕ) {z : ℂ} (hz : ‖z‖ = 1) :
     ‖(rudinShapiroP t).eval z‖ ≤ sqrt (2 ^ (t + 1) : ℝ) := by
   have h := rs_energy t hz
   have hsq : ‖(rudinShapiroP t).eval z‖ ^ 2 ≤ (2 ^ (t + 1) : ℝ) := by
@@ -702,7 +702,7 @@ structure RsCoeffFacts (t : ℕ) : Prop where
   p_zero : ∀ k, 2 ^ t ≤ k → (rudinShapiroP t).coeff k = 0
   q_zero : ∀ k, 2 ^ t ≤ k → (rudinShapiroQ t).coeff k = 0
 
-theorem rs_coeffFacts (t : ℕ) : RsCoeffFacts t := by
+theorem zz6v (t : ℕ) : RsCoeffFacts t := by
   induction t with
   | zero =>
       constructor
@@ -765,33 +765,33 @@ theorem rs_coeffFacts (t : ℕ) : RsCoeffFacts t := by
         · simp
         · omega
 
-theorem coeff_rsP_eq_one_or_neg_one {t k : ℕ} (hk : k < 2 ^ t) :
+theorem zz01 {t k : ℕ} (hk : k < 2 ^ t) :
     (rudinShapiroP t).coeff k = 1 ∨ (rudinShapiroP t).coeff k = -1 :=
-  (rs_coeffFacts t).p_sign k hk
+  (zz6v t).p_sign k hk
 
-theorem coeff_rsQ_eq_one_or_neg_one {t k : ℕ} (hk : k < 2 ^ t) :
+theorem zz00 {t k : ℕ} (hk : k < 2 ^ t) :
     (rudinShapiroQ t).coeff k = 1 ∨ (rudinShapiroQ t).coeff k = -1 :=
-  (rs_coeffFacts t).q_sign k hk
+  (zz6v t).q_sign k hk
 
-theorem coeff_rsP_eq_zero {t k : ℕ} (hk : 2 ^ t ≤ k) :
+theorem zz03 {t k : ℕ} (hk : 2 ^ t ≤ k) :
     (rudinShapiroP t).coeff k = 0 :=
-  (rs_coeffFacts t).p_zero k hk
+  (zz6v t).p_zero k hk
 
 theorem coeff_rsQ_eq_zero {t k : ℕ} (hk : 2 ^ t ≤ k) :
     (rudinShapiroQ t).coeff k = 0 :=
-  (rs_coeffFacts t).q_zero k hk
+  (zz6v t).q_zero k hk
 
 theorem natDegree_rsP (t : ℕ) :
     (rudinShapiroP t).natDegree = 2 ^ t - 1 := by
   apply natDegree_eq_of_le_of_coeff_ne_zero
   · rw [natDegree_le_iff_coeff_eq_zero]
     intro k hk
-    apply coeff_rsP_eq_zero
+    apply zz03
     have hpos : 0 < 2 ^ t := by positivity
     omega
   · have hpos : 0 < 2 ^ t := by positivity
     have hlt : 2 ^ t - 1 < 2 ^ t := by omega
-    rcases coeff_rsP_eq_one_or_neg_one hlt with h | h <;> simp [h]
+    rcases zz01 hlt with h | h <;> simp [h]
 
 theorem natDegree_rsQ (t : ℕ) :
     (rudinShapiroQ t).natDegree = 2 ^ t - 1 := by
@@ -803,7 +803,7 @@ theorem natDegree_rsQ (t : ℕ) :
     omega
   · have hpos : 0 < 2 ^ t := by positivity
     have hlt : 2 ^ t - 1 < 2 ^ t := by omega
-    rcases coeff_rsQ_eq_one_or_neg_one hlt with h | h <;> simp [h]
+    rcases zz00 hlt with h | h <;> simp [h]
 
 def polyPrefix (p : Polynomial ℂ) (m : ℕ) : Polynomial ℂ :=
   ∑ k ∈ Finset.range m, Polynomial.C (p.coeff k) * Polynomial.X ^ k
@@ -811,31 +811,31 @@ def polyPrefix (p : Polynomial ℂ) (m : ℕ) : Polynomial ℂ :=
 @[simp] theorem polyPrefix_zero (p : Polynomial ℂ) : polyPrefix p 0 = 0 := by
   simp [polyPrefix]
 
-theorem coeff_polyPrefix (p : Polynomial ℂ) (m k : ℕ) :
+theorem zz05 (p : Polynomial ℂ) (m k : ℕ) :
     (polyPrefix p m).coeff k = if k < m then p.coeff k else 0 := by
   simp [polyPrefix, coeff_C_mul]
 
-theorem coeff_rsP_succ_of_lt {t k : ℕ} (hk : k < 2 ^ t) :
+theorem zz2s {t k : ℕ} (hk : k < 2 ^ t) :
     (rudinShapiroP (t + 1)).coeff k = (rudinShapiroP t).coeff k := by
   rw [rsP_succ, coeff_add, coeff_X_pow_mul',
     if_neg (Nat.not_le.mpr hk), add_zero]
 
-theorem coeff_rsQ_succ_of_lt {t k : ℕ} (hk : k < 2 ^ t) :
+theorem zz1f {t k : ℕ} (hk : k < 2 ^ t) :
     (rudinShapiroQ (t + 1)).coeff k = (rudinShapiroP t).coeff k := by
   rw [rsQ_succ, coeff_sub, coeff_X_pow_mul',
     if_neg (Nat.not_le.mpr hk), sub_zero]
 
-@[simp] theorem coeff_rsP_succ_add (t k : ℕ) :
+@[simp] theorem zz46 (t k : ℕ) :
     (rudinShapiroP (t + 1)).coeff (2 ^ t + k) = (rudinShapiroQ t).coeff k := by
   rw [rsP_succ, coeff_add, coeff_X_pow_mul',
-    if_pos (Nat.le_add_right _ _), coeff_rsP_eq_zero]
+    if_pos (Nat.le_add_right _ _), zz03]
   · simp
   · exact Nat.le_add_right _ _
 
 @[simp] theorem coeff_rsQ_succ_add (t k : ℕ) :
     (rudinShapiroQ (t + 1)).coeff (2 ^ t + k) = -(rudinShapiroQ t).coeff k := by
   rw [rsQ_succ, coeff_sub, coeff_X_pow_mul',
-    if_pos (Nat.le_add_right _ _), coeff_rsP_eq_zero]
+    if_pos (Nat.le_add_right _ _), zz03]
   · simp
   · exact Nat.le_add_right _ _
 
@@ -843,36 +843,36 @@ theorem polyPrefix_rsP_succ_of_le {t m : ℕ} (hm : m ≤ 2 ^ t) :
     polyPrefix (rudinShapiroP (t + 1)) m =
       polyPrefix (rudinShapiroP t) m := by
   ext k
-  rw [coeff_polyPrefix, coeff_polyPrefix]
+  rw [zz05, zz05]
   split_ifs with hk
-  · exact coeff_rsP_succ_of_lt (lt_of_lt_of_le hk hm)
+  · exact zz2s (lt_of_lt_of_le hk hm)
   · rfl
 
 theorem polyPrefix_rsQ_succ_of_le {t m : ℕ} (hm : m ≤ 2 ^ t) :
     polyPrefix (rudinShapiroQ (t + 1)) m =
       polyPrefix (rudinShapiroP t) m := by
   ext k
-  rw [coeff_polyPrefix, coeff_polyPrefix]
+  rw [zz05, zz05]
   split_ifs with hk
-  · exact coeff_rsQ_succ_of_lt (lt_of_lt_of_le hk hm)
+  · exact zz1f (lt_of_lt_of_le hk hm)
   · rfl
 
 theorem polyPrefix_rsP_succ_add (t r : ℕ) :
     polyPrefix (rudinShapiroP (t + 1)) (2 ^ t + r) =
       rudinShapiroP t + Polynomial.X ^ (2 ^ t) * polyPrefix (rudinShapiroQ t) r := by
   ext k
-  rw [coeff_polyPrefix, coeff_add, coeff_X_pow_mul',
-    coeff_polyPrefix]
+  rw [zz05, coeff_add, coeff_X_pow_mul',
+    zz05]
   by_cases hlow : k < 2 ^ t
   · have htotal : k < 2 ^ t + r := lt_of_lt_of_le hlow (Nat.le_add_right _ _)
     rw [if_pos htotal, if_neg (Nat.not_le.mpr hlow), add_zero]
-    exact coeff_rsP_succ_of_lt hlow
+    exact zz2s hlow
   · have hle : 2 ^ t ≤ k := Nat.le_of_not_gt hlow
-    rw [if_pos hle, coeff_rsP_eq_zero hle, zero_add]
+    rw [if_pos hle, zz03 hle, zero_add]
     by_cases htotal : k < 2 ^ t + r
     · have hrest : k - 2 ^ t < r := by omega
       rw [if_pos htotal, if_pos hrest]
-      rw [← Nat.add_sub_of_le hle, coeff_rsP_succ_add]
+      rw [← Nat.add_sub_of_le hle, zz46]
       simp
     · have hrest : ¬ k - 2 ^ t < r := by omega
       rw [if_neg htotal, if_neg hrest]
@@ -881,14 +881,14 @@ theorem polyPrefix_rsQ_succ_add (t r : ℕ) :
     polyPrefix (rudinShapiroQ (t + 1)) (2 ^ t + r) =
       rudinShapiroP t - Polynomial.X ^ (2 ^ t) * polyPrefix (rudinShapiroQ t) r := by
   ext k
-  rw [coeff_polyPrefix, coeff_sub, coeff_X_pow_mul',
-    coeff_polyPrefix]
+  rw [zz05, coeff_sub, coeff_X_pow_mul',
+    zz05]
   by_cases hlow : k < 2 ^ t
   · have htotal : k < 2 ^ t + r := lt_of_lt_of_le hlow (Nat.le_add_right _ _)
     rw [if_pos htotal, if_neg (Nat.not_le.mpr hlow), sub_zero]
-    exact coeff_rsQ_succ_of_lt hlow
+    exact zz1f hlow
   · have hle : 2 ^ t ≤ k := Nat.le_of_not_gt hlow
-    rw [if_pos hle, coeff_rsP_eq_zero hle, zero_sub]
+    rw [if_pos hle, zz03 hle, zero_sub]
     by_cases htotal : k < 2 ^ t + r
     · have hrest : k - 2 ^ t < r := by omega
       rw [if_pos htotal, if_pos hrest]
@@ -897,7 +897,7 @@ theorem polyPrefix_rsQ_succ_add (t r : ℕ) :
     · have hrest : ¬ k - 2 ^ t < r := by omega
       rw [if_neg htotal, if_neg hrest, neg_zero]
 
-private lemma sqrt_two_mul_add_five_sqrt_le_five_sqrt_add
+private lemma zz1i
     {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (hyx : y ≤ x) :
     sqrt (2 * x) + 5 * sqrt y ≤ 5 * sqrt (x + y) := by
   have h2x : 0 ≤ 2 * x := by positivity
@@ -932,7 +932,7 @@ theorem norm_eval_polyPrefix_rs (t m : ℕ) {z : ℂ}
           omega
         have hr : r ≤ 2 ^ t := by omega
         have hir := ih r hr
-        have hfull := norm_eval_rsP_le t hz
+        have hfull := zz3d t hz
         have hcastpow : (2 ^ (t + 1) : ℝ) = 2 * (2 ^ t : ℝ) := by
           rw [pow_succ]
           ring
@@ -940,7 +940,7 @@ theorem norm_eval_polyPrefix_rs (t m : ℕ) {z : ℂ}
             sqrt (2 * (2 ^ t : ℝ)) := congrArg sqrt hcastpow
         have hsqrt_bound : sqrt (2 * (2 ^ t : ℝ)) + 5 * sqrt (r : ℝ) ≤
             5 * sqrt ((2 ^ t : ℝ) + r) := by
-          apply sqrt_two_mul_add_five_sqrt_le_five_sqrt_add
+          apply zz1i
           · positivity
           · positivity
           · exact_mod_cast hr
@@ -978,7 +978,7 @@ theorem norm_eval_polyPrefix_rs (t m : ℕ) {z : ℂ}
             _ ≤ 5 * sqrt ((2 ^ t : ℝ) + r) := hsqrt_bound
             _ = 5 * sqrt ((2 ^ t + r : ℕ) : ℝ) := by norm_num
 
-theorem norm_eval_polyPrefix_rsP_le (t m : ℕ) {z : ℂ}
+theorem zz6j (t m : ℕ) {z : ℂ}
     (hm : m ≤ 2 ^ t) (hz : ‖z‖ = 1) :
     ‖(polyPrefix (rudinShapiroP t) m).eval z‖ ≤ 5 * sqrt m :=
   (norm_eval_polyPrefix_rs t m hm hz).1
@@ -1034,20 +1034,20 @@ def evenCos (t : ℕ) (θ : ℝ) : ℝ :=
 def evenSine (n t u : ℕ) (θ : ℝ) : ℝ :=
   (evenRemainder n t u).eval (unitPt (2 * θ)) |>.im
 
-lemma evenT_eq_pow_mul (t : ℕ) : evenT t = 2 ^ t * 2 ^ 10 := by
+lemma zz5v (t : ℕ) : evenT t = 2 ^ t * 2 ^ 10 := by
   simp [evenT, pow_add]
 
-lemma two_mul_evenT (t : ℕ) : 2 * evenT t = 2 ^ (t + 11) := by
+lemma zz1c (t : ℕ) : 2 * evenT t = 2 ^ (t + 11) := by
   simp [evenT, pow_succ']
 
-lemma evenT_add_pow_le_two_mul_evenT (t : ℕ) :
+lemma zz09 (t : ℕ) :
     evenT t + 2 ^ t ≤ 2 * evenT t := by
-  rw [evenT_eq_pow_mul]
+  rw [zz5v]
   have hpos : 0 < 2 ^ t := by positivity
   nlinarith [show (2 ^ 10 : ℕ) = 1024 by norm_num]
 
 lemma pow_le_evenT (t : ℕ) : 2 ^ t ≤ evenT t := by
-  rw [evenT_eq_pow_mul]
+  rw [zz5v]
   have hpos : 0 < 2 ^ t := by positivity
   nlinarith [show (2 ^ 10 : ℕ) = 1024 by norm_num]
 
@@ -1057,7 +1057,7 @@ lemma gammaNum_add_one (t : ℕ) :
   have hone : 1 ≤ 2 ^ (t + 11) := hp
   have hsum : 1 ≤ 2 ^ (t + 11) + 2 ^ t :=
     hone.trans (Nat.le_add_right _ _)
-  rw [gammaNum, Nat.sub_add_cancel hsum, two_mul_evenT]
+  rw [gammaNum, Nat.sub_add_cancel hsum, zz1c]
 
 lemma EvenParams.gamma_le_one {n t : ℕ} {γ : ℝ}
     (h : EvenParams n t γ) : γ ≤ 1 := by
@@ -1073,7 +1073,7 @@ lemma EvenParams.num_le_n {n t : ℕ} {γ : ℝ}
     nlinarith [h.gamma_le_one]
   exact_mod_cast hreal
 
-lemma EvenParams.pow_t_add_eleven_le_n {n t : ℕ} {γ : ℝ}
+lemma EvenParams.zz2c {n t : ℕ} {γ : ℝ}
     (h : EvenParams n t γ) : 2 ^ (t + 11) ≤ n := by
   apply le_trans _ h.num_le_n
   rw [gammaNum]
@@ -1082,15 +1082,15 @@ lemma EvenParams.pow_t_add_eleven_le_n {n t : ℕ} {γ : ℝ}
 
 lemma EvenParams.five_le_n {n t : ℕ} {γ : ℝ}
     (h : EvenParams n t γ) : 5 ≤ n := by
-  have hp := h.pow_t_add_eleven_le_n
+  have hp := h.zz2c
   have hbase : 2 ^ 11 ≤ 2 ^ (t + 11) :=
     Nat.pow_le_pow_right (by norm_num) (by omega)
   norm_num at hbase
   omega
 
-lemma EvenParams.pow_t_add_five_le_n {n t : ℕ} {γ : ℝ}
+lemma EvenParams.zz6w {n t : ℕ} {γ : ℝ}
     (h : EvenParams n t γ) : 2 ^ (t + 5) ≤ n :=
-  (Nat.pow_le_pow_right (by norm_num) (by omega)).trans h.pow_t_add_eleven_le_n
+  (Nat.pow_le_pow_right (by norm_num) (by omega)).trans h.zz2c
 
 lemma EvenParams.blks_fit {n t : ℕ} {γ : ℝ}
     (h : EvenParams n t γ) :
@@ -1098,7 +1098,7 @@ lemma EvenParams.blks_fit {n t : ℕ} {γ : ℝ}
   rw [← gammaNum_add_one]
   exact Nat.add_le_add_right h.num_le_n 1
 
-@[simp] lemma mem_evenCPrime (t k : ℕ) :
+@[simp] lemma zz02 (t k : ℕ) :
     k ∈ evenCPrime t ↔
       (∃ j < 2 ^ t, k = evenT t + j) ∨
       ∃ j < 2 ^ t, k = 2 * evenT t + j := by
@@ -1108,7 +1108,7 @@ lemma EvenParams.blks_fit {n t : ℕ} {γ : ℝ}
     k ∈ evenC t ↔ ∃ j ∈ evenCPrime t, k = 2 * j := by
   simp [evenC, eq_comm]
 
-@[simp] lemma mem_evenSPrime (n t k : ℕ) :
+@[simp] lemma zz21 (n t k : ℕ) :
     k ∈ evenSPrime n t ↔ 1 ≤ k ∧ k ≤ n ∧ k ∉ evenCPrime t := by
   simp [evenSPrime, and_assoc]
 
@@ -1116,14 +1116,14 @@ lemma EvenParams.blks_fit {n t : ℕ} {γ : ℝ}
     k ∈ evenS n t ↔ ∃ j ∈ evenSPrime n t, k = 2 * j := by
   simp [evenS, eq_comm]
 
-lemma evenCPrime_subset_range {n t : ℕ}
+lemma zz1p {n t : ℕ}
     (hblock : 2 * evenT t + 2 ^ t ≤ n + 1) :
     evenCPrime t ⊆ Finset.range (n + 1) := by
   intro k hk
-  rw [mem_evenCPrime] at hk
+  rw [zz02] at hk
   simp only [Finset.mem_range]
   rcases hk with ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩
-  · have hsep := evenT_add_pow_le_two_mul_evenT t
+  · have hsep := zz09 t
     omega
   · omega
 
@@ -1136,20 +1136,20 @@ lemma evenC_disjoint_evenS (n t : ℕ) : Disjoint (evenC t) (evenS n t) := by
   obtain ⟨b, hb, hab⟩ := hkS
   have : a = b := by omega
   subst b
-  exact (mem_evenSPrime n t a).mp hb |>.2.2 ha
+  exact (zz21 n t a).mp hb |>.2.2 ha
 
-lemma coeff_cosBlk_first (t j : ℕ) (hj : j < 2 ^ t) :
+lemma zz18 (t j : ℕ) (hj : j < 2 ^ t) :
     (cosBlk t).coeff (evenT t + j) =
       (rudinShapiroP t).coeff j := by
   rw [cosBlk, coeff_add,
     coeff_X_pow_mul', coeff_X_pow_mul']
   have hnot : ¬2 * evenT t ≤ evenT t + j := by
-    have hsep := evenT_add_pow_le_two_mul_evenT t
+    have hsep := zz09 t
     omega
   rw [if_pos (Nat.le_add_right _ _), if_neg hnot]
   simp
 
-lemma coeff_cosBlk_second (t j : ℕ) (hj : j < 2 ^ t) :
+lemma zz0j (t j : ℕ) (hj : j < 2 ^ t) :
     (cosBlk t).coeff (2 * evenT t + j) =
       (rudinShapiroQ t).coeff j := by
   rw [cosBlk, coeff_add,
@@ -1157,11 +1157,11 @@ lemma coeff_cosBlk_second (t j : ℕ) (hj : j < 2 ^ t) :
   have hfirst : evenT t ≤ 2 * evenT t + j := by omega
   rw [if_pos hfirst, if_pos (Nat.le_add_right _ _)]
   have hsub : 2 * evenT t + j - evenT t = evenT t + j := by omega
-  rw [hsub, coeff_rsP_eq_zero]
+  rw [hsub, zz03]
   · simp
   · exact (pow_le_evenT t).trans (Nat.le_add_right _ _)
 
-lemma coeff_cosBlk_eq_zero_of_outside (t k : ℕ)
+lemma zz4z (t k : ℕ)
     (hk : k ∉ evenCPrime t) :
     (cosBlk t).coeff k = 0 := by
   rw [cosBlk, coeff_add,
@@ -1174,41 +1174,41 @@ lemma coeff_cosBlk_eq_zero_of_outside (t k : ℕ)
         by_contra hq
         have hq' : k - 2 * evenT t < 2 ^ t := Nat.lt_of_not_ge hq
         apply hk
-        rw [mem_evenCPrime]
+        rw [zz02]
         right
         exact ⟨k - 2 * evenT t, hq', (Nat.add_sub_of_le h2T).symm⟩
       have hp : 2 ^ t ≤ k - evenT t := by omega
-      rw [coeff_rsP_eq_zero hp, coeff_rsQ_eq_zero hq,
+      rw [zz03 hp, coeff_rsQ_eq_zero hq,
         zero_add]
     · rw [if_neg h2T, add_zero]
-      apply coeff_rsP_eq_zero
+      apply zz03
       by_contra hp
       have hp' : k - evenT t < 2 ^ t := Nat.lt_of_not_ge hp
       apply hk
-      rw [mem_evenCPrime]
+      rw [zz02]
       left
       exact ⟨k - evenT t, hp', (Nat.add_sub_of_le hT).symm⟩
   · rw [if_neg hT]
     have h2T : ¬2 * evenT t ≤ k := by omega
     rw [if_neg h2T, zero_add]
 
-theorem support_cosBlk (t : ℕ) :
+theorem zz1d (t : ℕ) :
     (cosBlk t).support = evenCPrime t := by
   ext k
-  simp only [mem_support_iff, ne_eq, mem_evenCPrime]
+  simp only [mem_support_iff, ne_eq, zz02]
   constructor
   · intro hk
     by_contra hout
     apply hk
-    apply coeff_cosBlk_eq_zero_of_outside t k
-    rwa [mem_evenCPrime]
+    apply zz4z t k
+    rwa [zz02]
   · intro hk
     rcases hk with ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩
-    · rw [coeff_cosBlk_first t j hj]
-      rcases coeff_rsP_eq_one_or_neg_one hj with h | h <;>
+    · rw [zz18 t j hj]
+      rcases zz01 hj with h | h <;>
         rw [h] <;> norm_num
-    · rw [coeff_cosBlk_second t j hj]
-      rcases coeff_rsQ_eq_one_or_neg_one hj with h | h <;>
+    · rw [zz0j t j hj]
+      rcases zz00 hj with h | h <;>
         rw [h] <;> norm_num
 
 lemma coeff_deletedEvenBlk_first (t j : ℕ) (hj : j < 2 ^ t) :
@@ -1217,12 +1217,12 @@ lemma coeff_deletedEvenBlk_first (t j : ℕ) (hj : j < 2 ^ t) :
   rw [deletedEvenBlk, coeff_add,
     coeff_X_pow_mul', coeff_X_pow_mul']
   have hnot : ¬2 * evenT t ≤ evenT t + j := by
-    have hsep := evenT_add_pow_le_two_mul_evenT t
+    have hsep := zz09 t
     omega
   rw [if_pos (Nat.le_add_right _ _), if_neg hnot]
   simp
 
-lemma coeff_deletedEvenBlk_second (t j : ℕ) (hj : j < 2 ^ t) :
+lemma zz6r (t j : ℕ) (hj : j < 2 ^ t) :
     (deletedEvenBlk t).coeff (2 * evenT t + j) =
       (rudinShapiroP t).coeff j := by
   rw [deletedEvenBlk, coeff_add,
@@ -1230,11 +1230,11 @@ lemma coeff_deletedEvenBlk_second (t j : ℕ) (hj : j < 2 ^ t) :
   have hfirst : evenT t ≤ 2 * evenT t + j := by omega
   rw [if_pos hfirst, if_pos (Nat.le_add_right _ _)]
   have hsub : 2 * evenT t + j - evenT t = evenT t + j := by omega
-  rw [hsub, coeff_rsP_eq_zero]
+  rw [hsub, zz03]
   · simp
   · exact (pow_le_evenT t).trans (Nat.le_add_right _ _)
 
-lemma coeff_deletedEvenBlk_eq_zero_of_outside (t k : ℕ)
+lemma zz07 (t k : ℕ)
     (hk : k ∉ evenCPrime t) :
     (deletedEvenBlk t).coeff k = 0 := by
   rw [deletedEvenBlk, coeff_add,
@@ -1246,18 +1246,18 @@ lemma coeff_deletedEvenBlk_eq_zero_of_outside (t k : ℕ)
       have hsecond : 2 ^ t ≤ k - 2 * evenT t := by
         by_contra hsecond
         apply hk
-        rw [mem_evenCPrime]
+        rw [zz02]
         right
         exact ⟨k - 2 * evenT t, Nat.lt_of_not_ge hsecond,
           (Nat.add_sub_of_le h2T).symm⟩
       have hfirst : 2 ^ t ≤ k - evenT t := by omega
-      rw [coeff_rsP_eq_zero hfirst,
-        coeff_rsP_eq_zero hsecond, zero_add]
+      rw [zz03 hfirst,
+        zz03 hsecond, zero_add]
     · rw [if_neg h2T, add_zero]
-      apply coeff_rsP_eq_zero
+      apply zz03
       by_contra hfirst
       apply hk
-      rw [mem_evenCPrime]
+      rw [zz02]
       left
       exact ⟨k - evenT t, Nat.lt_of_not_ge hfirst,
         (Nat.add_sub_of_le hT).symm⟩
@@ -1265,44 +1265,44 @@ lemma coeff_deletedEvenBlk_eq_zero_of_outside (t k : ℕ)
     have h2T : ¬2 * evenT t ≤ k := by omega
     rw [if_neg h2T, zero_add]
 
-lemma coeff_rsP_stable {a b k : ℕ} (hab : a ≤ b) (hk : k < 2 ^ a) :
+lemma zz1t {a b k : ℕ} (hab : a ≤ b) (hk : k < 2 ^ a) :
     (rudinShapiroP b).coeff k = (rudinShapiroP a).coeff k := by
   induction b, hab using Nat.le_induction with
   | base => rfl
   | succ b hab ih =>
       have hpow : 2 ^ a ≤ 2 ^ b := Nat.pow_le_pow_right (by norm_num) hab
-      rw [coeff_rsP_succ_of_lt (hk.trans_le hpow), ih]
+      rw [zz2s (hk.trans_le hpow), ih]
 
 lemma coeff_rsQ_add_ten (t j : ℕ) (hj : j < 2 ^ t) :
     (rudinShapiroQ (t + 10)).coeff j = (rudinShapiroP t).coeff j := by
   have hpow : 2 ^ t ≤ 2 ^ (t + 9) :=
     Nat.pow_le_pow_right (by norm_num) (by omega)
   rw [show t + 10 = (t + 9) + 1 by omega,
-    coeff_rsQ_succ_of_lt (hj.trans_le hpow)]
-  exact coeff_rsP_stable (by omega) hj
+    zz1f (hj.trans_le hpow)]
+  exact zz1t (by omega) hj
 
 lemma coeff_rsQ_add_eleven (t j : ℕ) (hj : j < 2 ^ t) :
     (rudinShapiroQ (t + 11)).coeff j = (rudinShapiroP t).coeff j := by
   have hpow : 2 ^ t ≤ 2 ^ (t + 10) :=
     Nat.pow_le_pow_right (by norm_num) (by omega)
   rw [show t + 11 = (t + 10) + 1 by omega,
-    coeff_rsQ_succ_of_lt (hj.trans_le hpow)]
-  exact coeff_rsP_stable (by omega) hj
+    zz1f (hj.trans_le hpow)]
+  exact zz1t (by omega) hj
 
 lemma coeff_rsP_late_first_blk {t u j : ℕ}
     (hu : t + 12 ≤ u) (hj : j < 2 ^ t) :
     (rudinShapiroP u).coeff (evenT t + j) =
       (rudinShapiroP t).coeff j := by
   have hindex : evenT t + j < 2 ^ (t + 11) := by
-    rw [← two_mul_evenT]
-    have hsep := evenT_add_pow_le_two_mul_evenT t
+    rw [← zz1c]
+    have hsep := zz09 t
     omega
   calc
     (rudinShapiroP u).coeff (evenT t + j) =
         (rudinShapiroP (t + 11)).coeff (evenT t + j) :=
-      coeff_rsP_stable (by omega) hindex
+      zz1t (by omega) hindex
     _ = (rudinShapiroQ (t + 10)).coeff j := by
-      simpa [evenT] using coeff_rsP_succ_add (t + 10) j
+      simpa [evenT] using zz46 (t + 10) j
     _ = (rudinShapiroP t).coeff j := coeff_rsQ_add_ten t j hj
 
 lemma coeff_rsP_late_second_blk {t u j : ℕ}
@@ -1318,53 +1318,53 @@ lemma coeff_rsP_late_second_blk {t u j : ℕ}
   calc
     (rudinShapiroP u).coeff (2 * evenT t + j) =
         (rudinShapiroP (t + 12)).coeff (2 * evenT t + j) :=
-      coeff_rsP_stable hu hindex
+      zz1t hu hindex
     _ = (rudinShapiroQ (t + 11)).coeff j := by
-      simpa [two_mul_evenT] using coeff_rsP_succ_add (t + 11) j
+      simpa [zz1c] using zz46 (t + 11) j
     _ = (rudinShapiroP t).coeff j := coeff_rsQ_add_eleven t j hj
 
 lemma coeff_rsP_late_eq_deleted {t u k : ℕ}
     (hu : t + 12 ≤ u) (hk : k ∈ evenCPrime t) :
     (rudinShapiroP u).coeff k = (deletedEvenBlk t).coeff k := by
-  rw [mem_evenCPrime] at hk
+  rw [zz02] at hk
   rcases hk with ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩
   · rw [coeff_rsP_late_first_blk hu hj,
       coeff_deletedEvenBlk_first t j hj]
   · rw [coeff_rsP_late_second_blk hu hj,
-      coeff_deletedEvenBlk_second t j hj]
+      zz6r t j hj]
 
-lemma coeff_evenRemainder_of_mem_CPrime {n t u k : ℕ}
+lemma zz3w {n t u k : ℕ}
     (hu : t + 12 ≤ u) (hblock : 2 * evenT t + 2 ^ t ≤ n + 1)
     (hk : k ∈ evenCPrime t) :
     (evenRemainder n t u).coeff k = 0 := by
-  have hkrange := evenCPrime_subset_range hblock hk
+  have hkrange := zz1p hblock hk
   simp only [Finset.mem_range] at hkrange
   rw [evenRemainder, coeff_sub,
-    coeff_polyPrefix, if_pos hkrange,
+    zz05, if_pos hkrange,
     coeff_rsP_late_eq_deleted hu hk, sub_self]
 
-lemma coeff_evenRemainder_sign_of_outside {n t u k : ℕ}
+lemma zz38 {n t u k : ℕ}
     (hprefix : n + 1 ≤ 2 ^ u) (hk : k < n + 1)
     (hkC : k ∉ evenCPrime t) :
     (evenRemainder n t u).coeff k = 1 ∨
       (evenRemainder n t u).coeff k = -1 := by
   rw [evenRemainder, coeff_sub,
-    coeff_polyPrefix, if_pos hk,
-    coeff_deletedEvenBlk_eq_zero_of_outside t k hkC, sub_zero]
-  exact coeff_rsP_eq_one_or_neg_one (hk.trans_le hprefix)
+    zz05, if_pos hk,
+    zz07 t k hkC, sub_zero]
+  exact zz01 (hk.trans_le hprefix)
 
-theorem coeff_evenRemainder_sign_of_mem_evenSPrime {n t u k : ℕ}
+theorem zz06 {n t u k : ℕ}
     (hprefix : n + 1 ≤ 2 ^ u) (hk : k ∈ evenSPrime n t) :
     (evenRemainder n t u).coeff k = 1 ∨
       (evenRemainder n t u).coeff k = -1 := by
-  rw [mem_evenSPrime] at hk
-  exact coeff_evenRemainder_sign_of_outside hprefix (by omega) hk.2.2
+  rw [zz21] at hk
+  exact zz38 hprefix (by omega) hk.2.2
 
-theorem coeff_evenRemainder_eq_zero_on_CPrime {n t u k : ℕ}
+theorem zz2p {n t u k : ℕ}
     (hu : t + 12 ≤ u) (hblock : 2 * evenT t + 2 ^ t ≤ n + 1)
     (hk : k ∈ evenCPrime t) :
     (evenRemainder n t u).coeff k = 0 :=
-  coeff_evenRemainder_of_mem_CPrime hu hblock hk
+  zz3w hu hblock hk
 
 theorem evenCos_eq (t : ℕ) (θ : ℝ) :
     evenCos t θ =
@@ -1385,7 +1385,7 @@ theorem evenSine_eq (n t u : ℕ) (θ : ℝ) :
   simp [evenSine, evenRemainder, deletedEvenBlk]
   ring
 
-private lemma two_mul_sqrt_pow_le_sqrt_nat {n t : ℕ}
+private lemma zz65 {n t : ℕ}
     (hscale : 2 ^ (t + 3) ≤ n) :
     2 * sqrt (2 ^ (t + 1) : ℝ) ≤ sqrt n := by
   have hcast : (2 ^ (t + 3) : ℝ) ≤ (n : ℝ) := by exact_mod_cast hscale
@@ -1406,7 +1406,7 @@ theorem abs_evenCos_le_sqrt (n t : ℕ)
     |evenCos t θ| ≤ sqrt n := by
   let z := unitPt (2 * θ)
   have hz : ‖z‖ = 1 := norm_unitPt _
-  have hP := norm_eval_rsP_le t hz
+  have hP := zz3d t hz
   have hQ := norm_eval_rsQ_le t hz
   rw [evenCos_eq]
   change |(z ^ evenT t * (rudinShapiroP t).eval z +
@@ -1422,9 +1422,9 @@ theorem abs_evenCos_le_sqrt (n t : ℕ)
     _ = ‖(rudinShapiroP t).eval z‖ + ‖(rudinShapiroQ t).eval z‖ := by
       simp [norm_mul, norm_pow, hz]
     _ ≤ 2 * sqrt (2 ^ (t + 1) : ℝ) := by linarith
-    _ ≤ sqrt n := two_mul_sqrt_pow_le_sqrt_nat hscale
+    _ ≤ sqrt n := zz65 hscale
 
-private lemma sqrt_succ_le_eleven_tenths_sqrt {n : ℕ} (hn : 5 ≤ n) :
+private lemma zz4o {n : ℕ} (hn : 5 ≤ n) :
     sqrt ((n + 1 : ℕ) : ℝ) ≤ (11 / 10 : ℝ) * sqrt n := by
   have hn0 : 0 ≤ (n : ℝ) := by positivity
   have hn1 : 0 ≤ ((n + 1 : ℕ) : ℝ) := by positivity
@@ -1443,7 +1443,7 @@ private lemma sqrt_succ_le_eleven_tenths_sqrt {n : ℕ} (hn : 5 ≤ n) :
     nlinarith [hlt, hs0, hs1]
   nlinarith
 
-private lemma two_mul_sqrt_pow_le_half_sqrt_nat {n t : ℕ}
+private lemma zz3r {n t : ℕ}
     (hscale : 2 ^ (t + 5) ≤ n) :
     2 * sqrt (2 ^ (t + 1) : ℝ) ≤ (1 / 2 : ℝ) * sqrt n := by
   have hcast : (2 ^ (t + 5) : ℝ) ≤ (n : ℝ) := by exact_mod_cast hscale
@@ -1465,8 +1465,8 @@ theorem abs_evenSine_le_six_sqrt (n t u : ℕ)
     |evenSine n t u θ| ≤ 6 * sqrt n := by
   let z := unitPt (2 * θ)
   have hz : ‖z‖ = 1 := norm_unitPt _
-  have hpref := norm_eval_polyPrefix_rsP_le u (n + 1) hprefix hz
-  have hP := norm_eval_rsP_le t hz
+  have hpref := zz6j u (n + 1) hprefix hz
+  have hP := zz3d t hz
   rw [evenSine_eq]
   change |((polyPrefix (rudinShapiroP u) (n + 1)).eval z -
       z ^ evenT t * (rudinShapiroP t).eval z -
@@ -1499,23 +1499,23 @@ theorem abs_evenSine_le_six_sqrt (n t u : ℕ)
     _ ≤ 5 * ((11 / 10 : ℝ) * sqrt n) +
           (1 / 2 : ℝ) * sqrt n := by
       exact add_le_add
-        (mul_le_mul_of_nonneg_left (sqrt_succ_le_eleven_tenths_sqrt hn) (by norm_num))
-        (two_mul_sqrt_pow_le_half_sqrt_nat hscale)
+        (mul_le_mul_of_nonneg_left (zz4o hn) (by norm_num))
+        (zz3r hscale)
     _ = 6 * sqrt n := by ring
 
-theorem abs_evenCos_le_sqrt_of_params {n t : ℕ} {γ : ℝ}
+theorem zz5t {n t : ℕ} {γ : ℝ}
     (h : EvenParams n t γ) (θ : ℝ) :
     |evenCos t θ| ≤ sqrt n := by
   apply abs_evenCos_le_sqrt n t
   exact (Nat.pow_le_pow_right (by norm_num) (by omega)).trans
-    h.pow_t_add_five_le_n
+    h.zz6w
 
-theorem abs_evenSin_le_six_sqrt_of_params {n t u : ℕ} {γ : ℝ}
+theorem zz3z {n t u : ℕ} {γ : ℝ}
     (h : EvenParams n t γ) (hprefix : n + 1 ≤ 2 ^ u)
     (θ : ℝ) :
     |evenSine n t u θ| ≤ 6 * sqrt n :=
   abs_evenSine_le_six_sqrt n t u hprefix h.five_le_n
-    h.pow_t_add_five_le_n θ
+    h.zz6w θ
 
 end
 
@@ -1527,7 +1527,7 @@ namespace Interp
 
 open scoped BigOperators
 
-theorem exists_iteratedDeriv_eq_zero_of_strictMono :
+theorem zz1q :
     ∀ (k : ℕ) (g : ℝ → ℝ) (x : Fin (k + 1) → ℝ),
       ContDiff ℝ k g → StrictMono x → (∀ i, g (x i) = 0) →
       ∃ z ∈ Set.Icc (x 0) (x (Fin.last k)), iteratedDeriv k g z = 0 := by
@@ -1570,7 +1570,7 @@ noncomputable def derivWt (k : ℕ) (y : Fin (k + 1) → ℝ)
   (k.factorial : ℝ) /
     ∏ i ∈ (Finset.univ.erase j), (y j - y i)
 
-theorem eval_iterate_deriv_interpolate_top (k : ℕ)
+theorem zz3n (k : ℕ)
     (y : Fin (k + 1) → ℝ) (v : Fin (k + 1) → ℝ) (hy : Function.Injective y)
     (x : ℝ) :
     ((derivative^[k])
@@ -1622,14 +1622,14 @@ theorem howell_deriv_approx (k : ℕ) (f : ℝ → ℝ)
     dsimp only [g]
     rw [hPi, sub_self]
   obtain ⟨z, hz, hz0⟩ :=
-    exists_iteratedDeriv_eq_zero_of_strictMono k g y hg hy hzero
+    zz1q k g y hg hy hzero
   have hPAt : ContDiffAt ℝ k (fun t ↦ P.eval t) z := (hP.of_le (by norm_num)).contDiffAt
   have hfAt : ContDiffAt ℝ k f z := (hf.of_le (by norm_num)).contDiffAt
   have hzEq : iteratedDeriv k f z =
       ∑ i, derivWt k y i * f (y i) := by
     change iteratedDeriv k (f - fun t ↦ P.eval t) z = 0 at hz0
     rw [iteratedDeriv_sub hfAt hPAt, iteratedDeriv_poly_eval,
-      eval_iterate_deriv_interpolate_top k y (fun i ↦ f (y i)) hy.injective z] at hz0
+      zz3n k y (fun i ↦ f (y i)) hy.injective z] at hz0
     linarith
   have hzDist : |z - x| ≤ Δ := by
     have hleft := (abs_le.mp (hyx (0 : Fin (k + 1)))).1
@@ -1816,7 +1816,7 @@ theorem gridPt_succ (n k : ℕ) :
   rw [gridPt_add]
   simp [gridPt]
 
-theorem gridPt_strictMono {n : ℕ} (hn : 0 < n) :
+theorem zz1g {n : ℕ} (hn : 0 < n) :
     StrictMono (gridPt n) := by
   intro i j hij
   simp only [gridPt]
@@ -1825,7 +1825,7 @@ theorem gridPt_strictMono {n : ℕ} (hn : 0 < n) :
   simpa [mul_div_assoc] using (mul_lt_mul_of_pos_right (by exact_mod_cast hij) hpi)
 
 theorem gridPt_mono {n : ℕ} (hn : 0 < n) :
-    Monotone (gridPt n) := (gridPt_strictMono hn).monotone
+    Monotone (gridPt n) := (zz1g hn).monotone
 
 def negIvl (I : ℝ × ℝ) : ℝ × ℝ := (-I.2, -I.1)
 
@@ -1951,7 +1951,7 @@ theorem exists_runStart_le {N i : ℕ} {bad : ℕ → Prop} [DecidablePred bad]
           have : j = i + 1 := by omega
           simpa [this] using hi
 
-theorem exists_maximalBadRun_containing {N i : ℕ} {bad : ℕ → Prop}
+theorem zz4y {N i : ℕ} {bad : ℕ → Prop}
     [DecidablePred bad] (hiN : i < N) (hi : bad i) :
     ∃ a b, IsMaximalBadRun N bad a b ∧ a ≤ i ∧ i ≤ b := by
   obtain ⟨a, hai, hastart, harun⟩ := exists_runStart_le hiN hi
@@ -1987,10 +1987,10 @@ theorem exists_maximalBadRun_containing {N i : ℕ} {bad : ℕ → Prop}
   refine ⟨hai.trans hib, hPb.1, hPb.2, ?_, hright⟩
   exact (mem_runStarts.mp hastart).2.2
 
-theorem exists_mem_maximalBadRuns_containing {N i : ℕ} {bad : ℕ → Prop}
+theorem zz2z {N i : ℕ} {bad : ℕ → Prop}
     [DecidablePred bad] (hiN : i < N) (hi : bad i) :
     ∃ I ∈ maximalBadRuns N bad, I.1 ≤ i ∧ i ≤ I.2 := by
-  obtain ⟨a, b, hab, hai, hib⟩ := exists_maximalBadRun_containing hiN hi
+  obtain ⟨a, b, hab, hai, hib⟩ := zz4y hiN hi
   exact ⟨(a, b), mem_maximalBadRuns.mpr hab, hai, hib⟩
 
 theorem exists_level_between {f : ℝ → ℝ} (hf : Continuous f)
@@ -2004,7 +2004,7 @@ theorem exists_level_between {f : ℝ → ℝ} (hf : Continuous f)
   · rcases intermediate_value_Icc' hxy hf.continuousOn ⟨h.1.le, h.2⟩ with ⟨u, hu, rfl⟩
     exact ⟨u, hu, rfl⟩
 
-theorem exists_abs_level_between {f : ℝ → ℝ} (hf : Continuous f)
+theorem zz3i {f : ℝ → ℝ} (hf : Continuous f)
     {x y level : ℝ} (hxy : x ≤ y)
     (hcross : (|f x| < level ∧ level ≤ |f y|) ∨
       (|f y| < level ∧ level ≤ |f x|)) :
@@ -2033,12 +2033,12 @@ noncomputable instance instIsProbabilityMeasureRademacher :
   unfold radMeasure
   infer_instance
 
-theorem intg_id_radMeasure :
+theorem zz45 :
     ∫ x, x ∂radMeasure = 0 := by
   rw [radMeasure, integral_bernoulliMeasure]
   norm_num
 
-theorem ae_mem_Icc_radMeasure :
+theorem zz5k :
     ∀ᵐ x ∂radMeasure, x ∈ Icc (-1 : ℝ) 1 := by
   rw [radMeasure, bernoulliMeasure_def]
   simp only [ae_add_measure_iff]
@@ -2048,17 +2048,17 @@ theorem ae_mem_Icc_radMeasure :
   · apply Measure.ae_smul_measure
     exact (ae_dirac_iff measurableSet_Icc).2 (by norm_num)
 
-theorem hasSubgaussianMGF_id_radMeasure :
+theorem zz4u :
     HasSubgaussianMGF id 1 radMeasure := by
   have h := hasSubgaussianMGF_of_mem_Icc_of_integral_eq_zero
     (μ := radMeasure) (X := id) measurable_id.aemeasurable
-    ae_mem_Icc_radMeasure intg_id_radMeasure
+    zz5k zz45
   have hc : ((‖(1 : ℝ) - (-1)‖₊ / 2) ^ 2) = (1 : ℝ≥0) := by
     norm_num
   rw [hc] at h
   exact h
 
-theorem ae_abs_eq_one_radMeasure :
+theorem zz3k :
     ∀ᵐ x ∂radMeasure, |x| = 1 := by
   have hmeas : MeasurableSet {x : ℝ | |x| = 1} :=
     measurable_abs (measurableSet_singleton 1)
@@ -2087,13 +2087,13 @@ theorem iIndepFun_radLaw
   unfold radLaw
   exact iIndepFun_pi fun _ ↦ measurable_id.aemeasurable
 
-theorem ae_forall_abs_eq_one_radLaw
+theorem zz6s
     (iota : Type*) [Fintype iota] :
     ∀ᵐ ω ∂radLaw iota, ∀ i, |ω i| = 1 := by
   rw [ae_all_iff]
   intro i
   exact (measurePreserving_eval (μ := fun _ : iota ↦ radMeasure) i)
-    |>.quasiMeasurePreserving.tendsto_ae ae_abs_eq_one_radMeasure
+    |>.quasiMeasurePreserving.tendsto_ae zz3k
 
 theorem hasSubgaussianMGF_radCoord
     (iota : Type*) [Fintype iota] (i : iota) :
@@ -2107,7 +2107,7 @@ theorem hasSubgaussianMGF_radCoord
     unfold radLaw
     exact (measurePreserving_eval (μ := fun _ : iota ↦ radMeasure) i).map_eq
   rw [hmap]
-  exact hasSubgaussianMGF_id_radMeasure
+  exact zz4u
 
 theorem iIndepFun_wtedRad
     (iota : Type*) [Fintype iota] (a : iota → ℝ) :
@@ -2117,7 +2117,7 @@ theorem iIndepFun_wtedRad
     (fun i x ↦ a i * x) (fun i ↦ measurable_const.mul measurable_id)
   simpa [Function.comp_def] using h
 
-theorem hasSubgaussianMGF_wtedRadSum
+theorem zz1w
     (iota : Type*) [Fintype iota] (a : iota → ℝ) :
     HasSubgaussianMGF
       (fun ω : iota → ℝ ↦ ∑ i, a i * ω i)
@@ -2228,7 +2228,7 @@ theorem finrank_constrSpan_le_card (w : K → WalkSp I) :
 
 omit [Fintype K] in
 
-theorem finrank_constrSpan_add_incsubsp (w : K → WalkSp I) :
+theorem zz4x (w : K → WalkSp I) :
     Module.finrank ℝ (constrSpan w) +
       Module.finrank ℝ (incsubsp w) = Fintype.card I := by
   calc
@@ -2238,11 +2238,11 @@ theorem finrank_constrSpan_add_incsubsp (w : K → WalkSp I) :
       exact Submodule.finrank_add_finrank_orthogonal (constrSpan w)
     _ = Fintype.card I := finrank_euclideanSpace
 
-theorem card_sub_card_le_finrank_incsubsp (w : K → WalkSp I) :
+theorem zz3x (w : K → WalkSp I) :
     Fintype.card I - Fintype.card K ≤
       Module.finrank ℝ (incsubsp w) := by
   have hrank := finrank_constrSpan_le_card w
-  have hsum := finrank_constrSpan_add_incsubsp w
+  have hsum := zz4x w
   omega
 
 variable {J : Type*} [DecidableEq I]
@@ -2266,7 +2266,7 @@ def tightIncsubsp (v : J → WalkSp I) (coordinates : Finset I)
     (discrepancies : Finset J) : Submodule ℝ (WalkSp I) :=
   incsubsp (tightNormalFam v coordinates discrepancies)
 
-theorem mem_tightIncsubsp_iff
+theorem zz5i
     (v : J → WalkSp I) (coordinates : Finset I)
     (discrepancies : Finset J) (x : WalkSp I) :
     x ∈ tightIncsubsp v coordinates discrepancies ↔
@@ -2288,12 +2288,12 @@ theorem mem_tightIncsubsp_iff
     | inr j =>
         simpa [tightNormalFam] using hdisc j.1 j.2
 
-theorem card_sub_tight_card_le_finrank
+theorem zz5a
     (v : J → WalkSp I) (coordinates : Finset I)
     (discrepancies : Finset J) :
     Fintype.card I - (coordinates.card + discrepancies.card) ≤
       Module.finrank ℝ (tightIncsubsp v coordinates discrepancies) := by
-  have h := card_sub_card_le_finrank_incsubsp
+  have h := zz3x
     (tightNormalFam v coordinates discrepancies)
   rw [card_sum, card_coe, card_coe] at h
   exact h
@@ -2319,7 +2319,7 @@ variable {I J : Type*} [Fintype I] [Fintype J]
 
 def dot (x v : I → ℝ) : ℝ := ∑ i, x i * v i
 
-theorem dot_sub_left (x y v : I → ℝ) :
+theorem zz5u (x y v : I → ℝ) :
     dot (x - y) v = dot x v - dot y v := by
   simp only [dot, Pi.sub_apply, sub_mul, sum_sub_distrib]
 
@@ -2349,7 +2349,7 @@ theorem l2Norm_eq_zero_iff (v : I → ℝ) : l2Norm v = 0 ↔ v = 0 := by
   · rintro rfl
     rfl
 
-theorem dot_eq_zero_of_l2Norm_eq_zero (x v : I → ℝ)
+theorem zz5s (x v : I → ℝ)
     (hv : l2Norm v = 0) : dot x v = 0 := by
   rw [(l2Norm_eq_zero_iff v).mp hv]
   simp [dot]
@@ -2416,7 +2416,7 @@ section RestrictedDot
 
 variable [DecidableEq I]
 
-theorem dot_eq_dotOn_add_dotOn_compl (F : Finset I) (x v : I → ℝ) :
+theorem zz6d (F : Finset I) (x v : I → ℝ) :
     dot x v = dotOn F x v + dotOn Fᶜ x v := by
   simpa only [dot, dotOn] using
     (F.sum_add_sum_compl (fun i ↦ x i * v i)).symm
@@ -2425,7 +2425,7 @@ theorem dot_glue (F : Finset I) (xF : F → ℝ)
     (xOutside : ↥(Fᶜ : Finset I) → ℝ) (v : I → ℝ) :
     dot (glue F xF xOutside) v =
       dot xF (restrict F v) + dot xOutside (restrictOutside F v) := by
-  rw [dot_eq_dotOn_add_dotOn_compl F]
+  rw [zz6d F]
   congr 1
   · rw [dotOn, dot, ← sum_attach]
     simp [glue, restrict]
@@ -2466,7 +2466,7 @@ def HasFullColoring
 
 def partialParam (c : J → ℝ) : J → ℝ := fun j ↦ 2 * c j / 7
 
-theorem partialParam_nonneg {c : J → ℝ} (hc : ∀ j, 0 ≤ c j) :
+theorem zz6x {c : J → ℝ} (hc : ∀ j, 0 ≤ c j) :
     ∀ j, 0 ≤ partialParam c j := by
   intro j
   simp only [partialParam]
@@ -2492,7 +2492,7 @@ theorem partialColoring_step [DecidableEq I]
       (Fintype.card I : ℝ) / 16) :
     HasPartialColoring v x₀ (partialParam c) := by
   exact hLM v x₀ (partialParam c) hx₀
-    (partialParam_nonneg hc) (partialParam_budget hbudget)
+    (zz6x hc) (partialParam_budget hbudget)
 
 theorem induction_const_ineq (d : ℕ) (c : ℝ)
     (hd : 900 < d) (hc : 0 ≤ c) :
@@ -2569,7 +2569,7 @@ theorem abs_dot_le_sum_abs_mul (x v : I → ℝ) :
   refine (abs_sum_le_sum_abs _ _).trans ?_
   exact sum_le_sum fun i _ ↦ by rw [abs_mul]
 
-theorem abs_dot_le_card_mul_norm_of_abs_le
+theorem zz3q
     {x v : I → ℝ} {a : ℝ} (ha : 0 ≤ a) (hx : ∀ i, |x i| ≤ a) :
     |dot x v| ≤ Fintype.card I * a * ‖v‖ := by
   calc
@@ -2591,7 +2591,7 @@ theorem sum_sq_le_card_mul_norm_sq (v : I → ℝ) :
         mul_nonneg (sub_nonneg.mpr hvi) (add_nonneg (norm_nonneg v) (abs_nonneg (v i)))]
     _ = Fintype.card I * ‖v‖ ^ 2 := by simp
 
-theorem l2Norm_le_sqrt_card_mul_norm (v : I → ℝ) :
+theorem zz68 (v : I → ℝ) :
     l2Norm v ≤ sqrt (Fintype.card I) * ‖v‖ := by
   have hsum_nonneg : 0 ≤ ∑ i, (v i) ^ 2 :=
     Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
@@ -2621,14 +2621,14 @@ theorem abs_nearestSign_sub_le_one {x : I → ℝ} (hx : InCube x) (i : I) :
     · linarith
     · linarith
 
-theorem nearestSign_dot_sub_le_card_mul_norm
+theorem zz2y
     {x : I → ℝ} (hx : InCube x) (v : I → ℝ) :
     |dot (nearestSign x - x) v| ≤ Fintype.card I * ‖v‖ := by
   change |dot (fun i ↦ nearestSign x i - x i) v| ≤ Fintype.card I * ‖v‖
-  simpa using abs_dot_le_card_mul_norm_of_abs_le (v := v) (a := 1)
+  simpa using zz3q (v := v) (a := 1)
     (by norm_num) (abs_nearestSign_sub_le_one hx)
 
-theorem card_le_900_le_thirty_mul_sqrt_card
+theorem zz39
     (hcard : Fintype.card I ≤ 900) :
     (Fintype.card I : ℝ) ≤ 30 * sqrt (Fintype.card I) := by
   have h0 : 0 ≤ (Fintype.card I : ℝ) := Nat.cast_nonneg _
@@ -2640,15 +2640,15 @@ theorem card_le_900_le_thirty_mul_sqrt_card
       exact_mod_cast hcard
   nlinarith [sq_sqrt h0, sqrt_nonneg (Fintype.card I)]
 
-theorem hasFullColoring_of_card_le_900
+theorem zz57
     (v : J → I → ℝ) (x₀ : I → ℝ) (c : J → ℝ)
     (hx₀ : InCube x₀) (hc : ∀ j, 0 ≤ c j)
     (hcard : Fintype.card I ≤ 900) :
     HasFullColoring v x₀ c := by
   refine ⟨nearestSign x₀, nearestSign_isSign x₀, ?_⟩
   intro j
-  have hround := nearestSign_dot_sub_le_card_mul_norm hx₀ (v j)
-  have hdim := card_le_900_le_thirty_mul_sqrt_card (I := I) hcard
+  have hround := zz2y hx₀ (v j)
+  have hdim := zz39 (I := I) hcard
   calc
     |dot (nearestSign x₀ - x₀) (v j)|
         ≤ Fintype.card I * ‖v j‖ := hround
@@ -2786,7 +2786,7 @@ theorem card_compl_fix_le_half [DecidableEq I] {x : I → ℝ}
   rw [Finset.card_compl]
   omega
 
-theorem hasFullColoring_of_partialColoringPrinciple
+theorem zz0e
     (hLM : ∀ (K : Type uI) [Fintype K] [DecidableEq K],
       PartialColoringPrinciple K J)
     (v : J → I → ℝ) (x₀ : I → ℝ) (c : J → ℝ)
@@ -2799,7 +2799,7 @@ theorem hasFullColoring_of_partialColoringPrinciple
   induction d using Nat.strong_induction_on generalizing I c with
   | h d ih =>
       by_cases hdsmall : d ≤ 900
-      · exact hasFullColoring_of_card_le_900 v x₀ c hx₀ hc
+      · exact zz57 v x₀ c hx₀ hc
           (hdcard.trans_le hdsmall)
       · have hdlarge : 900 < d := by omega
         have hbudgetI :
@@ -2848,8 +2848,8 @@ theorem hasFullColoring_of_partialColoringPrinciple
             _ ≤ partialParam c j *
                 (sqrt (Fintype.card I) * ‖v j‖) := by
                   exact mul_le_mul_of_nonneg_left
-                    (l2Norm_le_sqrt_card_mul_norm (v j))
-                    (partialParam_nonneg hc j)
+                    (zz68 (v j))
+                    (zz6x hc j)
             _ = (2 * c j / 7 * sqrt d) * ‖v j‖ := by
                   simp [partialParam, hdcard]
                   ring
@@ -2873,8 +2873,8 @@ theorem hasFullColoring_of_partialColoringPrinciple
             dot (y - x) (v j) =
                 dot (yOutside - restrictOutside F x) (restrictOutside F (v j)) := by
               change dot (glue F (restrict F x) yOutside - x) (v j) = _
-              rw [dot_sub_left, dot_glue, dot_restrict_add_outside F x,
-                dot_sub_left]
+              rw [zz5u, dot_glue, dot_restrict_add_outside F x,
+                zz5u]
               ring
             _ = dot (yK - xK) (vK j) := by
               symm
@@ -2886,7 +2886,7 @@ theorem hasFullColoring_of_partialColoringPrinciple
           exact hrecursiveError
         have hsplit :
             dot (y - x₀) (v j) = dot (x - x₀) (v j) + dot (y - x) (v j) := by
-          rw [dot_sub_left, dot_sub_left, dot_sub_left]
+          rw [zz5u, zz5u, zz5u]
           ring
         rw [hsplit]
         calc
@@ -2922,7 +2922,7 @@ private lemma hasDerivAt_neg_cos_div (ω : ℝ) (hω : ω ≠ 0) (x : ℝ) :
       (sin (ω * x)) x := by
   simpa [hω] using ((hasDerivAt_const_mul ω).cos.neg.div_const ω)
 
-theorem abs_intg_mul_sin_le_of_deriv_nonneg
+theorem zz0d
     {h h' : ℝ → ℝ} {a b : ℝ} {n : ℕ}
     (hn : 0 < n) (hab : a ≤ b)
     (hderiv : ∀ x ∈ Icc a b, HasDerivAt h (h' x) x)
@@ -3004,7 +3004,7 @@ theorem abs_intg_mul_sin_le_of_deriv_nonneg
       field_simp
       ring
 
-theorem abs_intg_mul_sin_le_of_deriv_nonpos
+theorem zz0r
     {h h' : ℝ → ℝ} {a b : ℝ} {n : ℕ}
     (hn : 0 < n) (hab : a ≤ b)
     (hderiv : ∀ x ∈ Icc a b, HasDerivAt h (h' x) x)
@@ -3013,14 +3013,14 @@ theorem abs_intg_mul_sin_le_of_deriv_nonpos
     (hcos : cos ((2 * (n : ℝ)) * b) = cos ((2 * (n : ℝ)) * a)) :
     |∫ x in a..b, h x * sin ((2 * (n : ℝ)) * x)| ≤
       |h b - h a| / n := by
-  have h := abs_intg_mul_sin_le_of_deriv_nonneg
+  have h := zz0d
     (h := fun x ↦ -h x) (h' := fun x ↦ -h' x) hn hab
     (fun x hx ↦ (hderiv x hx).neg) hcont.neg
     (fun x hx ↦ neg_nonneg.mpr (hnonpos x hx)) hcos
   simpa only [neg_mul, intervalIntegral.integral_neg, abs_neg, neg_sub_neg,
     abs_sub_comm] using h
 
-theorem sum_ivl_error_le_of_mono_endpts
+theorem zz0g
     {m : ℕ} {A B E : ℕ → ℝ} {n : ℕ} (hn : 0 < n)
     (hlocal : ∀ k < m, E k ≤ (B k - A k) / n)
     (hchain : ∀ k < m, B k ≤ A (k + 1)) :
@@ -3130,7 +3130,7 @@ theorem oddFreq_le_two_mul {n j : ℕ} (hj : j ∈ Finset.range n) :
   simp only [oddFreq]
   omega
 
-theorem abs_oddSinDeriv_le_card_mul (l n : ℕ) (a : ℕ → ℝ) (A : ℝ)
+theorem zz6u (l n : ℕ) (a : ℕ → ℝ) (A : ℝ)
     (hA : ∀ j < n, |a j| ≤ A) (hA0 : 0 ≤ A) (θ : ℝ) :
     |oddSinDeriv l n a θ| ≤
       n * A * (2 * n : ℝ) ^ l := by
@@ -3214,7 +3214,7 @@ theorem hasSum_oddSinDeriv_taylor (n : ℕ) (a : ℕ → ℝ) (x h : ℝ) :
     ring
   · rfl
 
-theorem affine_le_thirty_five_mul_factorial {l : ℕ} (hl : 2 ≤ l) :
+theorem zz0q {l : ℕ} (hl : 2 ≤ l) :
     65 + 2 * l ≤ 35 * l.factorial := by
   induction l using Nat.strong_induction_on with
   | h l ih =>
@@ -3236,14 +3236,14 @@ theorem affine_le_thirty_five_mul_factorial {l : ℕ} (hl : 2 ≤ l) :
           _ = 35 * ((l - 1 + 1) * (l - 1).factorial) := by
             rw [Nat.sub_add_cancel (by omega : 1 ≤ l)]
 
-theorem affine_le_sixty_seven_mul_factorial (l : ℕ) :
+theorem zz3a (l : ℕ) :
     65 + 2 * l ≤ 67 * l.factorial := by
   by_cases hl : l < 2
   · interval_cases l <;> norm_num
-  · exact (affine_le_thirty_five_mul_factorial (l := l) (by omega)).trans
+  · exact (zz0q (l := l) (by omega)).trans
       (Nat.mul_le_mul_right l.factorial (by norm_num))
 
-theorem summable_affine_factorial {q : ℝ} (hq0 : 0 ≤ q) (hq : q < 1) :
+theorem zz32 {q : ℝ} (hq0 : 0 ≤ q) (hq : q < 1) :
     Summable (fun l : ℕ => (65 + 2 * l : ℝ) * q ^ l / l.factorial) := by
   have habs : |q| < 1 := by simpa [abs_of_nonneg hq0]
   have hgeo0 : Summable (fun l : ℕ => q ^ l) :=
@@ -3251,18 +3251,18 @@ theorem summable_affine_factorial {q : ℝ} (hq0 : 0 ≤ q) (hq : q < 1) :
   have hgeom : Summable (fun l : ℕ => (67 : ℝ) * q ^ l) := hgeo0.mul_left 67
   apply Summable.of_nonneg_of_le (fun l => by positivity) (fun l => ?_) hgeom
   have hcoef : (65 + 2 * l : ℝ) ≤ 67 * l.factorial := by
-    exact_mod_cast affine_le_sixty_seven_mul_factorial l
+    exact_mod_cast zz3a l
   have hfact : (0 : ℝ) < l.factorial := by positivity
   calc
     (65 + 2 * l : ℝ) * q ^ l / l.factorial ≤
         (67 * l.factorial) * q ^ l / l.factorial := by gcongr
     _ = 67 * q ^ l := by field_simp
 
-theorem tsum_affine_factorial_le_seventy_two {q : ℝ}
+theorem zz2v {q : ℝ}
     (hq0 : 0 ≤ q) (hq : q ≤ 11 / 112) :
     (∑' l : ℕ, (65 + 2 * l : ℝ) * q ^ l / l.factorial) ≤ 72 := by
   have hq1 : q < 1 := by linarith
-  have hs := summable_affine_factorial hq0 hq1
+  have hs := zz32 hq0 hq1
   rw [← hs.sum_add_tsum_nat_add 2]
   have habs : |q| < 1 := by simpa [abs_of_nonneg hq0]
   have hgeo0 : Summable (fun l : ℕ => q ^ l) :=
@@ -3279,7 +3279,7 @@ theorem tsum_affine_factorial_le_seventy_two {q : ℝ}
     apply Summable.tsum_le_tsum
     · intro k
       have hcoef : (65 + 2 * ((k + 2 : ℕ) : ℝ)) ≤ 35 * (k + 2).factorial := by
-        exact_mod_cast affine_le_thirty_five_mul_factorial (l := k + 2) (by omega)
+        exact_mod_cast zz0q (l := k + 2) (by omega)
       have hfact : (0 : ℝ) < (k + 2).factorial := by positivity
       calc
         (65 + 2 * ((k + 2 : ℕ) : ℝ)) * q ^ (k + 2) / (k + 2).factorial ≤
@@ -3316,7 +3316,7 @@ theorem tsum_affine_factorial_le_seventy_two {q : ℝ}
         nlinarith
       linarith
 
-theorem abs_oddSineSum_le_seventy_two_sqrt
+theorem zz3p
     {n : ℕ} (hn : 0 < n) (a : ℕ → ℝ) (x θ : ℝ)
     (hnear : |θ - x| ≤ π / (64 * n))
     (hdisc : ∀ l : ℕ,
@@ -3341,7 +3341,7 @@ theorem abs_oddSineSum_le_seventy_two_sqrt
   have hqdef : q = |h| * (2 * n : ℝ) := rfl
   have haff : Summable
       (fun l : ℕ => (65 + 2 * l : ℝ) * q ^ l / l.factorial) :=
-    summable_affine_factorial (q := q) (hqdef ▸ hq0)
+    zz32 (q := q) (hqdef ▸ hq0)
       (lt_of_le_of_lt (hqdef ▸ hq) (by norm_num : (11 / 112 : ℝ) < 1))
   have hbSummable : Summable (fun l : ℕ =>
       ((65 + 2 * l) * sqrt n * (2 * n : ℝ) ^ l) *
@@ -3370,7 +3370,7 @@ theorem abs_oddSineSum_le_seventy_two_sqrt
       ring
     _ ≤ sqrt n * 72 := by
       exact mul_le_mul_of_nonneg_left
-        (tsum_affine_factorial_le_seventy_two (q := q) (hqdef ▸ hq0) (hqdef ▸ hq))
+        (zz2v (q := q) (hqdef ▸ hq0) (hqdef ▸ hq))
         (sqrt_nonneg n)
     _ = 72 * sqrt n := by ring
 
@@ -3494,7 +3494,7 @@ structure FirstColoringAdm {n : ℕ}
     (c j + 30) * sqrt (Fintype.card ↥F.base) *
       ‖firstVec F j‖ ≤ 1
 
-theorem firstColoringAdm_of_numeric {n : ℕ} (hn : 0 < n)
+theorem zz6n {n : ℕ} (hn : 0 < n)
     (F : IvlFam n) (c : Fin n → ℝ)
     (hc : ∀ j, 0 ≤ c j)
     (hbudget : (∑ j, Real.exp (-(c j) ^ 2 / 196)) ≤
@@ -3522,7 +3522,7 @@ theorem exists_ivlColoring {n : ℕ} (F : IvlFam n)
     intro I
     simp
   obtain ⟨α, hα, herror⟩ :=
-    hasFullColoring_of_partialColoringPrinciple hLM
+    zz0e hLM
       (firstVec F) (0 : ↥F.base → ℝ) c hzero
       hc.parameter_nonneg hc.budget
   refine ⟨α, hα, ?_⟩
@@ -3700,7 +3700,7 @@ theorem oddSineSum_add_pi (n : ℕ) (a : ℕ → ℝ) (θ : ℝ) :
     Real.sin_add_nat_mul_pi]
   simp [oddFreq, pow_add]
 
-theorem exists_firstQuad_abs_oddSinSum_eq
+theorem zz10
     (n : ℕ) (a : ℕ → ℝ) (θ : ℝ) :
     ∃ θ' ∈ Icc 0 (π / 2),
       |oddSineSum n a θ| =
@@ -3748,7 +3748,7 @@ theorem exists_rounding {n : ℕ} (hn : 0 < n) {G : Type} [Fintype G]
       (Fintype.card (Fin n) : ℝ) / 16 := by
     simpa using setup.budget
   obtain ⟨epsFin, hepsSign, hepsDisc⟩ :=
-    hasFullColoring_of_partialColoringPrinciple
+    zz0e
       hLM v x₀ setup.parameter
       hx₀ setup.parameter_nonneg hbudget
   let eps : ℕ → ℝ := fun j ↦ if hj : j < n then epsFin ⟨j, hj⟩ else 1
@@ -3799,7 +3799,7 @@ theorem exists_rounding {n : ℕ} (hn : 0 < n) {G : Type} [Fintype G]
             _ ≤ |eps j| + |hat j| := abs_sub _ _
             _ ≤ 2 := by linarith [hhat j hj]
         have htrivial :=
-          abs_oddSinDeriv_le_card_mul l n a 2 hcoeff
+          zz6u l n a 2 hcoeff
           (by norm_num) (setup.point g)
         have hsqrt : 1 ≤ sqrt n := by
           rw [one_le_sqrt]
@@ -3812,7 +3812,7 @@ theorem exists_rounding {n : ℕ} (hn : 0 < n) {G : Type} [Fintype G]
             apply mul_le_mul_of_nonneg_right _ (by positivity)
             have : (n : ℝ) ≤ l := by exact_mod_cast hln
             nlinarith
-    have hround := abs_oddSineSum_le_seventy_two_sqrt hn a
+    have hround := zz3p hn a
       (setup.point g) θ' hnear hdisc
     rw [← oddSineSum_sub] at ⊢
     rw [habs]
@@ -3887,7 +3887,7 @@ theorem Params.eta_lt {n t : ℕ} {γ : ℝ}
   have hTle : (2 * evenT t : ℝ) ≤ γ * n := by
     rw [h.equation]
     exact_mod_cast (show 2 * evenT t ≤ paramNum t by
-      rw [paramNum, two_mul_evenT]
+      rw [paramNum, zz1c]
       have hp : 0 < 2 ^ t := by positivity
       omega)
   have hpi : π < 4 := pi_lt_four
@@ -4042,7 +4042,7 @@ def normH (t : ℕ) (x : ℝ) : ℂ :=
   unitPt x * scDerivP 0 t x +
     unitPt (2 * x) * scDerivQ 0 t x
 
-theorem rsNormalization_pos (t : ℕ) : 0 < rsNormalization t := by
+theorem zz3e (t : ℕ) : 0 < rsNormalization t := by
   simp only [rsNormalization]
   positivity
 
@@ -4055,7 +4055,7 @@ theorem norm_energy (t : ℕ) (x : ℝ) :
   have hsquare := sq_sqrt hEpos.le
   simp only [scDerivP, scDerivQ, pow_zero, one_mul,
     Function.iterate_zero_apply, norm_one, norm_mul, Complex.norm_real, norm_eq_abs,
-    abs_of_pos (rsNormalization_pos t)]
+    abs_of_pos (zz3e t)]
   rw [show
     (rsNormalization t * 1 * ‖(rudinShapiroP t).eval (unitPt (x / evenT t))‖) ^ 2 +
       (rsNormalization t * 1 * ‖(rudinShapiroQ t).eval (unitPt (x / evenT t))‖) ^ 2 =
@@ -4077,13 +4077,13 @@ private theorem normDeriv_bound
         ((eulerDeriv^[r]) p).eval
           (unitPt (x / evenT t))‖ ≤ (1 / 2 ^ 10 : ℝ) ^ r := by
   have heuler :=
-    norm_iterate_eulerDeriv_eval_le_pow_mul_circSup
+    zz11
       hdeg hcircle r (norm_unitPt (x / evenT t))
   have hTnat : 0 < evenT t := by simp [evenT]
   have hTpos : (0 : ℝ) < evenT t := by exact_mod_cast hTnat
   have hspos : 0 < sqrt (2 ^ (t + 1) : ℝ) := by positivity
   have hpowcast : ((2 ^ t : ℕ) : ℝ) / evenT t = 1 / 2 ^ 10 := by
-    rw [evenT_eq_pow_mul]
+    rw [zz5v]
     push_cast
     field_simp
     norm_num
@@ -4098,11 +4098,11 @@ private theorem normDeriv_bound
           (unitPt (x / evenT t))‖ := by
       rw [norm_mul, norm_mul, norm_pow, norm_div, norm_I]
       simp only [Complex.norm_real, norm_eq_abs,
-        abs_of_pos (rsNormalization_pos t), abs_of_pos hTpos, one_div]
+        abs_of_pos (zz3e t), abs_of_pos hTpos, one_div]
     _ ≤ rsNormalization t * (1 / (evenT t : ℝ)) ^ r *
         (((2 ^ t : ℕ) : ℝ) ^ r * sqrt (2 ^ (t + 1) : ℝ)) := by
       exact mul_le_mul_of_nonneg_left heuler
-        (mul_nonneg (rsNormalization_pos t).le hnonneg)
+        (mul_nonneg (zz3e t).le hnonneg)
     _ = (((2 ^ t : ℕ) : ℝ) / evenT t) ^ r := by
       rw [rsNormalization]
       field_simp
@@ -4115,7 +4115,7 @@ theorem norm_scDerivP_le (r t : ℕ) (x : ℝ) :
   · rw [natDegree_rsP]
     exact Nat.sub_le _ _
   · intro z hz
-    exact norm_eval_rsP_le t hz
+    exact zz3d t hz
 
 theorem norm_scDerivQ_le (r t : ℕ) (x : ℝ) :
     ‖scDerivQ r t x‖ ≤ (1 / 2 ^ 10 : ℝ) ^ r := by
@@ -4125,7 +4125,7 @@ theorem norm_scDerivQ_le (r t : ℕ) (x : ℝ) :
   · intro z hz
     exact norm_eval_rsQ_le t hz
 
-theorem evenCos_eq_normH (t : ℕ) (θ : ℝ) :
+theorem zz16 (t : ℕ) (θ : ℝ) :
     evenCos t θ =
       sqrt (2 ^ (t + 1) : ℝ) * (normH t (2 * evenT t * θ)).re := by
   have hTnat : 0 < evenT t := by simp [evenT]
@@ -4167,15 +4167,15 @@ theorem evenCos_eq_normH (t : ℕ) (θ : ℝ) :
 private theorem cosBlk_coeff_im_eq_zero {t k : ℕ}
     (hk : k ∈ (cosBlk t).support) :
     ((cosBlk t).coeff k).im = 0 := by
-  rw [support_cosBlk] at hk
-  rw [mem_evenCPrime] at hk
+  rw [zz1d] at hk
+  rw [zz02] at hk
   rcases hk with ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩
-  · rw [coeff_cosBlk_first t j hj]
-    rcases coeff_rsP_eq_one_or_neg_one hj with h | h <;> simp [h]
-  · rw [coeff_cosBlk_second t j hj]
-    rcases coeff_rsQ_eq_one_or_neg_one hj with h | h <;> simp [h]
+  · rw [zz18 t j hj]
+    rcases zz01 hj with h | h <;> simp [h]
+  · rw [zz0j t j hj]
+    rcases zz00 hj with h | h <;> simp [h]
 
-theorem evenCos_eq_sum_cos (t : ℕ) (θ : ℝ) :
+theorem zz22 (t : ℕ) (θ : ℝ) :
     evenCos t θ =
       ∑ k ∈ (cosBlk t).support,
         ((cosBlk t).coeff k).re * cos (k * (2 * θ)) := by
@@ -4198,7 +4198,7 @@ theorem evenCos_eq_sum_cos (t : ℕ) (θ : ℝ) :
 @[simp] theorem evenCos_neg (t : ℕ) (θ : ℝ) :
     evenCos t (-θ) = evenCos t θ := by
   classical
-  rw [evenCos_eq_sum_cos, evenCos_eq_sum_cos]
+  rw [zz22, zz22]
   apply sum_congr rfl
   intro k hk
   congr 1
@@ -4208,7 +4208,7 @@ theorem evenCos_eq_sum_cos (t : ℕ) (θ : ℝ) :
 @[simp] theorem evenCos_pi_sub (t : ℕ) (θ : ℝ) :
     evenCos t (π - θ) = evenCos t θ := by
   classical
-  rw [evenCos_eq_sum_cos, evenCos_eq_sum_cos]
+  rw [zz22, zz22]
   apply sum_congr rfl
   intro k hk
   congr 1
@@ -4226,7 +4226,7 @@ def HasGoodCellInEverySeven (f : ℝ → ℝ) (eta : ℝ) : Prop :=
     ∀ x ∈ Icc (a + (j : ℝ) * eta) (a + ((j : ℝ) + 1) * eta),
     eta ^ 3 / 128 ≤ |f x|
 
-theorem hasGoodCellInEverySeven_of_deriv_bounds
+theorem zz23
     (f : ℝ → ℝ) (eta : ℝ)
     (heta : 0 < eta) (hetaSmall : eta < (1 : ℝ) / 2048)
     (hf : ContDiff ℝ 4 f)
@@ -4380,7 +4380,7 @@ theorem runEndpts_injective {n : ℕ} (hn : 0 < n) :
     Function.Injective (runEndpts n) := by
   rintro ⟨a, b⟩ ⟨c, d⟩ h
   simp only [runEndpts, Prod.mk.injEq] at h
-  have hstrict := gridPt_strictMono hn
+  have hstrict := zz1g hn
   have hac : a = c := hstrict.injective h.1
   have hbd : b + 1 = d + 1 := hstrict.injective h.2
   simp only [Prod.mk.injEq]
@@ -4396,7 +4396,7 @@ def SevenCellProperty (n t : ℕ) (γ : ℝ) : Prop :=
   ∀ a, a + 7 ≤ 2 * n →
     ∃ j < 7, ¬BadCell n t γ (a + j)
 
-theorem sevenCellProperty_of_norm_good
+theorem zz54
     {n t : ℕ} {γ : ℝ} (hparam : Params n t γ)
     (hgood : HasGoodCellInEverySeven (fun x ↦ (normH t x).re)
       (2 * (evenT t : ℝ) * π / n)) :
@@ -4431,7 +4431,7 @@ theorem sevenCellProperty_of_norm_good
         nlinarith
   have heq : |evenCos t θ| =
       sqrt (2 ^ (t + 1) : ℝ) * |(normH t x).re| := by
-    rw [evenCos_eq_normH]
+    rw [zz16]
     dsimp [x]
     rw [abs_mul, abs_of_nonneg hsqrt]
   rw [← heq] at hlower
@@ -4469,7 +4469,7 @@ theorem dangerousRun_width_le {n t : ℕ} {γ : ℝ}
   apply (div_le_div_iff_of_pos_right hnR).2
   nlinarith [pi_pos]
 
-theorem dangerousRuns_sep {n t : ℕ} {γ : ℝ} {a b c d : ℕ}
+theorem zz2r {n t : ℕ} {γ : ℝ} {a b c d : ℕ}
     (h₁ : (a, b) ∈ dangerousRuns n t γ)
     (h₂ : (c, d) ∈ dangerousRuns n t γ)
     (hbc : b < c) : b + 2 ≤ c := by
@@ -4517,7 +4517,7 @@ def suitIvlFamOfDangerousRuns
     rw [mem_firstQuadRuns] at hJ
     rcases J with ⟨a, b⟩
     simp only [runEndpts]
-    apply gridPt_strictMono hn
+    apply zz1g hn
     rw [mem_dangerousRuns] at hJ
     exact Nat.lt_succ_of_le hJ.1.1
   in_first_quadrant := by
@@ -4558,7 +4558,7 @@ def InBaseFam {n : ℕ} (F : IvlFam n)
     (θ : ℝ) : Prop :=
   ∃ I ∈ F.base, InIvl I θ
 
-theorem lo_on_fundamental_of_lo_off_base
+theorem zz4c
     {n t : ℕ} {γ : ℝ} (F : IvlFam n)
     (hfirst : ∀ θ ∈ Icc 0 (π / 2),
       ¬InBaseFam F θ →
@@ -4618,7 +4618,7 @@ open scoped BigOperators
 
 noncomputable section
 
-private theorem hasDerivAt_unitPt (c x : ℝ) :
+private theorem zz51 (c x : ℝ) :
     HasDerivAt (fun y : ℝ ↦ unitPt (c * y))
       ((c : ℂ) * Complex.I * unitPt (c * x)) x := by
   have hinner : HasDerivAt (fun y : ℝ ↦ ((c : ℂ) * Complex.I) * (y : ℂ))
@@ -4637,7 +4637,7 @@ private theorem hasDerivAt_scDerivP (r t : ℕ) (x : ℝ) :
     (eulerDeriv^[r]) (rudinShapiroP t)
   have hunit : HasDerivAt (fun y : ℝ ↦ unitPt (y / evenT t))
       ((Complex.I / (evenT t : ℝ)) * unitPt (x / evenT t)) x := by
-    convert hasDerivAt_unitPt (1 / evenT t) x using 1
+    convert zz51 (1 / evenT t) x using 1
     · funext y
       congr 1
       field_simp
@@ -4670,7 +4670,7 @@ private theorem hasDerivAt_scDerivQ (r t : ℕ) (x : ℝ) :
     (eulerDeriv^[r]) (rudinShapiroQ t)
   have hunit : HasDerivAt (fun y : ℝ ↦ unitPt (y / evenT t))
       ((Complex.I / (evenT t : ℝ)) * unitPt (x / evenT t)) x := by
-    convert hasDerivAt_unitPt (1 / evenT t) x using 1
+    convert zz51 (1 / evenT t) x using 1
     · funext y
       congr 1
       field_simp
@@ -4694,7 +4694,7 @@ private theorem hasDerivAt_scDerivQ (r t : ℕ) (x : ℝ) :
   rw [hnext]
   exact hpoly.const_mul C
 
-private theorem contDiff_unitPt_mul (c : ℝ) :
+private theorem zz0i (c : ℝ) :
     ContDiff ℝ ⊤ (fun x : ℝ ↦ unitPt (c * x)) := by
   have hr : ContDiff ℝ ⊤ (fun x : ℝ ↦ c * x) := contDiff_const.mul contDiff_id
   have hc : ContDiff ℝ ⊤ (fun x : ℝ ↦ ((c * x : ℝ) : ℂ)) :=
@@ -4709,7 +4709,7 @@ theorem contDiff_scDerivP (r t : ℕ) :
     p.differentiable.contDiff.restrict_scalars ℝ
   have hu : ContDiff ℝ ⊤ (fun x : ℝ ↦ unitPt (x / evenT t)) := by
     simpa only [div_eq_mul_inv, mul_comm] using
-      contDiff_unitPt_mul ((evenT t : ℝ)⁻¹)
+      zz0i ((evenT t : ℝ)⁻¹)
   unfold scDerivP
   exact contDiff_const.mul (hp.comp hu)
 
@@ -4720,7 +4720,7 @@ theorem contDiff_scDerivQ (r t : ℕ) :
     p.differentiable.contDiff.restrict_scalars ℝ
   have hu : ContDiff ℝ ⊤ (fun x : ℝ ↦ unitPt (x / evenT t)) := by
     simpa only [div_eq_mul_inv, mul_comm] using
-      contDiff_unitPt_mul ((evenT t : ℝ)⁻¹)
+      zz0i ((evenT t : ℝ)⁻¹)
   unfold scDerivQ
   exact contDiff_const.mul (hp.comp hu)
 
@@ -4744,7 +4744,7 @@ theorem iteratedDeriv_scDerivQ (q r t : ℕ) :
       funext x
       simpa [Nat.add_assoc] using (hasDerivAt_scDerivQ (r + q) t x).deriv
 
-private theorem iteratedDeriv_unitPt_mul (q : ℕ) (c : ℝ) :
+private theorem zz3h (q : ℕ) (c : ℝ) :
     iteratedDeriv q (fun x : ℝ ↦ unitPt (c * x)) =
       fun x ↦ ((c : ℂ) * Complex.I) ^ q * unitPt (c * x) := by
   induction q with
@@ -4753,7 +4753,7 @@ private theorem iteratedDeriv_unitPt_mul (q : ℕ) (c : ℝ) :
       rw [iteratedDeriv_succ, ih]
       funext x
       simpa only [pow_succ, mul_assoc] using
-        (hasDerivAt_unitPt c x).const_mul (((c : ℂ) * Complex.I) ^ q) |>.deriv
+        (zz51 c x).const_mul (((c : ℂ) * Complex.I) ^ q) |>.deriv
 
 def normHDeriv (r t : ℕ) (x : ℝ) : ℂ :=
   ∑ i ∈ Finset.range (r + 1),
@@ -4768,20 +4768,20 @@ theorem contDiff_normH (t : ℕ) :
     ContDiff ℝ ⊤ (normH t) := by
   unfold normH
   simpa only [one_mul] using
-    (((contDiff_unitPt_mul 1).mul (contDiff_scDerivP 0 t)).add
-      ((contDiff_unitPt_mul 2).mul (contDiff_scDerivQ 0 t)))
+    (((zz0i 1).mul (contDiff_scDerivP 0 t)).add
+      ((zz0i 2).mul (contDiff_scDerivQ 0 t)))
 
 theorem iteratedDeriv_normH (r t : ℕ) (x : ℝ) :
     iteratedDeriv r (normH t) x = normHDeriv r t x := by
   have hu1 : ContDiff ℝ ⊤ (fun y : ℝ ↦ unitPt y) := by
-    simpa only [one_mul] using contDiff_unitPt_mul 1
+    simpa only [one_mul] using zz0i 1
   have hu2 : ContDiff ℝ ⊤ (fun y : ℝ ↦ unitPt (2 * y)) :=
-    contDiff_unitPt_mul 2
+    zz0i 2
   have hp := contDiff_scDerivP 0 t
   have hq := contDiff_scDerivQ 0 t
   have hdu1 (i : ℕ) : iteratedDeriv i (fun y : ℝ ↦ unitPt y) x =
       Complex.I ^ i * unitPt x := by
-    have h := congrFun (iteratedDeriv_unitPt_mul i 1) x
+    have h := congrFun (zz3h i 1) x
     norm_num at h
     exact h
   unfold normH normHDeriv
@@ -4805,15 +4805,15 @@ theorem iteratedDeriv_normH (r t : ℕ) (x : ℝ) :
     rw [iteratedDeriv_mul
       (hu2.contDiffAt.of_le (by simp))
       (hq.contDiffAt.of_le (by simp))]
-    simp_rw [congrFun (iteratedDeriv_unitPt_mul _ 2) x,
+    simp_rw [congrFun (zz3h _ 2) x,
       congrFun (iteratedDeriv_scDerivQ _ _ _) x]
     norm_num
 
-theorem contDiff_normH_re (t : ℕ) :
+theorem zz52 (t : ℕ) :
     ContDiff ℝ ⊤ (fun x ↦ (normH t x).re) :=
   reCLM.contDiff.comp (contDiff_normH t)
 
-private theorem hasDerivAt_re_of_hasDerivAt {f : ℝ → ℂ} {f' : ℂ} {x : ℝ}
+private theorem zz6m {f : ℝ → ℂ} {f' : ℂ} {x : ℝ}
     (hf : HasDerivAt f f' x) :
     HasDerivAt (fun y ↦ (f y).re) f'.re x := by
   have hc : HasDerivAt (fun _ : ℝ ↦ reCLM) 0 x := hasDerivAt_const x _
@@ -4829,9 +4829,9 @@ theorem iteratedDeriv_normH_re (r t : ℕ) :
       funext x
       have hd : DifferentiableAt ℝ (iteratedDeriv r (normH t)) x :=
         ((contDiff_normH t).differentiable_iteratedDeriv r (by simp)) x
-      exact (hasDerivAt_re_of_hasDerivAt hd.hasDerivAt).deriv
+      exact (zz6m hd.hasDerivAt).deriv
 
-theorem iteratedDeriv_normH_re_eq (r t : ℕ) (x : ℝ) :
+theorem zz34 (r t : ℕ) (x : ℝ) :
     iteratedDeriv r (fun y ↦ (normH t y).re) x =
       (normHDeriv r t x).re := by
   rw [congrFun (iteratedDeriv_normH_re r t) x,
@@ -4878,18 +4878,18 @@ private theorem norm_normHDeriv_le_sum (r t : ℕ) (x : ℝ) :
           (norm_scDerivQ_le (r - i) t x)
           (mul_nonneg (by positivity) (by positivity))
 
-theorem norm_normHDeriv_le_eighteen {r : ℕ} (hr : r ≤ 4)
+theorem zz6h {r : ℕ} (hr : r ≤ 4)
     (t : ℕ) (x : ℝ) :
     ‖normHDeriv r t x‖ ≤ 18 := by
   refine (norm_normHDeriv_le_sum r t x).trans ?_
   interval_cases r <;> norm_num [sum_range_succ, Nat.choose]
 
-theorem abs_iteratedDeriv_normH_re_le_eighteen (r : ℕ) (hr : r ≤ 4)
+theorem zz08 (r : ℕ) (hr : r ≤ 4)
     (t : ℕ) (x : ℝ) :
     |iteratedDeriv r (fun y ↦ (normH t y).re) x| ≤ 18 := by
-  rw [iteratedDeriv_normH_re_eq]
+  rw [zz34]
   exact (abs_re_le_norm _).trans
-    (norm_normHDeriv_le_eighteen hr t x)
+    (zz6h hr t x)
 
 private def normHDerivError (r t : ℕ) (x : ℝ) : ℂ :=
   ∑ i ∈ Finset.range r,
@@ -4912,7 +4912,7 @@ private theorem normHDeriv_sub_leading (r t : ℕ) (x : ℝ) :
   simp only [Nat.choose_self, Nat.cast_one, one_mul, Nat.sub_self]
   ring
 
-private theorem norm_normHDerivError_le_sum (r t : ℕ) (x : ℝ) :
+private theorem zz6i (r t : ℕ) (x : ℝ) :
     ‖normHDerivError r t x‖ ≤
       ∑ i ∈ Finset.range r,
           (r.choose i : ℝ) * (1 / 2 ^ 10 : ℝ) ^ (r - i) +
@@ -4953,35 +4953,35 @@ private theorem norm_normHDerivError_le_sum (r t : ℕ) (x : ℝ) :
           (norm_scDerivQ_le (r - i) t x)
           (mul_nonneg (by positivity) (by positivity))
 
-private theorem norm_normHDeriv_sub_leading_le_eighth {r : ℕ}
+private theorem zz2n {r : ℕ}
     (hr : r < 4) (t : ℕ) (x : ℝ) :
     ‖normHDeriv r t x -
         CosAlgebra.leadingDeriv r
           (unitPt x * scDerivP 0 t x)
           (unitPt (2 * x) * scDerivQ 0 t x)‖ ≤ 1 / 8 := by
   rw [normHDeriv_sub_leading]
-  refine (norm_normHDerivError_le_sum r t x).trans ?_
+  refine (zz6i r t x).trans ?_
   interval_cases r <;> norm_num [sum_range_succ, Nat.choose]
 
-theorem exists_large_iteratedDeriv_normH_re (t : ℕ) (x : ℝ) :
+theorem zz37 (t : ℕ) (x : ℝ) :
     ∃ k : Fin 4,
       1 / 4 ≤ |iteratedDeriv k (fun y ↦ (normH t y).re) x| := by
-  have hlarge := CosAlgebra.exists_large_re_of_norm_modes
+  have hlarge := CosAlgebra.zz5o
     (u := unitPt x) (v := unitPt (2 * x))
     (α := scDerivP 0 t x) (beta := scDerivQ 0 t x)
     (norm_unitPt x) (norm_unitPt (2 * x)) (norm_energy t x)
     (fun k : Fin 4 ↦ normHDeriv k t x)
-    (fun k ↦ norm_normHDeriv_sub_leading_le_eighth k.isLt t x)
-  simpa only [iteratedDeriv_normH_re_eq] using hlarge
+    (fun k ↦ zz2n k.isLt t x)
+  simpa only [zz34] using hlarge
 
-theorem normH_re_hasGoodCellInEverySeven (t : ℕ) {eta : ℝ}
+theorem zz4a (t : ℕ) {eta : ℝ}
     (heta : 0 < eta) (hetaSmall : eta < (1 : ℝ) / 2048) :
     HasGoodCellInEverySeven (fun x ↦ (normH t x).re) eta := by
-  exact hasGoodCellInEverySeven_of_deriv_bounds
+  exact zz23
     (fun x ↦ (normH t x).re) eta heta hetaSmall
-    ((contDiff_normH_re t).of_le (by simp))
-    (exists_large_iteratedDeriv_normH_re t)
-    (fun r hr x ↦ abs_iteratedDeriv_normH_re_le_eighteen r hr t x)
+    ((zz52 t).of_le (by simp))
+    (zz37 t)
+    (fun r hr x ↦ zz08 r hr t x)
 
 end
 
@@ -5054,7 +5054,7 @@ theorem firstQuadIvls_pairwise_sep
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   have hmesh : 0 < π / (n : ℝ) := div_pos pi_pos hnR
   rcases horient with hbc | hda
-  · have hgap : b + 2 ≤ c := dangerousRuns_sep hab.1 hcd.1 hbc
+  · have hgap : b + 2 ≤ c := zz2r hab.1 hcd.1 hbc
     have hgrid :
         gridPt n (b + 1) + π / n ≤
           gridPt n c := by
@@ -5062,7 +5062,7 @@ theorem firstQuadIvls_pairwise_sep
       exact hmono hgap
     rw [abs_of_nonpos (by linarith [hx.2, hy.1])]
     linarith [hx.2, hy.1]
-  · have hgap : d + 2 ≤ a := dangerousRuns_sep hcd.1 hab.1 hda
+  · have hgap : d + 2 ≤ a := zz2r hcd.1 hab.1 hda
     have hgrid :
         gridPt n (d + 1) + π / n ≤
           gridPt n a := by
@@ -5082,33 +5082,33 @@ private theorem rs_odd_axis_values (k : ℕ) :
       rcases ih with ⟨hP1, hQ1, hPm1, hQm1⟩
       have hs : 2 * (k + 1) + 1 = (2 * k + 1) + 2 := by omega
       rw [hs, show (2 * k + 1) + 2 = ((2 * k + 1) + 1) + 1 by omega]
-      rw [eval_rsP_succ ((2 * k + 1) + 1) 1,
-        eval_rsQ_succ ((2 * k + 1) + 1) 1,
-        eval_rsP_succ ((2 * k + 1) + 1) (-1),
-        eval_rsQ_succ ((2 * k + 1) + 1) (-1)]
-      rw [eval_rsP_succ (2 * k + 1) 1,
-        eval_rsQ_succ (2 * k + 1) 1,
-        eval_rsP_succ (2 * k + 1) (-1),
-        eval_rsQ_succ (2 * k + 1) (-1)]
+      rw [zz4g ((2 * k + 1) + 1) 1,
+        zz4f ((2 * k + 1) + 1) 1,
+        zz4g ((2 * k + 1) + 1) (-1),
+        zz4f ((2 * k + 1) + 1) (-1)]
+      rw [zz4g (2 * k + 1) 1,
+        zz4f (2 * k + 1) 1,
+        zz4g (2 * k + 1) (-1),
+        zz4f (2 * k + 1) (-1)]
       rw [hP1, hQ1, hPm1, hQm1]
       norm_num [pow_succ]
       ring
 
-private theorem sqrt_two_pow_odd_succ (k : ℕ) :
+private theorem zz5g (k : ℕ) :
     sqrt (2 ^ ((2 * k + 1) + 1) : ℝ) = (2 ^ (k + 1) : ℕ) := by
   rw [show (2 * k + 1) + 1 = (k + 1) * 2 by omega, pow_mul]
   rw [sqrt_sq_eq_abs, abs_of_nonneg]
   · norm_num
   · positivity
 
-theorem normH_re_zero_of_odd {t : ℕ} (ht : Odd t) :
+theorem zz5y {t : ℕ} (ht : Odd t) :
     (normH t 0).re = 1 := by
   obtain ⟨k, rfl⟩ := ht
   rcases rs_odd_axis_values k with ⟨hP1, hQ1, _hPm1, _hQm1⟩
   have hunit0 : unitPt 0 = 1 := by simp [unitPt]
   simp only [normH, scDerivP, scDerivQ, pow_zero,
     one_mul, Function.iterate_zero_apply, hunit0, zero_div, rsNormalization]
-  rw [hP1, hQ1, sqrt_two_pow_odd_succ]
+  rw [hP1, hQ1, zz5g]
   norm_num
 
 private theorem unitPt_evenT_mul_pi (t : ℕ) :
@@ -5124,7 +5124,7 @@ private theorem unitPt_evenT_mul_pi (t : ℕ) :
   rw [pow_mul]
   norm_num
 
-theorem normH_re_evenT_mul_pi_of_odd {t : ℕ} (ht : Odd t) :
+theorem zz0n {t : ℕ} (ht : Odd t) :
     (normH t ((evenT t : ℝ) * π)).re = 1 := by
   obtain ⟨k, rfl⟩ := ht
   rcases rs_odd_axis_values k with ⟨_hP1, _hQ1, hPm1, hQm1⟩
@@ -5151,10 +5151,10 @@ theorem normH_re_evenT_mul_pi_of_odd {t : ℕ} (ht : Odd t) :
   simp only [normH, scDerivP, scDerivQ, pow_zero,
     one_mul, Function.iterate_zero_apply, hphase₁, hphase₂, hdiv,
     show unitPt π = -1 by simp [unitPt], rsNormalization]
-  rw [hPm1, hQm1, sqrt_two_pow_odd_succ]
+  rw [hPm1, hQm1, zz5g]
   norm_num
 
-theorem thr_lt_half_normalization
+theorem zz0k
     {n t : ℕ} {γ : ℝ} (hparam : Params n t γ) :
     thr n γ < sqrt (2 ^ (t + 1) : ℝ) / 2 := by
   have hγ0 : 0 ≤ γ := (hparam.gamma_pos).le
@@ -5201,7 +5201,7 @@ theorem thr_lt_half_normalization
         nlinarith
   nlinarith
 
-private theorem normH_re_gt_half_of_close
+private theorem zz19
     {t : ℕ} {axis x : ℝ}
     (haxis : (normH t axis).re = 1)
     (hdiff : Differentiable ℝ (fun y ↦ (normH t y).re))
@@ -5225,7 +5225,7 @@ private theorem normH_re_gt_half_of_close
   have := (abs_le.mp hmean).1
   linarith
 
-private theorem two_mul_evenT_div_n_lt_gamma
+private theorem zz66
     {n t : ℕ} {γ : ℝ} (hparam : Params n t γ) :
     (2 * evenT t : ℝ) / n < γ := by
   obtain ⟨k, ht⟩ := hparam.t_odd
@@ -5233,7 +5233,7 @@ private theorem two_mul_evenT_div_n_lt_gamma
   have hpow : 1 < 2 ^ t := by
     exact one_lt_pow₀ (by norm_num) htpos.ne'
   have hnat : 2 * evenT t < paramNum t := by
-    rw [paramNum, two_mul_evenT]
+    rw [paramNum, zz1c]
     omega
   have hreal : (2 * evenT t : ℝ) < γ * n := by
     rw [hparam.equation]
@@ -5241,11 +5241,11 @@ private theorem two_mul_evenT_div_n_lt_gamma
   have hnR : (0 : ℝ) < n := by exact_mod_cast hparam.n_pos
   exact (div_lt_iff₀ hnR).2 hreal
 
-private theorem axis_close_numeric
+private theorem zz47
     {n t : ℕ} {γ : ℝ} (hparam : Params n t γ)
     {C : ℝ} (hC0 : 0 ≤ C) (hC : C ≤ 101) :
     18 * C * π * ((2 * evenT t : ℝ) / n) < 1 / 2 := by
-  have hratio := two_mul_evenT_div_n_lt_gamma hparam
+  have hratio := zz66 hparam
   have hγ0 := hparam.gamma_pos.le
   calc
     18 * C * π * ((2 * evenT t : ℝ) / n) ≤
@@ -5286,14 +5286,14 @@ theorem not_badCell_of_left_axis
       18 * (2 * (evenT t : ℝ) * θ) ≤
           18 * (2 * (evenT t : ℝ) * (100 * π / n)) := by gcongr
       _ = 18 * 100 * π * ((2 * evenT t : ℝ) / n) := by ring
-      _ < 1 / 2 := axis_close_numeric hparam (by norm_num) (by norm_num)
+      _ < 1 / 2 := zz47 hparam (by norm_num) (by norm_num)
   have hxhalf : 1 / 2 < (normH t x).re :=
-    normH_re_gt_half_of_close
-      (normH_re_zero_of_odd hparam.t_odd) hdiff hderiv hxclose
+    zz19
+      (zz5y hparam.t_odd) hdiff hderiv hxclose
   have hscale : 0 < sqrt (2 ^ (t + 1) : ℝ) := by positivity
-  have hthreshold := thr_lt_half_normalization hparam
+  have hthreshold := zz0k hparam
   have hcos : thr n γ < evenCos t θ := by
-    rw [evenCos_eq_normH]
+    rw [zz16]
     change thr n γ <
       sqrt (2 ^ (t + 1) : ℝ) * (normH t x).re
     nlinarith
@@ -5346,17 +5346,17 @@ theorem not_badCell_of_right_axis
           18 * (2 * (evenT t : ℝ) * (101 * π / n)) := by
             gcongr
       _ = 18 * 101 * π * ((2 * evenT t : ℝ) / n) := by ring
-      _ < 1 / 2 := axis_close_numeric hparam (by norm_num) (by norm_num)
+      _ < 1 / 2 := zz47 hparam (by norm_num) (by norm_num)
   have hxhalf : 1 / 2 < (normH t x).re :=
-    normH_re_gt_half_of_close
+    zz19
       (show (normH t axis).re = 1 by
         dsimp only [axis]
-        exact normH_re_evenT_mul_pi_of_odd hparam.t_odd)
+        exact zz0n hparam.t_odd)
       hdiff hderiv hxclose
   have hscale : 0 < sqrt (2 ^ (t + 1) : ℝ) := by positivity
-  have hthreshold := thr_lt_half_normalization hparam
+  have hthreshold := zz0k hparam
   have hcos : thr n γ < evenCos t θ := by
-    rw [evenCos_eq_normH]
+    rw [zz16]
     change thr n γ <
       sqrt (2 ^ (t + 1) : ℝ) * (normH t x).re
     nlinarith
@@ -5405,24 +5405,24 @@ theorem not_badCell_middle_axis
       18 * (2 * (evenT t : ℝ) * |θ - π / 2|) ≤
           18 * (2 * (evenT t : ℝ) * (π / n)) := by gcongr
       _ = 18 * 1 * π * ((2 * evenT t : ℝ) / n) := by ring
-      _ < 1 / 2 := axis_close_numeric hparam (by norm_num) (by norm_num)
+      _ < 1 / 2 := zz47 hparam (by norm_num) (by norm_num)
   have hxhalf : 1 / 2 < (normH t x).re :=
-    normH_re_gt_half_of_close
+    zz19
       (show (normH t axis).re = 1 by
         dsimp only [axis]
-        exact normH_re_evenT_mul_pi_of_odd hparam.t_odd)
+        exact zz0n hparam.t_odd)
       hdiff hderiv hxclose
   have hscale : 0 < sqrt (2 ^ (t + 1) : ℝ) := by positivity
-  have hthreshold := thr_lt_half_normalization hparam
+  have hthreshold := zz0k hparam
   have hcos : thr n γ < evenCos t θ := by
-    rw [evenCos_eq_normH]
+    rw [zz16]
     change thr n γ <
       sqrt (2 ^ (t + 1) : ℝ) * (normH t x).re
     nlinarith
   have habs : evenCos t θ ≤ |evenCos t θ| := le_abs_self _
   linarith
 
-theorem firstQuadIvls_away_from_axes_of_badCell_exclusion
+theorem zz0y
     {n t : ℕ} {γ : ℝ} (hn : 0 < n)
     (hleft : ∀ i, i < 100 → ¬BadCell n t γ i)
     (hright : ∀ i, 2 * (i + 1) ≤ n → ¬2 * (i + 1 + 100) ≤ n →
@@ -5461,7 +5461,7 @@ theorem firstQuadIvls_away_from_axes_of_badCell_exclusion
     field_simp [hnR.ne']
     nlinarith [pi_pos]
 
-theorem geometricCertOfBadCellExclusion
+theorem zz4v
     {n t : ℕ} {γ : ℝ} (hn : 0 < n)
     (hleft : ∀ i, i < 100 → ¬BadCell n t γ i)
     (hright : ∀ i, 2 * (i + 1) ≤ n → ¬2 * (i + 1 + 100) ≤ n →
@@ -5469,24 +5469,24 @@ theorem geometricCertOfBadCellExclusion
     GeometricCert n t γ where
   separated := firstQuadIvls_pairwise_sep hn
   away_from_axes :=
-    firstQuadIvls_away_from_axes_of_badCell_exclusion hn hleft hright
+    zz0y hn hleft hright
 
 theorem geometricCert_of_params
     {n t : ℕ} {γ : ℝ} (hparam : Params n t γ) :
     GeometricCert n t γ := by
   have hdiff : Differentiable ℝ (fun y ↦ (normH t y).re) :=
-    (contDiff_normH_re t).differentiable (by norm_num)
+    (zz52 t).differentiable (by norm_num)
   have hderiv : ∀ y,
       |iteratedDeriv 1 (fun z ↦ (normH t z).re) y| ≤ 18 := by
     intro y
-    exact abs_iteratedDeriv_normH_re_le_eighteen 1 (by omega) t y
-  apply geometricCertOfBadCellExclusion hparam.n_pos
+    exact zz08 1 (by omega) t y
+  apply zz4v hparam.n_pos
   · intro i hi
     exact not_badCell_of_left_axis hparam hdiff hderiv hi
   · intro i hiFirst hiNear
     exact not_badCell_of_right_axis hparam hdiff hderiv hiFirst hiNear
 
-theorem low_pt_covered_by_firstQuadIvls
+theorem zz4s
     {n t : ℕ} {γ θ : ℝ} (hparam : Params n t γ)
     (hθ : θ ∈ Icc 0 (π / 2))
     (hsmall : |evenCos t θ| < thr n γ) :
@@ -5494,11 +5494,11 @@ theorem low_pt_covered_by_firstQuadIvls
       InIvl I θ := by
   classical
   have hdiff : Differentiable ℝ (fun y ↦ (normH t y).re) :=
-    (contDiff_normH_re t).differentiable (by norm_num)
+    (zz52 t).differentiable (by norm_num)
   have hderiv : ∀ y,
       |iteratedDeriv 1 (fun z ↦ (normH t z).re) y| ≤ 18 := by
     intro y
-    exact abs_iteratedDeriv_normH_re_le_eighteen 1 (by omega) t y
+    exact zz08 1 (by omega) t y
   have hnR : (0 : ℝ) < n := by exact_mod_cast hparam.n_pos
   let P : ℕ → Prop := fun k ↦
     θ ≤ gridPt n (k + 1)
@@ -5535,7 +5535,7 @@ theorem low_pt_covered_by_firstQuadIvls
   have hbad : BadCell n t γ i :=
     ⟨θ, ⟨hileft, hiright⟩, hsmall⟩
   obtain ⟨⟨a, b⟩, hab, hai, hib⟩ :=
-    exists_mem_maximalBadRuns_containing hiN hbad
+    zz2z hiN hbad
   have hrun : (a, b) ∈ dangerousRuns n t γ := by
     simpa only [dangerousRuns] using hab
   have hfirst : 2 * (b + 1) ≤ n := by
@@ -5574,7 +5574,7 @@ open Filter
 
 noncomputable section
 
-private lemma paramNum_two_mul_add_one_add_one (k : ℕ) :
+private lemma zz1a (k : ℕ) :
     paramNum (2 * k + 1) + 1 = 4098 * 4 ^ k := by
   have hpow : 0 < 2 ^ ((2 * k + 1) + 11) := by positivity
   have hone : 1 ≤ 2 ^ ((2 * k + 1) + 11) + 2 ^ (2 * k + 1) :=
@@ -5602,7 +5602,7 @@ theorem eventually_exists_params :
   · dsimp only [γ, t]
     have hnum : ((paramNum (2 * k + 1) : ℕ) : ℝ) + 1 =
         4098 * 4 ^ k := by
-      exact_mod_cast paramNum_two_mul_add_one_add_one k
+      exact_mod_cast zz1a k
     rw [lt_div_iff₀ (by positivity : (0 : ℝ) < (n : ℝ))]
     have hkpow : (1 : ℝ) ≤ 4 ^ k := one_le_pow₀ (by norm_num)
     have hnupper : (n : ℝ) < (2 ^ 40 * 4098) * 4 ^ (k + 1) := by
@@ -5614,7 +5614,7 @@ theorem eventually_exists_params :
   · dsimp only [γ, t]
     have hnum : ((paramNum (2 * k + 1) : ℕ) : ℝ) + 1 =
         4098 * 4 ^ k := by
-      exact_mod_cast paramNum_two_mul_add_one_add_one k
+      exact_mod_cast zz1a k
     rw [div_le_iff₀ (by positivity : (0 : ℝ) < (n : ℝ))]
     have hnlower : (2 ^ 40 * 4098 : ℝ) * 4 ^ k ≤ n := by
       simpa [mul_comm] using (le_div_iff₀
@@ -5671,12 +5671,12 @@ theorem cosBlk_coeff_im (t k : ℕ) :
     ((cosBlk t).coeff k).im = 0 := by
   classical
   by_cases hk : k ∈ (cosBlk t).support
-  · rw [support_cosBlk, mem_evenCPrime] at hk
+  · rw [zz1d, zz02] at hk
     rcases hk with ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩
-    · rw [coeff_cosBlk_first t j hj]
-      rcases coeff_rsP_eq_one_or_neg_one hj with h | h <;> simp [h]
-    · rw [coeff_cosBlk_second t j hj]
-      rcases coeff_rsQ_eq_one_or_neg_one hj with h | h <;> simp [h]
+    · rw [zz18 t j hj]
+      rcases zz01 hj with h | h <;> simp [h]
+    · rw [zz0j t j hj]
+      rcases zz00 hj with h | h <;> simp [h]
   · have hcoeff : (cosBlk t).coeff k = 0 := by
       simpa [mem_support_iff] using hk
     simp [hcoeff]
@@ -5691,7 +5691,7 @@ theorem eval_evenChebyshev (t : ℕ) (x : ℝ) :
     eval_realChebyshev_cos (cosBlk t)
       (fun k _ ↦ cosBlk_coeff_im t k) (2 * x)
 
-theorem natDegree_evenChebyshev_le (t : ℕ) :
+theorem zz2l (t : ℕ) :
     (evenChebyshev t).natDegree ≤ paramNum t := by
   classical
   rw [evenChebyshev, realChebyshev]
@@ -5699,13 +5699,13 @@ theorem natDegree_evenChebyshev_le (t : ℕ) :
   intro k hk
   have hk' : k ∈ (cosBlk t).support := by simpa using hk
   have hkBound : k ≤ paramNum t := by
-    rw [support_cosBlk, mem_evenCPrime] at hk'
+    rw [zz1d, zz02] at hk'
     rcases hk' with ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩
-    · rw [paramNum, ← two_mul_evenT,
+    · rw [paramNum, ← zz1c,
         Nat.add_sub_assoc (Nat.one_le_iff_ne_zero.mpr (by positivity))]
       have hjle : j ≤ 2 ^ t - 1 := Nat.le_sub_one_of_lt hj
       omega
-    · rw [paramNum, ← two_mul_evenT,
+    · rw [paramNum, ← zz1c,
         Nat.add_sub_assoc (Nat.one_le_iff_ne_zero.mpr (by positivity))]
       exact Nat.add_le_add_left (Nat.le_sub_one_of_lt hj) _
   calc
@@ -5718,22 +5718,22 @@ theorem natDegree_evenChebyshev_le (t : ℕ) :
     _ = k := by omega
     _ ≤ paramNum t := hkBound
 
-private theorem paramNum_eq_topIdx (t : ℕ) :
+private theorem zz17 (t : ℕ) :
     paramNum t = 2 * evenT t + (2 ^ t - 1) := by
-  rw [paramNum, ← two_mul_evenT,
+  rw [paramNum, ← zz1c,
     Nat.add_sub_assoc (Nat.one_le_iff_ne_zero.mpr (by positivity))]
 
 private theorem topIdx_mem_cosBlk_support (t : ℕ) :
     paramNum t ∈ (cosBlk t).support := by
-  rw [paramNum_eq_topIdx, support_cosBlk,
-    mem_evenCPrime]
+  rw [zz17, zz1d,
+    zz02]
   right
   exact ⟨2 ^ t - 1, Nat.sub_lt (by positivity) (by norm_num), rfl⟩
 
 theorem natDegree_evenChebyshev (t : ℕ) :
     (evenChebyshev t).natDegree = paramNum t := by
   apply natDegree_eq_of_le_of_coeff_ne_zero
-    (natDegree_evenChebyshev_le t)
+    (zz2l t)
   let m := paramNum t
   have hm : m ∈ (cosBlk t).support :=
     topIdx_mem_cosBlk_support t
@@ -5741,9 +5741,9 @@ theorem natDegree_evenChebyshev (t : ℕ) :
     have : 0 < 2 ^ t := by positivity
     omega
   have htop : ((cosBlk t).coeff m).re ≠ 0 := by
-    rw [show m = 2 * evenT t + (2 ^ t - 1) from paramNum_eq_topIdx t]
-    rw [coeff_cosBlk_second t (2 ^ t - 1) hj]
-    rcases coeff_rsQ_eq_one_or_neg_one hj with h | h <;> simp [h]
+    rw [show m = 2 * evenT t + (2 ^ t - 1) from zz17 t]
+    rw [zz0j t (2 ^ t - 1) hj]
+    rcases zz00 hj with h | h <;> simp [h]
   have hTtop : (Polynomial.Chebyshev.T ℝ (m : ℤ)).coeff m ≠ 0 := by
     have hdeg : (Polynomial.Chebyshev.T ℝ (m : ℤ)).natDegree = m := by simp
     have hc := Polynomial.coeff_natDegree
@@ -5758,12 +5758,12 @@ theorem natDegree_evenChebyshev (t : ℕ) :
     exact mul_ne_zero htop hTtop
   · intro k hk hkm
     have hkBound : k ≤ m := by
-      rw [support_cosBlk, mem_evenCPrime] at hk
+      rw [zz1d, zz02] at hk
       rcases hk with ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩
-      · rw [show m = 2 * evenT t + (2 ^ t - 1) from paramNum_eq_topIdx t]
+      · rw [show m = 2 * evenT t + (2 ^ t - 1) from zz17 t]
         have hjle := Nat.le_sub_one_of_lt hj
         omega
-      · rw [show m = 2 * evenT t + (2 ^ t - 1) from paramNum_eq_topIdx t]
+      · rw [show m = 2 * evenT t + (2 ^ t - 1) from zz17 t]
         exact Nat.add_le_add_left (Nat.le_sub_one_of_lt hj) _
     have hklt : k < m := lt_of_le_of_ne hkBound hkm
     have hTzero : (Polynomial.Chebyshev.T ℝ (k : ℤ)).coeff m = 0 :=
@@ -5772,7 +5772,7 @@ theorem natDegree_evenChebyshev (t : ℕ) :
   · intro hnot
     exact (hnot hm).elim
 
-theorem evenChebyshev_sub_C_ne_zero (t : ℕ) (c : ℝ) :
+theorem zz29 (t : ℕ) (c : ℝ) :
     evenChebyshev t - Polynomial.C c ≠ 0 := by
   intro hzero
   have hconst : evenChebyshev t = Polynomial.C c :=
@@ -5780,7 +5780,7 @@ theorem evenChebyshev_sub_C_ne_zero (t : ℕ) (c : ℝ) :
   have hdeg := natDegree_evenChebyshev t
   rw [hconst] at hdeg
   have hmpos : 0 < paramNum t := by
-    rw [paramNum_eq_topIdx]
+    rw [zz17]
     have hT : 0 < evenT t := by simp [evenT]
     omega
   simp at hdeg
@@ -5801,7 +5801,7 @@ private noncomputable def runBadWitness {n t : ℕ} {γ : ℝ}
     exact hI.2.2.1 I.1.1 (Finset.mem_range.mpr (hI.1.trans_lt hI.2.1))
       le_rfl hI.1)
 
-private theorem runBadWitness_mem {n t : ℕ} {γ : ℝ}
+private theorem zz0u {n t : ℕ} {γ : ℝ}
     (I : QuadRun n t γ) :
     runBadWitness I ∈ gridCell n I.1.1 := by
   exact (Classical.choose_spec (show BadCell n t γ I.1.1 by
@@ -5810,7 +5810,7 @@ private theorem runBadWitness_mem {n t : ℕ} {γ : ℝ}
     exact hI.2.2.1 I.1.1 (Finset.mem_range.mpr (hI.1.trans_lt hI.2.1))
       le_rfl hI.1)).1
 
-private theorem runBadWitness_lt {n t : ℕ} {γ : ℝ}
+private theorem zz3c {n t : ℕ} {γ : ℝ}
     (I : QuadRun n t γ) :
     |evenCos t (runBadWitness I)| < thr n γ := by
   exact (Classical.choose_spec (show BadCell n t γ I.1.1 by
@@ -5876,24 +5876,24 @@ private theorem exists_left_contact {n t : ℕ} {γ : ℝ}
     (I : QuadRun n t γ) :
     ∃ x ∈ Icc (gridPt n I.1.1) (runBadWitness I),
       |evenCos t x| = thr n γ := by
-  apply exists_abs_level_between (cont_evenCos t)
-  · exact (runBadWitness_mem I).1
-  · exact Or.inr ⟨runBadWitness_lt I, left_endpt_ge hzero I⟩
+  apply zz3i (cont_evenCos t)
+  · exact (zz0u I).1
+  · exact Or.inr ⟨zz3c I, left_endpt_ge hzero I⟩
 
-private theorem exists_right_contact {n t : ℕ} {γ : ℝ}
+private theorem zz60 {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
     (hhalf : thr n γ ≤ |evenCos t (π / 2)|)
     (I : QuadRun n t γ) :
     ∃ x ∈ Icc (runBadWitness I)
         (gridPt n (I.1.2 + 1)),
       |evenCos t x| = thr n γ := by
-  apply exists_abs_level_between (cont_evenCos t)
-  · have hw := (runBadWitness_mem I).2
+  apply zz3i (cont_evenCos t)
+  · have hw := (zz0u I).2
     have hI := (mem_firstQuadRuns.mp I.2).1
     rw [mem_dangerousRuns] at hI
     exact hw.trans ((gridPt_mono hn)
       (Nat.add_le_add_right hI.1 1))
-  · exact Or.inl ⟨runBadWitness_lt I, right_endpt_ge hn hhalf I⟩
+  · exact Or.inl ⟨zz3c I, right_endpt_ge hn hhalf I⟩
 
 private noncomputable def leftContact {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
@@ -5905,9 +5905,9 @@ private noncomputable def rightContact {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
     (hhalf : thr n γ ≤ |evenCos t (π / 2)|)
     (I : QuadRun n t γ) : ℝ :=
-  Classical.choose (exists_right_contact hn hhalf I)
+  Classical.choose (zz60 hn hhalf I)
 
-private theorem leftContact_spec {n t : ℕ} {γ : ℝ}
+private theorem zz15 {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
     (hzero : thr n γ ≤ |evenCos t 0|)
     (I : QuadRun n t γ) :
@@ -5916,38 +5916,38 @@ private theorem leftContact_spec {n t : ℕ} {γ : ℝ}
       |evenCos t (leftContact hn hzero I)| = thr n γ :=
   Classical.choose_spec (exists_left_contact hn hzero I)
 
-private theorem rightContact_spec {n t : ℕ} {γ : ℝ}
+private theorem zz0v {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
     (hhalf : thr n γ ≤ |evenCos t (π / 2)|)
     (I : QuadRun n t γ) :
     rightContact hn hhalf I ∈
         Icc (runBadWitness I) (gridPt n (I.1.2 + 1)) ∧
       |evenCos t (rightContact hn hhalf I)| = thr n γ :=
-  Classical.choose_spec (exists_right_contact hn hhalf I)
+  Classical.choose_spec (zz60 hn hhalf I)
 
-private theorem leftContact_lt_witness {n t : ℕ} {γ : ℝ}
+private theorem zz4l {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
     (hzero : thr n γ ≤ |evenCos t 0|)
     (I : QuadRun n t γ) :
     leftContact hn hzero I < runBadWitness I := by
-  have hs := leftContact_spec hn hzero I
+  have hs := zz15 hn hzero I
   refine hs.1.2.lt_of_ne ?_
   intro heq
   have hv := hs.2
   rw [heq] at hv
-  exact (runBadWitness_lt I).ne hv
+  exact (zz3c I).ne hv
 
-private theorem witness_lt_rightContact {n t : ℕ} {γ : ℝ}
+private theorem zz40 {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
     (hhalf : thr n γ ≤ |evenCos t (π / 2)|)
     (I : QuadRun n t γ) :
     runBadWitness I < rightContact hn hhalf I := by
-  have hs := rightContact_spec hn hhalf I
+  have hs := zz0v hn hhalf I
   refine hs.1.1.lt_of_ne ?_
   intro heq
   have hv := hs.2
   rw [← heq] at hv
-  exact (runBadWitness_lt I).ne hv
+  exact (zz3c I).ne hv
 
 private noncomputable def pairContact {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
@@ -5956,7 +5956,7 @@ private noncomputable def pairContact {n t : ℕ} {γ : ℝ}
     QuadRun n t γ × Fin 2 → ℝ
   | (I, k) => if (k : ℕ) = 0 then leftContact hn hzero I else rightContact hn hhalf I
 
-private theorem pairContact_bounds {n t : ℕ} {γ : ℝ}
+private theorem zz0b {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
     (hzero : thr n γ ≤ |evenCos t 0|)
     (hhalf : thr n γ ≤ |evenCos t (π / 2)|)
@@ -5966,15 +5966,15 @@ private theorem pairContact_bounds {n t : ℕ} {γ : ℝ}
       gridPt n (K.1.2 + 1) := by
   by_cases hk : (k : ℕ) = 0
   · simp only [pairContact, if_pos hk]
-    refine ⟨(leftContact_spec hn hzero K).1.1, ?_⟩
+    refine ⟨(zz15 hn hzero K).1.1, ?_⟩
     have hrun := mem_dangerousRuns.mp (mem_firstQuadRuns.mp K.2).1
-    exact (leftContact_spec hn hzero K).1.2.trans <|
-      (runBadWitness_mem K).2.trans <|
+    exact (zz15 hn hzero K).1.2.trans <|
+      (zz0u K).2.trans <|
         (gridPt_mono hn) (Nat.add_le_add_right hrun.1 1)
   · simp only [pairContact, if_neg hk]
-    have hleft := (runBadWitness_mem K).1
-    exact ⟨hleft.trans (rightContact_spec hn hhalf K).1.1,
-      (rightContact_spec hn hhalf K).1.2⟩
+    have hleft := (zz0u K).1
+    exact ⟨hleft.trans (zz0v hn hhalf K).1.1,
+      (zz0v hn hhalf K).1.2⟩
 
 private theorem pairContact_level {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
@@ -5984,8 +5984,8 @@ private theorem pairContact_level {n t : ℕ} {γ : ℝ}
     |evenCos t (pairContact hn hzero hhalf (K, k))| =
       thr n γ := by
   by_cases hk : (k : ℕ) = 0
-  · simpa only [pairContact, if_pos hk] using (leftContact_spec hn hzero K).2
-  · simpa only [pairContact, if_neg hk] using (rightContact_spec hn hhalf K).2
+  · simpa only [pairContact, if_pos hk] using (zz15 hn hzero K).2
+  · simpa only [pairContact, if_neg hk] using (zz0v hn hhalf K).2
 
 private theorem pairContact_injective {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
@@ -5999,15 +5999,15 @@ private theorem pairContact_injective {n t : ℕ} {γ : ℝ}
         gridPt n (K.1.2 + 1) := by
     by_cases hk : (k : ℕ) = 0
     · simp only [pairContact, if_pos hk]
-      have hspec := leftContact_spec hn hzero K
+      have hspec := zz15 hn hzero K
       refine ⟨hspec.1.1, ?_⟩
       have hrun := mem_dangerousRuns.mp (mem_firstQuadRuns.mp K.2).1
-      exact (leftContact_spec hn hzero K).1.2.trans <|
-        (runBadWitness_mem K).2.trans <|
+      exact (zz15 hn hzero K).1.2.trans <|
+        (zz0u K).2.trans <|
           (gridPt_mono hn) (Nat.add_le_add_right hrun.1 1)
     · simp only [pairContact, if_neg hk]
-      exact ⟨(runBadWitness_mem K).1.trans (rightContact_spec hn hhalf K).1.1,
-        (rightContact_spec hn hhalf K).1.2⟩
+      exact ⟨(zz0u K).1.trans (zz0v hn hhalf K).1.1,
+        (zz0v hn hhalf K).1.2⟩
   have hIJ : I = J := by
     apply Subtype.ext
     rcases lt_trichotomy I.1.1 J.1.1 with hlt | heq | hgt
@@ -6023,16 +6023,16 @@ private theorem pairContact_injective {n t : ℕ} {γ : ℝ}
         have hbad := hmaxI.2.2.1 (J.1.1 - 1)
           (Finset.mem_range.mpr (hpred_le.trans_lt hmaxI.2.1)) hpred hpred_le
         exact hmaxJ.2.2.2.1.resolve_left (Nat.ne_of_gt hJpos) hbad
-      have hsep := dangerousRuns_sep hI hJ hbc
+      have hsep := zz2r hI hJ hbc
       have hidx : I.1.2 + 1 < J.1.1 := by
         calc
           I.1.2 + 1 < (I.1.2 + 1) + 1 := Nat.lt_succ_self _
           _ ≤ J.1.1 := by simpa [Nat.add_assoc] using hsep
       have hgrid : gridPt n (I.1.2 + 1) <
           gridPt n J.1.1 :=
-        gridPt_strictMono hn hidx
-      have hi := pairContact_bounds hn hzero hhalf I i
-      have hj := pairContact_bounds hn hzero hhalf J j
+        zz1g hn hidx
+      have hi := zz0b hn hzero hhalf I i
+      have hj := zz0b hn hzero hhalf J j
       rw [hij] at hi
       linarith
     · have hmaxI := mem_dangerousRuns.mp (mem_firstQuadRuns.mp I.2).1
@@ -6050,16 +6050,16 @@ private theorem pairContact_injective {n t : ℕ} {γ : ℝ}
         have hbad := hmaxJ.2.2.1 (I.1.1 - 1)
           (Finset.mem_range.mpr (hpred_le.trans_lt hmaxJ.2.1)) hpred hpred_le
         exact hmaxI.2.2.2.1.resolve_left (Nat.ne_of_gt hIpos) hbad
-      have hsep := dangerousRuns_sep hJ hI hdc
+      have hsep := zz2r hJ hI hdc
       have hidx : J.1.2 + 1 < I.1.1 := by
         calc
           J.1.2 + 1 < (J.1.2 + 1) + 1 := Nat.lt_succ_self _
           _ ≤ I.1.1 := by simpa [Nat.add_assoc] using hsep
       have hgrid : gridPt n (J.1.2 + 1) <
           gridPt n I.1.1 :=
-        gridPt_strictMono hn hidx
-      have hi := pairContact_bounds hn hzero hhalf I i
-      have hj := pairContact_bounds hn hzero hhalf J j
+        zz1g hn hidx
+      have hi := zz0b hn hzero hhalf I i
+      have hj := zz0b hn hzero hhalf J j
       rw [hij] at hi
       linarith
   subst J
@@ -6070,11 +6070,11 @@ private theorem pairContact_injective {n t : ℕ} {γ : ℝ}
     omega
   rcases hfin with ⟨hi, hj⟩ | ⟨hi, hj⟩
   · simp only [pairContact, if_pos hi, if_neg hj] at hij
-    exact (leftContact_lt_witness hn hzero I).trans
-      (witness_lt_rightContact hn hhalf I) |>.ne hij
+    exact (zz4l hn hzero I).trans
+      (zz40 hn hhalf I) |>.ne hij
   · simp only [pairContact, if_neg hi, if_pos hj] at hij
-    exact (leftContact_lt_witness hn hzero I).trans
-      (witness_lt_rightContact hn hhalf I) |>.ne hij.symm
+    exact (zz4l hn hzero I).trans
+      (zz40 hn hhalf I) |>.ne hij.symm
 
 private noncomputable def absLevelRoots
     (q : Polynomial ℝ) (level : ℝ) : Finset ℝ :=
@@ -6121,7 +6121,7 @@ private theorem eval_mem_absLevelRoots
     rw [Multiset.mem_toFinset, mem_roots hminus, Polynomial.IsRoot.def]
     simp [hx]
 
-theorem card_firstQuadRuns_le_poly_degree
+theorem zz3y
     {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
     (hlevel : 0 ≤ thr n γ)
@@ -6163,12 +6163,12 @@ theorem card_firstQuadRuns_le_poly_degree
       · exact (show 0 ≤ gridPt n p.1.1.1 by
           exact div_nonneg (mul_nonneg (Nat.cast_nonneg _) pi_pos.le)
             (Nat.cast_nonneg _)).trans
-          (pairContact_bounds hn hzero hhalf p.1 p.2).1
+          (zz0b hn hzero hhalf p.1 p.2).1
       · have hp := (mem_firstQuadRuns.mp p.1.2).2
         have hnR : (0 : ℝ) < n := by exact_mod_cast hn
         have hcast : (2 : ℝ) * ((p.1.1.2 + 1 : ℕ) : ℝ) ≤ n := by
           exact_mod_cast hp
-        apply (pairContact_bounds hn hzero hhalf p.1 p.2).2.trans
+        apply (zz0b hn hzero hhalf p.1 p.2).2.trans
         simp only [gridPt]
         apply (div_le_iff₀ hnR).2
         nlinarith [pi_pos]
@@ -6176,12 +6176,12 @@ theorem card_firstQuadRuns_le_poly_degree
       · exact (show 0 ≤ gridPt n r.1.1.1 by
           exact div_nonneg (mul_nonneg (Nat.cast_nonneg _) pi_pos.le)
             (Nat.cast_nonneg _)).trans
-          (pairContact_bounds hn hzero hhalf r.1 r.2).1
+          (zz0b hn hzero hhalf r.1 r.2).1
       · have hr := (mem_firstQuadRuns.mp r.1.2).2
         have hnR : (0 : ℝ) < n := by exact_mod_cast hn
         have hcast : (2 : ℝ) * ((r.1.1.2 + 1 : ℕ) : ℝ) ≤ n := by
           exact_mod_cast hr
-        apply (pairContact_bounds hn hzero hhalf r.1 r.2).2.trans
+        apply (zz0b hn hzero hhalf r.1 r.2).2.trans
         simp only [gridPt]
         apply (div_le_iff₀ hnR).2
         nlinarith [pi_pos]
@@ -6198,7 +6198,7 @@ theorem card_firstQuadRuns_le_poly_degree
       _ ≤ 2 * q.natDegree := hrootcard
   omega
 
-theorem card_firstQuadRuns_le_paramNum_of_poly
+theorem zz2h
     {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
     (hlevel : 0 ≤ thr n γ)
@@ -6210,22 +6210,22 @@ theorem card_firstQuadRuns_le_paramNum_of_poly
     (hminus : q - Polynomial.C (-thr n γ) ≠ 0)
     (hdegree : q.natDegree ≤ paramNum t) :
     (firstQuadRuns n t γ).card ≤ paramNum t :=
-  (card_firstQuadRuns_le_poly_degree hn hlevel hzero hhalf q hq hplus hminus).trans
+  (zz3y hn hlevel hzero hhalf q hq hplus hminus).trans
     hdegree
 
-theorem card_firstQuadRuns_le_paramNum
+theorem zz5b
     {n t : ℕ} {γ : ℝ}
     (hn : 0 < n)
     (hlevel : 0 ≤ thr n γ)
     (hzero : thr n γ ≤ |evenCos t 0|)
     (hhalf : thr n γ ≤ |evenCos t (π / 2)|) :
     (firstQuadRuns n t γ).card ≤ paramNum t := by
-  apply card_firstQuadRuns_le_paramNum_of_poly
+  apply zz2h
     hn hlevel hzero hhalf (evenChebyshev t)
   · exact eval_evenChebyshev t
-  · exact evenChebyshev_sub_C_ne_zero t _
-  · exact evenChebyshev_sub_C_ne_zero t _
-  · exact natDegree_evenChebyshev_le t
+  · exact zz29 t _
+  · exact zz29 t _
+  · exact zz2l t
 
 end
 
@@ -6248,7 +6248,7 @@ def IsLittlewood (n : ℕ) (p : Polynomial ℂ) : Prop :=
 noncomputable def ofCoeffs (n : ℕ) (a : Fin (n + 1) → ℂ) : Polynomial ℂ :=
   ∑ i : Fin (n + 1), monomial (i : ℕ) (a i)
 
-theorem coeff_ofCoeffs_of_le (n i : ℕ) (a : Fin (n + 1) → ℂ) (hi : i ≤ n) :
+theorem zz64 (n i : ℕ) (a : Fin (n + 1) → ℂ) (hi : i ≤ n) :
     (ofCoeffs n a).coeff i = a ⟨i, Nat.lt_succ_iff.mpr hi⟩ := by
   classical
   change lcoeff ℂ i
@@ -6288,7 +6288,7 @@ theorem degree_ofCoeffs (n : ℕ) (a : Fin (n + 1) → ℂ) (ha : a ⟨n, Nat.lt
   · rw [degree_le_iff_coeff_zero]
     intro m hm
     exact coeff_ofCoeffs_of_lt n m a (by exact_mod_cast hm)
-  · simpa [coeff_ofCoeffs_of_le n n a le_rfl] using ha
+  · simpa [zz64 n n a le_rfl] using ha
 
 theorem isLittlewood_ofCoeffs (n : ℕ) (a : Fin (n + 1) → ℂ)
     (ha : ∀ i, IsSign (a i)) : IsLittlewood n (ofCoeffs n a) := by
@@ -6296,7 +6296,7 @@ theorem isLittlewood_ofCoeffs (n : ℕ) (a : Fin (n + 1) → ℂ)
   · apply degree_ofCoeffs
     rcases ha ⟨n, Nat.lt_succ_self n⟩ with h | h <;> simp [h]
   · intro i hi
-    rw [coeff_ofCoeffs_of_le n i a hi]
+    rw [zz64 n i a hi]
     exact ha ⟨i, Nat.lt_succ_iff.mpr hi⟩
 
 def HasFlatBounds (δ Δ : ℝ) (n : ℕ) (p : Polynomial ℂ) : Prop :=
@@ -6308,7 +6308,7 @@ def HasStrictTargetBounds (c₁ c₂ : ℝ) (n : ℕ) (p : Polynomial ℂ) : Pro
     sqrt n < c₁ * ‖p.eval z‖ ∧
       ‖p.eval z‖ < c₂ * sqrt n
 
-theorem hasStrictTargetBounds_of_hasFlatBounds {δ Δ : ℝ} {n : ℕ}
+theorem zz2e {δ Δ : ℝ} {n : ℕ}
     {p : Polynomial ℂ} (hδ : 0 < δ) (hΔ : 0 < Δ) (hn : 0 < n)
     (hp : HasFlatBounds δ Δ n p) :
     HasStrictTargetBounds (2 / δ) (2 * Δ) n p := by
@@ -6327,7 +6327,7 @@ theorem hasStrictTargetBounds_of_hasFlatBounds {δ Δ : ℝ} {n : ℕ}
       nlinarith
     exact hupper.trans_lt hstrict
 
-theorem eventually_strict_of_eventually_flat {δ Δ : ℝ}
+theorem zz30 {δ Δ : ℝ}
     (hδ : 0 < δ) (hΔ : 0 < Δ)
     (hflat : ∀ᶠ n : ℕ in atTop, ∃ p : Polynomial ℂ,
       IsLittlewood n p ∧ HasFlatBounds δ Δ n p) :
@@ -6338,7 +6338,7 @@ theorem eventually_strict_of_eventually_flat {δ Δ : ℝ}
   filter_upwards [hflat, eventually_gt_atTop (0 : ℕ)] with n hnflat hn
   obtain ⟨p, hpLittlewood, hpFlat⟩ := hnflat
   exact ⟨p, hpLittlewood.1, hpLittlewood.2,
-    hasStrictTargetBounds_of_hasFlatBounds hδ hΔ hn hpFlat⟩
+    zz2e hδ hΔ hn hpFlat⟩
 
 end
 
@@ -6442,7 +6442,7 @@ theorem coeff_appendOnes_of_le {base r i : ℕ} {p : Polynomial ℂ}
   rw [appendOnes, coeff_add, coeff_oneTail]
   simp [show ¬base < i by omega]
 
-theorem coeff_appendOnes_of_lt_le {base r i : ℕ} {p : Polynomial ℂ}
+theorem zz36 {base r i : ℕ} {p : Polynomial ℂ}
     (hp : p.degree = base) (hlo : base < i) (hhi : i ≤ base + r) :
     (appendOnes base r p).coeff i = 1 := by
   rw [appendOnes, coeff_add, coeff_oneTail, if_pos ⟨hlo, hhi⟩]
@@ -6473,7 +6473,7 @@ theorem degree_appendOnes {base r : ℕ} {p : Polynomial ℂ}
         Finset.sum_empty, add_zero] using
         (show p.coeff base ≠ 0 by
           apply Polynomial.coeff_ne_zero_of_eq_degree hp)
-    · rw [coeff_appendOnes_of_lt_le hp (Nat.lt_add_of_pos_right (Nat.pos_of_ne_zero hr)) le_rfl]
+    · rw [zz36 hp (Nat.lt_add_of_pos_right (Nat.pos_of_ne_zero hr)) le_rfl]
       norm_num
 
 theorem isLittlewood_appendOnes {base r : ℕ} {p : Polynomial ℂ}
@@ -6485,14 +6485,14 @@ theorem isLittlewood_appendOnes {base r : ℕ} {p : Polynomial ℂ}
     by_cases hibase : i ≤ base
     · rw [coeff_appendOnes_of_le hibase]
       exact hp.2 i hibase
-    · rw [coeff_appendOnes_of_lt_le hp.1 (Nat.lt_of_not_ge hibase) hi]
+    · rw [zz36 hp.1 (Nat.lt_of_not_ge hibase) hi]
       exact Or.inl rfl
 
 theorem eval_oneTail (base r : ℕ) (z : ℂ) :
     (oneTail base r).eval z = ∑ j ∈ Finset.range r, z ^ (base + 1 + j) := by
   simp [oneTail, eval_finsetSum, eval_monomial]
 
-theorem norm_eval_oneTail_le {base r : ℕ} {z : ℂ} (hz : ‖z‖ = 1) :
+theorem zz5x {base r : ℕ} {z : ℂ} (hz : ‖z‖ = 1) :
     ‖(oneTail base r).eval z‖ ≤ r := by
   rw [eval_oneTail]
   calc
@@ -6513,7 +6513,7 @@ theorem norm_eval_appendOnes_up {base r : ℕ} {p : Polynomial ℂ}
         ‖p.eval z‖ + ‖(oneTail base r).eval z‖ := norm_add_le _ _
     _ ≤ ‖p.eval z‖ + r := by
       gcongr
-      exact norm_eval_oneTail_le hz
+      exact zz5x hz
 
 theorem norm_eval_appendOnes_lo {base r : ℕ} {p : Polynomial ℂ}
     {z : ℂ} (hz : ‖z‖ = 1) :
@@ -6526,7 +6526,7 @@ theorem norm_eval_appendOnes_lo {base r : ℕ} {p : Polynomial ℂ}
             congr 1
             simp [appendOnes]
       _ ≤ _ := norm_sub_le _ _
-  linarith [norm_eval_oneTail_le (base := base) (r := r) hz]
+  linarith [zz5x (base := base) (r := r) hz]
 
 structure CtrPairInput (n : ℕ) where
   coeff : Fin (4 * n + 1) → ℂ
@@ -6574,19 +6574,19 @@ theorem CtrPairInput.flat_on_parametrized_circ {n : ℕ}
   rw [A.norm_eval_eq]
   constructor
   · by_cases hdanger : A.dangerous θ
-    · have hbig := eight_sqrt_le_norm_asmValue_of_odd_sin
+    · have hbig := zz2g
           (c := A.cosine θ)
           (A.evenSine_upper θ)
           (A.oddSine_lower_on_dangerous θ hθ hdanger)
       have hsqrt : 0 ≤ sqrt n := sqrt_nonneg _
       norm_num at hbig ⊢
       nlinarith
-    · have hcos := two_mul_abs_sub_one_le_norm_asmValue
+    · have hcos := zz2t
           (A.cosine θ) (A.evenSine θ) (A.oddSine θ)
       have hlower := A.cosine_lower_off_dangerous θ hθ hdanger
       norm_num at hlower ⊢
       linarith
-  · exact norm_asmValue_le_two_pow_twelve_sqrt hn
+  · exact zz2x hn
       (A.cosine_upper θ) (A.evenSine_upper θ) (A.oddSine_upper θ)
 
 @[simp] theorem unitPt_add_two_pi (θ : ℝ) :
@@ -6598,7 +6598,7 @@ theorem CtrPairInput.flat_on_parametrized_circ {n : ℕ}
         ring,
     Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
 
-theorem exists_fundamental_unitPt_of_norm_eq_one {z : ℂ} (hz : ‖z‖ = 1) :
+theorem zz1z {z : ℂ} (hz : ‖z‖ = 1) :
     ∃ θ : ℝ, InFundamentalAngle θ ∧ unitPt θ = z := by
   let a := z.arg
   have haLower : -π < a := Complex.neg_pi_lt_arg z
@@ -6624,7 +6624,7 @@ theorem CtrPairInput.flat_on_circ {n : ℕ}
       ‖A.poly.eval z‖ ≤ 2 ^ 12 * sqrt n := by
   intro z hz
   obtain ⟨θ, hθ, rfl⟩ :=
-    exists_fundamental_unitPt_of_norm_eq_one hz
+    zz1z hz
   exact A.flat_on_parametrized_circ hn θ hθ
 
 private theorem sqrt_sixteen_mul (n : ℕ) :
@@ -6708,7 +6708,7 @@ private theorem eventually_absorb_three :
     Filter.Tendsto.const_mul_atTop (by positivity) hsqrt
   exact hscaled (eventually_ge_atTop 3)
 
-theorem eventually_flat_of_eventually_ctr
+theorem zz3u
     (hcentered : EventuallyCtrPair) :
     ∀ᶠ d : ℕ in atTop, ∃ p : Polynomial ℂ,
       IsLittlewood d p ∧
@@ -6732,8 +6732,8 @@ theorem target_of_eventually_ctr (hcentered : EventuallyCtrPair) :
   refine Iff.mp ?_ trivial
   constructor
   · intro _
-    have hflat := eventually_flat_of_eventually_ctr hcentered
-    have hstrict := eventually_strict_of_eventually_flat
+    have hflat := zz3u hcentered
+    have hstrict := zz30
       (δ := (1 / 2 ^ 163 : ℝ)) (Δ := (2 ^ 13 : ℝ))
       (by positivity) (by positivity) hflat
     exact ⟨2 / (1 / 2 ^ 163 : ℝ), 2 * (2 ^ 13 : ℝ), hstrict⟩
@@ -6763,28 +6763,28 @@ structure CosPackage (n : ℕ) where
     ¬IsDangerous family θ →
       cosDelta γ * sqrt n ≤ |evenCos t θ|
 
-theorem sevenCellProperty_of_params
+theorem zz6f
     {n t : ℕ} {γ : ℝ} (hparam : Params n t γ) :
     SevenCellProperty n t γ := by
-  apply sevenCellProperty_of_norm_good hparam
-  exact normH_re_hasGoodCellInEverySeven t hparam.eta_pos hparam.eta_lt
+  apply zz54 hparam
+  exact zz4a t hparam.eta_pos hparam.eta_lt
 
 theorem endpt_thr_bounds
     {n t : ℕ} {γ : ℝ} (hparam : Params n t γ) :
     thr n γ ≤ |evenCos t 0| ∧
       thr n γ ≤ |evenCos t (π / 2)| := by
-  have hthreshold := thr_lt_half_normalization hparam
+  have hthreshold := zz0k hparam
   have hscale : 0 < sqrt (2 ^ (t + 1) : ℝ) := by positivity
   constructor
-  · rw [evenCos_eq_normH]
+  · rw [zz16]
     simp only [mul_zero]
-    rw [normH_re_zero_of_odd hparam.t_odd]
+    rw [zz5y hparam.t_odd]
     simp only [abs_mul, abs_one, mul_one, abs_of_pos hscale]
     linarith
-  · rw [evenCos_eq_normH]
+  · rw [zz16]
     have harg : 2 * (evenT t : ℝ) * (π / 2) =
         (evenT t : ℝ) * π := by ring
-    rw [harg, normH_re_evenT_mul_pi_of_odd hparam.t_odd]
+    rw [harg, zz0n hparam.t_odd]
     simp only [abs_mul, abs_one, mul_one, abs_of_pos hscale]
     linarith
 
@@ -6795,7 +6795,7 @@ theorem suitFam_base_card_le
     ((suitIvlFamOfDangerousRuns hparam.n_pos hseven hgeom).base.card : ℝ) ≤
       γ * n := by
   have hend := endpt_thr_bounds hparam
-  have hcard := card_firstQuadRuns_le_paramNum hparam.n_pos
+  have hcard := zz5b hparam.n_pos
     (thr_pos hparam.n_pos hparam.gamma_pos).le hend.1 hend.2
   rw [suitFam_base_card hparam.n_pos hseven hgeom]
   have hcardR : ((firstQuadRuns n t γ).card : ℝ) ≤
@@ -6806,7 +6806,7 @@ def cosPackageOfParams
     {n t : ℕ} {γ : ℝ} (hparam : Params n t γ) :
     CosPackage n := by
   let hseven : SevenCellProperty n t γ :=
-    sevenCellProperty_of_params hparam
+    zz6f hparam
   let hgeom : GeometricCert n t γ :=
     geometricCert_of_params hparam
   let F : IvlFam n :=
@@ -6821,7 +6821,7 @@ def cosPackageOfParams
       lower := ?_ }
   · simpa only [F] using suitFam_base_card_le hparam hseven hgeom
   · intro θ
-    exact abs_evenCos_le_sqrt_of_params hparam.toEvenParams θ
+    exact zz5t hparam.toEvenParams θ
   · intro θ hθ hout
     have hfirst : ∀ x ∈ Icc 0 (π / 2),
         ¬InBaseFam F x → thr n γ ≤ |evenCos t x| := by
@@ -6830,15 +6830,15 @@ def cosPackageOfParams
       intro hsmall
       apply hbase
       obtain ⟨I, hI, hxI⟩ :=
-        low_pt_covered_by_firstQuadIvls hparam hx hsmall
+        zz4s hparam hx hsmall
       refine ⟨I, ?_, hxI⟩
       change I ∈ firstQuadIvls n t γ
       exact hI
-    have hlower := lo_on_fundamental_of_lo_off_base F hfirst θ
+    have hlower := zz4c F hfirst θ
       (by simpa only [InFundamentalAngle] using hθ) hout
     simpa only [thr] using hlower
 
-theorem eventually_exists_cosPackage :
+theorem zz6c :
     ∀ᶠ n : ℕ in atTop, Nonempty (CosPackage n) := by
   filter_upwards [eventually_exists_params] with n hparam
   obtain ⟨t, γ, hparam⟩ := hparam
@@ -6861,7 +6861,7 @@ noncomputable section
 def firstParam (n N : ℕ) : ℝ :=
   14 * sqrt (log ((16 * n : ℕ) / (N : ℝ)))
 
-private lemma firstColoring_ratio_ge
+private lemma zz4m
     {n N : ℕ} {γ : ℝ} (hn : 0 < n) (hN : 0 < N)
     (hγ : γ ≤ 1 / (2 : ℝ) ^ 40)
     (hcard : (N : ℝ) ≤ γ * n) :
@@ -6879,14 +6879,14 @@ private lemma firstColoring_ratio_ge
   norm_num at hsmall ⊢
   nlinarith
 
-private lemma firstColoring_log_ratio_nonneg
+private lemma zz0l
     {n N : ℕ} {γ : ℝ} (hn : 0 < n) (hN : 0 < N)
     (hγ : γ ≤ 1 / (2 : ℝ) ^ 40)
     (hcard : (N : ℝ) ≤ γ * n) :
     0 ≤ log ((16 * n : ℕ) / (N : ℝ)) := by
   apply log_nonneg
   exact (by norm_num : (1 : ℝ) ≤ 2 ^ 44).trans
-    (firstColoring_ratio_ge hn hN hγ hcard)
+    (zz4m hn hN hγ hcard)
 
 private lemma log_ratio_div_ratio_le
     {n N : ℕ} {γ : ℝ} (hn : 0 < n) (hN : 0 < N)
@@ -6896,7 +6896,7 @@ private lemma log_ratio_div_ratio_le
         ((16 * n : ℕ) / (N : ℝ)) ≤
       (28 / 5 : ℝ) ^ 2 / 2 ^ 44 := by
   let q : ℝ := (16 * n : ℕ) / (N : ℝ)
-  have hq : (2 : ℝ) ^ 44 ≤ q := firstColoring_ratio_ge hn hN hγ hcard
+  have hq : (2 : ℝ) ^ 44 ≤ q := zz4m hn hN hγ hcard
   have hexp : Real.exp 1 ≤ (2 : ℝ) ^ 44 := by
     exact Real.exp_one_lt_d9.le.trans (by norm_num)
   have hmono : log q / q ≤ log ((2 : ℝ) ^ 44) / (2 : ℝ) ^ 44 :=
@@ -6943,7 +6943,7 @@ private lemma sqrt_card_scale_le
   nlinarith [sq_nonneg
     (sqrt N * sqrt n / (n : ℝ) + (1 : ℝ) / 2 ^ 20)]
 
-private lemma sqrt_log_mul_sqrt_card_scale_le
+private lemma zz4p
     {n N : ℕ} {γ : ℝ} (hn : 0 < n) (hN : 0 < N)
     (hγ : γ ≤ 1 / (2 : ℝ) ^ 40)
     (hcard : (N : ℝ) ≤ γ * n) :
@@ -6959,7 +6959,7 @@ private lemma sqrt_log_mul_sqrt_card_scale_le
     positivity
   have hlog : 0 ≤ log q := by
     dsimp only [q]
-    exact firstColoring_log_ratio_nonneg hn hN hγ hcard
+    exact zz0l hn hN hγ hcard
   have ha_nonneg : 0 ≤ a := by dsimp [a]; positivity
   have hsqrta : a ^ 2 = 16 / q := by
     have hsqrtn_sq : (sqrt n) ^ 2 = (n : ℝ) := sq_sqrt hnR.le
@@ -6986,7 +6986,7 @@ theorem exp_neg_firstParam_sq
     (hcard : (N : ℝ) ≤ γ * n) :
     Real.exp (-(firstParam n N) ^ 2 / 196) =
       (N : ℝ) / (16 * n) := by
-  have hlog := firstColoring_log_ratio_nonneg hn hN hγ hcard
+  have hlog := zz0l hn hN hγ hcard
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   have hNR : (0 : ℝ) < N := by exact_mod_cast hN
   rw [firstParam, mul_pow, sq_sqrt hlog]
@@ -6997,7 +6997,7 @@ theorem exp_neg_firstParam_sq
   push_cast
   field_simp
 
-theorem firstColoringAdm_of_card_le
+theorem zz6o
     {n : ℕ} (hn : 0 < n) (F : IvlFam n) {γ : ℝ}
     (hγ : γ ≤ 1 / (2 : ℝ) ^ 40)
     (hbase : 0 < F.base.card)
@@ -7005,7 +7005,7 @@ theorem firstColoringAdm_of_card_le
     FirstColoringAdm F
       (fun _ ↦ firstParam n F.base.card) := by
   classical
-  apply firstColoringAdm_of_numeric hn
+  apply zz6n hn
   · intro j
     exact mul_nonneg (by norm_num) (sqrt_nonneg _)
   · simp_rw [exp_neg_firstParam_sq hn hbase hγ hcard]
@@ -7015,7 +7015,7 @@ theorem firstColoringAdm_of_card_le
   · intro j
     have hscale := sqrt_card_scale_le hn hbase hγ hcard
     have hlogscale :=
-      sqrt_log_mul_sqrt_card_scale_le hn hbase hγ hcard
+      zz4p hn hbase hγ hcard
     have hpi : π ≤ (22 / 7 : ℝ) :=
       Real.pi_lt_d4.le.trans (by norm_num)
     rw [firstParam]
@@ -7023,7 +7023,7 @@ theorem firstColoringAdm_of_card_le
     have hnonneg :
         0 ≤ (14 * sqrt (log ((16 * n : ℕ) / (F.base.card : ℝ))) + 30) *
           (sqrt F.base.card * sqrt n / n) := by
-      have hlog := firstColoring_log_ratio_nonneg hn hbase hγ hcard
+      have hlog := zz0l hn hbase hγ hcard
       positivity
     calc
       (14 * sqrt (log ((16 * n : ℕ) / (F.base.card : ℝ))) + 30) *
@@ -7051,7 +7051,7 @@ theorem firstColoringAdm_of_card_le
                 30 * ((1 : ℝ) / 2 ^ 20) := by gcongr
       _ ≤ 1 := by norm_num
 
-theorem exists_ivlColoring_of_base_card_eq_zero
+theorem zz24
     {n : ℕ} (F : IvlFam n) (hbase : F.base.card = 0) :
     ∃ α : ↥F.base → ℝ,
       Disc.IsSign α ∧
@@ -7115,7 +7115,7 @@ lemma two_mul_sin_mul_oddCosSum (n : ℕ) (t : ℝ) :
           (fun j : ℕ => sin (((2 * j : ℕ) : ℝ) * t)) n)
     _ = sin ((2 * n : ℕ) * t) := by simp
 
-lemma two_mul_oddCosSum_eq (n : ℕ) {t : ℝ} (ht : sin t ≠ 0) :
+lemma zz5w (n : ℕ) {t : ℝ} (ht : sin t ≠ 0) :
     2 * (∑ j ∈ Finset.range n,
       cos (((2 * j + 1 : ℕ) : ℝ) * t)) =
       sin ((2 * n : ℕ) * t) / sin t := by
@@ -7162,7 +7162,7 @@ theorem odd_dirichlet_kernel (n : ℕ) {θ θ₀ : ℝ}
                 ((2 * j + 1 : ℕ) : ℝ) * (θ + θ₀) := by ring
             rw [hneg, cos_neg, hplus]
   rw [sum_congr rfl (fun j _ => hprod j), sum_sub_distrib,
-    mul_sub, two_mul_oddCosSum_eq n hsub, two_mul_oddCosSum_eq n hadd]
+    mul_sub, zz5w n hsub, zz5w n hadd]
 
 lemma cos_le_taylor_four {x : ℝ} (hx : 0 ≤ x) :
     cos x ≤ 1 - x ^ 2 / 2 + x ^ 4 / 24 := by
@@ -7287,7 +7287,7 @@ theorem integratedOddKernel_eq_sum (n : ℕ)
       sin ((oddFreq j : ℝ) * x) *
         sin ((oddFreq j : ℝ) * θ))).intervalIntegrable _ _
 
-theorem targetSine_eq_sum_integratedOddKernel {n : ℕ}
+theorem zz2m {n : ℕ}
     (F : IvlFam n)
     (α : ↥F.base → ℝ) (θ : ℝ) :
     targetSine F α θ =
@@ -7317,13 +7317,13 @@ theorem targetSine_eq_sum_integratedOddKernel {n : ℕ}
   intro j hj
   ring
 
-theorem targetSine_div_eq_sum_integratedOddKernel {n : ℕ} (hn : 0 < n)
+theorem zz1s {n : ℕ} (hn : 0 < n)
     (F : IvlFam n)
     (α : ↥F.base → ℝ) (θ : ℝ) :
     targetSine F α θ /
         (K * sqrt n) =
       ∑ I : ↥F.base, α I * integratedOddKernel n I.1 θ := by
-  rw [targetSine_eq_sum_integratedOddKernel]
+  rw [zz2m]
   exact mul_div_cancel_left₀ _ (mul_ne_zero (by norm_num [K])
     (Real.sqrt_ne_zero'.2 (by exact_mod_cast hn)))
 
@@ -7337,7 +7337,7 @@ theorem oddKernel_eq_quotient (n : ℕ) {x θ : ℝ}
     (odd_dirichlet_kernel n
       (θ := x) (θ₀ := θ) hsub hadd)
 
-theorem oddKernel_eq_quotient_of_theta_mem_Icc (n : ℕ) {x θ : ℝ}
+theorem zz2d (n : ℕ) {x θ : ℝ}
     (hx₀ : 0 < x) (hx₁ : x < π / 2)
     (hθ : θ ∈ Icc 0 (π / 2))
     (hxt : x ≠ θ) :
@@ -7357,7 +7357,7 @@ theorem oddKernel_eq_quotient_of_theta_mem_Icc (n : ℕ) {x θ : ℝ}
         (by linarith [pi_pos])).mp hzero
     linarith
 
-theorem intg_oddKernel_eq_quotient_of_theta_mem_Icc (n : ℕ)
+theorem zz1k (n : ℕ)
     {a b θ : ℝ} (hab : a ≤ b) (ha : 0 < a) (hb : b < π / 2)
     (hθ : θ ∈ Icc 0 (π / 2)) :
     (∫ x in a..b, oddKernel n x θ) =
@@ -7367,10 +7367,10 @@ theorem intg_oddKernel_eq_quotient_of_theta_mem_Icc (n : ℕ)
   apply intervalIntegral.integral_congr_ae
   filter_upwards [Measure.ae_ne volume θ] with x hxt hx
   rw [uIoc_of_le hab] at hx
-  exact oddKernel_eq_quotient_of_theta_mem_Icc n
+  exact zz2d n
     (ha.trans hx.1) (hx.2.trans_lt hb) hθ hxt
 
-theorem integratedOddKernel_eq_quotient_of_mem_base_theta_mem_Icc {n : ℕ}
+theorem zz0h {n : ℕ}
     (hn : 0 < n) (F : IvlFam n)
     (I : RealIvl) (hI : I ∈ F.base)
     {θ : ℝ} (hθ : θ ∈ Icc 0 (π / 2)) :
@@ -7380,13 +7380,13 @@ theorem integratedOddKernel_eq_quotient_of_mem_base_theta_mem_Icc {n : ℕ}
           sin ((2 * n : ℕ) * (x + θ)) / sin (x + θ)) := by
   have hnℝ : (0 : ℝ) < n := by exact_mod_cast hn
   have hmesh : 0 < 100 * π / (n : ℝ) := by positivity
-  apply intg_oddKernel_eq_quotient_of_theta_mem_Icc n
+  apply zz1k n
   · exact F.ordered I hI
   · linarith [F.away_from_axes I hI |>.1]
   · linarith [F.away_from_axes I hI |>.2]
   · exact hθ
 
-theorem targetSin_div_eq_sum_quotientIntg_of_theta_mem_Icc {n : ℕ}
+theorem zz0s {n : ℕ}
     (hn : 0 < n) (F : IvlFam n)
     (α : ↥F.base → ℝ) {θ : ℝ}
     (hθ : θ ∈ Icc 0 (π / 2)) :
@@ -7397,10 +7397,10 @@ theorem targetSin_div_eq_sum_quotientIntg_of_theta_mem_Icc {n : ℕ}
           (sin ((2 * n : ℕ) * (x - θ)) / sin (x - θ) -
             sin ((2 * n : ℕ) * (x + θ)) /
               sin (x + θ)) := by
-  rw [targetSine_div_eq_sum_integratedOddKernel hn]
+  rw [zz1s hn]
   apply sum_congr rfl
   intro I hI
-  rw [integratedOddKernel_eq_quotient_of_mem_base_theta_mem_Icc
+  rw [zz0h
     hn F I.1 I.2 hθ]
 
 end
@@ -7423,7 +7423,7 @@ open OddSine
 def ivlGap (θ : ℝ) (I : RealIvl) : ℝ :=
   max (I.1 - θ) (max (θ - I.2) 0)
 
-theorem ivlGap_eq_zero_of_mem {θ : ℝ} {I : RealIvl}
+theorem zz5j {θ : ℝ} {I : RealIvl}
     (hθ : InIvl I θ) :
     ivlGap θ I = 0 := by
   rw [InIvl, mem_Icc] at hθ
@@ -7431,7 +7431,7 @@ theorem ivlGap_eq_zero_of_mem {θ : ℝ} {I : RealIvl}
   rw [max_eq_right (sub_nonpos.mpr hθ.2)]
   rw [max_eq_right (sub_nonpos.mpr hθ.1)]
 
-theorem ivlGap_eq_left {θ : ℝ} {I : RealIvl}
+theorem zz3b {θ : ℝ} {I : RealIvl}
     (hI : I.1 ≤ I.2) (hθ : θ ≤ I.1) :
     ivlGap θ I = I.1 - θ := by
   have hθ' : θ ≤ I.2 := hθ.trans hI
@@ -7439,7 +7439,7 @@ theorem ivlGap_eq_left {θ : ℝ} {I : RealIvl}
   rw [max_eq_right (sub_nonpos.mpr hθ')]
   rw [max_eq_left (sub_nonneg.mpr hθ)]
 
-theorem ivlGap_eq_right {θ : ℝ} {I : RealIvl}
+theorem zz2j {θ : ℝ} {I : RealIvl}
     (hI : I.1 ≤ I.2) (hθ : I.2 ≤ θ) :
     ivlGap θ I = θ - I.2 := by
   have hθ' : I.1 ≤ θ := hI.trans hθ
@@ -7473,7 +7473,7 @@ noncomputable def nearBaseIvls {n : ℕ} (F : IvlFam n)
   @Finset.filter ↥F.base (fun I ↦ Near n θ I.1)
     (Classical.decPred _) Finset.univ
 
-theorem nearIvls_eq_image_nearBaseIvls {n : ℕ}
+theorem zz56 {n : ℕ}
     (F : IvlFam n) (θ : ℝ) :
     nearIvls F θ =
       (nearBaseIvls F θ).image (fun I ↦ I.1) := by
@@ -7481,7 +7481,7 @@ theorem nearIvls_eq_image_nearBaseIvls {n : ℕ}
   ext I
   simp [nearIvls, nearBaseIvls, and_comm]
 
-theorem eq_of_mem_ivls {n : ℕ} (hn : 0 < n)
+theorem zz5l {n : ℕ} (hn : 0 < n)
     (F : IvlFam n) {θ : ℝ} {I J : RealIvl}
     (hI : I ∈ F.base) (hJ : J ∈ F.base)
     (hθI : InIvl I θ) (hθJ : InIvl J θ) :
@@ -7499,23 +7499,23 @@ theorem ivlGap_ge_of_mem_of_ne {n : ℕ} (hn : 0 < n)
     π / n ≤ ivlGap θ J := by
   have hnotJ : ¬InIvl J θ := by
     intro hθJ
-    exact hne (eq_of_mem_ivls hn F hI hJ hθ hθJ)
+    exact hne (zz5l hn F hI hJ hθ hθJ)
   rw [InIvl, mem_Icc] at hnotJ
   rcases not_and_or.mp hnotJ with hleft | hright
   · have hleft' : θ < J.1 := lt_of_not_ge hleft
-    rw [ivlGap_eq_left (F.ordered J hJ) hleft'.le]
+    rw [zz3b (F.ordered J hJ) hleft'.le]
     have hsep := F.separated hI hJ hne θ hθ J.1
       ⟨le_rfl, F.ordered J hJ⟩
     rw [abs_of_neg (sub_neg.mpr hleft')] at hsep
     linarith
   · have hright' : J.2 < θ := lt_of_not_ge hright
-    rw [ivlGap_eq_right (F.ordered J hJ) hright'.le]
+    rw [zz2j (F.ordered J hJ) hright'.le]
     have hsep := F.separated hI hJ hne θ hθ J.2
       ⟨F.ordered J hJ, le_rfl⟩
     rw [abs_of_pos (sub_pos.mpr hright')] at hsep
     exact hsep
 
-theorem nearBaseIvls_eq_singleton_of_mem {n : ℕ} (hn : 0 < n)
+theorem zz4b {n : ℕ} (hn : 0 < n)
     (F : IvlFam n) {θ : ℝ} {I : RealIvl}
     (hI : I ∈ F.base) (hθ : InIvl I θ) :
     nearBaseIvls F θ = {⟨I, hI⟩} := by
@@ -7532,17 +7532,17 @@ theorem nearBaseIvls_eq_singleton_of_mem {n : ℕ} (hn : 0 < n)
     exact (not_lt_of_ge hgap) hnear
   · intro hJI
     subst J
-    rw [Near, ivlGap_eq_zero_of_mem hθ]
+    rw [Near, zz5j hθ]
     have hnR : (0 : ℝ) < n := by exact_mod_cast hn
     exact div_pos pi_pos hnR
 
-theorem card_nearBaseIvls_eq_card_nearIvls {n : ℕ}
+theorem zz3o {n : ℕ}
     (F : IvlFam n) (θ : ℝ) :
     (nearBaseIvls F θ).card = (nearIvls F θ).card := by
-  rw [nearIvls_eq_image_nearBaseIvls]
+  rw [zz56]
   exact (Finset.card_image_of_injective _ Subtype.val_injective).symm
 
-theorem nearIvls_eq_left_union_right_of_not_inBaseUnion {n : ℕ}
+theorem zz12 {n : ℕ}
     (F : IvlFam n) {θ : ℝ}
     (hout : ¬InBaseUnion F θ) :
     nearIvls F θ =
@@ -7573,10 +7573,10 @@ theorem card_nearLeftIvls_le_one {n : ℕ} (_hn : 0 < n)
   have hsep := F.separated hI.1 hJ.1 hne I.2
     ⟨F.ordered I hI.1, le_rfl⟩ J.2 ⟨F.ordered J hJ.1, le_rfl⟩
   have hgapI : θ - I.2 < π / n := by
-    rw [← ivlGap_eq_right (F.ordered I hI.1) hI.2.2.le]
+    rw [← zz2j (F.ordered I hI.1) hI.2.2.le]
     exact hI.2.1
   have hgapJ : θ - J.2 < π / n := by
-    rw [← ivlGap_eq_right (F.ordered J hJ.1) hJ.2.2.le]
+    rw [← zz2j (F.ordered J hJ.1) hJ.2.2.le]
     exact hJ.2.1
   have habs : |I.2 - J.2| < π / n := by
     rw [abs_lt]
@@ -7594,21 +7594,21 @@ theorem card_nearRightIvls_le_one {n : ℕ} (_hn : 0 < n)
   have hsep := F.separated hI.1 hJ.1 hne I.1
     ⟨le_rfl, F.ordered I hI.1⟩ J.1 ⟨le_rfl, F.ordered J hJ.1⟩
   have hgapI : I.1 - θ < π / n := by
-    rw [← ivlGap_eq_left (F.ordered I hI.1) hI.2.2.le]
+    rw [← zz3b (F.ordered I hI.1) hI.2.2.le]
     exact hI.2.1
   have hgapJ : J.1 - θ < π / n := by
-    rw [← ivlGap_eq_left (F.ordered J hJ.1) hJ.2.2.le]
+    rw [← zz3b (F.ordered J hJ.1) hJ.2.2.le]
     exact hJ.2.1
   have habs : |I.1 - J.1| < π / n := by
     rw [abs_lt]
     constructor <;> linarith [hI.2.2, hJ.2.2]
   exact (not_lt_of_ge hsep) habs
 
-theorem card_nearIvls_le_two_of_not_inBaseUnion {n : ℕ} (hn : 0 < n)
+theorem zz25 {n : ℕ} (hn : 0 < n)
     (F : IvlFam n) {θ : ℝ}
     (hout : ¬InBaseUnion F θ) :
     (nearIvls F θ).card ≤ 2 := by
-  rw [nearIvls_eq_left_union_right_of_not_inBaseUnion F hout]
+  rw [zz12 F hout]
   calc
     (nearLeftIvls F θ ∪ nearRightIvls F θ).card ≤
         (nearLeftIvls F θ).card +
@@ -7619,14 +7619,14 @@ theorem card_nearIvls_le_two_of_not_inBaseUnion {n : ℕ} (hn : 0 < n)
       (card_nearRightIvls_le_one hn F θ)
     _ = 2 := rfl
 
-theorem card_nearBaseIvls_le_two_of_not_inBaseUnion {n : ℕ}
+theorem zz1n {n : ℕ}
     (hn : 0 < n) (F : IvlFam n) {θ : ℝ}
     (hout : ¬InBaseUnion F θ) :
     (nearBaseIvls F θ).card ≤ 2 := by
-  rw [card_nearBaseIvls_eq_card_nearIvls]
-  exact card_nearIvls_le_two_of_not_inBaseUnion hn F hout
+  rw [zz3o]
+  exact zz25 hn F hout
 
-theorem existsUnique_baseIvl_of_dangerous_firstQuad {n : ℕ}
+theorem zz1m {n : ℕ}
     (hn : 0 < n) (F : IvlFam n) {θ : ℝ}
     (hθ : θ ∈ Icc 0 (π / 2))
     (hdangerous : IsDangerous F θ) :
@@ -7634,7 +7634,7 @@ theorem existsUnique_baseIvl_of_dangerous_firstQuad {n : ℕ}
   rcases hdangerous with ⟨I, hI, hmain | hneg | hreflect | htranslate⟩
   · refine ⟨I, ⟨hI, hmain⟩, ?_⟩
     rintro J ⟨hJ, hθJ⟩
-    exact eq_of_mem_ivls hn F hJ hI hθJ hmain
+    exact zz5l hn F hJ hI hθJ hmain
   · have hquadI := F.in_first_quadrant I hI
     rw [InIvl, mem_Icc] at hneg
     have hθ0 : θ = 0 := by linarith [hθ.1, hquadI.1, hneg.1]
@@ -7643,7 +7643,7 @@ theorem existsUnique_baseIvl_of_dangerous_firstQuad {n : ℕ}
       simpa [hθ0] using hneg
     refine ⟨I, ⟨hI, hmain⟩, ?_⟩
     rintro J ⟨hJ, hθJ⟩
-    exact eq_of_mem_ivls hn F hJ hI hθJ hmain
+    exact zz5l hn F hJ hI hθJ hmain
   · have hquadI := F.in_first_quadrant I hI
     rw [InIvl, mem_Icc] at hreflect
     have hθMid : θ = π / 2 := by
@@ -7656,40 +7656,40 @@ theorem existsUnique_baseIvl_of_dangerous_firstQuad {n : ℕ}
       exact hreflect
     refine ⟨I, ⟨hI, hmain⟩, ?_⟩
     rintro J ⟨hJ, hθJ⟩
-    exact eq_of_mem_ivls hn F hJ hI hθJ hmain
+    exact zz5l hn F hJ hI hθJ hmain
   · have hquadI := F.in_first_quadrant I hI
     rw [InIvl, mem_Icc] at htranslate
     exfalso
     nlinarith [hθ.2, hquadI.1, htranslate.1, pi_pos]
 
-theorem existsUnique_baseSubtype_of_dangerous_firstQuad {n : ℕ}
+theorem zz13 {n : ℕ}
     (hn : 0 < n) (F : IvlFam n) {θ : ℝ}
     (hθ : θ ∈ Icc 0 (π / 2))
     (hdangerous : IsDangerous F θ) :
     ∃! I : ↥F.base, InIvl I.1 θ := by
   obtain ⟨I, hI, hunique⟩ :=
-    existsUnique_baseIvl_of_dangerous_firstQuad hn F hθ hdangerous
+    zz1m hn F hθ hdangerous
   refine ⟨⟨I, hI.1⟩, hI.2, ?_⟩
   intro J hθJ
   apply Subtype.ext
   exact hunique J.1 ⟨J.property, hθJ⟩
 
-theorem sum_nearBaseIvls_eq_of_mem {n : ℕ} (hn : 0 < n)
+theorem zz2k {n : ℕ} (hn : 0 < n)
     (F : IvlFam n) {θ : ℝ} {I : RealIvl}
     (hI : I ∈ F.base) (hθ : InIvl I θ)
     (f : ↥F.base → ℝ) :
     ∑ J ∈ nearBaseIvls F θ, f J = f ⟨I, hI⟩ := by
-  rw [nearBaseIvls_eq_singleton_of_mem hn F hI hθ]
+  rw [zz4b hn F hI hθ]
   simp
 
-theorem abs_sum_nearBaseIvls_le_two_mul_of_not_inBaseUnion {n : ℕ}
+theorem zz0t {n : ℕ}
     (hn : 0 < n) (F : IvlFam n) {θ C : ℝ}
     (hout : ¬InBaseUnion F θ) (hC : 0 ≤ C)
     (f : ↥F.base → ℝ)
     (hf : ∀ I ∈ nearBaseIvls F θ, |f I| ≤ C) :
     |∑ I ∈ nearBaseIvls F θ, f I| ≤ 2 * C := by
   classical
-  have hcard := card_nearBaseIvls_le_two_of_not_inBaseUnion hn F hout
+  have hcard := zz1n hn F hout
   calc
     |∑ I ∈ nearBaseIvls F θ, f I| ≤
         ∑ I ∈ nearBaseIvls F θ, |f I| := by
@@ -7778,7 +7778,7 @@ private lemma loSincPoly_le_sinc {x : ℝ} (hx : 0 ≤ x) :
   dsimp [loSincPoly]
   nlinarith
 
-private lemma sinc_nonneg_on_zero_pi {x : ℝ} (hx0 : 0 ≤ x)
+private lemma zz1u {x : ℝ} (hx0 : 0 ≤ x)
     (hxpi : x ≤ π) : 0 ≤ sinc x := by
   obtain rfl | hxpos := hx0.eq_or_lt
   · simp
@@ -7819,7 +7819,7 @@ private lemma sinc_add_pi_eq_wt (x : ℝ) (hx0 : 0 ≤ x)
 private lemma poly_pair_le (x : ℝ) (hx : x ∈ Icc (0 : ℝ) π) :
     loSincPoly x * geometricLo x ≤
       sinc x + sinc (x + π) := by
-  have hsinc0 := sinc_nonneg_on_zero_pi hx.1 hx.2
+  have hsinc0 := zz1u hx.1 hx.2
   have hpoly := loSincPoly_le_sinc hx.1
   have hgeom0 := geometricLo_nonneg hx.1 hx.2
   have hweight := geometricLo_le_wt hx.1 hx.2
@@ -7861,7 +7861,7 @@ private lemma intg_poly_pair :
       (fun x : ℝ => (1 - x ^ 2 / 6 + x ^ 4 / 120 - x ^ 6 / 5040) *
         (1 - x / π + (x / π) ^ 2 - (x / π) ^ 3))).intervalIntegrable _ _
 
-private lemma four_thirds_lt_intg_poly_pair :
+private lemma zz5n :
     (4 : ℝ) / 3 < ∫ x in (0 : ℝ)..π,
       loSincPoly x * geometricLo x := by
   rw [intg_poly_pair]
@@ -7876,7 +7876,7 @@ private lemma four_thirds_lt_intg_poly_pair :
   norm_num at hpi hpi' h3 h5 h7 ⊢
   linarith
 
-theorem four_thirds_lt_sinIntg_two_pi :
+theorem zz0c :
     (4 : ℝ) / 3 < sinIntg (2 * π) := by
   have hsinc : IntervalIntegrable sinc volume (0 : ℝ) π :=
     continuous_sinc.intervalIntegrable _ _
@@ -7894,7 +7894,7 @@ theorem four_thirds_lt_sinIntg_two_pi :
   calc
     (4 : ℝ) / 3 < ∫ x in (0 : ℝ)..π,
         loSincPoly x * geometricLo x :=
-      four_thirds_lt_intg_poly_pair
+      zz5n
     _ ≤ ∫ x in (0 : ℝ)..π,
         (sinc x + sinc (x + π)) := hmono
     _ = sinIntg (2 * π) := by
@@ -7914,7 +7914,7 @@ private lemma evenPt_pos {k : ℕ} (hk : 0 < k) : 0 < evenPt k := by
   dsimp [evenPt]
   exact mul_pos (by exact_mod_cast hk) (by positivity)
 
-private lemma sin_evenPt_add (k : ℕ) (x : ℝ) :
+private lemma zz20 (k : ℕ) (x : ℝ) :
     sin (evenPt k + x) = sin x := by
   rw [add_comm]
   exact Real.sin_add_nat_mul_two_pi x k
@@ -7929,9 +7929,9 @@ private lemma sinc_even_pair_nonneg {k : ℕ} (hk : 0 < k)
   have hsin : 0 ≤ sin x :=
     sin_nonneg_of_nonneg_of_le_pi hx0 hxpi
   rw [sinc_of_ne_zero hcx.ne', sinc_of_ne_zero hcxpi.ne']
-  rw [sin_evenPt_add]
+  rw [zz20]
   have hphase : evenPt k + π + x = evenPt k + (x + π) := by ring
-  rw [hphase, sin_evenPt_add, sin_add_pi]
+  rw [hphase, zz20, sin_add_pi]
   have hden : evenPt k + x ≤ evenPt k + (x + π) := by
     linarith [pi_pos]
   have hrecip := one_div_le_one_div_of_le hcx hden
@@ -7957,7 +7957,7 @@ private lemma sinc_odd_pair_nonpos (k : ℕ)
     sin_nonneg_of_nonneg_of_le_pi hx0 hxpi
   rw [sinc_of_ne_zero hfirst.ne', sinc_of_ne_zero hsecond.ne']
   have hphase1 : evenPt k + π + x = evenPt k + (x + π) := by ring
-  rw [hphase1, sin_evenPt_add, sin_add_pi, sin_evenPt_add]
+  rw [hphase1, zz20, sin_add_pi, zz20]
   have heven : evenPt (k + 1) = evenPt k + 2 * π := by
     simp [evenPt]
     ring
@@ -7975,7 +7975,7 @@ private lemma sinc_odd_pair_nonpos (k : ℕ)
             1 / (evenPt k + (x + π))) := by ring
     _ ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hsin (sub_nonpos.2 hrecip)
 
-private lemma intg_nonpos_of_nonpos {a b : ℝ} (hab : a ≤ b)
+private lemma zz0m {a b : ℝ} (hab : a ≤ b)
     {f : ℝ → ℝ} (hf : ∀ x ∈ Icc a b, f x ≤ 0) :
     (∫ x in a..b, f x) ≤ 0 := by
   have h := intervalIntegral.integral_nonneg (μ := volume) hab
@@ -7983,7 +7983,7 @@ private lemma intg_nonpos_of_nonpos {a b : ℝ} (hab : a ≤ b)
   rw [intervalIntegral.integral_neg] at h
   linarith
 
-private lemma even_full_blk_nonneg {k : ℕ} (hk : 0 < k) :
+private lemma zz61 {k : ℕ} (hk : 0 < k) :
     0 ≤ ∫ x in evenPt k..evenPt (k + 1), sinc x := by
   have hs : IntervalIntegrable sinc volume
       (evenPt k) (evenPt k + π) :=
@@ -8040,7 +8040,7 @@ private lemma odd_full_blk_nonpos (k : ℕ) :
   have hp : (∫ x in (0 : ℝ)..π,
       (sinc (evenPt k + π + x) +
         sinc (evenPt (k + 1) + x))) ≤ 0 := by
-    apply intg_nonpos_of_nonpos pi_pos.le
+    apply zz0m pi_pos.le
     intro x hx
     exact sinc_odd_pair_nonpos k hx.1 hx.2
   have hadd := integral_add_adjacent_intervals hs hs'
@@ -8068,7 +8068,7 @@ private lemma odd_full_blk_nonpos (k : ℕ) :
   rw [← hsum]
   exact hp
 
-private lemma sinc_nonneg_even_half (k : ℕ) {x : ℝ}
+private lemma zz5h (k : ℕ) {x : ℝ}
     (hlo : evenPt k ≤ x) (hhi : x ≤ evenPt k + π) :
     0 ≤ sinc x := by
   by_cases hx : x = 0
@@ -8084,11 +8084,11 @@ private lemma sinc_nonneg_even_half (k : ℕ) {x : ℝ}
     calc
       sin x = sin (evenPt k + (x - evenPt k)) :=
         congrArg sin hphase.symm
-      _ = sin (x - evenPt k) := sin_evenPt_add _ _
+      _ = sin (x - evenPt k) := zz20 _ _
   rw [sinc_of_ne_zero hx, hsin]
   exact div_nonneg hsin_t hx0
 
-private lemma sinc_nonpos_odd_half (k : ℕ) {x : ℝ}
+private lemma zz1e (k : ℕ) {x : ℝ}
     (hlo : evenPt k + π ≤ x) (hhi : x ≤ evenPt (k + 1)) :
     sinc x ≤ 0 := by
   have hc0 := evenPt_nonneg k
@@ -8111,7 +8111,7 @@ private lemma sinc_nonpos_odd_half (k : ℕ) {x : ℝ}
   have hden : 0 ≤ evenPt k + (t + π) := by
     rw [← hphase]
     exact hxpos.le
-  rw [sinc_of_ne_zero hxpos.ne', hphase, sin_evenPt_add,
+  rw [sinc_of_ne_zero hxpos.ne', hphase, zz20,
     sin_add_pi]
   exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 hsint) hden
 
@@ -8121,31 +8121,31 @@ private lemma even_partial_blk_nonneg {k : ℕ} (hk : 0 < k) {x : ℝ}
   by_cases hmid : x ≤ evenPt k + π
   · apply intervalIntegral.integral_nonneg (μ := volume) hlo
     intro t ht
-    exact sinc_nonneg_even_half k ht.1 (ht.2.trans hmid)
+    exact zz5h k ht.1 (ht.2.trans hmid)
   · have hxmid : evenPt k + π ≤ x := le_of_not_ge hmid
     have htail : (∫ t in x..evenPt (k + 1), sinc t) ≤ 0 := by
-      apply intg_nonpos_of_nonpos hhi
+      apply zz0m hhi
       intro t ht
-      exact sinc_nonpos_odd_half k (hxmid.trans ht.1) ht.2
+      exact zz1e k (hxmid.trans ht.1) ht.2
     have hadd := integral_add_adjacent_intervals (μ := volume)
       (continuous_sinc.intervalIntegrable (evenPt k) x)
       (continuous_sinc.intervalIntegrable x (evenPt (k + 1)))
-    linarith [even_full_blk_nonneg hk]
+    linarith [zz61 hk]
 
 private lemma odd_partial_blk_nonpos (k : ℕ) {x : ℝ}
     (hlo : evenPt k + π ≤ x)
     (hhi : x ≤ evenPt (k + 1) + π) :
     (∫ t in evenPt k + Real.pi..x, sinc t) ≤ 0 := by
   by_cases hmid : x ≤ evenPt (k + 1)
-  · apply intg_nonpos_of_nonpos hlo
+  · apply zz0m hlo
     intro t ht
-    exact sinc_nonpos_odd_half k ht.1 (ht.2.trans hmid)
+    exact zz1e k ht.1 (ht.2.trans hmid)
   · have hxmid : evenPt (k + 1) ≤ x := le_of_not_ge hmid
     have htail : 0 ≤ ∫ t in x..evenPt (k + 1) + π,
         sinc t := by
       apply intervalIntegral.integral_nonneg (μ := volume) hhi
       intro t ht
-      exact sinc_nonneg_even_half (k + 1) (hxmid.trans ht.1) ht.2
+      exact zz5h (k + 1) (hxmid.trans ht.1) ht.2
     have hadd := integral_add_adjacent_intervals (μ := volume)
       (continuous_sinc.intervalIntegrable (evenPt k + π) x)
       (continuous_sinc.intervalIntegrable x (evenPt (k + 1) + π))
@@ -8160,7 +8160,7 @@ private lemma even_grid_tail_nonneg (k : ℕ) :
         (continuous_sinc.intervalIntegrable (evenPt 1) (evenPt (k + 1)))
         (continuous_sinc.intervalIntegrable (evenPt (k + 1))
           (evenPt (k + 2)))
-      have hblock := even_full_blk_nonneg (k := k + 1) (Nat.succ_pos k)
+      have hblock := zz61 (k := k + 1) (Nat.succ_pos k)
       rw [← hadd]
       exact add_nonneg ih hblock
 
@@ -8177,7 +8177,7 @@ private lemma odd_grid_tail_nonpos (k : ℕ) :
       rw [← hadd]
       exact add_nonpos ih hblock
 
-private lemma even_tail_nonneg_of_le_fourteen_pi {x : ℝ}
+private lemma zz0x {x : ℝ}
     (hlo : evenPt 1 ≤ x) (hhi : x ≤ evenPt 7) :
     0 ≤ ∫ t in evenPt 1..x, sinc t := by
   have join (k : ℕ) (hk : 0 < k) (hklow : evenPt k ≤ x)
@@ -8201,7 +8201,7 @@ private lemma even_tail_nonneg_of_le_fourteen_pi {x : ℝ}
   · exact join 5 (by norm_num) (le_of_not_ge h5) h6
   exact join 6 (by norm_num) (le_of_not_ge h6) hhi
 
-private lemma odd_tail_nonpos_of_le_fourteen_pi {x : ℝ}
+private lemma zz3s {x : ℝ}
     (hlo : π ≤ x) (hhi : x ≤ evenPt 7) :
     (∫ t in Real.pi..x, sinc t) ≤ 0 := by
   have join (k : ℕ) (hklow : evenPt k + π ≤ x)
@@ -8228,7 +8228,7 @@ private lemma odd_tail_nonpos_of_le_fourteen_pi {x : ℝ}
   have hlast : x ≤ evenPt 7 + π := hhi.trans (le_add_of_nonneg_right pi_pos.le)
   exact join 6 (le_of_not_ge h6) hlast
 
-theorem sinIntg_mem_zero_two {x : ℝ} (hx0 : 0 ≤ x)
+theorem zz0a {x : ℝ} (hx0 : 0 ≤ x)
     (hx14 : x ≤ 14 * π) :
     sinIntg x ∈ Icc (0 : ℝ) 2 := by
   have hxEven : x ≤ evenPt 7 := by
@@ -8238,26 +8238,26 @@ theorem sinIntg_mem_zero_two {x : ℝ} (hx0 : 0 ≤ x)
   · by_cases hxpi : x ≤ π
     · apply intervalIntegral.integral_nonneg hx0
       intro t ht
-      exact sinc_nonneg_on_zero_pi ht.1 (ht.2.trans hxpi)
+      exact zz1u ht.1 (ht.2.trans hxpi)
     by_cases hx2 : x ≤ evenPt 1
     · have htail : (∫ t in x..evenPt 1, sinc t) ≤ 0 := by
-        apply intg_nonpos_of_nonpos hx2
+        apply zz0m hx2
         intro t ht
         have htpi : π ≤ t := (le_of_not_ge hxpi).trans ht.1
-        exact sinc_nonpos_odd_half 0 (by simpa [evenPt] using htpi) ht.2
+        exact zz1e 0 (by simpa [evenPt] using htpi) ht.2
       have hadd := integral_add_adjacent_intervals (μ := volume)
         (continuous_sinc.intervalIntegrable (0 : ℝ) x)
         (continuous_sinc.intervalIntegrable x (evenPt 1))
-      have hfirst := four_thirds_lt_sinIntg_two_pi
+      have hfirst := zz0c
       unfold sinIntg at hfirst ⊢
       have heq : evenPt 1 = 2 * π := by simp [evenPt]
       rw [heq] at hadd htail
       linarith
-    · have htail := even_tail_nonneg_of_le_fourteen_pi (le_of_not_ge hx2) hxEven
+    · have htail := zz0x (le_of_not_ge hx2) hxEven
       have hadd := integral_add_adjacent_intervals (μ := volume)
         (continuous_sinc.intervalIntegrable (0 : ℝ) (evenPt 1))
         (continuous_sinc.intervalIntegrable (evenPt 1) x)
-      have hfirst := four_thirds_lt_sinIntg_two_pi
+      have hfirst := zz0c
       unfold sinIntg at hfirst ⊢
       have heq : evenPt 1 = 2 * π := by simp [evenPt]
       rw [heq] at hadd htail
@@ -8266,14 +8266,14 @@ theorem sinIntg_mem_zero_two {x : ℝ} (hx0 : 0 ≤ x)
     · have htail : 0 ≤ ∫ t in x..π, sinc t := by
         apply intervalIntegral.integral_nonneg hxpi
         intro t ht
-        exact sinc_nonneg_on_zero_pi (hx0.trans ht.1) ht.2
+        exact zz1u (hx0.trans ht.1) ht.2
       have hadd := integral_add_adjacent_intervals (μ := volume)
         (continuous_sinc.intervalIntegrable (0 : ℝ) x)
         (continuous_sinc.intervalIntegrable x π)
       have hpi := sinIntg_pi_lt_two
       unfold sinIntg at hpi ⊢
       linarith
-    · have htail := odd_tail_nonpos_of_le_fourteen_pi (le_of_not_ge hxpi) hxEven
+    · have htail := zz3s (le_of_not_ge hxpi) hxEven
       have hadd := integral_add_adjacent_intervals (μ := volume)
         (continuous_sinc.intervalIntegrable (0 : ℝ) π)
         (continuous_sinc.intervalIntegrable π x)
@@ -8281,18 +8281,18 @@ theorem sinIntg_mem_zero_two {x : ℝ} (hx0 : 0 ≤ x)
       unfold sinIntg at hpi ⊢
       linarith
 
-theorem four_thirds_le_sinIntg_of_two_pi_le {x : ℝ}
+theorem zz0p {x : ℝ}
     (hx2 : 2 * π ≤ x) (hx14 : x ≤ 14 * π) :
     (4 : ℝ) / 3 ≤ sinIntg x := by
   have hlo : evenPt 1 ≤ x := by simpa [evenPt] using hx2
   have hhi : x ≤ evenPt 7 := by
     dsimp [evenPt]
     convert hx14 using 1 <;> ring
-  have htail := even_tail_nonneg_of_le_fourteen_pi hlo hhi
+  have htail := zz0x hlo hhi
   have hadd := integral_add_adjacent_intervals (μ := volume)
     (continuous_sinc.intervalIntegrable (0 : ℝ) (evenPt 1))
     (continuous_sinc.intervalIntegrable (evenPt 1) x)
-  have hfirst := four_thirds_lt_sinIntg_two_pi
+  have hfirst := zz0c
   unfold sinIntg at hfirst ⊢
   have heq : evenPt 1 = 2 * π := by simp [evenPt]
   rw [heq] at hadd htail
@@ -8311,7 +8311,7 @@ theorem sinIntg_neg (x : ℝ) :
     _ = -(∫ y in (0 : ℝ)..x, sinc y) := by
       simpa using (congrArg Neg.neg h).symm
 
-theorem intg_sc_sinc_eq_sinIntg_sub (n : ℕ) (hn : 0 < n)
+theorem zz26 (n : ℕ) (hn : 0 < n)
     (u v θ : ℝ) :
     (∫ x in u..v,
       2 * (n : ℝ) * sinc (2 * (n : ℝ) * (x - θ))) =
@@ -8346,7 +8346,7 @@ theorem intg_sc_sinc_eq_sinIntg_sub (n : ℕ) (hn : 0 < n)
   rw [hu, hv] at hadd ⊢
   linarith
 
-private lemma four_thirds_le_sinIntg_add_of_add_eq_two_pi
+private lemma zz1l
     {u v : ℝ} (hu : 0 ≤ u) (hv : 0 ≤ v)
     (huv : u + v = 2 * π) :
     (4 : ℝ) / 3 ≤ sinIntg u +
@@ -8356,16 +8356,16 @@ private lemma four_thirds_le_sinIntg_add_of_add_eq_two_pi
       (4 : ℝ) / 3 ≤ sinIntg w +
         sinIntg z := by
     have htail : (∫ t in z..2 * π, sinc t) ≤ 0 := by
-      apply intg_nonpos_of_nonpos hz2
+      apply zz0m hz2
       intro t ht
-      exact sinc_nonpos_odd_half 0 (by simpa [evenPt] using hzpi.trans ht.1)
+      exact zz1e 0 (by simpa [evenPt] using hzpi.trans ht.1)
         (by simpa [evenPt] using ht.2)
     have hadd := integral_add_adjacent_intervals (μ := volume)
       (continuous_sinc.intervalIntegrable (0 : ℝ) z)
       (continuous_sinc.intervalIntegrable z (2 * π))
-    have hw := sinIntg_mem_zero_two hw0 hw14
+    have hw := zz0a hw0 hw14
     rcases hw with ⟨hw_nonneg, hw_le⟩
-    have hfirst := four_thirds_lt_sinIntg_two_pi
+    have hfirst := zz0c
     unfold sinIntg at hfirst hw_nonneg hw_le ⊢
     linarith
   by_cases hupi : u ≤ π
@@ -8419,14 +8419,14 @@ theorem pr_grid_ivl_inside (n : ℕ) (hn : 0 < n)
     nlinarith [pi_pos]
   have hv14 : v ≤ 14 * π := by
     nlinarith [pi_pos]
-  have huMem := sinIntg_mem_zero_two hu hu14
-  have hvMem := sinIntg_mem_zero_two hv hv14
+  have huMem := zz0a hu hu14
+  have hvMem := zz0a hv hv14
   rcases huMem with ⟨huSi0, huSi2⟩
   rcases hvMem with ⟨hvSi0, hvSi2⟩
   have hlower : (4 : ℝ) / 3 ≤ sinIntg u +
       sinIntg v := by
     by_cases hgap : b - a = 1
-    · apply four_thirds_le_sinIntg_add_of_add_eq_two_pi hu hv
+    · apply zz1l hu hv
       rw [htotal, hgap]
       norm_num
     · have hgap2 : (2 : ℤ) ≤ b - a := by omega
@@ -8435,14 +8435,14 @@ theorem pr_grid_ivl_inside (n : ℕ) (hn : 0 < n)
         have hcast : (2 : ℝ) ≤ ((b - a : ℤ) : ℝ) := by exact_mod_cast hgap2
         nlinarith [pi_pos]
       by_cases hu2 : 2 * π ≤ u
-      · have hmain := four_thirds_le_sinIntg_of_two_pi_le hu2 hu14
+      · have hmain := zz0p hu2 hu14
         linarith
       · have hv2 : 2 * π ≤ v := by linarith
-        have hmain := four_thirds_le_sinIntg_of_two_pi_le hv2 hv14
+        have hmain := zz0p hv2 hv14
         linarith
   have hupper : sinIntg u +
       sinIntg v ≤ 4 := by linarith
-  have hid := intg_sc_sinc_eq_sinIntg_sub n hn L U θ
+  have hid := zz26 n hn L U θ
   have hL : 2 * (n : ℝ) * (L - θ) = -u := by
     dsimp [c, u]
     ring
@@ -8479,7 +8479,7 @@ theorem pr_grid_ivl_outside_near (n : ℕ) (hn : 0 < n)
     have hmul : (a : ℝ) * π ≤ (b : ℝ) * π :=
       mul_le_mul_of_nonneg_right habR.le pi_pos.le
     exact sub_nonneg.2 (div_le_div_of_nonneg_right hmul hnR.le)
-  have hid := intg_sc_sinc_eq_sinIntg_sub n hn L U θ
+  have hid := zz26 n hn L U θ
   rcases hnear with hleft | hright
   · let z : ℝ := c * (L - θ)
     let w : ℝ := c * (U - θ)
@@ -8494,8 +8494,8 @@ theorem pr_grid_ivl_outside_near (n : ℕ) (hn : 0 < n)
       field_simp at hm ⊢
       nlinarith
     have hw14 : w ≤ 14 * π := by rw [hzw]; linarith
-    have hzMem := sinIntg_mem_zero_two hz0 (hz2.trans (by nlinarith [pi_pos]))
-    have hwMem := sinIntg_mem_zero_two hw0 hw14
+    have hzMem := zz0a hz0 (hz2.trans (by nlinarith [pi_pos]))
+    have hwMem := zz0a hw0 hw14
     rcases hzMem with ⟨hzSi0, hzSi2⟩
     rcases hwMem with ⟨hwSi0, hwSi2⟩
     have hL : 2 * (n : ℝ) * (L - θ) = z := by rfl
@@ -8517,8 +8517,8 @@ theorem pr_grid_ivl_outside_near (n : ℕ) (hn : 0 < n)
       field_simp at hm ⊢
       nlinarith
     have hw14 : w ≤ 14 * π := by rw [hzw]; linarith
-    have hzMem := sinIntg_mem_zero_two hz0 (hz2.trans (by nlinarith [pi_pos]))
-    have hwMem := sinIntg_mem_zero_two hw0 hw14
+    have hzMem := zz0a hz0 (hz2.trans (by nlinarith [pi_pos]))
+    have hwMem := zz0a hw0 hw14
     rcases hzMem with ⟨hzSi0, hzSi2⟩
     rcases hwMem with ⟨hwSi0, hwSi2⟩
     have hL : 2 * (n : ℝ) * (L - θ) = -w := by dsimp [c, w]; ring
@@ -8571,7 +8571,7 @@ private def farIvls {n : ℕ} (F : IvlFam n)
     (fun I ↦ ¬Near n θ I)
     (Classical.decPred _) F.base
 
-private lemma sum_farBaseIvls_eq_sum_farIvls {n : ℕ}
+private lemma zz53 {n : ℕ}
     (F : IvlFam n) (θ : ℝ) (f : RealIvl → ℝ) :
     ∑ I ∈ farBaseIvls F θ, f I.1 =
       ∑ I ∈ farIvls F θ, f I := by
@@ -8613,7 +8613,7 @@ private lemma sh_endpt_cos_eq {n : ℕ} (hn : 0 < n)
           congr 1
           field_simp [hn0]
 
-theorem prIntg_eq_reciprocal_sin_of_zero_not_mem
+theorem zz1y
     {n : ℕ} (hn : 0 < n)
     {I : RealIvl} {θ : ℝ}
     (hzero : ∀ u ∈ uIcc (I.1 - θ) (I.2 - θ), u ≠ 0) :
@@ -8632,7 +8632,7 @@ theorem prIntg_eq_reciprocal_sin_of_zero_not_mem
   rw [sinc_of_ne_zero (mul_ne_zero hn0 hu0)]
   field_simp [hn0, hu0]
 
-theorem abs_prIntg_le_endptVar {n : ℕ} (hn : 0 < n)
+theorem zz4n {n : ℕ} (hn : 0 < n)
     {I : RealIvl} {θ : ℝ} (hord : I.1 ≤ I.2)
     (hgrid : ∃ a b : ℤ,
       I.1 = (a : ℝ) * π / n ∧ I.2 = (b : ℝ) * π / n)
@@ -8654,9 +8654,9 @@ theorem abs_prIntg_le_endptVar {n : ℕ} (hn : 0 < n)
       exact this.ne
     · have : 0 < u := lt_of_lt_of_le (sub_pos.mpr hright) hu.1
       exact this.ne'
-  rw [prIntg_eq_reciprocal_sin_of_zero_not_mem hn hzero]
+  rw [zz1y hn hzero]
   have hlocal :=
-    abs_intg_mul_sin_le_of_deriv_nonpos
+    zz0r
       (h := fun u : ℝ ↦ u⁻¹) (h' := fun u : ℝ ↦ -(u ^ 2)⁻¹)
       hn (sub_le_sub_right hord θ)
       (fun u hu ↦ hasDerivAt_inv (hzero u (by
@@ -8744,7 +8744,7 @@ private lemma endpt_var_le_of_mono
           (hinside _ (emem ⟨k, hk⟩)).2⟩
         ⟨hLU, le_rfl⟩ (hinside _ (emem ⟨k, hk⟩)).2
   have htelescope :=
-    sum_ivl_error_le_of_mono_endpts
+    zz0g
       (n := 1) (m := m) (A := A) (B := B) (E := E) (by norm_num)
       (fun k hk ↦ by simp [E]) hchain
   have hsum : (∑ I ∈ s, (f I.2 - f I.1)) =
@@ -8844,7 +8844,7 @@ private lemma leftFar_up {n : ℕ} (_hn : 0 < n)
   have hgap : π / (n : ℝ) ≤
       ivlGap θ I := by
     exact le_of_not_gt hI.1.2
-  rw [ivlGap_eq_right
+  rw [zz2j
     (F.ordered I hI.1.1) hI.2] at hgap
   linarith
 
@@ -8861,17 +8861,17 @@ private lemma rightFar_lo {n : ℕ} (hn : 0 < n)
     have hright : θ < I.2 := lt_of_not_ge hI.2
     apply hI.1.2
     rw [Near,
-      ivlGap_eq_zero_of_mem]
+      zz5j]
     · exact hpiN
     · exact ⟨hleft.le, hright.le⟩
   have hgap : π / (n : ℝ) ≤
       ivlGap θ I := by
     exact le_of_not_gt hI.1.2
-  rw [ivlGap_eq_left
+  rw [zz3b
     (F.ordered I hI.1.1) hright] at hgap
   linarith
 
-private lemma side_pairwise_disjoint {n : ℕ} (hn : 0 < n)
+private lemma zz4j {n : ℕ} (hn : 0 < n)
     (F : IvlFam n) (s : Finset RealIvl)
     (hs : s ⊆ F.base) :
     Set.Pairwise (↑s : Set RealIvl)
@@ -8910,7 +8910,7 @@ private lemma sum_left_endptVar_le {n : ℕ} (hn : 0 < n)
     have htel := endpt_var_le_of_anti s
       (fun x : ℝ ↦ (x - θ)⁻¹) 0 (θ - π / n)
       (fun J hJ ↦ F.nondegenerate J (hbase J hJ)) hLU hinside
-      (side_pairwise_disjoint hn F s hbase)
+      (zz4j hn F s hbase)
       (sub_inv_antitoneOn_Icc_left (by linarith))
     have hzeroEndpoint : (0 - θ)⁻¹ ≤ 0 :=
       inv_nonpos.mpr (sub_nonpos.mpr hθ.1)
@@ -8967,7 +8967,7 @@ private lemma sum_right_endptVar_le {n : ℕ} (hn : 0 < n)
       (fun x : ℝ ↦ (x - θ)⁻¹)
       (θ + π / n) (π / 2)
       (fun J hJ ↦ F.nondegenerate J (hbase J hJ)) hLU hinside
-      (side_pairwise_disjoint hn F s hbase)
+      (zz4j hn F s hbase)
       (sub_inv_antitoneOn_Icc_right (by linarith))
     have hlastEndpoint : 0 ≤ (π / 2 - θ)⁻¹ :=
       inv_nonneg.mpr (sub_nonneg.mpr hθ.2)
@@ -9010,7 +9010,7 @@ private lemma sum_left_abs_prIntg_le {n : ℕ} (hn : 0 < n)
           ¬Near n θ I) ∧ I.2 ≤ θ := by
         simpa only [leftFarIvls, farIvls,
           mem_filter] using hI
-      exact abs_prIntg_le_endptVar hn
+      exact zz4n hn
         (F.ordered I hI'.1.1) (F.grid_endpoints I hI'.1.1)
         (Or.inl (leftFar_up hn F hI))
     _ = (∑ I ∈ leftFarIvls F θ,
@@ -9040,7 +9040,7 @@ private lemma sum_right_abs_prIntg_le {n : ℕ} (hn : 0 < n)
           ¬Near n θ I) ∧ ¬I.2 ≤ θ := by
         simpa only [rightFarIvls, farIvls,
           mem_filter] using hI
-      exact abs_prIntg_le_endptVar hn
+      exact zz4n hn
         (F.ordered I hI'.1.1) (F.grid_endpoints I hI'.1.1)
         (Or.inr (rightFar_lo hn F hI))
     _ = (∑ I ∈ rightFarIvls F θ,
@@ -9052,13 +9052,13 @@ private lemma sum_right_abs_prIntg_le {n : ℕ} (hn : 0 < n)
     _ = 1 / π := by
       field_simp [hn0, pi_ne_zero]
 
-theorem sum_abs_prIntg_far_le_two_div_pi {n : ℕ}
+theorem zz49 {n : ℕ}
     (hn : 0 < n) (F : IvlFam n) {θ : ℝ}
     (hθ : θ ∈ Icc 0 (π / 2)) :
     ∑ I ∈ farBaseIvls F θ,
         |prIntg n I.1 θ| ≤ 2 / π := by
   classical
-  rw [sum_farBaseIvls_eq_sum_farIvls F θ
+  rw [zz53 F θ
     (fun I ↦ |prIntg n I θ|)]
   have hsplit :
       (∑ I ∈ farIvls F θ, |prIntg n I θ|) =
@@ -9137,7 +9137,7 @@ theorem analyticAt_amp_zero :
     analyticAt_sinc_zero.inv (by simp)
   exact hinv.hasFPowerSeriesAt.has_fpower_series_dslope_fslope.analyticAt
 
-theorem sin_ne_zero_of_mem_half {u : ℝ}
+theorem zz1o {u : ℝ}
     (hu : u ∈ Icc (-(π / 2)) (π / 2))
     (hu0 : u ≠ 0) : sin u ≠ 0 := by
   intro hsu
@@ -9146,12 +9146,12 @@ theorem sin_ne_zero_of_mem_half {u : ℝ}
     (by linarith [hu.1, pi_pos])
     (by linarith [hu.2, pi_pos])).mp hsu
 
-theorem analyticAt_amp {u : ℝ}
+theorem zz5m {u : ℝ}
     (hu : u ∈ Icc (-(π / 2)) (π / 2)) :
     AnalyticAt ℝ amp u := by
   by_cases hu0 : u = 0
   · simpa [hu0] using analyticAt_amp_zero
-  have hsu := sin_ne_zero_of_mem_half hu hu0
+  have hsu := zz1o hu hu0
   have hrhs : AnalyticAt ℝ (fun x : ℝ ↦ 1 / sin x - 1 / x) u := by
     fun_prop
   apply hrhs.congr
@@ -9159,15 +9159,15 @@ theorem analyticAt_amp {u : ℝ}
       (continuous_sin.tendsto u) (isOpen_ne.mem_nhds hsu)] with x hx0 hsx
   exact (amp_eq hx0 hsx).symm
 
-theorem differentiableAt_amp {u : ℝ}
+theorem zz63 {u : ℝ}
     (hu : u ∈ Icc (-(π / 2)) (π / 2)) :
     DifferentiableAt ℝ amp u :=
-  (analyticAt_amp hu).differentiableAt
+  (zz5m hu).differentiableAt
 
 theorem hasDerivAt_amp {u : ℝ}
     (hu : u ∈ Icc (-(π / 2)) (π / 2)) :
     HasDerivAt amp (deriv amp u) u :=
-  (differentiableAt_amp hu).hasDerivAt
+  (zz63 hu).hasDerivAt
 
 theorem amp_mul_self_nonneg {u : ℝ}
     (hu : u ∈ Icc (-(π / 2)) (π / 2)) :
@@ -9220,7 +9220,7 @@ theorem deriv_amp_nonneg {u : ℝ}
       field_simp [hx0]
       ]
     exact div_nonneg (amp_mul_self_nonneg hxmem) (sq_nonneg x)
-  · have hsu := sin_ne_zero_of_mem_half hu hu0
+  · have hsu := zz1o hu hu0
     have heq : amp =ᶠ[nhds u]
         (fun x : ℝ ↦ 1 / sin x - 1 / x) := by
       filter_upwards [eventually_ne_nhds hu0,
@@ -9296,16 +9296,16 @@ theorem amp_deriv_data :
   refine ⟨fun u hu ↦ hasDerivAt_amp hu, ?_,
     fun u hu ↦ deriv_amp_nonneg hu⟩
   intro u hu
-  exact (analyticAt_amp hu).deriv.continuousAt.continuousWithinAt
+  exact (zz5m hu).deriv.continuousAt.continuousWithinAt
 
 theorem monoOn_amp :
     MonotoneOn amp
       (Icc (-(π / 2)) (π / 2)) := by
   apply monotoneOn_of_deriv_nonneg (convex_Icc _ _)
   · exact fun u hu ↦
-      (analyticAt_amp hu).continuousAt.continuousWithinAt
+      (zz5m hu).continuousAt.continuousWithinAt
   · exact fun u hu ↦
-      (differentiableAt_amp (interior_subset hu)).differentiableWithinAt
+      (zz63 (interior_subset hu)).differentiableWithinAt
   · intro u hu
     exact deriv_amp_nonneg (interior_subset hu)
 
@@ -9373,7 +9373,7 @@ private noncomputable def crossingIvls {n : ℕ}
 private lemma eta_pos {n : ℕ} (hn : 0 < n) : 0 < eta n :=
   div_pos (mul_pos (by norm_num) pi_pos) (by exact_mod_cast hn)
 
-private lemma eta_le_pi_div_two {n : ℕ} (hn : 4096 ≤ n) :
+private lemma zz2q {n : ℕ} (hn : 4096 ≤ n) :
     eta n ≤ π / 2 := by
   have hnR : (4096 : ℝ) ≤ n := by exact_mod_cast hn
   have hnpos : (0 : ℝ) < n := lt_of_lt_of_le (by norm_num) hnR
@@ -9405,7 +9405,7 @@ private lemma sin_sh_pos {n : ℕ} (hn : 0 < n)
   exact sin_pos_of_pos_of_lt_pi (heta.trans_le hband.1)
     (by linarith [hband.2, heta])
 
-private lemma sin_pos_of_mem_sh_ivl {n : ℕ} (hn : 0 < n)
+private lemma zz14 {n : ℕ} (hn : 0 < n)
     (F : IvlFam n) {θ : ℝ}
     (hθ : θ ∈ Icc 0 (π / 2))
     {I : RealIvl} (hI : I ∈ F.base) {u : ℝ}
@@ -9500,7 +9500,7 @@ private lemma endpt_var_le_of_mono
           (hinside _ (emem ⟨k, hk⟩)).2⟩
         ⟨hLU, le_rfl⟩ (hinside _ (emem ⟨k, hk⟩)).2
   have htelescope :=
-    sum_ivl_error_le_of_mono_endpts
+    zz0g
       (n := 1) (m := m) (A := A) (B := B) (E := E) (by norm_num)
       (fun k hk ↦ by simp [E]) hchain
   have hsum : (∑ I ∈ s, (f I.2 - f I.1)) =
@@ -9603,12 +9603,12 @@ private lemma local_left_bound {n : ℕ} (hn : 4096 ≤ n)
       HasDerivAt sin⁻¹ (-cos u / sin u ^ 2) u := by
     intro u hu
     exact (hasDerivAt_sin u).inv
-      (ne_of_gt (sin_pos_of_mem_sh_ivl hn0 F hθ hbase hu))
+      (ne_of_gt (zz14 hn0 F hθ hbase hu))
   have hcont : ContinuousOn (fun u : ℝ ↦ -cos u / sin u ^ 2)
       (Icc (I.1 + θ) (I.2 + θ)) := by
     intro u hu
     have hsin : sin u ≠ 0 := ne_of_gt
-      (sin_pos_of_mem_sh_ivl hn0 F hθ hbase hu)
+      (zz14 hn0 F hθ hbase hu)
     exact ((continuous_cos.continuousAt.neg).div
       (continuous_sin.continuousAt.pow 2) (pow_ne_zero 2 hsin)).continuousWithinAt
   have hnonpos : ∀ u ∈ Icc (I.1 + θ) (I.2 + θ),
@@ -9625,7 +9625,7 @@ private lemma local_left_bound {n : ℕ} (hn : 4096 ≤ n)
     exact div_nonpos_of_nonpos_of_nonneg
       (neg_nonpos.mpr (cos_nonneg_of_mem_Icc ⟨huNonneg, huHalf⟩))
       (sq_nonneg _)
-  have hosc := abs_intg_mul_sin_le_of_deriv_nonpos
+  have hosc := zz0r
     (h := sin⁻¹) (h' := fun u : ℝ ↦ -cos u / sin u ^ 2)
     hn0 hab hderiv hcont hnonpos (endpt_cos_eq hn0 F hbase)
   rw [sh_intg_eq]
@@ -9664,12 +9664,12 @@ private lemma local_right_bound {n : ℕ} (hn : 4096 ≤ n)
       HasDerivAt sin⁻¹ (-cos u / sin u ^ 2) u := by
     intro u hu
     exact (hasDerivAt_sin u).inv
-      (ne_of_gt (sin_pos_of_mem_sh_ivl hn0 F hθ hbase hu))
+      (ne_of_gt (zz14 hn0 F hθ hbase hu))
   have hcont : ContinuousOn (fun u : ℝ ↦ -cos u / sin u ^ 2)
       (Icc (I.1 + θ) (I.2 + θ)) := by
     intro u hu
     have hsin : sin u ≠ 0 := ne_of_gt
-      (sin_pos_of_mem_sh_ivl hn0 F hθ hbase hu)
+      (zz14 hn0 F hθ hbase hu)
     exact ((continuous_cos.continuousAt.neg).div
       (continuous_sin.continuousAt.pow 2) (pow_ne_zero 2 hsin)).continuousWithinAt
   have hnonneg : ∀ u ∈ Icc (I.1 + θ) (I.2 + θ),
@@ -9685,7 +9685,7 @@ private lemma local_right_bound {n : ℕ} (hn : 4096 ≤ n)
       linarith [hband.2, eta_pos hn0, pi_pos]
     exact div_nonneg (neg_nonneg.mpr
       (Real.cos_nonpos_of_pi_div_two_le_of_le huHalf huTop)) (sq_nonneg _)
-  have hosc := abs_intg_mul_sin_le_of_deriv_nonneg
+  have hosc := zz0d
     (h := sin⁻¹) (h' := fun u : ℝ ↦ -cos u / sin u ^ 2)
     hn0 hab hderiv hcont hnonneg (endpt_cos_eq hn0 F hbase)
   rw [sh_intg_eq]
@@ -9780,7 +9780,7 @@ private lemma sum_left_le {n : ℕ} (hn : 4096 ≤ n)
     have hampEta : amp θ (eta n) ≤ 1 / sin (eta n) := by
       have hsineta : 0 < sin (eta n) :=
         sin_pos_of_pos_of_lt_pi (eta_pos hn0)
-          ((eta_le_pi_div_two hn).trans_lt (by linarith [pi_pos]))
+          ((zz2q hn).trans_lt (by linarith [pi_pos]))
       have hsinmono : sin (eta n) ≤ sin (eta n + θ) :=
         sin_le_sin_of_le_of_le_pi_div_two
           (by linarith [eta_pos hn0, pi_pos])
@@ -9815,7 +9815,7 @@ private lemma sum_left_le {n : ℕ} (hn : 4096 ≤ n)
     simp
     have hsineta : 0 < sin (eta n) :=
       sin_pos_of_pos_of_lt_pi (eta_pos hn0)
-        ((eta_le_pi_div_two hn).trans_lt (by linarith [pi_pos]))
+        ((zz2q hn).trans_lt (by linarith [pi_pos]))
     exact mul_nonneg (inv_nonneg.mpr hsineta.le)
       (inv_nonneg.mpr (show (0 : ℝ) ≤ n by positivity))
 
@@ -9843,7 +9843,7 @@ private lemma sum_right_le {n : ℕ} (hn : 4096 ≤ n)
         1 / sin (eta n) := by
       have hsineta : 0 < sin (eta n) :=
         sin_pos_of_pos_of_lt_pi (eta_pos hn0)
-          ((eta_le_pi_div_two hn).trans_lt (by linarith [pi_pos]))
+          ((zz2q hn).trans_lt (by linarith [pi_pos]))
       have hcompOrder : eta n ≤
           π - ((π / 2 - eta n) + θ) := by
         linarith [hθ.2]
@@ -9885,7 +9885,7 @@ private lemma sum_right_le {n : ℕ} (hn : 4096 ≤ n)
     simp
     have hsineta : 0 < sin (eta n) :=
       sin_pos_of_pos_of_lt_pi (eta_pos hn0)
-        ((eta_le_pi_div_two hn).trans_lt (by linarith [pi_pos]))
+        ((zz2q hn).trans_lt (by linarith [pi_pos]))
     exact mul_nonneg (inv_nonneg.mpr hsineta.le)
       (inv_nonneg.mpr (show (0 : ℝ) ≤ n by positivity))
 
@@ -10120,7 +10120,7 @@ theorem endpt_var_le_of_mono
           (hinside _ (emem ⟨k, hk⟩)).2⟩
         ⟨hLU, le_rfl⟩ (hinside _ (emem ⟨k, hk⟩)).2
   have htelescope :=
-    sum_ivl_error_le_of_mono_endpts
+    zz0g
       (n := 1) (m := m) (A := A) (B := B) (E := E) (by norm_num)
       (fun k hk ↦ by simp [E]) hchain
   have hsum : (∑ I ∈ s, (f I.2 - f I.1)) = ∑ k ∈ Finset.range m, E k := by
@@ -10246,7 +10246,7 @@ private lemma abs_replacementIntg_le {n : ℕ} (hn : 0 < n)
   rw [replacementIntg_sh]
   have hdata :=
     amp_deriv_data
-  have hosc := abs_intg_mul_sin_le_of_deriv_nonneg
+  have hosc := zz0d
     (h := amp)
     (h' := deriv amp)
     hn (sub_le_sub_right (F.ordered I hI) θ)
@@ -10307,7 +10307,7 @@ theorem sum_abs_replacementIntg_le {n : ℕ} (hn : 4096 ≤ n)
     _ = (2 - 4 / π) / n := by
           rw [amp_endpt_var]
 
-theorem sum_abs_replacementIntg_subtype_le {n : ℕ} (hn : 4096 ≤ n)
+theorem zz3l {n : ℕ} (hn : 4096 ≤ n)
     (F : IvlFam n) {θ : ℝ}
     (hθ : θ ∈ Icc 0 (π / 2)) :
     ∑ I : ↥F.base, |replacementIntg n I.1 θ| ≤
@@ -10325,14 +10325,14 @@ def quotientIntg (n : ℕ) (I : RealIvl) (θ : ℝ) : ℝ :=
     (sin ((2 * n : ℕ) * (x - θ)) / sin (x - θ) -
       sin ((2 * n : ℕ) * (x + θ)) / sin (x + θ))
 
-private lemma quotientFirst_eq_pr_add_replacement {n : ℕ} (hn : 0 < n)
+private lemma zz0o {n : ℕ} (hn : 0 < n)
     {u : ℝ} (huHalf : u ∈ Icc (-(π / 2)) (π / 2))
     (hu : u ≠ 0) :
     sin ((2 * n : ℕ) * u) / sin u =
       2 * (n : ℝ) * sinc (2 * (n : ℝ) * u) +
         amp u *
           sin (2 * (n : ℝ) * u) := by
-  have hsin := sin_ne_zero_of_mem_half
+  have hsin := zz1o
     huHalf hu
   have hscale : (2 * (n : ℝ)) ≠ 0 := by positivity
   have harg : 2 * (n : ℝ) * u ≠ 0 := mul_ne_zero hscale hu
@@ -10342,7 +10342,7 @@ private lemma quotientFirst_eq_pr_add_replacement {n : ℕ} (hn : 0 < n)
   field_simp [hu, hsin, hscale]
   ring
 
-theorem quotientIntg_eq_pr_add_replacement_sub_refl
+theorem zz1j
     {n : ℕ} (hn : 0 < n) (F : IvlFam n)
     {I : RealIvl} (hI : I ∈ F.base) {θ : ℝ}
     (hθ : θ ∈ Icc 0 (π / 2)) :
@@ -10377,7 +10377,7 @@ theorem quotientIntg_eq_pr_add_replacement_sub_refl
       have hsub : ContinuousAt (fun y : ℝ ↦ y - θ) x :=
         continuousAt_id.sub continuousAt_const
       simpa only [Function.comp_def] using
-        (analyticAt_amp
+        (zz5m
           hxHalf).continuousAt.comp_of_eq hsub rfl
     exact (hamp.mul (by fun_prop)).continuousWithinAt
   have hrint : IntervalIntegrable r volume I.1 I.2 := hrcont.intervalIntegrable
@@ -10410,7 +10410,7 @@ theorem quotientIntg_eq_pr_add_replacement_sub_refl
     have huHalf : x - θ ∈ Icc (-(π / 2)) (π / 2) :=
       sh_mem_half F hθ hI
         ⟨sub_le_sub_right hxI.1 θ, sub_le_sub_right hxI.2 θ⟩
-    exact quotientFirst_eq_pr_add_replacement hn huHalf hu
+    exact zz0o hn huHalf hu
   have hqrRestrict : p + r =ᵐ[volume.restrict (uIoc I.1 I.2)] q := by
     filter_upwards [ae_restrict_mem measurableSet_uIoc,
       ae_restrict_of_ae (Measure.ae_ne volume θ)] with x hx hxt
@@ -10421,7 +10421,7 @@ theorem quotientIntg_eq_pr_add_replacement_sub_refl
     have huHalf : x - θ ∈ Icc (-(π / 2)) (π / 2) :=
       sh_mem_half F hθ hI
         ⟨sub_le_sub_right hxI.1 θ, sub_le_sub_right hxI.2 θ⟩
-    exact (quotientFirst_eq_pr_add_replacement hn huHalf hu).symm
+    exact (zz0o hn huHalf hu).symm
   have hqint : IntervalIntegrable q volume I.1 I.2 :=
     (hpint.add hrint).congr_ae hqrRestrict
   have hfirst : (∫ x in I.1..I.2, q x) =
@@ -10435,7 +10435,7 @@ theorem quotientIntg_eq_pr_add_replacement_sub_refl
     intervalIntegral.integral_sub hqint hsint, hfirst]
   rfl
 
-theorem total_kernel_error_le_two_thirds {n : ℕ} (hn : 4096 ≤ n) :
+theorem zz48 {n : ℕ} (hn : 4096 ≤ n) :
     2 / π + 2 / (n * sin (100 * π / n)) +
         12 * π / n + (2 - 4 / π) / n ≤ 2 / 3 := by
   have hnR : (4096 : ℝ) ≤ n := by exact_mod_cast hn
@@ -10480,7 +10480,7 @@ theorem total_kernel_error_le_two_thirds {n : ℕ} (hn : 4096 ≤ n) :
         100 / 157 + 1 / 150 + 189 / 20480 + 1 / 2048 := by linarith
     _ ≤ 2 / 3 := by norm_num
 
-theorem signed_kernel_residual_le_two_thirds {n : ℕ} (hn : 4096 ≤ n)
+theorem zz2w {n : ℕ} (hn : 4096 ≤ n)
     (F : IvlFam n) (α : ↥F.base → ℝ)
     (hα : Disc.IsSign α) {θ : ℝ}
     (hθ : θ ∈ Icc 0 (π / 2)) :
@@ -10503,7 +10503,7 @@ theorem signed_kernel_residual_le_two_thirds {n : ℕ} (hn : 4096 ≤ n)
         (∑ I : ↥F.base, α I * principal I) +
           (∑ I : ↥F.base, α I * replacement I) -
             ∑ I : ↥F.base, α I * reflected I := by
-    simp_rw [quotientIntg_eq_pr_add_replacement_sub_refl
+    simp_rw [zz1j
       hn0 F (hI := Subtype.property _) hθ]
     simp_rw [mul_sub, mul_add, sum_sub_distrib,
       sum_add_distrib]
@@ -10555,7 +10555,7 @@ theorem signed_kernel_residual_le_two_thirds {n : ℕ} (hn : 4096 ≤ n)
           intro I hI
           rw [abs_mul, hαAbs, one_mul]
       _ ≤ 2 / π :=
-        sum_abs_prIntg_far_le_two_div_pi
+        zz49
           hn0 F hθ
   have hreplacement :
       |∑ I : ↥F.base, α I * replacement I| ≤
@@ -10569,7 +10569,7 @@ theorem signed_kernel_residual_le_two_thirds {n : ℕ} (hn : 4096 ≤ n)
           intro I hI
           rw [abs_mul, hαAbs, one_mul]
       _ ≤ (2 - 4 / π) / n :=
-        sum_abs_replacementIntg_subtype_le hn F hθ
+        zz3l hn F hθ
   have hreflected :
       |∑ I : ↥F.base, α I * reflected I| ≤
         2 / ((n : ℝ) * sin (100 * π / n)) +
@@ -10608,7 +10608,7 @@ theorem signed_kernel_residual_le_two_thirds {n : ℕ} (hn : 4096 ≤ n)
         (2 / ((n : ℝ) * sin (100 * π / n)) +
           12 * π / n) := by linarith
     _ ≤ 2 / 3 := by
-      linarith [total_kernel_error_le_two_thirds hn]
+      linarith [zz48 hn]
 
 end
 
@@ -10637,7 +10637,7 @@ private def clippedMagnitude (dangerous : Prop) [Decidable dangerous]
     (a : ℝ) : ℝ :=
   min 4 (max (if dangerous then 4 / 3 else 0) a)
 
-private lemma clippedMagnitude_nonneg (dangerous : Prop) [Decidable dangerous]
+private lemma zz43 (dangerous : Prop) [Decidable dangerous]
     {a : ℝ} (ha : 0 ≤ a) :
     0 ≤ clippedMagnitude dangerous a := by
   unfold clippedMagnitude
@@ -10649,7 +10649,7 @@ private lemma clippedMagnitude_le_four (dangerous : Prop) [Decidable dangerous]
     clippedMagnitude dangerous a ≤ 4 :=
   min_le_left _ _
 
-private lemma four_thirds_le_clippedMagnitude {dangerous : Prop}
+private lemma zz4w {dangerous : Prop}
     [Decidable dangerous] {a : ℝ} (hdangerous : dangerous) :
     4 / 3 ≤ clippedMagnitude dangerous a := by
   unfold clippedMagnitude
@@ -10657,7 +10657,7 @@ private lemma four_thirds_le_clippedMagnitude {dangerous : Prop}
   apply le_min (by norm_num)
   exact le_max_left _ _
 
-private lemma abs_sub_clippedMagnitude_le {dangerous : Prop}
+private lemma zz6t {dangerous : Prop}
     [Decidable dangerous] {a : ℝ} (ha : 0 ≤ a)
     (haUpper : a ≤ 14 / 3)
     (haLower : dangerous → 2 / 3 ≤ a) :
@@ -10708,9 +10708,9 @@ private lemma abs_clippedMain {n : ℕ} (F : IvlFam n)
   simp only [clippedMain]
   by_cases hv : 0 ≤ normTarget F α θ
   · rw [if_pos hv,
-      abs_of_nonneg (clippedMagnitude_nonneg _ (abs_nonneg _))]
+      abs_of_nonneg (zz43 _ (abs_nonneg _))]
   · rw [if_neg hv, abs_neg,
-      abs_of_nonneg (clippedMagnitude_nonneg _ (abs_nonneg _))]
+      abs_of_nonneg (zz43 _ (abs_nonneg _))]
 
 private lemma abs_clippedError {n : ℕ} (F : IvlFam n)
     (α : ↥F.base → ℝ) (θ : ℝ) :
@@ -10760,13 +10760,13 @@ noncomputable def kernelCert_of_norm_bounds {n : ℕ} (hn : 0 < n)
     exact (div_mul_cancel₀ _ hscale).symm
   · intro θ hθ
     rw [abs_clippedMain]
-    exact four_thirds_le_clippedMagnitude hθ
+    exact zz4w hθ
   · intro θ
     rw [abs_clippedMain]
     exact clippedMagnitude_le_four _ _
   · intro θ
     rw [abs_clippedError]
-    exact abs_sub_clippedMagnitude_le (abs_nonneg _)
+    exact zz6t (abs_nonneg _)
       (hupper θ) (hlower θ)
 
 theorem norm_bounds_of_firstQuad {n : ℕ}
@@ -10814,7 +10814,7 @@ theorem norm_bounds_of_firstQuad {n : ℕ}
         oddSineSum_add_pi, abs_div, abs_neg] using hq
   · intro θ
     obtain ⟨θ', hθ', heq⟩ :=
-      exists_firstQuad_abs_oddSinSum_eq n (fourierTarget F α) θ
+      zz10 n (fourierTarget F α) θ
     have hq := hupper θ' hθ'
     simp only [normTarget, targetSine, abs_div] at hq ⊢
     rw [heq]
@@ -10855,7 +10855,7 @@ theorem prIntg_self_mem {n : ℕ} (hn : 0 < n)
     n hn a b hab hshort hθ'
   simpa only [prIntg, ha, hb] using hmain
 
-theorem abs_prIntg_le_two_of_near_of_not_mem {n : ℕ}
+theorem zz31 {n : ℕ}
     (hn : 0 < n) (F : IvlFam n) {θ : ℝ}
     (I : ↥F.base)
     (hnear : I ∈ nearBaseIvls F θ)
@@ -10880,7 +10880,7 @@ theorem abs_prIntg_le_two_of_near_of_not_mem {n : ℕ}
       have hθ : θ ≤ I.1.1 := (lt_of_not_ge hleft).le
       have hgap := hnearGap
       rw [Near,
-        ivlGap_eq_left
+        zz3b
           (F.ordered I.1 I.property) hθ] at hgap
       rw [← ha]
       exact ⟨hθ, hgap.le⟩
@@ -10888,7 +10888,7 @@ theorem abs_prIntg_le_two_of_near_of_not_mem {n : ℕ}
       have hθ : I.1.2 ≤ θ := (lt_of_not_ge hright).le
       have hgap := hnearGap
       rw [Near,
-        ivlGap_eq_right
+        zz2j
           (F.ordered I.1 I.property) hθ] at hgap
       rw [← hb]
       exact ⟨hθ, hgap.le⟩
@@ -10896,7 +10896,7 @@ theorem abs_prIntg_le_two_of_near_of_not_mem {n : ℕ}
     n hn a b hab hshort hside
   simpa only [prIntg, ha, hb] using hoff
 
-theorem firstQuad_norm_bounds_of_decomposition {n : ℕ}
+theorem zz2f {n : ℕ}
     (hn : 0 < n) (F : IvlFam n)
     (α : ↥F.base → ℝ)
     (hα : Disc.IsSign α)
@@ -10926,9 +10926,9 @@ theorem firstQuad_norm_bounds_of_decomposition {n : ℕ}
   constructor
   · intro θ hθ hdangerous
     obtain ⟨I, hθI, _hunique⟩ :=
-      existsUnique_baseSubtype_of_dangerous_firstQuad
+      zz13
         hn F hθ hdangerous
-    have hnear := sum_nearBaseIvls_eq_of_mem hn F
+    have hnear := zz2k hn F
       I.property hθI (fun J ↦ α J * principal J θ)
     have hmainLower : 4 / 3 ≤ |α I * principal I θ| := by
       rw [abs_mul, hα_abs, one_mul]
@@ -10948,11 +10948,11 @@ theorem firstQuad_norm_bounds_of_decomposition {n : ℕ}
           α I * principal I θ| ≤ 4 := by
       by_cases hin : InBaseUnion F θ
       · obtain ⟨I, hI, hθI⟩ := hin
-        rw [sum_nearBaseIvls_eq_of_mem hn F hI hθI]
+        rw [zz2k hn F hI hθI]
         rw [abs_mul, hα_abs, one_mul]
         exact hself_upper θ hθ ⟨I, hI⟩ hθI
       · have htwo :=
-          abs_sum_nearBaseIvls_le_two_mul_of_not_inBaseUnion
+          zz0t
             hn F hin (show (0 : ℝ) ≤ 2 by norm_num)
             (fun I ↦ α I * principal I θ) (by
               intro I hI
@@ -10985,7 +10985,7 @@ theorem concrete_decomposition {n : ℕ} (F : IvlFam n)
   simp only [concreteError]
   ring
 
-theorem abs_concreteError_le_two_thirds {n : ℕ} (hn : 4096 ≤ n)
+theorem zz50 {n : ℕ} (hn : 4096 ≤ n)
     (F : IvlFam n)
     (α : ↥F.base → ℝ)
     (hα : Disc.IsSign α) {θ : ℝ}
@@ -10993,17 +10993,17 @@ theorem abs_concreteError_le_two_thirds {n : ℕ} (hn : 4096 ≤ n)
     |concreteError F α θ| ≤ 2 / 3 := by
   have hnpos : 0 < n := lt_of_lt_of_le (by norm_num) hn
   have htarget :=
-    OddKernelId.targetSin_div_eq_sum_quotientIntg_of_theta_mem_Icc
+    OddKernelId.zz0s
       hnpos F α hθ
   rw [concreteError]
   change normTarget F α θ =
       ∑ I : ↥F.base, α I *
         ConcreteKernelClaims.quotientIntg n I.1 θ at htarget
   rw [htarget]
-  exact ConcreteKernelClaims.signed_kernel_residual_le_two_thirds
+  exact ConcreteKernelClaims.zz2w
     hn F α hα hθ
 
-theorem concrete_firstQuad_norm_bounds {n : ℕ} (hn : 4096 ≤ n)
+theorem zz59 {n : ℕ} (hn : 4096 ≤ n)
     (F : IvlFam n)
     (α : ↥F.base → ℝ)
     (hα : Disc.IsSign α) :
@@ -11012,11 +11012,11 @@ theorem concrete_firstQuad_norm_bounds {n : ℕ} (hn : 4096 ≤ n)
     (∀ θ ∈ Icc 0 (π / 2),
       |normTarget F α θ| ≤ 14 / 3) := by
   have hnpos : 0 < n := lt_of_lt_of_le (by norm_num) hn
-  apply firstQuad_norm_bounds_of_decomposition hnpos F α hα
+  apply zz2f hnpos F α hα
     (fun I θ ↦ prIntg n I.1 θ)
     (concreteError F α)
   · exact fun θ _ ↦ concrete_decomposition F α θ
-  · exact fun _ hθ ↦ abs_concreteError_le_two_thirds hn F α hα hθ
+  · exact fun _ hθ ↦ zz50 hn F α hα hθ
   · intro θ _ I hθ
     have hmain := prIntg_self_mem hnpos F I hθ
     rw [abs_of_nonneg (by linarith [hmain.1])]
@@ -11026,7 +11026,7 @@ theorem concrete_firstQuad_norm_bounds {n : ℕ} (hn : 4096 ≤ n)
     rw [abs_of_nonneg (by linarith [hmain.1])]
     exact hmain.2
   · intro θ _ I hnear hout
-    exact abs_prIntg_le_two_of_near_of_not_mem hnpos F I hnear hout
+    exact zz31 hnpos F I hnear hout
 
 noncomputable def kernelCert {n : ℕ} (hn : 4096 ≤ n)
     (F : IvlFam n)
@@ -11034,7 +11034,7 @@ noncomputable def kernelCert {n : ℕ} (hn : 4096 ≤ n)
     (hα : Disc.IsSign α) :
     KernelCert F α := by
   have hnpos : 0 < n := lt_of_lt_of_le (by norm_num) hn
-  have hfirst := concrete_firstQuad_norm_bounds hn F α hα
+  have hfirst := zz59 hn F α hα
   have hglobal := norm_bounds_of_firstQuad F α hfirst.1 hfirst.2
   exact kernelCert_of_norm_bounds hnpos F α hglobal.1 hglobal.2
 
@@ -11104,7 +11104,7 @@ theorem sum_exp_roundingParam_le (n : ℕ) :
       exact sum_geometric_two_le n
     _ = 1 / 256 := by norm_num
 
-theorem roundingParam_add_thirty_le (l : ℕ) :
+theorem zz6g (l : ℕ) :
     roundingParam l + 30 ≤ 65 + 2 * l := by
   have htwo_exp : (2 : ℝ) < Real.exp (25 / 36) := by
     refine lt_of_lt_of_le ?_
@@ -11212,11 +11212,11 @@ def explicitRoundingSetup {n : ℕ} (hn : 0 < n) :
       _ = (n : ℝ) / 16 := by
         simp [roundingMeshSize]
         ring
-  parameter_bound := fun _g l ↦ roundingParam_add_thirty_le l
+  parameter_bound := fun _g l ↦ zz6g l
   cover := by
     intro a θ
     obtain ⟨θ', hθ', habs⟩ :=
-      exists_firstQuad_abs_oddSinSum_eq n a θ
+      zz10 n a θ
     obtain ⟨g, hnear⟩ := exists_roundingMeshPt hn θ' hθ'
     exact ⟨g, θ', hnear, habs⟩
 
@@ -11268,7 +11268,7 @@ theorem isCompact_inCube : IsCompact {x : I → ℝ | InCube x} := by
 
 omit [Fintype J] in
 
-theorem hasPartialColoring_of_approx [DecidableEq I]
+theorem zz69 [DecidableEq I]
     (v : J → I → ℝ) (x₀ : I → ℝ) (c : J → ℝ)
     (happrox : ∀ ε : ℝ, 0 < ε →
       ∃ x : I → ℝ,
@@ -11391,7 +11391,7 @@ theorem dot_eq_inner (x v : I → ℝ) :
 def normConstr (v : I → ℝ) : WalkSp I :=
   (l2Norm v)⁻¹ • toWalk v
 
-theorem norm_normConstr_le_one (v : I → ℝ) :
+theorem zz4k (v : I → ℝ) :
     ‖normConstr v‖ ≤ 1 := by
   by_cases hv : l2Norm v = 0
   · simp [normConstr, hv]
@@ -11448,14 +11448,14 @@ def sampVec (ω : I → ℝ) : WalkSp I := toWalk ω
 def projectedCoeffs (K : Submodule ℝ (WalkSp I))
     (v : WalkSp I) : I → ℝ := fun i ↦ K.starProjection v i
 
-theorem inner_starProj_samp_eq_sum
+theorem zz0f
     (K : Submodule ℝ (WalkSp I)) (v : WalkSp I) (ω : I → ℝ) :
     inner ℝ v (K.starProjection (sampVec ω)) =
       ∑ i, projectedCoeffs K v i * ω i := by
   rw [real_inner_comm, K.inner_starProjection_left_eq_right, real_inner_comm]
   simp [PiLp.inner_apply, projectedCoeffs, sampVec, toWalk, mul_comm]
 
-theorem integrable_exp_inner_starProj_samp
+theorem zz3m
     (K : Submodule ℝ (WalkSp I)) (v : WalkSp I) (t : ℝ) :
     Integrable (fun ω : I → ℝ ↦
       exp (t * inner ℝ v (K.starProjection (sampVec ω))))
@@ -11464,8 +11464,8 @@ theorem integrable_exp_inner_starProj_samp
       exp (t * inner ℝ v (K.starProjection (sampVec ω)))) =
       (fun ω ↦ exp (t * ∑ i, projectedCoeffs K v i * ω i)) by
     funext ω
-    rw [inner_starProj_samp_eq_sum]]
-  exact (hasSubgaussianMGF_wtedRadSum I
+    rw [zz0f]]
+  exact (zz1w I
     (projectedCoeffs K v)).integrable_exp_mul t
 
 theorem sum_projectedCoeffs_sq
@@ -11480,7 +11480,7 @@ theorem sum_projectedCoeffs_sq_le
   nlinarith [norm_nonneg (K.starProjection v), norm_nonneg v,
     K.norm_starProjection_apply_le v]
 
-theorem intg_exp_inner_starProj_samp_le
+theorem zz4t
     (K : Submodule ℝ (WalkSp I)) (v : WalkSp I) (t : ℝ) :
     ∫ ω : I → ℝ,
         exp (t * inner ℝ v (K.starProjection (sampVec ω)))
@@ -11489,8 +11489,8 @@ theorem intg_exp_inner_starProj_samp_le
       exp (t * inner ℝ v (K.starProjection (sampVec ω)))) =
       (fun ω ↦ exp (t * ∑ i, projectedCoeffs K v i * ω i)) by
     funext ω
-    rw [inner_starProj_samp_eq_sum]]
-  have hmgf := (hasSubgaussianMGF_wtedRadSum I
+    rw [zz0f]]
+  have hmgf := (zz1w I
     (projectedCoeffs K v)).mgf_le t
   rw [mgf] at hmgf
   let q : I → ℝ≥0 := fun i ↦ ⟨projectedCoeffs K v i ^ 2,
@@ -11519,10 +11519,10 @@ theorem intg_exp_inner_starProj_samp_le
       nlinarith [sum_projectedCoeffs_sq_le K v, sq_nonneg t]
 
 theorem memLp_id_radMeasure : MemLp id 2 radMeasure := by
-  exact memLp_of_bounded ae_mem_Icc_radMeasure
+  exact memLp_of_bounded zz5k
     measurable_id.aestronglyMeasurable 2
 
-theorem memLp_wted_rad_coord (a : I → ℝ) (i : I) :
+theorem zz5z (a : I → ℝ) (i : I) :
     MemLp (fun ω : I → ℝ ↦ a i * ω i) 2 (radLaw I) := by
   exact (memLp_id_radMeasure.comp_measurePreserving
     (measurePreserving_eval (μ := fun _ : I ↦ radMeasure) i)).const_mul (a i)
@@ -11539,23 +11539,23 @@ theorem intg_wted_rad_sum (a : I → ℝ) :
       exact (measurePreserving_eval (μ := fun _ : I ↦ radMeasure) i).map_eq
     rw [← integral_map (μ := radLaw I) (f := fun x : ℝ ↦ x)
       (measurable_pi_apply i).aemeasurable measurable_id.aestronglyMeasurable, hmap]
-    rw [intg_id_radMeasure]
+    rw [zz45]
     ring
   · intro i hi
-    exact (memLp_wted_rad_coord a i).integrable (by norm_num)
+    exact (zz5z a i).integrable (by norm_num)
 
-theorem intg_inner_starProj_samp_eq_zero
+theorem zz4d
     (K : Submodule ℝ (WalkSp I)) (v : WalkSp I) :
     ∫ ω, inner ℝ v (K.starProjection (sampVec ω))
       ∂radLaw I = 0 := by
-  simp_rw [inner_starProj_samp_eq_sum]
+  simp_rw [zz0f]
   exact intg_wted_rad_sum (projectedCoeffs K v)
 
-theorem memLp_wted_rad_sum (a : I → ℝ) :
+theorem zz44 (a : I → ℝ) :
     MemLp (fun ω : I → ℝ ↦ ∑ i, a i * ω i) 2
       (radLaw I) := by
   have h := memLp_finsetSum Finset.univ
-    (fun i _ ↦ memLp_wted_rad_coord a i)
+    (fun i _ ↦ zz5z a i)
   simpa only [Finset.sum_apply] using h
 
 theorem intg_sq_wted_rad_sum (a : I → ℝ) :
@@ -11574,9 +11574,9 @@ theorem intg_sq_wted_rad_sum (a : I → ℝ) :
       rw [variance_const_mul]
       have hid : Var[id; radMeasure] = 1 := by
         rw [variance_eq_sub memLp_id_radMeasure]
-        simp only [Pi.pow_apply, id_eq, intg_id_radMeasure, sub_zero]
+        simp only [Pi.pow_apply, id_eq, zz45, sub_zero]
         have hsq : (fun x : ℝ ↦ x ^ 2) =ᵐ[radMeasure] fun _ ↦ 1 := by
-          filter_upwards [ae_abs_eq_one_radMeasure] with x hx
+          filter_upwards [zz3k] with x hx
           rw [← sq_abs, hx]
           norm_num
         rw [integral_congr_ae hsq]
@@ -11591,7 +11591,7 @@ theorem intg_sq_wted_rad_sum (a : I → ℝ) :
       measurable_const.mul (measurable_pi_apply i)).aemeasurable
   · exact intg_wted_rad_sum a
 
-theorem norm_sq_starProj_eq_sum_inner_sq
+theorem zz1b
     (K : Submodule ℝ (WalkSp I)) (ω : I → ℝ) :
     ‖K.starProjection (sampVec ω)‖ ^ 2 =
       ∑ k : Fin (Module.finrank ℝ K),
@@ -11617,7 +11617,7 @@ theorem norm_sq_starProj_eq_sum_inner_sq
 theorem intg_norm_sq_starProj (K : Submodule ℝ (WalkSp I)) :
     ∫ ω, ‖K.starProjection (sampVec ω)‖ ^ 2
       ∂radLaw I = (Module.finrank ℝ K : ℝ) := by
-  simp_rw [norm_sq_starProj_eq_sum_inner_sq K]
+  simp_rw [zz1b K]
   rw [integral_finsetSum]
   · have hsquare (w : WalkSp I) :
         ∫ ω, inner ℝ w (sampVec ω) ^ 2 ∂radLaw I = ‖w‖ ^ 2 := by
@@ -11648,7 +11648,7 @@ theorem intg_norm_sq_starProj (K : Submodule ℝ (WalkSp I)) :
           ∑ i, (((stdOrthonormalBasis ℝ K k : K) : WalkSp I) i) * ω i by
         intro ω
         simp [PiLp.inner_apply, sampVec, toWalk, mul_comm]]
-      exact memLp_wted_rad_sum _
+      exact zz44 _
     exact hmem.integrable_sq
 
 variable [DecidableEq I] [DecidableEq J]
@@ -11671,23 +11671,23 @@ theorem edgeInc_mem (δ : ℝ) (v : J → I → ℝ)
     edgeInc δ v x₀ c x ω ∈ edgeSubsp δ v x₀ c x :=
   (edgeSubsp δ v x₀ c x).starProjection_apply_mem _
 
-theorem edgeInc_apply_eq_zero_of_act
+theorem zz1x
     (δ : ℝ) (v : J → I → ℝ) (x₀ : I → ℝ)
     (c : J → ℝ) (x : WalkSp I) (ω : I → ℝ)
     {i : I} (hi : i ∈ actCoords δ x) :
     edgeInc δ v x₀ c x ω i = 0 := by
-  exact (mem_tightIncsubsp_iff
+  exact (zz5i
     (fun j ↦ normConstr (v j))
     (actCoords δ x) (actDiscrepancies δ v x₀ c x) _).1
       (edgeInc_mem δ v x₀ c x ω) |>.1 i hi
 
-theorem inner_edgeInc_eq_zero_of_act
+theorem zz1v
     (δ : ℝ) (v : J → I → ℝ) (x₀ : I → ℝ)
     (c : J → ℝ) (x : WalkSp I) (ω : I → ℝ)
     {j : J} (hj : j ∈ actDiscrepancies δ v x₀ c x) :
     inner ℝ (normConstr (v j))
       (edgeInc δ v x₀ c x ω) = 0 := by
-  exact (mem_tightIncsubsp_iff
+  exact (zz5i
     (fun j ↦ normConstr (v j))
     (actCoords δ x) (actDiscrepancies δ v x₀ c x) _).1
       (edgeInc_mem δ v x₀ c x ω) |>.2 j hj
@@ -11709,13 +11709,13 @@ theorem norm_sampVec_sq_of_signs {ω : I → ℝ}
       nlinarith [sq_abs (ω i), hω i]
     _ = Fintype.card I := by simp
 
-theorem norm_sampVec_le_sqrt_card {ω : I → ℝ}
+theorem zz33 {ω : I → ℝ}
     (hω : ∀ i, |ω i| = 1) :
     ‖sampVec ω‖ ≤ sqrt (Fintype.card I) := by
   have hsq := norm_sampVec_sq_of_signs hω
   rw [← sqrt_sq (norm_nonneg _), hsq]
 
-theorem scDisc_edgeStep
+theorem zz2i
     (δ γ : ℝ) (v : J → I → ℝ) (x₀ : I → ℝ)
     (c : J → ℝ) (x : WalkSp I) (ω : I → ℝ) (j : J) :
     scDisc (v j) x₀ (edgeStep δ γ v x₀ c x ω) =
@@ -11754,16 +11754,16 @@ theorem discPot_zero (γ : ℝ) (v : J → I → ℝ)
   simp [discPot, rowPot, signedRowPot,
     scDisc, entropyWt, Finset.mul_sum, two_mul]
 
-theorem signedRowPot_nonneg (sigma γ : ℝ) (t : ℕ) (a y : ℝ) :
+theorem zz1r (sigma γ : ℝ) (t : ℕ) (a y : ℝ) :
     0 ≤ signedRowPot sigma γ t a y :=
   mul_nonneg (le_of_lt (exp_pos _)) (le_of_lt (exp_pos _))
 
 theorem rowPot_nonneg (γ : ℝ) (t : ℕ) (a y : ℝ) :
     0 ≤ rowPot γ t a y :=
-  add_nonneg (signedRowPot_nonneg _ _ _ _ _)
-    (signedRowPot_nonneg _ _ _ _ _)
+  add_nonneg (zz1r _ _ _ _ _)
+    (zz1r _ _ _ _ _)
 
-theorem intg_signedRowPot_step_le
+theorem zz35
     (sigma γ δ : ℝ) (t : ℕ)
     (v : J → I → ℝ) (x₀ : I → ℝ) (c : J → ℝ)
     (x : WalkSp I) (j : J) (hsigma : sigma ^ 2 = 1) :
@@ -11787,7 +11787,7 @@ theorem intg_signedRowPot_step_le
           (scDisc (v j) x₀
             (edgeStep δ γ v x₀ c x ω)) =
         B * exp (q * inner ℝ w (S.starProjection (sampVec ω))) := by
-    rw [scDisc_edgeStep]
+    rw [zz2i]
     unfold signedRowPot
     change entropyWt (c j) * exp _ =
       (entropyWt (c j) * exp base) * exp _
@@ -11812,12 +11812,12 @@ theorem intg_signedRowPot_step_le
     B * ∫ ω, exp (q * inner ℝ w (S.starProjection (sampVec ω)))
         ∂radLaw I ≤ B * exp (q ^ 2 * ‖w‖ ^ 2 / 2) :=
       mul_le_mul_of_nonneg_left
-        (intg_exp_inner_starProj_samp_le S w q) hB
+        (zz4t S w q) hB
     _ ≤ B * exp (q ^ 2 / 2) := by
       gcongr
       have hwSq : ‖w‖ ^ 2 ≤ 1 := by
         nlinarith [mul_self_le_mul_self (norm_nonneg w)
-          (norm_normConstr_le_one (v j))]
+          (zz4k (v j))]
       nlinarith [hwSq, sq_nonneg q]
     _ = signedRowPot sigma γ t (c j) y := by
       dsimp only [B, base, q, a]
@@ -11827,7 +11827,7 @@ theorem intg_signedRowPot_step_le
       push_cast
       nlinarith
 
-theorem integrable_signedRowPot_step
+theorem zz04
     (sigma γ δ : ℝ) (t : ℕ)
     (v : J → I → ℝ) (x₀ : I → ℝ) (c : J → ℝ)
     (x : WalkSp I) (j : J) :
@@ -11850,7 +11850,7 @@ theorem integrable_signedRowPot_step
       (fun ω ↦ B * exp (q * inner ℝ w
         (S.starProjection (sampVec ω)))) := by
     funext ω
-    rw [scDisc_edgeStep]
+    rw [zz2i]
     unfold signedRowPot
     change entropyWt (c j) * exp _ =
       (entropyWt (c j) * exp base) * exp _
@@ -11869,7 +11869,7 @@ theorem integrable_signedRowPot_step
           exp (q * inner ℝ w (S.starProjection (sampVec ω))) := by
         ring
   rw [heq]
-  exact (integrable_exp_inner_starProj_samp S w q).const_mul B
+  exact (zz3m S w q).const_mul B
 
 theorem intg_rowPot_step_le
     (γ δ : ℝ) (t : ℕ)
@@ -11885,12 +11885,12 @@ theorem intg_rowPot_step_le
   unfold rowPot
   rw [integral_add]
   · exact add_le_add
-      (intg_signedRowPot_step_le 1 γ δ t v x₀ c x j (by norm_num))
-      (intg_signedRowPot_step_le (-1) γ δ t v x₀ c x j (by norm_num))
-  · exact integrable_signedRowPot_step 1 γ δ t v x₀ c x j
-  · exact integrable_signedRowPot_step (-1) γ δ t v x₀ c x j
+      (zz35 1 γ δ t v x₀ c x j (by norm_num))
+      (zz35 (-1) γ δ t v x₀ c x j (by norm_num))
+  · exact zz04 1 γ δ t v x₀ c x j
+  · exact zz04 (-1) γ δ t v x₀ c x j
 
-theorem integrable_discPot_step
+theorem zz41
     (γ δ : ℝ) (t : ℕ)
     (v : J → I → ℝ) (x₀ : I → ℝ) (c : J → ℝ)
     (x : WalkSp I) :
@@ -11898,8 +11898,8 @@ theorem integrable_discPot_step
       (edgeStep δ γ v x₀ c x ω)) (radLaw I) := by
   unfold discPot
   exact integrable_finset_sum Finset.univ fun j hj ↦
-    integrable_signedRowPot_step 1 γ δ t v x₀ c x j |>.add
-      (integrable_signedRowPot_step (-1) γ δ t v x₀ c x j)
+    zz04 1 γ δ t v x₀ c x j |>.add
+      (zz04 (-1) γ δ t v x₀ c x j)
 
 theorem intg_discPot_step_le
     (γ δ : ℝ) (t : ℕ)
@@ -11913,24 +11913,24 @@ theorem intg_discPot_step_le
   exact sum_le_sum fun j hj ↦
     intg_rowPot_step_le γ δ t v x₀ c x j
   intro j hj
-  exact (integrable_signedRowPot_step 1 γ δ t v x₀ c x j).add
-    (integrable_signedRowPot_step (-1) γ δ t v x₀ c x j)
+  exact (zz04 1 γ δ t v x₀ c x j).add
+    (zz04 (-1) γ δ t v x₀ c x j)
 
-theorem integrable_inner_starProj_samp
+theorem zz1h
     (K : Submodule ℝ (WalkSp I)) (v : WalkSp I) :
     Integrable (fun ω ↦ inner ℝ v (K.starProjection (sampVec ω)))
       (radLaw I) := by
-  simp_rw [inner_starProj_samp_eq_sum]
-  exact (memLp_wted_rad_sum (projectedCoeffs K v)).integrable
+  simp_rw [zz0f]
+  exact (zz44 (projectedCoeffs K v)).integrable
     (by norm_num)
 
-theorem integrable_norm_sq_starProj
+theorem zz27
     (K : Submodule ℝ (WalkSp I)) :
     Integrable (fun ω ↦ ‖K.starProjection (sampVec ω)‖ ^ 2)
       (radLaw I) := by
-  simp_rw [norm_sq_starProj_eq_sum_inner_sq K]
+  simp_rw [zz1b K]
   exact integrable_finset_sum Finset.univ fun k hk ↦
-    ((memLp_wted_rad_sum
+    ((zz44
       (fun i ↦ (((stdOrthonormalBasis ℝ K k : K) : WalkSp I) i))).integrable_sq.congr
         (Filter.Eventually.of_forall fun ω ↦ by
           congr 1
@@ -11960,17 +11960,17 @@ theorem intg_norm_edgeStep_sq
   have hlinear : Integrable (fun ω : I → ℝ ↦
       2 * γ * inner ℝ x (edgeInc δ v x₀ c x ω))
       (radLaw I) :=
-    (integrable_inner_starProj_samp
+    (zz1h
       (edgeSubsp δ v x₀ c x) x).const_mul (2 * γ)
   have hquadratic : Integrable (fun ω : I → ℝ ↦
       γ ^ 2 * ‖edgeInc δ v x₀ c x ω‖ ^ 2)
       (radLaw I) :=
-    (integrable_norm_sq_starProj
+    (zz27
       (edgeSubsp δ v x₀ c x)).const_mul (γ ^ 2)
   have hzero : ∫ ω,
       inner ℝ x (edgeInc δ v x₀ c x ω)
         ∂radLaw I = 0 := by
-    exact intg_inner_starProj_samp_eq_zero
+    exact zz4d
       (edgeSubsp δ v x₀ c x) x
   have hsquare : ∫ ω,
       ‖edgeInc δ v x₀ c x ω‖ ^ 2
@@ -11991,16 +11991,16 @@ theorem intg_norm_edgeStep_sq
   · exact hconst.add hlinear
   · exact hquadratic
 
-theorem integrable_norm_edgeStep_sq
+theorem zz28
     (γ δ : ℝ) (v : J → I → ℝ) (x₀ : I → ℝ)
     (c : J → ℝ) (x : WalkSp I) :
     Integrable (fun ω ↦ ‖edgeStep δ γ v x₀ c x ω‖ ^ 2)
       (radLaw I) := by
   simp_rw [norm_edgeStep_sq]
   exact (integrable_const _).add
-    ((integrable_inner_starProj_samp
+    ((zz1h
       (edgeSubsp δ v x₀ c x) x).const_mul (2 * γ)) |>.add
-        ((integrable_norm_sq_starProj
+        ((zz27
           (edgeSubsp δ v x₀ c x)).const_mul (γ ^ 2))
 
 theorem integrable_edgeScore_step
@@ -12010,8 +12010,8 @@ theorem integrable_edgeScore_step
     Integrable (fun ω ↦ edgeScore γ (t + 1) v x₀ c
       (edgeStep δ γ v x₀ c x ω)) (radLaw I) := by
   unfold edgeScore
-  exact (integrable_norm_edgeStep_sq γ δ v x₀ c x).sub
-    ((integrable_discPot_step γ δ t v x₀ c x).const_mul 5)
+  exact (zz28 γ δ v x₀ c x).sub
+    ((zz41 γ δ t v x₀ c x).const_mul 5)
 
 theorem intg_edgeScore_step_ge
     (γ δ : ℝ) (t : ℕ)
@@ -12026,16 +12026,16 @@ theorem intg_edgeScore_step_ge
   rw [integral_sub, integral_const_mul, intg_norm_edgeStep_sq]
   · have hp := intg_discPot_step_le γ δ t v x₀ c x
     linarith
-  · exact integrable_norm_edgeStep_sq γ δ v x₀ c x
-  · exact (integrable_discPot_step γ δ t v x₀ c x).const_mul 5
+  · exact zz28 γ δ v x₀ c x
+  · exact (zz41 γ δ t v x₀ c x).const_mul 5
 
 theorem measure_not_signs_eq_zero :
     radLaw I {ω | ¬ ∀ i, |ω i| = 1} = 0 := by
   rw [← ae_iff]
   simpa only [Set.mem_setOf_eq, not_not] using
-    (ae_forall_abs_eq_one_radLaw I)
+    (zz6s I)
 
-theorem exists_sign_edgeScore_step
+theorem zz0z
     (γ δ : ℝ) (t : ℕ)
     (v : J → I → ℝ) (x₀ : I → ℝ) (c : J → ℝ)
     (x : WalkSp I) :
@@ -12079,14 +12079,14 @@ variable [DecidableEq I] [DecidableEq J]
 def edgeChoice (γ δ : ℝ) (t : ℕ)
     (v : J → I → ℝ) (x₀ : I → ℝ) (c : J → ℝ)
     (x : WalkSp I) : I → ℝ :=
-  Classical.choose (exists_sign_edgeScore_step γ δ t v x₀ c x)
+  Classical.choose (zz0z γ δ t v x₀ c x)
 
 theorem edgeChoice_isSign (γ δ : ℝ) (t : ℕ)
     (v : J → I → ℝ) (x₀ : I → ℝ) (c : J → ℝ)
     (x : WalkSp I) :
     ∀ i, |edgeChoice γ δ t v x₀ c x i| = 1 :=
   (Classical.choose_spec
-    (exists_sign_edgeScore_step γ δ t v x₀ c x)).1
+    (zz0z γ δ t v x₀ c x)).1
 
 theorem edgeChoice_score (γ δ : ℝ) (t : ℕ)
     (v : J → I → ℝ) (x₀ : I → ℝ) (c : J → ℝ)
@@ -12097,7 +12097,7 @@ theorem edgeChoice_score (γ δ : ℝ) (t : ℕ)
         (edgeStep δ γ v x₀ c x
           (edgeChoice γ δ t v x₀ c x)) :=
   (Classical.choose_spec
-    (exists_sign_edgeScore_step γ δ t v x₀ c x)).2
+    (zz0z γ δ t v x₀ c x)).2
 
 def edgeWalk (δ γ : ℝ) (v : J → I → ℝ)
     (x₀ : I → ℝ) (c : J → ℝ) : ℕ → WalkSp I
@@ -12109,7 +12109,7 @@ def edgeWalk (δ γ : ℝ) (v : J → I → ℝ)
     (x₀ : I → ℝ) (c : J → ℝ) :
     edgeWalk δ γ v x₀ c 0 = toWalk x₀ := rfl
 
-@[simp] theorem edgeWalk_succ (δ γ : ℝ) (v : J → I → ℝ)
+@[simp] theorem zz4h (δ γ : ℝ) (v : J → I → ℝ)
     (x₀ : I → ℝ) (c : J → ℝ) (t : ℕ) :
     edgeWalk δ γ v x₀ c (t + 1) =
       edgeStep δ γ v x₀ c (edgeWalk δ γ v x₀ c t)
@@ -12122,7 +12122,7 @@ theorem edgeWalk_score_step (δ γ : ℝ) (v : J → I → ℝ)
           (edgeSubsp δ v x₀ c (edgeWalk δ γ v x₀ c t)) ≤
       edgeScore γ (t + 1) v x₀ c
         (edgeWalk δ γ v x₀ c (t + 1)) := by
-  simpa only [edgeWalk_succ] using
+  simpa only [zz4h] using
     edgeChoice_score γ δ t v x₀ c (edgeWalk δ γ v x₀ c t)
 
 theorem abs_apply_le_norm_walkSp (x : WalkSp I) (i : I) :
@@ -12140,9 +12140,9 @@ theorem abs_edgeInc_le_sqrt_card
       sqrt (Fintype.card I) := by
   exact (abs_apply_le_norm_walkSp _ i).trans
     ((norm_edgeInc_le δ v x₀ c x ω).trans
-      (norm_sampVec_le_sqrt_card hω))
+      (zz33 hω))
 
-theorem abs_inner_edgeInc_le_sqrt_card
+theorem zz5e
     (δ : ℝ) (v : J → I → ℝ) (x₀ : I → ℝ)
     (c : J → ℝ) (x : WalkSp I) (ω : I → ℝ)
     (hω : ∀ i, |ω i| = 1) (j : J) :
@@ -12157,9 +12157,9 @@ theorem abs_inner_edgeInc_le_sqrt_card
       abs_real_inner_le_norm _ _
     _ ≤ 1 * sqrt (Fintype.card I) := by
       gcongr
-      · exact norm_normConstr_le_one (v j)
+      · exact zz4k (v j)
       · exact (norm_edgeInc_le δ v x₀ c x ω).trans
-          (norm_sampVec_le_sqrt_card hω)
+          (zz33 hω)
     _ = sqrt (Fintype.card I) := one_mul _
 
 theorem edgeStep_inCube
@@ -12173,7 +12173,7 @@ theorem edgeStep_inCube
   by_cases hi : i ∈ actCoords δ x
   · rw [edgeStep]
     simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-      edgeInc_apply_eq_zero_of_act δ v x₀ c x ω hi,
+      zz1x δ v x₀ c x ω hi,
       mul_zero, add_zero]
     exact hx i
   · have hxi : |x i| < 1 - δ := by
@@ -12203,17 +12203,17 @@ theorem edgeStep_scDisc_le
   by_cases hv : l2Norm (v j) = 0
   · simpa [scDisc, normConstr, hv] using hx j
   by_cases hj : j ∈ actDiscrepancies δ v x₀ c x
-  · rw [scDisc_edgeStep,
-      inner_edgeInc_eq_zero_of_act δ v x₀ c x ω hj,
+  · rw [zz2i,
+      zz1v δ v x₀ c x ω hj,
       mul_zero, add_zero]
     exact hx j
   · have hvpos : 0 < l2Norm (v j) :=
       lt_of_le_of_ne (sqrt_nonneg _) (Ne.symm hv)
     have hy : |scDisc (v j) x₀ x| < c j - δ := by
       simpa only [mem_actDiscrepancies, hvpos, true_and, not_le] using hj
-    have hinc := abs_inner_edgeInc_le_sqrt_card
+    have hinc := zz5e
       δ v x₀ c x ω hω j
-    rw [scDisc_edgeStep]
+    rw [zz2i]
     calc
       |scDisc (v j) x₀ x + γ *
           inner ℝ (normConstr (v j))
@@ -12238,7 +12238,7 @@ theorem edgeWalk_inCube
   induction t with
   | zero => simpa [edgeWalk] using hx₀
   | succ t ht =>
-      rw [edgeWalk_succ]
+      rw [zz4h]
       exact edgeStep_inCube δ γ v x₀ c _ _ ht
         (edgeChoice_isSign γ δ t v x₀ c _) hγ hδ
 
@@ -12254,7 +12254,7 @@ theorem edgeWalk_scDisc_le
       intro j
       simpa [edgeWalk, scDisc] using hc j
   | succ t ht =>
-      rw [edgeWalk_succ]
+      rw [zz4h]
       exact edgeStep_scDisc_le δ γ v x₀ c _ _ ht
         (edgeChoice_isSign γ δ t v x₀ c _) hγ hδ
 
@@ -12267,11 +12267,11 @@ theorem actCoords_mono_edgeStep
   rw [mem_actCoords]
   rw [edgeStep]
   simp only [PiLp.add_apply, PiLp.smul_apply, smul_eq_mul,
-    edgeInc_apply_eq_zero_of_act δ v x₀ c x ω hi,
+    zz1x δ v x₀ c x ω hi,
     mul_zero, add_zero]
   exact mem_actCoords.mp hi
 
-theorem actDiscrepancies_mono_edgeStep
+theorem zz5d
     (δ γ : ℝ) (v : J → I → ℝ) (x₀ : I → ℝ)
     (c : J → ℝ) (x : WalkSp I) (ω : I → ℝ) :
     actDiscrepancies δ v x₀ c x ⊆
@@ -12281,8 +12281,8 @@ theorem actDiscrepancies_mono_edgeStep
   rw [mem_actDiscrepancies]
   have hj' := (mem_actDiscrepancies.mp hj)
   refine ⟨hj'.1, ?_⟩
-  rw [scDisc_edgeStep,
-    inner_edgeInc_eq_zero_of_act δ v x₀ c x ω hj,
+  rw [zz2i,
+    zz1v δ v x₀ c x ω hj,
     mul_zero, add_zero]
   exact hj'.2
 
@@ -12295,10 +12295,10 @@ theorem actCoords_mono_edgeWalk
   | base => exact Finset.Subset.rfl
   | succ t hst ih =>
       exact ih.trans (by
-        rw [edgeWalk_succ]
+        rw [zz4h]
         exact actCoords_mono_edgeStep δ γ v x₀ c _ _)
 
-theorem actDiscrepancies_mono_edgeWalk
+theorem zz5c
     (δ γ : ℝ) (v : J → I → ℝ) (x₀ : I → ℝ)
     (c : J → ℝ) {s t : ℕ} (hst : s ≤ t) :
     actDiscrepancies δ v x₀ c (edgeWalk δ γ v x₀ c s) ⊆
@@ -12307,10 +12307,10 @@ theorem actDiscrepancies_mono_edgeWalk
   | base => exact Finset.Subset.rfl
   | succ t hst ih =>
       exact ih.trans (by
-        rw [edgeWalk_succ]
-        exact actDiscrepancies_mono_edgeStep δ γ v x₀ c _ _)
+        rw [zz4h]
+        exact zz5d δ γ v x₀ c _ _)
 
-theorem one_le_rowPot_of_near_boundary
+theorem zz55
     (γ δ : ℝ) (t : ℕ) (a y : ℝ)
     (ha : 0 ≤ a) (hδ : 0 ≤ δ) (hδSmall : δ ≤ 1 / 4)
     (htime : γ ^ 2 * (t : ℝ) ≤ 5)
@@ -12342,7 +12342,7 @@ theorem one_le_rowPot_of_near_boundary
         rw [heq]
         simpa only [exp_zero] using exp_le_exp.mpr hexponent
       exact hone.trans (le_add_of_nonneg_right
-        (signedRowPot_nonneg (-1) γ t a y))
+        (zz1r (-1) γ t a y))
     · have hy' : y ≤ 0 := le_of_not_ge hy
       have hay : a - δ ≤ -y := by simpa [abs_of_nonpos hy'] using hnear
       have haymul : a * (a - δ) ≤ a * (-y) :=
@@ -12360,7 +12360,7 @@ theorem one_le_rowPot_of_near_boundary
         rw [heq]
         simpa only [exp_zero] using exp_le_exp.mpr hexponent
       exact hone.trans (le_add_of_nonneg_left
-        (signedRowPot_nonneg 1 γ t a y))
+        (zz1r 1 γ t a y))
   · have haUpper : a < 4 / 3 := by
       have : 3 * a < 16 * δ := lt_of_not_ge hlarge
       nlinarith
@@ -12424,7 +12424,7 @@ theorem card_le_finrank_add_act
       Module.finrank ℝ (edgeSubsp δ v x₀ c x) +
         (actCoords δ x).card +
         (actDiscrepancies δ v x₀ c x).card := by
-  have h := card_sub_tight_card_le_finrank
+  have h := zz5a
     (fun j ↦ normConstr (v j))
     (actCoords δ x) (actDiscrepancies δ v x₀ c x)
   change Fintype.card I -
@@ -12433,7 +12433,7 @@ theorem card_le_finrank_add_act
     Module.finrank ℝ (edgeSubsp δ v x₀ c x) at h
   omega
 
-theorem card_actDiscrepancies_le_pot
+theorem zz6e
     (γ δ : ℝ) (t : ℕ)
     (v : J → I → ℝ) (x₀ : I → ℝ) (c : J → ℝ) (x : WalkSp I)
     (hc : ∀ j, 0 ≤ c j) (hδ : 0 ≤ δ)
@@ -12448,7 +12448,7 @@ theorem card_actDiscrepancies_le_pot
         rowPot γ t (c j) (scDisc (v j) x₀ x) := by
       apply sum_le_sum
       intro j hj
-      exact one_le_rowPot_of_near_boundary γ δ t (c j)
+      exact zz55 γ δ t (c j)
         (scDisc (v j) x₀ x) (hc j) hδ hδSmall htime
         ((mem_actDiscrepancies.mp hj).2)
     _ ≤ ∑ j,
@@ -12499,7 +12499,7 @@ theorem edgeWalk_terminal_half
     have hcoord := Finset.card_le_card
       (actCoords_mono_edgeWalk δ γ v x₀ c hsT)
     have hdisc := Finset.card_le_card
-      (actDiscrepancies_mono_edgeWalk δ γ v x₀ c hsT)
+      (zz5c δ γ v x₀ c hsT)
     have hdim := card_le_finrank_add_act δ v x₀ c
       (edgeWalk δ γ v x₀ c s)
     have hcoordR :
@@ -12545,7 +12545,7 @@ theorem edgeWalk_terminal_half
               (edgeWalk δ γ v x₀ c s)) : ℝ) := by linarith
       _ ≤ edgeScore γ T v x₀ c xT := hscore
   have hD : (D : ℝ) ≤ discPot γ T v x₀ c xT := by
-    exact card_actDiscrepancies_le_pot γ δ T v x₀ c xT hc
+    exact zz6e γ δ T v x₀ c xT hc
       hδ hδSmall htime.le
   have hP0 : discPot γ 0 v x₀ c (toWalk x₀) ≤ N / 8 := by
     rw [discPot_zero]
@@ -12604,7 +12604,7 @@ theorem exists_walk_params (ε : ℝ) (hε : 0 < ε) :
   push_cast
   field_simp
 
-theorem exists_approx_partialColoring
+theorem zz5p
     (v : J → I → ℝ) (x₀ : I → ℝ) (c : J → ℝ)
     (hx₀ : InCube x₀) (hc : ∀ j, 0 ≤ c j)
     (hentropy : (∑ j, exp (-(c j) ^ 2 / 16)) ≤
@@ -12646,7 +12646,7 @@ theorem exists_approx_partialColoring
     exact hhalf.trans (Nat.mul_le_mul_left 2 (Finset.card_le_card hsubset))
   · intro j
     by_cases hv : l2Norm (v j) = 0
-    · rw [dot_eq_zero_of_l2Norm_eq_zero (x - x₀) (v j) hv, hv]
+    · rw [zz5s (x - x₀) (v j) hv, hv]
       simp
     · have hvpos : 0 < l2Norm (v j) :=
         lt_of_le_of_ne (sqrt_nonneg _) (Ne.symm hv)
@@ -12658,14 +12658,14 @@ theorem exists_approx_partialColoring
 
 omit [DecidableEq J] in
 
-theorem partialColoringPrinciple (I : Type u) (J : Type v)
+theorem zz3g (I : Type u) (J : Type v)
     [Fintype I] [Fintype J] [DecidableEq I] :
     PartialColoringPrinciple I J := by
   letI : DecidableEq J := Classical.decEq J
   intro v x₀ c hx₀ hc hentropy
-  apply hasPartialColoring_of_approx v x₀ c
+  apply zz69 v x₀ c
   intro ε hε
-  exact exists_approx_partialColoring v x₀ c hx₀ hc hentropy ε hε
+  exact zz5p v x₀ c hx₀ hc hentropy ε hε
 
 end EdgeWalk
 
@@ -12893,7 +12893,7 @@ private theorem PairSignData.sum_neg_part {n : ℕ}
       (Finset.disjoint_left.mp D.disjoint_Se_So) hE hk
     simp [PairSignData.negCoeff, hnotC, hnotE]
 
-private theorem sum_center_sub_factor {n : ℕ} (s : Finset ℕ)
+private theorem zz2a {n : ℕ} (s : Finset ℕ)
     (eps : ℕ → ℝ) (hs : s ⊆ Finset.Icc 1 (2 * n))
     (z : ℂ) (hz : z ≠ 0) :
     (∑ k ∈ s, (eps k : ℂ) * z ^ (2 * n - k)) =
@@ -12906,7 +12906,7 @@ private theorem sum_center_sub_factor {n : ℕ} (s : Finset ℕ)
   rw [pow_sub₀ z hz hkn, inv_pow]
   ring
 
-private theorem sum_center_add_factor {n : ℕ} (s : Finset ℕ)
+private theorem zz2b {n : ℕ} (s : Finset ℕ)
     (eps : ℕ → ℝ) (z : ℂ) :
     (∑ k ∈ s, (eps k : ℂ) * z ^ (2 * n + k)) =
       z ^ (2 * n) * ∑ k ∈ s, (eps k : ℂ) * z ^ k := by
@@ -12981,12 +12981,12 @@ theorem PairSignData.eval_eq {n : ℕ} (D : PairSignData n)
   rw [hnegative, hcenter, hpositive]
   rw [D.sum_neg_part (fun k ↦ z ^ (2 * n - k)),
     D.sum_pos_part (fun k ↦ z ^ (2 * n + k))]
-  rw [sum_center_sub_factor D.C D.epsC D.C_subset z hz,
-    sum_center_sub_factor D.Se D.epsE D.Se_subset z hz,
-    sum_center_sub_factor D.So D.epsO D.So_subset z hz,
-    sum_center_add_factor D.C D.epsC z,
-    sum_center_add_factor D.Se D.epsE z,
-    sum_center_add_factor D.So D.epsO z]
+  rw [zz2a D.C D.epsC D.C_subset z hz,
+    zz2a D.Se D.epsE D.Se_subset z hz,
+    zz2a D.So D.epsO D.So_subset z hz,
+    zz2b D.C D.epsC z,
+    zz2b D.Se D.epsE z,
+    zz2b D.So D.epsO z]
   simp only [pairLaurentValue, z]
   simp only [mul_add, mul_sub, sum_add_distrib, sum_sub_distrib]
   ring
@@ -13010,7 +13010,7 @@ def PairSignData.toCtrPairInput {n : ℕ} (D : PairSignData n)
   dangerous := dangerous
   eval_eq := fun θ ↦ D.eval_eq θ |>.trans
     (congrArg (unitPt θ ^ (2 * n) * ·)
-      (pairLaurentValue_eq_asmValue
+      (zz67
         D.C D.Se D.So D.epsC D.epsE D.epsO θ))
   cosine_upper := hcosUpper
   evenSine_upper := hevenUpper
@@ -13036,22 +13036,22 @@ private theorem evenC_union_evenS {n t : ℕ}
   constructor
   · rintro (⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩)
     · refine ⟨j, ?_, rfl⟩
-      have hjrange := evenCPrime_subset_range hblock hj
+      have hjrange := zz1p hblock hj
       simp only [Finset.mem_range] at hjrange
       have hjpos : 1 ≤ j := by
-        rw [mem_evenCPrime] at hj
+        rw [zz02] at hj
         rcases hj with ⟨a, ha, rfl⟩ | ⟨a, ha, rfl⟩
         · have hT : 0 < evenT t := by simp [evenT]
           omega
         · have hT : 0 < evenT t := by simp [evenT]
           omega
       exact ⟨hjpos, by omega⟩
-    · have hj' := (mem_evenSPrime n t j).mp hj
+    · have hj' := (zz21 n t j).mp hj
       exact ⟨j, ⟨hj'.1, hj'.2.1⟩, rfl⟩
   · rintro ⟨j, ⟨hjpos, hjn⟩, rfl⟩
     by_cases hjC : j ∈ evenCPrime t
     · exact Or.inl ⟨j, hjC, rfl⟩
-    · exact Or.inr ⟨j, (mem_evenSPrime n t j).mpr ⟨hjpos, hjn, hjC⟩, rfl⟩
+    · exact Or.inr ⟨j, (zz21 n t j).mpr ⟨hjpos, hjn, hjC⟩, rfl⟩
 
 private theorem evenOdd_cover {n t : ℕ}
     (hblock : 2 * evenT t + 2 ^ t ≤ n + 1) :
@@ -13107,13 +13107,13 @@ private theorem evenCosCoeff_isSign {t k : ℕ} (hk : k ∈ evenC t) :
   obtain ⟨j, hj, rfl⟩ := hk
   have hdiv : 2 * j / 2 = j := by omega
   simp only [evenCosCoeff, hdiv]
-  rw [mem_evenCPrime] at hj
+  rw [zz02] at hj
   rcases hj with ⟨a, ha, rfl⟩ | ⟨a, ha, rfl⟩
-  · rw [coeff_cosBlk_first t a ha]
-    rcases coeff_rsP_eq_one_or_neg_one ha with h | h <;>
+  · rw [zz18 t a ha]
+    rcases zz01 ha with h | h <;>
       simp [h]
-  · rw [coeff_cosBlk_second t a ha]
-    rcases coeff_rsQ_eq_one_or_neg_one ha with h | h <;>
+  · rw [zz0j t a ha]
+    rcases zz00 ha with h | h <;>
       simp [h]
 
 private theorem evenSinCoeff_isSign {n t u k : ℕ}
@@ -13123,7 +13123,7 @@ private theorem evenSinCoeff_isSign {n t u k : ℕ}
   obtain ⟨j, hj, rfl⟩ := hk
   have hdiv : 2 * j / 2 = j := by omega
   simp only [evenSinCoeff, hdiv]
-  rcases coeff_evenRemainder_sign_of_mem_evenSPrime hprefix hj with h | h <;>
+  rcases zz06 hprefix hj with h | h <;>
     simp [h]
 
 private theorem oddSinCoeff_isSign {n k : ℕ} {eps : ℕ → ℝ}
@@ -13152,7 +13152,7 @@ def concretePairSignData (n t u : ℕ) (eps : ℕ → ℝ)
   epsE_isSign := fun _ hk ↦ evenSinCoeff_isSign hprefix hk
   epsO_isSign := fun _ hk ↦ oddSinCoeff_isSign heps hk
 
-private theorem eval_unitPt_re_eq_cos_support (p : Polynomial ℂ)
+private theorem zz5q (p : Polynomial ℂ)
     (hreal : ∀ k ∈ p.support, (p.coeff k).im = 0) (θ : ℝ) :
     (p.eval (unitPt θ)).re =
       ∑ k ∈ p.support, (p.coeff k).re * cos (k * θ) := by
@@ -13170,7 +13170,7 @@ private theorem eval_unitPt_re_eq_cos_support (p : Polynomial ℂ)
   change (p.coeff k * unitPt θ ^ k).re = _
   rw [mul_re, hreal k hk, zero_mul, sub_zero, hre]
 
-private theorem eval_unitPt_im_eq_sin_support (p : Polynomial ℂ)
+private theorem zz5r (p : Polynomial ℂ)
     (hreal : ∀ k ∈ p.support, (p.coeff k).im = 0) (θ : ℝ) :
     (p.eval (unitPt θ)).im =
       ∑ k ∈ p.support, (p.coeff k).re * sin (k * θ) := by
@@ -13191,23 +13191,23 @@ private theorem eval_unitPt_im_eq_sin_support (p : Polynomial ℂ)
 private theorem cosBlk_coeff_im_eq_zero {t k : ℕ}
     (hk : k ∈ (cosBlk t).support) :
     ((cosBlk t).coeff k).im = 0 := by
-  rw [support_cosBlk] at hk
-  rw [mem_evenCPrime] at hk
+  rw [zz1d] at hk
+  rw [zz02] at hk
   rcases hk with ⟨j, hj, rfl⟩ | ⟨j, hj, rfl⟩
-  · rw [coeff_cosBlk_first t j hj]
-    rcases coeff_rsP_eq_one_or_neg_one hj with h | h <;> simp [h]
-  · rw [coeff_cosBlk_second t j hj]
-    rcases coeff_rsQ_eq_one_or_neg_one hj with h | h <;> simp [h]
+  · rw [zz18 t j hj]
+    rcases zz01 hj with h | h <;> simp [h]
+  · rw [zz0j t j hj]
+    rcases zz00 hj with h | h <;> simp [h]
 
-theorem cosSum_evenC_eq_evenCos (t : ℕ) (θ : ℝ) :
+theorem zz42 (t : ℕ) (θ : ℝ) :
     cosSum (evenC t) (evenCosCoeff t) θ =
       evenCos t θ := by
   classical
   rw [cosSum, evenC, sum_image]
   · rw [evenCos]
-    rw [eval_unitPt_re_eq_cos_support
+    rw [zz5q
       (cosBlk t) (fun k hk ↦ cosBlk_coeff_im_eq_zero hk)]
-    rw [support_cosBlk]
+    rw [zz1d]
     apply sum_congr rfl
     intro j hj
     have hdiv : 2 * j / 2 = j := by omega
@@ -13219,10 +13219,10 @@ theorem cosSum_evenC_eq_evenCos (t : ℕ) (θ : ℝ) :
     dsimp only at hab
     omega
 
-private theorem coeff_evenRemainder_zero {n t u : ℕ} :
+private theorem zz3j {n t u : ℕ} :
     (evenRemainder n t u).coeff 0 = 1 := by
   have hzero : 0 ∉ evenCPrime t := by
-    rw [mem_evenCPrime]
+    rw [zz02]
     push Not
     constructor
     · intro j hj
@@ -13232,13 +13232,13 @@ private theorem coeff_evenRemainder_zero {n t u : ℕ} :
       have hT : 0 < evenT t := by simp [evenT]
       omega
   rw [evenRemainder, coeff_sub,
-    coeff_polyPrefix, if_pos (by omega),
-    coeff_deletedEvenBlk_eq_zero_of_outside t 0 hzero, sub_zero]
-  have hstable := coeff_rsP_stable
+    zz05, if_pos (by omega),
+    zz07 t 0 hzero, sub_zero]
+  have hstable := zz1t
     (a := 0) (b := u) (k := 0) (Nat.zero_le u) (by norm_num)
   simpa [rudinShapiroP] using hstable
 
-private theorem support_evenRemainder {n t u : ℕ}
+private theorem zz5f {n t u : ℕ}
     (hu : t + 12 ≤ u) (hblock : 2 * evenT t + 2 ^ t ≤ n + 1)
     (hprefix : n + 1 ≤ 2 ^ u) :
     (evenRemainder n t u).support =
@@ -13251,39 +13251,39 @@ private theorem support_evenRemainder {n t u : ℕ}
     by_cases hk0 : k = 0
     · exact Or.inl hk0
     · right
-      rw [mem_evenSPrime]
+      rw [zz21]
       have hklt : k < n + 1 := by
         by_contra hnot
         have hlarge : n + 1 ≤ k := Nat.le_of_not_gt hnot
         have hkC : k ∉ evenCPrime t := by
           intro hkC
-          have hkrange := evenCPrime_subset_range hblock hkC
+          have hkrange := zz1p hblock hkC
           simp only [Finset.mem_range] at hkrange
           omega
         apply hk
         rw [evenRemainder, coeff_sub,
-          coeff_polyPrefix, if_neg (by omega),
-          coeff_deletedEvenBlk_eq_zero_of_outside t k hkC,
+          zz05, if_neg (by omega),
+          zz07 t k hkC,
           sub_zero]
       refine ⟨by omega, by omega, ?_⟩
       intro hkC
-      exact hk (coeff_evenRemainder_eq_zero_on_CPrime hu hblock hkC)
+      exact hk (zz2p hu hblock hkC)
   · rintro (rfl | hk)
-    · rw [coeff_evenRemainder_zero]
+    · rw [zz3j]
       norm_num
-    · rcases coeff_evenRemainder_sign_of_mem_evenSPrime hprefix hk with h | h <;>
+    · rcases zz06 hprefix hk with h | h <;>
         rw [h] <;> norm_num
 
-private theorem evenRemainder_coeff_im_eq_zero {n t u k : ℕ}
+private theorem zz58 {n t u k : ℕ}
     (hu : t + 12 ≤ u) (hblock : 2 * evenT t + 2 ^ t ≤ n + 1)
     (hprefix : n + 1 ≤ 2 ^ u)
     (hk : k ∈ (evenRemainder n t u).support) :
     ((evenRemainder n t u).coeff k).im = 0 := by
-  rw [support_evenRemainder hu hblock hprefix] at hk
+  rw [zz5f hu hblock hprefix] at hk
   simp only [Finset.mem_insert] at hk
   rcases hk with rfl | hk
-  · simp [coeff_evenRemainder_zero]
-  · rcases coeff_evenRemainder_sign_of_mem_evenSPrime hprefix hk with h | h <;>
+  · simp [zz3j]
+  · rcases zz06 hprefix hk with h | h <;>
       simp [h]
 
 theorem sinSum_evenS_eq_evenSin (n t u : ℕ)
@@ -13294,10 +13294,10 @@ theorem sinSum_evenS_eq_evenSin (n t u : ℕ)
   classical
   rw [sineSum, evenS, sum_image]
   · rw [evenSine]
-    rw [eval_unitPt_im_eq_sin_support
+    rw [zz5r
       (evenRemainder n t u)
-      (fun k hk ↦ evenRemainder_coeff_im_eq_zero hu hblock hprefix hk)]
-    rw [support_evenRemainder hu hblock hprefix]
+      (fun k hk ↦ zz58 hu hblock hprefix hk)]
+    rw [zz5f hu hblock hprefix]
     rw [Finset.sum_insert]
     · simp only [Nat.cast_zero, zero_mul, sin_zero, mul_zero, zero_add]
       apply sum_congr rfl
@@ -13307,12 +13307,12 @@ theorem sinSum_evenS_eq_evenSin (n t u : ℕ)
       congr 2
       push_cast
       ring
-    · simp [mem_evenSPrime]
+    · simp [zz21]
   · intro a ha b hb hab
     dsimp only at hab
     omega
 
-theorem sinSum_oddS_eq_oddSinSum (n : ℕ) (eps : ℕ → ℝ) (θ : ℝ) :
+theorem zz3f (n : ℕ) (eps : ℕ → ℝ) (θ : ℝ) :
     sineSum (oddS n) (oddSinCoeff eps) θ =
       oddSineSum n eps θ := by
   classical
@@ -13325,7 +13325,7 @@ theorem sinSum_oddS_eq_oddSinSum (n : ℕ) (eps : ℕ → ℝ) (θ : ℝ) :
     simp only [oddFreq] at hab
     omega
 
-private theorem exists_oddSin_of_ivlColoring {n : ℕ} (hn : 0 < n)
+private theorem zz6a {n : ℕ} (hn : 0 < n)
     (F : IvlFam n)
     (α : ↥F.base → ℝ)
     (htarget : ∀ j < n, |fourierTarget F α j| ≤ 1)
@@ -13340,7 +13340,7 @@ private theorem exists_oddSin_of_ivlColoring {n : ℕ} (hn : 0 < n)
   classical
   obtain ⟨eps, heps, hround⟩ := exists_rounding hn setup
     (fourierTarget F α) htarget
-    (fun I _ _ ↦ EdgeWalk.partialColoringPrinciple I (G × Fin n))
+    (fun I _ _ ↦ EdgeWalk.zz3g I (G × Fin n))
   obtain ⟨hkernelLower, hkernelUpper⟩ :=
     targetSine_kernel_bounds hn F α hkernel
   refine ⟨eps, heps, ?_, ?_⟩
@@ -13397,16 +13397,16 @@ theorem exists_concrete_oddSine {n : ℕ} (hn : 0 < n)
         Disc.IsSign α ∧
           ∀ j < n, |fourierTarget F α j| ≤ 1 := by
     by_cases hbase : F.base.card = 0
-    · exact exists_ivlColoring_of_base_card_eq_zero F hbase
+    · exact zz24 F hbase
     · have hbasePos : 0 < F.base.card := Nat.pos_of_ne_zero hbase
-      have hadmissible := firstColoringAdm_of_card_le
+      have hadmissible := zz6o
         hn F hγ hbasePos hcard
       exact exists_ivlColoring F
         (fun _ ↦ firstParam n F.base.card)
         hadmissible
-        (fun I _ _ ↦ EdgeWalk.partialColoringPrinciple I (Fin n))
+        (fun I _ _ ↦ EdgeWalk.zz3g I (Fin n))
   obtain ⟨setup⟩ := exists_roundingSetup hn
-  exact exists_oddSin_of_ivlColoring hn F α htarget
+  exact zz6a hn F α htarget
     (hkernel α hα) setup
 
 private theorem nat_succ_le_two_pow (m : ℕ) : m + 1 ≤ 2 ^ m := by
@@ -13416,7 +13416,7 @@ private theorem nat_succ_le_two_pow (m : ℕ) : m + 1 ≤ 2 ^ m := by
       rw [pow_succ]
       omega
 
-private theorem cosDelta_gt_two_pow_neg_160 {γ : ℝ}
+private theorem zz6q {γ : ℝ}
     (hγLower : (1 / 2 ^ 43 : ℝ) < γ) :
     (1 / 2 ^ 160 : ℝ) < CosConstr.cosDelta γ := by
   have hγ : 0 < γ := by
@@ -13437,7 +13437,7 @@ private theorem cosDelta_gt_two_pow_neg_160 {γ : ℝ}
     _ < (1 / 2 ^ 8 : ℝ) * γ ^ 3 * sqrt γ := by
       gcongr
 
-theorem exists_ctrPairInput_of_comps
+theorem zz6b
     {n t : ℕ} {γ : ℝ}
     (hparam : CosConstr.Params n t γ)
     (F : IvlFam n)
@@ -13456,7 +13456,7 @@ theorem exists_ctrPairInput_of_comps
   have hu : t + 12 ≤ n := by
     have ht : t + 12 ≤ 2 ^ (t + 11) := by
       simpa only [Nat.reduceAdd] using nat_succ_le_two_pow (t + 11)
-    exact ht.trans heven.pow_t_add_eleven_le_n
+    exact ht.trans heven.zz2c
   have hprefix : n + 1 ≤ 2 ^ n := nat_succ_le_two_pow n
   obtain ⟨eps, heps, hoddLower, hoddUpper⟩ :=
     exists_concrete_oddSine hparam.n_pos F hparam.gamma_upper hcard hkernel
@@ -13464,28 +13464,28 @@ theorem exists_ctrPairInput_of_comps
   refine ⟨D.toCtrPairInput (IsDangerous F) ?_ ?_ ?_ ?_ ?_⟩
   · intro θ
     rw [show cosSum D.C D.epsC θ = evenCos t θ by
-      exact cosSum_evenC_eq_evenCos t θ]
+      exact zz42 t θ]
     exact hcosUpper θ
   · intro θ
     rw [show sineSum D.Se D.epsE θ = evenSine n t n θ by
       exact sinSum_evenS_eq_evenSin n t n hu heven.blks_fit hprefix θ]
-    exact abs_evenSin_le_six_sqrt_of_params heven hprefix θ
+    exact zz3z heven hprefix θ
   · intro θ
     rw [show sineSum D.So D.epsO θ =
         oddSineSum n eps θ by
-      exact sinSum_oddS_eq_oddSinSum n eps θ]
+      exact zz3f n eps θ]
     exact hoddUpper θ
   · intro θ hθ hsafe
     rw [show cosSum D.C D.epsC θ = evenCos t θ by
-      exact cosSum_evenC_eq_evenCos t θ]
+      exact zz42 t θ]
     have hlower := hcosLower θ hθ hsafe
-    have hδ := cosDelta_gt_two_pow_neg_160 hparam.gamma_lower
+    have hδ := zz6q hparam.gamma_lower
     have hsqrt : 0 ≤ sqrt n := sqrt_nonneg _
     nlinarith
   · intro θ _htheta hdanger
     rw [show sineSum D.So D.epsO θ =
         oddSineSum n eps θ by
-      exact sinSum_oddS_eq_oddSinSum n eps θ]
+      exact zz3f n eps θ]
     exact (hoddLower θ hdanger).le
 
 private theorem eventually_absorb_one :
@@ -13502,11 +13502,11 @@ private theorem eventually_absorb_one :
 
 theorem eventuallyCtrPair : EventuallyCtrPair := by
   rw [EventuallyCtrPair]
-  filter_upwards [CosConstr.eventually_exists_cosPackage,
+  filter_upwards [CosConstr.zz6c,
     eventually_ge_atTop 4096, eventually_absorb_one]
     with n hpackage hn habsorb
   obtain ⟨P⟩ := hpackage
-  exact exists_ctrPairInput_of_comps P.parameters P.family
+  exact zz6b P.parameters P.family
     P.base_card P.upper P.lower
     (KernelCert.kernelCert hn P.family) habsorb
 

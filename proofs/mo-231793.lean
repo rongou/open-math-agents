@@ -12,52 +12,52 @@ open scoped TensorProduct
 
 variable {X Y : Scheme.{u}}
 
-noncomputable abbrev directStructure (f : Y ⟶ X) : X.Modules :=
+noncomputable abbrev q0 (f : Y ⟶ X) : X.Modules :=
   (pushforward f).obj (SheafOfModules.unit Y.ringCatSheaf)
 
-noncomputable abbrev rawTensor (M N : X.Modules) : X.PresheafOfModules :=
+noncomputable abbrev q1 (M N : X.Modules) : X.PresheafOfModules :=
   PresheafOfModules.Monoidal.tensorObj (R := X.presheaf) M.val N.val
 
-noncomputable abbrev directInverse (f : Y ⟶ X) (M : X.Modules) : X.Modules :=
+noncomputable abbrev q2 (f : Y ⟶ X) (M : X.Modules) : X.Modules :=
   (pushforward f).obj ((pullback f).obj M)
 
-noncomputable abbrev pbUnit (f : Y ⟶ X) (M : X.Modules) :
-    M ⟶ directInverse f M :=
+noncomputable abbrev q3 (f : Y ⟶ X) (M : X.Modules) :
+    M ⟶ q2 f M :=
   (pullbackPushforwardAdjunction f).unit.app M
 
-noncomputable abbrev baseChangeMap (f : Y ⟶ X) (M : X.Modules) (U : X.Opens) :
+noncomputable abbrev q4 (f : Y ⟶ X) (M : X.Modules) (U : X.Opens) :
     (ModuleCat.extendScalars (f.app U).hom).obj (M.val.obj (op U)) ⟶
       ((pullback f).obj M).val.obj (op (f ⁻¹ᵁ U)) :=
   ModuleCat.ExtendRestrictScalarsAdj.HomEquiv.fromExtendScalars
-    (f.app U).hom ((pbUnit f M).val.app (op U))
+    (f.app U).hom ((q3 f M).val.app (op U))
 
-/- On simple tensors the comparison sends a section and a scalar to the scalar
+/- On simple tensors the q6 sends a section and a scalar to the scalar
    times the image of the section under the adjunction unit. -/
-noncomputable def comparisonApp (f : Y ⟶ X) (M : X.Modules) (U : X.Opens) :
-    (rawTensor M (directStructure f)).obj (op U) ⟶ (directInverse f M).val.obj (op U) :=
+noncomputable def q5 (f : Y ⟶ X) (M : X.Modules) (U : X.Opens) :
+    (q1 M (q0 f)).obj (op U) ⟶ (q2 f M).val.obj (op U) :=
   (BraidedCategory.braiding (C := ModuleCat Γ(X, U))
-    (M.val.obj (op U)) ((directStructure f).val.obj (op U))).hom ≫
-    (ModuleCat.restrictScalars (f.app U).hom).map (baseChangeMap f M U)
+    (M.val.obj (op U)) ((q0 f).val.obj (op U))).hom ≫
+    (ModuleCat.restrictScalars (f.app U).hom).map (q4 f M U)
 
-noncomputable def comparison (f : Y ⟶ X) (M : X.Modules) :
-    rawTensor M (directStructure f) ⟶ (directInverse f M).val where
-  app U := comparisonApp f M U.unop
+noncomputable def q6 (f : Y ⟶ X) (M : X.Modules) :
+    q1 M (q0 f) ⟶ (q2 f M).val where
+  app U := q5 f M U.unop
   naturality {U V} i := by
     apply ModuleCat.MonoidalCategory.tensor_ext
     intro m a
-    have hm := PresheafOfModules.naturality_apply (pbUnit f M).val i m
+    have hm := PresheafOfModules.naturality_apply (q3 f M).val i m
     let N := (pullback f).obj M
     let j := ((Opens.map f.base).op.map i)
     let ra : Γ(Y, f ⁻¹ᵁ V.unop) := Y.presheaf.map j a
     exact (congrArg (fun b : Γ(N, f ⁻¹ᵁ V.unop) => ra • b) hm).trans
       (N.val.map_smul j a _).symm
 
-noncomputable abbrev evalAt (U : X.Opens) : X.Modules ⥤ ModuleCat Γ(X, U) :=
+noncomputable abbrev q7 (U : X.Opens) : X.Modules ⥤ ModuleCat Γ(X, U) :=
   toPresheafOfModules X ⋙ PresheafOfModules.evaluation X.ringCatSheaf.obj (op U)
 
 /- Transport affine global sections to the sections on the chart in the ambient scheme. -/
-noncomputable def chartSections {U : X.Opens} (hU : IsAffineOpen U) :
-    (moduleSpecΓFunctor (R := Γ(X, U))) ≅ pushforward hU.fromSpec ⋙ evalAt U := by
+noncomputable def q8 {U : X.Opens} (hU : IsAffineOpen U) :
+    (moduleSpecΓFunctor (R := Γ(X, U))) ≅ pushforward hU.fromSpec ⋙ q7 U := by
   let j := hU.fromSpec
   refine NatIso.ofComponents (fun P ↦ ?_) (fun {P Q} α ↦ ?_)
   · refine ModuleCat.isoMk (P.presheaf.mapIso (eqToIso hU.fromSpec_preimage_self).op) ?_
@@ -73,8 +73,8 @@ noncomputable def chartSections {U : X.Opens} (hU : IsAffineOpen U) :
     exact ConcreteCategory.congr_hom
       ((α.mapPresheaf.naturality (eqToHom hU.fromSpec_preimage_self).op).symm) m
 
-theorem chart_unit_app_isIso {U : X.Opens} (hU : IsAffineOpen U) (M : X.Modules) :
-    IsIso ((evalAt U).map ((restrictAdjunction hU.fromSpec).unit.app M)) := by
+theorem q9 {U : X.Opens} (hU : IsAffineOpen U) (M : X.Modules) :
+    IsIso ((q7 U).map ((restrictAdjunction hU.fromSpec).unit.app M)) := by
   apply (ConcreteCategory.isIso_iff_bijective _).2
   let j := hU.fromSpec
   have h : j ''ᵁ (j ⁻¹ᵁ U) = U := by
@@ -86,15 +86,15 @@ theorem chart_unit_app_isIso {U : X.Opens} (hU : IsAffineOpen U) (M : X.Modules)
 
 /- The open immersion adjunction and the affine tilde–sections adjunction make
    evaluation fully determine maps from a quasi-coherent source to a chart pushforward. -/
-theorem chart_evaluation_bijective {U : X.Opens} (hU : IsAffineOpen U)
+theorem q10 {U : X.Opens} (hU : IsAffineOpen U)
     (M : X.Modules) [SheafOfModules.IsQuasicoherent (R := X.ringCatSheaf) M]
     (P : (Spec Γ(X, U)).Modules) :
-    Function.Bijective (fun a : M ⟶ (pushforward hU.fromSpec).obj P => (evalAt U).map a) := by
+    Function.Bijective (fun a : M ⟶ (pushforward hU.fromSpec).obj P => (q7 U).map a) := by
   let j := hU.fromSpec
   let F := moduleSpecΓFunctor (R := Γ(X, U))
   let M' := M.restrict j
   let a := restrictAdjunction j
-  let e := chartSections hU
+  let e := q8 hU
   have h₁ : Function.Bijective (fun q : M' ⟶ P => F.map q) := by
     let b := tilde.adjunction (R := Γ(X, U))
     have : IsIso (b.counit.app M') := inferInstanceAs (IsIso M'.fromTildeΓ)
@@ -110,34 +110,34 @@ theorem chart_evaluation_bijective {U : X.Opens} (hU : IsAffineOpen U)
       rw [hc, Category.id_comp]
     rw [show (fun q : M' ⟶ P => F.map q) = eqv from funext fun q ↦ (heq q).symm]
     exact eqv.bijective
-  have := chart_unit_app_isIso hU M
-  let t := asIso ((evalAt U).map (a.unit.app M))
+  have := q9 hU M
+  let t := asIso ((q7 U).map (a.unit.app M))
   let eqv := Iso.homCongr ((e.app M') ≪≫ t.symm) (e.app P)
   have h₂ : Function.Bijective (fun q : M' ⟶ P =>
-      (evalAt U).map (a.homEquiv M P q)) := by
-    have heq (q : M' ⟶ P) : eqv (F.map q) = (evalAt U).map (a.homEquiv M P q) := by
+      (q7 U).map (a.homEquiv M P q)) := by
+    have heq (q : M' ⟶ P) : eqv (F.map q) = (q7 U).map (a.homEquiv M P q) := by
       rw [Adjunction.homEquiv_unit, Functor.map_comp]
       change (t.hom ≫ (e.app M').inv) ≫ F.map q ≫ (e.app P).hom =
-        t.hom ≫ (pushforward j ⋙ evalAt U).map q
+        t.hom ≫ (pushforward j ⋙ q7 U).map q
       change t.hom ≫ (e.app M').inv ≫ F.map q ≫ (e.app P).hom = _
       have hn : F.map q ≫ (e.app P).hom = (e.app M').hom ≫
-          (pushforward j ⋙ evalAt U).map q := e.hom.naturality q
+          (pushforward j ⋙ q7 U).map q := e.hom.naturality q
       rw [hn, Iso.inv_hom_id_assoc]
-    rw [show (fun q : M' ⟶ P => (evalAt U).map (a.homEquiv M P q)) =
+    rw [show (fun q : M' ⟶ P => (q7 U).map (a.homEquiv M P q)) =
       (eqv ∘ fun q : M' ⟶ P => F.map q) from funext fun q ↦ (heq q).symm]
     exact eqv.bijective.comp h₁
   exact (Function.Bijective.of_comp_iff _ (a.homEquiv M P).bijective).1 h₂
 
-theorem top_of_mem_singlePoint [Subsingleton X] {U : X.Opens} {x : X} (hx : x ∈ U) :
+theorem q11 [Subsingleton X] {U : X.Opens} {x : X} (hx : x ∈ U) :
     U = ⊤ :=
   top_le_iff.mp (fun y _ ↦ Subsingleton.elim x y ▸ hx)
 
-theorem eq_bot_or_top_singlePoint [Subsingleton X] (U : X.Opens) : U = ⊥ ∨ U = ⊤ := by
+theorem q12 [Subsingleton X] (U : X.Opens) : U = ⊥ ∨ U = ⊤ := by
   by_cases h : (U : Set X).Nonempty
-  · exact Or.inr (top_of_mem_singlePoint h.choose_spec)
+  · exact Or.inr (q11 h.choose_spec)
   · exact Or.inl (Opens.ext (Set.not_nonempty_iff_eq_empty.mp h))
 
-theorem empty_sections_subsingleton (P : X.Modules) :
+theorem q13 (P : X.Modules) :
     Subsingleton (P.val.obj (op (⊥ : X.Opens))) := by
   change Subsingleton Γ(P, (⊥ : X.Opens))
   have h : (0 : Γ(X, (⊥ : X.Opens))) = 1 := Subsingleton.elim _ _
@@ -147,19 +147,19 @@ theorem empty_sections_subsingleton (P : X.Modules) :
 
 /- On a one-point scheme, a map of sheaves of modules is determined by its
    action on global sections, and any linear map on those sections extends. -/
-theorem point_eval_bijective [Subsingleton Y] {V : Y.Opens} (hV : V = ⊤)
+theorem q14 [Subsingleton Y] {V : Y.Opens} (hV : V = ⊤)
     (P Q : Y.Modules) :
-    Function.Bijective (fun a : P ⟶ Q => (evalAt V).map a) := by
+    Function.Bijective (fun a : P ⟶ Q => (q7 V).map a) := by
   classical
   subst V
   constructor
   · intro a b hab
     apply SheafOfModules.hom_ext
     ext W x
-    rcases eq_bot_or_top_singlePoint W.unop with h | h
+    rcases q12 W.unop with h | h
     · have hw : W = op ⊥ := by rw [← op_unop W, h]
       subst W
-      exact (empty_sections_subsingleton Q).elim _ _
+      exact (q13 Q).elim _ _
     · have hw : W = op ⊤ := by rw [← op_unop W, h]
       subst W
       exact ConcreteCategory.congr_hom hab x
@@ -170,10 +170,10 @@ theorem point_eval_bijective [Subsingleton Y] {V : Y.Opens} (hV : V = ⊤)
       app := app
       naturality {W W'} i := by
         ext x
-        rcases eq_bot_or_top_singlePoint W'.unop with h | h
+        rcases q12 W'.unop with h | h
         · have hw : W' = op ⊥ := by rw [← op_unop W', h]
           subst W'
-          exact (empty_sections_subsingleton Q).elim _ _
+          exact (q13 Q).elim _ _
         · have hw : W' = op ⊤ := by rw [← op_unop W', h]
           subst W'
           have hW : W = op ⊤ := by
@@ -188,63 +188,63 @@ theorem point_eval_bijective [Subsingleton Y] {V : Y.Opens} (hV : V = ⊤)
     change app (op ⊤) = a
     simp [app]; rfl
 
-theorem affine_eval_essImage [IsAffine Y] {V : Y.Opens} (hV : V = ⊤)
+theorem q15 [IsAffine Y] {V : Y.Opens} (hV : V = ⊤)
     (L : ModuleCat.{u} Γ(Y, V)) :
-    ∃ P : Y.Modules, Nonempty ((evalAt V).obj P ≅ L) := by
+    ∃ P : Y.Modules, Nonempty ((q7 V).obj P ≅ L) := by
   subst V
   let h := isAffineOpen_top Y
   refine ⟨(pushforward h.fromSpec).obj (tilde L), ⟨?_⟩⟩
-  exact ((chartSections h).app (tilde L)).symm ≪≫ (tilde.isoTop L).symm
+  exact ((q8 h).app (tilde L)).symm ≪≫ (tilde.isoTop L).symm
 
-theorem preimage_generic_top (X : Scheme.{u}) [IsIntegral X] {U : X.Opens}
+theorem q16 (X : Scheme.{u}) [IsIntegral X] {U : X.Opens}
     (hx : genericPoint X ∈ U) : OMA.S_mo_231793.genericInclusion X ⁻¹ᵁ U = ⊤ := by
   let Y := Spec X.functionField
   let : Subsingleton Y := inferInstanceAs (Subsingleton (PrimeSpectrum X.functionField))
-  exact top_of_mem_singlePoint
+  exact q11
     (x := IsLocalRing.closedPoint X.functionField)
     (by change X.fromSpecStalk (genericPoint X) _ ∈ U; simpa using hx)
 
-theorem generic_evaluation_bijective (X : Scheme.{u}) [IsIntegral X]
+theorem q17 (X : Scheme.{u}) [IsIntegral X]
     {U : X.Opens} (hU : IsAffineOpen U) (hx : genericPoint X ∈ U)
     (M : X.Modules) [SheafOfModules.IsQuasicoherent (R := X.ringCatSheaf) M]
     (P : (Spec X.functionField).Modules) :
     Function.Bijective (fun a : M ⟶ (pushforward (OMA.S_mo_231793.genericInclusion X)).obj P =>
-      (evalAt U).map a) := by
+      (q7 U).map a) := by
   let f := OMA.S_mo_231793.genericInclusion X
   let j := hU.fromSpec
   let g := Spec.map (X.presheaf.germ U (genericPoint X) hx)
   have hcomp : g ≫ j = f := hU.fromSpecStalk_eq_fromSpecStalk hx
   let e := ((pushforwardComp g j) ≪≫ pushforwardCongr hcomp).app P
   let eqv := Iso.homCongr (Iso.refl M) e
-  let eqv' := Iso.homCongr (Iso.refl ((evalAt U).obj M)) ((evalAt U).mapIso e)
+  let eqv' := Iso.homCongr (Iso.refl ((q7 U).obj M)) ((q7 U).mapIso e)
   have heq (a : M ⟶ (pushforward j).obj ((pushforward g).obj P)) :
-      eqv' ((evalAt U).map a) = (evalAt U).map (eqv a) := by
-    change 𝟙 _ ≫ (evalAt U).map a ≫ (evalAt U).map e.hom =
-      (evalAt U).map (𝟙 _ ≫ a ≫ e.hom)
+      eqv' ((q7 U).map a) = (q7 U).map (eqv a) := by
+    change 𝟙 _ ≫ (q7 U).map a ≫ (q7 U).map e.hom =
+      (q7 U).map (𝟙 _ ≫ a ≫ e.hom)
     simp
-  have h := eqv'.bijective.comp (chart_evaluation_bijective hU M ((pushforward g).obj P))
+  have h := eqv'.bijective.comp (q10 hU M ((pushforward g).obj P))
   apply (Function.Bijective.of_comp_iff _ eqv.bijective).1
-  have eqfun : (fun a ↦ (evalAt U).map (eqv a)) =
-      (eqv' ∘ fun a : M ⟶ (pushforward j).obj ((pushforward g).obj P) ↦ (evalAt U).map a) :=
+  have eqfun : (fun a ↦ (q7 U).map (eqv a)) =
+      (eqv' ∘ fun a : M ⟶ (pushforward j).obj ((pushforward g).obj P) ↦ (q7 U).map a) :=
     funext fun a ↦ (heq a).symm
   exact eqfun.symm ▸ h
 
 /- On an affine chart containing the generic point, the pullback and scalar
    extension adjunctions identify the same maps into any module on the point. -/
-theorem baseChangeMap_isIso (X : Scheme.{u}) [IsIntegral X]
+theorem q18 (X : Scheme.{u}) [IsIntegral X]
     {U : X.Opens} (hU : IsAffineOpen U) (hx : genericPoint X ∈ U)
     (M : X.Modules) [SheafOfModules.IsQuasicoherent (R := X.ringCatSheaf) M] :
-    IsIso (baseChangeMap (OMA.S_mo_231793.genericInclusion X) M U) := by
+    IsIso (q4 (OMA.S_mo_231793.genericInclusion X) M U) := by
   let Y := Spec X.functionField
   have : Subsingleton Y := inferInstanceAs (Subsingleton (PrimeSpectrum X.functionField))
   let f := OMA.S_mo_231793.genericInclusion X
   let V := f ⁻¹ᵁ U
-  have hV : V = ⊤ := preimage_generic_top X hx
+  have hV : V = ⊤ := q16 X hx
   let r := (f.app U).hom
   let N := (pullback f).obj M
-  let F := evalAt V
-  let M₀ := (evalAt U).obj M
-  let b : (ModuleCat.extendScalars r).obj M₀ ⟶ F.obj N := baseChangeMap f M U
+  let F := q7 V
+  let M₀ := (q7 U).obj M
+  let b : (ModuleCat.extendScalars r).obj M₀ ⟶ F.obj N := q4 f M U
   change IsIso b
   apply (isIso_iff_coyoneda_map_bijective b).2
   have hb (P : Y.Modules) :
@@ -252,10 +252,10 @@ theorem baseChangeMap_isIso (X : Scheme.{u}) [IsIntegral X]
     let a := pullbackPushforwardAdjunction f
     let e := (ModuleCat.extendRestrictScalarsAdj r).homEquiv M₀ (F.obj P)
     have heq (t : N ⟶ P) :
-        e (b ≫ F.map t) = (evalAt U).map (a.homEquiv M P t) := by
+        e (b ≫ F.map t) = (q7 U).map (a.homEquiv M P t) := by
       let eN := (ModuleCat.extendRestrictScalarsAdj r).homEquiv M₀ (F.obj N)
       let s : M₀ ⟶ (ModuleCat.restrictScalars r).obj (F.obj N) :=
-        (pbUnit f M).val.app (op U)
+        (q3 f M).val.app (op U)
       let t₀ := (ModuleCat.restrictScalars r).map (F.map t)
       have hs : eN b = s := by
         change (ModuleCat.ExtendRestrictScalarsAdj.homEquiv r)
@@ -263,18 +263,18 @@ theorem baseChangeMap_isIso (X : Scheme.{u}) [IsIntegral X]
         exact Equiv.apply_symm_apply _ _
       have hn : e (b ≫ F.map t) = eN b ≫ t₀ :=
         (ModuleCat.extendRestrictScalarsAdj r).homEquiv_naturality_right b (F.map t)
-      have hu : s ≫ t₀ = (evalAt U).map (a.homEquiv M P t) := by
+      have hu : s ≫ t₀ = (q7 U).map (a.homEquiv M P t) := by
         rw [Adjunction.homEquiv_unit a]
-        exact ((evalAt U).map_comp (a.unit.app M) ((pushforward f).map t)).symm
+        exact ((q7 U).map_comp (a.unit.app M) ((pushforward f).map t)).symm
       exact hn.trans ((congrArg (fun g ↦ g ≫ t₀) hs).trans hu)
-    apply (Function.Bijective.of_comp_iff _ (point_eval_bijective hV N P)).1
+    apply (Function.Bijective.of_comp_iff _ (q14 hV N P)).1
     apply (e.bijective.of_comp_iff' _).1
-    have h := (generic_evaluation_bijective X hU hx M P).comp (a.homEquiv M P).bijective
+    have h := (q17 X hU hx M P).comp (a.homEquiv M P).bijective
     change Function.Bijective (fun t : N ⟶ P ↦ e (b ≫ F.map t))
     rw [funext heq]
     exact h
   intro L
-  obtain ⟨P, ⟨e⟩⟩ := affine_eval_essImage hV L
+  obtain ⟨P, ⟨e⟩⟩ := q15 hV L
   let e₁ := Iso.homCongr (Iso.refl (F.obj N)) e
   let e₂ := Iso.homCongr (Iso.refl ((ModuleCat.extendScalars r).obj M₀)) e
   apply (Function.Bijective.of_comp_iff _ e₁.bijective).1
@@ -291,18 +291,18 @@ theorem baseChangeMap_isIso (X : Scheme.{u}) [IsIntegral X]
   exact h
 
 /- Local bijectivity on the affine basis becomes an isomorphism after sheafification. -/
-theorem sheafified_comparison_iso {f : Y ⟶ X} {M : X.Modules}
-    (h : ∀ (U : X.Opens), IsAffineOpen U → Nonempty U → IsIso (comparisonApp f M U)) :
-    Nonempty (OMA.S_mo_231793.moduleTensor M (directStructure f) ≅ directInverse f M) := by
+theorem q19 {f : Y ⟶ X} {M : X.Modules}
+    (h : ∀ (U : X.Opens), IsAffineOpen U → Nonempty U → IsIso (q5 f M U)) :
+    Nonempty (OMA.S_mo_231793.moduleTensor M (q0 f) ≅ q2 f M) := by
   let R := X.ringCatSheaf
   let J := Opens.grothendieckTopology X
-  let D := directInverse f M
-  let α := comparison f M
+  let D := q2 f M
+  let α := q6 f M
   let β := (PresheafOfModules.toPresheaf R.obj).map α
   have section_bijective (U : X.Opens) (hU : IsAffineOpen U) (hne : Nonempty U) :
       Function.Bijective (β.app (op U)) :=
     letI := h U hU hne
-    ConcreteCategory.bijective_of_isIso (comparisonApp f M U)
+    ConcreteCategory.bijective_of_isIso (q5 f M U)
   have hsurj : Presheaf.IsLocallySurjective J β := by
     constructor
     intro U s x hx
@@ -331,13 +331,13 @@ end OMA.MO231793Proof
 open OMA.S_mo_231793 OMA.MO231793Proof Scheme.Modules in
 theorem OMA.solution : type_of% @OMA.S_mo_231793.main := by
   intro X _ M _
-  obtain ⟨e⟩ := sheafified_comparison_iso (f := genericInclusion X) (M := M)
+  obtain ⟨e⟩ := q19 (f := genericInclusion X) (M := M)
     (fun U hU hne ↦ by
       have hη : genericPoint X ∈ U :=
         ((genericPoint_spec X).mem_open_set_iff U.isOpen).2 (by simpa using hne)
       let f := genericInclusion X
-      have hb : IsIso (baseChangeMap f M U) := baseChangeMap_isIso X hU hη M
+      have hb : IsIso (q4 f M U) := q18 X hU hη M
       exact (BraidedCategory.braiding (C := ModuleCat Γ(X, U))
-        (M.val.obj (op U)) ((directStructure f).val.obj (op U)) ≪≫
-        (ModuleCat.restrictScalars (f.app U).hom).mapIso (@asIso _ _ _ _ (baseChangeMap f M U) hb)).isIso_hom)
+        (M.val.obj (op U)) ((q0 f).val.obj (op U)) ≪≫
+        (ModuleCat.restrictScalars (f.app U).hom).mapIso (@asIso _ _ _ _ (q4 f M U) hb)).isIso_hom)
   exact ⟨e.symm⟩

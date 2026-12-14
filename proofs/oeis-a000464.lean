@@ -78,8 +78,7 @@ private def chooseFast (n k : ℕ) : ℕ :=
   n.factorial / (k.factorial * (n - k).factorial)
 
 private def step (n : ℕ) (l : List ℤ) : ℤ :=
-  sinTerm n - ((List.range n).map fun j =>
-    (chooseFast n (j + 1) : ℤ) * cosTerm (j + 1) * l.getD j 0).sum
+  sinTerm n - ∑ j ∈ range n, (chooseFast n (j + 1) : ℤ) * cosTerm (j + 1) * l.getD j 0
 
 private def values : ℕ → List ℤ
   | 0 => []
@@ -94,20 +93,14 @@ private theorem values_getD (n : ℕ) :
   | succ n ih =>
     intro j hj
     rcases j with _ | j
-    · have hL :
-          (∑ j ∈ range n, (chooseFast n (j + 1) : ℚ) * (cosTerm (j + 1) : ℚ) *
-            ((values n).getD j 0 : ℚ)) =
-          ∑ j ∈ range n, (n.choose (j + 1) : ℚ) * (cosTerm (j + 1) : ℚ) *
-            scaled egf (n - 1 - j) := by
-        refine sum_congr rfl fun j hj => ?_
-        have hj' := mem_range.mp hj
-        rw [ih j hj', chooseFast, ← Nat.choose_eq_factorial_div_factorial (by omega)]
-      show (step n (values n) : ℚ) = scaled egf (n + 1 - 1 - 0)
-      rw [step, show n + 1 - 1 - 0 = n by omega,
-        show ∀ f : ℕ → ℤ, ((List.range n).map f).sum = ∑ j ∈ range n, f j from fun _ => rfl]
+    · change (step n (values n) : ℚ) = scaled egf n
+      rw [step, Int.cast_sub, Int.cast_sum, sub_eq_iff_eq_add, ← recurrence n]
+      congr 1
+      apply sum_congr rfl
+      intro j hj
+      have hj' := mem_range.mp hj
       push_cast
-      rw [hL]
-      linear_combination (-1 : ℚ) * recurrence n
+      rw [chooseFast, ← Nat.choose_eq_factorial_div_factorial (by omega), ih j hj']
     · show ((values n).getD j 0 : ℚ) = scaled egf (n + 1 - 1 - (j + 1))
       rw [ih j (by omega), show n + 1 - 1 - (j + 1) = n - 1 - j by omega]
 

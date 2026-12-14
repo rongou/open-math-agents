@@ -1,10 +1,11 @@
 import OMAStatements.S_arxiv_2112_11795
-import Mathlib
+import Mathlib.Analysis.Convex.StrictCombination
 
 namespace OMA.S_arxiv_2112_11795.Proof
 
 open OMA.S_arxiv_2112_11795
 
+-- Simplifies the proof originally merged in Left to Solve PR #117032.
 /-- In a strictly convex space, if a convex combination of vectors of norm at most `‖y‖`
 equals `y`, then every vector with positive weight equals `y`. -/
 lemma strict_aux {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [StrictConvexSpace ℝ X]
@@ -13,47 +14,20 @@ lemma strict_aux {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [StrictC
     (hy : ∑ i ∈ t, w i • v i = y) : ∀ i ∈ t, 0 < w i → v i = y := by
   classical
   intro i hi hwi
-  set r := ∑ j ∈ t.erase i, w j • v j with hr
-  have hsplit : w i • v i + r = y := by
-    rw [← hy, hr, Finset.add_sum_erase t (fun j => w j • v j) hi]
-  have hsumw : w i + ∑ j ∈ t.erase i, w j = 1 := by
-    rw [← hsum, Finset.add_sum_erase t w hi]
-  have hrn : ‖r‖ ≤ (1 - w i) * ‖y‖ := by
-    calc ‖r‖ ≤ ∑ j ∈ t.erase i, ‖w j • v j‖ := norm_sum_le _ _
-      _ ≤ ∑ j ∈ t.erase i, w j * ‖y‖ := Finset.sum_le_sum (fun j hj => by
-          rw [norm_smul, Real.norm_of_nonneg (hw j (Finset.mem_of_mem_erase hj))]
-          exact mul_le_mul_of_nonneg_left (hv j (Finset.mem_of_mem_erase hj))
-            (hw j (Finset.mem_of_mem_erase hj)))
-      _ = (1 - w i) * ‖y‖ := by
-          rw [← Finset.sum_mul]; congr 1; linarith
-  have hle1 : w i ≤ 1 := by
-    have : 0 ≤ ∑ j ∈ t.erase i, w j :=
-      Finset.sum_nonneg (fun j hj => hw j (Finset.mem_of_mem_erase hj))
-    linarith
-  rcases eq_or_lt_of_le hle1 with h1 | h1
-  · have hr0 : r = 0 := by
-      have : ‖r‖ ≤ 0 := by rw [h1] at hrn; simpa using hrn
-      exact norm_le_zero_iff.1 this
-    rw [hr0, h1, one_smul, add_zero] at hsplit
-    exact hsplit
-  · have hpos : 0 < 1 - w i := by linarith
-    have hun : ‖(1 - w i)⁻¹ • r‖ ≤ ‖y‖ := by
-      rw [norm_smul, norm_inv, Real.norm_of_nonneg hpos.le]
-      calc (1 - w i)⁻¹ * ‖r‖ ≤ (1 - w i)⁻¹ * ((1 - w i) * ‖y‖) :=
-            mul_le_mul_of_nonneg_left hrn (inv_nonneg.2 hpos.le)
-        _ = ‖y‖ := by field_simp
-    have hy2 : w i • v i + (1 - w i) • ((1 - w i)⁻¹ • r) = y := by
-      rw [smul_smul, mul_inv_cancel₀ hpos.ne', one_smul]; exact hsplit
-    by_contra hne
-    have hvu : v i ≠ (1 - w i)⁻¹ • r := by
-      intro h
-      apply hne
-      rw [← hy2, ← h, ← add_smul]
-      simp
-    have := norm_combo_lt_of_ne (hv i hi) hun hvu hwi hpos (by ring)
-    rw [hy2] at this
-    exact lt_irrefl _ this
-
+  have hs : ∀ j ∈ t, w j ≠ 0 → v j = v i := by
+    intro j hj hwj
+    by_contra h
+    have hn := norm_sum_lt_of_strictConvexSpace hw hsum hj hi h hwj hwi.ne' hv
+    rw [hy] at hn
+    exact lt_irrefl _ hn
+  have e : (∑ j ∈ t, w j • v j) = ∑ j ∈ t, w j • v i := by
+    apply Finset.sum_congr rfl
+    intro j hj
+    by_cases h : w j = 0
+    · simp [h]
+    · rw [hs j hj h]
+  rw [← Finset.sum_smul, hsum, one_smul, hy] at e
+  exact e.symm
 lemma convex_fix {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] (x : X) :
     Convex ℝ {T : X →L[ℝ] X | T x = x} := by
   intro T₁ h₁ T₂ h₂ a b _ _ hab
@@ -107,3 +81,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2112_11795.main := by
     exact this hT
   · intro h T hT
     exact h T (subset_convexHull ℝ _ hT)
+

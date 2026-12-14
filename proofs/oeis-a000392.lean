@@ -12,9 +12,12 @@ private theorem memS (n x : ℕ) : x ∈ S (n+1) ↔ ∃ i j, i+j ≤ n ∧ 2^i*
     constructor
     · rintro ((⟨i,j,h,rfl⟩ | ⟨_,⟨i,j,h,rfl⟩,rfl⟩) | ⟨_,⟨i,j,h,rfl⟩,rfl⟩)
       exacts [⟨i,j,by omega,rfl⟩, ⟨i+1,j,by omega,by ring⟩, ⟨i,j+1,by omega,by ring⟩]
-    · rintro ⟨_ | i, _ | j,h,rfl⟩
-      exacts [.inl (.inl ⟨0,0,by omega,rfl⟩), .inr ⟨_,⟨0,j,by omega,rfl⟩,by ring⟩,
-        .inl (.inr ⟨_,⟨i,0,by omega,rfl⟩,by ring⟩), .inl (.inr ⟨_,⟨i,j+1,by omega,rfl⟩,by ring⟩)]
+    · rintro ⟨_ | i,j,h,rfl⟩
+      · cases j
+        · exact .inl (.inl ⟨0,0,by omega,rfl⟩)
+        · rename_i j
+          exact .inr ⟨_,⟨0,j,by omega,rfl⟩,by ring⟩
+      · exact .inl (.inr ⟨_,⟨i,j,by omega,rfl⟩,by ring⟩)
 
 private theorem split (n : ℕ) : S (n+2) = (S (n+1)).image (3*·) ∪ (range (n+2)).image (fun i => 2^i) := by
   ext x
@@ -42,11 +45,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a000392.main := by
   | zero => decide
   | succ n ih =>
     have d : Disjoint ((S (n+1)).image (3*·)) ((range (n+2)).image (fun i => (2:ℕ)^i)) := by
-      apply disjoint_left.2
-      rintro x hx hy
-      obtain ⟨a,ha,rfl⟩ := mem_image.1 hx
-      obtain ⟨i,hi,e⟩ := mem_image.1 hy
-      exact (by decide : ¬ 3 ∣ 2) (Nat.prime_three.dvd_of_dvd_pow (show 3 ∣ 2^i from e.symm ▸ dvd_mul_right 3 a))
+      simp only [disjoint_left, mem_image]
+      rintro _ ⟨a,_,rfl⟩ ⟨i,_,e⟩
+      exact (by decide : ¬ 3 ∣ 2) (Nat.prime_three.dvd_of_dvd_pow (e.symm ▸ dvd_mul_right 3 a))
     rw [split, sum_union d, sum_image (fun a _ b _ h => by omega),
-      sum_image (fun a _ b _ h => (pow_right_strictMono₀ (by decide : 1 < (2:ℕ))).injective h), ← mul_sum]
+      sum_image (fun a _ b _ h => Nat.pow_right_injective (by decide) h), ← mul_sum]
     rw [Nat.stirlingSecond_succ_succ, row2, ih (by omega)]

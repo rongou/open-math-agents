@@ -184,7 +184,10 @@ if [[ \$1 == workflow && \$2 == run ]]; then echo "\$*" >> "$fx/dispatched"; exi
 echo "unexpected gh \$*" >&2; exit 1
 EOF
 runs() { printf '[%s]\n' "$(IFS=,; echo "$*")" > "$fx/runs.json"; }
-run() { printf '{"databaseId": %s, "status": "%s", "displayTitle": "%s"}' "$1" "$2" "$3"; }
+# The loop uses createdAt to distinguish a fresh queued run from a stranded
+# one. A missing timestamp makes jq fail and starts the production retry loop.
+recent_run=$(date -u +%FT%TZ)
+run() { printf '{"databaseId": %s, "status": "%s", "displayTitle": "%s", "createdAt": "%s"}' "$1" "$2" "$3" "${4:-$recent_run}"; }
 step() { local f=$1; shift; rm -f "$fx/dispatched"; RC=0   # as Actions runs a step: bash -e
   env -u OMA_NO_LOCAL_CHECKS RUNNER_TEMP="$fx/rt" SITE_LANES="site-0 site-1" "$@" bash -e "$fx/wf/$f.sh" > "$fx/out" 2>&1 || RC=$?; }
 dispatched() { cat "$fx/dispatched" 2>/dev/null; }
@@ -411,12 +414,20 @@ step start; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "lanes already queue
 rm -f "$fx/runs.json"   # the runs cannot be listed: nothing started, and the shard goes on
 step start; (( RC == 0 )) && [[ -z $(dispatched) ]] || fail "the runs unreadable: rc $RC, $(dispatched)"
 # the loop's restart does not count the lanes' runs (a lane may run for hours beside the loop)
-echo $(( $(date +%s) - 3600 )) > "$fx/rt/work-start"; date +%s > "$fx/rt/job-start"
+echo $(( $(date +%s) - 3600 )) > "$fx/rt/work-start"
+# The fixtures expect one attempt. On a broken stub, fail the assertions
+# immediately instead of sleeping until the workflow's production deadline.
+echo $(( $(date +%s) - 292 * 60 )) > "$fx/rt/job-start"
 runs "$(run 9 in_progress batch-pr)" "$(run 1 in_progress 'batch-pr site lane site-0')" "$(run 2 pending 'batch-pr site lane site-1')"
 step next PR=
 (( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main" ]] || fail "the loop not restarted beside a lane: $(dispatched) ($(cat "$fx/out"))"
 runs "$(run 9 in_progress batch-pr)" "$(run 1 in_progress 'batch-pr site lane site-0')" "$(run 4 queued batch-pr)"
-step next PR=; [[ -z $(dispatched) ]] || fail "the loop restarted while another loop run is queued: $(dispatched)"
+step next PR=
+(( RC == 0 )) && [[ -z $(dispatched) ]] && grep -q 'another batch-pr run is queued or running' "$fx/out" ||
+  fail "a fresh queued loop must prevent dispatch: $(dispatched) ($(cat "$fx/out"))"
+runs "$(run 9 in_progress batch-pr)" "$(run 4 queued batch-pr 2020-01-01T00:00:00Z)"
+step next PR=
+(( RC == 0 )) && [[ $(dispatched) == "workflow run batch-pr.yml -R o/r --ref main" ]] || fail "stale queued loop blocked a new run"
 # a lane whose time ran out starts its next run, unless one of the same lane is queued or running
 echo time > "$fx/rt/lane-end"
 runs "$(run 9 in_progress 'batch-pr site lane site-0')" "$(run 1 in_progress 'batch-pr site lane site-1')" "$(run 3 queued batch-pr)"

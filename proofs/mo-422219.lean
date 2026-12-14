@@ -34,15 +34,10 @@ private instance dArc (l : List P) : Decidable (Arc l) := by
  letI (a : P) : Decidable (∀ b∈l, ∀ c∈l, a≠b → b≠c → a≠c → good a b c) := List.decidableBAll _ _
  infer_instance
 set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-private theorem big : conic.length > 8 ∧ Arc conic := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-private theorem hz : Deg 8 z := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
-private theorem cyc : (faces 0 z ++ faces 1 []).Perm (faces 1 z ++ faces 0 []) := by decide +kernel
-set_option maxRecDepth 100000 in set_option maxHeartbeats 0 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_422219.main) := by
   intro h
-  obtain ⟨u,v,hu,hv,eq⟩ := h K (by simp) 8 (by decide) ⟨conic,big⟩ z [] hz (by simp [Deg]) cyc
+  obtain ⟨u,v,hu,hv,eq⟩ := h K (by simp) 8 (by decide) ⟨conic, by decide +kernel⟩ z [] (by decide +kernel) (by simp [Deg])
+    (by decide +kernel)
   have hm : s ∈ faces 1 u ++ faces 0 v ++ z := List.mem_append_right _ (by decide +kernel : s ∈ z)
   have hh := eq.mem_iff.mpr hm
   simpa [absent hu, absent hv] using hh

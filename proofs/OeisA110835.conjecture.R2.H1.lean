@@ -729,8 +729,8 @@ theorem S_le_U0_7 (N : ℕ) : S N ≤ ((21329 : ℝ) / 20000) * N + 37 * Real.sq
   have hN0 : (0 : ℝ) ≤ N := Nat.cast_nonneg N
   have hK := mul_le_mul_of_nonneg_right KW_WU7_le hN0
   have ih6 := ih (N / 6) (Nat.div_lt_self hN (by norm_num))
-  have m6 : ((N / 6 : ℕ) : ℝ) ≤ (N : ℝ) / 6 := by
-    have := floor_le N 6; push_cast at this; exact this
+  have floorN := floor_le N
+  have m6 := floorN 6
   have q6 : Real.sqrt ((N / 6 : ℕ) : ℝ) ≤ ((1021 : ℝ) / 2500) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
   have hlog := log_le_sqrt' N hN
@@ -749,20 +749,20 @@ theorem S_ge_L1_7 (N : ℕ) : ((11699 : ℝ) / 12500) * N - 66 * Real.sqrt N ≤
   have hN0 : (0 : ℝ) ≤ N := Nat.cast_nonneg N
   have hK := mul_le_mul_of_nonneg_right KW_WL7_ge hN0
   have i6 := S_ge (N / 6)
-  have a6 : ((92129 : ℝ) / 100000) * ((N / 6 : ℕ) : ℝ) ≤ A * ((N / 6 : ℕ) : ℝ) :=
+  have floorN := floor_le N
+  have divGt := cast_div_gt N
+  have logDiv (d : ℕ) := log_nat_mono (Nat.div_le_self N d)
+  have aMul (d : ℕ) : ((92129 : ℝ) / 100000) * ((N / d : ℕ) : ℝ) ≤ A * ((N / d : ℕ) : ℝ) :=
     mul_le_mul_of_nonneg_right A_ge' (Nat.cast_nonneg _)
+  have a6 := aMul 6
   have i14 := S_ge (N / 14)
-  have a14 : ((92129 : ℝ) / 100000) * ((N / 14 : ℕ) : ℝ) ≤ A * ((N / 14 : ℕ) : ℝ) :=
-    mul_le_mul_of_nonneg_right A_ge' (Nat.cast_nonneg _)
+  have a14 := aMul 14
   have i15 := S_ge (N / 15)
-  have a15 : ((92129 : ℝ) / 100000) * ((N / 15 : ℕ) : ℝ) ≤ A * ((N / 15 : ℕ) : ℝ) :=
-    mul_le_mul_of_nonneg_right A_ge' (Nat.cast_nonneg _)
+  have a15 := aMul 15
   have i20 := S_ge (N / 20)
-  have a20 : ((92129 : ℝ) / 100000) * ((N / 20 : ℕ) : ℝ) ≤ A * ((N / 20 : ℕ) : ℝ) :=
-    mul_le_mul_of_nonneg_right A_ge' (Nat.cast_nonneg _)
+  have a20 := aMul 20
   have i24 := S_ge (N / 24)
-  have a24 : ((92129 : ℝ) / 100000) * ((N / 24 : ℕ) : ℝ) ≤ A * ((N / 24 : ℕ) : ℝ) :=
-    mul_le_mul_of_nonneg_right A_ge' (Nat.cast_nonneg _)
+  have a24 := aMul 24
   have u11 := S_le_U0_7 (N / 11)
   have u13 := S_le_U0_7 (N / 13)
   have u17 := S_le_U0_7 (N / 17)
@@ -770,69 +770,52 @@ theorem S_ge_L1_7 (N : ℕ) : ((11699 : ℝ) / 12500) * N - 66 * Real.sqrt N ≤
   have u23 := S_le_U0_7 (N / 23)
   have u29 := S_le_U0_7 (N / 29)
   have u40 := S_le_U0_7 (N / 40)
-  have m6 : ((N / 6 : ℕ) : ℝ) ≤ (N : ℝ) / 6 := by
-    have := floor_le N 6; push_cast at this; exact this
+  have m6 := floorN 6
   have q6 : Real.sqrt ((N / 6 : ℕ) : ℝ) ≤ ((1021 : ℝ) / 2500) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m11 : ((N / 11 : ℕ) : ℝ) ≤ (N : ℝ) / 11 := by
-    have := floor_le N 11; push_cast at this; exact this
+  have m11 := floorN 11
   have q11 : Real.sqrt ((N / 11 : ℕ) : ℝ) ≤ ((3017 : ℝ) / 10000) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m13 : ((N / 13 : ℕ) : ℝ) ≤ (N : ℝ) / 13 := by
-    have := floor_le N 13; push_cast at this; exact this
+  have m13 := floorN 13
   have q13 : Real.sqrt ((N / 13 : ℕ) : ℝ) ≤ ((111 : ℝ) / 400) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m14 : ((N / 14 : ℕ) : ℝ) ≤ (N : ℝ) / 14 := by
-    have := floor_le N 14; push_cast at this; exact this
+  have m14 := floorN 14
   have q14 : Real.sqrt ((N / 14 : ℕ) : ℝ) ≤ ((1337 : ℝ) / 5000) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m15 : ((N / 15 : ℕ) : ℝ) ≤ (N : ℝ) / 15 := by
-    have := floor_le N 15; push_cast at this; exact this
+  have m15 := floorN 15
   have q15 : Real.sqrt ((N / 15 : ℕ) : ℝ) ≤ ((2583 : ℝ) / 10000) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m17 : ((N / 17 : ℕ) : ℝ) ≤ (N : ℝ) / 17 := by
-    have := floor_le N 17; push_cast at this; exact this
+  have m17 := floorN 17
   have q17 : Real.sqrt ((N / 17 : ℕ) : ℝ) ≤ ((2427 : ℝ) / 10000) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m19 : ((N / 19 : ℕ) : ℝ) ≤ (N : ℝ) / 19 := by
-    have := floor_le N 19; push_cast at this; exact this
+  have m19 := floorN 19
   have q19 : Real.sqrt ((N / 19 : ℕ) : ℝ) ≤ ((287 : ℝ) / 1250) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m20 : ((N / 20 : ℕ) : ℝ) ≤ (N : ℝ) / 20 := by
-    have := floor_le N 20; push_cast at this; exact this
+  have m20 := floorN 20
   have q20 : Real.sqrt ((N / 20 : ℕ) : ℝ) ≤ ((1119 : ℝ) / 5000) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m23 : ((N / 23 : ℕ) : ℝ) ≤ (N : ℝ) / 23 := by
-    have := floor_le N 23; push_cast at this; exact this
+  have m23 := floorN 23
   have q23 : Real.sqrt ((N / 23 : ℕ) : ℝ) ≤ ((2087 : ℝ) / 10000) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m24 : ((N / 24 : ℕ) : ℝ) ≤ (N : ℝ) / 24 := by
-    have := floor_le N 24; push_cast at this; exact this
+  have m24 := floorN 24
   have q24 : Real.sqrt ((N / 24 : ℕ) : ℝ) ≤ ((2043 : ℝ) / 10000) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m29 : ((N / 29 : ℕ) : ℝ) ≤ (N : ℝ) / 29 := by
-    have := floor_le N 29; push_cast at this; exact this
+  have m29 := floorN 29
   have q29 : Real.sqrt ((N / 29 : ℕ) : ℝ) ≤ ((929 : ℝ) / 5000) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m40 : ((N / 40 : ℕ) : ℝ) ≤ (N : ℝ) / 40 := by
-    have := floor_le N 40; push_cast at this; exact this
+  have m40 := floorN 40
   have q40 : Real.sqrt ((N / 40 : ℕ) : ℝ) ≤ ((1583 : ℝ) / 10000) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have g6 : (N : ℝ) / 6 - 1 < ((N / 6 : ℕ) : ℝ) := by
-    have := cast_div_gt N 6; push_cast at this; exact this
-  have l6 : Real.log ((N / 6 : ℕ) : ℝ) ≤ Real.log N := log_nat_mono (Nat.div_le_self N 6)
-  have g14 : (N : ℝ) / 14 - 1 < ((N / 14 : ℕ) : ℝ) := by
-    have := cast_div_gt N 14; push_cast at this; exact this
-  have l14 : Real.log ((N / 14 : ℕ) : ℝ) ≤ Real.log N := log_nat_mono (Nat.div_le_self N 14)
-  have g15 : (N : ℝ) / 15 - 1 < ((N / 15 : ℕ) : ℝ) := by
-    have := cast_div_gt N 15; push_cast at this; exact this
-  have l15 : Real.log ((N / 15 : ℕ) : ℝ) ≤ Real.log N := log_nat_mono (Nat.div_le_self N 15)
-  have g20 : (N : ℝ) / 20 - 1 < ((N / 20 : ℕ) : ℝ) := by
-    have := cast_div_gt N 20; push_cast at this; exact this
-  have l20 : Real.log ((N / 20 : ℕ) : ℝ) ≤ Real.log N := log_nat_mono (Nat.div_le_self N 20)
-  have g24 : (N : ℝ) / 24 - 1 < ((N / 24 : ℕ) : ℝ) := by
-    have := cast_div_gt N 24; push_cast at this; exact this
-  have l24 : Real.log ((N / 24 : ℕ) : ℝ) ≤ Real.log N := log_nat_mono (Nat.div_le_self N 24)
+  have g6 := divGt 6
+  have l6 := logDiv 6
+  have g14 := divGt 14
+  have l14 := logDiv 14
+  have g15 := divGt 15
+  have l15 := logDiv 15
+  have g20 := divGt 20
+  have l20 := logDiv 20
+  have g24 := divGt 24
+  have l24 := logDiv 24
   have hlog := log_le_sqrt' N hN
   have hs1 := one_le_sqrt_nat N hN
   push_cast at hs hc hK ⊢
@@ -857,43 +840,36 @@ theorem S_le_U1_7 (N : ℕ) : S N ≤ ((106253 : ℝ) / 100000) * N + 150 * Real
   have u35 := S_le_U0_7 (N / 35)
   have i31 := S_ge_L1_7 (N / 31)
   have u36 := S_le_U0_7 (N / 36)
-  have m6 : ((N / 6 : ℕ) : ℝ) ≤ (N : ℝ) / 6 := by
-    have := floor_le N 6; push_cast at this; exact this
+  have floorN := floor_le N
+  have divGt := cast_div_gt N
+  have logDiv (d : ℕ) := log_nat_mono (Nat.div_le_self N d)
+  have m6 := floorN 6
   have q6 : Real.sqrt ((N / 6 : ℕ) : ℝ) ≤ ((1021 : ℝ) / 2500) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m13 : ((N / 13 : ℕ) : ℝ) ≤ (N : ℝ) / 13 := by
-    have := floor_le N 13; push_cast at this; exact this
+  have m13 := floorN 13
   have q13 : Real.sqrt ((N / 13 : ℕ) : ℝ) ≤ ((111 : ℝ) / 400) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m15 : ((N / 15 : ℕ) : ℝ) ≤ (N : ℝ) / 15 := by
-    have := floor_le N 15; push_cast at this; exact this
+  have m15 := floorN 15
   have q15 : Real.sqrt ((N / 15 : ℕ) : ℝ) ≤ ((2583 : ℝ) / 10000) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m29 : ((N / 29 : ℕ) : ℝ) ≤ (N : ℝ) / 29 := by
-    have := floor_le N 29; push_cast at this; exact this
+  have m29 := floorN 29
   have q29 : Real.sqrt ((N / 29 : ℕ) : ℝ) ≤ ((929 : ℝ) / 5000) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m31 : ((N / 31 : ℕ) : ℝ) ≤ (N : ℝ) / 31 := by
-    have := floor_le N 31; push_cast at this; exact this
+  have m31 := floorN 31
   have q31 : Real.sqrt ((N / 31 : ℕ) : ℝ) ≤ ((899 : ℝ) / 5000) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m35 : ((N / 35 : ℕ) : ℝ) ≤ (N : ℝ) / 35 := by
-    have := floor_le N 35; push_cast at this; exact this
+  have m35 := floorN 35
   have q35 : Real.sqrt ((N / 35 : ℕ) : ℝ) ≤ ((423 : ℝ) / 2500) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have m36 : ((N / 36 : ℕ) : ℝ) ≤ (N : ℝ) / 36 := by
-    have := floor_le N 36; push_cast at this; exact this
+  have m36 := floorN 36
   have q36 : Real.sqrt ((N / 36 : ℕ) : ℝ) ≤ ((417 : ℝ) / 2500) * Real.sqrt N :=
     sqrt_le_mul _ _ _ (by norm_num) (by nlinarith)
-  have g13 : (N : ℝ) / 13 - 1 < ((N / 13 : ℕ) : ℝ) := by
-    have := cast_div_gt N 13; push_cast at this; exact this
-  have l13 : Real.log ((N / 13 : ℕ) : ℝ) ≤ Real.log N := log_nat_mono (Nat.div_le_self N 13)
-  have g29 : (N : ℝ) / 29 - 1 < ((N / 29 : ℕ) : ℝ) := by
-    have := cast_div_gt N 29; push_cast at this; exact this
-  have l29 : Real.log ((N / 29 : ℕ) : ℝ) ≤ Real.log N := log_nat_mono (Nat.div_le_self N 29)
-  have g31 : (N : ℝ) / 31 - 1 < ((N / 31 : ℕ) : ℝ) := by
-    have := cast_div_gt N 31; push_cast at this; exact this
-  have l31 : Real.log ((N / 31 : ℕ) : ℝ) ≤ Real.log N := log_nat_mono (Nat.div_le_self N 31)
+  have g13 := divGt 13
+  have l13 := logDiv 13
+  have g29 := divGt 29
+  have l29 := logDiv 29
+  have g31 := divGt 31
+  have l31 := logDiv 31
   have hlog := log_le_sqrt' N hN
   have hs1 := one_le_sqrt_nat N hN
   push_cast at hs hc hK ⊢

@@ -28,11 +28,7 @@ theorem recoverKernel (L : Presheaves A ⥤ Presheaves B)
   let E := Groupoid.invEquivalence A
   let F := uliftYoneda.{u} ⋙ L
   refine ⟨E.inverse ⋙ F, hL, ⟨?_⟩⟩
-  calc
-    E.functor ⋙ (E.inverse ⋙ F) ≅ (E.functor ⋙ E.inverse) ⋙ F :=
-      (Functor.associator _ _ _).symm
-    _ ≅ (𝟭 A) ⋙ F := Functor.isoWhiskerRight E.unitIso.symm F
-    _ ≅ F := Functor.leftUnitor F
+  exact (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight E.unitIso.symm F ≪≫ Functor.leftUnitor F
 
 end OMA.Mo270095
 

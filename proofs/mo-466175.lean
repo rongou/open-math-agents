@@ -8,18 +8,13 @@ private lemma evgen (x : Aˣ) : Units.map (ev (F:=F) x).toMonoidHom (gen (1:ℤ)
   change AddMonoidAlgebra.lift F A ℤ _ (AddMonoidAlgebra.of F ℤ _) = _
   rw [AddMonoidAlgebra.lift_of]; simp
 private lemma lex {f g : L F →ₐ[F] A} (h : f (gen (F:=F) (1:ℤ) : L F) = g (gen (F:=F) (1:ℤ) : L F)) : f = g := by
-  apply (AddMonoidAlgebra.lift F A ℤ).symm.injective
-  apply MonoidHom.ext_mint
-  exact h
+  exact (AddMonoidAlgebra.lift F A ℤ).symm.injective (MonoidHom.ext_mint h)
 private lemma post (f : A →ₐ[F] B) (x : Aˣ) : f.comp (ev x) = ev (Units.map f.toMonoidHom x) := by
-  apply lex
-  exact (congrArg (fun z : Aˣ => f (z : A)) (evgen (F:=F) x)).trans (congrArg Units.val (evgen (F:=F) (Units.map f.toMonoidHom x))).symm
+  exact lex ((congrArg (fun z : Aˣ => f (z : A)) (evgen x)).trans (congrArg Units.val (evgen (Units.map f.toMonoidHom x))).symm)
 private noncomputable def subst (x y : Aˣ) : D F →ₐ[F] A := AddMonoidAlgebra.lift F A (ℤ × ℤ)
   { toFun := fun n => ((x ^ n.toAdd.1 * y ^ n.toAdd.2 : Aˣ) : A), map_one' := by simp, map_mul' := by intros; simp [zpow_add]; ring }
 private lemma subgen (x y : Aˣ) (m : ℤ × ℤ) : Units.map (subst (F:=F) x y).toMonoidHom (gen m) = x^m.1*y^m.2 := by
-  apply Units.ext
-  change AddMonoidAlgebra.lift F A _ _ (AddMonoidAlgebra.of F _ _) = _
-  rw [AddMonoidAlgebra.lift_of]; rfl
+  apply Units.ext; simp [subst, gen]
 private lemma cext {G : Points F} {c d : Cochar G} (h : c.hom = d.hom) : c = d := by cases c; cases d; congr
 end OMA.S_mo_466175
 open OMA.S_mo_466175 in
@@ -40,10 +35,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_466175.main := by
     simpa only [one_mul] using (build _ p.property A 1 1).symm
   · intro A B _ _ _ _ f x
     exact (G.comp (ev x) f p.val).trans (by rw [post]; rfl)
-  · intro c; apply cext; funext A _ _; apply MonoidHom.ext; intro x
+  · intro c; apply cext; funext A _ _; ext x
     change G.map (ev x) (c.hom _ t) = c.hom _ x
     rw [c.nat, evgen]
   · intro p; apply Subtype.ext
     change G.map (ev t) p.val = p.val
-    have ht : ev t = AlgHom.id F (L F) := lex (congrArg Units.val (evgen (F:=F) t))
+    have ht : ev t = AlgHom.id F (L F) := lex (congrArg Units.val (evgen t))
     rw [ht, G.ident]
+

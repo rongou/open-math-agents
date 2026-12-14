@@ -331,11 +331,10 @@ structure Known (P : Finset ℕ) (yes no : List ℕ) : Prop where
   has : ∀ p∈yes,p∈P
   lacks : ∀ p∈no,p∉P
 
-set_option maxRecDepth 3000 in
 theorem buildRules {a e : ℕ} {P : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2)
     (no257 : 257∉P) (h5 : 5∈P)
     (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : Rules P := by
-  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by decide)
+  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by norm_num)
   obtain ⟨ch,_,u,_,_,sq,_,_⟩ := facts pr hK bal
   refine ⟨fun p hp => (pr p hp).1,no257,
     fun {p c} hp hc h2 h257 hd => ch c hc h2 (by simpa using h257) p hp hd,
@@ -416,7 +415,6 @@ private def rootDiv : ℕ → ℕ → ℕ
   | 18,0 => 3
   | _, _ => 1
 
-set_option maxRecDepth 3000 in
 private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<262144)
     (leaf : ∀ c, c.Prime → c≠2 → c∣ q+1 → c∈({257}:Finset ℕ)) : q∈smallRoots := by
   obtain ⟨k,j,h⟩ := two_pow_mul_pow_of_odd_primes_eq (M:=q+1) (z:=257) (by omega)
@@ -448,7 +446,6 @@ private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<2621
   · have := leaf 3 (by decide) (by decide) th
     norm_num at this
 
-set_option maxRecDepth 3000 in
 theorem cap {a e : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha : 32≤ a) (he : 32≤ e)
     (balance : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p))
     (w : ℕ→ℚ) (bounds : ∀p∈P,A p≤ w p ∧ w p≤ B p)
@@ -457,7 +454,7 @@ theorem cap {a e : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha
     (keep : ∀p∈P,p∈smallRoots→p∈R) (ones : ∀p∈R,1≤ w p) :
     (2:ℚ)≤ (4294967297/4294967296)^2*(∏p∈R,w p)*(262144/262129) := by
   classical
-  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by decide)
+  have hK : ∀ c : ℕ, c.Prime → c ∣ 257^e → c∈({257}:Finset ℕ) := prime_dvd_prime_pow (by norm_num)
   obtain ⟨L,sub,leaf,ineq⟩ := master_gen pr hK (by positivity) balance w bounds steps
   let U := L.filter (fun p => p<262144)
   let V := L.filter (fun p => ¬p<262144)
@@ -479,7 +476,7 @@ theorem cap {a e : ℕ} {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (ha
              (fun p hp => by have := (Finset.mem_filter.mp hp).2; omega) (fun p hp => by
                by_cases h : ∃k,p+1=2^k
                · exact Or.inl h
-               · exact Or.inr (zleaf_form (by decide : Nat.Prime 257) (by decide)
+               · exact Or.inr (zleaf_form (by norm_num : Nat.Prime 257) (by decide)
                    (pr p (vp p hp)).1 (pr p (vp p hp)).2 (leaf p (Finset.mem_filter.mp hp).1) h))
            norm_num at h ⊢
            exact h
@@ -510,37 +507,6 @@ end OMA.Weight257Strong
 namespace OMA.Weight257ProofTable
 open Finset OMA.Weight257Strong
 
-abbrev PrimeEdge (c p : ℕ) := c.Prime ∧ c≠2 ∧ c≠257 ∧ c∣ p+1
-
-theorem threeOut {P : Finset ℕ} (r : Rules P) {p : ℕ}
-    (h : 3∣ p+1 ∧ p≠5) : p∉P :=
-  fun hp => h.2 (r.three hp h.1)
-
-theorem childOut {P : Finset ℕ} (r : Rules P) {p c : ℕ}
-    (e : PrimeEdge c p) (absent : c∉P) : p∉P :=
-  fun hp => absent (r.child hp e.1 e.2.1 e.2.2.1 e.2.2.2)
-
-theorem squareOut {P : Finset ℕ} (r : Rules P) {p c : ℕ}
-    (h : c.Prime ∧ c≠2 ∧ c≠257 ∧ c*c∣ p+1) : p∉P :=
-  fun hp => r.square hp h.1 h.2.1 h.2.2.1 h.2.2.2
-
-theorem sameOut {P : Finset ℕ} (r : Rules P) {p q c : ℕ} (known : q∈P)
-    (h : PrimeEdge c p ∧ c∣ q+1 ∧ p≠q) : p∉P :=
-  fun hp => h.2.2 (r.same hp known h.1.1 h.1.2.1 h.1.2.2.1 h.1.2.2.2 h.2.1)
-
-theorem heavyOut {P : Finset ℕ} {yes no : List ℕ} (h : Known P yes no)
-    (p : ℕ) (small : List ℕ)
-    (contains : small.all (fun q => decide (q=p ∨ q∈yes))=true)
-    (heavy : 2 ≤ ∏q∈small.toFinset,A q) : p∉P := by
-  intro hp
-  apply (not_le_of_gt (h.r.light _ ?_)) heavy
-  intro q hq
-  have mem : q∈small := by simpa using hq
-  have entry := of_decide_eq_true (List.all_eq_true.mp contains q mem)
-  obtain eq|eq := entry
-  · exact eq ▸ hp
-  · exact h.has q eq
-
 theorem farWeight {P : Finset ℕ} (r : Rules P) {t : List (ℕ × ℚ)}
     (rows : t.all (fun x => decide (A x.1≤ x.2 ∧ x.2≤ B x.1))=true)
     {p q c : ℕ} (hp : p∈P) (two : 2≤ q) (far : q≤ p) (cap : A c*B q≤ W t c) :
@@ -568,6 +534,105 @@ def hintAt (special : List ℕ) (j : ℕ) : ℕ :=
   | 4 => 3
   | _ => special[j/6]?.getD 1
 
+
+inductive B10Bad where
+  | heavy (p : ℕ) (S : List ℕ)
+  | same (p q c : ℕ)
+  | child (p c : ℕ)
+  | lacks (p : ℕ)
+  | three (p : ℕ)
+  | sq (p c : ℕ)
+
+def b10BadOK (yes no acc : List ℕ) : B10Bad → Bool
+  | .heavy p S => S.all (fun q => decide (q = p ∨ q ∈ yes)) && decide (2 ≤ ∏ q ∈ S.toFinset, A q)
+  | .same p q c => decide (q ∈ yes ∧ c.Prime ∧ c ≠ 2 ∧ c ≠ 257 ∧ c ∣ p + 1 ∧ c ∣ q + 1 ∧ p ≠ q)
+  | .child p c => decide (c ∈ acc ∧ c.Prime ∧ c ≠ 2 ∧ c ≠ 257 ∧ c ∣ p + 1)
+  | .lacks p => decide (p ∈ no)
+  | .three p => decide (3 ∣ p + 1 ∧ p ≠ 5)
+  | .sq p c => decide (c.Prime ∧ c ≠ 2 ∧ c ≠ 257 ∧ c * c ∣ p + 1)
+
+def B10Bad.p : B10Bad → ℕ
+  | .heavy p _ | .same p _ _ | .child p _ | .lacks p | .three p | .sq p _ => p
+
+def b10BadsOK (yes no : List ℕ) : List ℕ → List B10Bad → Bool
+  | _, [] => true
+  | acc, b :: bs => b10BadOK yes no acc b && b10BadsOK yes no (b.p :: acc) bs
+
+theorem b10Bads_sound {P : Finset ℕ} {yes no : List ℕ} (h : Known P yes no)
+    {bs : List B10Bad} {acc : List ℕ} (hacc : ∀ q ∈ acc, q ∉ P)
+    (ok : b10BadsOK yes no acc bs = true) : ∀ q ∈ bs.map B10Bad.p, q ∉ P := by
+  induction bs generalizing acc with
+  | nil => simp
+  | cons b bs ih =>
+    simp only [b10BadsOK, Bool.and_eq_true] at ok
+    have hb : b.p ∉ P := by
+      cases b with
+      | heavy p S =>
+        intro hp
+        simp only [b10BadOK, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
+        have sub : S.toFinset ⊆ P := fun q hq => by
+          rcases ok.1.1 q (List.mem_toFinset.mp hq) with rfl | hq'
+          · exact hp
+          · exact h.has q hq'
+        exact (not_le_of_gt (h.r.light _ sub)) ok.1.2
+      | same p q c =>
+        intro hp
+        obtain ⟨qy, pc, c2, cz, dp, dq, ne⟩ := of_decide_eq_true ok.1
+        exact ne (h.r.same hp (h.has q qy) pc c2 cz dp dq)
+      | child p c =>
+        intro hp
+        obtain ⟨ca, pc, c2, cz, dp⟩ := of_decide_eq_true ok.1
+        exact hacc c ca (h.r.child hp pc c2 cz dp)
+      | lacks p => exact h.lacks p (of_decide_eq_true ok.1)
+      | three p =>
+        intro hp
+        obtain ⟨d3, n5⟩ := of_decide_eq_true ok.1
+        exact n5 (h.r.three hp d3)
+      | sq p c =>
+        intro hp
+        obtain ⟨pc, c2, cz, dv⟩ := of_decide_eq_true ok.1
+        exact h.r.square hp pc c2 cz dv
+    intro q hq
+    rcases List.mem_cons.mp hq with rfl | hq'
+    · exact hb
+    · exact ih (fun x hx => by rcases List.mem_cons.mp hx with rfl | hx' <;> [exact hb; exact hacc x hx']) ok.2 q hq'
+
+inductive B10Step where
+  | same (c q : ℕ)
+  | win (c K : ℕ) (sp xs : List ℕ)
+
+def B10Step.c : B10Step → ℕ
+  | .same c _ | .win c _ _ _ => c
+
+def b10StepOK (yes : List ℕ) (tbl : List (ℕ × ℚ)) (badPs : List ℕ) : B10Step → Bool
+  | .same c q => decide (q ∈ yes ∧ c.Prime ∧ c ≠ 2 ∧ c ≠ 257 ∧ c ∣ q + 1 ∧ A c * W tbl q ≤ W tbl c)
+  | .win c K sp xs =>
+    decide (0 < c ∧ 2 ≤ c * K - 1 ∧ A c * B (c * K - 1) ≤ W tbl c) &&
+      (List.range K).all (fun j => decide (optionOK c j (hintAt sp j) xs)) &&
+      xs.all (fun p => decide (p ∈ badPs ∨ A c * W tbl p ≤ W tbl c))
+
+theorem b10Step_sound {P : Finset ℕ} {yes no : List ℕ} (h : Known P yes no)
+    {tbl : List (ℕ × ℚ)} (rows : tbl.all (fun x => decide (A x.1 ≤ x.2 ∧ x.2 ≤ B x.1)) = true)
+    {badPs : List ℕ} (hb : ∀ q ∈ badPs, q ∉ P)
+    {st : B10Step} (ok : b10StepOK yes tbl badPs st = true)
+    {p : ℕ} (hp : p ∈ P) (edge : st.c ∣ p + 1)
+    (least : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({257} : Finset ℕ) → d ∣ p + 1 → st.c ≤ d) :
+    A st.c * W tbl p ≤ W tbl st.c := by
+  cases st with
+  | same c q =>
+    obtain ⟨qy, pc, c2, cz, dq, le⟩ := of_decide_eq_true ok
+    exact (h.r.same hp (h.has q qy) pc c2 cz edge dq) ▸ le
+  | win c K sp xs =>
+    simp only [b10StepOK, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
+    obtain ⟨⟨⟨cpos, two, cap⟩, tab⟩, xok⟩ := ok
+    by_cases far : c * K ≤ p + 1
+    · exact farWeight h.r rows hp two (Nat.sub_le_of_le_add far) cap
+    · have small := windowHint h.r xs (hintAt sp) hp edge least (Nat.lt_of_not_ge far) cpos
+        (List.all_eq_true.mpr fun j hj => decide_eq_true (tab j hj))
+      rcases xok p small with bad | good
+      · exact (hb p bad hp).elim
+      · exact good
+
 end OMA.Weight257ProofTable
 
 namespace OMA.Weight257Bands
@@ -590,7 +655,6 @@ namespace OMA.Weight257SmallCases
 open Finset Weight257Bands
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H1_R1_H1_R1 (dyadic_index)
 
-set_option maxRecDepth 4096 in
 theorem child {X : Finset ℕ} {s i j q r : ℕ}
     (hx : ∀p∈X,p.Prime) (bx : s*(∏p∈X,(p+1))=2^i*257^j*(∏p∈X,p))
     (hq : q∈X) (pr : r.Prime) (r2 : r≠2) (r257 : r≠257) (edge : r∣ q+1) : r∈X := by
@@ -600,7 +664,7 @@ theorem child {X : Finset ℕ} {s i j q r : ℕ}
   rcases pr.dvd_mul.mp all with const|member
   · rcases pr.dvd_mul.mp const with t|u
     · exact (r2 ((Nat.prime_dvd_prime_iff_eq pr Nat.prime_two).mp (pr.dvd_of_dvd_pow t))).elim
-    · exact (r257 ((Nat.prime_dvd_prime_iff_eq pr (by decide : Nat.Prime 257)).mp
+    · exact (r257 ((Nat.prime_dvd_prime_iff_eq pr (by norm_num : Nat.Prime 257)).mp
         (pr.dvd_of_dvd_pow u))).elim
   · obtain ⟨p,hp,hdiv⟩ := pr.prime.exists_mem_finset_dvd member
     exact ((Nat.prime_dvd_prime_iff_eq pr (hx p hp)).mp hdiv) ▸ hp
@@ -707,428 +771,27 @@ section
 open Finset OMA.Weight257Strong OMA.Weight257ProofTable
 
 namespace OMA.Weight257Branch10
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
 private abbrev H (P : Finset ℕ) := Known P [3,5,7,19,31,223,607] [3967,4111]
+private def tbl : List (ℕ×ℚ) := [(3,(1687094079/1000000000)),(5,(1581650699/1250000000)),(7,(11479910497/10000000000)),(19,(10544337993/10000000000)),(31,(10322935753/10000000000)),(223,(2511230421/2500000000)),(607,(10017121093/10000000000)),(8191,(10001909689/10000000000)),(16381,(625043047/625000000)),(16447,(10000686303/10000000000)),(19423,(2500161391/2500000000)),(37633,(1000034401/1000000000))]
+private def bads : List B10Bad := [.heavy 61 [3,5,7,19,31,61],.heavy 991 [3,5,7,19,31,223,607,991],.same 37 607 19,.child 2293 37,.lacks 3967,.three 17,.child 67 17,.child 4153 67,.three 47,.child 5827 47,.three 53,.child 6571 53,.sq 7687 31,.heavy 127 [3,5,7,19,31,127],.child 7873 127,.three 71,.child 8803 71,.same 79 19 5,.child 157 79,.child 9733 157,.three 11,.child 43 11,.child 10663 43,.three 107,.child 13267 107,.three 113,.child 14011 113,.same 229 19 5,.child 14197 229,.three 137,.child 16987 137,.three 83,.child 331 83,.child 20521 331,.three 167,.child 20707 167,.child 23311 47,.same 379 19 5,.child 23497 379,.same 409 19 5,.child 25357 409,.same 109 19 5,.child 27031 109,.sq 499 5,.child 30937 499,.three 251,.child 31123 251,.three 263,.child 32611 263,.same 139 19 5,.child 34471 139,.three 281,.child 34843 281,.child 571 11,.child 35401 571,.same 151 607 19,.child 37447 151,.same 619 19 5,.child 38377 619,.three 41,.child 163 41,.child 40423 163,.three 173,.child 691 173,.child 42841 691,.same 181 223 7,.child 44887 181,.same 739 19 5,.child 45817 739,.child 757 379,.child 46933 757,.three 383,.child 47491 383,.three 461,.child 57163 461,.heavy 1783 [3,5,7,19,31,223,607,1783],.child 313 157,.child 139597 313,.sq 337 13,.child 150301 337,.sq 349 5,.child 155653 349,.child 373 11,.child 166357 373,.child 457 229,.child 203821 457,.child 487 61,.child 217201 487,.child 222553 499,.three 269,.child 239947 269,.heavy 1213 [3,5,7,19,31,223,607,1213],.lacks 4111]
+private def steps : List B10Step := [.same 3 5,.same 5 19,.same 7 223,.same 19 607,.win 31 1876 [1,13,7,5,5,1,11,29,5,5,17,7,1,37,5,23,7,11,7,5,19,1,1,5,5,7,59,13,11,5,7,1,7,5,5,1,29,53,5,5,13,1,1,5,5,17,7,1,89,5,11,7,1,7,5,41,13,1,19,5,7,11,11,5,5,29,13,7,71,5,103,1,11,23,5,1,1,19,17,5,67,7,13,11,5,59,7,37,7,5,53,1,13,5,5,7,19,43,5,5,7,47,7,5,5,11,11,7,5,5,1,1,17,107,5,19,7,139,13,5,19,7,61,7,5,1,1,11,5,5,7,13,151,5,5,7,1,7,11,5,43,97,23,53,5,1,17,67,47,5,11,7,29,19,5,167,7,13,7,5,11,37,109,17,5,7,1,1,131,5,13,11,7,103,5,1,23,7,41,5,17,29,11,13,5,1,7,1,23,5,1,19,83,7,5,47,13,17,37,5,7,1,1,59,5,181,1,7,5,5,19,23,73,5,5,11,11,1,5,5,107,7,13,5,5,13,11,11,7,5,1,17,79,5,5,7,113,11,97,5,7,1,7,5,5,23,1,179,11,5,101,13,1,5,5,1,7,23,5,5,41,13,59,7,5,17,17,19,29,5,7,109,37,5,5,83,103,7,5,5,23,11,17,151,5,73,19,13,5,5,13,7,11,5,5,163,7,29,7,5,13,41,53,11,5,7,227,1,5,5,197,79,7] [61,991,2293,3967,4153,5827,6571,7687,7873,8803,9733,10663,13267,14011,14197,16987,20521,20707,23311,23497,25357,27031,30937,31123,32611,34471,34843,35401,37447,37633,38377,40423,42841,44887,45817,46933,47491,57163],.win 223 1146 [5,1,7,7,11,5,37,11,5,7,5,59,29,5,127,5,13,7,19,29,5,17,67,5,7,5,11,41,167,13,5,7,97,103,71,5,173,11,7,59,5,29,13,37,23,5,47,71,11,149,5,7,7,5,139,5,19,41,5,7,5,137,11,101,193,5,7,23,13,13,5,107,17,7,271,5,109,29,163,179,5,11,13,43,53,5,7,7,5,17,5,137,11,47,7,5,61,31,41,29,5,7,269,11,1,5,17,13,7,241,5,181,1,19,11,5,1,37,5,179,5,7,7,17,1,5,43,191,29,7,5,197,19,13,13,5,7,53,5,41,5,127,157,7,113,5,13,11,5,7,5,19,1,193,37,5,7,7,11,13,5,11,1,83,7,5,1,73,79,11,5,7,13,5,17,5,71,7,7,1,5,331,23,5,7,5,29,47,59,19,5] [1783,139597,150301,155653,166357,203821,217201,222553,239947],.win 607 52 [1,5,29,61,43,1,5,17,11] [1213,19423],.win 8191 4 [1] [16381],.win 16381 16 [181,7,13] [],.win 16447 16 [7,5,7] [],.win 19423 8 [5] [],.win 37633 7 [5] []]
+private theorem rows : tbl.all (fun x => decide (A x.1 ≤ x.2 ∧ x.2 ≤ B x.1)) = true := by decide +kernel
+private theorem hbads : b10BadsOK [3,5,7,19,31,223,607] [3967,4111] [] bads = true := by decide +kernel
+private theorem hsteps : steps.all (b10StepOK [3,5,7,19,31,223,607] tbl (bads.map B10Bad.p)) = true := by decide +kernel
+private theorem hcov : tbl.all (fun x => decide (x.1 ∈ steps.map B10Step.c)) = true := by decide +kernel
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private def tbl : List (ℕ×ℚ) := [(3,(1687094079/1000000000)),
-  (5,(1581650699/1250000000)),
-  (7,(11479910497/10000000000)),
-  (19,(10544337993/10000000000)),
-  (31,(10322935753/10000000000)),
-  (223,(2511230421/2500000000)),
-  (607,(10017121093/10000000000)),
-  (8191,(10001909689/10000000000)),
-  (16381,(625043047/625000000)),
-  (16447,(10000686303/10000000000)),
-  (19423,(2500161391/2500000000)),
-  (37633,(1000034401/1000000000))]
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem rows : tbl.all (fun x => decide (A x.1≤ x.2 ∧ x.2≤ B x.1))=true := by decide +kernel
-
-set_option maxRecDepth 20000 in
-private theorem bad61 {P} (h : H P) : 61∉P := heavyOut h 61 [3,5,7,19,31,61] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad991 {P} (h : H P) : 991∉P := heavyOut h 991 [3,5,7,19,31,223,607,991] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad37 {P} (h : H P) : 37∉P := sameOut h.r (c:=19) (h.has 607 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad2293 {P} (h : H P) : 2293∉P := childOut h.r (c:=37) (by decide) (bad37 h)
-set_option maxRecDepth 20000 in
-private theorem bad3967 {P} (h : H P) : 3967∉P := by
-  exact h.lacks 3967 (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad17 {P} (h : H P) : 17∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad67 {P} (h : H P) : 67∉P := childOut h.r (c:=17) (by decide) (bad17 h)
-set_option maxRecDepth 20000 in
-private theorem bad4153 {P} (h : H P) : 4153∉P := childOut h.r (c:=67) (by decide) (bad67 h)
-set_option maxRecDepth 20000 in
-private theorem bad47 {P} (h : H P) : 47∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad5827 {P} (h : H P) : 5827∉P := childOut h.r (c:=47) (by decide) (bad47 h)
-set_option maxRecDepth 20000 in
-private theorem bad53 {P} (h : H P) : 53∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad6571 {P} (h : H P) : 6571∉P := childOut h.r (c:=53) (by decide) (bad53 h)
-set_option maxRecDepth 20000 in
-private theorem bad7687 {P} (h : H P) : 7687∉P := squareOut h.r (c:=31) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad127 {P} (h : H P) : 127∉P := heavyOut h 127 [3,5,7,19,31,127] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad7873 {P} (h : H P) : 7873∉P := childOut h.r (c:=127) (by decide) (bad127 h)
-set_option maxRecDepth 20000 in
-private theorem bad71 {P} (h : H P) : 71∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad8803 {P} (h : H P) : 8803∉P := childOut h.r (c:=71) (by decide) (bad71 h)
-set_option maxRecDepth 20000 in
-private theorem bad79 {P} (h : H P) : 79∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad157 {P} (h : H P) : 157∉P := childOut h.r (c:=79) (by decide) (bad79 h)
-set_option maxRecDepth 20000 in
-private theorem bad9733 {P} (h : H P) : 9733∉P := childOut h.r (c:=157) (by decide) (bad157 h)
-set_option maxRecDepth 20000 in
-private theorem bad11 {P} (h : H P) : 11∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad43 {P} (h : H P) : 43∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad10663 {P} (h : H P) : 10663∉P := childOut h.r (c:=43) (by decide) (bad43 h)
-set_option maxRecDepth 20000 in
-private theorem bad107 {P} (h : H P) : 107∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad13267 {P} (h : H P) : 13267∉P := childOut h.r (c:=107) (by decide) (bad107 h)
-set_option maxRecDepth 20000 in
-private theorem bad113 {P} (h : H P) : 113∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad14011 {P} (h : H P) : 14011∉P := childOut h.r (c:=113) (by decide) (bad113 h)
-set_option maxRecDepth 20000 in
-private theorem bad229 {P} (h : H P) : 229∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad14197 {P} (h : H P) : 14197∉P := childOut h.r (c:=229) (by decide) (bad229 h)
-set_option maxRecDepth 20000 in
-private theorem bad137 {P} (h : H P) : 137∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad16987 {P} (h : H P) : 16987∉P := childOut h.r (c:=137) (by decide) (bad137 h)
-set_option maxRecDepth 20000 in
-private theorem bad83 {P} (h : H P) : 83∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad331 {P} (h : H P) : 331∉P := childOut h.r (c:=83) (by decide) (bad83 h)
-set_option maxRecDepth 20000 in
-private theorem bad20521 {P} (h : H P) : 20521∉P := childOut h.r (c:=331) (by decide) (bad331 h)
-set_option maxRecDepth 20000 in
-private theorem bad167 {P} (h : H P) : 167∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad20707 {P} (h : H P) : 20707∉P := childOut h.r (c:=167) (by decide) (bad167 h)
-set_option maxRecDepth 20000 in
-private theorem bad23311 {P} (h : H P) : 23311∉P := childOut h.r (c:=47) (by decide) (bad47 h)
-set_option maxRecDepth 20000 in
-private theorem bad379 {P} (h : H P) : 379∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad23497 {P} (h : H P) : 23497∉P := childOut h.r (c:=379) (by decide) (bad379 h)
-set_option maxRecDepth 20000 in
-private theorem bad409 {P} (h : H P) : 409∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad25357 {P} (h : H P) : 25357∉P := childOut h.r (c:=409) (by decide) (bad409 h)
-set_option maxRecDepth 20000 in
-private theorem bad109 {P} (h : H P) : 109∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad27031 {P} (h : H P) : 27031∉P := childOut h.r (c:=109) (by decide) (bad109 h)
-set_option maxRecDepth 20000 in
-private theorem bad499 {P} (h : H P) : 499∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad30937 {P} (h : H P) : 30937∉P := childOut h.r (c:=499) (by decide) (bad499 h)
-set_option maxRecDepth 20000 in
-private theorem bad251 {P} (h : H P) : 251∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad31123 {P} (h : H P) : 31123∉P := childOut h.r (c:=251) (by decide) (bad251 h)
-set_option maxRecDepth 20000 in
-private theorem bad263 {P} (h : H P) : 263∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad32611 {P} (h : H P) : 32611∉P := childOut h.r (c:=263) (by decide) (bad263 h)
-set_option maxRecDepth 20000 in
-private theorem bad139 {P} (h : H P) : 139∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad34471 {P} (h : H P) : 34471∉P := childOut h.r (c:=139) (by decide) (bad139 h)
-set_option maxRecDepth 20000 in
-private theorem bad281 {P} (h : H P) : 281∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad34843 {P} (h : H P) : 34843∉P := childOut h.r (c:=281) (by decide) (bad281 h)
-set_option maxRecDepth 20000 in
-private theorem bad571 {P} (h : H P) : 571∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad35401 {P} (h : H P) : 35401∉P := childOut h.r (c:=571) (by decide) (bad571 h)
-set_option maxRecDepth 20000 in
-private theorem bad151 {P} (h : H P) : 151∉P := sameOut h.r (c:=19) (h.has 607 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad37447 {P} (h : H P) : 37447∉P := childOut h.r (c:=151) (by decide) (bad151 h)
-set_option maxRecDepth 20000 in
-private theorem bad619 {P} (h : H P) : 619∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad38377 {P} (h : H P) : 38377∉P := childOut h.r (c:=619) (by decide) (bad619 h)
-set_option maxRecDepth 20000 in
-private theorem bad41 {P} (h : H P) : 41∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad163 {P} (h : H P) : 163∉P := childOut h.r (c:=41) (by decide) (bad41 h)
-set_option maxRecDepth 20000 in
-private theorem bad40423 {P} (h : H P) : 40423∉P := childOut h.r (c:=163) (by decide) (bad163 h)
-set_option maxRecDepth 20000 in
-private theorem bad173 {P} (h : H P) : 173∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad691 {P} (h : H P) : 691∉P := childOut h.r (c:=173) (by decide) (bad173 h)
-set_option maxRecDepth 20000 in
-private theorem bad42841 {P} (h : H P) : 42841∉P := childOut h.r (c:=691) (by decide) (bad691 h)
-set_option maxRecDepth 20000 in
-private theorem bad181 {P} (h : H P) : 181∉P := sameOut h.r (c:=7) (h.has 223 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad44887 {P} (h : H P) : 44887∉P := childOut h.r (c:=181) (by decide) (bad181 h)
-set_option maxRecDepth 20000 in
-private theorem bad739 {P} (h : H P) : 739∉P := sameOut h.r (c:=5) (h.has 19 (by decide)) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad45817 {P} (h : H P) : 45817∉P := childOut h.r (c:=739) (by decide) (bad739 h)
-set_option maxRecDepth 20000 in
-private theorem bad757 {P} (h : H P) : 757∉P := childOut h.r (c:=379) (by decide) (bad379 h)
-set_option maxRecDepth 20000 in
-private theorem bad46933 {P} (h : H P) : 46933∉P := childOut h.r (c:=757) (by decide) (bad757 h)
-set_option maxRecDepth 20000 in
-private theorem bad383 {P} (h : H P) : 383∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad47491 {P} (h : H P) : 47491∉P := childOut h.r (c:=383) (by decide) (bad383 h)
-set_option maxRecDepth 20000 in
-private theorem bad461 {P} (h : H P) : 461∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad57163 {P} (h : H P) : 57163∉P := childOut h.r (c:=461) (by decide) (bad461 h)
-set_option maxRecDepth 20000 in
-private theorem bad1783 {P} (h : H P) : 1783∉P := heavyOut h 1783 [3,5,7,19,31,223,607,1783] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad313 {P} (h : H P) : 313∉P := childOut h.r (c:=157) (by decide) (bad157 h)
-set_option maxRecDepth 20000 in
-private theorem bad139597 {P} (h : H P) : 139597∉P := childOut h.r (c:=313) (by decide) (bad313 h)
-set_option maxRecDepth 20000 in
-private theorem bad337 {P} (h : H P) : 337∉P := squareOut h.r (c:=13) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad150301 {P} (h : H P) : 150301∉P := childOut h.r (c:=337) (by decide) (bad337 h)
-set_option maxRecDepth 20000 in
-private theorem bad349 {P} (h : H P) : 349∉P := squareOut h.r (c:=5) (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad155653 {P} (h : H P) : 155653∉P := childOut h.r (c:=349) (by decide) (bad349 h)
-set_option maxRecDepth 20000 in
-private theorem bad373 {P} (h : H P) : 373∉P := childOut h.r (c:=11) (by decide) (bad11 h)
-set_option maxRecDepth 20000 in
-private theorem bad166357 {P} (h : H P) : 166357∉P := childOut h.r (c:=373) (by decide) (bad373 h)
-set_option maxRecDepth 20000 in
-private theorem bad457 {P} (h : H P) : 457∉P := childOut h.r (c:=229) (by decide) (bad229 h)
-set_option maxRecDepth 20000 in
-private theorem bad203821 {P} (h : H P) : 203821∉P := childOut h.r (c:=457) (by decide) (bad457 h)
-set_option maxRecDepth 20000 in
-private theorem bad487 {P} (h : H P) : 487∉P := childOut h.r (c:=61) (by decide) (bad61 h)
-set_option maxRecDepth 20000 in
-private theorem bad217201 {P} (h : H P) : 217201∉P := childOut h.r (c:=487) (by decide) (bad487 h)
-set_option maxRecDepth 20000 in
-private theorem bad222553 {P} (h : H P) : 222553∉P := childOut h.r (c:=499) (by decide) (bad499 h)
-set_option maxRecDepth 20000 in
-private theorem bad269 {P} (h : H P) : 269∉P := threeOut h.r (by decide)
-set_option maxRecDepth 20000 in
-private theorem bad239947 {P} (h : H P) : 239947∉P := childOut h.r (c:=269) (by decide) (bad269 h)
-set_option maxRecDepth 20000 in
-private theorem bad1213 {P} (h : H P) : 1213∉P := heavyOut h 1213 [3,5,7,19,31,223,607,1213] (by decide) (by decide +kernel)
-set_option maxRecDepth 20000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  exact h.lacks 4111 (by decide)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private abbrev Step (P : Finset ℕ) (c : ℕ) :=
-  ∀ {p : ℕ}, p∈P → c∣ p+1 →
-    (∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→c≤ d) →
-    A c*W tbl p ≤ W tbl c
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step3 {P} (h : H P) : Step P 3 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=3) hp (h.has 5 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step5 {P} (h : H P) : Step P 5 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=5) hp (h.has 19 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P} (h : H P) : Step P 7 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step19 {P} (h : H P) : Step P 19 := by
-  intro p hp edge least
-  have eq := h.r.same (c:=19) hp (h.has 607 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P} (h : H P) : Step P 31 := by
-  intro p hp edge least
-  by_cases far : 31*1876 ≤ p+1
-  · exact farWeight h.r rows hp (q:=58155) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,13,7,5,5,1,11,29,5,5,17,7,1,37,5,23,7,11,7,5,19,1,1,5,5,7,59,13,11,5,7,1,7,5,5,1,29,53,5,5,13,1,1,5,5,17,7,1,89,5,11,7,1,7,5,41,13,1,19,5,7,11,11,5,5,29,13,7,71,5,103,1,11,23,5,1,1,19,17,5,67,7,13,11,5,59,7,37,7,5,53,1,13,5,5,7,19,43,5,5,7,47,7,5,5,11,11,7,5,5,1,1,17,107,5,19,7,139,13,5,19,7,61,7,5,1,1,11,5,5,7,13,151,5,5,7,1,7,11,5,43,97,23,53,5,1,17,67,47,5,11,7,29,19,5,167,7,13,7,5,11,37,109,17,5,7,1,1,131,5,13,11,7,103,5,1,23,7,41,5,17,29,11,13,5,1,7,1,23,5,1,19,83,7,5,47,13,17,37,5,7,1,1,59,5,181,1,7,5,5,19,23,73,5,5,11,11,1,5,5,107,7,13,5,5,13,11,11,7,5,1,17,79,5,5,7,113,11,97,5,7,1,7,5,5,23,1,179,11,5,101,13,1,5,5,1,7,23,5,5,41,13,59,7,5,17,17,19,29,5,7,109,37,5,5,83,103,7,5,5,23,11,17,151,5,73,19,13,5,5,13,7,11,5,5,163,7,29,7,5,13,41,53,11,5,7,227,1,5,5,197,79,7]
-    let candidates : List ℕ := [61,991,2293,3967,4153,5827,6571,7687,7873,8803,9733,10663,13267,14011,14197,16987,20521,20707,23311,23497,25357,27031,30937,31123,32611,34471,34843,35401,37447,37633,38377,40423,42841,44887,45817,46933,47491,57163]
-    have tabulated : (List.range 1876).all (fun j => decide (optionOK 31 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<31*1876) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad61 h) hp).elim
-    · exact ((bad991 h) hp).elim
-    · exact ((bad2293 h) hp).elim
-    · exact ((bad3967 h) hp).elim
-    · exact ((bad4153 h) hp).elim
-    · exact ((bad5827 h) hp).elim
-    · exact ((bad6571 h) hp).elim
-    · exact ((bad7687 h) hp).elim
-    · exact ((bad7873 h) hp).elim
-    · exact ((bad8803 h) hp).elim
-    · exact ((bad9733 h) hp).elim
-    · exact ((bad10663 h) hp).elim
-    · exact ((bad13267 h) hp).elim
-    · exact ((bad14011 h) hp).elim
-    · exact ((bad14197 h) hp).elim
-    · exact ((bad16987 h) hp).elim
-    · exact ((bad20521 h) hp).elim
-    · exact ((bad20707 h) hp).elim
-    · exact ((bad23311 h) hp).elim
-    · exact ((bad23497 h) hp).elim
-    · exact ((bad25357 h) hp).elim
-    · exact ((bad27031 h) hp).elim
-    · exact ((bad30937 h) hp).elim
-    · exact ((bad31123 h) hp).elim
-    · exact ((bad32611 h) hp).elim
-    · exact ((bad34471 h) hp).elim
-    · exact ((bad34843 h) hp).elim
-    · exact ((bad35401 h) hp).elim
-    · exact ((bad37447 h) hp).elim
-    · decide +kernel
-    · exact ((bad38377 h) hp).elim
-    · exact ((bad40423 h) hp).elim
-    · exact ((bad42841 h) hp).elim
-    · exact ((bad44887 h) hp).elim
-    · exact ((bad45817 h) hp).elim
-    · exact ((bad46933 h) hp).elim
-    · exact ((bad47491 h) hp).elim
-    · exact ((bad57163 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P} (h : H P) : Step P 223 := by
-  intro p hp edge least
-  by_cases far : 223*1146 ≤ p+1
-  · exact farWeight h.r rows hp (q:=255557) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5,1,7,7,11,5,37,11,5,7,5,59,29,5,127,5,13,7,19,29,5,17,67,5,7,5,11,41,167,13,5,7,97,103,71,5,173,11,7,59,5,29,13,37,23,5,47,71,11,149,5,7,7,5,139,5,19,41,5,7,5,137,11,101,193,5,7,23,13,13,5,107,17,7,271,5,109,29,163,179,5,11,13,43,53,5,7,7,5,17,5,137,11,47,7,5,61,31,41,29,5,7,269,11,1,5,17,13,7,241,5,181,1,19,11,5,1,37,5,179,5,7,7,17,1,5,43,191,29,7,5,197,19,13,13,5,7,53,5,41,5,127,157,7,113,5,13,11,5,7,5,19,1,193,37,5,7,7,11,13,5,11,1,83,7,5,1,73,79,11,5,7,13,5,17,5,71,7,7,1,5,331,23,5,7,5,29,47,59,19,5]
-    let candidates : List ℕ := [1783,139597,150301,155653,166357,203821,217201,222553,239947]
-    have tabulated : (List.range 1146).all (fun j => decide (optionOK 223 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<223*1146) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad1783 h) hp).elim
-    · exact ((bad139597 h) hp).elim
-    · exact ((bad150301 h) hp).elim
-    · exact ((bad155653 h) hp).elim
-    · exact ((bad166357 h) hp).elim
-    · exact ((bad203821 h) hp).elim
-    · exact ((bad217201 h) hp).elim
-    · exact ((bad222553 h) hp).elim
-    · exact ((bad239947 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step607 {P} (h : H P) : Step P 607 := by
-  intro p hp edge least
-  by_cases far : 607*52 ≤ p+1
-  · exact farWeight h.r rows hp (q:=31563) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1,5,29,61,43,1,5,17,11]
-    let candidates : List ℕ := [1213,19423]
-    have tabulated : (List.range 52).all (fun j => decide (optionOK 607 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<607*52) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl|rfl
-    · exact ((bad1213 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8191 {P} (h : H P) : Step P 8191 := by
-  intro p hp edge least
-  by_cases far : 8191*4 ≤ p+1
-  · exact farWeight h.r rows hp (q:=32763) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [1]
-    let candidates : List ℕ := [16381]
-    have tabulated : (List.range 4).all (fun j => decide (optionOK 8191 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<8191*4) (by decide) tabulated
-    simp only [List.mem_cons,List.not_mem_nil,or_false,candidates] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16381 {P} (h : H P) : Step P 16381 := by
-  intro p hp edge least
-  by_cases far : 16381*16 ≤ p+1
-  · exact farWeight h.r rows hp (q:=262095) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [181,7,13]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 16).all (fun j => decide (optionOK 16381 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16381*16) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P} (h : H P) : Step P 16447 := by
-  intro p hp edge least
-  by_cases far : 16447*16 ≤ p+1
-  · exact farWeight h.r rows hp (q:=263151) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [7,5,7]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 16).all (fun j => decide (optionOK 16447 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<16447*16) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step19423 {P} (h : H P) : Step P 19423 := by
-  intro p hp edge least
-  by_cases far : 19423*8 ≤ p+1
-  · exact farWeight h.r rows hp (q:=155383) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 8).all (fun j => decide (optionOK 19423 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<19423*8) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step37633 {P} (h : H P) : Step P 37633 := by
-  intro p hp edge least
-  by_cases far : 37633*7 ≤ p+1
-  · exact farWeight h.r rows hp (q:=263430) (by decide) (by omega) (by decide +kernel)
-  · let pick := hintAt [5]
-    let candidates : List ℕ := []
-    have tabulated : (List.range 7).all (fun j => decide (optionOK 37633 j (pick j) candidates))=true := by decide +kernel
-    have small := windowHint h.r candidates pick hp edge least (by omega : p+1<37633*7) (by decide) tabulated
-    simp [candidates] at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀p∈P,p.Prime ∧ p≠2)
-    (ha : 32≤ a) (he : 32≤ e)
-    (bal : (2^a+1)*(1+257^e)*(∏p∈P,(p+1))=2^(a+1)*257^e*(∏p∈P,p)) : False := by
-  have final := cap (R:=({3,7,31,8191,16447,131071}:Finset ℕ)) pr ha he bal (W tbl) (fun p hp => W_bounds rows (pr p hp).1.two_le)
-    (fun p hp c hc edge least special => by
-      have key := W_key special
-      change c∈[3,5,7,19,31,223,607,8191,16381,16447,19423,37633] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
-      rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step3 h hp edge least
-      · exact step5 h hp edge least
-      · exact step7 h hp edge least
-      · exact step19 h hp edge least
-      · exact step31 h hp edge least
-      · exact step223 h hp edge least
-      · exact step607 h hp edge least
-      · exact step8191 h hp edge least
-      · exact step16381 h hp edge least
-      · exact step16447 h hp edge least
-      · exact step19423 h hp edge least
-      · exact step37633 h hp edge least)
-    (fun p hp hx => by
-      simp only [smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
-      rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel)
+theorem reject {a e : ℕ} {P : Finset ℕ} (h : H P) (pr : ∀ p ∈ P, p.Prime ∧ p ≠ 2)
+    (ha : 32 ≤ a) (he : 32 ≤ e)
+    (bal : (2 ^ a + 1) * (1 + 257 ^ e) * (∏ p ∈ P, (p + 1)) = 2 ^ (a + 1) * 257 ^ e * (∏ p ∈ P, p)) : False := by
+  have hb := b10Bads_sound h (by simp) hbads
+  have final := cap (R := ({3,7,31,8191,16447,131071} : Finset ℕ)) pr ha he bal (W tbl)
+    (fun p hp => W_bounds rows (pr p hp).1.two_le)
+    (fun p hp c _ edge least special => by
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (W_key special)
+      obtain ⟨st, hst, hsc⟩ := List.mem_map.mp (of_decide_eq_true (List.all_eq_true.mp hcov x hx))
+      rw [← hsc] at edge least ⊢
+      exact b10Step_sound h rows hb (List.all_eq_true.mp hsteps st hst) hp edge least)
+    (fun p hp hx => (by decide +kernel : ∀ q ∈ smallRoots, q ∈ ({3,7,31,8191,16447,131071} : Finset ℕ) ∨ q ∈ bads.map B10Bad.p) p hx |>.resolve_right fun b => hb p b hp)
     (by decide +kernel)
   exact (not_lt_of_ge final) (by decide +kernel)
 end OMA.Weight257Branch10
@@ -1141,22 +804,18 @@ namespace OMA.Weight257Window
 open Finset Weight257Strong
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
 
-set_option maxRecDepth 12000 in
 def mass (S : Finset ℕ) : ℚ := ∏p∈S,A p
 
-set_option maxRecDepth 12000 in
 structure Known (X S O : Finset ℕ) : Prop where
   sub : S⊆X
   openChild : ∀ {p c : ℕ},p∈X\S → c∈S → c∣ p+1 → c∈O
 
-set_option maxRecDepth 12000 in
 structure Model (X : Finset ℕ) (lo hi : ℚ) : Prop where
   rules : Rules X
   odd : ∀p∈X,p≠2
   low : lo ≤ mass X
   high : ∀S⊆X,mass S< hi
 
-set_option maxRecDepth 12000 in
 theorem extend {X S O : Finset ℕ} {p : ℕ} (pr : Rules X) (odd : ∀p∈X,p≠2)
     (h : Known X S O) (hp : p∈X\S) :
     Known X (insert p S) (insert p (O.filter fun d => ¬d∣ p+1)) := by
@@ -1172,7 +831,6 @@ theorem extend {X S O : Finset ℕ} {p : ℕ} (pr : Rules X) (odd : ∀p∈X,p�
     exact fun opposite => qnp (pr.same qx (mem_sdiff.mp hp).1 (pr.prime c cx) (odd c cx)
       (fun e => pr.outside (e ▸ cx)) edge opposite)
 
-set_option maxRecDepth 12000 in
 theorem uniform_cap {X S O : Finset ℕ} {M L : ℕ} (pr : Rules X) (odd : ∀p∈X,p≠2)
     (known : Known X S O) (cut : M≤257^(L+1)) (room : 4*L+7< M)
     (large : ∀p∈X\S,M≤ p) :
@@ -1225,7 +883,7 @@ theorem uniform_cap {X S O : Finset ℕ} {M L : ℕ} (pr : Rules X) (odd : ∀p�
     (fun p hp => by
       by_cases pure : ∃k,p+1=2^k
       · exact Or.inl pure
-      · exact Or.inr (zleaf_form (by decide : Nat.Prime 257) (by decide)
+      · exact Or.inr (zleaf_form (by norm_num : Nat.Prime 257) (by decide)
           (pr.prime p (xmem (ur hp))) (odd p (xmem (ur hp))) ((hg p).2.1 (mem_filter.mp hp).2) pure))
   have Bpos {p : ℕ} (hp : 2≤ p) : 1≤ B p := by
     exact (le_add_of_nonneg_right (by positivity : (0:ℚ)≤1/(p:ℚ))).trans (one_add_le_B hp)
@@ -1254,7 +912,6 @@ namespace OMA.Weight257Window
 open Finset Weight257Strong
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (two_mul_le)
 
-set_option maxRecDepth 10000 in
 theorem first_shape {X S O : Finset ℕ} {p : ℕ} (r : Rules X) (odd : ∀p∈X,p≠2)
     (state : Known X S O) (hp : p∈X\S) (first : ∀q∈X\S,p≤ q) :
     ∃ T⊆O, ∃k l : ℕ, 1≤ k ∧ p+1=2^k*257^l*(∏c∈T,c) := by
@@ -1313,12 +970,10 @@ theorem first_shape {X S O : Finset ℕ} {p : ℕ} (r : Rules X) (odd : ∀p∈X
     _ = _ := by dsimp only [J]; rw [prod_insert a2,prod_insert az,reduced,mul_assoc]
 
 /- Subset products up to the supplied bound, pruned before multiplication. -/
-set_option maxRecDepth 10000 in
 def products : List ℕ → ℕ → List ℕ
  | [],_ => [1]
  | c::cs,h => products cs h ++ if c=0 ∨ h< c then [] else (products cs (h/c)).map (c*·)
 
-set_option maxRecDepth 10000 in
 theorem products_cover (O : List ℕ) (T : Finset ℕ) (h : ℕ) (sub : T⊆O.toFinset)
     (positive : ∀c∈T,0< c) (bound : (∏c∈T,c)≤ h) : (∏c∈T,c)∈products O h := by
   induction O generalizing T h with
@@ -1356,17 +1011,14 @@ end OMA.Weight257Window
 namespace OMA.Weight257Window
 open Finset Weight257Strong
 
-set_option maxRecDepth 12000 in
 def doubles (h : ℕ) : ℕ → ℕ → List ℕ
  | 0,_ => []
  | fuel+1,n => if n≤ h then n :: doubles h fuel (2*n) else []
 
-set_option maxRecDepth 12000 in
 def smooth (h kfuel : ℕ) : ℕ → ℕ → List ℕ
  | 0,_ => []
  | zfuel+1,n => if 2*n≤ h then doubles h kfuel (2*n) ++ smooth h kfuel zfuel (257*n) else []
 
-set_option maxRecDepth 12000 in
 theorem doubles_cover {h n k fuel : ℕ} (steps : k< fuel) (bound : n*2^k≤ h) :
     n*2^k∈doubles h fuel n := by
   induction fuel generalizing n k with
@@ -1381,7 +1033,6 @@ theorem doubles_cover {h n k fuel : ℕ} (steps : k< fuel) (bound : n*2^k≤ h) 
       rw [eq] at bound ⊢
       exact List.mem_cons_of_mem _ (ih (by omega) bound)
 
-set_option maxRecDepth 12000 in
 theorem smooth_cover {h n l k zfuel kfuel : ℕ} (zs : l< zfuel) (ks : k< kfuel)
     (bound : n*257^l*2^(k+1)≤ h) : n*257^l*2^(k+1)∈smooth h kfuel zfuel n := by
   induction zfuel generalizing n l with
@@ -1400,11 +1051,9 @@ theorem smooth_cover {h n l k zfuel kfuel : ℕ} (zs : l< zfuel) (ks : k< kfuel)
       rw [eq] at bound ⊢
       exact List.mem_append_right _ (ih (by omega) bound)
 
-set_option maxRecDepth 12000 in
 def catalog (O : List ℕ) (m h : ℕ) : List ℕ :=
   (products O (h/2)).flatMap fun d => ((smooth h 48 8 d).filter (fun n => m< n)).map (·-1)
 
-set_option maxRecDepth 12000 in
 theorem catalog_cover {X S : Finset ℕ} {O : List ℕ} {p m h : ℕ}
     (r : Rules X) (odd : ∀p∈X,p≠2) (state : Known X S O.toFinset)
     (hp : p∈X\S) (first : ∀q∈X\S,p≤ q) (lower : m≤ p) (upper : p< h)
@@ -1454,35 +1103,43 @@ theorem catalog_cover {X S : Finset ℕ} {O : List ℕ} {p m h : ℕ}
   refine ⟨p+1,List.mem_filter.mpr ⟨?_,by simpa using lower⟩,by omega⟩
   exact form ▸ smooth_cover enough257 enough2 bound
 
-set_option maxRecDepth 12000 in
-def Valid (opts : List ℕ) (q w : ℕ) : Prop := q∈opts ∨ q≤1 ∨
-  (q≠5 ∧ 3∣ q+1) ∨ (1< w ∧ w< q ∧ w∣ q)
-set_option maxRecDepth 12000 in
-instance (opts q w) : Decidable (Valid opts q w) := by unfold Valid; infer_instance
+def hasFactor (W1 W2 : ℕ) (fb : List ℕ) (q : ℕ) : Bool :=
+  let g1 := Nat.gcd q W1
+  if 1 < g1 && g1 < q then true
+  else
+    let g2 := Nat.gcd q W2
+    if 1 < g2 && g2 < q then true
+    else fb.any fun w => 1 < w && w < q && q % w == 0
 
-set_option maxRecDepth 12000 in
-def rows (opts : List ℕ) : List ℕ → List ℕ → Bool
- | [],_ => true
- | _::_,[] => false
- | q::qs,w::ws => decide (Valid opts q w) && rows opts qs ws
+theorem hasFactor_not_prime {W1 W2 : ℕ} {fb : List ℕ} {q : ℕ} (hq : q.Prime)
+    (hf : hasFactor W1 W2 fb q = true) : False := by
+  unfold hasFactor at hf
+  dsimp only at hf
+  split at hf
+  · next h =>
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    rcases (Nat.dvd_prime hq).mp (Nat.gcd_dvd_left q W1) with e | e <;> omega
+  · split at hf
+    · next h =>
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+      rcases (Nat.dvd_prime hq).mp (Nat.gcd_dvd_left q W2) with e | e <;> omega
+    · obtain ⟨w, _, hw⟩ := List.any_eq_true.mp hf
+      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hw
+      rcases (Nat.dvd_prime hq).mp (Nat.dvd_of_mod_eq_zero hw.2) with e | e <;> omega
 
-set_option maxRecDepth 12000 in
-theorem allowed {X : Finset ℕ} (r : Rules X) {p : ℕ} {qs opts ws : List ℕ}
-    (hp : p∈X) (member : p∈qs) (table : rows opts qs ws=true) : p∈opts := by
-  induction qs generalizing ws with
-  | nil => simp at member
-  | cons q qs ih =>
-    cases ws with
-    | nil => simp [rows] at table
-    | cons w ws =>
-      simp only [rows,Bool.and_eq_true,decide_eq_true_eq] at table
-      rcases List.mem_cons.mp member with rfl|later
-      · rcases table.1 with good|low|⟨n5,dv⟩|⟨one,lt,dv⟩
-        · exact good
-        · have := (r.prime p hp).two_le; omega
-        · exact (n5 (r.three hp dv)).elim
-        · rcases (Nat.dvd_prime (r.prime p hp)).mp dv with eq|eq <;> omega
-      · exact ih later table.2
+def okRow (W1 W2 : ℕ) (fb opts : List ℕ) (q : ℕ) : Bool :=
+  decide (q ∈ opts) || decide (q ≤ 1) || (decide (q ≠ 5) && (q + 1) % 3 == 0) || hasFactor W1 W2 fb q
+
+theorem allowed {X : Finset ℕ} (r : Rules X) {W1 W2 p : ℕ} {fb qs opts : List ℕ}
+    (hp : p ∈ X) (member : p ∈ qs) (table : qs.all (okRow W1 W2 fb opts) = true) : p ∈ opts := by
+  have h := List.all_eq_true.mp table p member
+  unfold okRow at h
+  simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
+  rcases h with ((good | low) | ⟨n5, dv⟩) | hf
+  · exact good
+  · have := (r.prime p hp).two_le; omega
+  · exact (n5 (r.three hp (Nat.dvd_of_mod_eq_zero dv))).elim
+  · exact (hasFactor_not_prime (r.prime p hp) hf).elim
 
 end OMA.Weight257Window
 
@@ -1491,86 +1148,108 @@ certificate needs just an interval, tail layer, proper divisors and children. -/
 namespace OMA.Weight257Window
 open Finset Weight257Strong
 
-set_option maxRecDepth 12000 in
 inductive Tree where
-  | step (m h l : ℕ) (witnesses : List ℕ) (children : List (ℕ×Tree))
+  | e
+  | l (h : ℕ)
+  | s (h : ℕ) (cs : List (ℕ × Tree))
+  | lm (m h : ℕ)
+  | sm (m h : ℕ) (cs : List (ℕ × Tree))
 
-set_option maxRecDepth 12000 in
+def decH (m h : ℕ) : ℕ := if h == 0 then m else if h < 64 then 2 ^ h + 1 else h
+def layerOf (h : ℕ) : ℕ := if h ≤ 257 ^ 3 then 2 else if h ≤ 257 ^ 4 then 3 else if h ≤ 257 ^ 5 then 4 else 5
+
+def unpack (f : ℕ) : Tree → ℕ × ℕ × List (ℕ × Tree)
+  | .e => (f, f, [])
+  | .l h => (f, decH f h, [])
+  | .s h cs => (f, decH f h, cs)
+  | .lm m h => (m, decH m h, [])
+  | .sm m h cs => (m, decH m h, cs)
+
 def Bounds (lo hi : ℚ) (S O : List ℕ) (f m h l : ℕ) : Prop :=
-  (m ≤ f ∨ (1 < m ∧ hi ≤ A (m-1)*mass S.toFinset)) ∧ h ≤ 257^(l+1) ∧ 4*l+7 < h ∧
-  h < 2^48 ∧ h < 257^8 ∧ mass S.toFinset*((h:ℚ)/((h:ℚ)-4*(l:ℚ)-7))*(B h)^O.toFinset.card < lo
-set_option maxRecDepth 12000 in
-instance (lo hi S O f m h l) : Decidable (Bounds lo hi S O f m h l) := by unfold Bounds;infer_instance
+  (m ≤ f ∨ (1 < m ∧ hi ≤ A (m - 1) * mass S.toFinset)) ∧ h ≤ 257 ^ (l + 1) ∧ 4 * l + 7 < h ∧
+  h < 2 ^ 48 ∧ h < 257 ^ 8 ∧ mass S.toFinset * ((h : ℚ) / ((h : ℚ) - 4 * (l : ℚ) - 7)) * (B h) ^ O.toFinset.card < lo
+instance (lo hi S O f m h l) : Decidable (Bounds lo hi S O f m h l) := by unfold Bounds; infer_instance
 
-set_option maxRecDepth 12000 in
-def validate (lo hi : ℚ) : ℕ → List ℕ → List ℕ → ℕ → Tree → Bool
- | 0,_,_,_,_ => false
- | fuel+1,S,O,f,.step m h l ws next =>
-   decide (Bounds lo hi S O f m h l) &&
-     (decide (h ≤ m) || rows (next.map Prod.fst) (catalog O m h) ws) &&
-     next.all (fun z => validate lo hi fuel (z.1::S) (z.1::O.filter (fun q => ¬q ∣ z.1+1)) (z.1+1) z.2)
+def nodeOK (lo hi : ℚ) (W1 W2 : ℕ) (fb ps S O : List ℕ) (f m h : ℕ) (cs : List (ℕ × Tree)) : Bool :=
+  decide (Bounds lo hi S O f m h (layerOf h)) &&
+    (decide (h ≤ m) || (catalog O m h).all (okRow W1 W2 fb (cs.map (fun z => ps[z.1]!))))
 
-set_option maxRecDepth 12000 in
+def validate (lo hi : ℚ) (W1 W2 : ℕ) (fb ps : List ℕ) : ℕ → List ℕ → List ℕ → ℕ → Tree → Bool
+  | 0, _, _, _, _ => false
+  | fuel + 1, S, O, f, t =>
+    let u := unpack f t
+    nodeOK lo hi W1 W2 fb ps S O f u.1 u.2.1 u.2.2 &&
+      u.2.2.all (fun z =>
+        let p := ps[z.1]!
+        validate lo hi W1 W2 fb ps fuel (p :: S) (p :: O.filter (fun q => ¬q ∣ p + 1)) (p + 1) z.2)
+
+theorem vb {lo hi : ℚ} {W1 W2 : ℕ} {fb ps : List ℕ} {n : ℕ} {S O : List ℕ} {f : ℕ} {t : Tree}
+    (hs : List.Forall (fun z =>
+      let p := ps[z.1]!
+      validate lo hi W1 W2 fb ps n (p :: S) (p :: O.filter (fun q => ¬q ∣ p + 1)) (p + 1) z.2 = true) (unpack f t).2.2)
+    (h1 : nodeOK lo hi W1 W2 fb ps S O f (unpack f t).1 (unpack f t).2.1 (unpack f t).2.2 = true := by decide +kernel) :
+    validate lo hi W1 W2 fb ps (n + 1) S O f t = true := by
+  simp only [validate, Bool.and_eq_true, List.all_eq_true]
+  exact ⟨h1, fun z hz => List.forall_iff_forall_mem.mp hs z hz⟩
+
 private theorem min_lower {X S : Finset ℕ} {m p : ℕ} {hi : ℚ}
-    (upper : ∀A⊆X,mass A < hi) (sub : S⊆X) (pr : ∀q∈X,q.Prime) (hp : p∈X\S)
-    (pos : 1 < m) (cal : hi ≤ A (m-1)*mass S) : m ≤ p := by
-  obtain ⟨px,ns⟩ := mem_sdiff.mp hp
+    (upper : ∀ A ⊆ X, mass A < hi) (sub : S ⊆ X) (pr : ∀ q ∈ X, q.Prime) (hp : p ∈ X \ S)
+    (pos : 1 < m) (cal : hi ≤ A (m - 1) * mass S) : m ≤ p := by
+  obtain ⟨px, ns⟩ := mem_sdiff.mp hp
   by_contra! smaller
-  have ppos : (0:ℚ) < p := by exact_mod_cast (pr p px).pos
-  have mpos : (0:ℚ) < (m-1:ℕ) := by exact_mod_cast (show 0 < m-1 by omega)
-  have ord : (p:ℚ) ≤ (m-1:ℕ) := by exact_mod_cast (show p ≤ m-1 by omega)
-  have anti : A (m-1) ≤ A p := by
-    have v : (1:ℚ)/(m-1:ℕ) ≤ 1/(p:ℚ) := (div_le_div_iff₀ mpos ppos).mpr (by simpa using ord)
-    unfold A
-    linarith
+  have ppos : (0 : ℚ) < p := by exact_mod_cast (pr p px).pos
+  have mpos : (0 : ℚ) < (m - 1 : ℕ) := by exact_mod_cast (show 0 < m - 1 by omega)
+  have ord : (p : ℚ) ≤ (m - 1 : ℕ) := by exact_mod_cast (show p ≤ m - 1 by omega)
+  have anti : A (m - 1) ≤ A p := by
+    have v : (1 : ℚ) / (m - 1 : ℕ) ≤ 1 / (p : ℚ) := (div_le_div_iff₀ mpos ppos).mpr (by simpa using ord)
+    unfold A; linarith
   have posS : 0 ≤ mass S := prod_nonneg fun p _ => by unfold A; positivity
-  have ru := upper (insert p S) (insert_subset_iff.mpr ⟨px,sub⟩)
-  have eq : mass (insert p S)=A p*mass S := prod_insert ns
+  have ru := upper (insert p S) (insert_subset_iff.mpr ⟨px, sub⟩)
+  have eq : mass (insert p S) = A p * mass S := prod_insert ns
   rw [eq] at ru
   exact (not_le_of_gt ru) (cal.trans (mul_le_mul_of_nonneg_right anti posS))
 
-set_option maxRecDepth 12000 in
-theorem sound {X : Finset ℕ} {lo hi : ℚ} (model : Model X lo hi) (fuel : ℕ)
+theorem sound {X : Finset ℕ} {lo hi : ℚ} (model : Model X lo hi) (W1 W2 : ℕ) (fb ps : List ℕ) (fuel : ℕ)
     (S O : List ℕ) (f : ℕ) (t : Tree) (state : Known X S.toFinset O.toFinset)
-    (after : ∀q∈X\S.toFinset,f ≤ q) (checked : validate lo hi fuel S O f t=true) : False := by
+    (after : ∀ q ∈ X \ S.toFinset, f ≤ q) (checked : validate lo hi W1 W2 fb ps fuel S O f t = true) : False := by
   induction fuel generalizing S O f t with
   | zero => simp [validate] at checked
   | succ n ih =>
-    obtain ⟨m,h,l,ws,children⟩ := t
-    simp only [validate,Bool.and_eq_true,decide_eq_true_eq] at checked
-    obtain ⟨⟨numeric,census⟩,verified⟩ := checked
-    obtain ⟨mBound,cut,room,p2,p257,limit⟩ := numeric
-    have existsNext : ∃q∈X\S.toFinset,q < h := by
+    simp only [validate, nodeOK, Bool.and_eq_true, decide_eq_true_eq] at checked
+    obtain ⟨⟨numeric, census⟩, verified⟩ := checked
+    set u := unpack f t
+    obtain ⟨mBound, cut, room, p2, p257, limit⟩ := numeric
+    have existsNext : ∃ q ∈ X \ S.toFinset, q < u.2.1 := by
       by_contra! large
       exact (not_lt_of_ge model.low) ((uniform_cap model.rules model.odd state cut room large).trans_lt limit)
-    obtain ⟨q,qr,qh⟩ := existsNext
-    let R := X\S.toFinset
-    let p := R.min' ⟨q,qr⟩
-    have pr : p∈R := R.min'_mem _
-    have first (y : ℕ) (hy : y∈R) : p ≤ y := R.min'_le _ hy
-    have ph : p < h := (first q qr).trans_lt qh
-    have pm : m ≤ p := mBound.elim (fun mf => mf.trans (after p pr))
+    obtain ⟨q, qr, qh⟩ := existsNext
+    let R := X \ S.toFinset
+    let p := R.min' ⟨q, qr⟩
+    have pr : p ∈ R := R.min'_mem _
+    have first (y : ℕ) (hy : y ∈ R) : p ≤ y := R.min'_le _ hy
+    have ph : p < u.2.1 := (first q qr).trans_lt qh
+    have pm : u.1 ≤ p := mBound.elim (fun mf => mf.trans (after p pr))
       (fun weight => min_lower model.high state.sub model.rules.prime pr weight.1 weight.2)
-    have ch : h ≤ m ∨ rows (children.map Prod.fst) (catalog O m h) ws=true := by simpa using census
+    have ch : u.2.1 ≤ u.1 ∨ (catalog O u.1 u.2.1).all (okRow W1 W2 fb (u.2.2.map (fun z => ps[z.1]!))) = true := by
+      simpa using census
     have pass := ch.resolve_left (by omega)
     have member := allowed model.rules (mem_sdiff.mp pr).1
       (catalog_cover model.rules model.odd state pr first pm ph p2 p257) pass
-    obtain ⟨⟨v,child⟩,hr,eq⟩ := List.mem_map.mp member
+    obtain ⟨⟨v, child⟩, hr, eq⟩ := List.mem_map.mp member
     dsimp only at eq
-    subst v
-    have level := List.all_eq_true.mp verified (p,child) hr
+    have level := List.all_eq_true.mp verified (v, child) hr
+    dsimp only at level
+    rw [eq] at level
     have nextState := extend model.rules model.odd state pr
-    have sets : (p::O.filter (fun z => ¬z ∣ p+1)).toFinset = insert p (O.toFinset.filter fun z => ¬z ∣ p+1) := by
-      ext x
-      simp
-    apply ih (p::S) (p::O.filter (fun z => ¬z ∣ p+1)) (p+1) child _ _ level
-    · simpa only [sets,List.toFinset_cons] using nextState
+    have sets : (p :: O.filter (fun z => ¬z ∣ p + 1)).toFinset = insert p (O.toFinset.filter fun z => ¬z ∣ p + 1) := by
+      ext x; simp
+    apply ih (p :: S) (p :: O.filter (fun z => ¬z ∣ p + 1)) (p + 1) child _ _ level
+    · simpa only [sets, List.toFinset_cons] using nextState
     · intro y hy
       rw [List.toFinset_cons] at hy
-      obtain ⟨x,ns⟩ := mem_sdiff.mp hy
-      have np : y≠p := fun eq => ns (eq ▸ mem_insert_self _ _)
-      have yR : y∈R := mem_sdiff.mpr ⟨x,fun ys => ns (mem_insert_of_mem ys)⟩
-      have le := first y yR
+      obtain ⟨x, ns⟩ := mem_sdiff.mp hy
+      have np : y ≠ p := fun e => ns (e ▸ mem_insert_self _ _)
+      have le := first y (mem_sdiff.mpr ⟨x, fun ys => ns (mem_insert_of_mem ys)⟩)
       omega
 
 end OMA.Weight257Window
@@ -1582,983 +1261,54 @@ outside its interval, or conflicts with the forced prime 5. -/
 namespace OMA.Weight257Check186
 open Weight257Window
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
 def target : ℚ := (257:ℚ)^186/2^1489
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
 def need : ℚ := target*(2^256/(2^256+1))
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
 private def floorMass : ℚ := 6665628/6455705
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
 private def ceilMass : ℚ := 841662291605/815155520864
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part17 : Tree := (Tree.step 558396211328 4398046511105 5 [3,13367,3,1511,3,3,7,23,3,3,2399,3,3,5,3,5,3,71,3,7,3,3,13,0,3,0,3,0,3,0,3,3,13,421,3] [(1103798157247,(Tree.step 1103798157248 4398046511105 5 [13367,3,1511,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,3,13,0,3,0,3,13,421,3,0] [(1112176324351,(Tree.step 1112176324352 4398046511105 5 [13367,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,13,421,3,0,17] [(2207596314493,(Tree.step 2207596314494 4398046511105 5 [3,3,7,3,2399,3,3,71,3,13,3,17] []))])),(2207596314493,(Tree.step 2207596314494 4398046511105 5 [3,3,7,3,2399,3,3,71,3,13,3,0,13,3] [(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3,3] []))])),(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3,3] []))])),(1112176324351,(Tree.step 1112176324352 4398046511105 5 [13367,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,0,3,3,13,421,3,17] [(2199006445567,(Tree.step 2199006445568 4398046511105 5 [13367,3,3,7,3,2399,3,3,71,3,13,3,17,4421] []))])),(2199006445567,(Tree.step 2199006445568 4398046511105 5 [13367,3,3,7,3,2399,3,3,71,3,13,3,0,13,3,4421] [(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3,3,4421] []))])),(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3,3,3] []))])
+open Tree
+
+private def W1 : ℕ := 7149881192889435
+private def W2 : ℕ := 55780715046386426978294260040138060037114074531265643508401889580912634757389607289709540584333831388137453766938917668007486410670198442251140672659242373405710938696902031212588227469655290854267374091278047826345530159984967915124742146095440955115196543958019
+private def fb : List ℕ := [17]
+private def ps : List ℕ := [16904431,16842751,2147483647,134742007,269484013,8655068671,4226107,2164293631,558396211327,17377755067,1065151889407,1081892659447,32505727,16777183,4095037,260046847,543054877,4311744511,4328587261,8126431,65011447,34620274687,2080366303,260045791,2113567,2233041526237,16252861,16316353,2207596314493,2199006445567,536866807,266287972351,554059169407,17314316287,261061627,130530823,67108351,1103798157247,1112176324351,551903264767,1069312638727,1073733343,528391,137975824351,275951648701,1082142703,261061663,32505793,33554167,524287,1048573,268371374143,1044246583,278044081087,8126401,263167,131071,277029565363,4194271,1043996671,16252801,253951,507901]
+private abbrev V := validate floorMass ceilMass W1 W2 fb ps
+
+private abbrev part2 : Tree := sm 6916635 28 [(1,s 29 [(0,sm 38387476 30 [(36,sm 89695044 32 [(3,sm 268290896 33 [(4,sm 60597642329 41 [(57,s 42 [(53,s 42 [(8,s 43 [(37,s 43 [(28,l 43)]),(29,l 43)]),(37,s 42 [(28,l 43)]),(29,l 42)]),(8,s 42 [(37,s 42 [(38,s 42 [(28,l 42)]),(28,s 42 [(25,l 42)]),(25,l 42)]),(38,s 42 [(29,l 42)]),(29,s 42 [(25,l 42)]),(25,l 42)]),(37,s 42 [(38,s 42 [(28,l 42)]),(28,s 42 [(25,l 42)]),(25,l 42)]),(38,s 42 [(29,l 42)]),(29,s 42 [(25,l 42)]),(25,l 42)]),(53,s 42 [(8,s 42 [(37,s 42 [(28,l 42)]),(29,l 42)]),(37,s 42 [(28,l 42)]),(29,l 42)]),(8,s 42 [(37,s 42 [(38,s 42 [(28,l 42)]),(28,s 42 [(25,l 42)]),(25,l 42)]),(38,s 42 [(29,l 42)]),(29,s 42 [(25,l 42)]),(25,l 42)]),(37,s 42 [(38,s 42 [(28,l 42)]),(28,s 42 [(25,l 42)]),(25,l 42)]),(38,s 42 [(29,l 42)]),(29,e)]),(30,s 34 [(2,s 35 [(7,s 36 [(17,s 36 [(18,s 37 [(5,l 37),(9,l 37),(21,l 37)]),(5,l 36),(9,l 36),(21,l 36)]),(18,s 36 [(5,l 36),(9,l 36),(21,l 36)]),(5,l 36),(9,l 36),(21,l 36)]),(17,s 35 [(5,l 35),(9,l 35)]),(5,l 35),(9,l 35)]),(7,s 35 [(17,s 35 [(18,s 36 [(5,l 36),(9,l 36),(21,l 36)]),(5,l 35),(9,l 35)]),(18,s 35 [(5,l 35),(9,l 35)]),(5,l 35),(9,l 35)]),(17,s 35 [(5,l 35),(9,l 35)]),(5,l 35)]),(2,s 34 [(7,s 34 [(17,s 34 [(18,s 34 [(5,l 34)]),(5,l 34)]),(18,s 34 [(5,l 34)]),(5,l 34)]),(17,s 34 [(5,l 34)]),(5,l 34)]),(7,s 34 [(17,s 34 [(18,s 34 [(5,l 34)]),(5,l 34)]),(18,s 34 [(5,l 34)]),(5,l 34)]),(17,s 34 [(5,l 34)])]),(30,s 32 [(2,s 32 [(7,l 32)]),(7,l 32)]),(2,s 32 [(7,l 32)]),(7,l 32)]),(3,s 31 [(4,s 31 [(2,e)]),(2,e)])]),(36,s 29 [(3,s 29 [(4,s 29 [(30,e)]),(30,e)]),(30,e)]),(3,s 29 [(4,l 29)])]),(0,s 29 [(36,s 29 [(30,e)])]),(36,l 28)]
+private abbrev part154 : Tree := sm 6650857 28 [(1,s 29 [(0,sm 31419129 30 [(48,sm 493781528 34 [(41,s 35 [(2,s 36 [(7,sm 6018606873 38 [(5,sm 19758092390 40 [(31,s 40 [(39,s 40 [(8,l 40)]),(8,l 40)]),(39,s 40 [(8,s 40 [(10,e),(11,e)]),(10,e),(11,e)]),(8,s 40 [(10,e),(11,e)]),(10,e),(11,e)]),(9,s 39 [(31,l 39)]),(21,s 38 [(31,e)]),(31,e)]),(17,s 37 [(5,l 37),(9,l 37),(21,l 37)]),(5,l 36),(9,l 36),(21,l 36)]),(7,s 36 [(17,s 37 [(18,sm 5921863993 38 [(5,sm 18752397109 40 [(43,s 40 [(31,s 40 [(44,s 40 [(39,s 40 [(32,s 40 [(8,l 41)]),(8,l 40)]),(32,s 40 [(8,l 40)]),(8,l 40)]),(39,s 40 [(32,s 40 [(8,l 40)]),(8,l 40)]),(32,s 40 [(8,l 40)]),(8,l 40)]),(44,s 40 [(39,s 40 [(32,s 40 [(8,s 40 [(10,e),(11,e)]),(10,e),(11,e)]),(8,s 40 [(10,e),(11,e)]),(10,e),(11,e)]),(32,s 40 [(8,s 40 [(10,e),(11,e)]),(10,e),(11,e)]),(8,s 40 [(10,e),(11,e)]),(10,e),(11,e)]),(39,s 40 [(32,s 40 [(8,s 40 [(10,e),(11,e)]),(10,e),(11,e)]),(8,s 40 [(10,e),(11,e)]),(10,e),(11,e)]),(32,s 40 [(8,s 40 [(10,e),(11,e)]),(10,e),(11,e)]),(8,s 40 [(10,e),(11,e)]),(10,e),(11,e)]),(31,s 40 [(39,s 40 [(32,s 40 [(8,l 40)]),(8,l 40)]),(32,s 40 [(8,l 40)]),(8,l 40)]),(39,s 40 [(32,s 40 [(8,s 40 [(10,e),(40,e),(11,e)]),(10,e),(40,e),(11,e)]),(8,s 40 [(10,e),(40,e),(11,e)]),(10,e),(40,e),(11,e)]),(32,s 40 [(8,s 40 [(10,e),(40,e),(11,e)]),(10,e),(40,e),(11,e)]),(8,s 40 [(10,e),(40,e),(11,e)]),(10,e),(40,e),(11,e)]),(9,s 39 [(43,s 39 [(31,s 39 [(44,l 39)]),(44,l 39)]),(31,l 39)]),(21,s 38 [(43,s 38 [(31,l 38)]),(31,e)]),(43,s 38 [(31,e)]),(31,e)]),(5,l 37),(9,l 37),(21,l 37)]),(18,s 37 [(5,l 37),(9,l 37),(21,l 37)]),(5,l 36),(9,l 36),(21,l 36)]),(17,s 36 [(5,l 36),(9,l 36),(21,l 36)]),(5,l 35),(9,l 35)]),(2,s 35 [(7,s 35 [(17,s 36 [(18,s 36 [(5,l 37),(9,l 36),(21,l 36)]),(5,l 36),(9,l 36),(21,l 36)]),(18,s 36 [(5,l 36),(9,l 36),(21,l 36)]),(5,l 36),(9,l 35)]),(17,s 35 [(5,l 35),(9,l 35)]),(5,l 35),(9,l 35)]),(7,s 35 [(17,s 35 [(18,s 35 [(5,l 36),(9,l 35)]),(5,l 35),(9,l 35)]),(18,s 35 [(5,l 35),(9,l 35)]),(5,l 35),(9,l 35)]),(17,s 35 [(5,l 35),(9,l 35)]),(5,l 34)]),(3,s 31 [(15,s 31 [(4,s 31 [(2,e)]),(2,e)]),(4,s 31 [(2,e)]),(2,e)]),(15,l 30)]),(48,s 29 [(3,s 29 [(15,s 30 [(4,s 30 [(16,s 30 [(41,e)]),(41,e)]),(16,s 30 [(41,e)]),(41,e)]),(4,s 30 [(16,s 30 [(41,e)]),(59,e),(41,e)])]),(15,l 29)]),(3,s 29 [(15,s 29 [(4,l 29)]),(4,l 29)]),(15,l 29)]),(0,s 29 [(48,s 29 [(15,l 29)]),(15,l 29)]),(48,s 28 [(15,e)]),(15,e)]
+private abbrev part1 : Tree := sm 2572169 26 [(14,part2),(58,part154),(6,sm 6572348 28 [(54,lm 34367902 30),(1,s 29 [(36,s 29 [(3,s 29 [(15,s 29 [(4,s 29 [(30,e)]),(30,e)]),(4,s 29 [(30,e)]),(30,e)]),(15,s 29 [(30,e)]),(30,e)]),(3,s 29 [(15,s 29 [(4,l 29)]),(4,l 29)]),(15,l 29)]),(36,s 28 [(15,e)]),(15,e)]),(54,s 27 [(60,s 27 [(1,s 28 [(0,s 29 [(3,s 29 [(4,l 29)])]),(3,l 28)]),(0,l 28)]),(1,s 27 [(0,s 28 [(3,l 28)])]),(0,l 27)]),(1,s 27 [(0,s 27 [(36,l 27)]),(36,l 27)]),(0,s 27 [(36,l 27)]),(36,e)]
+private abbrev part797 : Tree := s 24 [(42,sm 2389756 27 [(14,sm 5738725 28 [(13,s 28 [(1,sm 18090626 30 [(3,s 30 [(4,s 30 [(16,l 30)]),(16,l 30)]),(16,l 30)]),(0,lm 18020005 29)]),(1,s 29 [(0,sm 17944971 30 [(3,s 30 [(4,l 30)])]),(3,s 29 [(4,l 29)])]),(0,l 28)]),(6,sm 5499692 28 [(27,s 28 [(13,s 29 [(1,sm 639924055 35 [(2,s 35 [(7,s 36 [(17,s 37 [(18,sm 5812848821 38 [(33,s 39 [(43,s 39 [(51,s 39 [(44,l 39)]),(44,l 39)]),(51,l 39)]),(43,s 38 [(51,e)]),(51,e)]),(33,l 37)]),(18,s 37 [(33,l 37)]),(33,l 36)]),(17,s 36 [(33,l 36)]),(33,l 35)]),(7,s 35 [(17,s 36 [(18,s 36 [(33,l 36)]),(33,l 36)]),(18,s 36 [(33,l 36)]),(33,l 35)]),(17,s 35 [(33,l 35)]),(33,l 35)]),(35,l 29)]),(1,s 29 [(35,s 30 [(3,s 30 [(4,s 30 [(52,e)]),(52,e)]),(52,e)]),(3,s 30 [(4,l 30)])]),(35,l 28)]),(13,s 28 [(1,s 29 [(3,s 30 [(15,s 30 [(4,l 30)]),(46,s 30 [(4,l 30)]),(4,l 30)]),(15,l 29),(46,l 29)]),(15,e),(46,e)]),(1,s 28 [(47,s 29 [(3,s 29 [(4,l 29)])]),(3,s 29 [(15,s 29 [(4,l 29)]),(46,e),(4,l 29)]),(15,l 28),(46,e)]),(47,l 28),(15,e),(46,e)]),(27,s 27 [(13,s 27 [(1,s 27 [(0,s 28 [(35,s 28 [(3,l 28)]),(3,l 28)]),(35,e)]),(0,s 27 [(35,e)]),(35,e)]),(1,s 27 [(0,s 27 [(35,e)]),(35,e)]),(0,s 27 [(35,e)]),(35,e)]),(13,s 27 [(1,s 27 [(0,l 27)]),(0,l 27)]),(1,s 27 [(0,s 27 [(47,l 27)]),(47,l 27)]),(0,s 27 [(47,l 27)]),(47,l 27)]),(50,s 25 [(24,s 25 [(14,s 26 [(6,s 27 [(1,l 27)]),(1,s 26 [(0,l 26)]),(0,l 26)]),(6,s 26 [(27,s 26 [(1,l 26)]),(1,l 26)]),(27,s 25 [(1,s 26 [(0,l 26)]),(0,l 26)]),(1,s 26 [(0,l 26)]),(0,l 26)]),(14,s 25 [(6,s 25 [(1,l 26)]),(1,s 25 [(0,l 25)]),(0,l 25)]),(6,s 25 [(27,s 25 [(1,l 25)]),(1,l 25)]),(27,e),(1,s 25 [(0,l 25)]),(0,l 25)]),(24,s 24 [(14,s 24 [(6,s 25 [(13,s 25 [(1,l 25)]),(1,l 25)]),(13,e)]),(6,s 24 [(27,e),(13,e)]),(27,e),(13,e)]),(14,s 24 [(6,s 24 [(13,e)]),(13,e)]),(6,s 24 [(27,e),(13,e)]),(27,e),(13,e)]
+private abbrev part442 : Tree := sm 3564052 27 [(6,sm 22750449 30 [(12,sm 75807159 31 [(45,s 31 [(2,s 32 [(7,l 32)])]),(2,e)]),(34,l 30)]),(19,s 28 [(26,s 28 [(1,sm 27304538 30 [(3,s 30 [(4,s 30 [(16,s 31 [(45,s 31 [(2,e)]),(2,e)])]),(16,l 30)]),(16,l 30)]),(0,lm 27143978 30)]),(1,s 29 [(0,sm 25643992 30 [(20,s 31 [(3,s 31 [(4,s 32 [(45,s 32 [(22,s 32 [(2,s 32 [(7,l 32)]),(7,l 32)]),(2,s 32 [(7,l 32)]),(7,l 32)]),(22,s 32 [(2,s 32 [(7,l 32)]),(7,l 32)]),(2,s 32 [(7,l 32)]),(7,l 32)]),(45,s 31 [(22,e),(2,e)]),(22,e),(2,e)]),(45,s 31 [(22,e),(2,e)]),(22,e),(2,e)]),(3,s 30 [(23,s 30 [(4,s 31 [(45,s 31 [(2,e)]),(2,e)])]),(4,l 30)]),(23,l 30)]),(20,s 29 [(3,s 29 [(4,l 29)])]),(3,s 29 [(23,s 29 [(4,l 29)]),(4,l 29)]),(23,l 29)]),(0,s 28 [(20,l 29),(23,l 28)]),(20,l 28),(23,e)]),(1,s 27 [(0,s 28 [(12,s 28 [(3,l 28)]),(3,s 28 [(34,e)]),(34,e)]),(12,s 28 [(3,l 28)])]),(0,s 27 [(12,l 27)]),(12,l 27)]
+private abbrev part553 : Tree := s 24 [(42,sm 3564373 27 [(6,sm 22763535 30 [(12,sm 75952647 31 [(2,s 32 [(7,l 32)])]),(34,l 30)]),(19,s 28 [(26,s 29 [(13,sm 27497727 30 [(16,l 30)]),(1,sm 27323390 30 [(3,s 30 [(4,s 31 [(16,s 31 [(2,e)]),(2,e)]),(16,l 30)]),(16,l 30)]),(0,lm 27162608 30)]),(13,s 29 [(1,sm 25959498 30 [(20,s 31 [(3,s 31 [(4,s 32 [(16,s 32 [(22,s 32 [(2,s 32 [(7,l 32)]),(7,l 32)]),(2,s 32 [(7,l 32)]),(7,l 32)]),(22,s 32 [(2,s 32 [(7,l 32)]),(7,l 32)]),(2,s 32 [(7,l 32)]),(7,l 32)]),(16,s 31 [(22,s 32 [(2,s 32 [(7,l 32)]),(7,l 32)]),(2,s 32 [(7,l 32)])]),(22,e),(2,e)]),(16,s 31 [(22,e),(2,e)]),(22,e),(2,e)]),(3,s 30 [(23,s 30 [(4,s 31 [(16,s 31 [(2,e)]),(2,e)]),(16,s 31 [(2,e)])]),(4,s 30 [(16,s 31 [(2,e)])]),(16,l 30)]),(23,s 30 [(16,l 30)]),(16,l 30)]),(0,sm 25814324 30 [(20,s 31 [(22,e),(2,e)]),(23,l 30)]),(20,l 29),(23,l 29)]),(1,s 29 [(0,sm 25660619 30 [(20,s 31 [(3,s 31 [(4,s 32 [(22,s 32 [(2,s 32 [(7,l 32)]),(7,l 32)]),(2,s 32 [(7,l 32)]),(7,l 32)]),(22,e),(2,e)]),(22,e),(2,e)]),(3,s 30 [(23,s 30 [(4,s 31 [(2,e)])]),(4,l 30)]),(23,l 30)]),(20,s 29 [(3,s 29 [(4,l 29)])]),(3,s 29 [(23,s 29 [(4,l 29)]),(4,l 29)]),(23,l 29)]),(0,s 29 [(20,l 29),(23,l 29)]),(20,l 28),(23,e)]),(13,s 27 [(1,s 28 [(0,s 29 [(12,s 29 [(3,s 29 [(4,l 29)])]),(3,s 29 [(34,s 29 [(4,l 29)]),(4,l 29)]),(34,l 29)]),(12,s 28 [(3,l 28)]),(3,s 28 [(34,e)]),(34,e)]),(0,s 28 [(12,l 28),(34,e)]),(12,l 28)]),(1,s 27 [(0,s 28 [(12,s 28 [(3,l 28)]),(3,s 28 [(34,e)]),(34,e)]),(12,s 28 [(3,l 28)])]),(0,s 27 [(12,l 28)]),(12,l 27)]),(50,s 25 [(24,s 26 [(6,s 26 [(19,s 27 [(26,s 27 [(1,l 27)]),(1,s 27 [(20,l 27)]),(20,l 27)]),(1,s 26 [(12,l 27)]),(12,l 26)]),(19,s 26 [(26,s 26 [(1,s 26 [(0,l 26)]),(0,l 26)]),(1,s 26 [(0,s 26 [(20,e)]),(20,e)]),(0,s 26 [(20,e)]),(20,e)]),(1,s 26 [(0,s 26 [(12,l 26)]),(12,l 26)]),(0,s 26 [(12,l 26)]),(12,l 26)]),(6,s 25 [(19,s 25 [(26,s 25 [(1,l 26)]),(1,s 26 [(20,e)])]),(1,s 25 [(12,e)]),(12,e)]),(19,s 25 [(26,s 25 [(1,s 25 [(0,l 25)]),(0,l 25)]),(1,s 25 [(0,l 25)]),(0,l 25)]),(1,s 25 [(0,s 25 [(12,e)]),(12,e)]),(0,s 25 [(12,e)]),(12,e)]),(24,s 24 [(6,s 24 [(19,s 25 [(26,s 25 [(13,s 25 [(1,l 25)]),(1,l 25)]),(13,s 25 [(1,l 25)]),(1,l 25)]),(13,e)]),(19,s 24 [(26,e),(13,e)]),(13,e)]),(6,s 24 [(19,s 24 [(26,e),(13,e)]),(13,e)]),(19,s 24 [(26,e),(13,e)]),(13,e)]
+private abbrev part441 : Tree := s 23 [(55,part442),(62,s 24 [(49,sm 4897047 27 [(13,s 28 [(1,s 29 [(0,sm 38356610 30 [(3,s 31 [(4,s 31 [(2,e)]),(2,e)])]),(3,s 29 [(4,l 29)])]),(0,l 29)]),(1,s 28 [(0,s 29 [(3,s 29 [(4,l 29)])]),(3,l 28)]),(0,l 28)]),(42,sm 4565813 27 [(1,s 28 [(0,s 29 [(3,s 29 [(4,l 29)])]),(3,l 28)]),(0,l 28)]),(24,s 24 [(6,l 24)]),(6,l 24)]),(49,part553),(42,s 24 [(24,s 24 [(6,s 24 [(19,s 25 [(26,s 25 [(1,l 25)]),(1,l 25)])]),(19,s 24 [(26,e)])]),(6,s 24 [(19,s 24 [(26,e)])]),(19,s 24 [(26,e)])]),(24,s 23 [(6,s 23 [(19,e)]),(19,e)]),(6,s 23 [(19,e)]),(19,e)]
+private abbrev part796 : Tree := s 23 [(49,part797),(42,s 24 [(24,s 24 [(14,s 24 [(6,s 25 [(1,l 25)])]),(6,s 24 [(27,e)]),(27,e)]),(14,s 24 [(6,l 24)]),(6,s 24 [(27,e)]),(27,e)]),(24,s 23 [(14,s 23 [(6,l 23)]),(6,l 23)]),(14,s 23 [(6,l 23)]),(6,l 23)]
+private abbrev total : Tree := s 22 [(56,part1),(61,part441),(55,part796),(49,s 22 [(42,s 23 [(50,s 23 [(24,s 24 [(14,s 24 [(6,l 24)]),(6,l 24)]),(14,s 23 [(6,l 23)]),(6,l 23)]),(24,s 23 [(14,s 23 [(6,l 23)]),(6,l 23)]),(14,s 23 [(6,l 23)]),(6,l 23)]),(50,s 22 [(24,s 23 [(14,s 23 [(6,l 23)]),(6,l 23)]),(14,s 23 [(6,l 23)])]),(24,s 22 [(14,s 23 [(6,l 23)])]),(14,e)]),(42,s 22 [(24,s 22 [(14,s 23 [(6,l 23)])]),(14,e)]),(24,s 22 [(14,e)]),(14,e)]
+
+private theorem v_part2 : V 16 [4095037,131071,31,4111] [4095037,131071,4111] 4095038 part2 = true := by decide +kernel
+private theorem v_part154 : V 16 [4194271,131071,31,4111] [4194271,31,4111] 4194272 part154 = true := by decide +kernel
+private theorem v_part1 : V 17 [131071,31,4111] [131071,31,4111] 131072 part1 = true := vb ⟨v_part2,⟨v_part154,⟨(by decide +kernel),⟨(by decide +kernel),⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩⟩⟩
+private theorem v_part797 : V 16 [524287,263167,31,4111] [524287,263167,31,4111] 524288 part797 = true := by decide +kernel
+private theorem v_part442 : V 16 [263167,253951,31,4111] [263167,253951,4111] 263168 part442 = true := by decide +kernel
+private theorem v_part553 : V 16 [524287,253951,31,4111] [524287,253951,4111] 524288 part553 = true := by decide +kernel
+private theorem v_part441 : V 17 [253951,31,4111] [253951,4111] 253952 part441 = true := vb ⟨v_part442,⟨(by decide +kernel),⟨v_part553,⟨(by decide +kernel),⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩⟩⟩
+private theorem v_part796 : V 17 [263167,31,4111] [263167,31,4111] 263168 part796 = true := vb ⟨v_part797,⟨(by decide +kernel),⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩
+private theorem certified : V 18 [31,4111] [31,4111] 124716 total = true := vb ⟨v_part1,⟨v_part441,⟨v_part796,⟨(by decide +kernel),⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩⟩⟩
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part8 : Tree := (Tree.step 277029565364 4398046511105 5 [7,3,13367,3,3,1511,3,3,65537,3,7,11,3,23,3,3,0,3,2399,3,7,3,5,3,3,5,3,71,5,3,7,3,61,3,13,0,3,0,3,0,18583,3,0,3,3,0,3,5,3,13] [(278044081087,(Tree.step 278044081088 4398046511105 5 [7,3,13367,3,3,1511,3,65537,3,7,11,3,23,3,3,0,3,2399,3,7,3,5,3,3,5,3,71,5,3,7,3,18583,3,0,3,3,0,3,5,3,13,619,3,5] [(558396211327,(Tree.step 558396211328 8796093022209 5 [3,13367,3,431,1511,3,459373,3,7,3,23,3,13,3,2399,3,3,67,3,5,3,23,5,3,71,3,3,7,3,5,3,0,3,7,0,3,683,3,13,3,3,5,3,421,3,5] [(1103798157247,(Tree.step 1103798157248 8796093022209 5 [13367,3,431,1511,3,459373,3,7,3,23,3,13,3,2399,3,3,67,5,3,23,3,71,3,7,3,5,3,13,3,3,5,3,421,3,5,0,3] [(2207596314493,(Tree.step 2207596314494 8796093022209 5 [3,431,3,459373,7,3,3,13,2399,3,3,67,3,23,71,3,3,5,13,3,5,3,3,5,5] []))])),(2199006445567,(Tree.step 2199006445568 8796093022209 5 [13367,3,431,3,459373,7,3,3,13,2399,3,3,67,3,23,71,3,3,5,13,3,5,3,3,5,4421,3] []))])),(1103798157247,(Tree.step 1103798157248 4398046511105 5 [13367,3,1511,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,3,13,3,5,0] [(2207596314493,(Tree.step 2207596314494 8796093022209 5 [3,431,3,459373,7,3,3,13,2399,3,3,67,3,23,71,3,3,5,13,3,5,3,5] []))])),(2199006445567,(Tree.step 2199006445568 4398046511105 5 [13367,3,3,7,3,2399,3,3,71,3,13,5,4421] []))])),(558396211327,part17),(1103798157247,(Tree.step 1103798157248 4398046511105 5 [13367,3,1511,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,3,13,0,3,0,3,13,0] [(1112176324351,(Tree.step 1112176324352 4398046511105 5 [13367,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,13,0,17] [(2207596314493,(Tree.step 2207596314494 4398046511105 5 [3,3,7,3,2399,3,3,71,3,13,17] []))])),(2207596314493,(Tree.step 2207596314494 4398046511105 5 [3,3,7,3,2399,3,3,71,3,13,3,0,13] [(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3] []))])),(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3] []))])),(1112176324351,(Tree.step 1112176324352 4398046511105 5 [13367,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,0,3,3,13,17] [(2199006445567,(Tree.step 2199006445568 4398046511105 5 [13367,3,3,7,3,2399,3,3,71,3,13,17,4421] []))])),(2199006445567,(Tree.step 2199006445568 4398046511105 5 [13367,3,3,7,3,2399,3,3,71,3,13,3,0,13,4421] [(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3,4421] []))])),(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part48 : Tree := (Tree.step 558396211328 4398046511105 5 [3,13367,3,1511,3,3,7,23,3,3,2399,3,3,5,3,5,3,71,3,7,3,3,13,0,3,0,3,0,3,0,3,3,5,5,3,421,3] [(1103798157247,(Tree.step 1103798157248 4398046511105 5 [13367,3,1511,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,3,13,0,3,0,3,5,5,3,421,3,0] [(1112176324351,(Tree.step 1112176324352 4398046511105 5 [13367,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,5,3,421,3,0,17] [(2207596314493,(Tree.step 2207596314494 4398046511105 5 [3,3,7,3,2399,3,3,71,3,5,3,3,17] []))])),(2207596314493,(Tree.step 2207596314494 4398046511105 5 [3,3,7,3,2399,3,3,71,3,13,3,0,5,3,3] [(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3,3] []))])),(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3,3] []))])),(1112176324351,(Tree.step 1112176324352 4398046511105 5 [13367,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,0,3,3,5,3,421,3,17] [(2199006445567,(Tree.step 2199006445568 4398046511105 5 [13367,3,3,7,3,2399,3,3,71,3,5,3,3,17,4421] []))])),(2199006445567,(Tree.step 2199006445568 4398046511105 5 [13367,3,3,7,3,2399,3,3,71,3,13,3,0,5,3,3,4421] [(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3,3,4421] []))])),(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3,3,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part7 : Tree := (Tree.step 60597642329 2199023255553 5 [3,223,3,7,3,13367,11,3,82549,3,1511,3,97,3,65537,3,241,3,11,3,23,3,7,3,0,3,3,5,3,7,3,5,5,3,11,3,5,3,5,3,7,3,23,3,61,3,7,3,0,3,0,3,7,3,18583,3,0,661,3,23,3,0,3,5,3,67,3,3,0,3,5] [(277029565363,part8),(278044081087,(Tree.step 278044081088 4398046511105 5 [7,3,13367,3,3,1511,3,65537,3,7,11,3,23,3,3,0,3,2399,3,7,3,5,3,3,5,3,71,5,3,7,3,18583,3,0,3,3,0,3,67,3,5,3,5,3,619,3,5] [(558396211327,(Tree.step 558396211328 4398046511105 5 [3,13367,3,1511,3,3,7,23,3,3,2399,3,3,5,3,5,3,71,3,7,3,3,0,3,0,3,3,5,5,3,3,5,421,3] [(1103798157247,(Tree.step 1103798157248 4398046511105 5 [13367,3,1511,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,3,5,5,3,3,5,421,3,0] [(2207596314493,(Tree.step 2207596314494 4398046511105 5 [3,3,7,3,2399,3,3,71,3,5,3,5,3] []))])),(2199006445567,(Tree.step 2199006445568 4398046511105 5 [13367,3,3,7,3,2399,3,3,71,3,5,3,5,3,4421] []))])),(1103798157247,(Tree.step 1103798157248 4398046511105 5 [13367,3,1511,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,3,5,5,3,3,5,0] [(2207596314493,(Tree.step 2207596314494 4398046511105 5 [3,3,7,3,2399,3,3,71,3,5,3,5] []))])),(2199006445567,(Tree.step 2199006445568 4398046511105 5 [13367,3,3,7,3,2399,3,3,71,3,5,3,5,4421] []))])),(558396211327,part48),(1103798157247,(Tree.step 1103798157248 4398046511105 5 [13367,3,1511,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,3,13,0,3,0,3,5,5,3,0] [(1112176324351,(Tree.step 1112176324352 4398046511105 5 [13367,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,5,3,0,17] [(2207596314493,(Tree.step 2207596314494 4398046511105 5 [3,3,7,3,2399,3,3,71,3,5,3,17] []))])),(2207596314493,(Tree.step 2207596314494 4398046511105 5 [3,3,7,3,2399,3,3,71,3,13,3,0,5,3] [(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3] []))])),(2233041526237,(Tree.step 2233041526238 4398046511105 5 [3,2399,3,3,71,3] []))])),(1112176324351,(Tree.step 1112176324352 4398046511105 5 [13367,3,3,7,23,3,3,2399,3,5,3,3,71,7,3,0,3,3,5,3,17] [(2199006445567,(Tree.step 2199006445568 4398046511105 5 [13367,3,3,7,3,2399,3,3,71,3,5,3,17,4421] []))])),(2199006445567,(Tree.step 2199006445568 2199006445568 5 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part71 : Tree := (Tree.step 2164293632 68719476737 4 [3,7,3,31,3,0,3,13,3,3,84313,3,7,3,29,3,8353,3,73,3,23,3,5,3,66943,3,5,3,2477,3,5,3,0,3,0,3,0,3,157,3,5,3,5,3,59,3,5,9241,3,5,3,17,0,3,181,3] [(4311744511,(Tree.step 4311744512 68719476737 4 [7,3,31,3,3,13,3,3,84313,3,7,29,3,8353,3,73,3,23,5,3,66943,3,3,2477,3,5,3,0,3,0,3,0,3,3,5,3,3,59,3,5,3,5,3,17,0,3,181,3,7,3,19] [(4328587261,(Tree.step 4328587262 137438953473 4 [7,3,31,3,223,3,13,3,11,3,84313,3,7,3,29,3,8353,3,241,73,3,23,3,5,3,66943,3,5,3,2477,3,5,3,0,3,0,3,3,0,3,7,3,5,3,7,3,3,59,3,5,3,3,5,3,17,3,7,3,19,3,54151,3,23,3] [(8655068671,(Tree.step 8655068672 137438953473 4 [3,31,3,223,13,3,11,84313,3,7,3,3,8353,3,241,73,3,23,3,3,66943,3,5,2477,3,5,3,5,3,7,3,59,3,5,3,5,3,17,3,3,19,3,54151,3,23,3,7,3,11] [])),(17377755067,(Tree.step 17377755068 137438953473 4 [31,3,223,3,11,7,3,8353,3,241,3,23,3,66943,3,5,3,5,3,3,7,3,3,5,3,3,17,3,19,3,23,3,47,3] [])),(34620274687,(Tree.step 34620274688 137438953473 4 [3,223,11,7,3,3,241,23,3,3,5,5,3,7,3,5,3,17,3,3,23,3,11483] []))])),(8655068671,(Tree.step 8655068672 68719476737 4 [3,31,3,13,3,84313,3,7,3,8353,3,73,3,23,3,66943,3,2477,3,5,5,3,59,3,5,5,3,17,3,181,3,3,19,7,3] [])),(17377755067,(Tree.step 17377755068 68719476737 4 [31,3,3,7,8353,3,3,23,66943,3,3,5,3,3,5,3,17,3,19,47] [])),(34620274687,(Tree.step 34620274688 68719476737 4 [3,7,3,23,3,5,5,17,3] []))])),(4328587261,(Tree.step 4328587262 68719476737 4 [7,3,31,3,3,13,3,3,84313,3,7,29,3,8353,3,73,3,23,5,3,66943,3,3,2477,3,5,0,3,0,3,0,3,3,5,3,3,59,3,5,3,5,3,17,54151,3,23] [(8655068671,(Tree.step 8655068672 68719476737 4 [3,31,3,13,3,84313,3,7,3,8353,3,73,3,23,3,66943,3,2477,3,5,5,3,59,3,5,5,3,17,54151,3,23,7,3] [])),(17377755067,(Tree.step 17377755068 68719476737 4 [31,3,3,7,8353,3,3,23,66943,3,3,5,3,3,5,3,17,23,47] [])),(34620274687,(Tree.step 34620274688 68719476737 4 [3,7,3,23,3,5,5,17,23] []))])),(8655068671,(Tree.step 8655068672 68719476737 4 [3,31,3,13,3,84313,3,7,3,8353,3,73,3,23,3,66943,3,2477,3,5,5,3,59,3,5,5,3,17,3,181,3,7,3] [])),(17377755067,(Tree.step 17377755068 68719476737 4 [31,3,3,7,8353,3,3,23,66943,3,3,5,3,3,5,3,17,3,47] [])),(34620274687,(Tree.step 34620274688 68719476737 4 [3,7,3,23,3,5,5,17,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part92 : Tree := (Tree.step 2164293632 34359738369 4 [3,7,3,31,0,3,13,3,84313,3,3,29,3,8353,73,3,3,5,3,66943,5,3,2477,3,3,0,3,3,0,157,3,5,5,3,59,3,0,3,181] [(4311744511,(Tree.step 4311744512 34359738369 4 [7,3,31,3,13,3,84313,3,29,3,8353,73,3,5,3,66943,3,2477,3,3,0,3,3,0,3,5,3,59,3,0,3,181,7,3] [(4328587261,(Tree.step 4328587262 68719476737 4 [7,3,31,3,3,13,3,3,84313,3,7,29,3,8353,3,73,3,23,5,3,66943,3,3,2477,3,5,0,3,0,3,0,3,3,5,3,3,59,3,5,7,3,19,54151,3,23] [(8655068671,(Tree.step 8655068672 68719476737 4 [3,31,3,13,3,84313,3,7,3,8353,3,73,3,23,3,66943,3,2477,3,5,5,3,59,3,5,3,19,54151,3,23,7,3] [])),(17377755067,(Tree.step 17377755068 68719476737 4 [31,3,3,7,8353,3,3,23,66943,3,3,5,3,3,5,19,23,47] [])),(34620274687,(Tree.step 34620274688 68719476737 4 [3,7,3,23,3,5,5,23] []))])),(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,3,66943,2477,3,5,59,3,3,181,3,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,66943,3,3] []))])),(4328587261,(Tree.step 4328587262 34359738369 4 [7,3,31,3,13,3,84313,3,29,3,8353,73,3,5,3,66943,3,2477,3,0,3,3,0,3,5,3,59,3,54151,3] [(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,3,66943,2477,3,5,59,3,54151,3,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,66943,3,3] []))])),(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,3,66943,2477,3,5,59,3,3,181,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,66943,3,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part69 : Tree := (Tree.step 536866808 17179869185 4 [233,3,0,3,7,3,3,239,3,0,3,7,3,0,3,84313,3,13,3,29,3,73,3,17,3,5,3,3,5,3,2477,13,3,241,3,0,3,3,5,3,157,3,29,3,5,3,59] [(2147483647,(Tree.step 2147483648 34359738369 4 [3,7,3,31,3,0,3,13,0,3,84313,3,3,29,3,8353,73,3,3,5,3,66943,5,3,2477,3,241,3,0,3,3,0,3,157,3,5,5,3,59,3,9241,3,5,3] [(2164293631,part71),(4311744511,(Tree.step 4311744512 34359738369 4 [7,3,31,3,13,3,84313,3,29,3,8353,73,3,5,3,66943,3,2477,3,3,0,3,3,0,3,5,3,59,3,3,5,3,7,3] [(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,3,66943,2477,3,5,59,3,5,3,3,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,66943,3,3,3] []))])),(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,3,66943,2477,3,5,59,3,5,3,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,66943,3,3,3] []))])),(2164293631,part92),(4311744511,(Tree.step 4311744512 34359738369 4 [7,3,31,3,13,3,84313,3,29,3,8353,73,3,5,3,66943,3,2477,3,3,0,3,3,0,3,5,3,59,3,7,3] [(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,3,66943,2477,3,5,59,3,3,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,66943,3,3] []))])),(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,3,66943,2477,3,5,59,3,7] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part109 : Tree := (Tree.step 2147483648 17179869185 4 [3,7,3,3,0,3,0,3,84313,3,29,3,73,3,5,3,5,3,2477,241,3,0,3,3,761,3,3,157,3,9241,3,5] [(2164293631,(Tree.step 2164293632 17179869185 4 [3,7,3,0,3,3,84313,3,29,3,73,3,5,3,5,3,2477,3,0,3,3,761,3,157,3,9241,3,5,0,3] [(4311744511,(Tree.step 4311744512 17179869185 4 [7,3,3,3,84313,29,3,73,5,3,3,2477,3,0,3,761,3,3,3,5,0,3,7] [(4328587261,(Tree.step 4328587262 17179869185 4 [7,3,3,3,84313,29,3,73,5,3,3,2477,0,3,761,3,3,3,5,7,54151] [(8655068671,(Tree.step 8655068672 17179869185 4 [3,84313,3,73,3,2477,3,5,54151] []))])),(8655068671,(Tree.step 8655068672 17179869185 4 [3,84313,3,73,3,2477,3,5,3] []))])),(4328587261,(Tree.step 4328587262 17179869185 4 [7,3,3,3,84313,29,3,73,5,3,3,2477,0,3,761,3,3,3,5,54151] [(8655068671,(Tree.step 8655068672 17179869185 4 [3,84313,3,73,3,2477,3,5,54151] []))])),(8655068671,(Tree.step 8655068672 17179869185 4 [3,84313,3,73,3,2477,3,5,3] []))])),(4311744511,(Tree.step 4311744512 17179869185 4 [7,3,3,3,84313,29,3,73,5,3,3,2477,3,0,3,761,3,3,3,5,7] [(8655068671,(Tree.step 8655068672 17179869185 4 [3,84313,3,73,3,2477,3,5] []))])),(8655068671,(Tree.step 8655068672 17179869185 4 [3,84313,3,73,3,2477,3,5] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part6 : Tree := (Tree.step 268290896 8589934593 4 [3,233,3,0,3,7,23,3,239,3,0,3,7,3,0,3,11,3,13,3,29,5,3,17,3,5,3,5,3,3,13,3,241,3,3,0,3,7,3,761,0,3,5,3,157] [(269484013,part7),(536866807,part69),(2147483647,part109),(2164293631,(Tree.step 2164293632 17179869185 4 [3,7,3,0,3,3,84313,3,29,3,73,3,5,3,5,3,2477,3,0,3,3,761,3,157,3,0,3] [(4311744511,(Tree.step 4311744512 17179869185 4 [7,3,3,3,84313,29,3,73,5,3,3,2477,3,0,3,761,3,3,0,3,7] [(4328587261,(Tree.step 4328587262 17179869185 4 [7,3,3,3,84313,29,3,73,5,3,3,2477,0,3,761,3,3,7,54151] [(8655068671,(Tree.step 8655068672 17179869185 4 [3,84313,3,73,3,2477,3,54151] []))])),(8655068671,(Tree.step 8655068672 17179869185 4 [3,84313,3,73,3,2477,3,3] []))])),(4328587261,(Tree.step 4328587262 17179869185 4 [7,3,3,3,84313,29,3,73,5,3,3,2477,0,3,761,3,3,54151] [(8655068671,(Tree.step 8655068672 17179869185 4 [3,84313,3,73,3,2477,3,54151] []))])),(8655068671,(Tree.step 8655068672 17179869185 4 [3,84313,3,73,3,2477,3,3] []))])),(4311744511,(Tree.step 4311744512 17179869185 4 [7,3,3,3,84313,29,3,73,5,3,3,2477,3,0,3,761,3,3,7] [(8655068671,(Tree.step 8655068672 17179869185 4 [3,84313,3,73,3,2477,3] []))]))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part5 : Tree := (Tree.step 89695044 4294967297 3 [7,3,233,3,0,3,3,23,3,239,3,743,3,7,3,0,3,11,3,13,3,7,3,5,3,17,3,3,5,0,3,7,3,41,1489,3,13,3,241,31,3,0,3,7,3] [(134742007,part6),(536866807,(Tree.step 536866808 4294967297 3 [233,3,0,3,3,239,3,7,3,0,3,13,3,3,17,3,3,5,7,3,41,13,3,241,29,3,5] [(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,3,5,41,241,5,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,3,5,5,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,3,5,5] []))])),(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,3,5,41,241,3,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,3,5,3,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,3,5,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part4 : Tree := (Tree.step 38387476 1073741825 3 [3,7,3,233,3,11,3,23,3,3,743,3,7,223,3,11,3,0,3,11,3,8941,3,6131,3,1499,3,7,3,5,3,3,0,3,7,3,1489,3,13] [(67108351,part5),(134742007,(Tree.step 134742008 2147483649 3 [3,233,3,0,3,23,3,239,743,3,7,3,3,11,3,13,11,3,8941,3,3,1499,3,3,5,3,17,3,1489,3,13,3,0,3,5] [(269484013,(Tree.step 269484014 2147483649 3 [233,3,0,23,3,239,3,7,3,11,3,13,3,8941,3,1499,3,5,3,17,3,3,13,3,5,3] [(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))]))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part3 : Tree := (Tree.step 16842752 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,191,3,2749,3,0,3,31,3,89,3,0,3,11,3,3,6131,3,5,3,7,3,5,23,3,0,3] [(16904431,part4),(67108351,(Tree.step 67108352 536870913 3 [3,7,3,233,11,3,23,3,743,3,223,3,11,3,2749,3,31,3,89,7,3,5,3,0,3,31,3,0] [(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,3,89,3,5,3,0,0] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,89,5,0] [(536866807,(Tree.step 536866808 536866808 3 [] []))])),(536866807,(Tree.step 536866808 536866808 3 [] []))])),(536866807,(Tree.step 536866808 536866808 3 [] []))])),(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,3,89,11,3,3,3,5,0] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,89,3,5] []))]))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part2 : Tree := (Tree.step 6916635 268435457 3 [47,3,31,3,7,3,3,0,3,11,3,7,3,41,3,743,3,223,3,7,3,191,3,2749,3,0,3,31,3,3,71,3,0,3,11,3,6131,17,3,5,3,7,3] [(16842751,part3),(16904431,(Tree.step 16904432 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,3,0,3,11,3,3,6131,3,5,3,7,3,5,37,3,1489,3] [(67108351,(Tree.step 67108352 536870913 3 [3,7,3,233,11,3,23,3,743,3,223,3,11,7,3,5,3,1489,3,31,3,0] [(536866807,(Tree.step 536866808 536866808 3 [] []))]))])),(67108351,(Tree.step 67108352 268435457 3 [3,7,3,11,3,3,743,223,3,3,2749,31,3,7,3,31,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part161 : Tree := (Tree.step 19758092390 1099511627777 4 [31,3,223,3,7,3,3,11,3,82549,3,7,3,97,3,65537,3,241,3,11,3,23,3,7,3,0,3,263,3,0,3,0,11,3,7,3,71,3,3,23,3,229,3,13,19,3,11,3,7,3,3011,3,0,7,3,10709,3,0,3,241,3,3109,3,3,61,3,19,3,13,3,7,3,5,3,7,3,5,3,3,5,3,23,3,5,3,17,3,5,3,7,83,3,5,3,3,96097,3,13,3,71,3,233,3,3,11,3,1621,3,1109,3] [(266287972351,(Tree.step 266287972352 1099511627777 4 [3,7,3,82549,3,3,65537,11,3,3,0,3,0,3109,3,3,5,3,3,5,3,7,13,3,1621,3,19,3] [(551903264767,(Tree.step 551903264768 1099511627777 4 [3,3,65537,3,0,3,7,3,3,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,7,3] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,7,3] []))])),(551903264767,(Tree.step 551903264768 1099511627777 4 [3,3,65537,3,0,0,3,13,3,0,3,5,7,3,3,3,3,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,3,5,7,3,3,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,13,3,3,5,7,3,3,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part159 : Tree := (Tree.step 2147483648 68719476737 4 [3,7,3,31,3,3,0,3,13,3,0,3,84313,3,7,3,29,3,8353,3,73,3,23,13,3,227,3,263,3,107,3,11,3,41,3,53,3,23,3,7,3,19,3,41,3,11,3,7,3,105337,3,11,3,47,3,61,241,3,0,3,0,3,0,3,7,3,2543,3,17,3,17,3,5,3,5,9241,3,5,3,17] [(2164293631,(Tree.step 6018606873 274877906945 4 [7,3,31,3,223,3,3,13,3,11,3,84313,3,7,3,97,3,8353,3,241,3,73,3,23,3,7,3,227,3,263,3,0,107,3,11,3,7,3,3,53,3,23,3,229,7,3,19,3,11,3,3011,11,3,7,3,10709,3,105337,3,241,3,3,47,3,61,3,19,3,0,3,0,3,23,3,0,3,7,3,3,2543,3,17,3,7,3,17,3,5,3,7,3,5,3,23,3,5,3,17,3,5,83,3,3,181,3,96097,3,71,3] [(8655068671,part161),(17377755067,(Tree.step 17377755068 549755813889 4 [31,3,223,3,7,3,11,3,82549,7,3,97,3,8353,3,241,3,11,3,23,3,7,3,3,263,3,0,3,11,3,7,3,71,3,23,3,229,3,19,3,11,3,7,3011,3,7,3,10709,3,3,241,3,3109,3,61,3,19,3,3,7,5,3,7,3,5,5,3,23,3,3,17,3,5,3,83,3,5,3,96097,3,13,71,3,233,47,3,5,3] [(266287972351,(Tree.step 266287972352 549755813889 4 [3,7,82549,3,11,3,3,3109,3,5,5,3,13,3,19] []))])),(34620274687,(Tree.step 34620274688 274877906945 4 [3,223,3,11,3,7,3,97,3,241,3,23,3,7,263,3,0,3,7,3,23,3,229,3,11,3,3011,3,10709,3,241,3,61,3,19,3,3,7,3,5,3,23,17,3,5,83,3,3,96097,3,71,3,11483,3] [(266287972351,(Tree.step 266287972352 266287972352 4 [] []))])),(266287972351,(Tree.step 266287972352 266287972352 4 [] []))])),(4311744511,(Tree.step 4311744512 137438953473 4 [7,3,31,3,223,3,13,3,11,3,84313,3,7,3,29,3,8353,3,241,73,3,23,3,3,227,3,263,3,107,3,11,3,7,3,53,3,23,3,7,3,19,3,11,11,3,7,3,3,105337,3,241,3,47,3,61,3,3,0,3,0,3,3,0,3,7,3,2543,3,17,3,17,3,5,3,7,5,3,3,5,3,17,3,83,7,3,19,3] [(8655068671,(Tree.step 8655068672 137438953473 4 [3,31,3,223,13,3,11,84313,3,7,3,3,8353,3,241,73,3,23,3,227,3,263,3,3,11,3,7,53,3,23,3,3,19,3,11,3,7,3,3,105337,3,241,47,3,61,3,3,5,3,7,5,3,5,3,17,3,83,3,19,3,7,3,11] [])),(17377755067,(Tree.step 17377755068 137438953473 4 [31,3,223,3,11,7,3,8353,3,241,3,23,3,3,263,3,11,3,7,3,23,3,19,3,11,7,3,3,241,3,61,3,5,3,7,5,3,3,17,3,83,19,3,47,3] [])),(34620274687,(Tree.step 34620274688 137438953473 4 [3,223,11,7,3,3,241,23,3,263,3,3,7,23,3,3,11,3,3,241,61,3,3,7,5,3,17,3,83,3,11483] []))])),(8655068671,(Tree.step 8655068672 68719476737 4 [3,31,3,13,3,84313,3,7,3,8353,3,73,3,23,227,3,263,3,11,3,53,3,23,3,19,3,3,7,3,105337,3,47,3,61,3,5,3,5,5,3,17,7,3] [])),(17377755067,(Tree.step 17377755068 68719476737 4 [31,3,3,7,8353,3,3,23,3,263,11,3,3,23,19,3,7,3,3,61,5,3,5,3,17,47] [])),(34620274687,(Tree.step 34620274688 68719476737 4 [3,7,3,23,263,3,23,3,3,61,3,5,17] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part194 : Tree := (Tree.step 266287972352 1099511627777 4 [3,7,3,82549,3,3,65537,11,3,3,0,3,0,3109,3,3,5,3,3,3,0,1621,3,0,3,19,3] [(275951648701,(Tree.step 275951648702 1099511627777 4 [7,3,82549,3,3,65537,11,3,3,0,0,3109,3,5,3,3,3,0,1621,3,19,3,113] [(551903264767,(Tree.step 551903264768 1099511627777 4 [3,3,65537,3,0,3,0,3,3,113] [(554059169407,(Tree.step 554059169408 1099511627777 4 [3,65537,3,0,3,3] [(558396211327,(Tree.step 558396211328 2199023255553 5 [3,13367,1511,3,23,3,3,17,17,7,3,330887,3,31,257,421] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,3] []))])),(554059169407,(Tree.step 554059169408 1099511627777 4 [3,65537,3,0,3,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,3] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,3] []))])),(551903264767,(Tree.step 551903264768 1099511627777 4 [3,3,65537,3,0,3,0,3,3,3] [(554059169407,(Tree.step 554059169408 1099511627777 4 [3,65537,3,0,3,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,3] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,3] []))])),(554059169407,(Tree.step 554059169408 1099511627777 4 [3,65537,3,0,3,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,3] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part211 : Tree := (Tree.step 551903264768 1099511627777 4 [3,3,65537,3,0,0,3,13,3,0,3,5,0,7,3,3,113] [(554059169407,(Tree.step 554059169408 1099511627777 4 [3,65537,3,0,0,3,13,3,0,3,5,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,3,5,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,3,5,7,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part210 : Tree := (Tree.step 275951648702 1099511627777 4 [7,3,82549,3,3,65537,11,3,3,0,3,0,71,3,3,13,7,3,3,0,0,3109,3,3,13,7,3,5,3,3,3,5,3,0,3,7,1621,3,1109,3,113] [(551903264767,part211),(554059169407,(Tree.step 554059169408 1099511627777 4 [3,65537,3,0,0,3,13,3,0,13,3,3,5,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,13,3,3,5,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,13,3,3,5,7,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part234 : Tree := (Tree.step 551903264768 1099511627777 4 [3,3,65537,3,0,0,3,13,3,0,3,5,0,7,3,3,3] [(554059169407,(Tree.step 554059169408 1099511627777 4 [3,65537,3,0,0,3,13,3,0,3,5,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,3,5,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,3,5,7,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part193 : Tree := (Tree.step 137975824352 1099511627777 4 [3,7,3,3,82549,3,97,3,65537,3,11,3,7,3,0,0,3,0,3,71,3,229,3,13,3,7,3,3011,3,0,3,0,3,3109,3,19,3,13,3,7,3,3,5,3,3,23,3,5,13,3,0,41,3,7,3,1621,3,1109,3,0,3] [(266287972351,part194),(275951648701,part210),(551903264767,part234),(554059169407,(Tree.step 554059169408 1099511627777 4 [3,65537,3,0,0,3,13,3,0,13,3,3,5,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,13,3,3,5,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,13,3,3,5,7,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part265 : Tree := (Tree.step 551903264768 1099511627777 4 [3,3,65537,3,0,0,3,13,3,0,3,5,7,0,0,7,3,3] [(554059169407,(Tree.step 554059169408 1099511627777 4 [3,65537,3,0,0,3,13,3,0,3,5,0,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,3,5,0,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1069312638727,(Tree.step 1069312638728 1069312638728 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1069312638727,(Tree.step 1069312638728 1069312638728 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,3,5,0,7,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1069312638727,(Tree.step 1069312638728 1069312638728 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1069312638727,(Tree.step 1069312638728 1069312638728 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part192 : Tree := (Tree.step 18752397109 1099511627777 4 [31,3,223,3,7,3,3,11,3,82549,3,7,3,97,3,65537,3,241,3,11,3,23,3,7,3,0,3,263,3,0,3,0,11,3,7,3,71,3,3,23,3,229,3,13,19,3,11,3,7,3,3011,3,0,7,3,10709,3,0,3,241,3,3109,3,3,61,3,19,3,13,3,7,3,5,3,7,3,5,3,3,5,3,23,3,5,19,3,0,3,7,11,3,0,23,3,13,3,0,41,3,7,3,11,3,1621,3,1109,3] [(137975824351,part193),(266287972351,(Tree.step 266287972352 1099511627777 4 [3,7,3,82549,3,3,65537,11,3,3,0,3,0,3109,3,3,5,3,3,3,7,3,0,1621,3,19,3] [(551903264767,(Tree.step 551903264768 1099511627777 4 [3,3,65537,3,0,3,7,0,3,3] [(554059169407,(Tree.step 554059169408 1099511627777 4 [3,65537,3,0,3,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,3] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,3] []))])),(554059169407,(Tree.step 554059169408 1099511627777 4 [3,65537,3,0,3,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,3] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,3,3] []))])),(551903264767,part265),(554059169407,(Tree.step 554059169408 1099511627777 4 [3,65537,3,0,0,3,13,3,0,13,3,3,5,0,3] [(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,13,3,3,5,0,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1069312638727,(Tree.step 1069312638728 1069312638728 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1069312638727,(Tree.step 1069312638728 1069312638728 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(558396211327,(Tree.step 558396211328 1099511627777 4 [3,0,3,13,3,0,13,3,3,5,0,7,3] [(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1069312638727,(Tree.step 1069312638728 1069312638728 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])),(1065151889407,(Tree.step 1065151889408 1065151889408 4 [] [])),(1069312638727,(Tree.step 1069312638728 1069312638728 4 [] [])),(1081892659447,(Tree.step 1081892659448 1081892659448 4 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part191 : Tree := (Tree.step 5921863993 274877906945 4 [7,3,31,3,223,3,3,13,3,11,3,84313,3,7,3,97,3,8353,3,241,3,73,3,23,3,7,3,227,3,263,3,0,107,3,11,3,7,3,3,53,3,23,3,229,7,3,19,3,11,3,3011,11,3,7,3,10709,3,105337,3,241,3,3,47,3,61,3,19,3,0,3,0,3,23,3,0,3,7,3,3,2543,3,17,3,7,3,17,3,5,3,7,3,5,3,23,7,3,19,3,0,11,54151,3,23,3,13,41] [(8655068671,part192),(17377755067,(Tree.step 17377755068 549755813889 4 [31,3,223,3,7,3,11,3,82549,7,3,97,3,8353,3,241,3,11,3,23,3,7,3,3,263,3,0,3,11,3,7,3,71,3,23,3,229,3,19,3,11,3,7,3011,3,7,3,10709,3,3,241,3,3109,3,61,3,19,3,3,7,5,3,7,3,5,5,3,23,3,19,3,0,3,11,3,23,3,13,3,41,3,47,3,5,3] [(137975824351,(Tree.step 137975824352 549755813889 4 [3,7,3,82549,97,3,3,11,7,3,0,3,3,71,229,3,3,7,3011,3,3,3,3109,19,3,3,7,3,5,23,3,13,3,41,3,5,3,0] [(266287972351,(Tree.step 266287972352 549755813889 4 [3,7,82549,3,11,3,3,3109,3,5,3,3,0,19] [(275951648701,(Tree.step 275951648702 549755813889 4 [7,82549,3,11,3,3109,5,3,3,19] []))])),(275951648701,(Tree.step 275951648702 549755813889 4 [7,82549,3,11,3,3,71,3,7,3,3109,3,7,5,3,3,3,3] []))])),(266287972351,(Tree.step 266287972352 549755813889 4 [3,7,82549,3,11,3,3,3109,3,5,3,3,3,19] []))])),(34620274687,(Tree.step 34620274688 274877906945 4 [3,223,3,11,3,7,3,97,3,241,3,23,3,7,263,3,0,3,7,3,23,3,229,3,11,3,3011,3,10709,3,241,3,61,3,19,3,3,7,3,5,3,23,3,0,11,23,3,13,41,11483,3] [(137975824351,(Tree.step 137975824352 274877906945 4 [3,3,97,3,7,0,3,229,3,3011,3,19,3,3,23,13,41,3] [(266287972351,(Tree.step 266287972352 274877906945 4 [3,3] []))])),(266287972351,(Tree.step 266287972352 266287972352 4 [] []))])),(137975824351,(Tree.step 137975824352 274877906945 4 [3,3,97,3,7,0,3,229,3,3011,3,19,3,23,3,7,3,3,23,13,41] [(266287972351,(Tree.step 266287972352 266287972352 4 [] []))])),(266287972351,(Tree.step 266287972352 266287972352 4 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part190 : Tree := (Tree.step 4311744512 137438953473 4 [7,3,31,3,223,3,13,3,11,3,84313,3,7,3,29,3,8353,3,241,73,3,23,3,3,227,3,263,3,107,3,11,3,7,3,53,3,23,3,7,3,19,3,11,11,3,7,3,3,105337,3,241,3,47,3,61,3,3,0,3,0,3,3,0,3,7,3,2543,3,17,3,17,3,5,3,7,5,3,0,3,181,3,96097,71,7,3,19,3] [(4328587261,part191),(8655068671,(Tree.step 8655068672 137438953473 4 [3,31,3,223,13,3,11,84313,3,7,3,3,8353,3,241,73,3,23,3,227,3,263,3,3,11,3,7,53,3,23,3,3,19,3,11,3,7,3,3,105337,3,241,47,3,61,3,3,5,3,7,5,3,3,181,3,96097,71,3,19,3,7,3,11] [])),(17377755067,(Tree.step 17377755068 137438953473 4 [31,3,223,3,11,7,3,8353,3,241,3,23,3,3,263,3,11,3,7,3,23,3,19,3,11,7,3,3,241,3,61,3,5,3,7,5,3,3,96097,71,19,3,47,3] [])),(34620274687,(Tree.step 34620274688 137438953473 4 [3,223,11,7,3,3,241,23,3,263,3,3,7,23,3,3,11,3,3,241,61,3,3,7,5,3,3,96097,71,3,11483] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part189 : Tree := (Tree.step 2164293632 68719476737 4 [3,7,3,31,3,0,3,13,3,3,84313,3,7,3,29,3,8353,3,73,3,23,13,3,227,3,263,3,107,3,11,3,41,3,53,3,23,3,7,3,19,3,3,11,3,7,3,105337,3,11,3,47,3,61,3,0,3,0,3,0,3,7,3,2543,3,17,3,17,3,5,3,5,0,3,181,3] [(4311744511,part190),(4328587261,(Tree.step 4328587262 137438953473 4 [7,3,31,3,223,3,13,3,11,3,84313,3,7,3,29,3,8353,3,241,73,3,23,3,3,227,3,263,3,107,3,11,3,7,3,53,3,23,3,7,3,19,3,11,11,3,7,3,3,105337,3,241,3,47,3,61,3,0,3,0,3,3,0,3,7,3,2543,3,17,3,17,3,5,3,7,5,3,54151,3,23,3] [(8655068671,(Tree.step 8655068672 137438953473 4 [3,31,3,223,13,3,11,84313,3,7,3,3,8353,3,241,73,3,23,3,227,3,263,3,3,11,3,7,53,3,23,3,3,19,3,11,3,7,3,3,105337,3,241,47,3,61,3,3,5,3,7,5,3,54151,3,23,3,7,3,11] [])),(17377755067,(Tree.step 17377755068 137438953473 4 [31,3,223,3,11,7,3,8353,3,241,3,23,3,3,263,3,11,3,7,3,23,3,19,3,11,7,3,3,241,3,61,3,5,3,7,5,3,23,3,47,3] [])),(34620274687,(Tree.step 34620274688 137438953473 4 [3,223,11,7,3,3,241,23,3,263,3,3,7,23,3,3,11,3,3,241,61,3,3,7,5,3,23,3,11483] []))])),(8655068671,(Tree.step 8655068672 68719476737 4 [3,31,3,13,3,84313,3,7,3,8353,3,73,3,23,227,3,263,3,11,3,53,3,23,3,19,3,3,7,3,105337,3,47,3,61,3,5,3,5,3,181,3,7,3] [])),(17377755067,(Tree.step 17377755068 68719476737 4 [31,3,3,7,8353,3,3,23,3,263,11,3,3,23,19,3,7,3,3,61,5,3,5,3,47] [])),(34620274687,(Tree.step 34620274688 68719476737 4 [3,7,3,23,263,3,23,3,3,61,3,5,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part158 : Tree := (Tree.step 1073733344 34359738369 4 [3,0,3,7,3,31,239,3,0,3,13,3,0,3,84313,3,13,3,29,3,8353,73,3,3,13,3,227,3,7,3,107,3,11,3,41,3,53,3,23,3,7,3,19,3,41,3,11,3,3,105337,3,11,3,47,3,3,241,3,0,3,3,0,3,7,3,2543,3,5,3,17,3,5] [(2147483647,part159),(2164293631,part189),(4311744511,(Tree.step 4311744512 68719476737 4 [7,3,31,3,3,13,3,3,84313,3,7,29,3,8353,3,73,3,23,3,227,3,263,107,3,11,3,3,53,3,23,7,3,19,3,11,3,7,3,105337,3,3,47,3,61,3,0,3,0,3,0,3,3,2543,3,17,17,3,5,3,5,7,3,19] [(8655068671,(Tree.step 8655068672 68719476737 4 [3,31,3,13,3,84313,3,7,3,8353,3,73,3,23,227,3,263,3,11,3,53,3,23,3,19,3,3,7,3,105337,3,47,3,61,3,5,3,5,3,19,7,3] [])),(17377755067,(Tree.step 17377755068 68719476737 4 [31,3,3,7,8353,3,3,23,3,263,11,3,3,23,19,3,7,3,3,61,5,3,5,19,47] [])),(34620274687,(Tree.step 34620274688 68719476737 4 [3,7,3,23,263,3,23,3,3,61,3,5] []))])),(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,227,3,3,11,53,3,3,19,3,3,105337,47,3,3,5,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,3,11,3,19,3,5] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part326 : Tree := (Tree.step 2164293632 34359738369 4 [3,7,3,31,0,3,13,3,84313,3,3,29,3,8353,73,3,13,3,227,3,3,107,3,11,41,3,53,3,3,7,3,19,3,11,3,3,105337,11,3,47,3,3,0,3,3,0,7,3,2543,3,5,3,17,3,3,3,5,3,7,9241,3,5,3,0,3,181] [(4311744511,(Tree.step 4311744512 68719476737 4 [7,3,31,3,3,13,3,3,84313,3,7,29,3,8353,3,73,3,23,3,227,3,263,107,3,11,3,3,53,3,23,7,3,19,3,11,3,7,3,105337,3,3,47,3,61,3,0,3,0,3,0,3,3,2543,3,17,3,17,3,5,3,5,5,3,7,3,3,5,3,17,0,3,181,3,7,3,19] [(4328587261,(Tree.step 4328587262 68719476737 4 [7,3,31,3,3,13,3,3,84313,3,7,29,3,8353,3,73,3,23,3,227,3,263,107,3,11,3,3,53,3,23,7,3,19,3,11,3,7,3,105337,3,3,47,3,61,0,3,0,3,0,3,3,2543,3,17,3,17,3,5,3,5,5,3,7,3,3,5,3,17,7,3,19,54151,3,23] [(8655068671,(Tree.step 8655068672 137438953473 4 [3,31,3,223,13,3,11,84313,3,7,3,3,8353,3,241,73,3,23,3,227,3,263,3,3,11,3,7,53,3,23,3,3,19,3,11,3,7,3,3,105337,3,241,47,3,61,3,17,3,5,3,3,5,3,3,7,3,5,5,3,17,3,83,3,19,3,54151,3,23,3,7,3,11] [])),(17377755067,(Tree.step 17377755068 68719476737 4 [31,3,3,7,8353,3,3,23,3,263,11,3,3,23,19,3,7,3,3,61,3,5,5,7,3,3,17,19,23,47] [])),(34620274687,(Tree.step 34620274688 68719476737 4 [3,7,3,23,263,3,23,3,3,61,5,3,17,23] []))])),(8655068671,(Tree.step 8655068672 68719476737 4 [3,31,3,13,3,84313,3,7,3,8353,3,73,3,23,227,3,263,3,11,3,53,3,23,3,19,3,3,7,3,105337,3,47,3,61,17,3,5,3,5,3,7,3,5,3,17,3,181,3,3,19,7,3] [])),(17377755067,(Tree.step 17377755068 68719476737 4 [31,3,3,7,8353,3,3,23,3,263,11,3,3,23,19,3,7,3,3,61,3,5,5,7,3,3,17,3,19,47] [])),(34620274687,(Tree.step 34620274688 68719476737 4 [3,7,3,23,263,3,23,3,3,61,5,3,17,3] []))])),(4328587261,(Tree.step 4328587262 68719476737 4 [7,3,31,3,3,13,3,3,84313,3,7,29,3,8353,3,73,3,23,3,227,3,263,107,3,11,3,3,53,3,23,7,3,19,3,11,3,7,3,105337,3,3,47,3,61,0,3,0,3,0,3,3,2543,3,17,3,17,3,5,3,5,5,3,7,3,3,5,3,17,54151,3,23] [(8655068671,(Tree.step 8655068672 68719476737 4 [3,31,3,13,3,84313,3,7,3,8353,3,73,3,23,227,3,263,3,11,3,53,3,23,3,19,3,3,7,3,105337,3,47,3,61,17,3,5,3,5,3,7,3,5,3,17,54151,3,23,7,3] [])),(17377755067,(Tree.step 17377755068 68719476737 4 [31,3,3,7,8353,3,3,23,3,263,11,3,3,23,19,3,7,3,3,61,3,5,5,7,3,3,17,23,47] [])),(34620274687,(Tree.step 34620274688 68719476737 4 [3,7,3,23,263,3,23,3,3,61,5,3,17,23] []))])),(8655068671,(Tree.step 8655068672 68719476737 4 [3,31,3,13,3,84313,3,7,3,8353,3,73,3,23,227,3,263,3,11,3,53,3,23,3,19,3,3,7,3,105337,3,47,3,61,17,3,5,3,5,3,7,3,5,3,17,3,181,3,7,3] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,3,11,3,19,3,3,7,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part346 : Tree := (Tree.step 2164293632 34359738369 4 [3,7,3,31,0,3,13,3,84313,3,3,29,3,8353,73,3,13,3,227,3,3,107,3,11,41,3,53,3,3,7,3,19,3,11,3,3,105337,11,3,47,3,3,0,3,3,0,7,3,2543,3,5,3,17,3,3,3,5,3,7,0,3,181] [(4311744511,(Tree.step 4311744512 34359738369 4 [7,3,31,3,13,3,84313,3,29,3,8353,73,3,3,227,3,107,3,11,3,53,3,7,3,19,11,3,3,105337,3,47,3,3,0,3,3,0,3,2543,3,3,17,3,3,5,3,7,0,3,181,7,3] [(4328587261,(Tree.step 4328587262 34359738369 4 [7,3,31,3,13,3,84313,3,29,3,8353,73,3,3,227,3,107,3,11,3,53,3,7,3,19,11,3,3,105337,3,47,3,0,3,3,0,3,2543,3,3,17,3,3,5,3,7,7,3,54151,3] [(8655068671,(Tree.step 8655068672 68719476737 4 [3,31,3,13,3,84313,3,7,3,8353,3,73,3,23,227,3,263,3,11,3,53,3,23,3,19,3,3,7,3,105337,3,47,3,61,17,3,5,3,5,3,7,3,3,19,54151,3,23,7,3] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,3,11,3,19,3,3,7] []))])),(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,227,3,3,11,53,3,3,19,3,3,105337,47,3,17,3,3,3,7,3,181,3,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,3,11,3,19,3,3,7] []))])),(4328587261,(Tree.step 4328587262 34359738369 4 [7,3,31,3,13,3,84313,3,29,3,8353,73,3,3,227,3,107,3,11,3,53,3,7,3,19,11,3,3,105337,3,47,3,0,3,3,0,3,2543,3,3,17,3,3,5,3,7,54151,3] [(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,227,3,3,11,53,3,3,19,3,3,105337,47,3,17,3,3,3,7,54151,3,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,3,11,3,19,3,3,7] []))])),(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,227,3,3,11,53,3,3,19,3,3,105337,47,3,17,3,3,3,7,3,181,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,3,11,3,19,3,3,7] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part157 : Tree := (Tree.step 493781528 17179869185 4 [233,3,0,3,7,3,3,239,3,0,3,7,3,0,3,84313,3,13,3,29,3,73,3,79,3,13,3,227,317,3,7,3,107,3,3,131,3,41,3,53,3,23,3,7,3,7,3,41,3,11,3,577,3,11,3,47,13,3,241,3,0,3,5531,3,7,3,2543,3,0,3,5,3,17,607,3,5,3] [(1073733343,part158),(2147483647,(Tree.step 2147483648 34359738369 4 [3,7,3,31,3,0,3,13,0,3,84313,3,3,29,3,8353,73,3,13,3,227,3,3,107,3,11,41,3,53,3,3,7,3,19,41,3,11,3,3,105337,11,3,47,3,241,3,0,3,3,0,7,3,2543,3,5,3,17,3,3,3,5,3,7,9241,3,5,3] [(2164293631,part326),(4311744511,(Tree.step 4311744512 34359738369 4 [7,3,31,3,13,3,84313,3,29,3,8353,73,3,3,227,3,107,3,11,3,53,3,7,3,19,11,3,3,105337,3,47,3,3,0,3,3,0,3,2543,3,3,17,3,3,5,3,7,3,5,3,7,3] [(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,227,3,3,11,53,3,3,19,3,3,105337,47,3,17,3,3,3,7,5,3,3,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,3,11,3,19,3,3,7,3] []))])),(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,227,3,3,11,53,3,3,19,3,3,105337,47,3,17,3,3,3,7,5,3,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,3,11,3,19,3,3,7,3] []))])),(2164293631,part346),(4311744511,(Tree.step 4311744512 34359738369 4 [7,3,31,3,13,3,84313,3,29,3,8353,73,3,3,227,3,107,3,11,3,53,3,7,3,19,11,3,3,105337,3,47,3,3,0,3,3,0,3,2543,3,3,17,3,3,5,3,7,7,3] [(8655068671,(Tree.step 8655068672 34359738369 4 [3,31,13,84313,3,3,8353,73,3,227,3,3,11,53,3,3,19,3,3,105337,47,3,17,3,3,3,7,3,7] [])),(17377755067,(Tree.step 17377755068 34359738369 4 [31,8353,3,3,11,3,19,3,3,7] []))])),(8655068671,(Tree.step 8655068672 17179869185 4 [3,84313,3,73,227,3,53,3,3,47,17,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part156 : Tree := (Tree.step 31419129 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,3,19,3,0,3,79,7,3,8837,3,317,3,3,19,3,13,3,131,3,0,3,229,3,7,3,17,3,107,23,3,0,3,7,577,37,3,1489,3,13,5531] [(33554167,part157),(134742007,(Tree.step 134742008 2147483649 3 [3,233,3,0,3,23,3,239,743,3,7,3,3,11,3,13,0,3,79,3,3,317,3,7,13,3,131,3,3,23,3,7,3,31,17,3,107,3,1489,3,13,3,5531,3,0,3,5] [(260046847,(Tree.step 260046848 2147483649 3 [3,233,3,0,23,3,239,3,7,3,11,3,13,3,7,3,31,3,13,3,0,3,5,7,3,5] [(269484013,(Tree.step 269484014 2147483649 3 [233,3,0,23,3,239,3,7,3,11,3,13,7,3,31,3,13,3,7,3,5,5,3] [(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(269484013,(Tree.step 269484014 2147483649 3 [233,3,0,23,3,239,3,7,3,11,3,13,3,79,3,317,3,7,3,131,3,3,23,7,3,31,3,107,3,3,13,3,5531,3,5,3] [(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(260046847,(Tree.step 260046848 1073741825 3 [3,233,3,23,3,3,7,11,3,3,7,3,3,7,3,13,7,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part372 : Tree := (Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,3,89,0,3,3,317,13,3,11,3,3,1049,5,3,0] [(260046847,(Tree.step 260046848 1073741825 3 [3,233,3,23,3,3,7,11,3,3,7,89,3,0,5,3,0,0,3,7,3] [(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,7,89,3,0,3,0,7,3,5] [(543054877,(Tree.step 543054878 1073741825 3 [3,3,0,3] [(1073733343,(Tree.step 1073733344 1073733344 3 [] []))])),(1073733343,(Tree.step 1073733344 1073733344 3 [] []))])),(543054877,(Tree.step 543054878 1073741825 3 [3,3,0,3] [(1073733343,(Tree.step 1073733344 1073733344 3 [] []))])),(1073733343,(Tree.step 1073733344 1073733344 3 [] []))])),(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,7,89,3,0,3,79,317,3,3,131,3,3,0,1049,3,3,0,5] [(543054877,(Tree.step 543054878 1073741825 3 [3,3,79,3,131,3,0] [(1073733343,(Tree.step 1073733344 1073733344 3 [] []))])),(1043996671,(Tree.step 1043996672 1043996672 3 [] [])),(1073733343,(Tree.step 1073733344 1073733344 3 [] []))]))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part155 : Tree := (Tree.step 16842752 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,191,3,2749,3,0,3,31,3,89,3,19,3,0,3,7,3,8837,3,317,3,19,3,13,3,3,17,3,11,3,3,7,3,1049,0,3,229,3,7,17,3,23,3,0,3] [(16904431,part156),(33554167,(Tree.step 33554168 536870913 3 [31,3,7,3,233,3,11,3,23,41,3,743,3,3,223,3,11,191,3,2749,3,3,31,3,89,19,3,0,3,3,8837,3,317,19,3,13,3,17,3,11,3,3,7,3,1049,23,3,0,3,17,3,5,3] [(134742007,part372),(260046847,(Tree.step 260046848 536870913 3 [3,233,23,3,11,3,89,3,5,3,7] []))])),(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,3,89,0,3,3,317,13,3,11,3,3,1049,3,7,17,3,0] [(260046847,(Tree.step 260046848 536870913 3 [3,233,23,3,11,3,89,3,7,0,7] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,89,7,7] []))])),(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,89,3,317,3,3,1049,7,3] []))])),(260046847,(Tree.step 260046848 536870913 3 [3,233,23,3,11,3,89,3,7,3,7] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part154 : Tree := (Tree.step 6650857 268435457 3 [47,3,31,3,7,3,3,0,3,11,3,7,3,41,3,743,3,223,3,7,3,191,3,2749,3,0,3,31,3,3,23,3,19,3,0,1777,3,7,3,8837,3,3,1607,3,19,3,13,3,227,3,17,3,11,3,7,3,7,3,0,3,229,3,17] [(16842751,part155),(16904431,(Tree.step 16904432 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,3,19,3,0,3,7,3,8837,3,317,3,19,3,13,3,0,3,229,3,7,17,3,37,3,1489,3] [(33554167,(Tree.step 33554168 536870913 3 [31,3,7,3,233,3,11,3,23,41,3,743,3,3,223,3,11,19,3,0,3,3,8837,3,317,19,3,13,3,37,3,1489,3,17,3,5,3] [(260046847,(Tree.step 260046848 536870913 3 [3,233,23,3,11,3,5,3,7] []))])),(260046847,(Tree.step 260046848 536870913 3 [3,233,23,3,11,3,7,3,7] []))])),(33554167,(Tree.step 33554168 268435457 3 [31,3,7,3,3,11,3,41,3,743,3,223,3,191,3,2749,3,31,3,19,3,0,3,8837,3,19,3,13,17,3,11,3,7,3,17,3,5] [(260046847,(Tree.step 260046848 260046848 3 [] []))])),(260046847,(Tree.step 260046848 260046848 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part402 : Tree := (Tree.step 67108352 536870913 3 [3,7,3,233,11,3,23,3,743,3,223,3,11,3,0,3,8837,3,317,3,13,3,3,23,3,83,3,3,0,3,31,3,0] [(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,0,3,3,317,13,3,23,3,83,3,3,0,0] [(260046847,(Tree.step 260046848 536870913 3 [3,233,23,3,11,3,3,0,0,7] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,3,0,7] [(536866807,(Tree.step 536866808 536866808 3 [] []))])),(536866807,(Tree.step 536866808 536866808 3 [] []))])),(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,3,317,3,3,3,0] [(536866807,(Tree.step 536866808 536866808 3 [] []))])),(536866807,(Tree.step 536866808 536866808 3 [] []))])),(260046847,(Tree.step 260046848 536870913 3 [3,233,23,3,11,3,3,3,0,7] [(536866807,(Tree.step 536866808 536866808 3 [] []))])),(536866807,(Tree.step 536866808 536866808 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part399 : Tree := (Tree.step 6572348 268435457 3 [47,3,31,3,7,3,3,0,3,11,3,7,3,41,3,743,3,223,3,3,23,3,19,3,0,1777,3,7,3,8837,3,3,1607,3,19,3,13,3,71,3,0,3,11,3,6131,0,3,29,3,7,3,7,3,5,3,23,83] [(8126401,(Tree.step 34367902 1073741825 3 [3,7,3,233,3,11,3,23,3,3,743,3,7,223,3,11,3,3,23,3,5,89,3,23,3,11] [])),(16842751,(Tree.step 16842752 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,3,19,3,0,3,7,3,8837,3,317,3,19,3,13,3,3,0,3,11,3,3,6131,3,29,3,7,3,173,3,5,3,23,3,83,3,23,3,0,3] [(67108351,part402),(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,0,3,3,317,13,3,11,3,3,3,173,23,3,83,3,0] [(260046847,(Tree.step 260046848 536870913 3 [3,233,23,3,11,11,3,3,3,0,7] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,3,3,7] []))])),(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,3,317,3,3,173,3,3] []))])),(260046847,(Tree.step 260046848 536870913 3 [3,233,23,3,11,11,3,3,3,3,7] []))])),(67108351,(Tree.step 67108352 268435457 3 [3,7,3,11,3,3,743,223,3,3,0,8837,3,3,13,3,23,83,31,3] [(260046847,(Tree.step 260046848 260046848 3 [] []))])),(260046847,(Tree.step 260046848 260046848 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part422 : Tree := (Tree.step 8126402 134217729 3 [47,3,31,3,7,3,0,3,11,7,3,41,3,3,223,7,3,191,3,3,0,3,31,0,3,89,3] [(16252801,(Tree.step 16252802 134217729 3 [3,31,3,7,0,3,11,3,41,3,3,223,3,191,3,0,3,31,23,3,139] [(16842751,(Tree.step 16842752 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,191,3,2749,0,3,31,3,23,3,139,3,23,3,0] [(16904431,(Tree.step 16904432 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,23,3,139,3,587,23,3,0,3,37,3,1489,3] [(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,587,1489,3,0] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,587,3] []))]))])),(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,3,3] []))])),(16904431,(Tree.step 16904432 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,23,3,139,3,37,3,1489] []))])),(16842751,(Tree.step 16842752 134217729 3 [31,3,7,3,11,3,41,3,3,223,191,3,0,3,31,3,89,3,23,3] [(16904431,(Tree.step 16904432 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,3,89,3,23,23,3,0,37,3,1489] [(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,23,1489] []))]))])),(16904431,(Tree.step 16904432 134217729 3 [31,3,7,3,11,3,41,3,3,223,3,89,3,37,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part1 : Tree := (Tree.step 2572169 67108865 3 [3,47,3,31,3,13,3,0,3,3,7,3,41,3,3,7,3,191,0,3,0,3,1567,3,23,3,19,3,1777,3,7,3,0,3,1607,3,19,181,3,227,3,17,3,0,3,71,3,0,0,3,29,3] [(4095037,part2),(4194271,part154),(4226107,part399),(8126401,part422),(16842751,(Tree.step 16842752 134217729 3 [31,3,7,3,11,3,41,3,3,223,191,3,0,3,31,3,19,3,7,3,8837,3,19,3,3,17,3,3,7,3,0,3,3,29,3,7,23,3] [(16904431,(Tree.step 16904432 134217729 3 [31,3,7,3,11,3,41,3,3,223,3,19,3,7,3,8837,3,19,3,3,0,3,3,29,3,7,23,3,37,3] [(67108351,(Tree.step 67108352 134217729 3 [3,7,11,3,223,3,8837,3,3,3,31] []))])),(67108351,(Tree.step 67108352 134217729 3 [3,7,11,3,223,3,31,3,8837,3,3,7,3,31] []))])),(16904431,(Tree.step 16904432 134217729 3 [31,3,7,3,11,3,41,3,3,223,3,19,3,7,3,8837,3,19,3,3,0,3,3,29,3,7,37,3] [(67108351,(Tree.step 67108352 134217729 3 [3,7,11,3,223,3,8837,3,3,31] []))])),(67108351,(Tree.step 67108352 67108352 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part451 : Tree := (Tree.step 16252862 268435457 3 [3,31,3,7,3,0,3,11,3,3,41,3,743,3,223,3,3,191,3,2749,0,3,31,3,3,5,3,13,3,37,3,23,3] [(16842751,(Tree.step 27304538 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,191,3,2749,3,7,3,31,3,89,3,0,5,3,13,3,5,3,5,3,37,3,23,3,7,3,23,3,0,3,7] [(134742007,(Tree.step 134742008 1073741825 3 [3,233,3,3,23,3,743,3,7,3,11,3,3,7,3,89,3,0,3,5,3,5,3,3,7,3,0,3] [(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,7,89,3,0,5,5,3,7,3,5] [(543054877,(Tree.step 543054878 2147483649 3 [3,0,239,3,3,13,3,0,3,19753,3,17] [(1082142703,(Tree.step 1082142704 2147483649 3 [0,3,13,19753,17] [(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))]))])),(543054877,(Tree.step 543054878 1073741825 3 [3,3,3] []))])),(543054877,(Tree.step 543054878 1073741825 3 [3,3,3] []))])),(16904431,(Tree.step 27143978 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,5,3,13,3,5,3,5,3,37,3,23,3,7,3,37,3,1489,3,13] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part466 : Tree := (Tree.step 269484014 4294967297 3 [233,3,0,3,23,3,239,3,3,7,3,0,11,3,13,3,5,3,367,5,3,0,3,3,13,3,241,5,3,0,3,5,3,7] [(1082142703,(Tree.step 1082142704 4294967297 3 [0,3,3,3,0,13,3,241,0,3,7,5] [(2080366303,(Tree.step 2080366304 4294967297 3 [0,3,3,0,3,241,7,5,5] [(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,241,7,5,5,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,5,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,5] []))])),(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,241,3,7,5,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,3,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,3] []))])),(2080366303,(Tree.step 2080366304 4294967297 3 [0,3,3,0,3,367,3,241,7,5] [(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,367,3,241,7,5,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,5,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,5] []))])),(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,367,3,241,3,7,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,3,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part464 : Tree := (Tree.step 65011448 2147483649 3 [3,7,3,233,3,0,11,3,23,3,239,3,743,3,7,3,223,3,11,3,13,3,13,3,5,3,3,5,3,0,3,0,3,7,3,3,1489,3,13,3,7,3,5,3,0] [(134742007,(Tree.step 134742008 2147483649 3 [3,233,3,0,3,23,3,239,743,3,7,3,3,11,3,13,3,5,3,3,5,3,0,1489,3,13,3,3,5,3,0,0,3,5] [(269484013,part466),(1082142703,(Tree.step 1082142704 2147483649 3 [0,3,13,0] [(2080366303,(Tree.step 2080366304 2080366304 3 [] [])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(2080366303,(Tree.step 2080366304 2080366304 3 [] [])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(1082142703,(Tree.step 1082142704 2147483649 3 [0,3,13,0] [(2080366303,(Tree.step 2080366304 2080366304 3 [] [])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(2080366303,(Tree.step 2080366304 2080366304 3 [] [])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part463 : Tree := (Tree.step 25643992 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,5,3,13,3,5,3,5,3,3,0,3,0,3,2063,23,3,0,3,7,37,3,1489,3,13] [(65011447,part464),(134742007,(Tree.step 134742008 1073741825 3 [3,233,3,3,23,3,743,3,7,3,11,3,3,5,3,5,3,0,3,2063,1489,3,13,0,3] [(260045791,(Tree.step 260045792 1073741825 3 [3,233,3,23,3,3,7,11,3,3,5,5,3,3,13,0,3,347,3] [(269484013,(Tree.step 269484014 2147483649 3 [233,3,0,23,3,239,3,7,3,11,3,13,5,3,5,3,0,3,13,3,347,3,13,5,3] [(1082142703,(Tree.step 1082142704 2147483649 3 [0,3,13,13] [(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))]))])),(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,5,5,3,3,2063,3,13,5] []))])),(260045791,(Tree.step 260045792 1073741825 3 [3,233,3,23,3,3,7,11,3,3,5,5,3,3,7,3,13,347,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part462 : Tree := (Tree.step 16842752 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,191,3,2749,3,0,3,31,3,89,5,3,13,3,3,5,3,0,3,0,3,23,3,0,3] [(16904431,part463),(65011447,(Tree.step 65011448 536870913 3 [3,7,3,233,11,3,23,3,743,3,223,3,11,3,2749,3,31,3,89,3,13,3,3,5,3,0,3,7,3,5] [(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,3,89,3,3,5,3,5,0] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,89,5,5] []))]))])),(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,3,89,3,3,5,0,3,0] [(260045791,(Tree.step 260045792 536870913 3 [3,233,23,3,11,3,89,3,5,0,347] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,89,5,347] []))])),(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,89,5,3] []))])),(260045791,(Tree.step 260045792 536870913 3 [3,233,23,3,11,3,89,3,5,3,347] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part450 : Tree := (Tree.step 8126432 268435457 3 [47,3,31,3,7,3,3,0,3,11,3,7,3,41,3,743,3,223,3,7,3,191,3,2749,3,0,3,31,3,7,3,5,3,13,3,0,3,0,3,0] [(16252861,part451),(16842751,part462),(16904431,(Tree.step 16904432 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,5,3,13,3,3,0,3,0,37,3,1489] [(65011447,(Tree.step 65011448 536870913 3 [3,7,3,233,11,3,23,3,743,3,223,3,11,3,13,3,3,5,3,1489,3,7,3,5] [])),(260045791,(Tree.step 260045792 268435457 3 [3] []))])),(65011447,(Tree.step 65011448 268435457 3 [3,7,3,11,3,3,743,223,3,3,2749,31,3,3,13,3,7,3] [])),(260045791,(Tree.step 260045792 260045792 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part442 : Tree := (Tree.step 3564052 134217729 3 [3,47,3,31,3,7,13,3,0,3,11,3,7,3,41,3,3,223,3,7,3,191,3,0,3,0,3,31,3,0,3,0,3,577,3,3,7,3,5,3] [(4226107,(Tree.step 22750449 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,0,3,577,3,37,3,3,0,3,7,5,3,13,3,5,3,5,3,5,3,23,3,5] [(32505727,(Tree.step 75807159 2147483649 3 [7,3,233,3,0,3,23,3,239,743,3,7,3,3,11,3,13,13,3,5,3,3,5,3,0,23,3,5,3,3,5,3,7,3] [(1082142703,(Tree.step 1082142704 2147483649 3 [0,3,13,3] [(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,17,3,5,5,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,3,5,9241] []))]))])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(261061627,(Tree.step 261061628 1073741825 3 [3,233,3,23,3,3,7,11,3,3,5,5,3,3,5,23,3] []))])),(8126431,part450),(16842751,(Tree.step 16842752 134217729 3 [31,3,7,3,11,3,41,3,3,223,191,3,0,3,31,0,3,577,3,5,3,23,3] [(16904431,(Tree.step 16904432 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,0,3,577,3,3,0,5,3,13,3,23,3,0,37,3,1489] [(32505727,(Tree.step 32505728 268435457 3 [31,3,7,3,3,11,3,41,3,743,3,223,3,5,3,13,3,23,3,0,37,3,1489,13,3,5] [(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,3,1489,5] []))])),(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,3,0,3,1489] [(261061627,(Tree.step 261061628 261061628 3 [] []))])),(261061627,(Tree.step 261061628 261061628 3 [] []))])),(32505727,(Tree.step 32505728 268435457 3 [31,3,7,3,3,11,3,41,3,743,3,223,3,191,3,2749,3,31,3,5,3,13,3,23,3,0,13,3,5] [(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,3,3,5] []))]))])),(16904431,(Tree.step 16904432 134217729 3 [31,3,7,3,11,3,41,3,3,223,0,3,577,3,5,3,37,3] [(32505727,(Tree.step 32505728 134217729 3 [31,3,7,3,11,41,3,3,223,5,3,37,3,13,3] []))])),(32505727,(Tree.step 32505728 134217729 3 [31,3,7,3,11,41,3,3,223,191,3,3,31,5,3,13,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part527 : Tree := (Tree.step 16777184 268435457 3 [3,31,3,7,3,0,3,11,3,3,41,3,743,3,223,3,3,191,3,2749,0,3,31,3,3,83,3,17,3,5,3,19,3] [(16842751,(Tree.step 16842752 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,191,3,2749,3,0,3,31,3,89,3,83,3,17,3,3,11,5,3,19,3,5,23,3,0,3] [(16904431,(Tree.step 38356610 1073741825 3 [3,7,3,233,3,11,3,23,3,3,743,3,7,223,3,11,3,83,3,17,3,7,3,11,3,3,19,3,5,3,3,0,3,7,3,1489,3,13] [(134742007,(Tree.step 134742008 2147483649 3 [3,233,3,0,3,23,3,239,743,3,7,3,3,11,3,13,17,3,7,3,3,11,3,19,3,5,3,17,1489,3,13,3,0,3,5] [(269484013,(Tree.step 269484014 2147483649 3 [233,3,0,23,3,239,3,7,3,11,3,13,3,7,3,11,3,19,5,3,17,3,13,3,5,3] [(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))]))])),(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,3,89,17,3,3,11,3,5,0] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,89,3,11,5] []))]))])),(16904431,(Tree.step 16904432 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,3,83,3,17,3,3,11,5,3,19,3,5,37,3,1489,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part525 : Tree := (Tree.step 507902 16777217 2 [0,3,7,3,47,3,3,29,3,13,3,0,3,0,3,7,11,3,829,3,7,3,0,3,17,3,19,3,7] [(524287,(Tree.step 4897047 134217729 3 [47,3,31,3,7,3,0,3,11,7,3,41,3,3,223,7,3,191,3,3,0,3,31,3,7,3,83,3,3,0,3,5,3] [(16777183,part527),(16842751,(Tree.step 16842752 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,191,3,2749,0,3,31,3,3,83,3,17,3,3,5,3,7,23,3,0] [(16904431,(Tree.step 16904432 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,3,83,3,17,3,3,11,3,5,3,7,3,3,23,3,0,3,37,3,1489,3] [(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,17,3,3,11,7,3,3,1489,3,0] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,3,11,3,3] []))]))])),(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,3,17,3,7] []))])),(16904431,(Tree.step 16904432 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,3,83,3,17,3,3,5,3,7,37,3,1489] []))])),(528391,(Tree.step 4565813 134217729 3 [47,3,31,3,7,3,0,3,11,7,3,41,3,3,223,7,3,191,3,3,0,3,31,3,7,3,83,3,3,83,3,13] [(16842751,(Tree.step 16842752 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,191,3,2749,0,3,31,3,3,83,3,17,3,83,3,13,3,23,3,0] [(16904431,(Tree.step 16904432 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,3,83,3,17,3,3,11,83,3,13,3,3257,3,23,3,0,3,37,3,1489,3] [(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,17,3,3,11,3,3257,3,1489,3,0] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,3,11,3257,3,3] []))]))])),(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,3,17,3,3] []))])),(16904431,(Tree.step 16904432 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,3,83,3,17,3,83,3,13,3,37,3,1489] []))])),(2113567,(Tree.step 2113568 16777217 2 [3,47,3,13,3,3,7,3,7,0,3,19,3,7,47,3] [(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,3,7,47,3,7] []))])),(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,3,7,7] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part561 : Tree := (Tree.step 16252862 536870913 3 [3,31,3,7,3,233,0,3,11,3,23,3,41,3,743,3,3,223,3,11,3,191,3,2749,3,0,3,31,3,89,0,3,5,3,7,3,3,83,3,13,3,3257,3,37,3,23,3,7] [(16777183,(Tree.step 27497727 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,191,3,2749,3,7,3,31,3,89,3,0,3,13,3,3257,3,3,83,37,3,23,3,7,3,5,3,19,3,5,3] [(543054877,(Tree.step 543054878 1073741825 3 [3,3,83,3,3] []))])),(16842751,(Tree.step 27323390 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,191,3,2749,3,7,3,31,3,89,3,0,3,5,3,7,3,5,3,5,3,13,3,3257,3,3,83,37,3,23,3,7,3,23,3,0,3,7] [(134742007,(Tree.step 134742008 1073741825 3 [3,233,3,3,23,3,743,3,7,3,11,3,3,7,3,89,3,0,7,3,5,3,5,3,3257,3,3,83,3,7,3,0,3] [(269484013,(Tree.step 269484014 2147483649 3 [233,3,0,23,3,239,3,7,3,11,3,13,7,3,89,3,13,0,3,3,5,3,5,3,3257,3,11,3,83,3,7,3,19753,5,3] [(543054877,(Tree.step 543054878 2147483649 3 [3,0,239,3,3,13,5,3,3,11,83,3,3,19753,3,17] [(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(543054877,(Tree.step 543054878 1073741825 3 [3,3,5,83,3] []))])),(543054877,(Tree.step 543054878 1073741825 3 [3,3,5,83,3] []))])),(16904431,(Tree.step 27162608 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,3,5,3,7,3,5,3,5,3,13,3,3257,3,3,83,37,3,23,3,7,3,37,3,1489,3,13] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part577 : Tree := (Tree.step 269484014 4294967297 3 [233,3,0,3,23,3,239,3,3,7,3,0,11,3,13,3,7,3,157,89,3,13,3,0,3,7,3257,3,11,3,3,83,3,41,5,3,17,3,5,3,0,3,5,3,7] [(543054877,(Tree.step 543054878 4294967297 3 [3,0,3,239,3,3,0,3,13,3,11,3,83,3,41,3,17,3,3,0,3,3,7,17,3] [(2080366303,(Tree.step 2080366304 4294967297 3 [0,3,3,0,3,3,41,17,3,7,3,5] [(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,3,41,3,7,3,5,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,41,3,3,5,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,41,3,3,5] []))])),(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,3,41,3,3,7,3,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,41,3,3,3,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,41,3,3,3] []))])),(2080366303,(Tree.step 2080366304 4294967297 3 [0,3,3,0,3,157,3,7,3,41,17,3,7,5] [(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,157,3,7,3,41,3,7,5,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,7,41,3,5,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,7,41,3,5] []))])),(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,157,3,7,3,41,3,3,7,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,7,41,3,3,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,7,41,3,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part576 : Tree := (Tree.step 134742008 2147483649 3 [3,233,3,0,3,23,3,239,743,3,7,3,3,11,3,13,3,7,3,3,89,3,13,0,3,3,3257,3,11,3,83,3,3,5,3,17,3,5,3,0,0,3,5] [(269484013,part577),(543054877,(Tree.step 543054878 2147483649 3 [3,0,239,3,3,13,11,83,3,3,17,3,0,5,17] [(2080366303,(Tree.step 2080366304 4294967297 3 [0,3,3,0,3,3,41,17,3,3,3,5] [(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,3,41,3,3,3,5,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,41,3,3,5,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,41,3,3,5] []))])),(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,3,41,3,3,3,3,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,41,3,3,3,9241] []))]))])),(2080366303,(Tree.step 2080366304 2080366304 3 [] [])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part607 : Tree := (Tree.step 134742008 1073741825 3 [3,233,3,3,23,3,743,3,7,3,11,3,3,7,3,89,3,0,3,3257,3,3,83,0,3,2063,3,5,3,0,3] [(260045791,(Tree.step 260045792 1073741825 3 [3,233,3,23,3,3,7,11,3,3,7,89,3,0,3257,3,3,83,3,5,3,0,3,347,3] [(269484013,(Tree.step 269484014 2147483649 3 [233,3,0,23,3,239,3,7,3,11,3,13,7,3,89,3,13,0,3,3257,3,11,3,83,3,5,3,17,347,3,13,5,3] [(543054877,(Tree.step 543054878 2147483649 3 [3,0,239,3,3,13,11,83,3,3,17,3,13,3,17] [(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(543054877,(Tree.step 543054878 2147483649 3 [3,0,239,3,3,13,11,83,3,3,17,5,3,13,17] [(2147483647,(Tree.step 2147483648 2147483648 3 [] []))]))])),(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,7,89,3,0,3257,3,3,83,3,2063,5,3,5] [(543054877,(Tree.step 543054878 2147483649 3 [3,0,239,3,3,13,11,83,3,2063,3,3,17,3,17] [(2147483647,(Tree.step 2147483648 2147483648 3 [] []))]))])),(543054877,(Tree.step 543054878 1073741825 3 [3,3,83,2063,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part574 : Tree := (Tree.step 25959498 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,191,3,2749,3,7,3,31,3,89,3,0,3,13,3,3257,3,3,83,3,0,3,0,3,2063,5,3,19,3,5,3,23,3,0,3,7] [(65011447,(Tree.step 65011448 2147483649 3 [3,7,3,233,3,0,11,3,23,3,239,3,743,3,7,3,223,3,11,3,13,3,2749,3,7,3,31,3,89,3,13,0,3,13,3,3257,3,11,3,83,3,3,19,3,5,3,17,3,0,3,7,3,7,3,5,3,0] [(134742007,part576),(543054877,(Tree.step 543054878 2147483649 3 [3,0,239,3,3,13,11,83,3,3,17,3,3,0,17] [(2080366303,(Tree.step 2080366304 2080366304 3 [] [])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(2080366303,(Tree.step 2080366304 2080366304 3 [] [])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(134742007,part607),(260045791,(Tree.step 260045792 1073741825 3 [3,233,3,23,3,3,7,11,3,3,7,89,3,0,3257,3,3,83,3,5,3,3,7,347,3] [(543054877,(Tree.step 543054878 1073741825 3 [3,3,83,3,3] []))])),(543054877,(Tree.step 543054878 1073741825 3 [3,3,83,2063,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part573 : Tree := (Tree.step 16777184 536870913 3 [3,31,3,7,3,233,0,3,11,3,23,3,41,3,743,3,3,223,3,11,3,191,3,2749,3,0,3,31,3,89,83,3,13,3,3257,3,3,0,3,0,3,5,3,19,3,5] [(16842751,part574),(16904431,(Tree.step 25814324 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,3,13,3,3257,3,3,83,3,0,3,0,3,2063,5,3,19,3,5,3,37,3,1489,3,13] [(65011447,(Tree.step 65011448 2147483649 3 [3,7,3,233,3,0,11,3,23,3,239,3,743,3,7,3,223,3,11,3,13,13,3,3257,3,11,3,83,3,3,19,3,5,3,17,3,1489,3,13,3,7,3,5,3,0] [(2080366303,(Tree.step 2080366304 2080366304 3 [] [])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(260045791,(Tree.step 260045792 1073741825 3 [3,233,3,23,3,3,7,11,3,3257,3,3,83,3,5,3,3,13,347,3] []))])),(65011447,(Tree.step 65011448 536870913 3 [3,7,3,233,11,3,23,3,743,3,223,3,11,3,2749,3,31,3,89,13,3,3257,3,3,19,3,5,7,3,5] [])),(260045791,(Tree.step 260045792 536870913 3 [3,233,23,3,11,3,89,3257,3,3,5,347] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part632 : Tree := (Tree.step 134742008 2147483649 3 [3,233,3,0,3,23,3,239,743,3,7,3,3,11,3,13,7,3,5,3,3,5,3,3,3257,3,11,3,83,3,1489,3,13,3,3,5,3,0,0,3,5] [(269484013,(Tree.step 269484014 4294967297 3 [233,3,0,3,23,3,239,3,3,7,3,0,11,3,13,3,3,5,3,59,5,3,11,3257,3,11,3,3,83,3,41,3,13,3,241,5,3,0,3,5,3,7] [(2080366303,(Tree.step 2080366304 4294967297 3 [0,3,3,0,3,3,59,11,3,41,241,7,5] [(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,59,11,3,41,241,7,5,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,59,41,5,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,59,41,5] []))])),(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,59,11,3,41,241,3,7,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,59,41,3,9241] []))])),(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,59,41,3] []))])),(2080366303,(Tree.step 2080366304 2080366304 3 [] [])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part630 : Tree := (Tree.step 25660619 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,3,5,3,7,3,5,3,5,3,13,3,3257,3,3,83,3,0,3,0,3,2063,23,3,0,3,7,37,3,1489,3,13] [(65011447,(Tree.step 65011448 2147483649 3 [3,7,3,233,3,0,11,3,23,3,239,3,743,3,7,3,223,3,11,3,13,5,3,7,3,5,3,3,5,3,13,3,3257,3,11,3,83,3,3,0,3,7,3,3,1489,3,13,3,7,3,5,3,0] [(134742007,part632),(2080366303,(Tree.step 2080366304 2080366304 3 [] [])),(2147483647,(Tree.step 2147483648 2147483648 3 [] []))])),(134742007,(Tree.step 134742008 1073741825 3 [3,233,3,3,23,3,743,3,7,3,11,3,7,3,5,3,5,3,3257,3,3,83,0,3,2063,1489,3,13,0,3] [(260045791,(Tree.step 260045792 1073741825 3 [3,233,3,23,3,3,7,11,3,7,3,5,3,5,3257,3,3,83,3,13,0,3,347,3] [(269484013,(Tree.step 269484014 2147483649 3 [233,3,0,23,3,239,3,7,3,11,3,13,3,5,3,5,3,3257,3,11,3,83,3,3,13,3,347,3,13,5,3] [(2147483647,(Tree.step 2147483648 2147483648 3 [] []))]))])),(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,3,5,5,3257,3,3,83,3,2063,3,13,5] []))])),(260045791,(Tree.step 260045792 1073741825 3 [3,233,3,23,3,3,7,11,3,7,3,5,3,5,3257,3,3,83,3,7,3,13,347,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part629 : Tree := (Tree.step 16842752 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,191,3,2749,3,0,3,31,3,89,3,5,3,7,3,3,83,3,13,3,3257,3,3,0,3,0,3,23,3,0,3] [(16904431,part630),(65011447,(Tree.step 65011448 536870913 3 [3,7,3,233,11,3,23,3,743,3,223,3,11,3,2749,3,31,3,89,5,3,7,3,3,13,3,3257,3,3,0,3,7,3,5] [(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,3,89,7,3,3,3,3257,3,3,5,0] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,89,3,3257,3,5] []))]))])),(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,3,89,7,3,3,3,3257,3,0,3,0] [(260045791,(Tree.step 260045792 536870913 3 [3,233,23,3,11,3,89,7,3,3,3257,3,0,347] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,89,3,3257,3,347] []))])),(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,89,3,3257,3,3] []))])),(260045791,(Tree.step 260045792 536870913 3 [3,233,23,3,11,3,89,7,3,3,3257,3,3,347] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part560 : Tree := (Tree.step 8126432 268435457 3 [47,3,31,3,7,3,3,0,3,11,3,7,3,41,3,743,3,223,3,7,3,191,3,2749,3,0,3,31,3,3,0,3,5,3,7,3,83,3,13,3,0,3,0,3,0] [(16252861,part561),(16777183,part573),(16842751,part629),(16904431,(Tree.step 16904432 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,3,5,3,7,3,3,83,3,13,3,3257,3,3,0,3,0,3,37,3,1489,3] [(65011447,(Tree.step 65011448 536870913 3 [3,7,3,233,11,3,23,3,743,3,223,3,11,5,3,7,3,3,13,3,3257,3,3,1489,3,7,3,5] [])),(260045791,(Tree.step 260045792 536870913 3 [3,233,23,3,11,7,3,3,3257,3,3,347] []))])),(65011447,(Tree.step 65011448 268435457 3 [3,7,3,11,3,3,743,223,3,3,2749,31,3,5,3,7,13,3,7,3] [])),(260045791,(Tree.step 260045792 260045792 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part665 : Tree := (Tree.step 16842752 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,191,3,2749,0,3,31,3,0,3,577,3,3,0,83,3,13,3,5,3,19,3,23,3,0] [(16904431,(Tree.step 16904432 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,0,3,577,3,37,3,0,3,83,3,13,3,3257,3,5,3,19,3,5,23,3,0,3,37,3,1489,3] [(32505727,(Tree.step 32505728 536870913 3 [31,3,7,3,233,3,11,3,23,41,3,743,3,3,223,3,11,3,13,3,3257,3,5,3,19,3,5,23,3,0,3,37,3,1489,3,13,3,5,3] [(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,3257,3,3,5,1489,3,5,3,0] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,3257,3,5,3,3] []))]))])),(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,37,0,3,3,3257,3,3,5,1489,3,0] [(261061627,(Tree.step 261061628 536870913 3 [3,233,23,3,11,3257,3,3,5,3,0,23] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,3257,3,5,3,23] []))])),(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,37,3,3257,3,5,3] []))])),(261061627,(Tree.step 261061628 536870913 3 [3,233,23,3,11,3257,3,3,5,3,3,23] []))])),(32505727,(Tree.step 32505728 268435457 3 [31,3,7,3,3,11,3,41,3,743,3,223,3,191,3,2749,3,31,3,3,13,3,5,3,19,3,23,3,0,13,3,5] [(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,3,3,3,5] []))])),(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,3,3,0,3,3] [(261061627,(Tree.step 261061628 261061628 3 [] []))])),(261061627,(Tree.step 261061628 261061628 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part554 : Tree := (Tree.step 3564373 134217729 3 [3,47,3,31,3,7,13,3,0,3,11,3,7,3,41,3,3,223,3,7,3,191,3,0,3,0,3,31,3,0,3,0,3,577,3,5,3,0,3,5,3,29,3,83,3,13] [(4226107,(Tree.step 22763535 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,0,3,577,3,37,3,3,0,3,7,3,5,3,7,3,5,3,5,3,13,3,3257,3,3,83,5,3,23,3,5] [(32505727,(Tree.step 75952647 2147483649 3 [7,3,233,3,0,3,23,3,239,743,3,7,3,3,11,3,13,3,7,3,5,3,3,5,3,3,3257,3,11,3,83,3,23,3,5,3,3,5,3,7,3] [(2147483647,(Tree.step 2147483648 4294967297 3 [3,3,0,3,59,11,3,41,17,3,5,9241] [(2164293631,(Tree.step 2164293632 4294967297 3 [3,3,59,41,3,5,9241] []))]))])),(261061627,(Tree.step 261061628 1073741825 3 [3,233,3,23,3,3,7,11,3,7,3,5,3,5,3257,3,3,83,3,5,23,3] []))])),(8126431,part560),(16777183,(Tree.step 16777184 134217729 3 [3,31,3,7,0,3,11,3,41,3,3,223,3,191,3,0,3,31,0,3,577,3,83,3,13,5,3,19] [(16842751,part665),(16904431,(Tree.step 16904432 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,0,3,577,3,3,0,83,3,13,3,5,3,19,3,37,3,1489] [(32505727,(Tree.step 32505728 268435457 3 [31,3,7,3,3,11,3,41,3,743,3,223,3,3,13,3,5,3,19,3,37,3,1489,13,3,5] [])),(261061627,(Tree.step 261061628 261061628 3 [] []))])),(32505727,(Tree.step 32505728 268435457 3 [31,3,7,3,3,11,3,41,3,743,3,223,3,191,3,2749,3,31,3,3,13,3,5,3,19,3,13,3,5] []))])),(16842751,(Tree.step 16842752 134217729 3 [31,3,7,3,11,3,41,3,3,223,191,3,0,3,31,0,3,577,3,3,5,3,83,3,13,23,3] [(16904431,(Tree.step 16904432 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,0,3,577,3,3,0,3,5,3,7,83,3,13,3,23,3,0,37,3,1489] [(32505727,(Tree.step 32505728 268435457 3 [31,3,7,3,3,11,3,41,3,743,3,223,3,3,5,3,7,3,13,3,23,3,0,37,3,1489,13,3,5] [(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,7,3,1489,5] []))])),(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,3,0,7,3,1489] [(261061627,(Tree.step 261061628 261061628 3 [] []))])),(261061627,(Tree.step 261061628 261061628 3 [] []))])),(32505727,(Tree.step 32505728 268435457 3 [31,3,7,3,3,11,3,41,3,743,3,223,3,191,3,2749,3,31,3,3,5,3,7,3,13,3,23,3,0,13,3,5] [(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,3,7,3,5] []))]))])),(16904431,(Tree.step 16904432 134217729 3 [31,3,7,3,11,3,41,3,3,223,0,3,577,3,3,5,3,83,3,13,37,3] [(32505727,(Tree.step 32505728 268435457 3 [31,3,7,3,3,11,3,41,3,743,3,223,3,3,5,3,7,3,13,3,37,3,1489,13,3,5] []))])),(32505727,(Tree.step 32505728 134217729 3 [31,3,7,3,11,41,3,3,223,191,3,3,31,3,5,3,3,13,13,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part698 : Tree := (Tree.step 4226108 67108865 3 [47,3,31,3,3,0,3,3,7,3,41,3,0,3,0,3,7,3,5,3,47,3,5,3,7,3,5] [(8126431,(Tree.step 8126432 134217729 3 [47,3,31,3,7,3,0,3,11,7,3,41,3,3,223,7,3,5,3,13,3,5,3,17,7,3,5,3,0,3,0,3] [(16252861,(Tree.step 16252862 134217729 3 [3,31,3,7,0,3,11,3,41,3,3,223,3,5,3,13,5,3,17,3,5,3,37,3,23] [(16842751,(Tree.step 16842752 134217729 3 [31,3,7,3,11,3,41,3,3,223,5,3,13,5,3,17,3,5,3,37,3,23,23,3] []))])),(16842751,(Tree.step 16842752 134217729 3 [31,3,7,3,11,3,41,3,3,223,5,3,13,5,3,17,3,5,3,3,0,3,23,3] [(65011447,(Tree.step 65011448 134217729 3 [3,7,11,3,223,3,13,17,3,3,7] []))])),(65011447,(Tree.step 65011448 134217729 3 [3,7,11,3,223,3,13,17,3,7] []))])),(16842751,(Tree.step 16842752 67108865 3 [31,3,3,3,41,3,0,3,5,3,5,3,3,5,23] [(32505727,(Tree.step 32505728 134217729 3 [31,3,7,3,11,41,3,3,223,5,3,13,3,17,5,3,23,3,13,3] []))])),(32505727,(Tree.step 32505728 67108865 3 [31,3,3,41,3,5,3,3,5,13] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part708 : Tree := (Tree.step 8126432 67108865 3 [47,3,31,3,3,0,3,7,3,41,3,7,3,191,3,0,3,7,3,5,3,3,5,3,0,3,0] [(16252861,(Tree.step 16252862 67108865 3 [3,31,3,0,3,3,41,3,3,191,0,3,3,5,3,5,3,37,3] [(16842751,(Tree.step 16842752 67108865 3 [31,3,3,3,41,3,191,0,3,5,3,5,3,37,3,23] [(16904431,(Tree.step 16904432 67108865 3 [31,3,3,3,41,3,5,3,5,3,37,3,23,37] []))])),(16904431,(Tree.step 16904432 67108865 3 [31,3,3,3,41,3,5,3,5,3,37,3,37] []))])),(16842751,(Tree.step 16842752 67108865 3 [31,3,3,3,41,3,191,0,3,5,3,5,3,3,0,23] [(16904431,(Tree.step 16904432 67108865 3 [31,3,3,3,41,3,5,3,5,3,3,0,23,37] [(65011447,(Tree.step 65011448 65011448 3 [] []))])),(65011447,(Tree.step 65011448 65011448 3 [] []))])),(16904431,(Tree.step 16904432 67108865 3 [31,3,3,3,41,3,5,3,5,3,3,0,37] [(65011447,(Tree.step 65011448 65011448 3 [] []))])),(65011447,(Tree.step 65011448 65011448 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part697 : Tree := (Tree.step 2113568 67108865 3 [3,47,3,31,3,13,3,0,3,3,7,3,41,3,3,7,3,191,0,3,0,3,3,0,3,0,3,3,7,3,5,3,47,3,5,3] [(4226107,part698),(8126431,part708),(16842751,(Tree.step 16842752 67108865 3 [31,3,3,3,41,3,191,0,3,0,3,5,3,5,3,23] [(16904431,(Tree.step 16904432 67108865 3 [31,3,3,3,41,3,0,3,5,3,5,3,23,37] [(32505727,(Tree.step 32505728 67108865 3 [31,3,3,41,3,5,3,3,23,37,13] []))])),(32505727,(Tree.step 32505728 67108865 3 [31,3,3,41,3,191,3,5,3,3,23,13] []))])),(16904431,(Tree.step 16904432 67108865 3 [31,3,3,3,41,3,0,3,5,3,5,3,37] [(32505727,(Tree.step 32505728 67108865 3 [31,3,3,41,3,5,3,3,37,13] []))])),(32505727,(Tree.step 32505728 67108865 3 [31,3,3,41,3,191,3,5,3,3,13] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part696 : Tree := (Tree.step 1048574 33554433 3 [3,7,3,47,3,31,29,3,13,3,0,3,0,3,7,3,3,829,3,7,3,3,0,3,0,587,3,0,3,0,5,3,7,3,5] [(2113567,part697),(4226107,(Tree.step 4226108 33554433 3 [47,3,31,3,0,3,7,3,0,3,0,7,3,5,7,3] [(8126431,(Tree.step 8126432 33554433 3 [47,3,31,3,0,7,3,7,3,5,7,3,0,3] [(16252861,(Tree.step 16252862 33554433 3 [3,31,0,3,3,5,3,37] [(16842751,(Tree.step 16842752 67108865 3 [31,3,3,3,41,3,5,3,3,5,37,3,23] []))])),(16842751,(Tree.step 16842752 67108865 3 [31,3,3,3,41,3,5,3,3,5,3,0,23] [(65011447,(Tree.step 65011448 65011448 3 [] []))]))])),(16842751,(Tree.step 16842752 33554433 3 [31,3,0,5,3] [(32505727,(Tree.step 32505728 32505728 3 [] []))])),(32505727,(Tree.step 32505728 32505728 3 [] []))])),(8126431,(Tree.step 8126432 33554433 3 [47,3,31,3,0,7,3,7,3,3,0,7,3,5,0,3] [(16252861,(Tree.step 16252862 33554433 3 [3,31,0,3,3,0,3,5,37] [(16842751,(Tree.step 16842752 33554433 3 [31,3,0,5,37] [(16904431,(Tree.step 16904432 33554433 3 [31,3,5,37] []))])),(16904431,(Tree.step 16904432 33554433 3 [31,3,5,37] []))])),(16842751,(Tree.step 16842752 33554433 3 [31,3,0,5,3] [(16904431,(Tree.step 16904432 33554433 3 [31,3,5,3] []))])),(16904431,(Tree.step 16904432 33554433 3 [31,3,5,3] []))])),(16842751,(Tree.step 16842752 33554433 3 [31,3,0,0,5] [(16904431,(Tree.step 16904432 33554433 3 [31,3,0,5] [(32505727,(Tree.step 32505728 32505728 3 [] []))])),(32505727,(Tree.step 32505728 32505728 3 [] []))])),(16904431,(Tree.step 16904432 33554433 3 [31,3,0,5] [(32505727,(Tree.step 32505728 32505728 3 [] []))])),(32505727,(Tree.step 32505728 32505728 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part752 : Tree := (Tree.step 4226108 16777217 2 [47,3,3,3,7,0,3,3,0,47,3,7] [(8126431,(Tree.step 8126432 33554433 3 [47,3,31,3,0,7,3,3,0,3,3,5,7,3,0,3] [(16252861,(Tree.step 16252862 33554433 3 [3,31,0,3,0,3,5,3,37] [(16777183,(Tree.step 16777184 33554433 3 [3,31,0,3,5,3,37,5] [(16842751,(Tree.step 16842752 33554433 3 [31,3,5,3,37,5] []))])),(16842751,(Tree.step 16842752 33554433 3 [31,3,3,5,3,37] []))])),(16777183,(Tree.step 16777184 33554433 3 [3,31,0,3,5,3,3,5] [(16842751,(Tree.step 16842752 33554433 3 [31,3,5,3,3,5] []))])),(16842751,(Tree.step 16842752 33554433 3 [31,3,3,5,3,3] []))])),(16777183,(Tree.step 16777184 16777184 2 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part553 : Tree := (Tree.step 524288 16777217 2 [3,7,3,47,3,3,29,3,13,3,0,3,0,3,7,11,3,829,3,7,3,0,3,3,587,3,0,3,0,3,5,3,0] [(528391,part554),(1048573,part696),(2113567,(Tree.step 2113568 16777217 2 [3,47,3,13,3,3,7,3,7,0,3,3,0,3,5,3,0,47,3] [(4226107,part752),(8126431,(Tree.step 8126432 16777217 2 [47,3,3,7,7,3,3,0,3,0] [(16252861,(Tree.step 16252862 16252862 2 [] [])),(16777183,(Tree.step 16777184 16777184 2 [] []))])),(16777183,(Tree.step 16777184 16777184 2 [] []))])),(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,0,3,3,0,7] [(8126431,(Tree.step 8126432 16777217 2 [47,3,3,7,3,0,7,0] [(16252861,(Tree.step 16252862 16252862 2 [] [])),(16777183,(Tree.step 16777184 16777184 2 [] []))])),(16777183,(Tree.step 16777184 16777184 2 [] []))])),(8126431,(Tree.step 8126432 16777217 2 [47,3,3,7,7,3,3,0,0] [(16252861,(Tree.step 16252862 16252862 2 [] [])),(16777183,(Tree.step 16777184 16777184 2 [] []))])),(16777183,(Tree.step 16777184 16777184 2 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part775 : Tree := (Tree.step 528392 16777217 2 [3,7,3,47,3,29,3,13,3,3,0,3,7,3,829,3,7,3,0,3,3,587,3,0,3,11,3,29,3] [(2113567,(Tree.step 2113568 16777217 2 [3,47,3,13,3,3,7,3,7,0,3,3,0,3,29,3,47,3] [(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,0,3,29,3,47,3,7] [(8126431,(Tree.step 8126432 33554433 3 [47,3,31,3,0,7,3,3,83,3,5,7,3,0,3] [(16252861,(Tree.step 16252862 33554433 3 [3,31,0,3,83,5,3,37] [(16842751,(Tree.step 16842752 33554433 3 [31,3,83,5,3,37] []))])),(16842751,(Tree.step 16842752 33554433 3 [31,3,83,5,3,3] []))]))])),(8126431,(Tree.step 8126432 16777217 2 [47,3,3,7,7,3,3,3,0] [(16252861,(Tree.step 16252862 16252862 2 [] []))]))])),(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,0,3,29,3,7] [(8126431,(Tree.step 8126432 16777217 2 [47,3,3,7,3,7,0] [(16252861,(Tree.step 16252862 16252862 2 [] []))]))])),(8126431,(Tree.step 8126432 16777217 2 [47,3,3,7,7,3,3,0] [(16252861,(Tree.step 16252862 16252862 2 [] []))]))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part441 : Tree := (Tree.step 253952 8388609 2 [3,0,3,7,3,47,0,3,29,3,13,3,0,3,0,3,3,11,3,829,3,3,0,0,3,587,3,0] [(263167,part442),(507901,part525),(524287,part553),(528391,part775),(2113567,(Tree.step 2113568 8388609 2 [3,47,13,3,3,0,3,0,47] [(4226107,(Tree.step 4226108 8388609 2 [47,3,0,47] [(8126431,(Tree.step 8126432 8126432 2 [] []))])),(8126431,(Tree.step 8126432 8126432 2 [] []))])),(4226107,(Tree.step 4226108 8388609 2 [47,3,0] [(8126431,(Tree.step 8126432 8126432 2 [] []))])),(8126431,(Tree.step 8126432 8126432 2 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part799 : Tree := (Tree.step 5738725 268435457 3 [47,3,31,3,7,3,3,0,3,11,3,7,3,41,3,743,3,223,3,7,3,191,3,2749,3,0,3,31,3,7,3,5,3,13,3,3,0,3,5,3,7,3,83,3,13,3,17,3,5,3,7,3] [(16777183,(Tree.step 16777184 268435457 3 [3,31,3,7,3,0,3,11,3,3,41,3,743,3,223,3,3,191,3,2749,0,3,31,3,3,5,3,13,3,83,3,13,3,5,3,7,3,5,3,19,3] [(16842751,(Tree.step 18090626 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,191,3,2749,3,7,3,31,3,89,3,0,5,3,13,3,5,3,5,3,3,13,3,3257,3,3,83,5,3,7,3,5,3,5,3,19,3,5,3,23,3,0,3,7] [(134742007,(Tree.step 134742008 1073741825 3 [3,233,3,3,23,3,743,3,7,3,11,3,3,7,3,89,3,0,3,5,3,5,3,3,3257,3,3,83,3,5,3,3,5,3,0,3] [(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,7,89,3,0,5,5,3,3257,3,3,83,5,3,5,3,5] [(543054877,(Tree.step 543054878 1073741825 3 [3,3,83,3,3] []))])),(543054877,(Tree.step 543054878 1073741825 3 [3,3,83,3,3] []))])),(543054877,(Tree.step 543054878 1073741825 3 [3,3,83,3,3] []))])),(16904431,(Tree.step 18020005 536870913 3 [31,3,7,3,233,3,11,3,23,41,3,743,3,3,223,3,11,5,3,13,3,3,5,3,13,3,3257,3,5,3,7,3,5,5,3,19,3,5,37,3,1489,3] []))])),(16842751,(Tree.step 16842752 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,191,3,2749,3,0,3,31,3,89,5,3,13,3,3,5,3,5,3,7,3,3,83,3,13,3,3257,3,5,3,7,3,5,23,3,0,3] [(16904431,(Tree.step 17944971 1073741825 3 [31,3,7,3,233,3,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,5,3,13,3,5,3,5,3,3,5,3,7,3,5,3,5,3,13,3,3257,3,3,83,5,3,7,3,5,3,23,3,0,3,7,37,3,1489,3,13] [(134742007,(Tree.step 134742008 1073741825 3 [3,233,3,3,23,3,743,3,7,3,11,3,3,5,3,5,3,7,3,5,3,5,3,3257,3,3,83,3,5,3,1489,3,13,0,3] [(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,5,5,3,3,5,5,3257,3,3,83,5,3,3,13,5] []))]))])),(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,3,89,3,3,5,7,3,3,3,3257,3,3,5,0] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,89,5,3,3257,3,5] []))]))])),(16904431,(Tree.step 16904432 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,5,3,13,3,3,5,3,7,83,3,13,3,5,3,7,3,37,3,1489] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part822 : Tree := (Tree.step 5812848821 274877906945 4 [7,3,31,3,223,3,3,13,3,11,3,84313,3,7,3,97,3,8353,3,241,3,73,3,23,3,7,3,0,3,47,3,7,3,37,3,23,727,3,5,3,7,3,5,3,29,3,5,3,5,3,4723,3,5,3,3,11,3,5,3,0,5,3,33773,3,5,3,3,101,3,5,3,11,3,7,3,10709,3,105337,3,241,3,3,5,3,17,3,5,7,3,19,3,0,54151,3,23,3,13] [(17314316287,(Tree.step 17314316288 549755813889 4 [31,3,223,3,7,3,11,3,82549,3,7,3,97,3,8353,3,241,3,11,3,23,3,7,3,7,3,5,3,29,3,5,3,17,4723,3,5,3,19,3,5,3,0,3,33773,3,5,3,17,3,5,3,7,7,3,10709,3,105337,3,241,3,3109,3,17,3,5,3,19,3,0,3,3,23,3,13,3,1109,3,5,3] [(137975824351,(Tree.step 137975824352 549755813889 4 [3,7,3,82549,97,3,3,11,7,3,5,3,3,17,3,19,0,3,3,17,7,3,3,3109,5,3,13,3,5,3,0] [(268371374143,(Tree.step 268371374144 549755813889 4 [3,7,82549,3,11,3,3,17,3,17,7,3,3109,5,3,3,3,0,5] [(275951648701,(Tree.step 275951648702 549755813889 4 [7,82549,3,11,3,3,17,17,3109,3,3,3,5] []))])),(275951648701,(Tree.step 275951648702 549755813889 4 [7,82549,3,11,3,3,17,19,3,17,3109,3,3,3] []))])),(268371374143,(Tree.step 268371374144 549755813889 4 [3,7,82549,3,11,3,3,17,3,17,7,3,3109,5,3,3,3,3,5] []))])),(137975824351,(Tree.step 137975824352 274877906945 4 [3,3,97,3,7,3,23,3,5,3,3,0,3,3,5,13] [(268371374143,(Tree.step 268371374144 268371374144 4 [] []))])),(268371374143,(Tree.step 268371374144 268371374144 4 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part819 : Tree := (Tree.step 2147483648 34359738369 4 [3,7,3,31,3,0,3,13,0,3,84313,3,3,29,3,8353,73,3,3,439,3,0,41,3,7,3,17,3,5,3,3,5,3,29,3,5,3,4723,3,11,3,3,5,3,33773,3,101,41,3,11,3,3,105337,9241,3,5,3] [(2164293631,(Tree.step 2164293632 68719476737 4 [3,7,3,31,3,0,3,13,3,3,84313,3,7,3,29,3,8353,3,73,3,23,439,3,0,3,41,3,7,3,37,3,5,3,7,3,5,3,29,3,3,5,3,4723,3,3,11,3,5,3,5,3,33773,3,3,101,3,3,11,3,7,3,105337,3,9241,3,5,3,17,0,3,181,3] [(4311744511,(Tree.step 4311744512 137438953473 4 [7,3,31,3,223,3,13,3,11,3,84313,3,7,3,29,3,8353,3,241,73,3,23,3,439,3,0,3,47,3,7,3,37,3,727,3,5,3,7,3,5,3,29,3,5,5,3,4723,3,5,3,11,3,5,3,5,3,33773,3,5,3,101,3,5,11,3,7,3,3,105337,3,241,3,5,3,17,3,0,3,181,3,96097,7,3,19,3] [(4328587261,part822),(17314316287,(Tree.step 17314316288 137438953473 4 [31,3,223,3,11,3,7,3,8353,3,241,3,23,3,7,3,29,3,5,4723,3,5,3,5,3,33773,3,5,3,5,7,3,105337,3,241,3,17,3,181,3,96097,19,3,1109,3] []))])),(4328587261,(Tree.step 4328587262 137438953473 4 [7,3,31,3,223,3,13,3,11,3,84313,3,7,3,29,3,8353,3,241,73,3,23,3,3,0,3,47,3,7,3,37,3,727,5,3,7,3,5,3,29,3,5,5,3,4723,3,5,3,11,3,5,3,5,3,33773,3,5,3,101,3,5,11,3,7,3,3,105337,3,241,3,5,3,17,3,54151,3,23,3] [(17314316287,(Tree.step 17314316288 137438953473 4 [31,3,223,3,11,3,7,3,8353,3,241,3,23,3,7,3,29,3,5,4723,3,5,3,5,3,33773,3,5,3,5,7,3,105337,3,241,3,17,3,3,23,3,1109,3] []))])),(17314316287,(Tree.step 17314316288 68719476737 4 [31,3,3,3,7,8353,3,3,23,7,29,3,4723,3,3,5,33773,3,3,7,105337,3,3,17,181,3,1109] []))])),(4311744511,(Tree.step 4311744512 68719476737 4 [7,3,31,3,3,13,3,3,84313,3,7,29,3,8353,3,73,3,23,439,3,0,3,3,7,3,37,3,5,3,7,5,3,29,3,5,3,4723,3,3,11,3,5,5,3,33773,3,3,101,3,11,3,7,3,105337,3,3,5,3,17,7,3,19] [(17314316287,(Tree.step 17314316288 68719476737 4 [31,3,3,3,7,8353,3,3,23,7,29,3,4723,3,3,5,33773,3,3,7,105337,3,3,17,19,1109] []))])),(17314316287,(Tree.step 17314316288 34359738369 4 [31,3,8353,3,29,4723,3,33773,105337,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part818 : Tree := (Tree.step 639924055 34359738369 4 [3,0,3,7,3,31,239,3,0,3,13,3,0,3,84313,3,13,3,29,3,8353,73,3,11,3,439,3,0,3,41,3,7,3,3,17,3,5,3,3,5,3,29,3,7,3,5,3,4723,3,11,3,3,17,3,5,3,33773,3,101,3,41,3,11,3,3,105337] [(2147483647,part819),(2164293631,(Tree.step 2164293632 34359738369 4 [3,7,3,31,0,3,13,3,84313,3,3,29,3,8353,73,3,439,3,0,41,3,7,3,3,5,3,3,5,3,29,3,5,3,4723,3,11,3,3,5,3,33773,3,101,3,11,3,3,105337,0,3,181] [(4311744511,(Tree.step 4311744512 68719476737 4 [7,3,31,3,3,13,3,3,84313,3,7,29,3,8353,3,73,3,23,439,3,0,3,3,7,3,37,3,5,3,7,5,3,29,3,5,3,4723,3,3,11,3,5,5,3,33773,3,3,101,3,11,3,7,3,105337,3,0,3,181,3,7,3,19] [(4328587261,(Tree.step 4328587262 68719476737 4 [7,3,31,3,3,13,3,3,84313,3,7,29,3,8353,3,73,3,23,3,0,3,3,7,3,37,5,3,7,5,3,29,3,5,3,4723,3,3,11,3,5,5,3,33773,3,3,101,3,11,3,7,3,105337,3,7,3,19,54151,3,23] [(17314316287,(Tree.step 17314316288 68719476737 4 [31,3,3,3,7,8353,3,3,23,7,29,3,4723,3,3,5,33773,3,3,7,105337,3,19,3,23,1109] []))])),(17314316287,(Tree.step 17314316288 68719476737 4 [31,3,3,3,7,8353,3,3,23,7,29,3,4723,3,3,5,33773,3,3,7,105337,3,181,3,19,1109] []))])),(4328587261,(Tree.step 4328587262 68719476737 4 [7,3,31,3,3,13,3,3,84313,3,7,29,3,8353,3,73,3,23,3,0,3,3,7,3,37,5,3,7,5,3,29,3,5,3,4723,3,3,11,3,5,5,3,33773,3,3,101,3,11,3,7,3,105337,3,54151,3,23] [(17314316287,(Tree.step 17314316288 68719476737 4 [31,3,3,3,7,8353,3,3,23,7,29,3,4723,3,3,5,33773,3,3,7,105337,3,3,23,1109] []))])),(17314316287,(Tree.step 17314316288 34359738369 4 [31,3,8353,3,29,4723,3,33773,105337,181] []))])),(4311744511,(Tree.step 4311744512 34359738369 4 [7,3,31,3,13,3,84313,3,29,3,8353,73,3,439,3,0,3,7,3,3,5,3,5,3,29,5,3,4723,3,11,3,5,3,33773,3,101,11,3,3,105337,7,3] [(17314316287,(Tree.step 17314316288 34359738369 4 [31,3,8353,3,29,4723,3,33773,105337] []))])),(17314316287,(Tree.step 17314316288 34359738369 4 [31,3,8353,3,29,4723,3,33773,105337] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part817 : Tree := (Tree.step 16777184 536870913 3 [3,31,3,7,3,233,0,3,11,3,23,3,41,3,743,3,3,223,3,11,83,3,13,3,3257,3,3,5,3,23,3,5,3,0,3,5,5,3,19,3,5] [(16842751,part818),(130530823,(Tree.step 130530824 536870913 3 [7,3,233,3,23,743,3,3,11,3,3257,3,23,3,19,3,5,5,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part816 : Tree := (Tree.step 16316354 268435457 3 [3,31,3,7,3,0,3,11,3,3,41,3,743,3,223,3,0,3,5,3,7,83,3,13,3,3,5,3,23,5,3,0,3] [(16777183,part817),(16842751,(Tree.step 16842752 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,3,5,3,7,3,3,83,3,13,3,3257,3,3,5,3,23,3,5,3,0,3,5,23,3,0,3] [(130530823,(Tree.step 130530824 1073741825 3 [7,3,233,3,3,23,3,743,3,7,3,11,3,3,7,3,5,3,5,3,3257,3,3,83,23,3,5,0,3,7,5,3,0] [(134742007,(Tree.step 134742008 1073741825 3 [3,233,3,3,23,3,743,3,7,3,11,3,7,3,5,3,5,3,3257,3,3,83,23,3,5,5,3,0,0,3] [(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,3,5,5,3257,3,3,83,3,5,3,0,5] [(1044246583,(Tree.step 1044246584 1044246584 3 [] []))])),(1044246583,(Tree.step 1044246584 1044246584 3 [] []))])),(1044246583,(Tree.step 1044246584 1044246584 3 [] []))])),(134742007,(Tree.step 134742008 1073741825 3 [3,233,3,3,23,3,743,3,7,3,11,3,7,3,5,3,5,3,3257,3,3,83,23,3,5,3,5,3,0,3] [(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,3,5,5,3257,3,3,83,3,5,5,3,5] []))]))])),(130530823,(Tree.step 130530824 268435457 3 [7,3,3,743,3,3,7,3,23,5] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part861 : Tree := (Tree.step 16777184 268435457 3 [3,31,3,7,3,0,3,11,3,3,41,3,743,3,223,3,3,19,3,0,7,3,8837,3,3,19,3,13,3,5,3,13,3,3,5,3,0,83,3,13,3,17,3,19,3,3,5,3,23,83,5,3,19,3] [(16842751,(Tree.step 16842752 536870913 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,3,223,3,11,3,19,3,0,3,7,3,8837,3,317,3,19,3,13,3,5,3,13,3,3,5,3,5,3,0,3,83,3,13,3,3257,3,17,3,19,3,7,3,5,3,23,3,83,3,5,3,19,3,5,23,3,0,3] [(134742007,(Tree.step 134742008 1073741825 3 [3,233,3,3,23,3,743,3,7,3,11,3,0,3,79,3,317,3,13,3,131,3,3,5,3,5,3,0,3,5,3,3257,3,3,83,3,7,3,23,3,5,83,3,5,3,5,3,5,0,3] [(260046847,(Tree.step 260046848 1073741825 3 [3,233,3,23,3,3,7,11,3,3,5,5,3,3257,3,3,83,3,5,3,5,3,0,3,7,3] [(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,5,5,3,3257,3,3,83,3,5,5,3,7,3,5] []))])),(261061663,(Tree.step 261061664 1073741825 3 [3,233,3,23,3,3,7,11,3,3257,3,3,83,3,5,3,5,3,0,3,5,3] [(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,3257,3,3,83,3,5,5,3,5,3,5] []))])),(269484013,(Tree.step 269484014 1073741825 3 [233,3,23,3,3,7,11,3,3,79,317,3,3,131,3,5,5,3,3,5,3257,3,3,83,7,3,3,5,3,5,5,3,5,5] []))])),(260046847,(Tree.step 260046848 536870913 3 [3,233,23,3,11,3,5,3257,3,3,3,5,3,7] [])),(261061663,(Tree.step 261061664 536870913 3 [3,233,23,3,11,3257,3,3,3,5,3,5] []))])),(260046847,(Tree.step 260046848 260046848 3 [] [])),(261061663,(Tree.step 261061664 261061664 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part873 : Tree := (Tree.step 16842752 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,3,19,3,0,7,3,8837,3,3,19,3,13,5,3,13,3,3,5,3,0,3,5,3,7,0,3,5,3,83,3,13,3,17,3,19,3,3,5,3,23,83,23,3,0] [(32505793,(Tree.step 32505794 536870913 3 [31,3,7,3,233,3,11,3,23,41,3,743,3,3,223,3,11,5,3,13,3,3,5,3,13,3,3257,3,5,3,23,3,23,3,0,3,5,3,127,3] [(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,3,3,5,3,3257,3,23,3,127,3,0] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,5,3257,3,3,3] []))]))])),(134742007,(Tree.step 134742008 536870913 3 [3,233,3,23,743,3,3,11,0,3,3,317,13,3,3,3,5,0,3,7,3,3,3,13,3,3257,3,3,7,23,3,83,3,0] [(260046847,(Tree.step 260046848 536870913 3 [3,233,23,3,11,3,5,7,3,3,3257,3,3,0,7] [(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,5,3,3257,3,3,7] []))])),(261061663,(Tree.step 261061664 261061664 3 [] [])),(269484013,(Tree.step 269484014 536870913 3 [233,23,3,11,3,317,3,5,3,3,13,3257,3,7,3,3] []))])),(260046847,(Tree.step 260046848 268435457 3 [3,7] [])),(261061663,(Tree.step 261061664 261061664 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part815 : Tree := (Tree.step 5499692 268435457 3 [47,3,31,3,7,3,3,0,3,11,3,7,3,41,3,743,3,223,3,3,23,3,19,3,0,1777,3,7,3,8837,3,3,1607,3,19,3,13,7,3,5,3,13,3,0,3,5,3,0,3,0,3,5,3,7,0,3,5,3,3,83,3,13,3,17,3,19,3,7,3,5,3,23,83] [(16316353,part816),(16777183,part861),(16842751,part873),(32505793,(Tree.step 32505794 268435457 3 [31,3,7,3,3,11,3,41,3,743,3,223,3,5,3,13,3,3,13,3,5,3,23,5,3,127] [])),(260046847,(Tree.step 260046848 260046848 3 [] [])),(261061663,(Tree.step 261061664 261061664 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part888 : Tree := (Tree.step 16777184 134217729 3 [3,31,3,7,0,3,11,3,41,3,3,223,3,191,3,0,3,31,83,3,13,5,3,0,5,3,19] [(16842751,(Tree.step 16842752 134217729 3 [31,3,7,3,11,3,41,3,3,223,191,3,0,3,31,83,3,13,5,3,0,5,3,19,23,3] [(16904431,(Tree.step 16904432 268435457 3 [31,3,7,3,3,11,3,3,41,3,743,3,223,3,83,3,13,3,5,3,0,3,5,3,19,3,23,3,0,37,3,1489] [(130530823,(Tree.step 130530824 268435457 3 [7,3,3,743,3,3,19,3,0,1489,5] [(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,3,3,1489,5] []))])),(134742007,(Tree.step 134742008 268435457 3 [3,3,743,3,3,3,3,1489] []))])),(130530823,(Tree.step 130530824 130530824 3 [] []))])),(16904431,(Tree.step 16904432 134217729 3 [31,3,7,3,11,3,41,3,3,223,83,3,13,5,3,0,5,3,19,37,3] [(130530823,(Tree.step 130530824 130530824 3 [] []))])),(130530823,(Tree.step 130530824 130530824 3 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part798 : Tree := (Tree.step 2389756 134217729 3 [3,47,3,31,3,7,13,3,0,3,11,3,7,3,41,3,3,223,3,7,3,191,3,0,3,0,3,31,1567,3,23,3,19,3,3,1777,3,7,3,8837,0,3,1607,3,19,3,181,3,227,3,17,3,3,7,3,7,3,5,3,0,3,5,3,5,3,0,3,5,3,0,3,5,29,3,83,3,13,17,3,19] [(4095037,part799),(4226107,part815),(16316353,(Tree.step 16316354 134217729 3 [3,31,3,7,0,3,11,3,41,3,3,223,3,191,3,0,3,31,0,3,5,3,83,3,13,5,3,0] [(16777183,part888),(16842751,(Tree.step 16842752 134217729 3 [31,3,7,3,11,3,41,3,3,223,191,3,0,3,31,3,5,3,83,3,13,5,3,0,23,3] [(16904431,(Tree.step 16904432 134217729 3 [31,3,7,3,11,3,41,3,3,223,3,5,3,83,3,13,5,3,0,23,3,37,3] [(130530823,(Tree.step 130530824 130530824 3 [] []))])),(130530823,(Tree.step 130530824 130530824 3 [] []))])),(16904431,(Tree.step 16904432 134217729 3 [31,3,7,3,11,3,41,3,3,223,3,5,3,83,3,13,5,3,0,37,3] [(130530823,(Tree.step 130530824 130530824 3 [] []))])),(130530823,(Tree.step 130530824 130530824 3 [] []))])),(16777183,(Tree.step 16777184 134217729 3 [3,31,3,7,0,3,11,3,41,3,3,223,3,191,3,0,3,31,3,19,3,7,3,8837,3,19,3,3,17,3,3,7,3,5,3,3,5,3,83,3,13,17,3,19,5,3,19] [(16842751,(Tree.step 16842752 134217729 3 [31,3,7,3,11,3,41,3,3,223,191,3,0,3,31,3,19,3,7,3,8837,3,19,3,3,17,3,3,7,5,3,3,5,3,83,3,13,17,3,19,5,3,19,23,3] [(16904431,(Tree.step 16904432 134217729 3 [31,3,7,3,11,3,41,3,3,223,3,19,3,7,3,8837,3,19,3,5,3,3,5,3,83,3,13,17,3,19,5,3,19,23,3,37,3] []))])),(16904431,(Tree.step 16904432 134217729 3 [31,3,7,3,11,3,41,3,3,223,3,19,3,7,3,8837,3,19,3,5,3,3,5,3,83,3,13,17,3,19,5,3,19,37,3] []))])),(16842751,(Tree.step 16842752 134217729 3 [31,3,7,3,11,3,41,3,3,223,191,3,0,3,31,3,19,3,7,3,8837,3,19,3,3,17,3,3,7,5,3,3,5,3,3,5,3,0,3,5,83,3,13,17,3,19,23,3] [(16904431,(Tree.step 16904432 134217729 3 [31,3,7,3,11,3,41,3,3,223,3,19,3,7,3,8837,3,19,3,5,3,3,5,3,3,5,3,0,3,5,83,3,13,17,3,19,23,3,37,3] [(32505793,(Tree.step 32505794 134217729 3 [31,3,7,3,11,41,3,3,223,5,3,3,13,23,3,37,3,5,3] []))])),(32505793,(Tree.step 32505794 134217729 3 [31,3,7,3,11,41,3,3,223,191,3,3,31,5,3,3,13,23,3,5,3] []))])),(16904431,(Tree.step 16904432 134217729 3 [31,3,7,3,11,3,41,3,3,223,3,19,3,7,3,8837,3,19,3,5,3,3,5,3,3,5,3,0,3,5,83,3,13,17,3,19,37,3] [(32505793,(Tree.step 32505794 134217729 3 [31,3,7,3,11,41,3,3,223,5,3,3,13,37,3,5,3] []))])),(32505793,(Tree.step 32505794 134217729 3 [31,3,7,3,11,41,3,3,223,191,3,3,31,5,3,3,13,5,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part917 : Tree := (Tree.step 2113568 33554433 3 [3,47,3,31,13,3,0,3,7,3,3,7,3,0,3,0,1567,3,23,3,3,1777,3,7,0,3,1607,3,181,3,227,3,3,7,3,0,3,3,7,3,5,47,3,5] [(4095037,(Tree.step 4095038 67108865 3 [3,47,3,31,3,13,3,0,3,3,7,3,41,3,3,7,3,191,0,3,0,3,3,7,3,5,3,7,3,5,3,47,3,5,3,17,3,5,3] [(4226107,(Tree.step 4226108 134217729 3 [47,3,31,3,7,3,0,3,11,3,7,3,41,3,3,223,7,3,5,3,7,3,5,3,13,47,3,5,3,17,17,3,5,3,7,7,3,5,3] [(16842751,(Tree.step 16842752 134217729 3 [31,3,7,3,11,3,41,3,3,223,5,3,5,3,13,5,3,17,5,3,7,3,5,3,23,3] []))])),(16842751,(Tree.step 16842752 67108865 3 [31,3,3,3,41,3,191,0,3,5,5,3,5,3,5,3,23] [(16904431,(Tree.step 16904432 67108865 3 [31,3,3,3,41,3,5,5,3,5,3,5,3,23,37] []))])),(16904431,(Tree.step 16904432 67108865 3 [31,3,3,3,41,3,5,5,3,5,3,5,3,37] []))])),(4226107,(Tree.step 4226108 67108865 3 [47,3,31,3,3,0,3,3,7,3,41,3,3,23,3,19,1777,3,7,3,3,1607,3,19,7,3,5,0,3,5,7,3,5,3,5,47,3,5,3,7,3,5] [(16316353,(Tree.step 16316354 67108865 3 [3,31,3,0,3,3,41,3,3,5,3,5,3,3,5,5,3] [(16842751,(Tree.step 16842752 67108865 3 [31,3,3,3,41,3,5,3,5,3,3,5,5,3,23] []))])),(16842751,(Tree.step 16842752 67108865 3 [31,3,3,3,41,3,3,19,7,3,3,19,5,3,5,5,3,5,5,3,3,5,23] []))])),(16316353,(Tree.step 16316354 33554433 3 [3,31,0,3,3,0,3,5,5,5] [(16842751,(Tree.step 16842752 67108865 3 [31,3,3,3,41,3,191,0,3,5,3,5,3,5,3,23] [(16904431,(Tree.step 16904432 67108865 3 [31,3,3,3,41,3,5,3,5,3,5,3,23,37] []))])),(16904431,(Tree.step 16904432 67108865 3 [31,3,3,3,41,3,5,3,5,3,5,3,37] []))])),(16842751,(Tree.step 16842752 67108865 3 [31,3,3,3,41,3,191,0,3,3,19,7,3,3,19,3,17,3,5,3,5,5,3,5,5,3,23] [(16904431,(Tree.step 16904432 67108865 3 [31,3,3,3,41,3,3,19,7,3,3,19,5,3,5,5,3,5,5,3,23,37] []))])),(16904431,(Tree.step 16904432 67108865 3 [31,3,3,3,41,3,3,19,7,3,3,19,5,3,5,5,3,5,5,3,37] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part916 : Tree := (Tree.step 1048574 33554433 3 [3,7,3,47,3,31,29,3,13,3,0,3,0,3,7,3,3,829,3,7,3,3,0,3,0,3,1567,3,23,3,37,3,1777,3,7,0,3,1607,3,3,181,3,227,3,3,5,3,7,3,0,3,5,3,7,3,5] [(2113567,part917),(4095037,(Tree.step 4095038 33554433 3 [3,47,3,31,13,3,0,3,7,3,3,7,3,0,3,0,3,7,3,3,7,3,5,17,3,5] [(4226107,(Tree.step 4226108 33554433 3 [47,3,31,3,0,3,7,3,7,3,7,3,5,17,3,5,7,3] [(16842751,(Tree.step 16842752 67108865 3 [31,3,3,3,41,3,5,5,3,5,3,3,5,23] []))])),(16842751,(Tree.step 16842752 33554433 3 [31,3,0,5,5] [(16904431,(Tree.step 16904432 33554433 3 [31,3,5,5] []))])),(16904431,(Tree.step 16904432 33554433 3 [31,3,5,5] []))])),(4226107,(Tree.step 4226108 33554433 3 [47,3,31,3,0,3,7,3,3,23,3,1777,3,7,3,1607,3,7,3,0,3,7,3,5,7,3] [(16316353,(Tree.step 16316354 33554433 3 [3,31,0,3,3,5,3,5] [(16842751,(Tree.step 16842752 33554433 3 [31,3,5,3,5] []))])),(16842751,(Tree.step 16842752 33554433 3 [31,3,3,7,3,3,5,3] []))])),(16316353,(Tree.step 16316354 16316354 2 [] [])),(16842751,(Tree.step 16842752 33554433 3 [31,3,0,3,7,3,3,3,5] [(16904431,(Tree.step 16904432 33554433 3 [31,3,3,7,3,3,5] []))])),(16904431,(Tree.step 16904432 33554433 3 [31,3,3,7,3,3,5] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part949 : Tree := (Tree.step 2113568 16777217 2 [3,47,3,13,3,3,7,3,7,0,3,1567,3,23,3,1777,3,0,3,1607,181,3,227,3,7,0,5,3,0,47,3] [(4095037,(Tree.step 4095038 16777217 2 [3,47,3,13,3,3,7,3,7,0,3,3,7,5,3,0,47,3,17,3] [(4226107,(Tree.step 4226108 33554433 3 [47,3,31,3,0,3,7,3,7,3,3,0,3,47,3,5,17,3,5,7,3] [(16777183,(Tree.step 16777184 33554433 3 [3,31,0,3,3,5,5,3,5] [(16842751,(Tree.step 16842752 33554433 3 [31,3,5,5,3,5] []))])),(16842751,(Tree.step 16842752 33554433 3 [31,3,3,5,5,3] []))])),(16777183,(Tree.step 16777184 16777184 2 [] []))])),(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,3,23,1777,3,3,1607,7,0,3,0,47,3,7] [(16316353,(Tree.step 16316354 16316354 2 [] [])),(16777183,(Tree.step 16777184 16777184 2 [] []))])),(16316353,(Tree.step 16316354 16316354 2 [] [])),(16777183,(Tree.step 16777184 16777184 2 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part797 : Tree := (Tree.step 524288 16777217 2 [3,7,3,47,3,3,29,3,13,3,0,3,0,3,7,11,3,829,3,7,3,0,3,13,3,1567,3,23,3,37,3,1777,3,0,3,1607,509,3,181,3,227,107,3,5,3,7,0,0,3,5,3,0] [(528391,part798),(1048573,part916),(2113567,part949),(4095037,(Tree.step 4095038 16777217 2 [3,47,3,13,3,3,7,3,7,0,3,3,7,5,3,0,17,3] [(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,7,3,0,17,3,7] [(16777183,(Tree.step 16777184 16777184 2 [] []))])),(16777183,(Tree.step 16777184 16777184 2 [] []))])),(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,3,23,1777,3,3,1607,7,0,3,0,7] [(16316353,(Tree.step 16316354 16316354 2 [] [])),(16777183,(Tree.step 16777184 16777184 2 [] []))])),(16316353,(Tree.step 16316354 16316354 2 [] [])),(16777183,(Tree.step 16777184 16777184 2 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part970 : Tree := (Tree.step 528392 16777217 2 [3,7,3,47,3,29,3,13,3,3,0,3,7,3,829,3,7,3,0,3,13,3,1567,3,23,3,37,3,1777,3,0,3,1607,509,3,181,3,227,3,5,3,7,0,11,3,29,3] [(2113567,(Tree.step 2113568 16777217 2 [3,47,3,13,3,3,7,3,7,0,3,1567,3,23,3,1777,3,0,3,1607,181,3,227,3,7,0,29,3,47,3] [(4095037,(Tree.step 4095038 16777217 2 [3,47,3,13,3,3,7,3,7,0,3,3,7,29,3,47,3,17,3] [(4226107,(Tree.step 4226108 33554433 3 [47,3,31,3,0,3,7,3,7,3,29,3,83,47,3,5,17,3,5,7,3] [(16842751,(Tree.step 16842752 33554433 3 [31,3,83,5,5,3] []))]))])),(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,3,23,1777,3,3,1607,7,0,29,3,47,3,7] [(16316353,(Tree.step 16316354 16316354 2 [] []))])),(16316353,(Tree.step 16316354 16316354 2 [] []))])),(4095037,(Tree.step 4095038 16777217 2 [3,47,3,13,3,3,7,3,7,0,3,3,7,29,3,17,3] [(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,7,29,3,17,3,7] []))])),(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,3,23,1777,3,3,1607,7,0,29,3,7] [(16316353,(Tree.step 16316354 16316354 2 [] []))])),(16316353,(Tree.step 16316354 16316354 2 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part796 : Tree := (Tree.step 263168 8388609 2 [0,3,7,3,47,3,29,3,13,3,0,3,0,3,11,3,829,3,3,0,3,13,3,1567,3,7,3,37,3,1777,0,3,3,509,3,181,3,107,3,5,3] [(524287,part797),(528391,part970),(2113567,(Tree.step 2113568 8388609 2 [3,47,13,3,3,0,1567,3,3,1777,0,3,181,3,3,47] [(4095037,(Tree.step 4095038 8388609 2 [3,47,13,3,3,0,3,47,17] [(4226107,(Tree.step 4226108 8388609 2 [47,3,47,17] []))])),(4226107,(Tree.step 4226108 8388609 2 [47,3,3,1777,3,47] []))])),(4095037,(Tree.step 4095038 8388609 2 [3,47,13,3,3,0,3,17] [(4226107,(Tree.step 4226108 8388609 2 [47,3,17] []))])),(4226107,(Tree.step 4226108 8388609 2 [47,3,3,1777,3] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part991 : Tree := (Tree.step 528392 8388609 2 [3,7,3,47,29,3,13,3,0,3,3,829,3,3,0,13,3,1567,3,3,37,3,1777,0,3,509,3,181,3,0,3,5,3,11,3,29] [(1048573,(Tree.step 1048574 8388609 2 [3,7,3,47,29,3,13,3,0,3,3,829,3,3,0,3,1567,3,37,3,1777,0,3,3,181,3,11,3,29,5,3,7] [(2113567,(Tree.step 2113568 16777217 2 [3,47,3,13,3,3,7,3,7,0,3,1567,3,23,3,1777,3,0,3,1607,181,3,227,29,3,3,7,3,47,3] [(4095037,(Tree.step 4095038 16777217 2 [3,47,3,13,3,3,7,3,7,0,3,29,3,3,7,3,47,3,17,3] [(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,29,3,7,3,47,3,17,3,7] []))])),(4226107,(Tree.step 4226108 16777217 2 [47,3,3,3,7,3,23,1777,3,3,1607,29,3,7,3,47,3,7] []))])),(4095037,(Tree.step 4095038 8388609 2 [3,47,13,3,3,0,29,3,7,17] [(4226107,(Tree.step 4226108 8388609 2 [47,3,29,7,17] []))])),(4226107,(Tree.step 4226108 8388609 2 [47,3,3,1777,3,29,7] []))])),(2113567,(Tree.step 2113568 8388609 2 [3,47,13,3,3,0,1567,3,3,1777,0,3,181,3,5,3,29,47] [(4095037,(Tree.step 4095038 8388609 2 [3,47,13,3,3,0,5,3,29,47,17] [(4226107,(Tree.step 4226108 8388609 2 [47,3,3,29,47,17] []))])),(4226107,(Tree.step 4226108 8388609 2 [47,3,3,1777,3,3,29,47] []))])),(4095037,(Tree.step 4095038 8388609 2 [3,47,13,3,3,0,5,3,29,17] [(4226107,(Tree.step 4226108 8388609 2 [47,3,3,29,17] []))])),(4226107,(Tree.step 4226108 8388609 2 [47,3,3,1777,3,3,29] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def part990 : Tree := (Tree.step 524288 4194305 2 [3,7,3,3,29,3,0,3,0,11,3,829,3,13,3,1567,3,37,3,0,509,3,181,0,3,5] [(528391,part991),(1048573,(Tree.step 1048574 4194305 2 [3,7,3,29,3,3,0,3,829,3,3,1567,37,3,0,3,181,5,3] [(2113567,(Tree.step 2113568 8388609 2 [3,47,13,3,3,0,1567,3,3,1777,0,3,181,3,3,7,47] [(4095037,(Tree.step 4095038 8388609 2 [3,47,13,3,3,0,3,7,47,17] [(4226107,(Tree.step 4226108 8388609 2 [47,3,7,47,17] []))])),(4226107,(Tree.step 4226108 8388609 2 [47,3,3,1777,3,7,47] []))])),(4095037,(Tree.step 4095038 8388609 2 [3,47,13,3,3,0,3,7,17] [(4226107,(Tree.step 4226108 8388609 2 [47,3,7,17] []))]))])),(2113567,(Tree.step 2113568 4194305 2 [3,1567,3,0,181,5] [(4095037,(Tree.step 4095038 8388609 2 [3,47,13,3,3,0,5,3,47,17] [(4226107,(Tree.step 4226108 8388609 2 [47,3,3,47,17] []))]))])),(4095037,(Tree.step 4095038 4095038 2 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private noncomputable def total : Tree := (Tree.step 124716 4194305 2 [0,3,0,3,7,3,3,0,3,29,3,7,3,0,3,0,7,3,11,3,829,3,3,0,3,13,3,1567,19,3,7,3,37,3,0,11,3,509,3,181] [(131071,part1),(253951,part441),(263167,part796),(524287,part990),(528391,(Tree.step 528392 4194305 2 [3,7,3,29,3,3,0,3,829,3,13,3,1567,3,37,3,0,509,3,181,11,3] [(2113567,(Tree.step 2113568 4194305 2 [3,1567,3,0,181] [(4095037,(Tree.step 4095038 8388609 2 [3,47,13,3,3,0,29,47,17] [(4226107,(Tree.step 4226108 8388609 2 [47,3,29,47,17] []))]))])),(4095037,(Tree.step 4095038 4095038 2 [] []))])),(2113567,(Tree.step 2113568 4194305 2 [3,1567,3,0,181] [(4095037,(Tree.step 4095038 4095038 2 [] []))])),(4095037,(Tree.step 4095038 4095038 2 [] []))])
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verify_branches {fuel f m h l : ℕ} {S O : List ℕ} {ws : List ℕ}
-    {cs : List (ℕ×Tree)} (bound : Bounds floorMass ceilMass S O f m h l)
-    (table : (decide (h ≤ m) || rows (cs.map Prod.fst) (catalog O m h) ws)=true)
-    (checked : ∀z∈cs, validate floorMass ceilMass fuel (z.1::S)
-      (z.1::O.filter (fun q => ¬ q ∣ z.1+1)) (z.1+1) z.2=true) :
-    validate floorMass ceilMass (fuel+1) S O f (.step m h l ws cs)=true := by
-  simp only [validate,Bool.and_eq_true,decide_eq_true_eq]
-  exact ⟨⟨bound,table⟩,List.all_eq_true.mpr checked⟩
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified916 : validate floorMass ceilMass 15 [1048573,524287,263167,31,4111] [1048573,263167,31,4111] 1048574 part916=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified817 : validate floorMass ceilMass 12 [16777183,16316353,4226107,528391,524287,263167,31,4111] [16777183,16316353,4226107,528391] 16777184 part817=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified816 : validate floorMass ceilMass 13 [16316353,4226107,528391,524287,263167,31,4111] [16316353,4226107,528391,524287] 16316354 part816=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb
-    all_goals subst b
-    · exact verified817
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified815 : validate floorMass ceilMass 14 [4226107,528391,524287,263167,31,4111] [4226107,528391,524287,263167,31] 4226108 part815=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified816
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified798 : validate floorMass ceilMass 15 [528391,524287,263167,31,4111] [528391,524287,263167,31,4111] 528392 part798=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · exact verified815
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified797 : validate floorMass ceilMass 16 [524287,263167,31,4111] [524287,263167,31,4111] 524288 part797=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified798
-    · exact verified916
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified796 : validate floorMass ceilMass 17 [263167,31,4111] [263167,31,4111] 263168 part796=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified797
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified696 : validate floorMass ceilMass 15 [1048573,524287,253951,31,4111] [1048573,253951,4111] 1048574 part696=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified574 : validate floorMass ceilMass 12 [16842751,16777183,8126431,528391,524287,253951,31,4111] [16842751,16777183,8126431,528391,4111] 16842752 part574=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified573 : validate floorMass ceilMass 13 [16777183,8126431,528391,524287,253951,31,4111] [16777183,8126431,528391,4111] 16777184 part573=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · exact verified574
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified560 : validate floorMass ceilMass 14 [8126431,528391,524287,253951,31,4111] [8126431,528391,524287,4111] 8126432 part560=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · exact verified573
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified554 : validate floorMass ceilMass 15 [528391,524287,253951,31,4111] [528391,524287,253951,4111] 528392 part554=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · exact verified560
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified553 : validate floorMass ceilMass 16 [524287,253951,31,4111] [524287,253951,4111] 524288 part553=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified554
-    · exact verified696
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified463 : validate floorMass ceilMass 13 [16904431,16842751,8126431,263167,253951,31,4111] [16904431,16842751,8126431,263167] 16904432 part463=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified462 : validate floorMass ceilMass 14 [16842751,8126431,263167,253951,31,4111] [16842751,8126431,263167,4111] 16842752 part462=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · exact verified463
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified450 : validate floorMass ceilMass 15 [8126431,263167,253951,31,4111] [8126431,263167,4111] 8126432 part450=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · exact verified462
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified442 : validate floorMass ceilMass 16 [263167,253951,31,4111] [263167,253951,4111] 263168 part442=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · exact verified450
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified441 : validate floorMass ceilMass 17 [253951,31,4111] [253951,4111] 253952 part441=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified442
-    · decide +kernel
-    · exact verified553
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified193 : validate floorMass ceilMass 7 [137975824351,8655068671,4328587261,4311744511,2164293631,1073733343,33554167,16904431,16842751,4194271,131071,31,4111] [137975824351,8655068671,4328587261,1073733343,16842751,31] 137975824352 part193=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified192 : validate floorMass ceilMass 8 [8655068671,4328587261,4311744511,2164293631,1073733343,33554167,16904431,16842751,4194271,131071,31,4111] [8655068671,4328587261,4311744511,1073733343,16842751,31] 8655068672 part192=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified193
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified191 : validate floorMass ceilMass 9 [4328587261,4311744511,2164293631,1073733343,33554167,16904431,16842751,4194271,131071,31,4111] [4328587261,4311744511,1073733343,16904431,16842751,31] 4328587262 part191=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified192
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified190 : validate floorMass ceilMass 10 [4311744511,2164293631,1073733343,33554167,16904431,16842751,4194271,131071,31,4111] [4311744511,2164293631,1073733343,16904431,16842751,31] 4311744512 part190=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · exact verified191
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified189 : validate floorMass ceilMass 11 [2164293631,1073733343,33554167,16904431,16842751,4194271,131071,31,4111] [2164293631,1073733343,16904431,16842751,31] 2164293632 part189=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified190
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified158 : validate floorMass ceilMass 12 [1073733343,33554167,16904431,16842751,4194271,131071,31,4111] [1073733343,16904431,16842751,31] 1073733344 part158=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · exact verified189
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified157 : validate floorMass ceilMass 13 [33554167,16904431,16842751,4194271,131071,31,4111] [33554167,16904431,16842751,31] 33554168 part157=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified158
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified156 : validate floorMass ceilMass 14 [16904431,16842751,4194271,131071,31,4111] [16904431,16842751,4194271,31] 16904432 part156=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb
-    all_goals subst b
-    · exact verified157
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified155 : validate floorMass ceilMass 15 [16842751,4194271,131071,31,4111] [16842751,4194271,31,4111] 16842752 part155=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · exact verified156
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified154 : validate floorMass ceilMass 16 [4194271,131071,31,4111] [4194271,31,4111] 4194272 part154=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · exact verified155
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified69 : validate floorMass ceilMass 11 [536866807,134742007,67108351,16904431,16842751,4095037,131071,31,4111] [536866807,134742007,16904431,4095037] 536866808 part69=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified7 : validate floorMass ceilMass 11 [269484013,134742007,67108351,16904431,16842751,4095037,131071,31,4111] [269484013,67108351,16904431,4095037] 269484014 part7=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified6 : validate floorMass ceilMass 12 [134742007,67108351,16904431,16842751,4095037,131071,31,4111] [134742007,67108351,16904431,4095037] 134742008 part6=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified7
-    · exact verified69
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified5 : validate floorMass ceilMass 13 [67108351,16904431,16842751,4095037,131071,31,4111] [67108351,16904431,16842751,4095037] 67108352 part5=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · exact verified6
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified4 : validate floorMass ceilMass 14 [16904431,16842751,4095037,131071,31,4111] [16904431,16842751,4095037,131071] 16904432 part4=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb
-    all_goals subst b
-    · exact verified5
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified3 : validate floorMass ceilMass 15 [16842751,4095037,131071,31,4111] [16842751,4095037,131071,4111] 16842752 part3=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb
-    all_goals subst b
-    · exact verified4
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified2 : validate floorMass ceilMass 16 [4095037,131071,31,4111] [4095037,131071,4111] 4095038 part2=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb
-    all_goals subst b
-    · exact verified3
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem verified1 : validate floorMass ceilMass 17 [131071,31,4111] [131071,31,4111] 131072 part1=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified2
-    · exact verified154
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
-private theorem certified : validate floorMass ceilMass 18 [31,4111] [31,4111] 124716 total=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified1
-    · exact verified441
-    · exact verified796
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 16000000 in
 theorem reject {X : Finset ℕ} (model : Model X need target)
     (state : Known X {31,4111} {31,4111}) (after : ∀p∈X\{31,4111},124716≤ p) : False := by
   have lb : floorMass ≤ need := by decide +kernel
   have ub : target ≤ ceilMass := by decide +kernel
   have outer : Model X floorMass ceilMass :=
     ⟨model.rules,model.odd,lb.trans model.low,fun S hs => (model.high S hs).trans_le ub⟩
-  apply sound outer 18 [31,4111] [31,4111] 124716 total _ _ certified
+  apply sound outer W1 W2 fb ps 18 [31,4111] [31,4111] 124716 total _ _ certified
   · simpa using state
   · simpa using after
-
 end OMA.Weight257Check186
 
 namespace OMA.Weight257Check186
 open Finset Weight257Bands Weight257SmallCases Weight257Strong
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H1_R1_H1_R1 (dyadic_index)
 
-set_option maxRecDepth 16000 in
 theorem as_quota {X : Finset ℕ} (pos : ∀p∈X,0< p) :
     Weight257Window.mass X=Weight257Bands.mass X := by
   apply prod_congr rfl
@@ -2567,7 +1317,6 @@ theorem as_quota {X : Finset ℕ} (pos : ∀p∈X,0< p) :
   unfold A quota
   field_simp
 
-set_option maxRecDepth 16000 in
 theorem lower_mass {a i : ℕ} {X : Finset ℕ} (ha : 256≤ a) (exp : a=i+1489)
     (pos : ∀p∈X,0< p)
     (eq : (2^a+1)*(∏p∈X,(p+1))=2^i*257^186*(∏p∈X,p)) :
@@ -2621,46 +1370,12 @@ instance (c k : ℕ) (xs : List ℕ) (w : ℕ) : Decidable (row c k xs w) := by
 def rows (c : ℕ) (xs : List ℕ) (start : ℕ) (ws : List ℕ) : Bool :=
   (List.range ws.length).all (fun i => decide (row c (start+i) xs (ws[i]?.getD 0)))
 
-theorem lookup {c start k : ℕ} {xs ws : List ℕ} (tab : rows c xs start ws=true)
-    (low : start≤ k) (high : k< start+ws.length) : ∃w,row c k xs w := by
-  let i:=k-start
-  have eq : start+i=k := by dsimp [i]; omega
-  have within : i< ws.length := by dsimp [i]; omega
-  have h := of_decide_eq_true (List.all_eq_true.mp tab i (List.mem_range.mpr within))
-  exact ⟨_,eq ▸ h⟩
-
-theorem window {P : Finset ℕ} (r : Rules P) {p c K : ℕ} (xs : List ℕ)
-    (hp : p∈P) (edge : c∣ p+1)
-    (least : ∀ d : ℕ, d.Prime → d≠2 → d∉({257}:Finset ℕ) → d∣ p+1 → c≤ d)
-    (far : p+1< c*K) (pos : 0< c)
-    (table : ∀k< K,∃w,row c k xs w) : p∈xs := by
-  obtain ⟨k,eq⟩ := edge
-  have h : k< K := by rwa [eq,Nat.mul_lt_mul_left pos] at far
-  obtain ⟨w,hw⟩ := table k h
-  have shift : c*k-1=p := by omega
-  unfold row at hw
-  dsimp only at hw
-  rw [shift,←eq] at hw
-  split at hw
-  · exact hw
-  split at hw
-  · have bound := (r.prime p hp).two_le
-    omega
-  split at hw
-  · exact (hw.2 (r.three hp hw.1)).elim
-  split at hw
-  · rcases (Nat.dvd_prime (r.prime p hp)).mp hw.2.2 with h1|hp'
-    · omega
-    · omega
-  · exact (Nat.not_le_of_lt hw.2.2.2.1) (least _ hw.1 hw.2.1 (by simpa using hw.2.2.1) hw.2.2.2.2)|>.elim
-
 end OMA.Weight257FastRows
 
 namespace OMA.Weight257QuotaForest
 open Finset Weight257Strong
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
 
-set_option maxRecDepth 12000 in
 structure KnownRange (P : Finset ℕ) (lo hi : ℚ) (cut : ℕ) (yes no : List ℕ) : Prop
     extends Weight257Strong.Known P yes no where
   odd : 2∉P
@@ -2668,9 +1383,7 @@ structure KnownRange (P : Finset ℕ) (lo hi : ℚ) (cut : ℕ) (yes no : List �
   strict : ∀S⊆P,(∏p∈S,A p)< hi
   small : ∀p∈P,p< cut → p∈yes
 
-set_option maxRecDepth 12000 in
 def smallRoots : Finset ℕ := {3,7,31,127,4111,8191,16447,131071,263167,524287,528391,2113567,16842751}
-set_option maxRecDepth 12000 in
 private def rootDiv : ℕ → ℕ → ℕ
   | 0,1 => 2
   | 0,2 => 2
@@ -2711,7 +1424,6 @@ private def rootDiv : ℕ → ℕ → ℕ
   | 24,0 => 3
   | 25,0 => 31
   | _, _ => 1
-set_option maxRecDepth 3000 in
 private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<33554432)
     (leaf : ∀ c, c.Prime → c≠2 → c∣ q+1 → c∈({257}:Finset ℕ)) : q∈smallRoots := by
   obtain ⟨k,j,h⟩ := two_pow_mul_pow_of_odd_primes_eq (M:=q+1) (z:=257) (by omega)
@@ -2743,7 +1455,6 @@ private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<3355
   · have := leaf 3 (by decide) (by decide) th
     norm_num at this
 
-set_option maxRecDepth 12000 in
 private theorem leaves {P : Finset ℕ} (hP : ∀p∈P,p.Prime ∧ p≠2) (r : Rules P)
     (β : ℕ→ℚ) (hB : ∀p∈P,A p≤β p ∧ β p≤ B p)
     (h4 : ∀ p∈P, ∀ c∈P, c∣ p+1 →
@@ -2786,7 +1497,6 @@ private theorem leaves {P : Finset ℕ} (hP : ∀p∈P,p.Prime ∧ p≠2) (r : R
     · exact absurd (hgP q hqP h) hgq
   exact ⟨_,Finset.filter_subset _ _,hleaf,hpath⟩
 
-set_option maxRecDepth 12000 in
 theorem cap {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (r : Rules P)
     (w : ℕ→ℚ) (bounds : ∀p∈P,A p≤ w p ∧ w p≤ B p)
     (steps : ∀ p∈P, ∀ c∈P, c∣ p+1 →
@@ -2815,7 +1525,7 @@ theorem cap {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (r : Rules P)
              (fun p hp => by have := (Finset.mem_filter.mp hp).2; omega) (fun p hp => by
                by_cases h : ∃k,p+1=2^k
                · exact Or.inl h
-               · exact Or.inr (zleaf_form (by decide : Nat.Prime 257) (by decide)
+               · exact Or.inr (zleaf_form (by norm_num : Nat.Prime 257) (by decide)
                    (pr p (vp p hp)).1 (pr p (vp p hp)).2 (leaf p (Finset.mem_filter.mp hp).1) h))
            norm_num at h ⊢
            exact h
@@ -2832,7 +1542,6 @@ entire coefficient by a finite list of allowable smooth numbers. -/
 namespace OMA.Weight257QuotaForest
 open Finset Weight257Strong Weight257FastRows
 
-set_option maxRecDepth 12000 in
 private theorem smooth {F K : List ℕ} {limit : ℕ}
     (one : 1∈K) (closed : ∀t∈K,∀d∈F,d*t< limit → d*t∈K) {k : ℕ}
     (pos : 0< k) (bound : k< limit) (factors : ∀d : ℕ,d.Prime → d∣ k → d∈F) : k∈K := by
@@ -2852,7 +1561,6 @@ private theorem smooth {F K : List ℕ} {limit : ℕ}
     have res := closed t inK d (factors d dp dv) (rep ▸ bound)
     rwa [rep] at res
 
-set_option maxRecDepth 12000 in
 theorem sparse_window {P : Finset ℕ} {lo hi : ℚ} {cut : ℕ} {yes no : List ℕ}
     (h : KnownRange P lo hi cut yes no) {p c lim : ℕ} (fs : List ℕ) (ks : List (ℕ×ℕ)) (xs : List ℕ)
     (hp : p∈P) (edge : c∣ p+1)
@@ -2895,540 +1603,161 @@ theorem sparse_window {P : Finset ℕ} {lo hi : ℚ} {cut : ℕ} {yes no : List 
   · rcases (Nat.dvd_prime (h.r.prime p hp)).mp check.2.2 with v|v <;> omega
   · exact ((not_le_of_gt check.2.2.2.1) (least _ check.1 check.2.1
       (by simpa using check.2.2.1) check.2.2.2.2)).elim
+
+inductive QBad where
+  | lacks (p : ℕ)
+  | strict (p : ℕ) (S : List ℕ)
+  | sq (p c : ℕ)
+
+def QBad.p : QBad → ℕ
+  | .lacks p | .strict p _ | .sq p _ => p
+
+def qbadOK (hi : ℚ) (yes no : List ℕ) : QBad → Bool
+  | .lacks p => decide (p ∈ no)
+  | .strict p S => S.all (fun y => decide (y = p ∨ y ∈ yes)) && decide (hi ≤ ∏ y ∈ S.toFinset, A y)
+  | .sq p c => decide (c.Prime ∧ c ≠ 2 ∧ c ≠ 257 ∧ c * c ∣ p + 1)
+
+theorem qbad_sound {P : Finset ℕ} {lo hi : ℚ} {cut : ℕ} {yes no : List ℕ}
+    (h : KnownRange P lo hi cut yes no) {b : QBad} (ok : qbadOK hi yes no b = true) : b.p ∉ P := by
+  cases b with
+  | lacks p => exact h.lacks p (of_decide_eq_true ok)
+  | strict p S =>
+    intro hp
+    simp only [qbadOK, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
+    have sub : S.toFinset ⊆ P := fun y hy => by
+      rcases ok.1 y (List.mem_toFinset.mp hy) with rfl | hy'
+      · exact hp
+      · exact h.has y hy'
+    exact (not_le_of_gt (h.strict S.toFinset sub)) ok.2
+  | sq p c =>
+    intro hp
+    obtain ⟨pc, c2, cz, dv⟩ := of_decide_eq_true ok
+    exact h.r.square hp pc c2 cz dv
+
+inductive QStep where
+  | same (c q : ℕ)
+  | sparse (c lim : ℕ) (ks : List (ℕ × ℕ)) (xs : List ℕ)
+
+def QStep.c : QStep → ℕ
+  | .same c _ | .sparse c _ _ _ => c
+
+def qstepOK (cut : ℕ) (yes : List ℕ) (tbl : List (ℕ × ℚ)) (badPs : List ℕ) : QStep → Bool
+  | .same c q => decide (q ∈ yes ∧ c.Prime ∧ c ≠ 2 ∧ c ≠ 257 ∧ c ∣ q + 1 ∧ A c * W tbl q ≤ W tbl c)
+  | .sparse c lim ks xs =>
+    let fs := 2 :: 257 :: yes.filter (fun q => decide (c ≤ q))
+    decide (0 < c ∧ lim ≤ cut ∧ 2 ≤ c * lim - 1 ∧ A c * B (c * lim - 1) ≤ W tbl c ∧
+      1 ∈ ks.map Prod.fst ∧
+      (∀ t ∈ ks.map Prod.fst, ∀ d ∈ fs, d * t < lim → d * t ∈ ks.map Prod.fst)) &&
+      ks.all (fun v => decide (row c v.1 xs v.2)) &&
+      xs.all (fun p => decide (p ∈ badPs ∨ A c * W tbl p ≤ W tbl c))
+
+theorem qstep_sound {P : Finset ℕ} {lo hi : ℚ} {cut : ℕ} {yes no : List ℕ}
+    (h : KnownRange P lo hi cut yes no) {tbl : List (ℕ × ℚ)}
+    (rows : tbl.all (fun x => decide (A x.1 ≤ x.2 ∧ x.2 ≤ B x.1)) = true)
+    {badPs : List ℕ} (hb : ∀ q ∈ badPs, q ∉ P)
+    {st : QStep} (ok : qstepOK cut yes tbl badPs st = true)
+    {p : ℕ} (hp : p ∈ P) (edge : st.c ∣ p + 1)
+    (least : ∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({257} : Finset ℕ) → d ∣ p + 1 → st.c ≤ d) :
+    A st.c * W tbl p ≤ W tbl st.c := by
+  cases st with
+  | same c q =>
+    obtain ⟨qy, pc, c2, cz, dq, le⟩ := of_decide_eq_true ok
+    have eq := h.r.same hp (h.has q qy) pc c2 cz edge dq
+    exact eq ▸ le
+  | sparse c lim ks xs =>
+    simp only [qstepOK, Bool.and_eq_true, List.all_eq_true, decide_eq_true_eq] at ok
+    obtain ⟨⟨⟨cpos, lcut, two, cap, one, closed⟩, cert⟩, xok⟩ := ok
+    by_cases far : c * lim ≤ p + 1
+    · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans
+        (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti two (Nat.sub_le_of_le_add far))
+      exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0 ≤ A c)).trans cap
+    · have small := sparse_window (lim := lim) h (2 :: 257 :: yes.filter (fun q => decide (c ≤ q)))
+        ks xs hp edge least (Nat.lt_of_not_ge far) cpos lcut
+        (by simp) (by simp)
+        (fun q hq hc => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_filter.mpr ⟨hq, decide_eq_true hc⟩)))
+        one closed (List.all_eq_true.mpr fun v hv => decide_eq_true (cert v hv))
+      rcases xok p small with bad | good
+      · exact (hb p bad hp).elim
+      · exact good
+
+theorem quotaRejectWith {P : Finset ℕ} {lo hi tail : ℚ} {cut : ℕ} {yes no : List ℕ}
+    (h : KnownRange P lo hi cut yes no) (tbl : List (ℕ × ℚ)) (R : Finset ℕ)
+    (bads : List QBad) (steps : List QStep)
+    (hcap : (∀ p ∈ P, p.Prime ∧ p ≠ 2) → Rules P → (w : ℕ → ℚ) →
+      (∀ p ∈ P, A p ≤ w p ∧ w p ≤ B p) →
+      (∀ p ∈ P, ∀ c ∈ P, c ∣ p + 1 →
+        (∀ d : ℕ, d.Prime → d ≠ 2 → d ∉ ({257} : Finset ℕ) → d ∣ p + 1 → c ≤ d) → w c ≠ B c → A c * w p ≤ w c) →
+      (∀ p ∈ P, p ∈ smallRoots → p ∈ R) → (∀ p ∈ R, 1 ≤ w p) →
+      (∏ p ∈ P, A p) ≤ (∏ p ∈ R, w p) * tail)
+    (rows : tbl.all (fun x => decide (A x.1 ≤ x.2 ∧ x.2 ≤ B x.1)) = true := by decide +kernel)
+    (hbads : bads.all (qbadOK hi yes no) = true := by decide +kernel)
+    (hsteps : steps.all (qstepOK cut yes tbl (bads.map QBad.p)) = true := by decide +kernel)
+    (hcov : tbl.all (fun x => decide (x.1 ∈ steps.map QStep.c)) = true := by decide +kernel)
+    (hkeep : ∀ p ∈ smallRoots, p ∈ R ∨ p ∈ bads.map QBad.p := by decide +kernel)
+    (hones : ∀ p ∈ R, 1 ≤ W tbl p := by decide +kernel)
+    (hfin : (∏ p ∈ R, W tbl p) * tail < lo := by decide +kernel) : False := by
+  have hb : ∀ q ∈ bads.map QBad.p, q ∉ P := fun q hq => by
+    obtain ⟨b, hb, rfl⟩ := List.mem_map.mp hq
+    exact qbad_sound h (List.all_eq_true.mp hbads b hb)
+  have final := hcap (fun p hp => ⟨h.r.prime p hp, fun eq => h.odd (eq ▸ hp)⟩) h.r (W tbl)
+    (fun p hp => W_bounds rows (h.r.prime p hp).two_le)
+    (fun p hp c _ edge least special => by
+      have key := W_key special
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.mp key
+      have cm := of_decide_eq_true (List.all_eq_true.mp hcov x hx)
+      obtain ⟨st, hst, hsc⟩ := List.mem_map.mp cm
+      rw [← hsc] at edge least ⊢
+      exact qstep_sound h rows hb (List.all_eq_true.mp hsteps st hst) hp edge least)
+    (fun p hp hx => (hkeep p hx).resolve_right fun b => hb p b hp)
+    hones
+  exact (not_lt_of_ge (h.lower.trans final)) hfin
+
+theorem quotaReject {P : Finset ℕ} {lo hi : ℚ} {cut : ℕ} {yes no : List ℕ}
+    (h : KnownRange P lo hi cut yes no) (tbl : List (ℕ × ℚ)) (R : Finset ℕ)
+    (bads : List QBad) (steps : List QStep)
+    (rows : tbl.all (fun x => decide (A x.1 ≤ x.2 ∧ x.2 ≤ B x.1)) = true := by decide +kernel)
+    (hbads : bads.all (qbadOK hi yes no) = true := by decide +kernel)
+    (hsteps : steps.all (qstepOK cut yes tbl (bads.map QBad.p)) = true := by decide +kernel)
+    (hcov : tbl.all (fun x => decide (x.1 ∈ steps.map QStep.c)) = true := by decide +kernel)
+    (hkeep : ∀ p ∈ smallRoots, p ∈ R ∨ p ∈ bads.map QBad.p := by decide +kernel)
+    (hones : ∀ p ∈ R, 1 ≤ W tbl p := by decide +kernel)
+    (hfin : (∏ p ∈ R, W tbl p) * (33554432 / 33554413) < lo := by decide +kernel) : False :=
+  quotaRejectWith h tbl R bads steps cap rows hbads hsteps hcov hkeep hones hfin
+
 end OMA.Weight257QuotaForest
 
 /- One disjoint branch of the finite 257-support certificate.
 All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 namespace OMA.Weight257QuotaRow312A
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private abbrev H (P : Finset ℕ) := KnownRange P (59260415679821/50000000000000) (59260415693619/50000000000000) 6091 [7,31,223] [3,5,19,607,991,3967,4111,8191]
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private def tbl : List (ℕ×ℚ) := [(7,(11479887871/10000000000)),
-  (31,(1290350463/1250000000)),
-  (223,(10044901887/10000000000)),
-  (16447,(312520831/312500000)),
-  (63487,(1250027011/1250000000)),
-  (131071,(5000068627/5000000000))]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem rows : tbl.all (fun x => decide (A x.1≤ x.2 ∧ x.2≤ B x.1))=true := by decide +kernel
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad61 {P} (h : H P) : 61∉P := by
-  intro hp
-  have cap := h.strict ({7,31,61}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad991 {P} (h : H P) : 991∉P := by
-  exact h.lacks 991 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3967 {P} (h : H P) : 3967∉P := by
-  exact h.lacks 3967 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad7687 {P} (h : H P) : 7687∉P := by
-  intro hp
-  exact h.r.square (c:=31) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad59581 {P} (h : H P) : 59581∉P := by
-  intro hp
-  exact h.r.square (c:=31) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad1783 {P} (h : H P) : 1783∉P := by
-  intro hp
-  have cap := h.strict ({7,31,223,1783}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  exact h.lacks 3 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({7,31,127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  exact h.lacks 4111 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad8191 {P} (h : H P) : 8191∉P := by
-  exact h.lacks 8191 (by decide)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 7∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→7≤ d) :
-    A 7*W tbl p ≤ W tbl 7 := by
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 31∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→31≤ d) :
-    A 31*W tbl p ≤ W tbl 31 := by
-  by_cases far : 31*2986 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=92565) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 31)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=2986) h [2,31,223,257] [(1,4),(2,0),(4,6),(8,26),(16,6),(31,4),(32,0),(62,34),(64,6),(124,6),(128,0),(223,4),(248,0),(256,6),(257,4),(446,10),(496,6),(512,118),(514,6),(892,6),(961,4),(992,14),(1024,6),(1028,22),(1784,58),(1922,0),(1984,6),(2048,0),(2056,6)] [61,991,3967,7687,59581,63487] hp edge least
-      (by omega : p+1<31*2986) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad61 h) hp).elim
-    · exact ((bad991 h) hp).elim
-    · exact ((bad3967 h) hp).elim
-    · exact ((bad7687 h) hp).elim
-    · exact ((bad59581 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 223∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→223≤ d) :
-    A 223*W tbl p ≤ W tbl 223 := by
-  by_cases far : 223*1532 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=341635) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 223)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=1532) h [2,223,257] [(1,4),(2,10),(4,6),(8,0),(16,6),(32,10),(64,6),(128,34),(223,4),(256,6),(257,4),(446,542),(512,10),(514,6),(892,6),(1024,6),(1028,14)] [1783] hp edge least
-      (by omega : p+1<223*1532) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · exact ((bad1783 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 16447∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→16447≤ d) :
-    A 16447*W tbl p ≤ W tbl 16447 := by
-  by_cases far : 16447*21 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=345386) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 16447)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=21) h [2,257] [(1,4),(2,14),(4,6),(8,10),(16,6)] [] hp edge least
-      (by omega : p+1<16447*21) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step63487 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 63487∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→63487≤ d) :
-    A 63487*W tbl p ≤ W tbl 63487 := by
-  by_cases far : 63487*6 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=380921) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 63487)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=6) h [2,257] [(1,4),(2,14),(4,6)] [] hp edge least
-      (by omega : p+1<63487*6) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step131071 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 131071∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→131071≤ d) :
-    A 131071*W tbl p ≤ W tbl 131071 := by
-  by_cases far : 131071*3 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=393212) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 131071)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=3) h [2,257] [(1,4),(2,22)] [] hp edge least
-      (by omega : p+1<131071*3) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-theorem reject {P : Finset ℕ} (h : H P) : False := by
-  have final := OMA.Weight257QuotaForest.cap (R:=({7,31,16447,131071,263167,524287,528391,2113567,16842751}:Finset ℕ)) (fun p hp => ⟨h.r.prime p hp,fun eq => h.odd (eq ▸ hp)⟩) h.r (W tbl) (fun p hp => W_bounds rows (h.r.prime p hp).two_le)
-    (fun p hp c hc edge least special => by
-      have key := W_key special
-      change c∈[7,31,223,16447,63487,131071] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
-      rcases key with rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step7 h hp edge least
-      · exact step31 h hp edge least
-      · exact step223 h hp edge least
-      · exact step16447 h hp edge least
-      · exact step63487 h hp edge least
-      · exact step131071 h hp edge least)
-    (fun p hp hx => by
-      simp only [OMA.Weight257QuotaForest.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
-      rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · exact ((bad8191 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel)
-    (by decide +kernel)
-  exact (not_lt_of_ge (h.lower.trans final)) (by decide +kernel)
+theorem reject {P : Finset ℕ} (h : H P) : False :=
+  quotaReject h [(7,(11479887871/10000000000)),(31,(1290350463/1250000000)),(223,(10044901887/10000000000)),(16447,(312520831/312500000)),(63487,(1250027011/1250000000)),(131071,(5000068627/5000000000))] {7,31,16447,131071,263167,524287,528391,2113567,16842751}
+    [.strict 61 [7,31,61],.lacks 991,.lacks 3967,.sq 7687 31,.sq 59581 31,.strict 1783 [7,31,223,1783],.lacks 3,.strict 127 [7,31,127],.lacks 4111,.lacks 8191]
+    [.same 7 223,.sparse 31 2986 [(1,4),(2,0),(4,6),(8,26),(16,6),(31,4),(32,0),(62,34),(64,6),(124,6),(128,0),(223,4),(248,0),(256,6),(257,4),(446,10),(496,6),(512,118),(514,6),(892,6),(961,4),(992,14),(1024,6),(1028,22),(1784,58),(1922,0),(1984,6),(2048,0),(2056,6)] [61,991,3967,7687,59581,63487],.sparse 223 1532 [(1,4),(2,10),(4,6),(8,0),(16,6),(32,10),(64,6),(128,34),(223,4),(256,6),(257,4),(446,542),(512,10),(514,6),(892,6),(1024,6),(1028,14)] [1783],.sparse 16447 21 [(1,4),(2,14),(4,6),(8,10),(16,6)] [],.sparse 63487 6 [(1,4),(2,14),(4,6)] [],.sparse 131071 3 [(1,4),(2,22)] []]
 end OMA.Weight257QuotaRow312A
 
 /- One disjoint branch of the finite 257-support certificate.
 All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 namespace OMA.Weight257QuotaRow312B
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private abbrev H (P : Finset ℕ) := KnownRange P (59260415679821/50000000000000) (59260415693619/50000000000000) 23752 [7,31,223,8191] [3,5,19,607,991,3967,4111]
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private def tbl : List (ℕ×ℚ) := [(7,(5739912501/5000000000)),
-  (31,(2580686793/2500000000)),
-  (223,(2511211719/2500000000)),
-  (8191,(5000640949/5000000000)),
-  (63487,(5000080661/5000000000)),
-  (131071,(10000082489/10000000000)),
-  (262111,(5000030519/5000000000)),
-  (263167,(10000041809/10000000000)),
-  (524221,(5000011443/5000000000)),
-  (524287,(10000032421/10000000000)),
-  (528391,(625001421/625000000)),
-  (1048573,(10000013347/10000000000)),
-  (2113567,(5000004271/5000000000))]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem rows : tbl.all (fun x => decide (A x.1≤ x.2 ∧ x.2≤ B x.1))=true := by decide +kernel
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad61 {P} (h : H P) : 61∉P := by
-  intro hp
-  have cap := h.strict ({7,31,61}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad991 {P} (h : H P) : 991∉P := by
-  exact h.lacks 991 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3967 {P} (h : H P) : 3967∉P := by
-  exact h.lacks 3967 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad7687 {P} (h : H P) : 7687∉P := by
-  intro hp
-  exact h.r.square (c:=31) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad59581 {P} (h : H P) : 59581∉P := by
-  intro hp
-  exact h.r.square (c:=31) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad123007 {P} (h : H P) : 123007∉P := by
-  intro hp
-  exact h.r.square (c:=31) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad1783 {P} (h : H P) : 1783∉P := by
-  intro hp
-  have cap := h.strict ({7,31,223,1783}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad16381 {P} (h : H P) : 16381∉P := by
-  intro hp
-  have cap := h.strict ({7,31,223,8191,16381}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact (h.has 8191 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  exact h.lacks 3 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({7,31,127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  exact h.lacks 4111 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad16447 {P} (h : H P) : 16447∉P := by
-  intro hp
-  have cap := h.strict ({7,31,223,8191,16447}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 31 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact (h.has 8191 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 7∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→7≤ d) :
-    A 7*W tbl p ≤ W tbl 7 := by
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 31∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→31≤ d) :
-    A 31*W tbl p ≤ W tbl 31 := by
-  by_cases far : 31*4000 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=123999) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 31)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=4000) h [2,31,223,257,8191] [(1,4),(2,0),(4,6),(8,26),(16,6),(31,4),(32,0),(62,34),(64,6),(124,6),(128,0),(223,4),(248,0),(256,6),(257,4),(446,10),(496,6),(512,118),(514,6),(892,6),(961,4),(992,14),(1024,6),(1028,22),(1784,58),(1922,0),(1984,6),(2048,0),(2056,6),(3568,6),(3844,6),(3968,0)] [61,991,3967,7687,59581,63487,123007] hp edge least
-      (by omega : p+1<31*4000) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad61 h) hp).elim
-    · exact ((bad991 h) hp).elim
-    · exact ((bad3967 h) hp).elim
-    · exact ((bad7687 h) hp).elim
-    · exact ((bad59581 h) hp).elim
-    · decide +kernel
-    · exact ((bad123007 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 223∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→223≤ d) :
-    A 223*W tbl p ≤ W tbl 223 := by
-  by_cases far : 223*23543 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=5250088) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 223)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=23543) h [2,223,257,8191] [(1,4),(2,10),(4,6),(8,0),(16,6),(32,10),(64,6),(128,34),(223,4),(256,6),(257,4),(446,542),(512,10),(514,6),(892,6),(1024,6),(1028,14),(1784,14),(2048,26),(2056,6),(3568,6),(4096,6),(4112,10),(7136,146),(8191,4),(8192,10),(8224,6),(14272,6),(16382,10),(16384,6),(16448,34)] [1783] hp edge least
-      (by omega : p+1<223*23543) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · exact ((bad1783 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8191 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 8191∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→8191≤ d) :
-    A 8191*W tbl p ≤ W tbl 8191 := by
-  by_cases far : 8191*41 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=335830) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 8191)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=41) h [2,257,8191] [(1,4),(2,0),(4,6),(8,14),(16,6),(32,0)] [16381,262111] hp edge least
-      (by omega : p+1<8191*41) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl|rfl
-    · exact ((bad16381 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step63487 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 63487∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→63487≤ d) :
-    A 63487*W tbl p ≤ W tbl 63487 := by
-  by_cases far : 63487*83 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=5269420) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 63487)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=83) h [2,257] [(1,4),(2,14),(4,6),(8,10),(16,6),(32,2102),(64,6)] [] hp edge least
-      (by omega : p+1<63487*83) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step131071 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 131071∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→131071≤ d) :
-    A 131071*W tbl p ≤ W tbl 131071 := by
-  by_cases far : 131071*25 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3276774) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 131071)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=25) h [2,257] [(1,4),(2,22),(4,6),(8,26),(16,6)] [] hp edge least
-      (by omega : p+1<131071*25) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step262111 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 262111∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→262111≤ d) :
-    A 262111*W tbl p ≤ W tbl 262111 := by
-  by_cases far : 262111*4 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=1048443) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 262111)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=4) h [2,257] [(1,4),(2,0)] [524221] hp edge least
-      (by omega : p+1<262111*4) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step263167 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 263167∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→263167≤ d) :
-    A 263167*W tbl p ≤ W tbl 263167 := by
-  by_cases far : 263167*20 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=5263339) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 263167)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=20) h [2,257] [(1,4),(2,214),(4,6),(8,10),(16,6)] [] hp edge least
-      (by omega : p+1<263167*20) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step524221 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 524221∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→524221≤ d) :
-    A 524221*W tbl p ≤ W tbl 524221 := by
-  by_cases far : 524221*11 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=5766430) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 524221)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=11) h [2,257] [(1,4),(2,34),(4,6),(8,82)] [] hp edge least
-      (by omega : p+1<524221*11) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step524287 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 524287∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→524287≤ d) :
-    A 524287*W tbl p ≤ W tbl 524287 := by
-  by_cases far : 524287*3 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=1572860) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 524287)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=3) h [2,257] [(1,4),(2,0)] [1048573] hp edge least
-      (by omega : p+1<524287*3) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step528391 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 528391∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→528391≤ d) :
-    A 528391*W tbl p ≤ W tbl 528391 := by
-  by_cases far : 528391*10 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=5283909) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 528391)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=10) h [2,257] [(1,4),(2,22),(4,6),(8,58)] [] hp edge least
-      (by omega : p+1<528391*10) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1048573 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 1048573∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→1048573≤ d) :
-    A 1048573*W tbl p ≤ W tbl 1048573 := by
-  by_cases far : 1048573*6 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=6291437) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 1048573)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=6) h [2,257] [(1,4),(2,10),(4,6)] [] hp edge least
-      (by omega : p+1<1048573*6) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step2113567 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 2113567∣ p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣ p+1→2113567≤ d) :
-    A 2113567*W tbl p ≤ W tbl 2113567 := by
-  by_cases far : 2113567*3 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=6340700) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤ A 2113567)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=3) h [2,257] [(1,4),(2,94)] [] hp edge least
-      (by omega : p+1<2113567*3) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-theorem reject {P : Finset ℕ} (h : H P) : False := by
-  have final := OMA.Weight257QuotaForest.cap (R:=({7,31,8191,131071,263167,524287,528391,2113567,16842751}:Finset ℕ)) (fun p hp => ⟨h.r.prime p hp,fun eq => h.odd (eq ▸ hp)⟩) h.r (W tbl) (fun p hp => W_bounds rows (h.r.prime p hp).two_le)
-    (fun p hp c hc edge least special => by
-      have key := W_key special
-      change c∈[7,31,223,8191,63487,131071,262111,263167,524221,524287,528391,1048573,2113567] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
-      rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step7 h hp edge least
-      · exact step31 h hp edge least
-      · exact step223 h hp edge least
-      · exact step8191 h hp edge least
-      · exact step63487 h hp edge least
-      · exact step131071 h hp edge least
-      · exact step262111 h hp edge least
-      · exact step263167 h hp edge least
-      · exact step524221 h hp edge least
-      · exact step524287 h hp edge least
-      · exact step528391 h hp edge least
-      · exact step1048573 h hp edge least
-      · exact step2113567 h hp edge least)
-    (fun p hp hx => by
-      simp only [OMA.Weight257QuotaForest.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
-      rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · decide +kernel
-      · exact ((bad16447 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel)
-    (by decide +kernel)
-  exact (not_lt_of_ge (h.lower.trans final)) (by decide +kernel)
+theorem reject {P : Finset ℕ} (h : H P) : False :=
+  quotaReject h [(7,(5739912501/5000000000)),(31,(2580686793/2500000000)),(223,(2511211719/2500000000)),(8191,(5000640949/5000000000)),(63487,(5000080661/5000000000)),(131071,(10000082489/10000000000)),(262111,(5000030519/5000000000)),(263167,(10000041809/10000000000)),(524221,(5000011443/5000000000)),(524287,(10000032421/10000000000)),(528391,(625001421/625000000)),(1048573,(10000013347/10000000000)),(2113567,(5000004271/5000000000))] {7,31,8191,131071,263167,524287,528391,2113567,16842751}
+    [.strict 61 [7,31,61],.lacks 991,.lacks 3967,.sq 7687 31,.sq 59581 31,.sq 123007 31,.strict 1783 [7,31,223,1783],.strict 16381 [7,31,223,8191,16381],.lacks 3,.strict 127 [7,31,127],.lacks 4111,.strict 16447 [7,31,223,8191,16447]]
+    [.same 7 223,.sparse 31 4000 [(1,4),(2,0),(4,6),(8,26),(16,6),(31,4),(32,0),(62,34),(64,6),(124,6),(128,0),(223,4),(248,0),(256,6),(257,4),(446,10),(496,6),(512,118),(514,6),(892,6),(961,4),(992,14),(1024,6),(1028,22),(1784,58),(1922,0),(1984,6),(2048,0),(2056,6),(3568,6),(3844,6),(3968,0)] [61,991,3967,7687,59581,63487,123007],.sparse 223 23543 [(1,4),(2,10),(4,6),(8,0),(16,6),(32,10),(64,6),(128,34),(223,4),(256,6),(257,4),(446,542),(512,10),(514,6),(892,6),(1024,6),(1028,14),(1784,14),(2048,26),(2056,6),(3568,6),(4096,6),(4112,10),(7136,146),(8191,4),(8192,10),(8224,6),(14272,6),(16382,10),(16384,6),(16448,34)] [1783],.sparse 8191 41 [(1,4),(2,0),(4,6),(8,14),(16,6),(32,0)] [16381,262111],.sparse 63487 83 [(1,4),(2,14),(4,6),(8,10),(16,6),(32,2102),(64,6)] [],.sparse 131071 25 [(1,4),(2,22),(4,6),(8,26),(16,6)] [],.sparse 262111 4 [(1,4),(2,0)] [524221],.sparse 263167 20 [(1,4),(2,214),(4,6),(8,10),(16,6)] [],.sparse 524221 11 [(1,4),(2,34),(4,6),(8,82)] [],.sparse 524287 3 [(1,4),(2,0)] [1048573],.sparse 528391 10 [(1,4),(2,22),(4,6),(8,58)] [],.sparse 1048573 6 [(1,4),(2,10),(4,6)] [],.sparse 2113567 3 [(1,4),(2,94)] []]
 end OMA.Weight257QuotaRow312B
 
 namespace OMA.Weight257QuotaForest
 open Finset Weight257Strong Weight257Bands Weight257SmallCases
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H4_R2_H1_R1_H1_R1 (dyadic_index)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 structure MassWindow (P : Finset ℕ) (lo hi : ℚ) : Prop where
   r : Rules P
   odd : 2∉P
   lower : lo≤∏p∈P,A p
   strict : ∀S⊆P,(∏p∈S,A p)< hi
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem pack {P : Finset ℕ} {lo hi : ℚ} (s : MassWindow P lo hi) (cut : ℕ) (yes no : List ℕ)
     (has : ∀p∈yes,p∈P) (lacks : ∀p∈no,p∉P)
     (overweight : hi ≤ A (cut-1) * ∏q∈yes.toFinset,A q) : KnownRange P lo hi cut yes no := by
@@ -3448,8 +1777,6 @@ theorem pack {P : Finset ℕ} {lo hi : ℚ} (s : MassWindow P lo hi) (cut : ℕ)
   have m0 : 0≤∏q∈yes.toFinset,A q := prod_nonneg fun _ _ => by unfold A; positivity
   exact (not_le_of_gt q) (overweight.trans (mul_le_mul_of_nonneg_right anti m0))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private theorem ratio {P : Finset ℕ} {U V : ℕ} (prime : ∀p∈P,p.Prime)
     (positive : 0< U) (eq : (U+1)*(∏p∈P,(p+1))=V*(∏p∈P,p)) :
     (∏p∈P,A p)*(((U:ℚ)+1)/(U:ℚ))=(V:ℚ)/(U:ℚ) := by
@@ -3468,8 +1795,6 @@ private theorem ratio {P : Finset ℕ} {U V : ℕ} (prime : ∀p∈P,p.Prime)
   field_simp [prodPos.ne',up]
   linarith
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private theorem range_of_ratio {P : Finset ℕ} {U V : ℕ} {lo hi g : ℚ}
     (r : Rules P) (odd : 2∉P)
     (bound : 4294967296≤ U) (eq : (U+1)*(∏p∈P,(p+1))=V*(∏p∈P,p))
@@ -3496,8 +1821,6 @@ private theorem range_of_ratio {P : Finset ℕ} {U V : ℕ} {lo hi g : ℚ}
     rw [←mult]
     simpa using (mul_lt_mul_of_pos_left facL mass_pos)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem scales {a e i j i' j' X Y} (s : Sources a e i j i' j' X Y) :
     (↑(2^i*257^j : ℕ):ℚ)/↑(2^a : ℕ)=weight j ∧
     (↑(2^i'*257^j' : ℕ):ℚ)/↑(257^e : ℕ)=2/weight j := by
@@ -3512,8 +1835,6 @@ theorem scales {a e i j i' j' X Y} (s : Sources a e i j i' j' X Y) :
     simp only [Nat.cast_mul,Nat.cast_pow,Nat.cast_ofNat,weight,pow_add,pow_one]
     field_simp
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private theorem shrink {P Q : Finset ℕ} {U i j : ℕ} (r : Rules P) (sub : Q⊆P)
     (prime : ∀p∈Q,p.Prime) (eq : U*(∏p∈Q,(p+1))=2^i*257^j*(∏p∈Q,p)) : Rules Q where
   prime := prime
@@ -3524,8 +1845,6 @@ private theorem shrink {P Q : Finset ℕ} {U i j : ℕ} (r : Rules P) (sub : Q�
   three := fun {_p} hp => r.three (sub hp)
   light := fun S hS => r.light S (fun _ h => sub (hS h))
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem on_x {a e i j i' j' X Y} (s : Sources a e i j i' j' X Y) {lo hi : ℚ}
     (r : Rules (X∪Y)) (odd : 2∉X∪Y) (ha : 32≤ a)
     (sl : lo*(4294967297/4294967296)≤ weight j) (sh : weight j≤ hi) : MassWindow X lo hi :=
@@ -3533,8 +1852,6 @@ theorem on_x {a e i j i' j' X Y} (s : Sources a e i j i' j' X Y) {lo hi : ℚ}
     (fun hp => odd (mem_union_left _ hp)) (Nat.pow_le_pow_right (by decide : 0<2) ha)
     s.left (scales s).1 sl sh
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem on_y {a e i j i' j' X Y} (s : Sources a e i j i' j' X Y) {lo hi : ℚ}
     (r : Rules (X∪Y)) (odd : 2∉X∪Y) (he : 32≤ e)
     (sl : lo*(4294967297/4294967296)≤2/weight j) (sh : 2/weight j≤ hi) : MassWindow Y lo hi :=
@@ -3642,7 +1959,6 @@ namespace OMA.Weight257.SmallExclusions607
 open Finset OMA.Weight257Strong OMA.Weight257SmallCases OMA.Weight257Bands
 open OMA.Weight257QuotaForest
 
-set_option maxRecDepth 16000 in
 private theorem next_floor {S : Finset ℕ} {p M : ℕ} {u : ℚ}
     (pm : 0 < p) (mp : 0 < M) (outside : p∉S) (bound : mass (insert p S)< u)
     (threshold : u≤ quota M*mass S) : M< p := by
@@ -3658,7 +1974,6 @@ private theorem next_floor {S : Finset ℕ} {p M : ℕ} {u : ℚ}
   rw [show mass (insert p S)=quota p*mass S from prod_insert outside] at bound
   exact (not_le_of_gt bound) (threshold.trans (mul_le_mul_of_nonneg_right anti positive))
 
-set_option maxRecDepth 16000 in
 theorem exclude186 {a e i i' j' : ℕ} {X Y : Finset ℕ} (s : Sources a e i 186 i' j' X Y)
     (pr : ∀p∈X∪Y,p.Prime ∧ p≠2 ∧ p≠257)
     (ha : 256≤ a) (he : 32≤ e) (ai : a=i+1489)
@@ -3725,7 +2040,6 @@ namespace OMA.Weight257.SmallExclusions607
 open Finset OMA.Weight257Strong OMA.Weight257SmallCases OMA.Weight257Bands
 open OMA.Weight257QuotaForest
 
-set_option maxRecDepth 16000 in
 theorem exclude312 {a e i i' j' : ℕ} {X Y : Finset ℕ} (s : Sources a e i 312 i' j' X Y)
     (pr : ∀p∈X∪Y,p.Prime ∧ p≠2 ∧ p≠257) (he : 32≤ e) (n991 : 991∉X∪Y)
     (xs : ({3,5,19,607}:Finset ℕ)⊆X) (ys : ({7,31,223}:Finset ℕ)⊆Y) : False := by
@@ -3850,8 +2164,6 @@ namespace OMA.Weight257Single
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts)
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 private theorem ratio {P : Finset ℕ} {U V : ℕ} (prime : ∀p∈P,p.Prime)
     (positive : 0<U) (eq : (U+1)*(∏p∈P,(p+1))=V*(∏p∈P,p)) :
     (∏p∈P,A p)*(((U:ℚ)+1)/(U:ℚ))=(V:ℚ)/(U:ℚ) := by
@@ -3870,8 +2182,6 @@ private theorem ratio {P : Finset ℕ} {U V : ℕ} (prime : ∀p∈P,p.Prime)
   field_simp [prodPos.ne',up]
   linarith
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 theorem window {P : Finset ℕ} {T i k : ℕ} {lo hi g : ℚ}
     (pr : ∀p∈P,p.Prime) (odd : 2∉P) (off : 257∉P)
     (three : ∀p∈P, ¬3∣p+1 ∨ p=5)
@@ -3906,7 +2216,7 @@ theorem window {P : Finset ℕ} {T i k : ℕ} {lo hi g : ℚ}
     intro c hc hd
     rcases hc.dvd_mul.mp hd with h | h
     · simp [(Nat.prime_dvd_prime_iff_eq hc (by decide : Nat.Prime 2)).mp (hc.dvd_of_dvd_pow h)]
-    · simp [(Nat.prime_dvd_prime_iff_eq hc (by decide : Nat.Prime 257)).mp (hc.dvd_of_dvd_pow h)]
+    · simp [(Nat.prime_dvd_prime_iff_eq hc (by norm_num : Nat.Prime 257)).mp (hc.dvd_of_dvd_pow h)]
   have lifted : (2^0+1)*(T+1)*(∏p∈P,(p+1))=2^(0+1)*(2^i*257^k)*(∏p∈P,p) := by
     calc _ = 2*((T+1)*(∏p∈P,(p+1))) := by ring
          _ = _ := by rw [eqn]; ring
@@ -3918,8 +2228,6 @@ theorem window {P : Finset ℕ} {T i k : ℕ} {lo hi g : ℚ}
     fun {p} hp h3 => (three p hp).resolve_left (by simpa using h3),
     fun S hS => (strict S hS).trans_le hiTwo⟩,odd,lower,strict⟩
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 theorem dyadic_scale {a d j : ℕ} (da : d≤a) :
     (↑(2^(a-d)*257^j : ℕ):ℚ)/(↑(2^a : ℕ):ℚ)=(257:ℚ)^j/2^d := by
   push_cast
@@ -3927,8 +2235,6 @@ theorem dyadic_scale {a d j : ℕ} (da : d≤a) :
   rw [den]
   field_simp
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 theorem odd_scale {e j d : ℕ} (je : j≤e) :
     (↑(2^(d+1)*257^(e-j) : ℕ):ℚ)/(↑(257^e : ℕ):ℚ)=(2:ℚ)^(d+1)/257^j := by
   push_cast
@@ -3946,7 +2252,6 @@ namespace OMA.Weight257SingleHigh
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 hiding H1 H2 H3 main
 
-set_option maxRecDepth 16000 in
 private def rootDiv : ℕ → ℕ → ℕ
   | 0,1 => 2
   | 0,2 => 2
@@ -4010,7 +2315,6 @@ private def rootDiv : ℕ → ℕ → ℕ
   | 29,0 => 233
   | 30,0 => 3
   | _, _ => 1
-set_option maxRecDepth 3000 in
 private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<2147483647)
     (leaf : ∀ c, c.Prime → c≠2 → c∣q+1 → c∈({257}:Finset ℕ)) : q∈OMA.Weight257QuotaForest.smallRoots := by
   obtain ⟨k,j,h⟩ := two_pow_mul_pow_of_odd_primes_eq (M:=q+1) (z:=257) (by omega)
@@ -4042,7 +2346,6 @@ private theorem finite_roots {q : ℕ} (pr : q.Prime) (odd : q≠2) (sm : q<2147
   · have := leaf 3 (by decide) (by decide) th
     norm_num at this
 
-set_option maxRecDepth 16000 in
 private theorem leaves {P : Finset ℕ} (hP : ∀p∈P,p.Prime ∧ p≠2) (r : Rules P)
     (β : ℕ→ℚ) (hB : ∀p∈P,A p≤β p ∧ β p≤B p)
     (h4 : ∀ p∈P, ∀ c∈P, c∣p+1 →
@@ -4085,7 +2388,6 @@ private theorem leaves {P : Finset ℕ} (hP : ∀p∈P,p.Prime ∧ p≠2) (r : R
     · exact absurd (hgP q hqP h) hgq
   exact ⟨_,Finset.filter_subset _ _,hleaf,hpath⟩
 
-set_option maxRecDepth 16000 in
 theorem cap {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (r : Rules P)
     (w : ℕ→ℚ) (bounds : ∀p∈P,A p≤w p ∧ w p≤B p)
     (steps : ∀ p∈P, ∀ c∈P, c∣p+1 →
@@ -4114,7 +2416,7 @@ theorem cap {P R : Finset ℕ} (pr : ∀p∈P,p.Prime ∧ p≠2) (r : Rules P)
              (fun p hp => by have := (Finset.mem_filter.mp hp).2; omega) (fun p hp => by
                by_cases h : ∃k,p+1=2^k
                · exact Or.inl h
-               · exact Or.inr (zleaf_form (by decide : Nat.Prime 257) (by decide)
+               · exact Or.inr (zleaf_form (by norm_num : Nat.Prime 257) (by decide)
                    (pr p (vp p hp)).1 (pr p (vp p hp)).2 (leaf p (Finset.mem_filter.mp hp).1) h))
            norm_num at h ⊢
            exact h
@@ -4132,167 +2434,11 @@ section
 All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 namespace OMA.Weight257QuotaRow391A
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private abbrev H (P : Finset ℕ) := KnownRange P (114806055087297/100000000000000) (28701513778507/25000000000000) 14627 [7,223] [16447]
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private def tbl : List (ℕ×ℚ) := [(7,(11479859909/10000000000)),
-  (223,(502243871/500000000)),
-  (131071,(39062941/39062500)),
-  (263167,(1250009027/1250000000))]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad1783 {P} (h : H P) : 1783∉P := by
-  intro hp
-  have cap := h.strict ({7,223,1783}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  intro hp
-  have cap := h.strict ({3}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad31 {P} (h : H P) : 31∉P := by
-  intro hp
-  have cap := h.strict ({7,31}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({7,127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  intro hp
-  have cap := h.strict ({7,223,4111}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad8191 {P} (h : H P) : 8191∉P := by
-  intro hp
-  have cap := h.strict ({7,223,8191}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad16447 {P} (h : H P) : 16447∉P := by
-  exact h.lacks 16447 (by decide)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 7∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→7≤d) :
-    A 7*W tbl p ≤ W tbl 7 := by
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 223∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→223≤d) :
-    A 223*W tbl p ≤ W tbl 223 := by
-  by_cases far : 223*2622 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=584705) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 223)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=2622) h [2,223,257] [(1,4),(2,10),(4,6),(8,0),(16,6),(32,10),(64,6),(128,34),(223,4),(256,6),(257,4),(446,542),(512,10),(514,6),(892,6),(1024,6),(1028,14),(1784,14),(2048,26),(2056,6)] [1783] hp edge least
-      (by omega : p+1<223*2622) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · exact ((bad1783 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step131071 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 131071∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→131071≤d) :
-    A 131071*W tbl p ≤ W tbl 131071 := by
-  by_cases far : 131071*5 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=655354) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 131071)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=5) h [2,257] [(1,4),(2,22),(4,6)] [] hp edge least
-      (by omega : p+1<131071*5) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step263167 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 263167∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→263167≤d) :
-    A 263167*W tbl p ≤ W tbl 263167 := by
-  by_cases far : 263167*3 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=789500) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 263167)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=3) h [2,257] [(1,4),(2,214)] [] hp edge least
-      (by omega : p+1<263167*3) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-theorem reject {P : Finset ℕ} (h : H P) : False := by
-  have final := OMA.Weight257QuotaForest.cap (R:=({7,131071,263167,524287,528391,2113567,16842751}:Finset ℕ)) (fun p hp => ⟨h.r.prime p hp,fun eq => h.odd (eq ▸ hp)⟩) h.r (W tbl) (fun p hp => W_bounds rows (h.r.prime p hp).two_le)
-    (fun p hp c hc edge least special => by
-      have key := W_key special
-      change c∈[7,223,131071,263167] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
-      rcases key with rfl|rfl|rfl|rfl
-      · exact step7 h hp edge least
-      · exact step223 h hp edge least
-      · exact step131071 h hp edge least
-      · exact step263167 h hp edge least)
-    (fun p hp hx => by
-      simp only [OMA.Weight257QuotaForest.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
-      rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
-      · decide +kernel
-      · exact ((bad31 h) hp).elim
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · exact ((bad8191 h) hp).elim
-      · exact ((bad16447 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel)
-    (by decide +kernel)
-  exact (not_lt_of_ge (h.lower.trans final)) (by decide +kernel)
+theorem reject {P : Finset ℕ} (h : H P) : False :=
+  quotaReject h [(7,(11479859909/10000000000)),(223,(502243871/500000000)),(131071,(39062941/39062500)),(263167,(1250009027/1250000000))] {7,131071,263167,524287,528391,2113567,16842751}
+    [.strict 1783 [7,223,1783],.strict 3 [3],.strict 31 [7,31],.strict 127 [7,127],.strict 4111 [7,223,4111],.strict 8191 [7,223,8191],.lacks 16447]
+    [.same 7 223,.sparse 223 2622 [(1,4),(2,10),(4,6),(8,0),(16,6),(32,10),(64,6),(128,34),(223,4),(256,6),(257,4),(446,542),(512,10),(514,6),(892,6),(1024,6),(1028,14),(1784,14),(2048,26),(2056,6)] [1783],.sparse 131071 5 [(1,4),(2,22),(4,6)] [],.sparse 263167 3 [(1,4),(2,214)] []]
 end OMA.Weight257QuotaRow391A
 
 end
@@ -4302,227 +2448,11 @@ section
 All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 namespace OMA.Weight257QuotaRow391B
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private abbrev H (P : Finset ℕ) := KnownRange P (114806055087297/100000000000000) (28701513778507/25000000000000) 132120 [7,223,16447] [263167]
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private def tbl : List (ℕ×ℚ) := [(7,(717488897/625000000)),
-  (223,(5022422279/5000000000)),
-  (16447,(2000121903/2000000000)),
-  (524287,(312500941/312500000)),
-  (528391,(10000020427/10000000000)),
-  (1048573,(5000005519/5000000000)),
-  (2113567,(10000006233/10000000000))]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad1783 {P} (h : H P) : 1783∉P := by
-  intro hp
-  have cap := h.strict ({7,223,1783}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad6365311 {P} (h : H P) : 6365311∉P := by
-  intro hp
-  exact h.r.square (c:=223) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  intro hp
-  have cap := h.strict ({3}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad31 {P} (h : H P) : 31∉P := by
-  intro hp
-  have cap := h.strict ({7,31}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({7,127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  intro hp
-  have cap := h.strict ({7,223,4111}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad8191 {P} (h : H P) : 8191∉P := by
-  intro hp
-  have cap := h.strict ({7,223,8191}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad131071 {P} (h : H P) : 131071∉P := by
-  intro hp
-  have cap := h.strict ({7,223,16447,131071}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact (h.has 16447 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad263167 {P} (h : H P) : 263167∉P := by
-  exact h.lacks 263167 (by decide)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 7∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→7≤d) :
-    A 7*W tbl p ≤ W tbl 7 := by
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 223∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→223≤d) :
-    A 223*W tbl p ≤ W tbl 223 := by
-  by_cases far : 223*59714 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=13316221) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 223)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=59714) h [2,223,257,16447] [(1,4),(2,10),(4,6),(8,0),(16,6),(32,10),(64,6),(128,34),(223,4),(256,6),(257,4),(446,542),(512,10),(514,6),(892,6),(1024,6),(1028,14),(1784,14),(2048,26),(2056,6),(3568,6),(4096,6),(4112,10),(7136,146),(8192,10),(8224,6),(14272,6),(16384,6),(16447,4),(16448,34),(28544,0),(32768,34),(32894,22),(32896,6),(49729,4),(57088,6),(57311,4)] [1783,6365311] hp edge least
-      (by omega : p+1<223*59714) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl|rfl
-    · exact ((bad1783 h) hp).elim
-    · exact ((bad6365311 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 16447∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→16447≤d) :
-    A 16447*W tbl p ≤ W tbl 16447 := by
-  by_cases far : 16447*810 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=13322069) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 16447)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=810) h [2,257,16447] [(1,4),(2,14),(4,6),(8,10),(16,6),(32,34),(64,6),(128,10),(256,6),(257,4),(512,22),(514,6)] [] hp edge least
-      (by omega : p+1<16447*810) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step524287 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 524287∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→524287≤d) :
-    A 524287*W tbl p ≤ W tbl 524287 := by
-  by_cases far : 524287*4 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=2097147) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 524287)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=4) h [2,257] [(1,4),(2,0)] [1048573] hp edge least
-      (by omega : p+1<524287*4) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step528391 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 528391∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→528391≤d) :
-    A 528391*W tbl p ≤ W tbl 528391 := by
-  by_cases far : 528391*26 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=13738165) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 528391)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=26) h [2,257] [(1,4),(2,22),(4,6),(8,58),(16,6)] [] hp edge least
-      (by omega : p+1<528391*26) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1048573 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 1048573∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→1048573≤d) :
-    A 1048573*W tbl p ≤ W tbl 1048573 := by
-  by_cases far : 1048573*13 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=13631448) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 1048573)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=13) h [2,257] [(1,4),(2,10),(4,6),(8,14)] [] hp edge least
-      (by omega : p+1<1048573*13) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step2113567 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 2113567∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→2113567≤d) :
-    A 2113567*W tbl p ≤ W tbl 2113567 := by
-  by_cases far : 2113567*7 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=14794968) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 2113567)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=7) h [2,257] [(1,4),(2,94),(4,6)] [] hp edge least
-      (by omega : p+1<2113567*7) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-theorem reject {P : Finset ℕ} (h : H P) : False := by
-  have final := OMA.Weight257QuotaForest.cap (R:=({7,16447,524287,528391,2113567,16842751}:Finset ℕ)) (fun p hp => ⟨h.r.prime p hp,fun eq => h.odd (eq ▸ hp)⟩) h.r (W tbl) (fun p hp => W_bounds rows (h.r.prime p hp).two_le)
-    (fun p hp c hc edge least special => by
-      have key := W_key special
-      change c∈[7,223,16447,524287,528391,1048573,2113567] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
-      rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step7 h hp edge least
-      · exact step223 h hp edge least
-      · exact step16447 h hp edge least
-      · exact step524287 h hp edge least
-      · exact step528391 h hp edge least
-      · exact step1048573 h hp edge least
-      · exact step2113567 h hp edge least)
-    (fun p hp hx => by
-      simp only [OMA.Weight257QuotaForest.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
-      rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
-      · decide +kernel
-      · exact ((bad31 h) hp).elim
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · exact ((bad8191 h) hp).elim
-      · decide +kernel
-      · exact ((bad131071 h) hp).elim
-      · exact ((bad263167 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel)
-    (by decide +kernel)
-  exact (not_lt_of_ge (h.lower.trans final)) (by decide +kernel)
+theorem reject {P : Finset ℕ} (h : H P) : False :=
+  quotaReject h [(7,(717488897/625000000)),(223,(5022422279/5000000000)),(16447,(2000121903/2000000000)),(524287,(312500941/312500000)),(528391,(10000020427/10000000000)),(1048573,(5000005519/5000000000)),(2113567,(10000006233/10000000000))] {7,16447,524287,528391,2113567,16842751}
+    [.strict 1783 [7,223,1783],.sq 6365311 223,.strict 3 [3],.strict 31 [7,31],.strict 127 [7,127],.strict 4111 [7,223,4111],.strict 8191 [7,223,8191],.strict 131071 [7,223,16447,131071],.lacks 263167]
+    [.same 7 223,.sparse 223 59714 [(1,4),(2,10),(4,6),(8,0),(16,6),(32,10),(64,6),(128,34),(223,4),(256,6),(257,4),(446,542),(512,10),(514,6),(892,6),(1024,6),(1028,14),(1784,14),(2048,26),(2056,6),(3568,6),(4096,6),(4112,10),(7136,146),(8192,10),(8224,6),(14272,6),(16384,6),(16447,4),(16448,34),(28544,0),(32768,34),(32894,22),(32896,6),(49729,4),(57088,6),(57311,4)] [1783,6365311],.sparse 16447 810 [(1,4),(2,14),(4,6),(8,10),(16,6),(32,34),(64,6),(128,10),(256,6),(257,4),(512,22),(514,6)] [],.sparse 524287 4 [(1,4),(2,0)] [1048573],.sparse 528391 26 [(1,4),(2,22),(4,6),(8,58),(16,6)] [],.sparse 1048573 13 [(1,4),(2,10),(4,6),(8,14)] [],.sparse 2113567 7 [(1,4),(2,94),(4,6)] []]
 end OMA.Weight257QuotaRow391B
 
 end
@@ -4532,218 +2462,11 @@ section
 All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 namespace OMA.Weight257QuotaRow391C
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private abbrev H (P : Finset ℕ) := KnownRange P (114806055087297/100000000000000) (28701513778507/25000000000000) 265322 [7,223,16447,263167] [524287]
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private def tbl : List (ℕ×ℚ) := [(7,(11479821633/10000000000)),
-  (223,(1255605491/1250000000)),
-  (16447,(10000608889/10000000000)),
-  (263167,(5000019437/5000000000)),
-  (528391,(10000019801/10000000000)),
-  (2113567,(10000005607/10000000000))]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad1783 {P} (h : H P) : 1783∉P := by
-  intro hp
-  have cap := h.strict ({7,223,1783}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad6365311 {P} (h : H P) : 6365311∉P := by
-  intro hp
-  exact h.r.square (c:=223) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad22179133 {P} (h : H P) : 22179133∉P := by
-  intro hp
-  exact h.r.square (c:=223) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  intro hp
-  have cap := h.strict ({3}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad31 {P} (h : H P) : 31∉P := by
-  intro hp
-  have cap := h.strict ({7,31}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({7,127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  intro hp
-  have cap := h.strict ({7,223,4111}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad8191 {P} (h : H P) : 8191∉P := by
-  intro hp
-  have cap := h.strict ({7,223,8191}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad131071 {P} (h : H P) : 131071∉P := by
-  intro hp
-  have cap := h.strict ({7,223,16447,131071}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact (h.has 16447 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad524287 {P} (h : H P) : 524287∉P := by
-  exact h.lacks 524287 (by decide)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 7∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→7≤d) :
-    A 7*W tbl p ≤ W tbl 7 := by
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 223∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→223≤d) :
-    A 223*W tbl p ≤ W tbl 223 := by
-  by_cases far : 223*102528 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=22863743) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 223)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=102528) h [2,223,257,16447,263167] [(1,4),(2,10),(4,6),(8,0),(16,6),(32,10),(64,6),(128,34),(223,4),(256,6),(257,4),(446,542),(512,10),(514,6),(892,6),(1024,6),(1028,14),(1784,14),(2048,26),(2056,6),(3568,6),(4096,6),(4112,10),(7136,146),(8192,10),(8224,6),(14272,6),(16384,6),(16447,4),(16448,34),(28544,0),(32768,34),(32894,22),(32896,6),(49729,4),(57088,6),(57311,4),(65536,6),(65788,6),(65792,10),(66049,4),(99458,0)] [1783,6365311,22179133] hp edge least
-      (by omega : p+1<223*102528) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl|rfl|rfl
-    · exact ((bad1783 h) hp).elim
-    · exact ((bad6365311 h) hp).elim
-    · exact ((bad22179133 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 16447∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→16447≤d) :
-    A 16447*W tbl p ≤ W tbl 16447 := by
-  by_cases far : 16447*1390 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=22861329) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 16447)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=1390) h [2,257,16447,263167] [(1,4),(2,14),(4,6),(8,10),(16,6),(32,34),(64,6),(128,10),(256,6),(257,4),(512,22),(514,6),(1024,6),(1028,10)] [] hp edge least
-      (by omega : p+1<16447*1390) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step263167 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 263167∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→263167≤d) :
-    A 263167*W tbl p ≤ W tbl 263167 := by
-  by_cases far : 263167*87 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=22895528) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 263167)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=87) h [2,257,263167] [(1,4),(2,214),(4,6),(8,10),(16,6),(32,14),(64,6)] [] hp edge least
-      (by omega : p+1<263167*87) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step528391 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 528391∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→528391≤d) :
-    A 528391*W tbl p ≤ W tbl 528391 := by
-  by_cases far : 528391*44 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=23249203) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 528391)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=44) h [2,257] [(1,4),(2,22),(4,6),(8,58),(16,6),(32,166)] [] hp edge least
-      (by omega : p+1<528391*44) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step2113567 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 2113567∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→2113567≤d) :
-    A 2113567*W tbl p ≤ W tbl 2113567 := by
-  by_cases far : 2113567*11 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=23249236) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 2113567)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=11) h [2,257] [(1,4),(2,94),(4,6),(8,10)] [] hp edge least
-      (by omega : p+1<2113567*11) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-theorem reject {P : Finset ℕ} (h : H P) : False := by
-  have final := OMA.Weight257QuotaForest.cap (R:=({7,16447,263167,528391,2113567,16842751}:Finset ℕ)) (fun p hp => ⟨h.r.prime p hp,fun eq => h.odd (eq ▸ hp)⟩) h.r (W tbl) (fun p hp => W_bounds rows (h.r.prime p hp).two_le)
-    (fun p hp c hc edge least special => by
-      have key := W_key special
-      change c∈[7,223,16447,263167,528391,2113567] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
-      rcases key with rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step7 h hp edge least
-      · exact step223 h hp edge least
-      · exact step16447 h hp edge least
-      · exact step263167 h hp edge least
-      · exact step528391 h hp edge least
-      · exact step2113567 h hp edge least)
-    (fun p hp hx => by
-      simp only [OMA.Weight257QuotaForest.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
-      rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
-      · decide +kernel
-      · exact ((bad31 h) hp).elim
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · exact ((bad8191 h) hp).elim
-      · decide +kernel
-      · exact ((bad131071 h) hp).elim
-      · decide +kernel
-      · exact ((bad524287 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel)
-    (by decide +kernel)
-  exact (not_lt_of_ge (h.lower.trans final)) (by decide +kernel)
+theorem reject {P : Finset ℕ} (h : H P) : False :=
+  quotaReject h [(7,(11479821633/10000000000)),(223,(1255605491/1250000000)),(16447,(10000608889/10000000000)),(263167,(5000019437/5000000000)),(528391,(10000019801/10000000000)),(2113567,(10000005607/10000000000))] {7,16447,263167,528391,2113567,16842751}
+    [.strict 1783 [7,223,1783],.sq 6365311 223,.sq 22179133 223,.strict 3 [3],.strict 31 [7,31],.strict 127 [7,127],.strict 4111 [7,223,4111],.strict 8191 [7,223,8191],.strict 131071 [7,223,16447,131071],.lacks 524287]
+    [.same 7 223,.sparse 223 102528 [(1,4),(2,10),(4,6),(8,0),(16,6),(32,10),(64,6),(128,34),(223,4),(256,6),(257,4),(446,542),(512,10),(514,6),(892,6),(1024,6),(1028,14),(1784,14),(2048,26),(2056,6),(3568,6),(4096,6),(4112,10),(7136,146),(8192,10),(8224,6),(14272,6),(16384,6),(16447,4),(16448,34),(28544,0),(32768,34),(32894,22),(32896,6),(49729,4),(57088,6),(57311,4),(65536,6),(65788,6),(65792,10),(66049,4),(99458,0)] [1783,6365311,22179133],.sparse 16447 1390 [(1,4),(2,14),(4,6),(8,10),(16,6),(32,34),(64,6),(128,10),(256,6),(257,4),(512,22),(514,6),(1024,6),(1028,10)] [],.sparse 263167 87 [(1,4),(2,214),(4,6),(8,10),(16,6),(32,14),(64,6)] [],.sparse 528391 44 [(1,4),(2,22),(4,6),(8,58),(16,6),(32,166)] [],.sparse 2113567 11 [(1,4),(2,94),(4,6),(8,10)] []]
 end OMA.Weight257QuotaRow391C
 
 end
@@ -4753,244 +2476,11 @@ section
 All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 namespace OMA.Weight257QuotaRow391D
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private abbrev H (P : Finset ℕ) := KnownRange P (114806055087297/100000000000000) (28701513778507/25000000000000) 537156 [7,223,16447,263167,524287] []
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private def tbl : List (ℕ×ℚ) := [(7,(5739910659/5000000000)),
-  (223,(10044843653/10000000000)),
-  (16447,(2000121723/2000000000)),
-  (263167,(50000193/50000000)),
-  (524287,(2500007303/2500000000)),
-  (1048573,(5000005069/5000000000)),
-  (2113567,(10000005333/10000000000))]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad1783 {P} (h : H P) : 1783∉P := by
-  intro hp
-  have cap := h.strict ({7,223,1783}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad6365311 {P} (h : H P) : 6365311∉P := by
-  intro hp
-  exact h.r.square (c:=223) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad22179133 {P} (h : H P) : 22179133∉P := by
-  intro hp
-  exact h.r.square (c:=223) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  intro hp
-  have cap := h.strict ({3}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad31 {P} (h : H P) : 31∉P := by
-  intro hp
-  have cap := h.strict ({7,31}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({7,127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  intro hp
-  have cap := h.strict ({7,223,4111}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad8191 {P} (h : H P) : 8191∉P := by
-  intro hp
-  have cap := h.strict ({7,223,8191}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad131071 {P} (h : H P) : 131071∉P := by
-  intro hp
-  have cap := h.strict ({7,223,16447,131071}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact (h.has 16447 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad528391 {P} (h : H P) : 528391∉P := by
-  intro hp
-  have cap := h.strict ({7,223,16447,263167,524287,528391}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl|rfl|rfl|rfl|rfl
-    · exact (h.has 7 (by decide))
-    · exact (h.has 223 (by decide))
-    · exact (h.has 16447 (by decide))
-    · exact (h.has 263167 (by decide))
-    · exact (h.has 524287 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step7 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 7∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→7≤d) :
-    A 7*W tbl p ≤ W tbl 7 := by
-  have eq := h.r.same (c:=7) hp (h.has 223 (by decide)) (by norm_num) (by decide) (by decide) edge (by decide)
-  subst p
-  decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step223 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 223∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→223≤d) :
-    A 223*W tbl p ≤ W tbl 223 := by
-  by_cases far : 223*149234 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=33279181) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 223)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=149234) h [2,223,257,16447,263167,524287] [(1,4),(2,10),(4,6),(8,0),(16,6),(32,10),(64,6),(128,34),(223,4),(256,6),(257,4),(446,542),(512,10),(514,6),(892,6),(1024,6),(1028,14),(1784,14),(2048,26),(2056,6),(3568,6),(4096,6),(4112,10),(7136,146),(8192,10),(8224,6),(14272,6),(16384,6),(16447,4),(16448,34),(28544,0),(32768,34),(32894,22),(32896,6),(49729,4),(57088,6),(57311,4),(65536,6),(65788,6),(65792,10),(66049,4),(99458,0),(114176,14),(114622,6),(131072,10),(131576,8506),(131584,6),(132098,278)] [1783,6365311,22179133] hp edge least
-      (by omega : p+1<223*149234) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl|rfl|rfl
-    · exact ((bad1783 h) hp).elim
-    · exact ((bad6365311 h) hp).elim
-    · exact ((bad22179133 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 16447∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→16447≤d) :
-    A 16447*W tbl p ≤ W tbl 16447 := by
-  by_cases far : 16447*2023 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=33272280) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 16447)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=2023) h [2,257,16447,263167,524287] [(1,4),(2,14),(4,6),(8,10),(16,6),(32,34),(64,6),(128,10),(256,6),(257,4),(512,22),(514,6),(1024,6),(1028,10)] [] hp edge least
-      (by omega : p+1<16447*2023) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step263167 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 263167∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→263167≤d) :
-    A 263167*W tbl p ≤ W tbl 263167 := by
-  by_cases far : 263167*127 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=33422208) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 263167)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=127) h [2,257,263167,524287] [(1,4),(2,214),(4,6),(8,10),(16,6),(32,14),(64,6)] [] hp edge least
-      (by omega : p+1<263167*127) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step524287 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 524287∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→524287≤d) :
-    A 524287*W tbl p ≤ W tbl 524287 := by
-  by_cases far : 524287*4 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=2097147) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 524287)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=4) h [2,257,524287] [(1,4),(2,0)] [1048573] hp edge least
-      (by omega : p+1<524287*4) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1048573 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 1048573∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→1048573≤d) :
-    A 1048573*W tbl p ≤ W tbl 1048573 := by
-  by_cases far : 1048573*32 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=33554335) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 1048573)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=32) h [2,257] [(1,4),(2,10),(4,6),(8,14),(16,6)] [] hp edge least
-      (by omega : p+1<1048573*32) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step2113567 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 2113567∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→2113567≤d) :
-    A 2113567*W tbl p ≤ W tbl 2113567 := by
-  by_cases far : 2113567*16 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=33817071) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 2113567)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=16) h [2,257] [(1,4),(2,94),(4,6),(8,10)] [] hp edge least
-      (by omega : p+1<2113567*16) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-theorem reject {P : Finset ℕ} (h : H P) : False := by
-  have final := OMA.Weight257SingleHigh.cap (R:=({7,16447,263167,524287,2113567,16842751}:Finset ℕ)) (fun p hp => ⟨h.r.prime p hp,fun eq => h.odd (eq ▸ hp)⟩) h.r (W tbl) (fun p hp => W_bounds rows (h.r.prime p hp).two_le)
-    (fun p hp c hc edge least special => by
-      have key := W_key special
-      change c∈[7,223,16447,263167,524287,1048573,2113567] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
-      rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step7 h hp edge least
-      · exact step223 h hp edge least
-      · exact step16447 h hp edge least
-      · exact step263167 h hp edge least
-      · exact step524287 h hp edge least
-      · exact step1048573 h hp edge least
-      · exact step2113567 h hp edge least)
-    (fun p hp hx => by
-      simp only [OMA.Weight257QuotaForest.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
-      rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
-      · decide +kernel
-      · exact ((bad31 h) hp).elim
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · exact ((bad8191 h) hp).elim
-      · decide +kernel
-      · exact ((bad131071 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · exact ((bad528391 h) hp).elim
-      · decide +kernel
-      · decide +kernel)
-    (by decide +kernel)
-  exact (not_lt_of_ge (h.lower.trans final)) (by decide +kernel)
+theorem reject {P : Finset ℕ} (h : H P) : False :=
+  quotaRejectWith h [(7,(5739910659/5000000000)),(223,(10044843653/10000000000)),(16447,(2000121723/2000000000)),(263167,(50000193/50000000)),(524287,(2500007303/2500000000)),(1048573,(5000005069/5000000000)),(2113567,(10000005333/10000000000))] {7,16447,263167,524287,2113567,16842751}
+    [.strict 1783 [7,223,1783],.sq 6365311 223,.sq 22179133 223,.strict 3 [3],.strict 31 [7,31],.strict 127 [7,127],.strict 4111 [7,223,4111],.strict 8191 [7,223,8191],.strict 131071 [7,223,16447,131071],.strict 528391 [7,223,16447,263167,524287,528391]]
+    [.same 7 223,.sparse 223 149234 [(1,4),(2,10),(4,6),(8,0),(16,6),(32,10),(64,6),(128,34),(223,4),(256,6),(257,4),(446,542),(512,10),(514,6),(892,6),(1024,6),(1028,14),(1784,14),(2048,26),(2056,6),(3568,6),(4096,6),(4112,10),(7136,146),(8192,10),(8224,6),(14272,6),(16384,6),(16447,4),(16448,34),(28544,0),(32768,34),(32894,22),(32896,6),(49729,4),(57088,6),(57311,4),(65536,6),(65788,6),(65792,10),(66049,4),(99458,0),(114176,14),(114622,6),(131072,10),(131576,8506),(131584,6),(132098,278)] [1783,6365311,22179133],.sparse 16447 2023 [(1,4),(2,14),(4,6),(8,10),(16,6),(32,34),(64,6),(128,10),(256,6),(257,4),(512,22),(514,6),(1024,6),(1028,10)] [],.sparse 263167 127 [(1,4),(2,214),(4,6),(8,10),(16,6),(32,14),(64,6)] [],.sparse 524287 4 [(1,4),(2,0)] [1048573],.sparse 1048573 32 [(1,4),(2,10),(4,6),(8,14),(16,6)] [],.sparse 2113567 16 [(1,4),(2,94),(4,6),(8,10)] []] OMA.Weight257SingleHigh.cap
 end OMA.Weight257QuotaRow391D
 
 end
@@ -5000,8 +2490,6 @@ section
 namespace OMA.Weight257Records
 open Finset Weight257QuotaForest Weight257Single
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 theorem no_391 {a : ℕ} {U : Finset ℕ}
     (da : (257^391 : ℕ).log2≤a) (ha : 32≤a)
     (pr : ∀p∈U, 607≤p ∧ p.Prime ∧ ¬3∣p+1)
@@ -5017,7 +2505,7 @@ theorem no_391 {a : ℕ} {U : Finset ℕ}
     rcases mem_insert.mp h with rfl|h
     · decide
     rcases mem_insert.mp h with rfl|h
-    · decide
+    · decide +kernel
     obtain ⟨hp,pp,p3⟩ := pr p h
     exact ⟨pp,by omega,by omega,p3⟩
   have source : (2^a+1)*(∏p∈X,(p+1))=2^(a-(257^391:ℕ).log2)*257^391*(∏p∈X,p) := by
@@ -5052,124 +2540,11 @@ section
 All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 namespace OMA.Weight257QuotaRow889A
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private abbrev H (P : Finset ℕ) := KnownRange P (25003885964153/25000000000000) (1000155438799/1000000000000) 6434 [] [8191]
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private def tbl : List (ℕ×ℚ) := [(16447,(10000659741/10000000000)),
-  (131071,(10000130403/10000000000))]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  intro hp
-  have cap := h.strict ({3}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad7 {P} (h : H P) : 7∉P := by
-  intro hp
-  have cap := h.strict ({7}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad31 {P} (h : H P) : 31∉P := by
-  intro hp
-  have cap := h.strict ({31}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  intro hp
-  have cap := h.strict ({4111}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad8191 {P} (h : H P) : 8191∉P := by
-  exact h.lacks 8191 (by decide)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 16447∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→16447≤d) :
-    A 16447*W tbl p ≤ W tbl 16447 := by
-  by_cases far : 16447*24 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=394727) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 16447)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=24) h [2,257] [(1,4),(2,14),(4,6),(8,10),(16,6)] [] hp edge least
-      (by omega : p+1<16447*24) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step131071 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 131071∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→131071≤d) :
-    A 131071*W tbl p ≤ W tbl 131071 := by
-  by_cases far : 131071*3 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=393212) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 131071)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=3) h [2,257] [(1,4),(2,22)] [] hp edge least
-      (by omega : p+1<131071*3) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-theorem reject {P : Finset ℕ} (h : H P) : False := by
-  have final := OMA.Weight257QuotaForest.cap (R:=({16447,131071,263167,524287,528391,2113567,16842751}:Finset ℕ)) (fun p hp => ⟨h.r.prime p hp,fun eq => h.odd (eq ▸ hp)⟩) h.r (W tbl) (fun p hp => W_bounds rows (h.r.prime p hp).two_le)
-    (fun p hp c hc edge least special => by
-      have key := W_key special
-      change c∈[16447,131071] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
-      rcases key with rfl|rfl
-      · exact step16447 h hp edge least
-      · exact step131071 h hp edge least)
-    (fun p hp hx => by
-      simp only [OMA.Weight257QuotaForest.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
-      rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
-      · exact ((bad7 h) hp).elim
-      · exact ((bad31 h) hp).elim
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · exact ((bad8191 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel)
-    (by decide +kernel)
-  exact (not_lt_of_ge (h.lower.trans final)) (by decide +kernel)
+theorem reject {P : Finset ℕ} (h : H P) : False :=
+  quotaReject h [(16447,(10000659741/10000000000)),(131071,(10000130403/10000000000))] {16447,131071,263167,524287,528391,2113567,16842751}
+    [.strict 3 [3],.strict 7 [7],.strict 31 [31],.strict 127 [127],.strict 4111 [4111],.lacks 8191]
+    [.sparse 16447 24 [(1,4),(2,14),(4,6),(8,10),(16,6)] [],.sparse 131071 3 [(1,4),(2,22)] []]
 end OMA.Weight257QuotaRow889A
 
 end
@@ -5179,227 +2554,11 @@ section
 All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 namespace OMA.Weight257QuotaRow889B
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private abbrev H (P : Finset ℕ) := KnownRange P (25003885964153/25000000000000) (1000155438799/1000000000000) 29986 [8191] []
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private def tbl : List (ℕ×ℚ) := [(8191,(10001285143/10000000000)),
-  (131071,(5000042867/5000000000)),
-  (262111,(5000032141/5000000000)),
-  (263167,(5000022527/5000000000)),
-  (524221,(1000002613/1000000000)),
-  (524287,(2000007133/2000000000)),
-  (528391,(500001299/500000000)),
-  (1048573,(10000016591/10000000000))]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad16381 {P} (h : H P) : 16381∉P := by
-  intro hp
-  have cap := h.strict ({8191,16381}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 8191 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  intro hp
-  have cap := h.strict ({3}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad7 {P} (h : H P) : 7∉P := by
-  intro hp
-  have cap := h.strict ({7}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad31 {P} (h : H P) : 31∉P := by
-  intro hp
-  have cap := h.strict ({31}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  intro hp
-  have cap := h.strict ({4111}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_singleton] at hy
-    rcases hy with rfl
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad16447 {P} (h : H P) : 16447∉P := by
-  intro hp
-  have cap := h.strict ({8191,16447}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 8191 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step8191 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 8191∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→8191≤d) :
-    A 8191*W tbl p ≤ W tbl 8191 := by
-  by_cases far : 8191*38 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=311257) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 8191)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=38) h [2,257,8191] [(1,4),(2,0),(4,6),(8,14),(16,6),(32,0)] [16381,262111] hp edge least
-      (by omega : p+1<8191*38) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl|rfl
-    · exact ((bad16381 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step131071 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 131071∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→131071≤d) :
-    A 131071*W tbl p ≤ W tbl 131071 := by
-  by_cases far : 131071*17 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=2228206) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 131071)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=17) h [2,257] [(1,4),(2,22),(4,6),(8,26),(16,6)] [] hp edge least
-      (by omega : p+1<131071*17) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step262111 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 262111∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→262111≤d) :
-    A 262111*W tbl p ≤ W tbl 262111 := by
-  by_cases far : 262111*3 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=786332) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 262111)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=3) h [2,257] [(1,4),(2,0)] [524221] hp edge least
-      (by omega : p+1<262111*3) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step263167 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 263167∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→263167≤d) :
-    A 263167*W tbl p ≤ W tbl 263167 := by
-  by_cases far : 263167*11 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=2894836) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 263167)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=11) h [2,257] [(1,4),(2,214),(4,6),(8,10)] [] hp edge least
-      (by omega : p+1<263167*11) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step524221 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 524221∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→524221≤d) :
-    A 524221*W tbl p ≤ W tbl 524221 := by
-  by_cases far : 524221*6 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3145325) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 524221)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=6) h [2,257] [(1,4),(2,34),(4,6)] [] hp edge least
-      (by omega : p+1<524221*6) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step524287 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 524287∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→524287≤d) :
-    A 524287*W tbl p ≤ W tbl 524287 := by
-  by_cases far : 524287*3 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=1572860) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 524287)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=3) h [2,257] [(1,4),(2,0)] [1048573] hp edge least
-      (by omega : p+1<524287*3) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step528391 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 528391∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→528391≤d) :
-    A 528391*W tbl p ≤ W tbl 528391 := by
-  by_cases far : 528391*6 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3170345) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 528391)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=6) h [2,257] [(1,4),(2,22),(4,6)] [] hp edge least
-      (by omega : p+1<528391*6) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1048573 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 1048573∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→1048573≤d) :
-    A 1048573*W tbl p ≤ W tbl 1048573 := by
-  by_cases far : 1048573*3 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=3145718) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 1048573)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=3) h [2,257] [(1,4),(2,10)] [] hp edge least
-      (by omega : p+1<1048573*3) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-theorem reject {P : Finset ℕ} (h : H P) : False := by
-  have final := OMA.Weight257QuotaForest.cap (R:=({8191,131071,263167,524287,528391,2113567,16842751}:Finset ℕ)) (fun p hp => ⟨h.r.prime p hp,fun eq => h.odd (eq ▸ hp)⟩) h.r (W tbl) (fun p hp => W_bounds rows (h.r.prime p hp).two_le)
-    (fun p hp c hc edge least special => by
-      have key := W_key special
-      change c∈[8191,131071,262111,263167,524221,524287,528391,1048573] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
-      rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step8191 h hp edge least
-      · exact step131071 h hp edge least
-      · exact step262111 h hp edge least
-      · exact step263167 h hp edge least
-      · exact step524221 h hp edge least
-      · exact step524287 h hp edge least
-      · exact step528391 h hp edge least
-      · exact step1048573 h hp edge least)
-    (fun p hp hx => by
-      simp only [OMA.Weight257QuotaForest.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
-      rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
-      · exact ((bad7 h) hp).elim
-      · exact ((bad31 h) hp).elim
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · decide +kernel
-      · exact ((bad16447 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel)
-    (by decide +kernel)
-  exact (not_lt_of_ge (h.lower.trans final)) (by decide +kernel)
+theorem reject {P : Finset ℕ} (h : H P) : False :=
+  quotaReject h [(8191,(10001285143/10000000000)),(131071,(5000042867/5000000000)),(262111,(5000032141/5000000000)),(263167,(5000022527/5000000000)),(524221,(1000002613/1000000000)),(524287,(2000007133/2000000000)),(528391,(500001299/500000000)),(1048573,(10000016591/10000000000))] {8191,131071,263167,524287,528391,2113567,16842751}
+    [.strict 16381 [8191,16381],.strict 3 [3],.strict 7 [7],.strict 31 [31],.strict 127 [127],.strict 4111 [4111],.strict 16447 [8191,16447]]
+    [.sparse 8191 38 [(1,4),(2,0),(4,6),(8,14),(16,6),(32,0)] [16381,262111],.sparse 131071 17 [(1,4),(2,22),(4,6),(8,26),(16,6)] [],.sparse 262111 3 [(1,4),(2,0)] [524221],.sparse 263167 11 [(1,4),(2,214),(4,6),(8,10)] [],.sparse 524221 6 [(1,4),(2,34),(4,6)] [],.sparse 524287 3 [(1,4),(2,0)] [1048573],.sparse 528391 6 [(1,4),(2,22),(4,6)] [],.sparse 1048573 3 [(1,4),(2,10)] []]
 end OMA.Weight257QuotaRow889B
 
 end
@@ -5409,8 +2568,6 @@ section
 namespace OMA.Weight257Records
 open Finset Weight257QuotaForest Weight257Single
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 1000000 in
 theorem no_889 {a : ℕ} {U : Finset ℕ}
     (da : (257^889 : ℕ).log2≤a) (ha : 32≤a)
     (pr : ∀p∈U, 607≤p ∧ p.Prime ∧ ¬3∣p+1)
@@ -5438,454 +2595,31 @@ section
 All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 namespace OMA.Weight257QuotaRow703A
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private abbrev H (P : Finset ℕ) := KnownRange P (5161784857163/5000000000000) (51617848583649/50000000000000) 10437 [31] [3,5,7,19,223,607,991,16447]
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private def tbl : List (ℕ×ℚ) := [(31,(2064556787/2000000000)),
-  (63487,(10000196937/10000000000)),
-  (131071,(10000118103/10000000000))]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad61 {P} (h : H P) : 61∉P := by
-  intro hp
-  have cap := h.strict ({31,61}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad991 {P} (h : H P) : 991∉P := by
-  exact h.lacks 991 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3967 {P} (h : H P) : 3967∉P := by
-  intro hp
-  have cap := h.strict ({31,3967}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad7687 {P} (h : H P) : 7687∉P := by
-  intro hp
-  exact h.r.square (c:=31) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad59581 {P} (h : H P) : 59581∉P := by
-  intro hp
-  exact h.r.square (c:=31) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  exact h.lacks 3 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad7 {P} (h : H P) : 7∉P := by
-  exact h.lacks 7 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({31,127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  intro hp
-  have cap := h.strict ({31,4111}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad8191 {P} (h : H P) : 8191∉P := by
-  intro hp
-  have cap := h.strict ({31,8191}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad16447 {P} (h : H P) : 16447∉P := by
-  exact h.lacks 16447 (by decide)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 31∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→31≤d) :
-    A 31*W tbl p ≤ W tbl 31 := by
-  by_cases far : 31*3277 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=101586) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 31)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=3277) h [2,31,257] [(1,4),(2,0),(4,6),(8,26),(16,6),(31,4),(32,0),(62,34),(64,6),(124,6),(128,0),(248,0),(256,6),(257,4),(496,6),(512,118),(514,6),(961,4),(992,14),(1024,6),(1028,22),(1922,0),(1984,6),(2048,0),(2056,6)] [61,991,3967,7687,59581,63487] hp edge least
-      (by omega : p+1<31*3277) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad61 h) hp).elim
-    · exact ((bad991 h) hp).elim
-    · exact ((bad3967 h) hp).elim
-    · exact ((bad7687 h) hp).elim
-    · exact ((bad59581 h) hp).elim
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step63487 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 63487∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→63487≤d) :
-    A 63487*W tbl p ≤ W tbl 63487 := by
-  by_cases far : 63487*8 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=507895) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 63487)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=8) h [2,257] [(1,4),(2,14),(4,6)] [] hp edge least
-      (by omega : p+1<63487*8) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step131071 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 131071∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→131071≤d) :
-    A 131071*W tbl p ≤ W tbl 131071 := by
-  by_cases far : 131071*4 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=524283) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 131071)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=4) h [2,257] [(1,4),(2,22)] [] hp edge least
-      (by omega : p+1<131071*4) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-theorem reject {P : Finset ℕ} (h : H P) : False := by
-  have final := OMA.Weight257QuotaForest.cap (R:=({31,131071,263167,524287,528391,2113567,16842751}:Finset ℕ)) (fun p hp => ⟨h.r.prime p hp,fun eq => h.odd (eq ▸ hp)⟩) h.r (W tbl) (fun p hp => W_bounds rows (h.r.prime p hp).two_le)
-    (fun p hp c hc edge least special => by
-      have key := W_key special
-      change c∈[31,63487,131071] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
-      rcases key with rfl|rfl|rfl
-      · exact step31 h hp edge least
-      · exact step63487 h hp edge least
-      · exact step131071 h hp edge least)
-    (fun p hp hx => by
-      simp only [OMA.Weight257QuotaForest.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
-      rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
-      · exact ((bad7 h) hp).elim
-      · decide +kernel
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · exact ((bad8191 h) hp).elim
-      · exact ((bad16447 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel)
-    (by decide +kernel)
-  exact (not_lt_of_ge (h.lower.trans final)) (by decide +kernel)
+theorem reject {P : Finset ℕ} (h : H P) : False :=
+  quotaReject h [(31,(2064556787/2000000000)),(63487,(10000196937/10000000000)),(131071,(10000118103/10000000000))] {31,131071,263167,524287,528391,2113567,16842751}
+    [.strict 61 [31,61],.lacks 991,.strict 3967 [31,3967],.sq 7687 31,.sq 59581 31,.lacks 3,.lacks 7,.strict 127 [31,127],.strict 4111 [31,4111],.strict 8191 [31,8191],.lacks 16447]
+    [.sparse 31 3277 [(1,4),(2,0),(4,6),(8,26),(16,6),(31,4),(32,0),(62,34),(64,6),(124,6),(128,0),(248,0),(256,6),(257,4),(496,6),(512,118),(514,6),(961,4),(992,14),(1024,6),(1028,22),(1922,0),(1984,6),(2048,0),(2056,6)] [61,991,3967,7687,59581,63487],.sparse 63487 8 [(1,4),(2,14),(4,6)] [],.sparse 131071 4 [(1,4),(2,22)] []]
 end OMA.Weight257QuotaRow703A
 
 /- One disjoint branch of the finite 257-support certificate.
 All tables are checked by the Lean kernel. -/
 open Finset OMA.Weight257Strong OMA.Weight257QuotaForest
 namespace OMA.Weight257QuotaRow703B
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private abbrev H (P : Finset ℕ) := KnownRange P (5161784857163/5000000000000) (51617848583649/50000000000000) 28561 [31,16447] [3,5,7,19,223,607,991]
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private def tbl : List (ℕ×ℚ) := [(31,(10322744669/10000000000)),
-  (16447,(10000609399/10000000000)),
-  (63487,(5000079449/5000000000)),
-  (131071,(156251251/156250000)),
-  (263167,(1250004923/1250000000)),
-  (524287,(2500007499/2500000000)),
-  (528391,(10000020311/10000000000)),
-  (1048573,(5000005461/5000000000)),
-  (2113567,(10000006117/10000000000)),
-  (4194271,(10000003769/10000000000))]
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem rows : tbl.all (fun x => decide (A x.1≤x.2 ∧ x.2≤B x.1))=true := by decide +kernel
-
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad61 {P} (h : H P) : 61∉P := by
-  intro hp
-  have cap := h.strict ({31,61}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad991 {P} (h : H P) : 991∉P := by
-  exact h.lacks 991 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3967 {P} (h : H P) : 3967∉P := by
-  intro hp
-  have cap := h.strict ({31,3967}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad7687 {P} (h : H P) : 7687∉P := by
-  intro hp
-  exact h.r.square (c:=31) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad59581 {P} (h : H P) : 59581∉P := by
-  intro hp
-  exact h.r.square (c:=31) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad123007 {P} (h : H P) : 123007∉P := by
-  intro hp
-  exact h.r.square (c:=31) hp (by norm_num) (by decide) (by decide) (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad3 {P} (h : H P) : 3∉P := by
-  exact h.lacks 3 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad7 {P} (h : H P) : 7∉P := by
-  exact h.lacks 7 (by decide)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad127 {P} (h : H P) : 127∉P := by
-  intro hp
-  have cap := h.strict ({31,127}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad4111 {P} (h : H P) : 4111∉P := by
-  intro hp
-  have cap := h.strict ({31,4111}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-private theorem bad8191 {P} (h : H P) : 8191∉P := by
-  intro hp
-  have cap := h.strict ({31,8191}:Finset ℕ) (by
-    intro y hy
-    simp only [Finset.mem_insert,Finset.mem_singleton] at hy
-    rcases hy with rfl|rfl
-    · exact (h.has 31 (by decide))
-    · exact hp)
-  exact (not_le_of_gt cap) (by decide +kernel)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step31 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 31∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→31≤d) :
-    A 31*W tbl p ≤ W tbl 31 := by
-  by_cases far : 31*4061 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=125890) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 31)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=4061) h [2,31,257,16447] [(1,4),(2,0),(4,6),(8,26),(16,6),(31,4),(32,0),(62,34),(64,6),(124,6),(128,0),(248,0),(256,6),(257,4),(496,6),(512,118),(514,6),(961,4),(992,14),(1024,6),(1028,22),(1922,0),(1984,6),(2048,0),(2056,6),(3844,6),(3968,0)] [61,991,3967,7687,59581,63487,123007] hp edge least
-      (by omega : p+1<31*4061) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl|rfl|rfl|rfl|rfl|rfl|rfl
-    · exact ((bad61 h) hp).elim
-    · exact ((bad991 h) hp).elim
-    · exact ((bad3967 h) hp).elim
-    · exact ((bad7687 h) hp).elim
-    · exact ((bad59581 h) hp).elim
-    · decide +kernel
-    · exact ((bad123007 h) hp).elim
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step16447 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 16447∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→16447≤d) :
-    A 16447*W tbl p ≤ W tbl 16447 := by
-  by_cases far : 16447*878 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=14440465) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 16447)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=878) h [2,257,16447] [(1,4),(2,14),(4,6),(8,10),(16,6),(32,34),(64,6),(128,10),(256,6),(257,4),(512,22),(514,6)] [] hp edge least
-      (by omega : p+1<16447*878) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step63487 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 63487∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→63487≤d) :
-    A 63487*W tbl p ≤ W tbl 63487 := by
-  by_cases far : 63487*228 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=14475035) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 63487)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=228) h [2,257] [(1,4),(2,14),(4,6),(8,10),(16,6),(32,2102),(64,6),(128,10)] [] hp edge least
-      (by omega : p+1<63487*228) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step131071 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 131071∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→131071≤d) :
-    A 131071*W tbl p ≤ W tbl 131071 := by
-  by_cases far : 131071*41 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=5373910) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 131071)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=41) h [2,257] [(1,4),(2,22),(4,6),(8,26),(16,6),(32,0)] [4194271] hp edge least
-      (by omega : p+1<131071*41) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step263167 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 263167∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→263167≤d) :
-    A 263167*W tbl p ≤ W tbl 263167 := by
-  by_cases far : 263167*55 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=14474184) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 263167)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=55) h [2,257] [(1,4),(2,214),(4,6),(8,10),(16,6),(32,14)] [] hp edge least
-      (by omega : p+1<263167*55) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step524287 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 524287∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→524287≤d) :
-    A 524287*W tbl p ≤ W tbl 524287 := by
-  by_cases far : 524287*4 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=2097147) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 524287)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=4) h [2,257] [(1,4),(2,0)] [1048573] hp edge least
-      (by omega : p+1<524287*4) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at small
-    rcases small with rfl
-    · decide +kernel
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step528391 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 528391∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→528391≤d) :
-    A 528391*W tbl p ≤ W tbl 528391 := by
-  by_cases far : 528391*28 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=14794947) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 528391)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=28) h [2,257] [(1,4),(2,22),(4,6),(8,58),(16,6)] [] hp edge least
-      (by omega : p+1<528391*28) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step1048573 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 1048573∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→1048573≤d) :
-    A 1048573*W tbl p ≤ W tbl 1048573 := by
-  by_cases far : 1048573*14 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=14680021) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 1048573)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=14) h [2,257] [(1,4),(2,10),(4,6),(8,14)] [] hp edge least
-      (by omega : p+1<1048573*14) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step2113567 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 2113567∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→2113567≤d) :
-    A 2113567*W tbl p ≤ W tbl 2113567 := by
-  by_cases far : 2113567*7 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=14794968) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 2113567)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=7) h [2,257] [(1,4),(2,94),(4,6)] [] hp edge least
-      (by omega : p+1<2113567*7) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 2000000 in
-private theorem step4194271 {P : Finset ℕ} (h : H P) {p : ℕ} (hp : p∈P)
-    (edge : 4194271∣p+1) (least : ∀d : ℕ,d.Prime→d≠2→d∉({257}:Finset ℕ)→d∣p+1→4194271≤d) :
-    A 4194271*W tbl p ≤ W tbl 4194271 := by
-  by_cases far : 4194271*4 ≤ p+1
-  · have bound := (W_bounds rows (h.r.prime p hp).two_le).2.trans (OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.B_anti (a:=16777083) (by decide) (by omega))
-    exact (mul_le_mul_of_nonneg_left bound (by unfold A; positivity : 0≤A 4194271)).trans (by decide +kernel)
-  · have small := sparse_window (lim:=4) h [2,257] [(1,4),(2,14)] [] hp edge least
-      (by omega : p+1<4194271*4) (by norm_num) (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
-    simp at small
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
-theorem reject {P : Finset ℕ} (h : H P) : False := by
-  have final := OMA.Weight257QuotaForest.cap (R:=({31,16447,131071,263167,524287,528391,2113567,16842751}:Finset ℕ)) (fun p hp => ⟨h.r.prime p hp,fun eq => h.odd (eq ▸ hp)⟩) h.r (W tbl) (fun p hp => W_bounds rows (h.r.prime p hp).two_le)
-    (fun p hp c hc edge least special => by
-      have key := W_key special
-      change c∈[31,16447,63487,131071,263167,524287,528391,1048573,2113567,4194271] at key
-      simp only [List.mem_cons,List.not_mem_nil,or_false] at key
-      rcases key with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact step31 h hp edge least
-      · exact step16447 h hp edge least
-      · exact step63487 h hp edge least
-      · exact step131071 h hp edge least
-      · exact step263167 h hp edge least
-      · exact step524287 h hp edge least
-      · exact step528391 h hp edge least
-      · exact step1048573 h hp edge least
-      · exact step2113567 h hp edge least
-      · exact step4194271 h hp edge least)
-    (fun p hp hx => by
-      simp only [OMA.Weight257QuotaForest.smallRoots,Finset.mem_insert,Finset.mem_singleton] at hx
-      rcases hx with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-      · exact ((bad3 h) hp).elim
-      · exact ((bad7 h) hp).elim
-      · decide +kernel
-      · exact ((bad127 h) hp).elim
-      · exact ((bad4111 h) hp).elim
-      · exact ((bad8191 h) hp).elim
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel
-      · decide +kernel)
-    (by decide +kernel)
-  exact (not_lt_of_ge (h.lower.trans final)) (by decide +kernel)
+theorem reject {P : Finset ℕ} (h : H P) : False :=
+  quotaReject h [(31,(10322744669/10000000000)),(16447,(10000609399/10000000000)),(63487,(5000079449/5000000000)),(131071,(156251251/156250000)),(263167,(1250004923/1250000000)),(524287,(2500007499/2500000000)),(528391,(10000020311/10000000000)),(1048573,(5000005461/5000000000)),(2113567,(10000006117/10000000000)),(4194271,(10000003769/10000000000))] {31,16447,131071,263167,524287,528391,2113567,16842751}
+    [.strict 61 [31,61],.lacks 991,.strict 3967 [31,3967],.sq 7687 31,.sq 59581 31,.sq 123007 31,.lacks 3,.lacks 7,.strict 127 [31,127],.strict 4111 [31,4111],.strict 8191 [31,8191]]
+    [.sparse 31 4061 [(1,4),(2,0),(4,6),(8,26),(16,6),(31,4),(32,0),(62,34),(64,6),(124,6),(128,0),(248,0),(256,6),(257,4),(496,6),(512,118),(514,6),(961,4),(992,14),(1024,6),(1028,22),(1922,0),(1984,6),(2048,0),(2056,6),(3844,6),(3968,0)] [61,991,3967,7687,59581,63487,123007],.sparse 16447 878 [(1,4),(2,14),(4,6),(8,10),(16,6),(32,34),(64,6),(128,10),(256,6),(257,4),(512,22),(514,6)] [],.sparse 63487 228 [(1,4),(2,14),(4,6),(8,10),(16,6),(32,2102),(64,6),(128,10)] [],.sparse 131071 41 [(1,4),(2,22),(4,6),(8,26),(16,6),(32,0)] [4194271],.sparse 263167 55 [(1,4),(2,214),(4,6),(8,10),(16,6),(32,14)] [],.sparse 524287 4 [(1,4),(2,0)] [1048573],.sparse 528391 28 [(1,4),(2,22),(4,6),(8,58),(16,6)] [],.sparse 1048573 14 [(1,4),(2,10),(4,6),(8,14)] [],.sparse 2113567 7 [(1,4),(2,94),(4,6)] [],.sparse 4194271 4 [(1,4),(2,14)] []]
 end OMA.Weight257QuotaRow703B
 
 /- The 703 companion with fixed block 607 times 223 cannot occur. -/
 namespace OMA.Weight257No703
 open Finset OMA.Weight257QuotaForest OMA.Weight257Strong
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private abbrev lo : ℚ := 5161784857163/5000000000000
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 private abbrev hi : ℚ := 51617848583649/50000000000000
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem rows {Y : Finset ℕ} (window : MassWindow Y lo hi) (h31 : 31∈Y)
     (off : ∀p∈([3,5,7,19,223,607,991]:List ℕ),p∉Y) : False := by
   by_cases close : 16447∈Y
@@ -5907,8 +2641,6 @@ theorem rows {Y : Finset ℕ} (window : MassWindow Y lo hi) (h31 : 31∈Y)
         simp only [List.mem_cons,List.not_mem_nil,or_false] at m ⊢
         tauto
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 4000000 in
 theorem reject {e : ℕ} {V : Finset ℕ} (je : 703≤e)
     (p607 : 607∉V) (p991 : 991∉V) (pr : ∀p∈V,607≤p ∧ p.Prime ∧ ¬3∣p+1)
     (bal : (257^e+1)*2^(23-18)*(∏r∈V,(r+1))=
@@ -5955,8 +2687,6 @@ theorem reject {e : ℕ} {V : Finset ℕ} (je : 703≤e)
     three bound eq scale (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 /- Restrict the literal union hypotheses in the accepted H3 to the companion side. -/
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 4000000 in
 theorem original {j e : ℕ} {w : ℕ×ℕ} {U V : Finset ℕ} (j703 : j=703) (record : w=(18,607*223))
     (je : j≤e) (no607 : 607∉U∪V) (no991 : 991∉U∪V)
     (pr : ∀r∈U∪V,607≤r ∧ r.Prime ∧ ¬3∣r+1 ∧ ¬5∣r+1 ∧ ¬7∣r+1)
@@ -5981,373 +2711,27 @@ def need : ℚ := target*((2:ℚ)^64/(2^64+1))
 
 private def floorMass : ℚ := 33744096245552803243213/20000000000000000000000
 private def ceilMass : ℚ := 843602406138820081126057/500000000000000000000000
-
-private noncomputable def part9 : Tree := (Tree.step 8864946716672 80211635869595 5 [3,7,3,6011,3,11,3,23,3,3,57649,3,27779,7,3,0,3,3,29,3,498101,5,3,0,5,3,4159,3,3,7,3,5,3,3,5,3,3,5,3,79,5,3,7,3,0,3,5,3,11,0,3,1301] [(17729893433341,(Tree.step 17729893433342 91385600556275 5 [7,3,3,11,3,23,3,57649,3,27779,3,0,3,29,3,498101,3,0,3,4159,3,7,3,5,3,5,3,5,3,79,3,7,3,0,3,5,3,11,61,3] [(20937831349243,(Tree.step 20937831349244 103607399087102 5 [7,3,3,11,23,3,3,27779,0,3,3,498101,3,0,4159,3,3,5,3,5,3,3,79,3,11,61,3,5,3] [(35737357524991,(Tree.step 35737357524992 118492257652919 5 [3,11,3,27779,3,3,498101,0,3,5,3,3,79,11,3,5,3,6697837] [(70919540178943,(Tree.step 70919540178944 123795791399592 5 [3,27779,3,498101,79,3,3,6697837] []))])),(70919540178943,(Tree.step 70919540178944 107866416210582 5 [3,27779,3,498101,79,3,3] []))])),(35737357524991,(Tree.step 35737357524992 103476857784133 5 [3,11,3,27779,3,3,498101,0,3,5,3,3,79,7,3,3,5,11,3,6697837] [(70919540178943,(Tree.step 70919540178944 107498612434773 5 [3,27779,3,498101,79,3,5,3,6697837] []))])),(70919540178943,(Tree.step 70919540178944 94683083265399 5 [3,27779,3,498101,79,3,5,3] []))])),(20937831349243,(Tree.step 20937831349244 89475878562950 5 [7,3,3,11,23,3,3,27779,0,3,3,498101,3,0,4159,3,3,5,3,5,3,3,79,3,11,3,1301,5,3] [(35737357524991,(Tree.step 35737357524992 101157515156043 5 [3,11,3,27779,3,3,498101,0,3,5,3,3,79,11,1301,5,3,6697837] [(70919540178943,(Tree.step 70919540178944 104997656782830 5 [3,27779,3,498101,79,1301,3,6697837] []))])),(70919540178943,(Tree.step 70919540178944 92634601799601 5 [3,27779,3,498101,79,1301,3] []))])),(35737357524991,(Tree.step 35737357524992 90007383727465 5 [3,11,3,27779,3,3,498101,0,3,5,3,3,79,7,3,3,5,11,1301,6697837] [(70919540178943,(Tree.step 70919540178944 93034950648857 5 [3,27779,3,498101,79,3,5,1301,6697837] []))])),(70919540178943,(Tree.step 70919540178944 82740874732758 5 [3,27779,3,498101,79,1301] []))])
-
-private noncomputable def part29 : Tree := (Tree.step 8864946716672 64399568491300 5 [3,7,6011,3,3,23,3,57649,3,7,3,0,3,29,3,5,3,5,3,4159,3,7,3,3,5,3,5,3,5,3,7,3,0,3,3,5,3,0,3] [(17729893433341,(Tree.step 17729893433342 71409810099844 5 [7,3,3,11,3,23,3,57649,3,27779,3,0,29,3,3,0,3,4159,3,7,3,5,3,5,3,79,3,7,0,3,5,3,3,11,61,3] [(20937831349243,(Tree.step 20937831349244 78660533616914 5 [7,3,3,11,23,3,3,27779,0,3,3,498101,3,0,4159,3,3,5,3,5,3,3,79,5,3,3,11,61,3,5] [(35737357524991,(Tree.step 35737357524992 88156764523909 5 [3,11,3,27779,3,3,498101,0,3,5,3,3,79,3,11,3,5,3,6697837] [(70919540178943,(Tree.step 70919540178944 91059105989266 5 [3,27779,3,498101,79,3,3,6697837] []))])),(70919540178943,(Tree.step 70919540178944 81091417101344 5 [3,27779,3,498101,79,3] []))])),(35737357524991,(Tree.step 35737357524992 79566802497851 5 [3,11,3,27779,3,3,498101,0,3,5,3,3,79,7,3,3,11,3,6697837] [(70919540178943,(Tree.step 70919540178944 81923533771379 5 [3,27779,3,498101,79,3,6697837] []))])),(70919540178943,(Tree.step 70919540178944 73407512307683 5 [3,27779,3,498101,79,3] []))])),(20937831349243,(Tree.step 20937831349244 70238373649878 5 [7,3,23,3,0,3,3,4159,3,5,3,5,3,3,5] [(35737357524991,(Tree.step 35737357524992 78188332301259 5 [3,11,3,27779,3,3,498101,0,3,5,3,3,79,3,11,1301,5,6697837] [(70919540178943,(Tree.step 70919540178944 80462944442299 5 [3,27779,3,498101,79,1301,6697837] []))]))])),(35737357524991,(Tree.step 35737357524992 71355897175872 5 [3,11,3,27779,3,0,3,3,79,7,3,3,11,1301] [(70919540178943,(Tree.step 70919540178944 73245543642016 5 [3,27779,3,498101,79,1301,6697837] []))]))])
-
-private noncomputable def part7 : Tree := (Tree.step 1454880020107 50920804719871 5 [13367,3,431,3,7,3,459373,3,6011,3,7,3,0,3,23,3,13,3,57649,3,2399,3,7,3,0,3,67,3,29,3,3,7,3,5,3,17,3,5,3,4159,3,5,3,7,3,5,3,509,3,5,3,5,3,11,3,5,3,7,3,0,3,5,3,0,3,5,3] [(8829374758783,(Tree.step 8829374758784 60966736138311 5 [3,7,3,6011,3,0,3,23,3,57649,3,7,3,0,3,29,3,3,5,3,5,3,4159,3,7,3,509,3,5,3,5,3,5,3,7,3,0,3,5,3] [(8864946716671,part9),(20937831349243,(Tree.step 20937831349244 66499075486880 5 [7,3,23,3,0,3,3,4159,3,5,3,3,5] [(35737357524991,(Tree.step 35737357524992 74246322081257 5 [3,11,3,27779,3,3,498101,0,3,5,3,3,79,11,5,6697837] [(70919540178943,(Tree.step 70919540178944 76408282545974 5 [3,27779,3,498101,79,6697837] []))]))])),(35737357524991,(Tree.step 35737357524992 67752957591507 5 [3,7,3] []))])),(8864946716671,part29),(20937831349243,(Tree.step 20937831349244 54723291644077 5 [7,3,23,3,0,3,3,4159,3,5,3,5,3,5] [(35737357524991,(Tree.step 35737357524992 60497107734741 5 [3,5] []))])),(35737357524991,(Tree.step 35737357524992 56115027070890 5 [3,7,3] []))])
-
-private noncomputable def part6 : Tree := (Tree.step 65857043615 2304996534753 5 [3,223,3,7,3,13367,11,3,82549,3,1511,3,3,97,3,65537,3,7,241,3,11,3,23,3,3,7,3,0,3,2399,3,5,3,29,3,5,3,3,0,3,5,3,17,5,3,17,3,0,3,5,3,7,3,3,5,3,179,3,5,3,5,3,7,3,5,3,173,3,5,3] [(68979490303,part7),(139055800063,(Tree.step 139055800064 4378805786634 5 [3,7,3,13367,82549,3,1511,3,3,65537,3,7,3,11,3,23,3,7,3,0,3,2399,3,5,3,7,3,3,179,3,5,3,7,3,5,173,3,5,3,11,5,3,17,3] [(558396211327,(Tree.step 558396211328 5965621446131 5 [3,13367,3,1511,3,459373,3,7,3,23,3,13,3,2399,3,3,67,7,3,5,3,5,3,3,5,3,5,3,11,3,17,3,5,421,3,5] []))])),(558396211327,(Tree.step 558396211328 2762521378038 5 [3,13367,1511,3,3,7,23,3,3,2399,3,5,3,3,17,17,3,7,3,3,5,3,5,5,3,11,421,3] []))])
-
-private noncomputable def part5 : Tree := (Tree.step 17314216958 482249072299 4 [31,3,223,3,3,11,3,82549,3,7,3,97,3,8353,3,241,3,11,3,23,3,7,3,0,3,5,3,11,3,5,3,0,3,5,3,19,3,5,3,7,3,5,3,17,3,5,3,29,3,5,3,0,3,5,3,11,3,157,3,3,0,3,5,3,5,3,101,3,419,3,5,3] [(20367540223,part6),(68979490303,(Tree.step 68979490304 622676608958 4 [223,3,7,11,3,82549,3,3,97,3,65537,241,3,11,3,3,7,3,0,5,3,11,3,0,3,19,3,5,3,5,3,5,3,29,3,3,0,3,5,5,3,3,157,3,3,5,3,7,5,3,19] [(139055800063,(Tree.step 139055800064 727806914580 4 [3,7,82549,3,3,65537,3,11,3,7,3,0,3,11,3,0,3,5,3,5,3,5,3,1237,3,7,3,19,5,3] [(163576807423,(Tree.step 163576807424 849771884738 4 [3,7,82549,3,3,65537,11,3,3,0,3,7,3,19,5,3,5,3] [(558396211327,(Tree.step 558396211328 951295530741 4 [3] []))])),(558396211327,(Tree.step 558396211328 808766608516 4 [3,5,3,1237] []))])),(163576807423,(Tree.step 163576807424 709841253975 4 [3,7,82549,3,3,65537,11,3,3,0,29,3,3,5,5,3,3,7,3,19,5,3] [(558396211327,(Tree.step 558396211328 787948812462 4 [3] []))])),(558396211327,(Tree.step 558396211328 687582664489 4 [3,5,3,1237,53,3] []))])),(139055800063,(Tree.step 139055800064 542994883535 4 [3,82549,3,3,11,7,3,3,11,0,3,3,5,5,3,5,3,101,3,3,5] [(163576807423,(Tree.step 163576807424 608112122350 4 [3,7,82549,3,3,65537,11,3,3,0,5,3,3,179,3,7,5,3,5] [(558396211327,(Tree.step 558396211328 670914461013 4 [3] []))]))])),(163576807423,(Tree.step 163576807424 532931752859 4 [3,82549,3,11,3,29,3,5,5,3,3,5] []))])
-
-private noncomputable def part69 : Tree := (Tree.step 68979490304 530428213106 4 [223,3,11,3,82549,3,97,3,241,3,11,3,7,3,3,11,3,7,3,1511,3,0,5,3,29,3,0,3,5,3,173,3,5,3] [(139055800063,(Tree.step 139055800064 604854573711 4 [3,7,82549,3,3,65537,3,11,3,7,3,0,11,3,3,1151,0,3,173,3,3,19,5,3] [(277027471327,(Tree.step 277027471328 650683108234 4 [7,3,3,65537,11,3,3,0,3,19,5,3,0] [(554054942653,(Tree.step 554054942654 676304166750 4 [65537,3,0,5,3] [(558396211327,(Tree.step 558396211328 749207874255 4 [5] []))])),(558396211327,(Tree.step 558396211328 719716368972 4 [5] []))])),(558396211327,(Tree.step 558396211328 667190364296 4 [5] []))])),(277027471327,(Tree.step 277027471328 565346831050 4 [7,3,3,65537,11,3,3,0,29,3,3,5,5,3,3,19,0] [(554054942653,(Tree.step 554054942654 584588864865 4 [65537,3,0,3,5,3] [(558396211327,(Tree.step 558396211328 644054772480 4 [] []))])),(558396211327,(Tree.step 558396211328 622139649627 4 [] []))]))])
-
-private noncomputable def part61 : Tree := (Tree.step 20367540224 425004468670 4 [31,3,223,3,3,11,3,82549,7,3,97,3,3,241,3,11,23,3,7,3,3,0,3,11,37,3,7,3,3,1511,3,0,3,5,3,29,5,3,0,3,5,3,0,3,5,3,5,3,5,3,173,3] [(68718952447,(Tree.step 68718952448 530927527963 4 [3,223,3,11,3,82549,3,97,3,241,3,11,3,7,3,5,3,29,3,0,3,5,0,3,5,3,5,3,3,173,3,31,3] [(68979490303,(Tree.step 68979490304 706289982327 4 [223,3,7,11,3,82549,3,3,97,3,65537,241,3,11,3,3,7,3,0,5,3,29,3,3,0,3,5,5,3,3,173,3,5,31,3,5,5,3,19] [(139055800063,(Tree.step 139055800064 844687504295 4 [3,7,82549,3,3,65537,3,11,3,7,3,0,173,3,5,3,5,3,19,5,3] [(558396211327,(Tree.step 558396211328 945311719786 4 [5] []))])),(558396211327,(Tree.step 558396211328 783839091929 4 [5] []))])),(139055800063,(Tree.step 139055800064 605503926279 4 [3,7,82549,3,3,65537,3,11,3,7,3,0,5,3,3,179,173,3,3,5,5,3] [(558396211327,(Tree.step 558396211328 667932601623 4 [5] []))]))])),(68979490303,part69),(139055800063,(Tree.step 139055800064 471489689031 4 [3,82549,3,3,11,7,3,11,3,0,5,3,173,3,5] [(277027471327,(Tree.step 277027471328 498879119047 4 [3,11,3,3,5] []))])),(277027471327,(Tree.step 277027471328 447132629987 4 [3,11,3,29,3,5,3] []))])
-
-private noncomputable def part4 : Tree := (Tree.step 8194159626 254018948516 4 [7,3,31,3,223,3,13,3,11,3,84313,3,7,3,97,3,8353,3,241,3,73,3,23,3,7,3,0,3,5,3,7,3,5,3,0,3,5,3,19,3,3,7,3,5,3,61,3,0,3,163,3,37,3,7,0,3,1511,3,5,3,7,3,5,3,5,3,3,17,3,5,3,11,3,5,3,0,19,3,11,3,157,3,5,3,0,3,3,5,101] [(17314216957,part5),(20367540223,part61),(68718952447,(Tree.step 68718952448 288409348153 4 [3,223,3,11,3,82549,3,97,3,241,3,11,3,7,3,5,3,3,0,19,3,3,5,5,3,29,3,0,3,5,3,157,0,3,5,3,5,3,101,31,3] [(68979490303,(Tree.step 68979490304 333372581736 4 [223,3,11,3,82549,3,97,3,241,3,11,3,7,3,5,3,11,3,0,3,19,3,5,3,5,3,5,3,29,3,0,3,5,3,157,3,31,3,5,3] [(139055800063,(Tree.step 139055800064 361315075230 4 [3,82549,3,3,11,7,3,3,11,0,3,3,5,5,3,3,3,5] [(163576807423,(Tree.step 163576807424 389034951081 4 [3,82549,3,11,3,3,3,5,5] []))])),(163576807423,(Tree.step 163576807424 356831595996 4 [3,82549,3,11,3,29,3,5,3,3,5] []))])),(139055800063,(Tree.step 139055800064 309088941699 4 [3,82549,3,3,11,7,3,3,0,3,5,5,3,101,3,5] [(163576807423,(Tree.step 163576807424 329151970932 4 [3,82549,3,11,3,5,3,3,5,5] []))])),(163576807423,(Tree.step 163576807424 305802018225 4 [3,82549,3,11,3,29,3,5,5,3,3] []))])),(68979490303,(Tree.step 68979490304 288261944151 4 [223,3,11,3,82549,3,97,3,241,3,11,3,7,3,5,3,3,0,19,3,3,5,3,11,3,7,3,1511,3,0,3,5,5,3,5,3,29,3,0,3,5,3,157,5,3] [(139055800063,(Tree.step 139055800064 308919647675 4 [3,82549,3,3,11,7,3,3,0,3,5,11,3,0,5,3,3,5] [(163576807423,(Tree.step 163576807424 328959992619 4 [3,82549,3,11,3,11,3,0,3,5,5] [(277027471327,(Tree.step 277027471328 342062801293 4 [3,11,3,5,5] []))])),(277027471327,(Tree.step 277027471328 320446659750 4 [3,11,3,5] []))])),(163576807423,(Tree.step 163576807424 305636304715 4 [3,82549,3,11,3,11,3,0,29,3,5,3] [(277027471327,(Tree.step 277027471328 316915116880 4 [3,11,3,29,3,5] []))])),(277027471327,(Tree.step 277027471328 298273878689 4 [3,11,3,29,3,5] []))])),(139055800063,(Tree.step 139055800064 269924845814 4 [3,7,3,0,3,5,5,3,101] [(163576807423,(Tree.step 163576807424 285100869003 4 [3,82549,3,11,3,11,3,0,5,3,5] [(277027471327,(Tree.step 277027471328 294890697462 4 [3,11,3,5] []))]))])),(163576807423,(Tree.step 163576807424 267414728821 4 [] []))])
-
-private noncomputable def part105 : Tree := (Tree.step 2147483648 6140879032 4 [3,3,0,0,3,3,29,3,5,5,3,3,0,11,9241] [(2164293631,(Tree.step 2164293632 7195667883 4 [3,0,3,3,29,5,5,3,3,0,11,9241,0] [(4311744511,(Tree.step 4311744512 8038275013 4 [3,29,5,3,0,0] [(4328587261,(Tree.step 4328587262 8488664241 4 [3,29,3,0] [(5111775223,(Tree.step 5111775224 8911478194 4 [7,3,84313,3,73,3,11,3,3,7,54151] []))])),(5111775223,(Tree.step 5111775224 8416412816 4 [] []))])),(4328587261,(Tree.step 4328587262 7577374552 4 [3,29,3,0] [(5111775223,(Tree.step 5111775224 7933753265 4 [] []))])),(5111775223,(Tree.step 5111775224 7516286508 4 [] []))])),(4311744511,(Tree.step 4311744512 6851857092 4 [3,29,5,3,0] [(5111775223,(Tree.step 5111775224 7141951602 4 [] []))])),(5111775223,(Tree.step 5111775224 6388445780 4 [] []))])
-
-private noncomputable def part104 : Tree := (Tree.step 2147205122 5259532059 4 [0,3,3,0,0,3,3,29,3,5,5,3,3,0,11] [(2147483647,part105),(2164293631,(Tree.step 2164293632 6136482506 4 [3,0,3,3,29,5,5,3,3,0,11,0] [(4311744511,(Tree.step 4311744512 6846715497 4 [3,29,5,3,0,0] [(4328587261,(Tree.step 4328587262 7191411547 4 [3,29,3,0] [(5111775223,(Tree.step 5111775224 7511642543 4 [] []))])),(5111775223,(Tree.step 5111775224 7136365597 4 [] []))])),(4328587261,(Tree.step 4328587262 6430559031 4 [3,29,3,0] [(5111775223,(Tree.step 5111775224 6702550564 4 [] []))])),(5111775223,(Tree.step 5111775224 6383687758 4 [] []))])),(4311744511,(Tree.step 4311744512 5869129227 4 [3,29,5,3,0] [(5111775223,(Tree.step 5111775224 6094867122 4 [] []))])),(5111775223,(Tree.step 5111775224 5453001777 4 [] []))])
-
-private noncomputable def part128 : Tree := (Tree.step 2147483648 5984919190 4 [3,3,0,0,3,3,29,33601,31,3,3,7069,13,7,3,3,3,5,5,3,3,0,9241] [(2164293631,(Tree.step 2164293632 6928203858 4 [3,0,3,3,29,33601,3,7069,13,3,3,5,5,3,3,0,9241,0] [(4311744511,(Tree.step 4311744512 7676524199 4 [3,29,7069,5,3,0,0] [(4328587261,(Tree.step 4328587262 8062991658 4 [3,29,3,0] [(5111775223,(Tree.step 5111775224 8422028870 4 [] []))])),(5111775223,(Tree.step 5111775224 8001275090 4 [] []))])),(4328587261,(Tree.step 4328587262 7260217611 4 [3,29,3,0] [(5111775223,(Tree.step 5111775224 7567296968 4 [] []))])),(5111775223,(Tree.step 5111775224 7207299753 4 [] []))])),(4311744511,(Tree.step 4311744512 6626360443 4 [3,29,7069,5,3,0] [(5111775223,(Tree.step 5111775224 6881219866 4 [] []))])),(5111775223,(Tree.step 5111775224 6205069474 4 [] []))])
-
-private noncomputable def part103 : Tree := (Tree.step 638971904 5184362456 4 [3,0,3,239,3,0,3,0,3,13,3,29,19,3,33601,3,31,3,7,3,7069,8941,3,13,3,7,3,0,3,7,3,5,3,5,3,5,3,0] [(2147205121,part104),(2147483647,part128),(2164293631,(Tree.step 2164293632 5980996002 4 [3,0,3,3,29,33601,3,7069,13,3,3,5,5,3,3,0,0] [(4311744511,(Tree.step 4311744512 6621826187 4 [3,29,7069,5,3,0,0] [(4328587261,(Tree.step 4328587262 6924483330 4 [3,29,3,0] [(5111775223,(Tree.step 5111775224 7203273519 4 [] []))])),(5111775223,(Tree.step 5111775224 6876330243 4 [] []))])),(4328587261,(Tree.step 4328587262 6242370326 4 [3,29,3,0] [(5111775223,(Tree.step 5111775224 6482247802 4 [] []))])),(5111775223,(Tree.step 5111775224 6200852457 4 [] []))])),(4311744511,(Tree.step 4311744512 5741531385 4 [3,29,7069,5,3,0] [(5111775223,(Tree.step 5111775224 5943837486 4 [] []))])),(5111775223,(Tree.step 5111775224 5359711468 4 [] []))])
-
-private noncomputable def part152 : Tree := (Tree.step 2147205122 3972510953 3 [0,3,0,3,3,5,5] [(2147483647,(Tree.step 2147483648 5319525384 4 [3,3,0,0,3,3,29,3,5,5,3,5,3,11,9241] [(2164293631,(Tree.step 2164293632 6150356012 4 [3,0,3,3,29,5,5,3,5,3,11,9241,0] [(4311744511,(Tree.step 4311744512 6817803248 4 [3,29,5,3,3,0] [(4328587261,(Tree.step 4328587262 7139074724 4 [3,29,3,3] []))])),(4328587261,(Tree.step 4328587262 6427084685 4 [3,29,3,3] []))])),(4311744511,(Tree.step 4311744512 5897424611 4 [3,29,5,3,3] []))])),(2164293631,(Tree.step 2164293632 5316225977 4 [3,0,3,3,29,5,5,3,5,3,11,0] [(4311744511,(Tree.step 4311744512 5893615255 4 [3,29,5,3,3,0] [(4328587261,(Tree.step 4328587262 6147246219 4 [3,29,3,3] []))])),(4328587261,(Tree.step 4328587262 5535534296 4 [3,29,3,3] []))]))])
-
-private noncomputable def part151 : Tree := (Tree.step 1272971264 3994691177 3 [0,3,0,3,3,31,3,3,7,0,3,5,5] [(2147205121,part152),(2147483647,(Tree.step 2147483648 5243664126 4 [3,3,0,0,3,3,29,33601,31,3,3,7069,13,7,3,3,3,5,5,3,5,3,9241] [(2164293631,(Tree.step 2164293632 6002128443 4 [3,0,3,3,29,33601,3,7069,13,3,3,5,5,3,5,3,9241,0] [(4311744511,(Tree.step 4311744512 6607921576 4 [3,29,7069,5,3,3,0] [(4328587261,(Tree.step 4328587262 6892289419 4 [3,29,3,3] []))])),(4328587261,(Tree.step 4328587262 6249729374 4 [3,29,3,3] []))])),(4311744511,(Tree.step 4311744512 5774258270 4 [3,29,7069,5,3,3] []))])),(2164293631,(Tree.step 2164293632 5240652317 4 [3,0,3,3,29,33601,3,7069,13,3,3,5,5,3,5,3,0] [(4311744511,(Tree.step 4311744512 5770814877 4 [3,29,7069,5,3,3,0] [(4328587261,(Tree.step 4328587262 5999335867 4 [3,29,3,3] []))])),(4328587261,(Tree.step 4328587262 5440244557 4 [3,29,3,3] []))]))])
-
-private noncomputable def part173 : Tree := (Tree.step 2147205122 3531665779 3 [0,3,0,3,3,5,3,3,5,48817] [(2147483647,(Tree.step 2147483648 4082773697 3 [3,0,3,3,5,3,3,5,48817] [(2164293631,(Tree.step 2164293632 5364888203 4 [3,0,3,3,29,3,5,5,3,3,0,5,5,3,48817,3,11,9241,0] [(4311744511,(Tree.step 4311744512 5912979136 4 [3,29,5,3,0,5,3,3,0] [(4328587261,(Tree.step 4328587262 6153132337 4 [3,29,5,3,0,3,3] [(5131743103,(Tree.step 5131743104 6371404567 4 [] []))])),(5131743103,(Tree.step 5131743104 6114267097 4 [] []))])),(4328587261,(Tree.step 4328587262 5574244773 4 [3,29,5,3,0,3,3] [(5131743103,(Tree.step 5131743104 5763971724 4 [] []))])),(5131743103,(Tree.step 5131743104 5540406943 4 [] []))]))])),(2164293631,(Tree.step 2164293632 4080542024 3 [3,3,5,3,5,48817] []))])
-
-private noncomputable def part185 : Tree := (Tree.step 2164293632 5289543224 4 [3,0,3,3,29,3,5,5,3,3,0,33601,3,7069,23,3,3,5,13,3,0,3,3,5,5,3,48817,3,9241,0] [(2545923103,(Tree.step 2545923104 5302019420 4 [3,0,3,29,33601,3,7069,5,3,9241,0,5] [(4311744511,(Tree.step 4311744512 5841005585 4 [3,29,7069,5,3,0,5] [(4328587261,(Tree.step 4328587262 6075232222 4 [3,29,3,5] []))])),(4328587261,(Tree.step 4328587262 5506404558 4 [3,29,3,5] []))])),(4311744511,(Tree.step 4311744512 5794918994 4 [3,29,5,3,0,7069,3,5,3,5,3,3,0] [(4328587261,(Tree.step 4328587262 6012465476 4 [3,29,5,3,0,3,5,3,3,3] [(5131743103,(Tree.step 5131743104 6209078888 4 [] []))])),(5131743103,(Tree.step 5131743104 5977346001 4 [] []))])),(4328587261,(Tree.step 4328587262 5480905470 4 [3,29,5,3,0,3,5,3,3,3] [(5131743103,(Tree.step 5131743104 5653422020 4 [] []))])),(5131743103,(Tree.step 5131743104 5450047080 4 [] []))])
-
-private noncomputable def part3 : Tree := (Tree.step 132546287 3578749752 3 [7,3,233,3,0,3,23,3,239,3,743,3,7,3,0,3,11,3,13,3,3,5,3,0,3,5,3,0,3,5,3,317,3,5,3,3,7,3,19,3,0,3,251,3,31,7,3,71,3,5,3,23,3,3,11,3,8941,3,6131,3,1499,3,7,19,3,5,3,0,0,3,5,3,7,3,3,5,48817] [(134725567,part4),(638971903,part103),(1272971263,part151),(2147205121,part173),(2147483647,(Tree.step 2147483648 4096697345 3 [3,0,3,3,5,3,31,3,23,3,7,0,3,5,48817] [(2164293631,part185),(2545923103,(Tree.step 2545923104 4038235748 3 [] []))])),(2164293631,(Tree.step 2164293632 4094605308 3 [3,3,5,3,23,3,0,5,48817] [(2545923103,(Tree.step 2545923104 4036052485 3 [] []))])),(2545923103,(Tree.step 2545923104 3495648217 3 [] []))])
-
-private noncomputable def part201 : Tree := (Tree.step 4194272 103195858 3 [3,47,3,31,3,13,3,0,3,11,3,7,3,41,3,3,223,29,3,5,3,23,3,5,3,59,3,5,3,1531,3,11,3,13,3,1231,3,0,3,5,3,7,3,0,3] [(9943873,(Tree.step 9943874 162322353 3 [3,31,3,7,0,3,11,3,3,41,3,743,3,223,3,3,0,3,229,5,3,113,3] [(16842751,(Tree.step 16842752 303690525 3 [31,3,7,3,3,11,3,23,3,41,3,743,3,3,223,3,11,0,3,229,3,5,3,113,3,23,3,0,3] [(33554167,(Tree.step 33554168 476026457 3 [31,3,7,3,3,11,3,23,41,3,743,3,3,223,3,11,3,113,3,5,23,3,0,3,17,3,5] [(134742007,(Tree.step 134742008 554366758 3 [3,233,3,23,3,743,3,7,3,11,3,3,5,5,3,0,3] [(269484013,(Tree.step 269484014 604073331 3 [233,23,3,3,7,11,3,5,3,5] []))]))])),(134742007,(Tree.step 134742008 333782581 3 [3,3,23,743,3,3,11,3,3,5,0] [(269484013,(Tree.step 269484014 351181500 3 [23,3,11,5] []))]))])),(33554167,(Tree.step 33554168 205557548 3 [31,3,7,3,11,3,41,3,743,3,223,3,3,113,3,17,3] []))])),(16842751,(Tree.step 16842752 147633701 3 [31,3,7,3,11,3,3,41,3,743,3,223,3,5,3,23,3,59,3,5,3,11,3,1231,3,0,3,5,3,0,3,229,23,3,0] [(33554167,(Tree.step 33554168 176375464 3 [31,3,7,3,11,3,41,3,743,3,223,3,3,23,3,59,3,5,5,3,11,3,1231,3,0,5,3,71,23,3,0,17,3] [(134725567,(Tree.step 134725568 185363147 3 [3,743,3,3,5,3,0] [(134742007,(Tree.step 134742008 195314716 3 [3,743,3,3,5,3] []))])),(134742007,(Tree.step 134742008 185361995 3 [3,743,3,3,5,3,71] []))])),(134725567,(Tree.step 134725568 153878967 3 [3,743,3,0] [(134742007,(Tree.step 134742008 160675086 3 [3,743,3,3,5,3] []))])),(134742007,(Tree.step 134742008 153878173 3 [3,743,3] []))])),(33554167,(Tree.step 33554168 117671850 3 [31,3,3,11,41,3,3,223,3,23,59,3,5,11,1231,3,5,3,17] []))])
-
-private noncomputable def part2 : Tree := (Tree.step 2080394 52009852 3 [7,3,47,3,31,3,13,3,0,3,0,3,7,3,41,3,3,29,3,5,3,7,3,5,3,59,3,7,3,1531,3,3,13,3,1231,0,3,5,3,0,3,71,3] [(2113567,part3),(4194271,part201),(9943873,(Tree.step 9943874 60508204 3 [3,31,0,3,3,41,3,71,3,5,3] [(16842751,(Tree.step 16842752 77944499 3 [31,3,3,11,3,41,3,3,223,3,0,3,5,3,23,3] [(67108351,(Tree.step 67108352 81742149 3 [3,11,3,223,113,3] []))]))])),(16842751,(Tree.step 16842752 64086518 3 [31,3,3,41,3,5,3,3,59,3,1231,3,5,3,23] []))])
-
-private noncomputable def part234 : Tree := (Tree.step 636484418 5486463243 4 [3,0,3,239,3,0,3,0,3,13,3,29,43,3,37,3,7,3,7,3,5,3,5,3,23,3,5] [(2147483647,(Tree.step 2147483648 6431434670 4 [3,3,0,0,3,3,29,37,7,3,3,5,5,3,3,5,9241] [(2164293631,(Tree.step 2164293632 7572227205 4 [3,0,3,3,29,37,3,5,5,3,3,5,9241,0] [(4311744511,(Tree.step 4311744512 8482573727 4 [3,29,5,3,5,0] [(4328587261,(Tree.step 4328587262 8985685690 4 [7,3,3,84313,29,3,73,3,13,3,3,11,5,3,7,54151] []))])),(4328587261,(Tree.step 4328587262 7996106382 4 [3,29,3,5] []))])),(4311744511,(Tree.step 4311744512 7192440289 4 [3,29,5,3,5] []))])),(2164293631,(Tree.step 2164293632 6426612422 4 [3,0,3,3,29,37,3,5,5,3,3,5,0] [(4311744511,(Tree.step 4311744512 7186775058 4 [3,29,5,3,5,0] [(4328587261,(Tree.step 4328587262 7567513879 4 [3,29,3,5] []))])),(4328587261,(Tree.step 4328587262 6749886364 4 [3,29,3,5] []))])),(4311744511,(Tree.step 4311744512 6133983624 4 [3,29,5,3,5] []))])
-
-private noncomputable def part247 : Tree := (Tree.step 2147483648 6837689397 4 [3,3,0,0,3,3,29,37,7,3,59,11,3,3,5,5,3,3,0,9241] [(2164293631,(Tree.step 2164293632 8019894444 4 [3,0,3,3,29,37,3,59,3,5,5,3,3,0,9241,0] [(4311744511,(Tree.step 4311744512 8954019236 4 [7,3,3,84313,29,3,73,3,13,3,5,5,3,3,11,0,3,0,3,7] [(4328587261,(Tree.step 4328587262 9484260595 4 [7,3,3,84313,29,3,73,3,13,3,5,3,3,11,0,3,7,54151] [(5111775223,(Tree.step 5111775224 9984959101 4 [7,3,84313,3,73,3,13,3,5,3,11,3,7,54151] []))])),(5111775223,(Tree.step 5111775224 9398983827 4 [7,3,84313,3,73,3,13,3,5,3,11,3,3,7] []))])),(4328587261,(Tree.step 4328587262 8468168845 4 [3,29,3,0] [(5111775223,(Tree.step 5111775224 8888892946 4 [7,3,84313,3,73,3,13,3,5,3,11,3,54151] []))])),(5111775223,(Tree.step 5111775224 8396264415 4 [] []))])),(4311744511,(Tree.step 4311744512 7618190168 4 [3,29,5,3,0] [(5111775223,(Tree.step 5111775224 7957004375 4 [] []))])),(5111775223,(Tree.step 5111775224 7126560192 4 [] []))])
-
-private noncomputable def part246 : Tree := (Tree.step 638971904 5858061425 4 [3,0,3,239,3,0,3,0,3,13,3,29,43,3,37,3,7,3,5,3,59,3,11,3,7,3,5,3,5,3,5,3,0] [(2147483647,part247),(2164293631,(Tree.step 2164293632 6832569034 4 [3,0,3,3,29,37,3,59,3,5,5,3,3,0,0] [(4311744511,(Tree.step 4311744512 7612197571 4 [3,29,5,3,0,0] [(4328587261,(Tree.step 4328587262 8014909459 4 [3,29,3,0] [(5111775223,(Tree.step 5111775224 8390800725 4 [] []))])),(5111775223,(Tree.step 5111775224 7950467120 4 [] []))])),(4328587261,(Tree.step 4328587262 7175806452 4 [3,29,3,0] [(5111775223,(Tree.step 5111775224 7494618372 4 [] []))])),(5111775223,(Tree.step 5111775224 7120998228 4 [] []))])),(4311744511,(Tree.step 4311744512 6521831511 4 [3,29,5,3,0] [(5111775223,(Tree.step 5111775224 6784118853 4 [] []))])),(5111775223,(Tree.step 5111775224 6082932435 4 [] []))])
-
-private noncomputable def part270 : Tree := (Tree.step 1272971264 5105987652 4 [0,3,3,0,0,3,3,29,3,37,7,3,3,59,11,3,3,5,5,3,5,3] [(2147483647,(Tree.step 2147483648 5886925984 4 [3,3,0,0,3,3,29,37,7,3,59,11,3,3,5,5,3,5,3,9241] [(2164293631,(Tree.step 2164293632 6804575894 4 [3,0,3,3,29,37,3,59,3,5,5,3,5,3,9241,0] [(4311744511,(Tree.step 4311744512 7533074966 4 [3,29,5,3,3,0] [(4328587261,(Tree.step 4328587262 7904883956 4 [3,29,3,3] []))])),(4328587261,(Tree.step 4328587262 7124572715 4 [3,29,3,3] []))])),(4311744511,(Tree.step 4311744512 6513182115 4 [3,29,5,3,3] []))])),(2164293631,(Tree.step 2164293632 5883130175 4 [3,0,3,3,29,37,3,59,3,5,5,3,5,3,0] [(4311744511,(Tree.step 4311744512 6508801375 4 [3,29,5,3,3,0] [(4328587261,(Tree.step 4328587262 6800986926 4 [3,29,3,3] []))])),(4328587261,(Tree.step 4328587262 6135840145 4 [3,29,3,3] []))])),(4311744511,(Tree.step 4311744512 5651286178 4 [3,29,5,3,3] []))])
-
-private noncomputable def part283 : Tree := (Tree.step 2164293632 5903027177 4 [3,0,3,3,29,3,5,5,3,3,0,37,3,5,3,59,3,0,3,5,5,3,48817,3,9241,0] [(2545937671,(Tree.step 2545937672 5960574960 4 [3,0,3,29,37,3,5,3,9241,0,7] [(4311744511,(Tree.step 4311744512 6598228619 4 [3,29,5,3,0,7] [(4328587261,(Tree.step 4328587262 6898683567 4 [3,29,3,7] []))])),(4328587261,(Tree.step 4328587262 6220128773 4 [3,29,3,7] []))])),(4311744511,(Tree.step 4311744512 6494376630 4 [3,29,5,3,0,3,3,5,3,3,0] [(4328587261,(Tree.step 4328587262 6768852796 4 [3,29,5,3,0,3,3,3,3] [(5131743103,(Tree.step 5131743104 7019076479 4 [] []))])),(5131743103,(Tree.step 5131743104 6724373907 4 [] []))])),(4328587261,(Tree.step 4328587262 6142356309 4 [3,29,5,3,0,3,3,3,3] [(5131743103,(Tree.step 5131743104 6359851173 4 [] []))])),(5131743103,(Tree.step 5131743104 6103626651 4 [] []))])
-
-private noncomputable def part300 : Tree := (Tree.step 2164293632 5160424674 4 [3,0,3,3,29,3,5,5,3,3,0,37,3,5,3,59,3,0,3,5,5,3,48817,3,0] [(2545937671,(Tree.step 2545937672 5164910646 4 [3,0,3,29,37,3,5,3,0,7] [(4311744511,(Tree.step 4311744512 5719123195 4 [3,29,5,3,0,7] [(4328587261,(Tree.step 4328587262 5957654078 4 [3,29,3,7] []))])),(4328587261,(Tree.step 4328587262 5371669554 4 [3,29,3,7] []))])),(4311744511,(Tree.step 4311744512 5679146540 4 [3,29,5,3,0,3,3,5,3,3,0] [(4328587261,(Tree.step 4328587262 5900326036 4 [3,29,5,3,0,3,3,3,3] [(5131743103,(Tree.step 5131743104 6100738852 4 [] []))])),(5131743103,(Tree.step 5131743104 5864579531 4 [] []))])),(4328587261,(Tree.step 4328587262 5353839921 4 [3,29,5,3,0,3,3,3,3] [(5131743103,(Tree.step 5131743104 5528624714 4 [] []))])),(5131743103,(Tree.step 5131743104 5322617582 4 [] []))])
-
-private noncomputable def part233 : Tree := (Tree.step 145839199 3937658381 3 [3,233,3,0,23,3,239,3,3,7,3,0,11,3,13,3,3,5,3,0,3,5,3,0,3,5,3,317,3,5,3,17,3,43,3,3,107,3,7,7,3,5,7,3,5,3,3,5,3,11,0,3,0,5,3,7,3,3,5,48817] [(636484417,part234),(638971903,part246),(1272971263,part270),(2147483647,(Tree.step 2147483648 5163344950 4 [3,3,0,0,3,3,29,3,5,5,3,3,0,37,7,3,5,3,59,11,3,0,3,3,5,5,3,48817,3,9241] [(2164293631,part283),(2545937671,(Tree.step 2545937672 5168024850 4 [3,0,3,29,37,3,5,3,9241,7] [(4311744511,(Tree.step 4311744512 5722710254 4 [3,29,5,3,7] []))])),(4311744511,(Tree.step 4311744512 5682481375 4 [3,29,5,3,0,3,3,5,3,3] [(5131743103,(Tree.step 5131743104 5868135764 4 [] []))])),(5131743103,(Tree.step 5131743104 5325724367 4 [] []))])),(2164293631,part300),(2545937671,(Tree.step 2545937672 3867523727 3 [] []))])
-
-private noncomputable def part232 : Tree := (Tree.step 2083374 52084365 3 [7,3,47,3,31,3,13,3,0,3,0,3,7,3,41,3,3,29,3,5,3,7,3,5,3,59,3,41,3,1447,3,3,5,3,0,3] [(2113567,part233),(16777183,(Tree.step 16777184 59469190 3 [3,31,0,3,3,41,3,5,3,3,59,3,5] [(16842751,(Tree.step 16842752 74789541 3 [31,3,3,11,3,41,3,3,223,5,3,3,59,3,29,5,3,23,3] []))])),(16842751,(Tree.step 16842752 64191293 3 [31,3,3,41,3,5,3,3,59,3,3,23] []))])
-
-private noncomputable def part231 : Tree := (Tree.step 524222 7958652 2 [0,3,7,3,3,29,3,13,0,3,0,3,3,5,3,29,5,3,7,3,17,3,41] [(524287,part232),(528391,(Tree.step 2020999 50524973 3 [7,3,47,3,31,3,13,3,0,3,0,3,7,3,41,3,3,29,3,5,3,7,3,5,3,59,3,41,3,1447,3,3,29,3,83,3] [(2113567,(Tree.step 46144197 1245893321 3 [3,7,3,233,3,11,3,23,3,239,3,743,3,7,3,223,3,11,3,13,23,3,5,3,3,5,3,0,5,3,317,3,29,3,17,3,43,3,107,3,7,13,3,3257,3,11,3,83,3,0,17,3,5,3,7,3] [(638971903,(Tree.step 638971904 1342870479 3 [3,239,3,13,43,3,11,3,7,3,5] [])),(641466673,(Tree.step 641466674 1243022302 3 [3,239,3,13,43,3,7,3] []))])),(16842751,(Tree.step 16842752 62007369 3 [31,3,3,41,3,5,3,3,59,3,83,3,23] []))])),(2113567,(Tree.step 2113568 10970604 2 [3,47,13,3,3,7,3,29,3,7,3,5,41,3,47,3] []))])
-
-private noncomputable def part322 : Tree := (Tree.step 524288 8795518 2 [3,7,3,47,3,29,3,13,3,0,3,0,3,7,3,5,3,29,5,3,7,3,3,13,3,137,0,3,5,3] [(528391,(Tree.step 2020018 54540500 3 [7,3,47,3,31,3,13,3,0,3,0,3,7,3,41,3,3,29,3,5,3,7,3,5,3,59,13,3,137,3,761,3,5,3,0,3,3,29,3,83,3] [(2113567,(Tree.step 45638479 1323515911 3 [3,7,3,233,3,11,3,23,3,239,3,743,3,7,3,223,3,11,3,13,23,3,5,3,0,3,5,3,0,3,5,3,317,3,5,3,41,3,5197,3,3,29,3,659,11,3,5,5,3,7,3,5,3,5,3,0,3,13,3,3257,3,11,3,83,3,0,3,17,3,5,3,7,3] [(636484417,(Tree.step 636484418 1327420298 3 [3,239,3,13,3,659,11,3,7,3,23] [])),(638971903,(Tree.step 638971904 1425319131 3 [3,239,3,13,3,659,5,3,11,3,7,3,5] [])),(641466673,(Tree.step 641466674 1326624402 3 [3,239,3,13,3,659,5,3,7,3,5] [])),(1272971263,(Tree.step 1272971264 1372730968 3 [] []))])),(16777183,(Tree.step 16777184 62006215 3 [3,31,0,3,3,41,3,5,3,3,59,761,83,3,5] [(16842751,(Tree.step 16842752 77113813 3 [31,3,3,11,3,41,3,3,223,5,3,3,59,761,3,83,3,13,5,3,23,3] []))])),(16842751,(Tree.step 16842752 66563797 3 [31,3,3,41,3,5,3,3,59,761,3,83,3,23] []))])),(1048573,(Tree.step 1048574 14645332 2 [3,7,3,47,29,3,13,3,3,0,3,7,5,3,29,3,3,7,3,5,13,3,137,5,3,7] [(2113567,(Tree.step 2113568 28102441 3 [3,47,3,13,3,0,3,7,3,3,29,3,5,7,3,5,3,3,137,3,3,7,3,47,3,5] [(16842751,(Tree.step 16842752 32172250 3 [3,5,3,5] []))]))])),(2113567,(Tree.step 2113568 12013916 2 [3,47,13,3,3,7,3,29,3,7,3,5,3,137,5,3,47,3] []))])
-
-private noncomputable def part223 : Tree := (Tree.step 262112 4423825 2 [3,0,3,7,3,0,3,29,3,13,3,0,3,0,3,11,3,5,3,3,5,3,7,0,3,13,3] [(263167,(Tree.step 2019915 50497887 3 [7,3,47,3,31,3,13,3,0,3,0,3,7,3,41,3,3,29,3,5,3,7,3,5,3,59,13,3,137,3,761,5,3,7,3,5] [(2113567,(Tree.step 45585910 1230819571 3 [3,7,3,233,3,11,3,23,3,239,3,743,3,7,3,223,3,11,3,13,23,3,5,3,3,5,3,0,5,3,317,3,3,41,3,5197,3,3,29,3,659,11,3,3,13,3,5,3,3,5,3,0,11,3,17,3,5,3,7,3] [(638971903,(Tree.step 638971904 1325375274 3 [3,239,3,13,3,659,3,0,7,3,5] [(1082142703,(Tree.step 1082142704 1388353529 3 [3,13,7,3,5] []))])),(1082142703,(Tree.step 1082142704 1284948809 3 [3,13,0,3,5,5,7,3] [(1272971263,(Tree.step 1272971264 1334852986 3 [] []))]))])),(16842751,(Tree.step 16842752 61969597 3 [31,3,3,41,3,5,3,3,59,761,5,23] []))])),(524221,part231),(524287,part322),(528391,(Tree.step 528392 8741281 2 [3,7,3,47,29,3,13,3,3,0,3,7,3,5,3,29,5,3,7,3,3,13,3,137,11,3,29,3] [(2113567,(Tree.step 2113568 11921664 2 [3,47,13,3,3,7,3,29,3,7,3,5,3,137,29,3,47,3] []))])),(2113567,(Tree.step 2113568 5494802 2 [3,13,3,3,29,7,3,3,47] []))])
-
-private noncomputable def part341 : Tree := (Tree.step 1959424 56823311 3 [7,3,47,3,31,3,13,3,0,3,0,3,7,3,41,3,3,29,3,5,3,7,3,5,3,59,3,7,3,1531,3,3,13,3,1231,0,3,5,5,3,7,3,5,3,5,3,0,3,3,29,3,83,3] [(2113567,(Tree.step 26867065 832879036 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,3,23,3,5,3,59,3,5,3,0,5,3,317,3,3,11,3,7,3,1231,3,0,3,251,5,3,71,3,5,5,3,13,3,5,3,5,3,11,3,3,5,3,7,3,3,5,0,3,13,3,3257,3,3,83,0,3,17,3,5,3] [(134725567,(Tree.step 134725568 1040345439 3 [3,233,3,23,3,743,3,7,3,11,3,3,5,3,5,3,0,3,317,3,13,3,5,3,5,3,11,3,7,3,3,5,0,3,3257,3,3,83,0,3,5,3,7,3] [(636484417,(Tree.step 636484418 1027397338 3 [] [])),(638971903,(Tree.step 638971904 1098014402 3 [3,239,3,13,3,0,5,3,11,3,7,3,5] [(1082142703,(Tree.step 1082142704 1135169863 3 [3,13,11,3,7,3] []))])),(641466673,(Tree.step 641466674 1026953367 3 [] []))])),(636484417,(Tree.step 636484418 813483391 3 [] [])),(638971903,(Tree.step 638971904 869436524 3 [] [])),(641466673,(Tree.step 641466674 813205026 3 [] []))])),(9943873,(Tree.step 9943874 65887485 3 [3,31,0,3,3,41,3,3,5,0,3,83,3,5,3] [(16777183,(Tree.step 16777184 77102156 3 [3,31,3,0,3,11,3,41,3,3,223,3,5,3,83,3,13,5,3,5,3] [(16842751,(Tree.step 16842752 99720764 3 [31,3,3,11,3,41,3,3,223,5,3,83,3,13,5,3,113,5,3,23,3] []))])),(16842751,(Tree.step 16842752 82758589 3 [31,3,3,11,3,41,3,3,223,5,3,3,5,83,3,13,5,3,113,23,3] []))])),(16777183,(Tree.step 16777184 64337333 3 [3,31,0,3,3,41,3,5,3,3,59,3,3,1231,3,5,3,5,83,3,5] [(16842751,(Tree.step 16842752 79207623 3 [31,3,3,11,3,41,3,3,223,5,3,3,59,3,11,1231,3,3,5,5,3,83,3,13,5,3,23,3] []))])),(16842751,(Tree.step 16842752 68739004 3 [31,3,3,11,3,41,3,3,223,5,3,3,59,3,11,1231,3,3,5,5,3,3,5,83,3,13,23,3] []))])
-
-private noncomputable def part359 : Tree := (Tree.step 2018480 54498965 3 [7,3,47,3,31,3,13,3,0,3,0,3,7,3,41,3,3,29,3,5,3,7,3,5,3,59,5,3,7,3,5,0,3,5,3,29,5,3,7,3,5] [(2096893,(Tree.step 53977101 1457381738 3 [3,7,3,233,3,11,3,23,3,239,3,743,3,7,3,223,3,11,3,13,23,3,5,3,0,3,5,3,0,3,5,3,317,3,5,3,13,3,5,3,3,5,3,0,11,3,0,3,13,3,5,3,3,11,53,5,3,13,3,5,3] [(638971903,(Tree.step 638971904 1591853430 3 [3,239,3,13,3,0,3,11,5,3,5] [(1082142703,(Tree.step 1082142704 1683578521 3 [3,13,5] []))])),(1082142703,(Tree.step 1082142704 1533892021 3 [3,13,0,3,5,53] [(1272971263,(Tree.step 1272971264 1605545112 3 [] []))])),(1272971263,(Tree.step 1272971264 1521914648 3 [] [])),(1277938951,(Tree.step 1277938952 1408937713 3 [] []))])),(2113567,(Tree.step 44865942 1301112316 3 [3,7,3,233,3,11,3,23,3,239,3,743,3,7,3,223,3,11,3,13,23,3,5,3,0,3,5,3,0,3,5,3,317,3,5,3,13,3,5,3,3,5,3,0,11,3,0,3,5,3,7,3,3,5,71,3,13,3,5,3,3,11,53,17,3,5,3,7,3] [(638971903,(Tree.step 638971904 1399370258 3 [3,239,3,13,3,0,3,5,3,11,7,3,5] [(1082142703,(Tree.step 1082142704 1464682343 3 [3,13,7,3,5] []))])),(1082142703,(Tree.step 1082142704 1357390092 3 [3,13,0,3,5,71,53,7,3] [(1272971263,(Tree.step 1272971264 1409205931 3 [] []))])),(1272971263,(Tree.step 1272971264 1348645397 3 [] [])),(1277938951,(Tree.step 1277938952 1277938952 3 [] []))])),(16842751,(Tree.step 16842752 66506203 3 [31,3,3,41,3,5,3,3,59,5,29,5,23] []))])
-
-private noncomputable def part358 : Tree := (Tree.step 1048448 15871938 2 [3,7,3,47,29,3,13,3,3,0,3,7,5,3,29,3,3,7,3,5,3,5,3,7,0,3,5,3,0,3,5] [(1048573,part359),(2096893,(Tree.step 2096894 27771986 3 [7,3,47,3,3,13,3,0,0,3,7,3,3,29,3,5,7,3,5,3,5,3,7,3,3,5,3,0,5,3,7] [(2113567,(Tree.step 2113568 58108173 3 [3,47,3,31,13,3,0,3,3,7,3,41,3,3,29,3,5,3,7,3,5,3,59,3,7,3,5,5,3,0,3,5,3,7,3,47,3,5,3] [(16777183,(Tree.step 16777184 65989408 3 [3,31,0,3,3,41,3,5,3,3,59,3,5,3,5,3,5] [(16842751,(Tree.step 16842752 81559253 3 [31,3,3,11,3,41,3,3,223,5,3,23,3,59,3,5,5,3,3,5,5,3,17,5,3,23,3] []))])),(16842751,(Tree.step 16842752 70503175 3 [31,3,3,11,3,41,3,3,223,5,3,3,59,5,3,3,5,3,5,5,3,17,23,3] []))])),(16777183,(Tree.step 16777184 29585864 3 [3,0,3,5,3,3] [(16842751,(Tree.step 16842752 33988677 3 [31,3,3,41,3,5,3,5,3,5,23] []))])),(16842751,(Tree.step 16842752 31769331 3 [3,5,3] []))])),(2113567,(Tree.step 2113568 29714181 3 [3,47,3,13,3,0,3,7,3,3,29,3,5,7,3,5,3,3,7,3,5,3,0,3,5,3,47,3,5] [(16777183,(Tree.step 16777184 31646942 3 [3,0,3,5,3,3,5] [(16842751,(Tree.step 16842752 36173220 3 [31,3,3,41,3,5,3,5,29,5,3,5,23] []))])),(16842751,(Tree.step 16842752 33820925 3 [31,3,3,41,5,3,5,3,29,5,3,23] []))]))])
-
-private noncomputable def part340 : Tree := (Tree.step 524288 9571812 2 [3,7,3,47,3,29,3,13,3,0,3,0,3,7,3,5,3,29,5,3,7,3,0,3,7,3,3,13,107,3,5,3,7,0,3,5,3] [(528391,part341),(1048447,part358),(1048573,(Tree.step 1048574 15870683 2 [3,7,3,47,29,3,13,3,3,0,3,7,5,3,29,3,3,7,3,5,3,7,3,3,13,0,3,5,3,7,5,3,7] [(2113567,(Tree.step 2113568 29710692 3 [3,47,3,13,3,0,3,7,3,3,29,3,5,7,3,5,3,7,3,1531,3,13,3,0,3,3,7,3,3,7,3,47,3,5] [(9943873,(Tree.step 9943874 30838985 3 [3,0,3,3,3,5,5] [(16842751,(Tree.step 16842752 35533010 3 [31,3,3,41,3,5,5,5,3,5,23] []))])),(16842751,(Tree.step 16842752 33816696 3 [31,3,3,5,3,3,1231,3,5,5,5,23] []))])),(9943873,(Tree.step 9943874 15571143 2 [] []))])),(2113567,(Tree.step 2113568 12955008 2 [3,47,13,3,3,7,3,29,3,7,3,5,7,3,3,13,0,3,7,5,3,47,3] [(9943873,(Tree.step 9943874 12573863 2 [] []))]))])
-
-private noncomputable def part395 : Tree := (Tree.step 528392 9513162 2 [3,7,3,47,29,3,13,3,3,0,3,7,3,5,3,29,5,3,7,3,0,3,7,3,3,13,3,5,3,7,11,3,29,3] [(1048447,(Tree.step 1048448 15711319 2 [3,7,3,47,29,3,13,3,3,0,3,7,5,3,29,3,3,7,3,5,3,5,3,7,11,3,29,3,0,3,5] [(2096893,(Tree.step 2096894 27355151 3 [7,3,47,3,3,13,3,0,0,3,7,3,3,29,3,5,7,3,5,3,5,3,7,3,3,29,3,83,5,3,7] [(2113567,(Tree.step 2113568 56433020 3 [3,47,3,31,13,3,0,3,3,7,3,41,3,3,29,3,5,3,7,3,5,3,59,3,7,3,5,29,3,83,3,5,3,7,3,47,3,5,3] [(16842751,(Tree.step 16842752 68205194 3 [31,3,3,11,3,41,3,3,223,5,3,3,59,5,3,83,3,13,3,5,5,3,17,23,3] []))])),(16842751,(Tree.step 16842752 31261980 3 [3,5,3,83] []))])),(2113567,(Tree.step 2113568 29269888 3 [3,47,3,13,3,0,3,7,3,3,29,3,5,7,3,5,3,3,7,3,29,3,83,3,5,3,47,3,5] [(16842751,(Tree.step 16842752 33282992 3 [3,5,3,83,5] []))]))])),(2113567,(Tree.step 2113568 12856313 2 [3,47,13,3,3,7,3,29,3,7,3,5,7,3,3,13,0,3,7,29,3,47,3] [(9943873,(Tree.step 9943874 12472848 2 [] []))]))])
-
-private noncomputable def part339 : Tree := (Tree.step 263168 4872124 2 [0,3,7,3,3,29,3,13,3,0,3,0,3,11,3,5,3,3,5,3,7,3,0,3,7,3,107,3,5,3] [(524287,part340),(528391,part395),(1048447,(Tree.step 1048448 6256617 2 [3,7,3,29,3,13,3,0,3,5,3,29,3,7,3,3,5,3,0,3] [(2096893,(Tree.step 2096894 7292803 2 [7,3,3,13,0,3,3,29,7,3,5,3,5] [(2113567,(Tree.step 2113568 9557773 2 [3,47,13,3,3,7,3,29,7,3,3,7,5,3,47,3] []))])),(2113567,(Tree.step 2113568 7976933 2 [3,13,3,3,29,7,3,3,3,47] []))])),(2113567,(Tree.step 2113568 5994105 2 [3,13,3,3,29,7,3,7,3,3,47] []))])
-
-private noncomputable def part411 : Tree := (Tree.step 528392 5336166 2 [3,7,3,29,3,13,3,0,3,3,5,3,29,5,3,7,3,0,3,7,3,0,3,5,11,3,29] [(1048447,(Tree.step 1048448 6852536 2 [3,7,3,29,3,13,3,0,3,5,3,29,3,7,3,0,3,5,11,3,29,0,3] [(1048573,(Tree.step 1048574 9572380 2 [3,7,3,47,29,3,13,3,3,0,3,7,5,3,29,3,7,3,11,3,29,3,0,3,5,5,3,7] [(2096893,(Tree.step 2096894 11942774 2 [7,3,47,3,13,3,0,3,7,3,29,3,7,3,5,3,29,3,5,3,7,5,3] [(2113567,(Tree.step 2113568 19962589 3 [3,47,3,13,3,0,3,7,3,3,29,3,5,7,3,5,29,3,83,3,7,3,5,3,7,47,3,5] [(16842751,(Tree.step 16842752 22248622 3 [3,5,3,83,5] []))]))])),(2113567,(Tree.step 2113568 12955965 2 [3,47,13,3,3,7,3,29,3,7,3,5,29,3,3,5,3,7,47,3] []))])),(2096893,(Tree.step 2096894 7987425 2 [7,3,3,13,0,3,3,29,7,3,3,5,3,29,5] [(2113567,(Tree.step 2113568 10388992 2 [3,47,13,3,3,7,3,29,3,7,3,5,5,3,29,3,5,3,47,3] []))])),(2113567,(Tree.step 2113568 8670654 2 [3,47,13,3,3,7,3,29,7,3,5,3,29,3,3,5,47,3] []))])),(1048573,(Tree.step 1048574 6852302 2 [3,7,3,29,3,13,3,0,3,5,3,29,3,7,3,3,7,3,11,3,29,5,3] [(2113567,(Tree.step 2113568 8670310 2 [3,47,13,3,3,7,3,29,7,3,7,3,3,13,29,3,3,7,47,3] []))])),(2113567,(Tree.step 2113568 6515373 2 [3,13,3,3,29,7,3,7,3,5,29,47] []))])
-
-private noncomputable def part410 : Tree := (Tree.step 524288 3385600 2 [3,7,3,29,3,0,3,0,3,5,3,5,3,7,0,3,0,3] [(528391,part411),(1048447,(Tree.step 1048448 4000798 2 [3,7,29,3,3,0,5,3,3,7,0,3,0] [(1048573,(Tree.step 1048574 4889089 2 [3,7,3,29,3,13,3,0,3,5,3,3,7,0,3,5,3] [(2096893,(Tree.step 2096894 5499709 2 [7,3,3,13,0,3,3,29,7,3,5,3,5] [(2113567,(Tree.step 2113568 6875418 2 [3,13,3,3,29,7,3,3,5,47] []))])),(2113567,(Tree.step 2113568 6017561 2 [3,13,3,3,29,7,3,3,3,47] []))])),(2096893,(Tree.step 2096894 4400617 2 [7,3,3,13,0,3,3,7,3,5,5] [(2113567,(Tree.step 2113568 5350173 2 [3,13,3,3,29,7,3,5,5,47] []))])),(2113567,(Tree.step 2113568 4815926 2 [3,13,3,3,7,5,3,47] []))])),(1048573,(Tree.step 1048574 4000711 2 [3,7,29,3,3,0,5,3,3,7,3,5] [(2113567,(Tree.step 2113568 4815810 2 [3,13,3,3,7,7,3,3,47] []))])),(2113567,(Tree.step 2113568 4014235 2 [3,7] []))])
-
-private noncomputable def part1 : Tree := (Tree.step 123303 2342764 2 [0,3,0,3,7,3,0,3,29,3,7,3,0,3,0,3,11,3,5,3,5,3,3,0,3,0,3] [(131071,part2),(262111,part223),(263167,part339),(524287,part410),(528391,(Tree.step 528392 3377533 2 [3,7,29,3,3,0,3,5,3,5,3,7,0,3,11,3] [(1048447,(Tree.step 1048448 3989538 2 [3,7,29,3,3,0,5,3,3,7,11,3,0] [(2096893,(Tree.step 2096894 4386998 2 [7,3,3,13,0,3,3,7,3,29,5] [(2113567,(Tree.step 2113568 5331800 2 [3,13,3,3,29,7,3,29,5,47] []))])),(2113567,(Tree.step 2113568 4801033 2 [3,13,3,3,7,29,3,47] []))])),(2113567,(Tree.step 2113568 4003883 2 [3,7] []))])),(1048447,(Tree.step 1048448 2655006 2 [3,7,29,3,3,0,5,3,3,7,0] [(2096893,(Tree.step 2096894 2844567 2 [7,3,0,3,7] [(2113567,(Tree.step 2113568 3383675 2 [3,7] []))])),(2113567,(Tree.step 2113568 3142224 2 [3,7] []))])),(2113567,(Tree.step 2113568 2749788 2 [3,7] []))])
-
-private noncomputable def part459 : Tree := (Tree.step 1048574 27602165 3 [3,7,3,47,3,29,3,13,3,0,3,0,3,7,3,3,5,3,11,3,3,5,3,0,3,71,89,3,5,3,7,5,3,7,3] [(2113567,(Tree.step 2113568 57419984 3 [3,47,3,31,13,3,0,3,3,7,3,41,3,3,11,3,5,3,5,3,0,3,71,3,3,5,3,7,3,3,7,3,5,47,3,5,3] [(4194271,(Tree.step 4194272 108764849 3 [3,47,3,31,3,13,3,0,3,11,3,7,3,41,3,3,223,3,11,3,5,3,3,5,3,17,5,3,7,3,5,3,3,7,3,5,3,47,3,5,3,17,7,3,0,3] [(16842751,(Tree.step 16842752 149572358 3 [31,3,7,3,11,3,3,41,3,743,3,223,3,5,3,7,5,3,17,3,7,3,5,3,5,3,13,5,3,17,3,0,3,229,23,3,0] [(33554167,(Tree.step 33554168 174692184 3 [31,3,7,3,11,3,41,3,743,3,223,3,5,3,7,3,17,3,3,5,3,3,109,5,3,13,3,17,3,23,3,0,17,3] [(134742007,(Tree.step 134742008 182317120 3 [3,743,3,3,3,109,3] []))])),(134742007,(Tree.step 134742008 155127238 3 [3,743,3,3,3] []))])),(33554167,(Tree.step 33554168 122451889 3 [31,3,3,11,41,3,3,223,5,3,3,17,3,5,3,5,3,3,17,17] []))])),(16842751,(Tree.step 16842752 69556954 3 [31,3,3,11,3,41,3,3,223,5,3,5,3,17,3,0,3,7,3,5,3,5,3,17,23,3] [(67108351,(Tree.step 67108352 71963043 3 [3,11,3,223,3,17,3,17,3] []))]))])),(4194271,(Tree.step 4194272 36498135 3 [3,47,3,31,13,3,0,3,3,7,3,41,3,3,11,3,5,3,5,3,5,3,7,3,7,3,5,7,3,0] [(16842751,(Tree.step 16842752 42622542 3 [31,3,3,41,3,5,5,3,7,3,5,0,23] [(33554167,(Tree.step 33554168 44575021 3 [31,3,41,3,5,3,3,5,23] []))])),(33554167,(Tree.step 33554168 38030243 3 [31,3,41,3,5,3,5] []))])),(16842751,(Tree.step 16842752 31562514 3 [3,5,7] []))])
-
-private noncomputable def part455 : Tree := (Tree.step 524288 11905624 2 [3,7,3,47,3,29,3,13,3,0,3,0,3,7,17,3,5,3,11,3,13,3,0,3,3,89,3,5,3,0,3,5,3] [(528391,(Tree.step 25429202 737446878 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,5,3,7,3,5,3,17,3,5,3,3,0,3,11,3,3,6131,3,1499,3,5,3,37,3,3,109,3,5,3,5,3,7,3,3,5,3,13,3,3257,3,3,83] [(67108351,(Tree.step 67108352 1187376548 3 [3,7,3,233,3,11,3,23,3,239,3,743,3,7,3,223,3,11,3,13,3,7,3,5,3,17,3,5,3,23,5,3,37,3,3,109,3,5,5,3,7,3,5,3,5,3,13,3,3257,3,11,3,83,3,31,3,0,3] [(536866807,(Tree.step 536866808 1285407872 3 [233,3,3,239,7,3,3,13,5,3,3,23,3,5,5,3,3,5,5,3,3,11,83,3,29] []))]))])),(1048573,part459),(2113567,(Tree.step 2113568 19880350 3 [3,47,3,13,3,0,3,7,3,3,11,3,3,5,0,3,71,3,5,3,5,3,0,47,3,5] [(4194271,(Tree.step 4194272 23764521 3 [3,47,3,13,3,0,3,7,3,3,11,3,3,5,5,3,7,5,3,0,47,3,5,7,3] [(16777183,(Tree.step 16777184 24984884 3 [3,0,3,3,5,7,5] [(16842751,(Tree.step 16842752 28147807 3 [3,5,7,5] []))])),(16842751,(Tree.step 16842752 26702641 3 [3,5,7,5] []))])),(16777183,(Tree.step 16777184 20727284 3 [3,0,3,3,5,7,5] [(16842751,(Tree.step 16842752 23138655 3 [3,5,7,5] []))])),(16842751,(Tree.step 16842752 22153076 3 [3,5,7,5] []))])),(4194271,(Tree.step 4194272 13581823 2 [3,47,13,3,3,7,3,11,3,5,3,5,3,7] []))])
-
-private noncomputable def part449 : Tree := (Tree.step 260470 5469879 2 [3,0,3,7,3,0,3,29,3,13,3,0,3,0,3,3,17,3,5,3,11,3,13,3,0,5,3,89,3,5] [(263167,(Tree.step 25412873 686147590 3 [31,3,7,3,233,3,11,3,23,3,41,3,743,3,7,3,223,3,11,3,5,3,7,3,5,3,17,3,5,3,3,0,3,11,3,3,6131,3,1499,3,5,3,37,3,3,109,3,5,5,3,13,3,5,3,5,3] [(67108351,(Tree.step 67108352 1104345977 3 [3,7,3,233,3,11,3,23,3,239,3,743,3,7,3,223,3,11,3,13,3,7,3,5,3,17,3,5,3,23,5,3,37,3,3,109,3,5,3,13,3,5,3,3,5,3,0,31,3,0,3] [(536866807,(Tree.step 536866808 1195420188 3 [233,3,3,239,7,3,3,13,5,3,3,23,3,5,5,3,3,0,29] [(1082142703,(Tree.step 1082142704 1246416096 3 [3,13] []))])),(1082142703,(Tree.step 1082142704 1147726550 3 [3,13] []))]))])),(524287,part455),(528391,(Tree.step 528392 11815021 2 [3,7,3,47,29,3,13,3,3,0,3,7,3,5,3,11,3,13,3,0,3,3,89,3,5,3,11,3,29,3] [(2113567,(Tree.step 2113568 19680482 3 [3,47,3,13,3,0,3,7,3,3,11,3,3,5,0,3,71,3,5,3,29,3,83,47,3,5] [(4194271,(Tree.step 4194272 23479484 3 [3,47,3,13,3,0,3,7,3,3,11,3,3,5,5,3,7,29,3,83,47,3,5,7,3] [(16842751,(Tree.step 16842752 26366190 3 [3,5,7,83,5] []))])),(16842751,(Tree.step 16842752 21921009 3 [3,5,7,83,5] []))])),(4194271,(Tree.step 4194272 13464038 2 [3,47,13,3,3,7,3,11,3,5,3,29,3,7] []))])),(2113567,(Tree.step 2113568 6832884 2 [3,13,3,3,0,3,5,47] [(4194271,(Tree.step 4194272 7353752 2 [3,13,3,3,5,47] []))])),(4194271,(Tree.step 4194272 5832058 2 [3,13,3,3,5] []))])
-
-private noncomputable def part494 : Tree := (Tree.step 528392 10092884 2 [3,7,3,47,29,3,13,3,3,0,3,7,3,5,3,11,3,5,3,11,3,5,3,13,3,0,3,3,5,3,7,0,3,5,3,11,3,29,3] [(1048573,(Tree.step 1048574 15684213 2 [3,7,3,47,29,3,13,3,3,0,3,7,3,5,3,11,3,3,11,3,5,3,3,0,3,3,5,3,7,11,3,29,3,5,3,7] [(2113567,(Tree.step 2113568 26435047 3 [3,47,3,13,3,0,3,7,3,3,11,3,3,5,11,3,5,3,3,13,0,3,71,3,7,3,29,3,83,3,7,3,47,3,5] [(4194271,(Tree.step 4194272 32675777 3 [3,47,3,13,3,0,3,7,3,3,11,3,3,5,3,5,3,3,13,3,7,3,29,3,83,3,7,3,47,3,5,7,3] [(16842751,(Tree.step 16842752 36820798 3 [31,3,3,41,3,5,5,3,3,13,5,83,3,5,5,3,0,23] [(33554167,(Tree.step 33554168 38012606 3 [31,3,41,3,5,3,5,3,5,3,23] []))]))])),(16842751,(Tree.step 16842752 29437242 3 [3,5,3,13,83,5] []))])),(4194271,(Tree.step 4194272 20902787 3 [3,47,3,13,3,0,3,7,3,3,11,3,3,5,3,5,3,3,13,3,7,3,29,3,83,3,7,3,7,3] [(16842751,(Tree.step 16842752 23179314 3 [3,5,3,13,83] []))]))])),(2113567,(Tree.step 2113568 13169733 2 [3,47,13,3,3,7,3,11,3,11,3,5,3,0,3,3,7,5,3,29,3,47,3] [(4194271,(Tree.step 4194272 14768802 2 [3,47,13,3,3,7,3,11,3,3,5,3,3,7,5,3,29,3,47,3,7] []))])),(4194271,(Tree.step 4194272 11080415 2 [3,47,13,3,3,7,3,11,3,3,5,3,3,7,5,3,29,3,7] []))])
-
-private noncomputable def part492 : Tree := (Tree.step 263168 3552107 2 [0,3,7,3,29,3,3,0,3,0,17,3,5,3,5,3,11,3,13,3,107,3,5] [(524287,(Tree.step 524288 5473232 2 [3,7,3,3,29,3,13,0,3,0,3,17,3,5,3,5,3,11,3,13,3,0,107,3,5,3,0,3,5] [(528391,part494),(1048573,(Tree.step 1048574 6917523 2 [3,7,3,29,3,13,3,0,3,3,5,3,3,11,3,3,0,3,5,3,5,3] [(2113567,(Tree.step 2113568 8596324 2 [3,47,13,3,3,7,3,11,3,11,3,0,3,3,7,3,7,47,3] [(4194271,(Tree.step 4194272 9302463 2 [3,47,13,3,3,7,3,11,3,3,3,7,3,7,47,3,7] []))])),(4194271,(Tree.step 4194272 7406112 2 [3,13,3,3,3,3,3] []))])),(2113567,(Tree.step 2113568 6594127 2 [3,13,3,3,11,3,0,3,5,47] [(4194271,(Tree.step 4194272 7001834 2 [3,13,3,3,3,3,5,47] []))])),(4194271,(Tree.step 4194272 5774652 2 [3,13,3,3,3,3,5] []))])),(528391,(Tree.step 528392 5455538 2 [3,7,3,29,3,13,3,0,3,3,5,3,5,3,11,3,13,3,0,3,5,3,11,3,29] [(2113567,(Tree.step 2113568 6570355 2 [3,13,3,3,11,3,0,3,29,47] [(4194271,(Tree.step 4194272 6975037 2 [3,13,3,3,3,3,29,47] []))])),(4194271,(Tree.step 4194272 5754959 2 [3,13,3,3,3,3,29] []))])),(2113567,(Tree.step 2113568 4165348 2 [11] []))])
-
-private noncomputable def part518 : Tree := (Tree.step 524288 2748719 2 [3,7,3,29,3,0,3,0,17,3,5,5,3,11,13,3,0,3] [(528391,(Tree.step 528392 3861000 2 [3,7,29,3,3,0,3,5,5,3,11,13,3,0,3,11,3] [(1048573,(Tree.step 1048574 4527893 2 [3,7,3,29,3,13,3,0,3,3,5,3,3,11,3,0,11,3,29,5,3] [(2113567,(Tree.step 2113568 5348441 2 [3,13,3,3,11,3,0,29,3,47] [(4194271,(Tree.step 4194272 5613562 2 [3,13,3,3,3,29,3,47] []))])),(4194271,(Tree.step 4194272 4732239 2 [3,13,3,3,29,3] []))])),(2113567,(Tree.step 2113568 4498594 2 [3,13,3,3,11,0,5,29,47] [(4194271,(Tree.step 4194272 4684690 2 [3,13,3,3,5,29,47] []))]))])),(1048573,(Tree.step 1048574 3102297 2 [3,7,29,3,3,0,3,5,3,11,3,5] [(2113567,(Tree.step 2113568 3601926 2 [11] []))])),(2113567,(Tree.step 2113568 3166800 2 [11] []))])
-
-private noncomputable def part448 : Tree := (Tree.step 131072 2043821 2 [3,0,3,3,0,3,29,7,3,0,3,5,3,17,3,0,3,5,3,11,3,13] [(155383,part449),(263167,part492),(524287,part518),(528391,(Tree.step 528392 2743861 2 [3,7,29,3,3,0,3,5,5,3,11,13,3,11,3] [(2113567,(Tree.step 2113568 3160868 2 [11] []))]))])
-
-private noncomputable def part532 : Tree := (Tree.step 263168 2738384 2 [0,3,7,3,29,3,3,0,3,0,17,3,5,5,3,89,3,107,3,5] [(524287,(Tree.step 524288 3992074 2 [3,7,3,29,3,0,3,0,17,3,5,3,89,3,107,3,5,0,3] [(528391,(Tree.step 528392 6461811 2 [3,7,3,29,3,13,3,0,3,3,5,3,3,89,3,5,3,5,3,0,3,5,11,3,29] [(1048573,(Tree.step 1048574 8575715 2 [3,7,3,47,29,3,13,3,3,0,3,7,3,5,3,11,3,89,3,5,3,5,3,7,11,3,29,3,5,3,7] [(2113567,(Tree.step 2113568 11056168 2 [3,47,13,3,3,7,3,11,3,3,5,3,3,7,29,3,3,7,47,3] []))])),(2113567,(Tree.step 2113568 7951112 2 [3,13,3,3,3,5,3,5,29,47] []))])),(1048573,(Tree.step 1048574 4783951 2 [3,7,3,29,3,13,3,0,3,3,5,3,89,3,3,5,3,5,3] [(2113567,(Tree.step 2113568 5767533 2 [3,13,3,3,3,5,3,3,47] []))])),(2113567,(Tree.step 2113568 4727431 2 [3,13,3,3,3,3,5,47] []))])),(528391,(Tree.step 528392 3981836 2 [3,7,29,3,3,0,3,5,3,89,3,3,5,11,3] [(2113567,(Tree.step 2113568 4714225 2 [3,13,3,3,3,3,29,47] []))])),(2113567,(Tree.step 2113568 3196385 2 [3] []))])
-
-private noncomputable def part531 : Tree := (Tree.step 155384 1656699 2 [3,0,3,0,3,29,3,0,3,3,17,3,5,3,89] [(263167,part532),(524287,(Tree.step 524288 2196363 2 [3,7,3,29,3,0,3,0,17,3,5,3,89,0,3] [(528391,(Tree.step 528392 2999191 2 [3,7,29,3,3,0,3,5,3,89,3,0,3,11,3] [(1048573,(Tree.step 1048574 3425136 2 [3,7,29,3,3,0,3,5,89,3,11,3,5] [(2113567,(Tree.step 2113568 4005171 2 [3] []))])),(2113567,(Tree.step 2113568 3474343 2 [3] []))])),(1048573,(Tree.step 1048574 2439708 2 [3,7,29,3,3,0,3,5,89,5] [(2113567,(Tree.step 2113568 2827478 2 [3] []))])),(2113567,(Tree.step 2113568 2530773 2 [3] []))])),(528391,(Tree.step 528392 2192966 2 [3,7,29,3,3,0,3,5,3,89,11,3] [(2113567,(Tree.step 2113568 2526655 2 [3] []))]))])
-
-private noncomputable def part447 : Tree := (Tree.step 55852 1061203 2 [3,0,3,0,3,11,3,0,3,29,7,3,0,3,3,5,3,17,3,3,0,3,5] [(131071,part448),(155383,part531),(263167,(Tree.step 263168 1488896 2 [0,3,3,29,3,0,3,17,3,3,5,3,107,3] [(524287,(Tree.step 524288 1885698 2 [3,3,29,0,3,17,3,5,3,107,3,0] [(528391,(Tree.step 528392 2426111 2 [3,7,29,3,3,0,3,5,5,3,3,5,0,3,11,3] [(1048573,(Tree.step 1048574 2673544 2 [3,7,29,3,3,0,3,5,3,11,3,5,11,3,5] [(2113567,(Tree.step 2113568 3041310 2 [11] []))])),(2113567,(Tree.step 2113568 2746295 2 [11] []))])),(1048573,(Tree.step 1048574 2045643 2 [3,29,3,3,3,3] []))])),(528391,(Tree.step 528392 1883410 2 [3,29,3,3,5,3,3,11] []))])),(524287,(Tree.step 524288 1312754 2 [3,3,29,0,3,17,3,5,3,0] [(528391,(Tree.step 528392 1630698 2 [3,29,3,3,5,3,0,11] [(1048573,(Tree.step 1048574 1748954 2 [3,29,3,3,3,11] []))])),(1048573,(Tree.step 1048574 1395976 2 [3,29,3,3,3] []))])),(528391,(Tree.step 528392 1311540 2 [3,29,3,3,5,3,11] []))])
-
-private noncomputable def part446 : Tree := (Tree.step 16448 273828 2 [7,3,0,3,3,11,3,0,7,3,0,3,5,3,7,3,5,3] [(19423,part447),(131071,(Tree.step 131072 340038 2 [3,3,0,7,3,3,11,3,5,3,11] [(263167,(Tree.step 263168 396837 2 [3,11,3] []))])),(263167,(Tree.step 263168 320184 2 [3,11,3] []))])
-
-private noncomputable def total : Tree := (Tree.step 7681 130588 2 [0,3,7,3,3,0,3,11,3,0,3,5] [(8191,part1),(16447,part446),(19423,(Tree.step 19424 216007 2 [7,3,0,3,11,3,7,5,3,0] [(131071,(Tree.step 131072 267332 2 [3,3,0,7,3,0,11] [(155383,(Tree.step 155384 293948 2 [3,0,3,11] [(263167,(Tree.step 263168 345180 2 [3,5] []))])),(263167,(Tree.step 263168 312160 2 [3,3] []))])),(155383,(Tree.step 155384 235242 2 [] []))]))])
-
-private theorem verify_branches {fuel f m h l : ℕ} {S O : List ℕ} {ws : List ℕ}
-    {cs : List (ℕ×Tree)} (bound : Bounds floorMass ceilMass S O f m h l)
-    (table : (decide (h ≤ m) || rows (cs.map Prod.fst) (catalog O m h) ws)=true)
-    (checked : ∀z∈cs, validate floorMass ceilMass fuel (z.1::S)
-      (z.1::O.filter (fun q => ¬ q ∣ z.1+1)) (z.1+1) z.2=true) :
-    validate floorMass ceilMass (fuel+1) S O f (.step m h l ws cs)=true := by
-  simp only [validate,Bool.and_eq_true,decide_eq_true_eq]
-  exact ⟨⟨bound,table⟩,List.all_eq_true.mpr checked⟩
-
-private theorem verified449 : validate floorMass ceilMass 12 [155383,131071,19423,16447,607,19,5,3] [155383,131071,16447] 155384 part449=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified448 : validate floorMass ceilMass 13 [131071,19423,16447,607,19,5,3] [131071,19423,16447] 131072 part448=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · exact verified449
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified447 : validate floorMass ceilMass 14 [19423,16447,607,19,5,3] [19423,16447] 19424 part447=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified448
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified446 : validate floorMass ceilMass 15 [16447,607,19,5,3] [16447,607] 16448 part446=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb
-    all_goals subst b
-    · exact verified447
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified340 : validate floorMass ceilMass 13 [524287,263167,8191,607,19,5,3] [524287,263167,8191,607] 524288 part340=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified339 : validate floorMass ceilMass 14 [263167,8191,607,19,5,3] [263167,8191,607] 263168 part339=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · exact verified340
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified233 : validate floorMass ceilMass 11 [2113567,524287,524221,262111,8191,607,19,5,3] [2113567,524287,524221,607] 2113568 part233=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified232 : validate floorMass ceilMass 12 [524287,524221,262111,8191,607,19,5,3] [524287,524221,607] 524288 part232=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb
-    all_goals subst b
-    · exact verified233
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified231 : validate floorMass ceilMass 13 [524221,262111,8191,607,19,5,3] [524221,607] 524222 part231=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb
-    all_goals subst b
-    · exact verified232
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified223 : validate floorMass ceilMass 14 [262111,8191,607,19,5,3] [262111,607] 262112 part223=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · exact verified231
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified103 : validate floorMass ceilMass 12 [638971903,2113567,131071,8191,607,19,5,3] [638971903,2113567,131071,8191] 638971904 part103=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified7 : validate floorMass ceilMass 9 [68979490303,20367540223,17314216957,134725567,2113567,131071,8191,607,19,5,3] [68979490303,20367540223,17314216957,2113567] 68979490304 part7=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified6 : validate floorMass ceilMass 10 [20367540223,17314216957,134725567,2113567,131071,8191,607,19,5,3] [20367540223,17314216957,134725567,2113567] 20367540224 part6=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb
-    all_goals subst b
-    · exact verified7
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified5 : validate floorMass ceilMass 11 [17314216957,134725567,2113567,131071,8191,607,19,5,3] [17314216957,134725567,2113567,607] 17314216958 part5=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · exact verified6
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified4 : validate floorMass ceilMass 12 [134725567,2113567,131071,8191,607,19,5,3] [134725567,2113567,131071,607] 134725568 part4=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified5
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified3 : validate floorMass ceilMass 13 [2113567,131071,8191,607,19,5,3] [2113567,131071,8191,607] 2113568 part3=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified4
-    · exact verified103
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified2 : validate floorMass ceilMass 14 [131071,8191,607,19,5,3] [131071,8191,607] 131072 part2=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb
-    all_goals subst b
-    · exact verified3
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem verified1 : validate floorMass ceilMass 15 [8191,607,19,5,3] [8191,607] 8192 part1=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb|hb|hb|hb|hb
-    all_goals subst b
-    · exact verified2
-    · exact verified223
-    · exact verified339
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-    · decide +kernel
-
-private theorem certified : validate floorMass ceilMass 16 [607,19,5,3] [607] 608 total=true := by
-  apply verify_branches
-  · decide +kernel
-  · decide +kernel
-  · intro b hb
-    simp only [List.mem_cons,List.not_mem_nil,or_false] at hb
-    rcases hb with hb|hb|hb
-    all_goals subst b
-    · exact verified1
-    · exact verified446
-    · decide +kernel
+open Tree
+
+private def W1 : ℕ := 307444891294245705
+private def W2 : ℕ := 19676046295222439937898638300854545939573353447086521274991718762851791444635863936389490826933207165630081551006463420364292285561484141699768733184479681444527623694392557880758006389792941101981
+private def fb : List ℕ := [3,71]
+private def ps : List ℕ := [2113567,4328587261,16842751,5111775223,4311744511,4194271,528391,2164293631,1048573,5131743103,70919540178943,558396211327,35737357524991,163576807423,139055800063,524287,2147483647,263167,2096893,277027471327,638971903,33554167,1082142703,16777183,1272971263,134742007,9943873,1048447,68979490303,20937831349243,131071,134725567,2545923103,67108351,636484417,2545937671,641466673,155383,2147205121,20367540223,8864946716671,17729893433341,68718952447,554054942653,269484013,1277938951,19423,536866807,8191,17314216957,8829374758783,262111,524221,16447]
+private abbrev V := validate floorMass ceilMass W1 W2 fb ps
+
+private abbrev part2 : Tree := sm 2080394 52009852 [(0,sm 132546287 3578749752 [(31,sm 8194159626 254018948516 [(49,s 482249072299 [(39,sm 65857043615 2304996534753 [(28,sm 1454880020107 50920804719871 [(50,s 60966736138311 [(40,s 80211635869595 [(41,s 91385600556275 [(29,s 103607399087102 [(12,s 118492257652919 [(10,l 123795791399592)]),(10,l 107866416210582)]),(12,s 103476857784133 [(10,l 107498612434773)]),(10,l 94683083265399)]),(29,s 89475878562950 [(12,s 101157515156043 [(10,l 104997656782830)]),(10,l 92634601799601)]),(12,s 90007383727465 [(10,l 93034950648857)]),(10,l 82740874732758)]),(29,s 66499075486880 [(12,s 74246322081257 [(10,l 76408282545974)])]),(12,l 67752957591507)]),(40,s 64399568491300 [(41,s 71409810099844 [(29,s 78660533616914 [(12,s 88156764523909 [(10,l 91059105989266)]),(10,l 81091417101344)]),(12,s 79566802497851 [(10,l 81923533771379)]),(10,l 73407512307683)]),(29,s 70238373649878 [(12,s 78188332301259 [(10,l 80462944442299)])]),(12,s 71355897175872 [(10,l 73245543642016)])]),(29,s 54723291644077 [(12,l 60497107734741)]),(12,l 56115027070890)]),(14,s 4378805786634 [(11,l 5965621446131)]),(11,l 2762521378038)]),(28,s 622676608958 [(14,s 727806914580 [(13,s 849771884738 [(11,l 951295530741)]),(11,l 808766608516)]),(13,s 709841253975 [(11,l 787948812462)]),(11,l 687582664489)]),(14,s 542994883535 [(13,s 608112122350 [(11,l 670914461013)])]),(13,l 532931752859)]),(39,s 425004468670 [(42,s 530927527963 [(28,s 706289982327 [(14,s 844687504295 [(11,l 945311719786)]),(11,l 783839091929)]),(14,s 605503926279 [(11,l 667932601623)])]),(28,s 530428213106 [(14,s 604854573711 [(19,s 650683108234 [(43,s 676304166750 [(11,l 749207874255)]),(11,l 719716368972)]),(11,l 667190364296)]),(19,s 565346831050 [(43,s 584588864865 [(11,l 644054772480)]),(11,l 622139649627)])]),(14,s 471489689031 [(19,l 498879119047)]),(19,l 447132629987)]),(42,s 288409348153 [(28,s 333372581736 [(14,s 361315075230 [(13,l 389034951081)]),(13,l 356831595996)]),(14,s 309088941699 [(13,l 329151970932)]),(13,l 305802018225)]),(28,s 288261944151 [(14,s 308919647675 [(13,s 328959992619 [(19,l 342062801293)]),(19,l 320446659750)]),(13,s 305636304715 [(19,l 316915116880)]),(19,l 298273878689)]),(14,s 269924845814 [(13,s 285100869003 [(19,l 294890697462)])]),(13,l 267414728821)]),(20,s 5184362456 [(38,s 5259532059 [(16,s 6140879032 [(7,s 7195667883 [(4,s 8038275013 [(1,s 8488664241 [(3,l 8911478194)]),(3,l 8416412816)]),(1,s 7577374552 [(3,l 7933753265)]),(3,l 7516286508)]),(4,s 6851857092 [(3,l 7141951602)]),(3,l 6388445780)]),(7,s 6136482506 [(4,s 6846715497 [(1,s 7191411547 [(3,l 7511642543)]),(3,l 7136365597)]),(1,s 6430559031 [(3,l 6702550564)]),(3,l 6383687758)]),(4,s 5869129227 [(3,l 6094867122)]),(3,l 5453001777)]),(16,s 5984919190 [(7,s 6928203858 [(4,s 7676524199 [(1,s 8062991658 [(3,l 8422028870)]),(3,l 8001275090)]),(1,s 7260217611 [(3,l 7567296968)]),(3,l 7207299753)]),(4,s 6626360443 [(3,l 6881219866)]),(3,l 6205069474)]),(7,s 5980996002 [(4,s 6621826187 [(1,s 6924483330 [(3,l 7203273519)]),(3,l 6876330243)]),(1,s 6242370326 [(3,l 6482247802)]),(3,l 6200852457)]),(4,s 5741531385 [(3,l 5943837486)]),(3,l 5359711468)]),(24,s 3994691177 [(38,s 3972510953 [(16,s 5319525384 [(7,s 6150356012 [(4,s 6817803248 [(1,l 7139074724)]),(1,l 6427084685)]),(4,l 5897424611)]),(7,s 5316225977 [(4,s 5893615255 [(1,l 6147246219)]),(1,l 5535534296)])]),(16,s 5243664126 [(7,s 6002128443 [(4,s 6607921576 [(1,l 6892289419)]),(1,l 6249729374)]),(4,l 5774258270)]),(7,s 5240652317 [(4,s 5770814877 [(1,l 5999335867)]),(1,l 5440244557)])]),(38,s 3531665779 [(16,s 4082773697 [(7,s 5364888203 [(4,s 5912979136 [(1,s 6153132337 [(9,l 6371404567)]),(9,l 6114267097)]),(1,s 5574244773 [(9,l 5763971724)]),(9,l 5540406943)])]),(7,l 4080542024)]),(16,s 4096697345 [(7,s 5289543224 [(32,s 5302019420 [(4,s 5841005585 [(1,l 6075232222)]),(1,l 5506404558)]),(4,s 5794918994 [(1,s 6012465476 [(9,l 6209078888)]),(9,l 5977346001)]),(1,s 5480905470 [(9,l 5653422020)]),(9,l 5450047080)]),(32,l 4038235748)]),(7,s 4094605308 [(32,l 4036052485)]),(32,l 3495648217)]),(5,s 103195858 [(26,s 162322353 [(2,s 303690525 [(21,s 476026457 [(25,s 554366758 [(44,l 604073331)])]),(25,s 333782581 [(44,l 351181500)])]),(21,l 205557548)]),(2,s 147633701 [(21,s 176375464 [(31,s 185363147 [(25,l 195314716)]),(25,l 185361995)]),(31,s 153878967 [(25,l 160675086)]),(25,l 153878173)]),(21,l 117671850)]),(26,s 60508204 [(2,s 77944499 [(33,l 81742149)])]),(2,l 64086518)]
+private abbrev part223 : Tree := s 4423825 [(17,sm 2019915 50497887 [(0,sm 45585910 1230819571 [(20,s 1325375274 [(22,l 1388353529)]),(22,s 1284948809 [(24,l 1334852986)])]),(2,l 61969597)]),(52,s 7958652 [(15,sm 2083374 52084365 [(0,sm 145839199 3937658381 [(34,s 5486463243 [(16,s 6431434670 [(7,s 7572227205 [(4,s 8482573727 [(1,l 8985685690)]),(1,l 7996106382)]),(4,l 7192440289)]),(7,s 6426612422 [(4,s 7186775058 [(1,l 7567513879)]),(1,l 6749886364)]),(4,l 6133983624)]),(20,s 5858061425 [(16,s 6837689397 [(7,s 8019894444 [(4,s 8954019236 [(1,s 9484260595 [(3,l 9984959101)]),(3,l 9398983827)]),(1,s 8468168845 [(3,l 8888892946)]),(3,l 8396264415)]),(4,s 7618190168 [(3,l 7957004375)]),(3,l 7126560192)]),(7,s 6832569034 [(4,s 7612197571 [(1,s 8014909459 [(3,l 8390800725)]),(3,l 7950467120)]),(1,s 7175806452 [(3,l 7494618372)]),(3,l 7120998228)]),(4,s 6521831511 [(3,l 6784118853)]),(3,l 6082932435)]),(24,s 5105987652 [(16,s 5886925984 [(7,s 6804575894 [(4,s 7533074966 [(1,l 7904883956)]),(1,l 7124572715)]),(4,l 6513182115)]),(7,s 5883130175 [(4,s 6508801375 [(1,l 6800986926)]),(1,l 6135840145)]),(4,l 5651286178)]),(16,s 5163344950 [(7,s 5903027177 [(35,s 5960574960 [(4,s 6598228619 [(1,l 6898683567)]),(1,l 6220128773)]),(4,s 6494376630 [(1,s 6768852796 [(9,l 7019076479)]),(9,l 6724373907)]),(1,s 6142356309 [(9,l 6359851173)]),(9,l 6103626651)]),(35,s 5168024850 [(4,l 5722710254)]),(4,s 5682481375 [(9,l 5868135764)]),(9,l 5325724367)]),(7,s 5160424674 [(35,s 5164910646 [(4,s 5719123195 [(1,l 5957654078)]),(1,l 5371669554)]),(4,s 5679146540 [(1,s 5900326036 [(9,l 6100738852)]),(9,l 5864579531)]),(1,s 5353839921 [(9,l 5528624714)]),(9,l 5322617582)]),(35,l 3867523727)]),(23,s 59469190 [(2,l 74789541)]),(2,l 64191293)]),(6,sm 2020999 50524973 [(0,sm 46144197 1245893321 [(20,l 1342870479),(36,l 1243022302)]),(2,l 62007369)]),(0,l 10970604)]),(15,s 8795518 [(6,sm 2020018 54540500 [(0,sm 45638479 1323515911 [(34,l 1327420298),(20,l 1425319131),(36,l 1326624402),(24,l 1372730968)]),(23,s 62006215 [(2,l 77113813)]),(2,l 66563797)]),(8,s 14645332 [(0,s 28102441 [(2,l 32172250)])]),(0,l 12013916)]),(6,s 8741281 [(0,l 11921664)]),(0,l 5494802)]
+private abbrev part339 : Tree := s 4872124 [(15,s 9571812 [(6,sm 1959424 56823311 [(0,sm 26867065 832879036 [(31,s 1040345439 [(34,l 1027397338),(20,s 1098014402 [(22,l 1135169863)]),(36,l 1026953367)]),(34,l 813483391),(20,l 869436524),(36,l 813205026)]),(26,s 65887485 [(23,s 77102156 [(2,l 99720764)]),(2,l 82758589)]),(23,s 64337333 [(2,l 79207623)]),(2,l 68739004)]),(27,s 15871938 [(8,sm 2018480 54498965 [(18,sm 53977101 1457381738 [(20,s 1591853430 [(22,l 1683578521)]),(22,s 1533892021 [(24,l 1605545112)]),(24,l 1521914648),(45,l 1408937713)]),(0,sm 44865942 1301112316 [(20,s 1399370258 [(22,l 1464682343)]),(22,s 1357390092 [(24,l 1409205931)]),(24,l 1348645397),(45,e)]),(2,l 66506203)]),(18,s 27771986 [(0,s 58108173 [(23,s 65989408 [(2,l 81559253)]),(2,l 70503175)]),(23,s 29585864 [(2,l 33988677)]),(2,l 31769331)]),(0,s 29714181 [(23,s 31646942 [(2,l 36173220)]),(2,l 33820925)])]),(8,s 15870683 [(0,s 29710692 [(26,s 30838985 [(2,l 35533010)]),(2,l 33816696)]),(26,l 15571143)]),(0,s 12955008 [(26,l 12573863)])]),(6,s 9513162 [(27,s 15711319 [(18,s 27355151 [(0,s 56433020 [(2,l 68205194)]),(2,l 31261980)]),(0,s 29269888 [(2,l 33282992)])]),(0,s 12856313 [(26,l 12472848)])]),(27,s 6256617 [(18,s 7292803 [(0,l 9557773)]),(0,l 7976933)]),(0,l 5994105)]
+private abbrev part1 : Tree := sm 123303 2342764 [(30,part2),(51,part223),(17,part339),(15,s 3385600 [(6,s 5336166 [(27,s 6852536 [(8,s 9572380 [(18,s 11942774 [(0,s 19962589 [(2,l 22248622)])]),(0,l 12955965)]),(18,s 7987425 [(0,l 10388992)]),(0,l 8670654)]),(8,s 6852302 [(0,l 8670310)]),(0,l 6515373)]),(27,s 4000798 [(8,s 4889089 [(18,s 5499709 [(0,l 6875418)]),(0,l 6017561)]),(18,s 4400617 [(0,l 5350173)]),(0,l 4815926)]),(8,s 4000711 [(0,l 4815810)]),(0,l 4014235)]),(6,s 3377533 [(27,s 3989538 [(18,s 4386998 [(0,l 5331800)]),(0,l 4801033)]),(0,l 4003883)]),(27,s 2655006 [(18,s 2844567 [(0,l 3383675)]),(0,l 3142224)]),(0,l 2749788)]
+private abbrev part446 : Tree := s 273828 [(46,sm 55852 1061203 [(30,s 2043821 [(37,sm 260470 5469879 [(17,sm 25412873 686147590 [(33,s 1104345977 [(47,s 1195420188 [(22,l 1246416096)]),(22,l 1147726550)])]),(15,s 11905624 [(6,sm 25429202 737446878 [(33,s 1187376548 [(47,l 1285407872)])]),(8,s 27602165 [(0,s 57419984 [(5,s 108764849 [(2,s 149572358 [(21,s 174692184 [(25,l 182317120)]),(25,l 155127238)]),(21,l 122451889)]),(2,s 69556954 [(33,l 71963043)])]),(5,s 36498135 [(2,s 42622542 [(21,l 44575021)]),(21,l 38030243)]),(2,l 31562514)]),(0,s 19880350 [(5,s 23764521 [(23,s 24984884 [(2,l 28147807)]),(2,l 26702641)]),(23,s 20727284 [(2,l 23138655)]),(2,l 22153076)]),(5,l 13581823)]),(6,s 11815021 [(0,s 19680482 [(5,s 23479484 [(2,l 26366190)]),(2,l 21921009)]),(5,l 13464038)]),(0,s 6832884 [(5,l 7353752)]),(5,l 5832058)]),(17,s 3552107 [(15,s 5473232 [(6,s 10092884 [(8,s 15684213 [(0,s 26435047 [(5,s 32675777 [(2,s 36820798 [(21,l 38012606)])]),(2,l 29437242)]),(5,s 20902787 [(2,l 23179314)])]),(0,s 13169733 [(5,l 14768802)]),(5,l 11080415)]),(8,s 6917523 [(0,s 8596324 [(5,l 9302463)]),(5,l 7406112)]),(0,s 6594127 [(5,l 7001834)]),(5,l 5774652)]),(6,s 5455538 [(0,s 6570355 [(5,l 6975037)]),(5,l 5754959)]),(0,l 4165348)]),(15,s 2748719 [(6,s 3861000 [(8,s 4527893 [(0,s 5348441 [(5,l 5613562)]),(5,l 4732239)]),(0,s 4498594 [(5,l 4684690)])]),(8,s 3102297 [(0,l 3601926)]),(0,l 3166800)]),(6,s 2743861 [(0,l 3160868)])]),(37,s 1656699 [(17,s 2738384 [(15,s 3992074 [(6,s 6461811 [(8,s 8575715 [(0,l 11056168)]),(0,l 7951112)]),(8,s 4783951 [(0,l 5767533)]),(0,l 4727431)]),(6,s 3981836 [(0,l 4714225)]),(0,l 3196385)]),(15,s 2196363 [(6,s 2999191 [(8,s 3425136 [(0,l 4005171)]),(0,l 3474343)]),(8,s 2439708 [(0,l 2827478)]),(0,l 2530773)]),(6,s 2192966 [(0,l 2526655)])]),(17,s 1488896 [(15,s 1885698 [(6,s 2426111 [(8,s 2673544 [(0,l 3041310)]),(0,l 2746295)]),(8,l 2045643)]),(6,l 1883410)]),(15,s 1312754 [(6,s 1630698 [(8,l 1748954)]),(8,l 1395976)]),(6,l 1311540)]),(30,s 340038 [(17,l 396837)]),(17,l 320184)]
+private abbrev total : Tree := sm 7681 130588 [(48,part1),(53,part446),(46,s 216007 [(30,s 267332 [(37,s 293948 [(17,l 345180)]),(17,l 312160)]),(37,l 235242)])]
+
+private theorem v_part2 : V 14 [131071,8191,607,19,5,3] [131071,8191,607] 131072 part2 = true := by decide +kernel
+private theorem v_part223 : V 14 [262111,8191,607,19,5,3] [262111,607] 262112 part223 = true := by decide +kernel
+private theorem v_part339 : V 14 [263167,8191,607,19,5,3] [263167,8191,607] 263168 part339 = true := by decide +kernel
+private theorem v_part1 : V 15 [8191,607,19,5,3] [8191,607] 8192 part1 = true := vb ⟨v_part2,⟨v_part223,⟨v_part339,⟨(by decide +kernel),⟨(by decide +kernel),⟨(by decide +kernel),(by decide +kernel)⟩⟩⟩⟩⟩⟩
+private theorem v_part446 : V 15 [16447,607,19,5,3] [16447,607] 16448 part446 = true := by decide +kernel
+private theorem certified : V 16 [607,19,5,3] [607] 608 total = true := vb ⟨v_part1,⟨v_part446,(by decide +kernel)⟩⟩
 
 theorem reject {Y : Finset ℕ} (model : Model Y need target)
     (state : Known Y {607,19,5,3} {607}) (after : ∀p∈Y\{607,19,5,3},608≤p) : False := by
@@ -6355,10 +2739,9 @@ theorem reject {Y : Finset ℕ} (model : Model Y need target)
   have ub : target≤ceilMass := by decide +kernel
   have outer : Model Y floorMass ceilMass :=
     ⟨model.rules,model.odd,lb.trans model.low,fun S hs => (model.high S hs).trans_le ub⟩
-  apply sound outer 16 [607,19,5,3] [607] 608 total _ _ certified
+  apply sound outer W1 W2 fb ps 16 [607,19,5,3] [607] 608 total _ _ certified
   · simpa using state
   · simpa using after
-
 end OMA.Weight257Check577
 
 end
@@ -6376,8 +2759,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts)
 open OMA.Weight257Window (Model Known mass)
 
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 900000 in
 private theorem factor_ratio {Y : Finset ℕ} {T K : ℕ} (pr : ∀p∈Y,p.Prime)
     (tp : 0<T) (eqn : (T+1)*(∏p∈Y,(p+1))=K*(∏p∈Y,p)) :
     mass Y * (((T:ℚ)+1)/(T:ℚ)) = (K:ℚ)/(T:ℚ) := by
@@ -6396,8 +2777,6 @@ private theorem factor_ratio {Y : Finset ℕ} {T K : ℕ} (pr : ∀p∈Y,p.Prime
   field_simp [pos.ne',nz]
   linarith
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 900000 in
 private theorem window64 {Y : Finset ℕ} {T i k : ℕ} {g : ℚ}
     (pr : ∀p∈Y,p.Prime) (odd : ∀p∈Y,p≠2) (off : 257∉Y)
     (three : ∀p∈Y,¬3∣p+1 ∨ p=5)
@@ -6430,7 +2809,7 @@ private theorem window64 {Y : Finset ℕ} {T i k : ℕ} {g : ℚ}
     intro c hc hd
     rcases hc.dvd_mul.mp hd with h|h
     · simp [(Nat.prime_dvd_prime_iff_eq hc (by decide : Nat.Prime 2)).mp (hc.dvd_of_dvd_pow h)]
-    · simp [(Nat.prime_dvd_prime_iff_eq hc (by decide : Nat.Prime 257)).mp (hc.dvd_of_dvd_pow h)]
+    · simp [(Nat.prime_dvd_prime_iff_eq hc (by norm_num : Nat.Prime 257)).mp (hc.dvd_of_dvd_pow h)]
   have eq2 : (2^0+1)*(T+1)*(∏p∈Y,(p+1))=2^(0+1)*(2^i*257^k)*(∏p∈Y,p) := by
     calc _ = 2*((T+1)*(∏p∈Y,(p+1))) := by ring
          _ = _ := by rw [eqn]; ring
@@ -6442,8 +2821,6 @@ private theorem window64 {Y : Finset ℕ} {T i k : ℕ} {g : ℚ}
     fun {p} hp h3 => (three p hp).resolve_left (by simpa using h3),
     fun S hS => (high S hS).trans_le g2⟩,odd,low,high⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 900000 in
 private theorem odd_scale {e j d : ℕ} (je : j≤e) :
     (↑(2^(d+1)*257^(e-j) : ℕ):ℚ)/(↑(257^e : ℕ):ℚ)=(2:ℚ)^(d+1)/257^j := by
   push_cast
@@ -6451,8 +2828,6 @@ private theorem odd_scale {e j d : ℕ} (je : j≤e) :
   rw [den]
   field_simp
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 900000 in
 private theorem disjoint_core {V : Finset ℕ} (big : ∀p∈V,607≤p) (off : 607∉V) :
     Disjoint V ({607,19,5,3}:Finset ℕ) := by
   apply disjoint_left.mpr
@@ -6462,8 +2837,6 @@ private theorem disjoint_core {V : Finset ℕ} (big : ∀p∈V,607≤p) (off : 6
   rcases hc with rfl|rfl|rfl|rfl <;> first | exact off hv | omega
 
 /- Restoring the four rows multiplies the stripped balance by 285. -/
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 900000 in
 theorem companion {e : ℕ} {V : Finset ℕ} (big : ∀p∈V,607≤p) (off : 607∉V)
     (bal : (257^e+1)*2^(23-13)*(∏r∈V,(r+1))=
       2^((257^577:ℕ).log2+1)*257^(e-577)*(4196191/(223*31))*(∏r∈V,r)) :
@@ -6480,8 +2853,6 @@ theorem companion {e : ℕ} {V : Finset ℕ} (big : ∀p∈V,607≤p) (off : 607
        _ = _ := (congrArg (fun n : ℕ => n*285) bal).trans (by ring)
 
 /- All constituents of the 577 finite search, with no dyadic source assumption. -/
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 900000 in
 theorem bridge {e : ℕ} {V : Finset ℕ} (je : 577≤e) (off : 607∉V)
     (pr : ∀p∈V,607≤p ∧ p.Prime ∧ ¬3∣p+1)
     (bal : (257^e+1)*2^(23-13)*(∏r∈V,(r+1))=
@@ -6531,8 +2902,6 @@ theorem bridge {e : ℕ} {V : Finset ℕ} (je : 577≤e) (off : 607∉V)
   omega
 
 /- The literal fixed-index and companion-record hypotheses of the 607 branch. -/
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 900000 in
 theorem original {j e : ℕ} {w : ℕ×ℕ} {U V : Finset ℕ}
     (j577 : j=577) (record : w=(13,223*31)) (je : j≤e) (no607 : 607∉U∪V)
     (pr : ∀p∈U∪V,607≤p ∧ p.Prime ∧ ¬3∣p+1 ∧ ¬5∣p+1 ∧ ¬7∣p+1)

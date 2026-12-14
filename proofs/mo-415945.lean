@@ -1,18 +1,15 @@
 import OMAStatements.S_mo_415945
-import Mathlib
 
-open NumberField
+-- A complex place of `L` lies over the real place of `ℚ`, so it is ramified; then its
+-- stabilizer has order 2 and the Galois group has even order.
 
+open NumberField NumberField.InfinitePlace in
 theorem OMA.solution : type_of% @OMA.S_mo_415945.main := by
   intro L _ _ _ hodd
-  refine ⟨fun v => ?_⟩
-  rw [InfinitePlace.isReal_iff]
-  set φ := v.embedding
-  obtain ⟨σ, hσ⟩ := ComplexEmbedding.exists_comp_symm_eq_of_comp_eq (k := ℚ) φ (ComplexEmbedding.conjugate φ) (by ext; simp)
-  have hc : ComplexEmbedding.IsConj (k := ℚ) φ σ.symm := hσ.symm
-  by_contra hr
-  have hne : σ.symm ≠ 1 := (ComplexEmbedding.isConj_ne_one_iff hc).mpr hr
-  have h2 := ComplexEmbedding.orderOf_isConj_two_of_ne_one hc hne
-  have hd : orderOf σ.symm ∣ Nat.card (L ≃ₐ[ℚ] L) := orderOf_dvd_natCard _
-  rw [h2] at hd
-  exact (Nat.not_even_iff_odd.mpr hodd) (even_iff_two_dvd.mpr hd)
+  refine ⟨fun w => ?_⟩
+  by_contra h
+  have hc : IsComplex w := not_isReal_iff_isComplex.1 h
+  have hr : ¬ IsUnramified ℚ w :=
+    not_isUnramified_iff.2 ⟨hc, IsTotallyReal.isReal _⟩
+  have he := even_nat_card_aut_of_not_isUnramified hr
+  exact (Nat.not_even_iff_odd.2 hodd) he

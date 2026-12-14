@@ -1,61 +1,39 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R1_H2_R1_H1_R1_H2_R3
 
-/-!
-# Scratch proofs for Erdos101.R1.H1.R1.H2.R1.H1.{R2, R3} H1 and H2
--/
+-- Step Erdos101.erdos_101.R1.H1.R1.H2.R1.H1.R3.H1: hypothesis H1 of reduction Erdos101.erdos_101.R1.H1.R1.H2.R1.H1.R3
+-- Credit: @gitcommit90
+-- H1 := ∀ τ : ℝ, 0 < τ →     ∀ S T : Finset ℝ², T ⊆ S →     ∀ F : MvPolynomial (Fin 2) ℝ,       τ * S.card ≤ T.card →       (∀ p ∈ T, ∃ A : Finset (AffineSubspace ℝ ℝ²), τ * S.card ≤ A.card ∧         ∀ L ∈ A, p ∈ L ∧ L ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧           2 ≤ (S.filter (fun x => x ∈ L ∧ eval (fun i => x i) F = 0)).card) →       ∃ I : Finset (ℝ² × AffineSubspace ℝ ℝ²),         τ ^ 2 * (S.card : ℝ) ^ 2 ≤ I.card ∧         ∀ e ∈ I, e.1 ∈ T ∧ e.1 ∈ e.2 ∧ e.2 ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧           2 ≤ (S.filter (fun x => x ∈ e.2 ∧ eval (fun i => x i) F = 0)).card
 
-namespace ScratchR1H1R1H2R1H1
-
-open EuclideanGeometry MvPolynomial
-open scoped Classical
-
-theorem r3_h1 :
-    ∀ τ : ℝ, 0 < τ →
-      ∀ S T : Finset ℝ², T ⊆ S →
-      ∀ F : MvPolynomial (Fin 2) ℝ,
-        τ * S.card ≤ T.card →
-        (∀ p ∈ T, ∃ A : Finset (AffineSubspace ℝ ℝ²), τ * S.card ≤ A.card ∧
-          ∀ L ∈ A, p ∈ L ∧ L ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-            2 ≤ (S.filter (fun x => x ∈ L ∧ eval (fun i => x i) F = 0)).card) →
-        ∃ I : Finset (ℝ² × AffineSubspace ℝ ℝ²),
-          τ ^ 2 * (S.card : ℝ) ^ 2 ≤ I.card ∧
-          ∀ e ∈ I, e.1 ∈ T ∧ e.1 ∈ e.2 ∧ e.2 ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-            2 ≤ (S.filter (fun x => x ∈ e.2 ∧ eval (fun i => x i) F = 0)).card := by
-  intro τ hτ S T _ F hT hrich
-  let fib : ℝ² → Finset (ℝ² × AffineSubspace ℝ ℝ²) := fun p =>
-    if hp : p ∈ T then (Classical.choose (hrich p hp)).image (fun L => (p, L)) else ∅
-  let I := T.biUnion fib
-  have hdisj : (T : Set ℝ²).PairwiseDisjoint fib := by
-    intro p1 hp1 p2 hp2 hne
-    change Disjoint (fib p1) (fib p2)
-    rw [Finset.disjoint_left]
-    intro e he1 he2
-    simp only [fib, dif_pos (Finset.mem_coe.mp hp1), dif_pos (Finset.mem_coe.mp hp2), Finset.mem_image] at he1 he2
-    obtain ⟨_, _, rfl⟩ := he1
-    obtain ⟨_, _, hEq⟩ := he2
-    exact hne (Prod.mk.inj hEq).1.symm
-  have hcard : I.card = ∑ p ∈ T, (fib p).card := Finset.card_biUnion hdisj
-  have hsum : τ ^ 2 * (S.card : ℝ) ^ 2 ≤ (I.card : ℝ) := by
-    have h1 : ∑ p ∈ T, τ * (S.card : ℝ) ≤ ∑ p ∈ T, ((fib p).card : ℝ) := by
-      refine Finset.sum_le_sum fun p hp => ?_
-      simp only [fib, dif_pos hp]
-      rw [Finset.card_image_of_injective _ (fun a b h => (Prod.mk.inj h).2)]
-      exact (Classical.choose_spec (hrich p hp)).1
-    have h2 : ∑ p ∈ T, τ * (S.card : ℝ) = (T.card : ℝ) * (τ * (S.card : ℝ)) := by
-      simp [Finset.sum_const, nsmul_eq_mul]
-    have h3 : (I.card : ℝ) = ∑ p ∈ T, ((fib p).card : ℝ) := by exact_mod_cast hcard
-    have hS0 : 0 ≤ (S.card : ℝ) := Nat.cast_nonneg _
-    have hmul : (τ * (S.card : ℝ)) * (τ * (S.card : ℝ)) ≤ (T.card : ℝ) * (τ * (S.card : ℝ)) :=
-      mul_le_mul_of_nonneg_right hT (mul_nonneg hτ.le hS0)
-    linarith [show (τ * (S.card : ℝ)) * (τ * (S.card : ℝ)) = τ ^ 2 * (S.card : ℝ) ^ 2 by ring]
-  refine ⟨I, hsum, ?_⟩
-  intro e he
-  obtain ⟨p, hp, hefib⟩ := Finset.mem_biUnion.mp he
-  simp only [fib, dif_pos hp, Finset.mem_image] at hefib
-  obtain ⟨L, hLA, rfl⟩ := hefib
-  have hspec := (Classical.choose_spec (hrich p hp)).2 L hLA
-  exact ⟨hp, hspec.1, hspec.2.1, hspec.2.2⟩
-
-end ScratchR1H1R1H2R1H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H2_R1_H1_R1_H2_R3.H1 := ScratchR1H1R1H2R1H1.r3_h1
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R1_H2_R1_H1_R1_H2_R3.H1 := by
+  classical
+  intro τ hτ S T hTS F hT h
+  choose A hA using h
+  refine ⟨T.attach.biUnion (fun p => (A p.1 p.2).image (fun L => (p.1, L))), ?_, ?_⟩
+  · have hcard : (T.attach.biUnion (fun p => (A p.1 p.2).image (fun L => (p.1, L)))).card =
+        ∑ p ∈ T.attach, (A p.1 p.2).card := by
+      rw [Finset.card_biUnion]
+      · exact Finset.sum_congr rfl (fun p _ =>
+          Finset.card_image_of_injective _ (fun a b hab => (Prod.mk.inj hab).2))
+      · intro p _ q _ hpq
+        refine Finset.disjoint_left.mpr ?_
+        intro e he he'
+        rw [Finset.mem_image] at he he'
+        obtain ⟨L, _, rfl⟩ := he
+        obtain ⟨L', _, h'⟩ := he'
+        exact hpq (Subtype.ext (Prod.mk.inj h').1.symm)
+    rw [hcard]
+    push_cast
+    have hsum : (T.card : ℝ) * (τ * S.card) ≤ ∑ p ∈ T.attach, ((A p.1 p.2).card : ℝ) := by
+      have h1 := Finset.card_nsmul_le_sum T.attach (fun p => ((A p.1 p.2).card : ℝ))
+        (τ * S.card) (fun p _ => (hA p.1 p.2).1)
+      simpa using h1
+    have h0 : 0 ≤ τ * (S.card : ℝ) := by positivity
+    nlinarith [mul_le_mul_of_nonneg_right hT h0]
+  · intro e he
+    rw [Finset.mem_biUnion] at he
+    obtain ⟨p, _, he⟩ := he
+    rw [Finset.mem_image] at he
+    obtain ⟨L, hL, rfl⟩ := he
+    obtain ⟨_, h2⟩ := hA p.1 p.2
+    obtain ⟨h3, h4, h5⟩ := h2 L hL
+    exact ⟨p.2, h3, h4, h5⟩

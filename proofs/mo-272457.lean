@@ -1,437 +1,408 @@
 import OMAStatements.S_mo_272457
 
+open OMA.S_mo_272457
 open scoped BigOperators
 
-namespace OMA.S_mo_272457.Aux
+lemma mo272457_interp
+    (L : (ℝ → ℝ) →ₗ[ℝ] ℝ)
+    (hc : L (fun _ => 1) = 0) (hi : L (fun x => x) = 0)
+    (hh : ∀ t, 0 ≤ L (fun x => max (x - t) 0))
+    (f : ℝ → ℝ) (hf : ConvexOn ℝ (Set.Ici 0) f)
+    (b : ℝ) (hb : 0 < b) (s : Finset ℝ) :
+    (∀ x ∈ s, b < x) →
+    ∃ (g : ℝ → ℝ) (m d : ℝ),
+      0 ≤ L g ∧ 0 < m ∧ (m = b ∨ m ∈ s) ∧ (∀ x ∈ s, x ≤ m) ∧
+      g 0 = f 0 ∧ g b = f b ∧ (∀ x ∈ s, g x = f x) ∧
+      (∀ x, m ≤ x → g x = f m + d * (x - m)) ∧
+      (∀ x, m < x → d ≤ (f x - f m) / (x - m)) := by
+  classical
+  induction s using Finset.induction_on_max with
+  | empty =>
+    intro _
+    let d := (f b - f 0) / b
+    let g : ℝ → ℝ := fun x => f 0 + d * x
+    have hg : L g = 0 := by
+      have h : g = f 0 • (fun _ : ℝ => (1 : ℝ)) + d • (fun x : ℝ => x) := by
+        funext x
+        simp [g]
+      rw [h, map_add, map_smul, map_smul, hc, hi]
+      simp
+    have hdb : d * b = f b - f 0 := div_mul_cancel₀ _ hb.ne'
+    refine ⟨g, b, d, hg.ge, hb, Or.inl rfl, by simp, by simp [g], ?_, by simp, ?_, ?_⟩
+    · dsimp [g]
+      linarith
+    · intro x _
+      dsimp [g]
+      linarith
+    · intro x hx
+      simpa only [d, sub_zero] using (hf.secant_mono_aux2 (show (0 : ℝ) ∈ Set.Ici 0 by simp)
+        (show x ∈ Set.Ici 0 from (hb.trans hx).le) hb hx).trans
+        (hf.secant_mono_aux3 (show (0 : ℝ) ∈ Set.Ici 0 by simp)
+        (show x ∈ Set.Ici 0 from (hb.trans hx).le) hb hx)
+  | insert y s hy ih =>
+    intro hs
+    have hby := hs y (Finset.mem_insert_self _ _)
+    obtain ⟨g, m, d, hL, hm, hms, hmax, hg0, hgb, hgs, htail, hd⟩ :=
+      ih (fun x hx => hs x (Finset.mem_insert_of_mem hx))
+    have hmy : m < y := hms.elim (fun h => h ▸ hby) (hy m)
+    have hbm : b ≤ m := hms.elim (fun h => h.ge) (fun h => (hs m (Finset.mem_insert_of_mem h)).le)
+    let e := (f y - f m) / (y - m)
+    have he : 0 ≤ e - d := sub_nonneg.mpr (hd y hmy)
+    have hem : e * (y - m) = f y - f m := div_mul_cancel₀ _ (sub_ne_zero.mpr hmy.ne')
+    let k : ℝ → ℝ := g + (e - d) • (fun x => max (x - m) 0)
+    have hk : ∀ x, x ≤ m → k x = g x := by
+      intro x hx
+      change g x + (e - d) * max (x - m) 0 = g x
+      simp [max_eq_right (sub_nonpos.mpr hx)]
+    have hky : ∀ x, m ≤ x → k x = f y + e * (x - y) := by
+      intro x hx
+      change g x + (e - d) * max (x - m) 0 = _
+      rw [htail x hx, max_eq_left (sub_nonneg.mpr hx)]
+      nlinarith only [hem]
+    refine ⟨k, y, e, ?_, hb.trans hby, Or.inr (Finset.mem_insert_self _ _), ?_,
+      (hk 0 hm.le).trans hg0, (hk b hbm).trans hgb, ?_,
+      fun x hx => hky x (hmy.le.trans hx), ?_⟩
+    · change 0 ≤ L (g + (e - d) • (fun x => max (x - m) 0))
+      rw [map_add, map_smul]
+      exact add_nonneg hL (mul_nonneg he (hh m))
+    · intro x hx
+      rcases Finset.mem_insert.mp hx with rfl | hx
+      · exact le_rfl
+      · exact (hy x hx).le
+    · intro x hx
+      rcases Finset.mem_insert.mp hx with rfl | hx
+      · simpa using hky x hmy.le
+      · exact (hk x (hmax x hx)).trans (hgs x hx)
+    · intro x hx
+      have h₁ := hf.secant_mono_aux2 hm.le (hb.trans (hby.trans hx)).le hmy hx
+      exact h₁.trans (hf.secant_mono_aux3 hm.le (hb.trans (hby.trans hx)).le hmy hx)
 
-open OMA.S_mo_272457
+lemma mo272457_mix {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (K : ι → κ → ℝ) (u v : ι → ℝ) (a : ℝ)
+    (hK : ∀ i z, 0 ≤ K i z) (hu : ∀ i, 0 ≤ u i) (hv : ∀ i, 0 ≤ v i)
+    (ha : ∀ i j, a ≤ ∑ z, min (K i z) (K j z)) :
+    a * min (∑ i, u i) (∑ i, v i) ≤
+      ∑ z, min (∑ i, u i * K i z) (∑ i, v i * K i z) := by
+  let U := ∑ i, u i
+  let V := ∑ i, v i
+  let P := fun z => ∑ i, u i * K i z
+  let N := fun z => ∑ i, v i * K i z
+  have hU : 0 ≤ U := Finset.sum_nonneg fun i _ => hu i
+  have hV : 0 ≤ V := Finset.sum_nonneg fun i _ => hv i
+  have hP (z) : 0 ≤ P z := Finset.sum_nonneg fun i _ => mul_nonneg (hu i) (hK i z)
+  have hN (z) : 0 ≤ N z := Finset.sum_nonneg fun i _ => mul_nonneg (hv i) (hK i z)
+  change a * min U V ≤ ∑ z, min (P z) (N z)
+  by_cases h : 0 < max U V
+  · have hprod : max U V * min U V = U * V := by
+      rcases le_total U V with huv | hvu
+      · rw [max_eq_right huv, min_eq_left huv, mul_comm]
+      · rw [max_eq_left hvu, min_eq_right hvu]
+    apply (mul_le_mul_iff_left₀ h).mp
+    calc
+      a * min U V * max U V = a * (U * V) := by
+        rw [mul_assoc, mul_comm (min U V), hprod]
+      _ = ∑ i, ∑ j, (u i * v j) * a := by
+        simp only [← Finset.sum_mul, ← Finset.mul_sum, U, V]
+        ring
+      _ ≤ ∑ i, ∑ j, ∑ z, (u i * v j) * min (K i z) (K j z) := by
+        apply Finset.sum_le_sum
+        intro i _
+        apply Finset.sum_le_sum
+        intro j _
+        rw [← Finset.mul_sum]
+        exact mul_le_mul_of_nonneg_left (ha i j) (mul_nonneg (hu i) (hv j))
+      _ = ∑ z, ∑ i, ∑ j, (u i * v j) * min (K i z) (K j z) := by
+        calc
+          _ = ∑ i, ∑ z, ∑ j, (u i * v j) * min (K i z) (K j z) :=
+            Finset.sum_congr rfl fun i _ => Finset.sum_comm
+          _ = _ := Finset.sum_comm
+      _ ≤ ∑ z, min (P z) (N z) * max U V := by
+        apply Finset.sum_le_sum
+        intro z _
+        rw [min_mul_of_nonneg _ _ h.le]
+        apply le_min
+        · calc
+            _ ≤ ∑ i, ∑ j, (u i * v j) * K i z := by
+              exact Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ =>
+                mul_le_mul_of_nonneg_left (min_le_left _ _) (mul_nonneg (hu i) (hv j))
+            _ = P z * V := by
+              dsimp only [P, V]
+              rw [Finset.sum_mul]
+              simp only [Finset.mul_sum]
+              exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
+            _ ≤ P z * max U V := mul_le_mul_of_nonneg_left (le_max_right _ _) (hP z)
+        · calc
+            _ ≤ ∑ i, ∑ j, (u i * v j) * K j z := by
+              exact Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ =>
+                mul_le_mul_of_nonneg_left (min_le_right _ _) (mul_nonneg (hu i) (hv j))
+            _ = N z * U := by
+              rw [Finset.sum_comm]
+              dsimp only [N, U]
+              rw [Finset.sum_mul]
+              simp only [Finset.mul_sum]
+              exact Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => by ring
+            _ ≤ N z * max U V := mul_le_mul_of_nonneg_left (le_max_left _ _) (hN z)
+      _ = (∑ z, min (P z) (N z)) * max U V := by rw [Finset.sum_mul]
+  · have hz : min U V = 0 := le_antisymm
+          ((min_le_left _ _).trans ((le_max_left _ _).trans (le_of_not_gt h)))
+          (le_min hU hV)
+    rw [hz, mul_zero]
+    exact Finset.sum_nonneg fun z _ => le_min (hP z) (hN z)
 
-lemma pair_bound {G : Type*} [Fintype G] [AddCommGroup G] (r : G → ℝ) (hr : IsPMF r)
-    (a : ℝ) (ha : ∀ g, a ≤ overlap r g) (x y : G) :
-    ∑ z, max (r (z - x) - r (z - y)) 0 ≤ 1 - a := by
-  have h1 : ∀ z, max (r (z - x) - r (z - y)) 0 = r (z - x) - min (r (z - x)) (r (z - y)) := by
-    intro z
-    rcases le_total (r (z - x)) (r (z - y)) with h | h
-    · rw [min_eq_left h, max_eq_right (by linarith)]; ring
-    · rw [min_eq_right h, max_eq_left (by linarith)]
-  simp only [h1, Finset.sum_sub_distrib]
-  have h2 : ∑ z, r (z - x) = 1 := by
-    rw [← hr.2]
-    exact Fintype.sum_equiv (Equiv.subRight x) _ _ (fun z => rfl)
-  have h3 : ∑ z, min (r (z - x)) (r (z - y)) = overlap r (x - y) := by
-    unfold overlap
-    refine (Fintype.sum_equiv (Equiv.subRight x) _ _ (fun z => ?_))
-    simp only [Equiv.subRight_apply]
-    congr 2
-    abel
-  rw [h2, h3]
-  linarith [ha (x - y)]
-
-lemma pos_contract {G : Type*} [Fintype G] [AddCommGroup G] (r : G → ℝ) (hr : IsPMF r)
-    (a : ℝ) (ha : ∀ g, a ≤ overlap r g) (s : G → ℝ) (hs : ∑ x, s x ≤ 0) :
-    ∑ z, max (∑ x, s x * r (z - x)) 0 ≤ (1 - a) * ∑ x, max (s x) 0 := by
-  set sp : G → ℝ := fun x => max (s x) 0 with hsp
-  set sm : G → ℝ := fun x => max (-s x) 0 with hsm
-  have hs_eq : ∀ x, s x = sp x - sm x := by
-    intro x; simp only [hsp, hsm]
-    rcases le_total (s x) 0 with h | h
-    · rw [max_eq_right h, max_eq_left (by linarith)]; ring
-    · rw [max_eq_left h, max_eq_right (by linarith)]; ring
-  have sp0 : ∀ x, 0 ≤ sp x := fun x => le_max_right _ _
-  have sm0 : ∀ x, 0 ≤ sm x := fun x => le_max_right _ _
-  set mp := ∑ x, sp x with hmp
-  set mm := ∑ x, sm x with hmm
-  have hmpm : mp ≤ mm := by
-    have : ∑ x, s x = mp - mm := by
-      rw [hmp, hmm, ← Finset.sum_sub_distrib]; exact Finset.sum_congr rfl (fun x _ => hs_eq x)
-    linarith
-  have mm0 : 0 ≤ mm := Finset.sum_nonneg (fun x _ => sm0 x)
-  -- pointwise bound
-  have hpt : ∀ z, mm * max (∑ x, s x * r (z - x)) 0 ≤
-      ∑ x, ∑ y, sp x * sm y * max (r (z - x) - r (z - y)) 0 := by
-    intro z
-    have e1 : ∑ x, ∑ y, sp x * sm y * (r (z - x) - r (z - y)) =
-        mm * ∑ x, sp x * r (z - x) - mp * ∑ y, sm y * r (z - y) := by
-      have ea : ∑ x, ∑ y, sp x * sm y * r (z - x) = mm * ∑ x, sp x * r (z - x) := by
-        rw [Finset.mul_sum]; refine Finset.sum_congr rfl (fun x _ => ?_)
-        rw [hmm, Finset.sum_mul]; refine Finset.sum_congr rfl (fun y _ => ?_); ring
-      have eb : ∑ x, ∑ y, sp x * sm y * r (z - y) = mp * ∑ y, sm y * r (z - y) := by
-        rw [Finset.mul_sum, Finset.sum_comm]; refine Finset.sum_congr rfl (fun y _ => ?_)
-        rw [hmp, Finset.sum_mul]; refine Finset.sum_congr rfl (fun x _ => ?_); ring
-      rw [← ea, ← eb, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl (fun x _ => ?_)
-      rw [← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl (fun y _ => ?_); ring
-    have e2 : ∑ x, s x * r (z - x) = ∑ x, sp x * r (z - x) - ∑ y, sm y * r (z - y) := by
-      rw [← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl (fun x _ => ?_); rw [hs_eq x]; ring
-    have hsmr : 0 ≤ ∑ y, sm y * r (z - y) :=
-      Finset.sum_nonneg (fun y _ => mul_nonneg (sm0 y) (hr.1 _))
-    have hle : ∑ x, ∑ y, sp x * sm y * (r (z - x) - r (z - y)) ≤
-        ∑ x, ∑ y, sp x * sm y * max (r (z - x) - r (z - y)) 0 := by
-      refine Finset.sum_le_sum (fun x _ => Finset.sum_le_sum (fun y _ => ?_))
-      exact mul_le_mul_of_nonneg_left (le_max_left _ _) (mul_nonneg (sp0 x) (sm0 y))
-    have hnn : 0 ≤ ∑ x, ∑ y, sp x * sm y * max (r (z - x) - r (z - y)) 0 :=
-      Finset.sum_nonneg (fun x _ => Finset.sum_nonneg (fun y _ =>
-        mul_nonneg (mul_nonneg (sp0 x) (sm0 y)) (le_max_right _ _)))
-    rw [mul_max_of_nonneg _ _ mm0, mul_zero]
-    refine max_le ?_ hnn
-    rw [e2]
-    nlinarith [e1, hle, mul_le_mul_of_nonneg_right hmpm hsmr]
-  have htot : mm * ∑ z, max (∑ x, s x * r (z - x)) 0 ≤ mm * ((1 - a) * mp) := by
-    rw [Finset.mul_sum]
-    calc ∑ z, mm * max (∑ x, s x * r (z - x)) 0
-        ≤ ∑ z, ∑ x, ∑ y, sp x * sm y * max (r (z - x) - r (z - y)) 0 :=
-          Finset.sum_le_sum (fun z _ => hpt z)
-      _ = ∑ x, ∑ y, sp x * sm y * ∑ z, max (r (z - x) - r (z - y)) 0 := by
-          rw [Finset.sum_comm]; refine Finset.sum_congr rfl (fun x _ => ?_)
-          rw [Finset.sum_comm]; refine Finset.sum_congr rfl (fun y _ => ?_)
-          rw [Finset.mul_sum]
-      _ ≤ ∑ x, ∑ y, sp x * sm y * (1 - a) := by
-          refine Finset.sum_le_sum (fun x _ => Finset.sum_le_sum (fun y _ => ?_))
-          exact mul_le_mul_of_nonneg_left (pair_bound r hr a ha x y)
-            (mul_nonneg (sp0 x) (sm0 y))
-      _ = mm * ((1 - a) * mp) := by
-          rw [hmp, hmm, Finset.mul_sum, Finset.mul_sum]
-          refine Finset.sum_congr rfl (fun x _ => ?_)
-          rw [Finset.sum_mul]
-          refine Finset.sum_congr rfl (fun y _ => ?_); ring
-  rcases lt_or_eq_of_le mm0 with hpos | hzero
-  · exact le_of_mul_le_mul_left htot hpos
-  · have hsm0 : ∀ x, sm x = 0 := by
-      intro x
-      exact (Finset.sum_eq_zero_iff_of_nonneg (fun x _ => sm0 x)).1 hzero.symm x
-        (Finset.mem_univ _)
-    have hmp0 : mp = 0 := le_antisymm (by linarith) (Finset.sum_nonneg (fun x _ => sp0 x))
-    have hsp0 : ∀ x, sp x = 0 := by
-      intro x
-      have := hmp0
-      exact (Finset.sum_eq_zero_iff_of_nonneg (fun x _ => sp0 x)).1 this x (Finset.mem_univ _)
-    have : ∀ x, s x = 0 := fun x => by rw [hs_eq x, hsm0 x, hsp0 x]; ring
-    rw [hmp0]
-    simp [this]
-
-lemma ii1 (p q N : ℝ) (hN : 1 ≤ N) :
-    IntervalIntegrable (fun γ : ℝ => max (p - γ * q) 0 / γ) MeasureTheory.volume 1 N := by
-  apply ContinuousOn.intervalIntegrable
-  apply ContinuousOn.div (by fun_prop) continuousOn_id
-  intro x hx
-  rw [Set.uIcc_of_le hN] at hx
-  simp only [id]; linarith [hx.1]
-
-lemma ii2 (p q : ℝ) (hp : 0 ≤ p) (hq : 0 ≤ q) :
-    IntervalIntegrable (fun γ : ℝ => max (γ * q - p) 0 / γ) MeasureTheory.volume 0 1 := by
-  apply MonotoneOn.intervalIntegrable
-  intro u hu v hv huv
-  rw [Set.uIcc_of_le zero_le_one] at hu hv
-  rcases eq_or_lt_of_le hu.1 with h0 | hupos
-  · rw [← h0]; simp only [div_zero]
-    exact div_nonneg (le_max_right _ _) hv.1
-  · have hvpos : 0 < v := lt_of_lt_of_le hupos huv
-    rw [div_le_div_iff₀ hupos hvpos]
-    rcases le_total (u * q - p) 0 with h | h
-    · rw [max_eq_right h]; simp only [zero_mul]
-      exact mul_nonneg (le_max_right _ _) hupos.le
-    · have h' : 0 ≤ v * q - p := by nlinarith
-      rw [max_eq_left h, max_eq_left h']
-      nlinarith
-
-lemma J1_le (p q N : ℝ) (hq : 0 < q) (h : p ≤ q) (hN : 1 ≤ N) :
-    (∫ γ in (1:ℝ)..N, max (p - γ * q) 0 / γ) = 0 := by
-  refine (intervalIntegral.integral_congr (g := fun _ => (0:ℝ)) ?_).trans intervalIntegral.integral_zero
-  intro γ hγ
-  rw [Set.uIcc_of_le hN] at hγ
-  have : p - γ * q ≤ 0 := by nlinarith [hγ.1]
-  simp [max_eq_right this]
-
-lemma J1_gt (p q N : ℝ) (hq : 0 < q) (h : q < p) (hN : p / q ≤ N) :
-    (∫ γ in (1:ℝ)..N, max (p - γ * q) 0 / γ) = p * Real.log (p / q) - p + q := by
-  have ht : 1 < p / q := by rw [lt_div_iff₀ hq]; linarith
-  have hN1 : 1 ≤ N := by linarith
-  have hint := ii1 p q N hN1
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := p / q)
-    (hint.mono_set (by rw [Set.uIcc_of_le ht.le, Set.uIcc_of_le hN1];
-                       exact Set.Icc_subset_Icc le_rfl hN))
-    (hint.mono_set (by rw [Set.uIcc_of_le hN, Set.uIcc_of_le hN1];
-                       exact Set.Icc_subset_Icc ht.le le_rfl))]
-  have e1 : (∫ γ in (1:ℝ)..p / q, max (p - γ * q) 0 / γ) =
-      ∫ γ in (1:ℝ)..p / q, (p * γ⁻¹ - q) := by
-    apply intervalIntegral.integral_congr
-    intro γ hγ
-    rw [Set.uIcc_of_le ht.le] at hγ
-    have hγ0 : 0 < γ := by linarith [hγ.1]
-    have : 0 ≤ p - γ * q := by
-      have := hγ.2; rw [le_div_iff₀ hq] at this; linarith
-    simp only [max_eq_left this]
-    field_simp
-  have e2 : (∫ γ in p / q..N, max (p - γ * q) 0 / γ) = 0 := by
-    refine (intervalIntegral.integral_congr (g := fun _ => (0:ℝ)) ?_).trans intervalIntegral.integral_zero
-    intro γ hγ
-    rw [Set.uIcc_of_le hN] at hγ
-    have : p - γ * q ≤ 0 := by
-      have := hγ.1; rw [div_le_iff₀ hq] at this; linarith
-    simp [max_eq_right this]
-  rw [e1, e2, intervalIntegral.integral_sub, intervalIntegral.integral_const_mul,
-    integral_inv (by rw [Set.uIcc_of_le ht.le]; intro h0; linarith [h0.1]),
-    intervalIntegral.integral_const]
-  · simp only [div_one, smul_eq_mul]
-    field_simp
-    ring
-  · apply ContinuousOn.intervalIntegrable
-    apply ContinuousOn.mul continuousOn_const
-    apply ContinuousOn.inv₀ continuousOn_id
-    intro x hx; rw [Set.uIcc_of_le ht.le] at hx; simp only [id]; linarith [hx.1]
-  · exact intervalIntegrable_const
-
-lemma J2_ge (p q : ℝ) (hq : 0 < q) (h : q ≤ p) :
-    (∫ γ in (0:ℝ)..1, max (γ * q - p) 0 / γ) = 0 := by
-  refine (intervalIntegral.integral_congr (g := fun _ => (0:ℝ)) ?_).trans intervalIntegral.integral_zero
-  intro γ hγ
-  rw [Set.uIcc_of_le zero_le_one] at hγ
-  have : γ * q - p ≤ 0 := by nlinarith [hγ.2]
-  simp [max_eq_right this]
-
-lemma J2_lt (p q : ℝ) (hp : 0 ≤ p) (hq : 0 < q) (h : p < q) :
-    (∫ γ in (0:ℝ)..1, max (γ * q - p) 0 / γ) = p * Real.log (p / q) - p + q := by
-  rcases eq_or_lt_of_le hp with h0 | hp0
-  · subst h0
-    rw [intervalIntegral.integral_congr_ae (g := fun _ => q)]
-    · simp
-    · refine Filter.Eventually.of_forall (fun γ hγ => ?_)
-      rw [Set.uIoc_of_le zero_le_one] at hγ
-      have hγ0 : 0 < γ := hγ.1
-      rw [sub_zero, max_eq_left (by positivity)]
-      field_simp
-  have ht : p / q < 1 := by rw [div_lt_one hq]; exact h
-  have ht0 : 0 < p / q := div_pos hp0 hq
-  have hint := ii2 p q hp hq.le
-  rw [← intervalIntegral.integral_add_adjacent_intervals (b := p / q)
-    (hint.mono_set (by rw [Set.uIcc_of_le ht0.le, Set.uIcc_of_le zero_le_one];
-                       exact Set.Icc_subset_Icc le_rfl ht.le))
-    (hint.mono_set (by rw [Set.uIcc_of_le ht.le, Set.uIcc_of_le zero_le_one];
-                       exact Set.Icc_subset_Icc ht0.le le_rfl))]
-  have e1 : (∫ γ in (0:ℝ)..p / q, max (γ * q - p) 0 / γ) = 0 := by
-    refine (intervalIntegral.integral_congr (g := fun _ => (0:ℝ)) ?_).trans intervalIntegral.integral_zero
-    intro γ hγ
-    rw [Set.uIcc_of_le ht0.le] at hγ
-    have : γ * q - p ≤ 0 := by
-      have := hγ.2; rw [le_div_iff₀ hq] at this; linarith
-    simp [max_eq_right this]
-  have e2 : (∫ γ in p / q..1, max (γ * q - p) 0 / γ) =
-      ∫ γ in p / q..1, (q - p * γ⁻¹) := by
-    apply intervalIntegral.integral_congr
-    intro γ hγ
-    rw [Set.uIcc_of_le ht.le] at hγ
-    have hγ0 : 0 < γ := by linarith [hγ.1]
-    have : 0 ≤ γ * q - p := by
-      have := hγ.1; rw [div_le_iff₀ hq] at this; linarith
-    simp only [max_eq_left this]
-    field_simp
-  rw [e1, e2, intervalIntegral.integral_sub, intervalIntegral.integral_const_mul,
-    integral_inv (by rw [Set.uIcc_of_le ht.le]; intro h0; linarith [h0.1]),
-    intervalIntegral.integral_const]
-  · have : Real.log (1 / (p / q)) = - Real.log (p / q) := by
-      rw [one_div, Real.log_inv]
-    rw [this]
-    simp only [smul_eq_mul]
-    field_simp
-    ring
-  · exact intervalIntegrable_const
-  · apply ContinuousOn.intervalIntegrable
-    apply ContinuousOn.mul continuousOn_const
-    apply ContinuousOn.inv₀ continuousOn_id
-    intro x hx; rw [Set.uIcc_of_le ht.le] at hx; simp only [id]; linarith [hx.1]
-
-lemma pw (p q N : ℝ) (hp : 0 ≤ p) (hq : 0 < q) (hN1 : 1 ≤ N) (hN : p / q ≤ N) :
-    p * Real.log (p / q) - p + q = (∫ γ in (1:ℝ)..N, max (p - γ * q) 0 / γ) +
-      ∫ γ in (0:ℝ)..1, max (γ * q - p) 0 / γ := by
-  rcases lt_trichotomy p q with h | h | h
-  · rw [J1_le p q N hq h.le hN1, J2_lt p q hp hq h]; ring
-  · subst h
-    rw [J1_le p p N hq le_rfl hN1, J2_ge p p hq le_rfl, div_self hq.ne', Real.log_one]; ring
-  · rw [J1_gt p q N hq h hN, J2_ge p q hq h.le]; ring
-
-lemma iisum {G : Type*} [Fintype G] (f : G → ℝ → ℝ) (a b : ℝ)
-    (h : ∀ x, IntervalIntegrable (f x) MeasureTheory.volume a b) :
-    IntervalIntegrable (fun γ => ∑ x, f x γ) MeasureTheory.volume a b := by
-  have := IntervalIntegrable.sum Finset.univ (fun x _ => h x)
-  have e : (fun γ => ∑ x, f x γ) = ∑ x ∈ Finset.univ, f x := by
-    funext γ; simp [Finset.sum_apply]
-  rw [e]; exact this
-
-lemma kl_repr {G : Type*} [Fintype G] (p q : G → ℝ) (hp : IsPMF p) (hq : IsPMF q)
-    (hpos : ∀ x, 0 < q x) (N : ℝ) (hN1 : 1 ≤ N) (hN : ∀ x, p x / q x ≤ N) :
-    kl p q = (∫ γ in (1:ℝ)..N, ∑ x, max (p x - γ * q x) 0 / γ) +
-      ∫ γ in (0:ℝ)..1, ∑ x, max (γ * q x - p x) 0 / γ := by
-  rw [intervalIntegral.integral_finsetSum (fun x _ => ii1 _ _ N hN1),
-    intervalIntegral.integral_finsetSum (fun x _ => ii2 _ _ (hp.1 x) (hpos x).le),
-    ← Finset.sum_add_distrib]
-  have : kl p q = ∑ x, (p x * Real.log (p x / q x) - p x + q x) := by
-    unfold kl; rw [Finset.sum_add_distrib, Finset.sum_sub_distrib, hp.2, hq.2]; ring
-  rw [this]
-  exact Finset.sum_congr rfl (fun x _ => pw _ _ _ (hp.1 x) (hpos x) hN1 (hN x))
-
-lemma shift_sum {G : Type*} [Fintype G] [AddCommGroup G] (r : G → ℝ) (x : G) :
-    ∑ z, r (z - x) = ∑ z, r z :=
-  Fintype.sum_equiv (Equiv.subRight x) _ _ (fun z => rfl)
-
-lemma conv_sum {G : Type*} [Fintype G] [AddCommGroup G] (f r : G → ℝ) (hr : IsPMF r) :
-    ∑ z, convolution f r z = ∑ x, f x := by
+lemma mo272457_sum_conv {G : Type*} [Fintype G] [AddCommGroup G]
+    (p r : G → ℝ) : ∑ z, convolution p r z = (∑ x, p x) * ∑ x, r x := by
   unfold convolution
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl (fun x _ => ?_)
-  rw [← Finset.mul_sum, shift_sum, hr.2, mul_one]
+  rw [Finset.sum_comm, Finset.sum_mul]
+  apply Finset.sum_congr rfl
+  intro x _
+  rw [← Finset.mul_sum]
+  exact congrArg (p x * ·) ((Equiv.subRight x).sum_comp r)
 
-lemma conv_lin {G : Type*} [Fintype G] [AddCommGroup G] (p q r : G → ℝ) (α β : ℝ) (z : G) :
-    α * convolution p r z - β * convolution q r z = ∑ x, (α * p x - β * q x) * r (z - x) := by
-  unfold convolution
-  rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl (fun x _ => ?_); ring
+lemma mo272457_max_sub (x y : ℝ) : max (x - y) 0 = x - min x y := by
+  simpa [min_comm] using max_sub_sub_left x y x
 
-lemma part1 {G : Type*} [Fintype G] [AddCommGroup G] (p q r : G → ℝ)
-    (hp : IsPMF p) (hq : IsPMF q) (hr : IsPMF r) (hqpos : ∀ x, 0 < q x)
-    (a : ℝ) (ha : ∀ g, a ≤ overlap r g) :
+lemma mo272457_hinge {G : Type*} [Fintype G] [AddCommGroup G]
+    (p q r : G → ℝ) (hp : IsPMF p) (hq : IsPMF q) (hr : IsPMF r)
+    (a : ℝ) (ha : ∀ g, a ≤ overlap r g) (t : ℝ) :
+    (∑ z, max (convolution p r z - t * convolution q r z) 0) ≤
+      (1 - a) * (∑ x, max (p x - t * q x) 0) + a * max (1 - t) 0 := by
+  let u := fun x => max (p x - t * q x) 0
+  let v := fun x => max (t * q x - p x) 0
+  have huv (x) : u x - v x = p x - t * q x := by
+    dsimp [u, v]
+    rcases le_total (p x) (t * q x) with h | h
+    · rw [max_eq_right (sub_nonpos.mpr h), max_eq_left (sub_nonneg.mpr h)]
+      ring
+    · rw [max_eq_left (sub_nonneg.mpr h), max_eq_right (sub_nonpos.mpr h)]
+      ring
+  have ht : (∑ x, u x) - (∑ x, v x) = 1 - t := by
+    rw [← Finset.sum_sub_distrib]
+    simp only [huv, Finset.sum_sub_distrib, ← Finset.mul_sum, hp.2, hq.2, mul_one]
+  have hconv (z) : convolution p r z - t * convolution q r z =
+      convolution u r z - convolution v r z := by
+    simp only [convolution, Finset.mul_sum, ← Finset.sum_sub_distrib]
+    apply Finset.sum_congr rfl
+    intro x _
+    rw [← sub_mul, huv]
+    ring
+  have hrows (x y : G) : a ≤ ∑ z, min (r (z - x)) (r (z - y)) := by
+    have e := (Equiv.subRight x).sum_comp (fun z => min (r z) (r (z + (x - y))))
+    have he (z : G) : z - x + (x - y) = z - y := by abel
+    simpa only [Equiv.subRight_apply, he, overlap] using (show a ≤ _ from (ha (x - y)).trans_eq e.symm)
+  have hmix : a * min (∑ x, u x) (∑ x, v x) ≤
+      ∑ z, min (convolution u r z) (convolution v r z) :=
+    mo272457_mix (fun x z => r (z - x)) u v a (fun _ _ => hr.1 _)
+      (fun _ => le_max_right _ _) (fun _ => le_max_right _ _) hrows
+  change _ ≤ (1 - a) * (∑ x, u x) + a * max (1 - t) 0
+  rw [show max (1 - t) 0 = (∑ x, u x) - min (∑ x, u x) (∑ x, v x) by
+    rw [← ht, mo272457_max_sub]]
+  simp only [hconv, mo272457_max_sub, Finset.sum_sub_distrib, mo272457_sum_conv u r,
+    hr.2, mul_one]
+  change (∑ x, u x) - _ ≤ (1 - a) * (∑ x, u x) + _
+  linarith only [hmix]
+
+lemma mo272457_weighted_hinge (p q t : ℝ) (hq : 0 < q) :
+    q * max (p / q - t) 0 = max (p - t * q) 0 := by
+  rw [mul_max_of_nonneg _ _ hq.le, mul_zero, mul_sub, show q * (p / q) = p by field_simp, mul_comm q t]
+
+noncomputable def mo272457_functional {G : Type*} [Fintype G]
+    (p q P Q : G → ℝ) (a : ℝ) : (ℝ → ℝ) →ₗ[ℝ] ℝ :=
+  (1 - a) • (∑ x, q x • LinearMap.proj (p x / q x)) +
+    a • LinearMap.proj 1 - ∑ z, Q z • LinearMap.proj (P z / Q z)
+
+lemma mo272457_functional_apply {G : Type*} [Fintype G]
+    (p q P Q : G → ℝ) (a : ℝ) (f : ℝ → ℝ) :
+    mo272457_functional p q P Q a f =
+      (1 - a) * (∑ x, q x * f (p x / q x)) + a * f 1 -
+        ∑ z, Q z * f (P z / Q z) := by
+  simp [mo272457_functional, smul_eq_mul]
+
+lemma mo272457_contract {G : Type*} [Fintype G] [AddCommGroup G]
+    (p q r : G → ℝ) (hp : IsPMF p) (hq : IsPMF q) (hr : IsPMF r)
+    (hqpos : ∀ x, 0 < q x) (a : ℝ) (ha : ∀ g, a ≤ overlap r g) :
     kl (convolution p r) (convolution q r) ≤ (1 - a) * kl p q := by
-  set P := convolution p r with hPdef
-  set Q := convolution q r with hQdef
-  have hP : IsPMF P := ⟨fun _ => Finset.sum_nonneg (fun x _ => mul_nonneg (hp.1 x) (hr.1 _)),
-    by rw [hPdef, conv_sum p r hr, hp.2]⟩
-  have hQ : IsPMF Q := ⟨fun _ => Finset.sum_nonneg (fun x _ => mul_nonneg (hq.1 x) (hr.1 _)),
-    by rw [hQdef, conv_sum q r hr, hq.2]⟩
-  have hQpos : ∀ z, 0 < Q z := by
-    intro z
-    obtain ⟨w, hw⟩ : ∃ w, 0 < r w := by
-      by_contra hcon
-      push Not at hcon
-      have : ∑ w, r w ≤ 0 := Finset.sum_nonpos (fun w _ => hcon w)
-      linarith [hr.2]
-    refine Finset.sum_pos' (fun x _ => mul_nonneg (hq.1 x) (hr.1 _)) ⟨z - w, Finset.mem_univ _, ?_⟩
-    have : z - (z - w) = w := by abel
-    rw [this]; exact mul_pos (hqpos _) hw
-  set N := 1 + ∑ x, p x / q x + ∑ z, P z / Q z with hN
-  have hs1 : 0 ≤ ∑ x, p x / q x := Finset.sum_nonneg (fun x _ => div_nonneg (hp.1 x) (hqpos x).le)
-  have hs2 : 0 ≤ ∑ z, P z / Q z := Finset.sum_nonneg (fun x _ => div_nonneg (hP.1 x) (hQpos x).le)
-  have hN1 : 1 ≤ N := by linarith
-  have hNp : ∀ x, p x / q x ≤ N := by
-    intro x
-    have := Finset.single_le_sum (f := fun x => p x / q x)
-      (fun x _ => div_nonneg (hp.1 x) (hqpos x).le) (Finset.mem_univ x)
-    linarith
-  have hNP : ∀ x, P x / Q x ≤ N := by
-    intro x
-    have := Finset.single_le_sum (f := fun x => P x / Q x)
-      (fun x _ => div_nonneg (hP.1 x) (hQpos x).le) (Finset.mem_univ x)
-    linarith
-  rw [kl_repr P Q hP hQ hQpos N hN1 hNP, kl_repr p q hp hq hqpos N hN1 hNp, mul_add]
-  apply add_le_add
-  · rw [← intervalIntegral.integral_const_mul]
-    apply intervalIntegral.integral_mono_on hN1
-      (iisum _ _ _ (fun x => ii1 _ _ N hN1))
-      ((iisum _ _ _ (fun x => ii1 _ _ N hN1)).const_mul _)
-    intro γ hγ
-    rw [← Finset.sum_div, ← Finset.sum_div, mul_div_assoc']
-    apply div_le_div_of_nonneg_right _ (by linarith [hγ.1])
-    have hc := pos_contract r hr a ha (fun x => 1 * p x - γ * q x) (by
-      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hp.2, hq.2]
-      nlinarith [hγ.1])
-    calc ∑ z, max (P z - γ * Q z) 0
-        = ∑ z, max (∑ x, (1 * p x - γ * q x) * r (z - x)) 0 :=
-          Finset.sum_congr rfl (fun z _ => by rw [← conv_lin p q r 1 γ z, one_mul])
-      _ ≤ (1 - a) * ∑ x, max (1 * p x - γ * q x) 0 := hc
-      _ = _ := by simp only [one_mul]
-  · rw [← intervalIntegral.integral_const_mul]
-    apply intervalIntegral.integral_mono_on zero_le_one
-      (iisum _ _ _ (fun x => ii2 _ _ (hP.1 x) (hQpos x).le))
-      ((iisum _ _ _ (fun x => ii2 _ _ (hp.1 x) (hqpos x).le)).const_mul _)
-    intro γ hγ
-    rw [← Finset.sum_div, ← Finset.sum_div, mul_div_assoc']
-    apply div_le_div_of_nonneg_right _ hγ.1
-    have hc := pos_contract r hr a ha (fun x => γ * q x - 1 * p x) (by
-      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, hp.2, hq.2]
-      nlinarith [hγ.2])
-    calc ∑ z, max (γ * Q z - P z) 0
-        = ∑ z, max (∑ x, (γ * q x - 1 * p x) * r (z - x)) 0 :=
-          Finset.sum_congr rfl (fun z _ => by rw [← conv_lin q p r γ 1 z, one_mul])
-      _ ≤ (1 - a) * ∑ x, max (γ * q x - 1 * p x) 0 := hc
-      _ = _ := by simp only [one_mul]
+  classical
+  let P := convolution p r
+  let Q := convolution q r
+  have hp0 (z) : 0 ≤ P z := Finset.sum_nonneg fun x _ => mul_nonneg (hp.1 x) (hr.1 _)
+  have hrpos : ∃ x, 0 < r x := by
+    by_contra! h
+    have hz (x) : r x = 0 := le_antisymm (h x) (hr.1 x)
+    simpa [hz] using hr.2
+  obtain ⟨w, hw⟩ := hrpos
+  have hQ (z) : 0 < Q z := by
+    apply Finset.sum_pos' (fun x _ => mul_nonneg (hq.1 x) (hr.1 _))
+    refine ⟨z - w, Finset.mem_univ _, mul_pos (hqpos _) ?_⟩
+    rwa [sub_sub_cancel]
+  have hPs : ∑ z, P z = 1 := by
+    change (∑ z, convolution p r z) = 1
+    rw [mo272457_sum_conv, hp.2, hr.2, mul_one]
+  have hQs : ∑ z, Q z = 1 := by
+    change (∑ z, convolution q r z) = 1
+    rw [mo272457_sum_conv, hq.2, hr.2, mul_one]
+  let L := mo272457_functional p q P Q a
+  have hc : L (fun _ => 1) = 0 := by
+    simp [L, mo272457_functional_apply, hq.2, hQs]
+  have hi : L (fun x => x) = 0 := by
+    have h1 (x) : q x * (p x / q x) = p x := by field_simp [(hqpos x).ne']
+    have h2 (z) : Q z * (P z / Q z) = P z := by field_simp [(hQ z).ne']
+    simp [L, mo272457_functional_apply, h1, h2, hp.2, hPs]
+  have hh (t) : 0 ≤ L (fun x => max (x - t) 0) := by
+    simp only [L, mo272457_functional_apply, mo272457_weighted_hinge _ _ _ (hqpos _),
+      mo272457_weighted_hinge _ _ _ (hQ _), sub_nonneg]
+    exact mo272457_hinge p q r hp hq hr a ha t
+  let S : Finset ℝ := insert 1
+    ((Finset.univ.image fun x => p x / q x) ∪ (Finset.univ.image fun z => P z / Q z))
+  have hS1 : (1 : ℝ) ∈ S := Finset.mem_insert_self _ _
+  have hSp (x) : p x / q x ∈ S :=
+    Finset.mem_insert_of_mem (Finset.mem_union_left _ (Finset.mem_image_of_mem _ (Finset.mem_univ x)))
+  have hSP (z) : P z / Q z ∈ S :=
+    Finset.mem_insert_of_mem (Finset.mem_union_right _ (Finset.mem_image_of_mem _ (Finset.mem_univ z)))
+  have hS0 (x) (hx : x ∈ S) : 0 ≤ x := by
+    rcases Finset.mem_insert.mp hx with rfl | hx
+    · norm_num
+    rcases Finset.mem_union.mp hx with hx | hx
+    · obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hx
+      exact div_nonneg (hp.1 y) (hq.1 y)
+    · obtain ⟨y, _, rfl⟩ := Finset.mem_image.mp hx
+      exact div_nonneg (hp0 y) (hQ y).le
+  let T := S.filter (fun x => 0 < x)
+  have hT : T.Nonempty := ⟨1, Finset.mem_filter.mpr ⟨hS1, by norm_num⟩⟩
+  let b := T.min' hT
+  have hb : 0 < b := (Finset.mem_filter.mp (T.min'_mem hT)).2
+  let f : ℝ → ℝ := fun x => x * Real.log x
+  obtain ⟨g, m, d, hg, _, _, _, hg0, hgb, hgs, _, _⟩ :=
+    mo272457_interp L hc hi hh f Real.convexOn_mul_log b
+      hb (S.filter fun x => b < x) (fun x hx => (Finset.mem_filter.mp hx).2)
+  have hgf (x) (hx : x ∈ S) : g x = f x := by
+    rcases (hS0 x hx).eq_or_lt with h | h
+    · rw [← h]
+      exact hg0
+    have hbx : b ≤ x := T.min'_le x (Finset.mem_filter.mpr ⟨hx, h⟩)
+    rcases hbx.eq_or_lt with h' | h'
+    · rwa [← h']
+    · exact hgs x (Finset.mem_filter.mpr ⟨hx, h'⟩)
+  have hLf : 0 ≤ L f := by
+    simpa only [L, mo272457_functional_apply, hgf _ hS1, hgf _ (hSp _), hgf _ (hSP _)] using hg
+  have hmul (x y : ℝ) (hy : y ≠ 0) : y * f (x / y) = x * Real.log (x / y) := by
+    dsimp [f]
+    rw [← mul_assoc, show y * (x / y) = x by field_simp]
+  simp only [L, mo272457_functional_apply, hmul _ _ (hqpos _).ne', hmul _ _ (hQ _).ne',
+    f, Real.log_one, mul_zero, add_zero, sub_nonneg] at hLf
+  exact hLf
 
-lemma sum2 (f : ZMod 2 → ℝ) : ∑ z, f z = f 0 + f 1 := Fin.sum_univ_two f
+lemma mo272457_sum_two (f : ZMod 2 → ℝ) : ∑ x, f x = f 0 + f 1 := by
+  rw [← (ZMod.finEquiv 2).toEquiv.sum_comp f, Fin.sum_univ_two]
+  simp
 
-noncomputable def rr (ε : ℝ) : ZMod 2 → ℝ := fun z => if z = 0 then 1 - ε else ε
+def mo272457_binary (s : ℝ) (x : ZMod 2) : ℝ :=
+  if x = 0 then s else 1 - s
 
-lemma conv_rr (g : ZMod 2 → ℝ) (ε : ℝ) :
-    convolution g (rr ε) 0 = g 0 * (1 - ε) + g 1 * ε ∧
-    convolution g (rr ε) 1 = g 0 * ε + g 1 * (1 - ε) := by
-  unfold convolution rr
-  rw [sum2, sum2]
-  refine ⟨?_, ?_⟩ <;> simp
+lemma mo272457_binary_pos (s : ℝ) (h₀ : 0 < s) (h₁ : s < 1) (x : ZMod 2) :
+    0 < mo272457_binary s x := by
+  unfold mo272457_binary
+  split_ifs <;> linarith
 
-lemma conv_rr0 (g : ZMod 2 → ℝ) : convolution g (rr 0) = g := by
+lemma mo272457_binary_pmf (s : ℝ) (h₀ : 0 < s) (h₁ : s < 1) :
+    IsPMF (mo272457_binary s) := by
+  refine ⟨fun x => (mo272457_binary_pos s h₀ h₁ x).le, ?_⟩
+  rw [mo272457_sum_two]
+  have h : (1 : ZMod 2) ≠ 0 := one_ne_zero
+  simp [mo272457_binary, h]
+
+lemma mo272457_binary_conv (s t : ℝ) :
+    convolution (mo272457_binary s) (mo272457_binary (1 - t)) =
+      mo272457_binary (s * (1 - t) + (1 - s) * t) := by
+  have h : (1 : ZMod 2) ≠ 0 := one_ne_zero
   funext z
-  have hz : ∀ z : ZMod 2, z = 0 ∨ z = 1 := by decide
-  rcases hz z with h | h <;> subst h
-  · rw [(conv_rr g 0).1]; simp
-  · rw [(conv_rr g 0).2]; simp
+  have hz : z = 0 ∨ z = 1 := by
+    fin_cases z <;> first | exact Or.inl rfl | exact Or.inr rfl
+  rcases hz with rfl | rfl
+  · simp [convolution, mo272457_sum_two, mo272457_binary, h]
+  · simp [convolution, mo272457_sum_two, mo272457_binary, h]
+    ring
 
-lemma part2 (c : ℝ) (hc : c < 1) :
+lemma mo272457_binary_kl (s : ℝ) :
+    kl (mo272457_binary s) (mo272457_binary (1 / 2)) =
+      s * Real.log (s / (1 / 2)) + (1 - s) * Real.log ((1 - s) / (1 / 2)) := by
+  have h : (1 : ZMod 2) ≠ 0 := one_ne_zero
+  simp only [kl, mo272457_sum_two, mo272457_binary, if_true, if_neg h, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num]
+
+lemma mo272457_binary_kl_pos :
+    0 < kl (mo272457_binary (3 / 4)) (mo272457_binary (1 / 2)) := by
+  have h := Real.strictConvexOn_mul_log.2
+    (show (3 / 2 : ℝ) ∈ Set.Ici 0 by norm_num)
+    (show (1 / 2 : ℝ) ∈ Set.Ici 0 by norm_num)
+    (show (3 / 2 : ℝ) ≠ 1 / 2 by norm_num)
+    (show (0 : ℝ) < 1 / 2 by norm_num)
+    (show (0 : ℝ) < 1 / 2 by norm_num)
+    (show (1 / 2 : ℝ) + 1 / 2 = 1 by norm_num)
+  rw [mo272457_binary_kl]
+  norm_num [smul_eq_mul] at h ⊢
+  linarith
+
+lemma mo272457_binary_example (c : ℝ) (hc : c < 1) :
     ∃ p q r : ZMod 2 → ℝ, IsPMF p ∧ IsPMF q ∧ IsPMF r ∧
         (∀ x, 0 < p x ∧ 0 < q x ∧ 0 < r x) ∧
         p ≠ q ∧ p ≠ r ∧ q ≠ r ∧
         c * kl p q < kl (convolution p r) (convolution q r) := by
-  set p : ZMod 2 → ℝ := fun _ => 1/2 with hp
-  set q : ZMod 2 → ℝ := fun z => if z = 0 then 1/4 else 3/4 with hq
-  have q0 : q 0 = 1/4 := by simp [hq]
-  have q1 : q 1 = 3/4 := by simp [hq]
-  set F : ℝ → ℝ := fun ε => kl (convolution p (rr ε)) (convolution q (rr ε)) with hF
-  have hFe : ∀ ε, F ε =
-      (1/2 * (1 - ε) + 1/2 * ε) * Real.log ((1/2 * (1 - ε) + 1/2 * ε) / (1/4 * (1 - ε) + 3/4 * ε)) +
-      (1/2 * ε + 1/2 * (1 - ε)) * Real.log ((1/2 * ε + 1/2 * (1 - ε)) / (1/4 * ε + 3/4 * (1 - ε))) := by
-    intro ε
-    show kl _ _ = _
-    unfold kl
-    rw [sum2, (conv_rr p ε).1, (conv_rr p ε).2, (conv_rr q ε).1, (conv_rr q ε).2, q0, q1]
-  have hklpos : 0 < F 0 := by
-    rw [hFe]
-    have : Real.log ((1/2 * (1 - 0) + 1/2 * 0) / (1/4 * (1 - 0) + 3/4 * 0)) +
-        Real.log ((1/2 * 0 + 1/2 * (1 - 0)) / (1/4 * 0 + 3/4 * (1 - 0))) = Real.log (4/3) := by
-      rw [← Real.log_mul (by norm_num) (by norm_num)]; norm_num
-    have h43 : 0 < Real.log (4/3) := Real.log_pos (by norm_num)
-    nlinarith
-  have hcont : ContinuousAt F 0 := by
-    have : F = fun ε : ℝ =>
-      (1/2 * (1 - ε) + 1/2 * ε) * Real.log ((1/2 * (1 - ε) + 1/2 * ε) / (1/4 * (1 - ε) + 3/4 * ε)) +
-      (1/2 * ε + 1/2 * (1 - ε)) * Real.log ((1/2 * ε + 1/2 * (1 - ε)) / (1/4 * ε + 3/4 * (1 - ε))) :=
-      funext hFe
-    rw [this]
-    apply ContinuousAt.add
-    · apply ContinuousAt.mul (by fun_prop)
-      apply ContinuousAt.log (ContinuousAt.div (by fun_prop) (by fun_prop) (by norm_num))
-      norm_num
-    · apply ContinuousAt.mul (by fun_prop)
-      apply ContinuousAt.log (ContinuousAt.div (by fun_prop) (by fun_prop) (by norm_num))
-      norm_num
-  have hF0 : F 0 = kl p q := by
-    simp only [hF]
-    rw [conv_rr0, conv_rr0]
-  have hlt : c * F 0 < F 0 := by nlinarith
-  have ev1 : ∀ᶠ ε in nhds (0:ℝ), c * F 0 < F ε :=
-    hcont.eventually (lt_mem_nhds hlt)
-  have ev2 : ∀ᶠ ε in nhds (0:ℝ), ε < 1/4 := Iio_mem_nhds (by norm_num)
-  have ev3 : ∀ᶠ ε in nhdsWithin (0:ℝ) (Set.Ioi 0), 0 < ε := self_mem_nhdsWithin
-  obtain ⟨ε, ⟨h1, h2⟩, h3⟩ :=
-    (((ev1.and ev2).filter_mono nhdsWithin_le_nhds).and ev3).exists
-  refine ⟨p, q, rr ε, ⟨fun _ => by norm_num, by rw [sum2]; norm_num⟩,
-    ⟨fun z => by simp only [hq]; split_ifs <;> norm_num, by rw [sum2, q0, q1]; norm_num⟩,
-    ⟨fun z => by simp only [rr]; split_ifs <;> linarith, by rw [sum2]; simp [rr]⟩,
-    fun z => ⟨by norm_num, by simp only [hq]; split_ifs <;> norm_num,
-      by simp only [rr]; split_ifs <;> linarith⟩, ?_, ?_, ?_, ?_⟩
-  · intro h; have := congrFun h 0; rw [q0] at this; norm_num [hp] at this
-  · intro h; have := congrFun h 0; simp [hp, rr] at this; linarith
-  · intro h; have := congrFun h 0; simp [rr] at this; rw [q0] at this; linarith
-  · rw [← hF0]; exact h1
-
-end OMA.S_mo_272457.Aux
+  let p := mo272457_binary (3 / 4)
+  let q := mo272457_binary (1 / 2)
+  let s : ℝ → ℝ := fun t => (3 / 4) * (1 - t) + (1 - 3 / 4) * t
+  let F : ℝ → ℝ := fun t => kl (mo272457_binary (s t)) q
+  have hs : ContinuousAt s 0 := by
+    dsimp [s]
+    fun_prop
+  have hs0 : s 0 = 3 / 4 := by norm_num [s]
+  have hF : ContinuousAt F 0 := by
+    have h₁ : ContinuousAt (fun t => s t / (1 / 2)) 0 := hs.div_const _
+    have h₂ : ContinuousAt (fun t => 1 - s t) 0 := continuousAt_const.sub hs
+    have h₃ : ContinuousAt (fun t => (1 - s t) / (1 / 2)) 0 := h₂.div_const _
+    have h₄ := h₁.log (by norm_num [hs0])
+    have h₅ := h₃.log (by norm_num [hs0])
+    simp only [F, q, mo272457_binary_kl]
+    exact (hs.mul h₄).add (h₂.mul h₅)
+  have hsmall : c * kl p q < F 0 := by
+    change c * kl p q < kl (mo272457_binary (s 0)) q
+    rw [hs0]
+    exact mul_lt_of_lt_one_left mo272457_binary_kl_pos hc
+  have hev : ∀ᶠ t in nhds (0 : ℝ), c * kl p q < F t :=
+    hF (eventually_gt_nhds hsmall)
+  obtain ⟨ε, hε, hclose⟩ := Metric.eventually_nhds_iff.mp hev
+  let t := min (ε / 2) (1 / 8)
+  have ht : 0 < t := lt_min (by positivity) (by norm_num)
+  have ht₁ : t ≤ 1 / 8 := min_le_right _ _
+  have htε : t < ε := (min_le_left _ _).trans_lt (by linarith)
+  have hdist : dist t 0 < ε := by
+    simpa [Real.dist_eq, abs_of_pos ht] using htε
+  have hfinal := hclose hdist
+  let r := mo272457_binary (1 - t)
+  refine ⟨p, q, r, mo272457_binary_pmf _ (by norm_num) (by norm_num),
+    mo272457_binary_pmf _ (by norm_num) (by norm_num),
+    mo272457_binary_pmf _ (by linarith) (by linarith), ?_, ?_, ?_, ?_, ?_⟩
+  · intro x
+    exact ⟨mo272457_binary_pos _ (by norm_num) (by norm_num) x,
+      mo272457_binary_pos _ (by norm_num) (by norm_num) x,
+      mo272457_binary_pos _ (by linarith) (by linarith) x⟩
+  · intro h
+    have h₀ := congrFun h 0
+    norm_num [p, q, mo272457_binary] at h₀
+  · intro h
+    have h₀ := congrFun h 0
+    simp [p, r, mo272457_binary] at h₀
+    linarith
+  · intro h
+    have h₀ := congrFun h 0
+    simp [q, r, mo272457_binary] at h₀
+    linarith
+  · change c * kl p q < kl (convolution (mo272457_binary (3 / 4)) (mo272457_binary (1 - t)))
+      (convolution (mo272457_binary (1 / 2)) (mo272457_binary (1 - t)))
+    rw [mo272457_binary_conv, mo272457_binary_conv,
+      show (1 / 2 : ℝ) * (1 - t) + (1 - 1 / 2) * t = 1 / 2 by ring]
+    exact hfinal
 
 theorem OMA.solution : type_of% @OMA.S_mo_272457.main := by
-  exact ⟨fun G _ _ p q r hp hq hr hqpos a _ ha =>
-    OMA.S_mo_272457.Aux.part1 p q r hp hq hr hqpos a ha, OMA.S_mo_272457.Aux.part2⟩
+  constructor
+  · intro G _ _ p q r hp hq hr hqpos a _ ha
+    exact mo272457_contract p q r hp hq hr hqpos a ha
+  · exact mo272457_binary_example

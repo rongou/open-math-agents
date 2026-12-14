@@ -1,54 +1,47 @@
 import OMAStatements.S_arxiv_2111_13398
-import Mathlib
 
 namespace OMA.S_arxiv_2111_13398
 
-theorem aux_two : periodicHomologyIs 2 0 2 := by
-  let φ : (AddMonoidHom.mulLeft (0 : ℤ)).ker →+ ZMod 2 :=
-    (Int.castAddHom (ZMod 2)).comp (AddMonoidHom.mulLeft (0 : ℤ)).ker.subtype
-  have hφ : Function.Surjective φ := by
-    intro z
-    obtain ⟨k, hk⟩ := ZMod.intCast_surjective z
-    exact ⟨⟨k, by simp [AddMonoidHom.mem_ker]⟩, hk⟩
-  have hker : (AddMonoidHom.mulLeft (2 : ℤ)).range.comap
-      (AddMonoidHom.mulLeft (0 : ℤ)).ker.subtype = φ.ker := by
+lemma periodicHomologyIs_two_zero : periodicHomologyIs 2 0 2 := by
+  let cycles := (AddMonoidHom.mulLeft (0 : ℤ)).ker
+  let reduction : cycles →+ ZMod 2 :=
+    (Int.castRingHom (ZMod 2)).toAddMonoidHom.comp cycles.subtype
+  have hsurj : Function.Surjective reduction := by
+    intro a
+    obtain ⟨z, hz⟩ := ZMod.intCast_surjective a
+    exact ⟨⟨z, zero_mul z⟩, hz⟩
+  have hker :
+      (AddMonoidHom.mulLeft (2 : ℤ)).range.comap cycles.subtype = reduction.ker := by
     ext x
-    simp only [AddSubgroup.mem_comap, AddMonoidHom.mem_range, AddMonoidHom.mem_ker, φ,
-      AddMonoidHom.comp_apply, Int.coe_castAddHom, AddSubgroup.subtype_apply,
-      AddMonoidHom.coe_mulLeft]
+    change (∃ k : ℤ, 2 * k = (x : ℤ)) ↔ ((x : ℤ) : ZMod 2) = 0
     rw [ZMod.intCast_zmod_eq_zero_iff_dvd]
-    constructor
-    · rintro ⟨y, hy⟩; exact ⟨y, by rw [← hy]; rfl⟩
-    · rintro ⟨y, hy⟩; exact ⟨y, by rw [hy]; rfl⟩
+    exact ⟨fun ⟨k, hk⟩ => ⟨k, hk.symm⟩, fun ⟨k, hk⟩ => ⟨k, hk.symm⟩⟩
   exact ⟨(QuotientAddGroup.quotientAddEquivOfEq hker).trans
-    (QuotientAddGroup.quotientKerEquivOfSurjective φ hφ)⟩
+    (QuotientAddGroup.quotientKerEquivOfSurjective reduction hsurj)⟩
 
-theorem aux_one : periodicHomologyIs 0 2 1 := by
-  haveI hsub : Subsingleton (AddMonoidHom.mulLeft (2 : ℤ)).ker := by
-    constructor
-    rintro ⟨a, ha⟩ ⟨b, hb⟩
+lemma periodicHomologyIs_zero_two : periodicHomologyIs 0 2 1 := by
+  let cycles := (AddMonoidHom.mulLeft (2 : ℤ)).ker
+  have cycle_eq_zero (x : cycles) : x = 0 := by
     apply Subtype.ext
-    simp only [AddMonoidHom.mem_ker, AddMonoidHom.coe_mulLeft] at ha hb
-    show a = b
-    omega
-  haveI : Subsingleton (periodicHomology 0 2) :=
-    (QuotientAddGroup.mk_surjective (s := (AddMonoidHom.mulLeft (0 : ℤ)).range.comap
-        (AddMonoidHom.mulLeft (2 : ℤ)).ker.subtype)).subsingleton
-  haveI : Unique (periodicHomology 0 2) := uniqueOfSubsingleton 0
-  haveI : Unique (ZMod 1) := inferInstanceAs (Unique (Fin 1))
+    have hx : (2 : ℤ) * (x : ℤ) = 0 := x.property
+    exact (mul_eq_zero.mp hx).resolve_left (by norm_num)
+  have : Subsingleton cycles :=
+    ⟨fun x y => (cycle_eq_zero x).trans (cycle_eq_zero y).symm⟩
+  have : Subsingleton (periodicHomology 0 2) :=
+    (QuotientAddGroup.mk'_surjective
+      ((AddMonoidHom.mulLeft (0 : ℤ)).range.comap cycles.subtype)).subsingleton
+  let : Unique (periodicHomology 0 2) := uniqueOfSubsingleton 0
   exact ⟨AddEquiv.ofUnique⟩
 
 end OMA.S_arxiv_2111_13398
 
-open OMA.S_arxiv_2111_13398 in
+open OMA.S_arxiv_2111_13398
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2111_13398.main := by
   intro n
-  have h0 : Even (0 : ℤ) := by decide
-  have h1 : ¬ Even (-1 : ℤ) := by decide
+  have hneg : ¬ Even (-1 : ℤ) := by decide +kernel
   by_cases hn : Even n
-  · simp only [tateRealPlaceIs, conjugationSign, if_pos hn, if_pos h0, if_neg h1]
-    norm_num
-    exact ⟨aux_two, aux_one⟩
-  · simp only [tateRealPlaceIs, conjugationSign, if_neg hn, if_pos h0, if_neg h1]
-    norm_num
-    exact ⟨aux_one, aux_two⟩
+  · simpa [tateRealPlaceIs, conjugationSign, hn, hneg] using
+      And.intro periodicHomologyIs_two_zero periodicHomologyIs_zero_two
+  · simpa [tateRealPlaceIs, conjugationSign, hn, hneg] using
+      And.intro periodicHomologyIs_zero_two periodicHomologyIs_two_zero

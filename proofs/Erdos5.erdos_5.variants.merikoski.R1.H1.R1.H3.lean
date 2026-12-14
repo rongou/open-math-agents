@@ -1,8231 +1,3189 @@
 import OMAReductions.R_Erdos5_erdos_5_variants_merikoski_R1_H1_R1
 import Mathlib
--- adapted from proofs/Erdos5.erdos_5.variants.goldston_pintz_yildirim.R2.H1.R1.H3.lean by @bluesky314
-
--- Step ElliottHalberstamConjecture.elliott_halberstam.variants.bombieri_vinogradov.R1.H1.R1.H2.R1.H2: hypothesis H2 of reduction ElliottHalberstamConjecture.elliott_halberstam.variants.bombieri_vinogradov.R1.H1.R1.H2.R1
--- Credit: @JamesSlash (port). Mathematics and Lean proof of Vaughan's Basic Mean Value Theorem by
--- Jonas Whidden (@kimihiro64), Bombieri-Vinogradov in Lean, https://github.com/kimihiro64/bombieri-vinogradov
--- (Apache License 2.0). The 64 modules in the import closure of
--- BombieriVinogradov.Assembly.VaughanMeanValue.RealEndpoint.Main are flattened below in dependency order,
--- with comments, imports and the autoImplicit option removed; the code is otherwise unchanged.
--- The final bridge (OMA.solution) is new: it specialises the real cutoff to natural x and drops the
--- principal character from the primitive-character sum.
-
 noncomputable section
-
+namespace V
+open MeasureTheory Real
+open DirichletCharacter (IsPrimitive isPrimitive_def conductor_inv)
+open scoped BigOperators Classical ComplexConjugate Convolution FourierTransform Interval
+instance (q : ℕ) : Fintype (ZMod q)ˣ := Fintype.ofFinite _
+abbrev D := DirichletCharacter ℂ
+abbrev Z := ZMod
+abbrev Λ := ArithmeticFunction.vonMangoldt
+abbrev μ : ArithmeticFunction ℝ := ArithmeticFunction.moebius
+abbrev ζ : ArithmeticFunction ℝ := ArithmeticFunction.zeta
+abbrev φ := Nat.totient
+abbrev β := Nat.divisorsAntidiagonal
+abbrev γ := @Nat.mem_divisorsAntidiagonal
+abbrev η := @Nat.right_ne_zero_of_mem_divisorsAntidiagonal
+abbrev θ := @ArithmeticFunction.mul_apply
+abbrev κ := @mul_le_mul_of_nonneg_left
+abbrev ν := @mul_le_mul_of_nonneg_right
+abbrev σ := @mul_le_mul
+abbrev τ := @mul_nonneg
+abbrev ψ := @abs_of_nonneg
+abbrev ω := Real.log_natCast_nonneg
+abbrev Γ := @Real.log_le_log
+abbrev Δ := @div_le_div_of_nonneg_right
+abbrev Θ := @Finset.sum_congr
+abbrev Ξ := @Finset.sum_le_sum
+abbrev Φ := @Finset.sum_le_sum_of_subset_of_nonneg
+abbrev Ψ := @Finset.mem_Icc
+abbrev Ω := @Finset.mem_filter
+abbrev υ := @Finset.mem_range
+abbrev ς := @norm_sum_le
+abbrev Α := @pow_le_pow_left₀
+abbrev Β := Real.fourierChar
+abbrev Ε := @ZMod.stdAddChar
+abbrev Ζ := @ArithmeticFunction.vonMangoldt_nonneg
+abbrev Η := @ArithmeticFunction.vonMangoldt_le_log
+abbrev Κ := ArithmeticFunction.moebius_eq_or
+abbrev Μ := @ArithmeticFunction.zeta_apply_ne
+abbrev Ν := @DirichletCharacter.norm_le_one
+abbrev Ο := @norm_nonneg
+abbrev Ρ := @sq_nonneg
+abbrev Τ := @Real.sqrt_nonneg
+abbrev Υ := @Real.sqrt_le_sqrt
+abbrev Χ := @Complex.normSq_eq_conj_mul_self
+abbrev À := @Nat.le_div_iff_mul_le
+abbrev Á := @Nat.pos_of_ne_zero
+abbrev Â := @MeasureTheory.integral_indicator
+abbrev Ã := @norm_mul
+abbrev Ä := @Finset.mul_sum
+abbrev Å := @Finset.sum_mul
+abbrev Æ := @Finset.sum_nonneg
+abbrev Ç := @Finset.sum_eq_zero
+abbrev È := @Finset.sum_add_distrib
+abbrev É := @Complex.norm_real
+abbrev Ê := @Complex.ofReal_sum
+abbrev Ë := @Complex.ofReal_mul
+abbrev Ì := Complex.I
+abbrev Í := Complex.exp
+abbrev Î := @Complex.normSq_eq_norm_sq
+abbrev Ï := @Complex.norm_conj
+abbrev Ð := @Nat.mul_comm
+abbrev Ñ := @Nat.mul_pos
+abbrev Ò := @Nat.ne_of_gt
+abbrev Ó := @Nat.cast_mul
+abbrev Ô := @Nat.one_le_iff_ne_zero
+abbrev Õ := @Nat.le_of_lt_succ
+abbrev Ö := @Nat.le_mul_of_pos_right
+abbrev Ø := @Nat.lt_floor_add_one
+abbrev Ù := ArithmeticFunction.vonMangoldt_mul_zeta
+abbrev Ú := Real.continuous_fourierChar
+abbrev Û := @Circle.smul_def
+abbrev Ü := @Nat.pow_log_le_self
+abbrev Ý := @Real.log_nonneg
+abbrev Þ := @Real.log_mul
+abbrev ß := @Real.sqrt_eq_rpow
+abbrev à := @Real.sq_sqrt
+abbrev á := @Real.rpow_mul
+abbrev â := @Finset.sum_comm
+abbrev ã := @Finset.le_sup'
+abbrev ä := @norm_add_le
+abbrev å := @pow_nonneg
+abbrev æ := @MeasureTheory.ae_of_all
+abbrev ç := @Finset.sum_filter
+abbrev è := @Real.log_le_sub_one_of_pos
+abbrev é := @Real.mul_self_sqrt
+abbrev ê := @nsmul_eq_mul
 section
-noncomputable section
 open Finset
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-theorem sum_divisorsAntidiagonal_Icc_eq_hyperbola
-    {A : Type*} [AddCommMonoid A] (F : Nat -> Nat -> A) (y : Nat) :
-    ∑ n ∈ Icc 1 y, ∑ pair ∈ Nat.divisorsAntidiagonal n,
-        F pair.1 pair.2 =
+
+lemma č
+    {A : Type*} [AddCommMonoid A] (F : ℕ → ℕ → A) (y : ℕ) :
+    ∑ n ∈ Icc 1 y, ∑ pr ∈ β n,
+        F pr.1 pr.2 =
       ∑ m ∈ Icc 1 y, ∑ k ∈ Icc 1 (y / m), F m k := by
   classical
-  rw [Finset.sum_sigma', Finset.sum_sigma']
-  apply Finset.sum_bij
+  rw [sum_sigma', sum_sigma']
+  apply sum_bij
     (fun x _ => Sigma.mk x.2.1 x.2.2)
   · intro x hx
-    rcases Finset.mem_sigma.mp hx with ⟨hn, hp⟩
-    rcases Nat.mem_divisorsAntidiagonal.mp hp with ⟨hprod, hn0⟩
-    have hm0 : Ne x.2.1 0 := Nat.left_ne_zero_of_mem_divisorsAntidiagonal hp
-    have hk0 : Ne x.2.2 0 := Nat.right_ne_zero_of_mem_divisorsAntidiagonal hp
-    apply Finset.mem_sigma.mpr
+    rcases mem_sigma.1 hx with ⟨hn, hp⟩
+    rcases γ.1 hp with ⟨a, hn0⟩
+    have g : Ne x.2.1 0 := Nat.left_ne_zero_of_mem_divisorsAntidiagonal hp
+    have h : Ne x.2.2 0 := η hp
+    apply mem_sigma.2
     constructor
-    · exact Finset.mem_Icc.mpr ⟨Nat.one_le_iff_ne_zero.mpr hm0, by
+    · exact Ψ.2 ⟨Ô.2 g, by
         calc
-          x.2.1 <= x.2.1 * x.2.2 :=
-            Nat.le_mul_of_pos_right x.2.1 (Nat.pos_of_ne_zero hk0)
-          _ = x.1 := hprod
-          _ <= y := (Finset.mem_Icc.mp hn).2⟩
-    · apply Finset.mem_Icc.mpr
+          x.2.1 ≤ x.2.1 * x.2.2 :=
+            Ö x.2.1 (Á h)
+          _ = x.1 := a
+          _ ≤ y := (Ψ.1 hn).2⟩
+    · apply Ψ.2
       constructor
-      · exact Nat.one_le_iff_ne_zero.mpr hk0
-      · apply (Nat.le_div_iff_mul_le (Nat.pos_of_ne_zero hm0)).mpr
-        simpa [Nat.mul_comm, hprod] using (Finset.mem_Icc.mp hn).2
-  · intro x hx z hz heq
+      · exact Ô.2 h
+      · apply (À (Á g)).2
+        simpa [Ð, a] using (Ψ.1 hn).2
+  · intro x hx z hz f
     rcases x with ⟨n, ⟨m, k⟩⟩
     rcases z with ⟨n', ⟨m', k'⟩⟩
-    simp only [Sigma.mk.injEq] at heq
-    rcases heq with ⟨rfl, rfl⟩
-    have hxprod := (Nat.mem_divisorsAntidiagonal.mp
-      (Finset.mem_sigma.mp hx).2).1
-    have hzprod := (Nat.mem_divisorsAntidiagonal.mp
-      (Finset.mem_sigma.mp hz).2).1
-    have hnn : n = n' := hxprod.symm.trans hzprod
-    cases hnn
+    simp only [Sigma.mk.injEq] at f
+    rcases f with ⟨rfl, rfl⟩
+    have e := (γ.1
+      (mem_sigma.1 hx).2).1
+    have d := (γ.1
+      (mem_sigma.1 hz).2).1
+    have i : n = n' := e.symm.trans d
+    cases i
     rfl
   · intro z hz
     rcases z with ⟨m, k⟩
-    rcases Finset.mem_sigma.mp hz with ⟨hm, hk⟩
-    have hmpos : 0 < m := (Finset.mem_Icc.mp hm).1
-    have hkpos : 0 < k := (Finset.mem_Icc.mp hk).1
-    have hprod : m * k <= y :=
+    rcases mem_sigma.1 hz with ⟨hm, hk⟩
+    have b : 0 < m := (Ψ.1 hm).1
+    have c : 0 < k := (Ψ.1 hk).1
+    have a : m * k ≤ y :=
       (by
-        have := (Nat.le_div_iff_mul_le hmpos).mp (Finset.mem_Icc.mp hk).2
-        simpa [Nat.mul_comm] using this)
+        have := (À b).1 (Ψ.1 hk).2
+        simpa [Ð] using this)
     refine ⟨Sigma.mk (m * k) (m, k), ?_, ?_⟩
-    · apply Finset.mem_sigma.mpr
+    · apply mem_sigma.2
       constructor
-      · exact Finset.mem_Icc.mpr ⟨Nat.mul_pos hmpos hkpos, hprod⟩
-      · exact Nat.mem_divisorsAntidiagonal.mpr ⟨rfl,
-          (Nat.mul_pos hmpos hkpos).ne'⟩
+      · exact Ψ.2 ⟨Ñ b c, a⟩
+      · exact γ.2 ⟨rfl,
+          (Ñ b c).ne'⟩
     · rfl
   · intro x hx
     rfl
-end BombieriVinogradov.VaughanMeanValue
-end
-end
 
-section
-noncomputable section
-open Finset
-open scoped BigOperators
-namespace BombieriVinogradov.LargeSieve
-def primitiveCharacters (q : Nat) : Finset (DirichletCharacter Complex q) := by
+def ë (q : ℕ) : Finset (D q) := by
   classical
-  exact Finset.univ.filter DirichletCharacter.IsPrimitive
-def intervalCharacterSum (a : Int -> Complex) (M : Int) (N q : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  ∑ n ∈ Ioc M (M + (N : Int)), a n * chi (n : ZMod q)
-def unitCharacterSum {q : Nat} (a : (ZMod q)ˣ -> Complex)
-    (chi : DirichletCharacter Complex q) : Complex := by
-  letI : Fintype (ZMod q)ˣ := Fintype.ofFinite _
-  exact ∑ x, a x * chi (x : ZMod q)
-def CharacterLargeSieveStatement : Prop :=
-  Exists fun C : Real =>
-    0 < C ∧
-      ∀ (M : Int) (N Q : Nat) (a : Int -> Complex), 1 <= Q ->
-        ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-            ∑ chi ∈ primitiveCharacters q,
-              ‖intervalCharacterSum a M N q chi‖ ^ 2 <=
-          C * ((N : Real) + (Q : Real) ^ 2) *
-            ∑ n ∈ Ioc M (M + (N : Int)), ‖a n‖ ^ 2
-end BombieriVinogradov.LargeSieve
-end
-end
+  exact univ.filter IsPrimitive
+def ô (a : ℤ → ℂ) (M : ℤ) (N q : ℕ)
+    (χ : D q) : ℂ :=
+  ∑ n ∈ Ioc M (M + (N : ℤ)), a n * χ (n : Z q)
+def ù {q : ℕ} (a : (Z q)ˣ → ℂ)
+    (χ : D q) : ℂ := by
+  letI : Fintype (Z q)ˣ := Fintype.ofFinite _
+  exact ∑ x, a x * χ (x : Z q)
 
-section
-noncomputable section
-open Finset
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-def psiCharacterSum (y q : Nat) (chi : DirichletCharacter Complex q) : Complex :=
-  ∑ n ∈ Icc 1 y,
-    (ArithmeticFunction.vonMangoldt n : Complex) * chi (n : ZMod q)
-def maximalPsiNorm (x : Real) {q : Nat}
-    (chi : DirichletCharacter Complex q) : Real :=
-  (range (⌊x⌋₊ + 1)).sup' (by simp) fun y => ‖psiCharacterSum y q chi‖
-def primitivePsiMean (x : Real) (Q : Nat) : Real :=
-  ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q, maximalPsiNorm x chi
-def basicMeanValueMajorant (x : Real) (Q : Nat) : Real :=
-  (x + x ^ (5 / 6 : Real) * (Q : Real) +
-      x ^ (1 / 2 : Real) * (Q : Real) ^ 2) *
-    Real.log (x * (Q : Real)) ^ 3
-def VaughanMeanValueStatement : Prop :=
-  Exists fun C : Real =>
-    0 < C ∧ ∀ (x : Real) (Q : Nat), 2 <= x -> 1 <= Q ->
-      primitivePsiMean x Q <= C * basicMeanValueMajorant x Q
-def restrictedBilinearCharacterSum (a b : Nat -> Complex)
-    (M N Y q : Nat) (chi : DirichletCharacter Complex q) : Complex :=
+def ð (a b : ℕ → ℂ)
+    (M N Y q : ℕ) (χ : D q) : ℂ :=
   ∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N,
-    if m * n <= Y then a m * b n * chi ((m * n : Nat) : ZMod q) else 0
-def maximalBilinearNorm (a b : Nat -> Complex)
-    (M N X : Nat) {q : Nat} (chi : DirichletCharacter Complex q) : Real :=
+    if m * n ≤ Y then a m * b n * χ ((m * n : ℕ) : Z q) else 0
+def Ė (a b : ℕ → ℂ)
+    (M N X : ℕ) {q : ℕ} (χ : D q) : ℝ :=
   (range (X + 1)).sup' (by simp) fun Y =>
-    ‖restrictedBilinearCharacterSum a b M N Y q chi‖
-def coefficientMass (a : Nat -> Complex) (M : Nat) : Real :=
+    ‖ð a b M N Y q χ‖
+def ą (a : ℕ → ℂ) (M : ℕ) : ℝ :=
   ∑ m ∈ Icc 1 M, ‖a m‖ ^ 2
-def MaximalBilinearLargeSieveStatement : Prop :=
-  Exists fun C : Real =>
-    0 < C ∧
-      ∀ (X M N Q : Nat) (a b : Nat -> Complex),
-        2 <= X -> 1 <= M -> 1 <= N -> 1 <= Q ->
-          ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-              ∑ chi ∈ primitiveCharacters q,
-                maximalBilinearNorm a b M N X chi <=
-            C * Real.log ((X * M * N : Nat) : Real) *
-              Real.sqrt (((M : Real) + (Q : Real) ^ 2) *
-                ((N : Real) + (Q : Real) ^ 2) *
-                coefficientMass a M * coefficientMass b N)
-def positiveIntervalCoefficients (a : Nat -> Complex) (n : Int) : Complex :=
+def ċ (a : ℕ → ℂ) (n : ℤ) : ℂ :=
   a n.toNat
-def positiveCharacterSum (a : Nat -> Complex) (M q : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  intervalCharacterSum (positiveIntervalCoefficients a) 0 M q chi
-def positiveCoefficientMass (a : Nat -> Complex) (M : Nat) : Real :=
-  ∑ n ∈ Ioc (0 : Int) (M : Int), ‖positiveIntervalCoefficients a n‖ ^ 2
-def bilinearCharacterProduct (a b : Nat -> Complex) (M N q : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  positiveCharacterSum a M q chi * positiveCharacterSum b N q chi
-end BombieriVinogradov.VaughanMeanValue
-end
-end
+def ñ (a : ℕ → ℂ) (M q : ℕ)
+    (χ : D q) : ℂ :=
+  ô (ċ a) 0 M q χ
+def ú (a : ℕ → ℂ) (M : ℕ) : ℝ :=
+  ∑ n ∈ Ioc (0 : ℤ) (M : ℤ), ‖ċ a n‖ ^ 2
+def ě (a b : ℕ → ℂ) (M N q : ℕ)
+    (χ : D q) : ℂ :=
+  ñ a M q χ * ñ b N q χ
 
-section
-noncomputable section
-open Finset
-open scoped BigOperators
-namespace BombieriVinogradov.LargeSieve
-theorem star_stdAddChar_apply {q : Nat} [NeZero q] (x : ZMod q) :
-    star (ZMod.stdAddChar x) = ZMod.stdAddChar (-x) := by
-  have hq : 0 < ringChar (ZMod q) := by
+lemma aj {q : ℕ} [NeZero q] (x : Z q) :
+    star (Ε x) = Ε (-x) := by
+  have a : 0 < ringChar (Z q) := by
     rw [ZMod.ringChar_zmod_n]
-    exact Nat.pos_of_ne_zero (NeZero.ne q)
+    exact Á (NeZero.ne q)
   simpa only [RCLike.star_def, AddChar.inv_apply] using
-    (AddChar.starComp_apply hq (φ := ZMod.stdAddChar) x)
-theorem stdAddCharOrthogonality {q : Nat} [NeZero q] (x y : ZMod q) :
-    (∑ a : ZMod q,
-        star (ZMod.stdAddChar (x * a)) * ZMod.stdAddChar (y * a)) =
-      if x = y then (q : Complex) else 0 := by
-  have rearrange (a : ZMod q) : -(x * a) + y * a = a * (y - x) := by
+    (AddChar.starComp_apply a (φ := Ε) x)
+lemma ab {q : ℕ} [NeZero q] (x y : Z q) :
+    (∑ a : Z q,
+        star (Ε (x * a)) * Ε (y * a)) =
+      if x = y then (q : ℂ) else 0 := by
+  have b (a : Z q) : -(x * a) + y * a = a * (y - x) := by
     ring
-  simp_rw [star_stdAddChar_apply, ← AddChar.map_add_eq_mul, rearrange]
+  simp_rw [aj, ← AddChar.map_add_eq_mul, b]
   simpa [sub_eq_zero, eq_comm] using
-    (AddChar.sum_mulShift (R := ZMod q) (R' := Complex) (y - x)
+    (AddChar.sum_mulShift (R := Z q) (R' := ℂ) (y - x)
       (ZMod.isPrimitive_stdAddChar q))
-def additiveTransform {q : Nat} [NeZero q] (f : ZMod q -> Complex)
-    (a : ZMod q) : Complex :=
-  ∑ x, f x * ZMod.stdAddChar (x * a)
-theorem additiveParseval {q : Nat} [NeZero q] (f : ZMod q -> Complex) :
-    (∑ a : ZMod q, star (additiveTransform f a) * additiveTransform f a) =
-      (q : Complex) * ∑ x, star (f x) * f x := by
+def Ĝ {q : ℕ} [NeZero q] (f : Z q → ℂ)
+    (a : Z q) : ℂ :=
+  ∑ x, f x * Ε (x * a)
+lemma bd {q : ℕ} [NeZero q] (f : Z q → ℂ) :
+    (∑ a : Z q, star (Ĝ f a) * Ĝ f a) =
+      (q : ℂ) * ∑ x, star (f x) * f x := by
   classical
-  unfold additiveTransform
+  unfold Ĝ
   simp_rw [star_sum, star_mul, Fintype.sum_mul_sum]
-  rw [Finset.sum_comm]
+  rw [â]
   conv_lhs =>
     enter [2, x]
-    rw [Finset.sum_comm]
-  have rearrange (a x y : ZMod q) :
-      star (ZMod.stdAddChar (x * a)) * star (f x) *
-          (f y * ZMod.stdAddChar (y * a)) =
+    rw [â]
+  have b (a x y : Z q) :
+      star (Ε (x * a)) * star (f x) *
+          (f y * Ε (y * a)) =
         (star (f x) * f y) *
-          (star (ZMod.stdAddChar (x * a)) * ZMod.stdAddChar (y * a)) := by
+          (star (Ε (x * a)) * Ε (y * a)) := by
     ring
-  simp_rw [rearrange]
-  simp_rw [← Finset.mul_sum]
-  simp_rw [stdAddCharOrthogonality]
+  simp_rw [b]
+  simp_rw [← Ä]
+  simp_rw [ab]
   simp [mul_ite]
-  rw [← Finset.sum_mul]
+  rw [← Å]
   ring
-theorem additiveParseval_normSq {q : Nat} [NeZero q]
-    (f : ZMod q -> Complex) :
-    (∑ a : ZMod q, ‖additiveTransform f a‖ ^ 2) =
-      (q : Real) * ∑ x, ‖f x‖ ^ 2 := by
-  apply Complex.ofReal_injective
-  simp_rw [← Complex.normSq_eq_norm_sq]
-  push_cast
-  simpa only [Complex.normSq_eq_conj_mul_self, RCLike.star_def] using
-    (additiveParseval f)
-end BombieriVinogradov.LargeSieve
-end
-end
 
-section
-noncomputable section
-open Finset
-open scoped BigOperators
-namespace BombieriVinogradov.LargeSieve
-noncomputable local instance unitFintype (q : Nat) : Fintype (ZMod q)ˣ :=
-  Fintype.ofFinite _
-theorem primitiveSum_le_all (q : Nat) (f : DirichletCharacter Complex q -> Real)
-    (hf : ∀ chi, 0 <= f chi) :
-    ∑ chi ∈ primitiveCharacters q, f chi <= ∑ chi, f chi := by
+lemma ay (q : ℕ) (f : D q → ℝ)
+    (hf : ∀ χ, 0 ≤ f χ) :
+    ∑ χ ∈ ë q, f χ ≤ ∑ χ, f χ := by
   classical
-  exact Finset.sum_le_univ_sum_of_nonneg (s := primitiveCharacters q) hf
-theorem star_character_apply_unit {q : Nat} (chi : DirichletCharacter Complex q)
-    (x : (ZMod q)ˣ) :
-    star (chi (x : ZMod q)) = chi ((x : ZMod q)⁻¹) := by
+  exact Finset.sum_le_univ_sum_of_nonneg (s := ë q) hf
+lemma a1 {q : ℕ} (χ : D q)
+    (x : (Z q)ˣ) :
+    star (χ (x : Z q)) = χ ((x : Z q)⁻¹) := by
   rw [MulChar.star_apply']
   rw [MulChar.inv_apply_eq_inv']
   simp
-theorem characterOrthogonalityOnUnits {q : Nat} [NeZero q]
-    (x y : (ZMod q)ˣ) :
-    (∑ chi : DirichletCharacter Complex q,
-        star (chi (x : ZMod q)) * chi (y : ZMod q)) =
-      if x = y then (q.totient : Complex) else 0 := by
-  simp_rw [star_character_apply_unit]
+lemma ū {q : ℕ} [NeZero q]
+    (x y : (Z q)ˣ) :
+    (∑ χ : D q,
+        star (χ (x : Z q)) * χ (y : Z q)) =
+      if x = y then ((φ q) : ℂ) else 0 := by
+  simp_rw [a1]
   simpa only [Units.val_inj] using
-    (DirichletCharacter.sum_char_inv_mul_char_eq (R := Complex)
-      x.isUnit (y : ZMod q))
-theorem characterParseval {q : Nat} [NeZero q]
-    (a : (ZMod q)ˣ -> Complex) :
-    (∑ chi : DirichletCharacter Complex q,
-        star (unitCharacterSum a chi) * unitCharacterSum a chi) =
-      (q.totient : Complex) * ∑ x, star (a x) * a x := by
+    (DirichletCharacter.sum_char_inv_mul_char_eq (R := ℂ)
+      x.isUnit (y : Z q))
+lemma b7 {q : ℕ} [NeZero q]
+    (a : (Z q)ˣ → ℂ) :
+    (∑ χ : D q,
+        star (ù a χ) * ù a χ) =
+      ((φ q) : ℂ) * ∑ x, star (a x) * a x := by
   classical
-  unfold unitCharacterSum
+  unfold ù
   simp_rw [star_sum, star_mul, Fintype.sum_mul_sum]
-  rw [Finset.sum_comm]
+  rw [â]
   conv_lhs =>
     enter [2, y]
-    rw [Finset.sum_comm]
-  have rearrange (chi : DirichletCharacter Complex q) (x y : (ZMod q)ˣ) :
-      star (chi (x : ZMod q)) * star (a x) *
-          (a y * chi (y : ZMod q)) =
+    rw [â]
+  have b (χ : D q) (x y : (Z q)ˣ) :
+      star (χ (x : Z q)) * star (a x) *
+          (a y * χ (y : Z q)) =
         (star (a x) * a y) *
-          (star (chi (x : ZMod q)) * chi (y : ZMod q)) := by
+          (star (χ (x : Z q)) * χ (y : Z q)) := by
     ring
-  simp_rw [rearrange]
-  simp_rw [← Finset.mul_sum]
-  simp_rw [characterOrthogonalityOnUnits]
+  simp_rw [b]
+  simp_rw [← Ä]
+  simp_rw [ū]
   simp [mul_ite]
-  rw [← Finset.sum_mul]
+  rw [← Å]
   ring
-theorem characterParseval_normSq {q : Nat} [NeZero q]
-    (a : (ZMod q)ˣ -> Complex) :
-    (∑ chi : DirichletCharacter Complex q, ‖unitCharacterSum a chi‖ ^ 2) =
-      (q.totient : Real) * ∑ x, ‖a x‖ ^ 2 := by
+lemma a6 {q : ℕ} [NeZero q]
+    (a : (Z q)ˣ → ℂ) :
+    (∑ χ : D q, ‖ù a χ‖ ^ 2) =
+      (φ q : ℝ) * ∑ x, ‖a x‖ ^ 2 := by
   apply Complex.ofReal_injective
-  simp_rw [← Complex.normSq_eq_norm_sq]
+  simp_rw [← Î]
   push_cast
-  simpa only [Complex.normSq_eq_conj_mul_self, RCLike.star_def] using
-    (characterParseval a)
-theorem primitiveCharacterParseval_le {q : Nat} [NeZero q]
-    (a : (ZMod q)ˣ -> Complex) :
-    ∑ chi ∈ primitiveCharacters q, ‖unitCharacterSum a chi‖ ^ 2 <=
-      (q.totient : Real) * ∑ x, ‖a x‖ ^ 2 := by
+  simpa only [Χ, RCLike.star_def] using
+    (b7 a)
+lemma Ŭ {q : ℕ} [NeZero q]
+    (a : (Z q)ˣ → ℂ) :
+    ∑ χ ∈ ë q, ‖ù a χ‖ ^ 2 ≤
+      (φ q : ℝ) * ∑ x, ‖a x‖ ^ 2 := by
   calc
-    _ <= ∑ chi : DirichletCharacter Complex q,
-        ‖unitCharacterSum a chi‖ ^ 2 :=
-      primitiveSum_le_all q _ (fun chi => sq_nonneg ‖unitCharacterSum a chi‖)
-    _ = _ := characterParseval_normSq a
-end BombieriVinogradov.LargeSieve
-end
-end
+    _ ≤ ∑ χ : D q,
+        ‖ù a χ‖ ^ 2 :=
+      ay q _ (fun χ => Ρ ‖ù a χ‖)
+    _ = _ := a6 a
 
-section
-noncomputable section
-open Finset
-open scoped BigOperators
-namespace BombieriVinogradov.LargeSieve
-theorem dirichletCharacterEnergy {q : Nat} [NeZero q]
-    (chi : DirichletCharacter Complex q) :
-    (∑ x : ZMod q, star (chi x) * chi x) = (q.totient : Complex) := by
+lemma ō {q : ℕ} [NeZero q]
+    (χ : D q) :
+    (∑ x : Z q, star (χ x) * χ x) = ((φ q) : ℂ) := by
   calc
-    _ = ∑ x : ZMod q, (star chi * chi) x := by
+    _ = ∑ x : Z q, (star χ * χ) x := by
       simp only [MulChar.star_apply, MulChar.mul_apply]
-    _ = ∑ x : ZMod q, (1 : DirichletCharacter Complex q) x := by
+    _ = ∑ x : Z q, (1 : D q) x := by
       rw [MulChar.star_eq_inv]
       simp
     _ = _ := by
       rw [MulChar.sum_one_eq_card_units]
       norm_cast
-      exact ZMod.card_units_eq_totient q
-theorem gaussSumShiftParseval {q : Nat} [NeZero q]
-    (chi : DirichletCharacter Complex q) :
-    (∑ a : ZMod q,
-        star (gaussSum chi ((ZMod.stdAddChar).mulShift a)) *
-          gaussSum chi ((ZMod.stdAddChar).mulShift a)) =
-      (q : Complex) * (q.totient : Complex) := by
+      convert ZMod.card_units_eq_totient q
+lemma ak {q : ℕ} [NeZero q]
+    (χ : D q) :
+    (∑ a : Z q,
+        star (gaussSum χ ((Ε).mulShift a)) *
+          gaussSum χ ((Ε).mulShift a)) =
+      (q : ℂ) * ((φ q) : ℂ) := by
   calc
-    _ = ∑ a : ZMod q,
-        star (additiveTransform (fun x => chi x) a) *
-          additiveTransform (fun x => chi x) a := by
-      simp only [additiveTransform, gaussSum, AddChar.mulShift_apply, mul_comm]
-    _ = (q : Complex) * ∑ x : ZMod q, star (chi x) * chi x :=
-      additiveParseval (fun x => chi x)
-    _ = _ := by rw [dirichletCharacterEnergy]
-theorem gaussSumShiftEnergy_of_isPrimitive {q : Nat} [NeZero q]
-    {chi : DirichletCharacter Complex q} (hchi : DirichletCharacter.IsPrimitive chi) :
-    (∑ a : ZMod q,
-        star (gaussSum chi ((ZMod.stdAddChar).mulShift a)) *
-          gaussSum chi ((ZMod.stdAddChar).mulShift a)) =
-      (q.totient : Complex) *
-        (star (gaussSum chi ZMod.stdAddChar) * gaussSum chi ZMod.stdAddChar) := by
-  simp_rw [gaussSum_mulShift_of_isPrimitive ZMod.stdAddChar hchi]
+    _ = ∑ a : Z q,
+        star (Ĝ (fun x => χ x) a) *
+          Ĝ (fun x => χ x) a := by
+      simp only [Ĝ, gaussSum, AddChar.mulShift_apply, mul_comm]
+    _ = (q : ℂ) * ∑ x : Z q, star (χ x) * χ x :=
+      bd (fun x => χ x)
+    _ = _ := by rw [ō]
+lemma Ŗ {q : ℕ} [NeZero q]
+    {χ : D q} (c : IsPrimitive χ) :
+    (∑ a : Z q,
+        star (gaussSum χ ((Ε).mulShift a)) *
+          gaussSum χ ((Ε).mulShift a)) =
+      ((φ q) : ℂ) *
+        (star (gaussSum χ Ε) * gaussSum χ Ε) := by
+  simp_rw [gaussSum_mulShift_of_isPrimitive Ε c]
   simp_rw [star_mul]
-  have rearrange (a : ZMod q) :
-      star (gaussSum chi ZMod.stdAddChar) * star (chi⁻¹ a) *
-          (chi⁻¹ a * gaussSum chi ZMod.stdAddChar) =
-        (star (chi⁻¹ a) * chi⁻¹ a) *
-          (star (gaussSum chi ZMod.stdAddChar) * gaussSum chi ZMod.stdAddChar) := by
+  have b (a : Z q) :
+      star (gaussSum χ Ε) * star (χ⁻¹ a) *
+          (χ⁻¹ a * gaussSum χ Ε) =
+        (star (χ⁻¹ a) * χ⁻¹ a) *
+          (star (gaussSum χ Ε) * gaussSum χ Ε) := by
     ring
-  simp_rw [rearrange]
-  rw [← Finset.sum_mul]
-  rw [dirichletCharacterEnergy (chi := chi⁻¹)]
-theorem gaussSum_star_mul_self_of_isPrimitive {q : Nat} [NeZero q]
-    {chi : DirichletCharacter Complex q} (hchi : DirichletCharacter.IsPrimitive chi) :
-    star (gaussSum chi ZMod.stdAddChar) * gaussSum chi ZMod.stdAddChar =
-      (q : Complex) := by
-  have htotient : (q.totient : Complex) ≠ 0 := by
-    exact_mod_cast (Nat.totient_pos.mpr (NeZero.pos q)).ne'
-  apply mul_left_cancel₀ htotient
+  simp_rw [b]
+  rw [← Å]
+  rw [ō (χ := χ⁻¹)]
+lemma Ō {q : ℕ} [NeZero q]
+    {χ : D q} (c : IsPrimitive χ) :
+    star (gaussSum χ Ε) * gaussSum χ Ε =
+      (q : ℂ) := by
+  have b : ((φ q) : ℂ) ≠ 0 := by
+    exact_mod_cast (Nat.totient_pos.2 (NeZero.pos q)).ne'
+  apply mul_left_cancel₀ b
   calc
-    (q.totient : Complex) *
-        (star (gaussSum chi ZMod.stdAddChar) * gaussSum chi ZMod.stdAddChar) =
-      ∑ a : ZMod q,
-        star (gaussSum chi ((ZMod.stdAddChar).mulShift a)) *
-          gaussSum chi ((ZMod.stdAddChar).mulShift a) :=
-      (gaussSumShiftEnergy_of_isPrimitive hchi).symm
-    _ = (q : Complex) * (q.totient : Complex) := gaussSumShiftParseval chi
-    _ = (q.totient : Complex) * (q : Complex) := by ring
-theorem normSq_gaussSum_stdAddChar {q : Nat} [NeZero q]
-    {chi : DirichletCharacter Complex q} (hchi : DirichletCharacter.IsPrimitive chi) :
-    Complex.normSq (gaussSum chi ZMod.stdAddChar) = (q : Real) := by
+    ((φ q) : ℂ) *
+        (star (gaussSum χ Ε) * gaussSum χ Ε) =
+      ∑ a : Z q,
+        star (gaussSum χ ((Ε).mulShift a)) *
+          gaussSum χ ((Ε).mulShift a) :=
+      (Ŗ c).symm
+    _ = (q : ℂ) * ((φ q) : ℂ) := ak χ
+    _ = ((φ q) : ℂ) * (q : ℂ) := by ring
+lemma ż {q : ℕ} [NeZero q]
+    {χ : D q} (a : IsPrimitive χ) :
+    Complex.normSq (gaussSum χ Ε) = (q : ℝ) := by
   apply Complex.ofReal_injective
   push_cast
-  rw [Complex.normSq_eq_conj_mul_self]
-  simpa only [RCLike.star_def] using gaussSum_star_mul_self_of_isPrimitive hchi
-theorem norm_gaussSum_stdAddChar_sq {q : Nat} [NeZero q]
-    {chi : DirichletCharacter Complex q} (hchi : DirichletCharacter.IsPrimitive chi) :
-    ‖gaussSum chi ZMod.stdAddChar‖ ^ 2 = (q : Real) := by
-  rw [← Complex.normSq_eq_norm_sq]
-  exact normSq_gaussSum_stdAddChar hchi
-end BombieriVinogradov.LargeSieve
-end
-end
+  rw [Χ]
+  simpa only [RCLike.star_def] using Ō a
+lemma ļ {q : ℕ} [NeZero q]
+    {χ : D q} (a : IsPrimitive χ) :
+    ‖gaussSum χ Ε‖ ^ 2 = (q : ℝ) := by
+  rw [← Î]
+  exact ż a
 
-section
-open Finset
-open scoped BigOperators
-namespace BombieriVinogradov.LargeSieve
-theorem schurBound {ι : Type*} [Fintype ι] (k : ι -> ι -> Real)
-    (hk : ∀ i j, 0 <= k i j) (hsymm : ∀ i j, k i j = k j i)
-    {B : Real} (hrow : ∀ i, ∑ j, k i j <= B) (b : ι -> Real) :
-    ∑ i, ∑ j, b i * b j * k i j <= B * ∑ i, b i ^ 2 := by
-  classical
-  have hpoint (i j : ι) :
-      2 * (b i * b j * k i j) <= b i ^ 2 * k i j + b j ^ 2 * k i j := by
-    have hab : 2 * (b i * b j) <= b i ^ 2 + b j ^ 2 := by
-      nlinarith [sq_nonneg (b i - b j)]
-    nlinarith [mul_le_mul_of_nonneg_right hab (hk i j)]
-  have hcol (j : ι) : ∑ i, k i j <= B := by
-    calc
-      ∑ i, k i j = ∑ i, k j i := by
-        apply Finset.sum_congr rfl
-        intro i _
-        exact hsymm i j
-      _ <= B := hrow j
-  have hdouble :
-      2 * (∑ i, ∑ j, b i * b j * k i j) <=
-        2 * (B * ∑ i, b i ^ 2) := by
-    calc
-      2 * (∑ i, ∑ j, b i * b j * k i j) =
-          ∑ i, ∑ j, 2 * (b i * b j * k i j) := by
-        simp_rw [Finset.mul_sum]
-      _ <= ∑ i, ∑ j, (b i ^ 2 * k i j + b j ^ 2 * k i j) := by
-        exact Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hpoint i j
-      _ = (∑ i, b i ^ 2 * ∑ j, k i j) +
-          (∑ i, ∑ j, b j ^ 2 * k i j) := by
-        simp_rw [Finset.sum_add_distrib, Finset.mul_sum]
-      _ = (∑ i, b i ^ 2 * ∑ j, k i j) +
-          (∑ j, b j ^ 2 * ∑ i, k i j) := by
-        congr 1
-        rw [Finset.sum_comm]
-        simp_rw [Finset.mul_sum]
-      _ <= (∑ i, b i ^ 2 * B) + (∑ j, b j ^ 2 * B) := by
-        apply add_le_add
-        · exact Finset.sum_le_sum fun i _ =>
-            mul_le_mul_of_nonneg_left (hrow i) (sq_nonneg (b i))
-        · exact Finset.sum_le_sum fun j _ =>
-            mul_le_mul_of_nonneg_left (hcol j) (sq_nonneg (b j))
-      _ = 2 * (B * ∑ i, b i ^ 2) := by
-        simp_rw [← Finset.sum_mul]
-        ring
-  linarith
-theorem schurBoundFinset {ι : Type*} [DecidableEq ι] (s : Finset ι)
-    (k : ι -> ι -> Real) (hk : ∀ i ∈ s, ∀ j ∈ s, 0 <= k i j)
-    (hsymm : ∀ i ∈ s, ∀ j ∈ s, k i j = k j i)
-    {B : Real} (hrow : ∀ i ∈ s, ∑ j ∈ s, k i j <= B) (b : ι -> Real) :
-    ∑ i ∈ s, ∑ j ∈ s, b i * b j * k i j <=
+lemma be {ι : Type*} [DecidableEq ι] (s : Finset ι)
+    (k : ι → ι → ℝ) (hk : ∀ i ∈ s, ∀ j ∈ s, 0 ≤ k i j)
+    (d : ∀ i ∈ s, ∀ j ∈ s, k i j = k j i)
+    {B : ℝ} (c : ∀ i ∈ s, ∑ j ∈ s, k i j ≤ B) (b : ι → ℝ) :
+    ∑ i ∈ s, ∑ j ∈ s, b i * b j * k i j ≤
       B * ∑ i ∈ s, b i ^ 2 := by
-  have hpoint (i : ι) (hi : i ∈ s) (j : ι) (hj : j ∈ s) :
-      2 * (b i * b j * k i j) <= b i ^ 2 * k i j + b j ^ 2 * k i j := by
-    have hab : 2 * (b i * b j) <= b i ^ 2 + b j ^ 2 := by
-      nlinarith [sq_nonneg (b i - b j)]
-    nlinarith [mul_le_mul_of_nonneg_right hab (hk i hi j hj)]
-  have hcol (j : ι) (hj : j ∈ s) : ∑ i ∈ s, k i j <= B := by
+  have a (i : ι) (hi : i ∈ s) (j : ι) (hj : j ∈ s) :
+      2 * (b i * b j * k i j) ≤ b i ^ 2 * k i j + b j ^ 2 * k i j := by
+    have g : 2 * (b i * b j) ≤ b i ^ 2 + b j ^ 2 := by
+      nlinarith [Ρ (b i - b j)]
+    nlinarith [ν g (hk i hi j hj)]
+  have e (j : ι) (hj : j ∈ s) : ∑ i ∈ s, k i j ≤ B := by
     calc
       ∑ i ∈ s, k i j = ∑ i ∈ s, k j i := by
-        apply Finset.sum_congr rfl
+        apply Θ rfl
         intro i hi
-        exact hsymm i hi j hj
-      _ <= B := hrow j hj
-  have hdouble :
-      2 * (∑ i ∈ s, ∑ j ∈ s, b i * b j * k i j) <=
+        exact d i hi j hj
+      _ ≤ B := c j hj
+  have f :
+      2 * (∑ i ∈ s, ∑ j ∈ s, b i * b j * k i j) ≤
         2 * (B * ∑ i ∈ s, b i ^ 2) := by
     calc
       2 * (∑ i ∈ s, ∑ j ∈ s, b i * b j * k i j) =
           ∑ i ∈ s, ∑ j ∈ s, 2 * (b i * b j * k i j) := by
-        simp_rw [Finset.mul_sum]
-      _ <= ∑ i ∈ s, ∑ j ∈ s,
+        simp_rw [Ä]
+      _ ≤ ∑ i ∈ s, ∑ j ∈ s,
           (b i ^ 2 * k i j + b j ^ 2 * k i j) := by
-        exact Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun j hj =>
-          hpoint i hi j hj
+        exact Ξ fun i hi => Ξ fun j hj =>
+          a i hi j hj
       _ = (∑ i ∈ s, b i ^ 2 * ∑ j ∈ s, k i j) +
           (∑ i ∈ s, ∑ j ∈ s, b j ^ 2 * k i j) := by
-        simp_rw [Finset.sum_add_distrib, Finset.mul_sum]
+        simp_rw [È, Ä]
       _ = (∑ i ∈ s, b i ^ 2 * ∑ j ∈ s, k i j) +
           (∑ j ∈ s, b j ^ 2 * ∑ i ∈ s, k i j) := by
         congr 1
-        rw [Finset.sum_comm]
-        simp_rw [Finset.mul_sum]
-      _ <= (∑ i ∈ s, b i ^ 2 * B) + (∑ j ∈ s, b j ^ 2 * B) := by
+        rw [â]
+        simp_rw [Ä]
+      _ ≤ (∑ i ∈ s, b i ^ 2 * B) + (∑ j ∈ s, b j ^ 2 * B) := by
         apply add_le_add
-        · exact Finset.sum_le_sum fun i hi =>
-            mul_le_mul_of_nonneg_left (hrow i hi) (sq_nonneg (b i))
-        · exact Finset.sum_le_sum fun j hj =>
-            mul_le_mul_of_nonneg_left (hcol j hj) (sq_nonneg (b j))
+        · exact Ξ fun i hi =>
+            κ (c i hi) (Ρ (b i))
+        · exact Ξ fun j hj =>
+            κ (e j hj) (Ρ (b j))
       _ = 2 * (B * ∑ i ∈ s, b i ^ 2) := by
-        simp_rw [← Finset.sum_mul]
+        simp_rw [← Å]
         ring
   linarith
-end BombieriVinogradov.LargeSieve
-end
 
-section
-noncomputable section
-open Complex Finset
-open scoped BigOperators ComplexConjugate
-namespace BombieriVinogradov.LargeSieve
-theorem complexEnergy_eq_gram {ρ ι : Type*} [Fintype ρ] [Fintype ι]
-    (A : ρ -> ι -> Complex) (b : ι -> Complex) :
-    (((∑ r, ‖∑ i, A r i * b i‖ ^ 2 : Real) : Real) : Complex) =
-      ∑ i, ∑ j, conj (b i) * b j *
-        ∑ r, conj (A r i) * A r j := by
-  have hterm (z : Complex) : ((‖z‖ ^ 2 : Real) : Complex) = conj z * z := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self]
-  rw [Complex.ofReal_sum]
-  simp_rw [hterm]
-  simp_rw [map_sum, map_mul, Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro i hi
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro j hj
-  apply Finset.sum_congr rfl
-  intro r hr
-  ring
-theorem complexGramSchurBound {ρ ι : Type*} [Fintype ρ] [Fintype ι]
-    (A : ρ -> ι -> Complex) (b : ι -> Complex)
-    (k : ι -> ι -> Real)
-    (hk : ∀ i j, 0 <= k i j) (hsymm : ∀ i j, k i j = k j i)
-    {B : Real} (hrow : ∀ i, ∑ j, k i j <= B)
-    (hgram : ∀ i j, ‖∑ r, conj (A r i) * A r j‖ <= k i j) :
-    ∑ r, ‖∑ i, A r i * b i‖ ^ 2 <= B * ∑ i, ‖b i‖ ^ 2 := by
-  let G : Complex := ∑ i, ∑ j, conj (b i) * b j *
-    ∑ r, conj (A r i) * A r j
-  have henergy := complexEnergy_eq_gram A b
-  change ((∑ r, ‖∑ i, A r i * b i‖ ^ 2 : Real) : Complex) = G at henergy
-  have hre : ∑ r, ‖∑ i, A r i * b i‖ ^ 2 = G.re := by
-    calc
-      ∑ r, ‖∑ i, A r i * b i‖ ^ 2 =
-          (((∑ r, ‖∑ i, A r i * b i‖ ^ 2 : Real) : Complex)).re :=
-        (Complex.ofReal_re _).symm
-      _ = G.re := congrArg Complex.re henergy
-  calc
-    ∑ r, ‖∑ i, A r i * b i‖ ^ 2 = G.re := hre
-    _ <= ‖G‖ := Complex.re_le_norm G
-    _ <= ∑ i, ‖∑ j, conj (b i) * b j *
-          ∑ r, conj (A r i) * A r j‖ := by
-      exact norm_sum_le _ _
-    _ <= ∑ i, ∑ j, ‖conj (b i) * b j *
-          ∑ r, conj (A r i) * A r j‖ := by
-      exact Finset.sum_le_sum fun i hi => norm_sum_le _ _
-    _ = ∑ i, ∑ j, ‖b i‖ * ‖b j‖ *
-          ‖∑ r, conj (A r i) * A r j‖ := by
-      apply Finset.sum_congr rfl
-      intro i hi
-      apply Finset.sum_congr rfl
-      intro j hj
-      simp only [norm_mul, norm_conj]
-    _ <= ∑ i, ∑ j, ‖b i‖ * ‖b j‖ * k i j := by
-      exact Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun j hj =>
-        mul_le_mul_of_nonneg_left (hgram i j)
-          (mul_nonneg (norm_nonneg _) (norm_nonneg _))
-    _ <= B * ∑ i, ‖b i‖ ^ 2 :=
-      schurBound k hk hsymm hrow (fun i => ‖b i‖)
-theorem complexEnergyFinset_eq_gram {ρ ι : Type*}
+lemma ŵ {ρ ι : Type*}
     [DecidableEq ρ] [DecidableEq ι] (sr : Finset ρ) (si : Finset ι)
-    (A : ρ -> ι -> Complex) (b : ι -> Complex) :
-    (((∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 : Real) : Real) : Complex) =
+    (A : ρ → ι → ℂ) (b : ι → ℂ) :
+    (((∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 : ℝ) : ℝ) : ℂ) =
       ∑ i ∈ si, ∑ j ∈ si, conj (b i) * b j *
         ∑ r ∈ sr, conj (A r i) * A r j := by
-  have hterm (z : Complex) : ((‖z‖ ^ 2 : Real) : Complex) = conj z * z := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self]
-  rw [Complex.ofReal_sum]
-  simp_rw [hterm]
-  simp_rw [map_sum, map_mul, Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  have a (z : ℂ) : ((‖z‖ ^ 2 : ℝ) : ℂ) = conj z * z := by
+    rw [← Î, Χ]
+  rw [Ê]
+  simp_rw [a]
+  simp_rw [map_sum, map_mul, Å, Ä]
+  rw [â]
+  apply Θ rfl
   intro i hi
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [â]
+  apply Θ rfl
   intro j hj
-  apply Finset.sum_congr rfl
+  apply Θ rfl
   intro r hr
   ring
-theorem complexGramSchurBoundFinset {ρ ι : Type*}
+lemma Ŷ {ρ ι : Type*}
     [DecidableEq ρ] [DecidableEq ι] (sr : Finset ρ) (si : Finset ι)
-    (A : ρ -> ι -> Complex) (b : ι -> Complex)
-    (k : ι -> ι -> Real)
-    (hk : ∀ i ∈ si, ∀ j ∈ si, 0 <= k i j)
-    (hsymm : ∀ i ∈ si, ∀ j ∈ si, k i j = k j i)
-    {B : Real} (hrow : ∀ i ∈ si, ∑ j ∈ si, k i j <= B)
-    (hgram : ∀ i ∈ si, ∀ j ∈ si,
-      ‖∑ r ∈ sr, conj (A r i) * A r j‖ <= k i j) :
-    ∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 <=
+    (A : ρ → ι → ℂ) (b : ι → ℂ)
+    (k : ι → ι → ℝ)
+    (hk : ∀ i ∈ si, ∀ j ∈ si, 0 ≤ k i j)
+    (c : ∀ i ∈ si, ∀ j ∈ si, k i j = k j i)
+    {B : ℝ} (e : ∀ i ∈ si, ∑ j ∈ si, k i j ≤ B)
+    (d : ∀ i ∈ si, ∀ j ∈ si,
+      ‖∑ r ∈ sr, conj (A r i) * A r j‖ ≤ k i j) :
+    ∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 ≤
       B * ∑ i ∈ si, ‖b i‖ ^ 2 := by
-  let G : Complex := ∑ i ∈ si, ∑ j ∈ si, conj (b i) * b j *
+  let G : ℂ := ∑ i ∈ si, ∑ j ∈ si, conj (b i) * b j *
     ∑ r ∈ sr, conj (A r i) * A r j
-  have henergy := complexEnergyFinset_eq_gram sr si A b
-  change ((∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 : Real) : Complex) = G at henergy
-  have hre : ∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 = G.re := by
+  have a := ŵ sr si A b
+  change ((∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 : ℝ) : ℂ) = G at a
+  have f : ∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 = G.re := by
     calc
       ∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 =
-          (((∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 : Real) : Complex)).re :=
+          (((∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 : ℝ) : ℂ)).re :=
         (Complex.ofReal_re _).symm
-      _ = G.re := congrArg Complex.re henergy
+      _ = G.re := congrArg Complex.re a
   calc
-    ∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 = G.re := hre
-    _ <= ‖G‖ := Complex.re_le_norm G
-    _ <= ∑ i ∈ si, ‖∑ j ∈ si, conj (b i) * b j *
+    ∑ r ∈ sr, ‖∑ i ∈ si, A r i * b i‖ ^ 2 = G.re := f
+    _ ≤ ‖G‖ := Complex.re_le_norm G
+    _ ≤ ∑ i ∈ si, ‖∑ j ∈ si, conj (b i) * b j *
           ∑ r ∈ sr, conj (A r i) * A r j‖ := by
-      exact norm_sum_le _ _
-    _ <= ∑ i ∈ si, ∑ j ∈ si, ‖conj (b i) * b j *
+      exact ς _ _
+    _ ≤ ∑ i ∈ si, ∑ j ∈ si, ‖conj (b i) * b j *
           ∑ r ∈ sr, conj (A r i) * A r j‖ := by
-      exact Finset.sum_le_sum fun i hi => norm_sum_le _ _
+      exact Ξ fun i hi => ς _ _
     _ = ∑ i ∈ si, ∑ j ∈ si, ‖b i‖ * ‖b j‖ *
           ‖∑ r ∈ sr, conj (A r i) * A r j‖ := by
-      apply Finset.sum_congr rfl
+      apply Θ rfl
       intro i hi
-      apply Finset.sum_congr rfl
+      apply Θ rfl
       intro j hj
-      simp only [norm_mul, norm_conj]
-    _ <= ∑ i ∈ si, ∑ j ∈ si, ‖b i‖ * ‖b j‖ * k i j := by
-      exact Finset.sum_le_sum fun i hi => Finset.sum_le_sum fun j hj =>
-        mul_le_mul_of_nonneg_left (hgram i hi j hj)
-          (mul_nonneg (norm_nonneg _) (norm_nonneg _))
-    _ <= B * ∑ i ∈ si, ‖b i‖ ^ 2 :=
-      schurBoundFinset si k hk hsymm hrow (fun i => ‖b i‖)
-theorem sum_comp_le_sum_of_injective {α β : Type*}
+      simp only [Ã, Ï]
+    _ ≤ ∑ i ∈ si, ∑ j ∈ si, ‖b i‖ * ‖b j‖ * k i j := by
+      exact Ξ fun i hi => Ξ fun j hj =>
+        κ (d i hi j hj)
+          (τ (Ο _) (Ο _))
+    _ ≤ B * ∑ i ∈ si, ‖b i‖ ^ 2 :=
+      be si k hk c e (fun i => ‖b i‖)
+lemma Ű {α β : Type*}
     [Fintype α] [Fintype β] [DecidableEq β]
-    (e : α -> β) (he : Function.Injective e)
-    (g : β -> Real) (hg : ∀ b, 0 <= g b) :
-    ∑ a, g (e a) <= ∑ b, g b := by
-  have hsubset : Finset.univ.image e ⊆ (Finset.univ : Finset β) := by
+    (e : α → β) (he : Function.Injective e)
+    (g : β → ℝ) (hg : ∀ b, 0 ≤ g b) :
+    ∑ a, g (e a) ≤ ∑ b, g b := by
+  have c : univ.image e ⊆ (univ : Finset β) := by
     exact fun b hb => Finset.mem_univ b
   calc
-    ∑ a, g (e a) = ∑ b ∈ Finset.univ.image e, g b :=
-      (Finset.sum_image he.injOn).symm
-    _ <= ∑ b, g b :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsubset (by
-        intro b hb hnot
+    ∑ a, g (e a) = ∑ b ∈ univ.image e, g b :=
+      (sum_image he.injOn).symm
+    _ ≤ ∑ b, g b :=
+      Φ c (by
+        intro b hb d
         exact hg b)
-end BombieriVinogradov.LargeSieve
-end
-end
 
-section
-namespace BombieriVinogradov.LargeSieve
-theorem ratAbsLowerBound {D : Nat} (hD : 0 < D) {z : Rat}
-    (hzden : z.den <= D) (hz : Ne z 0) :
-    (1 : Real) / (D : Real) <= |(z : Real)| := by
-  have hnumNat : 1 <= z.num.natAbs :=
-    Nat.one_le_iff_ne_zero.mpr (Int.natAbs_ne_zero.mpr (Rat.num_ne_zero.mpr hz))
-  have hnum : (1 : Real) <= |(z.num : Real)| := by
+lemma a7 {D : ℕ} (hD : 0 < D) {z : ℚ}
+    (e : z.den ≤ D) (hz : Ne z 0) :
+    (1 : ℝ) / (D : ℝ) ≤ |(z : ℝ)| := by
+  have b : 1 ≤ z.num.natAbs :=
+    Ô.2 (Int.natAbs_ne_zero.2 (Rat.num_ne_zero.2 hz))
+  have f : (1 : ℝ) ≤ |(z.num : ℝ)| := by
     calc
-      (1 : Real) <= (z.num.natAbs : Real) := by exact_mod_cast hnumNat
-      _ = |(z.num : Real)| := by simp
-  have hDReal : 0 < (D : Real) := by exact_mod_cast hD
-  have hdenReal : 0 < (z.den : Real) := by exact_mod_cast z.den_pos
-  have hrecip : (1 : Real) / (D : Real) <= 1 / (z.den : Real) := by
+      (1 : ℝ) ≤ (z.num.natAbs : ℝ) := by exact_mod_cast b
+      _ = |(z.num : ℝ)| := by simp
+  have d : 0 < (D : ℝ) := by exact_mod_cast hD
+  have a : 0 < (z.den : ℝ) := by exact_mod_cast z.den_pos
+  have c : (1 : ℝ) / (D : ℝ) ≤ 1 / (z.den : ℝ) := by
     gcongr
   calc
-    (1 : Real) / (D : Real) <= 1 / (z.den : Real) := hrecip
-    _ <= |(z.num : Real)| / (z.den : Real) := by gcongr
-    _ = |(z : Real)| := by
-      rw [Rat.cast_def, abs_div, abs_of_pos hdenReal]
-theorem ratAbsSubLowerBound {Q : Nat} (hQ : 0 < Q) {x y : Rat}
-    (hx : x.den <= Q) (hy : y.den <= Q) (hxy : Ne x y) :
-    (1 : Real) / (Q : Real) ^ 2 <= |(x : Real) - (y : Real)| := by
-  let z : Rat := x - y
-  have hz : Ne z 0 := sub_ne_zero.mpr hxy
-  have hden : z.den <= x.den * y.den :=
-    Nat.le_of_dvd (Nat.mul_pos x.den_pos y.den_pos) (Rat.sub_den_dvd x y)
-  have hdenQ : z.den <= Q ^ 2 := by
+    (1 : ℝ) / (D : ℝ) ≤ 1 / (z.den : ℝ) := c
+    _ ≤ |(z.num : ℝ)| / (z.den : ℝ) := by gcongr
+    _ = |(z : ℝ)| := by
+      rw [Rat.cast_def, abs_div, abs_of_pos a]
+lemma az {Q : ℕ} (hQ : 0 < Q) {x y : ℚ}
+    (hx : x.den ≤ Q) (hy : y.den ≤ Q) (c : Ne x y) :
+    (1 : ℝ) / (Q : ℝ) ^ 2 ≤ |(x : ℝ) - (y : ℝ)| := by
+  let z : ℚ := x - y
+  have d : Ne z 0 := sub_ne_zero.2 c
+  have b : z.den ≤ x.den * y.den :=
+    Nat.le_of_dvd (Ñ x.den_pos y.den_pos) (Rat.sub_den_dvd x y)
+  have a : z.den ≤ Q ^ 2 := by
     calc
-      z.den <= x.den * y.den := hden
-      _ <= Q * Q := Nat.mul_le_mul hx hy
+      z.den ≤ x.den * y.den := b
+      _ ≤ Q * Q := Nat.mul_le_mul hx hy
       _ = Q ^ 2 := by ring
   simpa [z, Nat.cast_pow] using
-    ratAbsLowerBound (D := Q ^ 2) (Nat.pow_pos hQ) hdenQ hz
-def ratCircleDistance (x y : Rat) : Real :=
-  min |(x : Real) - (y : Real)| (1 - |(x : Real) - (y : Real)|)
-theorem ratCircleSeparation {Q : Nat} (hQ : 0 < Q) {x y : Rat}
-    (hx0 : 0 <= x) (hx1 : x < 1) (hy0 : 0 <= y) (hy1 : y < 1)
-    (hxden : x.den <= Q) (hyden : y.den <= Q) (hxy : Ne x y) :
-    (1 : Real) / (Q : Real) ^ 2 <= ratCircleDistance x y := by
-  have hlinear := ratAbsSubLowerBound hQ hxden hyden hxy
-  have hsub_lt_one : |x - y| < (1 : Rat) := by
+    a7 (D := Q ^ 2) (Nat.pow_pos hQ) a d
+def ĩ (x y : ℚ) : ℝ :=
+  min |(x : ℝ) - (y : ℝ)| (1 - |(x : ℝ) - (y : ℝ)|)
+lemma b0 {Q : ℕ} (hQ : 0 < Q) {x y : ℚ}
+    (o : 0 ≤ x) (k : x < 1) (n : 0 ≤ y) (m : y < 1)
+    (e : x.den ≤ Q) (c : y.den ≤ Q) (j : Ne x y) :
+    (1 : ℝ) / (Q : ℝ) ^ 2 ≤ ĩ x y := by
+  have f := az hQ e c j
+  have a : |x - y| < (1 : ℚ) := by
     rw [abs_lt]
     constructor <;> linarith
-  let w : Rat := 1 - |x - y|
-  have hwpos : 0 < w := sub_pos.mpr hsub_lt_one
-  have hwden : w.den <= Q ^ 2 := by
-    have hxyden : (x - y).den <= Q ^ 2 := by
+  let w : ℚ := 1 - |x - y|
+  have d : 0 < w := sub_pos.2 a
+  have i : w.den ≤ Q ^ 2 := by
+    have g : (x - y).den ≤ Q ^ 2 := by
       apply Nat.le_trans
-      · exact Nat.le_of_dvd (Nat.mul_pos x.den_pos y.den_pos) (Rat.sub_den_dvd x y)
-      · simpa [pow_two] using Nat.mul_le_mul hxden hyden
-    simpa [w] using hxyden
-  have hcircular : (1 : Real) / (Q : Real) ^ 2 <= |(w : Real)| := by
+      · exact Nat.le_of_dvd (Ñ x.den_pos y.den_pos) (Rat.sub_den_dvd x y)
+      · simpa [pow_two] using Nat.mul_le_mul e c
+    simpa [w] using g
+  have b : (1 : ℝ) / (Q : ℝ) ^ 2 ≤ |(w : ℝ)| := by
     simpa only [Nat.cast_pow] using
-      ratAbsLowerBound (D := Q ^ 2) (Nat.pow_pos hQ) hwden hwpos.ne'
-  have hwcast : |(w : Real)| = 1 - |(x : Real) - (y : Real)| := by
+      a7 (D := Q ^ 2) (Nat.pow_pos hQ) i d.ne'
+  have h : |(w : ℝ)| = 1 - |(x : ℝ) - (y : ℝ)| := by
     rw [abs_of_pos]
     · simp [w]
-    · exact_mod_cast hwpos
-  rw [ratCircleDistance, le_min_iff]
-  exact And.intro hlinear (hwcast ▸ hcircular)
-end BombieriVinogradov.LargeSieve
-end
+    · exact_mod_cast d
+  rw [ĩ, le_min_iff]
+  exact And.intro f (h ▸ b)
 
-section
-namespace BombieriVinogradov.LargeSieve
-def unitFraction {q : Nat} (a : (ZMod q)ˣ) : Rat :=
-  (a.val.val : Rat) / (q : Rat)
-theorem unitFraction_coprime {q : Nat} [NeZero q] (a : (ZMod q)ˣ) :
-    Nat.Coprime a.val.val q := by
+def ø {q : ℕ} (a : (Z q)ˣ) : ℚ :=
+  (a.1.val : ℚ) / (q : ℚ)
+lemma ł {q : ℕ} [NeZero q] (a : (Z q)ˣ) :
+    Nat.Coprime a.1.val q := by
   rw [← ZMod.isUnit_iff_coprime]
   simpa only [ZMod.natCast_zmod_val] using a.isUnit
-theorem unitFraction_den {q : Nat} [NeZero q] (a : (ZMod q)ˣ) :
-    (unitFraction a).den = q := by
-  have hqInt : (0 : Int) < q := by exact_mod_cast NeZero.pos q
-  have hcInt : Nat.Coprime (a.val.val : Int).natAbs (q : Int).natAbs := by
-    change Nat.Coprime a.val.val q
-    exact unitFraction_coprime a
-  have hden : ((unitFraction a).den : Int) = (q : Int) := by
-    simpa [unitFraction] using Rat.den_div_eq_of_coprime hqInt hcInt
-  exact Int.ofNat_inj.mp hden
-theorem unitFraction_num {q : Nat} [NeZero q] (a : (ZMod q)ˣ) :
-    (unitFraction a).num = (a.val.val : Int) := by
-  have hqInt : (0 : Int) < q := by exact_mod_cast NeZero.pos q
-  have hcInt : Nat.Coprime (a.val.val : Int).natAbs (q : Int).natAbs := by
-    change Nat.Coprime a.val.val q
-    exact unitFraction_coprime a
-  simpa [unitFraction] using Rat.num_div_eq_of_coprime hqInt hcInt
-abbrev FareyIndex (Q : Nat) :=
-  Sigma fun q : {q : Nat // q ∈ Finset.Icc 1 Q} => (ZMod q.1)ˣ
-def fareyValue {Q : Nat} (i : FareyIndex Q) : Rat :=
-  unitFraction i.2
-theorem fareyValue_den {Q : Nat} (i : FareyIndex Q) :
-    (fareyValue i).den = i.1.1 := by
-  let _ : NeZero i.1.1 := ⟨Nat.ne_of_gt (Finset.mem_Icc.mp i.1.2).1⟩
-  exact unitFraction_den i.2
-theorem fareyValue_nonneg {Q : Nat} (i : FareyIndex Q) :
-    0 <= fareyValue i := by
-  unfold fareyValue unitFraction
+lemma bf {q : ℕ} [NeZero q] (a : (Z q)ˣ) :
+    (ø a).den = q := by
+  have b : (0 : ℤ) < q := by exact_mod_cast NeZero.pos q
+  have c : Nat.Coprime (a.1.val : ℤ).natAbs (q : ℤ).natAbs := by
+    change Nat.Coprime a.1.val q
+    exact ł a
+  have d : ((ø a).den : ℤ) = (q : ℤ) := by
+    simpa [ø] using Rat.den_div_eq_of_coprime b c
+  exact Int.ofNat_inj.1 d
+lemma a8 {q : ℕ} [NeZero q] (a : (Z q)ˣ) :
+    (ø a).num = (a.1.val : ℤ) := by
+  have b : (0 : ℤ) < q := by exact_mod_cast NeZero.pos q
+  have c : Nat.Coprime (a.1.val : ℤ).natAbs (q : ℤ).natAbs := by
+    change Nat.Coprime a.1.val q
+    exact ł a
+  simpa [ø] using Rat.num_div_eq_of_coprime b c
+abbrev Ā (Q : ℕ) :=
+  Sigma fun q : {q : ℕ // q ∈ Icc 1 Q} => (Z q.1)ˣ
+def í {Q : ℕ} (i : Ā Q) : ℚ :=
+  ø i.2
+lemma Ő {Q : ℕ} (i : Ā Q) :
+    (í i).den = i.1.1 := by
+  let _ : NeZero i.1.1 := ⟨Ò (Ψ.1 i.1.2).1⟩
+  exact bf i.2
+lemma ĝ {Q : ℕ} (i : Ā Q) :
+    0 ≤ í i := by
+  unfold í ø
   positivity
-theorem fareyValue_lt_one {Q : Nat} (i : FareyIndex Q) :
-    fareyValue i < 1 := by
-  let _ : NeZero i.1.1 := ⟨Nat.ne_of_gt (Finset.mem_Icc.mp i.1.2).1⟩
-  unfold fareyValue unitFraction
+lemma Ğ {Q : ℕ} (i : Ā Q) :
+    í i < 1 := by
+  let _ : NeZero i.1.1 := ⟨Ò (Ψ.1 i.1.2).1⟩
+  unfold í ø
   rw [div_lt_one]
   · exact_mod_cast ZMod.val_lt i.2.val
   · exact_mod_cast NeZero.pos i.1.1
-theorem fareyValue_injective (Q : Nat) :
-    Function.Injective (fareyValue (Q := Q)) := by
-  intro x y hxy
-  have hxpos : 0 < x.1.1 := (Finset.mem_Icc.mp x.1.2).1
-  have hypos : 0 < y.1.1 := (Finset.mem_Icc.mp y.1.2).1
-  let _ : NeZero x.1.1 := ⟨hxpos.ne'⟩
-  let _ : NeZero y.1.1 := ⟨hypos.ne'⟩
-  have hq : x.1.1 = y.1.1 := by
+lemma ī (Q : ℕ) :
+    Function.Injective (í (Q := Q)) := by
+  intro x y g
+  have e : 0 < x.1.1 := (Ψ.1 x.1.2).1
+  have f : 0 < y.1.1 := (Ψ.1 y.1.2).1
+  let _ : NeZero x.1.1 := ⟨e.ne'⟩
+  let _ : NeZero y.1.1 := ⟨f.ne'⟩
+  have i : x.1.1 = y.1.1 := by
     calc
-      x.1.1 = (fareyValue x).den := (fareyValue_den x).symm
-      _ = (fareyValue y).den := congrArg Rat.den hxy
-      _ = y.1.1 := fareyValue_den y
+      x.1.1 = (í x).den := (Ő x).symm
+      _ = (í y).den := congrArg Rat.den g
+      _ = y.1.1 := Ő y
   cases x with
   | mk q a =>
       cases y with
       | mk r b =>
-          simp only at hq
-          have hqr : q = r := Subtype.ext hq
+          simp only at i
+          have k : q = r := Subtype.ext i
           subst r
-          have hnum : (a.val.val : Int) = (b.val.val : Int) := by
+          have h : (a.1.val : ℤ) = (b.1.val : ℤ) := by
             calc
-              (a.val.val : Int) = (unitFraction a).num := (unitFraction_num a).symm
-              _ = (unitFraction b).num := congrArg Rat.num hxy
-              _ = (b.val.val : Int) := unitFraction_num b
-          have habNat : a.val.val = b.val.val := Int.ofNat_inj.mp hnum
-          have habZMod : a.val = b.val := ZMod.val_injective q.1 habNat
-          have hab : a = b := Units.ext habZMod
+              (a.1.val : ℤ) = (ø a).num := (a8 a).symm
+              _ = (ø b).num := congrArg Rat.num g
+              _ = (b.1.val : ℤ) := a8 b
+          have d : a.1.val = b.1.val := Int.ofNat_inj.1 h
+          have c : a.val = b.val := ZMod.val_injective q.1 d
+          have j : a = b := Units.ext c
           subst b
           rfl
-theorem fareyValue_circle_separation {Q : Nat} (hQ : 0 < Q)
-    {x y : FareyIndex Q} (hxy : Ne x y) :
-    (1 : Real) / (Q : Real) ^ 2 <= ratCircleDistance (fareyValue x) (fareyValue y) := by
-  apply ratCircleSeparation hQ
-  · exact fareyValue_nonneg x
-  · exact fareyValue_lt_one x
-  · exact fareyValue_nonneg y
-  · exact fareyValue_lt_one y
-  · rw [fareyValue_den]
-    exact (Finset.mem_Icc.mp x.1.2).2
-  · rw [fareyValue_den]
-    exact (Finset.mem_Icc.mp y.1.2).2
-  · intro hvalue
-    exact hxy (fareyValue_injective Q hvalue)
-end BombieriVinogradov.LargeSieve
-end
+lemma ű {Q : ℕ} (hQ : 0 < Q)
+    {x y : Ā Q} (b : Ne x y) :
+    (1 : ℝ) / (Q : ℝ) ^ 2 ≤ ĩ (í x) (í y) := by
+  apply b0 hQ
+  · exact ĝ x
+  · exact Ğ x
+  · exact ĝ y
+  · exact Ğ y
+  · rw [Ő]
+    exact (Ψ.1 x.1.2).2
+  · rw [Ő]
+    exact (Ψ.1 y.1.2).2
+  · intro a
+    exact b (ī Q a)
 
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators ComplexConjugate
-namespace BombieriVinogradov.LargeSieve
-def additivePhase (x : Real) : Complex :=
-  circleMap 0 1 (2 * Real.pi * x)
+def ì (x : ℝ) : ℂ :=
+  circleMap 0 1 (2 * π * x)
 @[simp]
-theorem norm_additivePhase (x : Real) : ‖additivePhase x‖ = 1 := by
-  simp [additivePhase]
+lemma ŷ (x : ℝ) : ‖ì x‖ = 1 := by
+  simp [ì]
 @[simp]
-theorem additivePhase_zero : additivePhase 0 = 1 := by
-  simp [additivePhase, circleMap_zero]
-theorem additivePhase_add (x y : Real) :
-    additivePhase (x + y) = additivePhase x * additivePhase y := by
-  simpa [additivePhase, mul_add] using
-    (circleMap_zero_mul 1 1 (2 * Real.pi * x) (2 * Real.pi * y)).symm
-theorem additivePhase_nat_mul (n : Nat) (x : Real) :
-    additivePhase ((n : Real) * x) = additivePhase x ^ n := by
-  rw [additivePhase, additivePhase, circleMap_zero, circleMap_zero]
+lemma bp : ì 0 = 1 := by
+  simp [ì, circleMap_zero]
+lemma ē (x y : ℝ) :
+    ì (x + y) = ì x * ì y := by
+  simpa [ì, mul_add] using
+    (circleMap_zero_mul 1 1 (2 * π * x) (2 * π * y)).symm
+lemma š (n : ℕ) (x : ℝ) :
+    ì ((n : ℝ) * x) = ì x ^ n := by
+  rw [ì, ì, circleMap_zero, circleMap_zero]
   norm_num
   rw [← Complex.exp_nat_mul]
   congr 1
   ring
 @[simp]
-theorem additivePhase_one : additivePhase 1 = 1 := by
-  simp [additivePhase, circleMap_zero, Complex.exp_two_pi_mul_I]
+lemma bq : ì 1 = 1 := by
+  simp [ì, circleMap_zero, Complex.exp_two_pi_mul_I]
 @[simp]
-theorem additivePhase_nat (n : Nat) : additivePhase (n : Real) = 1 := by
+lemma b8 (n : ℕ) : ì (n : ℝ) = 1 := by
   calc
-    additivePhase (n : Real) = additivePhase ((n : Real) * 1) := by simp
-    _ = additivePhase 1 ^ n := additivePhase_nat_mul n 1
+    ì (n : ℝ) = ì ((n : ℝ) * 1) := by simp
+    _ = ì 1 ^ n := š n 1
     _ = 1 := by simp
 @[simp]
-theorem conj_additivePhase (x : Real) :
-    conj (additivePhase x) = additivePhase (-x) := by
-  rw [additivePhase, additivePhase, conj_circleMap_zero]
+lemma į (x : ℝ) :
+    conj (ì x) = ì (-x) := by
+  rw [ì, ì, conj_circleMap_zero]
   congr 2
   ring
-def phaseSum (N : Nat) (x : Real) : Complex :=
-  ∑ j ∈ range N, additivePhase ((j : Real) * x)
-theorem conj_phaseSum (N : Nat) (x : Real) :
-    conj (phaseSum N x) = phaseSum N (-x) := by
-  simp [phaseSum, conj_additivePhase]
-theorem phaseSum_one_sub (N : Nat) (x : Real) :
-    phaseSum N (1 - x) = conj (phaseSum N x) := by
-  rw [phaseSum, phaseSum]
+def ò (N : ℕ) (x : ℝ) : ℂ :=
+  ∑ j ∈ range N, ì ((j : ℝ) * x)
+lemma bo (N : ℕ) (x : ℝ) :
+    conj (ò N x) = ò N (-x) := by
+  simp [ò, į]
+lemma bg (N : ℕ) (x : ℝ) :
+    ò N (1 - x) = conj (ò N x) := by
+  rw [ò, ò]
   simp_rw [map_sum]
-  apply Finset.sum_congr rfl
+  apply Θ rfl
   intro j hj
   calc
-    additivePhase ((j : Real) * (1 - x)) =
-        additivePhase ((j : Real) + (-((j : Real) * x))) := by
+    ì ((j : ℝ) * (1 - x)) =
+        ì ((j : ℝ) + (-((j : ℝ) * x))) := by
       congr 1
       ring
-    _ = additivePhase (j : Real) * additivePhase (-((j : Real) * x)) :=
-      additivePhase_add _ _
-    _ = 1 * conj (additivePhase ((j : Real) * x)) := by
-      rw [additivePhase_nat, conj_additivePhase]
-    _ = conj (additivePhase ((j : Real) * x)) := one_mul _
+    _ = ì (j : ℝ) * ì (-((j : ℝ) * x)) :=
+      ē _ _
+    _ = 1 * conj (ì ((j : ℝ) * x)) := by
+      rw [b8, į]
+    _ = conj (ì ((j : ℝ) * x)) := one_mul _
 @[simp]
-theorem norm_phaseSum_neg (N : Nat) (x : Real) :
-    ‖phaseSum N (-x)‖ = ‖phaseSum N x‖ := by
-  rw [← conj_phaseSum]
-  exact norm_conj _
+lemma Ž (N : ℕ) (x : ℝ) :
+    ‖ò N (-x)‖ = ‖ò N x‖ := by
+  rw [← bo]
+  exact Ï _
 @[simp]
-theorem norm_phaseSum_one_sub (N : Nat) (x : Real) :
-    ‖phaseSum N (1 - x)‖ = ‖phaseSum N x‖ := by
-  rw [phaseSum_one_sub]
-  exact norm_conj _
+lemma al (N : ℕ) (x : ℝ) :
+    ‖ò N (1 - x)‖ = ‖ò N x‖ := by
+  rw [bg]
+  exact Ï _
 @[simp]
-theorem norm_phaseSum_abs (N : Nat) (x : Real) :
-    ‖phaseSum N |x|‖ = ‖phaseSum N x‖ := by
-  by_cases hx : 0 <= x
-  · rw [abs_of_nonneg hx]
-  · rw [abs_of_neg (lt_of_not_ge hx), norm_phaseSum_neg]
-def phaseDistance (x : Real) : Real := min |x| (1 - |x|)
-theorem phaseDistance_pos {x : Real} (hx0 : Ne x 0) (hx1 : |x| < 1) :
-    0 < phaseDistance x := by
-  rw [phaseDistance, lt_min_iff]
-  exact And.intro (abs_pos.mpr hx0) (sub_pos.mpr hx1)
-def fejerKernel (N : Nat) (x : Real) : Real :=
-  (2 / (N : Real)) * ‖phaseSum N x‖ ^ 2
+lemma ž (N : ℕ) (x : ℝ) :
+    ‖ò N |x|‖ = ‖ò N x‖ := by
+  by_cases a : 0 ≤ x
+  · rw [ψ a]
+  · rw [abs_of_neg (lt_of_not_ge a), Ž]
+def þ (x : ℝ) : ℝ := min |x| (1 - |x|)
+lemma b9 {x : ℝ} (b : Ne x 0) (a : |x| < 1) :
+    0 < þ x := by
+  rw [þ, lt_min_iff]
+  exact And.intro (abs_pos.2 b) (sub_pos.2 a)
+def ā (N : ℕ) (x : ℝ) : ℝ :=
+  (2 / (N : ℝ)) * ‖ò N x‖ ^ 2
 @[simp]
-theorem fejerKernel_neg (N : Nat) (x : Real) :
-    fejerKernel N (-x) = fejerKernel N x := by
-  unfold fejerKernel
-  rw [norm_phaseSum_neg]
-theorem fejerKernel_nonneg (N : Nat) (x : Real) :
-    0 <= fejerKernel N x := by
-  unfold fejerKernel
+lemma af (N : ℕ) (x : ℝ) :
+    ā N (-x) = ā N x := by
+  unfold ā
+  rw [Ž]
+lemma b1 (N : ℕ) (x : ℝ) :
+    0 ≤ ā N x := by
+  unfold ā
   positivity
 @[simp]
-theorem fejerKernel_zero (x : Real) : fejerKernel 0 x = 0 := by
-  simp [fejerKernel]
-theorem norm_phaseSum_le (N : Nat) (x : Real) :
-    ‖phaseSum N x‖ <= N := by
+lemma br (x : ℝ) : ā 0 x = 0 := by
+  simp [ā]
+lemma bh (N : ℕ) (x : ℝ) :
+    ‖ò N x‖ ≤ N := by
   calc
-    ‖phaseSum N x‖ <= ∑ j ∈ range N, ‖additivePhase ((j : Real) * x)‖ :=
-      norm_sum_le _ _
+    ‖ò N x‖ ≤ ∑ j ∈ range N, ‖ì ((j : ℝ) * x)‖ :=
+      ς _ _
     _ = N := by simp
-theorem fejerKernel_le (N : Nat) (x : Real) :
-    fejerKernel N x <= 2 * N := by
-  by_cases hN : N = 0
-  · simp [hN]
-  have hNpos : (0 : Real) < N := by exact_mod_cast Nat.pos_of_ne_zero hN
-  have hsq : ‖phaseSum N x‖ ^ 2 <= (N : Real) ^ 2 := by
-    exact pow_le_pow_left₀ (norm_nonneg _) (norm_phaseSum_le N x) 2
+lemma am (N : ℕ) (x : ℝ) :
+    ā N x ≤ 2 * N := by
+  by_cases a : N = 0
+  · simp [a]
+  have c : (0 : ℝ) < N := by exact_mod_cast Á a
+  have b : ‖ò N x‖ ^ 2 ≤ (N : ℝ) ^ 2 := by
+    exact Α (Ο _) (bh N x) 2
   calc
-    fejerKernel N x <= (2 / (N : Real)) * (N : Real) ^ 2 := by
-      exact mul_le_mul_of_nonneg_left hsq (by positivity)
+    ā N x ≤ (2 / (N : ℝ)) * (N : ℝ) ^ 2 := by
+      exact κ b (by positivity)
     _ = 2 * N := by field_simp
-theorem phaseSum_eq_geom (N : Nat) (x : Real) :
-    phaseSum N x = ∑ j ∈ range N, additivePhase x ^ j := by
-  apply Finset.sum_congr rfl
+lemma bi (N : ℕ) (x : ℝ) :
+    ò N x = ∑ j ∈ range N, ì x ^ j := by
+  apply Θ rfl
   intro j hj
-  exact additivePhase_nat_mul j x
-theorem phaseSum_mul_sub_one (N : Nat) (x : Real) :
-    phaseSum N x * (additivePhase x - 1) = additivePhase x ^ N - 1 := by
-  rw [phaseSum_eq_geom]
-  exact geom_sum_mul (additivePhase x) N
-theorem norm_additivePhase_sub_one_lower {x : Real}
-    (hx0 : 0 <= x) (hx : x <= 1 / 2) :
-    4 * x <= ‖additivePhase x - 1‖ := by
-  have hpix0 : 0 <= Real.pi * x := mul_nonneg Real.pi_pos.le hx0
-  have hpix : |Real.pi * x| <= Real.pi / 2 := by
-    rw [abs_of_nonneg hpix0]
-    nlinarith [Real.pi_pos]
-  have hsin := Real.mul_abs_le_abs_sin hpix
-  rw [abs_of_nonneg hpix0] at hsin
-  rw [additivePhase, circleMap_zero]
+  exact š j x
+lemma au (N : ℕ) (x : ℝ) :
+    ò N x * (ì x - 1) = ì x ^ N - 1 := by
+  rw [bi]
+  exact geom_sum_mul (ì x) N
+lemma ś {x : ℝ}
+    (f : 0 ≤ x) (hx : x ≤ 1 / 2) :
+    4 * x ≤ ‖ì x - 1‖ := by
+  have a : 0 ≤ π * x := τ pi_pos.le f
+  have b : |π * x| ≤ π / 2 := by
+    rw [ψ a]
+    nlinarith [pi_pos]
+  have c := Real.mul_abs_le_abs_sin b
+  rw [ψ a] at c
+  rw [ì, circleMap_zero]
   norm_num
-  have harg : (2 : Complex) * Real.pi * x * I =
-      I * ((2 * Real.pi * x : Real) : Complex) := by
+  have d : (2 : ℂ) * π * x * Ì =
+      Ì * ((2 * π * x : ℝ) : ℂ) := by
     push_cast
     ring
-  rw [harg, Complex.norm_exp_I_mul_ofReal_sub_one]
-  rw [show (2 * Real.pi * x) / 2 = Real.pi * x by ring]
-  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (by norm_num : (0 : Real) <= 2)]
-  have hcancel : 2 / Real.pi * (Real.pi * x) = 2 * x := by
-    field_simp [Real.pi_ne_zero]
-  nlinarith [Real.pi_pos]
-theorem norm_phaseSum_le_inv {N : Nat} {x : Real}
-    (hx0 : 0 < x) (hx : x <= 1 / 2) :
-    ‖phaseSum N x‖ <= 1 / (2 * x) := by
-  have hden := norm_additivePhase_sub_one_lower hx0.le hx
-  have hgeom := congrArg norm (phaseSum_mul_sub_one N x)
-  rw [norm_mul] at hgeom
-  have hright : ‖additivePhase x ^ N - 1‖ <= 2 := by
+  rw [d, Complex.norm_exp_I_mul_ofReal_sub_one]
+  rw [show (2 * π * x) / 2 = π * x by ring]
+  rw [norm_eq_abs, abs_mul, ψ (by norm_num : (0 : ℝ) ≤ 2)]
+  have e : 2 / π * (π * x) = 2 * x := by
+    field_simp [pi_ne_zero]
+  nlinarith [pi_pos]
+lemma Ŧ {N : ℕ} {x : ℝ}
+    (d : 0 < x) (hx : x ≤ 1 / 2) :
+    ‖ò N x‖ ≤ 1 / (2 * x) := by
+  have e := ś d.le hx
+  have a := congrArg norm (au N x)
+  rw [Ã] at a
+  have b : ‖ì x ^ N - 1‖ ≤ 2 := by
     calc
-      ‖additivePhase x ^ N - 1‖ <=
-          ‖additivePhase x ^ N‖ + ‖(1 : Complex)‖ := norm_sub_le _ _
-      _ = 2 := by norm_num [norm_additivePhase]
-  have hprod : ‖phaseSum N x‖ * ‖additivePhase x - 1‖ <= 2 := by
-    rw [hgeom]
-    exact hright
-  have hscaled : ‖phaseSum N x‖ * (4 * x) <= 2 := by
+      ‖ì x ^ N - 1‖ ≤
+          ‖ì x ^ N‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
+      _ = 2 := by norm_num [ŷ]
+  have c : ‖ò N x‖ * ‖ì x - 1‖ ≤ 2 := by
+    rw [a]
+    exact b
+  have g : ‖ò N x‖ * (4 * x) ≤ 2 := by
     calc
-      ‖phaseSum N x‖ * (4 * x) <=
-          ‖phaseSum N x‖ * ‖additivePhase x - 1‖ :=
-        mul_le_mul_of_nonneg_left hden (norm_nonneg _)
-      _ <= 2 := hprod
-  have htwo : ‖phaseSum N x‖ * (2 * x) <= 1 := by
-    nlinarith [norm_nonneg (phaseSum N x)]
-  exact (le_div_iff₀ (mul_pos (by norm_num) hx0)).2 htwo
-theorem norm_phaseSum_le_phaseDistance {N : Nat} {x : Real}
-    (hx0 : Ne x 0) (hx1 : |x| < 1) :
-    ‖phaseSum N x‖ <= 1 / (2 * phaseDistance x) := by
-  have habs0 : 0 < |x| := abs_pos.mpr hx0
-  by_cases hhalf : |x| <= 1 / 2
-  · have hmin : min |x| (1 - |x|) = |x| := min_eq_left (by linarith)
+      ‖ò N x‖ * (4 * x) ≤
+          ‖ò N x‖ * ‖ì x - 1‖ :=
+        κ e (Ο _)
+      _ ≤ 2 := c
+  have f : ‖ò N x‖ * (2 * x) ≤ 1 := by
+    nlinarith [Ο (ò N x)]
+  exact (le_div_iff₀ (mul_pos (by norm_num) d)).2 f
+lemma Ĵ {N : ℕ} {x : ℝ}
+    (f : Ne x 0) (e : |x| < 1) :
+    ‖ò N x‖ ≤ 1 / (2 * þ x) := by
+  have d : 0 < |x| := abs_pos.2 f
+  by_cases a : |x| ≤ 1 / 2
+  · have b : min |x| (1 - |x|) = |x| := min_eq_left (by linarith)
     calc
-      ‖phaseSum N x‖ = ‖phaseSum N |x|‖ := (norm_phaseSum_abs N x).symm
-      _ <= 1 / (2 * |x|) := norm_phaseSum_le_inv habs0 hhalf
-      _ = 1 / (2 * phaseDistance x) := by rw [phaseDistance, hmin]
-  · have hhalf' : 1 - |x| <= 1 / 2 := by linarith
-    have hcomp0 : 0 < 1 - |x| := sub_pos.mpr hx1
-    have hmin : min |x| (1 - |x|) = 1 - |x| := min_eq_right (by linarith)
+      ‖ò N x‖ = ‖ò N |x|‖ := (ž N x).symm
+      _ ≤ 1 / (2 * |x|) := Ŧ d a
+      _ = 1 / (2 * þ x) := by rw [þ, b]
+  · have a' : 1 - |x| ≤ 1 / 2 := by linarith
+    have c : 0 < 1 - |x| := sub_pos.2 e
+    have b : min |x| (1 - |x|) = 1 - |x| := min_eq_right (by linarith)
     calc
-      ‖phaseSum N x‖ = ‖phaseSum N |x|‖ := (norm_phaseSum_abs N x).symm
-      _ = ‖phaseSum N (1 - |x|)‖ := (norm_phaseSum_one_sub N |x|).symm
-      _ <= 1 / (2 * (1 - |x|)) := norm_phaseSum_le_inv hcomp0 hhalf'
-      _ = 1 / (2 * phaseDistance x) := by rw [phaseDistance, hmin]
-theorem fejerKernel_le_inv_phaseDistance {N : Nat} (hN : 0 < N)
-    {x : Real} (hx0 : Ne x 0) (hx1 : |x| < 1) :
-    fejerKernel N x <= 1 / (2 * (N : Real) * phaseDistance x ^ 2) := by
-  have hdist := phaseDistance_pos hx0 hx1
-  have hnorm := norm_phaseSum_le_phaseDistance (N := N) hx0 hx1
-  have hsq : ‖phaseSum N x‖ ^ 2 <= (1 / (2 * phaseDistance x)) ^ 2 :=
-    pow_le_pow_left₀ (norm_nonneg _) hnorm 2
-  unfold fejerKernel
+      ‖ò N x‖ = ‖ò N |x|‖ := (ž N x).symm
+      _ = ‖ò N (1 - |x|)‖ := (al N |x|).symm
+      _ ≤ 1 / (2 * (1 - |x|)) := Ŧ c a'
+      _ = 1 / (2 * þ x) := by rw [þ, b]
+lemma Ŝ {N : ℕ} (hN : 0 < N)
+    {x : ℝ} (d : Ne x 0) (c : |x| < 1) :
+    ā N x ≤ 1 / (2 * (N : ℝ) * þ x ^ 2) := by
+  have a := b9 d c
+  have b := Ĵ (N := N) d c
+  have e : ‖ò N x‖ ^ 2 ≤ (1 / (2 * þ x)) ^ 2 :=
+    Α (Ο _) b 2
+  unfold ā
   calc
-    2 / (N : Real) * ‖phaseSum N x‖ ^ 2 <=
-        2 / (N : Real) * (1 / (2 * phaseDistance x)) ^ 2 := by
-      exact mul_le_mul_of_nonneg_left hsq (by positivity)
-    _ = 1 / (2 * (N : Real) * phaseDistance x ^ 2) := by
-      field_simp [Nat.ne_of_gt hN, ne_of_gt hdist]
-theorem phaseDistance_rat_sub (x y : Rat) :
-    phaseDistance ((x : Real) - (y : Real)) = ratCircleDistance x y := rfl
-theorem fejerKernel_rat_sub_le {N : Nat} (hN : 0 < N)
-    {x y : Rat} (hx0 : 0 <= x) (hx1 : x < 1)
-    (hy0 : 0 <= y) (hy1 : y < 1) (hxy : Ne x y) :
-    fejerKernel N ((x : Real) - (y : Real)) <=
-      1 / (2 * (N : Real) * ratCircleDistance x y ^ 2) := by
-  have hx0' : (0 : Real) <= x := by exact_mod_cast hx0
-  have hx1' : (x : Real) < 1 := by exact_mod_cast hx1
-  have hy0' : (0 : Real) <= y := by exact_mod_cast hy0
-  have hy1' : (y : Real) < 1 := by exact_mod_cast hy1
-  have hcast : Ne (x : Real) (y : Real) := by exact_mod_cast hxy
-  have hsub : Ne ((x : Real) - (y : Real)) 0 := sub_ne_zero.mpr hcast
-  have habs : |(x : Real) - (y : Real)| < 1 := by
+    2 / (N : ℝ) * ‖ò N x‖ ^ 2 ≤
+        2 / (N : ℝ) * (1 / (2 * þ x)) ^ 2 := by
+      exact κ e (by positivity)
+    _ = 1 / (2 * (N : ℝ) * þ x ^ 2) := by
+      field_simp [Ò hN, ne_of_gt a]
+lemma Ţ (x y : ℚ) :
+    þ ((x : ℝ) - (y : ℝ)) = ĩ x y := rfl
+lemma ag {N : ℕ} (hN : 0 < N)
+    {x y : ℚ} (e : 0 ≤ x) (b : x < 1)
+    (d : 0 ≤ y) (c : y < 1) (h : Ne x y) :
+    ā N ((x : ℝ) - (y : ℝ)) ≤
+      1 / (2 * (N : ℝ) * ĩ x y ^ 2) := by
+  have e' : (0 : ℝ) ≤ x := by exact_mod_cast e
+  have b' : (x : ℝ) < 1 := by exact_mod_cast b
+  have d' : (0 : ℝ) ≤ y := by exact_mod_cast d
+  have c' : (y : ℝ) < 1 := by exact_mod_cast c
+  have a : Ne (x : ℝ) (y : ℝ) := by exact_mod_cast h
+  have g : Ne ((x : ℝ) - (y : ℝ)) 0 := sub_ne_zero.2 a
+  have f : |(x : ℝ) - (y : ℝ)| < 1 := by
     rw [abs_lt]
     constructor <;> linarith
-  simpa [phaseDistance_rat_sub] using
-    fejerKernel_le_inv_phaseDistance hN hsub habs
-end BombieriVinogradov.LargeSieve
-end
-end
+  simpa [Ţ] using
+    Ŝ hN g f
 
-section
-noncomputable section
-open Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.LargeSieve
-def packingBin (delta x : Real) : Nat := Nat.floor (x / delta)
-theorem abs_sub_lt_of_packingBin_eq {delta x y : Real} (hdelta : 0 < delta)
-    (hx : 0 <= x) (hy : 0 <= y)
-    (hbin : packingBin delta x = packingBin delta y) :
-    |x - y| < delta := by
-  have hxq0 : 0 <= x / delta := div_nonneg hx hdelta.le
-  have hyq0 : 0 <= y / delta := div_nonneg hy hdelta.le
-  have hxlo : ((packingBin delta x : Nat) : Real) <= x / delta :=
-    Nat.floor_le hxq0
-  have hxhi : x / delta < (packingBin delta x : Nat) + 1 :=
-    Nat.lt_floor_add_one _
-  have hylo : ((packingBin delta y : Nat) : Real) <= y / delta :=
-    Nat.floor_le hyq0
-  have hyhi : y / delta < (packingBin delta y : Nat) + 1 :=
-    Nat.lt_floor_add_one _
-  have hxyq : x / delta - y / delta < 1 := by
-    rw [hbin] at hxhi
-    linarith
-  have hyxq : y / delta - x / delta < 1 := by
-    rw [hbin] at hxlo
-    linarith
-  have hxy : x - y < delta := by
-    rw [← sub_div] at hxyq
-    exact (div_lt_one hdelta).mp hxyq
-  have hyx : y - x < delta := by
-    rw [← sub_div] at hyxq
-    exact (div_lt_one hdelta).mp hyxq
-  rw [abs_lt]
-  exact And.intro (by linarith) hxy
-theorem packingBin_injective {ι : Type*} {delta : Real} (hdelta : 0 < delta)
-    (x : ι -> Real) (hx : ∀ i, 0 <= x i)
-    (hsep : ∀ i j, Ne i j -> delta <= |x i - x j|) :
-    Function.Injective (fun i => packingBin delta (x i)) := by
-  intro i j hbin
-  by_contra hij
-  have hlt := abs_sub_lt_of_packingBin_eq hdelta (hx i) (hx j) hbin
-  exact (not_lt_of_ge (hsep i j hij)) hlt
-def fejerRankMajorant (N : Nat) (delta : Real) (k : Nat) : Real :=
-  if k = 0 then 0
-  else min (2 * (N : Real))
-    (1 / (2 * (N : Real) * ((k : Real) * delta) ^ 2))
-theorem fejerRankMajorant_nonneg {N : Nat} (hN : 0 < N)
-    {delta : Real} (hdelta : 0 < delta) (k : Nat) :
-    0 <= fejerRankMajorant N delta k := by
-  rw [fejerRankMajorant]
-  split_ifs
-  · exact le_rfl
-  · rw [le_min_iff]
-    exact And.intro (by positivity) (by positivity)
-theorem fejerRankMajorant_le_diagonal (N : Nat) (delta : Real) (k : Nat) :
-    fejerRankMajorant N delta k <= 2 * (N : Real) := by
-  rw [fejerRankMajorant]
-  split_ifs
-  · positivity
-  · exact min_le_left _ _
-theorem fejerRankMajorant_le_inv {N k : Nat} (hN : 0 < N) (hk : Ne k 0)
-    {delta : Real} (hdelta : 0 < delta) :
-    fejerRankMajorant N delta k <=
-      (1 / (2 * (N : Real) * delta ^ 2)) * (((k : Real) ^ 2)⁻¹) := by
-  rw [fejerRankMajorant, if_neg hk]
-  calc
-    min (2 * (N : Real))
-        (1 / (2 * (N : Real) * ((k : Real) * delta) ^ 2)) <=
-      1 / (2 * (N : Real) * ((k : Real) * delta) ^ 2) := min_le_right _ _
-    _ = (1 / (2 * (N : Real) * delta ^ 2)) * (((k : Real) ^ 2)⁻¹) := by
-      field_simp [Nat.ne_of_gt hN, hk, ne_of_gt hdelta]
-theorem sum_fejerRankMajorant_le {N : Nat} (hN : 0 < N)
-    {delta : Real} (hdelta : 0 < delta) (K : Nat) :
-    ∑ k ∈ range K, fejerRankMajorant N delta k <=
-      4 * (N : Real) + 5 / (2 * delta) := by
-  let a : Real := 1 / ((N : Real) * delta)
-  let A : Nat := Nat.ceil a
-  have ha0 : 0 < a := by simp [a]; positivity
-  have hAone : 1 <= A := Nat.one_le_ceil_iff.mpr ha0
-  have hAne : Ne A 0 := Nat.ne_of_gt (Nat.zero_lt_one.trans_le hAone)
-  have hApos : (0 : Real) < A := by exact_mod_cast hAone
-  have hAle : a <= (A : Real) := Nat.le_ceil a
-  have hAlt : (A : Real) < a + 1 := Nat.ceil_lt_add_one ha0.le
-  let head : Finset Nat := (range K).filter fun k => k <= A
-  let tail : Finset Nat := (range K).filter fun k => ¬k <= A
-  have hhead_subset : head ⊆ range (A + 1) := by
-    intro k hk
-    simp only [head, mem_filter] at hk
-    exact mem_range.mpr (Nat.lt_succ_iff.mpr hk.2)
-  have hhead_card : (head.card : Real) <= A + 1 := by
-    have hcardNat : head.card <= A + 1 := by
-      simpa using Finset.card_le_card hhead_subset
-    exact_mod_cast hcardNat
-  have hhead : ∑ k ∈ head, fejerRankMajorant N delta k <=
-      2 * (N : Real) * (A + 1) := by
-    calc
-      ∑ k ∈ head, fejerRankMajorant N delta k <=
-          ∑ k ∈ head, 2 * (N : Real) :=
-        Finset.sum_le_sum fun k hk => fejerRankMajorant_le_diagonal N delta k
-      _ = head.card * (2 * (N : Real)) := by simp
-      _ <= 2 * (N : Real) * (A + 1) := by
-        nlinarith
-  have hhead_final : ∑ k ∈ head, fejerRankMajorant N delta k <=
-      4 * (N : Real) + 2 / delta := by
-    apply hhead.trans
-    have hAone' : (A : Real) + 1 <= a + 2 := by linarith
-    calc
-      2 * (N : Real) * ((A : Real) + 1) <=
-          2 * (N : Real) * (a + 2) := by gcongr
-      _ = 4 * (N : Real) + 2 / delta := by
-        dsimp [a]
-        field_simp [Nat.ne_of_gt hN, ne_of_gt hdelta]
-        ring
-  have htail_subset : tail ⊆ Ioc A (max A K) := by
-    intro k hk
-    simp only [tail, mem_filter, mem_range] at hk
-    exact mem_Ioc.mpr ⟨Nat.lt_of_not_ge hk.2, (Nat.le_of_lt hk.1).trans (le_max_right _ _)⟩
-  have htail_inv : ∑ k ∈ tail, (((k : Real) ^ 2)⁻¹) <= ((A : Real)⁻¹) := by
-    calc
-      ∑ k ∈ tail, (((k : Real) ^ 2)⁻¹) <=
-          ∑ k ∈ Ioc A (max A K), (((k : Real) ^ 2)⁻¹) :=
-        Finset.sum_le_sum_of_subset_of_nonneg htail_subset (by
-          intro k hk hnot
-          positivity)
-      _ <= (A : Real)⁻¹ - (((max A K : Nat) : Real)⁻¹) :=
-        sum_Ioc_inv_sq_le_sub hAne (le_max_left _ _)
-      _ <= (A : Real)⁻¹ := by
-        exact sub_le_self _ (inv_nonneg.mpr (Nat.cast_nonneg _))
-  have htail : ∑ k ∈ tail, fejerRankMajorant N delta k <=
-      (1 / (2 * (N : Real) * delta ^ 2)) * ((A : Real)⁻¹) := by
-    calc
-      ∑ k ∈ tail, fejerRankMajorant N delta k <=
-          ∑ k ∈ tail,
-            (1 / (2 * (N : Real) * delta ^ 2)) * (((k : Real) ^ 2)⁻¹) := by
-        apply Finset.sum_le_sum
-        intro k hk
-        have hkA : A < k := by
-          simp only [tail, mem_filter] at hk
-          exact Nat.lt_of_not_ge hk.2
-        have hk0 : Ne k 0 := by omega
-        exact fejerRankMajorant_le_inv hN hk0 hdelta
-      _ = (1 / (2 * (N : Real) * delta ^ 2)) *
-          ∑ k ∈ tail, (((k : Real) ^ 2)⁻¹) := by rw [Finset.mul_sum]
-      _ <= (1 / (2 * (N : Real) * delta ^ 2)) * ((A : Real)⁻¹) := by
-        gcongr
-  have hAinv : ((A : Real)⁻¹) <= (N : Real) * delta := by
-    apply (inv_le_iff_one_le_mul₀ hApos).2
-    have hmul := mul_le_mul_of_nonneg_left hAle
-      (mul_nonneg (Nat.cast_nonneg N) hdelta.le)
-    have hcancel : (N : Real) * delta * a = 1 := by
-      dsimp [a]
-      field_simp [Nat.ne_of_gt hN, ne_of_gt hdelta]
-    nlinarith
-  have htail_final : ∑ k ∈ tail, fejerRankMajorant N delta k <=
-      1 / (2 * delta) := by
-    apply htail.trans
-    calc
-      (1 / (2 * (N : Real) * delta ^ 2)) * ((A : Real)⁻¹) <=
-          (1 / (2 * (N : Real) * delta ^ 2)) * ((N : Real) * delta) := by
-        gcongr
-      _ = 1 / (2 * delta) := by
-        field_simp [Nat.ne_of_gt hN, ne_of_gt hdelta]
-  have hsplit := Finset.sum_filter_add_sum_filter_not
-    (range K) (fun k => k <= A) (fejerRankMajorant N delta)
-  change (∑ k ∈ head, fejerRankMajorant N delta k) +
-      (∑ k ∈ tail, fejerRankMajorant N delta k) =
-        ∑ k ∈ range K, fejerRankMajorant N delta k at hsplit
-  calc
-    ∑ k ∈ range K, fejerRankMajorant N delta k =
-        (∑ k ∈ head, fejerRankMajorant N delta k) +
-          (∑ k ∈ tail, fejerRankMajorant N delta k) := hsplit.symm
-    _ <= (4 * (N : Real) + 2 / delta) + 1 / (2 * delta) :=
-      add_le_add hhead_final htail_final
-    _ = 4 * (N : Real) + 5 / (2 * delta) := by ring
-theorem sum_le_sum_range_of_injective {ι : Type*} [DecidableEq ι]
-    (s : Finset ι) (e : ι -> Nat) (K : Nat)
-    (he : ∀ i ∈ s, e i < K) (hinj : Set.InjOn e (s : Set ι))
-    (g : Nat -> Real) (hg : ∀ k, 0 <= g k)
-    (w : ι -> Real) (hw : ∀ i ∈ s, w i <= g (e i)) :
-    ∑ i ∈ s, w i <= ∑ k ∈ range K, g k := by
-  have hsubset : s.image e ⊆ range K := by
-    intro k hk
-    rw [mem_image] at hk
-    obtain ⟨i, hi, rfl⟩ := hk
-    exact mem_range.mpr (he i hi)
-  calc
-    ∑ i ∈ s, w i <= ∑ i ∈ s, g (e i) :=
-      Finset.sum_le_sum fun i hi => hw i hi
-    _ = ∑ k ∈ s.image e, g k := (Finset.sum_image hinj).symm
-    _ <= ∑ k ∈ range K, g k :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsubset (by
-        intro k hk hnot
-        exact hg k)
-theorem packedFejerSum {ι : Type*} [DecidableEq ι]
-    {N : Nat} (hN : 0 < N) {delta : Real} (hdelta : 0 < delta)
-    (s : Finset ι) (d : ι -> Real)
-    (hd0 : ∀ i ∈ s, delta <= d i) (hd1 : ∀ i ∈ s, d i < 1)
-    (hsep : ∀ i ∈ s, ∀ j ∈ s, Ne i j -> delta <= |d i - d j|)
-    (w : ι -> Real)
-    (hw : ∀ i ∈ s, w i <=
-      min (2 * (N : Real)) (1 / (2 * (N : Real) * d i ^ 2))) :
-    ∑ i ∈ s, w i <= 4 * (N : Real) + 5 / (2 * delta) := by
-  let e : ι -> Nat := fun i => packingBin delta (d i)
-  let K : Nat := Nat.ceil (1 / delta)
-  have hdnonneg : ∀ i ∈ s, 0 <= d i := by
-    intro i hi
-    exact hdelta.le.trans (hd0 i hi)
-  have heinj : Set.InjOn e (s : Set ι) := by
-    intro i hi j hj heq
-    by_contra hij
-    have hlt := abs_sub_lt_of_packingBin_eq hdelta
-      (hdnonneg i hi) (hdnonneg j hj) heq
-    exact (not_lt_of_ge (hsep i hi j hj hij)) hlt
-  have heK : ∀ i ∈ s, e i < K := by
-    intro i hi
-    apply Nat.floor_lt_ceil_of_lt_of_pos
-    · exact (div_lt_div_iff_of_pos_right hdelta).2 (hd1 i hi)
-    · positivity
-  have hweight : ∀ i ∈ s, w i <= fejerRankMajorant N delta (e i) := by
-    intro i hi
-    have hquot : ((1 : Nat) : Real) <= d i / delta :=
-      (le_div_iff₀ hdelta).2 (by simpa using hd0 i hi)
-    have heone : 1 <= e i := Nat.le_floor hquot
-    have he0 : Ne (e i) 0 := Nat.ne_of_gt (Nat.zero_lt_one.trans_le heone)
-    have hfloor : ((e i : Nat) : Real) <= d i / delta :=
-      Nat.floor_le (div_nonneg (hdnonneg i hi) hdelta.le)
-    have helower : (e i : Real) * delta <= d i := by
-      have hmul := mul_le_mul_of_nonneg_right hfloor hdelta.le
-      rwa [div_mul_cancel₀ _ (ne_of_gt hdelta)] at hmul
-    apply (hw i hi).trans
-    rw [fejerRankMajorant, if_neg he0]
-    apply min_le_min le_rfl
-    apply one_div_le_one_div_of_le
-    · positivity
-    · have hesq : ((e i : Real) * delta) ^ 2 <= d i ^ 2 := by
-        exact pow_le_pow_left₀ (by positivity) helower 2
-      nlinarith [show (0 : Real) < N by exact_mod_cast hN]
-  calc
-    ∑ i ∈ s, w i <= ∑ k ∈ range K, fejerRankMajorant N delta k :=
-      sum_le_sum_range_of_injective s e K heK heinj
-        (fejerRankMajorant N delta)
-        (fejerRankMajorant_nonneg hN hdelta) w hweight
-    _ <= 4 * (N : Real) + 5 / (2 * delta) :=
-      sum_fejerRankMajorant_le hN hdelta K
-end BombieriVinogradov.LargeSieve
-end
-end
-
-section
-noncomputable section
-open Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.LargeSieve
-theorem fareyFejerSubsum {Q N : Nat} (hQ : 0 < Q) (hN : 0 < N)
-    (x : FareyIndex Q) (s : Finset (FareyIndex Q)) (d : FareyIndex Q -> Real)
-    (hdist : ∀ y ∈ s, ratCircleDistance (fareyValue x) (fareyValue y) = d y)
-    (hdlt : ∀ y ∈ s, d y < 1)
-    (hdiff : ∀ y ∈ s, ∀ z ∈ s,
-      |d y - d z| = |(fareyValue y : Real) - (fareyValue z : Real)|)
-    (hne : ∀ y ∈ s, Ne x y) :
-    ∑ y ∈ s,
-        fejerKernel N ((fareyValue x : Real) - (fareyValue y : Real)) <=
-      4 * (N : Real) + 5 / (2 * ((1 : Real) / (Q : Real) ^ 2)) := by
-  let delta : Real := (1 : Real) / (Q : Real) ^ 2
-  have hdelta : 0 < delta := by
-    dsimp [delta]
-    positivity
-  apply packedFejerSum hN hdelta s d
-  · intro y hy
-    rw [← hdist y hy]
-    exact fareyValue_circle_separation hQ (hne y hy)
-  · exact hdlt
-  · intro y hy z hz hyz
-    calc
-      delta <= ratCircleDistance (fareyValue y) (fareyValue z) :=
-        fareyValue_circle_separation hQ hyz
-      _ <= |(fareyValue y : Real) - (fareyValue z : Real)| := by
-        exact min_le_left _ _
-      _ = |d y - d z| := (hdiff y hy z hz).symm
-  · intro y hy
-    rw [le_min_iff]
-    constructor
-    · exact fejerKernel_le N _
-    · have hvalue : Ne (fareyValue x) (fareyValue y) := by
-        intro hxy
-        exact hne y hy (fareyValue_injective Q hxy)
-      have hinv := fejerKernel_rat_sub_le hN
-          (fareyValue_nonneg x) (fareyValue_lt_one x)
-          (fareyValue_nonneg y) (fareyValue_lt_one y) hvalue
-      rwa [hdist y hy] at hinv
-def fareyIndices (Q : Nat) : Finset (FareyIndex Q) :=
+def õ (Q : ℕ) : Finset (Ā Q) :=
   (Icc 1 Q).attach.sigma fun q => by
-    letI : Fintype (ZMod q.1)ˣ := Fintype.ofFinite _
-    exact Finset.univ
+    let : Fintype (Z q.1)ˣ := Fintype.ofFinite _
+    exact univ
 @[simp]
-theorem mem_fareyIndices {Q : Nat} (x : FareyIndex Q) : x ∈ fareyIndices Q := by
-  rcases x with ⟨q, a⟩
-  simp [fareyIndices]
-def fareyRightNear {Q : Nat} (x : FareyIndex Q) : Finset (FareyIndex Q) :=
-  (fareyIndices Q).filter fun y =>
-    (fareyValue x : Real) < (fareyValue y : Real) ∧
-      (fareyValue y : Real) - (fareyValue x : Real) <= 1 / 2
-def fareyRightFar {Q : Nat} (x : FareyIndex Q) : Finset (FareyIndex Q) :=
-  (fareyIndices Q).filter fun y =>
-    (fareyValue x : Real) < (fareyValue y : Real) ∧
-      1 / 2 < (fareyValue y : Real) - (fareyValue x : Real)
-def fareyLeftNear {Q : Nat} (x : FareyIndex Q) : Finset (FareyIndex Q) :=
-  (fareyIndices Q).filter fun y =>
-    (fareyValue y : Real) < (fareyValue x : Real) ∧
-      (fareyValue x : Real) - (fareyValue y : Real) <= 1 / 2
-def fareyLeftFar {Q : Nat} (x : FareyIndex Q) : Finset (FareyIndex Q) :=
-  (fareyIndices Q).filter fun y =>
-    (fareyValue y : Real) < (fareyValue x : Real) ∧
-      1 / 2 < (fareyValue x : Real) - (fareyValue y : Real)
-theorem fareyRightNear_disjoint_rightFar {Q : Nat} (x : FareyIndex Q) :
-    Disjoint (fareyRightNear x) (fareyRightFar x) := by
-  rw [Finset.disjoint_left]
-  intro y hyNear hyFar
-  simp only [fareyRightNear, fareyRightFar, mem_filter] at hyNear hyFar
-  linarith [hyNear.2.2, hyFar.2.2]
-theorem fareyLeftNear_disjoint_leftFar {Q : Nat} (x : FareyIndex Q) :
-    Disjoint (fareyLeftNear x) (fareyLeftFar x) := by
-  rw [Finset.disjoint_left]
-  intro y hyNear hyFar
-  simp only [fareyLeftNear, fareyLeftFar, mem_filter] at hyNear hyFar
-  linarith [hyNear.2.2, hyFar.2.2]
-theorem fareyRight_disjoint_left {Q : Nat} (x : FareyIndex Q) :
-    Disjoint (fareyRightNear x ∪ fareyRightFar x)
-      (fareyLeftNear x ∪ fareyLeftFar x) := by
-  rw [Finset.disjoint_left]
-  intro y hyRight hyLeft
-  simp only [mem_union] at hyRight hyLeft
-  rcases hyRight with hyNear | hyFar
-  · rcases hyLeft with hzNear | hzFar
-    · simp only [fareyRightNear, fareyLeftNear, mem_filter] at hyNear hzNear
-      linarith [hyNear.2.1, hzNear.2.1]
-    · simp only [fareyRightNear, fareyLeftFar, mem_filter] at hyNear hzFar
-      linarith [hyNear.2.1, hzFar.2.1]
-  · rcases hyLeft with hzNear | hzFar
-    · simp only [fareyRightFar, fareyLeftNear, mem_filter] at hyFar hzNear
-      linarith [hyFar.2.1, hzNear.2.1]
-    · simp only [fareyRightFar, fareyLeftFar, mem_filter] at hyFar hzFar
-      linarith [hyFar.2.1, hzFar.2.1]
-theorem fareyOffdiag_partition {Q : Nat} (x : FareyIndex Q) :
-    (fareyIndices Q).erase x =
-      (fareyRightNear x ∪ fareyRightFar x) ∪
-        (fareyLeftNear x ∪ fareyLeftFar x) := by
-  ext y
-  simp only [mem_erase, mem_fareyIndices, and_true, mem_union,
-    fareyRightNear, fareyRightFar, fareyLeftNear, fareyLeftFar, mem_filter]
-  constructor
-  · intro hy
-    have hvalue : Ne (fareyValue y : Real) (fareyValue x : Real) := by
-      intro hxy
-      have hrat : fareyValue y = fareyValue x := by exact_mod_cast hxy
-      exact hy (fareyValue_injective Q hrat)
-    rcases lt_or_gt_of_ne hvalue with hyx | hxy
-    · by_cases hhalf : (fareyValue x : Real) - (fareyValue y : Real) <= 1 / 2
-      · exact Or.inr (Or.inl ⟨trivial, hyx, hhalf⟩)
-      · exact Or.inr (Or.inr ⟨trivial, hyx, lt_of_not_ge hhalf⟩)
-    · by_cases hhalf : (fareyValue y : Real) - (fareyValue x : Real) <= 1 / 2
-      · exact Or.inl (Or.inl ⟨trivial, hxy, hhalf⟩)
-      · exact Or.inl (Or.inr ⟨trivial, hxy, lt_of_not_ge hhalf⟩)
-  · intro hy
-    rcases hy with (⟨_, hxy, _⟩ | ⟨_, hxy, _⟩) |
-      (⟨_, hyx, _⟩ | ⟨_, hyx, _⟩)
-    · exact fun heq => by subst y; exact lt_irrefl _ hxy
-    · exact fun heq => by subst y; exact lt_irrefl _ hxy
-    · exact fun heq => by subst y; exact lt_irrefl _ hyx
-    · exact fun heq => by subst y; exact lt_irrefl _ hyx
-theorem fareyRightNear_sum {Q N : Nat} (hQ : 0 < Q) (hN : 0 < N)
-    (x : FareyIndex Q) :
-    ∑ y ∈ fareyRightNear x,
-        fejerKernel N ((fareyValue x : Real) - (fareyValue y : Real)) <=
-      4 * (N : Real) + 5 / (2 * ((1 : Real) / (Q : Real) ^ 2)) := by
-  apply fareyFejerSubsum hQ hN x (fareyRightNear x)
-    (fun y => (fareyValue y : Real) - (fareyValue x : Real))
-  · intro y hy
-    simp only [fareyRightNear, mem_filter] at hy
-    rw [ratCircleDistance]
-    have habs : |(fareyValue x : Real) - (fareyValue y : Real)| =
-        (fareyValue y : Real) - (fareyValue x : Real) := by
-      rw [abs_of_nonpos (sub_nonpos.mpr (le_of_lt hy.2.1)), neg_sub]
-    rw [habs, min_eq_left]
-    linarith [hy.2.2]
-  · intro y hy
-    simp only [fareyRightNear, mem_filter] at hy
-    have hx0 : (0 : Real) <= fareyValue x := by
-      exact_mod_cast fareyValue_nonneg x
-    have hy1 : (fareyValue y : Real) < 1 := by
-      exact_mod_cast fareyValue_lt_one y
-    linarith
-  · intro y hy z hz
-    congr 1
-    ring
-  · intro y hy hxy
-    subst y
-    simp only [fareyRightNear, mem_filter] at hy
-    exact (lt_irrefl _ hy.2.1)
-theorem fareyRightFar_sum {Q N : Nat} (hQ : 0 < Q) (hN : 0 < N)
-    (x : FareyIndex Q) :
-    ∑ y ∈ fareyRightFar x,
-        fejerKernel N ((fareyValue x : Real) - (fareyValue y : Real)) <=
-      4 * (N : Real) + 5 / (2 * ((1 : Real) / (Q : Real) ^ 2)) := by
-  apply fareyFejerSubsum hQ hN x (fareyRightFar x)
-    (fun y => 1 - ((fareyValue y : Real) - (fareyValue x : Real)))
-  · intro y hy
-    simp only [fareyRightFar, mem_filter] at hy
-    rw [ratCircleDistance]
-    have habs : |(fareyValue x : Real) - (fareyValue y : Real)| =
-        (fareyValue y : Real) - (fareyValue x : Real) := by
-      rw [abs_of_nonpos (sub_nonpos.mpr (le_of_lt hy.2.1)), neg_sub]
-    rw [habs, min_eq_right]
-    linarith [hy.2.2]
-  · intro y hy
-    simp only [fareyRightFar, mem_filter] at hy
-    linarith [hy.2.1]
-  · intro y hy z hz
-    rw [show
-      (1 - ((fareyValue y : Real) - (fareyValue x : Real))) -
-          (1 - ((fareyValue z : Real) - (fareyValue x : Real))) =
-        -((fareyValue y : Real) - (fareyValue z : Real)) by ring, abs_neg]
-  · intro y hy hxy
-    subst y
-    simp only [fareyRightFar, mem_filter] at hy
-    exact (lt_irrefl _ hy.2.1)
-theorem fareyLeftNear_sum {Q N : Nat} (hQ : 0 < Q) (hN : 0 < N)
-    (x : FareyIndex Q) :
-    ∑ y ∈ fareyLeftNear x,
-        fejerKernel N ((fareyValue x : Real) - (fareyValue y : Real)) <=
-      4 * (N : Real) + 5 / (2 * ((1 : Real) / (Q : Real) ^ 2)) := by
-  apply fareyFejerSubsum hQ hN x (fareyLeftNear x)
-    (fun y => (fareyValue x : Real) - (fareyValue y : Real))
-  · intro y hy
-    simp only [fareyLeftNear, mem_filter] at hy
-    rw [ratCircleDistance]
-    have habs : |(fareyValue x : Real) - (fareyValue y : Real)| =
-        (fareyValue x : Real) - (fareyValue y : Real) := by
-      rw [abs_of_nonneg (sub_nonneg.mpr (le_of_lt hy.2.1))]
-    rw [habs, min_eq_left]
-    linarith [hy.2.2]
-  · intro y hy
-    simp only [fareyLeftNear, mem_filter] at hy
-    have hx1 : (fareyValue x : Real) < 1 := by
-      exact_mod_cast fareyValue_lt_one x
-    have hy0 : (0 : Real) <= fareyValue y := by
-      exact_mod_cast fareyValue_nonneg y
-    linarith
-  · intro y hy z hz
-    rw [show
-      ((fareyValue x : Real) - (fareyValue y : Real)) -
-          ((fareyValue x : Real) - (fareyValue z : Real)) =
-        -((fareyValue y : Real) - (fareyValue z : Real)) by ring, abs_neg]
-  · intro y hy hxy
-    subst y
-    simp only [fareyLeftNear, mem_filter] at hy
-    exact (lt_irrefl _ hy.2.1)
-theorem fareyLeftFar_sum {Q N : Nat} (hQ : 0 < Q) (hN : 0 < N)
-    (x : FareyIndex Q) :
-    ∑ y ∈ fareyLeftFar x,
-        fejerKernel N ((fareyValue x : Real) - (fareyValue y : Real)) <=
-      4 * (N : Real) + 5 / (2 * ((1 : Real) / (Q : Real) ^ 2)) := by
-  apply fareyFejerSubsum hQ hN x (fareyLeftFar x)
-    (fun y => 1 - ((fareyValue x : Real) - (fareyValue y : Real)))
-  · intro y hy
-    simp only [fareyLeftFar, mem_filter] at hy
-    rw [ratCircleDistance]
-    have habs : |(fareyValue x : Real) - (fareyValue y : Real)| =
-        (fareyValue x : Real) - (fareyValue y : Real) := by
-      rw [abs_of_nonneg (sub_nonneg.mpr (le_of_lt hy.2.1))]
-    rw [habs, min_eq_right]
-    linarith [hy.2.2]
-  · intro y hy
-    simp only [fareyLeftFar, mem_filter] at hy
-    linarith [hy.2.1]
-  · intro y hy z hz
-    congr 1
-    ring
-  · intro y hy hxy
-    subst y
-    simp only [fareyLeftFar, mem_filter] at hy
-    exact (lt_irrefl _ hy.2.1)
-theorem fareyFejerRowSum {Q N : Nat} (hQ : 0 < Q) (hN : 0 < N)
-    (x : FareyIndex Q) :
-    ∑ y ∈ fareyIndices Q,
-        fejerKernel N ((fareyValue x : Real) - (fareyValue y : Real)) <=
-      18 * ((N : Real) + (Q : Real) ^ 2) := by
-  let f : FareyIndex Q -> Real := fun y =>
-    fejerKernel N ((fareyValue x : Real) - (fareyValue y : Real))
-  let B : Real := 4 * (N : Real) + 5 / (2 * ((1 : Real) / (Q : Real) ^ 2))
-  have hpartition : ∑ y ∈ (fareyIndices Q).erase x, f y =
-      (∑ y ∈ fareyRightNear x, f y) + (∑ y ∈ fareyRightFar x, f y) +
-        ((∑ y ∈ fareyLeftNear x, f y) + (∑ y ∈ fareyLeftFar x, f y)) := by
-    rw [fareyOffdiag_partition]
-    rw [Finset.sum_union (fareyRight_disjoint_left x)]
-    rw [Finset.sum_union (fareyRightNear_disjoint_rightFar x)]
-    rw [Finset.sum_union (fareyLeftNear_disjoint_leftFar x)]
-  have hrightNear : ∑ y ∈ fareyRightNear x, f y <= B := by
-    exact fareyRightNear_sum hQ hN x
-  have hrightFar : ∑ y ∈ fareyRightFar x, f y <= B := by
-    exact fareyRightFar_sum hQ hN x
-  have hleftNear : ∑ y ∈ fareyLeftNear x, f y <= B := by
-    exact fareyLeftNear_sum hQ hN x
-  have hleftFar : ∑ y ∈ fareyLeftFar x, f y <= B := by
-    exact fareyLeftFar_sum hQ hN x
-  have hoffdiag : ∑ y ∈ (fareyIndices Q).erase x, f y <= 4 * B := by
-    rw [hpartition]
-    linarith
-  have hdiag : f x <= 2 * (N : Real) := by
-    simpa [f] using fejerKernel_le N 0
-  have htotal := add_le_add hoffdiag hdiag
-  have hdecomp := Finset.sum_erase_add (fareyIndices Q) f (mem_fareyIndices x)
-  change (∑ y ∈ (fareyIndices Q).erase x, f y) + f x =
-    ∑ y ∈ fareyIndices Q, f y at hdecomp
-  calc
-    ∑ y ∈ fareyIndices Q, f y =
-        (∑ y ∈ (fareyIndices Q).erase x, f y) + f x := hdecomp.symm
-    _ <= 4 * B + 2 * (N : Real) := htotal
-    _ <= 18 * ((N : Real) + (Q : Real) ^ 2) := by
-      dsimp [B]
-      have hQreal : (0 : Real) < Q := by exact_mod_cast hQ
-      field_simp [ne_of_gt hQreal]
-      nlinarith
-end BombieriVinogradov.LargeSieve
-end
-end
+lemma bj {Q : ℕ} (x : Ā Q) : x ∈ õ Q := by
+  rcases x with ⟨q, a⟩; simp [õ]
 
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators ComplexConjugate
-namespace BombieriVinogradov.LargeSieve
-def doubledPhaseMatrix {ι : Type*} (L : Nat) (x : ι -> Real)
-    (r : Fin L × Fin L) (i : ι) : Complex :=
-  additivePhase ((r.1 : Nat) * x i) * additivePhase (-((r.2 : Nat) * x i))
-theorem doubledPhase_gram {ι : Type*} (L : Nat) (x : ι -> Real) (i j : ι) :
+lemma bk {α : Type*} [DecidableEq α] {N : ℕ} (hN : 0 < N)
+    {δ : ℝ} (hδ : 0 < δ) (S : Finset α) (d f : α → ℝ)
+    (hd : ∀ y ∈ S, 0 ≤ d y)
+    (t : ∀ y ∈ S, ∀ z ∈ S, y ≠ z → δ ≤ |d y - d z|)
+    (w : ∀ y ∈ S, f y ≤ 2 * N)
+    (x : ∀ y ∈ S, 0 < d y → f y ≤ 1 / (2 * N * (d y) ^ 2)) :
+    ∑ y ∈ S, f y ≤ 2 * N + 3 / δ := by
+  let a (y : α) : ℕ := ⌊d y / δ⌋₊
+  have p : Set.InjOn a S := by
+    intro y hy z hz e
+    by_contra hne
+    have ø := Nat.floor_le (div_nonneg (hd y hy) hδ.le)
+    have ö := Ø (d y / δ)
+    have ù := Nat.floor_le (div_nonneg (hd z hz) hδ.le)
+    have ú := Ø (d z / δ)
+    have î : |d y / δ - d z / δ| < 1 := by
+      rw [abs_lt]; constructor <;> linarith [show (a y : ℝ) = (a z : ℝ) by exact_mod_cast e]
+    have q : δ / δ ≤ |d y - d z| / δ := Δ (t y hy z hz hne) hδ.le
+    rw [div_self hδ.ne', ← abs_of_pos hδ, ← abs_div, sub_div] at q
+    linarith
+  let m : ℕ := ⌊1 / ((N : ℝ) * δ)⌋₊ + 1
+  let M : ℕ := (S.image a).sup id + 1
+  let g (k : ℕ) : ℝ := if k < m then 2 * N else 1 / (2 * N * ((k : ℝ) * δ) ^ 2)
+  have í : (0 : ℝ) < N := by exact_mod_cast hN
+  have ë : ∀ y ∈ S, f y ≤ g (a y) := by
+    intro y hy
+    dsimp [g]
+    split_ifs with o
+    · exact w y hy
+    · have n : 1 ≤ a y := by omega
+      have v : (a y : ℝ) * δ ≤ d y := (le_div_iff₀ hδ).1 (Nat.floor_le (div_nonneg (hd y hy) hδ.le))
+      have c : 0 < (a y : ℝ) * δ := by positivity
+      exact (x y hy (c.trans_le v)).trans (by gcongr)
+  have ì : ∑ y ∈ S, f y ≤ ∑ k ∈ range (max m M), g k := by
+    calc ∑ y ∈ S, f y ≤ ∑ y ∈ S, g (a y) := Ξ ë
+      _ = ∑ k ∈ S.image a, g k := (sum_image fun y hy z hz h => p hy hz h).symm
+      _ ≤ ∑ k ∈ range (max m M), g k := by
+        refine Φ (fun k hk => υ.2 ?_) (fun k _ _ => by dsimp [g]; split_ifs <;> positivity)
+        have ð : k ≤ (S.image a).sup id := le_sup (f := id) hk
+        omega
+  have u : ∑ k ∈ range (max m M), g k = (∑ k ∈ range m, g k) + ∑ k ∈ Ico m (max m M), g k := by
+    rw [← sum_range_add_sum_Ico _ (le_max_left m M)]
+  have ò : ∑ k ∈ range m, g k ≤ 2 * N + 2 / δ := by
+    have e : ∑ k ∈ range m, g k = (m : ℝ) * (2 * N) := by
+      calc _ = ∑ _k ∈ range m, (2 * (N : ℝ)) := Θ rfl fun k hk => by simp [g, υ.1 hk]
+        _ = _ := by simp
+    rw [e]
+    have s : ((m - 1 : ℕ) : ℝ) ≤ 1 / ((N : ℝ) * δ) := Nat.floor_le (by positivity)
+    have ï' : (m : ℝ) = ((m - 1 : ℕ) : ℝ) + 1 := by dsimp [m]; push_cast; ring
+    rw [ï', add_mul, one_mul]
+    have : ((m - 1 : ℕ) : ℝ) * (2 * N) ≤ 2 / δ := by
+      calc _ ≤ (1 / ((N : ℝ) * δ)) * (2 * N) := ν s (by positivity)
+        _ = 2 / δ := by field_simp
+    linarith
+  have j : ∀ b, m ≤ b → ∑ k ∈ Ico m b, (1 / (k : ℝ) - 1 / ((k : ℝ) + 1)) = 1 / (m : ℝ) - 1 / (b : ℝ) := by
+    intro b hb; induction b, hb using Nat.le_induction with
+    | base => simp
+    | succ b hb ih => rw [sum_Ico_succ_top hb, ih]; push_cast; ring
+  have ô : ∑ k ∈ Ico m (max m M), g k ≤ 1 / δ := by
+    calc ∑ k ∈ Ico m (max m M), g k
+        ≤ ∑ k ∈ Ico m (max m M), (1 / ((N : ℝ) * δ ^ 2)) * (1 / (k : ℝ) - 1 / ((k : ℝ) + 1)) := by
+          refine Ξ fun k hk => ?_
+          have ó : m ≤ k := (mem_Ico.1 hk).1
+          have n : 1 ≤ k := by omega
+          have ñ : (1 : ℝ) ≤ k := by exact_mod_cast n
+          have õ : (0 : ℝ) < k := by linarith
+          dsimp [g]; rw [if_neg (by omega)]
+          have r : 1 / (2 * (k : ℝ) ^ 2) ≤ 1 / (k : ℝ) - 1 / ((k : ℝ) + 1) := by
+            rw [show 1 / (k : ℝ) - 1 / ((k : ℝ) + 1) = 1 / ((k : ℝ) * ((k : ℝ) + 1)) by field_simp; ring]
+            exact one_div_le_one_div_of_le (by positivity) (by nlinarith)
+          calc 1 / (2 * (N : ℝ) * ((k : ℝ) * δ) ^ 2) = (1 / ((N : ℝ) * δ ^ 2)) * (1 / (2 * (k : ℝ) ^ 2)) := by field_simp
+            _ ≤ _ := κ r (by positivity)
+      _ = (1 / ((N : ℝ) * δ ^ 2)) * (1 / (m : ℝ) - 1 / ((max m M : ℕ) : ℝ)) := by
+          rw [← Ä, j _ (le_max_left m M)]
+      _ ≤ (1 / ((N : ℝ) * δ ^ 2)) * (1 / (m : ℝ)) :=
+          κ (sub_le_self _ (by positivity)) (by positivity)
+      _ ≤ (1 / ((N : ℝ) * δ ^ 2)) * ((N : ℝ) * δ) := by
+          refine κ ?_ (by positivity)
+          have o : 1 / ((N : ℝ) * δ) < (m : ℝ) := by
+            have := Ø (1 / ((N : ℝ) * δ)); dsimp [m]; push_cast; linarith
+          have i : (0 : ℝ) < m := by positivity
+          rw [div_le_iff₀ i]; have := (div_lt_iff₀ (show (0 : ℝ) < (N : ℝ) * δ by positivity)).1 o; linarith
+      _ = 1 / δ := by field_simp
+  linarith [show 2 / δ + 1 / δ = 3 / δ by ring]
+
+lemma bl {Q N : ℕ} (hQ : 0 < Q) (hN : 0 < N) (x : Ā Q) :
+    ∑ y ∈ õ Q, ā N ((í x : ℝ) - (í y : ℝ)) ≤
+      18 * ((N : ℝ) + (Q : ℝ) ^ 2) := by
+  let f (y : Ā Q) : ℝ := ā N ((í x : ℝ) - (í y : ℝ))
+  let δ : ℝ := 1 / (Q : ℝ) ^ 2
+  have j : (0 : ℝ) < Q := by exact_mod_cast hQ
+  have hδ : 0 < δ := by positivity
+  have a : ∀ (S : Finset (Ā Q)) (s c : ℝ), (s = 1 ∨ s = -1) →
+      (∀ y ∈ S, y ≠ x ∧ þ ((í x : ℝ) - (í y : ℝ)) = s * (í y : ℝ) + c) →
+      ∑ y ∈ S, f y ≤ 2 * N + 3 * (Q : ℝ) ^ 2 := by
+    intro S s c hs hS
+    have g := bk hN hδ S (fun y => s * (í y : ℝ) + c) f
+      (fun y hy => by rw [← (hS y hy).2]; exact le_min (abs_nonneg _) (by
+        have o : (0 : ℝ) ≤ í x := by exact_mod_cast ĝ x
+        have n : (í x : ℝ) < 1 := by exact_mod_cast Ğ x
+        have r : (0 : ℝ) ≤ í y := by exact_mod_cast ĝ y
+        have q : (í y : ℝ) < 1 := by exact_mod_cast Ğ y
+        rw [sub_nonneg, abs_le]; constructor <;> linarith))
+      (fun y hy z hz e => by
+        have i : |s * (í y : ℝ) + c - (s * (í z : ℝ) + c)| = |(í y : ℝ) - (í z : ℝ)| := by
+          rcases hs with rfl | rfl
+          · simp
+          · rw [show (-1 : ℝ) * (í y : ℝ) + c - ((-1 : ℝ) * (í z : ℝ) + c) =
+              -((í y : ℝ) - (í z : ℝ)) by ring, abs_neg]
+        rw [i]
+        exact (ű hQ e).trans (min_le_left _ _))
+      (fun y _ => am N _)
+      (fun y hy _ => by
+        rw [← (hS y hy).2, Ţ]
+        exact ag hN (ĝ x) (Ğ x)
+          (ĝ y) (Ğ y) (fun h => (hS y hy).1 (ī Q h).symm))
+    simpa [δ] using g
+  let E := (õ Q).erase x
+  have m := (sum_filter_add_sum_filter_not E (fun y => (í x : ℝ) < (í y : ℝ)) f).symm
+  have t := (sum_filter_add_sum_filter_not (E.filter fun y => (í x : ℝ) < (í y : ℝ))
+    (fun y => (í y : ℝ) - (í x : ℝ) ≤ 1 / 2) f).symm
+  have p := (sum_filter_add_sum_filter_not (E.filter fun y => ¬ (í x : ℝ) < (í y : ℝ))
+    (fun y => (í x : ℝ) - (í y : ℝ) ≤ 1 / 2) f).symm
+  have i : ∑ y ∈ (E.filter fun y => (í x : ℝ) < (í y : ℝ)).filter
+      (fun y => (í y : ℝ) - (í x : ℝ) ≤ 1 / 2), f y ≤ 2 * N + 3 * (Q : ℝ) ^ 2 :=
+    a _ 1 (-(í x : ℝ)) (Or.inl rfl) fun y hy => by
+      simp only [E, Ω, mem_erase] at hy
+      refine ⟨hy.1.1.1, ?_⟩
+      unfold þ; rw [abs_of_neg (by linarith), min_eq_left (by linarith)]; ring
+  have w : ∑ y ∈ (E.filter fun y => (í x : ℝ) < (í y : ℝ)).filter
+      (fun y => ¬ (í y : ℝ) - (í x : ℝ) ≤ 1 / 2), f y ≤ 2 * N + 3 * (Q : ℝ) ^ 2 :=
+    a _ (-1) (1 + (í x : ℝ)) (Or.inr rfl) fun y hy => by
+      simp only [E, Ω, mem_erase] at hy
+      refine ⟨hy.1.1.1, ?_⟩
+      unfold þ; rw [abs_of_neg (by linarith), min_eq_right (by linarith)]; ring
+  have v : ∑ y ∈ (E.filter fun y => ¬ (í x : ℝ) < (í y : ℝ)).filter
+      (fun y => (í x : ℝ) - (í y : ℝ) ≤ 1 / 2), f y ≤ 2 * N + 3 * (Q : ℝ) ^ 2 :=
+    a _ (-1) (í x : ℝ) (Or.inr rfl) fun y hy => by
+      simp only [E, Ω, mem_erase] at hy
+      have d : (í x : ℝ) ≠ (í y : ℝ) := fun h => hy.1.1.1 (ī Q (by exact_mod_cast h)).symm
+      refine ⟨hy.1.1.1, ?_⟩
+      unfold þ; rw [abs_of_pos (by linarith [lt_of_le_of_ne (not_lt.1 hy.1.2) d.symm]), min_eq_left (by linarith)]; ring
+  have u : ∑ y ∈ (E.filter fun y => ¬ (í x : ℝ) < (í y : ℝ)).filter
+      (fun y => ¬ (í x : ℝ) - (í y : ℝ) ≤ 1 / 2), f y ≤ 2 * N + 3 * (Q : ℝ) ^ 2 :=
+    a _ 1 (1 - (í x : ℝ)) (Or.inl rfl) fun y hy => by
+      simp only [E, Ω, mem_erase] at hy
+      have d : (í x : ℝ) ≠ (í y : ℝ) := fun h => hy.1.1.1 (ī Q (by exact_mod_cast h)).symm
+      refine ⟨hy.1.1.1, ?_⟩
+      unfold þ; rw [abs_of_pos (by linarith [lt_of_le_of_ne (not_lt.1 hy.1.2) d.symm]), min_eq_right (by linarith)]; ring
+  have k : f x ≤ 2 * N := by simpa [f] using am N 0
+  have b := sum_erase_add (õ Q) f (bj x)
+  change (∑ y ∈ E, f y) + f x = ∑ y ∈ õ Q, f y at b
+  linarith [show (0 : ℝ) ≤ N by positivity, show (0 : ℝ) ≤ (Q : ℝ) ^ 2 by positivity]
+
+def Ą {ι : Type*} (L : ℕ) (x : ι → ℝ)
+    (r : Fin L × Fin L) (i : ι) : ℂ :=
+  ì ((r.1 : ℕ) * x i) * ì (-((r.2 : ℕ) * x i))
+lemma ba {ι : Type*} (L : ℕ) (x : ι → ℝ) (i j : ι) :
     ∑ r : Fin L × Fin L,
-        conj (doubledPhaseMatrix L x r i) * doubledPhaseMatrix L x r j =
-      phaseSum L (x j - x i) * conj (phaseSum L (x j - x i)) := by
+        conj (Ą L x r i) * Ą L x r j =
+      ò L (x j - x i) * conj (ò L (x j - x i)) := by
   rw [Fintype.sum_prod_type]
-  simp_rw [doubledPhaseMatrix, map_mul, conj_additivePhase]
+  simp_rw [Ą, map_mul, į]
   simp only [neg_neg]
-  have hterm (u v : Fin L) :
-      (additivePhase (-((u : Nat) * x i)) * additivePhase ((v : Nat) * x i)) *
-          (additivePhase ((u : Nat) * x j) * additivePhase (-((v : Nat) * x j))) =
-        additivePhase ((u : Nat) * (x j - x i)) *
-          additivePhase (-((v : Nat) * (x j - x i))) := by
+  have b (u v : Fin L) :
+      (ì (-((u : ℕ) * x i)) * ì ((v : ℕ) * x i)) *
+          (ì ((u : ℕ) * x j) * ì (-((v : ℕ) * x j))) =
+        ì ((u : ℕ) * (x j - x i)) *
+          ì (-((v : ℕ) * (x j - x i))) := by
     calc
-      (additivePhase (-((u : Nat) * x i)) * additivePhase ((v : Nat) * x i)) *
-          (additivePhase ((u : Nat) * x j) * additivePhase (-((v : Nat) * x j))) =
-        additivePhase (-((u : Nat) * x i) + (v : Nat) * x i) *
-          additivePhase ((u : Nat) * x j + (-((v : Nat) * x j))) := by
-            rw [additivePhase_add, additivePhase_add]
-      _ = additivePhase
-          ((-((u : Nat) * x i) + (v : Nat) * x i) +
-            ((u : Nat) * x j + (-((v : Nat) * x j)))) :=
-        (additivePhase_add _ _).symm
-      _ = additivePhase
-          ((u : Nat) * (x j - x i) + (-((v : Nat) * (x j - x i)))) := by
+      (ì (-((u : ℕ) * x i)) * ì ((v : ℕ) * x i)) *
+          (ì ((u : ℕ) * x j) * ì (-((v : ℕ) * x j))) =
+        ì (-((u : ℕ) * x i) + (v : ℕ) * x i) *
+          ì ((u : ℕ) * x j + (-((v : ℕ) * x j))) := by
+            rw [ē, ē]
+      _ = ì
+          ((-((u : ℕ) * x i) + (v : ℕ) * x i) +
+            ((u : ℕ) * x j + (-((v : ℕ) * x j)))) :=
+        (ē _ _).symm
+      _ = ì
+          ((u : ℕ) * (x j - x i) + (-((v : ℕ) * (x j - x i)))) := by
         congr 1
         ring
-      _ = additivePhase ((u : Nat) * (x j - x i)) *
-          additivePhase (-((v : Nat) * (x j - x i))) := additivePhase_add _ _
-  simp_rw [hterm]
-  simp_rw [← Finset.mul_sum]
-  rw [← Finset.sum_mul]
-  have hpos : (∑ u : Fin L, additivePhase ((u : Nat) * (x j - x i))) =
-      phaseSum L (x j - x i) := by
-    rw [phaseSum]
-    exact (Finset.sum_range (fun u => additivePhase ((u : Real) * (x j - x i)))).symm
-  have hneg : (∑ v : Fin L, additivePhase (-((v : Nat) * (x j - x i)))) =
-      conj (phaseSum L (x j - x i)) := by
+      _ = ì ((u : ℕ) * (x j - x i)) *
+          ì (-((v : ℕ) * (x j - x i))) := ē _ _
+  simp_rw [b]
+  simp_rw [← Ä]
+  rw [← Å]
+  have a : (∑ u : Fin L, ì ((u : ℕ) * (x j - x i))) =
+      ò L (x j - x i) := by
+    rw [ò]
+    exact (sum_range (fun u => ì ((u : ℝ) * (x j - x i)))).symm
+  have c : (∑ v : Fin L, ì (-((v : ℕ) * (x j - x i)))) =
+      conj (ò L (x j - x i)) := by
     calc
-      (∑ v : Fin L, additivePhase (-((v : Nat) * (x j - x i)))) =
-          ∑ v : Fin L, conj (additivePhase ((v : Nat) * (x j - x i))) := by
-        apply Finset.sum_congr rfl
+      (∑ v : Fin L, ì (-((v : ℕ) * (x j - x i)))) =
+          ∑ v : Fin L, conj (ì ((v : ℕ) * (x j - x i))) := by
+        apply Θ rfl
         intro v hv
-        rw [conj_additivePhase]
-      _ = conj (∑ v : Fin L, additivePhase ((v : Nat) * (x j - x i))) := by
+        rw [į]
+      _ = conj (∑ v : Fin L, ì ((v : ℕ) * (x j - x i))) := by
         rw [map_sum]
-      _ = conj (phaseSum L (x j - x i)) := by rw [hpos]
-  rw [hpos, hneg]
-theorem norm_doubledPhase_gram {ι : Type*} {N : Nat} (hN : 0 < N)
-    (x : ι -> Real) (i j : ι) :
+      _ = conj (ò L (x j - x i)) := by rw [a]
+  rw [a, c]
+lemma ah {ι : Type*} {N : ℕ} (hN : 0 < N)
+    (x : ι → ℝ) (i j : ι) :
     ‖∑ r : Fin (2 * N) × Fin (2 * N),
-        conj (doubledPhaseMatrix (2 * N) x r i) *
-          doubledPhaseMatrix (2 * N) x r j‖ =
-      (N : Real) * fejerKernel (2 * N) (x j - x i) := by
-  rw [doubledPhase_gram, norm_mul, norm_conj]
-  unfold fejerKernel
-  have hNreal : Ne (N : Real) 0 := by exact_mod_cast Nat.ne_of_gt hN
+        conj (Ą (2 * N) x r i) *
+          Ą (2 * N) x r j‖ =
+      (N : ℝ) * ā (2 * N) (x j - x i) := by
+  rw [ba, Ã, Ï]
+  unfold ā
+  have a : Ne (N : ℝ) 0 := by exact_mod_cast Ò hN
   push_cast
-  field_simp [hNreal]
-theorem fareyDoubledWindowEnergy {Q N : Nat} (hQ : 0 < Q) (hN : 0 < N)
-    (b : FareyIndex Q -> Complex) :
-    ∑ r ∈ (Finset.univ : Finset (Fin (2 * N) × Fin (2 * N))),
-        ‖∑ i ∈ fareyIndices Q,
-          doubledPhaseMatrix (2 * N)
-            (fun y => (fareyValue y : Real)) r i * b i‖ ^ 2 <=
-      ((N : Real) * 18 * ((2 * N : Nat) + (Q : Real) ^ 2)) *
-        ∑ i ∈ fareyIndices Q, ‖b i‖ ^ 2 := by
-  let xv : FareyIndex Q -> Real := fun y => (fareyValue y : Real)
-  let k : FareyIndex Q -> FareyIndex Q -> Real := fun i j =>
-    (N : Real) * fejerKernel (2 * N) (xv j - xv i)
-  apply complexGramSchurBoundFinset
-    (Finset.univ : Finset (Fin (2 * N) × Fin (2 * N)))
-    (fareyIndices Q) (doubledPhaseMatrix (2 * N) xv) b k
+  field_simp [a]
+lemma a9 {Q N : ℕ} (hQ : 0 < Q) (hN : 0 < N)
+    (b : Ā Q → ℂ) :
+    ∑ r ∈ (univ : Finset (Fin (2 * N) × Fin (2 * N))),
+        ‖∑ i ∈ õ Q,
+          Ą (2 * N)
+            (fun y => (í y : ℝ)) r i * b i‖ ^ 2 ≤
+      ((N : ℝ) * 18 * ((2 * N : ℕ) + (Q : ℝ) ^ 2)) *
+        ∑ i ∈ õ Q, ‖b i‖ ^ 2 := by
+  let a : Ā Q → ℝ := fun y => (í y : ℝ)
+  let k : Ā Q → Ā Q → ℝ := fun i j =>
+    (N : ℝ) * ā (2 * N) (a j - a i)
+  apply Ŷ
+    (univ : Finset (Fin (2 * N) × Fin (2 * N)))
+    (õ Q) (Ą (2 * N) a) b k
   · intro i hi j hj
     dsimp [k]
-    exact mul_nonneg (Nat.cast_nonneg N) (fejerKernel_nonneg _ _)
+    exact τ (Nat.cast_nonneg N) (b1 _ _)
   · intro i hi j hj
-    dsimp [k, xv]
+    dsimp [k, a]
     congr 1
-    rw [show (fareyValue j : Real) - (fareyValue i : Real) =
-      -((fareyValue i : Real) - (fareyValue j : Real)) by ring, fejerKernel_neg]
+    rw [show (í j : ℝ) - (í i : ℝ) =
+      -((í i : ℝ) - (í j : ℝ)) by ring, af]
   · intro i hi
-    have hrow := fareyFejerRowSum hQ
-      (Nat.mul_pos (by norm_num : 0 < 2) hN) i
-    dsimp [k, xv]
+    have c := bl hQ
+      (Ñ (by norm_num : 0 < 2) hN) i
+    dsimp [k, a]
     calc
-      ∑ j ∈ fareyIndices Q, (N : Real) *
-          fejerKernel (2 * N) ((fareyValue j : Real) - (fareyValue i : Real)) =
-        (N : Real) * ∑ j ∈ fareyIndices Q,
-          fejerKernel (2 * N) ((fareyValue j : Real) - (fareyValue i : Real)) := by
-            rw [Finset.mul_sum]
-      _ = (N : Real) * ∑ j ∈ fareyIndices Q,
-          fejerKernel (2 * N) ((fareyValue i : Real) - (fareyValue j : Real)) := by
+      ∑ j ∈ õ Q, (N : ℝ) *
+          ā (2 * N) ((í j : ℝ) - (í i : ℝ)) =
+        (N : ℝ) * ∑ j ∈ õ Q,
+          ā (2 * N) ((í j : ℝ) - (í i : ℝ)) := by
+            rw [Ä]
+      _ = (N : ℝ) * ∑ j ∈ õ Q,
+          ā (2 * N) ((í i : ℝ) - (í j : ℝ)) := by
         congr 1
-        apply Finset.sum_congr rfl
+        apply Θ rfl
         intro j hj
-        rw [show (fareyValue j : Real) - (fareyValue i : Real) =
-          -((fareyValue i : Real) - (fareyValue j : Real)) by ring, fejerKernel_neg]
-      _ <= (N : Real) *
-          (18 * (((2 * N : Nat) : Real) + (Q : Real) ^ 2)) := by
+        rw [show (í j : ℝ) - (í i : ℝ) =
+          -((í i : ℝ) - (í j : ℝ)) by ring, af]
+      _ ≤ (N : ℝ) *
+          (18 * (((2 * N : ℕ) : ℝ) + (Q : ℝ) ^ 2)) := by
         gcongr
-      _ = (N : Real) * 18 * ((2 * N : Nat) + (Q : Real) ^ 2) := by ring
+      _ = (N : ℝ) * 18 * ((2 * N : ℕ) + (Q : ℝ) ^ 2) := by ring
   · intro i hi j hj
-    simpa using (norm_doubledPhase_gram hN xv i j).le
-def fareyDualSample {Q : Nat} (b : FareyIndex Q -> Complex) (n : Nat) : Complex :=
-  ∑ i ∈ fareyIndices Q,
-    additivePhase ((n : Real) * (fareyValue i : Real)) * b i
-def doubledWindowEmbedding (N : Nat) :
-    Fin N × Fin N -> Fin (2 * N) × Fin (2 * N) := fun p =>
+    simpa using (ah hN a i j).le
+def Č {Q : ℕ} (b : Ā Q → ℂ) (n : ℕ) : ℂ :=
+  ∑ i ∈ õ Q,
+    ì ((n : ℝ) * (í i : ℝ)) * b i
+def ė (N : ℕ) :
+    Fin N × Fin N → Fin (2 * N) × Fin (2 * N) := fun p =>
   (⟨p.1.1 + p.2.1, by omega⟩, ⟨p.2.1, by omega⟩)
-theorem doubledWindowEmbedding_injective (N : Nat) :
-    Function.Injective (doubledWindowEmbedding N) := by
-  intro p q hpq
-  have hsecond : p.2.1 = q.2.1 := congrArg (fun z => z.2.1) hpq
-  have hfirst : p.1.1 + p.2.1 = q.1.1 + q.2.1 :=
-    congrArg (fun z => z.1.1) hpq
+lemma ŝ (N : ℕ) :
+    Function.Injective (ė N) := by
+  intro p q b
+  have a : p.2.1 = q.2.1 := congrArg (fun z => z.2.1) b
+  have c : p.1.1 + p.2.1 = q.1.1 + q.2.1 :=
+    congrArg (fun z => z.1.1) b
   apply Prod.ext
   · apply Fin.ext
     omega
   · apply Fin.ext
-    exact hsecond
-theorem doubledWindowEmbedding_apply {Q N : Nat}
-    (b : FareyIndex Q -> Complex) (p : Fin N × Fin N) :
-    ∑ i ∈ fareyIndices Q,
-        doubledPhaseMatrix (2 * N) (fun y => (fareyValue y : Real))
-          (doubledWindowEmbedding N p) i * b i =
-      fareyDualSample b p.1.1 := by
-  apply Finset.sum_congr rfl
+    exact a
+lemma Ų {Q N : ℕ}
+    (b : Ā Q → ℂ) (p : Fin N × Fin N) :
+    ∑ i ∈ õ Q,
+        Ą (2 * N) (fun y => (í y : ℝ))
+          (ė N p) i * b i =
+      Č b p.1.1 := by
+  apply Θ rfl
   intro i hi
-  dsimp [doubledPhaseMatrix, doubledWindowEmbedding, fareyDualSample]
+  dsimp [Ą, ė, Č]
   congr 1
-  rw [← additivePhase_add]
+  rw [← ē]
   congr 1
   push_cast
   ring
-theorem fareyDualSample_le_doubledWindow {Q N : Nat}
-    (b : FareyIndex Q -> Complex) :
-    (N : Real) * ∑ n : Fin N, ‖fareyDualSample b n.1‖ ^ 2 <=
+lemma Ş {Q N : ℕ}
+    (b : Ā Q → ℂ) :
+    (N : ℝ) * ∑ n : Fin N, ‖Č b n.1‖ ^ 2 ≤
       ∑ r : Fin (2 * N) × Fin (2 * N),
-        ‖∑ i ∈ fareyIndices Q,
-          doubledPhaseMatrix (2 * N) (fun y => (fareyValue y : Real)) r i * b i‖ ^ 2 := by
-  let g : (Fin (2 * N) × Fin (2 * N)) -> Real := fun r =>
-    ‖∑ i ∈ fareyIndices Q,
-      doubledPhaseMatrix (2 * N) (fun y => (fareyValue y : Real)) r i * b i‖ ^ 2
-  have hinj := doubledWindowEmbedding_injective N
-  have hle := sum_comp_le_sum_of_injective (doubledWindowEmbedding N) hinj g
-    (fun r => sq_nonneg _)
-  have heq : ∑ p : Fin N × Fin N, g (doubledWindowEmbedding N p) =
-      (N : Real) * ∑ n : Fin N, ‖fareyDualSample b n.1‖ ^ 2 := by
+        ‖∑ i ∈ õ Q,
+          Ą (2 * N) (fun y => (í y : ℝ)) r i * b i‖ ^ 2 := by
+  let g : (Fin (2 * N) × Fin (2 * N)) → ℝ := fun r =>
+    ‖∑ i ∈ õ Q,
+      Ą (2 * N) (fun y => (í y : ℝ)) r i * b i‖ ^ 2
+  have a := ŝ N
+  have c := Ű (ė N) a g
+    (fun r => Ρ _)
+  have d : ∑ p : Fin N × Fin N, g (ė N p) =
+      (N : ℝ) * ∑ n : Fin N, ‖Č b n.1‖ ^ 2 := by
     rw [Fintype.sum_prod_type]
-    simp_rw [g, doubledWindowEmbedding_apply]
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    rw [Finset.mul_sum]
-  rw [← heq]
-  exact hle
-theorem fareyDualEnergy {Q N : Nat} (hQ : 0 < Q) (hN : 0 < N)
-    (b : FareyIndex Q -> Complex) :
-    ∑ n : Fin N, ‖fareyDualSample b n.1‖ ^ 2 <=
-      36 * ((N : Real) + (Q : Real) ^ 2) *
-        ∑ i ∈ fareyIndices Q, ‖b i‖ ^ 2 := by
-  have hmajor := fareyDualSample_le_doubledWindow (N := N) b
-  have hwindow := fareyDoubledWindowEnergy hQ hN b
-  have hmul : (N : Real) * ∑ n : Fin N, ‖fareyDualSample b n.1‖ ^ 2 <=
-      (N : Real) *
-        (18 * (((2 * N : Nat) : Real) + (Q : Real) ^ 2) *
-          ∑ i ∈ fareyIndices Q, ‖b i‖ ^ 2) := by
-    exact hmajor.trans (by simpa [mul_assoc] using hwindow)
-  have hNreal : (0 : Real) < N := by exact_mod_cast hN
-  have hbase : ∑ n : Fin N, ‖fareyDualSample b n.1‖ ^ 2 <=
-      18 * (((2 * N : Nat) : Real) + (Q : Real) ^ 2) *
-        ∑ i ∈ fareyIndices Q, ‖b i‖ ^ 2 :=
-    (mul_le_mul_iff_of_pos_left hNreal).mp hmul
-  apply hbase.trans
-  have hmass : 0 <= ∑ i ∈ fareyIndices Q, ‖b i‖ ^ 2 := by positivity
-  have hcoef : 18 * (((2 * N : Nat) : Real) + (Q : Real) ^ 2) <=
-      36 * ((N : Real) + (Q : Real) ^ 2) := by
+    simp_rw [g, Ų]
+    simp only [sum_const, card_univ, Fintype.card_fin, ê]
+    rw [Ä]
+  rw [← d]
+  exact c
+lemma bm {Q N : ℕ} (hQ : 0 < Q) (hN : 0 < N)
+    (b : Ā Q → ℂ) :
+    ∑ n : Fin N, ‖Č b n.1‖ ^ 2 ≤
+      36 * ((N : ℝ) + (Q : ℝ) ^ 2) *
+        ∑ i ∈ õ Q, ‖b i‖ ^ 2 := by
+  have c := Ş (N := N) b
+  have a := a9 hQ hN b
+  have h : (N : ℝ) * ∑ n : Fin N, ‖Č b n.1‖ ^ 2 ≤
+      (N : ℝ) *
+        (18 * (((2 * N : ℕ) : ℝ) + (Q : ℝ) ^ 2) *
+          ∑ i ∈ õ Q, ‖b i‖ ^ 2) := by
+    exact c.trans (by simpa [mul_assoc] using a)
+  have d : (0 : ℝ) < N := by exact_mod_cast hN
+  have f : ∑ n : Fin N, ‖Č b n.1‖ ^ 2 ≤
+      18 * (((2 * N : ℕ) : ℝ) + (Q : ℝ) ^ 2) *
+        ∑ i ∈ õ Q, ‖b i‖ ^ 2 :=
+    (mul_le_mul_iff_of_pos_left d).1 h
+  apply f.trans
+  have g : 0 ≤ ∑ i ∈ õ Q, ‖b i‖ ^ 2 := by positivity
+  have e : 18 * (((2 * N : ℕ) : ℝ) + (Q : ℝ) ^ 2) ≤
+      36 * ((N : ℝ) + (Q : ℝ) ^ 2) := by
     push_cast
-    nlinarith [sq_nonneg (Q : Real)]
-  exact mul_le_mul_of_nonneg_right hcoef hmass
-def fareyAdditiveSample {Q : Nat} (a : Nat -> Complex) (N : Nat)
-    (i : FareyIndex Q) : Complex :=
+    nlinarith [Ρ (Q : ℝ)]
+  exact ν e g
+def Ă {Q : ℕ} (a : ℕ → ℂ) (N : ℕ)
+    (i : Ā Q) : ℂ :=
   ∑ n ∈ range N,
-    a n * additivePhase ((n : Real) * (fareyValue i : Real))
-theorem fareyAdditive_duality {Q N : Nat} (a : Nat -> Complex) :
-    (((∑ i ∈ fareyIndices Q, ‖fareyAdditiveSample a N i‖ ^ 2 : Real) : Real) :
-        Complex) =
+    a n * ì ((n : ℝ) * (í i : ℝ))
+lemma an {Q N : ℕ} (a : ℕ → ℂ) :
+    (((∑ i ∈ õ Q, ‖Ă a N i‖ ^ 2 : ℝ) : ℝ) :
+        ℂ) =
       ∑ n ∈ range N, a n *
-        fareyDualSample (Q := Q)
-          (fun i : FareyIndex Q => conj (fareyAdditiveSample (Q := Q) a N i)) n := by
-  have hterm (z : Complex) : ((‖z‖ ^ 2 : Real) : Complex) = conj z * z := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_eq_conj_mul_self]
-  rw [Complex.ofReal_sum]
-  simp_rw [hterm, fareyAdditiveSample, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  simp_rw [fareyDualSample, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+        Č (Q := Q)
+          (fun i : Ā Q => conj (Ă (Q := Q) a N i)) n := by
+  have b (z : ℂ) : ((‖z‖ ^ 2 : ℝ) : ℂ) = conj z * z := by
+    rw [← Î, Χ]
+  rw [Ê]
+  simp_rw [b, Ă, Ä]
+  rw [â]
+  simp_rw [Č, Ä]
+  apply Θ rfl
   intro n hn
-  apply Finset.sum_congr rfl
+  apply Θ rfl
   intro i hi
   ring
-theorem additiveLargeSieve {Q N : Nat} (hQ : 0 < Q) (hN : 0 < N)
-    (a : Nat -> Complex) :
-    ∑ i ∈ fareyIndices Q, ‖fareyAdditiveSample a N i‖ ^ 2 <=
-      36 * ((N : Real) + (Q : Real) ^ 2) *
+lemma b2 {Q N : ℕ} (hQ : 0 < Q) (hN : 0 < N)
+    (a : ℕ → ℂ) :
+    ∑ i ∈ õ Q, ‖Ă a N i‖ ^ 2 ≤
+      36 * ((N : ℝ) + (Q : ℝ) ^ 2) *
         ∑ n ∈ range N, ‖a n‖ ^ 2 := by
-  let S : FareyIndex Q -> Complex := fun i => fareyAdditiveSample a N i
-  let E : Real := ∑ i ∈ fareyIndices Q, ‖S i‖ ^ 2
-  let mass : Real := ∑ n ∈ range N, ‖a n‖ ^ 2
-  let b : FareyIndex Q -> Complex := fun i => conj (S i)
-  let T : Nat -> Complex := fun n => fareyDualSample b n
-  let B : Real := 36 * ((N : Real) + (Q : Real) ^ 2)
-  have hE0 : 0 <= E := by dsimp [E]; positivity
-  have hid := fareyAdditive_duality (Q := Q) (N := N) a
-  change (E : Complex) = ∑ n ∈ range N, a n * T n at hid
-  have hnorm : E = ‖∑ n ∈ range N, a n * T n‖ := by
+  let S : Ā Q → ℂ := fun i => Ă a N i
+  let E : ℝ := ∑ i ∈ õ Q, ‖S i‖ ^ 2
+  let c : ℝ := ∑ n ∈ range N, ‖a n‖ ^ 2
+  let b : Ā Q → ℂ := fun i => conj (S i)
+  let T : ℕ → ℂ := fun n => Č b n
+  let B : ℝ := 36 * ((N : ℝ) + (Q : ℝ) ^ 2)
+  have e : 0 ≤ E := by dsimp [E]; positivity
+  have k := an (Q := Q) (N := N) a
+  change (E : ℂ) = ∑ n ∈ range N, a n * T n at k
+  have h : E = ‖∑ n ∈ range N, a n * T n‖ := by
     calc
-      E = ‖(E : Complex)‖ := by simp [abs_of_nonneg hE0]
-      _ = ‖∑ n ∈ range N, a n * T n‖ := congrArg norm hid
-  have htri : E <= ∑ n ∈ range N, ‖a n‖ * ‖T n‖ := by
+      E = ‖(E : ℂ)‖ := by simp [ψ e]
+      _ = ‖∑ n ∈ range N, a n * T n‖ := congrArg norm k
+  have o : E ≤ ∑ n ∈ range N, ‖a n‖ * ‖T n‖ := by
     calc
-      E = ‖∑ n ∈ range N, a n * T n‖ := hnorm
-      _ <= ∑ n ∈ range N, ‖a n * T n‖ := norm_sum_le _ _
+      E = ‖∑ n ∈ range N, a n * T n‖ := h
+      _ ≤ ∑ n ∈ range N, ‖a n * T n‖ := ς _ _
       _ = ∑ n ∈ range N, ‖a n‖ * ‖T n‖ := by
-        apply Finset.sum_congr rfl
+        apply Θ rfl
         intro n hn
-        rw [norm_mul]
-  have hsq : E ^ 2 <= (∑ n ∈ range N, ‖a n‖ * ‖T n‖) ^ 2 :=
-    pow_le_pow_left₀ hE0 htri 2
-  have hcs := Finset.sum_mul_sq_le_sq_mul_sq (range N)
+        rw [Ã]
+  have r : E ^ 2 ≤ (∑ n ∈ range N, ‖a n‖ * ‖T n‖) ^ 2 :=
+    Α e o 2
+  have s := Finset.sum_mul_sq_le_sq_mul_sq (range N)
     (fun n => ‖a n‖) (fun n => ‖T n‖)
-  have hpre : E ^ 2 <= mass * ∑ n ∈ range N, ‖T n‖ ^ 2 := by
-    exact hsq.trans (by simpa [mass] using hcs)
-  have hdualFin := fareyDualEnergy hQ hN b
-  have hdual : ∑ n ∈ range N, ‖T n‖ ^ 2 <= B * E := by
-    rw [Finset.sum_range]
-    simpa [T, B, b, E] using hdualFin
-  have hmass0 : 0 <= mass := by dsimp [mass]; positivity
-  have hE2 : E ^ 2 <= mass * (B * E) :=
-    hpre.trans (mul_le_mul_of_nonneg_left hdual hmass0)
-  by_cases hEz : E = 0
-  · change E <= B * mass
-    rw [hEz]
-    dsimp [B, mass]
+  have p : E ^ 2 ≤ c * ∑ n ∈ range N, ‖T n‖ ^ 2 := by
+    exact r.trans (by simpa [c] using s)
+  have d := bm hQ hN b
+  have j : ∑ n ∈ range N, ‖T n‖ ^ 2 ≤ B * E := by
+    rw [sum_range]
+    simpa [T, B, b, E] using d
+  have f : 0 ≤ c := by dsimp [c]; positivity
+  have t : E ^ 2 ≤ c * (B * E) :=
+    p.trans (κ j f)
+  by_cases m : E = 0
+  · change E ≤ B * c
+    rw [m]
+    dsimp [B, c]
     positivity
-  · have hEpos : 0 < E := lt_of_le_of_ne hE0 (Ne.symm hEz)
-    have hcancel : E <= mass * B := by
-      apply (mul_le_mul_iff_of_pos_right hEpos).mp
-      nlinarith [hE2]
-    change E <= B * mass
+  · have g : 0 < E := lt_of_le_of_ne e (Ne.symm m)
+    have q : E ≤ c * B := by
+      apply (mul_le_mul_iff_of_pos_right g).1
+      nlinarith [t]
+    change E ≤ B * c
     nlinarith
-end BombieriVinogradov.LargeSieve
-end
-end
 
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators ComplexConjugate
-namespace BombieriVinogradov.LargeSieve
-noncomputable local instance characterReductionUnitFintype
-    (q : Nat) : Fintype (ZMod q)ˣ :=
-  Fintype.ofFinite _
-theorem additivePhase_int_unitFraction {q : Nat} [NeZero q]
-    (n : Int) (u : (ZMod q)ˣ) :
-    additivePhase ((n : Real) * (unitFraction u : Real)) =
-      ZMod.stdAddChar ((n : ZMod q) * (u : ZMod q)) := by
-  rw [show (n : ZMod q) * (u : ZMod q) =
-    (n * u.val.val : Int) by norm_num]
+lemma ŧ {q : ℕ} [NeZero q]
+    (n : ℤ) (u : (Z q)ˣ) :
+    ì ((n : ℝ) * (ø u : ℝ)) =
+      Ε ((n : Z q) * (u : Z q)) := by
+  rw [show (n : Z q) * (u : Z q) =
+    (n * u.1.val : ℤ) by norm_num]
   rw [ZMod.stdAddChar_coe]
-  rw [additivePhase, circleMap_zero]
-  unfold unitFraction
+  rw [ì, circleMap_zero]
+  unfold ø
   push_cast
   field_simp [NeZero.ne q]
-theorem sum_units_eq_sum_residues {q : Nat} [NeZero q]
-    (chi : DirichletCharacter Complex q) (f : ZMod q -> Complex) :
-    ∑ u : (ZMod q)ˣ, chi (u : ZMod q) * f u =
-      ∑ x : ZMod q, chi x * f x := by
+lemma a2 {q : ℕ} [NeZero q]
+    (χ : D q) (f : Z q → ℂ) :
+    ∑ u : (Z q)ˣ, χ (u : Z q) * f u =
+      ∑ x : Z q, χ x * f x := by
   classical
-  let s : Finset (ZMod q) := Finset.univ.filter IsUnit
-  have hunits : (∑ u : (ZMod q)ˣ, chi (u : ZMod q) * f u) =
-      ∑ x ∈ s, chi x * f x := by
-    apply Finset.sum_bij (s := (Finset.univ : Finset (ZMod q)ˣ))
-      (t := s) (fun u hu => (u : ZMod q))
+  let s : Finset (Z q) := univ.filter IsUnit
+  have c : (∑ u : (Z q)ˣ, χ (u : Z q) * f u) =
+      ∑ x ∈ s, χ x * f x := by
+    apply sum_bij (s := (univ : Finset (Z q)ˣ))
+      (t := s) (fun u hu => (u : Z q))
     · intro u hu
       simp [s, u.isUnit]
-    · intro u hu v hv huv
-      exact Units.ext huv
+    · intro u hu v hv e
+      exact Units.ext e
     · intro x hx
-      have hxunit : IsUnit x := by simpa [s] using hx
-      exact ⟨hxunit.unit, Finset.mem_univ _, hxunit.unit_spec⟩
+      have a : IsUnit x := by simpa [s] using hx
+      exact ⟨a.unit, Finset.mem_univ _, a.unit_spec⟩
     · intro u hu
       rfl
-  rw [hunits]
-  apply Finset.sum_subset (Finset.filter_subset _ _)
-  intro x hxuniv hxnot
-  have hxnonunit : ¬IsUnit x := by simpa [s] using hxnot
-  rw [MulChar.map_nonunit chi hxnonunit, zero_mul]
-def intervalAdditiveResidueSum (a : Int -> Complex) (M : Int) (N q : Nat)
-    [NeZero q] (u : (ZMod q)ˣ) : Complex :=
-  ∑ n ∈ Ioc M (M + (N : Int)),
-    a n * ZMod.stdAddChar ((n : ZMod q) * (u : ZMod q))
-theorem gauss_mul_intervalCharacterSum {q : Nat} [NeZero q]
-    {chi : DirichletCharacter Complex q} (hchi : DirichletCharacter.IsPrimitive chi)
-    (a : Int -> Complex) (M : Int) (N : Nat) :
-    gaussSum chi⁻¹ ZMod.stdAddChar * intervalCharacterSum a M N q chi =
-      unitCharacterSum (intervalAdditiveResidueSum a M N q) chi⁻¹ := by
+  rw [c]
+  apply sum_subset (filter_subset _ _)
+  intro x g d
+  have b : ¬IsUnit x := by simpa [s] using d
+  rw [MulChar.map_nonunit χ b, zero_mul]
+def î (a : ℤ → ℂ) (M : ℤ) (N q : ℕ)
+    [NeZero q] (u : (Z q)ˣ) : ℂ :=
+  ∑ n ∈ Ioc M (M + (N : ℤ)),
+    a n * Ε ((n : Z q) * (u : Z q))
+lemma ĵ {q : ℕ} [NeZero q]
+    {χ : D q} (d : IsPrimitive χ)
+    (a : ℤ → ℂ) (M : ℤ) (N : ℕ) :
+    gaussSum χ⁻¹ Ε * ô a M N q χ =
+      ù (î a M N q) χ⁻¹ := by
   classical
-  have hchiInv : DirichletCharacter.IsPrimitive chi⁻¹ := by
-    rw [DirichletCharacter.isPrimitive_def, DirichletCharacter.conductor_inv]
-    exact hchi
-  have hshift (n : Int) :
-      ∑ u : (ZMod q)ˣ,
-          chi⁻¹ (u : ZMod q) *
-            ZMod.stdAddChar ((n : ZMod q) * (u : ZMod q)) =
-        chi (n : ZMod q) * gaussSum chi⁻¹ ZMod.stdAddChar := by
+  have b : IsPrimitive χ⁻¹ := by
+    rw [isPrimitive_def, conductor_inv]
+    exact d
+  have c (n : ℤ) :
+      ∑ u : (Z q)ˣ,
+          χ⁻¹ (u : Z q) *
+            Ε ((n : Z q) * (u : Z q)) =
+        χ (n : Z q) * gaussSum χ⁻¹ Ε := by
     calc
-      _ = ∑ x : ZMod q,
-          chi⁻¹ x * ZMod.stdAddChar ((n : ZMod q) * x) :=
-        sum_units_eq_sum_residues chi⁻¹ _
-      _ = gaussSum chi⁻¹ (ZMod.stdAddChar.mulShift (n : ZMod q)) := by
+      _ = ∑ x : Z q,
+          χ⁻¹ x * Ε ((n : Z q) * x) :=
+        a2 χ⁻¹ _
+      _ = gaussSum χ⁻¹ (Ε.mulShift (n : Z q)) := by
         simp only [gaussSum, AddChar.mulShift_apply]
       _ = _ := by
         simpa using
-          (gaussSum_mulShift_of_isPrimitive ZMod.stdAddChar hchiInv (n : ZMod q))
-  unfold intervalCharacterSum unitCharacterSum intervalAdditiveResidueSum
-  rw [Finset.mul_sum]
-  simp_rw [Finset.sum_mul]
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
+          (gaussSum_mulShift_of_isPrimitive Ε b (n : Z q))
+  unfold ô ù î
+  rw [Ä]
+  simp_rw [Å]
+  rw [â]
+  apply Θ rfl
   intro n hn
   calc
-    gaussSum chi⁻¹ ZMod.stdAddChar * (a n * chi (n : ZMod q)) =
-        a n * (chi (n : ZMod q) * gaussSum chi⁻¹ ZMod.stdAddChar) := by ring
-    _ = a n * ∑ u : (ZMod q)ˣ,
-        chi⁻¹ (u : ZMod q) * ZMod.stdAddChar ((n : ZMod q) * (u : ZMod q)) := by
-      rw [hshift n]
-    _ = ∑ u : (ZMod q)ˣ,
-        a n * (chi⁻¹ (u : ZMod q) *
-          ZMod.stdAddChar ((n : ZMod q) * (u : ZMod q))) := by
-      rw [Finset.mul_sum]
-    _ = ∑ u : (ZMod q)ˣ,
-        a n * ZMod.stdAddChar ((n : ZMod q) * (u : ZMod q)) *
-          chi⁻¹ (u : ZMod q) := by
-      apply Finset.sum_congr rfl
+    gaussSum χ⁻¹ Ε * (a n * χ (n : Z q)) =
+        a n * (χ (n : Z q) * gaussSum χ⁻¹ Ε) := by ring
+    _ = a n * ∑ u : (Z q)ˣ,
+        χ⁻¹ (u : Z q) * Ε ((n : Z q) * (u : Z q)) := by
+      rw [c n]
+    _ = ∑ u : (Z q)ˣ,
+        a n * (χ⁻¹ (u : Z q) *
+          Ε ((n : Z q) * (u : Z q))) := by
+      rw [Ä]
+    _ = ∑ u : (Z q)ˣ,
+        a n * Ε ((n : Z q) * (u : Z q)) *
+          χ⁻¹ (u : Z q) := by
+      apply Θ rfl
       intro u hu
       ring
-theorem q_mul_norm_intervalCharacterSum_sq {q : Nat} [NeZero q]
-    {chi : DirichletCharacter Complex q} (hchi : DirichletCharacter.IsPrimitive chi)
-    (a : Int -> Complex) (M : Int) (N : Nat) :
-    (q : Real) * ‖intervalCharacterSum a M N q chi‖ ^ 2 =
-      ‖unitCharacterSum (intervalAdditiveResidueSum a M N q) chi⁻¹‖ ^ 2 := by
-  have hchiInv : DirichletCharacter.IsPrimitive chi⁻¹ := by
-    rw [DirichletCharacter.isPrimitive_def, DirichletCharacter.conductor_inv]
-    exact hchi
+lemma ŗ {q : ℕ} [NeZero q]
+    {χ : D q} (c : IsPrimitive χ)
+    (a : ℤ → ℂ) (M : ℤ) (N : ℕ) :
+    (q : ℝ) * ‖ô a M N q χ‖ ^ 2 =
+      ‖ù (î a M N q) χ⁻¹‖ ^ 2 := by
+  have b : IsPrimitive χ⁻¹ := by
+    rw [isPrimitive_def, conductor_inv]
+    exact c
   calc
-    (q : Real) * ‖intervalCharacterSum a M N q chi‖ ^ 2 =
-        ‖gaussSum chi⁻¹ ZMod.stdAddChar‖ ^ 2 *
-          ‖intervalCharacterSum a M N q chi‖ ^ 2 := by
-      rw [norm_gaussSum_stdAddChar_sq hchiInv]
-    _ = ‖gaussSum chi⁻¹ ZMod.stdAddChar * intervalCharacterSum a M N q chi‖ ^ 2 := by
-      rw [norm_mul]
+    (q : ℝ) * ‖ô a M N q χ‖ ^ 2 =
+        ‖gaussSum χ⁻¹ Ε‖ ^ 2 *
+          ‖ô a M N q χ‖ ^ 2 := by
+      rw [ļ b]
+    _ = ‖gaussSum χ⁻¹ Ε * ô a M N q χ‖ ^ 2 := by
+      rw [Ã]
       ring
     _ = _ := by
-      rw [gauss_mul_intervalCharacterSum hchi a M N]
-theorem sum_primitive_inv (q : Nat) (f : DirichletCharacter Complex q -> Real) :
-    ∑ chi ∈ primitiveCharacters q, f chi⁻¹ =
-      ∑ chi ∈ primitiveCharacters q, f chi := by
+      rw [ĵ c a M N]
+lemma bb (q : ℕ) (f : D q → ℝ) :
+    ∑ χ ∈ ë q, f χ⁻¹ =
+      ∑ χ ∈ ë q, f χ := by
   classical
-  apply Finset.sum_bij (s := primitiveCharacters q) (t := primitiveCharacters q)
-    (fun chi hchi => chi⁻¹)
-  · intro chi hchi
-    have hprimitive : DirichletCharacter.IsPrimitive chi := by
-      simpa [primitiveCharacters] using hchi
-    have hinv : DirichletCharacter.IsPrimitive chi⁻¹ := by
-      rw [DirichletCharacter.isPrimitive_def, DirichletCharacter.conductor_inv]
-      exact hprimitive
-    simpa [primitiveCharacters] using hinv
-  · intro chi hchi psi hpsi heq
+  apply sum_bij (s := ë q) (t := ë q)
+    (fun χ hchi => χ⁻¹)
+  · intro χ hchi
+    have a : IsPrimitive χ := by
+      simpa [ë] using hchi
+    have b : IsPrimitive χ⁻¹ := by
+      rw [isPrimitive_def, conductor_inv]
+      exact a
+    simpa [ë] using b
+  · intro χ hchi c d heq
     simpa only [inv_inv] using congrArg Inv.inv heq
-  · intro psi hpsi
-    refine ⟨psi⁻¹, ?_, ?_⟩
-    · have hprimitive : DirichletCharacter.IsPrimitive psi := by
-        simpa [primitiveCharacters] using hpsi
-      have hinv : DirichletCharacter.IsPrimitive psi⁻¹ := by
-        rw [DirichletCharacter.isPrimitive_def, DirichletCharacter.conductor_inv]
-        exact hprimitive
-      simpa [primitiveCharacters] using hinv
+  · intro c d
+    refine ⟨c⁻¹, ?_, ?_⟩
+    · have a : IsPrimitive c := by
+        simpa [ë] using d
+      have b : IsPrimitive c⁻¹ := by
+        rw [isPrimitive_def, conductor_inv]
+        exact a
+      simpa [ë] using b
     · simp
-  · intro chi hchi
+  · intro χ hchi
     rfl
-theorem weightedPrimitiveCharacterSum_le_additive {q : Nat} [NeZero q]
-    (a : Int -> Complex) (M : Int) (N : Nat) :
-    ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          ‖intervalCharacterSum a M N q chi‖ ^ 2 <=
-      ∑ u : (ZMod q)ˣ, ‖intervalAdditiveResidueSum a M N q u‖ ^ 2 := by
+lemma ĺ {q : ℕ} [NeZero q]
+    (a : ℤ → ℂ) (M : ℤ) (N : ℕ) :
+    ((q : ℝ) / (φ q : ℝ)) *
+        ∑ χ ∈ ë q,
+          ‖ô a M N q χ‖ ^ 2 ≤
+      ∑ u : (Z q)ˣ, ‖î a M N q u‖ ^ 2 := by
   classical
-  let b : (ZMod q)ˣ -> Complex := intervalAdditiveResidueSum a M N q
-  let S : Real := ∑ chi ∈ primitiveCharacters q,
-    ‖intervalCharacterSum a M N q chi‖ ^ 2
-  let E : Real := ∑ u : (ZMod q)ˣ, ‖b u‖ ^ 2
-  have hscaled : (q : Real) * S =
-      ∑ chi ∈ primitiveCharacters q, ‖unitCharacterSum b chi⁻¹‖ ^ 2 := by
+  let b : (Z q)ˣ → ℂ := î a M N q
+  let S : ℝ := ∑ χ ∈ ë q,
+    ‖ô a M N q χ‖ ^ 2
+  let E : ℝ := ∑ u : (Z q)ˣ, ‖b u‖ ^ 2
+  have e : (q : ℝ) * S =
+      ∑ χ ∈ ë q, ‖ù b χ⁻¹‖ ^ 2 := by
     dsimp [S]
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro chi hchi
-    have hprimitive : DirichletCharacter.IsPrimitive chi := by
-      simpa [primitiveCharacters] using hchi
-    exact q_mul_norm_intervalCharacterSum_sq hprimitive a M N
-  have hinv :
-      (∑ chi ∈ primitiveCharacters q, ‖unitCharacterSum b chi⁻¹‖ ^ 2) =
-        ∑ chi ∈ primitiveCharacters q, ‖unitCharacterSum b chi‖ ^ 2 := by
-    exact sum_primitive_inv q (fun chi => ‖unitCharacterSum b chi‖ ^ 2)
-  have hparseval :
-      ∑ chi ∈ primitiveCharacters q, ‖unitCharacterSum b chi‖ ^ 2 <=
-        (q.totient : Real) * E := by
-    simpa [E] using primitiveCharacterParseval_le b
-  have hcore : (q : Real) * S <= (q.totient : Real) * E := by
-    rw [hscaled, hinv]
-    exact hparseval
-  have hphi : 0 < (q.totient : Real) := by
-    exact_mod_cast Nat.totient_pos.mpr (NeZero.pos q)
-  change ((q : Real) / (q.totient : Real)) * S <= E
+    rw [Ä]
+    apply Θ rfl
+    intro χ hchi
+    have c : IsPrimitive χ := by
+      simpa [ë] using hchi
+    exact ŗ c a M N
+  have h :
+      (∑ χ ∈ ë q, ‖ù b χ⁻¹‖ ^ 2) =
+        ∑ χ ∈ ë q, ‖ù b χ‖ ^ 2 := by
+    exact bb q (fun χ => ‖ù b χ‖ ^ 2)
+  have d :
+      ∑ χ ∈ ë q, ‖ù b χ‖ ^ 2 ≤
+        (φ q : ℝ) * E := by
+    simpa [E] using Ŭ b
+  have f : (q : ℝ) * S ≤ (φ q : ℝ) * E := by
+    rw [e, h]
+    exact d
+  have g : 0 < (φ q : ℝ) := by
+    exact_mod_cast Nat.totient_pos.2 (NeZero.pos q)
+  change ((q : ℝ) / (φ q : ℝ)) * S ≤ E
   calc
-    ((q : Real) / (q.totient : Real)) * S =
-        ((q : Real) * S) / (q.totient : Real) := by ring
-    _ <= ((q.totient : Real) * E) / (q.totient : Real) := by
-      exact (div_le_div_iff_of_pos_right hphi).2 hcore
+    ((q : ℝ) / (φ q : ℝ)) * S =
+        ((q : ℝ) * S) / (φ q : ℝ) := by ring
+    _ ≤ ((φ q : ℝ) * E) / (φ q : ℝ) := by
+      exact (div_le_div_iff_of_pos_right g).2 f
     _ = E := by field_simp
-theorem sum_int_Ioc_eq_sum_range {R : Type*} [AddCommMonoid R]
-    (f : Int -> R) (M : Int) (N : Nat) :
-    ∑ n ∈ Ioc M (M + (N : Int)), f n =
-      ∑ k ∈ range N, f (M + (k : Int) + 1) := by
+lemma Ŏ {R : Type*} [AddCommMonoid R]
+    (f : ℤ → R) (M : ℤ) (N : ℕ) :
+    ∑ n ∈ Ioc M (M + (N : ℤ)), f n =
+      ∑ k ∈ range N, f (M + (k : ℤ) + 1) := by
   induction N with
   | zero => simp
   | succ N ih =>
-      have hle : M <= M + (N : Int) := by omega
+      have a : M ≤ M + (N : ℤ) := by omega
       rw [Nat.cast_succ]
       rw [← add_assoc]
-      rw [← Finset.insert_Ioc_right_eq_Ioc_add_one hle]
-      rw [Finset.sum_insert]
+      rw [← Finset.insert_Ioc_right_eq_Ioc_add_one a]
+      rw [sum_insert]
       · rw [Finset.sum_range_succ, ih]
         simp [add_comm, add_assoc]
       · simp
-def shiftedIntervalCoefficients (a : Int -> Complex) (M : Int) (k : Nat) : Complex :=
-  a (M + (k : Int) + 1)
-theorem intervalAdditiveResidueSum_eq_phase_mul_fareySample
-    {Q q : Nat} [NeZero q] (hq : q ∈ Icc 1 Q)
-    (a : Int -> Complex) (M : Int) (N : Nat) (u : (ZMod q)ˣ) :
-    intervalAdditiveResidueSum a M N q u =
-      additivePhase (((M + 1 : Int) : Real) * (unitFraction u : Real)) *
-        fareyAdditiveSample (shiftedIntervalCoefficients a M) N ⟨⟨q, hq⟩, u⟩ := by
-  rw [intervalAdditiveResidueSum, sum_int_Ioc_eq_sum_range]
-  unfold fareyAdditiveSample shiftedIntervalCoefficients fareyValue
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+def ÿ (a : ℤ → ℂ) (M : ℤ) (k : ℕ) : ℂ :=
+  a (M + (k : ℤ) + 1)
+lemma Ī
+    {Q q : ℕ} [NeZero q] (hq : q ∈ Icc 1 Q)
+    (a : ℤ → ℂ) (M : ℤ) (N : ℕ) (u : (Z q)ˣ) :
+    î a M N q u =
+      ì (((M + 1 : ℤ) : ℝ) * (ø u : ℝ)) *
+        Ă (ÿ a M) N ⟨⟨q, hq⟩, u⟩ := by
+  rw [î, Ŏ]
+  unfold Ă ÿ í
+  rw [Ä]
+  apply Θ rfl
   intro k hk
-  rw [← additivePhase_int_unitFraction (M + (k : Int) + 1) u]
-  rw [show (((M + (k : Int) + 1 : Int) : Real) * (unitFraction u : Real)) =
-      (((M + 1 : Int) : Real) * (unitFraction u : Real)) +
-        ((k : Real) * (unitFraction u : Real)) by
+  rw [← ŧ (M + (k : ℤ) + 1) u]
+  rw [show (((M + (k : ℤ) + 1 : ℤ) : ℝ) * (ø u : ℝ)) =
+      (((M + 1 : ℤ) : ℝ) * (ø u : ℝ)) +
+        ((k : ℝ) * (ø u : ℝ)) by
     push_cast
     ring]
-  rw [additivePhase_add]
+  rw [ē]
   ring
-theorem norm_intervalAdditiveResidueSum_eq_fareySample
-    {Q q : Nat} [NeZero q] (hq : q ∈ Icc 1 Q)
-    (a : Int -> Complex) (M : Int) (N : Nat) (u : (ZMod q)ˣ) :
-    ‖intervalAdditiveResidueSum a M N q u‖ =
-      ‖fareyAdditiveSample (shiftedIntervalCoefficients a M) N ⟨⟨q, hq⟩, u⟩‖ := by
-  rw [intervalAdditiveResidueSum_eq_phase_mul_fareySample hq a M N u]
-  rw [norm_mul, norm_additivePhase, one_mul]
-theorem sum_fareyIndices_eq_sum_attach {Q : Nat} (f : FareyIndex Q -> Real) :
-    ∑ i ∈ fareyIndices Q, f i =
-      ∑ q ∈ (Icc 1 Q).attach, ∑ u : (ZMod q.1)ˣ, f ⟨q, u⟩ := by
-  unfold fareyIndices
-  rw [Finset.sum_sigma]
-def modulusAdditiveEnergy (a : Int -> Complex) (M : Int) (N q : Nat) : Real :=
+lemma Ē
+    {Q q : ℕ} [NeZero q] (hq : q ∈ Icc 1 Q)
+    (a : ℤ → ℂ) (M : ℤ) (N : ℕ) (u : (Z q)ˣ) :
+    ‖î a M N q u‖ =
+      ‖Ă (ÿ a M) N ⟨⟨q, hq⟩, u⟩‖ := by
+  rw [Ī hq a M N u]
+  rw [Ã, ŷ, one_mul]
+lemma Ũ {Q : ℕ} (f : Ā Q → ℝ) :
+    ∑ i ∈ õ Q, f i =
+      ∑ q ∈ (Icc 1 Q).attach, ∑ u : (Z q.1)ˣ, f ⟨q, u⟩ := by
+  unfold õ
+  rw [sum_sigma]
+def đ (a : ℤ → ℂ) (M : ℤ) (N q : ℕ) : ℝ :=
   if hq : q = 0 then 0 else
     letI : NeZero q := ⟨hq⟩
-    ∑ u : (ZMod q)ˣ, ‖intervalAdditiveResidueSum a M N q u‖ ^ 2
-theorem modulusAdditiveEnergy_eq {q : Nat} [NeZero q]
-    (a : Int -> Complex) (M : Int) (N : Nat) :
-    modulusAdditiveEnergy a M N q =
-      ∑ u : (ZMod q)ˣ, ‖intervalAdditiveResidueSum a M N q u‖ ^ 2 := by
-  simp [modulusAdditiveEnergy, NeZero.ne q]
-theorem sum_modulusAdditiveEnergy_eq_fareySamples
-    (Q : Nat) (a : Int -> Complex) (M : Int) (N : Nat) :
-    ∑ q ∈ Icc 1 Q, modulusAdditiveEnergy a M N q =
-      ∑ i ∈ fareyIndices Q,
-        ‖fareyAdditiveSample (shiftedIntervalCoefficients a M) N i‖ ^ 2 := by
-  rw [sum_fareyIndices_eq_sum_attach]
-  rw [← Finset.sum_attach (Icc 1 Q) (modulusAdditiveEnergy a M N)]
-  apply Finset.sum_congr rfl
-  intro q hqattach
-  let _ : NeZero q.1 := ⟨Nat.ne_of_gt (Finset.mem_Icc.mp q.2).1⟩
-  rw [modulusAdditiveEnergy_eq]
-  apply Finset.sum_congr rfl
+    ∑ u : (Z q)ˣ, ‖î a M N q u‖ ^ 2
+lemma ŏ {q : ℕ} [NeZero q]
+    (a : ℤ → ℂ) (M : ℤ) (N : ℕ) :
+    đ a M N q =
+      ∑ u : (Z q)ˣ, ‖î a M N q u‖ ^ 2 := by
+  simp [đ, NeZero.ne q]
+lemma Ļ
+    (Q : ℕ) (a : ℤ → ℂ) (M : ℤ) (N : ℕ) :
+    ∑ q ∈ Icc 1 Q, đ a M N q =
+      ∑ i ∈ õ Q,
+        ‖Ă (ÿ a M) N i‖ ^ 2 := by
+  rw [Ũ]
+  rw [← Finset.sum_attach (Icc 1 Q) (đ a M N)]
+  apply Θ rfl
+  intro q b
+  let _ : NeZero q.1 := ⟨Ò (Ψ.1 q.2).1⟩
+  rw [ŏ]
+  apply Θ rfl
   intro u hu
-  rw [norm_intervalAdditiveResidueSum_eq_fareySample q.2 a M N u]
-theorem characterLargeSieveNat (M : Int) (N Q : Nat) (a : Int -> Complex)
-    (hQ : 1 <= Q) :
-    ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          ‖intervalCharacterSum a M N q chi‖ ^ 2 <=
-      36 * ((N : Real) + (Q : Real) ^ 2) *
-        ∑ n ∈ Ioc M (M + (N : Int)), ‖a n‖ ^ 2 := by
-  by_cases hNzero : N = 0
+  rw [Ē q.2 a M N u]
+lemma ai (M : ℤ) (N Q : ℕ) (a : ℤ → ℂ)
+    (hQ : 1 ≤ Q) :
+    ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q : ℝ)) *
+        ∑ χ ∈ ë q,
+          ‖ô a M N q χ‖ ^ 2 ≤
+      36 * ((N : ℝ) + (Q : ℝ) ^ 2) *
+        ∑ n ∈ Ioc M (M + (N : ℤ)), ‖a n‖ ^ 2 := by
+  by_cases b : N = 0
   · subst N
-    simp [intervalCharacterSum]
-  have hN : 0 < N := Nat.pos_of_ne_zero hNzero
-  have hQpos : 0 < Q := Nat.zero_lt_of_lt hQ
-  have hfixed :
-      (∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-          ∑ chi ∈ primitiveCharacters q,
-            ‖intervalCharacterSum a M N q chi‖ ^ 2) <=
-        ∑ q ∈ Icc 1 Q, modulusAdditiveEnergy a M N q := by
-    apply Finset.sum_le_sum
+    simp [ô]
+  have e : 0 < N := Á b
+  have d : 0 < Q := Nat.zero_lt_of_lt hQ
+  have c :
+      (∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q : ℝ)) *
+          ∑ χ ∈ ë q,
+            ‖ô a M N q χ‖ ^ 2) ≤
+        ∑ q ∈ Icc 1 Q, đ a M N q := by
+    apply Ξ
     intro q hq
-    let _ : NeZero q := ⟨Nat.ne_of_gt (Finset.mem_Icc.mp hq).1⟩
-    rw [modulusAdditiveEnergy_eq]
-    exact weightedPrimitiveCharacterSum_le_additive a M N
+    let _ : NeZero q := ⟨Ò (Ψ.1 hq).1⟩
+    rw [ŏ]
+    exact ĺ a M N
   calc
-    _ <= ∑ q ∈ Icc 1 Q, modulusAdditiveEnergy a M N q := hfixed
-    _ = ∑ i ∈ fareyIndices Q,
-        ‖fareyAdditiveSample (shiftedIntervalCoefficients a M) N i‖ ^ 2 :=
-      sum_modulusAdditiveEnergy_eq_fareySamples Q a M N
-    _ <= 36 * ((N : Real) + (Q : Real) ^ 2) *
-        ∑ k ∈ range N, ‖shiftedIntervalCoefficients a M k‖ ^ 2 :=
-      additiveLargeSieve hQpos hN (shiftedIntervalCoefficients a M)
-    _ = 36 * ((N : Real) + (Q : Real) ^ 2) *
-        ∑ n ∈ Ioc M (M + (N : Int)), ‖a n‖ ^ 2 := by
-      rw [sum_int_Ioc_eq_sum_range (fun n => ‖a n‖ ^ 2) M N]
+    _ ≤ ∑ q ∈ Icc 1 Q, đ a M N q := c
+    _ = ∑ i ∈ õ Q,
+        ‖Ă (ÿ a M) N i‖ ^ 2 :=
+      Ļ Q a M N
+    _ ≤ 36 * ((N : ℝ) + (Q : ℝ) ^ 2) *
+        ∑ k ∈ range N, ‖ÿ a M k‖ ^ 2 :=
+      b2 d e (ÿ a M)
+    _ = 36 * ((N : ℝ) + (Q : ℝ) ^ 2) *
+        ∑ n ∈ Ioc M (M + (N : ℤ)), ‖a n‖ ^ 2 := by
+      rw [Ŏ (fun n => ‖a n‖ ^ 2) M N]
       rfl
-theorem characterLargeSieve : CharacterLargeSieveStatement := by
-  refine ⟨36, by norm_num, ?_⟩
-  intro M N Q a hQ
-  exact characterLargeSieveNat M N Q a hQ
-end BombieriVinogradov.LargeSieve
-end
-end
 
-section
-noncomputable section
-open Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-abbrev PrimitiveCharacterIndex :=
-  Sigma fun q : Nat => DirichletCharacter Complex q
-def primitiveCharacterIndices (Q : Nat) : Finset PrimitiveCharacterIndex :=
-  (Icc 1 Q).sigma primitiveCharacters
-theorem positiveCharacterEnergy (M Q : Nat) (a : Nat -> Complex)
-    (hQ : 1 <= Q) :
-    ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q, ‖positiveCharacterSum a M q chi‖ ^ 2 <=
-      36 * ((M : Real) + (Q : Real) ^ 2) * positiveCoefficientMass a M := by
-  simpa [positiveCharacterSum, positiveCoefficientMass] using
-    (characterLargeSieveNat 0 M Q (positiveIntervalCoefficients a) hQ)
-theorem nonmaximalBilinearLargeSieve
-    (M N Q : Nat) (a b : Nat -> Complex) (hQ : 1 <= Q) :
-    ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          ‖bilinearCharacterProduct a b M N q chi‖ <=
-      Real.sqrt (36 * ((M : Real) + (Q : Real) ^ 2) *
-          positiveCoefficientMass a M) *
-        Real.sqrt (36 * ((N : Real) + (Q : Real) ^ 2) *
-          positiveCoefficientMass b N) := by
-  let weight : PrimitiveCharacterIndex -> Real := fun i =>
-    (i.1 : Real) / (i.1.totient : Real)
-  let left : PrimitiveCharacterIndex -> Real := fun i =>
-    ‖positiveCharacterSum a M i.1 i.2‖
-  let right : PrimitiveCharacterIndex -> Real := fun i =>
-    ‖positiveCharacterSum b N i.1 i.2‖
-  let leftWeighted : PrimitiveCharacterIndex -> Real := fun i =>
-    Real.sqrt (weight i) * left i
-  let rightWeighted : PrimitiveCharacterIndex -> Real := fun i =>
-    Real.sqrt (weight i) * right i
-  have hweight (i : PrimitiveCharacterIndex) (hi : i ∈ primitiveCharacterIndices Q) :
-      0 <= weight i := by
-    dsimp [weight]
-    positivity
-  have hleftSquare :
-      ∑ i ∈ primitiveCharacterIndices Q, leftWeighted i ^ 2 =
-        ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-          ∑ chi ∈ primitiveCharacters q, ‖positiveCharacterSum a M q chi‖ ^ 2 := by
-    unfold primitiveCharacterIndices
-    rw [Finset.sum_sigma]
-    apply Finset.sum_congr rfl
-    intro q hq
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro chi hchi
-    have hw : 0 <= (q : Real) / (q.totient : Real) := by positivity
-    dsimp [leftWeighted, weight, left]
-    rw [mul_pow, Real.sq_sqrt hw]
-  have hrightSquare :
-      ∑ i ∈ primitiveCharacterIndices Q, rightWeighted i ^ 2 =
-        ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-          ∑ chi ∈ primitiveCharacters q, ‖positiveCharacterSum b N q chi‖ ^ 2 := by
-    unfold primitiveCharacterIndices
-    rw [Finset.sum_sigma]
-    apply Finset.sum_congr rfl
-    intro q hq
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro chi hchi
-    have hw : 0 <= (q : Real) / (q.totient : Real) := by positivity
-    dsimp [rightWeighted, weight, right]
-    rw [mul_pow, Real.sq_sqrt hw]
-  have hcauchy := Real.sum_mul_le_sqrt_mul_sqrt
-    (primitiveCharacterIndices Q) leftWeighted rightWeighted
-  have hflatten :
-      (∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-          ∑ chi ∈ primitiveCharacters q,
-            ‖bilinearCharacterProduct a b M N q chi‖) =
-        ∑ i ∈ primitiveCharacterIndices Q, leftWeighted i * rightWeighted i := by
-    unfold primitiveCharacterIndices
-    rw [Finset.sum_sigma]
-    apply Finset.sum_congr rfl
-    intro q hq
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro chi hchi
-    have hw : 0 <= (q : Real) / (q.totient : Real) := by positivity
-    rw [show bilinearCharacterProduct a b M N q chi =
-      positiveCharacterSum a M q chi * positiveCharacterSum b N q chi by rfl]
-    rw [norm_mul]
-    dsimp [leftWeighted, rightWeighted, weight, left, right]
-    calc
-      ((q : Real) / (q.totient : Real)) *
-          (‖positiveCharacterSum a M q chi‖ *
-            ‖positiveCharacterSum b N q chi‖) =
-        (Real.sqrt ((q : Real) / (q.totient : Real)) *
-            Real.sqrt ((q : Real) / (q.totient : Real))) *
-          ‖positiveCharacterSum a M q chi‖ *
-          ‖positiveCharacterSum b N q chi‖ := by
-            rw [Real.mul_self_sqrt hw]
-            ring
-      _ = (Real.sqrt ((q : Real) / (q.totient : Real)) *
-              ‖positiveCharacterSum a M q chi‖) *
-            (Real.sqrt ((q : Real) / (q.totient : Real)) *
-              ‖positiveCharacterSum b N q chi‖) := by ring
-  rw [hflatten]
-  apply hcauchy.trans
-  rw [hleftSquare, hrightSquare]
-  have hleftEnergy := positiveCharacterEnergy M Q a hQ
-  have hrightEnergy := positiveCharacterEnergy N Q b hQ
-  gcongr
-end BombieriVinogradov.VaughanMeanValue
+lemma ų (M N Q : ℕ) (a b : ℕ → ℂ) (hQ : 1 ≤ Q) :
+    ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q,
+        ‖ě a b M N q χ‖ ≤
+      √(36 * ((M : ℝ) + (Q : ℝ) ^ 2) * ú a M) *
+        √(36 * ((N : ℝ) + (Q : ℝ) ^ 2) * ú b N) := by
+  let S := (Icc 1 Q).sigma ë
+  let w (i : Σ q : ℕ, D q) : ℝ := √((i.1 : ℝ) / (φ i.1))
+  have d : ∀ (L : ℕ) (c : ℕ → ℂ),
+      ∑ i ∈ S, (w i * ‖ñ c L i.1 i.2‖) ^ 2 ≤
+        36 * ((L : ℝ) + (Q : ℝ) ^ 2) * ú c L := fun L c => by
+    have f : ∑ i ∈ S, (w i * ‖ñ c L i.1 i.2‖) ^ 2 =
+        ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, ‖ñ c L q χ‖ ^ 2 := by
+      rw [sum_sigma]; refine Θ rfl fun q _ => ?_
+      rw [Ä]; refine Θ rfl fun χ _ => ?_
+      dsimp [w]; rw [mul_pow, à (by positivity)]
+    rw [f]; simpa [ñ, ú] using
+      ai 0 L Q (ċ c) hQ
+  have g : ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q,
+      ‖ě a b M N q χ‖ =
+      ∑ i ∈ S, (w i * ‖ñ a M i.1 i.2‖) * (w i * ‖ñ b N i.1 i.2‖) := by
+    rw [sum_sigma]; refine Θ rfl fun q _ => ?_
+    rw [Ä]; refine Θ rfl fun χ _ => ?_
+    change ((q : ℝ) / (φ q)) * ‖ñ a M q χ * ñ b N q χ‖ = _
+    rw [Ã]; dsimp [w]
+    have e : √((q : ℝ) / (φ q)) * √((q : ℝ) / (φ q)) = (q : ℝ) / (φ q) := é (by positivity)
+    calc ((q : ℝ) / (φ q)) * (‖ñ a M q χ‖ * ‖ñ b N q χ‖)
+        = (√((q : ℝ) / (φ q)) * √((q : ℝ) / (φ q))) * (‖ñ a M q χ‖ * ‖ñ b N q χ‖) := by rw [e]
+      _ = _ := by ring
+  rw [g]
+  exact (Real.sum_mul_le_sqrt_mul_sqrt S _ _).trans (σ (Υ (d M a)) (Υ (d N b)) (Τ _) (Τ _))
 end
-end
-
 section
-noncomputable section
-open Complex MeasureTheory Real Set
-open scoped FourierTransform Interval
-namespace BombieriVinogradov.LogCutoff
-def intervalBox (a b : Real) : Real -> Complex :=
+open Set
+def ï (a b : ℝ) : ℝ → ℂ :=
   (Icc a b).indicator fun _ => 1
-theorem intervalBox_integrable (a b : Real) : Integrable (intervalBox a b) := by
+lemma Ģ (a b : ℝ) : Integrable (ï a b) := by
   exact continuous_const.integrableOn_Icc.integrable_indicator measurableSet_Icc
-theorem integral_intervalBox (a b : Real) (hab : a <= b) :
-    ∫ x : Real, intervalBox a b x = (b - a : Complex) := by
-  rw [intervalBox, integral_indicator measurableSet_Icc]
-  simp [hab]
-theorem intervalBox_fourier_eq_intervalIntegral (a b xi : Real) (hab : a <= b) :
-    𝓕 (intervalBox a b) xi =
-      ∫ x in a..b, Complex.exp ((-2 * Real.pi * Complex.I * (xi : Complex)) * x) := by
+lemma av (a b : ℝ) (c : a ≤ b) :
+    ∫ x : ℝ, ï a b x = (b - a : ℂ) := by
+  rw [ï, Â measurableSet_Icc]
+  simp [c]
+lemma ņ (a b ξ : ℝ) (c : a ≤ b) :
+    𝓕 (ï a b) ξ =
+      ∫ x in a..b, Í ((-2 * π * Ì * (ξ : ℂ)) * x) := by
   rw [Real.fourier_eq]
-  simp only [intervalBox, Circle.smul_def, Real.fourierChar_apply]
-  rw [intervalIntegral.integral_of_le hab, ← integral_Icc_eq_integral_Ioc,
-    ← integral_indicator measurableSet_Icc]
+  simp only [ï, Û, Real.fourierChar_apply]
+  rw [intervalIntegral.integral_of_le c, ← integral_Icc_eq_integral_Ioc,
+    ← Â measurableSet_Icc]
   apply integral_congr_ae
   filter_upwards with x
-  by_cases hx : x ∈ Icc a b
-  · simp only [indicator_of_mem hx, smul_eq_mul, mul_one]
+  by_cases d : x ∈ Icc a b
+  · simp only [indicator_of_mem d, smul_eq_mul, mul_one]
     congr 1
     push_cast
     simp
     ring
-  · simp [hx]
-theorem intervalBox_fourier_of_ne (a b xi : Real) (hab : a <= b) (hxi : Ne xi 0) :
-    𝓕 (intervalBox a b) xi =
-      (Complex.exp ((-2 * Real.pi * Complex.I * (xi : Complex)) * b) -
-          Complex.exp ((-2 * Real.pi * Complex.I * (xi : Complex)) * a)) /
-        (-2 * Real.pi * Complex.I * (xi : Complex)) := by
-  rw [intervalBox_fourier_eq_intervalIntegral a b xi hab]
-  have hc : Ne (-2 * Real.pi * Complex.I * (xi : Complex)) 0 := by
-    norm_num [hxi, Real.pi_ne_zero]
+  · simp [d]
+lemma a3 (a b ξ : ℝ) (c : a ≤ b) (d : Ne ξ 0) :
+    𝓕 (ï a b) ξ =
+      (Í ((-2 * π * Ì * (ξ : ℂ)) * b) -
+          Í ((-2 * π * Ì * (ξ : ℂ)) * a)) /
+        (-2 * π * Ì * (ξ : ℂ)) := by
+  rw [ņ a b ξ c]
+  have e : Ne (-2 * π * Ì * (ξ : ℂ)) 0 := by
+    norm_num [d, pi_ne_zero]
   simpa using
-    (integral_exp_mul_complex (a := a) (b := b) hc)
-theorem intervalBox_fourier_norm_le_inv (a b xi : Real) (hab : a <= b)
-    (hxi : Ne xi 0) :
-    ‖𝓕 (intervalBox a b) xi‖ <= 1 / (Real.pi * |xi|) := by
-  rw [intervalBox_fourier_of_ne a b xi hab hxi, norm_div]
-  have hnum :
-      ‖Complex.exp ((-2 * Real.pi * Complex.I * (xi : Complex)) * b) -
-          Complex.exp ((-2 * Real.pi * Complex.I * (xi : Complex)) * a)‖ <= 2 := by
+    (integral_exp_mul_complex (a := a) (b := b) e)
+lemma ę (a b ξ : ℝ) (e : a ≤ b)
+    (f : Ne ξ 0) :
+    ‖𝓕 (ï a b) ξ‖ ≤ 1 / (π * |ξ|) := by
+  rw [a3 a b ξ e f, norm_div]
+  have c :
+      ‖Í ((-2 * π * Ì * (ξ : ℂ)) * b) -
+          Í ((-2 * π * Ì * (ξ : ℂ)) * a)‖ ≤ 2 := by
     calc
-      _ <= ‖Complex.exp ((-2 * Real.pi * Complex.I * (xi : Complex)) * b)‖ +
-          ‖Complex.exp ((-2 * Real.pi * Complex.I * (xi : Complex)) * a)‖ :=
+      _ ≤ ‖Í ((-2 * π * Ì * (ξ : ℂ)) * b)‖ +
+          ‖Í ((-2 * π * Ì * (ξ : ℂ)) * a)‖ :=
         norm_sub_le _ _
       _ = 2 := by
         simp [Complex.norm_exp]
         norm_num
-  have hden :
-      ‖-2 * Real.pi * Complex.I * (xi : Complex)‖ = 2 * Real.pi * |xi| := by
-    simp [abs_of_nonneg Real.pi_pos.le, Real.norm_eq_abs]
-  rw [hden]
+  have d :
+      ‖-2 * π * Ì * (ξ : ℂ)‖ = 2 * π * |ξ| := by
+    simp [ψ pi_pos.le, norm_eq_abs]
+  rw [d]
   calc
-    _ <= 2 / (2 * Real.pi * |xi|) :=
-      div_le_div_of_nonneg_right hnum (by positivity)
-    _ = 1 / (Real.pi * |xi|) := by
+    _ ≤ 2 / (2 * π * |ξ|) :=
+      Δ c (by positivity)
+    _ = 1 / (π * |ξ|) := by
       field_simp
-theorem intervalBox_fourier_norm_le_length (a b xi : Real) (hab : a <= b) :
-    ‖𝓕 (intervalBox a b) xi‖ <= b - a := by
+lemma Ĕ (a b ξ : ℝ) (c : a ≤ b) :
+    ‖𝓕 (ï a b) ξ‖ ≤ b - a := by
   calc
-    ‖𝓕 (intervalBox a b) xi‖ <= ∫ x : Real, ‖intervalBox a b x‖ :=
+    ‖𝓕 (ï a b) ξ‖ ≤ ∫ x : ℝ, ‖ï a b x‖ :=
       VectorFourier.norm_fourierIntegral_le_integral_norm
-        Real.fourierChar volume (innerₗ Real) (intervalBox a b) xi
+        Β volume (innerₗ ℝ) (ï a b) ξ
     _ = b - a := by
-      simp only [intervalBox, norm_indicator_eq_indicator_norm, norm_one]
-      rw [integral_indicator measurableSet_Icc]
-      simp [hab]
-end BombieriVinogradov.LogCutoff
-end
-end
+      simp only [ï, norm_indicator_eq_indicator_norm, norm_one]
+      rw [Â measurableSet_Icc]
+      simp [c]
 
-section
-noncomputable section
-open Complex MeasureTheory Real Set
-open scoped Convolution FourierTransform Interval
-namespace BombieriVinogradov.LogCutoff
-def logTrapezoid (eps L : Real) : Real -> Complex :=
-  (eps : Complex)⁻¹ •
-    (intervalBox 0 eps ⋆[ContinuousLinearMap.mul Complex Complex]
-      intervalBox (-2 * eps) (L + eps))
-theorem logTrapezoid_integrable (eps L : Real) : Integrable (logTrapezoid eps L) := by
-  have h := (intervalBox_integrable 0 eps).integrable_convolution
-    (ContinuousLinearMap.mul Complex Complex)
-    (intervalBox_integrable (-2 * eps) (L + eps))
-  change Integrable (fun x : Real => (eps : Complex)⁻¹ *
-    (intervalBox 0 eps ⋆[ContinuousLinearMap.mul Complex Complex]
-      intervalBox (-2 * eps) (L + eps)) x)
-  exact h.const_mul ((eps : Complex)⁻¹)
-theorem fourier_logTrapezoid (eps L xi : Real) :
-    𝓕 (logTrapezoid eps L) xi =
-      (eps : Complex)⁻¹ * 𝓕 (intervalBox 0 eps) xi *
-        𝓕 (intervalBox (-2 * eps) (L + eps)) xi := by
-  rw [logTrapezoid]
-  change VectorFourier.fourierIntegral Real.fourierChar volume (innerₗ Real)
-      ((eps : Complex)⁻¹ •
-        (intervalBox 0 eps ⋆[ContinuousLinearMap.mul Complex Complex]
-          intervalBox (-2 * eps) (L + eps))) xi = _
+def ă (ε L : ℝ) : ℝ → ℂ :=
+  (ε : ℂ)⁻¹ •
+    (ï 0 ε ⋆[ContinuousLinearMap.mul ℂ ℂ]
+      ï (-2 * ε) (L + ε))
+lemma Ŕ (ε L : ℝ) : Integrable (ă ε L) := by
+  have h := (Ģ 0 ε).integrable_convolution
+    (ContinuousLinearMap.mul ℂ ℂ)
+    (Ģ (-2 * ε) (L + ε))
+  change Integrable (fun x : ℝ => (ε : ℂ)⁻¹ *
+    (ï 0 ε ⋆[ContinuousLinearMap.mul ℂ ℂ]
+      ï (-2 * ε) (L + ε)) x)
+  exact h.const_mul ((ε : ℂ)⁻¹)
+lemma Ń (ε L ξ : ℝ) :
+    𝓕 (ă ε L) ξ =
+      (ε : ℂ)⁻¹ * 𝓕 (ï 0 ε) ξ *
+        𝓕 (ï (-2 * ε) (L + ε)) ξ := by
+  rw [ă]
+  change VectorFourier.fourierIntegral Β volume (innerₗ ℝ)
+      ((ε : ℂ)⁻¹ •
+        (ï 0 ε ⋆[ContinuousLinearMap.mul ℂ ℂ]
+          ï (-2 * ε) (L + ε))) ξ = _
   rw [VectorFourier.fourierIntegral_const_smul]
   simp only [Pi.smul_apply, smul_eq_mul]
-  have hconv := Real.fourier_mul_convolution_eq
-    (intervalBox_integrable 0 eps)
-    (intervalBox_integrable (-2 * eps) (L + eps)) xi
-  change VectorFourier.fourierIntegral Real.fourierChar volume (innerₗ Real)
-      (intervalBox 0 eps ⋆[ContinuousLinearMap.mul Complex Complex]
-        intervalBox (-2 * eps) (L + eps)) xi = _ at hconv
-  rw [hconv]
+  have a := Real.fourier_mul_convolution_eq
+    (Ģ 0 ε)
+    (Ģ (-2 * ε) (L + ε)) ξ
+  change VectorFourier.fourierIntegral Β volume (innerₗ ℝ)
+      (ï 0 ε ⋆[ContinuousLinearMap.mul ℂ ℂ]
+        ï (-2 * ε) (L + ε)) ξ = _ at a
+  rw [a]
   ring
-theorem norm_fourier_logTrapezoid_le_length (eps L xi : Real)
-    (heps : 0 < eps) (hL : 0 <= L) :
-    ‖𝓕 (logTrapezoid eps L) xi‖ <= L + 3 * eps := by
-  have horder : -2 * eps <= L + eps := by linarith
-  have hsmall : ‖𝓕 (intervalBox 0 eps) xi‖ <= eps := by
-    simpa using intervalBox_fourier_norm_le_length 0 eps xi heps.le
-  have hlarge : ‖𝓕 (intervalBox (-2 * eps) (L + eps)) xi‖ <= L + 3 * eps := by
-    convert intervalBox_fourier_norm_le_length (-2 * eps) (L + eps) xi horder using 1
+lemma ő (ε L ξ : ℝ)
+    (a : 0 < ε) (hL : 0 ≤ L) :
+    ‖𝓕 (ă ε L) ξ‖ ≤ L + 3 * ε := by
+  have b : -2 * ε ≤ L + ε := by linarith
+  have e : ‖𝓕 (ï 0 ε) ξ‖ ≤ ε := by
+    simpa using Ĕ 0 ε ξ a.le
+  have d : ‖𝓕 (ï (-2 * ε) (L + ε)) ξ‖ ≤ L + 3 * ε := by
+    convert Ĕ (-2 * ε) (L + ε) ξ b using 1
     ring
-  have hinv : ‖(eps : Complex)⁻¹‖ = eps⁻¹ := by
-    simp [abs_of_pos heps]
-  rw [fourier_logTrapezoid, norm_mul, norm_mul, hinv]
+  have c : ‖(ε : ℂ)⁻¹‖ = ε⁻¹ := by
+    simp [abs_of_pos a]
+  rw [Ń, Ã, Ã, c]
   calc
-    eps⁻¹ * ‖𝓕 (intervalBox 0 eps) xi‖ *
-        ‖𝓕 (intervalBox (-2 * eps) (L + eps)) xi‖ <=
-      eps⁻¹ * eps * (L + 3 * eps) := by gcongr
-    _ = L + 3 * eps := by field_simp [heps.ne']
-theorem norm_fourier_logTrapezoid_le_inv (eps L xi : Real)
-    (heps : 0 < eps) (hL : 0 <= L) (hxi : Ne xi 0) :
-    ‖𝓕 (logTrapezoid eps L) xi‖ <= 1 / (Real.pi * |xi|) := by
-  have horder : -2 * eps <= L + eps := by linarith
-  have hsmall : ‖𝓕 (intervalBox 0 eps) xi‖ <= eps := by
-    simpa using intervalBox_fourier_norm_le_length 0 eps xi heps.le
-  have hlarge := intervalBox_fourier_norm_le_inv
-    (-2 * eps) (L + eps) xi horder hxi
-  have hinv : ‖(eps : Complex)⁻¹‖ = eps⁻¹ := by
-    simp [abs_of_pos heps]
-  rw [fourier_logTrapezoid, norm_mul, norm_mul, hinv]
+    ε⁻¹ * ‖𝓕 (ï 0 ε) ξ‖ *
+        ‖𝓕 (ï (-2 * ε) (L + ε)) ξ‖ ≤
+      ε⁻¹ * ε * (L + 3 * ε) := by gcongr
+    _ = L + 3 * ε := by field_simp [a.ne']
+lemma ş (ε L ξ : ℝ)
+    (a : 0 < ε) (hL : 0 ≤ L) (f : Ne ξ 0) :
+    ‖𝓕 (ă ε L) ξ‖ ≤ 1 / (π * |ξ|) := by
+  have b : -2 * ε ≤ L + ε := by linarith
+  have e : ‖𝓕 (ï 0 ε) ξ‖ ≤ ε := by
+    simpa using Ĕ 0 ε ξ a.le
+  have d := ę
+    (-2 * ε) (L + ε) ξ b f
+  have c : ‖(ε : ℂ)⁻¹‖ = ε⁻¹ := by
+    simp [abs_of_pos a]
+  rw [Ń, Ã, Ã, c]
   calc
-    eps⁻¹ * ‖𝓕 (intervalBox 0 eps) xi‖ *
-        ‖𝓕 (intervalBox (-2 * eps) (L + eps)) xi‖ <=
-      eps⁻¹ * eps * (1 / (Real.pi * |xi|)) := by gcongr
-    _ = 1 / (Real.pi * |xi|) := by field_simp [heps.ne']
-theorem norm_fourier_logTrapezoid_le_inv_sq (eps L xi : Real)
-    (heps : 0 < eps) (hL : 0 <= L) (hxi : Ne xi 0) :
-    ‖𝓕 (logTrapezoid eps L) xi‖ <=
-      1 / (eps * Real.pi ^ 2 * |xi| ^ 2) := by
-  have horder : -2 * eps <= L + eps := by linarith
-  have hsmall := intervalBox_fourier_norm_le_inv 0 eps xi heps.le hxi
-  have hlarge := intervalBox_fourier_norm_le_inv
-    (-2 * eps) (L + eps) xi horder hxi
-  have hinv : ‖(eps : Complex)⁻¹‖ = eps⁻¹ := by
-    simp [abs_of_pos heps]
-  rw [fourier_logTrapezoid, norm_mul, norm_mul, hinv]
+    ε⁻¹ * ‖𝓕 (ï 0 ε) ξ‖ *
+        ‖𝓕 (ï (-2 * ε) (L + ε)) ξ‖ ≤
+      ε⁻¹ * ε * (1 / (π * |ξ|)) := by gcongr
+    _ = 1 / (π * |ξ|) := by field_simp [a.ne']
+lemma Œ (ε L ξ : ℝ)
+    (a : 0 < ε) (hL : 0 ≤ L) (b : Ne ξ 0) :
+    ‖𝓕 (ă ε L) ξ‖ ≤
+      1 / (ε * π ^ 2 * |ξ| ^ 2) := by
+  have c : -2 * ε ≤ L + ε := by linarith
+  have f := ę 0 ε ξ a.le b
+  have e := ę
+    (-2 * ε) (L + ε) ξ c b
+  have d : ‖(ε : ℂ)⁻¹‖ = ε⁻¹ := by
+    simp [abs_of_pos a]
+  rw [Ń, Ã, Ã, d]
   calc
-    eps⁻¹ * ‖𝓕 (intervalBox 0 eps) xi‖ *
-        ‖𝓕 (intervalBox (-2 * eps) (L + eps)) xi‖ <=
-      eps⁻¹ * (1 / (Real.pi * |xi|)) *
-        (1 / (Real.pi * |xi|)) := by gcongr
-    _ = 1 / (eps * Real.pi ^ 2 * |xi| ^ 2) := by
-      field_simp [heps.ne', Real.pi_ne_zero, abs_ne_zero.mpr hxi]
-def centerMajorant (A : Real) : Real -> Real :=
+    ε⁻¹ * ‖𝓕 (ï 0 ε) ξ‖ *
+        ‖𝓕 (ï (-2 * ε) (L + ε)) ξ‖ ≤
+      ε⁻¹ * (1 / (π * |ξ|)) *
+        (1 / (π * |ξ|)) := by gcongr
+    _ = 1 / (ε * π ^ 2 * |ξ| ^ 2) := by
+      field_simp [a.ne', pi_ne_zero, abs_ne_zero.2 b]
+def Ď (A : ℝ) : ℝ → ℝ :=
   (Icc 0 A⁻¹).indicator fun _ => A
-def middleMajorant (A eps : Real) : Real -> Real :=
-  (Ioc A⁻¹ eps⁻¹).indicator fun x => x⁻¹
-def tailMajorant (eps : Real) : Real -> Real :=
-  (Ioi eps⁻¹).indicator fun x => eps⁻¹ * x ^ (-2 : Real)
-def positiveSpectralMajorant (A eps : Real) : Real -> Real :=
-  centerMajorant A + middleMajorant A eps + tailMajorant eps
-def spectralMajorant (A eps : Real) (x : Real) : Real :=
-  positiveSpectralMajorant A eps |x|
-theorem centerMajorant_integrable (A : Real) : Integrable (centerMajorant A) := by
+def ď (A ε : ℝ) : ℝ → ℝ :=
+  (Ioc A⁻¹ ε⁻¹).indicator fun x => x⁻¹
+def Ę (ε : ℝ) : ℝ → ℝ :=
+  (Ioi ε⁻¹).indicator fun x => ε⁻¹ * x ^ (-2 : ℝ)
+def ü (A ε : ℝ) : ℝ → ℝ :=
+  Ď A + ď A ε + Ę ε
+def Ĉ (A ε : ℝ) (x : ℝ) : ℝ :=
+  ü A ε |x|
+lemma Ŋ (A : ℝ) : Integrable (Ď A) := by
   exact continuous_const.integrableOn_Icc.integrable_indicator measurableSet_Icc
-theorem middleMajorant_integrable (A eps : Real) (hA : 0 < A) :
-    Integrable (middleMajorant A eps) := by
-  have hcontinuous : ContinuousOn (fun x : Real => x⁻¹) (Icc A⁻¹ eps⁻¹) :=
-    continuousOn_inv₀.mono fun x hx => ne_of_gt ((inv_pos.mpr hA).trans_le hx.1)
+lemma ŋ (A ε : ℝ) (hA : 0 < A) :
+    Integrable (ď A ε) := by
+  have a : ContinuousOn (fun x : ℝ => x⁻¹) (Icc A⁻¹ ε⁻¹) :=
+    continuousOn_inv₀.mono fun x hx => ne_of_gt ((inv_pos.2 hA).trans_le hx.1)
   exact IntegrableOn.integrable_indicator
-    (hcontinuous.integrableOn_Icc.mono_set Ioc_subset_Icc_self) measurableSet_Ioc
-theorem tailMajorant_integrable (eps : Real) (heps : 0 < eps) :
-    Integrable (tailMajorant eps) := by
-  have htail := integrableOn_Ioi_rpow_of_lt (a := (-2 : Real)) (by norm_num)
-    (inv_pos.mpr heps)
-  exact IntegrableOn.integrable_indicator (htail.const_mul eps⁻¹) measurableSet_Ioi
-theorem positiveSpectralMajorant_integrable (A eps : Real)
-    (hA : 0 < A) (heps : 0 < eps) :
-    Integrable (positiveSpectralMajorant A eps) := by
-  exact ((centerMajorant_integrable A).add (middleMajorant_integrable A eps hA)).add
-    (tailMajorant_integrable eps heps)
-theorem integral_centerMajorant (A : Real) (hA : 0 < A) :
-    ∫ x : Real, centerMajorant A x = 1 := by
-  rw [centerMajorant, integral_indicator measurableSet_Icc]
+    (a.integrableOn_Icc.mono_set Ioc_subset_Icc_self) measurableSet_Ioc
+lemma ŕ (ε : ℝ) (c : 0 < ε) :
+    Integrable (Ę ε) := by
+  have b := integrableOn_Ioi_rpow_of_lt (a := (-2 : ℝ)) (by norm_num)
+    (inv_pos.2 c)
+  exact IntegrableOn.integrable_indicator (b.const_mul ε⁻¹) measurableSet_Ioi
+lemma œ (A ε : ℝ)
+    (hA : 0 < A) (a : 0 < ε) :
+    Integrable (ü A ε) := by
+  exact ((Ŋ A).add (ŋ A ε hA)).add
+    (ŕ ε a)
+lemma ac (A : ℝ) (hA : 0 < A) :
+    ∫ x : ℝ, Ď A x = 1 := by
+  rw [Ď, Â measurableSet_Icc]
   simp only [integral_const, Measure.real, smul_eq_mul]
   rw [Measure.restrict_apply_univ, Real.volume_Icc]
-  simp only [sub_zero, ENNReal.toReal_ofReal (inv_nonneg.mpr hA.le)]
+  simp only [sub_zero, ENNReal.toReal_ofReal (inv_nonneg.2 hA.le)]
   field_simp [hA.ne']
-theorem integral_middleMajorant (A eps : Real) (hA : 0 < A)
-    (heps : 0 < eps) (hepsA : eps <= A) :
-    ∫ x : Real, middleMajorant A eps x = Real.log (A / eps) := by
-  have hinvle : A⁻¹ <= eps⁻¹ := (inv_le_inv₀ hA heps).2 hepsA
-  rw [middleMajorant, integral_indicator measurableSet_Ioc]
-  rw [← intervalIntegral.integral_of_le hinvle]
-  rw [integral_inv_of_pos (inv_pos.mpr hA) (inv_pos.mpr heps)]
+lemma ad (A ε : ℝ) (hA : 0 < A)
+    (a : 0 < ε) (c : ε ≤ A) :
+    ∫ x : ℝ, ď A ε x = log (A / ε) := by
+  have b : A⁻¹ ≤ ε⁻¹ := (inv_le_inv₀ hA a).2 c
+  rw [ď, Â measurableSet_Ioc]
+  rw [← intervalIntegral.integral_of_le b]
+  rw [integral_inv_of_pos (inv_pos.2 hA) (inv_pos.2 a)]
   congr 1
-  field_simp [hA.ne', heps.ne']
-theorem integral_tailMajorant (eps : Real) (heps : 0 < eps) :
-    ∫ x : Real, tailMajorant eps x = 1 := by
-  rw [tailMajorant, integral_indicator measurableSet_Ioi]
+  field_simp [hA.ne', a.ne']
+lemma ao (ε : ℝ) (b : 0 < ε) :
+    ∫ x : ℝ, Ę ε x = 1 := by
+  rw [Ę, Â measurableSet_Ioi]
   rw [integral_const_mul]
-  rw [integral_Ioi_rpow_of_lt (a := (-2 : Real)) (by norm_num) (inv_pos.mpr heps)]
-  norm_num [Real.rpow_neg_one, heps.ne']
-theorem integral_positiveSpectralMajorant (A eps : Real) (hA : 0 < A)
-    (heps : 0 < eps) (hepsA : eps <= A) :
-    ∫ x : Real, positiveSpectralMajorant A eps x = 2 + Real.log (A / eps) := by
-  have hc := centerMajorant_integrable A
-  have hm := middleMajorant_integrable A eps hA
-  have ht := tailMajorant_integrable eps heps
-  change ∫ x : Real, (centerMajorant A x + middleMajorant A eps x) +
-    tailMajorant eps x = _
+  rw [integral_Ioi_rpow_of_lt (a := (-2 : ℝ)) (by norm_num) (inv_pos.2 b)]
+  norm_num [Real.rpow_neg_one, b.ne']
+lemma Ř (A ε : ℝ) (hA : 0 < A)
+    (a : 0 < ε) (b : ε ≤ A) :
+    ∫ x : ℝ, ü A ε x = 2 + log (A / ε) := by
+  have d := Ŋ A
+  have c := ŋ A ε hA
+  have e := ŕ ε a
+  change ∫ x : ℝ, (Ď A x + ď A ε x) +
+    Ę ε x = _
   calc
-    _ = (∫ x : Real, centerMajorant A x + middleMajorant A eps x) +
-        ∫ x : Real, tailMajorant eps x := integral_add (hc.add hm) ht
-    _ = ((∫ x : Real, centerMajorant A x) +
-          ∫ x : Real, middleMajorant A eps x) +
-        ∫ x : Real, tailMajorant eps x := by rw [integral_add hc hm]
-    _ = 2 + Real.log (A / eps) := by
-      rw [integral_centerMajorant A hA,
-        integral_middleMajorant A eps hA heps hepsA,
-        integral_tailMajorant eps heps]
+    _ = (∫ x : ℝ, Ď A x + ď A ε x) +
+        ∫ x : ℝ, Ę ε x := integral_add (d.add c) e
+    _ = ((∫ x : ℝ, Ď A x) +
+          ∫ x : ℝ, ď A ε x) +
+        ∫ x : ℝ, Ę ε x := by rw [integral_add d c]
+    _ = 2 + log (A / ε) := by
+      rw [ac A hA,
+        ad A ε hA a b,
+        ao ε a]
       ring
-theorem positiveSpectralMajorant_eq_zero_of_nonpos (A eps x : Real)
-    (hA : 0 < A) (heps : 0 < eps) (hx : x < 0) :
-    positiveSpectralMajorant A eps x = 0 := by
-  have hAinv : 0 < A⁻¹ := inv_pos.mpr hA
-  have hepsinv : 0 < eps⁻¹ := inv_pos.mpr heps
-  have hnotcenter : x ∉ Icc (0 : Real) A⁻¹ := fun hmem =>
-    (not_le_of_gt hx) hmem.1
-  have hnotmiddle : x ∉ Ioc A⁻¹ eps⁻¹ := fun hmem =>
-    (not_lt_of_ge hAinv.le) (hmem.1.trans hx)
-  have hnottail : x ∉ Ioi eps⁻¹ := fun hmem =>
-    (not_lt_of_ge hepsinv.le) (hmem.trans hx)
-  simp [positiveSpectralMajorant, centerMajorant, middleMajorant,
-    tailMajorant, hnotcenter, hnotmiddle, hnottail]
-theorem spectralMajorant_integrable (A eps : Real) (hA : 0 < A)
-    (heps : 0 < eps) : Integrable (spectralMajorant A eps) := by
-  have hpositive := positiveSpectralMajorant_integrable A eps hA heps
-  have hright : IntegrableOn (spectralMajorant A eps) (Ioi (0 : Real)) := by
-    refine hpositive.integrableOn.congr_fun ?_ measurableSet_Ioi
+lemma Ĺ (A ε x : ℝ)
+    (hA : 0 < A) (g : 0 < ε) (hx : x < 0) :
+    ü A ε x = 0 := by
+  have f : 0 < A⁻¹ := inv_pos.2 hA
+  have e : 0 < ε⁻¹ := inv_pos.2 g
+  have b : x ∉ Icc (0 : ℝ) A⁻¹ := fun a =>
+    (not_le_of_gt hx) a.1
+  have c : x ∉ Ioc A⁻¹ ε⁻¹ := fun a =>
+    (not_lt_of_ge f.le) (a.1.trans hx)
+  have d : x ∉ Ioi ε⁻¹ := fun a =>
+    (not_lt_of_ge e.le) (a.trans hx)
+  simp [ü, Ď, ď,
+    Ę, b, c, d]
+lemma Ľ (A ε : ℝ) (hA : 0 < A)
+    (d : 0 < ε) : Integrable (Ĉ A ε) := by
+  have b := œ A ε hA d
+  have a : IntegrableOn (Ĉ A ε) (Ioi (0 : ℝ)) := by
+    refine b.integrableOn.congr_fun ?_ measurableSet_Ioi
     intro x hx
-    rw [spectralMajorant, abs_of_pos (mem_Ioi.mp hx)]
-  change IntegrableOn (fun x : Real => positiveSpectralMajorant A eps |x|)
-    (Ioi (0 : Real)) at hright
-  have hleft : IntegrableOn (spectralMajorant A eps) (Iic (0 : Real)) := by
-    rw [← Measure.map_neg_eq_self (volume : Measure Real)]
-    let m : MeasurableEmbedding fun x : Real => -x := (Homeomorph.neg Real).measurableEmbedding
+    rw [Ĉ, abs_of_pos (mem_Ioi.1 hx)]
+  change IntegrableOn (fun x : ℝ => ü A ε |x|)
+    (Ioi (0 : ℝ)) at a
+  have c : IntegrableOn (Ĉ A ε) (Iic (0 : ℝ)) := by
+    rw [← Measure.map_neg_eq_self (volume : Measure ℝ)]
+    let m : MeasurableEmbedding fun x : ℝ => -x := (Homeomorph.neg ℝ).measurableEmbedding
     rw [m.integrableOn_map_iff]
-    simpa only [Function.comp_def, spectralMajorant, abs_neg, neg_preimage,
+    simpa only [Function.comp_def, Ĉ, abs_neg, neg_preimage,
       neg_Iic, neg_zero] using
-      (Iff.mpr integrableOn_Ici_iff_integrableOn_Ioi hright)
+      (Iff.mpr integrableOn_Ici_iff_integrableOn_Ioi a)
   rw [← integrableOn_univ, ← Iic_union_Ioi]
-  exact hleft.union hright
-theorem integral_spectralMajorant (A eps : Real) (hA : 0 < A)
-    (heps : 0 < eps) (hepsA : eps <= A) :
-    ∫ x : Real, spectralMajorant A eps x =
-      4 + 2 * Real.log (A / eps) := by
-  change ∫ x : Real, positiveSpectralMajorant A eps |x| = _
+  exact c.union a
+lemma a4 (A ε : ℝ) (hA : 0 < A)
+    (b : 0 < ε) (c : ε ≤ A) :
+    ∫ x : ℝ, Ĉ A ε x =
+      4 + 2 * log (A / ε) := by
+  change ∫ x : ℝ, ü A ε |x| = _
   rw [integral_comp_abs]
-  have hrestrict :
-      ∫ x : Real in Ioi 0, positiveSpectralMajorant A eps x =
-        ∫ x : Real, positiveSpectralMajorant A eps x := by
-    rw [← integral_indicator measurableSet_Ioi]
+  have a :
+      ∫ x : ℝ in Ioi 0, ü A ε x =
+        ∫ x : ℝ, ü A ε x := by
+    rw [← Â measurableSet_Ioi]
     apply integral_congr_ae
-    filter_upwards [(volume : Measure Real).ae_ne 0] with x hxzero
-    by_cases hx : x ∈ Ioi (0 : Real)
-    · simp [hx]
-    · simp only [Set.indicator_apply, if_neg hx]
-      exact (positiveSpectralMajorant_eq_zero_of_nonpos A eps x hA heps
-        (lt_of_le_of_ne (not_lt.mp hx) hxzero)).symm
-  rw [hrestrict, integral_positiveSpectralMajorant A eps hA heps hepsA]
+    filter_upwards [(volume : Measure ℝ).ae_ne 0] with x hxzero
+    by_cases d : x ∈ Ioi (0 : ℝ)
+    · simp [d]
+    · simp only [Set.indicator_apply, if_neg d]
+      exact (Ĺ A ε x hA b
+        (lt_of_le_of_ne (not_lt.1 d) hxzero)).symm
+  rw [a, Ř A ε hA b c]
   ring
-theorem norm_fourier_logTrapezoid_le_spectralMajorant (eps L xi : Real)
-    (heps : 0 < eps) (hL : 0 <= L) :
-    ‖𝓕 (logTrapezoid eps L) xi‖ <= spectralMajorant (L + 3 * eps) eps xi := by
-  let A : Real := L + 3 * eps
-  have hA : 0 < A := by dsimp [A]; linarith
-  have hepsA : eps <= A := by dsimp [A]; linarith
-  have hinvle : A⁻¹ <= eps⁻¹ := (inv_le_inv₀ hA heps).2 hepsA
-  have hpi : 1 <= Real.pi := by nlinarith [Real.one_le_pi_div_two]
-  change ‖𝓕 (logTrapezoid eps L) xi‖ <= spectralMajorant A eps xi
-  by_cases hcenter : |xi| <= A⁻¹
-  · have hcenterMem : |xi| ∈ Icc (0 : Real) A⁻¹ := ⟨abs_nonneg xi, hcenter⟩
-    have hmiddleNot : |xi| ∉ Ioc A⁻¹ eps⁻¹ := fun hmem =>
-      (not_lt_of_ge hcenter) hmem.1
-    have htailNot : |xi| ∉ Ioi eps⁻¹ := fun hmem =>
-      (not_lt_of_ge (hcenter.trans hinvle)) hmem
-    have hbound : ‖𝓕 (logTrapezoid eps L) xi‖ <= A := by
-      simpa [A] using norm_fourier_logTrapezoid_le_length eps L xi heps hL
-    rw [spectralMajorant]
-    simpa [positiveSpectralMajorant, centerMajorant, middleMajorant,
-      tailMajorant, hcenterMem, hmiddleNot, htailNot] using hbound
-  · have hAxi : A⁻¹ < |xi| := lt_of_not_ge hcenter
-    by_cases hmiddle : |xi| <= eps⁻¹
-    · have hmiddleMem : |xi| ∈ Ioc A⁻¹ eps⁻¹ := ⟨hAxi, hmiddle⟩
-      have hcenterNot : |xi| ∉ Icc (0 : Real) A⁻¹ := fun hmem =>
-        (not_lt_of_ge hmem.2) hAxi
-      have htailNot : |xi| ∉ Ioi eps⁻¹ := fun hmem =>
-        (not_lt_of_ge hmiddle) hmem
-      have hy : 0 < |xi| := (inv_pos.mpr hA).trans hAxi
-      have hxi : Ne xi 0 := abs_pos.mp hy
-      have hpiBound : 1 / (Real.pi * |xi|) <= |xi|⁻¹ := by
-        have hyMul : |xi| <= Real.pi * |xi| := by
-          simpa only [one_mul] using mul_le_mul_of_nonneg_right hpi hy.le
-        simpa only [one_div] using one_div_le_one_div_of_le hy hyMul
-      have hbound := (norm_fourier_logTrapezoid_le_inv eps L xi heps hL hxi).trans
-        hpiBound
-      rw [spectralMajorant]
-      simpa [positiveSpectralMajorant, centerMajorant, middleMajorant,
-        tailMajorant, hcenterNot, hmiddleMem, htailNot] using hbound
-    · have htail : eps⁻¹ < |xi| := lt_of_not_ge hmiddle
-      have htailMem : |xi| ∈ Ioi eps⁻¹ := htail
-      have hcenterNot : |xi| ∉ Icc (0 : Real) A⁻¹ := fun hmem =>
-        (not_lt_of_ge hmem.2) hAxi
-      have hmiddleNot : |xi| ∉ Ioc A⁻¹ eps⁻¹ := fun hmem =>
-        (not_lt_of_ge hmem.2) htail
-      have hy : 0 < |xi| := (inv_pos.mpr heps).trans htail
-      have hxi : Ne xi 0 := abs_pos.mp hy
-      have hpiSq : 1 <= Real.pi ^ 2 := by nlinarith
-      have hden : eps * |xi| ^ 2 <= eps * Real.pi ^ 2 * |xi| ^ 2 := by
-        calc
-          eps * |xi| ^ 2 = (eps * |xi| ^ 2) * 1 := by ring
-          _ <= (eps * |xi| ^ 2) * Real.pi ^ 2 :=
-            mul_le_mul_of_nonneg_left hpiSq (mul_nonneg heps.le (sq_nonneg _))
-          _ = eps * Real.pi ^ 2 * |xi| ^ 2 := by ring
-      have hdenPos : 0 < eps * |xi| ^ 2 := mul_pos heps (sq_pos_of_pos hy)
-      have hpiBound :
-          1 / (eps * Real.pi ^ 2 * |xi| ^ 2) <= 1 / (eps * |xi| ^ 2) := by
-        exact one_div_le_one_div_of_le hdenPos hden
-      have hrpow : |xi| ^ (-2 : Real) = (|xi| ^ 2)⁻¹ := by
-        calc
-          |xi| ^ (-2 : Real) = |xi| ^ (-2 : Int) :=
-            Real.rpow_neg_natCast |xi| 2
-          _ = (|xi| ^ 2)⁻¹ := by norm_num [zpow_neg]
-      have halgebra : 1 / (eps * |xi| ^ 2) = eps⁻¹ * |xi| ^ (-2 : Real) := by
-        rw [hrpow]
-        field_simp [heps.ne', abs_ne_zero.mpr hxi]
-      have hbound := (norm_fourier_logTrapezoid_le_inv_sq eps L xi heps hL hxi).trans
-        hpiBound
-      rw [spectralMajorant]
-      simpa [positiveSpectralMajorant, centerMajorant, middleMajorant,
-        tailMajorant, hcenterNot, hmiddleNot, htailMem, halgebra, mul_comm] using hbound
-theorem fourier_logTrapezoid_integrable (eps L : Real)
-    (heps : 0 < eps) (hL : 0 <= L) : Integrable (𝓕 (logTrapezoid eps L)) := by
-  have hA : 0 < L + 3 * eps := by linarith
-  have hmajorant := spectralMajorant_integrable (L + 3 * eps) eps hA heps
-  have hcontinuous : Continuous (𝓕 (logTrapezoid eps L)) :=
-    VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
-      (innerSL Real).continuous₂ (logTrapezoid_integrable eps L)
-  exact hmajorant.mono' hcontinuous.aestronglyMeasurable
-    (ae_of_all volume fun xi =>
-      norm_fourier_logTrapezoid_le_spectralMajorant eps L xi heps hL)
-theorem integral_norm_fourier_logTrapezoid_le (eps L : Real)
-    (heps : 0 < eps) (hL : 0 <= L) :
-    ∫ xi : Real, ‖𝓕 (logTrapezoid eps L) xi‖ <=
-      4 + 2 * Real.log ((L + 3 * eps) / eps) := by
-  have hA : 0 < L + 3 * eps := by linarith
-  have hepsA : eps <= L + 3 * eps := by linarith
-  have hfourier := fourier_logTrapezoid_integrable eps L heps hL
-  have hmajorant := spectralMajorant_integrable (L + 3 * eps) eps hA heps
-  calc
-    ∫ xi : Real, ‖𝓕 (logTrapezoid eps L) xi‖ <=
-        ∫ xi : Real, spectralMajorant (L + 3 * eps) eps xi := by
-      exact integral_mono hfourier.norm hmajorant fun xi =>
-        norm_fourier_logTrapezoid_le_spectralMajorant eps L xi heps hL
-    _ = 4 + 2 * Real.log ((L + 3 * eps) / eps) :=
-      integral_spectralMajorant (L + 3 * eps) eps hA heps hepsA
-theorem logTrapezoid_eq_one (eps L x : Real) (heps : 0 < eps)
-    (hxlow : -eps <= x) (hxhigh : x <= L + eps) :
-    logTrapezoid eps L x = 1 := by
-  have hintegrand :
-      (fun t : Real => intervalBox 0 eps t *
-        intervalBox (-2 * eps) (L + eps) (x - t)) = intervalBox 0 eps := by
-    funext t
-    by_cases ht : t ∈ Icc (0 : Real) eps
-    · have hxtlow : -2 * eps <= x - t := by
-        rcases ht with ⟨htlow, hthigh⟩
-        linarith
-      have hxthigh : x - t <= L + eps := by
-        rcases ht with ⟨htlow, hthigh⟩
-        linarith
-      have hxt : x - t ∈ Icc (-2 * eps) (L + eps) := ⟨hxtlow, hxthigh⟩
-      simp only [intervalBox, Set.indicator_apply, if_pos ht, if_pos hxt, one_mul]
-    · simp only [intervalBox, Set.indicator_apply, if_neg ht, zero_mul]
-  change (eps : Complex)⁻¹ *
-      (∫ t : Real, intervalBox 0 eps t *
-        intervalBox (-2 * eps) (L + eps) (x - t)) = 1
-  rw [hintegrand, integral_intervalBox 0 eps heps.le]
-  norm_num [heps.ne']
-theorem logTrapezoid_eq_zero_of_gt (eps L x : Real)
-    (hx : L + 2 * eps < x) : logTrapezoid eps L x = 0 := by
-  have hintegrand :
-      (fun t : Real => intervalBox 0 eps t *
-        intervalBox (-2 * eps) (L + eps) (x - t)) = 0 := by
-    funext t
-    by_cases ht : t ∈ Icc (0 : Real) eps
-    · have hxt : L + eps < x - t := by
-        rcases ht with ⟨htlow, hthigh⟩
-        linarith
-      have hnot : x - t ∉ Icc (-2 * eps) (L + eps) := fun hmem =>
-        (not_le_of_gt hxt) hmem.2
-      simp only [intervalBox, Set.indicator_apply, if_pos ht, if_neg hnot, mul_zero]
-      rfl
-    · simp only [intervalBox, Set.indicator_apply, if_neg ht, zero_mul]
-      rfl
-  change (eps : Complex)⁻¹ *
-      (∫ t : Real, intervalBox 0 eps t *
-        intervalBox (-2 * eps) (L + eps) (x - t)) = 0
-  rw [hintegrand]
-  simp
-theorem continuousAt_logTrapezoid_of_mem_plateau (eps L x : Real)
-    (heps : 0 < eps) (hxlow : -eps < x) (hxhigh : x < L + eps) :
-    ContinuousAt (logTrapezoid eps L) x := by
-  apply (continuousAt_const : ContinuousAt (fun _ : Real => (1 : Complex)) x).congr_of_eventuallyEq
-  filter_upwards [isOpen_Ioo.mem_nhds ⟨hxlow, hxhigh⟩] with y hy
-  exact logTrapezoid_eq_one eps L y heps hy.1.le hy.2.le
-theorem continuousAt_logTrapezoid_of_gt (eps L x : Real)
-    (hx : L + 2 * eps < x) : ContinuousAt (logTrapezoid eps L) x := by
-  apply (continuousAt_const : ContinuousAt (fun _ : Real => (0 : Complex)) x).congr_of_eventuallyEq
-  filter_upwards [isOpen_Ioi.mem_nhds hx] with y hy
-  exact logTrapezoid_eq_zero_of_gt eps L y hy
-theorem logTrapezoid_fourier_inversion (eps L x : Real)
-    (heps : 0 < eps) (hL : 0 <= L)
-    (hcontinuous : ContinuousAt (logTrapezoid eps L) x) :
-    logTrapezoid eps L x =
-      ∫ xi : Real, Real.fourierChar (xi * x) • 𝓕 (logTrapezoid eps L) xi := by
-  have hinversion := (logTrapezoid_integrable eps L).fourierInv_fourier_eq
-    (fourier_logTrapezoid_integrable eps L heps hL) hcontinuous
-  rw [Real.fourierInv_eq] at hinversion
-  simpa [mul_comm] using hinversion.symm
-end BombieriVinogradov.LogCutoff
-end
+lemma ae {A ε : ℝ} (hA : 0 ≤ A) (a : 0 ≤ ε) (ξ : ℝ) :
+    0 ≤ Ĉ A ε ξ := by
+  unfold Ĉ ü Ď ď Ę
+  have c : 0 ≤ (Icc (0 : ℝ) A⁻¹).indicator (fun _ => A) |ξ| := indicator_nonneg (fun _ _ => hA) _
+  have d : 0 ≤ (Ioc A⁻¹ ε⁻¹).indicator (fun x => x⁻¹) |ξ| := indicator_nonneg (fun x hx => inv_nonneg.2 ((inv_nonneg.2 hA).trans hx.1.le)) _
+  have b : 0 ≤ (Ioi ε⁻¹).indicator (fun x => ε⁻¹ * x ^ (-2 : ℝ)) |ξ| := indicator_nonneg (fun x hx => τ (inv_nonneg.2 a) (rpow_nonneg ((inv_nonneg.2 a).trans hx.le) _)) _
+  simp only [Pi.add_apply]; linarith
+
+lemma ĕ {A ε L : ℝ} (a : 0 < ε) (hL : 0 ≤ L)
+    (p : L + 3 * ε ≤ A) (ξ : ℝ) :
+    ‖𝓕 (ă ε L) ξ‖ ≤ Ĉ A ε ξ := by
+  have n : 0 < A := by linarith
+  have j : ε ≤ A := by linarith
+  have m : A⁻¹ ≤ ε⁻¹ := (inv_le_inv₀ n a).2 j
+  unfold Ĉ ü Ď ď Ę
+  by_cases c : |ξ| ≤ A⁻¹
+  · have b : |ξ| ∈ Icc (0 : ℝ) A⁻¹ := ⟨abs_nonneg ξ, c⟩
+    have e : |ξ| ∉ Ioc A⁻¹ ε⁻¹ := fun h => not_lt_of_ge c h.1
+    have d : |ξ| ∉ Ioi ε⁻¹ := fun h => not_lt_of_ge (c.trans m) h
+    simp only [Pi.add_apply, indicator_of_mem b, indicator_of_notMem e, indicator_of_notMem d, add_zero]
+    exact (ő ε L ξ a hL).trans p
+  · push Not at c
+    have f : ξ ≠ 0 := abs_pos.1 ((inv_pos.2 n).trans c)
+    by_cases i : |ξ| ≤ ε⁻¹
+    · have g : |ξ| ∉ Icc (0 : ℝ) A⁻¹ := fun h => not_lt_of_ge h.2 c
+      have b : |ξ| ∈ Ioc A⁻¹ ε⁻¹ := ⟨c, i⟩
+      have d : |ξ| ∉ Ioi ε⁻¹ := fun h => not_lt_of_ge i h
+      simp only [Pi.add_apply, indicator_of_notMem g, indicator_of_mem b, indicator_of_notMem d, zero_add, add_zero]
+      have o : (1 : ℝ) ≤ π := by linarith [pi_gt_three]
+      calc ‖𝓕 (ă ε L) ξ‖ ≤ 1 / (π * |ξ|) := ş ε L ξ a hL f
+        _ ≤ 1 / (1 * |ξ|) := one_div_le_one_div_of_le (by positivity) (ν o (abs_nonneg ξ))
+        _ = |ξ|⁻¹ := by simp
+    · push Not at i
+      have g : |ξ| ∉ Icc (0 : ℝ) A⁻¹ := fun h => not_lt_of_ge h.2 c
+      have e : |ξ| ∉ Ioc A⁻¹ ε⁻¹ := fun h => not_lt_of_ge h.2 i
+      have b : |ξ| ∈ Ioi ε⁻¹ := i
+      simp only [Pi.add_apply, indicator_of_notMem g, indicator_of_notMem e, indicator_of_mem b, zero_add]
+      have k : (1 : ℝ) ≤ π ^ 2 := by nlinarith [pi_gt_three]
+      calc ‖𝓕 (ă ε L) ξ‖ ≤ 1 / (ε * π ^ 2 * |ξ| ^ 2) := Œ ε L ξ a hL f
+        _ ≤ 1 / (ε * 1 * |ξ| ^ 2) := one_div_le_one_div_of_le (by positivity)
+            (ν (κ k a.le) (Ρ _))
+        _ = ε⁻¹ * |ξ| ^ (-2 : ℝ) := by
+            rw [show (-2 : ℝ) = -((2 : ℕ) : ℝ) by norm_num, rpow_neg (abs_nonneg ξ), rpow_natCast]
+            field_simp [a.ne', abs_ne_zero.2 f]
+
+lemma Į (ε L : ℝ) (a : 0 < ε) (hL : 0 ≤ L) :
+    Integrable (𝓕 (ă ε L)) :=
+  (Ľ (L + 3 * ε) ε (by linarith) a).mono'
+    (VectorFourier.fourierIntegral_continuous Ú (innerSL ℝ).continuous₂
+      (Ŕ ε L)).aestronglyMeasurable
+    (æ volume fun ξ => ĕ a hL le_rfl ξ)
+
+lemma ů (ε L x : ℝ) (a : 0 < ε) (e : -ε ≤ x) (f : x ≤ L + ε) :
+    ă ε L x = 1 := by
+  have c : (fun t : ℝ => ï 0 ε t * ï (-2 * ε) (L + ε) (x - t)) = ï 0 ε := by
+    funext t; by_cases b : t ∈ Icc (0 : ℝ) ε
+    · have d : x - t ∈ Icc (-2 * ε) (L + ε) := ⟨by linarith [b.2], by linarith [b.1]⟩
+      simp only [ï, Set.indicator_apply, if_pos b, if_pos d, one_mul]
+    · simp only [ï, Set.indicator_apply, if_neg b, zero_mul]
+  change (ε : ℂ)⁻¹ * (∫ t : ℝ, ï 0 ε t * ï (-2 * ε) (L + ε) (x - t)) = 1
+  rw [c, av 0 ε a.le]; norm_num [a.ne']
+
+lemma Ň (ε L x : ℝ) (hx : L + 2 * ε < x) :
+    ă ε L x = 0 := by
+  have c : (fun t : ℝ => ï 0 ε t * ï (-2 * ε) (L + ε) (x - t)) = 0 := by
+    funext t; by_cases a : t ∈ Icc (0 : ℝ) ε
+    · have b : x - t ∉ Icc (-2 * ε) (L + ε) := fun h => by linarith [a.2, h.2]
+      simp only [ï, Set.indicator_apply, if_pos a, if_neg b, mul_zero]; rfl
+    · simp only [ï, Set.indicator_apply, if_neg a, zero_mul]; rfl
+  change (ε : ℂ)⁻¹ * (∫ t : ℝ, ï 0 ε t * ï (-2 * ε) (L + ε) (x - t)) = 0
+  rw [c]; simp
+
+lemma Ķ (ε L x : ℝ) (b : 0 < ε) (hL : 0 ≤ L)
+    (a : ContinuousAt (ă ε L) x) :
+    ă ε L x = ∫ ξ : ℝ, Β (ξ * x) • 𝓕 (ă ε L) ξ := by
+  have h := (Ŕ ε L).fourierInv_fourier_eq (Į ε L b hL) a
+  rw [Real.fourierInv_eq] at h; simpa [mul_comm] using h.symm
 end
 
 section
-noncomputable section
-open Complex MeasureTheory Real Set
-open scoped FourierTransform
-namespace BombieriVinogradov.LogCutoff
-def integerLogGap (Y : Nat) : Real :=
-  Real.log ((Y + 1 : Nat) : Real) - Real.log (Y : Real)
-def integerLogEpsilon (Y : Nat) : Real :=
-  integerLogGap Y / 4
-def integerLogCutoff (Y : Nat) : Real -> Complex :=
-  logTrapezoid (integerLogEpsilon Y) (Real.log (Y : Real))
-theorem integerLogGap_pos (Y : Nat) (hY : 1 <= Y) : 0 < integerLogGap Y := by
-  have hYpos : 0 < (Y : Real) := by exact_mod_cast (Nat.zero_lt_of_lt hY)
-  have hsuccpos : 0 < ((Y + 1 : Nat) : Real) := by positivity
-  have hlt : (Y : Real) < ((Y + 1 : Nat) : Real) := by exact_mod_cast Nat.lt_succ_self Y
-  exact sub_pos.mpr (Real.strictMonoOn_log hYpos hsuccpos hlt)
-theorem integerLogEpsilon_pos (Y : Nat) (hY : 1 <= Y) :
-    0 < integerLogEpsilon Y := by
-  exact div_pos (integerLogGap_pos Y hY) (by norm_num)
-theorem log_nat_nonneg (Y : Nat) (hY : 1 <= Y) : 0 <= Real.log (Y : Real) := by
-  exact Real.log_nonneg (by exact_mod_cast hY)
-theorem integerLogCutoff_eq_one (Y k : Nat) (hY : 1 <= Y)
-    (hk : 1 <= k) (hkY : k <= Y) :
-    integerLogCutoff Y (Real.log (k : Real)) = 1 := by
-  have heps := integerLogEpsilon_pos Y hY
-  have hkpos : 0 < (k : Real) := by exact_mod_cast (Nat.zero_lt_of_lt hk)
-  have hYpos : 0 < (Y : Real) := by exact_mod_cast (Nat.zero_lt_of_lt hY)
-  have hlogk : 0 <= Real.log (k : Real) := Real.log_nonneg (by exact_mod_cast hk)
-  have hlogle : Real.log (k : Real) <= Real.log (Y : Real) :=
-    Real.strictMonoOn_log.monotoneOn hkpos hYpos (by exact_mod_cast hkY)
-  apply logTrapezoid_eq_one
-  · exact heps
-  · linarith
-  · linarith
-theorem integerLogCutoff_eq_zero (Y k : Nat) (hY : 1 <= Y)
-    (hk : Y + 1 <= k) :
-    integerLogCutoff Y (Real.log (k : Real)) = 0 := by
-  have heps := integerLogEpsilon_pos Y hY
-  have hsuccpos : 0 < ((Y + 1 : Nat) : Real) := by positivity
-  have hkpos : 0 < (k : Real) := by
-    exact_mod_cast (lt_of_lt_of_le (Nat.zero_lt_succ Y) hk)
-  have hlogle : Real.log ((Y + 1 : Nat) : Real) <= Real.log (k : Real) :=
-    Real.strictMonoOn_log.monotoneOn hsuccpos hkpos (by exact_mod_cast hk)
-  apply logTrapezoid_eq_zero_of_gt
-  calc
-    Real.log (Y : Real) + 2 * integerLogEpsilon Y <
-        Real.log (Y : Real) + 4 * integerLogEpsilon Y := by linarith
-    _ = Real.log ((Y + 1 : Nat) : Real) := by
-      rw [integerLogEpsilon, integerLogGap]
-      ring
-    _ <= Real.log (k : Real) := hlogle
-theorem continuousAt_integerLogCutoff (Y k : Nat) (hY : 1 <= Y)
-    (hk : 1 <= k) :
-    ContinuousAt (integerLogCutoff Y) (Real.log (k : Real)) := by
-  have heps := integerLogEpsilon_pos Y hY
-  have hkpos : 0 < (k : Real) := by exact_mod_cast (Nat.zero_lt_of_lt hk)
-  have hlogk : 0 <= Real.log (k : Real) := Real.log_nonneg (by exact_mod_cast hk)
-  by_cases hkY : k <= Y
-  · have hYpos : 0 < (Y : Real) := by exact_mod_cast (Nat.zero_lt_of_lt hY)
-    have hlogle : Real.log (k : Real) <= Real.log (Y : Real) :=
-      Real.strictMonoOn_log.monotoneOn hkpos hYpos (by exact_mod_cast hkY)
-    apply continuousAt_logTrapezoid_of_mem_plateau
-    · exact heps
-    · linarith
-    · linarith
-  · have hsucc : Y + 1 <= k := Nat.add_one_le_iff.mpr (Nat.lt_of_not_ge hkY)
-    have hsuccpos : 0 < ((Y + 1 : Nat) : Real) := by positivity
-    have hlogle : Real.log ((Y + 1 : Nat) : Real) <= Real.log (k : Real) :=
-      Real.strictMonoOn_log.monotoneOn hsuccpos hkpos (by exact_mod_cast hsucc)
-    apply continuousAt_logTrapezoid_of_gt
-    calc
-      Real.log (Y : Real) + 2 * integerLogEpsilon Y <
-          Real.log (Y : Real) + 4 * integerLogEpsilon Y := by linarith
-      _ = Real.log ((Y + 1 : Nat) : Real) := by
-        rw [integerLogEpsilon, integerLogGap]
-        ring
-      _ <= Real.log (k : Real) := hlogle
-theorem integerLogCutoff_indicator (Y k : Nat) (hY : 1 <= Y)
-    (hk : 1 <= k) :
-    integerLogCutoff Y (Real.log (k : Real)) = if k <= Y then 1 else 0 := by
-  split_ifs with hkY
-  · exact integerLogCutoff_eq_one Y k hY hk hkY
-  · exact integerLogCutoff_eq_zero Y k hY
-      (Nat.add_one_le_iff.mpr (Nat.lt_of_not_ge hkY))
-theorem integerLogCutoff_fourier_inversion (Y k : Nat) (hY : 1 <= Y)
-    (hk : 1 <= k) :
-    integerLogCutoff Y (Real.log (k : Real)) =
-      ∫ xi : Real, Real.fourierChar (xi * Real.log (k : Real)) •
-        𝓕 (integerLogCutoff Y) xi := by
-  exact logTrapezoid_fourier_inversion
-    (integerLogEpsilon Y) (Real.log (Y : Real)) (Real.log (k : Real))
-    (integerLogEpsilon_pos Y hY) (log_nat_nonneg Y hY)
-    (continuousAt_integerLogCutoff Y k hY hk)
-theorem integerIndicator_fourier_representation (Y k : Nat) (hY : 1 <= Y)
-    (hk : 1 <= k) :
-    (if k <= Y then 1 else 0 : Complex) =
-      ∫ xi : Real, Real.fourierChar (xi * Real.log (k : Real)) •
-        𝓕 (integerLogCutoff Y) xi := by
-  rw [← integerLogCutoff_fourier_inversion Y k hY hk]
-  exact (integerLogCutoff_indicator Y k hY hk).symm
-theorem fourier_integerLogCutoff_integrable (Y : Nat) (hY : 1 <= Y) :
-    Integrable (𝓕 (integerLogCutoff Y)) := by
-  exact fourier_logTrapezoid_integrable
-    (integerLogEpsilon Y) (Real.log (Y : Real))
-    (integerLogEpsilon_pos Y hY) (log_nat_nonneg Y hY)
-theorem integral_norm_fourier_integerLogCutoff_le (Y : Nat) (hY : 1 <= Y) :
-    ∫ xi : Real, ‖𝓕 (integerLogCutoff Y) xi‖ <=
-      4 + 2 * Real.log ((Real.log (Y : Real) + 3 * integerLogEpsilon Y) /
-        integerLogEpsilon Y) := by
-  exact integral_norm_fourier_logTrapezoid_le
-    (integerLogEpsilon Y) (Real.log (Y : Real))
-    (integerLogEpsilon_pos Y hY) (log_nat_nonneg Y hY)
-theorem one_div_succ_le_integerLogGap (Y : Nat) (hY : 1 <= Y) :
-    1 / ((Y : Real) + 1) <= integerLogGap Y := by
-  have hYpos : 0 < (Y : Real) := by exact_mod_cast (Nat.zero_lt_of_lt hY)
-  have hgap : integerLogGap Y = Real.log (1 + ((Y : Real))⁻¹) := by
-    rw [integerLogGap, ← Real.log_div (by positivity) hYpos.ne']
-    congr 1
-    push_cast
-    field_simp [hYpos.ne']
-  rw [hgap]
-  apply (show 1 / ((Y : Real) + 1) <=
-    2 * ((Y : Real))⁻¹ / (((Y : Real))⁻¹ + 2) by
-      field_simp [hYpos.ne']
-      nlinarith).trans
-  exact Real.le_log_one_add_of_nonneg (inv_nonneg.mpr hYpos.le)
-theorem integerLogCutoff_ratio_le (Y : Nat) (hY : 1 <= Y) :
-    (Real.log (Y : Real) + 3 * integerLogEpsilon Y) / integerLogEpsilon Y <=
-      7 * ((Y : Real) + 1) ^ 2 := by
-  let y : Real := Y
-  let gap : Real := integerLogGap Y
-  have hy : 1 <= y := by
-    dsimp [y]
-    exact_mod_cast hY
-  have hypos : 0 < y := zero_lt_one.trans_le hy
-  have hgap : 0 < gap := by exact integerLogGap_pos Y hY
-  have hgapLower : 1 / (y + 1) <= gap := by
-    simpa [y, gap] using one_div_succ_le_integerLogGap Y hY
-  have hgapInv : gap⁻¹ <= y + 1 := by
-    have h := (inv_le_inv₀ hgap (one_div_pos.mpr (by linarith))).2 hgapLower
-    simpa [one_div] using h
-  have hlogle : Real.log y <= y :=
-    (Real.log_le_sub_one_of_pos hypos).trans (by linarith)
-  have hproduct : Real.log y * gap⁻¹ <= y * (y + 1) := by
-    exact mul_le_mul hlogle hgapInv (inv_nonneg.mpr hgap.le) hypos.le
-  have hratio :
-      (Real.log y + 3 * (gap / 4)) / (gap / 4) =
-        4 * (Real.log y * gap⁻¹) + 3 := by
-    field_simp [hgap.ne']
-  change (Real.log y + 3 * (gap / 4)) / (gap / 4) <= 7 * (y + 1) ^ 2
-  rw [hratio]
-  nlinarith [sq_nonneg (y + 1)]
-theorem log_integerLogCutoff_ratio_le (Y : Nat) (hY : 1 <= Y) :
-    Real.log ((Real.log (Y : Real) + 3 * integerLogEpsilon Y) /
-      integerLogEpsilon Y) <= 6 + 2 * Real.log ((Y : Real) + 1) := by
-  have heps := integerLogEpsilon_pos Y hY
-  have hL := log_nat_nonneg Y hY
-  have hratioPos : 0 <
-      (Real.log (Y : Real) + 3 * integerLogEpsilon Y) /
-        integerLogEpsilon Y := div_pos (by linarith) heps
-  have htargetPos : 0 < 7 * ((Y : Real) + 1) ^ 2 := by positivity
-  have hlog := Real.strictMonoOn_log.monotoneOn hratioPos htargetPos
-    (integerLogCutoff_ratio_le Y hY)
-  have hlogSeven : Real.log (7 : Real) <= 6 := by
-    have h := Real.log_le_sub_one_of_pos (show (0 : Real) < 7 by norm_num)
-    norm_num at h ⊢
-    exact h
-  calc
-    Real.log ((Real.log (Y : Real) + 3 * integerLogEpsilon Y) /
-        integerLogEpsilon Y) <= Real.log (7 * ((Y : Real) + 1) ^ 2) := hlog
-    _ = Real.log 7 + 2 * Real.log ((Y : Real) + 1) := by
-      rw [Real.log_mul (by norm_num : Ne (7 : Real) 0)
-        (by positivity : Ne (((Y : Real) + 1) ^ 2) 0)]
-      rw [Real.log_pow]
-      norm_num
-    _ <= 6 + 2 * Real.log ((Y : Real) + 1) := by linarith
-theorem integral_norm_fourier_integerLogCutoff_le_log (Y : Nat) (hY : 1 <= Y) :
-    ∫ xi : Real, ‖𝓕 (integerLogCutoff Y) xi‖ <=
-      16 + 4 * Real.log ((Y : Real) + 1) := by
-  exact (integral_norm_fourier_integerLogCutoff_le Y hY).trans
-    (by linarith [log_integerLogCutoff_ratio_le Y hY])
-end BombieriVinogradov.LogCutoff
-end
-end
+open Finset
 
-section
-noncomputable section
-open Complex Finset MeasureTheory Real Set
-open scoped BigOperators FourierTransform
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-open BombieriVinogradov.LogCutoff
-theorem positiveCharacterSum_eq_sum_nat (a : Nat -> Complex) (M q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    positiveCharacterSum a M q chi =
-      ∑ m ∈ Icc 1 M, a m * chi (m : ZMod q) := by
-  unfold positiveCharacterSum intervalCharacterSum
-  apply Finset.sum_bij (fun n _ => n.toNat)
-  · intro n hn
-    simp only [Finset.mem_Ioc] at hn
-    have hnpos : (0 : Int) < n := by omega
-    have hnle : n <= (M : Int) := by omega
-    simp only [Finset.mem_Icc]
-    constructor
-    · exact Nat.one_le_iff_ne_zero.mpr fun hzero =>
-        (not_le_of_gt hnpos) (Int.toNat_eq_zero.mp hzero)
-    · have hcast : (n.toNat : Int) <= (M : Int) := by
-        simpa [Int.toNat_of_nonneg hnpos.le] using hnle
-      exact_mod_cast hcast
-  · intro n₁ hn₁ n₂ hn₂ heq
-    simp only [Finset.mem_Ioc] at hn₁ hn₂
-    have hn₁pos : (0 : Int) < n₁ := by omega
-    have hn₂pos : (0 : Int) < n₂ := by omega
-    calc
-      n₁ = (n₁.toNat : Int) := (Int.toNat_of_nonneg hn₁pos.le).symm
-      _ = (n₂.toNat : Int) := by exact_mod_cast heq
-      _ = n₂ := Int.toNat_of_nonneg hn₂pos.le
-  · intro m hm
-    refine ⟨(m : Int), ?_, ?_⟩
-    · simp only [Finset.mem_Ioc]
-      constructor
-      · exact_mod_cast (show 0 < m from (Finset.mem_Icc.mp hm).1)
-      · simpa using (show (m : Int) <= (M : Int) by
-          exact_mod_cast (Finset.mem_Icc.mp hm).2)
-    · simp
-  · intro n hn
-    have hnpos : (0 : Int) <= n := by
-      have := Finset.mem_Ioc.mp hn
-      omega
-    rw [show n = (n.toNat : Int) by exact (Int.toNat_of_nonneg hnpos).symm]
-    simp [positiveIntervalCoefficients]
-theorem positiveCoefficientMass_eq_coefficientMass (a : Nat -> Complex) (M : Nat) :
-    positiveCoefficientMass a M = coefficientMass a M := by
-  unfold positiveCoefficientMass coefficientMass
-  apply Finset.sum_bij (fun n _ => n.toNat)
-  · intro n hn
-    simp only [Finset.mem_Ioc] at hn
-    have hnpos : (0 : Int) < n := by omega
-    have hnle : n <= (M : Int) := by omega
-    simp only [Finset.mem_Icc]
-    constructor
-    · exact Nat.one_le_iff_ne_zero.mpr fun hzero =>
-        (not_le_of_gt hnpos) (Int.toNat_eq_zero.mp hzero)
-    · have hcast : (n.toNat : Int) <= (M : Int) := by
-        simpa [Int.toNat_of_nonneg hnpos.le] using hnle
-      exact_mod_cast hcast
-  · intro n₁ hn₁ n₂ hn₂ heq
-    simp only [Finset.mem_Ioc] at hn₁ hn₂
-    have hn₁pos : (0 : Int) < n₁ := by omega
-    have hn₂pos : (0 : Int) < n₂ := by omega
-    calc
-      n₁ = (n₁.toNat : Int) := (Int.toNat_of_nonneg hn₁pos.le).symm
-      _ = (n₂.toNat : Int) := by exact_mod_cast heq
-      _ = n₂ := Int.toNat_of_nonneg hn₂pos.le
-  · intro m hm
-    refine ⟨(m : Int), ?_, ?_⟩
-    · simp only [Finset.mem_Ioc]
-      constructor
-      · exact_mod_cast (show 0 < m from (Finset.mem_Icc.mp hm).1)
-      · simpa using (show (m : Int) <= (M : Int) by
-          exact_mod_cast (Finset.mem_Icc.mp hm).2)
-    · simp
-  · intro n hn
-    simp [positiveIntervalCoefficients]
-def fourierTwist (xi : Real) (a : Nat -> Complex) (m : Nat) : Complex :=
-  Real.fourierChar (xi * Real.log (m : Real)) • a m
-theorem norm_fourierTwist (xi : Real) (a : Nat -> Complex) (m : Nat) :
-    ‖fourierTwist xi a m‖ = ‖a m‖ := by
-  simp [fourierTwist, Circle.norm_smul]
-theorem coefficientMass_fourierTwist (xi : Real) (a : Nat -> Complex) (M : Nat) :
-    coefficientMass (fourierTwist xi a) M = coefficientMass a M := by
-  simp [coefficientMass, norm_fourierTwist]
-theorem positiveCoefficientMass_fourierTwist
-    (xi : Real) (a : Nat -> Complex) (M : Nat) :
-    positiveCoefficientMass (fourierTwist xi a) M = positiveCoefficientMass a M := by
-  rw [positiveCoefficientMass_eq_coefficientMass,
-    coefficientMass_fourierTwist,
-    positiveCoefficientMass_eq_coefficientMass]
-theorem fourierChar_log_mul (xi : Real) (m n : Nat)
-    (hm : 1 <= m) (hn : 1 <= n) :
-    Real.fourierChar (xi * Real.log ((m * n : Nat) : Real)) =
-      Real.fourierChar (xi * Real.log (m : Real)) *
-        Real.fourierChar (xi * Real.log (n : Real)) := by
-  have hm0 : Ne (m : Real) 0 := by exact_mod_cast (Nat.ne_of_gt (Nat.zero_lt_of_lt hm))
-  have hn0 : Ne (n : Real) 0 := by exact_mod_cast (Nat.ne_of_gt (Nat.zero_lt_of_lt hn))
-  push_cast
-  rw [Real.log_mul hm0 hn0]
-  rw [mul_add, AddChar.map_add_eq_mul]
-theorem bilinearCharacterProduct_fourierTwist (xi : Real)
-    (a b : Nat -> Complex) (M N q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    bilinearCharacterProduct (fourierTwist xi a) (fourierTwist xi b) M N q chi =
-      ∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N,
-        Real.fourierChar (xi * Real.log ((m * n : Nat) : Real)) •
-          (a m * b n * chi ((m * n : Nat) : ZMod q)) := by
-  rw [bilinearCharacterProduct, positiveCharacterSum_eq_sum_nat,
-    positiveCharacterSum_eq_sum_nat]
-  rw [Finset.sum_mul_sum]
-  apply Finset.sum_congr rfl
-  intro m hm
-  apply Finset.sum_congr rfl
-  intro n hn
-  have hm1 : 1 <= m := (Finset.mem_Icc.mp hm).1
-  have hn1 : 1 <= n := (Finset.mem_Icc.mp hn).1
-  have hchi : chi ((m * n : Nat) : ZMod q) =
-      chi (m : ZMod q) * chi (n : ZMod q) := by
-    rw [show ((m * n : Nat) : ZMod q) = (m : ZMod q) * (n : ZMod q) by
-      push_cast
-      rfl]
-    exact map_mul chi _ _
-  rw [fourierChar_log_mul xi m n hm1 hn1]
-  simp only [fourierTwist, Circle.smul_def, hchi, Circle.coe_mul]
-  ring
-theorem fourierCutoffTerm_integrable (Y k : Nat) (hY : 1 <= Y)
-    (c : Complex) :
-    Integrable (fun xi : Real =>
-      (Real.fourierChar (xi * Real.log (k : Real)) •
-        𝓕 (integerLogCutoff Y) xi) * c) := by
-  have hcontinuous : Continuous (fun xi : Real =>
-      Real.fourierChar (xi * Real.log (k : Real))) := by
-    fun_prop
-  have hfourier := fourier_integerLogCutoff_integrable Y hY
-  have hproduct : Integrable (fun xi : Real =>
-      Real.fourierChar (xi * Real.log (k : Real)) •
-        𝓕 (integerLogCutoff Y) xi) := by
-    simp_rw [← integrable_norm_iff
-      (hcontinuous.aestronglyMeasurable.fun_smul hfourier.1),
-      Circle.norm_smul]
-    exact hfourier.norm
-  exact hproduct.mul_const c
-theorem restrictedBilinearCharacterSum_fourier (a b : Nat -> Complex)
-    (M N Y q : Nat) (chi : DirichletCharacter Complex q) (hY : 1 <= Y) :
-    restrictedBilinearCharacterSum a b M N Y q chi =
-      ∫ xi : Real, 𝓕 (integerLogCutoff Y) xi *
-        bilinearCharacterProduct (fourierTwist xi a) (fourierTwist xi b)
-          M N q chi := by
-  rw [restrictedBilinearCharacterSum]
-  calc
-    (∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N,
-        if m * n <= Y then a m * b n * chi ((m * n : Nat) : ZMod q) else 0) =
-        ∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N,
-          (if m * n <= Y then 1 else 0 : Complex) *
-            (a m * b n * chi ((m * n : Nat) : ZMod q)) := by
-      apply Finset.sum_congr rfl
-      intro m hm
-      apply Finset.sum_congr rfl
-      intro n hn
-      split_ifs <;> simp
-    _ = ∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N,
-          (∫ xi : Real,
-            Real.fourierChar (xi * Real.log ((m * n : Nat) : Real)) •
-              𝓕 (integerLogCutoff Y) xi) *
-            (a m * b n * chi ((m * n : Nat) : ZMod q)) := by
-      apply Finset.sum_congr rfl
-      intro m hm
-      apply Finset.sum_congr rfl
-      intro n hn
-      rw [integerIndicator_fourier_representation Y (m * n) hY]
-      exact Nat.mul_pos (Nat.zero_lt_of_lt (Finset.mem_Icc.mp hm).1)
-        (Nat.zero_lt_of_lt (Finset.mem_Icc.mp hn).1)
-    _ = ∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N,
-          ∫ xi : Real,
-            (Real.fourierChar (xi * Real.log ((m * n : Nat) : Real)) •
-              𝓕 (integerLogCutoff Y) xi) *
-              (a m * b n * chi ((m * n : Nat) : ZMod q)) := by
-      simp_rw [integral_mul_const]
-    _ = ∫ xi : Real, ∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N,
-          (Real.fourierChar (xi * Real.log ((m * n : Nat) : Real)) •
-            𝓕 (integerLogCutoff Y) xi) *
-            (a m * b n * chi ((m * n : Nat) : ZMod q)) := by
-      rw [integral_finsetSum]
-      · congr 1
-        funext m
-        rw [integral_finsetSum]
-        intro n hn
-        exact fourierCutoffTerm_integrable Y (m * n) hY _
-      · intro m hm
-        exact integrable_finsetSum (Icc 1 N) (fun n hn =>
-          fourierCutoffTerm_integrable Y (m * n) hY _)
-    _ = ∫ xi : Real, 𝓕 (integerLogCutoff Y) xi *
-        bilinearCharacterProduct (fourierTwist xi a) (fourierTwist xi b)
-          M N q chi := by
-      apply integral_congr_ae
-      filter_upwards with xi
-      rw [bilinearCharacterProduct_fourierTwist]
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro m hm
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro n hn
-      simp only [Circle.smul_def]
-      ring
-end BombieriVinogradov.VaughanMeanValue
-end
-end
+lemma Ě (a : ℕ → ℂ) (N q : ℕ) (χ : D q) :
+    ñ a N q χ = ∑ n ∈ Icc 1 N, a n * χ (n : Z q) := by
+  unfold ñ ô ċ
+  simp only [zero_add]
+  refine sum_bij (fun n _ => Int.toNat n) ?_ ?_ ?_ ?_
+  · intro n hn; have := mem_Ioc.1 hn; exact Ψ.2 ⟨by omega, by omega⟩
+  · intro n1 c n2 b h; have := mem_Ioc.1 c; have := mem_Ioc.1 b; omega
+  · intro n hn; have := Ψ.1 hn
+    exact ⟨(n : ℤ), mem_Ioc.2 ⟨by omega, by omega⟩, by omega⟩
+  · intro n hn; have e := (mem_Ioc.1 hn).1
+    have d : (n.toNat : ℤ) = n := Int.toNat_of_nonneg (by omega)
+    rw [← d]; simp
 
-section
-noncomputable section
-open Complex Finset MeasureTheory Real Set
-open scoped BigOperators FourierTransform
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LogCutoff
-theorem integerLogGap_eq_log_ratio (Y : Nat) (hY : 1 <= Y) :
-    integerLogGap Y = Real.log (((Y + 1 : Nat) : Real) / (Y : Real)) := by
-  have hY0 : Ne (Y : Real) 0 := by
-    exact_mod_cast (Nat.ne_of_gt (Nat.zero_lt_of_lt hY))
-  rw [integerLogGap, Real.log_div (by positivity) hY0]
-theorem integerLogEpsilon_antitone {Y X : Nat} (hY : 1 <= Y) (hYX : Y <= X) :
-    integerLogEpsilon X <= integerLogEpsilon Y := by
-  have hX : 1 <= X := hY.trans hYX
-  have hYpos : 0 < (Y : Real) := by exact_mod_cast (Nat.zero_lt_of_lt hY)
-  have hXpos : 0 < (X : Real) := by exact_mod_cast (Nat.zero_lt_of_lt hX)
-  have hratio : (((X + 1 : Nat) : Real) / (X : Real)) <=
-      (((Y + 1 : Nat) : Real) / (Y : Real)) := by
-    rw [div_le_div_iff₀ hXpos hYpos]
-    push_cast
-    nlinarith [show (Y : Real) <= (X : Real) by exact_mod_cast hYX]
-  have hratioPos : 0 < (((X + 1 : Nat) : Real) / (X : Real)) := by positivity
-  have hlog := Real.log_le_log hratioPos hratio
-  rw [← integerLogGap_eq_log_ratio X hX,
-    ← integerLogGap_eq_log_ratio Y hY] at hlog
-  unfold integerLogEpsilon
+lemma û (a : ℕ → ℂ) (N : ℕ) :
+    ú a N = ą a N := by
+  unfold ú ą ċ
+  refine sum_bij (fun n _ => Int.toNat n) ?_ ?_ ?_ ?_
+  · intro n hn; have := mem_Ioc.1 hn; exact Ψ.2 ⟨by omega, by omega⟩
+  · intro n1 c n2 b h; have := mem_Ioc.1 c; have := mem_Ioc.1 b; omega
+  · intro n hn; have := Ψ.1 hn
+    exact ⟨(n : ℤ), mem_Ioc.2 ⟨by omega, by omega⟩, by omega⟩
+  · intro _ _; rfl
+
+lemma Ÿ (X M N : ℕ) (hX : 2 ≤ X) (hM : 1 ≤ M) (hN : 1 ≤ N) :
+    16 + 4 * log ((X : ℝ) + 1) ≤ 40 * log ((X * M * N : ℕ) : ℝ) := by
+  have e : X ≤ X * M * N := by simpa [mul_assoc] using Nat.mul_le_mul (Nat.mul_le_mul_left X hM) hN
+  have f : (2 : ℝ) ≤ X := by exact_mod_cast hX
+  have g : (X : ℝ) ≤ ((X * M * N : ℕ) : ℝ) := by exact_mod_cast e
+  have a : (1 / 2 : ℝ) ≤ log 2 := by
+    have := le_log_one_add_of_nonneg (x := (1 : ℝ)) (by norm_num); norm_num at this; linarith
+  have d : (1 / 2 : ℝ) ≤ log ((X * M * N : ℕ) : ℝ) :=
+    a.trans (Γ (by norm_num) (by linarith))
+  have c : (X : ℝ) + 1 ≤ ((X * M * N : ℕ) : ℝ) ^ 2 := by nlinarith
+  have b : log ((X : ℝ) + 1) ≤ 2 * log ((X * M * N : ℕ) : ℝ) := by
+    have := Γ (by positivity) c
+    simpa [log_pow] using this
   linarith
-theorem integerLogAmplitude_monotone {Y X : Nat}
-    (hY : 1 <= Y) (hYX : Y <= X) :
-    Real.log (Y : Real) + 3 * integerLogEpsilon Y <=
-      Real.log (X : Real) + 3 * integerLogEpsilon X := by
-  have hX : 1 <= X := hY.trans hYX
-  have hYpos : 0 < (Y : Real) := by exact_mod_cast (Nat.zero_lt_of_lt hY)
-  have hXpos : 0 < (X : Real) := by exact_mod_cast (Nat.zero_lt_of_lt hX)
-  have hlogY : Real.log (Y : Real) <= Real.log (X : Real) :=
-    Real.strictMonoOn_log.monotoneOn hYpos hXpos (by exact_mod_cast hYX)
-  have hlogSucc : Real.log ((Y + 1 : Nat) : Real) <=
-      Real.log ((X + 1 : Nat) : Real) := by
-    exact Real.strictMonoOn_log.monotoneOn
-      (show 0 < ((Y + 1 : Nat) : Real) by positivity)
-      (show 0 < ((X + 1 : Nat) : Real) by positivity)
-      (by exact_mod_cast Nat.add_le_add_right hYX 1)
-  unfold integerLogEpsilon integerLogGap
-  linarith
-theorem norm_fourier_integerLogCutoff_le_commonSpectralMajorant
-    {Y X : Nat} (hY : 1 <= Y) (hYX : Y <= X) (xi : Real) :
-    ‖𝓕 (integerLogCutoff Y) xi‖ <=
-      spectralMajorant
-        (Real.log (X : Real) + 3 * integerLogEpsilon X)
-        (integerLogEpsilon X) xi := by
-  let A : Real := Real.log (X : Real) + 3 * integerLogEpsilon X
-  let eps : Real := integerLogEpsilon X
-  have hX : 1 <= X := hY.trans hYX
-  have hepsY := integerLogEpsilon_pos Y hY
-  have heps : 0 < eps := by simpa [eps] using integerLogEpsilon_pos X hX
-  have hLY := log_nat_nonneg Y hY
-  have hA : 0 < A := by
-    dsimp [A, eps]
-    linarith [integerLogEpsilon_pos X hX, log_nat_nonneg X hX]
-  have hepsA : eps <= A := by
-    dsimp [A, eps]
-    linarith [integerLogEpsilon_pos X hX, log_nat_nonneg X hX]
-  have hAmplitude : Real.log (Y : Real) + 3 * integerLogEpsilon Y <= A := by
-    simpa [A] using integerLogAmplitude_monotone hY hYX
-  have hepsOrder : eps <= integerLogEpsilon Y := by
-    simpa [eps] using integerLogEpsilon_antitone hY hYX
-  have hinvle : A⁻¹ <= eps⁻¹ := (inv_le_inv₀ hA heps).2 hepsA
-  have hpi : 1 <= Real.pi := by nlinarith [Real.one_le_pi_div_two]
-  change ‖𝓕 (logTrapezoid (integerLogEpsilon Y)
-    (Real.log (Y : Real))) xi‖ <= spectralMajorant A eps xi
-  by_cases hcenter : |xi| <= A⁻¹
-  · have hcenterMem : |xi| ∈ Icc (0 : Real) A⁻¹ := ⟨abs_nonneg xi, hcenter⟩
-    have hmiddleNot : |xi| ∉ Ioc A⁻¹ eps⁻¹ := fun hmem =>
-      (not_lt_of_ge hcenter) hmem.1
-    have htailNot : |xi| ∉ Ioi eps⁻¹ := fun hmem =>
-      (not_lt_of_ge (hcenter.trans hinvle)) hmem
-    have hbound := norm_fourier_logTrapezoid_le_length
-      (integerLogEpsilon Y) (Real.log (Y : Real)) xi hepsY hLY
-    rw [spectralMajorant]
-    simpa [positiveSpectralMajorant, centerMajorant, middleMajorant,
-      tailMajorant, hcenterMem, hmiddleNot, htailNot] using hbound.trans hAmplitude
-  · have hAxi : A⁻¹ < |xi| := lt_of_not_ge hcenter
-    by_cases hmiddle : |xi| <= eps⁻¹
-    · have hmiddleMem : |xi| ∈ Ioc A⁻¹ eps⁻¹ := ⟨hAxi, hmiddle⟩
-      have hcenterNot : |xi| ∉ Icc (0 : Real) A⁻¹ := fun hmem =>
-        (not_lt_of_ge hmem.2) hAxi
-      have htailNot : |xi| ∉ Ioi eps⁻¹ := fun hmem =>
-        (not_lt_of_ge hmiddle) hmem
-      have hy : 0 < |xi| := (inv_pos.mpr hA).trans hAxi
-      have hxi : Ne xi 0 := abs_pos.mp hy
-      have hpiBound : 1 / (Real.pi * |xi|) <= |xi|⁻¹ := by
-        have hyMul : |xi| <= Real.pi * |xi| := by
-          simpa only [one_mul] using mul_le_mul_of_nonneg_right hpi hy.le
-        simpa only [one_div] using one_div_le_one_div_of_le hy hyMul
-      have hbound := (norm_fourier_logTrapezoid_le_inv
-        (integerLogEpsilon Y) (Real.log (Y : Real)) xi hepsY hLY hxi).trans hpiBound
-      rw [spectralMajorant]
-      simpa [positiveSpectralMajorant, centerMajorant, middleMajorant,
-        tailMajorant, hcenterNot, hmiddleMem, htailNot] using hbound
-    · have htail : eps⁻¹ < |xi| := lt_of_not_ge hmiddle
-      have htailMem : |xi| ∈ Ioi eps⁻¹ := htail
-      have hcenterNot : |xi| ∉ Icc (0 : Real) A⁻¹ := fun hmem =>
-        (not_lt_of_ge hmem.2) hAxi
-      have hmiddleNot : |xi| ∉ Ioc A⁻¹ eps⁻¹ := fun hmem =>
-        (not_lt_of_ge hmem.2) htail
-      have hy : 0 < |xi| := (inv_pos.mpr heps).trans htail
-      have hxi : Ne xi 0 := abs_pos.mp hy
-      have hpiSq : 1 <= Real.pi ^ 2 := by nlinarith
-      have hden : eps * |xi| ^ 2 <=
-          integerLogEpsilon Y * Real.pi ^ 2 * |xi| ^ 2 := by
-        calc
-          eps * |xi| ^ 2 <= integerLogEpsilon Y * |xi| ^ 2 :=
-            mul_le_mul_of_nonneg_right hepsOrder (sq_nonneg _)
-          _ = (integerLogEpsilon Y * |xi| ^ 2) * 1 := by ring
-          _ <= (integerLogEpsilon Y * |xi| ^ 2) * Real.pi ^ 2 :=
-            mul_le_mul_of_nonneg_left hpiSq
-              (mul_nonneg hepsY.le (sq_nonneg _))
-          _ = integerLogEpsilon Y * Real.pi ^ 2 * |xi| ^ 2 := by ring
-      have hdenPos : 0 < eps * |xi| ^ 2 := mul_pos heps (sq_pos_of_pos hy)
-      have hpiBound :
-          1 / (integerLogEpsilon Y * Real.pi ^ 2 * |xi| ^ 2) <=
-            1 / (eps * |xi| ^ 2) := by
-        exact one_div_le_one_div_of_le hdenPos hden
-      have hrpow : |xi| ^ (-2 : Real) = (|xi| ^ 2)⁻¹ := by
-        calc
-          |xi| ^ (-2 : Real) = |xi| ^ (-2 : Int) :=
-            Real.rpow_neg_natCast |xi| 2
-          _ = (|xi| ^ 2)⁻¹ := by norm_num [zpow_neg]
-      have halgebra : 1 / (eps * |xi| ^ 2) =
-          eps⁻¹ * |xi| ^ (-2 : Real) := by
-        rw [hrpow]
-        field_simp [heps.ne', abs_ne_zero.mpr hxi]
-      have hbound := (norm_fourier_logTrapezoid_le_inv_sq
-        (integerLogEpsilon Y) (Real.log (Y : Real)) xi hepsY hLY hxi).trans hpiBound
-      rw [spectralMajorant]
-      simpa [positiveSpectralMajorant, centerMajorant, middleMajorant,
-        tailMajorant, hcenterNot, hmiddleNot, htailMem, halgebra, mul_comm] using hbound
-theorem spectralMajorant_nonneg (A eps xi : Real)
-    (hA : 0 <= A) (heps : 0 <= eps) :
-    0 <= spectralMajorant A eps xi := by
-  rw [spectralMajorant, positiveSpectralMajorant, centerMajorant,
-    middleMajorant, tailMajorant]
-  simp only [Pi.add_apply, Set.indicator_apply]
-  split_ifs <;> positivity
-end BombieriVinogradov.VaughanMeanValue
-end
-end
 
-section
-noncomputable section
-open Complex Finset MeasureTheory Real Set
-open scoped BigOperators FourierTransform
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-open BombieriVinogradov.LogCutoff
-theorem norm_positiveCharacterSum_fourierTwist_le (xi : Real)
-    (a : Nat -> Complex) (M q : Nat) (chi : DirichletCharacter Complex q) :
-    ‖positiveCharacterSum (fourierTwist xi a) M q chi‖ <=
-      ∑ m ∈ Icc 1 M, ‖a m‖ := by
-  rw [positiveCharacterSum_eq_sum_nat]
-  apply (norm_sum_le _ _).trans
-  apply Finset.sum_le_sum
-  intro m hm
-  rw [norm_mul, norm_fourierTwist]
-  exact mul_le_of_le_one_right (norm_nonneg _) (chi.norm_le_one _)
-theorem norm_bilinearCharacterProduct_fourierTwist_le (xi : Real)
-    (a b : Nat -> Complex) (M N q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    ‖bilinearCharacterProduct (fourierTwist xi a) (fourierTwist xi b)
-      M N q chi‖ <=
-      (∑ m ∈ Icc 1 M, ‖a m‖) * (∑ n ∈ Icc 1 N, ‖b n‖) := by
-  rw [bilinearCharacterProduct, norm_mul]
-  exact mul_le_mul
-    (norm_positiveCharacterSum_fourierTwist_le xi a M q chi)
-    (norm_positiveCharacterSum_fourierTwist_le xi b N q chi)
-    (norm_nonneg _) (Finset.sum_nonneg fun _ _ => norm_nonneg _)
-theorem continuous_bilinearCharacterProduct_fourierTwist
-    (a b : Nat -> Complex) (M N q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    Continuous (fun xi : Real =>
-      bilinearCharacterProduct (fourierTwist xi a) (fourierTwist xi b)
-        M N q chi) := by
-  rw [show (fun xi : Real =>
-      bilinearCharacterProduct (fourierTwist xi a) (fourierTwist xi b)
-        M N q chi) = fun xi : Real =>
-      ∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N,
-        Real.fourierChar (xi * Real.log ((m * n : Nat) : Real)) •
-          (a m * b n * chi ((m * n : Nat) : ZMod q)) by
-    funext xi
-    exact bilinearCharacterProduct_fourierTwist xi a b M N q chi]
-  fun_prop
-theorem commonSpectralBilinearIntegrable (X : Nat) (hX : 1 <= X)
-    (a b : Nat -> Complex) (M N q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    Integrable (fun xi : Real =>
-      spectralMajorant
-          (Real.log (X : Real) + 3 * integerLogEpsilon X)
-          (integerLogEpsilon X) xi *
-        ‖bilinearCharacterProduct (fourierTwist xi a) (fourierTwist xi b)
-          M N q chi‖) := by
-  have heps := integerLogEpsilon_pos X hX
-  have hA : 0 < Real.log (X : Real) + 3 * integerLogEpsilon X := by
-    linarith [log_nat_nonneg X hX]
-  have hmajorant := spectralMajorant_integrable
-    (Real.log (X : Real) + 3 * integerLogEpsilon X)
-    (integerLogEpsilon X) hA heps
-  have hmeas : AEStronglyMeasurable (fun xi : Real =>
-      ‖bilinearCharacterProduct (fourierTwist xi a) (fourierTwist xi b)
-        M N q chi‖) :=
-    (continuous_bilinearCharacterProduct_fourierTwist a b M N q chi).norm
-      |>.aestronglyMeasurable
-  exact hmajorant.mul_bdd hmeas (Filter.Eventually.of_forall fun xi =>
-    by
-      simpa only [Real.norm_eq_abs, abs_of_nonneg (norm_nonneg _)] using
-        norm_bilinearCharacterProduct_fourierTwist_le xi a b M N q chi)
-theorem fourierBilinearIntegrable (Y : Nat) (hY : 1 <= Y)
-    (a b : Nat -> Complex) (M N q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    Integrable (fun xi : Real =>
-      𝓕 (integerLogCutoff Y) xi *
-        bilinearCharacterProduct (fourierTwist xi a) (fourierTwist xi b)
-          M N q chi) := by
-  have hfourier := fourier_integerLogCutoff_integrable Y hY
-  have hmeas : AEStronglyMeasurable (fun xi : Real =>
-      bilinearCharacterProduct (fourierTwist xi a) (fourierTwist xi b)
-        M N q chi) :=
-    (continuous_bilinearCharacterProduct_fourierTwist a b M N q chi)
-      |>.aestronglyMeasurable
-  exact hfourier.mul_bdd hmeas (Filter.Eventually.of_forall fun xi =>
-    norm_bilinearCharacterProduct_fourierTwist_le xi a b M N q chi)
-theorem maximalBilinearNorm_le_commonIntegral
-    (X M N : Nat) (a b : Nat -> Complex) (q : Nat)
-    (chi : DirichletCharacter Complex q) (hX : 2 <= X) :
-    maximalBilinearNorm a b M N X chi <=
-      ∫ xi : Real,
-        spectralMajorant
-            (Real.log (X : Real) + 3 * integerLogEpsilon X)
-            (integerLogEpsilon X) xi *
-          ‖bilinearCharacterProduct (fourierTwist xi a) (fourierTwist xi b)
-            M N q chi‖ := by
-  have hX1 : 1 <= X := le_trans (by norm_num) hX
-  have hepsX := integerLogEpsilon_pos X hX1
-  have hAX : 0 <= Real.log (X : Real) + 3 * integerLogEpsilon X := by
-    have := log_nat_nonneg X hX1
-    positivity
-  unfold maximalBilinearNorm
-  apply Finset.sup'_le (by simp) _
-  intro Y hYrange
-  have hYX : Y <= X := Nat.le_of_lt_succ (Finset.mem_range.mp hYrange)
-  by_cases hYzero : Y = 0
-  · subst Y
-    have hrestricted : restrictedBilinearCharacterSum a b M N 0 q chi = 0 := by
-      rw [restrictedBilinearCharacterSum]
-      apply Finset.sum_eq_zero
-      intro m hm
-      apply Finset.sum_eq_zero
-      intro n hn
-      have hmpos : 0 < m := Nat.zero_lt_of_lt (Finset.mem_Icc.mp hm).1
-      have hnpos : 0 < n := Nat.zero_lt_of_lt (Finset.mem_Icc.mp hn).1
-      simp [Nat.not_le_of_lt (Nat.mul_pos hmpos hnpos)]
-    rw [hrestricted, norm_zero]
-    apply integral_nonneg
-    intro xi
-    exact mul_nonneg (spectralMajorant_nonneg _ _ _ hAX hepsX.le) (norm_nonneg _)
-  · have hY1 : 1 <= Y := Nat.one_le_iff_ne_zero.mpr hYzero
-    rw [restrictedBilinearCharacterSum_fourier a b M N Y q chi hY1]
-    apply (norm_integral_le_integral_norm _).trans
-    apply integral_mono
-      (fourierBilinearIntegrable Y hY1 a b M N q chi).norm
-      (commonSpectralBilinearIntegrable X hX1 a b M N q chi)
-    intro xi
-    simpa only [norm_mul] using
-      mul_le_mul_of_nonneg_right
-        (norm_fourier_integerLogCutoff_le_commonSpectralMajorant hY1 hYX xi)
-        (norm_nonneg (bilinearCharacterProduct
-          (fourierTwist xi a) (fourierTwist xi b) M N q chi))
-def twistedBilinearMean (xi : Real) (a b : Nat -> Complex)
-    (M N Q : Nat) : Real :=
-  ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q,
-      ‖bilinearCharacterProduct (fourierTwist xi a) (fourierTwist xi b)
-        M N q chi‖
-theorem commonSpectralTwistedMeanIntegrable (X M N Q : Nat)
-    (a b : Nat -> Complex) (hX : 1 <= X) :
-    Integrable (fun xi : Real =>
-      spectralMajorant
-          (Real.log (X : Real) + 3 * integerLogEpsilon X)
-          (integerLogEpsilon X) xi *
-        twistedBilinearMean xi a b M N Q) := by
-  unfold twistedBilinearMean
-  simpa only [Finset.mul_sum] using
-    integrable_finsetSum (Icc 1 Q) (fun q hq => by
-      exact integrable_finsetSum (primitiveCharacters q) (fun chi hchi => by
-        simpa only [mul_assoc, mul_left_comm, mul_comm] using
-          (commonSpectralBilinearIntegrable X hX a b M N q chi).const_mul
-            ((q : Real) / (q.totient : Real))))
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-open Complex Finset MeasureTheory Real Set
-open scoped BigOperators FourierTransform
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-open BombieriVinogradov.LogCutoff
-theorem weightedMaximalBilinear_le_commonIntegral
-    (X M N Q : Nat) (a b : Nat -> Complex) (hX : 2 <= X) :
-    ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          maximalBilinearNorm a b M N X chi <=
-      ∫ xi : Real,
-        spectralMajorant
-            (Real.log (X : Real) + 3 * integerLogEpsilon X)
-            (integerLogEpsilon X) xi *
-          twistedBilinearMean xi a b M N Q := by
-  calc
-    (∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          maximalBilinearNorm a b M N X chi) <=
-        ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-          ∑ chi ∈ primitiveCharacters q,
-            ∫ xi : Real,
-              spectralMajorant
-                  (Real.log (X : Real) + 3 * integerLogEpsilon X)
-                  (integerLogEpsilon X) xi *
-                ‖bilinearCharacterProduct
-                  (fourierTwist xi a) (fourierTwist xi b) M N q chi‖ := by
-      apply Finset.sum_le_sum
-      intro q hq
-      apply mul_le_mul_of_nonneg_left
-      · apply Finset.sum_le_sum
-        intro chi hchi
-        exact maximalBilinearNorm_le_commonIntegral X M N a b q chi hX
-      · positivity
-    _ = ∫ xi : Real,
-        spectralMajorant
-            (Real.log (X : Real) + 3 * integerLogEpsilon X)
-            (integerLogEpsilon X) xi *
-          twistedBilinearMean xi a b M N Q := by
-      unfold twistedBilinearMean
-      symm
-      calc
-        (∫ xi : Real,
-            spectralMajorant
-                (Real.log (X : Real) + 3 * integerLogEpsilon X)
-                (integerLogEpsilon X) xi *
-              ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-                ∑ chi ∈ primitiveCharacters q,
-                  ‖bilinearCharacterProduct
-                    (fourierTwist xi a) (fourierTwist xi b) M N q chi‖) =
-            ∫ xi : Real,
-              ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-                ∑ chi ∈ primitiveCharacters q,
-                  spectralMajorant
-                      (Real.log (X : Real) + 3 * integerLogEpsilon X)
-                      (integerLogEpsilon X) xi *
-                    ‖bilinearCharacterProduct
-                      (fourierTwist xi a) (fourierTwist xi b) M N q chi‖ := by
-          apply integral_congr_ae
-          filter_upwards with xi
-          rw [Finset.mul_sum]
-          apply Finset.sum_congr rfl
-          intro q hq
-          rw [← Finset.mul_sum]
-          ring
-        _ = ∑ q ∈ Icc 1 Q,
-              ∫ xi : Real, ((q : Real) / (q.totient : Real)) *
-                ∑ chi ∈ primitiveCharacters q,
-                  spectralMajorant
-                      (Real.log (X : Real) + 3 * integerLogEpsilon X)
-                      (integerLogEpsilon X) xi *
-                    ‖bilinearCharacterProduct
-                      (fourierTwist xi a) (fourierTwist xi b) M N q chi‖ := by
-          rw [integral_finsetSum]
-          intro q hq
-          exact (integrable_finsetSum (primitiveCharacters q) (fun chi hchi =>
-            commonSpectralBilinearIntegrable X
-              (le_trans (by norm_num) hX) a b M N q chi)).const_mul _
-        _ = ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-              ∑ chi ∈ primitiveCharacters q,
-                ∫ xi : Real,
-                  spectralMajorant
-                      (Real.log (X : Real) + 3 * integerLogEpsilon X)
-                      (integerLogEpsilon X) xi *
-                    ‖bilinearCharacterProduct
-                      (fourierTwist xi a) (fourierTwist xi b) M N q chi‖ := by
-          apply Finset.sum_congr rfl
-          intro q hq
-          rw [integral_const_mul]
-          rw [integral_finsetSum]
-          intro chi hchi
-          exact commonSpectralBilinearIntegrable X
-            (le_trans (by norm_num) hX) a b M N q chi
-theorem weightedMaximalBilinear_le_cutoffFactor
-    (X M N Q : Nat) (a b : Nat -> Complex)
-    (hX : 2 <= X) (hQ : 1 <= Q) :
-    ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          maximalBilinearNorm a b M N X chi <=
-      (16 + 4 * Real.log ((X : Real) + 1)) *
-        (Real.sqrt (36 * ((M : Real) + (Q : Real) ^ 2) *
-            positiveCoefficientMass a M) *
-          Real.sqrt (36 * ((N : Real) + (Q : Real) ^ 2) *
-            positiveCoefficientMass b N)) := by
-  let A : Real := Real.log (X : Real) + 3 * integerLogEpsilon X
-  let eps : Real := integerLogEpsilon X
-  let K : Real :=
-    Real.sqrt (36 * ((M : Real) + (Q : Real) ^ 2) *
-        positiveCoefficientMass a M) *
-      Real.sqrt (36 * ((N : Real) + (Q : Real) ^ 2) *
-        positiveCoefficientMass b N)
-  have hX1 : 1 <= X := le_trans (by norm_num) hX
-  have heps : 0 < eps := by simpa [eps] using integerLogEpsilon_pos X hX1
-  have hA : 0 < A := by
-    dsimp [A]
-    linarith [log_nat_nonneg X hX1, integerLogEpsilon_pos X hX1]
-  have hepsA : eps <= A := by
-    dsimp [A, eps]
-    linarith [log_nat_nonneg X hX1, integerLogEpsilon_pos X hX1]
-  have hK : 0 <= K := by dsimp [K]; positivity
-  have hnonmax (xi : Real) : twistedBilinearMean xi a b M N Q <= K := by
-    unfold twistedBilinearMean
-    simpa only [positiveCoefficientMass_fourierTwist] using
-      nonmaximalBilinearLargeSieve M N Q
-        (fourierTwist xi a) (fourierTwist xi b) hQ
-  have hmajorant := spectralMajorant_integrable A eps hA heps
-  have hintegral : ∫ xi : Real, spectralMajorant A eps xi <=
-      16 + 4 * Real.log ((X : Real) + 1) := by
-    calc
-      (∫ xi : Real, spectralMajorant A eps xi) =
-          4 + 2 * Real.log (A / eps) :=
-        integral_spectralMajorant A eps hA heps hepsA
-      _ <= 16 + 4 * Real.log ((X : Real) + 1) := by
-        dsimp [A, eps]
-        linarith [log_integerLogCutoff_ratio_le X hX1]
-  calc
-    (∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          maximalBilinearNorm a b M N X chi) <=
-        ∫ xi : Real, spectralMajorant A eps xi *
-          twistedBilinearMean xi a b M N Q := by
-      simpa [A, eps] using
-        weightedMaximalBilinear_le_commonIntegral X M N Q a b hX
-    _ <= ∫ xi : Real, spectralMajorant A eps xi * K := by
-      apply integral_mono
-        (by simpa [A, eps] using
-          commonSpectralTwistedMeanIntegrable X M N Q a b hX1)
-        (hmajorant.mul_const K)
-      intro xi
-      exact mul_le_mul_of_nonneg_left (hnonmax xi)
-        (spectralMajorant_nonneg A eps xi hA.le heps.le)
-    _ = (∫ xi : Real, spectralMajorant A eps xi) * K :=
-      integral_mul_const K _
-    _ <= (16 + 4 * Real.log ((X : Real) + 1)) * K :=
-      mul_le_mul_of_nonneg_right hintegral hK
-    _ = (16 + 4 * Real.log ((X : Real) + 1)) *
-        (Real.sqrt (36 * ((M : Real) + (Q : Real) ^ 2) *
-            positiveCoefficientMass a M) *
-          Real.sqrt (36 * ((N : Real) + (Q : Real) ^ 2) *
-            positiveCoefficientMass b N)) := by rfl
-theorem cutoffFactor_le_log_product (X M N : Nat)
-    (hX : 2 <= X) (hM : 1 <= M) (hN : 1 <= N) :
-    16 + 4 * Real.log ((X : Real) + 1) <=
-      40 * Real.log ((X * M * N : Nat) : Real) := by
-  have hZNat : X <= X * M * N := by
-    simpa [mul_assoc] using
-      Nat.mul_le_mul (Nat.mul_le_mul_left X hM) hN
-  have hXReal : (2 : Real) <= (X : Real) := by exact_mod_cast hX
-  have hZReal : (X : Real) <= ((X * M * N : Nat) : Real) := by
-    exact_mod_cast hZNat
-  have hZPos : 0 < ((X * M * N : Nat) : Real) := by linarith
-  have hXp1Zsq : (X : Real) + 1 <= ((X * M * N : Nat) : Real) ^ 2 := by
-    have hXsq : (X : Real) + 1 <= (X : Real) ^ 2 := by nlinarith
-    have hsq : (X : Real) ^ 2 <= ((X * M * N : Nat) : Real) ^ 2 := by
-      nlinarith
-    exact hXsq.trans hsq
-  have hlogXp1 : Real.log ((X : Real) + 1) <=
-      2 * Real.log ((X * M * N : Nat) : Real) := by
-    calc
-      Real.log ((X : Real) + 1) <=
-          Real.log (((X * M * N : Nat) : Real) ^ 2) :=
-        Real.log_le_log (by linarith) hXp1Zsq
-      _ = 2 * Real.log ((X * M * N : Nat) : Real) := by
-        rw [Real.log_pow]
-        norm_num
-  have hhalfLogTwo : (1 / 2 : Real) <= Real.log 2 := by
-    have h := Real.le_log_one_add_of_nonneg (x := (1 : Real)) (by norm_num)
-    norm_num at h ⊢
+lemma ğ (X M N Q : ℕ) (a b : ℕ → ℂ)
+    (hX : 2 ≤ X) (hQ : 1 ≤ Q) :
+    ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q,
+        Ė a b M N X χ ≤
+      (16 + 4 * log ((X : ℝ) + 1)) *
+        (√(36 * ((M : ℝ) + (Q : ℝ) ^ 2) * ú a M) *
+          √(36 * ((N : ℝ) + (Q : ℝ) ^ 2) * ú b N)) := by
+  let ε : ℝ := (log ((X + 1 : ℕ) : ℝ) - log X) / 4
+  let A : ℝ := log X + 3 * ε
+  have ď : (2 : ℝ) ≤ X := by exact_mod_cast hX
+  have f : 0 < ε := by
+    dsimp [ε]; have := log_lt_log (by positivity) (show (X : ℝ) < ((X + 1 : ℕ) : ℝ) by push_cast; linarith); linarith
+  have ö : 0 < A := by dsimp [A]; linarith [ω X]
+  have ò : ε ≤ A := by dsimp [A]; linarith [ω X]
+  let t (ξ : ℝ) (c : ℕ → ℂ) (n : ℕ) : ℂ := Β (ξ * log n) • c n
+  let P q (χ : D q) (ξ : ℝ) : ℂ := ě (t ξ a) (t ξ b) M N q χ
+  let Mf : ℝ → ℝ := Ĉ A ε
+  have s : ∀ ξ c L, ú (t ξ c) L = ú c L := fun ξ c L => by
+    rw [û, û]
+    unfold ą; exact Θ rfl fun n _ => by simp [t]
+  have h : ∀ ξ q (χ : D q),
+      P q χ ξ = ∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N, Β (ξ * log ((m * n : ℕ) : ℝ)) •
+        (a m * b n * χ ((m * n : ℕ) : Z q)) := by
+    intro ξ q χ; dsimp [P]; unfold ě
+    rw [Ě, Ě, sum_mul_sum]
+    refine Θ rfl fun m hm => Θ rfl fun n hn => ?_
+    have Ć : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by have := (Ψ.1 hm).1; omega)
+    have Ā : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by have := (Ψ.1 hn).1; omega)
+    have ā : Β (ξ * log ((m * n : ℕ) : ℝ)) =
+        Β (ξ * log m) * Β (ξ * log n) := by
+      rw [Ó, Þ Ć.ne' Ā.ne', mul_add, AddChar.map_add_eq_mul]
+    rw [ā]; simp only [t, Û, Circle.coe_mul, Ó, map_mul]; ring
+  have i : ∀ q (χ : D q), Continuous (P q χ) := fun q χ => by
+    have Ă : P q χ = fun ξ => ∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N,
+        ((Β (ξ * log ((m * n : ℕ) : ℝ)) : ℂ) * (a m * b n * χ ((m * n : ℕ) : Z q))) := by
+      funext ξ; rw [h]; exact Θ rfl fun _ _ => Θ rfl fun _ _ => rfl
+    rw [Ă]; refine continuous_finsetSum _ fun m _ => continuous_finsetSum _ fun n _ => ?_
+    exact (Continuous.comp continuous_subtype_val (Ú.comp (continuous_id.mul continuous_const))).mul continuous_const
+  have g : Integrable Mf := Ľ A ε ö f
+  have e : ∀ ξ, 0 ≤ Mf ξ := ae ö.le f.le
+  have d : ∀ q (χ : D q), Integrable fun ξ => Mf ξ * ‖P q χ ξ‖ := fun q χ => by
+    let B : ℝ := ∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N, ‖a m * b n * χ ((m * n : ℕ) : Z q)‖
+    refine (g.mul_const B).mono'
+      (g.aestronglyMeasurable.mul (i q χ).norm.aestronglyMeasurable)
+      (æ volume fun ξ => ?_)
+    rw [norm_of_nonneg (τ (e ξ) (Ο _))]
+    refine κ ?_ (e ξ)
+    rw [h]; exact (ς _ _).trans (Ξ fun m _ => (ς _ _).trans (Ξ fun n _ => by simp))
+  have w : ∀ q (χ : D q),
+      Ė a b M N X χ ≤ ∫ ξ, Mf ξ * ‖P q χ ξ‖ := fun q χ => by
+    refine sup'_le _ _ fun Y hY => ?_
+    have Ą : Y ≤ X := Õ (υ.1 hY)
+    rcases Y with _ | Y
+    · have č : ð a b M N 0 q χ = 0 := by
+        unfold ð; refine Ç fun m hm => Ç fun n hn => ?_
+        have := (Ψ.1 hm).1; have := (Ψ.1 hn).1; have := Ñ (by omega : 0 < m) (by omega : 0 < n); simp [show ¬ m * n ≤ 0 by omega]
+      rw [č, norm_zero]; exact integral_nonneg fun ξ => τ (e ξ) (Ο _)
+    · set Y' := Y + 1
+      let F := 𝓕 (ă ε (log Y'))
+      have Ď : 4 * ε ≤ log ((Y' + 1 : ℕ) : ℝ) - log Y' := by
+        have õ : (0 : ℝ) < Y' := by exact_mod_cast (show 1 ≤ Y' by omega)
+        have ù : (0 : ℝ) < X := by linarith
+        have ì : log ((X + 1 : ℕ) : ℝ) - log X = log (1 + 1 / (X : ℝ)) := by
+          rw [← log_div (by positivity) ù.ne']; congr 1; push_cast; field_simp
+        have ÿ : log ((Y' + 1 : ℕ) : ℝ) - log Y' = log (1 + 1 / (Y' : ℝ)) := by
+          rw [← log_div (by positivity) õ.ne']; congr 1; push_cast; field_simp
+        have Č : (1 : ℝ) + 1 / (X : ℝ) ≤ 1 + 1 / (Y' : ℝ) := by gcongr
+        dsimp [ε]; rw [show 4 * ((log ((X + 1 : ℕ) : ℝ) - log X) / 4) = log ((X + 1 : ℕ) : ℝ) - log X by ring, ì, ÿ]
+        exact Γ (by positivity) Č
+      have ø : ∀ k : ℕ, 1 ≤ k → (if k ≤ Y' then (1 : ℂ) else 0) = ∫ ξ, Β (ξ * log k) • F ξ := fun k þ => by
+        have ċ : 0 ≤ log k := ω k
+        by_cases í : k ≤ Y'
+        · rw [if_pos í]
+          have Ċ : log k ≤ log Y' := Γ (by exact_mod_cast þ) (by exact_mod_cast í)
+          have p : ContinuousAt (ă ε (log Y')) (log k) :=
+            (continuousAt_const : ContinuousAt (fun _ : ℝ => (1 : ℂ)) (log k)).congr_of_eventuallyEq
+              (Filter.eventually_of_mem (isOpen_Ioo.mem_nhds ⟨by linarith, by linarith⟩) fun y hy =>
+                ů ε (log Y') y f hy.1.le hy.2.le)
+          rw [← ů ε (log Y') (log k) f (by linarith) (by linarith)]
+          exact Ķ ε (log Y') (log k) f (ω Y') p
+        · rw [if_neg í]
+          have ï : log Y' + 2 * ε < log k := by
+            have := Γ (by positivity) (by exact_mod_cast (show Y' + 1 ≤ k by omega) : ((Y' + 1 : ℕ) : ℝ) ≤ k); linarith
+          have p : ContinuousAt (ă ε (log Y')) (log k) :=
+            (continuousAt_const : ContinuousAt (fun _ : ℝ => (0 : ℂ)) (log k)).congr_of_eventuallyEq
+              (Filter.eventually_of_mem (isOpen_Ioi.mem_nhds ï) fun y hy => Ň ε (log Y') y hy)
+          rw [← Ň ε (log Y') (log k) ï]
+          exact Ķ ε (log Y') (log k) f (ω Y') p
+      have j : Integrable F := Į ε (log Y') f (ω Y')
+      have o : ∀ m n : ℕ, Integrable fun ξ =>
+          Β (ξ * log ((m * n : ℕ) : ℝ)) • F ξ * (a m * b n * χ ((m * n : ℕ) : Z q)) := fun m n => by
+        have ì : Integrable fun ξ => Β (ξ * log ((m * n : ℕ) : ℝ)) • F ξ :=
+          j.norm.mono'
+            ((Continuous.comp continuous_subtype_val (Ú.comp (continuous_id.mul continuous_const))).aestronglyMeasurable.mul j.aestronglyMeasurable)
+            (æ volume fun ξ => by simp)
+        exact ì.mul_const _
+      have ü : ð a b M N Y' q χ = ∫ ξ, F ξ * P q χ ξ := by
+        unfold ð
+        calc _ = ∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N, ∫ ξ, Β (ξ * log ((m * n : ℕ) : ℝ)) • F ξ * (a m * b n * χ ((m * n : ℕ) : Z q)) := by
+              refine Θ rfl fun m hm => Θ rfl fun n hn => ?_
+              rw [integral_mul_const, ← ø (m * n) (Ñ (Ψ.1 hm).1 (Ψ.1 hn).1)]; split_ifs <;> simp
+          _ = ∑ m ∈ Icc 1 M, ∫ ξ, ∑ n ∈ Icc 1 N, Β (ξ * log ((m * n : ℕ) : ℝ)) • F ξ * (a m * b n * χ ((m * n : ℕ) : Z q)) :=
+              Θ rfl fun m _ => (integral_finsetSum _ fun n _ => o m n).symm
+          _ = ∫ ξ, ∑ m ∈ Icc 1 M, ∑ n ∈ Icc 1 N, Β (ξ * log ((m * n : ℕ) : ℝ)) • F ξ * (a m * b n * χ ((m * n : ℕ) : Z q)) :=
+              (integral_finsetSum _ fun m _ => integrable_finsetSum _ fun n _ => o m n).symm
+          _ = _ := integral_congr_ae (æ volume fun ξ => by
+              dsimp only; symm; rw [h, Ä]
+              refine Θ rfl fun m _ => ?_; rw [Ä]; refine Θ rfl fun n _ => ?_; simp only [Û]; ring)
+      have ô : log Y' + 3 * ε ≤ A := by
+        dsimp [A]; linarith [Γ (show (0 : ℝ) < Y' by exact_mod_cast (show 1 ≤ Y' by omega)) (show (Y' : ℝ) ≤ X by exact_mod_cast Ą)]
+      have î : ∀ ξ, ‖F ξ * P q χ ξ‖ ≤ Mf ξ * ‖P q χ ξ‖ := fun ξ => by
+        rw [Ã]; exact ν (ĕ f (ω Y') ô ξ) (Ο _)
+      have v : Integrable fun ξ => ‖F ξ * P q χ ξ‖ :=
+        (d q χ).mono' ((j.aestronglyMeasurable.mul (i q χ).aestronglyMeasurable).norm)
+          (æ volume fun ξ => by rw [norm_of_nonneg (Ο _)]; exact î ξ)
+      rw [ü]
+      exact (norm_integral_le_integral_norm _).trans (integral_mono v (d q χ) î)
+  let K : ℝ := √(36 * ((M : ℝ) + (Q : ℝ) ^ 2) * ú a M) *
+      √(36 * ((N : ℝ) + (Q : ℝ) ^ 2) * ú b N)
+  have r : (fun ξ => Mf ξ * ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, ‖P q χ ξ‖) =
+      fun ξ => ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, (Mf ξ * ‖P q χ ξ‖) := by
+    funext ξ; rw [Ä]; refine Θ rfl fun q _ => ?_
+    rw [← mul_assoc, mul_comm (Mf ξ), mul_assoc, Ä]
+  have x : Integrable fun ξ => Mf ξ * ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, ‖P q χ ξ‖ := by
+    rw [r]; exact integrable_finsetSum _ fun q _ => (integrable_finsetSum _ fun χ _ => d q χ).const_mul _
+  have u : ∫ ξ, Mf ξ ≤ 16 + 4 * log ((X : ℝ) + 1) := by
+    dsimp [Mf]; rw [a4 A ε ö f ò]
+    have ý : 1 / ((X : ℝ) + 1) ≤ log ((X + 1 : ℕ) : ℝ) - log X := by
+      have ì := è (show (0 : ℝ) < (X : ℝ) / ((X : ℝ) + 1) by positivity)
+      rw [log_div (by positivity) (by positivity)] at ì
+      have ÿ : (X : ℝ) / ((X : ℝ) + 1) - 1 = -(1 / ((X : ℝ) + 1)) := by field_simp; ring
+      push_cast; linarith
+    have z : 1 / (4 * ((X : ℝ) + 1)) ≤ ε := by
+      have : 1 / (4 * ((X : ℝ) + 1)) = (1 / ((X : ℝ) + 1)) / 4 := by field_simp
+      dsimp [ε]; linarith
+    have ó : A ≤ 2 * ((X : ℝ) + 1) := by
+      have đ : log X ≤ (X : ℝ) - 1 := è (by positivity)
+      have Đ : log ((X + 1 : ℕ) : ℝ) ≤ (X : ℝ) := by
+        have := è (show (0 : ℝ) < ((X + 1 : ℕ) : ℝ) by positivity)
+        have : ((X + 1 : ℕ) : ℝ) - 1 = (X : ℝ) := by push_cast; ring
+        linarith
+      dsimp [A, ε]; linarith [ω X]
+    have ñ : A / ε ≤ 8 * ((X : ℝ) + 1) ^ 2 :=
+      (div_le_div₀ (by positivity) ó (by positivity) z).trans (by field_simp; ring_nf; rfl)
+    have ć : log 8 ≤ 6 := by
+      rw [show (8 : ℝ) = 2 ^ (3 : ℕ) by norm_num, log_pow]
+      have := è (show (0 : ℝ) < 2 by norm_num); push_cast; linarith
+    have ĉ : log (A / ε) ≤ 6 + 2 * log ((X : ℝ) + 1) := by
+      calc log (A / ε) ≤ log (8 * ((X : ℝ) + 1) ^ 2) := Γ (by positivity) ñ
+        _ = log 8 + 2 * log ((X : ℝ) + 1) := by rw [Þ (by norm_num) (by positivity), log_pow]; ring
+        _ ≤ _ := by linarith
     linarith
-  have hlogTwoZ : Real.log 2 <= Real.log ((X * M * N : Nat) : Real) :=
-    Real.log_le_log (by norm_num) (hXReal.trans hZReal)
-  have hhalfLogZ : (1 / 2 : Real) <=
-      Real.log ((X * M * N : Nat) : Real) := hhalfLogTwo.trans hlogTwoZ
-  linarith
-theorem coefficientMass_nonneg (a : Nat -> Complex) (M : Nat) :
-    0 <= coefficientMass a M := by
-  unfold coefficientMass
-  positivity
-theorem sqrt_thirtySix_mul_product (U V : Real) (hU : 0 <= U) :
-    Real.sqrt (36 * U) * Real.sqrt (36 * V) =
-      36 * Real.sqrt (U * V) := by
-  calc
-    Real.sqrt (36 * U) * Real.sqrt (36 * V) =
-        Real.sqrt ((36 * U) * (36 * V)) := by
-      rw [Real.sqrt_mul (by positivity : 0 <= 36 * U)]
-    _ = Real.sqrt (36 ^ 2 * (U * V)) := by
-      congr 1
-      ring
-    _ = Real.sqrt (36 ^ 2) * Real.sqrt (U * V) := by
-      rw [Real.sqrt_mul (sq_nonneg (36 : Real))]
-    _ = 36 * Real.sqrt (U * V) := by norm_num
-theorem maximalBilinearLargeSieve : MaximalBilinearLargeSieveStatement := by
-  refine ⟨1440, by norm_num, ?_⟩
-  intro X M N Q a b hX hM hN hQ
-  have hraw := weightedMaximalBilinear_le_cutoffFactor X M N Q a b hX hQ
-  rw [positiveCoefficientMass_eq_coefficientMass,
-    positiveCoefficientMass_eq_coefficientMass] at hraw
-  have hMterm : 0 <= ((M : Real) + (Q : Real) ^ 2) * coefficientMass a M := by
-    exact mul_nonneg (by positivity) (coefficientMass_nonneg a M)
-  have hsqrt :
-      Real.sqrt (36 * ((M : Real) + (Q : Real) ^ 2) * coefficientMass a M) *
-          Real.sqrt (36 * ((N : Real) + (Q : Real) ^ 2) * coefficientMass b N) =
-        36 * Real.sqrt (((M : Real) + (Q : Real) ^ 2) *
-          ((N : Real) + (Q : Real) ^ 2) *
-          coefficientMass a M * coefficientMass b N) := by
-    rw [show 36 * ((M : Real) + (Q : Real) ^ 2) * coefficientMass a M =
-        36 * (((M : Real) + (Q : Real) ^ 2) * coefficientMass a M) by ring,
-      show 36 * ((N : Real) + (Q : Real) ^ 2) * coefficientMass b N =
-        36 * (((N : Real) + (Q : Real) ^ 2) * coefficientMass b N) by ring,
-      sqrt_thirtySix_mul_product
-      (((M : Real) + (Q : Real) ^ 2) * coefficientMass a M)
-      (((N : Real) + (Q : Real) ^ 2) * coefficientMass b N)
-      hMterm]
-    congr 2
-    ring
-  have hcutoff := cutoffFactor_le_log_product X M N hX hM hN
-  calc
-    (∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          maximalBilinearNorm a b M N X chi) <=
-        (16 + 4 * Real.log ((X : Real) + 1)) *
-          (Real.sqrt (36 * ((M : Real) + (Q : Real) ^ 2) * coefficientMass a M) *
-            Real.sqrt (36 * ((N : Real) + (Q : Real) ^ 2) * coefficientMass b N)) :=
-      hraw
-    _ = (16 + 4 * Real.log ((X : Real) + 1)) *
-        (36 * Real.sqrt (((M : Real) + (Q : Real) ^ 2) *
-          ((N : Real) + (Q : Real) ^ 2) *
-          coefficientMass a M * coefficientMass b N)) := by rw [hsqrt]
-    _ <= (40 * Real.log ((X * M * N : Nat) : Real)) *
-        (36 * Real.sqrt (((M : Real) + (Q : Real) ^ 2) *
-          ((N : Real) + (Q : Real) ^ 2) *
-          coefficientMass a M * coefficientMass b N)) := by
-      exact mul_le_mul_of_nonneg_right hcutoff (by positivity)
-    _ = 1440 * Real.log ((X * M * N : Nat) : Real) *
-        Real.sqrt (((M : Real) + (Q : Real) ^ 2) *
-          ((N : Real) + (Q : Real) ^ 2) *
-          coefficientMass a M * coefficientMass b N) := by ring
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-open Finset
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanIdentity
-open ArithmeticFunction
-def truncateLE {R : Type*} [Zero R] (a : ArithmeticFunction R)
-    (cutoff : Nat) : ArithmeticFunction R :=
-  ⟨fun n => if n <= cutoff then a n else 0, by simp⟩
+  calc _ ≤ ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, ∫ ξ, Mf ξ * ‖P q χ ξ‖ :=
+        Ξ fun q _ => κ (Ξ fun χ _ => w q χ) (by positivity)
+    _ = ∑ q ∈ Icc 1 Q, ∫ ξ, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, (Mf ξ * ‖P q χ ξ‖) :=
+        Θ rfl fun q _ => by rw [← integral_finsetSum _ fun χ _ => d q χ, ← integral_const_mul]
+    _ = ∫ ξ, ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, (Mf ξ * ‖P q χ ξ‖) :=
+        (integral_finsetSum _ fun q _ => (integrable_finsetSum _ fun χ _ => d q χ).const_mul _).symm
+    _ = ∫ ξ, Mf ξ * ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, ‖P q χ ξ‖ := by rw [← r]
+    _ ≤ ∫ ξ, Mf ξ * K := integral_mono x (g.mul_const K) fun ξ =>
+        κ (by simpa only [K, P, s] using ų M N Q (t ξ a) (t ξ b) hQ) (e ξ)
+    _ = (∫ ξ, Mf ξ) * K := integral_mul_const K _
+    _ ≤ (16 + 4 * log ((X : ℝ) + 1)) * K := ν u (by dsimp [K]; positivity)
+def a5 {R : Type*} [Zero R] (a : ArithmeticFunction R)
+    (b : ℕ) : ArithmeticFunction R :=
+  ⟨fun n => if n ≤ b then a n else 0, by simp⟩
 @[simp]
-theorem truncateLE_apply {R : Type*} [Zero R]
-    (a : ArithmeticFunction R) (cutoff n : Nat) :
-    truncateLE a cutoff n = if n <= cutoff then a n else 0 := rfl
-def lambdaHead (u : Nat) : ArithmeticFunction Real :=
-  truncateLE ArithmeticFunction.vonMangoldt u
-def moebiusHead (v : Nat) : ArithmeticFunction Real :=
-  truncateLE (ArithmeticFunction.moebius : ArithmeticFunction Real) v
-def typeI1Kernel (v : Nat) : ArithmeticFunction Real :=
-  moebiusHead v * ArithmeticFunction.log
-def typeI2Kernel (u v : Nat) : ArithmeticFunction Real :=
-  lambdaHead u * moebiusHead v * ArithmeticFunction.zeta
-def typeIIKernel (u v : Nat) : ArithmeticFunction Real :=
-  (ArithmeticFunction.log - lambdaHead u * ArithmeticFunction.zeta) *
-    ((ArithmeticFunction.moebius : ArithmeticFunction Real) - moebiusHead v)
-def weightedKernelSum (kernel : ArithmeticFunction Real)
-    (y : Nat) (f : Nat -> Complex) : Complex :=
-  ∑ n ∈ Icc 1 y, (kernel n : Complex) * f n
-def mangoldtSum (y : Nat) (f : Nat -> Complex) : Complex :=
-  weightedKernelSum ArithmeticFunction.vonMangoldt y f
-def vaughanS1 (v y : Nat) (f : Nat -> Complex) : Complex :=
-  weightedKernelSum (typeI1Kernel v) y f
-def vaughanS2 (u v y : Nat) (f : Nat -> Complex) : Complex :=
-  weightedKernelSum (typeI2Kernel u v) y f
-def vaughanS3 (u v y : Nat) (f : Nat -> Complex) : Complex :=
-  weightedKernelSum (typeIIKernel u v) y f
-def vaughanS4 (u y : Nat) (f : Nat -> Complex) : Complex :=
-  weightedKernelSum (lambdaHead u) y f
-def VaughanIdentityStatement : Prop :=
-  ∀ (u v y : Nat) (f : Nat -> Complex), 0 < u -> 0 < v -> 2 <= y ->
-    mangoldtSum y f =
-      vaughanS1 v y f - vaughanS2 u v y f +
-        vaughanS3 u v y f + vaughanS4 u y f
-end BombieriVinogradov.VaughanIdentity
-end
-end
+def Đ (u : ℕ) : ArithmeticFunction ℝ :=
+  a5 Λ u
+def ň (v : ℕ) : ArithmeticFunction ℝ :=
+  a5 μ v
+def ģ (v : ℕ) : ArithmeticFunction ℝ :=
+  ň v * ArithmeticFunction.log
+def Ĥ (u v : ℕ) : ArithmeticFunction ℝ :=
+  Đ u * ň v * ζ
+def ĥ (u v : ℕ) : ArithmeticFunction ℝ :=
+  (ArithmeticFunction.log - Đ u * ζ) *
+    (μ - ň v)
+def Ċ (a : ArithmeticFunction ℝ)
+    (y : ℕ) (f : ℕ → ℂ) : ℂ :=
+  ∑ n ∈ Icc 1 y, (a n : ℂ) * f n
+def ř (y : ℕ) (f : ℕ → ℂ) : ℂ :=
+  Ċ Λ y f
+def ľ (v y : ℕ) (f : ℕ → ℂ) : ℂ :=
+  Ċ (ģ v) y f
+def Ł (u v y : ℕ) (f : ℕ → ℂ) : ℂ :=
+  Ċ (Ĥ u v) y f
+def Ĭ (u v y : ℕ) (f : ℕ → ℂ) : ℂ :=
+  Ċ (ĥ u v) y f
+def Ź (u y : ℕ) (f : ℕ → ℂ) : ℂ :=
+  Ċ (Đ u) y f
 
-section
-noncomputable section
-open Finset
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanIdentity
-open ArithmeticFunction
-theorem vaughanKernelIdentity (u v : Nat) :
-    ArithmeticFunction.vonMangoldt =
-      typeI1Kernel v - typeI2Kernel u v + typeIIKernel u v + lambdaHead u := by
-  have hzetaMu :
-      (ArithmeticFunction.zeta : ArithmeticFunction Real) *
-          (ArithmeticFunction.moebius : ArithmeticFunction Real) = 1 :=
+lemma ap (u v : ℕ) :
+    Λ =
+      ģ v - Ĥ u v + ĥ u v + Đ u := by
+  have a :
+      ζ *
+          μ = 1 :=
     ArithmeticFunction.coe_zeta_mul_coe_moebius
   calc
-    ArithmeticFunction.vonMangoldt =
+    Λ =
         ArithmeticFunction.log *
-          (ArithmeticFunction.moebius : ArithmeticFunction Real) :=
+          μ :=
       ArithmeticFunction.log_mul_moebius_eq_vonMangoldt.symm
-    _ = typeI1Kernel v - typeI2Kernel u v + typeIIKernel u v + lambdaHead u := by
+    _ = ģ v - Ĥ u v + ĥ u v + Đ u := by
       calc
         ArithmeticFunction.log *
-            (ArithmeticFunction.moebius : ArithmeticFunction Real) =
-          typeI1Kernel v - typeI2Kernel u v + typeIIKernel u v + lambdaHead u +
-            lambdaHead u *
-              ((ArithmeticFunction.zeta : ArithmeticFunction Real) *
-                (ArithmeticFunction.moebius : ArithmeticFunction Real) - 1) := by
-            unfold typeI1Kernel typeI2Kernel typeIIKernel
+            μ =
+          ģ v - Ĥ u v + ĥ u v + Đ u +
+            Đ u *
+              (ζ *
+                μ - 1) := by
+            unfold ģ Ĥ ĥ
             ring
-        _ = _ := by rw [hzetaMu]; simp
-theorem typeI1Kernel_apply (v n : Nat) :
-    typeI1Kernel v n =
-      ∑ pair ∈ Nat.divisorsAntidiagonal n,
-        (if pair.1 <= v then
-          ((ArithmeticFunction.moebius : ArithmeticFunction Real) pair.1)
-        else 0) * Real.log pair.2 := by
-  unfold typeI1Kernel
-  rw [ArithmeticFunction.mul_apply]
-  apply Finset.sum_congr rfl
-  intro pair hpair
-  simp [moebiusHead, truncateLE, ArithmeticFunction.log_apply]
-theorem typeI2Kernel_apply (u v n : Nat) :
-    typeI2Kernel u v n =
-      ∑ pair ∈ Nat.divisorsAntidiagonal n,
-        (∑ factors ∈ Nat.divisorsAntidiagonal pair.1,
-          (if factors.1 <= u then ArithmeticFunction.vonMangoldt factors.1 else 0) *
-            (if factors.2 <= v then
-              ((ArithmeticFunction.moebius : ArithmeticFunction Real) factors.2)
+        _ = _ := by rw [a]; simp
+lemma b3 (v n : ℕ) :
+    ģ v n =
+      ∑ pr ∈ β n,
+        (if pr.1 ≤ v then
+          (μ pr.1)
+        else 0) * log pr.2 := by
+  unfold ģ
+  rw [θ]
+  apply Θ rfl
+  intro pr a
+  simp [ň, a5, ArithmeticFunction.log_apply]
+lemma b4 (u v n : ℕ) :
+    Ĥ u v n =
+      ∑ pr ∈ β n,
+        (∑ fc ∈ β pr.1,
+          (if fc.1 ≤ u then Λ fc.1 else 0) *
+            (if fc.2 ≤ v then
+              (μ fc.2)
             else 0)) *
-          ((ArithmeticFunction.zeta : ArithmeticFunction Real) pair.2) := by
-  unfold typeI2Kernel
-  rw [ArithmeticFunction.mul_apply]
-  apply Finset.sum_congr rfl
-  intro pair hpair
-  apply congrArg (fun value : Real =>
-    value * ((ArithmeticFunction.zeta : ArithmeticFunction Real) pair.2))
-  rw [ArithmeticFunction.mul_apply]
-  apply Finset.sum_congr rfl
-  intro factors hfactors
-  simp [lambdaHead, moebiusHead, truncateLE]
-theorem log_sub_lambdaHead_mul_zeta (u : Nat) :
-    ArithmeticFunction.log - lambdaHead u * ArithmeticFunction.zeta =
-      (ArithmeticFunction.vonMangoldt - lambdaHead u) * ArithmeticFunction.zeta := by
-  rw [← ArithmeticFunction.vonMangoldt_mul_zeta]
+          (ζ pr.2) := by
+  unfold Ĥ
+  rw [θ]
+  apply Θ rfl
+  intro pr b
+  apply congrArg (fun value : ℝ =>
+    value * (ζ pr.2))
+  rw [θ]
+  apply Θ rfl
+  intro fc a
+  simp [Đ, ň, a5]
+lemma ź (u : ℕ) :
+    ArithmeticFunction.log - Đ u * ζ =
+      (Λ - Đ u) * ζ := by
+  rw [← Ù]
   ring
-theorem typeIIKernel_apply (u v n : Nat) :
-    typeIIKernel u v n =
-      ∑ pair ∈ Nat.divisorsAntidiagonal n,
-        (∑ factors ∈ Nat.divisorsAntidiagonal pair.1,
-          (if factors.1 <= u then 0 else ArithmeticFunction.vonMangoldt factors.1) *
-            ((ArithmeticFunction.zeta : ArithmeticFunction Real) factors.2)) *
-          (if pair.2 <= v then 0 else
-            ((ArithmeticFunction.moebius : ArithmeticFunction Real) pair.2)) := by
-  rw [typeIIKernel, log_sub_lambdaHead_mul_zeta]
-  rw [ArithmeticFunction.mul_apply]
-  apply Finset.sum_congr rfl
-  intro pair hpair
-  have hleft :
-      ((ArithmeticFunction.vonMangoldt - lambdaHead u) *
-          ArithmeticFunction.zeta) pair.1 =
-        ∑ factors ∈ Nat.divisorsAntidiagonal pair.1,
-          (if factors.1 <= u then 0 else ArithmeticFunction.vonMangoldt factors.1) *
-            ((ArithmeticFunction.zeta : ArithmeticFunction Real) factors.2) := by
-    rw [ArithmeticFunction.mul_apply]
-    apply Finset.sum_congr rfl
-    intro factors hfactors
-    have htail :
-        (ArithmeticFunction.vonMangoldt - lambdaHead u) factors.1 =
-          if factors.1 <= u then 0 else ArithmeticFunction.vonMangoldt factors.1 := by
-      change ArithmeticFunction.vonMangoldt factors.1 -
-        (if factors.1 <= u then ArithmeticFunction.vonMangoldt factors.1 else 0) = _
-      by_cases hle : factors.1 <= u <;> simp [hle]
-    rw [htail]
-  have hright :
-      ((ArithmeticFunction.moebius : ArithmeticFunction Real) - moebiusHead v) pair.2 =
-        if pair.2 <= v then 0 else
-          ((ArithmeticFunction.moebius : ArithmeticFunction Real) pair.2) := by
-    change ((ArithmeticFunction.moebius : ArithmeticFunction Real) pair.2) -
-      (if pair.2 <= v then
-        ((ArithmeticFunction.moebius : ArithmeticFunction Real) pair.2) else 0) = _
-    by_cases hle : pair.2 <= v <;> simp [hle]
-  rw [hleft, hright]
-end BombieriVinogradov.VaughanIdentity
-end
-end
+lemma b5 (u v n : ℕ) :
+    ĥ u v n =
+      ∑ pr ∈ β n,
+        (∑ fc ∈ β pr.1,
+          (if fc.1 ≤ u then 0 else Λ fc.1) *
+            (ζ fc.2)) *
+          (if pr.2 ≤ v then 0 else
+            (μ pr.2)) := by
+  rw [ĥ, ź]
+  rw [θ]
+  apply Θ rfl
+  intro pr f
+  have c :
+      ((Λ - Đ u) *
+          ζ) pr.1 =
+        ∑ fc ∈ β pr.1,
+          (if fc.1 ≤ u then 0 else Λ fc.1) *
+            (ζ fc.2) := by
+    rw [θ]
+    apply Θ rfl
+    intro fc e
+    have d :
+        (Λ - Đ u) fc.1 =
+          if fc.1 ≤ u then 0 else Λ fc.1 := by
+      change Λ fc.1 -
+        (if fc.1 ≤ u then Λ fc.1 else 0) = _
+      by_cases a : fc.1 ≤ u <;> simp [a]
+    rw [d]
+  have b :
+      (μ - ň v) pr.2 =
+        if pr.2 ≤ v then 0 else
+          (μ pr.2) := by
+    change (μ pr.2) -
+      (if pr.2 ≤ v then
+        (μ pr.2) else 0) = _
+    by_cases a : pr.2 ≤ v <;> simp [a]
+  rw [c, b]
 
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-open BombieriVinogradov.VaughanIdentity
-def typeIILeftKernelCoefficient (u m : Nat) : Real :=
-  ∑ factors ∈ Nat.divisorsAntidiagonal m,
-    (if factors.1 <= u then 0 else ArithmeticFunction.vonMangoldt factors.1) *
-      ((ArithmeticFunction.zeta : ArithmeticFunction Real) factors.2)
-def typeIIBlockLeftCoefficient (u M m : Nat) : Complex :=
-  if M < m ∧ m <= 2 * M then (typeIILeftKernelCoefficient u m : Complex) else 0
-def typeIIRightCoefficient (v n : Nat) : Complex :=
-  if n <= v then 0 else
-    (((ArithmeticFunction.moebius : ArithmeticFunction Real) n : Real) : Complex)
-theorem typeIILeftKernelCoefficient_nonneg (u m : Nat) :
-    0 <= typeIILeftKernelCoefficient u m := by
-  unfold typeIILeftKernelCoefficient
-  apply Finset.sum_nonneg
-  intro factors hfactors
-  have hright : Ne factors.2 0 :=
-    Nat.right_ne_zero_of_mem_divisorsAntidiagonal hfactors
-  by_cases hcutoff : factors.1 <= u
-  · simp [hcutoff]
-  · simp [hcutoff, ArithmeticFunction.zeta_apply_ne hright,
-      ArithmeticFunction.vonMangoldt_nonneg]
-theorem typeIILeftKernelCoefficient_le_log (u m : Nat) :
-    typeIILeftKernelCoefficient u m <= Real.log (m : Real) := by
-  calc
-    typeIILeftKernelCoefficient u m <=
-        ∑ factors ∈ Nat.divisorsAntidiagonal m,
-          ArithmeticFunction.vonMangoldt factors.1 *
-            ((ArithmeticFunction.zeta : ArithmeticFunction Real) factors.2) := by
-      unfold typeIILeftKernelCoefficient
-      apply Finset.sum_le_sum
-      intro factors hfactors
-      have hright : Ne factors.2 0 :=
-        Nat.right_ne_zero_of_mem_divisorsAntidiagonal hfactors
-      by_cases hcutoff : factors.1 <= u
-      · simp [hcutoff, ArithmeticFunction.zeta_apply_ne hright,
-          ArithmeticFunction.vonMangoldt_nonneg]
-      · simp [hcutoff]
-    _ = (ArithmeticFunction.vonMangoldt *
-        (ArithmeticFunction.zeta : ArithmeticFunction Real)) m := by
-      rw [ArithmeticFunction.mul_apply]
-    _ = Real.log (m : Real) := by
-      rw [ArithmeticFunction.vonMangoldt_mul_zeta]
-      rfl
-theorem typeIIKernel_apply_coefficients (u v n : Nat) :
-    typeIIKernel u v n =
-      ∑ pair ∈ Nat.divisorsAntidiagonal n,
-        typeIILeftKernelCoefficient u pair.1 *
-          (if pair.2 <= v then 0 else
-            ((ArithmeticFunction.moebius : ArithmeticFunction Real) pair.2)) := by
-  rw [typeIIKernel_apply]
-  rfl
-def typeIICharacterSum (u v Y q : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  ∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m),
-    (typeIILeftKernelCoefficient u m : Complex) * typeIIRightCoefficient v n *
-      chi ((m * n : Nat) : ZMod q)
-theorem vaughanS3_eq_typeIICharacterSum (u v Y q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    vaughanS3 u v Y (fun n => chi (n : ZMod q)) =
-      typeIICharacterSum u v Y q chi := by
-  unfold vaughanS3 weightedKernelSum
-  simp_rw [typeIIKernel_apply_coefficients]
-  push_cast
-  simp_rw [Finset.sum_mul]
-  have hreindex :
-      (∑ k ∈ Icc 1 Y, ∑ pair ∈ Nat.divisorsAntidiagonal k,
-        (typeIILeftKernelCoefficient u pair.1 : Complex) *
-          (((if pair.2 <= v then 0 else
-            ((ArithmeticFunction.moebius : ArithmeticFunction Real) pair.2)) : Real) : Complex) *
-              chi (k : ZMod q)) =
-        ∑ k ∈ Icc 1 Y, ∑ pair ∈ Nat.divisorsAntidiagonal k,
-          (typeIILeftKernelCoefficient u pair.1 : Complex) *
-            (((if pair.2 <= v then 0 else
-              ((ArithmeticFunction.moebius : ArithmeticFunction Real) pair.2)) : Real) : Complex) *
-                chi ((pair.1 * pair.2 : Nat) : ZMod q) := by
-    apply Finset.sum_congr rfl
-    intro k hk
-    apply Finset.sum_congr rfl
-    intro pair hpair
-    rw [(Nat.mem_divisorsAntidiagonal.mp hpair).1]
-  rw [hreindex]
-  have hhyper := sum_divisorsAntidiagonal_Icc_eq_hyperbola
-    (fun m n =>
-      (typeIILeftKernelCoefficient u m : Complex) *
-        (((if n <= v then 0 else
-          ((ArithmeticFunction.moebius : ArithmeticFunction Real) n)) : Real) : Complex) *
-            chi ((m * n : Nat) : ZMod q)) Y
-  rw [hhyper]
-  unfold typeIICharacterSum typeIIRightCoefficient
-  apply Finset.sum_congr rfl
-  intro m hm
-  apply Finset.sum_congr rfl
-  intro n hn
-  by_cases hcutoff : n <= v <;> simp [hcutoff]
-theorem norm_typeIIBlockLeftCoefficient_le (u M m : Nat) :
-    ‖typeIIBlockLeftCoefficient u M m‖ <= Real.log ((2 * M : Nat) : Real) := by
-  by_cases hsupport : M < m ∧ m <= 2 * M
-  · rw [typeIIBlockLeftCoefficient, if_pos hsupport]
-    have hnonneg := typeIILeftKernelCoefficient_nonneg u m
-    have hlog := typeIILeftKernelCoefficient_le_log u m
-    have hlogMono : Real.log (m : Real) <= Real.log ((2 * M : Nat) : Real) := by
-      apply Real.log_le_log
-      · exact_mod_cast (show 0 < m by omega)
-      · exact_mod_cast hsupport.2
-    simpa [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hnonneg] using hlog.trans hlogMono
-  · rw [typeIIBlockLeftCoefficient, if_neg hsupport, norm_zero]
-    simpa using Real.log_natCast_nonneg (2 * M)
-theorem typeIIBlockLeftCoefficient_mass_le (u M : Nat) :
-    coefficientMass (typeIIBlockLeftCoefficient u M) (2 * M) <=
-      (2 * M : Nat) * Real.log ((2 * M : Nat) : Real) ^ 2 := by
-  unfold coefficientMass
-  have hlog : 0 <= Real.log ((2 * M : Nat) : Real) :=
-    Real.log_natCast_nonneg (2 * M)
-  calc
-    ∑ m ∈ Icc 1 (2 * M), ‖typeIIBlockLeftCoefficient u M m‖ ^ 2 <=
-        ∑ m ∈ Icc 1 (2 * M),
-          Real.log ((2 * M : Nat) : Real) ^ 2 := by
-      apply Finset.sum_le_sum
+lemma b6 {X u M N Q A B : ℝ} (hX : 0 ≤ X) (hu : 0 < u) (hM : 0 ≤ M) (hN : 0 ≤ N)
+    (hQ : 0 ≤ Q) (g : M * N ≤ X) (c : u ≤ 2 * M) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (e : 4 * M ^ 2 * N * Q ^ 2 ≤ 4 * A ^ 2) (h : X * Q / √u ≤ B) :
+    √(((2 * M + Q ^ 2) * (2 * M)) * ((N + Q ^ 2) * N)) ≤ 2 * X + 2 * B + 2 * A + 2 * (√X * Q ^ 2) := by
+  refine sqrt_le_iff.2 ⟨by positivity, ?_⟩
+  have j : 4 * M ^ 2 * N ^ 2 ≤ 4 * X ^ 2 := by nlinarith [τ hM hN]
+  have k : 2 * M * N ^ 2 * Q ^ 2 ≤ 4 * B ^ 2 := by
+    have b : M * N ^ 2 * u ≤ 2 * X ^ 2 := by
+      have := κ c (show 0 ≤ M * N ^ 2 by positivity)
+      nlinarith [τ hM hN]
+    have a := (le_div_iff₀ hu).2 b
+    have f : 2 * M * N ^ 2 * Q ^ 2 ≤ 4 * (X * Q / √u) ^ 2 := by
+      rw [div_pow, mul_pow, à hu.le]
+      calc 2 * M * N ^ 2 * Q ^ 2 = 2 * (M * N ^ 2) * Q ^ 2 := by ring
+        _ ≤ 2 * (2 * X ^ 2 / u) * Q ^ 2 := ν (κ a (by norm_num)) (Ρ _)
+        _ = 4 * (X ^ 2 * Q ^ 2 / u) := by ring
+    nlinarith [show 0 ≤ X * Q / √u by positivity]
+  have i : 2 * M * N * Q ^ 4 ≤ 4 * (√X * Q ^ 2) ^ 2 := by
+    rw [mul_pow, à hX]; nlinarith [å hQ 4]
+  have d : ((2 * M + Q ^ 2) * (2 * M)) * ((N + Q ^ 2) * N) =
+      4 * M ^ 2 * N ^ 2 + 4 * M ^ 2 * N * Q ^ 2 + 2 * M * N ^ 2 * Q ^ 2 + 2 * M * N * Q ^ 4 := by ring
+  rw [d]; nlinarith [show 0 ≤ √X * Q ^ 2 by positivity]
+
+lemma ţ (a b : ℕ → ℂ) (X Q : ℕ) (hX : 2 ≤ X) (hQ : 1 ≤ Q)
+    (P : ℕ → Prop) [DecidablePred P] (ú : a 1 = 0)
+    (ha : ∀ m, 1 ≤ m → ‖a m‖ ≤ log m) (hb : ∀ n, 1 ≤ n → n ≤ X → ‖b n‖ ≤ 1)
+    (ì : ∀ k ≤ Nat.log 2 X, ¬ P k →
+      ∀ m, 2 ^ k < m → m ≤ 2 * 2 ^ k → ∀ n, 1 ≤ n → n ≤ X / 2 ^ k → a m * b n = 0)
+    (C : ℝ) (hC : 0 ≤ C)
+    (z : ∀ k ≤ Nat.log 2 X, P k →
+      √((((2 * (2 ^ k : ℕ) : ℝ) + (Q : ℝ) ^ 2) * (2 * (2 ^ k : ℕ) : ℝ)) *
+        ((((X / 2 ^ k : ℕ) : ℝ) + (Q : ℝ) ^ 2) * ((X / 2 ^ k : ℕ) : ℝ))) ≤ C) :
+    ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q,
+      (range (X + 1)).sup' (by simp) (fun Y =>
+        ‖∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m), a m * b n * χ ((m * n : ℕ) : Z q)‖) ≤
+      11520 * log X ^ 3 * C := by
+  let K := (range (Nat.log 2 X + 1)).filter P
+  let c (k m : ℕ) : ℂ := if 2 ^ k < m ∧ m ≤ 2 * 2 ^ k then a m else 0
+  have v : ∀ Y ≤ X, ∀ q (χ : D q),
+      ∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m), a m * b n * χ ((m * n : ℕ) : Z q) =
+        ∑ k ∈ K, ð (c k) b (2 * 2 ^ k) (X / 2 ^ k) Y q χ := by
+    intro Y hYX q χ
+    have ô : ∀ m ∈ Icc 1 Y, a m = ∑ k ∈ range (Nat.log 2 X + 1), c k m := by
       intro m hm
-      nlinarith [norm_nonneg (typeIIBlockLeftCoefficient u M m),
-        norm_typeIIBlockLeftCoefficient_le u M m]
-    _ = (2 * M : Nat) * Real.log ((2 * M : Nat) : Real) ^ 2 := by simp
-theorem norm_typeIIRightCoefficient_le_one (v n : Nat) :
-    ‖typeIIRightCoefficient v n‖ <= 1 := by
-  by_cases hcutoff : n <= v
-  · simp [typeIIRightCoefficient, hcutoff]
-  · rw [typeIIRightCoefficient, if_neg hcutoff]
-    rcases ArithmeticFunction.moebius_eq_or n with hzero | hone | hneg
-    · simp [hzero]
-    · simp [hone]
-    · simp [hneg]
-theorem typeIIRightCoefficient_mass_le (v N : Nat) :
-    coefficientMass (typeIIRightCoefficient v) N <= (N : Real) := by
-  unfold coefficientMass
-  calc
-    ∑ n ∈ Icc 1 N, ‖typeIIRightCoefficient v n‖ ^ 2 <=
-        ∑ n ∈ Icc 1 N, (1 : Real) := by
-      apply Finset.sum_le_sum
-      intro n hn
-      nlinarith [norm_nonneg (typeIIRightCoefficient v n),
-        norm_typeIIRightCoefficient_le_one v n]
-    _ = (N : Real) := by simp
-def typeIIBlockMean (u v M N X Q : Nat) : Real :=
-  ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q,
-      maximalBilinearNorm
-        (typeIIBlockLeftCoefficient u M) (typeIIRightCoefficient v)
-        (2 * M) N X chi
-theorem typeIIBlockMean_le (u v M N X Q : Nat)
-    (hX : 2 <= X) (hQ : 1 <= Q) :
-    typeIIBlockMean u v M N X Q <=
-      (16 + 4 * Real.log ((X : Real) + 1)) *
-        (Real.sqrt (36 * (((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-            (((2 * M : Nat) : Real) * Real.log ((2 * M : Nat) : Real) ^ 2)) *
-          Real.sqrt (36 * ((N : Real) + (Q : Real) ^ 2) * (N : Real))) := by
-  have hraw := weightedMaximalBilinear_le_cutoffFactor
-    X (2 * M) N Q
-      (typeIIBlockLeftCoefficient u M) (typeIIRightCoefficient v) hX hQ
-  rw [positiveCoefficientMass_eq_coefficientMass,
-    positiveCoefficientMass_eq_coefficientMass] at hraw
-  unfold typeIIBlockMean
-  apply hraw.trans
-  have hleft := typeIIBlockLeftCoefficient_mass_le u M
-  have hright := typeIIRightCoefficient_mass_le v N
-  have hleftFactor : 0 <=
-      36 * (((2 * M : Nat) : Real) + (Q : Real) ^ 2) := by positivity
-  have hrightFactor : 0 <= 36 * ((N : Real) + (Q : Real) ^ 2) := by positivity
-  have hcutoff : 0 <= 16 + 4 * Real.log ((X : Real) + 1) := by
-    have : 0 <= Real.log ((X : Real) + 1) := by
-      apply Real.log_nonneg
-      have hnat : 1 <= X + 1 := by omega
-      exact_mod_cast hnat
-    positivity
-  have hsqrtLeft :
-      Real.sqrt (36 * (((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-          coefficientMass (typeIIBlockLeftCoefficient u M) (2 * M)) <=
-        Real.sqrt (36 * (((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-          (((2 * M : Nat) : Real) * Real.log ((2 * M : Nat) : Real) ^ 2)) := by
-    apply Real.sqrt_le_sqrt
-    exact mul_le_mul_of_nonneg_left hleft hleftFactor
-  have hsqrtRight :
-      Real.sqrt (36 * ((N : Real) + (Q : Real) ^ 2) *
-          coefficientMass (typeIIRightCoefficient v) N) <=
-        Real.sqrt (36 * ((N : Real) + (Q : Real) ^ 2) * (N : Real)) := by
-    apply Real.sqrt_le_sqrt
-    exact mul_le_mul_of_nonneg_left hright hrightFactor
-  exact mul_le_mul_of_nonneg_left
-    (mul_le_mul hsqrtLeft hsqrtRight (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) hcutoff
-end BombieriVinogradov.VaughanMeanValue
-end
-end
+      have ā := (Ψ.1 hm).1; have Ă : m ≤ X := (Ψ.1 hm).2.trans hYX
+      by_cases t : m = 1
+      · subst t; rw [ú]; symm; refine Ç fun k _ => ?_
+        have : 1 ≤ 2 ^ k := Nat.one_le_pow k 2 (by omega); simp [c]
+      · set r := Nat.log 2 (m - 1)
+        have g : 2 ^ r < m := by have := Ü 2 (show m - 1 ≠ 0 by omega); dsimp [r]; omega
+        have ù : m ≤ 2 * 2 ^ r := by have := Nat.lt_pow_succ_log_self (by omega : 1 < 2) (m - 1); rw [pow_succ'] at this; dsimp [r]; omega
+        rw [sum_eq_single r]
+        · simp [c, g, ù]
+        · intro k _ hk; simp only [c, ite_eq_right_iff]; intro ⟨t', ò'⟩; exfalso; apply hk
+          exact (Nat.log_eq_iff (Or.inr ⟨by omega, by omega⟩) |>.2 ⟨by omega, by rw [pow_succ']; omega⟩).symm
+        · intro h; exact absurd (υ.2 (Nat.lt_succ_of_le (Nat.log_mono_right (by omega)))) h
+    have t : ∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m), a m * b n * χ ((m * n : ℕ) : Z q) =
+        ∑ k ∈ range (Nat.log 2 X + 1),
+          ∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m), c k m * b n * χ ((m * n : ℕ) : Z q) := by
+      calc _ = ∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m), (∑ k ∈ range (Nat.log 2 X + 1), c k m) * b n * χ ((m * n : ℕ) : Z q) :=
+            Θ rfl fun m hm => Θ rfl fun n _ => by rw [← ô m hm]
+        _ = ∑ m ∈ Icc 1 Y, ∑ k ∈ range (Nat.log 2 X + 1), ∑ n ∈ Icc 1 (Y / m), c k m * b n * χ ((m * n : ℕ) : Z q) :=
+            Θ rfl fun m _ => by simp_rw [Å]; exact â
+        _ = _ := â
+    rw [t]
+    have ò : ∀ k ∈ range (Nat.log 2 X + 1),
+        ∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m), c k m * b n * χ ((m * n : ℕ) : Z q) =
+          ð (c k) b (2 * 2 ^ k) (X / 2 ^ k) Y q χ := by
+      intro k _; unfold ð
+      rw [sum_sigma', sum_sigma']
+      refine sum_bij_ne_zero (fun x _ _ => x) ?_ (fun _ _ _ _ _ _ h => h) ?_ ?_
+      · rintro ⟨m, n⟩ hx hne; simp only [mem_sigma, Ψ] at hx ⊢
+        have g : 2 ^ k < m ∧ m ≤ 2 * 2 ^ k := by by_contra hc; simp [c, hc] at hne
+        have d : m * n ≤ Y := by simpa [Ð] using (À (by omega : 0 < m)).1 hx.2.2
+        have ó : n ≤ X / 2 ^ k := (À (by positivity)).2 (by
+          calc n * 2 ^ k ≤ n * m := Nat.mul_le_mul_left n g.1.le
+            _ = m * n := Ð n m
+            _ ≤ X := d.trans hYX)
+        exact ⟨⟨hx.1.1, g.2⟩, ⟨hx.2.1, ó⟩⟩
+      · rintro ⟨m, n⟩ hy hne; simp only [mem_sigma, Ψ] at hy
+        have d : m * n ≤ Y := by by_contra hc; simp [hc] at hne
+        refine ⟨⟨m, n⟩, mem_sigma.2 ⟨Ψ.2 ⟨hy.1.1, (Ö m (by omega : 0 < n)).trans d⟩,
+          Ψ.2 ⟨hy.2.1, (À (by omega : 0 < m)).2 (by simpa [Ð] using d)⟩⟩,
+          by simpa [d] using hne, rfl⟩
+      · rintro ⟨m, n⟩ hx _; simp only [mem_sigma, Ψ] at hx
+        have d : m * n ≤ Y := by simpa [Ð] using (À (by omega : 0 < m)).1 hx.2.2
+        simp [d]
+    rw [Θ rfl ò]; symm
+    refine sum_subset (filter_subset _ _) fun k hk ï => ?_
+    unfold ð
+    refine Ç fun m _ => Ç fun n hn => ?_
+    by_cases e : 2 ^ k < m ∧ m ≤ 2 * 2 ^ k
+    · simp [c, e, ì k (Nat.lt_succ_iff.1 (υ.1 hk)) (fun hp => ï (Ω.2 ⟨hk, hp⟩)) m e.1 e.2 n (Ψ.1 hn).1 (Ψ.1 hn).2]
+    · simp [c, e]
+  have i : ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q,
+      (range (X + 1)).sup' (by simp) (fun Y =>
+        ‖∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m), a m * b n * χ ((m * n : ℕ) : Z q)‖) ≤
+      ∑ k ∈ K, ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q,
+        Ė (c k) b (2 * 2 ^ k) (X / 2 ^ k) X χ := by
+    calc _ ≤ ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q,
+            ∑ k ∈ K, Ė (c k) b (2 * 2 ^ k) (X / 2 ^ k) X χ :=
+          Ξ fun q _ => κ (Ξ fun χ _ =>
+            sup'_le _ _ fun Y hY => by
+              rw [v Y (Õ (υ.1 hY)) q χ]
+              exact (ς _ _).trans (Ξ fun k _ =>
+                ã (f := fun y => ‖ð (c k) b (2 * 2 ^ k) (X / 2 ^ k) y q χ‖) hY)) (by positivity)
+      _ = _ := by simp_rw [â (s := ë _), Ä]; exact â
+  have ö : 0 ≤ log X := ω X
+  have p : ∀ k ∈ K, ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q,
+      Ė (c k) b (2 * 2 ^ k) (X / 2 ^ k) X χ ≤ 2880 * log X ^ 2 * C := by
+    intro k hk
+    have o : k ≤ Nat.log 2 X := Nat.lt_succ_iff.1 (υ.1 (Ω.1 hk).1)
+    let M : ℕ := 2 * 2 ^ k; let N : ℕ := X / 2 ^ k
+    have j := ğ X M N Q (c k) b hX hQ
+    rw [û, û] at j
+    have õ : ą (c k) M ≤ (M : ℝ) * log M ^ 2 := by
+      calc ∑ m ∈ Icc 1 M, ‖c k m‖ ^ 2 ≤ ∑ _m ∈ Icc 1 M, log M ^ 2 := Ξ fun m hm => by
+            have ø : ‖c k m‖ ≤ log M := by
+              by_cases î : 2 ^ k < m ∧ m ≤ M
+              · dsimp [c]; rw [if_pos î]
+                exact (ha m (Ψ.1 hm).1).trans (Γ (by exact_mod_cast (Ψ.1 hm).1) (by exact_mod_cast î.2))
+              · rw [show c k m = 0 by simp [c, M, î], norm_zero]; exact ω _
+            exact Α (Ο _) ø 2
+        _ = _ := by simp
+    have ñ : ą b N ≤ N := by
+      calc ∑ n ∈ Icc 1 N, ‖b n‖ ^ 2 ≤ ∑ _n ∈ Icc 1 N, (1 : ℝ) := Ξ fun n hn => by
+            have := hb n (Ψ.1 hn).1 ((Ψ.1 hn).2.trans (Nat.div_le_self X _))
+            nlinarith [Ο (b n)]
+        _ = _ := by simp
+    have ý : 16 + 4 * log ((X : ℝ) + 1) ≤ 40 * log X := by
+      simpa using Ÿ X 1 1 hX (by norm_num) (by norm_num)
+    have ü : log M ≤ 2 * log X := by
+      have í : 2 ^ k ≤ X := (Nat.pow_le_pow_right (by omega) o).trans (Ü 2 (by omega))
+      dsimp [M]; rw [Ó, Nat.cast_ofNat, Þ (by norm_num) (by positivity)]
+      linarith [Γ (by norm_num) (show (2 : ℝ) ≤ X by exact_mod_cast hX),
+        Γ (by positivity) (show ((2 ^ k : ℕ) : ℝ) ≤ X by exact_mod_cast í)]
+    have u : √(36 * ((M : ℝ) + (Q : ℝ) ^ 2) * ą (c k) M) *
+        √(36 * ((N : ℝ) + (Q : ℝ) ^ 2) * ą b N) ≤ 36 * log M * C := by
+      calc _ ≤ √(36 * ((M : ℝ) + (Q : ℝ) ^ 2) * ((M : ℝ) * log M ^ 2)) *
+              √(36 * ((N : ℝ) + (Q : ℝ) ^ 2) * N) :=
+            σ (Υ (κ õ (by positivity)))
+              (Υ (κ ñ (by positivity))) (Τ _) (Τ _)
+        _ = 36 * log M * √((((M : ℝ) + (Q : ℝ) ^ 2) * M) * (((N : ℝ) + (Q : ℝ) ^ 2) * N)) := by
+            rw [← sqrt_mul (by positivity),
+              show 36 * ((M : ℝ) + (Q : ℝ) ^ 2) * ((M : ℝ) * log M ^ 2) * (36 * ((N : ℝ) + (Q : ℝ) ^ 2) * N) =
+                (36 * log M) ^ 2 * ((((M : ℝ) + (Q : ℝ) ^ 2) * M) * (((N : ℝ) + (Q : ℝ) ^ 2) * N)) by ring,
+              sqrt_mul (Ρ _), sqrt_sq (by have := ω M; positivity)]
+        _ ≤ 36 * log M * C := by
+            refine κ ?_ (by have := ω M; positivity)
+            simpa [M, N, Ó, Nat.cast_ofNat] using z k o (Ω.1 hk).2
+    calc _ ≤ (16 + 4 * log ((X : ℝ) + 1)) * (36 * log M * C) :=
+          j.trans (κ u (by have := Ý (show (1 : ℝ) ≤ X + 1 by linarith [show (2 : ℝ) ≤ X by exact_mod_cast hX]); positivity))
+      _ ≤ (40 * log X) * (36 * (2 * log X) * C) := by gcongr
+      _ = 2880 * log X ^ 2 * C := by ring
+  have w : (K.card : ℝ) ≤ 4 * log X := by
+    have þ : (Nat.log 2 X : ℝ) * log 2 ≤ log X := by
+      simpa [log_pow] using Γ (by positivity) (show ((2 : ℝ) ^ Nat.log 2 X) ≤ X by exact_mod_cast Ü 2 (by omega))
+    have ÿ : (1 / 2 : ℝ) ≤ log 2 := by have := le_log_one_add_of_nonneg (x := (1 : ℝ)) (by norm_num); norm_num at this; linarith
+    have Ā : (K.card : ℝ) ≤ Nat.log 2 X + 1 := by exact_mod_cast (card_filter_le _ _).trans (by simp)
+    nlinarith [Γ (by norm_num) (show (2 : ℝ) ≤ X by exact_mod_cast hX)]
+  calc _ ≤ ∑ _k ∈ K, (2880 * log X ^ 2 * C) := i.trans (Ξ p)
+    _ = (K.card : ℝ) * (2880 * log X ^ 2 * C) := by simp
+    _ ≤ (4 * log X) * (2880 * log X ^ 2 * C) := ν w (by positivity)
+    _ = 11520 * log X ^ 3 * C := by ring
 
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-open BombieriVinogradov.VaughanIdentity
-def dyadicExponentSet (X : Nat) : Finset Nat :=
-  range (Nat.log 2 X + 1)
-theorem dyadicExponent_mem_for {m X : Nat} (hm : 2 <= m) (hmX : m <= X) :
-    let k := Nat.log 2 (m - 1)
-    k ∈ dyadicExponentSet X ∧ 2 ^ k < m ∧ m <= 2 * 2 ^ k := by
-  let k := Nat.log 2 (m - 1)
-  have hmSub : Ne (m - 1) 0 := by omega
-  have hpowLower : 2 ^ k <= m - 1 := by
-    exact Nat.pow_log_le_self 2 hmSub
-  have hpowUpper : m - 1 < 2 ^ (k + 1) := by
-    simpa [k] using Nat.lt_pow_succ_log_self Nat.one_lt_two (m - 1)
-  have hlogMono : k <= Nat.log 2 X := by
-    apply Nat.log_mono_right
-    omega
-  have hsubLt : m - 1 < m := Nat.sub_lt (by omega) (by omega)
-  refine ⟨Finset.mem_range.mpr (Nat.lt_succ_iff.mpr hlogMono), ?_, ?_⟩
-  · exact hpowLower.trans_lt hsubLt
-  · have hmEq : m - 1 + 1 = m := Nat.sub_add_cancel (by omega)
-    have hmle : m <= 2 ^ (k + 1) := by
-      rw [← hmEq]
-      exact Nat.succ_le_iff.mpr hpowUpper
-    simpa [pow_succ, mul_comm] using hmle
-theorem dyadicExponent_unique {k m : Nat}
-    (hblock : 2 ^ k < m ∧ m <= 2 * 2 ^ k) :
-    Nat.log 2 (m - 1) = k := by
-  apply Nat.log_eq_of_pow_le_of_lt_pow
-  · omega
-  · have hsubLt : m - 1 < m := Nat.sub_lt (by omega) (by omega)
-    simpa [pow_succ, mul_comm] using hsubLt.trans_le hblock.2
-theorem typeIILeftKernelCoefficient_eq_zero_of_le {u m : Nat} (hmu : m <= u) :
-    typeIILeftKernelCoefficient u m = 0 := by
-  unfold typeIILeftKernelCoefficient
-  apply Finset.sum_eq_zero
-  intro factors hfactors
-  have hright : 0 < factors.2 := Nat.pos_of_ne_zero
-    (Nat.right_ne_zero_of_mem_divisorsAntidiagonal hfactors)
-  have hproduct := (Nat.mem_divisorsAntidiagonal.mp hfactors).1
-  have hleft : factors.1 <= m := by
-    calc
-      factors.1 <= factors.1 * factors.2 :=
-        Nat.le_mul_of_pos_right factors.1 hright
-      _ = m := hproduct
-  simp [hleft.trans hmu]
-theorem sum_typeIIBlockLeftCoefficient_eq (u X m : Nat)
-    (hu : 1 <= u) (hmX : m <= X) :
-    ∑ k ∈ dyadicExponentSet X, typeIIBlockLeftCoefficient u (2 ^ k) m =
-      (typeIILeftKernelCoefficient u m : Complex) := by
-  by_cases hmu : m <= u
-  · have hzero := typeIILeftKernelCoefficient_eq_zero_of_le hmu
-    simp [typeIIBlockLeftCoefficient, hzero]
-  · have hm : 2 <= m := by omega
-    let k₀ := Nat.log 2 (m - 1)
-    have hk₀Data := dyadicExponent_mem_for hm hmX
-    change k₀ ∈ dyadicExponentSet X ∧ 2 ^ k₀ < m ∧ m <= 2 * 2 ^ k₀ at hk₀Data
-    rw [Finset.sum_eq_single k₀]
-    · rw [typeIIBlockLeftCoefficient, if_pos hk₀Data.2]
-    · intro k hk hne
-      rw [typeIIBlockLeftCoefficient, if_neg]
-      intro hblock
-      apply hne
-      exact (dyadicExponent_unique hblock).symm
-    · intro hknot
-      exact (hknot hk₀Data.1).elim
-theorem Icc_one_div_eq_filter (Y m : Nat) (hm : 1 <= m) :
-    Icc 1 (Y / m) = (Icc 1 Y).filter fun n => m * n <= Y := by
-  ext n
-  simp only [Finset.mem_Icc, Finset.mem_filter]
-  constructor
-  · intro hn
-    have hproduct : m * n <= Y := by
-      have := (Nat.le_div_iff_mul_le (by omega : 0 < m)).mp hn.2
-      simpa [Nat.mul_comm] using this
-    exact ⟨⟨hn.1, (Nat.le_mul_of_pos_left n (by omega)).trans hproduct⟩, hproduct⟩
-  · intro hn
-    refine ⟨hn.1.1, ?_⟩
-    apply (Nat.le_div_iff_mul_le (by omega : 0 < m)).mpr
-    simpa [Nat.mul_comm] using hn.2
-theorem typeIICharacterSum_eq_restricted (u v Y q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    typeIICharacterSum u v Y q chi =
-      restrictedBilinearCharacterSum
-        (fun m => (typeIILeftKernelCoefficient u m : Complex))
-        (typeIIRightCoefficient v) Y Y Y q chi := by
-  unfold typeIICharacterSum restrictedBilinearCharacterSum
-  apply Finset.sum_congr rfl
-  intro m hm
-  rw [Icc_one_div_eq_filter Y m (Finset.mem_Icc.mp hm).1]
-  rw [Finset.sum_filter]
-def typeIIDyadicGlobalBlockSum (u v Y q k : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  restrictedBilinearCharacterSum
-    (typeIIBlockLeftCoefficient u (2 ^ k)) (typeIIRightCoefficient v)
-    Y Y Y q chi
-theorem typeIICharacterSum_eq_sum_dyadicGlobalBlocks
-    (u v X Y q : Nat) (chi : DirichletCharacter Complex q)
-    (hu : 1 <= u) (hYX : Y <= X) :
-    typeIICharacterSum u v Y q chi =
-      ∑ k ∈ dyadicExponentSet X, typeIIDyadicGlobalBlockSum u v Y q k chi := by
-  rw [typeIICharacterSum_eq_restricted]
-  unfold typeIIDyadicGlobalBlockSum restrictedBilinearCharacterSum
-  symm
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro m hm
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro n hn
-  by_cases hproduct : m * n <= Y
-  · simp only [hproduct, if_true]
-    rw [← Finset.sum_mul]
-    rw [← Finset.sum_mul]
-    rw [sum_typeIIBlockLeftCoefficient_eq u X m hu
-      ((Finset.mem_Icc.mp hm).2.trans hYX)]
-  · simp [hproduct]
-def typeIIBlockPairSet (M A B Y : Nat) : Finset (Nat × Nat) :=
-  (Icc 1 A ×ˢ Icc 1 B).filter fun pair =>
-    M < pair.1 ∧ pair.1 <= 2 * M ∧ pair.1 * pair.2 <= Y
-def typeIIBlockPairSum (u v M A B Y q : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  ∑ pair ∈ typeIIBlockPairSet M A B Y,
-    (typeIILeftKernelCoefficient u pair.1 : Complex) * typeIIRightCoefficient v pair.2 *
-      chi ((pair.1 * pair.2 : Nat) : ZMod q)
-theorem restricted_typeIIBlock_eq_pairSum
-    (u v M A B Y q : Nat) (chi : DirichletCharacter Complex q) :
-    restrictedBilinearCharacterSum
-        (typeIIBlockLeftCoefficient u M) (typeIIRightCoefficient v)
-        A B Y q chi = typeIIBlockPairSum u v M A B Y q chi := by
-  unfold restrictedBilinearCharacterSum typeIIBlockPairSum typeIIBlockPairSet
-  rw [← Finset.sum_product']
-  rw [Finset.sum_filter]
-  apply Finset.sum_congr rfl
-  intro pair hpair
-  by_cases hsupport : M < pair.1 ∧ pair.1 <= 2 * M
-  · by_cases hproduct : pair.1 * pair.2 <= Y
-    · simp [hsupport, hproduct, typeIIBlockLeftCoefficient]
-    · simp [hsupport, hproduct]
-  · rw [typeIIBlockLeftCoefficient, if_neg hsupport]
-    have hall : ¬(M < pair.1 ∧ pair.1 <= 2 * M ∧ pair.1 * pair.2 <= Y) := by
-      intro h
-      exact hsupport ⟨h.1, h.2.1⟩
-    simp [hall]
-theorem typeIIBlockPairSet_global_eq_efficient
-    (M X Y : Nat) (hM : 1 <= M) (hYX : Y <= X) :
-    typeIIBlockPairSet M Y Y Y = typeIIBlockPairSet M (2 * M) (X / M) Y := by
-  ext pair
-  unfold typeIIBlockPairSet
-  simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-  constructor
-  · intro hpair
-    have hMn : M * pair.2 <= pair.1 * pair.2 :=
-      Nat.mul_le_mul_right pair.2 hpair.2.1.le
-    have hnDiv : pair.2 <= X / M := by
-      apply (Nat.le_div_iff_mul_le (by omega : 0 < M)).mpr
-      simpa [Nat.mul_comm] using hMn.trans (hpair.2.2.2.trans hYX)
-    exact ⟨⟨⟨hpair.1.1.1, hpair.2.2.1⟩, ⟨hpair.1.2.1, hnDiv⟩⟩,
-      hpair.2⟩
-  · intro hpair
-    have hmpos : 0 < pair.1 := by omega
-    have hnpos : 0 < pair.2 := by omega
-    have hmY : pair.1 <= Y :=
-      (Nat.le_mul_of_pos_right pair.1 hnpos).trans hpair.2.2.2
-    have hnY : pair.2 <= Y :=
-      (Nat.le_mul_of_pos_left pair.2 hmpos).trans hpair.2.2.2
-    exact ⟨⟨⟨by omega, hmY⟩, ⟨by omega, hnY⟩⟩, hpair.2⟩
-def typeIIDyadicBlockSum (u v X Y q k : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  restrictedBilinearCharacterSum
-    (typeIIBlockLeftCoefficient u (2 ^ k)) (typeIIRightCoefficient v)
-    (2 * 2 ^ k) (X / 2 ^ k) Y q chi
-theorem typeIIDyadicGlobalBlockSum_eq_blockSum
-    (u v X Y q k : Nat) (chi : DirichletCharacter Complex q)
-    (hYX : Y <= X) :
-    typeIIDyadicGlobalBlockSum u v Y q k chi =
-      typeIIDyadicBlockSum u v X Y q k chi := by
-  unfold typeIIDyadicGlobalBlockSum typeIIDyadicBlockSum
-  rw [restricted_typeIIBlock_eq_pairSum, restricted_typeIIBlock_eq_pairSum]
-  unfold typeIIBlockPairSum
-  have hpowOne : 1 <= 2 ^ k := Nat.one_le_iff_ne_zero.mpr (pow_ne_zero k (by omega))
-  rw [typeIIBlockPairSet_global_eq_efficient (2 ^ k) X Y hpowOne hYX]
-theorem vaughanS3_eq_sum_dyadicBlocks
-    (u v X Y q : Nat) (chi : DirichletCharacter Complex q)
-    (hu : 1 <= u) (hYX : Y <= X) :
-    vaughanS3 u v Y (fun n => chi (n : ZMod q)) =
-      ∑ k ∈ dyadicExponentSet X, typeIIDyadicBlockSum u v X Y q k chi := by
-  rw [vaughanS3_eq_typeIICharacterSum]
-  rw [typeIICharacterSum_eq_sum_dyadicGlobalBlocks u v X Y q chi hu hYX]
-  apply Finset.sum_congr rfl
-  intro k hk
-  exact typeIIDyadicGlobalBlockSum_eq_blockSum u v X Y q k chi hYX
-def maximalTypeIICharacterNorm (u v X q : Nat)
-    (chi : DirichletCharacter Complex q) : Real :=
-  (range (X + 1)).sup' (by simp) fun Y =>
-    ‖vaughanS3 u v Y (fun n => chi (n : ZMod q))‖
-theorem maximalTypeIICharacterNorm_le_sum_blocks
-    (u v X q : Nat) (chi : DirichletCharacter Complex q) (hu : 1 <= u) :
-    maximalTypeIICharacterNorm u v X q chi <=
-      ∑ k ∈ dyadicExponentSet X,
-        maximalBilinearNorm
-          (typeIIBlockLeftCoefficient u (2 ^ k)) (typeIIRightCoefficient v)
-          (2 * 2 ^ k) (X / 2 ^ k) X chi := by
-  unfold maximalTypeIICharacterNorm
-  apply Finset.sup'_le
-  intro Y hY
-  have hYX : Y <= X := by
-    have := Finset.mem_range.mp hY
-    omega
-  rw [vaughanS3_eq_sum_dyadicBlocks u v X Y q chi hu hYX]
-  calc
-    ‖∑ k ∈ dyadicExponentSet X, typeIIDyadicBlockSum u v X Y q k chi‖ <=
-        ∑ k ∈ dyadicExponentSet X,
-          ‖typeIIDyadicBlockSum u v X Y q k chi‖ := norm_sum_le _ _
-    _ <= ∑ k ∈ dyadicExponentSet X,
-        maximalBilinearNorm
-          (typeIIBlockLeftCoefficient u (2 ^ k)) (typeIIRightCoefficient v)
-          (2 * 2 ^ k) (X / 2 ^ k) X chi := by
-      apply Finset.sum_le_sum
-      intro k hk
-      unfold typeIIDyadicBlockSum maximalBilinearNorm
-      exact Finset.le_sup'
-        (fun Z => ‖restrictedBilinearCharacterSum
-          (typeIIBlockLeftCoefficient u (2 ^ k)) (typeIIRightCoefficient v)
-          (2 * 2 ^ k) (X / 2 ^ k) Z q chi‖) hY
-def typeIIDyadicMean (u v X Q : Nat) : Real :=
-  ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q, maximalTypeIICharacterNorm u v X q chi
-theorem typeIIDyadicMean_le_sum_blockMeans
-    (u v X Q : Nat) (hu : 1 <= u) :
-    typeIIDyadicMean u v X Q <=
-      ∑ k ∈ dyadicExponentSet X,
-        typeIIBlockMean u v (2 ^ k) (X / 2 ^ k) X Q := by
-  unfold typeIIDyadicMean
-  calc
-    ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q, maximalTypeIICharacterNorm u v X q chi <=
-      ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          ∑ k ∈ dyadicExponentSet X,
-            maximalBilinearNorm
-              (typeIIBlockLeftCoefficient u (2 ^ k)) (typeIIRightCoefficient v)
-              (2 * 2 ^ k) (X / 2 ^ k) X chi := by
-      apply Finset.sum_le_sum
-      intro q hq
-      apply mul_le_mul_of_nonneg_left
-      · apply Finset.sum_le_sum
-        intro chi hchi
-        exact maximalTypeIICharacterNorm_le_sum_blocks u v X q chi hu
-      · positivity
-    _ = ∑ k ∈ dyadicExponentSet X,
-        typeIIBlockMean u v (2 ^ k) (X / 2 ^ k) X Q := by
-      unfold typeIIBlockMean
-      let F : (q : Nat) -> DirichletCharacter Complex q -> Nat -> Real :=
-        fun q chi k => maximalBilinearNorm
-          (typeIIBlockLeftCoefficient u (2 ^ k)) (typeIIRightCoefficient v)
-          (2 * 2 ^ k) (X / 2 ^ k) X chi
-      change (∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-          ∑ chi ∈ primitiveCharacters q, ∑ k ∈ dyadicExponentSet X, F q chi k) =
-        ∑ k ∈ dyadicExponentSet X, ∑ q ∈ Icc 1 Q,
-          ((q : Real) / (q.totient : Real)) *
-            ∑ chi ∈ primitiveCharacters q, F q chi k
-      calc
-        _ = ∑ q ∈ Icc 1 Q, ∑ chi ∈ primitiveCharacters q,
-            ∑ k ∈ dyadicExponentSet X,
-              ((q : Real) / (q.totient : Real)) * F q chi k := by
-          simp_rw [Finset.mul_sum]
-        _ = ∑ q ∈ Icc 1 Q, ∑ k ∈ dyadicExponentSet X,
-            ∑ chi ∈ primitiveCharacters q,
-              ((q : Real) / (q.totient : Real)) * F q chi k := by
-          apply Finset.sum_congr rfl
-          intro q hq
-          rw [Finset.sum_comm]
-        _ = ∑ k ∈ dyadicExponentSet X, ∑ q ∈ Icc 1 Q,
-            ∑ chi ∈ primitiveCharacters q,
-              ((q : Real) / (q.totient : Real)) * F q chi k := by
-          rw [Finset.sum_comm]
-        _ = ∑ k ∈ dyadicExponentSet X, ∑ q ∈ Icc 1 Q,
-            ((q : Real) / (q.totient : Real)) *
-              ∑ chi ∈ primitiveCharacters q, F q chi k := by
-          simp_rw [Finset.mul_sum]
-def typeIIBlockMajorant (M N X Q : Nat) : Real :=
-  (16 + 4 * Real.log ((X : Real) + 1)) *
-    (Real.sqrt (36 * (((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-        (((2 * M : Nat) : Real) * Real.log ((2 * M : Nat) : Real) ^ 2)) *
-      Real.sqrt (36 * ((N : Real) + (Q : Real) ^ 2) * (N : Real)))
-theorem typeIIDyadicMean_le_sum_majorants
-    (u v X Q : Nat) (hu : 1 <= u) (hX : 2 <= X) (hQ : 1 <= Q) :
-    typeIIDyadicMean u v X Q <=
-      ∑ k ∈ dyadicExponentSet X,
-        typeIIBlockMajorant (2 ^ k) (X / 2 ^ k) X Q := by
-  calc
-    typeIIDyadicMean u v X Q <=
-        ∑ k ∈ dyadicExponentSet X,
-          typeIIBlockMean u v (2 ^ k) (X / 2 ^ k) X Q :=
-      typeIIDyadicMean_le_sum_blockMeans u v X Q hu
-    _ <= ∑ k ∈ dyadicExponentSet X,
-        typeIIBlockMajorant (2 ^ k) (X / 2 ^ k) X Q := by
-      apply Finset.sum_le_sum
-      intro k hk
-      simpa [typeIIBlockMajorant] using
-        typeIIBlockMean_le u v (2 ^ k) (X / 2 ^ k) X Q hX hQ
-end BombieriVinogradov.VaughanMeanValue
-end
-end
+def Ć (u v X q : ℕ) (χ : D q) : ℝ :=
+  (range (X + 1)).sup' (by simp) fun Y => ‖Ĭ u v Y (fun n => χ (n : Z q))‖
+def ń (u v X Q : ℕ) : ℝ :=
+  ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, Ć u v X q χ
+def Ġ (X u Q : ℕ) : ℝ :=
+  2 * (X : ℝ) + 4 * ((X : ℝ) * Q / √u) + 2 * (√X * (Q : ℝ) ^ 2)
+lemma Ť (u X Q : ℕ) (hu : 1 ≤ u) (hX : 2 ≤ X) (hQ : 1 ≤ Q) :
+    ń u u X Q ≤ 11520 * log X ^ 3 * Ġ X u Q := by
+  let a (m : ℕ) : ℂ := ((∑ p ∈ β m,
+    (if p.1 ≤ u then (0 : ℝ) else Λ p.1) * ζ p.2 : ℝ) : ℂ)
+  let b (n : ℕ) : ℂ := if n ≤ u then 0 else ((μ n : ℝ) : ℂ)
+  have s : ∀ Y q (χ : D q),
+      Ĭ u u Y (fun n => χ (n : Z q)) =
+        ∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m), a m * b n * χ ((m * n : ℕ) : Z q) := by
+    intro Y q χ; unfold Ĭ Ċ
+    simp_rw [b5, Ê, Ë, Å]
+    rw [← č (fun m n => a m * b n * χ ((m * n : ℕ) : Z q)) Y]
+    refine Θ rfl fun k _ => Θ rfl fun p hp => ?_
+    rw [(γ.1 hp).1]; dsimp [a, b]; by_cases h : p.2 ≤ u <;> simp [h]
+  have d : ń u u X Q = ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q,
+      (range (X + 1)).sup' (by simp) (fun Y =>
+        ‖∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m), a m * b n * χ ((m * n : ℕ) : Z q)‖) := by
+    unfold ń Ć; simp_rw [s]
+  rw [d]
+  have e : ∀ m ≤ u, a m = 0 := fun m hm => by
+    dsimp [a]; rw [Complex.ofReal_eq_zero]; refine Ç fun p hp => ?_
+    have : p.1 ≤ u := ((Ö p.1 (Á (η hp))).trans_eq (γ.1 hp).1).trans hm
+    simp [this]
+  refine ţ a b X Q hX hQ (fun k => u < 2 * 2 ^ k ∧ u < X / 2 ^ k)
+    (e 1 hu) ?_ ?_ ?_ (Ġ X u Q) (by unfold Ġ; positivity) ?_
+  · intro m _
+    have v : 0 ≤ ∑ p ∈ β m, (if p.1 ≤ u then (0 : ℝ) else Λ p.1) * ζ p.2 :=
+      Æ fun p hp => by by_cases h : p.1 ≤ u <;> simp [h, Μ (η hp)]
+    have r : ∑ p ∈ β m, (if p.1 ≤ u then (0 : ℝ) else Λ p.1) * ζ p.2 ≤ log m := by
+      calc _ ≤ ∑ p ∈ β m, Λ p.1 * ζ p.2 :=
+            Ξ fun p hp => by by_cases h : p.1 ≤ u <;> simp [h, Μ (η hp)]
+        _ = (Λ * ζ) m := (θ (f := Λ) (g := ζ) (n := m)).symm
+        _ = log m := by rw [Ù]; rfl
+    simpa only [a, É, norm_eq_abs, ψ v] using r
+  · intro n _ _; dsimp [b]; by_cases h : n ≤ u
+    · simp [h]
+    · rw [if_neg h]; rcases Κ n with h0 | h0 | h0 <;> simp [h0]
+  · intro k _ x m _ z n _ y
+    by_cases w : u < 2 * 2 ^ k
+    · simp [b, show n ≤ u by omega]
+    · simp [e m (by omega)]
+  · intro k _ ⟨w, h2⟩
+    have t : ((2 ^ k : ℕ) : ℝ) * ((X / 2 ^ k : ℕ) : ℝ) ≤ X := by exact_mod_cast (show 2 ^ k * (X / 2 ^ k) ≤ X by simpa [Ð] using Nat.div_mul_le_self X (2 ^ k))
+    have c : (0 : ℝ) < u := by exact_mod_cast (show 0 < u by omega)
+    have j : 4 * ((2 ^ k : ℕ) : ℝ) ^ 2 * ((X / 2 ^ k : ℕ) : ℝ) * (Q : ℝ) ^ 2 ≤ 4 * ((X : ℝ) * Q / √u) ^ 2 := by
+      have o : ((2 ^ k : ℕ) : ℝ) ^ 2 * ((X / 2 ^ k : ℕ) : ℝ) * u ≤ (X : ℝ) ^ 2 := by
+        calc _ ≤ ((2 ^ k : ℕ) : ℝ) ^ 2 * ((X / 2 ^ k : ℕ) : ℝ) * ((X / 2 ^ k : ℕ) : ℝ) :=
+              κ (by exact_mod_cast h2.le) (by positivity)
+          _ = (((2 ^ k : ℕ) : ℝ) * ((X / 2 ^ k : ℕ) : ℝ)) ^ 2 := by ring
+          _ ≤ (X : ℝ) ^ 2 := by nlinarith [show (0 : ℝ) ≤ ((2 ^ k : ℕ) : ℝ) * ((X / 2 ^ k : ℕ) : ℝ) by positivity]
+      have i := (le_div_iff₀ c).2 o
+      rw [div_pow, mul_pow, à c.le]
+      calc 4 * ((2 ^ k : ℕ) : ℝ) ^ 2 * ((X / 2 ^ k : ℕ) : ℝ) * (Q : ℝ) ^ 2 =
+            4 * (((2 ^ k : ℕ) : ℝ) ^ 2 * ((X / 2 ^ k : ℕ) : ℝ)) * (Q : ℝ) ^ 2 := by ring
+        _ ≤ 4 * ((X : ℝ) ^ 2 / u) * (Q : ℝ) ^ 2 := ν (κ i (by norm_num)) (Ρ _)
+        _ = 4 * ((X : ℝ) ^ 2 * (Q : ℝ) ^ 2 / u) := by ring
+    have ì := b6 (by positivity) c (by positivity) (by positivity) (by positivity)
+      t (by exact_mod_cast w.le) (by positivity) (by positivity) j le_rfl
+    unfold Ġ; linarith
 
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-def activeDyadicExponentSet (u v X : Nat) : Finset Nat :=
-  (dyadicExponentSet X).filter fun k =>
-    u < 2 * 2 ^ k ∧ v < X / 2 ^ k
-theorem typeIIBlockLeftCoefficient_eq_zero_of_double_le
-    {u M : Nat} (hMu : 2 * M <= u) (m : Nat) :
-    typeIIBlockLeftCoefficient u M m = 0 := by
-  by_cases hsupport : M < m ∧ m <= 2 * M
-  · rw [typeIIBlockLeftCoefficient, if_pos hsupport]
-    rw [typeIILeftKernelCoefficient_eq_zero_of_le (hsupport.2.trans hMu)]
-    rfl
-  · simp [typeIIBlockLeftCoefficient, hsupport]
-theorem typeIIBlockMean_eq_zero_of_left
-    {u v M N X Q : Nat} (hMu : 2 * M <= u) :
-    typeIIBlockMean u v M N X Q = 0 := by
-  have hleft : typeIIBlockLeftCoefficient u M = 0 := by
-    funext m
-    exact typeIIBlockLeftCoefficient_eq_zero_of_double_le hMu m
-  unfold typeIIBlockMean maximalBilinearNorm restrictedBilinearCharacterSum
-  rw [hleft]
-  simp
-theorem restricted_typeIIBlock_eq_zero_of_right
-    {u v M N Y q : Nat} (hNv : N <= v)
-    (chi : DirichletCharacter Complex q) :
-    restrictedBilinearCharacterSum
-      (typeIIBlockLeftCoefficient u M) (typeIIRightCoefficient v)
-      (2 * M) N Y q chi = 0 := by
-  unfold restrictedBilinearCharacterSum
-  apply Finset.sum_eq_zero
-  intro m hm
-  apply Finset.sum_eq_zero
-  intro n hn
-  have hnv : n <= v := (Finset.mem_Icc.mp hn).2.trans hNv
-  simp [typeIIRightCoefficient, hnv]
-theorem typeIIBlockMean_eq_zero_of_right
-    {u v M N X Q : Nat} (hNv : N <= v) :
-    typeIIBlockMean u v M N X Q = 0 := by
-  unfold typeIIBlockMean maximalBilinearNorm
-  simp_rw [restricted_typeIIBlock_eq_zero_of_right hNv]
-  simp
-theorem typeIIBlockMean_eq_zero_of_inactive
-    {u v M N X Q : Nat} (hinactive : 2 * M <= u ∨ N <= v) :
-    typeIIBlockMean u v M N X Q = 0 := by
-  rcases hinactive with hleft | hright
-  · exact typeIIBlockMean_eq_zero_of_left hleft
-  · exact typeIIBlockMean_eq_zero_of_right hright
-theorem typeIIDyadicMean_le_sum_activeBlockMeans
-    (u v X Q : Nat) (hu : 1 <= u) :
-    typeIIDyadicMean u v X Q <=
-      ∑ k ∈ activeDyadicExponentSet u v X,
-        typeIIBlockMean u v (2 ^ k) (X / 2 ^ k) X Q := by
-  calc
-    typeIIDyadicMean u v X Q <=
-        ∑ k ∈ dyadicExponentSet X,
-          typeIIBlockMean u v (2 ^ k) (X / 2 ^ k) X Q :=
-      typeIIDyadicMean_le_sum_blockMeans u v X Q hu
-    _ = ∑ k ∈ activeDyadicExponentSet u v X,
-        typeIIBlockMean u v (2 ^ k) (X / 2 ^ k) X Q := by
-      symm
-      unfold activeDyadicExponentSet
-      rw [Finset.sum_filter]
-      apply Finset.sum_congr rfl
-      intro k hk
-      by_cases hactive : u < 2 * 2 ^ k ∧ v < X / 2 ^ k
-      · simp [hactive]
-      · have hinactive : 2 * 2 ^ k <= u ∨ X / 2 ^ k <= v := by omega
-        rw [typeIIBlockMean_eq_zero_of_inactive hinactive]
-        simp [hactive]
-theorem typeIIDyadicMean_le_sum_activeMajorants
-    (u v X Q : Nat) (hu : 1 <= u) (hX : 2 <= X) (hQ : 1 <= Q) :
-    typeIIDyadicMean u v X Q <=
-      ∑ k ∈ activeDyadicExponentSet u v X,
-        typeIIBlockMajorant (2 ^ k) (X / 2 ^ k) X Q := by
-  calc
-    typeIIDyadicMean u v X Q <=
-        ∑ k ∈ activeDyadicExponentSet u v X,
-          typeIIBlockMean u v (2 ^ k) (X / 2 ^ k) X Q :=
-      typeIIDyadicMean_le_sum_activeBlockMeans u v X Q hu
-    _ <= ∑ k ∈ activeDyadicExponentSet u v X,
-        typeIIBlockMajorant (2 ^ k) (X / 2 ^ k) X Q := by
-      apply Finset.sum_le_sum
-      intro k hk
-      simpa [typeIIBlockMajorant] using
-        typeIIBlockMean_le u v (2 ^ k) (X / 2 ^ k) X Q hX hQ
-theorem typeII_sqrt_core_bound
-    {x u m n q : Real}
-    (hx : 0 <= x) (hu : 0 < u) (hm : 0 <= m) (hn : 0 <= n) (hq : 0 <= q)
-    (hmn : m * n <= x) (hum : u <= 2 * m) (hun : u <= n) :
-    Real.sqrt ((2 * m + q ^ 2) * (2 * m) * (n + q ^ 2) * n) <=
-      2 * x + 3 * (x * q / Real.sqrt u) +
-        2 * (Real.sqrt x * q ^ 2) := by
-  let B : Real := x * q / Real.sqrt u
-  let C : Real := Real.sqrt x * q ^ 2
-  have hsu : 0 < Real.sqrt u := Real.sqrt_pos.2 hu
-  have hB : 0 <= B := by dsimp [B]; positivity
-  have hC : 0 <= C := by dsimp [C]; positivity
-  have hBmul : B ^ 2 * u = x ^ 2 * q ^ 2 := by
-    dsimp [B]
-    rw [div_pow, Real.sq_sqrt hu.le]
-    field_simp [hu.ne']
-  have hCsq : C ^ 2 = x * q ^ 4 := by
-    dsimp [C]
-    rw [mul_pow, Real.sq_sqrt hx]
-    ring
-  have hmu : m * u <= x := by
-    exact (mul_le_mul_of_nonneg_left hun hm).trans hmn
-  have hunTwo : u * n <= 2 * x := by
-    calc
-      u * n <= (2 * m) * n := mul_le_mul_of_nonneg_right hum hn
-      _ = 2 * (m * n) := by ring
-      _ <= 2 * x := by linarith
-  have hmnNonneg : 0 <= m * n := mul_nonneg hm hn
-  have htermOne : (m * n) ^ 2 <= x ^ 2 := by nlinarith
-  have hprodTwo : (m * n) * (m * u) <= x * x :=
-    mul_le_mul hmn hmu (mul_nonneg hm hu.le) hx
-  have hprodTwoQ := mul_le_mul_of_nonneg_right hprodTwo (sq_nonneg q)
-  have htermTwo : m ^ 2 * n * q ^ 2 <= B ^ 2 := by
-    have hscaled : (m ^ 2 * n * q ^ 2) * u <= (B ^ 2) * u := by
-      nlinarith [hprodTwoQ, hBmul]
-    exact (mul_le_mul_iff_of_pos_right hu).mp (by simpa [mul_assoc] using hscaled)
-  have hprodThree : (m * n) * (u * n) <= x * (2 * x) :=
-    mul_le_mul hmn hunTwo (mul_nonneg hu.le hn) hx
-  have hprodThreeQ := mul_le_mul_of_nonneg_right hprodThree (sq_nonneg q)
-  have htermThree : m * n ^ 2 * q ^ 2 <= 2 * B ^ 2 := by
-    have hscaled : (m * n ^ 2 * q ^ 2) * u <= (2 * B ^ 2) * u := by
-      nlinarith [hprodThreeQ, hBmul]
-    exact (mul_le_mul_iff_of_pos_right hu).mp (by simpa [mul_assoc] using hscaled)
-  have htermFour : m * n * q ^ 4 <= C ^ 2 := by
-    nlinarith [mul_le_mul_of_nonneg_right hmn (by positivity : 0 <= q ^ 4), hCsq]
-  have hradicand :
-      (2 * m + q ^ 2) * (2 * m) * (n + q ^ 2) * n <=
-        (2 * x + 3 * B + 2 * C) ^ 2 := by
-    nlinarith [htermOne, htermTwo, htermThree, htermFour,
-      sq_nonneg (2 * x + 3 * B + 2 * C)]
-  apply Real.sqrt_le_iff.mpr
-  constructor
-  · positivity
-  · simpa [B, C] using hradicand
-theorem typeIIBlockMajorant_eq_core (M N X Q : Nat) :
-    typeIIBlockMajorant M N X Q =
-      36 * (16 + 4 * Real.log ((X : Real) + 1)) *
-        Real.log ((2 * M : Nat) : Real) *
-          Real.sqrt (((((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-            ((2 * M : Nat) : Real)) *
-              (((N : Real) + (Q : Real) ^ 2) * (N : Real))) := by
-  let L : Real := Real.log ((2 * M : Nat) : Real)
-  let U : Real := ((((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-    (((2 * M : Nat) : Real) * L ^ 2))
-  let V : Real := (((N : Real) + (Q : Real) ^ 2) * (N : Real))
-  have hU : 0 <= U := by dsimp [U]; positivity
-  have hL : 0 <= L := by
-    dsimp [L]
-    exact Real.log_natCast_nonneg (2 * M)
-  unfold typeIIBlockMajorant
-  rw [show 36 * (((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-      (((2 * M : Nat) : Real) * Real.log ((2 * M : Nat) : Real) ^ 2) =
-        36 * U by dsimp [U, L]; ring]
-  rw [show 36 * ((N : Real) + (Q : Real) ^ 2) * (N : Real) =
-      36 * V by dsimp [V]; ring]
-  rw [sqrt_thirtySix_mul_product U V hU]
-  have hfactor : U * V = L ^ 2 *
-      (((((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-        ((2 * M : Nat) : Real)) *
-          (((N : Real) + (Q : Real) ^ 2) * (N : Real))) := by
-    dsimp [U, V]
-    ring
-  rw [hfactor, Real.sqrt_mul (sq_nonneg L), Real.sqrt_sq_eq_abs, abs_of_nonneg hL]
-  dsimp [L]
-  ring
-def typeIISourceCore (X u Q : Nat) : Real :=
-  2 * (X : Real) + 3 * ((X : Real) * (Q : Real) / Real.sqrt (u : Real)) +
-    2 * (Real.sqrt (X : Real) * (Q : Real) ^ 2)
-theorem active_typeIIBlockMajorant_le
-    (M X u Q : Nat) (hX : 2 <= X) (hu : 1 <= u)
-    (hMX : M <= X) (hactive : u < 2 * M ∧ u < X / M) :
-    typeIIBlockMajorant M (X / M) X Q <=
-      2880 * Real.log (X : Real) ^ 2 * typeIISourceCore X u Q := by
-  have hXnonneg : 0 <= (X : Real) := by positivity
-  have hupos : 0 < (u : Real) := by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hu)
-  have hMnonneg : 0 <= (M : Real) := by positivity
-  have hNnonneg : 0 <= ((X / M : Nat) : Real) := by positivity
-  have hQnonneg : 0 <= (Q : Real) := by positivity
-  have hMNnat : M * (X / M) <= X := by
-    simpa [Nat.mul_comm] using Nat.div_mul_le_self X M
-  have hMN : (M : Real) * ((X / M : Nat) : Real) <= (X : Real) := by
-    exact_mod_cast hMNnat
-  have huM : (u : Real) <= 2 * (M : Real) := by
-    exact_mod_cast hactive.1.le
-  have huN : (u : Real) <= ((X / M : Nat) : Real) := by
-    exact_mod_cast hactive.2.le
-  have hcore := typeII_sqrt_core_bound hXnonneg hupos hMnonneg hNnonneg hQnonneg
-    hMN huM huN
-  have hcore' :
-      Real.sqrt (((((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-        ((2 * M : Nat) : Real)) *
-          ((((X / M : Nat) : Real) + (Q : Real) ^ 2) * ((X / M : Nat) : Real))) <=
-        2 * (X : Real) + 3 * ((X : Real) * (Q : Real) / Real.sqrt (u : Real)) +
-          2 * (Real.sqrt (X : Real) * (Q : Real) ^ 2) := by
-    simpa [typeIISourceCore, Nat.cast_mul, Nat.cast_ofNat, mul_assoc] using hcore
-  have hcutoff : 16 + 4 * Real.log ((X : Real) + 1) <=
-      40 * Real.log (X : Real) := by
-    simpa using cutoffFactor_le_log_product X 1 1 hX (by norm_num) (by norm_num)
-  have hMpos : 0 < M := by omega
-  have hlogMX : Real.log (M : Real) <= Real.log (X : Real) := by
-    apply Real.log_le_log
-    · exact_mod_cast hMpos
-    · exact_mod_cast hMX
-  have hlogTwoX : Real.log 2 <= Real.log (X : Real) := by
-    apply Real.log_le_log
-    · norm_num
-    · exact_mod_cast hX
-  have hlogDouble : Real.log ((2 * M : Nat) : Real) <=
-      2 * Real.log (X : Real) := by
-    rw [Nat.cast_mul, Nat.cast_ofNat]
-    rw [Real.log_mul (by norm_num : Ne (2 : Real) 0)
-      (by exact_mod_cast hMpos.ne' : Ne (M : Real) 0)]
-    linarith
-  have hlogX : 0 <= Real.log (X : Real) :=
-    Real.log_nonneg (by exact_mod_cast (le_trans (by norm_num) hX))
-  have hsource : 0 <= typeIISourceCore X u Q := by
-    unfold typeIISourceCore
-    positivity
-  rw [typeIIBlockMajorant_eq_core]
-  calc
-    36 * (16 + 4 * Real.log ((X : Real) + 1)) *
-          Real.log ((2 * M : Nat) : Real) *
-            Real.sqrt (((((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-              ((2 * M : Nat) : Real)) *
-                ((((X / M : Nat) : Real) + (Q : Real) ^ 2) *
-                  ((X / M : Nat) : Real))) <=
-        36 * (40 * Real.log (X : Real)) *
-          (2 * Real.log (X : Real)) * typeIISourceCore X u Q := by
-      unfold typeIISourceCore
-      gcongr
-    _ = 2880 * Real.log (X : Real) ^ 2 * typeIISourceCore X u Q := by ring
-theorem dyadicExponentSet_card_le_log (X : Nat) (hX : 2 <= X) :
-    ((dyadicExponentSet X).card : Real) <= 4 * Real.log (X : Real) := by
-  have hXne : Ne X 0 := by omega
-  have hpowNat : 2 ^ Nat.log 2 X <= X := Nat.pow_log_le_self 2 hXne
-  have hpow : ((2 : Real) ^ Nat.log 2 X) <= (X : Real) := by
-    exact_mod_cast hpowNat
-  have hpowPos : 0 < ((2 : Real) ^ Nat.log 2 X) := by positivity
-  have hlogPow : Real.log ((2 : Real) ^ Nat.log 2 X) <= Real.log (X : Real) :=
-    Real.log_le_log hpowPos hpow
-  rw [Real.log_pow] at hlogPow
-  have hhalfLogTwo : (1 / 2 : Real) <= Real.log 2 := by
-    have h := Real.le_log_one_add_of_nonneg (x := (1 : Real)) (by norm_num)
-    norm_num at h ⊢
-    linarith
-  have hlogTwoX : Real.log 2 <= Real.log (X : Real) := by
-    apply Real.log_le_log
-    · norm_num
-    · exact_mod_cast hX
-  have hcard : (dyadicExponentSet X).card = Nat.log 2 X + 1 := by
-    simp [dyadicExponentSet]
-  rw [hcard]
-  push_cast
-  nlinarith
-theorem typeIIDyadicMean_le_sourceScale
-    (u X Q : Nat) (hu : 1 <= u) (hX : 2 <= X) (hQ : 1 <= Q) :
-    typeIIDyadicMean u u X Q <=
-      11520 * Real.log (X : Real) ^ 3 * typeIISourceCore X u Q := by
-  have hbase := typeIIDyadicMean_le_sum_activeMajorants u u X Q hu hX hQ
-  have hlogX : 0 <= Real.log (X : Real) :=
-    Real.log_nonneg (by exact_mod_cast (le_trans (by norm_num) hX))
-  have hsource : 0 <= typeIISourceCore X u Q := by
-    unfold typeIISourceCore
-    positivity
-  let C : Real := 2880 * Real.log (X : Real) ^ 2 * typeIISourceCore X u Q
-  have hC : 0 <= C := by dsimp [C]; positivity
-  calc
-    typeIIDyadicMean u u X Q <=
-        ∑ k ∈ activeDyadicExponentSet u u X,
-          typeIIBlockMajorant (2 ^ k) (X / 2 ^ k) X Q := hbase
-    _ <= ∑ k ∈ activeDyadicExponentSet u u X, C := by
-      apply Finset.sum_le_sum
-      intro k hk
-      have hkData := Finset.mem_filter.mp hk
-      have hkLog : k <= Nat.log 2 X := by
-        have := Finset.mem_range.mp hkData.1
-        simp only [dyadicExponentSet] at hkData
-        omega
-      have hpowX : 2 ^ k <= X := by
-        calc
-          2 ^ k <= 2 ^ Nat.log 2 X := Nat.pow_le_pow_right (by omega) hkLog
-          _ <= X := Nat.pow_log_le_self 2 (by omega)
-      exact active_typeIIBlockMajorant_le (2 ^ k) X u Q hX hu hpowX hkData.2
-    _ = ((activeDyadicExponentSet u u X).card : Real) * C := by simp
-    _ <= ((dyadicExponentSet X).card : Real) * C := by
-      apply mul_le_mul_of_nonneg_right _ hC
-      exact_mod_cast Finset.card_le_card (Finset.filter_subset _ _)
-    _ <= (4 * Real.log (X : Real)) * C := by
-      exact mul_le_mul_of_nonneg_right (dyadicExponentSet_card_le_log X hX) hC
-    _ = 11520 * Real.log (X : Real) ^ 3 * typeIISourceCore X u Q := by
-      dsimp [C]
-      ring
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators ComplexConjugate
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-noncomputable local instance polyaVinogradovUnitFintype
-    (q : Nat) : Fintype (ZMod q)ˣ :=
-  Fintype.ofFinite _
-def oneIntegerCoefficient (_ : Int) : Complex := 1
-theorem norm_intervalAdditiveResidueSum_one_eq_phaseSum
-    {q : Nat} [NeZero q] (M : Int) (N : Nat) (u : (ZMod q)ˣ) :
-    ‖intervalAdditiveResidueSum oneIntegerCoefficient M N q u‖ =
-      ‖phaseSum N (unitFraction u : Real)‖ := by
-  have hq : q ∈ Finset.Icc 1 q :=
-    Finset.mem_Icc.mpr ⟨NeZero.pos q, le_rfl⟩
-  rw [norm_intervalAdditiveResidueSum_eq_fareySample hq
-    oneIntegerCoefficient M N u]
-  simp [fareyAdditiveSample, shiftedIntervalCoefficients,
-    oneIntegerCoefficient, phaseSum, fareyValue]
-theorem unitValue_pos {q : Nat} [NeZero q] (hq : 1 < q) (u : (ZMod q)ˣ) :
-    0 < u.val.val := by
-  have hcoprime := unitFraction_coprime u
-  have hne : Ne u.val.val 0 := by
-    intro hzero
-    have : q = 1 := by simpa [hzero] using hcoprime
+def ö (_ : ℤ) : ℂ := 1
+lemma ĭ
+    {q : ℕ} [NeZero q] (M : ℤ) (N : ℕ) (u : (Z q)ˣ) :
+    ‖î ö M N q u‖ =
+      ‖ò N (ø u : ℝ)‖ := by
+  have a : q ∈ Icc 1 q :=
+    Ψ.2 ⟨NeZero.pos q, le_rfl⟩
+  rw [Ē a
+    ö M N u]
+  simp [Ă, ÿ,
+    ö, ò, í]
+lemma ax {q : ℕ} [NeZero q] (hq : 1 < q) (u : (Z q)ˣ) :
+    0 < u.1.val := by
+  have a := ł u
+  have c : Ne u.1.val 0 := by
+    intro b
+    have : q = 1 := by simpa [b] using a
     omega
-  exact Nat.pos_of_ne_zero hne
-theorem unitFraction_ne_zero {q : Nat} [NeZero q]
-    (hq : 1 < q) (u : (ZMod q)ˣ) :
-    Ne (unitFraction u : Real) 0 := by
-  have hnum : Ne (unitFraction u).num 0 := by
-    rw [unitFraction_num]
-    exact_mod_cast (Nat.ne_of_gt (unitValue_pos hq u))
-  have hrat : Ne (unitFraction u) 0 := Rat.num_ne_zero.mp hnum
-  exact_mod_cast hrat
-theorem norm_phaseSum_unitFraction_le (N : Nat) {q : Nat} [NeZero q]
-    (hq : 1 < q) (u : (ZMod q)ˣ) :
-    ‖phaseSum N (unitFraction u : Real)‖ <=
-      ((q : Real) / 2) *
-        (((u.val.val : Real))⁻¹ + ((q - u.val.val : Nat) : Real)⁻¹) := by
-  have hqpos : 0 < (q : Real) := by exact_mod_cast (lt_trans Nat.zero_lt_one hq)
-  have haposNat : 0 < u.val.val := unitValue_pos hq u
-  have hapos : 0 < (u.val.val : Real) := by exact_mod_cast haposNat
-  have haltNat : u.val.val < q := ZMod.val_lt u.val
-  have haleNat : u.val.val <= q := haltNat.le
-  have hbposNat : 0 < q - u.val.val := Nat.sub_pos_of_lt haltNat
-  have hbpos : 0 < ((q - u.val.val : Nat) : Real) := by exact_mod_cast hbposNat
-  have hfrac : (unitFraction u : Real) = (u.val.val : Real) / (q : Real) := by
-    unfold unitFraction
+  exact Á c
+lemma ŭ (N : ℕ) {q : ℕ} [NeZero q]
+    (hq : 1 < q) (u : (Z q)ˣ) :
+    ‖ò N (ø u : ℝ)‖ ≤
+      ((q : ℝ) / 2) *
+        (((u.1.val : ℝ))⁻¹ + ((q - u.1.val : ℕ) : ℝ)⁻¹) := by
+  have e : 0 < (q : ℝ) := by exact_mod_cast (lt_trans Nat.zero_lt_one hq)
+  have g : 0 < u.1.val := ax hq u
+  have i : 0 < (u.1.val : ℝ) := by exact_mod_cast g
+  have c : u.1.val < q := ZMod.val_lt u.val
+  have n : u.1.val ≤ q := c.le
+  have h : 0 < q - u.1.val := Nat.sub_pos_of_lt c
+  have j : 0 < ((q - u.1.val : ℕ) : ℝ) := by exact_mod_cast h
+  have d : (ø u : ℝ) = (u.1.val : ℝ) / (q : ℝ) := by
+    unfold ø
     push_cast
     rfl
-  have hfracPos : 0 < (unitFraction u : Real) := by rw [hfrac]; positivity
-  have hfracLt : (unitFraction u : Real) < 1 := by
-    rw [hfrac, div_lt_one hqpos]
-    exact_mod_cast haltNat
-  have hbase := norm_phaseSum_le_phaseDistance (N := N)
-    hfracPos.ne' (by rw [abs_of_pos hfracPos]; exact hfracLt)
-  apply hbase.trans
-  rw [phaseDistance, abs_of_pos hfracPos]
-  by_cases hside : (unitFraction u : Real) <= 1 - (unitFraction u : Real)
-  · rw [min_eq_left hside, hfrac]
-    have hidentity : 1 / (2 * ((u.val.val : Real) / (q : Real))) =
-        ((q : Real) / 2) * (u.val.val : Real)⁻¹ := by
-      field_simp [hqpos.ne', hapos.ne']
-    rw [hidentity]
-    exact mul_le_mul_of_nonneg_left
-      (le_add_of_nonneg_right (inv_nonneg.mpr hbpos.le)) (by positivity)
-  · rw [min_eq_right (le_of_not_ge hside), hfrac]
-    have hcomplement : 1 - (u.val.val : Real) / (q : Real) =
-        ((q - u.val.val : Nat) : Real) / (q : Real) := by
-      rw [Nat.cast_sub haleNat]
-      field_simp [hqpos.ne']
-    rw [hcomplement]
-    have hidentity : 1 / (2 * (((q - u.val.val : Nat) : Real) / (q : Real))) =
-        ((q : Real) / 2) * ((q - u.val.val : Nat) : Real)⁻¹ := by
-      field_simp [hqpos.ne', hbpos.ne']
-    rw [hidentity]
-    exact mul_le_mul_of_nonneg_left
-      (le_add_of_nonneg_left (inv_nonneg.mpr hapos.le)) (by positivity)
-def phaseReciprocalWeight (q a : Nat) : Real :=
-  ((q : Real) / 2) * (((a : Real))⁻¹ + ((q - a : Nat) : Real)⁻¹)
-def unitValues (q : Nat) : Finset Nat :=
-  Finset.univ.image fun u : (ZMod q)ˣ => u.val.val
-theorem unitValues_subset_Ico {q : Nat} [NeZero q] (hq : 1 < q) :
-    unitValues q ⊆ Ico 1 q := by
+  have b : 0 < (ø u : ℝ) := by rw [d]; positivity
+  have m : (ø u : ℝ) < 1 := by
+    rw [d, div_lt_one e]
+    exact_mod_cast c
+  have o := Ĵ (N := N)
+    b.ne' (by rw [abs_of_pos b]; exact m)
+  apply o.trans
+  rw [þ, abs_of_pos b]
+  by_cases k : (ø u : ℝ) ≤ 1 - (ø u : ℝ)
+  · rw [min_eq_left k, d]
+    have a : 1 / (2 * ((u.1.val : ℝ) / (q : ℝ))) =
+        ((q : ℝ) / 2) * (u.1.val : ℝ)⁻¹ := by
+      field_simp [e.ne', i.ne']
+    rw [a]
+    exact κ
+      (le_add_of_nonneg_right (inv_nonneg.2 j.le)) (by positivity)
+  · rw [min_eq_right (le_of_not_ge k), d]
+    have f : 1 - (u.1.val : ℝ) / (q : ℝ) =
+        ((q - u.1.val : ℕ) : ℝ) / (q : ℝ) := by
+      rw [Nat.cast_sub n]
+      field_simp [e.ne']
+    rw [f]
+    have a : 1 / (2 * (((q - u.1.val : ℕ) : ℝ) / (q : ℝ))) =
+        ((q : ℝ) / 2) * ((q - u.1.val : ℕ) : ℝ)⁻¹ := by
+      field_simp [e.ne', j.ne']
+    rw [a]
+    exact κ
+      (le_add_of_nonneg_left (inv_nonneg.2 i.le)) (by positivity)
+def ĉ (q a : ℕ) : ℝ :=
+  ((q : ℝ) / 2) * (((a : ℝ))⁻¹ + ((q - a : ℕ) : ℝ)⁻¹)
+def ũ (q : ℕ) : Finset ℕ :=
+  univ.image fun u : (Z q)ˣ => u.1.val
+lemma aq {q : ℕ} [NeZero q] (hq : 1 < q) :
+    ũ q ⊆ Ico 1 q := by
   intro a ha
-  rw [unitValues] at ha
-  rcases Finset.mem_image.mp ha with ⟨u, hu, rfl⟩
-  exact Finset.mem_Ico.mpr ⟨unitValue_pos hq u, ZMod.val_lt u.val⟩
-theorem sum_unit_phaseReciprocalWeight_eq {q : Nat} [NeZero q] :
-    ∑ u : (ZMod q)ˣ, phaseReciprocalWeight q u.val.val =
-      ∑ a ∈ unitValues q, phaseReciprocalWeight q a := by
-  rw [unitValues]
+  rw [ũ] at ha
+  rcases Finset.mem_image.1 ha with ⟨u, hu, rfl⟩
+  exact mem_Ico.2 ⟨ax hq u, ZMod.val_lt u.val⟩
+lemma Ś {q : ℕ} [NeZero q] :
+    ∑ u : (Z q)ˣ, ĉ q u.1.val =
+      ∑ a ∈ ũ q, ĉ q a := by
+  rw [ũ]
   symm
-  apply Finset.sum_image
-  intro u hu v hv huv
+  apply sum_image
+  intro u hu v hv b
   apply Units.ext
-  exact ZMod.val_injective q huv
-theorem sum_phaseReciprocalWeight_Ico (q : Nat) (hq : 1 <= q) :
-    ∑ a ∈ Ico 1 q, phaseReciprocalWeight q a =
-      (q : Real) * (harmonic (q - 1) : Real) := by
-  have hreflect :
-      (∑ a ∈ Ico 1 q, ((q - a : Nat) : Real)⁻¹) =
-        ∑ a ∈ Ico 1 q, (a : Real)⁻¹ := by
+  exact ZMod.val_injective q b
+lemma Ů (q : ℕ) (hq : 1 ≤ q) :
+    ∑ a ∈ Ico 1 q, ĉ q a =
+      (q : ℝ) * (harmonic (q - 1) : ℝ) := by
+  have d :
+      (∑ a ∈ Ico 1 q, ((q - a : ℕ) : ℝ)⁻¹) =
+        ∑ a ∈ Ico 1 q, (a : ℝ)⁻¹ := by
     simpa using
-      (Finset.sum_Ico_reflect (fun a : Nat => (a : Real)⁻¹) 1
+      (Finset.sum_Ico_reflect (fun a : ℕ => (a : ℝ)⁻¹) 1
         (m := q) (n := q) (by omega))
-  have hinterval : Ico 1 q = Icc 1 (q - 1) := by
+  have c : Ico 1 q = Icc 1 (q - 1) := by
     ext a
-    simp only [Finset.mem_Ico, Finset.mem_Icc]
+    simp only [mem_Ico, Ψ]
     omega
-  have hharmonic :
-      (∑ a ∈ Ico 1 q, (a : Real)⁻¹) =
-        (harmonic (q - 1) : Real) := by
-    rw [hinterval, harmonic_eq_sum_Icc]
+  have b :
+      (∑ a ∈ Ico 1 q, (a : ℝ)⁻¹) =
+        (harmonic (q - 1) : ℝ) := by
+    rw [c, harmonic_eq_sum_Icc]
     simp only [Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
-  unfold phaseReciprocalWeight
-  rw [← Finset.mul_sum]
-  rw [Finset.sum_add_distrib]
-  rw [hreflect, hharmonic]
+  unfold ĉ
+  rw [← Ä]
+  rw [È]
+  rw [d, b]
   ring
-theorem sum_unit_phaseSum_le_q_harmonic (M : Int) (N : Nat)
-    {q : Nat} [NeZero q] (hq : 1 < q) :
-    ∑ u : (ZMod q)ˣ,
-        ‖intervalAdditiveResidueSum oneIntegerCoefficient M N q u‖ <=
-      (q : Real) * (harmonic (q - 1) : Real) := by
+lemma ť (M : ℤ) (N : ℕ)
+    {q : ℕ} [NeZero q] (hq : 1 < q) :
+    ∑ u : (Z q)ˣ,
+        ‖î ö M N q u‖ ≤
+      (q : ℝ) * (harmonic (q - 1) : ℝ) := by
   calc
-    (∑ u : (ZMod q)ˣ,
-        ‖intervalAdditiveResidueSum oneIntegerCoefficient M N q u‖) =
-        ∑ u : (ZMod q)ˣ, ‖phaseSum N (unitFraction u : Real)‖ := by
-      apply Finset.sum_congr rfl
+    (∑ u : (Z q)ˣ,
+        ‖î ö M N q u‖) =
+        ∑ u : (Z q)ˣ, ‖ò N (ø u : ℝ)‖ := by
+      apply Θ rfl
       intro u hu
-      exact norm_intervalAdditiveResidueSum_one_eq_phaseSum M N u
-    _ <= ∑ u : (ZMod q)ˣ, phaseReciprocalWeight q u.val.val := by
-      apply Finset.sum_le_sum
+      exact ĭ M N u
+    _ ≤ ∑ u : (Z q)ˣ, ĉ q u.1.val := by
+      apply Ξ
       intro u hu
-      exact norm_phaseSum_unitFraction_le N hq u
-    _ = ∑ a ∈ unitValues q, phaseReciprocalWeight q a :=
-      sum_unit_phaseReciprocalWeight_eq
-    _ <= ∑ a ∈ Ico 1 q, phaseReciprocalWeight q a := by
-      apply Finset.sum_le_sum_of_subset_of_nonneg (unitValues_subset_Ico hq)
-      intro a haIco haUnits
-      unfold phaseReciprocalWeight
+      exact ŭ N hq u
+    _ = ∑ a ∈ ũ q, ĉ q a :=
+      Ś
+    _ ≤ ∑ a ∈ Ico 1 q, ĉ q a := by
+      apply Φ (aq hq)
+      intro a c b
+      unfold ĉ
       positivity
-    _ = (q : Real) * (harmonic (q - 1) : Real) :=
-      sum_phaseReciprocalWeight_Ico q hq.le
-theorem harmonic_sub_one_le_two_log (q : Nat) (hq : 1 < q) :
-    (harmonic (q - 1) : Real) <= 2 * Real.log (2 * (q : Real)) := by
-  have hq1 : 1 <= q := hq.le
-  have hsubposNat : 0 < q - 1 := Nat.sub_pos_of_lt hq
-  have hsubpos : 0 < ((q - 1 : Nat) : Real) := by exact_mod_cast hsubposNat
-  have hsuble : ((q - 1 : Nat) : Real) <= (q : Real) := by
+    _ = (q : ℝ) * (harmonic (q - 1) : ℝ) :=
+      Ů q hq.le
+lemma Ż (q : ℕ) (hq : 1 < q) :
+    (harmonic (q - 1) : ℝ) ≤ 2 * log (2 * (q : ℝ)) := by
+  have g : 1 ≤ q := hq.le
+  have b : 0 < q - 1 := Nat.sub_pos_of_lt hq
+  have c : 0 < ((q - 1 : ℕ) : ℝ) := by exact_mod_cast b
+  have d : ((q - 1 : ℕ) : ℝ) ≤ (q : ℝ) := by
     exact_mod_cast Nat.sub_le q 1
-  have hlogSub : Real.log ((q - 1 : Nat) : Real) <= Real.log (q : Real) :=
-    Real.log_le_log hsubpos hsuble
-  have hlogq : 0 <= Real.log (q : Real) := Real.log_nonneg (by exact_mod_cast hq1)
-  have hhalfLogTwo : (1 / 2 : Real) <= Real.log 2 := by
-    have h := Real.le_log_one_add_of_nonneg (x := (1 : Real)) (by norm_num)
+  have f : log ((q - 1 : ℕ) : ℝ) ≤ log (q : ℝ) :=
+    Γ c d
+  have i : 0 ≤ log (q : ℝ) := Ý (by exact_mod_cast g)
+  have e : (1 / 2 : ℝ) ≤ log 2 := by
+    have h := Real.le_log_one_add_of_nonneg (x := (1 : ℝ)) (by norm_num)
     norm_num at h ⊢
     linarith
-  have hlogProduct : Real.log (2 * (q : Real)) =
-      Real.log 2 + Real.log (q : Real) := by
-    rw [Real.log_mul (by norm_num : Ne (2 : Real) 0)]
-    exact_mod_cast (Nat.ne_of_gt (lt_trans Nat.zero_lt_one hq))
+  have a : log (2 * (q : ℝ)) =
+      log 2 + log (q : ℝ) := by
+    rw [Þ (by norm_num : Ne (2 : ℝ) 0)]
+    exact_mod_cast (Ò (lt_trans Nat.zero_lt_one hq))
   calc
-    (harmonic (q - 1) : Real) <= 1 + Real.log ((q - 1 : Nat) : Real) :=
+    (harmonic (q - 1) : ℝ) ≤ 1 + log ((q - 1 : ℕ) : ℝ) :=
       harmonic_le_one_add_log (q - 1)
-    _ <= 2 * Real.log (2 * (q : Real)) := by
-      rw [hlogProduct]
+    _ ≤ 2 * log (2 * (q : ℝ)) := by
+      rw [a]
       linarith
-theorem sum_unit_phaseSum_le_log (M : Int) (N : Nat)
-    {q : Nat} [NeZero q] (hq : 1 < q) :
-    ∑ u : (ZMod q)ˣ,
-        ‖intervalAdditiveResidueSum oneIntegerCoefficient M N q u‖ <=
-      2 * (q : Real) * Real.log (2 * (q : Real)) := by
+lemma aa (M : ℤ) (N : ℕ)
+    {q : ℕ} [NeZero q] (hq : 1 < q) :
+    ∑ u : (Z q)ˣ,
+        ‖î ö M N q u‖ ≤
+      2 * (q : ℝ) * log (2 * (q : ℝ)) := by
   calc
-    _ <= (q : Real) * (harmonic (q - 1) : Real) :=
-      sum_unit_phaseSum_le_q_harmonic M N hq
-    _ <= (q : Real) * (2 * Real.log (2 * (q : Real))) := by
-      exact mul_le_mul_of_nonneg_left (harmonic_sub_one_le_two_log q hq) (by positivity)
-    _ = 2 * (q : Real) * Real.log (2 * (q : Real)) := by ring
-theorem norm_unitCharacterSum_intervalOne_le_log (M : Int) (N : Nat)
-    {q : Nat} [NeZero q] (hq : 1 < q)
-    (chi : DirichletCharacter Complex q) :
-    ‖unitCharacterSum
-        (intervalAdditiveResidueSum oneIntegerCoefficient M N q) chi‖ <=
-      2 * (q : Real) * Real.log (2 * (q : Real)) := by
-  unfold unitCharacterSum
+    _ ≤ (q : ℝ) * (harmonic (q - 1) : ℝ) :=
+      ť M N hq
+    _ ≤ (q : ℝ) * (2 * log (2 * (q : ℝ))) := by
+      exact κ (Ż q hq) (by positivity)
+    _ = 2 * (q : ℝ) * log (2 * (q : ℝ)) := by ring
+lemma Ņ (M : ℤ) (N : ℕ)
+    {q : ℕ} [NeZero q] (hq : 1 < q)
+    (χ : D q) :
+    ‖ù
+        (î ö M N q) χ‖ ≤
+      2 * (q : ℝ) * log (2 * (q : ℝ)) := by
+  unfold ù
   calc
-    ‖∑ u : (ZMod q)ˣ,
-        intervalAdditiveResidueSum oneIntegerCoefficient M N q u *
-          chi (u : ZMod q)‖ <=
-        ∑ u : (ZMod q)ˣ,
-          ‖intervalAdditiveResidueSum oneIntegerCoefficient M N q u *
-            chi (u : ZMod q)‖ := norm_sum_le _ _
-    _ = ∑ u : (ZMod q)ˣ,
-        ‖intervalAdditiveResidueSum oneIntegerCoefficient M N q u‖ := by
-      apply Finset.sum_congr rfl
+    ‖∑ u : (Z q)ˣ,
+        î ö M N q u *
+          χ (u : Z q)‖ ≤
+        ∑ u : (Z q)ˣ,
+          ‖î ö M N q u *
+            χ (u : Z q)‖ := ς _ _
+    _ = ∑ u : (Z q)ˣ,
+        ‖î ö M N q u‖ := by
+      apply Θ rfl
       intro u hu
-      rw [norm_mul, DirichletCharacter.unit_norm_eq_one, mul_one]
-    _ <= _ := sum_unit_phaseSum_le_log M N hq
-theorem polyaVinogradov {q : Nat} [NeZero q] (hq : 1 < q)
-    {chi : DirichletCharacter Complex q}
-    (hchi : DirichletCharacter.IsPrimitive chi) (M : Int) (N : Nat) :
-    ‖intervalCharacterSum oneIntegerCoefficient M N q chi‖ <=
-      2 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) := by
-  have hchiInv : DirichletCharacter.IsPrimitive chi⁻¹ := by
-    rw [DirichletCharacter.isPrimitive_def, DirichletCharacter.conductor_inv]
-    exact hchi
-  have hqnonneg : 0 <= (q : Real) := by positivity
-  have hsqrtPos : 0 < Real.sqrt (q : Real) := Real.sqrt_pos.2 (by
+      rw [Ã, DirichletCharacter.unit_norm_eq_one, mul_one]
+    _ ≤ _ := aa M N hq
+lemma bn {q : ℕ} [NeZero q] (hq : 1 < q)
+    {χ : D q}
+    (g : IsPrimitive χ) (M : ℤ) (N : ℕ) :
+    ‖ô ö M N q χ‖ ≤
+      2 * √ (q : ℝ) * log (2 * (q : ℝ)) := by
+  have d : IsPrimitive χ⁻¹ := by
+    rw [isPrimitive_def, conductor_inv]
+    exact g
+  have b : 0 ≤ (q : ℝ) := by positivity
+  have c : 0 < √ (q : ℝ) := sqrt_pos.2 (by
     exact_mod_cast (lt_trans Nat.zero_lt_one hq))
-  have hgauss : ‖gaussSum chi⁻¹ ZMod.stdAddChar‖ = Real.sqrt (q : Real) := by
-    have hsq := norm_gaussSum_stdAddChar_sq hchiInv
-    nlinarith [Real.sq_sqrt hqnonneg, norm_nonneg (gaussSum chi⁻¹ ZMod.stdAddChar),
-      Real.sqrt_nonneg (q : Real)]
-  have hinversion := congrArg norm
-    (gauss_mul_intervalCharacterSum hchi oneIntegerCoefficient M N)
-  rw [norm_mul, hgauss] at hinversion
-  have hunit := norm_unitCharacterSum_intervalOne_le_log M N hq chi⁻¹
-  have hscaled :
-      Real.sqrt (q : Real) *
-          ‖intervalCharacterSum oneIntegerCoefficient M N q chi‖ <=
-        Real.sqrt (q : Real) *
-          (2 * Real.sqrt (q : Real) * Real.log (2 * (q : Real))) := by
+  have f : ‖gaussSum χ⁻¹ Ε‖ = √ (q : ℝ) := by
+    have i := ļ d
+    nlinarith [à b, Ο (gaussSum χ⁻¹ Ε),
+      Τ (q : ℝ)]
+  have a := congrArg norm
+    (ĵ g ö M N)
+  rw [Ã, f] at a
+  have h := Ņ M N hq χ⁻¹
+  have e :
+      √ (q : ℝ) *
+          ‖ô ö M N q χ‖ ≤
+        √ (q : ℝ) *
+          (2 * √ (q : ℝ) * log (2 * (q : ℝ))) := by
     calc
-      _ = ‖unitCharacterSum
-          (intervalAdditiveResidueSum oneIntegerCoefficient M N q) chi⁻¹‖ := hinversion
-      _ <= 2 * (q : Real) * Real.log (2 * (q : Real)) := hunit
-      _ = Real.sqrt (q : Real) *
-          (2 * Real.sqrt (q : Real) * Real.log (2 * (q : Real))) := by
-        let L : Real := Real.log (2 * (q : Real))
-        change 2 * (q : Real) * L =
-          Real.sqrt (q : Real) * (2 * Real.sqrt (q : Real) * L)
+      _ = ‖ù
+          (î ö M N q) χ⁻¹‖ := a
+      _ ≤ 2 * (q : ℝ) * log (2 * (q : ℝ)) := h
+      _ = √ (q : ℝ) *
+          (2 * √ (q : ℝ) * log (2 * (q : ℝ))) := by
+        let L : ℝ := log (2 * (q : ℝ))
+        change 2 * (q : ℝ) * L =
+          √ (q : ℝ) * (2 * √ (q : ℝ) * L)
         calc
-          2 * (q : Real) * L =
-              2 * (Real.sqrt (q : Real) * Real.sqrt (q : Real)) * L := by
-            rw [Real.mul_self_sqrt hqnonneg]
+          2 * (q : ℝ) * L =
+              2 * (√ (q : ℝ) * √ (q : ℝ)) * L := by
+            rw [é b]
           _ = _ := by ring
-  exact (mul_le_mul_iff_of_pos_left hsqrtPos).mp hscaled
-end BombieriVinogradov.VaughanMeanValue
-end
-end
+  exact (mul_le_mul_iff_of_pos_left c).1 e
 
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-def logWeightedCharacterPrefix (L q : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  ∑ n ∈ Icc 1 L, (Real.log (n : Real) : Complex) * chi (n : ZMod q)
-theorem intervalCharacterSum_one_eq_sum_range (N q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    intervalCharacterSum oneIntegerCoefficient 0 N q chi =
-      ∑ i ∈ range N, chi ((i + 1 : Nat) : ZMod q) := by
-  calc
-    intervalCharacterSum oneIntegerCoefficient 0 N q chi =
-        positiveCharacterSum (fun _ : Nat => (1 : Complex)) N q chi := by
-      rfl
-    _ = ∑ n ∈ Icc 1 N, chi (n : ZMod q) := by
-      rw [positiveCharacterSum_eq_sum_nat]
-      simp
-    _ = ∑ i ∈ range N, chi ((i + 1 : Nat) : ZMod q) := by
-      apply Finset.sum_bij (fun n _ => n - 1)
-      · intro n hn
-        simp only [Finset.mem_Icc] at hn
-        simp only [Finset.mem_range]
-        omega
-      · intro n₁ hn₁ n₂ hn₂ heq
-        simp only [Finset.mem_Icc] at hn₁ hn₂
-        omega
-      · intro i hi
-        refine ⟨i + 1, ?_, ?_⟩
-        · simp only [Finset.mem_Icc, Nat.one_le_iff_ne_zero, ne_eq]
-          constructor
-          · omega
-          · exact Nat.succ_le_iff.mpr (Finset.mem_range.mp hi)
-        · omega
-      · intro n hn
-        simp only [Finset.mem_Icc] at hn
-        congr 2
-        omega
-theorem logWeightedCharacterPrefix_eq_sum_range (L q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    logWeightedCharacterPrefix L q chi =
-      ∑ i ∈ range L,
-        (Real.log ((i + 1 : Nat) : Real) : Complex) *
-          chi ((i + 1 : Nat) : ZMod q) := by
-  unfold logWeightedCharacterPrefix
-  apply Finset.sum_bij (fun n _ => n - 1)
-  · intro n hn
-    simp only [Finset.mem_Icc] at hn
-    simp only [Finset.mem_range]
-    omega
-  · intro n₁ hn₁ n₂ hn₂ heq
-    simp only [Finset.mem_Icc] at hn₁ hn₂
-    omega
-  · intro i hi
-    have hil : i < L := Finset.mem_range.mp hi
-    refine ⟨i + 1, ?_, ?_⟩
-    · simp only [Finset.mem_Icc]
-      omega
-    · omega
-  · intro n hn
-    simp only [Finset.mem_Icc] at hn
-    have hback : n - 1 + 1 = n := Nat.sub_add_cancel hn.1
-    rw [hback]
-theorem logWeightedCharacterPrefix_by_parts (L q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    logWeightedCharacterPrefix L q chi =
-      (Real.log (L : Real) : Complex) *
-          intervalCharacterSum oneIntegerCoefficient 0 L q chi -
-        ∑ i ∈ range (L - 1),
-          (Real.log ((i + 2 : Nat) : Real) -
-              Real.log ((i + 1 : Nat) : Real) : Real) •
-            intervalCharacterSum oneIntegerCoefficient 0 (i + 1) q chi := by
-  by_cases hL : L = 0
-  · simp [hL, logWeightedCharacterPrefix, intervalCharacterSum]
-  rw [logWeightedCharacterPrefix_eq_sum_range]
-  change (∑ i ∈ range L,
-      Real.log ((i + 1 : Nat) : Real) • chi ((i + 1 : Nat) : ZMod q)) = _
-  change _ = Real.log (L : Real) •
-      intervalCharacterSum oneIntegerCoefficient 0 L q chi - _
-  have hparts := Finset.sum_range_by_parts
-    (fun i : Nat => Real.log ((i + 1 : Nat) : Real))
-    (fun i : Nat => chi ((i + 1 : Nat) : ZMod q)) L
-  rw [hparts]
-  simp_rw [← intervalCharacterSum_one_eq_sum_range]
-  have hLpos : 0 < L := Nat.pos_of_ne_zero hL
-  rw [Nat.sub_add_cancel hLpos]
-theorem sum_log_successive_differences (K : Nat) :
-    ∑ i ∈ range K,
-        (Real.log ((i + 2 : Nat) : Real) -
-          Real.log ((i + 1 : Nat) : Real)) =
-      Real.log ((K + 1 : Nat) : Real) := by
-  induction K with
-  | zero => norm_num
-  | succ K ih =>
-      rw [Finset.sum_range_succ, ih]
-      ring
-theorem log_successive_difference_nonneg (i : Nat) :
-    0 <= Real.log ((i + 2 : Nat) : Real) -
-      Real.log ((i + 1 : Nat) : Real) := by
-  apply sub_nonneg.mpr
-  apply Real.log_le_log
-  · positivity
-  · exact_mod_cast (show i + 1 <= i + 2 by omega)
-theorem norm_logWeightedCharacterPrefix_le_of_prefix_bound
-    (L q : Nat) (chi : DirichletCharacter Complex q) (B : Real)
-    (hB : 0 <= B)
-    (hprefix : ∀ k, k <= L ->
-      ‖intervalCharacterSum oneIntegerCoefficient 0 k q chi‖ <= B) :
-    ‖logWeightedCharacterPrefix L q chi‖ <=
-      2 * B * Real.log ((L + 1 : Nat) : Real) := by
-  by_cases hL : L = 0
-  · simp [hL, logWeightedCharacterPrefix]
-  have hLpos : 0 < L := Nat.pos_of_ne_zero hL
-  have hlogL : 0 <= Real.log (L : Real) := Real.log_natCast_nonneg L
-  have hmain :
-      ‖logWeightedCharacterPrefix L q chi‖ <=
-        Real.log (L : Real) * B + Real.log (L : Real) * B := by
-    rw [logWeightedCharacterPrefix_by_parts]
-    calc
-      ‖(Real.log (L : Real) : Complex) *
-            intervalCharacterSum oneIntegerCoefficient 0 L q chi -
-          ∑ i ∈ range (L - 1),
-            (Real.log ((i + 2 : Nat) : Real) -
-                Real.log ((i + 1 : Nat) : Real) : Real) •
-              intervalCharacterSum oneIntegerCoefficient 0 (i + 1) q chi‖ <=
-          ‖(Real.log (L : Real) : Complex) *
-              intervalCharacterSum oneIntegerCoefficient 0 L q chi‖ +
-            ‖∑ i ∈ range (L - 1),
-              (Real.log ((i + 2 : Nat) : Real) -
-                  Real.log ((i + 1 : Nat) : Real) : Real) •
-                intervalCharacterSum oneIntegerCoefficient 0 (i + 1) q chi‖ :=
-        norm_sub_le _ _
-      _ <= Real.log (L : Real) * B +
-          ∑ i ∈ range (L - 1),
-            (Real.log ((i + 2 : Nat) : Real) -
-              Real.log ((i + 1 : Nat) : Real)) * B := by
-        apply add_le_add
-        · rw [norm_mul]
-          simp only [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hlogL]
-          exact mul_le_mul_of_nonneg_left (hprefix L le_rfl) hlogL
-        · calc
-            ‖∑ i ∈ range (L - 1),
-                (Real.log ((i + 2 : Nat) : Real) -
-                    Real.log ((i + 1 : Nat) : Real) : Real) •
-                  intervalCharacterSum oneIntegerCoefficient 0 (i + 1) q chi‖ <=
-                ∑ i ∈ range (L - 1),
-                  ‖(Real.log ((i + 2 : Nat) : Real) -
-                      Real.log ((i + 1 : Nat) : Real) : Real) •
-                    intervalCharacterSum oneIntegerCoefficient 0 (i + 1) q chi‖ :=
-              norm_sum_le _ _
-            _ <= ∑ i ∈ range (L - 1),
-                (Real.log ((i + 2 : Nat) : Real) -
-                  Real.log ((i + 1 : Nat) : Real)) * B := by
-              apply Finset.sum_le_sum
-              intro i hi
-              have hiL : i + 1 <= L := by
-                have hirange := Finset.mem_range.mp hi
-                omega
-              rw [norm_smul, Real.norm_eq_abs,
-                abs_of_nonneg (log_successive_difference_nonneg i)]
-              exact mul_le_mul_of_nonneg_left (hprefix (i + 1) hiL)
-                (log_successive_difference_nonneg i)
-      _ = Real.log (L : Real) * B + Real.log (L : Real) * B := by
-        rw [← Finset.sum_mul, sum_log_successive_differences]
-        rw [Nat.sub_add_cancel hLpos]
-  have hlogMono : Real.log (L : Real) <=
-      Real.log ((L + 1 : Nat) : Real) := by
-    apply Real.log_le_log
-    · exact_mod_cast hLpos
-    · exact_mod_cast (show L <= L + 1 by omega)
-  calc
-    ‖logWeightedCharacterPrefix L q chi‖ <=
-        Real.log (L : Real) * B + Real.log (L : Real) * B := hmain
-    _ = 2 * B * Real.log (L : Real) := by ring
-    _ <= 2 * B * Real.log ((L + 1 : Nat) : Real) := by
-      exact mul_le_mul_of_nonneg_left hlogMono (by positivity)
-theorem norm_logWeightedCharacterPrefix_le {q : Nat} [NeZero q]
-    (hq : 1 < q) {chi : DirichletCharacter Complex q}
-    (hchi : DirichletCharacter.IsPrimitive chi) (L : Nat) :
-    ‖logWeightedCharacterPrefix L q chi‖ <=
-      4 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) *
-        Real.log ((L + 1 : Nat) : Real) := by
-  have hlogq : 0 <= Real.log (2 * (q : Real)) := by
-    apply Real.log_nonneg
-    have : (1 : Real) <= (q : Real) := by exact_mod_cast hq.le
-    linarith
-  have hbound := norm_logWeightedCharacterPrefix_le_of_prefix_bound
-    L q chi (2 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)))
-    (by positivity) (fun k hk => polyaVinogradov hq hchi 0 k)
-  convert hbound using 1
-  all_goals ring
-theorem norm_logWeightedCharacterPrefix_trivial (L q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    ‖logWeightedCharacterPrefix L q chi‖ <=
-      (L : Real) * Real.log ((L + 1 : Nat) : Real) := by
-  unfold logWeightedCharacterPrefix
-  calc
-    ‖∑ n ∈ Icc 1 L,
-        (Real.log (n : Real) : Complex) * chi (n : ZMod q)‖ <=
-        ∑ n ∈ Icc 1 L,
-          ‖(Real.log (n : Real) : Complex) * chi (n : ZMod q)‖ :=
-      norm_sum_le _ _
-    _ <= ∑ n ∈ Icc 1 L,
-        Real.log ((L + 1 : Nat) : Real) := by
-      apply Finset.sum_le_sum
-      intro n hn
-      have hnBounds := Finset.mem_Icc.mp hn
-      have hlogn : 0 <= Real.log (n : Real) := Real.log_natCast_nonneg n
-      have hlog : Real.log (n : Real) <=
-          Real.log ((L + 1 : Nat) : Real) := by
-        apply Real.log_le_log
-        · exact_mod_cast (show 0 < n by omega)
-        · exact_mod_cast (show n <= L + 1 by omega)
-      calc
-        ‖(Real.log (n : Real) : Complex) * chi (n : ZMod q)‖ =
-            Real.log (n : Real) * ‖chi (n : ZMod q)‖ := by
-          rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hlogn]
-        _ <= Real.log (n : Real) * 1 := by
-          exact mul_le_mul_of_nonneg_left
-            (DirichletCharacter.norm_le_one chi (n : ZMod q)) hlogn
-        _ <= Real.log ((L + 1 : Nat) : Real) := by simpa using hlog
-    _ = (L : Real) * Real.log ((L + 1 : Nat) : Real) := by simp
-end BombieriVinogradov.VaughanMeanValue
-end
-end
+lemma a0 {q : ℕ} (hq : 1 < q) {χ : D q}
+    (a : χ.IsPrimitive) (N : ℕ) :
+    ‖∑ n ∈ Icc 1 N, χ (n : Z q)‖ ≤ 2 * √q * log (2 * q) := by
+  have : NeZero q := ⟨by omega⟩
+  have h := bn hq a 0 N
+  have b : ô ö 0 N q χ = ∑ n ∈ Icc 1 N, χ (n : Z q) := by
+    change ñ (fun _ => (1 : ℂ)) N q χ = _
+    simpa using Ě (fun _ => (1 : ℂ)) N q χ
+  rwa [b] at h
 
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-open BombieriVinogradov.VaughanIdentity
-def typeIOneCharacterSum (v y q : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  ∑ m ∈ Icc 1 y,
-    if m <= v then
-      (((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex) *
-        chi (m : ZMod q) * logWeightedCharacterPrefix (y / m) q chi
-    else 0
-theorem vaughanS1_eq_typeIOneCharacterSum (v y q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    vaughanS1 v y (fun n => chi (n : ZMod q)) =
-      typeIOneCharacterSum v y q chi := by
-  unfold vaughanS1 weightedKernelSum
-  simp_rw [typeI1Kernel_apply]
-  push_cast
-  simp_rw [Finset.sum_mul]
-  have hreindex :
-      (∑ n ∈ Icc 1 y, ∑ pair ∈ Nat.divisorsAntidiagonal n,
-        (((if pair.1 <= v then
-            ((ArithmeticFunction.moebius : ArithmeticFunction Real) pair.1 : Real)
-          else 0) : Real) : Complex) * Complex.log (pair.2 : Complex) * chi (n : ZMod q)) =
-        ∑ n ∈ Icc 1 y, ∑ pair ∈ Nat.divisorsAntidiagonal n,
-          (((if pair.1 <= v then
-              ((ArithmeticFunction.moebius : ArithmeticFunction Real) pair.1 : Real)
-            else 0) : Real) : Complex) * Complex.log (pair.2 : Complex) *
-              chi ((pair.1 * pair.2 : Nat) : ZMod q) := by
-    apply Finset.sum_congr rfl
-    intro n hn
-    apply Finset.sum_congr rfl
-    intro pair hp
-    rw [(Nat.mem_divisorsAntidiagonal.mp hp).1]
-  rw [hreindex]
-  have hhyper := sum_divisorsAntidiagonal_Icc_eq_hyperbola
-    (fun m k =>
-      ((((if m <= v then
-          ((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real)
-        else 0) : Real) : Complex) * Complex.log (k : Complex) *
-          chi ((m * k : Nat) : ZMod q))) y
-  rw [hhyper]
-  unfold typeIOneCharacterSum
-  apply Finset.sum_congr rfl
-  intro m hm
-  by_cases hmv : m <= v
-  · simp only [hmv, if_true]
-    unfold logWeightedCharacterPrefix
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro k hk
-    have hchiMul : chi ((m * k : Nat) : ZMod q) =
-        chi (m : ZMod q) * chi (k : ZMod q) := by
-      rw [Nat.cast_mul, map_mul]
-    rw [hchiMul, ← Complex.natCast_log]
-    ring
-  · simp [hmv]
-theorem norm_realMoebius_le_one (m : Nat) :
-    ‖(((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex)‖ <= 1 := by
-  rcases ArithmeticFunction.moebius_eq_or m with hzero | hone | hneg
-  · simp [hzero]
-  · simp [hone]
-  · simp [hneg]
-theorem norm_typeIOneCharacterSum_le {q : Nat} [NeZero q]
-    (hq : 1 < q) {chi : DirichletCharacter Complex q}
-    (hchi : DirichletCharacter.IsPrimitive chi) (v y : Nat) :
-    ‖typeIOneCharacterSum v y q chi‖ <=
-      (v : Real) *
-        (4 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) *
-          Real.log ((y + 1 : Nat) : Real)) := by
-  let C : Real :=
-    4 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) *
-      Real.log ((y + 1 : Nat) : Real)
-  have hlogq : 0 <= Real.log (2 * (q : Real)) := by
-    apply Real.log_nonneg
-    have : (1 : Real) <= (q : Real) := by exact_mod_cast hq.le
-    linarith
-  have hlogy : 0 <= Real.log ((y + 1 : Nat) : Real) := by
-    apply Real.log_nonneg
-    exact_mod_cast (show 1 <= y + 1 by omega)
-  have hfront : 0 <=
-      4 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) := by
-    positivity
-  have hC : 0 <= C := by
-    dsimp [C]
-    exact mul_nonneg hfront hlogy
-  let active : Finset Nat := (Icc 1 y).filter fun m => m <= v
-  have hrewrite : typeIOneCharacterSum v y q chi =
-      ∑ m ∈ active,
-        (((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex) *
-          chi (m : ZMod q) * logWeightedCharacterPrefix (y / m) q chi := by
-    unfold typeIOneCharacterSum active
-    rw [Finset.sum_filter]
-  have hterm : ∀ m ∈ active,
-      ‖(((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex) *
-          chi (m : ZMod q) * logWeightedCharacterPrefix (y / m) q chi‖ <= C := by
-    intro m hm
-    have hprefix : ‖logWeightedCharacterPrefix (y / m) q chi‖ <= C := by
-      calc
-        ‖logWeightedCharacterPrefix (y / m) q chi‖ <=
-            4 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) *
-              Real.log (((y / m) + 1 : Nat) : Real) :=
-          norm_logWeightedCharacterPrefix_le hq hchi (y / m)
-        _ <= C := by
-          dsimp [C]
-          have hnat : y / m + 1 <= y + 1 :=
-            Nat.add_le_add_right (Nat.div_le_self y m) 1
-          have hlog : Real.log (((y / m) + 1 : Nat) : Real) <=
-              Real.log ((y + 1 : Nat) : Real) := by
-            apply Real.log_le_log
-            · positivity
-            · exact_mod_cast hnat
-          exact mul_le_mul_of_nonneg_left hlog hfront
-    calc
-      ‖(((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex) *
-          chi (m : ZMod q) * logWeightedCharacterPrefix (y / m) q chi‖ =
-          ‖(((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex)‖ *
-            ‖chi (m : ZMod q)‖ *
-              ‖logWeightedCharacterPrefix (y / m) q chi‖ := by
-        rw [norm_mul, norm_mul]
-      _ <= 1 * 1 * C := by
-        gcongr
-        · exact norm_realMoebius_le_one m
-        · exact DirichletCharacter.norm_le_one chi (m : ZMod q)
-      _ = C := by ring
-  have hactive : active ⊆ Icc 1 v := by
-    intro m hm
-    simp only [active, Finset.mem_filter, Finset.mem_Icc] at hm ⊢
-    exact ⟨hm.1.1, hm.2⟩
-  have hcardNat : active.card <= v := by
-    have := Finset.card_le_card hactive
-    simpa using this
-  have hcard : (active.card : Real) <= (v : Real) := by exact_mod_cast hcardNat
-  rw [hrewrite]
-  calc
-    ‖∑ m ∈ active,
-        (((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex) *
-          chi (m : ZMod q) * logWeightedCharacterPrefix (y / m) q chi‖ <=
-        ∑ m ∈ active,
-          ‖(((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex) *
-            chi (m : ZMod q) * logWeightedCharacterPrefix (y / m) q chi‖ :=
-      norm_sum_le _ _
-    _ <= ∑ m ∈ active, C := by
-      exact Finset.sum_le_sum hterm
-    _ = (active.card : Real) * C := by simp
-    _ <= (v : Real) * C := mul_le_mul_of_nonneg_right hcard hC
-    _ = (v : Real) *
-        (4 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) *
-          Real.log ((y + 1 : Nat) : Real)) := by rfl
-theorem harmonic_le_three_log_add_one (y : Nat) :
-    (harmonic y : Real) <= 3 * Real.log ((y + 1 : Nat) : Real) := by
-  by_cases hy : y = 0
-  · simp [hy]
-  have hypos : 0 < y := Nat.pos_of_ne_zero hy
-  have hlogMono : Real.log (y : Real) <=
-      Real.log ((y + 1 : Nat) : Real) := by
-    apply Real.log_le_log
-    · exact_mod_cast hypos
-    · exact_mod_cast (show y <= y + 1 by omega)
-  have hhalfLogTwo : (1 / 2 : Real) <= Real.log 2 := by
-    have h := Real.le_log_one_add_of_nonneg (x := (1 : Real)) (by norm_num)
-    norm_num at h ⊢
-    linarith
-  have hlogTwo : Real.log 2 <= Real.log ((y + 1 : Nat) : Real) := by
-    apply Real.log_le_log
-    · norm_num
-    · exact_mod_cast (show 2 <= y + 1 by omega)
-  calc
-    (harmonic y : Real) <= 1 + Real.log (y : Real) :=
-      harmonic_le_one_add_log y
-    _ <= 3 * Real.log ((y + 1 : Nat) : Real) := by linarith
-theorem norm_typeIOneCharacterSum_trivial (v y q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    ‖typeIOneCharacterSum v y q chi‖ <=
-      3 * (y : Real) * Real.log ((y + 1 : Nat) : Real) ^ 2 := by
-  let active : Finset Nat := (Icc 1 y).filter fun m => m <= v
-  have hrewrite : typeIOneCharacterSum v y q chi =
-      ∑ m ∈ active,
-        (((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex) *
-          chi (m : ZMod q) * logWeightedCharacterPrefix (y / m) q chi := by
-    unfold typeIOneCharacterSum active
-    rw [Finset.sum_filter]
-  have hlogy : 0 <= Real.log ((y + 1 : Nat) : Real) := by
-    apply Real.log_nonneg
-    exact_mod_cast (show 1 <= y + 1 by omega)
-  have hterm : ∀ m ∈ active,
-      ‖(((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex) *
-          chi (m : ZMod q) * logWeightedCharacterPrefix (y / m) q chi‖ <=
-        (y : Real) * (m : Real)⁻¹ * Real.log ((y + 1 : Nat) : Real) := by
-    intro m hm
-    have hmActive := Finset.mem_filter.mp hm
-    have hmpos : 0 < m := (Finset.mem_Icc.mp hmActive.1).1
-    have hprefix : ‖logWeightedCharacterPrefix (y / m) q chi‖ <=
-        (y : Real) * (m : Real)⁻¹ * Real.log ((y + 1 : Nat) : Real) := by
-      have hfloor : ((y / m : Nat) : Real) <= (y : Real) / (m : Real) :=
-        Nat.cast_div_le
-      have hnat : y / m + 1 <= y + 1 :=
-        Nat.add_le_add_right (Nat.div_le_self y m) 1
-      have hlog : Real.log (((y / m) + 1 : Nat) : Real) <=
-          Real.log ((y + 1 : Nat) : Real) := by
-        apply Real.log_le_log
-        · positivity
-        · exact_mod_cast hnat
-      calc
-        ‖logWeightedCharacterPrefix (y / m) q chi‖ <=
-            ((y / m : Nat) : Real) *
-              Real.log (((y / m) + 1 : Nat) : Real) :=
-          norm_logWeightedCharacterPrefix_trivial (y / m) q chi
-        _ <= ((y : Real) / (m : Real)) *
-              Real.log (((y / m) + 1 : Nat) : Real) :=
-          mul_le_mul_of_nonneg_right hfloor (Real.log_natCast_nonneg _)
-        _ <= ((y : Real) / (m : Real)) *
-              Real.log ((y + 1 : Nat) : Real) := by
-          exact mul_le_mul_of_nonneg_left hlog (by positivity)
-        _ = (y : Real) * (m : Real)⁻¹ *
-              Real.log ((y + 1 : Nat) : Real) := by
-          rw [div_eq_mul_inv]
-    calc
-      ‖(((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex) *
-          chi (m : ZMod q) * logWeightedCharacterPrefix (y / m) q chi‖ =
-          ‖(((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex)‖ *
-            ‖chi (m : ZMod q)‖ *
-              ‖logWeightedCharacterPrefix (y / m) q chi‖ := by
-        rw [norm_mul, norm_mul]
-      _ <= 1 * 1 *
-          ((y : Real) * (m : Real)⁻¹ * Real.log ((y + 1 : Nat) : Real)) := by
-        gcongr
-        · exact norm_realMoebius_le_one m
-        · exact DirichletCharacter.norm_le_one chi (m : ZMod q)
-      _ = (y : Real) * (m : Real)⁻¹ *
-          Real.log ((y + 1 : Nat) : Real) := by ring
-  have hactive : active ⊆ Icc 1 y := by
-    exact fun m hm => (Finset.mem_filter.mp hm).1
-  have hharmonic :
-      ∑ m ∈ Icc 1 y, (m : Real)⁻¹ = (harmonic y : Real) := by
-    rw [harmonic_eq_sum_Icc]
-    simp only [Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
-  rw [hrewrite]
-  calc
-    ‖∑ m ∈ active,
-        (((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex) *
-          chi (m : ZMod q) * logWeightedCharacterPrefix (y / m) q chi‖ <=
-        ∑ m ∈ active,
-          ‖(((ArithmeticFunction.moebius : ArithmeticFunction Real) m : Real) : Complex) *
-            chi (m : ZMod q) * logWeightedCharacterPrefix (y / m) q chi‖ :=
-      norm_sum_le _ _
-    _ <= ∑ m ∈ active,
-        (y : Real) * (m : Real)⁻¹ *
-          Real.log ((y + 1 : Nat) : Real) := Finset.sum_le_sum hterm
-    _ <= ∑ m ∈ Icc 1 y,
-        (y : Real) * (m : Real)⁻¹ *
-          Real.log ((y + 1 : Nat) : Real) := by
-      apply Finset.sum_le_sum_of_subset_of_nonneg hactive
-      intro m hmAll hmActive
-      positivity
-    _ = (y : Real) * (harmonic y : Real) *
-        Real.log ((y + 1 : Nat) : Real) := by
-      simp_rw [mul_assoc]
-      rw [← Finset.mul_sum, ← Finset.sum_mul, hharmonic]
-    _ <= (y : Real) *
-        (3 * Real.log ((y + 1 : Nat) : Real)) *
-          Real.log ((y + 1 : Nat) : Real) := by
-      exact mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_left (harmonic_le_three_log_add_one y) (by positivity)) hlogy
-    _ = 3 * (y : Real) * Real.log ((y + 1 : Nat) : Real) ^ 2 := by ring
-theorem primitiveCharacters_card_le_totient (q : Nat) [NeZero q] :
-    (primitiveCharacters q).card <= q.totient := by
-  calc
-    (primitiveCharacters q).card <=
-        (Finset.univ : Finset (DirichletCharacter Complex q)).card :=
-      Finset.card_le_card (Finset.subset_univ _)
-    _ = q.totient := by
-      rw [Finset.card_univ, ← Nat.card_eq_fintype_card]
-      exact DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity Complex q
-theorem weighted_primitive_typeIOne_le {q : Nat} [NeZero q]
-    (hq : 1 < q) (v y : Nat) :
-    ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          ‖vaughanS1 v y (fun n => chi (n : ZMod q))‖ <=
-      (q : Real) * (v : Real) *
-        (4 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) *
-          Real.log ((y + 1 : Nat) : Real)) := by
-  classical
-  let B : Real := (v : Real) *
-    (4 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) *
-      Real.log ((y + 1 : Nat) : Real))
-  have hB : 0 <= B := by
-    dsimp [B]
-    have hlogq : 0 <= Real.log (2 * (q : Real)) := by
-      apply Real.log_nonneg
-      have : (1 : Real) <= (q : Real) := by exact_mod_cast hq.le
-      linarith
-    have hlogy : 0 <= Real.log ((y + 1 : Nat) : Real) := by
-      apply Real.log_nonneg
-      exact_mod_cast (show 1 <= y + 1 by omega)
-    positivity
-  have hchars :
-      ∑ chi ∈ primitiveCharacters q,
-          ‖vaughanS1 v y (fun n => chi (n : ZMod q))‖ <=
-        (q.totient : Real) * B := by
-    calc
-      ∑ chi ∈ primitiveCharacters q,
-          ‖vaughanS1 v y (fun n => chi (n : ZMod q))‖ <=
-          ∑ chi ∈ primitiveCharacters q, B := by
-        apply Finset.sum_le_sum
-        intro chi hchiMem
-        have hchi : DirichletCharacter.IsPrimitive chi := by
-          simpa [primitiveCharacters] using (Finset.mem_filter.mp hchiMem).2
-        rw [vaughanS1_eq_typeIOneCharacterSum]
-        exact norm_typeIOneCharacterSum_le hq hchi v y
-      _ = ((primitiveCharacters q).card : Real) * B := by simp
-      _ <= (q.totient : Real) * B := by
-        exact mul_le_mul_of_nonneg_right
-          (by exact_mod_cast primitiveCharacters_card_le_totient q) hB
-  have hphi : 0 < (q.totient : Real) := by
-    exact_mod_cast Nat.totient_pos.mpr (NeZero.pos q)
-  calc
-    ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          ‖vaughanS1 v y (fun n => chi (n : ZMod q))‖ <=
-        ((q : Real) / (q.totient : Real)) *
-          ((q.totient : Real) * B) := by
-      exact mul_le_mul_of_nonneg_left hchars (by positivity)
-    _ = (q : Real) * B := by field_simp
-    _ = (q : Real) * (v : Real) *
-        (4 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) *
-          Real.log ((y + 1 : Nat) : Real)) := by
-      dsimp [B]
-      ring
-def nontrivialTypeIOneMean (v y Q : Nat) : Real :=
-  ∑ q ∈ Icc 2 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q,
-      ‖vaughanS1 v y (fun n => chi (n : ZMod q))‖
-theorem nontrivialTypeIOneMean_le (v y Q : Nat) :
-    nontrivialTypeIOneMean v y Q <=
-      4 * (v : Real) * (Q : Real) ^ 2 * Real.sqrt (Q : Real) *
-        Real.log (2 * (Q : Real)) * Real.log ((y + 1 : Nat) : Real) := by
-  let D : Real := (Q : Real) * (v : Real) *
-    (4 * Real.sqrt (Q : Real) * Real.log (2 * (Q : Real)) *
-      Real.log ((y + 1 : Nat) : Real))
-  have hlogQ : 0 <= Real.log (2 * (Q : Real)) := by
-    by_cases hQ : Q = 0
-    · simp [hQ]
-    · apply Real.log_nonneg
-      have : (1 : Real) <= (Q : Real) := by
-        exact_mod_cast Nat.one_le_iff_ne_zero.mpr hQ
-      linarith
-  have hlogy : 0 <= Real.log ((y + 1 : Nat) : Real) := by
-    apply Real.log_nonneg
-    exact_mod_cast (show 1 <= y + 1 by omega)
-  have hD : 0 <= D := by
-    dsimp [D]
-    positivity
-  have hterm : ∀ q ∈ Icc 2 Q,
-      ((q : Real) / (q.totient : Real)) *
-          ∑ chi ∈ primitiveCharacters q,
-            ‖vaughanS1 v y (fun n => chi (n : ZMod q))‖ <= D := by
-    intro q hqMem
-    have hqBounds := Finset.mem_Icc.mp hqMem
-    let _ : NeZero q := ⟨(Nat.zero_lt_of_lt hqBounds.1).ne'⟩
-    have hbase := weighted_primitive_typeIOne_le
-      (show 1 < q by omega) v y
-    apply hbase.trans
-    dsimp [D]
-    have hqcast : (q : Real) <= (Q : Real) := by exact_mod_cast hqBounds.2
-    have hsqrt : Real.sqrt (q : Real) <= Real.sqrt (Q : Real) :=
-      Real.sqrt_le_sqrt hqcast
-    have hlog : Real.log (2 * (q : Real)) <=
-        Real.log (2 * (Q : Real)) := by
-      apply Real.log_le_log
-      · have : (0 : Real) < (q : Real) := by exact_mod_cast NeZero.pos q
-        positivity
-      · nlinarith
-    have hlogq : 0 <= Real.log (2 * (q : Real)) := by
-      apply Real.log_nonneg
-      have hqone : 1 <= q := by omega
-      have : (1 : Real) <= (q : Real) := by exact_mod_cast hqone
-      linarith
-    gcongr
-  unfold nontrivialTypeIOneMean
-  calc
-    ∑ q ∈ Icc 2 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          ‖vaughanS1 v y (fun n => chi (n : ZMod q))‖ <=
-        ∑ q ∈ Icc 2 Q, D := by
-      exact Finset.sum_le_sum hterm
-    _ = ((Icc 2 Q).card : Real) * D := by simp
-    _ <= (Q : Real) * D := by
-      apply mul_le_mul_of_nonneg_right _ hD
-      exact_mod_cast (show (Icc 2 Q).card <= Q by simp)
-    _ = 4 * (v : Real) * (Q : Real) ^ 2 * Real.sqrt (Q : Real) *
-        Real.log (2 * (Q : Real)) * Real.log ((y + 1 : Nat) : Real) := by
-      dsimp [D]
-      ring
-def typeIOneMean (v y Q : Nat) : Real :=
-  ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q,
-      ‖vaughanS1 v y (fun n => chi (n : ZMod q))‖
-theorem levelOne_typeIOne_le (v y : Nat) :
-    (((1 : Nat) : Real) / ((1 : Nat).totient : Real)) *
-        ∑ chi ∈ primitiveCharacters 1,
-          ‖vaughanS1 v y (fun n => chi (n : ZMod 1))‖ <=
-      3 * (y : Real) * Real.log ((y + 1 : Nat) : Real) ^ 2 := by
-  let B : Real := 3 * (y : Real) * Real.log ((y + 1 : Nat) : Real) ^ 2
-  have hB : 0 <= B := by
-    dsimp [B]
-    positivity
-  have hsum :
-      ∑ chi ∈ primitiveCharacters 1,
-          ‖vaughanS1 v y (fun n => chi (n : ZMod 1))‖ <= B := by
-    calc
-      ∑ chi ∈ primitiveCharacters 1,
-          ‖vaughanS1 v y (fun n => chi (n : ZMod 1))‖ <=
-          ∑ chi ∈ primitiveCharacters 1, B := by
-        apply Finset.sum_le_sum
-        intro chi hchi
-        rw [vaughanS1_eq_typeIOneCharacterSum]
-        exact norm_typeIOneCharacterSum_trivial v y 1 chi
-      _ = ((primitiveCharacters 1).card : Real) * B := by simp
-      _ <= B := by
-        have hcard : ((primitiveCharacters 1).card : Real) <= 1 := by
-          exact_mod_cast primitiveCharacters_card_le_totient 1
-        nlinarith
-  norm_num
-  simpa [B, Nat.cast_add, Nat.cast_one] using hsum
-theorem typeIOneMean_le (v y Q : Nat) (hQ : 1 <= Q) :
-    typeIOneMean v y Q <=
-      3 * (y : Real) * Real.log ((y + 1 : Nat) : Real) ^ 2 +
-        4 * (v : Real) * (Q : Real) ^ 2 * Real.sqrt (Q : Real) *
-          Real.log (2 * (Q : Real)) * Real.log ((y + 1 : Nat) : Real) := by
-  have hsplit : typeIOneMean v y Q =
-      (((1 : Nat) : Real) / ((1 : Nat).totient : Real)) *
-          ∑ chi ∈ primitiveCharacters 1,
-            ‖vaughanS1 v y (fun n => chi (n : ZMod 1))‖ +
-        nontrivialTypeIOneMean v y Q := by
-    unfold typeIOneMean nontrivialTypeIOneMean
-    rw [← Finset.insert_Icc_succ_left_eq_Icc hQ]
-    rw [Finset.sum_insert (by simp)]
-    simp
-  rw [hsplit]
-  exact add_le_add (levelOne_typeIOne_le v y)
-    (nontrivialTypeIOneMean_le v y Q)
-end BombieriVinogradov.VaughanMeanValue
-end
-end
+lemma ar {q : ℕ} (hq : 1 < q) {χ : D q}
+    (e : χ.IsPrimitive) {L X : ℕ} (o : L ≤ X) :
+    ‖∑ n ∈ Icc 1 L, (log n : ℂ) * χ (n : Z q)‖ ≤
+      4 * √q * log (2 * q) * log ((X + 1 : ℕ) : ℝ) := by
+  let S (k : ℕ) : ℂ := ∑ n ∈ Icc 1 k, χ (n : Z q)
+  let PV : ℝ := 2 * √q * log (2 * q)
+  have i : 0 ≤ PV := by
+    have : (1 : ℝ) ≤ 2 * q := by exact_mod_cast (show 1 ≤ 2 * q by omega)
+    dsimp [PV]; have := Ý this; positivity
+  have g : ∀ k : ℕ, ‖S k‖ ≤ PV := fun k => a0 hq e k
+  have a : ∀ k : ℕ, ∑ n ∈ Icc 1 k, (log n : ℂ) * χ (n : Z q) =
+      (log k : ℂ) * S k - ∑ j ∈ Icc 1 (k - 1), ((log ((j + 1 : ℕ) : ℝ) - log j : ℝ) : ℂ) * S j := by
+    intro k; induction k with
+    | zero => simp [S]
+    | succ k ih =>
+      rcases k with _ | k
+      · simp [S]
+      · rw [sum_Icc_succ_top (by omega), ih]
+        have f : χ ((k + 1 + 1 : ℕ) : Z q) = S (k + 2) - S (k + 1) := by
+          dsimp [S]; rw [sum_Icc_succ_top (by omega)]; ring
+        rw [f, show k + 1 + 1 - 1 = (k + 1 - 1) + 1 by omega,
+          sum_Icc_succ_top (by omega), show k + 1 - 1 + 1 = k + 1 by omega]
+        push_cast; ring
+  have c : ∀ k : ℕ, 1 ≤ k → ∑ j ∈ Icc 1 (k - 1), (log ((j + 1 : ℕ) : ℝ) - log j) = log k := by
+    intro k hk; induction k with
+    | zero => omega
+    | succ k ih =>
+      rcases k with _ | k
+      · simp
+      · rw [show k + 1 + 1 - 1 = (k + 1 - 1) + 1 by omega, sum_Icc_succ_top (by omega),
+          ih (by omega), show k + 1 - 1 + 1 = k + 1 by omega]; ring
+  rcases L with _ | L
+  · simp only [show Icc 1 0 = ∅ by decide, sum_empty, norm_zero]
+    exact τ (by dsimp [PV] at i; linarith) (ω (X + 1))
+  · rw [a (L + 1)]
+    have b : log ((L + 1 : ℕ) : ℝ) ≤ log ((X + 1 : ℕ) : ℝ) :=
+      Γ (by positivity) (by exact_mod_cast (show L + 1 ≤ X + 1 by omega))
+    have p : ‖(log ((L + 1 : ℕ) : ℝ) : ℂ) * S (L + 1)‖ ≤ log ((L + 1 : ℕ) : ℝ) * PV := by
+      rw [Ã, É, norm_eq_abs, ψ (ω _)]
+      exact κ (g _) (ω _)
+    have r : ‖∑ j ∈ Icc 1 L, ((log ((j + 1 : ℕ) : ℝ) - log j : ℝ) : ℂ) * S j‖ ≤ log ((L + 1 : ℕ) : ℝ) * PV := by
+      calc _ ≤ ∑ j ∈ Icc 1 L, ‖((log ((j + 1 : ℕ) : ℝ) - log j : ℝ) : ℂ) * S j‖ := ς _ _
+        _ ≤ ∑ j ∈ Icc 1 L, (log ((j + 1 : ℕ) : ℝ) - log j) * PV := by
+          refine Ξ fun j hj => ?_
+          have d : 0 ≤ log ((j + 1 : ℕ) : ℝ) - log j := by
+            have m : 0 < j := by have := (Ψ.1 hj).1; omega
+            have := Γ (show (0 : ℝ) < j by exact_mod_cast m) (show (j : ℝ) ≤ ((j + 1 : ℕ) : ℝ) by exact_mod_cast Nat.le_succ j)
+            linarith
+          rw [Ã, É, norm_eq_abs, ψ d]
+          exact κ (g j) d
+        _ = (∑ j ∈ Icc 1 L, (log ((j + 1 : ℕ) : ℝ) - log j)) * PV := (Å ..).symm
+        _ = log ((L + 1 : ℕ) : ℝ) * PV := by
+          have h := c (L + 1) (by omega)
+          simp only [Nat.add_sub_cancel] at h; rw [h]
+    calc _ ≤ ‖(log ((L + 1 : ℕ) : ℝ) : ℂ) * S (L + 1)‖ + ‖∑ j ∈ Icc 1 L, ((log ((j + 1 : ℕ) : ℝ) - log j : ℝ) : ℂ) * S j‖ := norm_sub_le _ _
+      _ ≤ 2 * PV * log ((L + 1 : ℕ) : ℝ) := by linarith
+      _ ≤ 2 * PV * log ((X + 1 : ℕ) : ℝ) := κ b (by positivity)
+      _ = 4 * √q * log (2 * q) * log ((X + 1 : ℕ) : ℝ) := by dsimp [PV]; ring
 
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-open BombieriVinogradov.VaughanIdentity
-def typeITwoKernelCoefficient (u v m : Nat) : Real :=
-  ∑ factors ∈ Nat.divisorsAntidiagonal m,
-    (if factors.1 <= u then ArithmeticFunction.vonMangoldt factors.1 else 0) *
-      (if factors.2 <= v then
-        ((ArithmeticFunction.moebius : ArithmeticFunction Real) factors.2)
-      else 0)
-theorem typeI2Kernel_apply_coefficients (u v n : Nat) :
-    typeI2Kernel u v n =
-      ∑ pair ∈ Nat.divisorsAntidiagonal n,
-        typeITwoKernelCoefficient u v pair.1 *
-          ((ArithmeticFunction.zeta : ArithmeticFunction Real) pair.2) := by
-  rw [typeI2Kernel_apply]
-  rfl
-theorem typeITwoKernelCoefficient_abs_le_log (u v m : Nat) :
-    |typeITwoKernelCoefficient u v m| <= Real.log (m : Real) := by
-  calc
-    |typeITwoKernelCoefficient u v m| <=
-        ∑ factors ∈ Nat.divisorsAntidiagonal m,
-          |(if factors.1 <= u then ArithmeticFunction.vonMangoldt factors.1 else 0) *
-            (if factors.2 <= v then
-              ((ArithmeticFunction.moebius : ArithmeticFunction Real) factors.2)
-            else 0)| := by
-      unfold typeITwoKernelCoefficient
-      exact Finset.abs_sum_le_sum_abs _ _
-    _ <= ∑ factors ∈ Nat.divisorsAntidiagonal m,
-          ArithmeticFunction.vonMangoldt factors.1 *
-            ((ArithmeticFunction.zeta : ArithmeticFunction Real) factors.2) := by
-      apply Finset.sum_le_sum
-      intro factors hfactors
-      have hright : Ne factors.2 0 :=
-        Nat.right_ne_zero_of_mem_divisorsAntidiagonal hfactors
-      have hlambda : 0 <= ArithmeticFunction.vonMangoldt factors.1 :=
-        ArithmeticFunction.vonMangoldt_nonneg
-      by_cases hleftCutoff : factors.1 <= u
-      · by_cases hrightCutoff : factors.2 <= v
-        · rcases ArithmeticFunction.moebius_eq_or factors.2 with hzero | hone | hneg
-          · simp [hleftCutoff, hrightCutoff, hzero,
-              ArithmeticFunction.zeta_apply_ne hright,
-              ArithmeticFunction.vonMangoldt_nonneg]
-          · simp [hleftCutoff, hrightCutoff, hone,
-              ArithmeticFunction.zeta_apply_ne hright,
-              abs_of_nonneg hlambda]
-          · simp [hleftCutoff, hrightCutoff, hneg,
-              ArithmeticFunction.zeta_apply_ne hright,
-              abs_of_nonneg hlambda]
-        · simp [hleftCutoff, hrightCutoff,
-            ArithmeticFunction.zeta_apply_ne hright,
-            ArithmeticFunction.vonMangoldt_nonneg]
-      · simp [hleftCutoff, ArithmeticFunction.zeta_apply_ne hright,
-          ArithmeticFunction.vonMangoldt_nonneg]
-    _ = (ArithmeticFunction.vonMangoldt *
-        (ArithmeticFunction.zeta : ArithmeticFunction Real)) m := by
-      rw [ArithmeticFunction.mul_apply]
-    _ = Real.log (m : Real) := by
-      rw [ArithmeticFunction.vonMangoldt_mul_zeta]
-      rfl
-def typeITwoCharacterSum (u v Y q : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  ∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m),
-    (typeITwoKernelCoefficient u v m : Complex) *
-      chi ((m * n : Nat) : ZMod q)
-theorem vaughanS2_eq_typeITwoCharacterSum (u v Y q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    vaughanS2 u v Y (fun n => chi (n : ZMod q)) =
-      typeITwoCharacterSum u v Y q chi := by
-  unfold vaughanS2 weightedKernelSum
-  simp_rw [typeI2Kernel_apply_coefficients]
-  push_cast
-  simp_rw [Finset.sum_mul]
-  have hreindex :
-      (∑ k ∈ Icc 1 Y, ∑ pair ∈ Nat.divisorsAntidiagonal k,
-        (typeITwoKernelCoefficient u v pair.1 : Complex) *
-          (((ArithmeticFunction.zeta : ArithmeticFunction Real) pair.2 : Real) : Complex) *
-            chi (k : ZMod q)) =
-        ∑ k ∈ Icc 1 Y, ∑ pair ∈ Nat.divisorsAntidiagonal k,
-          (typeITwoKernelCoefficient u v pair.1 : Complex) *
-            (((ArithmeticFunction.zeta : ArithmeticFunction Real) pair.2 : Real) : Complex) *
-              chi ((pair.1 * pair.2 : Nat) : ZMod q) := by
-    apply Finset.sum_congr rfl
-    intro k hk
-    apply Finset.sum_congr rfl
-    intro pair hpair
-    rw [(Nat.mem_divisorsAntidiagonal.mp hpair).1]
-  rw [hreindex]
-  have hhyper := sum_divisorsAntidiagonal_Icc_eq_hyperbola
-    (fun m n =>
-      (typeITwoKernelCoefficient u v m : Complex) *
-        (((ArithmeticFunction.zeta : ArithmeticFunction Real) n : Real) : Complex) *
-          chi ((m * n : Nat) : ZMod q)) Y
-  rw [hhyper]
-  unfold typeITwoCharacterSum
-  apply Finset.sum_congr rfl
-  intro m hm
-  apply Finset.sum_congr rfl
-  intro n hn
-  have hn0 : Ne n 0 := Nat.ne_of_gt (Finset.mem_Icc.mp hn).1
-  simp [ArithmeticFunction.zeta_apply_ne hn0]
-theorem intervalCharacterSum_one_eq_Icc (L q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    intervalCharacterSum oneIntegerCoefficient 0 L q chi =
-      ∑ n ∈ Icc 1 L, chi (n : ZMod q) := by
-  calc
-    intervalCharacterSum oneIntegerCoefficient 0 L q chi =
-        positiveCharacterSum (fun _ : Nat => (1 : Complex)) L q chi := by
-      rfl
-    _ = ∑ n ∈ Icc 1 L, chi (n : ZMod q) := by
-      rw [positiveCharacterSum_eq_sum_nat]
-      simp
-theorem typeITwoInnerSum_eq_prefix (u v Y m q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    (∑ n ∈ Icc 1 (Y / m),
-      (typeITwoKernelCoefficient u v m : Complex) *
-        chi ((m * n : Nat) : ZMod q)) =
-      (typeITwoKernelCoefficient u v m : Complex) * chi (m : ZMod q) *
-        intervalCharacterSum oneIntegerCoefficient 0 (Y / m) q chi := by
-  rw [intervalCharacterSum_one_eq_Icc]
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro n hn
-  rw [Nat.cast_mul, map_mul]
-  ring
-def typeITwoSmallCharacterSum (u v Y q : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  ∑ m ∈ (Icc 1 Y).filter (fun m => m <= u), ∑ n ∈ Icc 1 (Y / m),
-    (typeITwoKernelCoefficient u v m : Complex) *
-      chi ((m * n : Nat) : ZMod q)
-def typeITwoLargeCharacterSum (u v Y q : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
+def ó (u v m : ℕ) : ℝ :=
+  ∑ p ∈ β m,
+    (if p.1 ≤ u then Λ p.1 else 0) * (if p.2 ≤ v then μ p.2 else 0)
+
+lemma Ħ (u v m : ℕ) :
+    |ó u v m| ≤ log m := by
+  calc |ó u v m|
+      ≤ ∑ p ∈ β m, |(if p.1 ≤ u then Λ p.1 else 0) * (if p.2 ≤ v then μ p.2 else 0)| :=
+        abs_sum_le_sum_abs _ _
+    _ ≤ ∑ p ∈ β m, Λ p.1 * ζ p.2 := by
+        refine Ξ fun p hp => ?_
+        have a : |if p.1 ≤ u then Λ p.1 else 0| ≤ Λ p.1 := by
+          by_cases h : p.1 ≤ u <;> simp [h, ψ Ζ]
+        have b : |if p.2 ≤ v then μ p.2 else 0| ≤ 1 := by
+          by_cases h : p.2 ≤ v
+          · rw [if_pos h]; rcases Κ p.2 with h0 | a' | b'
+            · simp [h0]
+            · simp [a']
+            · simp [b']
+          · simp [h]
+        have c : ζ p.2 = 1 := by
+          simp [Μ (η hp)]
+        rw [abs_mul, c, mul_one]
+        exact (σ a b (abs_nonneg _) Ζ).trans (by simp)
+    _ = (Λ * ζ) m :=
+        (θ (f := Λ) (g := ζ) (n := m)).symm
+    _ = log m := by rw [Ù]; rfl
+
+def ć (u v Y q : ℕ) (χ : D q) : ℂ :=
   ∑ m ∈ (Icc 1 Y).filter (fun m => u < m), ∑ n ∈ Icc 1 (Y / m),
-    (typeITwoKernelCoefficient u v m : Complex) *
-      chi ((m * n : Nat) : ZMod q)
-theorem typeITwoCharacterSum_eq_small_add_large (u v Y q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    typeITwoCharacterSum u v Y q chi =
-      typeITwoSmallCharacterSum u v Y q chi +
-        typeITwoLargeCharacterSum u v Y q chi := by
-  let F : Nat -> Complex := fun m =>
-    ∑ n ∈ Icc 1 (Y / m),
-      (typeITwoKernelCoefficient u v m : Complex) *
-        chi ((m * n : Nat) : ZMod q)
-  have hsplit := Finset.sum_filter_add_sum_filter_not
-    (Icc 1 Y) (fun m => m <= u) F
-  unfold typeITwoCharacterSum typeITwoSmallCharacterSum typeITwoLargeCharacterSum
-  change (∑ m ∈ Icc 1 Y, F m) =
-    (∑ m ∈ (Icc 1 Y).filter (fun m => m <= u), F m) +
-      ∑ m ∈ (Icc 1 Y).filter (fun m => u < m), F m
-  rw [hsplit.symm]
-  simp only [not_le]
-theorem norm_typeITwoSmallCharacterSum_le {q : Nat} [NeZero q]
-    (hq : 1 < q) {chi : DirichletCharacter Complex q}
-    (hchi : DirichletCharacter.IsPrimitive chi) (u v Y : Nat) :
-    ‖typeITwoSmallCharacterSum u v Y q chi‖ <=
-      (u : Real) *
-        (2 * Real.log (u : Real) * Real.sqrt (q : Real) *
-          Real.log (2 * (q : Real))) := by
-  let active : Finset Nat := (Icc 1 Y).filter fun m => m <= u
-  let C : Real :=
-    2 * Real.log (u : Real) * Real.sqrt (q : Real) *
-      Real.log (2 * (q : Real))
-  have hlogq : 0 <= Real.log (2 * (q : Real)) := by
-    apply Real.log_nonneg
-    have hqone : (1 : Real) <= (q : Real) := by exact_mod_cast hq.le
-    linarith
-  have hterm : ∀ m ∈ active,
-      ‖∑ n ∈ Icc 1 (Y / m),
-        (typeITwoKernelCoefficient u v m : Complex) *
-          chi ((m * n : Nat) : ZMod q)‖ <= C := by
-    intro m hm
-    have hmData := Finset.mem_filter.mp hm
-    have hmpos : 0 < m := (Finset.mem_Icc.mp hmData.1).1
-    have hupos : 0 < u := lt_of_lt_of_le hmpos hmData.2
-    have hlogu : 0 <= Real.log (u : Real) :=
-      Real.log_nonneg (by exact_mod_cast hupos)
-    have hcoeff : ‖(typeITwoKernelCoefficient u v m : Complex)‖ <=
-        Real.log (u : Real) := by
-      calc
-        ‖(typeITwoKernelCoefficient u v m : Complex)‖ =
-            |typeITwoKernelCoefficient u v m| := by
-          rw [Complex.norm_real, Real.norm_eq_abs]
-        _ <= Real.log (m : Real) := typeITwoKernelCoefficient_abs_le_log u v m
-        _ <= Real.log (u : Real) := by
-          apply Real.log_le_log
-          · exact_mod_cast hmpos
-          · exact_mod_cast hmData.2
-    rw [typeITwoInnerSum_eq_prefix]
-    calc
-      ‖(typeITwoKernelCoefficient u v m : Complex) * chi (m : ZMod q) *
-          intervalCharacterSum oneIntegerCoefficient 0 (Y / m) q chi‖ =
-          ‖(typeITwoKernelCoefficient u v m : Complex)‖ *
-            ‖chi (m : ZMod q)‖ *
-              ‖intervalCharacterSum oneIntegerCoefficient 0 (Y / m) q chi‖ := by
-        rw [norm_mul, norm_mul]
-      _ <= Real.log (u : Real) * 1 *
-          (2 * Real.sqrt (q : Real) * Real.log (2 * (q : Real))) := by
-        gcongr
-        · exact DirichletCharacter.norm_le_one chi (m : ZMod q)
-        · exact polyaVinogradov hq hchi 0 (Y / m)
-      _ = C := by
-        dsimp [C]
-        ring
-  have hactive : active ⊆ Icc 1 u := by
-    intro m hm
-    have hmData := Finset.mem_filter.mp hm
-    exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hmData.1).1, hmData.2⟩
-  have hcard : ((active.card : Nat) : Real) <= (u : Real) := by
-    have hcardNat : active.card <= u := by
-      calc
-        active.card <= (Icc 1 u).card := Finset.card_le_card hactive
-        _ = u := by simp
-    exact_mod_cast hcardNat
-  have hC : 0 <= C := by
-    by_cases hu : u = 0
-    · simp [C, hu]
-    · dsimp [C]
-      have hlogu : 0 <= Real.log (u : Real) :=
-        Real.log_nonneg (by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hu)
-      positivity
-  unfold typeITwoSmallCharacterSum
-  change ‖∑ m ∈ active, ∑ n ∈ Icc 1 (Y / m),
-      (typeITwoKernelCoefficient u v m : Complex) *
-        chi ((m * n : Nat) : ZMod q)‖ <= _
-  calc
-    _ <= ∑ m ∈ active, ‖∑ n ∈ Icc 1 (Y / m),
-        (typeITwoKernelCoefficient u v m : Complex) *
-          chi ((m * n : Nat) : ZMod q)‖ := norm_sum_le _ _
-    _ <= ∑ m ∈ active, C := Finset.sum_le_sum hterm
-    _ = (active.card : Real) * C := by simp
-    _ <= (u : Real) * C := mul_le_mul_of_nonneg_right hcard hC
-    _ = (u : Real) *
-        (2 * Real.log (u : Real) * Real.sqrt (q : Real) *
-          Real.log (2 * (q : Real))) := by
-      dsimp [C]
-end BombieriVinogradov.VaughanMeanValue
-end
-end
+    (ó u v m : ℂ) * χ ((m * n : ℕ) : Z q)
 
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-def typeITwoBlockLeftCoefficient (u v M m : Nat) : Complex :=
-  if u < m ∧ M < m ∧ m <= 2 * M then
-    (typeITwoKernelCoefficient u v m : Complex)
-  else 0
-def typeITwoRightCoefficient (_ : Nat) : Complex := 1
-theorem norm_typeITwoBlockLeftCoefficient_le (u v M m : Nat) :
-    ‖typeITwoBlockLeftCoefficient u v M m‖ <=
-      Real.log ((2 * M : Nat) : Real) := by
-  by_cases hsupport : u < m ∧ M < m ∧ m <= 2 * M
-  · rw [typeITwoBlockLeftCoefficient, if_pos hsupport]
-    have hlog := typeITwoKernelCoefficient_abs_le_log u v m
-    have hlogMono : Real.log (m : Real) <= Real.log ((2 * M : Nat) : Real) := by
-      apply Real.log_le_log
-      · exact_mod_cast (show 0 < m by omega)
-      · exact_mod_cast hsupport.2.2
-    simpa [Complex.norm_real, Real.norm_eq_abs] using hlog.trans hlogMono
-  · rw [typeITwoBlockLeftCoefficient, if_neg hsupport, norm_zero]
-    simpa using Real.log_natCast_nonneg (2 * M)
-theorem typeITwoBlockLeftCoefficient_mass_le (u v M : Nat) :
-    coefficientMass (typeITwoBlockLeftCoefficient u v M) (2 * M) <=
-      (2 * M : Nat) * Real.log ((2 * M : Nat) : Real) ^ 2 := by
-  unfold coefficientMass
-  calc
-    ∑ m ∈ Icc 1 (2 * M), ‖typeITwoBlockLeftCoefficient u v M m‖ ^ 2 <=
-        ∑ m ∈ Icc 1 (2 * M),
-          Real.log ((2 * M : Nat) : Real) ^ 2 := by
-      apply Finset.sum_le_sum
-      intro m hm
-      nlinarith [norm_nonneg (typeITwoBlockLeftCoefficient u v M m),
-        norm_typeITwoBlockLeftCoefficient_le u v M m,
-        Real.log_natCast_nonneg (2 * M)]
-    _ = (2 * M : Nat) * Real.log ((2 * M : Nat) : Real) ^ 2 := by simp
-theorem typeITwoRightCoefficient_mass_le (N : Nat) :
-    coefficientMass typeITwoRightCoefficient N <= (N : Real) := by
-  unfold coefficientMass typeITwoRightCoefficient
-  simp
-def typeITwoBlockMean (u v M N X Q : Nat) : Real :=
-  ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q,
-      maximalBilinearNorm
-        (typeITwoBlockLeftCoefficient u v M) typeITwoRightCoefficient
-        (2 * M) N X chi
-theorem typeITwoBlockMean_le (u v M N X Q : Nat)
-    (hX : 2 <= X) (hQ : 1 <= Q) :
-    typeITwoBlockMean u v M N X Q <= typeIIBlockMajorant M N X Q := by
-  have hraw := weightedMaximalBilinear_le_cutoffFactor
-    X (2 * M) N Q
-      (typeITwoBlockLeftCoefficient u v M) typeITwoRightCoefficient hX hQ
-  rw [positiveCoefficientMass_eq_coefficientMass,
-    positiveCoefficientMass_eq_coefficientMass] at hraw
-  unfold typeITwoBlockMean typeIIBlockMajorant
-  apply hraw.trans
-  have hleft := typeITwoBlockLeftCoefficient_mass_le u v M
-  have hright := typeITwoRightCoefficient_mass_le N
-  have hleftFactor : 0 <=
-      36 * (((2 * M : Nat) : Real) + (Q : Real) ^ 2) := by positivity
-  have hrightFactor : 0 <= 36 * ((N : Real) + (Q : Real) ^ 2) := by positivity
-  have hcutoff : 0 <= 16 + 4 * Real.log ((X : Real) + 1) := by
-    have : 0 <= Real.log ((X : Real) + 1) := by
-      apply Real.log_nonneg
-      exact_mod_cast (show 1 <= X + 1 by omega)
-    positivity
-  have hsqrtLeft :
-      Real.sqrt (36 * (((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-          coefficientMass (typeITwoBlockLeftCoefficient u v M) (2 * M)) <=
-        Real.sqrt (36 * (((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-          (((2 * M : Nat) : Real) * Real.log ((2 * M : Nat) : Real) ^ 2)) := by
-    apply Real.sqrt_le_sqrt
-    exact mul_le_mul_of_nonneg_left hleft hleftFactor
-  have hsqrtRight :
-      Real.sqrt (36 * ((N : Real) + (Q : Real) ^ 2) *
-          coefficientMass typeITwoRightCoefficient N) <=
-        Real.sqrt (36 * ((N : Real) + (Q : Real) ^ 2) * (N : Real)) := by
-    apply Real.sqrt_le_sqrt
-    exact mul_le_mul_of_nonneg_left hright hrightFactor
-  exact mul_le_mul_of_nonneg_left
-    (mul_le_mul hsqrtLeft hsqrtRight (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)) hcutoff
-end BombieriVinogradov.VaughanMeanValue
-end
-end
+def ý (u v X q : ℕ) (χ : D q) : ℝ :=
+  (range (X + 1)).sup' (by simp) fun Y => ‖ć u v Y q χ‖
+def ķ (u v X Q : ℕ) : ℝ :=
+  ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, ý u v X q χ
+def ħ (X u Q : ℕ) : ℝ :=
+  2 * (X : ℝ) + 2 * ((X : ℝ) * Q / √u) + 2 * ((u : ℝ) * √X * Q) + 2 * (√X * (Q : ℝ) ^ 2)
 
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-def typeITwoLargeCoefficient (u v m : Nat) : Complex :=
-  if u < m then (typeITwoKernelCoefficient u v m : Complex) else 0
-theorem sum_typeITwoBlockLeftCoefficient_eq (u v X m : Nat)
-    (hu : 1 <= u) (hmX : m <= X) :
-    ∑ k ∈ dyadicExponentSet X, typeITwoBlockLeftCoefficient u v (2 ^ k) m =
-      typeITwoLargeCoefficient u v m := by
-  by_cases hmu : m <= u
-  · simp [typeITwoBlockLeftCoefficient, typeITwoLargeCoefficient,
-      not_lt.mpr hmu]
-  · have hm : 2 <= m := by omega
-    let k₀ := Nat.log 2 (m - 1)
-    have hk₀Data := dyadicExponent_mem_for hm hmX
-    change k₀ ∈ dyadicExponentSet X ∧ 2 ^ k₀ < m ∧ m <= 2 * 2 ^ k₀ at hk₀Data
-    rw [Finset.sum_eq_single k₀]
-    · rw [typeITwoBlockLeftCoefficient,
-        if_pos ⟨lt_of_not_ge hmu, hk₀Data.2⟩,
-        typeITwoLargeCoefficient, if_pos (lt_of_not_ge hmu)]
-    · intro k hk hne
-      rw [typeITwoBlockLeftCoefficient, if_neg]
-      intro hblock
-      apply hne
-      exact (dyadicExponent_unique hblock.2).symm
-    · intro hknot
-      exact (hknot hk₀Data.1).elim
-theorem typeITwoLargeCharacterSum_eq_restricted (u v Y q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    typeITwoLargeCharacterSum u v Y q chi =
-      restrictedBilinearCharacterSum
-        (typeITwoLargeCoefficient u v) typeITwoRightCoefficient Y Y Y q chi := by
-  unfold typeITwoLargeCharacterSum restrictedBilinearCharacterSum
-  rw [Finset.sum_filter]
-  apply Finset.sum_congr rfl
-  intro m hm
-  rw [Icc_one_div_eq_filter Y m (Finset.mem_Icc.mp hm).1]
-  rw [Finset.sum_filter]
-  by_cases hmu : u < m
-  · simp [hmu, typeITwoLargeCoefficient, typeITwoRightCoefficient]
-  · simp [hmu, typeITwoLargeCoefficient]
-def typeITwoDyadicGlobalBlockSum (u v Y q k : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  restrictedBilinearCharacterSum
-    (typeITwoBlockLeftCoefficient u v (2 ^ k)) typeITwoRightCoefficient
-    Y Y Y q chi
-theorem typeITwoLargeCharacterSum_eq_sum_globalBlocks
-    (u v X Y q : Nat) (chi : DirichletCharacter Complex q)
-    (hu : 1 <= u) (hYX : Y <= X) :
-    typeITwoLargeCharacterSum u v Y q chi =
-      ∑ k ∈ dyadicExponentSet X, typeITwoDyadicGlobalBlockSum u v Y q k chi := by
-  rw [typeITwoLargeCharacterSum_eq_restricted]
-  unfold typeITwoDyadicGlobalBlockSum restrictedBilinearCharacterSum
-  symm
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro m hm
-  rw [Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro n hn
-  by_cases hproduct : m * n <= Y
-  · simp only [hproduct, if_true, typeITwoRightCoefficient]
-    simp_rw [mul_one]
-    rw [← Finset.sum_mul]
-    rw [sum_typeITwoBlockLeftCoefficient_eq u v X m hu
-      ((Finset.mem_Icc.mp hm).2.trans hYX)]
-  · simp [hproduct]
-def typeITwoBlockPairSum (u v M A B Y q : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  ∑ pair ∈ typeIIBlockPairSet M A B Y,
-    typeITwoLargeCoefficient u v pair.1 *
-      chi ((pair.1 * pair.2 : Nat) : ZMod q)
-theorem restricted_typeITwoBlock_eq_pairSum
-    (u v M A B Y q : Nat) (chi : DirichletCharacter Complex q) :
-    restrictedBilinearCharacterSum
-        (typeITwoBlockLeftCoefficient u v M) typeITwoRightCoefficient
-        A B Y q chi = typeITwoBlockPairSum u v M A B Y q chi := by
-  unfold restrictedBilinearCharacterSum typeITwoBlockPairSum typeIIBlockPairSet
-  rw [← Finset.sum_product']
-  rw [Finset.sum_filter]
-  apply Finset.sum_congr rfl
-  intro pair hpair
-  by_cases hblock : M < pair.1 ∧ pair.1 <= 2 * M
-  · by_cases hlarge : u < pair.1
-    · have hsupport : u < pair.1 ∧ M < pair.1 ∧ pair.1 <= 2 * M :=
-        ⟨hlarge, hblock⟩
-      by_cases hproduct : pair.1 * pair.2 <= Y
-      · simp [hsupport, hproduct, typeITwoBlockLeftCoefficient,
-          typeITwoLargeCoefficient, typeITwoRightCoefficient]
-      · simp [hsupport, hproduct]
-    · have hsupport : ¬(u < pair.1 ∧ M < pair.1 ∧ pair.1 <= 2 * M) := by
-        exact fun h => hlarge h.1
-      simp [hlarge, typeITwoBlockLeftCoefficient,
-        typeITwoLargeCoefficient]
-  · have hsupport : ¬(u < pair.1 ∧ M < pair.1 ∧ pair.1 <= 2 * M) := by
-      exact fun h => hblock h.2
-    rw [typeITwoBlockLeftCoefficient, if_neg hsupport]
-    have hall : ¬(M < pair.1 ∧ pair.1 <= 2 * M ∧ pair.1 * pair.2 <= Y) := by
-      intro h
-      exact hblock ⟨h.1, h.2.1⟩
-    simp [hall]
-def typeITwoDyadicBlockSum (u v X Y q k : Nat)
-    (chi : DirichletCharacter Complex q) : Complex :=
-  restrictedBilinearCharacterSum
-    (typeITwoBlockLeftCoefficient u v (2 ^ k)) typeITwoRightCoefficient
-    (2 * 2 ^ k) (X / 2 ^ k) Y q chi
-theorem typeITwoDyadicGlobalBlockSum_eq_blockSum
-    (u v X Y q k : Nat) (chi : DirichletCharacter Complex q)
-    (hYX : Y <= X) :
-    typeITwoDyadicGlobalBlockSum u v Y q k chi =
-      typeITwoDyadicBlockSum u v X Y q k chi := by
-  unfold typeITwoDyadicGlobalBlockSum typeITwoDyadicBlockSum
-  rw [restricted_typeITwoBlock_eq_pairSum, restricted_typeITwoBlock_eq_pairSum]
-  unfold typeITwoBlockPairSum
-  have hpowOne : 1 <= 2 ^ k := Nat.one_le_iff_ne_zero.mpr (pow_ne_zero k (by omega))
-  rw [typeIIBlockPairSet_global_eq_efficient (2 ^ k) X Y hpowOne hYX]
-theorem typeITwoLargeCharacterSum_eq_sum_dyadicBlocks
-    (u v X Y q : Nat) (chi : DirichletCharacter Complex q)
-    (hu : 1 <= u) (hYX : Y <= X) :
-    typeITwoLargeCharacterSum u v Y q chi =
-      ∑ k ∈ dyadicExponentSet X, typeITwoDyadicBlockSum u v X Y q k chi := by
-  rw [typeITwoLargeCharacterSum_eq_sum_globalBlocks u v X Y q chi hu hYX]
-  apply Finset.sum_congr rfl
-  intro k hk
-  exact typeITwoDyadicGlobalBlockSum_eq_blockSum u v X Y q k chi hYX
-def maximalTypeITwoLargeCharacterNorm (u v X q : Nat)
-    (chi : DirichletCharacter Complex q) : Real :=
-  (range (X + 1)).sup' (by simp) fun Y =>
-    ‖typeITwoLargeCharacterSum u v Y q chi‖
-theorem maximalTypeITwoLargeCharacterNorm_le_sum_blocks
-    (u v X q : Nat) (chi : DirichletCharacter Complex q) (hu : 1 <= u) :
-    maximalTypeITwoLargeCharacterNorm u v X q chi <=
-      ∑ k ∈ dyadicExponentSet X,
-        maximalBilinearNorm
-          (typeITwoBlockLeftCoefficient u v (2 ^ k)) typeITwoRightCoefficient
-          (2 * 2 ^ k) (X / 2 ^ k) X chi := by
-  unfold maximalTypeITwoLargeCharacterNorm
-  apply Finset.sup'_le
-  intro Y hY
-  have hYX : Y <= X := by
-    have := Finset.mem_range.mp hY
-    omega
-  rw [typeITwoLargeCharacterSum_eq_sum_dyadicBlocks u v X Y q chi hu hYX]
-  calc
-    _ <= ∑ k ∈ dyadicExponentSet X,
-        ‖typeITwoDyadicBlockSum u v X Y q k chi‖ := norm_sum_le _ _
-    _ <= ∑ k ∈ dyadicExponentSet X,
-        maximalBilinearNorm
-          (typeITwoBlockLeftCoefficient u v (2 ^ k)) typeITwoRightCoefficient
-          (2 * 2 ^ k) (X / 2 ^ k) X chi := by
-      apply Finset.sum_le_sum
-      intro k hk
-      unfold typeITwoDyadicBlockSum maximalBilinearNorm
-      exact Finset.le_sup'
-        (fun Z => ‖restrictedBilinearCharacterSum
-          (typeITwoBlockLeftCoefficient u v (2 ^ k)) typeITwoRightCoefficient
-          (2 * 2 ^ k) (X / 2 ^ k) Z q chi‖) hY
-end BombieriVinogradov.VaughanMeanValue
-end
-end
+lemma Š (u X Q : ℕ) (hu : 1 ≤ u) (hX : 2 ≤ X) (hQ : 1 ≤ Q) :
+    ķ u u X Q ≤ 11520 * log X ^ 3 * ħ X u Q := by
+  let a (m : ℕ) : ℂ := if u < m then (ó u u m : ℂ) else 0
+  have i : ∀ Y q (χ : D q),
+      ć u u Y q χ =
+        ∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m), a m * 1 * χ ((m * n : ℕ) : Z q) := by
+    intro Y q χ; unfold ć; rw [ç]
+    exact Θ rfl fun m _ => by by_cases h : u < m <;> simp [a, h]
+  have c : ķ u u X Q = ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q,
+      (range (X + 1)).sup' (by simp) (fun Y =>
+        ‖∑ m ∈ Icc 1 Y, ∑ n ∈ Icc 1 (Y / m), a m * 1 * χ ((m * n : ℕ) : Z q)‖) := by
+    unfold ķ ý; simp_rw [i]
+  rw [c]
+  refine ţ a (fun _ => 1) X Q hX hQ (fun k => u < 2 * 2 ^ k ∧ 2 ^ k < u * u)
+    (by simp [a]; omega) ?_ (fun _ _ _ => by simp) ?_ (ħ X u Q)
+    (by unfold ħ; positivity) ?_
+  · intro m _; dsimp [a]; by_cases h : u < m
+    · rw [if_pos h, É, norm_eq_abs]; exact Ħ u u m
+    · simp [h, ω]
+  · intro k _ o m t s n _ _
+    by_cases b : u < 2 * 2 ^ k
+    · have r : ó u u m = 0 := by
+        unfold ó; refine Ç fun p hp => ?_
+        by_cases d : p.1 ≤ u ∧ p.2 ≤ u
+        · exfalso; have := (γ.1 hp).1; have := Nat.mul_le_mul d.1 d.2; omega
+        · by_cases b' : p.1 ≤ u <;> by_cases j' : p.2 ≤ u <;> simp_all
+      simp [a, r]
+    · simp [a, show ¬ u < m by omega]
+  · intro k _ ⟨b, j⟩
+    have e : ((2 ^ k : ℕ) : ℝ) * ((X / 2 ^ k : ℕ) : ℝ) ≤ X := by exact_mod_cast (show 2 ^ k * (X / 2 ^ k) ≤ X by simpa [Ð] using Nat.div_mul_le_self X (2 ^ k))
+    have f : ((2 ^ k : ℕ) : ℝ) ≤ (u : ℝ) ^ 2 := by exact_mod_cast (show 2 ^ k ≤ u ^ 2 by simpa [pow_two] using j.le)
+    have g : 4 * ((2 ^ k : ℕ) : ℝ) ^ 2 * ((X / 2 ^ k : ℕ) : ℝ) * (Q : ℝ) ^ 2 ≤ 4 * ((u : ℝ) * √X * Q) ^ 2 := by
+      have b' : ((2 ^ k : ℕ) : ℝ) ^ 2 * ((X / 2 ^ k : ℕ) : ℝ) ≤ (u : ℝ) ^ 2 * X := by
+        calc _ = ((2 ^ k : ℕ) : ℝ) * (((2 ^ k : ℕ) : ℝ) * ((X / 2 ^ k : ℕ) : ℝ)) := by ring
+          _ ≤ (u : ℝ) ^ 2 * X := σ f e (by positivity) (Ρ _)
+      rw [mul_pow, mul_pow, à (by positivity)]
+      nlinarith [ν b' (Ρ (Q : ℝ))]
+    exact b6 (by positivity) (by exact_mod_cast (show 0 < u by omega)) (by positivity) (by positivity) (by positivity)
+      e (by exact_mod_cast b.le) (by positivity) (by positivity) g le_rfl
 
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-def typeITwoLargeMean (u v X Q : Nat) : Real :=
-  ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q, maximalTypeITwoLargeCharacterNorm u v X q chi
-theorem typeITwoLargeMean_le_sum_blockMeans
-    (u v X Q : Nat) (hu : 1 <= u) :
-    typeITwoLargeMean u v X Q <=
-      ∑ k ∈ dyadicExponentSet X,
-        typeITwoBlockMean u v (2 ^ k) (X / 2 ^ k) X Q := by
-  unfold typeITwoLargeMean
-  calc
-    _ <= ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q, ∑ k ∈ dyadicExponentSet X,
-          maximalBilinearNorm
-            (typeITwoBlockLeftCoefficient u v (2 ^ k)) typeITwoRightCoefficient
-            (2 * 2 ^ k) (X / 2 ^ k) X chi := by
-      apply Finset.sum_le_sum
-      intro q hq
-      apply mul_le_mul_of_nonneg_left
-      · apply Finset.sum_le_sum
-        intro chi hchi
-        exact maximalTypeITwoLargeCharacterNorm_le_sum_blocks u v X q chi hu
-      · positivity
-    _ = ∑ k ∈ dyadicExponentSet X,
-        typeITwoBlockMean u v (2 ^ k) (X / 2 ^ k) X Q := by
-      unfold typeITwoBlockMean
-      let F : (q : Nat) -> DirichletCharacter Complex q -> Nat -> Real :=
-        fun q chi k => maximalBilinearNorm
-          (typeITwoBlockLeftCoefficient u v (2 ^ k)) typeITwoRightCoefficient
-          (2 * 2 ^ k) (X / 2 ^ k) X chi
-      change (∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-          ∑ chi ∈ primitiveCharacters q, ∑ k ∈ dyadicExponentSet X, F q chi k) =
-        ∑ k ∈ dyadicExponentSet X, ∑ q ∈ Icc 1 Q,
-          ((q : Real) / (q.totient : Real)) *
-            ∑ chi ∈ primitiveCharacters q, F q chi k
-      calc
-        _ = ∑ q ∈ Icc 1 Q, ∑ chi ∈ primitiveCharacters q,
-            ∑ k ∈ dyadicExponentSet X,
-              ((q : Real) / (q.totient : Real)) * F q chi k := by
-          simp_rw [Finset.mul_sum]
-        _ = ∑ q ∈ Icc 1 Q, ∑ k ∈ dyadicExponentSet X,
-            ∑ chi ∈ primitiveCharacters q,
-              ((q : Real) / (q.totient : Real)) * F q chi k := by
-          apply Finset.sum_congr rfl
-          intro q hq
-          rw [Finset.sum_comm]
-        _ = ∑ k ∈ dyadicExponentSet X, ∑ q ∈ Icc 1 Q,
-            ∑ chi ∈ primitiveCharacters q,
-              ((q : Real) / (q.totient : Real)) * F q chi k := by
-          rw [Finset.sum_comm]
-        _ = _ := by simp_rw [Finset.mul_sum]
-theorem typeITwoKernelCoefficient_eq_zero_of_mul_lt
-    {u v m : Nat} (huv : u * v < m) :
-    typeITwoKernelCoefficient u v m = 0 := by
-  unfold typeITwoKernelCoefficient
-  apply Finset.sum_eq_zero
-  intro factors hfactors
-  have hproduct := (Nat.mem_divisorsAntidiagonal.mp hfactors).1
-  by_cases hleft : factors.1 <= u
-  · by_cases hright : factors.2 <= v
-    · have : m <= u * v := by
-        rw [← hproduct]
-        exact Nat.mul_le_mul hleft hright
-      omega
-    · simp [hright]
-  · simp [hleft]
-theorem typeITwoBlockMean_eq_zero_of_upper
-    {u v M N X Q : Nat} (huvM : u * v <= M) :
-    typeITwoBlockMean u v M N X Q = 0 := by
-  have hcoeff : ∀ m, typeITwoBlockLeftCoefficient u v M m = 0 := by
-    intro m
-    unfold typeITwoBlockLeftCoefficient
-    by_cases hs : u < m ∧ M < m ∧ m <= 2 * M
-    · rw [if_pos hs, typeITwoKernelCoefficient_eq_zero_of_mul_lt (lt_of_le_of_lt huvM hs.2.1)]
-      simp
-    · simp [hs]
-  unfold typeITwoBlockMean maximalBilinearNorm restrictedBilinearCharacterSum
-  simp_rw [hcoeff]
-  simp
-def activeTypeITwoExponentSet (u v X : Nat) : Finset Nat :=
-  (dyadicExponentSet X).filter fun k => u < 2 * 2 ^ k ∧ 2 ^ k < u * v
-theorem typeITwoLargeMean_le_sum_activeMajorants
-    (u v X Q : Nat) (hu : 1 <= u) (hX : 2 <= X) (hQ : 1 <= Q) :
-    typeITwoLargeMean u v X Q <=
-      ∑ k ∈ activeTypeITwoExponentSet u v X,
-        typeIIBlockMajorant (2 ^ k) (X / 2 ^ k) X Q := by
-  calc
-    typeITwoLargeMean u v X Q <=
-        ∑ k ∈ dyadicExponentSet X,
-          typeITwoBlockMean u v (2 ^ k) (X / 2 ^ k) X Q :=
-      typeITwoLargeMean_le_sum_blockMeans u v X Q hu
-    _ = ∑ k ∈ activeTypeITwoExponentSet u v X,
-        typeITwoBlockMean u v (2 ^ k) (X / 2 ^ k) X Q := by
-      symm
-      unfold activeTypeITwoExponentSet
-      rw [Finset.sum_filter]
-      apply Finset.sum_congr rfl
-      intro k hk
-      by_cases hactive : u < 2 * 2 ^ k ∧ 2 ^ k < u * v
-      · simp [hactive]
-      · have hinactive : 2 * 2 ^ k <= u ∨ u * v <= 2 ^ k := by omega
-        rcases hinactive with hlow | hupp
-        · have hzero : typeITwoBlockLeftCoefficient u v (2 ^ k) = 0 := by
-            funext m
-            unfold typeITwoBlockLeftCoefficient
-            rw [if_neg (by
-              intro hs
-              omega)]
-            rfl
-          unfold typeITwoBlockMean maximalBilinearNorm restrictedBilinearCharacterSum
-          simp_rw [hzero]
-          simp [hactive]
-        · rw [typeITwoBlockMean_eq_zero_of_upper hupp]
-          simp [hactive]
-    _ <= ∑ k ∈ activeTypeITwoExponentSet u v X,
-        typeIIBlockMajorant (2 ^ k) (X / 2 ^ k) X Q := by
-      apply Finset.sum_le_sum
-      intro k hk
-      exact typeITwoBlockMean_le u v (2 ^ k) (X / 2 ^ k) X Q hX hQ
-def typeITwoSourceCore (X u Q : Nat) : Real :=
-  2 * (X : Real) + 2 * ((X : Real) * (Q : Real) / Real.sqrt (u : Real)) +
-    2 * ((u : Real) * Real.sqrt (X : Real) * (Q : Real)) +
-      2 * (Real.sqrt (X : Real) * (Q : Real) ^ 2)
-theorem typeITwo_sqrt_core_bound
-    {x u m n q : Real}
-    (hx : 0 <= x) (hu : 0 < u) (hm : 0 <= m) (hn : 0 <= n) (hq : 0 <= q)
-    (hmn : m * n <= x) (hum : u <= 2 * m) (hmu : m <= u ^ 2) :
-    Real.sqrt ((2 * m + q ^ 2) * (2 * m) * (n + q ^ 2) * n) <=
-      2 * x + 2 * (x * q / Real.sqrt u) +
-        2 * (u * Real.sqrt x * q) + 2 * (Real.sqrt x * q ^ 2) := by
-  let A : Real := u * Real.sqrt x * q
-  let B : Real := x * q / Real.sqrt u
-  let C : Real := Real.sqrt x * q ^ 2
-  have hsu : 0 < Real.sqrt u := Real.sqrt_pos.2 hu
-  have hA : 0 <= A := by dsimp [A]; positivity
-  have hB : 0 <= B := by dsimp [B]; positivity
-  have hC : 0 <= C := by dsimp [C]; positivity
-  have hA2 : A ^ 2 = u ^ 2 * x * q ^ 2 := by
-    dsimp [A]
-    rw [mul_pow, mul_pow, Real.sq_sqrt hx]
-  have hBmul : B ^ 2 * u = x ^ 2 * q ^ 2 := by
-    dsimp [B]
-    rw [div_pow, Real.sq_sqrt hu.le]
-    field_simp [hu.ne']
-  have hC2 : C ^ 2 = x * q ^ 4 := by
-    dsimp [C]
-    rw [mul_pow, Real.sq_sqrt hx]
-    ring
-  have hmnNonneg : 0 <= m * n := mul_nonneg hm hn
-  have htermOne : 4 * (m * n) ^ 2 <= 4 * x ^ 2 := by nlinarith
-  have hmProduct : m * (m * n) <= u ^ 2 * x :=
-    mul_le_mul hmu hmn hmnNonneg (sq_nonneg u)
-  have hmProductQ := mul_le_mul_of_nonneg_right hmProduct (sq_nonneg q)
-  have htermTwo : 4 * m ^ 2 * n * q ^ 2 <= 4 * A ^ 2 := by
-    nlinarith [hA2, hmProductQ]
-  have huProduct : u * (m * n ^ 2) <= 2 * (m * n) ^ 2 := by
-    have hscaled := mul_le_mul_of_nonneg_right hum (mul_nonneg hm (sq_nonneg n))
-    nlinarith
-  have huProductX : u * (m * n ^ 2) <= 2 * x ^ 2 := by
-    have hsquare : (m * n) ^ 2 <= x ^ 2 :=
-      (sq_le_sq₀ hmnNonneg hx).2 hmn
-    nlinarith [huProduct, hsquare]
-  have huProductQ := mul_le_mul_of_nonneg_right huProductX (sq_nonneg q)
-  have htermThree : 2 * m * n ^ 2 * q ^ 2 <= 4 * B ^ 2 := by
-    have hscaled : (2 * m * n ^ 2 * q ^ 2) * u <= (4 * B ^ 2) * u := by
-      nlinarith [huProductQ, hBmul]
-    exact (mul_le_mul_iff_of_pos_right hu).mp (by simpa [mul_assoc] using hscaled)
-  have htermFour : 2 * m * n * q ^ 4 <= 2 * C ^ 2 := by
-    nlinarith [mul_le_mul_of_nonneg_right hmn (by positivity : 0 <= q ^ 4), hC2]
-  have hradicand :
-      (2 * m + q ^ 2) * (2 * m) * (n + q ^ 2) * n <=
-        (2 * x + 2 * B + 2 * A + 2 * C) ^ 2 := by
-    nlinarith [htermOne, htermTwo, htermThree, htermFour,
-      sq_nonneg (2 * x + 2 * B + 2 * A + 2 * C)]
-  apply Real.sqrt_le_iff.mpr
-  constructor
-  · positivity
-  · simpa [A, B, C] using hradicand
-theorem active_typeITwoBlockMajorant_le
-    (M X u Q : Nat) (hX : 2 <= X) (hu : 1 <= u)
-    (hMX : M <= X) (hactive : u < 2 * M ∧ M < u * u) :
-    typeIIBlockMajorant M (X / M) X Q <=
-      2880 * Real.log (X : Real) ^ 2 * typeITwoSourceCore X u Q := by
-  have hMNnat : M * (X / M) <= X := by
-    simpa [Nat.mul_comm] using Nat.div_mul_le_self X M
-  have hMN : (M : Real) * ((X / M : Nat) : Real) <= (X : Real) := by
-    exact_mod_cast hMNnat
-  have hcore := typeITwo_sqrt_core_bound
-    (show 0 <= (X : Real) by positivity)
-    (show 0 < (u : Real) by exact_mod_cast (lt_of_lt_of_le Nat.zero_lt_one hu))
-    (show 0 <= (M : Real) by positivity)
-    (show 0 <= ((X / M : Nat) : Real) by positivity)
-    (show 0 <= (Q : Real) by positivity) hMN
-    (by exact_mod_cast hactive.1.le)
-    (by
-      have hNat : M <= u ^ 2 := by simpa [pow_two] using hactive.2.le
-      exact_mod_cast hNat)
-  have hcore' :
-      Real.sqrt (((((2 * M : Nat) : Real) + (Q : Real) ^ 2) *
-        ((2 * M : Nat) : Real)) *
-          ((((X / M : Nat) : Real) + (Q : Real) ^ 2) * ((X / M : Nat) : Real))) <=
-        typeITwoSourceCore X u Q := by
-    simpa [typeITwoSourceCore, Nat.cast_mul, Nat.cast_ofNat, mul_assoc] using hcore
-  have hcutoff : 16 + 4 * Real.log ((X : Real) + 1) <=
-      40 * Real.log (X : Real) := by
-    simpa using cutoffFactor_le_log_product X 1 1 hX (by norm_num) (by norm_num)
-  have hMpos : 0 < M := by omega
-  have hlogMX : Real.log (M : Real) <= Real.log (X : Real) := by
-    apply Real.log_le_log
-    · exact_mod_cast hMpos
-    · exact_mod_cast hMX
-  have hlogTwoX : Real.log 2 <= Real.log (X : Real) := by
-    apply Real.log_le_log
-    · norm_num
-    · exact_mod_cast hX
-  have hlogDouble : Real.log ((2 * M : Nat) : Real) <=
-      2 * Real.log (X : Real) := by
-    rw [Nat.cast_mul, Nat.cast_ofNat]
-    rw [Real.log_mul (by norm_num : Ne (2 : Real) 0)
-      (by exact_mod_cast hMpos.ne' : Ne (M : Real) 0)]
-    linarith
-  have hsource : 0 <= typeITwoSourceCore X u Q := by
-    unfold typeITwoSourceCore
-    positivity
-  rw [typeIIBlockMajorant_eq_core]
-  calc
-    _ <= 36 * (40 * Real.log (X : Real)) *
-        (2 * Real.log (X : Real)) * typeITwoSourceCore X u Q := by
+def ġ (X q : ℕ) (χ : D q) : ℝ :=
+  (range (X + 1)).sup' (by simp) fun Y => ‖ř Y (fun n => χ (n : Z q))‖
+
+def bc (X Q : ℕ) : ℝ :=
+  ∑ q ∈ Icc 1 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, ġ X q χ
+
+def Ĩ (X Q : ℕ) : ℝ :=
+  ∑ q ∈ Icc 2 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, ġ X q χ
+
+lemma aw (Q : ℕ) (g : ∀ q, D q → ℝ) (C : ℝ) (hC : 0 ≤ C)
+    (hg : ∀ q ∈ Icc 2 Q, ∀ χ ∈ ë q, g q χ ≤ C) :
+    ∑ q ∈ Icc 2 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, g q χ ≤ (Q : ℝ) ^ 2 * C := by
+  have a : ∀ q ∈ Icc 2 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, g q χ ≤ (Q : ℝ) * C := by
+    intro q hq
+    have b : 0 < q := by have := (Ψ.1 hq).1; omega
+    have : NeZero q := ⟨by omega⟩
+    have c : (ë q).card ≤ (φ q) := by
+      simpa only [← Nat.card_eq_fintype_card, DirichletCharacter.card_eq_totient_of_hasEnoughRootsOfUnity] using
+        card_le_univ (ë q)
+    have d : (0 : ℝ) < (φ q) := by exact_mod_cast Nat.totient_pos.2 b
+    calc _ ≤ ((q : ℝ) / (φ q)) * ∑ _chi ∈ ë q, C :=
+          κ (Ξ fun χ hchi => hg q hq χ hchi) (by positivity)
+      _ = ((q : ℝ) / (φ q)) * ((ë q).card * C) := by simp
+      _ ≤ ((q : ℝ) / (φ q)) * ((φ q) * C) := by gcongr
+      _ = (q : ℝ) * C := by field_simp
+      _ ≤ (Q : ℝ) * C := ν (by exact_mod_cast (Ψ.1 hq).2) hC
+  calc _ ≤ ∑ _q ∈ Icc 2 Q, (Q : ℝ) * C := Ξ a
+    _ = ((Icc 2 Q).card : ℝ) * ((Q : ℝ) * C) := by simp
+    _ ≤ (Q : ℝ) * ((Q : ℝ) * C) := ν (by exact_mod_cast (by simp : (Icc 2 Q).card ≤ Q)) (by positivity)
+    _ = (Q : ℝ) ^ 2 * C := by ring
+
+lemma Ŵ (u X Q : ℕ) (hu : 1 ≤ u) (hX : 2 ≤ X) (hQ : 1 ≤ Q) :
+    Ĩ X Q ≤
+      (4 * (u : ℝ) * (Q : ℝ) ^ 2 * √Q * log (2 * Q) * log ((X + 1 : ℕ) : ℝ)) +
+      (2 * (u : ℝ) * log u * (Q : ℝ) ^ 2 * √Q * log (2 * Q) +
+        11520 * log X ^ 3 * ħ X u Q) +
+      (11520 * log X ^ 3 * Ġ X u Q) +
+      ((u : ℝ) * (Q : ℝ) ^ 2 * log ((u + 1 : ℕ) : ℝ)) := by
+  let B1 : ℝ := 4 * (u : ℝ) * √Q * log (2 * Q) * log ((X + 1 : ℕ) : ℝ)
+  let B2 : ℝ := 2 * (u : ℝ) * log u * √Q * log (2 * Q)
+  let B4 : ℝ := (u : ℝ) * log ((u + 1 : ℕ) : ℝ)
+  have x : 0 ≤ log (2 * (Q : ℝ)) := Ý (by exact_mod_cast (show 1 ≤ 2 * Q by omega))
+  have ô : 0 ≤ B1 + B2 + B4 := by
+    dsimp [B1, B2, B4]; have := ω (X + 1); have := ω u; have := ω (u + 1); positivity
+  have í : ∀ q ∈ Icc 2 Q, ∀ χ ∈ ë q,
+      ġ X q χ ≤
+        (B1 + B2 + B4) + ý u u X q χ + Ć u u X q χ := by
+    intro q hq χ hchi
+    have s : 1 < q := by have := (Ψ.1 hq).1; omega
+    have r : q ≤ Q := (Ψ.1 hq).2
+    have c : χ.IsPrimitive := (Ω.1 hchi).2
+    let g (n : ℕ) : ℂ := χ (n : Z q)
+    have v : 2 * √q * log (2 * q) ≤ 2 * √Q * log (2 * Q) := by
+      have := Υ (show (q : ℝ) ≤ Q by exact_mod_cast r)
+      have := Γ (by positivity) (show 2 * (q : ℝ) ≤ 2 * Q by exact_mod_cast Nat.mul_le_mul_left 2 r)
+      have := Ý (show (1 : ℝ) ≤ 2 * q by exact_mod_cast (show 1 ≤ 2 * q by omega))
       gcongr
-    _ = 2880 * Real.log (X : Real) ^ 2 * typeITwoSourceCore X u Q := by ring
-theorem typeITwoLargeMean_le_sourceScale
-    (u X Q : Nat) (hu : 1 <= u) (hX : 2 <= X) (hQ : 1 <= Q) :
-    typeITwoLargeMean u u X Q <=
-      11520 * Real.log (X : Real) ^ 3 * typeITwoSourceCore X u Q := by
-  have hbase := typeITwoLargeMean_le_sum_activeMajorants u u X Q hu hX hQ
-  let C : Real := 2880 * Real.log (X : Real) ^ 2 * typeITwoSourceCore X u Q
-  have hC : 0 <= C := by
-    dsimp [C]
-    unfold typeITwoSourceCore
-    positivity
-  calc
-    typeITwoLargeMean u u X Q <=
-        ∑ k ∈ activeTypeITwoExponentSet u u X,
-          typeIIBlockMajorant (2 ^ k) (X / 2 ^ k) X Q := hbase
-    _ <= ∑ k ∈ activeTypeITwoExponentSet u u X, C := by
-      apply Finset.sum_le_sum
-      intro k hk
-      have hkData := Finset.mem_filter.mp hk
-      have hkLog : k <= Nat.log 2 X := by
-        have hkRange := Finset.mem_range.mp hkData.1
-        simp only [dyadicExponentSet] at hkData
-        omega
-      have hpowX : 2 ^ k <= X := by
-        calc
-          2 ^ k <= 2 ^ Nat.log 2 X := Nat.pow_le_pow_right (by omega) hkLog
-          _ <= X := Nat.pow_log_le_self 2 (by omega)
-      exact active_typeITwoBlockMajorant_le (2 ^ k) X u Q hX hu hpowX hkData.2
-    _ = ((activeTypeITwoExponentSet u u X).card : Real) * C := by simp
-    _ <= ((dyadicExponentSet X).card : Real) * C := by
-      apply mul_le_mul_of_nonneg_right _ hC
-      exact_mod_cast Finset.card_le_card (Finset.filter_subset _ _)
-    _ <= (4 * Real.log (X : Real)) * C := by
-      exact mul_le_mul_of_nonneg_right (dyadicExponentSet_card_le_log X hX) hC
-    _ = 11520 * Real.log (X : Real) ^ 3 * typeITwoSourceCore X u Q := by
-      dsimp [C]
-      ring
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-open BombieriVinogradov.VaughanIdentity
-theorem norm_intervalCharacterSum_one_le (L q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    ‖intervalCharacterSum oneIntegerCoefficient 0 L q chi‖ <= (L : Real) := by
-  rw [intervalCharacterSum_one_eq_Icc]
-  calc
-    _ <= ∑ n ∈ Icc 1 L, ‖chi (n : ZMod q)‖ := norm_sum_le _ _
-    _ <= ∑ n ∈ Icc 1 L, (1 : Real) := by
-      apply Finset.sum_le_sum
-      intro n hn
-      exact DirichletCharacter.norm_le_one chi (n : ZMod q)
-    _ = (L : Real) := by simp
-theorem norm_typeITwoSmallCharacterSum_trivial (u v Y q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    ‖typeITwoSmallCharacterSum u v Y q chi‖ <=
-      3 * (Y : Real) * Real.log ((Y + 1 : Nat) : Real) ^ 2 := by
-  let active : Finset Nat := (Icc 1 Y).filter fun m => m <= u
-  have hterm : ∀ m ∈ active,
-      ‖∑ n ∈ Icc 1 (Y / m),
-        (typeITwoKernelCoefficient u v m : Complex) *
-          chi ((m * n : Nat) : ZMod q)‖ <=
-        (Y : Real) * (m : Real)⁻¹ * Real.log ((Y + 1 : Nat) : Real) := by
-    intro m hm
-    have hmData := Finset.mem_filter.mp hm
-    have hmpos : 0 < m := (Finset.mem_Icc.mp hmData.1).1
-    have hcoeff : ‖(typeITwoKernelCoefficient u v m : Complex)‖ <=
-        Real.log ((Y + 1 : Nat) : Real) := by
-      calc
-        ‖(typeITwoKernelCoefficient u v m : Complex)‖ =
-            |typeITwoKernelCoefficient u v m| := by
-          rw [Complex.norm_real, Real.norm_eq_abs]
-        _ <= Real.log (m : Real) := typeITwoKernelCoefficient_abs_le_log u v m
-        _ <= Real.log ((Y + 1 : Nat) : Real) := by
-          apply Real.log_le_log
-          · exact_mod_cast hmpos
-          · exact_mod_cast Nat.le_succ_of_le (Finset.mem_Icc.mp hmData.1).2
-    rw [typeITwoInnerSum_eq_prefix, norm_mul, norm_mul]
-    have hprefix := norm_intervalCharacterSum_one_le (Y / m) q chi
-    have hfloor : ((Y / m : Nat) : Real) <= (Y : Real) / (m : Real) :=
-      Nat.cast_div_le
-    calc
-      _ <= Real.log ((Y + 1 : Nat) : Real) * 1 * ((Y / m : Nat) : Real) := by
-        gcongr
-        exact DirichletCharacter.norm_le_one chi (m : ZMod q)
-      _ <= Real.log ((Y + 1 : Nat) : Real) * 1 *
-          ((Y : Real) / (m : Real)) := by gcongr
-      _ = (Y : Real) * (m : Real)⁻¹ * Real.log ((Y + 1 : Nat) : Real) := by
-        rw [div_eq_mul_inv]
-        ring
-  have hactive : active ⊆ Icc 1 Y := fun m hm => (Finset.mem_filter.mp hm).1
-  have hharmonic : ∑ m ∈ Icc 1 Y, (m : Real)⁻¹ = (harmonic Y : Real) := by
-    rw [harmonic_eq_sum_Icc]
-    simp only [Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast]
-  unfold typeITwoSmallCharacterSum
-  change ‖∑ m ∈ active, ∑ n ∈ Icc 1 (Y / m),
-      (typeITwoKernelCoefficient u v m : Complex) *
-        chi ((m * n : Nat) : ZMod q)‖ <= _
-  calc
-    _ <= ∑ m ∈ active, ‖∑ n ∈ Icc 1 (Y / m),
-        (typeITwoKernelCoefficient u v m : Complex) *
-          chi ((m * n : Nat) : ZMod q)‖ := norm_sum_le _ _
-    _ <= ∑ m ∈ active,
-        (Y : Real) * (m : Real)⁻¹ * Real.log ((Y + 1 : Nat) : Real) :=
-      Finset.sum_le_sum hterm
-    _ <= ∑ m ∈ Icc 1 Y,
-        (Y : Real) * (m : Real)⁻¹ * Real.log ((Y + 1 : Nat) : Real) := by
-      apply Finset.sum_le_sum_of_subset_of_nonneg hactive
-      intro m hmAll hmActive
-      positivity
-    _ = (Y : Real) * (harmonic Y : Real) *
-        Real.log ((Y + 1 : Nat) : Real) := by
-      simp_rw [mul_assoc]
-      rw [← Finset.mul_sum, ← Finset.sum_mul, hharmonic]
-    _ <= (Y : Real) * (3 * Real.log ((Y + 1 : Nat) : Real)) *
-        Real.log ((Y + 1 : Nat) : Real) := by
-      gcongr
-      exact harmonic_le_three_log_add_one Y
-    _ = 3 * (Y : Real) * Real.log ((Y + 1 : Nat) : Real) ^ 2 := by ring
-def maximalTypeITwoSmallCharacterNorm (u v X q : Nat)
-    (chi : DirichletCharacter Complex q) : Real :=
-  (range (X + 1)).sup' (by simp) fun Y =>
-    ‖typeITwoSmallCharacterSum u v Y q chi‖
-theorem maximalTypeITwoSmallCharacterNorm_le {q : Nat} [NeZero q]
-    (hq : 1 < q) {chi : DirichletCharacter Complex q}
-    (hchi : DirichletCharacter.IsPrimitive chi) (u v X : Nat) :
-    maximalTypeITwoSmallCharacterNorm u v X q chi <=
-      (u : Real) *
-        (2 * Real.log (u : Real) * Real.sqrt (q : Real) *
-          Real.log (2 * (q : Real))) := by
-  unfold maximalTypeITwoSmallCharacterNorm
-  apply Finset.sup'_le
-  intro Y hY
-  exact norm_typeITwoSmallCharacterSum_le hq hchi u v Y
-def typeITwoSmallMean (u v X Q : Nat) : Real :=
-  ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q, maximalTypeITwoSmallCharacterNorm u v X q chi
-theorem maximalTypeITwoSmallCharacterNorm_trivial (u v X q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    maximalTypeITwoSmallCharacterNorm u v X q chi <=
-      3 * (X : Real) * Real.log ((X + 1 : Nat) : Real) ^ 2 := by
-  unfold maximalTypeITwoSmallCharacterNorm
-  apply Finset.sup'_le
-  intro Y hY
-  have hYX : Y <= X := by
-    have := Finset.mem_range.mp hY
-    omega
-  have hbase := norm_typeITwoSmallCharacterSum_trivial u v Y q chi
-  apply hbase.trans
-  have hlog : Real.log ((Y + 1 : Nat) : Real) <=
-      Real.log ((X + 1 : Nat) : Real) := by
-    apply Real.log_le_log
-    · positivity
-    · exact_mod_cast Nat.add_le_add_right hYX 1
-  have hlogY : 0 <= Real.log ((Y + 1 : Nat) : Real) :=
-    Real.log_natCast_nonneg (Y + 1)
-  have hlogX : 0 <= Real.log ((X + 1 : Nat) : Real) :=
-    Real.log_natCast_nonneg (X + 1)
-  gcongr
-theorem weighted_primitive_typeITwoSmall_le {q : Nat} [NeZero q]
-    (hq : 1 < q) (u v X : Nat) :
-    ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q, maximalTypeITwoSmallCharacterNorm u v X q chi <=
-      (q : Real) * (u : Real) *
-        (2 * Real.log (u : Real) * Real.sqrt (q : Real) *
-          Real.log (2 * (q : Real))) := by
-  classical
-  let B : Real := (u : Real) *
-    (2 * Real.log (u : Real) * Real.sqrt (q : Real) *
-      Real.log (2 * (q : Real)))
-  have hB : 0 <= B := by
-    dsimp [B]
-    have hlogu := Real.log_natCast_nonneg u
-    have hlogq : 0 <= Real.log (2 * (q : Real)) := by
-      apply Real.log_nonneg
-      have : (1 : Real) <= (q : Real) := by exact_mod_cast hq.le
-      linarith
-    positivity
-  have hchars :
-      ∑ chi ∈ primitiveCharacters q, maximalTypeITwoSmallCharacterNorm u v X q chi <=
-        (q.totient : Real) * B := by
-    calc
-      _ <= ∑ chi ∈ primitiveCharacters q, B := by
-        apply Finset.sum_le_sum
-        intro chi hchiMem
-        have hchi : DirichletCharacter.IsPrimitive chi := by
-          simpa [primitiveCharacters] using (Finset.mem_filter.mp hchiMem).2
-        exact maximalTypeITwoSmallCharacterNorm_le hq hchi u v X
-      _ = ((primitiveCharacters q).card : Real) * B := by simp
-      _ <= (q.totient : Real) * B := by
-        exact mul_le_mul_of_nonneg_right
-          (by exact_mod_cast primitiveCharacters_card_le_totient q) hB
-  have hphi : 0 < (q.totient : Real) := by
-    exact_mod_cast Nat.totient_pos.mpr (NeZero.pos q)
-  calc
-    _ <= ((q : Real) / (q.totient : Real)) * ((q.totient : Real) * B) :=
-      mul_le_mul_of_nonneg_left hchars (by positivity)
-    _ = (q : Real) * B := by field_simp
-    _ = _ := by dsimp [B]; ring
-def nontrivialTypeITwoSmallMean (u v X Q : Nat) : Real :=
-  ∑ q ∈ Icc 2 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q, maximalTypeITwoSmallCharacterNorm u v X q chi
-theorem nontrivialTypeITwoSmallMean_le (u v X Q : Nat) :
-    nontrivialTypeITwoSmallMean u v X Q <=
-      2 * (u : Real) * Real.log (u : Real) * (Q : Real) ^ 2 *
-        Real.sqrt (Q : Real) * Real.log (2 * (Q : Real)) := by
-  let D : Real := (Q : Real) * (u : Real) *
-    (2 * Real.log (u : Real) * Real.sqrt (Q : Real) * Real.log (2 * (Q : Real)))
-  have hD : 0 <= D := by
-    dsimp [D]
-    have hlogu := Real.log_natCast_nonneg u
-    by_cases hQ : Q = 0
-    · simp [hQ]
-    · have hlogQ : 0 <= Real.log (2 * (Q : Real)) := by
-        apply Real.log_nonneg
-        have : (1 : Real) <= (Q : Real) := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hQ
-        linarith
-      positivity
-  have hterm : ∀ q ∈ Icc 2 Q,
-      ((q : Real) / (q.totient : Real)) *
-          ∑ chi ∈ primitiveCharacters q, maximalTypeITwoSmallCharacterNorm u v X q chi <= D := by
-    intro q hqMem
-    have hqBounds := Finset.mem_Icc.mp hqMem
-    let _ : NeZero q := ⟨(by omega)⟩
-    apply (weighted_primitive_typeITwoSmall_le (show 1 < q by omega) u v X).trans
-    dsimp [D]
-    have hlogq : 0 <= Real.log (2 * (q : Real)) := by
-      apply Real.log_nonneg
-      have : (1 : Real) <= (q : Real) := by exact_mod_cast (show 1 <= q by omega)
-      linarith
-    have hqcast : (q : Real) <= (Q : Real) := by exact_mod_cast hqBounds.2
-    have hsqrt : Real.sqrt (q : Real) <= Real.sqrt (Q : Real) :=
-      Real.sqrt_le_sqrt hqcast
-    have hlog : Real.log (2 * (q : Real)) <= Real.log (2 * (Q : Real)) := by
-      apply Real.log_le_log
-      · exact mul_pos (by norm_num) (by exact_mod_cast (show 0 < q by omega))
-      · nlinarith
-    gcongr
-  unfold nontrivialTypeITwoSmallMean
-  calc
-    _ <= ∑ q ∈ Icc 2 Q, D := Finset.sum_le_sum hterm
-    _ = ((Icc 2 Q).card : Real) * D := by simp
-    _ <= (Q : Real) * D := by
-      apply mul_le_mul_of_nonneg_right _ hD
-      exact_mod_cast (show (Icc 2 Q).card <= Q by simp)
-    _ = _ := by dsimp [D]; ring
-theorem typeITwoSmallMean_le (u v X Q : Nat) (hQ : 1 <= Q) :
-    typeITwoSmallMean u v X Q <=
-      3 * (X : Real) * Real.log ((X + 1 : Nat) : Real) ^ 2 +
-        2 * (u : Real) * Real.log (u : Real) * (Q : Real) ^ 2 *
-          Real.sqrt (Q : Real) * Real.log (2 * (Q : Real)) := by
-  have hlevel :
-      (((1 : Nat) : Real) / ((1 : Nat).totient : Real)) *
-          ∑ chi ∈ primitiveCharacters 1,
-            maximalTypeITwoSmallCharacterNorm u v X 1 chi <=
-        3 * (X : Real) * Real.log ((X + 1 : Nat) : Real) ^ 2 := by
-    let B : Real := 3 * (X : Real) * Real.log ((X + 1 : Nat) : Real) ^ 2
-    have hB : 0 <= B := by dsimp [B]; positivity
-    have hsum : ∑ chi ∈ primitiveCharacters 1,
-        maximalTypeITwoSmallCharacterNorm u v X 1 chi <= B := by
-      calc
-        _ <= ∑ chi ∈ primitiveCharacters 1, B := by
-          apply Finset.sum_le_sum
-          intro chi hchi
-          exact maximalTypeITwoSmallCharacterNorm_trivial u v X 1 chi
-        _ = ((primitiveCharacters 1).card : Real) * B := by simp
-        _ <= B := by
-          have hcard : ((primitiveCharacters 1).card : Real) <= 1 := by
-            exact_mod_cast primitiveCharacters_card_le_totient 1
-          nlinarith
-    norm_num
-    simpa [B] using hsum
-  have hsplit : typeITwoSmallMean u v X Q =
-      (((1 : Nat) : Real) / ((1 : Nat).totient : Real)) *
-          ∑ chi ∈ primitiveCharacters 1,
-            maximalTypeITwoSmallCharacterNorm u v X 1 chi +
-        nontrivialTypeITwoSmallMean u v X Q := by
-    unfold typeITwoSmallMean nontrivialTypeITwoSmallMean
-    rw [← Finset.insert_Icc_succ_left_eq_Icc hQ]
-    rw [Finset.sum_insert (by simp)]
-    simp
-  rw [hsplit]
-  exact add_le_add hlevel (nontrivialTypeITwoSmallMean_le u v X Q)
-def maximalTypeITwoCharacterNorm (u v X q : Nat)
-    (chi : DirichletCharacter Complex q) : Real :=
-  (range (X + 1)).sup' (by simp) fun Y =>
-    ‖vaughanS2 u v Y (fun n => chi (n : ZMod q))‖
-theorem maximalTypeITwoCharacterNorm_le (u v X q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    maximalTypeITwoCharacterNorm u v X q chi <=
-      maximalTypeITwoSmallCharacterNorm u v X q chi +
-        maximalTypeITwoLargeCharacterNorm u v X q chi := by
-  unfold maximalTypeITwoCharacterNorm
-  apply Finset.sup'_le
-  intro Y hY
-  rw [vaughanS2_eq_typeITwoCharacterSum,
-    typeITwoCharacterSum_eq_small_add_large]
-  calc
-    _ <= ‖typeITwoSmallCharacterSum u v Y q chi‖ +
-        ‖typeITwoLargeCharacterSum u v Y q chi‖ := norm_add_le _ _
-    _ <= maximalTypeITwoSmallCharacterNorm u v X q chi +
-        maximalTypeITwoLargeCharacterNorm u v X q chi := by
-      apply add_le_add
-      · unfold maximalTypeITwoSmallCharacterNorm
-        exact Finset.le_sup'
-          (fun Z => ‖typeITwoSmallCharacterSum u v Z q chi‖) hY
-      · unfold maximalTypeITwoLargeCharacterNorm
-        exact Finset.le_sup'
-          (fun Z => ‖typeITwoLargeCharacterSum u v Z q chi‖) hY
-def typeITwoMean (u v X Q : Nat) : Real :=
-  ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q, maximalTypeITwoCharacterNorm u v X q chi
-theorem typeITwoMean_le_hybrid
-    (u X Q : Nat) (hu : 1 <= u) (hX : 2 <= X) (hQ : 1 <= Q) :
-    typeITwoMean u u X Q <=
-      3 * (X : Real) * Real.log ((X + 1 : Nat) : Real) ^ 2 +
-        2 * (u : Real) * Real.log (u : Real) * (Q : Real) ^ 2 *
-          Real.sqrt (Q : Real) * Real.log (2 * (Q : Real)) +
-        11520 * Real.log (X : Real) ^ 3 * typeITwoSourceCore X u Q := by
-  have hsplit : typeITwoMean u u X Q <=
-      typeITwoSmallMean u u X Q + typeITwoLargeMean u u X Q := by
-    unfold typeITwoMean typeITwoSmallMean typeITwoLargeMean
-    calc
-      _ <= ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-          ∑ chi ∈ primitiveCharacters q,
-            (maximalTypeITwoSmallCharacterNorm u u X q chi +
-              maximalTypeITwoLargeCharacterNorm u u X q chi) := by
-        apply Finset.sum_le_sum
-        intro q hq
-        apply mul_le_mul_of_nonneg_left
-        · apply Finset.sum_le_sum
-          intro chi hchi
-          exact maximalTypeITwoCharacterNorm_le u u X q chi
-        · positivity
-      _ = _ := by
-        simp_rw [Finset.sum_add_distrib, mul_add, Finset.sum_add_distrib]
-  exact hsplit.trans (add_le_add (typeITwoSmallMean_le u u X Q hQ)
-    (typeITwoLargeMean_le_sourceScale u X Q hu hX hQ))
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-open Finset
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanIdentity
-theorem vaughanIdentity : VaughanIdentityStatement := by
-  intro u v y f hu hv hy
-  unfold mangoldtSum vaughanS1 vaughanS2 vaughanS3 vaughanS4 weightedKernelSum
-  rw [← Finset.sum_sub_distrib]
-  rw [← Finset.sum_add_distrib]
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro n hn
-  have hcoeff := congrArg (fun kernel : ArithmeticFunction Real => kernel n)
-    (vaughanKernelIdentity u v)
-  change ((ArithmeticFunction.vonMangoldt n : Real) : Complex) * f n = _
-  rw [hcoeff]
-  change (((typeI1Kernel v n - typeI2Kernel u v n + typeIIKernel u v n +
-    lambdaHead u n : Real) : Complex) * f n) = _
-  push_cast
-  ring
-end BombieriVinogradov.VaughanIdentity
-end
-end
-
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-open BombieriVinogradov.VaughanIdentity
-theorem norm_vaughanS4_le (u Y q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    ‖vaughanS4 u Y (fun n => chi (n : ZMod q))‖ <=
-      (u : Real) * Real.log ((u + 1 : Nat) : Real) := by
-  let active : Finset Nat := (Icc 1 Y).filter fun n => n <= u
-  have hterm : ∀ n ∈ active,
-      ‖(ArithmeticFunction.vonMangoldt n : Complex) * chi (n : ZMod q)‖ <=
-        Real.log ((u + 1 : Nat) : Real) := by
-    intro n hn
-    have hnData := Finset.mem_filter.mp hn
-    have hnpos : 0 < n := (Finset.mem_Icc.mp hnData.1).1
-    calc
-      _ = ArithmeticFunction.vonMangoldt n * ‖chi (n : ZMod q)‖ := by
-        rw [norm_mul, Complex.norm_real, Real.norm_eq_abs,
-          abs_of_nonneg ArithmeticFunction.vonMangoldt_nonneg]
-      _ <= Real.log (n : Real) * 1 := by
-        exact mul_le_mul ArithmeticFunction.vonMangoldt_le_log
-          (DirichletCharacter.norm_le_one chi (n : ZMod q))
-          (norm_nonneg _) (Real.log_natCast_nonneg n)
-      _ <= Real.log ((u + 1 : Nat) : Real) := by
-        rw [mul_one]
-        apply Real.log_le_log
-        · exact_mod_cast hnpos
-        · exact_mod_cast Nat.le_succ_of_le hnData.2
-  have hactive : active ⊆ Icc 1 u := by
-    intro n hn
-    have hnData := Finset.mem_filter.mp hn
-    exact Finset.mem_Icc.mpr ⟨(Finset.mem_Icc.mp hnData.1).1, hnData.2⟩
-  unfold vaughanS4 weightedKernelSum lambdaHead truncateLE
-  change ‖∑ n ∈ Icc 1 Y,
-      ((if n <= u then ArithmeticFunction.vonMangoldt n else 0 : Real) : Complex) *
-        chi (n : ZMod q)‖ <= _
-  have hrewrite :
-      (∑ n ∈ Icc 1 Y,
-        ((if n <= u then ArithmeticFunction.vonMangoldt n else 0 : Real) : Complex) *
-          chi (n : ZMod q)) =
-        ∑ n ∈ active,
-          (ArithmeticFunction.vonMangoldt n : Complex) * chi (n : ZMod q) := by
-    unfold active
-    rw [Finset.sum_filter]
-    apply Finset.sum_congr rfl
-    intro n hn
-    by_cases hnu : n <= u <;> simp [hnu]
-  rw [hrewrite]
-  change ‖∑ n ∈ active,
-      (ArithmeticFunction.vonMangoldt n : Complex) * chi (n : ZMod q)‖ <= _
-  calc
-    _ <= ∑ n ∈ active,
-        ‖(ArithmeticFunction.vonMangoldt n : Complex) * chi (n : ZMod q)‖ :=
-      norm_sum_le _ _
-    _ <= ∑ n ∈ active, Real.log ((u + 1 : Nat) : Real) :=
-      Finset.sum_le_sum hterm
-    _ = (active.card : Real) * Real.log ((u + 1 : Nat) : Real) := by simp
-    _ <= (u : Real) * Real.log ((u + 1 : Nat) : Real) := by
-      apply mul_le_mul_of_nonneg_right _ (Real.log_natCast_nonneg (u + 1))
-      have hcard : active.card <= u := by
-        calc
-          active.card <= (Icc 1 u).card := Finset.card_le_card hactive
-          _ = u := by simp
-      exact_mod_cast hcard
-def maximalVaughanS4Norm (u X q : Nat)
-    (chi : DirichletCharacter Complex q) : Real :=
-  (range (X + 1)).sup' (by simp) fun Y =>
-    ‖vaughanS4 u Y (fun n => chi (n : ZMod q))‖
-theorem maximalVaughanS4Norm_le (u X q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    maximalVaughanS4Norm u X q chi <=
-      (u : Real) * Real.log ((u + 1 : Nat) : Real) := by
-  unfold maximalVaughanS4Norm
-  apply Finset.sup'_le
-  intro Y hY
-  exact norm_vaughanS4_le u Y q chi
-def vaughanS4Mean (u X Q : Nat) : Real :=
-  ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q, maximalVaughanS4Norm u X q chi
-theorem vaughanS4Mean_le (u X Q : Nat) :
-    vaughanS4Mean u X Q <=
-      (u : Real) * (Q : Real) ^ 2 * Real.log ((u + 1 : Nat) : Real) := by
-  let B : Real := (u : Real) * Real.log ((u + 1 : Nat) : Real)
-  have hB : 0 <= B := by dsimp [B]; positivity
-  unfold vaughanS4Mean
-  calc
-    _ <= ∑ q ∈ Icc 1 Q, (q : Real) * B := by
-      apply Finset.sum_le_sum
-      intro q hq
-      let _ : NeZero q :=
-        ⟨Nat.ne_of_gt (Finset.mem_Icc.mp hq).1⟩
-      have hchars : ∑ chi ∈ primitiveCharacters q, maximalVaughanS4Norm u X q chi <=
-          (q.totient : Real) * B := by
-        calc
-          _ <= ∑ chi ∈ primitiveCharacters q, B := by
-            apply Finset.sum_le_sum
-            intro chi hchi
-            exact maximalVaughanS4Norm_le u X q chi
-          _ = ((primitiveCharacters q).card : Real) * B := by simp
-          _ <= (q.totient : Real) * B := by
-            exact mul_le_mul_of_nonneg_right
-              (by exact_mod_cast primitiveCharacters_card_le_totient q) hB
-      have hphi : 0 < (q.totient : Real) := by
-        exact_mod_cast Nat.totient_pos.mpr (NeZero.pos q)
-      calc
-        _ <= ((q : Real) / (q.totient : Real)) * ((q.totient : Real) * B) :=
-          mul_le_mul_of_nonneg_left hchars (by positivity)
-        _ = (q : Real) * B := by field_simp
-    _ <= ∑ q ∈ Icc 1 Q, (Q : Real) * B := by
-      apply Finset.sum_le_sum
-      intro q hq
-      apply mul_le_mul_of_nonneg_right _ hB
-      exact_mod_cast (Finset.mem_Icc.mp hq).2
-    _ = (Q : Real) ^ 2 * B := by simp; ring
-    _ = _ := by dsimp [B]; ring
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-open BombieriVinogradov.VaughanIdentity
-theorem vaughanIdentity_allEndpoints (u v Y : Nat) (f : Nat -> Complex) :
-    mangoldtSum Y f =
-      vaughanS1 v Y f - vaughanS2 u v Y f +
-        vaughanS3 u v Y f + vaughanS4 u Y f := by
-  unfold mangoldtSum vaughanS1 vaughanS2 vaughanS3 vaughanS4 weightedKernelSum
-  rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib,
-    ← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro n hn
-  have hcoeff := congrArg (fun kernel : ArithmeticFunction Real => kernel n)
-    (vaughanKernelIdentity u v)
-  change ((ArithmeticFunction.vonMangoldt n : Real) : Complex) * f n = _
-  rw [hcoeff]
-  change (((typeI1Kernel v n - typeI2Kernel u v n + typeIIKernel u v n +
-    lambdaHead u n : Real) : Complex) * f n) = _
-  push_cast
-  ring
-def maximalMangoldtCharacterNorm (X q : Nat)
-    (chi : DirichletCharacter Complex q) : Real :=
-  (range (X + 1)).sup' (by simp) fun Y =>
-    ‖mangoldtSum Y (fun n => chi (n : ZMod q))‖
-def maximalVaughanS1Norm (v X q : Nat)
-    (chi : DirichletCharacter Complex q) : Real :=
-  (range (X + 1)).sup' (by simp) fun Y =>
-    ‖vaughanS1 v Y (fun n => chi (n : ZMod q))‖
-theorem maximalMangoldtCharacterNorm_le_parts
-    (u v X q : Nat) (chi : DirichletCharacter Complex q) :
-    maximalMangoldtCharacterNorm X q chi <=
-      maximalVaughanS1Norm v X q chi +
-        maximalTypeITwoCharacterNorm u v X q chi +
-          maximalTypeIICharacterNorm u v X q chi + maximalVaughanS4Norm u X q chi := by
-  unfold maximalMangoldtCharacterNorm
-  apply Finset.sup'_le
-  intro Y hY
-  rw [vaughanIdentity_allEndpoints]
-  calc
-    _ <= ‖vaughanS1 v Y (fun n => chi (n : ZMod q))‖ +
-          ‖vaughanS2 u v Y (fun n => chi (n : ZMod q))‖ +
-        ‖vaughanS3 u v Y (fun n => chi (n : ZMod q))‖ +
-          ‖vaughanS4 u Y (fun n => chi (n : ZMod q))‖ := by
-      calc
-        _ <= ‖vaughanS1 v Y (fun n => chi (n : ZMod q)) -
-            vaughanS2 u v Y (fun n => chi (n : ZMod q)) +
-              vaughanS3 u v Y (fun n => chi (n : ZMod q))‖ +
-            ‖vaughanS4 u Y (fun n => chi (n : ZMod q))‖ := norm_add_le _ _
-        _ <= (‖vaughanS1 v Y (fun n => chi (n : ZMod q)) -
-              vaughanS2 u v Y (fun n => chi (n : ZMod q))‖ +
-            ‖vaughanS3 u v Y (fun n => chi (n : ZMod q))‖) +
-            ‖vaughanS4 u Y (fun n => chi (n : ZMod q))‖ := by gcongr; exact norm_add_le _ _
-        _ <= ((‖vaughanS1 v Y (fun n => chi (n : ZMod q))‖ +
-              ‖vaughanS2 u v Y (fun n => chi (n : ZMod q))‖) +
-            ‖vaughanS3 u v Y (fun n => chi (n : ZMod q))‖) +
-            ‖vaughanS4 u Y (fun n => chi (n : ZMod q))‖ := by
-          gcongr
-          exact norm_sub_le _ _
-        _ = _ := by ring
-    _ <= _ := by
-      gcongr
-      · unfold maximalVaughanS1Norm
-        exact Finset.le_sup' (fun Z => ‖vaughanS1 v Z (fun n => chi (n : ZMod q))‖) hY
-      · unfold maximalTypeITwoCharacterNorm
-        exact Finset.le_sup' (fun Z => ‖vaughanS2 u v Z (fun n => chi (n : ZMod q))‖) hY
-      · unfold maximalTypeIICharacterNorm
-        exact Finset.le_sup' (fun Z => ‖vaughanS3 u v Z (fun n => chi (n : ZMod q))‖) hY
-      · unfold maximalVaughanS4Norm
-        exact Finset.le_sup' (fun Z => ‖vaughanS4 u Z (fun n => chi (n : ZMod q))‖) hY
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-theorem maximalVaughanS1Norm_le {q : Nat} [NeZero q]
-    (hq : 1 < q) {chi : DirichletCharacter Complex q}
-    (hchi : DirichletCharacter.IsPrimitive chi) (v X : Nat) :
-    maximalVaughanS1Norm v X q chi <=
-      (v : Real) *
-        (4 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) *
-          Real.log ((X + 1 : Nat) : Real)) := by
-  unfold maximalVaughanS1Norm
-  apply Finset.sup'_le
-  intro Y hY
-  have hYX : Y <= X := by
-    have := Finset.mem_range.mp hY
-    omega
-  rw [vaughanS1_eq_typeIOneCharacterSum]
-  apply (norm_typeIOneCharacterSum_le hq hchi v Y).trans
-  have hlog : Real.log ((Y + 1 : Nat) : Real) <=
-      Real.log ((X + 1 : Nat) : Real) := by
-    apply Real.log_le_log
-    · positivity
-    · exact_mod_cast Nat.add_le_add_right hYX 1
-  have hlogq : 0 <= Real.log (2 * (q : Real)) := by
-    apply Real.log_nonneg
-    have : (1 : Real) <= (q : Real) := by exact_mod_cast hq.le
+    refine sup'_le _ _ fun Y hY => ?_
+    have ð : Y ≤ X := Õ (υ.1 hY)
+    let Fc := (Icc 1 Y).filter (fun m => m ≤ u)
+    have a : (Fc.card : ℝ) ≤ u := by
+      exact_mod_cast ((card_le_card fun m b => Ψ.2 ⟨(Ψ.1 (Ω.1 b).1).1, (Ω.1 b).2⟩).trans (by simp : (Icc 1 u).card ≤ u))
+    have z : ř Y g = ľ u Y g - Ł u u Y g + Ĭ u u Y g + Ź u Y g := by
+      unfold ř ľ Ł Ĭ Ź Ċ
+      simp_rw [← sum_sub_distrib, ← È]
+      refine Θ rfl fun n _ => ?_
+      have h : Λ n = ģ u n - Ĥ u u n + ĥ u u n + Đ u n := by
+        simpa [sub_eq_add_neg] using congrFun (congrArg DFunLike.coe (ap u u)) n
+      rw [h]; push_cast; ring
+    have ú : ‖ľ u Y g‖ ≤ B1 := by
+      have i : ľ u Y g = ∑ m ∈ Fc, (μ m : ℂ) * g m * ∑ n ∈ Icc 1 (Y / m), (log n : ℂ) * g n := by
+        unfold ľ Ċ; simp_rw [b3, Ê, Ë, Å]
+        have d : ∑ k ∈ Icc 1 Y, ∑ p ∈ k.divisorsAntidiagonal, ((if p.1 ≤ u then μ p.1 else 0 : ℝ) : ℂ) * (log p.2 : ℂ) * g k =
+            ∑ k ∈ Icc 1 Y, ∑ p ∈ k.divisorsAntidiagonal, ((if p.1 ≤ u then μ p.1 else 0 : ℝ) : ℂ) * (log p.2 : ℂ) * g (p.1 * p.2) :=
+          Θ rfl fun k _ => Θ rfl fun p hp => by rw [(γ.1 hp).1]
+        rw [d, č (fun m n => ((if m ≤ u then μ m else 0 : ℝ) : ℂ) * (log n : ℂ) * g (m * n)) Y,
+          ç]
+        refine Θ rfl fun m _ => ?_
+        by_cases b : m ≤ u
+        · simp only [b, ↓reduceIte, Ä]; refine Θ rfl fun n _ => ?_; dsimp only [g]; rw [Ó, map_mul]; ring
+        · simp [b]
+      rw [i]
+      calc _ ≤ ∑ m ∈ Fc, ‖(μ m : ℂ) * g m * ∑ n ∈ Icc 1 (Y / m), (log n : ℂ) * g n‖ := ς _ _
+        _ ≤ ∑ _m ∈ Fc, (4 * √Q * log (2 * Q) * log ((X + 1 : ℕ) : ℝ)) := Ξ fun m _ => by
+          rw [Ã, Ã]
+          have ì : ‖(μ m : ℂ)‖ ≤ 1 := by rcases Κ m with h0 | h0 | h0 <;> simp [h0]
+          have o : ‖∑ n ∈ Icc 1 (Y / m), (log n : ℂ) * g n‖ ≤ 4 * √Q * log (2 * Q) * log ((X + 1 : ℕ) : ℝ) := by
+            have := ar s c ((Nat.div_le_self Y m).trans ð)
+            have := ω (X + 1)
+            calc _ ≤ 2 * (2 * √q * log (2 * q)) * log ((X + 1 : ℕ) : ℝ) := by dsimp only [g]; linarith
+              _ ≤ 2 * (2 * √Q * log (2 * Q)) * log ((X + 1 : ℕ) : ℝ) := by gcongr
+              _ = _ := by ring
+          have ñ : ‖(μ m : ℂ)‖ * ‖g m‖ ≤ 1 :=
+            (σ ì (Ν χ _) (Ο _) zero_le_one).trans (by norm_num)
+          exact (σ ñ o (Ο _) zero_le_one).trans (by linarith)
+        _ ≤ B1 := by
+          simp only [sum_const, ê]
+          exact (ν a (by have := ω (X + 1); positivity)).trans_eq (by dsimp [B1]; ring)
+    have ù : ‖Ł u u Y g‖ ≤ B2 + ý u u X q χ := by
+      have i : Ł u u Y g = (∑ m ∈ Fc, (ó u u m : ℂ) * g m * ∑ n ∈ Icc 1 (Y / m), g n) + ć u u Y q χ := by
+        unfold Ł Ċ; simp_rw [b4, Ê, Ë, Å]
+        have d : ∑ k ∈ Icc 1 Y, ∑ p ∈ k.divisorsAntidiagonal,
+            ((∑ f ∈ p.1.divisorsAntidiagonal, (if f.1 ≤ u then Λ f.1 else 0) * (if f.2 ≤ u then μ f.2 else 0) : ℝ) : ℂ) *
+              (ζ p.2 : ℂ) * g k =
+            ∑ k ∈ Icc 1 Y, ∑ p ∈ k.divisorsAntidiagonal, (ó u u p.1 : ℂ) * g (p.1 * p.2) :=
+          Θ rfl fun k _ => Θ rfl fun p hp => by
+            have õ : ζ p.2 = 1 := by simp [Μ (η hp)]
+            rw [(γ.1 hp).1, õ]; simp [ó]
+        rw [d, č (fun m n => (ó u u m : ℂ) * g (m * n)) Y,
+          ← sum_filter_add_sum_filter_not (Icc 1 Y) (fun m => m ≤ u)]
+        congr 1
+        · refine Θ rfl fun m _ => ?_; rw [Ä]; refine Θ rfl fun n _ => ?_; dsimp [g]; rw [Ó, map_mul]; ring
+        · unfold ć; congr 1; ext m; simp only [Ω, not_le]
+      rw [i]
+      have î : ‖∑ m ∈ Fc, (ó u u m : ℂ) * g m * ∑ n ∈ Icc 1 (Y / m), g n‖ ≤ B2 := by
+        calc _ ≤ ∑ m ∈ Fc, ‖(ó u u m : ℂ) * g m * ∑ n ∈ Icc 1 (Y / m), g n‖ := ς _ _
+          _ ≤ ∑ _m ∈ Fc, (log u * (2 * √Q * log (2 * Q))) := Ξ fun m b => by
+            rw [Ã, Ã]
+            have ö : ‖(ó u u m : ℂ)‖ ≤ log u := by
+              rw [É, norm_eq_abs]
+              exact (Ħ u u m).trans (Γ (by exact_mod_cast (Ψ.1 (Ω.1 b).1).1) (by exact_mod_cast (Ω.1 b).2))
+            have w : ‖∑ n ∈ Icc 1 (Y / m), g n‖ ≤ 2 * √Q * log (2 * Q) := (a0 s c (Y / m)).trans v
+            exact (σ (σ ö (Ν χ _) (Ο _) (ω u)) w (Ο _) (by have := ω u; positivity)).trans_eq (by ring)
+          _ ≤ B2 := by
+            simp only [sum_const, ê]
+            exact (ν a (by have := ω u; positivity)).trans_eq (by dsimp [B2]; ring)
+      exact (ä _ _).trans (add_le_add î (ã (f := fun y => ‖ć u u y q χ‖) hY))
+    have ø : ‖Ĭ u u Y g‖ ≤ Ć u u X q χ :=
+      ã (f := fun y => ‖Ĭ u u y g‖) hY
+    have ü : ‖Ź u Y g‖ ≤ B4 := by
+      unfold Ź Ċ
+      calc _ ≤ ∑ n ∈ Icc 1 Y, ‖(Đ u n : ℂ) * g n‖ := ς _ _
+        _ = ∑ n ∈ Fc, ‖(Λ n : ℂ) * g n‖ := by
+          rw [ç]; refine Θ rfl fun n _ => ?_
+          change ‖((if n ≤ u then Λ n else 0 : ℝ) : ℂ) * _‖ = _; by_cases h : n ≤ u <;> simp [h]
+        _ ≤ ∑ _n ∈ Fc, log ((u + 1 : ℕ) : ℝ) := Ξ fun n hn => by
+          rw [Ã, É, norm_eq_abs, ψ Ζ]
+          have d : Λ n ≤ log ((u + 1 : ℕ) : ℝ) :=
+            Η.trans (Γ (by exact_mod_cast (Ψ.1 (Ω.1 hn).1).1) (by exact_mod_cast Nat.le_succ_of_le (Ω.1 hn).2))
+          exact (σ d (Ν χ _) (Ο _) (ω _)).trans (by simp)
+        _ ≤ B4 := by simp only [sum_const, ê]; exact ν a (ω _)
+    rw [z]
+    have := ä (ľ u Y g - Ł u u Y g + Ĭ u u Y g) (Ź u Y g)
+    have := ä (ľ u Y g - Ł u u Y g) (Ĭ u u Y g)
+    have := norm_sub_le (ľ u Y g) (Ł u u Y g)
     linarith
-  gcongr
-theorem maximalVaughanS1Norm_trivial (v X q : Nat)
-    (chi : DirichletCharacter Complex q) :
-    maximalVaughanS1Norm v X q chi <=
-      3 * (X : Real) * Real.log ((X + 1 : Nat) : Real) ^ 2 := by
-  unfold maximalVaughanS1Norm
-  apply Finset.sup'_le
-  intro Y hY
-  have hYX : Y <= X := by
-    have := Finset.mem_range.mp hY
-    omega
-  rw [vaughanS1_eq_typeIOneCharacterSum]
-  apply (norm_typeIOneCharacterSum_trivial v Y q chi).trans
-  have hlog : Real.log ((Y + 1 : Nat) : Real) <=
-      Real.log ((X + 1 : Nat) : Real) := by
-    apply Real.log_le_log
-    · positivity
-    · exact_mod_cast Nat.add_le_add_right hYX 1
-  have hlogY := Real.log_natCast_nonneg (Y + 1)
-  have hlogX := Real.log_natCast_nonneg (X + 1)
-  gcongr
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-open BombieriVinogradov.LargeSieve
-def typeIOneMaximalMean (v X Q : Nat) : Real :=
-  ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q, maximalVaughanS1Norm v X q chi
-theorem weighted_primitive_maximalVaughanS1_le {q : Nat} [NeZero q]
-    (hq : 1 < q) (v X : Nat) :
-    ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q, maximalVaughanS1Norm v X q chi <=
-      (q : Real) * (v : Real) *
-        (4 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) *
-          Real.log ((X + 1 : Nat) : Real)) := by
-  classical
-  let B : Real := (v : Real) *
-    (4 * Real.sqrt (q : Real) * Real.log (2 * (q : Real)) *
-      Real.log ((X + 1 : Nat) : Real))
-  have hB : 0 <= B := by
-    dsimp [B]
-    have hlogq : 0 <= Real.log (2 * (q : Real)) := by
-      apply Real.log_nonneg
-      have : (1 : Real) <= (q : Real) := by exact_mod_cast hq.le
-      linarith
-    positivity
-  have hchars :
-      ∑ chi ∈ primitiveCharacters q, maximalVaughanS1Norm v X q chi <=
-        (q.totient : Real) * B := by
-    calc
-      _ <= ∑ chi ∈ primitiveCharacters q, B := by
-        apply Finset.sum_le_sum
-        intro chi hchiMem
-        have hchi : DirichletCharacter.IsPrimitive chi := by
-          simpa [primitiveCharacters] using (Finset.mem_filter.mp hchiMem).2
-        exact maximalVaughanS1Norm_le hq hchi v X
-      _ = ((primitiveCharacters q).card : Real) * B := by simp
-      _ <= (q.totient : Real) * B := by
-        exact mul_le_mul_of_nonneg_right
-          (by exact_mod_cast primitiveCharacters_card_le_totient q) hB
-  have hphi : 0 < (q.totient : Real) := by
-    exact_mod_cast Nat.totient_pos.mpr (NeZero.pos q)
-  calc
-    _ <= ((q : Real) / (q.totient : Real)) * ((q.totient : Real) * B) :=
-      mul_le_mul_of_nonneg_left hchars (by positivity)
-    _ = (q : Real) * B := by field_simp
-    _ = _ := by dsimp [B]; ring
-def nontrivialTypeIOneMaximalMean (v X Q : Nat) : Real :=
-  ∑ q ∈ Icc 2 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q, maximalVaughanS1Norm v X q chi
-theorem nontrivialTypeIOneMaximalMean_le (v X Q : Nat) :
-    nontrivialTypeIOneMaximalMean v X Q <=
-      4 * (v : Real) * (Q : Real) ^ 2 * Real.sqrt (Q : Real) *
-        Real.log (2 * (Q : Real)) * Real.log ((X + 1 : Nat) : Real) := by
-  let D : Real := (Q : Real) * (v : Real) *
-    (4 * Real.sqrt (Q : Real) * Real.log (2 * (Q : Real)) *
-      Real.log ((X + 1 : Nat) : Real))
-  have hD : 0 <= D := by
-    dsimp [D]
-    by_cases hQ : Q = 0
-    · simp [hQ]
-    · have hlogQ : 0 <= Real.log (2 * (Q : Real)) := by
-        apply Real.log_nonneg
-        have : (1 : Real) <= (Q : Real) := by
-          exact_mod_cast Nat.one_le_iff_ne_zero.mpr hQ
-        linarith
-      positivity
-  have hterm : ∀ q ∈ Icc 2 Q,
-      ((q : Real) / (q.totient : Real)) *
-          ∑ chi ∈ primitiveCharacters q, maximalVaughanS1Norm v X q chi <= D := by
-    intro q hqMem
-    have hqBounds := Finset.mem_Icc.mp hqMem
-    let _ : NeZero q := ⟨(by omega)⟩
-    apply (weighted_primitive_maximalVaughanS1_le (show 1 < q by omega) v X).trans
-    dsimp [D]
-    have hqcast : (q : Real) <= (Q : Real) := by exact_mod_cast hqBounds.2
-    have hsqrt := Real.sqrt_le_sqrt hqcast
-    have hlog : Real.log (2 * (q : Real)) <= Real.log (2 * (Q : Real)) := by
-      apply Real.log_le_log
-      · exact mul_pos (by norm_num) (by exact_mod_cast (show 0 < q by omega))
-      · nlinarith
-    have hlogq : 0 <= Real.log (2 * (q : Real)) := by
-      apply Real.log_nonneg
-      have : (1 : Real) <= (q : Real) := by exact_mod_cast (show 1 <= q by omega)
-      linarith
-    have hlogX : 0 <= Real.log ((X + 1 : Nat) : Real) :=
-      Real.log_natCast_nonneg (X + 1)
-    gcongr
-  unfold nontrivialTypeIOneMaximalMean
-  calc
-    _ <= ∑ q ∈ Icc 2 Q, D := Finset.sum_le_sum hterm
-    _ = ((Icc 2 Q).card : Real) * D := by simp
-    _ <= (Q : Real) * D := by
-      apply mul_le_mul_of_nonneg_right _ hD
-      exact_mod_cast (show (Icc 2 Q).card <= Q by simp)
-    _ = _ := by dsimp [D]; ring
-theorem typeIOneMaximalMean_le (v X Q : Nat) (hQ : 1 <= Q) :
-    typeIOneMaximalMean v X Q <=
-      3 * (X : Real) * Real.log ((X + 1 : Nat) : Real) ^ 2 +
-        4 * (v : Real) * (Q : Real) ^ 2 * Real.sqrt (Q : Real) *
-          Real.log (2 * (Q : Real)) * Real.log ((X + 1 : Nat) : Real) := by
-  have hlevel :
-      (((1 : Nat) : Real) / ((1 : Nat).totient : Real)) *
-          ∑ chi ∈ primitiveCharacters 1, maximalVaughanS1Norm v X 1 chi <=
-        3 * (X : Real) * Real.log ((X + 1 : Nat) : Real) ^ 2 := by
-    let B : Real := 3 * (X : Real) * Real.log ((X + 1 : Nat) : Real) ^ 2
-    have hB : 0 <= B := by dsimp [B]; positivity
-    have hsum : ∑ chi ∈ primitiveCharacters 1, maximalVaughanS1Norm v X 1 chi <= B := by
-      calc
-        _ <= ∑ chi ∈ primitiveCharacters 1, B := by
-          apply Finset.sum_le_sum
-          intro chi hchi
-          exact maximalVaughanS1Norm_trivial v X 1 chi
-        _ = ((primitiveCharacters 1).card : Real) * B := by simp
-        _ <= B := by
-          have hcard : ((primitiveCharacters 1).card : Real) <= 1 := by
-            exact_mod_cast primitiveCharacters_card_le_totient 1
-          nlinarith
-    norm_num
-    simpa [B] using hsum
-  have hsplit : typeIOneMaximalMean v X Q =
-      (((1 : Nat) : Real) / ((1 : Nat).totient : Real)) *
-          ∑ chi ∈ primitiveCharacters 1, maximalVaughanS1Norm v X 1 chi +
-        nontrivialTypeIOneMaximalMean v X Q := by
-    unfold typeIOneMaximalMean nontrivialTypeIOneMaximalMean
-    rw [← Finset.insert_Icc_succ_left_eq_Icc hQ]
-    rw [Finset.sum_insert (by simp)]
-    simp
-  rw [hsplit]
-  exact add_le_add hlevel (nontrivialTypeIOneMaximalMean_le v X Q)
-def vaughanMean (X Q : Nat) : Real :=
-  ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-    ∑ chi ∈ primitiveCharacters q, maximalMangoldtCharacterNorm X q chi
-theorem vaughanMean_le_parts (u X Q : Nat) :
-    vaughanMean X Q <=
-      typeIOneMaximalMean u X Q + typeITwoMean u u X Q +
-        typeIIDyadicMean u u X Q + vaughanS4Mean u X Q := by
-  unfold vaughanMean typeIOneMaximalMean typeITwoMean typeIIDyadicMean vaughanS4Mean
-  calc
-    _ <= ∑ q ∈ Icc 1 Q, ((q : Real) / (q.totient : Real)) *
-        ∑ chi ∈ primitiveCharacters q,
-          (maximalVaughanS1Norm u X q chi +
-            maximalTypeITwoCharacterNorm u u X q chi +
-              maximalTypeIICharacterNorm u u X q chi + maximalVaughanS4Norm u X q chi) := by
-      apply Finset.sum_le_sum
-      intro q hq
-      apply mul_le_mul_of_nonneg_left
-      · apply Finset.sum_le_sum
-        intro chi hchi
-        exact maximalMangoldtCharacterNorm_le_parts u u X q chi
-      · positivity
-    _ = _ := by
-      simp_rw [Finset.sum_add_distrib, mul_add]
-      rw [Finset.sum_add_distrib]
-      rw [Finset.sum_add_distrib]
-      rw [Finset.sum_add_distrib]
-theorem vaughanMean_le_preoptimized
-    (u X Q : Nat) (hu : 1 <= u) (hX : 2 <= X) (hQ : 1 <= Q) :
-    vaughanMean X Q <=
-      (3 * (X : Real) * Real.log ((X + 1 : Nat) : Real) ^ 2 +
-        4 * (u : Real) * (Q : Real) ^ 2 * Real.sqrt (Q : Real) *
-          Real.log (2 * (Q : Real)) * Real.log ((X + 1 : Nat) : Real)) +
-      (3 * (X : Real) * Real.log ((X + 1 : Nat) : Real) ^ 2 +
-        2 * (u : Real) * Real.log (u : Real) * (Q : Real) ^ 2 *
-          Real.sqrt (Q : Real) * Real.log (2 * (Q : Real)) +
-        11520 * Real.log (X : Real) ^ 3 * typeITwoSourceCore X u Q) +
-      (11520 * Real.log (X : Real) ^ 3 * typeIISourceCore X u Q) +
-      ((u : Real) * (Q : Real) ^ 2 * Real.log ((u + 1 : Nat) : Real)) := by
-  exact (vaughanMean_le_parts u X Q).trans
-    (add_le_add
-      (add_le_add
-        (add_le_add (typeIOneMaximalMean_le u X Q hQ)
-          (typeITwoMean_le_hybrid u X Q hu hX hQ))
-        (typeIIDyadicMean_le_sourceScale u X Q hu hX hQ))
-      (vaughanS4Mean_le u X Q))
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-theorem maximalPsiNorm_eq_naturalEndpoint
-    (x : Real) (q : Nat) (chi : DirichletCharacter Complex q) :
-    maximalPsiNorm x chi = maximalMangoldtCharacterNorm (Nat.floor x) q chi := by
-  rfl
-theorem primitivePsiMean_eq_vaughanMean (x : Real) (Q : Nat) :
-    primitivePsiMean x Q = vaughanMean (Nat.floor x) Q := by
-  rfl
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-namespace BombieriVinogradov.VaughanMeanValue
-theorem scale_four_sq_le_eight_cube {S L : Real}
-    (hS : 0 <= S) (hLtwo : L ^ 2 <= 2 * L ^ 3) :
-    S * (4 * L ^ 2) <= S * (8 * L ^ 3) := by
-  have hscaled := mul_le_mul_of_nonneg_left hLtwo hS
-  nlinarith
-theorem mul_le_two_sq {a b L : Real}
-    (ha : 0 <= a) (hb : 0 <= b) (haL : a <= L) (hbL : b <= 2 * L) :
-    a * b <= 2 * L ^ 2 := by
-  have hmul := mul_le_mul haL hbL hb (by linarith : 0 <= L)
-  nlinarith
-theorem mul_le_sq {a b L : Real}
-    (ha : 0 <= a) (hb : 0 <= b) (haL : a <= L) (hbL : b <= L) :
-    a * b <= L ^ 2 := by
-  have hmul := mul_le_mul haL hbL hb (by linarith : 0 <= L)
-  nlinarith
-theorem absorb_vaughan_terms
-    {x a b c d short logX logXOne logTwoQ logu loguOne L S : Real}
-    (hLhalf : 1 / 2 <= L)
-    (hx : 0 <= x) (ha : 0 <= a) (hb : 0 <= b) (hc : 0 <= c)
-    (hd : 0 <= d)
-    (hlogX0 : 0 <= logX) (hlogXOne0 : 0 <= logXOne)
-    (hlogTwoQ0 : 0 <= logTwoQ) (hlogu0 : 0 <= logu)
-    (hloguOne0 : 0 <= loguOne) (hS : 0 <= S)
-    (hxS : x <= S) (haS : a <= S) (hbS : b <= S) (hcS : c <= S)
-    (hdS : d <= S) (hshortS : short <= S)
-    (hlogX : logX <= L) (hlogXOne : logXOne <= 2 * L)
-    (hlogTwoQ : logTwoQ <= L) (hlogu : logu <= L)
-    (hloguOne : loguOne <= 2 * L) :
-    (3 * x * logXOne ^ 2 + 4 * a * logTwoQ * logXOne) +
-        (3 * x * logXOne ^ 2 + 2 * a * logu * logTwoQ +
-          11520 * logX ^ 3 * (2 * x + 2 * b + 2 * c + 2 * d)) +
-      11520 * logX ^ 3 * (2 * x + 3 * b + 2 * d) + short * loguOne <=
-        200000 * S * L ^ 3 := by
-  have hL : 0 <= L := by linarith
-  have hLtwo : L ^ 2 <= 2 * L ^ 3 := by nlinarith [sq_nonneg L]
-  have hLone : L <= 4 * L ^ 3 := by nlinarith [sq_nonneg L]
-  have hlogXOneSq : logXOne ^ 2 <= 4 * L ^ 2 := by
-    nlinarith [sq_nonneg (2 * L - logXOne)]
-  have hbase : x * logXOne ^ 2 <= 8 * S * L ^ 3 := by
-    calc
-      _ <= S * (4 * L ^ 2) := mul_le_mul hxS hlogXOneSq (sq_nonneg _) hS
-      _ <= S * (8 * L ^ 3) := scale_four_sq_le_eight_cube hS hLtwo
-      _ = _ := by ring
-  have hfirstLogs : a * logTwoQ * logXOne <= 4 * S * L ^ 3 := by
-    have hlogs := mul_le_two_sq hlogTwoQ0 hlogXOne0 hlogTwoQ hlogXOne
-    calc
-      _ <= a * (2 * L ^ 2) := by
-        simpa [mul_assoc] using mul_le_mul_of_nonneg_left hlogs ha
-      _ <= S * (2 * L ^ 2) := mul_le_mul_of_nonneg_right haS (by positivity)
-      _ <= 4 * S * L ^ 3 := by
-        have := mul_le_mul_of_nonneg_left hLtwo hS
-        nlinarith
-  have hsecondLogs : a * logu * logTwoQ <= 2 * S * L ^ 3 := by
-    have hlogs := mul_le_sq hlogu0 hlogTwoQ0 hlogu hlogTwoQ
-    calc
-      _ <= a * L ^ 2 := by
-        simpa [mul_assoc] using mul_le_mul_of_nonneg_left hlogs ha
-      _ <= S * L ^ 2 := mul_le_mul_of_nonneg_right haS (sq_nonneg L)
-      _ <= S * (2 * L ^ 3) := mul_le_mul_of_nonneg_left hLtwo hS
-      _ = 2 * S * L ^ 3 := by ring
-  have hlogXpow : logX ^ 3 <= L ^ 3 := by gcongr
-  have hcoreTwo : 2 * x + 2 * b + 2 * c + 2 * d <= 8 * S := by linarith
-  have hcoreThree : 2 * x + 3 * b + 2 * d <= 7 * S := by linarith
-  have hlargeTwo : logX ^ 3 * (2 * x + 2 * b + 2 * c + 2 * d) <=
-      8 * S * L ^ 3 := by
-    nlinarith [mul_le_mul hlogXpow hcoreTwo (by positivity) (pow_nonneg hL 3)]
-  have hlargeThree : logX ^ 3 * (2 * x + 3 * b + 2 * d) <=
-      7 * S * L ^ 3 := by
-    nlinarith [mul_le_mul hlogXpow hcoreThree (by positivity) (pow_nonneg hL 3)]
-  have hremainder : short * loguOne <= 8 * S * L ^ 3 := by
-    calc
-      _ <= S * (2 * L) := mul_le_mul hshortS hloguOne hloguOne0 hS
-      _ <= 8 * S * L ^ 3 := by
-        have := mul_le_mul_of_nonneg_left hLone hS
-        nlinarith
-  nlinarith
-end BombieriVinogradov.VaughanMeanValue
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-def vaughanLogScale (X Q : Nat) : Real :=
-  Real.log ((X : Real) * (Q : Real))
-theorem two_le_cast_product (X Q : Nat) (hX : 2 <= X) (hQ : 1 <= Q) :
-    (2 : Real) <= (X : Real) * (Q : Real) := by
-  have hXcast : (2 : Real) <= (X : Real) := by exact_mod_cast hX
-  have hQcast : (1 : Real) <= (Q : Real) := by exact_mod_cast hQ
-  nlinarith [mul_le_mul hXcast hQcast (by norm_num : (0 : Real) <= 1)
-    (by positivity : (0 : Real) <= (X : Real))]
-theorem half_le_vaughanLogScale (X Q : Nat) (hX : 2 <= X) (hQ : 1 <= Q) :
-    (1 / 2 : Real) <= vaughanLogScale X Q := by
-  have hhalfLogTwo : (1 / 2 : Real) <= Real.log 2 := by
-    have h := Real.le_log_one_add_of_nonneg (x := (1 : Real)) (by norm_num)
-    norm_num at h ⊢
-    linarith
-  exact hhalfLogTwo.trans
-    (Real.log_le_log (by norm_num) (two_le_cast_product X Q hX hQ))
-theorem log_X_le_vaughanLogScale (X Q : Nat) (hX : 2 <= X) (hQ : 1 <= Q) :
-    Real.log (X : Real) <= vaughanLogScale X Q := by
-  unfold vaughanLogScale
-  apply Real.log_le_log
-  · exact_mod_cast (show 0 < X by omega)
-  · have hQcast : (1 : Real) <= (Q : Real) := by exact_mod_cast hQ
-    nlinarith [mul_le_mul_of_nonneg_left hQcast (by positivity : (0 : Real) <= (X : Real))]
-theorem log_twoQ_le_vaughanLogScale (X Q : Nat) (hX : 2 <= X) (hQ : 1 <= Q) :
-    Real.log (2 * (Q : Real)) <= vaughanLogScale X Q := by
-  unfold vaughanLogScale
-  apply Real.log_le_log
-  · exact mul_pos (by norm_num) (by exact_mod_cast (show 0 < Q by omega))
-  · have hXcast : (2 : Real) <= (X : Real) := by exact_mod_cast hX
-    have hQcast : 0 <= (Q : Real) := by positivity
-    nlinarith [mul_le_mul_of_nonneg_right hXcast hQcast]
-theorem log_X_add_one_le_two_vaughanLogScale
-    (X Q : Nat) (hX : 2 <= X) (hQ : 1 <= Q) :
-    Real.log ((X + 1 : Nat) : Real) <= 2 * vaughanLogScale X Q := by
-  have hXpos : 0 < (X : Real) := by exact_mod_cast (show 0 < X by omega)
-  have hXOne : ((X + 1 : Nat) : Real) <= 2 * (X : Real) := by
-    push_cast
-    nlinarith [show (1 : Real) <= (X : Real) by exact_mod_cast (show 1 <= X by omega)]
-  have hlogTwoX : Real.log (2 * (X : Real)) <= 2 * vaughanLogScale X Q := by
-    rw [Real.log_mul (by norm_num : Ne (2 : Real) 0) hXpos.ne']
-    have hlogTwo : Real.log 2 <= vaughanLogScale X Q :=
-      Real.log_le_log (by norm_num) (two_le_cast_product X Q hX hQ)
-    have hlogX := log_X_le_vaughanLogScale X Q hX hQ
-    linarith
-  exact (Real.log_le_log (by positivity) hXOne).trans hlogTwoX
-theorem log_u_le_vaughanLogScale
-    (u X Q : Nat) (hu : 1 <= u) (huX : u <= X) (hX : 2 <= X) (hQ : 1 <= Q) :
-    Real.log (u : Real) <= vaughanLogScale X Q := by
-  have huXcast : (u : Real) <= (X : Real) := by exact_mod_cast huX
-  apply (Real.log_le_log (by exact_mod_cast (show 0 < u by omega)) huXcast).trans
-  exact log_X_le_vaughanLogScale X Q hX hQ
-theorem log_u_add_one_le_two_vaughanLogScale
-    (u X Q : Nat) (huX : u <= X) (hX : 2 <= X) (hQ : 1 <= Q) :
-    Real.log ((u + 1 : Nat) : Real) <= 2 * vaughanLogScale X Q := by
-  have huXcast : ((u + 1 : Nat) : Real) <= ((X + 1 : Nat) : Real) := by
-    exact_mod_cast Nat.add_le_add_right huX 1
-  apply (Real.log_le_log (by positivity) huXcast).trans
-  exact log_X_add_one_le_two_vaughanLogScale X Q hX hQ
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-def vaughanSourceScale (X Q : Nat) : Real :=
-  (X : Real) + (X : Real) ^ (5 / 6 : Real) * (Q : Real) +
-    Real.sqrt (X : Real) * (Q : Real) ^ 2
-theorem vaughanMean_le_of_cutoff_bounds
-    (u X Q : Nat) (hu : 1 <= u) (huX : u <= X) (hX : 2 <= X) (hQ : 1 <= Q)
-    (hsmall : (u : Real) * (Q : Real) ^ 2 * Real.sqrt (Q : Real) <=
-      vaughanSourceScale X Q)
-    (hinverse : (X : Real) * (Q : Real) / Real.sqrt (u : Real) <=
-      vaughanSourceScale X Q)
-    (hforward : (u : Real) * Real.sqrt (X : Real) * (Q : Real) <=
-      vaughanSourceScale X Q)
-    (hshort : (u : Real) * (Q : Real) ^ 2 <= vaughanSourceScale X Q) :
-    vaughanMean X Q <=
-      200000 * vaughanSourceScale X Q * vaughanLogScale X Q ^ 3 := by
-  apply (vaughanMean_le_preoptimized u X Q hu hX hQ).trans
-  dsimp [typeITwoSourceCore, typeIISourceCore]
-  let S : Real := vaughanSourceScale X Q
-  have hS : 0 <= S := by dsimp [S, vaughanSourceScale]; positivity
-  have hXscale : (X : Real) <= S := by
-    dsimp [S, vaughanSourceScale]
-    have hmiddle : 0 <= (X : Real) ^ (5 / 6 : Real) * (Q : Real) := by positivity
-    have hlast : 0 <= Real.sqrt (X : Real) * (Q : Real) ^ 2 := by positivity
-    linarith
-  have hsqrtScale : Real.sqrt (X : Real) * (Q : Real) ^ 2 <= S := by
-    dsimp [S, vaughanSourceScale]
-    have hfirst : 0 <= (X : Real) := by positivity
-    have hmiddle : 0 <= (X : Real) ^ (5 / 6 : Real) * (Q : Real) := by positivity
-    linarith
-  have hsmall' : (u : Real) * (Q : Real) ^ 2 * Real.sqrt (Q : Real) <= S := by
-    exact hsmall
-  have hinverse' : (X : Real) * (Q : Real) / Real.sqrt (u : Real) <= S := by
-    exact hinverse
-  have hforward' : (u : Real) * Real.sqrt (X : Real) * (Q : Real) <= S := by
-    exact hforward
-  have hshort' : (u : Real) * (Q : Real) ^ 2 <= S := by exact hshort
-  have habsorb := absorb_vaughan_terms
-    (x := (X : Real))
-    (a := (u : Real) * (Q : Real) ^ 2 * Real.sqrt (Q : Real))
-    (b := (X : Real) * (Q : Real) / Real.sqrt (u : Real))
-    (c := (u : Real) * Real.sqrt (X : Real) * (Q : Real))
-    (d := Real.sqrt (X : Real) * (Q : Real) ^ 2)
-    (short := (u : Real) * (Q : Real) ^ 2)
-    (logX := Real.log (X : Real))
-    (logXOne := Real.log ((X + 1 : Nat) : Real))
-    (logTwoQ := Real.log (2 * (Q : Real)))
-    (logu := Real.log (u : Real))
-    (loguOne := Real.log ((u + 1 : Nat) : Real))
-    (L := vaughanLogScale X Q) (S := S)
-    (half_le_vaughanLogScale X Q hX hQ)
-    (by positivity) (by positivity) (by positivity) (by positivity) (by positivity)
-    (Real.log_natCast_nonneg X) (Real.log_natCast_nonneg (X + 1))
-    (by apply Real.log_nonneg; nlinarith [show (1 : Real) <= (Q : Real) by exact_mod_cast hQ])
-    (Real.log_natCast_nonneg u) (Real.log_natCast_nonneg (u + 1)) hS
-    hXscale hsmall' hinverse' hforward' hsqrtScale hshort'
-    (log_X_le_vaughanLogScale X Q hX hQ)
-    (log_X_add_one_le_two_vaughanLogScale X Q hX hQ)
-    (log_twoQ_le_vaughanLogScale X Q hX hQ)
-    (log_u_le_vaughanLogScale u X Q hu huX hX hQ)
-    (log_u_add_one_le_two_vaughanLogScale u X Q huX hX hQ)
-  dsimp [S] at habsorb
-  simpa only [mul_assoc, mul_comm, mul_left_comm] using habsorb
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-def middleLevelRoot (x : Real) : Real := x ^ (1 / 3 : Real)
-theorem middleLevelRoot_nonneg {x : Real} (hx : 0 <= x) :
-    0 <= middleLevelRoot x := by
-  exact Real.rpow_nonneg hx _
-theorem middleLevelRoot_pos {x : Real} (hx : 0 < x) :
-    0 < middleLevelRoot x := by
-  exact Real.rpow_pos_of_pos hx _
-theorem middleLevelRoot_cube {x : Real} (hx : 0 <= x) :
-    middleLevelRoot x ^ 3 = x := by
-  simpa [middleLevelRoot, one_div] using
-    (Real.rpow_inv_natCast_pow hx (by norm_num : Ne (3 : Nat) 0))
-theorem middleLevelRoot_mul_sqrt {x : Real} (hx : 0 < x) :
-    middleLevelRoot x * Real.sqrt x = x ^ (5 / 6 : Real) := by
-  rw [middleLevelRoot, Real.sqrt_eq_rpow, ← Real.rpow_add hx]
-  norm_num
-theorem sqrt_middleLevelRoot {x : Real} (hx : 0 <= x) :
-    Real.sqrt (middleLevelRoot x) = x ^ (1 / 6 : Real) := by
-  rw [Real.sqrt_eq_rpow, middleLevelRoot, ← Real.rpow_mul hx]
-  norm_num
-theorem middleLevelRoot_le_self {x : Real} (hx : 1 <= x) :
-    middleLevelRoot x <= x := by
-  have hpow := Real.rpow_le_rpow_of_exponent_le hx
-    (by norm_num : (1 / 3 : Real) <= 1)
-  simpa [middleLevelRoot] using hpow
-theorem le_middleLevelRoot_of_cube_le {x q : Real}
-    (hx : 0 <= x) (hq : 0 <= q) (hqCubeX : q ^ 3 <= x) :
-    q <= middleLevelRoot x := by
-  apply (pow_le_pow_iff_left₀ hq (middleLevelRoot_nonneg hx)
-    (by norm_num : Ne (3 : Nat) 0)).mp
-  rw [middleLevelRoot_cube hx]
-  exact hqCubeX
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-theorem middleLevelQSqrt_le_sqrtX {x q : Real}
-    (hx : 0 <= x) (hq : 0 <= q) (hqCubeX : q ^ 3 <= x) :
-    q * Real.sqrt q <= Real.sqrt x := by
-  apply (pow_le_pow_iff_left₀ (mul_nonneg hq (Real.sqrt_nonneg q))
-    (Real.sqrt_nonneg x) (by norm_num : Ne (2 : Nat) 0)).mp
-  rw [mul_pow, Real.sq_sqrt hq, Real.sq_sqrt hx]
-  nlinarith
-theorem middleLevelSqrtQ_le_sqrtX {x q : Real}
-    (hx : 1 <= x) (hq : 1 <= q) (hqCubeX : q ^ 3 <= x) :
-    Real.sqrt q <= Real.sqrt x := by
-  apply Real.sqrt_le_sqrt
-  have hqRoot := le_middleLevelRoot_of_cube_le (by positivity) (by linarith) hqCubeX
-  exact hqRoot.trans (middleLevelRoot_le_self hx)
-theorem middleLevelSmallTerm_le {x q u : Real}
-    (hx : 1 <= x) (hq : 1 <= q) (hqCubeX : q ^ 3 <= x)
-    (hu : u <= middleLevelRoot x + 1) :
-    u * q ^ 2 * Real.sqrt q <=
-      x ^ (5 / 6 : Real) * q + Real.sqrt x * q ^ 2 := by
-  have hx0 : 0 <= x := by linarith
-  have hxpos : 0 < x := by linarith
-  have hq0 : 0 <= q := by linarith
-  have hroot0 : 0 <= middleLevelRoot x := middleLevelRoot_nonneg hx0
-  have hqSqrt := middleLevelQSqrt_le_sqrtX hx0 hq0 hqCubeX
-  have hsqrt := middleLevelSqrtQ_le_sqrtX hx hq hqCubeX
-  have huScaled := mul_le_mul_of_nonneg_right hu
-    (show 0 <= q ^ 2 * Real.sqrt q by positivity)
-  have hfirst := mul_le_mul_of_nonneg_left hqSqrt
-    (mul_nonneg hroot0 hq0)
-  have hsecond := mul_le_mul_of_nonneg_left hsqrt (sq_nonneg q)
-  calc
-    u * q ^ 2 * Real.sqrt q = u * (q ^ 2 * Real.sqrt q) := by ring
-    _ <= (middleLevelRoot x + 1) * (q ^ 2 * Real.sqrt q) := huScaled
-    _ = middleLevelRoot x * q * (q * Real.sqrt q) + q ^ 2 * Real.sqrt q := by ring
-    _ <= middleLevelRoot x * q * Real.sqrt x + q ^ 2 * Real.sqrt x :=
-      add_le_add hfirst hsecond
-    _ = x ^ (5 / 6 : Real) * q + Real.sqrt x * q ^ 2 := by
-      rw [show middleLevelRoot x * q * Real.sqrt x =
-        (middleLevelRoot x * Real.sqrt x) * q by ring,
-        middleLevelRoot_mul_sqrt hxpos]
-      ring
-theorem middleLevelInverseTerm_le {x q u : Real}
-    (hx : 1 <= x) (hq : 1 <= q) (hrootU : middleLevelRoot x <= u) :
-    x * q / Real.sqrt u <= x ^ (5 / 6 : Real) * q := by
-  have hx0 : 0 <= x := by linarith
-  have hxpos : 0 < x := by linarith
-  have hq0 : 0 <= q := by linarith
-  have huPos : 0 < u := (middleLevelRoot_pos hxpos).trans_le hrootU
-  have hsqrtUPos : 0 < Real.sqrt u := Real.sqrt_pos.2 huPos
-  have hden : x ^ (1 / 6 : Real) <= Real.sqrt u := by
-    rw [← sqrt_middleLevelRoot hx0]
-    exact Real.sqrt_le_sqrt hrootU
-  have hproduct : x <= x ^ (5 / 6 : Real) * Real.sqrt u := by
-    calc
-      x = x ^ (5 / 6 : Real) * x ^ (1 / 6 : Real) := by
-        rw [← Real.rpow_add hxpos]
-        norm_num
-      _ <= x ^ (5 / 6 : Real) * Real.sqrt u :=
-        mul_le_mul_of_nonneg_left hden (Real.rpow_nonneg hx0 _)
-  have hquotient : x / Real.sqrt u <= x ^ (5 / 6 : Real) :=
-    (div_le_iff₀ hsqrtUPos).mpr hproduct
-  calc
-    x * q / Real.sqrt u = (x / Real.sqrt u) * q := by ring
-    _ <= x ^ (5 / 6 : Real) * q :=
-      mul_le_mul_of_nonneg_right hquotient hq0
-theorem middleLevelForwardTerm_le {x q u : Real}
-    (hx : 1 <= x) (hq : 1 <= q) (hu : u <= middleLevelRoot x + 1) :
-    u * Real.sqrt x * q <=
-      x ^ (5 / 6 : Real) * q + Real.sqrt x * q ^ 2 := by
-  have hxpos : 0 < x := by linarith
-  have hq0 : 0 <= q := by linarith
-  have huScaled := mul_le_mul_of_nonneg_right hu
-    (mul_nonneg (Real.sqrt_nonneg x) hq0)
-  have hqSq : q <= q ^ 2 := by
-    nlinarith [mul_nonneg hq0 (sub_nonneg.mpr hq)]
-  have hsqrtScaled := mul_le_mul_of_nonneg_left hqSq (Real.sqrt_nonneg x)
-  calc
-    u * Real.sqrt x * q = u * (Real.sqrt x * q) := by ring
-    _ <= (middleLevelRoot x + 1) * (Real.sqrt x * q) := huScaled
-    _ = (middleLevelRoot x * Real.sqrt x) * q + Real.sqrt x * q := by ring
-    _ <= (middleLevelRoot x * Real.sqrt x) * q + Real.sqrt x * q ^ 2 := by
-      simpa [add_comm, add_left_comm, add_assoc] using
-        add_le_add_left hsqrtScaled (middleLevelRoot x * Real.sqrt x * q)
-    _ = x ^ (5 / 6 : Real) * q + Real.sqrt x * q ^ 2 := by
-      rw [middleLevelRoot_mul_sqrt hxpos]
-theorem middleLevelShortTerm_le {x q u : Real}
-    (hx : 1 <= x) (hq : 1 <= q) (hqCubeX : q ^ 3 <= x)
-    (hu : u <= middleLevelRoot x + 1) :
-    u * q ^ 2 <= x + Real.sqrt x * q ^ 2 := by
-  have hx0 : 0 <= x := by linarith
-  have hq0 : 0 <= q := by linarith
-  have hroot0 : 0 <= middleLevelRoot x := middleLevelRoot_nonneg hx0
-  have hqRoot := le_middleLevelRoot_of_cube_le hx0 hq0 hqCubeX
-  have hqSq := pow_le_pow_left₀ hq0 hqRoot 2
-  have hrootScaled := mul_le_mul_of_nonneg_left hqSq hroot0
-  have hrootTerm : middleLevelRoot x * q ^ 2 <= x := by
-    calc
-      middleLevelRoot x * q ^ 2 <=
-          middleLevelRoot x * middleLevelRoot x ^ 2 := hrootScaled
-      _ = middleLevelRoot x ^ 3 := by ring
-      _ = x := middleLevelRoot_cube hx0
-  have hsqrtOne : 1 <= Real.sqrt x := by
-    have hsqrt := Real.sqrt_le_sqrt hx
-    simpa using hsqrt
-  have hlast := mul_le_mul_of_nonneg_right hsqrtOne (sq_nonneg q)
-  have huScaled := mul_le_mul_of_nonneg_right hu (sq_nonneg q)
-  calc
-    u * q ^ 2 <= (middleLevelRoot x + 1) * q ^ 2 := huScaled
-    _ = middleLevelRoot x * q ^ 2 + q ^ 2 := by ring
-    _ <= x + Real.sqrt x * q ^ 2 := add_le_add hrootTerm (by simpa using hlast)
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-def middleLevelCutoff (X : Nat) : Nat :=
-  Nat.ceil (middleLevelRoot (X : Real))
-theorem middleLevelCutoff_one_le (X : Nat) (hX : 2 <= X) :
-    1 <= middleLevelCutoff X := by
-  apply Nat.one_le_ceil_iff.mpr
-  apply middleLevelRoot_pos
-  exact_mod_cast (show 0 < X by omega)
-theorem middleLevelRoot_le_cutoff (X : Nat) :
-    middleLevelRoot (X : Real) <= (middleLevelCutoff X : Real) := by
-  exact Nat.le_ceil _
-theorem middleLevelCutoff_lt_root_add_one (X : Nat) :
-    (middleLevelCutoff X : Real) < middleLevelRoot (X : Real) + 1 := by
-  exact Nat.ceil_lt_add_one (middleLevelRoot_nonneg (by positivity))
-theorem middleLevelCutoff_le (X : Nat) (hX : 2 <= X) :
-    middleLevelCutoff X <= X := by
-  apply Nat.ceil_le.mpr
-  apply middleLevelRoot_le_self
-  exact_mod_cast (show 1 <= X by omega)
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-theorem vaughanMean_le_middleLevel
-    (X Q : Nat) (hX : 2 <= X) (hQ : 1 <= Q) (hqCubeX : Q ^ 3 <= X) :
-    vaughanMean X Q <=
-      200000 * vaughanSourceScale X Q * vaughanLogScale X Q ^ 3 := by
-  let u := middleLevelCutoff X
-  have hxReal : (1 : Real) <= (X : Real) := by exact_mod_cast (show 1 <= X by omega)
-  have hqReal : (1 : Real) <= (Q : Real) := by exact_mod_cast hQ
-  have hqCubeXReal : (Q : Real) ^ 3 <= (X : Real) := by exact_mod_cast hqCubeX
-  have hrootU : middleLevelRoot (X : Real) <= (u : Real) := by
-    simpa [u] using middleLevelRoot_le_cutoff X
-  have huRoot : (u : Real) <= middleLevelRoot (X : Real) + 1 := by
-    exact (by simpa [u] using (middleLevelCutoff_lt_root_add_one X).le)
-  have hx0 : (0 : Real) <= (X : Real) := by positivity
-  have hmiddle :
-      0 <= (X : Real) ^ (5 / 6 : Real) * (Q : Real) := by positivity
-  have hlast : 0 <= Real.sqrt (X : Real) * (Q : Real) ^ 2 := by positivity
-  have hmiddleLastScale :
-      (X : Real) ^ (5 / 6 : Real) * (Q : Real) +
-          Real.sqrt (X : Real) * (Q : Real) ^ 2 <= vaughanSourceScale X Q := by
-    dsimp [vaughanSourceScale]
-    linarith
-  have hmiddleScale :
-      (X : Real) ^ (5 / 6 : Real) * (Q : Real) <= vaughanSourceScale X Q := by
-    dsimp [vaughanSourceScale]
-    linarith
-  have hxLastScale :
-      (X : Real) + Real.sqrt (X : Real) * (Q : Real) ^ 2 <=
-        vaughanSourceScale X Q := by
-    dsimp [vaughanSourceScale]
-    linarith
-  apply vaughanMean_le_of_cutoff_bounds u X Q
-  · simpa [u] using middleLevelCutoff_one_le X hX
-  · simpa [u] using middleLevelCutoff_le X hX
-  · exact hX
-  · exact hQ
-  · exact (middleLevelSmallTerm_le hxReal hqReal hqCubeXReal huRoot).trans
-      hmiddleLastScale
-  · exact (middleLevelInverseTerm_le hxReal hqReal hrootU).trans hmiddleScale
-  · exact (middleLevelForwardTerm_le hxReal hqReal huRoot).trans hmiddleLastScale
-  · exact (middleLevelShortTerm_le hxReal hqReal hqCubeXReal huRoot).trans hxLastScale
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-theorem outerRangeSqrtProduct_le {x q ell : Real}
-    (hx : 0 <= x) (hq : 1 <= q) (hxq : x <= q ^ 2) (hell : 0 <= ell) :
-    Real.sqrt (36 * (1 + q ^ 2)) *
-        Real.sqrt (36 * (x + q ^ 2) * (x * ell ^ 2)) <=
-      81 * Real.sqrt x * q ^ 2 * ell := by
-  have hq0 : 0 <= q := by linarith
-  have honeq : 1 <= q ^ 2 := by nlinarith [sq_nonneg (q - 1)]
-  have hfirst : Real.sqrt (36 * (1 + q ^ 2)) <= 9 * q := by
-    apply Real.sqrt_le_iff.mpr
-    constructor
-    · positivity
-    · nlinarith
-  have hxplus : x + q ^ 2 <= 2 * q ^ 2 := by linarith
-  have hscaled := mul_le_mul_of_nonneg_right hxplus
-    (mul_nonneg hx (sq_nonneg ell))
-  have hsecondRad :
-      36 * (x + q ^ 2) * (x * ell ^ 2) <=
-        (9 * q * Real.sqrt x * ell) ^ 2 := by
-    rw [show (9 * q * Real.sqrt x * ell) ^ 2 =
-      81 * q ^ 2 * x * ell ^ 2 by
-        rw [mul_pow, mul_pow, mul_pow, Real.sq_sqrt hx]
-        ring]
-    have hterm : 0 <= q ^ 2 * (x * ell ^ 2) := by positivity
-    calc
-      _ = 36 * ((x + q ^ 2) * (x * ell ^ 2)) := by ring
-      _ <= 36 * (2 * q ^ 2 * (x * ell ^ 2)) :=
-        mul_le_mul_of_nonneg_left hscaled (by norm_num)
-      _ <= 81 * q ^ 2 * x * ell ^ 2 := by nlinarith
-  have hsecond : Real.sqrt (36 * (x + q ^ 2) * (x * ell ^ 2)) <=
-      9 * q * Real.sqrt x * ell := by
-    apply Real.sqrt_le_iff.mpr
-    exact ⟨by positivity, hsecondRad⟩
-  calc
-    _ <= (9 * q) * (9 * q * Real.sqrt x * ell) :=
-      mul_le_mul hfirst hsecond (Real.sqrt_nonneg _) (by positivity)
-    _ = _ := by ring
-theorem outerRangeLogProduct_le
-    {sqrtTerm ell ellOne L S : Real}
-    (hLhalf : 1 / 2 <= L) (hsqrt : 0 <= sqrtTerm)
-    (hell : 0 <= ell) (hellOne : 0 <= ellOne) (hS : 0 <= S)
-    (hsqrtS : sqrtTerm <= S) (hellL : ell <= L)
-    (hellOneL : ellOne <= 2 * L) :
-    (16 + 4 * ellOne) * (81 * sqrtTerm * ell) <=
-      6480 * S * L ^ 3 := by
-  have hL : 0 <= L := by linarith
-  have hfactor0 : 0 <= 16 + 4 * ellOne := by linarith
-  have hfactor : 16 + 4 * ellOne <= 40 * L := by linarith [hfactor0]
-  have hproduct : sqrtTerm * ell <= S * L :=
-    mul_le_mul hsqrtS hellL hell hS
-  have hcore : 81 * sqrtTerm * ell <= 81 * S * L := by nlinarith
-  have hcore0 : 0 <= 81 * sqrtTerm * ell := by positivity
-  have hupper0 : 0 <= 40 * L := by positivity
-  have hLsq : L ^ 2 <= 2 * L ^ 3 := by nlinarith [sq_nonneg L]
-  calc
-    _ <= (40 * L) * (81 * S * L) := by
-      exact mul_le_mul hfactor hcore hcore0 hupper0
-    _ = 3240 * S * L ^ 2 := by ring
-    _ <= 6480 * S * L ^ 3 := by
-      have hscaled := mul_le_mul_of_nonneg_left hLsq (by positivity : 0 <= 3240 * S)
-      nlinarith
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-def outerRangeUnitCoefficient (_ : Nat) : Complex := 1
-def outerRangeMangoldtCoefficient (n : Nat) : Complex :=
-  (ArithmeticFunction.vonMangoldt n : Complex)
-theorem outerRangeRestrictedSum_eq
-    (X Y q : Nat) (chi : DirichletCharacter Complex q) (hYX : Y <= X) :
-    restrictedBilinearCharacterSum outerRangeUnitCoefficient
-        outerRangeMangoldtCoefficient 1 X Y q chi =
-      psiCharacterSum Y q chi := by
-  unfold restrictedBilinearCharacterSum psiCharacterSum
-  simp [outerRangeUnitCoefficient, outerRangeMangoldtCoefficient]
-  rw [← Finset.sum_filter]
-  congr 1
-  ext n
-  simp only [Finset.mem_filter, Finset.mem_Icc]
-  omega
-theorem maximalBilinearNorm_outerRange_eq
-    (X q : Nat) (chi : DirichletCharacter Complex q) :
-    maximalBilinearNorm outerRangeUnitCoefficient
-        outerRangeMangoldtCoefficient 1 X X chi =
-      maximalMangoldtCharacterNorm X q chi := by
-  unfold maximalBilinearNorm maximalMangoldtCharacterNorm
-  apply Finset.sup'_congr (H := by simp) rfl
-  intro Y hY
-  have hYX : Y <= X := Nat.le_of_lt_succ (Finset.mem_range.mp hY)
-  rw [outerRangeRestrictedSum_eq X Y q chi hYX]
-  rfl
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-theorem outerRangeUnitCoefficient_mass :
-    coefficientMass outerRangeUnitCoefficient 1 = 1 := by
-  simp [coefficientMass, outerRangeUnitCoefficient]
-theorem outerRangeMangoldtCoefficient_norm_le
-    (X n : Nat) (hn : n ∈ Finset.Icc 1 X) :
-    ‖outerRangeMangoldtCoefficient n‖ <= Real.log (X : Real) := by
-  have hnBounds := Finset.mem_Icc.mp hn
-  rw [outerRangeMangoldtCoefficient, Complex.norm_real, Real.norm_eq_abs,
-    abs_of_nonneg ArithmeticFunction.vonMangoldt_nonneg]
-  exact ArithmeticFunction.vonMangoldt_le_log.trans
-    (Real.log_le_log (by exact_mod_cast (show 0 < n by omega))
-      (by exact_mod_cast hnBounds.2))
-theorem outerRangeMangoldtCoefficient_mass_le (X : Nat) :
-    coefficientMass outerRangeMangoldtCoefficient X <=
-      (X : Real) * Real.log (X : Real) ^ 2 := by
-  unfold coefficientMass
-  have hlog : 0 <= Real.log (X : Real) := Real.log_natCast_nonneg X
-  calc
-    ∑ n ∈ Icc 1 X, ‖outerRangeMangoldtCoefficient n‖ ^ 2 <=
-        ∑ n ∈ Icc 1 X, Real.log (X : Real) ^ 2 := by
-      apply Finset.sum_le_sum
-      intro n hn
-      nlinarith [norm_nonneg (outerRangeMangoldtCoefficient n),
-        outerRangeMangoldtCoefficient_norm_le X n hn]
-    _ = (X : Real) * Real.log (X : Real) ^ 2 := by simp
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-open Complex Finset Real
-open scoped BigOperators
-namespace BombieriVinogradov.VaughanMeanValue
-theorem vaughanMean_le_outerRange
-    (X Q : Nat) (hX : 2 <= X) (hQ : 1 <= Q) (hXQ : X <= Q ^ 2) :
-    vaughanMean X Q <=
-      6480 * vaughanSourceScale X Q * vaughanLogScale X Q ^ 3 := by
-  have hraw := weightedMaximalBilinear_le_cutoffFactor X 1 X Q
-    outerRangeUnitCoefficient outerRangeMangoldtCoefficient hX hQ
-  rw [positiveCoefficientMass_eq_coefficientMass,
-    positiveCoefficientMass_eq_coefficientMass] at hraw
-  simp_rw [maximalBilinearNorm_outerRange_eq] at hraw
-  change vaughanMean X Q <= _ at hraw
-  simp only [Nat.cast_one, outerRangeUnitCoefficient_mass, mul_one] at hraw
-  have hcutoff : 0 <= 16 + 4 * Real.log ((X : Real) + 1) := by
-    have hlog : 0 <= Real.log ((X : Real) + 1) := by
-      apply Real.log_nonneg
-      exact_mod_cast (show 1 <= X + 1 by omega)
-    positivity
-  have hmassSecond :
-      Real.sqrt (36 * ((X : Real) + (Q : Real) ^ 2) *
-          coefficientMass outerRangeMangoldtCoefficient X) <=
-        Real.sqrt (36 * ((X : Real) + (Q : Real) ^ 2) *
-          ((X : Real) * Real.log (X : Real) ^ 2)) := by
-    apply Real.sqrt_le_sqrt
-    exact mul_le_mul_of_nonneg_left
-      (outerRangeMangoldtCoefficient_mass_le X) (by positivity)
-  have hmassProduct :
-      Real.sqrt (36 * ((1 : Real) + (Q : Real) ^ 2)) *
-          Real.sqrt (36 * ((X : Real) + (Q : Real) ^ 2) *
-            coefficientMass outerRangeMangoldtCoefficient X) <=
-        Real.sqrt (36 * ((1 : Real) + (Q : Real) ^ 2)) *
-          Real.sqrt (36 * ((X : Real) + (Q : Real) ^ 2) *
-            ((X : Real) * Real.log (X : Real) ^ 2)) :=
-    mul_le_mul_of_nonneg_left hmassSecond (Real.sqrt_nonneg _)
-  have hraw' : vaughanMean X Q <=
-      (16 + 4 * Real.log ((X : Real) + 1)) *
-        (Real.sqrt (36 * ((1 : Real) + (Q : Real) ^ 2)) *
-          Real.sqrt (36 * ((X : Real) + (Q : Real) ^ 2) *
-            ((X : Real) * Real.log (X : Real) ^ 2))) := by
-    simpa using hraw.trans (mul_le_mul_of_nonneg_left hmassProduct hcutoff)
-  have hsqrtProduct :
-      Real.sqrt (36 * ((1 : Real) + (Q : Real) ^ 2)) *
-          Real.sqrt (36 * ((X : Real) + (Q : Real) ^ 2) *
-            ((X : Real) * Real.log (X : Real) ^ 2)) <=
-        81 * Real.sqrt (X : Real) * (Q : Real) ^ 2 * Real.log (X : Real) := by
-    apply outerRangeSqrtProduct_le
-    · positivity
-    · exact_mod_cast hQ
-    · exact_mod_cast hXQ
-    · exact Real.log_natCast_nonneg X
-  let S : Real := vaughanSourceScale X Q
-  let L : Real := vaughanLogScale X Q
-  have hS : 0 <= S := by dsimp [S, vaughanSourceScale]; positivity
-  have hsqrtS : Real.sqrt (X : Real) * (Q : Real) ^ 2 <= S := by
-    dsimp [S, vaughanSourceScale]
-    have hfirst : 0 <= (X : Real) := by positivity
-    have hmiddle : 0 <= (X : Real) ^ (5 / 6 : Real) * (Q : Real) := by positivity
-    linarith
-  have hlogs := outerRangeLogProduct_le
-    (sqrtTerm := Real.sqrt (X : Real) * (Q : Real) ^ 2)
-    (ell := Real.log (X : Real))
-    (ellOne := Real.log ((X : Real) + 1))
-    (L := L) (S := S)
-    (by simpa [L] using half_le_vaughanLogScale X Q hX hQ)
-    (by positivity) (Real.log_natCast_nonneg X)
-    (by
-      apply Real.log_nonneg
-      exact_mod_cast (show 1 <= X + 1 by omega)) hS hsqrtS
-    (by simpa [L] using log_X_le_vaughanLogScale X Q hX hQ)
-    (by simpa [L, Nat.cast_add, Nat.cast_one] using
-      log_X_add_one_le_two_vaughanLogScale X Q hX hQ)
-  dsimp [S, L] at hlogs
-  calc
-    vaughanMean X Q <=
-        (16 + 4 * Real.log ((X : Real) + 1)) *
-          (Real.sqrt (36 * ((1 : Real) + (Q : Real) ^ 2)) *
-            Real.sqrt (36 * ((X : Real) + (Q : Real) ^ 2) *
-              ((X : Real) * Real.log (X : Real) ^ 2))) := hraw'
-    _ <= (16 + 4 * Real.log ((X : Real) + 1)) *
-        (81 * Real.sqrt (X : Real) * (Q : Real) ^ 2 * Real.log (X : Real)) :=
-      mul_le_mul_of_nonneg_left hsqrtProduct hcutoff
-    _ <= 6480 * vaughanSourceScale X Q * vaughanLogScale X Q ^ 3 := by
-      simpa [mul_assoc] using hlogs
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-theorem smallLevelSqrt_le_sq {q : Real} (hq : 1 <= q) :
-    Real.sqrt q <= q ^ 2 := by
-  have hq0 : 0 <= q := by linarith
-  have hqSq : q <= q ^ 2 := by
-    nlinarith [mul_nonneg hq0 (sub_nonneg.mpr hq)]
-  have hqSqOne : 1 <= q ^ 2 := hq.trans hqSq
-  have hqFourth : q ^ 2 <= (q ^ 2) ^ 2 := by
-    nlinarith [mul_nonneg (sq_nonneg q) (sub_nonneg.mpr hqSqOne)]
-  apply Real.sqrt_le_iff.mpr
-  exact And.intro (sq_nonneg q) (hqSq.trans hqFourth)
-theorem smallLevelSmallTerm_le {x q : Real}
-    (hq : 1 <= q) (hqSixthX : q ^ 6 <= x) :
-    q ^ 2 * q ^ 2 * Real.sqrt q <= x := by
-  have hscaled := mul_le_mul_of_nonneg_left (smallLevelSqrt_le_sq hq)
-    (show 0 <= q ^ 2 * q ^ 2 by positivity)
-  calc
-    q ^ 2 * q ^ 2 * Real.sqrt q <= q ^ 2 * q ^ 2 * q ^ 2 := hscaled
-    _ = q ^ 6 := by ring
-    _ <= x := hqSixthX
-theorem smallLevelInverseTerm_eq {x q : Real} (hq : 1 <= q) :
-    x * q / Real.sqrt (q ^ 2) = x := by
-  have hq0 : 0 <= q := by linarith
-  rw [Real.sqrt_sq_eq_abs, abs_of_nonneg hq0]
-  field_simp [show Ne q 0 by linarith]
-theorem smallLevelForwardTerm_le {x q : Real}
-    (hx : 0 <= x) (hq : 1 <= q) (hqSixthX : q ^ 6 <= x) :
-    q ^ 2 * Real.sqrt x * q <= x := by
-  have hq0 : 0 <= q := by linarith
-  have hcube0 : 0 <= q ^ 3 := by positivity
-  have hcube : q ^ 3 <= Real.sqrt x := by
-    have hsqrt := Real.sqrt_le_sqrt hqSixthX
-    rw [show q ^ 6 = (q ^ 3) ^ 2 by ring, Real.sqrt_sq_eq_abs,
-      abs_of_nonneg hcube0] at hsqrt
-    exact hsqrt
-  have hscaled := mul_le_mul_of_nonneg_right hcube (Real.sqrt_nonneg x)
-  calc
-    q ^ 2 * Real.sqrt x * q = q ^ 3 * Real.sqrt x := by ring
-    _ <= Real.sqrt x * Real.sqrt x := hscaled
-    _ = x := by nlinarith [Real.sq_sqrt hx]
-theorem smallLevelShortTerm_le {x q : Real}
-    (hq : 1 <= q) (hqSixthX : q ^ 6 <= x) :
-    q ^ 2 * q ^ 2 <= x := by
-  have hq0 : 0 <= q := by linarith
-  have hqSqOne : 1 <= q ^ 2 := by nlinarith [sq_nonneg (q - 1)]
-  have hscaled := mul_le_mul_of_nonneg_left hqSqOne
-    (show 0 <= q ^ 4 by positivity)
-  calc
-    q ^ 2 * q ^ 2 = q ^ 4 := by ring
-    _ <= q ^ 4 * q ^ 2 := by simpa using hscaled
-    _ = q ^ 6 := by ring
-    _ <= x := hqSixthX
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-namespace BombieriVinogradov.VaughanMeanValue
-def smallLevelCutoff (Q : Nat) : Nat := Q ^ 2
-theorem smallLevelCutoff_one_le (Q : Nat) (hQ : 1 <= Q) :
-    1 <= smallLevelCutoff Q := by
-  exact Nat.one_le_pow 2 Q (by omega)
-theorem smallLevelCutoff_le (X Q : Nat) (hQ : 1 <= Q)
-    (hqSixthX : Q ^ 6 <= X) :
-    smallLevelCutoff Q <= X := by
-  apply (Nat.pow_le_pow_right (by omega : 0 < Q) (by omega : 2 <= 6)).trans
-  exact hqSixthX
-end BombieriVinogradov.VaughanMeanValue
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-theorem vaughanMean_le_smallLevel
-    (X Q : Nat) (hX : 2 <= X) (hQ : 1 <= Q) (hqSixthX : Q ^ 6 <= X) :
-    vaughanMean X Q <=
-      200000 * vaughanSourceScale X Q * vaughanLogScale X Q ^ 3 := by
-  let u := smallLevelCutoff Q
-  have hqReal : (1 : Real) <= (Q : Real) := by exact_mod_cast hQ
-  have hx0 : (0 : Real) <= (X : Real) := by positivity
-  have hqSixthXReal : (Q : Real) ^ 6 <= (X : Real) := by exact_mod_cast hqSixthX
-  have hxScale : (X : Real) <= vaughanSourceScale X Q := by
-    dsimp [vaughanSourceScale]
-    have hmiddle : 0 <= (X : Real) ^ (5 / 6 : Real) * (Q : Real) := by positivity
-    have hlast : 0 <= Real.sqrt (X : Real) * (Q : Real) ^ 2 := by positivity
-    linarith
-  apply vaughanMean_le_of_cutoff_bounds u X Q
-  · exact smallLevelCutoff_one_le Q hQ
-  · exact smallLevelCutoff_le X Q hQ hqSixthX
-  · exact hX
-  · exact hQ
-  · simpa [u, smallLevelCutoff, Nat.cast_pow] using
-      (smallLevelSmallTerm_le hqReal hqSixthXReal).trans hxScale
-  · calc
-      (X : Real) * (Q : Real) / Real.sqrt (u : Real) = (X : Real) := by
-        simpa [u, smallLevelCutoff, Nat.cast_pow] using
-          (smallLevelInverseTerm_eq (x := (X : Real)) (q := (Q : Real)) hqReal)
-      _ <= vaughanSourceScale X Q := hxScale
-  · simpa [u, smallLevelCutoff, Nat.cast_pow] using
-      (smallLevelForwardTerm_le hx0 hqReal hqSixthXReal).trans hxScale
-  · simpa [u, smallLevelCutoff, Nat.cast_pow] using
-      (smallLevelShortTerm_le hqReal hqSixthXReal).trans hxScale
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-def upperLevelRatio (x q : Real) : Real := x / q ^ 2
-theorem upperLevelRatio_nonneg {x q : Real} (hx : 0 <= x) :
-    0 <= upperLevelRatio x q := by
-  exact div_nonneg hx (sq_nonneg q)
-theorem upperLevelRatio_pos {x q : Real} (hx : 0 < x) (hq : 0 < q) :
-    0 < upperLevelRatio x q := by
-  exact div_pos hx (sq_pos_of_pos hq)
-theorem one_le_upperLevelRatio {x q : Real}
-    (hq : 0 < q) (hqSqX : q ^ 2 <= x) :
-    1 <= upperLevelRatio x q := by
-  rw [upperLevelRatio, le_div_iff₀ (sq_pos_of_pos hq)]
-  simpa using hqSqX
-theorem upperLevelRatio_le_self {x q : Real}
-    (hx : 0 <= x) (hq : 1 <= q) :
-    upperLevelRatio x q <= x := by
-  have hqSqPos : 0 < q ^ 2 := sq_pos_of_pos (by linarith)
-  have hqSqOne : 1 <= q ^ 2 := by nlinarith [sq_nonneg (q - 1)]
-  rw [upperLevelRatio, div_le_iff₀ hqSqPos]
-  exact le_mul_of_one_le_right hx hqSqOne
-theorem upperLevelRatio_mul_sq {x q : Real} (hq : Ne q 0) :
-    upperLevelRatio x q * q ^ 2 = x := by
-  rw [upperLevelRatio]
-  field_simp
-theorem sqrt_upperLevelRatio {x q : Real}
-    (hx : 0 <= x) (hq : 0 <= q) :
-    Real.sqrt (upperLevelRatio x q) = Real.sqrt x / q := by
-  rw [upperLevelRatio, Real.sqrt_div hx, Real.sqrt_sq_eq_abs, abs_of_nonneg hq]
-theorem upperLevelSixth_le_sqrt {x q : Real}
-    (hx : 0 <= x) (hq : 0 <= q) (hxCube : x <= q ^ 3) :
-    x ^ (1 / 6 : Real) <= Real.sqrt q := by
-  have hpow := Real.rpow_le_rpow hx hxCube (by norm_num : (0 : Real) <= 1 / 6)
-  calc
-    x ^ (1 / 6 : Real) <= (q ^ 3) ^ (1 / 6 : Real) := hpow
-    _ = (Real.rpow q (3 : Real)) ^ (1 / 6 : Real) := by
-      congr 1
-      exact (Real.rpow_natCast q 3).symm
-    _ = Real.rpow q ((3 : Real) * (1 / 6 : Real)) := by
-      exact (Real.rpow_mul hq (3 : Real) (1 / 6 : Real)).symm
-    _ = Real.sqrt q := by
-      norm_num
-      exact (Real.sqrt_eq_rpow q).symm
-theorem upperLevelTwoThird_le_sq {x q : Real}
-    (hx : 0 <= x) (hq : 0 <= q) (hxCube : x <= q ^ 3) :
-    x ^ (2 / 3 : Real) <= q ^ 2 := by
-  have hpow := Real.rpow_le_rpow hx hxCube (by norm_num : (0 : Real) <= 2 / 3)
-  calc
-    x ^ (2 / 3 : Real) <= (q ^ 3) ^ (2 / 3 : Real) := hpow
-    _ = (Real.rpow q (3 : Real)) ^ (2 / 3 : Real) := by
-      congr 1
-      exact (Real.rpow_natCast q 3).symm
-    _ = Real.rpow q ((3 : Real) * (2 / 3 : Real)) := by
-      exact (Real.rpow_mul hq (3 : Real) (2 / 3 : Real)).symm
-    _ = q ^ 2 := by
-      norm_num
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-theorem upperLevelXSqrtQ_le {x q : Real}
-    (hx : 1 <= x) (hq : 1 <= q) (hxCube : x <= q ^ 3) :
-    x * Real.sqrt q <= x ^ (5 / 6 : Real) * q := by
-  have hx0 : 0 <= x := by linarith
-  have hxpos : 0 < x := by linarith
-  have hq0 : 0 <= q := by linarith
-  have hsixth := upperLevelSixth_le_sqrt hx0 hq0 hxCube
-  have hscaled := mul_le_mul_of_nonneg_right hsixth (Real.sqrt_nonneg q)
-  have hroot : x ^ (1 / 6 : Real) * Real.sqrt q <= q := by
-    nlinarith [Real.sq_sqrt hq0]
-  have hfactor : x = x ^ (5 / 6 : Real) * x ^ (1 / 6 : Real) := by
-    rw [← Real.rpow_add hxpos]
-    norm_num
-  calc
-    x * Real.sqrt q =
-        (x ^ (5 / 6 : Real) * x ^ (1 / 6 : Real)) * Real.sqrt q :=
-      congrArg (fun t : Real => t * Real.sqrt q) hfactor
-    _ = x ^ (5 / 6 : Real) * (x ^ (1 / 6 : Real) * Real.sqrt q) := by ring
-    _ <= x ^ (5 / 6 : Real) * q :=
-      mul_le_mul_of_nonneg_left hroot (Real.rpow_nonneg hx0 _)
-theorem upperLevelRatioSqrtTerm_eq {x q : Real}
-    (hx : 0 < x) (hq : Ne q 0) :
-    upperLevelRatio x q * Real.sqrt x * q =
-      x ^ (5 / 6 : Real) * (x ^ (2 / 3 : Real) / q) := by
-  have hpowers :
-      x ^ (5 / 6 : Real) * x ^ (2 / 3 : Real) = x * Real.sqrt x := by
-    rw [← Real.rpow_add hx]
-    rw [show (5 / 6 : Real) + 2 / 3 = 1 + 1 / 2 by norm_num,
-      Real.rpow_add hx, Real.rpow_one, ← Real.sqrt_eq_rpow]
-  rw [upperLevelRatio]
-  field_simp
-  nlinarith
-theorem upperLevelSmallTerm_le {x q u : Real}
-    (hx : 1 <= x) (hq : 1 <= q) (hqSqX : q ^ 2 <= x) (hxCube : x <= q ^ 3)
-    (hu : u <= upperLevelRatio x q + 1) :
-    u * q ^ 2 * Real.sqrt q <=
-      x ^ (5 / 6 : Real) * q + Real.sqrt x * q ^ 2 := by
-  have hx0 : 0 <= x := by linarith
-  have hq0 : 0 <= q := by linarith
-  have hqne : Ne q 0 := by linarith
-  have hqSq : q <= q ^ 2 := by
-    nlinarith [mul_nonneg hq0 (sub_nonneg.mpr hq)]
-  have hqX : q <= x := hqSq.trans hqSqX
-  have hsqrt := Real.sqrt_le_sqrt hqX
-  have huScaled := mul_le_mul_of_nonneg_right hu
-    (show 0 <= q ^ 2 * Real.sqrt q by positivity)
-  have hfirst := upperLevelXSqrtQ_le hx hq hxCube
-  have hsecond := mul_le_mul_of_nonneg_left hsqrt (sq_nonneg q)
-  calc
-    u * q ^ 2 * Real.sqrt q = u * (q ^ 2 * Real.sqrt q) := by ring
-    _ <= (upperLevelRatio x q + 1) * (q ^ 2 * Real.sqrt q) := huScaled
-    _ = upperLevelRatio x q * q ^ 2 * Real.sqrt q + q ^ 2 * Real.sqrt q := by ring
-    _ = x * Real.sqrt q + q ^ 2 * Real.sqrt q := by
-      rw [upperLevelRatio_mul_sq hqne]
-    _ <= x ^ (5 / 6 : Real) * q + q ^ 2 * Real.sqrt x :=
-      add_le_add hfirst hsecond
-    _ = x ^ (5 / 6 : Real) * q + Real.sqrt x * q ^ 2 := by ring
-theorem upperLevelInverseTerm_le {x q u : Real}
-    (hx : 1 <= x) (hq : 1 <= q) (hRatioU : upperLevelRatio x q <= u) :
-    x * q / Real.sqrt u <= Real.sqrt x * q ^ 2 := by
-  have hx0 : 0 <= x := by linarith
-  have hxpos : 0 < x := by linarith
-  have hq0 : 0 <= q := by linarith
-  have hqpos : 0 < q := by linarith
-  have huPos : 0 < u := (upperLevelRatio_pos hxpos hqpos).trans_le hRatioU
-  have hsqrtUPos : 0 < Real.sqrt u := Real.sqrt_pos.2 huPos
-  have hden : Real.sqrt x / q <= Real.sqrt u := by
-    rw [← sqrt_upperLevelRatio hx0 hq0]
-    exact Real.sqrt_le_sqrt hRatioU
-  have hproduct : x * q <= Real.sqrt x * q ^ 2 * Real.sqrt u := by
-    calc
-      x * q = Real.sqrt x * q ^ 2 * (Real.sqrt x / q) := by
-        field_simp
-        nlinarith [Real.sq_sqrt hx0]
-      _ <= Real.sqrt x * q ^ 2 * Real.sqrt u :=
-        mul_le_mul_of_nonneg_left hden (by positivity)
-  exact (div_le_iff₀ hsqrtUPos).mpr hproduct
-theorem upperLevelForwardTerm_le {x q u : Real}
-    (hx : 1 <= x) (hq : 1 <= q) (hxCube : x <= q ^ 3)
-    (hu : u <= upperLevelRatio x q + 1) :
-    u * Real.sqrt x * q <=
-      x ^ (5 / 6 : Real) * q + Real.sqrt x * q ^ 2 := by
-  have hx0 : 0 <= x := by linarith
-  have hxpos : 0 < x := by linarith
-  have hq0 : 0 <= q := by linarith
-  have hqpos : 0 < q := by linarith
-  have htwoThird := upperLevelTwoThird_le_sq hx0 hq0 hxCube
-  have hquotient : x ^ (2 / 3 : Real) / q <= q :=
-    (div_le_iff₀ hqpos).mpr (by simpa [pow_two] using htwoThird)
-  have hfirst := mul_le_mul_of_nonneg_left hquotient
-    (Real.rpow_nonneg hx0 (5 / 6 : Real))
-  have hqSq : q <= q ^ 2 := by
-    nlinarith [mul_nonneg hq0 (sub_nonneg.mpr hq)]
-  have hsecond := mul_le_mul_of_nonneg_left hqSq (Real.sqrt_nonneg x)
-  have huScaled := mul_le_mul_of_nonneg_right hu
-    (mul_nonneg (Real.sqrt_nonneg x) hq0)
-  calc
-    u * Real.sqrt x * q = u * (Real.sqrt x * q) := by ring
-    _ <= (upperLevelRatio x q + 1) * (Real.sqrt x * q) := huScaled
-    _ = upperLevelRatio x q * Real.sqrt x * q + Real.sqrt x * q := by ring
-    _ = x ^ (5 / 6 : Real) * (x ^ (2 / 3 : Real) / q) +
-        Real.sqrt x * q := by rw [upperLevelRatioSqrtTerm_eq hxpos (ne_of_gt hqpos)]
-    _ <= x ^ (5 / 6 : Real) * q + Real.sqrt x * q ^ 2 :=
-      add_le_add hfirst hsecond
-theorem upperLevelShortTerm_le {x q u : Real}
-    (hx : 1 <= x) (hq : 1 <= q) (hu : u <= upperLevelRatio x q + 1) :
-    u * q ^ 2 <= x + Real.sqrt x * q ^ 2 := by
-  have hq0 : 0 <= q := by linarith
-  have hqne : Ne q 0 := by linarith
-  have hsqrtOne : 1 <= Real.sqrt x := by
-    have hsqrt := Real.sqrt_le_sqrt hx
-    simpa using hsqrt
-  have hlast := mul_le_mul_of_nonneg_right hsqrtOne (sq_nonneg q)
-  have huScaled := mul_le_mul_of_nonneg_right hu (sq_nonneg q)
-  calc
-    u * q ^ 2 <= (upperLevelRatio x q + 1) * q ^ 2 := huScaled
-    _ = x + q ^ 2 := by rw [add_mul, upperLevelRatio_mul_sq hqne, one_mul]
-    _ <= x + Real.sqrt x * q ^ 2 := by
-      simpa [add_comm, add_left_comm, add_assoc] using
-        add_le_add_left (by simpa using hlast) x
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-def upperLevelCutoff (X Q : Nat) : Nat :=
-  Nat.ceil (upperLevelRatio (X : Real) (Q : Real))
-theorem upperLevelCutoff_one_le (X Q : Nat) (hX : 2 <= X) (hQ : 1 <= Q) :
-    1 <= upperLevelCutoff X Q := by
-  apply Nat.one_le_ceil_iff.mpr
-  apply upperLevelRatio_pos
-  · exact_mod_cast (show 0 < X by omega)
-  · exact_mod_cast (show 0 < Q by omega)
-theorem upperLevelRatio_le_cutoff (X Q : Nat) :
-    upperLevelRatio (X : Real) (Q : Real) <= (upperLevelCutoff X Q : Real) := by
-  exact Nat.le_ceil _
-theorem upperLevelCutoff_lt_ratio_add_one (X Q : Nat) :
-    (upperLevelCutoff X Q : Real) <
-      upperLevelRatio (X : Real) (Q : Real) + 1 := by
-  exact Nat.ceil_lt_add_one (upperLevelRatio_nonneg (by positivity))
-theorem upperLevelCutoff_le (X Q : Nat) (hQ : 1 <= Q) :
-    upperLevelCutoff X Q <= X := by
-  apply Nat.ceil_le.mpr
-  apply upperLevelRatio_le_self
-  · positivity
-  · exact_mod_cast hQ
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-theorem vaughanMean_le_upperLevel
-    (X Q : Nat) (hX : 2 <= X) (hQ : 1 <= Q)
-    (hqSqX : Q ^ 2 <= X) (hxCube : X <= Q ^ 3) :
-    vaughanMean X Q <=
-      200000 * vaughanSourceScale X Q * vaughanLogScale X Q ^ 3 := by
-  let u := upperLevelCutoff X Q
-  have hxReal : (1 : Real) <= (X : Real) := by exact_mod_cast (show 1 <= X by omega)
-  have hqReal : (1 : Real) <= (Q : Real) := by exact_mod_cast hQ
-  have hqSqXReal : (Q : Real) ^ 2 <= (X : Real) := by exact_mod_cast hqSqX
-  have hxCubeReal : (X : Real) <= (Q : Real) ^ 3 := by exact_mod_cast hxCube
-  have hratioU : upperLevelRatio (X : Real) (Q : Real) <= (u : Real) := by
-    simpa [u] using upperLevelRatio_le_cutoff X Q
-  have huRatio : (u : Real) <= upperLevelRatio (X : Real) (Q : Real) + 1 := by
-    exact (by simpa [u] using (upperLevelCutoff_lt_ratio_add_one X Q).le)
-  have hx0 : (0 : Real) <= (X : Real) := by positivity
-  have hmiddle :
-      0 <= (X : Real) ^ (5 / 6 : Real) * (Q : Real) := by positivity
-  have hlast : 0 <= Real.sqrt (X : Real) * (Q : Real) ^ 2 := by positivity
-  have hmiddleLastScale :
-      (X : Real) ^ (5 / 6 : Real) * (Q : Real) +
-          Real.sqrt (X : Real) * (Q : Real) ^ 2 <= vaughanSourceScale X Q := by
-    dsimp [vaughanSourceScale]
-    linarith
-  have hlastScale :
-      Real.sqrt (X : Real) * (Q : Real) ^ 2 <= vaughanSourceScale X Q := by
-    dsimp [vaughanSourceScale]
-    linarith
-  have hxLastScale :
-      (X : Real) + Real.sqrt (X : Real) * (Q : Real) ^ 2 <=
-        vaughanSourceScale X Q := by
-    dsimp [vaughanSourceScale]
-    linarith
-  apply vaughanMean_le_of_cutoff_bounds u X Q
-  · simpa [u] using upperLevelCutoff_one_le X Q hX hQ
-  · simpa [u] using upperLevelCutoff_le X Q hQ
-  · exact hX
-  · exact hQ
-  · exact (upperLevelSmallTerm_le hxReal hqReal hqSqXReal hxCubeReal huRatio).trans
-      hmiddleLastScale
-  · exact (upperLevelInverseTerm_le hxReal hqReal hratioU).trans hlastScale
-  · exact (upperLevelForwardTerm_le hxReal hqReal hxCubeReal huRatio).trans
-      hmiddleLastScale
-  · exact (upperLevelShortTerm_le hxReal hqReal huRatio).trans hxLastScale
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-theorem vaughanMean_le_sourceScale_nat
-    (X Q : Nat) (hX : 2 <= X) (hQ : 1 <= Q) :
-    vaughanMean X Q <=
-      200000 * vaughanSourceScale X Q * vaughanLogScale X Q ^ 3 := by
-  by_cases hOuter : X <= Q ^ 2
-  · have hbound := vaughanMean_le_outerRange X Q hX hQ hOuter
-    have hS : 0 <= vaughanSourceScale X Q := by
-      dsimp [vaughanSourceScale]
-      positivity
-    have hL : 0 <= vaughanLogScale X Q :=
-      (by norm_num : (0 : Real) <= 1 / 2).trans
-        (half_le_vaughanLogScale X Q hX hQ)
-    have hproduct : 0 <= vaughanSourceScale X Q * vaughanLogScale X Q ^ 3 :=
-      mul_nonneg hS (pow_nonneg hL 3)
-    have hconstants := mul_le_mul_of_nonneg_right
-      (by norm_num : (6480 : Real) <= 200000) hproduct
-    exact hbound.trans (by simpa [mul_assoc] using hconstants)
-  · have hInner : Q ^ 2 <= X := by omega
-    by_cases hSmall : Q ^ 6 <= X
-    · exact vaughanMean_le_smallLevel X Q hX hQ hSmall
-    · by_cases hMiddle : Q ^ 3 <= X
-      · exact vaughanMean_le_middleLevel X Q hX hQ hMiddle
-      · have hUpper : X <= Q ^ 3 := by omega
-        exact vaughanMean_le_upperLevel X Q hX hQ hInner hUpper
-end BombieriVinogradov.VaughanMeanValue
-end
-end
-
-section
-
-end
-
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-theorem naturalScale_le_realScale
-    (x : Real) (Q : Nat) (hx : 2 <= x) :
-    vaughanSourceScale (Nat.floor x) Q <=
-      x + x ^ (5 / 6 : Real) * (Q : Real) +
-        x ^ (1 / 2 : Real) * (Q : Real) ^ 2 := by
-  have hx0 : 0 <= x := by linarith
-  have hfloor : ((Nat.floor x : Nat) : Real) <= x := Nat.floor_le hx0
-  have hfloor0 : (0 : Real) <= (Nat.floor x : Nat) := by positivity
-  have hq0 : (0 : Real) <= (Q : Real) := by positivity
-  have hpow := Real.rpow_le_rpow hfloor0 hfloor
-    (by norm_num : (0 : Real) <= 5 / 6)
-  have hmiddle := mul_le_mul_of_nonneg_right hpow hq0
-  have hsqrt : Real.sqrt ((Nat.floor x : Nat) : Real) <= x ^ (1 / 2 : Real) := by
-    rw [← Real.sqrt_eq_rpow]
-    exact Real.sqrt_le_sqrt hfloor
-  have hlast := mul_le_mul_of_nonneg_right hsqrt (sq_nonneg (Q : Real))
-  dsimp [vaughanSourceScale]
+  have ò := aw Q (fun _ _ => B1 + B2 + B4) (B1 + B2 + B4) ô (fun _ _ _ _ => le_refl _)
+  have e : Icc 2 Q ⊆ Icc 1 Q := fun q hq => Ψ.2 ⟨by have := (Ψ.1 hq).1; omega, (Ψ.1 hq).2⟩
+  have t : ∑ q ∈ Icc 2 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, ý u u X q χ ≤ ķ u u X Q :=
+    Φ e fun q _ _ => τ (by positivity) (Æ fun χ _ =>
+      (Ο _).trans (ã (f := fun y => ‖ć u u y q χ‖) (υ.2 (Nat.succ_pos X))))
+  have j : ∑ q ∈ Icc 2 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, Ć u u X q χ ≤ ń u u X Q :=
+    Φ e fun q _ _ => τ (by positivity) (Æ fun χ _ =>
+      (Ο _).trans (ã (f := fun y => ‖Ĭ u u y (fun n => χ (n : Z q))‖) (υ.2 (Nat.succ_pos X))))
+  have ï : Ĩ X Q ≤
+      (∑ q ∈ Icc 2 Q, ((q : ℝ) / (φ q)) * ∑ _chi ∈ ë q, (B1 + B2 + B4)) +
+      (∑ q ∈ Icc 2 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, ý u u X q χ) +
+      (∑ q ∈ Icc 2 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q, Ć u u X q χ) := by
+    unfold Ĩ
+    calc _ ≤ ∑ q ∈ Icc 2 Q, ((q : ℝ) / (φ q)) * ∑ χ ∈ ë q,
+            ((B1 + B2 + B4) + ý u u X q χ + Ć u u X q χ) :=
+          Ξ fun q hq => κ (Ξ fun χ hchi => í q hq χ hchi) (by positivity)
+      _ = _ := by simp only [È, mul_add]
+  have þ := t.trans (Š u X Q hu hX hQ)
+  have û := j.trans (Ť u X Q hu hX hQ)
+  have ÿ : (Q : ℝ) ^ 2 * (B1 + B2 + B4) =
+      4 * (u : ℝ) * (Q : ℝ) ^ 2 * √Q * log (2 * Q) * log ((X + 1 : ℕ) : ℝ) +
+      2 * (u : ℝ) * log u * (Q : ℝ) ^ 2 * √Q * log (2 * Q) +
+      (u : ℝ) * (Q : ℝ) ^ 2 * log ((u + 1 : ℕ) : ℝ) := by dsimp [B1, B2, B4]; ring
   linarith
-theorem naturalLogScale_le_realLog
-    (x : Real) (Q : Nat) (hx : 2 <= x) (hQ : 1 <= Q) :
-    vaughanLogScale (Nat.floor x) Q <= Real.log (x * (Q : Real)) := by
-  have hx0 : 0 <= x := by linarith
-  have hfloor : ((Nat.floor x : Nat) : Real) <= x := Nat.floor_le hx0
-  have hfloorNat : 2 <= Nat.floor x := Nat.le_floor hx
-  have hq0 : (0 : Real) <= (Q : Real) := by positivity
-  unfold vaughanLogScale
-  apply Real.log_le_log
-  · have hfloorPos : (0 : Real) < (Nat.floor x : Nat) := by exact_mod_cast (show 0 < Nat.floor x by omega)
-    have hqPos : (0 : Real) < (Q : Real) := by exact_mod_cast (show 0 < Q by omega)
-    positivity
-  · exact mul_le_mul_of_nonneg_right hfloor hq0
-theorem naturalMajorant_le_basicMeanValueMajorant
-    (x : Real) (Q : Nat) (hx : 2 <= x) (hQ : 1 <= Q) :
-    vaughanSourceScale (Nat.floor x) Q *
-        vaughanLogScale (Nat.floor x) Q ^ 3 <=
-      basicMeanValueMajorant x Q := by
-  have hfloorNat : 2 <= Nat.floor x := Nat.le_floor hx
-  have hsource := naturalScale_le_realScale x Q hx
-  have hlog := naturalLogScale_le_realLog x Q hx hQ
-  have hnaturalLog0 : 0 <= vaughanLogScale (Nat.floor x) Q :=
-    (by norm_num : (0 : Real) <= 1 / 2).trans
-      (half_le_vaughanLogScale (Nat.floor x) Q hfloorNat hQ)
-  have hrealLog0 : 0 <= Real.log (x * (Q : Real)) := hnaturalLog0.trans hlog
-  have hlogPow := pow_le_pow_left₀ hnaturalLog0 hlog 3
-  have hrealScale0 :
-      0 <= x + x ^ (5 / 6 : Real) * (Q : Real) +
-        x ^ (1 / 2 : Real) * (Q : Real) ^ 2 := by positivity
-  have hproduct := mul_le_mul hsource hlogPow
-    (pow_nonneg hnaturalLog0 3) hrealScale0
-  simpa [basicMeanValueMajorant] using hproduct
-end BombieriVinogradov.VaughanMeanValue
-end
-end
 
-section
-noncomputable section
-namespace BombieriVinogradov.VaughanMeanValue
-theorem vaughanMeanValue : VaughanMeanValueStatement := by
-  refine Exists.intro 200000 (And.intro (by norm_num) ?_)
-  intro x Q hx hQ
-  rw [primitivePsiMean_eq_vaughanMean]
-  have hfloor : 2 <= Nat.floor x := Nat.le_floor hx
-  have hnatural := vaughanMean_le_sourceScale_nat (Nat.floor x) Q hfloor hQ
-  have hmajorant := naturalMajorant_le_basicMeanValueMajorant x Q hx hQ
-  calc
-    vaughanMean (Nat.floor x) Q <=
-        200000 * vaughanSourceScale (Nat.floor x) Q *
-          vaughanLogScale (Nat.floor x) Q ^ 3 := hnatural
-    _ = 200000 * (vaughanSourceScale (Nat.floor x) Q *
-          vaughanLogScale (Nat.floor x) Q ^ 3) := by ring
-    _ <= 200000 * basicMeanValueMajorant x Q :=
-      mul_le_mul_of_nonneg_left hmajorant (by norm_num)
-end BombieriVinogradov.VaughanMeanValue
+set_option maxHeartbeats 800000 in
+lemma Ū (X Q : ℕ) (hX : 2 ≤ X) (hQ : 1 ≤ Q) :
+    Ĩ X Q ≤
+      (400000 * log ((X : ℝ) * Q) ^ 3) *
+        ((X : ℝ) + (X : ℝ) ^ (5 / 6 : ℝ) * Q + (X : ℝ) ^ (1 / 2 : ℝ) * (Q : ℝ) ^ 2) := by
+  let L : ℝ := log ((X : ℝ) * Q)
+  let S : ℝ := (X : ℝ) + (X : ℝ) ^ (5 / 6 : ℝ) * Q + (X : ℝ) ^ (1 / 2 : ℝ) * (Q : ℝ) ^ 2
+  have Ā : (2 : ℝ) ≤ X := by exact_mod_cast hX
+  have o : (1 : ℝ) ≤ Q := by exact_mod_cast hQ
+  have a : (0 : ℝ) < X := by linarith
+  have j : (0 : ℝ) < Q := by linarith
+  have i : 0 ≤ S := by dsimp [S]; positivity
+  have ö : (1 / 2 : ℝ) ≤ L := by
+    have ú : (1 / 2 : ℝ) ≤ log 2 := by have := Real.le_log_one_add_of_nonneg (x := (1 : ℝ)) (by norm_num); norm_num at this; linarith
+    exact ú.trans (Γ (by norm_num) (by nlinarith))
+  have m : 0 ≤ L := by linarith
+  have k : log X ≤ L := Γ a (by nlinarith)
+  have p : log (2 * Q) ≤ L := Γ (by positivity) (by nlinarith)
+  have e : log ((X + 1 : ℕ) : ℝ) ≤ 2 * L := by
+    have ù : log 2 ≤ L := Γ (by norm_num) (by nlinarith)
+    calc log ((X + 1 : ℕ) : ℝ) ≤ log (2 * X) := Γ (by positivity) (by push_cast; linarith)
+      _ = log 2 + log X := Þ (by norm_num) a.ne'
+      _ ≤ 2 * L := by linarith
+  have d : √X = (X : ℝ) ^ (1 / 2 : ℝ) := ß X
+  have t : (X : ℝ) ≤ S := by dsimp [S]; linarith [show 0 ≤ (X : ℝ) ^ (5 / 6 : ℝ) * Q by positivity, show 0 ≤ (X : ℝ) ^ (1 / 2 : ℝ) * (Q : ℝ) ^ 2 by positivity]
+  have b : √X * (Q : ℝ) ^ 2 ≤ S := by rw [d]; dsimp [S]; linarith [show 0 ≤ (X : ℝ) ^ (5 / 6 : ℝ) * Q by positivity]
+  have c : (X : ℝ) ^ (5 / 6 : ℝ) * Q ≤ S := by dsimp [S]; linarith [show 0 ≤ (X : ℝ) ^ (1 / 2 : ℝ) * (Q : ℝ) ^ 2 by positivity]
+  have ì : L ^ 2 ≤ 2 * L ^ 3 := by nlinarith [Ρ L]
+  by_cases ă : X ≤ Q ^ 2
+  · have ę : (X : ℝ) ≤ (Q : ℝ) ^ 2 := by exact_mod_cast ă
+    have s := ğ X 1 X Q (fun _ => 1) (fun n => (Λ n : ℂ)) hX hQ
+    rw [û, û] at s
+    have ø : ą (fun _ => (1 : ℂ)) 1 = 1 := by simp [ą]
+    have ó : ą (fun n => (Λ n : ℂ)) X ≤ X * log X ^ 2 := by
+      calc ∑ n ∈ Icc 1 X, ‖(Λ n : ℂ)‖ ^ 2 ≤ ∑ _n ∈ Icc 1 X, log X ^ 2 := Ξ fun n hn => by
+            have ú : ‖(Λ n : ℂ)‖ ≤ log X := by
+              rw [É, norm_eq_abs, ψ Ζ]
+              exact Η.trans (Γ (by exact_mod_cast (Ψ.1 hn).1) (by exact_mod_cast (Ψ.1 hn).2))
+            nlinarith [Ο (Λ n : ℂ)]
+        _ = _ := by simp
+    have Č : ∑ q' ∈ Icc 1 Q, ((q' : ℝ) / q'.totient) * ∑ χ ∈ ë q',
+        Ė (fun _ => 1) (fun n => (Λ n : ℂ)) 1 X X χ = bc X Q :=
+      Θ rfl fun q' _ => congrArg _ (Θ rfl fun χ _ =>
+        sup'_congr (H := by simp) rfl fun Y hY => congrArg norm (by
+          have Ě := Õ (υ.1 hY)
+          simp only [ð, ř, one_mul, Icc_self, sum_singleton]
+          rw [← ç]; congr 1; ext n; simp only [Ω, Ψ]; omega))
+    rw [Č, ø, Nat.cast_one, mul_one] at s
+    have ú : √(36 * (1 + (Q : ℝ) ^ 2)) ≤ 9 * Q := sqrt_le_iff.2 ⟨by positivity, by nlinarith [Ρ ((Q : ℝ) - 1)]⟩
+    have ù : √(36 * ((X : ℝ) + (Q : ℝ) ^ 2) * ą (fun n => (Λ n : ℂ)) X) ≤ 9 * Q * √X * log X := by
+      refine sqrt_le_iff.2 ⟨by positivity, ?_⟩
+      calc _ ≤ 36 * (2 * (Q : ℝ) ^ 2) * ((X : ℝ) * log X ^ 2) := σ (by linarith) ó (by unfold ą; positivity) (by positivity)
+        _ ≤ 81 * (Q : ℝ) ^ 2 * X * log X ^ 2 := by nlinarith [τ (Ρ (Q : ℝ)) (τ a.le (Ρ (log X)))]
+        _ = _ := by rw [mul_pow, mul_pow, mul_pow, à a.le]; ring
+    have Ĉ : 16 + 4 * log ((X : ℝ) + 1) ≤ 40 * L := by have : log ((X : ℝ) + 1) ≤ 2 * L := (by simpa [Nat.cast_add, Nat.cast_one] using e); linarith
+    have ü : √(36 * (1 + (Q : ℝ) ^ 2)) * √(36 * ((X : ℝ) + (Q : ℝ) ^ 2) * ą (fun n => (Λ n : ℂ)) X) ≤ 81 * S * L := by
+      calc _ ≤ (9 * Q) * (9 * Q * √X * log X) := σ ú ù (Τ _) (by positivity)
+        _ = 81 * (√X * (Q : ℝ) ^ 2) * log X := by ring
+        _ ≤ _ := by nlinarith [σ b k (ω X) i]
+    have ď : Ĩ X Q ≤ bc X Q :=
+      Φ (fun q hq => Ψ.2 ⟨by have := (Ψ.1 hq).1; omega, (Ψ.1 hq).2⟩)
+        (fun q _ _ => τ (by positivity) (Æ fun χ _ =>
+          (Ο _).trans (ã (f := fun y => ‖ř y (fun n => χ (n : Z q))‖) (υ.2 (Nat.succ_pos X)))))
+    calc Ĩ X Q ≤ (40 * L) * (81 * S * L) := ď.trans (s.trans (σ Ĉ ü (by positivity) (by positivity)))
+      _ = 3240 * S * L ^ 2 := by ring
+      _ ≤ 3240 * S * (2 * L ^ 3) := κ ì (by positivity)
+      _ ≤ _ := by nlinarith [τ i (å m 3)]
+  have g : ∀ r : ℝ, 1 ≤ r → r ≤ X →
+      r * (Q : ℝ) ^ 2 * √Q ≤ S → (X : ℝ) * Q / √r ≤ 2 * S → r * √X * Q ≤ S →
+      Ĩ X Q ≤ (400000 * L ^ 3) * S := by
+    intro r ô Ċ ċ Ď ĉ
+    let u : ℕ := Nat.ceil r
+    have ā : 0 < r := by linarith only [ô]
+    have w : r ≤ u := Nat.le_ceil r
+    have ï : (u : ℝ) ≤ 2 * r := by have := Nat.ceil_lt_add_one ā.le; linarith only [this, ô]
+    have Ē : 1 ≤ u := Ô.2 fun h => by have : (u : ℝ) = 0 := (by simp [h]); linarith only [this, ô, w]
+    have ÿ : u ≤ X := Nat.ceil_le.2 Ċ
+    have Ă : (u : ℝ) * (Q : ℝ) ^ 2 * √Q ≤ 2 * S :=
+      (ν (ν ï (Ρ _)) (Τ _)).trans (by linarith only [ċ])
+    have č : (X : ℝ) * Q / √u ≤ 2 * S :=
+      (div_le_div_of_nonneg_left (by positivity) (sqrt_pos.2 ā) (Υ w)).trans Ď
+    have Ę : (u : ℝ) * √X * Q ≤ 2 * S :=
+      (ν (ν ï (Τ _)) j.le).trans (by linarith only [ĉ])
+    have ñ := Ŵ u X Q Ē hX hQ
+    dsimp [ħ, Ġ] at ñ
+    have ý : log u ≤ L := (Γ (by exact_mod_cast (show 0 < u by omega)) (by exact_mod_cast ÿ)).trans k
+    have z : log ((u + 1 : ℕ) : ℝ) ≤ 2 * L := (Γ (by positivity) (by exact_mod_cast Nat.add_le_add_right ÿ 1)).trans e
+    have õ : (u : ℝ) * (Q : ℝ) ^ 2 ≤ 2 * S :=
+      le_trans (by simpa using κ (by simpa using Υ o : (1 : ℝ) ≤ √Q) (by positivity : (0 : ℝ) ≤ (u : ℝ) * (Q : ℝ) ^ 2)) Ă
+    have v : S * L ^ 2 ≤ 2 * (S * L ^ 3) := by have := κ ì i; linarith only [this]
+    have þ : S * L ≤ 4 * (S * L ^ 3) := by have := κ (show L ≤ 4 * L ^ 3 by nlinarith only [ö, Ρ L]) i; linarith only [this]
+    have ù : (u : ℝ) * (Q : ℝ) ^ 2 * √Q * log (2 * Q) * log ((X + 1 : ℕ) : ℝ) ≤ 8 * (S * L ^ 3) := by
+      have ć : log (2 * Q) * log ((X + 1 : ℕ) : ℝ) ≤ 2 * L ^ 2 := by
+        have := σ p e (ω (X + 1)) m; linarith only [this, show L * (2 * L) = 2 * L ^ 2 by ring]
+      have î := σ Ă ć (τ (Ý (by linarith only [o])) (ω (X + 1))) (by positivity)
+      linarith only [î, show (u : ℝ) * (Q : ℝ) ^ 2 * √Q * log (2 * Q) * log ((X + 1 : ℕ) : ℝ) = ((u : ℝ) * (Q : ℝ) ^ 2 * √Q) * (log (2 * Q) * log ((X + 1 : ℕ) : ℝ)) by ring, v]
+    have ē : (u : ℝ) * log u * (Q : ℝ) ^ 2 * √Q * log (2 * Q) ≤ 4 * (S * L ^ 3) := by
+      have ć : log u * log (2 * Q) ≤ L ^ 2 := by simpa [sq] using σ ý p (Ý (by linarith only [o])) m
+      have î := σ Ă ć (τ (ω u) (Ý (by linarith only [o]))) (by positivity)
+      linarith only [î, show (u : ℝ) * log u * (Q : ℝ) ^ 2 * √Q * log (2 * Q) = (u : ℝ) * (Q : ℝ) ^ 2 * √Q * (log u * log (2 * Q)) by ring, v]
+    have Đ : log X ^ 3 ≤ L ^ 3 := Α (ω X) k 3
+    have ė : (u : ℝ) * (Q : ℝ) ^ 2 * log ((u + 1 : ℕ) : ℝ) ≤ 16 * (S * L ^ 3) := by
+      have î := σ õ z (ω (u + 1)) (by positivity); linarith only [î, þ]
+    have ø := σ Đ (show 2 * (X : ℝ) + 2 * ((X : ℝ) * Q / √u) + 2 * ((u : ℝ) * √X * Q) + 2 * (√X * (Q : ℝ) ^ 2) ≤ 12 * S by linarith only [t, č, Ę, b]) (by positivity) (å m 3)
+    have ó := σ Đ (show 2 * (X : ℝ) + 4 * ((X : ℝ) * Q / √u) + 2 * (√X * (Q : ℝ) ^ 2) ≤ 12 * S by linarith only [t, č, b]) (by positivity) (å m 3)
+    linarith only [ñ, ù, ē, ė, ø, ó, show 0 ≤ S * L ^ 3 by positivity]
+  have ò : (Q : ℝ) ^ 2 ≤ X := by exact_mod_cast (show Q ^ 2 ≤ X by omega)
+  by_cases Ą : Q ^ 3 ≤ X
+  · have Ć : (Q : ℝ) ^ 3 ≤ X := by exact_mod_cast Ą
+    let r : ℝ := (X : ℝ) ^ (1 / 3 : ℝ)
+    have đ : (Q : ℝ) ≤ r := by
+      have : (Q : ℝ) ^ (3 : ℝ) ≤ X := by simpa [rpow_natCast] using Ć
+      calc (Q : ℝ) = ((Q : ℝ) ^ (3 : ℝ)) ^ (1 / 3 : ℝ) := by rw [← á j.le]; norm_num
+        _ ≤ r := rpow_le_rpow (by positivity) this (by norm_num)
+    refine g r (one_le_rpow (by linarith only [Ā]) (by norm_num))
+      ((rpow_le_rpow_of_exponent_le (by linarith only [Ā]) (by norm_num : (1 / 3 : ℝ) ≤ 1)).trans_eq (rpow_one X)) ?_ ?_ ?_
+    · calc r * (Q : ℝ) ^ 2 * √Q ≤ r * (Q : ℝ) ^ 2 * √r := κ (Υ đ) (by positivity)
+        _ = (r * √r) * (Q : ℝ) ^ 2 := by ring
+        _ = √X * (Q : ℝ) ^ 2 := by rw [d, ß]; dsimp [r]; rw [← á a.le, ← rpow_add a]; norm_num
+        _ ≤ S := b
+    · calc (X : ℝ) * Q / √r = ((X : ℝ) ^ (1 : ℝ) / (X : ℝ) ^ (1 / 6 : ℝ)) * Q := by
+            rw [ß]; dsimp [r]; rw [← á a.le, rpow_one]; norm_num; ring
+        _ = (X : ℝ) ^ (5 / 6 : ℝ) * Q := by rw [← rpow_sub a]; norm_num
+        _ ≤ 2 * S := by linarith only [c, i]
+    · calc r * √X * Q = (X : ℝ) ^ (5 / 6 : ℝ) * Q := by rw [d]; dsimp [r]; rw [← rpow_add a]; norm_num
+        _ ≤ S := c
+  · have í : (X : ℝ) ≤ (Q : ℝ) ^ (3 : ℝ) := by simpa [rpow_natCast] using (show (X : ℝ) ≤ (Q : ℝ) ^ 3 by exact_mod_cast (show X ≤ Q ^ 3 by omega))
+    have ĕ : (X : ℝ) ^ (1 / 6 : ℝ) ≤ √Q := by
+      rw [ß]; exact (rpow_le_rpow a.le í (by norm_num)).trans_eq (by rw [← á j.le]; norm_num)
+    have Ĕ : (X : ℝ) ^ (2 / 3 : ℝ) ≤ (Q : ℝ) ^ 2 :=
+      (rpow_le_rpow a.le í (by norm_num)).trans_eq (by rw [← á j.le]; norm_num)
+    refine g ((X : ℝ) / (Q : ℝ) ^ 2) ((one_le_div (by positivity)).2 ò) (div_le_self a.le (by nlinarith only [o])) ?_ ?_ ?_
+    · calc (X : ℝ) / (Q : ℝ) ^ 2 * (Q : ℝ) ^ 2 * √Q = (X : ℝ) * √Q := by field_simp
+        _ = (X : ℝ) ^ (5 / 6 : ℝ) * (X : ℝ) ^ (1 / 6 : ℝ) * √Q := by rw [← rpow_add a]; norm_num
+        _ ≤ (X : ℝ) ^ (5 / 6 : ℝ) * √Q * √Q := by gcongr
+        _ = (X : ℝ) ^ (5 / 6 : ℝ) * Q := by rw [mul_assoc, é j.le]
+        _ ≤ S := c
+    · calc (X : ℝ) * Q / √((X : ℝ) / (Q : ℝ) ^ 2) = (X : ℝ) * Q / (√X / Q) := by rw [sqrt_div a.le, sqrt_sq j.le]
+        _ = √X * (Q : ℝ) ^ 2 := by have : √X ≠ 0 := (sqrt_pos.2 a).ne'; field_simp; rw [à a.le]
+        _ ≤ 2 * S := by linarith only [b, i]
+    · calc (X : ℝ) / (Q : ℝ) ^ 2 * √X * Q = (X : ℝ) ^ (5 / 6 : ℝ) * (X : ℝ) ^ (2 / 3 : ℝ) / Q := by
+            rw [d, ← rpow_add a, show (5 / 6 + 2 / 3 : ℝ) = 1 / 2 + 1 by norm_num, rpow_add_one a.ne']; field_simp
+        _ ≤ (X : ℝ) ^ (5 / 6 : ℝ) * (Q : ℝ) ^ 2 / Q := by gcongr
+        _ = (X : ℝ) ^ (5 / 6 : ℝ) * Q := by field_simp
+        _ ≤ S := c
 end
-end
+end V
 
-end
-
-open Finset in
-theorem OMA.solution : OMA.R_Erdos5_erdos_5_variants_merikoski_R1_H1_R1.H3 := by
-  classical
-  obtain ⟨C, hC, hb⟩ := BombieriVinogradov.VaughanMeanValue.vaughanMeanValue
-  unfold OMA.R_Erdos5_erdos_5_variants_merikoski_R1_H1_R1.H3
+open scoped Classical in
+theorem OMA_LS8_H2.sol :
+  let P (x d : ℕ) := (∑ χ ∈ ((Finset.univ.filter
+    (fun χ : DirichletCharacter ℂ d => χ.IsPrimitive)).erase 1),
+      (Finset.range (x+1)).sup' (by simp) (fun y => ‖∑ n ∈ Finset.Icc 1 y,
+        (ArithmeticFunction.vonMangoldt n : ℂ) * χ (n : ZMod d)‖)) / (d.totient : ℝ)
+  ∃ C > (0:ℝ), ∀ x k : ℕ, 2 ≤ x → 1 ≤ k →
+    ∑ d ∈ Finset.Icc 1 k, (d:ℝ) * P x d ≤ (C * Real.log ((x:ℝ)*k)^3) *
+      (x + (x:ℝ)^(5/6:ℝ)*k + (x:ℝ)^(1/2:ℝ)*(k:ℝ)^2) := by
+  refine ⟨400000, by norm_num, fun x k hx hk => ?_⟩
+  refine le_trans ?_ (V.Ū x k hx hk)
   dsimp only
-  refine ⟨C, hC, ?_⟩
-  intro x k hx hk
-  have hxr : (2 : ℝ) ≤ (x : ℝ) := by exact_mod_cast hx
-  have key := hb (x : ℝ) k hxr hk
-  unfold BombieriVinogradov.VaughanMeanValue.primitivePsiMean
-    BombieriVinogradov.VaughanMeanValue.basicMeanValueMajorant at key
-  have hfl : ⌊(x : ℝ)⌋₊ = x := Nat.floor_natCast x
-  refine le_trans ?_ (le_of_le_of_eq key (by ring))
-  apply Finset.sum_le_sum
-  intro d hd
-  have hS : (∑ χ ∈ ((Finset.univ.filter
-      (fun χ : DirichletCharacter ℂ d => χ.IsPrimitive)).erase 1),
-        (Finset.range (x+1)).sup' (by simp) (fun y => ‖∑ n ∈ Icc 1 y,
-          (ArithmeticFunction.vonMangoldt n : ℂ) * χ (n : ZMod d)‖)) ≤
-      ∑ χ ∈ BombieriVinogradov.LargeSieve.primitiveCharacters d,
-        BombieriVinogradov.VaughanMeanValue.maximalPsiNorm (x : ℝ) χ := by
-    have heq : ∀ χ : DirichletCharacter ℂ d,
-        (Finset.range (x+1)).sup' (by simp) (fun y => ‖∑ n ∈ Icc 1 y,
-          (ArithmeticFunction.vonMangoldt n : ℂ) * χ (n : ZMod d)‖) =
-        BombieriVinogradov.VaughanMeanValue.maximalPsiNorm (x : ℝ) χ := by
-      intro χ
-      unfold BombieriVinogradov.VaughanMeanValue.maximalPsiNorm
-        BombieriVinogradov.VaughanMeanValue.psiCharacterSum
-      simp only [hfl]
-    rw [Finset.sum_congr rfl (fun χ _ => heq χ)]
-    apply Finset.sum_le_sum_of_subset_of_nonneg
-    · intro χ hχ
-      have h1 := (Finset.mem_filter.mp (Finset.mem_of_mem_erase hχ)).2
-      unfold BombieriVinogradov.LargeSieve.primitiveCharacters
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, h1⟩
-    · intro χ _ _
-      rw [← heq χ]
-      exact le_trans (norm_nonneg _)
-        (Finset.le_sup' (fun y => ‖∑ n ∈ Icc 1 y,
-          (ArithmeticFunction.vonMangoldt n : ℂ) * χ (n : ZMod d)‖)
-          (Finset.mem_range.mpr (Nat.succ_pos x)))
-  have hφ : (0 : ℝ) ≤ (d : ℝ) / (d.totient : ℝ) := by positivity
-  calc (d : ℝ) * ((∑ χ ∈ ((Finset.univ.filter
-      (fun χ : DirichletCharacter ℂ d => χ.IsPrimitive)).erase 1),
-        (Finset.range (x+1)).sup' (by simp) (fun y => ‖∑ n ∈ Icc 1 y,
-          (ArithmeticFunction.vonMangoldt n : ℂ) * χ (n : ZMod d)‖)) / (d.totient : ℝ))
-      = ((d : ℝ) / (d.totient : ℝ)) * (∑ χ ∈ ((Finset.univ.filter
-      (fun χ : DirichletCharacter ℂ d => χ.IsPrimitive)).erase 1),
-        (Finset.range (x+1)).sup' (by simp) (fun y => ‖∑ n ∈ Icc 1 y,
-          (ArithmeticFunction.vonMangoldt n : ℂ) * χ (n : ZMod d)‖)) := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left hS hφ
+  have h1 : ∀ χ : DirichletCharacter ℂ 1, χ = 1 := fun χ => by ext a; simp [Subsingleton.elim a 1]
+  rw [← Finset.insert_Icc_succ_left_eq_Icc hk, Finset.sum_insert (by simp)]
+  unfold V.Ĩ
+  change _ + ∑ d ∈ Finset.Icc 2 k, _ ≤ _
+  refine (add_le_add ?_ (Finset.sum_le_sum fun d _ => ?_)).trans (by rw [zero_add])
+  · exact le_of_eq (mul_eq_zero_of_right _ (div_eq_zero_iff.2 (Or.inl (Finset.sum_eq_zero fun χ hχ => absurd (h1 χ) (by simp only [Finset.mem_erase] at hχ; exact hχ.1)))))
+  · rw [← mul_div_assoc, ← div_mul_eq_mul_div]
+    refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum_of_subset_of_nonneg
+      (fun χ hχ => Finset.mem_filter.2 ⟨Finset.mem_univ _, (Finset.mem_filter.1 (Finset.mem_of_mem_erase hχ)).2⟩)
+      fun χ _ _ => (norm_nonneg _).trans (Finset.le_sup' (f := fun y => ‖∑ n ∈ Finset.Icc 1 y, (ArithmeticFunction.vonMangoldt n : ℂ) * χ (n : ZMod d)‖) (Finset.mem_range.2 (Nat.succ_pos x)))) (by positivity)
+
+theorem OMA.solution : OMA.R_Erdos5_erdos_5_variants_merikoski_R1_H1_R1.H3 :=
+  OMA_LS8_H2.sol

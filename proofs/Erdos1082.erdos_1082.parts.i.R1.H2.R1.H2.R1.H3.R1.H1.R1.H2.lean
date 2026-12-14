@@ -1070,102 +1070,10 @@ private lemma cert_basis_sym :
 set_option maxHeartbeats 4000000 in
 private lemma cert_basis_coprime : checkPairwiseCoprimeAux basis = true := by decide +kernel
 
+set_option maxHeartbeats 0 in
 set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s00 : checkSymRange 0 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s01 : checkSymRange 32 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s02 : checkSymRange 64 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s03 : checkSymRange 96 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s04 : checkSymRange 128 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s05 : checkSymRange 160 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s06 : checkSymRange 192 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s07 : checkSymRange 224 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s08 : checkSymRange 256 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s09 : checkSymRange 288 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s10 : checkSymRange 320 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s11 : checkSymRange 352 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s12 : checkSymRange 384 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s13 : checkSymRange 416 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s14 : checkSymRange 448 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s15 : checkSymRange 480 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s16 : checkSymRange 512 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s17 : checkSymRange 544 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s18 : checkSymRange 576 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s19 : checkSymRange 608 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s20 : checkSymRange 640 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s21 : checkSymRange 672 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s22 : checkSymRange 704 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s23 : checkSymRange 736 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s24 : checkSymRange 768 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s25 : checkSymRange 800 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s26 : checkSymRange 832 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s27 : checkSymRange 864 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s28 : checkSymRange 896 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s29 : checkSymRange 928 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s30 : checkSymRange 960 32 = true := by decide +kernel
-set_option maxRecDepth 200000 in
-set_option maxHeartbeats 4000000 in
-private lemma cert_s31 : checkSymRange 992 32 = true := by decide +kernel
+private lemma cert_s (i : ℕ) (hi : i < 32) : checkSymRange (32 * i) 32 = true := by
+  interval_cases i <;> decide +kernel
 
 private lemma checkSymRange_sound {start len code : ℕ} (h : checkSymRange start len = true)
     (hlo : start ≤ code) (hhi : code < start + len) (hsym : code ≤ revCode code) :
@@ -1180,43 +1088,9 @@ private lemma checkSymRange_sound {start len code : ℕ} (h : checkSymRange star
 
 private lemma checkCode_sym {code : ℕ} (hc : code < 1024) (hsym : code ≤ revCode code) :
     checkCode code = true := by
-  have hq : code / 32 < 32 := by omega
   have hr : code = 32 * (code / 32) + code % 32 := by omega
   have hmod : code % 32 < 32 := by omega
-  interval_cases h : code / 32
-  · exact checkSymRange_sound cert_s00 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s01 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s02 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s03 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s04 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s05 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s06 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s07 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s08 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s09 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s10 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s11 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s12 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s13 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s14 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s15 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s16 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s17 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s18 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s19 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s20 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s21 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s22 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s23 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s24 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s25 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s26 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s27 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s28 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s29 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s30 (by omega) (by omega) hsym
-  · exact checkSymRange_sound cert_s31 (by omega) (by omega) hsym
-
+  exact checkSymRange_sound (cert_s (code / 32) (by omega)) (by omega) (by omega) hsym
 /- ### Part 6: Connecting to the target statement -/
 
 open scoped Classical in

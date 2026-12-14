@@ -1,0 +1,19 @@
+{
+  "id": "smoluchowski-self-similar-uniqueness",
+  "title": "Uniqueness of self-similar profiles for Smoluchowski coagulation with non-solvable kernels",
+  "statement": "For the coagulation equation $\\partial_t f(x)=\\tfrac12\\int_0^x K(y,x-y)f(y)f(x-y)dy-f(x)\\int_0^\\infty K(x,y)f(y)dy$ with homogeneous kernel $K(x,y)=x^\\alpha y^\\beta+x^\\beta y^\\alpha$ ($-1<\\beta\\le\\alpha<1$, $\\lambda=\\alpha+\\beta<1$), prove that the mass-conserving self-similar profile of given mass is unique, beyond the known perturbative regimes. A concrete first target is $K=x^{1/2}y^{-1/2}+x^{-1/2}y^{1/2}$ (homogeneity 0, not a small perturbation of the constant kernel) or $K=(xy)^{\\alpha}$ for a fixed $\\alpha\\in(0,1/2)$, e.g. $\\alpha=1/4$ (the case $\\alpha\\lt 0$ is Laurençot 2018).\n\n**Why it matters.** Coagulation-fragmentation models are the coarse-grained description of how protein oligomers and fibrils grow, as in amyloid-beta, alpha-synuclein and tau. Self-similar profiles predict the universal size distribution observed at long times. Uniqueness is what makes that distribution a well-defined model prediction and not one of several possible attractors.",
+  "why_open": "Uniqueness is known only for the solvable kernels (constant, additive, and multiplicative in the gelling sense) and in perturbative regimes. These include Niethammer & Velazquez and Niethammer, Throm & Velazquez (J. Stat. Phys. 2016) for kernels near constant; Canizo & Throm, J. Differential Equations 270 (2021), for $K=2+\\epsilon W$; and Laurencot, J. Stat. Phys. (2018, arXiv:1801.08308) for $2(xx_*)^{-\\alpha}$, every $\\alpha>0$ (all negative-homogeneity product kernels). Cañizo & Mischler, Rev. Mat. Iberoam. 27 (2011), give partial uniqueness for prescribed moments. Throm, Mem. Amer. Math. Soc. 1328 (2021), doi:10.1090/memo/1328, calls uniqueness 'a difficult problem which is still essentially open'. Ferreira, Lukkarinen, Nota & Velazquez, Pure Appl. Anal. 6 (2024) 731, state that in general there are no uniqueness results. Nothing more recent was found to resolve it through Dec 2026.",
+  "references": [
+    "https://doi.org/10.1090/memo/1328",
+    "https://doi.org/10.2140/paa.2024.6.731",
+    "https://arxiv.org/abs/1801.08308"
+  ],
+  "fields": [
+    "Polymer Models",
+    "Dynamical Systems"
+  ],
+  "verify": "lean",
+  "verify_note": "A full Lean proof of uniqueness for a specific non-solvable kernel. This is research-scale, because Mathlib lacks much of the needed integral-equation machinery. A more tractable certified intermediate step is a computer-assisted proof, for a specific kernel, that the linearised self-similar operator at a numerically computed profile is invertible, combined with an a priori bound. This gives local uniqueness via a Newton-Kantorovich certificate in interval arithmetic, checkable in minutes. It would be a partial result and must be labelled as such.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "In a classic model of particles such as protein clumps merging over time, prove that the long-run size distribution is unique for merging rules beyond those already solved."
+}

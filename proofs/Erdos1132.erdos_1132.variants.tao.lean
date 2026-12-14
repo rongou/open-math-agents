@@ -160,7 +160,7 @@ namespace TaoAdditive1132
 
 def poissonKernel (h t : ℝ) : ℝ := h / (Real.pi * (t ^ 2 + h ^ 2))
 
-theorem poissonKernel_pos {h : ℝ} (hh : 0 < h) (t : ℝ) : 0 < poissonKernel h t := by
+theorem zz0a {h : ℝ} (hh : 0 < h) (t : ℝ) : 0 < poissonKernel h t := by
   unfold poissonKernel
   positivity
 
@@ -171,7 +171,7 @@ theorem continuous_poissonKernel {h : ℝ} (hh : 0 < h) : Continuous (poissonKer
   unfold poissonKernel
   exact continuous_const.div (by fun_prop) (fun t => ne_of_gt (by positivity))
 
-theorem poissonKernel_eq_cauchyPDF {h : ℝ} (hh : 0 ≤ h) :
+theorem zz2g {h : ℝ} (hh : 0 ≤ h) :
     poissonKernel h = ProbabilityTheory.cauchyPDFReal 0 ⟨h, hh⟩ := by
   ext t
   change h / (Real.pi * (t ^ 2 + h ^ 2)) =
@@ -179,12 +179,12 @@ theorem poissonKernel_eq_cauchyPDF {h : ℝ} (hh : 0 ≤ h) :
   simp only [sub_zero, div_eq_mul_inv, mul_inv_rev]
   ring
 
-theorem integrable_poissonKernel {h : ℝ} (hh : 0 ≤ h) : Integrable (poissonKernel h) := by
-  rw [poissonKernel_eq_cauchyPDF hh]
+theorem zz08 {h : ℝ} (hh : 0 ≤ h) : Integrable (poissonKernel h) := by
+  rw [zz2g hh]
   exact ProbabilityTheory.integrable_cauchyPDFReal _
 
-theorem integral_poissonKernel {h : ℝ} (hh : 0 < h) : ∫ t, poissonKernel h t = 1 := by
-  rw [poissonKernel_eq_cauchyPDF hh.le]
+theorem zz0d {h : ℝ} (hh : 0 < h) : ∫ t, poissonKernel h t = 1 := by
+  rw [zz2g hh.le]
   apply ProbabilityTheory.integral_cauchyPDFReal_eq_one 0
   change (⟨h, hh.le⟩ : ℝ≥0) ≠ 0
   intro he
@@ -240,7 +240,7 @@ theorem inverseCayley_denom_ne_zero (t : ℝ) : (t : ℂ) + I ≠ 0 := by
 
 def cayleyAngle (t : ℝ) : ℝ := 2 * Real.arctan t + Real.pi
 
-theorem hasDerivAt_cayleyAngle (t : ℝ) :
+theorem zz4c (t : ℝ) :
     HasDerivAt cayleyAngle (2 / (1 + t ^ 2)) t := by
   convert! ((Real.hasDerivAt_arctan t).const_mul 2).add_const Real.pi using 1
   simp [div_eq_mul_inv]
@@ -282,17 +282,17 @@ theorem circleMap_cayleyAngle (t : ℝ) :
     rw [hs]
     ring
 
-theorem circleMap_cayleyAngle_radius (r t : ℝ) :
+theorem zz21 (r t : ℝ) :
     circleMap 0 r (cayleyAngle t) = (r : ℂ) * inverseCayley t := by
   rw [← circleMap_cayleyAngle t]
   simp [circleMap]
 
 /-- Stereographic parametrization expresses a circle mean as a Cauchy integral. -/
-theorem circleAverage_eq_cauchy_integral (f : ℂ → ℝ) (r : ℝ) :
+theorem zz47 (f : ℂ → ℝ) (r : ℝ) :
     Real.circleAverage f 0 r = ∫ t, poissonKernel 1 t * f ((r : ℂ) * inverseCayley t) := by
   have hpos (t : ℝ) : 0 < 2 / (1 + t ^ 2) := by positivity
   have h := integral_image_eq_integral_abs_deriv_smul MeasurableSet.univ
-    (fun t _ => (hasDerivAt_cayleyAngle t).hasDerivWithinAt) injective_cayleyAngle.injOn
+    (fun t _ => (zz4c t).hasDerivWithinAt) injective_cayleyAngle.injOn
     (fun θ => f (circleMap 0 r θ))
   simp only [image_univ, range_cayleyAngle, Measure.restrict_univ, smul_eq_mul,
     abs_of_pos (hpos _)] at h
@@ -301,7 +301,7 @@ theorem circleAverage_eq_cauchy_integral (f : ℂ → ℝ) (r : ℝ) :
     integral_Ioc_eq_integral_Ioo, h, ← integral_const_mul]
   apply integral_congr_ae
   filter_upwards with t
-  rw [circleMap_cayleyAngle_radius]
+  rw [zz21]
   unfold poissonKernel
   field_simp
   ring
@@ -346,36 +346,36 @@ def totalWeight : ℝ := ∑ i, |X.weight i|
 
 def mass (i : Fin n) : ℝ := |X.weight i| / X.totalWeight
 
-theorem weight_ne_zero (i : Fin n) : X.weight i ≠ 0 :=
+theorem zz31 (i : Fin n) : X.weight i ≠ 0 :=
   Lagrange.nodalWeight_ne_zero X.injective.injOn (mem_univ i)
 
 theorem weight_eq_derivative (i : Fin n) :
     X.weight i = ((X.nodePolynomial.derivative).eval (X.point i))⁻¹ :=
   Lagrange.nodalWeight_eq_eval_derivative_nodal (mem_univ i)
 
-theorem totalWeight_pos (hn : 0 < n) : 0 < X.totalWeight := by
+theorem zz1o (hn : 0 < n) : 0 < X.totalWeight := by
   apply sum_pos'
   · intro i _
     exact abs_nonneg _
-  · exact ⟨⟨0, hn⟩, mem_univ _, abs_pos.mpr (X.weight_ne_zero _)⟩
+  · exact ⟨⟨0, hn⟩, mem_univ _, abs_pos.mpr (X.zz31 _)⟩
 
 theorem mass_pos (hn : 0 < n) (i : Fin n) : 0 < X.mass i :=
-  div_pos (abs_pos.mpr (X.weight_ne_zero i)) (X.totalWeight_pos hn)
+  div_pos (abs_pos.mpr (X.zz31 i)) (X.zz1o hn)
 
 theorem sum_mass (hn : 0 < n) : ∑ i, X.mass i = 1 := by
   simp only [mass, ← sum_div]
   change X.totalWeight / X.totalWeight = 1
-  exact div_self (ne_of_gt (X.totalWeight_pos hn))
+  exact div_self (ne_of_gt (X.zz1o hn))
 
-theorem cardinal_at_node (i j : Fin n) :
+theorem zz1d (i j : Fin n) :
     (X.cardinal i).eval (X.point j) = if i = j then 1 else 0 := by
   by_cases h : i = j
   · subst j
     simp [cardinal, Lagrange.eval_basis_self X.injective.injOn]
   · simp [cardinal, h, Lagrange.eval_basis_of_ne h]
 
-theorem lebesgue_at_node (j : Fin n) : X.lebesgue (X.point j) = 1 := by
-  simp only [lebesgue, X.cardinal_at_node, apply_ite abs, abs_one, abs_zero]
+theorem zz32 (j : Fin n) : X.lebesgue (X.point j) = 1 := by
+  simp only [lebesgue, X.zz1d, apply_ite abs, abs_one, abs_zero]
   simp
 
 theorem continuous_lebesgue : Continuous X.lebesgue := by
@@ -711,7 +711,7 @@ theorem arctan_le_self_nonneg {t : ℝ} (ht : 0 ≤ t) : Real.arctan t ≤ t := 
 
 theorem poissonKernel_tail_bound {h δ : ℝ} (hh : 0 < h) (hδ : 0 < δ) :
     (∫ t in (Icc (-δ) δ)ᶜ, poissonKernel h t) ≤ 2 * h / (Real.pi * δ) := by
-  rw [setIntegral_compl measurableSet_Icc (integrable_poissonKernel hh.le), integral_poissonKernel hh,
+  rw [setIntegral_compl measurableSet_Icc (zz08 hh.le), zz0d hh,
     integral_poissonKernel_Icc hh (by linarith)]
   rw [neg_div, Real.arctan_neg]
   have hi := Real.arctan_inv_of_pos (div_pos hδ hh)
@@ -756,7 +756,7 @@ noncomputable section
 open MeasureTheory Set Real
 namespace TaoAdditive1132
 
-theorem probability_kernel_lipschitz_bound {k f : ℝ → ℝ} (hk : ∀ t, 0 ≤ k t)
+theorem zz3d {k f : ℝ → ℝ} (hk : ∀ t, 0 ≤ k t)
     (hi : Integrable k) (hm : ∫ t, k t = 1) (hf : Measurable f)
     {M L δ : ℝ} (hM : ∀ t, |f t| ≤ M) (hL : 0 ≤ L) (hδ : 0 < δ)
     (hlip : ∀ t, |f t-f 0| ≤ L*|t|) :
@@ -808,11 +808,11 @@ open MeasureTheory Set Filter Complex Metric Real
 open scoped Topology
 namespace TaoAdditive1132
 
-theorem integrable_cauchy_of_circleIntegrable {f : ℂ → ℝ} {r : ℝ}
+theorem zz2m {f : ℂ → ℝ} {r : ℝ}
     (hf : CircleIntegrable f 0 r) :
     Integrable (fun t => poissonKernel 1 t * f ((r : ℂ) * inverseCayley t)) := by
   have hj := integrableOn_image_iff_integrableOn_abs_deriv_smul MeasurableSet.univ
-    (fun t _ => (hasDerivAt_cayleyAngle t).hasDerivWithinAt) injective_cayleyAngle.injOn
+    (fun t _ => (zz4c t).hasDerivWithinAt) injective_cayleyAngle.injOn
     (fun θ => f (circleMap 0 r θ))
   simp only [image_univ, range_cayleyAngle, smul_eq_mul] at hj
   have hcirc : IntegrableOn (fun θ => f (circleMap 0 r θ)) (Ioo 0 (2*Real.pi)) :=
@@ -821,7 +821,7 @@ theorem integrable_cauchy_of_circleIntegrable {f : ℂ → ℝ} {r : ℝ}
   rw [Measure.restrict_univ] at hi
   convert hi using 1
   funext t
-  rw [circleMap_cayleyAngle_radius, abs_of_pos (show 0 < 2/(1+t^2) by positivity)]
+  rw [zz21, abs_of_pos (show 0 < 2/(1+t^2) by positivity)]
   unfold poissonKernel
   field_simp
   ring
@@ -844,7 +844,7 @@ theorem circleAverage_log_norm_linear {A B : ℂ} (hB : B ≠ 0) (hnorm : ‖A�
         (circleIntegrable_log_norm_sub_const 1), Real.circleAverage_const,
         circleAverage_log_norm_sub_const₁ hz, add_zero]
 
-theorem circleAverage_log_norm_linear_div {A B : ℂ}
+theorem zz3r {A B : ℂ}
     (hB : B ≠ 0) (hnorm : ‖A‖ = ‖B‖) :
     Real.circleAverage (fun z => Real.log ‖(A+B*z)/(1-z)‖) 0 1 = Real.log ‖A‖ := by
   have heq : (fun z => Real.log ‖(A+B*z)/(1-z)‖) =ᶠ[codiscreteWithin (sphere (0 : ℂ) 1)]
@@ -871,7 +871,7 @@ theorem circleAverage_log_norm_linear_div {A B : ℂ}
 def logarithmicCayley (x h a : ℝ) (w : ℂ) : ℂ :=
   (((x-a : ℝ) : ℂ) + h*I + (-((x-a : ℝ) : ℂ) + h*I)*w)/(1-w)
 
-theorem logarithmicCayley_inverse (x h a t : ℝ) :
+theorem zz2u (x h a t : ℝ) :
     logarithmicCayley x h a (inverseCayley t) = (x+h*t-a : ℝ) := by
   unfold logarithmicCayley inverseCayley
   push_cast
@@ -879,7 +879,7 @@ theorem logarithmicCayley_inverse (x h a t : ℝ) :
   simp
   ring
 
-theorem logarithmicCayley_coefficients {x h a : ℝ} (hh : 0 < h) :
+theorem zz1m {x h a : ℝ} (hh : 0 < h) :
     (-((x-a : ℝ) : ℂ) + h*I) ≠ 0 ∧
       ‖((x-a : ℝ) : ℂ)+h*I‖ = ‖-((x-a : ℝ) : ℂ)+h*I‖ := by
   constructor
@@ -897,21 +897,21 @@ theorem integrable_cauchy_log_affine {h : ℝ} (_hh : 0 < h) (x a : ℝ) :
     intro z _
     unfold logarithmicCayley
     fun_prop
-  have hi := integrable_cauchy_of_circleIntegrable hmer.circleIntegrable_log_norm
-  simpa only [Complex.ofReal_one, one_mul, logarithmicCayley_inverse,
+  have hi := zz2m hmer.circleIntegrable_log_norm
+  simpa only [Complex.ofReal_one, one_mul, zz2u,
     Complex.norm_real, Real.norm_eq_abs, Real.log_abs] using hi
 
 /-- The Cauchy integral of a real logarithmic singularity, in affine coordinates. -/
 theorem integral_cauchy_log_affine {h : ℝ} (hh : 0 < h) (x a : ℝ) :
     (∫ t, poissonKernel 1 t * Real.log (x+h*t-a)) =
       Real.log ‖((x-a : ℝ) : ℂ)+h*I‖ := by
-  have he := circleAverage_log_norm_linear_div
-    (logarithmicCayley_coefficients (x := x) (a := a) hh).1
-    (logarithmicCayley_coefficients (x := x) (a := a) hh).2
-  rw [circleAverage_eq_cauchy_integral] at he
+  have he := zz3r
+    (zz1m (x := x) (a := a) hh).1
+    (zz1m (x := x) (a := a) hh).2
+  rw [zz47] at he
   change (∫ t, poissonKernel 1 t * Real.log ‖logarithmicCayley x h a ((1 : ℂ) * inverseCayley t)‖) = _ at he
   simpa only [one_mul,
-    logarithmicCayley_inverse, Complex.norm_real, Real.norm_eq_abs, Real.log_abs] using he
+    zz2u, Complex.norm_real, Real.norm_eq_abs, Real.log_abs] using he
 
 /-- The Poisson extension of `log |·-a|` is `log |x+ih-a|`. -/
 theorem integral_poisson_log {h : ℝ} (hh : 0 < h) (x a : ℝ) :
@@ -945,7 +945,7 @@ theorem integrable_poisson_affine_iff {h : ℝ} (hh : 0 < h) (x : ℝ) (f : ℝ 
   field_simp
   ring
 
-theorem integrable_poisson_log {h : ℝ} (hh : 0 < h) (x a : ℝ) :
+theorem zz4b {h : ℝ} (hh : 0 < h) (x a : ℝ) :
     Integrable (fun y => poissonKernel h (y-x) * Real.log (y-a)) :=
   (integrable_poisson_affine_iff hh x _).mpr (integrable_cauchy_log_affine hh x a)
 
@@ -989,7 +989,7 @@ theorem HasDerivAt.abs_left_of_eq_zero {f : ℝ → ℝ} {d x : ℝ}
 namespace Nodes
 variable {n : ℕ} (X : Nodes n)
 
-theorem cardinal_mul_linear (i : Fin n) :
+theorem zz1t (i : Fin n) :
     (Polynomial.X - C (X.point i)) * X.cardinal i = C (X.weight i) * X.nodePolynomial := by
   unfold cardinal weight nodePolynomial
   rw [Lagrange.basis_eq_prod_sub_inv_mul_nodal_div (mem_univ i),
@@ -998,39 +998,39 @@ theorem cardinal_mul_linear (i : Fin n) :
   ring
 
 /-- The derivative of one cardinal polynomial at a different interpolation node. -/
-theorem cardinal_derivative_at_other_node (i k : Fin n) (hik : i ≠ k) :
+theorem zz3s (i k : Fin n) (hik : i ≠ k) :
     (X.cardinal i).derivative.eval (X.point k) =
       X.weight i / (X.weight k * (X.point k - X.point i)) := by
   have hid := congrArg (fun P : ℝ[X] => P.derivative.eval (X.point k))
-    (X.cardinal_mul_linear i)
+    (X.zz1t i)
   simp only [derivative_mul, derivative_sub, derivative_X, derivative_C,
     sub_zero, eval_add, eval_mul, one_mul, eval_sub, eval_X,
     eval_C, zero_mul, zero_add] at hid
-  rw [X.cardinal_at_node, if_neg hik, zero_add] at hid
+  rw [X.zz1d, if_neg hik, zero_add] at hid
   have hw : X.nodePolynomial.derivative.eval (X.point k) = (X.weight k)⁻¹ := by
     rw [X.weight_eq_derivative, inv_inv]
   rw [hw] at hid
   have hdiff : X.point k - X.point i ≠ 0 :=
     sub_ne_zero.mpr (X.injective.ne hik.symm)
-  apply (eq_div_iff (mul_ne_zero (X.weight_ne_zero k) hdiff)).mpr
+  apply (eq_div_iff (mul_ne_zero (X.zz31 k) hdiff)).mpr
   calc
     _ = X.weight k * ((X.point k - X.point i) * (X.cardinal i).derivative.eval (X.point k)) := by ring
     _ = X.weight k * (X.weight i * (X.weight k)⁻¹) := by rw [hid]
-    _ = X.weight i := by field_simp [X.weight_ne_zero k]
+    _ = X.weight i := by field_simp [X.zz31 k]
 
-theorem abs_cardinal_derivative_at_other_node (i k : Fin n) (hik : i ≠ k) :
+theorem zz2o (i k : Fin n) (hik : i ≠ k) :
     |(X.cardinal i).derivative.eval (X.point k)| =
       X.mass i / (X.mass k * |X.point k - X.point i|) := by
-  rw [X.cardinal_derivative_at_other_node i k hik, abs_div, abs_mul]
+  rw [X.zz3s i k hik, abs_div, abs_mul]
   unfold mass
-  have hW : X.totalWeight ≠ 0 := (X.totalWeight_pos (Nat.zero_lt_of_lt i.isLt)).ne'
+  have hW : X.totalWeight ≠ 0 := (X.zz1o (Nat.zero_lt_of_lt i.isLt)).ne'
   field_simp
 
 def derivativeJump (k : Fin n) : ℝ :=
   derivWithin X.lebesgue (Ioi (X.point k)) (X.point k) -
     derivWithin X.lebesgue (Iio (X.point k)) (X.point k)
 
-theorem lebesgue_hasDerivWithinAt_right (k : Fin n) :
+theorem zz4g (k : Fin n) :
     HasDerivWithinAt X.lebesgue
       (∑ i : Fin n, if i = k then (X.cardinal i).derivative.eval (X.point k)
         else |(X.cardinal i).derivative.eval (X.point k)|)
@@ -1044,12 +1044,12 @@ theorem lebesgue_hasDerivWithinAt_right (k : Fin n) :
   by_cases hik : i = k
   · rw [if_pos hik]
     have hpos : 0 < (X.cardinal i).eval (X.point k) := by
-      rw [X.cardinal_at_node, if_pos hik]; norm_num
+      rw [X.zz1d, if_pos hik]; norm_num
     simpa only [one_mul] using!
       ((hasDerivAt_abs_pos hpos).comp (X.point k) hp).hasDerivWithinAt
   · rw [if_neg hik]
     exact HasDerivAt.abs_right_of_eq_zero hp
-      (by rw [X.cardinal_at_node, if_neg hik])
+      (by rw [X.zz1d, if_neg hik])
 
 theorem lebesgue_hasDerivWithinAt_left (k : Fin n) :
     HasDerivWithinAt X.lebesgue
@@ -1065,20 +1065,20 @@ theorem lebesgue_hasDerivWithinAt_left (k : Fin n) :
   by_cases hik : i = k
   · rw [if_pos hik]
     have hpos : 0 < (X.cardinal i).eval (X.point k) := by
-      rw [X.cardinal_at_node, if_pos hik]; norm_num
+      rw [X.zz1d, if_pos hik]; norm_num
     simpa only [one_mul] using!
       ((hasDerivAt_abs_pos hpos).comp (X.point k) hp).hasDerivWithinAt
   · rw [if_neg hik]
     exact HasDerivAt.abs_left_of_eq_zero hp
-      (by rw [X.cardinal_at_node, if_neg hik])
+      (by rw [X.zz1d, if_neg hik])
 
 /-- The cusp formula includes the first and last nodes, using the exterior
 polynomial pieces for their outward derivatives. -/
-theorem derivativeJump_eq_cardinal_sum (k : Fin n) :
+theorem zz0s (k : Fin n) :
     X.derivativeJump k = 2 * ∑ i ∈ univ.erase k,
       |(X.cardinal i).derivative.eval (X.point k)| := by
   rw [derivativeJump,
-    (X.lebesgue_hasDerivWithinAt_right k).derivWithin (uniqueDiffWithinAt_Ioi _),
+    (X.zz4g k).derivWithin (uniqueDiffWithinAt_Ioi _),
     (X.lebesgue_hasDerivWithinAt_left k).derivWithin (uniqueDiffWithinAt_Iio _),
     ← sum_sub_distrib]
   rw [← sum_erase_add _ _ (mem_univ k)]
@@ -1092,14 +1092,14 @@ theorem derivativeJump_eq_cardinal_sum (k : Fin n) :
 theorem derivativeJump_eq_mass_sum (k : Fin n) :
     X.derivativeJump k = 2 * ∑ i ∈ univ.erase k,
       X.mass i / (X.mass k * |X.point k - X.point i|) := by
-  rw [X.derivativeJump_eq_cardinal_sum]
+  rw [X.zz0s]
   congr 1
   apply sum_congr rfl
   intro i hi
-  exact X.abs_cardinal_derivative_at_other_node i k (mem_erase.mp hi).1
+  exact X.zz2o i k (mem_erase.mp hi).1
 
 theorem derivativeJump_nonneg (k : Fin n) : 0 ≤ X.derivativeJump k := by
-  rw [X.derivativeJump_eq_cardinal_sum]
+  rw [X.zz0s]
   positivity
 
 end Nodes
@@ -1133,13 +1133,13 @@ theorem one_le_lebesgue (hn : 0 < n) (x : ℝ) : 1 ≤ X.lebesgue x := by
 theorem abs_cardinal_identity (i : Fin n) (x : ℝ) :
     |x - X.point i| * |(X.cardinal i).eval x| =
       |X.weight i| * |X.nodePolynomial.eval x| := by
-  have he := congrArg (fun P : ℝ[X] => P.eval x) (X.cardinal_mul_linear i)
+  have he := congrArg (fun P : ℝ[X] => P.eval x) (X.zz1t i)
   simp only [eval_mul, eval_sub, eval_X, eval_C] at he
   simpa only [abs_mul] using congrArg abs he
 
 /-- The normalized monic polynomial is bounded by twice the Lebesgue function
 throughout the interpolation interval, including the nodes. -/
-theorem normalized_polynomial_le_lebesgue {x : ℝ} (hx : x ∈ Set.Icc (-1) 1) :
+theorem zz3m {x : ℝ} (hx : x ∈ Set.Icc (-1) 1) :
     |X.nodePolynomial.eval x| * X.totalWeight ≤ 2 * X.lebesgue x := by
   unfold totalWeight lebesgue
   rw [mul_sum, mul_sum]
@@ -1153,7 +1153,7 @@ theorem normalized_polynomial_le_lebesgue {x : ℝ} (hx : x ∈ Set.Icc (-1) 1) 
   exact mul_le_mul_of_nonneg_right hdist (abs_nonneg _)
 
 /-- A lower bound on every node distance supplies the reverse inequality. -/
-theorem distance_mul_lebesgue_le_normalized_polynomial {δ x : ℝ}
+theorem zz1i {δ x : ℝ}
     (hδ : ∀ i, δ ≤ |x - X.point i|) :
     δ * X.lebesgue x ≤ |X.nodePolynomial.eval x| * X.totalWeight := by
   unfold lebesgue totalWeight
@@ -1165,13 +1165,13 @@ theorem distance_mul_lebesgue_le_normalized_polynomial {δ x : ℝ}
       mul_le_mul_of_nonneg_right (hδ i) (abs_nonneg _)
     _ = _ := by rw [X.abs_cardinal_identity]; ring
 
-theorem distance_le_normalized_polynomial (hn : 0 < n) {δ x : ℝ}
+theorem zz3p (hn : 0 < n) {δ x : ℝ}
     (hδ0 : 0 ≤ δ) (hδ : ∀ i, δ ≤ |x - X.point i|) :
     δ ≤ |X.nodePolynomial.eval x| * X.totalWeight := by
   calc
     δ = δ * 1 := (mul_one _).symm
     _ ≤ δ * X.lebesgue x := mul_le_mul_of_nonneg_left (X.one_le_lebesgue hn x) hδ0
-    _ ≤ _ := X.distance_mul_lebesgue_le_normalized_polynomial hδ
+    _ ≤ _ := X.zz1i hδ
 
 def potentialNormalization : ℝ := Real.log X.totalWeight / n
 
@@ -1179,21 +1179,21 @@ def realLogPotential (x : ℝ) : ℝ := -Real.log |X.nodePolynomial.eval x| / n
 
 /-- The local polynomial bounds give explicit two-sided logarithmic-potential
 bounds away from the nodes. -/
-theorem local_potential_bounds (hn : 0 < n) {x δ Λ : ℝ}
+theorem zz4a (hn : 0 < n) {x δ Λ : ℝ}
     (hx : x ∈ Set.Icc (-1) 1) (hδ0 : 0 < δ) (hδ : ∀ i, δ ≤ |x-X.point i|)
     (hΛ : X.lebesgue x ≤ Λ) :
     X.potentialNormalization - Real.log (2*Λ)/n ≤ X.realLogPotential x ∧
       X.realLogPotential x ≤ X.potentialNormalization - Real.log δ/n := by
   have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
-  have hlow := X.distance_le_normalized_polynomial hn hδ0.le hδ
-  have hupper := (X.normalized_polynomial_le_lebesgue hx).trans
+  have hlow := X.zz3p hn hδ0.le hδ
+  have hupper := (X.zz3m hx).trans
     (mul_le_mul_of_nonneg_left hΛ (by norm_num))
   have hprod : 0 < |X.nodePolynomial.eval x| * X.totalWeight := hδ0.trans_le hlow
   have hP : 0 < |X.nodePolynomial.eval x| :=
-    (mul_pos_iff_of_pos_right (X.totalWeight_pos hn)).mp hprod
+    (mul_pos_iff_of_pos_right (X.zz1o hn)).mp hprod
   have hlo := Real.log_le_log hδ0 hlow
   have hhi := Real.log_le_log hprod hupper
-  rw [Real.log_mul hP.ne' (X.totalWeight_pos hn).ne'] at hlo hhi
+  rw [Real.log_mul hP.ne' (X.zz1o hn).ne'] at hlo hhi
   unfold potentialNormalization realLogPotential
   constructor
   · apply (le_div_iff₀ hnR).mpr
@@ -1250,7 +1250,7 @@ theorem log_sq_le_rpow_bound {t : ℝ} (ht : 0 ≤ t) :
     rw [he, neg_sq] at hs
     nlinarith [Real.rpow_nonneg ht (1/2)]
 
-theorem intervalIntegrable_abs_rpow {r a b : ℝ} (hr : -1 < r) :
+theorem zz2b {r a b : ℝ} (hr : -1 < r) :
     IntervalIntegrable (fun x : ℝ => |x|^r) volume a b := by
   apply intervalIntegrable_of_even (fun x => by rw [abs_neg])
   intro b hb
@@ -1261,11 +1261,11 @@ theorem intervalIntegrable_abs_rpow {r a b : ℝ} (hr : -1 < r) :
   rw [abs_of_pos hx0]
 
 /-- The logarithmic kernel is square integrable on every bounded interval. -/
-theorem intervalIntegrable_log_sq (a b : ℝ) :
+theorem zz2v (a b : ℝ) :
     IntervalIntegrable (fun x : ℝ => (Real.log x)^2) volume a b := by
-  have hb := ((intervalIntegrable_abs_rpow (a := a) (b := b)
+  have hb := ((zz2b (a := a) (b := b)
     (r := 1/2) (by norm_num)).add
-    (intervalIntegrable_abs_rpow (a := a) (b := b) (r := -1/2) (by norm_num))).const_mul 16
+    (zz2b (a := a) (b := b) (r := -1/2) (by norm_num))).const_mul 16
   apply hb.mono_fun' ((Real.measurable_log.pow_const 2).aestronglyMeasurable)
   apply ae_of_all
   intro x
@@ -1275,15 +1275,15 @@ theorem intervalIntegrable_log_sq (a b : ℝ) :
 theorem integrableOn_log_sq (a b : ℝ) :
     IntegrableOn (fun x : ℝ => (Real.log x)^2) (Icc a b) := by
   by_cases hab : a ≤ b
-  · exact (intervalIntegrable_iff_integrableOn_Icc_of_le hab).mp (intervalIntegrable_log_sq a b)
+  · exact (intervalIntegrable_iff_integrableOn_Icc_of_le hab).mp (zz2v a b)
   · simp [Icc_eq_empty_of_lt (lt_of_not_ge hab)]
 
-theorem integrableOn_log_sub_sq (a b c : ℝ) :
+theorem zz3x (a b c : ℝ) :
     IntegrableOn (fun x : ℝ => (Real.log (x-c))^2) (Icc a b) := by
   by_cases hab : a ≤ b
   · apply (intervalIntegrable_iff_integrableOn_Icc_of_le hab).mp
     simpa only [sub_add_cancel] using
-      (intervalIntegrable_log_sq (a-c) (b-c)).comp_sub_right c
+      (zz2v (a-c) (b-c)).comp_sub_right c
   · simp [Icc_eq_empty_of_lt (lt_of_not_ge hab)]
 
 /-- Translating the singularity within `[-1,1]` leaves a common square-integral
@@ -1322,7 +1322,7 @@ variable {n : ℕ} (X : TaoAdditive1132.Nodes n)
 def empiricalLogPotential (x : ℝ) : ℝ :=
   -(∑ i, Real.log (x-X.point i)) / n
 
-theorem empiricalLogPotential_eq_realLogPotential {x : ℝ}
+theorem zz0l {x : ℝ}
     (hx : ∀ i, x ≠ X.point i) : X.empiricalLogPotential x = X.realLogPotential x := by
   unfold empiricalLogPotential realLogPotential
   rw [Real.log_abs]
@@ -1336,7 +1336,7 @@ theorem measurable_empiricalLogPotential : Measurable X.empiricalLogPotential :=
   exact ((Finset.measurable_sum _ fun i _ =>
     Real.measurable_log.comp (measurable_id.sub measurable_const)).neg).div_const _
 
-theorem empiricalLogPotential_sq_le (hn : 0 < n) (x : ℝ) :
+theorem zz2c (hn : 0 < n) (x : ℝ) :
     (X.empiricalLogPotential x)^2 ≤ (∑ i, (Real.log (x-X.point i))^2) / n := by
   have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
   have hcs := sum_mul_sq_le_sq_mul_sq univ
@@ -1348,7 +1348,7 @@ theorem empiricalLogPotential_sq_le (hn : 0 < n) (x : ℝ) :
   apply (div_le_div_iff₀ (sq_pos_of_pos hnR) hnR).mpr
   nlinarith
 
-theorem integrableOn_empiricalLogPotential (a b : ℝ) :
+theorem zz01 (a b : ℝ) :
     IntegrableOn X.empiricalLogPotential (Set.Icc a b) := by
   by_cases hab : a ≤ b
   · have hi (i : Fin n) : IntegrableOn (fun x => Real.log (x-X.point i)) (Set.Icc a b) := by
@@ -1358,27 +1358,27 @@ theorem integrableOn_empiricalLogPotential (a b : ℝ) :
     exact ((integrable_finsetSum _ fun i _ => hi i).neg).div_const _
   · simp [Set.Icc_eq_empty_of_lt (lt_of_not_ge hab)]
 
-theorem integrableOn_empiricalLogPotential_sq (hn : 0 < n) (a b : ℝ) :
+theorem zz06 (hn : 0 < n) (a b : ℝ) :
     IntegrableOn (fun x => (X.empiricalLogPotential x)^2) (Set.Icc a b) := by
   have hi : IntegrableOn (fun x => (∑ i, (Real.log (x-X.point i))^2) / n) (Set.Icc a b) :=
-    (integrable_finsetSum _ (fun i _ => integrableOn_log_sub_sq a b (X.point i))).div_const _
+    (integrable_finsetSum _ (fun i _ => zz3x a b (X.point i))).div_const _
   apply hi.mono' ((X.measurable_empiricalLogPotential.pow_const 2).aestronglyMeasurable)
   apply ae_of_all
   intro x
   simpa only [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg (X.empiricalLogPotential x))] using
-    X.empiricalLogPotential_sq_le hn x
+    X.zz2c hn x
 
 /-- The square-integral bound is independent of the row size and of the node
 positions in `[-1,1]`. -/
-theorem integral_empiricalLogPotential_sq_le (hn : 0 < n) :
+theorem zz11 (hn : 0 < n) :
     (∫ x in Set.Icc (-2 : ℝ) 2, (X.empiricalLogPotential x)^2) ≤
       ∫ x in Set.Icc (-3 : ℝ) 3, (Real.log x)^2 := by
   have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
-  have hi (i : Fin n) := integrableOn_log_sub_sq (-2) 2 (X.point i)
+  have hi (i : Fin n) := zz3x (-2) 2 (X.point i)
   calc
     _ ≤ ∫ x in Set.Icc (-2 : ℝ) 2, (∑ i, (Real.log (x-X.point i))^2) / n :=
-      integral_mono (X.integrableOn_empiricalLogPotential_sq hn _ _)
-        ((integrable_finsetSum _ (fun i _ => hi i)).div_const _) (X.empiricalLogPotential_sq_le hn)
+      integral_mono (X.zz06 hn _ _)
+        ((integrable_finsetSum _ (fun i _ => hi i)).div_const _) (X.zz2c hn)
     _ = (∑ i, ∫ x in Set.Icc (-2 : ℝ) 2, (Real.log (x-X.point i))^2) / n := by
       rw [integral_div, integral_finsetSum _ (fun i _ => hi i)]
     _ ≤ (∑ _i : Fin n, ∫ x in Set.Icc (-3 : ℝ) 3, (Real.log x)^2) / n := by
@@ -1407,39 +1407,39 @@ variable {n : ℕ} (X : TaoAdditive1132.Nodes n)
 def complexLogPotential (x h : ℝ) : ℝ :=
   -(∑ i, Real.log ‖((x-X.point i : ℝ) : ℂ)+h*I‖) / n
 
-theorem integrable_poisson_empiricalLogPotential {h : ℝ} (hh : 0 < h) (x : ℝ) :
+theorem zz04 {h : ℝ} (hh : 0 < h) (x : ℝ) :
     Integrable (fun y => poissonKernel h (y-x) * X.empiricalLogPotential y) := by
   have hi := ((integrable_finsetSum Finset.univ
-    (fun i _ => integrable_poisson_log hh x (X.point i))).neg).div_const (n : ℝ)
+    (fun i _ => zz4b hh x (X.point i))).neg).div_const (n : ℝ)
   convert hi using 1
   funext y
   simp only [empiricalLogPotential, ← mul_div_assoc, mul_neg, Finset.mul_sum, Pi.neg_apply]
 
-theorem poisson_empiricalLogPotential {h : ℝ} (hh : 0 < h) (x : ℝ) :
+theorem zz1v {h : ℝ} (hh : 0 < h) (x : ℝ) :
     (∫ y, poissonKernel h (y-x) * X.empiricalLogPotential y) =
       X.complexLogPotential x h := by
   simp_rw [empiricalLogPotential, ← mul_div_assoc, mul_neg, Finset.mul_sum]
   rw [integral_div, integral_neg, integral_finsetSum _
-    (fun i _ => integrable_poisson_log hh x (X.point i))]
+    (fun i _ => zz4b hh x (X.point i))]
   simp only [integral_poisson_log hh, complexLogPotential]
 
-theorem integrable_poisson_potential_sub {h : ℝ} (hh : 0 < h) (x α : ℝ) :
+theorem zz0b {h : ℝ} (hh : 0 < h) (x α : ℝ) :
     Integrable (fun y => poissonKernel h (y-x) * (X.empiricalLogPotential y-α)) := by
-  simpa only [mul_sub, Pi.sub_apply] using! (X.integrable_poisson_empiricalLogPotential hh x).sub
-    (((integrable_poissonKernel hh.le).comp_sub_right x).mul_const α)
+  simpa only [mul_sub, Pi.sub_apply] using! (X.zz04 hh x).sub
+    (((zz08 hh.le).comp_sub_right x).mul_const α)
 
 /-- Centering the Poisson formula at any real normalization constant. -/
 theorem poisson_potential_sub {h : ℝ} (hh : 0 < h) (x α : ℝ) :
     X.complexLogPotential x h = α +
       ∫ y, poissonKernel h (y-x) * (X.empiricalLogPotential y-α) := by
   simp_rw [mul_sub]
-  rw [integral_sub (X.integrable_poisson_empiricalLogPotential hh x)
-    (((integrable_poissonKernel hh.le).comp_sub_right x).mul_const α),
-    X.poisson_empiricalLogPotential hh, integral_mul_const,
-    integral_sub_right_eq_self, integral_poissonKernel hh]
+  rw [integral_sub (X.zz04 hh x)
+    (((zz08 hh.le).comp_sub_right x).mul_const α),
+    X.zz1v hh, integral_mul_const,
+    integral_sub_right_eq_self, zz0d hh]
   ring
 
-theorem complexLogPotential_eq_polynomial {h : ℝ} (hh : 0 < h) (x : ℝ) :
+theorem zz3q {h : ℝ} (hh : 0 < h) (x : ℝ) :
     X.complexLogPotential x h =
       -Real.log ‖X.nodePolynomial.eval₂ (algebraMap ℝ ℂ) ((x : ℂ)+h*I)‖ / n := by
   have hnz (i : Fin n) : ((x-X.point i : ℝ) : ℂ)+h*I ≠ 0 := by
@@ -1477,28 +1477,28 @@ namespace TaoAdditive1132
 def averagedPoissonKernel (h t : ℝ) : ℝ :=
   (∫ s in Icc h (2*h), poissonKernel s t)/h
 
-theorem integrable_averagedPoisson_product {h : ℝ} (hh : 0 < h) :
+theorem zz09 {h : ℝ} (hh : 0 < h) :
     Integrable (fun p : ℝ × ℝ => poissonKernel p.1 p.2)
       ((volume.restrict (Icc h (2*h))).prod volume) := by
   apply (integrable_prod_iff measurable_poissonKernel.aestronglyMeasurable).mpr
   constructor
   · filter_upwards [ae_restrict_mem measurableSet_Icc] with s hs
-    exact integrable_poissonKernel (hh.trans_le hs.1).le
+    exact zz08 (hh.trans_le hs.1).le
   · apply (integrable_const (1 : ℝ)).congr
     filter_upwards [ae_restrict_mem measurableSet_Icc] with s hs
-    simp only [Real.norm_eq_abs, abs_of_pos (poissonKernel_pos (hh.trans_le hs.1) _),
-      integral_poissonKernel (hh.trans_le hs.1)]
+    simp only [Real.norm_eq_abs, abs_of_pos (zz0a (hh.trans_le hs.1) _),
+      zz0d (hh.trans_le hs.1)]
 
-theorem integrable_averagedPoissonKernel {h : ℝ} (hh : 0 < h) :
+theorem zz0k {h : ℝ} (hh : 0 < h) :
     Integrable (averagedPoissonKernel h) :=
-  (integrable_averagedPoisson_product hh).integral_prod_right.div_const h
+  (zz09 hh).integral_prod_right.div_const h
 
 theorem averagedPoissonKernel_nonneg {h : ℝ} (hh : 0 < h) (t : ℝ) :
     0 ≤ averagedPoissonKernel h t := by
   apply div_nonneg _ hh.le
   apply integral_nonneg_of_ae
   filter_upwards [ae_restrict_mem measurableSet_Icc] with s hs
-  exact (poissonKernel_pos (hh.trans_le hs.1) _).le
+  exact (zz0a (hh.trans_le hs.1) _).le
 
 theorem averagedPoissonKernel_neg (h t : ℝ) :
     averagedPoissonKernel h (-t) = averagedPoissonKernel h t := by
@@ -1507,13 +1507,13 @@ theorem averagedPoissonKernel_neg (h t : ℝ) :
 theorem integral_averagedPoissonKernel {h : ℝ} (hh : 0 < h) :
     (∫ t, averagedPoissonKernel h t) = 1 := by
   unfold averagedPoissonKernel
-  rw [integral_div, ← integral_integral_swap (integrable_averagedPoisson_product hh)]
+  rw [integral_div, ← integral_integral_swap (zz09 hh)]
   have he : (∫ s in Icc h (2*h), ∫ t, poissonKernel s t) = h := by
     calc
       _ = ∫ _s in Icc h (2*h), (1 : ℝ) := by
         apply integral_congr_ae
         filter_upwards [ae_restrict_mem measurableSet_Icc] with s hs
-        exact integral_poissonKernel (hh.trans_le hs.1)
+        exact zz0d (hh.trans_le hs.1)
       _ = h := by simp [Measure.real, Real.volume_Icc, show 2*h-h = h by ring, hh.le]
   rw [he, div_self hh.ne']
 
@@ -1521,7 +1521,7 @@ theorem averagedPoissonKernel_operator {h : ℝ} (hh : 0 < h)
     {f : ℝ → ℝ} (hf : Measurable f) {M : ℝ} (hM : ∀ t, |f t| ≤ M) :
     (∫ t, averagedPoissonKernel h t*f t) =
       (∫ s in Icc h (2*h), ∫ t, poissonKernel s t*f t)/h := by
-  have hbase := integrable_averagedPoisson_product hh
+  have hbase := zz09 hh
   have hi : Integrable (fun p : ℝ × ℝ => poissonKernel p.1 p.2*f p.2)
       ((volume.restrict (Icc h (2*h))).prod volume) :=
     hbase.mul_bdd (hf.comp measurable_snd).aestronglyMeasurable (ae_of_all _ (fun p => hM p.2))
@@ -1532,7 +1532,7 @@ theorem averagedPoissonKernel_operator {h : ℝ} (hh : 0 < h)
   simp_rw [he]
   rw [integral_div, ← integral_integral_swap hi]
 
-theorem averagedPoissonKernel_setIntegral {h : ℝ} (hh : 0 < h)
+theorem zz3u {h : ℝ} (hh : 0 < h)
     {E : Set ℝ} (hE : MeasurableSet E) :
     (∫ t in E, averagedPoissonKernel h t) =
       (∫ s in Icc h (2*h), ∫ t in E, poissonKernel s t)/h := by
@@ -1546,8 +1546,8 @@ theorem averagedPoissonKernel_setIntegral {h : ℝ} (hh : 0 < h)
 
 theorem averagedPoissonKernel_tail {h δ : ℝ} (hh : 0 < h) (hδ : 0 < δ) :
     (∫ t in (Icc (-δ) δ)ᶜ, averagedPoissonKernel h t) ≤ 4*h/(Real.pi*δ) := by
-  rw [averagedPoissonKernel_setIntegral hh measurableSet_Icc.compl]
-  have hi := (integrable_averagedPoisson_product hh).mono_measure
+  rw [zz3u hh measurableSet_Icc.compl]
+  have hi := (zz09 hh).mono_measure
     (μ := (volume.restrict (Icc h (2*h))).prod (volume.restrict (Icc (-δ) δ)ᶜ))
     (Measure.prod_mono le_rfl Measure.restrict_le_self)
   have hmono : (∫ s in Icc h (2*h), ∫ t in (Icc (-δ) δ)ᶜ, poissonKernel s t) ≤
@@ -1609,14 +1609,14 @@ open MeasureTheory Set Finset Real Complex
 open scoped BigOperators
 namespace TaoAdditive1132
 
-theorem averagedPoisson_convolution_bound {h δ M L : ℝ} (hh : 0 < h) (hδ : 0 < δ)
+theorem zz3t {h δ M L : ℝ} (hh : 0 < h) (hδ : 0 < δ)
     {f : ℝ → ℝ} (hf : Measurable f) (hM : ∀ t, |f t| ≤ M) (hL : 0 ≤ L)
     (hlip : ∀ s t, |f s-f t| ≤ L*|s-t|) (x : ℝ) :
     |(∫ y, averagedPoissonKernel h (y-x)*f y)-f x| ≤ L*δ+8*M*h/(Real.pi*δ) := by
   have hM0 := (abs_nonneg (f 0)).trans (hM 0)
   have hft : Measurable (fun t => f (x-t)) := hf.comp (measurable_const.sub measurable_id)
-  have hb := probability_kernel_lipschitz_bound (averagedPoissonKernel_nonneg hh)
-    (integrable_averagedPoissonKernel hh) (integral_averagedPoissonKernel hh)
+  have hb := zz3d (averagedPoissonKernel_nonneg hh)
+    (zz0k hh) (integral_averagedPoissonKernel hh)
     hft (fun t => hM (x-t)) hL hδ
     (fun t => by simpa only [sub_zero, sub_sub_cancel_left, abs_neg] using hlip (x-t) x)
   simp only [sub_zero] at hb
@@ -1635,7 +1635,7 @@ theorem averagedPoisson_convolution_bound {h δ M L : ℝ} (hh : 0 < h) (hδ : 0
 namespace Nodes
 variable {n : ℕ} (X : Nodes n)
 
-theorem averaged_node_kernel_identity {h : ℝ} (hh : 0 < h) (x : ℝ) :
+theorem zz1x {h : ℝ} (hh : 0 < h) (x : ℝ) :
     (∑ i, averagedPoissonKernel h (x-X.point i))/(n : ℝ) =
       (X.complexLogPotential x h-X.complexLogPotential x (2*h))/(Real.pi*h) := by
   simp_rw [averagedPoissonKernel_log hh]
@@ -1643,17 +1643,17 @@ theorem averaged_node_kernel_identity {h : ℝ} (hh : 0 < h) (x : ℝ) :
   rw [← Finset.sum_div, Finset.sum_sub_distrib]
   ring
 
-theorem integrable_averaged_node_kernel_mul {h : ℝ} (hh : 0 < h)
+theorem zz2y {h : ℝ} (hh : 0 < h)
     {f : ℝ → ℝ} (hf : Measurable f) {M : ℝ} (hM : ∀ y, |f y| ≤ M) :
     Integrable (fun y =>
       ((X.complexLogPotential y h-X.complexLogPotential y (2*h))/(Real.pi*h))*f y) := by
   have hi (i : Fin n) : Integrable (fun y => averagedPoissonKernel h (y-X.point i)*f y) :=
-    ((integrable_averagedPoissonKernel hh).comp_sub_right (X.point i)).mul_bdd
+    ((zz0k hh).comp_sub_right (X.point i)).mul_bdd
       hf.aestronglyMeasurable (ae_of_all _ hM)
   have hs := (integrable_finsetSum Finset.univ (fun i _ => hi i)).div_const (n : ℝ)
   convert! hs using 1
   ext y
-  rw [← X.averaged_node_kernel_identity hh]
+  rw [← X.zz1x hh]
   rw [div_mul_eq_mul_div, Finset.sum_mul]
 
 theorem averaged_node_quadrature_bound (hn : 0 < n) {h δ M L : ℝ}
@@ -1663,11 +1663,11 @@ theorem averaged_node_quadrature_bound (hn : 0 < n) {h δ M L : ℝ}
       ∫ y, ((X.complexLogPotential y h-X.complexLogPotential y (2*h))/(Real.pi*h))*f y| ≤
       L*δ+8*M*h/(Real.pi*δ) := by
   have hi (i : Fin n) : Integrable (fun y => averagedPoissonKernel h (y-X.point i)*f y) :=
-    ((integrable_averagedPoissonKernel hh).comp_sub_right (X.point i)).mul_bdd
+    ((zz0k hh).comp_sub_right (X.point i)).mul_bdd
       hf.aestronglyMeasurable (ae_of_all _ hM)
   have he : (∫ y, ((X.complexLogPotential y h-X.complexLogPotential y (2*h))/(Real.pi*h))*f y) =
       (∑ i, ∫ y, averagedPoissonKernel h (y-X.point i)*f y)/(n : ℝ) := by
-    simp_rw [← X.averaged_node_kernel_identity hh, div_mul_eq_mul_div, Finset.sum_mul]
+    simp_rw [← X.zz1x hh, div_mul_eq_mul_div, Finset.sum_mul]
     rw [integral_div, integral_finsetSum _ (fun i _ => hi i)]
   rw [he, ← sub_div, ← Finset.sum_sub_distrib, abs_div,
     abs_of_pos (by exact_mod_cast hn : 0 < (n : ℝ))]
@@ -1679,7 +1679,7 @@ theorem averaged_node_quadrature_bound (hn : 0 < n) {h δ M L : ℝ}
       apply Finset.sum_le_sum
       intro i _
       rw [abs_sub_comm]
-      exact averagedPoisson_convolution_bound hh hδ hf hM hL hlip (X.point i)
+      exact zz3t hh hδ hf hM hL hlip (X.point i)
     _ = _ := by simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
 
 end Nodes
@@ -1701,11 +1701,11 @@ namespace TaoAdditive1132
 /-- A uniform comparison coefficient against the Cauchy kernel at the origin. -/
 def exteriorKernelBound (d : ℝ) : ℝ := Real.pi*(2+3/d^2)
 
-theorem exteriorKernelBound_pos {d : ℝ} (hd : 0 < d) : 0 < exteriorKernelBound d := by
+theorem zz05 {d : ℝ} (hd : 0 < d) : 0 < exteriorKernelBound d := by
   unfold exteriorKernelBound
   positivity
 
-theorem distance_compl_interval {a b d x y : ℝ} (hx : x ∈ Icc (a+d) (b-d))
+theorem zz14 {a b d x y : ℝ} (hx : x ∈ Icc (a+d) (b-d))
     (hy : y ∉ Icc a b) : d ≤ |y-x| := by
   rcases not_and_or.mp hy with hya | hyb
   · have hya' : y < a := lt_of_not_ge hya
@@ -1715,7 +1715,7 @@ theorem distance_compl_interval {a b d x y : ℝ} (hx : x ∈ Icc (a+d) (b-d))
     have ht := le_abs_self (y-x)
     linarith [hx.2]
 
-theorem exteriorKernel_le_cauchy {d x y : ℝ} (hd : 0 < d)
+theorem zz0t {d x y : ℝ} (hd : 0 < d)
     (hx : |x| ≤ 1) (hsep : d ≤ |y-x|) (h : ℝ) :
     1/((y-x)^2+h^2) ≤ exteriorKernelBound d * poissonKernel 1 y := by
   have hd2 : 0 < d^2 := sq_pos_of_pos hd
@@ -1731,7 +1731,7 @@ theorem exteriorKernel_le_cauchy {d x y : ℝ} (hd : 0 < d)
   field_simp
   nlinarith [Real.pi_pos, mul_nonneg Real.pi_pos.le (sub_nonneg.mpr hp)]
 
-theorem exteriorKernel_height_difference {d t h : ℝ} (hd : 0 < d)
+theorem zz44 {d t h : ℝ} (hd : 0 < d)
     (ht : d ≤ |t|) :
     |1/(t^2+h^2)-1/t^2| ≤ (h^2/d^2)*(1/t^2) := by
   have ht2 : 0 < t^2 := by nlinarith [sq_abs t]
@@ -1750,7 +1750,7 @@ theorem exteriorKernel_height_difference {d t h : ℝ} (hd : 0 < d)
   apply mul_le_mul_of_nonneg_right _ (by positivity)
   exact div_le_div_of_nonneg_left (sq_nonneg h) hd2 hdle
 
-theorem exteriorKernel_horizontal_difference {d s t : ℝ} (hd : 0 < d)
+theorem zz2q {d s t : ℝ} (hd : 0 < d)
     (hs : d ≤ |s|) (ht : d ≤ |t|) :
     |1/s^2-1/t^2| ≤ (|s-t|/d)*(1/s^2+1/t^2) := by
   have hs0 : s ≠ 0 := by intro he; simp [he] at hs; linarith
@@ -1793,7 +1793,7 @@ open scoped BigOperators ENNReal Topology
 namespace TaoAdditive1132
 
 /-- Cauchy--Schwarz against the constant function, written without square roots. -/
-theorem integral_sq_le_mass_mul_integral_sq {α : Type*} [MeasurableSpace α]
+theorem zz16 {α : Type*} [MeasurableSpace α]
     (μ : Measure α) [IsFiniteMeasure μ] {f : α → ℝ}
     (hf : Integrable f μ) (hf2 : Integrable (fun x => (f x)^2) μ) :
     (∫ x, f x ∂μ)^2 ≤ μ.real univ * ∫ x, (f x)^2 ∂μ := by
@@ -1833,14 +1833,14 @@ theorem eventCount_sq {α ι : Type*} (s : Finset ι) (A : ι → Set α) (x : �
   intro j hj
   by_cases hx : x ∈ A i <;> by_cases hy : x ∈ A j <;> simp [hx, hy]
 
-theorem integrable_eventCount {α ι : Type*} [MeasurableSpace α]
+theorem zz1b {α ι : Type*} [MeasurableSpace α]
     (μ : Measure α) [IsFiniteMeasure μ] (s : Finset ι) (A : ι → Set α)
     (hA : ∀ i ∈ s, MeasurableSet (A i)) : Integrable (eventCount s A) μ := by
   apply integrable_finsetSum
   intro i hi
   exact (integrable_const _).indicator (hA i hi)
 
-theorem integral_eventCount {α ι : Type*} [MeasurableSpace α]
+theorem zz35 {α ι : Type*} [MeasurableSpace α]
     (μ : Measure α) [IsFiniteMeasure μ] (s : Finset ι) (A : ι → Set α)
     (hA : ∀ i ∈ s, MeasurableSet (A i)) :
     (∫ x, eventCount s A x ∂μ) = ∑ i ∈ s, μ.real (A i) := by
@@ -1857,7 +1857,7 @@ theorem integrable_eventCount_sq {α ι : Type*} [MeasurableSpace α]
   simp_rw [eventCount_sq]
   apply integrable_finsetSum
   intro i hi
-  exact integrable_eventCount μ s (fun j => A i ∩ A j)
+  exact zz1b μ s (fun j => A i ∩ A j)
     (fun j hj => (hA i hi).inter (hA j hj))
 
 theorem integral_eventCount_sq {α ι : Type*} [MeasurableSpace α]
@@ -1866,11 +1866,11 @@ theorem integral_eventCount_sq {α ι : Type*} [MeasurableSpace α]
     (∫ x, (eventCount s A x)^2 ∂μ) = ∑ i ∈ s, ∑ j ∈ s, μ.real (A i ∩ A j) := by
   simp_rw [eventCount_sq]
   change (∫ x, ∑ i ∈ s, eventCount s (fun j => A i ∩ A j) x ∂μ) = _
-  rw [integral_finsetSum s (fun i hi => integrable_eventCount μ s
+  rw [integral_finsetSum s (fun i hi => zz1b μ s
     (fun j => A i ∩ A j) (fun j hj => (hA i hi).inter (hA j hj)))]
   apply sum_congr rfl
   intro i hi
-  exact integral_eventCount μ s (fun j => A i ∩ A j)
+  exact zz35 μ s (fun j => A i ∩ A j)
     (fun j hj => (hA i hi).inter (hA j hj))
 
 /-- A finite family of events occupies at least the mass forced by its first
@@ -1886,17 +1886,17 @@ theorem finite_union_second_moment {α ι : Type*} [MeasurableSpace α]
     intro i hi
     have hxi : x ∉ A i := fun hh => hx (mem_iUnion.mpr ⟨i, mem_iUnion.mpr ⟨hi, hh⟩⟩)
     simp [hxi]
-  have h := integral_sq_le_mass_mul_integral_sq (μ.restrict U)
-    (integrable_eventCount μ s A hA).integrableOn
+  have h := zz16 (μ.restrict U)
+    (zz1b μ s A hA).integrableOn
     (integrable_eventCount_sq μ s A hA).integrableOn
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero hzero,
     setIntegral_eq_integral_of_forall_compl_eq_zero (fun x hx => by rw [hzero x hx]; norm_num),
-    integral_eventCount μ s A hA, integral_eventCount_sq μ s A hA] at h
+    zz35 μ s A hA, integral_eventCount_sq μ s A hA] at h
   simpa only [Measure.real, Measure.restrict_apply_univ] using h
 
 /-- A uniform second-moment bound on finite subfamilies of every tail gives
 a positive-measure set of points belonging to infinitely many events. -/
-theorem measure_frequently_pos_of_second_moment
+theorem zz26
     {α : Type*} [MeasurableSpace α] (μ : Measure α) [IsFiniteMeasure μ]
     (A : ℕ → Set α) (hA : ∀ n, MeasurableSet (A n)) {C : ℝ} (hC : 0 < C)
     (htail : ∀ N : ℕ, ∃ s : Finset ℕ, (∀ n ∈ s, N ≤ n) ∧
@@ -1952,7 +1952,7 @@ namespace TaoAdditive1132
 with poles in the interpolation interval. -/
 def logSquareBound : ℝ := ∫ x in Set.Icc (-3 : ℝ) 3, (Real.log x)^2
 
-theorem logSquareBound_nonneg : 0 ≤ logSquareBound :=
+theorem zz0c : 0 ≤ logSquareBound :=
   integral_nonneg (fun _x => sq_nonneg _)
 
 namespace Nodes
@@ -1992,11 +1992,11 @@ theorem potentialNormalization_lower (hn : 0 < n) :
   apply (le_div_iff₀ (by exact_mod_cast hn : 0 < (n : ℝ))).mpr
   nlinarith
 
-theorem integral_abs_empiricalLogPotential_le (hn : 0 < n) :
+theorem zz0u (hn : 0 < n) :
     (∫ x in Set.Icc (-2 : ℝ) 2, |X.empiricalLogPotential x|) ≤
       (4+logSquareBound)/2 := by
-  have hf := X.integrableOn_empiricalLogPotential (-2) 2
-  have hf2 := X.integrableOn_empiricalLogPotential_sq hn (-2) 2
+  have hf := X.zz01 (-2) 2
+  have hf2 := X.zz06 hn (-2) 2
   have hi : (∫ x in Set.Icc (-2 : ℝ) 2, 2*|X.empiricalLogPotential x|) ≤
       ∫ x in Set.Icc (-2 : ℝ) 2, 1+(X.empiricalLogPotential x)^2 := by
     apply integral_mono (hf.abs.const_mul 2) ((integrable_const 1).add hf2)
@@ -2005,27 +2005,27 @@ theorem integral_abs_empiricalLogPotential_le (hn : 0 < n) :
     nlinarith [sq_nonneg (|X.empiricalLogPotential x|-1), sq_abs (X.empiricalLogPotential x)]
   rw [integral_const_mul, integral_add (integrable_const 1) hf2, integral_const] at hi
   norm_num [Measure.real, Real.volume_Icc] at hi
-  have hsq := X.integral_empiricalLogPotential_sq_le hn
+  have hsq := X.zz11 hn
   change _ ≤ logSquareBound at hsq
   linarith
 
-theorem integral_abs_potential_small_set (hn : 0 < n) {s : Set ℝ}
+theorem zz42 (hn : 0 < n) {s : Set ℝ}
     (hs : s ⊆ Set.Icc (-2) 2) :
     (∫ x in s, |X.empiricalLogPotential x|) ≤
       Real.sqrt (volume.real s * logSquareBound) := by
   have hsfin : volume s ≠ ⊤ := ne_top_of_le_ne_top (by simp) (measure_mono hs)
   have : IsFiniteMeasure (volume.restrict s) := isFiniteMeasure_restrict.mpr hsfin
-  have hi := (X.integrableOn_empiricalLogPotential (-2) 2).mono_set hs
-  have hi2 := (X.integrableOn_empiricalLogPotential_sq hn (-2) 2).mono_set hs
-  have hcs := integral_sq_le_mass_mul_integral_sq (volume.restrict s) hi.abs
+  have hi := (X.zz01 (-2) 2).mono_set hs
+  have hi2 := (X.zz06 hn (-2) 2).mono_set hs
+  have hcs := zz16 (volume.restrict s) hi.abs
     (by simpa only [sq_abs] using! hi2)
   simp only [Measure.real, Measure.restrict_apply_univ, sq_abs] at hcs
   have hb : (∫ x in s, (X.empiricalLogPotential x)^2) ≤ logSquareBound := by
-    apply le_trans _ (X.integral_empiricalLogPotential_sq_le hn)
-    exact setIntegral_mono_set (X.integrableOn_empiricalLogPotential_sq hn _ _)
+    apply le_trans _ (X.zz11 hn)
+    exact setIntegral_mono_set (X.zz06 hn _ _)
       (ae_of_all _ (fun x => sq_nonneg _)) (ae_of_all _ hs)
   apply (Real.le_sqrt (integral_nonneg (fun x => abs_nonneg _))
-    (mul_nonneg ENNReal.toReal_nonneg logSquareBound_nonneg)).mpr
+    (mul_nonneg ENNReal.toReal_nonneg zz0c)).mpr
   exact hcs.trans (mul_le_mul_of_nonneg_left hb ENNReal.toReal_nonneg)
 
 /-- An intervalwise Lebesgue bound controls the potential normalization with
@@ -2040,7 +2040,7 @@ theorem potentialNormalization_upper (hn : 0 < n) {a b Λ : ℝ}
     intro x hx
     have hx' := hI hx
     constructor <;> linarith [hx'.1, hx'.2]
-  have hi := X.integrableOn_empiricalLogPotential a b
+  have hi := X.zz01 a b
   have hlow : ∀ᵐ x ∂volume.restrict (Set.Icc a b),
       X.potentialNormalization - Real.log (2*Λ)/n ≤ X.empiricalLogPotential x := by
     have havoid : ∀ᵐ x : ℝ, x ∉ Set.range X.point := by
@@ -2052,9 +2052,9 @@ theorem potentialNormalization_upper (hn : 0 < n) {a b Λ : ℝ}
     have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
     let δ := Finset.univ.inf' Finset.univ_nonempty (fun i => |x-X.point i|)
     have hδ : 0 < δ := (Finset.lt_inf'_iff _).mpr (fun i _ => hdist i)
-    have hbound := (X.local_potential_bounds hn (hI hxI) hδ
+    have hbound := (X.zz4a hn (hI hxI) hδ
       (fun i => Finset.inf'_le _ (Finset.mem_univ i)) (hΛ x hxI)).1
-    rw [X.empiricalLogPotential_eq_realLogPotential (fun i he => hx ⟨i, he.symm⟩)]
+    rw [X.zz0l (fun i he => hx ⟨i, he.symm⟩)]
     exact hbound
   have hle := integral_mono_ae (integrable_const
     (X.potentialNormalization-Real.log (2*Λ)/n)) hi hlow
@@ -2069,9 +2069,9 @@ theorem potentialNormalization_upper (hn : 0 < n) {a b Λ : ℝ}
       _ ≤ ∫ x in Set.Icc a b, |X.empiricalLogPotential x| :=
         integral_mono hi hi.abs (fun x => le_abs_self _)
       _ ≤ ∫ x in Set.Icc (-2 : ℝ) 2, |X.empiricalLogPotential x| :=
-        setIntegral_mono_set (X.integrableOn_empiricalLogPotential (-2) 2).abs
+        setIntegral_mono_set (X.zz01 (-2) 2).abs
           (ae_of_all _ (fun x => abs_nonneg _)) (ae_of_all _ hI2)
-      _ ≤ _ := X.integral_abs_empiricalLogPotential_le hn
+      _ ≤ _ := X.zz0u hn
   have hfinal : X.potentialNormalization-Real.log (2*Λ)/n ≤
       ((4+logSquareBound)/2)/(b-a) := (le_div_iff₀ (sub_pos.mpr hab)).mpr (by nlinarith)
   rw [div_div] at hfinal
@@ -2094,7 +2094,7 @@ open MeasureTheory Set Filter Finset Real
 open scoped BigOperators
 namespace TaoAdditive1132
 
-theorem poissonKernel_le_inv_height {h : ℝ} (hh : 0 < h) (t : ℝ) :
+theorem zz29 {h : ℝ} (hh : 0 < h) (t : ℝ) :
     poissonKernel h t ≤ 1/(Real.pi*h) := by
   unfold poissonKernel
   apply (div_le_div_iff₀ (by positivity) (by positivity)).mpr
@@ -2122,7 +2122,7 @@ theorem nodeNeighborhood_subset {δ : ℝ} (hδ : δ ≤ 1) :
   have hx := X.mem_interval i
   constructor <;> linarith [ha.1, ha.2, hx.1, hx.2]
 
-theorem measureReal_nodeNeighborhood_le {δ : ℝ} (hδ : 0 ≤ δ) :
+theorem zz4f {δ : ℝ} (hδ : 0 ≤ δ) :
     volume.real (X.nodeNeighborhood δ) ≤ 2*n*δ := by
   have he (i : Fin n) : volume.real (Set.Ioo (X.point i-δ) (X.point i+δ)) = 2*δ := by
     simp [Measure.real, Real.volume_Ioo, show X.point i+δ-(X.point i-δ) = 2*δ by ring,
@@ -2146,8 +2146,8 @@ theorem abs_potential_sub_le_away (hn : 0 < n) {y δ Λ : ℝ}
     have hd := hdist i
     rw [he, sub_self, abs_zero] at hd
     exact hδ.not_ge hd
-  rw [X.empiricalLogPotential_eq_realLogPotential hneq]
-  have hb := X.local_potential_bounds hn hy hδ hdist hΛ
+  rw [X.zz0l hneq]
+  have hb := X.zz4a hn hy hδ hdist hΛ
   have hm1 := div_le_div_of_nonneg_right
     (le_max_left (Real.log (2*Λ)) (-Real.log δ)) (Nat.cast_nonneg n : (0 : ℝ) ≤ n)
   have hm2 := div_le_div_of_nonneg_right
@@ -2180,43 +2180,43 @@ theorem local_poisson_potential_bound (hn : 0 < n) {a b Λ δ h : ℝ}
   have hBfin : volume B ≠ ⊤ := ne_top_of_le_ne_top (by simp) (measure_mono hBs)
   have : IsFiniteMeasure (volume.restrict B) := isFiniteMeasure_restrict.mpr hBfin
   have hf : IntegrableOn f B :=
-    ((X.integrableOn_empiricalLogPotential (-2) 2).mono_set hBs).abs.add (integrable_const _)
+    ((X.zz01 (-2) 2).mono_set hBs).abs.add (integrable_const _)
   have hfi : Integrable (B.indicator f) := (integrable_indicator_iff hB).mpr hf
-  have hw := (integrable_poissonKernel hh.le).comp_sub_right x
+  have hw := (zz08 hh.le).comp_sub_right x
   have hpoint : ∀ y ∈ Set.Icc a b,
       |poissonKernel h (y-x) * (X.empiricalLogPotential y-X.potentialNormalization)| ≤
         E*poissonKernel h (y-x)+K*B.indicator f y := by
     intro y hy
-    have hw0 := (poissonKernel_pos hh (y-x)).le
+    have hw0 := (zz0a hh (y-x)).le
     rw [abs_mul, abs_of_nonneg hw0]
     by_cases hyB : y ∈ B
     · rw [Set.indicator_of_mem hyB]
       have hab : |X.empiricalLogPotential y-X.potentialNormalization| ≤ f y :=
         abs_sub _ _
       have hf0 : 0 ≤ f y := add_nonneg (abs_nonneg _) (abs_nonneg _)
-      have hb := mul_le_mul (poissonKernel_le_inv_height hh (y-x)) hab
+      have hb := mul_le_mul (zz29 hh (y-x)) hab
         (abs_nonneg _) hK
       exact hb.trans (le_add_of_nonneg_left (mul_nonneg hE hw0))
     · rw [Set.indicator_of_notMem hyB, mul_zero, add_zero]
       simpa only [E, mul_comm] using mul_le_mul_of_nonneg_left
         (X.abs_potential_sub_le_away hn (hI hy) hδ hyB (hΛ y hy)) hw0
-  have hweighted := X.integrable_poisson_potential_sub hh x X.potentialNormalization
+  have hweighted := X.zz0b hh x X.potentialNormalization
   have hbound := setIntegral_mono_on hweighted.abs.integrableOn
     ((hw.const_mul E).add (hfi.const_mul K)).integrableOn measurableSet_Icc hpoint
   have hintw : (∫ y in Set.Icc a b, poissonKernel h (y-x)) ≤ 1 := by
-    apply le_trans (setIntegral_le_integral hw (ae_of_all _ (fun y => (poissonKernel_pos hh _).le)))
-    rw [integral_sub_right_eq_self, integral_poissonKernel hh]
+    apply le_trans (setIntegral_le_integral hw (ae_of_all _ (fun y => (zz0a hh _).le)))
+    rw [integral_sub_right_eq_self, zz0d hh]
   have hintf : (∫ y in Set.Icc a b, B.indicator f y) ≤ ∫ y in B, f y := by
     apply le_trans (setIntegral_le_integral hfi (ae_of_all _
       (fun y => Set.indicator_nonneg (fun y _ => add_nonneg (abs_nonneg _) (abs_nonneg _)) y)))
     rw [integral_indicator hB]
   have hintB : (∫ y in B, f y) ≤
       Real.sqrt (2*n*δ*logSquareBound)+|X.potentialNormalization| *(2*n*δ) := by
-    have hv := X.measureReal_nodeNeighborhood_le hδ.le
-    have hs := (X.integral_abs_potential_small_set hn hBs).trans
-      (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hv logSquareBound_nonneg))
+    have hv := X.zz4f hδ.le
+    have hs := (X.zz42 hn hBs).trans
+      (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_right hv zz0c))
     dsimp [f]
-    rw [integral_add (((X.integrableOn_empiricalLogPotential (-2) 2).mono_set hBs).abs)
+    rw [integral_add (((X.zz01 (-2) 2).mono_set hBs).abs)
       (integrable_const _), integral_const]
     simp only [measureReal_restrict_apply_univ, smul_eq_mul]
     change _ + volume.real B * |X.potentialNormalization| ≤ _
@@ -2252,15 +2252,15 @@ namespace TaoAdditive1132
 
 def weightedLogBound : ℝ := Real.log 2+(4+logSquareBound)/Real.pi
 
-theorem weightedLogBound_nonneg : 0 ≤ weightedLogBound := by
+theorem zz3w : 0 ≤ weightedLogBound := by
   unfold weightedLogBound
   exact add_nonneg (Real.log_nonneg (by norm_num))
-    (div_nonneg (by linarith [logSquareBound_nonneg]) Real.pi_pos.le)
+    (div_nonneg (by linarith [zz0c]) Real.pi_pos.le)
 
 namespace Nodes
 variable {n : ℕ} (X : Nodes n)
 
-theorem empiricalLogPotential_nonpos_outside {y : ℝ} (hy : y ∉ Set.Icc (-2) 2) :
+theorem zz2r {y : ℝ} (hy : y ∉ Set.Icc (-2) 2) :
     X.empiricalLogPotential y ≤ 0 := by
   have hd (i : Fin n) : 1 ≤ |y-X.point i| := by
     have hi := X.mem_interval i
@@ -2282,7 +2282,7 @@ theorem empiricalLogPotential_nonpos_outside {y : ℝ} (hy : y ∉ Set.Icc (-2) 
   rw [← Real.log_abs]
   exact Real.log_nonneg (hd i)
 
-theorem complexLogPotential_zero_one_bounds (hn : 0 < n) :
+theorem zz30 (hn : 0 < n) :
     -Real.log 2 ≤ X.complexLogPotential 0 1 ∧ X.complexLogPotential 0 1 ≤ 0 := by
   have hnorm (i : Fin n) : 1 ≤ ‖((0-X.point i : ℝ) : ℂ)+(1 : ℝ)*I‖ ∧
       ‖((0-X.point i : ℝ) : ℂ)+(1 : ℝ)*I‖ ≤ 2 := by
@@ -2309,29 +2309,29 @@ theorem complexLogPotential_zero_one_bounds (hn : 0 < n) :
 
 theorem integrable_weighted_abs_potential :
     Integrable (fun y => poissonKernel 1 y * |X.empiricalLogPotential y|) := by
-  have hi := (X.integrable_poisson_empiricalLogPotential (by norm_num : (0 : ℝ) < 1) 0).abs
-  simpa only [sub_zero, abs_mul, abs_of_pos (poissonKernel_pos (by norm_num : (0 : ℝ) < 1) _)] using hi
+  have hi := (X.zz04 (by norm_num : (0 : ℝ) < 1) 0).abs
+  simpa only [sub_zero, abs_mul, abs_of_pos (zz0a (by norm_num : (0 : ℝ) < 1) _)] using hi
 
 /-- A bound for the full real-line integral, including the logarithmic tails. -/
-theorem integral_weighted_abs_potential_le (hn : 0 < n) :
+theorem zz3h (hn : 0 < n) :
     (∫ y, poissonKernel 1 y * |X.empiricalLogPotential y|) ≤ weightedLogBound := by
   let J := Set.Icc (-2 : ℝ) 2
   let g := fun y => poissonKernel 1 y * |X.empiricalLogPotential y|
   have hg : Integrable g := X.integrable_weighted_abs_potential
   have hJ : MeasurableSet J := measurableSet_Icc
   have hp : Integrable (fun y => poissonKernel 1 y * X.empiricalLogPotential y) := by
-    simpa only [sub_zero] using X.integrable_poisson_empiricalLogPotential (by norm_num) 0
+    simpa only [sub_zero] using X.zz04 (by norm_num) 0
   have hid (y : ℝ) : g y ≤ -(poissonKernel 1 y * X.empiricalLogPotential y) +
       2*J.indicator g y := by
     by_cases hy : y ∈ J
     · rw [Set.indicator_of_mem hy]
-      have hw : 0 ≤ poissonKernel 1 y := (poissonKernel_pos (by norm_num) _).le
+      have hw : 0 ≤ poissonKernel 1 y := (zz0a (by norm_num) _).le
       have hle := mul_le_mul_of_nonneg_left (le_abs_self (X.empiricalLogPotential y)) hw
       dsimp [g]
       linarith
     · rw [Set.indicator_of_notMem hy]
       dsimp [g]
-      rw [abs_of_nonpos (X.empiricalLogPotential_nonpos_outside hy)]
+      rw [abs_of_nonpos (X.zz2r hy)]
       ring_nf
       exact le_rfl
   have hbound := integral_mono hg (hp.neg.add ((hg.indicator hJ).const_mul 2)) hid
@@ -2339,52 +2339,52 @@ theorem integral_weighted_abs_potential_le (hn : 0 < n) :
   have hpneg : Integrable (fun y => -(poissonKernel 1 y * X.empiricalLogPotential y)) := hp.neg
   rw [integral_add hpneg ((hg.indicator hJ).const_mul 2), integral_neg,
     integral_const_mul, integral_indicator hJ] at hbound
-  have he := X.poisson_empiricalLogPotential (by norm_num : (0 : ℝ) < 1) 0
+  have he := X.zz1v (by norm_num : (0 : ℝ) < 1) 0
   simp only [sub_zero] at he
   rw [he] at hbound
   have hjbound : (∫ y in J, g y) ≤ (4+logSquareBound)/(2*Real.pi) := by
     have hmono : (∫ y in J, g y) ≤ ∫ y in J, (1/Real.pi)*|X.empiricalLogPotential y| := by
       apply integral_mono hg.integrableOn
-        ((X.integrableOn_empiricalLogPotential (-2) 2).abs.const_mul _)
+        ((X.zz01 (-2) 2).abs.const_mul _)
       intro y
-      have hk := poissonKernel_le_inv_height (by norm_num : (0 : ℝ) < 1) y
+      have hk := zz29 (by norm_num : (0 : ℝ) < 1) y
       simp only [mul_one] at hk
       exact mul_le_mul_of_nonneg_right hk (abs_nonneg _)
     rw [integral_const_mul] at hmono
-    have hb := mul_le_mul_of_nonneg_left (X.integral_abs_empiricalLogPotential_le hn)
+    have hb := mul_le_mul_of_nonneg_left (X.zz0u hn)
       (by positivity : 0 ≤ 1/Real.pi)
     calc
       _ ≤ (1/Real.pi)*((4+logSquareBound)/2) := hmono.trans hb
       _ = _ := by ring
-  have hzero := X.complexLogPotential_zero_one_bounds hn
+  have hzero := X.zz30 hn
   unfold weightedLogBound
   have heq : 2*((4+logSquareBound)/(2*Real.pi)) = (4+logSquareBound)/Real.pi := by ring
   linarith
 
-theorem integrable_weighted_abs_potential_sub (α : ℝ) :
+theorem zz2l (α : ℝ) :
     Integrable (fun y => poissonKernel 1 y * |X.empiricalLogPotential y-α|) := by
-  have hi := (X.integrable_poisson_potential_sub (by norm_num : (0 : ℝ) < 1) 0 α).abs
+  have hi := (X.zz0b (by norm_num : (0 : ℝ) < 1) 0 α).abs
   simpa only [sub_zero, abs_mul,
-    abs_of_pos (poissonKernel_pos (by norm_num : (0 : ℝ) < 1) _)] using hi
+    abs_of_pos (zz0a (by norm_num : (0 : ℝ) < 1) _)] using hi
 
 /-- The same weighted estimate after subtracting any real constant. -/
-theorem integral_weighted_abs_potential_sub_le (hn : 0 < n) (α : ℝ) :
+theorem zz2e (hn : 0 < n) (α : ℝ) :
     (∫ y, poissonKernel 1 y * |X.empiricalLogPotential y-α|) ≤ weightedLogBound+|α| := by
-  have hi := (X.integrable_poisson_potential_sub (by norm_num : (0 : ℝ) < 1) 0 α).abs
+  have hi := (X.zz0b (by norm_num : (0 : ℝ) < 1) 0 α).abs
   simp only [sub_zero, abs_mul,
-    abs_of_pos (poissonKernel_pos (by norm_num : (0 : ℝ) < 1) _)] at hi
+    abs_of_pos (zz0a (by norm_num : (0 : ℝ) < 1) _)] at hi
   have hright := X.integrable_weighted_abs_potential.add
-    ((integrable_poissonKernel (by norm_num : (0 : ℝ) ≤ 1)).mul_const |α|)
+    ((zz08 (by norm_num : (0 : ℝ) ≤ 1)).mul_const |α|)
   have hb := integral_mono hi hright (fun y => by
     change poissonKernel 1 y * |X.empiricalLogPotential y-α| ≤
       poissonKernel 1 y * |X.empiricalLogPotential y| + poissonKernel 1 y * |α|
     rw [← mul_add]
-    exact mul_le_mul_of_nonneg_left (abs_sub _ _) (poissonKernel_pos (by norm_num) _).le)
+    exact mul_le_mul_of_nonneg_left (abs_sub _ _) (zz0a (by norm_num) _).le)
   simp only [Pi.add_apply] at hb
   rw [integral_add X.integrable_weighted_abs_potential
-    ((integrable_poissonKernel (by norm_num : (0 : ℝ) ≤ 1)).mul_const |α|),
-    integral_mul_const, integral_poissonKernel (by norm_num : (0 : ℝ) < 1), one_mul] at hb
-  exact hb.trans (add_le_add_left (X.integral_weighted_abs_potential_le hn) _)
+    ((zz08 (by norm_num : (0 : ℝ) ≤ 1)).mul_const |α|),
+    integral_mul_const, zz0d (by norm_num : (0 : ℝ) < 1), one_mul] at hb
+  exact hb.trans (add_le_add_left (X.zz3h hn) _)
 
 end Nodes
 end TaoAdditive1132
@@ -2408,7 +2408,7 @@ def exteriorDensity (a b α x h : ℝ) : ℝ :=
   -(1/Real.pi^2) * ∫ y in (Icc a b)ᶜ,
     (X.empiricalLogPotential y-α)/((y-x)^2+h^2)
 
-theorem measurable_exteriorDensity (a b α h : ℝ) :
+theorem zz2h (a b α h : ℝ) :
     Measurable (fun x => X.exteriorDensity a b α x h) := by
   have hm : Measurable (fun p : ℝ × ℝ =>
       (X.empiricalLogPotential p.2-α)/((p.2-p.1)^2+h^2)) :=
@@ -2416,35 +2416,35 @@ theorem measurable_exteriorDensity (a b α h : ℝ) :
   exact (hm.stronglyMeasurable.integral_prod_right'
     (ν := volume.restrict (Icc a b)ᶜ)).measurable.const_mul _
 
-theorem exterior_integral_bound (hn : 0 < n) {α C : ℝ} (hC : 0 ≤ C)
+theorem zz1r (hn : 0 < n) {α C : ℝ} (hC : 0 ≤ C)
     {s : Set ℝ} (hs : MeasurableSet s) {g : ℝ → ℝ} (hg : Measurable g)
     (hbound : ∀ y ∈ s, |g y| ≤ C*(poissonKernel 1 y*|X.empiricalLogPotential y-α|)) :
     IntegrableOn g s ∧ |∫ y in s, g y| ≤ C*(weightedLogBound+|α|) := by
-  have hi := (X.integrable_weighted_abs_potential_sub α).const_mul C
+  have hi := (X.zz2l α).const_mul C
   have hgi : IntegrableOn g s := hi.integrableOn.mono' hg.aestronglyMeasurable.restrict
     (by filter_upwards [ae_restrict_mem hs] with y hy; simpa only [Real.norm_eq_abs] using hbound y hy)
   refine ⟨hgi, ?_⟩
   have hb := setIntegral_mono_on hgi.abs hi.integrableOn hs hbound
   have hnng : 0 ≤ᵐ[volume] fun y => C*(poissonKernel 1 y*|X.empiricalLogPotential y-α|) :=
-    ae_of_all _ (fun y => mul_nonneg hC (mul_nonneg (poissonKernel_pos (by norm_num) _).le (abs_nonneg _)))
+    ae_of_all _ (fun y => mul_nonneg hC (mul_nonneg (zz0a (by norm_num) _).le (abs_nonneg _)))
   have hall := setIntegral_le_integral (s := s) hi hnng
   simp only [integral_const_mul] at hb hall
   exact (abs_integral_le_integral_abs.trans hb).trans
-    (hall.trans (mul_le_mul_of_nonneg_left (X.integral_weighted_abs_potential_sub_le hn α) hC))
+    (hall.trans (mul_le_mul_of_nonneg_left (X.zz2e hn α) hC))
 
-theorem exterior_density_integrable_and_bound (hn : 0 < n) {a b d x : ℝ}
+theorem zz02 (hn : 0 < n) {a b d x : ℝ}
     (hd : 0 < d) (hx : x ∈ Icc (a+d) (b-d)) (hx1 : |x| ≤ 1) (α h : ℝ) :
     IntegrableOn (fun y => (X.empiricalLogPotential y-α)/((y-x)^2+h^2)) (Icc a b)ᶜ ∧
       |X.exteriorDensity a b α x h| ≤
         (exteriorKernelBound d/Real.pi^2)*(weightedLogBound+|α|) := by
   have hm : Measurable (fun y => (X.empiricalLogPotential y-α)/((y-x)^2+h^2)) :=
     (X.measurable_empiricalLogPotential.sub_const α).div (by fun_prop)
-  have hp := X.exterior_integral_bound hn (α := α) (exteriorKernelBound_pos hd).le
+  have hp := X.zz1r hn (α := α) (zz05 hd).le
     measurableSet_Icc.compl hm (fun y hy => by
-      have hsep := distance_compl_interval hx hy
+      have hsep := zz14 hx hy
       have hden : 0 < (y-x)^2+h^2 := by nlinarith [sq_abs (y-x), sq_nonneg h]
       rw [abs_div, abs_of_pos hden]
-      have hb := mul_le_mul_of_nonneg_right (exteriorKernel_le_cauchy hd hx1 hsep h)
+      have hb := mul_le_mul_of_nonneg_right (zz0t hd hx1 hsep h)
         (abs_nonneg (X.empiricalLogPotential y-α))
       convert! hb using 1 <;> ring)
   refine ⟨hp.1, ?_⟩
@@ -2459,13 +2459,13 @@ theorem exteriorDensity_height_bound (hn : 0 < n) {a b d x : ℝ}
       ((exteriorKernelBound d/Real.pi^2)*(weightedLogBound+|α|)/d^2)*h^2 := by
   let C := (h^2/d^2)*exteriorKernelBound d
   have hC : 0 ≤ C := mul_nonneg (div_nonneg (sq_nonneg _) (sq_nonneg _))
-    (exteriorKernelBound_pos hd).le
+    (zz05 hd).le
   let g := fun y => (X.empiricalLogPotential y-α)*(1/((y-x)^2+h^2)-1/(y-x)^2)
   have hg : Measurable g := (X.measurable_empiricalLogPotential.sub_const α).mul (by fun_prop)
-  have hb := X.exterior_integral_bound hn (α := α) hC measurableSet_Icc.compl hg (fun y hy => by
-    have hsep := distance_compl_interval hx hy
-    have hk := exteriorKernel_height_difference hd hsep (h := h)
-    have hc := exteriorKernel_le_cauchy hd hx1 hsep 0
+  have hb := X.zz1r hn (α := α) hC measurableSet_Icc.compl hg (fun y hy => by
+    have hsep := zz14 hx hy
+    have hk := zz44 hd hsep (h := h)
+    have hc := zz0t hd hx1 hsep 0
     simp only [zero_pow (by norm_num : 2 ≠ 0), add_zero] at hc
     have hnonneg : 0 ≤ h^2/d^2 := div_nonneg (sq_nonneg _) (sq_nonneg _)
     have hh := hk.trans (mul_le_mul_of_nonneg_left hc hnonneg)
@@ -2473,8 +2473,8 @@ theorem exteriorDensity_height_bound (hn : 0 < n) {a b d x : ℝ}
     dsimp [g]
     rw [abs_mul]
     convert! hmul using 1 <;> simp only [C] <;> ring)
-  have hi := (X.exterior_density_integrable_and_bound hn hd hx hx1 α h).1
-  have hi0 := (X.exterior_density_integrable_and_bound hn hd hx hx1 α 0).1
+  have hi := (X.zz02 hn hd hx hx1 α h).1
+  have hi0 := (X.zz02 hn hd hx hx1 α 0).1
   have he : X.exteriorDensity a b α x h-X.exteriorDensity a b α x 0 =
       -(1/Real.pi^2)*(∫ y in (Icc a b)ᶜ, g y) := by
     unfold exteriorDensity
@@ -2488,7 +2488,7 @@ theorem exteriorDensity_height_bound (hn : 0 < n) {a b d x : ℝ}
   have hm := mul_le_mul_of_nonneg_left hb.2 (by positivity : 0 ≤ 1/Real.pi^2)
   convert! hm using 1 <;> simp only [C] <;> ring
 
-theorem exteriorDensity_lipschitz_bound (hn : 0 < n) {a b d x x₀ : ℝ}
+theorem zz4i (hn : 0 < n) {a b d x x₀ : ℝ}
     (hd : 0 < d) (hx : x ∈ Icc (a+d) (b-d)) (hx0 : x₀ ∈ Icc (a+d) (b-d))
     (hx1 : |x| ≤ 1) (hx01 : |x₀| ≤ 1) (α : ℝ) :
     |X.exteriorDensity a b α x 0-X.exteriorDensity a b α x₀ 0| ≤
@@ -2497,15 +2497,15 @@ theorem exteriorDensity_lipschitz_bound (hn : 0 < n) {a b d x x₀ : ℝ}
   have hC : 0 ≤ C := by
     dsimp [C]
     exact mul_nonneg (div_nonneg (abs_nonneg _) hd.le)
-      (mul_nonneg (by norm_num) (exteriorKernelBound_pos hd).le)
+      (mul_nonneg (by norm_num) (zz05 hd).le)
   let g := fun y => (X.empiricalLogPotential y-α)*(1/(y-x)^2-1/(y-x₀)^2)
   have hg : Measurable g := (X.measurable_empiricalLogPotential.sub_const α).mul (by fun_prop)
-  have hb := X.exterior_integral_bound hn (α := α) hC measurableSet_Icc.compl hg (fun y hy => by
-    have hs := distance_compl_interval hx hy
-    have ht := distance_compl_interval hx0 hy
-    have hk := exteriorKernel_horizontal_difference hd hs ht
-    have h1 := exteriorKernel_le_cauchy hd hx1 hs 0
-    have h2 := exteriorKernel_le_cauchy hd hx01 ht 0
+  have hb := X.zz1r hn (α := α) hC measurableSet_Icc.compl hg (fun y hy => by
+    have hs := zz14 hx hy
+    have ht := zz14 hx0 hy
+    have hk := zz2q hd hs ht
+    have h1 := zz0t hd hx1 hs 0
+    have h2 := zz0t hd hx01 ht 0
     simp only [zero_pow (by norm_num : 2 ≠ 0), add_zero] at h1 h2
     have he : |(y-x)-(y-x₀)| = |x-x₀| := by
       rw [show (y-x)-(y-x₀) = -(x-x₀) by ring, abs_neg]
@@ -2517,8 +2517,8 @@ theorem exteriorDensity_lipschitz_bound (hn : 0 < n) {a b d x x₀ : ℝ}
     dsimp [g]
     rw [abs_mul]
     convert! hmul using 1 <;> simp only [C] <;> ring)
-  have hi := (X.exterior_density_integrable_and_bound hn hd hx hx1 α 0).1
-  have hi0 := (X.exterior_density_integrable_and_bound hn hd hx0 hx01 α 0).1
+  have hi := (X.zz02 hn hd hx hx1 α 0).1
+  have hi0 := (X.zz02 hn hd hx0 hx01 α 0).1
   have he : X.exteriorDensity a b α x 0-X.exteriorDensity a b α x₀ 0 =
       -(1/Real.pi^2)*(∫ y in (Icc a b)ᶜ, g y) := by
     unfold exteriorDensity
@@ -2553,9 +2553,9 @@ theorem poisson_exterior_decomposition (hn : 0 < n) {a b d x h : ℝ}
     (hh : 0 < h) (α : ℝ) :
     X.complexLogPotential x h = α - Real.pi*h*X.exteriorDensity a b α x h +
       ∫ y in Icc a b, poissonKernel h (y-x)*(X.empiricalLogPotential y-α) := by
-  have hi := X.integrable_poisson_potential_sub hh x α
+  have hi := X.zz0b hh x α
   have he := integral_add_compl (s := Icc a b) measurableSet_Icc hi
-  have hout := (X.exterior_density_integrable_and_bound hn hd hx hx1 α h).1
+  have hout := (X.zz02 hn hd hx hx1 α h).1
   have hex : (∫ y in (Icc a b)ᶜ, poissonKernel h (y-x)*(X.empiricalLogPotential y-α)) =
       -Real.pi*h*X.exteriorDensity a b α x h := by
     unfold exteriorDensity
@@ -2635,12 +2635,12 @@ theorem tendsto_potentialErrorSize : Tendsto potentialErrorSize atTop (𝓝 0) :
 def normalizationBound (a b : ℝ) : ℝ :=
   Real.log 2+2+(4+logSquareBound)/(2*(b-a))
 
-theorem normalizationBound_pos {a b : ℝ} (hab : a < b) : 0 < normalizationBound a b := by
-  have hB := logSquareBound_nonneg
+theorem zz48 {a b : ℝ} (hab : a < b) : 0 < normalizationBound a b := by
+  have hB := zz0c
   unfold normalizationBound
   positivity
 
-theorem potentialErrorSize_nonneg {n : ℕ} (hn : 0 < n) : 0 ≤ potentialErrorSize n := by
+theorem zz2t {n : ℕ} (hn : 0 < n) : 0 ≤ potentialErrorSize n := by
   unfold potentialErrorSize
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
   exact div_nonneg (by linarith [Real.log_nonneg hn1]) (Nat.cast_nonneg _)
@@ -2688,7 +2688,7 @@ theorem small_set_error_scale {N A B h : ℝ} (hN : 1 ≤ N) (hA : 0 ≤ A) (hB 
 namespace Nodes
 variable {n : ℕ} (X : Nodes n)
 
-theorem abs_potentialNormalization_le (hn : 0 < n) {a b : ℝ}
+theorem zz1y (hn : 0 < n) {a b : ℝ}
     (hab : a < b) (hI : Icc a b ⊆ Icc (-1) 1)
     (hΛ : ∀ y ∈ Icc a b, X.lebesgue y ≤ n) :
     |X.potentialNormalization| ≤ normalizationBound a b := by
@@ -2699,7 +2699,7 @@ theorem abs_potentialNormalization_le (hn : 0 < n) {a b : ℝ}
     apply (div_le_iff₀ hnR).mpr
     exact (Real.log_le_sub_one_of_pos (by positivity : 0 < (2 : ℝ)*n)).trans (by linarith)
   have hC : 0 ≤ (4+logSquareBound)/(2*(b-a)) := by
-    have hB := logSquareBound_nonneg
+    have hB := zz0c
     positivity
   unfold normalizationBound
   apply abs_le.mpr
@@ -2759,7 +2759,7 @@ theorem log_norm_height_drop {t h : ℝ} (ht : |t| ≤ 2) (hh : 0 < h) (hh1 : h 
 namespace Nodes
 variable {n : ℕ} (X : Nodes n)
 
-theorem complexLogPotential_height_drop (hn : 0 < n) {x h : ℝ}
+theorem zz4j (hn : 0 < n) {x h : ℝ}
     (hx : x ∈ Set.Icc (-1) 1) (hh : 0 < h) (hh1 : h ≤ 1) :
     h^2/32 ≤ X.complexLogPotential x (h/2)-X.complexLogPotential x h := by
   have hpoint (i : Fin n) := log_norm_height_drop (t := x-X.point i)
@@ -2791,13 +2791,13 @@ open scoped Topology
 namespace TaoAdditive1132
 
 /-- A point in the inset interval remains in the original interpolation interval. -/
-theorem mem_interval_of_inset {a b d x : ℝ} (hd : 0 ≤ d) (hx : x ∈ Icc (a+d) (b-d)) :
+theorem zz0h {a b d x : ℝ} (hd : 0 ≤ d) (hx : x ∈ Icc (a+d) (b-d)) :
     x ∈ Icc a b := by constructor <;> linarith [hx.1, hx.2]
 
 /-- A direct proof of [Tao, Theorem 4.1(ii)] in the form needed here, with
 his hypothesis (4.1) specialized to `λ ≤ n` on the fixed interval.
 The normalization and exterior density are defined from the node array. -/
-theorem uniform_complex_potential_expansion {a b d : ℝ} (hab : a < b)
+theorem zz0f {a b d : ℝ} (hab : a < b)
     (hI : Icc a b ⊆ Icc (-1) 1) (hd : 0 < d) :
     ∃ C > 0, ∀ (n : ℕ) (X : Nodes n), 0 < n →
       (∀ y ∈ Icc a b, X.lebesgue y ≤ n) →
@@ -2808,23 +2808,23 @@ theorem uniform_complex_potential_expansion {a b d : ℝ} (hab : a < b)
   let A := normalizationBound a b
   let C₀ := 5+Real.log 2+(Real.sqrt (2*logSquareBound)+2*A)/Real.pi
   let C₃ := exteriorKernelBound d*(weightedLogBound+A)/(Real.pi*d^2)
-  have hA : 0 < A := normalizationBound_pos hab
+  have hA : 0 < A := zz48 hab
   have hC₀ : 0 < C₀ := by
-    have hB := logSquareBound_nonneg
+    have hB := zz0c
     dsimp [C₀]
     positivity
   have hC₃ : 0 < C₃ := by
     dsimp [C₃]
-    exact div_pos (mul_pos (exteriorKernelBound_pos hd)
-      (add_pos_of_nonneg_of_pos weightedLogBound_nonneg hA)) (by positivity)
+    exact div_pos (mul_pos (zz05 hd)
+      (add_pos_of_nonneg_of_pos zz3w hA)) (by positivity)
   refine ⟨C₀+C₃+1, by positivity, ?_⟩
   intro n X hn hΛ x hx h hh
   have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hh0 : 0 < h := (one_div_pos.mpr hnR).trans_le hh
-  have hxI := hI (mem_interval_of_inset hd.le hx)
+  have hxI := hI (zz0h hd.le hx)
   have hx1 : |x| ≤ 1 := abs_le.mpr hxI
-  have hα := X.abs_potentialNormalization_le hn hab hI hΛ
+  have hα := X.zz1y hn hab hI hΛ
   change |X.potentialNormalization| ≤ A at hα
   let δ : ℝ := 1/(n : ℝ)^5
   have hδ : 0 < δ := by dsimp [δ]; positivity
@@ -2833,7 +2833,7 @@ theorem uniform_complex_potential_expansion {a b d : ℝ} (hab : a < b)
     exact one_le_pow₀ hn1
   have he := X.complex_potential_expansion hn hd hx hx1 hI hh0 hδ hδ1 hΛ hn1
   have hlog := local_log_error_scale hn1
-  have hsmall := small_set_error_scale hn1 (abs_nonneg X.potentialNormalization) logSquareBound_nonneg hh
+  have hsmall := small_set_error_scale hn1 (abs_nonneg X.potentialNormalization) zz0c hh
   have hsmall' : (Real.sqrt (2*n*δ*logSquareBound)+|X.potentialNormalization| *(2*n*δ))/(Real.pi*h) ≤
       ((Real.sqrt (2*logSquareBound)+2*A)/Real.pi)*potentialErrorSize n := by
     have hAmono : ((Real.sqrt (2*logSquareBound)+2*|X.potentialNormalization|)/Real.pi)/(n : ℝ) ≤
@@ -2852,9 +2852,9 @@ theorem uniform_complex_potential_expansion {a b d : ℝ} (hab : a < b)
     apply mul_le_mul_of_nonneg_right _ (pow_nonneg hh0.le _)
     apply div_le_div_of_nonneg_right _ (by positivity)
     exact mul_le_mul_of_nonneg_left (by linarith : weightedLogBound+|X.potentialNormalization| ≤ weightedLogBound+A)
-      (exteriorKernelBound_pos hd).le
+      (zz05 hd).le
   have hsum := add_le_add (add_le_add hlog hsmall') hcubic
-  have hE := potentialErrorSize_nonneg hn
+  have hE := zz2t hn
   calc
     _ ≤ (5+Real.log 2)*potentialErrorSize n +
         ((Real.sqrt (2*logSquareBound)+2*A)/Real.pi)*potentialErrorSize n+C₃*h^3 := he.trans hsum
@@ -2863,7 +2863,7 @@ theorem uniform_complex_potential_expansion {a b d : ℝ} (hab : a < b)
       nlinarith [mul_nonneg hC₀.le (pow_nonneg hh0.le 3), mul_nonneg hC₃.le hE]
 
 /-- The actual exterior density has uniform size and Lipschitz bounds. -/
-theorem uniform_exterior_density_bounds {a b d : ℝ} (hab : a < b)
+theorem zz07 {a b d : ℝ} (hab : a < b)
     (hI : Icc a b ⊆ Icc (-1) 1) (hd : 0 < d) :
     ∃ C > 0, ∀ (n : ℕ) (X : Nodes n), 0 < n →
       (∀ y ∈ Icc a b, X.lebesgue y ≤ n) →
@@ -2874,26 +2874,26 @@ theorem uniform_exterior_density_bounds {a b d : ℝ} (hab : a < b)
   let A := normalizationBound a b
   let B := (exteriorKernelBound d/Real.pi^2)*(weightedLogBound+A)
   let L := 2*B/d
-  have hA := (normalizationBound_pos hab).le
-  have hB : 0 ≤ B := mul_nonneg (div_nonneg (exteriorKernelBound_pos hd).le (sq_nonneg _))
-    (add_nonneg weightedLogBound_nonneg hA)
+  have hA := (zz48 hab).le
+  have hB : 0 ≤ B := mul_nonneg (div_nonneg (zz05 hd).le (sq_nonneg _))
+    (add_nonneg zz3w hA)
   have hL : 0 ≤ L := div_nonneg (mul_nonneg (by norm_num) hB) hd.le
   refine ⟨B+L+1, by positivity, ?_⟩
   intro n X hn hΛ
-  have hα := X.abs_potentialNormalization_le hn hab hI hΛ
+  have hα := X.zz1y hn hab hI hΛ
   change |X.potentialNormalization| ≤ A at hα
   have hx1 (x : ℝ) (hx : x ∈ Icc (a+d) (b-d)) : |x| ≤ 1 :=
-    abs_le.mpr (hI (mem_interval_of_inset hd.le hx))
+    abs_le.mpr (hI (zz0h hd.le hx))
   constructor
   · intro x hx
-    have hb := (X.exterior_density_integrable_and_bound hn hd hx (hx1 x hx) X.potentialNormalization 0).2
+    have hb := (X.zz02 hn hd hx (hx1 x hx) X.potentialNormalization 0).2
     have hm := mul_le_mul_of_nonneg_left (by linarith : weightedLogBound+|X.potentialNormalization| ≤ weightedLogBound+A)
-      (div_nonneg (exteriorKernelBound_pos hd).le (sq_nonneg Real.pi))
+      (div_nonneg (zz05 hd).le (sq_nonneg Real.pi))
     exact (hb.trans hm).trans (by dsimp [B] at *; linarith)
   · intro x hx z hz
-    have hb := X.exteriorDensity_lipschitz_bound hn hd hx hz (hx1 x hx) (hx1 z hz) X.potentialNormalization
+    have hb := X.zz4i hn hd hx hz (hx1 x hx) (hx1 z hz) X.potentialNormalization
     have hc : 2*exteriorKernelBound d/Real.pi^2*(weightedLogBound+|X.potentialNormalization|)/d ≤ L := by
-      have hD := exteriorKernelBound_pos hd
+      have hD := zz05 hd
       have hm := mul_le_mul_of_nonneg_left (by linarith : weightedLogBound+|X.potentialNormalization| ≤ weightedLogBound+A)
         (by positivity : 0 ≤ 2*exteriorKernelBound d/Real.pi^2/d)
       convert! hm using 1 <;> ring
@@ -2916,7 +2916,7 @@ open MeasureTheory Set Finset Real
 open scoped BigOperators
 namespace TaoAdditive1132
 
-theorem potential_difference_density_bound {C e h α ρ U₁ U₂ : ℝ} (hh : 0 < h)
+theorem zz3e {C e h α ρ U₁ U₂ : ℝ} (hh : 0 < h)
     (h₁ : |U₁-α+Real.pi*h*ρ| ≤ C*(e+h^3))
     (h₂ : |U₂-α+Real.pi*(2*h)*ρ| ≤ C*(e+(2*h)^3)) :
     |(U₁-U₂)/(Real.pi*h)-ρ| ≤ C*(2*e+9*h^3)/(Real.pi*h) := by
@@ -2934,13 +2934,13 @@ theorem potential_difference_density_bound {C e h α ρ U₁ U₂ : ℝ} (hh : 0
 namespace Nodes
 variable {n : ℕ} (X : Nodes n)
 
-theorem integrable_exteriorDensity_mul_supported {a b l r α C M : ℝ}
+theorem zz22 {a b l r α C M : ℝ}
     {f : ℝ → ℝ} (hf : Measurable f) (hM : ∀ x, |f x| ≤ M)
     (hρ : ∀ x ∈ Icc l r, |X.exteriorDensity a b α x 0| ≤ C)
     (hsupp : ∀ x, x ∉ Icc l r → f x = 0) :
     Integrable (fun x => X.exteriorDensity a b α x 0*f x) := by
   have hm : Measurable (fun x => X.exteriorDensity a b α x 0*f x) :=
-    (X.measurable_exteriorDensity a b α 0).mul hf
+    (X.zz2h a b α 0).mul hf
   have hi : IntegrableOn (fun x => X.exteriorDensity a b α x 0*f x) (Icc l r) := by
     apply (integrable_const (C*M)).mono' hm.aestronglyMeasurable.restrict
     filter_upwards [ae_restrict_mem measurableSet_Icc] with x hx
@@ -2966,22 +2966,22 @@ theorem uniform_local_quadrature {a b d l r : ℝ} (hab : a < b)
       |(∑ i, f (X.point i))/(n : ℝ)-
         ∫ x, X.exteriorDensity a b X.potentialNormalization x 0*f x| ≤
         L*δ+8*M*h/(Real.pi*δ)+C*M*(potentialErrorSize n/h+h^2) := by
-  obtain ⟨Cp, hCp, hpot⟩ := uniform_complex_potential_expansion hab hI hd
-  obtain ⟨Cr, hCr, hden⟩ := uniform_exterior_density_bounds hab hI hd
+  obtain ⟨Cp, hCp, hpot⟩ := zz0f hab hI hd
+  obtain ⟨Cr, hCr, hden⟩ := zz07 hab hI hd
   refine ⟨18*Cp/Real.pi, by positivity, ?_⟩
   intro n X hn hΛ f M L h δ hf hM hL hlip hsupp hδ hnh
   have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
   have hh : 0 < h := (one_div_pos.mpr hnR).trans_le hnh
   have hM0 := (abs_nonneg (f 0)).trans (hM 0)
-  have hE := potentialErrorSize_nonneg hn
+  have hE := zz2t hn
   let ρ := fun x => X.exteriorDensity a b X.potentialNormalization x 0
   let D := fun x => (X.complexLogPotential x h-X.complexLogPotential x (2*h))/(Real.pi*h)
   have hpoint (x : ℝ) (hx : x ∈ Icc l r) :
       |D x-ρ x| ≤ Cp*(2*potentialErrorSize n+9*h^3)/(Real.pi*h) :=
-    potential_difference_density_bound hh (hpot n X hn hΛ x (hJ hx) h hnh)
+    zz3e hh (hpot n X hn hΛ x (hJ hx) h hnh)
       (hpot n X hn hΛ x (hJ hx) (2*h) (hnh.trans (by linarith)))
-  have hiD : Integrable (fun x => D x*f x) := X.integrable_averaged_node_kernel_mul hh hf hM
-  have hiρ : Integrable (fun x => ρ x*f x) := X.integrable_exteriorDensity_mul_supported hf hM
+  have hiD : Integrable (fun x => D x*f x) := X.zz2y hh hf hM
+  have hiρ : Integrable (fun x => ρ x*f x) := X.zz22 hf hM
     (fun x hx => (hden n X hn hΛ).1 x (hJ hx)) hsupp
   have he : (∫ x, D x*f x)-(∫ x, ρ x*f x) = ∫ x, (D x-ρ x)*f x := by
     rw [← integral_sub hiD hiρ]
@@ -3000,8 +3000,8 @@ theorem uniform_local_quadrature {a b d l r : ℝ} (hab : a < b)
     simpa only [Real.norm_eq_abs, Measure.real, Real.volume_Icc,
       ENNReal.toReal_ofReal (sub_nonneg.mpr hlr), mul_comm] using hb
   have hlen : r-l ≤ 2 := by
-    have hl := hI (mem_interval_of_inset hd.le (hJ (left_mem_Icc.mpr hlr)))
-    have hr := hI (mem_interval_of_inset hd.le (hJ (right_mem_Icc.mpr hlr)))
+    have hl := hI (zz0h hd.le (hJ (left_mem_Icc.mpr hlr)))
+    have hr := hI (zz0h hd.le (hJ (right_mem_Icc.mpr hlr)))
     linarith [hl.1, hr.2]
   have hlast : (r-l)*(Cp*(2*potentialErrorSize n+9*h^3)/(Real.pi*h)*M) ≤
       (18*Cp/Real.pi)*M*(potentialErrorSize n/h+h^2) := by
@@ -3038,20 +3038,20 @@ namespace TaoAdditive1132
 /-- A fourth root records the two nested square-root scales without rounding. -/
 def quarterRoot (N : ℝ) : ℝ := Real.sqrt (Real.sqrt N)
 
-theorem quarterRoot_pos {N : ℝ} (hN : 0 < N) : 0 < quarterRoot N := by
+theorem zz1p {N : ℝ} (hN : 0 < N) : 0 < quarterRoot N := by
   unfold quarterRoot
   positivity
 
-theorem quarterRoot_pow_four {N : ℝ} (hN : 0 ≤ N) : (quarterRoot N)^4 = N := by
+theorem zz0x {N : ℝ} (hN : 0 ≤ N) : (quarterRoot N)^4 = N := by
   unfold quarterRoot
   have h1 := Real.sq_sqrt (Real.sqrt_nonneg N)
   have h2 := Real.sq_sqrt hN
   nlinarith
 
-theorem one_le_quarterRoot {N : ℝ} (hN : 1 ≤ N) : 1 ≤ quarterRoot N := by
+theorem zz3z {N : ℝ} (hN : 1 ≤ N) : 1 ≤ quarterRoot N := by
   have h0 : 0 ≤ N := zero_le_one.trans hN
-  have hq := quarterRoot_pos (zero_lt_one.trans_le hN)
-  have he := quarterRoot_pow_four h0
+  have hq := zz1p (zero_lt_one.trans_le hN)
+  have he := zz0x h0
   by_contra he'
   have hlt : quarterRoot N < 1 := lt_of_not_ge he'
   have h1 : (quarterRoot N)^2 < 1 := by nlinarith
@@ -3064,9 +3064,9 @@ theorem tendsto_inv_quarterRoot_nat :
     Tendsto (fun n : ℕ => 1/quarterRoot n) atTop (𝓝 0) :=
   (tendsto_quarterRoot.comp tendsto_natCast_atTop_atTop).const_div_atTop 1
 
-theorem log_div_quarterRoot_le {N : ℝ} (hN : 0 < N) : Real.log N/quarterRoot N ≤ 4 := by
-  have hq := quarterRoot_pos hN
-  have he := quarterRoot_pow_four hN.le
+theorem zz49 {N : ℝ} (hN : 0 < N) : Real.log N/quarterRoot N ≤ 4 := by
+  have hq := zz1p hN
+  have he := zz0x hN.le
   have hl := Real.log_le_sub_one_of_pos hq
   apply (div_le_iff₀ hq).mpr
   calc
@@ -3079,9 +3079,9 @@ theorem quadrature_scale_rate {N C M L : ℝ} (hN : 1 ≤ N) (hC : 0 ≤ C) (hM 
       C*M*(((1+Real.log N)/N)/(1/(quarterRoot N)^2)+(1/(quarterRoot N)^2)^2) ≤
       (L+8*M/Real.pi+5*C*M)/quarterRoot N := by
   let q := quarterRoot N
-  have hq : 0 < q := quarterRoot_pos (zero_lt_one.trans_le hN)
-  have hq1 : 1 ≤ q := one_le_quarterRoot hN
-  have he : q^4 = N := quarterRoot_pow_four (zero_le_one.trans hN)
+  have hq : 0 < q := zz1p (zero_lt_one.trans_le hN)
+  have hq1 : 1 ≤ q := zz3z hN
+  have he : q^4 = N := zz0x (zero_le_one.trans hN)
   have hlog : 1+Real.log N ≤ 4*q := by
     rw [← he, Real.log_pow]
     norm_num only [Nat.cast_ofNat]
@@ -3124,13 +3124,13 @@ theorem uniform_local_quadrature_rate {a b d l r M L : ℝ} (hab : a < b)
   intro n X hn hΛ f hf hMf hlip hsupp
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
   have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
-  have hq : 0 < quarterRoot n := quarterRoot_pos hnR
-  have hq1 := one_le_quarterRoot hn1
+  have hq : 0 < quarterRoot n := zz1p hnR
+  have hq1 := zz3z hn1
   have hscale : 1/(n : ℝ) ≤ 1/(quarterRoot n)^2 := by
     apply one_div_le_one_div_of_le (sq_pos_of_pos hq)
     calc
       (quarterRoot n)^2 ≤ (quarterRoot n)^4 := by nlinarith [sq_nonneg ((quarterRoot n)^2-1)]
-      _ = _ := quarterRoot_pow_four hnR.le
+      _ = _ := zz0x hnR.le
   have he := hquad n X hn hΛ f M L (1/(quarterRoot n)^2) (1/quarterRoot n)
     hf hMf hL hlip hsupp (by positivity) hscale
   have hb := quadrature_scale_rate (L := L) hn1 hC.le hM
@@ -3171,12 +3171,12 @@ theorem density_lower_of_two_heights {C e h ρ α U₁ U₂ : ℝ}
 
 /-- The density is bounded below uniformly for all sufficiently large rows of
 any array with the stated eventual intervalwise Lebesgue bound. -/
-theorem eventually_exterior_density_positive (X : ∀ n, Nodes n) {a b d : ℝ}
+theorem zz00 (X : ∀ n, Nodes n) {a b d : ℝ}
     (hab : a < b) (hI : Icc a b ⊆ Icc (-1) 1) (hd : 0 < d)
     (hΛ : ∀ᶠ n : ℕ in atTop, ∀ y ∈ Icc a b, (X n).lebesgue y ≤ n) :
     ∃ c > 0, ∀ᶠ n : ℕ in atTop, ∀ x ∈ Icc (a+d) (b-d),
       c ≤ (X n).exteriorDensity a b (X n).potentialNormalization x 0 := by
-  obtain ⟨C, hC, hest⟩ := uniform_complex_potential_expansion hab hI hd
+  obtain ⟨C, hC, hest⟩ := zz0f hab hI hd
   let h := min 1 (1/(256*(C+1)))
   have hh : 0 < h := lt_min (by norm_num) (by positivity)
   have hh1 : h ≤ 1 := min_le_left _ _
@@ -3196,8 +3196,8 @@ theorem eventually_exterior_density_positive (X : ∀ n, Nodes n) {a b d : ℝ}
   intro x hx
   have h1 := hest n (X n) hn hnΛ x hx (h/2) hni
   have h2 := hest n (X n) hn hnΛ x hx h (hni.trans (by linarith))
-  have hdrop := (X n).complexLogPotential_height_drop hn
-    (hI (mem_interval_of_inset hd.le hx)) hh hh1
+  have hdrop := (X n).zz4j hn
+    (hI (zz0h hd.le hx)) hh hh1
   exact density_lower_of_two_heights hh hCh hnε hdrop h1 h2
 
 end TaoAdditive1132
@@ -3216,7 +3216,7 @@ open MeasureTheory Set Finset Filter Real
 open scoped BigOperators Topology
 namespace TaoAdditive1132
 
-theorem eventually_weighted_square_quadrature (X : ∀ n, Nodes n)
+theorem zz0v (X : ∀ n, Nodes n)
     {a b d l r M L : ℝ} (hab : a < b) (hI : Icc a b ⊆ Icc (-1) 1)
     (hd : 0 < d) (hlr : l ≤ r) (hJ : Icc l r ⊆ Icc (a+d) (b-d))
     (hM : 0 ≤ M) (hL : 0 ≤ L) {f : ℝ → ℝ} (hf : Measurable f)
@@ -3227,8 +3227,8 @@ theorem eventually_weighted_square_quadrature (X : ∀ n, Nodes n)
       |(∑ i, (f ((X n).point i))^2/
         (X n).exteriorDensity a b (X n).potentialNormalization ((X n).point i) 0)/(n : ℝ)-
         (∫ x, (f x)^2)| ≤ C/quarterRoot n := by
-  obtain ⟨c, hc, hpos⟩ := eventually_exterior_density_positive X hab hI hd hΛ
-  obtain ⟨D, hD, hDb⟩ := uniform_exterior_density_bounds hab hI hd
+  obtain ⟨c, hc, hpos⟩ := zz00 X hab hI hd hΛ
+  obtain ⟨D, hD, hDb⟩ := zz07 hab hI hd
   obtain ⟨C, hC, hq⟩ := uniform_local_quadrature_rate (M := M^2/c)
     (L := 2*M*L/c+M^2*D/c^2) hab hI hd hlr hJ (by positivity) (by positivity)
   refine ⟨C, hC, ?_⟩
@@ -3236,7 +3236,7 @@ theorem eventually_weighted_square_quadrature (X : ∀ n, Nodes n)
   let ρ (x : ℝ) := (X n).exteriorDensity a b (X n).potentialNormalization x 0
   let R (x : ℝ) := ρ (projIcc l r hlr x)
   have hRm : Measurable R :=
-    ((X n).measurable_exteriorDensity a b (X n).potentialNormalization 0).comp
+    ((X n).zz2h a b (X n).potentialNormalization 0).comp
       (continuous_subtype_val.comp continuous_projIcc).measurable
   have hRpos (x : ℝ) : c ≤ R x := hnp _ (hJ (projIcc l r hlr x).property)
   have hRlip (x y : ℝ) : |R x-R y| ≤ D*|x-y| := by
@@ -3283,13 +3283,13 @@ namespace TaoAdditive1132
 
 def intervalWeight (l r x : ℝ) : ℝ := max 0 (min (x-l) (r-x))
 
-theorem continuous_intervalWeight (l r : ℝ) : Continuous (intervalWeight l r) := by
+theorem zz1f (l r : ℝ) : Continuous (intervalWeight l r) := by
   unfold intervalWeight
   fun_prop
 
 theorem intervalWeight_nonneg (l r x : ℝ) : 0 ≤ intervalWeight l r x := le_max_left _ _
 
-theorem intervalWeight_zero_off {l r x : ℝ} (hx : x ∉ Icc l r) : intervalWeight l r x = 0 := by
+theorem zz13 {l r x : ℝ} (hx : x ∉ Icc l r) : intervalWeight l r x = 0 := by
   unfold intervalWeight
   apply max_eq_left
   by_cases hxl : l ≤ x
@@ -3301,7 +3301,7 @@ theorem intervalWeight_bound {l r : ℝ} (hlr : l ≤ r) (x : ℝ) : intervalWei
   by_cases hx : x ∈ Icc l r
   · apply max_le (by linarith)
     exact (min_le_left _ _).trans (by linarith [hx.2])
-  · rw [intervalWeight_zero_off hx]; linarith
+  · rw [zz13 hx]; linarith
 
 theorem intervalWeight_lipschitz (l r x y : ℝ) :
     |intervalWeight l r x-intervalWeight l r y| ≤ |x-y| := by
@@ -3314,21 +3314,21 @@ theorem intervalWeight_lipschitz (l r x y : ℝ) :
   rw [max_eq_right (abs_nonneg (min (x-l) (r-x)-min (y-l) (r-y)))] at hmax
   exact hmax.trans hmin
 
-theorem hasCompactSupport_intervalWeight (l r : ℝ) : HasCompactSupport (intervalWeight l r) :=
-  HasCompactSupport.intro isCompact_Icc (fun x hx => intervalWeight_zero_off hx)
+theorem zz43 (l r : ℝ) : HasCompactSupport (intervalWeight l r) :=
+  HasCompactSupport.intro isCompact_Icc (fun x hx => zz13 hx)
 
 theorem integrable_intervalWeight (l r : ℝ) : Integrable (intervalWeight l r) :=
-  (continuous_intervalWeight l r).integrable_of_hasCompactSupport (hasCompactSupport_intervalWeight l r)
+  (zz1f l r).integrable_of_hasCompactSupport (zz43 l r)
 
 theorem integral_intervalWeight_sq_pos {l r : ℝ} (hlr : l < r) :
     0 < ∫ x, (intervalWeight l r x)^2 := by
   have hcomp : HasCompactSupport (fun x => (intervalWeight l r x)^2) :=
-    HasCompactSupport.intro isCompact_Icc (fun x hx => by rw [intervalWeight_zero_off hx]; norm_num)
+    HasCompactSupport.intro isCompact_Icc (fun x hx => by rw [zz13 hx]; norm_num)
   have hm : intervalWeight l r ((l+r)/2) = (r-l)/2 := by
     have h1 : (l+r)/2-l = (r-l)/2 := by ring
     have h2 : r-(l+r)/2 = (r-l)/2 := by ring
     rw [intervalWeight, h1, h2, min_self, max_eq_right (by linarith)]
-  exact ((continuous_intervalWeight l r).pow 2).integral_pos_of_hasCompactSupport_nonneg_nonzero
+  exact ((zz1f l r).pow 2).integral_pos_of_hasCompactSupport_nonneg_nonzero
     (x := (l+r)/2) hcomp (fun x => sq_nonneg _) (by
       change (intervalWeight l r ((l+r)/2))^2 ≠ 0
       rw [hm]; positivity)
@@ -3350,7 +3350,7 @@ namespace TaoAdditive1132
 
 def rieszKernel (ε t : ℝ) : ℝ := 1/Real.sqrt (t^2+ε^2)
 
-theorem rieszKernel_pos {ε : ℝ} (hε : 0 < ε) (t : ℝ) : 0 < rieszKernel ε t := by
+theorem zz0m {ε : ℝ} (hε : 0 < ε) (t : ℝ) : 0 < rieszKernel ε t := by
   unfold rieszKernel
   positivity
 
@@ -3360,20 +3360,20 @@ theorem rieszKernel_even (ε t : ℝ) : rieszKernel ε (-t) = rieszKernel ε t :
 theorem rieszKernel_diagonal {ε : ℝ} (hε : 0 ≤ ε) : rieszKernel ε 0 = 1/ε := by
   simp [rieszKernel, Real.sqrt_sq hε]
 
-theorem rieszKernel_le_diagonal {ε : ℝ} (hε : 0 < ε) (t : ℝ) : rieszKernel ε t ≤ 1/ε := by
+theorem zz12 {ε : ℝ} (hε : 0 < ε) (t : ℝ) : rieszKernel ε t ≤ 1/ε := by
   apply one_div_le_one_div_of_le hε
   calc
     ε = Real.sqrt (ε^2) := (Real.sqrt_sq hε.le).symm
     _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith [sq_nonneg t])
 
-theorem rieszKernel_le_inverse_distance {ε t : ℝ} (ht : t ≠ 0) :
+theorem zz0n {ε t : ℝ} (ht : t ≠ 0) :
     rieszKernel ε t ≤ 1/|t| := by
   apply one_div_le_one_div_of_le (abs_pos.mpr ht)
   calc
     |t| = Real.sqrt (t^2) := (Real.sqrt_sq_eq_abs t).symm
     _ ≤ _ := Real.sqrt_le_sqrt (by nlinarith [sq_nonneg ε])
 
-theorem continuous_rieszKernel {ε : ℝ} (hε : 0 < ε) : Continuous (rieszKernel ε) := by
+theorem zz0e {ε : ℝ} (hε : 0 < ε) : Continuous (rieszKernel ε) := by
   unfold rieszKernel
   apply continuous_const.div (by fun_prop)
   intro t
@@ -3511,7 +3511,7 @@ noncomputable section
 open Real MeasureTheory Filter
 namespace TaoAdditive1132
 
-theorem integrable_weighted_riesz_pair {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+theorem zz0r {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
     (μ : Measure α) (ν : Measure β) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
     {x a : α → ℝ} {y b : β → ℝ} (hx : Measurable x) (ha : Measurable a)
     (hy : Measurable y) (hb : Measurable b) {B ε : ℝ} (hB : 0 ≤ B) (hε : 0 < ε)
@@ -3519,15 +3519,15 @@ theorem integrable_weighted_riesz_pair {α β : Type*} [MeasurableSpace α] [Mea
     Integrable (fun p : α × β => a p.1*b p.2*rieszKernel ε (x p.1-y p.2)) (μ.prod ν) := by
   apply (integrable_const (B^2/ε)).mono'
   · exact (((ha.comp measurable_fst).mul (hb.comp measurable_snd)).mul
-      ((continuous_rieszKernel hε).measurable.comp
+      ((zz0e hε).measurable.comp
         ((hx.comp measurable_fst).sub (hy.comp measurable_snd)))).aestronglyMeasurable
   · apply ae_of_all
     intro p
-    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (rieszKernel_pos hε _)]
+    rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_of_pos (zz0m hε _)]
     calc
       _ ≤ B^2*(1/ε) := mul_le_mul
         (by simpa only [pow_two] using mul_le_mul (hab p.1) (hbb p.2) (abs_nonneg _) hB)
-        (rieszKernel_le_diagonal hε _) (rieszKernel_pos hε _).le (sq_nonneg B)
+        (zz12 hε _) (zz0m hε _).le (sq_nonneg B)
       _ = _ := by ring
 
 theorem riesz_energy_nonneg {α : Type*} [MeasurableSpace α]
@@ -3650,15 +3650,15 @@ theorem riesz_energy_comparison {α β : Type*} [MeasurableSpace α] [Measurable
   let H (p : (α ⊕ β) × (α ⊕ β)) := W p.1*W p.2*rieszKernel ε (X p.1-X p.2)
   have hHm : Measurable H := by
     exact ((hW.comp measurable_fst).mul (hW.comp measurable_snd)).mul
-      ((continuous_rieszKernel hε).measurable.comp
+      ((zz0e hε).measurable.comp
         ((hX.comp measurable_fst).sub (hX.comp measurable_snd)))
   have hHb (p : (α ⊕ β) × (α ⊕ β)) : ‖H p‖ ≤ B^2/ε := by
     dsimp [H]
-    rw [abs_mul, abs_mul, abs_of_pos (rieszKernel_pos hε _)]
+    rw [abs_mul, abs_mul, abs_of_pos (zz0m hε _)]
     calc
       _ ≤ B^2*(1/ε) := mul_le_mul
         (by simpa only [pow_two] using mul_le_mul (hWb p.1) (hWb p.2) (abs_nonneg _) hB)
-        (rieszKernel_le_diagonal hε _) (rieszKernel_pos hε _).le (sq_nonneg B)
+        (zz12 hε _) (zz0m hε _).le (sq_nonneg B)
       _ = _ := by ring
   have hp := riesz_energy_nonneg (disjointMeasure μ ν) hX hW hB hε hXb hWb
   change 0 ≤ ∫ p, H p ∂(disjointMeasure μ ν).prod (disjointMeasure μ ν) at hp
@@ -3707,7 +3707,7 @@ theorem integral_rieszKernel_unit {ε : ℝ} (hε : 0 < ε) :
   rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by norm_num : (-1:ℝ) ≤ 1),
     intervalIntegral.integral_eq_sub_of_hasDerivAt
       (fun t ht => hasDerivAt_arsinh_riesz hε t)
-      ((continuous_rieszKernel hε).intervalIntegrable _ _)]
+      ((zz0e hε).intervalIntegrable _ _)]
   rw [neg_div, Real.arsinh_neg]
   ring
 
@@ -3720,7 +3720,7 @@ theorem arsinh_inverse_log {ε : ℝ} (hε : 0 < ε) :
   have he : 1/ε+Real.sqrt (1+ε^2)/ε = (1/ε)*(1+Real.sqrt (1+ε^2)) := by ring
   rw [he, Real.log_mul (by positivity) (by positivity)]
 
-theorem integral_rieszKernel_unit_error {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
+theorem zz4h {ε : ℝ} (hε : 0 < ε) (hε1 : ε ≤ 1) :
     |(∫ t in Icc (-1:ℝ) 1, rieszKernel ε t)-2*Real.log (1/ε)| ≤ 2*Real.log 3 := by
   rw [integral_rieszKernel_unit hε, arsinh_inverse_log hε]
   have hs0 := Real.sqrt_nonneg (1+ε^2)
@@ -3754,7 +3754,7 @@ def rieszConvolution (ε : ℝ) (f : ℝ → ℝ) (x : ℝ) : ℝ :=
 
 theorem measurable_rieszConvolution {ε : ℝ} (hε : 0 < ε)
     {f : ℝ → ℝ} (hf : Measurable f) : Measurable (rieszConvolution ε f) := by
-  exact ((((continuous_rieszKernel hε).measurable.comp (measurable_fst.sub measurable_snd)).mul
+  exact ((((zz0e hε).measurable.comp (measurable_fst.sub measurable_snd)).mul
     (hf.comp measurable_snd)).stronglyMeasurable.integral_prod_right').measurable
 
 theorem rieszConvolution_bound {ε : ℝ} (hε : 0 < ε)
@@ -3766,8 +3766,8 @@ theorem rieszConvolution_bound {ε : ℝ} (hε : 0 < ε)
       apply integral_mono_of_nonneg (ae_of_all _ (fun y => abs_nonneg _)) (hf.abs.const_mul _)
       exact ae_of_all _ (fun y => by
         dsimp only
-        rw [abs_mul, abs_of_pos (rieszKernel_pos hε _)]
-        exact mul_le_mul_of_nonneg_right (rieszKernel_le_diagonal hε _) (abs_nonneg _))
+        rw [abs_mul, abs_of_pos (zz0m hε _)]
+        exact mul_le_mul_of_nonneg_right (zz12 hε _) (abs_nonneg _))
     _ = _ := integral_const_mul _ _
 
 theorem integrable_riesz_self_energy {ε : ℝ} (hε : 0 < ε)
@@ -3781,16 +3781,16 @@ theorem rieszKernel_mul_abs_le_one {ε : ℝ} (hε : 0 < ε) (t : ℝ) :
   by_cases ht : t = 0
   · simp [ht]
   calc
-    _ ≤ (1/|t|)*|t| := mul_le_mul_of_nonneg_right (rieszKernel_le_inverse_distance ht) (abs_nonneg _)
+    _ ≤ (1/|t|)*|t| := mul_le_mul_of_nonneg_right (zz0n ht) (abs_nonneg _)
     _ = 1 := by field_simp
 
 theorem integrable_riesz_convolution {ε : ℝ} (hε : 0 < ε)
     {f : ℝ → ℝ} (hf : Integrable f) (x : ℝ) :
     Integrable (fun t => rieszKernel ε t*f (x-t)) := by
-  apply (hf.comp_sub_left x).bdd_mul (continuous_rieszKernel hε).aestronglyMeasurable
+  apply (hf.comp_sub_left x).bdd_mul (zz0e hε).aestronglyMeasurable
   exact ae_of_all _ (fun t => by
-    rw [Real.norm_eq_abs, abs_of_pos (rieszKernel_pos hε _)]
-    exact rieszKernel_le_diagonal hε t)
+    rw [Real.norm_eq_abs, abs_of_pos (zz0m hε _)]
+    exact zz12 hε t)
 
 theorem riesz_convolution_mass_error {ε L : ℝ} (hε : 0 < ε) (hL : 0 ≤ L)
     {f : ℝ → ℝ} (hf : Integrable f)
@@ -3800,7 +3800,7 @@ theorem riesz_convolution_mass_error {ε L : ℝ} (hε : 0 < ε) (hL : 0 ≤ L)
   let I := Icc (-1:ℝ) 1
   have hki : Integrable (I.indicator (rieszKernel ε)) :=
     (integrable_indicator_iff measurableSet_Icc).mpr
-      ((continuous_rieszKernel hε).continuousOn.integrableOn_compact isCompact_Icc)
+      ((zz0e hε).continuousOn.integrableOn_compact isCompact_Icc)
   have hfi := integrable_riesz_convolution hε hf x
   let g (t : ℝ) := rieszKernel ε t*f (x-t)-f x*I.indicator (rieszKernel ε) t
   have hgi : Integrable g := hfi.sub (hki.const_mul _)
@@ -3810,21 +3810,21 @@ theorem riesz_convolution_mass_error {ε L : ℝ} (hε : 0 < ε) (hL : 0 ≤ L)
       rw [indicator_of_mem ht, indicator_of_mem ht]
       have he : rieszKernel ε t*f (x-t)-f x*rieszKernel ε t =
           rieszKernel ε t*(f (x-t)-f x) := by ring
-      rw [he, abs_mul, abs_of_pos (rieszKernel_pos hε _)]
+      rw [he, abs_mul, abs_of_pos (zz0m hε _)]
       have hdiff : |f (x-t)-f x| ≤ L*|t| := by
         simpa only [sub_sub_cancel_left, abs_neg] using hlip (x-t) x
       calc
-        _ ≤ rieszKernel ε t*(L*|t|) := mul_le_mul_of_nonneg_left hdiff (rieszKernel_pos hε _).le
+        _ ≤ rieszKernel ε t*(L*|t|) := mul_le_mul_of_nonneg_left hdiff (zz0m hε _).le
         _ = L*(rieszKernel ε t*|t|) := by ring
         _ ≤ L*1 := mul_le_mul_of_nonneg_left (rieszKernel_mul_abs_le_one hε t) hL
         _ ≤ _ := by nlinarith [abs_nonneg (f (x-t))]
     · have ht1 : 1 < |t| := lt_of_not_ge (fun h => ht (abs_le.mp h))
       have hk1 : rieszKernel ε t ≤ 1 :=
-        (rieszKernel_le_inverse_distance (by intro h; rw [h, abs_zero] at ht1; linarith)).trans
+        (zz0n (by intro h; rw [h, abs_zero] at ht1; linarith)).trans
           (by simpa using (one_div_le_one_div_of_le (by norm_num : (0:ℝ)<1) ht1.le))
       dsimp only [g]
       rw [indicator_of_notMem ht, indicator_of_notMem ht]
-      simp only [mul_zero, sub_zero, zero_add, abs_mul, abs_of_pos (rieszKernel_pos hε _)]
+      simp only [mul_zero, sub_zero, zero_add, abs_mul, abs_of_pos (zz0m hε _)]
       simpa using mul_le_mul_of_nonneg_right hk1 (abs_nonneg (f (x-t)))
   have hbint : Integrable (fun t => L*I.indicator (fun _ => (1:ℝ)) t+|f (x-t)|) := by
     exact ((integrable_indicator_iff measurableSet_Icc).mpr (integrableOn_const isCompact_Icc.measure_ne_top)).const_mul L |>.add
@@ -3855,7 +3855,7 @@ theorem riesz_convolution_log_error {ε M L : ℝ} (hε : 0 < ε) (hε1 : ε ≤
     simpa only [sub_sub_cancel] using he.symm
   rw [he]
   have h1 := riesz_convolution_mass_error hε hL hf hlip x
-  have h2 := mul_le_mul (hM x) (integral_rieszKernel_unit_error hε hε1)
+  have h2 := mul_le_mul (hM x) (zz4h hε hε1)
     (abs_nonneg _) ((abs_nonneg (f 0)).trans (hM 0))
   have hsplit := abs_add_le
     ((∫ t, rieszKernel ε t*f (x-t))-f x*(∫ t in Icc (-1:ℝ) 1, rieszKernel ε t))
@@ -3906,9 +3906,9 @@ theorem atomic_riesz_energy_comparison {n : ℕ} (x a : Fin n → ℝ)
   have ham : Measurable a := measurable_of_finite _
   have hc := continuous_unitClamp.measurable
   have hp := riesz_energy_comparison μ ν hxm ham hc hf hB hε hx abs_unitClamp_le ha hfb
-  rw [integral_prod _ (integrable_weighted_riesz_pair μ ν hxm ham hc hf hB hε ha hfb),
-    integral_prod _ (integrable_weighted_riesz_pair ν ν hc hf hc hf hB hε hfb hfb),
-    integral_prod _ (integrable_weighted_riesz_pair μ μ hxm ham hxm ham hB hε ha ha)] at hp
+  rw [integral_prod _ (zz0r μ ν hxm ham hc hf hB hε ha hfb),
+    integral_prod _ (zz0r ν ν hc hf hc hf hB hε hfb hfb),
+    integral_prod _ (zz0r μ μ hxm ham hxm ham hB hε ha ha)] at hp
   dsimp only [μ] at hp
   simp only [integral_count] at hp
   have hinner (t : ℝ) : (∫ y, f y*rieszKernel ε (t-unitClamp y) ∂ν) =
@@ -4030,7 +4030,7 @@ theorem atomic_riesz_lower_bound {n : ℕ} (hn : 0 < n) (x a : Fin n → ℝ)
   rw [he] at hp
   nlinarith
 
-theorem regularized_energy_le_reciprocal_add_diag {n : ℕ} (x a : Fin n → ℝ)
+theorem zz1z {n : ℕ} (x a : Fin n → ℝ)
     (hx : Function.Injective x) (ha : ∀ i, 0 ≤ a i) {ε : ℝ} (hε : 0 < ε) :
     (∑ i, ∑ j, a i*a j*rieszKernel ε (x i-x j)) ≤
       (∑ i, ∑ j, a i*a j/|x i-x j|)+(∑ i, (a i)^2/ε) := by
@@ -4043,7 +4043,7 @@ theorem regularized_energy_le_reciprocal_add_diag {n : ℕ} (x a : Fin n → ℝ
     · have hd : x i-x j ≠ 0 := sub_ne_zero.mpr (fun h => hij (hx h))
       rw [if_neg hij, add_zero]
       simpa only [div_eq_mul_inv, one_div, mul_assoc, one_mul] using
-        mul_le_mul_of_nonneg_left (rieszKernel_le_inverse_distance (ε := ε) hd) (mul_nonneg (ha i) (ha j))
+        mul_le_mul_of_nonneg_left (zz0n (ε := ε) hd) (mul_nonneg (ha i) (ha j))
   have hh := sum_le_sum (s := univ) (fun i _ => sum_le_sum (s := univ) (fun j _ => hp i j))
   simpa only [sum_add_distrib, sum_ite_eq, Finset.mem_univ, if_true] using hh
 
@@ -4118,7 +4118,7 @@ theorem jumpEnergy_eq_weighted (a : Fin n → ℝ) :
 
 /-- The reciprocal-distance energy is bounded above by the derivative-jump
 energy, including zero amplitudes and endpoint nodes. -/
-theorem reciprocal_energy_le_jumpEnergy (a : Fin n → ℝ) :
+theorem zz4e (a : Fin n → ℝ) :
     (∑ k, ∑ j, a k * a j / |X.point k - X.point j|) ≤
       ∑ k, (a k)^2 * X.derivativeJump k / 2 := by
   rw [X.jumpEnergy_eq_weighted]
@@ -4157,9 +4157,9 @@ theorem eventually_weighted_jump_lower (X : ∀ n, Nodes n)
             (X n).exteriorDensity a b (X n).potentialNormalization ((X n).point i) 0)) := by
   have hMf' (x : ℝ) : |f x| ≤ M := by rw [abs_of_nonneg (hf0 x)]; exact hMf x
   have hsuppI (x : ℝ) (hx : x ∉ Icc (-1:ℝ) 1) : f x = 0 :=
-    hsupp x (fun hxJ => hx (hI (mem_interval_of_inset hd.le (hJ hxJ))))
-  obtain ⟨c, hc, hpos⟩ := eventually_exterior_density_positive X hab hI hd hΛ
-  obtain ⟨Q, hQ, hquad⟩ := eventually_weighted_square_quadrature X hab hI hd hlr hJ
+    hsupp x (fun hxJ => hx (hI (zz0h hd.le (hJ hxJ))))
+  obtain ⟨c, hc, hpos⟩ := zz00 X hab hI hd hΛ
+  obtain ⟨Q, hQ, hquad⟩ := zz0v X hab hI hd hlr hJ
     hM hL hfm hMf' hlip hsupp hΛ
   let A := M/c
   let B := 2*L+(∫ t, |f t|)+2*M*Real.log 3
@@ -4200,7 +4200,7 @@ theorem eventually_weighted_jump_lower (X : ∀ n, Nodes n)
   have hmain := atomic_riesz_lower_bound hn (X n).point w
     (fun i => abs_le.mpr ((X n).mem_interval i)) hA hM hB
     (fun i => (hw i).1) (fun i => (hw i).2) hf hfm hf0 hMf hsuppI hconv hqw
-  have hreg := regularized_energy_le_reciprocal_add_diag (X n).point w
+  have hreg := zz1z (X n).point w
     (X n).injective (fun i => (hw i).1) hε
   have hdiag : (∑ i, (w i)^2/(1/(n:ℝ)))/(n:ℝ)^2 ≤ A^2 := by
     have he : (∑ i, (w i)^2/(1/(n:ℝ)))/(n:ℝ)^2 = (∑ i, (w i)^2)/(n:ℝ) := by
@@ -4214,7 +4214,7 @@ theorem eventually_weighted_jump_lower (X : ∀ n, Nodes n)
       _ ≤ ∑ _i : Fin n, A^2 := sum_le_sum (fun i _ => by nlinarith [(hw i).1, (hw i).2])
       _ = _ := by simp; ring
   have hlogQ : 4*Real.log n*(Q/quarterRoot n) ≤ 16*Q := by
-    have hh := mul_le_mul_of_nonneg_left (log_div_quarterRoot_le hnR) (by positivity : 0 ≤ 4*Q)
+    have hh := mul_le_mul_of_nonneg_left (zz49 hnR) (by positivity : 0 ≤ 4*Q)
     convert! hh using 1 <;> ring
   have hreg' := div_le_div_of_nonneg_right hreg (sq_nonneg (n:ℝ))
   rw [add_div] at hreg'
@@ -4222,7 +4222,7 @@ theorem eventually_weighted_jump_lower (X : ∀ n, Nodes n)
       (∑ i, ∑ j, w i*w j/|(X n).point i-(X n).point j|)/(n:ℝ)^2 := by
     dsimp only [C]
     linarith
-  have hjump := div_le_div_of_nonneg_right ((X n).reciprocal_energy_le_jumpEnergy w) (sq_nonneg (n:ℝ))
+  have hjump := div_le_div_of_nonneg_right ((X n).zz4e w) (sq_nonneg (n:ℝ))
   have hfinal := div_le_div_of_nonneg_right (hrec.trans hjump) Real.pi_pos.le
   have he : (∑ i, (w i)^2*(X n).derivativeJump i/2)/(n:ℝ)^2/Real.pi =
       ∑ i, ((f ((X n).point i))^2/((n:ℝ)*ρ ((X n).point i)))*
@@ -4259,7 +4259,7 @@ theorem degree_interpolant_lt (a : Fin n → ℝ) : (X.interpolant a).degree < n
   simpa only [Lagrange.interpolate_apply, interpolant, cardinal, card_univ, Fintype.card_fin]
     using Lagrange.degree_interpolate_lt (s := Finset.univ) a X.injective.injOn
 
-theorem interpolant_eval_le (a : Fin n → ℝ) (ha : ∀ i, |a i| ≤ 1) (x : ℝ) :
+theorem zz34 (a : Fin n → ℝ) (ha : ∀ i, |a i| ≤ 1) (x : ℝ) :
     |(X.interpolant a).eval x| ≤ X.lebesgue x := by
   simp only [interpolant, eval_finsetSum, eval_mul, eval_C]
   apply (abs_sum_le_sum_abs _ _).trans
@@ -4280,7 +4280,7 @@ theorem nodePolynomial_eval₂_ne_zero {z : ℂ} (hz : z.im ≠ 0) :
 theorem cardinal_eval₂_identity (i : Fin n) (z : ℂ) :
     (z-X.point i)*(X.cardinal i).eval₂ (algebraMap ℝ ℂ) z =
       X.weight i*X.nodePolynomial.eval₂ (algebraMap ℝ ℂ) z := by
-  have he := congrArg (fun P : ℝ[X] => P.eval₂ (algebraMap ℝ ℂ) z) (X.cardinal_mul_linear i)
+  have he := congrArg (fun P : ℝ[X] => P.eval₂ (algebraMap ℝ ℂ) z) (X.zz1t i)
   simpa only [eval₂_mul, eval₂_sub, eval₂_X, eval₂_C] using! he
 
 theorem interpolant_complex_bound (a : Fin n → ℝ) (ha : ∀ i, |a i| ≤ 1)
@@ -4323,19 +4323,19 @@ theorem normalized_complex_polynomial (hn : 0 < n) {h : ℝ} (hh : 0 < h) (x : �
     apply norm_pos_iff.mpr
     apply X.nodePolynomial_eval₂_ne_zero
     simpa using hh.ne'
-  rw [X.complexLogPotential_eq_polynomial hh, potentialNormalization]
+  rw [X.zz3q hh, potentialNormalization]
   have he : (n : ℝ)*(Real.log X.totalWeight/n -
       -Real.log ‖X.nodePolynomial.eval₂ (algebraMap ℝ ℂ) ((x : ℂ)+h*I)‖/n) =
       Real.log X.totalWeight+Real.log ‖X.nodePolynomial.eval₂ (algebraMap ℝ ℂ) ((x : ℂ)+h*I)‖ := by
     field_simp
     ring
-  rw [he, Real.exp_add, Real.exp_log (X.totalWeight_pos hn), Real.exp_log hp]
+  rw [he, Real.exp_add, Real.exp_log (X.zz1o hn), Real.exp_log hp]
 
 end TaoAdditive1132.Nodes
 
 namespace TaoAdditive1132
 
-theorem uniform_complex_interpolant_growth {l r d : ℝ} (hlr : l < r)
+theorem zz3b {l r d : ℝ} (hlr : l < r)
     (hI : Icc l r ⊆ Icc (-1) 1) (hd : 0 < d) :
     ∃ C > 0, ∀ (n : ℕ) (X : Nodes n), 0 < n →
       (∀ y ∈ Icc l r, X.lebesgue y ≤ n) →
@@ -4344,7 +4344,7 @@ theorem uniform_complex_interpolant_growth {l r d : ℝ} (hlr : l < r)
         ‖(X.interpolant a).eval₂ (algebraMap ℝ ℂ) ((x : ℂ)+h*I)‖ ≤
           Real.exp (Real.pi*n*h*X.exteriorDensity l r X.potentialNormalization x 0+
             C*(1+Real.log n+n*h^3))/h := by
-  obtain ⟨C, hC, hpot⟩ := uniform_complex_potential_expansion hlr hI hd
+  obtain ⟨C, hC, hpot⟩ := zz0f hlr hI hd
   refine ⟨C, hC, ?_⟩
   intro n X hn hΛ a ha x hx h hh
   have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
@@ -4379,7 +4379,7 @@ open Set Filter Polynomial Finset
 open scoped Topology BigOperators
 namespace TaoAdditive1132
 
-theorem continuous_nonzero_sign_on_interval {f : ℝ → ℝ} (hf : Continuous f)
+theorem zz2z {f : ℝ → ℝ} (hf : Continuous f)
     {a b : ℝ} (hab : a < b) (hnz : ∀ x ∈ Ioo a b, f x ≠ 0) :
     ∃ s : ℝ, |s| ≤ 1 ∧ ∀ x ∈ Icc a b, s*f x = |f x| := by
   let m := (a+b)/2
@@ -4418,20 +4418,20 @@ variable {n : ℕ} (X : Nodes n)
 
 theorem cardinal_ne_zero_off_nodes {x : ℝ} (hx : ∀ i, x ≠ X.point i) (i : Fin n) :
     (X.cardinal i).eval x ≠ 0 := by
-  have h := congrArg (fun p : ℝ[X] => p.eval x) (X.cardinal_mul_linear i)
+  have h := congrArg (fun p : ℝ[X] => p.eval x) (X.zz1t i)
   simp only [eval_mul, eval_sub, eval_X, eval_C] at h
   have hPn : X.nodePolynomial.eval x ≠ 0 := Lagrange.eval_nodal_not_at_node (fun j _ => hx j)
-  have hr := mul_ne_zero (X.weight_ne_zero i) hPn
+  have hr := mul_ne_zero (X.zz31 i) hPn
   rw [← h] at hr
   exact (mul_ne_zero_iff.mp hr).2
 
 /-- On each closed gap without an interior interpolation node, the Lebesgue
 function is one bounded-data interpolation polynomial. -/
-theorem exists_interpolant_piece {a b : ℝ} (hab : a < b)
+theorem zz39 {a b : ℝ} (hab : a < b)
     (hgap : ∀ i, X.point i ∉ Ioo a b) :
     ∃ v : Fin n → ℝ, (∀ i, |v i| ≤ 1) ∧
       ∀ x ∈ Icc a b, (X.interpolant v).eval x = X.lebesgue x := by
-  have h (i : Fin n) := continuous_nonzero_sign_on_interval (X.cardinal i).continuous hab
+  have h (i : Fin n) := zz2z (X.cardinal i).continuous hab
     (fun x hx => X.cardinal_ne_zero_off_nodes (fun j hj => hgap j (hj ▸ hx)) i)
   choose v hv he using h
   refine ⟨v, hv, ?_⟩
@@ -4487,8 +4487,8 @@ theorem uniform_interpolant_top_edge {l r d : ℝ} (hlr : l < r)
         ∀ u : ℝ, |u| ≤ L →
           ‖(X.interpolant a).eval₂ (algebraMap ℝ ℂ) ((x+u : ℝ)+H*I)‖ ≤
             Real.exp ((Real.pi*n*(X.exteriorDensity l r X.potentialNormalization x 0+ε))*H) := by
-  obtain ⟨C, hC, hgrowth⟩ := uniform_complex_interpolant_growth hlr hI hd
-  obtain ⟨D, hD, hdensity⟩ := uniform_exterior_density_bounds hlr hI hd
+  obtain ⟨C, hC, hgrowth⟩ := zz3b hlr hI hd
+  obtain ⟨D, hD, hdensity⟩ := zz07 hlr hI hd
   refine ⟨C, hC, D, hD, ?_⟩
   intro n X hn hΛ a ha x hx L H ε hL hLd hH hgap u hu
   have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
@@ -4544,7 +4544,7 @@ theorem equispacedPoint_mem {n : ℕ} {l r : ℝ} (hn : 0 < n) (hlr : l < r) (i 
     nlinarith
   constructor <;> dsimp [equispacedPoint] <;> linarith
 
-theorem equispacedPoint_separated {n : ℕ} {l r : ℝ} (hn : 0 < n) (hlr : l < r)
+theorem zz2w {n : ℕ} {l r : ℝ} (hn : 0 < n) (hlr : l < r)
     {i j : Fin n} (hij : i ≠ j) :
     (r-l)/n ≤ |equispacedPoint n l r i-equispacedPoint n l r j| := by
   have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
@@ -4566,7 +4566,7 @@ theorem equispacedPoint_injective {n : ℕ} {l r : ℝ} (hn : 0 < n) (hlr : l < 
     Function.Injective (equispacedPoint n l r) := by
   intro i j he
   by_contra hij
-  have hs := equispacedPoint_separated hn hlr hij
+  have hs := zz2w hn hlr hij
   rw [he, sub_self, abs_zero] at hs
   exact (div_pos (sub_pos.mpr hlr) (by exact_mod_cast hn)).not_ge hs
 
@@ -4585,7 +4585,7 @@ theorem equispaced_basis_complex_bound {n : ℕ} {l r : ℝ} (hn : 0 < n) (hlr :
   apply le_trans (Finset.prod_le_prod (g := fun _ => K) (fun _ _ => norm_nonneg _) ?_) ?_
   · intro j hj
     have hji := (Finset.mem_erase.mp hj).1
-    have hdist := equispacedPoint_separated hn hlr hji.symm
+    have hdist := zz2w hn hlr hji.symm
     have hpoint := hI (equispacedPoint_mem hn hlr j)
     have habs : |equispacedPoint n l r j| ≤ 1 := abs_le.mpr hpoint
     have hnum : ‖z-(equispacedPoint n l r j : ℂ)‖ ≤ 4 := by
@@ -4606,7 +4606,7 @@ theorem equispaced_basis_complex_bound {n : ℕ} {l r : ℝ} (hn : 0 < n) (hlr :
     apply pow_le_pow_right₀ hK
     exact (Finset.card_erase_le).trans (by simp)
 
-theorem polynomial_complex_bound_from_interval {n : ℕ} {l r Λ : ℝ} {p : ℝ[X]}
+theorem zz2d {n : ℕ} {l r Λ : ℝ} {p : ℝ[X]}
     (hn : 0 < n) (hlr : l < r) (hI : Set.Icc l r ⊆ Set.Icc (-1) 1)
     (hΛ : 0 ≤ Λ) (hp : p.degree < n) (hbound : ∀ x ∈ Set.Icc l r, |p.eval x| ≤ Λ)
     {z : ℂ} (hz : ‖z‖ ≤ 3) :
@@ -4629,12 +4629,12 @@ theorem polynomial_complex_bound_from_interval {n : ℕ} {l r Λ : ℝ} {p : ℝ
 
 /-- A deliberately coarse exponential form sufficient on the vertical sides
 of the local rectangle. -/
-theorem polynomial_complex_exponential_bound {n : ℕ} {l r Λ : ℝ} {p : ℝ[X]}
+theorem zz2p {n : ℕ} {l r Λ : ℝ} {p : ℝ[X]}
     (hn : 0 < n) (hlr : l < r) (hI : Set.Icc l r ⊆ Set.Icc (-1) 1)
     (hΛ : 0 ≤ Λ) (hp : p.degree < n) (hbound : ∀ x ∈ Set.Icc l r, |p.eval x| ≤ Λ)
     {z : ℂ} (hz : ‖z‖ ≤ 3) :
     ‖p.eval₂ (algebraMap ℝ ℂ) z‖ ≤ Λ*Real.exp ((2+4/(r-l))*(n : ℝ)^2) := by
-  have hb := polynomial_complex_bound_from_interval hn hlr hI hΛ hp hbound hz
+  have hb := zz2d hn hlr hI hΛ hp hbound hz
   have hnR : (1 : ℝ) ≤ n := by exact_mod_cast hn
   let c : ℝ := 4/(r-l)
   have hc : 0 ≤ c := by dsimp [c]; positivity
@@ -4674,13 +4674,13 @@ namespace TaoAdditive1132
 def rectangleBarrier (T B : ℝ) (z : ℂ) : ℂ :=
   2*B*(Complex.exp (z-T)+Complex.exp (-z-T))
 
-theorem rectangleBarrier_re (T B : ℝ) (z : ℂ) :
+theorem zz33 (T B : ℝ) (z : ℂ) :
     (rectangleBarrier T B z).re =
       2*B*(Real.exp (z.re-T)+Real.exp (-z.re-T))*Real.cos z.im := by
   simp [rectangleBarrier, Complex.exp_re, Real.cos_neg]
   ring
 
-theorem cos_ge_half_of_abs_le_half {v : ℝ} (hv : |v| ≤ 1/2) : 1/2 ≤ Real.cos v := by
+theorem zz2i {v : ℝ} (hv : |v| ≤ 1/2) : 1/2 ≤ Real.cos v := by
   have h := Real.lipschitzWith_cos.dist_le_mul v 0
   simp only [Real.dist_eq, Real.cos_zero, NNReal.coe_one, one_mul, sub_zero] at h
   have h' := (abs_le.mp h).1
@@ -4688,8 +4688,8 @@ theorem cos_ge_half_of_abs_le_half {v : ℝ} (hv : |v| ≤ 1/2) : 1/2 ≤ Real.c
 
 theorem rectangleBarrier_nonneg {T B : ℝ} (hB : 0 ≤ B) {z : ℂ}
     (hz : |z.im| ≤ 1/2) : 0 ≤ (rectangleBarrier T B z).re := by
-  rw [rectangleBarrier_re]
-  exact mul_nonneg (by positivity) (by linarith [cos_ge_half_of_abs_le_half hz])
+  rw [zz33]
+  exact mul_nonneg (by positivity) (by linarith [zz2i hz])
 
 theorem rectangleBarrier_side {T B : ℝ} (hB : 0 ≤ B) {z : ℂ}
     (hx : |z.re| = T) (hy : |z.im| ≤ 1/2) : B ≤ (rectangleBarrier T B z).re := by
@@ -4701,8 +4701,8 @@ theorem rectangleBarrier_side {T B : ℝ} (hB : 0 ≤ B) {z : ℂ}
     · rw [abs_of_nonpos h] at hx
       rw [hx, sub_self, Real.exp_zero]
       linarith [Real.exp_pos (z.re-T)]
-  rw [rectangleBarrier_re]
-  have hc := cos_ge_half_of_abs_le_half hy
+  rw [zz33]
+  have hc := zz2i hy
   have hp : B ≤ 2*B*(Real.exp (z.re-T)+Real.exp (-z.re-T))*(1/2) := by nlinarith
   exact hp.trans (mul_le_mul_of_nonneg_left hc (by positivity))
 
@@ -4712,7 +4712,7 @@ theorem rectangleBarrier_center {T B : ℝ} (hB : 0 ≤ B) {z : ℂ}
     Real.exp_le_exp.mpr (by linarith [(abs_le.mp hx).2])
   have he2 : Real.exp (-z.re-T) ≤ Real.exp (-T/2) :=
     Real.exp_le_exp.mpr (by linarith [(abs_le.mp hx).1])
-  rw [rectangleBarrier_re]
+  rw [zz33]
   have hc := mul_le_mul_of_nonneg_left (Real.cos_le_one z.im)
     (show 0 ≤ 2*B*(Real.exp (z.re-T)+Real.exp (-z.re-T)) by positivity)
   nlinarith
@@ -4940,7 +4940,7 @@ theorem polynomial_rectangle_growth {p : ℝ[X]} {n : ℕ} {l r x L H A ω : ℝ
       exact htop z.re hz
     have hside (z : ℂ) (hz : |z.re| = L) (hz0 : 0 ≤ z.im) (hz1 : z.im ≤ H) :
         ‖f z‖ ≤ A*Real.exp B := by
-      apply polynomial_complex_exponential_bound hn hlr hI hA.le hp hreal
+      apply zz2p hn hlr hI hA.le hp hreal
       rw [he]
       have hx1 := abs_le.mpr (hI (hi z.re hz.le))
       have ht := norm_add_le ((x+z.re : ℝ) : ℂ) ((z.im : ℂ)*I)
@@ -4977,11 +4977,11 @@ namespace TaoAdditive1132
 def eighthRoot (N : ℝ) : ℝ := Real.sqrt (quarterRoot N)
 
 theorem eighthRoot_pos {N : ℝ} (hN : 0 < N) : 0 < eighthRoot N :=
-  Real.sqrt_pos.mpr (quarterRoot_pos hN)
+  Real.sqrt_pos.mpr (zz1p hN)
 
-theorem eighthRoot_pow_eight {N : ℝ} (hN : 0 ≤ N) : eighthRoot N^8 = N := by
+theorem zz0y {N : ℝ} (hN : 0 ≤ N) : eighthRoot N^8 = N := by
   have h := Real.sq_sqrt (Real.sqrt_nonneg (Real.sqrt N))
-  have he := quarterRoot_pow_four hN
+  have he := zz0x hN
   calc
     eighthRoot N^8 = (eighthRoot N^2)^4 := by ring
     _ = quarterRoot N^4 := by rw [show eighthRoot N^2 = quarterRoot N from h]
@@ -5034,7 +5034,7 @@ theorem eventually_top_edge_scales {C D d : ℝ} (hC : 0 ≤ C) (hD : 0 ≤ D) (
   let t := eighthRoot (n : ℝ)
   have hn0 : 0 < n := by omega
   have ht0 : 0 < t := eighthRoot_pos (by exact_mod_cast hn0)
-  have he : t^8 = (n : ℝ) := eighthRoot_pow_eight (Nat.cast_nonneg n)
+  have he : t^8 = (n : ℝ) := zz0y (Nat.cast_nonneg n)
   have htd' : 1/t^2 ≤ d := by
     apply (div_le_iff₀ (pow_pos ht0 _)).mpr
     have hh : 1 ≤ d*t := by
@@ -5077,7 +5077,7 @@ def localFrequency {n : ℕ} (X : Nodes n) (l r x : ℝ) : ℝ :=
 
 /-- The potential estimate and the real interval bound give a common complex
 rectangle for every bounded choice of interpolation data. -/
-theorem eventually_interpolant_local_growth {l r d : ℝ} (hlr : l < r)
+theorem zz0g {l r d : ℝ} (hlr : l < r)
     (hI : Icc l r ⊆ Icc (-1) 1) (hd : 0 < d) :
     ∀ᶠ (n : ℕ) in atTop, ∀ X : Nodes n,
       (∀ y ∈ Icc l r, X.lebesgue y ≤ n) →
@@ -5108,7 +5108,7 @@ theorem eventually_interpolant_local_growth {l r d : ℝ} (hlr : l < r)
     exact hh.trans (by simpa only [one_mul, localFrequency] using hm)
   have hg := polynomial_rectangle_growth hn0 hlr hI hL0 hH0 hH1 hA0 hω
     hleft hright (X.degree_interpolant_lt a)
-    (fun y hy => (X.interpolant_eval_le a ha y).trans (hXA y hy)) htop' hu hv
+    (fun y hy => (X.zz34 a ha y).trans (hXA y hy)) htop' hu hv
   have he : -(1/t^2)/(2*(1/t^4)) = -t^2/2 := by field_simp
   rw [he] at hg
   exact hg
@@ -5177,7 +5177,7 @@ theorem riesz_radius_bounds {t c ω : ℝ} (ht : 2 ≤ t) (hc : 0 < c)
     have hmul := mul_le_mul_of_nonneg_left hd (by norm_num : (0 : ℝ) ≤ 16)
     convert! hmul using 1 <;> field_simp <;> ring
 
-theorem eventually_riesz_radius {l r c : ℝ} (hc : 0 < c) :
+theorem zz1s {l r c : ℝ} (hc : 0 < c) :
     ∀ᶠ (n : ℕ) in atTop, ∀ (X : Nodes n) (x : ℝ),
       c ≤ X.exteriorDensity l r X.potentialNormalization x 0 →
       1 ≤ localRieszIndex n ∧ 0 < localFrequency X l r x ∧
@@ -5194,7 +5194,7 @@ theorem eventually_riesz_radius {l r c : ℝ} (hc : 0 < c) :
     rw [mul_add, mul_div_cancel₀ _ hc.ne'] at hm
     have hs : t ≤ t^2 := by nlinarith
     nlinarith
-  have he : t^8 = (n : ℝ) := eighthRoot_pow_eight (Nat.cast_nonneg n)
+  have he : t^8 = (n : ℝ) := zz0y (Nat.cast_nonneg n)
   have hω : Real.pi*c*t^8 ≤ localFrequency X l r x := by
     have hp := mul_le_mul_of_nonneg_left
       (show c ≤ X.exteriorDensity l r X.potentialNormalization x 0+1/t by linarith [one_div_pos.mpr ht0])
@@ -5233,7 +5233,7 @@ theorem tendsto_pow_mul_exp_neg_half (k : ℕ) :
   rw [show -(t/2) = -t/2 by ring]
   field_simp
 
-theorem tendsto_pow_mul_exp_neg_square_half (k : ℕ) :
+theorem zz15 (k : ℕ) :
     Tendsto (fun t : ℝ => t^k*Real.exp (-t^2/2)) atTop (𝓝 0) := by
   apply squeeze_zero' _ _ (tendsto_pow_mul_exp_neg_half k)
   · filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
@@ -5242,17 +5242,17 @@ theorem tendsto_pow_mul_exp_neg_square_half (k : ℕ) :
     apply mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr _) (pow_nonneg (by linarith) _)
     nlinarith
 
-theorem localRectangleLoss_nonneg {l r : ℝ} (hlr : l < r) (n : ℕ) :
+theorem zz1e {l r : ℝ} (hlr : l < r) (n : ℕ) :
     0 ≤ localRectangleLoss l r n := by unfold localRectangleLoss; positivity
 
-theorem tendsto_localRectangleLoss (l r : ℝ) :
+theorem zz18 (l r : ℝ) :
     Tendsto (localRectangleLoss l r) atTop (𝓝 0) := by
-  have ht := ((tendsto_pow_mul_exp_neg_square_half 16).comp tendsto_eighthRoot).const_mul
+  have ht := ((zz15 16).comp tendsto_eighthRoot).const_mul
     (4*(2+4/(r-l)))
   simp only [mul_zero, Function.comp_apply] at ht
   convert ht using 1
   funext n
-  have he := eighthRoot_pow_eight (Nat.cast_nonneg n)
+  have he := zz0y (Nat.cast_nonneg n)
   unfold localRectangleLoss
   have hp : (n : ℝ)^2 = (eighthRoot n)^16 := by
     calc
@@ -5261,31 +5261,31 @@ theorem tendsto_localRectangleLoss (l r : ℝ) :
   rw [hp]
   ring
 
-theorem tendsto_n_mul_localRectangleLoss (l r : ℝ) :
+theorem zz41 (l r : ℝ) :
     Tendsto (fun n : ℕ => (n : ℝ)*localRectangleLoss l r n) atTop (𝓝 0) := by
-  have ht := ((tendsto_pow_mul_exp_neg_square_half 24).comp tendsto_eighthRoot).const_mul
+  have ht := ((zz15 24).comp tendsto_eighthRoot).const_mul
     (4*(2+4/(r-l)))
   simp only [mul_zero, Function.comp_apply] at ht
   convert ht using 1
   funext n
   let t := eighthRoot (n : ℝ)
-  have he : t^8 = (n : ℝ) := eighthRoot_pow_eight (Nat.cast_nonneg n)
+  have he : t^8 = (n : ℝ) := zz0y (Nat.cast_nonneg n)
   change (n : ℝ)*(4*((2+4/(r-l))*(n : ℝ)^2)*Real.exp (-t^2/2)) = _
   have hp : (n : ℝ)*(n : ℝ)^2 = t^24 := by rw [← he]; ring
   calc
     _ = (4*(2+4/(r-l)))*((n : ℝ)*(n : ℝ)^2)*Real.exp (-t^2/2) := by ring
     _ = _ := by rw [hp]; ring
 
-theorem tendsto_n_mul_exp_loss_sub_one {l r : ℝ} (hlr : l < r) :
+theorem zz4l {l r : ℝ} (hlr : l < r) :
     Tendsto (fun n : ℕ => (n : ℝ)*(Real.exp (localRectangleLoss l r n)-1)) atTop (𝓝 0) := by
-  have ht := (tendsto_n_mul_localRectangleLoss l r).const_mul 2
+  have ht := (zz41 l r).const_mul 2
   simp only [mul_zero, Function.comp_apply] at ht
   apply squeeze_zero' _ _ ht
   · exact Filter.Eventually.of_forall (fun n => mul_nonneg (Nat.cast_nonneg n)
-      (sub_nonneg.mpr (Real.one_le_exp_iff.mpr (localRectangleLoss_nonneg hlr n))))
-  · filter_upwards [(tendsto_localRectangleLoss l r).eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))]
+      (sub_nonneg.mpr (Real.one_le_exp_iff.mpr (zz1e hlr n))))
+  · filter_upwards [(zz18 l r).eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))]
       with n hn
-    have hd := localRectangleLoss_nonneg hlr n
+    have hd := zz1e hlr n
     have he := Real.abs_exp_sub_one_le (x := localRectangleLoss l r n) (by simpa only [abs_of_nonneg hd] using hn.le)
     rw [abs_of_nonneg hd] at he
     have hb := (le_abs_self (Real.exp (localRectangleLoss l r n)-1)).trans he
@@ -5304,7 +5304,7 @@ theorem tendsto_log_div_eighthRoot_nat :
   simp only [mul_zero, Function.comp_apply] at he
   apply he.congr
   intro n
-  have hpow := eighthRoot_pow_eight (Nat.cast_nonneg n)
+  have hpow := zz0y (Nat.cast_nonneg n)
   have hl : Real.log n = 8*Real.log (eighthRoot n) := by
     calc
       Real.log n = Real.log ((eighthRoot n)^8) := congrArg Real.log hpow.symm
@@ -5312,7 +5312,7 @@ theorem tendsto_log_div_eighthRoot_nat :
   rw [hl]
   ring
 
-theorem tendsto_log_affine_div_eighthRoot (a b : ℝ) :
+theorem zz0i (a b : ℝ) :
     Tendsto (fun n : ℕ => (a*Real.log n+b)/eighthRoot n) atTop (𝓝 0) := by
   have ht := (tendsto_log_div_eighthRoot_nat.const_mul a).add
     (tendsto_inv_eighthRoot_nat.const_mul b)
@@ -5321,9 +5321,9 @@ theorem tendsto_log_affine_div_eighthRoot (a b : ℝ) :
   funext n
   ring
 
-theorem tendsto_log_affine_div_eighthRoot_sq (a b : ℝ) :
+theorem zz0z (a b : ℝ) :
     Tendsto (fun n : ℕ => (a*Real.log n+b)/(eighthRoot n)^2) atTop (𝓝 0) := by
-  have ht := (tendsto_log_affine_div_eighthRoot a b).mul tendsto_inv_eighthRoot_nat
+  have ht := (zz0i a b).mul tendsto_inv_eighthRoot_nat
   simp only [mul_zero, Function.comp_apply] at ht
   convert ht using 1
   funext n
@@ -5351,7 +5351,7 @@ def logarithmicLevel (a b : ℝ) (n : ℕ) : ℝ := a*Real.log n+b
 def localDerivativeMultiplier (l r c : ℝ) (n : ℕ) : ℝ :=
   Real.exp (localRectangleLoss l r n)*(1+1/(c*eighthRoot n))*(1+32/(eighthRoot n)^2)
 
-theorem tendsto_logarithmicLevel_div_nat (a b : ℝ) :
+theorem zz1h (a b : ℝ) :
     Tendsto (fun n : ℕ => logarithmicLevel a b n/n) atTop (𝓝 0) := by
   have ht : Tendsto (fun x : ℝ => Real.log x/x) atTop (𝓝 0) := by
     simpa using Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
@@ -5365,16 +5365,16 @@ theorem tendsto_logarithmicLevel_div_nat (a b : ℝ) :
   dsimp [logarithmicLevel]
   ring
 
-theorem tendsto_level_mul_exp_loss_sub_one {l r : ℝ} (hlr : l < r) (a b : ℝ) :
+theorem zz17 {l r : ℝ} (hlr : l < r) (a b : ℝ) :
     Tendsto (fun n => logarithmicLevel a b n*(Real.exp (localRectangleLoss l r n)-1)) atTop (𝓝 0) := by
-  have ht := (tendsto_logarithmicLevel_div_nat a b).mul (tendsto_n_mul_exp_loss_sub_one hlr)
+  have ht := (zz1h a b).mul (zz4l hlr)
   simp only [mul_zero] at ht
   apply ht.congr'
   filter_upwards [eventually_ge_atTop 1] with n hn
   have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast (show n ≠ 0 by omega)
   field_simp
 
-theorem tendsto_localDerivativeMultiplier_error {l r c : ℝ} (hlr : l < r) (hc : 0 < c)
+theorem zz25 {l r c : ℝ} (hlr : l < r) (hc : 0 < c)
     (a b : ℝ) :
     Tendsto (fun n => logarithmicLevel a b n*(localDerivativeMultiplier l r c n-1)) atTop (𝓝 0) := by
   have hbc : Tendsto (fun n : ℕ => 1/(c*eighthRoot n)) atTop (𝓝 0) := by
@@ -5390,16 +5390,16 @@ theorem tendsto_localDerivativeMultiplier_error {l r c : ℝ} (hlr : l < r) (hc 
     convert ht using 1
     funext n
     simp only [div_pow, one_pow, mul_one_div]
-  have h1 := ((tendsto_level_mul_exp_loss_sub_one hlr a b).mul
+  have h1 := ((zz17 hlr a b).mul
     ((tendsto_const_nhds (x := (1 : ℝ))).add hbc)).mul ((tendsto_const_nhds (x := (1 : ℝ))).add hdc)
   have h2 : Tendsto (fun n => logarithmicLevel a b n/(c*eighthRoot n)) atTop (𝓝 0) := by
-    have ht := (tendsto_log_affine_div_eighthRoot a b).div_const c
+    have ht := (zz0i a b).div_const c
     simp only [zero_div] at ht
     convert ht using 1
     funext n
     dsimp [logarithmicLevel]
     ring
-  have h3 := (tendsto_log_affine_div_eighthRoot_sq a b).const_mul 32
+  have h3 := (zz0z a b).const_mul 32
   have hsum := (h1.add (h2.mul ((tendsto_const_nhds (x := (1 : ℝ))).add hdc))).add h3
   simp only [zero_mul, mul_zero, zero_add] at hsum
   convert hsum using 1
@@ -5407,23 +5407,23 @@ theorem tendsto_localDerivativeMultiplier_error {l r c : ℝ} (hlr : l < r) (hc 
   dsimp [localDerivativeMultiplier, logarithmicLevel]
   ring
 
-theorem tendsto_level_exp_loss_div_root_sq {l r : ℝ} (hlr : l < r) (a b : ℝ) :
+theorem zz3c {l r : ℝ} (hlr : l < r) (a b : ℝ) :
     Tendsto (fun n => logarithmicLevel a b n*Real.exp (localRectangleLoss l r n)/(eighthRoot n)^2)
       atTop (𝓝 0) := by
-  have ht := (tendsto_log_affine_div_eighthRoot_sq a b).mul
-    (Real.continuous_exp.tendsto 0 |>.comp (tendsto_localRectangleLoss l r))
+  have ht := (zz0z a b).mul
+    (Real.continuous_exp.tendsto 0 |>.comp (zz18 l r))
   simp only [zero_mul] at ht
   convert ht using 1
   funext n
   dsimp [logarithmicLevel]
   ring
 
-theorem eventually_logarithmicLevel_bounds {a : ℝ} (ha : 0 < a) (b : ℝ) :
+theorem zz03 {a : ℝ} (ha : 0 < a) (b : ℝ) :
     ∀ᶠ n : ℕ in atTop, 0 < n ∧ 1 ≤ logarithmicLevel a b n ∧ logarithmicLevel a b n ≤ n := by
   have hinf : Tendsto (logarithmicLevel a b) atTop atTop :=
     tendsto_atTop_add_const_right atTop b
       ((Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).const_mul_atTop ha)
-  have hratio := (tendsto_logarithmicLevel_div_nat a b).eventually
+  have hratio := (zz1h a b).eventually
     (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))
   filter_upwards [eventually_ge_atTop 1, hinf.eventually (eventually_ge_atTop 1), hratio]
     with n hn hlevel hratio
@@ -5455,7 +5455,7 @@ theorem abs_cos_re_le_norm_cos (z : ℂ) : |Real.cos z.re| ≤ ‖Complex.cos z�
   have he := norm_cos_sq z
   nlinarith [sq_abs (Real.cos z.re), sq_nonneg (Real.sinh z.im), norm_nonneg (Complex.cos z)]
 
-theorem exp_im_le_eight_norm_cos {m : ℕ} (hm : 1 ≤ m) {z : ℂ}
+theorem zz38 {m : ℕ} (hm : 1 ≤ m) {z : ℂ}
     (hz : ‖z‖ = m*Real.pi) : Real.exp |z.im| ≤ 8*‖Complex.cos z‖ := by
   have hR : 2 ≤ (m : ℝ)*Real.pi := by
     have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
@@ -5533,7 +5533,7 @@ theorem rieszPoint_norm_lt {m : ℕ} {j : ℤ}
   apply mul_lt_mul_of_pos_right _ Real.pi_pos
   exact abs_lt.mpr ⟨by linarith, by linarith⟩
 
-theorem cosinePoles_inside {m : ℕ} {z : ℂ} (hz : z ∈ cosinePoles m) :
+theorem zz40 {m : ℕ} {z : ℂ} (hz : z ∈ cosinePoles m) :
     ‖z‖ < (m : ℝ)*Real.pi := by
   obtain ⟨j, hj, rfl⟩ := Finset.mem_image.mp hz
   exact rieszPoint_norm_lt hj
@@ -5580,12 +5580,12 @@ theorem cosinePoles_exact {m : ℕ} (hm : 1 ≤ m) {z : ℂ}
     have hn : ‖z‖ ≤ (m : ℝ)*Real.pi := by simpa [mem_closedBall, dist_eq_norm] using hz
     apply lt_of_le_of_ne hn
     intro he
-    have hb := exp_im_le_eight_norm_cos hm he
+    have hb := zz38 hm he
     rw [hc, norm_zero, mul_zero] at hb
     exact (Real.exp_pos _).not_ge hb
   · exact cosinePoles_zero
 
-theorem cosinePoles_sin_sq {m : ℕ} {z : ℂ} (hz : z ∈ cosinePoles m) :
+theorem zz24 {m : ℕ} {z : ℂ} (hz : z ∈ cosinePoles m) :
     Complex.sin z ^ 2 = 1 := by
   have h := Complex.sin_sq_add_cos_sq z
   simpa [cosinePoles_zero hz] using h
@@ -5595,12 +5595,12 @@ theorem cosinePoles_simple {m : ℕ} {z : ℂ} (hz : z ∈ cosinePoles m) :
   rw [Complex.deriv_cos]
   apply neg_ne_zero.mpr
   intro he
-  have h := cosinePoles_sin_sq hz
+  have h := zz24 hz
   simp [he] at h
 
 theorem cosinePoles_sin_norm {m : ℕ} {z : ℂ} (hz : z ∈ cosinePoles m) :
     ‖Complex.sin z‖ = 1 := by
-  have h := congrArg norm (cosinePoles_sin_sq hz)
+  have h := congrArg norm (zz24 hz)
   rw [norm_pow, norm_one] at h
   nlinarith [norm_nonneg (Complex.sin z)]
 
@@ -5627,7 +5627,7 @@ open Filter Complex Set
 open scoped Topology
 namespace TaoAdditive1132
 
-theorem analyticAt_dslope_same {f : ℂ → ℂ} {a : ℂ} (hf : AnalyticAt ℂ f a) :
+theorem zz4d {f : ℂ → ℂ} {a : ℂ} (hf : AnalyticAt ℂ f a) :
     AnalyticAt ℂ (dslope f a) a := by
   obtain ⟨p, hp⟩ := hf
   exact ⟨p.fslope, hp.has_fpower_series_dslope_fslope⟩
@@ -5640,10 +5640,10 @@ theorem simple_pole_subtraction {f g : ℂ → ℂ} {a : ℂ}
     ∃ H : ℂ → ℂ, AnalyticAt ℂ H a ∧
       (fun z => f z/g z-(f a/deriv g a)/(z-a)) =ᶠ[𝓝[≠] a] H := by
   let q := fun z => f z/dslope g a z
-  have hD := analyticAt_dslope_same hg
+  have hD := zz4d hg
   have hD0 : dslope g a a ≠ 0 := by simpa only [dslope_same] using hg1
   have hq : AnalyticAt ℂ q a := hf.div hD hD0
-  refine ⟨dslope q a, analyticAt_dslope_same hq, ?_⟩
+  refine ⟨dslope q a, zz4d hq, ?_⟩
   have hev : ∀ᶠ z in 𝓝 a, dslope g a z ≠ 0 := hD.continuousAt.eventually_ne hD0
   filter_upwards [hev.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with z hz hza
   have hza' : z ≠ a := hza
@@ -5656,7 +5656,7 @@ theorem simple_pole_subtraction {f g : ℂ → ℂ} {a : ℂ}
 
 /-- A meromorphic function with a local analytic extension has an analytic
 normal form there. -/
-theorem analyticAt_normalForm_of_extension {g H : ℂ → ℂ} {U : Set ℂ} {a : ℂ}
+theorem zz3k {g H : ℂ → ℂ} {U : Set ℂ} {a : ℂ}
     (hg : MeromorphicOn g U) (ha : a ∈ U) (hH : AnalyticAt ℂ H a)
     (heq : g =ᶠ[𝓝[≠] a] H) :
     AnalyticAt ℂ (toMeromorphicNFOn g U) a := by
@@ -5665,7 +5665,7 @@ theorem analyticAt_normalForm_of_extension {g H : ℂ → ℂ} {U : Set ℂ} {a 
   have hnf := (hg a ha).meromorphicOrderAt_nonneg_iff_analyticAt_toMeromorphicNFAt.mp hord
   exact hnf.congr (toMeromorphicNFOn_eq_toMeromorphicNFAt_on_nhds hg ha).symm
 
-theorem normalForm_eventuallyEq_of_analyticAt {g : ℂ → ℂ} {U : Set ℂ} {a : ℂ}
+theorem zz2j {g : ℂ → ℂ} {U : Set ℂ} {a : ℂ}
     (hg : MeromorphicOn g U) (ha : a ∈ U) (hga : AnalyticAt ℂ g a) :
     toMeromorphicNFOn g U =ᶠ[𝓝 a] g := by
   have he := toMeromorphicNFOn_eq_toMeromorphicNFAt_on_nhds hg ha
@@ -5694,7 +5694,7 @@ def principalParts (S : Finset ℂ) (r : ℂ → ℂ) (z : ℂ) : ℂ :=
 def quotientRegularPart (f g : ℂ → ℂ) (S : Finset ℂ) : ℂ → ℂ :=
   toMeromorphicNFOn (fun z => f z/g z-principalParts S (fun a => f a/deriv g a) z) Set.univ
 
-theorem analyticAt_principalParts {S : Finset ℂ} {r : ℂ → ℂ} {z : ℂ} (hz : z ∉ S) :
+theorem zz1g {S : Finset ℂ} {r : ℂ → ℂ} {z : ℂ} (hz : z ∉ S) :
     AnalyticAt ℂ (principalParts S r) z := by
   apply Finset.analyticAt_fun_sum
   intro a ha
@@ -5708,34 +5708,34 @@ theorem meromorphic_principalParts (S : Finset ℂ) (r : ℂ → ℂ) (z : ℂ) 
   intro a _
   exact MeromorphicAt.div (by fun_prop) (by fun_prop)
 
-theorem meromorphic_quotient_sub_principalParts {f g : ℂ → ℂ}
+theorem zz0p {f g : ℂ → ℂ}
     (hf : AnalyticOnNhd ℂ f Set.univ) (hg : AnalyticOnNhd ℂ g Set.univ) (S : Finset ℂ) :
     MeromorphicOn (fun z => f z/g z-principalParts S (fun a => f a/deriv g a) z) Set.univ := by
   intro z _
   exact ((hf z trivial).meromorphicAt.div (hg z trivial).meromorphicAt).sub
     (meromorphic_principalParts S _ z)
 
-theorem quotientRegularPart_eventuallyEq {f g : ℂ → ℂ} {S : Finset ℂ} {z : ℂ}
+theorem zz0j {f g : ℂ → ℂ} {S : Finset ℂ} {z : ℂ}
     (hf : AnalyticOnNhd ℂ f Set.univ) (hg : AnalyticOnNhd ℂ g Set.univ)
     (hz : z ∉ S) (hgz : g z ≠ 0) :
     quotientRegularPart f g S =ᶠ[𝓝 z]
       (fun w => f w/g w-principalParts S (fun a => f a/deriv g a) w) := by
-  apply normalForm_eventuallyEq_of_analyticAt
-    (meromorphic_quotient_sub_principalParts hf hg S) (Set.mem_univ z)
-  exact ((hf z trivial).div (hg z trivial) hgz).sub (analyticAt_principalParts hz)
+  apply zz2j
+    (zz0p hf hg S) (Set.mem_univ z)
+  exact ((hf z trivial).div (hg z trivial) hgz).sub (zz1g hz)
 
 /-- At a listed simple zero, the regular part is the analytic divided difference
 of the local quotient, minus the other principal parts. -/
-theorem analyticAt_quotientRegularPart_of_mem {f g : ℂ → ℂ} {S : Finset ℂ} {a : ℂ}
+theorem zz2n {f g : ℂ → ℂ} {S : Finset ℂ} {a : ℂ}
     (hf : AnalyticOnNhd ℂ f Set.univ) (hg : AnalyticOnNhd ℂ g Set.univ)
     (ha : a ∈ S) (hga : g a = 0) (hg'a : deriv g a ≠ 0) :
     AnalyticAt ℂ (quotientRegularPart f g S) a := by
   obtain ⟨H, hH, heq⟩ := simple_pole_subtraction (hf a trivial) (hg a trivial) hga hg'a
   let r := fun a => f a/deriv g a
   have hother : AnalyticAt ℂ (principalParts (S.erase a) r) a :=
-    analyticAt_principalParts (Finset.notMem_erase a S)
-  apply analyticAt_normalForm_of_extension
-    (meromorphic_quotient_sub_principalParts hf hg S) (Set.mem_univ a)
+    zz1g (Finset.notMem_erase a S)
+  apply zz3k
+    (zz0p hf hg S) (Set.mem_univ a)
     (hH.sub hother)
   filter_upwards [heq] with z hz
   have hsum : principalParts S r z = r a/(z-a)+principalParts (S.erase a) r z := by
@@ -5747,17 +5747,17 @@ theorem analyticAt_quotientRegularPart_of_mem {f g : ℂ → ℂ} {S : Finset �
   rw [← hz]
   ring
 
-theorem analyticOnNhd_quotientRegularPart {f g : ℂ → ℂ} {S : Finset ℂ} {V : Set ℂ}
+theorem zz3v {f g : ℂ → ℂ} {S : Finset ℂ} {V : Set ℂ}
     (hf : AnalyticOnNhd ℂ f Set.univ) (hg : AnalyticOnNhd ℂ g Set.univ)
     (hzero : ∀ z ∈ V, g z = 0 ↔ z ∈ S)
     (hsimple : ∀ a ∈ S, deriv g a ≠ 0) :
     AnalyticOnNhd ℂ (quotientRegularPart f g S) V := by
   intro z hz
   by_cases hS : z ∈ S
-  · exact analyticAt_quotientRegularPart_of_mem hf hg hS ((hzero z hz).mpr hS) (hsimple z hS)
+  · exact zz2n hf hg hS ((hzero z hz).mpr hS) (hsimple z hS)
   · have hgz : g z ≠ 0 := fun he => hS ((hzero z hz).mp he)
-    have ha := ((hf z trivial).div (hg z trivial) hgz).sub (analyticAt_principalParts (r := fun a => f a/deriv g a) hS)
-    exact ha.congr (quotientRegularPart_eventuallyEq hf hg hS hgz).symm
+    have ha := ((hf z trivial).div (hg z trivial) hgz).sub (zz1g (r := fun a => f a/deriv g a) hS)
+    exact ha.congr (zz0j hf hg hS hgz).symm
 
 theorem hasDerivAt_principalParts {S : Finset ℂ} {r : ℂ → ℂ} {z : ℂ} (hz : z ∉ S) :
     HasDerivAt (principalParts S r) (∑ a ∈ S, -(r a/(z-a)^2)) z := by
@@ -5775,7 +5775,7 @@ theorem deriv_quotientRegularPart_zero {f g : ℂ → ℂ} {S : Finset ℂ}
   have hq := (hf 0 trivial).differentiableAt.hasDerivAt.div
     (hg 0 trivial).differentiableAt.hasDerivAt (by simp [hg0])
   have hp := hasDerivAt_principalParts (r := fun a => f a/deriv g a) hS
-  have he := quotientRegularPart_eventuallyEq hf hg hS (by simp [hg0])
+  have he := zz0j hf hg hS (by simp [hg0])
   have h := (hq.sub hp).congr_of_eventuallyEq he
   rw [h.deriv]
   simp [hg0, hg'0, Finset.sum_neg_distrib]
@@ -5796,7 +5796,7 @@ open Filter Complex Set Finset Metric
 open scoped Topology BigOperators
 namespace TaoAdditive1132
 
-theorem circleIntegrable_inv_sub {R : ℝ} {a : ℂ} (hR : 0 < R) (ha : ‖a‖ < R) :
+theorem zz3a {R : ℝ} {a : ℂ} (hR : 0 < R) (ha : ‖a‖ < R) :
     CircleIntegrable (fun z => (z-a)⁻¹) 0 R := by
   apply ContinuousOn.circleIntegrable hR.le
   apply (continuousOn_id.sub continuousOn_const).inv₀
@@ -5822,11 +5822,11 @@ theorem circleIntegral_inv_sq (R : ℝ) : (∮ z in C(0, R), (1/z^2 : ℂ)) = 0 
     circleIntegral.integral_sub_zpow_of_ne (by norm_num : (-2 : ℤ) ≠ -1) 0 0 R
 
 /-- The two residues of this rational kernel cancel. -/
-theorem circleIntegral_simplePole_div_sq {R : ℝ} {a : ℂ} (hR : 0 < R)
+theorem zz46 {R : ℝ} {a : ℂ} (hR : 0 < R)
     (ha : ‖a‖ < R) (ha0 : a ≠ 0) :
     (∮ z in C(0, R), 1/((z-a)*z^2)) = 0 := by
-  have hi1 := circleIntegrable_inv_sub hR ha
-  have hi0 := circleIntegrable_inv_sub hR (by simpa using hR : ‖(0 : ℂ)‖ < R)
+  have hi1 := zz3a hR ha
+  have hi0 := zz3a hR (by simpa using hR : ‖(0 : ℂ)‖ < R)
   simp only [sub_zero] at hi0
   have hi2 := circleIntegrable_inv_sq hR
   have hid : ∀ z ∈ sphere (0 : ℂ) R,
@@ -5853,7 +5853,7 @@ theorem circleIntegral_simplePole_div_sq {R : ℝ} {a : ℂ} (hR : 0 < R)
   ring
 
 /-- The finite residue identity used in the local differentiation formula. -/
-theorem finite_residue_derivative_formula {f g : ℂ → ℂ} {S : Finset ℂ} {R : ℝ}
+theorem zz3n {f g : ℂ → ℂ} {S : Finset ℂ} {R : ℝ}
     (hf : AnalyticOnNhd ℂ f Set.univ) (hg : AnalyticOnNhd ℂ g Set.univ)
     (hR : 0 < R) (hS : (0 : ℂ) ∉ S)
     (hinside : ∀ a ∈ S, ‖a‖ < R)
@@ -5863,7 +5863,7 @@ theorem finite_residue_derivative_formula {f g : ℂ → ℂ} {S : Finset ℂ} {
       (deriv f 0+∑ a ∈ S, (f a/deriv g a)/a^2) := by
   let H := quotientRegularPart f g S
   let r := fun a => f a/deriv g a
-  have hH := analyticOnNhd_quotientRegularPart hf hg hzero hsimple
+  have hH := zz3v hf hg hzero hsimple
   have hHD : DifferentiableOn ℂ H (closedBall 0 R) := hH.differentiableOn
   have hC := hHD.deriv_eq_smul_circleIntegral hR
   have hzdata (z : ℂ) (hz : z ∈ sphere (0 : ℂ) R) : z ∉ S ∧ g z ≠ 0 ∧ z ≠ 0 := by
@@ -5877,7 +5877,7 @@ theorem finite_residue_derivative_formula {f g : ℂ → ℂ} {S : Finset ℂ} {
       f z/(g z*z^2) = (1/z^2)*H z + ∑ a ∈ S, r a*(1/((z-a)*z^2)) := by
     intro z hz
     have hd := hzdata z hz
-    have he := (quotientRegularPart_eventuallyEq hf hg hd.1 hd.2.1).eq_of_nhds
+    have he := (zz0j hf hg hd.1 hd.2.1).eq_of_nhds
     change H z = f z/g z-principalParts S r z at he
     rw [he, principalParts, mul_sub, Finset.mul_sum]
     have heq : (∑ a ∈ S, r a*(1/((z-a)*z^2))) = (∑ a ∈ S, (1/z^2)*(r a/(z-a))) := by
@@ -5907,7 +5907,7 @@ theorem finite_residue_derivative_formula {f g : ℂ → ℂ} {S : Finset ℂ} {
     apply Finset.sum_eq_zero
     intro a ha
     rw [circleIntegral.integral_const_mul,
-      circleIntegral_simplePole_div_sq hR (hinside a ha) (fun he => hS (he ▸ ha)), mul_zero]
+      zz46 hR (hinside a ha) (fun he => hS (he ▸ ha)), mul_zero]
   rw [hs, add_zero]
   simp only [sub_zero, smul_eq_mul] at hC
   rw [hC, deriv_quotientRegularPart_zero hf hg hS hg0 hg'0]
@@ -5950,8 +5950,8 @@ theorem cosine_residue_formula {f : ℂ → ℂ} {m : ℕ} (hm : 1 ≤ m)
     (∮ z in C(0, (m : ℝ)*Real.pi), f z/(Complex.cos z*z^2)) =
       (2*Real.pi*I)*(deriv f 0-rieszSum m f) := by
   have hR : 0 < (m : ℝ)*Real.pi := mul_pos (by exact_mod_cast (show 0 < m by omega)) Real.pi_pos
-  have h := finite_residue_derivative_formula hf Complex.analyticOnNhd_cos hR
-    (zero_not_mem_cosinePoles m) (fun a ha => cosinePoles_inside ha)
+  have h := zz3n hf Complex.analyticOnNhd_cos hR
+    (zero_not_mem_cosinePoles m) (fun a ha => zz40 ha)
     (fun z hz => cosinePoles_exact hm hz) (fun a ha => cosinePoles_simple ha)
     Complex.cos_zero (by simp)
   rw [h, sub_eq_add_neg, rieszSum, ← Finset.sum_neg_distrib]
@@ -5959,7 +5959,7 @@ theorem cosine_residue_formula {f : ℂ → ℂ} {m : ℕ} (hm : 1 ≤ m)
   apply Finset.sum_congr rfl
   intro a ha
   rw [Complex.deriv_cos]
-  have hs := cosinePoles_sin_sq ha
+  have hs := zz24 ha
   have hn : Complex.sin a ≠ 0 := by intro he; simp [he] at hs
   have hdiv : f a/Complex.sin a = Complex.sin a*f a := by
     apply (div_eq_iff hn).mpr
@@ -5969,7 +5969,7 @@ theorem cosine_residue_formula {f : ℂ → ℂ} {m : ℕ} (hm : 1 ≤ m)
   rw [div_neg, hdiv]
   ring
 
-theorem local_riesz_error {f : ℂ → ℂ} {m : ℕ} (hm : 1 ≤ m)
+theorem zz4k {f : ℂ → ℂ} {m : ℕ} (hm : 1 ≤ m)
     (hf : AnalyticOnNhd ℂ f Set.univ)
     (hbound : ∀ z ∈ sphere (0 : ℂ) ((m : ℝ)*Real.pi), ‖f z‖ ≤ Real.exp |z.im|) :
     ‖deriv f 0-rieszSum m f‖ ≤ 8/((m : ℝ)*Real.pi) := by
@@ -5978,7 +5978,7 @@ theorem local_riesz_error {f : ℂ → ℂ} {m : ℕ} (hm : 1 ≤ m)
       ‖f z/(Complex.cos z*z^2)‖ ≤ 8/((m : ℝ)*Real.pi)^2 := by
     intro z hz
     have hn : ‖z‖ = (m : ℝ)*Real.pi := by simpa [mem_sphere, dist_eq_norm] using hz
-    have hc := exp_im_le_eight_norm_cos hm hn
+    have hc := zz38 hm hn
     have hc0 : 0 < ‖Complex.cos z‖ := by nlinarith [Real.exp_pos |z.im|]
     rw [norm_div, norm_mul, norm_pow, hn]
     apply (div_le_iff₀ (mul_pos hc0 (sq_pos_of_pos hR))).mpr
@@ -6004,11 +6004,11 @@ theorem rieszSum_sin (m : ℕ) :
   rw [rieszSum, Complex.ofReal_sum]
   apply Finset.sum_congr rfl
   intro z hz
-  rw [← pow_two, cosinePoles_sin_sq hz, rieszWeight_coe hz]
+  rw [← pow_two, zz24 hz, rieszWeight_coe hz]
 
 theorem rieszWeight_sum_error {m : ℕ} (hm : 1 ≤ m) :
     |1-∑ z ∈ cosinePoles m, rieszWeight z| ≤ 8/((m : ℝ)*Real.pi) := by
-  have h := local_riesz_error hm Complex.analyticOnNhd_sin (fun z _ => norm_sin_le_exp_im z)
+  have h := zz4k hm Complex.analyticOnNhd_sin (fun z _ => norm_sin_le_exp_im z)
   rw [Complex.deriv_sin, Complex.cos_zero, rieszSum_sin, ← ofReal_one, ← ofReal_sub,
     Complex.norm_real, Real.norm_eq_abs] at h
   exact h
@@ -6045,14 +6045,14 @@ theorem local_riesz_derivative_bound {f : ℂ → ℂ} {m : ℕ} (hm : 1 ≤ m)
     (hcircle : ∀ z ∈ sphere (0 : ℂ) ((m : ℝ)*Real.pi), ‖f z‖ ≤ Real.exp |z.im|)
     (hreal : ∀ x : ℝ, |x| < (m : ℝ)*Real.pi → ‖f x‖ ≤ 1) :
     ‖deriv f 0‖ ≤ 1+16/((m : ℝ)*Real.pi) := by
-  have herr := local_riesz_error hm hf hcircle
+  have herr := zz4k hm hf hcircle
   have hw := (abs_le.mp (rieszWeight_sum_error hm)).1
   have hs := rieszSum_norm_le (m := m) (f := f) (by
     intro z hz
     have he : z = (z.re : ℂ) := by apply Complex.ext <;> simp [cosinePoles_real hz]
     rw [he]
     apply hreal
-    have hn := cosinePoles_inside hz
+    have hn := zz40 hz
     rw [he] at hn
     simpa only [Complex.norm_real, Real.norm_eq_abs] using hn)
   have ht := norm_add_le (deriv f 0-rieszSum m f) (rieszSum m f)
@@ -6098,7 +6098,7 @@ theorem local_riesz_near_equality {f : ℂ → ℂ} {m : ℕ} {δ : ℝ} (hm : 1
     (hreal : ∀ x : ℝ, |x| < (m : ℝ)*Real.pi → ‖f x‖ ≤ 1)
     (hderiv : 1-δ ≤ (deriv f 0).re) :
     1-(Real.pi^2/4)*(δ+16/((m : ℝ)*Real.pi)) ≤ (f (Real.pi/2)).re := by
-  have herr := local_riesz_error hm hf hcircle
+  have herr := zz4k hm hf hcircle
   have hre := Complex.re_le_norm (deriv f 0-rieszSum m f)
   rw [sub_re] at hre
   have hw := (abs_le.mp (rieszWeight_sum_error hm)).1
@@ -6107,7 +6107,7 @@ theorem local_riesz_near_equality {f : ℂ → ℂ} {m : ℕ} {δ : ℝ} (hm : 1
     have he : z = (z.re : ℂ) := by apply Complex.ext <;> simp [cosinePoles_real hz]
     rw [he]
     apply hreal
-    have hn := cosinePoles_inside hz
+    have hn := zz40 hz
     rw [he] at hn
     simpa only [Complex.norm_real, Real.norm_eq_abs] using hn)
   have hdef : (4/Real.pi^2)*(1-(f (Real.pi/2)).re) ≤
@@ -6138,12 +6138,12 @@ namespace TaoAdditive1132
 def rescaledPolynomial (p : ℝ[X]) (x ω M : ℝ) (z : ℂ) : ℂ :=
   p.eval₂ (algebraMap ℝ ℂ) ((x : ℂ)+z/(ω : ℂ))/(M : ℂ)
 
-theorem rescaledPolynomial_differentiable (p : ℝ[X]) (x ω M : ℝ) :
+theorem zz1a (p : ℝ[X]) (x ω M : ℝ) :
     Differentiable ℂ (rescaledPolynomial p x ω M) := by
   have hp : Differentiable ℂ (fun z : ℂ => aeval z p) := p.differentiable_aeval
   exact (hp.comp ((differentiable_id.div_const (ω : ℂ)).const_add (x : ℂ))).div_const _
 
-theorem rescaledPolynomial_deriv (p : ℝ[X]) (x ω M : ℝ) :
+theorem zz36 (p : ℝ[X]) (x ω M : ℝ) :
     deriv (rescaledPolynomial p x ω M) 0 = ((p.derivative.eval x/(ω*M) : ℝ) : ℂ) := by
   have hi := ((hasDerivAt_id (0 : ℂ)).div_const (ω : ℂ)).const_add (x : ℂ)
   have hp := ((p.hasDerivAt_aeval _).comp 0 hi).div_const (M : ℂ)
@@ -6154,7 +6154,7 @@ theorem rescaledPolynomial_deriv (p : ℝ[X]) (x ω M : ℝ) :
     ofReal_div, ofReal_mul]
   ring
 
-theorem rescaledPolynomial_growth {p : ℝ[X]} {x ω M r h R : ℝ}
+theorem zz0o {p : ℝ[X]} {x ω M r h R : ℝ}
     (hω : 0 < ω) (hM : 0 < M) (hr : R ≤ ω*r) (hh : R ≤ ω*h)
     (hgrowth : ∀ u v : ℝ, |u| ≤ r → |v| ≤ h →
       ‖p.eval₂ (algebraMap ℝ ℂ) ((x+u : ℝ)+v*I)‖ ≤ M*Real.exp (ω*|v|))
@@ -6176,30 +6176,30 @@ theorem rescaledPolynomial_growth {p : ℝ[X]} {x ω M r h R : ℝ}
   exact (div_le_iff₀ hM).mpr (by simpa only [mul_comm M] using hg)
 
 /-- The Riesz derivative estimate after scaling the exponential type to one. -/
-theorem polynomial_local_derivative_bound {p : ℝ[X]} {x ω M r h : ℝ} {m : ℕ}
+theorem zz3l {p : ℝ[X]} {x ω M r h : ℝ} {m : ℕ}
     (hm : 1 ≤ m) (hω : 0 < ω) (hM : 0 < M)
     (hr : (m : ℝ)*Real.pi ≤ ω*r) (hh : (m : ℝ)*Real.pi ≤ ω*h)
     (hgrowth : ∀ u v : ℝ, |u| ≤ r → |v| ≤ h →
       ‖p.eval₂ (algebraMap ℝ ℂ) ((x+u : ℝ)+v*I)‖ ≤ M*Real.exp (ω*|v|)) :
     |p.derivative.eval x| ≤ ω*M*(1+16/((m : ℝ)*Real.pi)) := by
   have hR : 0 < (m : ℝ)*Real.pi := mul_pos (by exact_mod_cast (show 0 < m by omega)) Real.pi_pos
-  have hF := rescaledPolynomial_differentiable p x ω M
+  have hF := zz1a p x ω M
   have hb := local_riesz_derivative_bound hm (fun z _ => hF.analyticAt z)
     (fun z hz => by
       have hn : ‖z‖ = (m : ℝ)*Real.pi := by simpa [mem_sphere, dist_eq_norm] using hz
-      exact rescaledPolynomial_growth hω hM hr hh hgrowth
+      exact zz0o hω hM hr hh hgrowth
         ((Complex.abs_re_le_norm z).trans hn.le) ((Complex.abs_im_le_norm z).trans hn.le))
     (fun y hy => by
-      have hg := rescaledPolynomial_growth hω hM hr hh hgrowth
+      have hg := zz0o hω hM hr hh hgrowth
         (z := (y : ℂ)) (by simpa using hy.le) (by simpa using hR.le)
       simpa using hg)
-  rw [rescaledPolynomial_deriv, Complex.norm_real, Real.norm_eq_abs,
+  rw [zz36, Complex.norm_real, Real.norm_eq_abs,
     abs_div, abs_of_pos (mul_pos hω hM)] at hb
   exact (div_le_iff₀ (mul_pos hω hM)).mp hb |>.trans_eq (by ring)
 
 /-- A derivative close to the sharp bound forces a high value a distance
 `π/(2ω)` to the right. -/
-theorem polynomial_local_near_equality {p : ℝ[X]} {x ω M r h δ : ℝ} {m : ℕ}
+theorem zz1l {p : ℝ[X]} {x ω M r h δ : ℝ} {m : ℕ}
     (hm : 1 ≤ m) (hω : 0 < ω) (hM : 0 < M)
     (hr : (m : ℝ)*Real.pi ≤ ω*r) (hh : (m : ℝ)*Real.pi ≤ ω*h)
     (hgrowth : ∀ u v : ℝ, |u| ≤ r → |v| ≤ h →
@@ -6207,17 +6207,17 @@ theorem polynomial_local_near_equality {p : ℝ[X]} {x ω M r h δ : ℝ} {m : �
     (hderiv : 1-δ ≤ p.derivative.eval x/(ω*M)) :
     M*(1-(Real.pi^2/4)*(δ+16/((m : ℝ)*Real.pi))) ≤ p.eval (x+Real.pi/(2*ω)) := by
   have hR : 0 < (m : ℝ)*Real.pi := mul_pos (by exact_mod_cast (show 0 < m by omega)) Real.pi_pos
-  have hF := rescaledPolynomial_differentiable p x ω M
+  have hF := zz1a p x ω M
   have hb := local_riesz_near_equality hm (fun z _ => hF.analyticAt z)
     (fun z hz => by
       have hn : ‖z‖ = (m : ℝ)*Real.pi := by simpa [mem_sphere, dist_eq_norm] using hz
-      exact rescaledPolynomial_growth hω hM hr hh hgrowth
+      exact zz0o hω hM hr hh hgrowth
         ((Complex.abs_re_le_norm z).trans hn.le) ((Complex.abs_im_le_norm z).trans hn.le))
     (fun y hy => by
-      have hg := rescaledPolynomial_growth hω hM hr hh hgrowth
+      have hg := zz0o hω hM hr hh hgrowth
         (z := (y : ℂ)) (by simpa using hy.le) (by simpa using hR.le)
       simpa using hg)
-    (by simpa only [rescaledPolynomial_deriv, ofReal_re] using hderiv)
+    (by simpa only [zz36, ofReal_re] using hderiv)
   have he : (rescaledPolynomial p x ω M (Real.pi/2)).re = p.eval (x+Real.pi/(2*ω))/M := by
     unfold rescaledPolynomial
     have hi : (x : ℂ)+(Real.pi/2 : ℂ)/(ω : ℂ) = ((x+Real.pi/(2*ω) : ℝ) : ℂ) := by
@@ -6237,7 +6237,7 @@ theorem polynomial_local_peak_abs {p : ℝ[X]} {x ω M r h δ : ℝ} {m : ℕ}
     (hderiv : 1-δ ≤ |p.derivative.eval x|/(ω*M)) :
     M*(1-(Real.pi^2/4)*(δ+16/((m : ℝ)*Real.pi))) ≤ |p.eval (x+Real.pi/(2*ω))| := by
   by_cases hp : 0 ≤ p.derivative.eval x
-  · have hh := polynomial_local_near_equality hm hω hM hr hh hgrowth
+  · have hh := zz1l hm hω hM hr hh hgrowth
       (by simpa only [abs_of_nonneg hp] using hderiv)
     exact hh.trans (le_abs_self _)
   · have hp' : p.derivative.eval x ≤ 0 := le_of_not_ge hp
@@ -6247,7 +6247,7 @@ theorem polynomial_local_peak_abs {p : ℝ[X]} {x ω M r h δ : ℝ} {m : ℕ}
       simpa only [eval₂_neg, norm_neg] using hgrowth u v hu hv
     have hd : 1-δ ≤ (-p).derivative.eval x/(ω*M) := by
       simpa only [derivative_neg, eval_neg, abs_of_nonpos hp'] using hderiv
-    have hb := polynomial_local_near_equality hm hω hM hr hh hg hd
+    have hb := zz1l hm hω hM hr hh hg hd
     simp only [eval_neg] at hb
     exact hb.trans (neg_le_abs _)
 
@@ -6290,7 +6290,7 @@ theorem derivative_multiplier_bound {N ρ c t A E e : ℝ}
 
 /-- Under a local logarithmic upper bound, every bounded-data interpolant has
 normalized first derivative at most that upper level plus any fixed positive error. -/
-theorem eventually_sharp_interpolant_derivative (X : ∀ n, Nodes n)
+theorem zz0q (X : ∀ n, Nodes n)
     {l r d a b : ℝ} (hlr : l < r) (hI : Icc l r ⊆ Icc (-1) 1) (hd : 0 < d) (ha : 0 < a)
     (hupper : ∀ᶠ n : ℕ in atTop, ∀ y ∈ Icc l r, (X n).lebesgue y ≤ logarithmicLevel a b n)
     {η : ℝ} (hη : 0 < η) :
@@ -6299,16 +6299,16 @@ theorem eventually_sharp_interpolant_derivative (X : ∀ n, Nodes n)
       |((X n).interpolant v).derivative.eval x| ≤
         (Real.pi*n*(X n).exteriorDensity l r (X n).potentialNormalization x 0)*
           (logarithmicLevel a b n+η) := by
-  have hlevels := eventually_logarithmicLevel_bounds ha b
+  have hlevels := zz03 ha b
   have hXn : ∀ᶠ n : ℕ in atTop, ∀ y ∈ Icc l r, (X n).lebesgue y ≤ n := by
     filter_upwards [hupper, hlevels] with n hu hl y hy
     exact (hu y hy).trans hl.2.2
-  obtain ⟨c, hc, hdensity⟩ := eventually_exterior_density_positive X hlr hI
+  obtain ⟨c, hc, hdensity⟩ := zz00 X hlr hI
     (by linarith : 0 < 2*d) hXn
-  have herr := (tendsto_localDerivativeMultiplier_error hlr hc a b).eventually
+  have herr := (zz25 hlr hc a b).eventually
     (gt_mem_nhds hη)
-  filter_upwards [hupper, hlevels, hXn, hdensity, eventually_interpolant_local_growth hlr hI hd,
-    eventually_riesz_radius (l := l) (r := r) hc, herr]
+  filter_upwards [hupper, hlevels, hXn, hdensity, zz0g hlr hI hd,
+    zz1s (l := l) (r := r) hc, herr]
     with n hu hl hn hdens hgrow hrad he
   intro x hx v hv
   let ρ := (X n).exteriorDensity l r (X n).potentialNormalization x 0
@@ -6322,7 +6322,7 @@ theorem eventually_sharp_interpolant_derivative (X : ∀ n, Nodes n)
   have hE : 0 < E := Real.exp_pos _
   obtain ⟨hm, hω, hr, hh, herr⟩ := hrad (X n) x hρ
   have hg := hgrow (X n) hn A hl.2.1 hu x hx (hc.le.trans hρ) v hv
-  have hbound := polynomial_local_derivative_bound hm hω (mul_pos hA hE) hr hh hg
+  have hbound := zz3l hm hω (mul_pos hA hE) hr hh hg
   have hmajor := derivative_multiplier_bound (N := (n : ℝ)) (A := A) (E := E)
     (Nat.cast_nonneg n) hc hρ ht hA.le hE.le (by positivity) herr
   have hAerr : A*localDerivativeMultiplier l r c n ≤ A+η := by
@@ -6371,7 +6371,7 @@ theorem exists_interpolant_attaining (x : ℝ) :
   refine ⟨fun i => unitSign ((X.cardinal i).eval x), fun i => (abs_unitSign _).le, ?_⟩
   simp [interpolant, lebesgue, eval_finsetSum, eval_mul, eval_C, unitSign_mul]
 
-theorem exists_interpolant_jump (k : Fin n) :
+theorem zz3y (k : Fin n) :
     ∃ v : Fin n → ℝ, (∀ i, |v i| ≤ 1) ∧
       (X.interpolant v).derivative.eval (X.point k) = X.derivativeJump k/2 := by
   classical
@@ -6380,7 +6380,7 @@ theorem exists_interpolant_jump (k : Fin n) :
   · intro i
     dsimp only [v]
     split_ifs <;> simp [abs_unitSign]
-  · rw [X.interpolant_derivative_eval, X.derivativeJump_eq_cardinal_sum,
+  · rw [X.interpolant_derivative_eval, X.zz0s,
       ← sum_erase_add _ _ (Finset.mem_univ k)]
     simp only [v, if_true, zero_mul, add_zero]
     have he : (∑ i ∈ univ.erase k, (if i = k then (0:ℝ) else
@@ -6392,17 +6392,17 @@ theorem exists_interpolant_jump (k : Fin n) :
     rw [he]
     ring
 
-theorem derivativeJump_le_of_interpolant_bound (k : Fin n) {D : ℝ}
+theorem zz2f (k : Fin n) {D : ℝ}
     (hD : ∀ v : Fin n → ℝ, (∀ i, |v i| ≤ 1) →
       |(X.interpolant v).derivative.eval (X.point k)| ≤ D) : X.derivativeJump k ≤ 2*D := by
-  obtain ⟨v, hv, he⟩ := X.exists_interpolant_jump k
+  obtain ⟨v, hv, he⟩ := X.zz3y k
   have hh := hD v hv
   rw [he, abs_of_nonneg (div_nonneg (X.derivativeJump_nonneg k) (by norm_num))] at hh
   linarith
 
 end Nodes
 
-theorem eventually_normalized_jump_upper (X : ∀ n, Nodes n)
+theorem zz45 (X : ∀ n, Nodes n)
     {l r d a b : ℝ} (hlr : l < r) (hI : Icc l r ⊆ Icc (-1) 1) (hd : 0 < d) (ha : 0 < a)
     (hupper : ∀ᶠ n : ℕ in atTop, ∀ y ∈ Icc l r, (X n).lebesgue y ≤ logarithmicLevel a b n)
     {η : ℝ} (hη : 0 < η) :
@@ -6410,9 +6410,9 @@ theorem eventually_normalized_jump_upper (X : ∀ n, Nodes n)
       (X n).derivativeJump k ≤
         2*(Real.pi*n*(X n).exteriorDensity l r (X n).potentialNormalization ((X n).point k) 0)*
           (logarithmicLevel a b n+η) := by
-  filter_upwards [eventually_sharp_interpolant_derivative X hlr hI hd ha hupper hη]
+  filter_upwards [zz0q X hlr hI hd ha hupper hη]
     with n hn k hk
-  have hh := (X n).derivativeJump_le_of_interpolant_bound k (hn _ hk)
+  have hh := (X n).zz2f k (hn _ hk)
   convert! hh using 1 <;> ring
 
 end TaoAdditive1132
@@ -6463,7 +6463,7 @@ theorem weighted_good_mass {ι : Type*} [Fintype ι]
   simp only [filter_mem_eq_inter, univ_inter] at hs
   linarith
 
-theorem many_large_values_of_weighted_deficit {n : ℕ} (hn : 0 < n)
+theorem zz2k {n : ℕ} (hn : 0 < n)
     (w T : Fin n → ℝ) {U D C W B : ℝ} (hD : 0 < D) (hW : 0 < W) (hB : 0 < B)
     (hw : ∀ i, 0 ≤ w i) (hwb : ∀ i, w i ≤ B/(n:ℝ))
     (hupper : ∀ i, 0 < w i → T i ≤ U)
@@ -6525,13 +6525,13 @@ theorem eventually_many_large_jumps (X : ∀ n, Nodes n)
       κ*(n:ℝ) ≤ ((univ.filter (fun i => (X n).point i ∈ Icc l r ∧
         (2/Real.pi)*Real.log n-D ≤ (X n).normalizedJump a b i)).card : ℝ) := by
   have hc0 : 0 < 2/Real.pi := by positivity
-  have hlevels := eventually_logarithmicLevel_bounds hc0 c
+  have hlevels := zz03 hc0 c
   have hΛ : ∀ᶠ n : ℕ in atTop, ∀ y ∈ Icc a b, (X n).lebesgue y ≤ n := by
     filter_upwards [hupper, hlevels] with n hu hl y hy
     exact (hu y hy).trans hl.2.2
   have hMf' (x : ℝ) : |f x| ≤ M := by rw [abs_of_nonneg (hf0 x)]; exact hMf x
-  obtain ⟨ρ₀, hρ₀, hpos⟩ := eventually_exterior_density_positive X hab hI (by linarith : 0 < 2*d) hΛ
-  obtain ⟨Q, hQ, hquad⟩ := eventually_weighted_square_quadrature X hab hI
+  obtain ⟨ρ₀, hρ₀, hpos⟩ := zz00 X hab hI (by linarith : 0 < 2*d) hΛ
+  obtain ⟨Q, hQ, hquad⟩ := zz0v X hab hI
     (by linarith : 0 < 2*d) hlr hJ hM hL hfm hMf' hlip hsupp hΛ
   obtain ⟨E, hE, henergy⟩ := eventually_weighted_jump_lower X hab hI
     (by linarith : 0 < 2*d) hlr hJ hM hL hf hfm hf0 hMf hlip hsupp hΛ
@@ -6554,13 +6554,13 @@ theorem eventually_many_large_jumps (X : ∀ n, Nodes n)
     exact (hh.eventually (gt_mem_nhds (by positivity : (0:ℝ)<W/4))).mono (fun n hn => hn.le)
   refine ⟨D, hD, W/(2*B), by positivity, ?_⟩
   filter_upwards [hpos, hquad, henergy, hlevels, hqsmall,
-    eventually_normalized_jump_upper X hab hI hd hc0 hupper (by norm_num : (0:ℝ)<1)]
+    zz45 X hab hI hd hc0 hupper (by norm_num : (0:ℝ)<1)]
     with n hnp hnq hne hnl hns hnu
   have hn := hnl.1
   have hnR : 0 < (n:ℝ) := by exact_mod_cast hn
   have hn1 : (1:ℝ) ≤ n := by exact_mod_cast hn
-  have hroot := one_le_quarterRoot hn1
-  have hroot0 := quarterRoot_pos hnR
+  have hroot := zz3z hn1
+  have hroot0 := zz1p hnR
   let w := (X n).jumpNodeWeight a b f
   let T := (X n).normalizedJump a b
   let U := logarithmicLevel (2/Real.pi) c n+1
@@ -6601,7 +6601,7 @@ theorem eventually_many_large_jumps (X : ∀ n, Nodes n)
   have htotal : 3*W/4 ≤ ∑ i, w i := by have hh := (abs_le.mp hq).1; linarith
   have he : (2/Real.pi)*Real.log n*W-E ≤ ∑ i, w i*T i := hne
   have hUQ : U*(Q/quarterRoot n) ≤ Q*(4*(2/Real.pi)+|c+1|) := by
-    have hl := mul_le_mul_of_nonneg_left (log_div_quarterRoot_le hnR) hc0.le
+    have hl := mul_le_mul_of_nonneg_left (zz49 hnR) hc0.le
     have hb : (c+1)/quarterRoot n ≤ |c+1| := by
       calc
         _ ≤ |c+1|/quarterRoot n := div_le_div_of_nonneg_right (le_abs_self _) hroot0.le
@@ -6621,7 +6621,7 @@ theorem eventually_many_large_jumps (X : ∀ n, Nodes n)
     have hcW := mul_le_mul_of_nonneg_right (le_abs_self (c+1)) hW.le
     dsimp [C, U, logarithmicLevel] at *
     nlinarith
-  have hg := many_large_values_of_weighted_deficit hn w T hD₀ hW hB hw0 hwb htupper htotal hdef hsmall
+  have hg := zz2k hn w T hD₀ hW hB hw0 hwb htupper htotal hdef hsmall
   apply hg.trans
   exact_mod_cast Finset.card_le_card (show (univ.filter (fun i => 0 < w i ∧ U-D₀ ≤ T i)) ⊆
       (univ.filter (fun i => (X n).point i ∈ Icc l r ∧ (2/Real.pi)*Real.log n-D ≤ T i)) by
@@ -6650,7 +6650,7 @@ namespace TaoAdditive1132
 namespace Nodes
 variable {n : ℕ} (X : Nodes n)
 
-theorem lebesgue_lipschitz_of_interpolant_derivative {a b K : ℝ}
+theorem zz1k {a b K : ℝ}
     (hbound : ∀ t ∈ Icc a b, ∀ v : Fin n → ℝ, (∀ i, |v i| ≤ 1) →
       |(X.interpolant v).derivative.eval t| ≤ K)
     {x y : ℝ} (hx : x ∈ Icc a b) (hy : y ∈ Icc a b) :
@@ -6663,7 +6663,7 @@ theorem lebesgue_lipschitz_of_interpolant_derivative {a b K : ℝ}
       (fun t ht => by simpa only [Polynomial.deriv, Real.norm_eq_abs] using hbound t ht v hv)
       (convex_Icc a b) hy hx
     have hyv : (X.interpolant v).eval y ≤ X.lebesgue y :=
-      (le_abs_self _).trans (X.interpolant_eval_le v hv y)
+      (le_abs_self _).trans (X.zz34 v hv y)
     rw [Real.norm_eq_abs, Real.norm_eq_abs] at hdiff
     have hd := (le_abs_self ((X.interpolant v).eval x-(X.interpolant v).eval y)).trans hdiff
     rw [he] at hd
@@ -6683,13 +6683,13 @@ theorem eventually_lebesgue_lipschitz (X : ∀ n, Nodes n)
     ∃ C > 0, ∀ᶠ n : ℕ in atTop, ∀ x ∈ Icc (l+2*d) (r-2*d),
       ∀ y ∈ Icc (l+2*d) (r-2*d),
         |(X n).lebesgue x-(X n).lebesgue y| ≤ C*(n:ℝ)*Real.log n*|x-y| := by
-  obtain ⟨D, hD, hDb⟩ := uniform_exterior_density_bounds hlr hI (by linarith : 0 < 2*d)
-  have hlevels := eventually_logarithmicLevel_bounds ha b
+  obtain ⟨D, hD, hDb⟩ := zz07 hlr hI (by linarith : 0 < 2*d)
+  have hlevels := zz03 ha b
   have hlog : ∀ᶠ n : ℕ in atTop, 1 ≤ Real.log (n:ℝ) :=
     (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually (eventually_ge_atTop 1)
   refine ⟨Real.pi*D*(a+|b|+2), by positivity, ?_⟩
   filter_upwards [hupper, hlevels, hlog,
-    eventually_sharp_interpolant_derivative X hlr hI hd ha hupper (by norm_num : (0:ℝ)<1)]
+    zz0q X hlr hI hd ha hupper (by norm_num : (0:ℝ)<1)]
     with n hu hl hln hder
   have hnΛ (y : ℝ) (hy : y ∈ Icc l r) : (X n).lebesgue y ≤ n := (hu y hy).trans hl.2.2
   have hρb := (hDb n (X n) hl.1 hnΛ).1
@@ -6697,7 +6697,7 @@ theorem eventually_lebesgue_lipschitz (X : ∀ n, Nodes n)
     dsimp [logarithmicLevel]
     nlinarith [le_abs_self b, abs_nonneg b]
   intro x hx y hy
-  apply (X n).lebesgue_lipschitz_of_interpolant_derivative (a := l+2*d) (b := r-2*d) ?_ hx hy
+  apply (X n).zz1k (a := l+2*d) (b := r-2*d) ?_ hx hy
   intro t ht v hv
   have hρ := (le_abs_self _).trans (hρb t ht)
   have h1 := mul_le_mul_of_nonneg_left hρ (by positivity : 0 ≤ Real.pi*(n:ℝ))
@@ -6721,7 +6721,7 @@ open Set Filter Polynomial Finset
 open scoped Topology BigOperators
 namespace TaoAdditive1132
 
-theorem polynomial_endpoint_derivative_bound (p : ℝ[X]) {a b B : ℝ}
+theorem zz10 (p : ℝ[X]) {a b B : ℝ}
     (hab : a < b) (hB : 0 ≤ B) (he : p.eval a = p.eval b)
     (hsecond : ∀ t ∈ Icc a b, |p.derivative.derivative.eval t| ≤ B) :
     |p.derivative.eval a| ≤ B*(b-a) ∧ |p.derivative.eval b| ≤ B*(b-a) := by
@@ -6770,7 +6770,7 @@ theorem exists_previous_node (k : Fin n) (hne : ∃ j, X.point j < X.point k) :
     hmax i (mem_filter.mpr ⟨mem_univ i, hi⟩)
   exact ⟨j, hjk, hprev, fun i hi => (hprev i hi.2).not_gt hi.1⟩
 
-theorem right_isolation_of_large_derivative (k : Fin n) {a b δ H B : ℝ}
+theorem zz2x (k : Fin n) {a b δ H B : ℝ}
     (hB : 0 < B) (hδ : 0 < δ) (hmargin : Icc (X.point k-δ) (X.point k+δ) ⊆ Icc a b)
     (hδB : B*δ ≤ H)
     (hder : H ≤ |derivWithin X.lebesgue (Ioi (X.point k)) (X.point k)|)
@@ -6781,17 +6781,17 @@ theorem right_isolation_of_large_derivative (k : Fin n) {a b δ H B : ℝ}
   by_contra hclose
   have hjclose := lt_of_not_ge hclose
   obtain ⟨i, hi, hmin, hgap⟩ := X.exists_next_node k ⟨j, hj⟩
-  obtain ⟨v, hv, he⟩ := X.exists_interpolant_piece hi hgap
+  obtain ⟨v, hv, he⟩ := X.zz39 hi hgap
   have hend : (X.interpolant v).eval (X.point k) = (X.interpolant v).eval (X.point i) := by
-    rw [he _ ⟨le_rfl, hi.le⟩, he _ ⟨hi.le, le_rfl⟩, X.lebesgue_at_node, X.lebesgue_at_node]
-  have hh := (polynomial_endpoint_derivative_bound (X.interpolant v) hi hB.le hend
+    rw [he _ ⟨le_rfl, hi.le⟩, he _ ⟨hi.le, le_rfl⟩, X.zz32, X.zz32]
+  have hh := (zz10 (X.interpolant v) hi hB.le hend
     (fun t ht => hsecond v hv t (hmargin ⟨by linarith [ht.1], by linarith [ht.2, hmin j hj]⟩))).1
   rw [X.piece_derivative_right hi he] at hh
   have hlen : X.point i-X.point k < δ := by linarith [hmin j hj]
   have hh' := mul_lt_mul_of_pos_left hlen hB
   linarith
 
-theorem left_isolation_of_large_derivative (k : Fin n) {a b δ H B : ℝ}
+theorem zz3g (k : Fin n) {a b δ H B : ℝ}
     (hB : 0 < B) (hδ : 0 < δ) (hmargin : Icc (X.point k-δ) (X.point k+δ) ⊆ Icc a b)
     (hδB : B*δ ≤ H)
     (hder : H ≤ |derivWithin X.lebesgue (Iio (X.point k)) (X.point k)|)
@@ -6802,10 +6802,10 @@ theorem left_isolation_of_large_derivative (k : Fin n) {a b δ H B : ℝ}
   by_contra hclose
   have hjclose := lt_of_not_ge hclose
   obtain ⟨i, hi, hmax, hgap⟩ := X.exists_previous_node k ⟨j, hj⟩
-  obtain ⟨v, hv, he⟩ := X.exists_interpolant_piece hi hgap
+  obtain ⟨v, hv, he⟩ := X.zz39 hi hgap
   have hend : (X.interpolant v).eval (X.point i) = (X.interpolant v).eval (X.point k) := by
-    rw [he _ ⟨le_rfl, hi.le⟩, he _ ⟨hi.le, le_rfl⟩, X.lebesgue_at_node, X.lebesgue_at_node]
-  have hh := (polynomial_endpoint_derivative_bound (X.interpolant v) hi hB.le hend
+    rw [he _ ⟨le_rfl, hi.le⟩, he _ ⟨hi.le, le_rfl⟩, X.zz32, X.zz32]
+  have hh := (zz10 (X.interpolant v) hi hB.le hend
     (fun t ht => hsecond v hv t (hmargin ⟨by linarith [ht.1, hmax j hj], by linarith [ht.2]⟩))).2
   rw [X.piece_derivative_left hi he] at hh
   have hlen : X.point k-X.point i < δ := by linarith [hmax j hj]
@@ -6826,8 +6826,8 @@ theorem oneSidedIsolated_of_large_jump (k : Fin n) {a b δ H B : ℝ}
   have hl := neg_abs_le (derivWithin X.lebesgue (Iio (X.point k)) (X.point k))
   rw [derivativeJump] at hjump
   by_cases hright : H ≤ |derivWithin X.lebesgue (Ioi (X.point k)) (X.point k)|
-  · exact Or.inl (X.right_isolation_of_large_derivative k hB hδ hmargin hδB hright hsecond)
-  · exact Or.inr (X.left_isolation_of_large_derivative k hB hδ hmargin hδB (by linarith) hsecond)
+  · exact Or.inl (X.zz2x k hB hδ hmargin hδB hright hsecond)
+  · exact Or.inr (X.zz3g k hB hδ hmargin hδB (by linarith) hsecond)
 
 end Nodes
 end TaoAdditive1132
@@ -6846,7 +6846,7 @@ open Set Finset MeasureTheory
 open scoped BigOperators
 namespace TaoAdditive1132
 
-theorem separated_interval_card_bound {ι : Type*} (s : Finset ι) (x : ι → ℝ)
+theorem zz1u {ι : Type*} (s : Finset ι) (x : ι → ℝ)
     {a b δ : ℝ} (hab : a ≤ b) (hδ : 0 < δ)
     (hx : ∀ i ∈ s, x i ∈ Icc a b)
     (hsep : ∀ i ∈ s, ∀ j ∈ s, i ≠ j → δ ≤ |x i-x j|) :
@@ -6903,9 +6903,9 @@ theorem isolated_interval_card_bound (s : Finset (Fin n)) {a b δ : ℝ}
       linarith [hL j hj i hh]
     · rw [abs_of_pos (sub_pos.mpr hh)]
       linarith [hL i hi j hh]
-  have hbR := separated_interval_card_bound R X.point hab hδ
+  have hbR := zz1u R X.point hab hδ
     (fun i hi => hx i (mem_filter.mp hi).1) hsepR
-  have hbL := separated_interval_card_bound L X.point hab hδ
+  have hbL := zz1u L X.point hab hδ
     (fun i hi => hx i (mem_filter.mp hi).1) hsepL
   have hc : (R.card:ℝ)+(L.card:ℝ) = (s.card:ℝ) := by
     exact_mod_cast Finset.card_filter_add_card_filter_not (s := s) P
@@ -6927,7 +6927,7 @@ noncomputable section
 open Polynomial Real Complex Set Metric
 namespace TaoAdditive1132
 
-theorem polynomial_second_derivative_bound {p : ℝ[X]} {x ω M r h : ℝ}
+theorem zz3f {p : ℝ[X]} {x ω M r h : ℝ}
     (hω : 0 < ω) (hM : 0 ≤ M) (hr : 1/ω ≤ r) (hh : 1/ω ≤ h)
     (hgrowth : ∀ u v : ℝ, |u| ≤ r → |v| ≤ h →
       ‖p.eval₂ (algebraMap ℝ ℂ) ((x+u : ℝ)+v*I)‖ ≤ M*Real.exp (ω*|v|)) :
@@ -6979,29 +6979,29 @@ open Real Complex Set Filter
 open scoped Topology
 namespace TaoAdditive1132
 
-theorem eventually_interpolant_second_derivative (X : ∀ n, Nodes n)
+theorem zz23 (X : ∀ n, Nodes n)
     {l r d a b : ℝ} (hlr : l < r) (hI : Icc l r ⊆ Icc (-1) 1) (hd : 0 < d) (ha : 0 < a)
     (hupper : ∀ᶠ n : ℕ in atTop, ∀ y ∈ Icc l r, (X n).lebesgue y ≤ logarithmicLevel a b n) :
     ∃ C > 0, ∀ᶠ n : ℕ in atTop, ∀ x ∈ Icc (l+2*d) (r-2*d), ∀ v : Fin n → ℝ,
       (∀ i, |v i| ≤ 1) →
       |((X n).interpolant v).derivative.derivative.eval x| ≤ C*(n : ℝ)^2*Real.log n := by
-  have hlevels := eventually_logarithmicLevel_bounds ha b
+  have hlevels := zz03 ha b
   have hXn : ∀ᶠ n : ℕ in atTop, ∀ y ∈ Icc l r, (X n).lebesgue y ≤ n := by
     filter_upwards [hupper, hlevels] with n hu hl y hy
     exact (hu y hy).trans hl.2.2
-  obtain ⟨c, hc, hdensity⟩ := eventually_exterior_density_positive X hlr hI
+  obtain ⟨c, hc, hdensity⟩ := zz00 X hlr hI
     (by linarith : 0 < 2*d) hXn
-  obtain ⟨D, hD, hDbound⟩ := uniform_exterior_density_bounds hlr hI (by linarith : 0 < 2*d)
+  obtain ⟨D, hD, hDbound⟩ := zz07 hlr hI (by linarith : 0 < 2*d)
   let K : ℝ := a+|b|+1
   let C : ℝ := 2*Real.exp 1*Real.exp 1*(Real.pi*(D+1))^2*K
   have hK : 0 < K := by dsimp [K]; positivity
   refine ⟨C, by dsimp [C]; positivity, ?_⟩
-  have hloss := (tendsto_localRectangleLoss l r).eventually
+  have hloss := (zz18 l r).eventually
     (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))
   have hlog := (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop).eventually
     (eventually_ge_atTop (1 : ℝ))
-  filter_upwards [hupper, hlevels, hXn, hdensity, eventually_interpolant_local_growth hlr hI hd,
-    eventually_riesz_radius (l := l) (r := r) hc, hloss, hlog,
+  filter_upwards [hupper, hlevels, hXn, hdensity, zz0g hlr hI hd,
+    zz1s (l := l) (r := r) hc, hloss, hlog,
     tendsto_eighthRoot.eventually (eventually_ge_atTop (1 : ℝ))]
     with n hu hl hn hdens hgrow hrad hloss hlog ht
   change 1 ≤ Real.log (n : ℝ) at hlog
@@ -7021,7 +7021,7 @@ theorem eventually_interpolant_second_derivative (X : ∀ n, Nodes n)
   have hr' : 1/ω ≤ (1/t^2)/2 := by apply (div_le_iff₀ hω).mpr; nlinarith
   have hh' : 1/ω ≤ 1/t^4 := by apply (div_le_iff₀ hω).mpr; nlinarith
   have hg := hgrow (X n) hn A hl.2.1 hu x hx (hc.le.trans hρ) v hv
-  have hbound := polynomial_second_derivative_bound hω (mul_pos hA hE).le hr' hh' hg
+  have hbound := zz3f hω (mul_pos hA hE).le hr' hh' hg
   have hDb := (abs_le.mp ((hDbound n (X n) hl.1 hn).1 x hx)).2
   have hωD : ω ≤ (Real.pi*(D+1))*(n : ℝ) := by
     have hinv : 1/t ≤ 1 := (div_le_one (by linarith : 0 < t)).mpr ht
@@ -7107,30 +7107,30 @@ theorem eventually_interpolant_peak (X : ∀ n, Nodes n)
       a*Real.log n-D ≤ |((X n).interpolant v).derivative.eval x|/
         (Real.pi*n*(X n).exteriorDensity l r (X n).potentialNormalization x 0) →
       ∃ y ∈ Icc (l+d) (r-d), |y-x| ≤ K/n ∧ a*Real.log n-K ≤ (X n).lebesgue y := by
-  have hlevels := eventually_logarithmicLevel_bounds ha b
+  have hlevels := zz03 ha b
   have hXn : ∀ᶠ n : ℕ in atTop, ∀ y ∈ Icc l r, (X n).lebesgue y ≤ n := by
     filter_upwards [hupper, hlevels] with n hu hl y hy
     exact (hu y hy).trans hl.2.2
-  obtain ⟨c, hc, hdensity⟩ := eventually_exterior_density_positive X hlr hI
+  obtain ⟨c, hc, hdensity⟩ := zz00 X hlr hI
     (by linarith : 0 < 2*d) hXn
   let K : ℝ := |b|+(Real.pi^2/4)*(|b+D|+3)+1/c+1
   have hK : 0 < K := by dsimp [K]; positivity
   refine ⟨K, hK, ?_⟩
   have hratio : Tendsto (fun n : ℕ => logarithmicLevel a b n/(c*eighthRoot n)) atTop (𝓝 0) := by
-    have ht := (tendsto_log_affine_div_eighthRoot a b).div_const c
+    have ht := (zz0i a b).div_const c
     simp only [zero_div] at ht
     convert ht using 1
     funext n
     dsimp [logarithmicLevel]
     ring
-  have hrem := (tendsto_level_exp_loss_div_root_sq hlr a b).const_mul 32
+  have hrem := (zz3c hlr a b).const_mul 32
   simp only [mul_zero] at hrem
   have hmove : Tendsto (fun n : ℕ => (1/c)/(n : ℝ)) atTop (𝓝 0) :=
     tendsto_natCast_atTop_atTop.const_div_atTop (1/c)
-  filter_upwards [hupper, hlevels, hXn, hdensity, eventually_interpolant_local_growth hlr hI hd,
-    eventually_riesz_radius (l := l) (r := r) hc,
+  filter_upwards [hupper, hlevels, hXn, hdensity, zz0g hlr hI hd,
+    zz1s (l := l) (r := r) hc,
     hratio.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1)),
-    (tendsto_level_mul_exp_loss_sub_one hlr a b).eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1)),
+    (zz17 hlr a b).eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1)),
     hrem.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1)), hmove.eventually (gt_mem_nhds hd)]
     with n hu hl hn hdens hgrow hrad hratio hsmall hrem hmove
   intro x hx v hv hderiv
@@ -7164,7 +7164,7 @@ theorem eventually_interpolant_peak (X : ∀ n, Nodes n)
     change A/(c*t) < 1 at hratio
     linarith
   have hMA : A ≤ M := by
-    have he := Real.one_le_exp_iff.mpr (localRectangleLoss_nonneg hlr n)
+    have he := Real.one_le_exp_iff.mpr (zz1e hlr n)
     have hh := mul_le_mul_of_nonneg_left he hA.le
     simpa only [mul_one] using hh
   have hM1 : M ≤ A+1 := by
@@ -7205,7 +7205,7 @@ theorem eventually_interpolant_peak (X : ∀ n, Nodes n)
     dsimp [K]
     have hb : 0 ≤ (Real.pi^2/4)*(|b+D|+3) := by positivity
     linarith [abs_nonneg b]
-  · have hh := (X n).interpolant_eval_le v hv y
+  · have hh := (X n).zz34 v hv y
     have hle : a*Real.log n-K ≤ A-(Real.pi^2/4)*(|b+D|+3) := by
       dsimp [A, K, logarithmicLevel]
       linarith [neg_le_abs b, one_div_pos.mpr hc]
@@ -7238,12 +7238,12 @@ theorem eventually_isolated_peaks (X : ∀ n, Nodes n)
         ∃ y ∈ Icc (l+d) (r-d), |y-(X n).point k| ≤ K/n ∧
           (2/Real.pi)*Real.log n-K ≤ (X n).lebesgue y := by
   have hc0 : 0 < 2/Real.pi := by positivity
-  have hlevels := eventually_logarithmicLevel_bounds hc0 c
+  have hlevels := zz03 hc0 c
   have hΛ : ∀ᶠ n : ℕ in atTop, ∀ y ∈ Icc l r, (X n).lebesgue y ≤ n := by
     filter_upwards [hupper, hlevels] with n hu hl y hy
     exact (hu y hy).trans hl.2.2
-  obtain ⟨c₀, hc₀, hpos⟩ := eventually_exterior_density_positive X hlr hI (by linarith : 0 < 4*d) hΛ
-  obtain ⟨B, hB, hsecond⟩ := eventually_interpolant_second_derivative X hlr hI hd hc0 hupper
+  obtain ⟨c₀, hc₀, hpos⟩ := zz00 X hlr hI (by linarith : 0 < 4*d) hΛ
+  obtain ⟨B, hB, hsecond⟩ := zz23 X hlr hI hd hc0 hupper
   obtain ⟨K, hK, hpeak⟩ := eventually_interpolant_peak X hlr hI hd hc0 hupper D
   let s := min d (c₀/(B+1))
   have hs : 0 < s := lt_min hd (by positivity)
@@ -7293,7 +7293,7 @@ theorem eventually_isolated_peaks (X : ∀ n, Nodes n)
   constructor
   · exact (X n).oneSidedIsolated_of_large_jump k (by positivity) hδ hmargin hBd hjump
       (fun v hv t ht => hns t ht v hv)
-  · obtain ⟨v, hv, he⟩ := (X n).exists_interpolant_jump k
+  · obtain ⟨v, hv, he⟩ := (X n).zz3y k
     apply hnk x hx2 v hv
     have hident : |((X n).interpolant v).derivative.eval x|/(Real.pi*(n:ℝ)*ρ) =
         (X n).normalizedJump l r k := by
@@ -7327,7 +7327,7 @@ theorem eventCount_eq_card {α ι : Type*} (s : Finset ι) (A : ι → Set α) (
   push_cast
   rfl
 
-theorem finite_union_lower_of_multiplicity {α ι : Type*} [MeasurableSpace α]
+theorem zz3i {α ι : Type*} [MeasurableSpace α]
     (μ : Measure α) [IsFiniteMeasure μ] (s : Finset ι) (A : ι → Set α)
     (hA : ∀ i ∈ s, MeasurableSet (A i)) {B : ℝ}
     (hB : ∀ x, eventCount s A x ≤ B) :
@@ -7340,8 +7340,8 @@ theorem finite_union_lower_of_multiplicity {α ι : Type*} [MeasurableSpace α]
     have hxi : x ∉ A i := fun h => hx (mem_iUnion₂.mpr ⟨i, hi, h⟩)
     simp [hxi]
   have hh : (∫ x in U, eventCount s A x ∂μ) ≤ ∫ _x in U, B ∂μ :=
-    integral_mono (integrable_eventCount μ s A hA).integrableOn (integrable_const _) hB
-  rw [setIntegral_eq_integral_of_forall_compl_eq_zero hz, integral_eventCount μ s A hA] at hh
+    integral_mono (zz1b μ s A hA).integrableOn (integrable_const _) hB
+  rw [setIntegral_eq_integral_of_forall_compl_eq_zero hz, zz35 μ s A hA] at hh
   simpa only [integral_const, Measure.real, Measure.restrict_apply_univ, smul_eq_mul, mul_comm B] using hh
 
 end TaoAdditive1132
@@ -7363,13 +7363,13 @@ namespace TaoAdditive1132
 def centeredCover {ι : Type*} (s : Finset ι) (y : ι → ℝ) (r : ℝ) : Set ℝ :=
   ⋃ i ∈ s, Icc (y i-r) (y i+r)
 
-theorem isCompact_centeredCover {ι : Type*} (s : Finset ι) (y : ι → ℝ) (r : ℝ) :
+theorem zz1q {ι : Type*} (s : Finset ι) (y : ι → ℝ) (r : ℝ) :
     IsCompact (centeredCover s y r) := s.isCompact_biUnion (fun i hi => isCompact_Icc)
 
-theorem measurableSet_centeredCover {ι : Type*} (s : Finset ι) (y : ι → ℝ) (r : ℝ) :
-    MeasurableSet (centeredCover s y r) := (isCompact_centeredCover s y r).measurableSet
+theorem zz2a {ι : Type*} (s : Finset ι) (y : ι → ℝ) (r : ℝ) :
+    MeasurableSet (centeredCover s y r) := (zz1q s y r).measurableSet
 
-theorem measure_centeredCover_le {ι : Type*} (s : Finset ι) (y : ι → ℝ) {r : ℝ} (hr : 0 ≤ r) :
+theorem zz37 {ι : Type*} (s : Finset ι) (y : ι → ℝ) {r : ℝ} (hr : 0 ≤ r) :
     volume.real (centeredCover s y r) ≤ 2*r*(s.card:ℝ) := by
   have hh := measureReal_biUnion_finset_le (μ := volume) s (fun i => Icc (y i-r) (y i+r))
   have hm (i : ι) : volume.real (Icc (y i-r) (y i+r)) = 2*r := by
@@ -7384,10 +7384,10 @@ theorem measure_centeredCover_lower {ι : Type*} (s : Finset ι) (y : ι → ℝ
     2*r*(s.card:ℝ) ≤ B*volume.real (centeredCover s y r) := by
   classical
   let U := centeredCover s y r
-  have hu := measurableSet_centeredCover s y r
+  have hu := zz2a s y r
   let μ := volume.restrict U
-  letI : IsFiniteMeasure μ := isFiniteMeasure_restrict.mpr (isCompact_centeredCover s y r).measure_ne_top
-  have hh := finite_union_lower_of_multiplicity μ s (fun i => Icc (y i-r) (y i+r))
+  letI : IsFiniteMeasure μ := isFiniteMeasure_restrict.mpr (zz1q s y r).measure_ne_top
+  have hh := zz3i μ s (fun i => Icc (y i-r) (y i+r))
     (fun i hi => measurableSet_Icc) (fun x => by rw [eventCount_eq_card]; exact hcount x)
   have hm (i : ι) (hi : i ∈ s) : μ.real (Icc (y i-r) (y i+r)) = 2*r := by
     have hsub : Icc (y i-r) (y i+r) ⊆ U := fun x hx => mem_iUnion₂.mpr ⟨i, hi, hx⟩
@@ -7406,7 +7406,7 @@ theorem measure_centeredCover_lower {ι : Type*} (s : Finset ι) (y : ι → ℝ
 namespace Nodes
 variable {n : ℕ} (X : Nodes n)
 
-theorem displaced_isolated_card_bound (s : Finset (Fin n)) (y : Fin n → ℝ)
+theorem zz1w (s : Finset (Fin n)) (y : Fin n → ℝ)
     {a b δ h : ℝ} (hab : a ≤ b) (hδ : 0 < δ) (hh : 0 ≤ h)
     (hiso : ∀ i ∈ s, X.OneSidedIsolated i δ) (hmove : ∀ i ∈ s, |y i-X.point i| ≤ h) :
     δ*((s.filter (fun i => y i ∈ Icc a b)).card:ℝ) ≤ 2*(b-a)+4*h+2*δ := by
@@ -7432,11 +7432,11 @@ theorem displaced_cover_multiplicity (s : Finset (Fin n)) (y : Fin n → ℝ)
     simp only [mem_filter, Set.mem_Icc]
     constructor <;> rintro ⟨hi, h1, h2⟩ <;> exact ⟨hi, by linarith, by linarith⟩
   rw [he]
-  have hp := X.displaced_isolated_card_bound s y (by linarith : x-r ≤ x+r) hδ hh hiso hmove
+  have hp := X.zz1w s y (by linarith : x-r ≤ x+r) hδ hh hiso hmove
   apply (le_div_iff₀ hδ).mpr
   nlinarith
 
-theorem displaced_cover_intersection_bound (s : Finset (Fin n)) (y : Fin n → ℝ)
+theorem zz3j (s : Finset (Fin n)) (y : Fin n → ℝ)
     {δ h r a b : ℝ} (hδ : 0 < δ) (hh : 0 ≤ h) (hr : 0 ≤ r) (hab : a ≤ b)
     (hiso : ∀ i ∈ s, X.OneSidedIsolated i δ) (hmove : ∀ i ∈ s, |y i-X.point i| ≤ h) :
     volume.real (centeredCover s y r ∩ Icc a b) ≤
@@ -7448,9 +7448,9 @@ theorem displaced_cover_intersection_bound (s : Finset (Fin n)) (y : Fin n → �
     obtain ⟨i, hi, hix⟩ := mem_iUnion₂.mp hx.1
     refine mem_iUnion₂.mpr ⟨i, mem_filter.mpr ⟨hi, ?_⟩, hix⟩
     exact ⟨by linarith [hx.2.1, hix.2], by linarith [hx.2.2, hix.1]⟩
-  have hm := (measureReal_mono (μ := volume) hsub (isCompact_centeredCover T y r).measure_ne_top).trans
-    (measure_centeredCover_le T y hr)
-  have hc := X.displaced_isolated_card_bound s y (by linarith : a-r ≤ b+r) hδ hh hiso hmove
+  have hm := (measureReal_mono (μ := volume) hsub (zz1q T y r).measure_ne_top).trans
+    (zz37 T y hr)
+  have hc := X.zz1w s y (by linarith : a-r ≤ b+r) hδ hh hiso hmove
   have hc' : (T.card:ℝ) ≤ (2*(b-a)+4*r+4*h+2*δ)/δ := by
     apply (le_div_iff₀ hδ).mpr
     change δ*(T.card:ℝ) ≤ _ at hc
@@ -7511,7 +7511,7 @@ theorem scaled_cover_bounds (s : Finset (Fin n)) (y : Fin n → ℝ)
     rw [he']; linarith
   have hcount (x : ℝ) : ((s.filter (fun i => x ∈ Icc (y i-r) (y i+r))).card:ℝ) ≤ B :=
     (X.displaced_cover_multiplicity s y (by positivity) (by positivity) hr.le hiso hmove x).trans hmultiplicity
-  have hupper := measure_centeredCover_le s y hr.le
+  have hupper := zz37 s y hr.le
   have hsn : (s.card:ℝ) ≤ n := by
     exact_mod_cast (show s.card ≤ n by simpa using Finset.card_le_univ (s := s))
   have hlow := measure_centeredCover_lower s y hr.le hcount
@@ -7527,7 +7527,7 @@ theorem scaled_cover_bounds (s : Finset (Fin n)) (y : Fin n → ℝ)
       volume.real (centeredCover s y r)*B by nlinarith)
     convert! h using 1 <;> ring
   · intro a b hab
-    have hh := X.displaced_cover_intersection_bound s y (by positivity) (by positivity) hr.le hab hiso hmove
+    have hh := X.zz3j s y (by positivity) (by positivity) hr.le hab hiso hmove
     have he : 2*r/(d/(n:ℝ)) = 2*β/(d*Real.log n) := by dsimp [r]; field_simp
     rw [he] at hh
     have hsmall' : 2*(b-a)+4*r+4*(K/(n:ℝ))+2*(d/(n:ℝ)) ≤
@@ -7566,7 +7566,7 @@ open MeasureTheory Set Finset Real
 open scoped BigOperators
 namespace TaoAdditive1132
 
-theorem centeredCover_intersection_from_local_bound {ι : Type*}
+theorem zz1n {ι : Type*}
     (s : Finset ι) (y : ι → ℝ) {r C L m : ℝ} (hr : 0 ≤ r) (T : Set ℝ)
     (hlocal : ∀ a b : ℝ, a ≤ b → volume.real (T ∩ Icc a b) ≤ C*((b-a)/L+1/(m*L))) :
     volume.real (centeredCover s y r ∩ T) ≤
@@ -7600,7 +7600,7 @@ theorem scaled_cover_intersection {n m : ℕ} (s : Finset (Fin n)) (y : Fin n �
   have hmR : 0 < (m:ℝ) := by exact_mod_cast hm
   have hsn : (s.card:ℝ) ≤ n := by
     exact_mod_cast (show s.card ≤ n by simpa using Finset.card_le_univ (s := s))
-  have hh := centeredCover_intersection_from_local_bound s y
+  have hh := zz1n s y
     (r := β/((n:ℝ)*Real.log n)) (by positivity) T hlocal
   have h1 := mul_le_mul_of_nonneg_left hsn (by positivity : 0 ≤ 2*(β/((n:ℝ)*Real.log n)))
   have h2 := div_le_div_of_nonneg_right h1 hlm.le
@@ -7645,7 +7645,7 @@ theorem exists_high_covers (X : ∀ n, Nodes n) {a b c : ℝ}
   have hlr : l < r := by dsimp [l, r, d]; linarith
   let f := intervalWeight l r
   have hf := integrable_intervalWeight l r
-  have hfm := (continuous_intervalWeight l r).measurable
+  have hfm := (zz1f l r).measurable
   have hfl (x y : ℝ) : |f x-f y| ≤ 1*|x-y| := by simpa using intervalWeight_lipschitz l r x y
   obtain ⟨D, hD, κ, hκ, hmany⟩ := eventually_many_large_jumps X hab hI
     (by linarith : 0 < 2*d) hlr.le
@@ -7653,7 +7653,7 @@ theorem exists_high_covers (X : ∀ n, Nodes n) {a b c : ℝ}
       intro x hx; dsimp [l, r] at hx; exact ⟨by linarith [hx.1], by linarith [hx.2]⟩)
     (sub_nonneg.mpr hlr.le) (by norm_num : (0:ℝ) ≤ 1) hf hfm
     (intervalWeight_nonneg l r) (intervalWeight_bound hlr.le) hfl
-    (fun x hx => intervalWeight_zero_off hx) (integral_intervalWeight_sq_pos hlr) hupper
+    (fun x hx => zz13 hx) (integral_intervalWeight_sq_pos hlr) hupper
   obtain ⟨δ, hδ, K, hK, hpeaks⟩ := eventually_isolated_peaks X hab hI hd hupper D
   obtain ⟨L, hL, hlipschitz⟩ := eventually_lebesgue_lipschitz X hab hI
     (by linarith : 0 < d/4) (by positivity : 0 < 2/Real.pi) hupper
@@ -7726,7 +7726,7 @@ theorem exists_high_covers (X : ∀ n, Nodes n) {a b c : ℝ}
     intro x hx
     exact ⟨by linarith [(hpoint x hx).1.1], by linarith [(hpoint x hx).1.2]⟩
   refine ⟨A, K+1, by positivity, 2*β*κ/B, by positivity, C, hC, N,
-    fun n => measurableSet_centeredCover _ _ _, ?_, ?_⟩
+    fun n => zz2a _ _ _, ?_, ?_⟩
   · intro n hn
     have hh := hrow n hn
     refine ⟨(hN n hn).1, (hN n hn).2.1, hh.1, hh.2.1, hh.2.2.1, ?_⟩
@@ -7770,7 +7770,7 @@ def harmonicWeight (j : ℕ) : ℝ := 1 / (j + 1 : ℝ)
 def dyadicOverlapError (j k : ℕ) : ℝ :=
   if j < k then (2 : ℝ)^j / ((2 : ℝ)^k * (k + 1 : ℝ)) else 0
 
-theorem harmonicWeight_pos (j : ℕ) : 0 < harmonicWeight j := by
+theorem zz0w (j : ℕ) : 0 < harmonicWeight j := by
   unfold harmonicWeight
   positivity
 
@@ -7779,7 +7779,7 @@ theorem sum_two_pow_le (k : ℕ) : (∑ j ∈ range k, (2 : ℝ)^j) ≤ 2^k := b
   | zero => norm_num
   | succ k ih => rw [sum_range_succ, pow_succ]; linarith
 
-theorem sum_dyadicOverlapError_le (s : Finset ℕ) (k : ℕ) :
+theorem zz2s (s : Finset ℕ) (k : ℕ) :
     (∑ j ∈ s, dyadicOverlapError j k) ≤ harmonicWeight k := by
   unfold dyadicOverlapError harmonicWeight
   rw [← sum_filter, ← sum_div]
@@ -7812,7 +7812,7 @@ theorem dyadic_second_moment_bound
       simpa [dyadicOverlapError, hjk, not_lt_of_ge hjk.le, ne_of_lt hjk] using hh
     · simp only [Set.inter_self, dyadicOverlapError, lt_self_iff_false, ite_false,
         ite_true, add_zero]
-      have hw := harmonicWeight_pos j
+      have hw := zz0w j
       nlinarith [hupper j]
     · have hh := hpair k j hkj
       rw [Set.inter_comm] at hh
@@ -7823,10 +7823,10 @@ theorem dyadic_second_moment_bound
   have he1 : (∑ j ∈ s, ∑ k ∈ s, dyadicOverlapError j k) ≤
       ∑ j ∈ s, harmonicWeight j := by
     rw [sum_comm]
-    exact sum_le_sum (fun k _ => sum_dyadicOverlapError_le s k)
+    exact sum_le_sum (fun k _ => zz2s s k)
   have he2 : (∑ j ∈ s, ∑ k ∈ s, dyadicOverlapError k j) ≤
       ∑ j ∈ s, harmonicWeight j :=
-    sum_le_sum (fun j _ => sum_dyadicOverlapError_le s j)
+    sum_le_sum (fun j _ => zz2s s j)
   have hdiag : (∑ j ∈ s, ∑ k ∈ s, if j = k then harmonicWeight j else 0) =
       ∑ j ∈ s, harmonicWeight j := by
     apply sum_congr rfl
@@ -7840,7 +7840,7 @@ theorem dyadic_second_moment_bound
 
 /-- The reciprocal first moments and dyadic overlap bound force positive
 measure recurrence, with no independence hypothesis. -/
-theorem measure_frequently_pos_of_dyadic_bounds
+theorem zz27
     {α : Type*} [MeasurableSpace α] (μ : Measure α) [IsFiniteMeasure μ]
     (A : ℕ → Set α) (hA : ∀ j, MeasurableSet (A j)) {c C : ℝ}
     (hc : 0 < c) (hC : 0 < C)
@@ -7849,7 +7849,7 @@ theorem measure_frequently_pos_of_dyadic_bounds
     (hpair : ∀ j k : ℕ, j < k → μ.real (A j ∩ A k) ≤
       C * (harmonicWeight j * harmonicWeight k + dyadicOverlapError j k)) :
     0 < μ {x | ∃ᶠ j in atTop, x ∈ A j} := by
-  apply measure_frequently_pos_of_second_moment μ A hA
+  apply zz26 μ A hA
     (C := 4*C/c^2) (by positivity)
   intro N
   have hdiverge : Tendsto (fun m => ∑ j ∈ range m, harmonicWeight j) atTop atTop :=
@@ -7880,7 +7880,7 @@ theorem measure_frequently_pos_of_dyadic_bounds
   have hh' := mul_le_mul_of_nonneg_left hSsq (show 0 ≤ 4*C by positivity)
   nlinarith
 
-theorem harmonicWeight_add_le (j N : ℕ) : harmonicWeight (j+N) ≤ harmonicWeight j := by
+theorem zz1c (j N : ℕ) : harmonicWeight (j+N) ≤ harmonicWeight j := by
   unfold harmonicWeight
   apply one_div_le_one_div_of_le (by positivity)
   push_cast
@@ -7910,13 +7910,13 @@ theorem dyadicOverlapError_add_le (j k N : ℕ) :
     rw [heq]
     calc
       _ ≤ (2 : ℝ)^j / (2 : ℝ)^k * harmonicWeight k :=
-        mul_le_mul_of_nonneg_left (harmonicWeight_add_le k N) (by positivity)
+        mul_le_mul_of_nonneg_left (zz1c k N) (by positivity)
       _ = _ := by unfold harmonicWeight; field_simp
   · simp [dyadicOverlapError, hjk]
 
 /-- The same recurrence conclusion holds when the dyadic estimates start
 only after an arbitrary finite index. -/
-theorem measure_frequently_pos_of_eventual_dyadic_bounds
+theorem zz19
     {α : Type*} [MeasurableSpace α] (μ : Measure α) [IsFiniteMeasure μ]
     (A : ℕ → Set α) (hA : ∀ j, MeasurableSet (A j)) {c C : ℝ}
     (hc : 0 < c) (hC : 0 < C) (N : ℕ)
@@ -7925,7 +7925,7 @@ theorem measure_frequently_pos_of_eventual_dyadic_bounds
     (hpair : ∀ j k : ℕ, N ≤ j → j < k → μ.real (A j ∩ A k) ≤
       C * (harmonicWeight j * harmonicWeight k + dyadicOverlapError j k)) :
     0 < μ {x | ∃ᶠ j in atTop, x ∈ A j} := by
-  have hh := measure_frequently_pos_of_dyadic_bounds μ (fun j => A (j+N))
+  have hh := zz27 μ (fun j => A (j+N))
     (fun j => hA _) (c := c/(N+1)) (C := C) (by positivity) hC
     (fun j => ?_) (fun j => ?_) (fun j k hjk => ?_)
   · apply hh.trans_le
@@ -7938,12 +7938,12 @@ theorem measure_frequently_pos_of_eventual_dyadic_bounds
         mul_le_mul_of_nonneg_left (harmonicWeight_le_add_mul j N) hc.le
       _ ≤ _ := hlower _ (Nat.le_add_left _ _)
   · exact (hupper _ (Nat.le_add_left _ _)).trans
-      (mul_le_mul_of_nonneg_left (harmonicWeight_add_le j N) hC.le)
+      (mul_le_mul_of_nonneg_left (zz1c j N) hC.le)
   · apply (hpair _ _ (Nat.le_add_left _ _) (Nat.add_lt_add_right hjk N)).trans
     apply mul_le_mul_of_nonneg_left _ hC.le
     exact add_le_add
-      (mul_le_mul (harmonicWeight_add_le j N) (harmonicWeight_add_le k N)
-        (harmonicWeight_pos _).le (harmonicWeight_pos _).le)
+      (mul_le_mul (zz1c j N) (zz1c k N)
+        (zz0w _).le (zz0w _).le)
       (dyadicOverlapError_add_le j k N)
 
 end TaoAdditive1132
@@ -7981,7 +7981,7 @@ theorem tendsto_dyadicRow : Tendsto dyadicRow atTop atTop :=
 theorem log_dyadicRow (j : ℕ) : Real.log (dyadicRow j : ℝ) = (j+1:ℝ)*Real.log 2 := by
   simp [dyadicRow, Nat.cast_pow, Real.log_pow]
 
-theorem measure_frequently_pos_of_logarithmic_bounds
+theorem zz1j
     {α : Type*} [MeasurableSpace α] (μ : Measure α) [IsFiniteMeasure μ]
     (A : ℕ → Set α) (hA : ∀ n, MeasurableSet (A n)) {c C : ℝ}
     (hc : 0 < c) (hC : 0 < C) (N : ℕ)
@@ -7996,7 +7996,7 @@ theorem measure_frequently_pos_of_logarithmic_bounds
   have hcoef1 : 0 ≤ C/(Real.log 2)^2 := by positivity
   have hcoef2 : 0 ≤ C/Real.log 2 := by positivity
   have hN (j : ℕ) (hj : N ≤ j) : N ≤ dyadicRow j := hj.trans (lt_dyadicRow j).le
-  have hfreq := measure_frequently_pos_of_eventual_dyadic_bounds μ (fun j => A (dyadicRow j))
+  have hfreq := zz19 μ (fun j => A (dyadicRow j))
     (fun j => hA _) (c := c/Real.log 2) (C := C') (by positivity) hC' N
     (fun j hj => ?_) (fun j hj => ?_) (fun j k hj hjk => ?_)
   · apply hfreq.trans_le
@@ -8012,7 +8012,7 @@ theorem measure_frequently_pos_of_logarithmic_bounds
       dsimp [harmonicWeight]; field_simp
     rw [he] at hh
     exact hh.trans (mul_le_mul_of_nonneg_right (by dsimp [C']; linarith)
-      (harmonicWeight_pos j).le)
+      (zz0w j).le)
   · have hh := hpair _ _ (hN j hj) (hN k (hj.trans hjk.le)) (dyadicRow_strictMono hjk)
     have he : C*(1/(Real.log (dyadicRow j)*Real.log (dyadicRow k))+
         (dyadicRow j:ℝ)/((dyadicRow k:ℝ)*Real.log (dyadicRow k))) =
@@ -8024,7 +8024,7 @@ theorem measure_frequently_pos_of_logarithmic_bounds
       field_simp
     rw [he] at hh
     have h1 := mul_le_mul_of_nonneg_right (show C/(Real.log 2)^2 ≤ C' by dsimp [C']; linarith)
-      (mul_nonneg (harmonicWeight_pos j).le (harmonicWeight_pos k).le)
+      (mul_nonneg (zz0w j).le (zz0w k).le)
     have h2 := mul_le_mul_of_nonneg_right (show C/Real.log 2 ≤ C' by dsimp [C']; linarith)
       (show 0 ≤ dyadicOverlapError j k by simp only [dyadicOverlapError, if_pos hjk]; positivity)
     exact hh.trans (by nlinarith)
@@ -8058,7 +8058,7 @@ theorem local_additive_recurrence (X : ∀ n, Nodes n) {a b c : ℝ}
   have hμpair (n m : ℕ) (hn : N ≤ n) : μ.real (A n ∩ A m) = volume.real (A n ∩ A m) := by
     rw [measureReal_restrict_apply ((hAm n).inter (hAm m)),
       inter_eq_left.mpr (Set.inter_subset_left.trans (hrow n hn).2.2.1)]
-  have hfreq := measure_frequently_pos_of_logarithmic_bounds μ A hAm hc₁ hC N
+  have hfreq := zz1j μ A hAm hc₁ hC N
     (fun n hn => by rw [hμ n hn]; exact (hrow n hn).2.2.2.2.1)
     (fun n hn => by rw [hμ n hn]; exact (hrow n hn).2.2.2.2.2)
     (fun n m hn hm hnm => by rw [hμpair n m hn]; exact hpair n m hn hm hnm)
@@ -8124,7 +8124,7 @@ theorem exists_Icc_in_relative_open
 
 /-- Pointwise eventual upper bounds on a sequence have finite upper bounds
 including the initial rows. A natural number can be used for the bound. -/
-theorem exists_nat_bound_of_eventually_le {f a : ℕ → ℝ}
+theorem zz3o {f a : ℕ → ℝ}
     (hf : ∀ᶠ n in atTop, f n ≤ a n) :
     ∃ M : ℕ, ∀ n, f n ≤ a n + M := by
   have hb : atTop.IsBoundedUnder (· ≤ ·) (fun n => f n - a n) := by
@@ -8140,7 +8140,7 @@ theorem exists_nat_bound_of_eventually_le {f a : ℕ → ℝ}
 
 /-- Baire category turns local recurrence under a uniform upper estimate into
 density of the points having some finite additive loss. -/
-theorem dense_additive_good_of_local_recurrence
+theorem zz28
     (f : ℕ → ℝ → ℝ) (hf : ∀ n, Continuous (f n)) (a : ℕ → ℝ)
     (hrec : ∀ l r : ℝ, l < r → Icc l r ⊆ Ioo (-1 : ℝ) 1 → ∀ C : ℝ,
       (∀ᶠ n in atTop, ∀ x ∈ Icc l r, f n x ≤ a n + C) →
@@ -8155,7 +8155,7 @@ theorem dense_additive_good_of_local_recurrence
     intro h
     exact hempty ⟨x, hx, h⟩
   have hbound (x : V) : ∃ M : ℕ, ∀ n, f n x.val ≤ a n + M := by
-    apply exists_nat_bound_of_eventually_le
+    apply zz3o
     have hnot : ¬∃ᶠ n in atTop, a n < f n x.val := by
       intro hh
       exact hbad x.val x.property ⟨0, by simpa using hh⟩
@@ -8209,7 +8209,7 @@ namespace TaoAdditive1132
 theorem dense_additive_lower_bound (X : ∀ n, Nodes n) :
     Dense {x : Ioo (-1:ℝ) 1 | ∃ C : ℝ, ∃ᶠ n : ℕ in atTop,
       (2/Real.pi)*Real.log n-C < (X n).lebesgue x} := by
-  apply dense_additive_good_of_local_recurrence (fun n x => (X n).lebesgue x)
+  apply zz28 (fun n x => (X n).lebesgue x)
     (fun n => (X n).continuous_lebesgue) (fun n => (2/Real.pi)*Real.log n)
   intro l r hlr hI C hupper
   have hI' : Icc l r ⊆ Icc (-1:ℝ) 1 := hI.trans Ioo_subset_Icc_self
@@ -8228,7 +8228,7 @@ open scoped Topology BigOperators
 
 namespace TaoAdditive1132
 
-private theorem prod_fin_erase_eq_prod_range {n : ℕ} (i : Fin n) (f : ℕ → ℝ) :
+private theorem zz20 {n : ℕ} (i : Fin n) (f : ℕ → ℝ) :
     (∏ j ∈ Finset.univ.erase i, f j.val) =
       ∏ k ∈ (Finset.range n).erase i.val, f k := by
   classical
@@ -8266,8 +8266,8 @@ private theorem lebesgue_eq_explicit {n : ℕ} (x : ℕ → ℝ) (X : Nodes n)
       Polynomial.eval_X, hpoint, Finset.prod_mul_distrib, ← Finset.prod_inv_distrib,
       div_eq_mul_inv, Erdos1132.lagrangeBasis]
     exact (congrArg₂ (· * ·)
-      (prod_fin_erase_eq_prod_range i (fun k => (x i.val - x k)⁻¹))
-      (prod_fin_erase_eq_prod_range i (fun k => t - x k))).trans (mul_comm _ _)
+      (zz20 i (fun k => (x i.val - x k)⁻¹))
+      (zz20 i (fun k => t - x k))).trans (mul_comm _ _)
 
 end TaoAdditive1132
 

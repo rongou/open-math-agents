@@ -1,10 +1,7 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R1_H2_R1_H2_R2_H2_R2_H2_R2
-import Mathlib
 
+-- Removing the remainder preserves the quotient, including the zero-divisor case.
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R1_H2_R1_H2_R2_H2_R2_H2_R2.H1 := by
   intro n p i h
-  rcases Nat.eq_zero_or_pos p with hp | hp
-  · simp [hp]
-  · have := Nat.mod_add_div n p
-    rw [show n - i = p * (n / p) by omega]
-    simp [hp]
+  subst i
+  exact Nat.div_eq_sub_mod_div.symm

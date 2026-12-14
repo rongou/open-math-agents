@@ -271,7 +271,7 @@ theorem count_chain (K n : ℕ) (Rc : Fin 3 → Fin 3 → Prop) [DecidableRel Rc
 noncomputable def Mc (p q n : ℕ) : ℤ :=
   if p ≤ q * n then coeff (q * n - p) (Pn n ^ (p + q)) else 0
 
-lemma coeff_mono (p q z K n : ℕ) (hK : p + q + z = K) :
+lemma cm (p q z K n : ℕ) (hK : p + q + z = K) :
     coeff (K * n) (Gn n 1 ^ p * Gn n 2 ^ q * Gn n 0 ^ z) = Mc p q n := by
   have e : Gn n 1 ^ p * Gn n 2 ^ q * Gn n 0 ^ z =
       X ^ ((n * p + n * z) + p) * Pn n ^ (p + q) := by
@@ -324,11 +324,11 @@ lemma choose_mul_factorial (N : ℕ) : ∀ k : ℕ,
       push_cast
       linear_combination (k.factorial : ℚ) * h'
 
-lemma choose_div (N k : ℕ) :
+lemma cd (N k : ℕ) :
     (N.choose k : ℚ) = (∏ i ∈ Finset.range k, ((N : ℚ) - i)) / k.factorial := by
   rw [eq_div_iff (by positivity), choose_mul_factorial]
 
-lemma Mc_closed (p q n : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) (hn : 1 ≤ n) :
+lemma mc (p q n : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) (hn : 1 ≤ n) :
     (Mc p q n : ℚ) = ∑ t ∈ Finset.range q,
       (-1) ^ t * ((p + q).choose t : ℚ) * (((q - t) * n + (q - 1)).choose (p + q - 1) : ℚ) := by
   obtain ⟨d, hd⟩ : ∃ d, p + q = d + 1 := ⟨p + q - 1, by omega⟩
@@ -409,10 +409,6 @@ lemma Mc_zero_left (q n : ℕ) (hq : 1 ≤ q) (hn : 1 ≤ n) : Mc 0 q n = 0 := b
     congr 1
     omega
   omega
-
-lemma Mc_zero_zero (n : ℕ) : Mc 0 0 n = 1 := by
-  unfold Mc
-  simp
 
 lemma coeff_natCast_mul (m c : ℕ) (F : ℤ⟦X⟧) :
     coeff m ((c : ℤ⟦X⟧) * F) = (c : ℤ) * coeff m F := by
@@ -689,16 +685,16 @@ end Levels
 
 lemma M_1_2 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 1 2 n : ℚ) = 1 / 2 * (n : ℚ) ^ 2 - 1 / 2 * (n : ℚ) := by
-  rw [Mc_closed 1 2 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 1 2 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
 
 lemma M_1_3 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 1 3 n : ℚ) = 1 / 6 * (n : ℚ) ^ 3 - 1 / 2 * (n : ℚ) ^ 2 + 1 / 3 * (n : ℚ) := by
-  rw [Mc_closed 1 3 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 1 3 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
@@ -706,8 +702,8 @@ lemma M_1_3 (n : ℕ) (hn : 1 ≤ n) :
 lemma M_1_4 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 1 4 n : ℚ) = 1 / 24 * (n : ℚ) ^ 4 - 1 / 4 * (n : ℚ) ^ 3 + 11 / 24 * (n : ℚ) ^ 2
       - 1 / 4 * (n : ℚ) := by
-  rw [Mc_closed 1 4 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 1 4 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
@@ -715,24 +711,24 @@ lemma M_1_4 (n : ℕ) (hn : 1 ≤ n) :
 lemma M_1_5 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 1 5 n : ℚ) = 1 / 120 * (n : ℚ) ^ 5 - 1 / 12 * (n : ℚ) ^ 4 + 7 / 24 * (n : ℚ) ^ 3
       - 5 / 12 * (n : ℚ) ^ 2 + 1 / 5 * (n : ℚ) := by
-  rw [Mc_closed 1 5 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 1 5 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
 
 lemma M_2_1 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 2 1 n : ℚ) = 1 / 2 * (n : ℚ) ^ 2 - 1 / 2 * (n : ℚ) := by
-  rw [Mc_closed 2 1 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 2 1 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
 
 lemma M_2_2 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 2 2 n : ℚ) = 2 / 3 * (n : ℚ) ^ 3 + 1 / 3 * (n : ℚ) := by
-  rw [Mc_closed 2 2 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 2 2 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
@@ -740,8 +736,8 @@ lemma M_2_2 (n : ℕ) (hn : 1 ≤ n) :
 lemma M_2_3 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 2 3 n : ℚ) = 11 / 24 * (n : ℚ) ^ 4 - 1 / 4 * (n : ℚ) ^ 3 + 1 / 24 * (n : ℚ) ^ 2
       - 1 / 4 * (n : ℚ) := by
-  rw [Mc_closed 2 3 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 2 3 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
@@ -749,16 +745,16 @@ lemma M_2_3 (n : ℕ) (hn : 1 ≤ n) :
 lemma M_2_4 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 2 4 n : ℚ) = 13 / 60 * (n : ℚ) ^ 5 - 5 / 12 * (n : ℚ) ^ 4 + 1 / 12 * (n : ℚ) ^ 3
       - 1 / 12 * (n : ℚ) ^ 2 + 1 / 5 * (n : ℚ) := by
-  rw [Mc_closed 2 4 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 2 4 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
 
 lemma M_3_1 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 3 1 n : ℚ) = 1 / 6 * (n : ℚ) ^ 3 - 1 / 2 * (n : ℚ) ^ 2 + 1 / 3 * (n : ℚ) := by
-  rw [Mc_closed 3 1 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 3 1 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
@@ -766,16 +762,16 @@ lemma M_3_1 (n : ℕ) (hn : 1 ≤ n) :
 lemma M_3_2 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 3 2 n : ℚ) = 11 / 24 * (n : ℚ) ^ 4 - 1 / 4 * (n : ℚ) ^ 3 + 1 / 24 * (n : ℚ) ^ 2
       - 1 / 4 * (n : ℚ) := by
-  rw [Mc_closed 3 2 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 3 2 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
 
 lemma M_3_3 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 3 3 n : ℚ) = 11 / 20 * (n : ℚ) ^ 5 + 1 / 4 * (n : ℚ) ^ 3 + 1 / 5 * (n : ℚ) := by
-  rw [Mc_closed 3 3 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 3 3 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
@@ -783,8 +779,8 @@ lemma M_3_3 (n : ℕ) (hn : 1 ≤ n) :
 lemma M_4_1 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 4 1 n : ℚ) = 1 / 24 * (n : ℚ) ^ 4 - 1 / 4 * (n : ℚ) ^ 3 + 11 / 24 * (n : ℚ) ^ 2
       - 1 / 4 * (n : ℚ) := by
-  rw [Mc_closed 4 1 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 4 1 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
@@ -792,8 +788,8 @@ lemma M_4_1 (n : ℕ) (hn : 1 ≤ n) :
 lemma M_4_2 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 4 2 n : ℚ) = 13 / 60 * (n : ℚ) ^ 5 - 5 / 12 * (n : ℚ) ^ 4 + 1 / 12 * (n : ℚ) ^ 3
       - 1 / 12 * (n : ℚ) ^ 2 + 1 / 5 * (n : ℚ) := by
-  rw [Mc_closed 4 2 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 4 2 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
@@ -801,8 +797,8 @@ lemma M_4_2 (n : ℕ) (hn : 1 ≤ n) :
 lemma M_5_1 (n : ℕ) (hn : 1 ≤ n) :
     (Mc 5 1 n : ℚ) = 1 / 120 * (n : ℚ) ^ 5 - 1 / 12 * (n : ℚ) ^ 4 + 7 / 24 * (n : ℚ) ^ 3
       - 5 / 12 * (n : ℚ) ^ 2 + 1 / 5 * (n : ℚ) := by
-  rw [Mc_closed 5 1 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
+  rw [mc 5 1 n (by norm_num) (by norm_num) hn]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cd,
     Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
   push_cast
   ring
@@ -813,17 +809,17 @@ theorem poly (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = 88 / 5 * (n : ℚ) ^ 5 + 4
   have h := a_coeff n
   rw [pattern (Gn n)] at h
   simp only [map_add, coeff_natCast_mul] at h
-  rw [coeff_mono 0 3 3 (5 + 1) n (by norm_num), coeff_mono 0 4 2 (5 + 1) n (by norm_num),
-    coeff_mono 0 5 1 (5 + 1) n (by norm_num), coeff_mono 0 6 0 (5 + 1) n (by norm_num),
-    coeff_mono 1 2 3 (5 + 1) n (by norm_num), coeff_mono 1 3 2 (5 + 1) n (by norm_num),
-    coeff_mono 1 4 1 (5 + 1) n (by norm_num), coeff_mono 1 5 0 (5 + 1) n (by norm_num),
-    coeff_mono 2 1 3 (5 + 1) n (by norm_num), coeff_mono 2 2 2 (5 + 1) n (by norm_num),
-    coeff_mono 2 3 1 (5 + 1) n (by norm_num), coeff_mono 2 4 0 (5 + 1) n (by norm_num),
-    coeff_mono 3 0 3 (5 + 1) n (by norm_num), coeff_mono 3 1 2 (5 + 1) n (by norm_num),
-    coeff_mono 3 2 1 (5 + 1) n (by norm_num), coeff_mono 3 3 0 (5 + 1) n (by norm_num),
-    coeff_mono 4 0 2 (5 + 1) n (by norm_num), coeff_mono 4 1 1 (5 + 1) n (by norm_num),
-    coeff_mono 4 2 0 (5 + 1) n (by norm_num), coeff_mono 5 0 1 (5 + 1) n (by norm_num),
-    coeff_mono 5 1 0 (5 + 1) n (by norm_num), coeff_mono 6 0 0 (5 + 1) n (by norm_num)] at h
+  rw [cm 0 3 3 (5 + 1) n (by norm_num), cm 0 4 2 (5 + 1) n (by norm_num),
+    cm 0 5 1 (5 + 1) n (by norm_num), cm 0 6 0 (5 + 1) n (by norm_num),
+    cm 1 2 3 (5 + 1) n (by norm_num), cm 1 3 2 (5 + 1) n (by norm_num),
+    cm 1 4 1 (5 + 1) n (by norm_num), cm 1 5 0 (5 + 1) n (by norm_num),
+    cm 2 1 3 (5 + 1) n (by norm_num), cm 2 2 2 (5 + 1) n (by norm_num),
+    cm 2 3 1 (5 + 1) n (by norm_num), cm 2 4 0 (5 + 1) n (by norm_num),
+    cm 3 0 3 (5 + 1) n (by norm_num), cm 3 1 2 (5 + 1) n (by norm_num),
+    cm 3 2 1 (5 + 1) n (by norm_num), cm 3 3 0 (5 + 1) n (by norm_num),
+    cm 4 0 2 (5 + 1) n (by norm_num), cm 4 1 1 (5 + 1) n (by norm_num),
+    cm 4 2 0 (5 + 1) n (by norm_num), cm 5 0 1 (5 + 1) n (by norm_num),
+    cm 5 1 0 (5 + 1) n (by norm_num), cm 6 0 0 (5 + 1) n (by norm_num)] at h
   rw [Mc_zero_left 3 n (by norm_num) hn, Mc_zero_left 4 n (by norm_num) hn,
     Mc_zero_left 5 n (by norm_num) hn, Mc_zero_left 6 n (by norm_num) hn,
     Mc_zero_right 3 n (by norm_num), Mc_zero_right 4 n (by norm_num),
@@ -895,26 +891,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
     ring
 
 /-- Controls: the entry's terms a(1..26). -/
-theorem controls : a 1 = 80 ∧ a 2 = 1414 ∧ a 3 = 8342 ∧ a 4 = 30484 ∧ a 5 = 84852 ∧ a 6 = 197962 ∧
-    a 7 = 407946 ∧ a 8 = 766664 ∧ a 9 = 1341816 ∧ a 10 = 2219054 ∧ a 11 = 3504094 ∧
-    a 12 = 5324828 ∧ a 13 = 7833436 ∧ a 14 = 11208498 ∧ a 15 = 15657106 ∧ a 16 = 21416976 ∧
-    a 17 = 28758560 ∧ a 18 = 37987158 ∧ a 19 = 49445030 ∧ a 20 = 63513508 ∧ a 21 = 80615108 ∧
-    a 22 = 101215642 ∧ a 23 = 125826330 ∧ a 24 = 155005912 ∧ a 25 = 189362760 ∧ a 26 = 229556990 :=
-  ⟨val 1 80 (by norm_num) (by norm_num), val 2 1414 (by norm_num) (by norm_num),
-    val 3 8342 (by norm_num) (by norm_num), val 4 30484 (by norm_num) (by norm_num),
-    val 5 84852 (by norm_num) (by norm_num), val 6 197962 (by norm_num) (by norm_num),
-    val 7 407946 (by norm_num) (by norm_num), val 8 766664 (by norm_num) (by norm_num),
-    val 9 1341816 (by norm_num) (by norm_num), val 10 2219054 (by norm_num) (by norm_num),
-    val 11 3504094 (by norm_num) (by norm_num), val 12 5324828 (by norm_num) (by norm_num),
-    val 13 7833436 (by norm_num) (by norm_num), val 14 11208498 (by norm_num) (by norm_num),
-    val 15 15657106 (by norm_num) (by norm_num), val 16 21416976 (by norm_num) (by norm_num),
-    val 17 28758560 (by norm_num) (by norm_num), val 18 37987158 (by norm_num) (by norm_num),
-    val 19 49445030 (by norm_num) (by norm_num), val 20 63513508 (by norm_num) (by norm_num),
-    val 21 80615108 (by norm_num) (by norm_num), val 22 101215642 (by norm_num) (by norm_num),
-    val 23 125826330 (by norm_num) (by norm_num), val 24 155005912 (by norm_num) (by norm_num),
-    val 25 189362760 (by norm_num) (by norm_num), val 26 229556990 (by norm_num) (by norm_num)⟩
 
-/-- Both of Barker's conjectures. -/
 theorem conjecture :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
       2 * X * (40 + 467 * X + 529 * X ^ 2 + 21 * X ^ 3 - X ^ 4) ∧

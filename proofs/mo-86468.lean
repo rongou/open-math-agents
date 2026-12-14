@@ -1,339 +1,254 @@
 import OMAStatements.S_mo_86468
 
--- Credit: @Toolbloxindex
--- The strip in the integer Heisenberg group has full mass for an iterated
--- left-invariant mean and is disjoint from one of its right translates.
+open OMA.S_mo_86468 Filter Finset
+open scoped Topology BigOperators
 
-namespace OMA.P_mo_86468
+namespace OMA.Mo86468
 
-open OMA.S_mo_86468 Filter Set
-open scoped BigOperators
+private theorem bdd_comp {A B : Type} {g : A → ℝ} (hg : Bdd g) (s : B → A) :
+    Bdd (fun x => g (s x)) := by
+  obtain ⟨C, hC⟩ := hg
+  exact ⟨C, fun x => hC (s x)⟩
 
-noncomputable def cesaro (g : ℤ → ℝ) (n : ℕ) : ℝ :=
-  (∑ i ∈ Finset.range (n + 1), g (i : ℤ)) / ((n : ℝ) + 1)
+private noncomputable def average (g : ℤ → ℝ) (n : ℕ) : ℝ :=
+  (∑ i ∈ range (n + 1), g ((i : ℤ) + 1)) / ((n : ℝ) + 1)
 
-noncomputable def averagingFilter : Ultrafilter ℕ := Ultrafilter.of atTop
+private noncomputable def tailFilter : Ultrafilter ℕ :=
+  Ultrafilter.of atTop
 
-noncomputable def integerMean (g : ℤ → ℝ) : ℝ :=
-  open Classical in
-  if h : ∃ r, Tendsto (cesaro g) (averagingFilter : Filter ℕ) (nhds r)
-    then Classical.choose h else 0
+-- Bounded sequences of averages converge along the chosen ultrafilter.
+private noncomputable def rayMean (g : ℤ → ℝ) : ℝ :=
+  limUnder (tailFilter : Filter ℕ) (average g)
 
-theorem cesaro_bdd {g : ℤ → ℝ} {C : ℝ} (hC : ∀ x, |g x| ≤ C) (n : ℕ) :
-    |cesaro g n| ≤ C := by
+private theorem average_bound {g : ℤ → ℝ} {C : ℝ} (hC : ∀ k, |g k| ≤ C) (n : ℕ) :
+    |average g n| ≤ C := by
   have hn : 0 < (n : ℝ) + 1 := by positivity
-  rw [cesaro, abs_div, abs_of_pos hn, div_le_iff₀ hn]
+  rw [average, abs_div, abs_of_pos hn, div_le_iff₀ hn]
   calc
-    |∑ i ∈ Finset.range (n + 1), g (i : ℤ)| ≤
-        ∑ i ∈ Finset.range (n + 1), |g (i : ℤ)| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _i ∈ Finset.range (n + 1), C := Finset.sum_le_sum (fun i _ => hC i)
-    _ = C * ((n : ℝ) + 1) := by simp [Nat.cast_succ, mul_comm]
+    _ ≤ ∑ i ∈ range (n + 1), |g ((i : ℤ) + 1)| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _i ∈ range (n + 1), C := sum_le_sum fun i _ => hC _
+    _ = _ := by simp [mul_comm]
 
-theorem tendsto_integerMean {g : ℤ → ℝ} (hg : Bdd g) :
-    Tendsto (cesaro g) (averagingFilter : Filter ℕ) (nhds (integerMean g)) := by
-  classical
+private theorem ray_tendsto {g : ℤ → ℝ} (hg : Bdd g) :
+    Tendsto (average g) (tailFilter : Filter ℕ) (𝓝 (rayMean g)) := by
   obtain ⟨C, hC⟩ := hg
-  have hm : (↑(averagingFilter.map (cesaro g)) : Filter ℝ) ≤ 𝓟 (Icc (-C) C) := by
-    apply le_principal_iff.mpr
-    change ∀ᶠ n in (averagingFilter : Filter ℕ), cesaro g n ∈ Icc (-C) C
-    exact Eventually.of_forall (fun n => abs_le.mp (cesaro_bdd hC n))
-  obtain ⟨r, _, hr⟩ := isCompact_Icc.ultrafilter_le_nhds _ hm
-  have hex : ∃ r, Tendsto (cesaro g) (averagingFilter : Filter ℕ) (nhds r) := ⟨r, hr⟩
-  rw [integerMean, dif_pos hex]
-  exact Classical.choose_spec hex
+  have hmem : Set.Icc (-C) C ∈ (tailFilter.map (average g) : Filter ℝ) := by
+    rw [Ultrafilter.coe_map, Filter.mem_map]
+    exact Filter.Eventually.of_forall (fun n => abs_le.mp (average_bound hC n))
+  obtain ⟨a, _, ha⟩ := isCompact_Icc.ultrafilter_le_nhds' (tailFilter.map (average g)) hmem
+  exact tendsto_nhds_limUnder ⟨a, by simpa only [Tendsto, Ultrafilter.coe_map] using ha⟩
 
-theorem cesaro_const_nat {g : ℤ → ℝ} {c : ℝ} (hg : ∀ n : ℕ, g n = c) (n : ℕ) :
-    cesaro g n = c := by
-  have hn : (n : ℝ) + 1 ≠ 0 := by positivity
-  simp [cesaro, hg, Nat.cast_succ, hn]
+private theorem ray_constant {g : ℤ → ℝ} {c : ℝ} (hg : ∀ i : ℕ, g ((i : ℤ) + 1) = c) :
+    rayMean g = c := by
+  have ht : Tendsto (average g) (tailFilter : Filter ℕ) (𝓝 c) := by
+    apply tendsto_const_nhds.congr
+    intro n
+    have hn : (n : ℝ) + 1 ≠ 0 := ne_of_gt (by positivity)
+    simp [average, hg, hn]
+  exact tendsto_nhds_unique (tendsto_nhds_limUnder ⟨c, ht⟩) ht
 
-theorem integerMean_const_nat {g : ℤ → ℝ} {c : ℝ} (hb : Bdd g)
-    (hg : ∀ n : ℕ, g n = c) : integerMean g = c := by
-  exact tendsto_nhds_unique (tendsto_integerMean hb)
-    (tendsto_const_nhds.congr' (Eventually.of_forall (fun n => (cesaro_const_nat hg n).symm)))
-
-theorem integerMean_isMean : IsMean integerMean := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+private theorem ray_isMean : IsMean rayMean := by
+  refine ⟨?_, ?_, ?_, ray_constant (fun _ => rfl)⟩
   · intro g h hg hh
-    obtain ⟨C, hC⟩ := hg
-    obtain ⟨D, hD⟩ := hh
-    have hbd : Bdd (g + h) := ⟨C + D, fun x =>
-      (abs_add_le ..).trans (add_le_add (hC x) (hD x))⟩
-    apply tendsto_nhds_unique (tendsto_integerMean hbd)
-    refine ((tendsto_integerMean ⟨C, hC⟩).add (tendsto_integerMean ⟨D, hD⟩)).congr'
-      (Eventually.of_forall fun n => ?_)
-    simp [cesaro, Finset.sum_add_distrib, add_div]
+    have hsum : Bdd (g + h) := by
+      obtain ⟨C, hC⟩ := hg
+      obtain ⟨D, hD⟩ := hh
+      exact ⟨C + D, fun x => (abs_add_le (g x) (h x)).trans (add_le_add (hC x) (hD x))⟩
+    apply tendsto_nhds_unique (ray_tendsto hsum)
+    apply ((ray_tendsto hg).add (ray_tendsto hh)).congr
+    intro n
+    simp [average, sum_add_distrib, add_div]
   · intro c g hg
-    obtain ⟨C, hC⟩ := hg
-    have hbd : Bdd (c • g) := ⟨|c| * C, fun x => by
-      change |c * g x| ≤ _
+    have hscaled : Bdd (c • g) := by
+      obtain ⟨C, hC⟩ := hg
+      refine ⟨|c| * C, fun x => ?_⟩
+      change |c * g x| ≤ |c| * C
       rw [abs_mul]
-      exact mul_le_mul_of_nonneg_left (hC x) (abs_nonneg c)⟩
-    apply tendsto_nhds_unique (tendsto_integerMean hbd)
-    refine ((tendsto_integerMean ⟨C, hC⟩).const_mul c).congr'
-      (Eventually.of_forall fun n => ?_)
-    simp only [cesaro, Pi.smul_apply, smul_eq_mul]
-    rw [← Finset.mul_sum]
-    ring
-  · intro g hg hpos
-    refine le_of_tendsto_of_tendsto tendsto_const_nhds (tendsto_integerMean hg)
-      (Eventually.of_forall fun n => ?_)
-    exact div_nonneg (Finset.sum_nonneg fun i _ => hpos i) (by positivity)
-  · exact integerMean_const_nat ⟨1, fun _ => abs_one.le⟩ (fun _ => rfl)
+      exact mul_le_mul_of_nonneg_left (hC x) (abs_nonneg _)
+    apply tendsto_nhds_unique (ray_tendsto hscaled)
+    apply ((ray_tendsto hg).const_mul c).congr
+    intro n
+    simp only [average, Pi.smul_apply, smul_eq_mul, ← mul_sum, mul_div_assoc]
+  · intro g hg hnonneg
+    apply ge_of_tendsto' (ray_tendsto hg)
+    intro n
+    exact div_nonneg (sum_nonneg (fun i _ => hnonneg _)) (by positivity)
 
-theorem integerMean_succ {g : ℤ → ℝ} (hg : Bdd g) :
-    integerMean (fun j => g (j + 1)) = integerMean g := by
-  obtain ⟨C, hC⟩ := hg
-  have heq (n : ℕ) :
-      cesaro (fun j => g (j + 1)) n - cesaro g n =
-        (g ((n : ℤ) + 1) - g 0) / ((n : ℝ) + 1) := by
-    have hs := (Finset.sum_range_succ' (fun i : ℕ => g (i : ℤ)) (n + 1)).symm.trans
-      (Finset.sum_range_succ (fun i : ℕ => g (i : ℤ)) (n + 1))
-    simp only [Nat.cast_succ, Nat.cast_zero] at hs
-    simp only [cesaro, ← sub_div]
+private theorem ray_shift_one {g : ℤ → ℝ} (hg : Bdd g) :
+    rayMean (fun k => g (k + 1)) = rayMean g := by
+  have hshift : Bdd (fun k => g (k + 1)) := bdd_comp hg (fun k => k + 1)
+  -- Shifting the average changes only its two endpoints.
+  have hdiff (n : ℕ) : average (fun k => g (k + 1)) n - average g n =
+      (g (((n : ℤ) + 1) + 1) - g 1) / ((n : ℝ) + 1) := by
+    simp only [average, ← sub_div, ← sum_sub_distrib]
     congr 1
-    linarith
-  have hbound (n : ℕ) :
-      |cesaro (fun j => g (j + 1)) n - cesaro g n| ≤
-        (2 * C) * (1 / ((n : ℝ) + 1)) := by
-    have hn : 0 < (n : ℝ) + 1 := by positivity
-    rw [heq, abs_div, abs_of_pos hn, mul_one_div]
-    exact div_le_div_of_nonneg_right
-      ((abs_sub _ _).trans (by linarith [hC ((n : ℤ) + 1), hC 0])) hn.le
-  have ht : Tendsto (fun n : ℕ => (2 * C) * (1 / ((n : ℝ) + 1))) atTop (nhds 0) := by
-    simpa using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (2 * C)
-  have hd : Tendsto (fun n => cesaro (fun j => g (j + 1)) n - cesaro g n) atTop (nhds 0) :=
-    tendsto_of_tendsto_of_tendsto_of_le_of_le
-      (by simpa using ht.neg) ht
-      (fun n => (abs_le.mp (hbound n)).1) (fun n => (abs_le.mp (hbound n)).2)
-  have hs : Bdd (fun j => g (j + 1)) := ⟨C, fun j => hC (j + 1)⟩
-  have hz := tendsto_nhds_unique ((tendsto_integerMean hs).sub (tendsto_integerMean ⟨C, hC⟩))
-    (hd.mono_left (Ultrafilter.of_le atTop))
-  exact sub_eq_zero.mp hz
-
-theorem integerMean_shift (a : ℤ) {g : ℤ → ℝ} (hg : Bdd g) :
-    integerMean (fun j => g (j + a)) = integerMean g := by
+    simpa only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, zero_add] using
+      sum_range_sub (fun i : ℕ => g ((i : ℤ) + 1)) (n + 1)
   obtain ⟨C, hC⟩ := hg
+  have hupper : Tendsto (fun n : ℕ => (C + C) / ((n : ℝ) + 1)) atTop (𝓝 0) := by
+    have ht := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_mul (C + C)
+    rw [mul_zero] at ht
+    refine ht.congr (fun n => ?_)
+    change (C + C) * (1 / ((n : ℝ) + 1)) = (C + C) / ((n : ℝ) + 1)
+    rw [← mul_div_assoc, mul_one]
+  have hlower : Tendsto (fun n : ℕ => -((C + C) / ((n : ℝ) + 1))) atTop (𝓝 0) := by
+    simpa only [neg_zero] using hupper.neg
+  have hbound (n : ℕ) : |average (fun k => g (k + 1)) n - average g n| ≤
+      (C + C) / ((n : ℝ) + 1) := by
+    rw [hdiff, abs_div, abs_of_pos (by positivity : 0 < (n : ℝ) + 1)]
+    exact div_le_div_of_nonneg_right
+      ((abs_sub _ _).trans (add_le_add (hC _) (hC _))) (by positivity)
+  have hzero : Tendsto (fun n => average (fun k => g (k + 1)) n - average g n)
+      atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le hlower hupper
+      (fun n => (abs_le.mp (hbound n)).1) (fun n => (abs_le.mp (hbound n)).2)
+  apply sub_eq_zero.mp
+  exact tendsto_nhds_unique ((ray_tendsto hshift).sub (ray_tendsto ⟨C, hC⟩))
+    (hzero.mono_left (Ultrafilter.of_le atTop))
+
+private theorem ray_shift {g : ℤ → ℝ} (hg : Bdd g) (a : ℤ) :
+    rayMean (fun k => g (k + a)) = rayMean g := by
   induction a using Int.induction_on with
   | zero => simp
-  | succ i ih =>
+  | succ n ih =>
     rw [← ih]
-    simpa only [add_assoc, add_left_comm, add_comm] using
-      (integerMean_succ (g := fun j => g (j + (i : ℤ))) ⟨C, fun j => hC (j + i)⟩)
-  | pred i ih =>
+    have h := ray_shift_one (bdd_comp hg (fun k : ℤ => k + (n : ℤ)))
+    simpa only [add_right_comm, add_assoc] using h
+  | pred n ih =>
     rw [← ih]
-    have hs := integerMean_succ (g := fun j => g (j + (-(i : ℤ) - 1)))
-      ⟨C, fun j => hC (j + (-(i : ℤ) - 1))⟩
-    have he (j : ℤ) : (j + 1) + (-(i : ℤ) - 1) = j + -(i : ℤ) := by omega
-    simpa only [he] using hs.symm
+    have h := ray_shift_one (bdd_comp hg (fun k : ℤ => k + (-(n : ℤ) - 1)))
+    change rayMean (fun k : ℤ => g ((k + 1) + (-(n : ℤ) - 1))) = _ at h
+    have heq (k : ℤ) : (k + 1) + (-(n : ℤ) - 1) = k + -(n : ℤ) := by omega
+    simpa only [heq] using h.symm
 
-end OMA.P_mo_86468
+private abbrev D := DihedralGroup 0
 
-namespace OMA.P_mo_86468
+open DihedralGroup
 
-open OMA.S_mo_86468
+private def rotation (k : ℤ) : D := r k
 
-theorem mean_const {X : Type} {m : (X → ℝ) → ℝ} (hm : IsMean m) (c : ℝ) :
-    m (fun _ => c) = c := by
-  have h := hm.2.1 c (1 : X → ℝ) ⟨1, fun _ => abs_one.le⟩
-  have he : c • (1 : X → ℝ) = fun _ => c := by
-    funext x
-    change c * 1 = c
-    exact mul_one c
-  rw [he, hm.2.2.2, mul_one] at h
-  exact h
+private def reflection (k : ℤ) : D := sr k
 
-theorem mean_mono {X : Type} {m : (X → ℝ) → ℝ} (hm : IsMean m)
-    {g h : X → ℝ} (hg : Bdd g) (hh : Bdd h) (hle : ∀ x, g x ≤ h x) : m g ≤ m h := by
-  obtain ⟨C, hC⟩ := hg
-  obtain ⟨D, hD⟩ := hh
-  have hdiff : Bdd (h - g) := ⟨D + C, fun x =>
-    (abs_sub ..).trans (add_le_add (hD x) (hC x))⟩
-  have he : g + (h - g) = h := by
-    funext x
-    change g x + (h x - g x) = h x
-    ring
-  have hadd := hm.1 g (h - g) ⟨C, hC⟩ hdiff
-  rw [he] at hadd
-  linarith [hm.2.2.1 (h - g) hdiff (fun x => sub_nonneg.mpr (hle x))]
+-- Give equal weight to the positive-index rotations and reflections.
+private noncomputable def leftMean (g : D → ℝ) : ℝ :=
+  (rayMean (fun k : ℤ => g (rotation k)) + rayMean (fun k : ℤ => g (reflection k))) / 2
 
-theorem mean_abs_le {X : Type} {m : (X → ℝ) → ℝ} (hm : IsMean m)
-    {g : X → ℝ} {C : ℝ} (hC : ∀ x, |g x| ≤ C) : |m g| ≤ C := by
-  have hl := mean_mono hm (g := fun _ => -C) ⟨|-C|, fun _ => le_rfl⟩
-    ⟨C, hC⟩ (fun x => (abs_le.mp (hC x)).1)
-  have hu := mean_mono hm (h := fun _ => C) ⟨C, hC⟩
-    ⟨|C|, fun _ => le_rfl⟩ (fun x => (abs_le.mp (hC x)).2)
-  rw [mean_const hm] at hl hu
-  exact abs_le.mpr ⟨hl, hu⟩
-
-def evalMean {X : Type} (x : X) (g : X → ℝ) : ℝ := g x
-
-theorem evalMean_isMean {X : Type} (x : X) : IsMean (evalMean x) :=
-  ⟨fun _ _ _ _ => rfl, fun _ _ _ => rfl, fun _ _ h => h x, rfl⟩
-
-def integrateMeans {I X : Type} (m : (I → ℝ) → ℝ)
-    (n : I → (X → ℝ) → ℝ) (g : X → ℝ) : ℝ := m (fun i => n i g)
-
-theorem integrateMeans_isMean {I X : Type} {m : (I → ℝ) → ℝ}
-    {n : I → (X → ℝ) → ℝ} (hm : IsMean m) (hn : ∀ i, IsMean (n i)) :
-    IsMean (integrateMeans m n) := by
-  have hbd (g : X → ℝ) (hg : Bdd g) : Bdd (fun i => n i g) := by
-    obtain ⟨C, hC⟩ := hg
-    exact ⟨C, fun i => mean_abs_le (hn i) hC⟩
+private theorem leftMean_isMean : IsMean leftMean := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro g h hg hh
-    change m (fun i => n i (g + h)) = _
-    have he : (fun i => n i (g + h)) = (fun i => n i g) + (fun i => n i h) :=
-      funext fun i => (hn i).1 g h hg hh
-    rw [he]
-    exact hm.1 _ _ (hbd g hg) (hbd h hh)
+    change (rayMean ((fun k : ℤ => g (rotation k)) + (fun k : ℤ => h (rotation k))) +
+      rayMean ((fun k : ℤ => g (reflection k)) + (fun k : ℤ => h (reflection k)))) / 2 = _
+    rw [ray_isMean.1 _ _ (bdd_comp hg rotation) (bdd_comp hh rotation),
+      ray_isMean.1 _ _ (bdd_comp hg reflection) (bdd_comp hh reflection)]
+    unfold leftMean
+    ring
   · intro c g hg
-    change m (fun i => n i (c • g)) = _
-    have he : (fun i => n i (c • g)) = c • (fun i => n i g) :=
-      funext fun i => (hn i).2.1 c g hg
-    rw [he]
-    exact hm.2.1 _ _ (hbd g hg)
-  · intro g hg hp
-    exact hm.2.2.1 _ (hbd g hg) (fun i => (hn i).2.2.1 g hg hp)
-  · change m (fun i => n i (1 : X → ℝ)) = 1
-    simp only [fun i => (hn i).2.2.2]
-    exact hm.2.2.2
+    change (rayMean (c • (fun k : ℤ => g (rotation k))) +
+      rayMean (c • (fun k : ℤ => g (reflection k)))) / 2 = _
+    rw [ray_isMean.2.1 c _ (bdd_comp hg rotation), ray_isMean.2.1 c _ (bdd_comp hg reflection)]
+    unfold leftMean
+    ring
+  · intro g hg hnonneg
+    exact div_nonneg
+      (add_nonneg (ray_isMean.2.2.1 _ (bdd_comp hg rotation) (fun k => hnonneg (rotation k)))
+        (ray_isMean.2.2.1 _ (bdd_comp hg reflection) (fun k => hnonneg (reflection k)))) (by norm_num)
+  · change (rayMean (1 : ℤ → ℝ) + rayMean (1 : ℤ → ℝ)) / 2 = 1
+    rw [ray_isMean.2.2.2]
+    norm_num
 
-structure Heisenberg where
-  height : ℤ
-  horizontal : ℤ
-  central : ℤ
+private theorem leftMean_inv : IsLeftInv leftMean := by
+  intro a g hg
+  have hr := ray_shift (bdd_comp hg rotation)
+  have hs := ray_shift (bdd_comp hg reflection)
+  cases a with
+  | r a =>
+    let b : ℤ := a
+    change (rayMean (fun k => g (rotation (b + k))) +
+      rayMean (fun k => g (reflection (k - b)))) / 2 = leftMean g
+    simp only [add_comm b, sub_eq_add_neg, hr b, hs (-b), leftMean]
+  | sr a =>
+    let b : ℤ := a
+    change (rayMean (fun k => g (reflection (b + k))) +
+      rayMean (fun k => g (rotation (k - b)))) / 2 = leftMean g
+    simp only [add_comm b, sub_eq_add_neg, hs b, hr (-b), leftMean]
+    rw [add_comm]
 
-def heisenbergMul (x y : Heisenberg) : Heisenberg :=
-  ⟨y.height + x.height, y.horizontal + x.horizontal, y.central + (x.central + x.height * y.horizontal)⟩
+private noncomputable def indicator : D → ℝ
+  | r k => if 0 ≤ (show ℤ from k) then 1 else 0
+  | sr k => if 0 < (show ℤ from k) then 1 else 0
 
-def heisenbergInv (x : Heisenberg) : Heisenberg :=
-  ⟨-x.height, -x.horizontal, -x.central + x.height * x.horizontal⟩
+private theorem indicator_bdd : Bdd indicator := by
+  refine ⟨1, ?_⟩
+  rintro (k | k) <;> simp only [indicator] <;> split <;> norm_num
 
-instance : Group Heisenberg where
-  mul := heisenbergMul
-  one := ⟨0, 0, 0⟩
-  inv := heisenbergInv
-  mul_assoc x y z := by
-    change heisenbergMul (heisenbergMul x y) z = heisenbergMul x (heisenbergMul y z)
-    simp only [heisenbergMul, Heisenberg.mk.injEq]
-    exact ⟨by ring, by ring, by ring⟩
-  one_mul x := by
-    change heisenbergMul ⟨0,0,0⟩ x = x
-    cases x
-    simp [heisenbergMul]
-  mul_one x := by
-    change heisenbergMul x ⟨0,0,0⟩ = x
-    cases x
-    simp [heisenbergMul]
-  inv_mul_cancel x := by
-    change heisenbergMul (heisenbergInv x) x = ⟨0,0,0⟩
-    simp only [heisenbergMul, heisenbergInv, Heisenberg.mk.injEq]
-    exact ⟨by ring, by ring, by ring⟩
+private theorem leftMean_indicator : leftMean indicator = 1 := by
+  unfold leftMean
+  rw [ray_constant (c := 1) (g := fun k : ℤ => indicator (rotation k)),
+    ray_constant (c := 1) (g := fun k : ℤ => indicator (reflection k))]
+  · norm_num
+  · intro n
+    have hn : (0 : ℤ) < (n : ℤ) + 1 := by omega
+    simp only [reflection, indicator, if_pos hn]
+  · intro n
+    have hn : (0 : ℤ) ≤ (n : ℤ) + 1 := by omega
+    simp only [rotation, indicator, if_pos hn]
 
-instance : Countable Heisenberg := by
-  apply Function.Injective.countable (f := fun x : Heisenberg => (x.height, x.horizontal, x.central))
-  intro x y he
-  cases x
-  cases y
-  simpa only [Prod.mk.injEq, Heisenberg.mk.injEq] using he
+private theorem reflection_complement :
+    indicator + (fun x : D => indicator (x * sr 0)) = 1 := by
+  funext x
+  change indicator x + indicator (x * sr 0) = 1
+  cases x with
+  | r k =>
+    let j : ℤ := k
+    change (if (0 : ℤ) ≤ j then (1 : ℝ) else 0) +
+      (if (0 : ℤ) < 0 - j then 1 else 0) = 1
+    by_cases hk : (0 : ℤ) ≤ j
+    · simp [hk]
+    · simp [hk]
+  | sr k =>
+    let j : ℤ := k
+    change (if (0 : ℤ) < j then (1 : ℝ) else 0) +
+      (if (0 : ℤ) ≤ 0 - j then 1 else 0) = 1
+    by_cases hk : (0 : ℤ) < j
+    · simp [hk]
+    · simp [hk]
 
-noncomputable def heisenbergMean : (Heisenberg → ℝ) → ℝ :=
-  integrateMeans integerMean fun b =>
-    integrateMeans integerMean fun c =>
-      integrateMeans integerMean fun a => evalMean ⟨a, b, c⟩
-
-theorem heisenbergMean_isMean : IsMean heisenbergMean :=
-  integrateMeans_isMean integerMean_isMean fun _ =>
-    integrateMeans_isMean integerMean_isMean fun _ =>
-      integrateMeans_isMean integerMean_isMean fun _ => evalMean_isMean _
-
-theorem heisenbergMean_leftInv : IsLeftInv heisenbergMean := by
-  intro x g hg
-  obtain ⟨D, hD⟩ := hg
-  change
-    integerMean (fun b => integerMean (fun c => integerMean (fun a =>
-      g ⟨a + x.height, b + x.horizontal, c + (x.central + x.height * b)⟩))) =
-    integerMean (fun b => integerMean (fun c => integerMean (fun a => g ⟨a, b, c⟩)))
-  calc
-    _ = integerMean (fun b => integerMean (fun c => integerMean (fun a =>
-          g ⟨a, b + x.horizontal, c + (x.central + x.height * b)⟩))) := by
-      refine congrArg integerMean (funext fun b => congrArg integerMean (funext fun c => ?_))
-      exact integerMean_shift x.height
-        (g := fun a => g ⟨a, b + x.horizontal, c + (x.central + x.height * b)⟩)
-        ⟨D, fun a => hD ⟨a, b + x.horizontal, c + (x.central + x.height * b)⟩⟩
-    _ = integerMean (fun b => integerMean (fun c => integerMean (fun a =>
-          g ⟨a, b + x.horizontal, c⟩))) := by
-      refine congrArg integerMean (funext fun b => ?_)
-      exact integerMean_shift (x.central + x.height * b)
-        (g := fun c => integerMean (fun a => g ⟨a, b + x.horizontal, c⟩))
-        ⟨D, fun c => mean_abs_le integerMean_isMean (fun a => hD ⟨a, b + x.horizontal, c⟩)⟩
-    _ = _ := integerMean_shift x.horizontal
-      (g := fun b => integerMean (fun c => integerMean (fun a => g ⟨a, b, c⟩)))
-      ⟨D, fun b => mean_abs_le integerMean_isMean (fun c =>
-        mean_abs_le integerMean_isMean (fun a => hD ⟨a, b, c⟩))⟩
-
-noncomputable def strip (x : Heisenberg) : ℝ :=
-  if -x.height < 2 * x.central ∧ 2 * x.central < x.height then 1 else 0
-
-theorem strip_bdd : Bdd strip := by
-  refine ⟨1, fun x => ?_⟩
-  unfold strip
-  split_ifs <;> norm_num
-
-def horizontalStep : Heisenberg := ⟨0, 1, 0⟩
-
-theorem strip_disjoint (x : Heisenberg) : strip x + strip (x * horizontalStep) ≤ 1 := by
-  change
-    (if -x.height < 2 * x.central ∧ 2 * x.central < x.height then (1 : ℝ) else 0) +
-    (if -(0 + x.height) < 2 * (0 + (x.central + x.height * 1)) ∧
-        2 * (0 + (x.central + x.height * 1)) < 0 + x.height then (1 : ℝ) else 0) ≤ 1
-  simp only [zero_add, mul_one]
-  split_ifs with h₁ h₂ <;> norm_num
-  omega
-
-theorem heisenbergMean_strip : heisenbergMean strip = 1 := by
-  obtain ⟨C, hC⟩ := strip_bdd
-  have h (b c : ℤ) : integerMean (fun a => strip ⟨a, b, c⟩) = 1 := by
-    let k := |2 * c| + 1
-    rw [← integerMean_shift k (g := fun a => strip ⟨a, b, c⟩) ⟨C, fun _ => hC _⟩]
-    refine integerMean_const_nat ⟨C, fun _ => hC _⟩ (fun n => ?_)
-    have hn : 0 ≤ (n : ℤ) := Int.natCast_nonneg _
-    have hc := abs_le.mp (le_refl |2 * c|)
-    change (if -((n : ℤ) + k) < 2 * c ∧ 2 * c < (n : ℤ) + k then (1 : ℝ) else 0) = 1
-    rw [if_pos]
-    dsimp [k]
-    omega
-  change integerMean (fun b => integerMean (fun c => integerMean (fun a =>
-    strip ⟨a, b, c⟩))) = 1
-  simp only [h, mean_const integerMean_isMean]
-
-theorem rightInv_strip {r : (Heisenberg → ℝ) → ℝ} (hr : IsMean r) (hi : IsRightInv r) :
-    r strip ≤ 1 / 2 := by
-  obtain ⟨C, hC⟩ := strip_bdd
-  let g : Heisenberg → ℝ := fun x => strip (x * horizontalStep)
-  have hg : Bdd g := ⟨C, fun x => hC (x * horizontalStep)⟩
-  have hsum : Bdd (strip + g) := ⟨C + C, fun x =>
-    (abs_add_le ..).trans (add_le_add (hC x) (hC (x * horizontalStep)))⟩
-  have hle := mean_mono hr hsum (h := (1 : Heisenberg → ℝ)) ⟨1, fun _ => abs_one.le⟩ strip_disjoint
-  rw [hr.1 strip g ⟨C, hC⟩ hg, hi horizontalStep strip ⟨C, hC⟩, hr.2.2.2] at hle
+private theorem rightMean_indicator {ρ : (D → ℝ) → ℝ}
+    (hρ : IsMean ρ) (hr : IsRightInv ρ) : ρ indicator = 1 / 2 := by
+  have h := hρ.1 indicator (fun x => indicator (x * sr 0))
+    indicator_bdd (bdd_comp indicator_bdd (fun x => x * sr 0))
+  rw [reflection_complement, hρ.2.2.2, hr (sr 0) indicator indicator_bdd] at h
   linarith
 
-end OMA.P_mo_86468
+private theorem phi_right {ρ : (D → ℝ) → ℝ}
+    (hρ : IsMean ρ) (hr : IsRightInv ρ) : Phi indicator leftMean ρ = 1 / 2 := by
+  have heq : (fun y : D => ρ (fun x => indicator (x * y))) = (1 / 2 : ℝ) • (1 : D → ℝ) := by
+    funext y
+    change ρ (fun x => indicator (x * y)) = (1 / 2 : ℝ) * 1
+    rw [hr y indicator indicator_bdd, rightMean_indicator hρ hr, mul_one]
+  rw [Phi, heq, leftMean_isMean.2.1 _ _]
+  · rw [leftMean_isMean.2.2.2, mul_one]
+  · exact ⟨1, by simp⟩
 
-open OMA.S_mo_86468 OMA.P_mo_86468
+private def pointMean (g : D → ℝ) : ℝ := g 1
+
+private theorem pointMean_isMean : IsMean pointMean :=
+  ⟨fun _ _ _ _ => rfl, fun _ _ _ => rfl, fun _ _ hg => hg 1, rfl⟩
+
+private theorem phi_point : Phi indicator leftMean pointMean = 1 := by
+  simpa only [Phi, pointMean, one_mul] using leftMean_indicator
+
+end OMA.Mo86468
+
+open OMA.Mo86468
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_86468.main) := by
   intro h
-  obtain ⟨r, hr, hi, hmax⟩ :=
-    h Heisenberg ⟨heisenbergMean, heisenbergMean_isMean, heisenbergMean_leftInv⟩
-      strip strip_bdd heisenbergMean heisenbergMean_isMean heisenbergMean_leftInv
-  have hp : Phi strip heisenbergMean (evalMean (1 : Heisenberg)) = 1 := by
-    change heisenbergMean (fun y => strip (1 * y)) = 1
-    simpa only [one_mul] using heisenbergMean_strip
-  have hq : Phi strip heisenbergMean r = r strip := by
-    change heisenbergMean (fun y => r (fun x => strip (x * y))) = r strip
-    simp only [hi _ _ strip_bdd, mean_const heisenbergMean_isMean]
-  have hle := hmax (evalMean 1) (evalMean_isMean 1)
-  rw [hp, hq] at hle
-  linarith [rightInv_strip hr hi]
+  let : Countable (ZMod 0) := (inferInstance : Countable ℤ)
+  let : Countable D := Countable.of_equiv _ DihedralGroup.equivSum.symm
+  obtain ⟨ρ, hρ, hr, hmax⟩ :=
+    h D ⟨leftMean, leftMean_isMean, leftMean_inv⟩ indicator indicator_bdd
+      leftMean leftMean_isMean leftMean_inv
+  have hle := hmax pointMean pointMean_isMean
+  rw [phi_point, phi_right hρ hr] at hle
+  norm_num at hle

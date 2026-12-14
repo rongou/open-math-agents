@@ -94,3 +94,21 @@ read -r n w < <(wait_of); [[ $n == 1 ]] && (( 55 <= w && w <= 90 ))
 expire; HOLD=site case_run r21
 read -r n w < <(wait_of); [[ $n == 2 ]] && near 1200 "$w"
 echo 'Verified site-receipt holds in the merger loop: waits saved per head, doubled, capped, released by an answer or the switch.'
+
+# A worker can report a third infrastructure fault successfully. Its run is
+# over, but the revision still needs a decision. Exercise the real fault arm.
+expire
+cat > "$B/tools/verdict_one.sh" <<'SH'
+set -eu
+comment() { :; }
+VERDICT=fault FPATH=proofs/mo-9.lean MODE=new REASON=unavailable
+printf 'fault\n'
+case "$VERDICT" in
+SH
+sed -n '/^  \*)$/,/^esac$/p' "$root/tools/verdict_one.sh" >> "$B/tools/verdict_one.sh"
+case_run fault
+[[ -e "$ROOT/done/fault.3" && -e "$ROOT/done/fault.7.$sha" && ! -e "$ROOT/done/pr.7.$sha" ]]
+# A subsequent successful review is still admitted and becomes authoritative.
+echo 'echo decided' > "$B/tools/verdict_one.sh"
+case_run success
+[[ -e "$ROOT/done/pr.7.$sha" && ! -e "$ROOT/done/fault.7.$sha" ]]

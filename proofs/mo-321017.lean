@@ -9,12 +9,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_321017.main) := by
   let e : Space 1 := EuclideanSpace.basisFun (Fin 1) ℝ 0
   let ρ : Space 1 →L[ℝ] ℝ := innerSL ℝ e
   let D := ρ ⁻¹' Iio (0 : ℝ)
-  have hnorm : ‖e‖ = 1 := (EuclideanSpace.basisFun (Fin 1) ℝ).orthonormal.norm_eq_one 0
-  have hρe : ρ e = 1 := by
-    simp [ρ, innerSL_apply_apply, hnorm]
-  have hsurj : Function.Surjective ρ := by
-    intro t
-    exact ⟨t • e, by simp [hρe]⟩
+  have hnorm : ‖e‖ = 1 := by simp [e]
+  have hρe : ρ e = 1 := by simp [ρ, hnorm]
+  have hsurj : Function.Surjective ρ := fun t => ⟨t • e, by simp [hρe]⟩
   have hfrontier : frontier D = ρ ⁻¹' ({0} : Set ℝ) := by
     change frontier (ρ ⁻¹' Iio (0 : ℝ)) = _
     rw [← (ρ.isOpenMap hsurj).preimage_frontier_eq_frontier_preimage ρ.continuous,
@@ -35,7 +32,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_321017.main) := by
     ⟨-e, by change ρ (-e) < 0; simp [hρe]⟩
     ((convex_Iio (0 : ℝ)).linear_preimage ρ.toLinearMap)
     (fun _ => e) hnormal (fun _ => 0) contDiff_const.contDiffOn
-    (by intro i; simp) (by intro i j; simp) (by intro x hx; simp)
+    (by simp) (by simp) (by simp)
   have hload := hboundary 0 hzero
   have he : e = 0 := by
     ext i

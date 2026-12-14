@@ -13,8 +13,6 @@ import Mathlib
 all lie in `[m*M, M*N)`, so `(N + M) * S.card ≤ M * (N - m)`.
 -/
 
-namespace Green3PackStep
-
 open Finset
 
 lemma blocks_disjoint (K a b : ℕ) (hab : a ≠ b) :
@@ -34,10 +32,7 @@ lemma card_blocks (K : ℕ) (S : Finset ℕ) :
   · intro a _ b _ hab
     exact blocks_disjoint K a b hab
 
-theorem pack : ∀ (N m M : ℕ) (S : Finset ℕ), 0 < M → M ≤ N →
-    M-1 ∈ S → (∀ i ∈ S, m ≤ i ∧ i < M) →
-    (∀ i ∈ S, ∀ j ∈ S, ∀ l ∈ S, ¬(i*j < (l+1)*N ∧ l*N < (i+1)*(j+1))) →
-    (N+M)*S.card ≤ M*(N-m) := by
+theorem OMA.solution : OMA.R_Green3_green_3_R1_H2_R1.H1 := by
   intro N m M S hM hMN hMS hb hfree
   have hj : M - 1 + 1 = M := Nat.sub_add_cancel hM
   have hBC : Disjoint (S.biUnion fun l => Ico (l * N) ((l + 1) * N))
@@ -80,8 +75,3 @@ theorem pack : ∀ (N m M : ℕ) (S : Finset ℕ), 0 < M → M ≤ N →
   calc (N + M) * S.card = S.card * N + S.card * M := by ring
     _ ≤ M * N - m * M := hcard
     _ = M * (N - m) := by rw [Nat.mul_sub, Nat.mul_comm m M]
-
-end Green3PackStep
-
-theorem OMA.solution : OMA.R_Green3_green_3_R1_H2_R1.H1 :=
-  Green3PackStep.pack

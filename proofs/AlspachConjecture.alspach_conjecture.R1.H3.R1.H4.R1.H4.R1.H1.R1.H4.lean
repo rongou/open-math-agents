@@ -1368,7 +1368,17 @@ structure Five where
   root : W
   tail : List W
 
-def good (p : Five) := decide ((p.root :: p.tail).Nodup ∧ p.tail.length = 4)
+def nodupW : List W → Bool
+  | [] => true
+  | x :: xs => !(xs.any (· == x)) && nodupW xs
+
+private theorem nodupW_sound : ∀ {xs : List W}, nodupW xs = true → xs.Nodup
+  | [], _ => List.nodup_nil
+  | x :: xs, h => by
+    simp only [nodupW, Bool.and_eq_true, Bool.not_eq_true', List.any_eq_false, beq_iff_eq] at h
+    exact List.nodup_cons.mpr ⟨fun hx => h.1 x hx rfl, nodupW_sound h.2⟩
+
+def good (p : Five) := nodupW (p.root :: p.tail) && (p.tail.length == 4)
 def draw (ps : List Five) := ps.flatMap fun p => pathPairs p.root p.tail p.root
 
 private theorem realize_words {V : Type*} (f : W ↪ V) (ps : List Five) (ok : ps.all good = true) :
@@ -1378,7 +1388,9 @@ private theorem realize_words {V : Type*} (f : W ↪ V) (ps : List Five) (ok : p
   | nil => exact ⟨0,by simp,by simp [covered,draw,graph]⟩
   | cons p ps ih =>
     obtain ⟨valid,rest⟩ := Bool.and_eq_true_iff.mp ok
-    obtain ⟨nd,size⟩ := of_decide_eq_true valid
+    obtain ⟨ndb, sizeb⟩ := Bool.and_eq_true_iff.mp valid
+    have nd := nodupW_sound ndb
+    have size : p.tail.length = 4 := beq_iff_eq.mp sizeb
     obtain ⟨R,lR,eR⟩ := ih rest
     obtain ⟨C,lC,eC⟩ := realize_polygon (f p.root) (p.tail.map f) ((List.nodup_map_iff f.injective).mpr nd)
       (by simp [size])
@@ -1483,17 +1495,28 @@ def Simple (E : Multiset (Sym2 W)) := E.Nodup ∧ ∀ e ∈ E, ¬e.IsDiag
 def rename (E : Multiset (Sym2 W)) (f : W → W) := E.map (Sym2.map f)
 def Closed (m : ℕ) (L : Pairs) := ∀ f : W → W, Simple (rename (graph L) f) → Wins m (rename (graph L) f)
 def merge (i j x : W) := if x = j then i else x
-def decode (code : ℕ) (x : W) : W := ⟨(code / 16 ^ x.val % 16) % 15,Nat.mod_lt _ (by decide)⟩
+def decode (j code : ℕ) (x : W) : W := ⟨((code / 16 ^ x.val + (if x.val < j then x.val else x.val + 1)) % 16) % 15,Nat.mod_lt _ (by decide)⟩
 
 private theorem rename_twice (E : Multiset (Sym2 W)) (f g : W → W) :
     rename (rename E f) g = rename E (g ∘ f) := by
   simp only [rename,Multiset.map_map,Function.comp_def,Sym2.map_map]
 
-def simpleTest (L : Pairs) := L.all (fun p => p.1 != p.2) && decide L.Nodup
+def nodupP : Pairs → Bool
+  | [] => true
+  | p :: ps => !(ps.any (· == p)) && nodupP ps
+
+private theorem nodupP_of : ∀ {L : Pairs}, L.Nodup → nodupP L = true
+  | [], _ => rfl
+  | p :: ps, h => by
+    obtain ⟨h1, h2⟩ := List.nodup_cons.mp h
+    simp only [nodupP, Bool.and_eq_true, Bool.not_eq_true', List.any_eq_false, beq_iff_eq]
+    exact ⟨fun q hq heq => h1 (heq ▸ hq), nodupP_of h2⟩
+
+def simpleTest (L : Pairs) := L.all (fun p => p.1 != p.2) && nodupP L
 
 private theorem simpleTest_of (L : Pairs) (h : Simple (graph L)) : simpleTest L = true := by
   apply Bool.and_eq_true_iff.mpr
-  refine ⟨List.all_eq_true.mpr ?_,decide_eq_true (List.Nodup.of_map ed h.1)⟩
+  refine ⟨List.all_eq_true.mpr ?_,nodupP_of (List.Nodup.of_map ed h.1)⟩
   intro p hp
   apply bne_iff_ne.mpr
   exact h.2 (ed p) (List.mem_map_of_mem hp)
@@ -1506,7 +1529,7 @@ def verifyRow {m} (L : Pairs) (k : ℕ) (row : Row m) : Bool :=
     let Q := L.map (relabel (merge (Fin.ofNat 15 i) (Fin.ofNat 15 j)))
     !simpleTest Q || match row (15*j+i) with
       | none => false
-      | some (child,w) => Q.isPerm (child.val.map (relabel (decode w)))
+      | some (child,w) => Q.isPerm (child.val.map (relabel (decode j w)))
 
 theorem close {m} (L : Pairs) (t : Plan) (cert : t.check m L = true)
     (k : ℕ) (hk : k ≤ 15) (bound : L.all (fun p => p.1.val < k && p.2.val < k) = true)
@@ -1564,7 +1587,7 @@ theorem close {m} (L : Pairs) (t : Plan) (cert : t.check m L = true)
     | some p =>
       obtain ⟨child,w⟩ := p
       simp only [hrow] at hit
-      have e : F = rename (graph child.val) (decode w) := by
+      have e : F = rename (graph child.val) (decode j.val w) := by
         rw [← ge,rename,← graph_map]
         exact Quot.sound ((List.isPerm_iff.mp hit).map _)
       rw [e,rename_twice] at same
@@ -1599,3302 +1622,450 @@ end
 
 namespace BHP.FiveGame.Packed
 private def word (v : ℕ) : Five :=
-  ⟨Fin.ofNat 15 (v/65536), [Fin.ofNat 15 (v/4096%16),Fin.ofNat 15 (v/256%16),Fin.ofNat 15 (v/16%16),Fin.ofNat 15 (v%16)]⟩
-private def fin2 (a b : ℕ) := Plan.finish [word a,word b]
-private def fin3 (a b c : ℕ) := Plan.finish [word a,word b,word c]
-private def sw (a b w : W) (next : ℕ → Plan) := Plan.switch a b w (fun z => next z.val)
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_135 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),(2,5),(2,6),(3,4),(3,7)]
-  let t : Plan := sw 1 2 3 (fun | 4 => fin3 0x01243 0x02518 0x16237 | 7 => fin3 0x01273 0x02518 0x14326 | 8 => fin3 0x01528 0x02143 0x16237 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_273 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(0,7),(0,8),(1,2),(1,5),(1,6),(3,4),(5,6),(5,7),(6,8)]
-  let t : Plan := sw 0 3 1 (fun | 2 => fin3 0x03215 0x04316 0x07568 | 5 => fin3 0x02134 0x03516 0x07568 | 6 => fin3 0x02134 0x03615 0x07568 | 7 => fin3 0x02134 0x03756 0x05168 | 8 => fin3 0x02134 0x03865 0x06157 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_272 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(0,7),(0,9),(1,2),(1,5),(1,8),(3,4),(5,6),(5,7),(8,9)]
-  let t : Plan := sw 0 3 6 (fun | 1 => fin3 0x02134 0x03657 0x05189 | 2 => fin3 0x01234 0x03657 0x05189 | 5 => fin3 0x01534 0x02189 0x03657 | 7 => fin3 0x01563 0x02189 0x04375 | 9 => fin3 0x01893 0x02157 0x04365 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(123,(c3_135,1070935880950502145)),(124,(c3_135,1070935880949453825)),(126,(c3_273,1070935910965850640)),(127,(c3_273,1070935910714192400))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_274 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(0,7),(0,9),(1,2),(1,8),(1,9),(3,4),(5,6),(5,7),(5,8)]
-  let t : Plan := sw 0 3 2 (fun | 1 => sw 1 6 2 (fun | 0 => fin3 0x01857 0x03265 0x04319 | 3 => fin3 0x03657 0x04326 0x05819 | 5 => fin3 0x03157 0x04326 0x05819 | 8 => fin3 0x03265 0x04319 0x06857 | 9 => fin3 0x03185 0x04326 0x07569 | _ => .finish []) | 5 => fin3 0x01856 0x03219 0x04357 | 6 => fin3 0x01234 0x03657 0x05819 | 7 => fin3 0x01234 0x03756 0x05819 | 9 => sw 0 2 4 (fun | 5 => fin3 0x01856 0x03257 0x12439 | 6 => fin3 0x01857 0x03265 0x12439 | 7 => fin3 0x01856 0x03275 0x12439 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(123,(c3_135,1070935889538339075)),(124,(c3_135,1070935885243371780))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_275 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(0,7),(0,9),(1,2),(3,4),(5,6),(5,7),(5,8),(6,8),(6,9)]
-  let t : Plan := sw 0 1 3 (fun | 4 => sw 3 8 1 (fun | 4 => fin3 0x01485 0x02186 0x07569 | 5 => fin3 0x01435 0x02186 0x07569 | 6 => fin3 0x01436 0x02185 0x07569 | _ => .finish []) | 5 => fin3 0x01569 0x02134 0x06857 | 6 => fin3 0x01657 0x02134 0x05869 | 7 => fin3 0x01756 0x02134 0x05869 | 9 => fin3 0x01965 0x02134 0x06857 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_273,1070935910965850640)),(122,(c3_273,1070935910965850400)),(123,(c3_273,1070935910965711920)),(124,(c3_273,1070935910965711680))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_271 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(0,7),(0,10),(1,2),(3,4),(5,6),(5,7),(5,8),(8,9),(9,10)]
-  let t : Plan := sw 0 1 3 (fun | 4 => sw 3 6 0 (fun | 1 => fin3 0x01657 0x02143 0x0589a | 4 => sw 1 6 0 (fun | 2 => fin3 0x02657 0x03146 0x0589a | 3 => fin3 0x02146 0x03657 0x0589a | 5 => fin3 0x02146 0x03157 0x0589a | _ => .finish []) | 5 => fin3 0x01357 0x02143 0x0589a | _ => .finish []) | 5 => sw 3 8 1 (fun | 4 => fin3 0x01856 0x02157 0x0489a | 5 => fin3 0x0189a 0x02156 0x04357 | 9 => fin3 0x01856 0x02157 0x0439a | _ => .finish []) | 6 => fin3 0x01657 0x02134 0x0589a | 7 => fin3 0x01756 0x02134 0x0589a | 10 => sw 5 9 0 (fun | 6 => fin3 0x01a96 0x02134 0x07589 | 7 => fin3 0x01a97 0x02134 0x06589 | 10 => fin3 0x01a56 0x02134 0x07589 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_272,1070933849381548560)),(136,(c3_274,1070934944598209040)),(122,(c3_272,1070933849381548320)),(137,(c3_274,1070934944598208800)),(123,(c3_272,1070933849381409840)),(138,(c3_274,1070934944598070320)),(124,(c3_272,1070933849381409600)),(139,(c3_274,1070934944598070080)),(141,(c3_275,1070934944598209040)),(142,(c3_275,1070934944346550800))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_006 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(1,5),(1,6),(2,3),(2,4),(3,4),(4,7)]
-  let t : Plan := fin3 0x01243 0x02315 0x06147
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_008 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,3),(1,4),(1,5),(1,6),(2,3),(2,5),(3,4),(4,5)]
-  let t : Plan := fin3 0x01234 0x02513 0x05416
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 7 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_007 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,3),(1,4),(1,5),(1,6),(2,3),(2,7),(3,4),(4,7)]
-  let t : Plan := fin3 0x01274 0x02315 0x03416
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(110,(c3_008,1070935975390360080)),(111,(c3_008,1070935975374631440))]
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_009 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(1,5),(1,6),(2,3),(2,5),(3,4),(5,7)]
-  let t : Plan := fin3 0x01257 0x02315 0x03416
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(109,(c3_008,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_005 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(1,5),(1,6),(2,3),(2,7),(3,4),(7,8)]
-  let t : Plan := fin3 0x01278 0x02315 0x03416
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(109,(c3_006,1070935971363828240)),(124,(c3_007,1070935975390360080)),(110,(c3_009,1070935971363828240)),(111,(c3_009,1070935971348099600))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_044 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(2,7),(2,8),(3,4),(3,5),(3,6),(3,7)]
-  let t : Plan := fin3 0x01435 0x02136 0x03728
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(124,(c3_006,1070935975390232835))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_010 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(1,5),(1,6),(2,7),(2,8),(3,4),(3,7)]
-  let t : Plan := fin3 0x01372 0x03415 0x06128
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(124,(c3_007,1070935975390298640)),(110,(c3_009,1070935971360683280)),(111,(c3_009,1070935971343906320))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_083 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,8),(1,2),(1,3),(1,6),(3,4),(3,5),(3,6),(3,7),(4,5),(6,8)]
-  let t : Plan := sw 1 4 0 (fun | 2 => fin3 0x02436 0x03168 0x04537 | 5 => fin3 0x02134 0x03516 0x07368 | 6 => fin3 0x02134 0x03546 0x07368 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(62,(c3_009,1070935958496813360)),(77,(c3_009,1070935962791715120)),(124,(c3_009,1070935974060836400)),(125,(c3_009,1070935974060774960))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_082 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(1,3),(1,8),(3,4),(3,5),(3,6),(3,7),(4,5),(8,9)]
-  let t : Plan := sw 3 4 0 (fun | 1 => fin3 0x01436 0x02189 0x04537 | 6 => fin3 0x01346 0x02189 0x04537 | 7 => fin3 0x01347 0x02189 0x04536 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(62,(c3_005,1070935636374266160)),(77,(c3_005,1070935705093677360)),(124,(c3_044,1070935894340535315)),(139,(c3_010,1070935949906886960)),(125,(c3_044,1070935890045568275)),(140,(c3_010,1070935949906825520)),(126,(c3_083,1070935910965850640)),(127,(c3_083,1070935910714192400))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_019 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,3),(1,4),(2,3),(2,4),(2,5),(2,6),(3,4),(6,7)]
-  let t : Plan := fin3 0x01234 0x02413 0x05267
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_021 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,3),(1,4),(2,4),(2,5),(3,4),(3,5),(5,6),(6,7)]
-  let t : Plan := fin3 0x01243 0x02567 0x04135
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_008,1070935975138640400)),(94,(c3_008,1070935975136665920))]
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_022 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,3),(1,4),(2,4),(2,5),(3,4),(3,6),(5,6),(5,7)]
-  let t : Plan := fin3 0x01257 0x02413 0x04365
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_020 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,8),(1,2),(1,3),(1,4),(2,4),(2,5),(3,4),(3,6),(6,7),(7,8)]
-  let t : Plan := fin3 0x01342 0x03678 0x04125
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_009,1070935970589062160)),(92,(c3_019,1070935967085638160)),(107,(c3_006,1070935970860450050)),(109,(c3_009,1070935970589061440)),(95,(c3_021,1070935967085638160)),(110,(c3_022,1070935971363828240))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_036 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(2,3),(2,5),(3,4),(4,5),(4,6),(5,7)]
-  let t : Plan := fin3 0x01257 0x02345 0x03146
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_040 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,8),(1,2),(1,3),(1,4),(2,3),(2,5),(3,4),(5,6),(5,8),(6,7)]
-  let t : Plan := fin3 0x01325 0x02143 0x07658
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_009,1070935967085638160)),(93,(c3_009,1070935967085630000)),(79,(c3_019,1070935962508534800)),(94,(c3_036,1070935967085638160)),(109,(c3_022,1070935971363766800)),(124,(c3_021,1070935975390298640))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_038 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(2,3),(2,4),(3,4),(4,6),(5,6),(6,7)]
-  let t : Plan := sw 0 1 4 (fun | 5 => fin3 0x01234 0x02467 0x03156 | 6 => fin3 0x01234 0x02465 0x03167 | 7 => fin3 0x01234 0x02465 0x03176 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_042 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(2,3),(2,8),(3,4),(5,6),(6,7),(6,8)]
-  let t : Plan := sw 0 1 4 (fun | 5 => fin3 0x01234 0x02867 0x03156 | 6 => fin3 0x01234 0x02865 0x03167 | 7 => fin3 0x01234 0x02865 0x03176 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(79,(c3_022,1070935962539992080)),(94,(c3_006,1070935967085506820)),(109,(c3_022,1070935970593055760)),(124,(c3_038,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_102 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,8),(1,2),(3,4),(3,5),(3,6),(4,5),(4,6),(5,6),(6,7),(7,8)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01453 0x02364 0x05678 | 5 => fin3 0x01543 0x02364 0x05678 | 6 => fin3 0x01643 0x02354 0x05678 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_019,1070935967082561840)),(106,(c3_038,1070935971276936240)),(92,(c3_019,1070935967081513520)),(107,(c3_038,1070935971292664880))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_103 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,8),(1,2),(3,4),(3,5),(3,7),(4,5),(4,6),(5,6),(6,7),(6,8)]
-  let t : Plan := sw 0 1 3 (fun | 4 => fin3 0x01468 0x02135 0x34567 | 5 => fin3 0x01568 0x02134 0x35467 | 8 => fin3 0x01864 0x02135 0x34567 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_006,1070935966830777345)),(106,(c3_036,1070935969782715200)),(92,(c3_006,1070935966829728770)),(107,(c3_036,1070935969515328320))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_104 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(3,4),(3,5),(3,7),(4,5),(4,6),(5,6),(6,8),(7,8)]
-  let t : Plan := sw 0 1 3 (fun | 4 => fin3 0x01345 0x02146 0x35687 | 5 => fin3 0x01346 0x02154 0x35687 | 6 => fin3 0x01345 0x02164 0x35687 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_022,1070935969782653760)),(121,(c3_022,1070935974060832320)),(107,(c3_022,1070935969515266880)),(122,(c3_022,1070935973793445440))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_101 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(3,4),(3,5),(3,7),(4,5),(4,6),(5,6),(7,8),(8,9)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01465 0x02354 0x03789 | 5 => fin3 0x01564 0x02345 0x03789 | 7 => fin3 0x01789 0x02345 0x03564 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_020,1070935773809029440)),(106,(c3_040,1070935812747973440)),(121,(c3_042,1070935902825894720)),(92,(c3_020,1070935773807981120)),(107,(c3_040,1070935808454054720)),(122,(c3_042,1070935902841623360)),(124,(c3_083,1070935898597689140)),(125,(c3_083,1070935898580911925)),(111,(c3_102,1070935842514809360)),(126,(c3_103,1070935910965850640)),(141,(c3_104,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_027 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(4,6),(5,6)]
-  let t : Plan := fin3 0x01256 0x02643 0x04135
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 7 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_026 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(4,7),(5,7)]
-  let t : Plan := fin3 0x01352 0x03475 0x04126
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(111,(c3_027,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_025 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,7),(4,8),(7,8)]
-  let t : Plan := sw 0 3 2 (fun | 5 => fin3 0x01234 0x03526 0x13784 | 6 => fin3 0x01234 0x03625 0x13784 | 7 => fin3 0x01325 0x03487 0x04126 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_006,1070935971363827970)),(122,(c3_006,1070935975390298370)),(110,(c3_026,1070935971363828240)),(125,(c3_026,1070935975390298640)),(111,(c3_026,1070935971348099600)),(126,(c3_026,1070935975374570000))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_045 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,8),(1,2),(1,3),(1,4),(2,7),(2,8),(3,4),(3,7),(4,5),(5,6)]
-  let t : Plan := fin3 0x01372 0x03456 0x04128
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(77,(c3_006,1070935962539999490)),(110,(c3_036,1070935971360751920)),(125,(c3_026,1070935975387141440)),(111,(c3_026,1070935970593124880))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_111 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(3,4),(3,5),(3,7),(4,5),(4,6),(5,8),(6,7),(7,8)]
-  let t : Plan := sw 0 1 3 (fun | 4 => fin3 0x01435 0x02137 0x45876 | 5 => fin3 0x01534 0x02137 0x45876 | 7 => fin3 0x01734 0x02135 0x45876 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_026,1070935967003914560)),(121,(c3_026,1070935975056912720)),(92,(c3_026,1070935966987137600)),(122,(c3_026,1070935975040135760))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_110 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(5,9),(6,7),(8,9)]
-  let t : Plan := sw 1 8 0 (fun | 2 => fin3 0x02834 0x03598 0x05467 | 3 => fin3 0x02134 0x03598 0x05467 | 9 => fin3 0x02195 0x03467 0x04538 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_025,1070935773809029440)),(121,(c3_045,1070935881455784240)),(136,(c3_045,1070935949906817360)),(92,(c3_025,1070935773807981120)),(122,(c3_045,1070935877160817200)),(137,(c3_045,1070935945611850320)),(126,(c3_103,1070935902911681040)),(141,(c3_103,1070935971363828240)),(127,(c3_111,1070935910965850640)),(142,(c3_111,1070935966832874000))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_148 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(1,2),(1,3),(1,4),(1,5),(1,6),(2,4),(2,6),(3,4),(3,6),(4,5),(5,6)]
-  let t : Plan := fin3 0x01243 0x02615 0x13654
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 7 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_147 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(1,2),(1,3),(1,4),(1,5),(1,7),(2,4),(2,6),(3,4),(3,7),(4,5),(5,6)]
-  let t : Plan := fin3 0x01265 0x02413 0x15437
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(93,(c3_008,1070935975138697265)),(111,(c3_148,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_278 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,8),(1,2),(1,3),(1,5),(2,7),(2,8),(3,4),(3,6),(5,6),(5,7)]
-  let t : Plan := fin3 0x01563 0x02134 0x05728
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(92,(c3_009,1070935966026780960)),(108,(c3_009,1070935971327267120)),(109,(c3_147,1070935971363824385)),(126,(c3_147,1070935974601961985))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_061 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(3,4),(3,5),(4,5),(4,6),(5,6),(6,7)]
-  let t : Plan := fin3 0x01345 0x02146 0x03567
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_279 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,8),(1,2),(1,5),(1,6),(2,7),(2,8),(3,4),(3,5),(3,6),(5,7)]
-  let t : Plan := fin3 0x01534 0x02163 0x05728
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(109,(c3_026,1070935970856260160)),(111,(c3_061,1070935970239879200)),(126,(c3_026,1070935975356666720))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_146 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,3),(1,4),(1,7),(1,8),(2,4),(2,6),(3,4),(3,7),(4,5),(5,6)]
-  let t : Plan := fin3 0x01342 0x03718 0x12654
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(75,(c3_009,1070935962267628560)),(93,(c3_009,1070935967080464945)),(110,(c3_026,1070935970857435185)),(125,(c3_147,1070935975390360080)),(111,(c3_147,1070935971348022290)),(126,(c3_026,1070935974869345025))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_108 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,7),(1,2),(3,4),(3,5),(3,7),(4,5),(4,6),(5,6),(5,7),(6,7)]
-  let t : Plan := sw 0 1 3 (fun | 4 => fin3 0x01357 0x02146 0x34567 | 6 => fin3 0x01354 0x02167 0x34657 | 7 => fin3 0x01354 0x02176 0x34657 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_008,1070935974788612880)),(77,(c3_008,1070935974771835680))]
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_107 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,7),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(5,6),(5,8),(6,7)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01467 0x02354 0x03856 | 5 => fin3 0x01567 0x02346 0x03854 | 8 => fin3 0x01853 0x02346 0x04567 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_009,1070935962439660560)),(121,(c3_061,1070935975389377040)),(77,(c3_009,1070935962422883360)),(122,(c3_061,1070935975389376800)),(127,(c3_108,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_280 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,5),(1,6),(2,7),(2,8),(3,4),(5,7),(5,8),(6,7)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01572 0x03285 0x04167 | 5 => fin3 0x01672 0x03285 0x04357 | 6 => fin3 0x01572 0x03285 0x04367 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(93,(c3_147,1070935966028870145)),(123,(c3_147,1070935974587216130)),(94,(c3_147,1070935965760438785)),(124,(c3_147,1070935974318784770)),(126,(c3_108,1070935974871176240))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_277 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,5),(1,6),(2,8),(2,9),(3,4),(5,7),(5,8),(6,7)]
-  let t : Plan := sw 3 5 1 (fun | 4 => fin3 0x01675 0x02854 0x03129 | 7 => fin3 0x01673 0x02134 0x05829 | 8 => fin3 0x01675 0x02134 0x03829 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_083,1070935838470374930)),(93,(c3_278,1070935773812109840)),(108,(c3_279,1070935842514809360)),(123,(c3_146,1070935910162706690)),(94,(c3_278,1070935773812048400)),(109,(c3_279,1070935842514747920)),(124,(c3_146,1070935909894275330)),(126,(c3_107,1070935902846538800)),(141,(c3_111,1070935970592986160)),(142,(c3_280,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_052 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,8),(1,2),(1,3),(1,4),(3,4),(3,7),(4,5),(4,7),(4,8),(5,6)]
-  let t : Plan := fin3 0x01374 0x02143 0x06548
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(77,(c3_009,1070935962267627840)),(107,(c3_019,1070935970813256720)),(111,(c3_009,1070935969782653760))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_016 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(1,7),(1,8),(3,4),(3,7),(4,5),(4,6)]
-  let t : Plan := fin3 0x01345 0x02146 0x03718
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(110,(c3_006,1070935970857374480)),(111,(c3_006,1070935970588943120))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_024 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(4,5),(4,7)]
-  let t : Plan := fin3 0x01345 0x02147 0x03526
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(94,(c3_008,1070935975136665920))]
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_282 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,8),(1,2),(1,3),(1,5),(3,4),(3,6),(4,5),(4,7),(5,6),(7,8)]
-  let t : Plan := fin3 0x01365 0x02154 0x03478
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_007,1070935970857435920)),(92,(c3_021,1070935967084466960)),(107,(c3_147,1070935971363824385)),(111,(c3_024,1070935971296854320)),(126,(c3_147,1070935974066066435))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_138 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,3),(1,4),(1,5),(1,6),(2,5),(2,6),(3,4),(3,7),(5,7),(5,8)]
-  let t : Plan := fin3 0x01258 0x02613 0x14375
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(124,(c3_026,1070935975390298625)),(111,(c3_026,1070935971325092705)),(126,(c3_022,1070935974599872545))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_087 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,8),(1,2),(1,3),(1,6),(3,4),(3,5),(4,5),(4,6),(4,7),(6,8)]
-  let t : Plan := fin3 0x01346 0x02168 0x03547
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(62,(c3_009,1070935958496817440)),(77,(c3_036,1070935962791719200)),(125,(c3_024,1070935975324307760))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_281 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,3),(1,5),(3,4),(3,6),(5,6),(5,7),(7,8),(8,9)]
-  let t : Plan := fin3 0x01563 0x02134 0x05789
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_010,1070935889269969680)),(92,(c3_020,1070935773810938640)),(107,(c3_045,1070935820556456720)),(122,(c3_278,1070935910965850640)),(108,(c3_052,1070935820556522000)),(123,(c3_016,1070935909641556995)),(109,(c3_282,1070935842514809360)),(124,(c3_138,1070935898014171395)),(126,(c3_087,1070935889979789840)),(141,(c3_146,1070935948835304705))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_284 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,8),(1,2),(1,5),(1,6),(3,4),(3,5),(3,6),(5,6),(6,7),(7,8)]
-  let t : Plan := fin3 0x01534 0x02163 0x05678
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_061,1070935970239879200)),(109,(c3_061,1070935971328315920))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_285 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,8),(1,2),(1,5),(1,6),(3,4),(3,5),(3,6),(5,7),(6,7),(6,8)]
-  let t : Plan := fin3 0x01534 0x02163 0x05768
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_036,1070935970321671440)),(109,(c3_036,1070935969782711600))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_137 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,3),(1,4),(1,5),(1,6),(2,5),(2,6),(3,4),(3,5),(5,7),(7,8)]
-  let t : Plan := fin3 0x01578 0x02143 0x13526
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(109,(c3_026,1070935971358585425)),(124,(c3_026,1070935975390360065)),(111,(c3_026,1070935971325158225)),(126,(c3_026,1070935975356932865))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_283 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,5),(1,6),(3,4),(3,5),(3,6),(5,7),(7,8),(8,9)]
-  let t : Plan := fin3 0x01534 0x02163 0x05789
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_044,1070935889269953360)),(107,(c3_045,1070935820556440400)),(122,(c3_279,1070935910965850640)),(123,(c3_044,1070935880682123600)),(109,(c3_045,1070935811966644560)),(124,(c3_279,1070935910965711920)),(111,(c3_284,1070935842514809360)),(126,(c3_285,1070935910965850640)),(141,(c3_137,1070935971297767685))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_287 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,8),(1,2),(1,5),(1,6),(3,4),(3,5),(3,7),(5,7),(6,7),(7,8)]
-  let t : Plan := fin3 0x01675 0x02153 0x04378
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_009,1070935970321667360)),(94,(c3_024,1070935967001948480))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_286 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,5),(1,6),(3,4),(3,5),(3,8),(5,7),(6,7),(8,9)]
-  let t : Plan := fin3 0x01675 0x02153 0x04389
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_005,1070935898128135425)),(107,(c3_040,1070935821339993360)),(122,(c3_146,1070935910162706690)),(93,(c3_052,1070935752105480720)),(94,(c3_282,1070935773812048400)),(109,(c3_045,1070935811966583120)),(126,(c3_285,1070935910965850640)),(141,(c3_138,1070935971297767685)),(127,(c3_287,1070935910965850640)),(142,(c3_278,1070935949387772240))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_065 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(3,4),(3,8),(4,6),(4,8),(5,6),(6,7)]
-  let t : Plan := sw 0 1 4 (fun | 5 => fin3 0x01384 0x02156 0x03467 | 6 => fin3 0x01384 0x02165 0x03467 | 7 => fin3 0x01384 0x02176 0x03465 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(122,(c3_038,1070935975390360080)),(125,(c3_061,1070935975390360080)),(127,(c3_061,1070935974855586320))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_288 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,5),(1,6),(3,4),(3,8),(3,9),(5,7),(5,8),(6,7)]
-  let t : Plan := sw 0 1 3 (fun | 4 => fin3 0x01675 0x02139 0x14385 | 6 => fin3 0x01576 0x02134 0x05839 | 9 => fin3 0x01675 0x02134 0x15839 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_042,1070935838437025040)),(122,(c3_025,1070935902156821280)),(93,(c3_016,1070935772220429315)),(108,(c3_044,1070935811962712400)),(94,(c3_138,1070935765138616580)),(109,(c3_279,1070935842514670400)),(126,(c3_065,1070935902861546000)),(141,(c3_138,1070935971296719110)),(142,(c3_279,1070935949387772240))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_289 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,5),(1,6),(3,4),(5,6),(5,7),(6,7),(6,8),(8,9)]
-  let t : Plan := sw 3 7 0 (fun | 4 => fin3 0x01574 0x02165 0x07689 | 5 => fin3 0x01534 0x02165 0x07689 | 6 => fin3 0x01634 0x02157 0x05689 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_102,1070935842514670640)),(122,(c3_107,1070935902846538800)),(93,(c3_052,1070935752105480720)),(108,(c3_284,1070935842514809360)),(123,(c3_065,1070935902861546000)),(94,(c3_052,1070935747810578960)),(109,(c3_284,1070935842514747920)),(124,(c3_065,1070935902877274640)),(142,(c3_107,1070935973965427760))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_290 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,5),(1,6),(3,4),(5,7),(5,8),(6,7),(6,8),(6,9)]
-  let t : Plan := sw 3 7 0 (fun | 4 => fin3 0x01574 0x02167 0x05869 | 5 => fin3 0x01534 0x02167 0x05869 | 6 => fin3 0x01634 0x02157 0x05869 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_103,1070935842511475760)),(122,(c3_103,1070935910962517040)),(93,(c3_016,1070935772220429315)),(108,(c3_285,1070935842514809360)),(123,(c3_285,1070935910965850640)),(94,(c3_016,1070935772220429060)),(109,(c3_285,1070935842514747920)),(124,(c3_285,1070935910965789200))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_291 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,5),(1,6),(3,4),(5,7),(5,8),(6,7),(6,9),(8,9)]
-  let t : Plan := sw 0 3 1 (fun | 2 => fin3 0x03215 0x04316 0x57698 | 5 => fin3 0x02134 0x03516 0x57698 | 6 => fin3 0x02134 0x03615 0x57698 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_104,1070935842511475760)),(122,(c3_111,1070935902157673520)),(137,(c3_111,1070935970592986160)),(108,(c3_137,1070935838422216965)),(123,(c3_138,1070935902846726405)),(138,(c3_138,1070935971296719110)),(109,(c3_137,1070935838422155525)),(124,(c3_138,1070935902846664965)),(139,(c3_138,1070935971296657670))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_292 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,5),(1,6),(3,4),(5,7),(5,8),(6,7),(7,8),(7,9)]
-  let t : Plan := sw 0 3 1 (fun | 2 => sw 0 7 3 (fun | 4 => fin3 0x05879 0x12375 0x13476 | 6 => fin3 0x04316 0x05879 0x12375 | 8 => fin3 0x04315 0x08579 0x12376 | _ => .finish []) | 5 => fin3 0x02134 0x03579 0x15876 | 9 => fin3 0x02134 0x03975 0x15876 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_083,1070935838470374930)),(122,(c3_103,1070935910714053680)),(93,(c3_087,1070935752541950480)),(108,(c3_044,1070935811962712400)),(123,(c3_287,1070935910965850640)),(94,(c3_087,1070935748263760400)),(109,(c3_044,1070935811961667920)),(124,(c3_287,1070935910965789200))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_276 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,10),(1,2),(1,5),(1,6),(3,4),(5,7),(5,8),(6,7),(8,9),(9,10)]
-  let t : Plan := sw 3 7 0 (fun | 4 => fin3 0x01574 0x02167 0x0589a | 5 => fin3 0x01534 0x02167 0x0589a | 6 => fin3 0x01634 0x02157 0x0589a | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(136,(c3_082,1070934666162407505)),(107,(c3_101,1070932750135022640)),(122,(c3_110,1070933631193715760)),(137,(c3_277,1070934944598209040)),(93,(c3_281,1070931650643505680)),(108,(c3_283,1070932750138356240)),(123,(c3_286,1070933849381548560)),(138,(c3_288,1070934944598209040)),(94,(c3_281,1070931650643444240)),(109,(c3_283,1070932750138294800)),(124,(c3_286,1070933849381487120)),(139,(c3_288,1070934944598147600)),(126,(c3_289,1070933849381548560)),(141,(c3_290,1070934944598209040)),(156,(c3_291,1070935975390360080)),(142,(c3_292,1070934944598209040)),(157,(c3_277,1070935486336610640))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_014 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(1,7),(1,8),(2,5),(2,6),(3,4),(3,7)]
-  let t : Plan := sw 0 4 2 (fun | 5 => fin3 0x01426 0x03718 0x12543 | 6 => fin3 0x01425 0x03718 0x12643 | 8 => fin3 0x01425 0x03126 0x17348 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(79,(c3_009,1070935962267628560)),(94,(c3_009,1070935966294160400)),(110,(c3_009,1070935970857366800)),(111,(c3_009,1070935970588931600))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_100 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,7),(0,9),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(4,8),(4,9),(6,7)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01453 0x02384 0x07649 | 5 => fin3 0x01543 0x02384 0x07649 | 8 => fin3 0x01843 0x02354 0x07649 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_052,1070935705093681680)),(91,(c3_014,1070935773809029440)),(121,(c3_052,1070935910446805520)),(77,(c3_052,1070935705093681440)),(92,(c3_014,1070935773807981120)),(122,(c3_052,1070935910446805280)),(110,(c3_083,1070935829878212660)),(127,(c3_083,1070935898631243060))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_294 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,6),(1,7),(1,8),(1,9),(3,4),(5,6),(5,7),(5,8)]
-  let t : Plan := sw 3 5 4 (fun | 6 => fin3 0x01754 0x02163 0x05819 | 7 => fin3 0x01654 0x02173 0x05819 | 8 => fin3 0x01654 0x02175 0x03819 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(93,(c3_016,1070935772757307905)),(108,(c3_016,1070935841475736065)),(123,(c3_016,1070935910178435585)),(94,(c3_016,1070935772488876545)),(109,(c3_016,1070935841207304705)),(124,(c3_016,1070935909910004225))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_149 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,3),(1,4),(1,6),(1,8),(2,5),(2,7),(3,4),(3,8),(5,6),(6,7)]
-  let t : Plan := sw 1 5 0 (fun | 3 => fin3 0x02143 0x05276 0x16538 | 4 => fin3 0x02183 0x05276 0x13456 | 8 => fin3 0x02143 0x05276 0x13856 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(78,(c3_007,1070935962538082865)),(108,(c3_007,1070935970591146545)),(79,(c3_147,1070935962791719440)),(109,(c3_147,1070935971348099600)),(125,(c3_147,1070935974602945040)),(127,(c3_147,1070935974569521680))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_109 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,7),(0,8),(1,2),(3,4),(3,5),(3,7),(4,5),(4,6),(5,7),(5,8),(6,7)]
-  let t : Plan := sw 0 1 3 (fun | 4 => fin3 0x01458 0x02137 0x34675 | 7 => fin3 0x01758 0x02134 0x35467 | 8 => fin3 0x01854 0x02137 0x34675 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_007,1070935962267628560)),(91,(c3_024,1070935967003914560)),(77,(c3_007,1070935962266580000)),(92,(c3_024,1070935966987137600)),(126,(c3_108,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_295 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,6),(1,7),(2,5),(2,8),(3,4),(5,6),(5,7),(8,9)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01652 0x03289 0x04175 | 6 => fin3 0x01752 0x03289 0x04365 | 7 => fin3 0x01652 0x03289 0x04375 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(93,(c3_282,1070935773811971120)),(108,(c3_282,1070935842514670640)),(123,(c3_149,1070935910950121730)),(94,(c3_282,1070935773811970880)),(109,(c3_282,1070935842514670400)),(124,(c3_149,1070935910950060290)),(126,(c3_109,1070935910446605360)),(141,(c3_280,1070935974871314960)),(127,(c3_109,1070935910430876720)),(142,(c3_280,1070935974855586320))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_140 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,3),(1,4),(1,5),(1,7),(3,4),(3,5),(5,6),(5,8),(6,7),(7,8)]
-  let t : Plan := fin3 0x01567 0x02143 0x13587
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(92,(c3_026,1070935967035499265)),(122,(c3_026,1070935975088562945)),(94,(c3_026,1070935967003918385)),(124,(c3_026,1070935975056982065))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_296 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,6),(1,7),(2,8),(2,9),(3,4),(5,6),(5,7),(5,8)]
-  let t : Plan := sw 3 5 4 (fun | 6 => fin3 0x01754 0x02163 0x05829 | 7 => fin3 0x01654 0x02173 0x05829 | 8 => fin3 0x01654 0x02175 0x03829 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(93,(c3_138,1070935765172167425)),(108,(c3_138,1070935829596676865)),(123,(c3_140,1070935900765305090)),(94,(c3_138,1070935765155390465)),(109,(c3_138,1070935829579899905)),(124,(c3_140,1070935900765243650)),(141,(c3_111,1070935974866936880)),(142,(c3_111,1070935974850163760))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_062 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(3,4),(3,7),(4,5),(4,6),(5,7),(5,8)]
-  let t : Plan := fin3 0x01345 0x02146 0x03758
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_036,1070935971363828240)),(111,(c3_061,1070935971348099600))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_297 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,6),(1,7),(3,4),(3,5),(3,8),(5,6),(5,7),(8,9)]
-  let t : Plan := fin3 0x01653 0x02175 0x04389
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_016,1070935910178435585)),(122,(c3_140,1070935900765305090)),(94,(c3_045,1070935743515545920)),(109,(c3_045,1070935811966587200)),(126,(c3_062,1070935880947356720)),(141,(c3_279,1070935958496613200)),(127,(c3_062,1070935880678986800)),(142,(c3_279,1070935958480884560))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_298 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,6),(1,7),(3,4),(3,8),(3,9),(5,6),(5,7),(5,8)]
-  let t : Plan := sw 0 6 2 (fun | 3 => fin3 0x01634 0x05839 0x12657 | 4 => fin3 0x01643 0x05839 0x12657 | 9 => fin3 0x01693 0x04385 0x12657 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_014,1070935880950502160)),(122,(c3_149,1070935910950121730)),(93,(c3_010,1070935743511679280)),(108,(c3_010,1070935811962720560)),(94,(c3_278,1070935743496008000)),(109,(c3_278,1070935811947049280)),(141,(c3_278,1070935949654110560)),(142,(c3_278,1070935949385675120))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_122 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(4,7),(6,8),(6,9)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01453 0x02386 0x07469 | 5 => fin3 0x01543 0x02386 0x07469 | 8 => fin3 0x01869 0x02346 0x03547 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_010,1070935636370077200)),(76,(c3_062,1070935705093681680)),(121,(c3_087,1070935910965850640)),(62,(c3_010,1070935636369028640)),(77,(c3_062,1070935705093681440)),(122,(c3_087,1070935910965850400)),(140,(c3_109,1070935970859405840)),(127,(c3_107,1070935894322000400))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_293 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,10),(1,2),(1,6),(1,7),(3,4),(5,6),(5,7),(5,8),(8,9),(9,10)]
-  let t : Plan := sw 3 5 4 (fun | 6 => fin3 0x01754 0x02163 0x0589a | 7 => fin3 0x01654 0x02173 0x0589a | 8 => fin3 0x01654 0x02175 0x0389a | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_100,1070933291892298800)),(136,(c3_294,1070934944598209040)),(122,(c3_295,1070933849381548560)),(137,(c3_296,1070934944598209040)),(93,(c3_281,1070931650643366960)),(108,(c3_281,1070932750138217520)),(123,(c3_297,1070933849381548560)),(138,(c3_298,1070934944598209040)),(94,(c3_281,1070931650643366720)),(109,(c3_281,1070932750138217280)),(124,(c3_297,1070933849381487120)),(139,(c3_298,1070934944598147600)),(141,(c3_122,1070934391272133680)),(156,(c3_277,1070935490377822560)),(142,(c3_122,1070934386977231920)),(157,(c3_277,1070935486082855280))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_145 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,3),(1,4),(1,8),(1,9),(2,5),(2,7),(3,4),(3,8),(5,6),(6,7)]
-  let t : Plan := sw 4 6 1 (fun | 3 => fin3 0x01652 0x03819 0x12763 | 5 => fin3 0x01672 0x03819 0x12543 | 7 => fin3 0x01652 0x03819 0x12743 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_014,1070935773812109840)),(91,(c3_135,1070935773812109840)),(78,(c3_005,1070935691955339795)),(93,(c3_016,1070935769785435155)),(108,(c3_005,1070935828857422355)),(79,(c3_146,1070935705093681680)),(94,(c3_140,1070935763577223440)),(109,(c3_146,1070935842499080720)),(125,(c3_146,1070935910178435600)),(140,(c3_025,1070935966832993025)),(126,(c3_140,1070935901018011920)),(141,(c3_149,1070935975390360080)),(127,(c3_146,1070935910145012240)),(142,(c3_025,1070935966296253185))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_300 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,9),(1,2),(1,5),(1,6),(3,4),(5,6),(5,8),(6,7),(6,9),(7,8)]
-  let t : Plan := sw 3 7 0 (fun | 4 => fin3 0x01567 0x02169 0x04785 | 6 => fin3 0x01587 0x02165 0x04369 | 8 => fin3 0x01567 0x02169 0x04385 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_273,1070935842514809360)),(107,(c3_109,1070935841743967280)),(122,(c3_103,1070935910965650480)),(93,(c3_005,1070935765254542595)),(108,(c3_062,1070935821088346640)),(123,(c3_287,1070935910714053680)),(94,(c3_005,1070935765253494020)),(109,(c3_062,1070935816794427920)),(124,(c3_287,1070935910714053440)),(143,(c3_107,1070935969670464560))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_299 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,10),(1,2),(1,5),(1,9),(3,4),(5,6),(5,8),(6,7),(7,8),(9,10)]
-  let t : Plan := sw 3 7 0 (fun | 4 => fin3 0x01567 0x0219a 0x04785 | 6 => fin3 0x01587 0x0219a 0x04365 | 8 => fin3 0x01567 0x0219a 0x04385 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_272,1070932750138356240)),(106,(c3_100,1070932196675638320)),(92,(c3_110,1070931505184842800)),(107,(c3_295,1070932750138356000)),(122,(c3_110,1070933566769144880)),(93,(c3_286,1070931650643366960)),(108,(c3_297,1070932750138217520)),(123,(c3_286,1070933849129751600)),(138,(c3_145,1070934403718591745)),(94,(c3_286,1070931650643366720)),(109,(c3_297,1070932750138217280)),(124,(c3_286,1070933849129751360)),(139,(c3_145,1070934403718530305)),(141,(c3_300,1070934944598209040)),(156,(c3_277,1070935498683593040)),(142,(c3_290,1070934944346550800)),(157,(c3_296,1070935498919522640)),(143,(c3_300,1070934936041828880)),(158,(c3_277,1070935498652135760))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_124 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,8),(1,2),(3,4),(3,5),(3,9),(4,5),(4,7),(4,9),(6,7),(7,8)]
-  let t : Plan := sw 0 1 3 (fun | 6 => sw 2 3 0 (fun | 4 => fin3 0x01678 0x03547 0x12493 | 5 => fin3 0x01678 0x03947 0x12543 | 9 => fin3 0x01678 0x03547 0x12943 | _ => .finish []) | 7 => sw 4 6 0 (fun | 3 => fin3 0x01354 0x02178 0x36749 | 5 => fin3 0x01394 0x02178 0x34765 | 9 => fin3 0x01354 0x02178 0x34769 | _ => .finish []) | 8 => sw 2 3 0 (fun | 4 => fin3 0x01876 0x03547 0x12493 | 5 => fin3 0x01876 0x03947 0x12543 | 9 => fin3 0x01876 0x03547 0x12943 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_014,1070935606594713360)),(76,(c3_065,1070935705093681680)),(136,(c3_065,1070935962791719440)),(62,(c3_014,1070935602299746080)),(77,(c3_065,1070935705093681440)),(137,(c3_065,1070935962791719200)),(95,(c3_107,1070935773811126800)),(125,(c3_107,1070935910713209360)),(141,(c3_107,1070935962789753360)),(143,(c3_107,1070935962253013520))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_301 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,10),(1,2),(1,9),(1,10),(3,4),(5,6),(5,8),(5,9),(6,7),(7,8)]
-  let t : Plan := sw 0 3 1 (fun | 2 => sw 2 7 3 (fun | 1 => fin3 0x03765 0x0431a 0x17859 | 6 => fin3 0x03785 0x0431a 0x12659 | 8 => fin3 0x03765 0x0431a 0x12859 | _ => .finish []) | 5 => sw 7 2 1 (fun | 0 => fin3 0x03567 0x0431a 0x17859 | 6 => fin3 0x02653 0x0431a 0x17859 | 8 => fin3 0x02853 0x0431a 0x17659 | _ => .finish []) | 10 => sw 10 7 3 (fun | 1 => fin3 0x02134 0x03765 0x17859 | 6 => fin3 0x02134 0x03785 0x1956a | 8 => fin3 0x02134 0x03765 0x1958a | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_274,1070932750138356240)),(91,(c3_082,1070931440641968465)),(106,(c3_294,1070932750138356240)),(121,(c3_082,1070933631075289425)),(92,(c3_277,1070931650643505440)),(107,(c3_296,1070932750138356000)),(122,(c3_277,1070933849129890080)),(93,(c3_288,1070931650643366960)),(108,(c3_298,1070932750138217520)),(123,(c3_288,1070933849129751600)),(138,(c3_145,1070934541157405955)),(94,(c3_288,1070931650643366720)),(109,(c3_298,1070932750138217280)),(124,(c3_288,1070933849129751360)),(139,(c3_145,1070934472437929220)),(156,(c3_277,1070935498934202720)),(142,(c3_124,1070934814072722480)),(157,(c3_296,1070935498917425520)),(158,(c3_277,1070935498397331840))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_303 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,8),(1,2),(3,4),(5,6),(5,8),(5,9),(6,7),(6,8),(6,9),(7,8)]
-  let t : Plan := sw 0 1 3 (fun | 4 => sw 3 6 1 (fun | 4 => fin3 0x01465 0x02168 0x58769 | 5 => fin3 0x01435 0x02168 0x58769 | 7 => sw 9 4 6 (fun | 1 => fin3 0x01658 0x02195 0x34687 | 3 => fin3 0x01465 0x02168 0x37859 | 5 => fin3 0x01458 0x02165 0x34687 | _ => .finish []) | 8 => fin3 0x01438 0x02165 0x58769 | 9 => sw 7 4 6 (fun | 1 => fin3 0x01685 0x02178 0x34659 | 3 => fin3 0x01465 0x02168 0x37859 | 8 => fin3 0x01465 0x02168 0x34859 | _ => .finish []) | _ => .finish []) | 5 => fin3 0x01568 0x02134 0x58769 | 8 => fin3 0x01865 0x02134 0x58769 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_083,1070935763627215185)),(106,(c3_107,1070935840821630000)),(136,(c3_107,1070935969670464560)),(92,(c3_083,1070935763358779730)),(107,(c3_107,1070935840569971760)),(137,(c3_107,1070935969418806320)),(93,(c3_083,1070935764161857875)),(108,(c3_107,1070935841392054800)),(138,(c3_107,1070935970240889360)),(94,(c3_083,1070935763893422420)),(109,(c3_107,1070935841140396560)),(139,(c3_107,1070935969989231120))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_302 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,10),(1,2),(3,4),(5,6),(5,8),(5,9),(6,7),(6,9),(6,10),(7,8)]
-  let t : Plan := sw 0 1 3 (fun | 4 => sw 3 10 0 (fun | 1 => fin3 0x01a65 0x02143 0x58769 | 4 => sw 1 10 0 (fun | 2 => fin3 0x02a65 0x0314a 0x58769 | 3 => fin3 0x0214a 0x03a65 0x58769 | 6 => fin3 0x0214a 0x03165 0x58769 | _ => .finish []) | 6 => fin3 0x01365 0x02143 0x58769 | _ => .finish []) | 5 => fin3 0x0156a 0x02134 0x58769 | 10 => fin3 0x01a65 0x02134 0x58769 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_275,1070932750138356240)),(91,(c3_082,1070931440641968465)),(106,(c3_122,1070932196544894000)),(121,(c3_292,1070933849129890320)),(136,(c3_300,1070934944598209040)),(92,(c3_082,1070931440625191250)),(107,(c3_122,1070932127842194480)),(122,(c3_292,1070933849129890080)),(137,(c3_300,1070934944598208800)),(93,(c3_082,1070931440673294675)),(108,(c3_122,1070932334017401360)),(123,(c3_292,1070933849129751600)),(138,(c3_300,1070934944598070320)),(94,(c3_082,1070931440656517460)),(109,(c3_122,1070932265314701840)),(124,(c3_292,1070933849129751360)),(139,(c3_300,1070934944598070080)),(158,(c3_303,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_304 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(3,4),(5,6),(5,8),(5,9),(6,7),(6,10),(7,8),(9,10)]
-  let t : Plan := sw 1 5 2 (fun | 6 => sw 7 3 8 (fun | 0 => sw 6 9 0 (fun | 1 => fin3 0x01952 0x04385 0x076a9 | 5 => fin3 0x01652 0x04385 0x076a9 | 7 => fin3 0x016a9 0x02597 0x04385 | _ => .finish []) | 4 => fin3 0x01674 0x02583 0x059a6 | 6 => fin3 0x01634 0x02583 0x059a6 | _ => .finish []) | 8 => sw 3 10 0 (fun | 4 => fin3 0x01876 0x0256a 0x04a95 | 6 => fin3 0x01876 0x0259a 0x04365 | 9 => fin3 0x01876 0x0256a 0x04395 | _ => .finish []) | 9 => sw 3 7 0 (fun | 4 => fin3 0x019a6 0x02567 0x04785 | 6 => fin3 0x019a6 0x02587 0x04365 | 8 => fin3 0x019a6 0x02567 0x04385 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_277,1070932196423119200)),(121,(c3_277,1070933291892486480)),(136,(c3_277,1070934403466932560)),(151,(c3_277,1070935498934202720)),(107,(c3_277,1070932127703642720)),(122,(c3_277,1070933223173010000)),(137,(c3_277,1070934334747456080)),(152,(c3_277,1070935430214726240)),(108,(c3_277,1070932333861933920)),(123,(c3_277,1070933429331301200)),(138,(c3_277,1070934540905747280)),(153,(c3_277,1070935636373017440)),(109,(c3_277,1070932265142457440)),(124,(c3_277,1070933360611824720)),(139,(c3_277,1070934472186270800)),(154,(c3_277,1070935567653540960)),(142,(c3_303,1070934799391404560)),(158,(c3_303,1070935966833979920))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_305 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,10),(1,2),(3,4),(5,6),(5,7),(5,8),(6,7),(7,8),(7,9),(9,10)]
-  let t : Plan := sw 0 1 3 (fun | 4 => sw 3 9 1 (fun | 4 => sw 2 5 1 (fun | 6 => fin3 0x0149a 0x02675 0x15879 | 7 => fin3 0x0149a 0x02765 0x15879 | 8 => fin3 0x0149a 0x02875 0x15679 | _ => .finish []) | 7 => sw 7 4 5 (fun | 1 => fin3 0x01765 0x0219a 0x34587 | 6 => fin3 0x01465 0x0219a 0x34587 | 8 => fin3 0x01485 0x0219a 0x34567 | _ => .finish []) | 10 => sw 5 2 7 (fun | 1 => fin3 0x0143a 0x02765 0x15879 | 6 => fin3 0x0143a 0x02785 0x12679 | 8 => fin3 0x0143a 0x02765 0x12879 | _ => .finish []) | _ => .finish []) | 5 => sw 7 10 5 (fun | 0 => fin3 0x01567 0x02134 0x5879a | 6 => fin3 0x0156a 0x02134 0x5879a | 8 => fin3 0x0158a 0x02134 0x5679a | _ => .finish []) | 10 => sw 7 10 5 (fun | 1 => fin3 0x01765 0x02134 0x5879a | 6 => fin3 0x01a65 0x02134 0x5879a | 8 => fin3 0x01a85 0x02134 0x5679a | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_289,1070931650643505680)),(106,(c3_100,1070932196675638320)),(121,(c3_289,1070933849129890320)),(136,(c3_124,1070934814072722480)),(92,(c3_289,1070931650643505440)),(107,(c3_100,1070932127956227120)),(122,(c3_289,1070933849129890080)),(137,(c3_124,1070934814324380720)),(93,(c3_289,1070931650643366960)),(108,(c3_100,1070932334114722320)),(123,(c3_289,1070933849129751600)),(138,(c3_124,1070934814643147280)),(94,(c3_289,1070931650643366720)),(109,(c3_100,1070932265395311120)),(124,(c3_289,1070933849129751360)),(139,(c3_124,1070934814894805520)),(156,(c3_303,1070935898634596880)),(158,(c3_303,1070935769785578000))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_306 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,10),(1,2),(3,4),(5,6),(5,8),(5,9),(6,7),(7,8),(7,9),(7,10)]
-  let t : Plan := sw 0 1 3 (fun | 4 => sw 3 6 1 (fun | 4 => sw 0 8 1 (fun | 2 => fin3 0x0597a 0x12856 0x14678 | 7 => fin3 0x02167 0x0597a 0x14658 | 10 => fin3 0x02165 0x14678 0x58a79 | _ => .finish []) | 5 => sw 5 2 8 (fun | 1 => fin3 0x01435 0x0287a 0x15976 | 3 => fin3 0x01432 0x0597a 0x12876 | 9 => fin3 0x01435 0x0287a 0x12976 | _ => .finish []) | 7 => sw 5 1 2 (fun | 4 => fin3 0x01652 0x0587a 0x34597 | 8 => fin3 0x01652 0x0597a 0x14378 | 9 => fin3 0x01652 0x0587a 0x14379 | _ => .finish []) | _ => .finish []) | 5 => sw 7 10 0 (fun | 6 => fin3 0x01587 0x02134 0x56a79 | 8 => fin3 0x01567 0x02134 0x58a79 | 9 => fin3 0x01567 0x02134 0x587a9 | _ => .finish []) | 10 => sw 7 10 1 (fun | 6 => fin3 0x01785 0x02134 0x56a79 | 8 => fin3 0x01765 0x02134 0x58a79 | 9 => fin3 0x01765 0x02134 0x587a9 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_290,1070931650643505680)),(106,(c3_294,1070932750138356240)),(121,(c3_290,1070933849129890320)),(136,(c3_290,1070934944346550800)),(92,(c3_290,1070931650643505440)),(107,(c3_294,1070932750138356000)),(122,(c3_290,1070933849129890080)),(137,(c3_290,1070934944346550560)),(93,(c3_290,1070931650643366960)),(108,(c3_294,1070932750138217520)),(123,(c3_290,1070933849129751600)),(138,(c3_290,1070934944346412080)),(94,(c3_290,1070931650643366720)),(109,(c3_294,1070932750138217280)),(124,(c3_290,1070933849129751360)),(139,(c3_290,1070934944346411840))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_307 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(3,4),(5,6),(5,8),(5,9),(6,7),(7,8),(7,10),(9,10)]
-  let t : Plan := sw 0 1 3 (fun | 4 => sw 3 6 1 (fun | 4 => fin3 0x01465 0x02167 0x587a9 | 5 => fin3 0x01435 0x02167 0x587a9 | 7 => fin3 0x01437 0x02165 0x587a9 | _ => .finish []) | 5 => fin3 0x01567 0x02134 0x587a9 | 7 => fin3 0x01765 0x02134 0x587a9 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_291,1070931650643505680)),(121,(c3_291,1070933849129890320)),(136,(c3_296,1070934403702862160)),(151,(c3_296,1070935498917425520)),(92,(c3_291,1070931650643505440)),(122,(c3_291,1070933849129890080)),(137,(c3_296,1070934334983385680)),(152,(c3_296,1070935430197949040)),(93,(c3_291,1070931650643366960)),(123,(c3_291,1070933849129751600)),(138,(c3_296,1070934541141676880)),(153,(c3_296,1070935636356240240)),(94,(c3_291,1070931650643366720)),(124,(c3_291,1070933849129751360)),(139,(c3_296,1070934472422200400)),(154,(c3_296,1070935567636763760))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_270 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,11),(1,2),(3,4),(5,6),(5,8),(5,9),(6,7),(7,8),(9,10),(10,11)]
-  let t : Plan := sw 1 5 2 (fun | 6 => sw 3 7 0 (fun | 4 => fin3 0x01674 0x02587 0x059ab | 6 => fin3 0x01634 0x02587 0x059ab | 8 => sw 8 6 3 (fun | 1 => fin3 0x01852 0x04367 0x059ab | 5 => fin3 0x01634 0x02567 0x059ab | 7 => fin3 0x01634 0x02587 0x059ab | _ => .finish []) | _ => .finish []) | 8 => sw 3 7 0 (fun | 4 => fin3 0x01874 0x02567 0x059ab | 6 => sw 6 8 3 (fun | 1 => fin3 0x01652 0x04387 0x059ab | 5 => fin3 0x01834 0x02587 0x059ab | 7 => fin3 0x01834 0x02567 0x059ab | _ => .finish []) | 8 => fin3 0x01834 0x02567 0x059ab | _ => .finish []) | 9 => sw 3 7 0 (fun | 4 => fin3 0x019ab 0x02567 0x04785 | 6 => fin3 0x019ab 0x02587 0x04365 | 8 => fin3 0x019ab 0x02567 0x04385 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_271,1070866779440689680)),(91,(c3_276,1070849187271422480)),(106,(c3_293,1070866779440689680)),(121,(c3_276,1070884371106640400)),(136,(c3_299,1070901959249375760)),(151,(c3_301,1070919482715943440)),(92,(c3_276,1070849187271422240)),(107,(c3_293,1070866779440689440)),(122,(c3_276,1070884371106640160)),(137,(c3_299,1070901959249375520)),(152,(c3_301,1070919482715943200)),(93,(c3_276,1070849187271283760)),(108,(c3_293,1070866779440550960)),(123,(c3_276,1070884371106501680)),(138,(c3_299,1070901959249237040)),(153,(c3_301,1070919482715804720)),(94,(c3_276,1070849187271283520)),(109,(c3_293,1070866779440550720)),(124,(c3_276,1070884371106501440)),(139,(c3_299,1070901959249236800)),(154,(c3_301,1070919482715804480)),(156,(c3_302,1070919482715943440)),(171,(c3_304,1070935975390360080)),(142,(c3_305,1070901959249375760)),(157,(c3_306,1070919482715943440)),(172,(c3_307,1070935975390360080)),(158,(c3_302,1070919474159563280)),(173,(c3_304,1070935966833979920))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_015 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(1,7),(1,8),(3,4),(3,5),(3,6),(3,7)]
-  let t : Plan := fin3 0x01435 0x02136 0x03718
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_092 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(1,8),(1,9),(3,4),(3,5),(3,6),(3,7),(3,8),(4,5)]
-  let t : Plan := sw 2 4 0 (fun | 1 => fin3 0x01436 0x03819 0x04537 | 3 => fin3 0x01236 0x03819 0x04537 | 5 => sw 0 9 3 (fun | 4 => fin3 0x01836 0x07349 0x12539 | 6 => fin3 0x01834 0x07369 0x12539 | 7 => fin3 0x01834 0x06379 0x12539 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_015,1070935636374270480)),(76,(c3_015,1070935705093681680)),(62,(c3_044,1070935636374270240)),(77,(c3_044,1070935705093681440)),(139,(c3_044,1070935949906882880)),(140,(c3_044,1070935949906817360))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_029 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(5,6),(6,7)]
-  let t : Plan := fin3 0x01356 0x02143 0x05267
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(94,(c3_008,1070935975136665920)),(109,(c3_027,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_028 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(5,7),(7,8)]
-  let t : Plan := fin3 0x01435 0x02578 0x03126
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_009,1070935970857366800)),(94,(c3_021,1070935967085638160)),(109,(c3_024,1070935971363828240)),(124,(c3_026,1070935975390360080)),(111,(c3_029,1070935971363828240))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_023 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,7),(4,7),(4,8)]
-  let t : Plan := sw 0 4 2 (fun | 5 => fin3 0x01426 0x03748 0x12543 | 6 => fin3 0x01425 0x03748 0x12643 | 7 => fin3 0x01425 0x03126 0x07348 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_006,1070935971363828000)),(79,(c3_009,1070935962267627840)),(94,(c3_009,1070935966294159680)),(110,(c3_024,1070935971363828240)),(111,(c3_024,1070935971348099600))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_048 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(2,6),(2,8),(3,4),(3,8),(5,6),(6,7)]
-  let t : Plan := sw 0 1 4 (fun | 5 => fin3 0x01267 0x02834 0x03156 | 6 => fin3 0x01265 0x02834 0x03167 | 7 => fin3 0x01265 0x02834 0x03176 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(79,(c3_026,1070935962787452480)),(94,(c3_007,1070935967085564480)),(109,(c3_026,1070935971343832640)),(125,(c3_029,1070935975390360080)),(127,(c3_029,1070935974855586320))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_077 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,8),(1,2),(1,6),(1,7),(2,3),(2,6),(3,4),(3,5),(4,5),(6,8)]
-  let t : Plan := sw 2 4 0 (fun | 1 => fin3 0x01453 0x04326 0x07168 | 5 => fin3 0x01234 0x03526 0x07168 | 6 => fin3 0x01234 0x03546 0x07168 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_009,1070935958496817680)),(76,(c3_009,1070935962791719440)),(94,(c3_009,1070935966829851200)),(109,(c3_029,1070935971359703600)),(124,(c3_029,1070935975307592240)),(95,(c3_009,1070935966829785680)),(110,(c3_029,1070935971359642160)),(125,(c3_029,1070935975307530800))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_076 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(1,6),(1,7),(2,3),(2,8),(3,4),(3,5),(4,5),(8,9)]
-  let t : Plan := sw 3 6 1 (fun | 2 => sw 1 4 0 (fun | 2 => fin3 0x02453 0x04317 0x06289 | 5 => fin3 0x02134 0x03517 0x06289 | 7 => fin3 0x02134 0x03547 0x06289 | _ => .finish []) | 4 => fin3 0x01289 0x02317 0x03546 | 5 => fin3 0x01289 0x02317 0x03456 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_005,1070935636374270480)),(76,(c3_005,1070935705093681680)),(94,(c3_028,1070935773809029440)),(109,(c3_028,1070935842511728960)),(124,(c3_023,1070935910446805280)),(139,(c3_048,1070935975307592240)),(95,(c3_028,1070935773808963920)),(110,(c3_028,1070935842511663440)),(125,(c3_023,1070935910178435360)),(140,(c3_048,1070935975307530800)),(126,(c3_077,1070935910965850640)),(127,(c3_077,1070935910714192400))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_085 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,7),(1,2),(1,3),(1,8),(3,4),(3,5),(4,5),(4,6),(6,7),(6,8)]
-  let t : Plan := fin3 0x01354 0x02186 0x03467
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(77,(c3_022,1070935962539988000)),(110,(c3_022,1070935969782653760)),(125,(c3_061,1070935975389377040))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_090 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,8),(1,2),(1,3),(1,9),(3,4),(3,5),(4,5),(6,7),(7,8),(7,9)]
-  let t : Plan := sw 4 6 0 (fun | 3 => fin3 0x01354 0x02197 0x03678 | 5 => fin3 0x01978 0x02134 0x03567 | 7 => fin3 0x01354 0x02197 0x03478 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(62,(c3_042,1070935636374270240)),(77,(c3_042,1070935705093681440)),(94,(c3_085,1070935773812109840)),(109,(c3_044,1070935812753146160)),(124,(c3_085,1070935910714192400)),(139,(c3_065,1070935962791719440)),(95,(c3_085,1070935773811126800)),(110,(c3_044,1070935812753084720)),(125,(c3_085,1070935910713209360)),(140,(c3_065,1070935958496817680))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_050 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(3,4),(3,5),(3,6),(3,7),(5,7),(5,8)]
-  let t : Plan := fin3 0x01358 0x02143 0x05736
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_009,1070935971363820080)),(124,(c3_009,1070935974044193840))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_049 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,9),(1,2),(1,3),(1,4),(3,4),(3,5),(3,6),(3,7),(7,8),(8,9)]
-  let t : Plan := fin3 0x01435 0x02136 0x03789
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_015,1070935910965850640)),(107,(c3_005,1070935842514801200)),(122,(c3_044,1070935910965850640)),(124,(c3_044,1070935902912644115)),(139,(c3_005,1070935971363689475)),(125,(c3_050,1070935910965850640)),(126,(c3_050,1070935910950122000))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_055 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,3),(1,4),(3,4),(3,7),(4,5),(5,6),(5,8),(7,8)]
-  let t : Plan := fin3 0x01456 0x02134 0x03785
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_009,1070935975055012880)),(107,(c3_022,1070935970860442640)),(122,(c3_026,1070935975387141440)),(111,(c3_029,1070935969667507280))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_068 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(3,4),(3,5),(5,6),(5,8),(6,7),(6,8)]
-  let t : Plan := fin3 0x01356 0x02143 0x05867
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_009,1070935975324300560)),(122,(c3_029,1070935975390360080)),(94,(c3_009,1070935965471101760)),(109,(c3_029,1070935969668555600)),(124,(c3_061,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_310 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,9),(1,2),(1,3),(1,4),(3,4),(3,5),(5,6),(5,7),(7,8),(8,9)]
-  let t : Plan := fin3 0x01356 0x02143 0x05789
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_052,1070935811429578320)),(121,(c3_044,1070935898128127280)),(107,(c3_028,1070935842511656240)),(122,(c3_085,1070935902089582880)),(123,(c3_050,1070935898131280400)),(94,(c3_020,1070935773808972080)),(109,(c3_284,1070935842479297040)),(124,(c3_287,1070935910175086160)),(139,(c3_055,1070935971363766800)),(126,(c3_068,1070935902912786960))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_312 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,6),(0,7),(0,8),(1,2),(1,3),(1,4),(3,4),(3,5),(3,6),(5,6),(5,7),(6,8)]
-  let t : Plan := fin3 0x01435 0x02136 0x07568
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(109,(c3_061,1070935971363766800)),(124,(c3_061,1070935975374570000))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_311 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,6),(0,7),(0,9),(1,2),(1,3),(1,4),(3,4),(3,5),(3,8),(5,6),(5,7),(8,9)]
-  let t : Plan := sw 4 5 0 (fun | 1 => fin3 0x01356 0x02157 0x04389 | 6 => fin3 0x01357 0x02146 0x04389 | 7 => fin3 0x01356 0x02147 0x04389 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(122,(c3_065,1070935889475213600)),(94,(c3_284,1070935773744157200)),(109,(c3_284,1070935842463568400)),(139,(c3_065,1070935975374570000)),(126,(c3_312,1070935910965850640)),(127,(c3_312,1070935910714192400))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_313 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,6),(0,7),(0,9),(1,2),(1,3),(1,4),(3,4),(3,8),(3,9),(5,6),(5,7),(5,8)]
-  let t : Plan := sw 3 6 4 (fun | 0 => fin3 0x01465 0x02139 0x03857 | 1 => fin3 0x01657 0x02146 0x05839 | 5 => fin3 0x01357 0x02146 0x05839 | 8 => fin3 0x01465 0x02139 0x06857 | 9 => fin3 0x01385 0x02146 0x07569 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(122,(c3_023,1070935910178297120)),(93,(c3_050,1070935765255729680)),(108,(c3_050,1070935829680239120)),(79,(c3_044,1070935701067006740)),(94,(c3_287,1070935772485523280)),(109,(c3_287,1070935841204999760))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_072 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(3,4),(3,8),(5,6),(6,7),(6,9),(8,9)]
-  let t : Plan := sw 6 8 0 (fun | 3 => fin3 0x01365 0x02143 0x07698 | 5 => fin3 0x01385 0x02143 0x07698 | 7 => fin3 0x01387 0x02143 0x05698 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(136,(c3_014,1070935949905770000)),(122,(c3_042,1070935910965850640)),(137,(c3_048,1070935975390360080)),(79,(c3_055,1070935705093681680)),(94,(c3_005,1070935773811970820)),(109,(c3_055,1070935842499080720)),(139,(c3_065,1070935975390360080)),(125,(c3_068,1070935910965850640)),(127,(c3_068,1070935910431076880))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_314 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,6),(0,7),(0,9),(1,2),(1,3),(1,4),(3,4),(5,6),(5,7),(5,8),(6,8),(6,9)]
-  let t : Plan := sw 3 8 1 (fun | 4 => fin3 0x01485 0x02186 0x07569 | 5 => fin3 0x01435 0x02186 0x07569 | 6 => fin3 0x01436 0x02185 0x07569 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_083,1070935909622552400)),(122,(c3_077,1070935910964728400)),(78,(c3_050,1070935705093681680)),(93,(c3_050,1070935765255729680)),(108,(c3_068,1070935838488277520)),(123,(c3_312,1070935910965850640)),(138,(c3_068,1070935975374631440)),(79,(c3_050,1070935705093620240)),(94,(c3_050,1070935765255668240)),(109,(c3_068,1070935838488216080)),(124,(c3_312,1070935910965789200)),(139,(c3_068,1070935975374570000))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_309 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,6),(0,7),(0,10),(1,2),(1,3),(1,4),(3,4),(5,6),(5,7),(5,8),(8,9),(9,10)]
-  let t : Plan := sw 3 6 0 (fun | 1 => fin3 0x01657 0x02143 0x0589a | 4 => sw 1 6 0 (fun | 2 => fin3 0x02657 0x03146 0x0589a | 3 => fin3 0x02146 0x03657 0x0589a | 5 => fin3 0x02146 0x03157 0x0589a | _ => .finish []) | 5 => fin3 0x01357 0x02143 0x0589a | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_100,1070933291640575025)),(136,(c3_092,1070934739176855120)),(122,(c3_076,1070933849380426320)),(137,(c3_090,1070934802326297120)),(78,(c3_049,1070930551132926480)),(93,(c3_310,1070931650643505680)),(108,(c3_310,1070932750138356240)),(123,(c3_311,1070933849381548560)),(138,(c3_313,1070934944598209040)),(153,(c3_072,1070935910950122000)),(79,(c3_049,1070930551132865040)),(94,(c3_310,1070931650643444240)),(109,(c3_310,1070932750138294800)),(124,(c3_311,1070933849381487120)),(139,(c3_313,1070934944598147600)),(154,(c3_072,1070935910950060560)),(141,(c3_314,1070934944598209040)),(142,(c3_314,1070934944346550800))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_030 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,7),(5,7),(5,8)]
-  let t : Plan := fin3 0x01375 0x02143 0x06258
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(79,(c3_009,1070935962267627840)),(94,(c3_022,1070935967085638160)),(124,(c3_026,1070935975390298640)),(111,(c3_029,1070935971348099600))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_088 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,8),(0,9),(1,2),(1,3),(1,6),(3,4),(3,5),(4,5),(6,7),(6,9),(7,8)]
-  let t : Plan := sw 1 4 0 (fun | 2 => fin3 0x02453 0x04316 0x08769 | 5 => fin3 0x02134 0x03516 0x08769 | 6 => fin3 0x02134 0x03546 0x08769 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(62,(c3_040,1070935636374270240)),(77,(c3_040,1070935705093681440)),(107,(c3_077,1070935842514809120)),(108,(c3_083,1070935842514809360)),(94,(c3_052,1070935773025677840)),(109,(c3_087,1070935842514809360)),(124,(c3_030,1070935910899859760)),(139,(c3_028,1070935975324369200)),(95,(c3_052,1070935772757307920)),(110,(c3_087,1070935842513826320)),(125,(c3_030,1070935910899798320)),(140,(c3_028,1070935975324307760))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_195 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,7),(1,8),(1,9),(2,6),(2,7),(3,4),(3,5),(3,8),(4,5)]
-  let t : Plan := sw 4 6 1 (fun | 2 => fin3 0x01243 0x02719 0x14538 | 3 => fin3 0x01263 0x02719 0x14538 | 5 => sw 2 1 9 (fun | 4 => fin3 0x01729 0x02183 0x24356 | 6 => fin3 0x01729 0x02143 0x16538 | 8 => fin3 0x01729 0x02143 0x26538 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_135,1070935636374270480)),(76,(c3_135,1070935705093681680)),(62,(c3_044,1070935619194655490)),(77,(c3_044,1070935683619164930)),(93,(c3_083,1070935765138290945)),(108,(c3_083,1070935829562800385)),(94,(c3_087,1070935773694609185)),(109,(c3_087,1070935842414085665)),(139,(c3_023,1070935974871253505)),(95,(c3_087,1070935773693564705)),(110,(c3_087,1070935842413041185)),(140,(c3_023,1070935974602822145))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_078 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(1,6),(1,7),(2,8),(2,9),(3,4),(3,5),(3,8),(4,5)]
-  let t : Plan := sw 3 6 1 (fun | 4 => fin3 0x01382 0x03546 0x07129 | 5 => fin3 0x01382 0x03456 0x07129 | 8 => sw 1 4 0 (fun | 2 => fin3 0x02453 0x04317 0x06829 | 5 => fin3 0x02134 0x03517 0x06829 | 7 => fin3 0x02134 0x03547 0x06829 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_010,1070935636374270480)),(76,(c3_010,1070935705093681680)),(62,(c3_014,1070935636374270240)),(77,(c3_014,1070935705093681440)),(94,(c3_030,1070935773809029440)),(109,(c3_030,1070935842511728960)),(139,(c3_048,1070935975307588160)),(95,(c3_030,1070935773808963920)),(110,(c3_030,1070935842511663440)),(140,(c3_048,1070935975307522640)),(126,(c3_077,1070935910898742800)),(127,(c3_077,1070935910630307600))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_316 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,7),(0,8),(0,9),(1,2),(1,6),(1,7),(3,4),(3,5),(4,5),(6,7),(6,8),(7,9)]
-  let t : Plan := sw 2 3 0 (fun | 1 => sw 1 4 0 (fun | 5 => fin3 0x03516 0x04317 0x08679 | 6 => fin3 0x03546 0x04317 0x08679 | 7 => fin3 0x03547 0x04316 0x08679 | _ => .finish []) | 4 => sw 1 4 0 (fun | 5 => fin3 0x03516 0x04217 0x08679 | 6 => fin3 0x03546 0x04217 0x08679 | 7 => fin3 0x03547 0x04216 0x08679 | _ => .finish []) | 5 => sw 1 5 0 (fun | 4 => fin3 0x03416 0x05217 0x08679 | 6 => fin3 0x03456 0x05217 0x08679 | 7 => fin3 0x03457 0x05216 0x08679 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_273,1070935567654797840)),(60,(c3_273,1070935636374270480)),(75,(c3_273,1070935705093681680)),(46,(c3_083,1070935566043060320)),(61,(c3_083,1070935634762471520)),(76,(c3_083,1070935703480899680)),(47,(c3_077,1070935567653675360)),(62,(c3_077,1070935636373086560)),(77,(c3_077,1070935705091514720)),(93,(c3_083,1070935773812109840)),(108,(c3_083,1070935838488277520)),(123,(c3_077,1070935909640451600)),(138,(c3_077,1070935974048184080)),(94,(c3_083,1070935773812048400)),(109,(c3_083,1070935838488216080)),(124,(c3_077,1070935909640390160)),(139,(c3_077,1070935974048122640)),(95,(c3_083,1070935773811003920)),(110,(c3_083,1070935838487171600)),(125,(c3_077,1070935909639345680)),(140,(c3_077,1070935974047078160))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_315 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,7),(0,8),(0,10),(1,2),(1,6),(1,9),(3,4),(3,5),(4,5),(6,7),(6,8),(9,10)]
-  let t : Plan := sw 3 7 0 (fun | 4 => sw 6 4 0 (fun | 1 => fin3 0x01453 0x0219a 0x04768 | 5 => fin3 0x01653 0x0219a 0x04768 | 8 => fin3 0x01674 0x0219a 0x03548 | _ => .finish []) | 5 => sw 6 5 0 (fun | 1 => fin3 0x01543 0x0219a 0x05768 | 4 => fin3 0x01643 0x0219a 0x05768 | 8 => fin3 0x01675 0x0219a 0x03458 | _ => .finish []) | 6 => sw 6 4 0 (fun | 1 => fin3 0x01453 0x0219a 0x04368 | 5 => fin3 0x01634 0x0219a 0x03568 | 8 => fin3 0x01634 0x0219a 0x03548 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_272,1070928352109740560)),(60,(c3_272,1070929451621364240)),(75,(c3_272,1070930551132926480)),(46,(c3_100,1070927798378456385)),(61,(c3_100,1070928897890084145)),(76,(c3_100,1070929997401711665)),(47,(c3_076,1070928352108618080)),(62,(c3_076,1070929451620180320)),(77,(c3_076,1070930551130759520)),(93,(c3_082,1070931650643505680)),(108,(c3_088,1070932204862060640)),(123,(c3_088,1070933304373688160)),(138,(c3_195,1070934403717543425)),(153,(c3_078,1070935498934202720)),(94,(c3_082,1070931650643444240)),(109,(c3_088,1070932204861999200)),(124,(c3_088,1070933304373626720)),(139,(c3_195,1070934403717481985)),(154,(c3_078,1070935498934141280)),(95,(c3_082,1070931650642399760)),(110,(c3_088,1070932204860954720)),(125,(c3_088,1070933304372582240)),(140,(c3_195,1070934403716437505)),(155,(c3_078,1070935498933096800)),(142,(c3_316,1070934944598209040)),(143,(c3_316,1070934940571677200))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_198 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,7),(1,8),(1,9),(3,4),(3,5),(3,7),(4,5),(6,7),(7,8)]
-  let t : Plan := sw 0 4 1 (fun | 2 => sw 5 7 1 (fun | 4 => fin3 0x03419 0x12476 0x15378 | 6 => fin3 0x03419 0x12456 0x15378 | 8 => fin3 0x03419 0x12458 0x15376 | _ => .finish []) | 5 => sw 7 5 1 (fun | 0 => fin3 0x02143 0x07619 0x15378 | 6 => fin3 0x02143 0x05619 0x15378 | 8 => fin3 0x02143 0x05819 0x15376 | _ => .finish []) | 9 => sw 5 7 1 (fun | 4 => fin3 0x02143 0x15376 0x18749 | 6 => fin3 0x02143 0x15378 0x16549 | 8 => fin3 0x02143 0x15376 0x18549 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_135,1070935619223842835)),(76,(c3_135,1070935683648352275)),(62,(c3_065,1070935619194267905)),(77,(c3_065,1070935683618777345)),(94,(c3_065,1070935756780030065)),(124,(c3_065,1070935894218983025)),(139,(c3_065,1070935962791657985)),(95,(c3_065,1070935752485066865)),(125,(c3_065,1070935889924019825)),(140,(c3_065,1070935958496694785))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_317 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,7),(0,8),(0,10),(1,2),(1,9),(1,10),(3,4),(3,5),(4,5),(6,7),(6,8),(6,9)]
-  let t : Plan := sw 2 3 0 (fun | 1 => sw 4 7 0 (fun | 3 => fin3 0x01354 0x03768 0x0691a | 5 => fin3 0x01968 0x03576 0x0431a | 6 => fin3 0x01354 0x03468 0x0691a | _ => .finish []) | 4 => sw 7 4 0 (fun | 2 => sw 9 5 1 (fun | 3 => fin3 0x01276 0x03968 0x0451a | 4 => fin3 0x01276 0x0351a 0x04968 | 6 => fin3 0x01276 0x0351a 0x04568 | _ => .finish []) | 5 => fin3 0x01968 0x03576 0x0421a | 6 => fin3 0x01968 0x03546 0x0421a | _ => .finish []) | 5 => sw 7 5 0 (fun | 2 => sw 9 4 1 (fun | 3 => fin3 0x01276 0x03968 0x0541a | 5 => fin3 0x01276 0x0341a 0x05968 | 6 => fin3 0x01276 0x0341a 0x05468 | _ => .finish []) | 4 => fin3 0x01968 0x03476 0x0521a | 6 => fin3 0x01968 0x03456 0x0521a | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_274,1070928352109740560)),(60,(c3_274,1070929451621364240)),(75,(c3_274,1070930551132926480)),(46,(c3_092,1070928215122646880)),(61,(c3_092,1070929314634209120)),(76,(c3_092,1070930414144788320)),(47,(c3_090,1070928278557305360)),(62,(c3_090,1070929378068867600)),(77,(c3_090,1070930477579446800)),(93,(c3_092,1070931650643505680)),(108,(c3_090,1070932683767691360)),(123,(c3_090,1070933783279318880)),(138,(c3_198,1070934944346550785)),(153,(c3_090,1070935975138701840)),(94,(c3_092,1070931650643444240)),(109,(c3_090,1070932683767629920)),(124,(c3_090,1070933783279257440)),(139,(c3_198,1070934944346489345)),(154,(c3_090,1070935975138640400)),(95,(c3_092,1070931650642399760)),(110,(c3_090,1070932683766585440)),(125,(c3_090,1070933783278212960)),(140,(c3_198,1070934944345444865)),(155,(c3_090,1070935975137595920))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_098 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(3,4),(3,5),(3,6),(3,7),(3,8),(4,5),(6,8),(6,9)]
-  let t : Plan := sw 1 4 0 (fun | 2 => fin3 0x02436 0x03869 0x04537 | 3 => fin3 0x02136 0x03869 0x04537 | 5 => fin3 0x02153 0x04369 0x06837 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_050,1070935636374270480)),(76,(c3_050,1070935705093681680)),(121,(c3_083,1070935910965850640)),(62,(c3_050,1070935636374270240)),(77,(c3_050,1070935705093681440)),(122,(c3_083,1070935910965850400)),(139,(c3_083,1070935975387006275)),(140,(c3_083,1070935975387006035))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_097 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,10),(1,2),(3,4),(3,5),(3,6),(3,7),(3,8),(4,5),(8,9),(9,10)]
-  let t : Plan := sw 1 8 0 (fun | 2 => sw 3 4 0 (fun | 6 => fin3 0x0289a 0x04537 0x06438 | 7 => fin3 0x0289a 0x04536 0x07438 | 8 => fin3 0x0289a 0x04536 0x07348 | _ => .finish []) | 3 => sw 4 9 3 (fun | 5 => fin3 0x02136 0x03598 0x0739a | 8 => fin3 0x02136 0x03548 0x0739a | 10 => fin3 0x02136 0x0354a 0x07398 | _ => .finish []) | 9 => sw 3 4 0 (fun | 6 => fin3 0x0219a 0x04537 0x06438 | 7 => fin3 0x0219a 0x04536 0x07438 | 8 => fin3 0x0219a 0x04536 0x07348 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_049,1070929451621364240)),(76,(c3_049,1070930551132926480)),(121,(c3_082,1070933849381548560)),(136,(c3_092,1070934944598209040)),(62,(c3_049,1070929451621364000)),(77,(c3_049,1070930551132926240)),(122,(c3_082,1070933849381548320)),(137,(c3_092,1070934944598208800)),(139,(c3_092,1070934815745836355)),(154,(c3_082,1070935910962496835)),(140,(c3_092,1070934815745836115)),(155,(c3_082,1070935910962496595)),(141,(c3_098,1070934944598209040)),(142,(c3_098,1070934944346550800))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_115 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,7),(1,2),(3,4),(3,5),(3,7),(4,5),(4,6),(6,7),(6,8),(7,8)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01453 0x02376 0x04687 | 5 => fin3 0x01543 0x02376 0x04687 | 7 => fin3 0x01786 0x02354 0x03467 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_029,1070935961077576800)),(121,(c3_029,1070935973965416240)),(77,(c3_029,1070935960825918560)),(122,(c3_029,1070935973713758000)),(125,(c3_108,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_114 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,7),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(6,7),(6,9),(8,9)]
-  let t : Plan := sw 1 8 0 (fun | 2 => fin3 0x02834 0x03546 0x07698 | 3 => fin3 0x02134 0x03546 0x07698 | 9 => fin3 0x02196 0x03467 0x04538 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_055,1070935705093681680)),(121,(c3_085,1070935910965850640)),(136,(c3_030,1070935949901641280)),(77,(c3_055,1070935705093681440)),(122,(c3_085,1070935910965850400)),(137,(c3_030,1070935945607722560)),(110,(c3_104,1070935842514809360)),(140,(c3_107,1070935975390360080)),(127,(c3_115,1070935910965850640))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_127 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,8),(1,2),(3,4),(3,5),(3,6),(4,5),(6,7),(6,9),(7,8),(7,9)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01453 0x02367 0x06978 | 5 => fin3 0x01543 0x02367 0x06978 | 6 => sw 4 9 3 (fun | 5 => fin3 0x01678 0x02396 0x03597 | 6 => fin3 0x01678 0x02397 0x03546 | 7 => fin3 0x01678 0x02396 0x03547 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_068,1070935636374270480)),(76,(c3_068,1070935705093681680)),(136,(c3_077,1070935974064961040)),(62,(c3_068,1070935636374270240)),(77,(c3_068,1070935705093681440)),(137,(c3_077,1070935973796525600)),(109,(c3_083,1070935842511455540)),(124,(c3_115,1070935910714192400)),(139,(c3_107,1070935962789753360)),(110,(c3_083,1070935842511455285)),(125,(c3_115,1070935910713209360)),(140,(c3_107,1070935958495834640))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_318 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,10),(1,2),(3,4),(3,5),(3,6),(4,5),(6,7),(6,8),(8,9),(9,10)]
-  let t : Plan := sw 1 4 0 (fun | 2 => fin3 0x02453 0x04367 0x0689a | 3 => sw 0 7 10 (fun | 2 => fin3 0x03127 0x04536 0x67a98 | 3 => fin3 0x02136 0x04537 0x67a98 | 4 => fin3 0x02136 0x03547 0x67a98 | _ => .finish []) | 5 => fin3 0x02153 0x04367 0x0689a | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_310,1070929451621364240)),(76,(c3_310,1070930551132926480)),(121,(c3_088,1070933304373688160)),(136,(c3_090,1070934814071469920)),(62,(c3_310,1070929451621364000)),(77,(c3_310,1070930551132926240)),(122,(c3_088,1070933235670988640)),(137,(c3_090,1070934814323128160)),(138,(c3_098,1070934739245085200)),(109,(c3_101,1070932750120477200)),(124,(c3_289,1070933848808888160)),(139,(c3_292,1070934930939320160)),(154,(c3_114,1070935910965789200)),(110,(c3_101,1070932750104748560)),(125,(c3_289,1070933848557229920)),(140,(c3_292,1070934926912788320)),(155,(c3_114,1070935910964744720)),(142,(c3_127,1070934815749190160))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_320 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,7),(0,8),(0,9),(1,2),(3,4),(3,5),(3,6),(3,7),(4,5),(6,7),(6,8),(7,9)]
-  let t : Plan := sw 1 4 0 (fun | 2 => fin3 0x02436 0x04537 0x08679 | 3 => fin3 0x02136 0x04537 0x08679 | 5 => sw 3 5 6 (fun | 1 => fin3 0x02134 0x06537 0x08679 | 4 => fin3 0x02154 0x06537 0x08679 | 7 => fin3 0x02156 0x04357 0x08679 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_273,1070935636374066480)),(75,(c3_273,1070935705093542960)),(46,(c3_083,1070935566043060320)),(61,(c3_312,1070935636374270480)),(76,(c3_312,1070935705093681680)),(47,(c3_083,1070935565774628960)),(62,(c3_312,1070935636374270240)),(77,(c3_312,1070935705093681440)),(124,(c3_107,1070935894337667600)),(139,(c3_107,1070935962771997200)),(125,(c3_107,1070935890042704400)),(140,(c3_107,1070935958477034000))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_319 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,7),(0,8),(0,10),(1,2),(3,4),(3,5),(3,6),(3,9),(4,5),(6,7),(6,8),(9,10)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 5 6 0 (fun | 4 => fin3 0x02467 0x04368 0x0539a | 7 => fin3 0x02457 0x04368 0x0539a | 8 => fin3 0x02458 0x04367 0x0539a | _ => .finish []) | 3 => sw 6 3 1 (fun | 0 => sw 5 3 0 (fun | 4 => fin3 0x02167 0x04368 0x0539a | 6 => fin3 0x02167 0x04568 0x0539a | 9 => fin3 0x02167 0x0459a 0x05368 | _ => .finish []) | 5 => fin3 0x02167 0x04568 0x0639a | 7 => fin3 0x02168 0x04536 0x0739a | 8 => fin3 0x02167 0x04536 0x0839a | 9 => fin3 0x02167 0x04536 0x0869a | _ => .finish []) | 5 => sw 5 6 1 (fun | 0 => fin3 0x02167 0x04368 0x0539a | 7 => fin3 0x02168 0x04357 0x0639a | 8 => fin3 0x02167 0x04358 0x0639a | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_272,1070929451621160240)),(75,(c3_272,1070930551132787760)),(46,(c3_100,1070927798378456385)),(61,(c3_311,1070929451621364240)),(76,(c3_311,1070930551132926480)),(136,(c3_198,1070934944346550785)),(47,(c3_100,1070927729658979650)),(62,(c3_311,1070929451621364000)),(77,(c3_311,1070930551132926240)),(137,(c3_198,1070934944346550530)),(109,(c3_289,1070932749281532000)),(124,(c3_289,1070933848793159520)),(154,(c3_124,1070935975138640400)),(110,(c3_289,1070932749014145120)),(125,(c3_289,1070933848525772640)),(155,(c3_124,1070935975137595920)),(142,(c3_320,1070934944598209040)),(143,(c3_320,1070934940571677200))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_321 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,7),(0,8),(0,10),(1,2),(3,4),(3,5),(3,9),(3,10),(4,5),(6,7),(6,8),(6,9)]
-  let t : Plan := sw 4 7 0 (fun | 3 => sw 3 1 5 (fun | 0 => fin3 0x02154 0x03768 0x0693a | 2 => sw 7 5 6 (fun | 1 => fin3 0x01732 0x04568 0x0693a | 3 => fin3 0x01532 0x04568 0x0693a | 4 => fin3 0x01568 0x02374 0x0693a | _ => .finish []) | 7 => fin3 0x01768 0x02154 0x0693a | 9 => fin3 0x01968 0x02154 0x0673a | 10 => sw 2 3 0 (fun | 1 => fin3 0x01376 0x03968 0x0451a | 7 => fin3 0x01276 0x03968 0x0451a | 9 => fin3 0x01296 0x03768 0x0451a | _ => .finish []) | _ => .finish []) | 5 => sw 1 5 3 (fun | 0 => fin3 0x02134 0x05768 0x0693a | 2 => sw 0 8 1 (fun | 2 => fin3 0x04318 0x0693a 0x25768 | 4 => fin3 0x02576 0x0813a 0x34869 | 10 => fin3 0x02576 0x04318 0x3968a | _ => .finish []) | 7 => fin3 0x01768 0x02134 0x0693a | _ => .finish []) | 6 => sw 0 1 6 (fun | 4 => fin3 0x0143a 0x02168 0x35469 | 8 => sw 0 3 1 (fun | 2 => fin3 0x0453a 0x12346 0x13968 | 5 => fin3 0x02164 0x0543a 0x13968 | 9 => fin3 0x02169 0x0453a 0x13468 | _ => .finish []) | 10 => fin3 0x01a34 0x02168 0x35469 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_274,1070929451621160240)),(75,(c3_274,1070930551132787760)),(46,(c3_092,1070928215122646880)),(61,(c3_313,1070929451621364240)),(76,(c3_313,1070930551132926480)),(136,(c3_195,1070934403717543425)),(47,(c3_092,1070928215105873760)),(62,(c3_313,1070929451621364000)),(77,(c3_313,1070930551132926240)),(137,(c3_195,1070934334998066690)),(108,(c3_098,1070932613236273680)),(123,(c3_098,1070933644028424720)),(94,(c3_092,1070931586215642420)),(109,(c3_292,1070932731665455200)),(124,(c3_292,1070933831177082720)),(95,(c3_092,1070931586215642165)),(110,(c3_292,1070932727371536480)),(125,(c3_292,1070933826883164000))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_131 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,8),(1,2),(3,4),(3,5),(3,9),(4,5),(6,7),(7,8),(7,10),(9,10)]
-  let t : Plan := sw 1 3 2 (fun | 4 => sw 7 9 0 (fun | 3 => fin3 0x01453 0x02376 0x087a9 | 6 => fin3 0x01453 0x02396 0x087a9 | 8 => fin3 0x01453 0x02398 0x067a9 | _ => .finish []) | 5 => sw 7 9 0 (fun | 3 => fin3 0x01543 0x02376 0x087a9 | 6 => fin3 0x01543 0x02396 0x087a9 | 8 => fin3 0x01543 0x02398 0x067a9 | _ => .finish []) | 9 => sw 4 6 0 (fun | 3 => fin3 0x019a7 0x02354 0x03678 | 5 => sw 3 6 0 (fun | 2 => fin3 0x019a7 0x02678 0x04356 | 4 => fin3 0x019a7 0x02356 0x04678 | 7 => fin3 0x019a7 0x02356 0x04378 | _ => .finish []) | 7 => fin3 0x019a7 0x02354 0x03478 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_072,1070929451621364240)),(76,(c3_072,1070930551132926480)),(136,(c3_090,1070934944598209040)),(151,(c3_078,1070935498917425520)),(62,(c3_072,1070929451621364000)),(77,(c3_072,1070930551132926240)),(137,(c3_090,1070934944598208800)),(152,(c3_078,1070935430197949040)),(94,(c3_114,1070931650643505680)),(109,(c3_082,1070932750135002420)),(124,(c3_114,1070933849129890320)),(154,(c3_124,1070935975390360080)),(95,(c3_114,1070931650642522640)),(110,(c3_082,1070932750135002165)),(125,(c3_114,1070933849128907280)),(155,(c3_124,1070935975389377040)),(141,(c3_127,1070934944598209040)),(143,(c3_127,1070934936041828880))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_322 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,7),(0,8),(0,10),(1,2),(3,4),(3,5),(4,5),(6,7),(6,8),(6,9),(7,9),(7,10)]
-  let t : Plan := sw 1 3 0 (fun | 2 => sw 4 9 3 (fun | 5 => fin3 0x02396 0x03597 0x0867a | 6 => fin3 0x02397 0x03546 0x0867a | 7 => fin3 0x02396 0x03547 0x0867a | _ => .finish []) | 4 => sw 9 4 6 (fun | 1 => fin3 0x02197 0x03546 0x0867a | 5 => fin3 0x02146 0x03597 0x0867a | 7 => fin3 0x02146 0x03547 0x0867a | _ => .finish []) | 5 => sw 9 5 6 (fun | 1 => fin3 0x02197 0x03456 0x0867a | 4 => fin3 0x02156 0x03497 0x0867a | 7 => fin3 0x02156 0x03457 0x0867a | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_275,1070928352109740560)),(60,(c3_275,1070929451621364240)),(75,(c3_275,1070930551132926480)),(46,(c3_314,1070928352109740560)),(61,(c3_314,1070929451621364240)),(76,(c3_314,1070930551132926480)),(136,(c3_316,1070934944598209040)),(47,(c3_314,1070928352109740320)),(62,(c3_314,1070929451621364000)),(77,(c3_314,1070930551132926240)),(137,(c3_316,1070934944598208800)),(93,(c3_098,1070931650643505680)),(108,(c3_098,1070932613236273680)),(123,(c3_127,1070933784957039120)),(138,(c3_320,1070934944598209040)),(153,(c3_127,1070935975138701840)),(94,(c3_098,1070931650643444240)),(109,(c3_098,1070932613236212240)),(124,(c3_127,1070933784956977680)),(139,(c3_320,1070934944598147600)),(154,(c3_127,1070935975138640400)),(95,(c3_098,1070931650642399760)),(110,(c3_098,1070932613235167760)),(125,(c3_127,1070933784955933200)),(140,(c3_320,1070934944597103120)),(155,(c3_127,1070935975137595920))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_308 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,7),(0,8),(0,11),(1,2),(3,4),(3,5),(4,5),(6,7),(6,8),(6,9),(9,10),(10,11)]
-  let t : Plan := sw 3 7 0 (fun | 4 => sw 1 4 0 (fun | 2 => fin3 0x02453 0x04768 0x069ab | 5 => fin3 0x02153 0x04768 0x069ab | 7 => sw 7 5 1 (fun | 3 => fin3 0x02154 0x03768 0x069ab | 4 => fin3 0x02153 0x04768 0x069ab | 6 => fin3 0x02153 0x04568 0x069ab | _ => .finish []) | _ => .finish []) | 5 => sw 1 5 0 (fun | 2 => fin3 0x02543 0x05768 0x069ab | 4 => fin3 0x02143 0x05768 0x069ab | 7 => sw 7 4 1 (fun | 3 => fin3 0x02145 0x03768 0x069ab | 5 => fin3 0x02143 0x05768 0x069ab | 6 => fin3 0x02143 0x05468 0x069ab | _ => .finish []) | _ => .finish []) | 6 => sw 1 4 0 (fun | 2 => fin3 0x02453 0x04368 0x069ab | 3 => sw 0 8 11 (fun | 2 => fin3 0x03128 0x04536 0x68ba9 | 3 => fin3 0x02136 0x04538 0x68ba9 | 4 => fin3 0x02136 0x03548 0x68ba9 | _ => .finish []) | 5 => fin3 0x02153 0x04368 0x069ab | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_271,1070796410714407440)),(60,(c3_271,1070814002900447760)),(75,(c3_271,1070831595086426640)),(46,(c3_309,1070796410714407440)),(61,(c3_309,1070814002900447760)),(76,(c3_309,1070831595086426640)),(136,(c3_315,1070901959249375760)),(151,(c3_317,1070919482715943440)),(47,(c3_309,1070796410714407200)),(62,(c3_309,1070814002900447520)),(77,(c3_309,1070831595086426400)),(137,(c3_315,1070901959249375520)),(152,(c3_317,1070919482715943200)),(93,(c3_097,1070849187271422480)),(108,(c3_318,1070866779440689680)),(123,(c3_318,1070884371358298640)),(138,(c3_319,1070901959249375760)),(153,(c3_321,1070919482715943440)),(168,(c3_131,1070934944346550800)),(94,(c3_097,1070849187271361040)),(109,(c3_318,1070866779440628240)),(124,(c3_318,1070884371358237200)),(139,(c3_319,1070901959249314320)),(154,(c3_321,1070919482715882000)),(169,(c3_131,1070934944346489360)),(95,(c3_097,1070849187270316560)),(110,(c3_318,1070866779439583760)),(125,(c3_318,1070884371357192720)),(140,(c3_319,1070901959248269840)),(155,(c3_321,1070919482714837520)),(170,(c3_131,1070934944345444880)),(157,(c3_322,1070919482715943440)),(158,(c3_322,1070919478689411600))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_057 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,8),(1,2),(1,3),(1,4),(3,4),(3,7),(4,5),(5,6),(6,7),(6,8)]
-  let t : Plan := fin3 0x01376 0x02143 0x04568
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(77,(c3_022,1070935962791719440)),(107,(c3_022,1070935971348038160))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_325 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(1,5),(1,6),(2,5),(2,6),(3,4),(5,7),(7,8),(8,9)]
-  let t : Plan := sw 1 3 0 (fun | 2 => fin3 0x02513 0x05789 0x14326 | 5 => fin3 0x02143 0x05789 0x13526 | 6 => fin3 0x02143 0x05789 0x13625 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_273,1070935902087559425)),(122,(c3_083,1070935902089582850)),(108,(c3_055,1070935838452680225)),(123,(c3_057,1070935889979704865)),(138,(c3_055,1070935975354455585)),(109,(c3_055,1070935838436951585)),(124,(c3_057,1070935885701514785)),(139,(c3_055,1070935975338726945)),(111,(c3_104,1070935838488134705)),(126,(c3_111,1070935902157546545)),(141,(c3_104,1070935975386960945))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_056 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,8),(1,2),(1,3),(1,4),(3,4),(3,6),(4,5),(5,6),(6,7),(7,8)]
-  let t : Plan := fin3 0x01456 0x02134 0x03678
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_007,1070935970589062160)),(77,(c3_021,1070935962791719440)),(107,(c3_026,1070935970593124880)),(109,(c3_009,1070935969782653760)),(125,(c3_029,1070935973962409040))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_116 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,7),(0,9),(1,2),(3,4),(3,5),(3,7),(4,5),(4,6),(6,7),(7,8),(8,9)]
-  let t : Plan := sw 0 1 3 (fun | 4 => sw 3 8 1 (fun | 4 => fin3 0x01467 0x02189 0x35487 | 5 => fin3 0x01437 0x02189 0x45876 | 9 => fin3 0x01439 0x02187 0x35467 | _ => .finish []) | 7 => fin3 0x01789 0x02134 0x35467 | 9 => fin3 0x01987 0x02134 0x35467 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_056,1070935705093681680)),(91,(c3_028,1070935773730386240)),(121,(c3_048,1070935898530858800)),(77,(c3_056,1070935705093681440)),(92,(c3_028,1070935773713609280)),(122,(c3_048,1070935898546587440)),(124,(c3_083,1070935898631243060)),(125,(c3_109,1070935910965850640)),(140,(c3_111,1070935975390360080)),(141,(c3_115,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_136 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,3),(1,4),(1,5),(1,6),(2,5),(2,6),(3,4),(3,7),(7,8),(8,9)]
-  let t : Plan := sw 1 3 2 (fun | 5 => fin3 0x01352 0x03789 0x14326 | 6 => fin3 0x01362 0x03789 0x14325 | 7 => fin3 0x01789 0x02513 0x14326 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_135,1070935910965850640)),(107,(c3_005,1070935838488277010)),(122,(c3_044,1070935889491337985)),(124,(c3_048,1070935910630506545)),(139,(c3_025,1070935975390360065)),(110,(c3_137,1070935842514809360)),(125,(c3_138,1070935910965850640)),(140,(c3_055,1070935971327923745)),(111,(c3_137,1070935842499080720)),(126,(c3_138,1070935910950122000)),(141,(c3_055,1070935971327927585))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_326 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(1,5),(1,6),(3,4),(3,5),(3,8),(5,7),(6,7),(8,9)]
-  let t : Plan := sw 0 1 3 (fun | 4 => fin3 0x01675 0x02153 0x04389 | 6 => fin3 0x01576 0x02143 0x05389 | 9 => fin3 0x01675 0x02143 0x15389 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_055,1070935838452680225)),(122,(c3_028,1070935898047709985)),(109,(c3_055,1070935842442524225)),(139,(c3_028,1070935966733578305)),(126,(c3_138,1070935902880138005)),(141,(c3_138,1070935971297767445)),(127,(c3_287,1070935898131280385)),(142,(c3_287,1070935966833837105))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_327 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(1,5),(1,6),(3,4),(3,8),(3,9),(5,7),(5,8),(6,7)]
-  let t : Plan := fin3 0x01675 0x02139 0x14385
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_057,1070935821261276705)),(122,(c3_045,1070935890030035745)),(108,(c3_044,1070935812717686865)),(109,(c3_138,1070935838486037525)),(126,(c3_085,1070935910112449025)),(141,(c3_138,1070935971296718870)),(142,(c3_062,1070935958477033985))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_139 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,3),(1,4),(1,5),(1,7),(3,4),(3,5),(5,6),(5,8),(6,7),(8,9)]
-  let t : Plan := fin3 0x01589 0x02143 0x13567
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_005,1070935773808964880)),(92,(c3_137,1070935773812109840)),(122,(c3_028,1070935902074249985)),(94,(c3_055,1070935773722924865)),(124,(c3_045,1070935881455845425)),(139,(c3_056,1070935970813325825)),(141,(c3_087,1070935949523178545)),(127,(c3_030,1070935881399300945)),(142,(c3_140,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_324 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,10),(1,2),(1,3),(1,4),(1,5),(1,6),(3,4),(5,7),(5,8),(6,7),(8,9),(9,10)]
-  let t : Plan := sw 0 1 3 (fun | 4 => sw 3 7 0 (fun | 4 => fin3 0x01574 0x02167 0x0589a | 5 => fin3 0x01534 0x02167 0x0589a | 6 => fin3 0x01634 0x02157 0x0589a | _ => .finish []) | 6 => fin3 0x01576 0x02143 0x0589a | 10 => fin3 0x01675 0x02143 0x1589a | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(136,(c3_272,1070934666158291025)),(107,(c3_325,1070932750138356240)),(122,(c3_110,1070933784702288945)),(137,(c3_116,1070934664927118385)),(108,(c3_136,1070932613235082005)),(123,(c3_326,1070933849381548560)),(138,(c3_327,1070934944598209040)),(153,(c3_139,1070935975138558995)),(109,(c3_136,1070932613234033685)),(124,(c3_326,1070933849381487120)),(139,(c3_327,1070934944598147600)),(154,(c3_139,1070935975138558740)),(126,(c3_114,1070933847940883505)),(141,(c3_296,1070934403718590545)),(156,(c3_291,1070935975390360065)),(142,(c3_292,1070934669787410945)),(157,(c3_300,1070935769785577985))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_004 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),(3,4),(3,7)]
-  let t : Plan := sw 1 3 2 (fun | 5 => fin3 0x01432 0x03716 0x05318 | 6 => fin3 0x01432 0x03715 0x06318 | 8 => fin3 0x01432 0x03715 0x06138 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_329 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(1,6),(1,7),(1,8),(1,9),(3,4),(5,6),(5,7),(5,8)]
-  let t : Plan := sw 1 3 0 (fun | 2 => sw 2 5 3 (fun | 6 => fin3 0x02613 0x05719 0x14358 | 7 => fin3 0x02713 0x05619 0x14358 | 8 => fin3 0x02813 0x05619 0x14357 | _ => .finish []) | 6 => fin3 0x02143 0x05719 0x13658 | 7 => fin3 0x02143 0x05619 0x13758 | 8 => fin3 0x02143 0x05619 0x13857 | 9 => sw 9 5 3 (fun | 6 => fin3 0x02169 0x03175 0x14358 | 7 => fin3 0x02165 0x03179 0x14358 | 8 => fin3 0x02165 0x03189 0x14357 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(78,(c3_004,1070935701067006995)),(79,(c3_004,1070935701067006740))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_012 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,6),(1,2),(1,3),(1,4),(1,5),(1,6),(3,4),(3,7),(4,8),(7,8)]
-  let t : Plan := sw 0 3 2 (fun | 5 => fin3 0x01234 0x03516 0x13784 | 6 => fin3 0x01234 0x03615 0x13784 | 7 => fin3 0x01487 0x03215 0x04316 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_007,1070935971363828240)),(122,(c3_007,1070935975390298640)),(110,(c3_007,1070935971360748560)),(125,(c3_007,1070935975387284240)),(111,(c3_007,1070935971344036880)),(126,(c3_007,1070935975370572560))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_046 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(2,7),(2,8),(3,4),(3,7),(4,5),(4,6)]
-  let t : Plan := fin3 0x01345 0x02146 0x03728
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(124,(c3_007,1070935975390286400)),(110,(c3_024,1070935970860511760)),(111,(c3_024,1070935970593124880))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_121 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(4,7),(5,9),(8,9)]
-  let t : Plan := sw 0 1 3 (fun | 5 => sw 3 4 1 (fun | 6 => fin3 0x01536 0x02147 0x34598 | 7 => fin3 0x01537 0x02146 0x34598 | 8 => fin3 0x01546 0x02147 0x34895 | _ => .finish []) | 6 => fin3 0x01647 0x02135 0x34598 | 7 => fin3 0x01746 0x02135 0x34598 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_012,1070935636374270480)),(121,(c3_046,1070935881455784240)),(136,(c3_046,1070935949906817360)),(62,(c3_012,1070935636374270240)),(122,(c3_046,1070935877160817200)),(137,(c3_046,1070935945611850320)),(126,(c3_109,1070935902156829200)),(141,(c3_109,1070935970859405840)),(127,(c3_109,1070935898130297360)),(142,(c3_109,1070935966832874000))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_033 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,7),(1,2),(1,3),(1,4),(2,3),(2,5),(3,4),(4,5),(5,6),(5,7)]
-  let t : Plan := fin3 0x01256 0x02314 0x03457
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_054 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,8),(1,2),(1,3),(1,4),(3,4),(3,7),(4,5),(5,6),(5,7),(5,8)]
-  let t : Plan := fin3 0x01456 0x02134 0x03758
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(77,(c3_006,1070935962539999490)),(107,(c3_033,1070935971363828240))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_011 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(1,5),(1,6),(3,4),(3,7),(4,7),(4,8)]
-  let t : Plan := sw 0 4 2 (fun | 5 => fin3 0x01243 0x06148 0x13745 | 6 => fin3 0x01243 0x05148 0x13746 | 7 => fin3 0x01243 0x05137 0x06148 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_006,1070935971363828240)),(110,(c3_006,1070935971360690960)),(111,(c3_006,1070935971343917840))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_047 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,8),(1,2),(1,3),(1,4),(2,6),(2,8),(3,4),(3,6),(5,6),(6,7)]
-  let t : Plan := fin3 0x01365 0x02143 0x07628
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(79,(c3_036,1070935962787660080)),(109,(c3_036,1070935971344040240)),(124,(c3_033,1070935975374570000))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_113 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,7),(0,9),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(6,7),(6,8),(6,9)]
-  let t : Plan := sw 0 1 3 (fun | 4 => sw 3 6 1 (fun | 5 => fin3 0x01467 0x02169 0x34568 | 7 => fin3 0x01437 0x02169 0x35468 | 9 => fin3 0x01439 0x02167 0x35468 | _ => .finish []) | 7 => fin3 0x01769 0x02134 0x35468 | 9 => fin3 0x01967 0x02134 0x35468 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_054,1070935705093681680)),(91,(c3_011,1070935768747426305)),(121,(c3_047,1070935881440117040)),(77,(c3_054,1070935705093681440)),(92,(c3_011,1070935768747426050)),(122,(c3_047,1070935877145150000)),(110,(c3_103,1070935842514809360)),(140,(c3_103,1070935971363828240))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_003 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,9),(1,2),(1,3),(1,4),(1,5),(1,6),(3,4),(3,7),(7,8),(8,9)]
-  let t : Plan := sw 1 3 2 (fun | 5 => fin3 0x01432 0x03789 0x05316 | 6 => fin3 0x01432 0x03789 0x05136 | 7 => fin3 0x01789 0x02315 0x03416 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_004,1070935910965850640)),(107,(c3_005,1070935842514809360)),(122,(c3_010,1070935910965850640)),(124,(c3_011,1070935910965850640)),(139,(c3_012,1070935975390360080)),(110,(c3_005,1070935842511664400)),(125,(c3_010,1070935910962705680)),(111,(c3_005,1070935842494887440)),(126,(c3_010,1070935910945928720))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_330 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(1,6),(1,7),(3,4),(3,5),(3,8),(5,6),(5,7),(8,9)]
-  let t : Plan := fin3 0x01389 0x02165 0x14357
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(122,(c3_047,1070935889475601185)),(139,(c3_047,1070935949605089345)),(126,(c3_062,1070935881449563185)),(141,(c3_062,1070935958493684225)),(127,(c3_062,1070935881432790065)),(142,(c3_062,1070935958476911105))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_331 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(1,6),(1,7),(3,4),(3,8),(3,9),(5,6),(5,7),(5,8)]
-  let t : Plan := fin3 0x01439 0x02165 0x13857
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(122,(c3_046,1070935890045764385)),(79,(c3_010,1070935675297607745)),(141,(c3_287,1070935970592982065)),(142,(c3_287,1070935966299063345))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_142 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,3),(1,4),(1,5),(1,7),(3,4),(3,6),(5,6),(6,7),(6,8),(8,9)]
-  let t : Plan := sw 0 1 4 (fun | 5 => fin3 0x01763 0x02134 0x05689 | 7 => fin3 0x01563 0x02134 0x07689 | 9 => fin3 0x01563 0x02134 0x17689 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_135,1070935889538277395)),(92,(c3_005,1070935769785577490)),(122,(c3_047,1070935889491337985)),(124,(c3_046,1070935881454862385)),(139,(c3_054,1070935971348038145)),(140,(c3_087,1070935958163444225)),(142,(c3_087,1070935957626581505))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_328 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,10),(1,2),(1,3),(1,4),(1,6),(1,7),(3,4),(5,6),(5,7),(5,8),(8,9),(9,10)]
-  let t : Plan := sw 1 3 0 (fun | 2 => sw 2 5 3 (fun | 6 => fin3 0x02613 0x0589a 0x14357 | 7 => fin3 0x02713 0x0589a 0x14356 | 8 => fin3 0x0289a 0x03165 0x14357 | _ => .finish []) | 6 => fin3 0x02143 0x0589a 0x13657 | 7 => fin3 0x02143 0x0589a 0x13756 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_272,1070933784957039105)),(136,(c3_329,1070934944598209040)),(122,(c3_121,1070933784953947185)),(137,(c3_113,1070934738159543345)),(78,(c3_003,1070930414230701075)),(123,(c3_330,1070933849381548560)),(138,(c3_331,1070934944598209040)),(153,(c3_142,1070935975374488595)),(79,(c3_003,1070930414230700820)),(124,(c3_330,1070933849381487120)),(139,(c3_331,1070934944598147600)),(154,(c3_142,1070935975374488340)),(141,(c3_122,1070934403334890545)),(156,(c3_300,1070935842499080705)),(142,(c3_122,1070934403066459185)),(157,(c3_300,1070935773780652545))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_013 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,9),(1,2),(1,3),(1,4),(1,8),(1,9),(3,4),(3,8),(5,6),(6,7)]
-  let t : Plan := sw 4 6 1 (fun | 3 => fin3 0x01365 0x02167 0x03819 | 5 => fin3 0x01345 0x02167 0x03819 | 7 => fin3 0x01347 0x02165 0x03819 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_004,1070935773812109840)),(92,(c3_014,1070935773812109840)),(93,(c3_015,1070935773812109840)),(79,(c3_005,1070935695996498960)),(94,(c3_016,1070935773812109840)),(109,(c3_005,1070935824845517840)),(125,(c3_005,1070935902154667280)),(126,(c3_016,1070935910177452560)),(141,(c3_014,1070935949905770000)),(127,(c3_005,1070935893564733200))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_094 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,7),(0,8),(1,2),(1,6),(1,8),(3,4),(3,5),(3,6),(4,5),(4,6),(6,7)]
-  let t : Plan := sw 0 5 1 (fun | 2 => fin3 0x03467 0x04518 0x12536 | 7 => fin3 0x02153 0x04618 0x34576 | 8 => fin3 0x02153 0x04367 0x16458 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_006,1070935962536002320)),(77,(c3_036,1070935962786611760)),(110,(c3_038,1070935971276936240)),(125,(c3_036,1070935974060901680))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_333 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(1,8),(1,9),(3,4),(3,5),(3,6),(5,7),(5,8),(6,7)]
-  let t : Plan := sw 0 7 1 (fun | 2 => fin3 0x05319 0x12758 0x14367 | 6 => fin3 0x02136 0x05719 0x14358 | 9 => fin3 0x02135 0x14367 0x18579 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_044,1070935765252576560)),(106,(c3_135,1070935837730156565)),(92,(c3_285,1070935769212008705)),(107,(c3_062,1070935820534622465)),(109,(c3_094,1070935842499080705)),(126,(c3_065,1070935902809056305)),(141,(c3_285,1070935975374631425)),(142,(c3_062,1070935957973594625))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_334 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(1,8),(1,9),(3,4),(3,6),(3,7),(5,6),(5,7),(5,8)]
-  let t : Plan := sw 0 6 1 (fun | 2 => fin3 0x05619 0x12634 0x13758 | 3 => fin3 0x02143 0x05619 0x13758 | 9 => fin3 0x02165 0x13758 0x14369 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(92,(c3_287,1070935768709006385)),(107,(c3_287,1070935837411705905)),(79,(c3_014,1070935700559769665)),(141,(c3_287,1070935974871172145)),(142,(c3_287,1070935974855443505))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_332 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,10),(1,2),(1,3),(1,4),(1,9),(1,10),(3,4),(5,6),(5,8),(5,9),(6,7),(7,8)]
-  let t : Plan := sw 2 7 0 (fun | 1 => sw 3 6 1 (fun | 4 => fin3 0x01465 0x0761a 0x17859 | 5 => fin3 0x01435 0x0761a 0x17859 | 7 => fin3 0x01437 0x0561a 0x17859 | _ => .finish []) | 6 => sw 8 3 7 (fun | 1 => fin3 0x01437 0x0581a 0x12659 | 4 => fin3 0x01265 0x0731a 0x14859 | 5 => fin3 0x01265 0x0731a 0x14359 | _ => .finish []) | 8 => sw 6 3 7 (fun | 1 => fin3 0x01437 0x0561a 0x12859 | 4 => fin3 0x01285 0x0731a 0x14659 | 5 => fin3 0x01285 0x0731a 0x14359 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_092,1070932613168043600)),(91,(c3_272,1070931440637851985)),(106,(c3_329,1070932750138356240)),(121,(c3_272,1070933631071172945)),(92,(c3_300,1070931573297396225)),(107,(c3_290,1070932676567120385)),(122,(c3_300,1070933771783780865)),(78,(c3_013,1070930486708274195)),(93,(c3_333,1070931650643505680)),(108,(c3_334,1070932750138356240)),(123,(c3_333,1070933849129890320)),(79,(c3_013,1070930486708273940)),(94,(c3_333,1070931650643444240)),(109,(c3_334,1070932750138294800)),(124,(c3_333,1070933849129828880)),(156,(c3_300,1070935971348099585)),(142,(c3_124,1070934813804164145)),(157,(c3_290,1070935975107244545)),(158,(c3_300,1070935970813325825))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_032 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,8),(1,2),(1,3),(1,4),(2,3),(2,7),(3,4),(4,5),(5,6),(7,8)]
-  let t : Plan := fin3 0x01278 0x02314 0x03456
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(77,(c3_019,1070935962791719440)),(109,(c3_019,1070935970813256720)),(110,(c3_033,1070935971363828240)),(125,(c3_022,1070935975138632720)),(111,(c3_022,1070935971348038160))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_053 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,8),(1,2),(1,3),(1,4),(3,4),(3,5),(4,5),(5,6),(5,7),(7,8)]
-  let t : Plan := fin3 0x01354 0x02143 0x06578
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_006,1070935970857435920)),(77,(c3_019,1070935962791719440)),(107,(c3_036,1070935971360751920))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_051 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,9),(1,2),(1,3),(1,4),(3,4),(3,7),(4,5),(5,6),(7,8),(8,9)]
-  let t : Plan := fin3 0x01456 0x02134 0x03789
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_005,1070935897591460880)),(77,(c3_020,1070935705093681680)),(107,(c3_032,1070935842514809360)),(122,(c3_045,1070935910965850640)),(124,(c3_052,1070935910965850640)),(110,(c3_053,1070935842514809360)),(125,(c3_054,1070935910965850640)),(140,(c3_055,1070935975390360080)),(111,(c3_056,1070935842514809360)),(126,(c3_057,1070935910965850640))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_064 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,8),(1,2),(1,3),(1,4),(3,4),(3,6),(4,6),(4,8),(5,6),(6,7)]
-  let t : Plan := fin3 0x01365 0x02143 0x07648
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(92,(c3_006,1070935967085637920))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_159 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(4,5),(4,6),(5,6),(6,7)]
-  let t : Plan := fin3 0x01267 0x02543 0x13564
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_160 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(4,5),(4,6),(5,7),(6,7)]
-  let t : Plan := fin3 0x01452 0x03126 0x34675
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_027,1070935975356932865))]
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_158 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(4,5),(4,6),(5,7),(7,8)]
-  let t : Plan := fin3 0x01452 0x03578 0x12643
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_026,1070935970857373745)),(124,(c3_036,1070935975390221060)),(111,(c3_159,1070935971363828240)),(126,(c3_160,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_337 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,8),(1,2),(1,3),(1,4),(2,3),(2,5),(3,4),(3,6),(4,7),(4,8),(5,6),(5,7)]
-  let t : Plan := fin3 0x01325 0x02148 0x34756
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(126,(c3_159,1070935975368201780))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_153 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,3),(1,4),(2,4),(2,6),(3,4),(3,5),(4,5),(5,6),(5,7),(6,7)]
-  let t : Plan := fin3 0x01342 0x03576 0x12654
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_027,1070935975372661505))]
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_152 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,3),(1,4),(2,4),(2,6),(3,4),(3,5),(4,5),(5,6),(5,7),(7,8)]
-  let t : Plan := fin3 0x01342 0x03578 0x12654
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_026,1070935970857435185)),(107,(c3_061,1070935970809059330)),(124,(c3_022,1070935975390159620)),(126,(c3_153,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_177 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,6),(5,6),(5,8),(6,7),(6,8)]
-  let t : Plan := fin3 0x01365 0x02143 0x25867
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_026,1070935975357731585)),(79,(c3_022,1070935962791518980)),(109,(c3_153,1070935971363685395)),(124,(c3_159,1070935975389238530))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_164 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,8),(4,5),(4,8),(5,6),(6,7)]
-  let t : Plan := fin3 0x01483 0x02765 0x12543
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_029,1070935966733582385)),(122,(c3_021,1070935975390298130)),(93,(c3_024,1070935966833837075)),(108,(c3_036,1070935971362840835)),(109,(c3_061,1070935970806765620)),(126,(c3_159,1070935975389238530)),(127,(c3_160,1070935975107244560))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_336 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(2,3),(2,5),(3,4),(3,6),(5,6),(5,7),(7,8),(8,9)]
-  let t : Plan := fin3 0x01432 0x05789 0x12563
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_045,1070935820540597025)),(121,(c3_287,1070935901836215345)),(122,(c3_030,1070935902157811730)),(108,(c3_284,1070935838384608275)),(123,(c3_064,1070935910949856275)),(138,(c3_053,1070935975390217235)),(79,(c3_020,1070935696537158420)),(109,(c3_158,1070935842513687840)),(124,(c3_337,1070935910965850640)),(139,(c3_152,1070935975390216980)),(126,(c3_177,1070935902912786450)),(141,(c3_164,1070935958245020960))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_339 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,8),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(3,6),(3,7),(3,8),(5,7)]
-  let t : Plan := fin3 0x01352 0x05738 0x12634
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_060 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(3,4),(3,5),(4,5),(4,6),(5,7),(7,8)]
-  let t : Plan := fin3 0x01345 0x02146 0x03578
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_006,1070935970857374480)),(107,(c3_024,1070935970860511760)),(124,(c3_009,1070935974044193600)),(111,(c3_061,1070935971363828240))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_203 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,4),(1,6),(2,4),(2,6),(3,4),(3,5),(3,6),(4,5),(5,6),(5,7)]
-  let t : Plan := fin3 0x01243 0x02657 0x14536
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_340 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,8),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(3,6),(4,5),(4,7),(7,8)]
-  let t : Plan := fin3 0x01352 0x05478 0x12634
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_024,1070935970860449810)),(123,(c3_024,1070935975138558995)),(111,(c3_203,1070935971341607990)),(126,(c3_203,1070935975372337670))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_341 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,8),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(3,6),(4,7),(4,8),(5,7)]
-  let t : Plan := fin3 0x01348 0x02635 0x12574
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(111,(c3_159,1070935971328315680)),(126,(c3_203,1070935975389114885))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_342 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,8),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(3,6),(5,6),(6,7),(7,8)]
-  let t : Plan := fin3 0x01352 0x05678 0x12634
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_061,1070935970240866305)),(123,(c3_061,1070935975390217235)),(109,(c3_159,1070935971328315680)),(124,(c3_159,1070935975390216980))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_217 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,4),(1,7),(2,3),(2,6),(3,4),(3,5),(4,5),(4,6),(6,7),(6,8)]
-  let t : Plan := fin3 0x01762 0x03468 0x12354
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(108,(c3_026,1070935971347833875)),(110,(c3_203,1070935971308053830)),(125,(c3_160,1070935975307530800))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_205 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,4),(1,6),(2,4),(2,6),(3,4),(3,5),(3,6),(4,5),(6,7),(7,8)]
-  let t : Plan := fin3 0x01243 0x02678 0x14536
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(109,(c3_036,1070935970589713940)),(124,(c3_036,1070935974868295700)),(110,(c3_203,1070935971363828240)),(125,(c3_203,1070935975356543510))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_338 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(3,6),(5,7),(7,8),(8,9)]
-  let t : Plan := fin3 0x01352 0x05789 0x12634
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_045,1070935820540584785)),(121,(c3_062,1070935889237321985)),(122,(c3_087,1070935902089582850)),(123,(c3_339,1070935910965850640)),(138,(c3_060,1070935975390217235)),(109,(c3_340,1070935842514809360)),(124,(c3_341,1070935910965850640)),(139,(c3_158,1070935975390216980)),(111,(c3_342,1070935842514809360)),(126,(c3_217,1070935910964728400)),(141,(c3_205,1070935971362583045))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_206 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,4),(1,6),(2,4),(2,6),(3,4),(3,5),(3,7),(4,5),(6,7),(6,8)]
-  let t : Plan := fin3 0x01268 0x02453 0x14376
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(124,(c3_022,1070935974868049940)),(95,(c3_036,1070935966831617045)),(125,(c3_203,1070935975354454550))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_344 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,8),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(3,7),(5,7),(6,7),(7,8)]
-  let t : Plan := fin3 0x01375 0x02678 0x12534
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(94,(c3_159,1070935967083533600)),(124,(c3_159,1070935975136597250))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_218 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,4),(1,7),(2,3),(2,7),(3,4),(3,5),(4,5),(4,6),(6,7),(7,8)]
-  let t : Plan := fin3 0x01453 0x02178 0x23467
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_029,1070935967081513520)),(124,(c3_061,1070935975134364980)),(110,(c3_024,1070935971361465365)),(125,(c3_160,1070935975137718530))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_343 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,5),(3,8),(5,7),(6,7),(8,9)]
-  let t : Plan := fin3 0x01389 0x02675 0x12534
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_055,1070935838452680225)),(122,(c3_028,1070935898131279890)),(93,(c3_284,1070935769665197075)),(94,(c3_158,1070935773810005280)),(109,(c3_340,1070935842514747920)),(139,(c3_164,1070935975138640400)),(126,(c3_217,1070935910964728400)),(141,(c3_206,1070935971362583045)),(127,(c3_344,1070935910965850640)),(142,(c3_218,1070935966832857170))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_220 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,6),(1,7),(2,3),(2,6),(3,4),(3,5),(4,5),(4,6),(4,7),(6,8)]
-  let t : Plan := fin3 0x01743 0x02168 0x23546
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_026,1070935962791453745)),(125,(c3_159,1070935975356728865)),(127,(c3_153,1070935974817572630))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_345 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,8),(3,9),(5,7),(5,8),(6,7)]
-  let t : Plan := fin3 0x01439 0x02675 0x12583
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_057,1070935821261276705)),(93,(c3_064,1070935773780386835)),(108,(c3_339,1070935842514809360)),(79,(c3_045,1070935701067006740)),(94,(c3_337,1070935773812048400)),(109,(c3_341,1070935842514747920)),(126,(c3_177,1070935889973567570)),(141,(c3_206,1070935971345805830)),(142,(c3_220,1070935967084515410))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_166 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,8),(4,6),(4,8),(5,6),(6,7)]
-  let t : Plan := sw 0 3 2 (fun | 4 => fin3 0x01384 0x03256 0x12764 | 6 => fin3 0x01483 0x12563 0x23467 | 8 => fin3 0x01256 0x03148 0x23467 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(122,(c3_033,1070935975374630930)),(78,(c3_026,1070935962539918355)),(108,(c3_026,1070935970592982035)),(125,(c3_160,1070935975324368945)),(127,(c3_160,1070935974787629105))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_175 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,8),(5,6),(5,7),(5,8),(6,7)]
-  let t : Plan := sw 0 7 1 (fun | 3 => fin3 0x02567 0x12734 0x13857 | 5 => fin3 0x02765 0x03417 0x12583 | 6 => fin3 0x02143 0x06527 0x13857 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_022,1070935966026780705)),(93,(c3_061,1070935967054038035)),(79,(c3_061,1070935962250385460)),(94,(c3_159,1070935967054038035)),(109,(c3_022,1070935970860315140))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_176 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,8),(5,6),(5,9),(6,7),(8,9)]
-  let t : Plan := sw 1 2 3 (fun | 4 => fin3 0x01243 0x02765 0x23895 | 5 => fin3 0x01432 0x03895 0x12765 | 7 => fin3 0x01432 0x03895 0x12567 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_055,1070935769732896545)),(136,(c3_025,1070935966832993025)),(122,(c3_040,1070935910965850130)),(93,(c3_060,1070935769785435155)),(108,(c3_053,1070935838488134675)),(79,(c3_032,1070935691975922180)),(94,(c3_158,1070935769785435155)),(109,(c3_152,1070935838488134675)),(139,(c3_164,1070935975390360080)),(126,(c3_177,1070935910965850640)),(127,(c3_166,1070935890045637890)),(142,(c3_175,1070935974855586320))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_222 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,6),(1,8),(2,3),(2,6),(3,4),(3,5),(4,5),(6,7),(6,8),(7,8)]
-  let t : Plan := sw 4 7 3 (fun | 5 => fin3 0x01862 0x03578 0x12376 | 6 => fin3 0x01873 0x02168 0x23546 | 8 => fin3 0x01862 0x03548 0x12376 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_029,1070935957618262625)),(76,(c3_029,1070935961644794465)),(108,(c3_108,1070935971359491395)),(94,(c3_061,1070935966829520180)),(109,(c3_153,1070935970522605590)),(124,(c3_061,1070935975386023220)),(95,(c3_061,1070935966829519925)),(110,(c3_153,1070935970270947350)),(125,(c3_061,1070935975386022965))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_346 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(5,6),(5,7),(6,7),(6,8),(8,9)]
-  let t : Plan := sw 3 7 1 (fun | 4 => fin3 0x01475 0x02689 0x12567 | 5 => fin3 0x01435 0x02689 0x12567 | 6 => fin3 0x01752 0x05689 0x12634 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_104,1070935838488134705)),(121,(c3_107,1070935902812005425)),(78,(c3_055,1070935701067006995)),(93,(c3_284,1070935769665197075)),(108,(c3_342,1070935842514809360)),(123,(c3_177,1070935889973567570)),(138,(c3_175,1070935974871314960)),(79,(c3_055,1070935701067006740)),(94,(c3_284,1070935769665196820)),(109,(c3_342,1070935842514747920)),(124,(c3_177,1070935885695377490)),(139,(c3_175,1070935974871253520)),(142,(c3_222,1070935971362706000))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_223 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,8),(2,3),(2,7),(3,4),(3,5),(4,5),(6,7),(7,8),(7,9)]
-  let t : Plan := sw 4 6 1 (fun | 3 => fin3 0x01872 0x03679 0x12354 | 5 => fin3 0x01879 0x02143 0x23567 | 7 => fin3 0x01872 0x03479 0x12354 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_054,1070935632331801905)),(76,(c3_054,1070935701051278385)),(93,(c3_111,1070935769277801795)),(123,(c3_111,1070935898126820675)),(94,(c3_217,1070935773812109840)),(109,(c3_064,1070935842431706420)),(124,(c3_217,1070935910714192400)),(139,(c3_166,1070935962791719170)),(95,(c3_217,1070935773811126800)),(110,(c3_064,1070935842431706165)),(125,(c3_217,1070935910713209360)),(140,(c3_166,1070935958496817410))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_347 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,6),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(5,7),(5,8),(6,7),(6,9),(8,9)]
-  let t : Plan := sw 0 3 2 (fun | 4 => fin3 0x01325 0x04126 0x57698 | 5 => fin3 0x01326 0x12534 0x57698 | 6 => fin3 0x01325 0x12634 0x57698 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_104,1070935842511410225)),(121,(c3_103,1070935910962451505)),(136,(c3_103,1070935975370187825)),(78,(c3_053,1070935701067006995)),(93,(c3_053,1070935773811966995)),(108,(c3_205,1070935838487032325)),(123,(c3_206,1070935902911541765)),(138,(c3_206,1070935971345805830)),(79,(c3_053,1070935701067006740)),(94,(c3_053,1070935773811966740)),(109,(c3_205,1070935838485987845)),(124,(c3_206,1070935902910497285)),(139,(c3_206,1070935971344761350))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_348 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(5,7),(5,8),(6,7),(7,8),(7,9)]
-  let t : Plan := sw 3 7 4 (fun | 1 => fin3 0x01475 0x02179 0x25876 | 5 => fin3 0x01352 0x05879 0x12674 | 6 => fin3 0x01362 0x05879 0x12574 | 8 => fin3 0x01385 0x02579 0x12674 | 9 => fin3 0x01475 0x02139 0x25876 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_273,1070935837663049985)),(121,(c3_111,1070935898127881265)),(78,(c3_057,1070935701067006995)),(93,(c3_177,1070935769785577490)),(108,(c3_339,1070935842514809360)),(123,(c3_344,1070935910965850640)),(138,(c3_177,1070935975138701840)),(79,(c3_057,1070935701067006740)),(94,(c3_177,1070935769785516050)),(109,(c3_339,1070935842514747920)),(124,(c3_344,1070935910965789200)),(139,(c3_177,1070935975138640400))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_221 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,8),(2,3),(2,6),(3,4),(3,5),(4,5),(6,7),(6,9),(7,8)]
-  let t : Plan := sw 0 3 1 (fun | 4 => fin3 0x02354 0x03169 0x12678 | 5 => fin3 0x02345 0x03169 0x12678 | 9 => sw 4 7 3 (fun | 5 => fin3 0x02613 0x12378 0x35769 | 6 => fin3 0x02613 0x12378 0x35469 | 8 => fin3 0x02673 0x12396 0x13548 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_077,1070935842514809360)),(61,(c3_056,1070935631796905265)),(76,(c3_056,1070935700516381745)),(108,(c3_109,1070935837728843075)),(123,(c3_103,1070935902909433155)),(94,(c3_060,1070935765251269940)),(109,(c3_220,1070935842514809360)),(124,(c3_218,1070935910714192400)),(139,(c3_164,1070935962791719170)),(95,(c3_060,1070935765251269685)),(110,(c3_220,1070935842513826320)),(125,(c3_218,1070935910713209360)),(140,(c3_164,1070935958496817410)),(143,(c3_222,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_335 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,10),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(5,7),(5,8),(6,7),(8,9),(9,10)]
-  let t : Plan := sw 3 7 1 (fun | 4 => fin3 0x01752 0x0589a 0x12674 | 5 => fin3 0x01762 0x0589a 0x12534 | 6 => fin3 0x01752 0x0589a 0x12634 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_325,1070932750138356240)),(121,(c3_110,1070933630941930545)),(136,(c3_300,1070934798549400065)),(137,(c3_088,1070934798551423490)),(78,(c3_051,1070930414230701075)),(93,(c3_336,1070931650643505680)),(108,(c3_338,1070932750138356240)),(123,(c3_343,1070933849381548560)),(138,(c3_345,1070934944598209040)),(153,(c3_176,1070935910714192400)),(79,(c3_051,1070930414230700820)),(94,(c3_336,1070931650643444240)),(109,(c3_338,1070932750138294800)),(124,(c3_343,1070933849381487120)),(139,(c3_345,1070934944598147600)),(154,(c3_176,1070935910714130960)),(126,(c3_346,1070933849381548560)),(141,(c3_223,1070934944345428560)),(156,(c3_347,1070935975390360080)),(142,(c3_348,1070934944598209040)),(157,(c3_221,1070935769784455250))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_035 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,7),(1,2),(1,3),(1,4),(2,3),(2,4),(3,4),(4,5),(4,6),(4,7)]
-  let t : Plan := fin3 0x01245 0x02346 0x03147
-  let rows : List (ℕ × (Cert 3 × ℕ)) := []
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_041 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,8),(1,2),(1,3),(1,4),(2,3),(2,6),(3,4),(5,6),(6,7),(6,8)]
-  let t : Plan := sw 0 1 4 (fun | 5 => fin3 0x01567 0x02134 0x03268 | 7 => fin3 0x01765 0x02134 0x03268 | 8 => fin3 0x01865 0x02134 0x03267 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(79,(c3_033,1070935962791719440)),(94,(c3_035,1070935967085638160)),(109,(c3_033,1070935971348099600)),(124,(c3_033,1070935975374631440))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_059 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(3,4),(3,7),(4,5),(4,6),(4,7),(4,8)]
-  let t : Plan := fin3 0x01345 0x02146 0x03748
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_035,1070935971363828240))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_089 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,8),(0,9),(1,2),(1,3),(1,7),(3,4),(3,5),(4,5),(6,7),(7,8),(7,9)]
-  let t : Plan := sw 4 6 0 (fun | 3 => fin3 0x01354 0x02178 0x03679 | 5 => sw 3 0 2 (fun | 5 => fin3 0x01234 0x03178 0x05679 | 8 => fin3 0x01234 0x03179 0x35678 | 9 => fin3 0x01234 0x03178 0x35679 | _ => .finish []) | 7 => fin3 0x01354 0x02178 0x03479 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(62,(c3_041,1070935636374270240)),(77,(c3_041,1070935705093681440)),(94,(c3_047,1070935744018989360)),(109,(c3_059,1070935841744106000)),(124,(c3_047,1070935881455845680)),(139,(c3_047,1070935949906886960)),(95,(c3_047,1070935744018927920)),(110,(c3_059,1070935841475736080)),(125,(c3_047,1070935881455784240)),(140,(c3_047,1070935949906825520))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_034 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(2,3),(2,7),(3,4),(4,5),(4,6),(7,8)]
-  let t : Plan := fin3 0x01278 0x02345 0x03146
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(109,(c3_035,1070935971363828240)),(124,(c3_006,1070935975390228740)),(110,(c3_036,1070935971363828240)),(111,(c3_036,1070935971348099600))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_058 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,9),(1,2),(1,3),(1,4),(3,4),(3,7),(4,5),(4,6),(7,8),(8,9)]
-  let t : Plan := fin3 0x01345 0x02146 0x03789
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_016,1070935910965850640)),(107,(c3_034,1070935842514809360)),(122,(c3_046,1070935910965850640)),(124,(c3_059,1070935910965850640)),(139,(c3_005,1070935975390221060)),(110,(c3_060,1070935842514809360)),(125,(c3_062,1070935910965850640)),(111,(c3_060,1070935842499080720)),(126,(c3_062,1070935910950122000))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_201 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,4),(1,5),(2,4),(2,5),(3,4),(3,5),(3,6),(4,5),(6,7),(7,8)]
-  let t : Plan := fin3 0x01452 0x03678 0x12435
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_021,1070935966828802625)),(106,(c3_036,1070935971358528065)),(92,(c3_021,1070935966828802370)),(107,(c3_036,1070935971358527810)),(109,(c3_036,1070935970858149140)),(124,(c3_021,1070935975388139540)),(110,(c3_036,1070935970858148885)),(125,(c3_021,1070935975388135445))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_351 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,8),(1,2),(1,3),(1,4),(2,3),(2,6),(3,4),(3,5),(4,7),(4,8),(5,6),(5,7)]
-  let t : Plan := fin3 0x01265 0x02348 0x13574
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(107,(c3_026,1070935971358577970)),(94,(c3_036,1070935966833713940)),(126,(c3_160,1070935975372461600))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_156 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(1,2),(1,3),(1,4),(2,4),(2,6),(3,4),(3,6),(4,5),(5,6),(5,7),(6,7)]
-  let t : Plan := fin3 0x01243 0x02675 0x13654
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_148,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_155 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(1,2),(1,3),(1,4),(2,4),(2,6),(3,4),(3,7),(4,5),(5,6),(5,8),(7,8)]
-  let t : Plan := fin3 0x01265 0x02413 0x34587
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_147,1070935975390360080)),(107,(c3_033,1070935971363827730)),(122,(c3_024,1070935975389238530)),(93,(c3_021,1070935966833852435)),(111,(c3_156,1070935971363828240))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_172 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,5),(5,6),(5,8),(6,7),(6,8)]
-  let t : Plan := fin3 0x01356 0x02143 0x25867
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_147,1070935974602945040)),(108,(c3_029,1070935970201231955)),(94,(c3_036,1070935967085499140)),(109,(c3_156,1070935971363766290)),(124,(c3_160,1070935975324368945))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_350 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(2,3),(2,6),(3,4),(3,5),(5,6),(5,7),(7,8),(8,9)]
-  let t : Plan := fin3 0x01432 0x05789 0x12653
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_282,1070935838488011825)),(121,(c3_285,1070935902087559425)),(107,(c3_028,1070935838483027250)),(122,(c3_047,1070935910950121490)),(123,(c3_062,1070935902157546515)),(138,(c3_056,1070935975374488595)),(94,(c3_201,1070935773811003920)),(109,(c3_158,1070935838482896180)),(124,(c3_351,1070935910965850640)),(139,(c3_155,1070935971363766800)),(126,(c3_172,1070935902912786450)),(141,(c3_164,1070935958495630880))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_353 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,8),(1,2),(1,3),(1,4),(2,6),(2,7),(3,4),(3,5),(3,6),(5,6),(5,7),(6,8)]
-  let t : Plan := sw 0 1 3 (fun | 4 => fin3 0x01265 0x02753 0x04368 | 5 => fin3 0x01268 0x02753 0x14365 | 8 => fin3 0x01265 0x02753 0x14368 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(109,(c3_160,1070935971264279105)),(124,(c3_160,1070935975323381825)),(127,(c3_153,1070935974530385525))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_352 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(2,6),(2,7),(3,4),(3,5),(3,8),(5,6),(5,7),(8,9)]
-  let t : Plan := sw 1 2 3 (fun | 4 => fin3 0x01265 0x02389 0x24357 | 6 => fin3 0x01275 0x02389 0x14356 | 7 => fin3 0x01265 0x02389 0x14357 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(122,(c3_047,1070935910950121490)),(94,(c3_158,1070935769780196675)),(109,(c3_158,1070935838482896195)),(139,(c3_166,1070935975374570000)),(126,(c3_353,1070935910965850640)),(141,(c3_220,1070935971345928290)),(127,(c3_353,1070935910714192400)),(142,(c3_220,1070935967050961010))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_354 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(2,6),(2,7),(3,4),(3,8),(3,9),(5,6),(5,7),(5,8)]
-  let t : Plan := sw 1 2 3 (fun | 4 => fin3 0x01265 0x02439 0x23857 | 6 => fin3 0x01432 0x05839 0x12756 | 7 => fin3 0x01432 0x05839 0x12657 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(122,(c3_048,1070935910950121490)),(93,(c3_062,1070935769281995795)),(108,(c3_062,1070935837733037075)),(79,(c3_046,1070935701067006740)),(94,(c3_351,1070935773812048400)),(109,(c3_351,1070935842514747920)),(141,(c3_218,1070935970590953570)),(142,(c3_218,1070935966295986290))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_180 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,8),(5,6),(6,7),(6,9),(8,9)]
-  let t : Plan := sw 1 5 0 (fun | 3 => fin3 0x02143 0x05276 0x35698 | 4 => fin3 0x02765 0x03896 0x12543 | 6 => fin3 0x02143 0x05276 0x13896 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(136,(c3_149,1070935975390360080)),(122,(c3_041,1070935910965850130)),(137,(c3_023,1070935974601758210)),(78,(c3_056,1070935701051278355)),(108,(c3_056,1070935838488134675)),(79,(c3_155,1070935705093681680)),(94,(c3_034,1070935773811970820)),(109,(c3_155,1070935842499080720)),(139,(c3_166,1070935975390360080)),(125,(c3_172,1070935910965850640)),(127,(c3_172,1070935910431076880))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_355 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(2,6),(2,7),(3,4),(5,6),(5,7),(5,8),(6,8),(6,9)]
-  let t : Plan := sw 0 1 3 (fun | 4 => sw 3 5 4 (fun | 6 => fin3 0x01263 0x02754 0x05869 | 7 => fin3 0x01273 0x02654 0x05869 | 8 => fin3 0x01265 0x02754 0x03869 | _ => .finish []) | 5 => fin3 0x01569 0x02143 0x26857 | 9 => fin3 0x01965 0x02143 0x26857 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_280,1070935910446805025)),(78,(c3_062,1070935701067006995)),(93,(c3_062,1070935769281995795)),(108,(c3_172,1070935838488277010)),(123,(c3_353,1070935910965850640)),(138,(c3_172,1070935975374631440)),(79,(c3_062,1070935701067006740)),(94,(c3_062,1070935769281995540)),(109,(c3_172,1070935838488215570)),(124,(c3_353,1070935910965789200)),(139,(c3_172,1070935975374570000)),(142,(c3_222,1070935962772771440))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_349 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,10),(1,2),(1,3),(1,4),(2,6),(2,7),(3,4),(5,6),(5,7),(5,8),(8,9),(9,10)]
-  let t : Plan := sw 3 6 1 (fun | 2 => fin3 0x01432 0x0589a 0x12756 | 4 => fin3 0x01462 0x0589a 0x12756 | 5 => sw 2 5 1 (fun | 3 => fin3 0x01432 0x0589a 0x15726 | 6 => fin3 0x01572 0x0589a 0x14356 | 8 => fin3 0x01435 0x0289a 0x15726 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_295,1070933784957038625)),(136,(c3_290,1070934802575931905)),(122,(c3_076,1070933784955916370)),(137,(c3_089,1070934802326297090)),(78,(c3_058,1070930414230701075)),(93,(c3_350,1070931650643505680)),(108,(c3_350,1070932750138356240)),(123,(c3_352,1070933849381548560)),(138,(c3_354,1070934944598209040)),(153,(c3_180,1070935910950122000)),(79,(c3_058,1070930414230700820)),(94,(c3_350,1070931650643444240)),(109,(c3_350,1070932750138294800)),(124,(c3_352,1070933849381487120)),(139,(c3_354,1070934944598147600)),(154,(c3_180,1070935910950060560)),(141,(c3_355,1070934944598209040)),(156,(c3_221,1070935842496909410)),(142,(c3_355,1070934944346550800)),(157,(c3_221,1070935773777432690))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_039 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,3),(1,4),(2,3),(2,8),(3,4),(4,8),(5,6),(6,7)]
-  let t : Plan := sw 0 6 1 (fun | 2 => fin3 0x03265 0x04167 0x12843 | 3 => fin3 0x02165 0x04367 0x13284 | 4 => fin3 0x02165 0x03467 0x13284 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_007,1070935967085638160)),(92,(c3_006,1070935967085637890)),(93,(c3_007,1070935967085630000)),(94,(c3_006,1070935967085506820)),(125,(c3_021,1070935975390298640)),(126,(c3_033,1070935975374631440)),(127,(c3_021,1070935974855524880))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_066 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,5),(0,7),(1,2),(1,3),(1,4),(3,4),(3,8),(4,9),(5,6),(6,7),(8,9)]
-  let t : Plan := sw 6 8 3 (fun | 5 => fin3 0x01367 0x02143 0x04985 | 7 => fin3 0x01365 0x02143 0x04987 | 9 => fin3 0x01365 0x02143 0x04967 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_012,1070935773812109840)),(92,(c3_025,1070935773812109840)),(122,(c3_039,1070935910965850640)),(137,(c3_039,1070935975390298640)),(93,(c3_005,1070935769785439235)),(94,(c3_005,1070935773811970820)),(125,(c3_056,1070935902094897680)),(140,(c3_056,1070935970813264400)),(126,(c3_054,1070935902896996880)),(141,(c3_054,1070935971348099600)),(127,(c3_056,1070935893538517520)),(142,(c3_056,1070935962256884240))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_204 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(1,2),(1,4),(1,6),(2,4),(2,6),(3,4),(3,5),(3,7),(4,5),(5,8),(7,8)]
-  let t : Plan := sw 0 3 1 (fun | 2 => fin3 0x03785 0x12354 0x13426 | 4 => fin3 0x02614 0x03785 0x12453 | 7 => fin3 0x02145 0x03587 0x13426 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_024,1070935971362845185)),(121,(c3_024,1070935975389254145)),(107,(c3_024,1070935971362844930)),(122,(c3_024,1070935975389253890)),(93,(c3_021,1070935966833852435)),(95,(c3_021,1070935967083413525)),(111,(c3_203,1070935971330011670)),(126,(c3_203,1070935975354454550))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_163 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,5),(4,5),(4,8),(5,6),(6,7)]
-  let t : Plan := sw 0 2 3 (fun | 5 => fin3 0x01345 0x02148 0x23567 | 7 => fin3 0x01348 0x02567 0x12354 | 8 => fin3 0x01452 0x12843 0x23567 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_024,1070935967085638160)),(91,(c3_026,1070935967080395345)),(108,(c3_026,1070935971362510115)),(109,(c3_024,1070935971361461540)),(126,(c3_160,1070935975324368945)),(127,(c3_160,1070935975138701840))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_216 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,4),(1,7),(2,3),(2,8),(3,4),(3,5),(4,5),(4,6),(6,7),(8,9)]
-  let t : Plan := sw 0 7 2 (fun | 3 => fin3 0x01289 0x14327 0x35467 | 6 => fin3 0x01289 0x03546 0x14327 | 9 => fin3 0x01453 0x12897 0x23467 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_028,1070935773809029440)),(92,(c3_028,1070935769780400450)),(108,(c3_025,1070935838488134675)),(124,(c3_060,1070935898126820660)),(139,(c3_060,1070935966829643060)),(110,(c3_204,1070935838485054785)),(125,(c3_163,1070935910964867360)),(140,(c3_163,1070935975389376770)),(126,(c3_217,1070935910965850640)),(141,(c3_217,1070935975390359570)),(127,(c3_218,1070935910965850640)),(142,(c3_218,1070935975390359570))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_165 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,6),(4,6),(4,8),(5,6),(6,7)]
-  let t : Plan := fin3 0x01348 0x02563 0x12764
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(125,(c3_159,1070935975389238530)),(127,(c3_159,1070935974852368130))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_219 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,7),(2,3),(2,8),(3,4),(3,5),(4,5),(4,6),(4,7),(8,9)]
-  let t : Plan := sw 0 1 3 (fun | 6 => fin3 0x01289 0x02346 0x13547 | 7 => fin3 0x01289 0x02347 0x13546 | 9 => fin3 0x01982 0x12346 0x13547 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_025,1070935701067007025)),(124,(c3_064,1070935910882747700)),(139,(c3_064,1070935975307380020)),(125,(c3_165,1070935910933410080)),(140,(c3_165,1070935975357919490)),(126,(c3_220,1070935910965850640)),(141,(c3_220,1070935975390359570)),(127,(c3_220,1070935910714192400)),(142,(c3_220,1070935975138701330))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_162 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,8),(4,8),(4,9),(5,6),(6,7)]
-  let t : Plan := sw 6 8 3 (fun | 4 => fin3 0x01349 0x02563 0x12764 | 5 => fin3 0x01349 0x02763 0x12584 | 7 => fin3 0x01349 0x02563 0x12784 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_023,1070935773812109840)),(91,(c3_048,1070935773460054065)),(122,(c3_039,1070935910965850130)),(78,(c3_045,1070935701051278355)),(93,(c3_046,1070935769785435155)),(108,(c3_045,1070935838488134675)),(79,(c3_060,1070935691969435700)),(94,(c3_064,1070935773459519540)),(109,(c3_060,1070935828871518260)),(125,(c3_163,1070935910965850640)),(140,(c3_164,1070935975390360080)),(126,(c3_165,1070935910965850640)),(141,(c3_166,1070935975390360080)),(127,(c3_163,1070935910431076880)),(142,(c3_164,1070935974855586320))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_215 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,10),(1,2),(1,6),(1,8),(2,3),(2,9),(3,4),(3,5),(4,5),(6,7),(7,8),(9,10)]
-  let t : Plan := sw 0 1 3 (fun | 6 => sw 4 10 3 (fun | 0 => fin3 0x01876 0x02354 0x129a3 | 5 => fin3 0x01876 0x0213a 0x235a9 | 9 => fin3 0x01876 0x0213a 0x23549 | _ => .finish []) | 8 => sw 4 10 3 (fun | 0 => fin3 0x01678 0x02354 0x129a3 | 5 => fin3 0x01678 0x0213a 0x235a9 | 9 => fin3 0x01678 0x0213a 0x23549 | _ => .finish []) | 10 => sw 4 7 3 (fun | 5 => fin3 0x01a92 0x12376 0x13578 | 6 => fin3 0x01a92 0x12378 0x13546 | 8 => fin3 0x01a92 0x12376 0x13548 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_076,1070932750138356240)),(61,(c3_066,1070929387196646705)),(76,(c3_066,1070930486708274225)),(107,(c3_076,1070932685713846290)),(93,(c3_110,1070931585963984195)),(108,(c3_121,1070932685710492995)),(123,(c3_110,1070933784953685315)),(94,(c3_216,1070931650643505680)),(109,(c3_219,1070932750138356240)),(124,(c3_216,1070933849129890320)),(139,(c3_162,1070934931999568160)),(154,(c3_162,1070935962791719170)),(95,(c3_216,1070931650642522640)),(110,(c3_219,1070932750137373200)),(125,(c3_216,1070933849128907280)),(140,(c3_162,1070934927704666400)),(155,(c3_162,1070935958496817410)),(141,(c3_221,1070934944598209040)),(156,(c3_221,1070935975390359570)),(142,(c3_223,1070934944598209040)),(157,(c3_223,1070935975390359570)),(143,(c3_221,1070934936041828880)),(158,(c3_221,1070935966833979410))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_037 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,8),(1,2),(1,3),(1,4),(2,3),(2,4),(3,4),(4,8),(5,6),(6,7)]
-  let t : Plan := sw 1 5 2 (fun | 3 => fin3 0x01423 0x02567 0x05348 | 4 => fin3 0x01345 0x02567 0x03248 | 6 => fin3 0x01425 0x02348 0x03167 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_006,1070935967085638160)),(92,(c3_006,1070935967085637920)),(93,(c3_006,1070935967085633840)),(79,(c3_019,1070935962508534800)),(94,(c3_035,1070935967085638160)),(109,(c3_019,1070935970561598480)),(126,(c3_038,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_169 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,5),(4,7),(5,6),(5,7),(6,7)]
-  let t : Plan := sw 0 2 3 (fun | 4 => fin3 0x01342 0x12574 0x23567 | 5 => fin3 0x01234 0x02765 0x13574 | 7 => fin3 0x01234 0x02567 0x13574 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_027,1070935975138701840)),(91,(c3_027,1070935975138701825))]
-  ⟨E,close E t (by decide +kernel) 8 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_168 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,5),(4,8),(5,6),(5,8),(6,7)]
-  let t : Plan := sw 0 2 3 (fun | 4 => fin3 0x01342 0x12584 0x23567 | 5 => fin3 0x01234 0x02765 0x13584 | 7 => fin3 0x01234 0x02567 0x13584 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_026,1070935967085638160)),(91,(c3_026,1070935967085638145)),(108,(c3_022,1070935970860319235)),(94,(c3_036,1070935967085499140)),(109,(c3_033,1070935971363754500)),(127,(c3_169,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_170 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,6),(4,8),(5,6),(6,7),(6,8)]
-  let t : Plan := sw 0 2 3 (fun | 4 => fin3 0x01432 0x12563 0x24867 | 5 => fin3 0x01234 0x02765 0x13684 | 7 => fin3 0x01234 0x02567 0x13684 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(122,(c3_038,1070935975390298370)),(79,(c3_022,1070935962791518980)),(109,(c3_022,1070935971347899140))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_183 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(1,2),(1,3),(1,4),(2,3),(2,4),(3,4),(4,5),(5,6),(5,8),(6,7),(7,8)]
-  let t : Plan := sw 0 5 6 (fun | 1 => fin3 0x02143 0x05876 0x13245 | 2 => fin3 0x01243 0x05876 0x13254 | 3 => fin3 0x01342 0x05876 0x12354 | 4 => fin3 0x01234 0x02413 0x05876 | 8 => sw 1 6 2 (fun | 3 => fin3 0x01423 0x02678 0x05436 | 4 => fin3 0x01345 0x02678 0x03246 | 7 => fin3 0x01426 0x02345 0x03178 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_038,1070935971348099600)),(91,(c3_021,1070935966833917985)),(106,(c3_033,1070935971363827745)),(121,(c3_021,1070935975390298145)),(92,(c3_021,1070935966833917970)),(107,(c3_033,1070935971363827730)),(122,(c3_021,1070935975390298130)),(93,(c3_021,1070935966833852435)),(108,(c3_033,1070935971363823635)),(123,(c3_021,1070935975390232595)),(109,(c3_038,1070935971347837460))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_185 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,3),(1,4),(2,3),(2,5),(3,4),(5,6),(5,7),(5,8),(6,7),(7,8)]
-  let t : Plan := sw 1 6 3 (fun | 0 => fin3 0x02143 0x06587 0x23675 | 2 => fin3 0x01432 0x03657 0x25876 | 4 => sw 0 8 2 (fun | 1 => fin3 0x03467 0x12578 0x23658 | 3 => fin3 0x01257 0x23658 0x34678 | 5 => fin3 0x01257 0x03465 0x23678 | _ => .finish []) | 5 => fin3 0x01587 0x02143 0x23675 | 7 => fin3 0x01432 0x03657 0x12587 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_029,1070935965939823185)),(121,(c3_029,1070935974529626705)),(93,(c3_029,1070935965906268755)),(123,(c3_029,1070935974496072275)),(79,(c3_038,1070935962791457300)),(94,(c3_169,1070935966299063345)),(109,(c3_038,1070935971347968260)),(124,(c3_169,1070935974855443505))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_184 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,3),(1,4),(2,3),(2,5),(3,4),(5,6),(5,8),(5,9),(6,7),(7,8)]
-  let t : Plan := sw 1 7 0 (fun | 2 => sw 1 6 7 (fun | 3 => fin3 0x02563 0x07859 0x14327 | 4 => fin3 0x02713 0x07859 0x23465 | 5 => fin3 0x02513 0x07859 0x14327 | _ => .finish []) | 3 => fin3 0x02143 0x07659 0x23785 | 4 => sw 5 1 9 (fun | 3 => fin3 0x02567 0x03219 0x34785 | 6 => fin3 0x02587 0x03219 0x13476 | 8 => fin3 0x02567 0x03219 0x13478 | _ => .finish []) | 6 => fin3 0x02143 0x07859 0x13256 | 8 => fin3 0x02143 0x07659 0x13258 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_040,1070935773560451600)),(105,(c3_041,1070935842499080720)),(120,(c3_040,1070935910965850640)),(91,(c3_056,1070935765192549425)),(106,(c3_054,1070935838488134705)),(121,(c3_056,1070935902094631985)),(107,(c3_042,1070935842499080210)),(93,(c3_056,1070935765192549395)),(108,(c3_054,1070935838488134675)),(123,(c3_056,1070935902094631955)),(79,(c3_037,1070935705093419540)),(94,(c3_168,1070935773560185905)),(109,(c3_170,1070935842498815025)),(124,(c3_168,1070935910965584945)),(139,(c3_183,1070935975390359810)),(142,(c3_185,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_063 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,9),(1,2),(1,3),(1,4),(3,4),(3,8),(4,8),(4,9),(5,6),(6,7)]
-  let t : Plan := sw 6 8 3 (fun | 4 => fin3 0x01365 0x02143 0x07649 | 5 => fin3 0x01367 0x02143 0x05849 | 7 => fin3 0x01365 0x02143 0x07849 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_011,1070935773812109840)),(92,(c3_023,1070935773812109840)),(122,(c3_037,1070935910965850640)),(93,(c3_044,1070935769785435155)),(79,(c3_052,1070935705093681680)),(94,(c3_059,1070935773812109840)),(109,(c3_052,1070935842499080720)),(125,(c3_060,1070935902157812240)),(126,(c3_064,1070935910965850640)),(141,(c3_065,1070935975390360080)),(127,(c3_060,1070935893569974800))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_202 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,4),(1,6),(2,4),(2,6),(3,4),(3,5),(3,7),(4,5),(5,7),(5,8)]
-  let t : Plan := sw 0 5 1 (fun | 2 => fin3 0x03758 0x12435 0x14526 | 4 => fin3 0x02614 0x03758 0x12435 | 7 => fin3 0x02143 0x07358 0x15426 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_026,1070935971358650945)),(107,(c3_026,1070935971358650690)),(93,(c3_022,1070935966833837075)),(95,(c3_036,1070935966831617045)),(111,(c3_203,1070935971363828240)),(126,(c3_169,1070935974868288545))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_237 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,4),(1,7),(3,4),(3,5),(3,6),(4,5),(4,6),(6,7),(6,8),(7,8)]
-  let t : Plan := sw 0 5 1 (fun | 2 => fin3 0x03687 0x12534 0x15467 | 4 => fin3 0x02143 0x04687 0x15367 | 7 => fin3 0x02143 0x15367 0x45786 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(77,(c3_153,1070935962791719200)),(92,(c3_029,1070935967081513010)),(122,(c3_169,1070935974565971570)),(110,(c3_029,1070935971362640645)),(125,(c3_169,1070935973707396965))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_248 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(1,6),(1,8),(3,4),(3,5),(3,6),(4,5),(4,9),(6,7),(6,9),(7,8)]
-  let t : Plan := sw 3 7 0 (fun | 4 => fin3 0x01674 0x02187 0x35496 | 5 => fin3 0x01634 0x02187 0x45769 | 8 => fin3 0x01834 0x02167 0x35496 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_048,1070935842427848240)),(76,(c3_056,1070935700516647425)),(77,(c3_168,1070935705093681440)),(107,(c3_202,1070935841741746710)),(137,(c3_164,1070935962791657730)),(123,(c3_085,1070935910962496835)),(109,(c3_087,1070935842511455540)),(124,(c3_047,1070935894324810500)),(110,(c3_220,1070935842511455060)),(125,(c3_217,1070935910962496340)),(143,(c3_237,1070935947659994435))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_249 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(1,6),(1,8),(3,4),(3,5),(3,7),(4,5),(4,9),(6,7),(7,8),(7,9)]
-  let t : Plan := sw 4 7 0 (fun | 5 => fin3 0x01673 0x02187 0x34975 | 6 => fin3 0x01643 0x02187 0x35497 | 8 => fin3 0x01843 0x02167 0x35497 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_054,1070935701051359745)),(136,(c3_065,1070935962791657985)),(77,(c3_170,1070935705093681440)),(107,(c3_023,1070935841744105730)),(137,(c3_166,1070935962791657730)),(94,(c3_030,1070935773780513540)),(124,(c3_030,1070935910682596100)),(95,(c3_218,1070935773557097300)),(125,(c3_218,1070935910962496340))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_187 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,3),(1,4),(2,5),(2,9),(3,4),(3,5),(5,6),(5,8),(6,7),(7,8)]
-  let t : Plan := sw 4 6 1 (fun | 3 => fin3 0x01652 0x03129 0x35876 | 5 => sw 9 8 2 (fun | 0 => fin3 0x01352 0x03458 0x12876 | 5 => fin3 0x01352 0x03459 0x12876 | 7 => fin3 0x01679 0x02543 0x12853 | _ => .finish []) | 7 => fin3 0x01652 0x03129 0x34785 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_028,1070935765255729680)),(105,(c3_047,1070935842499080720)),(120,(c3_028,1070935902157812240)),(91,(c3_028,1070935765172167425)),(106,(c3_047,1070935821024568065)),(121,(c3_028,1070935902074249985)),(107,(c3_065,1070935821024172290)),(108,(c3_065,1070935842498937875)),(94,(c3_164,1070935773560308755)),(109,(c3_166,1070935842498937875)),(124,(c3_164,1070935910965707795)),(139,(c3_183,1070935975390298370)),(141,(c3_164,1070935958243972610)),(142,(c3_166,1070935958463125250)),(143,(c3_164,1070935958210418690))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_261 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,3),(1,6),(3,4),(3,5),(4,5),(6,7),(6,8),(6,9),(7,8),(8,9)]
-  let t : Plan := sw 0 6 2 (fun | 3 => sw 4 7 6 (fun | 3 => fin3 0x01268 0x13546 0x36987 | 5 => fin3 0x01698 0x12643 0x35786 | 8 => fin3 0x01268 0x13546 0x34896 | _ => .finish []) | 7 => sw 4 9 3 (fun | 5 => fin3 0x01268 0x03987 0x13596 | 6 => fin3 0x01268 0x03987 0x13546 | 8 => fin3 0x01687 0x03548 0x12693 | _ => .finish []) | 9 => sw 4 7 3 (fun | 5 => fin3 0x01268 0x03789 0x13576 | 6 => fin3 0x01268 0x03789 0x13546 | 8 => fin3 0x01689 0x03548 0x12673 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(62,(c3_185,1070935636374270240)),(77,(c3_185,1070935705093681440)),(107,(c3_222,1070935838488277280)),(137,(c3_222,1070935975390359840)),(108,(c3_115,1070935842511455555)),(138,(c3_115,1070935971360474435)),(94,(c3_065,1070935744034379060)),(109,(c3_237,1070935823963554320)),(124,(c3_065,1070935881439839540)),(139,(c3_237,1070935961400410640)),(95,(c3_065,1070935744034378805)),(110,(c3_237,1070935819685364240)),(125,(c3_065,1070935881439839285)),(140,(c3_237,1070935957122220560))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_260 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,10),(1,2),(1,3),(1,6),(3,4),(3,5),(4,5),(6,7),(6,9),(6,10),(7,8),(8,9)]
-  let t : Plan := sw 2 8 0 (fun | 1 => sw 4 7 8 (fun | 3 => fin3 0x01673 0x0896a 0x13548 | 5 => fin3 0x01843 0x0896a 0x13576 | 6 => fin3 0x01643 0x0896a 0x13548 | _ => .finish []) | 7 => sw 4 7 6 (fun | 2 => fin3 0x01243 0x0896a 0x13546 | 3 => fin3 0x01273 0x0896a 0x13546 | 5 => fin3 0x01643 0x0896a 0x12753 | _ => .finish []) | 9 => sw 4 9 6 (fun | 2 => fin3 0x01243 0x0876a 0x13546 | 3 => fin3 0x01293 0x0876a 0x13546 | 5 => fin3 0x01643 0x0876a 0x12953 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_088,1070932746111824400)),(120,(c3_089,1070933849129890320)),(135,(c3_088,1070934944598209040)),(121,(c3_090,1070933849129890305)),(62,(c3_184,1070929451621364000)),(77,(c3_184,1070930551132926240)),(107,(c3_221,1070932746111824160)),(122,(c3_223,1070933849129890080)),(137,(c3_221,1070934944598208800)),(108,(c3_116,1070932612226225475)),(123,(c3_113,1070933784953685315)),(138,(c3_116,1070934802659546435)),(94,(c3_063,1070931620865774900)),(109,(c3_248,1070932746108409155)),(124,(c3_249,1070933849126475075)),(139,(c3_248,1070934944594793795)),(154,(c3_187,1070935498935320880)),(95,(c3_063,1070931620865774645)),(110,(c3_248,1070932746108408915)),(125,(c3_249,1070933849126474835)),(140,(c3_248,1070934944594793555)),(155,(c3_187,1070935498935259440)),(158,(c3_261,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_018 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,8),(1,2),(1,3),(1,4),(2,3),(2,5),(2,6),(2,7),(3,4),(7,8)]
-  let t : Plan := fin3 0x01325 0x02143 0x06278
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(79,(c3_019,1070935962791719440)),(94,(c3_019,1070935967085638160)),(109,(c3_006,1070935971363828000)),(124,(c3_006,1070935975390359810))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_017 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,6),(0,9),(1,2),(1,3),(1,4),(2,5),(2,6),(3,4),(3,7),(7,8),(8,9)]
-  let t : Plan := sw 0 4 2 (fun | 5 => fin3 0x01426 0x03789 0x12543 | 6 => fin3 0x01425 0x03789 0x12643 | 9 => fin3 0x01425 0x03126 0x34987 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_014,1070935910965850640)),(107,(c3_018,1070935842514809360)),(122,(c3_011,1070935901621916930)),(79,(c3_020,1070935705093681680)),(94,(c3_020,1070935773812109840)),(124,(c3_023,1070935910965850640)),(139,(c3_025,1070935975390360080)),(110,(c3_028,1070935842514809360)),(125,(c3_030,1070935910965850640)),(111,(c3_028,1070935842499080720)),(126,(c3_030,1070935910950122000))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_031 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,9),(1,2),(1,3),(1,4),(2,3),(2,8),(3,4),(5,6),(6,7),(8,9)]
-  let t : Plan := sw 1 5 2 (fun | 3 => fin3 0x01432 0x03567 0x05289 | 4 => fin3 0x01345 0x02567 0x03289 | 6 => fin3 0x01432 0x03167 0x05289 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_005,1070935773812109840)),(92,(c3_018,1070935773812109840)),(93,(c3_005,1070935773812101680)),(79,(c3_032,1070935705093681680)),(94,(c3_034,1070935773812109840)),(109,(c3_032,1070935842499080720)),(124,(c3_037,1070935910965850640)),(139,(c3_039,1070935975390360080)),(125,(c3_040,1070935910965850640)),(126,(c3_041,1070935910965850640)),(141,(c3_042,1070935975390360080)),(127,(c3_040,1070935910431076880))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_043 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,9),(1,2),(1,3),(1,4),(2,8),(2,9),(3,4),(3,8),(5,6),(6,7)]
-  let t : Plan := sw 4 5 0 (fun | 1 => fin3 0x01567 0x02134 0x03829 | 3 => fin3 0x01382 0x03567 0x04129 | 6 => fin3 0x01382 0x03467 0x04129 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_010,1070935773812109840)),(92,(c3_011,1070935768478979330)),(93,(c3_044,1070935773812109840)),(79,(c3_045,1070935705093681680)),(94,(c3_046,1070935773812109840)),(109,(c3_045,1070935842499080720)),(139,(c3_039,1070935975390298640)),(125,(c3_028,1070935902157812240)),(126,(c3_047,1070935910965850640)),(141,(c3_048,1070935975390360080)),(127,(c3_028,1070935893569974800))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_067 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,9),(1,2),(1,3),(1,4),(3,4),(3,5),(5,6),(5,8),(6,7),(8,9)]
-  let t : Plan := sw 0 1 4 (fun | 5 => fin3 0x01567 0x02134 0x03589 | 7 => fin3 0x01765 0x02134 0x03589 | 9 => fin3 0x01985 0x02134 0x03567 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_005,1070935773808964880)),(121,(c3_005,1070935902154667280)),(92,(c3_028,1070935773812109840)),(122,(c3_028,1070935902157812240)),(94,(c3_060,1070935773812109840)),(109,(c3_056,1070935842499080720)),(124,(c3_060,1070935902157812240)),(139,(c3_056,1070935970813325840)),(141,(c3_068,1070935975390360080)),(127,(c3_068,1070935898634596880))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_069 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,9),(1,2),(1,3),(1,4),(3,4),(3,8),(5,6),(5,8),(5,9),(6,7)]
-  let t : Plan := fin3 0x01385 0x02143 0x07659
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_010,1070935773808964880)),(92,(c3_030,1070935773812109840)),(122,(c3_040,1070935910965850640)),(93,(c3_050,1070935773812109840)),(79,(c3_052,1070935705093681680)),(94,(c3_062,1070935773812109840)),(109,(c3_057,1070935842499080720)),(139,(c3_056,1070935970813264400)),(127,(c3_068,1070935898603139600))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_070 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,9),(1,2),(1,3),(1,4),(3,4),(3,6),(5,6),(6,7),(6,8),(8,9)]
-  let t : Plan := fin3 0x01365 0x02143 0x07689
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_016,1070935910177452560)),(92,(c3_018,1070935773812109840)),(122,(c3_047,1070935910965850640)),(79,(c3_053,1070935705093681680)),(109,(c3_053,1070935842499080720)),(124,(c3_064,1070935910965850640)),(139,(c3_054,1070935971348038160))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_071 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,9),(1,2),(1,3),(1,4),(3,4),(3,8),(5,6),(6,7),(6,8),(6,9)]
-  let t : Plan := sw 0 1 4 (fun | 5 => fin3 0x01567 0x02134 0x03869 | 7 => fin3 0x01765 0x02134 0x03869 | 9 => fin3 0x01965 0x02134 0x03867 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_004,1070935773812109840)),(92,(c3_011,1070935768478979330)),(122,(c3_041,1070935910965850640)),(79,(c3_054,1070935705093681680)),(94,(c3_059,1070935773812109840)),(109,(c3_054,1070935842499080720)),(139,(c3_054,1070935971348099600))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_002 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,5),(0,7),(0,10),(1,2),(1,3),(1,4),(3,4),(3,8),(5,6),(6,7),(8,9),(9,10)]
-  let t : Plan := sw 4 6 1 (fun | 3 => fin3 0x01365 0x02167 0x0389a | 5 => fin3 0x01345 0x02167 0x0389a | 7 => fin3 0x01347 0x02165 0x0389a | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_003,1070931650643505680)),(136,(c3_013,1070934944598209040)),(92,(c3_017,1070931650643505680)),(122,(c3_031,1070933849381548560)),(137,(c3_043,1070934944598209040)),(93,(c3_049,1070931650643505680)),(79,(c3_051,1070930551132926480)),(94,(c3_058,1070931650643505680)),(109,(c3_051,1070932750122627600)),(139,(c3_063,1070934944598209040)),(154,(c3_066,1070935975390360080)),(125,(c3_067,1070933849381548560)),(140,(c3_069,1070934944598209040)),(126,(c3_070,1070933849381548560)),(141,(c3_071,1070934944598209040)),(156,(c3_072,1070935975390360080)),(127,(c3_067,1070933848846774800)),(142,(c3_069,1070934944063435280))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_357 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(3,4),(3,5),(3,6),(3,8),(3,9),(5,7),(5,8),(6,7)]
-  let t : Plan := fin3 0x01435 0x02139 0x36758
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_050,1070935765255729680)),(106,(c3_044,1070935812717686865)),(92,(c3_062,1070935769281995795)),(107,(c3_339,1070935842514809360)),(122,(c3_060,1070935898131014675)),(109,(c3_087,1070935838468085315)),(142,(c3_312,1070935967085495315))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_207 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,4),(1,6),(2,4),(2,6),(3,4),(3,5),(3,7),(4,5),(6,8),(7,8)]
-  let t : Plan := sw 0 5 1 (fun | 2 => fin3 0x03786 0x12435 0x14526 | 4 => fin3 0x02614 0x03786 0x12435 | 6 => fin3 0x02143 0x15426 0x35687 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_029,1070935971360751665)),(107,(c3_029,1070935971359703090)),(124,(c3_038,1070935975339778580)),(95,(c3_021,1070935967083413525)),(125,(c3_169,1070935974868288545))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_200 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,4),(1,6),(2,4),(2,6),(3,4),(3,5),(3,7),(4,5),(7,8),(8,9)]
-  let t : Plan := sw 0 5 1 (fun | 2 => fin3 0x03789 0x12435 0x14526 | 4 => fin3 0x02614 0x03789 0x12435 | 9 => fin3 0x02143 0x15426 0x35987 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_028,1070935838483100225)),(121,(c3_087,1070935910865126945)),(107,(c3_028,1070935838483099970)),(122,(c3_087,1070935910865126930)),(93,(c3_020,1070935765255586835)),(124,(c3_094,1070935902813033780)),(139,(c3_040,1070935962788700180)),(95,(c3_201,1070935773812109840)),(125,(c3_202,1070935910965850640)),(140,(c3_204,1070935975390360080)),(111,(c3_205,1070935842514809360)),(126,(c3_206,1070935910965850640)),(141,(c3_207,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_358 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(3,4),(3,5),(3,6),(4,8),(4,9),(5,7),(5,8),(6,7)]
-  let t : Plan := sw 0 7 1 (fun | 2 => fin3 0x05349 0x12763 0x14857 | 6 => fin3 0x02135 0x06349 0x14857 | 9 => fin3 0x02135 0x14367 0x48579 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_287,1070935772752910160)),(106,(c3_138,1070935838487085845)),(92,(c3_351,1070935773812109840)),(107,(c3_341,1070935842514809360)),(122,(c3_163,1070935910963746080)),(109,(c3_087,1070935838468085300)),(126,(c3_177,1070935881333298275)),(141,(c3_217,1070935975370167140)),(142,(c3_353,1070935975107101460))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_173 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,5),(5,6),(5,7),(6,7),(7,8)]
-  let t : Plan := sw 0 7 1 (fun | 3 => fin3 0x02578 0x12734 0x13567 | 5 => fin3 0x02143 0x05278 0x13567 | 6 => fin3 0x02143 0x06578 0x13527 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_029,1070935967085638160)),(91,(c3_026,1070935967030256465)),(94,(c3_159,1070935967085638160)),(109,(c3_024,1070935971361461540)),(124,(c3_169,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_171 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,5),(5,6),(5,8),(6,7),(8,9)]
-  let t : Plan := sw 0 7 1 (fun | 3 => fin3 0x02589 0x12734 0x13567 | 6 => fin3 0x02143 0x06589 0x13527 | 9 => fin3 0x02143 0x13527 0x56798 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_028,1070935773812109840)),(91,(c3_137,1070935773812109840)),(121,(c3_146,1070935910178435600)),(108,(c3_055,1070935838488134675)),(94,(c3_158,1070935773812109840)),(109,(c3_155,1070935838488200210)),(124,(c3_163,1070935910965850640)),(139,(c3_168,1070935975390360080)),(141,(c3_172,1070935975390360080)),(127,(c3_173,1070935910965850640)),(142,(c3_166,1070935958463125250))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_360 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,7),(1,2),(1,3),(1,4),(3,4),(3,5),(3,6),(5,6),(5,7),(6,7),(6,8),(7,8)]
-  let t : Plan := sw 0 7 1 (fun | 2 => fin3 0x05687 0x12753 0x14367 | 6 => fin3 0x02136 0x05687 0x14357 | 8 => fin3 0x02135 0x07568 0x14367 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_061,1070935974535852545)),(92,(c3_029,1070935967085637650)),(122,(c3_153,1070935974530385525)),(109,(c3_029,1070935971361592580)),(124,(c3_153,1070935973959259235))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_359 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(3,4),(3,5),(3,6),(5,6),(5,7),(6,7),(6,8),(8,9)]
-  let t : Plan := sw 0 7 1 (fun | 2 => fin3 0x05689 0x12753 0x14367 | 6 => fin3 0x02136 0x05689 0x14357 | 9 => fin3 0x02135 0x14367 0x56897 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_055,1070935842442535985)),(121,(c3_065,1070935902809056305)),(92,(c3_028,1070935769780327730)),(107,(c3_342,1070935842514809360)),(122,(c3_237,1070935888337438565)),(138,(c3_068,1070935971363685395)),(109,(c3_207,1070935838484923445)),(124,(c3_177,1070935881333298275)),(139,(c3_173,1070935975138558740)),(142,(c3_360,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_361 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(3,4),(3,5),(3,6),(5,7),(5,8),(6,7),(6,8),(6,9)]
-  let t : Plan := sw 0 7 1 (fun | 2 => fin3 0x05869 0x12753 0x14367 | 6 => fin3 0x02136 0x05869 0x14357 | 9 => fin3 0x02135 0x14367 0x57968 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_138,1070935838455628565)),(121,(c3_138,1070935902880138005)),(92,(c3_047,1070935773780652050)),(107,(c3_217,1070935842513687120)),(122,(c3_217,1070935910964728400)),(109,(c3_206,1070935838484923445)),(124,(c3_206,1070935902909432885)),(139,(c3_166,1070935949874042435))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_362 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,6),(1,2),(1,3),(1,4),(3,4),(3,5),(3,6),(5,7),(5,8),(6,7),(6,9),(8,9)]
-  let t : Plan := fin3 0x01435 0x02136 0x57698
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_137,1070935838422216725)),(121,(c3_285,1070935910965850625)),(136,(c3_285,1070935975374631425)),(107,(c3_205,1070935838487032325)),(122,(c3_217,1070935910964727890)),(137,(c3_217,1070935975372460130)),(109,(c3_205,1070935838484923445)),(124,(c3_217,1070935910962434900)),(139,(c3_217,1070935975370167140))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_363 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(3,4),(3,5),(3,6),(5,7),(5,8),(6,7),(7,8),(7,9)]
-  let t : Plan := sw 0 7 1 (fun | 2 => fin3 0x05879 0x12753 0x14367 | 6 => fin3 0x02136 0x05879 0x14357 | 8 => fin3 0x02135 0x08579 0x14367 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_068,1070935769785578000)),(106,(c3_135,1070935837730156565)),(121,(c3_278,1070935881440047185)),(92,(c3_172,1070935769785577490)),(107,(c3_087,1070935837665073410)),(122,(c3_218,1070935910964728400)),(138,(c3_068,1070935975138558995)),(109,(c3_087,1070935838468085300)),(124,(c3_218,1070935898127864915)),(139,(c3_172,1070935975138558740))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_364 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,7),(1,2),(1,3),(1,4),(3,4),(3,5),(3,6),(5,7),(5,8),(6,7),(7,9),(8,9)]
-  let t : Plan := sw 0 7 1 (fun | 2 => fin3 0x05897 0x12753 0x14367 | 6 => fin3 0x02136 0x05897 0x14357 | 9 => fin3 0x02135 0x07589 0x14367 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_287,1070935910965707825)),(136,(c3_062,1070935957973594625)),(92,(c3_164,1070935752622413600)),(122,(c3_218,1070935910964727890)),(137,(c3_220,1070935975104024690)),(138,(c3_312,1070935967085495315)),(109,(c3_028,1070935842514666260)),(124,(c3_344,1070935898131137555)),(139,(c3_353,1070935975107101460)),(126,(c3_360,1070935910965850640))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_356 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,10),(1,2),(1,3),(1,4),(3,4),(3,5),(3,6),(5,7),(5,8),(6,7),(8,9),(9,10)]
-  let t : Plan := sw 0 7 1 (fun | 2 => fin3 0x0589a 0x12753 0x14367 | 6 => fin3 0x02136 0x0589a 0x14357 | 10 => fin3 0x02135 0x14367 0x57a98 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_310,1070931650643505680)),(106,(c3_136,1070932613235082005)),(121,(c3_286,1070933784956896305)),(136,(c3_333,1070934944598209040)),(92,(c3_350,1070931650643505680)),(107,(c3_338,1070932750138356240)),(122,(c3_216,1070933849380426320)),(137,(c3_248,1070934798557643825)),(138,(c3_357,1070934944598209040)),(153,(c3_067,1070935975138558995)),(109,(c3_200,1070932613232919605)),(124,(c3_343,1070933784956896020)),(139,(c3_358,1070934944598209040)),(154,(c3_171,1070935975138558740)),(126,(c3_359,1070933849381548560)),(141,(c3_361,1070934944598209040)),(156,(c3_362,1070935975390360080)),(142,(c3_363,1070934944598209040)),(157,(c3_364,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_366 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(3,4),(3,6),(3,7),(3,8),(3,9),(5,6),(5,7),(5,8)]
-  let t : Plan := sw 2 5 1 (fun | 6 => fin3 0x01362 0x05739 0x14385 | 7 => fin3 0x01365 0x02739 0x14385 | 8 => fin3 0x01365 0x02839 0x14375 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(92,(c3_064,1070935773780386835)),(107,(c3_064,1070935842498814995)),(122,(c3_064,1070935910949856275)),(79,(c3_011,1070935703500625475))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_367 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(3,4),(3,6),(3,7),(4,8),(4,9),(5,6),(5,7),(5,8)]
-  let t : Plan := fin3 0x01365 0x02149 0x34857
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(92,(c3_337,1070935773812109840)),(107,(c3_337,1070935842514809360)),(122,(c3_165,1070935910916560160)),(141,(c3_344,1070935970592982035)),(142,(c3_344,1070935966299063315))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_178 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,3),(1,4),(2,5),(2,7),(3,4),(3,6),(5,6),(6,7),(6,8),(8,9)]
-  let t : Plan := sw 0 2 3 (fun | 5 => fin3 0x01432 0x05689 0x12763 | 7 => fin3 0x01432 0x07689 0x12563 | 9 => fin3 0x01432 0x12563 0x27689 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_140,1070935901018011920)),(122,(c3_065,1070935889490942210)),(79,(c3_152,1070935705093681680)),(109,(c3_152,1070935842499080720)),(124,(c3_165,1070935910965850640)),(139,(c3_170,1070935975390360080)),(140,(c3_177,1070935975390360080)),(142,(c3_177,1070935974855586320))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_368 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(3,4),(3,6),(3,7),(5,6),(5,7),(5,8),(6,8),(6,9)]
-  let t : Plan := sw 2 5 1 (fun | 6 => fin3 0x01362 0x05869 0x14375 | 7 => fin3 0x01372 0x05869 0x14365 | 8 => fin3 0x01365 0x02869 0x14375 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_279,1070935881455775825)),(92,(c3_030,1070935769282261010)),(107,(c3_177,1070935838488277010)),(122,(c3_220,1070935910964728400)),(79,(c3_030,1070935701067006740)),(124,(c3_220,1070935902892594275)),(139,(c3_177,1070935975374488340)),(142,(c3_360,1070935974855586320))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_365 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,10),(1,2),(1,3),(1,4),(3,4),(3,6),(3,7),(5,6),(5,7),(5,8),(8,9),(9,10)]
-  let t : Plan := sw 2 5 1 (fun | 6 => fin3 0x01362 0x0589a 0x14375 | 7 => fin3 0x01372 0x0589a 0x14365 | 8 => fin3 0x01365 0x0289a 0x14375 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_297,1070933784956896305)),(136,(c3_334,1070934944598209040)),(92,(c3_336,1070931650643505680)),(107,(c3_336,1070932750138356240)),(122,(c3_219,1070933849380426320)),(137,(c3_249,1070934802332517425)),(123,(c3_311,1070933784956896275)),(138,(c3_366,1070934944598209040)),(153,(c3_070,1070935975374488595)),(79,(c3_017,1070930414230700820)),(124,(c3_352,1070933784956896020)),(139,(c3_367,1070934944598209040)),(154,(c3_178,1070935975374488340)),(141,(c3_368,1070934944598209040)),(156,(c3_364,1070935910446805520)),(142,(c3_368,1070934944346550800)),(157,(c3_364,1070935910431076880))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_369 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,10),(1,2),(1,3),(1,4),(3,4),(3,5),(3,9),(5,6),(5,8),(6,7),(7,8),(9,10)]
-  let t : Plan := sw 1 7 6 (fun | 0 => sw 8 3 7 (fun | 1 => fin3 0x02165 0x0739a 0x14358 | 4 => fin3 0x02135 0x0739a 0x14856 | 9 => fin3 0x02137 0x0589a 0x14356 | _ => .finish []) | 2 => fin3 0x0139a 0x02785 0x14356 | 3 => sw 8 0 7 (fun | 1 => fin3 0x02165 0x0739a 0x14358 | 2 => fin3 0x01285 0x0739a 0x14356 | 10 => fin3 0x01437 0x02165 0x358a9 | _ => .finish []) | 4 => fin3 0x0139a 0x02165 0x34785 | 8 => fin3 0x0139a 0x02165 0x14358 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_311,1070932750138356240)),(91,(c3_326,1070931650643505680)),(106,(c3_330,1070932750138356240)),(121,(c3_326,1070933849129890320)),(92,(c3_343,1070931650643505680)),(107,(c3_352,1070932750138356240)),(122,(c3_343,1070933849129890320)),(137,(c3_187,1070934532281729825)),(108,(c3_311,1070932685713703955)),(94,(c3_343,1070931586218853395)),(109,(c3_352,1070932685713703955)),(124,(c3_343,1070933784705238035)),(154,(c3_187,1070935494354350145)),(141,(c3_364,1070934738238309395)),(156,(c3_364,1070935837733302800)),(142,(c3_361,1070934944346550800)),(157,(c3_361,1070935975138558995)),(143,(c3_364,1070934730185245715)),(158,(c3_364,1070935829680239120))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_371 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,9),(1,2),(1,3),(1,4),(3,4),(3,7),(3,9),(5,6),(5,7),(5,8),(6,7),(7,8)]
-  let t : Plan := sw 2 5 1 (fun | 6 => fin3 0x01439 0x02675 0x13785 | 7 => fin3 0x01439 0x02765 0x13785 | 8 => fin3 0x01439 0x02875 0x13765 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_085,1070935772674609665)),(121,(c3_085,1070935910111465985)),(92,(c3_177,1070935752534683730)),(107,(c3_048,1070935842499080210)),(122,(c3_177,1070935889973506130)),(79,(c3_048,1070935705093538580)),(94,(c3_177,1070935743894410100)),(124,(c3_177,1070935881333232500)),(141,(c3_360,1070935974871314960)),(143,(c3_360,1070935966283477520))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_370 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,10),(1,2),(1,3),(1,4),(3,4),(3,9),(3,10),(5,6),(5,8),(5,9),(6,7),(7,8)]
-  let t : Plan := sw 4 7 1 (fun | 3 => fin3 0x01765 0x0213a 0x37859 | 6 => fin3 0x01785 0x0213a 0x34659 | 8 => fin3 0x01765 0x0213a 0x34859 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_313,1070932750138356240)),(91,(c3_327,1070931650643505680)),(106,(c3_331,1070932750138356240)),(121,(c3_327,1070933849129890320)),(92,(c3_345,1070931650643505680)),(107,(c3_354,1070932750138356240)),(122,(c3_345,1070933849129890320)),(137,(c3_162,1070934927704528160)),(93,(c3_357,1070931650643505680)),(108,(c3_366,1070932750138356240)),(123,(c3_357,1070933849129890320)),(79,(c3_043,1070930486708273940)),(94,(c3_358,1070931650643444240)),(109,(c3_367,1070932750138294800)),(124,(c3_358,1070933849129828880)),(156,(c3_364,1070935901890425360)),(142,(c3_371,1070934944598209040)),(157,(c3_361,1070935975107101715)),(158,(c3_364,1070935764453569040))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_189 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,3),(1,4),(3,4),(3,5),(5,6),(5,8),(5,9),(6,7),(6,9),(7,8)]
-  let t : Plan := fin3 0x01356 0x02143 0x58769
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(120,(c3_068,1070935910965850640)),(106,(c3_087,1070935820993913345)),(121,(c3_087,1070935880804750385)),(136,(c3_146,1070935948835239440)),(77,(c3_040,1070935705093681170)),(107,(c3_177,1070935842499080720)),(122,(c3_172,1070935910965850640)),(137,(c3_164,1070935958243972610)),(108,(c3_068,1070935842498937875)),(94,(c3_040,1070935773560312580)),(109,(c3_172,1070935842498937875)),(124,(c3_177,1070935910965707795)),(139,(c3_164,1070935949906548020))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_190 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,3),(1,4),(3,4),(3,5),(5,6),(5,7),(5,8),(6,7),(7,8),(7,9)]
-  let t : Plan := sw 0 7 1 (fun | 2 => sw 4 5 7 (fun | 1 => fin3 0x03179 0x12765 0x34785 | 6 => fin3 0x03179 0x12764 0x34785 | 8 => fin3 0x03179 0x12784 0x34765 | _ => .finish []) | 3 => sw 7 4 5 (fun | 6 => fin3 0x02179 0x13564 0x34587 | 8 => fin3 0x02179 0x13584 0x34567 | 9 => fin3 0x02149 0x13567 0x34587 | _ => .finish []) | 5 => fin3 0x02143 0x05679 0x13587 | 6 => fin3 0x02143 0x06579 0x13587 | 8 => fin3 0x02143 0x08579 0x13567 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_068,1070935769785578000)),(120,(c3_068,1070935898634596880)),(91,(c3_030,1070935743960478545)),(106,(c3_135,1070935821087297555)),(121,(c3_030,1070935881399300945)),(77,(c3_042,1070935705093681170)),(92,(c3_173,1070935773560451600)),(107,(c3_065,1070935821024172290)),(122,(c3_173,1070935910965850640)),(94,(c3_175,1070935773025534995)),(109,(c3_023,1070935840938530100)),(124,(c3_175,1070935910430934035)),(139,(c3_185,1070935974855447555))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_191 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,3),(1,4),(3,4),(3,5),(5,6),(5,8),(5,9),(6,7),(7,8),(7,9)]
-  let t : Plan := sw 0 7 1 (fun | 2 => sw 4 5 1 (fun | 6 => fin3 0x03467 0x12785 0x13597 | 8 => fin3 0x03487 0x12765 0x13597 | 9 => fin3 0x03497 0x12765 0x13587 | _ => .finish []) | 3 => sw 6 4 7 (fun | 1 => fin3 0x02137 0x16587 0x34795 | 3 => fin3 0x02147 0x13587 0x36597 | 5 => fin3 0x02137 0x14587 0x34795 | _ => .finish []) | 6 => fin3 0x02143 0x06587 0x13597 | 8 => fin3 0x02143 0x07658 0x13597 | 9 => fin3 0x02143 0x07659 0x13587 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_140,1070935773560451600)),(121,(c3_140,1070935910965850640)),(136,(c3_140,1070935975390360080)),(77,(c3_041,1070935705093681170)),(92,(c3_166,1070935752575227650)),(122,(c3_166,1070935890012083970)),(137,(c3_166,1070935958463125250)),(94,(c3_166,1070935744018650420)),(109,(c3_041,1070935842498941700)),(124,(c3_166,1070935881455506740)),(139,(c3_166,1070935949906548020))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_188 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,10),(1,2),(1,3),(1,4),(3,4),(3,5),(5,6),(5,8),(5,9),(6,7),(7,8),(9,10)]
-  let t : Plan := sw 0 7 6 (fun | 1 => fin3 0x02143 0x0659a 0x13587 | 2 => sw 3 8 0 (fun | 1 => fin3 0x01278 0x0659a 0x14358 | 4 => fin3 0x01278 0x0659a 0x13584 | 7 => fin3 0x01356 0x0859a 0x12734 | _ => .finish []) | 3 => sw 8 2 5 (fun | 0 => fin3 0x01378 0x0659a 0x12534 | 1 => fin3 0x01352 0x0659a 0x14378 | 7 => fin3 0x01352 0x0659a 0x12734 | _ => .finish []) | 8 => fin3 0x01356 0x02143 0x0859a | 10 => fin3 0x01356 0x02143 0x587a9 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_067,1070931650391847440)),(105,(c3_070,1070932750122627600)),(120,(c3_067,1070933849381548560)),(91,(c3_139,1070931650391847440)),(106,(c3_142,1070932750122627600)),(121,(c3_139,1070933849381548560)),(136,(c3_145,1070934541157401875)),(77,(c3_031,1070930486708416530)),(92,(c3_171,1070931650391847440)),(107,(c3_178,1070932750122627600)),(122,(c3_171,1070933849381548560)),(137,(c3_187,1070934944598209040)),(108,(c3_072,1070932685697975315)),(94,(c3_176,1070931585967195155)),(109,(c3_180,1070932685697975315)),(124,(c3_176,1070933784956896275)),(139,(c3_162,1070934919114396980)),(154,(c3_184,1070935975390221060)),(156,(c3_189,1070935975390360080)),(142,(c3_190,1070934944598209040)),(157,(c3_191,1070935975390360080)),(158,(c3_189,1070935966833979920))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_373 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,8),(1,2),(1,3),(1,4),(3,4),(5,6),(5,8),(5,9),(6,7),(6,8),(6,9),(7,8)]
-  let t : Plan := sw 3 6 1 (fun | 4 => fin3 0x01465 0x02168 0x58769 | 5 => fin3 0x01435 0x02168 0x58769 | 7 => sw 9 4 6 (fun | 1 => fin3 0x01658 0x02195 0x34687 | 3 => fin3 0x01465 0x02168 0x37859 | 5 => fin3 0x01458 0x02165 0x34687 | _ => .finish []) | 8 => fin3 0x01438 0x02165 0x58769 | 9 => sw 7 4 6 (fun | 1 => fin3 0x01685 0x02178 0x34659 | 3 => fin3 0x01465 0x02168 0x37859 | 8 => fin3 0x01465 0x02168 0x34859 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_273,1070935765507387905)),(106,(c3_107,1070935840803808305)),(136,(c3_107,1070935969655776305)),(92,(c3_077,1070935765506265170)),(107,(c3_222,1070935825602253440)),(137,(c3_222,1070935975389237840)),(78,(c3_068,1070935696757359635)),(93,(c3_312,1070935765507245075)),(108,(c3_360,1070935841712648720)),(123,(c3_068,1070935910965707795)),(138,(c3_360,1070935971363828240)),(79,(c3_068,1070935696757359380)),(94,(c3_312,1070935765507244820)),(109,(c3_360,1070935841712587280)),(124,(c3_068,1070935910965707540)),(139,(c3_360,1070935971363766800))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_372 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,10),(1,2),(1,3),(1,4),(3,4),(5,6),(5,8),(5,9),(6,7),(6,9),(6,10),(7,8)]
-  let t : Plan := sw 3 10 0 (fun | 1 => fin3 0x01a65 0x02143 0x58769 | 4 => sw 1 10 0 (fun | 2 => fin3 0x02a65 0x0314a 0x58769 | 3 => fin3 0x0214a 0x03a65 0x58769 | 6 => fin3 0x0214a 0x03165 0x58769 | _ => .finish []) | 6 => fin3 0x01365 0x02143 0x58769 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_314,1070932750138356240)),(91,(c3_272,1070931440637851985)),(106,(c3_122,1070932204581119025)),(121,(c3_292,1070933643021791745)),(136,(c3_277,1070934403466932305)),(92,(c3_088,1070931573299419650)),(107,(c3_355,1070932750138356240)),(122,(c3_348,1070933849129890320)),(137,(c3_221,1070934944597086800)),(78,(c3_069,1070930486708274195)),(93,(c3_357,1070931650643505680)),(108,(c3_368,1070932750138356240)),(123,(c3_363,1070933849129890320)),(138,(c3_364,1070934738238309395)),(153,(c3_189,1070935971348099600)),(79,(c3_069,1070930486708273940)),(94,(c3_357,1070931650643444240)),(109,(c3_368,1070932750138294800)),(124,(c3_363,1070933849129828880)),(139,(c3_364,1070934738238309140)),(154,(c3_189,1070935971348038160)),(158,(c3_373,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_374 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,6),(1,2),(1,3),(1,4),(3,4),(5,6),(5,8),(5,9),(6,7),(6,10),(7,8),(9,10)]
-  let t : Plan := sw 3 7 1 (fun | 4 => sw 0 5 1 (fun | 2 => fin3 0x059a6 0x12567 0x14785 | 8 => fin3 0x02178 0x059a6 0x14765 | 9 => fin3 0x02176 0x056a9 0x14785 | _ => .finish []) | 6 => sw 5 8 7 (fun | 0 => sw 2 10 6 (fun | 0 => fin3 0x01436 0x0859a 0x12657 | 1 => fin3 0x01436 0x02658 0x1759a | 9 => fin3 0x01436 0x02658 0x12957 | _ => .finish []) | 6 => fin3 0x01436 0x02175 0x586a9 | 9 => fin3 0x01436 0x02175 0x56a98 | _ => .finish []) | 8 => sw 10 4 6 (fun | 1 => fin3 0x01a95 0x02176 0x34658 | 3 => fin3 0x01465 0x02176 0x3859a | 9 => fin3 0x01465 0x02176 0x34958 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_300,1070932617247076865)),(121,(c3_300,1070933644028424705)),(136,(c3_300,1070934944598209025)),(151,(c3_300,1070935971348099585)),(107,(c3_221,1070932617244905570)),(122,(c3_221,1070933644027301970)),(137,(c3_221,1070934944597086290)),(152,(c3_221,1070935971345928290)),(78,(c3_067,1070930486708274195)),(93,(c3_067,1070931650391704595)),(108,(c3_364,1070932684943143440)),(123,(c3_364,1070933849129890320)),(138,(c3_364,1070934738238452240)),(153,(c3_364,1070935901890425360)),(79,(c3_067,1070930486708273940)),(94,(c3_067,1070931650391704340)),(109,(c3_364,1070932684943082000)),(124,(c3_364,1070933849129828880)),(139,(c3_364,1070934738238390800)),(154,(c3_364,1070935901890363920)),(142,(c3_373,1070934799391404560)),(158,(c3_373,1070935966833979920))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_375 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,10),(1,2),(1,3),(1,4),(3,4),(5,6),(5,7),(5,8),(6,7),(7,8),(7,9),(9,10)]
-  let t : Plan := sw 3 9 1 (fun | 4 => sw 2 5 1 (fun | 6 => fin3 0x0149a 0x02675 0x15879 | 7 => fin3 0x0149a 0x02765 0x15879 | 8 => fin3 0x0149a 0x02875 0x15679 | _ => .finish []) | 7 => sw 7 4 5 (fun | 1 => fin3 0x01765 0x0219a 0x34587 | 6 => fin3 0x01465 0x0219a 0x34587 | 8 => fin3 0x01485 0x0219a 0x34567 | _ => .finish []) | 10 => sw 5 2 7 (fun | 1 => fin3 0x0143a 0x02765 0x15879 | 6 => fin3 0x0143a 0x02785 0x12679 | 8 => fin3 0x0143a 0x02765 0x12879 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_114,1070931648918680625)),(106,(c3_272,1070932685713846785)),(121,(c3_114,1070933847939839025)),(136,(c3_124,1070934813804164145)),(92,(c3_346,1070931650643505680)),(107,(c3_076,1070932685712724050)),(122,(c3_346,1070933849129890320)),(137,(c3_261,1070934794021575200)),(78,(c3_072,1070930486708274195)),(93,(c3_359,1070931650643505680)),(108,(c3_311,1070932685713703955)),(123,(c3_359,1070933849129890320)),(138,(c3_371,1070934944598209040)),(153,(c3_190,1070935975390217235)),(79,(c3_072,1070930486708273940)),(94,(c3_359,1070931650643444240)),(109,(c3_311,1070932685713703700)),(124,(c3_359,1070933849129828880)),(139,(c3_371,1070934944598147600)),(154,(c3_190,1070935975390216980)),(156,(c3_373,1070935898634596880)),(158,(c3_373,1070935769785578000))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_376 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,10),(1,2),(1,3),(1,4),(3,4),(5,6),(5,8),(5,9),(6,7),(7,8),(7,9),(7,10)]
-  let t : Plan := sw 3 6 1 (fun | 4 => sw 0 8 1 (fun | 2 => fin3 0x0597a 0x12856 0x14678 | 7 => fin3 0x02167 0x0597a 0x14658 | 10 => fin3 0x02165 0x14678 0x58a79 | _ => .finish []) | 5 => sw 5 2 8 (fun | 1 => fin3 0x01435 0x0287a 0x15976 | 3 => fin3 0x01432 0x0597a 0x12876 | 9 => fin3 0x01435 0x0287a 0x12976 | _ => .finish []) | 7 => sw 5 1 2 (fun | 4 => fin3 0x01652 0x0587a 0x34597 | 8 => fin3 0x01652 0x0597a 0x14378 | 9 => fin3 0x01652 0x0587a 0x14379 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_296,1070931105469968465)),(106,(c3_329,1070932750138356240)),(121,(c3_296,1070933304459669585)),(136,(c3_296,1070934403702861905)),(92,(c3_223,1070931650390725200)),(107,(c3_089,1070932676317485570)),(122,(c3_223,1070933849380426320)),(137,(c3_223,1070934944597086800)),(78,(c3_071,1070930486708274195)),(93,(c3_361,1070931650643505680)),(108,(c3_366,1070932750138356240)),(123,(c3_361,1070933849129890320)),(138,(c3_361,1070934944346550800)),(153,(c3_191,1070935974855586320)),(79,(c3_071,1070930486708273940)),(94,(c3_361,1070931650643444240)),(109,(c3_366,1070932750138294800)),(124,(c3_361,1070933849129828880)),(139,(c3_361,1070934944346489360)),(154,(c3_191,1070935974855524880))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_377 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,7),(1,2),(1,3),(1,4),(3,4),(5,6),(5,8),(5,9),(6,7),(7,8),(7,10),(9,10)]
-  let t : Plan := sw 3 6 1 (fun | 4 => fin3 0x01465 0x02167 0x587a9 | 5 => fin3 0x01435 0x02167 0x587a9 | 7 => fin3 0x01437 0x02165 0x587a9 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_291,1070931650643505665)),(121,(c3_291,1070933849129890305)),(136,(c3_290,1070934944346550785)),(151,(c3_290,1070935975107244545)),(92,(c3_347,1070931650643505680)),(122,(c3_347,1070933849129890320)),(137,(c3_223,1070934944597086290)),(152,(c3_223,1070935974852366450)),(78,(c3_070,1070930486708274195)),(93,(c3_362,1070931650643505680)),(108,(c3_070,1070932750122484755)),(123,(c3_362,1070933849129890320)),(138,(c3_361,1070934944346407955)),(153,(c3_361,1070935975107101715)),(79,(c3_070,1070930486708273940)),(94,(c3_362,1070931650643444240)),(109,(c3_070,1070932750122484500)),(124,(c3_362,1070933849129828880)),(139,(c3_361,1070934944346407700)),(154,(c3_361,1070935975107101460))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_323 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,5),(0,11),(1,2),(1,3),(1,4),(3,4),(5,6),(5,8),(5,9),(6,7),(7,8),(9,10),(10,11)]
-  let t : Plan := sw 7 11 0 (fun | 6 => sw 3 8 1 (fun | 4 => fin3 0x01485 0x02187 0x56ba9 | 5 => fin3 0x01435 0x02187 0x56ba9 | 7 => fin3 0x01437 0x02185 0x56ba9 | _ => .finish []) | 8 => sw 3 6 1 (fun | 4 => fin3 0x01465 0x02167 0x58ba9 | 5 => fin3 0x01435 0x02167 0x58ba9 | 7 => fin3 0x01437 0x02165 0x58ba9 | _ => .finish []) | 10 => sw 3 6 1 (fun | 4 => fin3 0x01465 0x02167 0x587a9 | 5 => fin3 0x01435 0x02167 0x587a9 | 7 => fin3 0x01437 0x02165 0x587a9 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_309,1070866779440689680)),(91,(c3_324,1070849187271422480)),(106,(c3_328,1070866779440689680)),(121,(c3_324,1070884371106640400)),(136,(c3_299,1070900928457224705)),(151,(c3_332,1070919482715943440)),(92,(c3_335,1070849187271422480)),(107,(c3_349,1070866779440689680)),(122,(c3_335,1070884371106640400)),(137,(c3_215,1070901959248253520)),(152,(c3_260,1070917210391911170)),(78,(c3_002,1070829404652962835)),(93,(c3_356,1070849187271422480)),(108,(c3_365,1070866779440689680)),(123,(c3_356,1070884371106640400)),(138,(c3_369,1070901959249375760)),(153,(c3_370,1070919482715943440)),(168,(c3_188,1070935975390217235)),(79,(c3_002,1070829404652962580)),(94,(c3_356,1070849187271361040)),(109,(c3_365,1070866779440628240)),(124,(c3_356,1070884371106578960)),(139,(c3_369,1070901959249314320)),(154,(c3_370,1070919482715882000)),(169,(c3_188,1070935975390216980)),(156,(c3_372,1070919482715943440)),(171,(c3_374,1070935975390360080)),(142,(c3_375,1070901959249375760)),(157,(c3_376,1070919482715943440)),(172,(c3_377,1070935975390360080)),(158,(c3_372,1070919474159563280)),(173,(c3_374,1070935966833979920))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_106 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,7),(0,8),(1,2),(3,4),(3,5),(3,6),(4,5),(4,6),(5,6),(5,8),(6,7)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01453 0x02364 0x07658 | 5 => fin3 0x01543 0x02364 0x07658 | 6 => fin3 0x01643 0x02354 0x07658 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_006,1070935962536002320)),(91,(c3_006,1070935967082562320)),(77,(c3_006,1070935962534953760)),(92,(c3_006,1070935967081513760))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_381 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,8),(1,2),(1,3),(1,6),(2,3),(2,6),(3,4),(3,5),(4,5),(4,7),(4,8),(6,7)]
-  let t : Plan := sw 0 8 1 (fun | 2 => fin3 0x06128 0x13548 0x23476 | 4 => fin3 0x02354 0x06218 0x13476 | 6 => fin3 0x02168 0x13548 0x23476 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(75,(c3_022,1070935962789503760)),(95,(c3_022,1070935966832788245))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_380 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,3),(1,6),(2,3),(2,6),(3,4),(3,5),(4,5),(6,7),(7,8),(8,9)]
-  let t : Plan := sw 1 4 0 (fun | 2 => fin3 0x02354 0x06789 0x13426 | 5 => fin3 0x02134 0x06789 0x15326 | 6 => fin3 0x02134 0x06789 0x23546 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_020,1070935636373037840)),(75,(c3_020,1070935705091466000)),(121,(c3_077,1070935902912786945)),(122,(c3_077,1070935902912786690)),(108,(c3_102,1070935838388524355)),(123,(c3_106,1070935910960469315)),(138,(c3_102,1070935975387006275)),(94,(c3_020,1070935765255586580)),(109,(c3_207,1070935842414084630)),(124,(c3_381,1070935910965850640)),(139,(c3_207,1070935971363766800)),(95,(c3_020,1070935765254538005)),(110,(c3_207,1070935842413040150)),(125,(c3_381,1070935910964867600)),(140,(c3_207,1070935971362722320))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_211 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,6),(1,7),(2,6),(2,7),(3,4),(3,5),(3,6),(4,5),(6,7),(7,8)]
-  let t : Plan := sw 4 6 1 (fun | 2 => fin3 0x01278 0x02453 0x14367 | 5 => fin3 0x01278 0x02653 0x14367 | 7 => fin3 0x01453 0x02178 0x26347 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_026,1070935958457099105)),(76,(c3_026,1070935962735289185)),(62,(c3_026,1070935958457095010)),(77,(c3_026,1070935962735285090)),(109,(c3_036,1070935970589713940)),(124,(c3_169,1070935974566387745)),(110,(c3_036,1070935970321278485)),(125,(c3_169,1070935974818045985))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_213 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,6),(1,7),(2,6),(2,7),(3,4),(3,5),(3,8),(4,5),(6,7),(6,8)]
-  let t : Plan := sw 1 4 2 (fun | 0 => sw 0 7 4 (fun | 1 => fin3 0x01627 0x02453 0x34768 | 3 => fin3 0x02617 0x24537 0x34768 | 6 => fin3 0x02716 0x03547 0x24386 | _ => .finish []) | 3 => fin3 0x01627 0x02453 0x13867 | 5 => fin3 0x01672 0x03517 0x24386 | 6 => fin3 0x01762 0x03427 0x35468 | 7 => fin3 0x01627 0x02453 0x34768 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_022,1070935957705285665)),(76,(c3_022,1070935961731817505)),(62,(c3_022,1070935957705285650)),(77,(c3_022,1070935961731817490)),(94,(c3_038,1070935967018283540)),(109,(c3_022,1070935970589859860)),(95,(c3_038,1070935967017234965)),(110,(c3_022,1070935970321424405))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_214 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,6),(1,7),(2,6),(2,7),(3,4),(3,5),(3,8),(4,5),(6,9),(8,9)]
-  let t : Plan := sw 0 4 1 (fun | 2 => sw 1 5 6 (fun | 2 => fin3 0x03426 0x14527 0x35698 | 3 => fin3 0x03896 0x12654 0x13427 | 7 => fin3 0x03426 0x12754 0x35698 | _ => .finish []) | 5 => sw 2 5 7 (fun | 1 => fin3 0x02615 0x03896 0x14357 | 3 => fin3 0x02143 0x05716 0x23896 | 6 => fin3 0x02143 0x05716 0x35698 | _ => .finish []) | 6 => sw 1 5 7 (fun | 2 => fin3 0x02753 0x14526 0x34698 | 3 => fin3 0x02143 0x13896 0x26457 | 6 => fin3 0x02143 0x26457 0x35698 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_055,1070935632310724385)),(76,(c3_055,1070935701013423905)),(121,(c3_077,1070935910965850145)),(62,(c3_055,1070935632310724370)),(77,(c3_055,1070935701013423890)),(122,(c3_077,1070935910965850130)),(108,(c3_102,1070935838484923715)),(94,(c3_040,1070935756915548180)),(109,(c3_207,1070935842514809360)),(139,(c3_185,1070935974298986000)),(95,(c3_040,1070935752620580885)),(110,(c3_207,1070935842513826320)),(140,(c3_185,1070935974283257360)),(127,(c3_211,1070935910596751895)),(142,(c3_213,1070935975138701840))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_382 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,6),(1,7),(2,6),(2,7),(3,4),(3,5),(3,8),(3,9),(4,5),(6,8)]
-  let t : Plan := sw 0 3 4 (fun | 1 => fin3 0x02716 0x04539 0x12683 | 2 => fin3 0x01726 0x04539 0x12386 | 5 => sw 4 6 5 (fun | 1 => fin3 0x01265 0x02714 0x06839 | 2 => fin3 0x01724 0x02165 0x06839 | 8 => fin3 0x01265 0x02716 0x04839 | _ => .finish []) | 6 => sw 1 8 0 (fun | 2 => fin3 0x02638 0x04539 0x16827 | 3 => fin3 0x02168 0x04539 0x13627 | 7 => fin3 0x02168 0x04539 0x26387 | _ => .finish []) | 8 => fin3 0x01268 0x02716 0x04539 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_042,1070935632279709200)),(75,(c3_042,1070935700998137360)),(46,(c3_273,1070935563070425345)),(61,(c3_057,1070935619397879585)),(76,(c3_057,1070935683822389025)),(47,(c3_273,1070935563069376770)),(62,(c3_057,1070935619397879570)),(77,(c3_057,1070935683822389010)),(108,(c3_106,1070935842509428035)),(94,(c3_042,1070935773745192980)),(109,(c3_381,1070935842514747920)),(95,(c3_042,1070935773744144405)),(110,(c3_381,1070935842513703440)),(127,(c3_213,1070935910596751895)),(142,(c3_213,1070935974048182535))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_383 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,6),(1,7),(2,6),(2,7),(3,4),(3,5),(4,5),(6,7),(7,8),(8,9)]
-  let t : Plan := sw 1 3 0 (fun | 2 => sw 4 1 3 (fun | 5 => fin3 0x02613 0x06789 0x15327 | 6 => fin3 0x02713 0x06789 0x23546 | 7 => fin3 0x02613 0x06789 0x23547 | _ => .finish []) | 4 => sw 2 3 7 (fun | 1 => fin3 0x02613 0x06789 0x14537 | 5 => fin3 0x02173 0x06789 0x14526 | 6 => fin3 0x02163 0x06789 0x14537 | _ => .finish []) | 5 => sw 2 3 7 (fun | 1 => fin3 0x02613 0x06789 0x15437 | 4 => fin3 0x02173 0x06789 0x15426 | 6 => fin3 0x02163 0x06789 0x15437 | _ => .finish []) | 6 => sw 4 1 3 (fun | 2 => fin3 0x02453 0x06789 0x13627 | 5 => fin3 0x02153 0x06789 0x13627 | 7 => fin3 0x02789 0x03126 0x35476 | _ => .finish []) | 7 => sw 4 1 2 (fun | 3 => fin3 0x02453 0x06789 0x13726 | 5 => fin3 0x02789 0x03426 0x15376 | 6 => fin3 0x02453 0x06789 0x26437 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_102,1070935567654589760)),(60,(c3_102,1070935636374066480)),(75,(c3_102,1070935705093542960)),(46,(c3_104,1070935563628053825)),(61,(c3_104,1070935632347530545)),(76,(c3_104,1070935701067007025)),(47,(c3_104,1070935563627988290)),(62,(c3_104,1070935632347465010)),(77,(c3_104,1070935701066941490)),(93,(c3_104,1070935769782224195)),(108,(c3_102,1070935838388524355)),(123,(c3_213,1070935910596751895)),(138,(c3_213,1070935975138701840)),(94,(c3_104,1070935769782224180)),(109,(c3_102,1070935838388524340)),(124,(c3_213,1070935910596690455)),(139,(c3_213,1070935975138640400)),(95,(c3_104,1070935769782223925)),(110,(c3_102,1070935838388524085)),(125,(c3_213,1070935910595645975)),(140,(c3_213,1070935975137595920))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_384 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,6),(1,7),(2,6),(2,7),(3,4),(3,5),(4,5),(6,8),(7,8),(7,9)]
-  let t : Plan := sw 3 8 4 (fun | 5 => sw 4 6 1 (fun | 0 => fin3 0x01279 0x02684 0x14587 | 2 => fin3 0x01279 0x02486 0x14587 | 5 => fin3 0x01486 0x02179 0x26587 | _ => .finish []) | 6 => sw 6 5 1 (fun | 0 => fin3 0x01279 0x02635 0x15487 | 2 => fin3 0x01279 0x02536 0x15487 | 4 => fin3 0x01536 0x02179 0x26487 | _ => .finish []) | 7 => sw 6 4 1 (fun | 0 => fin3 0x01279 0x02684 0x14537 | 2 => fin3 0x01279 0x02486 0x14537 | 5 => fin3 0x01486 0x02179 0x26537 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_103,1070935567650350400)),(60,(c3_103,1070935636369827120)),(75,(c3_103,1070935705089303600)),(46,(c3_111,1070935563124614465)),(61,(c3_111,1070935631844091185)),(76,(c3_111,1070935700563567665)),(47,(c3_111,1070935563124610370)),(62,(c3_111,1070935631844087090)),(77,(c3_111,1070935700563563570)),(93,(c3_103,1070935769782224195)),(108,(c3_106,1070935842509428035)),(123,(c3_211,1070935909086802455)),(138,(c3_211,1070935975021261335)),(94,(c3_103,1070935769782224180)),(109,(c3_106,1070935842509428020)),(124,(c3_211,1070935909086741015)),(139,(c3_211,1070935975021199895)),(95,(c3_103,1070935769782223925)),(110,(c3_106,1070935842509427765)),(125,(c3_211,1070935909085696535)),(140,(c3_211,1070935975020155415))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_379 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,6),(1,7),(2,6),(2,7),(3,4),(3,5),(4,5),(6,8),(8,9),(9,10)]
-  let t : Plan := sw 3 7 1 (fun | 2 => sw 1 4 0 (fun | 2 => fin3 0x02354 0x0689a 0x13426 | 5 => fin3 0x02134 0x0689a 0x15326 | 6 => fin3 0x02134 0x0689a 0x23546 | _ => .finish []) | 4 => sw 1 5 0 (fun | 2 => fin3 0x02745 0x0689a 0x13526 | 4 => fin3 0x02135 0x0689a 0x14726 | 6 => fin3 0x02135 0x0689a 0x26547 | _ => .finish []) | 5 => sw 1 4 0 (fun | 2 => fin3 0x02754 0x0689a 0x13426 | 5 => fin3 0x02134 0x0689a 0x15726 | 6 => fin3 0x02134 0x0689a 0x26457 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_101,1070928352105293120)),(60,(c3_101,1070929451616920880)),(75,(c3_101,1070930551128548400)),(46,(c3_325,1070928352109740560)),(61,(c3_325,1070929451621364240)),(76,(c3_325,1070930551132926480)),(136,(c3_316,1070934802528745985)),(47,(c3_325,1070928352109740320)),(62,(c3_325,1070929451621364000)),(77,(c3_325,1070930551132926240)),(137,(c3_316,1070934802511968770)),(93,(c3_101,1070931513738069315)),(108,(c3_380,1070932750138356240)),(123,(c3_214,1070933849280885270)),(138,(c3_382,1070934944598209040)),(153,(c3_214,1070935910965850640)),(94,(c3_101,1070931513738069300)),(109,(c3_380,1070932750138294800)),(124,(c3_214,1070933849280823830)),(139,(c3_382,1070934944598147600)),(154,(c3_214,1070935910965789200)),(95,(c3_101,1070931513738069045)),(110,(c3_380,1070932750137250320)),(125,(c3_214,1070933849279779350)),(140,(c3_382,1070934944597103120)),(155,(c3_214,1070935910964744720)),(127,(c3_383,1070933849381548560)),(142,(c3_384,1070934944598209040)),(157,(c3_383,1070935910898741510))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_228 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,4),(1,7),(2,7),(2,8),(3,4),(3,5),(3,8),(4,5),(4,6),(6,7)]
-  let t : Plan := sw 0 4 2 (fun | 5 => fin3 0x01435 0x03827 0x12467 | 6 => fin3 0x01276 0x03417 0x24538 | 7 => fin3 0x01453 0x12467 0x27438 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(77,(c3_026,1070935962269717250)),(110,(c3_026,1070935971361588245)),(126,(c3_169,1070935974565971570))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_232 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,6),(1,8),(2,6),(2,9),(3,4),(3,5),(3,9),(4,5),(6,7),(7,8)]
-  let t : Plan := sw 0 4 1 (fun | 2 => fin3 0x03416 0x12678 0x24539 | 5 => fin3 0x02935 0x03416 0x12678 | 6 => sw 1 2 4 (fun | 0 => fin3 0x01643 0x12678 0x24539 | 8 => fin3 0x02453 0x12876 0x26439 | 9 => fin3 0x02453 0x12678 0x16439 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_045,1070935619480724225)),(76,(c3_045,1070935683905233665)),(62,(c3_025,1070935627816899330)),(77,(c3_025,1070935696535327490)),(108,(c3_106,1070935838417093955)),(123,(c3_106,1070935910962496835)),(94,(c3_045,1070935756903621380)),(109,(c3_228,1070935840669315680)),(124,(c3_228,1070935910714192400)),(95,(c3_045,1070935752608654085)),(110,(c3_228,1070935840668332640)),(125,(c3_228,1070935910713209360)),(142,(c3_211,1070935973679085095)),(143,(c3_211,1070935970726294040))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_385 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,6),(1,7),(2,6),(2,9),(3,4),(3,5),(4,5),(6,8),(7,8),(9,10)]
-  let t : Plan := sw 3 7 1 (fun | 4 => sw 1 5 6 (fun | 0 => fin3 0x02135 0x0629a 0x45687 | 2 => fin3 0x01352 0x0629a 0x45687 | 4 => sw 7 10 4 (fun | 0 => fin3 0x01356 0x02687 0x129a4 | 8 => fin3 0x01356 0x0214a 0x268a9 | 9 => fin3 0x01356 0x0214a 0x26879 | _ => .finish []) | _ => .finish []) | 5 => sw 1 4 6 (fun | 0 => fin3 0x02134 0x0629a 0x45786 | 2 => fin3 0x01342 0x0629a 0x45786 | 5 => sw 7 10 5 (fun | 0 => fin3 0x01346 0x02687 0x129a5 | 8 => fin3 0x01346 0x0215a 0x268a9 | 9 => fin3 0x01346 0x0215a 0x26879 | _ => .finish []) | _ => .finish []) | 8 => sw 1 4 0 (fun | 2 => sw 0 6 4 (fun | 1 => fin3 0x01342 0x0629a 0x35468 | 8 => fin3 0x02438 0x0629a 0x13546 | 10 => fin3 0x029a6 0x13426 0x35468 | _ => .finish []) | 5 => fin3 0x02134 0x0629a 0x15386 | 6 => fin3 0x02134 0x0629a 0x35468 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_110,1070928206651069760)),(60,(c3_110,1070929306162697520)),(75,(c3_110,1070930405674325040)),(46,(c3_110,1070928287429428545)),(61,(c3_110,1070929386941056305)),(76,(c3_110,1070930486452683825)),(47,(c3_110,1070928206399280450)),(62,(c3_110,1070929305910908210)),(77,(c3_110,1070930405422535730)),(93,(c3_110,1070931586215642435)),(108,(c3_232,1070932617195697665)),(123,(c3_232,1070933647987847430)),(138,(c3_232,1070934940571676690)),(153,(c3_232,1070935971363828240)),(94,(c3_110,1070931586215642420)),(109,(c3_232,1070932617195636225)),(124,(c3_232,1070933647987785990)),(139,(c3_232,1070934940571615250)),(154,(c3_232,1070935971363766800)),(95,(c3_110,1070931586215642165)),(110,(c3_232,1070932617194591745)),(125,(c3_232,1070933647986741510)),(140,(c3_232,1070934940570570770)),(155,(c3_232,1070935971362722320)),(142,(c3_384,1070934944598209040)),(157,(c3_384,1070935975390359810)),(143,(c3_384,1070934940487792160)),(158,(c3_384,1070935842447701505))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_105 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,7),(0,9),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(5,8),(5,9),(6,7)]
-  let t : Plan := sw 0 5 1 (fun | 2 => sw 1 7 5 (fun | 0 => fin3 0x01254 0x03859 0x34675 | 2 => fin3 0x03854 0x07259 0x34675 | 6 => fin3 0x03857 0x04359 0x12546 | _ => .finish []) | 7 => fin3 0x02154 0x03859 0x34675 | 8 => fin3 0x02154 0x03467 0x08359 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_005,1070935695996498960)),(91,(c3_023,1070935773809029440)),(121,(c3_060,1070935902156829200)),(77,(c3_005,1070935695995450400)),(92,(c3_023,1070935773807981120)),(122,(c3_060,1070935902156828960)),(110,(c3_083,1070935829861435445)),(126,(c3_106,1070935910965850640)),(141,(c3_107,1070935975390360080)),(127,(c3_109,1070935910965850640))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_231 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,6),(1,8),(2,6),(2,7),(3,4),(3,5),(3,6),(4,5),(6,7),(7,8)]
-  let t : Plan := sw 0 4 1 (fun | 2 => fin3 0x03427 0x12678 0x14536 | 5 => fin3 0x02143 0x05367 0x16278 | 7 => fin3 0x02143 0x16278 0x35476 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_024,1070935958463390465)),(76,(c3_024,1070935962741580545)),(62,(c3_147,1070935957709402400)),(77,(c3_147,1070935961735934240)),(123,(c3_108,1070935975387006275)),(109,(c3_024,1070935971347899140)),(124,(c3_156,1070935974817984800)),(110,(c3_024,1070935971331121925)),(125,(c3_156,1070935974566326560))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_387 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,3),(1,6),(2,8),(2,9),(3,4),(3,5),(3,7),(4,5),(6,7),(6,8)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 2 6 4 (fun | 1 => fin3 0x02134 0x06829 0x35467 | 7 => fin3 0x02734 0x06829 0x13546 | 9 => fin3 0x02869 0x04316 0x35467 | _ => .finish []) | 5 => fin3 0x02134 0x06829 0x15376 | 6 => fin3 0x02134 0x06829 0x35467 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_278,1070935636374270480)),(75,(c3_278,1070935705093681680)),(62,(c3_287,1070935631537440050)),(77,(c3_287,1070935700256916530)),(107,(c3_077,1070935838488277250)),(123,(c3_107,1070935910960407875)),(138,(c3_103,1070935971359368515)),(94,(c3_023,1070935769785434900)),(124,(c3_172,1070935893734925825)),(139,(c3_218,1070935975138639890)),(95,(c3_023,1070935769784386325)),(125,(c3_172,1070935889441007105)),(140,(c3_218,1070935975137595410)),(142,(c3_231,1070935975138701345))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_388 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,6),(1,7),(2,8),(2,9),(3,4),(3,5),(3,6),(3,7),(4,5),(6,8)]
-  let t : Plan := sw 4 9 0 (fun | 2 => fin3 0x01682 0x04536 0x12437 | 3 => fin3 0x01682 0x04536 0x12937 | 5 => sw 0 2 9 (fun | 4 => fin3 0x01682 0x06359 0x12437 | 6 => fin3 0x01682 0x04359 0x12637 | 8 => fin3 0x01734 0x02168 0x06359 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_279,1070935636374270480)),(75,(c3_279,1070935705093681680)),(61,(c3_048,1070935631742969345)),(76,(c3_048,1070935700461397505)),(47,(c3_273,1070935563069376770)),(62,(c3_062,1070935618939656450)),(77,(c3_062,1070935683364165890)),(138,(c3_109,1070935970856174915)),(124,(c3_173,1070935901284673025)),(139,(c3_220,1070935975390298130)),(125,(c3_173,1070935901268944385)),(140,(c3_220,1070935975389253650)),(127,(c3_222,1070935872780908310)),(142,(c3_211,1070935974064959750))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_230 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,8),(2,6),(2,9),(3,4),(3,5),(3,6),(4,5),(6,7),(7,8)]
-  let t : Plan := sw 0 4 1 (fun | 2 => fin3 0x03429 0x12678 0x14536 | 5 => sw 2 1 0 (fun | 4 => fin3 0x01635 0x03429 0x12678 | 8 => fin3 0x01435 0x03629 0x12876 | 9 => fin3 0x01435 0x03619 0x12678 | _ => .finish []) | 9 => fin3 0x02943 0x12678 0x14536 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_077,1070935842447701520)),(61,(c3_028,1070935631777571585)),(76,(c3_028,1070935700480271105)),(62,(c3_146,1070935635586855200)),(77,(c3_146,1070935704037896480)),(123,(c3_107,1070935910962496835)),(109,(c3_173,1070935837127542305)),(124,(c3_172,1070935893750646305)),(139,(c3_164,1070935962791657730)),(110,(c3_173,1070935837379200545)),(125,(c3_172,1070935889472456225)),(140,(c3_164,1070935958496694530)),(142,(c3_231,1070935975390360080)),(143,(c3_211,1070935971263164950))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_390 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,8),(1,2),(1,6),(1,7),(2,7),(2,8),(3,4),(3,5),(4,5),(6,7),(6,8),(7,8)]
-  let t : Plan := sw 0 3 1 (fun | 2 => sw 4 0 3 (fun | 5 => fin3 0x03176 0x05328 0x12786 | 6 => fin3 0x03278 0x12867 0x13546 | 8 => fin3 0x03176 0x12786 0x23548 | _ => .finish []) | 4 => sw 0 5 2 (fun | 3 => fin3 0x03176 0x04528 0x12786 | 6 => fin3 0x04528 0x12786 0x13567 | 8 => fin3 0x04586 0x12876 0x13527 | _ => .finish []) | 5 => sw 0 4 2 (fun | 3 => fin3 0x03176 0x05428 0x12786 | 6 => fin3 0x05428 0x12786 0x13467 | 8 => fin3 0x05486 0x12876 0x13427 | _ => .finish []) | 6 => sw 4 0 3 (fun | 2 => fin3 0x03678 0x12453 0x16827 | 5 => fin3 0x02135 0x03678 0x16827 | 8 => fin3 0x02713 0x12876 0x35486 | _ => .finish []) | 8 => sw 1 4 2 (fun | 5 => fin3 0x02876 0x13427 0x15386 | 6 => fin3 0x02786 0x13467 0x24538 | 7 => fin3 0x02786 0x13476 0x24538 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_108,1070935953682601280)),(60,(c3_108,1070935957977568560)),(75,(c3_108,1070935962272535600)),(46,(c3_108,1070935953666868545)),(61,(c3_108,1070935957961835825)),(76,(c3_108,1070935962256802865)),(47,(c3_108,1070935954201576770)),(62,(c3_108,1070935958496544050)),(77,(c3_108,1070935962791511090)),(93,(c3_108,1070935967082284355)),(108,(c3_108,1070935970855130435)),(123,(c3_108,1070935975134364995)),(94,(c3_108,1070935967082284340)),(109,(c3_108,1070935970855130420)),(124,(c3_108,1070935975134364980)),(95,(c3_108,1070935967082284085)),(110,(c3_108,1070935970855130165)),(125,(c3_108,1070935975134364725))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_389 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,6),(1,7),(2,7),(2,9),(3,4),(3,5),(4,5),(6,7),(6,8),(7,8)]
-  let t : Plan := sw 1 3 4 (fun | 0 => sw 8 3 6 (fun | 0 => fin3 0x02176 0x08729 0x14536 | 5 => fin3 0x02163 0x06729 0x14587 | 7 => fin3 0x02163 0x06729 0x14537 | _ => .finish []) | 2 => sw 8 3 7 (fun | 2 => fin3 0x01672 0x06829 0x14537 | 5 => fin3 0x01729 0x02376 0x14586 | 6 => fin3 0x01632 0x06729 0x14537 | _ => .finish []) | 5 => sw 4 6 5 (fun | 0 => fin3 0x01672 0x04129 0x15687 | 7 => fin3 0x01472 0x06129 0x15687 | 8 => fin3 0x01729 0x02156 0x14876 | _ => .finish []) | 6 => sw 9 3 0 (fun | 2 => fin3 0x01453 0x02176 0x23687 | 5 => fin3 0x01763 0x02786 0x12954 | 6 => fin3 0x01453 0x02176 0x27869 | _ => .finish []) | 7 => sw 9 3 2 (fun | 0 => fin3 0x01453 0x02376 0x12786 | 5 => fin3 0x01459 0x02376 0x12786 | 7 => fin3 0x01672 0x06879 0x12354 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_107,1070935563545175360)),(60,(c3_107,1070935632264652080)),(75,(c3_107,1070935700984128560)),(46,(c3_115,1070935565425665345)),(61,(c3_115,1070935634145142065)),(76,(c3_115,1070935702864618545)),(47,(c3_107,1070935563510576450)),(62,(c3_107,1070935632230053170)),(77,(c3_107,1070935700949529650)),(93,(c3_107,1070935773808756035)),(108,(c3_107,1070935842509366595)),(123,(c3_222,1070935872780908310)),(138,(c3_222,1070935967085638160)),(94,(c3_107,1070935773808756020)),(109,(c3_107,1070935842509366580)),(124,(c3_222,1070935872780846870)),(139,(c3_222,1070935967085576720)),(95,(c3_107,1070935773808755765)),(110,(c3_107,1070935842509366325)),(125,(c3_222,1070935872779802390)),(140,(c3_222,1070935967084532240)),(143,(c3_390,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_391 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,8),(1,2),(1,6),(1,7),(2,8),(2,9),(3,4),(3,5),(4,5),(6,8),(6,9),(7,8)]
-  let t : Plan := sw 3 7 1 (fun | 4 => sw 1 5 2 (fun | 0 => fin3 0x02968 0x05316 0x25478 | 4 => fin3 0x01352 0x06928 0x14786 | 6 => fin3 0x01352 0x06928 0x45687 | _ => .finish []) | 5 => sw 1 4 2 (fun | 0 => fin3 0x02968 0x04316 0x24578 | 5 => fin3 0x01342 0x06928 0x15786 | 6 => fin3 0x01342 0x06928 0x45786 | _ => .finish []) | 8 => sw 1 4 2 (fun | 0 => fin3 0x02968 0x04316 0x24538 | 5 => fin3 0x01342 0x06928 0x15386 | 6 => fin3 0x01342 0x06928 0x35468 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_280,1070935567654797840)),(60,(c3_280,1070935636374270480)),(75,(c3_280,1070935705093681680)),(46,(c3_109,1070935558563431745)),(61,(c3_109,1070935627282908465)),(76,(c3_109,1070935696002384945)),(47,(c3_109,1070935567654520130)),(62,(c3_109,1070935636373996850)),(77,(c3_109,1070935705093473330)),(93,(c3_109,1070935773808756035)),(108,(c3_231,1070935842011492385)),(123,(c3_109,1070935902153475395)),(138,(c3_231,1070935971363827730)),(94,(c3_109,1070935773808756020)),(109,(c3_231,1070935842011430945)),(124,(c3_109,1070935902153475380)),(139,(c3_231,1070935971363766290)),(95,(c3_109,1070935773808755765)),(110,(c3_231,1070935842010386465)),(125,(c3_109,1070935902153475125)),(140,(c3_231,1070935971362721810)),(142,(c3_390,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_386 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,6),(1,7),(2,9),(2,10),(3,4),(3,5),(4,5),(6,8),(6,9),(7,8)]
-  let t : Plan := sw 3 7 1 (fun | 4 => sw 10 4 0 (fun | 2 => fin3 0x01692 0x04786 0x12453 | 5 => fin3 0x01692 0x04786 0x12a53 | 7 => sw 2 10 0 (fun | 1 => fin3 0x01354 0x0687a 0x1692a | 7 => fin3 0x01354 0x0612a 0x27869 | 9 => fin3 0x01354 0x0612a 0x687a9 | _ => .finish []) | _ => .finish []) | 5 => sw 10 5 0 (fun | 2 => fin3 0x01692 0x05786 0x12543 | 4 => fin3 0x01692 0x05786 0x12a43 | 7 => sw 2 10 0 (fun | 1 => fin3 0x01345 0x0687a 0x1692a | 7 => fin3 0x01345 0x0612a 0x27869 | 9 => fin3 0x01345 0x0612a 0x687a9 | _ => .finish []) | _ => .finish []) | 8 => sw 1 4 0 (fun | 2 => sw 2 6 4 (fun | 1 => fin3 0x02134 0x0692a 0x35468 | 8 => fin3 0x02834 0x0692a 0x13546 | 10 => fin3 0x0296a 0x04316 0x35468 | _ => .finish []) | 5 => fin3 0x02134 0x0692a 0x15386 | 6 => fin3 0x02134 0x0692a 0x35468 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_277,1070928352109740560)),(60,(c3_277,1070929451621364240)),(75,(c3_277,1070930551132926480)),(46,(c3_116,1070928141157008705)),(61,(c3_116,1070929240668636465)),(76,(c3_116,1070930340180263985)),(47,(c3_300,1070928274778311170)),(62,(c3_300,1070929374289934850)),(77,(c3_300,1070930473801497090)),(122,(c3_316,1070933771719817730)),(93,(c3_105,1070931586215642435)),(108,(c3_387,1070932750138356240)),(123,(c3_388,1070933849381548560)),(138,(c3_230,1070934940571676690)),(153,(c3_221,1070935971363827730)),(94,(c3_105,1070931586215642420)),(109,(c3_387,1070932750138294800)),(124,(c3_388,1070933849381487120)),(139,(c3_230,1070934940571615250)),(154,(c3_221,1070935971363766290)),(95,(c3_105,1070931586215642165)),(110,(c3_387,1070932750137250320)),(125,(c3_388,1070933849380442640)),(140,(c3_230,1070934940570570770)),(155,(c3_221,1070935971362721810)),(142,(c3_389,1070934944598209040)),(157,(c3_384,1070935975138701570)),(158,(c3_391,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_084 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,7),(0,9),(1,2),(1,3),(1,8),(3,4),(3,5),(4,5),(4,6),(6,7),(8,9)]
-  let t : Plan := fin3 0x01354 0x02189 0x03467
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(91,(c3_018,1070935773809033520)),(77,(c3_032,1070935705093681440)),(92,(c3_028,1070935773807981120)),(124,(c3_052,1070935910446805520)),(110,(c3_040,1070935812747973440)),(125,(c3_060,1070935902156829200)),(140,(c3_045,1070935949906825520)),(126,(c3_047,1070935881440117040)),(141,(c3_085,1070935975390360080)),(127,(c3_030,1070935910632472880))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_093 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,7),(0,9),(1,2),(1,8),(1,9),(3,4),(3,5),(3,8),(4,5),(4,6),(6,7)]
-  let t : Plan := sw 0 5 1 (fun | 2 => fin3 0x03467 0x04519 0x12538 | 7 => fin3 0x02154 0x03819 0x34675 | 9 => fin3 0x02154 0x03467 0x18359 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_005,1070935695996498960)),(91,(c3_011,1070935768747426305)),(77,(c3_045,1070935705093681440)),(92,(c3_030,1070935773807981120)),(110,(c3_042,1070935838401385280)),(140,(c3_045,1070935949906817360)),(126,(c3_094,1070935910965850640)),(141,(c3_030,1070935949901641280)),(127,(c3_048,1070935898530858800))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_112 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,7),(0,9),(1,2),(3,4),(3,5),(3,6),(4,5),(4,6),(6,7),(6,8),(8,9)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01453 0x02364 0x07689 | 5 => fin3 0x01543 0x02364 0x07689 | 6 => fin3 0x01643 0x02354 0x07689 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_053,1070935705093681680)),(91,(c3_018,1070935773809033520)),(121,(c3_094,1070935910965850640)),(77,(c3_053,1070935705093681440)),(92,(c3_018,1070935773807985200)),(122,(c3_094,1070935910965850400)),(110,(c3_102,1070935842514809360)),(125,(c3_106,1070935910965850640)),(140,(c3_103,1070935971362722320))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_117 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,7),(0,9),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(6,7),(7,8),(7,9)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01453 0x02387 0x04679 | 5 => fin3 0x01543 0x02387 0x04679 | 8 => fin3 0x01879 0x02354 0x03467 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_057,1070935705093681680)),(91,(c3_030,1070935773730386240)),(121,(c3_030,1070935910632472880)),(77,(c3_057,1070935705093681440)),(92,(c3_030,1070935773713609280)),(122,(c3_030,1070935910615695920)),(110,(c3_083,1070935829861435445)),(140,(c3_111,1070935966832874000))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_099 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,7),(0,10),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(6,7),(8,9),(9,10)]
-  let t : Plan := sw 0 5 1 (fun | 2 => sw 1 7 5 (fun | 0 => fin3 0x01254 0x0389a 0x34675 | 2 => fin3 0x0389a 0x04357 0x25467 | 6 => fin3 0x0389a 0x04357 0x12546 | _ => .finish []) | 7 => fin3 0x02154 0x0389a 0x34675 | 10 => fin3 0x02154 0x03467 0x35a98 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_051,1070930551132926480)),(91,(c3_017,1070931650640425280)),(121,(c3_084,1070933849381548560)),(136,(c3_093,1070934944598209040)),(77,(c3_051,1070930551132926240)),(92,(c3_017,1070931650639376960)),(122,(c3_084,1070933849381548320)),(137,(c3_093,1070934944598208800)),(139,(c3_100,1070934944598209040)),(110,(c3_101,1070932750138356240)),(140,(c3_105,1070934944598209040)),(155,(c3_110,1070935975390360080)),(126,(c3_112,1070933849381548560)),(141,(c3_113,1070934944598209040)),(156,(c3_114,1070935975390360080)),(127,(c3_116,1070933849381548560)),(142,(c3_117,1070934944598209040))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_120 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(4,7),(5,8),(5,9)]
-  let t : Plan := sw 1 3 2 (fun | 4 => sw 8 4 3 (fun | 1 => fin3 0x01853 0x02346 0x07459 | 6 => fin3 0x01432 0x03547 0x06859 | 7 => fin3 0x01432 0x03546 0x07859 | _ => .finish []) | 5 => fin3 0x01546 0x02347 0x03859 | 8 => fin3 0x01853 0x02346 0x07459 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_011,1070935636374270480)),(76,(c3_016,1070935705093681680)),(121,(c3_064,1070935910933410320)),(62,(c3_011,1070935636374270240)),(77,(c3_016,1070935705093681440)),(122,(c3_064,1070935910933410080)),(126,(c3_106,1070935902895092240)),(127,(c3_106,1070935898600190480))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_226 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,4),(1,7),(2,6),(2,8),(3,4),(3,5),(3,6),(4,5),(4,6),(6,7)]
-  let t : Plan := sw 0 5 1 (fun | 2 => fin3 0x03528 0x12634 0x15467 | 4 => fin3 0x02143 0x04628 0x15367 | 8 => fin3 0x02143 0x15367 0x26458 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(77,(c3_026,1070935962534953010)),(124,(c3_026,1070935975374430980)),(110,(c3_169,1070935969781657940)),(125,(c3_160,1070935975307522640)),(127,(c3_169,1070935974565971570))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_393 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,3),(1,6),(3,4),(3,5),(3,7),(4,5),(4,6),(4,8),(6,7),(8,9)]
-  let t : Plan := sw 0 8 1 (fun | 2 => fin3 0x06189 0x12843 0x35467 | 4 => fin3 0x02134 0x06189 0x35467 | 6 => fin3 0x02189 0x13486 0x35467 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(75,(c3_282,1070935705093681680)),(121,(c3_048,1070935902809044545)),(62,(c3_045,1070935618945573650)),(77,(c3_158,1070935705091515920)),(107,(c3_207,1070935842414084630)),(122,(c3_172,1070935893734925825)),(138,(c3_094,1070935975387006275)),(140,(c3_226,1070935975387006005)),(127,(c3_173,1070935909015565895)),(142,(c3_172,1070935962738104070))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_394 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,3),(1,6),(3,4),(3,5),(3,7),(4,5),(4,8),(4,9),(6,7),(6,8)]
-  let t : Plan := sw 1 5 0 (fun | 2 => fin3 0x02549 0x05316 0x34867 | 4 => fin3 0x02135 0x06149 0x34867 | 6 => fin3 0x02135 0x06549 0x34867 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(75,(c3_138,1070935696420192515)),(62,(c3_287,1070935631537440050)),(77,(c3_337,1070935705093681440)),(107,(c3_381,1070935842514809360)),(122,(c3_228,1070935900547200545)),(95,(c3_030,1070935769784386325)),(142,(c3_173,1070935974566041350))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_236 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,4),(1,7),(3,4),(3,5),(3,6),(4,5),(4,6),(6,7),(6,8),(8,9)]
-  let t : Plan := sw 0 5 1 (fun | 2 => fin3 0x03689 0x12534 0x15467 | 4 => fin3 0x02143 0x04689 0x15367 | 9 => fin3 0x02143 0x15367 0x45986 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_065,1070935894218983265)),(77,(c3_152,1070935705093681440)),(92,(c3_028,1070935769780400450)),(122,(c3_226,1070935910965850640)),(139,(c3_030,1070935975374492420)),(110,(c3_207,1070935838484923715)),(125,(c3_228,1070935910710838595)),(140,(c3_218,1070935975135347525)),(142,(c3_237,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_252 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,8),(3,4),(3,5),(3,6),(4,5),(6,7),(6,8),(7,8),(8,9)]
-  let t : Plan := sw 2 3 1 (fun | 4 => fin3 0x01689 0x02453 0x13678 | 5 => fin3 0x01689 0x02543 0x13678 | 6 => sw 7 4 6 (fun | 3 => fin3 0x01862 0x03789 0x13546 | 5 => fin3 0x01643 0x02689 0x13578 | 8 => fin3 0x01643 0x02689 0x13548 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_077,1070935840937752080)),(61,(c3_030,1070935606538240865)),(76,(c3_030,1070935675240940385)),(62,(c3_173,1070935636374270240)),(77,(c3_173,1070935705093681440)),(107,(c3_211,1070935842514809360)),(109,(c3_177,1070935812613683270)),(124,(c3_087,1070935894269106020)),(139,(c3_237,1070935947659994435)),(110,(c3_177,1070935812613617750)),(125,(c3_087,1070935889974138725)),(140,(c3_237,1070935947659994195))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_392 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,3),(1,6),(3,4),(3,5),(3,7),(4,5),(6,7),(6,8),(8,9),(9,10)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 2 6 4 (fun | 1 => fin3 0x02134 0x0689a 0x35467 | 7 => fin3 0x02734 0x0689a 0x13546 | 8 => fin3 0x0289a 0x04316 0x35467 | _ => .finish []) | 5 => fin3 0x02134 0x0689a 0x15376 | 6 => fin3 0x02134 0x0689a 0x35467 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_281,1070929451621364240)),(75,(c3_281,1070930551132926480)),(136,(c3_078,1070934803602486785)),(62,(c3_336,1070929451621364000)),(77,(c3_336,1070930551132926240)),(107,(c3_380,1070932750138356240)),(122,(c3_232,1070933647987848705)),(137,(c3_387,1070934944598209040)),(123,(c3_289,1070933783510075235)),(138,(c3_120,1070934919108498755)),(153,(c3_112,1070935975387006275)),(94,(c3_017,1070931513741280020)),(124,(c3_393,1070933849381548560)),(139,(c3_394,1070934944598209040)),(154,(c3_236,1070935975387006260)),(95,(c3_017,1070931513740231445)),(125,(c3_393,1070933849380565520)),(140,(c3_394,1070934944597226000)),(155,(c3_236,1070935975387006005)),(142,(c3_252,1070934908812408935)),(157,(c3_230,1070935494907670625))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_396 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,6),(1,7),(3,4),(3,5),(3,6),(3,7),(3,8),(3,9),(4,5),(6,8)]
-  let t : Plan := sw 2 4 0 (fun | 1 => fin3 0x01436 0x04539 0x16837 | 3 => fin3 0x01236 0x04539 0x16837 | 5 => fin3 0x01634 0x06839 0x12537 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_044,1070935606073766240)),(75,(c3_044,1070935674792194400)),(61,(c3_044,1070935606577082465)),(76,(c3_044,1070935675295510625)),(47,(c3_273,1070935563069376770)),(62,(c3_339,1070935636374270240)),(77,(c3_339,1070935705093681440)),(122,(c3_106,1070935910876849475))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_397 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,6),(1,7),(3,4),(3,5),(3,6),(3,7),(4,5),(4,6),(4,8),(8,9)]
-  let t : Plan := sw 2 5 0 (fun | 1 => fin3 0x01536 0x05489 0x16437 | 3 => fin3 0x01236 0x05489 0x16437 | 4 => fin3 0x01635 0x06489 0x12437 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(75,(c3_045,1070935674796126560)),(76,(c3_055,1070935705003640625)),(121,(c3_023,1070935901886169185)),(47,(c3_055,1070935563592664850)),(62,(c3_045,1070935618945553250)),(77,(c3_340,1070935705093681440)),(122,(c3_173,1070935901284673025)),(138,(c3_023,1070935969786561635)),(140,(c3_173,1070935969412699715)),(127,(c3_202,1070935909601776695)),(142,(c3_202,1070935974785462535))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_398 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,6),(1,7),(3,4),(3,5),(3,6),(3,7),(4,5),(4,8),(4,9),(6,8)]
-  let t : Plan := sw 1 3 0 (fun | 2 => fin3 0x02349 0x03716 0x35486 | 4 => fin3 0x02149 0x03716 0x35486 | 5 => fin3 0x02163 0x06849 0x15437 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(75,(c3_279,1070935705093542960)),(61,(c3_135,1070935631840227350)),(76,(c3_138,1070935701064909590)),(47,(c3_057,1070935550695180050)),(62,(c3_062,1070935618939656450)),(77,(c3_341,1070935705093681440)),(122,(c3_228,1070935909371953250)),(127,(c3_175,1070935909874140950)),(142,(c3_202,1070935974785528070))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_242 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,7),(3,4),(3,5),(3,6),(4,5),(4,6),(4,7),(6,8),(8,9)]
-  let t : Plan := sw 0 5 1 (fun | 2 => fin3 0x03689 0x12546 0x15347 | 4 => fin3 0x02153 0x04689 0x16347 | 9 => fin3 0x02153 0x16347 0x45986 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_055,1070935705003452225)),(62,(c3_137,1070935636374270240)),(77,(c3_158,1070935705093681440)),(122,(c3_173,1070935901552051745)),(139,(c3_087,1070935975387006260)),(125,(c3_228,1070935910173967715)),(140,(c3_220,1070935975387005765)),(127,(c3_177,1070935881333159750)),(142,(c3_226,1070935962787316835))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_399 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,6),(1,7),(3,4),(3,5),(3,6),(3,7),(4,5),(6,8),(7,8),(7,9)]
-  let t : Plan := sw 1 3 0 (fun | 2 => sw 4 7 5 (fun | 1 => fin3 0x02379 0x03416 0x35786 | 8 => fin3 0x02379 0x03486 0x16357 | 9 => fin3 0x02349 0x03716 0x35786 | _ => .finish []) | 4 => fin3 0x02163 0x06879 0x14537 | 5 => fin3 0x02163 0x06879 0x15437 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_285,1070935636374270480)),(75,(c3_285,1070935705093681680)),(61,(c3_138,1070935632315024150)),(76,(c3_138,1070935701017723670)),(47,(c3_111,1070935563124610370)),(62,(c3_217,1070935636373086560)),(77,(c3_217,1070935705091514720)),(122,(c3_211,1070935909086802455)),(124,(c3_202,1070935909601776695)),(139,(c3_226,1070935962770539380)),(125,(c3_202,1070935909584999735)),(140,(c3_226,1070935958475572085))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_210 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,7),(2,6),(2,7),(3,4),(3,5),(3,6),(4,5),(6,8),(8,9)]
-  let t : Plan := sw 4 7 1 (fun | 2 => fin3 0x01243 0x02689 0x14536 | 3 => fin3 0x01273 0x02689 0x14536 | 5 => fin3 0x01689 0x02143 0x26357 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_137,1070935636374270480)),(76,(c3_137,1070935705093681680)),(62,(c3_137,1070935636374270240)),(77,(c3_137,1070935705093681440)),(108,(c3_104,1070935838484923715)),(109,(c3_205,1070935842514809360)),(124,(c3_202,1070935910444839440)),(139,(c3_202,1070935974868955670)),(110,(c3_205,1070935842513826320)),(125,(c3_202,1070935910177452560)),(140,(c3_202,1070935974601568790)),(127,(c3_211,1070935910965850640)),(142,(c3_211,1070935975289696790))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_395 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,6),(1,7),(3,4),(3,5),(3,6),(3,7),(4,5),(6,8),(8,9),(9,10)]
-  let t : Plan := sw 2 4 0 (fun | 1 => fin3 0x01634 0x0689a 0x14537 | 3 => sw 3 5 4 (fun | 2 => fin3 0x01634 0x0689a 0x12537 | 6 => fin3 0x01234 0x0689a 0x16537 | 7 => fin3 0x01234 0x0689a 0x16357 | _ => .finish []) | 5 => fin3 0x01634 0x0689a 0x12537 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_283,1070929451621364240)),(75,(c3_283,1070930551132926480)),(61,(c3_136,1070929314718024470)),(76,(c3_136,1070930414228603670)),(136,(c3_195,1070934803602485270)),(47,(c3_325,1070928352109740320)),(62,(c3_338,1070929451621364000)),(77,(c3_338,1070930551132926240)),(122,(c3_232,1070933647987847430)),(137,(c3_388,1070934944598209040)),(138,(c3_396,1070934944598209040)),(153,(c3_105,1070935812747953475)),(124,(c3_397,1070933849381548560)),(139,(c3_398,1070934944598209040)),(154,(c3_242,1070935975387006260)),(125,(c3_397,1070933849380565520)),(140,(c3_398,1070934944597226000)),(155,(c3_242,1070935975387006005)),(127,(c3_346,1070933783510074935)),(142,(c3_399,1070934944598209040)),(157,(c3_210,1070935909640450310))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_245 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,6),(1,8),(3,4),(3,5),(3,9),(4,5),(4,6),(4,9),(6,7),(7,8)]
-  let t : Plan := sw 2 3 1 (fun | 4 => fin3 0x01876 0x02453 0x13946 | 5 => fin3 0x01876 0x02543 0x13946 | 9 => fin3 0x01876 0x02943 0x13546 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_028,1070935700446724145)),(136,(c3_028,1070935975324368945)),(62,(c3_025,1070935627816899330)),(77,(c3_164,1070935705093681440)),(107,(c3_185,1070935841155065360)),(137,(c3_164,1070935962791719200)),(108,(c3_023,1070935836659352675)),(123,(c3_094,1070935910962496835)),(124,(c3_065,1070935881387349860)),(110,(c3_173,1070935836268770885)),(125,(c3_226,1070935910962496595)),(142,(c3_173,1070935973707462215)),(143,(c3_226,1070935962502104195))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_212 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,7),(2,6),(2,7),(3,4),(3,5),(3,8),(4,5),(6,8),(6,9)]
-  let t : Plan := sw 4 7 1 (fun | 2 => fin3 0x01269 0x02453 0x14386 | 3 => fin3 0x01453 0x02169 0x26837 | 5 => fin3 0x01269 0x02753 0x14386 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_138,1070935636374270480)),(76,(c3_138,1070935705093681680)),(62,(c3_138,1070935636374270240)),(77,(c3_138,1070935705093681440)),(108,(c3_103,1070935838484923715)),(94,(c3_094,1070935769670096180)),(109,(c3_206,1070935842514809360)),(139,(c3_202,1070935974867911190)),(95,(c3_094,1070935769670095925)),(110,(c3_206,1070935842513826320)),(140,(c3_202,1070935974599479830)),(127,(c3_211,1070935910714192400)),(142,(c3_213,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_401 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,6),(1,7),(3,4),(3,5),(3,6),(3,8),(4,5),(6,8),(7,8),(8,9)]
-  let t : Plan := sw 2 4 0 (fun | 1 => fin3 0x01689 0x04536 0x14387 | 3 => fin3 0x01689 0x04536 0x12387 | 5 => fin3 0x01786 0x04389 0x12536 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_287,1070935636374270480)),(75,(c3_287,1070935705093681680)),(61,(c3_287,1070935627817890305)),(76,(c3_287,1070935696537301505)),(47,(c3_111,1070935559092856130)),(62,(c3_344,1070935636374270240)),(77,(c3_344,1070935705093681440)),(122,(c3_077,1070935902828901890)),(109,(c3_173,1070935840296093240)),(139,(c3_173,1070935969412499000)),(110,(c3_173,1070935840296031800)),(140,(c3_173,1070935969412437560))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_400 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,6),(1,7),(3,4),(3,5),(3,6),(3,9),(4,5),(6,8),(7,8),(9,10)]
-  let t : Plan := sw 2 4 0 (fun | 1 => fin3 0x01786 0x0439a 0x14536 | 3 => sw 1 0 2 (fun | 4 => fin3 0x01786 0x0239a 0x14536 | 7 => fin3 0x01687 0x02354 0x0639a | 10 => fin3 0x01786 0x02354 0x1639a | _ => .finish []) | 5 => fin3 0x01786 0x0439a 0x12536 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_286,1070929451621364240)),(75,(c3_286,1070930551132926480)),(61,(c3_326,1070929451621364240)),(76,(c3_326,1070930551132926480)),(136,(c3_076,1070934739177977345)),(47,(c3_110,1070928206399280450)),(62,(c3_343,1070929451621364000)),(77,(c3_343,1070930551132926240)),(122,(c3_214,1070933849280885270)),(137,(c3_230,1070934940571676690)),(108,(c3_289,1070932683998447715)),(109,(c3_393,1070932750138294800)),(124,(c3_397,1070933849381487120)),(154,(c3_245,1070935971363766800)),(110,(c3_393,1070932750137250320)),(125,(c3_397,1070933849380442640)),(155,(c3_245,1070935971362722320)),(142,(c3_399,1070934944598209040)),(157,(c3_212,1070935909640450310)),(143,(c3_401,1070934944598209040)),(158,(c3_387,1070935490629480800))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_254 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(1,6),(1,8),(3,4),(3,5),(3,9),(4,5),(6,7),(6,8),(6,9),(7,8)]
-  let t : Plan := sw 2 3 1 (fun | 4 => fin3 0x01678 0x02453 0x13968 | 5 => fin3 0x01678 0x02543 0x13968 | 9 => sw 4 7 3 (fun | 5 => fin3 0x01673 0x02968 0x13578 | 6 => fin3 0x01873 0x02968 0x13546 | 8 => fin3 0x01673 0x02968 0x13548 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_030,1070935619375947905)),(76,(c3_030,1070935683800457345)),(62,(c3_175,1070935636374270240)),(77,(c3_175,1070935705093681440)),(107,(c3_213,1070935842514809360)),(137,(c3_222,1070935975390360080)),(108,(c3_107,1070935812714530115)),(94,(c3_065,1070935743948396420)),(109,(c3_177,1070935825551853080)),(124,(c3_085,1070935910962496820)),(95,(c3_065,1070935743947347845)),(110,(c3_177,1070935821257934360)),(125,(c3_085,1070935910962496565))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_402 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,6),(1,7),(3,4),(3,5),(3,9),(3,10),(4,5),(6,8),(6,9),(7,8)]
-  let t : Plan := sw 2 4 0 (fun | 1 => fin3 0x01786 0x0453a 0x14396 | 3 => fin3 0x01786 0x0453a 0x12396 | 5 => sw 1 0 4 (fun | 2 => fin3 0x01786 0x0253a 0x14396 | 7 => fin3 0x01687 0x0693a 0x12534 | 10 => fin3 0x01786 0x12534 0x1693a | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_288,1070929451621364240)),(75,(c3_288,1070930551132926480)),(46,(c3_272,1070928142103038305)),(61,(c3_327,1070929451621364240)),(76,(c3_327,1070930551132926480)),(47,(c3_300,1070928274778311170)),(62,(c3_345,1070929451621364000)),(77,(c3_345,1070930551132926240)),(122,(c3_382,1070933849381548560)),(137,(c3_232,1070934940571676690)),(108,(c3_120,1070932720370455875)),(123,(c3_396,1070933849381548560)),(94,(c3_093,1070931586215642420)),(109,(c3_394,1070932750138294800)),(124,(c3_398,1070933849381487120)),(95,(c3_093,1070931586215642165)),(110,(c3_394,1070932750137250320)),(125,(c3_398,1070933849380442640)),(142,(c3_254,1070934913090599015)),(157,(c3_212,1070935909623673095)),(158,(c3_388,1070935490629480800))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_233 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,8),(2,7),(2,9),(3,4),(3,5),(3,7),(4,5),(6,7),(7,8)]
-  let t : Plan := sw 3 9 2 (fun | 4 => fin3 0x01672 0x03549 0x12378 | 5 => fin3 0x01672 0x03459 0x12378 | 7 => sw 4 6 1 (fun | 3 => fin3 0x01872 0x03679 0x12354 | 5 => fin3 0x01879 0x02143 0x23567 | 7 => fin3 0x01872 0x03479 0x12354 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_047,1070935619194659585)),(76,(c3_047,1070935683619169025)),(62,(c3_140,1070935630184528160)),(77,(c3_140,1070935698903939360)),(94,(c3_226,1070935773812109840)),(124,(c3_226,1070935910714192400)),(139,(c3_166,1070935962791657730)),(95,(c3_226,1070935773811126800)),(125,(c3_226,1070935910713209360)),(140,(c3_166,1070935958496694530)),(141,(c3_211,1070935973679085095)),(143,(c3_211,1070935965089151015))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_255 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,6),(1,8),(3,4),(3,5),(3,9),(4,5),(6,7),(6,10),(7,8),(9,10)]
-  let t : Plan := sw 2 3 1 (fun | 4 => fin3 0x01876 0x02453 0x139a6 | 5 => fin3 0x01876 0x02543 0x139a6 | 9 => sw 4 7 3 (fun | 5 => fin3 0x01673 0x029a6 0x13578 | 6 => fin3 0x01873 0x029a6 0x13546 | 8 => fin3 0x01673 0x029a6 0x13548 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_139,1070929387196646675)),(76,(c3_139,1070930486708274195)),(136,(c3_088,1070934944598209025)),(62,(c3_176,1070929451621364000)),(77,(c3_176,1070930551132926240)),(107,(c3_214,1070932750138356240)),(137,(c3_221,1070934944598208530)),(152,(c3_232,1070935975390360080)),(108,(c3_105,1070932582966101315)),(123,(c3_112,1070933784953685315)),(94,(c3_084,1070931650388493620)),(109,(c3_242,1070932685710492995)),(124,(c3_236,1070933784953685315)),(154,(c3_245,1070935975390360080)),(95,(c3_084,1070931650388493365)),(110,(c3_242,1070932685710492755)),(125,(c3_236,1070933784953685075)),(155,(c3_245,1070935975389377040)),(142,(c3_252,1070934775651646055)),(143,(c3_233,1070934403717542240)),(158,(c3_254,1070935966833979920))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_403 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,6),(1,7),(3,4),(3,5),(4,5),(6,7),(6,8),(7,8),(7,9),(9,10)]
-  let t : Plan := sw 2 3 0 (fun | 1 => sw 4 8 3 (fun | 5 => fin3 0x01683 0x0679a 0x13587 | 6 => fin3 0x01783 0x0679a 0x13546 | 7 => fin3 0x01683 0x0679a 0x13547 | _ => .finish []) | 4 => sw 8 5 4 (fun | 3 => fin3 0x01683 0x0679a 0x12487 | 6 => fin3 0x01653 0x0679a 0x12487 | 7 => fin3 0x01753 0x0679a 0x12486 | _ => .finish []) | 5 => sw 8 4 5 (fun | 3 => fin3 0x01683 0x0679a 0x12587 | 6 => fin3 0x01643 0x0679a 0x12587 | 7 => fin3 0x01743 0x0679a 0x12586 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_289,1070928352109740560)),(60,(c3_289,1070929451621364240)),(75,(c3_289,1070930551132926480)),(46,(c3_114,1070928350383863105)),(61,(c3_114,1070929449895490865)),(76,(c3_114,1070930549407118385)),(47,(c3_346,1070928352109740320)),(62,(c3_346,1070929451621364000)),(77,(c3_346,1070930551132926240)),(122,(c3_383,1070933849381548560)),(137,(c3_389,1070934944598209040)),(93,(c3_114,1070931586215642435)),(108,(c3_289,1070932683998447715)),(123,(c3_346,1070933783510074935)),(138,(c3_254,1070934913090599015)),(153,(c3_254,1070935967085638160)),(94,(c3_114,1070931586215642420)),(109,(c3_289,1070932683998443620)),(124,(c3_346,1070933783510070855)),(139,(c3_254,1070934913090537575)),(154,(c3_254,1070935967085576720)),(95,(c3_114,1070931586215642165)),(110,(c3_289,1070932683998378085)),(125,(c3_346,1070933783510005335)),(140,(c3_254,1070934913089493095)),(155,(c3_254,1070935967084532240)),(158,(c3_389,1070935947657623655))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_404 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,6),(1,7),(3,4),(3,5),(4,5),(6,8),(6,9),(7,8),(7,9),(7,10)]
-  let t : Plan := sw 2 3 0 (fun | 1 => sw 4 8 6 (fun | 3 => fin3 0x01783 0x0697a 0x13546 | 5 => fin3 0x01643 0x0697a 0x13587 | 7 => fin3 0x01643 0x0697a 0x13547 | _ => .finish []) | 4 => sw 8 5 6 (fun | 3 => fin3 0x01783 0x0697a 0x12456 | 4 => fin3 0x01653 0x0697a 0x12487 | 7 => fin3 0x01653 0x0697a 0x12457 | _ => .finish []) | 5 => sw 8 4 6 (fun | 3 => fin3 0x01783 0x0697a 0x12546 | 5 => fin3 0x01643 0x0697a 0x12587 | 7 => fin3 0x01643 0x0697a 0x12547 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_290,1070928352109740560)),(60,(c3_290,1070929451621364240)),(75,(c3_290,1070930551132926480)),(46,(c3_296,1070927806935154785)),(61,(c3_296,1070928906446778465)),(76,(c3_296,1070930005958340705)),(47,(c3_223,1070928351856959840)),(62,(c3_223,1070929451368522080)),(77,(c3_223,1070930550879101280)),(122,(c3_384,1070933849381548560)),(137,(c3_384,1070934944598209040)),(93,(c3_113,1070931586215642435)),(108,(c3_120,1070932720370455875)),(123,(c3_399,1070933849381548560)),(138,(c3_399,1070934944598209040)),(153,(c3_233,1070935498682544480)),(94,(c3_113,1070931586215642420)),(109,(c3_120,1070932720370455860)),(124,(c3_399,1070933849381487120)),(139,(c3_399,1070934944598147600)),(154,(c3_233,1070935498682483040)),(95,(c3_113,1070931586215642165)),(110,(c3_120,1070932720370455605)),(125,(c3_399,1070933849380442640)),(140,(c3_399,1070934944597103120)),(155,(c3_233,1070935498681438560))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_405 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,7),(1,2),(1,6),(1,7),(3,4),(3,5),(4,5),(6,8),(6,9),(7,8),(7,10),(9,10)]
-  let t : Plan := sw 2 3 0 (fun | 1 => sw 0 4 1 (fun | 5 => fin3 0x03416 0x05317 0x687a9 | 6 => fin3 0x03417 0x13546 0x687a9 | 7 => fin3 0x03416 0x13547 0x687a9 | _ => .finish []) | 4 => sw 0 5 1 (fun | 4 => fin3 0x03516 0x04217 0x687a9 | 6 => fin3 0x03517 0x12456 0x687a9 | 7 => fin3 0x03516 0x12457 0x687a9 | _ => .finish []) | 5 => sw 0 4 1 (fun | 5 => fin3 0x03416 0x05217 0x687a9 | 6 => fin3 0x03417 0x12546 0x687a9 | 7 => fin3 0x03416 0x12547 0x687a9 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_291,1070928352109740560)),(60,(c3_291,1070929451621364240)),(75,(c3_291,1070930551132926480)),(46,(c3_291,1070928352109740545)),(61,(c3_291,1070929451621364225)),(76,(c3_291,1070930551132926465)),(47,(c3_347,1070928352109740320)),(62,(c3_347,1070929451621364000)),(77,(c3_347,1070930551132926240)),(122,(c3_383,1070933784889929990)),(137,(c3_384,1070934944598208770)),(152,(c3_384,1070935975138701570)),(93,(c3_112,1070931586215642435)),(108,(c3_112,1070932750135002435)),(123,(c3_210,1070933783631638790)),(138,(c3_212,1070934814423789830)),(153,(c3_212,1070935909623673095)),(94,(c3_112,1070931586215642420)),(109,(c3_112,1070932750135002420)),(124,(c3_210,1070933783631577350)),(139,(c3_212,1070934814423728390)),(154,(c3_212,1070935909623611655)),(95,(c3_112,1070931586215642165)),(110,(c3_112,1070932750135002165)),(125,(c3_210,1070933783630532870)),(140,(c3_212,1070934814422683910)),(155,(c3_212,1070935909622567175))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_406 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,6),(1,7),(3,4),(3,5),(4,5),(6,8),(6,9),(7,8),(8,9),(8,10)]
-  let t : Plan := sw 3 9 4 (fun | 5 => sw 2 4 0 (fun | 1 => fin3 0x0168a 0x04596 0x14987 | 5 => fin3 0x01786 0x0498a 0x12596 | 9 => fin3 0x0168a 0x04596 0x12987 | _ => .finish []) | 6 => sw 2 4 5 (fun | 0 => fin3 0x01786 0x0498a 0x12536 | 1 => fin3 0x0168a 0x02536 0x14987 | 9 => fin3 0x0168a 0x02536 0x12987 | _ => .finish []) | 8 => sw 2 5 4 (fun | 0 => fin3 0x01786 0x0538a 0x12496 | 1 => fin3 0x0168a 0x02496 0x15387 | 3 => fin3 0x0168a 0x02496 0x12387 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_292,1070928352109740560)),(60,(c3_292,1070929451621364240)),(75,(c3_292,1070930551132926480)),(46,(c3_292,1070928146001641985)),(61,(c3_292,1070929245513265665)),(76,(c3_292,1070930345024827905)),(47,(c3_348,1070928352109740320)),(62,(c3_348,1070929451621364000)),(77,(c3_348,1070930551132926240)),(122,(c3_316,1070933771719817730)),(137,(c3_384,1070934940487792160)),(93,(c3_117,1070931586215642435)),(108,(c3_252,1070932709789153640)),(123,(c3_396,1070933849381548560)),(138,(c3_401,1070934944598209040)),(153,(c3_252,1070935806443796840)),(94,(c3_117,1070931586215642420)),(109,(c3_252,1070932709789092200)),(124,(c3_396,1070933849381487120)),(139,(c3_401,1070934944598147600)),(154,(c3_252,1070935806443735400)),(95,(c3_117,1070931586215642165)),(110,(c3_252,1070932709788047720)),(125,(c3_396,1070933849380442640)),(140,(c3_401,1070934944597103120)),(155,(c3_252,1070935806442690920))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_378 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,11),(1,2),(1,6),(1,7),(3,4),(3,5),(4,5),(6,8),(6,9),(7,8),(9,10),(10,11)]
-  let t : Plan := sw 2 3 0 (fun | 1 => sw 4 8 3 (fun | 5 => fin3 0x01683 0x069ab 0x13587 | 6 => fin3 0x01783 0x069ab 0x13546 | 7 => fin3 0x01683 0x069ab 0x13547 | _ => .finish []) | 4 => sw 5 8 3 (fun | 4 => fin3 0x01683 0x069ab 0x12487 | 6 => fin3 0x01783 0x069ab 0x12456 | 7 => fin3 0x01683 0x069ab 0x12457 | _ => .finish []) | 5 => sw 4 8 3 (fun | 5 => fin3 0x01683 0x069ab 0x12587 | 6 => fin3 0x01783 0x069ab 0x12546 | 7 => fin3 0x01683 0x069ab 0x12547 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_276,1070796410714407440)),(60,(c3_276,1070814002900447760)),(75,(c3_276,1070831595086426640)),(46,(c3_324,1070796410714407440)),(61,(c3_324,1070814002900447760)),(76,(c3_324,1070831595086426640)),(151,(c3_315,1070915027392018785)),(47,(c3_335,1070796410714407200)),(62,(c3_335,1070814002900447520)),(77,(c3_335,1070831595086426400)),(122,(c3_379,1070884371358298640)),(137,(c3_385,1070901959249375760)),(152,(c3_386,1070919482715943440)),(93,(c3_099,1070846996834747715)),(108,(c3_392,1070866779440689680)),(123,(c3_395,1070884371358298640)),(138,(c3_400,1070901959249375760)),(153,(c3_402,1070919482715943440)),(168,(c3_255,1070934940571677200)),(94,(c3_099,1070846996834747700)),(109,(c3_392,1070866779440628240)),(124,(c3_395,1070884371358237200)),(139,(c3_400,1070901959249314320)),(154,(c3_402,1070919482715882000)),(169,(c3_255,1070934940571615760)),(95,(c3_099,1070846996834747445)),(110,(c3_392,1070866779439583760)),(125,(c3_395,1070884371357192720)),(140,(c3_400,1070901959248269840)),(155,(c3_402,1070919482714837520)),(170,(c3_255,1070934940570571280)),(142,(c3_403,1070901959249375760)),(157,(c3_404,1070919482715943440)),(172,(c3_405,1070935975390360080)),(158,(c3_406,1070919482715943440)),(173,(c3_386,1070927051018744160))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_119 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(4,7),(4,8),(4,9)]
-  let t : Plan := sw 1 3 2 (fun | 4 => sw 0 2 1 (fun | 6 => fin3 0x02147 0x03549 0x23846 | 7 => fin3 0x02146 0x03549 0x23847 | 9 => fin3 0x02146 0x03547 0x23849 | _ => .finish []) | 5 => fin3 0x01546 0x02347 0x03849 | 8 => fin3 0x01846 0x02347 0x03549 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_004,1070935636374270480)),(76,(c3_059,1070935705093681680)),(121,(c3_059,1070935910446805520)),(62,(c3_004,1070935636374270240)),(77,(c3_059,1070935705093681440)),(122,(c3_059,1070935910446805280))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_096 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,8),(0,9),(1,2),(1,7),(1,9),(3,4),(3,5),(3,7),(4,5),(6,7),(7,8)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01453 0x02376 0x08719 | 5 => fin3 0x01543 0x02376 0x08719 | 9 => sw 4 7 5 (fun | 1 => fin3 0x01432 0x03576 0x08739 | 6 => fin3 0x01732 0x03578 0x06439 | 8 => fin3 0x01732 0x03576 0x08439 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_016,1070935635585872400)),(76,(c3_016,1070935704036913680)),(62,(c3_047,1070935636374270240)),(77,(c3_047,1070935705093681440)),(94,(c3_094,1070935773812109840)),(124,(c3_094,1070935910714192400)),(139,(c3_047,1070935949906882880)),(95,(c3_094,1070935773811126800)),(125,(c3_094,1070935910713209360)),(140,(c3_047,1070935949906817360))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_408 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,7),(1,8),(1,9),(1,10),(3,4),(3,5),(4,5),(6,7),(6,8),(6,9)]
-  let t : Plan := sw 3 7 1 (fun | 4 => sw 0 7 1 (fun | 2 => fin3 0x0681a 0x12769 0x13547 | 4 => sw 4 6 5 (fun | 7 => fin3 0x02174 0x0681a 0x13569 | 8 => fin3 0x02176 0x0481a 0x13569 | 9 => fin3 0x02176 0x0491a 0x13568 | _ => .finish []) | 10 => fin3 0x02186 0x13547 0x1967a | _ => .finish []) | 5 => sw 0 7 1 (fun | 2 => fin3 0x0681a 0x12769 0x13457 | 5 => sw 5 6 4 (fun | 7 => fin3 0x02175 0x0681a 0x13469 | 8 => fin3 0x02176 0x0581a 0x13469 | 9 => fin3 0x02176 0x0591a 0x13468 | _ => .finish []) | 10 => fin3 0x02186 0x13457 0x1967a | _ => .finish []) | 6 => sw 0 3 2 (fun | 4 => fin3 0x01354 0x0681a 0x12369 | 5 => fin3 0x01345 0x0681a 0x12369 | 10 => sw 4 6 5 (fun | 0 => fin3 0x01234 0x13568 0x1963a | 8 => fin3 0x01236 0x13569 0x1843a | 9 => fin3 0x01236 0x13568 0x1943a | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_294,1070928352109740560)),(60,(c3_294,1070929451621364240)),(75,(c3_294,1070930551132926480)),(46,(c3_329,1070928352109740560)),(61,(c3_329,1070929451621364240)),(76,(c3_329,1070930551132926480)),(47,(c3_089,1070928278557305345)),(62,(c3_089,1070929378068867585)),(77,(c3_089,1070930477579446785)),(93,(c3_119,1070931586215642435)),(108,(c3_096,1070932749635039745)),(123,(c3_096,1070933849129890305)),(138,(c3_096,1070934944346550785)),(153,(c3_089,1070935975138701825)),(94,(c3_119,1070931586215642420)),(109,(c3_096,1070932749634978305)),(124,(c3_096,1070933849129828865)),(139,(c3_096,1070934944346489345)),(154,(c3_089,1070935975138640385)),(95,(c3_119,1070931586215642165)),(110,(c3_096,1070932749633933825)),(125,(c3_096,1070933849128784385)),(140,(c3_096,1070934944345444865)),(155,(c3_089,1070935975137595905))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_227 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,4),(1,7),(2,6),(2,8),(3,4),(3,5),(3,8),(4,5),(4,6),(6,7)]
-  let t : Plan := fin3 0x01453 0x02176 0x26438
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(77,(c3_147,1070935962791719200)),(108,(c3_024,1070935971347956755)),(110,(c3_203,1070935971360474435)),(127,(c3_156,1070935974818046240))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_410 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,3),(1,7),(2,6),(2,8),(3,4),(3,5),(3,6),(4,5),(6,7),(8,9)]
-  let t : Plan := sw 0 3 2 (fun | 4 => fin3 0x01289 0x04536 0x13267 | 5 => fin3 0x01289 0x05436 0x13267 | 9 => sw 1 4 2 (fun | 0 => fin3 0x04536 0x13267 0x24398 | 5 => fin3 0x01326 0x15367 0x24398 | 7 => fin3 0x01326 0x24398 0x35476 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_282,1070935636374066480)),(75,(c3_282,1070935705093542960)),(62,(c3_282,1070935632347403570)),(77,(c3_282,1070935701066880050)),(123,(c3_109,1070935910708749635)),(138,(c3_109,1070935975135348035)),(109,(c3_204,1070935838468473905)),(124,(c3_227,1070935910965788690)),(139,(c3_227,1070935975390298640)),(110,(c3_204,1070935838451696945)),(125,(c3_227,1070935910964744210)),(140,(c3_227,1070935975389254160)),(127,(c3_231,1070935910965850625)),(142,(c3_231,1070935975390359585))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_234 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,6),(1,8),(2,7),(2,9),(3,4),(3,5),(3,9),(4,5),(6,7),(7,8)]
-  let t : Plan := sw 4 6 1 (fun | 3 => fin3 0x01453 0x02187 0x27639 | 5 => fin3 0x01872 0x03567 0x12934 | 7 => fin3 0x01453 0x02187 0x27439 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_046,1070935619479741185)),(76,(c3_046,1070935683904250625)),(62,(c3_149,1070935636374270240)),(77,(c3_149,1070935705093681440)),(93,(c3_109,1070935773557097795)),(123,(c3_109,1070935910962496835)),(94,(c3_227,1070935773812109840)),(109,(c3_046,1070935825637778180)),(124,(c3_227,1070935910714192400)),(95,(c3_227,1070935773811126800)),(110,(c3_046,1070935821342810885)),(125,(c3_227,1070935910713209360)),(141,(c3_231,1070935975390360080)),(143,(c3_231,1070935966833979920))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_409 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,7),(1,8),(2,6),(2,9),(3,4),(3,5),(4,5),(6,7),(6,8),(9,10)]
-  let t : Plan := sw 3 9 2 (fun | 4 => sw 7 4 1 (fun | 5 => fin3 0x0149a 0x02186 0x23576 | 6 => fin3 0x0149a 0x02186 0x23546 | 9 => fin3 0x01862 0x0679a 0x12354 | _ => .finish []) | 5 => sw 7 5 1 (fun | 4 => fin3 0x0159a 0x02186 0x23476 | 6 => fin3 0x0159a 0x02186 0x23456 | 9 => fin3 0x01862 0x0679a 0x12345 | _ => .finish []) | 10 => sw 4 7 1 (fun | 3 => fin3 0x01862 0x0673a 0x12354 | 5 => fin3 0x0143a 0x02186 0x23576 | 6 => fin3 0x0143a 0x02186 0x23546 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_295,1070928352109740560)),(60,(c3_295,1070929451621364240)),(75,(c3_295,1070930551132926480)),(46,(c3_121,1070928287681086785)),(61,(c3_121,1070929387192714545)),(76,(c3_121,1070930486704342065)),(47,(c3_295,1070928287685230610)),(62,(c3_295,1070929387196854290)),(77,(c3_295,1070930486708416530)),(93,(c3_121,1070931586215642435)),(108,(c3_410,1070932750138356240)),(123,(c3_410,1070933849381548560)),(138,(c3_234,1070934944346550290)),(153,(c3_234,1070935975138701840)),(94,(c3_121,1070931586215642420)),(109,(c3_410,1070932750138294800)),(124,(c3_410,1070933849381487120)),(139,(c3_234,1070934944346488850)),(154,(c3_234,1070935975138640400)),(95,(c3_121,1070931586215642165)),(110,(c3_410,1070932750137250320)),(125,(c3_410,1070933849380442640)),(140,(c3_234,1070934944345444370)),(155,(c3_234,1070935975137595920)),(142,(c3_391,1070934936293486610)),(157,(c3_391,1070935967085638160)),(143,(c3_391,1070934936041828370)),(158,(c3_391,1070935966833979920))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_086 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(1,3),(1,8),(3,4),(3,5),(4,5),(4,6),(4,7),(8,9)]
-  let t : Plan := fin3 0x01346 0x02189 0x03547
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(62,(c3_005,1070935636374270240)),(77,(c3_034,1070935705093681440)),(124,(c3_059,1070935910446805520)),(139,(c3_044,1070935949906886960)),(125,(c3_064,1070935910933410320)),(140,(c3_046,1070935949906825520)),(126,(c3_087,1070935910965850640)),(127,(c3_087,1070935910714192400))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_095 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(1,8),(1,9),(3,4),(3,5),(3,8),(4,5),(4,6),(4,7)]
-  let t : Plan := sw 0 4 1 (fun | 2 => fin3 0x03546 0x07419 0x12438 | 5 => fin3 0x02146 0x03819 0x05347 | 9 => fin3 0x02146 0x03547 0x18349 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_004,1070935636374270480)),(76,(c3_016,1070935705093681680)),(62,(c3_010,1070935636374270240)),(77,(c3_046,1070935705093681440)),(139,(c3_010,1070935949906882880)),(140,(c3_046,1070935949906817360)),(126,(c3_023,1070935901886230880)),(127,(c3_023,1070935897591263600))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_118 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,10),(1,2),(3,4),(3,5),(3,8),(4,5),(4,6),(4,7),(8,9),(9,10)]
-  let t : Plan := sw 1 3 2 (fun | 4 => sw 0 2 1 (fun | 6 => fin3 0x02147 0x0389a 0x23546 | 7 => fin3 0x02146 0x0389a 0x23547 | 10 => fin3 0x02146 0x03547 0x2389a | _ => .finish []) | 5 => fin3 0x01546 0x02347 0x0389a | 8 => fin3 0x0189a 0x02346 0x03547 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_003,1070929451621364240)),(76,(c3_058,1070930551132926480)),(121,(c3_086,1070933849381548560)),(136,(c3_095,1070934944598209040)),(62,(c3_003,1070929451621364000)),(77,(c3_058,1070930551132926240)),(122,(c3_086,1070933849381548320)),(137,(c3_095,1070934944598208800)),(139,(c3_119,1070934944598209040)),(154,(c3_082,1070935975387006260)),(140,(c3_120,1070934944598209040)),(155,(c3_121,1070935975390360080)),(126,(c3_105,1070933626897969680)),(141,(c3_122,1070934944598209040)),(127,(c3_105,1070933558178558480)),(142,(c3_122,1070934944346550800))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_412 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(1,3),(1,7),(3,4),(3,5),(3,6),(4,5),(4,8),(4,9),(6,7),(6,8)]
-  let t : Plan := fin3 0x01349 0x02176 0x35486
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(75,(c3_278,1070935674777583920)),(121,(c3_030,1070935881449555505)),(62,(c3_285,1070935631788849410)),(77,(c3_351,1070935705093681440)),(122,(c3_227,1070935910965788690)),(109,(c3_087,1070935838484862260)),(110,(c3_206,1070935838451369270)),(142,(c3_172,1070935962738103815))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_240 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,4),(1,7),(3,4),(3,5),(3,7),(4,5),(4,6),(6,7),(6,8),(7,8)]
-  let t : Plan := fin3 0x01453 0x02176 0x34687
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(77,(c3_156,1070935962791719200)),(122,(c3_156,1070935974818046240)),(125,(c3_156,1070935973959201875))]
-  ⟨E,close E t (by decide +kernel) 9 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_239 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(1,2),(1,4),(1,7),(3,4),(3,5),(3,8),(4,5),(4,6),(6,7),(6,9),(8,9)]
-  let t : Plan := fin3 0x01453 0x02176 0x34698
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(121,(c3_047,1070935881440116785)),(136,(c3_087,1070935949788268385)),(77,(c3_155,1070935705093681440)),(122,(c3_217,1070935910965850130)),(137,(c3_227,1070935975390360080)),(108,(c3_028,1070935838472406035)),(110,(c3_205,1070935838484923715)),(140,(c3_172,1070935949531690580)),(127,(c3_240,1070935910965850640))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_251 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,6),(1,8),(3,4),(3,5),(3,6),(4,5),(6,7),(6,9),(7,8),(7,9)]
-  let t : Plan := sw 4 8 1 (fun | 3 => fin3 0x01453 0x02167 0x36978 | 5 => fin3 0x01697 0x02143 0x35876 | 7 => fin3 0x01453 0x02167 0x34796 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_087,1070935606195348785)),(76,(c3_087,1070935674914825265)),(62,(c3_172,1070935636374270240)),(77,(c3_172,1070935705093681440)),(137,(c3_231,1070935975390360080)),(123,(c3_115,1070935910962496835)),(109,(c3_087,1070935842511455540)),(124,(c3_240,1070935910714192400)),(139,(c3_172,1070935949799929670)),(110,(c3_087,1070935842511455285)),(125,(c3_240,1070935910713209360)),(140,(c3_172,1070935949799864150))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_411 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,3),(1,7),(3,4),(3,5),(3,6),(4,5),(6,7),(6,8),(8,9),(9,10)]
-  let t : Plan := sw 0 3 2 (fun | 4 => fin3 0x01354 0x0689a 0x12367 | 5 => fin3 0x01345 0x0689a 0x12367 | 10 => sw 4 6 5 (fun | 0 => fin3 0x01234 0x13567 0x3689a | 7 => fin3 0x01356 0x12347 0x3689a | 8 => fin3 0x01236 0x13567 0x3489a | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_281,1070929451621160240)),(75,(c3_281,1070930551132787760)),(121,(c3_088,1070933300330379105)),(136,(c3_096,1070934944346550785)),(62,(c3_350,1070929451621364000)),(77,(c3_350,1070930551132926240)),(122,(c3_410,1070933849381548560)),(137,(c3_399,1070934802511968770)),(138,(c3_122,1070934803666179395)),(153,(c3_116,1070935975135348035)),(109,(c3_200,1070932613216142390)),(124,(c3_393,1070933784953623860)),(139,(c3_412,1070934944598209040)),(154,(c3_239,1070935910965789200)),(110,(c3_200,1070932613199365430)),(125,(c3_393,1070933784953623605)),(140,(c3_412,1070934944597226000)),(155,(c3_239,1070935910964744720)),(142,(c3_251,1070934815749190145)),(157,(c3_230,1070935498917425265))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_246 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,6),(1,8),(3,4),(3,5),(3,9),(4,5),(4,7),(4,9),(6,7),(7,8)]
-  let t : Plan := sw 4 6 1 (fun | 3 => fin3 0x01453 0x02187 0x36749 | 5 => fin3 0x01493 0x02187 0x34765 | 9 => fin3 0x01453 0x02187 0x34769 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_135,1070935606342087440)),(76,(c3_047,1070935675029241905)),(136,(c3_047,1070935949906886705)),(62,(c3_149,1070935636374270240)),(77,(c3_166,1070935705093681440)),(137,(c3_166,1070935962791719200)),(93,(c3_048,1070935769735108355)),(123,(c3_048,1070935898584127235)),(95,(c3_172,1070935743641761605)),(125,(c3_172,1070935880543844165)),(141,(c3_172,1070935949799929670)),(143,(c3_172,1070935949263058760))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_413 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,7),(1,8),(3,4),(3,5),(3,6),(3,9),(4,5),(6,7),(6,8),(9,10)]
-  let t : Plan := sw 1 4 3 (fun | 0 => sw 0 7 1 (fun | 2 => fin3 0x01354 0x0639a 0x12768 | 4 => fin3 0x0139a 0x02186 0x35476 | 10 => fin3 0x01354 0x02186 0x367a9 | _ => .finish []) | 2 => sw 2 7 0 (fun | 1 => fin3 0x01867 0x0639a 0x12453 | 4 => fin3 0x0139a 0x06817 0x35476 | 6 => fin3 0x0139a 0x06817 0x24536 | _ => .finish []) | 5 => fin3 0x0139a 0x02176 0x15368 | 7 => fin3 0x0139a 0x02186 0x35476 | 8 => fin3 0x0139a 0x02176 0x35486 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_297,1070929451621364240)),(75,(c3_297,1070930551132926480)),(46,(c3_272,1070928287685231105)),(61,(c3_330,1070929451621364240)),(76,(c3_330,1070930551132926480)),(136,(c3_096,1070934944346550785)),(47,(c3_295,1070928287685230610)),(62,(c3_352,1070929451621364000)),(77,(c3_352,1070930551132926240)),(137,(c3_233,1070934944346550290)),(109,(c3_393,1070932685710431555)),(124,(c3_393,1070933784953623875)),(154,(c3_246,1070935975138640400)),(110,(c3_393,1070932685710431315)),(125,(c3_393,1070933784953623635)),(155,(c3_246,1070935975137595920)),(142,(c3_355,1070934782105700150)),(157,(c3_388,1070935494890893680)),(143,(c3_355,1070934713386223670)),(158,(c3_388,1070935490595926400))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_414 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,7),(1,8),(3,4),(3,5),(3,9),(3,10),(4,5),(6,7),(6,8),(6,9)]
-  let t : Plan := sw 4 7 1 (fun | 3 => sw 6 1 2 (fun | 4 => fin3 0x01862 0x0673a 0x35469 | 7 => fin3 0x01862 0x0693a 0x14537 | 9 => fin3 0x01862 0x0673a 0x14539 | _ => .finish []) | 5 => fin3 0x0143a 0x02186 0x35769 | 6 => fin3 0x0143a 0x02186 0x35469 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_298,1070929451621364240)),(75,(c3_298,1070930551132926480)),(46,(c3_329,1070928352109740560)),(61,(c3_331,1070929451621364240)),(76,(c3_331,1070930551132926480)),(136,(c3_078,1070934403717541985)),(47,(c3_290,1070928278804843010)),(62,(c3_354,1070929451621364000)),(77,(c3_354,1070930551132926240)),(137,(c3_234,1070934944346550290)),(108,(c3_122,1070932677657367875)),(123,(c3_122,1070933772874028355)),(94,(c3_095,1070931586215642420)),(109,(c3_412,1070932750138294800)),(124,(c3_412,1070933849381487120)),(95,(c3_095,1070931586215642165)),(110,(c3_412,1070932750137250320)),(125,(c3_412,1070933849380442640)),(157,(c3_387,1070935494890893680)),(158,(c3_387,1070935490595926400))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_258 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(1,6),(1,8),(3,4),(3,5),(3,9),(4,5),(6,7),(7,8),(7,10),(9,10)]
-  let t : Plan := sw 4 6 1 (fun | 3 => fin3 0x01453 0x02187 0x367a9 | 5 => sw 3 1 2 (fun | 5 => fin3 0x01432 0x039a7 0x15678 | 8 => fin3 0x01432 0x03567 0x387a9 | 9 => fin3 0x01432 0x03567 0x187a9 | _ => .finish []) | 7 => fin3 0x01453 0x02187 0x347a9 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_142,1070929387196646675)),(76,(c3_142,1070930486708274195)),(136,(c3_089,1070934944598209025)),(151,(c3_195,1070935498917426960)),(62,(c3_180,1070929451621364000)),(77,(c3_180,1070930551132926240)),(137,(c3_223,1070934944598208530)),(152,(c3_234,1070935975390360080)),(93,(c3_116,1070931585963984195)),(123,(c3_116,1070933784953685315)),(94,(c3_239,1070931650643505680)),(109,(c3_086,1070932750135002420)),(124,(c3_239,1070933849129890320)),(154,(c3_246,1070935975390360080)),(95,(c3_239,1070931650642522640)),(110,(c3_086,1070932750135002165)),(125,(c3_239,1070933849128907280)),(155,(c3_246,1070935975389377040)),(141,(c3_251,1070934944598209040)),(143,(c3_251,1070934936041828880))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_415 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,7),(1,8),(3,4),(3,5),(4,5),(6,7),(6,8),(6,9),(7,9),(7,10)]
-  let t : Plan := sw 3 8 1 (fun | 4 => sw 0 8 1 (fun | 2 => fin3 0x0697a 0x12867 0x13548 | 4 => sw 7 3 10 (fun | 5 => fin3 0x0213a 0x04576 0x17968 | 6 => fin3 0x02136 0x0453a 0x17968 | 9 => fin3 0x02176 0x0453a 0x13968 | _ => .finish []) | 10 => fin3 0x02176 0x13548 0x68a79 | _ => .finish []) | 5 => sw 0 8 1 (fun | 2 => fin3 0x0697a 0x12867 0x13458 | 5 => sw 7 3 10 (fun | 4 => fin3 0x0213a 0x05476 0x17968 | 6 => fin3 0x02136 0x0543a 0x17968 | 9 => fin3 0x02176 0x0543a 0x13968 | _ => .finish []) | 10 => fin3 0x02176 0x13458 0x68a79 | _ => .finish []) | 6 => sw 4 10 0 (fun | 3 => fin3 0x01354 0x02176 0x3697a | 5 => fin3 0x01796 0x02134 0x35a76 | 7 => fin3 0x01354 0x02176 0x34796 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_122,1070927798498452800)),(60,(c3_122,1070928898010080560)),(75,(c3_122,1070929997521708080)),(46,(c3_122,1070927806534677825)),(61,(c3_122,1070928906046305585)),(76,(c3_122,1070930005557933105)),(47,(c3_355,1070928352109740320)),(62,(c3_355,1070929451621364000)),(77,(c3_355,1070930551132926240)),(137,(c3_391,1070934936293486610)),(93,(c3_122,1070931586215642435)),(108,(c3_122,1070932677657367875)),(123,(c3_251,1070933784957039105)),(138,(c3_355,1070934782105700150)),(153,(c3_251,1070935975138701840)),(94,(c3_122,1070931586215642420)),(109,(c3_122,1070932677657367860)),(124,(c3_251,1070933784956977665)),(139,(c3_355,1070934782105696070)),(154,(c3_251,1070935975138640400)),(95,(c3_122,1070931586215642165)),(110,(c3_122,1070932677657367605)),(125,(c3_251,1070933784955933185)),(140,(c3_355,1070934782105630550)),(155,(c3_251,1070935975137595920)),(158,(c3_389,1070935947909281670))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_407 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,11),(1,2),(1,7),(1,8),(3,4),(3,5),(4,5),(6,7),(6,8),(6,9),(9,10),(10,11)]
-  let t : Plan := sw 2 3 0 (fun | 1 => sw 4 7 3 (fun | 1 => fin3 0x01453 0x069ab 0x13768 | 5 => fin3 0x01753 0x069ab 0x13768 | 6 => sw 1 6 3 (fun | 4 => fin3 0x01453 0x069ab 0x17368 | 7 => fin3 0x01863 0x069ab 0x35467 | 9 => fin3 0x019ab 0x03546 0x17368 | _ => .finish []) | _ => .finish []) | 4 => sw 1 2 0 (fun | 4 => sw 3 6 5 (fun | 7 => fin3 0x02173 0x069ab 0x14568 | 8 => fin3 0x02183 0x069ab 0x14567 | 9 => fin3 0x02176 0x039ab 0x14568 | _ => .finish []) | 7 => fin3 0x02453 0x069ab 0x12768 | 8 => fin3 0x02453 0x069ab 0x12867 | _ => .finish []) | 5 => sw 1 2 0 (fun | 5 => sw 3 6 4 (fun | 7 => fin3 0x02173 0x069ab 0x15468 | 8 => fin3 0x02183 0x069ab 0x15467 | 9 => fin3 0x02176 0x039ab 0x15468 | _ => .finish []) | 7 => fin3 0x02543 0x069ab 0x12768 | 8 => fin3 0x02543 0x069ab 0x12867 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_293,1070796410714407440)),(60,(c3_293,1070814002900447760)),(75,(c3_293,1070831595086426640)),(46,(c3_328,1070796410714407440)),(61,(c3_328,1070814002900447760)),(76,(c3_328,1070831595086426640)),(136,(c3_315,1070900928457224705)),(151,(c3_408,1070919482715943440)),(47,(c3_349,1070796410714407200)),(62,(c3_349,1070814002900447520)),(77,(c3_349,1070831595086426400)),(137,(c3_409,1070901959249375760)),(152,(c3_404,1070917210325924610)),(93,(c3_118,1070846996834747715)),(108,(c3_411,1070866779440689680)),(123,(c3_411,1070884371358298640)),(138,(c3_413,1070901959249375760)),(153,(c3_414,1070919482715943440)),(168,(c3_258,1070934944346550800)),(94,(c3_118,1070846996834747700)),(109,(c3_411,1070866779440628240)),(124,(c3_411,1070884371358237200)),(139,(c3_413,1070901959249314320)),(154,(c3_414,1070919482715882000)),(169,(c3_258,1070934944346489360)),(95,(c3_118,1070846996834747445)),(110,(c3_411,1070866779439583760)),(125,(c3_411,1070884371357192720)),(140,(c3_413,1070901959248269840)),(155,(c3_414,1070919482714837520)),(170,(c3_258,1070934944345444880)),(157,(c3_415,1070919482715943440)),(172,(c3_386,1070927115678134640)),(158,(c3_415,1070919478689411600)),(173,(c3_386,1070927046958657920))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_080 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,7),(1,2),(1,6),(1,7),(3,4),(3,5),(3,8),(4,5),(4,9),(8,9)]
-  let t : Plan := sw 0 3 1 (fun | 2 => fin3 0x03216 0x04317 0x35498 | 5 => sw 0 5 2 (fun | 3 => fin3 0x04316 0x05217 0x35498 | 6 => fin3 0x03894 0x05217 0x13456 | 7 => fin3 0x03894 0x05216 0x13457 | _ => .finish []) | 6 => fin3 0x02134 0x03617 0x35498 | 7 => fin3 0x02134 0x03716 0x35498 | 8 => sw 2 5 0 (fun | 1 => fin3 0x03498 0x04516 0x05317 | 3 => fin3 0x03216 0x04317 0x05498 | 4 => fin3 0x03498 0x04216 0x05317 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_012,1070935705093681680)),(121,(c3_011,1070935910446805505)),(136,(c3_011,1070935974871253505)),(77,(c3_025,1070935705093681440)),(122,(c3_048,1070935910883082800)),(137,(c3_048,1070935975307588160)),(95,(c3_025,1070935773808963920)),(110,(c3_025,1070935842511663440)),(126,(c3_048,1070935910878889520)),(141,(c3_048,1070935975303394880)),(127,(c3_048,1070935910610454320)),(142,(c3_048,1070935975034959680))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_125 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(0,6),(0,8),(1,2),(3,4),(3,5),(3,9),(4,5),(4,10),(6,7),(7,8),(9,10)]
-  let t : Plan := sw 1 3 2 (fun | 4 => sw 5 7 3 (fun | 4 => fin3 0x01476 0x02378 0x039a4 | 6 => fin3 0x01456 0x02378 0x039a4 | 8 => fin3 0x01458 0x02376 0x039a4 | _ => .finish []) | 5 => sw 7 9 6 (fun | 3 => fin3 0x01543 0x02378 0x04a96 | 8 => fin3 0x01543 0x02396 0x04a98 | 10 => fin3 0x01543 0x02396 0x04a78 | _ => .finish []) | 9 => sw 5 7 3 (fun | 4 => fin3 0x019a4 0x02376 0x03478 | 6 => fin3 0x019a4 0x02378 0x03456 | 8 => fin3 0x019a4 0x02376 0x03458 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_066,1070930551132926480)),(106,(c3_080,1070932750138356240)),(136,(c3_043,1070934403718660400)),(151,(c3_043,1070935498935316800)),(77,(c3_066,1070930551132926240)),(107,(c3_080,1070932750138356000)),(137,(c3_043,1070934334999183920)),(152,(c3_043,1070935430215840320)),(108,(c3_082,1070932685710492995)),(109,(c3_082,1070932750135002420)),(95,(c3_110,1070931650642522640)),(110,(c3_121,1070932750137373200)),(125,(c3_110,1070933849128907280)),(141,(c3_116,1070934802662961680)),(156,(c3_116,1070935902157750800)),(142,(c3_113,1070934815497470480)),(157,(c3_113,1070935910714192400)),(143,(c3_116,1070934665760879120)),(158,(c3_116,1070935765255668240))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_209 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,4),(1,2),(1,6),(1,7),(2,6),(2,7),(3,4),(3,5),(3,8),(4,5),(4,9),(8,9)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01623 0x02714 0x35498 | 5 => sw 2 3 4 (fun | 6 => fin3 0x01542 0x03894 0x16327 | 7 => fin3 0x01542 0x03894 0x16237 | 8 => fin3 0x01623 0x02894 0x15427 | _ => .finish []) | 6 => fin3 0x01723 0x02634 0x35498 | 7 => fin3 0x01623 0x02734 0x35498 | 8 => sw 3 6 0 (fun | 1 => fin3 0x01726 0x02354 0x13498 | 4 => fin3 0x01726 0x02354 0x16498 | 5 => fin3 0x01894 0x02716 0x23456 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_025,1070935705093681665)),(121,(c3_023,1070935910446805505)),(136,(c3_023,1070935974871253505)),(77,(c3_025,1070935705093681410)),(122,(c3_023,1070935910446805250)),(137,(c3_023,1070935974871253250)),(93,(c3_040,1070935756664938515)),(108,(c3_040,1070935825384349715)),(94,(c3_040,1070935756915548180)),(109,(c3_040,1070935825634959380)),(95,(c3_204,1070935773811126800)),(110,(c3_204,1070935842513826320)),(126,(c3_202,1070935910444446230)),(141,(c3_202,1070935974867911190)),(127,(c3_202,1070935910427669015)),(142,(c3_202,1070935974851133975))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_225 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,4),(1,7),(2,8),(2,9),(3,4),(3,5),(3,8),(4,5),(4,6),(6,7)]
-  let t : Plan := sw 6 9 0 (fun | 2 => fin3 0x01453 0x02176 0x26438 | 4 => fin3 0x01453 0x02176 0x28349 | 7 => fin3 0x01792 0x03546 0x12834 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(90,(c3_030,1070935773809029440)),(77,(c3_146,1070935705093681440)),(92,(c3_087,1070935773694609170)),(108,(c3_023,1070935838488134675)),(139,(c3_045,1070935962775790340)),(110,(c3_202,1070935838484923715)),(140,(c3_163,1070935975389253890)),(126,(c3_226,1070935910965850640)),(141,(c3_227,1070935975390360080)),(127,(c3_172,1070935893482211105)),(142,(c3_228,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_417 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,6),(1,9),(3,4),(3,5),(3,6),(3,7),(4,5),(6,8),(7,8),(9,10)]
-  let t : Plan := sw 2 4 0 (fun | 1 => sw 0 8 1 (fun | 4 => fin3 0x0619a 0x14368 0x35487 | 7 => fin3 0x04537 0x0619a 0x14368 | 10 => fin3 0x04536 0x14378 0x168a9 | _ => .finish []) | 3 => sw 0 8 1 (fun | 4 => fin3 0x0619a 0x12368 0x35487 | 7 => fin3 0x04537 0x0619a 0x12368 | 10 => fin3 0x04536 0x12378 0x168a9 | _ => .finish []) | 5 => sw 1 8 0 (fun | 2 => fin3 0x04368 0x0619a 0x25378 | 7 => fin3 0x04368 0x0619a 0x12537 | 9 => fin3 0x04378 0x0689a 0x12536 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_286,1070929451621160240)),(75,(c3_286,1070930551132787760)),(105,(c3_088,1070932204862060640)),(61,(c3_286,1070929387196646705)),(76,(c3_286,1070930486708274225)),(106,(c3_088,1070932200818751585)),(47,(c3_110,1070928287428379970)),(62,(c3_216,1070929451620180320)),(77,(c3_216,1070930551130759520)),(107,(c3_410,1070932750138356000)),(122,(c3_232,1070933647971070470)),(138,(c3_105,1070934918856840515)),(153,(c3_105,1070935949650036035)),(124,(c3_209,1070933784936907830)),(139,(c3_225,1070934403717480545)),(154,(c3_225,1070935498934141280)),(125,(c3_209,1070933784920130870)),(140,(c3_225,1070934403716436065)),(155,(c3_225,1070935498933096800)),(142,(c3_399,1070934944598209040)),(157,(c3_399,1070935975390360065)),(143,(c3_387,1070934403465883745)),(158,(c3_387,1070935498682544480))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_229 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,7),(2,8),(2,9),(3,4),(3,5),(3,8),(4,5),(4,6),(4,7)]
-  let t : Plan := sw 0 5 1 (fun | 2 => fin3 0x03829 0x12546 0x15347 | 4 => fin3 0x02164 0x03829 0x15347 | 9 => sw 4 3 0 (fun | 6 => fin3 0x02154 0x16347 0x28359 | 7 => fin3 0x02154 0x16437 0x28359 | 8 => fin3 0x02164 0x15347 0x28459 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(76,(c3_048,1070935700480271105)),(62,(c3_135,1070935636374270240)),(77,(c3_140,1070935694606088480)),(139,(c3_046,1070935962791518980)),(140,(c3_165,1070935975357796610)),(126,(c3_173,1070935901552051745)),(141,(c3_228,1070935973796524640)),(127,(c3_173,1070935897257084705)),(142,(c3_228,1070935973779747440))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_418 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,6),(1,9),(3,4),(3,5),(3,7),(3,8),(4,5),(6,7),(6,8),(9,10)]
-  let t : Plan := sw 2 4 0 (fun | 1 => sw 0 6 4 (fun | 7 => fin3 0x01437 0x0619a 0x35468 | 8 => fin3 0x01438 0x0619a 0x35467 | 10 => fin3 0x019a6 0x14376 0x35468 | _ => .finish []) | 3 => sw 0 6 7 (fun | 4 => fin3 0x01237 0x0619a 0x35468 | 8 => fin3 0x01237 0x04538 0x0619a | 10 => fin3 0x019a6 0x04537 0x12386 | _ => .finish []) | 5 => sw 1 6 7 (fun | 2 => fin3 0x01734 0x0619a 0x25386 | 8 => fin3 0x01734 0x0619a 0x12538 | 9 => fin3 0x0169a 0x04386 0x12537 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_272,1070928352109740560)),(60,(c3_297,1070929451621160240)),(75,(c3_297,1070930551132787760)),(46,(c3_272,1070928287685231105)),(61,(c3_297,1070929387196646705)),(76,(c3_297,1070930486708274225)),(47,(c3_121,1070928287680038210)),(62,(c3_219,1070929451620180320)),(77,(c3_219,1070930551130759520)),(107,(c3_232,1070932617178920450)),(122,(c3_232,1070933647971071490)),(138,(c3_120,1070934919108498755)),(153,(c3_120,1070935949901694275)),(94,(c3_080,1070931586215642420)),(139,(c3_229,1070934403717480545)),(154,(c3_229,1070935498934141280)),(95,(c3_080,1070931586215642165)),(140,(c3_229,1070934403716436065)),(155,(c3_229,1070935498933096800)),(142,(c3_388,1070934403717541985)),(157,(c3_388,1070935498934202720)),(143,(c3_388,1070934403465883745)),(158,(c3_388,1070935498682544480))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_224 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,10),(1,2),(1,6),(1,8),(2,9),(2,10),(3,4),(3,5),(3,9),(4,5),(6,7),(7,8)]
-  let t : Plan := sw 2 3 1 (fun | 4 => sw 10 7 0 (fun | 2 => fin3 0x01672 0x03187 0x24539 | 6 => fin3 0x016a2 0x03187 0x24539 | 8 => fin3 0x018a2 0x03167 0x24539 | _ => .finish []) | 5 => sw 10 7 0 (fun | 2 => fin3 0x01672 0x03187 0x25439 | 6 => fin3 0x016a2 0x03187 0x25439 | 8 => fin3 0x018a2 0x03167 0x25439 | _ => .finish []) | 10 => sw 4 7 3 (fun | 5 => fin3 0x01673 0x0293a 0x13578 | 6 => fin3 0x01873 0x0293a 0x13546 | 8 => fin3 0x01673 0x0293a 0x13548 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_078,1070932750138356240)),(61,(c3_043,1070929108024304385)),(76,(c3_043,1070930138816455425)),(62,(c3_145,1070929451621364000)),(77,(c3_145,1070930551132926240)),(107,(c3_195,1070932750138356000)),(93,(c3_105,1070931585963984195)),(108,(c3_120,1070932685710492995)),(123,(c3_105,1070933784953685315)),(94,(c3_225,1070931650643505680)),(109,(c3_229,1070932750138356240)),(124,(c3_225,1070933849129890320)),(154,(c3_162,1070935962791657730)),(95,(c3_225,1070931650642522640)),(110,(c3_229,1070932750137373200)),(125,(c3_225,1070933849128907280)),(155,(c3_162,1070935958496694530)),(141,(c3_230,1070934944598209040)),(156,(c3_232,1070935975390360080)),(142,(c3_233,1070934944598209040)),(157,(c3_234,1070935975390360080)),(143,(c3_230,1070934936041828880)),(158,(c3_232,1070935966833979920))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_416 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,11),(1,2),(1,6),(1,10),(3,4),(3,5),(4,5),(6,7),(6,9),(7,8),(8,9),(10,11)]
-  let t : Plan := sw 0 6 2 (fun | 7 => sw 2 3 6 (fun | 1 => sw 4 11 3 (fun | 0 => fin3 0x01354 0x06987 0x163ba | 5 => fin3 0x0135b 0x06987 0x163ba | 10 => fin3 0x0163b 0x06987 0x1354a | _ => .finish []) | 4 => sw 5 11 3 (fun | 0 => fin3 0x01245 0x06987 0x163ba | 4 => fin3 0x0124b 0x06987 0x163ba | 10 => fin3 0x0163b 0x06987 0x1245a | _ => .finish []) | 5 => sw 4 11 3 (fun | 0 => fin3 0x01254 0x06987 0x163ba | 5 => fin3 0x0125b 0x06987 0x163ba | 10 => fin3 0x0163b 0x06987 0x1254a | _ => .finish []) | _ => .finish []) | 9 => sw 2 3 6 (fun | 1 => sw 4 11 3 (fun | 0 => fin3 0x01354 0x06789 0x163ba | 5 => fin3 0x0135b 0x06789 0x163ba | 10 => fin3 0x0163b 0x06789 0x1354a | _ => .finish []) | 4 => sw 5 11 3 (fun | 0 => fin3 0x01245 0x06789 0x163ba | 4 => fin3 0x0124b 0x06789 0x163ba | 10 => fin3 0x0163b 0x06789 0x1245a | _ => .finish []) | 5 => sw 4 11 3 (fun | 0 => fin3 0x01254 0x06789 0x163ba | 5 => fin3 0x0125b 0x06789 0x163ba | 10 => fin3 0x0163b 0x06789 0x1254a | _ => .finish []) | _ => .finish []) | 11 => sw 0 3 6 (fun | 1 => sw 4 8 3 (fun | 5 => fin3 0x126ba 0x13876 0x35896 | 7 => fin3 0x126ba 0x13896 0x35476 | 9 => fin3 0x126ba 0x13876 0x35496 | _ => .finish []) | 4 => sw 8 4 0 (fun | 5 => fin3 0x01678 0x126ba 0x35896 | 7 => fin3 0x01698 0x126ba 0x35476 | 9 => fin3 0x01678 0x126ba 0x35496 | _ => .finish []) | 5 => sw 8 5 0 (fun | 4 => fin3 0x01678 0x126ba 0x34896 | 7 => fin3 0x01698 0x126ba 0x34576 | 9 => fin3 0x01678 0x126ba 0x34596 | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_299,1070796410714407440)),(60,(c3_299,1070814002900447760)),(75,(c3_299,1070831595086426640)),(120,(c3_315,1070884371358298640)),(46,(c3_299,1070795379922256385)),(61,(c3_299,1070812972108296705)),(76,(c3_299,1070830564294275585)),(121,(c3_315,1070883340566147585)),(47,(c3_215,1070796410713284960)),(62,(c3_215,1070814002899263840)),(77,(c3_215,1070831595084259680)),(107,(c3_385,1070866779440689440)),(122,(c3_409,1070884371358298400)),(137,(c3_385,1070901955222843680)),(93,(c3_125,1070848156475917635)),(108,(c3_417,1070866779440689680)),(123,(c3_418,1070884371358298640)),(138,(c3_417,1070901955222843920)),(153,(c3_224,1070909729130426465)),(168,(c3_224,1070927252596994400)),(94,(c3_125,1070848156475917620)),(109,(c3_417,1070866779440628240)),(124,(c3_418,1070884371358237200)),(139,(c3_417,1070901955222782480)),(154,(c3_224,1070909729130365025)),(169,(c3_224,1070927252596932960)),(95,(c3_125,1070848156475917365)),(110,(c3_417,1070866779439583760)),(125,(c3_418,1070884371357192720)),(140,(c3_417,1070901955221738000)),(155,(c3_224,1070909729129320545)),(170,(c3_224,1070927252595888480)),(157,(c3_386,1070909725103894625)),(172,(c3_386,1070927248570462560)),(158,(c3_404,1070919478689411600)),(173,(c3_404,1070935971363828225)),(159,(c3_386,1070909724600578145)),(174,(c3_386,1070927248067146080))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_079 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(1,6),(1,7),(3,4),(3,5),(3,8),(4,5),(4,8),(4,9)]
-  let t : Plan := sw 2 3 1 (fun | 4 => sw 1 5 0 (fun | 4 => fin3 0x02416 0x03849 0x05317 | 6 => fin3 0x02456 0x03849 0x05317 | 7 => fin3 0x02457 0x03849 0x05316 | _ => .finish []) | 5 => sw 1 8 0 (fun | 4 => fin3 0x02543 0x06138 0x07149 | 6 => fin3 0x02543 0x06849 0x07138 | 7 => fin3 0x02543 0x06138 0x07849 | _ => .finish []) | 8 => sw 1 5 0 (fun | 4 => fin3 0x02843 0x05316 0x07149 | 6 => fin3 0x02843 0x05317 0x06549 | 7 => fin3 0x02843 0x05316 0x07549 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_004,1070935636374270480)),(76,(c3_011,1070935705093681680)),(121,(c3_011,1070935910446805520)),(62,(c3_014,1070935636374270240)),(77,(c3_023,1070935705093681440)),(122,(c3_023,1070935910446805280)),(94,(c3_014,1070935773809029440)),(109,(c3_014,1070935842511728960)),(95,(c3_023,1070935773808963920)),(110,(c3_023,1070935842511663440)),(126,(c3_023,1070935910442611040)),(127,(c3_023,1070935910425833840))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_123 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,8),(0,10),(1,2),(3,4),(3,5),(3,9),(4,5),(4,9),(4,10),(6,7),(7,8)]
-  let t : Plan := sw 1 3 2 (fun | 4 => sw 5 7 3 (fun | 4 => fin3 0x01476 0x02378 0x0394a | 6 => fin3 0x01456 0x02378 0x0394a | 8 => fin3 0x01458 0x02376 0x0394a | _ => .finish []) | 5 => sw 9 7 4 (fun | 3 => fin3 0x01543 0x02376 0x0874a | 6 => fin3 0x01543 0x02396 0x0874a | 8 => fin3 0x01543 0x02398 0x0674a | _ => .finish []) | 9 => sw 5 7 4 (fun | 3 => fin3 0x01943 0x02376 0x0874a | 6 => fin3 0x01943 0x02356 0x0874a | 8 => fin3 0x01943 0x02358 0x0674a | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_013,1070929451621364240)),(76,(c3_063,1070930551132926480)),(106,(c3_079,1070932750138356240)),(136,(c3_063,1070934931999568400)),(62,(c3_013,1070929451621364000)),(77,(c3_063,1070930551132926240)),(107,(c3_079,1070932750138356000)),(137,(c3_063,1070934931999568160)),(108,(c3_092,1070932685710492995)),(94,(c3_100,1070931650643505680)),(109,(c3_119,1070932750138356240)),(124,(c3_100,1070933849129890320)),(95,(c3_105,1070931650642522640)),(110,(c3_120,1070932750137373200)),(125,(c3_105,1070933849128907280)),(141,(c3_105,1070934931997602320)),(142,(c3_120,1070934931980890640)),(157,(c3_124,1070935975390360080)),(143,(c3_105,1070934931460862480))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_208 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,9),(1,2),(1,6),(1,7),(2,6),(2,7),(3,4),(3,5),(3,8),(4,5),(4,8),(4,9)]
-  let t : Plan := sw 0 4 1 (fun | 2 => sw 1 5 2 (fun | 3 => fin3 0x03849 0x13426 0x14527 | 6 => fin3 0x03849 0x14527 0x24356 | 7 => fin3 0x03849 0x14526 0x24357 | _ => .finish []) | 5 => sw 5 2 3 (fun | 1 => fin3 0x02615 0x03849 0x14327 | 6 => fin3 0x02165 0x03849 0x14327 | 7 => fin3 0x02175 0x03849 0x14326 | _ => .finish []) | 8 => sw 8 2 3 (fun | 1 => fin3 0x02618 0x03549 0x14327 | 6 => fin3 0x02168 0x03549 0x14327 | 7 => fin3 0x02178 0x03549 0x14326 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_135,1070935636374270480)),(76,(c3_048,1070935704741625905)),(121,(c3_048,1070935910899859505)),(62,(c3_135,1070935636374270240)),(77,(c3_048,1070935704724848690)),(122,(c3_048,1070935910883082290)),(93,(c3_042,1070935773761970195)),(108,(c3_042,1070935842481381395)),(94,(c3_094,1070935769670096180)),(109,(c3_094,1070935838388524340)),(95,(c3_202,1070935773811126800)),(110,(c3_202,1070935842513826320)),(126,(c3_202,1070935910444839440)),(141,(c3_185,1070935974298986000)),(127,(c3_202,1070935910428127760)),(142,(c3_185,1070935974298920720))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_420 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,9),(1,10),(3,4),(3,5),(3,6),(3,7),(4,5),(6,8),(6,9),(7,8)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 0 8 4 (fun | 2 => fin3 0x0691a 0x24368 0x35487 | 7 => fin3 0x02437 0x0691a 0x35486 | 10 => fin3 0x02436 0x1968a 0x35487 | _ => .finish []) | 3 => sw 0 8 7 (fun | 2 => fin3 0x04536 0x0731a 0x12869 | 4 => fin3 0x02137 0x0691a 0x35486 | 10 => fin3 0x02136 0x04537 0x1968a | _ => .finish []) | 5 => sw 2 8 6 (fun | 0 => fin3 0x04378 0x0621a 0x15369 | 1 => fin3 0x02634 0x0691a 0x15378 | 7 => fin3 0x02634 0x0691a 0x12735 | _ => .finish []) | 9 => sw 1 7 3 (fun | 2 => fin3 0x02786 0x0431a 0x35496 | 8 => fin3 0x02134 0x0681a 0x35496 | 10 => fin3 0x02134 0x0687a 0x35496 | _ => .finish []) | 10 => sw 0 8 4 (fun | 2 => fin3 0x0634a 0x12869 0x35487 | 7 => fin3 0x02196 0x0734a 0x35486 | 10 => fin3 0x02196 0x34a86 0x35487 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_288,1070929451621160240)),(75,(c3_288,1070930551132787760)),(105,(c3_090,1070932683767691360)),(46,(c3_272,1070928142103038305)),(61,(c3_333,1070929451621364240)),(76,(c3_333,1070930551132926480)),(106,(c3_096,1070932749635039745)),(121,(c3_195,1070933772810334230)),(47,(c3_116,1070928141156943170)),(62,(c3_248,1070929374299096370)),(77,(c3_248,1070930473810723890)),(107,(c3_399,1070932676519934465)),(122,(c3_388,1070933849381548320)),(153,(c3_116,1070935837729948995)),(124,(c3_208,1070933784936907830)),(139,(c3_245,1070934940568261940)),(154,(c3_248,1070935971360474420)),(125,(c3_208,1070933784920130870)),(140,(c3_245,1070934940568261685)),(155,(c3_248,1070935971360474165)),(142,(c3_261,1070934908812408950)),(157,(c3_399,1070935975138701825)),(158,(c3_388,1070935498648990080))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_421 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,9),(1,10),(3,4),(3,5),(3,7),(3,8),(4,5),(6,7),(6,8),(6,9)]
-  let t : Plan := sw 2 4 0 (fun | 1 => sw 1 6 4 (fun | 7 => fin3 0x01734 0x0691a 0x35468 | 8 => fin3 0x01834 0x0691a 0x35467 | 10 => fin3 0x0196a 0x04376 0x35468 | _ => .finish []) | 3 => sw 3 5 7 (fun | 2 => fin3 0x01254 0x0691a 0x35768 | 4 => fin3 0x01234 0x0691a 0x35768 | 8 => sw 6 1 10 (fun | 2 => fin3 0x0196a 0x04576 0x23586 | 7 => fin3 0x0196a 0x04586 0x12357 | 8 => fin3 0x0196a 0x04576 0x12358 | _ => .finish []) | _ => .finish []) | 5 => sw 6 1 10 (fun | 2 => fin3 0x0196a 0x04376 0x25386 | 7 => fin3 0x0196a 0x04386 0x12537 | 8 => fin3 0x0196a 0x04376 0x12538 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_274,1070928352109740560)),(60,(c3_298,1070929451621160240)),(75,(c3_298,1070930551132787760)),(46,(c3_329,1070928352109740560)),(61,(c3_334,1070929451621364240)),(76,(c3_334,1070930551132926480)),(106,(c3_078,1070932677593675265)),(121,(c3_078,1070933772810335745)),(47,(c3_113,1070928214389429570)),(62,(c3_249,1070929378073969970)),(77,(c3_249,1070930477585597490)),(107,(c3_387,1070932750138356000)),(122,(c3_387,1070933849381548320)),(138,(c3_124,1070934944343135555)),(153,(c3_113,1070935910962435395)),(94,(c3_079,1070931586215642420)),(139,(c3_246,1070934944343135540)),(154,(c3_249,1070935975135348020)),(95,(c3_079,1070931586215642165)),(140,(c3_246,1070934944343135285)),(155,(c3_249,1070935975135347765)),(157,(c3_387,1070935498917425520)),(158,(c3_387,1070935498648990080))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_263 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,10),(1,2),(1,6),(1,10),(3,4),(3,5),(3,6),(4,5),(6,7),(6,9),(7,8),(8,9)]
-  let t : Plan := sw 4 8 3 (fun | 5 => sw 1 7 8 (fun | 0 => fin3 0x02167 0x0381a 0x35896 | 2 => fin3 0x01672 0x0381a 0x35896 | 10 => fin3 0x0167a 0x02183 0x35896 | _ => .finish []) | 7 => sw 9 1 8 (fun | 0 => fin3 0x02169 0x0381a 0x35476 | 2 => fin3 0x01692 0x0381a 0x35476 | 10 => fin3 0x0169a 0x02183 0x35476 | _ => .finish []) | 9 => sw 7 1 8 (fun | 0 => fin3 0x02167 0x0381a 0x35496 | 2 => fin3 0x01672 0x0381a 0x35496 | 10 => fin3 0x0167a 0x02183 0x35496 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_076,1070932613169165840)),(120,(c3_096,1070933849129890320)),(135,(c3_076,1070934803602486800)),(61,(c3_145,1070929112605001235)),(76,(c3_145,1070930143397152275)),(121,(c3_198,1070933849129890320)),(62,(c3_187,1070929451621364000)),(77,(c3_187,1070930551132926240)),(107,(c3_230,1070932746111824160)),(122,(c3_233,1070933849129890080)),(137,(c3_230,1070934944598208800)),(123,(c3_124,1070933849126536515)),(109,(c3_245,1070932746108470595)),(124,(c3_246,1070933849126536515)),(139,(c3_245,1070934944594855235)),(154,(c3_187,1070935498935316800)),(110,(c3_245,1070932746108470355)),(125,(c3_246,1070933849126536275)),(140,(c3_245,1070934944594854995)),(155,(c3_187,1070935498935251280)),(157,(c3_230,1070935494890893680)),(158,(c3_233,1070935498397331840)),(159,(c3_230,1070935494354022800))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_422 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(1,8),(1,10),(3,4),(3,5),(4,5),(6,7),(6,8),(6,9),(7,8),(8,9)]
-  let t : Plan := sw 0 7 1 (fun | 2 => sw 2 3 1 (fun | 4 => sw 9 5 4 (fun | 3 => fin3 0x0671a 0x13968 0x24987 | 6 => fin3 0x0671a 0x13568 0x24987 | 8 => fin3 0x0681a 0x13587 0x24967 | _ => .finish []) | 5 => sw 9 4 5 (fun | 3 => fin3 0x0671a 0x13968 0x25987 | 6 => fin3 0x0671a 0x13468 0x25987 | 8 => fin3 0x0681a 0x13487 0x25967 | _ => .finish []) | 7 => sw 4 9 3 (fun | 5 => fin3 0x0671a 0x13598 0x37869 | 6 => fin3 0x0681a 0x13987 0x35467 | 8 => fin3 0x0671a 0x13548 0x37869 | _ => .finish []) | _ => .finish []) | 8 => sw 9 3 6 (fun | 4 => sw 2 5 0 (fun | 1 => fin3 0x05368 0x0671a 0x15498 | 3 => fin3 0x05498 0x0671a 0x12368 | 4 => fin3 0x05368 0x0671a 0x12498 | _ => .finish []) | 5 => sw 2 4 0 (fun | 1 => fin3 0x04368 0x0671a 0x14598 | 3 => fin3 0x04598 0x0671a 0x12368 | 5 => fin3 0x04368 0x0671a 0x12598 | _ => .finish []) | 8 => sw 4 2 0 (fun | 1 => fin3 0x04368 0x0671a 0x14538 | 3 => fin3 0x04538 0x0671a 0x12368 | 5 => fin3 0x04368 0x0671a 0x12538 | _ => .finish []) | _ => .finish []) | 10 => sw 10 3 1 (fun | 4 => sw 9 5 4 (fun | 3 => fin3 0x02176 0x13968 0x4987a | 6 => fin3 0x02176 0x13568 0x4987a | 8 => fin3 0x02186 0x13587 0x4967a | _ => .finish []) | 5 => sw 9 4 5 (fun | 3 => fin3 0x02176 0x13968 0x5987a | 6 => fin3 0x02176 0x13468 0x5987a | 8 => fin3 0x02186 0x13487 0x5967a | _ => .finish []) | 7 => sw 4 9 3 (fun | 5 => fin3 0x02176 0x13598 0x37869 | 6 => fin3 0x02186 0x13987 0x35467 | 8 => fin3 0x02176 0x13548 0x37869 | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_124,1070928285723551040)),(60,(c3_124,1070929385235178800)),(75,(c3_124,1070930484746806320)),(46,(c3_124,1070928285454992705)),(61,(c3_124,1070929384966620465)),(76,(c3_124,1070930484478247985)),(47,(c3_261,1070928270252583440)),(62,(c3_261,1070929369764145680)),(77,(c3_261,1070930469274724880)),(107,(c3_389,1070932750138356000)),(137,(c3_389,1070934940571676960)),(93,(c3_124,1070931650640151875)),(108,(c3_261,1070932709789153670)),(123,(c3_124,1070933849126475075)),(138,(c3_261,1070934908812408710)),(153,(c3_261,1070935966833979920)),(94,(c3_124,1070931650640151860)),(109,(c3_261,1070932709789092230)),(124,(c3_124,1070933849126475060)),(139,(c3_261,1070934908812347270)),(154,(c3_261,1070935966833918480)),(95,(c3_124,1070931650640151605)),(110,(c3_261,1070932709788047750)),(125,(c3_124,1070933849126474805)),(140,(c3_261,1070934908811302790)),(155,(c3_261,1070935966832874000)),(157,(c3_389,1070935947909281910)),(159,(c3_389,1070935810470328470))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_419 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,11),(1,2),(1,10),(1,11),(3,4),(3,5),(4,5),(6,7),(6,9),(6,10),(7,8),(8,9)]
-  let t : Plan := sw 2 3 0 (fun | 1 => sw 11 8 1 (fun | 0 => sw 4 7 8 (fun | 3 => fin3 0x01376 0x03548 0x1896a | 5 => fin3 0x01348 0x03576 0x1896a | 6 => fin3 0x01346 0x03548 0x1896a | _ => .finish []) | 7 => sw 4 7 6 (fun | 3 => fin3 0x0137b 0x03546 0x1896a | 5 => fin3 0x01346 0x0357b 0x1896a | 11 => fin3 0x01346 0x0354b 0x1896a | _ => .finish []) | 9 => sw 4 9 6 (fun | 3 => fin3 0x0139b 0x03546 0x1876a | 5 => fin3 0x01346 0x0359b 0x1876a | 11 => fin3 0x01346 0x0354b 0x1876a | _ => .finish []) | _ => .finish []) | 4 => sw 1 4 10 (fun | 0 => sw 5 8 3 (fun | 4 => fin3 0x03876 0x0421b 0x4896a | 7 => fin3 0x03896 0x0421b 0x4576a | 9 => fin3 0x03876 0x0421b 0x4596a | _ => .finish []) | 5 => sw 8 2 1 (fun | 4 => fin3 0x01876 0x0351b 0x4896a | 7 => fin3 0x01896 0x0351b 0x24a67 | 9 => fin3 0x01876 0x0351b 0x24a69 | _ => .finish []) | 11 => sw 2 8 1 (fun | 4 => fin3 0x01876 0x0354b 0x4896a | 7 => fin3 0x01896 0x0354b 0x24a67 | 9 => fin3 0x01876 0x0354b 0x24a69 | _ => .finish []) | _ => .finish []) | 5 => sw 1 5 10 (fun | 0 => sw 4 8 3 (fun | 5 => fin3 0x03876 0x0521b 0x5896a | 7 => fin3 0x03896 0x0521b 0x45a67 | 9 => fin3 0x03876 0x0521b 0x45a69 | _ => .finish []) | 4 => sw 8 2 1 (fun | 5 => fin3 0x01876 0x0341b 0x5896a | 7 => fin3 0x01896 0x0341b 0x25a67 | 9 => fin3 0x01876 0x0341b 0x25a69 | _ => .finish []) | 11 => sw 2 8 1 (fun | 5 => fin3 0x01876 0x0345b 0x5896a | 7 => fin3 0x01896 0x0345b 0x25a67 | 9 => fin3 0x01876 0x0345b 0x25a69 | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_301,1070796410714407440)),(60,(c3_301,1070814002900447760)),(75,(c3_301,1070831595086426640)),(120,(c3_317,1070884371358298640)),(46,(c3_332,1070796410714407440)),(61,(c3_332,1070814002900447760)),(76,(c3_332,1070831595086426640)),(106,(c3_315,1070863419064990305)),(121,(c3_408,1070884371358298640)),(136,(c3_315,1070898465998125665)),(47,(c3_260,1070795237902002945)),(62,(c3_260,1070812830087981825)),(77,(c3_260,1070830422272977665)),(107,(c3_386,1070866779440689440)),(122,(c3_404,1070883194201717505)),(137,(c3_386,1070901955222843680)),(93,(c3_123,1070848156475917635)),(108,(c3_420,1070866779440689680)),(123,(c3_421,1070884371358298640)),(138,(c3_420,1070901955222843920)),(153,(c3_263,1070919482715943425)),(168,(c3_260,1070935975390360065)),(94,(c3_123,1070848156475917620)),(109,(c3_420,1070866779440628240)),(124,(c3_421,1070884371358237200)),(139,(c3_420,1070901955222782480)),(154,(c3_263,1070919482715881985)),(169,(c3_260,1070935975390298625)),(95,(c3_123,1070848156475917365)),(110,(c3_420,1070866779439583760)),(125,(c3_421,1070884371357192720)),(140,(c3_420,1070901955221738000)),(155,(c3_263,1070919482714837505)),(170,(c3_260,1070935975389254145)),(172,(c3_386,1070927252580217200)),(158,(c3_422,1070919482715943440)),(173,(c3_404,1070935970860511745)),(174,(c3_386,1070927243990282640))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_074 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(1,3),(1,6),(1,7),(1,8),(3,4),(3,5),(4,5),(8,9)]
-  let t : Plan := sw 2 4 0 (fun | 1 => fin3 0x01354 0x03416 0x07189 | 3 => fin3 0x01354 0x03216 0x07189 | 5 => fin3 0x01253 0x04316 0x07189 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(62,(c3_018,1070935636374270240)),(77,(c3_018,1070935705093681440)),(94,(c3_018,1070935773809033520)),(109,(c3_018,1070935842511733040)),(124,(c3_011,1070935910446805520)),(139,(c3_011,1070935974871314945)),(95,(c3_018,1070935773808972080)),(110,(c3_018,1070935842511671600)),(125,(c3_011,1070935910178435600)),(140,(c3_011,1070935974602945025))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_075 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,9),(1,2),(1,6),(1,7),(1,8),(1,9),(3,4),(3,5),(3,8),(4,5)]
-  let t : Plan := sw 2 3 1 (fun | 4 => sw 1 3 6 (fun | 5 => fin3 0x01542 0x03817 0x06319 | 7 => fin3 0x01836 0x02453 0x07319 | 9 => fin3 0x01836 0x02453 0x07139 | _ => .finish []) | 5 => sw 1 3 6 (fun | 4 => fin3 0x01452 0x03817 0x06319 | 7 => fin3 0x01836 0x02543 0x07319 | 9 => fin3 0x01836 0x02543 0x07139 | _ => .finish []) | 8 => sw 6 4 0 (fun | 1 => fin3 0x01354 0x02817 0x03419 | 3 => fin3 0x01354 0x02817 0x03619 | 5 => fin3 0x01653 0x02817 0x04319 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_004,1070935636374270480)),(76,(c3_004,1070935705093681680)),(62,(c3_011,1070935631308465665)),(77,(c3_011,1070935699759506945)),(94,(c3_011,1070935768747426305)),(109,(c3_011,1070935837465854465)),(139,(c3_011,1070935974871253505)),(95,(c3_011,1070935768478994945)),(110,(c3_011,1070935837197423105)),(140,(c3_011,1070935974602822145))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_073 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,7),(0,10),(1,2),(1,6),(1,7),(3,4),(3,5),(3,8),(4,5),(8,9),(9,10)]
-  let t : Plan := sw 2 3 1 (fun | 4 => sw 1 5 6 (fun | 0 => fin3 0x02456 0x0389a 0x05317 | 4 => fin3 0x01356 0x02417 0x0389a | 7 => fin3 0x01356 0x02457 0x0389a | _ => .finish []) | 5 => sw 1 4 6 (fun | 0 => fin3 0x02546 0x0389a 0x04317 | 5 => fin3 0x01346 0x02517 0x0389a | 7 => fin3 0x01346 0x02547 0x0389a | _ => .finish []) | 8 => sw 1 4 0 (fun | 5 => fin3 0x0289a 0x03516 0x04317 | 6 => fin3 0x0289a 0x03546 0x04317 | 7 => fin3 0x0289a 0x03547 0x04316 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_003,1070929451621364240)),(76,(c3_003,1070930551132926480)),(121,(c3_074,1070933849381548560)),(136,(c3_075,1070934944598209040)),(62,(c3_017,1070929451621364000)),(77,(c3_017,1070930551132926240)),(122,(c3_076,1070933849381548560)),(137,(c3_078,1070934944598209040)),(94,(c3_017,1070931650640425280)),(109,(c3_017,1070932750135275840)),(139,(c3_079,1070934944598209040)),(154,(c3_080,1070935975390360080)),(95,(c3_017,1070931650640359760)),(110,(c3_017,1070932750135210320)),(140,(c3_079,1070934944597226000)),(155,(c3_080,1070935975389377040)),(126,(c3_076,1070933849314440720)),(141,(c3_078,1070934944531101200)),(127,(c3_076,1070933849046005520)),(142,(c3_078,1070934944262666000))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_081 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,8),(0,10),(1,2),(1,3),(1,9),(3,4),(3,5),(4,5),(6,7),(7,8),(9,10)]
-  let t : Plan := sw 4 7 3 (fun | 5 => fin3 0x01376 0x0219a 0x03578 | 6 => fin3 0x01378 0x0219a 0x03546 | 8 => fin3 0x01376 0x0219a 0x03548 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(106,(c3_074,1070932750138356240)),(62,(c3_031,1070929451621364000)),(77,(c3_031,1070930551132926240)),(107,(c3_076,1070932750138356000)),(108,(c3_082,1070932750138356240)),(94,(c3_084,1070931650643505680)),(109,(c3_086,1070932750138356240)),(124,(c3_084,1070933849129890320)),(139,(c3_063,1070934931999568400)),(154,(c3_043,1070935498935320880)),(95,(c3_084,1070931650642522640)),(110,(c3_086,1070932750137373200)),(125,(c3_084,1070933849128907280)),(140,(c3_063,1070934927704666640)),(155,(c3_043,1070935498935259440)),(141,(c3_088,1070934944598209040)),(142,(c3_089,1070934944598209040)),(157,(c3_090,1070935975390360080)),(143,(c3_088,1070934936041828880))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_091 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,8),(0,10),(1,2),(1,9),(1,10),(3,4),(3,5),(3,9),(4,5),(6,7),(7,8)]
-  let t : Plan := sw 1 3 2 (fun | 4 => sw 9 7 1 (fun | 3 => fin3 0x01453 0x02376 0x0871a | 6 => fin3 0x01453 0x02396 0x0871a | 8 => fin3 0x01453 0x02398 0x0671a | _ => .finish []) | 5 => sw 9 7 1 (fun | 3 => fin3 0x01543 0x02376 0x0871a | 6 => fin3 0x01543 0x02396 0x0871a | 8 => fin3 0x01543 0x02398 0x0671a | _ => .finish []) | 10 => sw 4 7 3 (fun | 5 => fin3 0x01932 0x03576 0x0873a | 6 => fin3 0x01932 0x03546 0x0873a | 8 => fin3 0x01932 0x03548 0x0673a | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_013,1070929451621364240)),(76,(c3_013,1070930551132926480)),(106,(c3_075,1070932750138356240)),(62,(c3_043,1070929451621364000)),(77,(c3_043,1070930551132926240)),(107,(c3_078,1070932750138356000)),(108,(c3_092,1070932750138356240)),(94,(c3_093,1070931650643505680)),(109,(c3_095,1070932750138356240)),(124,(c3_093,1070933849129890320)),(154,(c3_043,1070935498935316800)),(95,(c3_093,1070931650642522640)),(110,(c3_095,1070932750137373200)),(125,(c3_093,1070933849128907280)),(155,(c3_043,1070935498935251280)),(141,(c3_076,1070934803602486800)),(142,(c3_096,1070934944598209040)),(157,(c3_078,1070935498917425520)),(143,(c3_076,1070934666163533840))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_126 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,8),(0,10),(1,2),(3,4),(3,5),(3,6),(4,5),(6,7),(6,9),(7,8),(9,10)]
-  let t : Plan := sw 1 3 2 (fun | 4 => sw 0 2 1 (fun | 6 => fin3 0x02678 0x0369a 0x12354 | 8 => fin3 0x02876 0x0369a 0x12354 | 10 => fin3 0x02a96 0x03678 0x12354 | _ => .finish []) | 5 => sw 0 2 1 (fun | 6 => fin3 0x02678 0x0369a 0x12345 | 8 => fin3 0x02876 0x0369a 0x12345 | 10 => fin3 0x02a96 0x03678 0x12345 | _ => .finish []) | 6 => sw 4 7 3 (fun | 5 => fin3 0x0169a 0x02376 0x03578 | 6 => fin3 0x0169a 0x02378 0x03546 | 8 => fin3 0x0169a 0x02376 0x03548 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_067,1070929451621364240)),(76,(c3_067,1070930551132926480)),(106,(c3_076,1070932750071248400)),(136,(c3_076,1070934803602486800)),(62,(c3_067,1070929451621364000)),(77,(c3_067,1070930551132926240)),(107,(c3_076,1070932750054471200)),(137,(c3_076,1070934803585709600)),(109,(c3_105,1070932596105818640)),(124,(c3_116,1070933849129890320)),(139,(c3_105,1070934931997602320)),(154,(c3_116,1070935902157812240)),(110,(c3_105,1070932591811899920)),(125,(c3_116,1070933849128907280)),(140,(c3_105,1070934927703683600)),(155,(c3_116,1070935902156829200)),(157,(c3_127,1070935975390360080)),(143,(c3_127,1070934747298148880))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_128 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,8),(0,10),(1,2),(3,4),(3,5),(3,9),(4,5),(6,7),(6,9),(6,10),(7,8)]
-  let t : Plan := sw 1 3 2 (fun | 4 => fin3 0x01453 0x02396 0x0876a | 5 => fin3 0x01543 0x02396 0x0876a | 9 => sw 4 7 3 (fun | 5 => fin3 0x0196a 0x02376 0x03578 | 6 => fin3 0x0196a 0x02378 0x03546 | 8 => fin3 0x0196a 0x02376 0x03548 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_069,1070929451621364240)),(76,(c3_069,1070930551132926480)),(106,(c3_078,1070932750071248400)),(136,(c3_088,1070934944598209040)),(62,(c3_069,1070929451621364000)),(77,(c3_069,1070930551132926240)),(107,(c3_078,1070932750054471200)),(137,(c3_088,1070934944598208800)),(108,(c3_098,1070932750138356240)),(94,(c3_100,1070931650643505680)),(109,(c3_122,1070932750138356240)),(124,(c3_117,1070933849129890320)),(154,(c3_116,1070935902157750800)),(95,(c3_100,1070931650642522640)),(110,(c3_122,1070932750137373200)),(125,(c3_117,1070933849128907280)),(155,(c3_116,1070935902156706320)),(143,(c3_127,1070934746794832400))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_129 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,8),(0,10),(1,2),(3,4),(3,5),(3,7),(4,5),(6,7),(7,8),(7,9),(9,10)]
-  let t : Plan := sw 1 4 0 (fun | 2 => fin3 0x02453 0x04376 0x0879a | 3 => sw 1 3 0 (fun | 2 => fin3 0x01354 0x02376 0x0879a | 5 => fin3 0x01376 0x02154 0x0879a | 7 => fin3 0x01354 0x02176 0x0879a | _ => .finish []) | 5 => fin3 0x02153 0x04376 0x0879a | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_070,1070929451621364240)),(76,(c3_070,1070930551132926480)),(106,(c3_074,1070932750138356240)),(136,(c3_096,1070934944598209040)),(62,(c3_070,1070929451621364000)),(77,(c3_070,1070930551132926240)),(107,(c3_074,1070932750138356000)),(137,(c3_096,1070934944598208800)),(94,(c3_112,1070931650643505680)),(124,(c3_112,1070933849129890320)),(139,(c3_120,1070934931980890640)),(154,(c3_113,1070935910714130960)),(95,(c3_112,1070931650642522640)),(125,(c3_112,1070933849128907280)),(140,(c3_120,1070934927686971920)),(155,(c3_113,1070935910713086480))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_130 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,8),(0,10),(1,2),(3,4),(3,5),(3,9),(4,5),(6,7),(7,8),(7,9),(7,10)]
-  let t : Plan := sw 1 3 2 (fun | 4 => sw 0 2 6 (fun | 1 => fin3 0x02678 0x0397a 0x12354 | 8 => fin3 0x01453 0x0267a 0x23978 | 10 => fin3 0x01453 0x02678 0x2397a | _ => .finish []) | 5 => sw 0 2 6 (fun | 1 => fin3 0x02678 0x0397a 0x12345 | 8 => fin3 0x01543 0x0267a 0x23978 | 10 => fin3 0x01543 0x02678 0x2397a | _ => .finish []) | 9 => sw 4 6 0 (fun | 3 => fin3 0x01978 0x02354 0x0367a | 5 => sw 3 6 0 (fun | 2 => fin3 0x01978 0x0267a 0x04356 | 4 => fin3 0x01978 0x02356 0x0467a | 7 => fin3 0x01978 0x02356 0x0437a | _ => .finish []) | 7 => fin3 0x01978 0x02354 0x0347a | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_071,1070929451621364240)),(76,(c3_071,1070930551132926480)),(106,(c3_075,1070932750138356240)),(136,(c3_089,1070934944598209040)),(62,(c3_071,1070929451621364000)),(77,(c3_071,1070930551132926240)),(107,(c3_075,1070932750138356000)),(137,(c3_089,1070934944598208800)),(94,(c3_113,1070931650643505680)),(109,(c3_119,1070932750138356240)),(124,(c3_113,1070933849129890320)),(154,(c3_113,1070935910714192400)),(95,(c3_113,1070931650642522640)),(110,(c3_119,1070932750137373200)),(125,(c3_113,1070933849128907280)),(155,(c3_113,1070935910713209360))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_001 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,6),(0,8),(0,11),(1,2),(3,4),(3,5),(3,9),(4,5),(6,7),(7,8),(9,10),(10,11)]
-  let t : Plan := sw 1 3 2 (fun | 4 => sw 5 7 4 (fun | 3 => fin3 0x01476 0x02378 0x039ab | 6 => fin3 0x01478 0x02356 0x039ab | 8 => fin3 0x01476 0x02358 0x039ab | _ => .finish []) | 5 => sw 4 7 5 (fun | 3 => fin3 0x01576 0x02378 0x039ab | 6 => fin3 0x01578 0x02346 0x039ab | 8 => fin3 0x01576 0x02348 0x039ab | _ => .finish []) | 9 => sw 4 7 3 (fun | 5 => fin3 0x019ab 0x02376 0x03578 | 6 => fin3 0x019ab 0x02378 0x03546 | 8 => fin3 0x019ab 0x02376 0x03548 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_002,1070814002900447760)),(76,(c3_002,1070831595086426640)),(106,(c3_073,1070866779440689680)),(136,(c3_081,1070901959249375760)),(151,(c3_091,1070919482715943440)),(62,(c3_002,1070814002900447520)),(77,(c3_002,1070831595086426400)),(107,(c3_073,1070866779440689440)),(137,(c3_081,1070901959249375520)),(152,(c3_091,1070919482715943200)),(108,(c3_097,1070866779440689680)),(94,(c3_099,1070849187271422480)),(109,(c3_118,1070866779440689680)),(124,(c3_099,1070884371106640400)),(154,(c3_123,1070919482715943440)),(169,(c3_125,1070935975390360080)),(95,(c3_099,1070849187270439440)),(110,(c3_118,1070866779439706640)),(125,(c3_099,1070884371105657360)),(155,(c3_123,1070919482714960400)),(170,(c3_125,1070935975389377040)),(141,(c3_126,1070901959249375760)),(156,(c3_128,1070919482715943440)),(142,(c3_129,1070901959249375760)),(157,(c3_130,1070919482715943440)),(172,(c3_131,1070935975390360080)),(143,(c3_126,1070901950692995600)),(158,(c3_128,1070919474159563280))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_424 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(3,4),(3,5),(3,6),(3,7),(3,9),(3,10),(4,5),(6,8),(6,9),(7,8)]
-  let t : Plan := sw 1 4 0 (fun | 2 => fin3 0x02436 0x0453a 0x37869 | 3 => fin3 0x02136 0x0453a 0x37869 | 5 => sw 8 2 6 (fun | 0 => fin3 0x04378 0x0693a 0x12635 | 1 => fin3 0x02634 0x0693a 0x15378 | 7 => fin3 0x02634 0x0693a 0x12735 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_082,1070929241666816355)),(75,(c3_082,1070930341161666915)),(105,(c3_098,1070932613236273680)),(46,(c3_272,1070928142103038305)),(61,(c3_357,1070929451621364240)),(76,(c3_357,1070930551132926480)),(106,(c3_122,1070932677657367875)),(121,(c3_396,1070933849381548560)),(136,(c3_105,1070934918856840515)),(47,(c3_272,1070928142086261090)),(62,(c3_357,1070929451621364000)),(77,(c3_357,1070930551132926240)),(107,(c3_122,1070932677656323395)),(122,(c3_396,1070933849381548320)),(137,(c3_105,1070934914561877315)),(124,(c3_195,1070933784936907830)),(125,(c3_195,1070933784920130870)),(158,(c3_320,1070935842511455555))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_199 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,10),(1,2),(1,6),(1,7),(2,6),(2,7),(3,4),(3,5),(3,8),(4,5),(8,9),(9,10)]
-  let t : Plan := sw 0 4 1 (fun | 2 => sw 1 5 2 (fun | 3 => fin3 0x0389a 0x13426 0x14527 | 6 => fin3 0x0389a 0x14527 0x24356 | 7 => fin3 0x0389a 0x14526 0x24357 | _ => .finish []) | 5 => sw 2 5 1 (fun | 3 => fin3 0x02615 0x0389a 0x14327 | 6 => fin3 0x02715 0x0389a 0x14356 | 7 => fin3 0x02615 0x0389a 0x14357 | _ => .finish []) | 10 => sw 1 5 2 (fun | 3 => fin3 0x02613 0x14527 0x34a98 | 6 => fin3 0x02653 0x14527 0x34a98 | 7 => fin3 0x02753 0x14526 0x34a98 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_136,1070929451621364240)),(76,(c3_136,1070930551132926480)),(121,(c3_076,1070933784957038625)),(136,(c3_195,1070934944598209040)),(62,(c3_136,1070929451621364000)),(77,(c3_136,1070930551132926240)),(122,(c3_076,1070933784957038610)),(137,(c3_195,1070934944598208800)),(93,(c3_101,1070931513738069315)),(108,(c3_101,1070932613232919875)),(94,(c3_200,1070931650643505680)),(109,(c3_200,1070932750138356240)),(139,(c3_208,1070934944598209040)),(154,(c3_209,1070935975390360080)),(95,(c3_200,1070931650642522640)),(110,(c3_200,1070932750137373200)),(140,(c3_208,1070934944597226000)),(155,(c3_209,1070935975389377040)),(126,(c3_210,1070933849381548560)),(141,(c3_212,1070934944598209040)),(156,(c3_214,1070935975390360080)),(127,(c3_210,1070933849129890320)),(142,(c3_212,1070934944346550800)),(157,(c3_214,1070935975138701840))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_425 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(3,4),(3,5),(3,6),(3,7),(4,5),(4,9),(4,10),(6,8),(6,9),(7,8)]
-  let t : Plan := sw 1 7 0 (fun | 2 => fin3 0x02786 0x0734a 0x35496 | 3 => sw 8 3 7 (fun | 1 => fin3 0x02186 0x0734a 0x35496 | 4 => fin3 0x02137 0x0684a 0x35496 | 5 => fin3 0x02136 0x0734a 0x45869 | _ => .finish []) | 8 => fin3 0x02186 0x0734a 0x35496 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(75,(c3_277,1070930551132787760)),(105,(c3_292,1070932731932842080)),(46,(c3_327,1070928352109740560)),(61,(c3_333,1070929451621364240)),(76,(c3_358,1070930551132926480)),(106,(c3_412,1070932750138356240)),(121,(c3_398,1070933849381548560)),(136,(c3_225,1070934403717480545)),(47,(c3_327,1070928352109740320)),(62,(c3_333,1070929451621364000)),(77,(c3_358,1070930551132926240)),(107,(c3_412,1070932750138356000)),(122,(c3_398,1070933849381548320)),(137,(c3_225,1070934334998003810)),(124,(c3_195,1070933784936907590)),(125,(c3_212,1070933784920130870)),(142,(c3_254,1070934922549594230)),(157,(c3_399,1070935975135348020)),(158,(c3_355,1070935962469668870))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_250 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,10),(1,2),(1,6),(1,8),(3,4),(3,5),(3,6),(4,5),(6,7),(6,9),(7,8),(9,10)]
-  let t : Plan := sw 2 3 1 (fun | 4 => fin3 0x0169a 0x02453 0x13678 | 5 => fin3 0x0169a 0x02543 0x13678 | 6 => sw 4 7 6 (fun | 3 => fin3 0x01873 0x0269a 0x13546 | 5 => fin3 0x01643 0x0269a 0x13578 | 8 => fin3 0x01643 0x0269a 0x13548 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_076,1070932750071248400)),(61,(c3_139,1070929451621364240)),(76,(c3_139,1070930551132926480)),(62,(c3_171,1070929451621364000)),(77,(c3_171,1070930551132926240)),(107,(c3_210,1070932750138356240)),(137,(c3_230,1070934944598209040)),(123,(c3_114,1070933784953685315)),(109,(c3_242,1070932750138356240)),(124,(c3_239,1070933784953685315)),(139,(c3_225,1070934609620960355)),(154,(c3_248,1070935975390360080)),(110,(c3_242,1070932750137373200)),(125,(c3_239,1070933784953685075)),(140,(c3_225,1070934540901483875)),(155,(c3_248,1070935975389377040)),(157,(c3_251,1070935975390360080)),(143,(c3_252,1070934944598209040)),(158,(c3_233,1070935498397331840))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_427 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,8),(1,2),(3,4),(3,5),(3,6),(3,7),(4,5),(6,7),(6,8),(7,8),(7,9),(8,9)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 0 8 4 (fun | 2 => fin3 0x06798 0x24368 0x35487 | 7 => fin3 0x02437 0x06798 0x35486 | 9 => fin3 0x02436 0x08679 0x35487 | _ => .finish []) | 3 => sw 0 8 7 (fun | 2 => fin3 0x04537 0x06798 0x12863 | 4 => fin3 0x02137 0x06798 0x35486 | 9 => fin3 0x02136 0x04537 0x08679 | _ => .finish []) | 5 => sw 7 5 6 (fun | 1 => fin3 0x02178 0x04356 0x36897 | 8 => fin3 0x02156 0x04358 0x36897 | 9 => fin3 0x02156 0x04368 0x35987 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_107,1070935635502989840)),(75,(c3_107,1070935703954031120)),(46,(c3_107,1070935565928920385)),(61,(c3_360,1070935636374270480)),(76,(c3_360,1070935705093681680)),(106,(c3_077,1070935840937752065)),(136,(c3_222,1070935939604559750)),(47,(c3_107,1070935565660484930)),(62,(c3_360,1070935636374270240)),(77,(c3_360,1070935705093681440)),(107,(c3_077,1070935840669316610)),(137,(c3_222,1070935939352901510)),(124,(c3_077,1070935910442403380)),(139,(c3_222,1070935953341745270)),(125,(c3_077,1070935910173967925)),(140,(c3_222,1070935953090087030))]
-  ⟨E,close E t (by decide +kernel) 10 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_426 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(3,4),(3,5),(3,6),(3,7),(4,5),(6,7),(6,8),(7,8),(7,9),(9,10)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 0 8 4 (fun | 2 => fin3 0x0679a 0x24368 0x35487 | 7 => fin3 0x02437 0x0679a 0x35486 | 10 => fin3 0x02436 0x35487 0x679a8 | _ => .finish []) | 3 => sw 8 0 7 (fun | 2 => fin3 0x04537 0x0679a 0x12863 | 4 => fin3 0x02137 0x0679a 0x35486 | 10 => fin3 0x02136 0x04537 0x679a8 | _ => .finish []) | 5 => sw 8 2 1 (fun | 0 => fin3 0x04368 0x0679a 0x15378 | 6 => fin3 0x02634 0x0679a 0x15378 | 7 => fin3 0x02734 0x0679a 0x15368 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_289,1070929451621160240)),(75,(c3_289,1070930551132787760)),(46,(c3_114,1070928350383863105)),(61,(c3_359,1070929451621364240)),(76,(c3_359,1070930551132926480)),(106,(c3_088,1070932200818751585)),(121,(c3_346,1070933783510074935)),(136,(c3_261,1070934908812408950)),(47,(c3_114,1070928350115427650)),(62,(c3_359,1070929451621364000)),(77,(c3_359,1070930551132926240)),(107,(c3_088,1070932132099274850)),(122,(c3_346,1070933783242688055)),(137,(c3_261,1070934908560750710)),(153,(c3_127,1070935910962496835)),(124,(c3_214,1070933784433591350)),(139,(c3_254,1070934922549594230)),(154,(c3_252,1070935971360474420)),(125,(c3_214,1070933784165156150)),(140,(c3_254,1070934922297935990)),(155,(c3_252,1070935971360474165)),(158,(c3_427,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_428 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(3,4),(3,5),(3,6),(3,7),(4,5),(6,8),(6,9),(7,8),(7,9),(7,10)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 0 8 4 (fun | 2 => fin3 0x0697a 0x24368 0x35487 | 7 => fin3 0x02437 0x0697a 0x35486 | 10 => fin3 0x02436 0x35487 0x68a79 | _ => .finish []) | 3 => sw 0 8 7 (fun | 2 => fin3 0x04537 0x0697a 0x12863 | 4 => fin3 0x02137 0x0697a 0x35486 | 10 => fin3 0x02136 0x04537 0x68a79 | _ => .finish []) | 5 => sw 2 8 0 (fun | 1 => fin3 0x04368 0x0697a 0x15378 | 6 => fin3 0x04378 0x0697a 0x12635 | 7 => fin3 0x04368 0x0697a 0x12735 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_290,1070929451621160240)),(75,(c3_290,1070930551132787760)),(46,(c3_296,1070927806935154785)),(61,(c3_361,1070929451621364240)),(76,(c3_361,1070930551132926480)),(106,(c3_096,1070932749635039745)),(121,(c3_399,1070933849381548560)),(136,(c3_399,1070934944598209040)),(47,(c3_296,1070927738215678050)),(62,(c3_361,1070929451621364000)),(77,(c3_361,1070930551132926240)),(107,(c3_096,1070932749635039490)),(122,(c3_399,1070933849381548320)),(137,(c3_399,1070934944598208800)),(124,(c3_212,1070933784433591350)),(139,(c3_212,1070934815225742390)),(154,(c3_233,1070935704569185140)),(125,(c3_212,1070933784165156150)),(140,(c3_212,1070934814957307190)),(155,(c3_233,1070935635849708405))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_429 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,7),(1,2),(3,4),(3,5),(3,6),(3,7),(4,5),(6,8),(6,9),(7,8),(7,10),(9,10)]
-  let t : Plan := sw 1 4 0 (fun | 2 => fin3 0x02436 0x04537 0x687a9 | 3 => fin3 0x02136 0x04537 0x687a9 | 5 => sw 0 2 4 (fun | 1 => fin3 0x01536 0x02437 0x687a9 | 6 => fin3 0x02437 0x12635 0x687a9 | 7 => fin3 0x02436 0x12735 0x687a9 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_291,1070929451621160240)),(75,(c3_291,1070930551132787760)),(46,(c3_291,1070928352109740545)),(61,(c3_362,1070929451621364240)),(76,(c3_362,1070930551132926480)),(121,(c3_210,1070933783631638790)),(136,(c3_399,1070934944598209025)),(151,(c3_399,1070935975138701825)),(47,(c3_291,1070928352109740290)),(62,(c3_362,1070929451621364000)),(77,(c3_362,1070930551132926240)),(122,(c3_210,1070933783363203590)),(137,(c3_399,1070934944598208770)),(152,(c3_399,1070935975138701570)),(124,(c3_210,1070933784433591350)),(139,(c3_399,1070934944594855220)),(154,(c3_399,1070935975135348020)),(125,(c3_210,1070933784165156150)),(140,(c3_399,1070934944594854965)),(155,(c3_399,1070935975135347765))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_430 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(3,4),(3,5),(3,6),(3,7),(4,5),(6,8),(6,9),(7,8),(8,9),(8,10)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 0 8 4 (fun | 2 => fin3 0x0698a 0x24368 0x35487 | 7 => fin3 0x02437 0x0698a 0x35486 | 9 => fin3 0x02436 0x0968a 0x35487 | _ => .finish []) | 3 => sw 0 8 9 (fun | 2 => fin3 0x04536 0x0968a 0x12873 | 4 => fin3 0x02136 0x0968a 0x35487 | 7 => fin3 0x02136 0x04537 0x0968a | _ => .finish []) | 5 => sw 0 2 4 (fun | 1 => sw 0 8 9 (fun | 1 => fin3 0x02436 0x0968a 0x15378 | 2 => fin3 0x01536 0x0968a 0x24378 | 7 => fin3 0x01536 0x02437 0x0968a | _ => .finish []) | 6 => fin3 0x0268a 0x12435 0x36987 | 10 => fin3 0x02a86 0x12435 0x36987 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_292,1070929451621160240)),(75,(c3_292,1070930551132787760)),(105,(c3_127,1070932685713846800)),(46,(c3_292,1070928146001641985)),(61,(c3_363,1070929451621364240)),(76,(c3_363,1070930551132926480)),(106,(c3_251,1070932685713846785)),(121,(c3_195,1070933772810334230)),(136,(c3_387,1070934403465883745)),(47,(c3_292,1070928146001641730)),(62,(c3_363,1070929451621364000)),(77,(c3_363,1070930551132926240)),(107,(c3_251,1070932685713846530)),(122,(c3_195,1070933772793557030)),(137,(c3_387,1070934334746407010)),(153,(c3_127,1070935971360474435)),(124,(c3_195,1070933784936907590)),(139,(c3_387,1070934597541364580)),(154,(c3_251,1070935971360474420)),(125,(c3_195,1070933784920130390)),(140,(c3_387,1070934528821887845)),(155,(c3_251,1070935971360474165))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_431 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,8),(1,2),(3,4),(3,5),(3,6),(3,7),(4,5),(6,8),(6,9),(7,8),(8,10),(9,10)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 0 8 4 (fun | 2 => fin3 0x069a8 0x24368 0x35487 | 7 => fin3 0x02437 0x069a8 0x35486 | 10 => fin3 0x02436 0x0869a 0x35487 | _ => .finish []) | 3 => sw 8 0 7 (fun | 2 => fin3 0x04537 0x069a8 0x12863 | 4 => fin3 0x02137 0x069a8 0x35486 | 10 => fin3 0x02136 0x04537 0x0869a | _ => .finish []) | 5 => sw 1 10 2 (fun | 5 => fin3 0x02a86 0x04378 0x35a96 | 8 => fin3 0x02a96 0x04368 0x15378 | 9 => fin3 0x02a86 0x04378 0x15369 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_277,1070929100006364000)),(75,(c3_277,1070930130798515040)),(46,(c3_300,1070928146504958465)),(61,(c3_364,1070929451621364240)),(76,(c3_364,1070930551132926480)),(106,(c3_230,1070932204945944705)),(136,(c3_387,1070934403465884000)),(151,(c3_388,1070935498648990080)),(47,(c3_300,1070928146504958210)),(62,(c3_364,1070929451621364000)),(77,(c3_364,1070930551132926240)),(107,(c3_230,1070932136226467970)),(137,(c3_387,1070934334746407520)),(152,(c3_388,1070935429929513600)),(153,(c3_320,1070935842511455555)),(124,(c3_076,1070933849361417780)),(139,(c3_401,1070934739241731395)),(154,(c3_355,1070935962469668870)),(125,(c3_076,1070933849344640565)),(140,(c3_401,1070934739241731155)),(155,(c3_355,1070935958191478790)),(142,(c3_427,1070934944598209040))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_423 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,11),(1,2),(3,4),(3,5),(3,6),(3,7),(4,5),(6,8),(6,9),(7,8),(9,10),(10,11)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 0 8 4 (fun | 2 => fin3 0x069ab 0x24368 0x35487 | 7 => fin3 0x02437 0x069ab 0x35486 | 11 => fin3 0x02436 0x35487 0x68ba9 | _ => .finish []) | 3 => sw 0 8 2 (fun | 4 => fin3 0x069ab 0x12863 0x35487 | 7 => fin3 0x04537 0x069ab 0x12863 | 11 => fin3 0x04536 0x12873 0x68ba9 | _ => .finish []) | 5 => sw 2 8 0 (fun | 1 => fin3 0x04368 0x069ab 0x15378 | 6 => fin3 0x04378 0x069ab 0x12635 | 7 => fin3 0x04368 0x069ab 0x12735 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_276,1070814002900243760)),(75,(c3_276,1070831595086287920)),(105,(c3_318,1070866779440689680)),(46,(c3_324,1070796410714407440)),(61,(c3_356,1070814002900447760)),(76,(c3_356,1070831595086426640)),(106,(c3_411,1070866779440689680)),(121,(c3_395,1070884371358298640)),(136,(c3_417,1070901959249375760)),(151,(c3_420,1070919482715943440)),(47,(c3_324,1070796410714407200)),(62,(c3_356,1070814002900447520)),(77,(c3_356,1070831595086426400)),(107,(c3_411,1070866779440689440)),(122,(c3_395,1070884371358298400)),(137,(c3_417,1070901959249375520)),(152,(c3_420,1070919482715943200)),(153,(c3_424,1070919482715943440)),(168,(c3_126,1070935971360474435)),(124,(c3_199,1070882180904846390)),(139,(c3_400,1070900928453870900)),(154,(c3_425,1070919482715943440)),(169,(c3_250,1070935971360474420)),(125,(c3_199,1070882180888069430)),(140,(c3_400,1070900928453870645)),(155,(c3_425,1070919482714960400)),(170,(c3_250,1070935971360474165)),(142,(c3_426,1070901959249375760)),(157,(c3_428,1070919482715943440)),(172,(c3_429,1070935975390360080)),(158,(c3_430,1070919482715943440)),(173,(c3_431,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_433 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(3,4),(3,5),(3,7),(3,8),(3,9),(3,10),(4,5),(6,7),(6,8),(6,9)]
-  let t : Plan := sw 0 7 1 (fun | 2 => sw 4 1 3 (fun | 2 => fin3 0x0683a 0x13967 0x24537 | 5 => fin3 0x0683a 0x12735 0x13967 | 7 => sw 2 7 3 (fun | 1 => fin3 0x0683a 0x13547 0x23967 | 4 => fin3 0x0683a 0x12453 0x23967 | 6 => fin3 0x0683a 0x12693 0x23547 | _ => .finish []) | _ => .finish []) | 3 => sw 3 4 0 (fun | 8 => fin3 0x02176 0x0453a 0x34869 | 9 => fin3 0x02176 0x0453a 0x34968 | 10 => sw 10 6 4 (fun | 7 => fin3 0x0217a 0x04386 0x35469 | 8 => fin3 0x02176 0x0438a 0x35469 | 9 => fin3 0x02176 0x0439a 0x35468 | _ => .finish []) | _ => .finish []) | 10 => sw 3 4 7 (fun | 8 => fin3 0x02176 0x34869 0x3547a | 9 => fin3 0x02176 0x34968 0x3547a | 10 => sw 10 6 4 (fun | 0 => fin3 0x0217a 0x34768 0x35469 | 8 => fin3 0x02176 0x347a8 0x35469 | 9 => fin3 0x02176 0x347a9 0x35468 | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_294,1070929451621160240)),(75,(c3_294,1070930551132787760)),(46,(c3_329,1070928352109740560)),(61,(c3_366,1070929451621364240)),(76,(c3_366,1070930551132926480)),(106,(c3_120,1070932720370455875)),(121,(c3_120,1070933819865306435)),(136,(c3_120,1070934919108498755)),(47,(c3_329,1070928352109740320)),(62,(c3_366,1070929451621364000)),(77,(c3_366,1070930551132926240)),(107,(c3_120,1070932716075492675)),(122,(c3_120,1070933815570343235)),(137,(c3_120,1070934914813535555)),(94,(c3_075,1070931586215642420)),(95,(c3_075,1070931586215642165))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_434 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(3,4),(3,5),(3,7),(3,8),(4,5),(4,9),(4,10),(6,7),(6,8),(6,9)]
-  let t : Plan := sw 1 3 0 (fun | 2 => fin3 0x02376 0x0354a 0x34968 | 4 => sw 3 5 0 (fun | 4 => fin3 0x0214a 0x05376 0x34968 | 7 => fin3 0x02145 0x0694a 0x35768 | 8 => fin3 0x02145 0x0694a 0x35867 | _ => .finish []) | 5 => sw 5 7 4 (fun | 1 => fin3 0x02173 0x0674a 0x34968 | 3 => fin3 0x02153 0x0674a 0x34968 | 6 => fin3 0x02156 0x0374a 0x34968 | _ => .finish []) | 7 => fin3 0x02176 0x0354a 0x34968 | 8 => fin3 0x02186 0x0354a 0x34967 | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_274,1070928352109532480)),(75,(c3_296,1070930551132787760)),(46,(c3_331,1070928352109740560)),(61,(c3_334,1070929451621364240)),(76,(c3_367,1070930551132926480)),(106,(c3_394,1070932750138356240)),(121,(c3_394,1070933849381548560)),(136,(c3_229,1070934403717480545)),(47,(c3_331,1070928352109740320)),(62,(c3_334,1070929451621364000)),(77,(c3_367,1070930551132926240)),(107,(c3_394,1070932750138356000)),(122,(c3_394,1070933849381548320)),(137,(c3_229,1070934334998003810)),(95,(c3_078,1070931586215642165)),(157,(c3_401,1070935898631243075)),(158,(c3_401,1070935829928543555))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_256 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,10),(1,2),(1,6),(1,8),(3,4),(3,5),(3,7),(4,5),(6,7),(7,8),(7,9),(9,10)]
-  let t : Plan := sw 1 4 5 (fun | 0 => sw 7 4 6 (fun | 0 => fin3 0x02187 0x0379a 0x15346 | 8 => fin3 0x02164 0x0379a 0x15348 | 9 => fin3 0x02164 0x0349a 0x15378 | _ => .finish []) | 2 => sw 7 4 2 (fun | 6 => fin3 0x01643 0x0279a 0x15378 | 8 => fin3 0x01672 0x0379a 0x15348 | 9 => fin3 0x01672 0x0349a 0x15378 | _ => .finish []) | 3 => sw 0 1 5 (fun | 6 => fin3 0x01873 0x02135 0x0679a | 8 => fin3 0x01673 0x02135 0x0879a | 10 => fin3 0x01673 0x02135 0x1879a | _ => .finish []) | 6 => sw 4 0 6 (fun | 1 => fin3 0x02143 0x0679a 0x15378 | 2 => fin3 0x01243 0x0679a 0x15378 | 10 => fin3 0x01876 0x02153 0x34a97 | _ => .finish []) | 8 => sw 4 0 8 (fun | 1 => fin3 0x02143 0x0879a 0x15376 | 2 => fin3 0x01243 0x0879a 0x15376 | 10 => fin3 0x01678 0x02153 0x34a97 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_142,1070929451621364240)),(76,(c3_142,1070930551132926480)),(136,(c3_198,1070934944598209040)),(62,(c3_178,1070929451621364000)),(77,(c3_178,1070930551132926240)),(107,(c3_076,1070932685713846290)),(137,(c3_233,1070934944598209040)),(94,(c3_236,1070931650643505680)),(124,(c3_236,1070933849129890320)),(139,(c3_229,1070934609855841395)),(154,(c3_249,1070935975390360080)),(95,(c3_236,1070931650642522640)),(125,(c3_236,1070933849128907280)),(140,(c3_229,1070934541136364915)),(155,(c3_249,1070935975389377040)),(156,(c3_252,1070935875163273575)),(158,(c3_252,1070935737724320135))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_435 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(3,4),(3,5),(3,7),(3,8),(4,5),(6,7),(6,8),(6,9),(7,9),(7,10)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 2 6 4 (fun | 7 => fin3 0x02734 0x0697a 0x35468 | 8 => fin3 0x02834 0x0697a 0x35467 | 9 => fin3 0x02976 0x0437a 0x35468 | _ => .finish []) | 3 => sw 0 2 1 (fun | 4 => sw 7 5 10 (fun | 4 => fin3 0x0135a 0x02476 0x37968 | 6 => fin3 0x01356 0x0245a 0x37968 | 9 => fin3 0x01376 0x0245a 0x35968 | _ => .finish []) | 6 => fin3 0x01354 0x0267a 0x37968 | 10 => fin3 0x01354 0x02a76 0x37968 | _ => .finish []) | 5 => sw 7 5 10 (fun | 1 => fin3 0x02176 0x0435a 0x37968 | 6 => fin3 0x02156 0x0435a 0x37968 | 9 => fin3 0x0215a 0x04376 0x35968 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_275,1070928352109740560)),(60,(c3_122,1070929104202064400)),(75,(c3_122,1070930134994215440)),(46,(c3_122,1070927806534677825)),(61,(c3_368,1070929451621364240)),(76,(c3_368,1070930551132926480)),(106,(c3_078,1070932677593675265)),(121,(c3_252,1070933809300781415)),(136,(c3_388,1070934403717541985)),(47,(c3_122,1070927737815201090)),(62,(c3_368,1070929451621364000)),(77,(c3_368,1070930551132926240)),(107,(c3_078,1070932677576898050)),(122,(c3_252,1070933809049123175)),(137,(c3_388,1070934334998065250)),(94,(c3_078,1070931586182088500)),(139,(c3_388,1070934601802777460)),(154,(c3_252,1070935884622268790)),(95,(c3_078,1070931586165311285)),(140,(c3_388,1070934533083300725)),(155,(c3_252,1070935884370610550)),(158,(c3_427,1070935966833979920))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_432 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,11),(1,2),(3,4),(3,5),(3,7),(3,8),(4,5),(6,7),(6,8),(6,9),(9,10),(10,11)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 2 6 4 (fun | 7 => fin3 0x02734 0x069ab 0x35468 | 8 => fin3 0x02834 0x069ab 0x35467 | 9 => fin3 0x029ab 0x04376 0x35468 | _ => .finish []) | 3 => sw 1 3 2 (fun | 5 => sw 4 6 5 (fun | 7 => fin3 0x02374 0x069ab 0x13865 | 8 => fin3 0x02384 0x069ab 0x13765 | 9 => fin3 0x02376 0x049ab 0x13865 | _ => .finish []) | 7 => fin3 0x02354 0x069ab 0x13867 | 8 => fin3 0x02354 0x069ab 0x13768 | _ => .finish []) | 5 => sw 2 6 1 (fun | 7 => fin3 0x02734 0x069ab 0x15386 | 8 => fin3 0x02834 0x069ab 0x15376 | 9 => fin3 0x029ab 0x04376 0x15386 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_271,1070796410714407440)),(60,(c3_293,1070814002900243760)),(75,(c3_293,1070831595086287920)),(46,(c3_328,1070796410714407440)),(61,(c3_365,1070814002900447760)),(76,(c3_365,1070831595086426640)),(106,(c3_392,1070866779440689680)),(121,(c3_392,1070884371358298640)),(136,(c3_418,1070901959249375760)),(151,(c3_421,1070919482715943440)),(47,(c3_328,1070796410714407200)),(62,(c3_365,1070814002900447520)),(77,(c3_365,1070831595086426400)),(107,(c3_392,1070866779440689440)),(122,(c3_392,1070884371358298400)),(137,(c3_418,1070901959249375520)),(152,(c3_421,1070919482715943200)),(138,(c3_319,1070900928453870915)),(153,(c3_433,1070919482715943440)),(168,(c3_129,1070935975135348035)),(94,(c3_073,1070846996834747700)),(139,(c3_413,1070900928453870900)),(154,(c3_434,1070919482715943440)),(169,(c3_256,1070935975135348020)),(95,(c3_073,1070846996834747445)),(140,(c3_413,1070900928453870645)),(155,(c3_434,1070919482714960400)),(170,(c3_256,1070935975135347765)),(157,(c3_435,1070919482715943440)),(172,(c3_431,1070934936293487120)),(158,(c3_435,1070919478689411600)),(173,(c3_431,1070934936041828880))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_436 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,11),(1,2),(3,4),(3,5),(3,6),(3,10),(4,5),(6,7),(6,9),(7,8),(8,9),(10,11)]
-  let t : Plan := sw 1 8 0 (fun | 2 => sw 8 4 3 (fun | 0 => sw 0 7 8 (fun | 2 => fin3 0x04536 0x083ab 0x27698 | 4 => fin3 0x02896 0x083ab 0x35476 | 11 => fin3 0x02896 0x04538 0x367ba | _ => .finish []) | 2 => sw 2 7 0 (fun | 4 => fin3 0x063ab 0x07698 0x35478 | 6 => fin3 0x06987 0x083ab 0x24536 | 8 => fin3 0x063ab 0x07698 0x24538 | _ => .finish []) | 5 => fin3 0x02876 0x083ab 0x35896 | 7 => fin3 0x02896 0x083ab 0x35476 | 9 => fin3 0x02876 0x083ab 0x35496 | _ => .finish []) | 7 => sw 8 4 9 (fun | 0 => fin3 0x02176 0x043ab 0x35496 | 3 => fin3 0x02176 0x083ab 0x35496 | 5 => sw 0 9 8 (fun | 2 => fin3 0x063ab 0x12967 0x34985 | 4 => fin3 0x02176 0x043ab 0x35896 | 11 => fin3 0x02176 0x34985 0x369ba | _ => .finish []) | _ => .finish []) | 9 => sw 8 4 7 (fun | 0 => fin3 0x02196 0x043ab 0x35476 | 3 => fin3 0x02196 0x083ab 0x35476 | 5 => sw 0 7 8 (fun | 2 => fin3 0x063ab 0x12769 0x34785 | 4 => fin3 0x02196 0x043ab 0x35876 | 11 => fin3 0x02196 0x34785 0x367ba | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_299,1070814002900243760)),(75,(c3_299,1070831595086287920)),(120,(c3_319,1070884371358298640)),(46,(c3_299,1070795379922256385)),(61,(c3_369,1070814002900447760)),(76,(c3_369,1070831595086426640)),(106,(c3_400,1070866779440689680)),(121,(c3_413,1070884371358298640)),(136,(c3_400,1070901955222843920)),(151,(c3_263,1070919482715943425)),(47,(c3_299,1070795379922256130)),(62,(c3_369,1070814002900447520)),(77,(c3_369,1070831595086426400)),(107,(c3_400,1070866779440689440)),(122,(c3_413,1070884371358298400)),(137,(c3_400,1070901955222843680)),(152,(c3_263,1070919482715943170)),(123,(c3_319,1070883340562793795)),(109,(c3_400,1070865748645184835)),(124,(c3_413,1070883340562793795)),(139,(c3_400,1070900924427339075)),(169,(c3_263,1070935975387006260)),(110,(c3_400,1070865748645184595)),(125,(c3_413,1070883340562793555)),(140,(c3_400,1070900924427338835)),(170,(c3_263,1070935975387006005)),(157,(c3_431,1070916180956480835)),(172,(c3_431,1070933772877443600)),(158,(c3_428,1070919478689411600)),(173,(c3_428,1070935971360474435)),(159,(c3_431,1070916052107461955)),(174,(c3_431,1070933644028424720))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_438 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,10),(1,2),(3,4),(3,5),(3,8),(3,10),(4,5),(6,7),(6,8),(6,9),(7,8),(8,9)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 2 6 4 (fun | 7 => fin3 0x02786 0x0453a 0x34698 | 8 => fin3 0x02876 0x0453a 0x34698 | 9 => fin3 0x02986 0x0453a 0x34678 | _ => .finish []) | 3 => sw 1 8 2 (fun | 6 => fin3 0x02876 0x0453a 0x13896 | 7 => fin3 0x02896 0x0453a 0x13867 | 9 => fin3 0x02876 0x0453a 0x13869 | _ => .finish []) | 5 => sw 0 2 1 (fun | 4 => sw 4 8 2 (fun | 6 => fin3 0x0153a 0x02876 0x34698 | 7 => fin3 0x0153a 0x02896 0x34768 | 9 => fin3 0x0153a 0x02876 0x34968 | _ => .finish []) | 6 => sw 8 4 0 (fun | 6 => fin3 0x0153a 0x02678 0x34698 | 7 => fin3 0x0153a 0x02698 0x34768 | 9 => fin3 0x0153a 0x02678 0x34968 | _ => .finish []) | 10 => sw 5 8 1 (fun | 6 => fin3 0x01876 0x02a34 0x35698 | 7 => fin3 0x01896 0x02a34 0x35768 | 9 => fin3 0x01876 0x02a34 0x35968 | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_124,1070929385822380560)),(75,(c3_124,1070930485317231120)),(46,(c3_124,1070928285454992705)),(61,(c3_371,1070929451621364240)),(76,(c3_371,1070930551132926480)),(106,(c3_254,1070932714067343720)),(121,(c3_078,1070933304474349665)),(136,(c3_254,1070934913090598760)),(47,(c3_124,1070928285438215490)),(62,(c3_371,1070929451621364000)),(77,(c3_371,1070930551132926240)),(107,(c3_254,1070932718093875560)),(122,(c3_078,1070933235754872930)),(137,(c3_254,1070934917117130600)),(94,(c3_078,1070931311606170500)),(109,(c3_254,1070932727804529030)),(139,(c3_254,1070934926827784070)),(95,(c3_078,1070931242886693765)),(110,(c3_254,1070932731831060870)),(140,(c3_254,1070934930854315910)),(157,(c3_427,1070935967085638160)),(159,(c3_427,1070935829680239120))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_437 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,11),(1,2),(3,4),(3,5),(3,10),(3,11),(4,5),(6,7),(6,9),(6,10),(7,8),(8,9)]
-  let t : Plan := sw 1 4 0 (fun | 2 => sw 5 8 4 (fun | 3 => fin3 0x0243b 0x04876 0x3896a | 7 => fin3 0x0243b 0x04896 0x3576a | 9 => fin3 0x0243b 0x04876 0x3596a | _ => .finish []) | 3 => sw 1 8 2 (fun | 3 => fin3 0x02876 0x0453b 0x3896a | 7 => fin3 0x02896 0x0453b 0x13a67 | 9 => fin3 0x02876 0x0453b 0x13a69 | _ => .finish []) | 5 => sw 0 2 4 (fun | 1 => sw 4 8 2 (fun | 3 => fin3 0x0153b 0x02876 0x3896a | 7 => fin3 0x0153b 0x02896 0x3476a | 9 => fin3 0x0153b 0x02876 0x3496a | _ => .finish []) | 6 => sw 5 8 1 (fun | 3 => fin3 0x0243b 0x12678 0x3896a | 7 => fin3 0x0243b 0x12698 0x3576a | 9 => fin3 0x0243b 0x12678 0x3596a | _ => .finish []) | 11 => sw 4 8 2 (fun | 3 => fin3 0x02876 0x12b35 0x3896a | 7 => fin3 0x02896 0x12b35 0x3476a | 9 => fin3 0x02876 0x12b35 0x3496a | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(60,(c3_301,1070814002900243760)),(75,(c3_301,1070831595086287920)),(120,(c3_321,1070884371358298640)),(46,(c3_332,1070796410714407440)),(61,(c3_370,1070814002900447760)),(76,(c3_370,1070831595086426640)),(106,(c3_402,1070866779440689680)),(121,(c3_414,1070884371358298640)),(136,(c3_402,1070901955222843920)),(151,(c3_224,1070909729130426465)),(47,(c3_332,1070796410714407200)),(62,(c3_370,1070814002900447520)),(77,(c3_370,1070831595086426400)),(107,(c3_402,1070866779440689440)),(122,(c3_414,1070884371358298400)),(137,(c3_402,1070901955222843680)),(152,(c3_224,1070908629618798690)),(108,(c3_424,1070866779440689680)),(123,(c3_433,1070884371358298640)),(138,(c3_424,1070901955222843920)),(94,(c3_091,1070848156475917620)),(109,(c3_425,1070866779440628240)),(124,(c3_434,1070884371358237200)),(139,(c3_425,1070901955222782480)),(95,(c3_091,1070848156475917365)),(110,(c3_425,1070866779439583760)),(125,(c3_434,1070884371357192720)),(140,(c3_425,1070901955221738000)),(172,(c3_431,1070934799391404560)),(158,(c3_438,1070919482715943440)),(173,(c3_428,1070935970857157955)),(174,(c3_431,1070932600401703440))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_265 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,7),(1,2),(3,4),(3,5),(3,6),(4,5),(6,7),(6,9),(6,10),(7,8),(7,10),(8,9)]
-  let t : Plan := sw 1 4 0 (fun | 2 => fin3 0x02453 0x04367 0x6987a | 3 => sw 0 2 7 (fun | 1 => fin3 0x01354 0x02763 0x6987a | 3 => fin3 0x02354 0x12763 0x6987a | 4 => fin3 0x02453 0x12763 0x6987a | _ => .finish []) | 5 => fin3 0x02153 0x04367 0x6987a | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(135,(c3_127,1070934944598209040)),(61,(c3_189,1070929451621364240)),(76,(c3_189,1070930551132926480)),(91,(c3_088,1070931650643505665)),(121,(c3_252,1070933744859495030)),(136,(c3_251,1070934944598209040)),(151,(c3_230,1070935494890893680)),(62,(c3_189,1070929451621364000)),(77,(c3_189,1070930551132926240)),(92,(c3_088,1070931650643505410)),(122,(c3_252,1070933748886026870)),(137,(c3_251,1070934944598208800)),(152,(c3_230,1070935426171417200)),(123,(c3_127,1070933849126536515)),(109,(c3_088,1070932746108470580)),(124,(c3_251,1070933849126536515)),(139,(c3_252,1070934789388831335)),(154,(c3_230,1070935705089279075)),(110,(c3_088,1070932746108470325)),(125,(c3_251,1070933849126536275)),(140,(c3_252,1070934793415363175)),(155,(c3_230,1070935636369802595))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_266 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,10),(1,2),(3,4),(3,5),(3,6),(4,5),(6,7),(6,8),(6,9),(7,8),(8,9),(8,10)]
-  let t : Plan := sw 0 4 1 (fun | 2 => sw 1 10 4 (fun | 0 => sw 6 5 8 (fun | 4 => fin3 0x01243 0x35876 0x4698a | 7 => fin3 0x01243 0x35896 0x4578a | 9 => fin3 0x01243 0x35876 0x4598a | _ => .finish []) | 2 => sw 5 6 4 (fun | 7 => fin3 0x0342a 0x35786 0x4698a | 8 => fin3 0x0342a 0x35876 0x4698a | 9 => fin3 0x0342a 0x35986 0x4678a | _ => .finish []) | 8 => sw 8 2 6 (fun | 4 => fin3 0x0354a 0x12678 0x34896 | 7 => fin3 0x0354a 0x12698 0x24367 | 9 => fin3 0x0354a 0x12678 0x24369 | _ => .finish []) | _ => .finish []) | 5 => sw 6 5 8 (fun | 0 => fin3 0x02143 0x0678a 0x35896 | 7 => fin3 0x02143 0x0578a 0x35896 | 9 => fin3 0x02143 0x0598a 0x35876 | _ => .finish []) | 10 => sw 6 5 8 (fun | 4 => fin3 0x02143 0x35876 0x4698a | 7 => fin3 0x02143 0x35896 0x4578a | 9 => fin3 0x02143 0x35876 0x4598a | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_127,1070932685713846800)),(135,(c3_127,1070934747298148880)),(61,(c3_190,1070929451621364240)),(76,(c3_190,1070930551132926480)),(91,(c3_090,1070931650643505665)),(106,(c3_252,1070932746111824400)),(121,(c3_198,1070933849129890320)),(136,(c3_252,1070934944598209040)),(62,(c3_190,1070929451621364000)),(77,(c3_190,1070930551132926240)),(92,(c3_090,1070931650643505410)),(107,(c3_252,1070932746111824160)),(122,(c3_198,1070933849129890080)),(137,(c3_252,1070934944598208800)),(109,(c3_254,1070932737552090435)),(124,(c3_195,1070933510629426755)),(139,(c3_254,1070934936038475075)),(154,(c3_261,1070935966830626115)),(110,(c3_254,1070932737552090195)),(125,(c3_195,1070933441909950035)),(140,(c3_254,1070934936038474835)),(155,(c3_261,1070935966830625875))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_267 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,8),(1,2),(3,4),(3,5),(3,6),(4,5),(6,7),(6,9),(6,10),(7,8),(8,9),(8,10)]
-  let t : Plan := sw 0 4 1 (fun | 2 => sw 1 7 4 (fun | 2 => sw 3 9 4 (fun | 0 => fin3 0x08a69 0x24987 0x35476 | 5 => fin3 0x036a8 0x24967 0x45987 | 8 => fin3 0x036a8 0x24967 0x35478 | _ => .finish []) | 6 => sw 6 5 9 (fun | 1 => fin3 0x036a8 0x12435 0x45987 | 4 => fin3 0x03598 0x12436 0x46a87 | 10 => fin3 0x03598 0x12436 0x45a87 | _ => .finish []) | 8 => sw 6 4 5 (fun | 2 => fin3 0x03698 0x126a8 0x34765 | 9 => fin3 0x036a8 0x12498 0x34765 | 10 => fin3 0x03698 0x124a8 0x34765 | _ => .finish []) | _ => .finish []) | 5 => sw 6 7 8 (fun | 3 => sw 8 5 6 (fun | 3 => fin3 0x02143 0x05698 0x376a8 | 9 => fin3 0x02143 0x056a8 0x35967 | 10 => fin3 0x02143 0x05698 0x35a67 | _ => .finish []) | 9 => fin3 0x02143 0x05368 0x6798a | 10 => fin3 0x02143 0x05368 0x67a89 | _ => .finish []) | 8 => sw 6 7 8 (fun | 3 => sw 8 5 6 (fun | 3 => fin3 0x02143 0x37698 0x456a8 | 9 => fin3 0x02143 0x35967 0x456a8 | 10 => fin3 0x02143 0x35a67 0x45698 | _ => .finish []) | 9 => fin3 0x02143 0x35486 0x6798a | 10 => fin3 0x02143 0x35486 0x67a89 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(61,(c3_191,1070929451621364240)),(76,(c3_191,1070930551132926480)),(91,(c3_089,1070931650643505665)),(106,(c3_233,1070932204190970240)),(136,(c3_233,1070934403180671360)),(151,(c3_233,1070935498397331840)),(62,(c3_191,1070929451621364000)),(77,(c3_191,1070930551132926240)),(92,(c3_089,1070931650643505410)),(107,(c3_233,1070932135471493760)),(137,(c3_233,1070934334461194880)),(152,(c3_233,1070935429677855360)),(109,(c3_233,1070932410882917475)),(124,(c3_089,1070933849126536500)),(139,(c3_233,1070934609872618595)),(154,(c3_233,1070935705089279075)),(110,(c3_233,1070932342163440995)),(125,(c3_089,1070933849126536245)),(140,(c3_233,1070934541153142115)),(155,(c3_233,1070935636369802595))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_264 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,3),(0,11),(1,2),(3,4),(3,5),(3,6),(4,5),(6,7),(6,9),(6,10),(7,8),(8,9),(10,11)]
-  let t : Plan := sw 4 8 3 (fun | 5 => sw 1 7 8 (fun | 0 => fin3 0x02183 0x076ab 0x35896 | 2 => sw 0 8 5 (fun | 2 => fin3 0x01835 0x036ab 0x27698 | 9 => fin3 0x01835 0x02763 0x096ab | 11 => fin3 0x01835 0x02763 0x698ba | _ => .finish []) | 6 => fin3 0x016ab 0x02183 0x35896 | _ => .finish []) | 7 => sw 9 1 8 (fun | 0 => fin3 0x02183 0x096ab 0x35476 | 2 => sw 6 8 9 (fun | 1 => fin3 0x016ab 0x02983 0x35476 | 7 => fin3 0x01892 0x036ab 0x35478 | 10 => fin3 0x01892 0x038ab 0x35476 | _ => .finish []) | 6 => fin3 0x016ab 0x02183 0x35476 | _ => .finish []) | 9 => sw 7 1 8 (fun | 0 => fin3 0x02183 0x076ab 0x35496 | 2 => sw 6 8 7 (fun | 1 => fin3 0x016ab 0x02783 0x35496 | 9 => fin3 0x01872 0x036ab 0x35498 | 10 => fin3 0x01872 0x038ab 0x35496 | _ => .finish []) | 6 => fin3 0x016ab 0x02183 0x35496 | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(105,(c3_126,1070866775414157840)),(120,(c3_129,1070884371106640400)),(135,(c3_126,1070901959249375760)),(61,(c3_188,1070814002900447760)),(76,(c3_188,1070831595086426640)),(91,(c3_081,1070848156479271425)),(106,(c3_250,1070866775414157840)),(121,(c3_256,1070884371106640400)),(136,(c3_250,1070901959249375760)),(151,(c3_263,1070919482715943440)),(62,(c3_188,1070814002900447520)),(77,(c3_188,1070831595086426400)),(92,(c3_081,1070848156479271170)),(107,(c3_250,1070866775414157600)),(122,(c3_256,1070884371106640160)),(137,(c3_250,1070901959249375520)),(152,(c3_263,1070919482715943200)),(123,(c3_131,1070883340311135555)),(109,(c3_255,1070865744618652995)),(124,(c3_258,1070883340311135555)),(139,(c3_255,1070900928453870915)),(154,(c3_224,1070913027661956195)),(169,(c3_260,1070935975387006260)),(110,(c3_255,1070865744618652755)),(125,(c3_258,1070883340311135315)),(140,(c3_255,1070900928453870675)),(155,(c3_224,1070911928150328675)),(170,(c3_260,1070935975387006005)),(172,(c3_265,1070935975390360080)),(158,(c3_266,1070919482715943440)),(173,(c3_267,1070935975390360080)),(174,(c3_265,1070935838488277520))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_440 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,9),(1,2),(3,4),(3,5),(4,5),(6,7),(6,9),(6,10),(7,8),(7,9),(7,10),(8,9)]
-  let t : Plan := sw 1 3 0 (fun | 2 => sw 4 7 3 (fun | 5 => fin3 0x02376 0x03579 0x6987a | 6 => fin3 0x02379 0x03546 0x6987a | 8 => sw 10 5 7 (fun | 3 => fin3 0x02376 0x03a69 0x45798 | 4 => fin3 0x02376 0x03579 0x4896a | 6 => fin3 0x02356 0x03769 0x45798 | _ => .finish []) | 9 => fin3 0x02376 0x03549 0x6987a | 10 => sw 8 5 7 (fun | 3 => fin3 0x02379 0x03896 0x4576a | 4 => fin3 0x02376 0x03579 0x4896a | 9 => fin3 0x02359 0x03796 0x4576a | _ => .finish []) | _ => .finish []) | 4 => sw 7 4 1 (fun | 5 => fin3 0x02176 0x03579 0x6987a | 6 => fin3 0x02179 0x03546 0x6987a | 8 => sw 10 5 4 (fun | 3 => fin3 0x02176 0x03a69 0x4897a | 6 => fin3 0x02176 0x03569 0x4897a | 7 => fin3 0x02176 0x03579 0x4896a | _ => .finish []) | 9 => fin3 0x02176 0x03549 0x6987a | 10 => sw 8 5 4 (fun | 3 => fin3 0x02176 0x03879 0x4896a | 7 => fin3 0x02176 0x03579 0x4896a | 9 => fin3 0x02179 0x03596 0x4876a | _ => .finish []) | _ => .finish []) | 5 => sw 7 5 1 (fun | 4 => fin3 0x02176 0x03479 0x6987a | 6 => fin3 0x02179 0x03456 0x6987a | 8 => sw 10 4 5 (fun | 3 => fin3 0x02176 0x03a69 0x5897a | 6 => fin3 0x02176 0x03469 0x5897a | 7 => fin3 0x02176 0x03479 0x5896a | _ => .finish []) | 9 => fin3 0x02176 0x03459 0x6987a | 10 => sw 8 4 5 (fun | 3 => fin3 0x02176 0x03879 0x5896a | 7 => fin3 0x02176 0x03479 0x5896a | 9 => fin3 0x02179 0x03496 0x5876a | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_303,1070928352109740560)),(60,(c3_303,1070929451621364240)),(75,(c3_303,1070930551132926480)),(46,(c3_373,1070928352109740560)),(61,(c3_373,1070929451621364240)),(76,(c3_373,1070930551132926480)),(106,(c3_316,1070932617262805505)),(121,(c3_389,1070933817605502870)),(151,(c3_389,1070935878938147175)),(47,(c3_373,1070928352109740320)),(62,(c3_373,1070929451621364000)),(77,(c3_373,1070930551132926240)),(107,(c3_316,1070932617262805250)),(122,(c3_389,1070933813578971030)),(152,(c3_389,1070935874659957095)),(93,(c3_127,1070931517261284675)),(108,(c3_320,1070932617259451715)),(123,(c3_427,1070933836546978320)),(138,(c3_127,1070934944594855235)),(153,(c3_427,1070935910965850640)),(94,(c3_127,1070931517261284660)),(109,(c3_320,1070932617259451700)),(124,(c3_427,1070933836546916880)),(139,(c3_127,1070934944594855220)),(154,(c3_427,1070935910965789200)),(95,(c3_127,1070931517261284405)),(110,(c3_320,1070932617259451445)),(125,(c3_427,1070933836545872400)),(140,(c3_127,1070934944594854965)),(155,(c3_427,1070935910964744720))]
-  ⟨E,close E t (by decide +kernel) 11 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_439 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,11),(1,2),(3,4),(3,5),(4,5),(6,7),(6,9),(6,10),(7,8),(7,10),(7,11),(8,9)]
-  let t : Plan := sw 3 11 0 (fun | 4 => sw 1 4 0 (fun | 2 => fin3 0x02453 0x04b76 0x6987a | 5 => fin3 0x02153 0x04b76 0x6987a | 11 => sw 5 11 7 (fun | 1 => fin3 0x02153 0x04576 0x6987a | 3 => fin3 0x021b3 0x04576 0x6987a | 4 => fin3 0x021b4 0x03576 0x6987a | _ => .finish []) | _ => .finish []) | 5 => sw 1 5 0 (fun | 2 => fin3 0x02543 0x05b76 0x6987a | 4 => fin3 0x02143 0x05b76 0x6987a | 11 => sw 4 11 7 (fun | 1 => fin3 0x02143 0x05476 0x6987a | 3 => fin3 0x021b3 0x05476 0x6987a | 5 => fin3 0x021b5 0x03476 0x6987a | _ => .finish []) | _ => .finish []) | 7 => sw 1 4 0 (fun | 2 => fin3 0x02453 0x04376 0x6987a | 3 => sw 0 2 6 (fun | 1 => fin3 0x01354 0x02673 0x6987a | 3 => fin3 0x02354 0x12673 0x6987a | 4 => fin3 0x02453 0x12673 0x6987a | _ => .finish []) | 5 => fin3 0x02153 0x04376 0x6987a | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_302,1070796410714407440)),(60,(c3_302,1070814002900447760)),(75,(c3_302,1070831595086426640)),(120,(c3_322,1070884371358298640)),(46,(c3_372,1070796410714407440)),(61,(c3_372,1070814002900447760)),(76,(c3_372,1070831595086426640)),(106,(c3_315,1070863419064990305)),(121,(c3_415,1070884371358298640)),(136,(c3_406,1070901955222843920)),(151,(c3_386,1070909725103894625)),(47,(c3_372,1070796410714407200)),(62,(c3_372,1070814002900447520)),(77,(c3_372,1070831595086426400)),(107,(c3_315,1070863418796554850)),(122,(c3_415,1070884371358298400)),(137,(c3_406,1070901955222843680)),(152,(c3_386,1070908625592266850)),(93,(c3_128,1070848156475917635)),(108,(c3_424,1070866779440689680)),(123,(c3_435,1070884371358298640)),(138,(c3_430,1070901955222843920)),(153,(c3_431,1070916180956480835)),(168,(c3_265,1070935910714192400)),(94,(c3_128,1070848156475917620)),(109,(c3_424,1070866779440628240)),(124,(c3_435,1070884371358237200)),(139,(c3_430,1070901955222782480)),(154,(c3_431,1070916180956480820)),(169,(c3_265,1070935910714130960)),(95,(c3_128,1070848156475917365)),(110,(c3_424,1070866779439583760)),(125,(c3_435,1070884371357192720)),(140,(c3_430,1070901955221738000)),(155,(c3_431,1070916180956480565)),(170,(c3_265,1070935910713086480)),(174,(c3_440,1070935975390360080))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_441 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,7),(1,2),(3,4),(3,5),(4,5),(6,7),(6,9),(6,10),(7,8),(7,11),(8,9),(10,11)]
-  let t : Plan := sw 1 3 0 (fun | 2 => sw 4 8 3 (fun | 5 => sw 0 6 3 (fun | 2 => fin3 0x06ab7 0x23876 0x35896 | 9 => fin3 0x02389 0x06ab7 0x35876 | 10 => fin3 0x02387 0x067ba 0x35896 | _ => .finish []) | 7 => sw 6 9 8 (fun | 0 => sw 2 11 7 (fun | 0 => fin3 0x03547 0x096ab 0x23867 | 3 => fin3 0x02769 0x03547 0x386ab | 10 => fin3 0x02769 0x03547 0x2386a | _ => .finish []) | 7 => fin3 0x02386 0x03547 0x697ba | 10 => fin3 0x02386 0x03547 0x67ba9 | _ => .finish []) | 9 => sw 11 5 7 (fun | 3 => fin3 0x02387 0x03ba6 0x45769 | 4 => fin3 0x02357 0x03876 0x496ab | 10 => fin3 0x02357 0x03876 0x45a69 | _ => .finish []) | _ => .finish []) | 4 => sw 8 4 1 (fun | 5 => sw 6 0 9 (fun | 2 => fin3 0x03589 0x06ab7 0x12678 | 3 => fin3 0x02189 0x06ab7 0x35876 | 10 => fin3 0x02187 0x03589 0x067ba | _ => .finish []) | 7 => sw 1 11 2 (fun | 7 => fin3 0x02ba6 0x03547 0x17698 | 8 => fin3 0x02b76 0x03547 0x698ba | 10 => fin3 0x02b76 0x03547 0x1896a | _ => .finish []) | 9 => sw 5 11 3 (fun | 4 => fin3 0x02187 0x03b76 0x496ab | 7 => fin3 0x02187 0x03ba6 0x45769 | 10 => fin3 0x02187 0x03b76 0x45a69 | _ => .finish []) | _ => .finish []) | 5 => sw 8 5 1 (fun | 4 => sw 6 0 9 (fun | 2 => fin3 0x03489 0x06ab7 0x12678 | 3 => fin3 0x02189 0x06ab7 0x34876 | 10 => fin3 0x02187 0x03489 0x067ba | _ => .finish []) | 7 => sw 1 11 2 (fun | 7 => fin3 0x02ba6 0x03457 0x17698 | 8 => fin3 0x02b76 0x03457 0x698ba | 10 => fin3 0x02b76 0x03457 0x1896a | _ => .finish []) | 9 => sw 4 11 3 (fun | 5 => fin3 0x02187 0x03b76 0x596ab | 7 => fin3 0x02187 0x03ba6 0x45967 | 10 => fin3 0x02187 0x03b76 0x4596a | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_304,1070796410714407440)),(60,(c3_304,1070814002900447760)),(75,(c3_304,1070831595086426640)),(46,(c3_374,1070796410714407440)),(61,(c3_374,1070814002900447760)),(76,(c3_374,1070831595086426640)),(121,(c3_386,1070874412402880880)),(136,(c3_386,1070891939912757600)),(151,(c3_386,1070909725103894880)),(166,(c3_386,1070927252580217200)),(47,(c3_374,1070796410714407200)),(62,(c3_374,1070814002900447520)),(77,(c3_374,1070831595086426400)),(122,(c3_386,1070873312891253360)),(137,(c3_386,1070890840401130080)),(152,(c3_386,1070908625592267360)),(167,(c3_386,1070926153068589680)),(93,(c3_126,1070848156475917635)),(108,(c3_126,1070866775410804035)),(123,(c3_431,1070883328234893840)),(138,(c3_431,1070901955222843920)),(153,(c3_431,1070916180959834640)),(168,(c3_431,1070934799391404560)),(94,(c3_126,1070848156475917620)),(109,(c3_126,1070866775410804020)),(124,(c3_431,1070883328234832400)),(139,(c3_431,1070901955222782480)),(154,(c3_431,1070916180959773200)),(169,(c3_431,1070934799391343120)),(95,(c3_126,1070848156475917365)),(110,(c3_126,1070866775410803765)),(125,(c3_431,1070883328233787920)),(140,(c3_431,1070901955221738000)),(155,(c3_431,1070916180958728720)),(170,(c3_431,1070934799390298640)),(158,(c3_440,1070917159407071760)),(174,(c3_440,1070935838488277520))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_442 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,11),(1,2),(3,4),(3,5),(4,5),(6,7),(6,8),(6,9),(7,8),(8,9),(8,10),(10,11)]
-  let t : Plan := sw 0 7 1 (fun | 2 => sw 1 3 2 (fun | 4 => sw 9 5 3 (fun | 4 => fin3 0x068ab 0x14967 0x23987 | 6 => fin3 0x068ab 0x14567 0x23987 | 8 => fin3 0x068ab 0x14587 0x23967 | _ => .finish []) | 5 => sw 9 4 3 (fun | 5 => fin3 0x068ab 0x15967 0x23987 | 6 => fin3 0x068ab 0x15467 0x23987 | 8 => fin3 0x068ab 0x15487 0x23967 | _ => .finish []) | 7 => sw 4 9 3 (fun | 5 => fin3 0x068ab 0x23967 0x35987 | 6 => fin3 0x068ab 0x23987 0x35467 | 8 => fin3 0x068ab 0x23967 0x35487 | _ => .finish []) | _ => .finish []) | 8 => sw 9 3 6 (fun | 4 => sw 5 11 3 (fun | 0 => fin3 0x02176 0x05498 0x368ab | 4 => fin3 0x02176 0x0863b 0x498ab | 10 => fin3 0x02176 0x0863b 0x45a89 | _ => .finish []) | 5 => sw 4 11 3 (fun | 0 => fin3 0x02176 0x04598 0x368ab | 5 => fin3 0x02176 0x0863b 0x598ab | 10 => fin3 0x02176 0x0863b 0x4598a | _ => .finish []) | 8 => sw 4 11 3 (fun | 0 => fin3 0x02176 0x04538 0x368ab | 5 => fin3 0x02176 0x0835b 0x368ab | 10 => fin3 0x02176 0x0863b 0x354a8 | _ => .finish []) | _ => .finish []) | 11 => sw 9 3 6 (fun | 4 => sw 5 11 3 (fun | 4 => fin3 0x02176 0x3687b 0x498ab | 7 => fin3 0x02176 0x368ab 0x45789 | 10 => fin3 0x02176 0x3687b 0x45a89 | _ => .finish []) | 5 => sw 4 11 3 (fun | 5 => fin3 0x02176 0x3687b 0x598ab | 7 => fin3 0x02176 0x368ab 0x45987 | 10 => fin3 0x02176 0x3687b 0x4598a | _ => .finish []) | 8 => sw 4 11 3 (fun | 5 => fin3 0x02176 0x35b78 0x368ab | 7 => fin3 0x02176 0x35478 0x368ab | 10 => fin3 0x02176 0x354a8 0x3687b | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_305,1070796410714407440)),(60,(c3_305,1070814002900447760)),(75,(c3_305,1070831595086426640)),(46,(c3_375,1070796410714407440)),(61,(c3_375,1070814002900447760)),(76,(c3_375,1070831595086426640)),(106,(c3_403,1070866779440689680)),(121,(c3_315,1070883340566147585)),(136,(c3_403,1070901955222843920)),(151,(c3_422,1070919482715943440)),(47,(c3_375,1070796410714407200)),(62,(c3_375,1070814002900447520)),(77,(c3_375,1070831595086426400)),(107,(c3_403,1070866779440689440)),(122,(c3_315,1070883340566147330)),(137,(c3_403,1070901955222843680)),(152,(c3_422,1070919482715943200)),(93,(c3_131,1070848156475917635)),(108,(c3_426,1070866779440689680)),(123,(c3_319,1070883340562793795)),(138,(c3_426,1070901955222843920)),(153,(c3_438,1070919482715943440)),(168,(c3_266,1070935975387006275)),(94,(c3_131,1070848156475917620)),(109,(c3_426,1070866779440628240)),(124,(c3_319,1070883340562793780)),(139,(c3_426,1070901955222782480)),(154,(c3_438,1070919482715882000)),(169,(c3_266,1070935975387006260)),(95,(c3_131,1070848156475917365)),(110,(c3_426,1070866779439583760)),(125,(c3_319,1070883340562793525)),(140,(c3_426,1070901955221738000)),(155,(c3_438,1070919482714837520)),(170,(c3_266,1070935975387006005)),(172,(c3_440,1070934747298148880)),(174,(c3_440,1070932685713846800))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_443 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,11),(1,2),(3,4),(3,5),(4,5),(6,7),(6,9),(6,10),(7,8),(8,9),(8,10),(8,11)]
-  let t : Plan := sw 1 3 0 (fun | 2 => sw 4 7 3 (fun | 5 => sw 0 9 3 (fun | 2 => fin3 0x06a8b 0x23769 0x35789 | 8 => fin3 0x02378 0x06a8b 0x35769 | 11 => fin3 0x02376 0x35789 0x69b8a | _ => .finish []) | 6 => sw 6 2 9 (fun | 3 => fin3 0x0298b 0x03546 0x36a87 | 4 => fin3 0x02453 0x06a8b 0x23789 | 10 => fin3 0x0298b 0x03546 0x2378a | _ => .finish []) | 8 => sw 6 3 2 (fun | 5 => fin3 0x02673 0x0698b 0x456a8 | 9 => fin3 0x02673 0x06a8b 0x35489 | 10 => fin3 0x02673 0x0698b 0x3548a | _ => .finish []) | _ => .finish []) | 4 => sw 7 4 1 (fun | 5 => sw 0 9 8 (fun | 2 => fin3 0x03578 0x06a8b 0x12967 | 3 => fin3 0x02178 0x06a8b 0x35769 | 11 => fin3 0x02176 0x03578 0x69b8a | _ => .finish []) | 6 => sw 2 6 1 (fun | 4 => fin3 0x02453 0x0698b 0x16a87 | 9 => fin3 0x0298b 0x03546 0x16a87 | 10 => fin3 0x02a8b 0x03546 0x16987 | _ => .finish []) | 8 => sw 3 6 5 (fun | 7 => fin3 0x02173 0x0698b 0x456a8 | 9 => fin3 0x02176 0x0398b 0x456a8 | 10 => fin3 0x02176 0x03a8b 0x45698 | _ => .finish []) | _ => .finish []) | 5 => sw 7 5 1 (fun | 4 => sw 0 9 8 (fun | 2 => fin3 0x03478 0x06a8b 0x12967 | 3 => fin3 0x02178 0x06a8b 0x34769 | 11 => fin3 0x02176 0x03478 0x69b8a | _ => .finish []) | 6 => sw 2 6 1 (fun | 5 => fin3 0x02543 0x0698b 0x16a87 | 9 => fin3 0x0298b 0x03456 0x16a87 | 10 => fin3 0x02a8b 0x03456 0x16987 | _ => .finish []) | 8 => sw 3 6 4 (fun | 7 => fin3 0x02173 0x0698b 0x458a6 | 9 => fin3 0x02176 0x0398b 0x458a6 | 10 => fin3 0x02176 0x03a8b 0x45896 | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_306,1070796410714407440)),(60,(c3_306,1070814002900447760)),(75,(c3_306,1070831595086426640)),(46,(c3_376,1070796410714407440)),(61,(c3_376,1070814002900447760)),(76,(c3_376,1070831595086426640)),(106,(c3_404,1070866779440689680)),(121,(c3_408,1070884371358298640)),(136,(c3_404,1070901955222843920)),(151,(c3_404,1070919478689411600)),(47,(c3_376,1070796410714407200)),(62,(c3_376,1070814002900447520)),(77,(c3_376,1070831595086426400)),(107,(c3_404,1070866779440689440)),(122,(c3_408,1070884371358298400)),(137,(c3_404,1070901955222843680)),(152,(c3_404,1070919478689411360)),(93,(c3_130,1070848156475917635)),(108,(c3_428,1070866779440689680)),(123,(c3_433,1070884371358298640)),(138,(c3_428,1070901955222843920)),(153,(c3_428,1070919478689411600)),(168,(c3_267,1070935966833979920)),(94,(c3_130,1070848156475917620)),(109,(c3_428,1070866779440628240)),(124,(c3_433,1070884371358237200)),(139,(c3_428,1070901955222782480)),(154,(c3_428,1070919478689350160)),(169,(c3_267,1070935966833918480)),(95,(c3_130,1070848156475917365)),(110,(c3_428,1070866779439583760)),(125,(c3_433,1070884371357192720)),(140,(c3_428,1070901955221738000)),(155,(c3_428,1070919478688305680)),(170,(c3_267,1070935966832874000))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_444 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,8),(1,2),(3,4),(3,5),(4,5),(6,7),(6,9),(6,10),(7,8),(8,9),(8,11),(10,11)]
-  let t : Plan := sw 1 3 0 (fun | 2 => sw 4 7 3 (fun | 5 => fin3 0x02376 0x03578 0x698ba | 6 => fin3 0x02378 0x03546 0x698ba | 8 => fin3 0x02376 0x03548 0x698ba | _ => .finish []) | 4 => sw 7 4 1 (fun | 5 => fin3 0x02176 0x03578 0x698ba | 6 => fin3 0x02178 0x03546 0x698ba | 8 => fin3 0x02176 0x03548 0x698ba | _ => .finish []) | 5 => sw 7 5 1 (fun | 4 => fin3 0x02176 0x03478 0x698ba | 6 => fin3 0x02178 0x03456 0x698ba | 8 => fin3 0x02176 0x03458 0x698ba | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_307,1070796410714407440)),(60,(c3_307,1070814002900447760)),(75,(c3_307,1070831595086426640)),(46,(c3_377,1070796410714407440)),(61,(c3_377,1070814002900447760)),(76,(c3_377,1070831595086426640)),(106,(c3_405,1070866779440689680)),(136,(c3_405,1070901955222843920)),(151,(c3_404,1070919478689411585)),(166,(c3_404,1070935970860511745)),(47,(c3_377,1070796410714407200)),(62,(c3_377,1070814002900447520)),(77,(c3_377,1070831595086426400)),(107,(c3_405,1070866779440689440)),(137,(c3_405,1070901955222843680)),(152,(c3_404,1070919478689411330)),(167,(c3_404,1070935970860511490)),(93,(c3_129,1070848156475917635)),(108,(c3_429,1070866779440689680)),(123,(c3_129,1070884371103286595)),(138,(c3_429,1070901955222843920)),(153,(c3_428,1070919478686057795)),(168,(c3_428,1070935970857157955)),(94,(c3_129,1070848156475917620)),(109,(c3_429,1070866779440628240)),(124,(c3_129,1070884371103286580)),(139,(c3_429,1070901955222782480)),(154,(c3_428,1070919478686057780)),(169,(c3_428,1070935970857157940)),(95,(c3_129,1070848156475917365)),(110,(c3_429,1070866779439583760)),(125,(c3_129,1070884371103286325)),(140,(c3_429,1070901955221738000)),(155,(c3_428,1070919478686057525)),(170,(c3_428,1070935970857157685))]
-  ⟨E,close E t (by decide +kernel) 12 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 6000000 in
-private def c3_269 : Cert 3 :=
-  let E : Pairs := [(0,1),(0,2),(0,6),(0,12),(1,2),(3,4),(3,5),(4,5),(6,7),(6,9),(6,10),(7,8),(8,9),(10,11),(11,12)]
-  let t : Plan := sw 1 3 0 (fun | 2 => sw 8 12 0 (fun | 7 => sw 4 9 3 (fun | 5 => fin3 0x02396 0x03598 0x67cba | 6 => fin3 0x02398 0x03546 0x67cba | 8 => fin3 0x02396 0x03548 0x67cba | _ => .finish []) | 9 => sw 4 7 3 (fun | 5 => fin3 0x02376 0x03578 0x69cba | 6 => fin3 0x02378 0x03546 0x69cba | 8 => fin3 0x02376 0x03548 0x69cba | _ => .finish []) | 11 => sw 4 7 3 (fun | 5 => fin3 0x02376 0x03578 0x698ba | 6 => fin3 0x02378 0x03546 0x698ba | 8 => fin3 0x02376 0x03548 0x698ba | _ => .finish []) | _ => .finish []) | 4 => sw 4 11 1 (fun | 5 => sw 1 8 2 (fun | 7 => fin3 0x02896 0x035bc 0x176ab | 9 => fin3 0x02876 0x035bc 0x196ab | 11 => fin3 0x02876 0x035bc 0x698ba | _ => .finish []) | 10 => sw 5 8 4 (fun | 3 => fin3 0x021bc 0x03876 0x4896a | 7 => fin3 0x021bc 0x03576 0x4896a | 9 => fin3 0x021bc 0x03596 0x4876a | _ => .finish []) | 12 => sw 1 8 11 (fun | 2 => fin3 0x02876 0x0354c 0x698ba | 7 => fin3 0x02176 0x0354c 0x698ba | 9 => fin3 0x02196 0x0354c 0x678ba | _ => .finish []) | _ => .finish []) | 5 => sw 5 11 1 (fun | 4 => sw 1 8 2 (fun | 7 => fin3 0x02896 0x034bc 0x176ab | 9 => fin3 0x02876 0x034bc 0x196ab | 11 => fin3 0x02876 0x034bc 0x698ba | _ => .finish []) | 10 => sw 4 8 5 (fun | 3 => fin3 0x021bc 0x03876 0x5896a | 7 => fin3 0x021bc 0x03476 0x5896a | 9 => fin3 0x021bc 0x03496 0x5876a | _ => .finish []) | 12 => sw 1 8 11 (fun | 2 => fin3 0x02876 0x0345c 0x698ba | 7 => fin3 0x02176 0x0345c 0x698ba | 9 => fin3 0x02196 0x0345c 0x678ba | _ => .finish []) | _ => .finish []) | _ => .finish [])
-  let rows : List (ℕ × (Cert 3 × ℕ)) := [(45,(c3_270,1068421465598411280)),(60,(c3_270,1068702940575117840)),(75,(c3_270,1068984415551762960)),(120,(c3_308,1069828840195633680)),(46,(c3_323,1068421465598411280)),(61,(c3_323,1068702940575117840)),(76,(c3_323,1068984415551762960)),(106,(c3_378,1069547365487358480)),(121,(c3_407,1069828840195633680)),(136,(c3_378,1070110306850845200)),(151,(c3_416,1070391717134610960)),(166,(c3_419,1070672092599693840)),(47,(c3_323,1068421465598411040)),(62,(c3_323,1068702940575117600)),(77,(c3_323,1068984415551762720)),(107,(c3_378,1069547365487358240)),(122,(c3_407,1069828840195633440)),(137,(c3_378,1070110306850844960)),(152,(c3_416,1070391717134610720)),(167,(c3_419,1070672092599693600)),(93,(c3_001,1069230843590935875)),(108,(c3_423,1069547365487358480)),(123,(c3_432,1069828840195633680)),(138,(c3_423,1070110306850845200)),(153,(c3_436,1070391717134610960)),(168,(c3_437,1070672092599693840)),(183,(c3_264,1070935975387006275)),(94,(c3_001,1069230843590935860)),(109,(c3_423,1069547365487297040)),(124,(c3_432,1069828840195572240)),(139,(c3_423,1070110306850783760)),(154,(c3_436,1070391717134549520)),(169,(c3_437,1070672092599632400)),(184,(c3_264,1070935975387006260)),(95,(c3_001,1069230843590935605)),(110,(c3_423,1069547365486252560)),(125,(c3_432,1069828840194527760)),(140,(c3_423,1070110306849739280)),(155,(c3_436,1070391717133505040)),(170,(c3_437,1070672092598587920)),(185,(c3_264,1070935975387006005)),(172,(c3_439,1070672092599693840)),(187,(c3_441,1070935975390360080)),(158,(c3_442,1070391717134610960)),(173,(c3_443,1070672092599693840)),(188,(c3_444,1070935975390360080)),(174,(c3_439,1070671955697611280)),(189,(c3_441,1070935838488277520))]
-  ⟨E,close E t (by decide +kernel) 13 (by decide) (by decide) (fun i => rows.lookup i) (by decide +kernel)⟩
-
+  ⟨Fin.ofNat 15 (v/65536%16), [Fin.ofNat 15 (v/4096%16),Fin.ofNat 15 (v/256%16),Fin.ofNat 15 (v/16%16),Fin.ofNat 15 (v%16)]⟩
+private def f (v : ℕ) := Plan.finish [word (v / 1099511627776), word (v / 1048576 % 1048576), word (v % 1048576)]
+private def f2 (v : ℕ) := Plan.finish [word (v / 1048576), word (v % 1048576)]
+private def s (h : ℕ) (cs : List (ℕ × Plan)) :=
+  Plan.switch (Fin.ofNat 15 (h/256)) (Fin.ofNat 15 (h/16%16)) (Fin.ofNat 15 (h%16))
+    (fun z => (cs.lookup z.val).getD (.finish []))
+private def g (h : ℕ) (cs : List ℕ) :=
+  Plan.switch (Fin.ofNat 15 (h/256)) (Fin.ofNat 15 (h/16%16)) (Fin.ofNat 15 (h%16))
+    (fun z => match cs.find? (fun v => v / 1152921504606846976 == z.val) with
+      | some v => f (v % 1152921504606846976)
+      | none => .finish [])
+private def unEAux (k : ℕ) : ℕ → ℕ → ℕ → ℕ → Pairs
+  | 0, _, _, _ => []
+  | _ + 1, _, _, 0 => []
+  | f + 1, a, b, bm =>
+    if b < k then
+      let rest := unEAux k f a (b + 1) (bm / 2)
+      if bm % 2 == 1 then (Fin.ofNat 15 a, Fin.ofNat 15 b) :: rest else rest
+    else unEAux k f (a + 1) (a + 2) bm
+private def unE (k bm : ℕ) : Pairs := unEAux k 120 0 1 bm
+private def lk (rows : List (Cert 3 × List ℕ)) (idx : ℕ) : Option (Cert 3 × ℕ) :=
+  rows.findSome? fun (c, ks) => ks.findSome? fun k => if k % 256 == idx then some (c, k / 256) else none
+private def ck (k bm : ℕ) (t : Plan) (rows : List (Cert 3 × List ℕ))
+    (ok : let E := unE k bm; (decide (k ≤ 15) && E.all (fun p => p.1.val < k && p.2.val < k) &&
+      t.check 3 E && verifyRow E k (lk rows)) = true := by decide +kernel) : Cert 3 :=
+  ⟨unE k bm, by
+    dsimp only at ok
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at ok
+    exact close (unE k bm) t ok.1.2 k ok.1.1.1 ok.1.1.2 (lk rows) ok.2⟩
+private def c69 := ck 9 0x1267f87 (g 0x123 [0x4012430251816237,0x7012730251814326,0x8015280214316237]) []
+private def c70 := ck 9 0x4c02019ff (g 0x31 [0x2032150431607568,0x5021340351607568,0x6021340361507568,0x7021340375605168,0x8021340386506157]) []
+private def c47 := ck 10 0x10180100937f (g 0x36 [0x1021340365705189,0x2012340365705189,0x5015340218903657,0x7015630218904375,0x9018930215704365]) [(c69,[0x903f221f17b,0x903e222f17c]),(c70,[0x7e,0xf10000007f])]
+private def c131 := ck 10 0x380101837f (s 0x32 [(1,g 0x162 [0x18570326504319,0x3036570432605819,0x5031570432605819,0x8032650431906857,0x9031850432607569]),(5,f 0x18560321904357),(6,f 0x12340365705819),(7,f 0x12340375605819),(9,g 0x24 [0x5018560325712439,0x6018570326512439,0x7018560327512439])]) [(c69,[0xb03d22ff37b,0xa03d22ff47c])]
+private def c239 := ck 10 0x3380100037f (s 0x13 [(4,g 0x381 [0x4014850218607569,0x5014350218607569,0x6014360218507569]),(5,f 0x15690213406857),(6,f 0x16570213405869),(7,f 0x17560213405869),(9,f 0x19650213406857)]) [(c70,[0x79,0xf107a,0xee2207b,0xee1307c])]
+private def c304 := ck 11 0x5007000800067f (s 0x13 [(4,s 0x360 [(1,f 0x1657021430589a),(4,g 0x160 [0x202657031460589a,0x302146036570589a,0x502146031570589a]),(5,f 0x1357021430589a)]),(5,g 0x381 [0x401856021570489a,0x50189a0215604357,0x901856021570439a]),(6,f 0x1657021340589a),(7,f 0x1756021340589a),(10,g 0x590 [0x601a960213407589,0x701a970213406589,0xa01a560213407589])]) [(c47,[0x79,0xf107a,0xee2207b,0xee1307c]),(c131,[0x88,0xf1089,0xee2208a,0xee1308b]),(c239,[0x8d,0xf10000008e])]
+private def c12 := ck 8 0x1046ff7 (f 0x12430231506147) []
+private def c166 := ck 7 0x4afff (f 0x12340251305416) []
+private def c82 := ck 8 0x1062fbf (f 0x12740231503416) [(c166,[0x6e,0xf1000006f])]
+private def c2 := ck 8 0x404aff7 (f 0x12570231503416) [(c166,[0x6d])]
+private def c7 := ck 9 0x800289fb7 (f 0x12780231503416) [(c12,[0x6d]),(c82,[0x7c]),(c2,[0x6e,0xf1000006f])]
+private def c18 := ck 9 0x1f807b7 (f 0x14350213603728) [(c12,[0xe1ff37c])]
+private def c92 := ck 9 0x1381fb7 (f 0x13720341506128) [(c82,[0xf10007c]),(c2,[0xd003006e,0xfd004006f])]
+private def c4 := ck 9 0x405e013e7 (g 0x140 [0x2024360316804537,0x5021340351607368,0x6021340354607368]) [(c2,[0xff203e,0xff204d,0xb1c114207c,0xb1c024207d])]
+private def c51 := ck 10 0x10004f008767 (g 0x340 [0x1014360218904537,0x6013460218904537,0x7013470218904536]) [(c7,[0xff203e,0xff204d]),(c18,[0xc211ed2037c,0xb211ed3037d]),(c92,[0xa11111f208b,0xa11102f208c]),(c4,[0x7e,0xf10000007f])]
+private def c132 := ck 8 0x805e3df (f 0x12340241305267) []
+private def c52 := ck 8 0xa0cc3df (f 0x12430256704135) [(c166,[0xf10005b,0xe1ff305e])]
+private def c8 := ck 8 0x614c3df (f 0x12570241304365) []
+private def c115 := ck 9 0xa00a3079f (f 0x13420367804125) [(c2,[0xd2d202006a,0xd2d20f306d]),(c132,[0x5c]),(c12,[0xe20f1ff26b]),(c52,[0x5f]),(c8,[0x6e])]
+private def c19 := ck 8 0x4c4a3f7 (f 0x12570234503146) []
+private def c60 := ck 9 0x3402287d7 (f 0x13250214307658) [(c2,[0x5b,0xe0205d]),(c132,[0xff2ff2004f]),(c19,[0x5e]),(c8,[0xf10006d]),(c52,[0xf10007c])]
+private def c109 := ck 8 0xa8463f7 (g 0x14 [0x5012340246703156,0x6012340246503167,0x7012340246503176]) []
+private def c96 := ck 9 0x640308777 (g 0x14 [0x5012340286703156,0x6012340286503167,0x7012340286503176]) [(c8,[0xf10ff2004f,0xd21ff2006d]),(c12,[0xe0ff45e]),(c109,[0x7c])]
+private def c133 := ck 9 0xa4ce0019f (g 0x132 [0x4014530236405678,0x5015430236405678,0x6016430235405678]) [(c132,[0xd11f205b,0xc110205c]),(c109,[0xbd222206a,0xcc222206b])]
+private def c61 := ck 9 0x64d60019f (g 0x13 [0x4014680213534567,0x5015680213435467,0x8018640213534567]) [(c12,[0xf1df22f15b,0xf1cf22f25c]),(c19,[0xa2c221306a,0x92d221306b])]
+private def c93 := ck 9 0xc4d60013f (g 0x13 [0x4013450214635687,0x5013460215435687,0x6013450216435687]) [(c8,[0xa2c131306a,0xb1c1043079,0x92d131306b,0xa1d104307a])]
+private def c134 := ck 10 0x1408cb00031f (g 0x132 [0x4014650235403789,0x5015640234503789,0x7017890234503564]) [(c115,[0xd10f305b,0xc100305c]),(c60,[0x912c221306a,0x812d221306b]),(c96,[0xe2bd2213079,0xe2cc221307a]),(c4,[0xd2fddd5247c,0xd2eddd5257d]),(c133,[0x6f]),(c61,[0x7e]),(c93,[0x8d])]
+private def c273 := ck 7 0x19e1ff (f 0x12560264304135) []
+private def c0 := ck 8 0x50d83bf (f 0x13520347504126) [(c273,[0x6f])]
+private def c71 := ck 9 0x82126073f (g 0x32 [0x5012340352613784,0x6012340362513784,0x7013250348704126]) [(c12,[0xff26b,0xf1ff27a]),(c0,[0x6e,0xf10007d,0xf1000006f,0xf1f10007e])]
+private def c14 := ck 9 0x453807af (f 0x13720345604128) [(c12,[0xf10f1ff24d]),(c19,[0xd11f206e]),(c0,[0xdfe3307d,0xd21000006f])]
+private def c62 := ck 9 0xb0d60015f (g 0x13 [0x4014350213745876,0x5015340213745876,0x7017340213545876]) [(c0,[0xb210f305b,0xfc200f4079,0xa2100305c,0xfb2000407a])]
+private def c41 := ck 10 0x10c0d300025f (g 0x180 [0x2028340359805467,0x3021340359805467,0x9021950346704538]) [(c71,[0xd10f305b,0xc100305c]),(c14,[0x921102f2079,0xa11100f4088,0x8211020207a,0x91110004089]),(c61,[0xe20ff20007e,0xf100000008d]),(c62,[0x7f,0xe02ff20008e])]
+private def c394 := ck 7 0x16d7d7 (f 0x12430261513654) []
+private def c72 := ck 8 0x2655797 (f 0x12650241315437) [(c166,[0xfe215d]),(c394,[0x6f])]
+private def c135 := ck 9 0xc0b80b9f (f 0x15630213405728) [(c2,[0xc1e32f105c,0xed22f206c]),(c72,[0xf1f16d,0xd10200f17e])]
+private def c35 := ck 8 0xacc03f7 (f 0x13450214603567) []
+private def c136 := ck 9 0x80f8199f (f 0x15340216305728) [(c0,[0xe2cf20306d,0xe0ee1507e]),(c35,[0xcd02e6106f])]
+private def c116 := ck 9 0x45256787 (f 0x13420371812654) [(c2,[0xe1c302004b,0xb110215d]),(c0,[0xe2d11e216e,0xe1f2f1f17e]),(c72,[0x7d,0xf1fd2026f])]
+private def c42 := ck 8 0xeec00ef (g 0x13 [0x4013570214634567,0x6013540216734657,0x7013540217634657]) [(c166,[0xb1211004c,0xa1211104d])]
+private def c1 := ck 9 0x34e60016f (g 0x132 [0x4014670235403856,0x5015670234603854,0x8018530234604567]) [(c2,[0xfb0402004c,0xfa0402104d]),(c35,[0xf1000079,0xf10f107a]),(c42,[0x7f])]
+private def c240 := ck 9 0x38038195f (g 0x132 [0x4015720328504167,0x5016720328504357,0x6015720328504367]) [(c72,[0xc10300f15d,0xd0210ff27b,0xb10310f15e,0xc0211ff27c]),(c42,[0xe11ee2207e])]
+private def c11 := ck 10 0xb001c0331f (g 0x351 [0x4016750285403129,0x7016730213405829,0x8016750213403829]) [(c4,[0xf1fffd4026b]),(c135,[0x5d,0xf10005e]),(c136,[0x6c,0xf10006d]),(c116,[0xd0210ff27b,0xc0211ff27c]),(c1,[0xe2c1d22207e]),(c62,[0xfe21ee2208d]),(c240,[0x8e])]
+private def c97 := ck 9 0x752007af (f 0x13740214306548) [(c2,[0xe1c30f304d,0xa2c131306f]),(c132,[0xef3ff2006b])]
+private def c63 := ck 9 0xd2067b7 (f 0x13450214603718) [(c12,[0xe2d021006e,0xd2d031006f])]
+private def c25 := ck 8 0x14d83f7 (f 0x13450214703526) [(c166,[0xe1ff305e])]
+private def c137 := ck 9 0x854a00b9f (f 0x13650215403478) [(c82,[0xe2d111006a]),(c52,[0xfe21005c]),(c72,[0xf1f16b,0xb111e2f37e]),(c25,[0xc021f206f])]
+private def c21 := ck 9 0x181261f87 (f 0x12580261314375) [(c0,[0xf10f17c,0xeb1f1516f]),(c8,[0xd1e22e117e])]
+private def c5 := ck 9 0x41c6013e7 (f 0x13460216803547) [(c2,[0xf103e]),(c19,[0xf104d]),(c25,[0xc102f207d])]
+private def c167 := ck 10 0x14180500171f (f 0x15630213405789) [(c92,[0xbf3d3210079]),(c115,[0xfe21005c]),(c14,[0xbe33e21006b]),(c135,[0x7a]),(c97,[0xbe33f20006c]),(c63,[0xb111e2f37b]),(c137,[0x6d]),(c21,[0xd0c051ff37c]),(c5,[0xb2d2220007e]),(c116,[0xad13203f18d])]
+private def c168 := ck 9 0xa40e0199f (f 0x15340216305678) [(c35,[0xcd02e6106b,0xee220006d])]
+private def c110 := ck 9 0x680e0199f (f 0x15340216305768) [(c19,[0xc2e2f3006b,0xa2c213206d])]
+private def c117 := ck 9 0x880661f87 (f 0x15780214313526) [(c0,[0xb000416d,0xf17c,0xeb2f1416f,0xe02f1f17e])]
+private def c341 := ck 10 0x14100700331f (f 0x15340216305789) [(c18,[0xbf3d3e14079,0x9f3f30f407b]),(c14,[0xbe33ee1406b,0x9e3300f406d]),(c136,[0x7a,0xee2207c]),(c168,[0x6f]),(c110,[0x7e]),(c117,[0xf1c100ff58d])]
+private def c30 := ck 9 0xa8160199f (f 0x16750215304378) [(c2,[0xc2e2e3106b]),(c25,[0xb030f305e])]
+private def c118 := ck 10 0x10901300331f (f 0x16750215304389) [(c7,[0xd03d003f179]),(c60,[0xb12e2f3006b]),(c116,[0xd0210ff27a]),(c97,[0xbf23f20005d]),(c137,[0xf10005e]),(c14,[0x9e33f1f406d]),(c110,[0x7e]),(c21,[0xf1c100ff58d]),(c30,[0x7f]),(c135,[0xaf2200f408e])]
+private def c6 := ck 9 0x26a200777 (g 0x14 [0x5013840215603467,0x6013840216503467,0x7013840217603465]) [(c109,[0x7a]),(c35,[0x7d,0xe02000007f])]
+private def c169 := ck 10 0xb03100331f (g 0x13 [0x4016750213914385,0x6015760213405839,0x9016750213415839]) [(c96,[0xf1df2f3006b]),(c71,[0xef3f1e1107a]),(c63,[0xa121e2f35d]),(c18,[0x9e3f40f406c]),(c21,[0xe0b050ff45e,0xf1c000ff68d]),(c136,[0xee1306d,0xaf2200f408e]),(c6,[0xe2df220007e])]
+private def c36 := ck 10 0x11980100331f (g 0x370 [0x4015740216507689,0x5015340216507689,0x6016340215705689]) [(c133,[0xee2206b]),(c1,[0xe2c1d22207a,0xbb1142208e]),(c97,[0xbf23f20005d,0xaf23020005e]),(c168,[0x6c,0xf10006d]),(c6,[0xe2df220007b,0xe2ee220007c])]
+private def c37 := ck 10 0x3b00100331f (g 0x370 [0x4015740216705869,0x5015340216705869,0x6016340215705869]) [(c61,[0xdd22206b,0xdd22207a]),(c63,[0xa121e2f35d,0xa121e1f45e]),(c110,[0x6c,0x7b,0xf10006d,0xf10007c])]
+private def c53 := ck 10 0x12b00100323f (g 0x31 [0x2032150431657698,0x5021340351657698,0x6021340361557698]) [(c93,[0xdd22206b]),(c62,[0xef30ee2207a,0xfe21ee22089]),(c117,[0xf1c100ff56c,0xf1c1f1ff56d]),(c21,[0xe2c100ff57b,0xf1c000ff68a,0xe2c1f1ff57c,0xf1c0f1ff68b])]
+private def c43 := ck 10 0xcb00100331f (s 0x31 [(2,g 0x73 [0x4058791237513476,0x6043160587912375,0x8043150857912376]),(5,f 0x21340357915876),(9,f 0x21340397515876)]) [(c4,[0xf1fffd4026b]),(c61,[0xf10ee2207a]),(c5,[0xb1c3320005d,0xa1d3320005e]),(c18,[0x9e3f40f406c,0x9e3e41f406d]),(c30,[0x7b,0xf10007c])]
+private def c119 := ck 11 0x5026000800661f (g 0x370 [0x401574021670589a,0x501534021670589a,0x601634021570589a]) [(c51,[0xcf3cffd64188]),(c134,[0xdd22206b]),(c41,[0xdd330ee2207a]),(c11,[0x89,0x9e22200f409d]),(c167,[0x5d,0xf10005e]),(c341,[0x6c,0xf10006d]),(c118,[0x7b,0xf10007c]),(c169,[0x8a,0xf10008b]),(c36,[0x7e]),(c37,[0x8d]),(c53,[0x9c]),(c43,[0x8e])]
+private def c98 := ck 9 0x12667b7 (g 0x42 [0x5014260371812543,0x6014250371812643,0x8014250312617348]) [(c2,[0xe1c302004f,0xd1d302005e,0xe2d003006e,0xd2d004006f])]
+private def c94 := ck 10 0x86d300034f (g 0x132 [0x4014530238407649,0x5015430238407649,0x8018430235407649]) [(c97,[0x4c,0xe110000079,0xf104d,0xe1100f107a]),(c98,[0xd10f305b,0xc100305c]),(c4,[0xd1fddd6246e,0xd21ddd3247f])]
+private def c149 := ck 10 0x380101e31f (g 0x354 [0x6017540216305819,0x7016540217305819,0x8016540217503819]) [(c63,[0xc12100f15d,0xc21100f16c,0xd11100f17b,0xb12110f15e,0xb21110f16d,0xc11110f17c])]
+private def c209 := ck 9 0x2422a5727 (g 0x150 [0x3021430527616538,0x4021830527613456,0x8021430527613856]) [(c82,[0xf1e2d0214e,0xd2f2d0216c]),(c72,[0x4f,0xf1000006d,0xd11100007d,0xdf1300007f])]
+private def c26 := ck 9 0x38d6001cf (g 0x13 [0x4014580213734675,0x7017580213435467,0x8018540213734675]) [(c82,[0xe1c302004c,0xe1b302104d]),(c25,[0xb210f305b,0xa2100305c]),(c42,[0x7e])]
+private def c170 := ck 10 0x10180148631f (g 0x132 [0x4016520328904175,0x6017520328904365,0x7016520328904375]) [(c137,[0xee2205d,0xee2206c,0xee1305e,0xee1306d]),(c209,[0xf100ff27b,0xf1f1ff27c]),(c26,[0xe11df2207e,0xe02df2207f]),(c240,[0xe11000008d,0xe02000008e])]
+private def c120 := ck 9 0xb40602f47 (f 0x15670214313587) [(c0,[0xd03f1f15c,0xfe03f1f17a,0xb211e215e,0xfc211e217c])]
+private def c54 := ck 10 0x3801c0631f (g 0x354 [0x6017540216305829,0x7016540217305829,0x8016540217503829]) [(c21,[0xe0d05f1f15d,0xd0e05f1f16c,0xe0c05f2f15e,0xd0d05f2f16d]),(c120,[0xea00007f27b,0xea00f17f27c]),(c62,[0xe1dd32208d,0xe0dd42208e])]
+private def c22 := ck 9 0x18d2007b7 (f 0x13450214603758) [(c19,[0x6b]),(c35,[0xf1000006f])]
+private def c150 := ck 10 0x10181300631f (f 0x16530217504389) [(c63,[0xd11100f179]),(c120,[0xea00007f27a]),(c14,[0x9f23f2f305e,0x9e33f2f306d]),(c22,[0x903c222207e,0x9f3c322207f]),(c136,[0xc111ee1408d,0xc102ee1408e])]
+private def c210 := ck 10 0x383100631f (g 0x62 [0x3016340583912657,0x4016430583912657,0x9016930438512657]) [(c98,[0x903f2210079]),(c209,[0xf100ff27a]),(c92,[0x9f2f42f205d,0x9e3f42f206c]),(c135,[0x9f1050f305e,0x9e2050f306d,0xa02000f508d,0xaf2000f608e])]
+private def c9 := ck 10 0x301d3000367 (g 0x132 [0x4014530238607469,0x5015430238607469,0x8018690234603547]) [(c92,[0xc004003d,0xb004103e]),(c22,[0x4c,0xf104d]),(c5,[0x79,0xf107a]),(c26,[0xff2ff20008c]),(c1,[0xc20f300007f])]
+private def c183 := ck 11 0x5007000800c61f (g 0x354 [0x601754021630589a,0x701654021730589a,0x801654021750389a]) [(c94,[0x8e331d222079]),(c149,[0x88]),(c170,[0x7a]),(c54,[0x89]),(c167,[0xee2205d,0xee2206c,0xee1305e,0xee1306d]),(c150,[0x7b,0xf10007c]),(c210,[0x8a,0xf10008b]),(c9,[0x8f3b3222208d,0x8e3b3322208e]),(c11,[0x9f13000f509c,0x9e13000f609d])]
+private def c184 := ck 10 0x8811298f07 (g 0x461 [0x3016520381912763,0x5016720381912543,0x7016520381912743]) [(c98,[0x5a]),(c69,[0x5b]),(c7,[0xdf1e5d0034e,0xdd2f5d0036c]),(c63,[0xf100ed2035d]),(c116,[0x4f,0xf1000006d,0xd11100007d,0xdf1300007f]),(c120,[0xeaef407005e,0xebf1007007e]),(c71,[0xe02f1f1f18c,0xee2f3f1f18e]),(c209,[0x8d])]
+private def c44 := ck 10 0x6a80100331f (g 0x370 [0x4015670216904785,0x6015870216504369,0x8015670216904385]) [(c70,[0x69]),(c26,[0xd21ee2206b]),(c61,[0xdf2207a]),(c7,[0xe02fee3f35d,0xe02eee3f45e]),(c22,[0xb03e220006c,0xa03f220006d]),(c30,[0xf10ee2207b,0xf10ee1307c]),(c1,[0xfbb1152208f])]
+private def c101 := ck 11 0x4225000802261f (g 0x370 [0x4015670219a04785,0x6015870219a04365,0x8015670219a04385]) [(c47,[0x69]),(c94,[0x8f231d22206a]),(c41,[0xee220df2205c,0xce330df2207a]),(c170,[0xf106b]),(c118,[0xee2205d,0xf10ee2207b,0xee1305e,0xf10ee1307c]),(c150,[0xee2206c,0xee1306d]),(c184,[0x82111003f18a,0x82111f13f18b]),(c44,[0x8d,0xe020000008f]),(c11,[0x9102100f409c,0x9100300f409e]),(c37,[0xf10000008e]),(c54,[0x9110200f409d])]
+private def c20 := ck 10 0x485630002e7 (s 0x13 [(6,g 0x230 [0x4016780354712493,0x5016780394712543,0x9016780354712943]),(7,g 0x460 [0x3013540217836749,0x5013940217834765,0x9013540217834769]),(8,g 0x230 [0x4018760354712493,0x5018760394712543,0x9018760354712943])]) [(c98,[0x9110005003d,0x8110005103e]),(c6,[0x4c,0xd1110000088,0xf104d,0xd11100f1089]),(c1,[0xf100005f,0xf1f100007d,0xd11f200008d,0xdf1f400008f])]
+private def c185 := ck 11 0x22d000806061f (s 0x31 [(2,g 0x273 [0x1037650431a17859,0x6037850431a12659,0x8037650431a12859]),(5,g 0x721 [0x35670431a17859,0x6026530431a17859,0x8028530431a17659]),(10,g 0xa73 [0x1021340376517859,0x602134037851956a,0x802134037651958a])]) [(c131,[0x69]),(c51,[0xdf2bffd7415b,0xdd3cffd74179]),(c149,[0x6a]),(c11,[0xf105c,0xf1000f107a,0x9111000f509c,0x91f1000f709e]),(c54,[0xf106b,0x9110000f609d]),(c169,[0xee2205d,0xf10ee2207b,0xee1305e,0xf10ee1307c]),(c210,[0xee2206c,0xee1306d]),(c184,[0xa2111ee3f38a,0x92111ee3f48b]),(c20,[0xe2ac1322208e])]
+private def c211 := ck 10 0x7e80100029f (s 0x13 [(4,s 0x361 [(4,f 0x14650216858769),(5,f 0x14350216858769),(7,g 0x946 [0x1016580219534687,0x3014650216837859,0x5014580216534687]),(8,f 0x14380216558769),(9,g 0x746 [0x1016850217834659,0x3014650216837859,0x8014650216834859])]),(5,f 0x15680213458769),(8,f 0x18650213458769)]) [(c4,[0xea1ffd7415b,0xe91ffd7425c,0xec1ddd7435d,0xeb1ddd7445e]),(c1,[0xab1422206a,0xfbb11522088,0x9c1422206b,0xfac11522089,0xcd1420006c,0xfdd1150008a,0xbe1420006d,0xfce1150008b])]
+private def c305 := ck 11 0x3ad000800061f (s 0x13 [(4,s 0x3a0 [(1,f 0x1a650214358769),(4,g 0x1a0 [0x202a650314a58769,0x30214a03a6558769,0x60214a0316558769]),(6,f 0x13650214358769)]),(5,f 0x156a0213458769),(10,f 0x1a650213458769)]) [(c239,[0x69]),(c51,[0xdf2bffd7415b,0xdf2affd7425c,0xdf2dddd7435d,0xdf2cddd7445e]),(c9,[0x8f2b4222206a,0x7f2c4222206b,0xaf2d4220006c,0x9f2e4220006d]),(c43,[0xf100000079,0xf1000f107a,0xf10ee2207b,0xf10ee1307c]),(c44,[0x88,0xf1089,0xee2208a,0xee1308b]),(c211,[0x9e])]
+private def c306 := ck 11 0x432d000800043f (s 0x152 [(6,s 0x738 [(0,g 0x690 [0x10195204385076a9,0x50165204385076a9,0x7016a90259704385]),(4,f 0x167402583059a6),(6,f 0x163402583059a6)]),(8,g 0x3a0 [0x4018760256a04a95,0x6018760259a04365,0x9018760256a04395]),(9,g 0x370 [0x4019a60256704785,0x6019a60258704365,0x8019a60256704385])]) [(c11,[0x8f14000f506a,0x8e33100f4079,0x8202100f4088,0x9111000f5097,0x7f140000506b,0x7e331000407a,0x720210004089,0x811100005098,0xaf140ee1506c,0xae331ee1407b,0xa2021ee1408a,0xb1110ee15099,0x9f140ee2506d,0x9e331ee2407c,0x92021ee2408b,0xa1110ee2509a]),(c211,[0xee310000008e,0xe020000009e])]
+private def c342 := ck 11 0x4627000800061f (s 0x13 [(4,s 0x391 [(4,g 0x251 [0x60149a0267515879,0x70149a0276515879,0x80149a0287515679]),(7,g 0x745 [0x1017650219a34587,0x6014650219a34587,0x8014850219a34567]),(10,g 0x527 [0x10143a0276515879,0x60143a0278512679,0x80143a0276512879])]),(5,g 0x7a5 [0x1567021345879a,0x60156a021345879a,0x80158a021345679a]),(10,g 0x7a5 [0x101765021345879a,0x601a65021345879a,0x801a85021345679a])]) [(c36,[0x5b,0xf100000079,0xf105c,0xf1000f107a,0xee2205d,0xf10ee2207b,0xee1305e,0xf10ee1307c]),(c94,[0x8f231d22206a,0x7f231e22206b,0xaf231f20006c,0x9f231020006d]),(c20,[0xe2ac13222088,0xe2bb13222089,0xe2ce1320008a,0xe2dd1320008b]),(c211,[0xfe210000009c,0xd0210000009e])]
+private def c343 := ck 11 0xe2d000800061f (s 0x13 [(4,s 0x361 [(4,g 0x81 [0x20597a1285614678,0x7021670597a14658,0xa021651467858a79]),(5,g 0x528 [0x1014350287a15976,0x3014320597a12876,0x9014350287a12976]),(7,g 0x512 [0x4016520587a34597,0x8016520597a14378,0x9016520587a14379])]),(5,g 0x7a0 [0x6015870213456a79,0x8015670213458a79,0x90156702134587a9]),(10,g 0x7a1 [0x6017850213456a79,0x8017650213458a79,0x90176502134587a9])]) [(c37,[0x5b,0xf100000079,0xf100000088,0xf105c,0xf1000f107a,0xf1000f1089,0xee2205d,0xf10ee2207b,0xf10ee2208a,0xee1305e,0xf10ee1307c,0xf10ee1308b]),(c149,[0x6a,0xf106b,0xee2206c,0xee1306d])]
+private def c344 := ck 11 0x4a2d000800045f (s 0x13 [(4,g 0x361 [0x40146502167587a9,0x50143502167587a9,0x70143702165587a9]),(5,f 0x156702134587a9),(7,f 0x176502134587a9)]) [(c53,[0x5b,0xf100000079,0xf105c,0xf1000f107a,0xee2205d,0xf10ee2207b,0xee1305e,0xf10ee1307c]),(c54,[0x8210200f4088,0x9110000f6097,0x721020004089,0x811000006098,0xa2102ee1408a,0xb1100ee16099,0x92102ee2408b,0xa1100ee2609a])]
+private def c378 := ck 12 0x28109a00040000c1f (s 0x152 [(6,s 0x370 [(4,f 0x167402587059ab),(6,f 0x163402587059ab),(8,g 0x863 [0x10185204367059ab,0x50163402567059ab,0x70163402587059ab])]),(8,s 0x370 [(4,f 0x187402567059ab),(6,g 0x683 [0x10165204387059ab,0x50183402587059ab,0x70183402567059ab]),(8,f 0x183402567059ab)]),(9,g 0x370 [0x4019ab0256704785,0x6019ab0258704365,0x8019ab0256704385])]) [(c304,[0x69]),(c119,[0x5b,0xf100000079,0xf105c,0xf1000f107a,0xee2205d,0xf10ee2207b,0xee1305e,0xf10ee1307c]),(c183,[0x6a,0xf106b,0xee2206c,0xee1306d]),(c101,[0x88,0xf1089,0xee2208a,0xee1308b]),(c185,[0x97,0xf1098,0xee22099,0xee1309a]),(c305,[0x9c,0xe020000009e]),(c306,[0xab,0xe02000000ad]),(c342,[0x8e]),(c343,[0x9d]),(c344,[0xac])]
+private def c345 := ck 9 0x1e067b7 (f 0x14350213603718) []
+private def c83 := ck 10 0x5f018367 (s 0x240 [(1,f 0x14360381904537),(3,f 0x12360381904537),(5,g 0x93 [0x4018360734912539,0x6018340736912539,0x7018340637912539])]) [(c345,[0x3d,0x4c]),(c18,[0xf103e,0xf104d,0xa11110f308b,0xa11100f408c])]
+private def c13 := ck 8 0xa0d83f7 (f 0x13560214305267) [(c166,[0xe1ff305e]),(c273,[0x6d])]
+private def c3 := ck 9 0x8806607b7 (f 0x14350257803126) [(c2,[0xe2d003006a]),(c52,[0x5e]),(c25,[0x6d]),(c0,[0x7c]),(c13,[0x6f])]
+private def c15 := ck 9 0x312607b7 (g 0x42 [0x5014260374812543,0x6014250374812643,0x7014250312607348]) [(c12,[0xf106b]),(c2,[0xe1c30f304f,0xd1d30f305e]),(c25,[0x6e,0xf1000006f])]
+private def c16 := ck 9 0x242340777 (g 0x14 [0x5012670283403156,0x6012650283403167,0x7012650283403176]) [(c0,[0xcfe4304f,0xfdfe4306d]),(c82,[0xfe0305e]),(c13,[0x7d,0xe02000007f])]
+private def c17 := ck 9 0x40464b1e7 (g 0x240 [0x1014530432607168,0x5012340352607168,0x6012340354607168]) [(c2,[0x3d,0x4c,0xf1c100305e,0xf1c000405f]),(c13,[0xc110206d,0xb1110207c,0xc020206e,0xb1020207d])]
+private def c28 := ck 10 0x100043426367 (s 0x361 [(2,g 0x140 [0x2024530431706289,0x5021340351706289,0x7021340354706289]),(4,f 0x12890231703546),(5,f 0x12890231703456)]) [(c7,[0x3d,0x4c]),(c3,[0xd10f305e,0xd10f306d,0xd00f405f,0xd00f406e]),(c15,[0xe1100f107c,0xd1110f107d]),(c16,[0xb1110208b,0xb1020208c]),(c17,[0x7e,0xf10000007f])]
+private def c111 := ck 9 0x60c60436f (f 0x13540218603467) [(c8,[0xf10fe2104d,0xa2c131306e]),(c35,[0xf100007d])]
+private def c55 := ck 10 0xc80430106e7 (g 0x460 [0x3013540219703678,0x5019780213403567,0x7013540219703478]) [(c96,[0xf103e,0xf104d]),(c111,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c18,[0x912111f206d,0x912102f206e]),(c6,[0xd111000008b,0xc111100008c])]
+private def c102 := ck 9 0x181e007b7 (f 0x13580214305736) [(c2,[0xe0206b,0xb0c322207c])]
+private def c241 := ck 10 0x14000f000f37 (f 0x14350213603789) [(c345,[0x79]),(c7,[0xe0206b,0xf100ee2f38b]),(c18,[0x7a,0xe200ed2037c]),(c102,[0x7d,0xf1000007e])]
+private def c27 := ck 9 0x94520073f (f 0x14560213403785) [(c2,[0xfc03020079]),(c8,[0xe20ff2006b]),(c0,[0xdfe3307a]),(c13,[0xabe432406f])]
+private def c38 := ck 9 0x740600777 (f 0x13560214305867) [(c2,[0xc10030079,0xa0c421305e]),(c13,[0x7a,0xabf431406d]),(c35,[0x7c])]
+private def c186 := ck 10 0x141803000f37 (f 0x13560214305789) [(c97,[0x9c33d04406a]),(c18,[0xd03d0e32079]),(c3,[0xd0e3206b]),(c111,[0xeffffe7107a]),(c102,[0xd030000007b]),(c115,[0xd02f205e]),(c168,[0xee220006d]),(c30,[0xd1eee4407c]),(c27,[0xf100f10008b]),(c38,[0xe200000007e])]
+private def c138 := ck 9 0x4c0e007f3 (f 0x14350213607568) [(c35,[0xf10006d,0xf1f10007c])]
+private def c151 := ck 10 0x101813000f73 (g 0x450 [0x1013560215704389,0x6013570214604389,0x7013560214704389]) [(c6,[0xb0f1fe7107a,0xf1f10008b]),(c168,[0xcf320005e,0xdf220006d]),(c138,[0x7e,0xf10000007f])]
+private def c242 := ck 10 0x3831000f73 (g 0x364 [0x14650213903857,0x1016570214605839,0x5013570214605839,0x8014650213906857,0x9013850214607569]) [(c15,[0xd11fe3107a]),(c102,[0xe020000005d,0xd030000006c]),(c18,[0xf100ed1044f]),(c30,[0xb1fee5405e,0xb2fee4406d])]
+private def c171 := ck 10 0x128811000e77 (g 0x680 [0x3013650214307698,0x5013850214307698,0x7013870214305698]) [(c98,[0xa1100040088]),(c96,[0x7a]),(c16,[0x89]),(c27,[0x4f,0xf1000006d]),(c7,[0xee1f45e]),(c6,[0x8b]),(c38,[0x7d,0xe02000007f])]
+private def c187 := ck 10 0x33801000f73 (g 0x381 [0x4014850218607569,0x5014350218607569,0x6014360218507569]) [(c4,[0xb0ffe54079]),(c17,[0xffe0407a]),(c102,[0x4e,0xe020000005d,0xf10004f,0xe020f10005e]),(c38,[0xf100000006c,0xf1000008a,0xf100f10006d,0xf1f10008b]),(c138,[0x7b,0xf10007c])]
+private def c243 := ck 11 0x50070008001e73 (s 0x360 [(1,f 0x1657021430589a),(4,g 0x160 [0x202657031460589a,0x302146036570589a,0x502146031570589a]),(5,f 0x1357021430589a)]) [(c94,[0x8e241c222179]),(c83,[0xd03cffe44088]),(c28,[0xffe0407a]),(c55,[0xefe0ffe81089]),(c241,[0x4e,0xf10004f]),(c186,[0x5d,0x6c,0xf10005e,0xf10006d]),(c151,[0x7b,0xf10007c]),(c242,[0x8a,0xf10008b]),(c171,[0xf10f10000099,0xf10f1f10009a]),(c187,[0x8d,0xf10000008e])]
+private def c10 := ck 9 0x1812607b7 (f 0x13750214306258) [(c2,[0xe1c30f304f]),(c8,[0x5e]),(c0,[0xf10007c]),(c13,[0xf1000006f])]
+private def c31 := ck 10 0x680430027a7 (g 0x140 [0x2024530431608769,0x5021340351608769,0x6021340354608769]) [(c60,[0xf103e,0xf104d]),(c17,[0xf106b]),(c4,[0x6c]),(c97,[0xd12000005e,0xc12100005f]),(c5,[0x6d,0xf100006e]),(c10,[0xc111f207c,0xc102f207d]),(c3,[0xc111f208b,0xc102f208c])]
+private def c67 := ck 10 0x5331e307 (s 0x461 [(2,f 0x12430271914538),(3,f 0x12630271914538),(5,g 0x219 [0x4017290218324356,0x6017290214316538,0x8017290214326538])]) [(c69,[0x3d,0x4c]),(c18,[0xc0004e1f23e,0xb0005e1f24d]),(c4,[0xe0b0007f15d,0xd0c0007f16c]),(c5,[0x90f15115e,0xa0f14116d,0x9ff25115f,0xaff24116e]),(c15,[0xe11f10f18b,0xd11f20f18c])]
+private def c32 := ck 10 0x53c06367 (s 0x361 [(4,f 0x13820354607129),(5,f 0x13820345607129),(8,g 0x140 [0x2024530431706829,0x5021340351706829,0x7021340354706829])]) [(c92,[0x3d,0x4c]),(c98,[0xf103e,0xf104d]),(c10,[0xd10f305e,0xd10f306d,0xd00f405f,0xd00f406e]),(c16,[0xb1100308b,0xb1000408c]),(c17,[0xc0004007e,0xfc0005007f])]
+private def c172 := ck 10 0x980430063e3 (s 0x230 [(1,g 0x140 [0x5035160431708679,0x6035460431708679,0x7035470431608679]),(4,g 0x140 [0x5035160421708679,0x6035460421708679,0x7035470421608679]),(5,g 0x150 [0x4034160521708679,0x6034560521708679,0x7034570521608679])]) [(c70,[0x2d,0x3c,0x4b]),(c4,[0xa0ffd6502e,0xa0fee6503d,0xa0efe6504c,0x5d,0xf100000006c,0xf10005e,0xf100f10006d,0xff20005f,0xf10ff20006e]),(c17,[0xffef502f,0xfeff503e,0xefff504d,0xb10004007b,0xb00005008a,0xb10f14007c,0xb00f15008b,0xb1ff24007d,0xb0ff25008c])]
+private def c139 := ck 11 0x406004180246e3 (s 0x370 [(4,g 0x640 [0x1014530219a04768,0x5016530219a04768,0x8016740219a03548]),(5,g 0x650 [0x1015430219a05768,0x4016430219a05768,0x8016750219a03458]),(6,g 0x640 [0x1014530219a04368,0x5016340219a03568,0x8016340219a03548])]) [(c47,[0x2d,0x3c,0x4b]),(c94,[0x8f131b23312e,0x8f131b33213d,0x8f131c32214c]),(c28,[0xffef502f,0xfeff503e,0xefff504d]),(c51,[0x5d,0xf10005e,0xff20005f]),(c31,[0x811b0006506c,0x812b0005507b,0x811b0f16506d,0x812b0f15507c,0x811bff26506e,0x812bff25507d]),(c67,[0x82110004f18a,0x82110f14f18b,0x8211ff24f18c]),(c32,[0x9111000f5099,0x91110f1f509a,0x9111ff2f509b]),(c172,[0x8e,0xf100000008f])]
+private def c188 := ck 10 0x4804b01e307 (s 0x41 [(2,g 0x571 [0x4034191247615378,0x6034191245615378,0x8034191245815376]),(5,g 0x751 [0x21430761915378,0x6021430561915378,0x8021430581915376]),(9,g 0x571 [0x4021431537618749,0x6021431537816549,0x8021431537618549])]) [(c69,[0xc02c14e033d,0xb02c24e034c]),(c6,[0xc000ef7f13e,0xb000ff7f14d,0xc19df16615e,0xc2adf14617c,0xd111f10f18b,0xb19df26615f,0xb2adf24617d,0xc111f20f18c])]
+private def c379 := ck 11 0xe004180606e3 (s 0x230 [(1,g 0x470 [0x301354037680691a,0x501968035760431a,0x601354034680691a]),(4,s 0x740 [(2,g 0x951 [0x301276039680451a,0x4012760351a04968,0x6012760351a04568]),(5,f 0x1968035760421a),(6,f 0x1968035460421a)]),(5,s 0x750 [(2,g 0x941 [0x301276039680541a,0x5012760341a05968,0x6012760341a05468]),(4,f 0x1968034760521a),(6,f 0x1968034560521a)])]) [(c131,[0x2d,0x3c,0x4b]),(c83,[0xe02bffd5502e,0xe02bfee5503d,0xe02befe5504c,0x5d,0xf10005e,0xff20005f]),(c55,[0xffe0ffe8002f,0xffe0fef8003e,0xffe0eff8004d,0xf19c0006506c,0xf1ac0005507b,0xf100000099,0xf19c0f16506d,0xf1ac0f15507c,0xf10f10009a,0xf19cff26506e,0xf1acff25507d,0xf1ff20009b]),(c188,[0xf10000f18a,0xf10f10f18b,0xf1ff20f18c])]
+private def c121 := ck 10 0x3005f000367 (g 0x140 [0x2024360386904537,0x3021360386904537,0x5021530436906837]) [(c102,[0x3d,0x4c,0xf103e,0xf104d]),(c4,[0x79,0xf107a,0xddd3338b,0xddd2438c])]
+private def c346 := ck 11 0x500004f8000667 (s 0x180 [(2,g 0x340 [0x60289a0453706438,0x70289a0453607438,0x80289a0453607348]),(3,g 0x493 [0x502136035980739a,0x802136035480739a,0xa021360354a07398]),(9,g 0x340 [0x60219a0453706438,0x70219a0453607438,0x80219a0453607348])]) [(c241,[0x3d,0x4c,0xf103e,0xf104d]),(c51,[0x79,0xf107a,0xf100ddd3339a,0xf100ddd2439b]),(c83,[0x88,0xf1089,0xe200ddd3338b,0xe200ddd2438c]),(c121,[0x8d,0xf10000008e])]
+private def c173 := ck 9 0xe0d60016f (g 0x132 [0x4014530237604687,0x5015430237604687,0x7017860235403467]) [(c13,[0xaad442504c,0xbb11152079,0x9bd442504d,0xac1115207a]),(c42,[0x7d])]
+private def c73 := ck 10 0x1280d300026f (g 0x180 [0x2028340354607698,0x3021340354607698,0x9021960346704538]) [(c27,[0x4c,0xf104d]),(c111,[0x79,0xf107a]),(c10,[0xa11c1043088,0x911d1043089]),(c93,[0x6e]),(c1,[0x8c]),(c173,[0x7f])]
+private def c39 := ck 10 0xe80470002e7 (s 0x132 [(4,f 0x14530236706978),(5,f 0x15430236706978),(6,g 0x493 [0x5016780239603597,0x6016780239703546,0x7016780239603547])]) [(c38,[0x3d,0x4c,0xf103e,0xf104d]),(c17,[0xb100040088,0xa100041089]),(c4,[0xddd3246d,0xddd2256e]),(c173,[0xf10000007c,0xf1f100007d]),(c1,[0xd11f200008b,0xc110200008c])]
+private def c244 := ck 11 0x50600438000667 (s 0x140 [(2,f 0x2453043670689a),(3,g 0x7a [0x2031270453667a98,0x3021360453767a98,0x4021360354767a98]),(5,f 0x2153043670689a)]) [(c186,[0x3d,0x4c,0xf103e,0xf104d]),(c31,[0x812b00055079,0x712c0005507a]),(c55,[0xe2ac00055088,0xe2bb00055089]),(c121,[0xd0300000008a]),(c134,[0xfff30006d,0xe0f30006e]),(c36,[0xeeeee5507c,0xdfeee5507d]),(c43,[0xdd2eee5508b,0xce2eee5508c]),(c73,[0xf1000f10009a,0xf100ff20009b]),(c39,[0xe2000000008e])]
+private def c174 := ck 10 0x9804f0003e3 (s 0x140 [(2,f 0x24360453708679),(3,f 0x21360453708679),(5,g 0x356 [0x1021340653708679,0x4021540653708679,0x7021560435708679])]) [(c70,[0xde3203c,0xee2204b]),(c4,[0xa0ffd6502e,0x90ffe6502f]),(c138,[0x3d,0x4c,0xf103e,0xf104d]),(c1,[0xc21e210007c,0xd10e310008b,0xb21e220007d,0xc10e320008c])]
+private def c189 := ck 11 0x406005380006e3 (s 0x140 [(2,g 0x560 [0x402467043680539a,0x702457043680539a,0x802458043670539a]),(3,s 0x631 [(0,g 0x530 [0x402167043680539a,0x602167045680539a,0x9021670459a05368]),(5,f 0x2167045680639a),(7,f 0x2168045360739a),(8,f 0x2167045360839a),(9,f 0x2167045360869a)]),(5,g 0x561 [0x2167043680539a,0x702168043570639a,0x802167043580639a])]) [(c47,[0xde3203c,0xee2204b]),(c94,[0x8f131b23312e,0x7f131b23322f]),(c151,[0x3d,0x4c,0xf103e,0xf104d]),(c188,[0xf10000f188,0xf1000ff289]),(c36,[0xddfee6506d,0xedfee5507c,0xcd0ee6506e,0xdd0ee5507d]),(c20,[0xf10f10009a,0xf1ff20009b]),(c174,[0x8e,0xf100000008f])]
+private def c347 := ck 11 0xe007180006e3 (s 0x470 [(3,s 0x315 [(0,f 0x2154037680693a),(2,g 0x756 [0x101732045680693a,0x301532045680693a,0x401568023740693a]),(7,f 0x1768021540693a),(9,f 0x1968021540673a),(10,g 0x230 [0x101376039680451a,0x701276039680451a,0x901296037680451a])]),(5,s 0x153 [(0,f 0x2134057680693a),(2,g 0x81 [0x2043180693a25768,0x4025760813a34869,0xa02576043183968a]),(7,f 0x1768021340693a)]),(6,s 0x16 [(4,f 0x143a0216835469),(8,g 0x31 [0x20453a1234613968,0x5021640543a13968,0x9021690453a13468]),(10,f 0x1a340216835469)])]) [(c131,[0xde3203c,0xee2204b]),(c83,[0xe02bffd5502e,0xe02affe5502f,0xf100ddd3245e,0xf100ddd2255f]),(c242,[0x3d,0x4c,0xf103e,0xf104d]),(c67,[0x82110004f188,0x72110004f289]),(c121,[0xe0200000006c,0xd0300000007b]),(c43,[0xcb3fee6506d,0xcc3fee5507c,0xbb30ee6506e,0xbc30ee5507d])]
+private def c212 := ck 11 0x4a2005180004e7 (s 0x132 [(4,g 0x790 [0x30145302376087a9,0x60145302396087a9,0x80145302398067a9]),(5,g 0x790 [0x30154302376087a9,0x60154302396087a9,0x80154302398067a9]),(9,s 0x460 [(3,f 0x19a70235403678),(5,g 0x360 [0x2019a70267804356,0x4019a70235604678,0x7019a70235604378]),(7,f 0x19a70235403478)])]) [(c171,[0x3d,0x4c,0xf103e,0xf104d]),(c55,[0x88,0xf1089]),(c32,[0x9110000f6097,0x811000006098]),(c73,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c51,[0xddd3246d,0xddd2256e]),(c20,[0x9a,0xf100009b]),(c39,[0x8d,0xe020000008f])]
+private def c380 := ck 11 0xce004180006e3 (s 0x130 [(2,g 0x493 [0x502396035970867a,0x602397035460867a,0x702396035470867a]),(4,g 0x946 [0x102197035460867a,0x502146035970867a,0x702146035470867a]),(5,g 0x956 [0x102197034560867a,0x402156034970867a,0x702156034570867a])]) [(c239,[0x2d,0x3c,0x4b]),(c187,[0x2e,0x3d,0x4c,0xf102f,0xf103e,0xf104d]),(c172,[0x88,0xf1089]),(c121,[0x5d,0xe0200000006c,0xf10005e,0xe0200f10006d,0xff20005f,0xe020ff20006e]),(c39,[0xf1000000007b,0xf100000099,0xf1000f10007c,0xf10f10009a,0xf100ff20007d,0xf1ff20009b]),(c174,[0x8a,0xf10008b,0xff20008c])]
+private def c405 := ck 12 0x280380040c0000ce3 (s 0x370 [(4,s 0x140 [(2,f 0x245304768069ab),(5,f 0x215304768069ab),(7,g 0x751 [0x30215403768069ab,0x40215304768069ab,0x60215304568069ab])]),(5,s 0x150 [(2,f 0x254305768069ab),(4,f 0x214305768069ab),(7,g 0x741 [0x30214503768069ab,0x50214305768069ab,0x60214305468069ab])]),(6,s 0x140 [(2,f 0x245304368069ab),(3,g 0x8b [0x2031280453668ba9,0x3021360453868ba9,0x4021360354868ba9]),(5,f 0x215304368069ab)])]) [(c304,[0x2d,0x3c,0x4b]),(c243,[0x2e,0x3d,0x4c,0xf102f,0xf103e,0xf104d]),(c139,[0x88,0xf1089]),(c379,[0x97,0xf1098]),(c346,[0x5d,0xf10005e,0xff20005f]),(c244,[0x6c,0x7b,0xf10006d,0xf10007c,0xff20006e,0xff20007d]),(c189,[0x8a,0xf10008b,0xff20008c]),(c347,[0x99,0xf10009a,0xff20009b]),(c212,[0xf10f1000000a8,0xf10f10f1000a9,0xf10f1ff2000aa]),(c380,[0x9d,0xf100000009e])]
+private def c103 := ck 9 0x6452007af (f 0x13760214304568) [(c8,[0x4d,0xf1f10006b])]
+private def c190 := ck 10 0x141001183f13 (g 0x130 [0x2025130578914326,0x5021430578913526,0x6021430578913625]) [(c70,[0xeffd007f179]),(c4,[0xeffffe7f27a]),(c27,[0xf1ee1d4116c,0xeec24118a,0xf1df1d4116d,0xdfc24118b]),(c103,[0xb2d21d4117b,0xa2e21d4117c]),(c93,[0xf100ed2216f,0xdc22218d]),(c62,[0xef30cf2217e])]
+private def c64 := ck 9 0xa44a007af (f 0x14560213403678) [(c82,[0xd2d202006a]),(c52,[0x4d]),(c0,[0xd21000006b]),(c2,[0xa2c131306d]),(c13,[0xbbe332407d])]
+private def c56 := ck 10 0x1480cb00034f (s 0x13 [(4,g 0x381 [0x4014670218935487,0x5014370218945876,0x9014390218735467]),(7,f 0x17890213435467),(9,f 0x19870213435467)]) [(c64,[0x4c,0xf104d]),(c3,[0xb210f305b,0xa2100305c]),(c16,[0xd2bd1152079,0xd2cc115207a]),(c4,[0xd21ddd3247c]),(c26,[0x7d]),(c62,[0x8c]),(c173,[0x8d])]
+private def c191 := ck 10 0x140009183f07 (g 0x132 [0x5013520378914326,0x6013620378914325,0x7017890251314326]) [(c69,[0x79]),(c7,[0xf10000e026b]),(c18,[0xb0005f1f17a]),(c16,[0xfc031e217c]),(c71,[0xf18b]),(c117,[0x6e,0xf1000006f]),(c21,[0x7d,0xf1000007e]),(c27,[0xf1eec24118c,0xf1eec33118d])]
+private def c274 := ck 10 0x109013003f13 (g 0x13 [0x4016750215304389,0x6015760214305389,0x9016750214315389]) [(c27,[0xf1ee1d4116b,0xcb104316d]),(c3,[0xd0e05d1117a,0xe0c040e318b]),(c21,[0xe2e1ed1057e,0xf1c100e058d]),(c30,[0xd030000f17f,0xe020ed2218e])]
+private def c213 := ck 10 0xb031003f13 (f 0x16750213914385) [(c103,[0xb1d31d4116b]),(c14,[0xb2021d1117a]),(c18,[0x910f40e416c]),(c21,[0xf10eed2056d,0xf1c000e068d]),(c111,[0xdd2220f17e]),(c22,[0xc10e320f18e])]
+private def c214 := ck 10 0x10a803005f07 (f 0x15890214313567) [(c7,[0xd003005a]),(c117,[0x5c]),(c3,[0xefe05f1f17a]),(c27,[0xbbf25315e]),(c14,[0x921111e217c]),(c64,[0xfff3000f18b]),(c5,[0xa0a3222218d]),(c10,[0x92eb241417f]),(c120,[0x8e])]
+private def c245 := ck 11 0x50260008007e13 (s 0x13 [(4,g 0x370 [0x401574021670589a,0x501534021670589a,0x601634021570589a]),(6,f 0x1576021430589a),(10,f 0x1675021431589a)]) [(c47,[0xcf3cb0064188]),(c190,[0x6b]),(c41,[0xf1f1d1d2217a]),(c56,[0xcfe25ed22189]),(c191,[0xe020fed1056c,0xe020eed2056d]),(c274,[0x7b,0xf10007c]),(c213,[0x8a,0xf10008b]),(c214,[0xf10ed20399,0xf10ed1049a]),(c73,[0xba2132217e]),(c54,[0x8211100e418d]),(c53,[0xf19c]),(c43,[0xc0040000f18e]),(c44,[0xd0210000f19d])]
+private def c152 := ck 9 0x1207fb7 (g 0x132 [0x5014320371605318,0x6014320371506318,0x8014320371506138]) []
+private def c175 := ck 10 0x380101ef13 (s 0x130 [(2,g 0x253 [0x6026130571914358,0x7027130561914358,0x8028130561914357]),(6,f 0x21430571913658),(7,f 0x21430561913758),(8,f 0x21430561913857),(9,g 0x953 [0x6021690317514358,0x7021650317914358,0x8021650318914357])]) [(c152,[0xf100ed2034e,0xf100ed1044f])]
+private def c307 := ck 9 0x821201f3f (g 0x32 [0x5012340351613784,0x6012340361513784,0x7014870321504316]) [(c82,[0x6b,0xf10007a,0xd102006e,0xd111007d,0xfd202006f,0xfd211007e])]
+private def c84 := ck 9 0xd3807b7 (f 0x13450214603728) [(c82,[0xfe0307c]),(c25,[0xe20000006e,0xd21000006f])]
+private def c153 := ck 10 0x1041d3000277 (s 0x13 [(5,g 0x341 [0x6015360214734598,0x7015370214634598,0x8015460214734895]),(6,f 0x16470213534598),(7,f 0x17460213534598)]) [(c307,[0x3d,0xf103e]),(c84,[0x921102f2079,0xa11100f4088,0x8211020207a,0x91110004089]),(c26,[0xef3f100007e,0xff2ff20008d,0xd03f100007f,0xe02ff20008e])]
+private def c122 := ck 8 0x644a3ef (f 0x12560231403457) []
+private def c104 := ck 9 0x1c52007af (f 0x14560213403758) [(c12,[0xf10f1ff24d]),(c122,[0x6b])]
+private def c29 := ck 9 0x31201fb7 (g 0x42 [0x5012430614813745,0x6012430514813746,0x7012430513706148]) [(c12,[0x6b,0xd021006e,0xfd031006f])]
+private def c23 := ck 9 0x240b407d7 (f 0x13650214307628) [(c19,[0xc21f204f,0xfd21f206d]),(c122,[0xf1f10007c])]
+private def c85 := ck 10 0x380d300034f (s 0x13 [(4,g 0x361 [0x5014670216934568,0x7014370216935468,0x9014390216735468]),(7,f 0x17690213435468),(9,f 0x19670213435468)]) [(c104,[0x4c,0xf104d]),(c29,[0xfd22f10f15b,0xfd22f1ff25c]),(c23,[0x920211f2079,0x8202110207a]),(c61,[0x6e,0xf100000008c])]
+private def c246 := ck 10 0x140009003f37 (g 0x132 [0x5014320378905316,0x6014320378905136,0x7017890231503416]) [(c152,[0x79]),(c7,[0x6b,0xd003006e,0xfd004006f]),(c92,[0x7a,0xd003007d,0xfd004007e]),(c29,[0x7c]),(c307,[0x8b])]
+private def c308 := ck 10 0x101813006f13 (f 0x13890216514357) [(c23,[0xb0f15d1117a,0xa0f140e318b]),(c22,[0x921b132217e,0xc11e130f18d,0x920b142217f,0xc10e140f18e])]
+private def c247 := ck 10 0x3831006f13 (f 0x14390216513857) [(c84,[0xb2111d1117a]),(c92,[0x910040e314f]),(c30,[0xfe21ed2218d,0xee22ed2218e])]
+private def c248 := ck 10 0x118805005f07 (g 0x14 [0x5017630213405689,0x7015630213407689,0x9015630213417689]) [(c69,[0xb03d13e0379]),(c7,[0xf10000e025c]),(c23,[0xb0005f1f17a]),(c84,[0x921021e217c]),(c104,[0xf1f1f10f18b]),(c5,[0xc0d3220f18c,0xced3240f18e])]
+private def c275 := ck 11 0x5007000800de13 (s 0x130 [(2,g 0x253 [0x6026130589a14357,0x7027130589a14356,0x80289a0316514357]),(6,f 0x21430589a13657),(7,f 0x21430589a13756)]) [(c47,[0xf1000000f179]),(c175,[0x88]),(c153,[0xf100d1d2217a]),(c85,[0xd0ff5cf22189]),(c246,[0xe0200ed2034e,0xe0200ed1044f]),(c308,[0x7b,0xf10007c]),(c247,[0x8a,0xf10008b]),(c248,[0xf1ed20399,0xf1ed1049a]),(c9,[0x820a3132218d,0x82fa3142218e]),(c44,[0xe11f1000f19c,0xd11f2000f19d])]
+private def c249 := ck 10 0x8811018f57 (g 0x461 [0x3013650216703819,0x5013450216703819,0x7013470216503819]) [(c152,[0x5b]),(c98,[0x5c,0xa110004008d]),(c345,[0x5d]),(c7,[0xee2c402004f,0xce3d402006d,0xef3d003007d,0xcf3d005007f]),(c63,[0x5e,0xd10200007e])]
+private def c105 := ck 9 0x20ce051cf (g 0x51 [0x2034670451812536,0x7021530461834576,0x8021530436716458]) [(c12,[0xf1c211004c]),(c19,[0xb210204d,0xb1c213207d]),(c109,[0xbd222206e])]
+private def c192 := ck 10 0xb007018f13 (g 0x71 [0x2053191275814367,0x6021360571914358,0x9021351436718579]) [(c18,[0xe02d0e3205a]),(c69,[0xfe3d00e056a]),(c110,[0xffed007f15c,0xf1000f18d]),(c22,[0xbe2e1f7f16b,0xcf2e140f18e]),(c105,[0xf1000f16d]),(c6,[0xe2ad132217e])]
+private def c250 := ck 10 0x380d018f13 (g 0x61 [0x2056191263413758,0x3021430561913758,0x9021651375814369]) [(c30,[0xfd0d5d2215c,0xfd0d5d2216b,0xe11ed2218d,0xe02ed2218e]),(c98,[0xff2c20e314f])]
+private def c276 := ck 11 0x22d0008061e13 (s 0x270 [(1,g 0x361 [0x4014650761a17859,0x5014350761a17859,0x7014370561a17859]),(6,g 0x837 [0x1014370581a12659,0x4012650731a14859,0x5012650731a14359]),(8,g 0x637 [0x1014370561a12859,0x4012850731a14659,0x5012850731a14359])]) [(c83,[0xe02cffe44069]),(c47,[0xdf2bb007415b,0xdd3cb0074179]),(c175,[0x6a]),(c44,[0xfe0ed008f15c,0xfeffd008f17a,0xf1f1000f19c,0xfff3000f19e]),(c37,[0xffefd008f16b,0xff2000f19d]),(c249,[0xf1000ed2034e,0xf1000ed1044f]),(c192,[0x5d,0xf10000007b,0xf10005e,0xf10f10007c]),(c250,[0x6c,0xf10006d]),(c20,[0xe29c1142218e])]
+private def c309 := ck 9 0x8442887af (f 0x12780231403456) [(c132,[0x4d,0xef3ff2006d]),(c122,[0x6e]),(c8,[0xf10ff2007d,0xf1f10006f])]
+private def c154 := ck 9 0x8c46007af (f 0x13540214306578) [(c12,[0xe2d111006a]),(c132,[0x4d]),(c19,[0xd11f206b])]
+private def c277 := ck 10 0x140849000f2f (f 0x14560213403789) [(c7,[0xde3d3020079]),(c115,[0x4d]),(c309,[0x6b]),(c14,[0x7a]),(c97,[0x7c]),(c154,[0x6e]),(c104,[0x7d]),(c27,[0x8c]),(c64,[0x6f]),(c103,[0x7e])]
+private def c106 := ck 9 0x268a007d7 (f 0x13650214307648) [(c12,[0xf105c])]
+private def c112 := ck 8 0xacd83c7 (f 0x12670254313564) []
+private def c123 := ck 8 0xccd83a7 (f 0x14520312634675) [(c273,[0xe02f1f16a])]
+private def c176 := ck 9 0x88c660787 (f 0x14520357812643) [(c0,[0xe2d02e216a]),(c19,[0xee1f47c]),(c112,[0x6f]),(c123,[0x7e])]
+private def c310 := ck 9 0xf0a28793 (f 0x13250214834756) [(c112,[0xfbee4247e])]
+private def c193 := ck 8 0xe4d43a7 (f 0x13420357612654) [(c273,[0xff2f1f16a])]
+private def c311 := ck 9 0x8c4650787 (f 0x13420357812654) [(c0,[0xe2d11e216a]),(c35,[0xefffe6f26b]),(c8,[0xdf1f47c]),(c193,[0x7e])]
+private def c33 := ck 9 0x740aa0717 (f 0x13650214325867) [(c0,[0xe1e21f179]),(c8,[0xdf1f44f]),(c193,[0xed2036d]),(c112,[0xffe3f27c])]
+private def c68 := ck 9 0x2662a0717 (f 0x14830276512543) [(c13,[0xfb041e215b]),(c52,[0xf1e027a]),(c25,[0xf10ed2035d]),(c19,[0xf1fff36c]),(c35,[0xefdce6246d]),(c112,[0xffe3f27e]),(c123,[0xff2000007f])]
+private def c278 := ck 10 0x1418050a0f13 (f 0x14320578912563) [(c14,[0xbe24c21116a]),(c30,[0xee0d5d22179]),(c10,[0xef3000e027a]),(c168,[0xf1ad222036c]),(c106,[0xf1cf2037b]),(c154,[0xed2038a]),(c115,[0xe020ed1044f]),(c176,[0xffe3106d]),(c310,[0x7c]),(c311,[0xed1048b]),(c33,[0xe20000e027e]),(c68,[0xc021fe3108d])]
+private def c251 := ck 9 0x83e60793 (f 0x13520573812634) []
+private def c86 := ck 9 0x88c6007b7 (f 0x13450214603578) [(c12,[0xe2d021006a]),(c25,[0xe20000006b]),(c2,[0xb0c321307c]),(c35,[0x6f])]
+private def c155 := ck 8 0x65d4ac7 (f 0x12430265714536) []
+private def c381 := ck 9 0x814e60793 (f 0x13520547812634) [(c25,[0xe20f1e026b,0xf10ed2037b]),(c155,[0xfbdf2266f,0xffd00f67e])]
+private def c348 := ck 9 0xb0e60793 (f 0x13480263512574) [(c112,[0xee22f106f]),(c155,[0xfd00f57e])]
+private def c349 := ck 9 0xa40e60793 (f 0x13520567812634) [(c35,[0xcd11f6f16a,0xed2037b]),(c112,[0xee22f106d,0xed1047c])]
+private def c74 := ck 9 0x60c64a587 (f 0x17620346812354) [(c0,[0xf1cf2036c]),(c155,[0xdbdf3366e]),(c123,[0xb1020207d])]
+private def c194 := ck 9 0xa04e51587 (f 0x12430267814536) [(c19,[0xd2ecf4046d,0xe1e2fe047c]),(c155,[0x6e,0xe0c00067d])]
+private def c312 := ck 10 0x141007180f13 (f 0x13520578912634) [(c14,[0xbe24cf1416a]),(c22,[0xbf1e1f7f179]),(c5,[0xeffffe7f27a]),(c251,[0x7b]),(c86,[0xed2038a]),(c381,[0x6d]),(c348,[0x7c]),(c176,[0xed1048b]),(c349,[0x6f]),(c74,[0xffe0407e]),(c194,[0xf10fd00f58d])]
+private def c140 := ck 9 0x605651587 (f 0x12680245314376) [(c8,[0xe1ee3e047c]),(c19,[0xf1ecf2055f]),(c155,[0xeec20067d])]
+private def c215 := ck 9 0xa81660793 (f 0x13750267812534) [(c112,[0xe0e3105e,0xf1e0e3f27c])]
+private def c107 := ck 9 0xa0c68a587 (f 0x14530217823467) [(c13,[0xc110205a]),(c35,[0xf1ced3247c]),(c25,[0xecf2056e]),(c123,[0xf1f10ff27d])]
+private def c195 := ck 10 0x109013180f13 (f 0x13890267512534) [(c27,[0xf1ee1d4116a]),(c3,[0xd03000e027a]),(c168,[0xf19d322035d]),(c176,[0xe0e3105e]),(c381,[0xf10006d]),(c68,[0xf10f10008b]),(c74,[0xffe0407e]),(c140,[0xf10fd00f58d]),(c215,[0x7f]),(c107,[0xe02ffee428e])]
+private def c99 := ck 9 0x41c64b187 (f 0x17430216823546) [(c0,[0xcf2214c]),(c112,[0xe0fd4117d]),(c193,[0xeeecf5067f])]
+private def c279 := ck 10 0xb031180f13 (f 0x14390267512583) [(c103,[0xb1d31d4116a]),(c106,[0xe2cf2035d]),(c251,[0x6c]),(c14,[0xf100ed1044f]),(c310,[0xf10005e]),(c348,[0xf10006d]),(c33,[0xb2dc33e427e]),(c140,[0xf1ffd00f68d]),(c99,[0xe11ffee428e])]
+private def c65 := ck 9 0x26a2a0727 (g 0x32 [0x4013840325612764,0x6014831256323467,0x8012560314823467]) [(c122,[0xf100e027a]),(c0,[0xf10ed2034e,0xd21ed2036c]),(c123,[0xc111e217d,0xec131e217f])]
+private def c216 := ck 9 0x3c22a0747 (g 0x71 [0x3025671273413857,0x5027650341712583,0x6021430652713857]) [(c8,[0xc1e32e115b,0xe20d00f46d]),(c35,[0xe2ed2035d,0xe0cce6244f]),(c112,[0xe2ed2035e])]
+private def c280 := ck 10 0x10c811280e17 (g 0x123 [0x4012430276523895,0x5014320389512765,0x7014320389512567]) [(c27,[0xf1dec25115b]),(c71,[0xe02f1f1f188]),(c60,[0xe027a]),(c86,[0xf100ed2035d]),(c154,[0xf100ed2036c]),(c309,[0xdf22fe0f44f]),(c176,[0xf100ed2035e]),(c311,[0xf100ed2036d]),(c68,[0x8b]),(c33,[0x7e]),(c65,[0xb211fe3f27f]),(c216,[0xe02000008e])]
+private def c75 := ck 9 0xe0464d187 (g 0x473 [0x5018620357812376,0x6018730216823546,0x8018620354812376]) [(c13,[0xdca250513d,0xcca350514c]),(c42,[0xced3336c]),(c35,[0xf1ccf3245e,0xced3247c,0xf1ccf2255f,0xced2257d]),(c193,[0xdeecf6066d,0xcfecf6066e])]
+private def c141 := ck 10 0x119801180f13 (g 0x371 [0x4014750268912567,0x5014350268912567,0x6017520568912634]) [(c93,[0xf100ed2216a]),(c1,[0xe2a0e322179]),(c27,[0xf100ed2034e,0xf100ed1044f]),(c168,[0xf19d322035d,0xf19d321045e]),(c349,[0x6c,0xf10006d]),(c33,[0xb2dc33e427b,0xa2ec33e427c]),(c216,[0xe11000008a,0xe11f10008b]),(c75,[0xf10ffe0408e])]
+private def c124 := ck 10 0xc804322a307 (g 0x461 [0x3018720367912354,0x5018790214323567,0x7018720347912354]) [(c104,[0xf1f1dd3213d,0xf1f1ed2214c]),(c62,[0xff2ccf3335d,0xd03ccf3337b]),(c74,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c106,[0xb1cf3246d,0xb1cf2256e]),(c65,[0xd11100ff28b,0xc11110ff28c])]
+private def c281 := ck 10 0x12b001180e33 (g 0x32 [0x4013250412657698,0x5013261253457698,0x6013251263457698]) [(c93,[0xdc22216a]),(c61,[0xdc222179,0xfdc322188]),(c154,[0xf100ed2034e,0xed2035d,0xf100ed1044f,0xed1045e]),(c194,[0xf10fd00f56c,0xf10ed10f56d]),(c140,[0xe20fd00f57b,0xf1ffd00f68a,0xe20ed10f57c,0xf1fed10f68b])]
+private def c313 := ck 10 0xcb001180f13 (g 0x374 [0x1014750217925876,0x5013520587912674,0x6013620587912574,0x8013850257912674,0x9014750213925876]) [(c70,[0xfefd007f16a]),(c62,[0xd03dc222179]),(c103,[0xf100ed2034e,0xf100ed1044f]),(c33,[0xf10000e025d,0xf10000008a,0xf100f1e025e,0xf10f10008b]),(c251,[0x6c,0xf10006d]),(c215,[0x7b,0xf10007c])]
+private def c87 := ck 10 0x6804312a307 (s 0x31 [(4,f 0x23540316912678),(5,f 0x23450316912678),(9,g 0x473 [0x5026131237835769,0x6026131237835469,0x8026731239613548])]) [(c17,[0x69]),(c64,[0xfff3bf3213d,0xfff3cf2214c]),(c26,[0xfe3ccf3336c]),(c61,[0xe20ddd3337b]),(c86,[0xe02ccf3245e,0xe02ccf2255f]),(c99,[0x6d,0xf100006e]),(c107,[0xf10000007c,0xf1f100007d]),(c68,[0xd11100ff28b,0xc11110ff28c]),(c75,[0x8f])]
+private def c314 := ck 11 0x50260008601e13 (g 0x371 [0x4017520589a12674,0x5017620589a12534,0x6017520589a12634]) [(c190,[0x6a]),(c41,[0xdd240cf22179]),(c44,[0xee0fd008f188]),(c31,[0xee0fffe8f289]),(c277,[0xe0200ed2034e,0xe0200ed1044f]),(c278,[0x5d,0xf10005e]),(c312,[0x6c,0xf10006d]),(c195,[0x7b,0xf10007c]),(c279,[0x8a,0xf10008b]),(c280,[0xf1f100000099,0xf1f10f10009a]),(c141,[0x7e]),(c124,[0xf1ffe0408d]),(c281,[0x9c]),(c313,[0x8e]),(c87,[0xd021ffee429d])]
+private def c350 := ck 8 0x1c463f7 (f 0x12450234603147) []
+private def c217 := ck 9 0x6402487d7 (g 0x14 [0x5015670213403268,0x7017650213403268,0x8018650213403267]) [(c122,[0x4f,0xf1000006d,0xf1000007c]),(c350,[0x5e])]
+private def c177 := ck 9 0x3d2007b7 (f 0x13450214603748) [(c350,[0x6b])]
+private def c95 := ck 10 0xc80430047a7 (s 0x460 [(3,f 0x13540217803679),(5,g 0x302 [0x5012340317805679,0x8012340317935678,0x9012340317835679]),(7,f 0x13540217803479)]) [(c217,[0xf103e,0xf104d]),(c23,[0x910311f205e,0x921111f207c,0xa11111f208b,0x910302f205f,0x921102f207d,0xa11102f208c]),(c177,[0xd21000006d,0xc21100006e])]
+private def c351 := ck 9 0x80c2887b7 (f 0x12780234503146) [(c350,[0x6d]),(c12,[0xe0ff47c]),(c19,[0x6e,0xf1000006f])]
+private def c315 := ck 10 0x1400c9000f37 (f 0x13450214603789) [(c63,[0x79]),(c351,[0x6b]),(c84,[0x7a]),(c177,[0x7c]),(c7,[0xee1f48b]),(c86,[0x6e,0xf1000006f]),(c22,[0x7d,0xf1000007e])]
+private def c395 := ck 9 0xa04e30d87 (f 0x14520367812435) [(c52,[0xf1b100315b,0xf1b10f325c,0xee2e047c,0xee1e057d]),(c19,[0xbf20316a,0xbf2f326b,0xe2ecf3046d,0xe2ecf2056e])]
+private def c316 := ck 9 0xf0648793 (f 0x12650234813574) [(c0,[0xb0e3226b]),(c19,[0xf10cf1045e]),(c123,[0xfffe4107e])]
+private def c218 := ck 8 0xe554397 (f 0x12430267513654) [(c394,[0x6a])]
+private def c317 := ck 9 0x945250717 (f 0x12650241334587) [(c72,[0x79]),(c122,[0xe026b]),(c25,[0xffe3f27a]),(c52,[0xf10e1e035d]),(c218,[0x6f])]
+private def c24 := ck 9 0x7406a0727 (f 0x13560214325867) [(c72,[0xd111000079]),(c13,[0xcbb430436c]),(c19,[0xee1f45e]),(c218,[0xf1e026d]),(c123,[0xc111e217c])]
+private def c252 := ck 10 0x141803120f13 (f 0x14320578912653) [(c137,[0xf100cf2216a]),(c110,[0xeffd007f179]),(c3,[0xf10b0e3226b]),(c23,[0xf100e027a]),(c22,[0xef30cf2037b]),(c64,[0xf1ed2038a]),(c395,[0xff20005e]),(c176,[0xf10bee3246d]),(c316,[0x7c]),(c317,[0xf100f10008b]),(c24,[0xe20000e027e]),(c68,[0xc110fe4108d])]
+private def c282 := ck 9 0x4c0ec0793 (g 0x13 [0x4012650275304368,0x5012680275314365,0x8012650275314368]) [(c123,[0xa1100316d,0xc020e317c]),(c193,[0xddced4657f])]
+private def c253 := ck 10 0x101813300f13 (g 0x123 [0x4012650238924357,0x6012750238914356,0x7012650238914357]) [(c23,[0xf100e027a]),(c176,[0xf10bee3335e,0xf10bee3336d]),(c65,[0xf1f10008b]),(c282,[0x7e,0xf10000007f]),(c99,[0xf1fffee528d,0xe1fffee628e])]
+private def c318 := ck 10 0x3831300f13 (g 0x123 [0x4012650243923857,0x6014320583912756,0x7014320583912657]) [(c16,[0xf100e027a]),(c22,[0xff20cf2035d,0xfe30cf2036c]),(c84,[0xf100ed1044f]),(c316,[0xf10005e,0xf10006d]),(c107,[0xfe2ffee528d,0xee2ffee628e])]
+private def c319 := ck 10 0x128811280e27 (g 0x150 [0x3021430527635698,0x4027650389612543,0x6021430527613896]) [(c209,[0x88]),(c217,[0xe027a]),(c15,[0xd10fe4f289]),(c64,[0xf1f1ed2034e,0xf100ed2036c]),(c317,[0x4f,0xf1000006d]),(c351,[0xee1f45e]),(c65,[0x8b]),(c24,[0x7d,0xe02000007f])]
+private def c113 := ck 10 0x33801300f13 (s 0x13 [(4,g 0x354 [0x6012630275405869,0x7012730265405869,0x8012650275403869]),(5,f 0x15690214326857),(9,f 0x19650214326857)]) [(c240,[0xe1100e1179]),(c22,[0xf100ed2034e,0xff20cf2035d,0xf100ed1044f,0xff20cf1045e]),(c24,[0xf10000e026c,0xf1000008a,0xf100f1e026d,0xf1f10008b]),(c282,[0x7b,0xf10007c]),(c75,[0xd10ffe0608e])]
+private def c352 := ck 11 0x50070008c01e13 (s 0x361 [(2,f 0x14320589a12756),(4,f 0x14620589a12756),(5,g 0x251 [0x3014320589a15726,0x6015720589a14356,0x8014350289a15726])]) [(c170,[0xf100000e1179]),(c37,[0xefffd008f188]),(c28,[0xf100ffee427a]),(c95,[0xefe0ffe8f289]),(c315,[0xe0200ed2034e,0xe0200ed1044f]),(c252,[0x5d,0x6c,0xf10005e,0xf10006d]),(c253,[0x7b,0xf10007c]),(c318,[0x8a,0xf10008b]),(c319,[0xf10f10000099,0xf10f1f10009a]),(c113,[0x8d,0xf10000008e]),(c87,[0xe11fffee529c,0xd11fffee629d])]
+private def c320 := ck 9 0x26030875f (g 0x61 [0x2032650416712843,0x3021650436713284,0x4021650346713284]) [(c82,[0x5b,0xe0205d]),(c12,[0xff25c,0xe0ff45e]),(c52,[0xf10007d,0xe02f10007f]),(c122,[0xf1000007e])]
+private def c321 := ck 10 0x108c11000e5f (g 0x683 [0x5013670214304985,0x7013650214304987,0x9013650214304967]) [(c307,[0x5b]),(c71,[0x5c]),(c320,[0x7a,0xf100089]),(c7,[0xf100ee2f35d,0xee1f45e]),(c64,[0xeff4000007d,0xfff3f10008c,0xcf14000007f,0xdf13f10008e]),(c104,[0xe2f1f10007e,0xf1f1000008d])]
+private def c283 := ck 9 0x905651517 (g 0x31 [0x2037851235413426,0x4026140378512453,0x7021450358713426]) [(c25,[0xf100f16a,0xff20f179,0xf10ff26b,0xff2ff27a]),(c52,[0xf10e1e035d,0xee1e055f]),(c155,[0xe0c00066f,0xeec20067e])]
+private def c254 := ck 9 0x2646a0787 (g 0x23 [0x5013450214823567,0x7013480256712354,0x8014521284323567]) [(c25,[0x5a,0xece3146d]),(c0,[0xb000415b,0xfce3136c]),(c123,[0xc111e217e,0xf10000007f])]
+private def c255 := ck 10 0x1080c3424b07 (g 0x72 [0x3012891432735467,0x6012890354614327,0x9014531289723467]) [(c3,[0xd10f305a,0xf10b10f325c]),(c71,[0xf100ed2036c]),(c86,[0xd03ccf3247c,0xe02ced3248b]),(c283,[0xf10dfd3316e]),(c254,[0xf10f107d,0xf10ff28c]),(c74,[0x7e,0xe028d]),(c107,[0x7f,0xe028e])]
+private def c284 := ck 9 0x268aa0787 (f 0x13480256312764) [(c112,[0xffe3f27d,0xe0ffe5f27f])]
+private def c322 := ck 10 0x1001c3426307 (g 0x13 [0x6012890234613547,0x7012890234713546,0x9019821234613547]) [(c71,[0xf100ed2214c]),(c106,[0xb1cf3247c,0xb1ed3248b]),(c284,[0xe110f107d,0xe110ff28c]),(c99,[0x7e,0xe028d,0xf10000007f,0xf1000e028e])]
+private def c219 := ck 10 0x8e11280f07 (g 0x683 [0x4013490256312764,0x5013490276312584,0x7013490256312784]) [(c15,[0x5a]),(c16,[0xfb041e215b]),(c320,[0xe027a]),(c14,[0xf1f1ed2034e,0xf100ed2036c]),(c84,[0xf100ed2035d]),(c86,[0xdf2cce6244f,0xdd3dce6246d]),(c106,[0xfb0ce6245e]),(c254,[0x7d,0xe02000007f]),(c68,[0x8c,0xe02000008e]),(c284,[0x7e]),(c65,[0x8d])]
+private def c353 := ck 11 0x4220041a094607 (s 0x13 [(6,g 0x4a3 [0x187602354129a3,0x5018760213a235a9,0x9018760213a23549]),(8,g 0x4a3 [0x167802354129a3,0x5016780213a235a9,0x9016780213a23549]),(10,g 0x473 [0x501a921237613578,0x601a921237813546,0x801a921237613548])]) [(c28,[0x69,0xf100000e026b]),(c321,[0xf1000dd3213d,0xf1000ed2214c]),(c41,[0xf1f1ddd3335d,0xf100ddd3337b]),(c153,[0xf100ddd3336c]),(c255,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c322,[0x6d,0xf100006e]),(c219,[0xd11100f108b,0xd11100ff29a,0xc11110f108c,0xc11110ff29b]),(c87,[0x8d,0xe029c,0xe020000008f,0xe02000e029e]),(c124,[0x8e,0xe029d])]
+private def c382 := ck 9 0x2602187d7 (g 0x152 [0x3014230256705348,0x4013450256703248,0x6014250234803167]) [(c12,[0x5b,0xf105c,0xff205d]),(c132,[0xff2ff2004f,0xd03ff2006d]),(c350,[0x5e]),(c109,[0x7e])]
+private def c125 := ck 8 0xf0e838f (g 0x23 [0x4013421257423567,0x5012340276513574,0x7012340256713574]) [(c273,[0x5a,0xf15b])]
+private def c354 := ck 9 0x3606a070f (g 0x23 [0x4013421258423567,0x5012340276513584,0x7012340256713584]) [(c0,[0x5a,0xf15b]),(c8,[0xe20d10f36c]),(c19,[0xee1f45e]),(c122,[0xfe0f46d]),(c125,[0x7f])]
+private def c383 := ck 9 0x660aa070f (g 0x23 [0x4014321256324867,0x5012340276513684,0x7012340256713684]) [(c109,[0xf1ff27a]),(c8,[0xdf1f44f,0xf1df1f46d])]
+private def c396 := ck 9 0xb44218717 (s 0x56 [(1,f 0x21430587613245),(2,f 0x12430587613254),(3,f 0x13420587612354),(4,f 0x12340241305876),(8,g 0x162 [0x3014230267805436,0x4013450267803246,0x7014260234503178])]) [(c109,[0xf10000069,0xf1c00046d]),(c52,[0xf10f1e115b,0xf1e1179,0xf10f1e025c,0xf1e027a,0xf10e1e035d,0xe1e037b]),(c122,[0xe116a,0xe026b,0xfe036c])]
+private def c196 := ck 9 0xbc0228747 (s 0x163 [(0,f 0x21430658723675),(2,f 0x14320365725876),(4,g 0x82 [0x1034671257823658,0x3012572365834678,0x5012570346523678]),(5,f 0x15870214323675),(7,f 0x14320365712587)]) [(c13,[0xccb440415b,0xddb2404179,0xcab440435d,0xdbb240437b]),(c109,[0xc00044f,0xf1e0ff46d]),(c125,[0xd12ed2215e,0xe02ed2217c])]
+private def c384 := ck 10 0x4e8010a0f07 (s 0x170 [(2,g 0x167 [0x3025630785914327,0x4027130785923465,0x5025130785914327]),(3,f 0x21430765923785),(4,g 0x519 [0x3025670321934785,0x6025870321913476,0x8025670321913478]),(6,f 0x21430785913256),(8,f 0x21430765913258)]) [(c60,[0xf10000005a,0x78]),(c217,[0xf10000069]),(c64,[0xe0e4cf2215b,0xeff4cf22179,0xe0e4cf2035d,0xeff4cf2037b]),(c104,[0xf100ed2216a,0xf100ed2036c]),(c96,[0xf100e026b]),(c382,[0xc00044f]),(c354,[0xf10cf2215e,0xcf2217c]),(c383,[0xf1cf2216d]),(c396,[0xff28b]),(c196,[0x8e])]
+private def c197 := ck 10 0x8e11000f57 (g 0x683 [0x4013650214307649,0x5013670214305849,0x7013650214307849]) [(c29,[0x5b]),(c15,[0x5c]),(c382,[0x7a]),(c18,[0xf100ed2035d]),(c97,[0x4f,0xf1000006d]),(c177,[0x5e]),(c86,[0xef30000007d,0xcf32000007f]),(c106,[0x7e]),(c6,[0x8d])]
+private def c57 := ck 9 0x185651587 (g 0x51 [0x2037581243514526,0x4026140375812435,0x7021430735815426]) [(c0,[0xb100316a,0xb10f326b]),(c8,[0xf10ed2035d]),(c19,[0xf1ecf2055f]),(c155,[0x6f]),(c125,[0xe1e2d2117e])]
+private def c198 := ck 9 0xe0ce02547 (g 0x51 [0x2036871253415467,0x4021430468715367,0x7021431536745786]) [(c193,[0xf104d]),(c13,[0xc11e225c,0xfee1f56e]),(c125,[0xdfedd4627a,0xacb005557d])]
+private def c156 := ck 10 0x6844700a20f (g 0x370 [0x4016740218735496,0x5016340218745769,0x8018340216735496]) [(c16,[0xbd1142069]),(c64,[0xfff3000f14c]),(c354,[0xf104d]),(c57,[0xd2fc00066b]),(c68,[0xd111f1ff289]),(c111,[0xddd3337b]),(c5,[0xddd3246d]),(c23,[0xc202ee1f47c]),(c99,[0xddd1446e]),(c74,[0xddd1447d]),(c198,[0xa9b2433338f])]
+private def c199 := ck 10 0xc844b00a20f (g 0x470 [0x5016730218734975,0x6016430218735497,0x8018430216735497]) [(c104,[0xf1f1f10f14c]),(c6,[0xd111f10f188]),(c383,[0xf104d]),(c15,[0xd2100ff26b]),(c65,[0xd111f1ff289]),(c10,[0xe2ee1f45e,0xff2ee1f47c]),(c107,[0xf1ddd1445f,0xddd1447d])]
+private def c200 := ck 10 0x4a803880f07 (s 0x461 [(3,f 0x16520312935876),(5,g 0x982 [0x13520345812876,0x5013520345912876,0x7016790254312853]),(7,f 0x16520312934785)]) [(c3,[0xe020000005a,0xef300000078,0xe0d05f1f15b,0xefe05f1f179]),(c23,[0xf10000069,0xb0f15f1f16a]),(c6,[0xb0f1fe7f26b,0xf1ed2036c]),(c68,[0xf10ed2035e,0xed2037c,0xc020fe4f28d,0xc000fe6f28f]),(c65,[0xf1ed2036d,0xc1f1fe5f28e]),(c396,[0xf1ff28b])]
+private def c76 := ck 10 0x178043002687 (s 0x62 [(3,g 0x476 [0x3012681354636987,0x5016981264335786,0x8012681354634896]),(7,g 0x493 [0x5012680398713596,0x6012680398713546,0x8016870354812693]),(9,g 0x473 [0x5012680378913576,0x6012680378913546,0x8016890354812673])]) [(c196,[0xf103e,0xf104d]),(c75,[0xf10000f106b,0xf1089]),(c173,[0xddd3336c,0xf10ddd3338a]),(c6,[0x9112ce3245e,0x9202dd3247c,0x9112ce2255f,0x9202dd2257d]),(c198,[0xcbe4250006d,0xdce2250008b,0xbbf4250006e,0xccf2250008c])]
+private def c201 := ck 11 0x13a00418004e07 (s 0x280 [(1,g 0x478 [0x3016730896a13548,0x5018430896a13576,0x6016430896a13548]),(7,g 0x476 [0x2012430896a13546,0x3012730896a13546,0x5016430896a12753]),(9,g 0x496 [0x2012430876a13546,0x3012930876a13546,0x5016430876a12953])]) [(c31,[0xf1000000069,0x87]),(c95,[0xf100000078]),(c55,[0xf10000f179]),(c384,[0xf103e,0xf104d]),(c87,[0xf10000f106b,0xf1089]),(c124,[0xf1000f107a]),(c56,[0xe0e4dce3336c,0xeff4dce3338a]),(c85,[0xf100ddd3337b]),(c197,[0x9112ce3245e,0x9112ce2255f]),(c156,[0xf10dce3336d,0xdce3338b,0xf10dce2436e,0xdce2438c]),(c199,[0xf1dce3337c,0xf1dce2437d]),(c200,[0x9111111f209a,0x9111102f209b]),(c76,[0x9e])]
+private def c142 := ck 9 0x8002e87b7 (f 0x13250214306278) [(c132,[0x4f,0x5e]),(c12,[0xf106d,0xff27c])]
+private def c143 := ck 10 0x140009180f37 (g 0x42 [0x5014260378912543,0x6014250378912643,0x9014250312634987]) [(c98,[0x79]),(c142,[0x6b]),(c29,[0xed31fe3f27a]),(c115,[0x4f,0x5e]),(c15,[0x7c]),(c71,[0x8b]),(c3,[0x6e,0xf1000006f]),(c10,[0x7d,0xf1000007e])]
+private def c355 := ck 10 0x108801420f57 (g 0x152 [0x3014320356705289,0x4013450256703289,0x6014320316705289]) [(c7,[0x5b,0xe0205d]),(c142,[0x5c]),(c309,[0x4f,0xf1000006d]),(c351,[0x5e]),(c382,[0x7c]),(c320,[0x8b]),(c60,[0x7d,0xe02000007f]),(c217,[0x7e]),(c96,[0x8d])]
+private def c114 := ck 10 0x8811c00f57 (g 0x450 [0x1015670213403829,0x3013820356704129,0x6013820346704129]) [(c92,[0x5b]),(c29,[0xfc22fe3f25c]),(c18,[0x5d]),(c14,[0x4f,0xf1000006d]),(c84,[0x5e]),(c320,[0xf10008b]),(c3,[0xef30000007d,0xcf32000007f]),(c23,[0x7e]),(c16,[0x8d])]
+private def c126 := ck 10 0x10a803000f57 (g 0x14 [0x5015670213403589,0x7017650213403589,0x9019850213403567]) [(c7,[0xd003005b,0xef3d0030079]),(c3,[0x5c,0xef30000007a]),(c86,[0x5e,0xef30000007c]),(c64,[0xf1000006d,0xfff3000008b]),(c38,[0x8d,0xd210000007f])]
+private def c220 := ck 10 0xe811000f57 (f 0x13850214307659) [(c92,[0xd003005b]),(c10,[0x5c]),(c60,[0x7a]),(c102,[0x5d]),(c97,[0x4f]),(c22,[0x5e]),(c103,[0xf1000006d]),(c64,[0xfff3f10008b]),(c38,[0xd2f2000007f])]
+private def c157 := ck 10 0x118805000f57 (f 0x13650214307689) [(c63,[0xd102000079]),(c142,[0x5c]),(c23,[0x7a]),(c154,[0x4f,0xf1000006d]),(c106,[0x7c]),(c104,[0xf1f1f10008b])]
+private def c256 := ck 10 0x38811000f57 (g 0x14 [0x5015670213403869,0x7017650213403869,0x9019650213403867]) [(c152,[0x5b]),(c29,[0xfc22fe3f25c]),(c217,[0x7a]),(c104,[0x4f,0xf1000006d,0xf1f1000008b]),(c177,[0x5e])]
+private def c285 := ck 11 0x50210088001e57 (g 0x461 [0x301365021670389a,0x501345021670389a,0x701347021650389a]) [(c246,[0x5b]),(c249,[0x88]),(c143,[0x5c]),(c355,[0x7a]),(c114,[0x89]),(c241,[0x5d]),(c277,[0x4f,0xf1000006d]),(c315,[0x5e]),(c197,[0x8b]),(c321,[0x9a]),(c126,[0x7d,0xe02000007f]),(c220,[0x8c,0xe02000008e]),(c157,[0x7e]),(c256,[0x8d]),(c171,[0x9c])]
+private def c202 := ck 10 0xb037000f13 (f 0x14350213936758) [(c102,[0xe020000005a]),(c18,[0x910f40e416a]),(c22,[0xff20cf2035c]),(c251,[0x6b]),(c86,[0xd030cf2037a]),(c5,[0xf1fdce4336d]),(c138,[0xe110ed2038e])]
+private def c178 := ck 9 0xc05651527 (g 0x51 [0x2037861243514526,0x4026140378612435,0x6021431542635687]) [(c13,[0xd11e216a,0xc11e226b]),(c109,[0xd0c30047c]),(c52,[0xee1e055f]),(c125,[0xe1e2d2117d])]
+private def c257 := ck 10 0x14004b142b07 (g 0x51 [0x2037891243514526,0x4026140378912435,0x9021431542635987]) [(c3,[0xf10b100316a,0xf10b10f326b]),(c5,[0xa0f141179,0xa0f14027a]),(c115,[0xe020ed2035d]),(c105,[0xe2a1ee3247c]),(c60,[0xd11e2fe048b]),(c395,[0x5f]),(c57,[0x7d]),(c283,[0x8c]),(c194,[0x6f]),(c140,[0x7e]),(c178,[0x8d])]
+private def c323 := ck 10 0xb607000f13 (g 0x71 [0x2053491276314857,0x6021350634914857,0x9021351436748579]) [(c30,[0xc1eee5405a]),(c21,[0xf10fed1056a]),(c316,[0x5c]),(c348,[0x6b]),(c254,[0xe0e3107a]),(c5,[0xf1fdce4246d]),(c33,[0x92ac322537e]),(c74,[0xfdce1548d]),(c282,[0xff2ed1048e])]
+private def c48 := ck 9 0xac06a0787 (g 0x71 [0x3025781273413567,0x5021430527813567,0x6021430657813527]) [(c13,[0x5a]),(c0,[0xdb3f1415b]),(c112,[0x5e]),(c25,[0xece3146d]),(c125,[0x7c])]
+private def c324 := ck 10 0x10a803280f07 (g 0x71 [0x3025891273413567,0x6021430658913527,0x9021431352756798]) [(c3,[0x5a]),(c117,[0x5b]),(c116,[0xd111000079]),(c27,[0xf100ed2036c]),(c176,[0x5e]),(c317,[0xf100fd2026d]),(c254,[0x7c]),(c354,[0x8b]),(c24,[0x8d]),(c48,[0x7f]),(c65,[0xc1f1fe5f28e])]
+private def c127 := ck 9 0xec0e00753 (g 0x71 [0x2056871275314367,0x6021360568714357,0x8021350756814367]) [(c35,[0xdd1140f179]),(c13,[0xe025c,0xeee3f46d]),(c193,[0xddced4657a,0xbbb322537c])]
+private def c203 := ck 10 0x119807000f13 (g 0x71 [0x2056891275314367,0x6021360568914357,0x9021351436756897]) [(c27,[0xcb132216a]),(c6,[0xe2ad1322179]),(c3,[0xf10b0e3225c]),(c349,[0x6b]),(c198,[0xbcb4ed5557a]),(c38,[0xf100ed2038a]),(c178,[0xf10ddd2256d]),(c33,[0x92ac322537c]),(c48,[0xf10ed1048b]),(c127,[0x8e])]
+private def c88 := ck 10 0x3b007000f13 (g 0x71 [0x2058691275314367,0x6021360586914357,0x9021351436757968]) [(c21,[0xf1e1ed1056a,0xe2e1ed10579]),(c23,[0xe200e025c]),(c74,[0xffe0406b,0xffe0407a]),(c140,[0xf10ddd2256d,0xe20ddd2257c]),(c65,[0xa1f2ce4338b])]
+private def c204 := ck 10 0x12b007000e33 (f 0x14350213657698) [(c117,[0xf1c100e056a]),(c110,[0xf179,0xf1000f188]),(c194,[0xf10fd00f56b,0xf10ddd2256d]),(c74,[0xffee427a,0xfffee5289,0xdce1447c,0xfdce1548b])]
+private def c258 := ck 10 0xcb007000f13 (g 0x71 [0x2058791275314367,0x6021360587914357,0x8021350857914367]) [(c38,[0xf100000005a,0xf10ed2038a]),(c69,[0xfe3d00e056a]),(c135,[0x920200e4179]),(c24,[0xf10000e025c,0xf10ed1048b]),(c5,[0xfefffe7f26b,0xf1fdce4246d]),(c107,[0xffe0407a,0xd03dce2437c])]
+private def c49 := ck 10 0x18b007000e53 (g 0x71 [0x2058971275314367,0x6021360589714357,0x9021350758914367]) [(c30,[0xed22179]),(c22,[0xcf2e140f188]),(c68,[0xb110fe5105c]),(c107,[0xffee427a]),(c99,[0xffffee6289]),(c138,[0xe110ed2038a]),(c3,[0xed1046d]),(c215,[0xd030ed2037c]),(c282,[0xff2ed1048b]),(c127,[0x7e])]
+private def c221 := ck 11 0x50260038001e13 (g 0x71 [0x20589a1275314367,0x6021360589a14357,0xa021351436757a98]) [(c186,[0x5a]),(c191,[0xe020fed1056a]),(c118,[0xf1000ed22179]),(c192,[0x88]),(c252,[0x5c]),(c312,[0x6b]),(c255,[0xffe0407a]),(c156,[0xee0f5ed22189]),(c202,[0x8a]),(c126,[0xf10ed20399]),(c257,[0xe020ddd2256d]),(c195,[0xf1000ed1047c]),(c323,[0x8b]),(c324,[0xf10ed1049a]),(c203,[0x7e]),(c88,[0x8d]),(c204,[0x9c]),(c258,[0x8e]),(c49,[0x9d])]
+private def c222 := ck 10 0x383d000f13 (g 0x251 [0x6013620573914385,0x7013650273914385,0x8013650283914375]) [(c106,[0xe2cf2035c,0xf1cf2036b,0xf1cf2037a]),(c29,[0xa11ce4334f])]
+private def c356 := ck 10 0x3e0d000f13 (f 0x13650214934857) [(c310,[0x5c,0x6b]),(c284,[0xd10e3107a]),(c215,[0xfe21ed2038d,0xee22ed2038e])]
+private def c357 := ck 10 0x118805280f07 (g 0x23 [0x5014320568912763,0x7014320768912563,0x9014321256327689]) [(c120,[0xebf10070079]),(c6,[0xb000fe7f27a]),(c311,[0x4f,0xf1000006d]),(c284,[0x7c]),(c383,[0x8b]),(c33,[0x8c,0xe02000008e])]
+private def c223 := ck 10 0x3380d000f13 (g 0x251 [0x6013620586914375,0x7013720586914365,0x8013650286914375]) [(c136,[0x921100e4179]),(c10,[0xff2000e025c,0xf100ed1044f]),(c33,[0xf10000e026b,0xf1ed1048b]),(c99,[0xffe0407a,0xe2fdce2537c]),(c127,[0xe02000008e])]
+private def c286 := ck 11 0x50070068001e13 (g 0x251 [0x6013620589a14375,0x7013720589a14365,0x8013650289a14375]) [(c150,[0xf1000ed22179]),(c250,[0x88]),(c278,[0x5c,0x6b]),(c322,[0xffe0407a]),(c199,[0xefe05ed22189]),(c151,[0xf1000ed2037b]),(c222,[0x8a]),(c157,[0xf1ed20399]),(c143,[0xe0200ed1044f]),(c253,[0xf1000ed1047c]),(c356,[0x8b]),(c357,[0xf1ed1049a]),(c223,[0x8d,0xf10000008e]),(c49,[0xf1e11000009c,0xf1e02000009d])]
+private def c287 := ck 11 0x42250118001e13 (s 0x176 [(0,g 0x837 [0x1021650739a14358,0x4021350739a14856,0x9021370589a14356]),(2,f 0x139a0278514356),(3,g 0x807 [0x1021650739a14358,0x2012850739a14356,0xa0143702165358a9]),(4,f 0x139a0216534785),(8,f 0x139a0216514358)]) [(c151,[0x69,0xf1000ed2036c]),(c274,[0x5b,0xf100000079]),(c308,[0x6a]),(c195,[0x5c,0xf10000007a,0xf1000ed2035e,0xf1f10ed2037c]),(c253,[0x6b,0xf1000ed2036d]),(c200,[0xa00006d11189,0x9000050e319a]),(c49,[0xd0f40ed2038d,0xe0f30000009c,0xde140ed2038f,0xee130000009e]),(c88,[0xf10000008e,0xf10ed2039d])]
+private def c259 := ck 10 0x4b829000f13 (g 0x251 [0x6014390267513785,0x7014390276513785,0x8014390287513765]) [(c111,[0xcc3320f15b,0xdd1320f179]),(c33,[0xb1cc44e425c,0xb2dc24e427a,0x919c421645e,0x92ac221647c]),(c16,[0xf100e026b,0xed1044f]),(c127,[0xe11000008d,0xee13000008f])]
+private def c288 := ck 11 0x22d0308001e13 (g 0x471 [0x3017650213a37859,0x6017850213a34659,0x8017650213a34859]) [(c242,[0x69]),(c213,[0x5b,0xf100000079]),(c247,[0x6a]),(c279,[0x5c,0xf10000007a]),(c318,[0x6b]),(c219,[0xc111fe31089]),(c202,[0x5d,0xf10000007b]),(c222,[0x6c]),(c114,[0xf1000ed1044f]),(c323,[0xf10005e,0xf10f10007c]),(c356,[0xf10006d]),(c49,[0xffe31000009c,0xdfe33000009e]),(c259,[0x8e]),(c88,[0xff2ed2039d])]
+private def c224 := ck 10 0x6e803000e27 (f 0x13560214358769) [(c38,[0x78,0xf1ed2036c]),(c5,[0xb0d4130f16a,0x90a42222179]),(c116,[0xad131040088]),(c60,[0xe024d,0xf10ee1f45e]),(c33,[0xf1000006b,0xed2037c]),(c24,[0x7a,0xf1ed2036d]),(c68,[0xc020fe4f289,0xa111ce3248b])]
+private def c260 := ck 10 0xcb803000f07 (s 0x71 [(2,g 0x457 [0x1031791276534785,0x6031791276434785,0x8031791278434765]),(3,g 0x745 [0x6021791356434587,0x8021791358434567,0x9021491356734587]),(5,f 0x21430567913587),(6,f 0x21430657913587),(8,f 0x21430857913567)]) [(c38,[0xf100000005a,0xd2100000078]),(c10,[0x91db441415b,0x92eb2414179]),(c69,[0xb03d22e036a]),(c96,[0xe024d]),(c48,[0xf10000005c,0x7a]),(c6,[0xb0f1fe7f26b]),(c216,[0xd12ed2035e,0xe02ed2037c]),(c15,[0xa21ce3246d]),(c196,[0xe02ee2f38b])]
+private def c261 := ck 10 0xce803000e47 (s 0x71 [(2,g 0x451 [0x6034671278513597,0x8034871276513597,0x9034971276513587]),(3,g 0x647 [0x1021371658734795,0x3021471358736597,0x5021371458734795]),(6,f 0x21430658713597),(8,f 0x21430765813597),(9,f 0x21430765913587)]) [(c120,[0xf10000005b,0x79,0x88]),(c217,[0xe024d,0xf1ee1f46d]),(c65,[0xb1e3fe5f25c,0xb2f1fe5f27a,0xc1f1fe5f289,0x9103ce3245e,0x9211ce3247c,0xa111ce3248b])]
+private def c289 := ck 11 0x422d0018001e07 (s 0x76 [(1,f 0x21430659a13587),(2,g 0x380 [0x1012780659a14358,0x4012780659a13584,0x7013560859a12734]),(3,g 0x825 [0x13780659a12534,0x1013520659a14378,0x7013520659a12734]),(8,f 0x1356021430859a),(10,f 0x135602143587a9)]) [(c126,[0xf10000005a,0x78]),(c157,[0xf10000069]),(c214,[0xf10000005b,0x79]),(c248,[0xf1000006a]),(c184,[0xa2111ed30388]),(c355,[0xf100000e024d]),(c324,[0xf10000005c,0x7a]),(c357,[0xf1000006b]),(c200,[0x89]),(c171,[0xf10f1ed2036c]),(c280,[0xf1f10ed2035e,0xf1000ed2037c]),(c319,[0xf10f1ed2036d]),(c219,[0xa111ce3248b]),(c384,[0xee1f49a]),(c224,[0x9c,0xe020000009e]),(c260,[0x8e]),(c261,[0x9d])]
+private def c158 := ck 10 0x7e801000e93 (s 0x361 [(4,f 0x14650216858769),(5,f 0x14350216858769),(7,g 0x946 [0x1016580219534687,0x3014650216837859,0x5014580216534687]),(8,f 0x14380216558769),(9,g 0x746 [0x1016850217834659,0x3014650216837859,0x8014650216834859])]) [(c70,[0xe110000f15b]),(c1,[0xaa0432216a,0xfba31322188]),(c17,[0xe11ffee425c]),(c75,[0xc10ffe0706b,0xffe04089]),(c38,[0xe1f2ed2034e,0xed2037b,0xe1f2ed1044f,0xed1047c]),(c138,[0xe110ed2035d,0xe110ed1045e]),(c127,[0xd03000006c,0xf100000008a,0xd03f10006d,0xf100f10008b])]
+private def c225 := ck 11 0x3ad0008001e13 (s 0x3a0 [(1,f 0x1a650214358769),(4,g 0x1a0 [0x202a650314a58769,0x30214a03a6558769,0x60214a0316558769]),(6,f 0x13650214358769)]) [(c187,[0x69]),(c47,[0xdf2bb007415b]),(c9,[0x810a4132216a]),(c43,[0xd0f40000f179]),(c11,[0x8202100e4188]),(c31,[0xfe0effe8f25c]),(c113,[0x6b]),(c313,[0xf10000007a]),(c87,[0xffe04089]),(c220,[0xf1000ed2034e,0xf1000ed1044f]),(c202,[0x5d,0xf10005e]),(c223,[0x6c,0xf10006d]),(c258,[0xf10000007b,0xf10f10007c]),(c49,[0xd0f40ed2038a,0xd0f40ed1048b]),(c224,[0xf1f10000099,0xf1f1f10009a]),(c158,[0x9e])]
+private def c226 := ck 11 0x432d0008001c33 (s 0x371 [(4,g 0x51 [0x2059a61256714785,0x802178059a614765,0x902176056a914785]),(6,s 0x587 [(0,g 0x2a6 [0x14360859a12657,0x101436026581759a,0x9014360265812957]),(6,f 0x143602175586a9),(9,f 0x14360217556a98)]),(8,g 0xa46 [0x101a950217634658,0x301465021763859a,0x9014650217634958])]) [(c44,[0xe11f1000f16a,0xd0300000f179,0xf188,0xf1f1000f197]),(c87,[0xe11fffee526b,0xd030ffee427a,0xffee4289,0xf1fffee5298]),(c126,[0xf1000ed2034e,0xf10ed2035d,0xf1000ed1044f,0xf10ed1045e]),(c49,[0xf1d21000006c,0xf10000007b,0xd0f40000008a,0xffe310000099,0xf1d21f10006d,0xf10f10007c,0xd0f40f10008b,0xffe31f10009a]),(c158,[0xee310000008e,0xe020000009e])]
+private def c262 := ck 11 0x46270008001e13 (s 0x391 [(4,g 0x251 [0x60149a0267515879,0x70149a0276515879,0x80149a0287515679]),(7,g 0x745 [0x1017650219a34587,0x6014650219a34587,0x8014850219a34567]),(10,g 0x527 [0x10143a0276515879,0x60143a0278512679,0x80143a0276512879])]) [(c73,[0xa93142215b,0xba11422179]),(c47,[0xf1000000f16a]),(c20,[0xe29c11422188]),(c141,[0x5c,0xf10000007a]),(c28,[0xf100ffee426b]),(c76,[0xedf1ffe81089]),(c171,[0xf1000ed2034e,0xf1000ed1044f]),(c203,[0x5d,0xf10000007b,0xf10005e,0xf10f10007c]),(c151,[0xf1000ed2036c,0xf1000ed1046d]),(c259,[0x8a,0xf10008b]),(c260,[0xed20399,0xed1049a]),(c158,[0xfe210000009c,0xd0210000009e])]
+private def c263 := ck 11 0xe2d0008001e13 (s 0x361 [(4,g 0x81 [0x20597a1285614678,0x7021670597a14658,0xa021651467858a79]),(5,g 0x528 [0x1014350287a15976,0x3014320597a12876,0x9014350287a12976]),(7,g 0x512 [0x4016520587a34597,0x8016520597a14378,0x9016520587a14379])]) [(c54,[0x8111200e415b,0x8120200e4179,0x8210200e4188]),(c175,[0x6a]),(c124,[0xf1ffe0405c,0xffe0407a,0xffe04089]),(c95,[0xffd0ffe8f26b]),(c256,[0xf1000ed2034e,0xf1000ed1044f]),(c88,[0x5d,0xf10000007b,0xf10000008a,0xf10005e,0xf10f10007c,0xf10f10008b]),(c222,[0x6c,0xf10006d]),(c261,[0xe020000099,0xe02f10009a])]
+private def c264 := ck 11 0x4a2d0008001c53 (g 0x361 [0x40146502167587a9,0x50143502167587a9,0x70143702165587a9]) [(c53,[0xf15b,0xf10000f179]),(c37,[0xf10000f188,0xff2000f197]),(c281,[0x5c,0xf10000007a]),(c124,[0xffee4289,0xe0ffee6298]),(c157,[0xf1000ed2034e,0xf1ed2036c,0xf1000ed1044f,0xf1ed1046d]),(c204,[0x5d,0xf10000007b,0xf10005e,0xf10f10007c]),(c88,[0xf10ed2038a,0xff2ed20399,0xf10ed1048b,0xff2ed1049a])]
+private def c290 := ck 12 0x28109a00040003c13 (s 0x7b0 [(6,g 0x381 [0x4014850218756ba9,0x5014350218756ba9,0x7014370218556ba9]),(8,g 0x361 [0x4014650216758ba9,0x5014350216758ba9,0x7014370216558ba9]),(10,g 0x361 [0x40146502167587a9,0x50143502167587a9,0x70143702165587a9])]) [(c243,[0x69]),(c245,[0x5b,0xf100000079]),(c275,[0x6a]),(c101,[0xf10000000f188]),(c276,[0x97]),(c314,[0x5c,0xf10000007a]),(c352,[0x6b]),(c353,[0xffe04089]),(c201,[0xeffffffe9f298]),(c285,[0xe02000ed2034e,0xe02000ed1044f]),(c221,[0x5d,0xf10000007b,0xf10005e,0xf10f10007c]),(c286,[0x6c,0xf10006d]),(c287,[0x8a,0xf10008b]),(c288,[0x99,0xf10009a]),(c289,[0xed203a8,0xed104a9]),(c225,[0x9c,0xe020000009e]),(c226,[0xab,0xe02000000ad]),(c262,[0x8e]),(c263,[0x9d]),(c264,[0xac])]
+private def c144 := ck 9 0x34ce001cf (g 0x132 [0x4014530236407658,0x5015430236407658,0x6016430235407658]) [(c12,[0xf1c211004c,0xd111005b,0xf1b211104d,0xc111105c])]
+private def c325 := ck 9 0x2346493a3 (g 0x81 [0x2061281354823476,0x4023540621813476,0x6021681354823476]) [(c8,[0xee31004b,0xf1fed1055f])]
+private def c358 := ck 10 0x148043122723 (g 0x140 [0x2023540678913426,0x5021340678915326,0x6021340678923546]) [(c115,[0xfd31003c,0xee31004b,0xe020ed1045e,0xe02fed1055f]),(c17,[0xe200000f179,0xe20000ff27a]),(c133,[0xf1a1ee3336c,0xddd3338a]),(c144,[0xbee3337b]),(c178,[0xa0f10066d,0xf100f10008b,0xaff20066e,0xf10ff20008c]),(c325,[0x7c,0xf100007d])]
+private def c89 := ck 9 0xa04ec3187 (g 0x461 [0x2012780245314367,0x5012780265314367,0x7014530217826347]) [(c0,[0xea2f1513d,0xda3f1514c,0xea2e1523e,0xda3e1524d]),(c19,[0xd2ecf4046d,0xc2ecf4056e]),(c125,[0xdfe33e117c,0xeee33e117d])]
+private def c159 := ck 9 0x6066c3147 (s 0x142 [(0,g 0x74 [0x1016270245334768,0x3026172453734768,0x6027160354724386]),(3,f 0x16270245313867),(5,f 0x16720351724386),(6,f 0x17620342735468),(7,f 0x16270245334768)]) [(c8,[0xd1d23e113d,0xc1d33e114c,0xd1d23e023e,0xc1d33e024d,0xd2ee3e046d,0xc2ee3e056e]),(c109,[0xc0c40045e,0xcfc40055f])]
+private def c145 := ck 10 0x120053306227 (s 0x41 [(2,g 0x156 [0x2034261452735698,0x3038961265413427,0x7034261275435698]),(5,g 0x257 [0x1026150389614357,0x3021430571623896,0x6021430571635698]),(6,g 0x157 [0x2027531452634698,0x3021431389626457,0x6021432645735698])]) [(c27,[0xf1edb35113d,0xf1ddc35114c,0xf1edb35023e,0xf1ddc35024d]),(c17,[0xe1179,0xe027a]),(c133,[0xf10ddd3336c]),(c60,[0xc11e3fe045e,0xb11e3fe055f]),(c178,[0x6d,0xf100006e]),(c196,[0xcff3f4008b,0xce03f4008c]),(c89,[0xfa0000077f]),(c159,[0xf10000008e])]
+private def c359 := ck 10 0x10073306323 (s 0x34 [(1,f 0x27160453912683),(2,f 0x17260453912386),(5,g 0x465 [0x1012650271406839,0x2017240216506839,0x8012650271604839]),(6,g 0x180 [0x2026380453916827,0x3021680453913627,0x7021680453926387]),(8,f 0x12680271604539)]) [(c96,[0xf1cf2f4003c,0xf1ce3f4004b,0xc03fe045e,0xcf3fe055f]),(c70,[0xfffc007f12e,0xfffb007f22f]),(c103,[0xc1c21d5113d,0xb1c22d5114c,0xc1c21d5023e,0xb1c22d5024d]),(c144,[0xbee3336c]),(c325,[0xf10006d,0xff20006e]),(c159,[0xfa0000077f,0xb0000ff78e])]
+private def c360 := ck 10 0x148043306323 (s 0x130 [(2,g 0x413 [0x5026130678915327,0x6027130678923546,0x7026130678923547]),(4,g 0x237 [0x1026130678914537,0x5021730678914526,0x6021630678914537]),(5,g 0x237 [0x1026130678915437,0x4021730678915426,0x6021630678915437]),(6,g 0x413 [0x2024530678913627,0x5021530678913627,0x7027890312635476]),(7,g 0x412 [0x3024530678913726,0x5027890342615376,0x6024530678926437])]) [(c133,[0xdd3302d,0xde3203c,0xee2204b,0xf1a1ee3336c,0xf1a1ee3246d,0xf1a1ee2256e]),(c93,[0xf100dc3312e,0xf100dd3213d,0xf100ed2214c,0xf100cc3322f,0xf100cd3223e,0xf100dd2224d,0xf10ddd3335d,0xf10ddd3245e,0xf10ddd2255f]),(c159,[0xfa0000077b,0xf10000008a,0xfa0f10077c,0xf10f10008b,0xfaff20077d,0xf1ff20008c])]
+private def c160 := ck 10 0xd0043306323 (s 0x384 [(5,g 0x461 [0x12790268414587,0x2012790248614587,0x5014860217926587]),(6,g 0x651 [0x12790263515487,0x2012790253615487,0x4015360217926487]),(7,g 0x641 [0x12790268414537,0x2012790248614537,0x5014860217926537])]) [(c61,[0xcc23302d,0xcc33203c,0xcd32204b,0xf10ddd3335d,0xf10ddd3245e,0xf10ddd2255f]),(c62,[0xff20be3312e,0xff20bf3213d,0xff20cf2214c,0xff20bd3322f,0xff20be3223e,0xff20ce2224d]),(c144,[0xbee3336c,0xbee3246d,0xbee2256e]),(c89,[0x900000077b,0xfa0000078a,0x900f10077c,0xfa0f10078b,0x90ff20077d,0xfaff20078c])]
+private def c406 := ck 11 0x50400418c0c623 (s 0x371 [(2,g 0x140 [0x2023540689a13426,0x5021340689a15326,0x6021340689a23546]),(4,g 0x150 [0x2027450689a13526,0x4021350689a14726,0x6021350689a26547]),(5,g 0x140 [0x2027540689a13426,0x5021340689a15726,0x6021340689a26457])]) [(c134,[0xcc23302d,0xcc33203c,0xcd32204b,0xe020ddd3335d,0xe020ddd3245e,0xe020ddd2255f]),(c190,[0x2e,0x3d,0x4c,0xf102f,0xf103e,0xf104d]),(c172,[0xeffc0008f188,0xeffb0008f289]),(c358,[0x6c,0xf10006d,0xff20006e]),(c145,[0xa0000067b,0xf10000000099,0xa0f10067c,0xf1000f10009a,0xaff20067d,0xf100ff20009b]),(c359,[0x8a,0xf10008b,0xff20008c]),(c360,[0x7f,0xf10c000ff69d]),(c160,[0x8e])]
+private def c161 := ck 9 0x20e782547 (g 0x42 [0x5014350382712467,0x6012760341724538,0x7014531246727438]) [(c0,[0xe1e3e1f24d,0xeed2056e]),(c125,[0xdfedd4627e])]
+private def c66 := ck 10 0x4806390a227 (s 0x41 [(2,f 0x34161267824539),(5,f 0x29350341612678),(6,g 0x124 [0x16431267824539,0x8024531287626439,0x9024531267816439])]) [(c14,[0xc1111f1f13d,0xb1112f1f14c,0xc103df1f45e,0xb103df1f55f]),(c71,[0xe02f1e1f23e,0xe02e2e1f24d]),(c144,[0xf1cc2d3336c,0xddd3337b]),(c161,[0x920000506d,0xf10000007c,0x92f100506e,0xf1f100007d]),(c89,[0xaa0004178e,0xffa0000088f])]
+private def c385 := ck 11 0x4240041a40c623 (s 0x371 [(4,s 0x156 [(0,f 0x21350629a45687),(2,f 0x13520629a45687),(4,g 0x7a4 [0x135602687129a4,0x8013560214a268a9,0x9013560214a26879])]),(5,s 0x146 [(0,f 0x21340629a45786),(2,f 0x13420629a45786),(5,g 0x7a5 [0x134602687129a5,0x8013460215a268a9,0x9013460215a26879])]),(8,s 0x140 [(2,g 0x64 [0x1013420629a35468,0x8024380629a13546,0xa029a61342635468]),(5,f 0x21340629a15386),(6,f 0x21340629a35468)])]) [(c41,[0xee220dd3302d,0xee220de3203c,0xee220ee2204b,0xf1f1c1c3312e,0xf1f1c1d3213d,0xf1f1c2d2214c,0xee130bd3322f,0xee130be3223e,0xee130ce2224d,0xf100ddd3335d,0xf100ddd3245e,0xf100ddd2255f]),(c66,[0xe11c0004f16c,0xd12c000ff67b,0xf10000e028a,0xf1000000099,0xe11c0f14f16d,0xd12c0f1ff67c,0xf100f1e028b,0xf100f10009a,0xe11cff24f16e,0xd12cff2ff67d,0xf10ff2e028c,0xf10ff20009b]),(c160,[0x8e,0xff29d,0xf1b0004108f,0xe11c0004f19e])]
+private def c58 := ck 10 0xe0d300034f (s 0x51 [(2,g 0x175 [0x12540385934675,0x2038540725934675,0x6038570435912546]),(7,f 0x21540385934675),(8,f 0x21540346708359)]) [(c7,[0xee2c402004c,0xee2b402104d]),(c15,[0xd10f305b,0xc100305c]),(c86,[0xef3f1000079,0xef3f10f107a]),(c4,[0xd1eddd6256e]),(c144,[0x7e]),(c1,[0x8d]),(c26,[0x7f])]
+private def c128 := ck 9 0xa04ec5147 (g 0x41 [0x2034271267814536,0x5021430536716278,0x7021431627835476]) [(c25,[0xe02f1f13d,0xd03f1f14c,0xf1df1f46d,0xe1df1f56e]),(c72,[0xd1110f103e,0xc1120f104d]),(c42,[0xddd3337b]),(c218,[0xeee24f107c,0xdfe24f107d])]
+private def c77 := ck 10 0x1804bc02723 (s 0x140 [(2,g 0x264 [0x1021340682935467,0x7027340682913546,0x9028690431635467]),(5,f 0x21340682915376),(6,f 0x21340682935467)]) [(c135,[0x3c,0x4b]),(c30,[0xfe0b4d3223e,0xfe0b5d2224d]),(c17,[0xf10000ff26b]),(c1,[0xbdf3337b]),(c61,[0xf10ccf3338a]),(c15,[0xf100ed1045e,0xf10fed1055f]),(c24,[0xc0df5f4f17c,0xb0d05f4f17d]),(c107,[0xf10f1e028b,0xf1ff2e028c]),(c128,[0xf1000e118e])]
+private def c78 := ck 10 0x1004fc06323 (s 0x490 [(2,f 0x16820453612437),(3,f 0x16820453612937),(5,g 0x29 [0x4016820635912437,0x6016820435912637,0x8017340216806359])]) [(c136,[0x3c,0x4b]),(c16,[0xffcf4f4f13d,0xffce5f4f14c]),(c70,[0xfffb007f22f]),(c22,[0xcf1d1e7f23e,0xbf1d2e7f24d]),(c26,[0xff2ced3338a]),(c48,[0xecff5f4f17c,0xece05f4f17d]),(c99,[0xf1e028b,0xff2e028c]),(c75,[0x72c0005067f]),(c89,[0xb1000ff68e])]
+private def c79 := ck 10 0x4804790a307 (s 0x41 [(2,f 0x34291267814536),(5,g 0x210 [0x4016350342912678,0x8014350362912876,0x9014350361912678]),(9,f 0x29431267814536)]) [(c17,[0xc00040069]),(c3,[0xffe04f1f13d,0xffd05f1f14c]),(c116,[0xd1110f103e,0xc1120f104d]),(c1,[0xddd3337b]),(c48,[0xfcfe5d4116d,0xfdee5d4116e]),(c24,[0xc0ee5d4117c,0xb0fe5d4117d]),(c68,[0xd111f1ff28b,0xc111f2ff28c]),(c128,[0x8e]),(c89,[0xf1a0000068f])]
+private def c397 := ck 9 0xe047831a3 (s 0x31 [(2,g 0x403 [0x5031760532812786,0x6032781286713546,0x8031761278623548]),(4,g 0x52 [0x3031760452812786,0x6045281278613567,0x8045861287613527]),(5,g 0x42 [0x3031760542812786,0x6054281278613467,0x8054861287613427]),(6,g 0x403 [0x2036781245316827,0x5021350367816827,0x8027131287635486]),(8,g 0x142 [0x5028761342715386,0x6027861346724538,0x7027861347624538])]) [(c42,[0xe11dd3302d,0xe11de3203c,0xe11ee2204b,0xe02dc3312e,0xe02dd3213d,0xe02ed2214c,0xcc3322f,0xcd3223e,0xdd2224d,0xddd3335d,0xe2bee3336c,0xf1ced3337b,0xddd3245e,0xe2bee3246d,0xf1ced3247c,0xddd2255f,0xe2bee2256e,0xf1ced2257d])]
+private def c146 := ck 10 0x58043a06323 (s 0x134 [(0,g 0x836 [0x21760872914536,0x5021630672914587,0x7021630672914537]),(2,g 0x837 [0x2016720682914537,0x5017290237614586,0x6016320672914537]),(5,g 0x465 [0x16720412915687,0x7014720612915687,0x8017290215614876]),(6,g 0x930 [0x2014530217623687,0x5017630278612954,0x6014530217627869]),(7,g 0x932 [0x14530237612786,0x5014590237612786,0x7016720687912354])]) [(c1,[0xf1b1c23302d,0xf1b1c33203c,0xf1b1d32204b,0xf190c33322f,0xf190c43223e,0xf190d42224d,0xddd3335d,0xbdf3336c,0xddd3245e,0xbdf3246d,0xddd2255f,0xbdf2256e]),(c173,[0x8b2223312e,0x8b2233213d,0x8b2332214c]),(c75,[0x72c0005067b,0xe110000008a,0x72c0f15067c,0xe110f10008b,0x72cff25067d,0xe11ff20008c]),(c397,[0x8f])]
+private def c291 := ck 10 0x70043c062a3 (s 0x371 [(4,g 0x152 [0x29680531625478,0x4013520692814786,0x6013520692845687]),(5,g 0x142 [0x29680431624578,0x5013420692815786,0x6013420692845786]),(8,g 0x142 [0x29680431624538,0x5013420692815386,0x6013420692835468])]) [(c240,[0x2d,0x3c,0x4b]),(c26,[0xee22dc3312e,0xee22dd3213d,0xee22ed2214c,0xcc3322f,0xcd3223e,0xdd2224d,0xddd3335d,0xef3ced3337b,0xddd3245e,0xef3ced3247c,0xddd2255f,0xef3ced2257d]),(c128,[0xe2000e116c,0xf10000e028a,0xe20f1e116d,0xf100f1e028b,0xe2ff2e116e,0xf10ff2e028c]),(c397,[0x8e])]
+private def c59 := ck 11 0x2c0041e00c623 (s 0x371 [(4,s 0xa40 [(2,f 0x16920478612453),(5,f 0x16920478612a53),(7,g 0x2a0 [0x1013540687a1692a,0x7013540612a27869,0x9013540612a687a9])]),(5,s 0xa50 [(2,f 0x16920578612543),(4,f 0x16920578612a43),(7,g 0x2a0 [0x1013450687a1692a,0x7013450612a27869,0x9013450612a687a9])]),(8,s 0x140 [(2,g 0x264 [0x1021340692a35468,0x8028340692a13546,0xa0296a0431635468]),(5,f 0x21340692a15386),(6,f 0x21340692a35468)])]) [(c11,[0x2d,0x3c,0x4b]),(c56,[0xdfe24dc3312e,0xdfe24dd3213d,0xdfe24ed2214c]),(c44,[0xfe0fb008f22f,0xfe0fb008f23e,0xfe0fb008f24d]),(c172,[0xfefb0008f27a]),(c58,[0xf100ddd3335d,0xf100ddd3245e,0xf100ddd2255f]),(c77,[0x6c,0xf10006d,0xff20006e]),(c78,[0x7b,0xf10007c,0xff20007d]),(c79,[0xf10000e028a,0xf100f1e028b,0xf10ff2e028c]),(c87,[0xf10000e0299,0xf100f1e029a,0xf10ff2e029b]),(c146,[0x8e]),(c160,[0xf1000ff29d]),(c291,[0x9e])]
+private def c227 := ck 10 0x1080c300874f (f 0x13540218903467) [(c142,[0xd11f205b]),(c309,[0xf104d]),(c3,[0xc100305c]),(c97,[0xe11000007c]),(c60,[0x912c221306e]),(c86,[0xef3f100007d]),(c14,[0xa11102f208c]),(c23,[0x920211f207e]),(c111,[0x8d]),(c10,[0xfc211f207f])]
+private def c228 := ck 10 0x80d301834f (g 0x51 [0x2034670451912538,0x7021540381934675,0x9021540346718359]) [(c7,[0xee2c402004c]),(c29,[0xfd22f10f15b]),(c14,[0xf104d,0xa11100f408c]),(c10,[0xc100305c,0xa11c104308d]),(c96,[0xf1bd221306e]),(c105,[0x7e]),(c16,[0xd2bd115207f])]
+private def c129 := ck 10 0x1180c700034f (g 0x132 [0x4014530236407689,0x5015430236407689,0x6016430235407689]) [(c154,[0x4c,0xf104d]),(c142,[0xd11f205b,0xc110205c]),(c105,[0x79,0xf107a]),(c133,[0x6e]),(c144,[0x7d]),(c61,[0xf10ff20008c])]
+private def c292 := ck 10 0xc80d300034f (g 0x132 [0x4014530238704679,0x5015430238704679,0x8018790235403467]) [(c103,[0x4c,0xf104d]),(c10,[0xb210f305b,0xfc211f2079,0xa2100305c,0xfb2110207a]),(c4,[0xd1eddd6256e]),(c62,[0xe02ff20008c])]
+private def c265 := ck 11 0x50200c9800064f (s 0x51 [(2,g 0x175 [0x12540389a34675,0x20389a0435725467,0x60389a0435712546]),(7,f 0x21540389a34675),(10,f 0x21540346735a98)]) [(c277,[0x4c,0xf104d]),(c143,[0xd10f305b,0xc100305c]),(c227,[0x79,0xf107a]),(c228,[0x88,0xf1089]),(c94,[0x8b]),(c134,[0x6e]),(c58,[0x8c]),(c41,[0x9b]),(c129,[0x7e]),(c85,[0x8d]),(c73,[0x9c]),(c56,[0x7f]),(c292,[0x8e])]
+private def c80 := ck 10 0x61d3000367 (s 0x132 [(4,g 0x843 [0x1018530234607459,0x6014320354706859,0x7014320354607859]),(5,f 0x15460234703859),(8,f 0x18530234607459)]) [(c29,[0x3d,0xf103e]),(c63,[0x4c,0xf104d]),(c106,[0xe11000079,0xe110f107a]),(c144,[0xe2ff200007e,0xd2ff300007f])]
+private def c147 := ck 9 0x20cf42587 (g 0x51 [0x2035281263415467,0x4021430462815367,0x8021431536726458]) [(c0,[0xf1b21e224d,0xf1df1f47c]),(c125,[0xa2b20f446e,0xdfedd4627f]),(c123,[0xb1000407d])]
+private def c179 := ck 10 0x1082cb002723 (g 0x81 [0x2061891284335467,0x4021340618935467,0x6021891348635467]) [(c137,[0x4b]),(c16,[0xe2ad1043179]),(c14,[0xcf13b31023e]),(c176,[0xeff4004d]),(c178,[0xa0f10066b]),(c24,[0xc0df5f4f17a,0xd1eeee5f68e]),(c105,[0xddd3338a]),(c147,[0xddd2258c]),(c48,[0x9cc104377f])]
+private def c229 := ck 10 0x1864b002723 (g 0x150 [0x2025490531634867,0x4021350614934867,0x6021350654934867]) [(c21,[0xe0b051ff34b]),(c30,[0xfe0b4d3223e]),(c310,[0xf104d]),(c325,[0x6b]),(c161,[0xe930004117a]),(c10,[0xf10fed1055f]),(c48,[0xdfeee5f68e])]
+private def c230 := ck 10 0x1180c7004b07 (g 0x51 [0x2036891253415467,0x4021430468915367,0x9021431536745986]) [(c6,[0xc2adf155179]),(c311,[0xf104d]),(c3,[0xf10b10f325c]),(c147,[0x7a]),(c10,[0xf1ee1f48b]),(c178,[0xf10ddd3336e]),(c161,[0xf1ddd3337d]),(c107,[0xf1ddd1358c]),(c198,[0x8e])]
+private def c40 := ck 10 0x15804700a307 (s 0x231 [(4,f 0x16890245313678),(5,f 0x16890254313678),(6,g 0x746 [0x3018620378913546,0x5016430268913578,0x8016430268913548])]) [(c17,[0xa200040069]),(c10,[0x91ea251513d,0x91da351514c]),(c48,[0xf103e,0xf104d]),(c89,[0x6b]),(c33,[0x91ac106366d,0x91ac006466e]),(c5,[0xc2ddce5547c,0xb2ddce5557d]),(c198,[0xa9b2433338b,0xa9b2432438c])]
+private def c266 := ck 11 0x50600458004e23 (s 0x140 [(2,g 0x264 [0x1021340689a35467,0x7027340689a13546,0x80289a0431635467]),(5,f 0x21340689a15376),(6,f 0x21340689a35467)]) [(c167,[0x3c,0x4b]),(c32,[0xef3c0004f188]),(c278,[0xf103e,0xf104d]),(c358,[0x6b]),(c66,[0xd12c0004f17a]),(c77,[0x89]),(c36,[0xf1bac115537b]),(c80,[0xa11b2e3338a]),(c129,[0xddd33399]),(c143,[0xe0200ed1045e,0xe020fed1055f]),(c179,[0x7c,0xf100007d]),(c229,[0x8b,0xf100008c]),(c230,[0xddd3249a,0xddd2259b]),(c40,[0x8bb0006578e]),(c79,[0x9021000e519d])]
+private def c267 := ck 10 0x1007f006323 (g 0x240 [0x1014360453916837,0x3012360453916837,0x5016340683912537]) [(c18,[0x9f2f30f503c,0x9f2e40f504b,0x910f30e513d,0x910e40e514c]),(c70,[0xfffb007f22f]),(c251,[0xf103e,0xf104d]),(c144,[0xbb2f3337a])]
+private def c361 := ck 10 0x1002cf006323 (g 0x250 [0x1015360548916437,0x3012360548916437,0x4016350648912437]) [(c14,[0x9f2200f504b,0xcf13be1523e]),(c27,[0xba215214c,0xf1ee1c5022f]),(c15,[0xee3df1e5179,0xfb20dd2538a]),(c381,[0xf104d]),(c48,[0xecff5f4f17a,0xfacb424338c]),(c57,[0xbfb2e2277f,0xecf20ff78e])]
+private def c293 := ck 10 0x1064f006323 (g 0x130 [0x2023490371635486,0x4021490371635486,0x5021630684915437]) [(c136,[0xee2204b]),(c69,[0xff2c00e063d]),(c21,[0xf10eed1064c]),(c103,[0xc1d21c5022f]),(c22,[0xcf1d1e7f23e]),(c348,[0xf104d]),(c161,[0xa10f1e527a]),(c216,[0xcffed5067f]),(c57,[0xecf30ff68e])]
+private def c294 := ck 10 0x1101c7006307 (g 0x51 [0x2036891254615347,0x4021530468916347,0x9021531634745986]) [(c27,[0xbaf35314c]),(c117,[0xf103e]),(c176,[0xf104d]),(c48,[0xedfe5d4117a]),(c5,[0xddd3248b]),(c161,[0xd1ddd3537d]),(c99,[0xddd1358c]),(c33,[0x92ac105367f]),(c147,[0xd11ddd2538e])]
+private def c34 := ck 10 0xd004f006323 (s 0x130 [(2,g 0x475 [0x1023790341635786,0x8023790348616357,0x9023490371635786]),(4,f 0x21630687914537),(5,f 0x21630687915437)]) [(c110,[0x3c,0x4b]),(c21,[0xf1e1dd1063d,0xf1d1ed1064c]),(c62,[0xff20bd3322f]),(c74,[0xfeff503e,0xefff504d]),(c89,[0x900000077a]),(c57,[0xbfb2e2277c,0xbeb2e3277d]),(c147,[0xd10ddd1648b,0xc10ddd1658c])]
+private def c162 := ck 10 0x110047306307 (g 0x471 [0x2012430268914536,0x3012730268914536,0x5016890214326357]) [(c117,[0x3d,0x4c,0xf103e,0xf104d]),(c93,[0xf10ddd3336c]),(c194,[0x6d,0xf100006e]),(c57,[0xe1f200007c,0xe1fc00068b,0xd10200007d,0xd10c00068c]),(c89,[0x7f,0xa0000068e])]
+private def c326 := ck 11 0x5040047800c623 (s 0x240 [(1,f 0x16340689a14537),(3,g 0x354 [0x2016340689a12537,0x6012340689a16537,0x7012340689a16357]),(5,f 0x16340689a12537)]) [(c341,[0x3c,0x4b]),(c191,[0xe020fdd1063d,0xe020eed1064c]),(c67,[0xef3c000e0688]),(c190,[0xf102f]),(c312,[0xf103e,0xf104d]),(c66,[0xd12c000ff67a]),(c78,[0x89]),(c267,[0x8a]),(c58,[0xea22c2d33399]),(c361,[0x7c,0xf100007d]),(c293,[0x8b,0xf100008c]),(c294,[0xddd3249a,0xddd2259b]),(c141,[0xf1bac114277f]),(c34,[0x8e]),(c162,[0xf1b1000ff69d])]
+private def c180 := ck 10 0x484e300a227 (g 0x231 [0x4018760245313946,0x5018760254313946,0x9018760294313546]) [(c3,[0xffb051e214c,0xc111e2188]),(c71,[0xe02f1e1f23e]),(c68,[0xf104d,0xd11100f1089]),(c196,[0xbff4f4006b]),(c15,[0xfa30dd2536c]),(c105,[0xddd3337b]),(c6,[0x92d0ce5547c]),(c48,[0xf9cb504356e,0xacb104378e]),(c147,[0xddd2437d,0xd00ddd2738f])]
+private def c108 := ck 10 0x30053306307 (g 0x471 [0x2012690245314386,0x3014530216926837,0x5012690275314386]) [(c21,[0x3d,0x4c,0xf103e,0xf104d]),(c61,[0xf10ddd3336c]),(c105,[0xf192ee3245e,0xf192ee2255f]),(c140,[0x6d,0xf100006e]),(c57,[0xe1ec10068b,0xd1ec20068c]),(c89,[0xf10000007f]),(c159,[0x8e])]
+private def c231 := ck 10 0x150057006323 (g 0x240 [0x1016890453614387,0x3016890453612387,0x5017860438912536]) [(c30,[0x3c,0x4b,0xe020000f13d,0xe020000f14c]),(c62,[0xe02bb23322f]),(c215,[0xf103e,0xf104d]),(c17,[0xe2b0004f27a]),(c48,[0x8cc114286d,0xfacb114288b,0x8cc024286e,0xfacb024288c])]
+private def c130 := ck 11 0x4240053800c623 (s 0x240 [(1,f 0x17860439a14536),(3,g 0x102 [0x4017860239a14536,0x701687023540639a,0xa01786023541639a]),(5,f 0x17860439a12536)]) [(c118,[0x3c,0x4b]),(c274,[0x3d,0x4c]),(c28,[0xd03c0004f188]),(c41,[0xee130bd3322f]),(c195,[0xf103e,0xf104d]),(c145,[0xa0000067a]),(c79,[0xf10000e0289]),(c36,[0xf1aac116536c]),(c179,[0xf10006d,0xff20006e]),(c361,[0xf10007c,0xff20007d]),(c180,[0xf100f10009a,0xf10ff20009b]),(c34,[0x8e]),(c108,[0xf1b1000ff69d]),(c231,[0x8f]),(c77,[0x9f22000f509e])]
+private def c50 := ck 10 0x7806300a287 (s 0x231 [(4,f 0x16780245313968),(5,f 0x16780254313968),(9,g 0x473 [0x5016730296813578,0x6018730296813546,0x8016730296813548])]) [(c10,[0xc1bd23e713d,0xb1bd33e714c]),(c216,[0xf103e,0xf104d]),(c159,[0x6b]),(c75,[0x89]),(c1,[0x910c4d3336c]),(c6,[0x91c0ce5745e,0x91cfce5755f]),(c33,[0xc1dfed4086d,0xb1d0ed4086e]),(c111,[0xddd3247c,0xddd2257d])]
+private def c268 := ck 11 0x2c0071800c623 (s 0x240 [(1,f 0x17860453a14396),(3,f 0x17860453a12396),(5,g 0x104 [0x2017860253a14396,0x7016870693a12534,0xa01786125341693a])]) [(c169,[0x3c,0x4b]),(c47,[0xdf2ba007512e]),(c213,[0x3d,0x4c]),(c44,[0xfe0fb008f22f]),(c279,[0xf103e,0xf104d]),(c359,[0x7a]),(c66,[0xf10000e0289]),(c80,[0x912b2e3336c]),(c267,[0x7b]),(c228,[0xf100ddd3245e,0xf100ddd2255f]),(c229,[0xf10006d,0xff20006e]),(c293,[0xf10007c,0xff20007d]),(c50,[0x9ba0006578e]),(c108,[0xf1b0000ff79d]),(c78,[0x9f22000f509e])]
+private def c45 := ck 10 0x4804ba0a307 (s 0x392 [(4,f 0x16720354912378),(5,f 0x16720345912378),(7,g 0x461 [0x3018720367912354,0x5018790214323567,0x7018720347912354])]) [(c23,[0xc0004f1f13d,0xb0005f1f14c]),(c120,[0xf9f1007103e,0xf9f1007104d]),(c147,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c65,[0xd111f1ff28b,0xc111f2ff28c]),(c89,[0xaa0004178d,0xeaa0006178f])]
+private def c269 := ck 11 0x43200518014427 (s 0x231 [(4,f 0x187602453139a6),(5,f 0x187602543139a6),(9,g 0x473 [0x501673029a613578,0x601873029a613546,0x801673029a613548])]) [(c214,[0xf1000dd3033d,0xf1000ed2034c]),(c31,[0xf188]),(c280,[0xf103e,0xf104d]),(c145,[0x6b]),(c87,[0xe0289]),(c66,[0x98]),(c58,[0xe914c2d3336c]),(c129,[0xf100ddd3337b]),(c227,[0xf1ddd3245e,0xf1ddd2255f]),(c294,[0xf100ddd3336d,0xf100ddd2436e]),(c230,[0xf100ddd3337c,0xf100ddd2437d]),(c180,[0x9a,0xf100009b]),(c40,[0xe9ba0008578e]),(c45,[0x8211000f508f]),(c50,[0xe020000009e])]
+private def c327 := ck 11 0x4660041800c623 (s 0x230 [(1,g 0x483 [0x5016830679a13587,0x6017830679a13546,0x7016830679a13547]),(4,g 0x854 [0x3016830679a12487,0x6016530679a12487,0x7017530679a12486]),(5,g 0x845 [0x3016830679a12587,0x6016430679a12587,0x7017430679a12586])]) [(c36,[0x2d,0x3c,0x4b,0xf1aac116536c,0xf1aac106546d,0xf1aac006556e]),(c73,[0xa92133312e,0xa92143213d,0xa92242214c,0xf100ddd3335d,0xf100ddd3245e,0xf100ddd2255f]),(c141,[0xf102f,0xf103e,0xf104d,0xf1bac114277b,0xf1bac104377c,0xf1bac004477d]),(c360,[0x7a]),(c146,[0x89,0xa9b0006579e]),(c50,[0x9ba0006578a,0xe1100000099,0x9ba0f16578b,0xe110f10009a,0x9baff26578c,0xe11ff20009b])]
+private def c100 := ck 11 0xec0041800c623 (s 0x230 [(1,g 0x486 [0x3017830697a13546,0x5016430697a13587,0x7016430697a13547]),(4,g 0x856 [0x3017830697a12456,0x4016530697a12487,0x7016530697a12457]),(5,g 0x846 [0x3017830697a12546,0x5016430697a12587,0x7016430697a12547])]) [(c37,[0x2d,0x3c,0x4b]),(c54,[0x8111100e512e,0x8111100e513d,0x8111100e514c]),(c124,[0xf1ffef502f,0xf1feff503e,0xf1efff504d]),(c160,[0x7a,0x89]),(c85,[0xf100ddd3335d,0xf100ddd3245e,0xf100ddd2255f]),(c80,[0x912b2e3336c,0x912b2e3246d,0x912b2e2256e]),(c34,[0x7b,0x8a,0xf10007c,0xf10008b,0xff20007d,0xff20008c]),(c45,[0x9102000f5099,0x91020f1f509a,0x9102ff2f509b])]
+private def c328 := ck 11 0x4ac0041800c463 (s 0x230 [(1,g 0x41 [0x50341605317687a9,0x60341713546687a9,0x70341613547687a9]),(4,g 0x51 [0x40351604217687a9,0x60351712456687a9,0x70351612457687a9]),(5,g 0x41 [0x50341605217687a9,0x60341712546687a9,0x70341612547687a9])]) [(c53,[0x2d,0x3c,0x4b,0xf12e,0xf13d,0xf14c]),(c281,[0xf102f,0xf103e,0xf104d]),(c360,[0xf10c000ff67a]),(c160,[0xff289,0xf1000ff298]),(c129,[0xf100ddd3335d,0xddd3336c,0xf100ddd3245e,0xddd3246d,0xf100ddd2255f,0xddd2256e]),(c162,[0xf1b1000ff67b,0xf1b10f1ff67c,0xf1b1ff2ff67d]),(c108,[0xe2b1000ff68a,0xf1b0000ff799,0xe2b10f1ff68b,0xf1b00f1ff79a,0xe2b1ff2ff68c,0xf1b0ff2ff79b])]
+private def c386 := ck 11 0x32c0041800c623 (s 0x394 [(5,g 0x240 [0x10168a0459614987,0x5017860498a12596,0x90168a0459612987]),(6,g 0x245 [0x17860498a12536,0x10168a0253614987,0x90168a0253612987]),(8,g 0x254 [0x17860538a12496,0x10168a0249615387,0x30168a0249612387])]) [(c43,[0x2d,0x3c,0x4b,0xd0030000f12e,0xd0030000f13d,0xd0030000f14c]),(c313,[0xf102f,0xf103e,0xf104d]),(c172,[0xfefb0008f27a]),(c160,[0xf1b00041089]),(c292,[0xf100ddd3335d,0xf100ddd3245e,0xf100ddd2255f]),(c40,[0x7ab0007586c,0xe9ba00075899,0x7ab0f17586d,0xe9ba0f17589a,0x7abff27586e,0xe9baff27589b]),(c267,[0x7b,0xf10007c,0xff20007d]),(c231,[0x8a,0xf10008b,0xff20008c])]
+private def c362 := ck 12 0x281300040c0018c23 (s 0x230 [(1,g 0x483 [0x501683069ab13587,0x601783069ab13546,0x701683069ab13547]),(4,g 0x583 [0x401683069ab12487,0x601783069ab12456,0x701683069ab12457]),(5,g 0x483 [0x501683069ab12587,0x601783069ab12546,0x701683069ab12547])]) [(c119,[0x2d,0x3c,0x4b]),(c245,[0x2e,0x3d,0x4c]),(c139,[0xcf3ba00075197]),(c314,[0xf102f,0xf103e,0xf104d]),(c406,[0x7a]),(c385,[0x89]),(c59,[0x98,0x8e222000f50ad]),(c265,[0xe0200ddd3335d,0xe0200ddd3245e,0xe0200ddd2255f]),(c266,[0x6c,0xf10006d,0xff20006e]),(c326,[0x7b,0xf10007c,0xff20007d]),(c130,[0x8a,0xf10008b,0xff20008c]),(c268,[0x99,0xf10009a,0xff20009b]),(c269,[0xf1f10000000a8,0xf1f100f1000a9,0xf1f10ff2000aa]),(c327,[0x8e]),(c100,[0x9d]),(c328,[0xac]),(c386,[0x9e])]
+private def c270 := ck 10 0x7d3000367 (s 0x132 [(4,g 0x21 [0x6021470354923846,0x7021460354923847,0x9021460354723849]),(5,f 0x15460234703849),(8,f 0x18460234703549)]) [(c152,[0x3d,0xf103e]),(c177,[0x4c,0xe110000079,0xf104d,0xe1100f107a])]
+private def c90 := ck 10 0x4804b0143a7 (s 0x132 [(4,f 0x14530237608719),(5,f 0x15430237608719),(9,g 0x475 [0x1014320357608739,0x6017320357806439,0x8017320357608439])]) [(c63,[0xd10200003d,0xc10300004c]),(c23,[0xf103e,0xf104d,0xa11110f308b,0xa11100f408c]),(c105,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d])]
+private def c363 := ck 11 0xe00418078623 (s 0x371 [(4,s 0x71 [(2,f 0x681a1276913547),(4,g 0x465 [0x7021740681a13569,0x8021760481a13569,0x9021760491a13568]),(10,f 0x2186135471967a)]),(5,s 0x71 [(2,f 0x681a1276913457),(5,g 0x564 [0x7021750681a13469,0x8021760581a13469,0x9021760591a13468]),(10,f 0x2186134571967a)]),(6,s 0x32 [(4,f 0x13540681a12369),(5,f 0x13450681a12369),(10,g 0x465 [0x1234135681963a,0x801236135691843a,0x901236135681943a])])]) [(c149,[0x2d,0x3c,0x4b]),(c175,[0x2e,0x3d,0x4c]),(c95,[0xffe0ffe8f12f,0xffe0fef8f13e,0xffe0eff8f14d,0xf10000f199,0xf10f10f19a,0xf1ff20f19b]),(c270,[0xf100ddd3335d,0xf100ddd3245e,0xf100ddd2255f]),(c90,[0xe20000f16c,0xf10000f17b,0xf10000f18a,0xe20f10f16d,0xf10f10f17c,0xf10f10f18b,0xe2ff20f16e,0xf1ff20f17d,0xf1ff20f18c])]
+private def c163 := ck 9 0x20e742527 (f 0x14530217626438) [(c72,[0xf104d]),(c25,[0xf1ed2036c]),(c155,[0xddd3336e]),(c218,[0xeee33f107f])]
+private def c232 := ck 10 0x108047504723 (s 0x32 [(4,f 0x12890453613267),(5,f 0x12890543613267),(9,g 0x142 [0x45361326724398,0x5013261536724398,0x7013262439835476])]) [(c137,[0xde3203c,0xee2204b,0xf100be3223e,0xf100ce2224d]),(c26,[0xf1bdf3337b,0xf1ddd3338a]),(c283,[0xf1fd2d2216d,0xf1ed2d3216e]),(c163,[0xf1e027c,0xf10008b,0xff2e027d,0xff20008c]),(c128,[0xf17f,0xe118e])]
+private def c205 := ck 10 0x48063a0a247 (g 0x461 [0x3014530218727639,0x5018720356712934,0x7014530218727439]) [(c84,[0xc1102f1f13d,0xb1103f1f14c,0xc121df1f46d,0xb121df1f56e]),(c209,[0xf103e,0xf104d]),(c26,[0xf1ddd3335d,0xddd3337b]),(c163,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c128,[0x8d,0xe020000008f])]
+private def c398 := ck 11 0x4060041a418623 (s 0x392 [(4,g 0x741 [0x50149a0218623576,0x60149a0218623546,0x9018620679a12354]),(5,g 0x751 [0x40159a0218623476,0x60159a0218623456,0x9018620679a12345]),(10,g 0x471 [0x3018620673a12354,0x50143a0218623576,0x60143a0218623546])]) [(c170,[0x2d,0x3c,0x4b,0xf100000e022f,0xf100000e023e,0xf100000e024d]),(c153,[0xf100c1c3312e,0xf100c1d3213d,0xf100c2d2214c,0xf100ddd3335d,0xf100ddd3245e,0xf100ddd2255f]),(c232,[0x6c,0x7b,0xf10006d,0xf10007c,0xff20006e,0xff20007d]),(c205,[0xf1000e028a,0xf100000099,0xf10f1e028b,0xf10f10009a,0xf1ff2e028c,0xf1ff20009b]),(c291,[0xe11000e028e,0xe110000009d,0xe02000e028f,0xe020000009e])]
+private def c295 := ck 10 0x1001c3008767 (f 0x13460218903547) [(c7,[0xf103e]),(c351,[0xf104d]),(c177,[0xe11000007c]),(c18,[0xa11111f208b]),(c106,[0xe1100007d]),(c84,[0xa11102f208c]),(c5,[0x7e,0xf10000007f])]
+private def c296 := ck 10 0x1d3018367 (g 0x41 [0x2035460741912438,0x5021460381905347,0x9021460354718349]) [(c152,[0x3d]),(c63,[0x4c]),(c92,[0xf103e,0xa11110f308b]),(c84,[0xf104d,0xa11100f408c]),(c15,[0xee3d00f507e,0xde3d00f607f])]
+private def c329 := ck 11 0x50001c98000667 (s 0x132 [(4,g 0x21 [0x6021470389a23546,0x7021460389a23547,0xa02146035472389a]),(5,f 0x1546023470389a),(8,f 0x189a0234603547)]) [(c246,[0x3d,0xf103e]),(c315,[0x4c,0xf104d]),(c295,[0x79,0xf107a]),(c296,[0x88,0xf1089]),(c270,[0x8b]),(c51,[0xddd3249a]),(c80,[0x8c]),(c153,[0x9b]),(c58,[0xdc33f200007e,0xcc33f300007f]),(c9,[0x8d,0xf10000008e])]
+private def c233 := ck 10 0x18647004723 (f 0x13490217635486) [(c135,[0x9f1051f204b]),(c10,[0x921b1142179]),(c110,[0xfffb007f23e]),(c316,[0xf104d]),(c163,[0xf1e027a]),(c5,[0xf10dce3246d]),(c140,[0xf1eddd3266e]),(c24,[0xd1eeee4f78e])]
+private def c387 := ck 9 0xe0d602527 (f 0x14530217634687) [(c218,[0xf104d,0xeee33f107a,0xbbb242437d])]
+private def c234 := ck 10 0x1280d3004a27 (f 0x14530217634698) [(c23,[0x920211e2179]),(c5,[0xa1a0f155188]),(c317,[0xf104d]),(c74,[0xe027a]),(c163,[0x89]),(c3,[0xf1f1ed2036c]),(c194,[0xf10ddd3336e]),(c24,[0xa0bb404448c]),(c387,[0x7f])]
+private def c91 := ck 10 0xe804700a247 (g 0x481 [0x3014530216736978,0x5016970214335876,0x7014530216734796]) [(c5,[0x9093233213d,0x9093332214c,0xddd3246d,0xddd2256e]),(c24,[0xf103e,0xf104d,0xa1bb105368b,0xa1bb005468c]),(c128,[0x89]),(c173,[0xddd3337b]),(c387,[0xf10000007c,0xf1f100007d])]
+private def c235 := ck 11 0x50600438008e23 (s 0x32 [(4,f 0x13540689a12367),(5,f 0x13450689a12367),(10,g 0x465 [0x1234135673689a,0x701356123473689a,0x801236135673489a])]) [(c167,[0xde3203c,0xee2204b]),(c31,[0x803a00055179]),(c90,[0xf10000f188]),(c252,[0xf103e,0xf104d]),(c232,[0x7a]),(c34,[0xeffb0008f289]),(c9,[0xef30dce3338a]),(c56,[0xf1ddd33399]),(c257,[0xe02fddd2266d,0xe02eddd3266e]),(c179,[0xf100dce3247c,0xf100dce2257d]),(c233,[0x8b,0xf100008c]),(c234,[0xf1000f10009a,0xf100ff20009b]),(c91,[0xe2000000f18e]),(c79,[0x9110000e619d])]
+private def c236 := ck 10 0x4856300a247 (g 0x461 [0x3014530218736749,0x5014930218734765,0x9014530218734769]) [(c69,[0x902f141003d]),(c23,[0x900051e214c,0xa11111e2188]),(c209,[0xf103e]),(c65,[0xf104d,0xd11100f1089]),(c16,[0xf1d0ee5f35d,0xd2e0ee5f37b]),(c24,[0x90ab505355f,0x9fbb505357d,0xa1bb105368d,0xafbb105388f])]
+private def c206 := ck 11 0x40600538018623 (s 0x143 [(0,g 0x71 [0x2013540639a12768,0x40139a0218635476,0xa0135402186367a9]),(2,g 0x270 [0x1018670639a12453,0x40139a0681735476,0x60139a0681724536]),(5,f 0x139a0217615368),(7,f 0x139a0218635476),(8,f 0x139a0217635486)]) [(c150,[0x3c,0x4b]),(c47,[0xf1000000f12e]),(c308,[0x3d,0x4c]),(c90,[0xf10000f188]),(c170,[0xf100000e022f]),(c253,[0xf103e,0xf104d]),(c45,[0xf1000e0289]),(c179,[0xf100dce3336d,0xf100dce3337c,0xf100dce2436e,0xf100dce2437d]),(c236,[0xf10f10009a,0xf1ff20009b]),(c113,[0xea3bb115268e,0xda3bb116268f]),(c78,[0x9020000f609d,0x9f20000f709e])]
+private def c330 := ck 11 0xe00718018623 (s 0x471 [(3,g 0x612 [0x4018620673a35469,0x7018620693a14537,0x9018620673a14539]),(5,f 0x143a0218635769),(6,f 0x143a0218635469)]) [(c210,[0x3c,0x4b]),(c175,[0x2e]),(c247,[0x3d,0x4c]),(c32,[0x8211000e5188]),(c37,[0xffffb008f22f]),(c318,[0xf103e,0xf104d]),(c205,[0xf1000e0289]),(c9,[0xff20dce3336c,0xfe30dce3337b]),(c296,[0xf100ddd3245e,0xf100ddd2255f]),(c233,[0xf10006d,0xf10007c,0xff20006e,0xff20007d]),(c77,[0x9020000f609d,0x9f20000f709e])]
+private def c331 := ck 11 0x4a200518014447 (s 0x461 [(3,f 0x145302187367a9),(5,g 0x312 [0x501432039a715678,0x80143203567387a9,0x90143203567187a9]),(7,f 0x145302187347a9)]) [(c248,[0xf1000dd3033d,0xf1000ed2034c]),(c95,[0xf188]),(c67,[0x911000050097]),(c319,[0xf103e,0xf104d]),(c124,[0xe0289]),(c205,[0x98]),(c56,[0xf1f1ddd3335d,0xf100ddd3337b]),(c234,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c295,[0xddd3246d,0xddd2256e]),(c236,[0x9a,0xf100009b]),(c91,[0x8d,0xe020000008f])]
+private def c364 := ck 11 0xce00418018623 (s 0x381 [(4,s 0x81 [(2,f 0x697a1286713548),(4,g 0x73a [0x50213a0457617968,0x6021360453a17968,0x9021760453a13968]),(10,f 0x21761354868a79)]),(5,s 0x81 [(2,f 0x697a1286713458),(5,g 0x73a [0x40213a0547617968,0x6021360543a17968,0x9021760543a13968]),(10,f 0x21761345868a79)]),(6,g 0x4a0 [0x301354021763697a,0x5017960213435a76,0x7013540217634796])]) [(c9,[0x8f2a3223302d,0x8f2a3233203c,0x8f2a3332204b,0x81093133312e,0x81093143213d,0x81093242214c,0xf100ddd3335d,0xff20dce3336c,0xf100ddd3245e,0xff20dce3246d,0xf100ddd2255f,0xff20dce2256e]),(c113,[0xf102f,0xf103e,0xf104d,0xea3bb115268a,0xea3bb105368b,0xea3bb005468c]),(c291,[0xe11000e0289]),(c91,[0xf1000000f17b,0xf100000099,0xf1000f10f17c,0xf10f10009a,0xf100ff20f17d,0xf1ff20009b]),(c146,[0xaaa0005769e])]
+private def c399 := ck 12 0x280380040c0030c23 (s 0x230 [(1,s 0x473 [(1,f 0x1453069ab13768),(5,f 0x1753069ab13768),(6,g 0x163 [0x401453069ab17368,0x701863069ab35467,0x9019ab0354617368])]),(4,s 0x120 [(4,g 0x365 [0x702173069ab14568,0x802183069ab14567,0x902176039ab14568]),(7,f 0x2453069ab12768),(8,f 0x2453069ab12867)]),(5,s 0x120 [(5,g 0x364 [0x702173069ab15468,0x802183069ab15467,0x902176039ab15468]),(7,f 0x2543069ab12768),(8,f 0x2543069ab12867)])]) [(c183,[0x2d,0x3c,0x4b]),(c275,[0x2e,0x3d,0x4c]),(c139,[0xf10000000f188]),(c363,[0x97]),(c352,[0xf102f,0xf103e,0xf104d]),(c398,[0x89]),(c100,[0xefffb0009f298]),(c329,[0xe0200ddd3335d,0xe0200ddd3245e,0xe0200ddd2255f]),(c235,[0x6c,0x7b,0xf10006d,0xf10007c,0xff20006e,0xff20007d]),(c206,[0x8a,0xf10008b,0xff20008c]),(c330,[0x99,0xf10009a,0xff20009b]),(c331,[0xf10f1000000a8,0xf10f10f1000a9,0xf10f1ff2000aa]),(c364,[0x9d,0xf100000009e]),(c59,[0x8f130000f60ac,0x8e130000f70ad])]
+private def c297 := ck 10 0x10045300626f (s 0x31 [(2,f 0x32160431735498),(5,g 0x52 [0x3043160521735498,0x6038940521713456,0x7038940521613457]),(6,f 0x21340361735498),(7,f 0x21340371635498),(8,g 0x250 [0x1034980451605317,0x3032160431705498,0x4034980421605317])]) [(c307,[0x4c]),(c29,[0xe11000f179,0xe11f10f188]),(c71,[0xf104d,0xd00f405f,0xd00f406e]),(c16,[0xb1110207a,0xb11003089,0xbd114207e,0xbd104308d,0xfbd115207f,0xfbd105308e])]
+private def c332 := ck 11 0x422085180004af (s 0x132 [(4,g 0x573 [0x40147602378039a4,0x60145602378039a4,0x80145802376039a4]),(5,g 0x796 [0x3015430237804a96,0x8015430239604a98,0xa015430239604a78]),(9,g 0x573 [0x4019a40237603478,0x6019a40237803456,0x8019a40237603458])]) [(c321,[0x4c,0xf104d]),(c297,[0x6a,0xf106b]),(c114,[0x8211111f2088,0x9111110f3097,0x721111102089,0x811111003098]),(c51,[0xf100ddd3336c,0xddd3246d]),(c41,[0xf100005f,0xf1f100007d]),(c153,[0xf100006e]),(c56,[0xeff40000008d,0xfff30f10009c,0xcf140000008f,0xdf130f10009e]),(c85,[0xe2f10f10008e,0xf1f10000009d])]
+private def c365 := ck 10 0x10045330620f (s 0x132 [(4,f 0x16230271435498),(5,g 0x234 [0x6015420389416327,0x7015420389416237,0x8016230289415427]),(6,f 0x17230263435498),(7,f 0x16230273435498),(8,g 0x360 [0x1017260235413498,0x4017260235416498,0x5018940271623456])]) [(c71,[0xf14c,0xff24d]),(c15,[0xe11000f179,0xe11f10f188,0xe1100ff27a,0xe11f1ff289]),(c60,[0xc02f3fe035d,0xc03f2fe036c,0xc11e3fe045e,0xc12e2fe046d]),(c283,[0xf100005f,0xf100006e]),(c57,[0xe1fc00067e,0xe1ec10068d,0xe0fc00077f,0xe0ec10078e])]
+private def c148 := ck 10 0x80d3c04b07 (g 0x690 [0x2014530217626438,0x4014530217628349,0x7017920354612834]) [(c10,[0xd10f305a]),(c116,[0xf104d]),(c5,[0x90f15025c]),(c15,[0xf100ed2036c]),(c14,[0xd102df1f48b]),(c57,[0xf10ddd3336e]),(c254,[0xff2ff28c]),(c147,[0x7e]),(c163,[0x8d]),(c24,[0xcfee5d5117f]),(c161,[0x8e])]
+private def c237 := ck 11 0x42400478024623 (s 0x240 [(1,g 0x81 [0x40619a1436835487,0x7045370619a14368,0xa0453614378168a9]),(3,g 0x81 [0x40619a1236835487,0x7045370619a12368,0xa0453612378168a9]),(5,g 0x180 [0x2043680619a25378,0x7043680619a12537,0x9043780689a12536])]) [(c118,[0xde3203c,0xee2204b,0xf1000dd3213d,0xf1000ed2214c]),(c31,[0x811b00065069,0x802a0006516a]),(c41,[0xf1f1b1c3322f]),(c255,[0xfeff503e,0xefff504d]),(c232,[0xf106b]),(c66,[0xd12b0000f67a]),(c58,[0xa02b2e3338a,0xa02c2d33399]),(c365,[0xf10fddd2267c,0xf10eddd3267d]),(c148,[0x82110f1e518b,0x91110f1f509a,0x8211ff2e518c,0x9111ff2f509b]),(c34,[0x8e,0xf19d]),(c77,[0x8202000e518f,0x9102000f509e])]
+private def c181 := ck 10 0x1d3c06307 (s 0x51 [(2,f 0x38291254615347),(4,f 0x21640382915347),(9,g 0x430 [0x6021541634728359,0x7021541643728359,0x8021641534728459])]) [(c16,[0xffd05f1f14c]),(c69,[0xf103e]),(c120,[0xe9fe407104d]),(c84,[0xd111df1f48b]),(c284,[0xe1f2ff28c]),(c48,[0xedfe5d4117e,0xddfe5d5117f]),(c161,[0xa10000508d,0xa00000608e])]
+private def c333 := ck 11 0x406004d8024623 (s 0x240 [(1,g 0x64 [0x7014370619a35468,0x8014380619a35467,0xa019a61437635468]),(3,g 0x67 [0x4012370619a35468,0x801237045380619a,0xa019a60453712386]),(5,g 0x167 [0x2017340619a25386,0x8017340619a12538,0x90169a0438612537])]) [(c47,[0x2d,0xf1000000f12e]),(c150,[0xde3203c,0xee2204b,0xf1000dd3213d,0xf1000ed2214c]),(c153,[0xf100b1c3322f]),(c322,[0xfeff503e,0xefff504d]),(c66,[0xe11b0004f26b,0xd12b0004f27a]),(c80,[0xa11b2e3338a,0xa11c2d33399]),(c297,[0xf100ddd3245e,0xf100ddd2255f]),(c181,[0x82110f1e518b,0x91110f1f509a,0x8211ff2e518c,0x9111ff2f509b]),(c78,[0x8211000e518e,0x9111000f509d,0x8202000e518f,0x9102000f509e])]
+private def c182 := ck 11 0x220051e014607 (s 0x231 [(4,g 0xa70 [0x2016720318724539,0x6016a20318724539,0x8018a20316724539]),(5,g 0xa70 [0x2016720318725439,0x6016a20318725439,0x8018a20316725439]),(10,g 0x473 [0x5016730293a13578,0x6018730293a13546,0x8016730293a13548])]) [(c32,[0x69]),(c114,[0xb00005f1f13d,0xa00006f1f14c]),(c184,[0xf103e,0xf104d]),(c67,[0xf106b]),(c58,[0xf1f1ddd3335d,0xf100ddd3337b]),(c80,[0xf100ddd3336c]),(c148,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c181,[0x6d,0xf100006e]),(c219,[0xd111f1ff29a,0xc111f2ff29b]),(c79,[0x8d,0xe020000008f]),(c66,[0x9c,0xe020000009e]),(c45,[0x8e]),(c205,[0x9d])]
+private def c400 := ck 12 0x211280040c0088c23 (s 0x62 [(7,s 0x236 [(1,g 0x4b3 [0x135406987163ba,0x50135b06987163ba,0xa0163b069871354a]),(4,g 0x5b3 [0x124506987163ba,0x40124b06987163ba,0xa0163b069871245a]),(5,g 0x4b3 [0x125406987163ba,0x50125b06987163ba,0xa0163b069871254a])]),(9,s 0x236 [(1,g 0x4b3 [0x135406789163ba,0x50135b06789163ba,0xa0163b067891354a]),(4,g 0x5b3 [0x124506789163ba,0x40124b06789163ba,0xa0163b067891245a]),(5,g 0x4b3 [0x125406789163ba,0x50125b06789163ba,0xa0163b067891254a])]),(11,s 0x36 [(1,g 0x483 [0x5126ba1387635896,0x7126ba1389635476,0x9126ba1387635496]),(4,g 0x840 [0x501678126ba35896,0x701698126ba35476,0x901678126ba35496]),(5,g 0x850 [0x401678126ba34896,0x701698126ba34576,0x901678126ba34596])])]) [(c101,[0x2d,0x3c,0x4b,0xf10000000f12e,0xf10000000f13d,0xf10000000f14c]),(c139,[0x78,0xf10000000f179]),(c353,[0xffef502f,0xfeff503e,0xefff504d]),(c385,[0xf106b,0xf10000f1089]),(c398,[0xf107a]),(c332,[0xf1000ddd3335d,0xf1000ddd3245e,0xf1000ddd2255f]),(c237,[0x6c,0xf100000008a,0xf10006d,0xf100f10008b,0xff20006e,0xf10ff20008c]),(c333,[0x7b,0xf10007c,0xff20007d]),(c182,[0x72111000e5199,0x81111000f50a8,0x721110f1e519a,0x811110f1f50a9,0x72111ff2e519b,0x81111ff2f50aa]),(c59,[0x72021000e519d,0x81021000f50ac,0x72003000e519f,0x81003000f50ae]),(c100,[0xf100000009e,0xf100000f1ad])]
+private def c298 := ck 10 0x653006367 (s 0x231 [(4,g 0x150 [0x4024160384905317,0x6024560384905317,0x7024570384905316]),(5,g 0x180 [0x4025430613807149,0x6025430684907138,0x7025430613807849]),(8,g 0x150 [0x4028430531607149,0x6028430531706549,0x7028430531607549])]) [(c152,[0x3d]),(c29,[0x4c,0xe110000079]),(c98,[0xf103e,0xd10f305e,0xd10f306d]),(c15,[0xf104d,0xe1100f107a,0xd00f405f,0xd00f406e,0xe1d00f507e,0xe0d00f607f])]
+private def c334 := ck 11 0x220c5180006a7 (s 0x132 [(4,g 0x573 [0x401476023780394a,0x601456023780394a,0x801458023760394a]),(5,g 0x974 [0x301543023760874a,0x601543023960874a,0x801543023980674a]),(9,g 0x574 [0x301943023760874a,0x601943023560874a,0x801943023580674a])]) [(c249,[0x3d,0xf103e]),(c197,[0x4c,0xd1110000088,0xf104d,0xd11100f1089]),(c298,[0x6a,0xf106b]),(c83,[0xf100ddd3336c]),(c94,[0x5e,0xf10000007c]),(c270,[0x6d]),(c58,[0xf100005f,0xf1f100007d,0xd11f200008d,0xdf1f400008f]),(c80,[0xf100006e,0xd10f300008e]),(c20,[0x9d])]
+private def c366 := ck 10 0x653306307 (s 0x41 [(2,g 0x152 [0x3038491342614527,0x6038491452724356,0x7038491452624357]),(5,g 0x523 [0x1026150384914327,0x6021650384914327,0x7021750384914326]),(8,g 0x823 [0x1026180354914327,0x6021680354914327,0x7021780354914326])]) [(c69,[0x3d,0xf103e]),(c16,[0xfb041e214c,0xc111e2179,0xfa041e224d,0xb111e227a]),(c96,[0xd03fe035d,0xe02fe036c]),(c105,[0xf192ee3245e,0xf1a1ee3246d]),(c57,[0xf100005f,0xf100006e,0xe1f200007e,0xe0f300007f]),(c196,[0xcff3f4008d,0xcff2f5008e])]
+private def c238 := ck 11 0x2c00478060623 (s 0x140 [(2,g 0x84 [0x20691a2436835487,0x7024370691a35486,0xa024361968a35487]),(3,g 0x87 [0x2045360731a12869,0x4021370691a35486,0xa02136045371968a]),(5,g 0x286 [0x43780621a15369,0x1026340691a15378,0x7026340691a12735]),(9,g 0x173 [0x2027860431a35496,0x8021340681a35496,0xa021340687a35496]),(10,g 0x84 [0x20634a1286935487,0x7021960734a35486,0xa0219634a8635487])]) [(c169,[0xde3203c,0xee2204b]),(c55,[0xf19c00065069]),(c47,[0xdf2ba007512e]),(c192,[0x3d,0x4c]),(c90,[0xe20000f16a]),(c67,[0xfe3c000e0679]),(c56,[0xdfe24cc3322f,0xe0f3ddd33399]),(c156,[0xfe0f4cd3223e,0xfe0f4dd2224d,0xf10ddd3249a,0xf10ddd2259b]),(c34,[0xffec0008f16b,0xf10000f19d]),(c78,[0xf107a,0x9100000f709e]),(c366,[0xf10fddd2267c,0xf10eddd3267d]),(c180,[0xf10dce3248b,0xf10dce2258c]),(c76,[0x8bb0006668e])]
+private def c335 := ck 11 0xe004d8060623 (s 0x240 [(1,g 0x164 [0x7017340691a35468,0x8018340691a35467,0xa0196a0437635468]),(3,s 0x357 [(2,f 0x12540691a35768),(4,f 0x12340691a35768),(8,g 0x61a [0x20196a0457623586,0x70196a0458612357,0x80196a0457612358])]),(5,g 0x61a [0x20196a0437625386,0x70196a0438612537,0x80196a0437612538])]) [(c131,[0x2d]),(c210,[0xde3203c,0xee2204b]),(c175,[0x2e]),(c250,[0x3d,0x4c]),(c32,[0xff2c0004f16a,0xfe3c0004f179]),(c85,[0xe0ff4bd3322f,0xf100dce33399]),(c199,[0xffe04cd3223e,0xffe04dd2224d,0xf1ddd3249a,0xf1ddd2259b]),(c77,[0xf106b,0xf107a,0x9110000f609d,0x9100000f709e]),(c20,[0xf1dce3338a]),(c298,[0xf100ddd3245e,0xf100ddd2255f]),(c236,[0xf1dce3248b,0xf1dce2258c])]
+private def c207 := ck 11 0x12a00438044607 (s 0x483 [(5,g 0x178 [0x21670381a35896,0x2016720381a35896,0xa0167a0218335896]),(7,g 0x918 [0x21690381a35476,0x2016920381a35476,0xa0169a0218335476]),(9,g 0x718 [0x21670381a35496,0x2016720381a35496,0xa0167a0218335496])]) [(c28,[0xe02c00040069,0xef3c00040087]),(c90,[0xf100000078]),(c184,[0xb1111dd4033d,0xa1111ed4034c]),(c188,[0xf100000079]),(c200,[0xf103e,0xf104d,0x9111110f309a,0x9111100f409b]),(c79,[0xf10000f106b,0xf1089,0x9020000f609d,0x9000000f809f]),(c45,[0xf1000f107a,0x91f1000f709e]),(c20,[0xf1ddd3337b]),(c180,[0xf10ddd3336d,0xddd3338b,0xf10ddd2436e,0xddd2438c]),(c236,[0xf1ddd3337c,0xf1ddd2437d])]
+private def c388 := ck 11 0x12e00418050623 (s 0x71 [(2,s 0x231 [(4,g 0x954 [0x30671a1396824987,0x60671a1356824987,0x80681a1358724967]),(5,g 0x945 [0x30671a1396825987,0x60671a1346825987,0x80681a1348725967]),(7,g 0x493 [0x50671a1359837869,0x60681a1398735467,0x80671a1354837869])]),(8,s 0x936 [(4,g 0x250 [0x1053680671a15498,0x3054980671a12368,0x4053680671a12498]),(5,g 0x240 [0x1043680671a14598,0x3045980671a12368,0x5043680671a12598]),(8,g 0x420 [0x1043680671a14538,0x3045380671a12368,0x5043680671a12538])]),(10,s 0xa31 [(4,g 0x954 [0x302176139684987a,0x602176135684987a,0x802186135874967a]),(5,g 0x945 [0x302176139685987a,0x602176134685987a,0x802186134875967a]),(7,g 0x493 [0x5021761359837869,0x6021861398735467,0x8021761354837869])])]) [(c20,[0xf19b1323302d,0xf19b1333203c,0xf19b1432204b,0xf18b1143312e,0xf18b1153213d,0xf18b1252214c,0xddd3335d,0xf1dce3337b,0xddd3245e,0xf1dce3247c,0xddd2255f,0xf1dce2257d]),(c76,[0xfdf1ffe8002f,0xfdf1fef8003e,0xfdf1eff8004d,0x7ab0007766c,0x8bb0005768a,0xe0200000099,0x7ab0f17766d,0x8bb0f15768b,0xe020f10009a,0x7abff27766e,0x8bbff25768c,0xe02ff20009b]),(c146,[0xf106b,0xf10000f1089,0xaaa0006669d,0xeaaa0006869f])]
+private def c401 := ck 12 0x11680040c0180c23 (s 0x230 [(1,s 0xb81 [(0,g 0x478 [0x301376035481896a,0x501348035761896a,0x601346035481896a]),(7,g 0x476 [0x30137b035461896a,0x5013460357b1896a,0xb013460354b1896a]),(9,g 0x496 [0x30139b035461876a,0x5013460359b1876a,0xb013460354b1876a])]),(4,s 0x14a [(0,g 0x583 [0x4038760421b4896a,0x7038960421b4576a,0x9038760421b4596a]),(5,g 0x821 [0x4018760351b4896a,0x7018960351b24a67,0x9018760351b24a69]),(11,g 0x281 [0x4018760354b4896a,0x7018960354b24a67,0x9018760354b24a69])]),(5,s 0x15a [(0,g 0x483 [0x5038760521b5896a,0x7038960521b45a67,0x9038760521b45a69]),(4,g 0x821 [0x5018760341b5896a,0x7018960341b25a67,0x9018760341b25a69]),(11,g 0x281 [0x5018760345b5896a,0x7018960345b25a67,0x9018760345b25a69])])]) [(c185,[0x2d,0x3c,0x4b]),(c379,[0x78]),(c276,[0x2e,0x3d,0x4c]),(c139,[0xdf2aa0008516a,0xdd3ba00085188]),(c363,[0x79]),(c201,[0xfffffffe9f12f,0xffffffef9f13e,0xfffffeff9f14d,0xf1a8,0xf10f1a9,0xff20f1aa]),(c59,[0xf106b,0xf10000f1089,0x81110000f60ac,0x81f10000f80ae]),(c100,[0xffefc0009f17a,0xff20000f1ad]),(c334,[0xf1000ddd3335d,0xf1000ddd3245e,0xf1000ddd2255f]),(c238,[0x6c,0xf100000008a,0xf10006d,0xf100f10008b,0xff20006e,0xf10ff20008c]),(c335,[0x7b,0xf10007c,0xff20007d]),(c207,[0xf199,0xf10f19a,0xff20f19b]),(c388,[0x9e])]
+private def c367 := ck 10 0x10004300e767 (g 0x240 [0x1013540341607189,0x3013540321607189,0x5012530431607189]) [(c142,[0xf103e,0xf104d,0xd11f205e,0xd11f206d,0xd02f205f,0xd02f206e]),(c29,[0xe11000007c,0xe11000f18b,0xd11100007d,0xd11100f18c])]
+private def c299 := ck 10 0x5301e367 (s 0x231 [(4,g 0x136 [0x5015420381706319,0x7018360245307319,0x9018360245307139]),(5,g 0x136 [0x4014520381706319,0x7018360254307319,0x9018360254307139]),(8,g 0x640 [0x1013540281703419,0x3013540281703619,0x5016530281704319])]) [(c152,[0x3d,0x4c]),(c29,[0xfd21ef4f13e,0xfc21ff4f14d,0xfd22f10f15e,0xfd31f10f16d,0xe11f10f18b,0xfc22f20f15f,0xfc31f20f16e,0xd11f20f18c])]
+private def c368 := ck 11 0x5000049800c667 (s 0x231 [(4,g 0x156 [0x24560389a05317,0x401356024170389a,0x701356024570389a]),(5,g 0x146 [0x25460389a04317,0x501346025170389a,0x701346025470389a]),(8,g 0x140 [0x50289a0351604317,0x60289a0354604317,0x70289a0354704316])]) [(c246,[0x3d,0x4c]),(c367,[0x79]),(c299,[0x88]),(c143,[0xf103e,0xf104d,0xd10f305e,0xd10f306d,0xd00f405f,0xd00f406e]),(c28,[0x7a,0xc0004007e,0xfc0005007f]),(c32,[0x89,0xc0004008d,0xfc0005008e]),(c298,[0x8b,0xf100008c]),(c297,[0x9a,0xf100009b])]
+private def c369 := ck 11 0x42200418020ea7 (g 0x473 [0x5013760219a03578,0x6013780219a03546,0x8013760219a03548]) [(c367,[0x6a]),(c355,[0xf103e,0xf104d]),(c28,[0xf106b]),(c51,[0x6c]),(c227,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c295,[0x6d,0xf100006e]),(c197,[0xd111000008b,0xc111100008c]),(c114,[0x9111111f209a,0x9111102f209b]),(c31,[0x8d,0xe020000008f]),(c95,[0x8e]),(c55,[0x9d])]
+private def c370 := ck 11 0x22005180606a7 (s 0x132 [(4,g 0x971 [0x301453023760871a,0x601453023960871a,0x801453023980671a]),(5,g 0x971 [0x301543023760871a,0x601543023960871a,0x801543023980671a]),(10,g 0x473 [0x501932035760873a,0x601932035460873a,0x801932035480673a])]) [(c249,[0x3d,0x4c]),(c299,[0x6a]),(c114,[0xf103e,0xf104d,0x9111110f309a,0x9111100f409b]),(c32,[0xf106b,0x9110000f609d]),(c83,[0x6c]),(c228,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c296,[0x6d,0xf100006e]),(c28,[0xef3c0004008d,0xcf3c0006008f]),(c90,[0x8e])]
+private def c164 := ck 11 0x42a004380006a7 (s 0x132 [(4,g 0x21 [0x6026780369a12354,0x8028760369a12354,0xa02a960367812354]),(5,g 0x21 [0x6026780369a12345,0x8028760369a12345,0xa02a960367812345]),(6,g 0x473 [0x50169a0237603578,0x60169a0237803546,0x80169a0237603548])]) [(c126,[0x3d,0x4c,0xf103e,0xf104d]),(c28,[0xc0004006a,0xef3c00040088,0xb0004106b,0xef3b00041089]),(c58,[0xec23f200006d,0xd11f200008b,0xeb230200006e,0xc110200008c]),(c56,[0xf10000007c,0xfff30000009a,0xf1f100007d,0xfff3f100009b]),(c39,[0x9d,0xd2100000008f])]
+private def c336 := ck 11 0x3a005180006a7 (s 0x132 [(4,f 0x1453023960876a),(5,f 0x1543023960876a),(9,g 0x473 [0x50196a0237603578,0x60196a0237803546,0x80196a0237603548])]) [(c220,[0x3d,0x4c,0xf103e,0xf104d]),(c32,[0xc0004006a,0xb0004106b]),(c31,[0x88,0xf1089]),(c121,[0x6c]),(c94,[0x5e,0xf100005f]),(c9,[0x6d,0xf100006e]),(c292,[0xf10000007c,0xf1f100007d]),(c56,[0xfff30f10009a,0xfff3ff20009b]),(c39,[0xd2f20000008f])]
+private def c208 := ck 11 0x462004580006a7 (s 0x140 [(2,f 0x2453043760879a),(3,g 0x130 [0x201354023760879a,0x501376021540879a,0x701354021760879a]),(5,f 0x2153043760879a)]) [(c157,[0x3d,0x4c,0xf103e,0xf104d]),(c367,[0x6a,0xf106b]),(c90,[0x88,0xf1089]),(c129,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c80,[0xd10f300008b,0xc100300008c]),(c85,[0xf1f10f10009a,0xf1f1ff20009b])]
+private def c371 := ck 11 0xe2005180006a7 (s 0x132 [(4,g 0x26 [0x1026780397a12354,0x8014530267a23978,0xa01453026782397a]),(5,g 0x26 [0x1026780397a12345,0x8015430267a23978,0xa01543026782397a]),(9,s 0x460 [(3,f 0x1978023540367a),(5,g 0x360 [0x2019780267a04356,0x401978023560467a,0x701978023560437a]),(7,f 0x1978023540347a)])]) [(c256,[0x3d,0x4c,0xf103e,0xf104d]),(c299,[0x6a,0xf106b]),(c95,[0x88,0xf1089]),(c85,[0x5e,0xf10000007c,0xf1f10000009a,0xf100005f,0xf1f100007d,0xf1f1f100009b]),(c270,[0x6d,0xf100006e])]
+private def c389 := ck 12 0x281080048c0000ca7 (s 0x132 [(4,g 0x574 [0x30147602378039ab,0x60147802356039ab,0x80147602358039ab]),(5,g 0x475 [0x30157602378039ab,0x60157802346039ab,0x80157602348039ab]),(9,g 0x473 [0x5019ab0237603578,0x6019ab0237803546,0x8019ab0237603548])]) [(c285,[0x3d,0x4c,0xf103e,0xf104d]),(c368,[0x6a,0xf106b]),(c369,[0x88,0xf1089]),(c370,[0x97,0xf1098]),(c346,[0x6c]),(c265,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c329,[0x6d,0xf100006e]),(c334,[0x9a,0xf100009b]),(c332,[0xa9,0xf10000aa]),(c164,[0x8d,0xe020000008f]),(c336,[0x9c,0xe020000009e]),(c208,[0x8e]),(c371,[0x9d]),(c212,[0xac])]
+private def c300 := ck 11 0x2c00778000623 (s 0x140 [(2,f 0x24360453a37869),(3,f 0x21360453a37869),(5,g 0x826 [0x43780693a12635,0x1026340693a15378,0x7026340693a12735])]) [(c51,[0xdf2eccd7533c,0xdf2dcdd7534b]),(c121,[0xe02000000069]),(c47,[0xdf2ba007512e,0xdf2aa007522f]),(c202,[0x3d,0x4c,0xf103e,0xf104d]),(c9,[0xff20dce3336a,0xff20ccf3336b]),(c267,[0x79,0xf107a]),(c58,[0xa02b2e33388,0x902b2f33389]),(c67,[0xf10fddd2267c,0xf10eddd3267d]),(c174,[0xe110ddd3339e])]
+private def c402 := ck 11 0x50000498c0c607 (s 0x41 [(2,g 0x152 [0x30389a1342614527,0x60389a1452724356,0x70389a1452624357]),(5,g 0x251 [0x3026150389a14327,0x6027150389a14356,0x7026150389a14357]),(10,g 0x152 [0x3026131452734a98,0x6026531452734a98,0x7027531452634a98])]) [(c191,[0x3d,0x4c,0xf103e,0xf104d]),(c28,[0xf100000e1179,0xf100000e027a]),(c67,[0x88,0xf1089]),(c134,[0xe020ddd3335d,0xe020ddd3336c]),(c257,[0x5e,0x6d,0xf100005f,0xf100006e]),(c366,[0x8b,0xf100008c]),(c365,[0x9a,0xf100009b]),(c162,[0x7e,0xf10000007f]),(c108,[0x8d,0xf10000008e]),(c145,[0x9c,0xf10000009d])]
+private def c301 := ck 11 0x2c0c478000623 (s 0x170 [(2,f 0x27860734a35496),(3,g 0x837 [0x1021860734a35496,0x4021370684a35496,0x5021360734a45869]),(8,f 0x21860734a35496)]) [(c11,[0xee2204b]),(c43,[0xcc3eee65069]),(c213,[0x2e,0xf102f]),(c192,[0x3d,0xf103e]),(c323,[0x4c,0xf104d]),(c233,[0x6a,0xf106b]),(c293,[0x79,0xf107a]),(c148,[0x82110f1e5188,0x72110f1e5289]),(c67,[0xf10fddd1367c]),(c108,[0xf10eddd3267d]),(c50,[0xbeeddd6668e]),(c34,[0xf1ddd3249d]),(c113,[0xd0eeee6f69e])]
+private def c302 := ck 11 0x42a00438014607 (s 0x231 [(4,f 0x169a0245313678),(5,f 0x169a0254313678),(6,g 0x476 [0x3018730269a13546,0x5016430269a13578,0x8016430269a13548])]) [(c28,[0xc00040069]),(c214,[0x3d,0x4c]),(c324,[0xf103e,0xf104d]),(c162,[0x6b]),(c79,[0x89]),(c73,[0xf100ddd3337b]),(c294,[0x6d,0xf100006e]),(c234,[0xf100ddd3337c,0xf100ddd2437d]),(c148,[0xb202ddd2538b,0xa202ddd3538c]),(c156,[0x9a,0xf100009b]),(c91,[0x9d]),(c40,[0x8f]),(c45,[0x91f1000f709e])]
+private def c165 := ck 10 0x1d804f0002a3 (s 0x140 [(2,g 0x84 [0x2067982436835487,0x7024370679835486,0x9024360867935487]),(3,g 0x87 [0x2045370679812863,0x4021370679835486,0x9021360453708679]),(5,g 0x756 [0x1021780435636897,0x8021560435836897,0x9021560436835987])]) [(c1,[0xdc1150003c,0xcc1250004b,0xa92133312e,0x992133322f]),(c127,[0x3d,0x4c,0xf103e,0xf104d]),(c17,[0xa20004f16a,0x920004f26b,0xe1ddd4247c,0xd1ddd4257d]),(c75,[0x8bb00057688,0x8ac00057689,0xbeeddd6668b,0xbdfddd6668c])]
+private def c271 := ck 11 0x46600478000623 (s 0x140 [(2,g 0x84 [0x20679a2436835487,0x7024370679a35486,0xa0243635487679a8]),(3,g 0x807 [0x2045370679a12863,0x4021370679a35486,0xa0213604537679a8]),(5,g 0x821 [0x43680679a15378,0x6026340679a15378,0x7027340679a15368])]) [(c36,[0xde3203c,0xee2204b]),(c73,[0xa92133312e,0x992133322f]),(c203,[0x3d,0x4c,0xf103e,0xf104d]),(c31,[0x802a0006516a,0x702a0006526b]),(c141,[0xf1bac1142779,0xf1aad114277a]),(c76,[0x8bb00066688,0x8ac00066689]),(c39,[0xf100ddd33399]),(c145,[0xf1e1ddd2267c,0xf1d1ddd3267d]),(c50,[0xbeeddd6668b,0xbdfddd6668c]),(c40,[0xf10ddd3249a,0xf10ddd2259b]),(c165,[0x9e])]
+private def c81 := ck 11 0xec00478000623 (s 0x140 [(2,g 0x84 [0x20697a2436835487,0x7024370697a35486,0xa024363548768a79]),(3,g 0x87 [0x2045370697a12863,0x4021370697a35486,0xa021360453768a79]),(5,g 0x280 [0x1043680697a15378,0x6043780697a12635,0x7043680697a12735])]) [(c37,[0xde3203c,0xee2204b]),(c54,[0x8111100e512e,0x7111100e522f]),(c88,[0x3d,0x4c,0xf103e,0xf104d]),(c90,[0xe20000f16a,0xe2000ff26b]),(c34,[0x79,0x88,0xf107a,0xf1089]),(c108,[0xf1e1ddd2267c,0xe2e1ddd2268b,0xf1d1ddd3267d,0xe2d1ddd3268c]),(c45,[0xc1f2ddd1649a,0xb1f2ddd1659b])]
+private def c272 := ck 11 0x4ac00478000463 (s 0x140 [(2,f 0x243604537687a9),(3,f 0x213604537687a9),(5,g 0x24 [0x10153602437687a9,0x60243712635687a9,0x70243612735687a9])]) [(c53,[0xde3203c,0xee2204b,0xf12e,0xff22f]),(c204,[0x3d,0x4c,0xf103e,0xf104d]),(c162,[0xf1b1000ff679,0xf1a10000f67a,0xf1e1ddd2267c,0xf1d1ddd3267d]),(c34,[0xf188,0xf10000f197,0xff289,0xf1000ff298,0xddd3248b,0xf1ddd3249a,0xddd2258c,0xf1ddd2259b])]
+private def c372 := ck 11 0x32c00478000623 (s 0x140 [(2,g 0x84 [0x20698a2436835487,0x7024370698a35486,0x9024360968a35487]),(3,g 0x89 [0x2045360968a12873,0x4021360968a35487,0x702136045370968a]),(5,s 0x24 [(1,g 0x89 [0x1024360968a15378,0x2015360968a24378,0x701536024370968a]),(6,f 0x268a1243536987),(10,f 0x2a861243536987)])]) [(c43,[0xde3203c,0xee2204b,0xd0030000f12e,0xd003000ff22f]),(c39,[0xf10000000069,0xf10ddd33399]),(c258,[0x3d,0x4c,0xf103e,0xf104d]),(c91,[0xf1000000f16a,0xf100000ff26b,0xf10ddd3249a,0xf10ddd2259b]),(c67,[0xfe3c000e0679,0xfe3b000e167a,0xf10fddd1367c,0xf10eddd1467d]),(c77,[0x8202000e5188,0x7202000e5289,0xbf32ddd1548b,0xaf32ddd1558c])]
+private def c46 := ck 11 0x62c004780004a3 (s 0x140 [(2,g 0x84 [0x2069a82436835487,0x702437069a835486,0xa024360869a35487]),(3,g 0x807 [0x204537069a812863,0x402137069a835486,0xa02136045370869a]),(5,g 0x1a2 [0x502a860437835a96,0x802a960436815378,0x902a860437815369])]) [(c11,[0xbe222de1503c,0xae222ee1504b]),(c44,[0xd0210000f12e,0xd021000ff22f]),(c49,[0x3d,0x4c,0xf103e,0xf104d]),(c79,[0x8110000e716a,0x7110000e726b]),(c77,[0x8202000f5088,0x720200005089]),(c78,[0x9100000f7097,0x810000007098]),(c174,[0xe110ddd33399]),(c28,[0xfddd4247c,0xeddd4257d]),(c231,[0xd030ddd3338b,0xd030ddd2438c]),(c113,[0xd0eeee6f69a,0xc0feee6f69b]),(c165,[0x8e])]
+private def c303 := ck 12 0x281300043c0000c23 (s 0x140 [(2,g 0x84 [0x2069ab2436835487,0x702437069ab35486,0xb024363548768ba9]),(3,g 0x82 [0x4069ab1286335487,0x704537069ab12863,0xb045361287368ba9]),(5,g 0x280 [0x104368069ab15378,0x604378069ab12635,0x704368069ab12735])]) [(c119,[0xde3203c,0xee2204b]),(c244,[0x69]),(c245,[0x2e,0xf102f]),(c221,[0x3d,0x4c,0xf103e,0xf104d]),(c235,[0x6a,0xf106b]),(c326,[0x79,0xf107a]),(c237,[0x88,0xf1089]),(c238,[0x97,0xf1098]),(c300,[0x99]),(c164,[0xf10ddd333a8]),(c402,[0xe020fddd2267c,0xe020eddd3267d]),(c130,[0xf1000ddd3248b,0xf1000ddd2258c]),(c301,[0x9a,0xf100009b]),(c302,[0xf10ddd324a9,0xf10ddd225aa]),(c271,[0x8e]),(c81,[0x9d]),(c272,[0xac]),(c372,[0x9e]),(c46,[0xad])]
+private def c337 := ck 11 0xe007d8000623 (s 0x71 [(2,s 0x413 [(2,f 0x683a1396724537),(5,f 0x683a1273513967),(7,g 0x273 [0x10683a1354723967,0x40683a1245323967,0x60683a1269323547])]),(3,s 0x340 [(8,f 0x21760453a34869),(9,f 0x21760453a34968),(10,g 0xa64 [0x70217a0438635469,0x8021760438a35469,0x9021760439a35468])]),(10,s 0x347 [(8,f 0x2176348693547a),(9,f 0x2176349683547a),(10,g 0xa64 [0x217a3476835469,0x802176347a835469,0x902176347a935468])])]) [(c149,[0xde3203c,0xee2204b]),(c175,[0x2e,0xf102f]),(c222,[0x3d,0x4c,0xf103e,0xf104d]),(c80,[0x912b2e3336a,0x921b2e33379,0xa11b2e33388,0x812b2f3336b,0x821b2f3337a,0x911b2f33389]),(c299,[0xf100ddd3245e,0xf100ddd2255f])]
+private def c373 := ck 11 0xe0c4d8000623 (s 0x130 [(2,f 0x23760354a34968),(4,g 0x350 [0x40214a0537634968,0x7021450694a35768,0x8021450694a35867]),(5,g 0x574 [0x1021730674a34968,0x3021530674a34968,0x6021560374a34968]),(7,f 0x21760354a34968),(8,f 0x21860354a34967)]) [(c131,[0xdd3302d]),(c54,[0xee2204b]),(c247,[0x2e,0xf102f]),(c250,[0x3d,0xf103e]),(c356,[0x4c,0xf104d]),(c229,[0x6a,0x79,0xf106b,0xf107a]),(c181,[0x82110f1e5188,0x72110f1e5289]),(c32,[0xf100ddd2255f]),(c231,[0xfe21ddd3339d,0xee22ddd3339e])]
+private def c374 := ck 11 0x46200458014607 (s 0x145 [(0,g 0x746 [0x21870379a15346,0x8021640379a15348,0x9021640349a15378]),(2,g 0x742 [0x6016430279a15378,0x8016720379a15348,0x9016720349a15378]),(3,g 0x15 [0x601873021350679a,0x801673021350879a,0xa01673021351879a]),(6,g 0x406 [0x1021430679a15378,0x2012430679a15378,0xa018760215334a97]),(8,g 0x408 [0x1021430879a15376,0x2012430879a15376,0xa016780215334a97])]) [(c248,[0x3d,0x4c]),(c188,[0x88]),(c357,[0xf103e,0xf104d]),(c28,[0xf100000e026b]),(c45,[0x89]),(c230,[0x5e,0xf10000007c,0xf100005f,0xf1f100007d]),(c181,[0xb210ddd2638b,0xa210ddd3638c]),(c199,[0x9a,0xf100009b]),(c40,[0xf9ba0007579c,0xd9ba0007779e])]
+private def c338 := ck 11 0xce004d8000623 (s 0x140 [(2,g 0x264 [0x7027340697a35468,0x8028340697a35467,0x9029760437a35468]),(3,s 0x21 [(4,g 0x75a [0x40135a0247637968,0x6013560245a37968,0x9013760245a35968]),(6,f 0x13540267a37968),(10,f 0x135402a7637968)]),(5,g 0x75a [0x1021760435a37968,0x6021560435a37968,0x90215a0437635968])]) [(c239,[0x2d]),(c9,[0xbf2c3230003c,0xaf2c3330004b,0x81093133312e,0x71093133322f]),(c223,[0x3d,0x4c,0xf103e,0xf104d]),(c32,[0xff2c0004f16a,0xff2b0004f26b,0xf10eddd5245e,0xf10dddd5255f]),(c40,[0x7bb00075779,0x7ac0007577a,0xfbeeddd7669a,0xfbdfddd7669b]),(c78,[0x8211000e5188,0x7211000e5289,0xb030ddd1648b,0xa030ddd1658c]),(c165,[0xe020000009e])]
+private def c390 := ck 12 0x280380046c0000c23 (s 0x140 [(2,g 0x264 [0x702734069ab35468,0x802834069ab35467,0x9029ab0437635468]),(3,s 0x132 [(5,g 0x465 [0x702374069ab13865,0x802384069ab13765,0x902376049ab13865]),(7,f 0x2354069ab13867),(8,f 0x2354069ab13768)]),(5,g 0x261 [0x702734069ab15386,0x802834069ab15376,0x9029ab0437615386])]) [(c304,[0x2d]),(c183,[0xde3203c,0xee2204b]),(c275,[0x2e,0xf102f]),(c286,[0x3d,0x4c,0xf103e,0xf104d]),(c266,[0x6a,0x79,0xf106b,0xf107a]),(c333,[0x88,0xf1089]),(c335,[0x97,0xf1098]),(c189,[0xf1000ddd3338a]),(c337,[0x99]),(c208,[0xf1ddd333a8]),(c368,[0xe0200ddd3245e,0xe0200ddd2255f]),(c206,[0xf1000ddd3248b,0xf1000ddd2258c]),(c373,[0x9a,0xf100009b]),(c374,[0xf1ddd324a9,0xf1ddd225aa]),(c338,[0x9d,0xf100000009e]),(c46,[0xf1e11000000ac,0xf1e02000000ad])]
+private def c391 := ck 12 0x211280051c0000c23 (s 0x180 [(2,s 0x843 [(0,g 0x78 [0x204536083ab27698,0x402896083ab35476,0xb0289604538367ba]),(2,g 0x270 [0x4063ab0769835478,0x606987083ab24536,0x8063ab0769824538]),(5,f 0x2876083ab35896),(7,f 0x2896083ab35476),(9,f 0x2876083ab35496)]),(7,s 0x849 [(0,f 0x2176043ab35496),(3,f 0x2176083ab35496),(5,g 0x98 [0x2063ab1296734985,0x402176043ab35896,0xb0217634985369ba])]),(9,s 0x847 [(0,f 0x2196043ab35476),(3,f 0x2196083ab35476),(5,g 0x78 [0x2063ab1276934785,0x402196043ab35876,0xb0219634785367ba])])]) [(c101,[0xde3203c,0xee2204b,0xf10000000f12e,0xf1000000ff22f]),(c189,[0x78,0xf1000ddd3337b]),(c287,[0x3d,0x4c,0xf103e,0xf104d]),(c130,[0x6a,0xf1000000088,0xf106b,0xf10000f1089,0xf1000ddd3336d,0xf1f10ddd3338b,0xf1000ddd2436e,0xf1f10ddd2438c]),(c206,[0x79,0xf107a,0xf1000ddd3337c,0xf1000ddd2437d]),(c207,[0xf197,0xff298,0xddd324a9,0xddd225aa]),(c46,[0xd0f40ddd3339d,0xe0f30000000ac,0xde140ddd3339f,0xee130000000ae]),(c81,[0xf100000009e,0xf10ddd333ad])]
+private def c375 := ck 11 0x12e00698000623 (s 0x140 [(2,g 0x264 [0x7027860453a34698,0x8028760453a34698,0x9029860453a34678]),(3,g 0x182 [0x6028760453a13896,0x7028960453a13867,0x9028760453a13869]),(5,s 0x21 [(4,g 0x482 [0x60153a0287634698,0x70153a0289634768,0x90153a0287634968]),(6,g 0x840 [0x60153a0267834698,0x70153a0269834768,0x90153a0267834968]),(10,g 0x581 [0x60187602a3435698,0x70189602a3435768,0x90187602a3435968])])]) [(c20,[0xf1be1330003c,0xf1bd1430004b,0xf18b1143312e,0xf18a1143322f]),(c259,[0x3d,0x4c,0xf103e,0xf104d]),(c50,[0x8aa0007586a,0x9ba00055888,0x99a0007586b,0xaaa00055889,0xbddddd7766d,0xcedddd5768b,0xccdddd7766e,0xdddddd5768c]),(c32,[0x8121000e5179,0x7121000e527a,0xb110ddd1745e,0xa110ddd1755f]),(c165,[0xe110000009d,0xee130000009f])]
+private def c392 := ck 12 0x11680070c0000c23 (s 0x140 [(2,g 0x584 [0x30243b048763896a,0x70243b048963576a,0x90243b048763596a]),(3,g 0x182 [0x3028760453b3896a,0x7028960453b13a67,0x9028760453b13a69]),(5,s 0x24 [(1,g 0x482 [0x30153b028763896a,0x70153b028963476a,0x90153b028763496a]),(6,g 0x581 [0x30243b126783896a,0x70243b126983576a,0x90243b126783596a]),(11,g 0x482 [0x30287612b353896a,0x70289612b353476a,0x90287612b353496a])])]) [(c185,[0xde3203c,0xee2204b]),(c347,[0x78]),(c276,[0x2e,0xf102f]),(c288,[0x3d,0x4c,0xf103e,0xf104d]),(c268,[0x6a,0xf1000000088,0xf106b,0xf10000f1089]),(c330,[0x79,0xf107a]),(c182,[0x72111000e5197,0x62111000e5298]),(c300,[0x6c,0xf100000008a]),(c337,[0x7b]),(c370,[0xf1000ddd3245e,0xf1000ddd2255f]),(c301,[0xf10006d,0xf100f10008b,0xff20006e,0xf10ff20008c]),(c373,[0xf10007c,0xff20007d]),(c46,[0xffe31000000ac,0xdfe33000000ae]),(c375,[0x9e]),(c81,[0xff2ddd333ad])]
+private def c339 := ck 11 0x1ba00438000447 (s 0x140 [(2,f 0x2453043676987a),(3,g 0x27 [0x101354027636987a,0x302354127636987a,0x402453127636987a]),(5,f 0x2153043676987a)]) [(c39,[0x87,0xf1ddd3337b]),(c224,[0x3d,0x4c,0xf103e,0xf104d]),(c31,[0xf15b,0xff25c,0xf10ddd3246d,0xf10ddd2256e]),(c40,[0xf8ba00086679,0xf9aa0008667a,0xecedddd8578b,0xedddddd8578c]),(c91,[0x88,0xf1089,0xf1ddd3337c,0xf1ddd2437d]),(c79,[0x9020000f6097,0x802000006098,0xc111ddd2539a,0xb111ddd3539b])]
+private def c376 := ck 11 0x32e00438000607 (s 0x41 [(2,s 0x1a4 [(0,g 0x658 [0x401243358764698a,0x701243358964578a,0x901243358764598a]),(2,g 0x564 [0x70342a357864698a,0x80342a358764698a,0x90342a359864678a]),(8,g 0x826 [0x40354a1267834896,0x70354a1269824367,0x90354a1267824369])]),(5,g 0x658 [0x21430678a35896,0x7021430578a35896,0x9021430598a35876]),(10,g 0x658 [0x402143358764698a,0x702143358964578a,0x902143358764598a])]) [(c39,[0xf10000000069,0xd21000000087]),(c260,[0x3d,0x4c,0xf103e,0xf104d]),(c55,[0xf15b,0xff25c]),(c40,[0xf100000006a,0x88,0xf10000f106b,0xf1089]),(c188,[0xf100000079,0xf1000f107a]),(c50,[0xd12ddd3336d,0xe02ddd3338b,0xd12ddd2436e,0xe02ddd2438c]),(c67,[0xb121ddd4337c,0xa121ddd4437d]),(c76,[0xe02ddd3339a,0xe02ddd2439b])]
+private def c377 := ck 11 0x33a00438000487 (s 0x41 [(2,s 0x174 [(2,g 0x394 [0x8a692498735476,0x5036a82496745987,0x8036a82496735478]),(6,g 0x659 [0x1036a81243545987,0x4035981243646a87,0xa035981243645a87]),(8,g 0x645 [0x203698126a834765,0x9036a81249834765,0xa03698124a834765])]),(5,s 0x678 [(3,g 0x856 [0x30214305698376a8,0x902143056a835967,0xa021430569835a67]),(9,f 0x2143053686798a),(10,f 0x21430536867a89)]),(8,s 0x678 [(3,g 0x856 [0x30214337698456a8,0x90214335967456a8,0xa0214335a6745698]),(9,f 0x2143354866798a),(10,f 0x21433548667a89)])]) [(c261,[0x3d,0x4c,0xf103e,0xf104d]),(c95,[0xf15b,0xff25c,0xf1ddd3247c,0xf1ddd2257d]),(c45,[0x81e3000f706a,0x82f1000f7088,0x91f1000f7097,0x71e30000706b,0x72f100007089,0x81f100007098,0xb103ddd2536d,0xb211ddd2538b,0xc111ddd2539a,0xa103ddd3536e,0xa211ddd3538c,0xb111ddd3539b])]
+private def c393 := ck 12 0x211680041c0000c07 (s 0x483 [(5,s 0x178 [(0,f 0x2183076ab35896),(2,g 0x85 [0x201835036ab27698,0x90183502763096ab,0xb0183502763698ba]),(6,f 0x16ab0218335896)]),(7,s 0x918 [(0,f 0x2183096ab35476),(2,g 0x689 [0x1016ab0298335476,0x701892036ab35478,0xa01892038ab35476]),(6,f 0x16ab0218335476)]),(9,s 0x718 [(0,f 0x2183076ab35496),(2,g 0x687 [0x1016ab0278335496,0x901872036ab35498,0xa01872038ab35496]),(6,f 0x16ab0218335496)])]) [(c164,[0xf1000000069,0x87]),(c208,[0xf100000078]),(c289,[0x3d,0x4c,0xf103e,0xf104d]),(c369,[0xf10000000f15b,0xf1000000ff25c]),(c302,[0xf100000006a,0x88,0xf10000f106b,0xf1089]),(c374,[0xf100000079,0xf1000f107a]),(c207,[0x97,0xf1098]),(c212,[0xf10f1ddd3337b]),(c269,[0xf1f10ddd3336d,0xf1000ddd3338b,0xf1f10ddd2436e,0xf1000ddd2438c]),(c331,[0xf10f1ddd3337c,0xf10f1ddd2437d]),(c182,[0xa2111ddd2539a,0x92111ddd3539b]),(c201,[0xddd324a9,0xddd225aa]),(c339,[0xac,0xe020000000ae]),(c376,[0x9e]),(c377,[0xad])]
+private def c340 := ck 11 0x1fa00418000523 (s 0x130 [(2,s 0x473 [(5,f 0x2376035796987a),(6,f 0x2379035466987a),(8,g 0xa57 [0x30237603a6945798,0x402376035794896a,0x6023560376945798]),(9,f 0x2376035496987a),(10,g 0x857 [0x302379038964576a,0x402376035794896a,0x902359037964576a])]),(4,s 0x741 [(5,f 0x2176035796987a),(6,f 0x2179035466987a),(8,g 0xa54 [0x30217603a694897a,0x602176035694897a,0x702176035794896a]),(9,f 0x2176035496987a),(10,g 0x854 [0x302176038794896a,0x702176035794896a,0x902179035964876a])]),(5,s 0x751 [(4,f 0x2176034796987a),(6,f 0x2179034566987a),(8,g 0xa45 [0x30217603a695897a,0x602176034695897a,0x702176034795896a]),(9,f 0x2176034596987a),(10,g 0x845 [0x302176038795896a,0x702176034795896a,0x902179034965876a])])]) [(c211,[0x2d,0x3c,0x4b]),(c158,[0x2e,0x3d,0x4c,0xf102f,0xf103e,0xf104d]),(c172,[0xe1100000f16a,0xe110000ff26b]),(c146,[0x9aa00058679,0xfa9b00075797,0x8ba0005867a,0xf99c00075798]),(c39,[0xe1f2ddd3335d,0xddd3338a,0xe1f2ddd3245e,0xddd3248b,0xe1f2ddd2255f,0xddd2258c]),(c174,[0xe110ddd3336c,0xe110ddd3246d,0xe110ddd2256e]),(c165,[0xd030000007b,0xf10000000099,0xd030f10007c,0xf1000f10009a,0xd03ff20007d,0xf100ff20009b])]
+private def c403 := ck 12 0x1d680040c0000c23 (s 0x3b0 [(4,s 0x140 [(2,f 0x245304b766987a),(5,f 0x215304b766987a),(11,g 0x5b7 [0x102153045766987a,0x3021b3045766987a,0x4021b4035766987a])]),(5,s 0x150 [(2,f 0x254305b766987a),(4,f 0x214305b766987a),(11,g 0x4b7 [0x102143054766987a,0x3021b3054766987a,0x5021b5034766987a])]),(7,s 0x140 [(2,f 0x2453043766987a),(3,g 0x26 [0x101354026736987a,0x302354126736987a,0x402453126736987a]),(5,f 0x2153043766987a)])]) [(c305,[0x2d,0x3c,0x4b]),(c380,[0x78]),(c225,[0x2e,0x3d,0x4c,0xf102f,0xf103e,0xf104d]),(c139,[0xdf2aa0008516a,0xdf29a0008526b]),(c364,[0x79,0xf107a]),(c386,[0xf1000000088,0xf10000f1089]),(c59,[0x72021000e5197,0x62021000e5298]),(c336,[0xf1000ddd3335d,0xf1000ddd3245e,0xf1000ddd2255f]),(c300,[0x6c,0xf10006d,0xff20006e]),(c338,[0x7b,0xf10007c,0xff20007d]),(c372,[0xf100000008a,0xf100f10008b,0xf10ff20008c]),(c46,[0xd0f40ddd33399,0xd0f40ddd3249a,0xd0f40ddd2259b]),(c339,[0xf1f1000000a8,0xf1f10f1000a9,0xf1f1ff2000aa]),(c340,[0xae])]
+private def c404 := ck 12 0x219680040c0000863 (s 0x130 [(2,s 0x483 [(5,g 0x63 [0x206ab72387635896,0x90238906ab735876,0xa02387067ba35896]),(7,s 0x698 [(0,g 0x2b7 [0x3547096ab23867,0x30276903547386ab,0xa02769035472386a]),(7,f 0x238603547697ba),(10,f 0x23860354767ba9)]),(9,g 0xb57 [0x30238703ba645769,0x40235703876496ab,0xa023570387645a69])]),(4,s 0x841 [(5,g 0x609 [0x20358906ab712678,0x30218906ab735876,0xa0218703589067ba]),(7,g 0x1b2 [0x702ba60354717698,0x802b7603547698ba,0xa02b76035471896a]),(9,g 0x5b3 [0x40218703b76496ab,0x70218703ba645769,0xa0218703b7645a69])]),(5,s 0x851 [(4,g 0x609 [0x20348906ab712678,0x30218906ab734876,0xa0218703489067ba]),(7,g 0x1b2 [0x702ba60345717698,0x802b7603457698ba,0xa02b76034571896a]),(9,g 0x4b3 [0x50218703b76596ab,0x70218703ba645967,0xa0218703b764596a])])]) [(c306,[0x2d,0x3c,0x4b]),(c226,[0x2e,0x3d,0x4c,0xf102f,0xf103e,0xf104d]),(c59,[0x7f140000f6079,0x7e331000f5088,0x72021000f5097,0x81110000f60a6,0x6f1400000607a,0x6e33100005089,0x6202100005098,0x71110000060a7]),(c164,[0xf1000ddd3335d,0xf10ddd3336c,0xf1000ddd3245e,0xf10ddd3246d,0xf1000ddd2255f,0xf10ddd2256e]),(c46,[0xf1d210000007b,0xf100000008a,0xd0f4000000099,0xffe31000000a8,0xf1d210f10007c,0xf100f10008b,0xd0f400f10009a,0xffe310f1000a9,0xf1d21ff20007d,0xf10ff20008c,0xd0f40ff20009b,0xffe31ff2000aa]),(c340,[0xee3100000009e,0xe020000000ae])]
+private def c407 := ck 12 0x231380040c0000c23 (s 0x71 [(2,s 0x132 [(4,g 0x953 [0x4068ab1496723987,0x6068ab1456723987,0x8068ab1458723967]),(5,g 0x943 [0x5068ab1596723987,0x6068ab1546723987,0x8068ab1548723967]),(7,g 0x493 [0x5068ab2396735987,0x6068ab2398735467,0x8068ab2396735487])]),(8,s 0x936 [(4,g 0x5b3 [0x217605498368ab,0x4021760863b498ab,0xa021760863b45a89]),(5,g 0x4b3 [0x217604598368ab,0x5021760863b598ab,0xa021760863b4598a]),(8,g 0x4b3 [0x217604538368ab,0x5021760835b368ab,0xa021760863b354a8])]),(11,s 0x936 [(4,g 0x5b3 [0x4021763687b498ab,0x702176368ab45789,0xa021763687b45a89]),(5,g 0x4b3 [0x5021763687b598ab,0x702176368ab45987,0xa021763687b4598a]),(8,g 0x4b3 [0x50217635b78368ab,0x70217635478368ab,0xa02176354a83687b])])]) [(c342,[0x2d,0x3c,0x4b]),(c262,[0x2e,0x3d,0x4c,0xf102f,0xf103e,0xf104d]),(c327,[0x6a,0xf1000000088,0xf106b,0xf10000f1089]),(c139,[0xf10000000f179,0xf1000000ff27a]),(c388,[0x97,0xf1098]),(c212,[0xf1000ddd3335d,0xf1000ddd3245e,0xf1000ddd2255f]),(c271,[0x6c,0xf100000008a,0xf10006d,0xf100f10008b,0xff20006e,0xf10ff20008c]),(c189,[0xf1000ddd3337b,0xf1000ddd3247c,0xf1000ddd2257d]),(c375,[0x99,0xf10009a,0xff20009b]),(c376,[0xddd333a8,0xddd324a9,0xddd225aa]),(c340,[0xfe210000000ac,0xd0210000000ae])]
+private def c408 := ck 12 0x71680040c0000c23 (s 0x130 [(2,s 0x473 [(5,g 0x93 [0x206a8b2376935789,0x80237806a8b35769,0xb023763578969b8a]),(6,g 0x629 [0x30298b0354636a87,0x40245306a8b23789,0xa0298b035462378a]),(8,g 0x632 [0x5026730698b456a8,0x90267306a8b35489,0xa026730698b3548a])]),(4,s 0x741 [(5,g 0x98 [0x20357806a8b12967,0x30217806a8b35769,0xb021760357869b8a]),(6,g 0x261 [0x4024530698b16a87,0x90298b0354616a87,0xa02a8b0354616987]),(8,g 0x365 [0x7021730698b456a8,0x9021760398b456a8,0xa0217603a8b45698])]),(5,s 0x751 [(4,g 0x98 [0x20347806a8b12967,0x30217806a8b34769,0xb021760347869b8a]),(6,g 0x261 [0x5025430698b16a87,0x90298b0345616a87,0xa02a8b0345616987]),(8,g 0x364 [0x7021730698b458a6,0x9021760398b458a6,0xa0217603a8b45896])])]) [(c343,[0x2d,0x3c,0x4b]),(c263,[0x2e,0x3d,0x4c,0xf102f,0xf103e,0xf104d]),(c100,[0x6a,0xf1000000088,0xf1000000097,0xf106b,0xf10000f1089,0xf10000f1098]),(c363,[0x79,0xf107a]),(c371,[0xf1000ddd3335d,0xf1000ddd3245e,0xf1000ddd2255f]),(c81,[0x6c,0xf100000008a,0xf1000000099,0xf10006d,0xf100f10008b,0xf100f10009a,0xff20006e,0xf10ff20008c,0xf10ff20009b]),(c337,[0x7b,0xf10007c,0xff20007d]),(c377,[0xe02000000a8,0xe020f1000a9,0xe02ff2000aa])]
+private def c409 := ck 12 0x251680040c00008a3 (s 0x130 [(2,g 0x473 [0x50237603578698ba,0x60237803546698ba,0x80237603548698ba]),(4,g 0x741 [0x50217603578698ba,0x60217803546698ba,0x80217603548698ba]),(5,g 0x751 [0x40217603478698ba,0x60217803456698ba,0x80217603458698ba])]) [(c344,[0x2d,0x3c,0x4b]),(c264,[0x2e,0x3d,0x4c,0xf102f,0xf103e,0xf104d]),(c328,[0x6a,0xf1000000088,0xf106b,0xf10000f1089]),(c100,[0xf100000f197,0xff20000f1a6,0xf10000ff298,0xff2000ff2a7]),(c208,[0xf1000ddd3335d,0xf1ddd3337b,0xf1000ddd3245e,0xf1ddd3247c,0xf1000ddd2255f,0xf1ddd2257d]),(c272,[0x6c,0xf100000008a,0xf10006d,0xf100f10008b,0xff20006e,0xf10ff20008c]),(c81,[0xf10ddd33399,0xff2ddd333a8,0xf10ddd3249a,0xff2ddd324a9,0xf10ddd2259b,0xff2ddd225aa])]
+private def c410 := ck 13 0x28109a00040600001823 (s 0x130 [(2,s 0x8c0 [(7,g 0x493 [0x5023960359867cba,0x6023980354667cba,0x8023960354867cba]),(9,g 0x473 [0x5023760357869cba,0x6023780354669cba,0x8023760354869cba]),(11,g 0x473 [0x50237603578698ba,0x60237803546698ba,0x80237603548698ba])]),(4,s 0x4b1 [(5,g 0x182 [0x702896035bc176ab,0x902876035bc196ab,0xb02876035bc698ba]),(10,g 0x584 [0x3021bc038764896a,0x7021bc035764896a,0x9021bc035964876a]),(12,g 0x18b [0x2028760354c698ba,0x7021760354c698ba,0x9021960354c678ba])]),(5,s 0x5b1 [(4,g 0x182 [0x702896034bc176ab,0x902876034bc196ab,0xb02876034bc698ba]),(10,g 0x485 [0x3021bc038765896a,0x7021bc034765896a,0x9021bc034965876a]),(12,g 0x18b [0x2028760345c698ba,0x7021760345c698ba,0x9021960345c678ba])])]) [(c378,[0x2d,0x3c,0x4b]),(c405,[0x78]),(c290,[0x2e,0x3d,0x4c,0xf102f,0xf103e,0xf104d]),(c362,[0x6a,0xf1000000088,0xf106b,0xf10000f1089]),(c399,[0x79,0xf107a]),(c400,[0x97,0xf1098]),(c401,[0xa6,0xf10a7]),(c389,[0xe02000ddd3335d,0xe02000ddd3245e,0xe02000ddd2255f]),(c303,[0x6c,0xf100000008a,0xf10006d,0xf100f10008b,0xff20006e,0xf10ff20008c]),(c390,[0x7b,0xf10007c,0xff20007d]),(c391,[0x99,0xf10009a,0xff20009b]),(c392,[0xa8,0xf1000a9,0xff2000aa]),(c393,[0xddd333b7,0xddd324b8,0xddd225b9]),(c403,[0xac,0xe020000000ae]),(c404,[0xbb,0xe020000000bd]),(c407,[0x9e]),(c408,[0xad]),(c409,[0xbc])]
 end BHP.FiveGame.Packed
 open BHP.FiveGame.Packed
 
 open SimpleGraph AlspachConjecture
 open scoped Classical
 
-theorem OMA.solution : OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H4_R1_H4_R1_H1_R1.H4 := c3_269.property
+theorem OMA.solution : OMA.R_AlspachConjecture_alspach_conjecture_R1_H3_R1_H4_R1_H4_R1_H1_R1.H4 := c410.property

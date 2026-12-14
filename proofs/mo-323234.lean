@@ -11,24 +11,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_323234.main := by
   intro n A B hA hB
   let C := B ^ 2
   have hAstar : Aᴴ = A := hA.isHermitian
-  have hCstar : Cᴴ = C := by
-    simp [C, pow_two, hB.isHermitian.eq]
   have hleft : ((B * A * B) ^ 2).trace = ((A * C) * (A * C)).trace := by
-    simpa only [C, pow_two, Matrix.mul_assoc] using
+    simpa [C, pow_two, Matrix.mul_assoc] using
       trace_mul_comm B (A * B * (B * A * B))
   have hright : (B ^ 2 * A ^ 2 * B ^ 2).trace = ((C * A) * (A * C)).trace := by
     simp only [C, pow_two, Matrix.mul_assoc]
   have hcycle : ((C * A) * (C * A)).trace = ((A * C) * (A * C)).trace := by
-    simpa only [Matrix.mul_assoc] using trace_mul_comm C (A * C * A)
+    simpa [Matrix.mul_assoc] using trace_mul_comm C (A * C * A)
   rw [hleft, hright]
   constructor
   · intro h
     let D := A * C - C * A
     have hD : Dᴴ = C * A - A * C := by
-      simp [D, hAstar, hCstar]
+      simp [D, hAstar, hB.isHermitian.eq, C, pow_two]
     have hnorm : (Dᴴ * D).trace = 0 := by
-      rw [hD]
-      change ((C * A - A * C) * (A * C - C * A)).trace = 0
+      rw [hD, show D = A * C - C * A from rfl]
       rw [sub_mul, mul_sub, mul_sub, trace_sub, trace_sub, trace_sub,
         hcycle, trace_mul_comm (A * C) (C * A), h]
       ring
@@ -38,5 +35,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_323234.main := by
     rw [CFC.sqrt_sq B hB.nonneg] at hsqrt
     exact hsqrt.symm.eq
   · intro h
-    have hcomm : Commute A B := h
-    rw [(hcomm.pow_right 2).eq]
+    rw [((show Commute A B from h).pow_right 2).eq]
+

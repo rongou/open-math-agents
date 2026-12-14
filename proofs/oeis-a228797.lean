@@ -10,7 +10,6 @@ lemma total_ext3 (v : Columns) :
   simp only [extend, Columns.total]; ring
 
 lemma a_rec (n : ℕ) : a (n + 4) = a (n + 3) + 3 * a (n + 2) + a (n + 1) := by
-  show (state (n + 3)).total = (state (n + 2)).total + 3 * (state (n + 1)).total + (state n).total
   exact total_ext3 (state n)
 
 lemma part1 : ∀ n : ℕ, productCoeff n = (if n = 1 then 2 else 0)
@@ -20,9 +19,8 @@ lemma part1 : ∀ n : ℕ, productCoeff n = (if n = 1 then 2 else 0)
   | 3 => by decide
   | (m + 4) => by
     have h := a_rec m
-    have e : productCoeff (m + 4) = a (m + 4) - a (m + 3) - 3 * a (m + 2) - a (m + 1) := rfl
-    have hne : ¬ (m + 4 = 1) := by omega
-    rw [e, h, if_neg hne]; ring
+    show a (m + 4) - a (m + 3) - 3 * a (m + 2) - a (m + 1) = 0
+    rw [h]; ring
 
 lemma cf_rec (n : ℕ) :
     closedForm (n + 4) = closedForm (n + 3) + 3 * closedForm (n + 2) + closedForm (n + 1) := by

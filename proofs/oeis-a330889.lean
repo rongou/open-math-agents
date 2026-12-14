@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a330889
 import Mathlib
 
-namespace A330889Proof
 
 open OMA.S_oeis_a330889
 
@@ -107,10 +106,7 @@ theorem term (n k : ℕ) (hk : 1 ≤ k) :
     · rw [if_neg h2, if_neg (fun h => h2 h.2)]; simp
   · rw [if_neg h1, if_neg (fun h => h1 h.1)]; simp
 
-theorem main_proof : ∀ n N : ℕ, n ≤ N →
-    (a n : ℚ) = PowerSeries.coeff n (∑ k ∈ Finset.Icc 1 N,
-      (k : PowerSeries ℚ) * PowerSeries.X ^ (k * (3 * k - 1) / 2)
-        * (1 - PowerSeries.X ^ k)⁻¹) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a330889.main := by
   intro n N hnN
   rw [map_sum, Finset.sum_congr rfl (fun k hk => term n k (Finset.mem_Icc.mp hk).1),
     ← Nat.cast_sum]
@@ -130,6 +126,3 @@ theorem main_proof : ∀ n N : ℕ, n ≤ N →
     have : k ≤ k * (3 * k - 1) / 2 := by nlinarith
     omega
 
-end A330889Proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a330889.main := A330889Proof.main_proof

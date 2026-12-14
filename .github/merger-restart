@@ -21,3 +21,5 @@ watchdog restart 2026-12-05T08:09:31Z: merger-state 25 min old, no merge commit 
 watchdog 2026-12-05T12:36:16Z
 watchdog 2026-12-06T09:08:55Z disk-starved run
 watchdog restart 2026-12-08T12:31:08Z
+takeover 2026-12-12T01:35:38Z: early handover, review disk filling (Julian)
+watchdog 2026-12-13T14:14Z: no merges since 13:47Z, merger-state 19+ min old

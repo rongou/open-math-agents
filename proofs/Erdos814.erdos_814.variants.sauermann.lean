@@ -154,23 +154,12 @@ lemma edgeOn_mono (G : SimpleGraph V) [DecidableRel G.Adj]
     {A B : Finset V} (hAB : A ⊆ B) : edgeOn G A ⊆ edgeOn G B := by
   intro e he
   exact mem_edgeOn.mpr ⟨(mem_edgeOn.mp he).1, (mem_edgeOn.mp he).2.trans hAB⟩
-
-lemma edgeCount_mono (G : SimpleGraph V) [DecidableRel G.Adj]
-    {A B : Finset V} (hAB : A ⊆ B) : edgeCount G A ≤ edgeCount G B := by
-  exact card_le_card (edgeOn_mono G hAB)
-
 lemma degreeOn_mono (G : SimpleGraph V) [DecidableRel G.Adj]
     {A B : Finset V} (hAB : A ⊆ B) (v : V) : degreeOn G A v ≤ degreeOn G B v := by
   unfold degreeOn
   apply card_le_card
   intro x hx
   exact mem_inter.mpr ⟨(mem_inter.mp hx).1, hAB (mem_inter.mp hx).2⟩
-
-lemma degreeOn_le_card (G : SimpleGraph V) [DecidableRel G.Adj]
-    (A : Finset V) (v : V) : degreeOn G A v ≤ A.card := by
-  unfold degreeOn
-  exact card_le_card inter_subset_right
-
 lemma degreeOn_lt_card (G : SimpleGraph V) [DecidableRel G.Adj]
     {A : Finset V} {v : V} (hv : v ∈ A) : degreeOn G A v < A.card := by
   unfold degreeOn
@@ -196,13 +185,6 @@ lemma incidentEdges_subset_edgeOn (G : SimpleGraph V) [DecidableRel G.Adj]
 lemma edgeOn_sdiff_subset (G : SimpleGraph V) [DecidableRel G.Adj]
     (A X : Finset V) : edgeOn G (A \ X) ⊆ edgeOn G A :=
   edgeOn_mono G sdiff_subset
-
-lemma edgeOn_sdiff_union_incidentEdges (G : SimpleGraph V) [DecidableRel G.Adj]
-    (A X : Finset V) :
-    edgeOn G (A \ X) ∪ incidentEdges G A X = edgeOn G A := by
-  rw [incidentEdges, union_comm]
-  simpa [union_comm] using union_sdiff_of_subset (edgeOn_sdiff_subset G A X)
-
 lemma edgeCount_sdiff_add_incidentCount (G : SimpleGraph V) [DecidableRel G.Adj]
     (A X : Finset V) :
     edgeCount G (A \ X) + incidentCount G A X = edgeCount G A := by
@@ -228,12 +210,6 @@ lemma incidentEdges_mono (G : SimpleGraph V) [DecidableRel G.Adj]
     rw [incidentEdges_union]
     exact mem_union_left _ he
   simpa [union_eq_right.mpr hXY] using he'
-
-lemma incidentCount_mono (G : SimpleGraph V) [DecidableRel G.Adj]
-    (A : Finset V) {X Y : Finset V} (hXY : X ⊆ Y) :
-    incidentCount G A X ≤ incidentCount G A Y := by
-  exact card_le_card (incidentEdges_mono G A hXY)
-
 lemma incidentCount_union_le (G : SimpleGraph V) [DecidableRel G.Adj]
     (A X Y : Finset V) :
     incidentCount G A (X ∪ Y) ≤ incidentCount G A X + incidentCount G A Y := by
@@ -447,48 +423,6 @@ theorem edgeCount_le_coreFreeEdgeBound_of_no_core (k : ℕ) {A : Finset V}
         rw [← hsubstep]
         simp only [Nat.mul_add, Nat.mul_one]
         omega
-
-lemma coreFreeEdgeBound_cast_eq (k n : ℕ) (hk : 2 ≤ k) (hn : k - 1 ≤ n) :
-    (coreFreeEdgeBound k n : ℤ) =
-      (((k - 1) * n : ℕ) : ℤ) - (k.choose 2 : ℤ) := by
-  have hkpred : k - 1 = (k - 2) + 1 := by omega
-  have hksucc : k = (k - 1) + 1 := by omega
-  have hnsub : n = (k - 1) + (n - (k - 1)) := by omega
-  have hchoose : k.choose 2 = (k - 1) + (k - 1).choose 2 := by
-    conv_lhs => rw [hksucc]
-    rw [Nat.choose_succ_succ']
-    simp
-  simp only [coreFreeEdgeBound, Nat.cast_add, Nat.cast_mul]
-  rw [Nat.cast_sub hn, hchoose]
-  push_cast
-  have hnsubZ : (n : ℤ) = (k - 1 : ℕ) + (n - (k - 1) : ℕ) := by
-    exact_mod_cast hnsub
-  rw [hnsubZ]
-  have hchooseSquare : ∀ p : ℕ,
-      (2 : ℤ) * (p.choose 2 : ℤ) + (p : ℤ) = (p : ℤ) ^ 2 := by
-    intro p
-    induction p with
-    | zero => norm_num
-    | succ p ih =>
-        rw [show 2 = 1 + 1 by norm_num, Nat.choose_succ_succ']
-        simp only [Nat.choose_one_right, Nat.cast_add, Nat.cast_succ]
-        push_cast
-        calc
-          (2 : ℤ) * ((p : ℤ) + (p.choose 2 : ℤ)) + ((p : ℤ) + 1) =
-              ((2 : ℤ) * (p.choose 2 : ℤ) + (p : ℤ)) + 2 * p + 1 := by ring
-          _ = (p : ℤ) ^ 2 + 2 * p + 1 := by rw [ih]
-          _ = ((p : ℤ) + 1) ^ 2 := by ring
-  have hsq := hchooseSquare (k - 1)
-  linear_combination hsq
-
-theorem edgeCount_cast_le_of_no_core (k : ℕ) {A : Finset V}
-    (hk : 2 ≤ k) (hcard : k - 1 ≤ A.card)
-    (hno : ∀ U ⊆ A, ¬ HasMinDegreeOn G U k) :
-    (edgeCount G A : ℤ) ≤
-      (((k - 1) * A.card : ℕ) : ℤ) - (k.choose 2 : ℤ) := by
-  rw [← coreFreeEdgeBound_cast_eq k A.card hk hcard]
-  exact_mod_cast edgeCount_le_coreFreeEdgeBound_of_no_core G k hcard hno
-
 theorem exists_core_of_efrsThreshold_le (k : ℕ) {A : Finset V}
     (hk : 2 ≤ k) (hcard : k - 1 ≤ A.card)
     (hedge :
@@ -1793,10 +1727,6 @@ def CompleteThrough (C : List (Finset V)) (J : ℕ) : Prop :=
 
 def MaximalComplete (C : List (Finset V)) (J : ℕ) : Prop :=
   CompleteThrough C J ∧ C.length < levelStart (J + 1)
-
-lemma levelStart_zero : levelStart 0 = 0 := by
-  simp [levelStart]
-
 lemma levelStart_succ (j : ℕ) : levelStart (j + 1) = levelStart j + 2 ^ j := by
   simp only [levelStart, pow_succ]
   omega
@@ -1847,11 +1777,6 @@ lemma levelMembers_nonempty {C : List (Finset V)} {j : ℕ}
   have hpow : 0 < 2 ^ j := pow_pos (by omega) _
   simp only [List.length_nil] at hlen
   omega
-
-lemma cardAt_eq_card_getElem (C : List (Finset V)) (i : ℕ) (hi : i < C.length) :
-    cardAt C i = C[i].card := by
-  simp [cardAt, List.getD, hi]
-
 lemma totalMass_eq_sum_card (C : List (Finset V)) :
     totalMass C = (C.map Finset.card).sum := by
   rw [totalMass, Finset.sum_range, ← Fin.sum_univ_fun_getElem]
@@ -1974,212 +1899,15 @@ lemma two_mul_retainedMass_ge_totalMass (C : List (Finset V)) (J : ℕ)
     totalMass C ≤ 2 * retainedMass C J := by
   rw [totalMass_eq_retained_add_tail hmax.1, two_mul]
   exact Nat.add_le_add_left (tailMass_le_retainedMass C J hord hmax) _
-
-lemma retainedMass_ge_half_total (C : List (Finset V)) (J : ℕ)
-    (hord : Nonincreasing C) (hmax : MaximalComplete C J) :
-    totalMass C / 2 ≤ retainedMass C J := by
-  exact Nat.div_le_of_le_mul (two_mul_retainedMass_ge_totalMass C J hord hmax)
-
 structure IsMinimalCutoff (C : List (Finset V)) (q J : ℕ) : Prop where
   pos : 0 < J
   reaches : q ≤ retainedMass C J
   previous_lt : retainedMass C (J - 1) < q
-
-lemma exists_minimalCutoff (C : List (Finset V)) {q Jmax : ℕ}
-    (hq : 0 < q) (hr : q ≤ retainedMass C Jmax) :
-    ∃ J ≤ Jmax, IsMinimalCutoff C q J := by
-  let P : ℕ → Prop := fun J ↦ q ≤ retainedMass C J
-  have hex : ∃ J, P J := ⟨Jmax, hr⟩
-  let J := Nat.find hex
-  have hJP : P J := Nat.find_spec hex
-  change q ≤ retainedMass C J at hJP
-  have hJpos : 0 < J := by
-    by_contra h
-    have hJ0 : J = 0 := Nat.eq_zero_of_not_pos h
-    have hzero : retainedMass C J = 0 := by
-      simp [retainedMass, hJ0, levelStart]
-    have hqzero : q ≤ 0 := hJP.trans_eq hzero
-    omega
-  have hJle : J ≤ Jmax := Nat.find_min' hex hr
-  refine ⟨J, hJle, hJpos, hJP, ?_⟩
-  by_contra hnot
-  have hpred : P (J - 1) := Nat.le_of_not_gt hnot
-  have := Nat.find_min' hex hpred
-  omega
-
-lemma cutoff_level_lt_two_mul (C : List (Finset V)) {q J : ℕ}
-    (hord : Nonincreasing C) (hcomplete : CompleteThrough C J)
-    (hcut : IsMinimalCutoff C q J) (hJ : 1 < J) :
-    levelMass C (J - 1) < 2 * q := by
-  have hidx : J - 2 + 1 = J - 1 := by omega
-  have hcompleteIdx : J - 2 + 2 = J := by omega
-  have hsucc : levelMass C (J - 1) ≤ 2 * levelMass C (J - 2) := by
-    have hc : CompleteThrough C (J - 2 + 2) := by
-      simpa [hcompleteIdx] using hcomplete
-    have hs := levelMass_succ_le_two_mul C (J - 2) hord hc
-    simpa [hidx] using hs
-  have hlevel_prev : levelMass C (J - 2) ≤ retainedMass C (J - 1) := by
-    have hs := retainedMass_succ C (J - 2)
-    rw [hidx] at hs
-    omega
-  have hprev := hcut.previous_lt
-  omega
-
-lemma cutoff_retained_lt_three_mul (C : List (Finset V)) {q J : ℕ}
-    (hord : Nonincreasing C) (hcomplete : CompleteThrough C J)
-    (hcut : IsMinimalCutoff C q J) (hJ : 1 < J) :
-    retainedMass C J < 3 * q := by
-  rw [show J = (J - 1) + 1 by omega, retainedMass_succ]
-  have hlevel := cutoff_level_lt_two_mul C hord hcomplete hcut hJ
-  have hprev := hcut.previous_lt
-  omega
-
-lemma cutoff_tail_gt (C : List (Finset V)) {q J Jmax lower : ℕ}
-    (hJJ : J ≤ Jmax)
-    (hlower : lower + 3 * q ≤ retainedMass C Jmax)
-    (hprefix : retainedMass C J < 3 * q) :
-    lower < betweenMass C J Jmax := by
-  have hadd := retained_add_between (C := C) hJJ
-  omega
-
-private lemma levelIndices_disjoint_of_lt {j l : ℕ} (hjl : j < l) :
-    Disjoint (levelIndices j) (levelIndices l) := by
-  rw [Finset.disjoint_left]
-  intro i hij hil
-  rw [mem_levelIndices] at hij hil
-  have hboundary : levelStart (j + 1) ≤ levelStart l :=
-    levelStart_mono (Nat.succ_le_of_lt hjl)
-  omega
-
-lemma levelIndices_disjoint {j l : ℕ} (hjl : j ≠ l) :
-    Disjoint (levelIndices j) (levelIndices l) := by
-  rcases lt_or_gt_of_ne hjl with hlt | hgt
-  · exact levelIndices_disjoint_of_lt hlt
-  · exact (levelIndices_disjoint_of_lt hgt).symm
-
-lemma biUnion_levelIndices_Ico {J₀ J : ℕ} (hJJ : J₀ ≤ J) :
-    (Finset.Ico J₀ J).biUnion levelIndices =
-      Finset.Ico (levelStart J₀) (levelStart J) := by
-  induction J, hJJ using Nat.le_induction with
-  | base => simp
-  | @succ J hJJ ih =>
-      rw [Nat.Ico_succ_right_eq_insert_Ico hJJ, Finset.biUnion_insert, ih,
-        levelIndices, Finset.union_comm]
-      exact Finset.Ico_union_Ico_eq_Ico (levelStart_mono hJJ) (levelStart_le_succ J)
-
 lemma betweenMass_succ (C : List (Finset V)) {J₀ J : ℕ} (hJJ : J₀ ≤ J) :
     betweenMass C J₀ (J + 1) = betweenMass C J₀ J + levelMass C J := by
   unfold betweenMass levelMass levelIndices
   exact (Finset.sum_Ico_consecutive (cardAt C) (levelStart_mono hJJ)
     (levelStart_le_succ J)).symm
-
-lemma twice_selected_level_le_previous
-    (C : List (Finset V)) (S : Finset ℕ) {j : ℕ}
-    (hord : Nonincreasing C) (hcomplete : CompleteThrough C (j + 1))
-    (hj : 0 < j) (hS : S ⊆ levelIndices j)
-    (hquarter : 4 * S.card ≤ 2 ^ j) :
-    2 * S.sum (cardAt C) ≤ levelMass C (j - 1) := by
-  let b := levelStart j
-  let x := cardAt C b
-  have hb_lt : b < C.length := by
-    have hb_step : b < levelStart (j + 1) := by
-      rw [levelStart_succ]
-      exact Nat.lt_add_of_pos_right (pow_pos (by omega) _)
-    exact hb_step.trans_le hcomplete
-  have hselected : S.sum (cardAt C) ≤ S.card * x := by
-    apply sum_le_card_mul
-    intro i hi
-    have hiLevel := hS hi
-    rw [mem_levelIndices] at hiLevel
-    exact hord hiLevel.1 (hiLevel.2.trans_le hcomplete)
-  have hprev : (levelIndices (j - 1)).card * x ≤ levelMass C (j - 1) := by
-    apply card_mul_le_sum
-    intro i hi
-    rw [mem_levelIndices] at hi
-    have hidx : j - 1 + 1 = j := by omega
-    have hib : i < b := by simpa [b, hidx] using hi.2
-    exact hord hib.le hb_lt
-  have hpow : 2 ^ j = 2 * 2 ^ (j - 1) := by
-    calc
-      2 ^ j = 2 ^ ((j - 1) + 1) := by congr 1; omega
-      _ = 2 ^ (j - 1) * 2 := by rw [pow_succ]
-      _ = 2 * 2 ^ (j - 1) := by ring
-  have hcard : 2 * S.card ≤ 2 ^ (j - 1) := by
-    rw [hpow] at hquarter
-    omega
-  calc
-    2 * S.sum (cardAt C) ≤ 2 * (S.card * x) := Nat.mul_le_mul_left 2 hselected
-    _ = (2 * S.card) * x := by ring
-    _ ≤ 2 ^ (j - 1) * x := Nat.mul_le_mul_right x hcard
-    _ = (levelIndices (j - 1)).card * x := by simp
-    _ ≤ levelMass C (j - 1) := hprev
-
-private lemma sum_previous_levels_add_last
-    (C : List (Finset V)) {J₀ J : ℕ} (_hJ₀ : 0 < J₀) (hJJ : J₀ ≤ J) :
-    (Finset.Ico J₀ J).sum (fun j ↦ levelMass C (j - 1)) + levelMass C (J - 1) =
-      levelMass C (J₀ - 1) + betweenMass C J₀ J := by
-  induction J, hJJ using Nat.le_induction with
-  | base => simp [betweenMass]
-  | @succ J hJJ ih =>
-      rw [Finset.sum_Ico_succ_top hJJ, betweenMass_succ C hJJ]
-      have hsub : J + 1 - 1 = J := by omega
-      rw [hsub]
-      omega
-
-lemma twice_selected_mass_le
-    (C : List (Finset V)) (S : Finset ℕ) {J₀ J : ℕ}
-    (hord : Nonincreasing C) (hcomplete : CompleteThrough C J)
-    (hJ₀ : 0 < J₀) (hJJ : J₀ ≤ J)
-    (hsel : S ⊆ Finset.Ico (levelStart J₀) (levelStart J))
-    (hquarter : ∀ j, J₀ ≤ j → j < J →
-      4 * (S ∩ levelIndices j).card ≤ 2 ^ j) :
-    2 * S.sum (cardAt C) ≤ levelMass C (J₀ - 1) + betweenMass C J₀ J := by
-  let levels := Finset.Ico J₀ J
-  let selectedAt : ℕ → Finset ℕ := fun j ↦ S ∩ levelIndices j
-  have hpair : (↑levels : Set ℕ).PairwiseDisjoint selectedAt := by
-    intro j hj l hl hjl
-    exact (levelIndices_disjoint hjl).mono Finset.inter_subset_right Finset.inter_subset_right
-  have hunion : levels.biUnion selectedAt = S := by
-    apply Finset.ext
-    intro i
-    constructor
-    · intro hi
-      rcases Finset.mem_biUnion.mp hi with ⟨j, hj, hij⟩
-      exact (Finset.mem_inter.mp hij).1
-    · intro hi
-      have hiRange := hsel hi
-      rw [← biUnion_levelIndices_Ico hJJ] at hiRange
-      rcases Finset.mem_biUnion.mp hiRange with ⟨j, hj, hij⟩
-      exact Finset.mem_biUnion.mpr ⟨j, hj, Finset.mem_inter.mpr ⟨hi, hij⟩⟩
-  have hmassDecompose :
-      S.sum (cardAt C) = levels.sum (fun j ↦ (selectedAt j).sum (cardAt C)) := by
-    have hsum := Finset.sum_biUnion (f := cardAt C) hpair
-    simpa [hunion] using hsum
-  have hperLevel : ∀ j ∈ levels,
-      2 * (selectedAt j).sum (cardAt C) ≤ levelMass C (j - 1) := by
-    intro j hj
-    rw [Finset.mem_Ico] at hj
-    have hc : CompleteThrough C (j + 1) :=
-      hcomplete.trans' (levelStart_mono (by omega))
-    exact twice_selected_level_le_previous C (selectedAt j) hord hc (by omega)
-      Finset.inter_subset_right (hquarter j hj.1 hj.2)
-  have hsumLevels :
-      levels.sum (fun j ↦ 2 * (selectedAt j).sum (cardAt C)) ≤
-        levels.sum (fun j ↦ levelMass C (j - 1)) := by
-    exact Finset.sum_le_sum hperLevel
-  have hprevious := sum_previous_levels_add_last C hJ₀ hJJ
-  have hpreviousLe :
-      levels.sum (fun j ↦ levelMass C (j - 1)) ≤
-        levelMass C (J₀ - 1) + betweenMass C J₀ J := by
-    calc
-      levels.sum (fun j ↦ levelMass C (j - 1)) ≤
-          levels.sum (fun j ↦ levelMass C (j - 1)) + levelMass C (J - 1) := by
-            omega
-      _ = levelMass C (J₀ - 1) + betweenMass C J₀ J := by
-        simpa [levels] using hprevious
-  rw [hmassDecompose, Finset.mul_sum]
-  exact hsumLevels.trans hpreviousLe
-
 lemma retainedMass_le_first (C : List (Finset V)) (J : ℕ)
     (hord : Nonincreasing C) (hcomplete : CompleteThrough C J) :
     retainedMass C J ≤ levelStart J * cardAt C 0 := by
@@ -2193,20 +1921,6 @@ lemma retainedMass_le_first (C : List (Finset V)) (J : ℕ)
       have hi_len : i < C.length := hi.trans_le hcomplete
       exact hord (Nat.zero_le i) hi_len
     simpa [retainedMass] using hs
-
-lemma exists_large_member_of_retained_mass (C : List (Finset V)) {q J : ℕ}
-    (hq : 0 < q) (hord : Nonincreasing C) (hcomplete : CompleteThrough C J)
-    (hmass : q ≤ retainedMass C J) :
-    ∃ i < levelStart J, q ≤ levelStart J * cardAt C i := by
-  have hstart : 0 < levelStart J := by
-    by_contra h
-    have : levelStart J = 0 := Nat.eq_zero_of_not_pos h
-    have hzero : retainedMass C J = 0 := by simp [retainedMass, this]
-    have hqzero : q ≤ 0 := by simpa [hzero] using hmass
-    omega
-  refine ⟨0, hstart, ?_⟩
-  exact hmass.trans (retainedMass_le_first C J hord hcomplete)
-
 lemma signed_shortage_lt_two_pow (C : List (Finset V)) {q J : ℕ} {t : ℤ}
     (_hJ : 0 < J) (hord : Nonincreasing C) (hcomplete : CompleteThrough C J)
     (hmass : q ≤ retainedMass C J)
@@ -3324,17 +3038,6 @@ structure ExtensionCertificate
 namespace ExtensionCertificate
 
 variable {U : Finset V} {k : ℕ} {C : ProtectedFamily G U k}
-
-lemma reserve_subset_old (E : ExtensionCertificate G U k C)
-    {v : V} (hv : v ∈ lowVertices G U k \ E.S) : E.reserve v ⊆ U :=
-  E.reserve_subset v hv
-
-lemma reserve_disjoint (E : ExtensionCertificate G U k C)
-    {v w : V} (hv : v ∈ lowVertices G U k \ E.S)
-    (hw : w ∈ lowVertices G U k \ E.S) (hvw : v ≠ w) :
-    Disjoint (E.reserve v) (E.reserve w) :=
-  E.reserve_pairwise v hv w hw hvw
-
 end ExtensionCertificate
 
 lemma hasMinDegreeOn_of_lowVertices_eq_empty {A : Finset V} {k : ℕ}
@@ -4526,22 +4229,6 @@ namespace ColoringSystem
 
 variable {A : Finset V} {k : ℕ} {t : ℤ}
 variable {C : List (Finset V)} {J0 J : ℕ}
-
-lemma block_index_lt_length (S : ColoringSystem G A k t C J0 J)
-    {r : ℕ} (hr : r < Dyadic.levelStart J) : r < C.length :=
-  hr.trans_le S.complete
-
-lemma block_eq_getElem (S : ColoringSystem G A k t C J0 J)
-    {r : ℕ} (hr : r < Dyadic.levelStart J) :
-    C.getD r ∅ = C[r]'(S.block_index_lt_length hr) := by
-  exact List.getD_eq_getElem _ _ (S.block_index_lt_length hr)
-
-lemma blocks_disjoint_set (S : ColoringSystem G A k t C J0 J) :
-    (↑(Finset.range (Dyadic.levelStart J)) : Set ℕ).PairwiseDisjoint
-      (fun r ↦ C.getD r ∅) := by
-  intro r hr s hs hrs
-  exact S.blocks_disjoint r (mem_range.mp hr) s (mem_range.mp hs) hrs
-
 end ColoringSystem
 
 abbrev Color (k : ℕ) := Fin (401 * k)
@@ -5839,34 +5526,6 @@ lemma adjacent_of_low_after_delete
   have heq := degreeOn_sdiff_eq_of_not_adjacent (G := G) hZB hnot
   rw [heq] at hlow
   omega
-
-lemma lowVertices_after_red_delete_subset_residual
-    {A O Z P : Finset V} {k : ℕ}
-    (phi : PartialColoring V k)
-    (hk : 2 ≤ k)
-    (hZ : Z ⊆ A \ O)
-    (hmin : HasMinDegreeOn G (A \ O) k)
-    (hneigh_uncolored : ∀ v ∈ A,
-      AdjacentSets G {v} Z → phi v = none)
-    (hprefix_anti : ∀ v ∈ P, ¬ AdjacentSets G {v} Z) :
-    lowVertices G ((A \ O) \ Z) k ⊆
-      A \ (coloredVertices A phi ∪ P) := by
-  intro v hv
-  have hvdata := mem_lowVertices.mp hv
-  have hvB : v ∈ A \ O := (mem_sdiff.mp hvdata.1).1
-  have hadj : AdjacentSets G {v} Z :=
-    adjacent_of_low_after_delete (G := G) hk hZ hvdata.1
-      (hmin.2 v hvB) hvdata.2
-  have hvnone : phi v = none := hneigh_uncolored v (mem_sdiff.mp hvB).1 hadj
-  refine mem_sdiff.mpr ⟨(mem_sdiff.mp hvB).1, ?_⟩
-  intro hvbad
-  rcases mem_union.mp hvbad with hvcolored | hvP
-  · rw [mem_coloredVertices_iff] at hvcolored
-    obtain ⟨_, i, hi⟩ := hvcolored
-    rw [hvnone] at hi
-    contradiction
-  · exact hprefix_anti v hvP hadj
-
 structure PerColorExtensionConclusion
     (C : ProtectedFamily G H k) (E : ExtensionCertificate G H k C)
     (Atilde : I → Finset V) where
@@ -5888,128 +5547,6 @@ structure PerColorExtensionConclusion
     ∃ v ∈ lowVertices G (Atilde i) k,
       x ∈ E.reserve v
   pairwise_X : ∀ i j, i ≠ j → Disjoint (X i) (X j)
-
-omit [DecidableEq I] [Fintype I] in
-
-theorem apply_extension_per_color
-    {H : Finset V} {k : ℕ}
-    (C : ProtectedFamily G H k) (E : ExtensionCertificate G H k C)
-    (hk : 2 ≤ k)
-    (Atilde : I → Finset V)
-    (hH : ∀ i, H ⊆ Atilde i)
-    (hproper : ∀ i, H ⊂ Atilde i)
-    (hinside : ∀ i, lowVertices G (Atilde i) k ⊆ H)
-    (hprotect : ∀ i s, s ∈ E.S → s ∈ Atilde i →
-      k ≤ degreeOn G (Atilde i) s)
-    (hnew : ∀ i D, D ∈ C.blocks →
-      Anticomplete G (Atilde i \ H) D)
-    (selectedBlocks : Finset (Finset V))
-    (blockColor : Finset V → Option I)
-    (hred : ∀ i v, v ∈ lowVertices G (Atilde i) k →
-      (∃ D ∈ selectedBlocks, AdjacentSets G {v} D) ∧
-      (∀ D ∈ selectedBlocks, AdjacentSets G {v} D →
-        blockColor D = some i)) :
-    Nonempty (PerColorExtensionConclusion C E Atilde) := by
-  classical
-  have hlow : ∀ i,
-      lowVertices G (Atilde i) k ⊆ lowVertices G H k \ E.S := by
-    intro i v hv
-    have hvdata := mem_lowVertices.mp hv
-    have hvH : v ∈ H := hinside i hv
-    have hvlowH : degreeOn G H v ≤ k - 1 :=
-      (degreeOn_mono G (hH i) v).trans hvdata.2
-    refine mem_sdiff.mpr ⟨mem_lowVertices.mpr ⟨hvH, hvlowH⟩, ?_⟩
-    intro hvS
-    have hhigh := hprotect i v hvS hvdata.1
-    omega
-  have hext : ∀ i, ∃ U' : Finset V, ExtensionConclusion C E.reserve (Atilde i) U' := by
-    intro i
-    exact E.extension (Atilde i) (hproper i) (hlow i) (hnew i)
-  let U' : I → Finset V := fun i ↦ Classical.choose (hext i)
-  have hR : ∀ i, ExtensionConclusion C E.reserve (Atilde i) (U' i) :=
-    fun i ↦ Classical.choose_spec (hext i)
-  let X : I → Finset V := fun i ↦ Atilde i \ U' i
-  have hret : ∀ i, U' i = Atilde i \ X i := by
-    intro i
-    ext x
-    constructor
-    · intro hx
-      exact mem_sdiff.mpr ⟨(hR i).subset_extension hx, by
-        intro hxX
-        exact (mem_sdiff.mp hxX).2 hx⟩
-    · intro hx
-      rw [mem_sdiff] at hx
-      by_contra hxU
-      exact hx.2 (mem_sdiff.mpr ⟨hx.1, hxU⟩)
-  have hXH : ∀ i, X i ⊆ H := fun i ↦ (hR i).deleted_subset_old
-  have hXres : ∀ i, X i ⊆ reserveUnion E.reserve G (Atilde i) k :=
-    fun i ↦ (hR i).deleted_subset_reserves
-  have hindex_unique : ∀ i j v,
-      v ∈ lowVertices G (Atilde i) k →
-      v ∈ lowVertices G (Atilde j) k → i = j := by
-    intro i j v hvi hvj
-    obtain ⟨D, hDB, hvD⟩ := (hred i v hvi).1
-    have hi := (hred i v hvi).2 D hDB hvD
-    have hj := (hred j v hvj).2 D hDB hvD
-    exact Option.some.inj (hi.symm.trans hj)
-  have hpair : ∀ i j, i ≠ j → Disjoint (X i) (X j) := by
-    intro i j hij
-    rw [Finset.disjoint_left]
-    intro x hxi hxj
-    have hri := hXres i hxi
-    have hrj := hXres j hxj
-    rw [reserveUnion, mem_biUnion] at hri hrj
-    obtain ⟨v, hvi, hxv⟩ := hri
-    obtain ⟨w, hwj, hxw⟩ := hrj
-    have hviOld := hlow i hvi
-    have hwjOld := hlow j hwj
-    have hvw : v = w := by
-      by_contra hvw
-      have hd := E.reserve_pairwise v hviOld w hwjOld hvw
-      exact (Finset.disjoint_left.mp hd) hxv hxw
-    subst w
-    exact hij (hindex_unique i j v hvi hwj)
-  refine ⟨{
-    retained := U'
-    X := X
-    deleted_eq := fun _ ↦ rfl
-    retained_eq := hret
-    X_subset_H := hXH
-    X_subset_reserves := hXres
-    incidence := ?_
-    minDegree := fun i ↦ (hR i).minDegree
-    whole_blocks_deleted := ?_
-    retained_blocks_anticomplete := ?_
-    disjoint_from_old := ?_
-    low_index_description := ?_
-    pairwise_X := hpair }⟩
-  · intro i
-    exact incidentCount_deleted_le_of_shortage_le
-      (hR i).subset_extension (hR i).shortage_le
-  · intro i D hDC
-    rcases (hR i).blocks_whole D hDC with hDU | hdisj
-    · right
-      rw [Finset.disjoint_left]
-      intro x hxD hxX
-      exact (mem_sdiff.mp hxX).2 (hDU hxD)
-    · left
-      intro x hxD
-      refine mem_sdiff.mpr ⟨hH i (C.subset_ambient D hDC hxD), ?_⟩
-      exact fun hxU ↦ Finset.disjoint_left.mp hdisj hxD hxU
-  · intro i D hDC hDX
-    apply (hR i).retained_blocks_anticomplete D hDC
-    intro x hxD
-    by_contra hxU
-    have hxX : x ∈ X i :=
-      mem_sdiff.mpr ⟨hH i (C.subset_ambient D hDC hxD), hxU⟩
-    exact Finset.disjoint_left.mp hDX hxD hxX
-  · intro D hDH i
-    exact hDH.mono_right (hXH i)
-  · intro i x hx
-    have hr := hXres i hx
-    rw [reserveUnion, mem_biUnion] at hr
-    exact hr
-
 omit [DecidableEq I] [Fintype I] in
 
 lemma PerColorExtensionConclusion.whole_blocks_deleted_of_restriction
@@ -6046,20 +5583,6 @@ omit [DecidableEq V] [Fintype V] in
     (currentUncoloredIndices C phi ell).card =
       uncoloredBlockCount C phi ell := by
   rfl
-
-def blockIndicesAdjacentTo
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (C : List (Finset V)) (U : Finset ℕ) (s : V) : Finset ℕ :=
-  U.filter fun r ↦ ∃ v ∈ C.getD r ∅, G.Adj s v
-
-def scopeNeed (G : SimpleGraph V) [DecidableRel G.Adj]
-    (H : Finset V) (k : ℕ) (s : V) : ℕ :=
-  k + 1 - degreeOn G H s
-
-lemma scopeNeed_le (G : SimpleGraph V) [DecidableRel G.Adj]
-    (H : Finset V) (k : ℕ) (s : V) : scopeNeed G H k s ≤ k + 1 := by
-  exact Nat.sub_le _ _
-
 noncomputable def selectedScope
     (adjacent : Scope → Finset Block) (need : Scope → ℕ)
     (s : Scope) : Finset Block := by
@@ -6088,23 +5611,6 @@ lemma card_selectedScope
     (Finset.exists_subset_card_eq
       (s := adjacent s) (n := min (adjacent s).card (need s))
       (Nat.min_le_left _ _))).2
-
-omit [DecidableEq Block] [DecidableEq Scope] in
-lemma card_selectedScope_le_need
-    (adjacent : Scope → Finset Block) (need : Scope → ℕ) (s : Scope) :
-    (selectedScope adjacent need s).card ≤ need s := by
-  rw [card_selectedScope]
-  exact Nat.min_le_right _ _
-
-omit [DecidableEq Block] [DecidableEq Scope] in
-lemma selectedScope_eq_adjacent_of_card_lt_need
-    (adjacent : Scope → Finset Block) (need : Scope → ℕ) (s : Scope)
-    (h : (adjacent s).card < need s) :
-    selectedScope adjacent need s = adjacent s := by
-  classical
-  apply Finset.eq_of_subset_of_card_le (selectedScope_subset adjacent need s)
-  rw [card_selectedScope, Nat.min_eq_left (Nat.le_of_lt h)]
-
 def scopeFrequency (S : Finset Scope) (scope : Scope → Finset Block)
     (D : Block) : ℕ :=
   (S.filter fun s ↦ D ∈ scope s).card
@@ -6127,213 +5633,6 @@ def popularBlocks (U : Finset Block) (S : Finset Scope)
 def nonpopularBlocks (U : Finset Block) (S : Finset Scope)
     (scope : Scope → Finset Block) : Finset Block :=
   U \ popularBlocks U S scope
-
-omit [DecidableEq Scope] in
-lemma sum_card_scope_eq_sum_frequency
-    (U : Finset Block) (S : Finset Scope) (scope : Scope → Finset Block)
-    (hscope : ∀ s ∈ S, scope s ⊆ U) :
-    ∑ s ∈ S, (scope s).card =
-      ∑ D ∈ U, scopeFrequency S scope D := by
-  classical
-  calc
-    ∑ s ∈ S, (scope s).card =
-        ∑ s ∈ S, ∑ D ∈ U, if D ∈ scope s then 1 else 0 := by
-      apply Finset.sum_congr rfl
-      intro s hs
-      have hi : U ∩ scope s = scope s :=
-        Finset.inter_eq_right.mpr (hscope s hs)
-      simp [hi]
-    _ = ∑ D ∈ U, ∑ s ∈ S, if D ∈ scope s then 1 else 0 := by
-      rw [Finset.sum_comm]
-    _ = ∑ D ∈ U, scopeFrequency S scope D := by
-      apply Finset.sum_congr rfl
-      intro D hDU
-      rw [← Finset.sum_filter]
-      simp [scopeFrequency]
-
-omit [DecidableEq Scope] in
-lemma popular_frequency_lower
-    (U : Finset Block) (S : Finset Scope) (scope : Scope → Finset Block) :
-    201 * (popularBlocks U S scope).card ≤
-      ∑ D ∈ U, scopeFrequency S scope D := by
-  classical
-  calc
-    201 * (popularBlocks U S scope).card =
-        ∑ D ∈ popularBlocks U S scope, 201 := by
-      simp [Nat.mul_comm]
-    _ ≤ ∑ D ∈ popularBlocks U S scope, scopeFrequency S scope D := by
-      apply Finset.sum_le_sum
-      intro D hD
-      have hp : IsPopular S scope D := by
-        exact (Finset.mem_filter.mp (by simpa [popularBlocks] using hD)).2
-      exact Nat.succ_le_iff.mpr hp
-    _ ≤ ∑ D ∈ U, scopeFrequency S scope D := by
-      apply Finset.sum_le_sum_of_subset
-      intro D hD
-      exact (Finset.mem_filter.mp (by simpa [popularBlocks] using hD)).1
-
-omit [DecidableEq Scope] in
-lemma four_mul_card_popular_le
-    (U : Finset Block) (S : Finset Scope) (scope : Scope → Finset Block)
-    (hscope : ∀ s ∈ S, scope s ⊆ U)
-    (hsum : ∑ s ∈ S, (scope s).card ≤ 48 * U.card) :
-    4 * (popularBlocks U S scope).card ≤ U.card := by
-  have hlower := popular_frequency_lower U S scope
-  rw [← sum_card_scope_eq_sum_frequency U S scope hscope] at hlower
-  omega
-
-omit [DecidableEq Block] [DecidableEq Scope] in
-lemma sum_card_selectedScope_le
-    (U : Finset Block) (S' S : Finset Scope)
-    (adjacent : Scope → Finset Block) (need : Scope → ℕ)
-    (hS : S' ⊆ S)
-    (hneed : ∑ s ∈ S, need s ≤ 48 * U.card) :
-    ∑ s ∈ S', (selectedScope adjacent need s).card ≤ 48 * U.card := by
-  calc
-    ∑ s ∈ S', (selectedScope adjacent need s).card ≤
-        ∑ s ∈ S', need s := by
-      exact Finset.sum_le_sum fun s hs ↦ card_selectedScope_le_need adjacent need s
-    _ ≤ ∑ s ∈ S, need s := by
-      exact Finset.sum_le_sum_of_subset hS
-    _ ≤ 48 * U.card := hneed
-
-def activeScopes (S : Finset Scope) (adjacent : Scope → Finset Block) :
-    Finset Scope :=
-  S.filter fun s ↦ (adjacent s).Nonempty
-
-omit [DecidableEq Block] [DecidableEq Scope] in
-lemma activeScopes_subset (S : Finset Scope) (adjacent : Scope → Finset Block) :
-    activeScopes S adjacent ⊆ S :=
-  Finset.filter_subset _ _
-
-omit [DecidableEq Scope] in
-theorem four_mul_card_popular_selectedScope_le
-    (U : Finset Block) (S' S : Finset Scope)
-    (adjacent : Scope → Finset Block) (need : Scope → ℕ)
-    (hS : S' ⊆ S)
-    (hadjacent : ∀ s ∈ S', adjacent s ⊆ U)
-    (hneed : ∑ s ∈ S, need s ≤ 48 * U.card) :
-    4 * (popularBlocks U S' (selectedScope adjacent need)).card ≤ U.card := by
-  apply four_mul_card_popular_le U S' (selectedScope adjacent need)
-  · intro s hs
-    exact (selectedScope_subset adjacent need s).trans (hadjacent s hs)
-  · exact sum_card_selectedScope_le U S' S adjacent need hS hneed
-
-noncomputable def activeDeficitVertices
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (C : List (Finset V)) (U : Finset ℕ)
-    (S : Finset V) : Finset V :=
-  activeScopes S (blockIndicesAdjacentTo G C U)
-
-noncomputable def vertexScope
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (H : Finset V) (C : List (Finset V)) (U : Finset ℕ)
-    (k : ℕ) (s : V) : Finset ℕ :=
-  selectedScope (blockIndicesAdjacentTo G C U) (scopeNeed G H k) s
-
-lemma vertexScope_subset_adjacent
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (H : Finset V) (C : List (Finset V)) (U : Finset ℕ)
-    (k : ℕ) (s : V) :
-    vertexScope G H C U k s ⊆ blockIndicesAdjacentTo G C U s :=
-  selectedScope_subset _ _ _
-
-lemma vertexScope_subset
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (H : Finset V) (C : List (Finset V)) (U : Finset ℕ)
-    (k : ℕ) (s : V) : vertexScope G H C U k s ⊆ U := by
-  exact (vertexScope_subset_adjacent G H C U k s).trans (Finset.filter_subset _ _)
-
-lemma card_vertexScope
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (H : Finset V) (C : List (Finset V)) (U : Finset ℕ)
-    (k : ℕ) (s : V) :
-    (vertexScope G H C U k s).card =
-      min (blockIndicesAdjacentTo G C U s).card (scopeNeed G H k s) :=
-  card_selectedScope _ _ _
-
-lemma card_vertexScope_le
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (H : Finset V) (C : List (Finset V)) (U : Finset ℕ)
-    (k : ℕ) (s : V) : (vertexScope G H C U k s).card ≤ k + 1 := by
-  exact (card_selectedScope_le_need _ _ _).trans (scopeNeed_le G H k s)
-
-lemma vertexScope_eq_adjacent_of_card_lt_need
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (H : Finset V) (C : List (Finset V)) (U : Finset ℕ)
-    (k : ℕ) (s : V)
-    (h : (blockIndicesAdjacentTo G C U s).card < scopeNeed G H k s) :
-    vertexScope G H C U k s = blockIndicesAdjacentTo G C U s :=
-  selectedScope_eq_adjacent_of_card_lt_need _ _ _ h
-
-def neighborColors (G : SimpleGraph V) [DecidableRel G.Adj] (A : Finset V)
-    (phi : PartialColoring V k) (s : V) : Finset (Color k) :=
-  Finset.univ.filter fun i ↦ ∃ v ∈ A, G.Adj s v ∧ phi v = some i
-
-noncomputable def selectedNeighborColors
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (A : Finset V) (phi : PartialColoring V k)
-    (s : V) : Finset (Color k) := by
-  classical
-  exact Classical.choose
-    (Finset.exists_subset_card_eq
-      (s := neighborColors G A phi s)
-      (n := min (neighborColors G A phi s).card k)
-      (Nat.min_le_left _ _))
-
-omit [DecidableEq V] [Fintype V] in
-lemma selectedNeighborColors_subset
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (A : Finset V) (phi : PartialColoring V k)
-    (s : V) :
-    selectedNeighborColors G A phi s ⊆ neighborColors G A phi s := by
-  classical
-  exact (Classical.choose_spec
-    (Finset.exists_subset_card_eq
-      (s := neighborColors G A phi s)
-      (n := min (neighborColors G A phi s).card k)
-      (Nat.min_le_left _ _))).1
-
-omit [DecidableEq V] [Fintype V] in
-lemma card_selectedNeighborColors
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (A : Finset V) (phi : PartialColoring V k)
-    (s : V) :
-    (selectedNeighborColors G A phi s).card =
-      min (neighborColors G A phi s).card k := by
-  classical
-  exact (Classical.choose_spec
-    (Finset.exists_subset_card_eq
-      (s := neighborColors G A phi s)
-      (n := min (neighborColors G A phi s).card k)
-      (Nat.min_le_left _ _))).2
-
-omit [DecidableEq V] [Fintype V] in
-lemma card_selectedNeighborColors_le
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (A : Finset V) (phi : PartialColoring V k)
-    (s : V) :
-    (selectedNeighborColors G A phi s).card ≤ k := by
-  classical
-  rw [card_selectedNeighborColors]
-  exact Nat.min_le_right _ _
-
-omit [DecidableEq V] [Fintype V] in
-lemma selectedNeighborColors_eq_of_card_le
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (A : Finset V) (phi : PartialColoring V k)
-    (s : V) (h : (neighborColors G A phi s).card ≤ k) :
-    selectedNeighborColors G A phi s = neighborColors G A phi s := by
-  classical
-  apply Finset.eq_of_subset_of_card_le (selectedNeighborColors_subset G A phi s)
-  rw [selectedNeighborColors]
-  have hs := (Classical.choose_spec
-    (Finset.exists_subset_card_eq
-      (s := neighborColors G A phi s)
-      (n := min (neighborColors G A phi s).card k)
-      (Nat.min_le_left _ _))).2
-  rw [hs, Nat.min_eq_left h]
-
 section FiniteGreedy
 
 def nonpopularScope
@@ -6400,107 +5699,12 @@ theorem exists_nonpopular_scope_coloring
     · exact (card_nonpopularScope_le _ _ _ s).trans (hscope s hs)
     · simp [nonpopularScope, hs]
   · exact havoid
-
-omit [DecidableEq V] [Fintype V] in
-theorem exists_nonpopular_scope_coloring_with_neighbor_lists
-    {k : ℕ} (hk : 0 < k)
-    (U : Finset Block) (S : Finset Scope) (scope : Scope → Finset Block)
-    (A : Finset V) (phi : PartialColoring V k) (atVertex : Scope → V)
-    (hscopeU : ∀ s ∈ S, scope s ⊆ U)
-    (hscope : ∀ s ∈ S, (scope s).card ≤ k + 1) :
-    ∃ color : {D // D ∈ nonpopularBlocks U S scope} → Color k,
-      (∀ s : Scope, Set.InjOn color
-        (nonpopularScope (nonpopularBlocks U S scope) S scope s :
-          Set {D // D ∈ nonpopularBlocks U S scope})) ∧
-      (∀ s : Scope, ∀ D ∈
-        nonpopularScope (nonpopularBlocks U S scope) S scope s,
-        color D ∉ selectedNeighborColors G A phi (atVertex s)) := by
-  exact exists_nonpopular_scope_coloring hk U S scope
-    (fun s ↦ selectedNeighborColors G A phi (atVertex s))
-    hscopeU hscope (fun s ↦ card_selectedNeighborColors_le G A phi (atVertex s))
-
 end FiniteGreedy
 
 end PopularScratch
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 variable {G : SimpleGraph V} [DecidableRel G.Adj]
-
-omit [DecidableRel G.Adj] [Fintype V] in
-lemma adjacent_cut_of_connectedOn
-    {A D : Finset V} (hconn : ConnectedOn G A)
-    (hD : D.Nonempty) (hDA : D ⊆ A) (hcomp : (A \ D).Nonempty) :
-    AdjacentSets G D (A \ D) := by
-  classical
-  obtain ⟨u, huD⟩ := hD
-  obtain ⟨v, hvAD⟩ := hcomp
-  have huA : u ∈ A := hDA huD
-  have hvA : v ∈ A := (mem_sdiff.mp hvAD).1
-  let uA : (↑A : Set V) := ⟨u, huA⟩
-  let vA : (↑A : Set V) := ⟨v, hvA⟩
-  change (G.induce (↑A : Set V)).Connected at hconn
-  obtain ⟨p⟩ := hconn.preconnected uA vA
-  obtain ⟨d, _hdp, hdD, hdnotD⟩ :=
-    p.exists_boundary_dart {x : (↑A : Set V) | (x : V) ∈ D}
-      (by simpa [uA] using huD) (by simpa [vA] using (mem_sdiff.mp hvAD).2)
-  refine ⟨(d.toProd.1 : V), hdD, (d.toProd.2 : V), ?_, ?_⟩
-  · exact mem_sdiff.mpr ⟨d.toProd.2.property, hdnotD⟩
-  · exact d.adj
-
-lemma deficitResidual_nonempty
-    {A : Finset V} {k : ℕ} {t : ℤ}
-    {C : List (Finset V)} {J0 ell J : ℕ}
-    {phi : PartialColoring V k}
-    (S : ColoringSystem G A k t C J0 J)
-    (hphi : Appropriate G A k C J0 ell J phi)
-    (hellJ : ell < J)
-    (hlarge : 2 ^ ell < 4 * uncoloredBlockCount C phi ell) :
-    (deficitResidual A C phi (ell + 1)).Nonempty := by
-  classical
-  have hpow : 0 < 2 ^ ell := pow_pos (by omega) ell
-  have hcount : 0 < uncoloredBlockCount C phi ell := by omega
-  have hindices : (uncoloredCurrentIndices C phi ell).Nonempty := by
-    simpa [uncoloredCurrentIndices, uncoloredBlockCount] using hcount
-  obtain ⟨r, hrU⟩ := hindices
-  have hrData : r ∈ Dyadic.levelIndices ell ∧
-      BlockUncolored phi (C.getD r ∅) := by
-    simpa [uncoloredCurrentIndices] using hrU
-  have hrRange := (Dyadic.mem_levelIndices.mp hrData.1)
-  have hellSuccJ : ell + 1 ≤ J := Nat.succ_le_iff.mpr hellJ
-  have hrJ : r < Dyadic.levelStart J :=
-    hrRange.2.trans_le (Dyadic.levelStart_mono hellSuccJ)
-  let D := C.getD r ∅
-  have hDne : D.Nonempty := S.block_nonempty r hrJ
-  have hDA : D ⊆ A := S.block_subset r hrJ
-  have hcomp : (A \ D).Nonempty := (S.block_complement_minDegree r hrJ).1
-  obtain ⟨v, hvD, w, hwAD, hvw⟩ :=
-    adjacent_cut_of_connectedOn (G := G) S.connected hDne hDA hcomp
-  have hwA : w ∈ A := (mem_sdiff.mp hwAD).1
-  have hwD : w ∉ D := (mem_sdiff.mp hwAD).2
-  have hwnone : phi w = none :=
-    hphi.future r hrRange.1 hrJ hrData.2 v hvD w hwA hvw
-  refine ⟨w, mem_sdiff.mpr ⟨hwA, ?_⟩⟩
-  rw [mem_union]
-  push Not
-  constructor
-  · intro hwColored
-    rw [mem_coloredVertices_iff] at hwColored
-    obtain ⟨_, i, hi⟩ := hwColored
-    rw [hwnone] at hi
-    contradiction
-  · intro hwPrefix
-    rw [uncoloredPrefixUnion, mem_biUnion] at hwPrefix
-    obtain ⟨s, hsPrefix, hws⟩ := hwPrefix
-    have hsData : s ∈ Finset.range (Dyadic.levelStart (ell + 1)) ∧
-        BlockUncolored phi (C.getD s ∅) := by
-      simpa [uncoloredPrefixIndices] using hsPrefix
-    have hsJ : s < Dyadic.levelStart J :=
-      (mem_range.mp hsData.1).trans_le (Dyadic.levelStart_mono hellSuccJ)
-    by_cases hrs : r = s
-    · subst s
-      exact hwD hws
-    · exact S.blocks_anticomplete r hrJ s hsJ hrs ⟨v, hvD, w, hws, hvw⟩
-
 noncomputable def residualFutureIndices
     (A : Finset V) (C : List (Finset V))
     (phi : PartialColoring V k) (ell J : ℕ) : Finset ℕ := by
@@ -7550,52 +6754,6 @@ variable {V : Type*} [Fintype V] [DecidableEq V]
 variable {G : SimpleGraph V} [DecidableRel G.Adj]
 
 noncomputable section
-
-private lemma sum_scopeNeed_certificate_le'
-    {H : Finset V} {k u : ℕ} {CF : ProtectedFamily G H k}
-    (E : ExtensionCertificate G H k CF) (hk : 2 ≤ k)
-    (hshort : shortage k G H ≤ (12 * u : ℕ)) :
-    ∑ s ∈ E.S, (k + 1 - degreeOn G H s) ≤ 48 * u := by
-  have hdeg : ∀ s ∈ E.S, degreeOn G H s ≤ k - 1 := by
-    intro s hs
-    exact (mem_lowVertices.mp (E.S_subset_low hs)).2
-  have hsplit :
-      (∑ s ∈ E.S, (k + 1 - degreeOn G H s)) =
-        E.S.card + ∑ s ∈ E.S, (k - degreeOn G H s) := by
-    calc
-      (∑ s ∈ E.S, (k + 1 - degreeOn G H s)) =
-          ∑ s ∈ E.S, (1 + (k - degreeOn G H s)) := by
-            apply Finset.sum_congr rfl
-            intro s hs
-            have := hdeg s hs
-            omega
-      _ = E.S.card + ∑ s ∈ E.S, (k - degreeOn G H s) := by
-            simp [Finset.sum_add_distrib]
-  have hcard : E.S.card ≤ ∑ s ∈ E.S, (k - degreeOn G H s) := by
-    calc
-      E.S.card = ∑ _s ∈ E.S, 1 := by simp
-      _ ≤ ∑ s ∈ E.S, (k - degreeOn G H s) := by
-        apply Finset.sum_le_sum
-        intro s hs
-        have := hdeg s hs
-        omega
-  have hdef := E.deficit_le
-  have hdefnonneg : 0 ≤ shortage k G H := by
-    have hsum_nonneg :
-        (0 : ℤ) ≤ ((E.S.sum fun s ↦ k - degreeOn G H s : ℕ) : ℤ) := by omega
-    omega
-  have hgoalZ :
-      (((∑ s ∈ E.S, (k + 1 - degreeOn G H s)) : ℕ) : ℤ) ≤
-        ((48 * u : ℕ) : ℤ) := by
-    rw [hsplit, Nat.cast_add]
-    have hcardZ :
-        (E.S.card : ℤ) ≤
-          ((∑ s ∈ E.S, (k - degreeOn G H s) : ℕ) : ℤ) := by
-      exact_mod_cast hcard
-    have hshortZ : shortage k G H ≤ (12 * u : ℕ) := hshort
-    omega
-  exact_mod_cast hgoalZ
-
 structure GreedyLevelData
     (G : SimpleGraph V) [DecidableRel G.Adj]
     (A H : Finset V) (k : ℕ) (C : List (Finset V))
@@ -7739,34 +6897,6 @@ lemma adjacent_of_low_after_delete
   have heq := degreeOn_sdiff_eq_of_not_adjacent (G := G) hZB hnot
   rw [heq] at hlow
   omega
-
-lemma lowVertices_after_red_delete_subset_residual
-    {A O Z P : Finset V} {k : ℕ}
-    (phi : PartialColoring V k)
-    (hk : 2 ≤ k)
-    (hZ : Z ⊆ A \ O)
-    (hmin : HasMinDegreeOn G (A \ O) k)
-    (hneigh_uncolored : ∀ v ∈ A,
-      AdjacentSets G {v} Z → phi v = none)
-    (hprefix_anti : ∀ v ∈ P, ¬ AdjacentSets G {v} Z) :
-    lowVertices G ((A \ O) \ Z) k ⊆
-      A \ (coloredVertices A phi ∪ P) := by
-  intro v hv
-  have hvdata := mem_lowVertices.mp hv
-  have hvB : v ∈ A \ O := (mem_sdiff.mp hvdata.1).1
-  have hadj : AdjacentSets G {v} Z :=
-    adjacent_of_low_after_delete (G := G) hk hZ hvdata.1
-      (hmin.2 v hvB) hvdata.2
-  have hvnone : phi v = none := hneigh_uncolored v (mem_sdiff.mp hvB).1 hadj
-  refine mem_sdiff.mpr ⟨(mem_sdiff.mp hvB).1, ?_⟩
-  intro hvbad
-  rcases mem_union.mp hvbad with hvcolored | hvP
-  · rw [mem_coloredVertices_iff] at hvcolored
-    obtain ⟨_, i, hi⟩ := hvcolored
-    rw [hvnone] at hi
-    contradiction
-  · exact hprefix_anti v hvP hadj
-
 lemma lowVertices_after_red_delete_subset_residual'
     {A O Z P : Finset V} {k : ℕ}
     (phi : PartialColoring V k)
@@ -7797,83 +6927,6 @@ lemma lowVertices_after_red_delete_subset_residual'
   · rcases hprefix v hvP with hvZ | hanti
     · exact hvnotZ hvZ
     · exact hanti hadj
-
-lemma lowVertices_currentColor_subset_deficitResidual
-    {A : Finset V} {k : ℕ} {t : ℤ}
-    {C : List (Finset V)} {J0 ell J : ℕ}
-    {phi : PartialColoring V k}
-    (S : ColoringSystem G A k t C J0 J)
-    (hphi : Appropriate G A k C J0 ell J phi)
-    (hellJ : ell < J)
-    (N : Finset ℕ) (hN : N ⊆ uncoloredCurrentIndices C phi ell)
-    (blockColor : ℕ → Option (Color k)) (i : Color k) :
-    lowVertices G
-        ((A \ colorClass A phi i) \ redBlockUnion C N blockColor i) k ⊆
-      deficitResidual A C phi ell := by
-  classical
-  let Z := redBlockUnion C N blockColor i
-  have hellSuccJ : ell + 1 ≤ J := Nat.succ_le_iff.mpr hellJ
-  have selected_data : ∀ r, r ∈ N →
-      Dyadic.levelStart ell ≤ r ∧
-      r < Dyadic.levelStart (ell + 1) ∧
-      BlockUncolored phi (C.getD r ∅) := by
-    intro r hr
-    have hr' := hN hr
-    rw [uncoloredCurrentIndices, mem_filter, Dyadic.mem_levelIndices] at hr'
-    exact ⟨hr'.1.1, hr'.1.2, hr'.2⟩
-  have selected_lt_J : ∀ r, r ∈ N → r < Dyadic.levelStart J := by
-    intro r hr
-    exact (selected_data r hr).2.1.trans_le
-      (Dyadic.levelStart_mono hellSuccJ)
-  have hZA : Z ⊆ A \ colorClass A phi i := by
-    intro v hv
-    change v ∈ redBlockUnion C N blockColor i at hv
-    rw [redBlockUnion, mem_biUnion] at hv
-    obtain ⟨r, hr, hvr⟩ := hv
-    have hrN : r ∈ N := (mem_filter.mp hr).1
-    have hrlt := selected_lt_J r hrN
-    have hvA := S.block_subset r hrlt hvr
-    refine mem_sdiff.mpr ⟨hvA, ?_⟩
-    intro hvclass
-    have hvcolor : phi v = some i := (mem_filter.mp hvclass).2
-    have hvnone := (selected_data r hrN).2.2 v hvr
-    rw [hvnone] at hvcolor
-    contradiction
-  have hneigh : ∀ v ∈ A, AdjacentSets G {v} Z → phi v = none := by
-    intro v hvA hvZ
-    obtain ⟨r, hrN, hcolor, hadj⟩ :=
-      adjacent_block_of_adjacent_redBlockUnion C N blockColor i hvZ
-    have hd := selected_data r hrN
-    have hfut := hphi.future r hd.1 (selected_lt_J r hrN) hd.2.2
-    rcases hadj with ⟨x, hx, y, hy, hxy⟩
-    have hxv : x = v := by simpa using hx
-    subst x
-    exact hfut y hy v hvA hxy.symm
-  have hprefix : ∀ v ∈ uncoloredPrefixUnion C phi ell,
-      ¬ AdjacentSets G {v} Z := by
-    intro v hvP hvZ
-    rw [uncoloredPrefixUnion, mem_biUnion] at hvP
-    obtain ⟨r, hrP, hvr⟩ := hvP
-    have hrP' : r ∈ Finset.range (Dyadic.levelStart ell) ∧
-        BlockUncolored phi (C.getD r ∅) := by
-      simpa [uncoloredPrefixIndices] using hrP
-    have hrltell : r < Dyadic.levelStart ell := mem_range.mp hrP'.1
-    obtain ⟨s, hsN, hcolor, hadj⟩ :=
-      adjacent_block_of_adjacent_redBlockUnion C N blockColor i hvZ
-    have hsdata := selected_data s hsN
-    have hrs : r ≠ s := by omega
-    have hrJ : r < Dyadic.levelStart J :=
-      hrltell.trans_le (Dyadic.levelStart_mono hellJ.le)
-    have hsJ := selected_lt_J s hsN
-    apply S.blocks_anticomplete r hrJ s hsJ hrs
-    rcases hadj with ⟨x, hx, y, hy, hxy⟩
-    have hxv : x = v := by simpa using hx
-    subst x
-    exact ⟨v, hvr, y, hy, hxy⟩
-  have hres := lowVertices_after_red_delete_subset_residual
-    (G := G) phi S.hk hZA (hphi.minDegree i) hneigh hprefix
-  simpa [Z, deficitResidual] using hres
-
 lemma lowVertices_currentColor_subset_deficitResidual_succ
     {A : Finset V} {k : ℕ} {t : ℤ}
     {C : List (Finset V)} {J0 ell J : ℕ}
@@ -8413,128 +7466,6 @@ structure PerColorExtensionConclusion
     ∃ v ∈ lowVertices G (Atilde i) k,
       x ∈ E.reserve v
   pairwise_X : ∀ i j, i ≠ j → Disjoint (X i) (X j)
-
-omit [DecidableEq I] [Fintype I] in
-
-theorem apply_extension_per_color
-    {H : Finset V} {k : ℕ}
-    (C : ProtectedFamily G H k) (E : ExtensionCertificate G H k C)
-    (hk : 2 ≤ k)
-    (Atilde : I → Finset V)
-    (hH : ∀ i, H ⊆ Atilde i)
-    (hproper : ∀ i, H ⊂ Atilde i)
-    (hinside : ∀ i, lowVertices G (Atilde i) k ⊆ H)
-    (hprotect : ∀ i s, s ∈ E.S → s ∈ Atilde i →
-      k ≤ degreeOn G (Atilde i) s)
-    (hnew : ∀ i D, D ∈ C.blocks →
-      Anticomplete G (Atilde i \ H) D)
-    (selectedBlocks : Finset (Finset V))
-    (blockColor : Finset V → Option I)
-    (hred : ∀ i v, v ∈ lowVertices G (Atilde i) k →
-      (∃ D ∈ selectedBlocks, AdjacentSets G {v} D) ∧
-      (∀ D ∈ selectedBlocks, AdjacentSets G {v} D →
-        blockColor D = some i)) :
-    Nonempty (PerColorExtensionConclusion C E Atilde) := by
-  classical
-  have hlow : ∀ i,
-      lowVertices G (Atilde i) k ⊆ lowVertices G H k \ E.S := by
-    intro i v hv
-    have hvdata := mem_lowVertices.mp hv
-    have hvH : v ∈ H := hinside i hv
-    have hvlowH : degreeOn G H v ≤ k - 1 :=
-      (degreeOn_mono G (hH i) v).trans hvdata.2
-    refine mem_sdiff.mpr ⟨mem_lowVertices.mpr ⟨hvH, hvlowH⟩, ?_⟩
-    intro hvS
-    have hhigh := hprotect i v hvS hvdata.1
-    omega
-  have hext : ∀ i, ∃ U' : Finset V, ExtensionConclusion C E.reserve (Atilde i) U' := by
-    intro i
-    exact E.extension (Atilde i) (hproper i) (hlow i) (hnew i)
-  let U' : I → Finset V := fun i ↦ Classical.choose (hext i)
-  have hR : ∀ i, ExtensionConclusion C E.reserve (Atilde i) (U' i) :=
-    fun i ↦ Classical.choose_spec (hext i)
-  let X : I → Finset V := fun i ↦ Atilde i \ U' i
-  have hret : ∀ i, U' i = Atilde i \ X i := by
-    intro i
-    ext x
-    constructor
-    · intro hx
-      exact mem_sdiff.mpr ⟨(hR i).subset_extension hx, by
-        intro hxX
-        exact (mem_sdiff.mp hxX).2 hx⟩
-    · intro hx
-      rw [mem_sdiff] at hx
-      by_contra hxU
-      exact hx.2 (mem_sdiff.mpr ⟨hx.1, hxU⟩)
-  have hXH : ∀ i, X i ⊆ H := fun i ↦ (hR i).deleted_subset_old
-  have hXres : ∀ i, X i ⊆ reserveUnion E.reserve G (Atilde i) k :=
-    fun i ↦ (hR i).deleted_subset_reserves
-  have hindex_unique : ∀ i j v,
-      v ∈ lowVertices G (Atilde i) k →
-      v ∈ lowVertices G (Atilde j) k → i = j := by
-    intro i j v hvi hvj
-    obtain ⟨D, hDB, hvD⟩ := (hred i v hvi).1
-    have hi := (hred i v hvi).2 D hDB hvD
-    have hj := (hred j v hvj).2 D hDB hvD
-    exact Option.some.inj (hi.symm.trans hj)
-  have hpair : ∀ i j, i ≠ j → Disjoint (X i) (X j) := by
-    intro i j hij
-    rw [Finset.disjoint_left]
-    intro x hxi hxj
-    have hri := hXres i hxi
-    have hrj := hXres j hxj
-    rw [reserveUnion, mem_biUnion] at hri hrj
-    obtain ⟨v, hvi, hxv⟩ := hri
-    obtain ⟨w, hwj, hxw⟩ := hrj
-    have hviOld := hlow i hvi
-    have hwjOld := hlow j hwj
-    have hvw : v = w := by
-      by_contra hvw
-      have hd := E.reserve_pairwise v hviOld w hwjOld hvw
-      exact (Finset.disjoint_left.mp hd) hxv hxw
-    subst w
-    exact hij (hindex_unique i j v hvi hwj)
-  refine ⟨{
-    retained := U'
-    X := X
-    deleted_eq := fun _ ↦ rfl
-    retained_eq := hret
-    X_subset_H := hXH
-    X_subset_reserves := hXres
-    incidence := ?_
-    minDegree := fun i ↦ (hR i).minDegree
-    whole_blocks_deleted := ?_
-    retained_blocks_anticomplete := ?_
-    disjoint_from_old := ?_
-    low_index_description := ?_
-    pairwise_X := hpair }⟩
-  · intro i
-    exact incidentCount_deleted_le_of_shortage_le
-      (hR i).subset_extension (hR i).shortage_le
-  · intro i D hDC
-    rcases (hR i).blocks_whole D hDC with hDU | hdisj
-    · right
-      rw [Finset.disjoint_left]
-      intro x hxD hxX
-      exact (mem_sdiff.mp hxX).2 (hDU hxD)
-    · left
-      intro x hxD
-      refine mem_sdiff.mpr ⟨hH i (C.subset_ambient D hDC hxD), ?_⟩
-      exact fun hxU ↦ Finset.disjoint_left.mp hdisj hxD hxU
-  · intro i D hDC hDX
-    apply (hR i).retained_blocks_anticomplete D hDC
-    intro x hxD
-    by_contra hxU
-    have hxX : x ∈ X i :=
-      mem_sdiff.mpr ⟨hH i (C.subset_ambient D hDC hxD), hxU⟩
-    exact Finset.disjoint_left.mp hDX hxD hxX
-  · intro D hDH i
-    exact hDH.mono_right (hXH i)
-  · intro i x hx
-    have hr := hXres i hx
-    rw [reserveUnion, mem_biUnion] at hr
-    exact hr
-
 omit [DecidableEq I] [Fintype I] in
 
 theorem apply_extension_per_color_of_unique
@@ -9957,18 +8888,6 @@ def Erdos814AtLeastStatement : Prop :=
               S.Nonempty ∧
               (S.card : ℝ) ≤ (1 - c) * (n : ℝ) ∧
               k ≤ (G.induce (↑S : Set (Fin n))).minDegree
-
-def Erdos814Statement : Prop :=
-  ∀ k : ℕ, 2 ≤ k →
-    ∃ c : ℝ, 0 < c ∧
-      ∀ n : ℕ, k - 1 ≤ n →
-        ∀ (G : SimpleGraph (Fin n)) [DecidableRel G.Adj],
-          G.edgeFinset.card = edgeThreshold k n →
-            ∃ S : Finset (Fin n),
-              S.Nonempty ∧
-              (S.card : ℝ) ≤ (1 - c) * (n : ℝ) ∧
-              k ≤ (G.induce (↑S : Set (Fin n))).minDegree
-
 theorem erdos_814_atLeast : Erdos814AtLeastStatement := by
   intro k hk
   refine ⟨1 / (10000 * (k : ℝ) ^ 3), ?_, ?_⟩

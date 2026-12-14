@@ -1,13 +1,6 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R2_H2_R3_H3_R1
-import Mathlib
-
--- Step Erdos396.erdos_396.R2.H2.R2.H2.R3.H3.R1.H1: hypothesis H1 of reduction Erdos396.erdos_396.R2.H2.R2.H2.R3.H3.R1
--- Credit: @weed1231
--- The falling factorial is the product over i < k + 1 of n - i, and a prime dividing a
--- finite product divides one of the factors.
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R3_H3_R1.H1 := by
-  intro n k p hp hdvd
-  rw [Nat.descFactorial_eq_prod_range] at hdvd
-  obtain ⟨i, hir, hpi⟩ := (Prime.dvd_finsetProd_iff hp.prime _).mp hdvd
-  exact ⟨i, Nat.lt_succ_iff.mp (Finset.mem_range.mp hir), hpi⟩
+  intro n k p hp h
+  rw [Nat.descFactorial_eq_prod_range] at h
+  simpa using hp.prime.exists_mem_finset_dvd h

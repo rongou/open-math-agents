@@ -55,19 +55,10 @@ private theorem truncation (m : ℕ) (x : ℚ) (hx : 0 ≤ x) (hx' : x ≤ 1) :
 private def gap (n : ℕ) (x : ℚ) : ℚ :=
   (n : ℚ) - ∑ k ∈ Finset.range (n + 1), (1 - x) ^ k
 
-private theorem geometric (m : ℕ) (x : ℚ) :
-    (1 - x) ^ m = 1 - x * ∑ k ∈ Finset.range m, (1 - x) ^ k := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-      rw [Finset.sum_range_succ, pow_succ]
-      linear_combination ih
-
 private theorem gap_eq (n : ℕ) (x : ℚ) :
     x * gap n x = (1 - x) ^ (n + 1) - (1 - n * x) := by
-  rw [geometric]
   unfold gap
-  ring
+  linear_combination (geom_sum_mul (1-x) (n+1))
 
 private theorem gap_mono {n : ℕ} {x y : ℚ} (hxy : x ≤ y) (hy : y ≤ 1) :
     gap n x ≤ gap n y := by
@@ -132,17 +123,13 @@ private theorem threshold_signs (n : ℕ) (hn : 2 ≤ n) :
   have htBound := (gap_bounds n htX htX').1
   change -1 + A * (1 / t) - A * b * (1 / t) ^ 2 ≤ gap n (1 / t) at htBound
   have hsProd : C < b ^ 2 * s := by
-    have hA4 : 4 * b < A := by dsimp [A, b]; nlinarith [sq_nonneg (u - 2)]
-    have h₁ : C < (3 / 4 : ℚ) * A * b ^ 2 := by
-      have h₀ := mul_pos hA hb
-      dsimp [C]
-      have heq : (3 / 4 : ℚ) * A * b ^ 2 - A * b * (u - 2) / 4 = A * b / 4 := by
-        dsimp [b]
-        ring
-      linarith only [heq, h₀]
-    have h₂ : (3 / 4 : ℚ) * A * b ^ 2 < s * b ^ 2 :=
-      mul_lt_mul_of_pos_right (by dsimp [s]; linarith) (pow_pos hb _)
-    simpa only [mul_comm (b ^ 2)] using h₁.trans h₂
+    have he : b ^ 2 * s - C =
+        b * (3 * (u - 2)^3 + 19 * (u - 2)^2 + 62 * (u - 2) + 64) / 72 := by
+      dsimp [b, s, C, A]
+      ring
+    rw [← sub_pos, he]
+    have : 0 ≤ u - 2 := sub_nonneg.mpr hu
+    positivity
   have htProd : 0 < t / 3 - d * b := by
     dsimp [t, d, A, b]
     nlinarith [sq_nonneg u]
@@ -187,15 +174,16 @@ private theorem mode_geometry (n : ℕ) (hn : 2 ≤ n) :
   have hqLow : 3 * (q : ℚ) + 1 ≤ n := by exact_mod_cast hqNat.1
   have hqHigh : (n : ℚ) ≤ 3 * (q : ℚ) + 3 := by exact_mod_cast hqNat.2
   have hnT : n + 1 + q ≤ T := by
-    by_cases h : n = 2
-    · subst n
-      decide
-    · have hn3 : (3 : ℚ) ≤ n := by exact_mod_cast (show 3 ≤ n by omega)
-      have h : (n : ℚ) + 1 + (q : ℚ) ≤ T := by
-        rw [hT]
-        dsimp [A]
-        nlinarith [sq_nonneg ((n : ℚ) - 3)]
-      exact_mod_cast h
+    have hq : q + 2 ≤ n := by dsimp [q]; omega
+    have hq' : (q : ℚ) + 2 ≤ n := by exact_mod_cast hq
+    have hn' : (2 : ℚ) ≤ n := by exact_mod_cast hn
+    have hp := mul_nonneg (show 0 ≤ (n : ℚ) - 2 by linarith)
+      (show 0 ≤ (n : ℚ) - 1 by linarith)
+    have hz : (n : ℚ) + 1 + q ≤ T := by
+      rw [hT]
+      dsimp [A]
+      nlinarith
+    exact_mod_cast hz
   have hm : (mode n : ℚ) = A - 1 - q := by
     change ((T - 1 - q : ℕ) : ℚ) = A - 1 - q
     rw [Nat.cast_sub (by omega : q ≤ T - 1), Nat.cast_sub (by omega : 1 ≤ T), hT]
@@ -218,24 +206,20 @@ private theorem adjacent_sign (n N : ℕ) (hn : 2 ≤ n) :
   have hsign : gap n (1 / s) < 0 ∧ 0 < gap n (1 / t) := threshold_signs n hn
   have hmode : n ≤ mode n ∧ s ≤ (mode n : ℚ) + 1 ∧ (mode n : ℚ) ≤ t :=
     mode_geometry n hn
-  have hn2 : (2 : ℚ) ≤ n := by exact_mod_cast hn
-  have hw1 : (1 : ℚ) ≤ w := by
-    dsimp [w]
-    linarith only [Nat.cast_nonneg (α := ℚ) N]
-  have hw0 : 0 < w := by linarith
-  have hs1 : 1 ≤ s := by dsimp [s, A]; nlinarith [sq_nonneg ((n : ℚ) - 2)]
-  have hs0 : 0 < s := by linarith
+  have hw₁ : 1 ≤ w := by dsimp [w]; linarith [Nat.cast_nonneg (α := ℚ) N]
+  have hs₁ : 1 ≤ s := by
+    have hn' : (2 : ℚ) ≤ n := by exact_mod_cast hn
+    dsimp [s, A]
+    nlinarith [sq_nonneg ((n : ℚ) - 2)]
+  have hw₀ : 0 < w := by linarith
+  have hs₀ : 0 < s := by linarith
   constructor
   · intro h
-    have hcast : (N : ℚ) + 1 ≤ (mode n : ℚ) := by exact_mod_cast (show N + 1 ≤ mode n by omega)
-    have hwt : w ≤ t := hcast.trans hmode.2.2
-    have hX : 1 / t ≤ 1 / w := one_div_le_one_div_of_le hw0 hwt
-    exact hsign.2.trans_le (gap_mono hX ((div_le_iff₀ hw0).2 (by simpa using hw1)))
+    have hwt : w ≤ t := le_trans (by dsimp [w]; exact_mod_cast (show N + 1 ≤ mode n by omega)) hmode.2.2
+    exact hsign.2.trans_le (gap_mono (one_div_le_one_div_of_le hw₀ hwt) ((div_le_iff₀ hw₀).2 (by simpa using hw₁)))
   · intro h
-    have hcast : (mode n : ℚ) ≤ (N : ℚ) := by exact_mod_cast h
-    have hsw : s ≤ w := hmode.2.1.trans (by dsimp [w]; linarith only [hcast])
-    have hX : 1 / w ≤ 1 / s := one_div_le_one_div_of_le hs0 hsw
-    exact (gap_mono hX ((div_le_iff₀ hs0).2 (by simpa using hs1))).trans_lt hsign.1
+    have hsw : s ≤ w := hmode.2.1.trans (by dsimp [w]; exact_mod_cast (show mode n + 1 ≤ N + 1 by omega))
+    exact (gap_mono (one_div_le_one_div_of_le hs₀ hsw) ((div_le_iff₀ hs₀).2 (by simpa using hs₁))).trans_lt hsign.1
 
 private theorem likelihood_pos {n N : ℕ} (hn : 0 < n) (hN : n ≤ N) :
     0 < likelihood n N := by
@@ -405,15 +389,7 @@ theorem second_diff (h1 : a 1 = 1)
   have hr' := tri_step (n + 1)
   simp only [secondDifferenceValue, if_neg hsmall]
   simp only [Nat.add_assoc, Nat.reduceAdd] at hr'
-  by_cases hm0 : n % 3 = 0
-  · simp only [if_pos hm0]
-    omega
-  simp only [if_neg hm0]
-  by_cases hm1 : n % 3 = 1
-  · simp only [if_pos hm1]
-    omega
-  simp only [if_neg hm1]
-  omega
+  split_ifs <;> omega
 
 open PowerSeries in
 theorem series (h1 : a 1 = 1)
@@ -435,11 +411,7 @@ theorem series (h1 : a 1 = 1)
       norm_num [h0, h1, h 2 (by omega), h 3 (by omega), h 4 (by omega),
         h 5 (by omega), h 6 (by omega)]
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 7 := ⟨n - 7, by omega⟩
-  simp only [if_pos (show 1 ≤ k + 7 by omega), if_pos (show 2 ≤ k + 7 by omega),
-    if_pos (show 3 ≤ k + 7 by omega), if_pos (show 4 ≤ k + 7 by omega),
-    if_pos (show 5 ≤ k + 7 by omega), if_neg (show k + 7 ≠ 1 by omega),
-    if_neg (show k + 7 ≠ 3 by omega), if_neg (show k + 7 ≠ 4 by omega),
-    if_neg (show k + 7 ≠ 5 by omega), if_neg (show k + 7 ≠ 6 by omega)]
+  simp (disch := omega) only [if_pos, if_neg]
   have e1 := second_diff h1 h (k + 5) (by omega)
   have e2 := second_diff h1 h (k + 2) (by omega)
   have d_eq : secondDifferenceValue (k + 5) = secondDifferenceValue (k + 2) := by

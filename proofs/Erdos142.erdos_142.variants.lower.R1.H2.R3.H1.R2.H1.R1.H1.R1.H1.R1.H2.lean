@@ -5,6 +5,16 @@ namespace GenVN
 
 open Finset Real
 
+/-- Eight-fold correlation sum. -/
+private def U8 (q : ℕ) [Fact q.Prime] (f : ZMod q → ℝ) : ℝ :=
+  ∑ x : ZMod q, ∑ h₁ : ZMod q, ∑ h₂ : ZMod q, ∑ h₃ : ZMod q,
+    f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) *
+    f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃)
+
+/-- Excess of a set over the expected count. -/
+private def dev (q : ℕ) (E : Finset (ZMod q)) (α : ℝ) : ℝ :=
+  (E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2
+
 /-- One-step Cauchy-Schwarz elimination of a bounded factor `g i x` from a linear-form sum on `ZMod q`. -/
 lemma elim_one_factor {q : ℕ} [NeZero q] {ι : Type*} [Fintype ι]
     (g : ι → ZMod q → ℝ) (H : ι → ZMod q → ZMod q → ℝ)
@@ -70,9 +80,7 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
     (∑ x : ZMod q, ∑ d : ZMod q,
         g₀ (x + u₀ * d) * g₁ (x + u₁ * d) * g₂ (x + u₂ * d) * f (x + u₃ * d)) ^ 8 ≤
       (q : ℝ) ^ 12 *
-        ∑ x : ZMod q, ∑ k₁ : ZMod q, ∑ k₂ : ZMod q, ∑ k₃ : ZMod q,
-          f x * f (x + k₁) * f (x + k₂) * f (x + k₁ + k₂) *
-          f (x + k₃) * f (x + k₁ + k₃) * f (x + k₂ + k₃) * f (x + k₁ + k₂ + k₃) := by
+        U8 q f := by
   haveI : NeZero q := ⟨(Fact.out : q.Prime).ne_zero⟩
   have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (Fact.out : q.Prime).pos
   let T : ℝ := ∑ x : ZMod q, ∑ d : ZMod q,
@@ -194,9 +202,7 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
       rw [b3]
     rwa [hEq] at hel
   -- Step 4: Evaluate S₃ = q * U^3(f) by reindexing x and scaling h₁, h₂, h₃ by units
-  have hS₃ : S₃ = (q : ℝ) * ∑ x : ZMod q, ∑ k₁ : ZMod q, ∑ k₂ : ZMod q, ∑ k₃ : ZMod q,
-      f x * f (x + k₁) * f (x + k₂) * f (x + k₁ + k₂) *
-      f (x + k₃) * f (x + k₁ + k₃) * f (x + k₂ + k₃) * f (x + k₁ + k₂ + k₃) := by
+  have hS₃ : S₃ = (q : ℝ) * U8 q f := by
     have hd_drop : S₃ = (q : ℝ) * ∑ h₁ : ZMod q, ∑ h₂ : ZMod q, ∑ h₃ : ZMod q, ∑ x : ZMod q,
         F₃ h₁ h₂ h₃ x := by
       dsimp only [S₃]
@@ -264,12 +270,8 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
       _ ≤ (q : ℝ) ^ 8 * ((q : ℝ) ^ 3 * S₃) := mul_le_mul_of_nonneg_left hStep3 (by positivity)
       _ = (q : ℝ) ^ 11 * S₃ := by ring
   rw [hS₃] at hT8
-  calc T ^ 8 ≤ (q : ℝ) ^ 11 * ((q : ℝ) * ∑ x : ZMod q, ∑ k₁ : ZMod q, ∑ k₂ : ZMod q, ∑ k₃ : ZMod q,
-        f x * f (x + k₁) * f (x + k₂) * f (x + k₁ + k₂) *
-        f (x + k₃) * f (x + k₁ + k₃) * f (x + k₂ + k₃) * f (x + k₁ + k₂ + k₃)) := hT8
-    _ = (q : ℝ) ^ 12 * ∑ x : ZMod q, ∑ k₁ : ZMod q, ∑ k₂ : ZMod q, ∑ k₃ : ZMod q,
-        f x * f (x + k₁) * f (x + k₂) * f (x + k₁ + k₂) *
-        f (x + k₃) * f (x + k₁ + k₃) * f (x + k₂ + k₃) * f (x + k₁ + k₂ + k₃) := by ring
+  calc T ^ 8 ≤ (q : ℝ) ^ 11 * ((q : ℝ) * U8 q f) := hT8
+    _ = (q : ℝ) ^ 12 * U8 q f := by ring
 
 lemma zmod_nat_ne_zero {q : ℕ} [Fact q.Prime] {m : ℕ} (hm0 : 0 < m) (hmq : m < q) :
     (m : ZMod q) ≠ 0 := by
@@ -284,11 +286,9 @@ lemma u3_gen_von_neumann_poly (q : ℕ) [Fact q.Prime] (hq5 : 5 ≤ q) (E : Fins
     (hfree : ¬ ∃ a d : ZMod q, d ≠ 0 ∧ ∀ i : ℕ, i < 4 → a + (i : ZMod q) * d ∈ E) :
     let α : ℝ := (E.card : ℝ) / (q : ℝ)
     let f : ZMod q → ℝ := fun x => (if x ∈ E then (1 : ℝ) else 0) - α
-    ((E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2) ^ 8 ≤
+    (dev q E α) ^ 8 ≤
       (3 : ℝ) ^ 8 * (q : ℝ) ^ 12 *
-        ∑ x : ZMod q, ∑ h₁ : ZMod q, ∑ h₂ : ZMod q, ∑ h₃ : ZMod q,
-          f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) *
-          f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃) := by
+        U8 q f := by
   have : NeZero q := ⟨(Fact.out : q.Prime).ne_zero⟩
   have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (Fact.out : q.Prime).pos
   intro α f
@@ -339,7 +339,8 @@ lemma u3_gen_von_neumann_poly (q : ℕ) [Fact q.Prime] (hq5 : 5 ≤ q) (E : Fins
   let A0 : ℝ := ∑ x : ZMod q, ∑ d : ZMod q, ind (x + 1 * d) * ind (x + 2 * d) * ind (x + 3 * d) * f (x + 0 * d)
   let A1 : ℝ := ∑ x : ZMod q, ∑ d : ZMod q, (1 : ℝ) * ind (x + 2 * d) * ind (x + 3 * d) * f (x + 1 * d)
   let A2 : ℝ := ∑ x : ZMod q, ∑ d : ZMod q, (1 : ℝ) * (1 : ℝ) * ind (x + 3 * d) * f (x + 2 * d)
-  have htele : (E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2 = A0 + α * A1 + α ^ 2 * A2 := by
+  have htele : dev q E α = A0 + α * A1 + α ^ 2 * A2 := by
+    dsimp only [dev]
     have hconst : α ^ 4 * (q : ℝ) ^ 2 = ∑ _x : ZMod q, ∑ _d : ZMod q, α ^ 4 := by
       simp [ZMod.card]; ring
     have hlast : ∑ x : ZMod q, ∑ d : ZMod q, α ^ 3 * f (x + 3 * d) = 0 := by
@@ -365,9 +366,7 @@ lemma u3_gen_von_neumann_poly (q : ℕ) [Fact q.Prime] (hq5 : 5 ≤ q) (E : Fins
       rw [h0, h1, h2, h3]
       ring
     rw [hcomb, hlast, add_zero]
-  let U3 : ℝ := ∑ x : ZMod q, ∑ h₁ : ZMod q, ∑ h₂ : ZMod q, ∑ h₃ : ZMod q,
-    f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) *
-    f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃)
+  let U3 : ℝ := U8 q f
   have h1ne : (1 : ZMod q) ≠ 0 := by
     have h := zmod_nat_ne_zero (q := q) (m := 1) (by omega) (by omega)
     simpa using h
@@ -393,7 +392,7 @@ lemma u3_gen_von_neumann_poly (q : ℕ) [Fact q.Prime] (hq5 : 5 ≤ q) (E : Fins
       (by rw [show (2 : ZMod q) - 1 = (1 : ZMod q) by ring]; exact h1ne)
       (by rw [show (2 : ZMod q) - 3 = -(1 : ZMod q) by ring]; exact neg_ne_zero.mpr h1ne)
       (fun _ => 1) (fun _ => 1) ind f (fun _ => by norm_num) (fun _ => by norm_num) hind
-  have habs_le : |(E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2| ≤ |A0| + |A1| + |A2| := by
+  have habs_le : |dev q E α| ≤ |A0| + |A1| + |A2| := by
     rw [htele]
     have h1 : |A0 + α * A1 + α ^ 2 * A2| ≤ |A0 + α * A1| + |α ^ 2 * A2| := abs_add_le _ _
     have h2 : |A0 + α * A1| ≤ |A0| + |α * A1| := abs_add_le _ _
@@ -429,14 +428,14 @@ lemma u3_gen_von_neumann_poly (q : ℕ) [Fact q.Prime] (hq5 : 5 ≤ q) (E : Fins
         rw [hM_eq, hpow]; exact hA1
       · have hM_eq : M = |A0| := by dsimp [M]; rw [hmax2, max_eq_left h10]
         rw [hM_eq, hpow]; exact hA0
-  have h8 : ((E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2) ^ 8 ≤ (3 * M) ^ 8 := by
-    have hle : |(E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2| ≤ 3 * M := le_trans habs_le hsum_le
+  have h8 : (dev q E α) ^ 8 ≤ (3 * M) ^ 8 := by
+    have hle : |dev q E α| ≤ 3 * M := le_trans habs_le hsum_le
     have hp := pow_le_pow_left₀ (abs_nonneg _) hle 8
-    rwa [show |(E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2| ^ 8 =
-        (|(E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2| ^ 2) ^ 4 by ring, sq_abs,
-      show (((E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2) ^ 2) ^ 4 =
-        ((E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2) ^ 8 by ring] at hp
-  calc ((E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2) ^ 8
+    rwa [show |dev q E α| ^ 8 =
+        (|dev q E α| ^ 2) ^ 4 by ring, sq_abs,
+      show ((dev q E α) ^ 2) ^ 4 =
+        (dev q E α) ^ 8 by ring] at hp
+  calc (dev q E α) ^ 8
       ≤ (3 * M) ^ 8 := h8
     _ = (3 : ℝ) ^ 8 * M ^ 8 := by ring
     _ ≤ (3 : ℝ) ^ 8 * ((q : ℝ) ^ 12 * U3) := mul_le_mul_of_nonneg_left hM8 (by positivity)
@@ -449,9 +448,7 @@ lemma u3_gen_von_neumann_4ap_free (q : ℕ) [Fact q.Prime] (hq5 : 5 ≤ q) (E : 
     let f : ZMod q → ℝ := fun x => (if x ∈ E then (1 : ℝ) else 0) - α
     2 ≤ α ^ 3 * (q : ℝ) →
     (q : ℝ) ^ 4 * (α ^ 4 / 8) ^ 8 ≤
-      ∑ x : ZMod q, ∑ h₁ : ZMod q, ∑ h₂ : ZMod q, ∑ h₃ : ZMod q,
-        f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) *
-        f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃) := by
+      U8 q f := by
   have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr (Fact.out : q.Prime).pos
   intro α f hthresh
   have hα0 : 0 ≤ α := div_nonneg (Nat.cast_nonneg _) hqpos.le
@@ -461,25 +458,24 @@ lemma u3_gen_von_neumann_4ap_free (q : ℕ) [Fact q.Prime] (hq5 : 5 ≤ q) (E : 
     have hm : 2 * (α * (q : ℝ)) ≤ (α ^ 3 * (q : ℝ)) * (α * (q : ℝ)) :=
       mul_le_mul_of_nonneg_right hthresh (mul_nonneg hα0 hqpos.le)
     linarith
-  have hdiff : α ^ 4 * (q : ℝ) ^ 2 / 2 ≤ -((E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2) := by
+  have hdiff : α ^ 4 * (q : ℝ) ^ 2 / 2 ≤ -(dev q E α) := by
+    dsimp only [dev]
     rw [hE_eq]; linarith
   have hα4q2 : 0 ≤ α ^ 4 * (q : ℝ) ^ 2 := mul_nonneg (pow_nonneg hα0 4) (sq_nonneg _)
-  have h8 : (α ^ 4 * (q : ℝ) ^ 2 / 2) ^ 8 ≤ ((E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2) ^ 8 := by
+  have h8 : (α ^ 4 * (q : ℝ) ^ 2 / 2) ^ 8 ≤ (dev q E α) ^ 8 := by
     have hp := pow_le_pow_left₀ (by linarith) hdiff 8
-    have hneg : (-((E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2)) ^ 8 = ((E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2) ^ 8 := by ring
+    have hneg : (-(dev q E α)) ^ 8 = (dev q E α) ^ 8 := by ring
     rwa [hneg] at hp
   have hmul : (3 : ℝ) ^ 8 * (q : ℝ) ^ 12 * ((q : ℝ) ^ 4 * (α ^ 4 / 8) ^ 8) ≤
       (3 : ℝ) ^ 8 * (q : ℝ) ^ 12 *
-        ∑ x : ZMod q, ∑ h₁ : ZMod q, ∑ h₂ : ZMod q, ∑ h₃ : ZMod q,
-          f x * f (x + h₁) * f (x + h₂) * f (x + h₁ + h₂) *
-          f (x + h₃) * f (x + h₁ + h₃) * f (x + h₂ + h₃) * f (x + h₁ + h₂ + h₃) := by
+        U8 q f := by
     calc (3 : ℝ) ^ 8 * (q : ℝ) ^ 12 * ((q : ℝ) ^ 4 * (α ^ 4 / 8) ^ 8)
         = (3 / 8 : ℝ) ^ 8 * (α ^ 4 * (q : ℝ) ^ 2) ^ 8 := by ring
       _ ≤ (1 / 2 : ℝ) ^ 8 * (α ^ 4 * (q : ℝ) ^ 2) ^ 8 := by
           refine mul_le_mul_of_nonneg_right ?_ (pow_nonneg hα4q2 8)
           norm_num
       _ = (α ^ 4 * (q : ℝ) ^ 2 / 2) ^ 8 := by ring
-      _ ≤ ((E.card : ℝ) - α ^ 4 * (q : ℝ) ^ 2) ^ 8 := h8
+      _ ≤ (dev q E α) ^ 8 := h8
       _ ≤ _ := hpoly
   exact le_of_mul_le_mul_left hmul (mul_pos (by norm_num) (pow_pos hqpos 12))
 

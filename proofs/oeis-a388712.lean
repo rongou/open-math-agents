@@ -3,17 +3,15 @@ import OMAStatements.S_oeis_a388712
 open OMA.S_oeis_a388712
 
 private theorem choice_reverse (y : List ℕ) : Choosable y ↔ Choosable y.reverse := by
-  let e : Fin y.reverse.length ≃ Fin y.length :=
-    (finCongr (List.length_reverse)).trans Fin.revPerm
-  have hget (i : Fin y.reverse.length) : y.reverse.get i = y.get (e i) := by
-    simp [e, Fin.rev, List.getElem_reverse, Nat.sub_sub, Nat.add_comm]
-  constructor
-  · rintro ⟨z, hz, hz'⟩
-    exact ⟨z ∘ e, hz.comp e.injective, fun i => by simpa only [Function.comp_apply, hget] using hz' (e i)⟩
-  · rintro ⟨z, hz, hz'⟩
-    refine ⟨z ∘ e.symm, hz.comp e.symm.injective, ?_⟩
-    intro i
-    simpa only [Function.comp_apply, hget, Equiv.apply_symm_apply] using hz' (e.symm i)
+  have fwd : ∀ {l : List ℕ}, Choosable l → Choosable l.reverse := by
+    intro l ⟨z, hz, hz'⟩
+    let e : Fin l.reverse.length ≃ Fin l.length :=
+      (finCongr (List.length_reverse)).trans Fin.revPerm
+    have hget (i : Fin l.reverse.length) : l.reverse.get i = l.get (e i) := by
+      simp [e, Fin.rev, List.getElem_reverse, Nat.sub_sub, Nat.add_comm]
+    exact ⟨z ∘ e, hz.comp e.injective, fun i => by
+      simpa only [Function.comp_apply, hget] using hz' (e i)⟩
+  exact ⟨fwd, fun h => by simpa using fwd h⟩
 
 private theorem choice_sorted (y : List ℕ) (hy : y.Pairwise (· ≤ ·)) :
     Choosable y ↔ Superdiagonal y := by
@@ -43,8 +41,7 @@ private theorem choice_sorted (y : List ℕ) (hy : y.Pairwise (· ≤ ·)) :
 
 private theorem choice_parts (n : ℕ) (p : Nat.Partition n) :
     Choosable (parts n p) ↔ Superdiagonal (parts n p).reverse := by
-  have h : (parts n p).Pairwise (· ≥ ·) := Multiset.pairwise_sort _ _
-  exact (choice_reverse _).trans (choice_sorted _ h.reverse)
+  exact (choice_reverse _).trans (choice_sorted _ (Multiset.pairwise_sort _ _).reverse)
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a388712.main := by
   intro n k

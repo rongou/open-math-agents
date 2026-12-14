@@ -1,275 +1,169 @@
 import OMAStatements.S_mo_383369
-import Mathlib
 
-open MeasureTheory Filter Topology
+open MeasureTheory Set Filter
+open scoped Topology
 
-namespace OMA.S_mo_383369_proof
+namespace OMA.Galerkin
 
-open OMA.S_mo_383369
+private noncomputable def primitive (g : ℝ → ℝ) (t : ℝ) : ℝ :=
+  ∫ u in (0 : ℝ)..t, g u
 
-/-- Continuity of parametric integrals of a continuous function of a locally bounded,
-pointwise continuous family, against a bounded weight. -/
-theorem cont_param {X P : Type} [MeasurableSpace X] (μ : Measure X) [IsFiniteMeasure μ]
-    [TopologicalSpace P] [FirstCountableTopology P]
-    (h : ℝ → ℝ) (hh : Continuous h) (U : P → X → ℝ) (hUm : ∀ p, Measurable (U p))
-    (hUc : ∀ x, Continuous fun p => U p x)
-    (hUb : ∀ p0, ∃ R, ∀ᶠ p in 𝓝 p0, ∀ x, |U p x| ≤ R)
-    (ψ : X → ℝ) (hψm : Measurable ψ) (D : ℝ) (hψ : ∀ x, |ψ x| ≤ D) :
-    Continuous fun p => ∫ x, h (U p x) * ψ x ∂μ := by
-  rw [continuous_iff_continuousAt]
-  intro p0
-  obtain ⟨R, hR⟩ := hUb p0
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := -R) (b := R)).exists_bound_of_continuousOn
-    hh.continuousOn
-  refine continuousAt_of_dominated (bound := fun _ => M * D) ?_ ?_ (integrable_const _) ?_
-  · exact Eventually.of_forall fun p =>
-      ((hh.measurable.comp (hUm p)).mul hψm).aestronglyMeasurable
-  · filter_upwards [hR] with p hp
-    refine Eventually.of_forall fun x => ?_
-    have h1 : U p x ∈ Set.Icc (-R) R := abs_le.1 (hp x)
-    have h2 := hM _ h1
-    rw [norm_mul]
-    have h3 : ‖ψ x‖ ≤ D := by rw [Real.norm_eq_abs]; exact hψ x
-    exact mul_le_mul h2 h3 (norm_nonneg _) ((norm_nonneg _).trans h2)
-  · exact Eventually.of_forall fun x =>
-      ((hh.comp (hUc x)).mul continuous_const).continuousAt
+private theorem primitive_nonneg {g : ℝ → ℝ} (hg : Monotone g) (hg0 : g 0 = 0)
+    (t : ℝ) : 0 ≤ primitive g t := by
+  by_cases ht : 0 ≤ t
+  · exact intervalIntegral.integral_nonneg ht fun u hu => hg0 ▸ hg hu.1
+  · rw [primitive, intervalIntegral.integral_symm t 0, ← intervalIntegral.integral_neg]
+    exact intervalIntegral.integral_nonneg (le_of_not_ge ht) fun u hu =>
+      neg_nonneg.mpr (hg0 ▸ hg hu.2)
 
-theorem psi_key (g : ℝ → ℝ) (hg : Continuous g) (hmono : Monotone g) (a b : ℝ) :
-    (∫ t in (0 : ℝ)..a, g t) - (∫ t in (0 : ℝ)..b, g t) ≤ g a * (a - b) := by
-  rw [intervalIntegral.integral_interval_sub_left (hg.intervalIntegrable _ _)
-    (hg.intervalIntegrable _ _)]
-  rcases le_total b a with hba | hab
-  · calc (∫ t in b..a, g t) ≤ ∫ _ in b..a, g a :=
-          intervalIntegral.integral_mono_on hba (hg.intervalIntegrable _ _)
-            intervalIntegrable_const (fun t ht => hmono ht.2)
-      _ = g a * (a - b) := by simp [mul_comm]
-  · rw [intervalIntegral.integral_symm]
-    have : (∫ _ in a..b, g a) ≤ ∫ t in a..b, g t :=
-      intervalIntegral.integral_mono_on hab intervalIntegrable_const
-        (hg.intervalIntegrable _ _) (fun t ht => hmono ht.1)
-    simp at this
-    nlinarith
+private theorem hasFDerivAt_integral_primitive {X E : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace (E →L[ℝ] ℝ)]
+    [BorelSpace (E →L[ℝ] ℝ)] [SecondCountableTopology (E →L[ℝ] ℝ)]
+    (μ : Measure X) [IsFiniteMeasure μ] {L : X → E →L[ℝ] ℝ} (hL : Measurable L)
+    {M : ℝ} (hM : 0 ≤ M) (hLM : ∀ x, ‖L x‖ ≤ M)
+    {g : ℝ → ℝ} (hg : Continuous g) (c : E) :
+    Integrable (fun x => g (L x c) • L x) μ ∧
+      HasFDerivAt (fun v => ∫ x, primitive g (L x v) ∂μ)
+        (∫ x, g (L x c) • L x ∂μ) c := by
+  have hP (t : ℝ) : HasDerivAt (primitive g) (g t) t :=
+    intervalIntegral.integral_hasDerivAt_right (hg.intervalIntegrable 0 t)
+      (hg.stronglyMeasurableAtFilter _ _) hg.continuousAt
+  have hPc : Continuous (primitive g) :=
+    continuous_iff_continuousAt.mpr fun t => (hP t).continuousAt
+  have hEval (v : E) : Measurable (fun x => L x v) :=
+    (ContinuousLinearMap.apply ℝ ℝ v).continuous.measurable.comp hL
+  let s := Metric.closedBall c 1
+  let K := Metric.closedBall (0 : ℝ) (M * (‖c‖ + 1))
+  have hs : s ∈ 𝓝 c := Metric.closedBall_mem_nhds c zero_lt_one
+  have hc : c ∈ s := mem_of_mem_nhds hs
+  have hK : IsCompact K := isCompact_closedBall _ _
+  have hLK (v : E) (hv : v ∈ s) (x : X) : L x v ∈ K := by
+    have hv' : ‖v - c‖ ≤ 1 := by
+      simpa only [s, Metric.mem_closedBall, dist_eq_norm] using hv
+    have hvnorm : ‖v‖ ≤ ‖c‖ + 1 := by
+      calc
+        ‖v‖ = ‖v - c + c‖ := by rw [sub_add_cancel]
+        _ ≤ ‖v - c‖ + ‖c‖ := norm_add_le _ _
+        _ ≤ ‖c‖ + 1 := by linarith
+    change L x v ∈ Metric.closedBall 0 _
+    rw [Metric.mem_closedBall, dist_zero_right]
+    exact ((L x).le_of_opNorm_le (hLM x) v).trans (mul_le_mul_of_nonneg_left hvnorm hM)
+  obtain ⟨A, hA⟩ := hK.exists_bound_of_continuousOn hPc.continuousOn
+  obtain ⟨C, hC⟩ := hK.exists_bound_of_continuousOn hg.continuousOn
+  have hF (v : E) : AEStronglyMeasurable (fun x => primitive g (L x v)) μ :=
+    (hPc.measurable.comp (hEval v)).aestronglyMeasurable
+  let D (v : E) (x : X) := g (L x v) • L x
+  have hDmeas : AEStronglyMeasurable (D c) μ :=
+    ((hg.measurable.comp (hEval c)).smul hL).aestronglyMeasurable
+  have hDbound (v : E) (hv : v ∈ s) (x : X) : ‖D v x‖ ≤ max C 0 * M := by
+    calc
+      ‖D v x‖ ≤ ‖g (L x v)‖ * ‖L x‖ := norm_smul_le (g (L x v)) (L x)
+      _ ≤ max C 0 * M :=
+        mul_le_mul ((hC _ (hLK v hv x)).trans (le_max_left _ _)) (hLM x)
+          (norm_nonneg _) (le_max_right _ _)
+  have hDint : Integrable (fun _ : X => max C 0 * M) μ := integrable_const _
+  refine ⟨hDint.mono' hDmeas (Eventually.of_forall (hDbound c hc)), ?_⟩
+  refine hasFDerivAt_integral_of_dominated_of_fderiv_le (F' := D) hs
+    (Eventually.of_forall hF) ?_ hDmeas (Eventually.of_forall fun x v hv => hDbound v hv x)
+    hDint ?_
+  · exact (integrable_const A).mono' (hF c) (Eventually.of_forall fun x => hA _ (hLK c hc x))
+  · exact Eventually.of_forall fun x v _ =>
+      (hP (L x v)).comp_hasFDerivAt v (L x).hasFDerivAt
 
-theorem psi_nonneg (g : ℝ → ℝ) (hg : Continuous g) (hmono : Monotone g) (h0 : g 0 = 0) (a : ℝ) :
-    0 ≤ ∫ t in (0 : ℝ)..a, g t := by
-  rcases le_total 0 a with ha | ha
-  · exact intervalIntegral.integral_nonneg ha (fun t ht => h0 ▸ hmono ht.1)
-  · rw [intervalIntegral.integral_symm]
-    have : ∫ t in a..0, g t ≤ ∫ _ in a..0, (0 : ℝ) :=
-      intervalIntegral.integral_mono_on ha (hg.intervalIntegrable _ _) intervalIntegrable_const
-        (fun t ht => h0 ▸ hmono ht.2)
-    simp at this
-    linarith
+private theorem exists_min_quadratic_add {ι : Type*} [Fintype ι]
+    (d q : ι → ℝ) (hd : ∀ i, 0 < d i) {N : (ι → ℝ) → ℝ}
+    (hN : Continuous N) (hN0 : ∀ v, 0 ≤ N v) :
+    ∃ c : ι → ℝ, IsMinOn (fun v => (∑ i, d i * (v i - q i) ^ 2) + N v) univ c := by
+  let E (v : ι → ℝ) := (∑ i, d i * (v i - q i) ^ 2) + N v
+  have hE : Continuous E := by
+    apply Continuous.add _ hN
+    exact continuous_finsetSum _ fun i _ =>
+      continuous_const.mul (((continuous_apply i).sub continuous_const).pow 2)
+  let S := {v | E v ≤ E q}
+  have hS : IsCompact S := by
+    let K := univ.pi (fun i => Metric.closedBall (q i) (Real.sqrt (E q / d i)))
+    have hK : IsCompact K := isCompact_univ_pi fun _ => isCompact_closedBall _ _
+    apply hK.of_isClosed_subset (isClosed_le hE continuous_const)
+    intro v hv i _
+    change v i ∈ Metric.closedBall (q i) _
+    rw [Metric.mem_closedBall, dist_eq_norm, Real.norm_eq_abs]
+    apply Real.le_sqrt_of_sq_le
+    rw [sq_abs, le_div_iff₀ (hd i), mul_comm]
+    calc
+      d i * (v i - q i) ^ 2 ≤ ∑ j, d j * (v j - q j) ^ 2 :=
+        Finset.single_le_sum (fun j _ => mul_nonneg (hd j).le (sq_nonneg (v j - q j)))
+          (Finset.mem_univ i)
+      _ ≤ E v := le_add_of_nonneg_right (hN0 v)
+      _ ≤ E q := hv
+  obtain ⟨c, hc, hmin⟩ := hS.exists_isMinOn ⟨q, show E q ≤ E q from le_rfl⟩ hE.continuousOn
+  refine ⟨c, isMinOn_univ_iff.mpr fun v => ?_⟩
+  by_cases hv : v ∈ S
+  · exact hmin hv
+  · exact (show E c ≤ E q from hc).trans (le_of_not_ge hv)
 
-theorem expansion_add_single {X : Type} {k : ℕ} (φ : Fin k → X → ℝ) (c : Fin k → ℝ) (i : Fin k)
-    (t : ℝ) (x : X) :
-    expansion φ (c + Pi.single i t) x = expansion φ c x + t * φ i x := by
-  unfold expansion
-  simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib]
-  congr 1
-  rw [Finset.sum_eq_single i]
-  · simp
-  · intro j _ hj; simp [Pi.single_eq_of_ne hj]
-  · simp
+end OMA.Galerkin
 
-theorem expansion_bound {X : Type} {k : ℕ} (φ : Fin k → X → ℝ) (B : ℝ) (hB : 0 ≤ B)
-    (hφ : ∀ i x, ‖φ i x‖ ≤ B) (c : Fin k → ℝ) (x : X) :
-    |expansion φ c x| ≤ k * ‖c‖ * B := by
-  unfold expansion
-  calc |∑ i, c i * φ i x| ≤ ∑ i, |c i * φ i x| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _i : Fin k, ‖c‖ * B := by
-        apply Finset.sum_le_sum
-        intro i _
-        rw [abs_mul]
-        have h1 : |c i| ≤ ‖c‖ := by
-          have := norm_le_pi_norm c i; rwa [Real.norm_eq_abs] at this
-        have h2 : |φ i x| ≤ B := by have := hφ i x; rwa [Real.norm_eq_abs] at this
-        exact mul_le_mul h1 h2 (abs_nonneg _) (norm_nonneg _)
-    _ = k * ‖c‖ * B := by simp; ring
+open OMA.S_mo_383369 OMA.Galerkin
 
-theorem expansion_meas {X : Type} [MeasurableSpace X] {k : ℕ} (φ : Fin k → X → ℝ)
-    (hφ : ∀ i, Measurable (φ i)) (c : Fin k → ℝ) : Measurable (expansion φ c) := by
-  unfold expansion
-  exact Finset.measurable_sum _ (fun i _ => measurable_const.mul (hφ i))
-
-theorem expansion_cont {X : Type} {k : ℕ} (φ : Fin k → X → ℝ) (x : X) :
-    Continuous fun c => expansion φ c x := by
-  unfold expansion
-  fun_prop
-
-theorem integ_bdd {X : Type} [MeasurableSpace X] (μ : Measure X) [IsFiniteMeasure μ]
-    (h : ℝ → ℝ) (hh : Continuous h) (U : X → ℝ) (hU : Measurable U) (R : ℝ)
-    (hR : ∀ x, |U x| ≤ R) (ψ : X → ℝ) (hψm : Measurable ψ) (D : ℝ) (hψ : ∀ x, |ψ x| ≤ D) :
-    Integrable (fun x => h (U x) * ψ x) μ := by
-  obtain ⟨M, hM⟩ := (isCompact_Icc (a := -R) (b := R)).exists_bound_of_continuousOn
-    hh.continuousOn
-  refine Integrable.of_bound ((hh.measurable.comp hU).mul hψm).aestronglyMeasurable (M * D)
-    (Eventually.of_forall fun x => ?_)
-  have h2 := hM _ (abs_le.1 (hR x))
-  rw [norm_mul]
-  have h3 : ‖ψ x‖ ≤ D := by rw [Real.norm_eq_abs]; exact hψ x
-  exact mul_le_mul h2 h3 (norm_nonneg _) ((norm_nonneg _).trans h2)
-
-end OMA.S_mo_383369_proof
-
-open OMA.S_mo_383369_proof OMA.S_mo_383369 in
 theorem OMA.solution : type_of% @OMA.S_mo_383369.main := by
-  intro X _ μ _ k φ lam b ζ hφm ⟨B, hB0, hB⟩ hlam hζc hζ0 hζ00 hmono hdiff hderiv
-  rcases Nat.eq_zero_or_pos k with hk | hk
-  · subst hk
-    exact ⟨0, fun i => i.elim0⟩
-  set g : ℝ → ℝ := fun t => ζ t * t with hgdef
-  have hg : Continuous g := hζc.mul continuous_id
-  have g0 : g 0 = 0 := by simp [g]
-  set Ψ : ℝ → ℝ := fun s => ∫ t in (0 : ℝ)..s, g t with hΨdef
-  have hΨc : Continuous Ψ :=
-    intervalIntegral.continuous_primitive (fun a b => hg.intervalIntegrable a b) 0
-  have hφb : ∀ i x, |φ i x| ≤ B := fun i x => by have := hB i x; rwa [Real.norm_eq_abs] at this
-  let J : (Fin k → ℝ) → ℝ := fun c =>
-    (∑ i, (lam i / 2 * c i ^ 2 - b i * c i)) + ∫ x, Ψ (expansion φ c x) * 1 ∂μ
-  have hJc : Continuous J := by
-    refine Continuous.add (by fun_prop) ?_
-    refine cont_param μ Ψ hΨc (fun c x => expansion φ c x) (fun c => expansion_meas φ hφm c)
-      (fun x => expansion_cont φ x) ?_ (fun _ => 1) measurable_const 1 (fun _ => by simp)
-    intro p0
-    refine ⟨k * (‖p0‖ + 1) * B, ?_⟩
-    filter_upwards [Metric.ball_mem_nhds p0 one_pos] with p hp x
-    refine (expansion_bound φ B hB0 hB p x).trans ?_
-    have h1 : ‖p‖ ≤ ‖p0‖ + 1 := by
-      have := norm_le_norm_add_norm_sub' p p0
-      rw [Metric.mem_ball, dist_eq_norm] at hp
-      linarith
-    have : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-    gcongr
-  -- coercivity
-  have hne : (Finset.univ : Finset (Fin k)).Nonempty := ⟨⟨0, hk⟩, Finset.mem_univ _⟩
-  set Λ := Finset.univ.inf' hne lam with hΛdef
-  have hΛ : 0 < Λ := (Finset.lt_inf'_iff hne).2 (fun i _ => hlam i)
-  have hΛle : ∀ i, Λ ≤ lam i := fun i => Finset.inf'_le _ (Finset.mem_univ i)
-  set S := ∑ i, |b i| with hSdef
-  have hS : 0 ≤ S := Finset.sum_nonneg (fun i _ => abs_nonneg _)
-  have hJlow : ∀ c, Λ / 2 * ‖c‖ ^ 2 - S * ‖c‖ ≤ J c := by
-    intro c
-    have hint : 0 ≤ ∫ x, Ψ (expansion φ c x) * 1 ∂μ :=
-      integral_nonneg (fun x => by simp only [mul_one]; exact psi_nonneg g hg hmono g0 _)
-    have hsq : ‖c‖ ^ 2 ≤ ∑ i, c i ^ 2 := by
-      have hn : ‖c‖ ≤ Real.sqrt (∑ i, c i ^ 2) := by
-        refine (pi_norm_le_iff_of_nonneg (Real.sqrt_nonneg _)).2 (fun i => ?_)
-        rw [Real.norm_eq_abs]
-        exact Real.abs_le_sqrt (Finset.single_le_sum (f := fun j => c j ^ 2)
-          (fun j _ => sq_nonneg _) (Finset.mem_univ i))
-      calc ‖c‖ ^ 2 ≤ (Real.sqrt (∑ i, c i ^ 2)) ^ 2 := by gcongr
-        _ = ∑ i, c i ^ 2 := Real.sq_sqrt (Finset.sum_nonneg (fun j _ => sq_nonneg _))
-    have h1 : ∑ i, (lam i / 2 * c i ^ 2 - b i * c i) ≥
-        ∑ i, (Λ / 2 * c i ^ 2 - |b i| * ‖c‖) := by
-      apply Finset.sum_le_sum
-      intro i _
-      have a1 : Λ / 2 * c i ^ 2 ≤ lam i / 2 * c i ^ 2 := by
-        have := hΛle i; have := sq_nonneg (c i); nlinarith
-      have a2 : b i * c i ≤ |b i| * ‖c‖ := by
-        have h3 : |c i| ≤ ‖c‖ := by
-          have := norm_le_pi_norm c i; rwa [Real.norm_eq_abs] at this
-        calc b i * c i ≤ |b i * c i| := le_abs_self _
-          _ = |b i| * |c i| := abs_mul _ _
-          _ ≤ |b i| * ‖c‖ := mul_le_mul_of_nonneg_left h3 (abs_nonneg _)
-      linarith
-    have h1' : ∑ i, (Λ / 2 * c i ^ 2 - |b i| * ‖c‖) = Λ / 2 * ∑ i, c i ^ 2 - S * ‖c‖ := by
-      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_mul]
-    show _ ≤ (∑ i, (lam i / 2 * c i ^ 2 - b i * c i)) + ∫ x, Ψ (expansion φ c x) * 1 ∂μ
-    have : Λ / 2 * ‖c‖ ^ 2 ≤ Λ / 2 * ∑ i, c i ^ 2 := by
-      apply mul_le_mul_of_nonneg_left hsq; linarith
-    linarith
-  have hlim : Tendsto J (cocompact (Fin k → ℝ)) atTop := by
-    refine tendsto_atTop_mono' _ ?_ tendsto_norm_cocompact_atTop
-    filter_upwards [tendsto_norm_cocompact_atTop.eventually
-      (eventually_ge_atTop ((2 * S + 2) / Λ))] with c hc
-    have h1 := hJlow c
-    have h2 : (2 * S + 2) ≤ Λ * ‖c‖ := by
-      rw [div_le_iff₀ hΛ] at hc; linarith
-    have hn : 0 ≤ ‖c‖ := norm_nonneg c
-    nlinarith
-  obtain ⟨cs, hcs⟩ := hJc.exists_forall_le hlim
-  refine ⟨cs, fun i => ?_⟩
-  set u := expansion φ cs with hu
-  have hub : ∀ x, |u x| ≤ k * ‖cs‖ * B := fun x => expansion_bound φ B hB0 hB cs x
-  let H : ℝ → ℝ := fun t =>
-    lam i * cs i + lam i * t / 2 - b i + ∫ x, g (u x + t * φ i x) * φ i x ∂μ
-  have hHc : Continuous H := by
-    refine Continuous.add (by fun_prop) ?_
-    refine cont_param μ g hg (fun t x => u x + t * φ i x)
-      (fun t => (expansion_meas φ hφm cs).add (measurable_const.mul (hφm i)))
-      (fun x => by fun_prop) ?_ (φ i) (hφm i) B (hφb i)
-    intro t0
-    refine ⟨k * ‖cs‖ * B + (|t0| + 1) * B, ?_⟩
-    filter_upwards [Metric.ball_mem_nhds t0 one_pos] with t ht x
-    have h1 : |t| ≤ |t0| + 1 := by
-      rw [Metric.mem_ball, Real.dist_eq] at ht
-      have := abs_sub_abs_le_abs_sub t t0
-      linarith
-    calc |u x + t * φ i x| ≤ |u x| + |t * φ i x| := abs_add_le _ _
-      _ ≤ k * ‖cs‖ * B + (|t0| + 1) * B := by
-        rw [abs_mul]
-        exact add_le_add (hub x) (mul_le_mul h1 (hφb i x) (abs_nonneg _) (by positivity))
-  have hkey : ∀ t, 0 ≤ t * H t := by
-    intro t
-    have hmin := hcs (cs + Pi.single i t)
-    set c' : Fin k → ℝ := cs + Pi.single i t with hc'
-    have hexp : ∀ x, expansion φ (cs + Pi.single i t) x = u x + t * φ i x :=
-      fun x => expansion_add_single φ cs i t x
-    have hsum : (∑ j, (lam j / 2 * c' j ^ 2 - b j * c' j)) -
-        (∑ j, (lam j / 2 * cs j ^ 2 - b j * cs j)) =
-        t * (lam i * cs i + lam i * t / 2 - b i) := by
-      rw [← Finset.sum_sub_distrib, Finset.sum_eq_single i]
-      · simp only [c', Pi.add_apply, Pi.single_eq_same]; ring
-      · intro j _ hj; simp [c', Pi.single_eq_of_ne hj]
-      · simp
-    have hR1 : ∀ x, |expansion φ (cs + Pi.single i t) x| ≤ k * ‖cs + Pi.single i t‖ * B :=
-      fun x => expansion_bound φ B hB0 hB _ x
-    have hI1 := integ_bdd μ Ψ hΨc _ (expansion_meas φ hφm (cs + Pi.single i t)) _ hR1
-      (fun _ => (1 : ℝ)) measurable_const 1 (fun _ => by simp)
-    have hI0 := integ_bdd μ Ψ hΨc _ (expansion_meas φ hφm cs) _ hub
-      (fun _ => (1 : ℝ)) measurable_const 1 (fun _ => by simp)
-    have hbd2 : ∀ x, |u x + t * φ i x| ≤ k * ‖cs‖ * B + |t| * B := by
-      intro x
-      calc |u x + t * φ i x| ≤ |u x| + |t * φ i x| := abs_add_le _ _
-        _ ≤ k * ‖cs‖ * B + |t| * B := by
-          rw [abs_mul]; exact add_le_add (hub x) (mul_le_mul_of_nonneg_left (hφb i x) (abs_nonneg _))
-    have hI2 := integ_bdd μ g hg _ ((expansion_meas φ hφm cs).add (measurable_const.mul (hφm i)))
-      _ hbd2 (φ i) (hφm i) B (hφb i)
-    have hint : (∫ x, Ψ (expansion φ (cs + Pi.single i t) x) * 1 ∂μ) -
-        (∫ x, Ψ (expansion φ cs x) * 1 ∂μ) ≤ t * ∫ x, g (u x + t * φ i x) * φ i x ∂μ := by
-      rw [← integral_sub hI1 hI0, ← integral_const_mul]
-      refine integral_mono (hI1.sub hI0) (hI2.const_mul t) (fun x => ?_)
-      simp only [mul_one, hexp]
-      have := psi_key g hg hmono (u x + t * φ i x) (u x)
-      simp only [Ψ] at this ⊢
-      have e : g (u x + t * φ i x) * (u x + t * φ i x - u x) = t * (g (u x + t * φ i x) * φ i x) := by
-        ring
-      linarith
-    have hJdef : J (cs + Pi.single i t) - J cs =
-        ((∑ j, (lam j / 2 * c' j ^ 2 - b j * c' j)) -
-          (∑ j, (lam j / 2 * cs j ^ 2 - b j * cs j))) +
-        ((∫ x, Ψ (expansion φ (cs + Pi.single i t) x) * 1 ∂μ) -
-          (∫ x, Ψ (expansion φ cs x) * 1 ∂μ)) := by
-      simp only [J]; ring
-    have : t * H t = t * (lam i * cs i + lam i * t / 2 - b i) +
-        t * ∫ x, g (u x + t * φ i x) * φ i x ∂μ := by simp only [H]; ring
-    rw [this]
-    linarith
-  have hpos : 0 ≤ H 0 := by
-    refine ge_of_tendsto (hHc.continuousAt.tendsto.mono_left
-      (nhdsWithin_le_nhds (s := Set.Ioi 0))) ?_
-    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
-    have := hkey t
-    exact (mul_nonneg_iff_of_pos_left ht).1 this
-  have hneg : H 0 ≤ 0 := by
-    refine le_of_tendsto (hHc.continuousAt.tendsto.mono_left
-      (nhdsWithin_le_nhds (s := Set.Iio 0))) ?_
-    filter_upwards [self_mem_nhdsWithin] with t (ht : t < 0)
-    have := hkey t
-    nlinarith
-  have h0 : H 0 = 0 := le_antisymm hneg hpos
-  simp only [H, zero_mul, add_zero, mul_zero, zero_div] at h0
-  show lam i * cs i + ∫ x, ζ (u x) * u x * φ i x ∂μ = b i
-  simp only [g] at h0
-  linarith
+  classical
+  intro X _ μ _ k φ eigenvalue b ζ hφ hB he hζ _ _ hmono _ _
+  obtain ⟨B, hB0, hB⟩ := hB
+  let g (t : ℝ) := ζ t * t
+  have hg : Continuous g := hζ.mul continuous_id
+  let L (x : X) : (Fin k → ℝ) →L[ℝ] ℝ :=
+    ∑ i, φ i x • ContinuousLinearMap.proj i
+  have hLapply (x : X) (v : Fin k → ℝ) : L x v = expansion φ v x := by
+    simp only [L, expansion, sum_apply, smul_apply,
+      ContinuousLinearMap.proj_apply, smul_eq_mul, mul_comm]
+  have hL : Measurable L := Finset.measurable_sum _ fun i _ => (hφ i).smul measurable_const
+  have hLnorm (x : X) : ‖L x‖ ≤ (k : ℝ) * B := by
+    apply (L x).opNorm_le_bound (mul_nonneg (Nat.cast_nonneg k) hB0)
+    intro v
+    rw [hLapply, expansion]
+    calc
+      ‖∑ i, v i * φ i x‖ ≤ ∑ i, ‖v i * φ i x‖ := norm_sum_le _ _
+      _ ≤ ∑ _ : Fin k, ‖v‖ * B :=
+        Finset.sum_le_sum fun i _ => by
+          rw [norm_mul]
+          exact mul_le_mul (norm_le_pi_norm v i) (hB i x) (norm_nonneg _) (norm_nonneg _)
+      _ = (k : ℝ) * B * ‖v‖ := by simp; ring
+  let N (v : Fin k → ℝ) := ∫ x, primitive g (L x v) ∂μ
+  have hN (v : Fin k → ℝ) :=
+    hasFDerivAt_integral_primitive μ hL (mul_nonneg (Nat.cast_nonneg k) hB0) hLnorm hg v
+  have hNcont : Continuous N :=
+    continuous_iff_continuousAt.mpr fun v => (hN v).2.continuousAt
+  have hN0 (v : Fin k → ℝ) : 0 ≤ N v :=
+    integral_nonneg fun x => primitive_nonneg hmono (mul_zero _) (L x v)
+  let q (i : Fin k) := b i / eigenvalue i
+  let d (i : Fin k) := eigenvalue i / 2
+  obtain ⟨c, hmin⟩ := exists_min_quadratic_add d q (fun i => half_pos (he i)) hNcont hN0
+  let DQ : (Fin k → ℝ) →L[ℝ] ℝ :=
+    ∑ i, (2 * d i * (c i - q i)) • ContinuousLinearMap.proj i
+  have hQ : HasFDerivAt (fun v => ∑ i, d i * (v i - q i) ^ 2) DQ c := by
+    apply HasFDerivAt.fun_sum
+    intro i _
+    have hi := ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin k => ℝ) i).hasFDerivAt
+      (x := c)).sub_const (q i)
+    simpa [smul_smul, mul_assoc, mul_left_comm] using (hi.pow 2).const_mul (d i)
+  have hzero := (hmin.isLocalMin univ_mem).hasFDerivAt_eq_zero (hQ.add (hN c).2)
+  refine ⟨c, fun i => ?_⟩
+  let e : Fin k → ℝ := Pi.single i 1
+  have htest := DFunLike.congr_fun hzero e
+  have hsingle (a : Fin k → ℝ) : (∑ j, a j * e j) = a i := by
+    dsimp only [e]
+    rw [Finset.sum_eq_single i (fun j _ hji => by rw [Pi.single_eq_of_ne hji, mul_zero])
+      (fun hi => (hi (Finset.mem_univ i)).elim), Pi.single_eq_same, mul_one]
+  have hLsingle (x : X) : L x e = φ i x := by
+    rw [show L x e = ∑ j, φ j x * e j by
+      simp only [L, sum_apply, smul_apply,
+        ContinuousLinearMap.proj_apply, smul_eq_mul]]
+    exact hsingle (fun j => φ j x)
+  rw [add_apply, zero_apply, ContinuousLinearMap.integral_apply (hN c).1] at htest
+  simp only [DQ, sum_apply, smul_apply,
+    ContinuousLinearMap.proj_apply, smul_eq_mul, hsingle, hLsingle, hLapply, g] at htest
+  have hq : eigenvalue i * q i = b i := by
+    dsimp [q]
+    field_simp [(he i).ne']
+  dsimp [d] at htest
+  linarith only [htest, hq]

@@ -1,253 +1,161 @@
 import OMAStatements.S_mo_419004
-import Mathlib
 
-open Diffeology Metric
-open scoped ContDiff
+open Diffeology Filter Topology
 
-namespace OMA.P419004
+namespace OMA
 
-/-- The local condition: near the point, the set where `p` is `true` is relatively open,
-or the set where `p` is `false` is relatively open. -/
-def Good {n : ℕ} (p : EuclideanSpace ℝ (Fin n) → Bool) : Prop :=
-  ∀ x, ∃ v : Set (EuclideanSpace ℝ (Fin n)), IsOpen v ∧ x ∈ v ∧
-    ((∃ U, IsOpen U ∧ {y | p y = true} ∩ v = U ∩ v) ∨
-      (∃ U, IsOpen U ∧ {y | p y = false} ∩ v = U ∩ v))
+def LocGood {E : Type*} [TopologicalSpace E] (p : E → Bool) (x : E) : Prop :=
+  ∃ b : Bool, ∀ᶠ y in 𝓝 x, p y = b → ∀ᶠ z in 𝓝 y, p z = b
 
-theorem good_const {n : ℕ} (b : Bool) : Good (fun _ : EuclideanSpace ℝ (Fin n) => b) := by
-  intro x
-  refine ⟨Set.univ, isOpen_univ, trivial, Or.inl ?_⟩
-  cases b
-  · exact ⟨∅, isOpen_empty, by simp⟩
-  · exact ⟨Set.univ, isOpen_univ, by simp⟩
+lemma LocGood.congr {E : Type*} [TopologicalSpace E] {p q : E → Bool} {x : E}
+    (h : ∀ᶠ y in 𝓝 x, p y = q y) (hp : LocGood p x) : LocGood q x := by
+  obtain ⟨b, hb⟩ := hp
+  refine ⟨b, ?_⟩
+  filter_upwards [hb, eventually_eventually_nhds.2 h, h] with y hy hy2 hy3 hqy
+  filter_upwards [hy (hy3.trans hqy), hy2] with z hz1 hz2
+  rw [← hz2, hz1]
 
-theorem good_comp {n m : ℕ} {p : EuclideanSpace ℝ (Fin m) → Bool}
-    {f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin m)} (hp : Good p) (hf : Continuous f) :
-    Good (p ∘ f) := by
-  intro x
-  obtain ⟨v, hv, hxv, h⟩ := hp (f x)
-  refine ⟨f ⁻¹' v, hv.preimage hf, hxv, ?_⟩
-  rcases h with ⟨U, hU, e⟩ | ⟨U, hU, e⟩
-  · refine Or.inl ⟨f ⁻¹' U, hU.preimage hf, ?_⟩
-    ext y
-    have := Set.ext_iff.mp e (f y)
-    simpa using this
-  · refine Or.inr ⟨f ⁻¹' U, hU.preimage hf, ?_⟩
-    ext y
-    have := Set.ext_iff.mp e (f y)
-    simpa using this
+lemma LocGood.comp {E F : Type*} [TopologicalSpace E] [TopologicalSpace F] {p : F → Bool}
+    {f : E → F} {x : E} {v : Set E} (hv : IsOpen v) (hx : x ∈ v) (hf : ContinuousOn f v)
+    (hp : LocGood p (f x)) : LocGood (p ∘ f) x := by
+  obtain ⟨b, hb⟩ := hp
+  refine ⟨b, ?_⟩
+  have hc : ContinuousAt f x := hf.continuousAt (hv.mem_nhds hx)
+  filter_upwards [hc.eventually hb, hv.mem_nhds hx] with y hy hyv hpy
+  have hcy : ContinuousAt f y := hf.continuousAt (hv.mem_nhds hyv)
+  exact hcy.eventually (hy hpy)
 
-theorem good_local {n : ℕ} {p : EuclideanSpace ℝ (Fin n) → Bool}
-    (hp : ∀ x : EuclideanSpace ℝ (Fin n), ∃ u : Set (EuclideanSpace ℝ (Fin n)), IsOpen u ∧ x ∈ u ∧
-      ∀ {m : ℕ} {f : EuclideanSpace ℝ (Fin m) → EuclideanSpace ℝ (Fin n)}, (∀ x, f x ∈ u) →
-        ContDiff ℝ ∞ f → Good (p ∘ f)) : Good p := by
-  intro x
-  obtain ⟨u, hu, hxu, h⟩ := hp x
-  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hu x hxu
-  let b : ContDiffBump x := ⟨r / 2, r, by positivity, by linarith⟩
-  let f : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n) := fun y => x + b y • (y - x)
-  have hb' : ContDiff ℝ ∞ (fun y => b y) := b.contDiff
-  have hs : ContDiff ℝ ∞ (fun y : EuclideanSpace ℝ (Fin n) => y - x) := contDiff_id.sub contDiff_const
-  have hfc : ContDiff ℝ ∞ f := contDiff_const.add (hb'.smul hs)
-  have hfu : ∀ y, f y ∈ u := by
-    intro y
-    apply hball
-    rw [mem_ball, dist_eq_norm]
-    simp only [f, add_sub_cancel_left, norm_smul, Real.norm_eq_abs, abs_of_nonneg (b.nonneg' y)]
-    by_cases hy : r ≤ dist y x
-    · rw [b.zero_of_le_dist hy]; simpa using hr
-    · push Not at hy
-      rw [dist_eq_norm] at hy
-      calc b y * ‖y - x‖ ≤ 1 * ‖y - x‖ := by gcongr; exact b.le_one
-        _ < r := by simpa using hy
-  have hfid : ∀ y ∈ ball x (r / 2), f y = y := by
-    intro y hy
-    have : b y = 1 := b.one_of_mem_closedBall (ball_subset_closedBall hy)
-    simp [f, this]
-  obtain ⟨v, hv, hxv, hg⟩ := h hfu hfc x
-  refine ⟨v ∩ ball x (r / 2), hv.inter isOpen_ball, ⟨hxv, mem_ball_self (by positivity)⟩, ?_⟩
-  rcases hg with ⟨U, hU, e⟩ | ⟨U, hU, e⟩
-  · refine Or.inl ⟨U, hU, ?_⟩
-    ext y
+noncomputable def coreD : DiffeologicalSpace.CorePlotsOn Bool where
+  isPlotOn {_n} {u} _ p := ∀ x ∈ u, LocGood p x
+  isPlotOn_congr := by
+    intro n u hu p q h
     constructor
-    · rintro ⟨hy1, hy2, hy3⟩
-      have := (Set.ext_iff.mp e y).mp ⟨by show p (f y) = _; rw [hfid y hy3]; exact hy1, hy2⟩
-      exact ⟨this.1, hy2, hy3⟩
-    · rintro ⟨hy1, hy2, hy3⟩
-      have := (Set.ext_iff.mp e y).mpr ⟨hy1, hy2⟩
-      refine ⟨?_, hy2, hy3⟩
-      have h1 := this.1
-      simp only [Set.mem_setOf_eq, Function.comp, hfid y hy3] at h1
-      exact h1
-  · refine Or.inr ⟨U, hU, ?_⟩
-    ext y
-    constructor
-    · rintro ⟨hy1, hy2, hy3⟩
-      have := (Set.ext_iff.mp e y).mp ⟨by show p (f y) = _; rw [hfid y hy3]; exact hy1, hy2⟩
-      exact ⟨this.1, hy2, hy3⟩
-    · rintro ⟨hy1, hy2, hy3⟩
-      have := (Set.ext_iff.mp e y).mpr ⟨hy1, hy2⟩
-      refine ⟨?_, hy2, hy3⟩
-      have h1 := this.1
-      simp only [Set.mem_setOf_eq, Function.comp, hfid y hy3] at h1
-      exact h1
+    · intro hp x hx
+      exact (hp x hx).congr (Filter.mem_of_superset (hu.mem_nhds hx) (fun y hy => h hy))
+    · intro hq x hx
+      exact (hq x hx).congr (Filter.mem_of_superset (hu.mem_nhds hx) (fun y hy => (h hy).symm))
+  isPlot_const := by
+    intro n c x _
+    exact ⟨c, Eventually.of_forall fun _ _ => Eventually.of_forall fun _ => rfl⟩
+  isPlotOn_reparam := by
+    intro n m u v hu hv p f hmaps hp hf x hx
+    exact LocGood.comp hv hx hf.continuousOn (hp _ (hmaps hx))
+  locality := by
+    intro n u hu p h x hx
+    obtain ⟨v, _, hxv, hv⟩ := h x hx
+    exact hv x hxv
 
-/-- All maps are plots. -/
-def D1 : DiffeologicalSpace Bool where
-  plots _ := Set.univ
-  constant_plots _ := trivial
-  plot_reparam _ _ := trivial
-  locality _ := trivial
+noncomputable def coreT : DiffeologicalSpace.CorePlotsOn Bool where
+  isPlotOn {_n} {_u} _ _ := True
+  isPlotOn_congr := by intros; exact Iff.rfl
+  isPlot_const := by intros; trivial
+  isPlotOn_reparam := by intros; trivial
+  locality := by intros; trivial
 
-/-- Plots are the maps that are locally `true` on a relatively open set or `false` on one. -/
-def D2 : DiffeologicalSpace Bool where
-  plots _ := {p | Good p}
-  constant_plots x := good_const x
-  plot_reparam hp hf := good_comp hp hf.continuous
-  locality hp := good_local hp
+theorem isPlot_D {n} (p : EuclideanSpace ℝ (Fin n) → Bool) :
+    @IsPlot _ (DiffeologicalSpace.ofCorePlotsOn coreD) _ p ↔ ∀ x, LocGood p x := by
+  unfold IsPlot DiffeologicalSpace.ofCorePlotsOn
+  simp [coreD]
 
-/-- `true` on the closed half-line. -/
-noncomputable def q : EuclideanSpace ℝ (Fin 1) → Bool := fun y => decide (0 ≤ y 0)
+theorem isPlot_T {n} (p : EuclideanSpace ℝ (Fin n) → Bool) :
+    @IsPlot _ (DiffeologicalSpace.ofCorePlotsOn coreT) _ p := by
+  unfold IsPlot DiffeologicalSpace.ofCorePlotsOn
+  simp [coreT]
 
-/-- `true` on the open half-line. -/
-noncomputable def q' : EuclideanSpace ℝ (Fin 1) → Bool := fun y => decide (0 < y 0)
 
-theorem cont0 : Continuous (fun y : EuclideanSpace ℝ (Fin 1) => y 0) := by fun_prop
 
-theorem good_q : Good q := by
-  intro x
-  refine ⟨Set.univ, isOpen_univ, trivial, Or.inr ⟨{y | y 0 < 0}, isOpen_lt cont0 continuous_const, ?_⟩⟩
-  ext y; simp [q]
+noncomputable def stepQ (b : Bool) (y : (EuclideanSpace ℝ (Fin 1))) : Bool := if 0 ≤ y 0 then b else !b
 
-theorem good_q' : Good q' := by
-  intro x
-  refine ⟨Set.univ, isOpen_univ, trivial, Or.inl ⟨{y | 0 < y 0}, isOpen_lt continuous_const cont0, ?_⟩⟩
-  ext y; simp [q']
-
-theorem not_open_ge : ¬ IsOpen {y : EuclideanSpace ℝ (Fin 1) | 0 ≤ y 0} := by
+lemma not_isOpen_half : ¬ IsOpen {y : (EuclideanSpace ℝ (Fin 1)) | 0 ≤ y 0} := by
   intro h
-  obtain ⟨ε, hε, hb⟩ := Metric.isOpen_iff.mp h 0 (by simp)
-  have : EuclideanSpace.single 0 (-(ε / 2)) ∈ ball (0 : EuclideanSpace ℝ (Fin 1)) ε := by
-    rw [mem_ball, dist_zero_right, PiLp.norm_single, Real.norm_eq_abs, abs_neg,
-      abs_of_pos (by positivity)]
-    linarith
-  have := hb this
-  simp at this
-  linarith
+  have hc : IsClosed {y : (EuclideanSpace ℝ (Fin 1)) | 0 ≤ y 0} :=
+    isClosed_le continuous_const (by fun_prop)
+  rcases isClopen_iff.1 ⟨hc, h⟩ with h0 | h1
+  · have : (0 : (EuclideanSpace ℝ (Fin 1))) ∈ {y : (EuclideanSpace ℝ (Fin 1)) | 0 ≤ y 0} := by simp
+    rw [h0] at this; exact this
+  · have : (EuclideanSpace.single 0 (-1) : (EuclideanSpace ℝ (Fin 1))) ∈ {y : (EuclideanSpace ℝ (Fin 1)) | 0 ≤ y 0} := by rw [h1]; trivial
+    norm_num at this
 
-theorem not_open_le : ¬ IsOpen {y : EuclideanSpace ℝ (Fin 1) | y 0 ≤ 0} := by
-  intro h
-  obtain ⟨ε, hε, hb⟩ := Metric.isOpen_iff.mp h 0 (by simp)
-  have : EuclideanSpace.single 0 (ε / 2) ∈ ball (0 : EuclideanSpace ℝ (Fin 1)) ε := by
-    rw [mem_ball, dist_zero_right, PiLp.norm_single, Real.norm_eq_abs, abs_of_pos (by positivity)]
-    linarith
-  have := hb this
-  simp at this
-  linarith
+lemma locGood_stepQ (b : Bool) (x : (EuclideanSpace ℝ (Fin 1))) : LocGood (stepQ b) x := by
+  refine ⟨!b, Eventually.of_forall fun y hy => ?_⟩
+  have hy0 : y 0 < 0 := by
+    by_contra h
+    simp only [stepQ, not_lt.1 h, if_true] at hy
+    cases b <;> simp at hy
+  have : IsOpen {z : (EuclideanSpace ℝ (Fin 1)) | z 0 < 0} := isOpen_lt (by fun_prop) continuous_const
+  filter_upwards [this.mem_nhds hy0] with z hz
+  simp [stepQ, not_le.2 hz]
 
-theorem indiscrete (D : DiffeologicalSpace Bool) (hq : q ∈ D.plots 1) (hq' : q' ∈ D.plots 1) :
+lemma dTop_eq_top (D : DiffeologicalSpace Bool) (hD : ∀ b, @IsPlot _ D _ (stepQ b)) :
     D.dTopology = ⊤ := by
-  apply eq_top_iff.mpr
-  intro u hu
+  refine top_unique (TopologicalSpace.le_def.2 fun U hU => ?_)
   rw [TopologicalSpace.isOpen_top_iff]
-  have hu' : ∀ {n : ℕ}, ∀ p ∈ D.plots n, IsOpen (p ⁻¹' u) := D.isOpen_iff_preimages_plots.mp hu
-  by_cases ht : true ∈ u <;> by_cases hf : false ∈ u
-  · right; ext b; cases b <;> simp [ht, hf]
-  · exfalso
-    apply not_open_ge
-    have := hu' q hq
-    convert this using 1
-    ext y; simp only [Set.mem_setOf_eq, Set.mem_preimage, q]
-    by_cases h : 0 ≤ y 0 <;> simp [h, ht, hf]
-  · exfalso
-    apply not_open_le
-    have := hu' q' hq'
-    convert this using 1
-    ext y; simp only [Set.mem_setOf_eq, Set.mem_preimage, q']
-    by_cases h : 0 < y 0 <;> simp [h, ht, hf] <;> linarith
-  · left; ext b; cases b <;> simp [ht, hf]
+  replace hU := (@isOpen_iff_preimages_plots Bool D U).1 hU
+  by_cases ht : true ∈ U <;> by_cases hf : false ∈ U
+  · right; ext c; cases c <;> simp [*]
+  · exfalso; apply not_isOpen_half
+    convert hU 1 (stepQ true) (hD true) using 1
+    ext y; by_cases h : 0 ≤ y 0 <;> simp [stepQ, h, ht, hf]
+  · exfalso; apply not_isOpen_half
+    convert hU 1 (stepQ false) (hD false) using 1
+    ext y; by_cases h : 0 ≤ y 0 <;> simp [stepQ, h, ht, hf]
+  · left; ext c; cases c <;> simp [*]
 
-theorem smooth_iff (D : DiffeologicalSpace Bool) (hq : q ∈ D.plots 1) (f : Bool → ℝ) :
-    @DSmooth Bool ℝ D _ f ↔ f false = f true := by
+lemma smooth_iff (D : DiffeologicalSpace Bool) (hD : ∀ b, @IsPlot _ D _ (stepQ b))
+    (f : Bool → ℝ) : @DSmooth Bool ℝ D _ f ↔ f false = f true := by
   constructor
-  · intro h
-    have hp := h 1 q hq
-    have hc : Continuous (f ∘ q) := hp.continuous
+  · intro hf
     by_contra hne
-    have hcl : IsClosed ((f ∘ q) ⁻¹' {f false}) := isClosed_singleton.preimage hc
-    have hop : IsOpen ((f ∘ q) ⁻¹' {f false}) := by
-      have : (f ∘ q) ⁻¹' {f false} = {y | y 0 < 0} := by
-        ext y
-        simp only [Set.mem_preimage, Function.comp, Set.mem_singleton_iff, Set.mem_setOf_eq, q]
-        by_cases h0 : 0 ≤ y 0
-        · simp [h0, Ne.symm hne]
-        · simp [h0]; linarith
-      rw [this]; exact isOpen_lt cont0 continuous_const
-    rcases isClopen_iff.mp ⟨hcl, hop⟩ with h1 | h1
-    · have : EuclideanSpace.single (0 : Fin 1) (-1 : ℝ) ∈ (f ∘ q) ⁻¹' {f false} := by
-        show f (q _) = f false
-        congr 1
-        simp [q, PiLp.single_apply]
-      rw [h1] at this; exact this
-    · have : (0 : EuclideanSpace ℝ (Fin 1)) ∈ (f ∘ q) ⁻¹' {f false} := by rw [h1]; trivial
-      simp [q] at this
-      exact hne this.symm
-  · intro h n p _
-    have : f ∘ p = fun _ => f true := by
-      funext y; simp only [Function.comp]; cases p y <;> simp [h]
-    rw [this]; exact isPlot_const
+    have hp := (@IsPlot.dSmooth_comp Bool ℝ D _ 1 (stepQ true) f (hD true) hf)
+    have hc : Continuous (f ∘ stepQ true) := (isPlot_iff_contDiff.1 hp).continuous
+    apply not_isOpen_half
+    convert hc.isOpen_preimage _ (isClosed_singleton (x := f false)).isOpen_compl using 1
+    ext y; by_cases h : 0 ≤ y 0 <;> simp [stepQ, h, Ne.symm hne]
+  · intro h
+    have : f = fun _ => f false := by funext c; cases c <;> simp [h]
+    rw [this]; exact dSmooth_const
 
-/-- The witness: `true` on the open right half-plane and on the closed upper half of the axis. -/
-noncomputable def w : EuclideanSpace ℝ (Fin 2) → Bool :=
-  fun y => decide (0 < y 0 ∨ (y 0 = 0 ∧ 0 ≤ y 1))
+open Classical in
+lemma not_locGood_dense {A : Set ℝ} (hA : Dense A) (hA' : Dense Aᶜ) (x : ℝ) :
+    ¬ LocGood (fun t => decide (t ∈ A)) x := by
+  rintro ⟨b, hb⟩
+  set B : Set ℝ := {t | decide (t ∈ A) = b}
+  have hB : Dense B ∧ Dense Bᶜ := by
+    cases b
+    · have : B = Aᶜ := by ext t; simp [B]
+      rw [this, compl_compl]; exact ⟨hA', hA⟩
+    · have : B = A := by ext t; simp [B]
+      rw [this]; exact ⟨hA, hA'⟩
+  have f1 : ∃ᶠ t in 𝓝 x, t ∈ B := mem_closure_iff_frequently.1 (hB.1 x)
+  obtain ⟨y, hy, hyB⟩ := (hb.and_frequently f1).exists
+  have f2 : ∃ᶠ t in 𝓝 y, t ∈ Bᶜ := mem_closure_iff_frequently.1 (hB.2 y)
+  obtain ⟨z, hz, hzB⟩ := ((hy hyB).and_frequently f2).exists
+  exact hzB hz
 
-theorem not_good_w : ¬ Good w := by
+open Classical in
+lemma not_isPlot_rat :
+    ¬ @IsPlot _ (DiffeologicalSpace.ofCorePlotsOn coreD) _
+      (fun y : (EuclideanSpace ℝ (Fin 1)) => decide (y 0 ∈ {t : ℝ | Irrational t})) := by
+  rw [isPlot_D]
   intro h
-  obtain ⟨v, hv, h0v, hg⟩ := h 0
-  obtain ⟨ε, hε, hb⟩ := Metric.isOpen_iff.mp hv 0 h0v
-  rcases hg with ⟨U, hU, e⟩ | ⟨U, hU, e⟩
-  · have h0 : (0 : EuclideanSpace ℝ (Fin 2)) ∈ U ∩ v := by
-      rw [← e]; exact ⟨by simp [w], h0v⟩
-    obtain ⟨δ, hδ, hb2⟩ := Metric.isOpen_iff.mp (hU.inter hv) 0 h0
-    have ha : EuclideanSpace.single (0 : Fin 2) (-(δ / 2)) ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) δ := by
-      rw [mem_ball, dist_zero_right, PiLp.norm_single, Real.norm_eq_abs, abs_neg,
-        abs_of_pos (by positivity)]
-      linarith
-    have := hb2 ha
-    rw [← e] at this
-    have h1 := this.1
-    simp [w] at h1
-    rcases h1 with h1 | h1 <;> linarith
-  · set b : EuclideanSpace ℝ (Fin 2) := EuclideanSpace.single 1 (-(ε / 2)) with hbdef
-    have hbv : b ∈ v := by
-      apply hb
-      rw [mem_ball, dist_zero_right, hbdef, PiLp.norm_single, Real.norm_eq_abs, abs_neg,
-        abs_of_pos (by positivity)]
-      linarith
-    have hbU : b ∈ U ∩ v := by
-      rw [← e]; refine ⟨?_, hbv⟩
-      simp [w, hbdef]
-      linarith
-    obtain ⟨δ, hδ, hb2⟩ := Metric.isOpen_iff.mp (hU.inter hv) b hbU
-    set c : EuclideanSpace ℝ (Fin 2) := b + EuclideanSpace.single 0 (δ / 2) with hcdef
-    have hc : c ∈ ball b δ := by
-      rw [mem_ball, dist_eq_norm, hcdef, add_sub_cancel_left, PiLp.norm_single, Real.norm_eq_abs,
-        abs_of_pos (by positivity)]
-      linarith
-    have := hb2 hc
-    rw [← e] at this
-    have h1 := this.1
-    simp [w, hcdef, hbdef] at h1
-    linarith [h1.1]
+  have h1 := LocGood.comp (f := fun t : ℝ => t • (EuclideanSpace.single 0 1 : (EuclideanSpace ℝ (Fin 1)))) isOpen_univ
+    (Set.mem_univ (0 : ℝ)) (by fun_prop) (h _)
+  refine not_locGood_dense dense_irrational ?_ 0 (h1.congr (Eventually.of_forall fun t => ?_))
+  · have : {t : ℝ | Irrational t}ᶜ = Set.range ((↑) : ℚ → ℝ) := by
+      ext t; simp [Irrational]
+    rw [this]; exact Rat.denseRange_cast
+  · simp
 
-end OMA.P419004
-
-open Diffeology OMA.P419004 in
+end OMA
 theorem OMA.solution : type_of% @OMA.S_mo_419004.main := by
-  have hq1 : q ∈ D1.plots 1 := trivial
-  have hq1' : q' ∈ D1.plots 1 := trivial
-  have hq2 : q ∈ D2.plots 1 := good_q
-  have hq2' : q' ∈ D2.plots 1 := good_q'
-  refine ⟨D1, D2, indiscrete D1 hq1 hq1', indiscrete D2 hq2 hq2', smooth_iff D1 hq1,
-    smooth_iff D2 hq2, ?_⟩
-  intro h
-  exact not_good_w (h 2 w trivial)
+  have hD : ∀ b, @IsPlot _ (DiffeologicalSpace.ofCorePlotsOn OMA.coreD) _ (OMA.stepQ b) :=
+    fun b => (OMA.isPlot_D _).2 (OMA.locGood_stepQ b)
+  have hT : ∀ b, @IsPlot _ (DiffeologicalSpace.ofCorePlotsOn OMA.coreT) _ (OMA.stepQ b) :=
+    fun b => OMA.isPlot_T _
+  refine ⟨DiffeologicalSpace.ofCorePlotsOn OMA.coreT, DiffeologicalSpace.ofCorePlotsOn OMA.coreD,
+    OMA.dTop_eq_top _ hT, OMA.dTop_eq_top _ hD, OMA.smooth_iff _ hT, OMA.smooth_iff _ hD, ?_⟩
+  intro hid
+  exact OMA.not_isPlot_rat
+    ((@dSmooth_iff Bool Bool (DiffeologicalSpace.ofCorePlotsOn OMA.coreT)
+      (DiffeologicalSpace.ofCorePlotsOn OMA.coreD) id).1 hid 1 _
+      (OMA.isPlot_T _))

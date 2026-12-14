@@ -1,0 +1,3 @@
+# Switch of .github/workflows/reopen-filed-early.yml (tools/reopen_filed_early.py): off | dry N | apply N.
+# dry: a report of the whole list (push or manual run only); apply N: N reopens per run, hourly, 120/hour at most.
+apply 60

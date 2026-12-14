@@ -1,10 +1,9 @@
 import OMAStatements.S_arxiv_2007_09255
-import Mathlib
 open OMA.S_arxiv_2007_09255
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2007_09255.main) := by
   intro h
   obtain ⟨a, -, -, h⟩ := h 1 one_pos
-  have := h a 2 le_rfl one_le_two fun μ _ => ⟨.inr fun j hj => by simp at hj, fun z _ w _ e => by
+  have := h a 2 le_rfl one_le_two fun μ _ => ⟨.inr (by simp), fun z _ w _ e => by
     simp only [generalizedSuffridge] at e; split_ifs at e <;> simpa [← two_mul] using e⟩
-  norm_num at this
+  simp at this

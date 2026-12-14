@@ -1,66 +1,61 @@
 import OMAStatements.S_arxiv_2605_16906
-import Mathlib
 
-open MeasureTheory in
-open scoped BigOperators ENNReal in
+open MeasureTheory
+open scoped BigOperators ENNReal
+open OMA.S_arxiv_2605_16906
+
+namespace OMA.S_arxiv_2605_16906
+
+lemma l1Dist_triangle_for_laplace {d : ℕ} (z m n : Fin d → ℝ) :
+    l1Dist z n ≤ l1Dist z m + l1Dist m n := by
+  unfold l1Dist
+  rw [← Finset.sum_add_distrib]
+  apply Finset.sum_le_sum
+  intro i _
+  rw [show z i - n i = (z i - m i) + (m i - n i) by ring]
+  exact abs_add_le _ _
+
+lemma laplaceDensity_le_of_l1Dist_le {d : ℕ} {b ε : ℝ}
+    (hb : 0 < b) (z m n : Fin d → ℝ) (h : l1Dist m n ≤ ε * b) :
+    laplaceDensity b m z ≤ ENNReal.ofReal (Real.exp ε) * laplaceDensity b n z := by
+  have hexponent : -l1Dist z m / b ≤ ε + -l1Dist z n / b := by
+    apply (div_le_iff₀ hb).2
+    rw [add_mul, div_mul_cancel₀ _ hb.ne']
+    linarith only [l1Dist_triangle_for_laplace z m n, h]
+  unfold laplaceDensity
+  rw [← ENNReal.ofReal_mul (Real.exp_pos ε).le]
+  apply ENNReal.ofReal_le_ofReal
+  rw [← mul_assoc, mul_comm (Real.exp ε) _, mul_assoc, ← Real.exp_add]
+  exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hexponent) (by positivity)
+
+end OMA.S_arxiv_2605_16906
+
 theorem OMA.solution : type_of% @OMA.S_arxiv_2605_16906.main := by
-  intro D d adj f ε hε hbdd x y hxy s hs
-  set Δ := sSup (OMA.S_arxiv_2605_16906.neighborDistances adj f) with hΔdef
-  have h0 : 0 ≤ Δ := le_csSup hbdd (Set.mem_insert _ _)
-  have hxyΔ : OMA.S_arxiv_2605_16906.l1Dist (f x) (f y) ≤ Δ :=
-    le_csSup hbdd (Set.mem_insert_of_mem _ ⟨x, y, hxy, rfl⟩)
-  unfold OMA.S_arxiv_2605_16906.laplaceRelease
-  by_cases hb : Δ / ε = 0
-  · rw [if_pos hb, if_pos hb]
-    have hΔ : Δ = 0 := by
-      rcases div_eq_zero_iff.1 hb with h | h
-      · exact h
-      · exact absurd h hε.ne'
-    have hfe : f x = f y := by
-      have hle : OMA.S_arxiv_2605_16906.l1Dist (f x) (f y) ≤ 0 := hΔ ▸ hxyΔ
-      have hnn : ∀ i ∈ Finset.univ, 0 ≤ |f x i - f y i| := fun i _ => abs_nonneg _
-      have hz := (Finset.sum_eq_zero_iff_of_nonneg hnn).1
-        (le_antisymm hle (Finset.sum_nonneg hnn))
+  intro D d adj f ε hε hbounded x y hxy s hs
+  let Δ := sSup (neighborDistances adj f)
+  have hΔ : 0 ≤ Δ := le_csSup hbounded (Set.mem_insert _ _)
+  have hdist : l1Dist (f x) (f y) ≤ Δ :=
+    le_csSup hbounded (Set.mem_insert_of_mem 0 ⟨x, y, hxy, rfl⟩)
+  by_cases hzero : Δ = 0
+  · have hcenters : f x = f y := by
       funext i
-      have := hz i (Finset.mem_univ _)
-      rwa [abs_eq_zero, sub_eq_zero] at this
-    rw [hfe]
-    exact le_mul_of_one_le_left (zero_le') (ENNReal.one_le_ofReal.2 (Real.one_le_exp hε.le))
-  · rw [if_neg hb, if_neg hb]
-    have hbpos : 0 < Δ / ε := lt_of_le_of_ne (div_nonneg h0 hε.le) (Ne.symm hb)
-    rw [withDensity_apply _ hs, withDensity_apply _ hs,
-      ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    apply lintegral_mono
-    intro z
-    unfold OMA.S_arxiv_2605_16906.laplaceDensity
-    simp only []
-    rw [← ENNReal.ofReal_mul (Real.exp_pos ε).le]
-    apply ENNReal.ofReal_le_ofReal
-    have htri : OMA.S_arxiv_2605_16906.l1Dist z (f y) ≤
-        OMA.S_arxiv_2605_16906.l1Dist z (f x) + OMA.S_arxiv_2605_16906.l1Dist (f x) (f y) := by
-      unfold OMA.S_arxiv_2605_16906.l1Dist
-      rw [← Finset.sum_add_distrib]
-      apply Finset.sum_le_sum
-      intro i _
-      exact abs_sub_le _ _ _
-    have hA : 0 ≤ (2 * (Δ / ε))⁻¹ ^ d := by positivity
-    have key : Real.exp (-OMA.S_arxiv_2605_16906.l1Dist z (f x) / (Δ / ε)) ≤
-        Real.exp ε * Real.exp (-OMA.S_arxiv_2605_16906.l1Dist z (f y) / (Δ / ε)) := by
-      rw [← Real.exp_add]
-      apply Real.exp_le_exp.2
-      have e1 : ε * (Δ / ε) = Δ := by field_simp
-      have h1 : (-OMA.S_arxiv_2605_16906.l1Dist z (f x)) / (Δ / ε) ≤
-          (ε * (Δ / ε) - OMA.S_arxiv_2605_16906.l1Dist z (f y)) / (Δ / ε) := by
-        apply div_le_div_of_nonneg_right _ hbpos.le
-        linarith
-      have h2 : (ε * (Δ / ε) - OMA.S_arxiv_2605_16906.l1Dist z (f y)) / (Δ / ε) =
-          ε + -OMA.S_arxiv_2605_16906.l1Dist z (f y) / (Δ / ε) := by
-        rw [sub_eq_add_neg, add_div, mul_div_assoc, div_self hbpos.ne', mul_one]
-      rw [h2] at h1
-      exact h1
-    calc (2 * (Δ / ε))⁻¹ ^ d * Real.exp (-OMA.S_arxiv_2605_16906.l1Dist z (f x) / (Δ / ε))
-        ≤ (2 * (Δ / ε))⁻¹ ^ d *
-          (Real.exp ε * Real.exp (-OMA.S_arxiv_2605_16906.l1Dist z (f y) / (Δ / ε))) :=
-          mul_le_mul_of_nonneg_left key hA
-      _ = Real.exp ε * ((2 * (Δ / ε))⁻¹ ^ d *
-          Real.exp (-OMA.S_arxiv_2605_16906.l1Dist z (f y) / (Δ / ε))) := by ring
+      have hcoordinate : |f x i - f y i| ≤ l1Dist (f x) (f y) :=
+        Finset.single_le_sum (fun j _ => abs_nonneg (f x j - f y j)) (Finset.mem_univ i)
+      have habs : |f x i - f y i| = 0 :=
+        le_antisymm (hcoordinate.trans (hdist.trans_eq hzero)) (abs_nonneg _)
+      exact sub_eq_zero.mp (abs_eq_zero.mp habs)
+    rw [hcenters]
+    have hfactor : 1 ≤ ENNReal.ofReal (Real.exp ε) := by
+      rw [← ENNReal.ofReal_one]
+      exact ENNReal.ofReal_le_ofReal (Real.one_le_exp_iff.mpr hε.le)
+    exact le_mul_of_one_le_left' hfactor
+  · let b := Δ / ε
+    have hb : 0 < b := div_pos (lt_of_le_of_ne hΔ (Ne.symm hzero)) hε
+    have hscale : ε * b = Δ := by
+      dsimp [b]
+      rw [mul_comm, div_mul_cancel₀ _ hε.ne']
+    change laplaceRelease b (f x) s ≤ ENNReal.ofReal (Real.exp ε) * laplaceRelease b (f y) s
+    simp only [laplaceRelease, if_neg hb.ne', withDensity_apply _ hs]
+    rw [← lintegral_const_mul' _ (laplaceDensity b (f y)) ENNReal.ofReal_ne_top]
+    exact lintegral_mono fun z =>
+      laplaceDensity_le_of_l1Dist_le hb z (f x) (f y) (hdist.trans_eq hscale.symm)

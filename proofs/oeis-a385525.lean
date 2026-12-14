@@ -135,330 +135,284 @@ private theorem finiteWitness (d : ℕ) (hd : 3 ≤ d) (hD : d ≤ 48) :
     ∃ m s, (m = 3 ∨ m = 4) ∧ HasWalk d m s ∧ m * s = witnessLength d := by
   interval_cases d
   · refine ⟨4, 21, Or.inr rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![16, 11, 8],
          ![-13, 4, 16],
          ![-8, -19, -4],
          ![5, 4, -20]] : Fin 4 → Vector 3)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨4, 13, Or.inr rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![8, 8, 5, 4],
          ![-9, -6, 6, 4],
          ![-7, -4, -10, 2],
          ![8, 2, -1, -10]] : Fin 4 → Vector 4)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨4, 8, Or.inr rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![7, 3, 2, 1, 1],
          ![1, 5, 1, 6, -1],
          ![-3, -3, -1, -6, 3],
          ![-5, -5, -2, -1, -3]] : Fin 4 → Vector 5)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 6, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 4, 4],
          ![-3, -3, -2, -2, -3, 1],
          ![2, 2, 1, 1, -1, -5]] : Fin 3 → Vector 6)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![2, 2, 2, 3, 3, 3, 5],
          ![-4, 3, 3, -4, -2, -1, -3],
          ![2, -5, -5, 1, -1, -2, -2]] : Fin 3 → Vector 7)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 3, 5, 5],
          ![-6, -2, 1, 1, 1, 1, -4, -2],
          ![5, 1, -2, -2, -2, -4, -1, -3]] : Fin 3 → Vector 8)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 2, 2, 2, 3, 3, 4, 4],
          ![-3, 1, -4, -3, 1, -1, 3, -3, -3],
          ![2, -2, 2, 1, -3, -2, -6, -1, -1]] : Fin 3 → Vector 9)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 2, 2, 3, 3, 3, 5],
          ![-5, -2, -2, -2, -1, -1, -2, 1, 2, -4],
          ![4, 1, 1, 1, -1, -1, -1, -4, -5, -1]] : Fin 3 → Vector 10)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 2, 2, 2, 2, 2, 2, 2, 3, 5],
          ![-4, 1, -1, -1, -1, 1, 1, 1, 2, -1, -6],
          ![3, -2, -1, -1, -1, -3, -3, -3, -4, -2, 1]] : Fin 3 → Vector 11)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 6, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2],
          ![-4, -2, 2, 2, -1, -1, -1, -1, -1, -1, -1, -1],
          ![3, 1, -3, -3, -1, -1, -1, -1, -1, -1, -1, -1]] : Fin 3 → Vector 12)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 4, 4],
          ![1, 1, 1, 1, -1, -1, -1, 1, 1, 1, 2, -5, -5],
          ![-2, -2, -2, -2, -1, -1, -1, -3, -3, -3, -4, 1, 1]] : Fin 3 → Vector 13)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, 6],
          ![-3, -2, -2, -2, -2, -2, -2, -2, -2, 1, 1, 1, 2, -4],
          ![2, 1, 1, 1, 1, 1, 1, 1, 1, -2, -2, -2, -6, -2]] : Fin 3 → Vector 14)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3],
          ![-2, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 2, -6, -1],
          ![1, -4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -3, -4, 3, -2]] : Fin 3 → Vector 15)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 4, 4],
          ![-4, -4, 1, 1, 1, 1, 1, 1, -4, -1, -1, -1, -1, -1, -2, -1],
          ![3, 3, -2, -2, -2, -2, -2, -2, 2, -1, -1, -1, -1, -1, -2, -3]] : Fin 3 → Vector 16)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3],
          ![-2, 1, 1, 1, 1, 1, 1, 1, -4, -3, -1, -1, 1, -4, -2, -2, 1],
          ![1, -2, -2, -2, -2, -2, -2, -2, 2, 1, -1, -1, -3, 1, -1, -1, -4]] : Fin 3 → Vector 17)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 5],
          ![-3, -2, -2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, -1, -1, -4, -2, -3],
          ![2, 1, 1, -2, -2, -2, -2, -2, -2, -2, -2, -3, -3, -1, -1, 1, -1, -2]] : Fin 3 → Vector 18)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4],
          ![-2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -1, 2, -2, -1, -1, 1],
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -4, -1, -2, -2, -5]] : Fin 3 → Vector 19)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3],
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, -3, -1, -1, -1, -4, -4, -2, -1],
          ![-2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -3, 1, -1, -1, -1, 1, 1, -1, -2]] : Fin 3 → Vector 20)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 4, 4],
          ![-4, -3, 1, 1, 1, 1, 1, 1, 1, 1, 1, -5, 2, 2, -2, -2, -2, -2, -2, -3, -2],
          ![3, 2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 3, -4, -4, -1, -1, -1, -1, -1, -1, -2]] : Fin 3 → Vector 21)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
          ![-2, -2, -2, -2, 1, 1, 1, 1, -3, -3, -3, -1, -1, -1, -1, -1, -1, -1, -1, -1, 2, 2],
          ![1, 1, 1, 1, -2, -2, -2, -2, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -4, -4]] : Fin 3 → Vector 22)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 5],
          ![-5, 2, 2, 2, 2, 2, -4, -3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 1, -1, -4],
          ![4, -3, -3, -3, -3, -3, 2, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -3, -3, -2, -1]] : Fin 3 → Vector 23)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 4, 4, 4, 4],
          ![-3, -3, -3, -3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, -1, -1, -5, -3, -2, -2],
          ![2, 2, 2, 2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -3, -3, -2, -2, 1, -1, -2, -2]] : Fin 3 → Vector 24)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 8, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 4],
          ![-2, -2, -2, -2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -3, -3, -3, -1, -1, -1, -1, -1, -2],
          ![1, 1, 1, 1, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 1, 1, 1, -1, -1, -1, -1, -1, -2]] : Fin 3 → Vector 25)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4],
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -6, -1, -1, -1, -1, -1, -1, 1, 2, -2, -2, -2, -2, -5],
          ![-2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 4, -1, -1, -1, -1, -1, -1, -3, -4, -1, -1, -1, -1, 1]] : Fin 3 → Vector 26)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 3, 6],
          ![-4, -4, -2, -2, -2, -2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -3, -3, -2, -2, -2, -2, -2],
          ![3, 3, 1, 1, 1, 1, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 1, 1, -1, -1, -1, -1, -4]] : Fin 3 → Vector 27)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 4, 4, 4, 5],
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -3, -3, -3, -7],
          ![-2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -1, -1, -1, -1, 2]] : Fin 3 → Vector 28)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 4],
          ![1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -4, -6],
          ![-2, -2, -2, -2, -3, -3, -3, -3, -3, -3, -3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 2]] : Fin 3 → Vector 29)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3],
          ![-2, -2, 2, 2, 2, 2, 2, 2, 2, 2, -3, -3, -3, -3, -3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
          ![1, 1, -3, -3, -3, -3, -3, -3, -3, -3, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -2, -2]] : Fin 3 → Vector 30)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 6],
          ![-2, -2, -2, -2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -3, -3, -3, -1, -1, 2, -2, -2, -5],
          ![1, 1, 1, 1, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 1, 1, 1, -1, -1, -4, -1, -1, -1]] : Fin 3 → Vector 31)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 7],
          ![-4, -2, -2, -2, -2, -2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -2, -6],
          ![3, 1, 1, 1, 1, 1, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -1, -1, -1, -1, -1, -1]] : Fin 3 → Vector 32)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3],
          ![-4, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 1, 1, 2, -3, -3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 2, 1, 1],
          ![3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2, -2, -3, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -4, -4, -4]] : Fin 3 → Vector 33)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3],
          ![-2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 4],
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -2, -4, -7]] : Fin 3 → Vector 34)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3],
          ![-2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 1, 1, 3, -4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 2, 2, -1],
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2, -2, -4, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -3, -4, -4, -2]] : Fin 3 → Vector 35)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3],
          ![-4, -3, -3, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, 1, 1],
          ![3, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2, -2, -2, -2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -3, -4, -4]] : Fin 3 → Vector 36)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
          ![-2, -2, -2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, -4, -3, -3, -3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
          ![1, 1, 1, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -5, 2, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]] : Fin 3 → Vector 37)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3],
          ![-3, -2, -2, -2, -2, -2, -2, -2, -2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 1, -4],
          ![2, 1, 1, 1, 1, 1, 1, 1, 1, -2, -2, -2, -2, -2, -2, -2, -2, -2, -5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -3, 1]] : Fin 3 → Vector 38)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 12, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
          ![-4, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 1, 5, -1, 1, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
          ![3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2, -6, -1, -3, -4, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2]] : Fin 3 → Vector 39)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
          ![-5, -2, -2, -2, -2, -2, -2, -2, -2, -2, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
          ![4, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2, -2, -2, -2, -2, -2, -2, -3, -3, -3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]] : Fin 3 → Vector 40)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 12, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 4],
          ![-2, -2, -2, -2, -2, -2, -2, 2, 2, 2, 2, 2, 3, 3, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -7, 1, -2],
          ![1, 1, 1, 1, 1, 1, 1, -3, -3, -3, -3, -3, -4, -4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 4, -4, -2]] : Fin 3 → Vector 41)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 12, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
          ![-5, -5, -2, -2, 1, 1, 1, 7, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
          ![4, 4, 1, 1, -2, -2, -2, -8, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1]] : Fin 3 → Vector 42)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 10, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3],
          ![-2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 2, -1, -1, -1],
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -4, -2, -2, -2]] : Fin 3 → Vector 43)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 12, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3],
          ![-3, -3, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 4, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -5, -5],
          ![2, 2, -2, -2, -2, -2, -2, -2, -2, -2, -3, -3, -5, -5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 2, 2]] : Fin 3 → Vector 44)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 12, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 10],
          ![-2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2],
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -8]] : Fin 3 → Vector 45)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 12, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 3, 4, 5, 5, 5],
          ![-2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -3, -1, 1, -4, -2, -1],
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 1, -2, -5, -1, -3, -4]] : Fin 3 → Vector 46)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 12, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3],
          ![-2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, 2, 3, 3, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, 4, -2, -2],
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, -3, -4, -4, -5, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -6, -1, -1]] : Fin 3 → Vector 47)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
   · refine ⟨3, 12, Or.inl rfl, ?_, rfl⟩
-    exact hasWalk_of_data (![
+    refine hasWalk_of_data (![
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4],
          ![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, -4, -4, -4, -4, -4, -4, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
          ![-2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -2, -3, -3, 2, 2, 2, 2, 2, 2, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -3]] : Fin 3 → Vector 48)
-      (by decide) (by decide) (by decide +kernel) (by decide +kernel)
-      (by decide +kernel) (by decide +kernel) (by decide +kernel)
+      (by decide) (by decide) ?_ ?_ ?_ ?_ ?_ <;> decide +kernel
 
 private def seed : Fin 4 → Vector 11 :=
   ![![1,1,1,1,1,1,1,1,2,2,5],

@@ -1,12 +1,11 @@
 import OMAStatements.S_mo_160338
-import Mathlib
 
 open MeasureTheory Filter Topology in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_160338.main) := fun h => by
   let μ : Measure ℕ := Measure.count.withDensity fun n => 1 + (n : ENNReal)⁻¹
   have hs (n : ℕ) : μ {n} = 1 + (n : ENNReal)⁻¹ := by simp [μ]
   obtain ⟨A, -, hA⟩ := (h ℕ μ).closure_subset (mem_closure_of_tendsto
-    (by simpa using (tendsto_const_nhds (x := (1 : ENNReal))).add ENNReal.tendsto_inv_nat_nhds_zero)
+    (by simpa using ENNReal.tendsto_inv_nat_nhds_zero.const_add 1)
     (.of_forall fun n => ⟨{n}, measurableSet_singleton n, hs n⟩))
   rcases A.eq_empty_or_nonempty with rfl | ⟨n, hn⟩
   · simp at hA

@@ -1,126 +1,70 @@
 import OMAStatements.S_oeis_a087847
 import Mathlib
 
-namespace OMA.W220
+namespace OMA.S_oeis_a087847.Aux
 open OMA.S_oeis_a087847
-theorem h0 : a 0 = 1 := by rw [a]; simp
-theorem h1 : a 1 = 1 := by rw [a]; simp
-theorem h2 : a 2 = 1 := by rw [a]; simp
-theorem h3 : a 3 = 1 := by rw [a]; simp
-theorem h4 : a 4 = 1 := by rw [a]; simp
-theorem h5 : a 5 = 2 := by rw [a]; simp [h1, h4]
-theorem h6 : a 6 = 2 := by rw [a]; simp [h1, h2, h4, h5]
-theorem h7 : a 7 = 3 := by rw [a]; simp [h1, h2, h3, h5, h6]
-theorem h8 : a 8 = 3 := by rw [a]; simp [h1, h3, h4, h5, h7]
-theorem h9 : a 9 = 3 := by rw [a]; simp [h1, h3, h5, h6, h7, h8]
-theorem h10 : a 10 = 4 := by rw [a]; simp [h1, h3, h6, h7, h8, h9]
-theorem h11 : a 11 = 4 := by rw [a]; simp [h1, h3, h7, h8, h10]
-theorem h12 : a 12 = 4 := by rw [a]; simp [h1, h3, h8, h9, h11]
-theorem h13 : a 13 = 4 := by rw [a]; simp [h1, h4, h9, h10, h12]
-theorem h14 : a 14 = 5 := by rw [a]; simp [h1, h4, h10, h13]
-theorem h15 : a 15 = 5 := by rw [a]; simp [h1, h4, h10, h11, h14]
-theorem h16 : a 16 = 5 := by rw [a]; simp [h1, h4, h11, h12, h15]
-theorem h17 : a 17 = 5 := by rw [a]; simp [h1, h4, h12, h13, h16]
-theorem h18 : a 18 = 5 := by rw [a]; simp [h1, h4, h13, h14, h17]
-theorem h19 : a 19 = 6 := by rw [a]; simp [h2, h5, h14, h15, h18]
-theorem h20 : a 20 = 6 := by rw [a]; simp [h2, h5, h14, h15, h16, h19]
-theorem h21 : a 21 = 6 := by rw [a]; simp [h2, h5, h15, h16, h17, h20]
-theorem h22 : a 22 = 6 := by rw [a]; simp [h2, h5, h16, h17, h18, h21]
-theorem h23 : a 23 = 6 := by rw [a]; simp [h2, h5, h17, h19, h22]
-theorem h24 : a 24 = 6 := by rw [a]; simp [h2, h5, h18, h20, h23]
-theorem h25 : a 25 = 7 := by rw [a]; simp [h2, h6, h19, h21, h24]
-theorem h26 : a 26 = 7 := by rw [a]; simp [h2, h6, h19, h20, h22, h25]
-theorem h27 : a 27 = 7 := by rw [a]; simp [h2, h6, h20, h21, h23, h26]
-theorem h28 : a 28 = 7 := by rw [a]; simp [h2, h6, h21, h22, h24, h27]
-theorem h29 : a 29 = 7 := by rw [a]; simp [h2, h6, h22, h25, h28]
-theorem h30 : a 30 = 7 := by rw [a]; simp [h2, h6, h23, h26, h29]
-theorem h31 : a 31 = 7 := by rw [a]; simp [h2, h6, h24, h27, h30]
-theorem h32 : a 32 = 8 := by rw [a]; simp [h3, h7, h25, h28, h31]
-theorem h33 : a 33 = 8 := by rw [a]; simp [h3, h7, h25, h26, h29, h32]
-theorem h34 : a 34 = 8 := by rw [a]; simp [h3, h7, h26, h27, h30, h33]
-theorem h35 : a 35 = 8 := by rw [a]; simp [h3, h7, h27, h28, h31, h34]
-theorem h36 : a 36 = 8 := by rw [a]; simp [h3, h7, h28, h32, h35]
-theorem h37 : a 37 = 8 := by rw [a]; simp [h3, h7, h29, h33, h36]
-theorem h38 : a 38 = 8 := by rw [a]; simp [h3, h7, h30, h34, h37]
-theorem h39 : a 39 = 8 := by rw [a]; simp [h3, h7, h31, h35, h38]
-theorem h40 : a 40 = 9 := by rw [a]; simp [h3, h8, h32, h36, h39]
-theorem h41 : a 41 = 9 := by rw [a]; simp [h3, h8, h32, h33, h37, h40]
-theorem h42 : a 42 = 9 := by rw [a]; simp [h3, h8, h33, h34, h38, h41]
-theorem h43 : a 43 = 9 := by rw [a]; simp [h3, h8, h34, h35, h39, h42]
-theorem h44 : a 44 = 9 := by rw [a]; simp [h3, h8, h35, h40, h43]
-theorem h45 : a 45 = 9 := by rw [a]; simp [h3, h8, h36, h41, h44]
-theorem h46 : a 46 = 9 := by rw [a]; simp [h3, h8, h37, h42, h45]
-theorem h47 : a 47 = 9 := by rw [a]; simp [h3, h8, h38, h43, h46]
-theorem h48 : a 48 = 9 := by rw [a]; simp [h3, h8, h39, h44, h47]
-theorem h49 : a 49 = 10 := by rw [a]; simp [h3, h9, h40, h45, h48]
-theorem h50 : a 50 = 10 := by rw [a]; simp [h3, h9, h40, h41, h46, h49]
-theorem h51 : a 51 = 10 := by rw [a]; simp [h3, h9, h41, h42, h47, h50]
-theorem h52 : a 52 = 10 := by rw [a]; simp [h3, h9, h42, h43, h48, h51]
-theorem h53 : a 53 = 10 := by rw [a]; simp [h3, h9, h43, h49, h52]
-theorem h54 : a 54 = 10 := by rw [a]; simp [h3, h9, h44, h50, h53]
-theorem h55 : a 55 = 10 := by rw [a]; simp [h3, h9, h45, h51, h54]
-theorem h56 : a 56 = 10 := by rw [a]; simp [h3, h9, h46, h52, h55]
-theorem h57 : a 57 = 10 := by rw [a]; simp [h3, h9, h47, h53, h56]
-theorem h58 : a 58 = 10 := by rw [a]; simp [h3, h9, h48, h54, h57]
-theorem h59 : a 59 = 11 := by rw [a]; simp [h4, h10, h49, h55, h58]
-theorem h60 : a 60 = 11 := by rw [a]; simp [h4, h10, h49, h50, h56, h59]
-theorem h61 : a 61 = 11 := by rw [a]; simp [h4, h10, h50, h51, h57, h60]
-theorem h62 : a 62 = 11 := by rw [a]; simp [h4, h10, h51, h52, h58, h61]
-theorem h63 : a 63 = 11 := by rw [a]; simp [h4, h10, h52, h59, h62]
-theorem h64 : a 64 = 11 := by rw [a]; simp [h4, h10, h53, h60, h63]
-theorem h65 : a 65 = 11 := by rw [a]; simp [h4, h10, h54, h61, h64]
-theorem h66 : a 66 = 11 := by rw [a]; simp [h4, h10, h55, h62, h65]
-theorem h67 : a 67 = 11 := by rw [a]; simp [h4, h10, h56, h63, h66]
-theorem h68 : a 68 = 11 := by rw [a]; simp [h4, h10, h57, h64, h67]
-theorem h69 : a 69 = 11 := by rw [a]; simp [h4, h10, h58, h65, h68]
-theorem h70 : a 70 = 12 := by rw [a]; simp [h4, h11, h59, h66, h69]
-theorem h71 : a 71 = 12 := by rw [a]; simp [h4, h11, h59, h60, h67, h70]
-theorem h72 : a 72 = 12 := by rw [a]; simp [h4, h11, h60, h61, h68, h71]
-theorem h73 : a 73 = 12 := by rw [a]; simp [h4, h11, h61, h62, h69, h72]
-theorem h74 : a 74 = 12 := by rw [a]; simp [h4, h11, h62, h70, h73]
-theorem h75 : a 75 = 12 := by rw [a]; simp [h4, h11, h63, h71, h74]
-theorem h76 : a 76 = 12 := by rw [a]; simp [h4, h11, h64, h72, h75]
-theorem h77 : a 77 = 12 := by rw [a]; simp [h4, h11, h65, h73, h76]
-theorem h78 : a 78 = 12 := by rw [a]; simp [h4, h11, h66, h74, h77]
-theorem h79 : a 79 = 12 := by rw [a]; simp [h4, h11, h67, h75, h78]
-theorem h80 : a 80 = 12 := by rw [a]; simp [h4, h11, h68, h76, h79]
-theorem h81 : a 81 = 12 := by rw [a]; simp [h4, h11, h69, h77, h80]
-theorem h82 : a 82 = 13 := by rw [a]; simp [h4, h12, h70, h78, h81]
-theorem h83 : a 83 = 13 := by rw [a]; simp [h4, h12, h70, h71, h79, h82]
-theorem h84 : a 84 = 13 := by rw [a]; simp [h4, h12, h71, h72, h80, h83]
-theorem h85 : a 85 = 13 := by rw [a]; simp [h4, h12, h72, h73, h81, h84]
-theorem h86 : a 86 = 13 := by rw [a]; simp [h4, h12, h73, h82, h85]
-theorem h87 : a 87 = 13 := by rw [a]; simp [h4, h12, h74, h83, h86]
-theorem h88 : a 88 = 13 := by rw [a]; simp [h4, h12, h75, h84, h87]
-theorem h89 : a 89 = 13 := by rw [a]; simp [h4, h12, h76, h85, h88]
-theorem h90 : a 90 = 13 := by rw [a]; simp [h4, h12, h77, h86, h89]
-theorem h91 : a 91 = 13 := by rw [a]; simp [h4, h12, h78, h87, h90]
-theorem h92 : a 92 = 13 := by rw [a]; simp [h4, h12, h79, h88, h91]
-theorem h93 : a 93 = 13 := by rw [a]; simp [h4, h12, h80, h89, h92]
-theorem h94 : a 94 = 13 := by rw [a]; simp [h4, h12, h81, h90, h93]
-theorem h95 : a 95 = 14 := by rw [a]; simp [h4, h13, h82, h91, h94]
-theorem h96 : a 96 = 14 := by rw [a]; simp [h4, h13, h82, h83, h92, h95]
-theorem h97 : a 97 = 14 := by rw [a]; simp [h4, h13, h83, h84, h93, h96]
-theorem h98 : a 98 = 14 := by rw [a]; simp [h4, h13, h84, h85, h94, h97]
-theorem h99 : a 99 = 14 := by rw [a]; simp [h4, h13, h85, h95, h98]
-theorem h100 : a 100 = 14 := by rw [a]; simp [h4, h13, h86, h96, h99]
-theorem h101 : a 101 = 14 := by rw [a]; simp [h4, h13, h87, h97, h100]
-theorem h102 : a 102 = 14 := by rw [a]; simp [h4, h13, h88, h98, h101]
-theorem h103 : a 103 = 14 := by rw [a]; simp [h4, h13, h89, h99, h102]
-theorem h104 : a 104 = 14 := by rw [a]; simp [h4, h13, h90, h100, h103]
-theorem h105 : a 105 = 14 := by rw [a]; simp [h4, h13, h91, h101, h104]
-theorem h106 : a 106 = 14 := by rw [a]; simp [h4, h13, h92, h102, h105]
-theorem h107 : a 107 = 14 := by rw [a]; simp [h4, h13, h93, h103, h106]
-theorem h108 : a 108 = 14 := by rw [a]; simp [h4, h13, h94, h104, h107]
-theorem h109 : a 109 = 16 := by rw [a]; simp [h5, h14, h95, h105, h108]
-end OMA.W220
 
-open OMA.S_oeis_a087847 in
-theorem OMA.solution : type_of% @OMA.S_oeis_a087847.main := by
-  refine ⟨⟨by norm_num, ?_⟩, ?_⟩
-  · rw [OMA.W220.h109]; unfold A002024; decide +kernel
-  · rintro n ⟨hn, hne⟩
+def T : List ℕ := [1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 16]
+def g (n : ℕ) : ℕ := T.getD n 0
+
+def F (n : ℕ) : ℕ :=
+    (if _hx : Int.natAbs ((n : ℤ) - (g (n - 1) : ℤ)) < n then
+        g (Int.natAbs ((n : ℤ) - (g (n - 1) : ℤ))) else 0) +
+    (if _hy : Int.natAbs ((n : ℤ) - (g (n - 4) : ℤ)) < n then
+      (if _hy2 : g (Int.natAbs ((n : ℤ) - (g (n - 4) : ℤ))) < n then
+        (if _hy3 : g (g (Int.natAbs ((n : ℤ) - (g (n - 4) : ℤ)))) < n then
+          g (g (g (Int.natAbs ((n : ℤ) - (g (n - 4) : ℤ))))) else 0)
+       else 0)
+     else 0)
+
+lemma chk : ∀ n < 110, 5 ≤ n → g n = F n := by decide
+
+lemma step (n : ℕ) (h5 : ¬ n < 5) (IH : ∀ m < n, a m = g m) : a n = F n := by
+  rw [a, dif_neg h5]
+  rw [IH (n-1) (by omega), IH (n-4) (by omega)]
+  unfold F
+  congr 1
+  · split_ifs with h
+    · exact IH _ h
+    · rfl
+  · generalize hy : Int.natAbs ((n : ℤ) - (g (n - 4) : ℤ)) = y
+    by_cases h1 : y < n
+    · have e1 := IH y h1
+      simp only [dif_pos h1, e1]
+      by_cases h2 : g y < n
+      · have e2 := IH _ h2
+        simp only [dif_pos h2, e2]
+        by_cases h3 : g (g y) < n
+        · simp only [dif_pos h3, IH _ h3]
+        · simp only [dif_neg h3]
+      · simp only [dif_neg h2]
+    · simp only [dif_neg h1]
+
+
+lemma all (n : ℕ) (hn : n < 110) : a n = g n := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    by_cases h5 : n < 5
+    · rw [a, dif_pos h5]
+      interval_cases n <;> rfl
+    · rw [step n h5 (fun m hm => ih m hm (by omega))]
+      exact (chk n hn (by omega)).symm
+
+theorem sol : IsLeast {n : ℕ | 3 < n ∧ a n ≠ A002024 (n - 3)} 109 := by
+  constructor
+  · refine ⟨by norm_num, ?_⟩
+    rw [all 109 (by norm_num)]
+    decide +kernel
+  · rintro n ⟨h3, hn⟩
     by_contra hlt
-    push Not at hlt
-    apply hne
-    interval_cases n <;> simp only [OMA.W220.h4, OMA.W220.h5, OMA.W220.h6, OMA.W220.h7, OMA.W220.h8, OMA.W220.h9, OMA.W220.h10, OMA.W220.h11, OMA.W220.h12, OMA.W220.h13, OMA.W220.h14, OMA.W220.h15, OMA.W220.h16, OMA.W220.h17, OMA.W220.h18, OMA.W220.h19, OMA.W220.h20, OMA.W220.h21, OMA.W220.h22, OMA.W220.h23, OMA.W220.h24, OMA.W220.h25, OMA.W220.h26, OMA.W220.h27, OMA.W220.h28, OMA.W220.h29, OMA.W220.h30, OMA.W220.h31, OMA.W220.h32, OMA.W220.h33, OMA.W220.h34, OMA.W220.h35, OMA.W220.h36, OMA.W220.h37, OMA.W220.h38, OMA.W220.h39, OMA.W220.h40, OMA.W220.h41, OMA.W220.h42, OMA.W220.h43, OMA.W220.h44, OMA.W220.h45, OMA.W220.h46, OMA.W220.h47, OMA.W220.h48, OMA.W220.h49, OMA.W220.h50, OMA.W220.h51, OMA.W220.h52, OMA.W220.h53, OMA.W220.h54, OMA.W220.h55, OMA.W220.h56, OMA.W220.h57, OMA.W220.h58, OMA.W220.h59, OMA.W220.h60, OMA.W220.h61, OMA.W220.h62, OMA.W220.h63, OMA.W220.h64, OMA.W220.h65, OMA.W220.h66, OMA.W220.h67, OMA.W220.h68, OMA.W220.h69, OMA.W220.h70, OMA.W220.h71, OMA.W220.h72, OMA.W220.h73, OMA.W220.h74, OMA.W220.h75, OMA.W220.h76, OMA.W220.h77, OMA.W220.h78, OMA.W220.h79, OMA.W220.h80, OMA.W220.h81, OMA.W220.h82, OMA.W220.h83, OMA.W220.h84, OMA.W220.h85, OMA.W220.h86, OMA.W220.h87, OMA.W220.h88, OMA.W220.h89, OMA.W220.h90, OMA.W220.h91, OMA.W220.h92, OMA.W220.h93, OMA.W220.h94, OMA.W220.h95, OMA.W220.h96, OMA.W220.h97, OMA.W220.h98, OMA.W220.h99, OMA.W220.h100, OMA.W220.h101, OMA.W220.h102, OMA.W220.h103, OMA.W220.h104, OMA.W220.h105, OMA.W220.h106, OMA.W220.h107, OMA.W220.h108] <;> unfold A002024 <;> decide +kernel
+    simp only [not_le] at hlt
+    apply hn
+    rw [all n (by omega)]
+    revert h3
+    have : n < 109 := hlt
+    clear hn hlt
+    interval_cases n <;> intro h3x <;> first | omega | decide +kernel
+
+end OMA.S_oeis_a087847.Aux
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a087847.main := OMA.S_oeis_a087847.Aux.sol

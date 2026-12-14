@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos396_erdos_396_R1_H2_R3_H2_R3_H3_R2_H1_R3
+open Finset
 
 -- Step Erdos396.erdos_396.R1.H2.R3.H2.R3.H3.R2.H1.R3.H1: hypothesis H1 of reduction Erdos396.erdos_396.R1.H2.R3.H2.R3.H3.R2.H1.R3
 -- Credit: @josusanmartin
@@ -20,31 +21,31 @@ lemma oma_count (p : ℕ) (hp : 2 ≤ p) : ∀ d : ℕ, ∀ G : Finset ℕ,
       have h0 := (hG c hc).1
       simp at h0
       simp [h0]
-    simpa using Finset.card_le_card hsub
+    simpa using card_le_card hsub
   | succ d ih =>
     intro G hG
     have hq : 0 < p ^ d := pow_pos (by omega) d
-    have hsmall : ((Finset.range p).filter (fun x => 2 * x < p)).card ≤ (p + 1) / 2 := by
-      have hsub : (Finset.range p).filter (fun x => 2 * x < p) ⊆ Finset.range ((p + 1) / 2) := by
+    have hsmall : ((range p).filter (fun x => 2 * x < p)).card ≤ (p + 1) / 2 := by
+      have hsub : (range p).filter (fun x => 2 * x < p) ⊆ range ((p + 1) / 2) := by
         intro x hx
-        have h2 := (Finset.mem_filter.mp hx).2
-        exact Finset.mem_range.mpr (by omega)
-      simpa using Finset.card_le_card hsub
-    have hG' := ih ((Finset.range (p ^ d)).filter (fun c => ∀ r < d, 2 * ((c / p ^ r) % p) < p))
+        have h2 := (mem_filter.mp hx).2
+        exact mem_range.mpr (by omega)
+      simpa using card_le_card hsub
+    have hG' := ih ((range (p ^ d)).filter (fun c => ∀ r < d, 2 * ((c / p ^ r) % p) < p))
       (by
         intro c hc
-        have h := Finset.mem_filter.mp hc
-        exact ⟨Finset.mem_range.mp h.1, h.2⟩)
-    have hinj : G.card ≤ (((Finset.range (p ^ d)).filter
+        have h := mem_filter.mp hc
+        exact ⟨mem_range.mp h.1, h.2⟩)
+    have hinj : G.card ≤ (((range (p ^ d)).filter
         (fun c => ∀ r < d, 2 * ((c / p ^ r) % p) < p)) ×ˢ
-        ((Finset.range p).filter (fun x => 2 * x < p))).card := by
-      apply Finset.card_le_card_of_injOn (fun c => (c % p ^ d, c / p ^ d))
+        ((range p).filter (fun x => 2 * x < p))).card := by
+      apply card_le_card_of_injOn (fun c => (c % p ^ d, c / p ^ d))
       · intro c hc
-        try simp only [Finset.mem_coe] at hc ⊢
+        try simp only [mem_coe] at hc ⊢
         obtain ⟨hc1, hc2⟩ := hG c hc
         have hclt : c < p ^ d * p := by rwa [pow_succ] at hc1
         have hdiv : c / p ^ d < p := Nat.div_lt_of_lt_mul hclt
-        simp only [Finset.mem_product, Finset.mem_filter, Finset.mem_range]
+        simp only [mem_product, mem_filter, mem_range]
         refine ⟨⟨Nat.mod_lt _ hq, ?_⟩, hdiv, ?_⟩
         · intro r hr
           rw [oma_digit_mod c p d r hr]
@@ -56,7 +57,7 @@ lemma oma_count (p : ℕ) (hp : 2 ≤ p) : ∀ d : ℕ, ∀ G : Finset ℕ,
         have e1 := (Prod.mk.inj hh).1
         have e2 := (Prod.mk.inj hh).2
         rw [← Nat.mod_add_div a (p ^ d), ← Nat.mod_add_div b (p ^ d), e1, e2]
-    rw [Finset.card_product] at hinj
+    rw [card_product] at hinj
     calc G.card ≤ _ := hinj
       _ ≤ ((p + 1) / 2) ^ d * ((p + 1) / 2) := Nat.mul_le_mul hG' hsmall
       _ = ((p + 1) / 2) ^ (d + 1) := (pow_succ _ _).symm
@@ -65,5 +66,5 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R3_H2_R3_H3_R2_H1_R3.H1 :=
   intro p d hp
   apply oma_count p hp d
   intro c hc
-  have h := Finset.mem_filter.mp hc
-  exact ⟨Finset.mem_range.mp h.1, fun r hr => h.2 r (Finset.mem_range.mpr hr)⟩
+  have h := mem_filter.mp hc
+  exact ⟨mem_range.mp h.1, fun r hr => h.2 r (mem_range.mpr hr)⟩

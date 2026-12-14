@@ -2,7 +2,7 @@ import OMAStatements.S_mo_116110
 
 open OMA.S_mo_116110 SimpleGraph
 
-private lemma indepNum_le_of_nonadj_map {V W : Type*} [Fintype V] [Fintype W] [DecidableEq W]
+private lemma q0 {V W : Type*} [Fintype V] [Fintype W] [DecidableEq W]
     {G : SimpleGraph V} {H : SimpleGraph W} (f : V → W)
     (hf : ∀ u v, u ≠ v → ¬ G.Adj u v → f u ≠ f v ∧ ¬ H.Adj (f u) (f v)) :
     G.indepNum ≤ H.indepNum := by
@@ -21,11 +21,11 @@ private lemma indepNum_le_of_nonadj_map {V W : Type*} [Fintype V] [Fintype W] [D
   rw [← hS_card, ← Finset.card_image_of_injOn h_inj]
   exact h_img_indep.card_le_indepNum
 
-private lemma strongPower_indepNum_le {V W : Type*} [Fintype V] [Fintype W] [DecidableEq W]
+private lemma q1 {V W : Type*} [Fintype V] [Fintype W] [DecidableEq W]
     {G : SimpleGraph V} {H : SimpleGraph W} (k : ℕ) (f : V → W)
     (hf : ∀ u v, u ≠ v → ¬ G.Adj u v → f u ≠ f v ∧ ¬ H.Adj (f u) (f v)) :
     (strongPower G k).indepNum ≤ (strongPower H k).indepNum := by
-  apply indepNum_le_of_nonadj_map (fun (x : Fin k → V) (i : Fin k) => f (x i))
+  apply q0 (fun (x : Fin k → V) (i : Fin k) => f (x i))
   intro x y hxy h_nonadj
   simp only [strongPower, ne_eq, not_and, not_forall, not_or] at h_nonadj
   obtain ⟨i, hi_ne, hi_nonadj⟩ := h_nonadj hxy
@@ -35,54 +35,30 @@ private lemma strongPower_indepNum_le {V W : Type*} [Fintype V] [Fintype W] [Dec
   intro _
   exact ⟨i, hfi_ne, hfi_nonadj⟩
 
-private lemma wheel_indepNum_eq (rem : Finset (Fin 5))
+private lemma q2 (rem : Finset (Fin 5))
     (hrem : rem ⊆ {0, 1}) (k : ℕ) :
     (strongPower (wheel rem) k).indepNum = (strongPower (cycleGraph 5) k).indepNum := by
   apply le_antisymm
   · let phi : Option (Fin 5) → Fin 5 := fun o => match o with
       | none => 3
       | some i => i
-    apply strongPower_indepNum_le k phi
+    apply q1 k phi
     intro u v huv h_nonadj
-    cases u with
-    | none =>
-      cases v with
-      | none => exact absurd rfl huv
-      | some j =>
-        have hj : j ∈ rem := by
-          simpa [wheel] using h_nonadj
-        have hj01 : j = 0 ∨ j = 1 := by
-          simpa using hrem hj
-        rcases hj01 with rfl | rfl
-        · refine ⟨by decide, ?_⟩
-          simp [phi, cycleGraph_adj] <;> decide
-        · refine ⟨by decide, ?_⟩
-          simp [phi, cycleGraph_adj] <;> decide
-    | some i =>
-      cases v with
-      | none =>
-        have hi : i ∈ rem := by
-          simpa [wheel] using h_nonadj
-        have hi01 : i = 0 ∨ i = 1 := by
-          simpa using hrem hi
-        rcases hi01 with rfl | rfl
-        · refine ⟨by decide, ?_⟩
-          simp [phi, cycleGraph_adj] <;> decide
-        · refine ⟨by decide, ?_⟩
-          simp [phi, cycleGraph_adj] <;> decide
-      | some j =>
-        have hij : i ≠ j := fun h => huv (congrArg some h)
-        exact ⟨hij, h_nonadj⟩
-  · apply strongPower_indepNum_le k some
-    intro u v huv h_nonadj
-    exact ⟨fun h => huv (Option.some.inj h), h_nonadj⟩
+    rcases u with _ | i <;> rcases v with _ | j
+    · exact absurd rfl huv
+    · have := hrem (by simpa [wheel] using h_nonadj : j ∈ rem)
+      simp at this
+      rcases this with rfl | rfl <;> refine ⟨by decide, ?_⟩ <;> simp [phi, cycleGraph_adj] <;> decide
+    · have := hrem (by simpa [wheel] using h_nonadj : i ∈ rem)
+      simp at this
+      rcases this with rfl | rfl <;> refine ⟨by decide, ?_⟩ <;> simp [phi, cycleGraph_adj] <;> decide
+    · exact ⟨fun h => huv (congrArg some h), h_nonadj⟩
+  · exact q1 k some fun u v huv h => ⟨fun h => huv (Option.some.inj h), h⟩
 
-private lemma shannonCapacity_wheel_eq (rem : Finset (Fin 5)) (hrem : rem ⊆ {0, 1}) :
+private lemma q3 (rem : Finset (Fin 5)) (hrem : rem ⊆ {0, 1}) :
     shannonCapacity (wheel rem) = shannonCapacity (cycleGraph 5) := by
-  simp only [shannonCapacity, wheel_indepNum_eq rem hrem]
+  simp only [shannonCapacity, q2 rem hrem]
 
-theorem OMA.solution : type_of% @OMA.S_mo_116110.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · exact shannonCapacity_wheel_eq ∅ (Finset.empty_subset _)
-  · exact shannonCapacity_wheel_eq {0} (by decide)
-  · exact shannonCapacity_wheel_eq {0, 1} (Finset.Subset.refl _)
+theorem OMA.solution : type_of% @OMA.S_mo_116110.main :=
+  ⟨q3 ∅ (Finset.empty_subset _), q3 {0} (by decide),
+    q3 {0, 1} (Finset.Subset.refl _)⟩

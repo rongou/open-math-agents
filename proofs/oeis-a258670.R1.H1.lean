@@ -9,12 +9,10 @@ and its conclusion is the target by unfolding a258670.
 
 theorem OMA.a258670_pow_four_le (n : ℕ) (hn : 4 ≤ n) : n ^ 4 ≤ Nat.factorial (2 * n) := by
   have a := @Nat.factorial_mul_pow_le_factorial n n
-  have b : n ^ 4 ≤ (n + 1) ^ 4 := Nat.pow_le_pow_left (Nat.le_succ n) 4
   have c : (n + 1) ^ 4 ≤ (n + 1) ^ n := Nat.pow_le_pow_right (Nat.succ_pos n) hn
-  have d : 0 < Nat.factorial n := Nat.factorial_pos n
   rw [two_mul]
-  calc n ^ 4 ≤ (n + 1) ^ n := b.trans c
-    _ ≤ Nat.factorial n * (n + 1) ^ n := Nat.le_mul_of_pos_left _ d
+  calc n ^ 4 ≤ (n + 1) ^ n := (Nat.pow_le_pow_left (Nat.le_succ n) 4).trans c
+    _ ≤ Nat.factorial n * (n + 1) ^ n := Nat.le_mul_of_pos_left _ (Nat.factorial_pos n)
     _ ≤ Nat.factorial (n + n) := a
 
 theorem OMA.solution : OMA.R_oeis_a258670_R1.H1 := by

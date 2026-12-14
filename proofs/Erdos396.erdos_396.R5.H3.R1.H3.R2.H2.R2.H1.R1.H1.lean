@@ -244,9 +244,6 @@ section
 
 -/
 
-theorem Filter.EventuallyEq.iff_eventually {α : Type _} {β : Type _} {l : Filter α} {f g : α → β} : f =ᶠ[l] g ↔ ∀ᶠ (x : α) in l, f x = g x := by rfl
-
-
 namespace Real
 
 open Filter Asymptotics
@@ -256,16 +253,9 @@ theorem inv_log_eq_o_one : (fun x ↦ 1 / log x) =o[atTop] (fun _ ↦ (1:ℝ)) :
     convert tendsto_log_atTop.inv_tendsto_atTop using 1
     ext; simp
 
-theorem one_eq_o_log_log : (fun _ ↦ (1:ℝ)) =o[atTop] (fun x ↦ log (log x)) := by
-    simp only [isLittleO_one_left_iff, norm_eq_abs]
-    exact tendsto_abs_atTop_atTop.comp (tendsto_log_atTop.comp tendsto_log_atTop)
-
 end Real
 
 namespace Mertens
-
-
-
 
 open Real Finset Filter Asymptotics Topology
 open ArithmeticFunction hiding log
@@ -287,7 +277,6 @@ theorem sum_log_le {x : ℝ} (hx : 1 ≤ x) :
     gcongr
     · exact log_nonneg hx
     · exact Nat.floor_le (by linarith)
-
 
 lemma integral_log_le {a b : ℝ} (ha : 1 ≤ a) (hab : a ≤ b) :
     ∫ t in a..b, log t ≤ log b * (b - a) := by
@@ -329,22 +318,12 @@ theorem sum_log_ge {x : ℝ} (hx : 1 ≤ x) :
     tsub_le_iff_right, sub_add_cancel, le_add_iff_nonneg_right, zero_le_one]
   _ ≥ _ := by linarith [log_le_self (by linarith : 0 ≤ x)]
 
-theorem sum_log_eq_log_factorial (x : ℝ) :
-    ∑ n ∈ Ioc 0 ⌊ x ⌋₊, log n = log (Nat.floor x).factorial := by
-    rw [←prod_Ico_id_eq_factorial, ←log_prod, prod_natCast]
-    · congr
-    intro x hx
-    simp at hx ⊢; grind
-
 theorem sum_log_eq_sum_mangoldt {x : ℝ} :
     ∑ n ∈ Ioc 0 ⌊x⌋₊, log n = ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d * ⌊x / d⌋₊ := by
   have : ∀ n : ℕ, log n = (Λ * zeta) n := by simp [vonMangoldt_mul_zeta]
   simp_rw [this, sum_Ioc_mul_zeta_eq_sum, ← Nat.floor_div_natCast]
 
 noncomputable abbrev E₁Λ (x : ℝ) : ℝ := ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / d - log x
-
-theorem sum_mangoldt_div_eq (x : ℝ) : ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / d = log x + E₁Λ x := by
-    grind
 
 theorem E₁Λ.ge {x : ℝ} (hx : 1 ≤ x) :
     E₁Λ x  ≥ -2 := by
@@ -361,8 +340,6 @@ theorem E₁Λ.ge {x : ℝ} (hx : 1 ≤ x) :
   _ ≥ x * log x - 2 * x :=
     sum_log_eq_sum_mangoldt ▸ sum_log_ge hx
   _ = _ := by ring
-
-
 
 theorem E₁Λ.le {x : ℝ} (hx : 1 ≤ x) :
     E₁Λ x ≤ log 4 + 4 := by
@@ -389,24 +366,10 @@ theorem sum_mangoldt_div_eq_log {x : ℝ} (hx : 1 ≤ x) :
     |∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / d - log x| ≤ log 4 + 4 := by
   grind [E₁Λ.le hx, E₁Λ.ge hx, log_nonneg]
 
-theorem E₁Λ.bounded' : ∃ c > 0, ∀ x ≥ 1, |E₁Λ x| ≤ c := by
-  exact ⟨log 4 + 4, (by positivity), fun x hx ↦ sum_mangoldt_div_eq_log hx⟩
-
-
-
 theorem E₁Λ.bounded : E₁Λ =O[atTop] (fun _ ↦ (1:ℝ)) := by
   simp only [isBigO_iff, norm_eq_abs, norm_one, mul_one,
     eventually_atTop]
   exact ⟨log 4 + 4, 1, fun _ hx ↦ sum_mangoldt_div_eq_log hx⟩
-
-theorem one_eq_o_log : (fun _ ↦ (1:ℝ)) =o[atTop] (fun x ↦ log x) := by
-    simp only [isLittleO_one_left_iff, norm_eq_abs]
-    exact tendsto_abs_atTop_atTop.comp tendsto_log_atTop
-
-theorem sum_mangoldt_div_eq_log' :
-    (fun x ↦ ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / d) ~[atTop] (fun x ↦ log x) := by
-    apply IsLittleO.isEquivalent (IsBigO.trans_isLittleO _ one_eq_o_log)
-    convert! E₁Λ.bounded using 1
 
 noncomputable abbrev E₁p (x : ℝ) : ℝ := ∑ p ∈ Ioc 0 ⌊ x ⌋₊ with p.Prime, (log p) / p - log x
 
@@ -567,9 +530,6 @@ theorem E₁.le : E₁ ≤ (5 * log 2 + 3) / 4 := by
     ring_nf
     rfl
 
-theorem E₁.nonneg : E₁ ≥ 0 :=
-  tsum_nonneg E₁.summand_nonneg
-
 theorem E₁Λ.le_E₁p_add_E₁ {x : ℝ} (hx : 1 ≤ x) :
     E₁Λ x ≤ E₁p x + E₁ := by
   unfold E₁Λ E₁p
@@ -617,7 +577,6 @@ theorem E₁p.ge {x : ℝ} (hx : 1 ≤ x) :
     E₁p x ≥ -2 - E₁ := by
     linarith [E₁Λ.le_E₁p_add_E₁ hx, E₁Λ.ge hx]
 
-
 theorem sum_log_prime_div_eq_log {x : ℝ} (hx : 1 ≤ x) :
     |∑ p ∈ Ioc 0 ⌊ x ⌋₊ with p.Prime, (log p) / p - log x| ≤ log 4 + 4 := by
     rw [abs_le']
@@ -628,19 +587,6 @@ theorem sum_log_prime_div_eq_log {x : ℝ} (hx : 1 ≤ x) :
 
 theorem E₁p.bounded : ∃ c > 0, ∀ x ≥ 1, |E₁p x| ≤ c := by
   exact ⟨log 4 + 4, (by positivity), fun _ hx ↦ sum_log_prime_div_eq_log  hx⟩
-
-theorem sum_log_prime_div_eq_log' : E₁p =O[atTop] (fun _ ↦ (1:ℝ)) := by
-    simp only [isBigO_iff, norm_eq_abs, one_mem, CStarRing.norm_of_mem_unitary, mul_one,
-      eventually_atTop, E₁p]
-    exact ⟨ log 4 + 4, 1, fun _ ↦ sum_log_prime_div_eq_log ⟩
-
-theorem sum_log_prime_div_eq_log'' : (fun x ↦ ∑ p ∈ Ioc 0 ⌊ x ⌋₊ with p.Prime, (log p) / p) ~[atTop] (fun x ↦ log x) := by
-    apply IsLittleO.isEquivalent (IsBigO.trans_isLittleO _ one_eq_o_log)
-    convert! sum_log_prime_div_eq_log' using 1
-
-noncomputable abbrev γ : ℝ := (∫ t in Set.Ioi 2, E₁Λ t / (t * log t^2)) + 1 - log (log 2)
-
-noncomputable abbrev E₂Λ (x : ℝ) : ℝ := ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / (d * log d) - log (log x) - γ
 
 lemma sum_Ioc_one_eq_sum_Icc_zero {f : ℕ → ℝ} {x : ℕ} (hx : 1 ≤ x) (hf1 : f 1 = 0) (hf0 : f 0 = 0) :
     ∑ n ∈ Ioc 1 x, f n = ∑ n ∈ Icc 0 x, f n := by
@@ -703,8 +649,6 @@ private theorem integrable_const_div_mul_log_sq {x : ℝ} (c : ℝ) (hx : 2 ≤ 
   · intro t ht
     simp only [Set.mem_Ioi] at ht
     exact one_div_nonneg.mpr <| mul_nonneg (by linarith) (sq_nonneg _)
-
-
 
 private theorem integrable_E₁p_div_mul_log_sq {x : ℝ} (hx : 2 ≤ x) :
     MeasureTheory.IntegrableOn (fun x ↦ E₁p x / (x * log x ^ 2)) (Set.Ioi x) MeasureTheory.volume := by
@@ -863,7 +807,6 @@ theorem E₂p.bound' : E₂p =o[atTop] (fun _ ↦ (1:ℝ)) := E₂p.bound.trans_
 
 end Mertens
 
-
 namespace CodeWhale44.Dyadic396
 open Finset Nat
 
@@ -891,22 +834,6 @@ theorem at_most_two (m : ℕ) : (obstructions m).card≤2 := by
 def block (k : ℕ) : Finset ℕ := Ico (2^k-17) (2*2^k)
 
 def first (k : ℕ) : ℕ := ∑m∈block k,(obstructions m).card
-
-def pairs (k : ℕ) : ℕ := ∑m∈block k,Nat.choose (obstructions m).card 2
-
-theorem exact_union (k : ℕ) :
-    ((block k).filter (fun m=>(obstructions m).Nonempty)).card + pairs k = first k := by
-  unfold first pairs
-  rw [card_filter,←sum_add_distrib]
-  apply sum_congr rfl
-  intro m _
-  have bound:=at_most_two m
-  by_cases yes : (obstructions m).Nonempty
-  · rw [if_pos yes]
-    have pos:=card_pos.mpr yes
-    interval_cases c : (obstructions m).card <;> decide
-  · simp [Finset.not_nonempty_iff_eq_empty.mp yes]
-
 
 end CodeWhale44.Dyadic396
 
@@ -1495,55 +1422,6 @@ end CodeWhale44.Dyadic396
 namespace CodeWhale44.Dyadic396
 open Finset Real Filter Topology
 
-private theorem edge_bound (k : ℕ) :
-    first k ≤ standardFirst (2^k)+36 ∧ standardFirst (2^k) ≤ first k+2 := by
-  let X:ℕ:=2^k
-  have xp : 0<X := by dsimp [X]; positivity
-  let extra:=Icc (X-17) X
-  have same : block k ∪ {2*X} = extra ∪ between X := by
-    ext n
-    simp only [block,extra,between,mem_union,mem_singleton,mem_Ico,mem_Icc,mem_Ioc]
-    change ((X-17≤n ∧ n<2*X) ∨ n=2*X) ↔ _
-    omega
-  have left : Disjoint (block k) {2*X} := by
-    rw [disjoint_singleton_right]
-    simp [block,X]
-  have right : Disjoint extra (between X) := by
-    rw [disjoint_left]
-    intro m em bm
-    exact ((mem_Ioc.mp bm).1).not_ge (mem_Icc.mp em).2
-  have identity:=congrArg (fun t : Finset ℕ=>∑m∈t,(obstructions m).card) same
-  change (∑m∈block k∪{2*X},(obstructions m).card)=∑m∈extra∪between X,(obstructions m).card at identity
-  rw [sum_union left,sum_union right,sum_singleton] at identity
-  change first k+(obstructions (2*X)).card=(∑m∈extra,(obstructions m).card)+standardFirst X at identity
-  have cap : (∑m∈extra,(obstructions m).card)≤36 := by
-    calc _ ≤ ∑_m∈extra,2 := sum_le_sum fun m _=>at_most_two m
-         _ ≤ 36 := by simp [extra]; omega
-  have last:=at_most_two (2*X)
-  change first k ≤ standardFirst X+36 ∧ standardFirst X ≤ first k+2
-  omega
-
-theorem registered_first_limit :
-    Tendsto (fun k : ℕ => (first k:ℝ)/(2:ℝ)^k) atTop (nhds (log (3/2)/2+log 2)) := by
-  have powNat : Tendsto (fun k : ℕ=>(2:ℕ)^k) atTop atTop :=
-    tendsto_pow_atTop_atTop_of_one_lt (by decide)
-  have powReal : Tendsto (fun k : ℕ=>(2:ℝ)^k) atTop atTop :=
-    tendsto_pow_atTop_atTop_of_one_lt (by norm_num)
-  have mid:=standard_first_limit.comp powNat
-  simp only [Function.comp_def,Nat.cast_pow,Nat.cast_ofNat] at mid
-  have low:=mid.sub (tendsto_const_nhds (x:=(2:ℝ)) |>.div_atTop powReal)
-  have hi:=mid.add (tendsto_const_nhds (x:=(36:ℝ)) |>.div_atTop powReal)
-  simp only [add_zero,sub_zero] at low hi
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' low hi
-  · filter_upwards with k
-    have h : (standardFirst (2^k):ℝ) ≤ (first k:ℝ)+2 := by exact_mod_cast (edge_bound k).2
-    simp only [←sub_div]
-    apply div_le_div_of_nonneg_right _ (by positivity)
-    linarith
-  · filter_upwards with k
-    have h : (first k:ℝ) ≤ (standardFirst (2^k):ℝ)+36 := by exact_mod_cast (edge_bound k).1
-    simpa only [←add_div] using div_le_div_of_nonneg_right h (show 0≤(2:ℝ)^k by positivity)
-
 end CodeWhale44.Dyadic396
 end
 
@@ -1561,7 +1439,6 @@ theorem pair_cofactor {p q r : ℕ} (hp : p.Prime) (hq : q.Prime) (hr : 0 < r)
   have v₁ : p*q*r/p=r*q := by rw [mul_assoc,Nat.mul_div_cancel_left _ hp.pos,mul_comm]
   have v₂ : p*q*r/q=r*p := by rw [mul_comm p q,mul_assoc,Nat.mul_div_cancel_left _ hq.pos,mul_comm]
   simp [obstructions, Nat.mem_primeFactors, hp, hq, nz, pd, qd, lp,lq,cp,cq,v₁,v₂]
-
 
 end CodeWhale44.Dyadic396
 end
@@ -1726,130 +1603,6 @@ section
 namespace CodeWhale44.Dyadic396
 open Finset Filter Topology Real
 
-private theorem bandMass_formula {X : ℕ} (hX : 1 < (X : ℝ)) {a b : ℝ}
-    (ha : 0 < a) (hab : a ≤ b) :
-    bandMass a b X = log (b / a) + Mertens.E₂p ((X : ℝ)^b) - Mertens.E₂p ((X : ℝ)^a) := by
-  have pos := zero_lt_one.trans hX
-  have hb := ha.trans_le hab
-  have le : ⌊(X:ℝ)^a⌋₊ ≤ ⌊(X:ℝ)^b⌋₊ :=
-    Nat.floor_mono (Real.rpow_le_rpow_of_exponent_le hX.le hab)
-  have j := sum_Ioc_consecutive (fun p:ℕ => if p.Prime then (1:ℝ)/p else 0) (Nat.zero_le _) le
-  have eq : bandMass a b X = primeSum ((X:ℝ)^b) - primeSum ((X:ℝ)^a) := by
-    simp only [primeSum,bandMass,powerBand,band,sum_filter]
-    linarith
-  rw [eq]
-  simp only [primeSum, Mertens.sum_prime_div_eq, Real.log_rpow pos,
-    Real.log_mul ha.ne' (Real.log_pos hX).ne', Real.log_mul hb.ne' (Real.log_pos hX).ne',
-    Real.log_div hb.ne' ha.ne']
-  ring
-
-/-- The same threshold in X works for every pair of exponents above c. -/
-theorem uniform_bandMass {c ε : ℝ} (hc : 0 < c) (he : 0 < ε) :
-    ∀ᶠ X : ℕ in atTop, ∀ a b : ℝ, c ≤ a → a ≤ b →
-      |bandMass a b X - log (b/a)| ≤ ε := by
-  have lim : Tendsto Mertens.E₂p atTop (𝓝 0) :=
-    (Asymptotics.isLittleO_one_iff ℝ).1 Mertens.E₂p.bound'
-  obtain ⟨M,hM⟩ := eventually_atTop.mp (Metric.tendsto_nhds.mp lim (ε/2) (by positivity))
-  have grow := ((tendsto_rpow_atTop hc).comp tendsto_natCast_atTop_atTop).eventually
-    (eventually_ge_atTop M)
-  filter_upwards [grow,eventually_gt_atTop (1:ℕ)] with X big x1
-  have hX : 1 < (X:ℝ) := by exact_mod_cast x1
-  intro a b ca ab
-  have small (t : ℝ) (ht : c ≤ t) : |Mertens.E₂p ((X:ℝ)^t)| < ε/2 := by
-    have atScale := hM ((X:ℝ)^t) (big.trans (Real.rpow_le_rpow_of_exponent_le hX.le ht))
-    simpa only [Real.dist_eq,sub_zero] using atScale
-  rw [bandMass_formula hX (hc.trans_le ca) ab]
-  have ua := abs_lt.mp (small a ca)
-  have ub := abs_lt.mp (small b (ca.trans ab))
-  exact abs_le.mpr ⟨by linarith, by linarith⟩
-
-/-- An exponent window of width at most w has mass at most w/c plus the
-chosen error, uniformly even if its location depends on both X and p. -/
-theorem moving_band_bound {c ε : ℝ} (hc : 0 < c) (he : 0 < ε) :
-    ∀ᶠ X : ℕ in atTop, ∀ a b w : ℝ, c ≤ a → a ≤ b → b-a ≤ w →
-      bandMass a b X ≤ w/c + ε := by
-  filter_upwards [uniform_bandMass hc he] with X h
-  intro a b w ca ab width
-  have ap := hc.trans_le ca
-  have bp := ap.trans_le ab
-  have rate : (b-a)/a ≤ w/c := by
-    calc (b-a)/a ≤ w/a := by gcongr
-         _ ≤ w/c := div_le_div_of_nonneg_left ((sub_nonneg.mpr ab).trans width) hc ca
-  have ident : b/a-1 = (b-a)/a := by field_simp
-  have logle := Real.log_le_sub_one_of_pos (div_pos bp ap)
-  have err := (abs_le.mp (h a b ca ab)).2
-  linarith
-
-noncomputable def primeExponent (X q : ℕ) : ℝ := log q / log X
-
-theorem mem_powerBand_exponents {X q : ℕ} {a b : ℝ} (hX : 1 < (X:ℝ))
-    (qp : q.Prime) : q ∈ powerBand a b X ↔ a < primeExponent X q ∧ primeExponent X q ≤ b := by
-  have px := zero_lt_one.trans hX
-  have pq : 0 < (q:ℝ) := by exact_mod_cast qp.pos
-  have lx := Real.log_pos hX
-  simp only [powerBand, band, mem_filter, mem_Ioc, qp, and_true,
-    Nat.floor_lt (Real.rpow_nonneg px.le _), Nat.le_floor_iff (Real.rpow_nonneg px.le _)]
-  rw [← Real.log_lt_log_iff (Real.rpow_pos_of_pos px _) pq,
-      ← Real.log_le_log_iff pq (Real.rpow_pos_of_pos px _)]
-  simp only [Real.log_rpow px, primeExponent, lt_div_iff₀ lx, div_le_iff₀ lx]
-
-/-- Uniform control for arbitrary prime rows near a moving exponent. In particular,
-choose the center as u or 1-u to remove either boundary in the two-prime problem. -/
-theorem harmonic_strip_bound {a b c η e : ℝ} (hc : 0 < c) (he : 0 < e) (hη : 0 < η)
-    (center : ℕ → ℕ → ℝ) (Q : ℕ → ℕ → Finset ℕ)
-    (contains : ∀ᶠ X in atTop, ∀p∈powerBand a b X, ∀q∈Q X p,
-      q.Prime ∧ c < primeExponent X q ∧ |primeExponent X q - center X p| ≤ η) :
-    ∀ᶠ X in atTop, (∑p∈powerBand a b X, ∑q∈Q X p, (1:ℝ)/(p*q)) ≤
-      bandMass a b X * (3*η/c + e) := by
-  filter_upwards [moving_band_bound hc he,contains,eventually_gt_atTop (1:ℕ)] with X bound qs x1
-  have hX : 1 < (X:ℝ) := by exact_mod_cast x1
-  unfold bandMass
-  rw [sum_mul]
-  apply sum_le_sum
-  intro p mp
-  let l := max c (center X p - 2*η)
-  let u := max c (center X p + η)
-  have lu : l ≤ u := max_le_max_left c (by linarith)
-  have width : u-l ≤ 3*η := by
-    change max c (center X p + η) - max c (center X p - 2*η) ≤ 3*η
-    have left := le_max_left c (center X p - 2*η)
-    have right := le_max_right c (center X p - 2*η)
-    rw [sub_le_iff_le_add]
-    exact max_le (by linarith) (by linarith)
-  have sub : Q X p ⊆ powerBand l u X := by
-    intro q hq
-    obtain ⟨qp,low,near⟩ := qs p mp q hq
-    obtain ⟨lo,hi⟩ := abs_le.mp near
-    exact (mem_powerBand_exponents hX qp).2
-      ⟨max_lt low (by linarith), (by linarith : primeExponent X q ≤ center X p + η).trans
-        (le_max_right _ _)⟩
-  have inner : (∑q∈Q X p, (1:ℝ)/q) ≤ bandMass l u X :=
-    sum_le_sum_of_subset_of_nonneg sub (fun _ _ _ => by positivity)
-  calc (∑q∈Q X p, (1:ℝ)/(p*q)) = (1/(p:ℝ)) * ∑q∈Q X p, (1:ℝ)/q := by
-         rw [mul_sum]
-         simp only [div_mul_div_comm,one_mul]
-       _ ≤ _ := mul_le_mul_of_nonneg_left
-         (inner.trans (bound l u (3*η) (le_max_left _ _) lu width)) (by positivity)
-
-/-- Counts the actual multiples pq in (X,2X], normalized by X.
-The estimate is uniform in the moving center, and the coefficient is independent of η. -/
-theorem raw_strip_bound {a b c η : ℝ} (ha : 0<a) (ab : a≤b) (hb : b<1)
-    (hc : 0<c) (hη : 0<η) (center : ℕ → ℕ → ℝ) (Q : ℕ → ℕ → Finset ℕ)
-    (contains : ∀ᶠ X in atTop, ∀p∈powerBand a b X, ∀q∈Q X p,
-      q.Prime ∧ (q:ℝ)≤2*(X:ℝ)/p ∧ c < primeExponent X q ∧ |primeExponent X q - center X p| ≤ η) :
-    ∀ᶠ X in atTop, (∑p∈powerBand a b X, ∑q∈Q X p, (countAll (p*q) X:ℝ)) / X ≤
-      η * (1 + (log (b/a)+1)*(3/c+1)) := by
-  have raw := powerBand_floor_negligible ha ab hb Q
-    (contains.mono fun X h p mp q mq => ⟨(h p mp q mq).1,(h p mp q mq).2.1⟩)
-  have rows := harmonic_strip_bound hc hη hη center Q
-    (contains.mono fun X h p mp q mq => ⟨(h p mp q mq).1,(h p mp q mq).2.2⟩)
-  have total := (bandMass_limit ha ab).eventually (eventually_lt_nhds (lt_add_one (log (b/a))))
-  filter_upwards [raw.eventually (eventually_lt_nhds hη),rows,total] with X err rc tc
-  have factor : 0 ≤ 3*η/c+η := by positivity
-  have bound := rc.trans (mul_le_mul_of_nonneg_right tc.le factor)
-  calc _ ≤ η + (log (b/a)+1)*(3*η/c+η) := by linarith
-       _ = _ := by ring
-
 end CodeWhale44.Dyadic396
 end
 
@@ -1857,62 +1610,6 @@ section
 /- Finite rectangle approximations for convergence of the unordered pair count. -/
 namespace CodeWhale44.Dyadic396
 open Finset Filter Topology Real
-
-/-- An exact partition of a prime power band. Endpoints belong to the lower cell. -/
-theorem sum_powerBand_grid (X : ℕ) {h : ℝ} (hh : 0 ≤ h) (hx : 1 ≤ (X:ℝ))
-    (s : ℝ) (f : ℕ → ℝ) (n : ℕ) :
-    (∑p∈powerBand s (s + n*h) X, f p) =
-      ∑i∈range n, ∑p∈powerBand (s+i*h) (s+(i+1)*h) X, f p := by
-  induction n with
-  | zero => simp [powerBand,band]
-  | succ n ih =>
-    rw [sum_range_succ, ←ih, Nat.cast_succ]
-    simp only [powerBand,band,sum_filter]
-    symm
-    apply sum_Ioc_consecutive
-    · exact Nat.floor_mono (Real.rpow_le_rpow_of_exponent_le hx
-        (le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg _) hh)))
-    · exact Nat.floor_mono (Real.rpow_le_rpow_of_exponent_le hx (by linarith))
-
-/-- A square of mesh h that contains an interior point has the margins needed
-for the character estimates. The larger coordinate lies entirely on a single
-side of the square-root transition. -/
-theorem interior_box_parameters {a b c d u v h : ℝ}
-    (hh : 0<h) (ua : a≤u) (ub : u≤b) (vc : c≤v) (vd : v≤d)
-    (wx : b-a≤h) (wy : d-c≤h) (lower : 1/3 + 9*h < u)
-    (diag : u+9*h < v) (slope : u+v+9*h < 1)
-    (half : v+9*h < 1/2 ∨ 1/2+9*h < v) :
-    1/3<a ∧ b<1/2 ∧ b<c ∧ b+d<1 ∧
-    (∃ t : ℝ, (b-a)+(d-c)<t ∧ t<a ∧ t<c-b ∧ t<1-(b+d)) ∧
-    ((d<1/2 ∧ 2*d+(b-a)<1) ∨ 1/2<c) := by
-  refine ⟨by linarith,by linarith,by linarith,by linarith,
-    ⟨3*h,by linarith,by linarith,by linarith,by linarith⟩,?_⟩
-  rcases half with low | high
-  · exact Or.inl ⟨by linarith,by linarith⟩
-  · exact Or.inr (by linarith)
-
-/-- Only convergence of the marked pair term is required for the registered
-step. There is no requirement to evaluate the limiting triangle integral. -/
-theorem limit_of_rectangular_approximations {ι : Type*} (f : ℕ → ℝ)
-    (approx : ∀ δ : ℝ, 0<δ → ∃ (I : Finset ι) (g : ι → ℕ → ℝ) (L : ι → ℝ),
-      (∀ i∈I, Tendsto (g i) atTop (𝓝 (L i))) ∧
-      ∀ᶠ X : ℕ in atTop, |f X - ∑i∈I,g i X| ≤ δ) :
-    ∃ L : ℝ, Tendsto f atTop (𝓝 L) := by
-  apply cauchySeq_tendsto_of_complete
-  rw [Metric.cauchySeq_iff]
-  intro ε he
-  obtain ⟨I,g,L,limits,small⟩ := approx (ε/5) (by positivity)
-  have converges : Tendsto (fun X => ∑i∈I,g i X) atTop (𝓝 (∑i∈I,L i)) :=
-    tendsto_finsetSum I limits
-  have approach := Metric.tendsto_nhds.mp converges (ε/5) (by positivity)
-  obtain ⟨N,hN⟩ := eventually_atTop.mp (small.and approach)
-  refine ⟨N,fun i hi j hj => ?_⟩
-  obtain ⟨ri,li⟩ := hN i hi
-  obtain ⟨rj,lj⟩ := hN j hj
-  simp only [Real.dist_eq,abs_lt] at li lj ⊢
-  obtain ⟨ril,riu⟩ := abs_le.mp ri
-  obtain ⟨rjl,rju⟩ := abs_le.mp rj
-  constructor <;> linarith
 
 end CodeWhale44.Dyadic396
 end
@@ -1926,11 +1623,6 @@ def pairWeight (m : ℕ) := (obstructions m).card.choose 2
 def standardPairs (X : ℕ) := ∑m∈between X,pairWeight m
 def pairHits (p q X : ℕ) :=
   ((between X).filter fun m => p<q ∧ p∈obstructions m ∧ q∈obstructions m).card
-
-theorem pairWeight_le (m : ℕ) : pairWeight m ≤ 1 := by
-  have h := at_most_two m
-  unfold pairWeight
-  interval_cases e : (obstructions m).card <;> decide
 
 private theorem choose_order (S : Finset ℕ) :
     (∑p∈S,∑q∈S, if p<q then 1 else 0) = S.card.choose 2 := by
@@ -1984,56 +1676,6 @@ theorem standard_pairs_sum (X : ℕ) :
            split_ifs <;> simp_all
          · simp [hp]
 
-theorem edge_pair_bound (k : ℕ) :
-    pairs k ≤ standardPairs (2^k)+18 ∧ standardPairs (2^k) ≤ pairs k+1 := by
-  let X : ℕ := 2^k
-  have xp : 0<X := by dsimp [X]; positivity
-  let extra := Icc (X-17) X
-  have same : block k ∪ {2*X} = extra ∪ between X := by
-    ext n
-    simp only [block,extra,between,mem_union,mem_singleton,mem_Ico,mem_Icc,mem_Ioc]
-    change ((X-17≤n ∧ n<2*X) ∨ n=2*X) ↔ _
-    omega
-  have left : Disjoint (block k) {2*X} := by
-    rw [disjoint_singleton_right]
-    simp [block,X]
-  have right : Disjoint extra (between X) := by
-    rw [disjoint_left]
-    intro m em bm
-    exact ((mem_Ioc.mp bm).1).not_ge (mem_Icc.mp em).2
-  have identity := congrArg (fun t : Finset ℕ=>∑m∈t,pairWeight m) same
-  change (∑m∈block k∪{2*X},pairWeight m)=∑m∈extra∪between X,pairWeight m at identity
-  rw [sum_union left,sum_union right,sum_singleton] at identity
-  change pairs k+pairWeight (2*X)=(∑m∈extra,pairWeight m)+standardPairs X at identity
-  have cap : (∑m∈extra,pairWeight m)≤18 := by
-    calc _ ≤ ∑_m∈extra,1 := sum_le_sum fun m _=>pairWeight_le m
-         _ ≤ 18 := by simp [extra]; omega
-  have endTerm := pairWeight_le (2*X)
-  change pairs k ≤ standardPairs X+18 ∧ standardPairs X ≤ pairs k+1
-  omega
-
-theorem registered_pairs_limit {b : ℝ}
-    (rows : Tendsto (fun X:ℕ => (standardPairs X:ℝ)/X) atTop (𝓝 b)) :
-    Tendsto (fun k:ℕ => (pairs k:ℝ)/(2:ℝ)^k) atTop (𝓝 b) := by
-  have powNat : Tendsto (fun k : ℕ=>(2:ℕ)^k) atTop atTop :=
-    tendsto_pow_atTop_atTop_of_one_lt (by decide)
-  have powReal : Tendsto (fun k : ℕ=>(2:ℝ)^k) atTop atTop :=
-    tendsto_pow_atTop_atTop_of_one_lt (by norm_num)
-  have mid := rows.comp powNat
-  simp only [Function.comp_def,Nat.cast_pow,Nat.cast_ofNat] at mid
-  have low := mid.sub (tendsto_const_nhds (x:=(1:ℝ)) |>.div_atTop powReal)
-  have hi := mid.add (tendsto_const_nhds (x:=(18:ℝ)) |>.div_atTop powReal)
-  simp only [add_zero,sub_zero] at low hi
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le' low hi
-  · filter_upwards with k
-    have h : (standardPairs (2^k):ℝ) ≤ (pairs k:ℝ)+1 := by exact_mod_cast (edge_pair_bound k).2
-    simp only [←sub_div]
-    apply div_le_div_of_nonneg_right _ (by positivity)
-    linarith
-  · filter_upwards with k
-    have h : (pairs k:ℝ) ≤ (standardPairs (2^k):ℝ)+18 := by exact_mod_cast (edge_pair_bound k).1
-    simpa only [←add_div] using div_le_div_of_nonneg_right h (show 0≤(2:ℝ)^k by positivity)
-
 end CodeWhale44.Dyadic396
 end
 
@@ -2047,68 +1689,6 @@ private theorem product_dvd_of_hits {m p q : ℕ} (pq : p<q)
   obtain ⟨pp,dp,_⟩ := Nat.mem_primeFactors.mp (mem_filter.mp hp).1
   obtain ⟨qp,dq,_⟩ := Nat.mem_primeFactors.mp (mem_filter.mp hq).1
   exact ((Nat.coprime_primes pp qp).2 pq.ne).mul_dvd_of_dvd_of_dvd dp dq
-
-theorem pairHits_le_all (p q X : ℕ) : pairHits p q X ≤ countAll (p*q) X := by
-  by_cases hpq : 0 < p*q
-  · have sub : ((between X).filter fun m => p<q ∧ p∈obstructions m ∧ q∈obstructions m) ⊆
-        (between X).filter (fun m => p*q∣m ∧ True) := by
-      intro m hm
-      obtain ⟨mem,pq,hp,hq⟩ := mem_filter.mp hm
-      exact mem_filter.mpr ⟨mem,product_dvd_of_hits pq hp hq,trivial⟩
-    calc pairHits p q X ≤ _ := card_le_card sub
-         _ = _ := by rw [quot_count hpq X (fun _=>True)]; simp [countAll]
-  · have empty : ((between X).filter fun m => p<q ∧ p∈obstructions m ∧ q∈obstructions m) = ∅ := by
-      apply eq_empty_iff_forall_notMem.mpr
-      intro m hm
-      obtain ⟨_,_,mp,mq⟩ := mem_filter.mp hm
-      exact hpq (Nat.mul_pos (Nat.prime_of_mem_primeFactors (mem_filter.mp mp).1).pos
-        (Nat.prime_of_mem_primeFactors (mem_filter.mp mq).1).pos)
-    simp [pairHits,empty]
-
-theorem pairHits_support {X p q : ℕ} (hX : 1 < (X:ℝ)) (hit : 0 < pairHits p q X) :
-    p.Prime ∧ q.Prime ∧ p<q ∧ p*q≤2*X ∧
-    1/3 < primeExponent X p ∧ primeExponent X p < primeExponent X q ∧
-      primeExponent X p + primeExponent X q ≤ 1 + log 2 / log X := by
-  obtain ⟨m,hm⟩ := card_pos.mp hit
-  obtain ⟨inBlock,pq,op,oq⟩ := mem_filter.mp hm
-  obtain ⟨pp,_,nz⟩ := Nat.mem_primeFactors.mp (mem_filter.mp op).1
-  have qp := Nat.prime_of_mem_primeFactors (mem_filter.mp oq).1
-  obtain ⟨xm,mx⟩ := mem_Ioc.mp (show m∈between X from inBlock)
-  have prod := (Nat.le_of_dvd (Nat.pos_of_ne_zero nz) (product_dvd_of_hits pq op oq)).trans mx
-  have cube := (mem_filter.mp op).2.2.1
-  have xp : 0 < (X:ℝ) := zero_lt_one.trans hX
-  have pr : 0 < (p:ℝ) := by exact_mod_cast pp.pos
-  have qr : 0 < (q:ℝ) := by exact_mod_cast qp.pos
-  have below : (X:ℝ) < (p:ℝ)^3 := by exact_mod_cast (show X<p^3 by omega)
-  have lc := Real.log_lt_log xp below
-  rw [Real.log_pow] at lc
-  have ld := Real.log_lt_log pr (by exact_mod_cast pq : (p:ℝ)<q)
-  have upper : (p:ℝ)*q ≤ 2*(X:ℝ) := by exact_mod_cast prod
-  have lh := Real.log_le_log (mul_pos pr qr) upper
-  rw [Real.log_mul pr.ne' qr.ne',Real.log_mul (by norm_num) xp.ne'] at lh
-  have lx := Real.log_pos hX
-  refine ⟨pp,qp,pq,prod,?_,?_,?_⟩
-  · unfold primeExponent
-    apply (lt_div_iff₀ lx).2
-    norm_num at lc
-    linarith
-  · exact div_lt_div_of_pos_right ld lx
-  · unfold primeExponent
-    rw [←add_div, ←div_self lx.ne' (a:=log X), ←add_div]
-    exact div_le_div_of_nonneg_right (by linarith) lx.le
-
-theorem pairHits_compact :
-    ∀ᶠ X : ℕ in atTop, ∀p q, 0<pairHits p q X →
-      p∈powerBand (1/4) (3/4) X ∧ q∈powerBand (1/4) (3/4) X := by
-  have lim := (tendsto_const_nhds (x:=log 2)).div_atTop (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
-  filter_upwards [lim.eventually (eventually_lt_nhds (by norm_num : (0:ℝ)<1/12)),eventually_gt_atTop (1:ℕ)]
-    with X small xx
-  change log 2 / log (X:ℝ) < 1/12 at small
-  intro p q hit
-  have hX : 1<(X:ℝ) := by exact_mod_cast xx
-  obtain ⟨pp,qp,_,_,lo,ord,hi⟩ := pairHits_support hX hit
-  exact ⟨(mem_powerBand_exponents hX pp).2 ⟨by linarith,by linarith⟩,
-    (mem_powerBand_exponents hX qp).2 ⟨by linarith,by linarith⟩⟩
 
 theorem pairHits_cofactors {p q X : ℕ} (hp : p.Prime) (hq : q.Prime)
     (pq : p<q) (cut : 34<p) (cp : 4*X<p^3) (cq : 4*X<q^3) :
@@ -2141,108 +1721,6 @@ section
 namespace CodeWhale44.Dyadic396
 open Finset Filter Topology Real
 
-noncomputable def zoneWeight (center : ℕ → ℕ → ℝ) (δ : ℝ) (X p q : ℕ) : ℝ :=
-  if (q:ℝ) ≤ 2*(X:ℝ)/p ∧ |primeExponent X q - center X p| ≤ δ then countAll (p*q) X else 0
-
-private theorem zone_pos (center : ℕ → ℕ → ℝ) (δ : ℝ) (X p q : ℕ) :
-    0 ≤ zoneWeight center δ X p q := by unfold zoneWeight; split <;> positivity
-
-noncomputable def squareMass (f : ℕ → ℕ → ℕ → ℝ) (X : ℕ) : ℝ :=
-  (∑p∈powerBand (1/4) (3/4) X, ∑q∈powerBand (1/4) (3/4) X, f X p q) / X
-
-noncomputable def stripConstant : ℝ := 1 + (log ((3/4)/(1/4):ℝ)+1)*(3/(1/4)+1)
-
-theorem zone_mass_bound (center : ℕ → ℕ → ℝ) {δ : ℝ} (hd : 0<δ) :
-    ∀ᶠ X : ℕ in atTop, squareMass (zoneWeight center δ) X ≤ δ*stripConstant := by
-  let Q : ℕ → ℕ → Finset ℕ := fun (X p:ℕ) => (powerBand (1/4) (3/4) X).filter fun (q : ℕ) =>
-    (q:ℝ) ≤ 2*(X:ℝ)/p ∧ |primeExponent X q - center X p| ≤ δ
-  have qs : ∀ᶠ X : ℕ in atTop, ∀p∈powerBand (1/4) (3/4) X, ∀q∈Q X p, q.Prime ∧
-      (q:ℝ)≤2*(X:ℝ)/p ∧ 1/4 < primeExponent X q ∧ |primeExponent X q-center X p|≤δ := by
-    filter_upwards [eventually_gt_atTop (1:ℕ)] with X xx
-    intro p _ q hq
-    obtain ⟨inBand,top,near⟩ := mem_filter.mp hq
-    have qp := (mem_filter.mp inBand).2
-    have exps := (mem_powerBand_exponents (by exact_mod_cast xx) qp).1 inBand
-    exact ⟨qp,top,exps.1,near⟩
-  have est := raw_strip_bound (a:=1/4) (b:=3/4) (c:=1/4) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) hd center Q qs
-  simpa only [squareMass,zoneWeight,Q,sum_filter,stripConstant] using est
-
-noncomputable def boundaryWeight (δ : ℝ) (X p q : ℕ) : ℝ :=
-  zoneWeight (fun _ _ => 1/3) δ X q p + zoneWeight primeExponent δ X p q +
-  zoneWeight (fun Y r => 1-primeExponent Y r) δ X p q + zoneWeight (fun _ _ => 1/2) δ X p q
-
-theorem boundaryWeight_nonneg (δ : ℝ) (X p q : ℕ) : 0 ≤ boundaryWeight δ X p q :=
-  add_nonneg (add_nonneg (add_nonneg (zone_pos ..) (zone_pos ..)) (zone_pos ..)) (zone_pos ..)
-
-theorem boundary_mass_bound {δ : ℝ} (hd : 0<δ) :
-    ∀ᶠ X : ℕ in atTop, squareMass (boundaryWeight δ) X ≤ 4*δ*stripConstant := by
-  filter_upwards [zone_mass_bound (fun _ _=>1/3) hd,zone_mass_bound primeExponent hd,
-    zone_mass_bound (fun Y r=>1-primeExponent Y r) hd,zone_mass_bound (fun _ _=>1/2) hd]
-    with X low diag slope half
-  unfold squareMass at *
-  unfold boundaryWeight
-  simp only [sum_add_distrib,add_div]
-  rw [sum_comm (f:=fun p q => zoneWeight (fun _ _ => 1/3) δ X q p)]
-  linarith
-
-def GoodBox (a b c d : ℝ) : Prop :=
-  1/3<a ∧ a<b ∧ b<c ∧ c<d ∧
-  (∃ t:ℝ, (b-a)+(d-c)<t ∧ t<a ∧ t<1-(b+d)) ∧ (2*d+(b-a)<1 ∨ 1/2<c)
-
-/-- Outside a good rectangle, every genuine pair is charged to a physical
-boundary strip. The first term uses the other order of summation. -/
-theorem bad_box_bound {X p q : ℕ} {a b c d h : ℝ} (hX : 1<(X:ℝ)) (hh : 0<h)
-    (hx : log 2/log X ≤ 9*h) (ab : a<b) (cd : c<d) (wx : b-a≤h) (wy : d-c≤h)
-    (pbox : p∈powerBand a b X) (qbox : q∈powerBand c d X) (bad : ¬ GoodBox a b c d) :
-    (pairHits p q X:ℝ) ≤ boundaryWeight (9*h) X p q := by
-  by_cases pos : 0<pairHits p q X
-  swap
-  · simpa only [Nat.eq_zero_of_not_pos pos, Nat.cast_zero] using boundaryWeight_nonneg (9*h) X p q
-  obtain ⟨pp,qp,pq,prod,lo,ord,hi⟩ := pairHits_support hX pos
-  have pb := (mem_powerBand_exponents hX pp).1 pbox
-  have qb := (mem_powerBand_exponents hX qp).1 qbox
-  have d1 : (q:ℝ) ≤ 2*(X:ℝ)/p :=
-    (le_div_iff₀ (by exact_mod_cast pp.pos : 0<(p:ℝ))).2
-      (by exact_mod_cast (show q*p≤2*X by simpa [mul_comm] using prod))
-  have d2 : (p:ℝ) ≤ 2*(X:ℝ)/q :=
-    (le_div_iff₀ (by exact_mod_cast qp.pos : 0<(q:ℝ))).2 (by exact_mod_cast prod)
-  have count : (pairHits p q X:ℝ) ≤ countAll (p*q) X := by exact_mod_cast pairHits_le_all p q X
-  have mask : |primeExponent X p-1/3|≤9*h ∨ |primeExponent X q-primeExponent X p|≤9*h ∨
-      |primeExponent X q-(1-primeExponent X p)|≤9*h ∨ |primeExponent X q-1/2|≤9*h := by
-    by_contra! allFar
-    obtain ⟨z1,z2,z3,z4⟩ := allFar
-    rw [lt_abs] at z1 z2 z3 z4
-    have lower : 1/3+9*h<primeExponent X p := by rcases z1 with h'|h' <;> linarith
-    have dg : primeExponent X p+9*h<primeExponent X q := by rcases z2 with h'|h' <;> linarith
-    have sl : primeExponent X p+primeExponent X q+9*h<1 := by rcases z3 with h'|h' <;> linarith
-    have hf : primeExponent X q+9*h<1/2 ∨ 1/2+9*h<primeExponent X q := by
-      rcases z4 with h'|h'
-      · exact Or.inr (by linarith)
-      · exact Or.inl (by linarith)
-    obtain ⟨goodLo,_,goodGap,_,⟨t,tw,tl,_,tu⟩,goodMode⟩ :=
-      interior_box_parameters hh pb.1.le pb.2 qb.1.le qb.2 wx wy lower dg sl hf
-    exact bad ⟨goodLo,ab,goodGap,cd,⟨t,tw,tl,tu⟩,goodMode.imp And.right id⟩
-  have A := zone_pos (fun _ _=>1/3) (9*h) X q p
-  have B := zone_pos primeExponent (9*h) X p q
-  have C := zone_pos (fun Y r=>1-primeExponent Y r) (9*h) X p q
-  have D := zone_pos (fun _ _=>1/2) (9*h) X p q
-  unfold boundaryWeight
-  rcases mask with m|m|m|m
-  · rw [show zoneWeight (fun _ _=>1/3) (9*h) X q p = (countAll (p*q) X:ℝ) by
-          unfold zoneWeight
-          rw [if_pos ⟨d2,m⟩, Nat.mul_comm q p]]
-    linarith
-  · rw [show zoneWeight primeExponent (9*h) X p q = (countAll (p*q) X:ℝ) by simp [zoneWeight,d1,m]]
-    linarith
-  · rw [show zoneWeight (fun Y r=>1-primeExponent Y r) (9*h) X p q = (countAll (p*q) X:ℝ) by
-          simp [zoneWeight,d1,m]]
-    linarith
-  · rw [show zoneWeight (fun _ _=>1/2) (9*h) X p q = (countAll (p*q) X:ℝ) by
-          unfold zoneWeight
-          rw [if_pos ⟨d1,m⟩]]
-    linarith
-
 end CodeWhale44.Dyadic396
 end
 
@@ -2251,141 +1729,6 @@ section
 namespace CodeWhale44.Dyadic396
 open Finset Filter Topology Real
 open scoped Classical
-
-noncomputable def boxValue (a b c d : ℝ) (f : ℕ → ℕ → ℕ → ℝ) (X : ℕ) :=
-  (∑p∈powerBand a b X,∑q∈powerBand c d X, f X p q)/(X:ℝ)
-
-noncomputable def cellLeft (h : ℝ) (i : ℕ) : ℝ := 1/4+i*h
-noncomputable def cellRight (h : ℝ) (i : ℕ) : ℝ := 1/4+(i+1)*h
-
-private theorem axis_sum (f : ℕ → ℝ) {X n : ℕ} (hx : 1≤(X:ℝ)) {h : ℝ}
-    (hh : 0≤h) (endpt : 1/4+(n:ℝ)*h=3/4) :
-    (∑p∈powerBand (1/4) (3/4) X,f p) =
-    ∑i∈range n,∑p∈powerBand (cellLeft h i) (cellRight h i) X,f p := by
-  simpa only [endpt,cellLeft,cellRight] using sum_powerBand_grid X hh hx (1/4) f n
-
-noncomputable def gridValue (h : ℝ) (f : ℕ → ℕ → ℕ → ℝ) (ij : ℕ × ℕ) :=
-  boxValue (cellLeft h ij.1) (cellRight h ij.1) (cellLeft h ij.2) (cellRight h ij.2) f
-
-private theorem grid_sum (f : ℕ → ℕ → ℕ → ℝ) {X n : ℕ} (hx : 1≤(X:ℝ))
-    {h : ℝ} (hh : 0≤h) (endpt : 1/4+(n:ℝ)*h=3/4) :
-    squareMass f X = ∑ij∈range n ×ˢ range n, gridValue h f ij X := by
-  simp only [squareMass,gridValue,boxValue,sum_product,←sum_div]
-  congr 1
-  rw [axis_sum _ hx hh endpt]
-  apply sum_congr rfl
-  intro i _
-  simp_rw [axis_sum (fun q=>f X _ q) hx hh endpt]
-  rw [sum_comm]
-
-private theorem compact_marked :
-    ∀ᶠ X : ℕ in atTop, (standardPairs X:ℝ)/X = squareMass (fun X p q=>(pairHits p q X:ℝ)) X := by
-  filter_upwards [pairHits_compact,eventually_gt_atTop (1:ℕ)] with X support large
-  let B := powerBand (1/4) (3/4) X
-  let T := primesThrough (2*X)
-  have x1 : 1 ≤ (X:ℝ) := by exact_mod_cast large.le
-  have sub : B ⊆ T := by
-    intro p hp
-    obtain ⟨box,pp⟩ := mem_filter.mp hp
-    have ub := (Nat.le_floor_iff (Real.rpow_nonneg (by positivity : 0≤(X:ℝ)) (3/4))).1 (mem_Ioc.mp box).2
-    have last := Real.rpow_le_rpow_of_exponent_le x1 (by norm_num : (3/4:ℝ)≤1)
-    rw [Real.rpow_one] at last
-    have pn : p≤X := by exact_mod_cast ub.trans last
-    exact mem_filter.mpr ⟨mem_Ioc.mpr ⟨pp.pos,by omega⟩,pp⟩
-  have part : (∑p∈B,∑q∈B,pairHits p q X) = ∑p∈T,∑q∈T,pairHits p q X := by
-    calc _ = ∑p∈B,∑q∈T,pairHits p q X := by
-           apply sum_congr rfl
-           intro p _
-           apply sum_subset sub
-           intro q _ out
-           exact Nat.eq_zero_of_not_pos (fun hi=>out (support p q hi).2)
-         _ = _ := by
-           apply sum_subset sub
-           intro p _ out
-           exact sum_eq_zero (fun q _=>Nat.eq_zero_of_not_pos (fun hi=>out (support p q hi).1))
-  rw [standard_pairs_sum]
-  unfold squareMass
-  congr 1
-  have e := congrArg (fun z : ℕ => (z:ℝ)) part.symm
-  simpa only [Nat.cast_sum,B,T] using e
-
-def cellGood (h : ℝ) (ij : ℕ × ℕ) : Prop :=
-  GoodBox (cellLeft h ij.1) (cellRight h ij.1) (cellLeft h ij.2) (cellRight h ij.2)
-
-private theorem bad_cell {X : ℕ} {h : ℝ} (hX : 1<(X:ℝ)) (hh : 0<h)
-    (hx : log 2/log X≤9*h) (ij : ℕ × ℕ) (bad : ¬cellGood h ij) :
-    gridValue h (fun Y p q=>(pairHits p q Y:ℝ)) ij X ≤ gridValue h (boundaryWeight (9*h)) ij X := by
-  unfold gridValue boxValue
-  apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
-  apply sum_le_sum
-  intro p hp
-  apply sum_le_sum
-  intro q hq
-  have w (i : ℕ) : cellRight h i - cellLeft h i = h := by unfold cellLeft cellRight; ring
-  exact bad_box_bound hX hh hx (by linarith [w ij.1]) (by linarith [w ij.2])
-    (w ij.1).le (w ij.2).le hp hq bad
-
-/-- Convergence of all good rectangles suffices. The proof sums the four strips
-discarded along the cube, diagonal, product and square-root boundaries. -/
-theorem standard_limit_of_good_boxes
-    (rect : ∀ {a b c d : ℝ}, GoodBox a b c d →
-      ∃ L : ℝ, Tendsto (boxValue a b c d (fun X p q=>(pairHits p q X:ℝ))) atTop (𝓝 L)) :
-    ∃ L : ℝ, Tendsto (fun X:ℕ=>(standardPairs X:ℝ)/X) atTop (𝓝 L) := by
-  classical
-  apply limit_of_rectangular_approximations (ι:=ℕ×ℕ)
-  intro δ delta
-  have cpos : 0<stripConstant := by
-    unfold stripConstant
-    have := Real.log_nonneg (by norm_num : (1:ℝ)≤(3/4)/(1/4))
-    positivity
-  obtain ⟨n,nb⟩ := exists_nat_gt (18*stripConstant/δ)
-  have nr : (0:ℝ)<n := (by positivity : (0:ℝ)<18*stripConstant/δ).trans nb
-  let h : ℝ := 1/(2*(n:ℝ))
-  have hh : 0<h := by dsimp [h]; positivity
-  have endpt : 1/4+(n:ℝ)*h=3/4 := by dsimp [h]; field_simp; ring
-  have eBound : 4*(9*h)*stripConstant≤δ := by
-    have enough := (div_lt_iff₀ delta).1 nb
-    dsimp [h]
-    field_simp
-    nlinarith
-  let T := range n ×ˢ range n
-  let I := T.filter (cellGood h)
-  let f := fun (X p q:ℕ) => (pairHits p q X:ℝ)
-  have lim (ij : ℕ × ℕ) (m : ij∈I) : ∃ L : ℝ, Tendsto (gridValue h f ij) atTop (𝓝 L) :=
-    rect ((mem_filter.mp m).2)
-  let L := fun ij => if m : ij∈I then (lim ij m).choose else 0
-  refine ⟨I,gridValue h f,L,?_,?_⟩
-  · intro ij m
-    simpa only [L,dif_pos m] using (lim ij m).choose_spec
-  have t0 := (tendsto_const_nhds (x:=log 2)).div_atTop (tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
-  filter_upwards [t0.eventually (eventually_lt_nhds (mul_pos (by norm_num : (0:ℝ)<9) hh)),
-    boundary_mass_bound (mul_pos (by norm_num : (0:ℝ)<9) hh), compact_marked, eventually_gt_atTop (1:ℕ)]
-    with X small total eq xx
-  have hX : 1<(X:ℝ) := by exact_mod_cast xx
-  have x0 : 0≤(X:ℝ) := Nat.cast_nonneg _
-  have idf : (standardPairs X:ℝ)/X=∑ij∈T,gridValue h f ij X :=
-    eq.trans (grid_sum f hX.le hh.le endpt)
-  have idb := grid_sum (boundaryWeight (9*h)) hX.le hh.le endpt
-  have nonneg (ij : ℕ × ℕ) : 0≤gridValue h f ij X :=
-    div_nonneg (sum_nonneg (fun _ _=>sum_nonneg (fun _ _=>Nat.cast_nonneg _))) x0
-  have bpos (ij : ℕ × ℕ) : 0≤gridValue h (boundaryWeight (9*h)) ij X :=
-    div_nonneg (sum_nonneg (fun _ _=>sum_nonneg (fun _ _=>boundaryWeight_nonneg ..))) x0
-  have lo : (∑ij∈I,gridValue h f ij X) ≤ ∑ij∈T,gridValue h f ij X :=
-    sum_le_sum_of_subset_of_nonneg (filter_subset _ _) (fun ij _ _=>nonneg ij)
-  have hi : (∑ij∈T,gridValue h f ij X) ≤ (∑ij∈I,gridValue h f ij X) +
-      ∑ij∈T,gridValue h (boundaryWeight (9*h)) ij X := by
-    change _ ≤ (∑ij∈T.filter (cellGood h),_) + _
-    rw [sum_filter,←sum_add_distrib]
-    apply sum_le_sum
-    intro ij _
-    by_cases yes : cellGood h ij
-    · rw [if_pos yes]
-      exact le_add_of_nonneg_right (bpos ij)
-    · rw [if_neg yes,zero_add]
-      exact bad_cell hX hh small.le ij yes
-  rw [idf,abs_of_nonneg (sub_nonneg.mpr lo)]
-  change squareMass (boundaryWeight (9*h)) X = ∑ij∈T,gridValue h (boundaryWeight (9*h)) ij X at idb
-  linarith [total.trans eBound]
 
 end CodeWhale44.Dyadic396
 end
@@ -2905,9 +2248,6 @@ noncomputable def torusHaar (D : Type*) [Fintype D] : ProbabilityMeasure (UnitAd
   ⟨Measure.pi fun _ : D=> (volume : Measure UnitAddCircle),inferInstance⟩
 
 def halfBox (D : Type*) : Set (UnitAddTorus D) := univ.pi fun _=>halfArc
-
-theorem halfBox_measurable (D : Type*) [Fintype D] : MeasurableSet (halfBox D) :=
-  MeasurableSet.univ_pi fun _=>halfArc_measurable
 
 theorem halfBox_mass (D : Type*) [Fintype D] :
     (torusHaar D:Measure _) (halfBox D) = ENNReal.ofReal (1/2)^Fintype.card D := by
@@ -3442,31 +2782,6 @@ private lemma primeLogBudget (T : ℕ) (hT : 1 < T) :
     _ ≤ Real.log (n : ℝ) := hsum.trans budget
     _ ≤ T * Real.log (T : ℝ) := hfac
     _ = 2 * Real.log (T : ℝ) * ((T : ℝ) / 2) := by ring
-
-private lemma expWeight (e : ℝ) (he : 0 < e) :
-    ∃ D : ℕ, 1 ≤ D ∧ ∀ r : ℕ, D ≤ r → (r : ℝ) * (3/4 : ℝ) ^ (r-1) ≤ e := by
-  have hs := summable_pow_mul_geometric_of_norm_lt_one (R := ℝ) 1 (r := 3/4) (by norm_num)
-  have ht : Tendsto (fun r : ℕ => (r : ℝ) * (3/4 : ℝ)^r) atTop (𝓝 0) := by
-    simpa only [pow_one] using hs.tendsto_atTop_zero
-  obtain ⟨D, hD⟩ := eventually_atTop.mp (ht.eventually (gt_mem_nhds (show (0 : ℝ) < e * (3/4) by positivity)))
-  refine ⟨max 1 D, le_max_left .., fun r hr => ?_⟩
-  have h1 : 1 ≤ r := (le_max_left 1 D).trans hr
-  have h := hD r ((le_max_right 1 D).trans hr)
-  change (r : ℝ) * (3/4 : ℝ)^r < e * (3/4) at h
-  have hpow : (3/4 : ℝ)^r = (3/4 : ℝ)^(r-1) * (3/4) := by
-    rw [← pow_succ, Nat.sub_add_cancel h1]
-  rw [hpow, ← mul_assoc] at h
-  linarith
-
-private lemma scaleLog {p T : ℕ} (hp : 1 < p) (hT : 1 < T)
-    (hr : 1 ≤ Nat.log p T) : Real.log (T : ℝ) ≤ 2 * (Nat.log p T : ℝ) * Real.log (p : ℝ) := by
-  have ht := Nat.lt_pow_succ_log_self hp T
-  have h := Real.log_le_log (by exact_mod_cast (show 0 < T by omega))
-    (show (T : ℝ) ≤ (p : ℝ) ^ (Nat.log p T).succ by exact_mod_cast ht.le)
-  rw [Real.log_pow, Nat.cast_succ] at h
-  have hp0 : 0 ≤ Real.log (p : ℝ) := Real.log_nonneg (by exact_mod_cast hp.le)
-  have hrR : (1 : ℝ) ≤ Nat.log p T := by exact_mod_cast hr
-  nlinarith
 
 end RareWindows
 namespace OneSite396
@@ -4112,7 +3427,6 @@ private theorem square_sites (X T : ℕ) (hT : 0 < T) :
     exact mem_image.mpr ⟨x/p^2, mem_Icc.mpr ⟨Nat.div_pos (Nat.le_of_dvd hpos hd) (pow_pos (by omega : 0 < p) 2),
       Nat.div_le_div_right hx.le⟩, (Nat.mul_comm ..).trans (Nat.div_mul_cancel hd)⟩
 
-
 end StrexpWindows
 namespace StrexpWindows
 
@@ -4139,7 +3453,6 @@ private lemma sum_cover {a b : ℕ} (s : Finset ℕ) (g : ℕ → Finset ℕ)
     _ = ∑ i ∈ s, a*(g i).card := mul_sum ..
     _ ≤ ∑ _i ∈ s, b := sum_le_sum h
     _ = _ := by simp
-
 
 end StrexpWindows
 namespace OneSite396

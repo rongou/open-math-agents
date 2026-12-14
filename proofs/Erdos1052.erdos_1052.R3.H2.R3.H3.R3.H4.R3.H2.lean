@@ -1,17 +1,14 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R3_H3_R3_H4_R3
 
-theorem dz_g0 : ∀ (P : Finset ℕ) (e : ℕ → ℕ), (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card ≤ (∏ p ∈ P, (1 + p ^ e p)).factorization 3 := by
-  intro P e
-  rw [Nat.factorization_prod (fun p _ => by positivity), Finsupp.finsetSum_apply, Finset.card_filter]
-  apply Finset.sum_le_sum
-  intro p _
-  split_ifs with h
-  · obtain ⟨hp, k, hk⟩ := h
-    have h3 : 3 ∣ 1 + p ^ e p := by
-      apply Nat.dvd_of_mod_eq_zero
-      rw [hk, Nat.add_mod, Nat.pow_mod, hp, pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]
-      norm_num
-    exact Nat.Prime.factorization_pos_of_dvd Nat.prime_three (by positivity) h3
-  · exact Nat.zero_le _
+-- Step Erdos1052.erdos_1052.R1.H2.R3.H2.R2.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R1.H2.R3.H2.R2
+-- Shorter proof (the first solve keeps its credit). Credit: @harrisonsmoove
+-- For p = 2 mod 3 and odd e, p + 1 divides p^e + 1 and 3 divides p + 1, so 3 to the number of such p divides the product; comparing 3-adic valuations gives the bound.
 
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R3_H3_R3_H4_R3.H2 := dz_g0
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R3_H3_R3_H4_R3.H2 := by
+  intro P e
+  refine (Nat.prime_three.pow_dvd_iff_le_factorization (by positivity)).1 ?_
+  rw [← Finset.prod_const]
+  refine (Finset.prod_dvd_prod_of_dvd _ _ fun p hp => ?_).trans
+    (Finset.prod_dvd_prod_of_subset _ _ _ (Finset.filter_subset _ P))
+  obtain ⟨-, h1, h2⟩ := Finset.mem_filter.1 hp
+  simpa [add_comm] using (by omega : 3 ∣ p + 1).trans (h2.nat_add_dvd_pow_add_pow p 1)

@@ -1,921 +1,657 @@
 import OMAReductions.R_mo_385193_R1
 
--- Adapted from the Apache-2.0 open batch PR #187476 by claudevsmith-coder.
-
-/-!
-Proof of `OMA.R_mo_385193_R1.H1`:
-For `p > 2 + 1/64` satisfying the three-curve bound on `[1/2, 1]`, we first deduce `p < 23/10`
-and `c = (1/2)^p > 79/400`, then construct the exact tight potential
-`φ(x) = U(x) := c/x - c/2 - x^(p-1) + x^p` for `x ≥ 1/2` and `(1-x)^p - c/2` for `x < 1/2`.
-We establish the master inequality `Q(x) = p U(x) - (x - m) U'(x) ≥ 0` on `[1/2, 1]` at the
-unique critical point `m ∈ (1/2, 3/4)` of `U`, prove the boundary lemma
-`F(x) = x (x - 1/2)^p + (1 - x) x^p - c ≤ 0`, and close all four cases (LL, RL, LR, RR)
-via compactness and Fermat's theorem on the triangle `1/2 ≤ s ≤ t ≤ 1`.
--/
-
 namespace MO385193H1
-
 noncomputable section
 
-/-! ### 1. Elementary calculus wrappers -/
+private abbrev c (p : ℝ) := (1 / 2 : ℝ) ^ p
+private abbrev J := Set.Icc (1 / 2 : ℝ) 1
 
-private lemma monoOn_of_hasDerivAt_nonneg {f f' : ℝ → ℝ} {a b : ℝ}
-    (hfc : ContinuousOn f (Set.Icc a b))
-    (hfd : ∀ x ∈ Set.Ioo a b, HasDerivAt f (f' x) x)
-    (hnn : ∀ x ∈ Set.Ioo a b, 0 ≤ f' x) :
-    MonotoneOn f (Set.Icc a b) := by
-  apply monotoneOn_of_deriv_nonneg (convex_Icc a b) hfc
+private lemma jp {x : ℝ} (h : x ∈ J) : 0 < x := by linarith [h.1]
+
+private lemma mo {f g : ℝ → ℝ} {a b : ℝ}
+    (C : ContinuousOn f (Set.Icc a b))
+    (D : ∀ x ∈ Set.Ioo a b, HasDerivAt f (g x) x)
+    (P : ∀ x ∈ Set.Ioo a b, 0 ≤ g x) : MonotoneOn f (Set.Icc a b) := by
+  apply monotoneOn_of_deriv_nonneg (convex_Icc a b) C
   · intro x hx
     rw [interior_Icc] at hx
-    exact (hfd x hx).differentiableAt.differentiableWithinAt
+    exact (D x hx).differentiableAt.differentiableWithinAt
   · intro x hx
     rw [interior_Icc] at hx
-    rw [(hfd x hx).deriv]
-    exact hnn x hx
+    rw [(D x hx).deriv]
+    exact P x hx
 
-private lemma strictMonoOn_of_hasDerivAt_pos {f f' : ℝ → ℝ} {a b : ℝ}
-    (hfc : ContinuousOn f (Set.Icc a b))
-    (hfd : ∀ x ∈ Set.Ioo a b, HasDerivAt f (f' x) x)
-    (hpos : ∀ x ∈ Set.Ioo a b, 0 < f' x) :
-    StrictMonoOn f (Set.Icc a b) := by
-  apply strictMonoOn_of_deriv_pos (convex_Icc a b) hfc
-  intro x hx
-  rw [interior_Icc] at hx
-  rw [(hfd x hx).deriv]
-  exact hpos x hx
+private lemma ct {f g : ℝ → ℝ} {a b : ℝ}
+    (D : ∀ {x}, 0 < x → HasDerivAt f (g x) x) (ha : 0 < a) :
+    ContinuousOn f (Set.Icc a b) :=
+  fun x hx => (D (ha.trans_le hx.1)).continuousAt.continuousWithinAt
 
-private lemma antiOn_of_hasDerivAt_nonpos {f f' : ℝ → ℝ} {a b : ℝ}
-    (hfc : ContinuousOn f (Set.Icc a b))
-    (hfd : ∀ x ∈ Set.Ioo a b, HasDerivAt f (f' x) x)
-    (hnp : ∀ x ∈ Set.Ioo a b, f' x ≤ 0) :
-    AntitoneOn f (Set.Icc a b) := by
-  have hm : MonotoneOn (fun x => -f x) (Set.Icc a b) :=
-    monoOn_of_hasDerivAt_nonneg hfc.neg (fun x hx => (hfd x hx).neg) (fun x hx => by linarith [hnp x hx])
-  intro x hx y hy hxy
-  have := hm hx hy hxy
-  linarith
+private lemma mp' {f g : ℝ → ℝ} {a b : ℝ}
+    (D : ∀ {x}, 0 < x → HasDerivAt f (g x) x) (ha : 0 < a)
+    (P : ∀ x ∈ Set.Ioo a b, 0 ≤ g x) : MonotoneOn f (Set.Icc a b) :=
+  mo (ct D ha) (fun _ hx => D (ha.trans hx.1)) P
 
-private lemma hasDerivAt_const_div_pow (c : ℝ) (k : ℕ) {x : ℝ} (hx : x ≠ 0) :
-    HasDerivAt (fun y : ℝ => c / y ^ k) (-(k : ℝ) * c / x ^ (k + 1)) x := by
-  have h := (hasDerivAt_const x c).div (hasDerivAt_pow k x) (pow_ne_zero k hx)
-  refine h.congr_deriv ?_
-  have hpow : x ^ k ≠ 0 := pow_ne_zero k hx
+private lemma mv {f g : ℝ → ℝ} {a b : ℝ}
+    (D : ∀ {x}, 0 < x → HasDerivAt f (g x) x) (ha : 0 < a) (hab : a < b) :
+    ∃ x ∈ Set.Ioo a b, g x = (f b - f a) / (b - a) :=
+  exists_hasDerivAt_eq_slope f g hab (ct D ha) (fun _ hx => D (ha.trans hx.1))
+
+private lemma dv (a : ℝ) (k : ℕ) {x : ℝ} (hx : x ≠ 0) :
+    HasDerivAt (fun y : ℝ => a / y ^ k) (-(k : ℝ) * a / x ^ (k + 1)) x := by
+  refine ((hasDerivAt_const x a).div (hasDerivAt_pow k x)
+    (pow_ne_zero k hx)).congr_deriv ?_
+  have h := pow_ne_zero k hx
   cases k with
   | zero => simp
   | succ k =>
     simp only [Nat.add_sub_cancel]
-    field_simp [hx, hpow]
+    field_simp [hx, h]
     ring
 
-private lemma rpow_mul_self_sub_one {x a : ℝ} (hx : 0 < x) :
-    x * x ^ (a - 1) = x ^ a := by
+private lemma rp (p : ℝ) {x : ℝ} (hx : 0 < x) :
+    HasDerivAt (fun y : ℝ => y ^ p) (p * x ^ (p - 1)) x :=
+  Real.hasDerivAt_rpow_const (Or.inl hx.ne')
+
+private lemma rd (p a : ℝ) {x : ℝ} (h : 0 < x - a) :
+    HasDerivAt (fun y : ℝ => (y - a) ^ p) (p * (x - a) ^ (p - 1)) x := by
+  refine ((rp p h).comp x ((hasDerivAt_id x).sub (hasDerivAt_const x a))).congr_deriv ?_
+  ring
+
+private lemma dr (p a : ℝ) {x : ℝ} (h : 0 < a - x) :
+    HasDerivAt (fun y : ℝ => (a - y) ^ p) (-p * (a - x) ^ (p - 1)) x := by
+  refine ((rp p h).comp x ((hasDerivAt_const x a).sub (hasDerivAt_id x))).congr_deriv ?_
+  ring
+
+private lemma r1 {x p : ℝ} (h : 0 < x) : x * x ^ (p - 1) = x ^ p := by
   conv_lhs => arg 1; rw [← Real.rpow_one x]
-  rw [← Real.rpow_add hx]
+  rw [← Real.rpow_add h]
   ring_nf
 
-private lemma rpow_pow_mul_sub {x a : ℝ} (k : ℕ) (hx : 0 < x) :
-    x ^ k * x ^ (a - (k : ℝ)) = x ^ a := by
-  rw [← Real.rpow_natCast x k, ← Real.rpow_add hx]
+private lemma rk {x p : ℝ} (k : ℕ) (h : 0 < x) :
+    x ^ k * x ^ (p - (k : ℝ)) = x ^ p := by
+  rw [← Real.rpow_natCast x k, ← Real.rpow_add h]
   ring_nf
 
-private lemma rpow_half_sub_one (p : ℝ) :
-    (1 / 2 : ℝ) ^ (p - 1) = 2 * (1 / 2 : ℝ) ^ p := by
-  rw [Real.rpow_sub (by norm_num : (0 : ℝ) < 1 / 2), Real.rpow_one]
-  ring
+private lemma sq (x : ℝ) : x ^ (2 : ℝ) = x ^ (2 : ℕ) := by
+  rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
 
-private lemma rpow_half_sub_two (p : ℝ) :
-    (1 / 2 : ℝ) ^ (p - 2) = 4 * (1 / 2 : ℝ) ^ p := by
-  rw [Real.rpow_sub (by norm_num : (0 : ℝ) < 1 / 2)]
-  have h2 : (1 / 2 : ℝ) ^ (2 : ℝ) = 1 / 4 := by
-    rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-    norm_num
-  rw [h2]
-  ring
+private lemma rat (p : ℝ) : (3 / 4 : ℝ) ^ p = (3 / 2 : ℝ) ^ p * c p := by
+  rw [← Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 3 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)]
+  norm_num
 
-/-! ### 2. Parameter bounds `p < 23 / 10` and `c = (1/2)^p` lower bounds -/
+private lemma cp (p : ℝ) : 0 < c p := Real.rpow_pos_of_pos (by norm_num) p
 
-private lemma p_lt_23_10 {p : ℝ}
-    (hc2 : 2 * ((1 - (3 / 4 : ℝ)) / (2 - (3 / 4 : ℝ))) * (3 / 4 : ℝ) ^ p ≤ (1 / 2 : ℝ) ^ p) :
+private lemma ep {p : ℝ}
+    (h : 2 * ((1 - (3 / 4 : ℝ)) / (2 - (3 / 4 : ℝ))) * (3 / 4 : ℝ) ^ p ≤ c p) :
     p < 23 / 10 := by
-  have hc_pos : (0 : ℝ) < (1 / 2 : ℝ) ^ p := Real.rpow_pos_of_pos (by norm_num) p
-  have h34 : (3 / 4 : ℝ) ^ p = (3 / 2 : ℝ) ^ p * (1 / 2 : ℝ) ^ p := by
-    rw [← Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 3 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)]
-    norm_num
-  have h32 : (3 / 2 : ℝ) ^ p ≤ 5 / 2 := by
-    rw [h34] at hc2
-    have hcoeff : 2 * ((1 - (3 / 4 : ℝ)) / (2 - (3 / 4 : ℝ))) = 2 / 5 := by norm_num
-    rw [hcoeff] at hc2
-    nlinarith
-  by_contra hge
-  push Not at hge
-  have h1 : (3 / 2 : ℝ) ^ (23 / 10 : ℝ) ≤ 5 / 2 :=
-    (Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 3 / 2) hge).trans h32
-  have h2 : ((3 / 2 : ℝ) ^ (23 / 10 : ℝ)) ^ (10 : ℕ) ≤ (5 / 2 : ℝ) ^ (10 : ℕ) :=
-    pow_le_pow_left₀ (Real.rpow_nonneg (by norm_num) _) h1 10
-  have h3 : ((3 / 2 : ℝ) ^ (23 / 10 : ℝ)) ^ (10 : ℕ) = (3 / 2 : ℝ) ^ (23 : ℕ) := by
+  rw [rat, show 2 * ((1 - (3 / 4 : ℝ)) / (2 - (3 / 4 : ℝ))) = 2 / 5 by norm_num] at h
+  have A : (3 / 2 : ℝ) ^ p ≤ 5 / 2 := by nlinarith [cp p]
+  by_contra H
+  push Not at H
+  have B := (Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 3 / 2) H).trans A
+  have C := pow_le_pow_left₀ (Real.rpow_nonneg (by norm_num) _) B 10
+  have E : ((3 / 2 : ℝ) ^ (23 / 10 : ℝ)) ^ (10 : ℕ) = (3 / 2 : ℝ) ^ (23 : ℕ) := by
     rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 3 / 2)]
     rw [show (23 / 10 : ℝ) * ((10 : ℕ) : ℝ) = ((23 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-  rw [h3] at h2
-  norm_num at h2
+  rw [E] at C
+  norm_num at C
 
-private lemma c_ge_lin {p : ℝ} (hp2 : 2 < p) :
-    (1 - (7 / 10 : ℝ) * (p - 2)) / 4 ≤ (1 / 2 : ℝ) ^ p := by
-  have he0 : 0 < p - 2 := by linarith
-  have hsplit : (1 / 2 : ℝ) ^ p = (1 / 4 : ℝ) * (1 / 2 : ℝ) ^ (p - 2) := by
-    have hp_eq : p = (2 : ℝ) + (p - 2) := by ring
-    conv_lhs => rw [hp_eq]
-    rw [Real.rpow_add (by norm_num : (0 : ℝ) < 1 / 2)]
-    have h2 : (1 / 2 : ℝ) ^ (2 : ℝ) = 1 / 4 := by
-      rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]
-      norm_num
-    rw [h2]
-  have hexp : (1 / 2 : ℝ) ^ (p - 2) = Real.exp (-(p - 2) * Real.log 2) := by
-    rw [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
-    congr 1
-    rw [one_div, Real.log_inv]
-    ring
-  have hlog2 : Real.log 2 < 7 / 10 := by linarith [Real.log_two_lt_d9]
-  have h1 : 1 - (p - 2) * Real.log 2 ≤ Real.exp (-(p - 2) * Real.log 2) := by
-    linarith [Real.add_one_le_exp (-(p - 2) * Real.log 2)]
-  rw [hsplit, hexp]
+private lemma tangent {x : ℝ} (h : 0 < x) (q : ℝ) :
+    1 + q * Real.log x ≤ x ^ q := by
+  rw [Real.rpow_def_of_pos h]
+  nlinarith [Real.add_one_le_exp (Real.log x * q)]
+
+private lemma cl {p : ℝ} (hp : 2 < p) :
+    (1 - (7 / 10 : ℝ) * (p - 2)) / 4 ≤ c p := by
+  have A := tangent (by norm_num : (0 : ℝ) < 1 / 2) (p - 2)
+  rw [one_div, Real.log_inv] at A
+  have B := rk (p := p) 2 (by norm_num : (0 : ℝ) < 1 / 2)
+  norm_num at B
+  have L : Real.log 2 < 7 / 10 := by linarith [Real.log_two_lt_d9]
+  change _ ≤ (1 / 2 : ℝ) ^ p
   nlinarith
 
-private lemma c_gt_79_400 {p : ℝ} (hp2 : 2 < p) (hp_lt : p < 23 / 10) :
-    (79 / 400 : ℝ) < (1 / 2 : ℝ) ^ p := by
-  have h := c_ge_lin hp2
-  linarith
+private lemma cg {p : ℝ} (hp : 2 < p) (hq : p < 23 / 10) : 79 / 400 < c p := by
+  linarith [cl hp]
 
-private lemma log_three_halves_gt : (2 / 5 : ℝ) < Real.log (3 / 2) := by
+private lemma lg : (2 / 5 : ℝ) < Real.log (3 / 2) := by
   rw [Real.lt_log_iff_exp_lt (by norm_num)]
-  by_contra hle
-  push Not at hle
-  have hpow : (3 / 2 : ℝ) ^ (5 : ℕ) ≤ (Real.exp (2 / 5)) ^ (5 : ℕ) :=
-    pow_le_pow_left₀ (by norm_num) hle 5
-  have hexp5 : (Real.exp (2 / 5)) ^ (5 : ℕ) = Real.exp 2 := by
+  by_contra H
+  push Not at H
+  have A := pow_le_pow_left₀ (by norm_num) H 5
+  have B : Real.exp (2 / 5) ^ (5 : ℕ) = Real.exp 2 := by
     rw [← Real.exp_nat_mul]
     congr 1
     norm_num
-  have hexp2 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by
-    rw [show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add]
-  have he1 : Real.exp 1 < 27183 / 10000 := by linarith [Real.exp_one_lt_d9]
-  have he1_pos : 0 < Real.exp 1 := Real.exp_pos 1
-  rw [hexp5, hexp2] at hpow
-  nlinarith [show (3 / 2 : ℝ) ^ (5 : ℕ) = 243 / 32 by norm_num]
+  rw [B, show (2 : ℝ) = 1 + 1 by norm_num, Real.exp_add] at A
+  have C : Real.exp 1 < 27183 / 10000 := by linarith [Real.exp_one_lt_d9]
+  nlinarith [Real.exp_pos 1, show (3 / 2 : ℝ) ^ (5 : ℕ) = 243 / 32 by norm_num]
 
-/-! ### 3. The exact tight potential `U`, `φ`, and derivatives of `U` -/
-
-private def U (p x : ℝ) : ℝ :=
-  (1 / 2 : ℝ) ^ p / x - (1 / 2 : ℝ) ^ p / 2 - x ^ (p - 1) + x ^ p
-
-private def U1 (p x : ℝ) : ℝ :=
-  -(1 / 2 : ℝ) ^ p / x ^ 2 - (p - 1) * x ^ (p - 2) + p * x ^ (p - 1)
-
-private def U2 (p x : ℝ) : ℝ :=
-  2 * (1 / 2 : ℝ) ^ p / x ^ 3 - (p - 1) * (p - 2) * x ^ (p - 3) + p * (p - 1) * x ^ (p - 2)
-
-private def U3 (p x : ℝ) : ℝ :=
-  -6 * (1 / 2 : ℝ) ^ p / x ^ 4 - (p - 1) * (p - 2) * (p - 3) * x ^ (p - 4) +
+private def U (p x : ℝ) := c p / x - c p / 2 - x ^ (p - 1) + x ^ p
+private def V (p x : ℝ) := -c p / x ^ 2 - (p - 1) * x ^ (p - 2) + p * x ^ (p - 1)
+private def W (p x : ℝ) :=
+  2 * c p / x ^ 3 - (p - 1) * (p - 2) * x ^ (p - 3) + p * (p - 1) * x ^ (p - 2)
+private def X (p x : ℝ) :=
+  -6 * c p / x ^ 4 - (p - 1) * (p - 2) * (p - 3) * x ^ (p - 4) +
     p * (p - 1) * (p - 2) * x ^ (p - 3)
-
-private def U4 (p x : ℝ) : ℝ :=
-  24 * (1 / 2 : ℝ) ^ p / x ^ 5 - (p - 1) * (p - 2) * (p - 3) * (p - 4) * x ^ (p - 5) +
+private def Y (p x : ℝ) :=
+  24 * c p / x ^ 5 - (p - 1) * (p - 2) * (p - 3) * (p - 4) * x ^ (p - 5) +
     p * (p - 1) * (p - 2) * (p - 3) * x ^ (p - 4)
+private def phi (p x : ℝ) := if 1 / 2 ≤ x then U p x else (1 - x) ^ p - c p / 2
 
-private def phi (p x : ℝ) : ℝ :=
-  if 1 / 2 ≤ x then U p x else (1 - x) ^ p - (1 / 2 : ℝ) ^ p / 2
-
-private lemma U_half (p : ℝ) : U p (1 / 2) = (1 / 2 : ℝ) ^ p / 2 := by
-  unfold U
-  rw [rpow_half_sub_one p]
+private lemma shift (p : ℝ) (n : ℕ) : p - (n : ℝ) - 1 = p - ((n + 1 : ℕ) : ℝ) := by
+  push_cast
   ring
 
-private lemma U_one (p : ℝ) : U p 1 = (1 / 2 : ℝ) ^ p / 2 := by
+private lemma dU (p : ℝ) {x : ℝ} (h : 0 < x) : HasDerivAt (U p) (V p x) x := by
+  have A : HasDerivAt (fun y : ℝ => c p / y) (-c p / x ^ 2) x := by
+    simpa [pow_one] using dv (c p) 1 h.ne'
+  refine ((((A.sub (hasDerivAt_const x (c p / 2))).sub (rp (p - 1) h)).add
+    (rp p h)).congr_deriv ?_)
+  unfold V
+  rw [show p - 1 - 1 = p - 2 by ring, sub_zero]
+
+private lemma dV (p : ℝ) {x : ℝ} (h : 0 < x) : HasDerivAt (V p) (W p x) x := by
+  refine (((dv (-c p) 2 h.ne').sub ((rp (p - 2) h).const_mul (p - 1))).add
+    ((rp (p - 1) h).const_mul p)).congr_deriv ?_
+  unfold W
+  rw [show p - 2 - 1 = p - 3 by ring, show p - 1 - 1 = p - 2 by ring]
+  norm_num <;> ring
+
+private lemma dW (p : ℝ) {x : ℝ} (h : 0 < x) : HasDerivAt (W p) (X p x) x := by
+  refine (((dv (2 * c p) 3 h.ne').sub
+    ((rp (p - 3) h).const_mul ((p - 1) * (p - 2)))).add
+    ((rp (p - 2) h).const_mul (p * (p - 1)))).congr_deriv ?_
+  unfold X
+  rw [show p - 3 - 1 = p - 4 by ring, show p - 2 - 1 = p - 3 by ring]
+  norm_num <;> ring
+
+private lemma dX (p : ℝ) {x : ℝ} (h : 0 < x) : HasDerivAt (X p) (Y p x) x := by
+  refine (((dv (-6 * c p) 4 h.ne').sub
+    ((rp (p - 4) h).const_mul ((p - 1) * (p - 2) * (p - 3)))).add
+    ((rp (p - 3) h).const_mul (p * (p - 1) * (p - 2)))).congr_deriv ?_
+  unfold Y
+  rw [show p - 4 - 1 = p - 5 by ring, show p - 3 - 1 = p - 4 by ring]
+  norm_num <;> ring
+
+private lemma h1 (p : ℝ) : (1 / 2 : ℝ) ^ (p - 1) = 2 * c p := by
+  rw [Real.rpow_sub (by norm_num : (0 : ℝ) < 1 / 2), Real.rpow_one]
+  ring
+
+private lemma uh (p : ℝ) : U p (1 / 2) = c p / 2 := by
+  unfold U
+  rw [h1]
+  ring
+
+private lemma uo (p : ℝ) : U p 1 = c p / 2 := by
   unfold U
   rw [Real.one_rpow, Real.one_rpow]
   ring
 
-private lemma U1_half (p : ℝ) : U1 p (1 / 2) = -2 * p * (1 / 2 : ℝ) ^ p := by
-  unfold U1
-  rw [rpow_half_sub_two p, rpow_half_sub_one p]
+private lemma vh (p : ℝ) : V p (1 / 2) = -2 * p * c p := by
+  unfold V
+  rw [h1, Real.rpow_sub (by norm_num : (0 : ℝ) < 1 / 2), sq]
   ring
 
-private lemma hasDerivAt_U (p : ℝ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (U p) (U1 p x) x := by
-  have h1 : HasDerivAt (fun y : ℝ => (1 / 2 : ℝ) ^ p / y) (-(1 / 2 : ℝ) ^ p / x ^ 2) x := by
-    have h := hasDerivAt_const_div_pow ((1 / 2 : ℝ) ^ p) 1 hx.ne'
-    simpa [pow_one] using h
-  have h2 := hasDerivAt_const x ((1 / 2 : ℝ) ^ p / 2)
-  have h3 := Real.hasDerivAt_rpow_const (p := p - 1) (Or.inl hx.ne')
-  have h4 := Real.hasDerivAt_rpow_const (p := p) (Or.inl hx.ne')
-  refine (((h1.sub h2).sub h3).add h4).congr_deriv ?_
-  unfold U1
-  have hsub : p - 1 - 1 = p - 2 := by ring
-  rw [hsub]
-  ring
+private lemma xu {p x : ℝ} (h : 0 < x) :
+    x * U p x = c p - x * (c p / 2) - (1 - x) * x ^ p := by
+  calc
+    _ = c p - x * (c p / 2) - (x * x ^ (p - 1)) + x * x ^ p := by
+      unfold U
+      field_simp [h.ne'] <;> ring
+    _ = _ := by rw [r1 h]; ring
 
-private lemma hasDerivAt_U1 (p : ℝ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (U1 p) (U2 p x) x := by
-  have h1 := hasDerivAt_const_div_pow (-(1 / 2 : ℝ) ^ p) 2 hx.ne'
-  have h2 := (Real.hasDerivAt_rpow_const (p := p - 2) (Or.inl hx.ne')).const_mul (p - 1)
-  have h3 := (Real.hasDerivAt_rpow_const (p := p - 1) (Or.inl hx.ne')).const_mul p
-  have hall := (h1.sub h2).add h3
-  refine hall.congr_deriv ?_
-  unfold U2
-  have hs1 : p - 2 - 1 = p - 3 := by ring
-  have hs2 : p - 1 - 1 = p - 2 := by ring
-  rw [hs1, hs2]
-  ring
-
-private lemma hasDerivAt_U2 (p : ℝ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (U2 p) (U3 p x) x := by
-  have h1 := hasDerivAt_const_div_pow (2 * (1 / 2 : ℝ) ^ p) 3 hx.ne'
-  have h2 := (Real.hasDerivAt_rpow_const (p := p - 3) (Or.inl hx.ne')).const_mul ((p - 1) * (p - 2))
-  have h3 := (Real.hasDerivAt_rpow_const (p := p - 2) (Or.inl hx.ne')).const_mul (p * (p - 1))
-  have hall := (h1.sub h2).add h3
-  refine hall.congr_deriv ?_
-  unfold U3
-  have hs1 : p - 3 - 1 = p - 4 := by ring
-  have hs2 : p - 2 - 1 = p - 3 := by ring
-  rw [hs1, hs2]
-  ring
-
-private lemma hasDerivAt_U3 (p : ℝ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (U3 p) (U4 p x) x := by
-  have h1 := hasDerivAt_const_div_pow (-6 * (1 / 2 : ℝ) ^ p) 4 hx.ne'
-  have h2 := (Real.hasDerivAt_rpow_const (p := p - 4) (Or.inl hx.ne')).const_mul ((p - 1) * (p - 2) * (p - 3))
-  have h3 := (Real.hasDerivAt_rpow_const (p := p - 3) (Or.inl hx.ne')).const_mul (p * (p - 1) * (p - 2))
-  have hall := (h1.sub h2).add h3
-  refine hall.congr_deriv ?_
-  unfold U4
-  have hs1 : p - 4 - 1 = p - 5 := by ring
-  have hs2 : p - 3 - 1 = p - 4 := by ring
-  rw [hs1, hs2]
-  ring
-
-private lemma budget_eq (p : ℝ) {t : ℝ} (_ht : t ∈ Set.Icc (0 : ℝ) 1) :
-    2 * (t * phi p t + (1 - t) * phi p (1 - t)) = (1 / 2 : ℝ) ^ p := by
-  have hhalf : ∀ x : ℝ, 1 / 2 < x →
-      2 * (x * phi p x + (1 - x) * phi p (1 - x)) = (1 / 2 : ℝ) ^ p := by
-    intro x hx
-    have hx_pos : 0 < x := by linarith
-    have hnot : ¬ (1 / 2 ≤ 1 - x) := by linarith
+private lemma budget (p t : ℝ) :
+    2 * (t * phi p t + (1 - t) * phi p (1 - t)) = c p := by
+  have A (x : ℝ) (h : 1 / 2 < x) :
+      2 * (x * phi p x + (1 - x) * phi p (1 - x)) = c p := by
     unfold phi
-    rw [if_pos hx.le, if_neg hnot]
-    unfold U
-    have h1x : 1 - (1 - x) = x := by ring
-    rw [h1x]
-    have hmul : x * x ^ (p - 1) = x ^ p := rpow_mul_self_sub_one hx_pos
-    have hne : x ≠ 0 := hx_pos.ne'
-    calc 2 * (x * ((1 / 2 : ℝ) ^ p / x - (1 / 2 : ℝ) ^ p / 2 - x ^ (p - 1) + x ^ p) +
-            (1 - x) * (x ^ p - (1 / 2 : ℝ) ^ p / 2))
-        = 2 * ((1 / 2 : ℝ) ^ p - x * ((1 / 2 : ℝ) ^ p / 2) - x * x ^ (p - 1) + x * x ^ p +
-            (1 - x) * (x ^ p - (1 / 2 : ℝ) ^ p / 2)) := by
-              congr 1; field_simp [hne]
-      _ = (1 / 2 : ℝ) ^ p := by rw [hmul]; ring
-  rcases lt_trichotomy (1 / 2 : ℝ) t with hlt | heq | hgt
-  · exact hhalf t hlt
-  · rw [← heq]
-    have h1 : (1 : ℝ) - 1 / 2 = 1 / 2 := by norm_num
-    rw [h1]
+    rw [if_pos h.le, if_neg (by linarith : ¬ 1 / 2 ≤ 1 - x),
+      show 1 - (1 - x) = x by ring, xu (by linarith : 0 < x)]
+    ring
+  rcases lt_trichotomy (1 / 2 : ℝ) t with h | h | h
+  · exact A t h
+  · rw [← h, show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num]
     unfold phi
-    rw [if_pos le_rfl, U_half]
+    rw [if_pos le_rfl, uh]
     ring
-  · have h := hhalf (1 - t) (by linarith)
-    rw [show (1 : ℝ) - (1 - t) = t by ring, add_comm] at h
-    exact h
+  · have B := A (1 - t) (by linarith)
+    rw [show 1 - (1 - t) = t by ring, add_comm] at B
+    exact B
 
-private lemma U_nonneg {p x : ℝ} (hx : x ∈ Set.Icc (1 / 2 : ℝ) 1)
-    (hc2 : 2 * ((1 - x) / (2 - x)) * x ^ p ≤ (1 / 2 : ℝ) ^ p) :
-    0 ≤ U p x := by
-  have hx_pos : 0 < x := by linarith [hx.1]
-  have h2x_pos : 0 < 2 - x := by linarith [hx.2]
-  have hmul : x * x ^ (p - 1) = x ^ p := rpow_mul_self_sub_one hx_pos
-  have h1 : 2 * (1 - x) * x ^ p ≤ (2 - x) * (1 / 2 : ℝ) ^ p := by
-    have := mul_le_mul_of_nonneg_right hc2 h2x_pos.le
-    have hlhs : 2 * ((1 - x) / (2 - x)) * x ^ p * (2 - x) = 2 * (1 - x) * x ^ p := by
-      field_simp [h2x_pos.ne']
-    linarith
-  have h2 : 2 * x * U p x = (2 - x) * (1 / 2 : ℝ) ^ p - 2 * (1 - x) * x ^ p := by
-    unfold U
-    have hne : x ≠ 0 := hx_pos.ne'
-    calc 2 * x * ((1 / 2 : ℝ) ^ p / x - (1 / 2 : ℝ) ^ p / 2 - x ^ (p - 1) + x ^ p)
-        = (2 - x) * (1 / 2 : ℝ) ^ p - 2 * (x * x ^ (p - 1)) + 2 * x * x ^ p := by
-            field_simp [hne]
-      _ = (2 - x) * (1 / 2 : ℝ) ^ p - 2 * (1 - x) * x ^ p := by rw [hmul]; ring
-  nlinarith
+private lemma up {p x : ℝ} (h : x ∈ J)
+    (A : 2 * ((1 - x) / (2 - x)) * x ^ p ≤ c p) : 0 ≤ U p x := by
+  have B : 0 < 2 - x := by linarith [h.2]
+  have C := mul_le_mul_of_nonneg_right A B.le
+  have E : 2 * ((1 - x) / (2 - x)) * x ^ p * (2 - x) = 2 * (1 - x) * x ^ p := by
+    field_simp [B.ne']
+  rw [E] at C
+  nlinarith [xu (p := p) (jp h), jp h]
 
-private lemma U2_pos {p x : ℝ} (hp2 : 2 < p) (hp_lt : p < 23 / 10)
-    (hx : x ∈ Set.Icc (1 / 2 : ℝ) 1) : 0 < U2 p x := by
-  have hx_pos : 0 < x := by linarith [hx.1]
-  have hc_pos : (0 : ℝ) < (1 / 2 : ℝ) ^ p := Real.rpow_pos_of_pos (by norm_num) p
-  have hrp : x ^ (p - 2) = x * x ^ (p - 3) := by
-    rw [← rpow_mul_self_sub_one hx_pos]
-    congr 2; ring
-  have hfac : U2 p x = 2 * (1 / 2 : ℝ) ^ p / x ^ 3 +
-      (p - 1) * x ^ (p - 3) * (p * x - (p - 2)) := by
-    unfold U2; rw [hrp]; ring
-  rw [hfac]
-  have hterm1 : 0 < 2 * (1 / 2 : ℝ) ^ p / x ^ 3 := by positivity
-  have hlin : 0 < p * x - (p - 2) := by nlinarith [hx.1]
-  have hxp3 : 0 < x ^ (p - 3) := Real.rpow_pos_of_pos hx_pos _
-  have hterm2 : 0 < (p - 1) * x ^ (p - 3) * (p * x - (p - 2)) := by
-    have hp1 : 0 < p - 1 := by linarith
-    positivity
-  linarith
-
-private lemma U3_neg {p x : ℝ} (hp2 : 2 < p) (hp_lt : p < 23 / 10)
-    (hx : x ∈ Set.Icc (1 / 2 : ℝ) 1) : U3 p x < 0 := by
-  have hx_pos : 0 < x := by linarith [hx.1]
-  have hc_gt := c_gt_79_400 hp2 hp_lt
-  have hxp4 : x ^ 4 * x ^ (p - 4) = x ^ p := rpow_pow_mul_sub 4 hx_pos
-  have hxp3 : x ^ 4 * x ^ (p - 3) = x * x ^ p := by
-    have h3 := rpow_pow_mul_sub (a := p) 3 hx_pos
-    norm_num at h3
-    calc x ^ 4 * x ^ (p - 3) = x * (x ^ 3 * x ^ (p - 3)) := by ring
-      _ = x * x ^ p := by rw [h3]
-  have hmul : x ^ 4 * U3 p x =
-      -6 * (1 / 2 : ℝ) ^ p + (p - 1) * (p - 2) * x ^ p * (p * x + 3 - p) := by
-    unfold U3
-    have hne : x ^ 4 ≠ 0 := pow_ne_zero 4 hx_pos.ne'
-    calc x ^ 4 * (-6 * (1 / 2 : ℝ) ^ p / x ^ 4 - (p - 1) * (p - 2) * (p - 3) * x ^ (p - 4) +
-            p * (p - 1) * (p - 2) * x ^ (p - 3))
-        = -6 * (1 / 2 : ℝ) ^ p - (p - 1) * (p - 2) * (p - 3) * (x ^ 4 * x ^ (p - 4)) +
-            p * (p - 1) * (p - 2) * (x ^ 4 * x ^ (p - 3)) := by field_simp [hne]
-      _ = -6 * (1 / 2 : ℝ) ^ p + (p - 1) * (p - 2) * x ^ p * (p * x + 3 - p) := by
-            rw [hxp4, hxp3]; ring
-  have hxp_le : x ^ p ≤ 1 := Real.rpow_le_one hx_pos.le hx.2 (by linarith)
-  have hxp_nn : 0 ≤ x ^ p := Real.rpow_nonneg hx_pos.le p
-  have hpx_le : p * x + 3 - p ≤ 3 := by nlinarith [hx.2]
-  have hpx_nn : 0 ≤ p * x + 3 - p := by nlinarith [hx.1]
-  have hprod1 : (p - 1) * (p - 2) ≤ (13 / 10 : ℝ) * (3 / 10) := by nlinarith
-  have hprod2 : (p - 1) * (p - 2) * x ^ p ≤ (13 / 10 : ℝ) * (3 / 10) := by nlinarith
-  have hprod3 : (p - 1) * (p - 2) * x ^ p * (p * x + 3 - p) ≤ (13 / 10 : ℝ) * (3 / 10) * 3 := by
-    nlinarith
-  have hneg : x ^ 4 * U3 p x < 0 := by linarith
-  have hx4 : 0 < x ^ 4 := by positivity
-  nlinarith
-
-private lemma U4_pos {p x : ℝ} (hp2 : 2 < p) (hp_lt : p < 23 / 10)
-    (hx : x ∈ Set.Icc (1 / 2 : ℝ) 1) : 0 < U4 p x := by
-  have hx_pos : 0 < x := by linarith [hx.1]
-  have hc_gt := c_gt_79_400 hp2 hp_lt
-  have hxp5 : x ^ 5 * x ^ (p - 5) = x ^ p := rpow_pow_mul_sub 5 hx_pos
-  have hxp4 : x ^ 5 * x ^ (p - 4) = x * x ^ p := by
-    have h4 := rpow_pow_mul_sub (a := p) 4 hx_pos
-    norm_num at h4
-    calc x ^ 5 * x ^ (p - 4) = x * (x ^ 4 * x ^ (p - 4)) := by ring
-      _ = x * x ^ p := by rw [h4]
-  have hmul : x ^ 5 * U4 p x =
-      24 * (1 / 2 : ℝ) ^ p - (p - 1) * (p - 2) * (3 - p) * x ^ p * (p * x + 4 - p) := by
-    unfold U4
-    have hne : x ^ 5 ≠ 0 := pow_ne_zero 5 hx_pos.ne'
-    calc x ^ 5 * (24 * (1 / 2 : ℝ) ^ p / x ^ 5 - (p - 1) * (p - 2) * (p - 3) * (p - 4) * x ^ (p - 5) +
-            p * (p - 1) * (p - 2) * (p - 3) * x ^ (p - 4))
-        = 24 * (1 / 2 : ℝ) ^ p - (p - 1) * (p - 2) * (p - 3) * (p - 4) * (x ^ 5 * x ^ (p - 5)) +
-            p * (p - 1) * (p - 2) * (p - 3) * (x ^ 5 * x ^ (p - 4)) := by field_simp [hne]
-      _ = 24 * (1 / 2 : ℝ) ^ p - (p - 1) * (p - 2) * (3 - p) * x ^ p * (p * x + 4 - p) := by
-            rw [hxp5, hxp4]; ring
-  have hxp_le : x ^ p ≤ 1 := Real.rpow_le_one hx_pos.le hx.2 (by linarith)
-  have hxp_nn : 0 ≤ x ^ p := Real.rpow_nonneg hx_pos.le p
-  have hpx_le : p * x + 4 - p ≤ 4 := by nlinarith [hx.2]
-  have hpx_nn : 0 ≤ p * x + 4 - p := by nlinarith [hx.1]
-  have h1 : (p - 1) * (p - 2) ≤ (13 / 10 : ℝ) * (3 / 10) := by nlinarith
-  have h2 : (p - 1) * (p - 2) * (3 - p) ≤ (13 / 10 : ℝ) * (3 / 10) := by nlinarith
-  have h3 : (p - 1) * (p - 2) * (3 - p) * x ^ p ≤ (13 / 10 : ℝ) * (3 / 10) := by nlinarith
-  have h4 : (p - 1) * (p - 2) * (3 - p) * x ^ p * (p * x + 4 - p) ≤
-      (13 / 10 : ℝ) * (3 / 10) * 4 := by nlinarith
-  have hpos : 0 < x ^ 5 * U4 p x := by linarith
-  have hx5 : 0 < x ^ 5 := by positivity
-  nlinarith
-
-/-! ### 4. Critical point `m ∈ (1/2, 3/4)` of `U` -/
-
-private lemma U1_three_fourths_pos {p : ℝ} (hp2 : 2 < p) (hp_lt : p < 23 / 10) :
-    0 < U1 p (3 / 4) := by
-  have hc_pos : (0 : ℝ) < (1 / 2 : ℝ) ^ p := Real.rpow_pos_of_pos (by norm_num) p
-  have h34p : (3 / 4 : ℝ) ^ p = (3 / 2 : ℝ) ^ p * (1 / 2 : ℝ) ^ p := by
-    rw [← Real.mul_rpow (by norm_num : (0 : ℝ) ≤ 3 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)]
-    norm_num
-  have h34_m1 : (3 / 4 : ℝ) ^ (p - 1) = (4 / 3 : ℝ) * (3 / 4 : ℝ) ^ p := by
-    rw [Real.rpow_sub (by norm_num : (0 : ℝ) < 3 / 4), Real.rpow_one]; ring
-  have h34_m2 : (3 / 4 : ℝ) ^ (p - 2) = (16 / 9 : ℝ) * (3 / 4 : ℝ) ^ p := by
-    rw [Real.rpow_sub (by norm_num : (0 : ℝ) < 3 / 4)]
-    have h2 : (3 / 4 : ℝ) ^ (2 : ℝ) = 9 / 16 := by
-      rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]; norm_num
-    rw [h2]; ring
-  have hU1_eq : U1 p (3 / 4) =
-      (16 / 9 : ℝ) * (1 / 2 : ℝ) ^ p * ((3 / 2 : ℝ) ^ p * (1 - p / 4) - 1) := by
-    unfold U1
-    rw [h34_m1, h34_m2, h34p]
+private lemma wp {p x : ℝ} (hp : 2 < p) (hq : p < 23 / 10) (h : x ∈ J) :
+    0 < W p x := by
+  have hx := jp h
+  have A : x ^ (p - 2) = x * x ^ (p - 3) := by
+    rw [← r1 hx]
+    congr 2 <;> ring
+  have B : W p x = 2 * c p / x ^ 3 + (p - 1) * x ^ (p - 3) * (p * x - (p - 2)) := by
+    unfold W
+    rw [A]
     ring
-  rw [hU1_eq]
-  have h32_ge : (9 / 4 : ℝ) * (1 + (2 / 5 : ℝ) * (p - 2)) ≤ (3 / 2 : ℝ) ^ p := by
-    have hsplit : (3 / 2 : ℝ) ^ p = (9 / 4 : ℝ) * (3 / 2 : ℝ) ^ (p - 2) := by
-      have hp_eq : p = (2 : ℝ) + (p - 2) := by ring
-      conv_lhs => rw [hp_eq]
-      rw [Real.rpow_add (by norm_num : (0 : ℝ) < 3 / 2)]
-      have h2 : (3 / 2 : ℝ) ^ (2 : ℝ) = 9 / 4 := by
-        rw [show (2 : ℝ) = ((2 : ℕ) : ℝ) by norm_num, Real.rpow_natCast]; norm_num
-      rw [h2]
-    have hexp : (3 / 2 : ℝ) ^ (p - 2) = Real.exp ((p - 2) * Real.log (3 / 2)) := by
-      rw [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 3 / 2)]; ring_nf
-    have hlin : 1 + (p - 2) * Real.log (3 / 2) ≤ Real.exp ((p - 2) * Real.log (3 / 2)) := by
-      linarith [Real.add_one_le_exp ((p - 2) * Real.log (3 / 2))]
-    have hlog := log_three_halves_gt
-    rw [hsplit, hexp]
-    nlinarith
-  have hprod : 1 < (9 / 4 : ℝ) * (1 + (2 / 5 : ℝ) * (p - 2)) * (1 - p / 4) := by
-    nlinarith
-  have hpos_fac : 0 < (3 / 2 : ℝ) ^ p * (1 - p / 4) - 1 := by nlinarith
+  rw [B]
+  have : 0 < p - 1 := by linarith
+  have : 0 < p * x - (p - 2) := by nlinarith [h.1]
+  have := Real.rpow_pos_of_pos hx (p - 3)
+  have := cp p
   positivity
 
-private lemma exists_crit_pt {p : ℝ} (hp2 : 2 < p) (hp_lt : p < 23 / 10) :
-    ∃ m ∈ Set.Ioo (1 / 2 : ℝ) (3 / 4), U1 p m = 0 := by
-  have hc_pos : (0 : ℝ) < (1 / 2 : ℝ) ^ p := Real.rpow_pos_of_pos (by norm_num) p
-  have hneg : U1 p (1 / 2) < 0 := by rw [U1_half]; nlinarith
-  have hpos : 0 < U1 p (3 / 4) := U1_three_fourths_pos hp2 hp_lt
-  have hcont : ContinuousOn (U1 p) (Set.Icc (1 / 2) (3 / 4)) := fun x hx =>
-    (hasDerivAt_U1 p (by linarith [hx.1])).continuousAt.continuousWithinAt
-  have hmem : (0 : ℝ) ∈ Set.Ioo (U1 p (1 / 2)) (U1 p (3 / 4)) := ⟨hneg, hpos⟩
-  exact intermediate_value_Ioo (by norm_num : (1 / 2 : ℝ) ≤ 3 / 4) hcont hmem
+private lemma pack {z : ℝ} (hz : z ≠ 0) (a b d r s : ℝ) :
+    z * (a / z - b * r + d * s) = a - b * (z * r) + d * (z * s) := by
+  field_simp [hz] <;> ring
 
-/-! ### 5. Master one-variable inequality `Q x = p U x - (x - m) U' x ≥ 0` on `[1/2, 1]` -/
+private lemma rk' {p x : ℝ} (k : ℕ) (h : 0 < x)
+    (E : x ^ (k + 1) = x * x ^ k) :
+    x ^ (k + 1) * x ^ (p - (k : ℝ)) = x * x ^ p := by
+  rw [E]
+  calc
+    _ = x * (x ^ k * x ^ (p - (k : ℝ))) := by ring
+    _ = _ := by rw [rk k h]
 
-private def Q (p m x : ℝ) : ℝ := p * U p x - (x - m) * U1 p x
-private def Q1 (p m x : ℝ) : ℝ := (p - 1) * U1 p x - (x - m) * U2 p x
-private def Q2 (p m x : ℝ) : ℝ := (p - 2) * U2 p x - (x - m) * U3 p x
-private def Q3 (p m x : ℝ) : ℝ := (p - 3) * U3 p x + (m - x) * U4 p x
+private lemma prod {p x : ℝ} (hp : 2 < p) (hq : p < 23 / 10) (h : x ∈ J) :
+    0 ≤ (p - 1) * (p - 2) * x ^ p ∧ (p - 1) * (p - 2) * x ^ p ≤ 39 / 100 := by
+  have A := Real.rpow_nonneg (jp h).le p
+  have B := Real.rpow_le_one (jp h).le h.2 (by linarith : 0 ≤ p)
+  have C : 0 ≤ (p - 1) * (p - 2) := by nlinarith
+  have D : (p - 1) * (p - 2) ≤ 39 / 100 := by nlinarith
+  constructor <;> nlinarith
 
-private lemma hasDerivAt_Q (p m : ℝ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (Q p m) (Q1 p m x) x := by
-  have h1 := (hasDerivAt_U p hx).const_mul p
-  have h2 := ((hasDerivAt_id x).sub (hasDerivAt_const x m)).mul (hasDerivAt_U1 p hx)
-  refine (h1.sub h2).congr_deriv ?_
-  dsimp [Q1]; ring
+private lemma xn {p x : ℝ} (hp : 2 < p) (hq : p < 23 / 10) (h : x ∈ J) :
+    X p x < 0 := by
+  have hx := jp h
+  have A := rk (p := p) 4 hx
+  have B := rk' (p := p) 3 hx (by ring)
+  norm_num at A B
+  have E : x ^ 4 * X p x =
+      -6 * c p + (p - 1) * (p - 2) * x ^ p * (p * x + 3 - p) := by
+    unfold X
+    rw [pack (pow_ne_zero 4 hx.ne'), A, B]
+    ring
+  obtain ⟨a, b⟩ := prod hp hq h
+  have C : p * x + 3 - p ≤ 3 := by nlinarith [h.2]
+  have D : 0 ≤ p * x + 3 - p := by nlinarith [h.1]
+  have L : (p - 1) * (p - 2) * x ^ p * (p * x + 3 - p) ≤ 39 / 100 * 3 := by
+    nlinarith
+  have N : x ^ 4 * X p x < 0 := by linarith [cg hp hq]
+  have : 0 < x ^ 4 := by positivity
+  nlinarith
 
-private lemma hasDerivAt_Q1 (p m : ℝ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (Q1 p m) (Q2 p m x) x := by
-  have h1 := (hasDerivAt_U1 p hx).const_mul (p - 1)
-  have h2 := ((hasDerivAt_id x).sub (hasDerivAt_const x m)).mul (hasDerivAt_U2 p hx)
-  refine (h1.sub h2).congr_deriv ?_
-  dsimp [Q2]; ring
+private lemma yp {p x : ℝ} (hp : 2 < p) (hq : p < 23 / 10) (h : x ∈ J) :
+    0 < Y p x := by
+  have hx := jp h
+  have A := rk (p := p) 5 hx
+  have B := rk' (p := p) 4 hx (by ring)
+  norm_num at A B
+  have E : x ^ 5 * Y p x =
+      24 * c p - (p - 1) * (p - 2) * x ^ p * (3 - p) * (p * x + 4 - p) := by
+    unfold Y
+    rw [pack (pow_ne_zero 5 hx.ne'), A, B]
+    ring
+  obtain ⟨a, b⟩ := prod hp hq h
+  have C : p * x + 4 - p ≤ 4 := by nlinarith [h.2]
+  have D : 0 ≤ p * x + 4 - p := by nlinarith [h.1]
+  have L : (p - 1) * (p - 2) * x ^ p * (3 - p) ≤ 39 / 100 := by nlinarith
+  have M : 0 ≤ (p - 1) * (p - 2) * x ^ p * (3 - p) := by nlinarith
+  have N : (p - 1) * (p - 2) * x ^ p * (3 - p) * (p * x + 4 - p) ≤ 39 / 100 * 4 := by
+    nlinarith
+  have P : 0 < x ^ 5 * Y p x := by linarith [cg hp hq]
+  have : 0 < x ^ 5 := by positivity
+  nlinarith
 
-private lemma hasDerivAt_Q2 (p m : ℝ) {x : ℝ} (hx : 0 < x) :
-    HasDerivAt (Q2 p m) (Q3 p m x) x := by
-  have h1 := (hasDerivAt_U2 p hx).const_mul (p - 2)
-  have h2 := ((hasDerivAt_id x).sub (hasDerivAt_const x m)).mul (hasDerivAt_U3 p hx)
-  refine (h1.sub h2).congr_deriv ?_
-  dsimp [Q3]; ring
+private lemma vq {p : ℝ} (hp : 2 < p) (hq : p < 23 / 10) : 0 < V p (3 / 4) := by
+  have A : V p (3 / 4) = (16 / 9 : ℝ) * c p * ((3 / 2 : ℝ) ^ p * (1 - p / 4) - 1) := by
+    unfold V
+    rw [Real.rpow_sub (by norm_num : (0 : ℝ) < 3 / 4), sq,
+      Real.rpow_sub (by norm_num : (0 : ℝ) < 3 / 4), Real.rpow_one, rat]
+    ring
+  have B := tangent (by norm_num : (0 : ℝ) < 3 / 2) (p - 2)
+  have C := rk (p := p) 2 (by norm_num : (0 : ℝ) < 3 / 2)
+  norm_num at C
+  have D : (9 / 4 : ℝ) * (1 + 2 / 5 * (p - 2)) ≤ (3 / 2 : ℝ) ^ p := by
+    nlinarith [lg]
+  have E : 1 < (9 / 4 : ℝ) * (1 + 2 / 5 * (p - 2)) * (1 - p / 4) := by nlinarith
+  have : 0 < (3 / 2 : ℝ) ^ p * (1 - p / 4) - 1 := by nlinarith
+  have := cp p
+  rw [A]
+  positivity
 
-private lemma Q_nonneg {p m : ℝ} (hp2 : 2 < p) (hp_lt : p < 23 / 10)
-    (hm : m ∈ Set.Ioo (1 / 2 : ℝ) (3 / 4)) (hm0 : U1 p m = 0)
-    (hUm : 0 ≤ U p m) {x : ℝ} (hx : x ∈ Set.Icc (1 / 2 : ℝ) 1) :
-    0 ≤ Q p m x := by
-  have hQm : 0 ≤ Q p m m := by unfold Q; nlinarith
-  have hQ1m : Q1 p m m = 0 := by unfold Q1; rw [hm0]; ring
-  by_cases hxm : m ≤ x
-  · -- Right side [m, 1]: Q'' > 0 and Q' m = 0 ⇒ Q' ≥ 0 ⇒ Q x ≥ Q m ≥ 0
-    have hQ1_mono : MonotoneOn (Q1 p m) (Set.Icc m 1) := by
-      refine monoOn_of_hasDerivAt_nonneg
-        (fun y hy => (hasDerivAt_Q1 p m (by linarith [hy.1, hm.1])).continuousAt.continuousWithinAt)
-        (fun y hy => hasDerivAt_Q1 p m (by linarith [hy.1, hm.1]))
-        (fun y hy => ?_)
-      have hyIcc : y ∈ Set.Icc (1 / 2 : ℝ) 1 := ⟨by linarith [hy.1, hm.1], hy.2.le⟩
-      have h2 := U2_pos hp2 hp_lt hyIcc
-      have h3 := U3_neg hp2 hp_lt hyIcc
-      unfold Q2
-      nlinarith [hy.1]
-    have hQ_mono : MonotoneOn (Q p m) (Set.Icc m 1) := by
-      refine monoOn_of_hasDerivAt_nonneg
-        (fun y hy => (hasDerivAt_Q p m (by linarith [hy.1, hm.1])).continuousAt.continuousWithinAt)
-        (fun y hy => hasDerivAt_Q p m (by linarith [hy.1, hm.1]))
-        (fun y hy => ?_)
-      have := hQ1_mono ⟨le_rfl, by linarith [hm.2]⟩ ⟨hy.1.le, hy.2.le⟩ hy.1.le
-      linarith
-    have := hQ_mono ⟨le_rfl, by linarith [hm.2]⟩ ⟨hxm, hx.2⟩ hxm
-    linarith
-  · -- Left side [1/2, m]: Q''' > 0 ⇒ Q'' strictly increasing ⇒ min of Q is at 1/2 or m
-    push Not at hxm
-    have hQ_cont : ContinuousOn (Q p m) (Set.Icc (1 / 2) m) := fun y hy =>
-      (hasDerivAt_Q p m (by linarith [hy.1])).continuousAt.continuousWithinAt
-    have hne : (Set.Icc (1 / 2 : ℝ) m).Nonempty := ⟨m, hm.1.le, le_rfl⟩
-    obtain ⟨x₀, hx₀_mem, hx₀_min⟩ := isCompact_Icc.exists_isMinOn hne hQ_cont
-    have hx₀_ge : 0 ≤ Q p m x₀ := by
-      by_cases hleft : x₀ = 1 / 2
-      · rw [hleft]
-        unfold Q
-        rw [U_half, U1_half]
-        have hc_pos : (0 : ℝ) < (1 / 2 : ℝ) ^ p := Real.rpow_pos_of_pos (by norm_num) p
-        have hcalc : p * ((1 / 2 : ℝ) ^ p / 2) - (1 / 2 - m) * (-2 * p * (1 / 2 : ℝ) ^ p) =
-            p * (1 / 2 : ℝ) ^ p / 2 * (3 - 4 * m) := by ring
-        rw [hcalc]
-        have h34 : 0 < 3 - 4 * m := by linarith [hm.2]
-        positivity
-      · by_cases hright : x₀ = m
-        · rw [hright]; exact hQm
-        · -- Interior minimizer x₀ ∈ (1/2, m) is impossible because Q''' > 0 on [1/2, m]
-          exfalso
-          have hx₀_oo : x₀ ∈ Set.Ioo (1 / 2) m :=
-            ⟨lt_of_le_of_ne hx₀_mem.1 (Ne.symm hleft), lt_of_le_of_ne hx₀_mem.2 hright⟩
-          have hloc : IsLocalMin (Q p m) x₀ :=
-            hx₀_min.isLocalMin (Icc_mem_nhds hx₀_oo.1 hx₀_oo.2)
-          have hQ1x₀ : Q1 p m x₀ = 0 :=
-            hloc.hasDerivAt_eq_zero (hasDerivAt_Q p m (by linarith [hx₀_oo.1]))
-          -- By MVT on Q1 over [x₀, m], ∃ ξ ∈ (x₀, m) with Q2 ξ = 0
-          have hQ1_cont : ContinuousOn (Q1 p m) (Set.Icc x₀ m) := fun y hy =>
-            (hasDerivAt_Q1 p m (by linarith [hy.1, hx₀_oo.1])).continuousAt.continuousWithinAt
-          obtain ⟨ξ, hξ, hQ2ξ⟩ := exists_hasDerivAt_eq_slope (Q1 p m) (Q2 p m) hx₀_oo.2 hQ1_cont
-            (fun y hy => hasDerivAt_Q1 p m (by linarith [hy.1, hx₀_oo.1]))
-          rw [hQ1m, hQ1x₀, sub_self, zero_div] at hQ2ξ
-          -- Q2 is strictly increasing on [1/2, m] since Q3 > 0
-          have hQ2_smono : StrictMonoOn (Q2 p m) (Set.Icc (1 / 2) m) := by
-            refine strictMonoOn_of_hasDerivAt_pos
-              (fun y hy => (hasDerivAt_Q2 p m (by linarith [hy.1])).continuousAt.continuousWithinAt)
-              (fun y hy => hasDerivAt_Q2 p m (by linarith [hy.1]))
-              (fun y hy => ?_)
-            have hyIcc : y ∈ Set.Icc (1 / 2 : ℝ) 1 := ⟨hy.1.le, by linarith [hy.2, hm.2]⟩
-            have h3 := U3_neg hp2 hp_lt hyIcc
-            have h4 := U4_pos hp2 hp_lt hyIcc
-            unfold Q3
-            nlinarith [hy.2]
-          -- Q1 < 0 on (x₀, m): strictly decreasing on [x₀, ξ] and strictly increasing on [ξ, m]
-          have hQ1_neg : ∀ t ∈ Set.Ioo x₀ m, Q1 p m t < 0 := by
-            intro t ht
-            by_cases htξ : t ≤ ξ
-            · have hanti : StrictMonoOn (fun y => -Q1 p m y) (Set.Icc x₀ ξ) := by
-                refine strictMonoOn_of_hasDerivAt_pos
-                  (fun y hy => ((hasDerivAt_Q1 p m (by linarith [hy.1, hx₀_oo.1])).neg).continuousAt.continuousWithinAt)
-                  (fun y hy => (hasDerivAt_Q1 p m (by linarith [hy.1, hx₀_oo.1])).neg)
-                  (fun y hy => ?_)
-                have hlt := hQ2_smono ⟨by linarith [hy.1, hx₀_oo.1], by linarith [hy.2, hξ.2]⟩
-                  ⟨by linarith [hξ.1, hx₀_oo.1], hξ.2.le⟩ hy.2
-                linarith
-              have hlt := hanti ⟨le_rfl, hξ.1.le⟩ ⟨ht.1.le, htξ⟩ ht.1
-              linarith
-            · push Not at htξ
-              have hmono : StrictMonoOn (Q1 p m) (Set.Icc ξ m) := by
-                refine strictMonoOn_of_hasDerivAt_pos
-                  (fun y hy => (hasDerivAt_Q1 p m (by linarith [hy.1, hξ.1, hx₀_oo.1])).continuousAt.continuousWithinAt)
-                  (fun y hy => hasDerivAt_Q1 p m (by linarith [hy.1, hξ.1, hx₀_oo.1]))
-                  (fun y hy => ?_)
-                have hlt := hQ2_smono ⟨by linarith [hξ.1, hx₀_oo.1], hξ.2.le⟩
-                  ⟨by linarith [hy.1, hξ.1, hx₀_oo.1], hy.2.le⟩ hy.1
-                linarith
-              have hlt := hmono ⟨htξ.le, ht.2.le⟩ ⟨hξ.2.le, le_rfl⟩ ht.2
-              linarith
-          -- MVT on Q over [x₀, m] yields Q m < Q x₀, contradicting hx₀_min
-          have hQ_cont' : ContinuousOn (Q p m) (Set.Icc x₀ m) :=
-            hQ_cont.mono (Set.Icc_subset_Icc hx₀_mem.1 le_rfl)
-          obtain ⟨η, hη, hslope⟩ := exists_hasDerivAt_eq_slope (Q p m) (Q1 p m) hx₀_oo.2 hQ_cont'
-            (fun y hy => hasDerivAt_Q p m (by linarith [hy.1, hx₀_oo.1]))
-          have hη_neg : Q1 p m η < 0 := hQ1_neg η hη
-          have hm_sub : 0 < m - x₀ := by linarith [hx₀_oo.2]
-          have hQm_lt : Q p m m < Q p m x₀ := by
-            have h1 : (Q p m m - Q p m x₀) / (m - x₀) < 0 := by linarith
-            have h2 := div_mul_cancel₀ (Q p m m - Q p m x₀) hm_sub.ne'
-            nlinarith
-          have hle : Q p m x₀ ≤ Q p m m := hx₀_min ⟨hm.1.le, le_rfl⟩
-          linarith
-    exact hx₀_ge.trans (hx₀_min ⟨hx.1, hxm.le⟩)
+private lemma crit {p : ℝ} (hp : 2 < p) (hq : p < 23 / 10) :
+    ∃ m ∈ Set.Ioo (1 / 2 : ℝ) (3 / 4), V p m = 0 := by
+  have N : V p (1 / 2) < 0 := by rw [vh]; nlinarith [cp p]
+  exact intermediate_value_Ioo (by norm_num : (1 / 2 : ℝ) ≤ 3 / 4)
+    (ct (dV p) (by norm_num)) (show (0 : ℝ) ∈ Set.Ioo (V p (1 / 2)) (V p (3 / 4)) from
+      ⟨N, vq hp hq⟩)
 
-/-! ### 6. Boundary lemma `F x = x (x - 1/2)^p + (1 - x) x^p - c ≤ 0` on `[1/2, 1]` -/
+private def Q (p m x : ℝ) := p * U p x - (x - m) * V p x
+private def R (p m x : ℝ) := (p - 1) * V p x - (x - m) * W p x
+private def S (p m x : ℝ) := (p - 2) * W p x - (x - m) * X p x
 
-private def F (p x : ℝ) : ℝ :=
-  x * (x - 1 / 2) ^ p + (1 - x) * x ^ p - (1 / 2 : ℝ) ^ p
-
-private def F1 (p x : ℝ) : ℝ :=
-  (x - 1 / 2) ^ p + p * x * (x - 1 / 2) ^ (p - 1) - x ^ p + p * (1 - x) * x ^ (p - 1)
-
-private def G (p u : ℝ) : ℝ :=
-  p * u ^ (p - 1) + u ^ p + (p - 1) - 2 * p * u
-
-private def G1 (p u : ℝ) : ℝ :=
-  p * ((p - 1) * u ^ (p - 2) + u ^ (p - 1) - 2)
-
-private lemma hasDerivAt_F (p : ℝ) {x : ℝ} (hx : 1 / 2 < x) :
-    HasDerivAt (F p) (F1 p x) x := by
-  have hx0 : 0 < x := by linarith
-  have hxh : 0 < x - 1 / 2 := by linarith
-  have hd_sub : HasDerivAt (fun y : ℝ => y - 1 / 2) 1 x :=
-    ((hasDerivAt_id x).sub (hasDerivAt_const x (1 / 2))).congr_deriv (by norm_num)
-  have hd_r1 := hd_sub.rpow_const (p := p) (Or.inl hxh.ne')
-  have ht1 := (hasDerivAt_id x).mul hd_r1
-  have hd_1x : HasDerivAt (fun y : ℝ => 1 - y) (-1) x :=
-    ((hasDerivAt_const x (1 : ℝ)).sub (hasDerivAt_id x)).congr_deriv (by norm_num)
-  have ht2 := hd_1x.mul (Real.hasDerivAt_rpow_const (p := p) (Or.inl hx0.ne'))
-  have hall := (ht1.add ht2).sub (hasDerivAt_const x ((1 / 2 : ℝ) ^ p))
-  refine hall.congr_deriv ?_
-  dsimp [F1]; ring
-
-private lemma hasDerivAt_G (p : ℝ) {u : ℝ} (hu : 0 < u) :
-    HasDerivAt (G p) (G1 p u) u := by
-  have h1 := (Real.hasDerivAt_rpow_const (p := p - 1) (Or.inl hu.ne')).const_mul p
-  have h2 := Real.hasDerivAt_rpow_const (p := p) (Or.inl hu.ne')
-  have h3 := hasDerivAt_const u (p - 1)
-  have h4 := (hasDerivAt_id u).const_mul (2 * p)
-  refine (((h1.add h2).add h3).sub h4).congr_deriv ?_
-  unfold G1
-  have hsub : p - 1 - 1 = p - 2 := by ring
-  rw [hsub]
+private lemma dq {f g j : ℝ → ℝ} {x : ℝ} (a m : ℝ)
+    (D : HasDerivAt f (g x) x) (E : HasDerivAt g (j x) x) :
+    HasDerivAt (fun y => a * f y - (y - m) * g y)
+      ((a - 1) * g x - (x - m) * j x) x := by
+  refine ((D.const_mul a).sub
+    (((hasDerivAt_id x).sub (hasDerivAt_const x m)).mul E)).congr_deriv ?_
+  simp only [Pi.sub_apply, id_eq]
   ring
 
-private lemma G_pos {p u : ℝ} (hp2 : 2 < p) (hp_lt : p < 23 / 10)
-    (hu : u ∈ Set.Ioo (0 : ℝ) (1 / 2)) : 0 < G p u := by
-  have hcont : ContinuousOn (G p) (Set.Icc u (1 / 2)) := fun y hy =>
-    (hasDerivAt_G p (by linarith [hy.1, hu.1])).continuousAt.continuousWithinAt
-  have hanti : AntitoneOn (G p) (Set.Icc u (1 / 2)) := by
-    refine antiOn_of_hasDerivAt_nonpos hcont
-      (fun y hy => hasDerivAt_G p (by linarith [hy.1, hu.1]))
-      (fun y hy => ?_)
-    have hy0 : 0 < y := by linarith [hy.1, hu.1]
-    have hy1 : y ≤ 1 := by linarith [hy.2]
-    have h1 : y ^ (p - 2) ≤ 1 := Real.rpow_le_one hy0.le hy1 (by linarith)
-    have h2 : y ^ (p - 1) ≤ y := by
-      simpa [Real.rpow_one] using Real.rpow_le_rpow_of_exponent_ge hy0 hy1 (by linarith : (1 : ℝ) ≤ p - 1)
-    have hinner : (p - 1) * y ^ (p - 2) + y ^ (p - 1) - 2 ≤ 0 := by nlinarith [hy.2]
-    unfold G1
+private lemma dQ (p m : ℝ) {x : ℝ} (h : 0 < x) : HasDerivAt (Q p m) (R p m x) x :=
+  dq p m (dU p h) (dV p h)
+
+private lemma dR (p m : ℝ) {x : ℝ} (h : 0 < x) : HasDerivAt (R p m) (S p m x) x := by
+  refine (dq (p - 1) m (dV p h) (dW p h)).congr_deriv ?_
+  unfold S
+  ring
+
+private lemma dS (p m : ℝ) {x : ℝ} (h : 0 < x) :
+    HasDerivAt (S p m) ((p - 2 - 1) * X p x - (x - m) * Y p x) x :=
+  dq (p - 2) m (dW p h) (dX p h)
+
+private lemma qp {p m x : ℝ} (hp : 2 < p) (hq : p < 23 / 10)
+    (hm : m ∈ Set.Ioo (1 / 2 : ℝ) (3 / 4)) (hz : V p m = 0) (hu : 0 ≤ U p m)
+    (hx : x ∈ J) : 0 ≤ Q p m x := by
+  have hm0 : 0 < m := by linarith [hm.1]
+  have hm1 : m ≤ 1 := by linarith [hm.2]
+  have E : 0 ≤ Q p m m := by unfold Q; nlinarith
+  have Z : R p m m = 0 := by unfold R; rw [hz]; ring
+  by_cases H : m ≤ x
+  · have A : MonotoneOn (R p m) (Set.Icc m 1) := by
+      refine mp' (dR p m) hm0 (fun y hy => ?_)
+      have j : y ∈ J := ⟨hm.1.le.trans hy.1.le, hy.2.le⟩
+      unfold S
+      nlinarith [wp hp hq j, xn hp hq j, hy.1]
+    have B : MonotoneOn (Q p m) (Set.Icc m 1) := by
+      refine mp' (dQ p m) hm0 (fun y hy => ?_)
+      have C := A ⟨le_rfl, hm1⟩ ⟨hy.1.le, hy.2.le⟩ hy.1.le
+      linarith
+    exact E.trans (B ⟨le_rfl, hm1⟩ ⟨H, hx.2⟩ H)
+  · obtain ⟨a, ha, amin⟩ := isCompact_Icc.exists_isMinOn
+      (show (Set.Icc (1 / 2 : ℝ) m).Nonempty from ⟨m, hm.1.le, le_rfl⟩)
+      (ct (dQ p m) (by norm_num))
+    refine le_trans ?_ (amin ⟨hx.1, (lt_of_not_ge H).le⟩)
+    by_cases L : a = 1 / 2
+    · rw [L]
+      have B : Q p m (1 / 2) = p * c p / 2 * (3 - 4 * m) := by
+        unfold Q
+        rw [uh, vh]
+        ring
+      rw [B]
+      have : 0 < p := by linarith
+      have : 0 < 3 - 4 * m := by linarith [hm.2]
+      have := cp p
+      positivity
+    by_cases M : a = m
+    · rw [M]
+      exact E
+    exfalso
+    have al := lt_of_le_of_ne ha.1 (Ne.symm L)
+    have ar := lt_of_le_of_ne ha.2 M
+    have a0 : 0 < a := by linarith
+    have za : R p m a = 0 :=
+      (amin.isLocalMin (Icc_mem_nhds al ar)).hasDerivAt_eq_zero (dQ p m a0)
+    obtain ⟨b, hb, zb⟩ := mv (dR p m) a0 ar
+    rw [Z, za, sub_self, zero_div] at zb
+    have B : StrictMonoOn (S p m) (Set.Icc (1 / 2) m) := by
+      apply strictMonoOn_of_deriv_pos (convex_Icc _ _) (ct (dS p m) (by norm_num))
+      intro y hy
+      rw [interior_Icc] at hy
+      have j : y ∈ J := ⟨hy.1.le, hy.2.le.trans hm1⟩
+      rw [(dS p m (jp j)).deriv]
+      nlinarith [xn hp hq j, yp hp hq j, hy.2]
+    obtain ⟨e, he, se⟩ := mv (dQ p m) a0 hb.1
+    obtain ⟨k, hk, sk⟩ := mv (dR p m) a0 he.1
+    have N := B ⟨ha.1.trans hk.1.le, hk.2.le.trans (he.2.le.trans hb.2.le)⟩
+      ⟨ha.1.trans hb.1.le, hb.2.le⟩ (hk.2.trans he.2)
+    rw [zb] at N
+    have d : 0 < e - a := by linarith [he.1]
+    have C := div_mul_cancel₀ (R p m e - R p m a) d.ne'
+    rw [← sk, za] at C
+    have ne : R p m e < 0 := by nlinarith
+    have d' : 0 < b - a := by linarith [hb.1]
+    have D := div_mul_cancel₀ (Q p m b - Q p m a) d'.ne'
+    rw [← se] at D
+    have A : Q p m a ≤ Q p m b := amin ⟨ha.1.trans hb.1.le, hb.2.le⟩
+    have P : R p m e * (b - a) < 0 := mul_neg_of_neg_of_pos ne d'
+    linarith
+
+private def F (p x : ℝ) := x * (x - 1 / 2) ^ p + (1 - x) * x ^ p - c p
+private def F' (p x : ℝ) :=
+  (x - 1 / 2) ^ p + p * x * (x - 1 / 2) ^ (p - 1) - x ^ p + p * (1 - x) * x ^ (p - 1)
+private def G (p u : ℝ) := p * u ^ (p - 1) + u ^ p + (p - 1) - 2 * p * u
+private def G' (p u : ℝ) := p * ((p - 1) * u ^ (p - 2) + u ^ (p - 1) - 2)
+
+private lemma df (p : ℝ) {x : ℝ} (h : 1 / 2 < x) : HasDerivAt (F p) (F' p x) x := by
+  have A := (hasDerivAt_id x).mul (rd p (1 / 2) (x := x) (by linarith))
+  have B := ((hasDerivAt_const x (1 : ℝ)).sub (hasDerivAt_id x)).mul
+    (rp p (by linarith : 0 < x))
+  refine ((A.add B).sub (hasDerivAt_const x (c p))).congr_deriv ?_
+  dsimp [F']
+  ring
+
+private lemma dg (p : ℝ) {x : ℝ} (h : 0 < x) : HasDerivAt (G p) (G' p x) x := by
+  refine (((((rp (p - 1) h).const_mul p).add (rp p h)).add
+    (hasDerivAt_const x (p - 1))).sub ((hasDerivAt_id x).const_mul (2 * p))).congr_deriv ?_
+  unfold G'
+  rw [show p - 1 - 1 = p - 2 by ring]
+  ring
+
+private lemma gp {p u : ℝ} (hp : 2 < p) (hq : p < 23 / 10)
+    (h : u ∈ Set.Ioo (0 : ℝ) (1 / 2)) : 0 < G p u := by
+  have A : MonotoneOn (fun y => -G p y) (Set.Icc u (1 / 2)) := by
+    refine mp' (fun {_} hy => (dg p hy).neg) h.1 (fun y hy => ?_)
+    have y0 := h.1.trans hy.1
+    have y1 : y ≤ 1 := by linarith [hy.2]
+    have B : y ^ (p - 2) ≤ 1 := Real.rpow_le_one y0.le y1 (by linarith)
+    have C : y ^ (p - 1) ≤ y := by
+      simpa [Real.rpow_one] using
+        Real.rpow_le_rpow_of_exponent_ge y0 y1 (by linarith : (1 : ℝ) ≤ p - 1)
+    have D : (p - 1) * y ^ (p - 2) + y ^ (p - 1) - 2 ≤ 0 := by nlinarith [hy.2]
+    unfold G'
     nlinarith
-  have hle : G p (1 / 2) ≤ G p u := hanti ⟨le_rfl, hu.2.le⟩ ⟨hu.2.le, le_rfl⟩ hu.2.le
-  have hGhalf : G p (1 / 2) = (2 * p + 1) * (1 / 2 : ℝ) ^ p - 1 := by
+  have B := A ⟨le_rfl, h.2.le⟩ ⟨h.2.le, le_rfl⟩ h.2.le
+  have C : G p (1 / 2) = (2 * p + 1) * c p - 1 := by
     unfold G
-    rw [rpow_half_sub_one p]
+    rw [h1]
     ring
-  have hc_lin := c_ge_lin hp2
-  have hGhalf_pos : 0 < G p (1 / 2) := by
-    rw [hGhalf]
-    nlinarith
+  have D : 0 < G p (1 / 2) := by rw [C]; nlinarith [cl hp]
   linarith
 
-private lemma F_nonpos {p x : ℝ} (hp2 : 2 < p) (hp_lt : p < 23 / 10)
-    (hx : x ∈ Set.Icc (1 / 2 : ℝ) 1) : F p x ≤ 0 := by
-  have hcont : ContinuousOn (F p) (Set.Icc (1 / 2) 1) := by
-    unfold F
-    have h1 : ContinuousOn (fun y : ℝ => (y - 1 / 2) ^ p) (Set.Icc (1 / 2) 1) := by
-      intro y _
-      exact ((continuousAt_id.sub continuousAt_const).rpow_const (Or.inr (by linarith))).continuousWithinAt
-    have h2 : ContinuousOn (fun y : ℝ => y ^ p) (Set.Icc (1 / 2) 1) := by
-      intro y _
-      exact (Real.continuousAt_rpow_const y p (Or.inr (by linarith))).continuousWithinAt
-    exact ((continuousOn_id.mul h1).add ((continuousOn_const.sub continuousOn_id).mul h2)).sub
-      continuousOn_const
-  have hmono : MonotoneOn (F p) (Set.Icc (1 / 2) 1) := by
-    refine monoOn_of_hasDerivAt_nonneg hcont
-      (fun y hy => hasDerivAt_F p hy.1)
-      (fun y hy => ?_)
-    have hy0 : 0 < y := by linarith [hy.1]
+private lemma rc (p a x : ℝ) (hp : 2 < p) :
+    ContinuousAt (fun y : ℝ => (y - a) ^ p) x :=
+  (continuousAt_id.sub continuousAt_const).rpow_const (Or.inr (by linarith))
+
+private lemma fn {p x : ℝ} (hp : 2 < p) (hq : p < 23 / 10) (h : x ∈ J) :
+    F p x ≤ 0 := by
+  have C : ContinuousOn (F p) J := by
+    intro y _
+    have A := continuousAt_id.mul (rc p (1 / 2) y hp)
+    have B : ContinuousAt (fun z : ℝ => (1 - z) * z ^ p) y :=
+      ((continuousAt_const : ContinuousAt (fun _ : ℝ => (1 : ℝ)) y).sub continuousAt_id).mul
+        (Real.continuousAt_rpow_const y p (Or.inr (by linarith : 0 ≤ p)))
+    exact ((A.add B).sub continuousAt_const).continuousWithinAt
+  have M : MonotoneOn (F p) J := by
+    refine mo C (fun y hy => df p hy.1) (fun y hy => ?_)
+    have y0 : 0 < y := by linarith [hy.1]
     set u : ℝ := 1 - 1 / (2 * y)
-    have hu_oo : u ∈ Set.Ioo (0 : ℝ) (1 / 2) := by
+    have hu : u ∈ Set.Ioo (0 : ℝ) (1 / 2) := by
       constructor
-      · have : 1 < 2 * y := by linarith [hy.1]
-        have : 1 / (2 * y) < 1 := (div_lt_one (by linarith)).mpr this
+      · have A : 1 / (2 * y) < 1 := (div_lt_one (by linarith)).mpr (by linarith [hy.1])
         linarith
-      · have : 2 * y < 2 := by linarith [hy.2]
-        have : 1 / 2 < 1 / (2 * y) := by
+      · have A : 1 / 2 < 1 / (2 * y) := by
           rw [one_div_lt_one_div (by norm_num) (by linarith)]
-          linarith
+          linarith [hy.2]
         linarith
-    have hux : y - 1 / 2 = u * y := by
-      dsimp [u]; field_simp [hy0.ne']
-    have h1y : 1 - y = (1 - 2 * u) * y := by
-      dsimp [u]; field_simp [hy0.ne']; ring
-    have hmul_y : y * y ^ (p - 1) = y ^ p := rpow_mul_self_sub_one hy0
-    have hfac : F1 p y = y ^ p * G p u := by
-      unfold F1 G
-      rw [hux, h1y, Real.mul_rpow hu_oo.1.le hy0.le, Real.mul_rpow hu_oo.1.le hy0.le]
-      calc u ^ p * y ^ p + p * y * (u ^ (p - 1) * y ^ (p - 1)) - y ^ p +
-              p * ((1 - 2 * u) * y) * y ^ (p - 1)
-          = u ^ p * y ^ p + p * u ^ (p - 1) * (y * y ^ (p - 1)) - y ^ p +
+    have A : y - 1 / 2 = u * y := by dsimp [u]; field_simp [y0.ne']
+    have B : 1 - y = (1 - 2 * u) * y := by dsimp [u]; field_simp [y0.ne'] <;> ring
+    have E : F' p y = y ^ p * G p u := by
+      unfold F' G
+      rw [A, B, Real.mul_rpow hu.1.le y0.le, Real.mul_rpow hu.1.le y0.le]
+      calc
+        _ = u ^ p * y ^ p + p * u ^ (p - 1) * (y * y ^ (p - 1)) - y ^ p +
               p * (1 - 2 * u) * (y * y ^ (p - 1)) := by ring
-        _ = y ^ p * (p * u ^ (p - 1) + u ^ p + (p - 1) - 2 * p * u) := by
-              rw [hmul_y]; ring
-    rw [hfac]
-    have hG := G_pos hp2 hp_lt hu_oo
-    have hyp : 0 < y ^ p := Real.rpow_pos_of_pos hy0 p
+        _ = _ := by rw [r1 y0]; ring
+    rw [E]
+    have := gp hp hq hu
+    have := Real.rpow_pos_of_pos y0 p
     positivity
-  have hle := hmono hx ⟨by norm_num, le_rfl⟩ hx.2
-  have hF1 : F p 1 = 0 := by unfold F; ring
+  have A := M h ⟨by norm_num, le_rfl⟩ h.2
+  have B : F p 1 = 0 := by unfold F; rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num]; ring
   linarith
 
-private lemma F_equiv_U_half {p x : ℝ} (hx : 0 < x) :
-    (x - 1 / 2) ^ p - (1 / 2 : ℝ) ^ p / 2 - U p x = F p x / x := by
-  have hmul : x * x ^ (p - 1) = x ^ p := rpow_mul_self_sub_one hx
-  have hne : x ≠ 0 := hx.ne'
-  rw [eq_div_iff hne]
-  unfold U F
-  calc ((x - 1 / 2) ^ p - (1 / 2 : ℝ) ^ p / 2 -
-          ((1 / 2 : ℝ) ^ p / x - (1 / 2 : ℝ) ^ p / 2 - x ^ (p - 1) + x ^ p)) * x
-      = x * (x - 1 / 2) ^ p - (1 / 2 : ℝ) ^ p + x * x ^ (p - 1) - x * x ^ p := by
-          field_simp [hne]; ring
-    _ = x * (x - 1 / 2) ^ p + (1 - x) * x ^ p - (1 / 2 : ℝ) ^ p := by rw [hmul]; ring
+private lemma edge {p x : ℝ} (hp : 2 < p) (hq : p < 23 / 10) (h : x ∈ J) :
+    (x - 1 / 2) ^ p - c p / 2 - U p x ≤ 0 := by
+  have E : (x - 1 / 2) ^ p - c p / 2 - U p x = F p x / x := by
+    rw [eq_div_iff (jp h).ne']
+    calc
+      _ = x * (x - 1 / 2) ^ p - x * (c p / 2) - x * U p x := by ring
+      _ = _ := by rw [xu (jp h)]; unfold F; ring
+  rw [E]
+  exact div_nonpos_of_nonpos_of_nonneg (fn hp hq h) (jp h).le
 
-/-! ### 7. All four cases of `|s - t|^p ≤ phi p s + phi p t` on `[0, 1]^2` -/
-
-private lemma major_RL {p s v : ℝ} (hp2 : 2 < p) (hp_lt : p < 23 / 10)
-    (hs : s ∈ Set.Icc (1 / 2 : ℝ) 1) (hv0 : 0 ≤ v) (hv : v < 1 / 2) :
-    |s - v| ^ p ≤ phi p s + phi p v := by
+private lemma rl {p s v : ℝ} (hp : 2 < p) (hq : p < 23 / 10)
+    (hs : s ∈ J) (v0 : 0 ≤ v) (hv : v < 1 / 2) : |s - v| ^ p ≤ phi p s + phi p v := by
   set t : ℝ := 1 - v
-  have ht : t ∈ Set.Icc (1 / 2 : ℝ) 1 := ⟨by linarith, by linarith⟩
-  have hsv_nn : 0 ≤ s - v := by linarith [hs.1]
-  have habs : |s - v| = t - (1 - s) := by
-    rw [abs_of_nonneg hsv_nn]; dsimp [t]; ring
-  have hnotv : ¬ (1 / 2 ≤ v) := by linarith
+  have ht : t ∈ J := ⟨by linarith, by linarith⟩
+  let f : ℝ → ℝ := fun r => r ^ p - (r - (1 - s)) ^ p
+  have C : ContinuousOn f J := fun r _ =>
+    ((Real.continuousAt_rpow_const r p (Or.inr (by linarith))).sub
+      (rc p (1 - s) r hp)).continuousWithinAt
+  have M : MonotoneOn f J := by
+    refine mo C (fun r hr => (rp p (by linarith [hr.1] : 0 < r)).sub
+      (rd p (1 - s) (by linarith [hr.1, hs.1]))) (fun r hr => ?_)
+    have A := Real.rpow_le_rpow (by linarith [hr.1, hs.1] : 0 ≤ r - (1 - s))
+      (by linarith [hs.2] : r - (1 - s) ≤ r) (by linarith : 0 ≤ p - 1)
+    nlinarith
+  have A := M ⟨le_rfl, by norm_num⟩ ht ht.1
+  dsimp [f] at A
+  rw [show (1 / 2 : ℝ) - (1 - s) = s - 1 / 2 by ring,
+    show t - (1 - s) = s - v by dsimp [t]; ring] at A
   unfold phi
-  rw [if_pos hs.1, if_neg hnotv, habs]
-  have h1v : 1 - v = t := rfl
-  rw [h1v]
-  -- r ↦ r^p - (r - (1 - s))^p is monotone on [1/2, 1]
-  let h : ℝ → ℝ := fun r => r ^ p - (r - (1 - s)) ^ p
-  let h' : ℝ → ℝ := fun r => p * (r ^ (p - 1) - (r - (1 - s)) ^ (p - 1))
-  have hcont : ContinuousOn h (Set.Icc (1 / 2) 1) := by
-    intro r _
-    have hc1 : ContinuousAt (fun y : ℝ => y ^ p) r :=
-      Real.continuousAt_rpow_const r p (Or.inr (by linarith))
-    have hc2 : ContinuousAt (fun y : ℝ => (y - (1 - s)) ^ p) r :=
-      (continuousAt_id.sub continuousAt_const).rpow_const (Or.inr (by linarith))
-    exact (hc1.sub hc2).continuousWithinAt
-  have hmono : MonotoneOn h (Set.Icc (1 / 2) 1) := by
-    refine monoOn_of_hasDerivAt_nonneg (f' := h') hcont (fun r hr => ?_) (fun r hr => ?_)
-    · have hr0 : 0 < r := by linarith [hr.1]
-      have hrs0 : 0 < r - (1 - s) := by linarith [hr.1, hs.1]
-      have hd1 := Real.hasDerivAt_rpow_const (p := p) (Or.inl hr0.ne')
-      have hd2 := (Real.hasDerivAt_rpow_const (p := p) (Or.inl hrs0.ne')).comp r
-        ((hasDerivAt_id r).sub (hasDerivAt_const r (1 - s)))
-      refine (hd1.sub hd2).congr_deriv ?_
-      dsimp [h']; ring
-    · have hrs0 : 0 ≤ r - (1 - s) := by linarith [hr.1, hs.1]
-      have hle : r - (1 - s) ≤ r := by linarith [hs.2]
-      have hrp := Real.rpow_le_rpow hrs0 hle (by linarith : 0 ≤ p - 1)
-      dsimp [h']; nlinarith
-  have hstep : h (1 / 2) ≤ h t := hmono ⟨le_rfl, by norm_num⟩ ht ht.1
-  have hs0 : 0 < s := by linarith [hs.1]
-  have hF := F_nonpos hp2 hp_lt hs
-  have hFeq := F_equiv_U_half (p := p) hs0
-  have hFdiv : F p s / s ≤ 0 := div_nonpos_of_nonpos_of_nonneg hF hs0.le
-  have h12 : (1 / 2 : ℝ) - (1 - s) = s - 1 / 2 := by ring
-  dsimp [h] at hstep
-  rw [h12] at hstep
-  linarith
+  rw [if_pos hs.1, if_neg (by linarith : ¬ 1 / 2 ≤ v),
+    abs_of_nonneg (by linarith [hs.1] : 0 ≤ s - v)]
+  change (s - v) ^ p ≤ U p s + (t ^ p - c p / 2)
+  linarith [edge hp hq hs]
 
-private lemma major_RR_le {p m : ℝ} (hp2 : 2 < p) (hp_lt : p < 23 / 10)
-    (hm : m ∈ Set.Ioo (1 / 2 : ℝ) (3 / 4)) (hm0 : U1 p m = 0)
-    (hc2 : ∀ x ∈ Set.Icc (1 / 2 : ℝ) 1, 2 * ((1 - x) / (2 - x)) * x ^ p ≤ (1 / 2 : ℝ) ^ p)
-    (hc3 : ∀ x ∈ Set.Icc (1 / 2 : ℝ) 1, (1 - x) * x ^ p + x * (1 - x) ^ p ≤ (1 / 2 : ℝ) ^ p)
-    {s t : ℝ} (hs : s ∈ Set.Icc (1 / 2 : ℝ) 1) (ht : t ∈ Set.Icc (1 / 2 : ℝ) 1) (hst : s ≤ t) :
+private abbrev C₂ (p : ℝ) := ∀ x ∈ J, 2 * ((1 - x) / (2 - x)) * x ^ p ≤ c p
+private abbrev C₃ (p : ℝ) := ∀ x ∈ J, (1 - x) * x ^ p + x * (1 - x) ^ p ≤ c p
+
+private lemma rr {p m s t : ℝ} (hp : 2 < p) (hq : p < 23 / 10)
+    (hm : m ∈ Set.Ioo (1 / 2 : ℝ) (3 / 4)) (hz : V p m = 0)
+    (c2 : C₂ p) (c3 : C₃ p) (hs : s ∈ J) (ht : t ∈ J) (hst : s ≤ t) :
     (t - s) ^ p ≤ U p s + U p t := by
   let T : Set (ℝ × ℝ) := {q | 1 / 2 ≤ q.1 ∧ q.1 ≤ q.2 ∧ q.2 ≤ 1}
   let H : ℝ × ℝ → ℝ := fun q => (q.2 - q.1) ^ p - U p q.1 - U p q.2
-  have hT_sub : T ⊆ Set.Icc (1 / 2 : ℝ) 1 ×ˢ Set.Icc (1 / 2 : ℝ) 1 := by
+  have sub : T ⊆ J ×ˢ J := by
     rintro ⟨a, b⟩ ⟨ha, hab, hb⟩
     exact ⟨⟨ha, hab.trans hb⟩, ⟨ha.trans hab, hb⟩⟩
-  have hT_closed : IsClosed T :=
+  have closed : IsClosed T :=
     (isClosed_le continuous_const continuous_fst).inter
-      ((isClosed_le continuous_fst continuous_snd).inter
-        (isClosed_le continuous_snd continuous_const))
-  have hT_compact : IsCompact T :=
-    (isCompact_Icc.prod isCompact_Icc).of_isClosed_subset hT_closed hT_sub
-  have hT_ne : T.Nonempty := ⟨(1 / 2, 1 / 2), le_rfl, le_rfl, by norm_num⟩
-  have hU_cont : ContinuousOn (U p) (Set.Icc (1 / 2) 1) := fun x hx =>
-    (hasDerivAt_U p (by linarith [hx.1])).continuousAt.continuousWithinAt
-  have hH_cont : ContinuousOn H T := by
-    intro q hq
-    have hq1 : q.1 ∈ Set.Icc (1 / 2 : ℝ) 1 := (hT_sub hq).1
-    have hq2 : q.2 ∈ Set.Icc (1 / 2 : ℝ) 1 := (hT_sub hq).2
-    have h1 : ContinuousAt (fun r : ℝ × ℝ => (r.2 - r.1) ^ p) q :=
+      ((isClosed_le continuous_fst continuous_snd).inter (isClosed_le continuous_snd continuous_const))
+  have K := (isCompact_Icc.prod isCompact_Icc).of_isClosed_subset closed sub
+  have C : ContinuousOn H T := by
+    intro q h
+    have A : ContinuousAt (fun r : ℝ × ℝ => (r.2 - r.1) ^ p) q :=
       (continuousAt_snd.sub continuousAt_fst).rpow_const (Or.inr (by linarith))
-    have h2 : ContinuousAt (fun r : ℝ × ℝ => U p r.1) q :=
-      ((hasDerivAt_U p (by linarith [hq1.1])).continuousAt).comp continuousAt_fst
-    have h3 : ContinuousAt (fun r : ℝ × ℝ => U p r.2) q :=
-      ((hasDerivAt_U p (by linarith [hq2.1])).continuousAt).comp continuousAt_snd
-    exact ((h1.sub h2).sub h3).continuousWithinAt
-  obtain ⟨⟨s₀, t₀⟩, hq₀_mem, hq₀_max⟩ := hT_compact.exists_isMaxOn hT_ne hH_cont
-  have hs₀_Icc : s₀ ∈ Set.Icc (1 / 2 : ℝ) 1 := (hT_sub hq₀_mem).1
-  have ht₀_Icc : t₀ ∈ Set.Icc (1 / 2 : ℝ) 1 := (hT_sub hq₀_mem).2
-  have hH_le_zero : H (s₀, t₀) ≤ 0 := by
-    by_cases heq : s₀ = t₀
+    have B := (dU p (jp (sub h).1)).continuousAt.comp continuousAt_fst
+    have D := (dU p (jp (sub h).2)).continuousAt.comp continuousAt_snd
+    exact ((A.sub B).sub D).continuousWithinAt
+  obtain ⟨⟨a, b⟩, hab, top⟩ := K.exists_isMaxOn ⟨(s, t), hs.1, hst, ht.2⟩ C
+  have ha : a ∈ J := (sub hab).1
+  have hb : b ∈ J := (sub hab).2
+  have A : H (a, b) ≤ 0 := by
+    by_cases E : a = b
     · dsimp [H]
-      rw [heq, sub_self, Real.zero_rpow (by linarith)]
-      have hU := U_nonneg ht₀_Icc (hc2 t₀ ht₀_Icc)
+      rw [E, sub_self, Real.zero_rpow (by linarith)]
+      linarith [up hb (c2 b hb)]
+    by_cases L : a = 1 / 2
+    · dsimp [H]
+      rw [L, uh]
+      exact edge hp hq hb
+    by_cases R : b = 1
+    · dsimp [H]
+      rw [R, uo]
+      have D : a * ((1 - a) ^ p - U p a - c p / 2) =
+          (1 - a) * a ^ p + a * (1 - a) ^ p - c p := by
+        calc
+          _ = a * (1 - a) ^ p - a * U p a - a * (c p / 2) := by ring
+          _ = _ := by rw [xu (jp ha)]; ring
+      nlinarith [jp ha, c3 a ha]
+    have al := lt_of_le_of_ne ha.1 (Ne.symm L)
+    have ab := lt_of_le_of_ne hab.2.1 E
+    have br := lt_of_le_of_ne hb.2 R
+    have d : 0 < b - a := by linarith
+    have La : IsLocalMax (fun r => H (r, b)) a := by
+      refine Filter.eventually_of_mem (Ioo_mem_nhds al ab) (fun r hr => ?_)
+      exact top ⟨hr.1.le, hr.2.le, hb.2⟩
+    have Lb : IsLocalMax (fun r => H (a, r)) b := by
+      refine Filter.eventually_of_mem (Ioo_mem_nhds ab br) (fun r hr => ?_)
+      exact top ⟨ha.1, hr.1.le, hr.2.le⟩
+    have Va : V p a = -p * (b - a) ^ (p - 1) := by
+      have D := ((dr p b d).sub (dU p (jp ha))).sub (hasDerivAt_const a (U p b))
+      have Z := La.hasDerivAt_eq_zero D
       linarith
-    · by_cases hs_half : s₀ = 1 / 2
-      · dsimp [H]
-        rw [hs_half, U_half]
-        have ht0 : 0 < t₀ := by linarith [ht₀_Icc.1]
-        have hF := F_nonpos hp2 hp_lt ht₀_Icc
-        have hFeq := F_equiv_U_half (p := p) ht0
-        have hFdiv : F p t₀ / t₀ ≤ 0 := div_nonpos_of_nonpos_of_nonneg hF ht0.le
-        linarith
-      · by_cases ht_one : t₀ = 1
-        · dsimp [H]
-          rw [ht_one, U_one]
-          have hs0 : 0 < s₀ := by linarith [hs₀_Icc.1]
-          have hmul : s₀ * s₀ ^ (p - 1) = s₀ ^ p := rpow_mul_self_sub_one hs0
-          have hc3_s := hc3 s₀ hs₀_Icc
-          have hid : s₀ * ((1 - s₀) ^ p - U p s₀ - (1 / 2 : ℝ) ^ p / 2) =
-              (1 - s₀) * s₀ ^ p + s₀ * (1 - s₀) ^ p - (1 / 2 : ℝ) ^ p := by
-            unfold U
-            have hne : s₀ ≠ 0 := hs0.ne'
-            calc s₀ * ((1 - s₀) ^ p - ((1 / 2 : ℝ) ^ p / s₀ - (1 / 2 : ℝ) ^ p / 2 -
-                    s₀ ^ (p - 1) + s₀ ^ p) - (1 / 2 : ℝ) ^ p / 2)
-                = s₀ * (1 - s₀) ^ p - (1 / 2 : ℝ) ^ p + s₀ * s₀ ^ (p - 1) - s₀ * s₀ ^ p := by
-                    field_simp [hne]; ring
-              _ = (1 - s₀) * s₀ ^ p + s₀ * (1 - s₀) ^ p - (1 / 2 : ℝ) ^ p := by
-                    rw [hmul]; ring
-          nlinarith
-        · -- Interior maximum: 1/2 < s₀ < t₀ < 1
-          have hs_gt : 1 / 2 < s₀ := lt_of_le_of_ne hq₀_mem.1 (Ne.symm hs_half)
-          have hst_lt : s₀ < t₀ := lt_of_le_of_ne hq₀_mem.2.1 heq
-          have ht_lt : t₀ < 1 := lt_of_le_of_ne hq₀_mem.2.2 ht_one
-          have hdiff_pos : 0 < t₀ - s₀ := by linarith
-          -- Partial derivative w.r.t. s vanishes at s₀
-          let gs : ℝ → ℝ := fun r => H (r, t₀)
-          have hgs_loc : IsLocalMax gs s₀ := by
-            refine Filter.eventually_of_mem (Ioo_mem_nhds hs_gt hst_lt) ?_
-            intro r hr
-            exact hq₀_max ⟨hr.1.le, hr.2.le, ht₀_Icc.2⟩
-          have hgs_deriv : HasDerivAt gs (-p * (t₀ - s₀) ^ (p - 1) - U1 p s₀) s₀ := by
-            have h1 := (Real.hasDerivAt_rpow_const (p := p) (Or.inl hdiff_pos.ne')).comp s₀
-              ((hasDerivAt_const s₀ t₀).sub (hasDerivAt_id s₀))
-            have h2 := hasDerivAt_U p (x := s₀) (by linarith)
-            have h3 := hasDerivAt_const s₀ (U p t₀)
-            refine ((h1.sub h2).sub h3).congr_deriv ?_
-            ring
-          have hU1_s₀ : U1 p s₀ = -p * (t₀ - s₀) ^ (p - 1) := by
-            have := hgs_loc.hasDerivAt_eq_zero hgs_deriv
-            linarith
-          -- Partial derivative w.r.t. t vanishes at t₀
-          let gt : ℝ → ℝ := fun r => H (s₀, r)
-          have hgt_loc : IsLocalMax gt t₀ := by
-            refine Filter.eventually_of_mem (Ioo_mem_nhds hst_lt ht_lt) ?_
-            intro r hr
-            exact hq₀_max ⟨hs₀_Icc.1, hr.1.le, hr.2.le⟩
-          have hgt_deriv : HasDerivAt gt (p * (t₀ - s₀) ^ (p - 1) - U1 p t₀) t₀ := by
-            have h1 := (Real.hasDerivAt_rpow_const (p := p) (Or.inl hdiff_pos.ne')).comp t₀
-              ((hasDerivAt_id t₀).sub (hasDerivAt_const t₀ s₀))
-            have h2 := hasDerivAt_const t₀ (U p s₀)
-            have h3 := hasDerivAt_U p (x := t₀) (by linarith)
-            refine ((h1.sub h2).sub h3).congr_deriv ?_
-            ring
-          have hU1_t₀ : U1 p t₀ = p * (t₀ - s₀) ^ (p - 1) := by
-            have := hgt_loc.hasDerivAt_eq_zero hgt_deriv
-            linarith
-          -- Combine Q s₀ ≥ 0 and Q t₀ ≥ 0: m cancels identically!
-          have hUm : 0 ≤ U p m := U_nonneg ⟨hm.1.le, by linarith [hm.2]⟩
-            (hc2 m ⟨hm.1.le, by linarith [hm.2]⟩)
-          have hQs : 0 ≤ Q p m s₀ := Q_nonneg hp2 hp_lt hm hm0 hUm hs₀_Icc
-          have hQt : 0 ≤ Q p m t₀ := Q_nonneg hp2 hp_lt hm hm0 hUm ht₀_Icc
-          have hpow : (t₀ - s₀) * (t₀ - s₀) ^ (p - 1) = (t₀ - s₀) ^ p :=
-            rpow_mul_self_sub_one hdiff_pos
-          have hcomb : Q p m s₀ + Q p m t₀ = p * (-H (s₀, t₀)) := by
-            unfold Q
-            dsimp [H]
-            rw [hU1_s₀, hU1_t₀]
-            calc p * U p s₀ - (s₀ - m) * (-p * (t₀ - s₀) ^ (p - 1)) +
-                    (p * U p t₀ - (t₀ - m) * (p * (t₀ - s₀) ^ (p - 1)))
-                = p * (U p s₀ + U p t₀) - p * ((t₀ - s₀) * (t₀ - s₀) ^ (p - 1)) := by ring
-              _ = p * (-((t₀ - s₀) ^ p - U p s₀ - U p t₀)) := by rw [hpow]; ring
-          nlinarith
-  have hle : H (s, t) ≤ H (s₀, t₀) := hq₀_max ⟨hs.1, hst, ht.2⟩
-  dsimp [H] at hle
+    have Vb : V p b = p * (b - a) ^ (p - 1) := by
+      have D := ((rd p a d).sub (hasDerivAt_const b (U p a))).sub (dU p (jp hb))
+      have Z := Lb.hasDerivAt_eq_zero D
+      linarith
+    have jm : m ∈ J := ⟨hm.1.le, by linarith [hm.2]⟩
+    have P := qp hp hq hm hz (up jm (c2 m jm)) ha
+    have B := qp hp hq hm hz (up jm (c2 m jm)) hb
+    have D : Q p m a + Q p m b = p * (-H (a, b)) := by
+      unfold Q
+      dsimp [H]
+      rw [Va, Vb]
+      calc
+        _ = p * (U p a + U p b) - p * ((b - a) * (b - a) ^ (p - 1)) := by ring
+        _ = _ := by rw [r1 d]; ring
+    nlinarith
+  have B : H (s, t) ≤ H (a, b) := top ⟨hs.1, hst, ht.2⟩
+  dsimp [H] at B
   linarith
 
-private lemma solve_H1 : OMA.R_mo_385193_R1.H1 := by
-  intro p hp0 hcurve
-  have hp2 : 2 < p := by linarith
-  have hc2 : ∀ x ∈ Set.Icc (1 / 2 : ℝ) 1, 2 * ((1 - x) / (2 - x)) * x ^ p ≤ (1 / 2 : ℝ) ^ p :=
-    fun x hx => (le_max_right _ _).trans ((le_max_left _ _).trans (hcurve x hx))
-  have hc3 : ∀ x ∈ Set.Icc (1 / 2 : ℝ) 1, (1 - x) * x ^ p + x * (1 - x) ^ p ≤ (1 / 2 : ℝ) ^ p :=
-    fun x hx => (le_max_right _ _).trans (hcurve x hx)
-  have hp_lt : p < 23 / 10 := p_lt_23_10 (hc2 (3 / 4) (by norm_num))
-  obtain ⟨m, hm, hm0⟩ := exists_crit_pt hp2 hp_lt
-  refine ⟨phi p, ?_, fun t ht => (budget_eq p ht).le⟩
+private lemma solve : OMA.R_mo_385193_R1.H1 := by
+  intro p hp0 h
+  have hp : 2 < p := by linarith
+  have c2 : C₂ p := fun x hx => (le_max_right _ _).trans ((le_max_left _ _).trans (h x hx))
+  have c3 : C₃ p := fun x hx => (le_max_right _ _).trans (h x hx)
+  have hq := ep (c2 (3 / 4) (by norm_num [J]))
+  obtain ⟨m, hm, hz⟩ := crit hp hq
+  refine ⟨phi p, ?_, fun t _ => (budget p t).le⟩
   intro s hs t ht
-  by_cases hs' : 1 / 2 ≤ s <;> by_cases ht' : 1 / 2 ≤ t
-  · -- RR
+  by_cases a : 1 / 2 ≤ s <;> by_cases b : 1 / 2 ≤ t
+  · unfold phi
+    rw [if_pos a, if_pos b]
+    rcases le_total s t with l | l
+    · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr l)]
+      exact rr hp hq hm hz c2 c3 ⟨a, hs.2⟩ ⟨b, ht.2⟩ l
+    · rw [abs_of_nonneg (sub_nonneg.mpr l), add_comm]
+      exact rr hp hq hm hz c2 c3 ⟨b, ht.2⟩ ⟨a, hs.2⟩ l
+  · exact rl hp hq ⟨a, hs.2⟩ ht.1 (lt_of_not_ge b)
+  · rw [abs_sub_comm, add_comm]
+    exact rl hp hq ⟨b, ht.2⟩ hs.1 (lt_of_not_ge a)
+  · have al := lt_of_not_ge a
+    have bl := lt_of_not_ge b
+    have d : |s - t| ≤ 1 / 2 := abs_le.mpr ⟨by linarith [hs.1], by linarith [ht.1]⟩
+    have p0 : 0 ≤ p := by linarith
+    have A := Real.rpow_le_rpow (abs_nonneg _) d p0
+    have B := Real.rpow_le_rpow (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (show 1 / 2 ≤ 1 - s by linarith) p0
+    have D := Real.rpow_le_rpow (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (show 1 / 2 ≤ 1 - t by linarith) p0
     unfold phi
-    rw [if_pos hs', if_pos ht']
-    rcases le_total s t with hst | hts
-    · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hst)]
-      exact major_RR_le hp2 hp_lt hm hm0 hc2 hc3 ⟨hs', hs.2⟩ ⟨ht', ht.2⟩ hst
-    · rw [abs_of_nonneg (sub_nonneg.mpr hts), add_comm]
-      exact major_RR_le hp2 hp_lt hm hm0 hc2 hc3 ⟨ht', ht.2⟩ ⟨hs', hs.2⟩ hts
-  · -- RL
-    exact major_RL hp2 hp_lt ⟨hs', hs.2⟩ ht.1 (lt_of_not_ge ht')
-  · -- LR
-    rw [abs_sub_comm, add_comm]
-    exact major_RL hp2 hp_lt ⟨ht', ht.2⟩ hs.1 (lt_of_not_ge hs')
-  · -- LL
-    have hs_lt : s < 1 / 2 := lt_of_not_ge hs'
-    have ht_lt : t < 1 / 2 := lt_of_not_ge ht'
-    have hdist : |s - t| ≤ 1 / 2 := abs_le.mpr ⟨by linarith [hs.1], by linarith [ht.1]⟩
-    have h1 := Real.rpow_le_rpow (abs_nonneg _) hdist (by linarith : 0 ≤ p)
-    have h2 := Real.rpow_le_rpow (by norm_num : (0 : ℝ) ≤ 1 / 2) (show 1 / 2 ≤ 1 - s by linarith) (by linarith : 0 ≤ p)
-    have h3 := Real.rpow_le_rpow (by norm_num : (0 : ℝ) ≤ 1 / 2) (show 1 / 2 ≤ 1 - t by linarith) (by linarith : 0 ≤ p)
-    unfold phi
-    rw [if_neg hs', if_neg ht']
+    rw [if_neg a, if_neg b]
     linarith
 
 end
-
 end MO385193H1
 
-theorem OMA.solution : OMA.R_mo_385193_R1.H1 := MO385193H1.solve_H1
+theorem OMA.solution : OMA.R_mo_385193_R1.H1 := MO385193H1.solve

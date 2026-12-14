@@ -1,174 +1,140 @@
 import OMAStatements.S_arxiv_1806_00457
 import Mathlib
 
+-- Credit: @Oceanswave
+
+namespace OMA.Sub6B56_Arxiv180600457
+
 open OMA.S_arxiv_1806_00457
 
-private lemma orderEmb_val_ge {n : ℕ} (f : Fin n ↪o Fin (n + 1)) (j : Fin n) :
-    j.val ≤ (f j).val := by
-  cases n with
-  | zero => exact Fin.elim0 j
-  | succ m =>
-    induction j using Fin.induction with
-    | zero => exact Nat.zero_le _
-    | succ j ih =>
-      have hlt : f j.castSucc < f j.succ := f.strictMono Fin.castSucc_lt_succ
-      have hval : (f j.castSucc).val < (f j.succ).val := hlt
-      simp only [Fin.val_castSucc, Fin.val_succ] at ih ⊢
-      omega
+private lemma val_le_orderEmb {n : ℕ} (f : Fin n ↪o Fin (n + 1)) :
+    ∀ (k : ℕ) (hk : k < n), k ≤ (f ⟨k, hk⟩).val
+  | 0, _ => Nat.zero_le _
+  | k + 1, hk => by
+    have ih := val_le_orderEmb f k (Nat.lt_of_succ_lt hk)
+    have hlt : (f ⟨k, Nat.lt_of_succ_lt hk⟩).val < (f ⟨k + 1, hk⟩).val :=
+      f.strictMono (show (⟨k, Nat.lt_of_succ_lt hk⟩ : Fin n) < ⟨k + 1, hk⟩ from by
+        change k < k + 1; omega)
+    omega
 
-private lemma prodMap_eval {c n : ℕ} (f : Fin n ↪o Fin (n + 1)) (e : Fin c × Fin n) :
-    ((Function.Embedding.refl (Fin c)).prodMap f.toEmbedding) e = (e.1, f e.2) := rfl
+private lemma le_iff_le_orderEmb {n i : ℕ} (f : Fin n ↪o Fin (n + 1))
+    (hf : ∀ j : Fin n, j.val < i → (f j).val = j.val) (j : Fin n) :
+    i ≤ (f j).val ↔ i ≤ j.val := by
+  by_cases hj : j.val < i
+  · rw [hf j hj]
+  · have hle : j.val ≤ (f j).val := val_le_orderEmb f j.val j.isLt
+    omega
 
-private lemma rowWeight_rename {c n i : ℕ} (f : Fin n ↪o Fin (n + 1))
-    (hf : ∀ j : Fin n, j.val < i → (f j).val = j.val) (k : Fin c) (u : Exponents c n) :
+private lemma rowWeight_rename {c n i : ℕ} (k : Fin c) (f : Fin n ↪o Fin (n + 1))
+    (hf : ∀ j : Fin n, j.val < i → (f j).val = j.val) (u : Exponents c n) :
     rowWeight i k (rename f u) = rowWeight i k u := by
   unfold rowWeight rename
   rw [Finsupp.support_embDomain, Finset.sup_map]
-  apply Finset.sup_congr rfl
-  intro e _
-  simp only [Function.comp_apply, Finsupp.embDomain_apply_self]
+  refine Finset.sup_congr rfl fun e _ => ?_
+  dsimp only [Function.comp_apply]
+  rw [Finsupp.embDomain_apply_self]
   change (if e.1 = k ∧ i ≤ (f e.2).val then u e else 0) =
-    if e.1 = k ∧ i ≤ e.2.val then u e else 0
-  have hiff : i ≤ (f e.2).val ↔ i ≤ e.2.val := by
-    constructor
-    · intro h
-      by_contra hlt
-      push Not at hlt
-      have := hf e.2 hlt
-      omega
-    · intro h
-      exact le_trans h (orderEmb_val_ge f e.2)
-  simp [hiff]
+    (if e.1 = k ∧ i ≤ e.2.val then u e else 0)
+  by_cases h1 : e.1 = k <;> by_cases h2 : i ≤ e.2.val <;>
+    simp [h1, h2, le_iff_le_orderEmb f hf e.2]
 
 private lemma weight_rename {c n i : ℕ} (f : Fin n ↪o Fin (n + 1))
     (hf : ∀ j : Fin n, j.val < i → (f j).val = j.val) (u : Exponents c n) :
     weight i (rename f u) = weight i u := by
   unfold weight
-  apply Finset.sup_congr rfl
-  intro k _
-  exact rowWeight_rename f hf k u
+  exact Finset.sup_congr rfl fun k _ => rowWeight_rename k f hf u
 
-private lemma rowWeight_mono {c n i : ℕ} {k : Fin c} {u v : Exponents c n} (h : u ≤ v) :
+private lemma rowWeight_mono {c n i : ℕ} (k : Fin c) {u v : Exponents c n} (huv : u ≤ v) :
     rowWeight i k u ≤ rowWeight i k v := by
   unfold rowWeight
   refine Finset.sup_le fun e he => ?_
-  have hev : e ∈ v.support := Finsupp.support_mono h he
-  refine le_trans ?_ (Finset.le_sup (f := fun e => if e.1 = k ∧ i ≤ e.2.val then v e else 0) hev)
-  split_ifs
-  · exact h e
-  · exact le_rfl
-
-private lemma weight_mono {c n i : ℕ} {u v : Exponents c n} (h : u ≤ v) :
-    weight i u ≤ weight i v := by
-  unfold weight
-  refine Finset.sup_le fun k hk => ?_
-  exact le_trans (rowWeight_mono h) (Finset.le_sup (f := fun k => rowWeight i k v) hk)
-
-private lemma rename_eq_zero_iff {c n : ℕ} (f : Fin n ↪o Fin (n + 1)) (u : Exponents c n) :
-    rename f u = 0 ↔ u = 0 := by
-  constructor
-  · intro h
-    ext e
-    have h1 := congrArg (fun g : Exponents c (n + 1) => g (e.1, f e.2)) h
-    dsimp only [rename] at h1
-    rw [← prodMap_eval f e, Finsupp.embDomain_apply_self] at h1
-    exact h1
-  · rintro rfl
-    ext x
-    simp [rename]
-
-private lemma support_rename_ge_iff {c n i : ℕ} (f : Fin n ↪o Fin (n + 1))
-    (hf : ∀ j : Fin n, j.val < i → (f j).val = j.val) (u : Exponents c n) :
-    (∀ e ∈ (rename f u).support, i ≤ e.2.val) ↔ (∀ e ∈ u.support, i ≤ e.2.val) := by
-  unfold rename
-  rw [Finsupp.support_embDomain]
-  simp only [Finset.mem_map, forall_exists_index, and_imp, forall_apply_eq_imp_iff₂]
-  constructor
-  · intro h e he
-    have h1 : i ≤ (f e.2).val := h e he
-    by_contra hlt
-    push Not at hlt
-    have := hf e.2 hlt
+  have hev : e ∈ v.support := by
+    rw [Finsupp.mem_support_iff] at he ⊢
+    have hle : u e ≤ v e := huv e
     omega
-  · intro h e he
-    change i ≤ (f e.2).val
-    exact le_trans (h e he) (orderEmb_val_ge f e.2)
+  calc (if e.1 = k ∧ i ≤ e.2.val then u e else 0)
+      ≤ (if e.1 = k ∧ i ≤ e.2.val then v e else 0) := by
+        split_ifs
+        · exact huv e
+        · exact le_rfl
+    _ ≤ v.support.sup fun e => if e.1 = k ∧ i ≤ e.2.val then v e else 0 :=
+        Finset.le_sup (f := fun e => if e.1 = k ∧ i ≤ e.2.val then v e else 0) hev
 
-theorem OMA.solution : type_of% @OMA.S_arxiv_1806_00457.main := by
+private lemma weight_mono {c n i : ℕ} {u v : Exponents c n} (huv : u ≤ v) :
+    weight i u ≤ weight i v :=
+  Finset.sup_le fun k _ =>
+    (rowWeight_mono k huv).trans (Finset.le_sup (f := fun k => rowWeight i k v) (Finset.mem_univ k))
+
+private def castSuccOrderEmb (n : ℕ) : Fin n ↪o Fin (n + 1) :=
+  ⟨⟨Fin.castSucc, Fin.castSucc_injective n⟩, Fin.castSucc_le_castSucc_iff⟩
+
+private theorem main_proof : type_of% @OMA.S_arxiv_1806_00457.main := by
   intro c n i G H _ hGanti hHanti hgen
-  have hH_eq_rename : ∀ w ∈ H, ∃ u ∈ G, ∃ f : Fin n ↪o Fin (n + 1),
+  have hH_eq : ∀ w ∈ H, ∃ u ∈ G, ∃ f : Fin n ↪o Fin (n + 1),
       (∀ j : Fin n, j.val < i → (f j).val = j.val) ∧ w = rename f u := by
     intro w hw
-    obtain ⟨u, huG, f, hf, hle⟩ := (hgen w).mp ⟨w, hw, le_rfl⟩
-    obtain ⟨w', hw'H, hw'le⟩ := (hgen (rename f u)).mpr ⟨u, huG, f, hf, le_rfl⟩
-    have hww' : w' = w := hHanti w' hw'H w hw (le_trans hw'le hle)
-    rw [hww'] at hw'le
-    exact ⟨u, huG, f, hf, le_antisymm hw'le hle⟩
-  have hrow_le : ∀ k, H.sup (rowWeight i k) ≤ G.sup (rowWeight i k) := by
-    intro k
+    rcases (hgen w).mp ⟨w, hw, le_rfl⟩ with ⟨u, hu, f, hf, hle⟩
+    rcases (hgen (rename f u)).mpr ⟨u, hu, f, hf, le_rfl⟩ with ⟨w', hw', hw'_le⟩
+    have hww' : w' = w := hHanti w' hw' w hw (hw'_le.trans hle)
+    exact ⟨u, hu, f, hf, le_antisymm (hww' ▸ hw'_le) hle⟩
+  refine ⟨?_, ?_⟩
+  · intro k
     refine Finset.sup_le fun w hw => ?_
-    obtain ⟨u, huG, f, hf, rfl⟩ := hH_eq_rename w hw
-    rw [rowWeight_rename f hf k u]
-    exact Finset.le_sup huG
-  have hsup_weight_le : H.sup (weight i) ≤ G.sup (weight i) := by
-    refine Finset.sup_le fun w hw => ?_
-    obtain ⟨u, huG, f, hf, rfl⟩ := hH_eq_rename w hw
-    rw [weight_rename f hf u]
-    exact Finset.le_sup huG
-  refine ⟨hrow_le, ?_⟩
-  classical
-  unfold omegaWeight
-  dsimp only
-  set PG := G.filter (fun u => u ≠ 0 ∧ ∀ e ∈ u.support, i ≤ e.2.val)
-  set PH := H.filter (fun u => u ≠ 0 ∧ ∀ e ∈ u.support, i ≤ e.2.val)
-  split_ifs with hPH hPG hPG
-  · refine Finset.le_inf' hPG _ fun u huPG => ?_
-    have huG : u ∈ G := (Finset.mem_filter.mp huPG).1
-    have hu_prop := (Finset.mem_filter.mp huPG).2
-    let f0 : Fin n ↪o Fin (n + 1) := Fin.castSuccOrderEmb
-    have hf0 : ∀ j : Fin n, j.val < i → (f0 j).val = j.val := fun _ _ => rfl
-    obtain ⟨w0, hw0H, hw0le⟩ := (hgen (rename f0 u)).mpr ⟨u, huG, f0, hf0, le_rfl⟩
-    have hw0_ne : w0 ≠ 0 := by
-      intro h0
-      obtain ⟨u', hu'G, f', _, hren⟩ := hH_eq_rename w0 hw0H
-      rw [h0] at hren
-      have hu'0 : u' = 0 := (rename_eq_zero_iff f' u').mp hren.symm
-      have : u' = u := hGanti u' hu'G u huG (by rw [hu'0]; exact bot_le)
-      exact hu_prop.1 (by rw [← this, hu'0])
-    have hw0_supp : ∀ e ∈ w0.support, i ≤ e.2.val := by
+    rcases hH_eq w hw with ⟨u, hu, f, hf, rfl⟩
+    rw [rowWeight_rename k f hf u]
+    exact Finset.le_sup (f := rowWeight i k) hu
+  · have hPG_to_PH : ∀ u ∈ G, (u ≠ 0 ∧ ∀ e ∈ u.support, i ≤ e.2.val) →
+        ∃ w ∈ H, (w ≠ 0 ∧ ∀ e ∈ w.support, i ≤ e.2.val) ∧ weight i w ≤ weight i u := by
+      intro u huG ⟨hu0, husupp⟩
+      let f₀ : Fin n ↪o Fin (n + 1) := castSuccOrderEmb n
+      have hf₀ : ∀ j : Fin n, j.val < i → (f₀ j).val = j.val := fun _ _ => rfl
+      rcases (hgen (rename f₀ u)).mpr ⟨u, huG, f₀, hf₀, le_rfl⟩ with ⟨w, hwH, hwle⟩
+      refine ⟨w, hwH, ⟨?_, ?_⟩, (weight_mono hwle).trans_eq (weight_rename f₀ hf₀ u)⟩
+      · intro hw0
+        rcases hH_eq w hwH with ⟨u₁, hu₁G, _, _, hwu₁⟩
+        have hu₁0 : u₁ = 0 := Finsupp.embDomain_eq_zero.mp (hwu₁.symm.trans hw0)
+        have h0le : u₁ ≤ u := fun e => by rw [hu₁0]; exact Nat.zero_le (u e)
+        exact hu0 ((hGanti u₁ hu₁G u huG h0le).symm.trans hu₁0)
+      · intro e he
+        have her : e ∈ (rename f₀ u).support := by
+          rw [Finsupp.mem_support_iff] at he ⊢
+          have hle : w e ≤ rename f₀ u e := hwle e
+          omega
+        rw [rename, Finsupp.support_embDomain, Finset.mem_map] at her
+        rcases her with ⟨e', he', rfl⟩
+        exact husupp e' he'
+    unfold omegaWeight
+    dsimp only
+    split_ifs with hPH hPG hPG
+    · rcases Finset.exists_mem_eq_inf' hPG (weight i) with ⟨u, huPG, hu_eq⟩
+      rw [hu_eq]
+      rcases Finset.mem_filter.mp huPG with ⟨huG, huprop⟩
+      rcases hPG_to_PH u huG huprop with ⟨w, hwH, hwprop, hwu⟩
+      exact (Finset.inf'_le (weight i) (Finset.mem_filter.mpr ⟨hwH, hwprop⟩)).trans hwu
+    · exfalso
+      apply hPG
+      rcases hPH with ⟨w, hwPH⟩
+      rcases Finset.mem_filter.mp hwPH with ⟨hwH, hw0, hwsupp⟩
+      rcases hH_eq w hwH with ⟨u, huG, f, hf, rfl⟩
+      refine ⟨u, Finset.mem_filter.mpr ⟨huG, fun hu0 => hw0 (Finsupp.embDomain_eq_zero.mpr hu0), ?_⟩⟩
       intro e he
-      have he' : e ∈ (rename f0 u).support := Finsupp.support_mono hw0le he
-      exact (support_rename_ge_iff f0 hf0 u).mpr hu_prop.2 e he'
-    have hw0PH : w0 ∈ PH := Finset.mem_filter.mpr ⟨hw0H, hw0_ne, hw0_supp⟩
-    calc PH.inf' hPH (weight i)
-        ≤ weight i w0 := Finset.inf'_le (weight i) hw0PH
-      _ ≤ weight i (rename f0 u) := weight_mono hw0le
-      _ = weight i u := weight_rename f0 hf0 u
-  · exfalso
-    obtain ⟨w, hwPH⟩ := hPH
-    have hwH := (Finset.mem_filter.mp hwPH).1
-    have hw_prop := (Finset.mem_filter.mp hwPH).2
-    obtain ⟨u, huG, f, hf, rfl⟩ := hH_eq_rename w hwH
-    have hu_ne : u ≠ 0 := fun h0 => hw_prop.1 ((rename_eq_zero_iff f u).mpr h0)
-    have hu_supp := (support_rename_ge_iff f hf u).mp hw_prop.2
-    exact hPG ⟨u, Finset.mem_filter.mpr ⟨huG, hu_ne, hu_supp⟩⟩
-  · exfalso
-    obtain ⟨u, huPG⟩ := hPG
-    have huG := (Finset.mem_filter.mp huPG).1
-    have hu_prop := (Finset.mem_filter.mp huPG).2
-    let f0 : Fin n ↪o Fin (n + 1) := Fin.castSuccOrderEmb
-    have hf0 : ∀ j : Fin n, j.val < i → (f0 j).val = j.val := fun _ _ => rfl
-    obtain ⟨w0, hw0H, hw0le⟩ := (hgen (rename f0 u)).mpr ⟨u, huG, f0, hf0, le_rfl⟩
-    have hw0_ne : w0 ≠ 0 := by
-      intro h0
-      obtain ⟨u', hu'G, f', _, hren⟩ := hH_eq_rename w0 hw0H
-      rw [h0] at hren
-      have hu'0 : u' = 0 := (rename_eq_zero_iff f' u').mp hren.symm
-      have : u' = u := hGanti u' hu'G u huG (by rw [hu'0]; exact bot_le)
-      exact hu_prop.1 (by rw [← this, hu'0])
-    have hw0_supp : ∀ e ∈ w0.support, i ≤ e.2.val := by
-      intro e he
-      have he' : e ∈ (rename f0 u).support := Finsupp.support_mono hw0le he
-      exact (support_rename_ge_iff f0 hf0 u).mpr hu_prop.2 e he'
-    exact hPH ⟨w0, Finset.mem_filter.mpr ⟨hw0H, hw0_ne, hw0_supp⟩⟩
-  · exact hsup_weight_le
+      have he' : ((Function.Embedding.refl (Fin c)).prodMap f.toEmbedding) e ∈
+          (rename f u).support := by
+        rw [rename, Finsupp.support_embDomain]
+        exact (Finset.mem_map' _).mpr he
+      exact (le_iff_le_orderEmb f hf e.2).mp (hwsupp _ he')
+    · exfalso
+      apply hPH
+      rcases hPG with ⟨u, huPG⟩
+      rcases Finset.mem_filter.mp huPG with ⟨huG, huprop⟩
+      rcases hPG_to_PH u huG huprop with ⟨w, hwH, hwprop, _⟩
+      exact ⟨w, Finset.mem_filter.mpr ⟨hwH, hwprop⟩⟩
+    · refine Finset.sup_le fun w hw => ?_
+      rcases hH_eq w hw with ⟨u, hu, f, hf, rfl⟩
+      rw [weight_rename f hf u]
+      exact Finset.le_sup (f := weight i) hu
+
+end OMA.Sub6B56_Arxiv180600457
+
+theorem OMA.solution : type_of% @OMA.S_arxiv_1806_00457.main :=
+  OMA.Sub6B56_Arxiv180600457.main_proof

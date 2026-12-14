@@ -2,7 +2,6 @@ import OMAReductions.R_arxiv_2011_07386_R1
 
 open OMA.S_arxiv_2011_07386
 
-namespace QuadraticMoat
 
 private theorem finite_norm_fiber (u : ℤ√2) (a b : ℤ) :
     {z : ℤ√2 | u ≠ 0 ∧ z.norm = a ∧ (z + u).norm = b}.Finite := by
@@ -34,9 +33,9 @@ private theorem finite_norm_fiber (u : ℤ√2) (a b : ℤ) :
     Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, Zsqrtd.norm_eq_mul_conj, star_add]
   ring
 
-theorem finite_bounded_norm_neighbors (H M : ℕ) :
-    {z : ℤ√2 | z.norm.natAbs ≤ H ∧ ∃ w : ℤ√2,
-      w ≠ z ∧ w.norm.natAbs ≤ H ∧ dist2 w z ≤ (M : ℤ)^2}.Finite := by
+theorem OMA.solution : OMA.R_arxiv_2011_07386_R1.H3 := by
+  intro H M
+
   classical
   let box (T : ℕ) := Set.Icc (-(T:ℤ)) (T:ℤ)
   let fiber (i j a b : ℤ) := {z : ℤ√2 | (⟨i,j⟩ : ℤ√2) ≠ 0 ∧ z.norm = a ∧
@@ -65,8 +64,3 @@ theorem finite_bounded_norm_neighbors (H M : ℕ) :
   exact ⟨_, coord _ (by linarith [sq_nonneg (w.im-z.im)]),
     _, coord _ (by linarith [sq_nonneg (w.re-z.re)]), _, normBox _ hz, _, normBox _ hn,
     ne, rfl, congrArg Zsqrtd.norm eqw⟩
-
-end QuadraticMoat
-
-theorem OMA.solution : OMA.R_arxiv_2011_07386_R1.H3 := by
-  exact QuadraticMoat.finite_bounded_norm_neighbors

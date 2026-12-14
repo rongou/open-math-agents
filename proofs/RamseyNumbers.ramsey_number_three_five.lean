@@ -1,6 +1,7 @@
 import FormalConjectures.Wikipedia.RamseyNumbers
 
-/-! Shorter proof of R(3,5) = 14 via the circulant C(13; 1, 5) and degree bounds. -/
+/-! The circulant C(13; 1, 5) gives the lower bound. The upper bound uses
+the degree bounds and transports complement cliques out of the set of non-neighbors. -/
 
 open SimpleGraph Finset RamseyNumbers
 namespace OMA.Ramsey35
@@ -19,10 +20,8 @@ private lemma lower : ¬ IsGraphRamsey 13 3 5 := fun h => h P
 
 private lemma dlt {n k : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
     (hG : G.CliqueFree 3) (hc : Gᶜ.CliqueFree k) (v : Fin n) : G.degree v < k := by
-  by_contra! h
-  exact hc.mono h (G.neighborFinset v) ⟨by
-    rw [G.coe_neighborFinset, G.isClique_compl]; exact G.isIndepSet_neighborSet_of_triangleFree hG v,
-    rfl⟩
+  exact lt_of_not_ge fun h => hc.mono h _
+    ⟨by simpa using G.isIndepSet_neighborSet_of_triangleFree hG v, rfl⟩
 
 private lemma nlt {n k m : ℕ} (hr : IsGraphRamsey m 3 k) (G : SimpleGraph (Fin n))
     [DecidableRel G.Adj] (hG : G.CliqueFree 3) (hc : Gᶜ.CliqueFree (k + 1)) (v : Fin n) :
@@ -32,15 +31,15 @@ private lemma nlt {n k m : ℕ} (hr : IsGraphRamsey m 3 k) (G : SimpleGraph (Fin
   have h' : m ≤ Gᶜ.degree v := by simpa [G.degree_compl] using h
   obtain ⟨f, hf⟩ := Function.Embedding.exists_of_card_le_finset (α := Fin m)
     (s := Gᶜ.neighborFinset v) (by simpa using h')
-  exact hr (G.comap f) ⟨CliqueFree.comap (Embedding.comap f G).isContained hG, fun t ht =>
-    hc (insert v (t.map f)) <| IsNClique.insert (a := v)
-      ⟨fun x hx y hy hxy => by
-        obtain ⟨i, hi, rfl⟩ := mem_map.mp hx; obtain ⟨j, hj, rfl⟩ := mem_map.mp hy
-        exact (Embedding.complEquiv (Embedding.comap f G)).map_adj_iff.mpr
-          (ht.isClique hi hj fun e => hxy (congrArg f e)),
-       (card_map _).trans ht.card_eq⟩
-      fun w hw => by
-        obtain ⟨i, _, rfl⟩ := mem_map.mp hw; exact (Gᶜ.mem_neighborFinset v _).mp (hf ⟨i, rfl⟩)⟩
+  refine hr (G.comap f) ⟨CliqueFree.comap (Embedding.comap f G).isContained hG, ?_⟩
+  intro t ht
+  refine hc _ (((ht.map (f := f)).mono ?_).insert (a := v) ?_)
+  · rw [map_le_iff_le_comap]
+    intro i j
+    simp [compl_adj, f.injective.ne_iff]
+  · intro w hw
+    rcases mem_map.mp hw with ⟨i, _, rfl⟩
+    simpa using hf ⟨i, rfl⟩
 
 private lemma r33 : IsGraphRamsey 6 3 3 := fun G ⟨hG, hc⟩ => by
   classical

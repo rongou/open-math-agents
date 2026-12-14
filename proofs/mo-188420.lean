@@ -1,2371 +1,2118 @@
 import OMAStatements.S_mo_188420
 
-open OMA.S_mo_188420
+open Set Filter Topology
+open scoped BigOperators Classical
 
-namespace OMA.P_mo_188420
+namespace MO188420
 
-open Set Topology Filter Complex
 
-/-! ### Section 1: The topological invariant G(K) -/
+/-! ## Module 1: Intrinsic `HasContLog`/`RankOne`, Half-Plane `Complex.log`, Winding & Core Lemmas 1–2 -/
 
-def NZ (K : Set ℂ) : Type := { f : C(K, ℂ) // ∀ z, f z ≠ 0 }
+def HasContLog {X : Type*} [TopologicalSpace X] (f : X → ℂ) : Prop :=
+  ∃ g : X → ℂ, Continuous g ∧ ∀ x : X, Complex.exp (g x) = f x
 
-lemma NZ.ext {K : Set ℂ} {f g : NZ K} (h : ∀ z, f.1 z = g.1 z) : f = g :=
-  Subtype.ext (ContinuousMap.ext h)
+def RankOne (X : Type*) [TopologicalSpace X] : Prop :=
+  ∃ f₀ : X → ℂ, Continuous f₀ ∧ (∀ x, f₀ x ≠ 0) ∧ ¬ HasContLog f₀ ∧
+    ∀ f : X → ℂ, Continuous f → (∀ x, f x ≠ 0) →
+      ∃ k : ℤ, HasContLog (fun x => f x * (f₀ x) ^ (-k))
 
-noncomputable instance instCommGroupNZ (K : Set ℂ) : CommGroup (NZ K) where
-  mul f g := ⟨f.1 * g.1, fun z => mul_ne_zero (f.2 z) (g.2 z)⟩
-  one := ⟨ContinuousMap.const _ 1, fun _ => one_ne_zero⟩
-  inv f := ⟨⟨fun z => (f.1 z)⁻¹, f.1.continuous.inv₀ f.2⟩, fun z => inv_ne_zero (f.2 z)⟩
-  mul_assoc f g h := NZ.ext fun z => mul_assoc (f.1 z) (g.1 z) (h.1 z)
-  one_mul f := NZ.ext fun z => one_mul (f.1 z)
-  mul_one f := NZ.ext fun z => mul_one (f.1 z)
-  inv_mul_cancel f := NZ.ext fun z => inv_mul_cancel₀ (f.2 z)
-  mul_comm f g := NZ.ext fun z => mul_comm (f.1 z) (g.1 z)
+lemma hasContLog_one {X : Type*} [TopologicalSpace X] :
+    HasContLog (fun _ : X => (1 : ℂ)) :=
+  ⟨fun _ => 0, continuous_const, fun _ => Complex.exp_zero⟩
 
-@[simp] lemma NZ.coe_one {K : Set ℂ} (z : K) : ((1 : NZ K).1 z) = 1 := rfl
-@[simp] lemma NZ.coe_mul {K : Set ℂ} (f g : NZ K) (z : K) : ((f * g).1 z) = f.1 z * g.1 z := rfl
-@[simp] lemma NZ.coe_inv {K : Set ℂ} (f : NZ K) (z : K) : ((f⁻¹).1 z) = (f.1 z)⁻¹ := rfl
+lemma hasContLog_mul {X : Type*} [TopologicalSpace X] {f₁ f₂ : X → ℂ}
+    (h₁ : HasContLog f₁) (h₂ : HasContLog f₂) :
+    HasContLog (fun x => f₁ x * f₂ x) := by
+  obtain ⟨g₁, hc₁, he₁⟩ := h₁
+  obtain ⟨g₂, hc₂, he₂⟩ := h₂
+  exact ⟨fun x => g₁ x + g₂ x, hc₁.add hc₂, fun x => by rw [Complex.exp_add, he₁, he₂]⟩
 
-lemma NZ.coe_pow {K : Set ℂ} (f : NZ K) (k : ℕ) (z : K) : ((f ^ k).1 z) = (f.1 z) ^ k := by
-  induction k with
-  | zero => simp
-  | succ k ih => simp [pow_succ, ih]
+lemma hasContLog_inv {X : Type*} [TopologicalSpace X] {f : X → ℂ} (h : HasContLog f) :
+    HasContLog (fun x => (f x)⁻¹) := by
+  obtain ⟨g, hc, he⟩ := h
+  exact ⟨fun x => -g x, hc.neg, fun x => by rw [Complex.exp_neg, he]⟩
 
-lemma NZ.coe_zpow {K : Set ℂ} (f : NZ K) (n : ℤ) (z : K) : ((f ^ n).1 z) = (f.1 z) ^ n := by
-  cases n with
-  | ofNat k => simp [NZ.coe_pow]
-  | negSucc k => simp [zpow_negSucc, NZ.coe_pow]
+lemma hasContLog_zpow {X : Type*} [TopologicalSpace X] {f : X → ℂ}
+    (h : HasContLog f) (k : ℤ) :
+    HasContLog (fun x => (f x) ^ k) := by
+  obtain ⟨g, hc, he⟩ := h
+  exact ⟨fun x => (k : ℂ) * g x, continuous_const.mul hc, fun x => by
+    dsimp only
+    rw [Complex.exp_int_mul, he]⟩
 
-lemma NZ.coe_prod {ι : Type*} {K : Set ℂ} (s : Finset ι) (f : ι → NZ K) (z : K) :
-    ((∏ i ∈ s, f i).1 z) = ∏ i ∈ s, (f i).1 z := by
-  classical
+lemma hasContLog_prod {X ι : Type*} [TopologicalSpace X] (s : Finset ι) (f : ι → X → ℂ)
+    (h : ∀ i ∈ s, HasContLog (f i)) :
+    HasContLog (fun x => ∏ i ∈ s, f i x) := by
   induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => simp [Finset.prod_insert ha, ih]
-
-def ExpSubgroup (K : Set ℂ) : Subgroup (NZ K) where
-  carrier := { f | ∃ u : C(K, ℂ), ∀ z, f.1 z = Complex.exp (u z) }
-  mul_mem' := by
-    rintro f g ⟨u, hu⟩ ⟨v, hv⟩
-    refine ⟨u + v, fun z => ?_⟩
-    simp [hu z, hv z, Complex.exp_add]
-  one_mem' := ⟨0, fun _ => by simp⟩
-  inv_mem' := by
-    rintro f ⟨u, hu⟩
-    refine ⟨-u, fun z => ?_⟩
-    simp [hu z, Complex.exp_neg]
-
-abbrev CohomG (K : Set ℂ) : Type := NZ K ⧸ ExpSubgroup K
-
-def IsInfCyclic (A : Type*) [Group A] : Prop :=
-  ∃ g : A, (∀ n : ℤ, g ^ n = 1 → n = 0) ∧ (∀ x : A, ∃ n : ℤ, x = g ^ n)
-
-noncomputable def pullbackNZ {K₁ K₂ : Set ℂ} (e : K₁ ≃ₜ K₂) : NZ K₂ →* NZ K₁ where
-  toFun f := ⟨f.1.comp ⟨e, e.continuous⟩, fun z => f.2 (e z)⟩
-  map_one' := NZ.ext fun _ => rfl
-  map_mul' _ _ := NZ.ext fun _ => rfl
-
-noncomputable def pullbackG {K₁ K₂ : Set ℂ} (e : K₁ ≃ₜ K₂) : CohomG K₂ ≃* CohomG K₁ :=
-  let φ : CohomG K₂ →* CohomG K₁ :=
-    QuotientGroup.lift (ExpSubgroup K₂)
-      ((QuotientGroup.mk' (ExpSubgroup K₁)).comp (pullbackNZ e))
-      (by
-        rintro f ⟨u, hu⟩
-        rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-          QuotientGroup.eq_one_iff]
-        exact ⟨u.comp ⟨e, e.continuous⟩, fun z => hu (e z)⟩)
-  let ψ : CohomG K₁ →* CohomG K₂ :=
-    QuotientGroup.lift (ExpSubgroup K₁)
-      ((QuotientGroup.mk' (ExpSubgroup K₂)).comp (pullbackNZ e.symm))
-      (by
-        rintro f ⟨u, hu⟩
-        rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
-          QuotientGroup.eq_one_iff]
-        exact ⟨u.comp ⟨e.symm, e.symm.continuous⟩, fun z => hu (e.symm z)⟩)
-  { toFun := φ
-    invFun := ψ
-    left_inv := fun x => by
-      induction x using QuotientGroup.induction_on with
-      | H f =>
-        change QuotientGroup.mk (pullbackNZ e.symm (pullbackNZ e f)) = QuotientGroup.mk f
-        congr 1
-        exact NZ.ext fun z => by change f.1 (e (e.symm z)) = f.1 z; simp
-    right_inv := fun x => by
-      induction x using QuotientGroup.induction_on with
-      | H f =>
-        change QuotientGroup.mk (pullbackNZ e (pullbackNZ e.symm f)) = QuotientGroup.mk f
-        congr 1
-        exact NZ.ext fun z => by change f.1 (e.symm (e z)) = f.1 z; simp
-    map_mul' := φ.map_mul }
-
-lemma isInfCyclic_of_mulEquiv {A B : Type*} [Group A] [Group B] (e : A ≃* B) :
-    IsInfCyclic A ↔ IsInfCyclic B := by
-  constructor
-  · rintro ⟨g, hord, hgen⟩
-    refine ⟨e g, fun n hn => hord n ?_, fun y => ?_⟩
-    · apply e.injective
-      simpa [map_zpow] using hn
-    · rcases hgen (e.symm y) with ⟨n, hn⟩
-      refine ⟨n, ?_⟩
-      calc y = e (e.symm y) := (e.apply_symm_apply y).symm
-        _ = e (g ^ n) := by rw [hn]
-        _ = (e g) ^ n := map_zpow e g n
-  · rintro ⟨g, hord, hgen⟩
-    refine ⟨e.symm g, fun n hn => hord n ?_, fun x => ?_⟩
-    · apply e.symm.injective
-      simpa [map_zpow] using hn
-    · rcases hgen (e x) with ⟨n, hn⟩
-      refine ⟨n, ?_⟩
-      calc x = e.symm (e x) := (e.symm_apply_apply x).symm
-        _ = e.symm (g ^ n) := by rw [hn]
-        _ = (e.symm g) ^ n := map_zpow e.symm g n
-
-lemma isInfCyclic_of_homeomorph {K₁ K₂ : Set ℂ} (e : K₁ ≃ₜ K₂) :
-    IsInfCyclic (CohomG K₁) ↔ IsInfCyclic (CohomG K₂) :=
-  (isInfCyclic_of_mulEquiv (pullbackG e)).symm
-
-/-! ### Section 2: Complex logarithms, lifting, and path increments -/
-
-lemma mem_slitPlane_of_norm_sub_one_lt_one {z : ℂ} (h : ‖z - 1‖ < 1) : z ∈ Complex.slitPlane := by
-  rw [Complex.mem_slitPlane_iff]
-  left
-  have hre : (1 - z).re ≤ ‖1 - z‖ := Complex.re_le_norm (1 - z)
-  rw [norm_sub_rev] at hre
-  have h1 : 1 - z.re ≤ ‖z - 1‖ := by simpa using hre
-  linarith
-
-lemma continuousOn_complex_ext {X : Type*} [TopologicalSpace X] {s t : Set X}
-    (hs : IsClosed s) (ht : IsClosed t) {f : X → ℂ}
-    (hfs : ContinuousOn f s) (hft : ContinuousOn f t) : ContinuousOn f (s ∪ t) :=
-  hfs.union_of_isClosed hft hs ht
-
-lemma exists_lift_Icc {f : ℝ → ℂ} (hf : ContinuousOn f (Icc 0 1))
-    (hne : ∀ t ∈ Icc (0 : ℝ) 1, f t ≠ 0) :
-    ∃ u : ℝ → ℂ, ContinuousOn u (Icc 0 1) ∧ ∀ t ∈ Icc (0 : ℝ) 1, Complex.exp (u t) = f t := by
-  have hcomp : IsCompact (Icc (0 : ℝ) 1) := isCompact_Icc
-  have hne_set : (Icc (0 : ℝ) 1).Nonempty := ⟨0, by norm_num⟩
-  have hnorm_cont : ContinuousOn (fun t => ‖f t‖) (Icc 0 1) := continuous_norm.comp_continuousOn hf
-  obtain ⟨t₀, ht₀, hmin⟩ := hcomp.exists_isMinOn hne_set hnorm_cont
-  have hc : 0 < ‖f t₀‖ := norm_pos_iff.mpr (hne t₀ ht₀)
-  have huc : UniformContinuousOn f (Icc 0 1) := hcomp.uniformContinuousOn_of_continuous hf
-  rw [Metric.uniformContinuousOn_iff] at huc
-  obtain ⟨δ, hδ, hδ_prop⟩ := huc (‖f t₀‖) hc
-  obtain ⟨N, hN⟩ := exists_nat_gt (1 / δ)
-  have hNpos : 0 < N := by
-    by_contra h0
-    have : N = 0 := Nat.eq_zero_of_not_pos h0
-    subst this
-    have : (0 : ℝ) < 1 / δ := one_div_pos.mpr hδ
-    linarith
-  have hNreal : (0 : ℝ) < N := Nat.cast_pos.mpr hNpos
-  have hinv_lt : (1 : ℝ) / N < δ := (div_lt_iff₀ hNreal).mpr ((div_lt_iff₀ hδ).mp hN |>.trans_eq (mul_comm _ _))
-  have hstep : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, |t - s| ≤ 1 / (N : ℝ) →
-      f t / f s ∈ Complex.slitPlane := by
-    intro s hs t ht hst
-    apply mem_slitPlane_of_norm_sub_one_lt_one
-    have hfs : f s ≠ 0 := hne s hs
-    have hdist : dist (f t) (f s) < ‖f t₀‖ := hδ_prop t ht s hs (by
-      rw [Real.dist_eq]
-      exact lt_of_le_of_lt hst hinv_lt)
-    rw [dist_eq_norm] at hdist
-    have hnorm_fs : ‖f t₀‖ ≤ ‖f s‖ := hmin hs
-    have heq : f t / f s - 1 = (f t - f s) / f s := by field_simp [hfs]
-    rw [heq, norm_div]
-    exact (div_lt_one (norm_pos_iff.mpr hfs)).mpr (lt_of_lt_of_le hdist hnorm_fs)
-  suffices ∀ k : ℕ, k ≤ N → ∃ u : ℝ → ℂ, ContinuousOn u (Icc 0 ((k : ℝ) / N)) ∧
-      ∀ t ∈ Icc (0 : ℝ) ((k : ℝ) / N), Complex.exp (u t) = f t by
-    obtain ⟨u, hu, hexp⟩ := this N le_rfl
-    rw [div_self hNreal.ne'] at hu hexp
-    exact ⟨u, hu, hexp⟩
-  intro k hk
-  induction k with
-  | zero =>
-    refine ⟨fun _ => Complex.log (f 0), continuousOn_const, fun t ht => ?_⟩
-    simp only [Nat.cast_zero, zero_div, Icc_self, mem_singleton_iff] at ht
-    subst ht
-    exact Complex.exp_log (hne 0 (by norm_num))
-  | succ k ih =>
-    obtain ⟨uk, huk, hexpk⟩ := ih (Nat.le_of_succ_le hk)
-    set a : ℝ := (k : ℝ) / N
-    set b : ℝ := ((k + 1 : ℕ) : ℝ) / N
-    have ha0 : 0 ≤ a := div_nonneg (Nat.cast_nonneg k) hNreal.le
-    have hab : a ≤ b := div_le_div_of_nonneg_right (by norm_cast; omega) hNreal.le
-    have hb1 : b ≤ 1 := (div_le_one hNreal).mpr (by exact_mod_cast hk)
-    have ha1 : a ≤ 1 := le_trans hab hb1
-    have hba : b - a = 1 / (N : ℝ) := by
-      simp only [a, b, Nat.cast_add, Nat.cast_one]
-      ring
-    let u : ℝ → ℂ := fun t => if t ≤ a then uk t else uk a + Complex.log (f t / f a)
-    have hu_left : ContinuousOn u (Icc 0 a) := huk.congr (fun t ht => by simp [u, ht.2])
-    have hu_right : ContinuousOn u (Icc a b) := by
-      have hagree : EqOn u (fun t => uk a + Complex.log (f t / f a)) (Icc a b) := by
-        intro t ht
-        by_cases hta : t ≤ a
-        · have heq : t = a := le_antisymm hta ht.1
-          subst heq
-          simp [u, div_self (hne a ⟨ha0, ha1⟩)]
-        · simp [u, hta]
-      refine ContinuousOn.congr ?_ hagree
-      refine continuousOn_const.add (ContinuousOn.clog ?_ ?_)
-      · exact (hf.mono (Icc_subset_Icc ha0 hb1)).div continuousOn_const (fun _ _ => hne a ⟨ha0, ha1⟩)
-      · intro t ht
-        apply hstep a ⟨ha0, ha1⟩ t ⟨le_trans ha0 ht.1, le_trans ht.2 hb1⟩
-        rw [abs_of_nonneg (sub_nonneg.mpr ht.1), ← hba]
-        linarith [ht.2]
-    have hunion : Icc (0 : ℝ) a ∪ Icc a b = Icc 0 b := Icc_union_Icc_eq_Icc ha0 hab
-    refine ⟨u, ?_, ?_⟩
-    · rw [← hunion]
-      exact continuousOn_complex_ext isClosed_Icc isClosed_Icc hu_left hu_right
-    · intro t ht
-      by_cases hta : t ≤ a
-      · simp only [u, if_pos hta]
-        exact hexpk t ⟨ht.1, hta⟩
-      · simp only [u, if_neg hta]
-        rw [Complex.exp_add, hexpk a ⟨ha0, le_rfl⟩, Complex.exp_log]
-        · exact mul_div_cancel₀ (f t) (hne a ⟨ha0, ha1⟩)
-        · exact div_ne_zero (hne t ⟨ht.1, le_trans ht.2 hb1⟩) (hne a ⟨ha0, ha1⟩)
-
-lemma exists_lift_rect {F : ℝ × ℝ → ℂ}
-    (hF : ContinuousOn F (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1))
-    (hne : ∀ p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, F p ≠ 0) :
-    ∃ u : ℝ × ℝ → ℂ, ContinuousOn u (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) ∧
-      ∀ p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, Complex.exp (u p) = F p := by
-  have hcomp : IsCompact (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
-  have hne_set : (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).Nonempty := ⟨(0, 0), by norm_num⟩
-  have hnorm_cont : ContinuousOn (fun p => ‖F p‖) (Icc 0 1 ×ˢ Icc 0 1) :=
-    continuous_norm.comp_continuousOn hF
-  obtain ⟨p₀, hp₀, hmin⟩ := hcomp.exists_isMinOn hne_set hnorm_cont
-  have hc : 0 < ‖F p₀‖ := norm_pos_iff.mpr (hne p₀ hp₀)
-  have huc : UniformContinuousOn F (Icc 0 1 ×ˢ Icc 0 1) :=
-    hcomp.uniformContinuousOn_of_continuous hF
-  rw [Metric.uniformContinuousOn_iff] at huc
-  obtain ⟨δ, hδ, hδ_prop⟩ := huc (‖F p₀‖) hc
-  obtain ⟨N, hN⟩ := exists_nat_gt (1 / δ)
-  have hNpos : 0 < N := by
-    by_contra h0
-    have : N = 0 := Nat.eq_zero_of_not_pos h0
-    subst this
-    have : (0 : ℝ) < 1 / δ := one_div_pos.mpr hδ
-    linarith
-  have hNreal : (0 : ℝ) < N := Nat.cast_pos.mpr hNpos
-  have hinv_lt : (1 : ℝ) / N < δ := (div_lt_iff₀ hNreal).mpr ((div_lt_iff₀ hδ).mp hN |>.trans_eq (mul_comm _ _))
-  have hstep : ∀ s₁ ∈ Icc (0 : ℝ) 1, ∀ s₂ ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1,
-      |s₂ - s₁| ≤ 1 / (N : ℝ) → F (s₂, t) / F (s₁, t) ∈ Complex.slitPlane := by
-    intro s₁ hs₁ s₂ hs₂ t ht hss
-    apply mem_slitPlane_of_norm_sub_one_lt_one
-    have hFs : F (s₁, t) ≠ 0 := hne (s₁, t) ⟨hs₁, ht⟩
-    have hdist : dist (F (s₂, t)) (F (s₁, t)) < ‖F p₀‖ := by
-      apply hδ_prop (s₂, t) ⟨hs₂, ht⟩ (s₁, t) ⟨hs₁, ht⟩
-      rw [Prod.dist_eq, Real.dist_eq, Real.dist_eq, sub_self, abs_zero, max_eq_left (abs_nonneg _)]
-      exact lt_of_le_of_lt hss hinv_lt
-    rw [dist_eq_norm] at hdist
-    have hnorm_Fs : ‖F p₀‖ ≤ ‖F (s₁, t)‖ := hmin ⟨hs₁, ht⟩
-    have heq : F (s₂, t) / F (s₁, t) - 1 = (F (s₂, t) - F (s₁, t)) / F (s₁, t) := by field_simp [hFs]
-    rw [heq, norm_div]
-    exact (div_lt_one (norm_pos_iff.mpr hFs)).mpr (lt_of_lt_of_le hdist hnorm_Fs)
-  suffices ∀ k : ℕ, k ≤ N → ∃ u : ℝ × ℝ → ℂ,
-      ContinuousOn u (Icc 0 ((k : ℝ) / N) ×ˢ Icc 0 1) ∧
-      ∀ p ∈ Icc (0 : ℝ) ((k : ℝ) / N) ×ˢ Icc (0 : ℝ) 1, Complex.exp (u p) = F p by
-    obtain ⟨u, hu, hexp⟩ := this N le_rfl
-    rw [div_self hNreal.ne'] at hu hexp
-    exact ⟨u, hu, hexp⟩
-  intro k hk
-  induction k with
-  | zero =>
-    have hf0 : ContinuousOn (fun t => F (0, t)) (Icc 0 1) :=
-      hF.comp (continuousOn_const.prodMk continuousOn_id) (fun t ht => ⟨by norm_num, ht⟩)
-    obtain ⟨ℓ, hℓ, hexpℓ⟩ := exists_lift_Icc hf0 (fun t ht => hne (0, t) ⟨by norm_num, ht⟩)
-    refine ⟨fun p => ℓ p.2, hℓ.comp continuousOn_snd (fun p hp => hp.2), fun p hp => ?_⟩
-    simp only [Nat.cast_zero, zero_div, Icc_self, mem_prod, mem_singleton_iff] at hp
-    have : p = (0, p.2) := Prod.ext hp.1 rfl
-    rw [this]
-    exact hexpℓ p.2 hp.2
-  | succ k ih =>
-    obtain ⟨uk, huk, hexpk⟩ := ih (Nat.le_of_succ_le hk)
-    set a : ℝ := (k : ℝ) / N
-    set b : ℝ := ((k + 1 : ℕ) : ℝ) / N
-    have ha0 : 0 ≤ a := div_nonneg (Nat.cast_nonneg k) hNreal.le
-    have hab : a ≤ b := div_le_div_of_nonneg_right (by norm_cast; omega) hNreal.le
-    have hb1 : b ≤ 1 := (div_le_one hNreal).mpr (by exact_mod_cast hk)
-    have ha1 : a ≤ 1 := le_trans hab hb1
-    have hba : b - a = 1 / (N : ℝ) := by
-      simp only [a, b, Nat.cast_add, Nat.cast_one]
-      ring
-    let u : ℝ × ℝ → ℂ := fun p =>
-      if p.1 ≤ a then uk p else uk (a, p.2) + Complex.log (F p / F (a, p.2))
-    have hu_left : ContinuousOn u (Icc 0 a ×ˢ Icc 0 1) :=
-      huk.congr (fun p hp => by simp [u, hp.1.2])
-    have hu_right : ContinuousOn u (Icc a b ×ˢ Icc 0 1) := by
-      have hagree : EqOn u (fun p => uk (a, p.2) + Complex.log (F p / F (a, p.2)))
-          (Icc a b ×ˢ Icc 0 1) := by
-        intro p hp
-        by_cases hpa : p.1 ≤ a
-        · have heq : p.1 = a := le_antisymm hpa hp.1.1
-          have hp_eq : p = (a, p.2) := Prod.ext heq rfl
-          rw [hp_eq]
-          simp only [u, le_rfl, if_true, div_self (hne (a, p.2) ⟨⟨ha0, ha1⟩, hp.2⟩),
-            Complex.log_one, add_zero]
-        · simp [u, hpa]
-      refine ContinuousOn.congr ?_ hagree
-      have huk_a : ContinuousOn (fun p : ℝ × ℝ => uk (a, p.2)) (Icc a b ×ˢ Icc 0 1) :=
-        huk.comp (continuousOn_const.prodMk continuousOn_snd) (fun p hp => ⟨⟨ha0, le_rfl⟩, hp.2⟩)
-      have hF_ab : ContinuousOn F (Icc a b ×ˢ Icc 0 1) :=
-        hF.mono (prod_mono (Icc_subset_Icc ha0 hb1) Subset.rfl)
-      have hF_a : ContinuousOn (fun p : ℝ × ℝ => F (a, p.2)) (Icc a b ×ˢ Icc 0 1) :=
-        hF.comp (continuousOn_const.prodMk continuousOn_snd) (fun p hp => ⟨⟨ha0, ha1⟩, hp.2⟩)
-      refine huk_a.add (ContinuousOn.clog (hF_ab.div hF_a ?_) ?_)
-      · intro p hp
-        exact hne (a, p.2) ⟨⟨ha0, ha1⟩, hp.2⟩
-      · intro p hp
-        apply hstep a ⟨ha0, ha1⟩ p.1 ⟨le_trans ha0 hp.1.1, le_trans hp.1.2 hb1⟩ p.2 hp.2
-        rw [abs_of_nonneg (sub_nonneg.mpr hp.1.1), ← hba]
-        linarith [hp.1.2]
-    have hunion : (Icc (0 : ℝ) a ×ˢ Icc (0 : ℝ) 1) ∪ (Icc a b ×ˢ Icc 0 1) =
-        Icc 0 b ×ˢ Icc 0 1 := by
-      rw [← union_prod, Icc_union_Icc_eq_Icc ha0 hab]
-    refine ⟨u, ?_, ?_⟩
-    · rw [← hunion]
-      exact continuousOn_complex_ext (isClosed_Icc.prod isClosed_Icc) (isClosed_Icc.prod isClosed_Icc)
-        hu_left hu_right
-    · intro p hp
-      by_cases hpa : p.1 ≤ a
-      · simp only [u, if_pos hpa]
-        exact hexpk p ⟨⟨hp.1.1, hpa⟩, hp.2⟩
-      · simp only [u, if_neg hpa]
-        rw [Complex.exp_add, hexpk (a, p.2) ⟨⟨ha0, le_rfl⟩, hp.2⟩, Complex.exp_log]
-        · exact mul_div_cancel₀ (F p) (hne (a, p.2) ⟨⟨ha0, ha1⟩, hp.2⟩)
-        · exact div_ne_zero (hne p ⟨⟨hp.1.1, le_trans hp.1.2 hb1⟩, hp.2⟩)
-            (hne (a, p.2) ⟨⟨ha0, ha1⟩, hp.2⟩)
-
-lemma lift_sub_eq_const_of_isPreconnected {X : Type*} [TopologicalSpace X] {s : Set X}
-    (hs : IsPreconnected s) {u v : X → ℂ} (hu : ContinuousOn u s) (hv : ContinuousOn v s)
-    (heq : ∀ x ∈ s, Complex.exp (u x) = Complex.exp (v x)) :
-    ∀ x ∈ s, ∀ y ∈ s, u x - v x = u y - v y := by
-  intro x hx y hy
-  have h2pi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
-    simp [Real.pi_ne_zero, Complex.I_ne_zero]
-  let d : X → ℂ := fun z => (u z - v z) / (2 * Real.pi * Complex.I)
-  have hd_cont : ContinuousOn d s := (hu.sub hv).div_const _
-  have hd_int : ∀ z ∈ s, ∃ n : ℤ, d z = (n : ℂ) := by
-    intro z hz
-    obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp (heq z hz)
-    refine ⟨n, ?_⟩
-    simp only [d, hn, add_sub_cancel_left]
-    field_simp [h2pi]
-  let U : Set X := { z | ‖d z - d x‖ < 1 / 2 }
-  let V : Set X := { z | 1 / 2 < ‖d z - d x‖ }
-  have hU : IsOpen (Subtype.val ⁻¹' U : Set s) := by
-    have h1 : Continuous (fun z : s => ‖d z - d x‖) :=
-      continuous_norm.comp ((continuousOn_iff_continuous_restrict.mp hd_cont).sub continuous_const)
-    exact isOpen_lt h1 continuous_const
-  have hV : IsOpen (Subtype.val ⁻¹' V : Set s) := by
-    have h1 : Continuous (fun z : s => ‖d z - d x‖) :=
-      continuous_norm.comp ((continuousOn_iff_continuous_restrict.mp hd_cont).sub continuous_const)
-    exact isOpen_lt continuous_const h1
-  have hcover : ∀ z : s, z ∈ (Subtype.val ⁻¹' U : Set s) ∨ z ∈ (Subtype.val ⁻¹' V : Set s) := by
-    intro z
-    obtain ⟨n, hn⟩ := hd_int z z.2
-    obtain ⟨m, hm⟩ := hd_int x hx
-    by_cases hnm : n = m
-    · left
-      simp only [mem_preimage, U, mem_ofPred_eq, hn, hm, hnm, sub_self, norm_zero]
-      norm_num
-    · right
-      simp only [mem_preimage, V, mem_ofPred_eq, hn, hm]
-      have h1 : (1 : ℝ) ≤ ‖(n : ℂ) - (m : ℂ)‖ := by
-        rw [← Int.cast_sub, Complex.norm_intCast]
-        exact_mod_cast Int.one_le_abs (sub_ne_zero.mpr hnm)
-      linarith
-  have hdisj : Disjoint (Subtype.val ⁻¹' U : Set s) (Subtype.val ⁻¹' V : Set s) := by
-    rw [Set.disjoint_iff]
-    rintro z ⟨hzU, hzV⟩
-    simp only [mem_preimage, U, V, mem_ofPred_eq] at hzU hzV
-    linarith
-  have hs_conn : PreconnectedSpace s := isPreconnected_iff_preconnectedSpace.mp hs
-  have hxU : (⟨x, hx⟩ : s) ∈ (Subtype.val ⁻¹' U : Set s) := by
-    simp [U]
-  have hyU : (⟨y, hy⟩ : s) ∈ (Subtype.val ⁻¹' U : Set s) := by
-    by_contra hy_not
-    have hyV : (⟨y, hy⟩ : s) ∈ (Subtype.val ⁻¹' V : Set s) := (hcover ⟨y, hy⟩).resolve_left hy_not
-    have hclopen : IsClopen (Subtype.val ⁻¹' U : Set s) := by
-      refine ⟨?_, hU⟩
-      rw [← isOpen_compl_iff]
-      have : (Subtype.val ⁻¹' U : Set s)ᶜ = (Subtype.val ⁻¹' V : Set s) := by
-        ext z
-        constructor
-        · intro hz; exact (hcover z).resolve_left hz
-        · intro hz hzU; exact hdisj.le_bot ⟨hzU, hz⟩
-      rw [this]
-      exact hV
-    have hfull : (Subtype.val ⁻¹' U : Set s) = univ :=
-      hclopen.eq_univ ⟨⟨x, hx⟩, hxU⟩
-    rw [hfull] at hy_not
-    exact hy_not (mem_univ _)
-  obtain ⟨n, hn⟩ := hd_int y hy
-  obtain ⟨m, hm⟩ := hd_int x hx
-  have hnm : n = m := by
-    by_contra hne
-    have h1 : (1 : ℝ) ≤ ‖(n : ℂ) - (m : ℂ)‖ := by
-      rw [← Int.cast_sub, Complex.norm_intCast]
-      exact_mod_cast Int.one_le_abs (sub_ne_zero.mpr hne)
-    simp only [mem_preimage, U, mem_ofPred_eq, hn, hm] at hyU
-    linarith
-  have hd_eq : d x = d y := by rw [hm, hn, hnm]
-  simp only [d] at hd_eq
-  exact (div_left_inj' h2pi).mp hd_eq
-
-noncomputable def pathInc (f : ℝ → ℂ) (hf : ContinuousOn f (Icc 0 1))
-    (hne : ∀ t ∈ Icc (0 : ℝ) 1, f t ≠ 0) : ℂ :=
-  let u := (exists_lift_Icc hf hne).choose
-  u 1 - u 0
-
-lemma pathInc_eq_of_lift {f u : ℝ → ℂ} (hf : ContinuousOn f (Icc 0 1))
-    (hne : ∀ t ∈ Icc (0 : ℝ) 1, f t ≠ 0)
-    (hu : ContinuousOn u (Icc 0 1)) (hexp : ∀ t ∈ Icc (0 : ℝ) 1, Complex.exp (u t) = f t) :
-    pathInc f hf hne = u 1 - u 0 := by
-  unfold pathInc
-  set v := (exists_lift_Icc hf hne).choose
-  have hv := (exists_lift_Icc hf hne).choose_spec
-  have hconst := lift_sub_eq_const_of_isPreconnected isPreconnected_Icc hv.1 hu
-    (fun t ht => by rw [hv.2 t ht, hexp t ht]) 1 (by norm_num) 0 (by norm_num)
-  linear_combination hconst
-
-lemma pathInc_congr {f g : ℝ → ℂ} (hf : ContinuousOn f (Icc 0 1)) (hnef : ∀ t ∈ Icc (0 : ℝ) 1, f t ≠ 0)
-    (hg : ContinuousOn g (Icc 0 1)) (hneg : ∀ t ∈ Icc (0 : ℝ) 1, g t ≠ 0)
-    (heq : EqOn f g (Icc 0 1)) :
-    pathInc f hf hnef = pathInc g hg hneg := by
-  obtain ⟨u, hu, hexp⟩ := exists_lift_Icc hg hneg
-  rw [pathInc_eq_of_lift hf hnef hu (fun t ht => by rw [hexp t ht, heq ht]),
-    pathInc_eq_of_lift hg hneg hu hexp]
-
-lemma pathInc_mul {f g : ℝ → ℂ} (hf : ContinuousOn f (Icc 0 1)) (hnef : ∀ t ∈ Icc (0 : ℝ) 1, f t ≠ 0)
-    (hg : ContinuousOn g (Icc 0 1)) (hneg : ∀ t ∈ Icc (0 : ℝ) 1, g t ≠ 0) :
-    pathInc (fun t => f t * g t) (hf.mul hg) (fun t ht => mul_ne_zero (hnef t ht) (hneg t ht)) =
-      pathInc f hf hnef + pathInc g hg hneg := by
-  obtain ⟨u, hu, hexpu⟩ := exists_lift_Icc hf hnef
-  obtain ⟨v, hv, hexpv⟩ := exists_lift_Icc hg hneg
-  rw [pathInc_eq_of_lift hf hnef hu hexpu, pathInc_eq_of_lift hg hneg hv hexpv,
-    pathInc_eq_of_lift _ _ (u := fun t => u t + v t) (hu.add hv)
-      (fun t ht => by simp [Complex.exp_add, hexpu t ht, hexpv t ht])]
-  ring
-
-lemma pathInc_div {f g : ℝ → ℂ} (hf : ContinuousOn f (Icc 0 1)) (hnef : ∀ t ∈ Icc (0 : ℝ) 1, f t ≠ 0)
-    (hg : ContinuousOn g (Icc 0 1)) (hneg : ∀ t ∈ Icc (0 : ℝ) 1, g t ≠ 0) :
-    pathInc (fun t => f t / g t) (hf.div hg hneg) (fun t ht => div_ne_zero (hnef t ht) (hneg t ht)) =
-      pathInc f hf hnef - pathInc g hg hneg := by
-  obtain ⟨u, hu, hexpu⟩ := exists_lift_Icc hf hnef
-  obtain ⟨v, hv, hexpv⟩ := exists_lift_Icc hg hneg
-  rw [pathInc_eq_of_lift hf hnef hu hexpu, pathInc_eq_of_lift hg hneg hv hexpv,
-    pathInc_eq_of_lift _ _ (u := fun t => u t - v t) (hu.sub hv)
-      (fun t ht => by simp [Complex.exp_sub, hexpu t ht, hexpv t ht])]
-  ring
-
-lemma pathInc_zpow {f : ℝ → ℂ} (hf : ContinuousOn f (Icc 0 1)) (hne : ∀ t ∈ Icc (0 : ℝ) 1, f t ≠ 0)
-    (n : ℤ) :
-    pathInc (fun t => f t ^ n) (hf.zpow₀ n (fun t ht => Or.inl (hne t ht)))
-      (fun t ht => zpow_ne_zero n (hne t ht)) = (n : ℂ) * pathInc f hf hne := by
-  obtain ⟨u, hu, hexpu⟩ := exists_lift_Icc hf hne
-  rw [pathInc_eq_of_lift hf hne hu hexpu,
-    pathInc_eq_of_lift _ _ (u := fun t => (n : ℂ) * u t) (continuousOn_const.mul hu)
-      (fun t ht => by rw [Complex.exp_int_mul, hexpu t ht])]
-  ring
-
-lemma pathInc_prod {ι : Type*} (s : Finset ι) (f : ι → ℝ → ℂ)
-    (hf : ∀ i ∈ s, ContinuousOn (f i) (Icc 0 1))
-    (hne : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, f i t ≠ 0) :
-    pathInc (fun t => ∏ i ∈ s, f i t)
-      (continuousOn_finsetProd s hf)
-      (fun t ht => Finset.prod_ne_zero_iff.mpr (fun i hi => hne i hi t ht)) =
-      ∑ i ∈ s.attach, pathInc (f i.1) (hf i.1 i.2) (hne i.1 i.2) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty =>
-    simp only [Finset.prod_empty, Finset.attach_empty, Finset.sum_empty]
-    exact (pathInc_eq_of_lift _ _ (u := fun _ => 0) continuousOn_const
-      (fun _ _ => Complex.exp_zero)).trans (by ring)
+  | empty => simpa using hasContLog_one
   | insert a s ha ih =>
-    simp only [Finset.prod_insert ha]
-    have hfa := hf a (Finset.mem_insert_self a s)
-    have hnea := hne a (Finset.mem_insert_self a s)
-    have hfs : ∀ i ∈ s, ContinuousOn (f i) (Icc 0 1) :=
-      fun i hi => hf i (Finset.mem_insert_of_mem hi)
-    have hnes : ∀ i ∈ s, ∀ t ∈ Icc (0 : ℝ) 1, f i t ≠ 0 :=
-      fun i hi => hne i (Finset.mem_insert_of_mem hi)
-    rw [pathInc_mul hfa hnea (continuousOn_finsetProd s hfs)
-      (fun t ht => Finset.prod_ne_zero_iff.mpr (fun i hi => hnes i hi t ht))]
-    rw [ih hfs hnes]
-    have hsum : ∑ i ∈ (insert a s).attach, pathInc (f i.1) (hf i.1 i.2) (hne i.1 i.2) =
-        pathInc (f a) hfa hnea + ∑ i ∈ s.attach, pathInc (f i.1) (hfs i.1 i.2) (hnes i.1 i.2) := by
-      rw [Finset.attach_insert, Finset.sum_insert (by simp [ha])]
-      congr 1
-      exact (Finset.sum_nbij
-        (fun x : {x // x ∈ s} => (⟨x.1, Finset.mem_insert_of_mem x.2⟩ : {x // x ∈ insert a s}))
-        (fun x hx => Finset.mem_image_of_mem _ hx)
-        (fun x _ y _ h => Subtype.ext (congr_arg (fun t : {x // x ∈ insert a s} => t.1) h))
-        (fun y hy => by
-          rcases Finset.mem_image.mp hy with ⟨x, hx, rfl⟩
-          exact ⟨x, hx, rfl⟩)
-        (fun _ _ => rfl)).symm
-    rw [hsum]
+    have h1 := h a (Finset.mem_insert_self a s)
+    have h2 := ih fun i hi => h i (Finset.mem_insert_of_mem hi)
+    have hm := hasContLog_mul h1 h2
+    simpa [Finset.prod_insert ha] using hm
 
-lemma exp_pathInc {f : ℝ → ℂ} (hf : ContinuousOn f (Icc 0 1)) (hne : ∀ t ∈ Icc (0 : ℝ) 1, f t ≠ 0) :
-    Complex.exp (pathInc f hf hne) = f 1 / f 0 := by
-  obtain ⟨u, hu, hexp⟩ := exists_lift_Icc hf hne
-  rw [pathInc_eq_of_lift hf hne hu hexp, Complex.exp_sub, hexp 1 (by norm_num), hexp 0 (by norm_num)]
+lemma hasContLog_comp_homeomorph {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    (e : X ≃ₜ Y) {f : Y → ℂ} :
+    HasContLog (f ∘ e) ↔ HasContLog f := by
+  constructor
+  · rintro ⟨g, hc, he⟩
+    exact ⟨g ∘ e.symm, hc.comp e.symm.continuous, fun y => by simpa using he (e.symm y)⟩
+  · rintro ⟨g, hc, he⟩
+    exact ⟨g ∘ e, hc.comp e.continuous, fun x => he (e x)⟩
 
-lemma pathInc_homotopy {F : ℝ × ℝ → ℂ}
-    (hF : ContinuousOn F (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1))
-    (hne : ∀ p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, F p ≠ 0)
-    (hloop : ∀ s ∈ Icc (0 : ℝ) 1, F (s, 0) = F (s, 1)) :
-    pathInc (fun t => F (0, t))
-      (hF.comp (continuousOn_const.prodMk continuousOn_id) (fun t ht => ⟨by norm_num, ht⟩))
-      (fun t ht => hne (0, t) ⟨by norm_num, ht⟩) =
-    pathInc (fun t => F (1, t))
-      (hF.comp (continuousOn_const.prodMk continuousOn_id) (fun t ht => ⟨by norm_num, ht⟩))
-      (fun t ht => hne (1, t) ⟨by norm_num, ht⟩) := by
-  obtain ⟨u, hu, hexp⟩ := exists_lift_rect hF hne
-  have hu0 : ContinuousOn (fun t => u (0, t)) (Icc 0 1) :=
-    hu.comp (continuousOn_const.prodMk continuousOn_id) (fun t ht => ⟨by norm_num, ht⟩)
-  have hu1 : ContinuousOn (fun t => u (1, t)) (Icc 0 1) :=
-    hu.comp (continuousOn_const.prodMk continuousOn_id) (fun t ht => ⟨by norm_num, ht⟩)
-  rw [pathInc_eq_of_lift _ _ hu0 (fun t ht => hexp (0, t) ⟨by norm_num, ht⟩),
-    pathInc_eq_of_lift _ _ hu1 (fun t ht => hexp (1, t) ⟨by norm_num, ht⟩)]
-  have h1 : ContinuousOn (fun s => u (s, 1)) (Icc 0 1) :=
-    hu.comp (continuousOn_id.prodMk continuousOn_const) (fun s hs => ⟨hs, by norm_num⟩)
-  have h0 : ContinuousOn (fun s => u (s, 0)) (Icc 0 1) :=
-    hu.comp (continuousOn_id.prodMk continuousOn_const) (fun s hs => ⟨hs, by norm_num⟩)
-  exact lift_sub_eq_const_of_isPreconnected isPreconnected_Icc h1 h0
-    (fun s hs => by
-      rw [hexp (s, 1) ⟨hs, by norm_num⟩, hexp (s, 0) ⟨hs, by norm_num⟩, hloop s hs])
-    0 (by norm_num) 1 (by norm_num)
+lemma rankOne_of_homeomorph {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    (e : X ≃ₜ Y) (hX : RankOne X) : RankOne Y := by
+  obtain ⟨f₀, hf₀_c, hf₀_ne, hf₀_nlog, hgen⟩ := hX
+  refine ⟨f₀ ∘ e.symm, hf₀_c.comp e.symm.continuous, fun y => hf₀_ne (e.symm y), ?_, ?_⟩
+  · intro hlog
+    apply hf₀_nlog
+    obtain ⟨g, hg_c, hg_e⟩ := hlog
+    exact ⟨g ∘ e, hg_c.comp e.continuous, fun x => by simpa using hg_e (e x)⟩
+  · intro f hf_c hf_ne
+    obtain ⟨k, hk⟩ := hgen (f ∘ e) (hf_c.comp e.continuous) (fun x => hf_ne (e x))
+    refine ⟨k, ?_⟩
+    obtain ⟨g, hg_c, hg_e⟩ := hk
+    exact ⟨g ∘ e.symm, hg_c.comp e.symm.continuous, fun y => by simpa using hg_e (e.symm y)⟩
 
-lemma eq_in_CohomG_of_homotopy {K : Set ℂ} (hK : IsCompact K) (H : ℝ × ℂ → ℂ)
-    (hH : ContinuousOn H (Icc (0 : ℝ) 1 ×ˢ K))
-    (hne : ∀ s ∈ Icc (0 : ℝ) 1, ∀ z ∈ K, H (s, z) ≠ 0) :
-    (QuotientGroup.mk
-      ⟨⟨fun z : K => H (0, z.1),
-        (hH.comp (continuousOn_const.prodMk continuousOn_id)
-          (fun z hz => mem_prod.mpr ⟨mem_Icc.mpr ⟨le_rfl, zero_le_one⟩, hz⟩)).domRestrict⟩,
-       fun z => hne 0 (mem_Icc.mpr ⟨le_rfl, zero_le_one⟩) z.1 z.2⟩ : CohomG K) =
-    QuotientGroup.mk
-      ⟨⟨fun z : K => H (1, z.1),
-        (hH.comp (continuousOn_const.prodMk continuousOn_id)
-          (fun z hz => mem_prod.mpr ⟨mem_Icc.mpr ⟨zero_le_one, le_rfl⟩, hz⟩)).domRestrict⟩,
-       fun z => hne 1 (mem_Icc.mpr ⟨zero_le_one, le_rfl⟩) z.1 z.2⟩ := by
-  by_cases hKe : K = ∅
-  · subst hKe
-    congr 1
-    exact NZ.ext fun z => False.elim z.2
-  have hKne : K.Nonempty := nonempty_iff_ne_empty.mpr hKe
-  have hcomp : IsCompact (Icc (0 : ℝ) 1 ×ˢ K) := isCompact_Icc.prod hK
-  have hne_set : (Icc (0 : ℝ) 1 ×ˢ K).Nonempty := ⟨(0, hKne.some), by norm_num, hKne.some_mem⟩
-  obtain ⟨p₀, hp₀, hmin⟩ := hcomp.exists_isMinOn hne_set (continuous_norm.comp_continuousOn hH)
-  have hc : 0 < ‖H p₀‖ := norm_pos_iff.mpr (hne p₀.1 hp₀.1 p₀.2 hp₀.2)
-  have huc : UniformContinuousOn H (Icc 0 1 ×ˢ K) := hcomp.uniformContinuousOn_of_continuous hH
-  rw [Metric.uniformContinuousOn_iff] at huc
-  obtain ⟨δ, hδ, hδ_prop⟩ := huc (‖H p₀‖) hc
-  obtain ⟨N, hN⟩ := exists_nat_gt (1 / δ)
-  have hNpos : 0 < N := by
-    by_contra h0
-    have : N = 0 := Nat.eq_zero_of_not_pos h0
-    subst this
-    have : (0 : ℝ) < 1 / δ := one_div_pos.mpr hδ
+lemma rankOne_iff_of_homeomorph {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    (e : X ≃ₜ Y) : RankOne X ↔ RankOne Y :=
+  ⟨rankOne_of_homeomorph e, rankOne_of_homeomorph e.symm⟩
+
+/-! ### Open-half-plane `Complex.log` helpers -/
+
+lemma im_int_mul_two_pi_I (k : ℤ) :
+    ((k : ℂ) * (2 * Real.pi * Complex.I)).im = (k : ℝ) * (2 * Real.pi) := by
+  have h : (2 * (Real.pi : ℂ)) = ((2 * Real.pi : ℝ) : ℂ) := by push_cast; rfl
+  rw [h]
+  simp only [Complex.mul_im, Complex.mul_re, Complex.intCast_re, Complex.intCast_im,
+    Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
+    mul_zero, mul_one, add_zero, sub_zero]
+
+lemma abs_arg_lt_pi_div_two_of_re_pos {z : ℂ} (hz : 0 < z.re) : |z.arg| < Real.pi / 2 := by
+  have hz0 : z ≠ 0 := fun h => by simp [h] at hz
+  have hcos : 0 < Real.cos z.arg := by
+    rw [Complex.cos_arg hz0]
+    exact div_pos hz (norm_pos_iff.mpr hz0)
+  rw [abs_lt]
+  constructor
+  · by_contra hle
+    push Not at hle
+    have h1 : Real.pi / 2 ≤ -z.arg := by linarith
+    have h2 : -z.arg ≤ Real.pi := by linarith [Complex.neg_pi_lt_arg z]
+    have hnp : Real.cos (-z.arg) ≤ 0 :=
+      Real.cos_nonpos_of_pi_div_two_le_of_le h1 (by linarith [Real.pi_pos])
+    rw [Real.cos_neg] at hnp
     linarith
-  have hNreal : (0 : ℝ) < N := Nat.cast_pos.mpr hNpos
-  have hinv_lt : (1 : ℝ) / N < δ := (div_lt_iff₀ hNreal).mpr ((div_lt_iff₀ hδ).mp hN |>.trans_eq (mul_comm _ _))
-  apply QuotientGroup.eq.mpr
-  change ∃ u : C(K, ℂ), ∀ z : K, (H (0, z.1))⁻¹ * H (1, z.1) = Complex.exp (u z)
-  have hslit : ∀ k ∈ Finset.range N, ∀ z : K,
-      H (((k + 1 : ℕ) : ℝ) / N, z.1) / H ((k : ℝ) / N, z.1) ∈ Complex.slitPlane := by
-    intro k hk z
-    have hkN : k < N := Finset.mem_range.mp hk
-    have ha : (k : ℝ) / N ∈ Icc (0 : ℝ) 1 :=
-      ⟨div_nonneg (Nat.cast_nonneg k) hNreal.le, (div_le_one hNreal).mpr (by exact_mod_cast hkN.le)⟩
-    have hb : ((k + 1 : ℕ) : ℝ) / N ∈ Icc (0 : ℝ) 1 :=
-      ⟨div_nonneg (Nat.cast_nonneg _) hNreal.le, (div_le_one hNreal).mpr (by exact_mod_cast hkN)⟩
-    apply mem_slitPlane_of_norm_sub_one_lt_one
-    have hHa : H ((k : ℝ) / N, z.1) ≠ 0 := hne _ ha z.1 z.2
-    have hdist : dist (H (((k + 1 : ℕ) : ℝ) / N, z.1)) (H ((k : ℝ) / N, z.1)) < ‖H p₀‖ := by
-      apply hδ_prop _ ⟨hb, z.2⟩ _ ⟨ha, z.2⟩
-      rw [Prod.dist_eq, dist_self, max_eq_left dist_nonneg, Real.dist_eq]
-      have hdiff : ((k + 1 : ℕ) : ℝ) / N - (k : ℝ) / N = 1 / (N : ℝ) := by
-        simp only [Nat.cast_add, Nat.cast_one]; ring
-      rw [hdiff, abs_of_pos (one_div_pos.mpr hNreal)]
-      exact hinv_lt
-    rw [dist_eq_norm] at hdist
-    have hnorm_Ha : ‖H p₀‖ ≤ ‖H ((k : ℝ) / N, z.1)‖ := hmin ⟨ha, z.2⟩
-    have heq : H (((k + 1 : ℕ) : ℝ) / N, z.1) / H ((k : ℝ) / N, z.1) - 1 =
-        (H (((k + 1 : ℕ) : ℝ) / N, z.1) - H ((k : ℝ) / N, z.1)) / H ((k : ℝ) / N, z.1) := by
-      field_simp [hHa]
-    rw [heq, norm_div]
-    exact (div_lt_one (norm_pos_iff.mpr hHa)).mpr (lt_of_lt_of_le hdist hnorm_Ha)
-  let ufun : K → ℂ := fun z =>
-    ∑ k ∈ Finset.range N, Complex.log (H (((k + 1 : ℕ) : ℝ) / N, z.1) / H ((k : ℝ) / N, z.1))
-  have hu_cont : Continuous ufun := by
-    refine continuous_finset_sum _ fun k hk => ?_
-    have hkN : k < N := Finset.mem_range.mp hk
-    have ha : (k : ℝ) / N ∈ Icc (0 : ℝ) 1 :=
-      ⟨div_nonneg (Nat.cast_nonneg k) hNreal.le, (div_le_one hNreal).mpr (by exact_mod_cast hkN.le)⟩
-    have hb : ((k + 1 : ℕ) : ℝ) / N ∈ Icc (0 : ℝ) 1 :=
-      ⟨div_nonneg (Nat.cast_nonneg _) hNreal.le, (div_le_one hNreal).mpr (by exact_mod_cast hkN)⟩
-    have h1 : Continuous (fun z : K => H (((k + 1 : ℕ) : ℝ) / N, z.1)) :=
-      (hH.comp (continuousOn_const.prodMk continuousOn_id) (fun z hz => ⟨hb, hz⟩)).domRestrict
-    have h2 : Continuous (fun z : K => H ((k : ℝ) / N, z.1)) :=
-      (hH.comp (continuousOn_const.prodMk continuousOn_id) (fun z hz => ⟨ha, hz⟩)).domRestrict
-    rw [continuous_iff_continuousAt]
-    intro z
-    exact (h1.div h2 (fun w => hne _ ha w.1 w.2)).continuousAt.clog (hslit k hk z)
-  refine ⟨⟨ufun, hu_cont⟩, fun z => ?_⟩
-  simp only [ContinuousMap.coe_mk, ufun, Complex.exp_sum]
-  have hprod : ∏ k ∈ Finset.range N,
-      Complex.exp (Complex.log (H (((k + 1 : ℕ) : ℝ) / N, z.1) / H ((k : ℝ) / N, z.1))) =
-      ∏ k ∈ Finset.range N, (H (((k + 1 : ℕ) : ℝ) / N, z.1) / H ((k : ℝ) / N, z.1)) := by
-    refine Finset.prod_congr rfl fun k hk => Complex.exp_log (Complex.slitPlane_ne_zero (hslit k hk z))
-  rw [hprod]
-  have htelesc : ∀ m ≤ N,
-      ∏ k ∈ Finset.range m, (H (((k + 1 : ℕ) : ℝ) / N, z.1) / H ((k : ℝ) / N, z.1)) =
-      H ((m : ℝ) / N, z.1) / H (0, z.1) := by
-    intro m hm
-    induction m with
-    | zero =>
-      simp [div_self (hne 0 (by norm_num) z.1 z.2)]
-    | succ m ih =>
-      rw [Finset.prod_range_succ, ih (Nat.le_of_succ_le hm)]
-      have hm_mem : (m : ℝ) / N ∈ Icc (0 : ℝ) 1 :=
-        ⟨div_nonneg (Nat.cast_nonneg m) hNreal.le, (div_le_one hNreal).mpr (by exact_mod_cast Nat.le_of_succ_le hm)⟩
-      have hHm : H ((m : ℝ) / N, z.1) ≠ 0 := hne _ hm_mem z.1 z.2
-      field_simp [hHm]
-  rw [htelesc N le_rfl, div_self hNreal.ne', div_eq_inv_mul]
-
-/-! ### Section 3: Linear maps (z - p) and connected components of Kᶜ -/
-
-def linNZ (K : Set ℂ) (p : ℂ) (hp : p ∉ K) : NZ K :=
-  ⟨⟨fun z : K => z.1 - p, continuous_subtype_val.sub continuous_const⟩,
-    fun z h => hp (sub_eq_zero.mp h ▸ z.2)⟩
-
-noncomputable def linClass (K : Set ℂ) (p : ℂ) (hp : p ∉ K) : CohomG K :=
-  QuotientGroup.mk (linNZ K p hp)
-
-lemma linClass_eq_of_same_component {K : Set ℂ} (hK : IsCompact K) {p q : ℂ}
-    (hp : p ∉ K) (hq : q ∉ K) (hcomp : q ∈ connectedComponentIn Kᶜ p) :
-    linClass K p hp = linClass K q hq := by
-  have hopen : IsOpen Kᶜ := hK.isClosed.isOpen_compl
-  have hUopen : IsOpen (connectedComponentIn Kᶜ p) :=
-    hopen.connectedComponentIn
-  have hUconn : IsConnected (connectedComponentIn Kᶜ p) :=
-    ⟨⟨p, mem_connectedComponentIn hp⟩, isPreconnected_connectedComponentIn⟩
-  have hUpath : IsPathConnected (connectedComponentIn Kᶜ p) :=
-    (hUopen.isConnected_iff_isPathConnected).mp hUconn
-  obtain ⟨γ, hγ⟩ := hUpath.joinedIn p (mem_connectedComponentIn hp) q hcomp
-  let H : ℝ × ℂ → ℂ := fun x => x.2 - γ ⟨max 0 (min 1 x.1), by
-    constructor
-    · exact le_max_left 0 _
-    · exact max_le (by norm_num) (min_le_left 1 _)⟩
-  have hγ_cont : Continuous (fun s : ℝ => (γ ⟨max 0 (min 1 s),
-      ⟨le_max_left 0 _, max_le (by norm_num) (min_le_left 1 _)⟩⟩ : ℂ)) :=
-    γ.continuous.comp (Continuous.subtype_mk
-      (continuous_const.max (continuous_const.min continuous_id)) _)
-  have hH_cont : ContinuousOn H (Icc (0 : ℝ) 1 ×ˢ K) :=
-    (continuous_snd.sub (hγ_cont.comp continuous_fst)).continuousOn
-  have hH_ne : ∀ s ∈ Icc (0 : ℝ) 1, ∀ z ∈ K, H (s, z) ≠ 0 := by
-    intro s hs z hz heq
-    have hmem : γ ⟨max 0 (min 1 s), ⟨le_max_left 0 _, max_le (by norm_num) (min_le_left 1 _)⟩⟩ ∈
-        connectedComponentIn Kᶜ p := hγ _
-    have hnotK : γ ⟨max 0 (min 1 s), ⟨le_max_left 0 _, max_le (by norm_num) (min_le_left 1 _)⟩⟩ ∉ K :=
-      connectedComponentIn_subset Kᶜ p hmem
-    exact hnotK (sub_eq_zero.mp heq ▸ hz)
-  have heqG := eq_in_CohomG_of_homotopy hK H hH_cont hH_ne
-  have hL : linClass K p hp = QuotientGroup.mk
-      ⟨⟨fun z : K => H (0, z.1),
-        (hH_cont.comp (continuousOn_const.prodMk continuousOn_id)
-          (fun z hz => mem_prod.mpr ⟨mem_Icc.mpr ⟨le_rfl, zero_le_one⟩, hz⟩)).domRestrict⟩,
-       fun z => hH_ne 0 (mem_Icc.mpr ⟨le_rfl, zero_le_one⟩) z.1 z.2⟩ := by
-    unfold linClass
-    congr 1
-    exact NZ.ext fun z => by
-      change z.1 - p = z.1 - γ ⟨max 0 (min 1 0), ⟨le_max_left 0 _, max_le (by norm_num) (min_le_left 1 _)⟩⟩
-      have h0 : (⟨max 0 (min 1 (0 : ℝ)), ⟨le_max_left 0 _, max_le (by norm_num) (min_le_left 1 _)⟩⟩ :
-          unitInterval) = 0 := by ext; norm_num
-      rw [h0, γ.source]
-  have hR : linClass K q hq = QuotientGroup.mk
-      ⟨⟨fun z : K => H (1, z.1),
-        (hH_cont.comp (continuousOn_const.prodMk continuousOn_id)
-          (fun z hz => mem_prod.mpr ⟨mem_Icc.mpr ⟨zero_le_one, le_rfl⟩, hz⟩)).domRestrict⟩,
-       fun z => hH_ne 1 (mem_Icc.mpr ⟨zero_le_one, le_rfl⟩) z.1 z.2⟩ := by
-    unfold linClass
-    congr 1
-    exact NZ.ext fun z => by
-      change z.1 - q = z.1 - γ ⟨max 0 (min 1 1), ⟨le_max_left 0 _, max_le (by norm_num) (min_le_left 1 _)⟩⟩
-      have h1 : (⟨max 0 (min 1 (1 : ℝ)), ⟨le_max_left 0 _, max_le (by norm_num) (min_le_left 1 _)⟩⟩ :
-          unitInterval) = 1 := by ext; norm_num
-      rw [h1, γ.target]
-  rw [hL, hR]
-  exact heqG
-
-lemma linClass_eq_one_of_norm_gt {K : Set ℂ} {p : ℂ} (hp : p ∉ K)
-    (hgt : ∀ z ∈ K, ‖z‖ < ‖p‖) : linClass K p hp = 1 := by
-  by_cases hKe : K = ∅
-  · subst hKe
-    rw [linClass, QuotientGroup.eq_one_iff]
-    exact ⟨0, fun z => False.elim z.2⟩
-  have hKne : K.Nonempty := nonempty_iff_ne_empty.mpr hKe
-  have hp_pos : 0 < ‖p‖ := lt_of_le_of_lt (norm_nonneg hKne.some) (hgt hKne.some hKne.some_mem)
-  have hp_ne : p ≠ 0 := norm_pos_iff.mp hp_pos
-  rw [linClass, QuotientGroup.eq_one_iff]
-  have hslit : ∀ z : K, 1 - z.1 / p ∈ Complex.slitPlane := by
-    intro z
-    apply mem_slitPlane_of_norm_sub_one_lt_one
-    rw [sub_sub_cancel_left, norm_neg, norm_div]
-    exact (div_lt_one hp_pos).mpr (hgt z.1 z.2)
-  refine ⟨⟨fun z : K => Complex.log (-p) + Complex.log (1 - z.1 / p), ?_⟩, fun z => ?_⟩
-  · rw [continuous_iff_continuousAt]
-    intro z
-    refine continuousAt_const.add ?_
-    exact (continuous_const.sub (continuous_subtype_val.div_const p)).continuousAt.clog (hslit z)
-  · simp only [ContinuousMap.coe_mk, linNZ, Complex.exp_add,
-      Complex.exp_log (neg_ne_zero.mpr hp_ne),
-      Complex.exp_log (Complex.slitPlane_ne_zero (hslit z))]
-    field_simp [hp_ne]
-    ring
-
-lemma isPathConnected_exterior (R : ℝ) (hR : 0 < R) :
-    IsPathConnected { z : ℂ | R < ‖z‖ } := by
-  refine ⟨((R + 1 : ℝ) : ℂ), ?_, fun z hz => ?_⟩
-  · simp only [mem_ofPred_eq, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (by linarith : 0 < R + 1)]
+  · by_contra hle
+    push Not at hle
+    have hnp : Real.cos z.arg ≤ 0 :=
+      Real.cos_nonpos_of_pi_div_two_le_of_le hle (by linarith [Complex.arg_le_pi z, Real.pi_pos])
     linarith
-  have hz_pos : 0 < ‖z‖ := lt_trans hR hz
-  have hz_ne : z ≠ 0 := norm_pos_iff.mp hz_pos
-  -- First go from R+1 to max (R+1) ‖z‖ radially, then rotate to z, then go radially
-  -- Even simpler: z = ‖z‖ * exp(I * arg z), so interpolate radius linearly and angle linearly!
-  let r₀ : ℝ := R + 1
-  let r₁ : ℝ := ‖z‖
-  let θ : ℝ := z.arg
-  let γfun : unitInterval → ℂ := fun t =>
-    (((1 - (t : ℝ)) * r₀ + (t : ℝ) * r₁ : ℝ) : ℂ) * Complex.exp (Complex.I * ((t : ℝ) * θ))
-  refine ⟨⟨⟨γfun, ?_⟩, ?_, ?_⟩, fun t => ?_⟩
-  · fun_prop
-  · simp [γfun, r₀]
-  · simp only [γfun, Set.Icc.coe_one, sub_self, zero_mul, zero_add, one_mul, Complex.ofReal_one, r₁, θ]
-    rw [mul_comm Complex.I]
-    exact Complex.norm_mul_exp_arg_mul_I z
-  · change R < ‖γfun t‖
-    simp only [γfun, norm_mul, Complex.norm_real, Real.norm_eq_abs]
-    have hrad : R < (1 - (t : ℝ)) * r₀ + (t : ℝ) * r₁ := by
-      have ht0 : 0 ≤ (t : ℝ) := t.2.1
-      have ht1 : (t : ℝ) ≤ 1 := t.2.2
-      have : (1 - (t : ℝ)) * R + (t : ℝ) * R < (1 - (t : ℝ)) * r₀ + (t : ℝ) * r₁ := by
-        by_cases h0 : (t : ℝ) = 0
-        · simp [h0, r₀]
-        · have ht_pos : 0 < (t : ℝ) := lt_of_le_of_ne ht0 (Ne.symm h0)
-          have h1 : (1 - (t : ℝ)) * R ≤ (1 - (t : ℝ)) * r₀ :=
-            mul_le_mul_of_nonneg_left (by linarith : R ≤ r₀) (by linarith)
-          have h2 : (t : ℝ) * R < (t : ℝ) * r₁ := mul_lt_mul_of_pos_left hz ht_pos
-          linarith
-      linarith
-    have hexp_norm : ‖Complex.exp (Complex.I * ((t : ℝ) * θ))‖ = 1 := by
-      have : Complex.I * ((t : ℝ) * θ) = ((((t : ℝ) * θ : ℝ) : ℂ) * Complex.I) := by
-        push_cast; ring
-      rw [this, Complex.norm_exp_ofReal_mul_I]
-    rw [hexp_norm, mul_one, abs_of_pos (lt_trans hR hrad)]
-    exact hrad
 
-lemma exists_unbounded_component {K : Set ℂ} (hK : IsCompact K) :
-    ∃ (R : ℝ) (_ : 0 < R) (uInf : ConnectedComponents ↥(Kᶜ)),
-      (∀ z ∈ K, ‖z‖ < R) ∧
-      (∀ p : ↥(Kᶜ), ConnectedComponents.mk p = uInf → linClass K p.1 p.2 = 1) ∧
-      (∀ p : ↥(Kᶜ), ConnectedComponents.mk p ≠ uInf → ∀ z ∈ connectedComponentIn Kᶜ p.1, ‖z‖ ≤ R) := by
-  obtain ⟨R₀, hR₀⟩ := hK.isBounded.subset_ball (0 : ℂ)
-  let R : ℝ := max R₀ 1
-  have hR : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
-  have hKsub : ∀ z ∈ K, ‖z‖ < R := fun z hz =>
-    lt_of_lt_of_le (by simpa [Metric.mem_ball, dist_zero_right] using hR₀ hz) (le_max_left _ _)
-  let E : Set ℂ := { z : ℂ | R < ‖z‖ }
-  have hEsub : E ⊆ Kᶜ := fun z hz hzK => not_lt.mpr (le_of_lt (hKsub z hzK)) hz
-  have hEconn : IsConnected E := (isPathConnected_exterior R hR).isConnected
-  let pInf : ℂ := ((R + 1 : ℝ) : ℂ)
-  have hpInfE : pInf ∈ E := by
-    simp only [E, mem_ofPred_eq, pInf, Complex.norm_real, Real.norm_eq_abs,
-      abs_of_pos (by linarith : 0 < R + 1)]
-    linarith
-  have hpInf : pInf ∈ Kᶜ := hEsub hpInfE
-  let uInf : ConnectedComponents ↥(Kᶜ) := ConnectedComponents.mk ⟨pInf, hpInf⟩
-  have hE_in_comp : E ⊆ connectedComponentIn Kᶜ pInf :=
-    hEconn.isPreconnected.subset_connectedComponentIn hpInfE hEsub
-  refine ⟨R, hR, uInf, hKsub, ?_, ?_⟩
-  · intro p hp
-    have hsame : p.1 ∈ connectedComponentIn Kᶜ pInf := by
-      have h1 : connectedComponent p = connectedComponent ⟨pInf, hpInf⟩ :=
-        ConnectedComponents.coe_eq_coe.mp hp
-      have hmem : p ∈ connectedComponent (⟨pInf, hpInf⟩ : ↥(Kᶜ)) := h1 ▸ mem_connectedComponent
-      rw [connectedComponentIn_eq_image hpInf]
-      exact ⟨p, hmem, rfl⟩
-    rw [← linClass_eq_of_same_component hK hpInf p.2 hsame]
-    exact linClass_eq_one_of_norm_gt hpInf (fun z hz => lt_trans (hKsub z hz) hpInfE)
-  · intro p hp z hz
-    by_contra hgt
-    push Not at hgt
-    have hzE : z ∈ E := hgt
-    have hz_inf : z ∈ connectedComponentIn Kᶜ pInf := hE_in_comp hzE
-    have hcomp_eq : connectedComponentIn Kᶜ p.1 = connectedComponentIn Kᶜ pInf :=
-      (connectedComponentIn_eq hz).trans (connectedComponentIn_eq hz_inf).symm
-    have hmem : p.1 ∈ connectedComponentIn Kᶜ pInf := hcomp_eq ▸ mem_connectedComponentIn p.2
-    apply hp
-    rw [ConnectedComponents.coe_eq_coe]
-    rw [connectedComponent_eq_iff_mem]
-    rw [connectedComponentIn_eq_image hpInf] at hmem
-    rcases hmem with ⟨q, hq, hqp⟩
-    have : p = q := Subtype.ext hqp.symm
-    exact this ▸ hq
+lemma div_mem_slitPlane_of_re_pos {z w : ℂ} (hz : 0 < z.re) (hw : 0 < w.re) :
+    z / w ∈ Complex.slitPlane := by
+  rw [Complex.mem_slitPlane_iff_not_le_zero]
+  intro ⟨hre, him⟩
+  simp only [Complex.zero_re, Complex.zero_im] at hre him
+  have hw0 : w ≠ 0 := fun h => by simp [h] at hw
+  have hz_eq : z = ((z / w).re : ℂ) * w := by
+    have h1 : z / w = ((z / w).re : ℂ) := Complex.ext rfl (by simpa using him)
+    rw [← h1, div_mul_cancel₀ _ hw0]
+  have hre_z : z.re = (z / w).re * w.re := by
+    calc z.re = (((z / w).re : ℂ) * w).re := congr_arg Complex.re hz_eq
+      _ = (z / w).re * w.re := by simp
+  nlinarith
 
-/-! ### Section 4: Claim A — Linear independence of bounded components -/
-
-lemma continuous_complex_mk {X : Type*} [TopologicalSpace X] {f g : X → ℝ}
-    (hf : Continuous f) (hg : Continuous g) : Continuous (fun x => (⟨f x, g x⟩ : ℂ)) :=
-  Complex.equivRealProdCLM.symm.continuous.comp (hf.prodMk hg)
-
-lemma tietze_complex {K : Set ℂ} (hK : IsClosed K) (g : C(K, ℂ)) :
-    ∃ G : C(ℂ, ℂ), ∀ z : K, G z.1 = g z := by
-  let gre : C(K, ℝ) := ⟨fun z => (g z).re, Complex.continuous_re.comp g.continuous⟩
-  let gim : C(K, ℝ) := ⟨fun z => (g z).im, Complex.continuous_im.comp g.continuous⟩
-  obtain ⟨Gre, hGre⟩ := ContinuousMap.exists_restrict_eq hK gre
-  obtain ⟨Gim, hGim⟩ := ContinuousMap.exists_restrict_eq hK gim
-  refine ⟨⟨fun z => ⟨Gre z, Gim z⟩, continuous_complex_mk Gre.continuous Gim.continuous⟩,
-    fun z => ?_⟩
-  apply Complex.ext
-  · exact congr_arg (fun f : C(K, ℝ) => f z) hGre
-  · exact congr_arg (fun f : C(K, ℝ) => f z) hGim
-
-lemma linear_indep_bounded {K : Set ℂ} (hK : IsCompact K) (S : Finset ℂ)
-    (hS_notK : ∀ p ∈ S, p ∉ K)
-    (hS_bdd : ∀ p ∈ S, Bornology.IsBounded (connectedComponentIn Kᶜ p))
-    (hS_disj : ∀ p ∈ S, ∀ q ∈ S, p ≠ q → connectedComponentIn Kᶜ p ≠ connectedComponentIn Kᶜ q)
-    (n : ℂ → ℤ)
-    (hprod : ∏ p ∈ S.attach, (linClass K p.1 (hS_notK p.1 p.2)) ^ (n p.1) = 1) :
-    ∀ p ∈ S, n p = 0 := by
-  classical
-  -- Extract continuous log g on K for the product
-  have hmem : (∏ p ∈ S.attach, (linNZ K p.1 (hS_notK p.1 p.2)) ^ (n p.1)) ∈ ExpSubgroup K := by
-    rw [← QuotientGroup.eq_one_iff]
-    change QuotientGroup.mk' (ExpSubgroup K) (∏ p ∈ S.attach, (linNZ K p.1 (hS_notK p.1 p.2)) ^ (n p.1)) = 1
-    rw [map_prod]
-    convert hprod using 1
-    refine Finset.prod_congr rfl fun p _ => ?_
-    rw [map_zpow]
-    rfl
-  obtain ⟨g, hg⟩ := hmem
-  obtain ⟨G, hG⟩ := tietze_complex hK.isClosed g
-  have hprod_eq : ∀ z ∈ K, ∏ p ∈ S, (z - p) ^ (n p) = Complex.exp (G z) := by
-    intro z hz
-    have h1 := hg ⟨z, hz⟩
-    rw [NZ.coe_prod] at h1
-    have h2 : ∏ p ∈ S.attach, ((linNZ K p.1 (hS_notK p.1 p.2) ^ (n p.1)).1 ⟨z, hz⟩) =
-        ∏ p ∈ S, (z - p) ^ (n p) := by
-      rw [← Finset.prod_attach S]
-      refine Finset.prod_congr rfl fun p _ => ?_
-      rw [NZ.coe_zpow]
-      rfl
-    rw [h2, ← hG ⟨z, hz⟩] at h1
+lemma log_div_eq_sub_of_re_pos {z w : ℂ} (hz : 0 < z.re) (hw : 0 < w.re) :
+    Complex.log (z / w) = Complex.log z - Complex.log w := by
+  have hz0 : z ≠ 0 := fun h => by simp [h] at hz
+  have hw0 : w ≠ 0 := fun h => by simp [h] at hw
+  have hdiv0 : z / w ≠ 0 := div_ne_zero hz0 hw0
+  have hexp : Complex.exp (Complex.log (z / w)) = Complex.exp (Complex.log z - Complex.log w) := by
+    rw [Complex.exp_sub, Complex.exp_log hdiv0, Complex.exp_log hz0, Complex.exp_log hw0]
+  have hz_arg : |z.arg| < Real.pi / 2 := abs_arg_lt_pi_div_two_of_re_pos hz
+  have hw_arg : |w.arg| < Real.pi / 2 := abs_arg_lt_pi_div_two_of_re_pos hw
+  have hdiff_im : |(Complex.log z - Complex.log w).im| < Real.pi := by
+    rw [Complex.sub_im, Complex.log_im, Complex.log_im]
+    calc |z.arg - w.arg| ≤ |z.arg| + |w.arg| := abs_sub _ _
+      _ < Real.pi / 2 + Real.pi / 2 := add_lt_add hz_arg hw_arg
+      _ = Real.pi := by ring
+  have hlog_im_lt : |(Complex.log (z / w)).im| < Real.pi := by
+    rw [Complex.log_im]
+    have hsp := div_mem_slitPlane_of_re_pos hz hw
+    have hne : (z / w).arg ≠ Real.pi := Complex.slitPlane_arg_ne_pi hsp
+    have h1 := Complex.neg_pi_lt_arg (z / w)
+    have h2 := Complex.arg_le_pi (z / w)
+    exact abs_lt.mpr ⟨h1, lt_of_le_of_ne h2 hne⟩
+  rw [Complex.exp_eq_exp_iff_exists_int] at hexp
+  obtain ⟨k, hk⟩ := hexp
+  have him_eq : (Complex.log (z / w)).im =
+      (Complex.log z - Complex.log w).im + (k : ℝ) * (2 * Real.pi) := by
+    have h1 := congr_arg Complex.im hk
+    rw [Complex.add_im, im_int_mul_two_pi_I] at h1
     exact h1
-  intro p₀ hp₀
-  set U := connectedComponentIn Kᶜ p₀
-  have hopenK : IsOpen Kᶜ := hK.isClosed.isOpen_compl
-  have hUopen : IsOpen U := hopenK.connectedComponentIn
-  have hp₀U : p₀ ∈ U := mem_connectedComponentIn (hS_notK p₀ hp₀)
-  have hfrU : frontier U ⊆ K := by
-    intro z hz
-    rw [hUopen.frontier_eq] at hz
-    by_contra hznotK
-    have hzV : z ∈ connectedComponentIn Kᶜ z := mem_connectedComponentIn hznotK
-    have hVopen : IsOpen (connectedComponentIn Kᶜ z) := hopenK.connectedComponentIn
-    obtain ⟨w, hwV, hwU⟩ := mem_closure_iff.mp hz.1 _ hVopen hzV
-    have hEq : connectedComponentIn Kᶜ z = U :=
-      (connectedComponentIn_eq hwV).trans (connectedComponentIn_eq hwU).symm
-    exact hz.2 (hEq ▸ hzV)
-  have hother_not_clU : ∀ p ∈ S, p ≠ p₀ → p ∉ closure U := by
-    intro p hp hne hcl
-    have hVopen : IsOpen (connectedComponentIn Kᶜ p) := hopenK.connectedComponentIn
-    have hpV : p ∈ connectedComponentIn Kᶜ p := mem_connectedComponentIn (hS_notK p hp)
-    obtain ⟨w, hwV, hwU⟩ := mem_closure_iff.mp hcl _ hVopen hpV
-    have hEq : connectedComponentIn Kᶜ p = U :=
-      (connectedComponentIn_eq hwV).trans (connectedComponentIn_eq hwU).symm
-    exact hS_disj p hp p₀ hp₀ hne hEq
-  obtain ⟨R₀, hR₀⟩ := (hS_bdd p₀ hp₀).subset_ball p₀
-  obtain ⟨ε₀, hε₀_pos, hε₀_sub⟩ := Metric.isOpen_iff.mp hUopen p₀ hp₀U
-  let ε : ℝ := ε₀ / 2
-  have hε_pos : 0 < ε := half_pos hε₀_pos
-  have hε_sub : Metric.closedBall p₀ ε ⊆ U :=
-    (Metric.closedBall_subset_ball (half_lt_self hε₀_pos)).trans hε₀_sub
-  let R : ℝ := max R₀ (ε + 1)
-  have hεR : ε < R := lt_of_lt_of_le (by linarith) (le_max_right _ _)
-  have hUsubR : ∀ z ∈ U, ‖z - p₀‖ < R := fun z hz =>
-    lt_of_lt_of_le (by simpa [Metric.mem_ball, dist_eq_norm] using hR₀ hz) (le_max_left _ _)
-  -- Define H on ℂ \ {p₀}
-  let H : ℂ → ℂ := fun z => if z ∈ U then ∏ p ∈ S, (z - p) ^ (n p) else Complex.exp (G z)
-  have hH_on_clU : ∀ z ∈ closure U \ {p₀}, H z = ∏ p ∈ S, (z - p) ^ (n p) := by
-    intro z hz
-    by_cases hzU : z ∈ U
-    · simp [H, hzU]
-    · simp only [H, if_neg hzU]
-      have hzK : z ∈ K := hfrU (by rw [hUopen.frontier_eq]; exact ⟨hz.1, hzU⟩)
-      exact (hprod_eq z hzK).symm
-  have hH_ne : ∀ z : ℂ, z ≠ p₀ → H z ≠ 0 := by
-    intro z hz
-    by_cases hzU : z ∈ U
-    · simp only [H, if_pos hzU]
-      refine Finset.prod_ne_zero_iff.mpr fun p hp => zpow_ne_zero (n p) ?_
-      intro heq
-      have hzp : z = p := sub_eq_zero.mp heq
-      subst hzp
-      by_cases hpp : z = p₀
-      · exact hz hpp
-      · exact hother_not_clU z hp hpp (subset_closure hzU)
-    · simp [H, hzU, Complex.exp_ne_zero]
-  have hH_cont : ContinuousOn H ({p₀}ᶜ) := by
-    have hcl1 : ContinuousOn H (closure U \ {p₀}) := by
-      refine ContinuousOn.congr ?_ hH_on_clU
-      refine continuousOn_finsetProd S fun p hp => ?_
-      refine (continuousOn_id.sub continuousOn_const).zpow₀ (n p) fun z hz => Or.inl ?_
-      intro heq
-      have hzp : z = p := sub_eq_zero.mp heq
-      subst hzp
-      by_cases hpp : z = p₀
-      · exact hz.2 hpp
-      · exact hother_not_clU z hp hpp hz.1
-    have hcl2 : ContinuousOn H Uᶜ :=
-      (Complex.continuous_exp.comp G.continuous).continuousOn.congr (fun z hz => by simp only [H, if_neg hz]; rfl)
-    -- Paste on {p₀}ᶜ using relative closedness
-    rw [continuousOn_iff_continuous_domRestrict]
-    let f₁ : Set ↥({p₀}ᶜ : Set ℂ) := Subtype.val ⁻¹' (closure U)
-    let f₂ : Set ↥({p₀}ᶜ : Set ℂ) := Subtype.val ⁻¹' (Uᶜ)
-    have hf₁_cl : IsClosed f₁ := isClosed_closure.preimage continuous_subtype_val
-    have hf₂_cl : IsClosed f₂ := hUopen.isClosed_compl.preimage continuous_subtype_val
-    have hf_union : f₁ ∪ f₂ = univ := by
-      ext ⟨z, hz⟩
-      simp only [mem_union, mem_preimage, f₁, f₂, mem_univ, iff_true]
-      by_cases hzU : z ∈ U
-      · exact Or.inl (subset_closure hzU)
-      · exact Or.inr hzU
-    rw [← continuousOn_univ, ← hf_union]
-    refine ContinuousOn.union_of_isClosed ?_ ?_ hf₁_cl hf₂_cl
-    · exact hcl1.comp continuous_subtype_val.continuousOn (fun z hz => ⟨hz, z.2⟩)
-    · exact hcl2.comp continuous_subtype_val.continuousOn (fun z hz => hz)
-  -- Homotopy between circle of radius ε and circle of radius R
-  let A : ℝ × ℝ → ℂ := fun p =>
-    H (p₀ + (((1 - p.1) * ε + p.1 * R : ℝ) : ℂ) * Complex.exp (2 * Real.pi * Complex.I * p.2))
-  have hrad_pos : ∀ s ∈ Icc (0 : ℝ) 1, 0 < (1 - s) * ε + s * R := fun s hs => by
-    nlinarith [hs.1, hs.2, hε_pos, hεR]
-  have hA_ne_p₀ : ∀ p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1,
-      p₀ + (((1 - p.1) * ε + p.1 * R : ℝ) : ℂ) * Complex.exp (2 * Real.pi * Complex.I * p.2) ≠ p₀ := by
-    intro p hp heq
-    have hmul : (((1 - p.1) * ε + p.1 * R : ℝ) : ℂ) * Complex.exp (2 * Real.pi * Complex.I * p.2) = 0 :=
-      add_left_cancel (heq.trans (add_zero p₀).symm)
-    rcases mul_eq_zero.mp hmul with h1 | h2
-    · exact (hrad_pos p.1 hp.1).ne' (Complex.ofReal_eq_zero.mp h1)
-    · exact Complex.exp_ne_zero _ h2
-  have hA_cont : ContinuousOn A (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := by
-    refine hH_cont.comp ?_ (fun p hp => hA_ne_p₀ p hp)
-    fun_prop
-  have hA_ne : ∀ p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, A p ≠ 0 :=
-    fun p hp => hH_ne _ (hA_ne_p₀ p hp)
-  have hA_loop : ∀ s ∈ Icc (0 : ℝ) 1, A (s, 0) = A (s, 1) := by
-    intro s _
-    simp only [A, Complex.ofReal_zero, mul_zero, Complex.exp_zero, Complex.ofReal_one, mul_one,
-      Complex.exp_two_pi_mul_I]
-  have hhom := pathInc_homotopy hA_cont hA_ne hA_loop
-  -- At s = 1: outside U, so A(1, t) = exp(G(...)), pathInc = 0
-  have hinc1 : pathInc (fun t => A (1, t))
-      (hA_cont.comp (continuousOn_const.prodMk continuousOn_id) (fun t ht => ⟨by norm_num, ht⟩))
-      (fun t ht => hA_ne (1, t) ⟨by norm_num, ht⟩) = 0 := by
-    have hagree : ∀ t ∈ Icc (0 : ℝ) 1,
-        Complex.exp (G (p₀ + (R : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t))) = A (1, t) := by
-      intro t _
-      have hnotU : p₀ + (R : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) ∉ U := by
-        intro hmem
-        have hlt := hUsubR _ hmem
-        rw [add_sub_cancel_left, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-          abs_of_pos (lt_trans hε_pos hεR)] at hlt
-        have hexp1 : ‖Complex.exp (2 * Real.pi * Complex.I * t)‖ = 1 := by
-          have : (2 * Real.pi * Complex.I * (t : ℂ)) = (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I) := by
-            push_cast; ring
-          rw [this, Complex.norm_exp_ofReal_mul_I]
-        rw [hexp1, mul_one] at hlt
-        exact lt_irrefl R hlt
-      simp only [A, sub_self, zero_mul, one_mul, zero_add, H, if_neg hnotU]
-    have hu_cont : ContinuousOn (fun t : ℝ => G (p₀ + (R : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t)))
-        (Icc 0 1) := by
-      refine G.continuous.continuousOn.comp ?_ (mapsTo_univ _ _)
-      fun_prop
-    rw [pathInc_eq_of_lift _ _ hu_cont hagree]
-    simp [Complex.exp_two_pi_mul_I]
-  -- At s = 0: inside U, so A(0, t) = ∏ p ∈ S, (p₀ - p + ε * exp(2πit))^(n p)
-  have hA0_eq : EqOn (fun t => A (0, t))
-      (fun t => ∏ p ∈ S, (p₀ - p + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t)) ^ (n p))
-      (Icc 0 1) := by
-    intro t _
-    have hinU : p₀ + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) ∈ U := by
-      apply hε_sub
-      rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_mul, Complex.norm_real,
-        Real.norm_eq_abs, abs_of_pos hε_pos]
-      have hexp1 : ‖Complex.exp (2 * Real.pi * Complex.I * t)‖ = 1 := by
-        have : (2 * Real.pi * Complex.I * (t : ℂ)) = (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I) := by
-          push_cast; ring
-        rw [this, Complex.norm_exp_ofReal_mul_I]
-      rw [hexp1, mul_one]
-    simp only [A, sub_zero, one_mul, zero_mul, add_zero, H, if_pos hinU]
-    refine Finset.prod_congr rfl fun p _ => by ring_nf
-  have hfac_cont : ∀ p ∈ S,
-      ContinuousOn (fun t : ℝ => (p₀ - p + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t)) ^ (n p))
-        (Icc 0 1) := by
-    intro p hp
-    refine ContinuousOn.zpow₀ (by fun_prop) (n p) fun t _ => Or.inl ?_
-    intro heq
-    have : p₀ + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) = p := by linear_combination heq
-    have hinU : p₀ + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) ∈ U := by
-      apply hε_sub
-      rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_mul, Complex.norm_real,
-        Real.norm_eq_abs, abs_of_pos hε_pos]
-      have hexp1 : ‖Complex.exp (2 * Real.pi * Complex.I * t)‖ = 1 := by
-        have : (2 * Real.pi * Complex.I * (t : ℂ)) = (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I) := by
-          push_cast; ring
-        rw [this, Complex.norm_exp_ofReal_mul_I]
-      rw [hexp1, mul_one]
-    by_cases hpp : p = p₀
-    · subst hpp
-      have : (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) = 0 := by linear_combination heq
-      rcases mul_eq_zero.mp this with h1 | h2
-      · exact hε_pos.ne' (Complex.ofReal_eq_zero.mp h1)
-      · exact Complex.exp_ne_zero _ h2
-    · exact hother_not_clU p hp hpp (subset_closure (this ▸ hinU))
-  have hfac_ne : ∀ p ∈ S, ∀ t ∈ Icc (0 : ℝ) 1,
-      (p₀ - p + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t)) ^ (n p) ≠ 0 := by
-    intro p hp t _
-    refine zpow_ne_zero (n p) ?_
-    intro heq
-    have : p₀ + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) = p := by linear_combination heq
-    have hinU : p₀ + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) ∈ U := by
-      apply hε_sub
-      rw [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_mul, Complex.norm_real,
-        Real.norm_eq_abs, abs_of_pos hε_pos]
-      have hexp1 : ‖Complex.exp (2 * Real.pi * Complex.I * t)‖ = 1 := by
-        have : (2 * Real.pi * Complex.I * (t : ℂ)) = (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I) := by
-          push_cast; ring
-        rw [this, Complex.norm_exp_ofReal_mul_I]
-      rw [hexp1, mul_one]
-    by_cases hpp : p = p₀
-    · subst hpp
-      have : (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) = 0 := by linear_combination heq
-      rcases mul_eq_zero.mp this with h1 | h2
-      · exact hε_pos.ne' (Complex.ofReal_eq_zero.mp h1)
-      · exact Complex.exp_ne_zero _ h2
-    · exact hother_not_clU p hp hpp (subset_closure (this ▸ hinU))
-  have hinc0 : pathInc (fun t => A (0, t))
-      (hA_cont.comp (continuousOn_const.prodMk continuousOn_id) (fun t ht => ⟨by norm_num, ht⟩))
-      (fun t ht => hA_ne (0, t) ⟨by norm_num, ht⟩) =
-      (n p₀ : ℂ) * (2 * Real.pi * Complex.I) := by
-    rw [pathInc_congr _ _ (continuousOn_finsetProd S hfac_cont)
-      (fun t ht => Finset.prod_ne_zero_iff.mpr (fun p hp => hfac_ne p hp t ht)) hA0_eq]
-    rw [pathInc_prod S _ hfac_cont hfac_ne]
-    rw [Finset.sum_eq_single ⟨p₀, hp₀⟩]
-    · have hlin_ne : ∀ t ∈ Icc (0 : ℝ) 1, p₀ - p₀ + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) ≠ 0 := by
-        intro t _
-        rw [sub_self, zero_add]
-        exact mul_ne_zero (Complex.ofReal_ne_zero.mpr hε_pos.ne') (Complex.exp_ne_zero _)
-      rw [pathInc_zpow (by fun_prop) hlin_ne (n p₀)]
-      congr 1
-      have hlift : ∀ t ∈ Icc (0 : ℝ) 1,
-          Complex.exp (Complex.log (ε : ℂ) + 2 * Real.pi * Complex.I * t) =
-            p₀ - p₀ + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) := by
-        intro t _
-        rw [sub_self, zero_add, Complex.exp_add, Complex.exp_log (Complex.ofReal_ne_zero.mpr hε_pos.ne')]
-      rw [pathInc_eq_of_lift _ _ (by fun_prop) hlift]
-      simp
-    · rintro ⟨p, hp⟩ _ hne_sub
-      have hne_p : p ≠ p₀ := fun h => hne_sub (Subtype.ext h)
-      have hdist_gt : ε < ‖p₀ - p‖ := by
-        by_contra hle
-        push Not at hle
-        have hpU : p ∈ U := hε_sub (by rw [Metric.mem_closedBall, dist_eq_norm, norm_sub_rev]; exact hle)
-        exact hother_not_clU p hp hne_p (subset_closure hpU)
-      have hp0p_ne : p₀ - p ≠ 0 := norm_pos_iff.mp (lt_trans hε_pos hdist_gt)
-      have hslit : ∀ t : ℝ, 1 + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) / (p₀ - p) ∈
-          Complex.slitPlane := by
-        intro t
-        apply mem_slitPlane_of_norm_sub_one_lt_one
-        rw [add_sub_cancel_left, norm_div, norm_mul, Complex.norm_real, Real.norm_eq_abs,
-          abs_of_pos hε_pos]
-        have hexp1 : ‖Complex.exp (2 * Real.pi * Complex.I * t)‖ = 1 := by
-          have : (2 * Real.pi * Complex.I * (t : ℂ)) = (((2 * Real.pi * t : ℝ) : ℂ) * Complex.I) := by
-            push_cast; ring
-          rw [this, Complex.norm_exp_ofReal_mul_I]
-        rw [hexp1, mul_one]
-        exact (div_lt_one (lt_trans hε_pos hdist_gt)).mpr hdist_gt
-      have hlin_ne : ∀ t ∈ Icc (0 : ℝ) 1, p₀ - p + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) ≠ 0 := by
-        intro t _
-        have h1 := Complex.slitPlane_ne_zero (hslit t)
-        intro heq
-        apply h1
-        have : 1 + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) / (p₀ - p) =
-            (p₀ - p + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t)) / (p₀ - p) := by
-          field_simp [hp0p_ne]
-        rw [this, heq, zero_div]
-      rw [pathInc_zpow (by fun_prop) hlin_ne (n p)]
-      have hlift_cont : ContinuousOn
-          (fun t : ℝ => Complex.log (p₀ - p) +
-            Complex.log (1 + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) / (p₀ - p))) (Icc 0 1) := by
-        refine continuousOn_const.add (ContinuousOn.clog (by fun_prop) (fun t _ => hslit t))
-      have hlift : ∀ t ∈ Icc (0 : ℝ) 1,
-          Complex.exp (Complex.log (p₀ - p) +
-            Complex.log (1 + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) / (p₀ - p))) =
-          p₀ - p + (ε : ℂ) * Complex.exp (2 * Real.pi * Complex.I * t) := by
-        intro t _
-        rw [Complex.exp_add, Complex.exp_log hp0p_ne, Complex.exp_log (Complex.slitPlane_ne_zero (hslit t))]
-        field_simp [hp0p_ne]
-      rw [pathInc_eq_of_lift _ _ hlift_cont hlift]
-      simp [Complex.exp_two_pi_mul_I]
-    · intro hnot; exact False.elim (hnot (Finset.mem_attach S ⟨p₀, hp₀⟩))
-  have hzero : (n p₀ : ℂ) * (2 * Real.pi * Complex.I) = 0 := by
-    rw [← hinc0, hhom, hinc1]
-  have h2pi : (2 * Real.pi * Complex.I : ℂ) ≠ 0 := by
-    simp [Real.pi_ne_zero, Complex.I_ne_zero]
-  exact Int.cast_eq_zero.mp ((mul_eq_zero.mp hzero).resolve_right h2pi)
+  have hk0 : k = 0 := by
+    have hbound : |(k : ℝ) * (2 * Real.pi)| < 2 * Real.pi := by
+      have : (k : ℝ) * (2 * Real.pi) = (Complex.log (z / w)).im - (Complex.log z - Complex.log w).im := by
+        linarith
+      rw [this]
+      calc |(Complex.log (z / w)).im - (Complex.log z - Complex.log w).im|
+          ≤ |(Complex.log (z / w)).im| + |(Complex.log z - Complex.log w).im| := abs_sub _ _
+        _ < Real.pi + Real.pi := add_lt_add hlog_im_lt hdiff_im
+        _ = 2 * Real.pi := by ring
+    rw [abs_mul, abs_of_pos Real.two_pi_pos] at hbound
+    have hk_lt1 : |(k : ℝ)| < 1 := by nlinarith [Real.two_pi_pos]
+    have hk_int : |k| < 1 := by exact_mod_cast hk_lt1
+    have ⟨hlo, hhi⟩ := abs_lt.mp hk_int
+    omega
+  rw [hk, hk0]; simp
 
-/-! ### Section 5: Claim B — Grid extension and generation by (z - c) -/
+lemma log_div_of_rotated_re_pos {u z w : ℂ} (hu : u ≠ 0) (hz : 0 < (u * z).re) (hw : 0 < (u * w).re) :
+    z / w ∈ Complex.slitPlane ∧
+      Complex.log (z / w) = Complex.log (u * z) - Complex.log (u * w) := by
+  have hrew : z / w = (u * z) / (u * w) := (mul_div_mul_left z w hu).symm
+  rw [hrew]
+  exact ⟨div_mem_slitPlane_of_re_pos hz hw, log_div_eq_sub_of_re_pos hz hw⟩
 
-def gridQ (h : ℝ) (i j : ℤ) : Set ℂ :=
-  { z : ℂ | (i : ℝ) * h ≤ z.re ∧ z.re ≤ ((i + 1 : ℤ) : ℝ) * h ∧
-            (j : ℝ) * h ≤ z.im ∧ z.im ≤ ((j + 1 : ℤ) : ℝ) * h }
-
-def gridV (h : ℝ) (i j : ℤ) : ℂ := ⟨(i : ℝ) * h, (j : ℝ) * h⟩
-noncomputable def gridC (h : ℝ) (i j : ℤ) : ℂ := ⟨((i : ℝ) + 1 / 2) * h, ((j : ℝ) + 1 / 2) * h⟩
-def edgeH (h : ℝ) (i j : ℤ) (t : ℝ) : ℂ := ⟨((i : ℝ) + t) * h, (j : ℝ) * h⟩
-def edgeV (h : ℝ) (i j : ℤ) (t : ℝ) : ℂ := ⟨(i : ℝ) * h, ((j : ℝ) + t) * h⟩
-
-lemma continuous_edgeH (h : ℝ) (i j : ℤ) : Continuous (edgeH h i j) :=
-  continuous_complex_mk ((continuous_const.add continuous_id).mul continuous_const) continuous_const
-
-lemma continuous_edgeV (h : ℝ) (i j : ℤ) : Continuous (edgeV h i j) :=
-  continuous_complex_mk continuous_const ((continuous_const.add continuous_id).mul continuous_const)
-
-lemma isClosed_gridQ (h : ℝ) (i j : ℤ) : IsClosed (gridQ h i j) := by
-  have h1 : IsClosed { z : ℂ | (i : ℝ) * h ≤ z.re } := isClosed_le continuous_const Complex.continuous_re
-  have h2 : IsClosed { z : ℂ | z.re ≤ ((i + 1 : ℤ) : ℝ) * h } := isClosed_le Complex.continuous_re continuous_const
-  have h3 : IsClosed { z : ℂ | (j : ℝ) * h ≤ z.im } := isClosed_le continuous_const Complex.continuous_im
-  have h4 : IsClosed { z : ℂ | z.im ≤ ((j + 1 : ℤ) : ℝ) * h } := isClosed_le Complex.continuous_im continuous_const
-  convert (h1.inter h2).inter (h3.inter h4) using 1
-  ext z
-  simp [gridQ, and_assoc]
-
-lemma exists_lift_gridQ {h : ℝ} (hh : 0 < h) (i j : ℤ) {f : ℂ → ℂ}
-    (hf : ContinuousOn f (gridQ h i j)) (hne : ∀ z ∈ gridQ h i j, f z ≠ 0) :
-    ∃ u : ℂ → ℂ, ContinuousOn u (gridQ h i j) ∧ ∀ z ∈ gridQ h i j, Complex.exp (u z) = f z := by
-  let φ : ℝ × ℝ → ℂ := fun p => ⟨((i : ℝ) + p.1) * h, ((j : ℝ) + p.2) * h⟩
-  let ψ : ℂ → ℝ × ℝ := fun z => (z.re / h - i, z.im / h - j)
-  have hφ_maps : MapsTo φ (Icc 0 1 ×ˢ Icc 0 1) (gridQ h i j) := by
-    rintro ⟨s, t⟩ ⟨⟨hs0, hs1⟩, ⟨ht0, ht1⟩⟩
-    simp only [gridQ, mem_ofPred_eq, φ, Int.cast_add, Int.cast_one]
-    exact ⟨by nlinarith, by nlinarith, by nlinarith, by nlinarith⟩
-  have hψ_maps : MapsTo ψ (gridQ h i j) (Icc 0 1 ×ˢ Icc 0 1) := by
-    intro z ⟨h1, h2, h3, h4⟩
-    simp only [Int.cast_add, Int.cast_one] at h2 h4
-    simp only [ψ, mem_prod, mem_Icc]
-    refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
-    · rw [sub_nonneg, le_div_iff₀ hh]; exact h1
-    · rw [sub_le_iff_le_add, div_le_iff₀ hh]; linarith
-    · rw [sub_nonneg, le_div_iff₀ hh]; exact h3
-    · rw [sub_le_iff_le_add, div_le_iff₀ hh]; linarith
-  have hφψ : ∀ z : ℂ, φ (ψ z) = z := by
-    intro z
-    apply Complex.ext <;> simp [φ, ψ, hh.ne']
-  have hF_cont : ContinuousOn (f ∘ φ) (Icc 0 1 ×ˢ Icc 0 1) :=
-    hf.comp (continuous_complex_mk
-      ((continuous_const.add continuous_fst).mul continuous_const)
-      ((continuous_const.add continuous_snd).mul continuous_const)).continuousOn hφ_maps
-  obtain ⟨v, hv, hexpv⟩ := exists_lift_rect hF_cont (fun p hp => hne _ (hφ_maps hp))
-  have hψ_cont : Continuous ψ :=
-    ((Complex.continuous_re.div_const h).sub continuous_const).prodMk
-      ((Complex.continuous_im.div_const h).sub continuous_const)
-  refine ⟨v ∘ ψ, hv.comp hψ_cont.continuousOn hψ_maps, fun z hz => ?_⟩
-  simpa [Function.comp_apply, hφψ z] using hexpv (ψ z) (hψ_maps hz)
-
-lemma sqInc_zero_of_continuousOn_gridQ {h : ℝ} (hh : 0 < h) (i j : ℤ) {f : ℂ → ℂ}
-    (hf : ContinuousOn f (gridQ h i j)) (hne : ∀ z ∈ gridQ h i j, f z ≠ 0) :
-    pathInc (fun t => f (edgeH h i j t))
-      (hf.comp (continuous_edgeH h i j).continuousOn
-        (fun t ht => by simp only [gridQ, edgeH, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith [ht.1], by nlinarith [ht.2], by nlinarith, by nlinarith⟩))
-      (fun t ht => hne _ (by simp only [gridQ, edgeH, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith [ht.1], by nlinarith [ht.2], by nlinarith, by nlinarith⟩)) +
-    pathInc (fun t => f (edgeV h (i + 1) j t))
-      (hf.comp (continuous_edgeV h (i + 1) j).continuousOn
-        (fun t ht => by simp only [gridQ, edgeV, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith, by nlinarith, by nlinarith [ht.1], by nlinarith [ht.2]⟩))
-      (fun t ht => hne _ (by simp only [gridQ, edgeV, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith, by nlinarith, by nlinarith [ht.1], by nlinarith [ht.2]⟩)) -
-    pathInc (fun t => f (edgeH h i (j + 1) t))
-      (hf.comp (continuous_edgeH h i (j + 1)).continuousOn
-        (fun t ht => by simp only [gridQ, edgeH, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith [ht.1], by nlinarith [ht.2], by nlinarith, by nlinarith⟩))
-      (fun t ht => hne _ (by simp only [gridQ, edgeH, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith [ht.1], by nlinarith [ht.2], by nlinarith, by nlinarith⟩)) -
-    pathInc (fun t => f (edgeV h i j t))
-      (hf.comp (continuous_edgeV h i j).continuousOn
-        (fun t ht => by simp only [gridQ, edgeV, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith, by nlinarith, by nlinarith [ht.1], by nlinarith [ht.2]⟩))
-      (fun t ht => hne _ (by simp only [gridQ, edgeV, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith, by nlinarith, by nlinarith [ht.1], by nlinarith [ht.2]⟩)) = 0 := by
-  obtain ⟨u, hu, hexp⟩ := exists_lift_gridQ hh i j hf hne
-  have h1 : edgeH h i j 0 = gridV h i j := by apply Complex.ext <;> simp [edgeH, gridV]
-  have h2 : edgeH h i j 1 = gridV h (i + 1) j := by apply Complex.ext <;> simp [edgeH, gridV]
-  have h3 : edgeV h (i + 1) j 0 = gridV h (i + 1) j := by apply Complex.ext <;> simp [edgeV, gridV]
-  have h4 : edgeV h (i + 1) j 1 = gridV h (i + 1) (j + 1) := by apply Complex.ext <;> simp [edgeV, gridV]
-  have h5 : edgeH h i (j + 1) 0 = gridV h i (j + 1) := by apply Complex.ext <;> simp [edgeH, gridV]
-  have h6 : edgeH h i (j + 1) 1 = gridV h (i + 1) (j + 1) := by apply Complex.ext <;> simp [edgeH, gridV]
-  have h7 : edgeV h i j 0 = gridV h i j := by apply Complex.ext <;> simp [edgeV, gridV]
-  have h8 : edgeV h i j 1 = gridV h i (j + 1) := by apply Complex.ext <;> simp [edgeV, gridV]
-  rw [pathInc_eq_of_lift _ _ (hu.comp (continuous_edgeH h i j).continuousOn
-        (fun t ht => by simp only [gridQ, edgeH, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith [ht.1], by nlinarith [ht.2], by nlinarith, by nlinarith⟩))
-        (fun t ht => hexp _ (by simp only [gridQ, edgeH, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith [ht.1], by nlinarith [ht.2], by nlinarith, by nlinarith⟩)),
-      pathInc_eq_of_lift _ _ (hu.comp (continuous_edgeV h (i + 1) j).continuousOn
-        (fun t ht => by simp only [gridQ, edgeV, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith, by nlinarith, by nlinarith [ht.1], by nlinarith [ht.2]⟩))
-        (fun t ht => hexp _ (by simp only [gridQ, edgeV, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith, by nlinarith, by nlinarith [ht.1], by nlinarith [ht.2]⟩)),
-      pathInc_eq_of_lift _ _ (hu.comp (continuous_edgeH h i (j + 1)).continuousOn
-        (fun t ht => by simp only [gridQ, edgeH, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith [ht.1], by nlinarith [ht.2], by nlinarith, by nlinarith⟩))
-        (fun t ht => hexp _ (by simp only [gridQ, edgeH, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith [ht.1], by nlinarith [ht.2], by nlinarith, by nlinarith⟩)),
-      pathInc_eq_of_lift _ _ (hu.comp (continuous_edgeV h i j).continuousOn
-        (fun t ht => by simp only [gridQ, edgeV, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith, by nlinarith, by nlinarith [ht.1], by nlinarith [ht.2]⟩))
-        (fun t ht => hexp _ (by simp only [gridQ, edgeV, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith, by nlinarith, by nlinarith [ht.1], by nlinarith [ht.2]⟩))]
-  simp only [Function.comp_apply, h1, h2, h3, h4, h5, h6, h7, h8]
+lemma log_div_add_of_rotated_re_pos {u a b c : ℂ} (hu : u ≠ 0)
+    (ha : 0 < (u * a).re) (hb : 0 < (u * b).re) (hc : 0 < (u * c).re) :
+    Complex.log (b / a) + Complex.log (c / b) = Complex.log (c / a) := by
+  rw [(log_div_of_rotated_re_pos hu hb ha).2, (log_div_of_rotated_re_pos hu hc hb).2,
+    (log_div_of_rotated_re_pos hu hc ha).2]
   ring
 
-lemma log_one_add_I_sub_log_one_sub_I :
-    Complex.log (1 + Complex.I) - Complex.log (1 - Complex.I) = Real.pi / 2 * Complex.I := by
-  have hsqrt : (0 : ℝ) < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-  have h1 : Complex.exp ((Real.log (Real.sqrt 2) : ℂ) + (Real.pi / 4 : ℝ) * Complex.I) = 1 + Complex.I := by
-    rw [Complex.exp_add, ← Complex.ofReal_exp, Real.exp_log hsqrt, Complex.exp_mul_I]
-    simp only [← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_pi_div_four, Real.sin_pi_div_four]
-    have hsq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+lemma div_mem_slitPlane_of_norm_sub_lt {z w : ℂ} (h : ‖z - w‖ < ‖w‖) :
+    z / w ∈ Complex.slitPlane := by
+  have hw0 : w ≠ 0 := fun h0 => by
+    rw [h0, norm_zero, sub_zero] at h
+    exact absurd h (not_lt.mpr (norm_nonneg z))
+  have h1 : ‖z / w - 1‖ < 1 := by
+    rw [show z / w - 1 = (z - w) / w by field_simp [hw0], norm_div]
+    exact (div_lt_one (norm_pos_iff.mpr hw0)).mpr h
+  have hre : 0 < (z / w).re := by
+    have hre_sub : |(z / w - 1).re| ≤ ‖z / w - 1‖ := Complex.abs_re_le_norm _
+    rw [Complex.sub_re, Complex.one_re, abs_le] at hre_sub
+    linarith
+  exact Complex.mem_slitPlane_iff.mpr (Or.inl hre)
+
+lemma continuousWithinAt_log_comp {X : Type*} [TopologicalSpace X] {f : X → ℂ} {s : Set X} {x : X}
+    (hf : ContinuousWithinAt f s x) (hsp : f x ∈ Complex.slitPlane) :
+    ContinuousWithinAt (fun y => Complex.log (f y)) s x :=
+  ContinuousAt.comp_continuousWithinAt (g := Complex.log) (f := f)
+    (Complex.differentiableAt_log hsp).continuousAt hf
+
+lemma continuousAt_log_comp {X : Type*} [TopologicalSpace X] {f : X → ℂ} {x : X}
+    (hf : ContinuousAt f x) (hsp : f x ∈ Complex.slitPlane) :
+    ContinuousAt (fun y => Complex.log (f y)) x :=
+  ContinuousAt.comp (g := Complex.log) (f := f)
+    (Complex.differentiableAt_log hsp).continuousAt hf
+
+/-! ### Continuous Tietze extension `ℂ` from closed subsets -/
+
+lemma exists_continuous_extension_complex {s : Set ℂ} (hs : IsClosed s) {g : ↥s → ℂ}
+    (hg : Continuous g) :
+    ∃ G : ℂ → ℂ, Continuous G ∧ ∀ z : ↥s, G z.1 = g z := by
+  let gRe : C(↥s, ℝ) := ⟨fun z => (g z).re, Complex.continuous_re.comp hg⟩
+  let gIm : C(↥s, ℝ) := ⟨fun z => (g z).im, Complex.continuous_im.comp hg⟩
+  obtain ⟨GRe, hGRe⟩ := gRe.exists_restrict_eq hs
+  obtain ⟨GIm, hGIm⟩ := gIm.exists_restrict_eq hs
+  refine ⟨fun z => (GRe z : ℂ) + (GIm z : ℂ) * Complex.I, ?_, ?_⟩
+  · fun_prop
+  · intro z
+    have h1 : GRe z.1 = (g z).re := congr_arg (fun f : C(↥s, ℝ) => f z) hGRe
+    have h2 : GIm z.1 = (g z).im := congr_arg (fun f : C(↥s, ℝ) => f z) hGIm
     apply Complex.ext
-    · simp only [add_re, mul_re, ofReal_re, ofReal_im, I_re, I_im, one_re, zero_mul, sub_zero,
-        mul_zero, add_zero]
-      linarith [show Real.sqrt 2 * (Real.sqrt 2 / 2) = 1 by nlinarith]
-    · simp only [add_im, mul_im, ofReal_re, ofReal_im, I_re, I_im, one_im, zero_mul, add_zero,
-        mul_one, mul_zero]
-      linarith [show Real.sqrt 2 * (Real.sqrt 2 / 2) = 1 by nlinarith]
-  have h2 : Complex.exp ((Real.log (Real.sqrt 2) : ℂ) + (-(Real.pi / 4) : ℝ) * Complex.I) = 1 - Complex.I := by
-    rw [Complex.exp_add, ← Complex.ofReal_exp, Real.exp_log hsqrt, Complex.exp_mul_I]
-    simp only [← Complex.ofReal_cos, ← Complex.ofReal_sin, Real.cos_neg, Real.sin_neg,
-      Real.cos_pi_div_four, Real.sin_pi_div_four]
-    have hsq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
-    apply Complex.ext
-    · simp only [sub_re, add_re, mul_re, ofReal_re, ofReal_im, I_re, I_im, one_re, zero_mul,
-        sub_zero, mul_zero, add_zero]
-      linarith [show Real.sqrt 2 * (Real.sqrt 2 / 2) = 1 by nlinarith]
-    · simp only [sub_im, add_im, mul_im, ofReal_re, ofReal_im, I_re, I_im, one_im, zero_mul,
-        add_zero, mul_one, mul_zero]
-      linarith [show Real.sqrt 2 * (-(Real.sqrt 2 / 2)) = -1 by nlinarith]
-  have hlog1 : Complex.log (1 + Complex.I) = (Real.log (Real.sqrt 2) : ℂ) + (Real.pi / 4 : ℝ) * Complex.I := by
-    rw [← h1, Complex.log_exp]
-    · simp; linarith [Real.pi_pos]
-    · simp; linarith [Real.pi_pos]
-  have hlog2 : Complex.log (1 - Complex.I) = (Real.log (Real.sqrt 2) : ℂ) + (-(Real.pi / 4) : ℝ) * Complex.I := by
-    rw [← h2, Complex.log_exp]
-    · simp; linarith [Real.pi_pos]
-    · simp; linarith [Real.pi_pos]
-  rw [hlog1, hlog2]
+    · simp [h1]
+    · simp [h2]
+
+/-! ### Elementary Winding Number of Continuous Loops on `[0, 1]` -/
+
+/-- Stepwise complex log sum along a uniform `n`-step partition of `[0, 1]`. -/
+noncomputable def windSum (γ : ℝ → ℂ) (n : ℕ) : ℂ :=
+  ∑ j ∈ Finset.range n,
+    Complex.log (γ (((j + 1 : ℕ) : ℝ) / (n : ℝ)) / γ ((j : ℝ) / (n : ℝ)))
+
+lemma exp_windSum {γ : ℝ → ℂ} {n : ℕ} (hn : 1 ≤ n)
+    (hloop : γ 1 = γ 0) (hne : ∀ t ∈ Icc (0 : ℝ) 1, γ t ≠ 0) :
+    Complex.exp (windSum γ n) = 1 := by
+  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  have hmem : ∀ j ≤ n, ((j : ℝ) / (n : ℝ)) ∈ Icc (0 : ℝ) 1 := fun j hj =>
+    ⟨by positivity, (div_le_one (by positivity)).mpr (by exact_mod_cast hj)⟩
+  unfold windSum
+  rw [Complex.exp_sum]
+  have hterm : ∀ j ∈ Finset.range n,
+      Complex.exp (Complex.log (γ (((j + 1 : ℕ) : ℝ) / (n : ℝ)) / γ ((j : ℝ) / (n : ℝ)))) =
+        γ (((j + 1 : ℕ) : ℝ) / (n : ℝ)) / γ ((j : ℝ) / (n : ℝ)) := by
+    intro j hj
+    have hjlt : j < n := Finset.mem_range.mp hj
+    exact Complex.exp_log (div_ne_zero (hne _ (hmem (j + 1) hjlt)) (hne _ (hmem j (Nat.le_of_lt hjlt))))
+  rw [Finset.prod_congr rfl hterm]
+  have htele : ∀ k ≤ n,
+      ∏ j ∈ Finset.range k, (γ (((j + 1 : ℕ) : ℝ) / (n : ℝ)) / γ ((j : ℝ) / (n : ℝ))) =
+        γ ((k : ℝ) / (n : ℝ)) / γ 0 := by
+    intro k
+    induction k with
+    | zero =>
+      intro _
+      simp [div_self (hne 0 ⟨le_rfl, zero_le_one⟩)]
+    | succ k ih =>
+      intro hk
+      rw [Finset.prod_range_succ, ih (Nat.le_of_succ_le hk)]
+      have hne_k : γ ((k : ℝ) / (n : ℝ)) ≠ 0 := hne _ (hmem k (Nat.le_of_succ_le hk))
+      field_simp [hne_k]
+  rw [htele n le_rfl, div_self hn0, hloop, div_self (hne 0 ⟨le_rfl, zero_le_one⟩)]
+
+lemma sum_range_mul_blocks (f : ℕ → ℂ) (m n : ℕ) :
+    ∑ k ∈ Finset.range (m * n), f k =
+      ∑ j ∈ Finset.range n, ∑ r ∈ Finset.range m, f (j * m + r) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [mul_add, mul_one, Finset.sum_range_add, Finset.sum_range_succ, ih]
+    congr 1
+    refine Finset.sum_congr rfl fun r _ => by ring_nf
+
+/-- Subdivision invariance: if `γ` varies by `< ‖γ t‖ / 2` on every `1/n`-step, then `windSum γ (m * n) = windSum γ n`. -/
+lemma windSum_mul_eq {γ : ℝ → ℂ} {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m)
+    (hsmall : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t ∈ Icc (0 : ℝ) 1, |s - t| ≤ 1 / (n : ℝ) →
+      ‖γ t - γ s‖ < ‖γ s‖ / 2) :
+    windSum γ (m * n) = windSum γ n := by
+  have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
+  have hm_pos : (0 : ℝ) < (m : ℝ) := by positivity
+  have hne : ∀ t ∈ Icc (0 : ℝ) 1, γ t ≠ 0 := fun t ht h0 => by
+    have h := hsmall t ht t ht (by simp)
+    simp [h0] at h
+  have hmem : ∀ {N : ℕ} (_ : 1 ≤ N) {k : ℕ} (_ : k ≤ N), ((k : ℝ) / (N : ℝ)) ∈ Icc (0 : ℝ) 1 :=
+    fun {_} hN {_} hk => ⟨by positivity, (div_le_one (by positivity)).mpr (by exact_mod_cast hk)⟩
+  unfold windSum
+  rw [sum_range_mul_blocks]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  have hjlt : j < n := Finset.mem_range.mp hj
+  set s₀ : ℝ := (j : ℝ) / (n : ℝ)
+  have hs₀ : s₀ ∈ Icc (0 : ℝ) 1 := hmem hn (Nat.le_of_lt hjlt)
+  have hu_ne : (γ s₀)⁻¹ ≠ 0 := inv_ne_zero (hne s₀ hs₀)
+  have hre_pos : ∀ r ≤ m, 0 < ((γ s₀)⁻¹ * γ (((j * m + r : ℕ) : ℝ) / ((m * n : ℕ) : ℝ))).re := by
+    intro r hr
+    set t : ℝ := ((j * m + r : ℕ) : ℝ) / ((m * n : ℕ) : ℝ)
+    have ht : t ∈ Icc (0 : ℝ) 1 := hmem (Nat.mul_pos hm hn) (by nlinarith)
+    have hdiff : |s₀ - t| ≤ 1 / (n : ℝ) := by
+      have hts : t - s₀ = (r : ℝ) / ((m : ℝ) * (n : ℝ)) := by
+        simp only [t, s₀]; push_cast; field_simp [hn_pos.ne', hm_pos.ne']; ring
+      rw [abs_sub_comm, hts, abs_of_nonneg (by positivity)]
+      have hr_le : (r : ℝ) ≤ (m : ℝ) := by exact_mod_cast hr
+      calc (r : ℝ) / ((m : ℝ) * (n : ℝ)) ≤ (m : ℝ) / ((m : ℝ) * (n : ℝ)) :=
+            div_le_div_of_nonneg_right hr_le (by positivity)
+        _ = 1 / (n : ℝ) := by field_simp [hm_pos.ne', hn_pos.ne']
+    have hsm := hsmall s₀ hs₀ t ht hdiff
+    have hnorm1 : ‖(γ s₀)⁻¹ * γ t - 1‖ < 1 / 2 := by
+      have hrew : (γ s₀)⁻¹ * γ t - 1 = (γ t - γ s₀) / γ s₀ := by
+        field_simp [hne s₀ hs₀]
+      rw [hrew, norm_div]
+      exact (div_lt_iff₀ (norm_pos_iff.mpr (hne s₀ hs₀))).mpr (by linarith)
+    have hre_le : |((γ s₀)⁻¹ * γ t - 1).re| ≤ ‖(γ s₀)⁻¹ * γ t - 1‖ := Complex.abs_re_le_norm _
+    rw [Complex.sub_re, Complex.one_re, abs_le] at hre_le
+    linarith
+  have hterm : ∀ r ∈ Finset.range m,
+      Complex.log (γ (((j * m + r + 1 : ℕ) : ℝ) / ((m * n : ℕ) : ℝ)) /
+          γ (((j * m + r : ℕ) : ℝ) / ((m * n : ℕ) : ℝ))) =
+        Complex.log ((γ s₀)⁻¹ * γ (((j * m + (r + 1) : ℕ) : ℝ) / ((m * n : ℕ) : ℝ))) -
+        Complex.log ((γ s₀)⁻¹ * γ (((j * m + r : ℕ) : ℝ) / ((m * n : ℕ) : ℝ))) := by
+    intro r hr
+    have hrlt : r < m := Finset.mem_range.mp hr
+    exact (log_div_of_rotated_re_pos hu_ne (hre_pos (r + 1) hrlt) (hre_pos r (Nat.le_of_lt hrlt))).2
+  rw [Finset.sum_congr rfl hterm, Finset.sum_range_sub (fun r =>
+    Complex.log ((γ s₀)⁻¹ * γ (((j * m + r : ℕ) : ℝ) / ((m * n : ℕ) : ℝ)))) m]
+  have h1 : ((j * m + m : ℕ) : ℝ) / ((m * n : ℕ) : ℝ) = ((j + 1 : ℕ) : ℝ) / (n : ℝ) := by
+    push_cast; field_simp [hm_pos.ne', hn_pos.ne']
+  have h0 : ((j * m + 0 : ℕ) : ℝ) / ((m * n : ℕ) : ℝ) = s₀ := by
+    simp only [s₀, add_zero]; push_cast; field_simp [hm_pos.ne', hn_pos.ne']
+  have h1_pos : 0 < ((γ s₀)⁻¹ * γ (((j + 1 : ℕ) : ℝ) / (n : ℝ))).re := by
+    have := hre_pos m le_rfl; rwa [h1] at this
+  have h0_pos : 0 < ((γ s₀)⁻¹ * γ s₀).re := by
+    have := hre_pos 0 (Nat.zero_le m); rwa [h0] at this
+  rw [h1, h0]
+  exact (log_div_of_rotated_re_pos hu_ne h1_pos h0_pos).2.symm
+
+/-- Homotopy invariance: if `H : ℝ × ℝ → ℂ` is continuous and nowhere zero on `[0, 1] × [0, 1]`
+with `H(s, 1) = H(s, 0)` for all `s ∈ [0, 1]`, then the fine-partition winding sums of `H(0, ·)`
+and `H(1, ·)` are equal. -/
+lemma windSum_homotopy_eq {H : ℝ × ℝ → ℂ}
+    (hH_cont : ContinuousOn H (Icc 0 1 ×ˢ Icc 0 1))
+    (hH_ne : ∀ p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, H p ≠ 0)
+    (hH_loop : ∀ s ∈ Icc (0 : ℝ) 1, H (s, 1) = H (s, 0)) :
+    ∃ N : ℕ, 1 ≤ N ∧
+      (∀ s ∈ Icc (0 : ℝ) 1, ∀ t₁ ∈ Icc (0 : ℝ) 1, ∀ t₂ ∈ Icc (0 : ℝ) 1,
+        |t₁ - t₂| ≤ 1 / (N : ℝ) → ‖H (s, t₂) - H (s, t₁)‖ < ‖H (s, t₁)‖ / 2) ∧
+      windSum (fun t => H (0, t)) N = windSum (fun t => H (1, t)) N := by
+  have hcomp : IsCompact (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) := isCompact_Icc.prod isCompact_Icc
+  have hne_set : (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1).Nonempty := ⟨(0, 0), ⟨le_rfl, zero_le_one⟩, ⟨le_rfl, zero_le_one⟩⟩
+  obtain ⟨p₀, hp₀, hmin⟩ := hcomp.exists_isMinOn hne_set hH_cont.norm
+  set c : ℝ := ‖H p₀‖
+  have hc : 0 < c := norm_pos_iff.mpr (hH_ne p₀ hp₀)
+  have hH_ge : ∀ p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, c ≤ ‖H p‖ := fun p hp => hmin hp
+  have huc : UniformContinuousOn H (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1) :=
+    hcomp.uniformContinuousOn_of_continuous hH_cont
+  obtain ⟨δ, hδ, hδ_uc⟩ := Metric.uniformContinuousOn_iff.mp huc (c / 4) (by positivity)
+  obtain ⟨N₀, hN₀⟩ := exists_nat_gt (1 / δ)
+  let N : ℕ := max N₀ 1
+  have hN1 : 1 ≤ N := le_max_right _ _
+  have hNpos : (0 : ℝ) < (N : ℝ) := by positivity
+  have h1N_lt : 1 / (N : ℝ) < δ := by
+    have hle : (N₀ : ℝ) ≤ (N : ℝ) := by exact_mod_cast le_max_left N₀ 1
+    exact (div_lt_iff₀ hNpos).mpr ((div_lt_iff₀ hδ).mp hN₀ |> fun h => by nlinarith)
+  have hsmall : ∀ s ∈ Icc (0 : ℝ) 1, ∀ t₁ ∈ Icc (0 : ℝ) 1, ∀ t₂ ∈ Icc (0 : ℝ) 1,
+      |t₁ - t₂| ≤ 1 / (N : ℝ) → ‖H (s, t₂) - H (s, t₁)‖ < ‖H (s, t₁)‖ / 2 := by
+    intro s hs t₁ ht₁ t₂ ht₂ hd
+    have hdist : dist (s, t₂) (s, t₁) < δ := by
+      rw [Prod.dist_eq, dist_self, max_eq_right (by positivity), Real.dist_eq, abs_sub_comm]
+      exact hd.trans_lt h1N_lt
+    have h1 := hδ_uc (s, t₂) ⟨hs, ht₂⟩ (s, t₁) ⟨hs, ht₁⟩ hdist
+    rw [dist_eq_norm] at h1
+    have hge := hH_ge (s, t₁) ⟨hs, ht₁⟩
+    linarith
+  refine ⟨N, hN1, hsmall, ?_⟩
+  -- `s ↦ windSum (fun t => H (s, t)) N` is continuous on `[0, 1]` and takes values in `2πi ℤ`, hence constant!
+  let Φ : ℝ → ℂ := fun s => windSum (fun t => H (s, t)) N
+  have hΦ_cont : ContinuousOn Φ (Icc 0 1) := by
+    unfold Φ windSum
+    refine continuousOn_finsetSum _ fun j hj => ?_
+    have hjlt : j < N := Finset.mem_range.mp hj
+    have ht1 : ((j : ℝ) / (N : ℝ)) ∈ Icc (0 : ℝ) 1 :=
+      ⟨by positivity, (div_le_one hNpos).mpr (by exact_mod_cast Nat.le_of_lt hjlt)⟩
+    have ht2 : (((j + 1 : ℕ) : ℝ) / (N : ℝ)) ∈ Icc (0 : ℝ) 1 :=
+      ⟨by positivity, (div_le_one hNpos).mpr (by exact_mod_cast hjlt)⟩
+    have hq_cont : ContinuousOn (fun s => H (s, ((j + 1 : ℕ) : ℝ) / (N : ℝ)) / H (s, (j : ℝ) / (N : ℝ))) (Icc 0 1) :=
+      (hH_cont.comp (continuousOn_id.prodMk continuousOn_const) fun s hs => ⟨hs, ht2⟩).div
+        (hH_cont.comp (continuousOn_id.prodMk continuousOn_const) fun s hs => ⟨hs, ht1⟩)
+        fun s hs => hH_ne _ ⟨hs, ht1⟩
+    intro s hs
+    have hdiff : |(j : ℝ) / (N : ℝ) - ((j + 1 : ℕ) : ℝ) / (N : ℝ)| ≤ 1 / (N : ℝ) := by
+      have : (j : ℝ) / (N : ℝ) - ((j + 1 : ℕ) : ℝ) / (N : ℝ) = -(1 / (N : ℝ)) := by
+        push_cast; field_simp [hNpos.ne']; ring
+      rw [this, abs_neg, abs_of_pos (by positivity)]
+    have hsp : H (s, ((j + 1 : ℕ) : ℝ) / (N : ℝ)) / H (s, (j : ℝ) / (N : ℝ)) ∈ Complex.slitPlane :=
+      div_mem_slitPlane_of_norm_sub_lt (lt_of_lt_of_le (hsmall s hs _ ht1 _ ht2 hdiff) (by linarith [norm_nonneg (H (s, (j : ℝ) / (N : ℝ)))]))
+    exact continuousWithinAt_log_comp (hq_cont s hs) hsp
+  have hΦ_exp : ∀ s ∈ Icc (0 : ℝ) 1, Complex.exp (Φ s) = 1 := fun s hs =>
+    exp_windSum hN1 (hH_loop s hs) fun t ht => hH_ne (s, t) ⟨hs, ht⟩
+  have hΦ_im_int : ∀ s ∈ Icc (0 : ℝ) 1, ∃ k : ℤ, Φ s = (k : ℂ) * (2 * Real.pi * Complex.I) := fun s hs =>
+    Complex.exp_eq_one_iff.mp (hΦ_exp s hs)
+  -- Since `Φ` is continuous on the connected set `Icc 0 1`, `s ↦ (Φ s).im / (2 * π)` is continuous and `ℤ`-valued ⇒ constant!
+  let ψ : ℝ → ℝ := fun s => (Φ s).im / (2 * Real.pi)
+  have hψ_cont : ContinuousOn ψ (Icc 0 1) :=
+    (Complex.continuous_im.comp_continuousOn hΦ_cont).div_const _
+  have hψ_int : ∀ s ∈ Icc (0 : ℝ) 1, ∃ k : ℤ, ψ s = (k : ℝ) := fun s hs => by
+    obtain ⟨k, hk⟩ := hΦ_im_int s hs
+    refine ⟨k, ?_⟩
+    simp only [ψ, hk, im_int_mul_two_pi_I]
+    exact mul_div_cancel_right₀ (k : ℝ) Real.two_pi_pos.ne'
+  have hψ_eq : ψ 0 = ψ 1 := by
+    by_contra hne
+    have hconn : IsPreconnected (ψ '' Icc (0 : ℝ) 1) := isPreconnected_Icc.image ψ hψ_cont
+    have h0 : ψ 0 ∈ ψ '' Icc (0 : ℝ) 1 := ⟨0, left_mem_Icc.mpr zero_le_one, rfl⟩
+    have h1 : ψ 1 ∈ ψ '' Icc (0 : ℝ) 1 := ⟨1, right_mem_Icc.mpr zero_le_one, rfl⟩
+    obtain ⟨k0, hk0⟩ := hψ_int 0 (left_mem_Icc.mpr zero_le_one)
+    obtain ⟨k1, hk1⟩ := hψ_int 1 (right_mem_Icc.mpr zero_le_one)
+    have hmid_mem : (min (k0 : ℝ) (k1 : ℝ) + 1 / 2) ∈ Icc (min (ψ 0) (ψ 1)) (max (ψ 0) (ψ 1)) := by
+      have hk_ne : k0 ≠ k1 := fun h => hne (by rw [hk0, hk1, h])
+      rcases lt_or_gt_of_ne hk_ne with hlt | hgt
+      · have hle : (k0 : ℝ) + 1 ≤ (k1 : ℝ) := by exact_mod_cast hlt
+        rw [hk0, hk1, min_eq_left (by linarith), max_eq_right (by linarith)]
+        constructor <;> linarith
+      · have hle : (k1 : ℝ) + 1 ≤ (k0 : ℝ) := by exact_mod_cast hgt
+        rw [hk0, hk1, min_eq_right (by linarith), max_eq_left (by linarith)]
+        constructor <;> linarith
+    have hsub_iv : Icc (min (ψ 0) (ψ 1)) (max (ψ 0) (ψ 1)) ⊆ ψ '' Icc (0 : ℝ) 1 := by
+      rcases le_total (ψ 0) (ψ 1) with hle | hle
+      · rw [min_eq_left hle, max_eq_right hle]
+        exact hconn.Icc_subset h0 h1
+      · rw [min_eq_right hle, max_eq_left hle]
+        exact hconn.Icc_subset h1 h0
+    obtain ⟨s, hs, hsmid⟩ := hsub_iv hmid_mem
+    obtain ⟨ks, hks⟩ := hψ_int s hs
+    have : ((ks : ℝ)) = ((min k0 k1 : ℤ) : ℝ) + 1 / 2 := by
+      rw [← hks, hsmid]
+      simp [Int.cast_min]
+    have h2 : (2 * ks : ℤ) = 2 * min k0 k1 + 1 := by
+      have h2R : ((2 * ks : ℤ) : ℝ) = ((2 * min k0 k1 + 1 : ℤ) : ℝ) := by
+        push_cast; linarith
+      exact_mod_cast h2R
+    omega
+  obtain ⟨k0, hk0⟩ := hΦ_im_int 0 (left_mem_Icc.mpr zero_le_one)
+  obtain ⟨k1, hk1⟩ := hΦ_im_int 1 (right_mem_Icc.mpr zero_le_one)
+  have hk_eq : k0 = k1 := by
+    have h0' : ψ 0 = (k0 : ℝ) := by
+      simp only [ψ, hk0, im_int_mul_two_pi_I]
+      exact mul_div_cancel_right₀ (k0 : ℝ) Real.two_pi_pos.ne'
+    have h1' : ψ 1 = (k1 : ℝ) := by
+      simp only [ψ, hk1, im_int_mul_two_pi_I]
+      exact mul_div_cancel_right₀ (k1 : ℝ) Real.two_pi_pos.ne'
+    have : (k0 : ℝ) = (k1 : ℝ) := by linarith
+    exact_mod_cast this
+  rw [show windSum (fun t => H (0, t)) N = Φ 0 from rfl,
+    show windSum (fun t => H (1, t)) N = Φ 1 from rfl, hk0, hk1, hk_eq]
+
+lemma windSum_const (c : ℂ) (hc : c ≠ 0) (n : ℕ) : windSum (fun _ => c) n = 0 := by
+  unfold windSum
+  refine Finset.sum_eq_zero fun _ _ => ?_
+  rw [div_self hc, Complex.log_one]
+
+lemma windSum_circle_zpow (R : ℝ) (hR : 0 < R) (m : ℤ) {n : ℕ} (hn : 4 * (m.natAbs + 1) ≤ n) :
+    windSum (fun t => (R * Complex.exp ((2 * Real.pi * t : ℝ) * Complex.I)) ^ m) n =
+      (m : ℂ) * (2 * Real.pi * Complex.I) := by
+  have hn1 : 1 ≤ n := by omega
+  have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
+  unfold windSum
+  have hterm : ∀ j ∈ Finset.range n,
+      Complex.log (((R * Complex.exp ((2 * Real.pi * (((j + 1 : ℕ) : ℝ) / (n : ℝ)) : ℝ) * Complex.I)) ^ m) /
+        ((R * Complex.exp ((2 * Real.pi * ((j : ℝ) / (n : ℝ)) : ℝ) * Complex.I)) ^ m)) =
+      (((m : ℝ) * (2 * Real.pi / (n : ℝ)) : ℝ) : ℂ) * Complex.I := by
+    intro j _
+    have hdiv : ((R * Complex.exp ((2 * Real.pi * (((j + 1 : ℕ) : ℝ) / (n : ℝ)) : ℝ) * Complex.I)) ^ m) /
+        ((R * Complex.exp ((2 * Real.pi * ((j : ℝ) / (n : ℝ)) : ℝ) * Complex.I)) ^ m) =
+        Complex.exp ((((m : ℝ) * (2 * Real.pi / (n : ℝ)) : ℝ) : ℂ) * Complex.I) := by
+      rw [← div_zpow]
+      have hR0 : (R : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hR.ne'
+      rw [mul_div_mul_left _ _ hR0, ← Complex.exp_sub, ← Complex.exp_int_mul]
+      congr 1
+      push_cast
+      field_simp [hn_pos.ne']
+      ring
+    rw [hdiv]
+    refine Complex.log_exp ?_ ?_
+    · simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
+        mul_zero, mul_one, add_zero]
+      have hm_le : |(m : ℝ)| ≤ (m.natAbs : ℝ) := by simp
+      have h4 : (4 : ℝ) * ((m.natAbs : ℝ) + 1) ≤ (n : ℝ) := by exact_mod_cast hn
+      have hbound : |(m : ℝ) * (2 * Real.pi / (n : ℝ))| < Real.pi := by
+        rw [abs_mul, abs_of_pos (by positivity : 0 < 2 * Real.pi / (n : ℝ))]
+        rw [mul_div_assoc', div_lt_iff₀ hn_pos]
+        nlinarith [Real.pi_pos]
+      linarith [(abs_lt.mp hbound).1]
+    · simp only [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im,
+        mul_zero, mul_one, add_zero]
+      have h4 : (4 : ℝ) * ((m.natAbs : ℝ) + 1) ≤ (n : ℝ) := by exact_mod_cast hn
+      have hbound : |(m : ℝ) * (2 * Real.pi / (n : ℝ))| < Real.pi := by
+        rw [abs_mul, abs_of_pos (by positivity : 0 < 2 * Real.pi / (n : ℝ))]
+        rw [mul_div_assoc', div_lt_iff₀ hn_pos]
+        have hm_le : |(m : ℝ)| ≤ (m.natAbs : ℝ) := by simp
+        nlinarith [Real.pi_pos]
+      linarith [(abs_lt.mp hbound).2]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
+  have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  push_cast
+  field_simp [hnC]
+
+/-! ### Core Lemma 1: Pole Independence via Tietze Pasting & Winding Homotopy -/
+
+lemma frontier_component_subset {α : Set ℂ} (hα : IsClosed α) {p : ℂ} (_hp : p ∈ αᶜ) :
+    frontier (connectedComponentIn (αᶜ) p) ⊆ α := by
+  have hopen : IsOpen (connectedComponentIn (αᶜ) p) :=
+    hα.isOpen_compl.connectedComponentIn
+  intro z hz
+  by_contra hz_not
+  have hz_mem : z ∈ αᶜ := hz_not
+  have hopen_z : IsOpen (connectedComponentIn (αᶜ) z) := hα.isOpen_compl.connectedComponentIn
+  have hz_in_cl : z ∈ closure (connectedComponentIn (αᶜ) p) := hz.1
+  have hne : (connectedComponentIn (αᶜ) z ∩ connectedComponentIn (αᶜ) p).Nonempty :=
+    mem_closure_iff.mp hz_in_cl _ hopen_z (mem_connectedComponentIn hz_mem)
+  obtain ⟨w, hwz, hwp⟩ := hne
+  have heq : connectedComponentIn (αᶜ) z = connectedComponentIn (αᶜ) p :=
+    (connectedComponentIn_eq hwz).trans (connectedComponentIn_eq hwp).symm
+  have hz_in_U : z ∈ connectedComponentIn (αᶜ) p := heq ▸ mem_connectedComponentIn hz_mem
+  exact hz.2 (hopen.interior_eq.symm ▸ hz_in_U)
+
+/-- **Core Lemma 1:** If `U₁` is a bounded connected component of `αᶜ` with `p₁ ∈ U₁` and `p₂ ∉ closure U₁`,
+and `(z - p₁)^m * (z - p₂)^n` has a continuous logarithm on `α`, then `m = 0`. -/
+lemma pole_exp_eq_zero_of_hasContLog {α : Set ℂ} (hα : IsCompact α)
+    {p₁ p₂ : ℂ} (hp₁ : p₁ ∈ αᶜ) (hU₁_bdd : Bornology.IsBounded (connectedComponentIn (αᶜ) p₁))
+    (hp₂_not_cl : p₂ ∉ closure (connectedComponentIn (αᶜ) p₁))
+    {m n : ℤ}
+    (hlog : HasContLog (fun z : ↥α => (z.1 - p₁) ^ m * (z.1 - p₂) ^ n)) :
+    m = 0 := by
+  set U₁ := connectedComponentIn (αᶜ) p₁
+  have hU₁_open : IsOpen U₁ := hα.isClosed.isOpen_compl.connectedComponentIn
+  have hfront : frontier U₁ ⊆ α := frontier_component_subset hα.isClosed hp₁
+  obtain ⟨g, hg_cont, hg_exp⟩ := hlog
+  obtain ⟨G, hG_cont, hG_ext⟩ := exists_continuous_extension_complex hα.isClosed hg_cont
+  -- Paste `exp(G z) * (z - p₂)^(-n)` on `closure U₁` and `(z - p₁)^m` on `U₁ᶜ`
+  let Ψ : ℂ → ℂ := fun z =>
+    if z ∈ U₁ then Complex.exp (G z) * (z - p₂) ^ (-n) else (z - p₁) ^ m
+  have hΨ_cont : Continuous Ψ := by
+    have h1 : ContinuousOn (fun z => Complex.exp (G z) * (z - p₂) ^ (-n)) (closure U₁) := by
+      refine (Complex.continuous_exp.comp hG_cont).continuousOn.mul ?_
+      refine ContinuousOn.zpow₀ (continuousOn_id.sub continuousOn_const) (-n) ?_
+      intro z hz
+      exact Or.inl (sub_ne_zero.mpr fun (h : z = p₂) => hp₂_not_cl (h ▸ hz))
+    have h2 : ContinuousOn (fun z => (z - p₁) ^ m) U₁ᶜ := by
+      refine ContinuousOn.zpow₀ (continuousOn_id.sub continuousOn_const) m ?_
+      intro z hz
+      exact Or.inl (sub_ne_zero.mpr fun (h : z = p₁) => hz (h ▸ mem_connectedComponentIn hp₁))
+    have hagree : ∀ z ∈ closure U₁ ∩ U₁ᶜ,
+        Complex.exp (G z) * (z - p₂) ^ (-n) = (z - p₁) ^ m := by
+      intro z hz
+      have hz_fr : z ∈ frontier U₁ := ⟨hz.1, by rw [hU₁_open.interior_eq]; exact hz.2⟩
+      have hz_α : z ∈ α := hfront hz_fr
+      have hz_ne_p2 : z - p₂ ≠ 0 := sub_ne_zero.mpr fun h => hp₂_not_cl (h ▸ hz.1)
+      rw [hG_ext ⟨z, hz_α⟩, hg_exp ⟨z, hz_α⟩, mul_assoc, ← zpow_add₀ hz_ne_p2, add_neg_cancel,
+        zpow_zero, mul_one]
+    have h1_Ψ : ContinuousOn Ψ (closure U₁) := h1.congr fun z hz => by
+      by_cases hzu : z ∈ U₁
+      · simp [Ψ, hzu]
+      · simp only [Ψ, if_neg hzu]
+        exact (hagree z ⟨hz, hzu⟩).symm
+    have h2_Ψ : ContinuousOn Ψ U₁ᶜ := h2.congr fun z hz => by simp only [Ψ, if_neg hz]
+    have hunion : ContinuousOn Ψ (closure U₁ ∪ U₁ᶜ) :=
+      h1_Ψ.union_of_isClosed h2_Ψ isClosed_closure hU₁_open.isClosed_compl
+    have huniv : closure U₁ ∪ U₁ᶜ = univ := by
+      ext z; simp only [mem_union, mem_compl_iff, mem_univ, iff_true]
+      by_cases h : z ∈ U₁
+      · exact Or.inl (subset_closure h)
+      · exact Or.inr h
+    rwa [huniv, continuousOn_univ] at hunion
+  have hΨ_ne : ∀ z : ℂ, Ψ z ≠ 0 := by
+    intro z
+    by_cases hzu : z ∈ U₁
+    · simp only [Ψ, if_pos hzu]
+      refine mul_ne_zero (Complex.exp_ne_zero _) (zpow_ne_zero _ ?_)
+      exact sub_ne_zero.mpr fun h => hp₂_not_cl (h ▸ subset_closure hzu)
+    · simp only [Ψ, if_neg hzu]
+      exact zpow_ne_zero _ (sub_ne_zero.mpr fun h => hzu (h ▸ mem_connectedComponentIn hp₁))
+  -- Choose `R > 0` such that `U₁ ⊆ ball 0 R` and `‖p₁‖ < R`
+  obtain ⟨R₀, hR₀⟩ := hU₁_bdd.subset_ball 0
+  let R : ℝ := max R₀ (‖p₁‖ + 1)
+  have hR_pos : 0 < R := lt_of_lt_of_le (by positivity) (le_max_right _ _)
+  have hp₁_lt_R : ‖p₁‖ < R := lt_of_lt_of_le (by linarith) (le_max_right _ _)
+  have hcircle_out : ∀ θ : ℝ, R * Complex.exp ((2 * Real.pi * θ : ℝ) * Complex.I) ∉ U₁ := by
+    intro θ hmem
+    have hb := Metric.mem_ball.mp (hR₀ hmem)
+    rw [dist_zero_right, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hR_pos,
+      Complex.norm_exp_ofReal_mul_I, mul_one] at hb
+    exact absurd hb (not_lt.mpr (le_max_left R₀ (‖p₁‖ + 1)))
+  -- Homotopy 1: `s ↦ Ψ(s * R * e^{2πi t})` from `Ψ(0)` to `Ψ(R e^{2πi t}) = (R e^{2πi t} - p₁)^m`
+  let H₁ : ℝ × ℝ → ℂ := fun p => Ψ (p.1 * R * Complex.exp ((2 * Real.pi * p.2 : ℝ) * Complex.I))
+  have hH₁_cont : ContinuousOn H₁ (Icc 0 1 ×ˢ Icc 0 1) :=
+    (hΨ_cont.comp (by fun_prop)).continuousOn
+  obtain ⟨N₁, hN₁_pos, hN₁_small, hH₁_eq⟩ := windSum_homotopy_eq hH₁_cont
+    (fun p _ => hΨ_ne _) (fun s _ => by
+      simp only [H₁, mul_one, mul_zero, Complex.ofReal_zero, Complex.ofReal_one, zero_mul,
+        Complex.exp_zero, Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.exp_two_pi_mul_I])
+  -- Homotopy 2: `s ↦ (R e^{2πi t} - (1 - s) p₁)^m` from `(R e^{2πi t} - p₁)^m` to `(R e^{2πi t})^m`
+  let H₂ : ℝ × ℝ → ℂ := fun p =>
+    (R * Complex.exp ((2 * Real.pi * p.2 : ℝ) * Complex.I) - ((1 - p.1 : ℝ) : ℂ) * p₁) ^ m
+  have hH₂_base_ne : ∀ p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1,
+      (R : ℂ) * Complex.exp ((2 * Real.pi * p.2 : ℝ) * Complex.I) - ((1 - p.1 : ℝ) : ℂ) * p₁ ≠ 0 := by
+    intro p hp
+    refine sub_ne_zero.mpr fun heq => ?_
+    have hnorm := congr_arg norm heq
+    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hR_pos,
+      Complex.norm_exp_ofReal_mul_I, mul_one, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonneg (sub_nonneg.mpr hp.1.2)] at hnorm
+    have h1 : (1 - p.1) * ‖p₁‖ ≤ ‖p₁‖ := by nlinarith [hp.1.1, norm_nonneg p₁]
+    linarith
+  have hH₂_ne : ∀ p ∈ Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1, H₂ p ≠ 0 := fun p hp =>
+    zpow_ne_zero _ (hH₂_base_ne p hp)
+  have hH₂_cont : ContinuousOn H₂ (Icc 0 1 ×ˢ Icc 0 1) :=
+    ContinuousOn.zpow₀ (by fun_prop) m fun p hp => Or.inl (hH₂_base_ne p hp)
+  obtain ⟨N₂, hN₂_pos, hN₂_small, hH₂_eq⟩ := windSum_homotopy_eq hH₂_cont hH₂_ne
+    (fun s _ => by
+      simp only [H₂, mul_one, mul_zero, Complex.ofReal_zero, Complex.ofReal_one, zero_mul,
+        Complex.exp_zero, Complex.ofReal_mul, Complex.ofReal_ofNat, Complex.exp_two_pi_mul_I])
+  -- Refine both to common multiple `N = (4 * (m.natAbs + 1)) * N₁ * N₂`
+  let M₀ : ℕ := 4 * (m.natAbs + 1)
+  have hM₀_pos : 1 ≤ M₀ := by omega
+  have hlink1 : windSum (fun t => H₁ (1, t)) (M₀ * N₂ * N₁) = windSum (fun t => H₁ (1, t)) N₁ :=
+    windSum_mul_eq hN₁_pos (Nat.mul_pos hM₀_pos hN₂_pos) (hN₁_small 1 (right_mem_Icc.mpr zero_le_one))
+  have hlink2 : windSum (fun t => H₂ (0, t)) (M₀ * N₁ * N₂) = windSum (fun t => H₂ (0, t)) N₂ :=
+    windSum_mul_eq hN₂_pos (Nat.mul_pos hM₀_pos hN₁_pos) (hN₂_small 0 (left_mem_Icc.mpr zero_le_one))
+  have hlink3 : windSum (fun t => H₂ (1, t)) (M₀ * N₁ * N₂) = windSum (fun t => H₂ (1, t)) N₂ :=
+    windSum_mul_eq hN₂_pos (Nat.mul_pos hM₀_pos hN₁_pos) (hN₂_small 1 (right_mem_Icc.mpr zero_le_one))
+  have hH1_0 : (fun t => H₁ (0, t)) = fun _ => Ψ 0 := by ext t; simp [H₁]
+  have hH1_1_eq_H2_0 : (fun t => H₁ (1, t)) = (fun t => H₂ (0, t)) := by
+    ext t
+    simp only [H₁, H₂, Complex.ofReal_one, one_mul, sub_zero, Ψ, if_neg (hcircle_out t)]
+  have hH2_1 : (fun t => H₂ (1, t)) = fun t => (R * Complex.exp ((2 * Real.pi * t : ℝ) * Complex.I)) ^ m := by
+    ext t; simp [H₂]
+  have hmul_eq : M₀ * N₂ * N₁ = M₀ * N₁ * N₂ := by ring
+  have hzero : windSum (fun t => H₁ (0, t)) N₁ = 0 := by
+    rw [hH1_0]; exact windSum_const (Ψ 0) (hΨ_ne 0) N₁
+  have hm_wind : windSum (fun t => H₂ (1, t)) (M₀ * N₁ * N₂) = (m : ℂ) * (2 * Real.pi * Complex.I) := by
+    rw [hH2_1]
+    have hge : 4 * (m.natAbs + 1) ≤ M₀ * N₁ * N₂ :=
+      calc 4 * (m.natAbs + 1) = M₀ * 1 * 1 := by simp [M₀]
+        _ ≤ M₀ * N₁ * N₂ := by gcongr
+    exact windSum_circle_zpow R hR_pos m hge
+  have hall : (m : ℂ) * (2 * Real.pi * Complex.I) = 0 := by
+    calc (m : ℂ) * (2 * Real.pi * Complex.I)
+        = windSum (fun t => H₂ (1, t)) (M₀ * N₁ * N₂) := hm_wind.symm
+      _ = windSum (fun t => H₂ (1, t)) N₂ := hlink3
+      _ = windSum (fun t => H₂ (0, t)) N₂ := hH₂_eq.symm
+      _ = windSum (fun t => H₂ (0, t)) (M₀ * N₁ * N₂) := hlink2.symm
+      _ = windSum (fun t => H₁ (1, t)) (M₀ * N₂ * N₁) := by rw [← hH1_1_eq_H2_0, hmul_eq]
+      _ = windSum (fun t => H₁ (1, t)) N₁ := hlink1
+      _ = windSum (fun t => H₁ (0, t)) N₁ := hH₁_eq.symm
+      _ = 0 := hzero
+  have h2piI : (2 * Real.pi * Complex.I : ℂ) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero two_ne_zero (Complex.ofReal_ne_zero.mpr Real.pi_pos.ne')) Complex.I_ne_zero
+  have hmC : (m : ℂ) = 0 := (mul_eq_zero.mp hall).resolve_right h2piI
+  exact_mod_cast hmC
+
+/-! ### Core Lemma 2: Clopen Pole Homotopy Inside Components of `αᶜ` -/
+
+lemma hasContLog_pole_div_of_same_component {α : Set ℂ} (hα : IsCompact α)
+    {p q : ℂ} (hp : p ∈ αᶜ) (hq : q ∈ connectedComponentIn (αᶜ) p) :
+    HasContLog (fun z : ↥α => (z.1 - p) * (z.1 - q)⁻¹) := by
+  let S : Set ℂ := {r ∈ αᶜ | HasContLog (fun z : ↥α => (z.1 - p) * (z.1 - r)⁻¹)}
+  have hS_sub : S ⊆ αᶜ := fun _ hr => hr.1
+  have hpS : p ∈ S := ⟨hp, by
+    have heq : (fun z : ↥α => (z.1 - p) * (z.1 - p)⁻¹) = fun _ => 1 := by
+      ext z; exact mul_inv_cancel₀ (sub_ne_zero.mpr fun h => hp (h ▸ z.2))
+    rw [heq]; exact hasContLog_one⟩
+  have hstep : ∀ r₀ ∈ αᶜ, ∃ ε > 0, ∀ r ∈ Metric.ball r₀ ε,
+      r ∈ αᶜ ∧ HasContLog (fun z : ↥α => (z.1 - r₀) * (z.1 - r)⁻¹) := by
+    intro r₀ hr₀
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp hα.isClosed.isOpen_compl r₀ hr₀
+    refine ⟨ε / 2, by positivity, fun r hr => ?_⟩
+    have hr_out : r ∈ αᶜ := hball (Metric.ball_subset_ball (by linarith) hr)
+    refine ⟨hr_out, ?_⟩
+    have hsp : ∀ z : ↥α, (z.1 - r₀) / (z.1 - r) ∈ Complex.slitPlane := by
+      intro z
+      refine div_mem_slitPlane_of_norm_sub_lt ?_
+      have hz_r0 : ε ≤ ‖z.1 - r₀‖ := by
+        by_contra hlt
+        push Not at hlt
+        exact hball (Metric.mem_ball.mpr (by simpa [dist_eq_norm] using hlt)) z.2
+      have hrr0 : ‖r - r₀‖ < ε / 2 := by simpa [dist_eq_norm] using Metric.mem_ball.mp hr
+      have hz_r : ε / 2 < ‖z.1 - r‖ := by
+        have htri : ‖z.1 - r₀‖ ≤ ‖z.1 - r‖ + ‖r - r₀‖ := by
+          calc ‖z.1 - r₀‖ = ‖(z.1 - r) + (r - r₀)‖ := by ring_nf
+            _ ≤ ‖z.1 - r‖ + ‖r - r₀‖ := norm_add_le _ _
+        linarith
+      have hnum : (z.1 - r₀) - (z.1 - r) = r - r₀ := by ring
+      rw [hnum]
+      linarith
+    refine ⟨fun z : ↥α => Complex.log ((z.1 - r₀) / (z.1 - r)), ?_, fun z => ?_⟩
+    · refine continuous_iff_continuousAt.mpr fun z => ?_
+      have hq_cont : Continuous (fun w : ↥α => (w.1 - r₀) / (w.1 - r)) :=
+        (continuous_subtype_val.sub continuous_const).div
+          (continuous_subtype_val.sub continuous_const)
+          fun w => sub_ne_zero.mpr fun (h : w.1 = r) => hr_out (h ▸ w.2)
+      exact continuousAt_log_comp hq_cont.continuousAt (hsp z)
+    · rw [Complex.exp_log (div_ne_zero (sub_ne_zero.mpr fun (h : z.1 = r₀) => hr₀ (h ▸ z.2))
+        (sub_ne_zero.mpr fun (h : z.1 = r) => hr_out (h ▸ z.2))), div_eq_mul_inv]
+  have hS_open : IsOpen S := by
+    rw [Metric.isOpen_iff]
+    intro r₀ hr₀
+    obtain ⟨ε, hε, hε_prop⟩ := hstep r₀ hr₀.1
+    refine ⟨ε, hε, fun r hr => ?_⟩
+    obtain ⟨hr_out, hlog_step⟩ := hε_prop r hr
+    refine ⟨hr_out, ?_⟩
+    have hmul := hasContLog_mul hr₀.2 hlog_step
+    have heq : (fun z : ↥α => (z.1 - p) * (z.1 - r₀)⁻¹ * ((z.1 - r₀) * (z.1 - r)⁻¹)) =
+        fun z : ↥α => (z.1 - p) * (z.1 - r)⁻¹ := by
+      ext z
+      have hne : z.1 - r₀ ≠ 0 := sub_ne_zero.mpr fun h => hr₀.1 (h ▸ z.2)
+      field_simp [hne]
+    rwa [heq] at hmul
+  have hS_closed_in : IsOpen (αᶜ \ S) := by
+    rw [Metric.isOpen_iff]
+    intro r₀ hr₀
+    obtain ⟨ε, hε, hε_prop⟩ := hstep r₀ hr₀.1
+    refine ⟨ε, hε, fun r hr => ?_⟩
+    obtain ⟨hr_out, hlog_step⟩ := hε_prop r hr
+    refine ⟨hr_out, fun hrS => hr₀.2 ⟨hr₀.1, ?_⟩⟩
+    have hmul := hasContLog_mul hrS.2 (hasContLog_inv hlog_step)
+    have heq : (fun z : ↥α => (z.1 - p) * (z.1 - r)⁻¹ * ((z.1 - r₀) * (z.1 - r)⁻¹)⁻¹) =
+        fun z : ↥α => (z.1 - p) * (z.1 - r₀)⁻¹ := by
+      ext z
+      have hne_r : z.1 - r ≠ 0 := sub_ne_zero.mpr fun h => hr_out (h ▸ z.2)
+      have hne_r0 : z.1 - r₀ ≠ 0 := sub_ne_zero.mpr fun h => hr₀.1 (h ▸ z.2)
+      field_simp [hne_r, hne_r0]
+    rwa [heq] at hmul
+  -- `connectedComponentIn (αᶜ) p` is connected and covered by disjoint open sets `S` and `αᶜ \ S`
+  have hsub : connectedComponentIn (αᶜ) p ⊆ S ∪ (αᶜ \ S) := fun z hz => by
+    by_cases h : z ∈ S
+    · exact Or.inl h
+    · exact Or.inr ⟨connectedComponentIn_subset (αᶜ) p hz, h⟩
+  have hdisj : (connectedComponentIn (αᶜ) p ∩ (S ∩ (αᶜ \ S))).Nonempty → False := fun ⟨z, _, h1, h2⟩ => h2.2 h1
+  have hconn := isPreconnected_connectedComponentIn (F := αᶜ) (x := p)
+  have hnot_out : ¬ (connectedComponentIn (αᶜ) p ∩ (αᶜ \ S)).Nonempty := by
+    intro hne
+    obtain ⟨z, hzU, hzS, hzNot⟩ := hconn S (αᶜ \ S) hS_open hS_closed_in hsub
+      ⟨p, mem_connectedComponentIn hp, hpS⟩ hne
+    exact hzNot.2 hzS
+  have hqS : q ∈ S := by
+    by_contra hq_not
+    exact hnot_out ⟨q, hq, connectedComponentIn_subset (αᶜ) p hq, hq_not⟩
+  exact hqS.2
+
+/-- The exterior `(Metric.ball (0 : ℂ) R')ᶜ` of any positive-radius open ball in `ℂ` is connected. -/
+lemma isConnected_compl_ball_complex {R' : ℝ} (hR'_pos : 0 < R') :
+    IsConnected (Metric.ball (0 : ℂ) R')ᶜ := by
+  refine IsPathConnected.isConnected ?_
+  refine ⟨(R' : ℂ), by simp [Metric.mem_ball, abs_of_pos hR'_pos], fun w hw => ?_⟩
+  have hw_ge : R' ≤ ‖w‖ := by simpa [Metric.mem_ball, dist_zero_right] using hw
+  let γ₁ : ℝ → ℂ := fun t => (R' : ℂ) * Complex.exp ((t * w.arg : ℝ) * Complex.I)
+  let γ₂ : ℝ → ℂ := fun t => ((1 - t) * R' + t * ‖w‖ : ℝ) * Complex.exp ((w.arg : ℝ) * Complex.I)
+  let γ : ℝ → ℂ := fun t => if t ≤ (1 : ℝ) / 2 then γ₁ (2 * t) else γ₂ (2 * t - 1)
+  have hγ_cont : ContinuousOn γ (Icc 0 1) := by
+    have h1c : Continuous (fun t : ℝ => γ₁ (2 * t)) := by unfold γ₁; fun_prop
+    have h2c : Continuous (fun t : ℝ => γ₂ (2 * t - 1)) := by unfold γ₂; fun_prop
+    have hmatch : γ₁ (2 * ((1 : ℝ) / 2)) = γ₂ (2 * ((1 : ℝ) / 2) - 1) := by
+      simp [γ₁, γ₂]
+    have h1' : ContinuousOn γ (Icc (0 : ℝ) ((1 : ℝ) / 2)) :=
+      h1c.continuousOn.congr fun t ht => by simp only [γ, if_pos ht.2]
+    have h2' : ContinuousOn γ (Icc ((1 : ℝ) / 2 : ℝ) 1) :=
+      h2c.continuousOn.congr fun t ht => by
+        by_cases hle : t ≤ (1 : ℝ) / 2
+        · have heq : t = (1 : ℝ) / 2 := le_antisymm hle ht.1
+          simp only [γ, if_pos hle]
+          rw [heq]
+          exact hmatch
+        · simp only [γ, if_neg hle]
+    have hu := h1'.union_of_isClosed h2' isClosed_Icc isClosed_Icc
+    have hun : Icc (0 : ℝ) ((1 : ℝ) / 2) ∪ Icc ((1 : ℝ) / 2 : ℝ) 1 = Icc 0 1 :=
+      Icc_union_Icc_eq_Icc (by norm_num) (by norm_num)
+    rwa [hun] at hu
+  have hpath_cont : Continuous (fun t : unitInterval => γ t.1) :=
+    hγ_cont.comp_continuous continuous_subtype_val fun t => t.2
+  have hsrc : γ 0 = (R' : ℂ) := by
+    simp only [γ, if_pos (by norm_num : (0 : ℝ) ≤ (1 : ℝ) / 2), γ₁]
+    simp
+  have htgt : γ 1 = w := by
+    simp only [γ, if_neg (by norm_num : ¬ ((1 : ℝ) ≤ (1 : ℝ) / 2)), γ₂]
+    have hcoef : (1 - (2 * (1 : ℝ) - 1)) * R' + (2 * (1 : ℝ) - 1) * ‖w‖ = ‖w‖ := by ring
+    rw [hcoef]
+    exact Complex.norm_mul_exp_arg_mul_I w
+  refine ⟨⟨⟨fun t => γ t.1, hpath_cont⟩, hsrc, htgt⟩, fun t => ?_⟩
+  simp only [mem_compl_iff, Metric.mem_ball, dist_zero_right, not_lt]
+  change R' ≤ ‖γ t.1‖
+  by_cases hle : (t : ℝ) ≤ (1 : ℝ) / 2
+  · simp only [γ, if_pos hle, γ₁, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos hR'_pos, Complex.norm_exp_ofReal_mul_I, mul_one, le_rfl]
+  · simp only [γ, if_neg hle, γ₂, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+      Complex.norm_exp_ofReal_mul_I, mul_one]
+    have ht0 : 0 ≤ 2 * (t : ℝ) - 1 := by linarith
+    have ht1 : 2 * (t : ℝ) - 1 ≤ 1 := by linarith [t.2.2]
+    have hge : R' ≤ (1 - (2 * (t : ℝ) - 1)) * R' + (2 * (t : ℝ) - 1) * ‖w‖ := by nlinarith
+    rw [abs_of_nonneg (by linarith)]
+    exact hge
+
+/-- Every point `q` in the unbounded component of `αᶜ` gives a trivial pole `HasContLog (z - q)`. -/
+lemma hasContLog_pole_of_unbounded {α : Set ℂ} (hα : IsCompact α)
+    {q : ℂ} (hq : q ∈ αᶜ) (hunb : ¬ Bornology.IsBounded (connectedComponentIn (αᶜ) q)) :
+    HasContLog (fun z : ↥α => z.1 - q) := by
+  obtain ⟨R, hR⟩ := hα.isBounded.subset_ball 0
+  let R' : ℝ := max R 1
+  have hR'_pos : 0 < R' := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
+  have hα_ball : α ⊆ Metric.ball 0 R' := hR.trans (Metric.ball_subset_ball (le_max_left _ _))
+  -- Outside `ball 0 R'` is connected and contained in `αᶜ`, and `connectedComponentIn (αᶜ) q` meets it!
+  have hout_sub : (Metric.ball (0 : ℂ) R')ᶜ ⊆ αᶜ := compl_subset_compl.mpr hα_ball
+  have hout_conn : IsConnected (Metric.ball (0 : ℂ) R')ᶜ := isConnected_compl_ball_complex hR'_pos
+  -- Since `connectedComponentIn (αᶜ) q` is unbounded, it contains a point `w ∉ ball 0 R'`
+  have hmeet : ∃ w ∈ connectedComponentIn (αᶜ) q, w ∈ (Metric.ball (0 : ℂ) R')ᶜ := by
+    by_contra hnot
+    push Not at hnot
+    exact hunb ((Metric.isBounded_ball (x := (0 : ℂ)) (r := R')).subset fun w hw => by
+      simpa [Metric.mem_ball, dist_zero_right] using hnot w hw)
+  obtain ⟨w, hw_comp, hw_out⟩ := hmeet
+  have hR'_in_comp : (R' : ℂ) ∈ connectedComponentIn (αᶜ) q := by
+    have hsub_c := hout_conn.isPreconnected.subset_connectedComponentIn hw_out hout_sub
+    have hR'_out : (R' : ℂ) ∈ (Metric.ball (0 : ℂ) R')ᶜ := by simp [Metric.mem_ball, abs_of_pos hR'_pos]
+    exact connectedComponentIn_eq hw_comp ▸ hsub_c hR'_out
+  have hR'_comp : q ∈ connectedComponentIn (αᶜ) (R' : ℂ) := by
+    rw [← connectedComponentIn_eq hR'_in_comp]
+    exact mem_connectedComponentIn hq
+  -- `(z - R') * (z - q)⁻¹` has a continuous log, and `z - R'` has a continuous log since `Re(R' - z) > 0`!
+  have hR'_αc : (R' : ℂ) ∈ αᶜ := hout_sub (by simp [Metric.mem_ball, abs_of_pos hR'_pos])
+  have hdiv_log := hasContLog_pole_div_of_same_component hα hR'_αc hR'_comp
+  have hR'_log : HasContLog (fun z : ↥α => z.1 - (R' : ℂ)) := by
+    have hre_pos : ∀ z : ↥α, 0 < ((R' : ℂ) - z.1).re := by
+      intro z
+      have hb : ‖z.1‖ < R' := by simpa [Metric.mem_ball, dist_zero_right] using hα_ball z.2
+      have h1 : z.1.re ≤ ‖z.1‖ := le_trans (le_abs_self _) (Complex.abs_re_le_norm _)
+      simp only [Complex.sub_re, Complex.ofReal_re]
+      linarith
+    refine ⟨fun z : ↥α => Complex.log ((R' : ℂ) - z.1) + Real.pi * Complex.I, ?_, fun z => ?_⟩
+    · refine (continuous_iff_continuousAt.mpr fun z => ?_).add continuous_const
+      exact continuousAt_log_comp (continuous_const.sub continuous_subtype_val).continuousAt
+        (Complex.mem_slitPlane_iff.mpr (Or.inl (hre_pos z)))
+    · rw [Complex.exp_add, Complex.exp_pi_mul_I, Complex.exp_log
+        (fun h => by have := hre_pos z; simp [h] at this)]
+      ring
+  have hmul := hasContLog_mul hR'_log (hasContLog_inv hdiv_log)
+  have heq : (fun z : ↥α => (z.1 - (R' : ℂ)) * ((z.1 - (R' : ℂ)) * (z.1 - q)⁻¹)⁻¹) =
+      fun z : ↥α => z.1 - q := by
+    ext z
+    have h1 : z.1 - (R' : ℂ) ≠ 0 := sub_ne_zero.mpr fun h => hR'_αc (h ▸ z.2)
+    have h2 : z.1 - q ≠ 0 := sub_ne_zero.mpr fun h => hq (h ▸ z.2)
+    field_simp [h1, h2]
+  rwa [heq] at hmul
+
+
+
+/-! ## Module 2: Core Lemma 3 — Rectangular Grid Discrete-Curl Logarithm Decomposition -/
+
+/-- A continuous function on `[0, 1]` whose exponential is identically `1` is constant. -/
+lemma eq_of_continuousOn_Icc_exp_eq_one {φ : ℝ → ℂ} (hcont : ContinuousOn φ (Icc 0 1))
+    (hexp : ∀ t ∈ Icc (0 : ℝ) 1, Complex.exp (φ t) = 1) : φ 0 = φ 1 := by
+  have him_int : ∀ t ∈ Icc (0 : ℝ) 1, ∃ k : ℤ, φ t = (k : ℂ) * (2 * Real.pi * Complex.I) :=
+    fun t ht => Complex.exp_eq_one_iff.mp (hexp t ht)
+  let ψ : ℝ → ℝ := fun t => (φ t).im / (2 * Real.pi)
+  have hψ_cont : ContinuousOn ψ (Icc 0 1) :=
+    (Complex.continuous_im.comp_continuousOn hcont).div_const _
+  have hψ_int : ∀ t ∈ Icc (0 : ℝ) 1, ∃ k : ℤ, ψ t = (k : ℝ) := fun t ht => by
+    obtain ⟨k, hk⟩ := him_int t ht
+    refine ⟨k, ?_⟩
+    simp only [ψ, hk, im_int_mul_two_pi_I]
+    exact mul_div_cancel_right₀ (k : ℝ) Real.two_pi_pos.ne'
+  have hψ_eq : ψ 0 = ψ 1 := by
+    by_contra hne
+    have hconn : IsPreconnected (ψ '' Icc (0 : ℝ) 1) := isPreconnected_Icc.image ψ hψ_cont
+    have h0 : ψ 0 ∈ ψ '' Icc (0 : ℝ) 1 := ⟨0, left_mem_Icc.mpr zero_le_one, rfl⟩
+    have h1 : ψ 1 ∈ ψ '' Icc (0 : ℝ) 1 := ⟨1, right_mem_Icc.mpr zero_le_one, rfl⟩
+    obtain ⟨k0, hk0⟩ := hψ_int 0 (left_mem_Icc.mpr zero_le_one)
+    obtain ⟨k1, hk1⟩ := hψ_int 1 (right_mem_Icc.mpr zero_le_one)
+    have hmid_mem : (min (k0 : ℝ) (k1 : ℝ) + 1 / 2) ∈ Icc (min (ψ 0) (ψ 1)) (max (ψ 0) (ψ 1)) := by
+      have hk_ne : k0 ≠ k1 := fun h => hne (by rw [hk0, hk1, h])
+      rcases lt_or_gt_of_ne hk_ne with hlt | hgt
+      · have hle : (k0 : ℝ) + 1 ≤ (k1 : ℝ) := by exact_mod_cast hlt
+        rw [hk0, hk1, min_eq_left (by linarith), max_eq_right (by linarith)]
+        constructor <;> linarith
+      · have hle : (k1 : ℝ) + 1 ≤ (k0 : ℝ) := by exact_mod_cast hgt
+        rw [hk0, hk1, min_eq_right (by linarith), max_eq_left (by linarith)]
+        constructor <;> linarith
+    have hsub_iv : Icc (min (ψ 0) (ψ 1)) (max (ψ 0) (ψ 1)) ⊆ ψ '' Icc (0 : ℝ) 1 := by
+      rcases le_total (ψ 0) (ψ 1) with hle | hle
+      · rw [min_eq_left hle, max_eq_right hle]; exact hconn.Icc_subset h0 h1
+      · rw [min_eq_right hle, max_eq_left hle]; exact hconn.Icc_subset h1 h0
+    obtain ⟨s, hs, hsmid⟩ := hsub_iv hmid_mem
+    obtain ⟨ks, hks⟩ := hψ_int s hs
+    have : (ks : ℝ) = ((min k0 k1 : ℤ) : ℝ) + 1 / 2 := by
+      rw [← hks, hsmid]; simp [Int.cast_min]
+    have h2 : (2 * ks : ℤ) = 2 * min k0 k1 + 1 := by
+      have h2R : ((2 * ks : ℤ) : ℝ) = ((2 * min k0 k1 + 1 : ℤ) : ℝ) := by push_cast; linarith
+      exact_mod_cast h2R
+    omega
+  obtain ⟨k0, hk0⟩ := him_int 0 (left_mem_Icc.mpr zero_le_one)
+  obtain ⟨k1, hk1⟩ := him_int 1 (right_mem_Icc.mpr zero_le_one)
+  have h0' : ψ 0 = (k0 : ℝ) := by
+    simp only [ψ, hk0, im_int_mul_two_pi_I]; exact mul_div_cancel_right₀ (k0 : ℝ) Real.two_pi_pos.ne'
+  have h1' : ψ 1 = (k1 : ℝ) := by
+    simp only [ψ, hk1, im_int_mul_two_pi_I]; exact mul_div_cancel_right₀ (k1 : ℝ) Real.two_pi_pos.ne'
+  have hk_eq : k0 = k1 := by
+    have : (k0 : ℝ) = (k1 : ℝ) := by linarith
+    exact_mod_cast this
+  rw [hk0, hk1, hk_eq]
+
+/-- Finite closed pasting lemma for `ContinuousOn`. -/
+lemma continuousOn_biUnion_of_isClosed {ι X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    {g : X → Y} {S : Finset ι} {F : ι → Set X}
+    (hclosed : ∀ i ∈ S, IsClosed (F i))
+    (hcont : ∀ i ∈ S, ContinuousOn g (F i)) :
+    ContinuousOn g (⋃ i ∈ S, F i) := by
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    have hU : (⋃ i ∈ insert a s, F i) = F a ∪ ⋃ i ∈ s, F i := by
+      ext x; simp
+    rw [hU]
+    have hcl_s : IsClosed (⋃ i ∈ s, F i) :=
+      s.finite_toSet.isClosed_biUnion fun i hi => hclosed i (Finset.mem_insert_of_mem hi)
+    exact (hcont a (Finset.mem_insert_self a s)).union_of_isClosed
+      (ih (fun i hi => hclosed i (Finset.mem_insert_of_mem hi))
+          (fun i hi => hcont i (Finset.mem_insert_of_mem hi)))
+      (hclosed a (Finset.mem_insert_self a s)) hcl_s
+
+/-! ### Discrete curl and rectangular-grid Poincaré lemma -/
+
+def gridCurl (ωH ωV : ℤ × ℤ → ℂ) (s : ℤ × ℤ) : ℂ :=
+  ωH (s.1, s.2) + ωV (s.1 + 1, s.2) - ωH (s.1, s.2 + 1) - ωV (s.1, s.2)
+
+lemma gridCurl_sub (ωH₁ ωV₁ ωH₂ ωV₂ : ℤ × ℤ → ℂ) (s : ℤ × ℤ) :
+    gridCurl (fun e => ωH₁ e - ωH₂ e) (fun e => ωV₁ e - ωV₂ e) s =
+      gridCurl ωH₁ ωV₁ s - gridCurl ωH₂ ωV₂ s := by
+  unfold gridCurl; ring
+
+lemma gridCurl_finsetSum {ι : Type*} (S : Finset ι) (c : ι → ℂ)
+    (ηH ηV : ι → ℤ × ℤ → ℂ) (s : ℤ × ℤ) :
+    gridCurl (fun e => ∑ i ∈ S, c i * ηH i e) (fun e => ∑ i ∈ S, c i * ηV i e) s =
+      ∑ i ∈ S, c i * gridCurl (ηH i) (ηV i) s := by
+  unfold gridCurl
+  simp only [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib, mul_add, mul_sub]
+
+/-- Discrete Poincaré potential on `[-M, M] × [-M, M]` for a curl-free 1-cochain. -/
+def gridPotential (M : ℕ) (ωH ωV : ℤ × ℤ → ℂ) (v : ℤ × ℤ) : ℂ :=
+  (∑ i ∈ Finset.range (v.1 + (M : ℤ)).toNat, ωH (-(M : ℤ) + (i : ℤ), -(M : ℤ))) +
+  (∑ j ∈ Finset.range (v.2 + (M : ℤ)).toNat, ωV (v.1, -(M : ℤ) + (j : ℤ)))
+
+lemma gridPotential_origin (M : ℕ) (ωH ωV : ℤ × ℤ → ℂ) :
+    gridPotential M ωH ωV (-(M : ℤ), -(M : ℤ)) = 0 := by
+  simp [gridPotential]
+
+lemma gridPotential_stepV (M : ℕ) (ωH ωV : ℤ × ℤ → ℂ) {a b : ℤ} (hb : -(M : ℤ) ≤ b) :
+    gridPotential M ωH ωV (a, b + 1) - gridPotential M ωH ωV (a, b) = ωV (a, b) := by
+  unfold gridPotential
+  have h1 : (b + 1 + (M : ℤ)).toNat = (b + (M : ℤ)).toNat + 1 := by omega
+  have h2 : -(M : ℤ) + ((b + (M : ℤ)).toNat : ℤ) = b := by omega
+  rw [h1, Finset.sum_range_succ, h2]
+  ring
+
+lemma gridPotential_stepH (M : ℕ) {ωH ωV : ℤ × ℤ → ℂ}
+    (hcurl : ∀ a b : ℤ, -(M : ℤ) ≤ a → a < (M : ℤ) → -(M : ℤ) ≤ b → b < (M : ℤ) →
+      gridCurl ωH ωV (a, b) = 0)
+    {a b : ℤ} (ha1 : -(M : ℤ) ≤ a) (ha2 : a < (M : ℤ)) (hb1 : -(M : ℤ) ≤ b) (hb2 : b ≤ (M : ℤ)) :
+    gridPotential M ωH ωV (a + 1, b) - gridPotential M ωH ωV (a, b) = ωH (a, b) := by
+  have hstep : ∀ k : ℕ, k ≤ 2 * M →
+      gridPotential M ωH ωV (a + 1, -(M : ℤ) + (k : ℤ)) -
+        gridPotential M ωH ωV (a, -(M : ℤ) + (k : ℤ)) =
+        ωH (a, -(M : ℤ) + (k : ℤ)) := by
+    intro k
+    induction k with
+    | zero =>
+      intro _
+      simp only [Nat.cast_zero, add_zero]
+      unfold gridPotential
+      have h0 : (-(M : ℤ) + (M : ℤ)).toNat = 0 := by omega
+      have h1 : (a + 1 + (M : ℤ)).toNat = (a + (M : ℤ)).toNat + 1 := by omega
+      have h2 : -(M : ℤ) + ((a + (M : ℤ)).toNat : ℤ) = a := by omega
+      rw [h0, Finset.range_zero, Finset.sum_empty, h1, Finset.sum_range_succ, h2]
+      ring
+    | succ k ih =>
+      intro hk
+      have hk_le : k ≤ 2 * M := by omega
+      have hbk1 : -(M : ℤ) ≤ -(M : ℤ) + (k : ℤ) := by omega
+      have hbk2 : -(M : ℤ) + (k : ℤ) < (M : ℤ) := by omega
+      have hv1 := gridPotential_stepV M ωH ωV (a := a + 1) hbk1
+      have hv2 := gridPotential_stepV M ωH ωV (a := a) hbk1
+      have hc := hcurl a (-(M : ℤ) + (k : ℤ)) ha1 ha2 hbk1 hbk2
+      unfold gridCurl at hc
+      dsimp only at hc
+      have hcast : -(M : ℤ) + ((k + 1 : ℕ) : ℤ) = (-(M : ℤ) + (k : ℤ)) + 1 := by push_cast; ring
+      rw [hcast]
+      have hih := ih hk_le
+      linear_combination hih + hv1 - hv2 + hc
+  have hbk : (b + (M : ℤ)).toNat ≤ 2 * M := by omega
+  have hbeq : -(M : ℤ) + ((b + (M : ℤ)).toNat : ℤ) = b := by omega
+  have hres := hstep (b + (M : ℤ)).toNat hbk
+  rwa [hbeq] at hres
+
+/-! ### Grid geometry and pole-cochain curls -/
+
+def gridVert (h : ℝ) (v : ℤ × ℤ) : ℂ :=
+  (((v.1 : ℝ) * h : ℝ) : ℂ) + (((v.2 : ℝ) * h : ℝ) : ℂ) * Complex.I
+
+noncomputable def gridCenter (h : ℝ) (s : ℤ × ℤ) : ℂ :=
+  ((((s.1 : ℝ) + 1 / 2) * h : ℝ) : ℂ) + ((((s.2 : ℝ) + 1 / 2) * h : ℝ) : ℂ) * Complex.I
+
+def gridSquare (h : ℝ) (s : ℤ × ℤ) : Set ℂ :=
+  {z : ℂ | (s.1 : ℝ) * h ≤ z.re ∧ z.re ≤ ((s.1 : ℝ) + 1) * h ∧
+           (s.2 : ℝ) * h ≤ z.im ∧ z.im ≤ ((s.2 : ℝ) + 1) * h}
+
+lemma isClosed_gridSquare (h : ℝ) (s : ℤ × ℤ) : IsClosed (gridSquare h s) := by
+  have heq : gridSquare h s =
+      (Complex.re ⁻¹' Icc ((s.1 : ℝ) * h) (((s.1 : ℝ) + 1) * h)) ∩
+      (Complex.im ⁻¹' Icc ((s.2 : ℝ) * h) (((s.2 : ℝ) + 1) * h)) := by
+    ext z; simp [gridSquare, Icc, and_assoc]
+  rw [heq]
+  exact (isClosed_Icc.preimage Complex.continuous_re).inter
+    (isClosed_Icc.preimage Complex.continuous_im)
+
+lemma gridCenter_mem_gridSquare {h : ℝ} (hh : 0 < h) (s : ℤ × ℤ) :
+    gridCenter h s ∈ gridSquare h s := by
+  simp only [gridSquare, gridCenter, mem_ofPred_eq, Complex.add_re, Complex.ofReal_re,
+    Complex.mul_re, Complex.I_re, Complex.ofReal_im, Complex.I_im, mul_zero, sub_zero, add_zero,
+    Complex.add_im, Complex.mul_im, mul_one, zero_add]
+  refine ⟨by nlinarith, by nlinarith, by nlinarith, by nlinarith⟩
+
+lemma gridVert_mem_gridSquare {h : ℝ} (hh : 0 < h) {s : ℤ × ℤ} {dx dy : ℤ}
+    (hdx : dx = 0 ∨ dx = 1) (hdy : dy = 0 ∨ dy = 1) :
+    gridVert h (s.1 + dx, s.2 + dy) ∈ gridSquare h s := by
+  simp only [gridSquare, gridVert, mem_ofPred_eq, Complex.add_re, Complex.ofReal_re,
+    Complex.mul_re, Complex.I_re, Complex.ofReal_im, Complex.I_im, mul_zero, sub_zero, add_zero,
+    Complex.add_im, Complex.mul_im, mul_one, zero_add]
+  rcases hdx with rfl | rfl <;> rcases hdy with rfl | rfl <;> push_cast <;>
+    exact ⟨by nlinarith, by nlinarith, by nlinarith, by nlinarith⟩
+
+lemma gridVert_ne_gridCenter {h : ℝ} (hh : 0 < h) (v s : ℤ × ℤ) :
+    gridVert h v ≠ gridCenter h s := by
+  intro heq
+  have hre := congr_arg Complex.re heq
+  simp only [gridVert, gridCenter, Complex.add_re, Complex.ofReal_re, Complex.mul_re,
+    Complex.I_re, Complex.ofReal_im, Complex.I_im, mul_zero, mul_one, sub_zero, add_zero] at hre
+  have h1 : (v.1 : ℝ) = (s.1 : ℝ) + 1 / 2 := mul_right_cancel₀ hh.ne' hre
+  have h2 : (2 * v.1 : ℤ) = 2 * s.1 + 1 := by
+    have : ((2 * v.1 : ℤ) : ℝ) = ((2 * s.1 + 1 : ℤ) : ℝ) := by push_cast; linarith
+    exact_mod_cast this
+  omega
+
+/-- For distinct grid squares `s ≠ s'`, `gridSquare h s - gridCenter h s'` lies strictly in an open half-plane. -/
+lemma exists_halfPlane_of_ne_square {h : ℝ} (hh : 0 < h) {s s' : ℤ × ℤ} (hne : s ≠ s') :
+    ∃ u : ℂ, u ≠ 0 ∧ ∀ z ∈ gridSquare h s, 0 < (u * (z - gridCenter h s')).re := by
+  have hcre : (gridCenter h s').re = ((s'.1 : ℝ) + 1 / 2) * h := by
+    simp [gridCenter]
+  have hcim : (gridCenter h s').im = ((s'.2 : ℝ) + 1 / 2) * h := by
+    simp [gridCenter]
+  by_cases h1 : s'.1 < s.1
+  · refine ⟨1, one_ne_zero, fun z hz => ?_⟩
+    have hle : (s'.1 : ℝ) + 1 ≤ (s.1 : ℝ) := by exact_mod_cast h1
+    simp only [one_mul, Complex.sub_re, hcre]
+    nlinarith [hz.1]
+  · by_cases h2 : s.1 < s'.1
+    · refine ⟨-1, neg_ne_zero.mpr one_ne_zero, fun z hz => ?_⟩
+      have hle : (s.1 : ℝ) + 1 ≤ (s'.1 : ℝ) := by exact_mod_cast h2
+      simp only [neg_mul, one_mul, Complex.neg_re, Complex.sub_re, hcre]
+      nlinarith [hz.2.1]
+    · have ha : s.1 = s'.1 := by omega
+      by_cases h3 : s'.2 < s.2
+      · refine ⟨-Complex.I, neg_ne_zero.mpr Complex.I_ne_zero, fun z hz => ?_⟩
+        have hle : (s'.2 : ℝ) + 1 ≤ (s.2 : ℝ) := by exact_mod_cast h3
+        simp only [neg_mul, Complex.neg_re, Complex.I_mul_re, neg_neg, Complex.sub_im, hcim]
+        nlinarith [hz.2.2.1]
+      · have h4 : s.2 < s'.2 := by
+          by_contra hge
+          have hb : s.2 = s'.2 := by omega
+          exact hne (Prod.ext ha hb)
+        refine ⟨Complex.I, Complex.I_ne_zero, fun z hz => ?_⟩
+        have hle : (s.2 : ℝ) + 1 ≤ (s'.2 : ℝ) := by exact_mod_cast h4
+        simp only [Complex.I_mul_re, Complex.sub_im, hcim]
+        nlinarith [hz.2.2.2]
+
+noncomputable def poleEtaH (h : ℝ) (s' : ℤ × ℤ) (e : ℤ × ℤ) : ℂ :=
+  Complex.log ((gridVert h (e.1 + 1, e.2) - gridCenter h s') /
+               (gridVert h (e.1, e.2) - gridCenter h s'))
+
+noncomputable def poleEtaV (h : ℝ) (s' : ℤ × ℤ) (e : ℤ × ℤ) : ℂ :=
+  Complex.log ((gridVert h (e.1, e.2 + 1) - gridCenter h s') /
+               (gridVert h (e.1, e.2) - gridCenter h s'))
+
+lemma pole_curl_ne {h : ℝ} (hh : 0 < h) {s s' : ℤ × ℤ} (hne : s ≠ s') :
+    gridCurl (poleEtaH h s') (poleEtaV h s') s = 0 := by
+  obtain ⟨u, hu, hpos⟩ := exists_halfPlane_of_ne_square hh hne
+  have h00 := hpos _ (by simpa using gridVert_mem_gridSquare hh (s := s) (dx := 0) (dy := 0) (Or.inl rfl) (Or.inl rfl))
+  have h10 := hpos _ (by simpa using gridVert_mem_gridSquare hh (s := s) (dx := 1) (dy := 0) (Or.inr rfl) (Or.inl rfl))
+  have h11 := hpos _ (by simpa using gridVert_mem_gridSquare hh (s := s) (dx := 1) (dy := 1) (Or.inr rfl) (Or.inr rfl))
+  have h01 := hpos _ (by simpa using gridVert_mem_gridSquare hh (s := s) (dx := 0) (dy := 1) (Or.inl rfl) (Or.inr rfl))
+  unfold gridCurl poleEtaH poleEtaV
+  rw [(log_div_of_rotated_re_pos hu h10 h00).2,
+      (log_div_of_rotated_re_pos hu h11 h10).2,
+      (log_div_of_rotated_re_pos hu h11 h01).2,
+      (log_div_of_rotated_re_pos hu h01 h00).2]
+  ring
+
+lemma log_neg_I : Complex.log (-Complex.I) = -((Real.pi / 2 : ℝ) : ℂ) * Complex.I := by
+  have h : -Complex.I = Complex.exp (-((Real.pi / 2 : ℝ) : ℂ) * Complex.I) := by
+    rw [neg_mul, Complex.exp_neg, Complex.exp_mul_I]
+    simp
+  rw [h]
+  refine Complex.log_exp ?_ ?_
+  · simp [Real.pi_pos]
+  · simp; linarith [Real.pi_pos]
+
+lemma pole_curl_self {h : ℝ} (hh : 0 < h) (s : ℤ × ℤ) :
+    gridCurl (poleEtaH h s) (poleEtaV h s) s = 2 * Real.pi * Complex.I := by
+  have hhC : (h : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hh.ne'
+  have hv00 : gridVert h (s.1, s.2) - gridCenter h s = ((h : ℂ) / 2) * (-1 - Complex.I) := by
+    unfold gridVert gridCenter; push_cast; ring
+  have hv10 : gridVert h (s.1 + 1, s.2) - gridCenter h s = ((h : ℂ) / 2) * (1 - Complex.I) := by
+    unfold gridVert gridCenter; push_cast; ring
+  have hv11 : gridVert h (s.1 + 1, s.2 + 1) - gridCenter h s = ((h : ℂ) / 2) * (1 + Complex.I) := by
+    unfold gridVert gridCenter; push_cast; ring
+  have hv01 : gridVert h (s.1, s.2 + 1) - gridCenter h s = ((h : ℂ) / 2) * (-1 + Complex.I) := by
+    unfold gridVert gridCenter; push_cast; ring
+  have h1 : (gridVert h (s.1 + 1, s.2) - gridCenter h s) / (gridVert h (s.1, s.2) - gridCenter h s) = Complex.I := by
+    rw [hv10, hv00]
+    have hd : ((h : ℂ) / 2) * (-1 - Complex.I) ≠ 0 := by
+      refine mul_ne_zero (div_ne_zero hhC two_ne_zero) ?_
+      intro h0; have := congr_arg Complex.re h0; simp at this
+    rw [div_eq_iff hd]; ring_nf; simp [Complex.I_sq]; ring
+  have h2 : (gridVert h (s.1 + 1, s.2 + 1) - gridCenter h s) / (gridVert h (s.1 + 1, s.2) - gridCenter h s) = Complex.I := by
+    rw [hv11, hv10]
+    have hd : ((h : ℂ) / 2) * (1 - Complex.I) ≠ 0 := by
+      refine mul_ne_zero (div_ne_zero hhC two_ne_zero) ?_
+      intro h0; have := congr_arg Complex.re h0; simp at this
+    rw [div_eq_iff hd]; ring_nf; simp [Complex.I_sq]; ring
+  have h3 : (gridVert h (s.1 + 1, s.2 + 1) - gridCenter h s) / (gridVert h (s.1, s.2 + 1) - gridCenter h s) = -Complex.I := by
+    rw [hv11, hv01]
+    have hd : ((h : ℂ) / 2) * (-1 + Complex.I) ≠ 0 := by
+      refine mul_ne_zero (div_ne_zero hhC two_ne_zero) ?_
+      intro h0; have := congr_arg Complex.re h0; simp at this
+    rw [div_eq_iff hd]; ring_nf; simp [Complex.I_sq]; ring
+  have h4 : (gridVert h (s.1, s.2 + 1) - gridCenter h s) / (gridVert h (s.1, s.2) - gridCenter h s) = -Complex.I := by
+    rw [hv01, hv00]
+    have hd : ((h : ℂ) / 2) * (-1 - Complex.I) ≠ 0 := by
+      refine mul_ne_zero (div_ne_zero hhC two_ne_zero) ?_
+      intro h0; have := congr_arg Complex.re h0; simp at this
+    rw [div_eq_iff hd]; ring_nf; simp [Complex.I_sq]; ring
+  unfold gridCurl poleEtaH poleEtaV
+  rw [h1, h2, h3, h4, Complex.log_I, log_neg_I]
   push_cast
   ring
 
-lemma sqInc_center {h : ℝ} (hh : 0 < h) (i j : ℤ)
-    (h1 : ∀ t ∈ Icc (0 : ℝ) 1, edgeH h i j t - gridC h i j ≠ 0)
-    (h2 : ∀ t ∈ Icc (0 : ℝ) 1, edgeV h (i + 1) j t - gridC h i j ≠ 0)
-    (h3 : ∀ t ∈ Icc (0 : ℝ) 1, edgeH h i (j + 1) t - gridC h i j ≠ 0)
-    (h4 : ∀ t ∈ Icc (0 : ℝ) 1, edgeV h i j t - gridC h i j ≠ 0) :
-    pathInc (fun t => edgeH h i j t - gridC h i j) ((continuous_edgeH h i j).sub continuous_const).continuousOn h1 +
-    pathInc (fun t => edgeV h (i + 1) j t - gridC h i j) ((continuous_edgeV h (i + 1) j).sub continuous_const).continuousOn h2 -
-    pathInc (fun t => edgeH h i (j + 1) t - gridC h i j) ((continuous_edgeH h i (j + 1)).sub continuous_const).continuousOn h3 -
-    pathInc (fun t => edgeV h i j t - gridC h i j) ((continuous_edgeV h i j).sub continuous_const).continuousOn h4 =
-    2 * Real.pi * Complex.I := by
-  have hh2 : (0 : ℝ) < h / 2 := half_pos hh
-  have hh2c : ((h / 2 : ℝ) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hh2.ne'
-  -- Helper: compute pathInc of t ↦ c * (1 + (a + b * t) * I) for constant c ≠ 0
-  have hline : ∀ (c : ℂ) (hc : c ≠ 0) (a b : ℝ)
-      (hne : ∀ t ∈ Icc (0 : ℝ) 1, c * (1 + ((a + b * t : ℝ) : ℂ) * Complex.I) ≠ 0),
-      pathInc (fun t => c * (1 + ((a + b * t : ℝ) : ℂ) * Complex.I)) (by fun_prop) hne =
-        Complex.log (1 + ((a + b : ℝ) : ℂ) * Complex.I) - Complex.log (1 + (a : ℂ) * Complex.I) := by
-    intro c hc a b hne
-    have hslit : ∀ t : ℝ, 1 + ((a + b * t : ℝ) : ℂ) * Complex.I ∈ Complex.slitPlane := by
-      intro t
-      rw [Complex.mem_slitPlane_iff]
-      left
-      simp
-    have hcont : ContinuousOn (fun t : ℝ => Complex.log c + Complex.log (1 + ((a + b * t : ℝ) : ℂ) * Complex.I))
-        (Icc 0 1) :=
-      continuousOn_const.add (ContinuousOn.clog (by fun_prop) (fun t _ => hslit t))
-    rw [pathInc_eq_of_lift _ _ hcont (fun t _ => by
-      rw [Complex.exp_add, Complex.exp_log hc, Complex.exp_log (Complex.slitPlane_ne_zero (hslit t))])]
-    simp
-  -- Bottom edge: edgeH h i j t - gridC h i j = (-I * (h/2)) * (1 + (-1 + 2t)*I)
-  have hbot_eq : EqOn (fun t => edgeH h i j t - gridC h i j)
-      (fun t => (-Complex.I * ((h / 2 : ℝ) : ℂ)) * (1 + ((-1 + 2 * t : ℝ) : ℂ) * Complex.I)) (Icc 0 1) := by
-    intro t _
-    apply Complex.ext
-    · simp [edgeH, gridC]; ring
-    · simp [edgeH, gridC]; ring
-  -- Right edge: edgeV h (i+1) j t - gridC h i j = (h/2) * (1 + (-1 + 2t)*I)
-  have hright_eq : EqOn (fun t => edgeV h (i + 1) j t - gridC h i j)
-      (fun t => ((h / 2 : ℝ) : ℂ) * (1 + ((-1 + 2 * t : ℝ) : ℂ) * Complex.I)) (Icc 0 1) := by
-    intro t _
-    apply Complex.ext
-    · simp [edgeV, gridC]; ring
-    · simp [edgeV, gridC]; ring
-  -- Top edge: edgeH h i (j+1) t - gridC h i j = (I * (h/2)) * (1 + (1 + (-2)*t)*I)
-  have htop_eq : EqOn (fun t => edgeH h i (j + 1) t - gridC h i j)
-      (fun t => (Complex.I * ((h / 2 : ℝ) : ℂ)) * (1 + ((1 + (-2) * t : ℝ) : ℂ) * Complex.I)) (Icc 0 1) := by
-    intro t _
-    apply Complex.ext
-    · simp [edgeH, gridC]; ring
-    · simp [edgeH, gridC]; ring
-  -- Left edge: edgeV h i j t - gridC h i j = (-(h/2)) * (1 + (1 + (-2)*t)*I)
-  have hleft_eq : EqOn (fun t => edgeV h i j t - gridC h i j)
-      (fun t => (-((h / 2 : ℝ) : ℂ)) * (1 + ((1 + (-2) * t : ℝ) : ℂ) * Complex.I)) (Icc 0 1) := by
-    intro t _
-    apply Complex.ext
-    · simp [edgeV, gridC]; ring
-    · simp [edgeV, gridC]; ring
-  have hne_pos : ∀ c : ℂ, c ≠ 0 → ∀ a b : ℝ, ∀ t ∈ Icc (0 : ℝ) 1,
-      c * (1 + ((a + b * t : ℝ) : ℂ) * Complex.I) ≠ 0 := by
-    intro c hc a b t _
-    refine mul_ne_zero hc ?_
-    intro heq
-    have := congr_arg Complex.re heq
-    simp at this
-  rw [pathInc_congr _ _ (by fun_prop) (hne_pos _ (mul_ne_zero (neg_ne_zero.mpr Complex.I_ne_zero) hh2c) (-1) 2) hbot_eq,
-      pathInc_congr _ _ (by fun_prop) (hne_pos _ hh2c (-1) 2) hright_eq,
-      pathInc_congr _ _ (by fun_prop) (hne_pos _ (mul_ne_zero Complex.I_ne_zero hh2c) 1 (-2)) htop_eq,
-      pathInc_congr _ _ (by fun_prop) (hne_pos _ (neg_ne_zero.mpr hh2c) 1 (-2)) hleft_eq]
-  rw [hline _ (mul_ne_zero (neg_ne_zero.mpr Complex.I_ne_zero) hh2c) (-1) 2 _,
-      hline _ hh2c (-1) 2 _,
-      hline _ (mul_ne_zero Complex.I_ne_zero hh2c) 1 (-2) _,
-      hline _ (neg_ne_zero.mpr hh2c) 1 (-2) _]
-  norm_num
-  have hsub := log_one_add_I_sub_log_one_sub_I
-  have h_eq : (1 + -Complex.I : ℂ) = 1 - Complex.I := by ring
-  rw [h_eq]
-  linear_combination 4 * hsub
+/-! ### Core Lemma 3: Finite Pole Decomposition of Nowhere-Zero Maps on Compact `α ⊆ ℂ` -/
 
-lemma gridC_not_mem_edgeH {h : ℝ} (hh : 0 < h) (a b i j : ℤ) (t : ℝ) :
-    edgeH h i j t ≠ gridC h a b := by
-  intro heq
-  have him := congr_arg Complex.im heq
-  simp only [edgeH, gridC] at him
-  have h1 : (j : ℝ) = (b : ℝ) + 1 / 2 := mul_right_cancel₀ hh.ne' him
-  have h2 : (2 * j : ℤ) = 2 * b + 1 := by
-    have : ((2 * j : ℤ) : ℝ) = ((2 * b + 1 : ℤ) : ℝ) := by push_cast; linarith
-    exact Int.cast_injective this
-  omega
-
-lemma gridC_not_mem_edgeV {h : ℝ} (hh : 0 < h) (a b i j : ℤ) (t : ℝ) :
-    edgeV h i j t ≠ gridC h a b := by
-  intro heq
-  have hre := congr_arg Complex.re heq
-  simp only [edgeV, gridC] at hre
-  have h1 : (i : ℝ) = (a : ℝ) + 1 / 2 := mul_right_cancel₀ hh.ne' hre
-  have h2 : (2 * i : ℤ) = 2 * a + 1 := by
-    have : ((2 * i : ℤ) : ℝ) = ((2 * a + 1 : ℤ) : ℝ) := by push_cast; linarith
-    exact Int.cast_injective this
-  omega
-
-lemma gridC_not_mem_gridQ_of_ne {h : ℝ} (hh : 0 < h) {a b i j : ℤ} (hne : (a, b) ≠ (i, j)) :
-    gridC h a b ∉ gridQ h i j := by
-  intro ⟨h1, h2, h3, h4⟩
-  simp only [gridC, Int.cast_add, Int.cast_one] at h1 h2 h3 h4
-  have ha1 : (i : ℝ) ≤ (a : ℝ) + 1 / 2 := le_of_mul_le_mul_right h1 hh
-  have ha2 : (a : ℝ) + 1 / 2 ≤ (i : ℝ) + 1 := le_of_mul_le_mul_right h2 hh
-  have hb1 : (j : ℝ) ≤ (b : ℝ) + 1 / 2 := le_of_mul_le_mul_right h3 hh
-  have hb2 : (b : ℝ) + 1 / 2 ≤ (j : ℝ) + 1 := le_of_mul_le_mul_right h4 hh
-  have hai : a = i := by
-    have hlt1 : (i : ℤ) - 1 < a := by
-      have : ((i - 1 : ℤ) : ℝ) < (a : ℝ) := by push_cast; linarith
-      exact Int.cast_lt.mp this
-    have hlt2 : a < (i : ℤ) + 1 := by
-      have : (a : ℝ) < ((i + 1 : ℤ) : ℝ) := by push_cast; linarith
-      exact Int.cast_lt.mp this
-    omega
-  have hbj : b = j := by
-    have hlt1 : (j : ℤ) - 1 < b := by
-      have : ((j - 1 : ℤ) : ℝ) < (b : ℝ) := by push_cast; linarith
-      exact Int.cast_lt.mp this
-    have hlt2 : b < (j : ℤ) + 1 := by
-      have : (b : ℝ) < ((j + 1 : ℤ) : ℝ) := by push_cast; linarith
-      exact Int.cast_lt.mp this
-    omega
-  exact hne (Prod.ext hai hbj)
-
-lemma continuousOn_finset_biUnion_of_isClosed {X ι : Type*} [TopologicalSpace X]
-    (s : Finset ι) (A : ι → Set X) (hA : ∀ i ∈ s, IsClosed (A i))
-    {f : X → ℂ} (hf : ∀ i ∈ s, ContinuousOn f (A i)) :
-    ContinuousOn f (⋃ i ∈ s, A i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    have hunion : (⋃ i ∈ insert a s, A i) = A a ∪ ⋃ i ∈ s, A i := by
-      ext x; simp
-    rw [hunion]
-    have hcl_s : IsClosed (⋃ i ∈ s, A i) :=
-      s.finite_toSet.isClosed_biUnion fun i hi => hA i (Finset.mem_insert_of_mem hi)
-    exact continuousOn_complex_ext (hA a (Finset.mem_insert_self a s)) hcl_s
-      (hf a (Finset.mem_insert_self a s))
-      (ih (fun i hi => hA i (Finset.mem_insert_of_mem hi))
-          (fun i hi => hf i (Finset.mem_insert_of_mem hi)))
-
-lemma sum_Ico_int_succ {a b : ℤ} (hab : a ≤ b) (f : ℤ → ℂ) :
-    ∑ x ∈ Finset.Ico a (b + 1), f x = (∑ x ∈ Finset.Ico a b, f x) + f b := by
-  have h1 : Finset.Ico a (b + 1) = insert b (Finset.Ico a b) := by
-    ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-  rw [h1, Finset.sum_insert (by simp), add_comm]
-
-lemma generation_by_linClass {K : Set ℂ} (hK : IsCompact K) (x : CohomG K) :
-    ∃ (S : Finset ℂ) (hS : ∀ p ∈ S, p ∉ K) (d : ℂ → ℤ),
-      x = ∏ p ∈ S.attach, (linClass K p.1 (hS p.1 p.2)) ^ (d p.1) := by
-  classical
-  induction x using QuotientGroup.induction_on with
-  | H f =>
-  by_cases hKe : K = ∅
-  · subst hKe
-    refine ⟨∅, fun _ h => False.elim (Finset.notMem_empty _ h), fun _ => 0, ?_⟩
-    simp only [Finset.attach_empty, Finset.prod_empty]
-    rw [QuotientGroup.eq_one_iff]
-    exact ⟨0, fun z => False.elim z.2⟩
-  have hKne : K.Nonempty := nonempty_iff_ne_empty.mpr hKe
-  obtain ⟨F₀, hF₀⟩ := tietze_complex hK.isClosed f.1
-  -- Find δ > 0 such that F₀ ≠ 0 on δ-thickening of K
-  have hWopen : IsOpen { z : ℂ | F₀ z ≠ 0 } :=
-    isOpen_ne.preimage F₀.continuous
-  have hKsubW : K ⊆ { z : ℂ | F₀ z ≠ 0 } := fun z hz => by
-    rw [mem_ofPred_eq, hF₀ ⟨z, hz⟩]
-    exact f.2 ⟨z, hz⟩
-  obtain ⟨δ, hδ_pos, hδ_sub⟩ := hK.exists_thickening_subset_open hWopen hKsubW
-  let h : ℝ := δ / 4
-  have hh : 0 < h := by positivity
-  -- Bound K inside (-M*h, M*h)²
-  obtain ⟨R₀, hR₀⟩ := hK.isBounded.subset_ball (0 : ℂ)
-  obtain ⟨M, hM⟩ := exists_nat_gt ((max R₀ 1) / h)
-  have hMpos : 0 < M := by
-    by_contra h0
-    have : M = 0 := Nat.eq_zero_of_not_pos h0
-    subst this
-    have : (0 : ℝ) < max R₀ 1 / h := div_pos (lt_of_lt_of_le zero_lt_one (le_max_right _ _)) hh
+lemma exists_pole_decomp {α : Set ℂ} (hα : IsCompact α) {f : ↥α → ℂ}
+    (hf_cont : Continuous f) (hf_ne : ∀ z : ↥α, f z ≠ 0) :
+    ∃ (S : Finset (ℤ × ℤ)) (q : ℤ × ℤ → ℂ) (k : ℤ × ℤ → ℤ),
+      (∀ s ∈ S, q s ∈ αᶜ) ∧
+      HasContLog (fun z : ↥α => f z * ∏ s ∈ S, (z.1 - q s) ^ (-k s)) := by
+  by_cases hα_empty : α = ∅
+  · refine ⟨∅, fun _ => 0, fun _ => 0, fun _ h => by simp at h, ?_⟩
+    exact ⟨fun _ => 0, continuous_const, fun z => False.elim (by simpa [hα_empty] using z.2)⟩
+  have hα_ne : α.Nonempty := Set.nonempty_iff_ne_empty.mpr hα_empty
+  -- Step 1: Tietze extension of `f` to `F : ℂ → ℂ` and minimum norm `c > 0` on `α`
+  obtain ⟨F, hF_cont, hF_ext⟩ := exists_continuous_extension_complex hα.isClosed hf_cont
+  obtain ⟨z₀, hz₀, hmin⟩ := hα.exists_isMinOn hα_ne hF_cont.continuousOn.norm
+  set c : ℝ := ‖F z₀‖
+  have hc : 0 < c := by
+    have : F z₀ = f ⟨z₀, hz₀⟩ := hF_ext ⟨z₀, hz₀⟩
+    exact norm_pos_iff.mpr (this ▸ hf_ne ⟨z₀, hz₀⟩)
+  have hF_ge : ∀ z ∈ α, c ≤ ‖F z‖ := fun z hz => hmin hz
+  -- Step 2: Bounding integer box `[-R, R]²` and uniform continuity mesh `h = 1 / m`
+  obtain ⟨R₀, hR₀⟩ := hα.isBounded.subset_ball 0
+  obtain ⟨R, hR⟩ := exists_nat_gt (max R₀ 1)
+  have hR_pos : (0 : ℝ) < (R : ℝ) := lt_of_le_of_lt (le_trans zero_le_one (le_max_right _ _)) hR
+  have hα_box : ∀ z ∈ α, |z.re| < (R : ℝ) ∧ |z.im| < (R : ℝ) := by
+    intro z hz
+    have hb : ‖z‖ < R₀ := by simpa [Metric.mem_ball, dist_zero_right] using hR₀ hz
+    have hltR : ‖z‖ < (R : ℝ) := lt_trans hb (lt_of_le_of_lt (le_max_left _ _) hR)
+    exact ⟨lt_of_le_of_lt (Complex.abs_re_le_norm z) hltR,
+           lt_of_le_of_lt (Complex.abs_im_le_norm z) hltR⟩
+  let K : Set ℂ := (Complex.re ⁻¹' Icc (-(R : ℝ)) (R : ℝ)) ∩ (Complex.im ⁻¹' Icc (-(R : ℝ)) (R : ℝ))
+  have hK_comp : IsCompact K := by
+    have heq : K = Complex.equivRealProdCLM.toHomeomorph.symm ''
+        (Icc (-(R : ℝ)) (R : ℝ) ×ˢ Icc (-(R : ℝ)) (R : ℝ)) := by
+      ext z
+      constructor
+      · intro hz
+        refine ⟨(z.re, z.im), ⟨hz.1, hz.2⟩, ?_⟩
+        apply Complex.ext <;> simp
+      · rintro ⟨⟨x, y⟩, ⟨hx, hy⟩, rfl⟩
+        exact ⟨by simpa using hx, by simpa using hy⟩
+    rw [heq]
+    exact (isCompact_Icc.prod isCompact_Icc).image Complex.equivRealProdCLM.toHomeomorph.symm.continuous
+  have hF_uc : UniformContinuousOn F K := hK_comp.uniformContinuousOn_of_continuous hF_cont.continuousOn
+  obtain ⟨δ, hδ, hδ_uc⟩ := Metric.uniformContinuousOn_iff.mp hF_uc (c / 4) (by positivity)
+  obtain ⟨m₀, hm₀⟩ := exists_nat_gt (2 / δ)
+  let m : ℕ := max m₀ 1
+  have hm1 : 1 ≤ m := le_max_right _ _
+  have hm_pos : (0 : ℝ) < (m : ℝ) := by positivity
+  let h : ℝ := 1 / (m : ℝ)
+  have hh_pos : 0 < h := by positivity
+  have h2h_lt : 2 * h < δ := by
+    have hle : (m₀ : ℝ) ≤ (m : ℝ) := by exact_mod_cast le_max_left m₀ 1
+    have h1 : 2 / δ < (m : ℝ) := lt_of_lt_of_le hm₀ hle
+    have h2 : 2 < (m : ℝ) * δ := (div_lt_iff₀ hδ).mp h1
+    have h3 : 2 * h = 2 / (m : ℝ) := by simp [h]; ring
+    rw [h3, div_lt_iff₀ hm_pos]
     linarith
-  have hKbound : ∀ z ∈ K, |z.re| < (M : ℝ) * h ∧ |z.im| < (M : ℝ) * h := by
+  let M : ℕ := R * m
+  have hMh : (M : ℝ) * h = (R : ℝ) := by
+    simp only [M, h, Nat.cast_mul]; field_simp [hm_pos.ne']
+  -- Step 3: Grid squares `Grid = [-M, M)²`, `Filled`, `Empty`
+  let Grid : Finset (ℤ × ℤ) := Finset.Ico (-(M : ℤ)) (M : ℤ) ×ˢ Finset.Ico (-(M : ℤ)) (M : ℤ)
+  let Filled : Finset (ℤ × ℤ) := Grid.filter (fun s => (gridSquare h s ∩ α).Nonempty)
+  let Empty : Finset (ℤ × ℤ) := Grid \ Filled
+  have hQ_sub_K : ∀ s ∈ Grid, gridSquare h s ⊆ K := by
+    intro s hs z hz
+    simp only [Grid, Finset.mem_product, Finset.mem_Ico] at hs
+    have ha1 : -(M : ℝ) ≤ (s.1 : ℝ) := by exact_mod_cast hs.1.1
+    have ha2 : (s.1 : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast hs.1.2
+    have hb1 : -(M : ℝ) ≤ (s.2 : ℝ) := by exact_mod_cast hs.2.1
+    have hb2 : (s.2 : ℝ) + 1 ≤ (M : ℝ) := by exact_mod_cast hs.2.2
+    refine ⟨⟨?_, ?_⟩, ⟨?_, ?_⟩⟩ <;> nlinarith [hz.1, hz.2.1, hz.2.2.1, hz.2.2.2, hMh]
+  have hα_cover : α ⊆ ⋃ s ∈ Filled, gridSquare h s := by
     intro z hz
-    have hnorm : ‖z‖ < max R₀ 1 :=
-      lt_of_lt_of_le (by simpa [Metric.mem_ball, dist_zero_right] using hR₀ hz) (le_max_left _ _)
-    have hMh : max R₀ 1 < (M : ℝ) * h := (div_lt_iff₀ hh).mp hM
-    exact ⟨lt_of_le_of_lt (Complex.abs_re_le_norm z) (lt_trans hnorm hMh),
-           lt_of_le_of_lt (Complex.abs_im_le_norm z) (lt_trans hnorm hMh)⟩
-  let grid : Finset (ℤ × ℤ) := Finset.Ico (-(M : ℤ)) M ×ˢ Finset.Ico (-(M : ℤ)) M
-  let good : ℤ × ℤ → Prop := fun p => (gridQ h p.1 p.2 ∩ K).Nonempty
-  let goodGrid : Finset (ℤ × ℤ) := grid.filter good
-  let badGrid : Finset (ℤ × ℤ) := grid.filter (fun p => ¬ good p)
-  let Nset : Set ℂ := ⋃ p ∈ goodGrid, gridQ h p.1 p.2
-  -- K ⊆ Nset
-  have hKsubN : K ⊆ Nset := by
-    intro z hz
-    have ⟨hre, him⟩ := hKbound z hz
-    set i : ℤ := ⌊z.re / h⌋
-    set j : ℤ := ⌊z.im / h⌋
-    have hi_le : (i : ℝ) ≤ z.re / h := Int.floor_le (z.re / h)
-    have hi_lt : z.re / h < (i : ℝ) + 1 := Int.lt_floor_add_one (z.re / h)
-    have hj_le : (j : ℝ) ≤ z.im / h := Int.floor_le (z.im / h)
-    have hj_lt : z.im / h < (j : ℝ) + 1 := Int.lt_floor_add_one (z.im / h)
-    have hzQ : z ∈ gridQ h i j := by
-      simp only [gridQ, mem_ofPred_eq, Int.cast_add, Int.cast_one]
-      exact ⟨(le_div_iff₀ hh).mp hi_le, le_of_lt ((div_lt_iff₀ hh).mp hi_lt),
-             (le_div_iff₀ hh).mp hj_le, le_of_lt ((div_lt_iff₀ hh).mp hj_lt)⟩
-    have hi_mem : i ∈ Finset.Ico (-(M : ℤ)) M := by
+    obtain ⟨hre, him⟩ := hα_box z hz
+    rw [abs_lt] at hre him
+    let a : ℤ := ⌊z.re * (m : ℝ)⌋
+    let b : ℤ := ⌊z.im * (m : ℝ)⌋
+    have ha_grid : a ∈ Finset.Ico (-(M : ℤ)) (M : ℤ) := by
       rw [Finset.mem_Ico]
       constructor
-      · have h1 : (-(M : ℤ) : ℝ) < z.re / h := by
-          rw [lt_div_iff₀ hh]; push_cast; linarith [(abs_lt.mp hre).1]
-        have h2 : (-(M : ℤ) : ℝ) < (i : ℝ) + 1 := lt_trans h1 hi_lt
-        have h3 : -(M : ℤ) < i + 1 := by exact_mod_cast h2
-        omega
-      · have h1 : z.re / h < (M : ℝ) := (div_lt_iff₀ hh).mpr (abs_lt.mp hre).2
-        have h2 : (i : ℝ) < (M : ℝ) := lt_of_le_of_lt hi_le h1
-        exact_mod_cast h2
-    have hj_mem : j ∈ Finset.Ico (-(M : ℤ)) M := by
+      · refine Int.le_floor.mpr ?_
+        push_cast; simp only [M, Nat.cast_mul]; nlinarith
+      · have h1 : (a : ℝ) ≤ z.re * (m : ℝ) := Int.floor_le _
+        have h2 : z.re * (m : ℝ) < ((M : ℤ) : ℝ) := by
+          push_cast; simp only [M, Nat.cast_mul]; nlinarith
+        exact_mod_cast lt_of_le_of_lt h1 h2
+    have hb_grid : b ∈ Finset.Ico (-(M : ℤ)) (M : ℤ) := by
       rw [Finset.mem_Ico]
       constructor
-      · have h1 : (-(M : ℤ) : ℝ) < z.im / h := by
-          rw [lt_div_iff₀ hh]; push_cast; linarith [(abs_lt.mp him).1]
-        have h2 : (-(M : ℤ) : ℝ) < (j : ℝ) + 1 := lt_trans h1 hj_lt
-        have h3 : -(M : ℤ) < j + 1 := by exact_mod_cast h2
-        omega
-      · have h1 : z.im / h < (M : ℝ) := (div_lt_iff₀ hh).mpr (abs_lt.mp him).2
-        have h2 : (j : ℝ) < (M : ℝ) := lt_of_le_of_lt hj_le h1
-        exact_mod_cast h2
-    have hp_good : (i, j) ∈ goodGrid :=
-      Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hi_mem, hj_mem⟩, ⟨z, hzQ, hz⟩⟩
-    exact mem_biUnion hp_good hzQ
-  -- F₀ ≠ 0 on Nset
-  have hF₀_ne_N : ∀ z ∈ Nset, F₀ z ≠ 0 := by
-    intro z hz
-    obtain ⟨p, hp, hzQ⟩ := mem_iUnion₂.mp hz
-    obtain ⟨w, hwQ, hwK⟩ := (Finset.mem_filter.mp hp).2
-    have hre_diff : |z.re - w.re| ≤ h := by
-      rw [abs_le]
-      simp only [gridQ, mem_ofPred_eq, Int.cast_add, Int.cast_one] at hzQ hwQ
-      constructor <;> linarith
-    have him_diff : |z.im - w.im| ≤ h := by
-      rw [abs_le]
-      simp only [gridQ, mem_ofPred_eq, Int.cast_add, Int.cast_one] at hzQ hwQ
-      constructor <;> linarith
-    have hdist : dist z w < δ := by
+      · refine Int.le_floor.mpr ?_
+        push_cast; simp only [M, Nat.cast_mul]; nlinarith
+      · have h1 : (b : ℝ) ≤ z.im * (m : ℝ) := Int.floor_le _
+        have h2 : z.im * (m : ℝ) < ((M : ℤ) : ℝ) := by
+          push_cast; simp only [M, Nat.cast_mul]; nlinarith
+        exact_mod_cast lt_of_le_of_lt h1 h2
+    have hz_in_Q : z ∈ gridSquare h (a, b) := by
+      refine ⟨?_, ?_, ?_, ?_⟩
+      · have := Int.floor_le (z.re * (m : ℝ))
+        have hrew : (a : ℝ) * h = (a : ℝ) / (m : ℝ) := by simp [h]; ring
+        rw [hrew, div_le_iff₀ hm_pos]; linarith
+      · have := Int.lt_floor_add_one (z.re * (m : ℝ))
+        have hrew : ((a : ℝ) + 1) * h = ((a : ℝ) + 1) / (m : ℝ) := by simp [h]; ring
+        rw [hrew, le_div_iff₀ hm_pos]; linarith
+      · have := Int.floor_le (z.im * (m : ℝ))
+        have hrew : (b : ℝ) * h = (b : ℝ) / (m : ℝ) := by simp [h]; ring
+        rw [hrew, div_le_iff₀ hm_pos]; linarith
+      · have := Int.lt_floor_add_one (z.im * (m : ℝ))
+        have hrew : ((b : ℝ) + 1) * h = ((b : ℝ) + 1) / (m : ℝ) := by simp [h]; ring
+        rw [hrew, le_div_iff₀ hm_pos]; linarith
+    have hs_filled : (a, b) ∈ Filled :=
+      Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨ha_grid, hb_grid⟩, ⟨z, hz_in_Q, hz⟩⟩
+    exact mem_biUnion hs_filled hz_in_Q
+  -- Step 4: On every `Filled` square, `F` lies strictly in an open half-plane `Re(u_s * F z) > 0`
+  have hFilled_halfPlane : ∀ s ∈ Filled,
+      ∃ u : ℂ, u ≠ 0 ∧ ∀ z ∈ gridSquare h s, 0 < (u * F z).re ∧ F z ≠ 0 := by
+    intro s hs
+    have hs_grid : s ∈ Grid := (Finset.mem_filter.mp hs).1
+    obtain ⟨z_s, hz_s_Q, hz_s_α⟩ := (Finset.mem_filter.mp hs).2
+    have hFzs_ge : c ≤ ‖F z_s‖ := hF_ge z_s hz_s_α
+    have hFzs_ne : F z_s ≠ 0 := norm_pos_iff.mp (lt_of_lt_of_le hc hFzs_ge)
+    refine ⟨(F z_s)⁻¹, inv_ne_zero hFzs_ne, fun z hz => ?_⟩
+    have hdist : dist z z_s < δ := by
       rw [dist_eq_norm]
-      have hle : ‖z - w‖ ≤ |z.re - w.re| + |z.im - w.im| := by
-        simpa using Complex.norm_le_abs_re_add_abs_im (z - w)
-      have : h + h < δ := by simp only [h]; linarith
+      have hdecomp : z - z_s = ((z - z_s).re : ℂ) + ((z - z_s).im : ℂ) * Complex.I :=
+        (Complex.re_add_im (z - z_s)).symm
+      have hle : ‖z - z_s‖ ≤ |(z - z_s).re| + |(z - z_s).im| := by
+        calc ‖z - z_s‖ = ‖((z - z_s).re : ℂ) + ((z - z_s).im : ℂ) * Complex.I‖ := by rw [← hdecomp]
+          _ ≤ ‖((z - z_s).re : ℂ)‖ + ‖((z - z_s).im : ℂ) * Complex.I‖ := norm_add_le _ _
+          _ = |(z - z_s).re| + |(z - z_s).im| := by
+              rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Complex.norm_real,
+                Real.norm_eq_abs, Real.norm_eq_abs]
+      have hre_le : |(z - z_s).re| ≤ h := by
+        rw [Complex.sub_re, abs_le]
+        exact ⟨by linarith [hz.1, hz_s_Q.2.1], by linarith [hz.2.1, hz_s_Q.1]⟩
+      have him_le : |(z - z_s).im| ≤ h := by
+        rw [Complex.sub_im, abs_le]
+        exact ⟨by linarith [hz.2.2.1, hz_s_Q.2.2.2], by linarith [hz.2.2.2, hz_s_Q.2.2.1]⟩
       linarith
-    exact hδ_sub (Metric.mem_thickening_iff.mpr ⟨w, hwK, hdist⟩)
-  -- Define F on vertices and edges
-  let Fv : ℤ → ℤ → ℂ := fun i j => if gridV h i j ∈ Nset then F₀ (gridV h i j) else 1
-  have hFv_ne : ∀ i j, Fv i j ≠ 0 := by
-    intro i j
-    by_cases hv : gridV h i j ∈ Nset
-    · simp only [Fv, if_pos hv]; exact hF₀_ne_N _ hv
-    · simp [Fv, hv]
-  let FH : ℤ → ℤ → ℝ → ℂ := fun i j t =>
-    if ∀ s ∈ Icc (0 : ℝ) 1, edgeH h i j s ∈ Nset then F₀ (edgeH h i j t)
-    else Complex.exp ((1 - (t : ℂ)) * Complex.log (Fv i j) + (t : ℂ) * Complex.log (Fv (i + 1) j))
-  let FV : ℤ → ℤ → ℝ → ℂ := fun i j t =>
-    if ∀ s ∈ Icc (0 : ℝ) 1, edgeV h i j s ∈ Nset then F₀ (edgeV h i j t)
-    else Complex.exp ((1 - (t : ℂ)) * Complex.log (Fv i j) + (t : ℂ) * Complex.log (Fv i (j + 1)))
-  have hFH_cont : ∀ i j, ContinuousOn (FH i j) (Icc 0 1) := by
-    intro i j
-    by_cases hcond : ∀ s ∈ Icc (0 : ℝ) 1, edgeH h i j s ∈ Nset
-    · simp only [FH, if_pos hcond]
-      exact (F₀.continuous.comp (continuous_edgeH h i j)).continuousOn
-    · simp only [FH, if_neg hcond]
-      fun_prop
-  have hFV_cont : ∀ i j, ContinuousOn (FV i j) (Icc 0 1) := by
-    intro i j
-    by_cases hcond : ∀ s ∈ Icc (0 : ℝ) 1, edgeV h i j s ∈ Nset
-    · simp only [FV, if_pos hcond]
-      exact (F₀.continuous.comp (continuous_edgeV h i j)).continuousOn
-    · simp only [FV, if_neg hcond]
-      fun_prop
-  have hFH_ne : ∀ i j, ∀ t ∈ Icc (0 : ℝ) 1, FH i j t ≠ 0 := by
-    intro i j t ht
-    by_cases hcond : ∀ s ∈ Icc (0 : ℝ) 1, edgeH h i j s ∈ Nset
-    · simp only [FH, if_pos hcond]; exact hF₀_ne_N _ (hcond t ht)
-    · simp only [FH, if_neg hcond]; exact Complex.exp_ne_zero _
-  have hFV_ne : ∀ i j, ∀ t ∈ Icc (0 : ℝ) 1, FV i j t ≠ 0 := by
-    intro i j t ht
-    by_cases hcond : ∀ s ∈ Icc (0 : ℝ) 1, edgeV h i j s ∈ Nset
-    · simp only [FV, if_pos hcond]; exact hF₀_ne_N _ (hcond t ht)
-    · simp only [FV, if_neg hcond]; exact Complex.exp_ne_zero _
-  have hFH_0 : ∀ i j, FH i j 0 = Fv i j := by
-    intro i j
-    have he0 : edgeH h i j 0 = gridV h i j := by apply Complex.ext <;> simp [edgeH, gridV]
-    by_cases hcond : ∀ s ∈ Icc (0 : ℝ) 1, edgeH h i j s ∈ Nset
-    · have hv : gridV h i j ∈ Nset := he0 ▸ hcond 0 (by norm_num)
-      simp only [FH, if_pos hcond, Fv, if_pos hv, he0]
-    · simp only [FH, if_neg hcond, Complex.ofReal_zero, sub_zero, one_mul, zero_mul, add_zero,
-        Complex.exp_log (hFv_ne i j)]
-  have hFH_1 : ∀ i j, FH i j 1 = Fv (i + 1) j := by
-    intro i j
-    have he1 : edgeH h i j 1 = gridV h (i + 1) j := by apply Complex.ext <;> simp [edgeH, gridV]
-    by_cases hcond : ∀ s ∈ Icc (0 : ℝ) 1, edgeH h i j s ∈ Nset
-    · have hv : gridV h (i + 1) j ∈ Nset := he1 ▸ hcond 1 (by norm_num)
-      simp only [FH, if_pos hcond, Fv, if_pos hv, he1]
-    · simp only [FH, if_neg hcond, Complex.ofReal_one, sub_self, zero_mul, one_mul, zero_add,
-        Complex.exp_log (hFv_ne (i + 1) j)]
-  have hFV_0 : ∀ i j, FV i j 0 = Fv i j := by
-    intro i j
-    have he0 : edgeV h i j 0 = gridV h i j := by apply Complex.ext <;> simp [edgeV, gridV]
-    by_cases hcond : ∀ s ∈ Icc (0 : ℝ) 1, edgeV h i j s ∈ Nset
-    · have hv : gridV h i j ∈ Nset := he0 ▸ hcond 0 (by norm_num)
-      simp only [FV, if_pos hcond, Fv, if_pos hv, he0]
-    · simp only [FV, if_neg hcond, Complex.ofReal_zero, sub_zero, one_mul, zero_mul, add_zero,
-        Complex.exp_log (hFv_ne i j)]
-  have hFV_1 : ∀ i j, FV i j 1 = Fv i (j + 1) := by
-    intro i j
-    have he1 : edgeV h i j 1 = gridV h i (j + 1) := by apply Complex.ext <;> simp [edgeV, gridV]
-    by_cases hcond : ∀ s ∈ Icc (0 : ℝ) 1, edgeV h i j s ∈ Nset
-    · have hv : gridV h i (j + 1) ∈ Nset := he1 ▸ hcond 1 (by norm_num)
-      simp only [FV, if_pos hcond, Fv, if_pos hv, he1]
-    · simp only [FV, if_neg hcond, Complex.ofReal_one, sub_self, zero_mul, one_mul, zero_add,
-        Complex.exp_log (hFv_ne i (j + 1))]
-  -- Define winding number d(i, j) for each square
-  let sqF : ℤ × ℤ → ℂ := fun p =>
-    pathInc (FH p.1 p.2) (hFH_cont p.1 p.2) (hFH_ne p.1 p.2) +
-    pathInc (FV (p.1 + 1) p.2) (hFV_cont (p.1 + 1) p.2) (hFV_ne (p.1 + 1) p.2) -
-    pathInc (FH p.1 (p.2 + 1)) (hFH_cont p.1 (p.2 + 1)) (hFH_ne p.1 (p.2 + 1)) -
-    pathInc (FV p.1 p.2) (hFV_cont p.1 p.2) (hFV_ne p.1 p.2)
-  have hsqF_int : ∀ p : ℤ × ℤ, ∃ d : ℤ, sqF p = (d : ℂ) * (2 * Real.pi * Complex.I) := by
-    intro p
-    have hexp1 : Complex.exp (sqF p) = Complex.exp 0 := by
-      simp only [sqF, Complex.exp_sub, Complex.exp_add, exp_pathInc, Complex.exp_zero,
-        hFH_0, hFH_1, hFV_0, hFV_1]
-      have h1 := hFv_ne p.1 p.2
-      have h2 := hFv_ne (p.1 + 1) p.2
-      have h3 := hFv_ne (p.1 + 1) (p.2 + 1)
-      have h4 := hFv_ne p.1 (p.2 + 1)
-      field_simp [h1, h2, h3, h4]
-    obtain ⟨d, hd⟩ := Complex.exp_eq_exp_iff_exists_int.mp hexp1
-    exact ⟨d, by simpa using hd⟩
-  let d : ℤ × ℤ → ℤ := fun p => (hsqF_int p).choose
-  have hd_spec : ∀ p : ℤ × ℤ, sqF p = (d p : ℂ) * (2 * Real.pi * Complex.I) :=
-    fun p => (hsqF_int p).choose_spec
-  -- For good squares in goodGrid, sqF p = 0
-  have hsqF_good : ∀ p ∈ goodGrid, sqF p = 0 := by
-    intro p hp
-    have hQsubN : gridQ h p.1 p.2 ⊆ Nset := fun z hz => mem_biUnion hp hz
-    have he1 : ∀ s ∈ Icc (0 : ℝ) 1, edgeH h p.1 p.2 s ∈ Nset := fun s hs => hQsubN
-      (by simp only [gridQ, edgeH, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith [hs.1], by nlinarith [hs.2], by nlinarith, by nlinarith⟩)
-    have he2 : ∀ s ∈ Icc (0 : ℝ) 1, edgeV h (p.1 + 1) p.2 s ∈ Nset := fun s hs => hQsubN
-      (by simp only [gridQ, edgeV, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith, by nlinarith, by nlinarith [hs.1], by nlinarith [hs.2]⟩)
-    have he3 : ∀ s ∈ Icc (0 : ℝ) 1, edgeH h p.1 (p.2 + 1) s ∈ Nset := fun s hs => hQsubN
-      (by simp only [gridQ, edgeH, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith [hs.1], by nlinarith [hs.2], by nlinarith, by nlinarith⟩)
-    have he4 : ∀ s ∈ Icc (0 : ℝ) 1, edgeV h p.1 p.2 s ∈ Nset := fun s hs => hQsubN
-      (by simp only [gridQ, edgeV, mem_ofPred_eq, Int.cast_add, Int.cast_one]; exact ⟨by nlinarith, by nlinarith, by nlinarith [hs.1], by nlinarith [hs.2]⟩)
-    have h0 := sqInc_zero_of_continuousOn_gridQ hh p.1 p.2 F₀.continuous.continuousOn
-      (fun z hz => hF₀_ne_N z (hQsubN hz))
-    simp only [sqF]
-    rw [← h0]
-    congr 1
-    · congr 1
-      · congr 1
-        · exact pathInc_congr _ _ _ _ (fun t _ => by simp only [FH, if_pos he1])
-        · exact pathInc_congr _ _ _ _ (fun t _ => by simp only [FV, if_pos he2])
-      · exact pathInc_congr _ _ _ _ (fun t _ => by simp only [FH, if_pos he3])
-    · exact pathInc_congr _ _ _ _ (fun t _ => by simp only [FV, if_pos he4])
-  -- Define P(z) = ∏ q ∈ badGrid, (z - gridC h q.1 q.2) ^ (d q)
-  let P : ℂ → ℂ := fun z => ∏ q ∈ badGrid, (z - gridC h q.1 q.2) ^ (d q)
-  have hP_ne_edgeH : ∀ i j t, P (edgeH h i j t) ≠ 0 := fun i j t =>
-    Finset.prod_ne_zero_iff.mpr fun q _ =>
-      zpow_ne_zero (d q) (sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1 q.2 i j t))
-  have hP_ne_edgeV : ∀ i j t, P (edgeV h i j t) ≠ 0 := fun i j t =>
-    Finset.prod_ne_zero_iff.mpr fun q _ =>
-      zpow_ne_zero (d q) (sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1 q.2 i j t))
-  have hP_ne_gridQ_good : ∀ p ∈ goodGrid, ∀ z ∈ gridQ h p.1 p.2, P z ≠ 0 := by
-    intro p hp z hz
-    refine Finset.prod_ne_zero_iff.mpr fun q hq => zpow_ne_zero (d q) (sub_ne_zero.mpr ?_)
-    intro heq
-    subst heq
-    have hne_pq : q ≠ p := by
-      intro hqp; subst hqp
-      exact (Finset.mem_filter.mp hq).2 (Finset.mem_filter.mp hp).2
-    exact gridC_not_mem_gridQ_of_ne hh hne_pq hz
-  have hP_cont_edgeH : ∀ i j, ContinuousOn (fun t => P (edgeH h i j t)) (Icc 0 1) := by
-    intro i j
-    refine continuousOn_finsetProd badGrid fun q _ => ?_
-    exact ((continuous_edgeH h i j).continuousOn.sub continuousOn_const).zpow₀ (d q)
-      (fun t _ => Or.inl (sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1 q.2 i j t)))
-  have hP_cont_edgeV : ∀ i j, ContinuousOn (fun t => P (edgeV h i j t)) (Icc 0 1) := by
-    intro i j
-    refine continuousOn_finsetProd badGrid fun q _ => ?_
-    exact ((continuous_edgeV h i j).continuousOn.sub continuousOn_const).zpow₀ (d q)
-      (fun t _ => Or.inl (sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1 q.2 i j t)))
-  -- Define HH and HV
-  let HH : ℤ → ℤ → ℝ → ℂ := fun i j t => FH i j t / P (edgeH h i j t)
-  let HV : ℤ → ℤ → ℝ → ℂ := fun i j t => FV i j t / P (edgeV h i j t)
-  have hHH_cont : ∀ i j, ContinuousOn (HH i j) (Icc 0 1) :=
-    fun i j => (hFH_cont i j).div (hP_cont_edgeH i j) (fun t _ => hP_ne_edgeH i j t)
-  have hHV_cont : ∀ i j, ContinuousOn (HV i j) (Icc 0 1) :=
-    fun i j => (hFV_cont i j).div (hP_cont_edgeV i j) (fun t _ => hP_ne_edgeV i j t)
-  have hHH_ne : ∀ i j, ∀ t ∈ Icc (0 : ℝ) 1, HH i j t ≠ 0 :=
-    fun i j t ht => div_ne_zero (hFH_ne i j t ht) (hP_ne_edgeH i j t)
-  have hHV_ne : ∀ i j, ∀ t ∈ Icc (0 : ℝ) 1, HV i j t ≠ 0 :=
-    fun i j t ht => div_ne_zero (hFV_ne i j t ht) (hP_ne_edgeV i j t)
-  -- For EVERY square p ∈ grid, sqInc of (HH, HV) is 0!
-  have hsqH_zero : ∀ p ∈ grid,
-      pathInc (HH p.1 p.2) (hHH_cont p.1 p.2) (hHH_ne p.1 p.2) +
-      pathInc (HV (p.1 + 1) p.2) (hHV_cont (p.1 + 1) p.2) (hHV_ne (p.1 + 1) p.2) -
-      pathInc (HH p.1 (p.2 + 1)) (hHH_cont p.1 (p.2 + 1)) (hHH_ne p.1 (p.2 + 1)) -
-      pathInc (HV p.1 p.2) (hHV_cont p.1 p.2) (hHV_ne p.1 p.2) = 0 := by
-    intro p hp
-    have hdiv1 := pathInc_div (hFH_cont p.1 p.2) (hFH_ne p.1 p.2) (hP_cont_edgeH p.1 p.2) (fun t _ => hP_ne_edgeH p.1 p.2 t)
-    have hdiv2 := pathInc_div (hFV_cont (p.1 + 1) p.2) (hFV_ne (p.1 + 1) p.2) (hP_cont_edgeV (p.1 + 1) p.2) (fun t _ => hP_ne_edgeV (p.1 + 1) p.2 t)
-    have hdiv3 := pathInc_div (hFH_cont p.1 (p.2 + 1)) (hFH_ne p.1 (p.2 + 1)) (hP_cont_edgeH p.1 (p.2 + 1)) (fun t _ => hP_ne_edgeH p.1 (p.2 + 1) t)
-    have hdiv4 := pathInc_div (hFV_cont p.1 p.2) (hFV_ne p.1 p.2) (hP_cont_edgeV p.1 p.2) (fun t _ => hP_ne_edgeV p.1 p.2 t)
-    change pathInc (fun t => FH p.1 p.2 t / P (edgeH h p.1 p.2 t)) _ _ +
-      pathInc (fun t => FV (p.1 + 1) p.2 t / P (edgeV h (p.1 + 1) p.2 t)) _ _ -
-      pathInc (fun t => FH p.1 (p.2 + 1) t / P (edgeH h p.1 (p.2 + 1) t)) _ _ -
-      pathInc (fun t => FV p.1 p.2 t / P (edgeV h p.1 p.2 t)) _ _ = 0
-    rw [hdiv1, hdiv2, hdiv3, hdiv4]
-    -- Compute sqInc of P around p
-    have hsqP :
-        pathInc (fun t => P (edgeH h p.1 p.2 t)) (hP_cont_edgeH p.1 p.2) (fun t _ => hP_ne_edgeH p.1 p.2 t) +
-        pathInc (fun t => P (edgeV h (p.1 + 1) p.2 t)) (hP_cont_edgeV (p.1 + 1) p.2) (fun t _ => hP_ne_edgeV (p.1 + 1) p.2 t) -
-        pathInc (fun t => P (edgeH h p.1 (p.2 + 1) t)) (hP_cont_edgeH p.1 (p.2 + 1)) (fun t _ => hP_ne_edgeH p.1 (p.2 + 1) t) -
-        pathInc (fun t => P (edgeV h p.1 p.2 t)) (hP_cont_edgeV p.1 p.2) (fun t _ => hP_ne_edgeV p.1 p.2 t) =
-        sqF p := by
-      have hprod1 := pathInc_prod badGrid (fun q t => (edgeH h p.1 p.2 t - gridC h q.1 q.2) ^ (d q))
-        (fun q _ => ((continuous_edgeH h p.1 p.2).continuousOn.sub continuousOn_const).zpow₀ (d q)
-          (fun t _ => Or.inl (sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1 q.2 p.1 p.2 t))))
-        (fun q _ t _ => zpow_ne_zero (d q) (sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1 q.2 p.1 p.2 t)))
-      have hprod2 := pathInc_prod badGrid (fun q t => (edgeV h (p.1 + 1) p.2 t - gridC h q.1 q.2) ^ (d q))
-        (fun q _ => ((continuous_edgeV h (p.1 + 1) p.2).continuousOn.sub continuousOn_const).zpow₀ (d q)
-          (fun t _ => Or.inl (sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1 q.2 (p.1 + 1) p.2 t))))
-        (fun q _ t _ => zpow_ne_zero (d q) (sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1 q.2 (p.1 + 1) p.2 t)))
-      have hprod3 := pathInc_prod badGrid (fun q t => (edgeH h p.1 (p.2 + 1) t - gridC h q.1 q.2) ^ (d q))
-        (fun q _ => ((continuous_edgeH h p.1 (p.2 + 1)).continuousOn.sub continuousOn_const).zpow₀ (d q)
-          (fun t _ => Or.inl (sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1 q.2 p.1 (p.2 + 1) t))))
-        (fun q _ t _ => zpow_ne_zero (d q) (sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1 q.2 p.1 (p.2 + 1) t)))
-      have hprod4 := pathInc_prod badGrid (fun q t => (edgeV h p.1 p.2 t - gridC h q.1 q.2) ^ (d q))
-        (fun q _ => ((continuous_edgeV h p.1 p.2).continuousOn.sub continuousOn_const).zpow₀ (d q)
-          (fun t _ => Or.inl (sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1 q.2 p.1 p.2 t))))
-        (fun q _ t _ => zpow_ne_zero (d q) (sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1 q.2 p.1 p.2 t)))
-      rw [hprod1, hprod2, hprod3, hprod4, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib,
-        ← Finset.sum_sub_distrib]
-      have hterm : ∀ q ∈ badGrid.attach,
-          pathInc (fun t => (edgeH h p.1 p.2 t - gridC h q.1.1 q.1.2) ^ (d q.1))
-            (((continuous_edgeH h p.1 p.2).continuousOn.sub continuousOn_const).zpow₀ (d q.1)
-              (fun t _ => Or.inl (sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1.1 q.1.2 p.1 p.2 t))))
-            (fun t _ => zpow_ne_zero (d q.1) (sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1.1 q.1.2 p.1 p.2 t))) +
-          pathInc (fun t => (edgeV h (p.1 + 1) p.2 t - gridC h q.1.1 q.1.2) ^ (d q.1))
-            (((continuous_edgeV h (p.1 + 1) p.2).continuousOn.sub continuousOn_const).zpow₀ (d q.1)
-              (fun t _ => Or.inl (sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1.1 q.1.2 (p.1 + 1) p.2 t))))
-            (fun t _ => zpow_ne_zero (d q.1) (sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1.1 q.1.2 (p.1 + 1) p.2 t))) -
-          pathInc (fun t => (edgeH h p.1 (p.2 + 1) t - gridC h q.1.1 q.1.2) ^ (d q.1))
-            (((continuous_edgeH h p.1 (p.2 + 1)).continuousOn.sub continuousOn_const).zpow₀ (d q.1)
-              (fun t _ => Or.inl (sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1.1 q.1.2 p.1 (p.2 + 1) t))))
-            (fun t _ => zpow_ne_zero (d q.1) (sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1.1 q.1.2 p.1 (p.2 + 1) t))) -
-          pathInc (fun t => (edgeV h p.1 p.2 t - gridC h q.1.1 q.1.2) ^ (d q.1))
-            (((continuous_edgeV h p.1 p.2).continuousOn.sub continuousOn_const).zpow₀ (d q.1)
-              (fun t _ => Or.inl (sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1.1 q.1.2 p.1 p.2 t))))
-            (fun t _ => zpow_ne_zero (d q.1) (sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1.1 q.1.2 p.1 p.2 t))) =
-          if q.1 = p then (d p : ℂ) * (2 * Real.pi * Complex.I) else 0 := by
-        rintro ⟨q, _⟩ _
-        dsimp only
-        rw [pathInc_zpow (f := fun t => edgeH h p.1 p.2 t - gridC h q.1 q.2)
-              ((continuous_edgeH h p.1 p.2).continuousOn.sub continuousOn_const)
-              (fun t _ => sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1 q.2 p.1 p.2 t)) (d q),
-            pathInc_zpow (f := fun t => edgeV h (p.1 + 1) p.2 t - gridC h q.1 q.2)
-              ((continuous_edgeV h (p.1 + 1) p.2).continuousOn.sub continuousOn_const)
-              (fun t _ => sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1 q.2 (p.1 + 1) p.2 t)) (d q),
-            pathInc_zpow (f := fun t => edgeH h p.1 (p.2 + 1) t - gridC h q.1 q.2)
-              ((continuous_edgeH h p.1 (p.2 + 1)).continuousOn.sub continuousOn_const)
-              (fun t _ => sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1 q.2 p.1 (p.2 + 1) t)) (d q),
-            pathInc_zpow (f := fun t => edgeV h p.1 p.2 t - gridC h q.1 q.2)
-              ((continuous_edgeV h p.1 p.2).continuousOn.sub continuousOn_const)
-              (fun t _ => sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1 q.2 p.1 p.2 t)) (d q)]
-        by_cases hqp : q = p
-        · subst hqp
-          rw [if_pos rfl]
-          have hcent := sqInc_center hh q.1 q.2
-            (fun t _ => sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1 q.2 q.1 q.2 t))
-            (fun t _ => sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1 q.2 (q.1 + 1) q.2 t))
-            (fun t _ => sub_ne_zero.mpr (gridC_not_mem_edgeH hh q.1 q.2 q.1 (q.2 + 1) t))
-            (fun t _ => sub_ne_zero.mpr (gridC_not_mem_edgeV hh q.1 q.2 q.1 q.2 t))
-          linear_combination (d q : ℂ) * hcent
-        · rw [if_neg hqp]
-          have h0 := sqInc_zero_of_continuousOn_gridQ hh p.1 p.2
-            (f := fun z => z - gridC h q.1 q.2)
-            (continuousOn_id.sub continuousOn_const)
-            (fun z hz heq => by
-              have hzq : z = gridC h q.1 q.2 := sub_eq_zero.mp heq
-              subst hzq
-              exact gridC_not_mem_gridQ_of_ne hh hqp hz)
-          linear_combination (d q : ℂ) * h0
-      rw [Finset.sum_congr rfl hterm]
-      have hsum_attach : ∑ q ∈ badGrid.attach, (if q.1 = p then (d p : ℂ) * (2 * Real.pi * Complex.I) else 0) =
-          ∑ q ∈ badGrid, (if q = p then (d p : ℂ) * (2 * Real.pi * Complex.I) else 0) :=
-        Finset.sum_attach badGrid (fun q => if q = p then (d p : ℂ) * (2 * Real.pi * Complex.I) else 0)
-      rw [hsum_attach]
-      by_cases hp_bad : p ∈ badGrid
-      · rw [Finset.sum_ite_eq' badGrid p, if_pos hp_bad, ← hd_spec p]
-      · rw [Finset.sum_ite_eq' badGrid p, if_neg hp_bad]
-        have hp_good : p ∈ goodGrid := by
-          rw [Finset.mem_filter]
-          refine ⟨hp, ?_⟩
-          by_contra hng
-          exact hp_bad (Finset.mem_filter.mpr ⟨hp, hng⟩)
-        exact (hsqF_good p hp_good).symm
-    linear_combination -hsqP
-  -- Define uVert on all grid vertices [-M, M] × [-M, M]
-  let u₀ : ℂ := Complex.log (Fv (-(M : ℤ)) (-(M : ℤ)) / P (gridV h (-(M : ℤ)) (-(M : ℤ))))
-  let uVert : ℤ → ℤ → ℂ := fun i j =>
-    u₀ + (∑ a ∈ Finset.Ico (-(M : ℤ)) i, pathInc (HH a (-(M : ℤ))) (hHH_cont a (-(M : ℤ))) (hHH_ne a (-(M : ℤ)))) +
-         (∑ b ∈ Finset.Ico (-(M : ℤ)) j, pathInc (HV i b) (hHV_cont i b) (hHV_ne i b))
-  have huVert_V : ∀ i j, -(M : ℤ) ≤ j →
-      uVert i (j + 1) - uVert i j = pathInc (HV i j) (hHV_cont i j) (hHV_ne i j) := by
-    intro i j hj
-    simp only [uVert]
-    rw [sum_Ico_int_succ hj]
+    have hdiff := hδ_uc z (hQ_sub_K s hs_grid hz) z_s (hQ_sub_K s hs_grid hz_s_Q) hdist
+    rw [dist_eq_norm] at hdiff
+    have hnorm1 : ‖(F z_s)⁻¹ * F z - 1‖ < 1 / 4 := by
+      have hrew : (F z_s)⁻¹ * F z - 1 = (F z - F z_s) / F z_s := by field_simp [hFzs_ne]
+      rw [hrew, norm_div]
+      exact (div_lt_iff₀ (norm_pos_iff.mpr hFzs_ne)).mpr (by linarith)
+    have hre_pos : 0 < ((F z_s)⁻¹ * F z).re := by
+      have h1 : |((F z_s)⁻¹ * F z - 1).re| ≤ ‖(F z_s)⁻¹ * F z - 1‖ := Complex.abs_re_le_norm _
+      rw [Complex.sub_re, Complex.one_re, abs_le] at h1
+      linarith
+    refine ⟨hre_pos, fun h0 => by simp [h0] at hre_pos⟩
+  -- Step 5: Vertex function `F̃`, edge 1-cochain `ω`, integer curls `k`, and pole-cancelled cochain `ω̃`
+  let Ftilde : ℤ × ℤ → ℂ := fun v => if F (gridVert h v) ≠ 0 then F (gridVert h v) else 1
+  have hFtilde_ne : ∀ v : ℤ × ℤ, Ftilde v ≠ 0 := fun v => by
+    dsimp only [Ftilde]
+    split_ifs with h0
+    · exact h0
+    · exact one_ne_zero
+  have hFtilde_eq_F : ∀ s ∈ Filled, ∀ v : ℤ × ℤ, gridVert h v ∈ gridSquare h s →
+      Ftilde v = F (gridVert h v) := by
+    intro s hs v hv
+    obtain ⟨_, _, hpos⟩ := hFilled_halfPlane s hs
+    exact if_pos (hpos _ hv).2
+  let ωH : ℤ × ℤ → ℂ := fun e => Complex.log (Ftilde (e.1 + 1, e.2) / Ftilde (e.1, e.2))
+  let ωV : ℤ × ℤ → ℂ := fun e => Complex.log (Ftilde (e.1, e.2 + 1) / Ftilde (e.1, e.2))
+  have hexp_ωH : ∀ e : ℤ × ℤ, Complex.exp (ωH e) = Ftilde (e.1 + 1, e.2) / Ftilde (e.1, e.2) :=
+    fun e => Complex.exp_log (div_ne_zero (hFtilde_ne _) (hFtilde_ne _))
+  have hexp_ωV : ∀ e : ℤ × ℤ, Complex.exp (ωV e) = Ftilde (e.1, e.2 + 1) / Ftilde (e.1, e.2) :=
+    fun e => Complex.exp_log (div_ne_zero (hFtilde_ne _) (hFtilde_ne _))
+  have hcurl_int : ∀ s : ℤ × ℤ, ∃ k : ℤ, gridCurl ωH ωV s = (k : ℂ) * (2 * Real.pi * Complex.I) := by
+    intro s
+    rw [← Complex.exp_eq_one_iff]
+    unfold gridCurl
+    rw [Complex.exp_sub, Complex.exp_sub, Complex.exp_add, hexp_ωH, hexp_ωV, hexp_ωH, hexp_ωV]
+    have h00 := hFtilde_ne (s.1, s.2)
+    have h10 := hFtilde_ne (s.1 + 1, s.2)
+    have h11 := hFtilde_ne (s.1 + 1, s.2 + 1)
+    have h01 := hFtilde_ne (s.1, s.2 + 1)
+    field_simp [h00, h10, h11, h01]
+  let k : ℤ × ℤ → ℤ := fun s => Classical.choose (hcurl_int s)
+  have hk_spec : ∀ s : ℤ × ℤ, gridCurl ωH ωV s = (k s : ℂ) * (2 * Real.pi * Complex.I) :=
+    fun s => Classical.choose_spec (hcurl_int s)
+  have hcurl_filled : ∀ s ∈ Filled, gridCurl ωH ωV s = 0 := by
+    intro s hs
+    obtain ⟨u, hu, hpos⟩ := hFilled_halfPlane s hs
+    have hv00 : gridVert h (s.1, s.2) ∈ gridSquare h s := by
+      simpa using gridVert_mem_gridSquare hh_pos (s := s) (dx := 0) (dy := 0) (Or.inl rfl) (Or.inl rfl)
+    have hv10 : gridVert h (s.1 + 1, s.2) ∈ gridSquare h s := by
+      simpa using gridVert_mem_gridSquare hh_pos (s := s) (dx := 1) (dy := 0) (Or.inr rfl) (Or.inl rfl)
+    have hv11 : gridVert h (s.1 + 1, s.2 + 1) ∈ gridSquare h s := by
+      simpa using gridVert_mem_gridSquare hh_pos (s := s) (dx := 1) (dy := 1) (Or.inr rfl) (Or.inr rfl)
+    have hv01 : gridVert h (s.1, s.2 + 1) ∈ gridSquare h s := by
+      simpa using gridVert_mem_gridSquare hh_pos (s := s) (dx := 0) (dy := 1) (Or.inl rfl) (Or.inr rfl)
+    unfold gridCurl ωH ωV
+    rw [hFtilde_eq_F s hs _ hv00, hFtilde_eq_F s hs _ hv10, hFtilde_eq_F s hs _ hv11,
+      hFtilde_eq_F s hs _ hv01]
+    rw [(log_div_of_rotated_re_pos hu (hpos _ hv10).1 (hpos _ hv00).1).2,
+        (log_div_of_rotated_re_pos hu (hpos _ hv11).1 (hpos _ hv10).1).2,
+        (log_div_of_rotated_re_pos hu (hpos _ hv11).1 (hpos _ hv01).1).2,
+        (log_div_of_rotated_re_pos hu (hpos _ hv01).1 (hpos _ hv00).1).2]
     ring
-  have huVert_H : ∀ i j, -(M : ℤ) ≤ i → i < M → -(M : ℤ) ≤ j → j ≤ M →
-      uVert (i + 1) j - uVert i j = pathInc (HH i j) (hHH_cont i j) (hHH_ne i j) := by
-    intro i j hi1 hi2 hj1 hj2
-    obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr hj1)
-    have hj_eq : j = -(M : ℤ) + n := by omega
-    clear hn
-    subst hj_eq
-    induction n with
-    | zero =>
-      simp only [Nat.cast_zero, add_zero, uVert, Finset.Ico_self, Finset.sum_empty]
-      rw [sum_Ico_int_succ hi1]
-      ring
-    | succ k ih =>
-      have hk1 : -(M : ℤ) ≤ -(M : ℤ) + k := by omega
-      have hk2 : -(M : ℤ) + k < M := by omega
-      have hih := ih (by omega) (by omega)
-      have hstep : -(M : ℤ) + ((k + 1 : ℕ) : ℤ) = (-(M : ℤ) + k) + 1 := by omega
-      rw [hstep]
-      have hV1 := huVert_V (i + 1) (-(M : ℤ) + k) hk1
-      have hV2 := huVert_V i (-(M : ℤ) + k) hk1
-      have hsq := hsqH_zero (i, -(M : ℤ) + k)
-        (Finset.mem_product.mpr ⟨Finset.mem_Ico.mpr ⟨hi1, hi2⟩, Finset.mem_Ico.mpr ⟨hk1, hk2⟩⟩)
-      linear_combination hih + hV1 - hV2 + hsq
-  have hexp_uVert : ∀ i j, -(M : ℤ) ≤ i → i ≤ M → -(M : ℤ) ≤ j → j ≤ M →
-      Complex.exp (uVert i j) = Fv i j / P (gridV h i j) := by
-    intro i j hi1 hi2 hj1 hj2
-    have hP_ne_v : ∀ a b, P (gridV h a b) ≠ 0 := fun a b => by
-      have : gridV h a b = edgeH h a b 0 := by apply Complex.ext <;> simp [gridV, edgeH]
-      rw [this]; exact hP_ne_edgeH a b 0
-    have hHH0 : ∀ a b, HH a b 0 = Fv a b / P (gridV h a b) := fun a b => by
-      have : edgeH h a b 0 = gridV h a b := by apply Complex.ext <;> simp [gridV, edgeH]
-      simp [HH, hFH_0, this]
-    have hHH1 : ∀ a b, HH a b 1 = Fv (a + 1) b / P (gridV h (a + 1) b) := fun a b => by
-      have : edgeH h a b 1 = gridV h (a + 1) b := by apply Complex.ext <;> simp [gridV, edgeH]
-      simp [HH, hFH_1, this]
-    have hHV0 : ∀ a b, HV a b 0 = Fv a b / P (gridV h a b) := fun a b => by
-      have : edgeV h a b 0 = gridV h a b := by apply Complex.ext <;> simp [gridV, edgeV]
-      simp [HV, hFV_0, this]
-    have hHV1 : ∀ a b, HV a b 1 = Fv a (b + 1) / P (gridV h a (b + 1)) := fun a b => by
-      have : edgeV h a b 1 = gridV h a (b + 1) := by apply Complex.ext <;> simp [gridV, edgeV]
-      simp [HV, hFV_1, this]
-    -- First by induction on i at j = -M
-    have hbot : ∀ i', -(M : ℤ) ≤ i' → i' ≤ M →
-        Complex.exp (uVert i' (-(M : ℤ))) = Fv i' (-(M : ℤ)) / P (gridV h i' (-(M : ℤ))) := by
-      intro i' hi'1 hi'2
-      obtain ⟨n, hn⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr hi'1)
-      have hi'_eq : i' = -(M : ℤ) + n := by omega
-      clear hn
-      subst hi'_eq
-      induction n with
+  let ωtH : ℤ × ℤ → ℂ := fun e => ωH e - ∑ s' ∈ Empty, (k s' : ℂ) * poleEtaH h s' e
+  let ωtV : ℤ × ℤ → ℂ := fun e => ωV e - ∑ s' ∈ Empty, (k s' : ℂ) * poleEtaV h s' e
+  have hcurl_zero : ∀ a b : ℤ, -(M : ℤ) ≤ a → a < (M : ℤ) → -(M : ℤ) ≤ b → b < (M : ℤ) →
+      gridCurl ωtH ωtV (a, b) = 0 := by
+    intro a b ha1 ha2 hb1 hb2
+    have hs_grid : (a, b) ∈ Grid :=
+      Finset.mem_product.mpr ⟨Finset.mem_Ico.mpr ⟨ha1, ha2⟩, Finset.mem_Ico.mpr ⟨hb1, hb2⟩⟩
+    rw [gridCurl_sub, gridCurl_finsetSum]
+    by_cases hs_filled : (a, b) ∈ Filled
+    · rw [hcurl_filled (a, b) hs_filled, zero_sub, neg_eq_zero]
+      refine Finset.sum_eq_zero fun s' hs' => ?_
+      have hne : (a, b) ≠ s' := fun heq => (Finset.mem_sdiff.mp hs').2 (heq ▸ hs_filled)
+      rw [pole_curl_ne hh_pos hne, mul_zero]
+    · have hs_empty : (a, b) ∈ Empty := Finset.mem_sdiff.mpr ⟨hs_grid, hs_filled⟩
+      have hsum : ∑ s' ∈ Empty, (k s' : ℂ) * gridCurl (poleEtaH h s') (poleEtaV h s') (a, b) =
+          (k (a, b) : ℂ) * (2 * Real.pi * Complex.I) := by
+        rw [Finset.sum_eq_single (a, b)]
+        · rw [pole_curl_self hh_pos]
+        · intro s' _ hne
+          rw [pole_curl_ne hh_pos hne.symm, mul_zero]
+        · intro habs; exact absurd hs_empty habs
+      rw [hsum, hk_spec (a, b), sub_self]
+  -- Step 6: Vertex potential `Θ₀` on `[-M, M]²` with `exp (Θ₀ v) = Htilde v`
+  let Htilde : ℤ × ℤ → ℂ := fun v =>
+    Ftilde v * ∏ s' ∈ Empty, (gridVert h v - gridCenter h s') ^ (-k s')
+  have hHtilde_ne : ∀ v : ℤ × ℤ, Htilde v ≠ 0 := fun v =>
+    mul_ne_zero (hFtilde_ne v) (Finset.prod_ne_zero_iff.mpr fun s' _ =>
+      zpow_ne_zero _ (sub_ne_zero.mpr (gridVert_ne_gridCenter hh_pos v s')))
+  have hexp_ωtH : ∀ e : ℤ × ℤ, Complex.exp (ωtH e) = Htilde (e.1 + 1, e.2) / Htilde (e.1, e.2) := by
+    intro e
+    simp only [ωtH, Htilde]
+    rw [Complex.exp_sub, hexp_ωH, Complex.exp_sum]
+    have hprod_exp : (∏ s' ∈ Empty, Complex.exp ((k s' : ℂ) * poleEtaH h s' e))⁻¹ =
+        ∏ s' ∈ Empty, ((gridVert h (e.1 + 1, e.2) - gridCenter h s') ^ (-k s') /
+                       (gridVert h (e.1, e.2) - gridCenter h s') ^ (-k s')) := by
+      rw [← Finset.prod_inv_distrib]
+      refine Finset.prod_congr rfl fun s' _ => ?_
+      rw [Complex.exp_int_mul, poleEtaH, Complex.exp_log
+        (div_ne_zero (sub_ne_zero.mpr (gridVert_ne_gridCenter hh_pos _ _))
+          (sub_ne_zero.mpr (gridVert_ne_gridCenter hh_pos _ _)))]
+      rw [← zpow_neg, div_zpow]
+    rw [div_eq_mul_inv, hprod_exp, Finset.prod_div_distrib]
+    have h1 := hFtilde_ne (e.1, e.2)
+    have h2 : (∏ s' ∈ Empty, (gridVert h (e.1, e.2) - gridCenter h s') ^ (-k s')) ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr fun s' _ =>
+        zpow_ne_zero _ (sub_ne_zero.mpr (gridVert_ne_gridCenter hh_pos _ _))
+    field_simp [h1, h2]
+  have hexp_ωtV : ∀ e : ℤ × ℤ, Complex.exp (ωtV e) = Htilde (e.1, e.2 + 1) / Htilde (e.1, e.2) := by
+    intro e
+    simp only [ωtV, Htilde]
+    rw [Complex.exp_sub, hexp_ωV, Complex.exp_sum]
+    have hprod_exp : (∏ s' ∈ Empty, Complex.exp ((k s' : ℂ) * poleEtaV h s' e))⁻¹ =
+        ∏ s' ∈ Empty, ((gridVert h (e.1, e.2 + 1) - gridCenter h s') ^ (-k s') /
+                       (gridVert h (e.1, e.2) - gridCenter h s') ^ (-k s')) := by
+      rw [← Finset.prod_inv_distrib]
+      refine Finset.prod_congr rfl fun s' _ => ?_
+      rw [Complex.exp_int_mul, poleEtaV, Complex.exp_log
+        (div_ne_zero (sub_ne_zero.mpr (gridVert_ne_gridCenter hh_pos _ _))
+          (sub_ne_zero.mpr (gridVert_ne_gridCenter hh_pos _ _)))]
+      rw [← zpow_neg, div_zpow]
+    rw [div_eq_mul_inv, hprod_exp, Finset.prod_div_distrib]
+    have h1 := hFtilde_ne (e.1, e.2)
+    have h2 : (∏ s' ∈ Empty, (gridVert h (e.1, e.2) - gridCenter h s') ^ (-k s')) ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr fun s' _ =>
+        zpow_ne_zero _ (sub_ne_zero.mpr (gridVert_ne_gridCenter hh_pos _ _))
+    field_simp [h1, h2]
+  let c₀ : ℂ := Complex.log (Htilde (-(M : ℤ), -(M : ℤ)))
+  let Θ₀ : ℤ × ℤ → ℂ := fun v => gridPotential M ωtH ωtV v + c₀
+  have hΘ₀_exp : ∀ a b : ℤ, -(M : ℤ) ≤ a → a ≤ (M : ℤ) → -(M : ℤ) ≤ b → b ≤ (M : ℤ) →
+      Complex.exp (Θ₀ (a, b)) = Htilde (a, b) := by
+    -- First along bottom edge `b = -M`, then up column `a`
+    have hbot : ∀ i : ℕ, i ≤ 2 * M →
+        Complex.exp (Θ₀ (-(M : ℤ) + (i : ℤ), -(M : ℤ))) = Htilde (-(M : ℤ) + (i : ℤ), -(M : ℤ)) := by
+      intro i
+      induction i with
       | zero =>
-        simp only [Nat.cast_zero, add_zero, uVert, Finset.Ico_self, Finset.sum_empty, u₀]
-        exact Complex.exp_log (div_ne_zero (hFv_ne _ _) (hP_ne_v _ _))
-      | succ k ih =>
-        have hstep : -(M : ℤ) + ((k + 1 : ℕ) : ℤ) = (-(M : ℤ) + k) + 1 := by omega
-        rw [hstep]
-        have hdiff := huVert_H (-(M : ℤ) + k) (-(M : ℤ)) (by omega) (by omega) le_rfl (by omega)
-        have heq : uVert ((-(M : ℤ) + k) + 1) (-(M : ℤ)) =
-            uVert (-(M : ℤ) + k) (-(M : ℤ)) +
-              pathInc (HH (-(M : ℤ) + k) (-(M : ℤ))) (hHH_cont _ _) (hHH_ne _ _) := by
-          linear_combination hdiff
-        rw [heq, Complex.exp_add, ih (by omega) (by omega), exp_pathInc, hHH0, hHH1]
-        have hne_prev := div_ne_zero (hFv_ne (-(M : ℤ) + k) (-(M : ℤ))) (hP_ne_v (-(M : ℤ) + k) (-(M : ℤ)))
-        exact mul_div_cancel₀ _ hne_prev
-    -- Now by induction on j
-    obtain ⟨m, hm⟩ := Int.eq_ofNat_of_zero_le (sub_nonneg.mpr hj1)
-    have hj_eq : j = -(M : ℤ) + m := by omega
-    clear hm
-    subst hj_eq
-    induction m with
-    | zero =>
-      simpa using hbot i hi1 hi2
-    | succ k ih =>
-      have hstep : -(M : ℤ) + ((k + 1 : ℕ) : ℤ) = (-(M : ℤ) + k) + 1 := by omega
-      rw [hstep]
-      have hdiff := huVert_V i (-(M : ℤ) + k) (by omega)
-      have heq : uVert i ((-(M : ℤ) + k) + 1) =
-          uVert i (-(M : ℤ) + k) +
-            pathInc (HV i (-(M : ℤ) + k)) (hHV_cont _ _) (hHV_ne _ _) := by
-        linear_combination hdiff
-      rw [heq, Complex.exp_add, ih (by omega) (by omega), exp_pathInc, hHV0, hHV1]
-      have hne_prev := div_ne_zero (hFv_ne i (-(M : ℤ) + k)) (hP_ne_v i (-(M : ℤ) + k))
-      exact mul_div_cancel₀ _ hne_prev
-  -- Now construct a continuous lift u_sq p on each good square p ∈ goodGrid agreeing with uVert at all 4 corners!
-  have hexists_usq : ∀ p ∈ goodGrid, ∃ u : ℂ → ℂ,
-      ContinuousOn u (gridQ h p.1 p.2) ∧
-      (∀ z ∈ gridQ h p.1 p.2, Complex.exp (u z) = F₀ z / P z) ∧
-      u (gridV h p.1 p.2) = uVert p.1 p.2 ∧
-      u (gridV h (p.1 + 1) p.2) = uVert (p.1 + 1) p.2 ∧
-      u (gridV h p.1 (p.2 + 1)) = uVert p.1 (p.2 + 1) ∧
-      u (gridV h (p.1 + 1) (p.2 + 1)) = uVert (p.1 + 1) (p.2 + 1) := by
-    intro p hp
-    have hp_grid : p ∈ grid := (Finset.mem_filter.mp hp).1
-    have ⟨hp1, hp2⟩ := Finset.mem_product.mp hp_grid
-    have ⟨hi1, hi2⟩ := Finset.mem_Ico.mp hp1
-    have ⟨hj1, hj2⟩ := Finset.mem_Ico.mp hp2
-    have hQsubN : gridQ h p.1 p.2 ⊆ Nset := fun z hz => mem_biUnion hp hz
-    have hP_cont_Q : ContinuousOn P (gridQ h p.1 p.2) := by
-      refine continuousOn_finsetProd badGrid fun q hq => ?_
-      refine (continuousOn_id.sub continuousOn_const).zpow₀ (d q) fun z hz => Or.inl ?_
-      intro heq
-      have hne_qp : q ≠ p := by
-        intro hqp; subst hqp
-        exact (Finset.mem_filter.mp hq).2 (Finset.mem_filter.mp hp).2
-      have hzq : z = gridC h q.1 q.2 := sub_eq_zero.mp heq
-      subst hzq
-      exact gridC_not_mem_gridQ_of_ne hh hne_qp hz
-    have hFP_cont : ContinuousOn (fun z => F₀ z / P z) (gridQ h p.1 p.2) :=
-      F₀.continuous.continuousOn.div hP_cont_Q (hP_ne_gridQ_good p hp)
-    have hFP_ne : ∀ z ∈ gridQ h p.1 p.2, F₀ z / P z ≠ 0 :=
-      fun z hz => div_ne_zero (hF₀_ne_N z (hQsubN hz)) (hP_ne_gridQ_good p hp z hz)
-    obtain ⟨u₁, hu₁_cont, hu₁_exp⟩ := exists_lift_gridQ hh p.1 p.2 hFP_cont hFP_ne
-    let c₀ : ℂ := uVert p.1 p.2 - u₁ (gridV h p.1 p.2)
-    let u : ℂ → ℂ := fun z => u₁ z + c₀
-    have hv00 : gridV h p.1 p.2 ∈ gridQ h p.1 p.2 := by
-      simp only [gridQ, gridV, mem_ofPred_eq, Int.cast_add, Int.cast_one]
-      exact ⟨le_rfl, by nlinarith, le_rfl, by nlinarith⟩
-    have hexp_c₀ : Complex.exp c₀ = 1 := by
-      simp only [c₀, Complex.exp_sub, hexp_uVert p.1 p.2 hi1 (by omega) hj1 (by omega),
-        hu₁_exp _ hv00, Fv, if_pos (hQsubN hv00)]
-      exact div_self (hFP_ne _ hv00)
-    have hu_exp : ∀ z ∈ gridQ h p.1 p.2, Complex.exp (u z) = F₀ z / P z := by
+        intro _
+        simp only [Nat.cast_zero, add_zero, Θ₀, gridPotential_origin, zero_add, c₀]
+        exact Complex.exp_log (hHtilde_ne _)
+      | succ i ih =>
+        intro hi
+        have hstep := gridPotential_stepH M hcurl_zero
+          (a := -(M : ℤ) + (i : ℤ)) (b := -(M : ℤ)) (by omega) (by omega) le_rfl (by omega)
+        have hcast : -(M : ℤ) + ((i + 1 : ℕ) : ℤ) = (-(M : ℤ) + (i : ℤ)) + 1 := by push_cast; ring
+        rw [hcast]
+        have hdiff : Θ₀ ((-(M : ℤ) + (i : ℤ)) + 1, -(M : ℤ)) =
+            Θ₀ (-(M : ℤ) + (i : ℤ), -(M : ℤ)) + ωtH (-(M : ℤ) + (i : ℤ), -(M : ℤ)) := by
+          simp only [Θ₀]; linear_combination hstep
+        rw [hdiff, Complex.exp_add, ih (by omega), hexp_ωtH, mul_div_cancel₀ _ (hHtilde_ne _)]
+    intro a b ha1 ha2 hb1 hb2
+    have hcol : ∀ j : ℕ, j ≤ 2 * M →
+        Complex.exp (Θ₀ (a, -(M : ℤ) + (j : ℤ))) = Htilde (a, -(M : ℤ) + (j : ℤ)) := by
+      intro j
+      induction j with
+      | zero =>
+        intro _
+        have haeq : -(M : ℤ) + ((a + (M : ℤ)).toNat : ℤ) = a := by omega
+        have hres := hbot (a + (M : ℤ)).toNat (by omega)
+        rw [haeq] at hres
+        simpa using hres
+      | succ j ih =>
+        intro hj
+        have hstep := gridPotential_stepV M ωtH ωtV (a := a) (b := -(M : ℤ) + (j : ℤ)) (by omega)
+        have hcast : -(M : ℤ) + ((j + 1 : ℕ) : ℤ) = (-(M : ℤ) + (j : ℤ)) + 1 := by push_cast; ring
+        rw [hcast]
+        have hdiff : Θ₀ (a, (-(M : ℤ) + (j : ℤ)) + 1) =
+            Θ₀ (a, -(M : ℤ) + (j : ℤ)) + ωtV (a, -(M : ℤ) + (j : ℤ)) := by
+          simp only [Θ₀]; linear_combination hstep
+        rw [hdiff, Complex.exp_add, ih (by omega), hexp_ωtV, mul_div_cancel₀ _ (hHtilde_ne _)]
+    have hbeq : -(M : ℤ) + ((b + (M : ℤ)).toNat : ℤ) = b := by omega
+    have hres := hcol (b + (M : ℤ)).toNat (by omega)
+    rwa [hbeq] at hres
+  -- Step 7: Local continuous logarithms `g_loc s` on each `Filled` square `Q s`
+  let g_loc : ℤ × ℤ → ℂ → ℂ := fun s z =>
+    Θ₀ s + Complex.log (F z / F (gridVert h s)) -
+      ∑ s' ∈ Empty, (k s' : ℂ) * Complex.log ((z - gridCenter h s') / (gridVert h s - gridCenter h s'))
+  have hg_loc_cont : ∀ s ∈ Filled, ContinuousOn (g_loc s) (gridSquare h s) := by
+    intro s hs
+    obtain ⟨uF, huF, hposF⟩ := hFilled_halfPlane s hs
+    have hv00 : gridVert h s ∈ gridSquare h s := by
+      simpa using gridVert_mem_gridSquare hh_pos (s := s) (dx := 0) (dy := 0) (Or.inl rfl) (Or.inl rfl)
+    have hterm1 : ContinuousOn (fun z => Complex.log (F z / F (gridVert h s))) (gridSquare h s) := by
       intro z hz
-      simp only [u, Complex.exp_add, hexp_c₀, mul_one, hu₁_exp z hz]
-    have hu_cont : ContinuousOn u (gridQ h p.1 p.2) := hu₁_cont.add continuousOn_const
-    have hu00 : u (gridV h p.1 p.2) = uVert p.1 p.2 := by simp [u, c₀]
-    -- Check the other 3 corners via pathInc along edges!
-    have heH1 : ∀ s ∈ Icc (0 : ℝ) 1, edgeH h p.1 p.2 s ∈ gridQ h p.1 p.2 := fun s hs => by
-      simp only [gridQ, edgeH, mem_ofPred_eq, Int.cast_add, Int.cast_one]
-      exact ⟨by nlinarith [hs.1], by nlinarith [hs.2], by nlinarith, by nlinarith⟩
-    have heV1 : ∀ s ∈ Icc (0 : ℝ) 1, edgeV h p.1 p.2 s ∈ gridQ h p.1 p.2 := fun s hs => by
-      simp only [gridQ, edgeV, mem_ofPred_eq, Int.cast_add, Int.cast_one]
-      exact ⟨by nlinarith, by nlinarith, by nlinarith [hs.1], by nlinarith [hs.2]⟩
-    have heV2 : ∀ s ∈ Icc (0 : ℝ) 1, edgeV h (p.1 + 1) p.2 s ∈ gridQ h p.1 p.2 := fun s hs => by
-      simp only [gridQ, edgeV, mem_ofPred_eq, Int.cast_add, Int.cast_one]
-      exact ⟨by nlinarith, by nlinarith, by nlinarith [hs.1], by nlinarith [hs.2]⟩
-    have hHH_eq : ∀ s ∈ Icc (0 : ℝ) 1, HH p.1 p.2 s = F₀ (edgeH h p.1 p.2 s) / P (edgeH h p.1 p.2 s) := by
-      intro s _; simp only [HH, FH, if_pos (fun t ht => hQsubN (heH1 t ht))]
-    have hHV1_eq : ∀ s ∈ Icc (0 : ℝ) 1, HV p.1 p.2 s = F₀ (edgeV h p.1 p.2 s) / P (edgeV h p.1 p.2 s) := by
-      intro s _; simp only [HV, FV, if_pos (fun t ht => hQsubN (heV1 t ht))]
-    have hHV2_eq : ∀ s ∈ Icc (0 : ℝ) 1, HV (p.1 + 1) p.2 s = F₀ (edgeV h (p.1 + 1) p.2 s) / P (edgeV h (p.1 + 1) p.2 s) := by
-      intro s _; simp only [HV, FV, if_pos (fun t ht => hQsubN (heV2 t ht))]
-    have h10 : u (gridV h (p.1 + 1) p.2) = uVert (p.1 + 1) p.2 := by
-      have hinc := pathInc_eq_of_lift (hHH_cont p.1 p.2) (hHH_ne p.1 p.2)
-        (hu_cont.comp (continuous_edgeH h p.1 p.2).continuousOn heH1)
-        (fun s hs => by rw [Function.comp_apply, hu_exp _ (heH1 s hs), hHH_eq s hs])
-      simp only [Function.comp_apply] at hinc
-      have he0 : edgeH h p.1 p.2 0 = gridV h p.1 p.2 := by apply Complex.ext <;> simp [edgeH, gridV]
-      have he1 : edgeH h p.1 p.2 1 = gridV h (p.1 + 1) p.2 := by apply Complex.ext <;> simp [edgeH, gridV]
-      rw [he0, he1, hu00] at hinc
-      have hdiff := huVert_H p.1 p.2 hi1 hi2 hj1 (by omega)
-      linear_combination -hinc - hdiff
-    have h01 : u (gridV h p.1 (p.2 + 1)) = uVert p.1 (p.2 + 1) := by
-      have hinc := pathInc_eq_of_lift (hHV_cont p.1 p.2) (hHV_ne p.1 p.2)
-        (hu_cont.comp (continuous_edgeV h p.1 p.2).continuousOn heV1)
-        (fun s hs => by rw [Function.comp_apply, hu_exp _ (heV1 s hs), hHV1_eq s hs])
-      simp only [Function.comp_apply] at hinc
-      have he0 : edgeV h p.1 p.2 0 = gridV h p.1 p.2 := by apply Complex.ext <;> simp [edgeV, gridV]
-      have he1 : edgeV h p.1 p.2 1 = gridV h p.1 (p.2 + 1) := by apply Complex.ext <;> simp [edgeV, gridV]
-      rw [he0, he1, hu00] at hinc
-      have hdiff := huVert_V p.1 p.2 hj1
-      linear_combination -hinc - hdiff
-    have h11 : u (gridV h (p.1 + 1) (p.2 + 1)) = uVert (p.1 + 1) (p.2 + 1) := by
-      have hinc := pathInc_eq_of_lift (hHV_cont (p.1 + 1) p.2) (hHV_ne (p.1 + 1) p.2)
-        (hu_cont.comp (continuous_edgeV h (p.1 + 1) p.2).continuousOn heV2)
-        (fun s hs => by rw [Function.comp_apply, hu_exp _ (heV2 s hs), hHV2_eq s hs])
-      simp only [Function.comp_apply] at hinc
-      have he0 : edgeV h (p.1 + 1) p.2 0 = gridV h (p.1 + 1) p.2 := by apply Complex.ext <;> simp [edgeV, gridV]
-      have he1 : edgeV h (p.1 + 1) p.2 1 = gridV h (p.1 + 1) (p.2 + 1) := by apply Complex.ext <;> simp [edgeV, gridV]
-      rw [he0, he1, h10] at hinc
-      have hdiff := huVert_V (p.1 + 1) p.2 hj1
-      linear_combination -hinc - hdiff
-    exact ⟨u, hu_cont, hu_exp, hu00, h10, h01, h11⟩
-  -- Choose u_sq for each p ∈ goodGrid
-  let uSq : (p : ℤ × ℤ) → p ∈ goodGrid → ℂ → ℂ := fun p hp => (hexists_usq p hp).choose
-  -- Show any two uSq agree on their intersection
-  have huSq_agree : ∀ p₁ (hp₁ : p₁ ∈ goodGrid) p₂ (hp₂ : p₂ ∈ goodGrid),
-      ∀ z ∈ gridQ h p₁.1 p₁.2 ∩ gridQ h p₂.1 p₂.2, uSq p₁ hp₁ z = uSq p₂ hp₂ z := by
-    intro p₁ hp₁ p₂ hp₂ z ⟨hz1, hz2⟩
-    have hspec1 := (hexists_usq p₁ hp₁).choose_spec
-    have hspec2 := (hexists_usq p₂ hp₂).choose_spec
-    -- The intersection is convex (hence preconnected) and contains gridV h (max p₁.1 p₂.1) (max p₁.2 p₂.2)
-    have hconv : Convex ℝ (gridQ h p₁.1 p₁.2 ∩ gridQ h p₂.1 p₂.2) := by
-      have hQconv : ∀ a b : ℤ, Convex ℝ (gridQ h a b) := by
-        intro a b x hx y hy c d hc hd hcd
-        simp only [gridQ, mem_ofPred_eq, smul_re, smul_im, add_re, add_im, smul_eq_mul] at hx hy ⊢
-        rcases hx with ⟨hx1, hx2, hx3, hx4⟩
-        rcases hy with ⟨hy1, hy2, hy3, hy4⟩
-        exact ⟨
-          by linarith [mul_le_mul_of_nonneg_left hx1 hc, mul_le_mul_of_nonneg_left hy1 hd,
-            show c * ((a : ℝ) * h) + d * ((a : ℝ) * h) = (a : ℝ) * h by rw [← add_mul, hcd, one_mul]],
-          by linarith [mul_le_mul_of_nonneg_left hx2 hc, mul_le_mul_of_nonneg_left hy2 hd,
-            show c * (((a + 1 : ℤ) : ℝ) * h) + d * (((a + 1 : ℤ) : ℝ) * h) = ((a + 1 : ℤ) : ℝ) * h by
-              rw [← add_mul, hcd, one_mul]],
-          by linarith [mul_le_mul_of_nonneg_left hx3 hc, mul_le_mul_of_nonneg_left hy3 hd,
-            show c * ((b : ℝ) * h) + d * ((b : ℝ) * h) = (b : ℝ) * h by rw [← add_mul, hcd, one_mul]],
-          by linarith [mul_le_mul_of_nonneg_left hx4 hc, mul_le_mul_of_nonneg_left hy4 hd,
-            show c * (((b + 1 : ℤ) : ℝ) * h) + d * (((b + 1 : ℤ) : ℝ) * h) = ((b + 1 : ℤ) : ℝ) * h by
-              rw [← add_mul, hcd, one_mul]]⟩
-      exact (hQconv p₁.1 p₁.2).inter (hQconv p₂.1 p₂.2)
-    set mi : ℤ := max p₁.1 p₂.1
-    set mj : ℤ := max p₁.2 p₂.2
-    have hmi1 : mi = p₁.1 ∨ mi = p₁.1 + 1 := by
-      have h1 : (p₁.1 : ℝ) * h ≤ z.re := hz1.1
-      have h2 : z.re ≤ ((p₁.1 + 1 : ℤ) : ℝ) * h := hz1.2.1
-      have h3 : (p₂.1 : ℝ) * h ≤ z.re := hz2.1
-      have h4 : z.re ≤ ((p₂.1 + 1 : ℤ) : ℝ) * h := hz2.2.1
-      have hle : (p₂.1 : ℤ) ≤ p₁.1 + 1 := by
-        have : (p₂.1 : ℝ) ≤ ((p₁.1 + 1 : ℤ) : ℝ) := le_of_mul_le_mul_right (le_trans h3 h2) hh
-        exact_mod_cast this
-      have : mi = max p₁.1 p₂.1 := rfl
+      have hsp : F z / F (gridVert h s) ∈ Complex.slitPlane :=
+        (log_div_of_rotated_re_pos huF (hposF z hz).1 (hposF _ hv00).1).1
+      exact continuousWithinAt_log_comp
+        ((hF_cont.div_const (F (gridVert h s))).continuousOn z hz) hsp
+    have hterm2 : ContinuousOn (fun z =>
+        ∑ s' ∈ Empty, (k s' : ℂ) * Complex.log ((z - gridCenter h s') / (gridVert h s - gridCenter h s')))
+        (gridSquare h s) := by
+      refine continuousOn_finsetSum _ fun s' hs' => ?_
+      have hne : s ≠ s' := fun heq => (Finset.mem_sdiff.mp hs').2 (heq ▸ hs)
+      obtain ⟨u, hu, hpos⟩ := exists_halfPlane_of_ne_square hh_pos hne
+      refine continuousOn_const.mul fun z hz => ?_
+      have hsp : (z - gridCenter h s') / (gridVert h s - gridCenter h s') ∈ Complex.slitPlane :=
+        (log_div_of_rotated_re_pos hu (hpos z hz) (hpos _ hv00)).1
+      have hq_cont : Continuous (fun w : ℂ => (w - gridCenter h s') / (gridVert h s - gridCenter h s')) :=
+        (continuous_id.sub continuous_const).div_const _
+      exact continuousWithinAt_log_comp (hq_cont.continuousOn z hz) hsp
+    exact (continuousOn_const.add hterm1).sub hterm2
+  have hg_loc_exp : ∀ s ∈ Filled, ∀ z ∈ gridSquare h s,
+      Complex.exp (g_loc s z) = F z * ∏ s' ∈ Empty, (z - gridCenter h s') ^ (-k s') := by
+    intro s hs z hz
+    have hs_grid := (Finset.mem_filter.mp hs).1
+    simp only [Grid, Finset.mem_product, Finset.mem_Ico] at hs_grid
+    obtain ⟨_, _, hposF⟩ := hFilled_halfPlane s hs
+    have hv00 : gridVert h s ∈ gridSquare h s := by
+      simpa using gridVert_mem_gridSquare hh_pos (s := s) (dx := 0) (dy := 0) (Or.inl rfl) (Or.inl rfl)
+    have hFz_ne : F z ≠ 0 := (hposF z hz).2
+    have hFv_ne : F (gridVert h s) ≠ 0 := (hposF _ hv00).2
+    have hΘ : Complex.exp (Θ₀ s) = Htilde s :=
+      hΘ₀_exp s.1 s.2 hs_grid.1.1 (le_of_lt hs_grid.1.2) hs_grid.2.1 (le_of_lt hs_grid.2.2)
+    have hFt_eq : Ftilde s = F (gridVert h s) := hFtilde_eq_F s hs s hv00
+    simp only [g_loc]
+    rw [Complex.exp_sub, Complex.exp_add, hΘ, Complex.exp_log (div_ne_zero hFz_ne hFv_ne),
+      Complex.exp_sum]
+    have hprod_exp : (∏ s' ∈ Empty, Complex.exp ((k s' : ℂ) *
+          Complex.log ((z - gridCenter h s') / (gridVert h s - gridCenter h s'))))⁻¹ =
+        ∏ s' ∈ Empty, ((z - gridCenter h s') ^ (-k s') /
+          (gridVert h s - gridCenter h s') ^ (-k s')) := by
+      rw [← Finset.prod_inv_distrib]
+      refine Finset.prod_congr rfl fun s' hs' => ?_
+      have hne : s ≠ s' := fun heq => (Finset.mem_sdiff.mp hs').2 (heq ▸ hs)
+      obtain ⟨u, _, hpos⟩ := exists_halfPlane_of_ne_square hh_pos hne
+      have hz_ne : z - gridCenter h s' ≠ 0 := fun h0 => by
+        have := hpos z hz; simp [h0] at this
+      have hv_ne : gridVert h s - gridCenter h s' ≠ 0 :=
+        sub_ne_zero.mpr (gridVert_ne_gridCenter hh_pos s s')
+      rw [Complex.exp_int_mul, Complex.exp_log (div_ne_zero hz_ne hv_ne),
+        ← zpow_neg, div_zpow]
+    rw [div_eq_mul_inv, hprod_exp, Finset.prod_div_distrib]
+    simp only [Htilde, hFt_eq]
+    have hvp : (∏ s' ∈ Empty, (gridVert h s - gridCenter h s') ^ (-k s')) ≠ 0 :=
+      Finset.prod_ne_zero_iff.mpr fun s' _ =>
+        zpow_ne_zero _ (sub_ne_zero.mpr (gridVert_ne_gridCenter hh_pos s s'))
+    field_simp [hFv_ne, hvp]
+  -- Step 8: `g_loc s` matches `Θ₀` at all 4 corners of `Q s`
+  have hg_loc_corner : ∀ s ∈ Filled, ∀ dx dy : ℤ, (dx = 0 ∨ dx = 1) → (dy = 0 ∨ dy = 1) →
+      g_loc s (gridVert h (s.1 + dx, s.2 + dy)) = Θ₀ (s.1 + dx, s.2 + dy) := by
+    intro s hs dx dy hdx hdy
+    have hs_grid := (Finset.mem_filter.mp hs).1
+    simp only [Grid, Finset.mem_product, Finset.mem_Ico] at hs_grid
+    obtain ⟨uF, huF, hposF⟩ := hFilled_halfPlane s hs
+    have hv00 : gridVert h (s.1, s.2) ∈ gridSquare h s := by
+      simpa using gridVert_mem_gridSquare hh_pos (s := s) (dx := 0) (dy := 0) (Or.inl rfl) (Or.inl rfl)
+    have hv10 : gridVert h (s.1 + 1, s.2) ∈ gridSquare h s := by
+      simpa using gridVert_mem_gridSquare hh_pos (s := s) (dx := 1) (dy := 0) (Or.inr rfl) (Or.inl rfl)
+    have hv11 : gridVert h (s.1 + 1, s.2 + 1) ∈ gridSquare h s := by
+      simpa using gridVert_mem_gridSquare hh_pos (s := s) (dx := 1) (dy := 1) (Or.inr rfl) (Or.inr rfl)
+    have hv01 : gridVert h (s.1, s.2 + 1) ∈ gridSquare h s := by
+      simpa using gridVert_mem_gridSquare hh_pos (s := s) (dx := 0) (dy := 1) (Or.inl rfl) (Or.inr rfl)
+    rcases hdx with rfl | rfl <;> rcases hdy with rfl | rfl
+    · -- (0, 0)
+      simp only [add_zero, g_loc]
+      rw [div_self (hposF _ hv00).2, Complex.log_one, add_zero]
+      have hsum0 : ∑ s' ∈ Empty, (k s' : ℂ) *
+          Complex.log ((gridVert h s - gridCenter h s') / (gridVert h s - gridCenter h s')) = 0 :=
+        Finset.sum_eq_zero fun s' _ => by
+          rw [div_self (sub_ne_zero.mpr (gridVert_ne_gridCenter hh_pos s s')), Complex.log_one, mul_zero]
+      rw [hsum0, sub_zero]
+    · -- (0, 1)
+      have hstep := gridPotential_stepV M ωtH ωtV (a := s.1) (b := s.2) hs_grid.2.1
+      have hFt0 : Ftilde (s.1, s.2) = F (gridVert h (s.1, s.2)) := hFtilde_eq_F s hs _ hv00
+      have hFt1 : Ftilde (s.1, s.2 + 1) = F (gridVert h (s.1, s.2 + 1)) := hFtilde_eq_F s hs _ hv01
+      simp only [add_zero, g_loc, Θ₀]
+      have hωV_eq : Complex.log (F (gridVert h (s.1, s.2 + 1)) / F (gridVert h (s.1, s.2))) = ωV (s.1, s.2) := by
+        simp [ωV, hFt0, hFt1]
+      rw [hωV_eq]
+      have hsum_eq : ∑ s' ∈ Empty, (k s' : ℂ) *
+          Complex.log ((gridVert h (s.1, s.2 + 1) - gridCenter h s') / (gridVert h (s.1, s.2) - gridCenter h s')) =
+          ∑ s' ∈ Empty, (k s' : ℂ) * poleEtaV h s' (s.1, s.2) := rfl
+      rw [hsum_eq]
+      have hωt : ωtV (s.1, s.2) = ωV (s.1, s.2) - ∑ s' ∈ Empty, (k s' : ℂ) * poleEtaV h s' (s.1, s.2) := rfl
+      linear_combination -hstep + hωt
+    · -- (1, 0)
+      have hstep := gridPotential_stepH M hcurl_zero
+        hs_grid.1.1 hs_grid.1.2 hs_grid.2.1 (le_of_lt hs_grid.2.2)
+      have hFt0 : Ftilde (s.1, s.2) = F (gridVert h (s.1, s.2)) := hFtilde_eq_F s hs _ hv00
+      have hFt1 : Ftilde (s.1 + 1, s.2) = F (gridVert h (s.1 + 1, s.2)) := hFtilde_eq_F s hs _ hv10
+      simp only [add_zero, g_loc, Θ₀]
+      have hωH_eq : Complex.log (F (gridVert h (s.1 + 1, s.2)) / F (gridVert h (s.1, s.2))) = ωH (s.1, s.2) := by
+        simp [ωH, hFt0, hFt1]
+      rw [hωH_eq]
+      have hsum_eq : ∑ s' ∈ Empty, (k s' : ℂ) *
+          Complex.log ((gridVert h (s.1 + 1, s.2) - gridCenter h s') / (gridVert h (s.1, s.2) - gridCenter h s')) =
+          ∑ s' ∈ Empty, (k s' : ℂ) * poleEtaH h s' (s.1, s.2) := rfl
+      rw [hsum_eq]
+      have hωt : ωtH (s.1, s.2) = ωH (s.1, s.2) - ∑ s' ∈ Empty, (k s' : ℂ) * poleEtaH h s' (s.1, s.2) := rfl
+      linear_combination -hstep + hωt
+    · -- (1, 1)
+      have hstepH := gridPotential_stepH M hcurl_zero
+        hs_grid.1.1 hs_grid.1.2 hs_grid.2.1 (le_of_lt hs_grid.2.2)
+      have hstepV := gridPotential_stepV M ωtH ωtV (a := s.1 + 1) (b := s.2) hs_grid.2.1
+      have hFt00 : Ftilde (s.1, s.2) = F (gridVert h (s.1, s.2)) := hFtilde_eq_F s hs _ hv00
+      have hFt10 : Ftilde (s.1 + 1, s.2) = F (gridVert h (s.1 + 1, s.2)) := hFtilde_eq_F s hs _ hv10
+      have hFt11 : Ftilde (s.1 + 1, s.2 + 1) = F (gridVert h (s.1 + 1, s.2 + 1)) := hFtilde_eq_F s hs _ hv11
+      have hF_add : Complex.log (F (gridVert h (s.1 + 1, s.2 + 1)) / F (gridVert h (s.1, s.2))) =
+          ωH (s.1, s.2) + ωV (s.1 + 1, s.2) := by
+        rw [← log_div_add_of_rotated_re_pos huF (hposF _ hv00).1 (hposF _ hv10).1 (hposF _ hv11).1]
+        simp [ωH, ωV, hFt00, hFt10, hFt11]
+      have hS_add : ∑ s' ∈ Empty, (k s' : ℂ) *
+            Complex.log ((gridVert h (s.1 + 1, s.2 + 1) - gridCenter h s') / (gridVert h (s.1, s.2) - gridCenter h s')) =
+          (∑ s' ∈ Empty, (k s' : ℂ) * poleEtaH h s' (s.1, s.2)) +
+          (∑ s' ∈ Empty, (k s' : ℂ) * poleEtaV h s' (s.1 + 1, s.2)) := by
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun s' hs' => ?_
+        have hne : s ≠ s' := fun heq => (Finset.mem_sdiff.mp hs').2 (heq ▸ hs)
+        obtain ⟨u, hu, hpos⟩ := exists_halfPlane_of_ne_square hh_pos hne
+        rw [← log_div_add_of_rotated_re_pos hu (hpos _ hv00) (hpos _ hv10) (hpos _ hv11)]
+        simp [poleEtaH, poleEtaV, mul_add]
+      simp only [g_loc, Θ₀]
+      rw [hF_add, hS_add]
+      have hωtH : ωtH (s.1, s.2) = ωH (s.1, s.2) - ∑ s' ∈ Empty, (k s' : ℂ) * poleEtaH h s' (s.1, s.2) := rfl
+      have hωtV : ωtV (s.1 + 1, s.2) = ωV (s.1 + 1, s.2) - ∑ s' ∈ Empty, (k s' : ℂ) * poleEtaV h s' (s.1 + 1, s.2) := rfl
+      linear_combination -hstepH - hstepV + hωtH + hωtV
+  -- Step 9: Overlap agreement on `Q s₁ ∩ Q s₂` for any `s₁, s₂ ∈ Filled`
+  have hg_loc_agree : ∀ s₁ ∈ Filled, ∀ s₂ ∈ Filled, ∀ z ∈ gridSquare h s₁ ∩ gridSquare h s₂,
+      g_loc s₁ z = g_loc s₂ z := by
+    intro s₁ hs₁ s₂ hs₂ z ⟨hz₁, hz₂⟩
+    -- Shared corner `v* = (max s₁.1 s₂.1, max s₁.2 s₂.2)`
+    let vx : ℤ := max s₁.1 s₂.1
+    let vy : ℤ := max s₁.2 s₂.2
+    have hvx1 : vx = s₁.1 ∨ vx = s₁.1 + 1 := by
+      have hle : (vx : ℝ) ≤ (s₁.1 : ℝ) + 1 := by
+        have h1 : (s₁.1 : ℝ) * h ≤ z.re := hz₁.1
+        have h2 : (s₂.1 : ℝ) * h ≤ z.re := hz₂.1
+        have h3 : z.re ≤ ((s₁.1 : ℝ) + 1) * h := hz₁.2.1
+        have hmax : (vx : ℝ) * h ≤ z.re := by
+          simp only [vx, Int.cast_max, max_mul_of_nonneg _ _ hh_pos.le]; exact max_le h1 h2
+        nlinarith
+      have hleZ : vx ≤ s₁.1 + 1 := by exact_mod_cast hle
+      have hgeZ : s₁.1 ≤ vx := le_max_left _ _
       omega
-    have hmi2 : mi = p₂.1 ∨ mi = p₂.1 + 1 := by
-      have h1 : (p₁.1 : ℝ) * h ≤ z.re := hz1.1
-      have h2 : z.re ≤ ((p₁.1 + 1 : ℤ) : ℝ) * h := hz1.2.1
-      have h3 : (p₂.1 : ℝ) * h ≤ z.re := hz2.1
-      have h4 : z.re ≤ ((p₂.1 + 1 : ℤ) : ℝ) * h := hz2.2.1
-      have hle : (p₁.1 : ℤ) ≤ p₂.1 + 1 := by
-        have : (p₁.1 : ℝ) ≤ ((p₂.1 + 1 : ℤ) : ℝ) := le_of_mul_le_mul_right (le_trans h1 h4) hh
-        exact_mod_cast this
-      have : mi = max p₁.1 p₂.1 := rfl
+    have hvx2 : vx = s₂.1 ∨ vx = s₂.1 + 1 := by
+      have hle : (vx : ℝ) ≤ (s₂.1 : ℝ) + 1 := by
+        have h1 : (s₁.1 : ℝ) * h ≤ z.re := hz₁.1
+        have h2 : (s₂.1 : ℝ) * h ≤ z.re := hz₂.1
+        have h3 : z.re ≤ ((s₂.1 : ℝ) + 1) * h := hz₂.2.1
+        have hmax : (vx : ℝ) * h ≤ z.re := by
+          simp only [vx, Int.cast_max, max_mul_of_nonneg _ _ hh_pos.le]; exact max_le h1 h2
+        nlinarith
+      have hleZ : vx ≤ s₂.1 + 1 := by exact_mod_cast hle
+      have hgeZ : s₂.1 ≤ vx := le_max_right _ _
       omega
-    have hmj1 : mj = p₁.2 ∨ mj = p₁.2 + 1 := by
-      have h1 : (p₁.2 : ℝ) * h ≤ z.im := hz1.2.2.1
-      have h2 : z.im ≤ ((p₁.2 + 1 : ℤ) : ℝ) * h := hz1.2.2.2
-      have h3 : (p₂.2 : ℝ) * h ≤ z.im := hz2.2.2.1
-      have h4 : z.im ≤ ((p₂.2 + 1 : ℤ) : ℝ) * h := hz2.2.2.2
-      have hle : (p₂.2 : ℤ) ≤ p₁.2 + 1 := by
-        have : (p₂.2 : ℝ) ≤ ((p₁.2 + 1 : ℤ) : ℝ) := le_of_mul_le_mul_right (le_trans h3 h2) hh
-        exact_mod_cast this
-      have : mj = max p₁.2 p₂.2 := rfl
+    have hvy1 : vy = s₁.2 ∨ vy = s₁.2 + 1 := by
+      have hle : (vy : ℝ) ≤ (s₁.2 : ℝ) + 1 := by
+        have h1 : (s₁.2 : ℝ) * h ≤ z.im := hz₁.2.2.1
+        have h2 : (s₂.2 : ℝ) * h ≤ z.im := hz₂.2.2.1
+        have h3 : z.im ≤ ((s₁.2 : ℝ) + 1) * h := hz₁.2.2.2
+        have hmax : (vy : ℝ) * h ≤ z.im := by
+          simp only [vy, Int.cast_max, max_mul_of_nonneg _ _ hh_pos.le]; exact max_le h1 h2
+        nlinarith
+      have hleZ : vy ≤ s₁.2 + 1 := by exact_mod_cast hle
+      have hgeZ : s₁.2 ≤ vy := le_max_left _ _
       omega
-    have hmj2 : mj = p₂.2 ∨ mj = p₂.2 + 1 := by
-      have h1 : (p₁.2 : ℝ) * h ≤ z.im := hz1.2.2.1
-      have h2 : z.im ≤ ((p₁.2 + 1 : ℤ) : ℝ) * h := hz1.2.2.2
-      have h3 : (p₂.2 : ℝ) * h ≤ z.im := hz2.2.2.1
-      have h4 : z.im ≤ ((p₂.2 + 1 : ℤ) : ℝ) * h := hz2.2.2.2
-      have hle : (p₁.2 : ℤ) ≤ p₂.2 + 1 := by
-        have : (p₁.2 : ℝ) ≤ ((p₂.2 + 1 : ℤ) : ℝ) := le_of_mul_le_mul_right (le_trans h1 h4) hh
-        exact_mod_cast this
-      have : mj = max p₁.2 p₂.2 := rfl
+    have hvy2 : vy = s₂.2 ∨ vy = s₂.2 + 1 := by
+      have hle : (vy : ℝ) ≤ (s₂.2 : ℝ) + 1 := by
+        have h1 : (s₁.2 : ℝ) * h ≤ z.im := hz₁.2.2.1
+        have h2 : (s₂.2 : ℝ) * h ≤ z.im := hz₂.2.2.1
+        have h3 : z.im ≤ ((s₂.2 : ℝ) + 1) * h := hz₂.2.2.2
+        have hmax : (vy : ℝ) * h ≤ z.im := by
+          simp only [vy, Int.cast_max, max_mul_of_nonneg _ _ hh_pos.le]; exact max_le h1 h2
+        nlinarith
+      have hleZ : vy ≤ s₂.2 + 1 := by exact_mod_cast hle
+      have hgeZ : s₂.2 ≤ vy := le_max_right _ _
       omega
-    have hv_in1 : gridV h mi mj ∈ gridQ h p₁.1 p₁.2 := by
-      simp only [gridQ, gridV, mem_ofPred_eq, Int.cast_add, Int.cast_one]
-      rcases hmi1 with hmi | hmi <;> rcases hmj1 with hmj | hmj <;>
-        simp [hmi, hmj] <;> exact ⟨by nlinarith, by nlinarith⟩
-    have hv_in2 : gridV h mi mj ∈ gridQ h p₂.1 p₂.2 := by
-      simp only [gridQ, gridV, mem_ofPred_eq, Int.cast_add, Int.cast_one]
-      rcases hmi2 with hmi | hmi <;> rcases hmj2 with hmj | hmj <;>
-        simp [hmi, hmj] <;> exact ⟨by nlinarith, by nlinarith⟩
-    have hv_eq1 : uSq p₁ hp₁ (gridV h mi mj) = uVert mi mj := by
-      rcases hmi1 with hmi | hmi <;> rcases hmj1 with hmj | hmj <;> rw [hmi, hmj]
-      · exact hspec1.2.2.1
-      · exact hspec1.2.2.2.2.1
-      · exact hspec1.2.2.2.1
-      · exact hspec1.2.2.2.2.2
-    have hv_eq2 : uSq p₂ hp₂ (gridV h mi mj) = uVert mi mj := by
-      rcases hmi2 with hmi | hmi <;> rcases hmj2 with hmj | hmj <;> rw [hmi, hmj]
-      · exact hspec2.2.2.1
-      · exact hspec2.2.2.2.2.1
-      · exact hspec2.2.2.2.1
-      · exact hspec2.2.2.2.2.2
-    have hconst := lift_sub_eq_const_of_isPreconnected hconv.isPreconnected
-      (hspec1.1.mono inter_subset_left) (hspec2.1.mono inter_subset_right)
-      (fun w ⟨hw1, hw2⟩ => by rw [hspec1.2.1 w hw1, hspec2.2.1 w hw2])
-      z ⟨hz1, hz2⟩ (gridV h mi mj) ⟨hv_in1, hv_in2⟩
-    change uSq p₁ hp₁ z - uSq p₂ hp₂ z = uSq p₁ hp₁ (gridV h mi mj) - uSq p₂ hp₂ (gridV h mi mj) at hconst
-    rw [hv_eq1, hv_eq2, sub_self] at hconst
-    exact sub_eq_zero.mp hconst
-  -- Glue uSq into a single function uGlobal on Nset
-  let uGlobal : ℂ → ℂ := fun z =>
-    if hz : ∃ p ∈ goodGrid, z ∈ gridQ h p.1 p.2 then uSq hz.choose hz.choose_spec.1 z else 0
-  have huGlobal_eq : ∀ p (hp : p ∈ goodGrid), ∀ z ∈ gridQ h p.1 p.2, uGlobal z = uSq p hp z := by
-    intro p hp z hz
-    have hex : ∃ q ∈ goodGrid, z ∈ gridQ h q.1 q.2 := ⟨p, hp, hz⟩
-    simp only [uGlobal, dif_pos hex]
-    exact huSq_agree hex.choose hex.choose_spec.1 p hp z ⟨hex.choose_spec.2, hz⟩
-  have huGlobal_cont : ContinuousOn uGlobal Nset := by
-    refine continuousOn_finset_biUnion_of_isClosed goodGrid (fun p => gridQ h p.1 p.2)
-      (fun p _ => isClosed_gridQ h p.1 p.2) (fun p hp => ?_)
-    exact (hexists_usq p hp).choose_spec.1.congr (huGlobal_eq p hp)
-  have huGlobal_exp : ∀ z (hz : z ∈ K), Complex.exp (uGlobal z) = f.1 ⟨z, hz⟩ / P z := by
-    intro z hz
-    obtain ⟨p, hp, hzQ⟩ := mem_iUnion₂.mp (hKsubN hz)
-    rw [huGlobal_eq p hp z hzQ, (hexists_usq p hp).choose_spec.2.1 z hzQ, hF₀ ⟨z, hz⟩]
-  -- Now finish! Collect the bad centers as a Finset ℂ
-  have hbad_inj : Set.InjOn (fun q : ℤ × ℤ => gridC h q.1 q.2) (badGrid : Set (ℤ × ℤ)) := by
-    intro q₁ _ q₂ _ heq
-    have hre := congr_arg Complex.re heq
-    have him := congr_arg Complex.im heq
-    simp only [gridC] at hre him
-    have h1 : (q₁.1 : ℝ) + 1 / 2 = (q₂.1 : ℝ) + 1 / 2 := mul_right_cancel₀ hh.ne' hre
-    have h2 : (q₁.2 : ℝ) + 1 / 2 = (q₂.2 : ℝ) + 1 / 2 := mul_right_cancel₀ hh.ne' him
-    have ha : q₁.1 = q₂.1 := by exact_mod_cast (by linarith : (q₁.1 : ℝ) = (q₂.1 : ℝ))
-    have hb : q₁.2 = q₂.2 := by exact_mod_cast (by linarith : (q₁.2 : ℝ) = (q₂.2 : ℝ))
-    exact Prod.ext ha hb
-  let S : Finset ℂ := badGrid.image (fun q => gridC h q.1 q.2)
-  have hS_notK : ∀ c ∈ S, c ∉ K := by
-    intro c hc hcK
-    obtain ⟨q, hq, rfl⟩ := Finset.mem_image.mp hc
-    have hcQ : gridC h q.1 q.2 ∈ gridQ h q.1 q.2 := by
-      simp only [gridQ, gridC, mem_ofPred_eq, Int.cast_add, Int.cast_one]
-      exact ⟨by nlinarith, by nlinarith, by nlinarith, by nlinarith⟩
-    exact (Finset.mem_filter.mp hq).2 ⟨gridC h q.1 q.2, hcQ, hcK⟩
-  let dC : ℂ → ℤ := fun c =>
-    if hc : ∃ q ∈ badGrid, gridC h q.1 q.2 = c then d hc.choose else 0
-  have hdC_eq : ∀ q ∈ badGrid, dC (gridC h q.1 q.2) = d q := by
-    intro q hq
-    have hex : ∃ q' ∈ badGrid, gridC h q'.1 q'.2 = gridC h q.1 q.2 := ⟨q, hq, rfl⟩
-    simp only [dC, dif_pos hex]
-    congr 1
-    exact hbad_inj hex.choose_spec.1 hq hex.choose_spec.2
-  refine ⟨S, hS_notK, dC, ?_⟩
-  have hprod_eq : ∏ p ∈ S.attach, (linClass K p.1 (hS_notK p.1 p.2)) ^ (dC p.1) =
-      QuotientGroup.mk (∏ p ∈ S.attach, (linNZ K p.1 (hS_notK p.1 p.2)) ^ (dC p.1)) := by
-    change ∏ p ∈ S.attach, (QuotientGroup.mk' (ExpSubgroup K) (linNZ K p.1 (hS_notK p.1 p.2))) ^ (dC p.1) =
-      QuotientGroup.mk' (ExpSubgroup K) (∏ p ∈ S.attach, (linNZ K p.1 (hS_notK p.1 p.2)) ^ (dC p.1))
-    rw [map_prod]
-    exact Finset.prod_congr rfl fun p _ => (map_zpow _ _ _).symm
-  rw [hprod_eq]
-  change QuotientGroup.mk f = QuotientGroup.mk (∏ p ∈ S.attach, linNZ K p.1 (hS_notK p.1 p.2) ^ dC p.1)
-  rw [eq_comm, QuotientGroup.eq]
-  change ∃ u : C(K, ℂ), ∀ z : K,
-    ((∏ p ∈ S.attach, linNZ K p.1 (hS_notK p.1 p.2) ^ dC p.1).1 z)⁻¹ * f.1 z = Complex.exp (u z)
-  refine ⟨⟨fun z : K => uGlobal z.1, (huGlobal_cont.mono hKsubN).domRestrict⟩, fun z => ?_⟩
-  change ((∏ p ∈ S.attach, linNZ K p.1 (hS_notK p.1 p.2) ^ dC p.1).1 z)⁻¹ * f.1 z = Complex.exp (uGlobal z.1)
-  rw [huGlobal_exp z.1 z.2]
-  have hP_eq : ((∏ p ∈ S.attach, linNZ K p.1 (hS_notK p.1 p.2) ^ dC p.1).1 z) = P z.1 := by
-    rw [NZ.coe_prod]
-    have h1 : ∏ p ∈ S.attach, (linNZ K p.1 (hS_notK p.1 p.2) ^ dC p.1).1 z =
-        ∏ c ∈ S, (z.1 - c) ^ (dC c) := by
-      rw [← Finset.prod_attach S]
-      refine Finset.prod_congr rfl fun p _ => ?_
-      rw [NZ.coe_zpow]; rfl
-    rw [h1, Finset.prod_image (fun a ha b hb hab => hbad_inj ha hb hab)]
-    refine Finset.prod_congr rfl fun q hq => by rw [hdC_eq q hq]
-  rw [hP_eq, div_eq_inv_mul]
+    have hv_in_1 : gridVert h (vx, vy) ∈ gridSquare h s₁ := by
+      have hdx : vx - s₁.1 = 0 ∨ vx - s₁.1 = 1 := by omega
+      have hdy : vy - s₁.2 = 0 ∨ vy - s₁.2 = 1 := by omega
+      simpa using gridVert_mem_gridSquare hh_pos (s := s₁) hdx hdy
+    have hv_in_2 : gridVert h (vx, vy) ∈ gridSquare h s₂ := by
+      have hdx : vx - s₂.1 = 0 ∨ vx - s₂.1 = 1 := by omega
+      have hdy : vy - s₂.2 = 0 ∨ vy - s₂.2 = 1 := by omega
+      simpa using gridVert_mem_gridSquare hh_pos (s := s₂) hdx hdy
+    have hg_at_v : g_loc s₁ (gridVert h (vx, vy)) = g_loc s₂ (gridVert h (vx, vy)) := by
+      have h1 : g_loc s₁ (gridVert h (vx, vy)) = Θ₀ (vx, vy) := by
+        have hdx : vx - s₁.1 = 0 ∨ vx - s₁.1 = 1 := by omega
+        have hdy : vy - s₁.2 = 0 ∨ vy - s₁.2 = 1 := by omega
+        simpa using hg_loc_corner s₁ hs₁ (vx - s₁.1) (vy - s₁.2) hdx hdy
+      have h2 : g_loc s₂ (gridVert h (vx, vy)) = Θ₀ (vx, vy) := by
+        have hdx : vx - s₂.1 = 0 ∨ vx - s₂.1 = 1 := by omega
+        have hdy : vy - s₂.2 = 0 ∨ vy - s₂.2 = 1 := by omega
+        simpa using hg_loc_corner s₂ hs₂ (vx - s₂.1) (vy - s₂.2) hdx hdy
+      rw [h1, h2]
+    -- Straight-line segment `γ(t) = (1 - t) * v* + t * z` stays in `Q s₁ ∩ Q s₂`
+    let γ : ℝ → ℂ := fun t => ((1 - t : ℝ) : ℂ) * gridVert h (vx, vy) + (t : ℂ) * z
+    have hγ_sub : ∀ s, gridVert h (vx, vy) ∈ gridSquare h s → z ∈ gridSquare h s →
+        ∀ t ∈ Icc (0 : ℝ) 1, γ t ∈ gridSquare h s := by
+      intro s hv_s hz_s t ht
+      have hre : (γ t).re = (1 - t) * (gridVert h (vx, vy)).re + t * z.re := by simp [γ]
+      have him : (γ t).im = (1 - t) * (gridVert h (vx, vy)).im + t * z.im := by simp [γ]
+      refine ⟨?_, ?_, ?_, ?_⟩ <;> [rw [hre]; rw [hre]; rw [him]; rw [him]]
+      · nlinarith [ht.1, ht.2, hv_s.1, hz_s.1]
+      · nlinarith [ht.1, ht.2, hv_s.2.1, hz_s.2.1]
+      · nlinarith [ht.1, ht.2, hv_s.2.2.1, hz_s.2.2.1]
+      · nlinarith [ht.1, ht.2, hv_s.2.2.2, hz_s.2.2.2]
+    have hγ_cont : Continuous γ := by unfold γ; fun_prop
+    have hdiff_cont : ContinuousOn (fun t => g_loc s₁ (γ t) - g_loc s₂ (γ t)) (Icc 0 1) :=
+      ((hg_loc_cont s₁ hs₁).comp hγ_cont.continuousOn (hγ_sub s₁ hv_in_1 hz₁)).sub
+      ((hg_loc_cont s₂ hs₂).comp hγ_cont.continuousOn (hγ_sub s₂ hv_in_2 hz₂))
+    have hdiff_exp : ∀ t ∈ Icc (0 : ℝ) 1, Complex.exp (g_loc s₁ (γ t) - g_loc s₂ (γ t)) = 1 := by
+      intro t ht
+      rw [Complex.exp_sub, hg_loc_exp s₁ hs₁ _ (hγ_sub s₁ hv_in_1 hz₁ t ht),
+        hg_loc_exp s₂ hs₂ _ (hγ_sub s₂ hv_in_2 hz₂ t ht)]
+      obtain ⟨_, _, hposF⟩ := hFilled_halfPlane s₁ hs₁
+      have hF_ne := (hposF _ (hγ_sub s₁ hv_in_1 hz₁ t ht)).2
+      have hP_ne : (∏ s' ∈ Empty, (γ t - gridCenter h s') ^ (-k s')) ≠ 0 := by
+        refine Finset.prod_ne_zero_iff.mpr fun s' hs' => zpow_ne_zero _ ?_
+        have hne : s₁ ≠ s' := fun heq => (Finset.mem_sdiff.mp hs').2 (heq ▸ hs₁)
+        obtain ⟨_, _, hpos⟩ := exists_halfPlane_of_ne_square hh_pos hne
+        intro h0; have := hpos _ (hγ_sub s₁ hv_in_1 hz₁ t ht); simp [h0] at this
+      exact div_self (mul_ne_zero hF_ne hP_ne)
+    have h01 := eq_of_continuousOn_Icc_exp_eq_one hdiff_cont hdiff_exp
+    have hγ0 : γ 0 = gridVert h (vx, vy) := by simp [γ]
+    have hγ1 : γ 1 = z := by simp [γ]
+    rw [hγ0, hγ1, hg_at_v, sub_self] at h01
+    exact sub_eq_zero.mp h01.symm
+  -- Step 10: Paste `g_loc s` over the finite closed cover `{Q s | s ∈ Filled}`
+  let g : ℂ → ℂ := fun z =>
+    if hex : ∃ s ∈ Filled, z ∈ gridSquare h s then g_loc (Classical.choose hex) z else 0
+  have hg_eq : ∀ s ∈ Filled, ∀ z ∈ gridSquare h s, g z = g_loc s z := by
+    intro s hs z hz
+    have hex : ∃ s' ∈ Filled, z ∈ gridSquare h s' := ⟨s, hs, hz⟩
+    simp only [g, dif_pos hex]
+    have hspec := Classical.choose_spec hex
+    exact hg_loc_agree _ hspec.1 s hs z ⟨hspec.2, hz⟩
+  have hg_cont_union : ContinuousOn g (⋃ s ∈ Filled, gridSquare h s) :=
+    continuousOn_biUnion_of_isClosed (fun s _ => isClosed_gridSquare h s) fun s hs =>
+      (hg_loc_cont s hs).congr fun z hz => hg_eq s hs z hz
+  -- Assemble the conclusion!
+  refine ⟨Empty, gridCenter h, k, ?_, ?_⟩
+  · intro s hs hmem
+    have hnot : ¬ (gridSquare h s ∩ α).Nonempty := by
+      intro hne
+      exact (Finset.mem_sdiff.mp hs).2 (Finset.mem_filter.mpr ⟨(Finset.mem_sdiff.mp hs).1, hne⟩)
+    exact hnot ⟨gridCenter h s, gridCenter_mem_gridSquare hh_pos s, hmem⟩
+  · refine ⟨fun z : ↥α => g z.1,
+      hg_cont_union.comp_continuous continuous_subtype_val (fun z => hα_cover z.2), fun z => ?_⟩
+    obtain ⟨s, hs, hz_s⟩ := mem_iUnion₂.mp (hα_cover z.2)
+    dsimp only
+    rw [hg_eq s hs z.1 hz_s, hg_loc_exp s hs z.1 hz_s, hF_ext z]
 
-/-! ### Section 6: Connecting Nat.card (ConnectedComponents Kᶜ) = 2 with IsInfCyclic (CohomG K) -/
 
-lemma zpow_finset_sum {A : Type*} [CommGroup A] {ι : Type*} (s : Finset ι) (g : A) (k : ι → ℤ) :
-    g ^ (∑ i ∈ s, k i) = ∏ i ∈ s, g ^ (k i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => simp [Finset.sum_insert ha, Finset.prod_insert ha, zpow_add, ih]
 
-lemma natCard_connectedComponents_eq_two_iff_isInfCyclic {K : Set ℂ} (hK : IsCompact K) :
-    Nat.card (ConnectedComponents ↥(Kᶜ)) = 2 ↔ IsInfCyclic (CohomG K) := by
-  classical
-  obtain ⟨R, hR, uInf, hKsub, huInf_one, hother_bdd⟩ := exists_unbounded_component hK
+/-! ## Module 3: Eilenberg–Bruschlinsky Equivalence and Main Theorem -/
+
+/-- Two points in `↥(αᶜ)` have the same `ConnectedComponents` class iff one lies in `connectedComponentIn (αᶜ)` of the other. -/
+lemma connectedComponents_mk_eq_iff_mem_connectedComponentIn {α : Set ℂ}
+    (x y : ↥(αᶜ)) :
+    ConnectedComponents.mk x = ConnectedComponents.mk y ↔
+      y.1 ∈ connectedComponentIn (αᶜ) x.1 := by
+  rw [ConnectedComponents.coe_eq_coe]
+  constructor
+  · intro h
+    have hy : y ∈ connectedComponent x := h ▸ mem_connectedComponent
+    have hpre : IsPreconnected ((Subtype.val : ↥(αᶜ) → ℂ) '' connectedComponent x) :=
+      isPreconnected_connectedComponent.image Subtype.val continuous_subtype_val.continuousOn
+    have hsub : (Subtype.val : ↥(αᶜ) → ℂ) '' connectedComponent x ⊆ connectedComponentIn (αᶜ) x.1 :=
+      hpre.subset_connectedComponentIn ⟨x, mem_connectedComponent, rfl⟩
+        (by rintro _ ⟨z, _, rfl⟩; exact z.2)
+    exact hsub ⟨y, hy, rfl⟩
+  · intro h
+    let S : Set ↥(αᶜ) := (Subtype.val : ↥(αᶜ) → ℂ) ⁻¹' connectedComponentIn (αᶜ) x.1
+    have himg : (Subtype.val : ↥(αᶜ) → ℂ) '' S = connectedComponentIn (αᶜ) x.1 := by
+      ext z
+      constructor
+      · rintro ⟨w, hw, rfl⟩; exact hw
+      · intro hz
+        exact ⟨⟨z, connectedComponentIn_subset (αᶜ) x.1 hz⟩, hz, rfl⟩
+    have hS_pre : IsPreconnected S := by
+      have hpre : IsPreconnected ((Subtype.val : ↥(αᶜ) → ℂ) '' S) := by
+        rw [himg]; exact isPreconnected_connectedComponentIn
+      exact (Topology.IsInducing.subtypeVal.isPreconnected_image).mp hpre
+    have hxS : x ∈ S := mem_connectedComponentIn x.2
+    have hS_sub : S ⊆ connectedComponent x := hS_pre.subset_connectedComponent hxS
+    have hy_in : y ∈ connectedComponent x := hS_sub h
+    exact connectedComponent_eq hy_in
+
+/-- For compact `α ⊆ ℂ`, there is a unique unbounded component `U_∞ = connectedComponentIn (αᶜ) p_∞` of `αᶜ`,
+and every other component is bounded. -/
+lemma exists_unbounded_component {α : Set ℂ} (hα : IsCompact α) :
+    ∃ (p_inf : ℂ) (_ : p_inf ∈ αᶜ),
+      ¬ Bornology.IsBounded (connectedComponentIn (αᶜ) p_inf) ∧
+      ∀ q : ℂ, q ∈ αᶜ →
+        (q ∈ connectedComponentIn (αᶜ) p_inf ↔
+          ¬ Bornology.IsBounded (connectedComponentIn (αᶜ) q)) := by
+  obtain ⟨R₀, hR₀⟩ := hα.isBounded.subset_ball 0
+  let R : ℝ := max R₀ 1
+  have hR_pos : 0 < R := lt_of_lt_of_le zero_lt_one (le_max_right _ _)
+  have hα_ball : α ⊆ Metric.ball 0 R := hR₀.trans (Metric.ball_subset_ball (le_max_left _ _))
+  have hout_sub : (Metric.ball (0 : ℂ) R)ᶜ ⊆ αᶜ := compl_subset_compl.mpr hα_ball
+  have hout_conn : IsConnected (Metric.ball (0 : ℂ) R)ᶜ := isConnected_compl_ball_complex hR_pos
+  have hp_out : (R : ℂ) ∈ (Metric.ball (0 : ℂ) R)ᶜ := by simp [Metric.mem_ball, abs_of_pos hR_pos]
+  have hp_inf : (R : ℂ) ∈ αᶜ := hout_sub hp_out
+  have hout_in_U : (Metric.ball (0 : ℂ) R)ᶜ ⊆ connectedComponentIn (αᶜ) (R : ℂ) :=
+    hout_conn.isPreconnected.subset_connectedComponentIn hp_out hout_sub
+  have hunb_U : ¬ Bornology.IsBounded (connectedComponentIn (αᶜ) (R : ℂ)) := by
+    intro hbdd
+    obtain ⟨B, hB⟩ := hbdd.subset_ball 0
+    let M : ℝ := max R (B + 1)
+    have hM_out : (M : ℂ) ∈ (Metric.ball (0 : ℂ) R)ᶜ := by
+      simp only [mem_compl_iff, Metric.mem_ball, dist_zero_right, Complex.norm_real,
+        Real.norm_eq_abs, not_lt]
+      rw [abs_of_pos (lt_of_lt_of_le hR_pos (le_max_left _ _))]
+      exact le_max_left _ _
+    have hM_ball := Metric.mem_ball.mp (hB (hout_in_U hM_out))
+    rw [dist_zero_right, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos (lt_of_lt_of_le hR_pos (le_max_left _ _))] at hM_ball
+    linarith [le_max_right R (B + 1)]
+  refine ⟨(R : ℂ), hp_inf, hunb_U, fun q hq => ?_⟩
+  constructor
+  · intro hqU
+    rwa [← connectedComponentIn_eq hqU]
+  · intro hqunb
+    have hmeet : ∃ w ∈ connectedComponentIn (αᶜ) q, w ∈ (Metric.ball (0 : ℂ) R)ᶜ := by
+      by_contra hnot
+      push Not at hnot
+      exact hqunb ((Metric.isBounded_ball (x := (0 : ℂ)) (r := R)).subset fun w hw => by
+        simpa [Metric.mem_ball, dist_zero_right] using hnot w hw)
+    obtain ⟨w, hw_q, hw_out⟩ := hmeet
+    have hw_R : w ∈ connectedComponentIn (αᶜ) (R : ℂ) := hout_in_U hw_out
+    have heq : connectedComponentIn (αᶜ) q = connectedComponentIn (αᶜ) (R : ℂ) :=
+      (connectedComponentIn_eq hw_q).trans (connectedComponentIn_eq hw_R).symm
+    exact heq ▸ mem_connectedComponentIn hq
+
+/-- Cardinality `2` characterization for a type with a distinguished basepoint `c₀`. -/
+lemma natCard_eq_two_iff {ι : Type*} (c₀ : ι) :
+    Nat.card ι = 2 ↔ ∃ c₁ : ι, c₁ ≠ c₀ ∧ ∀ c : ι, c = c₀ ∨ c = c₁ := by
   constructor
   · intro hcard
-    have hfin : Finite (ConnectedComponents ↥(Kᶜ)) :=
-      Nat.finite_of_card_ne_zero (by omega)
-    let : Fintype (ConnectedComponents ↥(Kᶜ)) := Fintype.ofFinite _
-    -- There is a unique component u₁ ≠ uInf
-    have hex_other : ∃ u₁ : ConnectedComponents ↥(Kᶜ), u₁ ≠ uInf := by
-      by_contra hall
-      push Not at hall
-      have hsub : Subsingleton (ConnectedComponents ↥(Kᶜ)) :=
-        ⟨fun a b => (hall a).trans (hall b).symm⟩
-      have hle : Fintype.card (ConnectedComponents ↥(Kᶜ)) ≤ 1 :=
-        Fintype.card_le_one_iff_subsingleton.mpr hsub
-      rw [Nat.card_eq_fintype_card] at hcard
-      omega
-    obtain ⟨u₁, hu₁_ne⟩ := hex_other
-    have hall_two : ∀ u : ConnectedComponents ↥(Kᶜ), u = uInf ∨ u = u₁ := by
-      intro u
-      by_contra hneither
-      push Not at hneither
-      have hcard3 : 3 ≤ Nat.card (ConnectedComponents ↥(Kᶜ)) := by
-        have hsub : ({uInf, u₁, u} : Finset (ConnectedComponents ↥(Kᶜ))).card ≤
-            Fintype.card (ConnectedComponents ↥(Kᶜ)) :=
-          Finset.card_le_univ _
-        rw [Nat.card_eq_fintype_card]
-        have h3 : ({uInf, u₁, u} : Finset (ConnectedComponents ↥(Kᶜ))).card = 3 := by
-          rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-          · simp [hneither.2.symm]
-          · simp [hu₁_ne.symm, hneither.1.symm]
-        omega
-      omega
-    obtain ⟨p₁, hp₁_eq⟩ := ConnectedComponents.surjective_coe u₁
-    refine ⟨linClass K p₁.1 p₁.2, ?_, ?_⟩
-    · -- Linear independence for S = {p₁}
-      intro n hn
-      have hbdd : Bornology.IsBounded (connectedComponentIn Kᶜ p₁.1) := by
-        rw [Metric.isBounded_iff_subset_closedBall (0 : ℂ)]
-        refine ⟨R, fun z hz => ?_⟩
-        rw [Metric.mem_closedBall, dist_zero_right]
-        exact hother_bdd p₁ (hp₁_eq.symm ▸ hu₁_ne) z hz
-      have hprod1 : ∏ p ∈ ({p₁.1} : Finset ℂ).attach,
-          (linClass K p.1 (by rw [Finset.mem_singleton.mp p.2]; exact p₁.2)) ^ n = 1 := by
-        have h1 : ({p₁.1} : Finset ℂ).attach = {⟨p₁.1, Finset.mem_singleton_self _⟩} := by
-          ext ⟨x, hx⟩
-          simp [Finset.mem_singleton.mp hx]
-        rw [h1, Finset.prod_singleton]
-        exact hn
-      have hres := linear_indep_bounded hK {p₁.1}
-        (fun p hp => by rw [Finset.mem_singleton.mp hp]; exact p₁.2)
-        (fun p hp => by rw [Finset.mem_singleton.mp hp]; exact hbdd)
-        (fun p hp q hq hne => False.elim (hne ((Finset.mem_singleton.mp hp).trans (Finset.mem_singleton.mp hq).symm)))
-        (fun _ => n)
-        hprod1
-        p₁.1 (Finset.mem_singleton_self p₁.1)
-      exact hres
-    · -- Generation
-      intro x
-      obtain ⟨S, hS, d, rfl⟩ := generation_by_linClass hK x
-      have hfac : ∀ p : { c // c ∈ S }, ∃ k : ℤ,
-          (linClass K p.1 (hS p.1 p.2)) ^ (d p.1) = (linClass K p₁.1 p₁.2) ^ k := by
-        intro p
-        rcases hall_two (ConnectedComponents.mk ⟨p.1, hS p.1 p.2⟩) with hinf | hu1
-        · refine ⟨0, ?_⟩
-          rw [huInf_one ⟨p.1, hS p.1 p.2⟩ hinf, one_zpow, zpow_zero]
-        · refine ⟨d p.1, ?_⟩
-          have hsame : p.1 ∈ connectedComponentIn Kᶜ p₁.1 := by
-            have h1 : connectedComponent (⟨p.1, hS p.1 p.2⟩ : ↥(Kᶜ)) = connectedComponent p₁ :=
-              ConnectedComponents.coe_eq_coe.mp (hu1.trans hp₁_eq.symm)
-            have hmem : (⟨p.1, hS p.1 p.2⟩ : ↥(Kᶜ)) ∈ connectedComponent p₁ := h1 ▸ mem_connectedComponent
-            rw [connectedComponentIn_eq_image p₁.2]
-            exact ⟨⟨p.1, hS p.1 p.2⟩, hmem, rfl⟩
-          rw [← linClass_eq_of_same_component hK p₁.2 (hS p.1 p.2) hsame]
-      choose k hk using hfac
-      refine ⟨∑ p ∈ S.attach, k p, ?_⟩
-      rw [zpow_finset_sum]
-      exact Finset.prod_congr rfl fun p _ => hk p
-  · rintro ⟨g, hord, hgen⟩
-    -- First show there exists u₁ ≠ uInf
-    have hex_other : ∃ u₁ : ConnectedComponents ↥(Kᶜ), u₁ ≠ uInf := by
-      by_contra hall
-      push Not at hall
-      obtain ⟨S, hS, d, hg_eq⟩ := generation_by_linClass hK g
-      have hg1 : g = 1 := by
-        rw [hg_eq]
-        refine Finset.prod_eq_one fun p _ => ?_
-        rw [huInf_one ⟨p.1, hS p.1 p.2⟩ (hall _), one_zpow]
-      have : (1 : ℤ) = 0 := hord 1 (by simpa using hg1)
-      omega
-    obtain ⟨u₁, hu₁_ne⟩ := hex_other
-    -- Next show every u is uInf or u₁
-    have hall_two : ∀ u : ConnectedComponents ↥(Kᶜ), u = uInf ∨ u = u₁ := by
-      intro u₂
-      by_contra hneither
-      push Not at hneither
-      obtain ⟨p₁, hp₁_eq⟩ := ConnectedComponents.surjective_coe u₁
-      obtain ⟨p₂, hp₂_eq⟩ := ConnectedComponents.surjective_coe u₂
-      have hp_ne : p₁.1 ≠ p₂.1 := by
-        intro heq
-        have : p₁ = p₂ := Subtype.ext heq
-        exact hneither.2 (hp₂_eq.symm.trans (this ▸ hp₁_eq))
-      have hcomp_ne : connectedComponentIn Kᶜ p₁.1 ≠ connectedComponentIn Kᶜ p₂.1 := by
-        intro heq
-        have hmem : p₁.1 ∈ connectedComponentIn Kᶜ p₂.1 := heq ▸ mem_connectedComponentIn p₁.2
-        rw [connectedComponentIn_eq_image p₂.2] at hmem
-        rcases hmem with ⟨q, hq, hqp⟩
-        have h1 : p₁ ∈ connectedComponent p₂ := (Subtype.ext hqp.symm : p₁ = q) ▸ hq
-        have h2 : ConnectedComponents.mk p₁ = ConnectedComponents.mk p₂ :=
-          ConnectedComponents.coe_eq_coe.mpr (connectedComponent_eq_iff_mem.mpr h1)
-        exact hneither.2 (hp₂_eq.symm.trans (h2.symm.trans hp₁_eq))
-      obtain ⟨a, ha⟩ := hgen (linClass K p₁.1 p₁.2)
-      obtain ⟨b, hb⟩ := hgen (linClass K p₂.1 p₂.2)
-      have hbdd1 : Bornology.IsBounded (connectedComponentIn Kᶜ p₁.1) := by
-        rw [Metric.isBounded_iff_subset_closedBall (0 : ℂ)]
-        exact ⟨R, fun z hz => by
-          rw [Metric.mem_closedBall, dist_zero_right]
-          exact hother_bdd p₁ (hp₁_eq.symm ▸ hu₁_ne) z hz⟩
-      have hbdd2 : Bornology.IsBounded (connectedComponentIn Kᶜ p₂.1) := by
-        rw [Metric.isBounded_iff_subset_closedBall (0 : ℂ)]
-        exact ⟨R, fun z hz => by
-          rw [Metric.mem_closedBall, dist_zero_right]
-          exact hother_bdd p₂ (hp₂_eq.symm ▸ hneither.1) z hz⟩
-      -- If a = 0, then linClass p₁ = 1, contradicting linear_indep_bounded on {p₁}
-      have ha_ne : a ≠ 0 := by
-        intro ha0
-        subst ha0
-        rw [zpow_zero] at ha
-        have hprod0 : ∏ p ∈ ({p₁.1} : Finset ℂ).attach,
-            (linClass K p.1 (by rw [Finset.mem_singleton.mp p.2]; exact p₁.2)) ^ (1 : ℤ) = 1 := by
-          have h1 : ({p₁.1} : Finset ℂ).attach = {⟨p₁.1, Finset.mem_singleton_self _⟩} := by
-            ext ⟨x, hx⟩
-            simp [Finset.mem_singleton.mp hx]
-          rw [h1, Finset.prod_singleton, zpow_one]
-          exact ha
-        have hres := linear_indep_bounded hK {p₁.1}
-          (fun p hp => by rw [Finset.mem_singleton.mp hp]; exact p₁.2)
-          (fun p hp => by rw [Finset.mem_singleton.mp hp]; exact hbdd1)
-          (fun p hp q hq hne => False.elim (hne ((Finset.mem_singleton.mp hp).trans (Finset.mem_singleton.mp hq).symm)))
-          (fun _ => 1)
-          hprod0
-          p₁.1 (Finset.mem_singleton_self p₁.1)
-        omega
-      -- Now linClass p₁ ^ b * linClass p₂ ^ (-a) = g^(a*b) * g^(-b*a) = 1
-      let n : ℂ → ℤ := fun p => if p = p₁.1 then b else -a
-      have hS2_notK : ∀ p ∈ ({p₁.1, p₂.1} : Finset ℂ), p ∉ K := fun p hp => by
-        rcases Finset.mem_insert.mp hp with rfl | h2
-        · exact p₁.2
-        · rw [Finset.mem_singleton.mp h2]; exact p₂.2
-      have hprod1 : ∏ p ∈ ({p₁.1, p₂.1} : Finset ℂ).attach,
-          (linClass K p.1 (hS2_notK p.1 p.2)) ^ (n p.1) = 1 := by
-        have hattach : ({p₁.1, p₂.1} : Finset ℂ).attach =
-            {⟨p₁.1, Finset.mem_insert_self _ _⟩, ⟨p₂.1, Finset.mem_insert_of_mem (Finset.mem_singleton_self _)⟩} := by
-          ext ⟨x, hx⟩
-          simp only [Finset.mem_attach, Finset.mem_insert, Finset.mem_singleton, Subtype.mk.injEq, true_iff]
-          exact Finset.mem_insert.mp hx |>.imp id Finset.mem_singleton.mp
-        rw [hattach, Finset.prod_insert (by simp [hp_ne]), Finset.prod_singleton]
-        simp only [n, if_pos rfl, if_neg hp_ne.symm]
-        rw [ha, hb, ← zpow_mul, ← zpow_mul, ← zpow_add]
-        have : a * b + b * -a = 0 := by ring
-        rw [this, zpow_zero]
-      have hres := linear_indep_bounded hK {p₁.1, p₂.1}
-        hS2_notK
-        (fun p hp => by
-          rcases Finset.mem_insert.mp hp with rfl | h2
-          · exact hbdd1
-          · rw [Finset.mem_singleton.mp h2]; exact hbdd2)
-        (fun p hp q hq hne => by
-          rcases Finset.mem_insert.mp hp with rfl | hp2 <;>
-          rcases Finset.mem_insert.mp hq with rfl | hq2
-          · exact False.elim (hne rfl)
-          · rw [Finset.mem_singleton.mp hq2]; exact hcomp_ne
-          · rw [Finset.mem_singleton.mp hp2]; exact hcomp_ne.symm
-          · exact False.elim (hne ((Finset.mem_singleton.mp hp2).trans (Finset.mem_singleton.mp hq2).symm)))
-        n hprod1 p₂.1 (Finset.mem_insert_of_mem (Finset.mem_singleton_self p₂.1))
-      simp only [n, if_neg hp_ne.symm] at hres
-      omega
-    -- Therefore ConnectedComponents ↥(Kᶜ) ≃ Bool, so Nat.card = 2
-    let e : ConnectedComponents ↥(Kᶜ) ≃ Bool :=
-      { toFun := fun u => if u = uInf then false else true
-        invFun := fun b => if b then u₁ else uInf
-        left_inv := fun u => by
-          rcases hall_two u with rfl | rfl
+    have : Finite ι := Nat.finite_of_card_ne_zero (by omega)
+    let _ : Fintype ι := Fintype.ofFinite ι
+    have hfc : Fintype.card ι = 2 := by simpa [Nat.card_eq_fintype_card] using hcard
+    have hnt : Nontrivial ι := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+    obtain ⟨c₁, hc₁⟩ := exists_ne c₀
+    refine ⟨c₁, hc₁, fun c => ?_⟩
+    by_contra hneither
+    push Not at hneither
+    have hsub : ({c₀, c₁, c} : Finset ι).card ≤ Fintype.card ι := Finset.card_le_univ _
+    have h3 : ({c₀, c₁, c} : Finset ι).card = 3 := by
+      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
+      · simp [hneither.2.symm]
+      · simp [hc₁.symm, hneither.1.symm]
+    omega
+  · rintro ⟨c₁, hc₁, hall⟩
+    let e : ι ≃ Bool :=
+      { toFun := fun c => if c = c₀ then false else true
+        invFun := fun b => if b then c₁ else c₀
+        left_inv := fun c => by
+          rcases hall c with rfl | rfl
           · simp
-          · simp [hu₁_ne]
+          · simp [hc₁]
         right_inv := fun b => by
-          cases b <;> simp [hu₁_ne] }
-    rw [Nat.card_congr e, Nat.card_eq_fintype_card, Fintype.card_bool]
+          cases b <;> simp [hc₁] }
+    rw [Nat.card_congr e]
+    simp
 
-/-! ### Section 7: Transfer between ℝ × ℝ and ℂ -/
+/-- **Eilenberg–Bruschlinsky Equivalence (n = 2):** For compact `α ⊆ ℂ`, `αᶜ` has exactly `2`
+connected components iff `↥α` satisfies `RankOne`. -/
+theorem card_connectedComponents_eq_two_iff_rankOne {α : Set ℂ} (hα : IsCompact α) :
+    Nat.card (ConnectedComponents ↥(αᶜ)) = 2 ↔ RankOne ↥α := by
+  obtain ⟨p_inf, hp_inf, hunb_inf, hunb_iff⟩ := exists_unbounded_component hα
+  set U_inf := connectedComponentIn (αᶜ) p_inf
+  let c_inf : ConnectedComponents ↥(αᶜ) := ConnectedComponents.mk ⟨p_inf, hp_inf⟩
+  rw [natCard_eq_two_iff c_inf]
+  constructor
+  · -- Forward: `∃ c₁ ≠ c_inf, ∀ c, c = c_inf ∨ c = c₁` ⇒ `RankOne ↥α`
+    rintro ⟨c₁, hc₁_ne, hall⟩
+    obtain ⟨⟨p₁, hp₁⟩, hc₁_eq⟩ := ConnectedComponents.surjective_coe c₁
+    set U₁ := connectedComponentIn (αᶜ) p₁
+    have hp₁_not_Uinf : p₁ ∉ U_inf := by
+      intro hmem
+      apply hc₁_ne
+      rw [← hc₁_eq]
+      exact ((connectedComponents_mk_eq_iff_mem_connectedComponentIn ⟨p_inf, hp_inf⟩ ⟨p₁, hp₁⟩).mpr hmem).symm
+    have hU₁_bdd : Bornology.IsBounded U₁ := by
+      by_contra hunb
+      exact hp₁_not_Uinf ((hunb_iff p₁ hp₁).mpr hunb)
+    have hp_inf_not_clU₁ : p_inf ∉ closure U₁ := by
+      have hUinf_open : IsOpen U_inf := hα.isClosed.isOpen_compl.connectedComponentIn
+      intro hcl
+      obtain ⟨w, hw_inf, hw_1⟩ := mem_closure_iff.mp hcl U_inf hUinf_open (mem_connectedComponentIn hp_inf)
+      have heq : U₁ = U_inf := (connectedComponentIn_eq hw_1).trans (connectedComponentIn_eq hw_inf).symm
+      exact hp₁_not_Uinf (heq ▸ mem_connectedComponentIn hp₁)
+    -- Candidate generator `f₀ z = z - p₁`
+    refine ⟨fun z : ↥α => z.1 - p₁, continuous_subtype_val.sub continuous_const,
+      fun z => sub_ne_zero.mpr fun (h : z.1 = p₁) => hp₁ (h ▸ z.2), ?_, ?_⟩
+    · -- `¬ HasContLog (fun z => z - p₁)` by Core Lemma 1 with `(m, n) = (1, 0)`
+      intro hlog
+      have hlog' : HasContLog (fun z : ↥α => (z.1 - p₁) ^ (1 : ℤ) * (z.1 - p_inf) ^ (0 : ℤ)) := by
+        simpa using hlog
+      have h10 := pole_exp_eq_zero_of_hasContLog hα hp₁ hU₁_bdd hp_inf_not_clU₁ hlog'
+      omega
+    · -- Every continuous nowhere-zero `f : ↥α → ℂ` reduces to a power of `z - p₁`
+      intro f hf_cont hf_ne
+      obtain ⟨S, q, k, hq_out, hdecomp⟩ := exists_pole_decomp hα hf_cont hf_ne
+      let S₁ : Finset (ℤ × ℤ) := S.filter (fun s => q s ∈ U₁)
+      let S_inf : Finset (ℤ × ℤ) := S \ S₁
+      have hS_inf_mem : ∀ s ∈ S_inf, q s ∈ U_inf := by
+        intro s hs
+        have hsS : s ∈ S := (Finset.mem_sdiff.mp hs).1
+        have hsnot : q s ∉ U₁ := fun h => (Finset.mem_sdiff.mp hs).2 (Finset.mem_filter.mpr ⟨hsS, h⟩)
+        have hcs := hall (ConnectedComponents.mk ⟨q s, hq_out s hsS⟩)
+        rcases hcs with h_inf | h_1
+        · exact (connectedComponents_mk_eq_iff_mem_connectedComponentIn
+            ⟨p_inf, hp_inf⟩ ⟨q s, hq_out s hsS⟩).mp h_inf.symm
+        · rw [← hc₁_eq] at h_1
+          exact absurd ((connectedComponents_mk_eq_iff_mem_connectedComponentIn
+            ⟨p₁, hp₁⟩ ⟨q s, hq_out s hsS⟩).mp h_1.symm) hsnot
+      -- Trivial poles in `S_inf`
+      have hlog_inf : HasContLog (fun z : ↥α => ∏ s ∈ S_inf, (z.1 - q s) ^ (k s)) := by
+        refine hasContLog_prod S_inf (fun s (z : ↥α) => (z.1 - q s) ^ (k s)) fun s hs => ?_
+        have hsS : s ∈ S := (Finset.mem_sdiff.mp hs).1
+        have hqs_unb : ¬ Bornology.IsBounded (connectedComponentIn (αᶜ) (q s)) :=
+          (hunb_iff (q s) (hq_out s hsS)).mp (hS_inf_mem s hs)
+        exact hasContLog_zpow (hasContLog_pole_of_unbounded hα (hq_out s hsS) hqs_unb) (k s)
+      -- Poles in `S₁` reduce to `p₁`
+      have hlog_1 : HasContLog (fun z : ↥α => ∏ s ∈ S₁, ((z.1 - q s) * (z.1 - p₁)⁻¹) ^ (k s)) := by
+        refine hasContLog_prod S₁ (fun s (z : ↥α) => ((z.1 - q s) * (z.1 - p₁)⁻¹) ^ (k s)) fun s hs => ?_
+        have hqs_U1 : q s ∈ U₁ := (Finset.mem_filter.mp hs).2
+        have hdiv := hasContLog_pole_div_of_same_component hα hp₁ hqs_U1
+        have hinv := hasContLog_inv hdiv
+        have hrew : (fun z : ↥α => ((z.1 - p₁) * (z.1 - q s)⁻¹)⁻¹) =
+            fun z : ↥α => (z.1 - q s) * (z.1 - p₁)⁻¹ := by
+          ext z; rw [mul_inv, inv_inv, mul_comm]
+        rw [hrew] at hinv
+        exact hasContLog_zpow hinv (k s)
+      let K : ℤ := ∑ s ∈ S₁, k s
+      refine ⟨K, ?_⟩
+      have hprod := hasContLog_mul hdecomp (hasContLog_mul hlog_inf hlog_1)
+      have heq : (fun z : ↥α =>
+            (f z * ∏ s ∈ S, (z.1 - q s) ^ (-k s)) *
+            ((∏ s ∈ S_inf, (z.1 - q s) ^ (k s)) *
+             (∏ s ∈ S₁, ((z.1 - q s) * (z.1 - p₁)⁻¹) ^ (k s)))) =
+          fun z : ↥α => f z * (z.1 - p₁) ^ (-K) := by
+        ext z
+        have hS_split : ∏ s ∈ S, (z.1 - q s) ^ (-k s) =
+            (∏ s ∈ S_inf, (z.1 - q s) ^ (-k s)) * (∏ s ∈ S₁, (z.1 - q s) ^ (-k s)) := by
+          have hun : S_inf ∪ S₁ = S := Finset.sdiff_union_of_subset (Finset.filter_subset _ _)
+          have hdisj : Disjoint S_inf S₁ := disjoint_sdiff_self_left
+          rw [← hun, Finset.prod_union hdisj]
+        have hS1_split : ∏ s ∈ S₁, ((z.1 - q s) * (z.1 - p₁)⁻¹) ^ (k s) =
+            (∏ s ∈ S₁, (z.1 - q s) ^ (k s)) * (z.1 - p₁) ^ (-K) := by
+          have h1 : ∀ s ∈ S₁, ((z.1 - q s) * (z.1 - p₁)⁻¹) ^ (k s) =
+              (z.1 - q s) ^ (k s) * (z.1 - p₁) ^ (-k s) := fun s _ => by
+            rw [mul_zpow, inv_zpow', zpow_neg]
+          rw [Finset.prod_congr rfl h1, Finset.prod_mul_distrib]
+          congr 1
+          have hz_ne : z.1 - p₁ ≠ 0 := sub_ne_zero.mpr fun (h : z.1 = p₁) => hp₁ (h ▸ z.2)
+          rw [show -K = ∑ s ∈ S₁, (-k s) by simp [K, Finset.sum_neg_distrib]]
+          clear h1 hS_split
+          induction S₁ using Finset.induction_on with
+          | empty => simp
+          | insert a s ha ih =>
+            rw [Finset.prod_insert ha, Finset.sum_insert ha, zpow_add₀ hz_ne, ih]
+        have hcancel_inf : (∏ s ∈ S_inf, (z.1 - q s) ^ (-k s)) * (∏ s ∈ S_inf, (z.1 - q s) ^ (k s)) = 1 := by
+          rw [← Finset.prod_mul_distrib]
+          refine Finset.prod_eq_one fun s hs => ?_
+          have hsS : s ∈ S := (Finset.mem_sdiff.mp hs).1
+          have hne : z.1 - q s ≠ 0 := sub_ne_zero.mpr fun (h : z.1 = q s) => hq_out s hsS (h ▸ z.2)
+          rw [← zpow_add₀ hne, neg_add_cancel, zpow_zero]
+        have hcancel_1 : (∏ s ∈ S₁, (z.1 - q s) ^ (-k s)) * (∏ s ∈ S₁, (z.1 - q s) ^ (k s)) = 1 := by
+          rw [← Finset.prod_mul_distrib]
+          refine Finset.prod_eq_one fun s hs => ?_
+          have hsS : s ∈ S := (Finset.mem_filter.mp hs).1
+          have hne : z.1 - q s ≠ 0 := sub_ne_zero.mpr fun (h : z.1 = q s) => hq_out s hsS (h ▸ z.2)
+          rw [← zpow_add₀ hne, neg_add_cancel, zpow_zero]
+        rw [hS_split, hS1_split]
+        calc (f z * ((∏ s ∈ S_inf, (z.1 - q s) ^ (-k s)) * ∏ s ∈ S₁, (z.1 - q s) ^ (-k s))) *
+              ((∏ s ∈ S_inf, (z.1 - q s) ^ (k s)) * ((∏ s ∈ S₁, (z.1 - q s) ^ (k s)) * (z.1 - p₁) ^ (-K)))
+            = f z * ((∏ s ∈ S_inf, (z.1 - q s) ^ (-k s)) * (∏ s ∈ S_inf, (z.1 - q s) ^ (k s))) *
+              ((∏ s ∈ S₁, (z.1 - q s) ^ (-k s)) * (∏ s ∈ S₁, (z.1 - q s) ^ (k s))) * (z.1 - p₁) ^ (-K) := by ring
+          _ = f z * 1 * 1 * (z.1 - p₁) ^ (-K) := by rw [hcancel_inf, hcancel_1]
+          _ = f z * (z.1 - p₁) ^ (-K) := by ring
+      rwa [heq] at hprod
+  · -- Backward: `RankOne ↥α` ⇒ `∃ c₁ ≠ c_inf, ∀ c, c = c_inf ∨ c = c₁`
+    rintro ⟨f₀, hf₀_cont, hf₀_ne, hf₀_nlog, hgen⟩
+    -- Step A: Must have at least one component `c₁ ≠ c_inf`
+    have hex1 : ∃ c₁ : ConnectedComponents ↥(αᶜ), c₁ ≠ c_inf := by
+      by_contra hall_inf
+      push Not at hall_inf
+      obtain ⟨S, q, k, hq_out, hdecomp⟩ := exists_pole_decomp hα hf₀_cont hf₀_ne
+      have hlog_S : HasContLog (fun z : ↥α => ∏ s ∈ S, (z.1 - q s) ^ (k s)) := by
+        refine hasContLog_prod S (fun s (z : ↥α) => (z.1 - q s) ^ (k s)) fun s hs => ?_
+        have hc_eq : ConnectedComponents.mk ⟨q s, hq_out s hs⟩ = c_inf := hall_inf _
+        have hqs_Uinf : q s ∈ U_inf :=
+          (connectedComponents_mk_eq_iff_mem_connectedComponentIn
+            ⟨p_inf, hp_inf⟩ ⟨q s, hq_out s hs⟩).mp hc_eq.symm
+        have hqs_unb : ¬ Bornology.IsBounded (connectedComponentIn (αᶜ) (q s)) :=
+          (hunb_iff (q s) (hq_out s hs)).mp hqs_Uinf
+        exact hasContLog_zpow (hasContLog_pole_of_unbounded hα (hq_out s hs) hqs_unb) (k s)
+      have hmul := hasContLog_mul hdecomp hlog_S
+      have heq : (fun z : ↥α => (f₀ z * ∏ s ∈ S, (z.1 - q s) ^ (-k s)) * ∏ s ∈ S, (z.1 - q s) ^ (k s)) = f₀ := by
+        ext z
+        rw [mul_assoc, ← Finset.prod_mul_distrib]
+        have h1 : ∏ s ∈ S, (z.1 - q s) ^ (-k s) * (z.1 - q s) ^ (k s) = 1 :=
+          Finset.prod_eq_one fun s hs => by
+            have hne : z.1 - q s ≠ 0 := sub_ne_zero.mpr fun (h : z.1 = q s) => hq_out s hs (h ▸ z.2)
+            rw [← zpow_add₀ hne, neg_add_cancel, zpow_zero]
+        rw [h1, mul_one]
+      rw [heq] at hmul
+      exact hf₀_nlog hmul
+    obtain ⟨c₁, hc₁_ne⟩ := hex1
+    refine ⟨c₁, hc₁_ne, fun c₂ => ?_⟩
+    by_contra hneither
+    push Not at hneither
+    obtain ⟨hc₂_inf, hc₂_1⟩ := hneither
+    obtain ⟨⟨p₁, hp₁⟩, hc₁_eq⟩ := ConnectedComponents.surjective_coe c₁
+    obtain ⟨⟨p₂, hp₂⟩, hc₂_eq⟩ := ConnectedComponents.surjective_coe c₂
+    set U₁ := connectedComponentIn (αᶜ) p₁
+    set U₂ := connectedComponentIn (αᶜ) p₂
+    have hU₁_bdd : Bornology.IsBounded U₁ := by
+      by_contra hunb
+      apply hc₁_ne
+      rw [← hc₁_eq]
+      exact ((connectedComponents_mk_eq_iff_mem_connectedComponentIn ⟨p_inf, hp_inf⟩ ⟨p₁, hp₁⟩).mpr
+        ((hunb_iff p₁ hp₁).mpr hunb)).symm
+    have hU₂_bdd : Bornology.IsBounded U₂ := by
+      by_contra hunb
+      apply hc₂_inf
+      rw [← hc₂_eq]
+      exact ((connectedComponents_mk_eq_iff_mem_connectedComponentIn ⟨p_inf, hp_inf⟩ ⟨p₂, hp₂⟩).mpr
+        ((hunb_iff p₂ hp₂).mpr hunb)).symm
+    have hU1_ne_U2 : p₁ ∉ closure U₂ ∧ p₂ ∉ closure U₁ := by
+      have hU₁_open : IsOpen U₁ := hα.isClosed.isOpen_compl.connectedComponentIn
+      have hU₂_open : IsOpen U₂ := hα.isClosed.isOpen_compl.connectedComponentIn
+      have hdisj : ∀ w, w ∈ U₁ → w ∈ U₂ → False := fun w hw1 hw2 => by
+        have heq : U₂ = U₁ := (connectedComponentIn_eq hw2).trans (connectedComponentIn_eq hw1).symm
+        have hp2_in : p₂ ∈ U₁ := heq ▸ mem_connectedComponentIn hp₂
+        apply hc₂_1
+        rw [← hc₁_eq, ← hc₂_eq]
+        exact ((connectedComponents_mk_eq_iff_mem_connectedComponentIn ⟨p₁, hp₁⟩ ⟨p₂, hp₂⟩).mpr hp2_in).symm
+      constructor
+      · intro hcl
+        obtain ⟨w, hw1, hw2⟩ := mem_closure_iff.mp hcl U₁ hU₁_open (mem_connectedComponentIn hp₁)
+        exact hdisj w hw1 hw2
+      · intro hcl
+        obtain ⟨w, hw2, hw1⟩ := mem_closure_iff.mp hcl U₂ hU₂_open (mem_connectedComponentIn hp₂)
+        exact hdisj w hw1 hw2
+    -- Express `z - p₁` and `z - p₂` in terms of `f₀`
+    obtain ⟨k₁, hk₁⟩ := hgen (fun z : ↥α => z.1 - p₁)
+      (continuous_subtype_val.sub continuous_const)
+      (fun z => sub_ne_zero.mpr fun (h : z.1 = p₁) => hp₁ (h ▸ z.2))
+    obtain ⟨k₂, hk₂⟩ := hgen (fun z : ↥α => z.1 - p₂)
+      (continuous_subtype_val.sub continuous_const)
+      (fun z => sub_ne_zero.mpr fun (h : z.1 = p₂) => hp₂ (h ▸ z.2))
+    have hk₁_ne : k₁ ≠ 0 := by
+      intro hk0
+      rw [hk0] at hk₁
+      have hlog1 : HasContLog (fun z : ↥α => (z.1 - p₁) ^ (1 : ℤ) * (z.1 - p₂) ^ (0 : ℤ)) := by
+        simpa using hk₁
+      have h10 := pole_exp_eq_zero_of_hasContLog hα hp₁ hU₁_bdd hU1_ne_U2.2 hlog1
+      omega
+    -- Eliminate `f₀`: `(z - p₂)^(-k₁) * (z - p₁)^k₂` has a continuous log!
+    have helim := hasContLog_mul (hasContLog_zpow hk₂ (-k₁)) (hasContLog_zpow hk₁ k₂)
+    have heq_elim : (fun z : ↥α =>
+          ((z.1 - p₂) * (f₀ z) ^ (-k₂)) ^ (-k₁) * ((z.1 - p₁) * (f₀ z) ^ (-k₁)) ^ k₂) =
+        fun z : ↥α => (z.1 - p₂) ^ (-k₁) * (z.1 - p₁) ^ k₂ := by
+      ext z
+      rw [mul_zpow, mul_zpow, ← zpow_mul, ← zpow_mul]
+      have hpow : (f₀ z) ^ (-k₂ * -k₁) * (f₀ z) ^ (-k₁ * k₂) = 1 := by
+        rw [← zpow_add₀ (hf₀_ne z), show -k₂ * -k₁ + -k₁ * k₂ = 0 by ring, zpow_zero]
+      calc (z.1 - p₂) ^ (-k₁) * (f₀ z) ^ (-k₂ * -k₁) * ((z.1 - p₁) ^ k₂ * (f₀ z) ^ (-k₁ * k₂))
+          = (z.1 - p₂) ^ (-k₁) * (z.1 - p₁) ^ k₂ * ((f₀ z) ^ (-k₂ * -k₁) * (f₀ z) ^ (-k₁ * k₂)) := by ring
+        _ = (z.1 - p₂) ^ (-k₁) * (z.1 - p₁) ^ k₂ := by rw [hpow, mul_one]
+    rw [heq_elim] at helim
+    have hneg_k1_zero := pole_exp_eq_zero_of_hasContLog hα hp₂ hU₂_bdd hU1_ne_U2.1 helim
+    omega
 
-noncomputable def planeEquiv : (ℝ × ℝ) ≃ₜ ℂ := Complex.equivRealProdCLM.toHomeomorph.symm
+/-! ### Homeomorphism transfer `ℝ × ℝ ≃ₜ ℂ` -/
 
-lemma connectedComponents_compl_equiv (α : Set (ℝ × ℝ)) :
-    Nonempty (ConnectedComponents ↥(αᶜ) ≃
-      ConnectedComponents ↥((planeEquiv '' α)ᶜ)) := by
-  have himg : planeEquiv '' (αᶜ) = (planeEquiv '' α)ᶜ :=
-    planeEquiv.image_compl α
-  let e : ↥(αᶜ) ≃ₜ ↥((planeEquiv '' α)ᶜ) :=
-    (planeEquiv.image (αᶜ)).trans (Homeomorph.setCongr himg)
-  exact ⟨{
-    toFun := (ConnectedComponents.continuous_coe.comp e.continuous).connectedComponentsLift
-    invFun := (ConnectedComponents.continuous_coe.comp e.symm.continuous).connectedComponentsLift
-    left_inv := fun c => by
-      obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
-      rw [Continuous.connectedComponentsLift_apply_coe]
-      dsimp only [Function.comp_apply]
-      rw [Continuous.connectedComponentsLift_apply_coe]
-      simp
-    right_inv := fun c => by
-      obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe c
-      rw [Continuous.connectedComponentsLift_apply_coe]
-      dsimp only [Function.comp_apply]
-      rw [Continuous.connectedComponentsLift_apply_coe]
-      simp }⟩
+def mapConnectedComponents {A B : Type*} [TopologicalSpace A] [TopologicalSpace B]
+    (f : A → B) (hf : Continuous f) :
+    ConnectedComponents A → ConnectedComponents B :=
+  Quotient.lift (fun a => ConnectedComponents.mk (f a)) fun a b hab => by
+    rw [ConnectedComponents.coe_eq_coe]
+    have hb : b ∈ connectedComponent a := hab ▸ mem_connectedComponent
+    have hsub : f '' connectedComponent a ⊆ connectedComponent (f a) :=
+      (isPreconnected_connectedComponent.image f hf.continuousOn).subset_connectedComponent
+        ⟨a, mem_connectedComponent, rfl⟩
+    exact connectedComponent_eq (hsub ⟨b, hb, rfl⟩)
 
-end OMA.P_mo_188420
+lemma natCard_connectedComponents_congr {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    (e : X ≃ₜ Y) :
+    Nat.card (ConnectedComponents X) = Nat.card (ConnectedComponents Y) := by
+  let eqv : ConnectedComponents X ≃ ConnectedComponents Y :=
+    { toFun := mapConnectedComponents e e.continuous
+      invFun := mapConnectedComponents e.symm e.symm.continuous
+      left_inv := fun c => by
+        obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
+        change ConnectedComponents.mk (e.symm (e x)) = ConnectedComponents.mk x
+        simp
+      right_inv := fun c => by
+        obtain ⟨y, rfl⟩ := ConnectedComponents.surjective_coe c
+        change ConnectedComponents.mk (e (e.symm y)) = ConnectedComponents.mk y
+        simp }
+  exact Nat.card_congr eqv
+
+def homeomorphSubtypeImage {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+    (e : X ≃ₜ Y) (s : Set X) : ↥s ≃ₜ ↥(e '' s) where
+  toFun x := ⟨e x.1, mem_image_of_mem e x.2⟩
+  invFun y := ⟨e.symm y.1, by
+    rcases y.2 with ⟨x, hx, hxy⟩
+    simpa [← hxy] using hx⟩
+  left_inv x := Subtype.ext (e.symm_apply_apply x.1)
+  right_inv y := Subtype.ext (e.apply_symm_apply y.1)
+  continuous_toFun := (e.continuous.comp continuous_subtype_val).subtype_mk _
+  continuous_invFun := (e.symm.continuous.comp continuous_subtype_val).subtype_mk _
+
+lemma card_connectedComponents_eq_two_iff_rankOne_prod {α : Set (ℝ × ℝ)} (hα : IsCompact α) :
+    Nat.card (ConnectedComponents ↥(αᶜ)) = 2 ↔ RankOne ↥α := by
+  let e : (ℝ × ℝ) ≃ₜ ℂ := Complex.equivRealProdCLM.toHomeomorph.symm
+  have hcompl_eq : e '' (αᶜ) = (e '' α)ᶜ := e.toEquiv.image_compl α
+  have he_compl : ↥(αᶜ) ≃ₜ ↥((e '' α)ᶜ) :=
+    (homeomorphSubtypeImage e (αᶜ)).trans (Homeomorph.setCongr hcompl_eq)
+  have he_α : ↥α ≃ₜ ↥(e '' α) := homeomorphSubtypeImage e α
+  rw [natCard_connectedComponents_congr he_compl,
+      card_connectedComponents_eq_two_iff_rankOne (hα.image e.continuous),
+      ← rankOne_iff_of_homeomorph he_α]
+
+end MO188420
 
 theorem OMA.solution : type_of% @OMA.S_mo_188420.main := by
-  intro α β hαc _ hβc _ ⟨hαβ⟩
-  open OMA.P_mo_188420 in
-  have hαC : IsCompact (planeEquiv '' α) := hαc.image planeEquiv.continuous
-  have hβC : IsCompact (planeEquiv '' β) := hβc.image planeEquiv.continuous
-  have he : ↥(planeEquiv '' α) ≃ₜ ↥(planeEquiv '' β) :=
-    (planeEquiv.image α).symm.trans (hαβ.trans (planeEquiv.image β))
-  obtain ⟨eα⟩ := connectedComponents_compl_equiv α
-  obtain ⟨eβ⟩ := connectedComponents_compl_equiv β
-  rw [Nat.card_congr eα, Nat.card_congr eβ,
-    natCard_connectedComponents_eq_two_iff_isInfCyclic hαC,
-    natCard_connectedComponents_eq_two_iff_isInfCyclic hβC,
-    isInfCyclic_of_homeomorph he]
+  intro α β hα_comp _ hβ_comp _ ⟨e⟩
+  rw [MO188420.card_connectedComponents_eq_two_iff_rankOne_prod hα_comp,
+      MO188420.card_connectedComponents_eq_two_iff_rankOne_prod hβ_comp]
+  exact MO188420.rankOne_iff_of_homeomorph e

@@ -1,459 +1,408 @@
 import OMAReductions.R_arxiv_1804_09847_R1_H2_R1
 
-open scoped Classical
-
-namespace OMA.H2Proof
+namespace PolyMertens
 
 open OMA.S_arxiv_1804_09847 Polynomial
 
-lemma mem_monicOfDegree_iff {K : Type} [Field K] [Fintype K] (d : ℕ) (f : K[X]) :
-    f ∈ monicOfDegree K d ↔ f.Monic ∧ f.natDegree = d := by
+open scoped Classical
+
+private lemma mem_monicOfDegree_iff {K : Type} [Field K] [Fintype K] (d : ℕ) (P : K[X]) :
+    P ∈ monicOfDegree K d ↔ P.Monic ∧ P.natDegree = d := by
   constructor
-  · intro hf
-    unfold monicOfDegree at hf
-    rw [Finset.mem_image] at hf
-    rcases hf with ⟨c, _, rfl⟩
-    rcases eq_or_ne d 0 with rfl | hd
-    · simp [monic_one]
-    · have hdeg : (∑ i : Fin d, C (c i) * X ^ (i : ℕ)).natDegree < d := by
-        refine (natDegree_sum_le _ _).trans_lt ?_
-        rw [Finset.fold_max_lt]
-        refine ⟨Nat.pos_of_ne_zero hd, fun i _ => ?_⟩
-        calc (C (c i) * X ^ (i : ℕ)).natDegree
-            ≤ (C (c i)).natDegree + (X ^ (i : ℕ)).natDegree := natDegree_mul_le
-          _ ≤ 0 + (i : ℕ) := by simp [natDegree_C]
-          _ < d := by omega
-      have hlt : (∑ i : Fin d, C (c i) * X ^ (i : ℕ)).degree < (X ^ d : K[X]).degree := by
-        rw [degree_X_pow]
-        rcases eq_or_ne (∑ i : Fin d, C (c i) * X ^ (i : ℕ)) 0 with h0 | h0
-        · simp [h0]
-        · rw [degree_eq_natDegree h0]
-          exact_mod_cast hdeg
-      refine ⟨(monic_X_pow d).add_of_left hlt, ?_⟩
-      rw [natDegree_add_eq_left_of_degree_lt hlt, natDegree_X_pow]
-  · rintro ⟨hm, hdeg⟩
-    exact OMA.R_arxiv_1804_09847_R1.mem_monicOfDegree hm hdeg
+  · intro hP
+    unfold monicOfDegree at hP
+    obtain ⟨c, -, rfl⟩ := Finset.mem_image.mp hP
+    have hdeg_sum : (∑ i : Fin d, C (c i) * X ^ (i : ℕ)).degree < (X ^ d : K[X]).degree := by
+      rw [degree_X_pow]
+      have hfin : ∀ s : Finset (Fin d),
+          (∑ i ∈ s, C (c i) * X ^ (i : ℕ)).degree < (d : WithBot ℕ) := by
+        intro s
+        induction s using Finset.induction_on with
+        | empty =>
+          rw [Finset.sum_empty, degree_zero]
+          exact WithBot.bot_lt_coe d
+        | insert a s ha ih =>
+          rw [Finset.sum_insert ha]
+          exact (degree_add_le _ _).trans_lt (max_lt
+            ((degree_C_mul_X_pow_le (a : ℕ) (c a)).trans_lt (WithBot.coe_lt_coe.mpr a.isLt)) ih)
+      exact hfin Finset.univ
+    refine ⟨(monic_X_pow d).add_of_left hdeg_sum, ?_⟩
+    rw [natDegree_add_eq_left_of_degree_lt hdeg_sum, natDegree_X_pow]
+  · rintro ⟨hmon, hdeg⟩
+    unfold monicOfDegree
+    refine Finset.mem_image.mpr ⟨fun i : Fin d => P.coeff (i : ℕ), Finset.mem_univ _, ?_⟩
+    ext k
+    rw [coeff_add, coeff_X_pow, finsetSum_coeff]
+    simp_rw [coeff_C_mul_X_pow]
+    by_cases hk : k < d
+    · have hne : k ≠ d := Nat.ne_of_lt hk
+      rw [if_neg hne, zero_add]
+      rw [Finset.sum_eq_single ⟨k, hk⟩]
+      · simp
+      · intro i _ hi
+        have hik : k ≠ (i : ℕ) := fun h => hi (Fin.ext h.symm)
+        exact if_neg hik
+      · intro h; exact absurd (Finset.mem_univ _) h
+    · have hsum0 : ∑ i : Fin d, (if k = (i : ℕ) then P.coeff (i : ℕ) else 0) = 0 := by
+        refine Finset.sum_eq_zero fun i _ => ?_
+        exact if_neg (by omega)
+      rw [hsum0, add_zero]
+      by_cases heq : k = d
+      · subst heq
+        rw [if_pos rfl, ← hdeg]
+        exact hmon.leadingCoeff.symm
+      · rw [if_neg heq]
+        exact (coeff_eq_zero_of_natDegree_lt (by omega)).symm
 
-lemma dvd_X_pow_card_pow_sub_X_iff {K : Type} [Field K] [Fintype K]
-    {P : K[X]} (hP : Irreducible P) (m : ℕ) :
-    P ∣ X ^ (Fintype.card K ^ m) - X ↔ P.natDegree ∣ m := by
-  have : Fact (Irreducible P) := ⟨hP⟩
-  let L := AdjoinRoot P
-  have : Module.Finite K L := (AdjoinRoot.powerBasis hP.ne_zero).finite
-  have : Finite L := Module.finite_of_finite K
-  rw [← AdjoinRoot.mk_eq_zero (f := P), ← AdjoinRoot.aeval_eq]
-  simp only [map_sub, map_pow, aeval_X, sub_eq_zero]
-  have hL : ∀ x : L, (FiniteField.frobeniusAlgHom K L ^ m) x = x ^ (Fintype.card K ^ m) := by
-    intro x
-    rw [AlgHom.coe_pow, FiniteField.coe_frobeniusAlgHom, pow_iterate]
-  have hiff : (AdjoinRoot.root P) ^ (Fintype.card K ^ m) = AdjoinRoot.root P ↔
-      FiniteField.frobeniusAlgHom K L ^ m = 1 := by
-    constructor
-    · intro h
-      apply AdjoinRoot.algHom_ext
-      rw [hL, h, AlgHom.one_apply]
-    · intro h
-      have h1 := DFunLike.congr_fun h (AdjoinRoot.root P)
-      rwa [hL, AlgHom.one_apply] at h1
-  rw [hiff, ← orderOf_dvd_iff_pow_eq_one, FiniteField.orderOf_frobeniusAlgHom,
-    (AdjoinRoot.powerBasis hP.ne_zero).finrank, AdjoinRoot.powerBasis_dim]
+private lemma monic_multiset_prod {K : Type} [Field K] (s : Multiset K[X])
+    (hs : ∀ P ∈ s, P.Monic) : s.prod.Monic := by
+  induction s using Multiset.induction_on with
+  | empty => exact monic_one
+  | cons P t ih =>
+    rw [Multiset.prod_cons]
+    exact (hs P (Multiset.mem_cons_self P t)).mul
+      (ih fun Q hQ => hs Q (Multiset.mem_cons_of_mem hQ))
 
-lemma squarefree_X_pow_card_pow_sub_X {K : Type} [Field K] [Fintype K]
-    {m : ℕ} (hm : 0 < m) :
-    (X ^ (Fintype.card K ^ m) - X : K[X]).Monic ∧
-    (X ^ (Fintype.card K ^ m) - X : K[X]).natDegree = Fintype.card K ^ m ∧
-    Squarefree (X ^ (Fintype.card K ^ m) - X : K[X]) := by
-  set q := Fintype.card K
-  have hq : 1 < q := Fintype.one_lt_card
-  have hqm : 1 < q ^ m := one_lt_pow₀ hq hm.ne'
-  have hlt : (X : K[X]).degree < (X ^ (q ^ m) : K[X]).degree := by
-    rw [degree_X, degree_X_pow]
-    exact_mod_cast hqm
-  have hltNeg : (-X : K[X]).degree < (X ^ (q ^ m) : K[X]).degree := by
-    rwa [degree_neg]
-  have hmonic : (X ^ (q ^ m) - X : K[X]).Monic := by
-    rw [sub_eq_add_neg]
-    exact (monic_X_pow (q ^ m)).add_of_left hltNeg
-  have hdeg : (X ^ (q ^ m) - X : K[X]).natDegree = q ^ m := by
-    rw [sub_eq_add_neg, natDegree_add_eq_left_of_degree_lt hltNeg, natDegree_X_pow]
-  have hderiv : derivative (X ^ (q ^ m) - X : K[X]) = -1 := by
-    rw [derivative_sub, derivative_X_pow, derivative_X]
-    have hq0 : ((q ^ m : ℕ) : K) = 0 := by
-      rw [Nat.cast_pow, FiniteField.cast_card_eq_zero, zero_pow hm.ne']
-    simp [hq0]
-  have hsep : Separable (X ^ (q ^ m) - X : K[X]) := by
-    refine ⟨0, -1, ?_⟩
-    rw [hderiv]
-    ring
-  exact ⟨hmonic, hdeg, hsep.squarefree⟩
-
-lemma sum_divisors_mul_card_irreducible {K : Type} [Field K] [Fintype K]
-    {m : ℕ} (hm : 0 < m) :
-    ∑ d ∈ m.divisors, d * ((monicOfDegree K d).filter Irreducible).card = Fintype.card K ^ m := by
-  set q := Fintype.card K
-  set F : K[X] := X ^ (q ^ m) - X
-  obtain ⟨hmonic, hdeg, hsq⟩ := squarefree_X_pow_card_pow_sub_X (K := K) hm
-  have hF0 : F ≠ 0 := hmonic.ne_zero
-  have hnodup : (UniqueFactorizationMonoid.normalizedFactors F).Nodup :=
-    (UniqueFactorizationMonoid.squarefree_iff_nodup_normalizedFactors hF0).1 hsq
-  have hprod : (UniqueFactorizationMonoid.normalizedFactors F).prod = F := by
-    have h := Polynomial.leadingCoeff_mul_prod_normalizedFactors F
-    rwa [hmonic.leadingCoeff, map_one, one_mul] at h
-  have hmem_iff : ∀ P : K[X], P ∈ (UniqueFactorizationMonoid.normalizedFactors F).toFinset ↔
-      P ∈ m.divisors.biUnion (fun d => (monicOfDegree K d).filter Irreducible) := by
+private lemma sum_deg_mul_card_irred {K : Type} [Field K] [Fintype K] {n : ℕ} (hn : 0 < n) :
+    ∑ d ∈ n.divisors, d * ((monicOfDegree K d).filter Irreducible).card = (Fintype.card K) ^ n := by
+  have hq_gt : 1 < Fintype.card K := Fintype.one_lt_card
+  let q := Fintype.card K
+  let F : K[X] := X ^ (q ^ n) - X
+  have hF_ne : F ≠ 0 := FiniteField.X_pow_card_pow_sub_X_ne_zero K hn.ne' hq_gt
+  have hF_deg : F.natDegree = q ^ n := FiniteField.X_pow_card_pow_sub_X_natDegree_eq K hn.ne' hq_gt
+  have hF_sep : F.Separable := by
+    obtain ⟨p, hp⟩ := CharP.exists K
+    have : CharP K p := hp
+    obtain ⟨m, _, hm⟩ := FiniteField.card K p
+    have hpq : p ∣ q := by
+      have : p ∣ p ^ (m : ℕ) := dvd_pow_self p m.ne_zero
+      rwa [← hm] at this
+    exact galois_poly_separable p (q ^ n) (dvd_pow hpq hn.ne')
+  have hF_sqf : Squarefree F := hF_sep.squarefree
+  set s := UniqueFactorizationMonoid.normalizedFactors F
+  have hs_nodup : s.Nodup := by
+    rw [Multiset.nodup_iff_count_le_one]
     intro P
-    rw [Multiset.mem_toFinset, Polynomial.mem_normalizedFactors_iff hF0, Finset.mem_biUnion]
+    by_contra hgt
+    have h2 : 2 ≤ s.count P := by omega
+    have hle : P ::ₘ P ::ₘ 0 ≤ s := by
+      rw [Multiset.le_iff_count]
+      intro Q
+      by_cases hQP : Q = P
+      · subst hQP
+        simp only [Multiset.count_cons_self, Multiset.count_zero]
+        omega
+      · simp only [Multiset.count_cons_of_ne hQP, Multiset.count_zero]
+        exact Nat.zero_le _
+    have hmul : P * P ∣ s.prod := by
+      have := Multiset.prod_dvd_prod_of_le hle
+      simpa only [Multiset.prod_cons, Multiset.prod_zero, mul_one] using this
+    have hdvd : P * P ∣ F := hmul.trans (UniqueFactorizationMonoid.prod_normalizedFactors hF_ne).dvd
+    have hmem : P ∈ s := Multiset.count_pos.mp (by omega)
+    have hirr : Irreducible P := UniqueFactorizationMonoid.irreducible_of_normalized_factor P hmem
+    exact hirr.not_isUnit (hF_sqf P hdvd)
+  have h0_notMem : (0 : K[X]) ∉ s := UniqueFactorizationMonoid.zero_notMem_normalizedFactors F
+  have hF_mon : F.Monic := by
+    apply monic_X_pow_sub
+    rw [degree_X]
+    have h2 : 1 < q ^ n := by
+      have h1 : q ^ 1 ≤ q ^ n := Nat.pow_le_pow_right (by omega) hn
+      rw [pow_one] at h1
+      omega
+    exact_mod_cast h2
+  have hs_prod : s.prod = F := by
+    have hprod_mon : s.prod.Monic :=
+      monic_multiset_prod s fun P hP => ((Polynomial.mem_normalizedFactors_iff hF_ne).mp hP).2.1
+    exact eq_of_monic_of_associated hprod_mon hF_mon
+      (UniqueFactorizationMonoid.prod_normalizedFactors hF_ne)
+  have hsum_deg : ∑ P ∈ s.toFinset, P.natDegree = q ^ n := by
+    rw [← hF_deg, ← hs_prod, natDegree_multiset_prod s h0_notMem]
+    rw [Finset.sum_eq_multiset_sum, Multiset.toFinset_val, Multiset.dedup_eq_self.mpr hs_nodup]
+  have hmem_s : ∀ P : K[X], P ∈ s.toFinset ↔ Irreducible P ∧ P.Monic ∧ P.natDegree ∣ n := by
+    intro P
+    rw [Multiset.mem_toFinset, Polynomial.mem_normalizedFactors_iff hF_ne]
     constructor
-    · rintro ⟨hPirr, hPmonic, hPdvd⟩
-      refine ⟨P.natDegree,
-        Nat.mem_divisors.2 ⟨(dvd_X_pow_card_pow_sub_X_iff hPirr m).1 hPdvd, hm.ne'⟩, ?_⟩
-      rw [Finset.mem_filter, mem_monicOfDegree_iff]
-      exact ⟨⟨hPmonic, rfl⟩, hPirr⟩
-    · rintro ⟨d, hd, hP⟩
-      rw [Finset.mem_filter, mem_monicOfDegree_iff] at hP
-      rcases hP with ⟨⟨hPmonic, hPdeg⟩, hPirr⟩
-      refine ⟨hPirr, hPmonic, (dvd_X_pow_card_pow_sub_X_iff hPirr m).2 ?_⟩
-      rw [hPdeg]
-      exact (Nat.mem_divisors.1 hd).1
-  have hfinset : (UniqueFactorizationMonoid.normalizedFactors F).toFinset =
-      m.divisors.biUnion (fun d => (monicOfDegree K d).filter Irreducible) :=
-    Finset.ext hmem_iff
-  have hdisj : Set.PairwiseDisjoint (m.divisors : Set ℕ)
-      (fun d => (monicOfDegree K d).filter Irreducible) := by
-    intro d _ d' _ hne
-    change Disjoint ((monicOfDegree K d).filter Irreducible)
-      ((monicOfDegree K d').filter Irreducible)
-    rw [Finset.disjoint_left]
-    intro P hP hP'
-    rw [Finset.mem_filter, mem_monicOfDegree_iff] at hP hP'
-    exact hne (hP.1.2.symm.trans hP'.1.2)
-  have h0_not_mem : (0 : K[X]) ∉ UniqueFactorizationMonoid.normalizedFactors F :=
-    UniqueFactorizationMonoid.zero_notMem_normalizedFactors F
-  calc ∑ d ∈ m.divisors, d * ((monicOfDegree K d).filter Irreducible).card
-      = ∑ d ∈ m.divisors, ∑ P ∈ (monicOfDegree K d).filter Irreducible, P.natDegree := by
-        refine Finset.sum_congr rfl fun d _ => ?_
-        calc d * ((monicOfDegree K d).filter Irreducible).card
-            = ∑ _P ∈ (monicOfDegree K d).filter Irreducible, d := by
-              rw [Finset.sum_const, smul_eq_mul, mul_comm]
-          _ = ∑ P ∈ (monicOfDegree K d).filter Irreducible, P.natDegree := by
-              refine Finset.sum_congr rfl fun P hP => ?_
-              rw [Finset.mem_filter, mem_monicOfDegree_iff] at hP
-              exact hP.1.2.symm
-    _ = ∑ P ∈ m.divisors.biUnion (fun d => (monicOfDegree K d).filter Irreducible), P.natDegree :=
-        (Finset.sum_biUnion hdisj).symm
-    _ = ∑ P ∈ (UniqueFactorizationMonoid.normalizedFactors F).toFinset, P.natDegree := by
-        rw [hfinset]
-    _ = ((UniqueFactorizationMonoid.normalizedFactors F).map natDegree).sum := by
-        change (((UniqueFactorizationMonoid.normalizedFactors F).toFinset.val).map natDegree).sum = _
-        rw [Multiset.toFinset_val, hnodup.dedup]
-    _ = (UniqueFactorizationMonoid.normalizedFactors F).prod.natDegree :=
-        (natDegree_multiset_prod _ h0_not_mem).symm
-    _ = F.natDegree := by rw [hprod]
-    _ = q ^ m := hdeg
+    · rintro ⟨hirr, hmon, hdvd⟩
+      refine ⟨hirr, hmon, ?_⟩
+      have hdvd' : P ∣ X ^ (Nat.card K) ^ n - X := by
+        rwa [Nat.card_eq_fintype_card]
+      exact (hirr.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X).mpr hdvd'
+    · rintro ⟨hirr, hmon, hdeg_dvd⟩
+      refine ⟨hirr, hmon, ?_⟩
+      have hdvd' := (hirr.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X).mp hdeg_dvd
+      rwa [Nat.card_eq_fintype_card] at hdvd'
+  rw [← hsum_deg]
+  have hmaps : ∀ P ∈ s.toFinset, P.natDegree ∈ n.divisors := by
+    intro P hP
+    exact Nat.mem_divisors.mpr ⟨((hmem_s P).mp hP).2.2, hn.ne'⟩
+  rw [← Finset.sum_fiberwise_of_maps_to hmaps]
+  refine Finset.sum_congr rfl fun d hd => ?_
+  have hd_dvd : d ∣ n := (Nat.mem_divisors.mp hd).1
+  have hfilt : s.toFinset.filter (fun P => P.natDegree = d) = (monicOfDegree K d).filter Irreducible := by
+    ext P
+    simp only [Finset.mem_filter, hmem_s, mem_monicOfDegree_iff]
+    constructor
+    · rintro ⟨⟨hirr, hmon, _⟩, hdeg⟩
+      exact ⟨⟨hmon, hdeg⟩, hirr⟩
+    · rintro ⟨⟨hmon, hdeg⟩, hirr⟩
+      exact ⟨⟨hirr, hmon, hdeg ▸ hd_dvd⟩, hdeg⟩
+  rw [hfilt]
+  have hconst : ∑ P ∈ (monicOfDegree K d).filter Irreducible, P.natDegree =
+      ∑ _P ∈ (monicOfDegree K d).filter Irreducible, d := by
+    refine Finset.sum_congr rfl fun P hP => ?_
+    exact ((mem_monicOfDegree_iff d P).mp (Finset.mem_filter.mp hP).1).2
+  rw [hconst, Finset.sum_const, smul_eq_mul, mul_comm]
 
-lemma neg_log_one_sub_bounds (x : ℝ) (hx0 : 0 < x) (hx1 : x < 1) (N : ℕ) :
-    0 ≤ -Real.log (1 - x) - ∑ k ∈ Finset.Icc 1 N, x ^ k / k ∧
-    -Real.log (1 - x) - ∑ k ∈ Finset.Icc 1 N, x ^ k / k ≤ x ^ (N + 1) / ((N + 1 : ℝ) * (1 - x)) := by
-  let S : ℝ → ℝ := fun t => ∑ k ∈ Finset.range N, t ^ (k + 1) / (k + 1 : ℝ)
-  have hS_eq : ∀ t : ℝ, ∑ k ∈ Finset.Icc 1 N, t ^ k / k = S t := by
-    intro t
-    rw [show Finset.Icc 1 N = Finset.Ico 1 (N + 1) from rfl, Finset.sum_Ico_eq_sum_range]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    simp [add_comm]
-  rw [hS_eq]
-  let g1 : ℝ → ℝ := fun t => -Real.log (1 - t) - S t
-  let g2 : ℝ → ℝ := fun t => t ^ (N + 1) / ((N + 1 : ℝ) * (1 - x)) - g1 t
-  have hg1_deriv : ∀ t : ℝ, t < 1 → HasDerivAt g1 (t ^ N / (1 - t)) t := by
-    intro t ht
-    have ht1 : 1 - t ≠ 0 := sub_ne_zero.2 ht.ne'
-    have hlog : HasDerivAt (fun s => -Real.log (1 - s)) (1 - t)⁻¹ t := by
-      have h1 : HasDerivAt (fun s : ℝ => 1 - s) (-1) t := by
-        simpa using (hasDerivAt_id t).const_sub (1 : ℝ)
-      have h2 := ((Real.hasDerivAt_log ht1).comp t h1).neg
-      have hderiv_eq : -((1 - t)⁻¹ * (-1)) = (1 - t)⁻¹ := by ring
-      rw [hderiv_eq] at h2
-      exact h2
-    have hS : HasDerivAt S (∑ k ∈ Finset.range N, t ^ k) t := by
-      have hterm : ∀ k : ℕ,
-          HasDerivAt (fun s : ℝ => s ^ (k + 1) / (k + 1 : ℝ)) (t ^ k) t := by
-        intro k
-        have hk : (k + 1 : ℝ) ≠ 0 := by positivity
-        have hd := (hasDerivAt_pow (k + 1) t).div_const (k + 1 : ℝ)
-        have heq : (↑(k + 1) : ℝ) * t ^ (k + 1 - 1) / (k + 1 : ℝ) = t ^ k := by
-          push_cast
-          field_simp [hk]
-        rwa [heq] at hd
-      suffices ∀ n : ℕ, HasDerivAt (fun s => ∑ k ∈ Finset.range n, s ^ (k + 1) / (k + 1 : ℝ))
-          (∑ k ∈ Finset.range n, t ^ k) t from this N
-      intro n
-      induction n with
-      | zero => simp [hasDerivAt_const]
-      | succ n ih =>
-        simp only [Finset.sum_range_succ]
-        exact ih.add (hterm n)
-    have hsub := hlog.sub hS
-    have hgeom : (1 - t) * ∑ k ∈ Finset.range N, t ^ k = 1 - t ^ N := by
-      have hg := mul_geom_sum t N
-      linarith
-    have heq : (1 - t)⁻¹ - ∑ k ∈ Finset.range N, t ^ k = t ^ N / (1 - t) := by
-      field_simp [ht1]
-      linarith [hgeom]
-    rwa [heq] at hsub
-  have hg1_cont : ContinuousOn g1 (Set.Icc 0 x) := by
-    refine ContinuousOn.sub ?_ ?_
-    · refine ContinuousOn.neg (Real.continuousOn_log.comp (continuousOn_const.sub continuousOn_id) ?_)
-      intro t ht
-      exact ne_of_gt (by linarith [ht.2, hx1])
-    · exact Continuous.continuousOn (by continuity)
-  have hg2_cont : ContinuousOn g2 (Set.Icc 0 x) :=
-    (Continuous.continuousOn (by continuity)).sub hg1_cont
-  have hint : interior (Set.Icc 0 x) = Set.Ioo 0 x := interior_Icc
-  have hg1_mono : MonotoneOn g1 (Set.Icc 0 x) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun t => t ^ N / (1 - t))
-      (convex_Icc 0 x) hg1_cont ?_ ?_
-    · intro t ht
-      rw [hint] at ht
-      exact (hg1_deriv t (ht.2.trans hx1)).hasDerivWithinAt
-    · intro t ht
-      rw [hint] at ht
-      have ht0 : 0 ≤ t := ht.1.le
-      have ht1 : 0 < 1 - t := sub_pos.2 (ht.2.trans hx1)
-      positivity
-  have hg2_mono : MonotoneOn g2 (Set.Icc 0 x) := by
-    refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun t => t ^ N / (1 - x) - t ^ N / (1 - t))
-      (convex_Icc 0 x) hg2_cont ?_ ?_
-    · intro t ht
-      rw [hint] at ht
-      have hpow : HasDerivAt (fun s : ℝ => s ^ (N + 1) / ((N + 1 : ℝ) * (1 - x)))
-          (t ^ N / (1 - x)) t := by
-        have hN : (N + 1 : ℝ) ≠ 0 := by positivity
-        have hx1' : 1 - x ≠ 0 := sub_ne_zero.2 hx1.ne'
-        have hd := (hasDerivAt_pow (N + 1) t).div_const ((N + 1 : ℝ) * (1 - x))
-        have heq : (↑(N + 1) : ℝ) * t ^ (N + 1 - 1) / ((N + 1 : ℝ) * (1 - x)) = t ^ N / (1 - x) := by
-          push_cast
-          field_simp [hN, hx1']
-        rwa [heq] at hd
-      exact (hpow.sub (hg1_deriv t (ht.2.trans hx1))).hasDerivWithinAt
-    · intro t ht
-      rw [hint] at ht
-      have ht0 : 0 ≤ t ^ N := pow_nonneg ht.1.le N
-      have h1x : 0 < 1 - x := sub_pos.2 hx1
-      have h1t : 1 - x ≤ 1 - t := by linarith [ht.2]
-      have hdiv : t ^ N / (1 - t) ≤ t ^ N / (1 - x) :=
-        div_le_div_of_nonneg_left ht0 h1x h1t
-      linarith
-  have h0_mem : (0 : ℝ) ∈ Set.Icc 0 x := ⟨le_rfl, hx0.le⟩
-  have hx_mem : x ∈ Set.Icc 0 x := ⟨hx0.le, le_rfl⟩
-  have hg1_0 : g1 0 = 0 := by simp [g1, S]
-  have hg2_0 : g2 0 = 0 := by simp [g2, hg1_0]
-  constructor
-  · have h := hg1_mono h0_mem hx_mem hx0.le
-    rw [hg1_0] at h
-    exact h
-  · have h := hg2_mono h0_mem hx_mem hx0.le
-    rw [hg2_0] at h
-    exact sub_nonneg.1 h
+private lemma card_irred_le_card_pow {K : Type} [Field K] [Fintype K] {d : ℕ} (hd : 0 < d) :
+    ((monicOfDegree K d).filter Irreducible).card ≤ (Fintype.card K) ^ d := by
+  have h1 : d * ((monicOfDegree K d).filter Irreducible).card ≤
+      ∑ e ∈ d.divisors, e * ((monicOfDegree K e).filter Irreducible).card :=
+    Finset.single_le_sum (f := fun e => e * ((monicOfDegree K e).filter Irreducible).card)
+      (fun _ _ => Nat.zero_le _) (Nat.mem_divisors_self d hd.ne')
+  rw [sum_deg_mul_card_irred hd] at h1
+  exact (Nat.le_mul_of_pos_left _ hd).trans h1
 
-lemma sum_inv_two_pow_le_one (M : ℕ) :
-    ∑ d ∈ Finset.Icc 1 M, (1 / 2 : ℝ) ^ d ≤ 1 := by
-  have h : ∀ n : ℕ, ∑ d ∈ Finset.Icc 1 n, (1 / 2 : ℝ) ^ d = 1 - (1 / 2 : ℝ) ^ n := by
-    intro n
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [Finset.sum_Icc_succ_top (Nat.succ_pos n), ih]
-      ring
-  rw [h M]
-  linarith [pow_nonneg (by norm_num : (0 : ℝ) ≤ 1 / 2) M]
-
-end OMA.H2Proof
-
-theorem OMA.solution : OMA.R_arxiv_1804_09847_R1_H2_R1.H2 := by
-  intro K _ _
-  refine ⟨3, fun M hM => ?_⟩
-  set q := Fintype.card K
-  have hq_nat : 2 ≤ q := Fintype.one_lt_card
-  have hq : (2 : ℝ) ≤ q := by exact_mod_cast hq_nat
-  have hq_pos : (0 : ℝ) < q := by linarith
-  let pi : ℕ → ℕ := fun d => ((OMA.S_arxiv_1804_09847.monicOfDegree K d).filter Irreducible).card
-  let mainTerm : ℕ → ℕ → ℝ := fun d k => (pi d : ℝ) * (((q : ℝ) ^ d)⁻¹ ^ k / k)
-  let tailTerm : ℕ → ℝ := fun d =>
-    (pi d : ℝ) * (-Real.log (1 - ((q : ℝ) ^ d)⁻¹) -
-      ∑ k ∈ Finset.Icc 1 (M / d), ((q : ℝ) ^ d)⁻¹ ^ k / k)
-  have hsplit : ∑ d ∈ Finset.Icc 1 M, (pi d : ℝ) * -Real.log (1 - ((q : ℝ) ^ d)⁻¹) =
-      (∑ d ∈ Finset.Icc 1 M, ∑ k ∈ Finset.Icc 1 (M / d), mainTerm d k) +
-      ∑ d ∈ Finset.Icc 1 M, tailTerm d := by
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun d _ => ?_
-    simp only [mainTerm, tailTerm, ← Finset.mul_sum]
-    ring
-  have hmain_eq : ∑ d ∈ Finset.Icc 1 M, ∑ k ∈ Finset.Icc 1 (M / d), mainTerm d k =
+private lemma sum_partial_log_eq_harmonic {K : Type} [Field K] [Fintype K] (M : ℕ) :
+    ∑ d ∈ Finset.Icc 1 M,
+      (((monicOfDegree K d).filter Irreducible).card : ℝ) *
+        (∑ i ∈ Finset.range (M / d), ((Fintype.card K : ℝ) ^ d)⁻¹ ^ (i + 1) / ((i : ℝ) + 1)) =
       (harmonic M : ℝ) := by
-    have hsig : ∑ d ∈ Finset.Icc 1 M, ∑ k ∈ Finset.Icc 1 (M / d), mainTerm d k =
-        ∑ p ∈ (Finset.Icc 1 M).sigma (fun d => Finset.Icc 1 (M / d)), mainTerm p.1 p.2 :=
-      Finset.sum_sigma' (Finset.Icc 1 M) (fun d => Finset.Icc 1 (M / d)) mainTerm
-    rw [hsig]
-    have hbij : ∑ p ∈ (Finset.Icc 1 M).sigma (fun d => Finset.Icc 1 (M / d)), mainTerm p.1 p.2 =
-        ∑ p ∈ (Finset.Icc 1 M).sigma (fun m => m.divisors),
-          ((p.2 : ℝ) * (pi p.2 : ℝ)) / ((p.1 : ℝ) * (q : ℝ) ^ p.1) := by
-      refine Finset.sum_nbij' (fun p => ⟨p.1 * p.2, p.1⟩) (fun p => ⟨p.2, p.1 / p.2⟩) ?_ ?_ ?_ ?_ ?_
-      · intro p hp
-        rw [Finset.mem_sigma, Finset.mem_Icc] at hp
-        rcases hp with ⟨⟨hd1, hdM⟩, hp2⟩
-        rw [Finset.mem_Icc] at hp2
-        rcases hp2 with ⟨hk1, hkM⟩
-        rw [Finset.mem_sigma, Finset.mem_Icc, Nat.mem_divisors]
-        refine ⟨⟨Nat.mul_pos hd1 hk1, ?_⟩, ⟨dvd_mul_right _ _, (Nat.mul_pos hd1 hk1).ne'⟩⟩
-        calc p.1 * p.2 ≤ p.1 * (M / p.1) := Nat.mul_le_mul_left p.1 hkM
-          _ ≤ M := Nat.mul_div_le M p.1
-      · intro p hp
-        rw [Finset.mem_sigma, Finset.mem_Icc, Nat.mem_divisors] at hp
-        rcases hp with ⟨⟨hm1, hmM⟩, ⟨hdvd, hm0⟩⟩
-        have hd_pos : 0 < p.2 := Nat.pos_of_dvd_of_pos hdvd hm1
-        have hd_le_m : p.2 ≤ p.1 := Nat.le_of_dvd hm1 hdvd
-        have hdiv_pos : 0 < p.1 / p.2 := Nat.div_pos hd_le_m hd_pos
-        rw [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_Icc]
-        exact ⟨⟨hd_pos, hd_le_m.trans hmM⟩, ⟨hdiv_pos, Nat.div_le_div_right hmM⟩⟩
-      · intro p hp
-        rw [Finset.mem_sigma, Finset.mem_Icc] at hp
-        exact Sigma.ext rfl (heq_of_eq (Nat.mul_div_cancel_left p.2 hp.1.1))
-      · intro p hp
-        rw [Finset.mem_sigma, Nat.mem_divisors] at hp
-        exact Sigma.ext (Nat.mul_div_cancel' hp.2.1) (heq_of_eq rfl)
-      · intro p hp
-        rw [Finset.mem_sigma, Finset.mem_Icc, Finset.mem_Icc] at hp
-        have hd_pos : 0 < p.1 := hp.1.1
-        have hk_pos : 0 < p.2 := hp.2.1
-        have hd0 : (p.1 : ℝ) ≠ 0 := by exact_mod_cast hd_pos.ne'
-        have hk0 : (p.2 : ℝ) ≠ 0 := by exact_mod_cast hk_pos.ne'
-        have hqm0 : (q : ℝ) ^ (p.1 * p.2) ≠ 0 := pow_ne_zero _ hq_pos.ne'
-        have hpow : ((q : ℝ) ^ p.1)⁻¹ ^ p.2 = ((q : ℝ) ^ (p.1 * p.2))⁻¹ := by
-          rw [← inv_pow, ← pow_mul, inv_pow]
-        simp only [mainTerm, hpow, Nat.cast_mul]
-        field_simp [hd0, hk0, hqm0]
-    have hsig2 : ∑ p ∈ (Finset.Icc 1 M).sigma (fun m => m.divisors),
-          ((p.2 : ℝ) * (pi p.2 : ℝ)) / ((p.1 : ℝ) * (q : ℝ) ^ p.1) =
-        ∑ m ∈ Finset.Icc 1 M, ∑ d ∈ m.divisors,
-          ((d : ℝ) * (pi d : ℝ)) / ((m : ℝ) * (q : ℝ) ^ m) :=
-      (Finset.sum_sigma' (Finset.Icc 1 M) (fun m => m.divisors)
-        (fun m d => ((d : ℝ) * (pi d : ℝ)) / ((m : ℝ) * (q : ℝ) ^ m))).symm
-    rw [hbij, hsig2]
-    have hsum_m : ∀ m ∈ Finset.Icc 1 M,
-        (∑ d ∈ m.divisors, ((d : ℝ) * (pi d : ℝ)) / ((m : ℝ) * (q : ℝ) ^ m)) = (m : ℝ)⁻¹ := by
-      intro m hm
-      rw [Finset.mem_Icc] at hm
-      rw [← Finset.sum_div]
-      have hcnt : ∑ d ∈ m.divisors, (d : ℝ) * (pi d : ℝ) = (q : ℝ) ^ m := by
-        exact_mod_cast OMA.H2Proof.sum_divisors_mul_card_irreducible (K := K) hm.1
-      rw [hcnt]
-      have hm_pos : 0 < m := hm.1
-      have hm0 : (m : ℝ) ≠ 0 := by exact_mod_cast hm_pos.ne'
-      have hqm0 : (q : ℝ) ^ m ≠ 0 := pow_ne_zero m hq_pos.ne'
-      field_simp [hm0, hqm0]
-    rw [Finset.sum_congr rfl hsum_m, harmonic_eq_sum_Icc, Rat.cast_sum]
-    simp
-  have htail_nonneg : 0 ≤ ∑ d ∈ Finset.Icc 1 M, tailTerm d := by
-    refine Finset.sum_nonneg fun d hd => ?_
-    rw [Finset.mem_Icc] at hd
-    have hd_pos : 0 < d := hd.1
-    have hqd_gt1 : (1 : ℝ) < (q : ℝ) ^ d := one_lt_pow₀ (by linarith) hd_pos.ne'
-    have hx0 : 0 < ((q : ℝ) ^ d)⁻¹ := inv_pos.2 (by positivity)
-    have hx1 : ((q : ℝ) ^ d)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hqd_gt1
-    exact mul_nonneg (Nat.cast_nonneg _)
-      (OMA.H2Proof.neg_log_one_sub_bounds _ hx0 hx1 (M / d)).1
-  have htail_le : ∑ d ∈ Finset.Icc 1 M, tailTerm d ≤ 2 / (M : ℝ) := by
-    have hterm_le : ∀ d ∈ Finset.Icc 1 M,
-        tailTerm d ≤ (2 / (M : ℝ)) * (1 / 2 : ℝ) ^ d := by
-      intro d hd
-      rw [Finset.mem_Icc] at hd
-      have hd_pos : 0 < d := hd.1
-      have hqd_gt1 : (1 : ℝ) < (q : ℝ) ^ d := one_lt_pow₀ (by linarith) hd_pos.ne'
-      have hqd_ge2 : (2 : ℝ) ^ d ≤ (q : ℝ) ^ d := pow_le_pow_left₀ (by norm_num) hq d
-      have hx_le_half : ((q : ℝ) ^ d)⁻¹ ≤ (1 / 2 : ℝ) ^ d := by
-        rw [one_div, inv_pow]
-        exact inv_anti₀ (by positivity) hqd_ge2
-      have hx0 : 0 < ((q : ℝ) ^ d)⁻¹ := inv_pos.2 (by positivity)
-      have hx1 : ((q : ℝ) ^ d)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hqd_gt1
-      have hlog_ub := (OMA.H2Proof.neg_log_one_sub_bounds _ hx0 hx1 (M / d)).2
-      have h1x_ge : (1 / 2 : ℝ) ≤ 1 - ((q : ℝ) ^ d)⁻¹ := by
-        have hhalf : (1 / 2 : ℝ) ^ d ≤ 1 / 2 := by
-          simpa using pow_le_pow_of_le_one (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num) hd_pos
-        linarith
-      have hpi_le : (pi d : ℝ) ≤ (q : ℝ) ^ d / d := by
-        have hsum := OMA.H2Proof.sum_divisors_mul_card_irreducible (K := K) hd_pos
-        have hsingle : d * pi d ≤ ∑ e ∈ d.divisors, e * pi e :=
-          Finset.single_le_sum (f := fun e => e * pi e) (fun _ _ => Nat.zero_le _)
-            (Nat.mem_divisors.2 ⟨dvd_rfl, hd_pos.ne'⟩)
-        have hle_nat : d * pi d ≤ q ^ d := hsingle.trans_eq hsum
-        have hle_real : (d : ℝ) * (pi d : ℝ) ≤ (q : ℝ) ^ d := by exact_mod_cast hle_nat
-        exact (le_div_iff₀ (by exact_mod_cast hd_pos)).2 (by linarith)
-      have hN_ge1 : 1 ≤ M / d := Nat.div_pos hd.2 hd_pos
-      have hN_mul : M < (M / d + 1) * d := by
-        linarith [Nat.lt_div_mul_add (a := M) hd_pos]
-      have hN_mul_r : (M : ℝ) < ((M / d : ℕ) + 1 : ℝ) * (d : ℝ) := by exact_mod_cast hN_mul
-      have hM_pos : (0 : ℝ) < M := by exact_mod_cast hM
-      have hinvN_le : ((M / d : ℕ) + 1 : ℝ)⁻¹ ≤ (d : ℝ) / M := by
-        rw [le_div_iff₀ hM_pos, inv_mul_le_iff₀ (by positivity)]
-        linarith
-      have hpow_split : ((q : ℝ) ^ d)⁻¹ ^ (M / d + 1) =
-          ((q : ℝ) ^ d)⁻¹ * ((q : ℝ) ^ (M / d * d))⁻¹ := by
-        simp only [inv_pow, ← pow_mul]
-        rw [← mul_inv, ← pow_add]
-        congr 2
-        ring
-      have hpow_le : ((q : ℝ) ^ (M / d * d))⁻¹ ≤ ((q : ℝ) ^ d)⁻¹ := by
-        refine inv_anti₀ (by positivity) (pow_le_pow_right₀ (by linarith) ?_)
-        exact Nat.le_mul_of_pos_left d hN_ge1
-      have h1x_inv_le : (1 - ((q : ℝ) ^ d)⁻¹)⁻¹ ≤ 2 := by
-        have := inv_anti₀ (by norm_num : (0 : ℝ) < 1 / 2) h1x_ge
-        simpa using this
-      calc tailTerm d
-          ≤ (pi d : ℝ) * (((q : ℝ) ^ d)⁻¹ ^ (M / d + 1) /
-              (((M / d : ℕ) + 1 : ℝ) * (1 - ((q : ℝ) ^ d)⁻¹))) := by
-            exact mul_le_mul_of_nonneg_left hlog_ub (Nat.cast_nonneg _)
-        _ = (pi d : ℝ) * (((q : ℝ) ^ d)⁻¹ ^ (M / d + 1) *
-              (((M / d : ℕ) + 1 : ℝ)⁻¹ * (1 - ((q : ℝ) ^ d)⁻¹)⁻¹)) := by
-            rw [div_eq_mul_inv, mul_inv]
-        _ ≤ ((q : ℝ) ^ d / d) * ((((q : ℝ) ^ d)⁻¹ * ((q : ℝ) ^ d)⁻¹) *
-              (((d : ℝ) / M) * 2)) := by
-            gcongr
-            · rw [hpow_split]
-              gcongr
-        _ = (2 / (M : ℝ)) * ((q : ℝ) ^ d)⁻¹ := by
-            have hd0 : (d : ℝ) ≠ 0 := by exact_mod_cast hd_pos.ne'
-            have hqd0 : (q : ℝ) ^ d ≠ 0 := pow_ne_zero d hq_pos.ne'
-            field_simp [hd0, hqd0]
-        _ ≤ (2 / (M : ℝ)) * (1 / 2 : ℝ) ^ d := by
-            gcongr
-    calc ∑ d ∈ Finset.Icc 1 M, tailTerm d
-        ≤ ∑ d ∈ Finset.Icc 1 M, (2 / (M : ℝ)) * (1 / 2 : ℝ) ^ d := Finset.sum_le_sum hterm_le
-      _ = (2 / (M : ℝ)) * ∑ d ∈ Finset.Icc 1 M, (1 / 2 : ℝ) ^ d := (Finset.mul_sum _ _ _).symm
-      _ ≤ (2 / (M : ℝ)) * 1 := by
-          gcongr
-          exact OMA.H2Proof.sum_inv_two_pow_le_one M
-      _ = 2 / (M : ℝ) := mul_one _
-  have hharm_lo : 0 ≤ (harmonic M : ℝ) - Real.log M - Real.eulerMascheroniConstant := by
-    have hlt := Real.eulerMascheroniConstant_lt_eulerMascheroniSeq' M
-    simp only [Real.eulerMascheroniSeq', hM.ne', if_false] at hlt
-    linarith
-  have hharm_hi : (harmonic M : ℝ) - Real.log M - Real.eulerMascheroniConstant ≤ 1 / (M : ℝ) := by
-    have hlt := Real.eulerMascheroniSeq_lt_eulerMascheroniConstant M
-    rw [Real.eulerMascheroniSeq] at hlt
-    have hlog_le : Real.log ((M : ℝ) + 1) - Real.log M ≤ 1 / (M : ℝ) := by
-      have hM_pos : (0 : ℝ) < M := by exact_mod_cast hM
-      rw [← Real.log_div (by positivity) hM_pos.ne']
-      refine (Real.log_le_sub_one_of_pos (by positivity)).trans_eq ?_
+  let π : ℕ → ℕ := fun d => ((monicOfDegree K d).filter Irreducible).card
+  let qR : ℝ := (Fintype.card K : ℝ)
+  have hqR_pos : 0 < qR := Nat.cast_pos.mpr Fintype.card_pos
+  have hlhs :
+      ∑ d ∈ Finset.Icc 1 M,
+        (π d : ℝ) * (∑ i ∈ Finset.range (M / d), (qR ^ d)⁻¹ ^ (i + 1) / ((i : ℝ) + 1)) =
+      ∑ x ∈ (Finset.Icc 1 M).sigma (fun d => Finset.range (M / d)),
+        ((x.1 * π x.1 : ℕ) : ℝ) * (qR ^ (x.1 * (x.2 + 1)))⁻¹ / ((x.1 * (x.2 + 1) : ℕ) : ℝ) := by
+    rw [Finset.sum_sigma]
+    refine Finset.sum_congr rfl fun d hd => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    have hd_pos : (0 : ℝ) < (d : ℝ) := Nat.cast_pos.mpr (Finset.mem_Icc.mp hd).1
+    have hd_ne : (d : ℝ) ≠ 0 := hd_pos.ne'
+    dsimp only
+    rw [inv_pow, ← pow_mul]
+    push_cast
+    field_simp [hd_ne]
+  have hrhs :
+      (harmonic M : ℝ) =
+      ∑ y ∈ (Finset.Icc 1 M).sigma (fun n => n.divisors),
+        ((y.2 * π y.2 : ℕ) : ℝ) * (qR ^ y.1)⁻¹ / (y.1 : ℝ) := by
+    rw [harmonic_eq_sum_Icc, Rat.cast_sum, Finset.sum_sigma]
+    refine Finset.sum_congr rfl fun n hn => ?_
+    dsimp only
+    have hn_pos : 0 < n := (Finset.mem_Icc.mp hn).1
+    have hqn_ne : qR ^ n ≠ 0 := (pow_pos hqR_pos n).ne'
+    have hsum_nat : (∑ d ∈ n.divisors, ((d * π d : ℕ) : ℝ)) = qR ^ n := by
+      have := congrArg (fun m : ℕ => (m : ℝ)) (sum_deg_mul_card_irred (K := K) hn_pos)
+      simpa only [Nat.cast_sum, Nat.cast_pow] using this
+    rw [← Finset.sum_div, ← Finset.sum_mul, hsum_nat, mul_inv_cancel₀ hqn_ne, one_div,
+      Rat.cast_inv, Rat.cast_natCast]
+  rw [hlhs, hrhs]
+  refine Finset.sum_bij (fun x _ => ⟨x.1 * (x.2 + 1), x.1⟩) ?_ ?_ ?_ ?_
+  · intro x hx
+    rw [Finset.mem_sigma] at hx ⊢
+    obtain ⟨hd, hi⟩ := hx
+    have hd1 : 1 ≤ x.1 := (Finset.mem_Icc.mp hd).1
+    have hi_lt : x.2 < M / x.1 := Finset.mem_range.mp hi
+    have hmul_le : x.1 * (x.2 + 1) ≤ M :=
+      (Nat.mul_le_mul_left x.1 hi_lt).trans (Nat.mul_div_le M x.1)
+    have hmul_pos : 1 ≤ x.1 * (x.2 + 1) := Nat.mul_pos hd1 (Nat.succ_pos x.2)
+    refine ⟨Finset.mem_Icc.mpr ⟨hmul_pos, hmul_le⟩,
+      Nat.mem_divisors.mpr ⟨dvd_mul_right x.1 (x.2 + 1), Nat.ne_of_gt hmul_pos⟩⟩
+  · intro x₁ hx₁ x₂ hx₂ heq
+    have hd1 : 1 ≤ x₁.1 := (Finset.mem_Icc.mp (Finset.mem_sigma.mp hx₁).1).1
+    have h2 : x₁.1 = x₂.1 := congrArg Sigma.snd heq
+    have h1 : x₁.1 * (x₁.2 + 1) = x₂.1 * (x₂.2 + 1) := congrArg Sigma.fst heq
+    rw [h2] at h1
+    have h3 : x₁.2 + 1 = x₂.2 + 1 := Nat.eq_of_mul_eq_mul_left (by omega) h1
+    cases x₁; cases x₂
+    simp only [Sigma.mk.inj_iff]
+    exact ⟨h2, by simpa using Nat.succ.inj h3⟩
+  · intro y hy
+    rw [Finset.mem_sigma] at hy
+    obtain ⟨hn, hd⟩ := hy
+    have hn1 : 1 ≤ y.1 := (Finset.mem_Icc.mp hn).1
+    have hnM : y.1 ≤ M := (Finset.mem_Icc.mp hn).2
+    have hd_dvd : y.2 ∣ y.1 := (Nat.mem_divisors.mp hd).1
+    have hd_pos : 0 < y.2 := Nat.pos_of_dvd_of_pos hd_dvd hn1
+    have hd_le : y.2 ≤ M := (Nat.le_of_dvd hn1 hd_dvd).trans hnM
+    have hk_pos : 0 < y.1 / y.2 := Nat.div_pos (Nat.le_of_dvd hn1 hd_dvd) hd_pos
+    have hk_le : y.1 / y.2 ≤ M / y.2 := Nat.div_le_div_right hnM
+    refine ⟨⟨y.2, y.1 / y.2 - 1⟩, ?_, ?_⟩
+    · rw [Finset.mem_sigma]
+      dsimp only
+      exact ⟨Finset.mem_Icc.mpr ⟨hd_pos, hd_le⟩, Finset.mem_range.mpr (by omega)⟩
+    · have hmul : y.2 * (y.1 / y.2 - 1 + 1) = y.1 := by
+        rw [Nat.sub_add_cancel hk_pos, Nat.mul_div_cancel' hd_dvd]
+      cases y
+      simp only [Sigma.mk.inj_iff]
+      exact ⟨hmul, HEq.rfl⟩
+  · intro x _
+    rfl
+
+private lemma sq_le_two_mul_two_pow (m : ℕ) : m ^ 2 ≤ 2 * 2 ^ m := by
+  match m with
+  | 0 => decide
+  | 1 => decide
+  | 2 => decide
+  | 3 => decide
+  | n + 4 =>
+    have ih := sq_le_two_mul_two_pow (n + 3)
+    have hstep : (n + 4) ^ 2 ≤ 2 * (n + 3) ^ 2 := by
+      calc (n + 4) ^ 2 = n ^ 2 + 8 * n + 16 := by ring
+        _ ≤ 2 * n ^ 2 + 12 * n + 18 := by omega
+        _ = 2 * (n + 3) ^ 2 := by ring
+    calc (n + 4) ^ 2 ≤ 2 * (n + 3) ^ 2 := hstep
+      _ ≤ 2 * (2 * 2 ^ (n + 3)) := Nat.mul_le_mul_left 2 ih
+      _ = 2 * 2 ^ (n + 4) := by rw [pow_succ]; ring
+
+private lemma tail_bound {K : Type} [Field K] [Fintype K] {M : ℕ} (hM : 0 < M) :
+    |(∑ d ∈ Finset.Icc 1 M,
+        (((monicOfDegree K d).filter Irreducible).card : ℝ) *
+          -Real.log (1 - ((Fintype.card K : ℝ) ^ d)⁻¹)) -
+      (harmonic M : ℝ)| ≤ 16 / (M : ℝ) := by
+  let π : ℕ → ℕ := fun d => ((monicOfDegree K d).filter Irreducible).card
+  let q := Fintype.card K
+  let qR : ℝ := (q : ℝ)
+  have hq2 : 2 ≤ q := Fintype.one_lt_card
+  have hqR_pos : 0 < qR := by positivity
+  rw [← sum_partial_log_eq_harmonic (K := K) M, ← Finset.sum_sub_distrib]
+  have hterm : ∀ d ∈ Finset.Icc 1 M,
+      |(π d : ℝ) * -Real.log (1 - (qR ^ d)⁻¹) -
+        (π d : ℝ) * ∑ i ∈ Finset.range (M / d), (qR ^ d)⁻¹ ^ (i + 1) / ((i : ℝ) + 1)| ≤
+        16 / ((M : ℝ) ^ 2) := by
+    intro d hd
+    have hd1 : 1 ≤ d := (Finset.mem_Icc.mp hd).1
+    have hdM : d ≤ M := (Finset.mem_Icc.mp hd).2
+    let x : ℝ := (qR ^ d)⁻¹
+    have hqd_ge2 : (2 : ℕ) ≤ q ^ d := by
+      calc 2 ≤ q := hq2
+        _ = q ^ 1 := (pow_one q).symm
+        _ ≤ q ^ d := Nat.pow_le_pow_right (by omega) hd1
+    have hqd_ge2R : (2 : ℝ) ≤ qR ^ d := by
+      dsimp only [qR]
+      exact_mod_cast hqd_ge2
+    have hx_pos : 0 < x := inv_pos.mpr (pow_pos hqR_pos d)
+    have hx_le_half : x ≤ 1 / 2 := by
+      dsimp [x]
+      rw [one_div]
+      exact inv_anti₀ (by norm_num) hqd_ge2R
+    have hx_abs : |x| = x := abs_of_pos hx_pos
+    have hx_lt1 : |x| < 1 := by linarith
+    have hlog_err : |-Real.log (1 - x) - ∑ i ∈ Finset.range (M / d), x ^ (i + 1) / ((i : ℝ) + 1)| ≤
+        x ^ (M / d + 1) / (1 - x) := by
+      have h := Real.abs_log_sub_add_sum_range_le hx_lt1 (M / d)
+      rw [hx_abs] at h
+      have heq : -Real.log (1 - x) - ∑ i ∈ Finset.range (M / d), x ^ (i + 1) / ((i : ℝ) + 1) =
+          -((∑ i ∈ Finset.range (M / d), x ^ (i + 1) / ((i : ℝ) + 1)) + Real.log (1 - x)) := by ring
+      rw [heq, abs_neg]
+      exact h
+    have h1_sub : (1 / 2 : ℝ) ≤ 1 - x := by linarith
+    have hdiv_le : x ^ (M / d + 1) / (1 - x) ≤ 2 * x ^ (M / d + 1) := by
+      rw [div_le_iff₀ (by linarith)]
+      nlinarith [pow_nonneg hx_pos.le (M / d + 1)]
+    have hpi_le : (π d : ℝ) ≤ qR ^ d := by
+      dsimp only [π, qR, q]
+      exact_mod_cast card_irred_le_card_pow (K := K) hd1
+    have hdk_ge : (M + 1) / 2 ≤ d * (M / d) := by
+      have hdiv_pos : 1 ≤ M / d := Nat.div_pos hdM hd1
+      have hlt : M < d * (M / d + 1) := Nat.lt_mul_div_succ M hd1
+      have hd_le : d ≤ d * (M / d) := Nat.le_mul_of_pos_right d hdiv_pos
+      rw [mul_add, mul_one] at hlt
+      omega
+    have hM_sq : M ^ 2 ≤ 8 * q ^ (d * (M / d)) := by
+      let m := (M + 1) / 2
+      have hM_le : M ≤ 2 * m := by omega
+      have hpow1 : 2 ^ m ≤ 2 ^ (d * (M / d)) := Nat.pow_le_pow_right (by decide) hdk_ge
+      have hpow2 : 2 ^ (d * (M / d)) ≤ q ^ (d * (M / d)) := Nat.pow_le_pow_left hq2 _
+      have hsq := sq_le_two_mul_two_pow m
+      calc M ^ 2 ≤ (2 * m) ^ 2 := Nat.pow_le_pow_left hM_le 2
+        _ = 4 * m ^ 2 := by ring
+        _ ≤ 4 * (2 * 2 ^ m) := Nat.mul_le_mul_left 4 hsq
+        _ = 8 * 2 ^ m := by ring
+        _ ≤ 8 * 2 ^ (d * (M / d)) := Nat.mul_le_mul_left 8 hpow1
+        _ ≤ 8 * q ^ (d * (M / d)) := Nat.mul_le_mul_left 8 hpow2
+    have hM_sqR : (M : ℝ) ^ 2 ≤ 8 * qR ^ (d * (M / d)) := by
+      dsimp only [qR]
+      exact_mod_cast hM_sq
+    have hinv_le : 2 * (qR ^ (d * (M / d)))⁻¹ ≤ 16 / (M : ℝ) ^ 2 := by
+      have hpos1 : 0 < qR ^ (d * (M / d)) := pow_pos hqR_pos _
+      have hpos2 : (0 : ℝ) < (M : ℝ) ^ 2 := by positivity
+      rw [← div_eq_mul_inv, div_le_div_iff₀ hpos1 hpos2]
+      linarith
+    have hstep1 :
+        |(π d : ℝ) * -Real.log (1 - x) -
+          (π d : ℝ) * ∑ i ∈ Finset.range (M / d), x ^ (i + 1) / ((i : ℝ) + 1)| =
+        (π d : ℝ) * |-Real.log (1 - x) - ∑ i ∈ Finset.range (M / d), x ^ (i + 1) / ((i : ℝ) + 1)| := by
+      rw [← mul_sub, abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
+    rw [hstep1]
+    calc (π d : ℝ) * |-Real.log (1 - x) - ∑ i ∈ Finset.range (M / d), x ^ (i + 1) / ((i : ℝ) + 1)|
+        ≤ (π d : ℝ) * (2 * x ^ (M / d + 1)) :=
+          mul_le_mul_of_nonneg_left (hlog_err.trans hdiv_le) (Nat.cast_nonneg _)
+      _ ≤ qR ^ d * (2 * x ^ (M / d + 1)) :=
+          mul_le_mul_of_nonneg_right hpi_le (by positivity)
+      _ = 2 * (qR ^ (d * (M / d)))⁻¹ := by
+          dsimp only [x]
+          rw [pow_succ', inv_pow, ← pow_mul]
+          have hne : qR ^ d ≠ 0 := (pow_pos hqR_pos d).ne'
+          calc qR ^ d * (2 * ((qR ^ d)⁻¹ * (qR ^ (d * (M / d)))⁻¹))
+              = 2 * (qR ^ d * (qR ^ d)⁻¹) * (qR ^ (d * (M / d)))⁻¹ := by ring
+            _ = 2 * (qR ^ (d * (M / d)))⁻¹ := by rw [mul_inv_cancel₀ hne, mul_one]
+      _ ≤ 16 / (M : ℝ) ^ 2 := hinv_le
+  calc |∑ d ∈ Finset.Icc 1 M,
+          ((π d : ℝ) * -Real.log (1 - (qR ^ d)⁻¹) -
+            (π d : ℝ) * ∑ i ∈ Finset.range (M / d), (qR ^ d)⁻¹ ^ (i + 1) / ((i : ℝ) + 1))|
+      ≤ ∑ d ∈ Finset.Icc 1 M,
+          |(π d : ℝ) * -Real.log (1 - (qR ^ d)⁻¹) -
+            (π d : ℝ) * ∑ i ∈ Finset.range (M / d), (qR ^ d)⁻¹ ^ (i + 1) / ((i : ℝ) + 1)| :=
+        Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ _d ∈ Finset.Icc 1 M, (16 / (M : ℝ) ^ 2) := Finset.sum_le_sum hterm
+    _ = (M : ℝ) * (16 / (M : ℝ) ^ 2) := by
+        rw [Finset.sum_const, Nat.card_Icc, Nat.add_sub_cancel, nsmul_eq_mul]
+    _ = 16 / (M : ℝ) := by
+        have hM_ne : (M : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hM.ne'
+        field_simp [hM_ne]
+
+private lemma harmonic_sub_log_sub_gamma_bound {M : ℕ} (hM : 0 < M) :
+    |(harmonic M : ℝ) - Real.log M - Real.eulerMascheroniConstant| ≤ 1 / (M : ℝ) := by
+  have hM_pos : (0 : ℝ) < (M : ℝ) := Nat.cast_pos.mpr hM
+  have hlow : (harmonic M : ℝ) - Real.log ((M : ℝ) + 1) < Real.eulerMascheroniConstant := by
+    simpa [Real.eulerMascheroniSeq] using Real.eulerMascheroniSeq_lt_eulerMascheroniConstant M
+  have hhigh : Real.eulerMascheroniConstant < (harmonic M : ℝ) - Real.log M := by
+    simpa [Real.eulerMascheroniSeq', hM.ne'] using Real.eulerMascheroniConstant_lt_eulerMascheroniSeq' M
+  have hpos : 0 ≤ (harmonic M : ℝ) - Real.log M - Real.eulerMascheroniConstant := by linarith
+  rw [abs_of_nonneg hpos]
+  have hlog_diff : Real.log ((M : ℝ) + 1) - Real.log M ≤ 1 / (M : ℝ) := by
+    rw [← Real.log_div (by positivity) hM_pos.ne']
+    have hle := Real.log_le_sub_one_of_pos (div_pos (by positivity : (0 : ℝ) < (M : ℝ) + 1) hM_pos)
+    have heq : ((M : ℝ) + 1) / (M : ℝ) - 1 = 1 / (M : ℝ) := by
       field_simp [hM_pos.ne']
       ring
     linarith
-  have hgoal_eq :
-      (∑ d ∈ Finset.Icc 1 M,
-        (((OMA.S_arxiv_1804_09847.monicOfDegree K d).filter Irreducible).card : ℝ) *
-          -Real.log (1 - ((Fintype.card K : ℝ) ^ d)⁻¹)) =
-      (harmonic M : ℝ) + ∑ d ∈ Finset.Icc 1 M, tailTerm d :=
-    hsplit.trans (congrArg (· + _) hmain_eq)
-  rw [hgoal_eq, abs_le]
-  have h3 : (1 : ℝ) / M + 2 / M = 3 / M := by ring
-  constructor
-  · linarith [show (0 : ℝ) ≤ 3 / (M : ℝ) by positivity]
-  · linarith
+  linarith
+
+private theorem mertens_fq_poly (K : Type) [Field K] [Fintype K] :
+    ∃ B : ℝ, ∀ M : ℕ, 0 < M →
+      |(∑ d ∈ Finset.Icc 1 M, (((monicOfDegree K d).filter Irreducible).card : ℝ) *
+          -Real.log (1 - ((Fintype.card K : ℝ) ^ d)⁻¹)) - Real.log M -
+          Real.eulerMascheroniConstant| ≤ B / M := by
+  refine ⟨17, fun M hM => ?_⟩
+  let S := ∑ d ∈ Finset.Icc 1 M, (((monicOfDegree K d).filter Irreducible).card : ℝ) *
+    -Real.log (1 - ((Fintype.card K : ℝ) ^ d)⁻¹)
+  have hsplit : S - Real.log M - Real.eulerMascheroniConstant =
+      (S - (harmonic M : ℝ)) + ((harmonic M : ℝ) - Real.log M - Real.eulerMascheroniConstant) := by
+    ring
+  rw [hsplit]
+  calc |(S - (harmonic M : ℝ)) + ((harmonic M : ℝ) - Real.log M - Real.eulerMascheroniConstant)|
+      ≤ |S - (harmonic M : ℝ)| + |(harmonic M : ℝ) - Real.log M - Real.eulerMascheroniConstant| :=
+        abs_add_le _ _
+    _ ≤ 16 / (M : ℝ) + 1 / (M : ℝ) :=
+        add_le_add (tail_bound (K := K) hM) (harmonic_sub_log_sub_gamma_bound hM)
+    _ = 17 / (M : ℝ) := by ring
+
+end PolyMertens
+
+theorem OMA.solution : OMA.R_arxiv_1804_09847_R1_H2_R1.H2 :=
+  PolyMertens.mertens_fq_poly

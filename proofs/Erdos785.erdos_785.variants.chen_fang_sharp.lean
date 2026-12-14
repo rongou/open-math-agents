@@ -1,33 +1,40 @@
 import FormalConjectures.ErdosProblems.«785»
 
+/-!
+Chen--Fang sharpness example: A = {s(i)+1}, B = {2 s(i)+1} where s is the Moser--de Bruijn
+sequence (binary digits read in base 4). This is a streamlined version of the incumbent proof:
+the whole argument (additive complement via base-4 digit splitting, counting functions via
+Nat.find, the bound 2 A(x) B(x) <= 3x via the shift lemma and (n+1)^2 <= 3 s(n)+1, the peak points
+4^k + s(2^k-1) + 1 and the trough points 4^k - 1) is reused from the incumbent.
+New here: s is defined as Nat.ofDigits 4 (Nat.digits 2 n), so a single recursion lemma
+s(n) = 4 s(n/2) + n%2 replaces the binaryRec lemmas; monotonicity is proved from it directly; a
+shared identity 4^k = 2^k 2^k; and the lower limsup bound uses rat(peak k) = 3/2 - 1/peak k,
+which tends to 3/2 since peak k tends to infinity.
+-/
+
 open Filter Pointwise
 open scoped Topology
 
 theorem OMA.solution : type_of% @Erdos785.erdos_785.variants.chen_fang_sharp := by
-  let sp (n : ℕ) : ℕ := Nat.binaryRec (motive := fun _ => ℕ) 0 (fun b _ a => 4 * a + b.toNat) n
-  have spB (b : Bool) (n : ℕ) : sp (Nat.bit b n) = 4 * sp n + b.toNat := Nat.binaryRec_eq b n (Or.inl rfl)
-  have spE (n : ℕ) : sp (2 * n) = 4 * sp n := by simpa [Nat.bit] using spB false n
-  have spO (n : ℕ) : sp (2 * n + 1) = 4 * sp n + 1 := by simpa [Nat.bit, Nat.add_comm, Nat.mul_comm] using spB true n
+  let sp (n : ℕ) : ℕ := Nat.ofDigits 4 (Nat.digits 2 n)
   have spStep (n : ℕ) : sp n = 4 * sp (n / 2) + n % 2 := by
-    rcases Nat.mod_two_eq_zero_or_one n with h | h
-    · conv_lhs => rw [show n = 2 * (n / 2) by omega]
-      rw [spE, h]; omega
-    · conv_lhs => rw [show n = 2 * (n / 2) + 1 by omega]
-      rw [spO, h]
+    rcases n.eq_zero_or_pos with rfl | h
+    · simp [sp]
+    · simp only [sp]; rw [Nat.digits_def' one_lt_two h, Nat.ofDigits_cons]; omega
+  have sp0 : sp 0 = 0 := by simp [sp]
+  have h4 (k : ℕ) : 4 ^ k = 2 ^ k * 2 ^ k := by norm_num [← mul_pow]
   have spMono : StrictMono sp := strictMono_nat_of_lt_succ fun n => by
     induction n using Nat.strong_induction_on with
     | h n ih =>
+      rw [spStep n, spStep (n + 1)]
       rcases Nat.mod_two_eq_zero_or_one n with h | h
-      · obtain ⟨j, rfl⟩ : ∃ j, n = 2 * j := ⟨n / 2, by omega⟩
-        rw [spE, spO]; omega
-      · obtain ⟨j, rfl⟩ : ∃ j, n = 2 * j + 1 := ⟨n / 2, by omega⟩
-        have := ih j (by omega)
-        rw [spO, show 2 * j + 1 + 1 = 2 * (j + 1) by omega, spE]; omega
+      · rw [show (n + 1) / 2 = n / 2 by omega]; omega
+      · have := ih (n / 2) (by omega); rw [show (n + 1) / 2 = n / 2 + 1 by omega]; omega
   have splitD (n : ℕ) : ∃ a b, n = sp a + 2 * sp b := by
     induction n using Nat.strong_induction_on with
     | h n ih =>
       by_cases hn : n = 0
-      · exact ⟨0, 0, by simp [hn, sp]⟩
+      · exact ⟨0, 0, by simp [hn, sp0]⟩
       obtain ⟨a, b, hab⟩ := ih (n / 4) (by omega)
       refine ⟨2 * a + n % 2, 2 * b + (n % 4) / 2, ?_⟩
       rw [spStep (2 * a + n % 2), spStep (2 * b + (n % 4) / 2),
@@ -64,16 +71,11 @@ theorem OMA.solution : type_of% @Erdos785.erdos_785.variants.chen_fang_sharp := 
     induction n using Nat.strong_induction_on with
     | h n ih =>
       by_cases hn : n = 0
-      · simp [hn, sp]
+      · simp [hn, sp0]
       have h := ih (n / 2) (by omega)
       rw [spStep]
-      rcases Nat.mod_two_eq_zero_or_one n with hh | hh
-      · rw [hh]; have he : n = 2 * (n / 2) := by omega
-        conv_lhs => rw [he]
-        nlinarith
-      · rw [hh]; have he : n = 2 * (n / 2) + 1 := by omega
-        conv_lhs => rw [he]
-        nlinarith
+      conv_lhs => rw [← Nat.div_add_mod n 2]
+      rcases Nat.mod_two_eq_zero_or_one n with hh | hh <;> rw [hh] <;> nlinarith [Nat.zero_le (n / 2)]
   have cntSq {d : ℕ} (hd : 0 < d) (hd' : d ≤ 2) (x : ℕ) : d * (cnt d x) ^ 2 ≤ 3 * x := by
     by_cases h : cnt d x = 0
     · simp [h]
@@ -84,20 +86,20 @@ theorem OMA.solution : type_of% @Erdos785.erdos_785.variants.chen_fang_sharp := 
     nlinarith
   have spShift (k : ℕ) : ∀ j < 2 ^ k, sp (2 ^ k + j) = 4 ^ k + sp j := by
     induction k with
-    | zero => intro j hj; have : j = 0 := by omega
-              subst j; exact spO 0
+    | zero => intro j hj; obtain rfl : j = 0 := by omega
+              norm_num [spStep 1, sp0]
     | succ k ih =>
       intro j hj
       rw [pow_succ'] at hj; rw [pow_succ', pow_succ']
       rw [spStep (2 * 2 ^ k + j), show (2 * 2 ^ k + j) / 2 = 2 ^ k + j / 2 by omega,
         show (2 * 2 ^ k + j) % 2 = j % 2 by omega, ih (j / 2) (by omega), spStep j]; omega
-  have spPow (k : ℕ) : sp (2 ^ k) = 4 ^ k := by simpa [sp] using spShift k 0 (by positivity)
+  have spPow (k : ℕ) : sp (2 ^ k) = 4 ^ k := by simpa [sp0] using spShift k 0 (by positivity)
   have spLast (k : ℕ) : 3 * sp (2 ^ k - 1) + 1 = 4 ^ k := by
     induction k with
-    | zero => simp [sp]
+    | zero => simp [sp0]
     | succ k ih =>
       have : 0 < 2 ^ k := by positivity
-      rw [pow_succ', pow_succ', show 2 * 2 ^ k - 1 = 2 * (2 ^ k - 1) + 1 by omega, spO]; omega
+      rw [pow_succ', pow_succ', spStep (2 * 2 ^ k - 1), show (2 * 2 ^ k - 1) / 2 = 2 ^ k - 1 by omega]; omega
   have cntShift {d : ℕ} (hd : 0 < d) (k z : ℕ) (hz : z ≤ d * 4 ^ k) :
       cnt d (d * 4 ^ k + z) = 2 ^ k + cnt d z := by
     have hr : cnt d z ≤ 2 ^ k := by
@@ -129,7 +131,7 @@ theorem OMA.solution : type_of% @Erdos785.erdos_785.variants.chen_fang_sharp := 
     let k := Nat.log 4 x
     have hx1 : 4 ^ k ≤ x := Nat.pow_log_le_self _ hx
     have hx2 : x ≤ 4 ^ (k + 1) := (Nat.lt_pow_succ_log_self (by decide) x).le
-    have hpow : (2 ^ k : ℕ) ^ 2 = 4 ^ k := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
+    have hpow := h4 k
     by_cases h : x ≤ 2 * 4 ^ k
     · have h1 : cnt 1 x = 2 ^ k + cnt 1 (x - 4 ^ k) := by
         simpa only [one_mul, Nat.add_sub_of_le hx1] using cntShift (d := 1) (by decide) k (x - 4 ^ k) (by omega)
@@ -175,37 +177,23 @@ theorem OMA.solution : type_of% @Erdos785.erdos_785.variants.chen_fang_sharp := 
       refine (div_le_iff₀ (by exact_mod_cast (by omega : 0 < x))).mpr ?_
       have h : 2 * (cnt 1 x : ℝ) * (cnt 2 x : ℝ) ≤ 3 * x := by exact_mod_cast prodB x (by omega)
       nlinarith only [h]
-    · have hden : Tendsto (fun k : ℕ => (4 : ℝ) / 3 + (2 / 3) * ((4 : ℝ) ^ k)⁻¹) atTop (𝓝 (4 / 3)) := by
-        simpa using tendsto_const_nhds.add ((tendsto_const_nhds (x := (2 / 3 : ℝ))).mul
-          (tendsto_inv_atTop_zero.comp (tendsto_pow_atTop_atTop_of_one_lt (by norm_num : (1 : ℝ) < 4))))
-      have hlim : Tendsto (fun k => rat (peak k)) atTop (𝓝 (3 / 2 : ℝ)) := by
-        have ht : Tendsto (fun k : ℕ => (2 : ℝ) / (4 / 3 + (2 / 3) * ((4 : ℝ) ^ k)⁻¹)) atTop (𝓝 (3 / 2 : ℝ)) := by
-          have h0 := (tendsto_const_nhds (x := (2 : ℝ))).div hden (by norm_num)
-          change Tendsto (fun k : ℕ => (2 : ℝ) / (4 / 3 + (2 / 3) * ((4 : ℝ) ^ k)⁻¹)) atTop (𝓝 ((2 : ℝ) / (4 / 3))) at h0
-          rwa [show (2 : ℝ) / (4 / 3) = 3 / 2 by norm_num] at h0
-        refine ht.congr fun k => ?_
-        have hp : (0 : ℝ) < (4 : ℝ) ^ k := by positivity
-        have hpk : (0 : ℝ) < peak k := by exact_mod_cast Nat.zero_lt_succ _
-        have hf : 3 * (peak k : ℝ) = 4 * (4 : ℝ) ^ k + 2 := by exact_mod_cast peakF k
-        have hpow' : ((2 : ℝ) ^ k) ^ 2 = (4 : ℝ) ^ k := by rw [← pow_mul, mul_comm, pow_mul]; norm_num
-        dsimp only [rat]; rw [(peakC k).1, (peakC k).2]; push_cast
-        rw [show (2 * (2 : ℝ) ^ k) * (2 : ℝ) ^ k = 2 * (4 : ℝ) ^ k by rw [← hpow']; ring]
-        refine (div_eq_div_iff (by positivity) hpk.ne').mpr ?_
-        calc _ = 2 * ((4 / 3) * (4 : ℝ) ^ k + 2 / 3) := by linarith
-          _ = _ := by
-            rw [show (2 * (4 : ℝ) ^ k) * (4 / 3 + 2 / 3 * ((4 : ℝ) ^ k)⁻¹) =
-              2 * ((4 / 3) * (4 : ℝ) ^ k + 2 / 3 * ((4 : ℝ) ^ k * ((4 : ℝ) ^ k)⁻¹)) by ring,
-              mul_inv_cancel₀ hp.ne', mul_one]
-      rw [← (EReal.tendsto_coe.mpr hlim).limsup_eq]
-      exact (tendsto_atTop_mono (fun k => show (4 : ℕ) ^ k ≤ peak k by dsimp [peak]; omega)
-        (tendsto_pow_atTop_atTop_of_one_lt (by decide))).limsup_comp_le_limsup
-        (u := fun x => (rat x : EReal)) isCobounded_le_of_bot isBounded_le_of_top
+    · have hP : Tendsto peak atTop atTop := tendsto_atTop_mono (fun k => show 4 ^ k ≤ peak k by dsimp [peak]; omega)
+        (tendsto_pow_atTop_atTop_of_one_lt (by decide))
+      have hlim := (tendsto_const_nhds (x := (3 / 2 : ℝ))).sub
+        (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp hP))
+      rw [sub_zero] at hlim
+      have hlim' : Tendsto (fun k => rat (peak k)) atTop (𝓝 (3 / 2 : ℝ)) := hlim.congr fun k => by
+        have hf : 3 * (peak k : ℝ) = 4 * ((2 ^ k * 2 ^ k : ℕ) : ℝ) + 2 := by rw [← h4]; exact_mod_cast peakF k
+        dsimp only [rat, Function.comp_apply]
+        rw [(peakC k).1, (peakC k).2, eq_div_iff (Nat.cast_ne_zero.2 (Nat.succ_ne_zero _)), sub_mul,
+          inv_mul_cancel₀ (Nat.cast_ne_zero.2 (Nat.succ_ne_zero _))]
+        push_cast at hf ⊢; linear_combination hf / 2
+      rw [← (EReal.tendsto_coe.mpr hlim').limsup_eq]
+      exact hP.limsup_comp_le_limsup (u := fun x => (rat x : EReal)) isCobounded_le_of_bot isBounded_le_of_top
   · refine frequently_atTop.mpr fun a => ?_
     obtain ⟨k, hk, ha⟩ : ∃ k : ℕ, 0 < k ∧ a + 1 ≤ 4 ^ k :=
       ((eventually_ge_atTop (1 : ℕ)).and ((tendsto_atTop.mp (tendsto_pow_atTop_atTop_of_one_lt (by decide))) (a + 1))).exists
     refine ⟨4 ^ k - 1, by omega, ?_⟩
     change (cnt 1 (4 ^ k - 1) : ℝ) * (cnt 2 (4 ^ k - 1) : ℝ) - ((4 ^ k - 1 : ℕ) : ℝ) = 1
     rw [troughC k hk 1 (by decide) (by decide), troughC k hk 2 (by decide) (by decide)]
-    have hp : (((2 ^ k : ℕ) : ℝ) * ((2 ^ k : ℕ) : ℝ)) = ((4 ^ k : ℕ) : ℝ) := by
-      exact_mod_cast (by rw [← pow_two, ← pow_mul, mul_comm, pow_mul]; norm_num : (2 ^ k : ℕ) * 2 ^ k = 4 ^ k)
-    rw [hp, Nat.cast_sub (by omega)]; norm_num
+    rw [← Nat.cast_mul, ← h4, Nat.cast_sub (by omega)]; norm_num

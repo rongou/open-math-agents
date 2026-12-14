@@ -1,11 +1,5 @@
 import OMAStatements.S_oeis_a133361
 
--- Problem: A133361 a(n)^(1/n) -> 10: one new digit per multiply-by-9-and-reverse step
--- Upstream: formal-conjectures :0 (declaration OMA.S_oeis_a133361.main)
--- Credit: @weizj99 (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
-import Mathlib
-
 namespace A133361
 
 open OMA.S_oeis_a133361 Filter Topology
@@ -29,34 +23,24 @@ theorem step {k m : ℕ} (h : Good k m) : Good (k + 1) (reverse (9 * m)) := by
     | nil => simp [he] at hlen
     | cons u l => exact ⟨u, l, rfl⟩
   have hl : l.length = k + 1 := by simpa [hd] using hlen
-  have hn : l ≠ [] := by intro he; simp [he] at hl
-  let v := l.getLast hn
-  let middle := l.dropLast
-  have hs : middle ++ [v] = l := List.dropLast_append_getLast hn
-  have hd' : Nat.digits 10 t = (u :: middle) ++ [v] := by simpa [hs] using hd
-  have hp : (u :: middle).length = k + 1 := by simp [middle, hl]
-  have hue : u = t % 10 := by simpa [hd] using (Nat.head!_digits (n := t) (by decide : 10 ≠ 1))
-  have hunit (r : ℕ) (ha : 1 ≤ r) (hb : r ≤ 8) : 2 ≤ (9 * r) % 10 := by
-    interval_cases r <;> decide
   have hu : 2 ≤ u := by
+    have hunit (r : ℕ) (ha : 1 ≤ r) (hb : r ≤ 8) : 2 ≤ (9 * r) % 10 := by
+      interval_cases r <;> decide
+    have hue : u = t % 10 := by
+      simpa [hd] using (Nat.head!_digits (n := t) (by decide : 10 ≠ 1))
     rw [hue, show t % 10 = (9 * (m % 10)) % 10 from Nat.mul_mod 9 m 10]
     exact hunit _ hr hr'
-  have hsmall : ∀ x ∈ u :: middle, x < 10 := by
-    intro x hx
-    exact Nat.digits_lt_base (by decide) (by rw [hd']; exact List.mem_append_left _ hx)
-  have hprefix : Nat.ofDigits 10 (u :: middle) < p := by
-    simpa [hp, p] using Nat.ofDigits_lt_base_pow_length (by decide : 1 < 10) hsmall
-  have heq : Nat.ofDigits 10 (u :: middle) + p * v = t := by
-    simpa only [hd', Nat.ofDigits_append, Nat.ofDigits_singleton, hp, p] using Nat.ofDigits_digits 10 t
-  have hv : 1 ≤ v := by
-    by_contra! hz
-    have he : v = 0 := by omega
-    rw [he, Nat.mul_zero, Nat.add_zero] at heq
-    omega
-  have hv' : v < 9 := by
-    by_contra! hz
-    have := Nat.mul_le_mul_left p hz
-    omega
+  have hp : 0 < p := by positivity
+  have hlead : t / p < 9 :=
+    (Nat.div_lt_iff_lt_mul hp).2 (by simpa [Nat.mul_comm] using ht')
+  have hend : reverse t % 10 = t / p := by
+    have hi : 0 + (k + 1) + 1 = (Nat.digits 10 t).length := by omega
+    have hm : t / 10 ^ (k + 1) < 10 := hlead.trans (by decide)
+    rw [reverse, Nat.ofDigits_mod_eq_head!, List.head!_eq_getElem!,
+      List.getElem!_eq_getElem?_getD, List.getElem?_reverse' hi]
+    change ((Nat.digits 10 t)[k + 1]?).getD 0 % 10 = _
+    rw [← List.getD_eq_getElem?_getD, Nat.getD_digits _ _ (by decide),
+      Nat.mod_eq_of_lt hm, Nat.mod_eq_of_lt hm]
   change Good (k + 1) (reverse t)
   refine ⟨?_, ?_, ?_⟩
   · rw [reverse, hd, Nat.ofDigits_reverse_cons, hl]
@@ -67,10 +51,8 @@ theorem step {k m : ℕ} (h : Good k m) : Good (k + 1) (reverse (9 * m)) := by
       intro x hx
       exact Nat.digits_lt_base (by decide) (List.mem_reverse.mp hx)
     simpa [reverse, hlen] using Nat.ofDigits_lt_base_pow_length (by decide : 1 < 10) hdigs
-  · have hend : reverse t % 10 = v := by
-      rw [reverse, Nat.ofDigits_mod_eq_head!, hd', List.reverse_append]
-      simpa using Nat.mod_eq_of_lt (by omega : v < 10)
-    omega
+  · rw [hend]
+    exact ⟨(Nat.le_div_iff_mul_le hp).2 (by simpa using ht), by omega⟩
 
 theorem terms (j : ℕ) : Good (j + 2) (a (j + 4)) := by
   induction j with

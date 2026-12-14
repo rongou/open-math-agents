@@ -23,13 +23,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_445382.main := by
     · intro g hg; funext s
       have he : strip (⟨s.val,rfl⟩ : Stage s.val.card) = s := Subtype.ext (Multiset.filter_eq_self.mpr (by have := s.property; aesop))
       simpa [he] using hg _ ⟨s.val,rfl⟩
-  · refine ⟨⟨⟨0, by simp⟩, ⟨{1}, by norm_num⟩, ?_⟩⟩
-    intro he; have := congrArg (fun x : Limit => x.val.card) he; simpa using this
+  · exact ⟨⟨0, by simp⟩, ⟨{1}, by norm_num⟩, by simp⟩
   · intro l
     apply Filter.tendsto_pure.mpr
     apply Filter.Eventually.of_forall
     intro k
     apply Subtype.ext
-    induction k with
-    | zero => simp [strip,proj]
-    | succ k ih => simpa [strip,proj,List.replicate_succ] using ih
+    simp [strip,proj]
+

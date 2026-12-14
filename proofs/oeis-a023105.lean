@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a023105
-import Mathlib
 
 /-!
 # The companion A023105 count of square residues modulo powers of two
@@ -57,8 +56,7 @@ theorem three_squares_of_squarefree
   have hs : s % 2 = 1 := by
     by_contra hs
     obtain ⟨t, rfl⟩ : ∃ t, s = 2 * t := ⟨s / 2, by omega⟩
-    have : k = 4 * (t ^ 2 * m) := by rw [← hsm]; ring
-    omega
+    grind
   have hs8 : s ^ 2 % 8 = 1 := by
     have h8 : s % 8 = 1 ∨ s % 8 = 3 ∨ s % 8 = 5 ∨ s % 8 = 7 := by omega
     rcases h8 with h | h | h | h <;> simp [Nat.pow_mod, h]
@@ -74,8 +72,7 @@ lemma dvd_of_dvd_sq_add (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (m R : ℤ)
     (h : (p : ℤ) ∣ e ^ 2 + m * y ^ 2) : (p : ℤ) ∣ e ∧ (p : ℤ) ∣ y := by
   have hm' : (m : ZMod p) = (R : ZMod p) ^ 2 := by
     have h0 := (ZMod.intCast_zmod_eq_zero_iff_dvd (m - R ^ 2) p).mpr hmR
-    push_cast at h0
-    linear_combination h0
+    grind
   have hR : (R : ZMod p) ≠ 0 := by
     intro hR
     apply hpm
@@ -83,9 +80,7 @@ lemma dvd_of_dvd_sq_add (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (m R : ℤ)
     simp
   have h' : (e : ZMod p) ^ 2 + (R : ZMod p) ^ 2 * (y : ZMod p) ^ 2 = 0 := by
     have h0 := (ZMod.intCast_zmod_eq_zero_iff_dvd (e ^ 2 + m * y ^ 2) p).mpr h
-    push_cast at h0
-    rw [hm'] at h0
-    exact h0
+    grind
   have hy : (y : ZMod p) = 0 := by
     by_contra hy
     have hRy : (R : ZMod p) * (y : ZMod p) ≠ 0 := mul_ne_zero hR hy
@@ -94,9 +89,7 @@ lemma dvd_of_dvd_sq_add (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (m R : ℤ)
       field_simp
       linear_combination -h'
     exact (ZMod.exists_sq_eq_neg_one_iff.mp hsq) hp
-  have he : (e : ZMod p) = 0 := by
-    rw [hy] at h'
-    simpa using h'
+  have he : (e : ZMod p) = 0 := by grind
   exact ⟨(ZMod.intCast_zmod_eq_zero_iff_dvd e p).mp he,
     (ZMod.intCast_zmod_eq_zero_iff_dvd y p).mp hy⟩
 
@@ -121,8 +114,7 @@ lemma even_padicValNat_sq_add (p : ℕ) [Fact p.Prime] (hp : p % 4 = 3) (m R : �
       obtain ⟨N', rfl⟩ := hdvd
       have hN'0 : N' ≠ 0 := by rintro rfl; simp at hN0
       have hN' : (N' : ℤ) = e' ^ 2 + m * y' ^ 2 := by
-        have h2 : (p : ℤ) ^ 2 * (N' : ℤ) = (p : ℤ) ^ 2 * (e' ^ 2 + m * y' ^ 2) := by
-          have := hN; push_cast at this; linear_combination this
+        have h2 : (p : ℤ) ^ 2 * (N' : ℤ) = (p : ℤ) ^ 2 * (e' ^ 2 + m * y' ^ 2) := by grind
         exact mul_left_cancel₀ (pow_ne_zero 2 hp0) h2
       have hlt : N' < p ^ 2 * N' := by
         have h1 : 1 < p ^ 2 := Nat.one_lt_pow (by norm_num) hpp.one_lt
@@ -163,9 +155,7 @@ lemma form_is_two_squares (m Q : ℕ) (hQ0 : 0 < Q) (hm : Squarefree m) (hQm : m
       rw [← hm', h1, hG']; ring
     have e2 : G' * (Q - y ^ 2) = p * (e' ^ 2 + R' ^ 2 * y ^ 2) := by
       apply mul_left_cancel₀ hp0
-      have h2' := h2
-      rw [hG', hm', e1] at h2'
-      linear_combination h2'
+      grind
     have hdvd : (p : ℤ) ∣ G' * (Q - y ^ 2) := ⟨_, e2⟩
     rcases hprime.dvd_or_dvd hdvd with hG'p | hQy
     · have hm'p : (p : ℤ) ∣ m' := by rw [e1]; exact dvd_add (dvd_mul_right _ _) hG'p
@@ -216,8 +206,7 @@ lemma mink (m Q : ℕ) (b : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) :
     simp [M, Matrix.det_fin_three]
     ring
   let f : (Fin 3 → ℝ) →ₗ[ℝ] (Fin 3 → ℝ) := Matrix.toLin' M
-  have hfdet : LinearMap.det f = a * c * m * Q := by
-    rw [LinearMap.det_toLin', hdet]
+  have hfdet : LinearMap.det f = a * c * m * Q := by aesop
   have hdpos : 0 < a * c * m * Q := by positivity
   let g : (Fin 3 → ℝ) →ₗ[ℝ] EuclideanSpace ℝ (Fin 3) :=
     (WithLp.linearEquiv 2 ℝ (Fin 3 → ℝ)).symm.toLinearMap
@@ -235,13 +224,8 @@ lemma mink (m Q : ℕ) (b : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) :
     rw [hfdet, hBvol] at h1
     exact h1
   have fund := ZSpan.isAddFundamentalDomain' (Pi.basisFun ℝ (Fin 3)) (volume : Measure (Fin 3 → ℝ))
-  have hF : volume (ZSpan.fundamentalDomain (Pi.basisFun ℝ (Fin 3))) = 1 := by
-    rw [ZSpan.fundamentalDomain_pi_basisFun, volume_pi, Measure.pi_pi]
-    simp
-  have h_symm : ∀ v ∈ s, -v ∈ s := by
-    intro v hv
-    simp only [s, B, Set.mem_preimage, mem_ball_zero_iff, map_neg, norm_neg] at hv ⊢
-    exact hv
+  have hF : volume (ZSpan.fundamentalDomain (Pi.basisFun ℝ (Fin 3))) = 1 := by simp [ZSpan.fundamentalDomain_pi_basisFun, volume_pi, Measure.pi_pi]
+  have h_symm : ∀ v ∈ s, -v ∈ s := by simp [s, B, Set.mem_preimage, map_neg, norm_neg]
   have h_conv : Convex ℝ s :=
     ((convex_ball (0 : EuclideanSpace ℝ (Fin 3)) r).linear_preimage g).linear_preimage f
   have hvol : volume (ZSpan.fundamentalDomain (Pi.basisFun ℝ (Fin 3))) *
@@ -252,23 +236,10 @@ lemma mink (m Q : ℕ) (b : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) :
     rw [h8, ENNReal.ofReal_lt_ofReal_iff (by positivity)]
     rw [abs_of_pos (by positivity)]
     have hac : (a * c) ^ 2 = m * Q := by rw [mul_pow, ha2, hc2]; ring
-    have hr3 : r ^ 3 = 2 * (a * c) ^ 2 * r := by
-      have : r ^ 3 = r ^ 2 * r := by ring
-      rw [this, hr2, hac]; ring
-    have hrac : 14 / 10 * (a * c) < r := by
-      have h0 : 0 < a * c := by positivity
-      by_contra hcon
-      have hcon' := not_lt.mp hcon
-      have h1 : r ^ 2 ≤ (14 / 10 * (a * c)) ^ 2 := by gcongr
-      have h2 : (14 / 10 * (a * c)) ^ 2 = 196 / 100 * ((m : ℝ) * Q) := by
-        rw [mul_pow, hac]; norm_num
-      have hmQ : 0 < (m : ℝ) * Q := by positivity
-      rw [hr2, h2] at h1
-      linarith
+    have hr3 : r ^ 3 = 2 * (a * c) ^ 2 * r := by grind
+    have hrac : 14 / 10 * (a * c) < r := by nlinarith
     have hpi : (3 : ℝ) < Real.pi := Real.pi_gt_three
-    have hden : a * c * m * Q = (a * c) ^ 3 := by
-      have : a * c * m * Q = (a * c) * (m * Q) := by ring
-      rw [this, ← hac]; ring
+    have hden : a * c * m * Q = (a * c) ^ 3 := by grind
     rw [hden, hr3]
     have h0 : 0 < a * c := by positivity
     rw [show ((a * c) ^ 3)⁻¹ * (2 * (a * c) ^ 2 * r * (Real.pi * 4 / 3)) =
@@ -327,75 +298,38 @@ lemma three_squares_core (m Q : ℕ) (b h : ℤ) (hm0 : 0 < m) (hQ0 : 0 < Q) (hm
   obtain ⟨e, he⟩ : ∃ e : ℤ, e = Q * x + b * y := ⟨_, rfl⟩
   obtain ⟨R, hR⟩ : ∃ R : ℤ, R = e + m * z := ⟨_, rfl⟩
   obtain ⟨Gi, hGi⟩ : ∃ Gi : ℤ, Gi = Q * x ^ 2 + 2 * b * x * y + h * y ^ 2 := ⟨_, rfl⟩
-  have hlt' : (Q : ℤ) * R ^ 2 + e ^ 2 + m * y ^ 2 < 2 * m * Q := by
-    rw [hR, he]; exact hlt
-  have hQG : (Q : ℤ) * Gi = e ^ 2 + m * y ^ 2 := by
-    rw [hGi, he]; linear_combination y ^ 2 * hb
-  have hG0 : 0 ≤ Gi := by
-    by_contra hneg
-    have h1 : (Q : ℤ) * Gi < 0 := mul_neg_of_pos_of_neg hQz (lt_of_not_ge hneg)
-    have h2 : 0 ≤ e ^ 2 + (m : ℤ) * y ^ 2 := by positivity
-    linarith
-  have hF2 : R ^ 2 + Gi < 2 * m := by
-    by_contra hcon
-    have h1 : (Q : ℤ) * (2 * m) ≤ Q * (R ^ 2 + Gi) :=
-      mul_le_mul_of_nonneg_left (not_lt.mp hcon) hQz.le
-    linarith
+  have hlt' : (Q : ℤ) * R ^ 2 + e ^ 2 + m * y ^ 2 < 2 * m * Q := by grind
+  have hQG : (Q : ℤ) * Gi = e ^ 2 + m * y ^ 2 := by grind
+  have hG0 : 0 ≤ Gi := by nlinarith
+  have hF2 : R ^ 2 + Gi < 2 * m := by nlinarith
   have hFpos : 0 < R ^ 2 + Gi := by
     by_contra hcon
     have hR2 : R ^ 2 = 0 := by linarith [sq_nonneg R]
     have hGi0 : Gi = 0 := by linarith [sq_nonneg R]
     have hR0 : R = 0 := by simpa using hR2
-    have hsum : e ^ 2 + (m : ℤ) * y ^ 2 = 0 := by rw [← hQG, hGi0]; ring
-    have hy0 : y = 0 := by
-      by_contra hy
-      have h1 : 0 < y ^ 2 := by positivity
-      have h2 : 0 < (m : ℤ) * y ^ 2 := mul_pos hmz h1
-      linarith [sq_nonneg e]
-    have he0 : e = 0 := by
-      rw [hy0] at hsum
-      have : e ^ 2 = 0 := by linarith
-      simpa using this
-    have hx0 : x = 0 := by
-      rw [he0, hy0] at he
-      have h1 : (Q : ℤ) * x = 0 := by linarith
-      rcases mul_eq_zero.mp h1 with h2 | h2
-      · exact absurd h2 hQz.ne'
-      · exact h2
-    have hz0 : z = 0 := by
-      rw [hR0, he0] at hR
-      have h1 : (m : ℤ) * z = 0 := by linarith
-      rcases mul_eq_zero.mp h1 with h2 | h2
-      · exact absurd h2 hmz.ne'
-      · exact h2
+    have hy0 : y = 0 := by nlinarith
+    have he0 : e = 0 := by aesop
+    have hx0 : x = 0 := by aesop
+    have hz0 : z = 0 := by aesop
     exact hne ⟨hx0, hy0, hz0⟩
   obtain ⟨k, hk⟩ := hQm
   have hk' : (Q : ℤ) + 1 = m * k := by exact_mod_cast hk
   have hmF : (m : ℤ) ∣ R ^ 2 + Gi := by
     have h1 : (m : ℤ) ∣ Q * (R ^ 2 + Gi) := by
       refine ⟨k * e ^ 2 + 2 * Q * e * z + Q * m * z ^ 2 + y ^ 2, ?_⟩
-      rw [hR]
-      linear_combination hQG + e ^ 2 * hk'
+      grind
     have hcop : IsCoprime (m : ℤ) (Q : ℤ) := ⟨k, -1, by linear_combination -hk'⟩
     exact hcop.dvd_of_dvd_mul_left h1
   have hFm : R ^ 2 + Gi = m := by
     obtain ⟨t, ht⟩ := hmF
-    have ht0 : 0 < t := by
-      by_contra hcon
-      have : (m : ℤ) * t ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hmz.le (not_lt.mp hcon)
-      linarith
-    have ht2 : t < 2 := by
-      by_contra hcon
-      have : (m : ℤ) * 2 ≤ m * t := mul_le_mul_of_nonneg_left (not_lt.mp hcon) hmz.le
-      linarith
-    have ht1 : t = 1 := by clear * - ht0 ht2; omega
-    rw [ht, ht1, mul_one]
+    have ht0 : 0 < t := by aesop
+    have ht2 : t < 2 := by nlinarith
+    grind
   obtain ⟨G, hG⟩ : ∃ G : ℕ, (G : ℤ) = Gi := ⟨Gi.toNat, Int.toNat_of_nonneg hG0⟩
   obtain ⟨u, w, huw⟩ := form_is_two_squares m Q hQ0 hm ⟨k, hk⟩ hQ G R e y
     (by rw [hG]; exact hFm.symm) (by rw [hG]; exact hQG) ⟨z, by rw [hR]; ring⟩
   refine ⟨R.natAbs, u, w, ?_⟩
   have hcast : ((R.natAbs ^ 2 + u ^ 2 + w ^ 2 : ℕ) : ℤ) = (m : ℤ) := by
-    have hG' : (G : ℤ) = (u : ℤ) ^ 2 + (w : ℤ) ^ 2 := by exact_mod_cast huw
     push_cast
     rw [sq_abs]
     linarith
@@ -431,9 +365,7 @@ lemma exists_aux_one (m : ℕ) (hm4 : m % 4 = 1) :
   obtain ⟨t, ht⟩ := Int.modEq_iff_dvd.mp hqc
   push_cast at ht
   obtain ⟨T, hT⟩ : ∃ T : ℤ, T = (4 * j + 1) * t := ⟨_, rfl⟩
-  have hq4 : q % 4 = 1 := by
-    have : (q : ℤ) = 8 * j + 1 - 4 * T := by rw [hT]; linear_combination -ht
-    clear * - this; omega
+  have hq4 : q % 4 = 1 := by grind
   have hdvd : ((4 * j + 1 : ℕ) : ℤ) ∣ (q : ℤ) + 1 :=
     ⟨2 - 4 * t, by push_cast; linear_combination -ht⟩
   have : Fact q.Prime := ⟨hq⟩
@@ -481,10 +413,7 @@ lemma exists_aux_two (m : ℕ) (hm4 : m % 4 = 2) :
       jacobiSym.quadratic_reciprocity_one_mod_four' hm1odd hq4,
       jacobi_eq_neg_one _ _ hdvd1, jacobiSym.at_neg_one hm1odd,
       ZMod.χ₈_nat_eq_if_mod_eight, ZMod.χ₄_nat_eq_if_mod_four]
-    rw [Nat.odd_iff.mp hqodd, Nat.odd_iff.mp hm1odd]
-    obtain ⟨e1, e2⟩ | ⟨e1, e2⟩ : q % 8 = 1 ∧ (2 * j + 1) % 4 = 1 ∨ q % 8 = 5 ∧ (2 * j + 1) % 4 = 3 := by
-      clear * - hqT; omega
-    all_goals rw [e1, e2]; decide
+    grind
   obtain ⟨b, h, hbh⟩ := exists_sq_add_dvd q _ (ZMod.isSquare_of_jacobiSym_eq_one hJ)
   refine ⟨q, b, h, hq.pos, ?_, ?_, by rw [hbh]⟩
   · have : ((4 * j + 2 : ℕ) : ℤ) ∣ ((q + 1 : ℕ) : ℤ) := by push_cast; push_cast at hdvd; exact hdvd
@@ -516,17 +445,12 @@ lemma exists_aux_three (m : ℕ) (hm8 : m % 8 = 3) :
       jacobi_eq_neg_one _ _ hdvd
     rw [jacobiSym.mul_left, jacobiSym.at_two hmodd, jacobiSym.at_neg_one hmodd,
       ZMod.χ₈_nat_eq_if_mod_eight, ZMod.χ₄_nat_eq_if_mod_four] at h2
-    have e1 : (8 * j + 3) % 8 = 3 := by clear * -; omega
-    have e2 : (8 * j + 3) % 4 = 3 := by clear * -; omega
-    have e3 : (8 * j + 3) % 2 = 1 := by clear * -; omega
-    rw [e1, e2, e3] at h2
-    change (-1) * _ = -1 at h2
-    linarith
+    grind
   have hJ : jacobiSym (-((8 * j + 3 : ℕ) : ℤ)) q = 1 := by
     have h1 : -((8 * j + 3 : ℕ) : ℤ) = (-1) * ((8 * j + 3 : ℕ) : ℤ) := by ring
     rw [h1, jacobiSym.mul_left, jacobiSym.at_neg_one hqodd, ZMod.χ₄_nat_one_mod_four hq4,
       jacobiSym.quadratic_reciprocity_one_mod_four' hmodd hq4, hJq]
-    norm_num
+    ring
   obtain ⟨b0, hb0⟩ := exists_sq_add_dvd q _ (ZMod.isSquare_of_jacobiSym_eq_one hJ)
   -- make `b` odd
   obtain ⟨b, hbodd, hb⟩ : ∃ b : ℤ, b % 2 = 1 ∧ (q : ℤ) ∣ b ^ 2 + ((8 * j + 3 : ℕ) : ℤ) := by
@@ -686,19 +610,13 @@ lemma exceptions_step (n : ℕ) :
 
 lemma partition_card (s : Finset ℕ) (t c : ℕ) (hc : c%4 ≠ 0) :
     ((s.image (fun y => 4*y)) ∪ ((range t).image (fun q => 8*q+c))).card = s.card + t := by
-  have hd : Disjoint (s.image (fun y => 4*y)) ((range t).image (fun q => 8*q+c)) := by
-    rw [disjoint_left]
-    rintro _ hy hq
-    obtain ⟨y,_,rfl⟩ := mem_image.mp hy
-    obtain ⟨q,_,h⟩ := mem_image.mp hq
-    omega
+  have hd : Disjoint (s.image (fun y => 4*y)) ((range t).image (fun q => 8*q+c)) := by grind [disjoint_left]
   rw [card_union_of_disjoint hd, card_image_of_injective, card_image_of_injective, card_range]
   all_goals intro x y h; dsimp at h; omega
 
 lemma exceptional_ge {x : ℕ} (h : exceptional x) : 7 ≤ x := by
   obtain ⟨r,q,rfl⟩ := h
-  have := Nat.one_le_pow r 4 (by decide)
-  nlinarith
+  grind
 
 lemma cardinalities (j : ℕ) :
     (squares (j+1)).card = (exceptions (j+1)).card + 2 := by
@@ -778,20 +696,20 @@ lemma three_pos_cases {m x y z : ℕ} (h : m = x^2+y^2+z^2) :
   rcases x with _|x <;> rcases y with _|y <;> rcases z with _|z <;>
     try simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_add, add_zero] at h
   · exact Or.inl h
-  · exact Or.inr (Or.inl ⟨_,Nat.succ_pos _,h⟩)
-  · exact Or.inr (Or.inl ⟨_,Nat.succ_pos _,h⟩)
-  · exact Or.inr (Or.inr (Or.inl ⟨_,_,Nat.succ_pos _,Nat.succ_pos _,h⟩))
-  · exact Or.inr (Or.inl ⟨_,Nat.succ_pos _,h⟩)
-  · exact Or.inr (Or.inr (Or.inl ⟨_,_,Nat.succ_pos _,Nat.succ_pos _,h⟩))
-  · exact Or.inr (Or.inr (Or.inl ⟨_,_,Nat.succ_pos _,Nat.succ_pos _,h⟩))
-  · exact Or.inr (Or.inr (Or.inr ⟨_,_,_,Nat.succ_pos _,Nat.succ_pos _,Nat.succ_pos _,h⟩))
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
 
 lemma four_iff (m : ℕ) : InA004215 m ↔ exceptional m := by
   rw [exceptional_iff_not_three]
   constructor
   · rintro ⟨⟨a,b,c,d,ha,hb,hc,hd,h4⟩,h1,h2,h3⟩ ⟨x,y,z,h⟩
     rcases three_pos_cases h.symm with h0|h'|h'|h'
-    · subst m; nlinarith [Nat.one_le_pow 2 a ha]
+    · aesop
     · exact h1 h'
     · exact h2 h'
     · exact h3 h'
@@ -804,7 +722,7 @@ lemma four_iff (m : ℕ) : InA004215 m ↔ exceptional m := by
     refine ⟨⟨a,b,c,d,ha,hb,hc,hd,h4.symm⟩, ?_, ?_, ?_⟩
     · rintro ⟨a,_,rfl⟩; exact h ⟨a,0,0,by simp⟩
     · rintro ⟨a,b,_,_,rfl⟩; exact h ⟨a,b,0,by simp⟩
-    · rintro ⟨a,b,c,_,_,_,rfl⟩; exact h ⟨a,b,c,rfl⟩
+    · grind
 
 end OMA.FourCount
 
@@ -812,9 +730,7 @@ open OMA.FourCount OMA.S_oeis_a023105 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a023105.main := by
   intro n hn
   obtain ⟨j,rfl⟩ : ∃ j, n=j+1 := ⟨n-1,by omega⟩
-  have he : {m : ℕ | m < 2^(j+1) ∧ InA004215 m} = (exceptions (j+1) : Set ℕ) := by
-    ext x
-    simp [mem_exceptions, four_iff]
+  have he : {m : ℕ | m < 2^(j+1) ∧ InA004215 m} = (exceptions (j+1) : Set ℕ) := by grind [mem_exceptions, four_iff]
   rw [he, Set.ncard_coe_finset]
   change (squares (j+1)).card = 2 + (exceptions (j+1)).card
   have := cardinalities j

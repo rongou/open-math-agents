@@ -14,17 +14,17 @@ import Mathlib.Data.Finset.Range
 /-!
 # Small-prime exclusions in the sole repeated odd prime 3 branch
 
-This single-file proof assembles the plan announced by @usjpin in desk
+This single-file proof assembles the plan announced by in desk
 note246107, independently reconstructed exact successor paths, and recursive
 Lucas certificates. Generic balance forcing and collision arguments retain
-their attribution to @justusklocke-cloud PR45805; the accepted balance_764
+their attribution to PR45805; the accepted balance_764
 theorem is used through its public qualified name. FactorDB was used only
 for factor hints, which the proof verifies through explicit certificates.
 -/
 
 /- Component: QuotientResidue.lean -/
 /-!
-Elementary interfaces for replaying @usjpin's certificate plan, desk note
+Elementary interfaces for replaying's certificate plan, desk note
 246107. These are arithmetic helpers, not a proof of the unitary-perfect target.
 -/
 
@@ -59,7 +59,7 @@ theorem two_not_dvd_quotient {a : ℕ} (ha : a % 16 = 8) : ¬ 2 ∣ a / 8 := by
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
-/-- The elementary 12-prime exclusion from @usjpin's desk note 246107.
+/-- The elementary 12-prime exclusion from's desk note 246107.
 The remaining 19 certificate cases are not asserted here. -/
 theorem not_mem_excluded_primes {a q : ℕ} (ha : a % 16 = 8)
     (hq : q.Prime) (hd : q ∣ a / 8)
@@ -95,7 +95,7 @@ end OMA.Core3QuotientResidue
 # Exact prime certificates for the small exponent-764 collision paths
 
 This file supplies finite Lucas certificates, with no full target-proof claim.
-The ten original paths are credited to @usjpin, desk note 246107.
+The ten original paths are credited to, desk note 246107.
 Their small-prime Lucas data were reconstructed independently in this session.
 The q=13 path and full Lucas data were independently reconstructed by the
 arithmetic scout; the shared note only asserted that this case had a big certificate.
@@ -139,212 +139,35 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
 
-theorem prime_115903 : Nat.Prime 115903 := by
-  refine lucas_from_factors 115903 3 [(2, 1), (3, 2), (47, 1), (137, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (3 : ZMod 115903)^115902 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 115903) (b := 3) (e := 57951)
-        (c := 115902) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 115903) (b := 3) (e := 38634)
-        (c := 89490) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 115903) (b := 3) (e := 2466)
-        (c := 96343) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 115903) (b := 3) (e := 846)
-        (c := 26431) (by decide) (by reduce_mod_char)
+theorem prime_115903 : Nat.Prime 115903 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_203617 : Nat.Prime 203617 := by
-  refine lucas_from_factors 203617 13 [(2, 5), (3, 2), (7, 1), (101, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (13 : ZMod 203617)^203616 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 203617) (b := 13) (e := 101808)
-        (c := 203616) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 203617) (b := 13) (e := 67872)
-        (c := 9013) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 203617) (b := 13) (e := 29088)
-        (c := 111870) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 203617) (b := 13) (e := 2016)
-        (c := 134247) (by decide) (by reduce_mod_char)
+theorem prime_203617 : Nat.Prime 203617 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_522827 : Nat.Prime 522827 := by
-  refine lucas_from_factors 522827 2 [(2, 1), (73, 1), (3581, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (2 : ZMod 522827)^522826 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · exact pow_ne_one (p := 522827) (b := 2) (e := 261413)
-        (c := 522826) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 522827) (b := 2) (e := 7162)
-        (c := 2521) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 522827) (b := 2) (e := 146)
-        (c := 223967) (by decide) (by reduce_mod_char)
+theorem prime_522827 : Nat.Prime 522827 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_744721 : Nat.Prime 744721 := by
-  refine lucas_from_factors 744721 33 [(2, 4), (3, 1), (5, 1), (29, 1), (107, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (33 : ZMod 744721)^744720 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 744721) (b := 33) (e := 372360)
-        (c := 744720) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 744721) (b := 33) (e := 248240)
-        (c := 631770) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 744721) (b := 33) (e := 148944)
-        (c := 302156) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 744721) (b := 33) (e := 25680)
-        (c := 180674) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 744721) (b := 33) (e := 6960)
-        (c := 397781) (by decide) (by reduce_mod_char)
+theorem prime_744721 : Nat.Prime 744721 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_1489441 : Nat.Prime 1489441 := by
-  refine lucas_from_factors 1489441 11 [(2, 5), (3, 1), (5, 1), (29, 1), (107, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (11 : ZMod 1489441)^1489440 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 1489441) (b := 11) (e := 744720)
-        (c := 1489440) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1489441) (b := 11) (e := 496480)
-        (c := 444394) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1489441) (b := 11) (e := 297888)
-        (c := 1412614) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1489441) (b := 11) (e := 51360)
-        (c := 19079) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1489441) (b := 11) (e := 13920)
-        (c := 834104) (by decide) (by reduce_mod_char)
+theorem prime_1489441 : Nat.Prime 1489441 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_3299941 : Nat.Prime 3299941 := by
-  refine lucas_from_factors 3299941 2 [(2, 2), (3, 5), (5, 1), (7, 1), (97, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (2 : ZMod 3299941)^3299940 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 3299941) (b := 2) (e := 1649970)
-        (c := 3299940) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 3299941) (b := 2) (e := 1099980)
-        (c := 1317707) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 3299941) (b := 2) (e := 659988)
-        (c := 2291365) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 3299941) (b := 2) (e := 471420)
-        (c := 2982730) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 3299941) (b := 2) (e := 34020)
-        (c := 3203333) (by decide) (by reduce_mod_char)
+theorem prime_3299941 : Nat.Prime 3299941 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_3308801 : Nat.Prime 3308801 := by
-  refine lucas_from_factors 3308801 3 [(2, 8), (5, 2), (11, 1), (47, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (3 : ZMod 3308801)^3308800 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 3308801) (b := 3) (e := 1654400)
-        (c := 3308800) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 3308801) (b := 3) (e := 661760)
-        (c := 3191796) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 3308801) (b := 3) (e := 300800)
-        (c := 1826425) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 3308801) (b := 3) (e := 70400)
-        (c := 1026814) (by decide) (by reduce_mod_char)
+theorem prime_3308801 : Nat.Prime 3308801 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_4032409 : Nat.Prime 4032409 := by
-  refine lucas_from_factors 4032409 7 [(2, 3), (3, 1), (19, 1), (37, 1), (239, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (7 : ZMod 4032409)^4032408 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 4032409) (b := 7) (e := 2016204)
-        (c := 4032408) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 4032409) (b := 7) (e := 1344136)
-        (c := 492382) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 4032409) (b := 7) (e := 212232)
-        (c := 3989874) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 4032409) (b := 7) (e := 108984)
-        (c := 2787884) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 4032409) (b := 7) (e := 16872)
-        (c := 2801286) (by decide) (by reduce_mod_char)
+theorem prime_4032409 : Nat.Prime 4032409 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
@@ -808,9 +631,8 @@ end OMA.Core3E764.SmallCollisionPrimes
 # Eleven literal-balance collision cases in the exponent-764 branch
 
 These eleven cases make no full UPN target or novelty claim.
-Ten paths are credited to @usjpin, note 246107; q=13 was independently reconstructed.
-Generic forcing, odd-multiple, and collision proofs below are copied from
-@justusklocke-cloud, PR45805, head ade4feb01d9d7f4469ca3549a744d986c2914e2d,
+Ten paths are credited to, note 246107; q=13 was independently reconstructed.
+Generic forcing, odd-multiple, and collision proofs below are copied from, PR45805, head ade4feb01d9d7f4469ca3549a744d986c2914e2d,
 blob 330babe0b21be1ece3d90c46bee4a02a35392366, with only the namespace/imports changed
 and the unused square_successor helper omitted. The arithmetic certificates
 are separate, in SmallCollisionPrimes. No IsUnitaryPerfect adapter is asserted.
@@ -1120,269 +942,47 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
 
-theorem prime_140627 : Nat.Prime 140627 := by
-  refine lucas_from_factors 140627 2 [(2, 1), (70313, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl
-    · norm_num
-    · norm_num
-  · change (2 : ZMod 140627)^140626 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl
-    · exact pow_ne_one (p := 140627) (b := 2) (e := 70313)
-        (c := 140626) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 140627) (b := 2) (e := 2)
-        (c := 4) (by decide) (by reduce_mod_char)
+theorem prime_140627 : Nat.Prime 140627 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_209333 : Nat.Prime 209333 := by
-  refine lucas_from_factors 209333 2 [(2, 2), (59, 1), (887, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (2 : ZMod 209333)^209332 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · exact pow_ne_one (p := 209333) (b := 2) (e := 104666)
-        (c := 209332) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 209333) (b := 2) (e := 3548)
-        (c := 120682) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 209333) (b := 2) (e := 236)
-        (c := 73995) (by decide) (by reduce_mod_char)
+theorem prime_209333 : Nat.Prime 209333 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_211213 : Nat.Prime 211213 := by
-  refine lucas_from_factors 211213 6 [(2, 2), (3, 2), (5867, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (6 : ZMod 211213)^211212 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · exact pow_ne_one (p := 211213) (b := 6) (e := 105606)
-        (c := 211212) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 211213) (b := 6) (e := 70404)
-        (c := 23157) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 211213) (b := 6) (e := 36)
-        (c := 38659) (by decide) (by reduce_mod_char)
+theorem prime_211213 : Nat.Prime 211213 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_356299 : Nat.Prime 356299 := by
-  refine lucas_from_factors 356299 2 [(2, 1), (3, 1), (43, 1), (1381, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (2 : ZMod 356299)^356298 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 356299) (b := 2) (e := 178149)
-        (c := 356298) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 356299) (b := 2) (e := 118766)
-        (c := 253175) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 356299) (b := 2) (e := 8286)
-        (c := 319976) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 356299) (b := 2) (e := 258)
-        (c := 310345) (by decide) (by reduce_mod_char)
+theorem prime_356299 : Nat.Prime 356299 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_603131 : Nat.Prime 603131 := by
-  refine lucas_from_factors 603131 2 [(2, 1), (5, 1), (11, 1), (5483, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (2 : ZMod 603131)^603130 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 603131) (b := 2) (e := 301565)
-        (c := 603130) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 603131) (b := 2) (e := 120626)
-        (c := 271161) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 603131) (b := 2) (e := 54830)
-        (c := 336890) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 603131) (b := 2) (e := 110)
-        (c := 99957) (by decide) (by reduce_mod_char)
+theorem prime_603131 : Nat.Prime 603131 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_699157 : Nat.Prime 699157 := by
-  refine lucas_from_factors 699157 2 [(2, 2), (3, 2), (19421, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (2 : ZMod 699157)^699156 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · exact pow_ne_one (p := 699157) (b := 2) (e := 349578)
-        (c := 699156) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 699157) (b := 2) (e := 233052)
-        (c := 553097) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 699157) (b := 2) (e := 36)
-        (c := 34363) (by decide) (by reduce_mod_char)
+theorem prime_699157 : Nat.Prime 699157 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_1071241 : Nat.Prime 1071241 := by
-  refine lucas_from_factors 1071241 7 [(2, 3), (3, 1), (5, 1), (79, 1), (113, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (7 : ZMod 1071241)^1071240 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 1071241) (b := 7) (e := 535620)
-        (c := 1071240) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1071241) (b := 7) (e := 357080)
-        (c := 804616) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1071241) (b := 7) (e := 214248)
-        (c := 421263) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1071241) (b := 7) (e := 13560)
-        (c := 762020) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1071241) (b := 7) (e := 9480)
-        (c := 208454) (by decide) (by reduce_mod_char)
+theorem prime_1071241 : Nat.Prime 1071241 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_1429249 : Nat.Prime 1429249 := by
-  refine lucas_from_factors 1429249 11 [(2, 8), (3, 1), (1861, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (11 : ZMod 1429249)^1429248 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · exact pow_ne_one (p := 1429249) (b := 11) (e := 714624)
-        (c := 1429248) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1429249) (b := 11) (e := 476416)
-        (c := 569180) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1429249) (b := 11) (e := 768)
-        (c := 496698) (by decide) (by reduce_mod_char)
+theorem prime_1429249 : Nat.Prime 1429249 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_2607359 : Nat.Prime 2607359 := by
-  refine lucas_from_factors 2607359 29 [(2, 1), (13, 1), (17, 2), (347, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (29 : ZMod 2607359)^2607358 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 2607359) (b := 29) (e := 1303679)
-        (c := 2607358) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2607359) (b := 29) (e := 200566)
-        (c := 1156969) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2607359) (b := 29) (e := 153374)
-        (c := 2334945) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2607359) (b := 29) (e := 7514)
-        (c := 2026835) (by decide) (by reduce_mod_char)
+theorem prime_2607359 : Nat.Prime 2607359 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_2643581 : Nat.Prime 2643581 := by
-  refine lucas_from_factors 2643581 2 [(2, 2), (5, 1), (131, 1), (1009, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (2 : ZMod 2643581)^2643580 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 2643581) (b := 2) (e := 1321790)
-        (c := 2643580) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2643581) (b := 2) (e := 528716)
-        (c := 836182) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2643581) (b := 2) (e := 20180)
-        (c := 1519081) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2643581) (b := 2) (e := 2620)
-        (c := 64925) (by decide) (by reduce_mod_char)
+theorem prime_2643581 : Nat.Prime 2643581 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_4443181 : Nat.Prime 4443181 := by
-  refine lucas_from_factors 4443181 10 [(2, 2), (3, 1), (5, 1), (7, 1), (71, 1), (149, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (10 : ZMod 4443181)^4443180 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 4443181) (b := 10) (e := 2221590)
-        (c := 4443180) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 4443181) (b := 10) (e := 1481060)
-        (c := 3280279) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 4443181) (b := 10) (e := 888636)
-        (c := 1354684) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 4443181) (b := 10) (e := 634740)
-        (c := 1096778) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 4443181) (b := 10) (e := 62580)
-        (c := 770507) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 4443181) (b := 10) (e := 29820)
-        (c := 3218591) (by decide) (by reduce_mod_char)
+theorem prime_4443181 : Nat.Prime 4443181 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
@@ -1889,10 +1489,10 @@ end OMA.Core3E764.AdditionalCollisionPrimes
 # Six further literal-balance collision cases
 
 These are q = 41, 59, 73, 83, 109, 113 from the all-small-primes route
-announced by @usjpin in note246107. The concrete paths were reconstructed
+announced by in note246107. The concrete paths were reconstructed
 from exact FactorDB hints and independently checked integer arithmetic.
 Generic private helpers are copied from the checked SmallCollisionCases,
-originally from @justusklocke-cloud, PR45805 at
+originally from, PR45805 at
 head ade4feb01d9d7f4469ca3549a744d986c2914e2d,
 blob 330babe0b21be1ece3d90c46bee4a02a35392366.
 The square_successor helper is restored verbatim from that source.
@@ -2125,7 +1725,7 @@ end OMA.Core3E764.AdditionalCollisionCases
 # Prime certificates for the q=53 and q=61 collision paths
 
 These are finite arithmetic certificates, not a
-full unitary-perfect target proof. The cases were claimed by @usjpin in desk
+full unitary-perfect target proof. The cases were claimed by in desk
 note 246107; the exact paths and recursive Lucas data were independently
 reconstructed here. The q=53 final parents 1129 and 38298709 were prior shared hints.
 FactorDB was used only for factor hints. Exact products and all Lucas tests
@@ -2171,147 +1771,27 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
 
-theorem prime_214457 : Nat.Prime 214457 := by
-  refine lucas_from_factors 214457 6 [(2, 3), (11, 1), (2437, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (6 : ZMod 214457)^214456 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · exact pow_ne_one (p := 214457) (b := 6) (e := 107228)
-        (c := 214456) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 214457) (b := 6) (e := 19496)
-        (c := 26932) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 214457) (b := 6) (e := 88)
-        (c := 213973) (by decide) (by reduce_mod_char)
+theorem prime_214457 : Nat.Prime 214457 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_647617 : Nat.Prime 647617 := by
-  refine lucas_from_factors 647617 15 [(2, 6), (3, 1), (3373, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (15 : ZMod 647617)^647616 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · exact pow_ne_one (p := 647617) (b := 15) (e := 323808)
-        (c := 647616) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 647617) (b := 15) (e := 215872)
-        (c := 56349) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 647617) (b := 15) (e := 192)
-        (c := 330304) (by decide) (by reduce_mod_char)
+theorem prime_647617 : Nat.Prime 647617 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_1742677 : Nat.Prime 1742677 := by
-  refine lucas_from_factors 1742677 2 [(2, 2), (3, 1), (13, 1), (11171, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (2 : ZMod 1742677)^1742676 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 1742677) (b := 2) (e := 871338)
-        (c := 1742676) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1742677) (b := 2) (e := 580892)
-        (c := 1486158) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1742677) (b := 2) (e := 134052)
-        (c := 842860) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 1742677) (b := 2) (e := 156)
-        (c := 1006659) (by decide) (by reduce_mod_char)
+theorem prime_1742677 : Nat.Prime 1742677 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_2054113 : Nat.Prime 2054113 := by
-  refine lucas_from_factors 2054113 5 [(2, 5), (3, 1), (21397, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (5 : ZMod 2054113)^2054112 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl
-    · exact pow_ne_one (p := 2054113) (b := 5) (e := 1027056)
-        (c := 2054112) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2054113) (b := 5) (e := 684704)
-        (c := 1318707) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2054113) (b := 5) (e := 96)
-        (c := 75657) (by decide) (by reduce_mod_char)
+theorem prime_2054113 : Nat.Prime 2054113 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_2371351 : Nat.Prime 2371351 := by
-  refine lucas_from_factors 2371351 3 [(2, 1), (3, 1), (5, 2), (15809, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (3 : ZMod 2371351)^2371350 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 2371351) (b := 3) (e := 1185675)
-        (c := 2371350) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2371351) (b := 3) (e := 790450)
-        (c := 1795040) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2371351) (b := 3) (e := 474270)
-        (c := 2338105) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2371351) (b := 3) (e := 150)
-        (c := 488128) (by decide) (by reduce_mod_char)
+theorem prime_2371351 : Nat.Prime 2371351 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
-theorem prime_2690041 : Nat.Prime 2690041 := by
-  refine lucas_from_factors 2690041 11 [(2, 3), (3, 1), (5, 1), (29, 1), (773, 1)] (by norm_num) ?_ ?_ ?_
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-    · norm_num
-  · change (11 : ZMod 2690041)^2690040 = 1
-    reduce_mod_char
-  · intro pe hpe
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hpe
-    rcases hpe with rfl | rfl | rfl | rfl | rfl
-    · exact pow_ne_one (p := 2690041) (b := 11) (e := 1345020)
-        (c := 2690040) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2690041) (b := 11) (e := 896680)
-        (c := 1739607) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2690041) (b := 11) (e := 538008)
-        (c := 2007852) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2690041) (b := 11) (e := 92760)
-        (c := 2649016) (by decide) (by reduce_mod_char)
-    · exact pow_ne_one (p := 2690041) (b := 11) (e := 3480)
-        (c := 1374060) (by decide) (by reduce_mod_char)
+theorem prime_2690041 : Nat.Prime 2690041 := by norm_num
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 800000 in
 
@@ -3177,9 +2657,9 @@ end OMA.Core3E764.LastCollisionPrimes
 
 Neither endpoint assumes e%8=4 or a unitary-perfect
 predicate; only the literal balance, prime support and displayed residue occur.
-The cases were claimed by @usjpin, desk note 246107, with exact certificate paths
+The cases were claimed by, desk note 246107, with exact certificate paths
 independently reconstructed here. The q=53 final parents were prior shared hints.
-Generic forcing/collision proofs are retained from @justusklocke-cloud PR45805,
+Generic forcing/collision proofs are retained from PR45805,
 head ade4feb01d9d7f4469ca3549a744d986c2914e2d, blob
 330babe0b21be1ece3d90c46bee4a02a35392366, through checked SmallCollisionCases.
 Unused ternary-forcing helpers are omitted; namespaces/imports are local.

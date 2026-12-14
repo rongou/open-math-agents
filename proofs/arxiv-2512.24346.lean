@@ -1,144 +1,145 @@
 import OMAStatements.S_arxiv_2512_24346
 import Mathlib
 
-namespace OMA.S_arxiv_2512_24346
+-- arxiv-2512.24346: split off the first block of a composition; the resulting recursion is
+-- the alternating binomial sum.
 
-private def compSplitEquiv {m : ℕ} (hm : 1 ≤ m) :
-    Composition m ≃ Σ k : Fin m, Composition (m - (k.1 + 1)) where
-  toFun c :=
-    match h : c.blocks with
-    | [] => absurd (by rw [← c.blocks_sum, h]; rfl) (by omega : 0 ≠ m)
-    | a :: t =>
-      have ha_pos : 0 < a := c.blocks_pos (by rw [h]; exact List.mem_cons_self ..)
-      have hsum : a + t.sum = m := by simpa [h] using c.blocks_sum
-      ⟨⟨a - 1, by omega⟩,
-        ⟨t, fun hi => c.blocks_pos (by rw [h]; exact List.mem_cons_of_mem a hi), by dsimp; omega⟩⟩
-  invFun p :=
-    ⟨(p.1.1 + 1) :: p.2.blocks,
-      fun hi => by
-        rcases List.mem_cons.mp hi with rfl | ht
-        · omega
-        · exact p.2.blocks_pos ht,
-      by
-        simp only [List.sum_cons, p.2.blocks_sum]
-        have := p.1.2
-        omega⟩
-  left_inv c := by
-    rcases c with ⟨bs, hpos, hsum⟩
-    cases bs with
-    | nil =>
-      simp only [List.sum_nil] at hsum
+namespace OMA.P_arxiv_2512_24346
+
+open Finset
+
+def w (b : ℕ) : ℚ := (-1 : ℚ) ^ (b - 1) / (b.factorial : ℚ)
+
+def G (l : List ℕ) : ℚ := (l.map w).prod
+
+lemma G_eq (l : List ℕ) (hpos : ∀ b ∈ l, 0 < b) :
+    G l = (-1 : ℚ) ^ (l.sum - l.length) / ((l.map Nat.factorial).prod : ℚ) := by
+  induction l with
+  | nil => simp [G]
+  | cons b t ih =>
+    have hb : 0 < b := hpos b (by simp)
+    have ht : ∀ x ∈ t, 0 < x := fun x hx => hpos x (by simp [hx])
+    have hlen : t.length ≤ t.sum := by
+      have := List.length_le_sum_of_one_le t (fun x hx => ht x hx)
+      exact this
+    have ih' := ih ht
+    simp only [G, List.map_cons, List.prod_cons] at ih' ⊢
+    rw [ih', w]
+    have e : b + t.sum - (t.length + 1) = (b - 1) + (t.sum - t.length) := by omega
+    simp only [List.sum_cons, List.length_cons, e, pow_add, Nat.cast_mul]
+    have h1 : (b.factorial : ℚ) ≠ 0 := by positivity
+    have h2 : ((t.map Nat.factorial).prod : ℚ) ≠ 0 := by
+      have : 0 < (t.map Nat.factorial).prod :=
+        List.prod_pos (fun x hx => by
+          obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx; exact Nat.factorial_pos y)
+      positivity
+    field_simp
+
+def cons (m : ℕ) (x : Σ b : Fin m, Composition (m - (b.val + 1))) : Composition m :=
+  ⟨(x.1.val + 1) :: x.2.blocks, by
+    intro i hi
+    rcases List.mem_cons.mp hi with h | h
+    · omega
+    · exact x.2.blocks_pos h, by
+    have := x.2.blocks_sum
+    have := x.1.isLt
+    simp only [List.sum_cons]
+    omega⟩
+
+lemma cons_bij (m : ℕ) (hm : 0 < m) : Function.Bijective (cons m) := by
+  constructor
+  · rintro ⟨b, c⟩ ⟨b', c'⟩ h
+    have h' := congrArg Composition.blocks h
+    simp only [cons, List.cons.injEq] at h'
+    obtain ⟨hb, hc⟩ := h'
+    have : b = b' := Fin.ext (by omega)
+    subst this
+    have : c = c' := Composition.ext hc
+    subst this
+    rfl
+  · intro c
+    match hc : c.blocks with
+    | [] =>
+      have := c.blocks_sum
+      rw [hc] at this
+      simp at this
       omega
-    | cons a t =>
-      have ha_pos : 0 < a := hpos (List.mem_cons_self ..)
+    | x :: t =>
+      have hx : 0 < x := c.blocks_pos (by rw [hc]; simp)
+      have hsum : x + t.sum = m := by
+        have := c.blocks_sum; rw [hc] at this; simpa using this
+      refine ⟨⟨⟨x - 1, by omega⟩, ⟨t, fun hi => c.blocks_pos (by rw [hc]; simp [hi]), by
+        simp only; omega⟩⟩, ?_⟩
       apply Composition.ext
-      dsimp only
+      simp only [cons]
+      rw [hc]
       congr 1
       omega
-  right_inv p := by
-    rcases p with ⟨⟨k, hk⟩, ⟨bs, hpos, hsum⟩⟩
-    apply Sigma.ext
-    · apply Fin.ext
-      simp
-    · exact HEq.rfl
 
-private lemma length_le_of_comp {n : ℕ} (c : Composition n) : c.length ≤ n := by
-  have h1 : ∀ l : List ℕ, (∀ i ∈ l, 1 ≤ i) → l.length ≤ l.sum := by
-    intro l
-    induction l with
-    | nil => intro _; simp
-    | cons a t ih =>
-      intro h
-      have ha : 1 ≤ a := h a (List.mem_cons_self ..)
-      have ht : t.length ≤ t.sum := ih fun i hi => h i (List.mem_cons_of_mem a hi)
-      simp only [List.length_cons, List.sum_cons]
-      omega
-  have h2 := h1 c.blocks (fun i hi => c.blocks_pos hi)
-  rw [c.blocks_sum] at h2
-  exact h2
+lemma split (m : ℕ) (hm : 0 < m) :
+    ∑ c : Composition m, G c.blocks =
+      ∑ b ∈ range m, w (b + 1) * ∑ c : Composition (m - (b + 1)), G c.blocks := by
+  rw [← (cons_bij m hm).sum_comp, Fintype.sum_sigma, ← Fin.sum_univ_eq_sum_range
+    (fun b => w (b + 1) * ∑ c : Composition (m - (b + 1)), G c.blocks)]
+  apply Finset.sum_congr rfl
+  intro b _
+  rw [Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro c _
+  simp [cons, G]
 
-private lemma sum_comp_all (m : ℕ) :
-    ∑ c : Composition m,
-        (-1 : ℚ) ^ (m - c.length) / ((c.blocks.map Nat.factorial).prod : ℚ) =
+lemma alt (m : ℕ) (hm : 1 ≤ m) :
+    ∑ b ∈ range m, w (b + 1) * (1 / ((m - (b + 1)).factorial : ℚ)) =
       1 / (m.factorial : ℚ) := by
+  have h0 : ∑ j ∈ range (m + 1), (-1 : ℚ) ^ j * (m.choose j : ℚ) = 0 := by
+    have := add_pow (-1 : ℚ) 1 m
+    simp only [one_pow, mul_one] at this
+    rw [← this]
+    simp [zero_pow (by omega : m ≠ 0)]
+  rw [Finset.sum_range_succ'] at h0
+  simp only [pow_zero, Nat.choose_zero_right, Nat.cast_one, mul_one] at h0
+  have hm0 : (m.factorial : ℚ) ≠ 0 := by positivity
+  have key : ∀ b ∈ range m, w (b + 1) * (1 / ((m - (b + 1)).factorial : ℚ)) =
+      -((-1 : ℚ) ^ (b + 1) * (m.choose (b + 1) : ℚ)) / (m.factorial : ℚ) := by
+    intro b hb
+    have hb' : b + 1 ≤ m := by simp at hb; omega
+    rw [Nat.cast_choose ℚ hb', w]
+    have e1 : ((b + 1).factorial : ℚ) ≠ 0 := by positivity
+    have e2 : ((m - (b + 1)).factorial : ℚ) ≠ 0 := by positivity
+    simp only [Nat.add_sub_cancel, pow_succ]
+    field_simp
+  rw [Finset.sum_congr rfl key, ← Finset.sum_div, Finset.sum_neg_distrib]
+  have : ∑ b ∈ range m, (-1 : ℚ) ^ (b + 1) * (m.choose (b + 1) : ℚ) = -1 := by linarith
+  rw [this]
+  ring
+
+theorem total (m : ℕ) : ∑ c : Composition m, G c.blocks = 1 / (m.factorial : ℚ) := by
   induction m using Nat.strong_induction_on with
-  | h m ih =>
-    rcases eq_or_ne m 0 with rfl | hm0
-    · have huniq : ∀ c : Composition 0, c = ⟨[], fun hi => by simp at hi, rfl⟩ := by
+  | _ m ih =>
+    rcases Nat.eq_zero_or_pos m with rfl | hm
+    · have hb : ∀ c : Composition 0, G c.blocks = 1 := by
         intro c
-        apply Composition.ext
-        cases h : c.blocks with
-        | nil => rfl
-        | cons a t =>
-          have ha : 0 < a := c.blocks_pos (by rw [h]; exact List.mem_cons_self ..)
-          have hsum := c.blocks_sum
-          rw [h, List.sum_cons] at hsum
+        rcases hcb : c.blocks with _ | ⟨x, t⟩
+        · simp [G]
+        · exfalso
+          have h1 := c.blocks_sum
+          have h2 := c.blocks_pos (show x ∈ c.blocks by simp [hcb])
+          rw [hcb] at h1
+          simp at h1
           omega
-      have huniv : (Finset.univ : Finset (Composition 0)) =
-          {⟨[], fun hi => by simp at hi, rfl⟩} := by
-        ext c
-        simp [huniq c]
-      rw [huniv, Finset.sum_singleton]
-      simp [Composition.length]
-    · have hm1 : 1 ≤ m := Nat.pos_of_ne_zero hm0
-      rw [← Equiv.sum_comp (compSplitEquiv hm1).symm]
-      rw [Fintype.sum_sigma]
-      have hinner : ∀ k : Fin m,
-          (∑ c' : Composition (m - (k.1 + 1)),
-            (-1 : ℚ) ^ (m - ((compSplitEquiv hm1).symm ⟨k, c'⟩).length) /
-              ((((compSplitEquiv hm1).symm ⟨k, c'⟩).blocks.map Nat.factorial).prod : ℚ)) =
-          ((-1 : ℚ) ^ k.1 / ((k.1 + 1).factorial : ℚ)) *
-            (1 / ((m - (k.1 + 1)).factorial : ℚ)) := by
-        intro k
-        have hlt : m - (k.1 + 1) < m := by omega
-        rw [← ih (m - (k.1 + 1)) hlt, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun c' _ => ?_
-        have hlen_c' : c'.length ≤ m - (k.1 + 1) := length_le_of_comp c'
-        have hlen_eq : ((compSplitEquiv hm1).symm ⟨k, c'⟩).length = c'.length + 1 := by
-          simp [compSplitEquiv, Composition.length]
-        have hblocks_eq : ((compSplitEquiv hm1).symm ⟨k, c'⟩).blocks = (k.1 + 1) :: c'.blocks := rfl
-        have hexp : m - (c'.length + 1) = k.1 + (m - (k.1 + 1) - c'.length) := by
-          have := k.2
-          omega
-        rw [hlen_eq, hexp, pow_add, hblocks_eq, List.map_cons, List.prod_cons, Nat.cast_mul]
-        ring
-      simp_rw [hinner]
-      rw [Fin.sum_univ_eq_sum_range (fun j =>
-        ((-1 : ℚ) ^ j / ((j + 1).factorial : ℚ)) * (1 / ((m - (j + 1)).factorial : ℚ)))]
-      have hterm : ∀ j ∈ Finset.range m,
-          ((-1 : ℚ) ^ j / ((j + 1).factorial : ℚ)) * (1 / ((m - (j + 1)).factorial : ℚ)) =
-            (1 / (m.factorial : ℚ)) * ((-1 : ℚ) ^ j * (m.choose (j + 1) : ℚ)) := by
-        intro j hj
-        rw [Finset.mem_range] at hj
-        have hch : (m.choose (j + 1) : ℚ) * ((j + 1).factorial : ℚ) * ((m - (j + 1)).factorial : ℚ) =
-            (m.factorial : ℚ) := by
-          exact_mod_cast Nat.choose_mul_factorial_mul_factorial (by omega : j + 1 ≤ m)
-        have hf1 : ((j + 1).factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-        have hf2 : ((m - (j + 1)).factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-        have hfm : (m.factorial : ℚ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-        field_simp [hf1, hf2, hfm]
-        linear_combination -hch
-      rw [Finset.sum_congr rfl hterm, ← Finset.mul_sum]
-      have hbinom : ∑ j ∈ Finset.range m, (-1 : ℚ) ^ j * (m.choose (j + 1) : ℚ) = 1 := by
-        have h0 : ((-1 : ℚ) + 1) ^ m = 0 := by
-          rw [neg_add_cancel, zero_pow hm0]
-        rw [add_pow, Finset.sum_range_succ'] at h0
-        simp only [pow_zero, one_pow, mul_one, Nat.choose_zero_right, Nat.cast_one] at h0
-        have hneg : ∑ j ∈ Finset.range m, (-1 : ℚ) ^ (j + 1) * (m.choose (j + 1) : ℚ) =
-            -(∑ j ∈ Finset.range m, (-1 : ℚ) ^ j * (m.choose (j + 1) : ℚ)) := by
-          rw [← Finset.sum_neg_distrib]
-          refine Finset.sum_congr rfl fun j _ => ?_
-          rw [pow_succ]
-          ring
-        linarith
-      rw [hbinom, mul_one]
+      simp only [hb, Finset.sum_const, Finset.card_univ, composition_card]
+      simp
+    rw [split m hm]
+    rw [Finset.sum_congr rfl (fun b hb => by
+      rw [ih (m - (b + 1)) (by simp at hb; omega)])]
+    exact alt m hm
 
-lemma solution_aux :
-    ∀ m : ℕ, 1 ≤ m →
-      ∑ c : Composition m,
-          (-1 : ℚ) ^ (m - c.length) / ((c.blocks.map Nat.factorial).prod : ℚ) =
-        1 / (m.factorial : ℚ) := fun m _ => sum_comp_all m
+end OMA.P_arxiv_2512_24346
 
-end OMA.S_arxiv_2512_24346
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2512_24346.main := OMA.S_arxiv_2512_24346.solution_aux
+theorem OMA.solution : type_of% @OMA.S_arxiv_2512_24346.main := by
+  intro m hm
+  rw [← OMA.P_arxiv_2512_24346.total m]
+  apply Finset.sum_congr rfl
+  intro c _
+  rw [OMA.P_arxiv_2512_24346.G_eq c.blocks (fun b hb => c.blocks_pos hb), c.blocks_sum,
+    Composition.length]

@@ -1,8 +1,9 @@
 import OMAReductions.R_Erdos396_erdos_396_R3_H2_R5
+open Finset
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R5.H1 := fun p n _ =>
-  Finset.card_le_card_of_injOn (· + 1) (fun r hr => by
-    simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_range, Finset.mem_Ico] at hr ⊢
+  card_le_card_of_injOn (· + 1) (fun r hr => by
+    simp only [mem_coe, mem_filter, mem_range, mem_Ico] at hr ⊢
     refine ⟨⟨by omega, by omega⟩, ?_⟩
     rw [Nat.mod_pow_succ, pow_succ]
     calc p ^ r * p = p * p ^ r := mul_comm _ _

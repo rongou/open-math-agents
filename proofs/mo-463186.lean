@@ -1,869 +1,854 @@
 import OMAStatements.S_mo_463186
+import Mathlib
+
+namespace OMA.Mo463186Proof
 
 open MeasureTheory
+open OMA.S_mo_463186
 
-namespace OMA_mo_463186
+theorem withDensity_ac {α : Type*} [MeasurableSpace α] (ρ : Measure α) (f : α → ENNReal) :
+    ρ.withDensity f ≪ ρ :=
+  Measure.AbsolutelyContinuous.mk fun s hs hs0 => by
+    rw [withDensity_apply _ hs, setLIntegral_measure_zero s f hs0]
 
-/-! ## Section 1: Generic Finite-Atomic Probability Measures and Rényi Divergence -/
+theorem two_point_prob {E : Type*} [MeasurableSpace E] (v0 v1 : E) (p0 p1 : ENNReal)
+    (hp : p0 + p1 = 1) :
+    IsProbabilityMeasure (p0 • Measure.dirac v0 + p1 • Measure.dirac v1) :=
+  ⟨by simp [hp]⟩
 
-lemma bernoulli_sub {t : ℝ} (_ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
-    ∀ n : ℕ, 1 - (n : ℝ) * t ≤ (1 - t) ^ n := by
-  intro n
-  induction n with
-  | zero => simp
-  | succ k ih =>
-    rw [pow_succ, Nat.cast_succ]
-    have h1 : 0 ≤ 1 - t := by linarith
-    have h2 : (1 - (k : ℝ) * t) * (1 - t) ≤ (1 - t) ^ k * (1 - t) :=
-      mul_le_mul_of_nonneg_right ih h1
-    have h3 : 0 ≤ (k : ℝ) * t ^ 2 := by positivity
-    nlinarith
+theorem integral_two_point {E : Type*} [MeasurableSpace E] [MeasurableSingletonClass E]
+    (v0 v1 : E) (p0 p1 : ENNReal) (hp0 : p0 ≠ ⊤) (hp1 : p1 ≠ ⊤) (h : E → ℝ) :
+    ∫ y, h y ∂(p0 • Measure.dirac v0 + p1 • Measure.dirac v1) =
+      p0.toReal * h v0 + p1.toReal * h v1 := by
+  have hi0 : Integrable h (p0 • Measure.dirac v0) :=
+    (integrable_dirac (a := v0) (by simp)).smul_measure hp0
+  have hi1 : Integrable h (p1 • Measure.dirac v1) :=
+    (integrable_dirac (a := v1) (by simp)).smul_measure hp1
+  rw [integral_add_measure hi0 hi1, integral_smul_measure, integral_smul_measure,
+    integral_dirac, integral_dirac, smul_eq_mul, smul_eq_mul]
 
-lemma mul_div_rpow_eq {a t r : ℝ} (ht : 0 < t) (hr : 0 ≤ r) :
-    t * (r / t) ^ a = r ^ a * t ^ (1 - a) := by
-  rw [Real.div_rpow hr ht.le, Real.rpow_sub ht, Real.rpow_one]
-  have hta : t ^ a ≠ 0 := (Real.rpow_pos_of_pos ht a).ne'
-  field_simp [hta]
-
-/-- Finite weighted sum of Dirac measures. -/
-noncomputable def atomicMeasure {α ι : Type*} [MeasurableSpace α] [Fintype ι]
-    (pt : ι → α) (w : ι → ℝ) : Measure α :=
-  ∑ b : ι, ENNReal.ofReal (w b) • Measure.dirac (pt b)
-
-lemma atomicMeasure_isProbability {α ι : Type*} [MeasurableSpace α] [Fintype ι]
-    (pt : ι → α) (w : ι → ℝ) (hw_nn : ∀ b, 0 ≤ w b) (hw_sum : ∑ b, w b = 1) :
-    IsProbabilityMeasure (atomicMeasure pt w) := by
-  constructor
-  simp only [atomicMeasure, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply,
-    Measure.dirac_apply_of_mem (Set.mem_univ _), smul_eq_mul, mul_one]
-  rw [← ENNReal.ofReal_sum_of_nonneg (fun b _ => hw_nn b), hw_sum, ENNReal.ofReal_one]
-
-lemma integral_atomicMeasure {α ι : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
-    [Fintype ι] (pt : ι → α) (w : ι → ℝ) (hw_nn : ∀ b, 0 ≤ w b) (g : α → ℝ) :
-    ∫ x, g x ∂(atomicMeasure pt w) = ∑ b : ι, w b * g (pt b) := by
-  classical
-  have haux : ∀ s : Finset ι,
-      ∫ x, g x ∂(∑ b ∈ s, ENNReal.ofReal (w b) • Measure.dirac (pt b)) =
-        ∑ b ∈ s, w b * g (pt b) := by
-    intro s
-    induction s using Finset.induction_on with
-    | empty => simp
-    | insert a s ha ih =>
-      rw [Finset.sum_insert ha, Finset.sum_insert ha]
-      have hint1 : Integrable g (ENNReal.ofReal (w a) • Measure.dirac (pt a)) := by
-        refine Integrable.smul_measure ?_ ENNReal.ofReal_ne_top
-        exact integrable_dirac (by simp)
-      have hint2 : Integrable g (∑ b ∈ s, ENNReal.ofReal (w b) • Measure.dirac (pt b)) := by
-        clear hint1 ih ha a
-        induction s using Finset.induction_on with
-        | empty => simp
-        | insert c t hc iht =>
-          rw [Finset.sum_insert hc]
-          exact (Integrable.smul_measure (integrable_dirac (by simp)) ENNReal.ofReal_ne_top).add_measure iht
-      rw [integral_add_measure hint1 hint2, ih, integral_smul_measure, integral_dirac,
-        ENNReal.toReal_ofReal (hw_nn a), smul_eq_mul]
-  exact haux Finset.univ
-
-/-- Explicit density, absolute continuity, and Rényi divergence formula for finite atomic measures
-    supported on an injective family `pt : ι → α`. -/
-lemma atomic_ac_and_renyiDiv {α ι : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
-    [Fintype ι] [DecidableEq ι] [DecidableEq α]
-    (a : ℝ) (pt : ι → α) (hpt : Function.Injective pt)
-    (w q : ι → ℝ) (hw_pos : ∀ b, 0 < w b) (hw_sum : ∑ b, w b = 1)
-    (hq_nn : ∀ b, 0 ≤ q b) (hq_sum : ∑ b, q b = 1) :
-    atomicMeasure pt q ≪ atomicMeasure pt w ∧
-      OMA.S_mo_463186.renyiDiv a (atomicMeasure pt q) (atomicMeasure pt w) =
-        (a - 1)⁻¹ * Real.log (∑ b : ι, w b * (q b / w b) ^ a) := by
-  let ν := atomicMeasure pt w
-  let μ := atomicMeasure pt q
-  have hν_prob : IsProbabilityMeasure ν :=
-    atomicMeasure_isProbability pt w (fun b => (hw_pos b).le) hw_sum
-  have hμ_prob : IsProbabilityMeasure μ :=
-    atomicMeasure_isProbability pt q hq_nn hq_sum
-  let f : α → ENNReal := fun x => ∑ b : ι, if x = pt b then ENNReal.ofReal (q b / w b) else 0
-  have hf_meas : Measurable f := by
-    refine Finset.measurable_sum Finset.univ fun b _ => ?_
-    exact Measurable.ite (measurableSet_singleton (pt b))
-      measurable_const measurable_const
-  have hf_at : ∀ b : ι, f (pt b) = ENNReal.ofReal (q b / w b) := fun b => by
-    simp only [f]
-    rw [Finset.sum_eq_single b]
-    · simp
-    · intro b' _ hne
-      have : pt b ≠ pt b' := fun h => hne (hpt h).symm
-      simp [this]
-    · intro hnt; exact absurd (Finset.mem_univ b) hnt
-  -- Prove `μ = ν.withDensity f`!
-  have hμ_eq : μ = ν.withDensity f := by
-    classical
-    ext s hs
-    rw [withDensity_apply _ hs]
-    simp only [μ, ν, atomicMeasure, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply,
-      smul_eq_mul]
-    have hl : ∫⁻ x in s, f x ∂(∑ b : ι, ENNReal.ofReal (w b) • Measure.dirac (pt b)) =
-        ∑ b : ι, ENNReal.ofReal (w b) * (f (pt b) * Measure.dirac (pt b) s) := by
-      have haux : ∀ t : Finset ι,
-          ∫⁻ x in s, f x ∂(∑ b ∈ t, ENNReal.ofReal (w b) • Measure.dirac (pt b)) =
-            ∑ b ∈ t, ENNReal.ofReal (w b) * (f (pt b) * Measure.dirac (pt b) s) := by
-        intro t
-        induction t using Finset.induction_on with
-        | empty => simp
-        | insert c t hc ih =>
-          rw [Finset.sum_insert hc, Finset.sum_insert hc, Measure.restrict_add,
-            lintegral_add_measure, ih, Measure.restrict_smul, lintegral_smul_measure, smul_eq_mul]
-          congr 1
-          rw [← lintegral_indicator hs, lintegral_dirac' _ (hf_meas.indicator hs),
-            Measure.dirac_apply' _ hs, Set.indicator_apply, Set.indicator_apply]
-          by_cases hmem : pt c ∈ s <;> simp [hmem]
-      exact haux Finset.univ
-    rw [hl]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [hf_at b, ← mul_assoc, ← ENNReal.ofReal_mul (hw_pos b).le,
-      mul_div_cancel₀ (q b) (hw_pos b).ne']
-  have hac : μ ≪ ν := hμ_eq ▸ withDensity_absolutelyContinuous ν f
-  refine ⟨hac, ?_⟩
-  -- Compute `renyiDiv a μ ν` using `Measure.rnDeriv_withDensity`!
-  have hrn : μ.rnDeriv ν =ᵐ[ν] f := hμ_eq ▸ Measure.rnDeriv_withDensity ν hf_meas
-  have hint_eq : ∫ x, (μ.rnDeriv ν x).toReal ^ a ∂ν = ∫ x, (f x).toReal ^ a ∂ν := by
-    refine integral_congr_ae ?_
-    filter_upwards [hrn] with x hx
-    rw [hx]
-  unfold OMA.S_mo_463186.renyiDiv
-  rw [hint_eq, integral_atomicMeasure pt w (fun b => (hw_pos b).le)]
+theorem renyiDiv_withDensity_eq {α : Type*} [MeasurableSpace α] (ρ : Measure α) [SigmaFinite ρ]
+    (a : ℝ) (f : α → ENNReal) (hf : Measurable f) :
+    renyiDiv a (ρ.withDensity f) ρ =
+      (a - 1)⁻¹ * Real.log (∫ x, (f x).toReal ^ a ∂ρ) := by
+  rw [renyiDiv]
   congr 2
-  refine Finset.sum_congr rfl fun b _ => ?_
-  rw [hf_at b, ENNReal.toReal_ofReal (div_nonneg (hq_nn b) (hw_pos b).le)]
+  refine integral_congr_ae ?_
+  filter_upwards [Measure.rnDeriv_withDensity ρ hf] with x hx
+  rw [hx]
 
-/-! ## Section 2: Product Measure and Marginals on `(ℝ^d)^n` -/
-
-/-- Two-point probability measure `(1 - p) δ_{x0} + p δ_{x1}` on `Fin d → ℝ`. -/
-noncomputable def bernMeasure {d : ℕ} (p : ℝ) : Measure (Fin d → ℝ) :=
-  atomicMeasure (fun b : Bool => if b then (fun _ => (1 : ℝ)) else 0)
-    (fun b : Bool => if b then p else 1 - p)
-
-lemma bernMeasure_isProbability {d : ℕ} {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) :
-    IsProbabilityMeasure (bernMeasure (d := d) p) := by
-  refine atomicMeasure_isProbability _ _ (fun b => by cases b <;> dsimp <;> linarith) ?_
-  simp
-
-/-- Embedding `{false, true}^n ↪ (ℝ^d)^n` via `false ↦ 0, true ↦ 1`. -/
-def bitPt {n d : ℕ} (b : Fin n → Bool) : Fin n → Fin d → ℝ :=
-  fun i => if b i then (fun _ => (1 : ℝ)) else 0
-
-lemma bitPt_injective {n d : ℕ} (hd : 0 < d) : Function.Injective (bitPt (n := n) (d := d)) := by
-  intro b1 b2 h
-  funext i
-  have hi := congrFun (congrFun h i) ⟨0, hd⟩
-  cases hb1 : b1 i <;> cases hb2 : b2 i <;> simp [bitPt, hb1, hb2] at hi ⊢
-
-/-- Product weight `∏ᵢ (if bᵢ then p else 1 - p)`. -/
-def prodWeight {n : ℕ} (p : ℝ) (b : Fin n → Bool) : ℝ :=
-  ∏ i : Fin n, if b i then p else 1 - p
-
-lemma prodWeight_pos {n : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) (b : Fin n → Bool) :
-    0 < prodWeight p b :=
-  Finset.prod_pos fun i _ => by cases b i <;> dsimp <;> linarith
-
-lemma prodWeight_sum {n : ℕ} (p : ℝ) : ∑ b : Fin n → Bool, prodWeight p b = 1 := by
-  have h1 : (∏ _i : Fin n, ∑ c : Bool, if c then p else 1 - p) =
-      ∑ b : Fin n → Bool, prodWeight p b :=
-    Fintype.prod_sum (fun (_ : Fin n) (c : Bool) => if c then p else 1 - p)
-  rw [← h1]
-  simp
-
-/-- The product measure `Measure.pi (fun _ => bernMeasure p)` equals `atomicMeasure bitPt (prodWeight p)`. -/
-lemma pi_bernMeasure_eq {n d : ℕ} {p : ℝ} (hp0 : 0 < p) (hp1 : p < 1) :
-    Measure.pi (fun _ : Fin n => bernMeasure (d := d) p) =
-      atomicMeasure (bitPt (n := n) (d := d)) (prodWeight p) := by
-  have : ∀ _ : Fin n, IsProbabilityMeasure (bernMeasure (d := d) p) :=
-    fun _ => bernMeasure_isProbability hp0.le hp1.le
-  refine Measure.pi_eq (μ := fun _ : Fin n => bernMeasure (d := d) p) fun s hs => ?_
-  simp only [atomicMeasure, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply,
-    smul_eq_mul]
-  have hterm : ∀ b : Fin n → Bool,
-      ENNReal.ofReal (prodWeight p b) * Measure.dirac (bitPt b) (Set.univ.pi s) =
-        ∏ i : Fin n,
-          ENNReal.ofReal (if b i then p else 1 - p) *
-            Measure.dirac (if b i then (fun _ : Fin d => (1 : ℝ)) else 0) (s i) := by
-    intro b
-    have hprod_ofReal : ENNReal.ofReal (prodWeight p b) =
-        ∏ i : Fin n, ENNReal.ofReal (if b i then p else 1 - p) := by
-      simp only [prodWeight]
-      rw [ENNReal.ofReal_prod_of_nonneg fun i _ => by cases b i <;> dsimp <;> linarith]
-    rw [hprod_ofReal, Finset.prod_mul_distrib]
-    congr 1
-    by_cases hmem : bitPt b ∈ Set.univ.pi s
-    · rw [Measure.dirac_apply_of_mem hmem]
-      symm
-      refine Finset.prod_eq_one fun i _ => ?_
-      exact Measure.dirac_apply_of_mem (hmem i (Set.mem_univ i))
-    · rw [Measure.dirac_apply' _ (MeasurableSet.univ_pi hs), Set.indicator_of_notMem hmem]
-      simp only [Set.mem_univ_pi, not_forall] at hmem
-      obtain ⟨i0, hi0⟩ := hmem
-      symm
-      refine Finset.prod_eq_zero (Finset.mem_univ i0) ?_
-      simp only [bitPt] at hi0
-      rw [Measure.dirac_apply' _ (hs i0), Set.indicator_of_notMem hi0]
-  simp_rw [hterm]
-  have hps : (∏ i : Fin n, ∑ c : Bool,
-      ENNReal.ofReal (if c then p else 1 - p) *
-        Measure.dirac (if c then (fun _ : Fin d => (1 : ℝ)) else 0) (s i)) =
-      ∑ b : Fin n → Bool, ∏ i : Fin n,
-        ENNReal.ofReal (if b i then p else 1 - p) *
-          Measure.dirac (if b i then (fun _ : Fin d => (1 : ℝ)) else 0) (s i) :=
-    Fintype.prod_sum (fun (i : Fin n) (c : Bool) => ENNReal.ofReal (if c then p else 1 - p) *
-      Measure.dirac (if c then (fun _ : Fin d => (1 : ℝ)) else 0) (s i))
-  rw [← hps]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  simp [bernMeasure, atomicMeasure]
-
-/-- Marginal of `atomicMeasure bitPt q` along coordinate `i` is `atomicMeasure (false↦0, true↦1) q_marg`. -/
-lemma map_atomicMeasure_bitPt {n d : ℕ} (q : (Fin n → Bool) → ℝ) (hq_nn : ∀ b, 0 ≤ q b) (i : Fin n) :
-    (atomicMeasure (bitPt (n := n) (d := d)) q).map (fun x => x i) =
-      atomicMeasure (fun c : Bool => if c then (fun _ : Fin d => (1 : ℝ)) else 0)
-        (fun c : Bool => ∑ b ∈ Finset.univ.filter (fun b : Fin n → Bool => b i = c), q b) := by
+theorem case_lt_one (a : ℝ) (ha0 : 0 < a) (ha1 : a < 1) (d : ℕ) (hd : 0 < d) :
+    ¬ ∃ c : ℝ, ∀ (n : ℕ), 0 < n →
+      ∀ (ν : Fin n → Measure (Fin d → ℝ)) (μ : Measure (Fin n → Fin d → ℝ)),
+        (∀ i, IsProbabilityMeasure (ν i)) →
+        IsProbabilityMeasure μ →
+        μ ≪ Measure.pi ν →
+        (∀ i, μ.map (fun x => x i) ≪ ν i) →
+        ∑ i : Fin n, renyiDiv a (μ.map (fun x => x i)) (ν i) ≤
+          c * renyiDiv a μ (Measure.pi ν) := by
+  rintro ⟨c, hc⟩
   classical
-  have hmeas : Measurable (fun x : Fin n → Fin d → ℝ => x i) := measurable_pi_apply i
-  ext s hs
-  rw [Measure.map_apply hmeas hs]
-  simp only [atomicMeasure, Measure.coe_finsetSum, Finset.sum_apply, Measure.smul_apply,
-    smul_eq_mul]
-  have hsplit : (∑ b : Fin n → Bool,
-      ENNReal.ofReal (q b) * Measure.dirac (bitPt b) ((fun x => x i) ⁻¹' s)) =
-      ∑ c : Bool, ∑ b ∈ Finset.univ.filter (fun b : Fin n → Bool => b i = c),
-        ENNReal.ofReal (q b) * Measure.dirac (bitPt b) ((fun x => x i) ⁻¹' s) := by
-    rw [Fintype.sum_bool, ← Finset.sum_union]
-    · congr 1; ext b; simp
-    · rw [Finset.disjoint_left]; intro b h1 h2; simp at h1 h2; rw [h1] at h2; cases h2
-  rw [hsplit]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  rw [ENNReal.ofReal_sum_of_nonneg (fun b _ => hq_nn b), Finset.sum_mul]
-  refine Finset.sum_congr rfl fun b hb => ?_
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
-  congr 1
-  have hmem_iff : bitPt b ∈ (fun x => x i) ⁻¹' s ↔
-      (if c = true then (fun _ : Fin d => (1 : ℝ)) else 0) ∈ s := by
-    simp [Set.mem_preimage, bitPt, hb]
-  rw [Measure.dirac_apply' _ (hmeas hs), Measure.dirac_apply' _ hs,
-    Set.indicator_apply, Set.indicator_apply, hmem_iff]
-  simp
-
-/-! ## Section 3: Explicit Counterexamples for `0 < a < 1` and `1 < a` -/
-
-lemma counterexample_lt_one {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) {d : ℕ} (hd : 0 < d) (c : ℝ) :
-    ¬ (∀ (n : ℕ), 0 < n →
-      ∀ (ν : Fin n → Measure (Fin d → ℝ)) (μ : Measure (Fin n → Fin d → ℝ)),
-        (∀ i, IsProbabilityMeasure (ν i)) →
-        IsProbabilityMeasure μ →
-        μ ≪ Measure.pi ν →
-        (∀ i, μ.map (fun x => x i) ≪ ν i) →
-        ∑ i : Fin n, OMA.S_mo_463186.renyiDiv a (μ.map (fun x => x i)) (ν i) ≤
-          c * OMA.S_mo_463186.renyiDiv a μ (Measure.pi ν)) := by
-  intro hbound
-  set C : ℝ := max c 0
-  have hC_nn : 0 ≤ C := le_max_right c 0
-  have hc_le : c ≤ C := le_max_left c 0
-  set n : ℕ := Nat.ceil (4 * C) + 2
-  have hn_pos : 0 < n := by positivity
-  have hn_ge2 : (2 : ℝ) ≤ n := by exact_mod_cast (by omega : 2 ≤ n)
-  have hn_gt : 4 * C < (n : ℝ) := by
-    have h1 : 4 * C ≤ (Nat.ceil (4 * C) : ℝ) := Nat.le_ceil _
-    have h2 : (n : ℝ) = (Nat.ceil (4 * C) : ℝ) + 2 := by exact_mod_cast rfl
-    linarith
-  -- Choose explicit small `ε ∈ (0, 1/4]`!
-  have hhalf_lt : (1 / 2 : ℝ) ^ a < 1 := Real.rpow_lt_one (by norm_num) (by norm_num) ha0
-  have htwo_gt : (1 : ℝ) < (2 : ℝ) ^ (a / 2) := Real.one_lt_rpow (by norm_num) (by linarith)
-  have h1ma_pos : 0 < 1 - a := by linarith
-  let ε : ℝ := min (1 / 4) (min ((1 - (1 / 2 : ℝ) ^ a) / (n : ℝ))
-    (((2 : ℝ) ^ (a / 2) - 1) ^ (1 / (1 - a))))
-  have hε_pos : 0 < ε := by
-    refine lt_min (by norm_num) (lt_min ?_ ?_)
-    · exact div_pos (by linarith) (by exact_mod_cast hn_pos)
-    · exact Real.rpow_pos_of_pos (by linarith) _
-  have hε_le_qtr : ε ≤ 1 / 4 := min_le_left _ _
-  have hε_le_bern : ε ≤ (1 - (1 / 2 : ℝ) ^ a) / (n : ℝ) :=
-    (min_le_right _ _).trans (min_le_left _ _)
-  have hε_le_rpow : ε ≤ ((2 : ℝ) ^ (a / 2) - 1) ^ (1 / (1 - a)) :=
-    (min_le_right _ _).trans (min_le_right _ _)
-  let p : ℝ := 1 - ε
-  have hp0 : 0 < p := by linarith
-  have hp1 : p < 1 := by linarith
-  let ν : Fin n → Measure (Fin d → ℝ) := fun _ => bernMeasure (d := d) p
-  let b0 : Fin n → Bool := fun _ => false
-  let b1 : Fin n → Bool := fun _ => true
-  have hb01 : b0 ≠ b1 := fun h => by
-    have := congrFun h ⟨0, hn_pos⟩
-    simp [b0, b1] at this
-  let q : (Fin n → Bool) → ℝ := fun b => if b = b0 then 1 / 2 else if b = b1 then 1 / 2 else 0
-  have hq_nn : ∀ b, 0 ≤ q b := fun b => by simp only [q]; split_ifs <;> norm_num
-  have hq_sum : ∑ b : Fin n → Bool, q b = 1 := by
-    have hsplit : ∑ b : Fin n → Bool, q b = q b0 + q b1 := by
-      rw [← Finset.sum_subset (s₁ := {b0, b1}) (Finset.subset_univ _)]
-      · rw [Finset.sum_pair hb01]
-      · intro b _ hnot
-        simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
-        simp [q, hnot.1, hnot.2]
-    rw [hsplit]
-    simp [q, hb01.symm]
-    norm_num
-  let μ : Measure (Fin n → Fin d → ℝ) := atomicMeasure (bitPt (n := n) (d := d)) q
-  have hν_prob : ∀ i, IsProbabilityMeasure (ν i) := fun _ => bernMeasure_isProbability hp0.le hp1.le
-  have hμ_prob : IsProbabilityMeasure μ := atomicMeasure_isProbability _ q hq_nn hq_sum
-  have hpi_eq : Measure.pi ν = atomicMeasure (bitPt (n := n) (d := d)) (prodWeight p) :=
-    pi_bernMeasure_eq hp0 hp1
-  -- Apply `atomic_ac_and_renyiDiv` to the joint distribution!
-  have hjoint := atomic_ac_and_renyiDiv a (bitPt (n := n) (d := d)) (bitPt_injective hd)
-    (prodWeight p) q (prodWeight_pos hp0 hp1) (prodWeight_sum p) hq_nn hq_sum
-  have hac_joint : μ ≪ Measure.pi ν := hpi_eq ▸ hjoint.1
-  have hR_joint : OMA.S_mo_463186.renyiDiv a μ (Measure.pi ν) =
-      (a - 1)⁻¹ * Real.log ((1 / 2 : ℝ) ^ a * ((ε ^ n) ^ (1 - a) + (p ^ n) ^ (1 - a))) := by
-    rw [hpi_eq, hjoint.2]
-    congr 2
-    have hsum2 : ∑ b : Fin n → Bool, prodWeight p b * (q b / prodWeight p b) ^ a =
-        prodWeight p b0 * (q b0 / prodWeight p b0) ^ a +
-        prodWeight p b1 * (q b1 / prodWeight p b1) ^ a := by
-      rw [← Finset.sum_subset (s₁ := {b0, b1}) (Finset.subset_univ _)]
-      · rw [Finset.sum_pair hb01]
-      · intro b _ hnot
-        simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
-        have hqb : q b = 0 := by simp [q, hnot.1, hnot.2]
-        rw [hqb, zero_div, Real.zero_rpow ha0.ne', mul_zero]
-    rw [hsum2]
-    have hwb0 : prodWeight p b0 = ε ^ n := by
-      simp [prodWeight, b0, p]
-    have hwb1 : prodWeight p b1 = p ^ n := by
-      simp [prodWeight, b1]
-    have hqb0 : q b0 = 1 / 2 := by simp [q]
-    have hqb1 : q b1 = 1 / 2 := by simp [q, hb01.symm]
-    rw [hwb0, hwb1, hqb0, hqb1,
-      mul_div_rpow_eq (pow_pos hε_pos n) (by norm_num),
-      mul_div_rpow_eq (pow_pos hp0 n) (by norm_num), ← mul_add]
-  -- Compute every marginal and apply `atomic_ac_and_renyiDiv`!
-  have hmarg_inj : Function.Injective (fun c : Bool => if c then (fun _ : Fin d => (1 : ℝ)) else 0) := by
-    intro c1 c2 h
-    have hi := congrFun h ⟨0, hd⟩
-    cases c1 <;> cases c2 <;> simp at hi ⊢
-  have hmarg_q : ∀ (i : Fin n) (c : Bool),
-      (∑ b ∈ Finset.univ.filter (fun b : Fin n → Bool => b i = c), q b) = 1 / 2 := by
-    intro i c
-    cases c
-    · rw [Finset.sum_eq_single b0]
-      · simp [q]
-      · intro b hb hne
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
-        have hne1 : b ≠ b1 := fun h => by subst h; simp [b1] at hb
-        simp [q, hne, hne1]
-      · intro hnt; exact absurd (by simp [b0]) hnt
-    · rw [Finset.sum_eq_single b1]
-      · simp [q, hb01.symm]
-      · intro b hb hne
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
-        have hne0 : b ≠ b0 := fun h => by subst h; simp [b0] at hb
-        simp [q, hne, hne0]
-      · intro hnt; exact absurd (by simp [b1]) hnt
-  have hmarg_info : ∀ i : Fin n,
-      μ.map (fun x => x i) ≪ ν i ∧
-      OMA.S_mo_463186.renyiDiv a (μ.map (fun x => x i)) (ν i) =
-        (a - 1)⁻¹ * Real.log ((1 / 2 : ℝ) ^ a * (ε ^ (1 - a) + p ^ (1 - a))) := by
-    intro i
-    have hmap : μ.map (fun x => x i) =
-        atomicMeasure (fun c : Bool => if c then (fun _ : Fin d => (1 : ℝ)) else 0)
-          (fun _ : Bool => 1 / 2) := by
-      rw [map_atomicMeasure_bitPt q hq_nn i]
-      congr 1; funext c; exact hmarg_q i c
-    have hm := atomic_ac_and_renyiDiv a
-      (fun c : Bool => if c then (fun _ : Fin d => (1 : ℝ)) else 0) hmarg_inj
-      (fun c : Bool => if c then p else 1 - p) (fun _ : Bool => 1 / 2)
-      (fun c => by cases c <;> dsimp <;> linarith) (by simp)
-      (fun _ => by norm_num) (by simp)
-    rw [hmap]
-    refine ⟨hm.1, ?_⟩
-    dsimp only [ν, bernMeasure]
-    rw [hm.2]
-    congr 2
-    rw [Fintype.sum_bool]
-    simp only [↓reduceIte, Bool.false_eq_true]
-    have h1mp : 1 - p = ε := by ring
-    rw [h1mp, mul_div_rpow_eq hp0 (by norm_num), mul_div_rpow_eq hε_pos (by norm_num)]
-    ring
-  -- Now compare the two sides using our explicit bounds!
-  have hineq := hbound n hn_pos ν μ hν_prob hμ_prob hac_joint (fun i => (hmarg_info i).1)
-  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  -- Lower bound each marginal Rényi divergence!
-  have hε_rpow_le : ε ^ (1 - a) ≤ (2 : ℝ) ^ (a / 2) - 1 := by
-    calc ε ^ (1 - a)
-        ≤ (((2 : ℝ) ^ (a / 2) - 1) ^ (1 / (1 - a))) ^ (1 - a) :=
-          Real.rpow_le_rpow hε_pos.le hε_le_rpow h1ma_pos.le
-      _ = (2 : ℝ) ^ (a / 2) - 1 := by
-          rw [← Real.rpow_mul (by linarith), one_div_mul_cancel h1ma_pos.ne', Real.rpow_one]
-  have hp_rpow_le : p ^ (1 - a) ≤ 1 := Real.rpow_le_one hp0.le hp1.le h1ma_pos.le
-  have hIm_pos : 0 < (1 / 2 : ℝ) ^ a * (ε ^ (1 - a) + p ^ (1 - a)) :=
-    mul_pos (Real.rpow_pos_of_pos (by norm_num) _)
-      (add_pos (Real.rpow_pos_of_pos hε_pos _) (Real.rpow_pos_of_pos hp0 _))
-  have hIm_le : (1 / 2 : ℝ) ^ a * (ε ^ (1 - a) + p ^ (1 - a)) ≤ (1 / 2 : ℝ) ^ (a / 2) := by
-    have h1 : (1 / 2 : ℝ) ^ a * (ε ^ (1 - a) + p ^ (1 - a)) ≤
-        (1 / 2 : ℝ) ^ a * ((2 : ℝ) ^ (a / 2)) := by
-      refine mul_le_mul_of_nonneg_left (by linarith) (Real.rpow_nonneg (by norm_num) _)
-    have h2 : (1 / 2 : ℝ) ^ a * (2 : ℝ) ^ (a / 2) = (1 / 2 : ℝ) ^ (a / 2) := by
-      rw [one_div, Real.inv_rpow (by norm_num), Real.inv_rpow (by norm_num),
-        ← Real.rpow_neg (by norm_num), ← Real.rpow_neg (by norm_num),
-        ← Real.rpow_add (by norm_num)]
-      congr 1; ring
-    linarith
-  have hRm_ge : ∀ i : Fin n,
-      (1 - a)⁻¹ * (a / 2 * Real.log 2) ≤ OMA.S_mo_463186.renyiDiv a (μ.map (fun x => x i)) (ν i) := by
-    intro i
-    rw [(hmarg_info i).2]
-    have hlog_le : Real.log ((1 / 2 : ℝ) ^ a * (ε ^ (1 - a) + p ^ (1 - a))) ≤
-        -(a / 2 * Real.log 2) := by
-      calc Real.log ((1 / 2 : ℝ) ^ a * (ε ^ (1 - a) + p ^ (1 - a)))
-          ≤ Real.log ((1 / 2 : ℝ) ^ (a / 2)) := Real.log_le_log hIm_pos hIm_le
-        _ = (a / 2) * Real.log (1 / 2) := Real.log_rpow (by norm_num) _
-        _ = -(a / 2 * Real.log 2) := by rw [one_div, Real.log_inv]; ring
-    have hneg_inv : (a - 1)⁻¹ = -(1 - a)⁻¹ := by
-      rw [show a - 1 = -(1 - a) by ring, inv_neg]
-    rw [hneg_inv]
-    have hinv_pos : 0 < (1 - a)⁻¹ := inv_pos.mpr h1ma_pos
-    nlinarith
-  -- Upper bound AND nonnegativity of the joint Rényi divergence!
-  have hpn_ge : (1 / 2 : ℝ) ^ a ≤ p ^ n := by
-    have h1 := bernoulli_sub hε_pos.le (by linarith) n
-    have h2 : (n : ℝ) * ε ≤ 1 - (1 / 2 : ℝ) ^ a := by
-      have := mul_le_mul_of_nonneg_left hε_le_bern (show (0 : ℝ) ≤ n by positivity)
-      rwa [mul_div_cancel₀ _ (show (n : ℝ) ≠ 0 by exact_mod_cast hn_pos.ne')] at this
-    linarith
-  have hIj_pos : 0 < (1 / 2 : ℝ) ^ a * ((ε ^ n) ^ (1 - a) + (p ^ n) ^ (1 - a)) :=
-    mul_pos (Real.rpow_pos_of_pos (by norm_num) _)
-      (add_pos (Real.rpow_pos_of_pos (pow_pos hε_pos n) _)
-        (Real.rpow_pos_of_pos (pow_pos hp0 n) _))
-  have hIj_ge : (1 / 2 : ℝ) ^ (2 * a) ≤ (1 / 2 : ℝ) ^ a * ((ε ^ n) ^ (1 - a) + (p ^ n) ^ (1 - a)) := by
-    have h1 : (1 / 2 : ℝ) ^ a ≤ (p ^ n) ^ (1 - a) := by
-      calc (1 / 2 : ℝ) ^ a
-          ≤ (1 / 2 : ℝ) ^ (a * (1 - a)) :=
-            Real.rpow_le_rpow_of_exponent_ge (by norm_num) (by norm_num) (by nlinarith)
-        _ = ((1 / 2 : ℝ) ^ a) ^ (1 - a) := Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 1 / 2) a (1 - a)
-        _ ≤ (p ^ n) ^ (1 - a) :=
-            Real.rpow_le_rpow (Real.rpow_nonneg (by norm_num) _) hpn_ge h1ma_pos.le
-    have h2 : (1 / 2 : ℝ) ^ (2 * a) = (1 / 2 : ℝ) ^ a * (1 / 2 : ℝ) ^ a := by
-      rw [← Real.rpow_add (by norm_num)]; congr 1; ring
-    have h3 : 0 ≤ (ε ^ n) ^ (1 - a) := Real.rpow_nonneg (pow_nonneg hε_pos.le n) _
-    rw [h2]
-    exact mul_le_mul_of_nonneg_left (by linarith) (Real.rpow_nonneg (by norm_num) _)
-  have hIj_le_one : (1 / 2 : ℝ) ^ a * ((ε ^ n) ^ (1 - a) + (p ^ n) ^ (1 - a)) ≤ 1 := by
-    have hεn_le : ε ^ n ≤ ε := by
-      calc ε ^ n ≤ ε ^ 1 := pow_le_pow_of_le_one hε_pos.le (by linarith) hn_pos
-        _ = ε := pow_one ε
-    have hpn_le : p ^ n ≤ p := by
-      calc p ^ n ≤ p ^ 1 := pow_le_pow_of_le_one hp0.le hp1.le hn_pos
-        _ = p := pow_one p
-    have hle1 : (ε ^ n) ^ (1 - a) ≤ ε ^ (1 - a) :=
-      Real.rpow_le_rpow (pow_nonneg hε_pos.le n) hεn_le h1ma_pos.le
-    have hle2 : (p ^ n) ^ (1 - a) ≤ p ^ (1 - a) :=
-      Real.rpow_le_rpow (pow_nonneg hp0.le n) hpn_le h1ma_pos.le
-    have hle3 : (1 / 2 : ℝ) ^ a * ((ε ^ n) ^ (1 - a) + (p ^ n) ^ (1 - a)) ≤
-        (1 / 2 : ℝ) ^ a * (ε ^ (1 - a) + p ^ (1 - a)) :=
-      mul_le_mul_of_nonneg_left (by linarith) (Real.rpow_nonneg (by norm_num) _)
-    have hle4 : (1 / 2 : ℝ) ^ (a / 2) ≤ 1 :=
-      Real.rpow_le_one (by norm_num) (by norm_num) (by linarith)
-    linarith
-  have hRj_nn : 0 ≤ OMA.S_mo_463186.renyiDiv a μ (Measure.pi ν) := by
-    rw [hR_joint]
-    have hlog_le0 : Real.log ((1 / 2 : ℝ) ^ a * ((ε ^ n) ^ (1 - a) + (p ^ n) ^ (1 - a))) ≤ 0 :=
-      Real.log_nonpos hIj_pos.le hIj_le_one
-    have hinv_neg : (a - 1)⁻¹ ≤ 0 := inv_nonpos.mpr (by linarith)
-    exact mul_nonneg_of_nonpos_of_nonpos hinv_neg hlog_le0
-  have hRj_le : OMA.S_mo_463186.renyiDiv a μ (Measure.pi ν) ≤ (1 - a)⁻¹ * (2 * a * Real.log 2) := by
-    rw [hR_joint]
-    have hlog_ge : -(2 * a * Real.log 2) ≤
-        Real.log ((1 / 2 : ℝ) ^ a * ((ε ^ n) ^ (1 - a) + (p ^ n) ^ (1 - a))) := by
-      calc -(2 * a * Real.log 2)
-          = (2 * a) * Real.log (1 / 2) := by rw [one_div, Real.log_inv]; ring
-        _ = Real.log ((1 / 2 : ℝ) ^ (2 * a)) := (Real.log_rpow (by norm_num) _).symm
-        _ ≤ Real.log ((1 / 2 : ℝ) ^ a * ((ε ^ n) ^ (1 - a) + (p ^ n) ^ (1 - a))) :=
-            Real.log_le_log (Real.rpow_pos_of_pos (by norm_num) _) hIj_ge
-    have hneg_inv : (a - 1)⁻¹ = -(1 - a)⁻¹ := by
-      rw [show a - 1 = -(1 - a) by ring, inv_neg]
-    rw [hneg_inv]
-    have hinv_pos : 0 < (1 - a)⁻¹ := inv_pos.mpr h1ma_pos
-    nlinarith
-  have hLHS : (n : ℝ) * ((1 - a)⁻¹ * (a / 2 * Real.log 2)) ≤
-      ∑ i : Fin n, OMA.S_mo_463186.renyiDiv a (μ.map (fun x => x i)) (ν i) := by
-    have h1 := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => hRm_ge i
-    simpa [Finset.sum_const, nsmul_eq_mul] using h1
-  have hRHS : c * OMA.S_mo_463186.renyiDiv a μ (Measure.pi ν) ≤
-      C * ((1 - a)⁻¹ * (2 * a * Real.log 2)) :=
-    (mul_le_mul_of_nonneg_right hc_le hRj_nn).trans (mul_le_mul_of_nonneg_left hRj_le hC_nn)
-  have hunit_pos : 0 < (1 - a)⁻¹ * (a / 2 * Real.log 2) :=
-    mul_pos (inv_pos.mpr h1ma_pos) (mul_pos (by linarith) hlog2_pos)
-  have h2eq : (1 - a)⁻¹ * (2 * a * Real.log 2) = 4 * ((1 - a)⁻¹ * (a / 2 * Real.log 2)) := by ring
-  rw [h2eq] at hRHS
-  nlinarith
-
-lemma counterexample_gt_one {a : ℝ} (ha1 : 1 < a) {d : ℕ} (hd : 0 < d) (c : ℝ) :
-    ¬ (∀ (n : ℕ), 0 < n →
-      ∀ (ν : Fin n → Measure (Fin d → ℝ)) (μ : Measure (Fin n → Fin d → ℝ)),
-        (∀ i, IsProbabilityMeasure (ν i)) →
-        IsProbabilityMeasure μ →
-        μ ≪ Measure.pi ν →
-        (∀ i, μ.map (fun x => x i) ≪ ν i) →
-        ∑ i : Fin n, OMA.S_mo_463186.renyiDiv a (μ.map (fun x => x i)) (ν i) ≤
-          c * OMA.S_mo_463186.renyiDiv a μ (Measure.pi ν)) := by
-  intro hbound
-  have ha0 : 0 < a := by linarith
-  have ham1 : 0 < a - 1 := by linarith
-  set C : ℝ := max c 0
-  have hC_nn : 0 ≤ C := le_max_right c 0
-  have hc_le : c ≤ C := le_max_left c 0
-  set n : ℕ := Nat.ceil C + 2
-  have hn_pos : 0 < n := by positivity
-  have hn_ge2 : (2 : ℝ) ≤ n := by exact_mod_cast (by omega : 2 ≤ n)
-  have hn_gt : C + 1 < (n : ℝ) := by
-    have h1 : C ≤ (Nat.ceil C : ℝ) := Nat.le_ceil C
-    have h2 : (n : ℝ) = (Nat.ceil C : ℝ) + 2 := by exact_mod_cast rfl
-    linarith
-  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hlog2n_pos : 0 < Real.log (2 * (n : ℝ)) := Real.log_pos (by linarith)
-  -- Explicit large `B` and small `p`!
-  let B : ℝ := (n : ℝ) * (a / (a - 1)) * Real.log (2 * (n : ℝ)) +
-      C * (a / (a - 1)) * Real.log 2 + 1
-  have hB_pos : 0 < B := by positivity
-  let p : ℝ := min (1 / (2 * (n : ℝ))) (Real.exp (-B))
-  have hp0 : 0 < p := lt_min (by positivity) (Real.exp_pos _)
-  have hp_le_n : p ≤ 1 / (2 * (n : ℝ)) := min_le_left _ _
-  have hp_le_exp : p ≤ Real.exp (-B) := min_le_right _ _
-  have hp1 : p < 1 := by
-    have h1 : 1 / (2 * (n : ℝ)) ≤ 1 / 4 := by
-      rw [div_le_div_iff₀ (by linarith) (by norm_num)]; linarith
-    linarith
-  have hneg_log_p : B ≤ -Real.log p := by
-    have h1 : Real.log p ≤ -B := by
-      calc Real.log p ≤ Real.log (Real.exp (-B)) := Real.log_le_log hp0 hp_le_exp
-        _ = -B := Real.log_exp (-B)
-    linarith
-  let ν : Fin n → Measure (Fin d → ℝ) := fun _ => bernMeasure (d := d) p
-  let b0 : Fin n → Bool := fun _ => false
-  let e_bit : Fin n → (Fin n → Bool) := fun k j => decide (j = k)
-  have he_ne_b0 : ∀ k : Fin n, e_bit k ≠ b0 := fun k h => by
-    have := congrFun h k; simp [e_bit, b0] at this
-  have he_inj : Function.Injective e_bit := fun k1 k2 h => by
-    have := congrFun h k1; simp [e_bit] at this; exact this
-  let q : (Fin n → Bool) → ℝ := fun b =>
-    if b = b0 then 1 / 2
-    else if ∃ k : Fin n, b = e_bit k then 1 / (2 * (n : ℝ))
-    else 0
-  have hq_nn : ∀ b, 0 ≤ q b := fun b => by simp only [q]; split_ifs <;> positivity
-  let S_supp : Finset (Fin n → Bool) := insert b0 (Finset.univ.image e_bit)
-  have hb0_not_img : b0 ∉ Finset.univ.image e_bit := by
-    simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
-    intro k hk; exact he_ne_b0 k hk
-  have hq_zero_out : ∀ b ∉ S_supp, q b = 0 := fun b hb => by
-    simp only [S_supp, Finset.mem_insert, Finset.mem_image, Finset.mem_univ, true_and,
-      not_or, not_exists] at hb
-    have hne : ¬ ∃ k : Fin n, b = e_bit k := fun ⟨k, hk⟩ => hb.2 k hk.symm
-    simp [q, hb.1, hne]
-  have hq_sum : ∑ b : Fin n → Bool, q b = 1 := by
-    rw [← Finset.sum_subset (Finset.subset_univ S_supp) (fun b _ hb => hq_zero_out b hb)]
-    rw [Finset.sum_insert hb0_not_img, Finset.sum_image (fun k1 _ k2 _ h => he_inj h)]
-    have h1 : q b0 = 1 / 2 := by simp [q]
-    have h2 : ∀ k : Fin n, q (e_bit k) = 1 / (2 * (n : ℝ)) := fun k => by
-      simp [q, he_ne_b0 k]
-    rw [h1]
-    simp_rw [h2]
-    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    have hn_ne : (n : ℝ) ≠ 0 := by exact_mod_cast hn_pos.ne'
-    field_simp [hn_ne]
-    ring
-  let μ : Measure (Fin n → Fin d → ℝ) := atomicMeasure (bitPt (n := n) (d := d)) q
-  have hν_prob : ∀ i, IsProbabilityMeasure (ν i) := fun _ => bernMeasure_isProbability hp0.le hp1.le
-  have hμ_prob : IsProbabilityMeasure μ := atomicMeasure_isProbability _ q hq_nn hq_sum
-  have hpi_eq : Measure.pi ν = atomicMeasure (bitPt (n := n) (d := d)) (prodWeight p) :=
-    pi_bernMeasure_eq hp0 hp1
-  have hjoint := atomic_ac_and_renyiDiv a (bitPt (n := n) (d := d)) (bitPt_injective hd)
-    (prodWeight p) q (prodWeight_pos hp0 hp1) (prodWeight_sum p) hq_nn hq_sum
-  have hac_joint : μ ≪ Measure.pi ν := hpi_eq ▸ hjoint.1
-  -- Compute `prodWeight p (e_bit k)`!
-  have hwb0 : prodWeight p b0 = (1 - p) ^ n := by simp [prodWeight, b0]
-  have hwek : ∀ k : Fin n, prodWeight p (e_bit k) = p * (1 - p) ^ (n - 1) := fun k => by
-    simp only [prodWeight, e_bit]
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ k)]
-    simp only [decide_true, ↓reduceIte]
-    congr 1
-    have hterm : ∀ j ∈ Finset.univ.erase k,
-        (if decide (j = k) then p else 1 - p) = 1 - p := fun j hj => by
-      have hne : j ≠ k := (Finset.mem_erase.mp hj).1
-      simp [hne]
-    rw [Finset.prod_congr rfl hterm, Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_univ k),
-      Finset.card_univ, Fintype.card_fin]
-  have hR_joint : OMA.S_mo_463186.renyiDiv a μ (Measure.pi ν) =
-      (a - 1)⁻¹ * Real.log ((1 / 2 : ℝ) ^ a * ((1 - p) ^ n) ^ (1 - a) +
-        (n : ℝ) * ((1 / (2 * (n : ℝ))) ^ a * (p * (1 - p) ^ (n - 1)) ^ (1 - a))) := by
-    rw [hpi_eq, hjoint.2]
-    congr 2
-    rw [← Finset.sum_subset (Finset.subset_univ S_supp)]
-    · rw [Finset.sum_insert hb0_not_img, Finset.sum_image (fun k1 _ k2 _ h => he_inj h)]
-      have hqb0 : q b0 = 1 / 2 := by simp [q]
-      have hqek : ∀ k : Fin n, q (e_bit k) = 1 / (2 * (n : ℝ)) := fun k => by
-        simp [q, he_ne_b0 k]
-      rw [hwb0, hqb0, mul_div_rpow_eq (pow_pos (by linarith) n) (by norm_num)]
-      congr 1
-      have hterm : ∀ k : Fin n, prodWeight p (e_bit k) * (q (e_bit k) / prodWeight p (e_bit k)) ^ a =
-          (1 / (2 * (n : ℝ))) ^ a * (p * (1 - p) ^ (n - 1)) ^ (1 - a) := fun k => by
-        rw [hwek k, hqek k, mul_div_rpow_eq (mul_pos hp0 (pow_pos (by linarith) _)) (by positivity)]
-      simp_rw [hterm]
-      simp [Finset.sum_const, nsmul_eq_mul]
-    · intro b _ hb
-      rw [hq_zero_out b hb, zero_div, Real.zero_rpow ha0.ne', mul_zero]
-  -- Compute every marginal!
-  have hmarg_inj : Function.Injective (fun c : Bool => if c then (fun _ : Fin d => (1 : ℝ)) else 0) := by
-    intro c1 c2 h
-    have hi := congrFun h ⟨0, hd⟩
-    cases c1 <;> cases c2 <;> simp at hi ⊢
-  have hmarg_true : ∀ i : Fin n,
-      (∑ b ∈ Finset.univ.filter (fun b : Fin n → Bool => b i = true), q b) = 1 / (2 * (n : ℝ)) := by
-    intro i
-    rw [Finset.sum_eq_single (e_bit i)]
-    · simp [q, he_ne_b0 i]
-    · intro b hb hne
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
-      have hne0 : b ≠ b0 := fun h => by subst h; simp [b0] at hb
-      have hne_e : ¬ ∃ k : Fin n, b = e_bit k := by
-        rintro ⟨k, rfl⟩
-        have hki : k = i := by
-          have := hb; simp [e_bit] at this; exact this.symm
-        subst hki; exact hne rfl
-      simp [q, hne0, hne_e]
-    · intro hnt; exact absurd (by simp [e_bit]) hnt
-  have hmarg_false : ∀ i : Fin n,
-      (∑ b ∈ Finset.univ.filter (fun b : Fin n → Bool => b i = false), q b) = 1 - 1 / (2 * (n : ℝ)) := by
-    intro i
-    have hsplit : (∑ b ∈ Finset.univ.filter (fun b : Fin n → Bool => b i = true), q b) +
-        (∑ b ∈ Finset.univ.filter (fun b : Fin n → Bool => b i = false), q b) =
-        ∑ b : Fin n → Bool, q b := by
-      rw [← Finset.sum_union]
-      · congr 1; ext b; simp
-      · rw [Finset.disjoint_left]; intro b h1 h2; simp at h1 h2; rw [h1] at h2; cases h2
-    rw [hmarg_true i, hq_sum] at hsplit
-    linarith
-  have hmarg_info : ∀ i : Fin n,
-      μ.map (fun x => x i) ≪ ν i ∧
-      OMA.S_mo_463186.renyiDiv a (μ.map (fun x => x i)) (ν i) =
-        (a - 1)⁻¹ * Real.log ((1 - p) * ((1 - 1 / (2 * (n : ℝ))) / (1 - p)) ^ a +
-          (1 / (2 * (n : ℝ))) ^ a * p ^ (1 - a)) := by
-    intro i
-    have hq_m_nn : ∀ c : Bool, 0 ≤ (if c then 1 / (2 * (n : ℝ)) else 1 - 1 / (2 * (n : ℝ))) := fun c => by
-      cases c
-      · dsimp
-        have : 1 / (2 * (n : ℝ)) ≤ 1 / 4 := by
-          rw [div_le_div_iff₀ (by linarith) (by norm_num)]; linarith
-        linarith
-      · dsimp; positivity
-    have hmap : μ.map (fun x => x i) =
-        atomicMeasure (fun c : Bool => if c then (fun _ : Fin d => (1 : ℝ)) else 0)
-          (fun c : Bool => if c then 1 / (2 * (n : ℝ)) else 1 - 1 / (2 * (n : ℝ))) := by
-      rw [map_atomicMeasure_bitPt q hq_nn i]
-      congr 1; funext c; cases c
-      · exact hmarg_false i
-      · exact hmarg_true i
-    have hm := atomic_ac_and_renyiDiv a
-      (fun c : Bool => if c then (fun _ : Fin d => (1 : ℝ)) else 0) hmarg_inj
-      (fun c : Bool => if c then p else 1 - p)
-      (fun c : Bool => if c then 1 / (2 * (n : ℝ)) else 1 - 1 / (2 * (n : ℝ)))
-      (fun c => by cases c <;> dsimp <;> linarith) (by simp)
-      hq_m_nn (by simp)
-    rw [hmap]
-    refine ⟨hm.1, ?_⟩
-    dsimp only [ν, bernMeasure]
-    rw [hm.2]
-    congr 2
-    rw [Fintype.sum_bool]
-    simp only [↓reduceIte, Bool.false_eq_true]
-    rw [mul_div_rpow_eq hp0 (by positivity), add_comm]
-  -- Now compare the two sides!
-  have hineq := hbound n hn_pos ν μ hν_prob hμ_prob hac_joint (fun i => (hmarg_info i).1)
-  -- Lower bound each marginal Rényi divergence:
-  have hRm_ge : ∀ i : Fin n,
-      (-Real.log p) - (a / (a - 1)) * Real.log (2 * (n : ℝ)) ≤
-        OMA.S_mo_463186.renyiDiv a (μ.map (fun x => x i)) (ν i) := by
-    intro i
-    rw [(hmarg_info i).2]
-    have hterm1_nn : 0 ≤ (1 - p) * ((1 - 1 / (2 * (n : ℝ))) / (1 - p)) ^ a := by
-      have h1 : 1 / (2 * (n : ℝ)) ≤ 1 / 4 := by
-        rw [div_le_div_iff₀ (by linarith) (by norm_num)]; linarith
-      exact mul_nonneg (by linarith) (Real.rpow_nonneg (div_nonneg (by linarith) (by linarith)) _)
-    have hterm2_pos : 0 < (1 / (2 * (n : ℝ))) ^ a * p ^ (1 - a) :=
-      mul_pos (Real.rpow_pos_of_pos (by positivity) _) (Real.rpow_pos_of_pos hp0 _)
-    have hlog_ge : (a - 1) * (-Real.log p) - a * Real.log (2 * (n : ℝ)) ≤
-        Real.log ((1 - p) * ((1 - 1 / (2 * (n : ℝ))) / (1 - p)) ^ a +
-          (1 / (2 * (n : ℝ))) ^ a * p ^ (1 - a)) := by
-      calc (a - 1) * (-Real.log p) - a * Real.log (2 * (n : ℝ))
-          = a * Real.log (1 / (2 * (n : ℝ))) + (1 - a) * Real.log p := by
-              rw [one_div, Real.log_inv]; ring
-        _ = Real.log ((1 / (2 * (n : ℝ))) ^ a) + Real.log (p ^ (1 - a)) := by
-              rw [Real.log_rpow (by positivity), Real.log_rpow hp0]
-        _ = Real.log ((1 / (2 * (n : ℝ))) ^ a * p ^ (1 - a)) :=
-              (Real.log_mul (Real.rpow_pos_of_pos (by positivity) _).ne'
-                (Real.rpow_pos_of_pos hp0 _).ne').symm
-        _ ≤ Real.log ((1 - p) * ((1 - 1 / (2 * (n : ℝ))) / (1 - p)) ^ a +
-              (1 / (2 * (n : ℝ))) ^ a * p ^ (1 - a)) :=
-              Real.log_le_log hterm2_pos (by linarith)
-    have hmul := mul_le_mul_of_nonneg_left hlog_ge (inv_nonneg.mpr ham1.le)
-    have hsimp : (a - 1)⁻¹ * ((a - 1) * (-Real.log p) - a * Real.log (2 * (n : ℝ))) =
-        (-Real.log p) - (a / (a - 1)) * Real.log (2 * (n : ℝ)) := by
-      field_simp [ham1.ne']
-    linarith
-  -- Upper bound AND nonnegativity of the joint Rényi divergence!
-  have h1mp_n_ge : (1 / 2 : ℝ) ≤ (1 - p) ^ n := by
-    have h1 := bernoulli_sub hp0.le hp1.le n
-    have h2 : (n : ℝ) * p ≤ 1 / 2 := by
-      have := mul_le_mul_of_nonneg_left hp_le_n (show (0 : ℝ) ≤ n by positivity)
-      have hn_ne : (n : ℝ) ≠ 0 := by exact_mod_cast hn_pos.ne'
-      have heq : (n : ℝ) * (1 / (2 * (n : ℝ))) = 1 / 2 := by field_simp [hn_ne]
-      linarith
-    linarith
-  have h1mp_nm1_ge : (1 / 2 : ℝ) ≤ (1 - p) ^ (n - 1) := by
-    have h1 : (1 - p) ^ n ≤ (1 - p) ^ (n - 1) :=
-      pow_le_pow_of_le_one (by linarith) (by linarith) (Nat.sub_le n 1)
-    linarith
-  set Ij := (1 / 2 : ℝ) ^ a * ((1 - p) ^ n) ^ (1 - a) +
-      (n : ℝ) * ((1 / (2 * (n : ℝ))) ^ a * (p * (1 - p) ^ (n - 1)) ^ (1 - a))
-  have hIj_pos : 0 < Ij := by
-    refine add_pos (mul_pos (Real.rpow_pos_of_pos (by norm_num) _)
-      (Real.rpow_pos_of_pos (pow_pos (by linarith) n) _)) ?_
-    exact mul_pos (by positivity) (mul_pos (Real.rpow_pos_of_pos (by positivity) _)
-      (Real.rpow_pos_of_pos (mul_pos hp0 (pow_pos (by linarith) _)) _))
-  -- Lower bound `Ij ≥ 1` so `renyiDiv a μ ν ≥ 0`!
-  have hIj_ge_one : 1 ≤ Ij := by
-    have hterm1_nn : 0 ≤ (1 / 2 : ℝ) ^ a * ((1 - p) ^ n) ^ (1 - a) :=
-      mul_nonneg (Real.rpow_nonneg (by norm_num) _) (Real.rpow_nonneg (pow_nonneg (by linarith) n) _)
-    have h1mp_le1 : (1 - p) ^ (n - 1) ≤ 1 := pow_le_one₀ (by linarith) (by linarith)
-    have hrpow_ge1 : 1 ≤ ((1 - p) ^ (n - 1)) ^ (1 - a) := by
-      have := Real.rpow_le_rpow_of_nonpos (pow_pos (by linarith) (n - 1)) h1mp_le1 (by linarith : 1 - a ≤ 0)
-      simpa using this
-    have hterm2_ge : (1 / (2 * (n : ℝ))) ^ a * p ^ (1 - a) ≤
-        (n : ℝ) * ((1 / (2 * (n : ℝ))) ^ a * (p * (1 - p) ^ (n - 1)) ^ (1 - a)) := by
-      rw [Real.mul_rpow hp0.le (pow_nonneg (by linarith) _)]
-      have h1 : (1 / (2 * (n : ℝ))) ^ a * p ^ (1 - a) ≤
-          (1 / (2 * (n : ℝ))) ^ a * (p ^ (1 - a) * ((1 - p) ^ (n - 1)) ^ (1 - a)) := by
-        refine mul_le_mul_of_nonneg_left ?_ (Real.rpow_nonneg (by positivity) _)
-        exact le_mul_of_one_le_right (Real.rpow_nonneg hp0.le _) hrpow_ge1
-      have h2 : (1 / (2 * (n : ℝ))) ^ a * (p ^ (1 - a) * ((1 - p) ^ (n - 1)) ^ (1 - a)) ≤
-          (n : ℝ) * ((1 / (2 * (n : ℝ))) ^ a * (p ^ (1 - a) * ((1 - p) ^ (n - 1)) ^ (1 - a))) :=
-        le_mul_of_one_le_left (by positivity) (by linarith)
-      linarith
-    have hlog_pos : 0 ≤ Real.log ((1 / (2 * (n : ℝ))) ^ a * p ^ (1 - a)) := by
-      rw [Real.log_mul (Real.rpow_pos_of_pos (by positivity) _).ne'
-            (Real.rpow_pos_of_pos hp0 _).ne',
-          Real.log_rpow (by positivity), Real.log_rpow hp0, one_div, Real.log_inv]
-      have hB_ge : (a / (a - 1)) * Real.log (2 * (n : ℝ)) ≤ B := by
-        have h1 : (1 : ℝ) * ((a / (a - 1)) * Real.log (2 * (n : ℝ))) ≤
-            (n : ℝ) * ((a / (a - 1)) * Real.log (2 * (n : ℝ))) :=
-          mul_le_mul_of_nonneg_right (by linarith) (by positivity)
-        have h2 : 0 ≤ C * (a / (a - 1)) * Real.log 2 := by positivity
-        simp only [B]; linarith
-      have hmul := mul_le_mul_of_nonneg_left (hB_ge.trans hneg_log_p) ham1.le
-      have hsimp : (a - 1) * ((a / (a - 1)) * Real.log (2 * (n : ℝ))) = a * Real.log (2 * (n : ℝ)) := by
-        field_simp [ham1.ne']
-      linarith
-    have hge1 : 1 ≤ (1 / (2 * (n : ℝ))) ^ a * p ^ (1 - a) := by
-      have := Real.exp_le_exp.mpr hlog_pos
-      rwa [Real.exp_zero, Real.exp_log (mul_pos (Real.rpow_pos_of_pos (by positivity) _)
-        (Real.rpow_pos_of_pos hp0 _))] at this
-    linarith
-  have hRj_nn : 0 ≤ OMA.S_mo_463186.renyiDiv a μ (Measure.pi ν) := by
-    rw [hR_joint]
-    exact mul_nonneg (inv_nonneg.mpr ham1.le) (Real.log_nonneg hIj_ge_one)
-  -- Upper bound `Ij ≤ 2 ^ a * p ^ (1 - a)`!
-  have hIj_le : Ij ≤ (2 : ℝ) ^ a * p ^ (1 - a) := by
-    have h1 : ((1 - p) ^ n) ^ (1 - a) ≤ (2 : ℝ) ^ (a - 1) := by
-      calc ((1 - p) ^ n) ^ (1 - a)
-          ≤ (1 / 2 : ℝ) ^ (1 - a) := Real.rpow_le_rpow_of_nonpos (by norm_num) h1mp_n_ge (by linarith)
-        _ = (2 : ℝ) ^ (a - 1) := by
-            rw [one_div, Real.inv_rpow (by norm_num), ← Real.rpow_neg (by norm_num)]
-            congr 1; ring
-    have h2 : ((1 - p) ^ (n - 1)) ^ (1 - a) ≤ (2 : ℝ) ^ (a - 1) := by
-      calc ((1 - p) ^ (n - 1)) ^ (1 - a)
-          ≤ (1 / 2 : ℝ) ^ (1 - a) := Real.rpow_le_rpow_of_nonpos (by norm_num) h1mp_nm1_ge (by linarith)
-        _ = (2 : ℝ) ^ (a - 1) := by
-            rw [one_div, Real.inv_rpow (by norm_num), ← Real.rpow_neg (by norm_num)]
-            congr 1; ring
-    have hp_rpow_ge1 : 1 ≤ p ^ (1 - a) := by
-      have := Real.rpow_le_rpow_of_nonpos hp0 hp1.le (by linarith : 1 - a ≤ 0)
-      simpa using this
-    have hhalf_le1 : (1 / 2 : ℝ) ^ a ≤ 1 := Real.rpow_le_one (by norm_num) (by norm_num) ha0.le
-    have ht1 : (1 / 2 : ℝ) ^ a * ((1 - p) ^ n) ^ (1 - a) ≤ (2 : ℝ) ^ (a - 1) * p ^ (1 - a) := by
-      have ha_le : (1 / 2 : ℝ) ^ a * ((1 - p) ^ n) ^ (1 - a) ≤ 1 * (2 : ℝ) ^ (a - 1) :=
-        mul_le_mul hhalf_le1 h1 (Real.rpow_nonneg (pow_nonneg (by linarith) n) _) (by norm_num)
-      have hb_le : (2 : ℝ) ^ (a - 1) ≤ (2 : ℝ) ^ (a - 1) * p ^ (1 - a) :=
-        le_mul_of_one_le_right (Real.rpow_nonneg (by norm_num) _) hp_rpow_ge1
-      linarith
-    have hn_factor : (n : ℝ) * (1 / (2 * (n : ℝ))) ^ a ≤ 1 := by
-      have h1 : (1 / (2 * (n : ℝ))) ^ a = ((2 : ℝ) ^ a)⁻¹ * ((n : ℝ) ^ a)⁻¹ := by
-        rw [one_div, Real.inv_rpow (by positivity), Real.mul_rpow (by norm_num) (by positivity),
-          mul_inv]
-      rw [h1, ← mul_assoc, mul_comm (n : ℝ), mul_assoc]
-      have hn_rpow : (n : ℝ) * ((n : ℝ) ^ a)⁻¹ ≤ 1 := by
-        rw [mul_inv_le_iff₀ (Real.rpow_pos_of_pos (by positivity) _), one_mul]
-        calc (n : ℝ) = (n : ℝ) ^ (1 : ℝ) := (Real.rpow_one _).symm
-          _ ≤ (n : ℝ) ^ a := Real.rpow_le_rpow_of_exponent_le (by linarith) ha1.le
-      have h2_le1 : ((2 : ℝ) ^ a)⁻¹ ≤ 1 := by
-        rw [inv_le_one₀ (Real.rpow_pos_of_pos (by norm_num) _)]
-        exact Real.one_le_rpow (by norm_num) ha0.le
-      calc ((2 : ℝ) ^ a)⁻¹ * ((n : ℝ) * ((n : ℝ) ^ a)⁻¹)
-          ≤ 1 * 1 := mul_le_mul h2_le1 hn_rpow (by positivity) (by norm_num)
-        _ = 1 := one_mul 1
-    have ht2 : (n : ℝ) * ((1 / (2 * (n : ℝ))) ^ a * (p * (1 - p) ^ (n - 1)) ^ (1 - a)) ≤
-        (2 : ℝ) ^ (a - 1) * p ^ (1 - a) := by
-      rw [Real.mul_rpow hp0.le (pow_nonneg (by linarith) _), ← mul_assoc]
-      have h1' : (n : ℝ) * (1 / (2 * (n : ℝ))) ^ a * (p ^ (1 - a) * ((1 - p) ^ (n - 1)) ^ (1 - a)) ≤
-          1 * (p ^ (1 - a) * (2 : ℝ) ^ (a - 1)) := by
-        refine mul_le_mul hn_factor (mul_le_mul_of_nonneg_left h2 (Real.rpow_nonneg hp0.le _))
-          (by positivity) (by norm_num)
-      linarith
-    have h2pow : (2 : ℝ) ^ (a - 1) * p ^ (1 - a) + (2 : ℝ) ^ (a - 1) * p ^ (1 - a) =
-        (2 : ℝ) ^ a * p ^ (1 - a) := by
-      have h2a : (2 : ℝ) ^ a = 2 * (2 : ℝ) ^ (a - 1) := by
-        conv_lhs => rw [show a = 1 + (a - 1) by ring, Real.rpow_add (by norm_num), Real.rpow_one]
-      rw [h2a]; ring
-    simp only [Ij]; linarith
-  have hRj_le : OMA.S_mo_463186.renyiDiv a μ (Measure.pi ν) ≤
-      (a / (a - 1)) * Real.log 2 + (-Real.log p) := by
-    rw [hR_joint]
-    have hlog_le : Real.log Ij ≤ a * Real.log 2 + (a - 1) * (-Real.log p) := by
-      calc Real.log Ij
-          ≤ Real.log ((2 : ℝ) ^ a * p ^ (1 - a)) := Real.log_le_log hIj_pos hIj_le
-        _ = Real.log ((2 : ℝ) ^ a) + Real.log (p ^ (1 - a)) :=
-            Real.log_mul (Real.rpow_pos_of_pos (by norm_num) _).ne'
-              (Real.rpow_pos_of_pos hp0 _).ne'
-        _ = a * Real.log 2 + (1 - a) * Real.log p := by
-            rw [Real.log_rpow (by norm_num), Real.log_rpow hp0]
-        _ = a * Real.log 2 + (a - 1) * (-Real.log p) := by ring
-    have hmul := mul_le_mul_of_nonneg_left hlog_le (inv_nonneg.mpr ham1.le)
-    have hsimp : (a - 1)⁻¹ * (a * Real.log 2 + (a - 1) * (-Real.log p)) =
-        (a / (a - 1)) * Real.log 2 + (-Real.log p) := by
-      field_simp [ham1.ne']
-    linarith
-  have hLHS : (n : ℝ) * ((-Real.log p) - (a / (a - 1)) * Real.log (2 * (n : ℝ))) ≤
-      ∑ i : Fin n, OMA.S_mo_463186.renyiDiv a (μ.map (fun x => x i)) (ν i) := by
-    have h1 := Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => hRm_ge i
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h1
+  let E := Fin d → ℝ
+  let v0 : E := fun _ => 0
+  let v1 : E := fun _ => 1
+  have hv01 : v0 ≠ v1 := by
+    intro h
+    have h0 := congr_fun h ⟨0, hd⟩
+    norm_num [v0, v1] at h0
+  let ν0 : Measure E := (1 / 2 : ENNReal) • Measure.dirac v0 + (1 / 2 : ENNReal) • Measure.dirac v1
+  have hν0_prob : IsProbabilityMeasure ν0 := by
+    refine two_point_prob v0 v1 (1 / 2) (1 / 2) ?_
+    simpa using ENNReal.add_halves 1
+  have hν0_v1 : ν0 {v1} = (1 / 2 : ENNReal) := by
+    have h01 : v1 ∉ ({v0} : Set E) := by simp [hv01.symm]
+    simp [ν0, Measure.dirac_apply' _ (MeasurableSet.singleton v1), hv01.symm]
+  let g : E → ENNReal := fun y => if y = v1 then (3 / 2 : ENNReal) else (1 / 2 : ENNReal)
+  have hg_meas : Measurable g :=
+    Measurable.ite measurableSet_eq measurable_const measurable_const
+  let K_int : ℝ := (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ a + (1 / 2 : ℝ) * (3 / 2 : ℝ) ^ a
+  have hK_lt : K_int < 1 := by
+    have hsc := Real.strictConcaveOn_rpow ha0 ha1
+    have h1 := hsc.2 (by norm_num : (1 / 2 : ℝ) ∈ Set.Ici 0)
+      (by norm_num : (3 / 2 : ℝ) ∈ Set.Ici 0) (by norm_num)
+      (by norm_num : (0 : ℝ) < 1 / 2) (by norm_num : (0 : ℝ) < 1 / 2)
+      (by norm_num : (1 / 2 : ℝ) + 1 / 2 = 1)
+    simp only [smul_eq_mul] at h1
+    have hsum : (1 / 2 : ℝ) * (1 / 2 : ℝ) + (1 / 2 : ℝ) * (3 / 2 : ℝ) = 1 := by norm_num
+    rw [hsum, Real.one_rpow] at h1
     exact h1
-  have hRHS : c * OMA.S_mo_463186.renyiDiv a μ (Measure.pi ν) ≤
-      C * ((a / (a - 1)) * Real.log 2 + (-Real.log p)) :=
-    (mul_le_mul_of_nonneg_right hc_le hRj_nn).trans (mul_le_mul_of_nonneg_left hRj_le hC_nn)
-  have hdiff : ((n : ℝ) - C) * (-Real.log p) ≥ B := by
-    have h1 : 1 * B ≤ ((n : ℝ) - C) * (-Real.log p) :=
-      mul_le_mul (by linarith) hneg_log_p hB_pos.le (by linarith)
-    linarith
-  have hcontra : B ≤ (n : ℝ) * (a / (a - 1)) * Real.log (2 * (n : ℝ)) +
-      C * (a / (a - 1)) * Real.log 2 := by
-    nlinarith
-  simp only [B] at hcontra
+  have hK_pos : 0 < K_int := by positivity
+  let K_a : ℝ := (a - 1)⁻¹ * Real.log K_int
+  have hKa_pos : 0 < K_a := by
+    have hlog : Real.log K_int < 0 := Real.log_neg hK_pos hK_lt
+    have ha_neg : (a - 1)⁻¹ < 0 := inv_lt_zero.mpr (by linarith)
+    exact mul_pos_of_neg_of_neg ha_neg hlog
+  let U_a : ℝ := (1 - a)⁻¹ * (a + 1) * Real.log 2
+  have hUa_nonneg : 0 ≤ U_a := by
+    have h1 : 0 < (1 - a)⁻¹ := inv_pos.mpr (by linarith)
+    have h2 : 0 ≤ Real.log 2 := (Real.log_pos (by norm_num : (1 : ℝ) < 2)).le
+    positivity
+  obtain ⟨n, hn_gt⟩ := exists_nat_gt (max (max c 0 * U_a / K_a) 1)
+  have hn1 : 0 < n := by
+    have : (1 : ℝ) < n := lt_of_le_of_lt (le_max_right _ _) hn_gt
+    exact_mod_cast (by linarith : (0 : ℝ) < n)
+  let ν : Fin n → Measure E := fun _ => ν0
+  let w : Fin n → E := fun _ => v1
+  let f : (Fin n → E) → ENNReal :=
+    fun x => if x = w then (1 / 2 : ENNReal) + (1 / 2 : ENNReal) * (2 : ENNReal) ^ n else (1 / 2 : ENNReal)
+  have hf_meas : Measurable f :=
+    Measurable.ite measurableSet_eq measurable_const measurable_const
+  have hf_split : ∀ x, f x = (1 / 2 : ENNReal) + ({w} : Set (Fin n → E)).indicator
+      (fun _ => (1 / 2 : ENNReal) * (2 : ENNReal) ^ n) x := by
+    intro x
+    by_cases hx : x = w <;> simp [f, hx]
+  have hpi_w : (Measure.pi ν) {w} = (1 / 2 : ENNReal) ^ n := by
+    rw [Measure.pi_singleton]
+    simp [ν, w, hν0_v1]
+  have hf_int_univ : ∫⁻ x, f x ∂(Measure.pi ν) = 1 := by
+    have hfun : f = fun x => (1 / 2 : ENNReal) + ({w} : Set (Fin n → E)).indicator
+        (fun _ => (1 / 2 : ENNReal) * (2 : ENNReal) ^ n) x := funext hf_split
+    rw [hfun, lintegral_add_left measurable_const,
+      lintegral_indicator (MeasurableSet.singleton w), setLIntegral_const, hpi_w]
+    simp only [lintegral_const, measure_univ, mul_one]
+    have hpow : (2 : ENNReal) ^ n * (1 / 2 : ENNReal) ^ n = 1 := by
+      rw [← mul_pow]
+      have h2 : (2 : ENNReal) * (1 / 2 : ENNReal) = 1 := by
+        rw [one_div, ENNReal.mul_inv_cancel (by norm_num) (by norm_num)]
+      rw [h2, one_pow]
+    rw [mul_assoc, hpow, mul_one]
+    simpa using ENNReal.add_halves 1
+  let μ : Measure (Fin n → E) := (Measure.pi ν).withDensity f
+  have hμ_prob : IsProbabilityMeasure μ := ⟨by
+    rw [withDensity_apply _ MeasurableSet.univ, setLIntegral_univ]
+    exact hf_int_univ⟩
+  have hμ_ac : μ ≪ Measure.pi ν := withDensity_ac _ _
+  have hμ_marg : ∀ i : Fin n, μ.map (fun x => x i) = ν0.withDensity g := by
+    intro i
+    ext s hs
+    rw [Measure.map_apply (measurable_pi_apply i) hs,
+      withDensity_apply _ ((measurable_pi_apply i) hs),
+      withDensity_apply _ hs]
+    have hfun : f = fun x => (1 / 2 : ENNReal) + ({w} : Set (Fin n → E)).indicator
+        (fun _ => (1 / 2 : ENNReal) * (2 : ENNReal) ^ n) x := funext hf_split
+    rw [hfun, lintegral_add_left measurable_const, setLIntegral_const,
+      (measurePreserving_eval ν i).measure_preimage hs.nullMeasurableSet]
+    have hset : (fun x : Fin n → E => x i) ⁻¹' s = {x | x i ∈ s} := rfl
+    have hind : ∫⁻ a in (fun x : Fin n → E => x i) ⁻¹' s,
+        ({w} : Set (Fin n → E)).indicator (fun _ => (1 / 2 : ENNReal) * (2 : ENNReal) ^ n) a
+          ∂(Measure.pi ν) =
+        if v1 ∈ s then (1 / 2 : ENNReal) else 0 := by
+      rw [← lintegral_indicator ((measurable_pi_apply i) hs),
+        Set.indicator_indicator, Set.inter_comm]
+      by_cases hvs : v1 ∈ s
+      · rw [if_pos hvs]
+        have hsub : ({w} : Set (Fin n → E)) ∩ (fun x => x i) ⁻¹' s = {w} := by
+          ext x; simp [w, hvs]
+        rw [hsub, lintegral_indicator (MeasurableSet.singleton w), setLIntegral_const, hpi_w,
+          mul_assoc]
+        have hpow : (2 : ENNReal) ^ n * (1 / 2 : ENNReal) ^ n = 1 := by
+          rw [← mul_pow, one_div, ENNReal.mul_inv_cancel (by norm_num) (by norm_num), one_pow]
+        rw [hpow, mul_one]
+      · rw [if_neg hvs]
+        have hsub : ({w} : Set (Fin n → E)) ∩ (fun x => x i) ⁻¹' s = ∅ := by
+          ext x; simp [w, hvs]
+        rw [hsub, Set.indicator_empty, lintegral_zero]
+    have hg_split : ∀ y, g y = (1 / 2 : ENNReal) + ({v1} : Set E).indicator (fun _ => (1 : ENNReal)) y := by
+      intro y
+      by_cases hy : y = v1
+      · simp only [g, hy, ↓reduceIte, Set.indicator_of_mem (Set.mem_singleton _)]
+        have h3 : (3 : ENNReal) = 1 + 2 := by norm_num
+        rw [h3, div_eq_mul_inv, add_mul, one_mul,
+          ENNReal.mul_inv_cancel (by norm_num) (by norm_num), one_div]
+      · simp [g, hy]
+    have hgfun : g = fun y => (1 / 2 : ENNReal) + ({v1} : Set E).indicator (fun _ => (1 : ENNReal)) y :=
+      funext hg_split
+    rw [hind, hgfun, lintegral_add_left measurable_const, setLIntegral_const,
+      ← lintegral_indicator hs, Set.indicator_indicator, Set.inter_comm]
+    by_cases hvs : v1 ∈ s
+    · rw [if_pos hvs]
+      have hsub : ({v1} : Set E) ∩ s = {v1} := by ext y; simp [hvs]
+      rw [hsub, lintegral_indicator (MeasurableSet.singleton v1), setLIntegral_const, one_mul,
+        hν0_v1]
+    · rw [if_neg hvs]
+      have hsub : ({v1} : Set E) ∩ s = ∅ := by ext y; simp [hvs]
+      rw [hsub, Set.indicator_empty, lintegral_zero]
+  have hmarg_div : ∀ i : Fin n, renyiDiv a (μ.map (fun x => x i)) (ν i) = K_a := by
+    intro i
+    change renyiDiv a (μ.map (fun x => x i)) ν0 = K_a
+    rw [hμ_marg i, renyiDiv_withDensity_eq ν0 a g hg_meas]
+    have hint : ∫ y, (g y).toReal ^ a ∂ν0 = K_int := by
+      rw [integral_two_point v0 v1 (1 / 2) (1 / 2) (by norm_num) (by norm_num)]
+      have hg0 : (g v0).toReal = (1 / 2 : ℝ) := by
+        simp [g, hv01]
+      have hg1 : (g v1).toReal = (3 / 2 : ℝ) := by
+        simp [g]
+      rw [hg0, hg1]
+      simp [K_int]
+    rw [hint]
+  have hf_toReal : ∀ x, (f x).toReal =
+      if x = w then (1 / 2 : ℝ) + (1 / 2 : ℝ) * (2 : ℝ) ^ n else (1 / 2 : ℝ) := by
+    intro x
+    by_cases hx : x = w
+    · simp only [f, hx, ↓reduceIte]
+      rw [ENNReal.toReal_add (by norm_num)
+        (ENNReal.mul_ne_top (by norm_num) (ENNReal.pow_ne_top (by norm_num))), ENNReal.toReal_mul]
+      norm_num
+    · simp [f, hx]
+  have hjoint_ge0 : 0 ≤ renyiDiv a μ (Measure.pi ν) := by
+    rw [show μ = (Measure.pi ν).withDensity f from rfl,
+      renyiDiv_withDensity_eq (Measure.pi ν) a f hf_meas]
+    have ha_neg : (a - 1)⁻¹ < 0 := inv_lt_zero.mpr (by linarith)
+    refine mul_nonneg_of_nonpos_of_nonpos ha_neg.le ?_
+    refine Real.log_nonpos ?_ ?_
+    · have hpos : ∀ x, 0 ≤ (f x).toReal ^ a := fun x => Real.rpow_nonneg ENNReal.toReal_nonneg a
+      exact integral_nonneg hpos
+    · have hle : ∀ x, (f x).toReal ^ a ≤ a * (f x).toReal + (1 - a) := by
+        intro x
+        have hgm := Real.geom_mean_le_arith_mean2_weighted (w₁ := a) (w₂ := 1 - a)
+          (p₁ := (f x).toReal) (p₂ := 1) ha0.le (by linarith) ENNReal.toReal_nonneg zero_le_one
+          (by ring)
+        simpa [Real.one_rpow] using hgm
+      have hf_int_real : Integrable (fun x => (f x).toReal) (Measure.pi ν) := by
+        have hfn : (fun x => (f x).toReal) = fun x =>
+            (1 / 2 : ℝ) + ({w} : Set (Fin n → E)).indicator
+              (fun _ => (1 / 2 : ℝ) * (2 : ℝ) ^ n) x := by
+          ext x
+          rw [hf_toReal x]
+          by_cases hx : x = w <;> simp [hx]
+        rw [hfn]
+        exact (integrable_const _).add ((integrable_const _).indicator (MeasurableSet.singleton w))
+      have hpow_int : Integrable (fun x => (f x).toReal ^ a) (Measure.pi ν) := by
+        have hfn : (fun x => (f x).toReal ^ a) = fun x =>
+            (1 / 2 : ℝ) ^ a + ({w} : Set (Fin n → E)).indicator
+              (fun _ => ((1 / 2 : ℝ) + (1 / 2 : ℝ) * (2 : ℝ) ^ n) ^ a - (1 / 2 : ℝ) ^ a) x := by
+          ext x
+          rw [hf_toReal x]
+          by_cases hx : x = w <;> simp [hx]
+        rw [hfn]
+        exact (integrable_const _).add ((integrable_const _).indicator (MeasurableSet.singleton w))
+      have hrhs_int : Integrable (fun x => a * (f x).toReal + (1 - a)) (Measure.pi ν) :=
+        (hf_int_real.const_mul a).add (integrable_const _)
+      have hmono := integral_mono_ae hpow_int hrhs_int (Filter.Eventually.of_forall hle)
+      have h1 : ∫ x, (f x).toReal ∂(Measure.pi ν) = 1 := by
+        have hfn : (fun x => (f x).toReal) = fun x =>
+            (1 / 2 : ℝ) + ({w} : Set (Fin n → E)).indicator
+              (fun _ => (1 / 2 : ℝ) * (2 : ℝ) ^ n) x := by
+          ext x
+          rw [hf_toReal x]
+          by_cases hx : x = w <;> simp [hx]
+        rw [hfn, integral_add (integrable_const _)
+          ((integrable_const _).indicator (MeasurableSet.singleton w)),
+          integral_const, smul_eq_mul]
+        dsimp only [Measure.real]
+        rw [measure_univ, ENNReal.toReal_one, one_mul,
+          integral_indicator (MeasurableSet.singleton w), setIntegral_const]
+        dsimp only [Measure.real]
+        rw [hpi_w]
+        simp only [smul_eq_mul, ENNReal.toReal_pow, ENNReal.toReal_div, ENNReal.toReal_one,
+          ENNReal.toReal_ofNat]
+        have h2p : (2 : ℝ) ^ n * (1 / 2 : ℝ) ^ n = 1 := by
+          rw [← mul_pow]; norm_num
+        linarith [show (1 / 2 : ℝ) * (2 : ℝ) ^ n * (1 / 2 : ℝ) ^ n = 1 / 2 by
+          rw [mul_assoc, h2p, mul_one]]
+      rw [integral_add (hf_int_real.const_mul a) (integrable_const _),
+        integral_const_mul, h1, integral_const, smul_eq_mul] at hmono
+      dsimp only [Measure.real] at hmono
+      rw [measure_univ, ENNReal.toReal_one, one_mul] at hmono
+      linarith
+  have hjoint_le : renyiDiv a μ (Measure.pi ν) ≤ U_a := by
+    rw [show μ = (Measure.pi ν).withDensity f from rfl,
+      renyiDiv_withDensity_eq (Measure.pi ν) a f hf_meas]
+    have hge : (1 / 2 : ℝ) ^ (a + 1) ≤ ∫ x, (f x).toReal ^ a ∂(Measure.pi ν) := by
+      have hfn : (fun x => (f x).toReal ^ a) = fun x =>
+          (1 / 2 : ℝ) ^ a + ({w} : Set (Fin n → E)).indicator
+            (fun _ => ((1 / 2 : ℝ) + (1 / 2 : ℝ) * (2 : ℝ) ^ n) ^ a - (1 / 2 : ℝ) ^ a) x := by
+        ext x
+        rw [hf_toReal x]
+        by_cases hx : x = w <;> simp [hx]
+      rw [hfn, integral_add (integrable_const _)
+        ((integrable_const _).indicator (MeasurableSet.singleton w)),
+        integral_const, smul_eq_mul]
+      dsimp only [Measure.real]
+      rw [measure_univ, ENNReal.toReal_one, one_mul,
+        integral_indicator (MeasurableSet.singleton w), setIntegral_const]
+      dsimp only [Measure.real]
+      rw [hpi_w]
+      simp only [smul_eq_mul, ENNReal.toReal_pow, ENNReal.toReal_div, ENNReal.toReal_one,
+        ENNReal.toReal_ofNat]
+      have hhalf : (1 / 2 : ℝ) ^ n ≤ 1 / 2 := by
+        calc
+          (1 / 2 : ℝ) ^ n ≤ (1 / 2 : ℝ) ^ 1 :=
+            pow_le_pow_of_le_one (by norm_num) (by norm_num) hn1
+          _ = 1 / 2 := pow_one _
+      have hdiff_ge : (1 / 2 : ℝ) ^ a * (1 - (1 / 2 : ℝ) ^ n) ≤
+          (1 / 2 : ℝ) ^ a + (((1 / 2 : ℝ) + (1 / 2 : ℝ) * (2 : ℝ) ^ n) ^ a - (1 / 2 : ℝ) ^ a) *
+            (1 / 2 : ℝ) ^ n := by
+        have hterm2 : 0 ≤ ((1 / 2 : ℝ) + (1 / 2 : ℝ) * (2 : ℝ) ^ n) ^ a * (1 / 2 : ℝ) ^ n := by
+          positivity
+        linarith
+      have hpow_eq : (1 / 2 : ℝ) ^ (a + 1) = (1 / 2 : ℝ) ^ a * (1 / 2 : ℝ) := by
+        rw [Real.rpow_add (by norm_num), Real.rpow_one]
+      have h1 : (1 / 2 : ℝ) ^ a * (1 / 2 : ℝ) ≤ (1 / 2 : ℝ) ^ a * (1 - (1 / 2 : ℝ) ^ n) := by
+        apply mul_le_mul_of_nonneg_left (by linarith) (by positivity)
+      linarith
+    have ha_neg : (a - 1)⁻¹ < 0 := inv_lt_zero.mpr (by linarith)
+    have hlog : Real.log ((1 / 2 : ℝ) ^ (a + 1)) ≤ Real.log (∫ x, (f x).toReal ^ a ∂(Measure.pi ν)) :=
+      Real.log_le_log (by positivity) hge
+    have hlog_eq : (a - 1)⁻¹ * Real.log ((1 / 2 : ℝ) ^ (a + 1)) = U_a := by
+      rw [Real.log_rpow (by norm_num), show (1 / 2 : ℝ) = (2 : ℝ)⁻¹ by norm_num, Real.log_inv]
+      have h1 : (a - 1)⁻¹ = -((1 - a)⁻¹) := by
+        rw [← inv_neg]; congr 1; ring
+      rw [h1]
+      dsimp only [U_a]
+      ring
+    calc
+      (a - 1)⁻¹ * Real.log (∫ x, (f x).toReal ^ a ∂(Measure.pi ν)) ≤
+          (a - 1)⁻¹ * Real.log ((1 / 2 : ℝ) ^ (a + 1)) :=
+        mul_le_mul_of_nonpos_left hlog ha_neg.le
+      _ = U_a := hlog_eq
+  have hhc := hc n hn1 ν μ (fun _ => hν0_prob) hμ_prob hμ_ac (fun i => by
+    rw [hμ_marg i]
+    exact withDensity_ac _ _)
+  rw [Finset.sum_congr rfl (fun i _ => hmarg_div i), Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul] at hhc
+  have hcu : c * renyiDiv a μ (Measure.pi ν) ≤ max c 0 * U_a := by
+    calc
+      c * renyiDiv a μ (Measure.pi ν) ≤ max c 0 * renyiDiv a μ (Measure.pi ν) :=
+        mul_le_mul_of_nonneg_right (le_max_left c 0) hjoint_ge0
+      _ ≤ max c 0 * U_a := mul_le_mul_of_nonneg_left hjoint_le (le_max_right c 0)
+  have hgt : max c 0 * U_a < (n : ℝ) * K_a := by
+    have h1 := lt_of_le_of_lt (le_max_left _ _) hn_gt
+    exact (div_lt_iff₀ hKa_pos).mp h1
   linarith
 
-end OMA_mo_463186
+theorem two_mul_le_two_pow : ∀ M : ℕ, 2 ≤ M → 2 * M ≤ 2 ^ M
+  | 0, h => by omega
+  | 1, h => by omega
+  | 2, _ => by norm_num
+  | M + 3, _ => by
+    have ih := two_mul_le_two_pow (M + 2) (by omega)
+    have h2 : 2 ≤ 2 ^ (M + 2) := by
+      calc
+        2 ≤ 2 * (M + 2) := by omega
+        _ ≤ 2 ^ (M + 2) := ih
+    rw [pow_succ']
+    omega
 
-theorem OMA.solution : type_of% @OMA.S_mo_463186.main := by
-  intro a ha0 ha1 d hd ⟨c, hc⟩
-  rcases lt_or_gt_of_ne ha1 with hlt | hgt
-  · exact OMA_mo_463186.counterexample_lt_one ha0 hlt hd c hc
-  · exact OMA_mo_463186.counterexample_gt_one hgt hd c hc
+theorem case_gt_one (a : ℝ) (ha1 : 1 < a) (d : ℕ) (hd : 0 < d) :
+    ¬ ∃ c : ℝ, ∀ (n : ℕ), 0 < n →
+      ∀ (ν : Fin n → Measure (Fin d → ℝ)) (μ : Measure (Fin n → Fin d → ℝ)),
+        (∀ i, IsProbabilityMeasure (ν i)) →
+        IsProbabilityMeasure μ →
+        μ ≪ Measure.pi ν →
+        (∀ i, μ.map (fun x => x i) ≪ ν i) →
+        ∑ i : Fin n, renyiDiv a (μ.map (fun x => x i)) (ν i) ≤
+          c * renyiDiv a μ (Measure.pi ν) := by
+  rintro ⟨c, hc⟩
+  classical
+  let E := Fin d → ℝ
+  let v0 : E := fun _ => 0
+  let v1 : E := fun _ => 1
+  have hv01 : v0 ≠ v1 := by
+    intro h
+    have h0 := congr_fun h ⟨0, hd⟩
+    norm_num [v0, v1] at h0
+  obtain ⟨n, hn_gt⟩ := exists_nat_gt (max (2 * c) 2)
+  have hn2 : 2 ≤ n := by
+    have : (2 : ℝ) < n := lt_of_le_of_lt (le_max_right _ _) hn_gt
+    exact_mod_cast (by linarith : (1 : ℝ) < n)
+  have hn1 : 0 < n := by omega
+  let C_n : ℝ := (a / (a - 1)) * Real.log (n : ℝ)
+  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num : (1 : ℝ) < 2)
+  obtain ⟨M, hM_gt⟩ := exists_nat_gt (max (n : ℝ) (2 * C_n / Real.log 2))
+  have hMn : n ≤ M := by
+    have : (n : ℝ) < M := lt_of_le_of_lt (le_max_left _ _) hM_gt
+    exact_mod_cast this.le
+  have hM2 : 2 ≤ M := le_trans hn2 hMn
+  have hCn_le : C_n ≤ (1 / 2 : ℝ) * (M : ℝ) * Real.log 2 := by
+    have h1 := lt_of_le_of_lt (le_max_right _ _) hM_gt
+    have h2 : 2 * C_n < (M : ℝ) * Real.log 2 := (div_lt_iff₀ hlog2_pos).mp h1
+    linarith
+  let δ : ENNReal := (1 / 2 : ENNReal) ^ M
+  have hδ_lt : δ < 1 := by
+    dsimp only [δ]
+    have h1 : (1 / 2 : ENNReal) ^ M ≤ (1 / 2 : ENNReal) ^ 1 :=
+      pow_le_pow_right_of_le_one' (by norm_num) (by omega)
+    rw [pow_one] at h1
+    exact lt_of_le_of_lt h1 (by norm_num)
+  have hδ_pos : 0 < δ := ENNReal.pow_pos (by norm_num) M
+  have hδ_ne_top : δ ≠ ⊤ := hδ_lt.ne_top
+  have h1δ_ne_top : (1 - δ) ≠ ⊤ := (lt_of_le_of_lt tsub_le_self (by norm_num : (1 : ENNReal) < ⊤)).ne
+  let ν0 : Measure E := (1 - δ) • Measure.dirac v0 + δ • Measure.dirac v1
+  have hν0_prob : IsProbabilityMeasure ν0 := by
+    refine two_point_prob v0 v1 (1 - δ) δ ?_
+    exact tsub_add_cancel_of_le hδ_lt.le
+  have hν0_v0 : ν0 {v0} = 1 - δ := by
+    simp [ν0, Measure.dirac_apply' _ (MeasurableSet.singleton v0), hv01]
+  have hν0_v1 : ν0 {v1} = δ := by
+    simp [ν0, Measure.dirac_apply' _ (MeasurableSet.singleton v1), hv01.symm]
+  let ν : Fin n → Measure E := fun _ => ν0
+  let e : Fin n → (Fin n → E) := fun j k => if k = j then v1 else v0
+  have he_inj : Function.Injective e := by
+    intro j1 j2 h
+    by_contra hne
+    have h1 := congr_fun h j1
+    simp [e, hne, hv01.symm] at h1
+  let p_joint : ENNReal := (1 - δ) ^ (n - 1) * δ
+  have hpj_pos : 0 < p_joint := by
+    dsimp only [p_joint]
+    have h1 : 0 < 1 - δ := tsub_pos_of_lt hδ_lt
+    positivity
+  have hpj_ne_top : p_joint ≠ ⊤ := by
+    dsimp only [p_joint]
+    exact ENNReal.mul_ne_top (ENNReal.pow_ne_top h1δ_ne_top) hδ_ne_top
+  have hpi_e : ∀ j : Fin n, (Measure.pi ν) {e j} = p_joint := by
+    intro j
+    rw [Measure.pi_singleton]
+    have hprod : (∏ i : Fin n, ν i {e j i}) =
+        (ν0 {v1}) * ∏ i ∈ Finset.univ.erase j, ν0 {v0} := by
+      rw [← Finset.mul_prod_erase Finset.univ (fun i => ν i {e j i}) (Finset.mem_univ j)]
+      congr 1
+      · simp [ν, e]
+      · refine Finset.prod_congr rfl fun i hi => ?_
+        have hne : i ≠ j := (Finset.mem_erase.mp hi).1
+        simp [ν, e, hne]
+    rw [hprod, hν0_v1, hν0_v0, Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_univ j),
+      Finset.card_univ, Fintype.card_fin, mul_comm]
+  let f : (Fin n → E) → ENNReal :=
+    fun x => ∑ j : Fin n, ({e j} : Set (Fin n → E)).indicator (fun _ => (1 / (n : ENNReal)) / p_joint) x
+  have hf_meas : Measurable f :=
+    Finset.measurable_sum Finset.univ fun j _ =>
+      measurable_const.indicator (MeasurableSet.singleton (e j))
+  have hf_int_univ : ∫⁻ x, f x ∂(Measure.pi ν) = 1 := by
+    dsimp only [f]
+    rw [lintegral_finsetSum Finset.univ fun j _ =>
+      measurable_const.indicator (MeasurableSet.singleton (e j))]
+    have hterm : ∀ j : Fin n,
+        ∫⁻ x, ({e j} : Set (Fin n → E)).indicator (fun _ => (1 / (n : ENNReal)) / p_joint) x
+            ∂(Measure.pi ν) =
+          1 / (n : ENNReal) := by
+      intro j
+      rw [lintegral_indicator (MeasurableSet.singleton (e j)), setLIntegral_const, hpi_e j,
+        ENNReal.div_mul_cancel hpj_pos.ne' hpj_ne_top]
+    simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+    rw [one_div, ENNReal.mul_inv_cancel (by exact_mod_cast hn1.ne') (ENNReal.natCast_ne_top n)]
+  let μ : Measure (Fin n → E) := (Measure.pi ν).withDensity f
+  have hμ_prob : IsProbabilityMeasure μ := ⟨by
+    rw [withDensity_apply _ MeasurableSet.univ, setLIntegral_univ]
+    exact hf_int_univ⟩
+  have hμ_ac : μ ≪ Measure.pi ν := withDensity_ac _ _
+  let g : E → ENNReal := fun y =>
+    ({v0} : Set E).indicator (fun _ => (((n - 1 : ℕ) : ENNReal) / (n : ENNReal)) / (1 - δ)) y +
+      ({v1} : Set E).indicator (fun _ => (1 / (n : ENNReal)) / δ) y
+  have hg_meas : Measurable g :=
+    (measurable_const.indicator (MeasurableSet.singleton v0)).add
+      (measurable_const.indicator (MeasurableSet.singleton v1))
+  have hμ_marg : ∀ i : Fin n, μ.map (fun x => x i) = ν0.withDensity g := by
+    intro i
+    ext s hs
+    rw [Measure.map_apply (measurable_pi_apply i) hs,
+      withDensity_apply _ ((measurable_pi_apply i) hs),
+      withDensity_apply _ hs]
+    have hL :
+        ∫⁻ x in (fun x : Fin n → E => x i) ⁻¹' s, f x ∂(Measure.pi ν) =
+          (if v0 ∈ s then (((n - 1 : ℕ) : ENNReal) / (n : ENNReal)) else 0) +
+            (if v1 ∈ s then (1 / (n : ENNReal)) else 0) := by
+      dsimp only [f]
+      rw [← lintegral_indicator ((measurable_pi_apply i) hs)]
+      have hsum :
+          (fun x => ((fun x : Fin n → E => x i) ⁻¹' s).indicator
+              (fun x => ∑ j : Fin n,
+                ({e j} : Set (Fin n → E)).indicator (fun _ => (1 / (n : ENNReal)) / p_joint) x) x) =
+            fun x => ∑ j : Fin n,
+              (((fun x : Fin n → E => x i) ⁻¹' s) ∩ {e j}).indicator
+                (fun _ => (1 / (n : ENNReal)) / p_joint) x := by
+        ext x
+        by_cases hx : x ∈ (fun x : Fin n → E => x i) ⁻¹' s
+        · rw [Set.indicator_of_mem hx]
+          refine Finset.sum_congr rfl fun j _ => ?_
+          by_cases hj : x = e j
+          · subst hj; simp [hx]
+          · simp [hj]
+        · rw [Set.indicator_of_notMem hx]
+          symm
+          refine Finset.sum_eq_zero fun j _ => ?_
+          rw [Set.indicator_of_notMem (fun h => hx h.1)]
+      rw [hsum, lintegral_finsetSum Finset.univ fun j _ =>
+        measurable_const.indicator (((measurable_pi_apply i) hs).inter (MeasurableSet.singleton (e j)))]
+      have hterm : ∀ j : Fin n,
+          ∫⁻ x, (((fun x : Fin n → E => x i) ⁻¹' s) ∩ {e j}).indicator
+              (fun _ => (1 / (n : ENNReal)) / p_joint) x ∂(Measure.pi ν) =
+            if e j i ∈ s then 1 / (n : ENNReal) else 0 := by
+        intro j
+        by_cases hjs : e j i ∈ s
+        · rw [if_pos hjs]
+          have hsub : ((fun x : Fin n → E => x i) ⁻¹' s) ∩ {e j} = {e j} := by
+            ext x; simp [hjs]
+          rw [hsub, lintegral_indicator (MeasurableSet.singleton (e j)), setLIntegral_const,
+            hpi_e j, ENNReal.div_mul_cancel hpj_pos.ne' hpj_ne_top]
+        · rw [if_neg hjs]
+          have hsub : ((fun x : Fin n → E => x i) ⁻¹' s) ∩ {e j} = ∅ := by
+            ext x; simp [hjs]
+          rw [hsub, Set.indicator_empty, lintegral_zero]
+      simp_rw [hterm]
+      rw [← Finset.add_sum_erase Finset.univ (fun j => if e j i ∈ s then (1 / (n : ENNReal)) else 0)
+        (Finset.mem_univ i)]
+      have hi1 : e i i = v1 := by simp [e]
+      have hi0 : ∀ j ∈ Finset.univ.erase i, e j i = v0 := by
+        intro j hj
+        have hne : i ≠ j := (Finset.mem_erase.mp hj).1.symm
+        simp [e, hne]
+      rw [hi1, add_comm]
+      congr 1
+      have hsum0 :
+          ∑ j ∈ Finset.univ.erase i, (if e j i ∈ s then (1 / (n : ENNReal)) else 0) =
+            ∑ _j ∈ Finset.univ.erase i, (if v0 ∈ s then (1 / (n : ENNReal)) else 0) := by
+        refine Finset.sum_congr rfl fun j hj => ?_
+        rw [hi0 j hj]
+      rw [hsum0, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ i),
+        Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      by_cases hvs : v0 ∈ s
+      · rw [if_pos hvs, if_pos hvs, mul_one_div]
+      · rw [if_neg hvs, if_neg hvs, mul_zero]
+    have hR :
+        ∫⁻ y in s, g y ∂ν0 =
+          (if v0 ∈ s then (((n - 1 : ℕ) : ENNReal) / (n : ENNReal)) else 0) +
+            (if v1 ∈ s then (1 / (n : ENNReal)) else 0) := by
+      dsimp only [g]
+      rw [lintegral_add_left (measurable_const.indicator (MeasurableSet.singleton v0)),
+        ← lintegral_indicator hs, ← lintegral_indicator hs,
+        Set.indicator_indicator, Set.indicator_indicator]
+      congr 1
+      · by_cases hvs : v0 ∈ s
+        · rw [if_pos hvs]
+          have hsub : s ∩ {v0} = {v0} := by ext y; simp [hvs]
+          rw [hsub, lintegral_indicator (MeasurableSet.singleton v0), setLIntegral_const, hν0_v0,
+            ENNReal.div_mul_cancel (tsub_pos_of_lt hδ_lt).ne' h1δ_ne_top]
+        · rw [if_neg hvs]
+          have hsub : s ∩ {v0} = ∅ := by ext y; simp [hvs]
+          rw [hsub, Set.indicator_empty, lintegral_zero]
+      · by_cases hvs : v1 ∈ s
+        · rw [if_pos hvs]
+          have hsub : s ∩ {v1} = {v1} := by ext y; simp [hvs]
+          rw [hsub, lintegral_indicator (MeasurableSet.singleton v1), setLIntegral_const, hν0_v1,
+            ENNReal.div_mul_cancel hδ_pos.ne' hδ_ne_top]
+        · rw [if_neg hvs]
+          have hsub : s ∩ {v1} = ∅ := by ext y; simp [hvs]
+          rw [hsub, Set.indicator_empty, lintegral_zero]
+    rw [hL, hR]
+  have hδR_pos : 0 < δ.toReal := ENNReal.toReal_pos hδ_pos.ne' hδ_ne_top
+  have hδR_eq : δ.toReal = (1 / 2 : ℝ) ^ M := by
+    simp [δ]
+  have hpjR_ge : δ.toReal ≤ (n : ℝ) * p_joint.toReal := by
+    have h1d : (1 - δ).toReal = 1 - δ.toReal := ENNReal.toReal_sub_of_le hδ_lt.le (by norm_num)
+    have hbern : 1 - ((n - 1 : ℕ) : ℝ) * δ.toReal ≤ (1 - δ.toReal) ^ (n - 1) := by
+      have hle : (-2 : ℝ) ≤ -δ.toReal := by
+        have : δ.toReal ≤ 1 := by
+          rw [hδR_eq]
+          exact pow_le_one₀ (by norm_num) (by norm_num)
+        linarith
+      have hb := one_add_mul_le_pow hle (n - 1)
+      rw [show (1 : ℝ) + -δ.toReal = 1 - δ.toReal by ring] at hb
+      linarith
+    have h2M : 2 * M ≤ 2 ^ M := two_mul_le_two_pow M hM2
+    have hnm_le : ((n - 1 : ℕ) : ℝ) * δ.toReal ≤ 1 / 2 := by
+      rw [hδR_eq, one_div, inv_pow, ← div_eq_mul_inv, div_le_iff₀ (by positivity)]
+      have h1 : 2 * (n - 1 : ℕ) ≤ 2 ^ M := by omega
+      have h2 : (2 : ℝ) * ((n - 1 : ℕ) : ℝ) ≤ ((2 ^ M : ℕ) : ℝ) := by exact_mod_cast h1
+      push_cast at h2
+      linarith
+    have hhalf : (1 / 2 : ℝ) ≤ (1 - δ.toReal) ^ (n - 1) := by linarith
+    have hpj_eq : p_joint.toReal = (1 - δ.toReal) ^ (n - 1) * δ.toReal := by
+      dsimp only [p_joint]
+      rw [ENNReal.toReal_mul, ENNReal.toReal_pow, h1d]
+    rw [hpj_eq]
+    calc
+      δ.toReal = 2 * (1 / 2 : ℝ) * δ.toReal := by ring
+      _ ≤ (n : ℝ) * (1 - δ.toReal) ^ (n - 1) * δ.toReal := by
+        refine mul_le_mul_of_nonneg_right ?_ hδR_pos.le
+        exact mul_le_mul (by exact_mod_cast hn2) hhalf (by norm_num) (by positivity)
+      _ = (n : ℝ) * ((1 - δ.toReal) ^ (n - 1) * δ.toReal) := by ring
+  have hjoint_le : renyiDiv a μ (Measure.pi ν) ≤ (M : ℝ) * Real.log 2 := by
+    rw [show μ = (Measure.pi ν).withDensity f from rfl,
+      renyiDiv_withDensity_eq (Measure.pi ν) a f hf_meas]
+    have hpjR_pos : 0 < p_joint.toReal := ENNReal.toReal_pos hpj_pos.ne' hpj_ne_top
+    have hf_pow : ∀ x, (f x).toReal ^ a =
+        ∑ j : Fin n, ({e j} : Set (Fin n → E)).indicator
+          (fun _ => ((1 / (n : ℝ)) / p_joint.toReal) ^ a) x := by
+      intro x
+      by_cases hx : ∃ j0 : Fin n, x = e j0
+      · obtain ⟨j0, rfl⟩ := hx
+        have hfx : f (e j0) = (1 / (n : ENNReal)) / p_joint := by
+          dsimp only [f]
+          rw [Finset.sum_eq_single j0]
+          · simp
+          · intro j _ hjne
+            have hne : e j0 ≠ e j := fun h => hjne (he_inj h).symm
+            simp [hne]
+          · intro hmem; exact absurd (Finset.mem_univ j0) hmem
+        have hrhs :
+            (∑ j : Fin n, ({e j} : Set (Fin n → E)).indicator
+                (fun _ => ((1 / (n : ℝ)) / p_joint.toReal) ^ a) (e j0)) =
+              ((1 / (n : ℝ)) / p_joint.toReal) ^ a := by
+          rw [Finset.sum_eq_single j0]
+          · simp
+          · intro j _ hjne
+            have hne : e j0 ≠ e j := fun h => hjne (he_inj h).symm
+            simp [hne]
+          · intro hmem; exact absurd (Finset.mem_univ j0) hmem
+        rw [hfx, hrhs, ENNReal.toReal_div, ENNReal.toReal_div, ENNReal.toReal_one,
+          ENNReal.toReal_natCast]
+      · have hfx : f x = 0 := by
+          dsimp only [f]
+          refine Finset.sum_eq_zero fun j _ => ?_
+          have hne : x ≠ e j := fun h => hx ⟨j, h⟩
+          simp [hne]
+        have hrhs :
+            (∑ j : Fin n, ({e j} : Set (Fin n → E)).indicator
+                (fun _ => ((1 / (n : ℝ)) / p_joint.toReal) ^ a) x) = 0 := by
+          refine Finset.sum_eq_zero fun j _ => ?_
+          have hne : x ≠ e j := fun h => hx ⟨j, h⟩
+          simp [hne]
+        rw [hfx, hrhs, ENNReal.toReal_zero, Real.zero_rpow (by linarith)]
+    have hint_eq :
+        ∫ x, (f x).toReal ^ a ∂(Measure.pi ν) = ((n : ℝ) * p_joint.toReal) ^ (1 - a) := by
+      simp_rw [hf_pow]
+      rw [integral_finsetSum Finset.univ fun j _ =>
+        (integrable_const _).indicator (MeasurableSet.singleton (e j))]
+      have hterm : ∀ j : Fin n,
+          ∫ x, ({e j} : Set (Fin n → E)).indicator
+              (fun _ => ((1 / (n : ℝ)) / p_joint.toReal) ^ a) x ∂(Measure.pi ν) =
+            ((1 / (n : ℝ)) / p_joint.toReal) ^ a * p_joint.toReal := by
+        intro j
+        rw [integral_indicator (MeasurableSet.singleton (e j)), setIntegral_const]
+        dsimp only [Measure.real]
+        rw [hpi_e j, smul_eq_mul, mul_comm]
+      simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      have hnR : (n : ℝ) ≠ 0 := by positivity
+      have hdiv : (1 / (n : ℝ)) / p_joint.toReal = ((n : ℝ) * p_joint.toReal)⁻¹ := by
+        field_simp [hnR, hpjR_pos.ne']
+      rw [hdiv, Real.inv_rpow (by positivity),
+        show (1 - a : ℝ) = -a + 1 by ring, Real.rpow_add (by positivity), Real.rpow_one,
+        Real.rpow_neg (by positivity)]
+      ring
+    rw [hint_eq]
+    have hpow_le : ((n : ℝ) * p_joint.toReal) ^ (1 - a) ≤ (δ.toReal) ^ (1 - a) := by
+      have hbase : 0 < δ.toReal := hδR_pos
+      have hexp : 1 - a < 0 := by linarith
+      exact (Real.rpow_le_rpow_iff_of_neg (by positivity) hbase hexp).mpr hpjR_ge
+    have ha_pos : 0 < (a - 1)⁻¹ := inv_pos.mpr (by linarith)
+    have hlog_le :
+        Real.log (((n : ℝ) * p_joint.toReal) ^ (1 - a)) ≤ Real.log ((δ.toReal) ^ (1 - a)) :=
+      Real.log_le_log (Real.rpow_pos_of_pos (by positivity) _) hpow_le
+    have hlog_eq : (a - 1)⁻¹ * Real.log ((δ.toReal) ^ (1 - a)) = (M : ℝ) * Real.log 2 := by
+      rw [hδR_eq, Real.log_rpow (by positivity), Real.log_pow,
+        show (1 / 2 : ℝ) = (2 : ℝ)⁻¹ by norm_num, Real.log_inv]
+      have hne : a - 1 ≠ 0 := by linarith
+      field_simp [hne]
+      ring
+    calc
+      (a - 1)⁻¹ * Real.log (((n : ℝ) * p_joint.toReal) ^ (1 - a)) ≤
+          (a - 1)⁻¹ * Real.log ((δ.toReal) ^ (1 - a)) :=
+        mul_le_mul_of_nonneg_left hlog_le ha_pos.le
+      _ = (M : ℝ) * Real.log 2 := hlog_eq
+  have hjoint_ge0 : 0 ≤ renyiDiv a μ (Measure.pi ν) := by
+    rw [show μ = (Measure.pi ν).withDensity f from rfl,
+      renyiDiv_withDensity_eq (Measure.pi ν) a f hf_meas]
+    have hpjR_pos : 0 < p_joint.toReal := ENNReal.toReal_pos hpj_pos.ne' hpj_ne_top
+    have hf_pow : ∀ x, (f x).toReal ^ a =
+        ∑ j : Fin n, ({e j} : Set (Fin n → E)).indicator
+          (fun _ => ((1 / (n : ℝ)) / p_joint.toReal) ^ a) x := by
+      intro x
+      by_cases hx : ∃ j0 : Fin n, x = e j0
+      · obtain ⟨j0, rfl⟩ := hx
+        have hfx : f (e j0) = (1 / (n : ENNReal)) / p_joint := by
+          dsimp only [f]
+          rw [Finset.sum_eq_single j0]
+          · simp
+          · intro j _ hjne
+            have hne : e j0 ≠ e j := fun h => hjne (he_inj h).symm
+            simp [hne]
+          · intro hmem; exact absurd (Finset.mem_univ j0) hmem
+        have hrhs :
+            (∑ j : Fin n, ({e j} : Set (Fin n → E)).indicator
+                (fun _ => ((1 / (n : ℝ)) / p_joint.toReal) ^ a) (e j0)) =
+              ((1 / (n : ℝ)) / p_joint.toReal) ^ a := by
+          rw [Finset.sum_eq_single j0]
+          · simp
+          · intro j _ hjne
+            have hne : e j0 ≠ e j := fun h => hjne (he_inj h).symm
+            simp [hne]
+          · intro hmem; exact absurd (Finset.mem_univ j0) hmem
+        rw [hfx, hrhs, ENNReal.toReal_div, ENNReal.toReal_div, ENNReal.toReal_one,
+          ENNReal.toReal_natCast]
+      · have hfx : f x = 0 := by
+          dsimp only [f]
+          refine Finset.sum_eq_zero fun j _ => ?_
+          have hne : x ≠ e j := fun h => hx ⟨j, h⟩
+          simp [hne]
+        have hrhs :
+            (∑ j : Fin n, ({e j} : Set (Fin n → E)).indicator
+                (fun _ => ((1 / (n : ℝ)) / p_joint.toReal) ^ a) x) = 0 := by
+          refine Finset.sum_eq_zero fun j _ => ?_
+          have hne : x ≠ e j := fun h => hx ⟨j, h⟩
+          simp [hne]
+        rw [hfx, hrhs, ENNReal.toReal_zero, Real.zero_rpow (by linarith)]
+    have hint_eq :
+        ∫ x, (f x).toReal ^ a ∂(Measure.pi ν) = ((n : ℝ) * p_joint.toReal) ^ (1 - a) := by
+      simp_rw [hf_pow]
+      rw [integral_finsetSum Finset.univ fun j _ =>
+        (integrable_const _).indicator (MeasurableSet.singleton (e j))]
+      have hterm : ∀ j : Fin n,
+          ∫ x, ({e j} : Set (Fin n → E)).indicator
+              (fun _ => ((1 / (n : ℝ)) / p_joint.toReal) ^ a) x ∂(Measure.pi ν) =
+            ((1 / (n : ℝ)) / p_joint.toReal) ^ a * p_joint.toReal := by
+        intro j
+        rw [integral_indicator (MeasurableSet.singleton (e j)), setIntegral_const]
+        dsimp only [Measure.real]
+        rw [hpi_e j, smul_eq_mul, mul_comm]
+      simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      have hnR : (n : ℝ) ≠ 0 := by positivity
+      have hdiv : (1 / (n : ℝ)) / p_joint.toReal = ((n : ℝ) * p_joint.toReal)⁻¹ := by
+        field_simp [hnR, hpjR_pos.ne']
+      rw [hdiv, Real.inv_rpow (by positivity),
+        show (1 - a : ℝ) = -a + 1 by ring, Real.rpow_add (by positivity), Real.rpow_one,
+        Real.rpow_neg (by positivity)]
+      ring
+    rw [hint_eq]
+    have hpj_le_one : (n : ℝ) * p_joint.toReal ≤ 1 := by
+      have h1d : (1 - δ).toReal = 1 - δ.toReal := ENNReal.toReal_sub_of_le hδ_lt.le (by norm_num)
+      have hle1 : (1 - δ.toReal) ^ (n - 1) ≤ 1 := by
+        apply pow_le_one₀
+        · have : δ.toReal ≤ 1 := by rw [hδR_eq]; exact pow_le_one₀ (by norm_num) (by norm_num)
+          linarith
+        · linarith
+      have hpj_eq : p_joint.toReal = (1 - δ.toReal) ^ (n - 1) * δ.toReal := by
+        dsimp only [p_joint]
+        rw [ENNReal.toReal_mul, ENNReal.toReal_pow, h1d]
+      have h2M : 2 * M ≤ 2 ^ M := two_mul_le_two_pow M hM2
+      have hn_le : (n : ℝ) * δ.toReal ≤ 1 := by
+        rw [hδR_eq, one_div, inv_pow, ← div_eq_mul_inv, div_le_one (by positivity)]
+        have : n ≤ 2 ^ M := by omega
+        exact_mod_cast this
+      calc
+        (n : ℝ) * p_joint.toReal = (n : ℝ) * ((1 - δ.toReal) ^ (n - 1) * δ.toReal) := by rw [hpj_eq]
+        _ ≤ (n : ℝ) * (1 * δ.toReal) := by
+          apply mul_le_mul_of_nonneg_left _ (by positivity)
+          exact mul_le_mul_of_nonneg_right hle1 hδR_pos.le
+        _ ≤ 1 := by linarith
+    have hpow_ge : 1 ≤ ((n : ℝ) * p_joint.toReal) ^ (1 - a) := by
+      have hexp : 1 - a ≤ 0 := by linarith
+      calc
+        (1 : ℝ) = ((n : ℝ) * p_joint.toReal) ^ (0 : ℝ) := (Real.rpow_zero _).symm
+        _ ≤ ((n : ℝ) * p_joint.toReal) ^ (1 - a) :=
+          Real.rpow_le_rpow_of_exponent_ge (by positivity) hpj_le_one hexp
+    have ha_pos : 0 < (a - 1)⁻¹ := inv_pos.mpr (by linarith)
+    exact mul_nonneg ha_pos.le (Real.log_nonneg hpow_ge)
+  have hmarg_ge : ∀ i : Fin n,
+      (1 / 2 : ℝ) * (M : ℝ) * Real.log 2 ≤ renyiDiv a (μ.map (fun x => x i)) (ν i) := by
+    intro i
+    change (1 / 2 : ℝ) * (M : ℝ) * Real.log 2 ≤ renyiDiv a (μ.map (fun x => x i)) ν0
+    rw [hμ_marg i, renyiDiv_withDensity_eq ν0 a g hg_meas]
+    have hi_int : Integrable (fun y => (g y).toReal ^ a) ν0 := by
+      have h1 : Integrable (fun y => (g y).toReal ^ a) ((1 - δ) • Measure.dirac v0) :=
+        (integrable_dirac (a := v0) (by simp)).smul_measure h1δ_ne_top
+      have h2 : Integrable (fun y => (g y).toReal ^ a) (δ • Measure.dirac v1) :=
+        (integrable_dirac (a := v1) (by simp)).smul_measure hδ_ne_top
+      exact h1.add_measure h2
+    have hset_le : ∫ y in ({v1} : Set E), (g y).toReal ^ a ∂ν0 ≤
+        ∫ y, (g y).toReal ^ a ∂ν0 :=
+      setIntegral_le_integral hi_int (Filter.Eventually.of_forall fun y =>
+        Real.rpow_nonneg ENNReal.toReal_nonneg a)
+    have hset_eq : ∫ y in ({v1} : Set E), (g y).toReal ^ a ∂ν0 =
+        (n : ℝ) ^ (-a) * (δ.toReal) ^ (1 - a) := by
+      have hconst : Set.EqOn (fun y => (g y).toReal ^ a)
+          (fun _ => ((1 / (n : ℝ)) / δ.toReal) ^ a) {v1} := by
+        intro y hy
+        rw [Set.mem_singleton_iff] at hy
+        subst hy
+        have hg1 : g v1 = (1 / (n : ENNReal)) / δ := by
+          simp [g, hv01.symm]
+        dsimp only
+        rw [hg1, ENNReal.toReal_div, ENNReal.toReal_div, ENNReal.toReal_one,
+          ENNReal.toReal_natCast]
+      rw [setIntegral_congr_fun (MeasurableSet.singleton v1) hconst, setIntegral_const]
+      dsimp only [Measure.real]
+      rw [hν0_v1, smul_eq_mul]
+      have hnR : (n : ℝ) ≠ 0 := by positivity
+      have hdiv : (1 / (n : ℝ)) / δ.toReal = (n : ℝ)⁻¹ * (δ.toReal)⁻¹ := by
+        field_simp [hnR, hδR_pos.ne']
+      rw [hdiv, Real.mul_rpow (by positivity) (by positivity),
+        Real.inv_rpow (by positivity), Real.inv_rpow hδR_pos.le, Real.rpow_neg (by positivity),
+        show (1 - a : ℝ) = -a + 1 by ring, Real.rpow_add hδR_pos, Real.rpow_one,
+        Real.rpow_neg hδR_pos.le]
+      ring
+    rw [hset_eq] at hset_le
+    have ha_pos : 0 < (a - 1)⁻¹ := inv_pos.mpr (by linarith)
+    have hlog_le : Real.log ((n : ℝ) ^ (-a) * (δ.toReal) ^ (1 - a)) ≤
+        Real.log (∫ y, (g y).toReal ^ a ∂ν0) :=
+      Real.log_le_log (by positivity) hset_le
+    have hlog_eq :
+        (a - 1)⁻¹ * Real.log ((n : ℝ) ^ (-a) * (δ.toReal) ^ (1 - a)) =
+          (M : ℝ) * Real.log 2 - C_n := by
+      rw [Real.log_mul (by positivity) (by positivity), Real.log_rpow (by positivity),
+        hδR_eq, Real.log_rpow (by positivity), Real.log_pow,
+        show (1 / 2 : ℝ) = (2 : ℝ)⁻¹ by norm_num, Real.log_inv]
+      have hne : a - 1 ≠ 0 := by linarith
+      dsimp only [C_n]
+      field_simp [hne]
+      ring
+    calc
+      (1 / 2 : ℝ) * (M : ℝ) * Real.log 2 ≤ (M : ℝ) * Real.log 2 - C_n := by linarith
+      _ = (a - 1)⁻¹ * Real.log ((n : ℝ) ^ (-a) * (δ.toReal) ^ (1 - a)) := hlog_eq.symm
+      _ ≤ (a - 1)⁻¹ * Real.log (∫ y, (g y).toReal ^ a ∂ν0) :=
+        mul_le_mul_of_nonneg_left hlog_le ha_pos.le
+  have hhc := hc n hn1 ν μ (fun _ => hν0_prob) hμ_prob hμ_ac (fun i => by
+    rw [hμ_marg i]
+    exact withDensity_ac _ _)
+  have hsum_ge :
+      (n : ℝ) * ((1 / 2 : ℝ) * (M : ℝ) * Real.log 2) ≤
+        ∑ i : Fin n, renyiDiv a (μ.map (fun x => x i)) (ν i) := by
+    calc
+      (n : ℝ) * ((1 / 2 : ℝ) * (M : ℝ) * Real.log 2) =
+          ∑ _i : Fin n, ((1 / 2 : ℝ) * (M : ℝ) * Real.log 2) := by
+        simp [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ i : Fin n, renyiDiv a (μ.map (fun x => x i)) (ν i) :=
+        Finset.sum_le_sum fun i _ => hmarg_ge i
+  have hcu : c * renyiDiv a μ (Measure.pi ν) ≤ max c 0 * ((M : ℝ) * Real.log 2) := by
+    calc
+      c * renyiDiv a μ (Measure.pi ν) ≤ max c 0 * renyiDiv a μ (Measure.pi ν) :=
+        mul_le_mul_of_nonneg_right (le_max_left c 0) hjoint_ge0
+      _ ≤ max c 0 * ((M : ℝ) * Real.log 2) := mul_le_mul_of_nonneg_left hjoint_le (le_max_right c 0)
+  have hgt : max c 0 * ((M : ℝ) * Real.log 2) < (n : ℝ) * ((1 / 2 : ℝ) * (M : ℝ) * Real.log 2) := by
+    have h1 : 2 * max c 0 < (n : ℝ) := by
+      have h2c : 2 * c < (n : ℝ) := lt_of_le_of_lt (le_max_left _ _) hn_gt
+      have h2 : (2 : ℝ) < (n : ℝ) := lt_of_le_of_lt (le_max_right _ _) hn_gt
+      rcases le_total c 0 with hc0 | hc0
+      · rw [max_eq_right hc0]; linarith
+      · rw [max_eq_left hc0]; exact h2c
+    have hML : 0 < (M : ℝ) * Real.log 2 := by
+      have : (0 : ℝ) < M := by exact_mod_cast (by omega : 0 < M)
+      exact mul_pos this hlog2_pos
+    nlinarith
+  linarith
+
+theorem main_proof :
+    ∀ (a : ℝ), 0 < a → a ≠ 1 → ∀ (d : ℕ), 0 < d →
+      ¬ ∃ c : ℝ, ∀ (n : ℕ), 0 < n →
+        ∀ (ν : Fin n → Measure (Fin d → ℝ)) (μ : Measure (Fin n → Fin d → ℝ)),
+          (∀ i, IsProbabilityMeasure (ν i)) →
+          IsProbabilityMeasure μ →
+          μ ≪ Measure.pi ν →
+          (∀ i, μ.map (fun x => x i) ≪ ν i) →
+          ∑ i : Fin n, renyiDiv a (μ.map (fun x => x i)) (ν i) ≤
+            c * renyiDiv a μ (Measure.pi ν) := by
+  intro a ha0 hne d hd
+  rcases lt_or_gt_of_ne hne with ha1 | ha1
+  · exact case_lt_one a ha0 ha1 d hd
+  · exact case_gt_one a ha1 d hd
+
+end OMA.Mo463186Proof
+
+open OMA.S_mo_463186 in
+theorem OMA.solution : type_of% @OMA.S_mo_463186.main :=
+  OMA.Mo463186Proof.main_proof

@@ -41,13 +41,13 @@ private theorem third_digit_changes {b c : ℕ} (hb : 0 < b) (hc : leading c = 3
   let C := 10 ^ Nat.log 10 c
   have hl : 3 * C ≤ c := by simpa only [C, hc] using (digit_bounds c).1
   have hu : c < 4 * C := by simpa only [C, hc] using (digit_bounds c).2
-  have hcp : 0 < c := (by dsimp [C]; positivity : 0 < 3 * C).trans_le hl
+  have hcp := (show 0 < 3 * C by positivity).trans_le hl
   have hlo : c * B < 2 * A := (Nat.mul_lt_mul_left hb).1 (by
     simpa only [A, B, mul_assoc, mul_comm, mul_left_comm] using same_digit_bound hb h)
   have hhi : A < 2 * (c * B) := (Nat.mul_lt_mul_left hb).1 (by
     simpa only [A, B, mul_assoc, mul_comm, mul_left_comm] using
       same_digit_bound (Nat.mul_pos hb hcp) h.symm)
-  have hB : 0 < B := by dsimp [B]; positivity
+  have hB : 0 < B := by positivity
   have := Nat.mul_le_mul_right B hl
   have := Nat.mul_lt_mul_of_pos_right hu hB
   let e := Nat.log 10 b + Nat.log 10 c
@@ -62,20 +62,18 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a395429.main) := by
   rintro ⟨_, C, hC⟩
   let digits (i : Fin (10 ^ C + 1)) (k : Fin C) : Fin 10 :=
     ⟨leading ((k.val + 1) ^ i.val), digit_lt_ten _⟩
-  have hcard : Fintype.card (Fin C → Fin 10) < Fintype.card (Fin (10 ^ C + 1)) := by simp
-  obtain ⟨i, j, hij, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt digits hcard
+  obtain ⟨i, j, hij, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt digits (by simp)
   have impossible {u v : Fin (10 ^ C + 1)} (h : u.val < v.val) :
       digits u ≠ digits v := by
     intro hs
     obtain ⟨k, hk₁, hk₂, hk₃⟩ := hC (v.val - u.val) (by omega) 3 (by omega) (by omega)
     let p : Fin C := ⟨k - 1, by omega⟩
     have hn := congrArg (fun w : Fin C → Fin 10 => (w p).val) hs
-    change leading ((k - 1 + 1) ^ u.val) = leading ((k - 1 + 1) ^ v.val) at hn
+    dsimp [digits, p] at hn
     rw [show k - 1 + 1 = k by omega, show v.val = u.val + (v.val - u.val) by omega,
       pow_add] at hn
     exact third_digit_changes (pow_pos (by omega : 0 < k) _) hk₃ hn.symm
-  have hne : i.val ≠ j.val := fun h => hij (Fin.ext h)
-  rcases lt_or_gt_of_ne hne with h | h
+  rcases lt_or_gt_of_ne (fun h => hij (Fin.ext h)) with h | h
   · exact impossible h heq
   · exact impossible h heq.symm
 

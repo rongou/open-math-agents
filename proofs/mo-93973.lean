@@ -13,7 +13,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_93973.main := by
   let q : ℕ → ℤ := fun i => (((n+1 : ℕ) : ℤ)-2*i)^p * (p.choose i : ℤ)
   have e : q (n+1) = (-((n+1 : ℕ) : ℤ))^p * (p.choose (n+1) : ℤ) := by
     dsimp [q]
-    push_cast
     ring
   have e₀ : q 0 = ((n+1 : ℕ) : ℤ)^p := by simp [q]
   rw [show powerSum (n+1) p = q (n+1) + (∑ i ∈ range n, q (i+1)) + q 0 by
@@ -25,8 +24,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_93973.main := by
       |q (i+1)| ≤ ((n-1 : ℕ) : ℤ)^p * (p.choose (i+1) : ℤ) := by
     simp at hi
     simp only [q, abs_mul, abs_pow, Nat.abs_cast]
-    apply mul_le_mul_of_nonneg_right _ (Nat.cast_nonneg _)
-    apply pow_le_pow_left₀ (abs_nonneg _)
+    gcongr
     rw [abs_le]
     omega
   have s₁ : (∑ i ∈ range n, p.choose (i+1)) ≤ n*p^n := by
@@ -43,8 +41,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_93973.main := by
     rw [Nat.sum_range_choose, sum_range_succ'] at sub
     omega
   calc
-    _ ≤ ∑ i ∈ range n, |q (i+1)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i ∈ range n, |q (i+1)| := abs_sum_le_sum_abs _ _
     _ ≤ ∑ i ∈ range n, ((n-1 : ℕ) : ℤ)^p * (p.choose (i+1) : ℤ) := sum_le_sum term
     _ = ((n-1 : ℕ) : ℤ)^p * ((∑ i ∈ range n, p.choose (i+1) : ℕ) : ℤ) := by
-      rw [Nat.cast_sum, mul_sum]
+      simp [mul_sum]
     _ ≤ _ := mul_le_mul_of_nonneg_left (by exact_mod_cast le_min s₂ s₁) (by positivity)
+

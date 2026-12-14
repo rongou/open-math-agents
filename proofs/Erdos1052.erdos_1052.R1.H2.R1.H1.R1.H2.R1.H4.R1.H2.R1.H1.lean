@@ -17,11 +17,11 @@ Ledger: `11 ^ 3` does not divide the product of the `p + 1`. Balance: the produc
 
 Proof. A search tree over statements `St P X Y N`: the members of the list `X` are simple primes, those of `Y`
 are not, and every simple prime below `N` is in `X`.
-* `extend` moves `N` to `N' < 2 * N`: a simple prime `p < N'` outside `X` has all the odd prime factors of `p + 1`
+* `ex` moves `N` to `N' < 2 * N`: a simple prime `p < N'` outside `X` has all the odd prime factors of `p + 1`
   below `N`, hence in `X` and open (dividing no `x + 1` with `x` in `X`), so `p` is one of finitely many
   numbers `2 ^ i * 11 ^ j * d - 1`; the computable check `winOk` finds a proper factor of each of them.
 * `up_kill`: the weight of `X` alone is at least `2`.
-* `low_kill`: the unknown simple primes are at least `N` and lie on disjoint paths (`path_bound`) that start at a
+* `lk`: the unknown simple primes are at least `N` and lie on disjoint paths (`path_bound`) that start at a
   parent of an open member of `X`, at a prime `q` with `11 ∣ q + 1` (the ledger bounds their number) or at a
   Mersenne prime (`tail_bound`); so their weight is at most
   `((N + 1) / (N - 1)) ^ (opens + ledger) * (N + 1) / (N - 3)`, which is too small.
@@ -46,7 +46,7 @@ def opens (X : List ℕ) : List ℕ :=
   X.filter (fun c => c != 5 && c != 61 && X.all (fun x => (x + 1) % c != 0))
 
 /-- The product of the `x + 1`. -/
-def succProd (X : List ℕ) : ℕ := (X.map (fun x => x + 1)).prod
+def sp (X : List ℕ) : ℕ := (X.map (fun x => x + 1)).prod
 
 /-- A candidate `v` is harmless: outside the window, known, excluded, or with a proper factor in `F`. -/
 def candOk (X Y F : List ℕ) (N N' v : ℕ) : Bool :=
@@ -58,21 +58,21 @@ def candOk (X Y F : List ℕ) (N N' v : ℕ) : Bool :=
 def winOk (X Y F : List ℕ) (N N' : ℕ) : Bool :=
   decide (N' < 2 * N) && decide (N' < 2 ^ 24) &&
     (subProds (opens X)).all (fun d => [0, 1, 2].all (fun j =>
-      (11 ^ j * succProd X) % 11 ^ 3 == 0 ||
+      (11 ^ j * sp X) % 11 ^ 3 == 0 ||
         (List.range 24).all (fun i => candOk X Y F N N' (2 ^ (i + 1) * (11 ^ j * d) - 1))))
 
 /-- The weight of `X` alone is already too large. -/
-def upOk (X : List ℕ) : Bool := decide (2 * 121 * X.prod ≤ 122 * succProd X)
+def upOk (X : List ℕ) : Bool := decide (2 * 121 * X.prod ≤ 122 * sp X)
 
 /-- How many more simple primes `q` can have `11 ∣ q + 1`. -/
-def ledgerLeft (X : List ℕ) : ℕ :=
-  if (11 ^ 1 * succProd X) % 11 ^ 3 == 0 then 0 else if (11 ^ 2 * succProd X) % 11 ^ 3 == 0 then 1 else 2
+def ll (X : List ℕ) : ℕ :=
+  if (11 ^ 1 * sp X) % 11 ^ 3 == 0 then 0 else if (11 ^ 2 * sp X) % 11 ^ 3 == 0 then 1 else 2
 
 /-- The weight of `X` together with everything that can still come above `N` is too small. -/
 def lowOk (X : List ℕ) (N : ℕ) : Bool :=
   decide (5 ≤ N) &&
-    decide ((2 ^ 64 + 1) * 122 * succProd X * (N + 1) ^ ((opens X).length + ledgerLeft X + 1) <
-      2 * 2 ^ 64 * 121 * X.prod * (N - 1) ^ ((opens X).length + ledgerLeft X) * (N - 3))
+    decide ((2 ^ 64 + 1) * 122 * sp X * (N + 1) ^ ((opens X).length + ll X + 1) <
+      2 * 2 ^ 64 * 121 * X.prod * (N - 1) ^ ((opens X).length + ll X) * (N - 3))
 
 -- Section 2. The setting and the state of the search.
 
@@ -93,7 +93,7 @@ in `X`. -/
 def St (P : Finset ℕ) (X Y : List ℕ) (N : ℕ) : Prop :=
   (∀ x ∈ X, x ∈ P) ∧ X.Nodup ∧ (∀ y ∈ Y, y ∉ P) ∧ ∀ p ∈ P, p < N → p ∈ X
 
-theorem incl {P : Finset ℕ} {X Y : List ℕ} {N y : ℕ} (h : St P X Y N) (hy : y ∈ P) (hyX : y ∉ X) :
+theorem ic {P : Finset ℕ} {X Y : List ℕ} {N y : ℕ} (h : St P X Y N) (hy : y ∈ P) (hyX : y ∉ X) :
     St P (y :: X) Y N := by
   obtain ⟨hXP, hXn, hY, hcl⟩ := h
   refine ⟨fun x hx => ?_, List.nodup_cons.mpr ⟨hyX, hXn⟩, hY, fun p hp hpN => List.mem_cons_of_mem _ (hcl p hp hpN)⟩
@@ -101,7 +101,7 @@ theorem incl {P : Finset ℕ} {X Y : List ℕ} {N y : ℕ} (h : St P X Y N) (hy 
   · exact hy
   · exact hXP x hx
 
-theorem excl {P : Finset ℕ} {X Y : List ℕ} {N y : ℕ} (h : St P X Y N) (hy : y ∉ P) : St P X (y :: Y) N := by
+theorem ec {P : Finset ℕ} {X Y : List ℕ} {N y : ℕ} (h : St P X Y N) (hy : y ∉ P) : St P X (y :: Y) N := by
   obtain ⟨hXP, hXn, hY, hcl⟩ := h
   refine ⟨hXP, hXn, fun x hx => ?_, hcl⟩
   rcases List.mem_cons.mp hx with rfl | hx
@@ -144,7 +144,7 @@ theorem mem_opens {X : List ℕ} {c : ℕ} (hc : c ∈ X) (h5 : c ≠ 5) (h61 : 
   simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, List.all_eq_true]
   exact ⟨⟨h5, h61⟩, fun x hx hmod => h x hx (Nat.dvd_of_mod_eq_zero hmod)⟩
 
-theorem succProd_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, (x + 1) = succProd X :=
+theorem succProd_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, (x + 1) = sp X :=
   List.prod_toFinset _ hn
 
 theorem prod_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, x = X.prod := by
@@ -153,7 +153,7 @@ theorem prod_eq {X : List ℕ} (hn : X.Nodup) : ∏ x ∈ X.toFinset, x = X.prod
 /-- The ledger: a set `T` of simple primes outside `X` contributes its `q + 1` next to those of `X`. -/
 theorem prod_mul_dvd {P : Finset ℕ} {X : List ℕ} (hXP : ∀ x ∈ X, x ∈ P) (hn : X.Nodup)
     {T : Finset ℕ} (hT : T ⊆ P) (hTX : ∀ q ∈ T, q ∉ X) :
-    (∏ q ∈ T, (q + 1)) * succProd X ∣ ∏ p ∈ P, (p + 1) := by
+    (∏ q ∈ T, (q + 1)) * sp X ∣ ∏ p ∈ P, (p + 1) := by
   have hdisj : Disjoint T X.toFinset :=
     Finset.disjoint_left.mpr fun q hq hqX => hTX q hq (List.mem_toFinset.mp hqX)
   rw [← succProd_eq hn, ← Finset.prod_union hdisj]
@@ -165,8 +165,8 @@ theorem pow_mul_dvd {a b s : ℕ} (hab : a ≤ b) (h : 11 ^ 3 ∣ 11 ^ a * s) : 
 
 -- Section 4. The window lemma: the closure of the known set moves from `N` to `N'`.
 
-theorem extend {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y F : List ℕ} {N N' : ℕ}
-    (h : St P X Y N) (hchk : winOk X Y F N N' = true) : St P X Y N' := by
+theorem ex {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : ℕ}
+    (h : St P X Y N) (F : List ℕ) (N' : ℕ) (hchk : winOk X Y F N N' = true) : St P X Y N' := by
   obtain ⟨hXP, hXn, hY, hcl⟩ := h
   refine ⟨hXP, hXn, hY, fun p hp hpN' => ?_⟩
   by_cases hpN : p < N
@@ -225,8 +225,8 @@ theorem extend {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y F : List ℕ} {N N'
   have h1 := hall d hmem j (by interval_cases j <;> decide)
   rw [Bool.or_eq_true] at h1
   rcases h1 with h1 | h1
-  · have h2 : 11 ^ 3 ∣ 11 ^ j * succProd X := Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h1)
-    have h3 : 11 ^ j * succProd X ∣ (p + 1) * succProd X := Nat.mul_dvd_mul_right hjdvd _
+  · have h2 : 11 ^ 3 ∣ 11 ^ j * sp X := Nat.dvd_of_mod_eq_zero (beq_iff_eq.mp h1)
+    have h3 : 11 ^ j * sp X ∣ (p + 1) * sp X := Nat.mul_dvd_mul_right hjdvd _
     have h4 := prod_mul_dvd hXP hXn (T := {p}) (Finset.singleton_subset_iff.mpr hp)
       (fun q hq => (Finset.mem_singleton.mp hq) ▸ hpX)
     rw [Finset.prod_singleton] at h4
@@ -259,22 +259,22 @@ theorem up_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : �
   have hQ : ∏ p ∈ P \ X.toFinset, p ≤ ∏ p ∈ P \ X.toFinset, (p + 1) :=
     Finset.prod_le_prod (fun i _ => Nat.zero_le _) (fun i _ => Nat.le_succ i)
   have hpos : 0 < ∏ p ∈ P \ X.toFinset, (p + 1) := Finset.prod_pos fun p _ => Nat.succ_pos p
-  have hSpos : 0 < succProd X := by
-    unfold succProd
+  have hSpos : 0 < sp X := by
+    unfold sp
     exact List.prod_pos (fun a ha => by
       obtain ⟨x, -, rfl⟩ := List.mem_map.mp ha
       exact Nat.succ_pos x)
   have E := C.E
   rw [← h1, ← h2] at E
   have key : 2 ^ (m + 1) * 121 * ((∏ p ∈ P \ X.toFinset, p) * X.prod) <
-      (2 ^ m + 1) * 122 * ((∏ p ∈ P \ X.toFinset, (p + 1)) * succProd X) :=
+      (2 ^ m + 1) * 122 * ((∏ p ∈ P \ X.toFinset, (p + 1)) * sp X) :=
     calc 2 ^ (m + 1) * 121 * ((∏ p ∈ P \ X.toFinset, p) * X.prod)
         = 2 ^ m * ((∏ p ∈ P \ X.toFinset, p) * (2 * 121 * X.prod)) := by ring
-      _ ≤ 2 ^ m * ((∏ p ∈ P \ X.toFinset, (p + 1)) * (122 * succProd X)) :=
+      _ ≤ 2 ^ m * ((∏ p ∈ P \ X.toFinset, (p + 1)) * (122 * sp X)) :=
           Nat.mul_le_mul_left _ (Nat.mul_le_mul hQ hchk)
-      _ < (2 ^ m + 1) * ((∏ p ∈ P \ X.toFinset, (p + 1)) * (122 * succProd X)) :=
+      _ < (2 ^ m + 1) * ((∏ p ∈ P \ X.toFinset, (p + 1)) * (122 * sp X)) :=
           Nat.mul_lt_mul_of_pos_right (Nat.lt_succ_self _) (Nat.mul_pos hpos (Nat.mul_pos (by norm_num) hSpos))
-      _ = (2 ^ m + 1) * 122 * ((∏ p ∈ P \ X.toFinset, (p + 1)) * succProd X) := by ring
+      _ = (2 ^ m + 1) * 122 * ((∏ p ∈ P \ X.toFinset, (p + 1)) * sp X) := by ring
   exact absurd E.symm (Nat.ne_of_lt key)
 
 theorem balance_q {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -297,14 +297,14 @@ theorem balance_q {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   linarith
 
 theorem weight_list : ∀ X : List ℕ, (∀ x ∈ X, 0 < x) →
-    (X.map (fun x : ℕ => 1 + 1 / (x : ℚ))).prod = (succProd X : ℚ) / (X.prod : ℚ)
-  | [], _ => by simp [succProd]
+    (X.map (fun x : ℕ => 1 + 1 / (x : ℚ))).prod = (sp X : ℚ) / (X.prod : ℚ)
+  | [], _ => by simp [sp]
   | x :: t, h => by
     have hx : (0 : ℚ) < x := by exact_mod_cast h x List.mem_cons_self
     have ht : (0 : ℚ) < (t.prod : ℚ) := by
       exact_mod_cast List.prod_pos (fun a ha => h a (List.mem_cons_of_mem _ ha))
     have ih := weight_list t (fun a ha => h a (List.mem_cons_of_mem _ ha))
-    unfold succProd at ih ⊢
+    unfold sp at ih ⊢
     rw [List.map_cons, List.prod_cons, ih, List.map_cons, List.prod_cons, List.prod_cons]
     push_cast
     field_simp
@@ -335,7 +335,7 @@ theorem final_ineq {S Pi N E : ℕ} (hN : 5 ≤ N) (hPi : 0 < Pi)
   rw [e, div_lt_iff₀ (by positivity)]
   linarith
 
-theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : ℕ}
+theorem lk {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : ℕ}
     (h : St P X Y N) (hchk : lowOk X N = true) : False := by
   obtain ⟨hXP, hXn, -, hcl⟩ := h
   simp only [lowOk, Bool.and_eq_true, decide_eq_true_eq] at hchk
@@ -410,7 +410,7 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
       obtain ⟨hc, hc2, hc11, -, -⟩ := hgp q (hRP q hqR) h1
       exact C.s3 _ hc hc2 hc11 q (hRP q hqR) q' (hRP q' hqR') (hg q).1 (he ▸ (hg q').1)
   -- class B: leaves with 11 | q + 1, counted by the ledger
-  have hledB : ¬ 11 ^ 3 ∣ 11 ^ ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 11 ∣ q + 1)).card * succProd X :=
+  have hledB : ¬ 11 ^ 3 ∣ 11 ^ ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 11 ∣ q + 1)).card * sp X :=
     fun hd => by
       have hsub : ∀ q ∈ (R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 11 ∣ q + 1), q ∈ R := fun q hq =>
         (Finset.mem_filter.mp (Finset.mem_filter.mp hq).1).1
@@ -421,8 +421,8 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
         rw [← Finset.prod_const]
         exact Finset.prod_dvd_prod_of_dvd _ _ fun q hq => (Finset.mem_filter.mp hq).2
       exact C.led (hd.trans ((Nat.mul_dvd_mul_right h2 _).trans h1))
-  have hcardB : ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 11 ∣ q + 1)).card ≤ ledgerLeft X := by
-    unfold ledgerLeft
+  have hcardB : ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 11 ∣ q + 1)).card ≤ ll X := by
+    unfold ll
     by_contra hlt
     apply hledB
     split_ifs at hlt with h1 h2
@@ -469,7 +469,7 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
     (fun q => ((q : ℚ) + 1) / ((q : ℚ) - 1))
   have hpowle : (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ (R.filter (fun q => g q ≠ 1)).card *
       (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((R.filter (fun q => ¬ g q ≠ 1)).filter (fun q => 11 ∣ q + 1)).card ≤
-      (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((opens X).length + ledgerLeft X) := by
+      (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((opens X).length + ll X) := by
     rw [← pow_add]
     exact pow_le_pow_right₀ hBN1 (Nat.add_le_add hcardA hcardB)
   have hT0 : (0 : ℚ) ≤ ((N : ℚ) + 1) / ((N : ℚ) - 3) := by
@@ -477,7 +477,7 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
     exact div_nonneg (by linarith) (by linarith)
   have hB0 : (0 : ℚ) ≤ ((N : ℚ) + 1) / ((N : ℚ) - 1) := le_trans zero_le_one hBN1
   have hRbound : ∏ q ∈ R, (((q : ℚ) + 1) / ((q : ℚ) - 1)) ≤
-      (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((opens X).length + ledgerLeft X) * (((N : ℚ) + 1) / ((N : ℚ) - 3)) := by
+      (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((opens X).length + ll X) * (((N : ℚ) + 1) / ((N : ℚ) - 3)) := by
     rw [← hsplit1, ← hsplit2, ← mul_assoc]
     refine mul_le_mul (le_trans (mul_le_mul hprodA hprodB ?_ (pow_nonneg hB0 _)) hpowle) hprodC ?_
       (pow_nonneg hB0 _)
@@ -497,23 +497,23 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
   have hfin := final_ineq hN5 hPipos hnum
   have hm64 : (1 : ℚ) / 2 ^ m ≤ 1 / 2 ^ 64 :=
     one_div_le_one_div_of_le (by positivity) (pow_le_pow_right₀ (by norm_num) C.hm)
-  have hSq : (0 : ℚ) ≤ (succProd X : ℚ) / (X.prod : ℚ) := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
+  have hSq : (0 : ℚ) ≤ (sp X : ℚ) / (X.prod : ℚ) := div_nonneg (Nat.cast_nonneg _) (Nat.cast_nonneg _)
   have hQle := hpath.trans hRbound
   have hQ0 : (0 : ℚ) ≤ ∏ p ∈ P.filter (fun p => p ∉ X), (1 + 1 / (p : ℚ)) :=
     Finset.prod_nonneg fun p _ => by positivity
   have hchain : (1 + 1 / (2 : ℚ) ^ m) * (122 / 121) *
-      ((succProd X : ℚ) / (X.prod : ℚ) * ∏ p ∈ P.filter (fun p => p ∉ X), (1 + 1 / (p : ℚ))) ≤
-      (1 + 1 / (2 : ℚ) ^ 64) * (122 / 121) * ((succProd X : ℚ) / (X.prod : ℚ)) *
-        (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((opens X).length + ledgerLeft X) * (((N : ℚ) + 1) / ((N : ℚ) - 3)) := by
+      ((sp X : ℚ) / (X.prod : ℚ) * ∏ p ∈ P.filter (fun p => p ∉ X), (1 + 1 / (p : ℚ))) ≤
+      (1 + 1 / (2 : ℚ) ^ 64) * (122 / 121) * ((sp X : ℚ) / (X.prod : ℚ)) *
+        (((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((opens X).length + ll X) * (((N : ℚ) + 1) / ((N : ℚ) - 3)) := by
     have h1 : (1 + 1 / (2 : ℚ) ^ m) * (122 / 121) ≤ (1 + 1 / (2 : ℚ) ^ 64) * (122 / 121) :=
       mul_le_mul_of_nonneg_right (by linarith) (by norm_num)
-    have h2 : (succProd X : ℚ) / (X.prod : ℚ) * ∏ p ∈ P.filter (fun p => p ∉ X), (1 + 1 / (p : ℚ)) ≤
-        (succProd X : ℚ) / (X.prod : ℚ) * ((((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((opens X).length + ledgerLeft X) *
+    have h2 : (sp X : ℚ) / (X.prod : ℚ) * ∏ p ∈ P.filter (fun p => p ∉ X), (1 + 1 / (p : ℚ)) ≤
+        (sp X : ℚ) / (X.prod : ℚ) * ((((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((opens X).length + ll X) *
           (((N : ℚ) + 1) / ((N : ℚ) - 3))) := mul_le_mul_of_nonneg_left hQle hSq
     calc (1 + 1 / (2 : ℚ) ^ m) * (122 / 121) *
-        ((succProd X : ℚ) / (X.prod : ℚ) * ∏ p ∈ P.filter (fun p => p ∉ X), (1 + 1 / (p : ℚ)))
-        ≤ (1 + 1 / (2 : ℚ) ^ 64) * (122 / 121) * ((succProd X : ℚ) / (X.prod : ℚ) *
-          ((((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((opens X).length + ledgerLeft X) *
+        ((sp X : ℚ) / (X.prod : ℚ) * ∏ p ∈ P.filter (fun p => p ∉ X), (1 + 1 / (p : ℚ)))
+        ≤ (1 + 1 / (2 : ℚ) ^ 64) * (122 / 121) * ((sp X : ℚ) / (X.prod : ℚ) *
+          ((((N : ℚ) + 1) / ((N : ℚ) - 1)) ^ ((opens X).length + ll X) *
             (((N : ℚ) + 1) / ((N : ℚ) - 3)))) :=
           mul_le_mul h1 h2 (mul_nonneg hSq hQ0) (by positivity)
       _ = _ := by ring
@@ -522,251 +522,251 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
 -- Section 6. The search tree (written by a script from an exact search; every line is checked by the kernel).
 
 theorem tree {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (h0 : St P [3, 5, 7, 31, 61] [13] 8) : False := by
-  have h1 := extend C h0 (F := []) (N' := 15) (by decide +kernel)
-  have h2 := extend C h1 (F := [3]) (N' := 29) (by decide +kernel)
-  have h3 := extend C h2 (F := []) (N' := 43) (by decide +kernel)
+  have h1 := ex C h0 [] 15 (by decide +kernel)
+  have h2 := ex C h1 [3] 29 (by decide +kernel)
+  have h3 := ex C h2 [] 43 (by decide +kernel)
   by_cases q43 : 43 ∈ P
-  · have h4 := incl h3 q43 (by decide)
-    have h5 := extend C h4 (F := [3, 5]) (N' := 85) (by decide +kernel)
-    have h6 := extend C h5 (F := [3, 5]) (N' := 127) (by decide +kernel)
+  · have h4 := ic h3 q43 (by decide)
+    have h5 := ex C h4 [3, 5] 85 (by decide +kernel)
+    have h6 := ex C h5 [3, 5] 127 (by decide +kernel)
     by_cases q127 : 127 ∈ P
-    · have h7 := incl h6 q127 (by decide)
-      have h8 := extend C h7 (F := [3, 5]) (N' := 223) (by decide +kernel)
+    · have h7 := ic h6 q127 (by decide)
+      have h8 := ex C h7 [3, 5] 223 (by decide +kernel)
       by_cases q223 : 223 ∈ P
-      · have h9 := incl h8 q223 (by decide)
+      · have h9 := ic h8 q223 (by decide)
         exact up_kill C h9 (by decide +kernel)
-      · have h10 := excl h8 q223
-        have h11 := extend C h10 (F := [3, 11]) (N' := 307) (by decide +kernel)
+      · have h10 := ec h8 q223
+        have h11 := ex C h10 [3, 11] 307 (by decide +kernel)
         by_cases q307 : 307 ∈ P
-        · have h12 := incl h11 q307 (by decide)
+        · have h12 := ic h11 q307 (by decide)
           exact up_kill C h12 (by decide +kernel)
-        · have h13 := excl h11 q307
-          have h14 := extend C h13 (F := [3, 7]) (N' := 601) (by decide +kernel)
+        · have h13 := ec h11 q307
+          have h14 := ex C h13 [3, 7] 601 (by decide +kernel)
           by_cases q601 : 601 ∈ P
-          · have h15 := incl h14 q601 (by decide)
-            have h16 := extend C h15 (F := [3, 5, 19]) (N' := 1201) (by decide +kernel)
-            have h17 := extend C h16 (F := []) (N' := 1201) (by decide +kernel)
+          · have h15 := ic h14 q601 (by decide)
+            have h16 := ex C h15 [3, 5, 19] 1201 (by decide +kernel)
+            have h17 := ex C h16 [] 1201 (by decide +kernel)
             by_cases q1201 : 1201 ∈ P
-            · have h18 := incl h17 q1201 (by decide)
-              have h19 := extend C h18 (F := [3, 23]) (N' := 2401) (by decide +kernel)
-              have h20 := extend C h19 (F := [3, 5, 7, 17]) (N' := 4801) (by decide +kernel)
-              have h21 := extend C h20 (F := [3, 37]) (N' := 8191) (by decide +kernel)
+            · have h18 := ic h17 q1201 (by decide)
+              have h19 := ex C h18 [3, 23] 2401 (by decide +kernel)
+              have h20 := ex C h19 [3, 5, 7, 17] 4801 (by decide +kernel)
+              have h21 := ex C h20 [3, 37] 8191 (by decide +kernel)
               by_cases q8191 : 8191 ∈ P
-              · have h22 := incl h21 q8191 (by decide)
+              · have h22 := ic h21 q8191 (by decide)
                 exact up_kill C h22 (by decide +kernel)
-              · have h23 := excl h21 q8191
-                have h24 := extend C h23 (F := [3, 5, 7, 13]) (N' := 16381) (by decide +kernel)
-                have h25 := extend C h24 (F := [3, 7]) (N' := 32761) (by decide +kernel)
-                have h26 := extend C h25 (F := [7]) (N' := 38431) (by decide +kernel)
+              · have h23 := ec h21 q8191
+                have h24 := ex C h23 [3, 5, 7, 13] 16381 (by decide +kernel)
+                have h25 := ex C h24 [3, 7] 32761 (by decide +kernel)
+                have h26 := ex C h25 [7] 38431 (by decide +kernel)
                 by_cases q38431 : 38431 ∈ P
-                · have h27 := incl h26 q38431 (by decide)
-                  have h28 := extend C h27 (F := [3, 5, 7]) (N' := 76861) (by decide +kernel)
-                  have h29 := extend C h28 (F := [3, 29, 101]) (N' := 131071) (by decide +kernel)
+                · have h27 := ic h26 q38431 (by decide)
+                  have h28 := ex C h27 [3, 5, 7] 76861 (by decide +kernel)
+                  have h29 := ex C h28 [3, 29, 101] 131071 (by decide +kernel)
                   by_cases q131071 : 131071 ∈ P
-                  · have h30 := incl h29 q131071 (by decide)
-                    have h31 := extend C h30 (F := [3, 5, 229]) (N' := 262141) (by decide +kernel)
-                    have h32 := extend C h31 (F := [3, 7, 11, 43]) (N' := 524281) (by decide +kernel)
-                    have h33 := extend C h32 (F := [3]) (N' := 524287) (by decide +kernel)
+                  · have h30 := ic h29 q131071 (by decide)
+                    have h31 := ex C h30 [3, 5, 229] 262141 (by decide +kernel)
+                    have h32 := ex C h31 [3, 7, 11, 43] 524281 (by decide +kernel)
+                    have h33 := ex C h32 [3] 524287 (by decide +kernel)
                     by_cases q524287 : 524287 ∈ P
-                    · have h34 := incl h33 q524287 (by decide)
-                      have h35 := extend C h34 (F := [3, 5, 13, 17]) (N' := 1048573) (by decide +kernel)
-                      have h36 := extend C h35 (F := []) (N' := 1048573) (by decide +kernel)
+                    · have h34 := ic h33 q524287 (by decide)
+                      have h35 := ex C h34 [3, 5, 13, 17] 1048573 (by decide +kernel)
+                      have h36 := ex C h35 [] 1048573 (by decide +kernel)
                       by_cases q1048573 : 1048573 ∈ P
-                      · have h37 := incl h36 q1048573 (by decide)
-                        have h38 := extend C h37 (F := [3, 7, 41, 71]) (N' := 2097145) (by decide +kernel)
-                        exact low_kill C h38 (by decide +kernel)
-                      · have h39 := excl h36 q1048573
-                        have h40 := extend C h39 (F := [3, 7, 41, 71]) (N' := 2097145) (by decide +kernel)
-                        exact low_kill C h40 (by decide +kernel)
-                    · have h41 := excl h33 q524287
-                      have h42 := extend C h41 (F := [3, 5, 13, 17]) (N' := 1048573) (by decide +kernel)
-                      have h43 := extend C h42 (F := [3, 7, 41, 71]) (N' := 2097145) (by decide +kernel)
-                      exact low_kill C h43 (by decide +kernel)
-                  · have h44 := excl h29 q131071
-                    have h45 := extend C h44 (F := [3, 5, 229]) (N' := 262141) (by decide +kernel)
-                    have h46 := extend C h45 (F := [3, 7, 43]) (N' := 524281) (by decide +kernel)
-                    have h47 := extend C h46 (F := []) (N' := 524287) (by decide +kernel)
+                      · have h37 := ic h36 q1048573 (by decide)
+                        have h38 := ex C h37 [3, 7, 41, 71] 2097145 (by decide +kernel)
+                        exact lk C h38 (by decide +kernel)
+                      · have h39 := ec h36 q1048573
+                        have h40 := ex C h39 [3, 7, 41, 71] 2097145 (by decide +kernel)
+                        exact lk C h40 (by decide +kernel)
+                    · have h41 := ec h33 q524287
+                      have h42 := ex C h41 [3, 5, 13, 17] 1048573 (by decide +kernel)
+                      have h43 := ex C h42 [3, 7, 41, 71] 2097145 (by decide +kernel)
+                      exact lk C h43 (by decide +kernel)
+                  · have h44 := ec h29 q131071
+                    have h45 := ex C h44 [3, 5, 229] 262141 (by decide +kernel)
+                    have h46 := ex C h45 [3, 7, 43] 524281 (by decide +kernel)
+                    have h47 := ex C h46 [] 524287 (by decide +kernel)
                     by_cases q524287 : 524287 ∈ P
-                    · have h48 := incl h47 q524287 (by decide)
-                      have h49 := extend C h48 (F := [3, 5, 17]) (N' := 1048573) (by decide +kernel)
-                      exact low_kill C h49 (by decide +kernel)
-                    · have h50 := excl h47 q524287
-                      have h51 := extend C h50 (F := [3, 5, 17]) (N' := 1048573) (by decide +kernel)
-                      exact low_kill C h51 (by decide +kernel)
-                · have h52 := excl h26 q38431
-                  have h53 := extend C h52 (F := [3, 5, 7]) (N' := 76861) (by decide +kernel)
-                  have h54 := extend C h53 (F := [3, 29]) (N' := 131071) (by decide +kernel)
+                    · have h48 := ic h47 q524287 (by decide)
+                      have h49 := ex C h48 [3, 5, 17] 1048573 (by decide +kernel)
+                      exact lk C h49 (by decide +kernel)
+                    · have h50 := ec h47 q524287
+                      have h51 := ex C h50 [3, 5, 17] 1048573 (by decide +kernel)
+                      exact lk C h51 (by decide +kernel)
+                · have h52 := ec h26 q38431
+                  have h53 := ex C h52 [3, 5, 7] 76861 (by decide +kernel)
+                  have h54 := ex C h53 [3, 29] 131071 (by decide +kernel)
                   by_cases q131071 : 131071 ∈ P
-                  · have h55 := incl h54 q131071 (by decide)
-                    have h56 := extend C h55 (F := [3, 5, 7, 229]) (N' := 262141) (by decide +kernel)
-                    have h57 := extend C h56 (F := [3, 7, 11, 43]) (N' := 524281) (by decide +kernel)
-                    exact low_kill C h57 (by decide +kernel)
-                  · have h58 := excl h54 q131071
-                    have h59 := extend C h58 (F := [3, 5, 7, 229]) (N' := 262141) (by decide +kernel)
-                    exact low_kill C h59 (by decide +kernel)
-            · have h60 := excl h17 q1201
-              have h61 := extend C h60 (F := [3, 23]) (N' := 2401) (by decide +kernel)
-              have h62 := extend C h61 (F := [3, 5, 17]) (N' := 4801) (by decide +kernel)
-              have h63 := extend C h62 (F := [3, 11, 37]) (N' := 8191) (by decide +kernel)
+                  · have h55 := ic h54 q131071 (by decide)
+                    have h56 := ex C h55 [3, 5, 7, 229] 262141 (by decide +kernel)
+                    have h57 := ex C h56 [3, 7, 11, 43] 524281 (by decide +kernel)
+                    exact lk C h57 (by decide +kernel)
+                  · have h58 := ec h54 q131071
+                    have h59 := ex C h58 [3, 5, 7, 229] 262141 (by decide +kernel)
+                    exact lk C h59 (by decide +kernel)
+            · have h60 := ec h17 q1201
+              have h61 := ex C h60 [3, 23] 2401 (by decide +kernel)
+              have h62 := ex C h61 [3, 5, 17] 4801 (by decide +kernel)
+              have h63 := ex C h62 [3, 11, 37] 8191 (by decide +kernel)
               by_cases q8191 : 8191 ∈ P
-              · have h64 := incl h63 q8191 (by decide)
-                have h65 := extend C h64 (F := [3, 5, 7]) (N' := 16381) (by decide +kernel)
-                exact low_kill C h65 (by decide +kernel)
-              · have h66 := excl h63 q8191
-                have h67 := extend C h66 (F := [3, 5, 7]) (N' := 16381) (by decide +kernel)
-                exact low_kill C h67 (by decide +kernel)
-          · have h68 := excl h14 q601
-            have h69 := extend C h68 (F := [3, 5, 19]) (N' := 1201) (by decide +kernel)
-            have h70 := extend C h69 (F := [3]) (N' := 1231) (by decide +kernel)
+              · have h64 := ic h63 q8191 (by decide)
+                have h65 := ex C h64 [3, 5, 7] 16381 (by decide +kernel)
+                exact lk C h65 (by decide +kernel)
+              · have h66 := ec h63 q8191
+                have h67 := ex C h66 [3, 5, 7] 16381 (by decide +kernel)
+                exact lk C h67 (by decide +kernel)
+          · have h68 := ec h14 q601
+            have h69 := ex C h68 [3, 5, 19] 1201 (by decide +kernel)
+            have h70 := ex C h69 [3] 1231 (by decide +kernel)
             by_cases q1231 : 1231 ∈ P
-            · have h71 := incl h70 q1231 (by decide)
-              have h72 := extend C h71 (F := [3, 5, 23]) (N' := 2461) (by decide +kernel)
-              have h73 := extend C h72 (F := [3, 17, 23]) (N' := 4921) (by decide +kernel)
-              have h74 := extend C h73 (F := [3]) (N' := 5503) (by decide +kernel)
+            · have h71 := ic h70 q1231 (by decide)
+              have h72 := ex C h71 [3, 5, 23] 2461 (by decide +kernel)
+              have h73 := ex C h72 [3, 17, 23] 4921 (by decide +kernel)
+              have h74 := ex C h73 [3] 5503 (by decide +kernel)
               by_cases q5503 : 5503 ∈ P
-              · have h75 := incl h74 q5503 (by decide)
-                have h76 := extend C h75 (F := [3]) (N' := 8191) (by decide +kernel)
+              · have h75 := ic h74 q5503 (by decide)
+                have h76 := ex C h75 [3] 8191 (by decide +kernel)
                 by_cases q8191 : 8191 ∈ P
-                · have h77 := incl h76 q8191 (by decide)
-                  have h78 := extend C h77 (F := [5, 43]) (N' := 16381) (by decide +kernel)
-                  exact low_kill C h78 (by decide +kernel)
-                · have h79 := excl h76 q8191
-                  exact low_kill C h79 (by decide +kernel)
-              · have h80 := excl h74 q5503
-                have h81 := extend C h80 (F := [3]) (N' := 8191) (by decide +kernel)
+                · have h77 := ic h76 q8191 (by decide)
+                  have h78 := ex C h77 [5, 43] 16381 (by decide +kernel)
+                  exact lk C h78 (by decide +kernel)
+                · have h79 := ec h76 q8191
+                  exact lk C h79 (by decide +kernel)
+              · have h80 := ec h74 q5503
+                have h81 := ex C h80 [3] 8191 (by decide +kernel)
                 by_cases q8191 : 8191 ∈ P
-                · have h82 := incl h81 q8191 (by decide)
-                  exact low_kill C h82 (by decide +kernel)
-                · have h83 := excl h81 q8191
-                  exact low_kill C h83 (by decide +kernel)
-            · have h84 := excl h70 q1231
-              have h85 := extend C h84 (F := [3, 5]) (N' := 1777) (by decide +kernel)
+                · have h82 := ic h81 q8191 (by decide)
+                  exact lk C h82 (by decide +kernel)
+                · have h83 := ec h81 q8191
+                  exact lk C h83 (by decide +kernel)
+            · have h84 := ec h70 q1231
+              have h85 := ex C h84 [3, 5] 1777 (by decide +kernel)
               by_cases q1777 : 1777 ∈ P
-              · have h86 := incl h85 q1777 (by decide)
-                have h87 := extend C h86 (F := [3, 5, 23, 31]) (N' := 3553) (by decide +kernel)
-                have h88 := extend C h87 (F := [3, 11]) (N' := 5503) (by decide +kernel)
+              · have h86 := ic h85 q1777 (by decide)
+                have h87 := ex C h86 [3, 5, 23, 31] 3553 (by decide +kernel)
+                have h88 := ex C h87 [3, 11] 5503 (by decide +kernel)
                 by_cases q5503 : 5503 ∈ P
-                · have h89 := incl h88 q5503 (by decide)
-                  have h90 := extend C h89 (F := [3]) (N' := 8191) (by decide +kernel)
+                · have h89 := ic h88 q5503 (by decide)
+                  have h90 := ex C h89 [3] 8191 (by decide +kernel)
                   by_cases q8191 : 8191 ∈ P
-                  · have h91 := incl h90 q8191 (by decide)
-                    exact low_kill C h91 (by decide +kernel)
-                  · have h92 := excl h90 q8191
-                    exact low_kill C h92 (by decide +kernel)
-                · have h93 := excl h88 q5503
-                  exact low_kill C h93 (by decide +kernel)
-              · have h94 := excl h85 q1777
-                have h95 := extend C h94 (F := [3, 5, 23, 29, 31]) (N' := 3553) (by decide +kernel)
-                have h96 := extend C h95 (F := [3]) (N' := 3583) (by decide +kernel)
+                  · have h91 := ic h90 q8191 (by decide)
+                    exact lk C h91 (by decide +kernel)
+                  · have h92 := ec h90 q8191
+                    exact lk C h92 (by decide +kernel)
+                · have h93 := ec h88 q5503
+                  exact lk C h93 (by decide +kernel)
+              · have h94 := ec h85 q1777
+                have h95 := ex C h94 [3, 5, 23, 29, 31] 3553 (by decide +kernel)
+                have h96 := ex C h95 [3] 3583 (by decide +kernel)
                 by_cases q3583 : 3583 ∈ P
-                · have h97 := incl h96 q3583 (by decide)
-                  have h98 := extend C h97 (F := [3, 17]) (N' := 5503) (by decide +kernel)
+                · have h97 := ic h96 q3583 (by decide)
+                  have h98 := ex C h97 [3, 17] 5503 (by decide +kernel)
                   by_cases q5503 : 5503 ∈ P
-                  · have h99 := incl h98 q5503 (by decide)
-                    have h100 := extend C h99 (F := [3, 5, 37]) (N' := 8191) (by decide +kernel)
+                  · have h99 := ic h98 q5503 (by decide)
+                    have h100 := ex C h99 [3, 5, 37] 8191 (by decide +kernel)
                     by_cases q8191 : 8191 ∈ P
-                    · have h101 := incl h100 q8191 (by decide)
-                      exact low_kill C h101 (by decide +kernel)
-                    · have h102 := excl h100 q8191
-                      exact low_kill C h102 (by decide +kernel)
-                  · have h103 := excl h98 q5503
-                    exact low_kill C h103 (by decide +kernel)
-                · have h104 := excl h96 q3583
-                  have h105 := extend C h104 (F := [3, 13, 17]) (N' := 5503) (by decide +kernel)
+                    · have h101 := ic h100 q8191 (by decide)
+                      exact lk C h101 (by decide +kernel)
+                    · have h102 := ec h100 q8191
+                      exact lk C h102 (by decide +kernel)
+                  · have h103 := ec h98 q5503
+                    exact lk C h103 (by decide +kernel)
+                · have h104 := ec h96 q3583
+                  have h105 := ex C h104 [3, 13, 17] 5503 (by decide +kernel)
                   by_cases q5503 : 5503 ∈ P
-                  · have h106 := incl h105 q5503 (by decide)
-                    exact low_kill C h106 (by decide +kernel)
-                  · have h107 := excl h105 q5503
-                    exact low_kill C h107 (by decide +kernel)
-    · have h108 := excl h6 q127
-      have h109 := extend C h108 (F := [3, 5]) (N' := 223) (by decide +kernel)
+                  · have h106 := ic h105 q5503 (by decide)
+                    exact lk C h106 (by decide +kernel)
+                  · have h107 := ec h105 q5503
+                    exact lk C h107 (by decide +kernel)
+    · have h108 := ec h6 q127
+      have h109 := ex C h108 [3, 5] 223 (by decide +kernel)
       by_cases q223 : 223 ∈ P
-      · have h110 := incl h109 q223 (by decide)
-        have h111 := extend C h110 (F := [3, 7]) (N' := 445) (by decide +kernel)
-        have h112 := extend C h111 (F := [3, 5, 7, 19]) (N' := 889) (by decide +kernel)
-        have h113 := extend C h112 (F := [3, 5]) (N' := 1777) (by decide +kernel)
-        exact low_kill C h113 (by decide +kernel)
-      · have h114 := excl h109 q223
-        have h115 := extend C h114 (F := [3]) (N' := 307) (by decide +kernel)
+      · have h110 := ic h109 q223 (by decide)
+        have h111 := ex C h110 [3, 7] 445 (by decide +kernel)
+        have h112 := ex C h111 [3, 5, 7, 19] 889 (by decide +kernel)
+        have h113 := ex C h112 [3, 5] 1777 (by decide +kernel)
+        exact lk C h113 (by decide +kernel)
+      · have h114 := ec h109 q223
+        have h115 := ex C h114 [3] 307 (by decide +kernel)
         by_cases q307 : 307 ∈ P
-        · have h116 := incl h115 q307 (by decide)
-          have h117 := extend C h116 (F := [7]) (N' := 613) (by decide +kernel)
-          have h118 := extend C h117 (F := []) (N' := 613) (by decide +kernel)
+        · have h116 := ic h115 q307 (by decide)
+          have h117 := ex C h116 [7] 613 (by decide +kernel)
+          have h118 := ex C h117 [] 613 (by decide +kernel)
           by_cases q613 : 613 ∈ P
-          · have h119 := incl h118 q613 (by decide)
-            have h120 := extend C h119 (F := [3]) (N' := 1225) (by decide +kernel)
-            have h121 := extend C h120 (F := [5, 23]) (N' := 2449) (by decide +kernel)
-            exact low_kill C h121 (by decide +kernel)
-          · have h122 := excl h118 q613
-            have h123 := extend C h122 (F := [3]) (N' := 1225) (by decide +kernel)
-            exact low_kill C h123 (by decide +kernel)
-        · have h124 := excl h115 q307
-          have h125 := extend C h124 (F := [3, 7]) (N' := 601) (by decide +kernel)
+          · have h119 := ic h118 q613 (by decide)
+            have h120 := ex C h119 [3] 1225 (by decide +kernel)
+            have h121 := ex C h120 [5, 23] 2449 (by decide +kernel)
+            exact lk C h121 (by decide +kernel)
+          · have h122 := ec h118 q613
+            have h123 := ex C h122 [3] 1225 (by decide +kernel)
+            exact lk C h123 (by decide +kernel)
+        · have h124 := ec h115 q307
+          have h125 := ex C h124 [3, 7] 601 (by decide +kernel)
           by_cases q601 : 601 ∈ P
-          · have h126 := incl h125 q601 (by decide)
-            have h127 := extend C h126 (F := [3, 19]) (N' := 1201) (by decide +kernel)
-            exact low_kill C h127 (by decide +kernel)
-          · have h128 := excl h125 q601
-            have h129 := extend C h128 (F := [3, 5, 19]) (N' := 1201) (by decide +kernel)
-            exact low_kill C h129 (by decide +kernel)
-  · have h130 := excl h3 q43
-    have h131 := extend C h130 (F := [3, 5]) (N' := 85) (by decide +kernel)
-    have h132 := extend C h131 (F := [3]) (N' := 127) (by decide +kernel)
+          · have h126 := ic h125 q601 (by decide)
+            have h127 := ex C h126 [3, 19] 1201 (by decide +kernel)
+            exact lk C h127 (by decide +kernel)
+          · have h128 := ec h125 q601
+            have h129 := ex C h128 [3, 5, 19] 1201 (by decide +kernel)
+            exact lk C h129 (by decide +kernel)
+  · have h130 := ec h3 q43
+    have h131 := ex C h130 [3, 5] 85 (by decide +kernel)
+    have h132 := ex C h131 [3] 127 (by decide +kernel)
     by_cases q127 : 127 ∈ P
-    · have h133 := incl h132 q127 (by decide)
-      have h134 := extend C h133 (F := [3, 5]) (N' := 223) (by decide +kernel)
+    · have h133 := ic h132 q127 (by decide)
+      have h134 := ex C h133 [3, 5] 223 (by decide +kernel)
       by_cases q223 : 223 ∈ P
-      · have h135 := incl h134 q223 (by decide)
-        have h136 := extend C h135 (F := []) (N' := 241) (by decide +kernel)
+      · have h135 := ic h134 q223 (by decide)
+        have h136 := ex C h135 [] 241 (by decide +kernel)
         by_cases q241 : 241 ∈ P
-        · have h137 := incl h136 q241 (by decide)
-          have h138 := extend C h137 (F := [3, 5, 11]) (N' := 481) (by decide +kernel)
-          have h139 := extend C h138 (F := [3, 7, 13]) (N' := 961) (by decide +kernel)
-          exact low_kill C h139 (by decide +kernel)
-        · have h140 := excl h136 q241
-          have h141 := extend C h140 (F := [3, 5, 11]) (N' := 481) (by decide +kernel)
-          have h142 := extend C h141 (F := [3, 7, 19]) (N' := 961) (by decide +kernel)
-          exact low_kill C h142 (by decide +kernel)
-      · have h143 := excl h134 q223
-        have h144 := extend C h143 (F := []) (N' := 241) (by decide +kernel)
+        · have h137 := ic h136 q241 (by decide)
+          have h138 := ex C h137 [3, 5, 11] 481 (by decide +kernel)
+          have h139 := ex C h138 [3, 7, 13] 961 (by decide +kernel)
+          exact lk C h139 (by decide +kernel)
+        · have h140 := ec h136 q241
+          have h141 := ex C h140 [3, 5, 11] 481 (by decide +kernel)
+          have h142 := ex C h141 [3, 7, 19] 961 (by decide +kernel)
+          exact lk C h142 (by decide +kernel)
+      · have h143 := ec h134 q223
+        have h144 := ex C h143 [] 241 (by decide +kernel)
         by_cases q241 : 241 ∈ P
-        · have h145 := incl h144 q241 (by decide)
-          have h146 := extend C h145 (F := [3, 11]) (N' := 481) (by decide +kernel)
-          exact low_kill C h146 (by decide +kernel)
-        · have h147 := excl h144 q241
-          have h148 := extend C h147 (F := [3, 11]) (N' := 307) (by decide +kernel)
+        · have h145 := ic h144 q241 (by decide)
+          have h146 := ex C h145 [3, 11] 481 (by decide +kernel)
+          exact lk C h146 (by decide +kernel)
+        · have h147 := ec h144 q241
+          have h148 := ex C h147 [3, 11] 307 (by decide +kernel)
           by_cases q307 : 307 ∈ P
-          · have h149 := incl h148 q307 (by decide)
-            have h150 := extend C h149 (F := [3, 7]) (N' := 613) (by decide +kernel)
-            exact low_kill C h150 (by decide +kernel)
-          · have h151 := excl h148 q307
-            have h152 := extend C h151 (F := [3, 7]) (N' := 613) (by decide +kernel)
-            exact low_kill C h152 (by decide +kernel)
-    · have h153 := excl h132 q127
-      have h154 := extend C h153 (F := [3, 5]) (N' := 223) (by decide +kernel)
+          · have h149 := ic h148 q307 (by decide)
+            have h150 := ex C h149 [3, 7] 613 (by decide +kernel)
+            exact lk C h150 (by decide +kernel)
+          · have h151 := ec h148 q307
+            have h152 := ex C h151 [3, 7] 613 (by decide +kernel)
+            exact lk C h152 (by decide +kernel)
+    · have h153 := ec h132 q127
+      have h154 := ex C h153 [3, 5] 223 (by decide +kernel)
       by_cases q223 : 223 ∈ P
-      · have h155 := incl h154 q223 (by decide)
-        have h156 := extend C h155 (F := []) (N' := 241) (by decide +kernel)
+      · have h155 := ic h154 q223 (by decide)
+        have h156 := ex C h155 [] 241 (by decide +kernel)
         by_cases q241 : 241 ∈ P
-        · have h157 := incl h156 q241 (by decide)
-          have h158 := extend C h157 (F := [3, 5]) (N' := 481) (by decide +kernel)
-          exact low_kill C h158 (by decide +kernel)
-        · have h159 := excl h156 q241
-          have h160 := extend C h159 (F := [3, 5]) (N' := 481) (by decide +kernel)
-          exact low_kill C h160 (by decide +kernel)
-      · have h161 := excl h154 q223
-        have h162 := extend C h161 (F := []) (N' := 241) (by decide +kernel)
+        · have h157 := ic h156 q241 (by decide)
+          have h158 := ex C h157 [3, 5] 481 (by decide +kernel)
+          exact lk C h158 (by decide +kernel)
+        · have h159 := ec h156 q241
+          have h160 := ex C h159 [3, 5] 481 (by decide +kernel)
+          exact lk C h160 (by decide +kernel)
+      · have h161 := ec h154 q223
+        have h162 := ex C h161 [] 241 (by decide +kernel)
         by_cases q241 : 241 ∈ P
-        · have h163 := incl h162 q241 (by decide)
-          have h164 := extend C h163 (F := [3]) (N' := 481) (by decide +kernel)
-          exact low_kill C h164 (by decide +kernel)
-        · have h165 := excl h162 q241
-          have h166 := extend C h165 (F := [3]) (N' := 307) (by decide +kernel)
+        · have h163 := ic h162 q241 (by decide)
+          have h164 := ex C h163 [3] 481 (by decide +kernel)
+          exact lk C h164 (by decide +kernel)
+        · have h165 := ec h162 q241
+          have h166 := ex C h165 [3] 307 (by decide +kernel)
           by_cases q307 : 307 ∈ P
-          · have h167 := incl h166 q307 (by decide)
-            exact low_kill C h167 (by decide +kernel)
-          · have h168 := excl h166 q307
-            exact low_kill C h168 (by decide +kernel)
+          · have h167 := ic h166 q307 (by decide)
+            exact lk C h167 (by decide +kernel)
+          · have h168 := ec h166 q307
+            exact lk C h168 (by decide +kernel)
 
 -- Section 7. The step.
 

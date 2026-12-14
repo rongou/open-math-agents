@@ -1,16 +1,13 @@
 import OMAReductions.R_Erdos945_erdos_945_variants_constant_R1
 
--- Step Erdos945.erdos_945.variants.constant.R1.H2: hypothesis H2 of reduction Erdos945.erdos_945.variants.constant.R1
--- Credit: @Raimo33
+-- Shorter proof: ported from the twin step Erdos945.erdos_945.R1.H2 (identical hypothesis statement).
 
+/-! The prime factorization of a squarefree integer has only exponents one. -/
+-- Credit: 
 theorem OMA.solution : OMA.R_Erdos945_erdos_945_variants_constant_R1.H2 := by
   intro n hn
-  have hn0 : n ≠ 0 := hn.ne_zero
-  show n.divisors.card = _
-  rw [Nat.card_divisors hn0, ← Finset.prod_const]
-  refine Finset.prod_congr rfl fun p hp => ?_
-  have h1 := hn.natFactorization_le_one p
-  have h2 : 0 < n.factorization p :=
-    Nat.Prime.factorization_pos_of_dvd (Nat.prime_of_mem_primeFactors hp) hn0
-      (Nat.dvd_of_mem_primeFactors hp)
-  omega
+  rw [Erdos945.τ, Nat.card_divisors hn.ne_zero]
+  apply Finset.prod_eq_pow_card
+  intro p hp
+  rw [Nat.factorization_eq_one_of_squarefree hn (Nat.prime_of_mem_primeFactors hp)
+    (Nat.dvd_of_mem_primeFactors hp)]

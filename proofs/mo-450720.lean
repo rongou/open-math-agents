@@ -1,30 +1,24 @@
 import OMAStatements.S_mo_450720
 import Mathlib
 
-open Quaternion
-
+open OMA.S_mo_450720 Quaternion in
+-- All identities are checked componentwise; the inverse of qi is its negative.
 theorem OMA.solution : type_of% @OMA.S_mo_450720.main := by
-  have h1 : ∀ q : ℍ[ℝ], (OMA.S_mo_450720.φ q).re = q.re := fun q => rfl
-  have h2 : ∀ q : ℍ[ℝ], (OMA.S_mo_450720.φ q).imI = -q.imI := fun q => rfl
-  have h3 : ∀ q : ℍ[ℝ], (OMA.S_mo_450720.φ q).imJ = q.imJ := fun q => rfl
-  have h4 : ∀ q : ℍ[ℝ], (OMA.S_mo_450720.φ q).imK = q.imK := fun q => rfl
-  have i1 : (OMA.S_mo_450720.qi).re = 0 := rfl
-  have i2 : (OMA.S_mo_450720.qi).imI = 1 := rfl
-  have i3 : (OMA.S_mo_450720.qi).imJ = 0 := rfl
-  have i4 : (OMA.S_mo_450720.qi).imK = 0 := rfl
-  have hinv : OMA.S_mo_450720.qi⁻¹ = -OMA.S_mo_450720.qi := by
+  have h0 : qi.re = 0 := rfl
+  have h1 : qi.imI = 1 := rfl
+  have h2 : qi.imJ = 0 := rfl
+  have h3 : qi.imK = 0 := rfl
+  have f0 : ∀ q : ℍ[ℝ], (φ q).re = q.re := fun _ => rfl
+  have f1 : ∀ q : ℍ[ℝ], (φ q).imI = -q.imI := fun _ => rfl
+  have f2 : ∀ q : ℍ[ℝ], (φ q).imJ = q.imJ := fun _ => rfl
+  have f3 : ∀ q : ℍ[ℝ], (φ q).imK = q.imK := fun _ => rfl
+  have hinv : (qi)⁻¹ = -qi := by
     apply inv_eq_of_mul_eq_one_right
-    ext <;> simp [i1, i2, i3, i4]
+    ext <;> simp [h0, h1, h2, h3]
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro p q
-    ext <;> simp [h1, h2, h3, h4] <;> ring
-  · intro r q
-    ext <;> simp [h1, h2, h3, h4]
-  · ext <;> simp [h1, h2, h3, h4]
-  · intro p q
-    ext <;> simp [h1, h2, h3, h4] <;> ring
-  · intro q
-    ext <;> simp [h1, h2, h3, h4]
-  · intro q
-    rw [hinv]
-    ext <;> simp [h1, h2, h3, h4, i1, i2, i3, i4] <;> ring
+  · intro p q; ext <;> simp [f0, f1, f2, f3] <;> ring
+  · intro r q; ext <;> simp [f0, f1, f2, f3]
+  · ext <;> simp [f0, f1, f2, f3]
+  · intro p q; ext <;> simp [f0, f1, f2, f3] <;> ring
+  · intro q; ext <;> simp [f0, f1, f2, f3]
+  · intro q; rw [hinv]; ext <;> simp [f0, f1, f2, f3, h0, h1, h2, h3]

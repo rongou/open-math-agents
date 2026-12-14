@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos393_erdos_393_variants_infinitely_often_one_R2
+
+theorem OMA.solution : OMA.R_Erdos393_erdos_393_variants_infinitely_often_one_R2.H1 :=
+  OMA.R_Erdos393_erdos_393_variants_infinitely_often_one_R2.bounded_local_test

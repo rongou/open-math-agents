@@ -35,9 +35,6 @@ lemma eQ1 (q : ℚ[X]) : (Q * q).coeff 1 = 2 * q.coeff 1 + 3 * q.coeff 0 := by
 lemma eP (q : ℚ[X]) (k : ℕ) : ((C 3 + C 2 * X) * q).coeff (k+1) = 3 * q.coeff (k+1) + 2 * q.coeff k := by
   simp only [add_mul, coeff_add, coeff_C_mul, mul_assoc, coeff_X_mul]
 
-lemma eP0 (q : ℚ[X]) : ((C 3 + C 2 * X) * q).coeff 0 = 3 * q.coeff 0 := by
-  simp only [add_mul, coeff_add, coeff_C_mul, mul_assoc]; simp
-
 lemma Rr (m j : ℕ) : 2 * ((j:ℚ)+2) * T m (j+2) + 3 * ((j:ℚ)+1) * T m (j+1) + (j:ℚ) * T m j
     = (m:ℚ) * (3 * T m (j+1) + 2 * T m j) := by
   have hd : Q * derivative (Q^m) = C (m:ℚ) * ((C 3 + C 2 * X) * Q^m) := by
@@ -105,8 +102,8 @@ theorem solution_main :
   intro n hn
   rw [conv, conv, conv]
   rcases (show n = 2 ∨ n = 3 ∨ 4 ≤ n by omega) with rfl | rfl | h4
-  · simp only [Tsum]; norm_num [Finset.sum_range_succ, Nat.choose]
-  · simp only [Tsum]; norm_num [Finset.sum_range_succ, Nat.choose]
+  · simp only [Tsum]; norm_num [sum_range_succ, Nat.choose]
+  · simp only [Tsum]; norm_num [sum_range_succ, Nat.choose]
   obtain ⟨N, rfl⟩ : ∃ N, n = N + 4 := ⟨n - 4, by omega⟩
   simp only [show N + 4 - 1 = N + 3 by omega, show N + 4 - 2 = N + 2 by omega]
   have r1 := Rr (N+2) N
@@ -124,13 +121,14 @@ theorem solution_main :
   refine (mul_eq_zero.mp (?_ : (2 * ((N:ℚ) + 4)) * _ = 0)).resolve_left hne
   push_cast at *
   ring_nf at *
-  linear_combination (exp := 1)
-    (-7*(2*((N:ℚ)+2)+11)*((N:ℚ)+4)) * r1 + (-11*(2*((N:ℚ)+2)+11)*((N:ℚ)+4)) * r2
-    + (-((N:ℚ)+5)*(2*((N:ℚ)+2)+9)) * r3 + (-(2*((N:ℚ)+2)+7)*(2*((N:ℚ)+2)+9)) * r4
-    + (4*(3*((N:ℚ)+2)^2+21*((N:ℚ)+2)+25)) * r5 + (((N:ℚ)+5)*(2*((N:ℚ)+2)+9)) * r6
-    + (-(2*((N:ℚ)+2)+9)*((N:ℚ)+4)) * r7
-    + (7*((N:ℚ)+4)*(2*((N:ℚ)+2)+11)*((N:ℚ)+4)) * p1 + (-10*((N:ℚ)+3)*(2*((N:ℚ)+2)+11)*((N:ℚ)+4)) * p2
-    + (((N:ℚ)+5)*((N:ℚ)+6)*(2*((N:ℚ)+2)+9)) * p3 + (-((N:ℚ)+1)*((N:ℚ)+5)*(2*((N:ℚ)+2)+9)) * p4
+  generalize (N:ℚ) = x at *
+  linear_combination
+    (-7*(2*(x+2)+11)*(x+4)) * r1 + (-11*(2*(x+2)+11)*(x+4)) * r2
+    + (-(x+5)*(2*(x+2)+9)) * r3 + (-(2*(x+2)+7)*(2*(x+2)+9)) * r4
+    + (4*(3*(x+2)^2+21*(x+2)+25)) * r5 + ((x+5)*(2*(x+2)+9)) * r6
+    + (-(2*(x+2)+9)*(x+4)) * r7
+    + (7*(x+4)*(2*(x+2)+11)*(x+4)) * p1 + (-10*(x+3)*(2*(x+2)+11)*(x+4)) * p2
+    + ((x+5)*(x+6)*(2*(x+2)+9)) * p3 + (-(x+1)*(x+5)*(2*(x+2)+9)) * p4
 
 end OMA.S_oeis_a116363
 

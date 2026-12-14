@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a133907
-import Mathlib
 
 namespace OMA.P133907
 
@@ -24,69 +23,40 @@ lemma binom_iff (n p : ℕ) (hp : p.Prime) : (n + p).choose p % p = 1 ↔ p ∣ 
   unfold Nat.ModEq
   rw [h1]
 
-/-- Fermat: 1^(p-1) + ... + n^(p-1) ≡ n - ⌊n/p⌋ (mod p). -/
-lemma sum_iff (n p : ℕ) (hp : p.Prime) :
+/-- Fermat's theorem makes the sum count the entries not divisible by p. -/
+private lemma sum_iff (n p : ℕ) (hp : p.Prime) :
     powerSum n p ≡ (n : ℤ) [ZMOD (p : ℤ)] ↔ p ∣ n / p := by
-  have : Fact p.Prime := Fact.mk hp
-  rw [← ZMod.intCast_eq_intCast_iff]
-  have hterm : ∀ j : ℕ, ((j : ZMod p)) ^ (p - 1) = if p ∣ j then 0 else 1 := by
-    intro j
-    by_cases hj : p ∣ j
-    · have hz : (j : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff j p).mpr hj
-      have hp1 : p - 1 ≠ 0 := by
-        have := hp.two_le
-        omega
-      rw [if_pos hj, hz, zero_pow hp1]
-    · rw [if_neg hj]
-      apply ZMod.pow_card_sub_one_eq_one
-      intro hz
-      exact hj ((ZMod.natCast_eq_zero_iff j p).mp hz)
-  have hc : ((Finset.Icc 1 n).filter (fun j => ¬ p ∣ j)).card + n / p = n := by
-    have e1 := Finset.card_filter_add_card_filter_not (s := Finset.Icc 1 n) (p := fun j => p ∣ j)
-    have e2 : ((Finset.Icc 1 n).filter (fun j => p ∣ j)).card = n / p := by
-      have hI : Finset.Icc 1 n = Finset.Ioc 0 n := by
-        ext x
-        simp only [Finset.mem_Icc, Finset.mem_Ioc]
-        omega
-      rw [hI]
-      exact Nat.Ioc_filter_dvd_card_eq_div n p
-    rw [Nat.card_Icc] at e1
+  let : Fact p.Prime := ⟨hp⟩
+  have hterm (j : ℕ) : (j : ZMod p) ^ (p - 1) = if p ∣ j then 0 else 1 := by
+    split_ifs with hj
+    · rw [(ZMod.natCast_eq_zero_iff j p).mpr hj, zero_pow (by have := hp.two_le; omega)]
+    · exact ZMod.pow_card_sub_one_eq_one ((ZMod.natCast_eq_zero_iff j p).not.mpr hj)
+  have count : ((Finset.Ioc 0 n).filter (fun j => ¬ p ∣ j)).card = n - n / p := by
+    have h := Finset.card_filter_add_card_filter_not (s := Finset.Ioc 0 n) (p := fun j => p ∣ j)
+    rw [Nat.Ioc_filter_dvd_card_eq_div, Nat.card_Ioc, Nat.sub_zero] at h
     omega
-  have hsum : ((powerSum n p : ℤ) : ZMod p) = ((n : ℕ) : ZMod p) - ((n / p : ℕ) : ZMod p) := by
-    unfold powerSum
-    push_cast
-    simp only [hterm]
-    rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const, nsmul_eq_mul, mul_one]
-    rw [eq_sub_iff_add_eq]
-    exact_mod_cast congrArg (fun x : ℕ => (x : ZMod p)) hc
-  rw [hsum, Int.cast_natCast, sub_eq_self, ZMod.natCast_eq_zero_iff]
+  have interval : Finset.Icc 1 n = Finset.Ioc 0 n := by
+    ext j
+    simp only [Finset.mem_Icc, Finset.mem_Ioc]
+    omega
+  rw [← ZMod.intCast_eq_intCast_iff, powerSum, interval]
+  push_cast
+  simp only [hterm]
+  rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const, nsmul_eq_mul,
+    mul_one, count, Nat.cast_sub (Nat.div_le_self n p), sub_eq_self, ZMod.natCast_eq_zero_iff]
 
 end OMA.P133907
 
+open OMA.P133907 OMA.S_oeis_a133907 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a133907.main := by
-  intro n hn
-  unfold OMA.S_oeis_a133907.a OMA.S_oeis_a133907.A317358
-  have hset : {p : ℕ | p.Prime ∧ (n + p).choose p % p = 1}
-      = {p : ℕ | p.Prime ∧ OMA.S_oeis_a133907.powerSum n p ≡ (n : ℤ) [ZMOD (p : ℤ)]} := by
+  intro n _
+  have same : {p : ℕ | p.Prime ∧ (n + p).choose p % p = 1} =
+      {p : ℕ | p.Prime ∧ powerSum n p ≡ (n : ℤ) [ZMOD (p : ℤ)]} := by
     ext p
-    simp only [Set.mem_setOf_eq]
-    constructor
-    · rintro ⟨hp, h⟩
-      exact ⟨hp, (OMA.P133907.sum_iff n p hp).mpr ((OMA.P133907.binom_iff n p hp).mp h)⟩
-    · rintro ⟨hp, h⟩
-      exact ⟨hp, (OMA.P133907.binom_iff n p hp).mpr ((OMA.P133907.sum_iff n p hp).mp h)⟩
-  have hne : {p : ℕ | p.Prime ∧ (n + p).choose p % p = 1}.Nonempty := by
-    obtain ⟨p, hpn, hp⟩ := Nat.exists_infinite_primes (n + 1)
-    refine ⟨p, hp, (OMA.P133907.binom_iff n p hp).mpr ?_⟩
-    rw [Nat.div_eq_of_lt (by omega)]
-    exact dvd_zero p
-  have hmem := Nat.sInf_mem hne
-  have hmem' : sInf {p : ℕ | p.Prime ∧ (n + p).choose p % p = 1}
-      ∈ {p : ℕ | p.Prime ∧ OMA.S_oeis_a133907.powerSum n p ≡ (n : ℤ) [ZMOD (p : ℤ)]} := by
-    rw [← hset]
-    exact hmem
-  refine ⟨⟨hmem', ?_⟩, ?_⟩
-  · intro q hq
-    rw [← hset] at hq
-    exact Nat.sInf_le hq
-  · exact Nat.sInf_le ⟨hmem'.1.one_lt, hmem'.2⟩
+    by_cases hp : p.Prime <;> simp [hp, binom_iff, sum_iff]
+  rw [a, A317358, same]
+  obtain ⟨p, hpn, hp⟩ := Nat.exists_infinite_primes (n + 1)
+  have hne : {p : ℕ | p.Prime ∧ powerSum n p ≡ (n : ℤ) [ZMOD (p : ℤ)]}.Nonempty :=
+    ⟨p, hp, (sum_iff n p hp).mpr (by rw [Nat.div_eq_of_lt (by omega)]; exact dvd_zero p)⟩
+  have hm := Nat.sInf_mem hne
+  exact ⟨⟨hm, fun _ h => Nat.sInf_le h⟩, Nat.sInf_le ⟨hm.1.one_lt, hm.2⟩⟩

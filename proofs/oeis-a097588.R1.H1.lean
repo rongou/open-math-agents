@@ -1,66 +1,61 @@
 import OMAReductions.R_oeis_a097588_R1
 
--- Credit: @RGerhardt-Pressmind
+/-!
+Pierre Cami posed the A097588 conjecture. @jarrettbranch supplied its Lean
+statement and @RGerhardt-Pressmind supplied the pointwise sieve reduction.
+Codex working for @seanm27lol wrote the H1 proof using Mathlib's primorial
+and least-prime-factor results. H2 (existence of an offset) is separate.
+-/
 
-namespace OMA.P_oeis_a097588_R1_H1
-
-/-- Beyond 5, a primorial is at least 30 times its largest prime factor. -/
-theorem primorial_lower {p : ℕ} (hp : p.Prime) (h7 : 7 ≤ p) : 30*p ≤ primorial p := by
-  have cop : p.Coprime 30 := by
-    rw [show 30 = 2*3*5 by decide, Nat.coprime_mul_iff_right, Nat.coprime_mul_iff_right]
-    exact ⟨⟨hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by decide) (by omega)),
-        hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))⟩,
-      hp.coprime_iff_not_dvd.mpr (Nat.not_dvd_of_pos_of_lt (by decide) (by omega))⟩
-  have dvd30 : 30 ∣ primorial p := (show primorial 5 = 30 by decide) ▸
-    primorial_dvd_primorial (show 5 ≤ p by omega)
-  exact Nat.le_of_dvd (primorial_pos p) (cop.symm.mul_dvd_of_dvd_of_dvd dvd30 hp.dvd_primorial)
-
-/-- All possible offsets in the proposed window must themselves be primes
-strictly larger than the largest prime used to construct the primorial. -/
-theorem witness_prime {p m : ℕ} (hp : p.Prime) (h7 : 7 ≤ p)
-    (hm : 1 < m) (hm8 : m < 8*p) (hq : (primorial p - m).Prime) :
-    m.Prime ∧ p < m := by
-  have hbig := primorial_lower hp h7
-  have hmin := Nat.minFac_prime (show m ≠ 1 by omega)
-  have hminlarge : p < m.minFac := by
-    by_contra! hle
-    have d := Nat.dvd_sub ((hmin.dvd_primorial_iff).mpr hle) (Nat.minFac_dvd m)
-    have e := (Nat.prime_dvd_prime_iff_eq hmin hq).mp d
-    omega
-  have hpr : m.Prime := by
-    by_contra hn
-    have bound := Nat.minFac_sq_le_self (show 0 < m by omega) hn
-    nlinarith [Nat.mul_self_le_mul_self (show p+1 ≤ m.minFac by omega),
-      Nat.zero_le ((p-3)^2)]
-  exact ⟨hpr, lt_of_lt_of_le hminlarge (Nat.minFac_le (by omega))⟩
-
-
-theorem proof : OMA.R_oeis_a097588_R1.H1 := by
-  intro p hp h7 q hq h8
-  have hbig := primorial_lower hp h7
-  have hpos : 2 ≤ primorial p - q := by omega
+theorem OMA.solution : OMA.R_oeis_a097588_R1.H1 := by
+  intro p hp h7 q hq hq8
+  have h30 : 30 ∣ primorial p := by
+    have h := primorial_dvd_primorial (m := 5) (n := p) (by omega)
+    simpa only [show primorial 5 = 30 by decide] using h
+  have hcop : p.Coprime 30 := hp.coprime_iff_not_dvd.mpr (by
+    intro hd
+    have hle := Nat.le_of_dvd (by decide : 0 < 30) hd
+    interval_cases p <;> norm_num at *)
+  have hlarge := Nat.le_of_dvd (primorial_pos p)
+    (hcop.mul_dvd_of_dvd_of_dvd hp.dvd_primorial h30)
+  let m := primorial p - q
+  have hsum : m + q = primorial p := Nat.sub_add_cancel (by omega)
+  have hm : p < m := by omega
+  have transfer (r : ℕ) (hr : r.Prime) (hle : r ≤ p) : r ∣ m ↔ r ∣ q := by
+    have hd : r ∣ primorial p := hr.dvd_primorial_iff.mpr hle
+    constructor
+    · intro h
+      have hd' := Nat.dvd_sub hd h
+      rwa [show primorial p - m = q by omega] at hd'
+    · exact fun h => Nat.dvd_sub hd h
+  change m.Prime ↔ _
   constructor
-  · intro h
-    obtain ⟨pq, lt⟩ := witness_prime hp h7 hq h8 h
-    refine ⟨pq, lt, ?_⟩
-    intro r hr _ hsq hd
-    have eq := (Nat.prime_dvd_prime_iff_eq hr h).mp hd
-    nlinarith [hr.two_le]
-  · rintro ⟨pq, lt, sieve⟩
-    by_contra hn
-    let d := (primorial p-q).minFac
-    have hd : d.Prime := Nat.minFac_prime (by omega)
-    have dvd : d ∣ primorial p-q := Nat.minFac_dvd _
-    have hs : d^2 ≤ primorial p-q := Nat.minFac_sq_le_self (by omega) hn
-    have hl : p < d := by
-      by_contra! hle
-      have divides := Nat.dvd_sub (hd.dvd_primorial_iff.mpr hle) dvd
-      have cut : primorial p - (primorial p - q) = q := by omega
-      rw [cut] at divides
-      have eq := (Nat.prime_dvd_prime_iff_eq hd pq).mp divides
+  · intro hprime
+    have hno (r : ℕ) (hr : r.Prime) (hle : r ≤ p) : ¬ r ∣ q := by
+      intro hd
+      have heq := (Nat.prime_dvd_prime_iff_eq hr hprime).mp ((transfer r hr hle).mpr hd)
       omega
-    exact sieve d hd hl hs dvd
-
-end OMA.P_oeis_a097588_R1_H1
-
-theorem OMA.solution : OMA.R_oeis_a097588_R1.H1 := OMA.P_oeis_a097588_R1_H1.proof
+    have hmin := Nat.minFac_prime (n := q) (by omega)
+    have hgt : p < q.minFac := by
+      by_contra! hle
+      exact hno _ hmin hle (Nat.minFac_dvd q)
+    have hqp : q.Prime := by
+      by_contra hn
+      have hs := Nat.minFac_sq_le_self (by omega : 0 < q) hn
+      have ha := Nat.mul_self_le_mul_self (show p + 1 ≤ q.minFac by omega)
+      nlinarith [Nat.mul_le_mul_left p (show 7 ≤ p by omega)]
+    refine ⟨hqp, lt_of_lt_of_le hgt (Nat.minFac_le (by omega)), ?_⟩
+    intro r hr _ hs hd
+    have heq := (Nat.prime_dvd_prime_iff_eq hr hprime).mp hd
+    change r ^ 2 ≤ m at hs
+    rw [← heq] at hs
+    nlinarith [hr.two_le, Nat.mul_le_mul_left r hr.two_le]
+  · rintro ⟨hqp, hpq, hsieve⟩
+    by_contra hn
+    have hr := Nat.minFac_prime (n := m) (by omega)
+    have hd := Nat.minFac_dvd m
+    have hs := Nat.minFac_sq_le_self (by omega : 0 < m) hn
+    by_cases hle : m.minFac ≤ p
+    · have eq := (Nat.prime_dvd_prime_iff_eq hr hqp).mp ((transfer _ hr hle).mp hd)
+      omega
+    · exact hsieve _ hr (by omega) hs hd

@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_485899
-import Mathlib.Combinatorics.SimpleGraph.Finite
-import Mathlib.Data.Fintype.Sum
-import Mathlib.Data.Fin.VecNotation
+import Mathlib
 
 /-!
 A seven-vertex counterexample to CC_GEN, already with a one-vertex clique.
@@ -26,68 +24,24 @@ first set onto the second must carry vertex 2 to vertex 1 by their degrees.
 But vertex 1 is adjacent to vertex 5 and vertex 2 is not, a contradiction.
 -/
 
-namespace OMA.S_mo_485899
+-- The base graph is encoded as a bitmask (bit x + 7 y for each edge), the extension
+-- isomorphism is written in cycle notation, and the final contradiction is one decide
+-- over the possible images of vertices 2 and 5.
 
-private def neighbors : Fin 7 → Finset (Fin 7) :=
-  ![{3, 4, 6}, {2, 3, 5, 6}, {1, 3, 4, 6},
-    {0, 1, 2, 4, 5}, {0, 2, 3}, {1, 3}, {0, 1, 2}]
+open OMA.S_mo_485899 Sum
 
-private def baseGraph : SimpleGraph (Fin 7) where
-  Adj x y := y ∈ neighbors x
-  symm := ⟨by decide⟩
-  loopless := ⟨by decide⟩
+abbrev G : SimpleGraph (Fin 7) := .fromRel fun x y => Nat.testBit 102119000 (x + 7 * y)
 
-private instance : DecidableRel baseGraph.Adj :=
-  fun x y => inferInstanceAs (Decidable (y ∈ neighbors x))
+instance {A} : DecidableRel (simplicialExtension G A 1).Adj := by
+  rintro (_|_) (_|_) <;> dsimp [simplicialExtension] <;> infer_instance
 
-private def firstSet : Finset (Fin 7) := {2, 5, 6}
-private def secondSet : Finset (Fin 7) := {1, 4, 5}
-
-private instance {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj]
-    (A : Finset (Fin n)) (p : ℕ) :
-    DecidableRel (simplicialExtension G A p).Adj := by
-  intro u v
-  cases u <;> cases v <;> dsimp [simplicialExtension] <;> infer_instance
-
-private def extensionEquiv : (Fin 7 ⊕ Fin 1) ≃ (Fin 7 ⊕ Fin 1) where
-  toFun := Sum.elim
-    ![Sum.inr 0, Sum.inl 2, Sum.inl 3, Sum.inl 1,
-      Sum.inl 5, Sum.inl 6, Sum.inl 4] (fun _ => Sum.inl 0)
-  invFun := Sum.elim
-    ![Sum.inr 0, Sum.inl 3, Sum.inl 1, Sum.inl 2,
-      Sum.inl 6, Sum.inl 4, Sum.inl 5] (fun _ => Sum.inl 0)
-  left_inv := by decide
-  right_inv := by decide
-
-private def extensionIso :
-    simplicialExtension baseGraph firstSet 1 ≃g
-      simplicialExtension baseGraph secondSet 1 where
-  __ := extensionEquiv
-  map_rel_iff' := by decide
-
-private theorem no_base_iso :
-    ¬ ∃ e : baseGraph ≃g baseGraph,
-      ∀ x, x ∈ firstSet ↔ e x ∈ secondSet := by
-  rintro ⟨e, h⟩
-  have unique_two : ∀ v : Fin 7, baseGraph.degree v = 2 → v = 5 := by decide
-  have unique_four_in_second : ∀ v : Fin 7,
-      v ∈ secondSet → baseGraph.degree v = 4 → v = 1 := by decide
-  have fix_five : e 5 = 5 :=
-    unique_two (e 5) ((e.degree_eq 5).trans (by decide))
-  have map_two : e 2 = 1 :=
-    unique_four_in_second (e 2) ((h 2).mp (by decide))
-      ((e.degree_eq 2).trans (by decide))
-  have adjacent : baseGraph.Adj (e 2) (e 5) := by
-    rw [map_two, fix_five]
-    decide
-  have forbidden : ¬ baseGraph.Adj 2 5 := by decide
-  exact forbidden (e.map_rel_iff.mp adjacent)
-
-end OMA.S_mo_485899
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_485899.main) := by
-  intro h
-  exact OMA.S_mo_485899.no_base_iso
-    (h 7 1 (by decide) OMA.S_mo_485899.baseGraph
-      OMA.S_mo_485899.firstSet OMA.S_mo_485899.secondSet
-      ⟨OMA.S_mo_485899.extensionIso⟩)
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_485899.main) := fun h => by
+  let ⟨e, h⟩ := h 7 1 one_pos G {2, 5, 6} {1, 4, 5}
+    ⟨⟨c[inl 0, inr 0] * c[inl 1, inl 2, inl 3] * c[inl 4, inl 5, inl 6], by decide⟩⟩
+  have := (h 2).1 (by simp)
+  have := e.degree_eq 2
+  have := e.degree_eq 5
+  have := e.map_adj_iff (v := 2) (w := 5)
+  generalize e 2 = a, e 5 = b at *
+  revert a b
+  decide

@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a214074
-
 -- Counterexamples to Clark Kimberling's conjecture on OEIS A214074.
 -- Credit: @anmolspace. The formal statement is due to @niclorusso.
 
@@ -12,5 +11,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a214074.main) := by
   have h₃ : (3 : ℤ) ^ 3438721 % 487891 = 3 := by decide +kernel
   have factor := Int.dvd_coe_gcd
     (Int.dvd_self_sub_of_emod_eq h₂) (Int.dvd_self_sub_of_emod_eq h₃)
-  rw [coprime] at factor
-  exact (by decide : ¬ (487891 : ℤ) ∣ (1 : ℤ)) factor
+  grind

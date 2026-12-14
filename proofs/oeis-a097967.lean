@@ -18,7 +18,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a097967.main := by
     have h1 := b (fun k => (n.descFactorial k : ℤ)) n
     have h2 := b (fun k => (n.choose k : ℤ)) n
     have h3 : ∑ k ∈ Finset.range (n + 1), (n.choose k : ℤ) = 2 ^ n := mod_cast Nat.sum_range_choose n
-    simp only [Nat.descFactorial_zero, Nat.choose_zero_right, Nat.cast_one] at h1 h2
+    simp at h1 h2
     rw [hQ, a, Finset.sum_add_distrib]
     linarith
   grind

@@ -1,344 +1,266 @@
 import OMAStatements.S_mo_351519
-import Mathlib
 
-namespace OMA.S_mo_351519_proof
+-- Problem: The exact number of directed vertex cuts in noncrossing layered graphs (MathOverflow 351519)
+-- Credit: @faddat
+
+namespace OMA.Mo351519
 
 open OMA.S_mo_351519
 
-/-! ### Part 3: the scan budget. -/
+def DisjointEdges (a b : Edge) : Prop :=
+  a.1 ≠ b.1 ∧ a.2 ≠ b.2
 
-theorem scan_le : ∀ (L : ℕ) (xs : List Edge), xs.length ≤ L →
-    scanBudget xs ≤ xs.length * (xs.length + 1) := by
-  intro L
-  induction L with
-  | zero =>
-    intro xs h
-    have : xs = [] := List.eq_nil_of_length_eq_zero (by omega)
-    subst this; simp [scanBudget]
-  | succ L ih =>
-    intro xs h
-    match xs with
-    | [] => simp [scanBudget]
-    | e :: es =>
-      rw [scanBudget]
-      have h1 : (remainder e es).length ≤ es.length := List.length_filter_le _ _
-      have h2 := ih (remainder e es) (by simp at h; omega)
-      simp only [List.length_cons]
-      have : (remainder e es).length * ((remainder e es).length + 1) ≤
-          es.length * (es.length + 1) := Nat.mul_le_mul h1 (by omega)
-      nlinarith
+lemma pairwise_mem_or {α : Type*} {R : α → α → Prop} {l : List α}
+    (hl : l.Pairwise R) {x y : α} (hx : x ∈ l) (hy : y ∈ l) (hne : x ≠ y) :
+    R x y ∨ R y x := by
+  induction hl with
+  | nil => cases hx
+  | @cons a t ha _ ih =>
+    rcases List.mem_cons.mp hx with rfl | hx'
+    · rcases List.mem_cons.mp hy with rfl | hy'
+      · exact (hne rfl).elim
+      · exact Or.inl (ha y hy')
+    · rcases List.mem_cons.mp hy with rfl | hy'
+      · exact Or.inr (ha x hx')
+      · exact ih hx' hy'
 
-/-! ### Part 2: the greedy plan is a minimum cover. -/
+lemma scanBudget_le_aux : ∀ n : ℕ, ∀ xs : List Edge, xs.length ≤ n →
+    scanBudget xs ≤ xs.length * (xs.length + 1)
+  | 0, [], _ => by simp [scanBudget]
+  | 0, _ :: _, h => by simp at h
+  | n + 1, [], _ => by simp [scanBudget]
+  | n + 1, e :: es, h => by
+    simp only [scanBudget, List.length_cons]
+    have hrem_len : (remainder e es).length ≤ es.length := List.length_filter_le _ _
+    have hlen : es.length ≤ n := by simp at h; omega
+    have ih := scanBudget_le_aux n (remainder e es) (hrem_len.trans hlen)
+    have hmul : (remainder e es).length * ((remainder e es).length + 1) ≤
+        es.length * (es.length + 1) := by nlinarith
+    nlinarith
 
-theorem chosen_covers (e : Edge) (es : List Edge) (hp : (e :: es).Pairwise Precedes)
-    (f : Edge) (hf : f ∈ e :: es) (hr : f ∉ remainder e es) :
-    (chosen e es = Sum.inl e.1 ∧ f.1 = e.1) ∨ (chosen e es = Sum.inr e.2 ∧ f.2 = e.2) := by
-  have hrem : f.1 = e.1 ∨ f.2 = e.2 := by
-    rcases List.mem_cons.1 hf with rfl | hf'
-    · left; rfl
-    · by_contra hc
-      push Not at hc
-      apply hr
-      simp only [remainder, List.mem_filter, decide_eq_true_eq]
-      exact ⟨hf', hc.1, hc.2⟩
-  unfold chosen
-  split_ifs with hany
-  · left
-    refine ⟨rfl, ?_⟩
-    rcases hrem with h | h
-    · exact h
-    · by_contra hne
-      obtain ⟨g, hg, hg'⟩ := List.any_eq_true.1 hany
-      simp only [decide_eq_true_eq] at hg'
-      rw [List.pairwise_cons] at hp
-      have hfes : f ∈ es := by
-        rcases List.mem_cons.1 hf with rfl | hf'
-        · exact absurd rfl hne
-        · exact hf'
-      have hef := hp.1 f hfes
-      have heg := hp.1 g hg
-      have hsym : es.Pairwise (fun a b => Precedes a b ∨ Precedes b a) :=
-        hp.2.imp (fun h => Or.inl h)
-      have hfg : f ≠ g := by
-        intro hfg; subst hfg; exact hne hg'.1
-      have hS : Std.Symm (fun a b : Edge => Precedes a b ∨ Precedes b a) := ⟨fun a b h => h.symm⟩
-      have := hsym.forall hfes hg hfg
-      unfold Precedes at this hef heg
-      rcases this with h1 | h1 <;> omega
-  · right
-    refine ⟨rfl, ?_⟩
-    rcases hrem with h | h
-    · by_contra hne
-      apply hany
-      rw [List.any_eq_true]
-      rcases List.mem_cons.1 hf with rfl | hf'
-      · exact absurd rfl hne
-      · exact ⟨f, hf', by simp [h, hne]⟩
-    · exact h
+lemma scanBudget_le (xs : List Edge) : scanBudget xs ≤ xs.length * (xs.length + 1) :=
+  scanBudget_le_aux xs.length xs le_rfl
 
-theorem solve_cons (e : Edge) (es : List Edge) :
-    solve (e :: es) = (insert (chosen e es) (solve (remainder e es)).1,
-      e :: (solve (remainder e es)).2) := by
-  rw [solve]
+lemma solve_spec_aux : ∀ n : ℕ, ∀ xs : List Edge, xs.length ≤ n → xs.Pairwise Precedes →
+    Covers (solve xs).1 xs ∧
+    (∀ e ∈ (solve xs).2, e ∈ xs) ∧
+    (solve xs).2.Pairwise DisjointEdges ∧
+    (solve xs).1.card ≤ (solve xs).2.length
+  | 0, [], _, _ => by
+    simp [solve, Covers]
+  | 0, _ :: _, h, _ => by simp at h
+  | n + 1, [], _, _ => by
+    simp [solve, Covers]
+  | n + 1, e :: es, h, hord => by
+    rw [List.pairwise_cons] at hord
+    obtain ⟨he, hes⟩ := hord
+    have hrem_len : (remainder e es).length ≤ es.length := List.length_filter_le _ _
+    have hlen : es.length ≤ n := by simp at h; omega
+    have hrem_ord : (remainder e es).Pairwise Precedes := hes.filter _
+    obtain ⟨hcov, hsub, hdisj, hcard⟩ := solve_spec_aux n (remainder e es) (hrem_len.trans hlen) hrem_ord
+    have hsolve : solve (e :: es) =
+        (insert (chosen e es) (solve (remainder e es)).1, e :: (solve (remainder e es)).2) := by
+      rw [solve]
+    rw [hsolve]
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · intro f hf
+      rcases List.mem_cons.mp hf with rfl | hfes
+      · unfold chosen
+        split_ifs
+        · exact Or.inl (Finset.mem_insert_self _ _)
+        · exact Or.inr (Finset.mem_insert_self _ _)
+      · by_cases hne : f.1 ≠ e.1 ∧ f.2 ≠ e.2
+        · have hfrem : f ∈ remainder e es := by
+            simp [remainder, hfes, hne.1, hne.2]
+          rcases hcov f hfrem with h1 | h2
+          · exact Or.inl (Finset.mem_insert_of_mem h1)
+          · exact Or.inr (Finset.mem_insert_of_mem h2)
+        · unfold chosen
+          split_ifs with hany
+          · rw [List.any_eq_true] at hany
+            obtain ⟨g, hges, hg⟩ := hany
+            simp only [decide_eq_true_eq] at hg
+            by_cases hfe1 : f.1 = e.1
+            · rw [hfe1]
+              exact Or.inl (Finset.mem_insert_self _ _)
+            · exfalso
+              have hfe2 : f.2 = e.2 := by tauto
+              have hgf : g ≠ f := fun heq => hfe1 (heq ▸ hg.1)
+              have heg := he g hges
+              have hef := he f hfes
+              rcases pairwise_mem_or hes hges hfes hgf with hprec | hprec
+              · have := hprec.2; have := heg.2; omega
+              · have := hprec.1; have := hef.1; omega
+          · have hno : ∀ g ∈ es, ¬ (g.1 = e.1 ∧ g.2 ≠ e.2) := by
+              intro g hges hbad
+              apply hany
+              rw [List.any_eq_true]
+              exact ⟨g, hges, by simp [hbad.1, hbad.2]⟩
+            have hfe2 : f.2 = e.2 := by
+              by_cases hfe1 : f.1 = e.1
+              · by_contra hne2
+                exact hno f hfes ⟨hfe1, hne2⟩
+              · tauto
+            rw [hfe2]
+            exact Or.inr (Finset.mem_insert_self _ _)
+    · intro f hf
+      rcases List.mem_cons.mp hf with rfl | hf2
+      · exact List.mem_cons_self
+      · have hrem := hsub f hf2
+        simp only [remainder, List.mem_filter] at hrem
+        exact List.mem_cons_of_mem _ hrem.1
+    · rw [List.pairwise_cons]
+      refine ⟨fun f hf => ?_, hdisj⟩
+      have hrem := hsub f hf
+      simp only [remainder, List.mem_filter, decide_eq_true_eq] at hrem
+      exact ⟨hrem.2.1.symm, hrem.2.2.symm⟩
+    · simp only [List.length_cons]
+      exact (Finset.card_insert_le _ _).trans (Nat.add_le_add_right hcard 1)
 
-theorem solve_covers : ∀ (L : ℕ) (xs : List Edge), xs.length ≤ L → xs.Pairwise Precedes →
-    Covers (solve xs).1 xs := by
-  intro L
-  induction L with
-  | zero =>
-    intro xs h _
-    have : xs = [] := List.eq_nil_of_length_eq_zero (by omega)
-    subst this; intro e he; simp at he
-  | succ L ih =>
-    intro xs h hp
-    match xs with
-    | [] => intro e he; simp at he
-    | e :: es =>
-      rw [solve_cons]
-      have hrl : (remainder e es).length ≤ L := by
-        have := List.length_filter_le (fun f => decide (f.1 ≠ e.1 ∧ f.2 ≠ e.2)) es
-        simp at h; unfold remainder; omega
-      have hrp : (remainder e es).Pairwise Precedes :=
-        (List.pairwise_cons.1 hp).2.sublist List.filter_sublist
-      have hc := ih _ hrl hrp
-      intro f hf
-      by_cases hfr : f ∈ remainder e es
-      · rcases hc f hfr with h1 | h1
-        · exact Or.inl (Finset.mem_insert_of_mem h1)
-        · exact Or.inr (Finset.mem_insert_of_mem h1)
-      · rcases chosen_covers e es hp f hf hfr with ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · left; rw [h2, ← h1]; exact Finset.mem_insert_self _ _
-        · right; rw [h2, ← h1]; exact Finset.mem_insert_self _ _
-
-theorem solve_le : ∀ (L : ℕ) (xs : List Edge), xs.length ≤ L → ∀ c : Finset Cut, Covers c xs →
-    (solve xs).1.card ≤ c.card := by
-  intro L
-  induction L with
-  | zero =>
-    intro xs h c _
-    have : xs = [] := List.eq_nil_of_length_eq_zero (by omega)
-    subst this; simp [solve]
-  | succ L ih =>
-    intro xs h c hc
-    match xs with
-    | [] => simp [solve]
-    | e :: es =>
-      rw [solve_cons]
-      have hrl : (remainder e es).length ≤ L := by
-        have := List.length_filter_le (fun f => decide (f.1 ≠ e.1 ∧ f.2 ≠ e.2)) es
-        simp at h; unfold remainder; omega
-      let c' := (c.erase (Sum.inl e.1)).erase (Sum.inr e.2)
-      have hc' : Covers c' (remainder e es) := by
+lemma matching_le_cover : ∀ (M : List Edge) (cs : Finset Cut),
+    M.Pairwise DisjointEdges → Covers cs M → M.length ≤ cs.card
+  | [], cs, _, _ => by simp
+  | e :: ms, cs, hdisj, hcov => by
+    rw [List.pairwise_cons] at hdisj
+    obtain ⟨he, hms⟩ := hdisj
+    have hcov_e := hcov e List.mem_cons_self
+    have step (c : Cut) (hc : c ∈ cs) (havoid : ∀ f ∈ ms, c ≠ Sum.inl f.1 ∧ c ≠ Sum.inr f.2) :
+        (e :: ms).length ≤ cs.card := by
+      have hcov' : Covers (cs.erase c) ms := by
         intro f hf
-        simp only [remainder, List.mem_filter, decide_eq_true_eq] at hf
-        rcases hc f (List.mem_cons_of_mem _ hf.1) with h1 | h1
-        · left
-          simp only [c', Finset.mem_erase]
-          refine ⟨by simp, ?_, h1⟩
-          intro heq; exact hf.2.1 (Sum.inl_injective heq)
-        · right
-          simp only [c', Finset.mem_erase]
-          refine ⟨?_, by simp, h1⟩
-          intro heq; exact hf.2.2 (Sum.inr_injective heq)
-      have h1 := ih _ hrl c' hc'
-      have h2 : c'.card + 1 ≤ c.card := by
-        rcases hc e (List.mem_cons_self) with he | he
-        · have a1 : (c.erase (Sum.inl e.1)).card + 1 = c.card := Finset.card_erase_add_one he
-          have a2 : c'.card ≤ (c.erase (Sum.inl e.1)).card := Finset.card_erase_le
-          omega
-        · have hm : Sum.inr e.2 ∈ c.erase (Sum.inl e.1) := Finset.mem_erase.2 ⟨by simp, he⟩
-          have a1 : c'.card + 1 = (c.erase (Sum.inl e.1)).card := Finset.card_erase_add_one hm
-          have a2 : (c.erase (Sum.inl e.1)).card ≤ c.card := Finset.card_erase_le
-          omega
-      calc (insert (chosen e es) (solve (remainder e es)).1).card
-          ≤ (solve (remainder e es)).1.card + 1 := Finset.card_insert_le _ _
-        _ ≤ c.card := by omega
-
-theorem plan_successful : ∀ {p ps} (g : Diagram p ps), successful g (plan g)
-  | _, _, .nil _ => rfl
-  | _, _, .cons es o _ t => ⟨solve_covers _ es le_rfl o, plan_successful t⟩
-
-theorem plan_le : ∀ {p ps} (g : Diagram p ps) (cs : Plan), successful g cs →
-    count (plan g) ≤ count cs
-  | _, _, .nil _, cs, h => by simp [plan, count]
-  | _, _, .cons es o _ t, [], h => h.elim
-  | _, _, .cons es o _ t, c :: cs, h => by
-    have h1 := solve_le _ es le_rfl c h.1
-    have h2 := plan_le t cs h.2
-    simp only [plan, count, List.map_cons, List.sum_cons] at h2 ⊢
-    omega
-
-theorem plan_minimum {p ps} (g : Diagram p ps) : Minimum g (count (plan g)) :=
-  ⟨⟨plan g, plan_successful g, rfl⟩, fun _ ⟨cs, hcs, hk⟩ => hk ▸ plan_le g cs hcs⟩
-
-/-! ### Part 1: the worst case. -/
-
-theorem score_props : ∀ (bs : List ℕ) (a : ℕ),
-    score a bs ≤ score (a + 1) bs ∧ score (a + 1) bs ≤ score a bs + 1 := by
-  intro bs
-  induction bs with
-  | nil => intro a; simp [score]
-  | cons b bs ih =>
-    intro a
-    simp only [score]
-    by_cases hab : a + 1 ≤ b
-    · have e1 : min a b = a := by omega
-      have e2 : min (a + 1) b = a + 1 := by omega
-      rw [e1, e2]
-      have := ih (b - (a + 1))
-      have e3 : b - (a + 1) + 1 = b - a := by omega
-      rw [e3] at this
-      constructor <;> omega
-    · have e1 : min a b = b := by omega
-      have e2 : min (a + 1) b = b := by omega
-      rw [e1, e2]
+        rcases hcov f (List.mem_cons_of_mem _ hf) with h1 | h2
+        · exact Or.inl (Finset.mem_erase.mpr ⟨(havoid f hf).1.symm, h1⟩)
+        · exact Or.inr (Finset.mem_erase.mpr ⟨(havoid f hf).2.symm, h2⟩)
+      have ih := matching_le_cover ms (cs.erase c) hms hcov'
+      have hcard := Finset.card_erase_add_one hc
+      simp only [List.length_cons]
       omega
+    rcases hcov_e with h1 | h2
+    · exact step (Sum.inl e.1) h1 fun f hf => ⟨fun h => (he f hf).1 (Sum.inl.inj h), by simp⟩
+    · exact step (Sum.inr e.2) h2 fun f hf => ⟨by simp, fun h => (he f hf).2 (Sum.inr.inj h)⟩
 
-theorem score_mono (bs : List ℕ) : ∀ a a', a ≤ a' → score a bs ≤ score a' bs := by
-  intro a a' h
-  induction a', h using Nat.le_induction with
-  | base => exact le_rfl
-  | succ n _ ih => exact ih.trans (score_props bs n).1
+lemma solve_min_cover {xs : List Edge} (hord : xs.Pairwise Precedes) :
+    Covers (solve xs).1 xs ∧ ∀ cs : Finset Cut, Covers cs xs → (solve xs).1.card ≤ cs.card := by
+  obtain ⟨hcov, hsub, hdisj, hcard⟩ := solve_spec_aux xs.length xs le_rfl hord
+  refine ⟨hcov, fun cs hcs => ?_⟩
+  have hcovM : Covers cs (solve xs).2 := fun e he => hcs e (hsub e he)
+  exact hcard.trans (matching_le_cover (solve xs).2 cs hdisj hcovM)
 
-theorem score_lip (bs : List ℕ) (m : ℕ) : ∀ t, t ≤ m → score m bs ≤ score (m - t) bs + t := by
-  intro t
-  induction t with
-  | zero => intro _; simp
-  | succ t ih =>
-    intro h
-    have h1 := ih (by omega)
-    have h2 := (score_props bs (m - (t + 1))).2
-    have e : m - (t + 1) + 1 = m - t := by omega
-    rw [e] at h2
-    omega
-
-def sizes (ps : List Population) : List ℕ := ps.map fun q => q.1 + q.2
-
-def naiveVal : ∀ {p ps}, Diagram p ps → ℕ
-  | _, _, .nil _ => 0
-  | p, q :: _, .cons _ _ _ t => min p.1 q.2 + naiveVal t
-
-def naivePlan : ∀ {p ps}, Diagram p ps → Plan
-  | _, _, .nil _ => []
-  | p, q :: _, .cons _ _ _ t =>
-    (if p.1 ≤ q.2 then (Finset.range p.1).image Sum.inl else (Finset.range q.2).image Sum.inr)
-      :: naivePlan t
-
-theorem naive_ok : ∀ {p ps} (g : Diagram p ps),
-    successful g (naivePlan g) ∧ count (naivePlan g) = naiveVal g
-  | _, _, .nil _ => ⟨rfl, rfl⟩
-  | p, q :: _, .cons es o w t => by
-    obtain ⟨h1, h2⟩ := naive_ok t
-    refine ⟨⟨?_, h1⟩, ?_⟩
-    · intro e he
-      have := w e he
-      split_ifs
-      · left; simp [this.1]
-      · right; simp [this.2]
-    · simp only [naivePlan, naiveVal, count, List.map_cons, List.sum_cons] at h2 ⊢
-      rw [h2]
-      split_ifs with h
-      · rw [Finset.card_image_of_injective _ Sum.inl_injective, Finset.card_range]; omega
-      · rw [Finset.card_image_of_injective _ Sum.inr_injective, Finset.card_range]; omega
-
-theorem naive_le_score : ∀ {p ps} (g : Diagram p ps), naiveVal g ≤ score p.1 (sizes ps)
-  | _, _, .nil _ => by simp [naiveVal, score, sizes]
-  | p, q :: ps, .cons _ _ _ t => by
-    have ih := naive_le_score t
-    simp only [naiveVal, sizes, List.map_cons, score] at ih ⊢
-    change naiveVal t ≤ score q.1 (sizes ps) at ih
-    change min p.1 q.2 + naiveVal t ≤ min p.1 (q.1 + q.2) + score (q.1 + q.2 - min p.1 (q.1 + q.2)) (sizes ps)
-    by_cases hu : q.2 ≤ min p.1 (q.1 + q.2)
-    · have e1 : min p.1 q.2 = q.2 := by omega
-      have hl := score_lip (sizes ps) q.1 (min p.1 (q.1 + q.2) - q.2) (by omega)
-      have e2 : q.1 - (min p.1 (q.1 + q.2) - q.2) = q.1 + q.2 - min p.1 (q.1 + q.2) := by omega
-      rw [e2] at hl
-      omega
-    · have e1 : min p.1 q.2 = p.1 := by omega
-      have e3 : min p.1 (q.1 + q.2) = p.1 := by omega
-      have hm := score_mono (sizes ps) q.1 (q.1 + q.2 - min p.1 (q.1 + q.2)) (by omega)
-      omega
-
-def diagEdges (m : ℕ) : List Edge := (List.range m).map fun i => (i, i)
-
-theorem diag_pairwise (m : ℕ) : (diagEdges m).Pairwise Precedes := by
-  unfold diagEdges
-  rw [List.pairwise_map]
-  refine List.Pairwise.imp ?_ (List.pairwise_lt_range (n := m))
-  intro a b h
-  exact ⟨h.le, h.le⟩
-
-/-- In a diagonal diagram, every cover of a strip has at least as many cuts as edges. -/
-theorem diag_cover_card (m : ℕ) (c : Finset Cut) (h : Covers c (diagEdges m)) : m ≤ c.card := by
-  classical
-  let f : ℕ → Cut := fun i => if Sum.inl i ∈ c then Sum.inl i else Sum.inr i
-  have hf : ∀ i ∈ Finset.range m, f i ∈ c := by
-    intro i hi
-    have := h (i, i) (by simp [diagEdges]; exact Finset.mem_range.1 hi)
-    simp only [f]
-    split_ifs with h1
-    · exact h1
-    · rcases this with h2 | h2
-      · exact absurd h2 h1
-      · exact h2
-  have hinj : Set.InjOn f (Finset.range m) := by
-    intro i _ j _ hij
-    simp only [f] at hij
-    split_ifs at hij <;> simp_all
-  have := Finset.card_le_card_of_injOn f hf hinj
-  simpa using this
-
-theorem build_ex : ∀ (ns : List ℕ) (a u : ℕ), ∃ ps : List Population, sizes ps = ns ∧
-    ∃ g : Diagram (a, u) ps, naiveVal g = score a ns ∧
-      ∀ cs, successful g cs → score a ns ≤ count cs := by
-  intro ns
-  induction ns with
-  | nil =>
-    intro a u
-    refine ⟨[], rfl, .nil _, by simp [naiveVal, score], fun cs _ => by simp [score]⟩
-  | cons b bs ih =>
-    intro a u
-    obtain ⟨ps', hs, g', hv, hlow⟩ := ih (b - min a b) (min a b)
-    have hw : ∀ e ∈ diagEdges (min a b), e.1 < (a, u).1 ∧ e.2 < (b - min a b, min a b).2 := by
+lemma solve_card_le_min {xs : List Edge} (hord : xs.Pairwise Precedes) {a b : ℕ}
+    (hwithin : ∀ e ∈ xs, e.1 < a ∧ e.2 < b) :
+    (solve xs).1.card ≤ min a b := by
+  have hmin := (solve_min_cover hord).2
+  have ha : (solve xs).1.card ≤ a := by
+    have hcov : Covers ((Finset.range a).image Sum.inl) xs := by
       intro e he
-      simp only [diagEdges, List.mem_map, List.mem_range] at he
-      obtain ⟨i, hi, rfl⟩ := he
-      simp only
-      omega
-    refine ⟨(b - min a b, min a b) :: ps', ?_, .cons (diagEdges (min a b)) (diag_pairwise _) hw g',
-      ?_, ?_⟩
-    · simp only [sizes, List.map_cons] at hs ⊢
-      rw [hs]; congr 1; omega
-    · simp only [naiveVal, score]
-      rw [hv]
-      congr 1
-      omega
-    · intro cs hcs
-      match cs, hcs with
-      | c :: cs', hcs' =>
-        have h1 := diag_cover_card _ c hcs'.1
-        have h2 := hlow cs' hcs'.2
-        unfold count at h2 ⊢
-        simp only [score, List.map_cons, List.sum_cons]
-        omega
+      exact Or.inl (Finset.mem_image.mpr ⟨e.1, Finset.mem_range.mpr (hwithin e he).1, rfl⟩)
+    exact (hmin _ hcov).trans (Finset.card_image_le.trans (by simp))
+  have hb : (solve xs).1.card ≤ b := by
+    have hcov : Covers ((Finset.range b).image Sum.inr) xs := by
+      intro e he
+      exact Or.inr (Finset.mem_image.mpr ⟨e.2, Finset.mem_range.mpr (hwithin e he).2, rfl⟩)
+    exact (hmin _ hcov).trans (Finset.card_image_le.trans (by simp))
+  exact le_min ha hb
 
-end OMA.S_mo_351519_proof
+lemma count_cons (c : Finset Cut) (cs : Plan) : count (c :: cs) = c.card + count cs := rfl
 
-open OMA.S_mo_351519_proof OMA.S_mo_351519 in
-theorem OMA.solution : type_of% @OMA.S_mo_351519.main := by
-  refine ⟨fun n ns => ⟨?_, ?_⟩, fun g => ⟨plan_successful g, plan_minimum g⟩,
-    fun xs => scan_le _ xs le_rfl⟩
-  · obtain ⟨ps, hs, g, hv, hlow⟩ := build_ex ns n 0
-    refine ⟨(n, 0), ps, by simp, hs, g, ⟨⟨naivePlan g, (naive_ok g).1, ?_⟩, ?_⟩⟩
-    · rw [(naive_ok g).2, hv]
-    · rintro k ⟨cs, hcs, rfl⟩
-      exact hlow cs hcs
-  · rintro k ⟨p, ps, hn, hns, g, hk⟩
-    obtain ⟨h1, h2⟩ := naive_ok g
-    have hle : k ≤ naiveVal g := by
-      rw [← h2]; exact hk.2 ⟨_, h1, rfl⟩
-    have h3 := naive_le_score g
-    have h4 := score_mono (sizes ps) p.1 n (by omega)
-    have h5 : sizes ps = ns := hns
-    rw [h5] at h3 h4
+lemma plan_spec : ∀ {p ps} (g : Diagram p ps),
+    successful g (plan g) ∧ Minimum g (count (plan g))
+  | p, [], .nil _ => by
+    refine ⟨rfl, ⟨[], rfl, rfl⟩, ?_⟩
+    rintro u ⟨cs, hcs, rfl⟩
+    have : cs = [] := hcs
+    subst this
+    exact le_rfl
+  | p, q :: ps, .cons es ordered within tail => by
+    obtain ⟨ht_succ, ht_min⟩ := plan_spec tail
+    obtain ⟨hcov, hmin⟩ := solve_min_cover ordered
+    refine ⟨⟨hcov, ht_succ⟩, ⟨plan (.cons es ordered within tail), ⟨hcov, ht_succ⟩, rfl⟩, ?_⟩
+    rintro u ⟨cs, hcs, rfl⟩
+    cases cs with
+    | nil => exact False.elim hcs
+    | cons c cs' =>
+      obtain ⟨hc_cov, hcs'_succ⟩ := hcs
+      have h1 : (solve es).1.card ≤ c.card := hmin c hc_cov
+      have h2 : count (plan tail) ≤ count cs' := ht_min.2 ⟨cs', hcs'_succ, rfl⟩
+      rw [plan, count_cons, count_cons]
+      omega
+
+lemma score_mono_lipschitz : ∀ (bs : List ℕ) (a₁ a₂ : ℕ), a₁ ≤ a₂ →
+    score a₁ bs ≤ score a₂ bs ∧ score a₂ bs ≤ score a₁ bs + (a₂ - a₁)
+  | [], a₁, a₂, _ => by simp [score]
+  | c :: cs, a₁, a₂, hle => by
+    simp only [score]
+    have h1 := score_mono_lipschitz cs (c - min a₂ c) (c - min a₁ c) (by omega)
     omega
+
+lemma score_step_le (a b q₂ : ℕ) (bs : List ℕ) (hq : q₂ ≤ b) :
+    min a q₂ + score (b - q₂) bs ≤ min a b + score (b - min a b) bs := by
+  by_cases h : q₂ ≤ min a b
+  · have hlip := (score_mono_lipschitz bs (b - min a b) (b - q₂) (by omega)).2
+    omega
+  · have hmono := (score_mono_lipschitz bs (b - q₂) (b - min a b) (by omega)).1
+    omega
+
+lemma diagram_count_le : ∀ {p ps} (g : Diagram p ps) (a : ℕ),
+    p.1 ≤ a → count (plan g) ≤ score a (ps.map (fun q : Population => q.1 + q.2))
+  | p, [], .nil _, a, _ => by
+    simp [plan, count, score]
+  | p, q :: ps, .cons es ordered within tail, a, hpa => by
+    rw [plan, count_cons, List.map_cons, score]
+    have h1 : (solve es).1.card ≤ min p.1 q.2 := solve_card_le_min ordered within
+    have h1' : (solve es).1.card ≤ min a q.2 := h1.trans (min_le_min_right q.2 hpa)
+    have h2 := diagram_count_le tail q.1 le_rfl
+    have hqeq : q.1 = (q.1 + q.2) - q.2 := by omega
+    rw [hqeq] at h2
+    have hstep := score_step_le a (q.1 + q.2) q.2 (ps.map (fun r : Population => r.1 + r.2)) (by omega)
+    omega
+
+lemma exists_diagram_achieving : ∀ (ns : List ℕ) (a d : ℕ),
+    ∃ (ps : List Population) (g : Diagram (a, d) ps),
+      ps.map (fun q : Population => q.1 + q.2) = ns ∧
+      count (plan g) = score a ns
+  | [], a, d => ⟨[], .nil (a, d), rfl, by simp [plan, count, score]⟩
+  | b :: bs, a, d => by
+    let m := min a b
+    obtain ⟨ps', tail, hmap, hcnt⟩ := exists_diagram_achieving bs (b - m) m
+    let es : List Edge := (List.range m).map (fun i => (i, i))
+    have hord : es.Pairwise Precedes := by
+      refine List.pairwise_map.mpr ?_
+      exact List.pairwise_lt_range.imp fun h => ⟨le_of_lt h, le_of_lt h⟩
+    have hwithin : ∀ e ∈ es, e.1 < a ∧ e.2 < m := by
+      intro e he
+      obtain ⟨i, hi, rfl⟩ := List.mem_map.mp he
+      have him : i < m := List.mem_range.mp hi
+      exact ⟨lt_of_lt_of_le him (min_le_left a b), him⟩
+    have hdisj : es.Pairwise DisjointEdges := by
+      refine List.pairwise_map.mpr ?_
+      exact List.pairwise_lt_range.imp fun h => ⟨ne_of_lt h, ne_of_lt h⟩
+    have hcard_le : (solve es).1.card ≤ m := by
+      have h := solve_card_le_min hord hwithin
+      exact h.trans (min_le_right a m)
+    have hcard_ge : m ≤ (solve es).1.card := by
+      have hcov := (solve_min_cover hord).1
+      have h := matching_le_cover es (solve es).1 hdisj hcov
+      simpa [es] using h
+    have hcard_eq : (solve es).1.card = m := le_antisymm hcard_le hcard_ge
+    refine ⟨(b - m, m) :: ps', .cons es hord hwithin tail, ?_, ?_⟩
+    · simp only [List.map_cons, hmap, List.cons.injEq, and_true]
+      omega
+    · rw [plan, count_cons, hcard_eq, hcnt, score]
+
+end OMA.Mo351519
+
+theorem OMA.solution : type_of% @OMA.S_mo_351519.main := by
+  refine ⟨?_, fun g => OMA.Mo351519.plan_spec g, OMA.Mo351519.scanBudget_le⟩
+  intro n ns
+  constructor
+  · obtain ⟨ps, g, hmap, hcnt⟩ := OMA.Mo351519.exists_diagram_achieving ns n 0
+    refine ⟨(n, 0), ps, by omega, hmap, g, ?_⟩
+    rw [← hcnt]
+    exact (OMA.Mo351519.plan_spec g).2
+  · rintro k ⟨p, ps, hp, hmap, g, hmin⟩
+    have heq : k = OMA.S_mo_351519.count (OMA.S_mo_351519.plan g) :=
+      hmin.unique (OMA.Mo351519.plan_spec g).2
+    rw [heq, ← hmap]
+    exact OMA.Mo351519.diagram_count_le g n (by omega)

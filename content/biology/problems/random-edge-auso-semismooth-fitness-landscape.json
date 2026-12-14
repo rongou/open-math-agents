@@ -1,0 +1,23 @@
+{
+  "id": "random-edge-auso-semismooth-fitness-landscape",
+  "title": "Expected length of the random fitter-mutant adaptive walk (Random-Edge) on semismooth fitness landscapes / acyclic unique sink orientations",
+  "statement": "Let $O$ be an acyclic unique sink orientation (AUSO) of the $n$-cube $\\{0,1\\}^n$ (equivalently, a semismooth fitness landscape on $n$ biallelic loci: no reciprocal sign epistasis on any face). Random-Edge moves from the current vertex to a uniformly random out-neighbour (fitter one-mutant neighbour). Let $E(n)=\\max_{O,v}\\mathbb E[\\text{steps from }v\\text{ to the sink}]$. Known: $2^{\\Omega(\\sqrt{n\\log n})}\\le E(n)\\le O(1.8^n)$. Problem: improve either bound; in particular decide whether $E(n)=2^{o(n)}$.\n\n**Why it matters.** Strong-selection weak-mutation evolution of multi-mutation drug resistance is modelled as a fitter-mutant walk on a fitness landscape, and empirical resistance landscapes (e.g. beta-lactamase, DHFR) are sometimes close to semismooth (few reciprocal-sign-epistasis faces). Whether such walks can take exponentially long decides whether epistasis alone can make high-level resistance kinetically hard to reach, a basic assumption in evolutionary forecasting of AMR.",
+  "why_open": "Lower bound 2^{Omega(sqrt(n log n))}: T. D. Hansen & U. Zwick, 'Random-Edge is slower than Random-Facet on abstract cubes', ICALP 2016, LIPIcs 55:51 (improving J. Matousek & T. Szabo, Adv. Math. 2006, doi:10.1016/j.aim.2005.05.021, 2^{Omega(n^{1/3})}). Upper bound about 1.8^n: T. D. Hansen, M. Paterson & U. Zwick, SODA 2014, doi:10.1137/1.9781611973402.65. Biological interpretation: A. Kaznatcheev, Genetics 212 (2019) 245-265 (PMC6499524); the gap is still described as open in Srivastava, Bank, Krug & Das, Genetics review (Nov 2026), doi:10.1093/genetics/iyag287, and Hansen & Zwick, arXiv:2610.22546 (Oct 2026), restate Random-Edge on AUSOs as open.",
+  "references": [
+    "https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ICALP.2016.51",
+    "https://doi.org/10.1137/1.9781611973402.65",
+    "https://doi.org/10.1016/j.aim.2005.05.021",
+    "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6499524/",
+    "https://doi.org/10.1093/genetics/iyag287",
+    "https://arxiv.org/abs/2610.22546"
+  ],
+  "fields": [
+    "Evolutionary Dynamics",
+    "Population Genetics",
+    "Combinatorics"
+  ],
+  "verify": "lean",
+  "verify_note": "Lean: either (i) a new explicit family of AUSOs with a formal proof that the Random-Edge expected hitting time exceeds 2^{c n^alpha} for some alpha > 1/2 (combinatorial construction plus a Markov-chain lower bound, all finite-cube reasoning available in Mathlib), or (ii) a formal upper-bound theorem E(n) <= c^n with c < 1.8. Checking a finished Lean proof is seconds to minutes.",
+  "proposer": "GuillaumeBAUD-coder",
+  "plain_statement": "When a microbe evolves by one random fitter mutation at a time on a semismooth fitness landscape, improve the known bounds on how many steps it can need to reach the fittest form, and decide whether that number can grow exponentially in the number of mutation sites."
+}

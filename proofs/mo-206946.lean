@@ -1,195 +1,156 @@
 import OMAStatements.S_mo_206946
 
--- Adapted from the Apache-2.0 open batch PR #192098 by xor2k.
-
-namespace OMA.Mo206946Counterexample
-
+namespace OMAD206946
 open OMA.S_mo_206946
 
-private abbrev R := ZMod 3
-private abbrev U := ℤˣ
+instance : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
 
-private def a : F := FreeGroup.of 0
-private def b : F := FreeGroup.of 1
+def inK : DihedralGroup 4 → Bool
+  | .r i => i.val % 2 == 0
+  | .sr i => i.val % 2 == 0
 
--- adapted from `singleElem` in proofs/mo-506481.lean
-private def lamp : U ≀ᵣ U := ⟨fun u => if u = 1 then -1 else 1, 1⟩
+def chi : DihedralGroup 4 → (ZMod 3)ˣ
+  | .r i => if i = 0 then 1 else -1
+  | .sr i => if i = 0 then -1 else 1
 
-private def wreathMap : F →* U ≀ᵣ U :=
-  FreeGroup.lift (fun n => if n = 0 then RegularWreathProduct.inl (-1)
-                          else if n = 1 then lamp else 1)
+lemma inK_mul : ∀ g h : DihedralGroup 4, inK g = true → inK h = true →
+    inK (g * h) = true := by
+  rintro (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;> decide
 
-private lemma wreathMap_a : wreathMap a = RegularWreathProduct.inl (-1) := by
-  simp [a, wreathMap]
+lemma inK_inv : ∀ g : DihedralGroup 4, inK g = true → inK g⁻¹ = true := by
+  rintro (i | i) <;> fin_cases i <;> decide
 
-private lemma wreathMap_b : wreathMap b = lamp := by
-  simp [b, wreathMap]
+lemma chi_mul : ∀ g h : DihedralGroup 4, inK g = true → inK h = true →
+    chi (g * h) = chi g * chi h := by
+  rintro (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;> decide
 
-private def parity : F →* U := RegularWreathProduct.rightHom.comp wreathMap
+def K : Subgroup (DihedralGroup 4) where
+  carrier := {g | inK g = true}
+  mul_mem' := fun ha hb => inK_mul _ _ ha hb
+  one_mem' := rfl
+  inv_mem' := fun ha => inK_inv _ ha
 
-private abbrev L : Subgroup F := parity.ker
+def phi : F →* DihedralGroup 4 :=
+  FreeGroup.lift (fun n => if n = 0 then DihedralGroup.r 1 else DihedralGroup.sr 0)
 
-private lemma parity_a : parity a = -1 := by
-  simp [parity, wreathMap_a]
+def L : Subgroup F := K.comap phi
 
-private lemma b_mem : b ∈ L := by
-  simp [MonoidHom.mem_ker, parity, wreathMap_b, lamp]
-
-/-- On the kernel of the permutation action, evaluation at the second coordinate is a character. -/
-private def coord : L →* U where
-  toFun x := (wreathMap x).left (-1)
-  map_one' := by simp
-  map_mul' x y := by
-    have hx : (wreathMap x).right = 1 := x.property
-    change (wreathMap ((x : F) * (y : F))).left (-1) =
-      (wreathMap x).left (-1) * (wreathMap y).left (-1)
-    simp [hx]
-
-private def χu : L →* Rˣ :=
-  (Units.map (Int.castRingHom R).toMonoidHom).comp coord
-
-private def χ : L →* R := (Units.coeHom R).comp χu
-
-private def σ : L →* Matrix.GeneralLinearGroup (Fin 1) R :=
-  (Matrix.GeneralLinearGroup.scalar (Fin 1)).comp χu
-
-private lemma act_apply (x : L) (v : Fin 1 → R) (i : Fin 1) :
-    act σ x v i = χ x * v i := by
-  simp [act, σ, χ, Matrix.scalar, Matrix.mulVec_diagonal]
-
-private lemma irreducible : IsIrred σ := by
-  have : Fact (Nat.Prime 3) := ⟨by decide⟩
-  have : IsSimpleModule R (Fin 1 → R) :=
-    isSimpleModule_iff_finrank_eq_one.mpr (by simp)
-  exact ⟨by decide, fun W _ => IsSimpleOrder.eq_bot_or_eq_top W⟩
-
-private lemma chi_cases (x : L) : χ x = 1 ∨ χ x = -1 := by
-  rcases Int.units_eq_one_or (coord x) with h | h
-  · left
-    simp [χ, χu, h]
-  · right
-    simp [χ, χu, h]
-
-private lemma chi_b : χ ⟨b, b_mem⟩ = 1 := by
-  simp [χ, χu, coord, wreathMap_b, lamp]
-
-private def c : L :=
-  ⟨a * b ^ 3 * a⁻¹, (inferInstance : L.Normal).conj_mem _ (L.pow_mem b_mem 3) a⟩
-
-private lemma chi_c : χ c = -1 := by
-  have hl : lamp ^ 3 = lamp := by
-    have hsq : lamp * lamp = 1 := by
-      ext u
-      · by_cases hu : u = 1 <;> simp [lamp, hu]
-      · rfl
-    rw [pow_succ, pow_succ, pow_one, hsq, one_mul]
-  change (((Int.castRingHom R) ((wreathMap (a * b ^ 3 * a⁻¹)).left (-1) : U) : R)) = -1
-  simp only [map_mul, map_pow, map_inv, wreathMap_a, wreathMap_b, hl]
-  simp [lamp]
-
-private def IsScalarCrossed (f : L → R) : Prop :=
-  ∀ x y, f (x * y) = f x + χ x * f y
-
-private lemma mem_M_iff (x : L) :
-    (x : F) ∈ M σ ↔ ∀ f : L → R, IsScalarCrossed f → f x = 0 := by
+lemma L_fi : L.FiniteIndex := by
+  have : Finite (DihedralGroup 4) := by
+    let j : DihedralGroup 4 → Bool × Fin 4 := fun g => match g with
+      | .r i => (false, i)
+      | .sr i => (true, i)
+    apply Finite.of_injective j
+    rintro (x | x) (y | y) h <;> dsimp [j] at h <;> cases h <;> rfl
   constructor
-  · rintro ⟨_, hx⟩ f hf
-    have he := hx (fun y _ => f y) (by
-      intro y z
-      funext i
-      simpa [act_apply] using hf y z)
-    exact congrFun he 0
-  · intro hx
-    refine ⟨x.property, fun f hf => ?_⟩
-    funext i
-    apply hx (fun y => f y i)
-    intro y z
-    simpa [act_apply, Pi.add_apply] using congrFun (hf y z) i
+  change (K.comap phi).index ≠ 0
+  rw [Subgroup.index_comap, Subgroup.relIndex]
+  exact Subgroup.index_ne_zero_of_finite
 
-/-- Principal crossed homomorphisms detect the linear character. -/
-private lemma chi_eq_one_of_mem {x : L} (hx : (x : F) ∈ M σ) : χ x = 1 := by
-  have h := (mem_M_iff x).mp hx (fun y => χ y - 1) (by
-    intro y z
-    change χ (y * z) - 1 = χ y - 1 + χ y * (χ z - 1)
+def u : L →* (ZMod 3)ˣ where
+  toFun x := chi (phi x)
+  map_one' := by
+    change chi (phi 1) = 1
+    rw [map_one]
+    rfl
+  map_mul' x y := by
+    change chi (phi ((x : F) * y)) = _
     rw [map_mul]
-    ring)
-  exact sub_eq_zero.mp h
+    exact chi_mul _ _ x.2 y.2
 
-private lemma crossed_conj {f : L → R} (hf : IsScalarCrossed f)
-    (g x : L) (hx : χ x = 1) :
-    f (g * x * g⁻¹) = χ g * f x := by
-  have h1 : f 1 = 0 := by
-    have h := hf 1 1
-    rw [one_mul, map_one, one_mul] at h
-    linear_combination -h
-  have hgi : f g + χ g * f g⁻¹ = 0 := by
-    rw [← hf, mul_inv_cancel, h1]
-  rw [hf, hf, map_mul, hx, mul_one]
-  linear_combination hgi
+def sigma : L →* Matrix.GeneralLinearGroup (Fin 1) (ZMod 3) :=
+  (Units.map (Matrix.scalar (Fin 1) : ZMod 3 →+* Matrix (Fin 1) (Fin 1) (ZMod 3)).toMonoidHom).comp u
 
-private lemma conj_mem_M (g x : L) (hx : (x : F) ∈ M σ) :
-    ((g * x * g⁻¹ : L) : F) ∈ M σ := by
-  refine (mem_M_iff _).mpr fun f hf => ?_
-  rw [crossed_conj hf g x (chi_eq_one_of_mem hx), (mem_M_iff x).mp hx f hf, mul_zero]
+abbrev V := Fin 1 → ZMod 3
 
-private lemma cube_mem_M (x : L) (hx : χ x = 1) : ((x ^ 3 : L) : F) ∈ M σ := by
-  refine (mem_M_iff _).mpr fun f hf => ?_
-  rw [pow_succ, pow_succ, pow_one, hf, hf, map_mul, hx, one_mul, one_mul]
-  have hthree : (3 : R) = 0 := by decide
-  linear_combination (f x) * hthree
+lemma act_eq (x : L) (v : V) : act sigma x v = (↑(u x) : ZMod 3) • v := by
+  funext i
+  have hi : i = 0 := Subsingleton.elim _ _
+  subst i
+  change (Matrix.scalar (Fin 1) (↑(u x) : ZMod 3)).mulVec v 0 = (↑(u x) : ZMod 3) * v 0
+  simp [Matrix.mulVec, dotProduct, Fin.sum_univ_one, Matrix.scalar_apply]
 
-private theorem generates : Subgroup.closure (M σ ∪ {a}) = ⊤ := by
-  let H : Subgroup F := Subgroup.closure (M σ ∪ {a})
-  let K : Subgroup L := H.comap L.subtype
-  have hM {x : F} (hx : x ∈ M σ) : x ∈ H := Subgroup.subset_closure (Or.inl hx)
-  have ha : a ∈ H := Subgroup.subset_closure (Or.inr rfl)
-  let bL : L := ⟨b, b_mem⟩
-  have hb3 : b ^ 3 ∈ M σ := cube_mem_M bL chi_b
-  have hc : c ∈ K := H.mul_mem (H.mul_mem ha (hM hb3)) (H.inv_mem ha)
-  have hcConj (x : L) : x * c * x⁻¹ ∈ K := by
-    let y : L := ⟨a⁻¹ * x * a, (inferInstance : L.Normal).conj_mem' _ x.property a⟩
-    have hy : (a⁻¹ * (x : F) * a) * b ^ 3 * (a⁻¹ * (x : F) * a)⁻¹ ∈ M σ :=
-      conj_mem_M y (bL ^ 3) hb3
-    change (x : F) * (a * b ^ 3 * a⁻¹) * (x : F)⁻¹ ∈ H
-    convert H.mul_mem (H.mul_mem ha (hM hy)) (H.inv_mem ha) using 1
-    group
-  -- The two words with final factors x and x⁻¹ give x² in the generated subgroup.
-  have hker (x : L) (hx : χ x = 1) : x ∈ K := by
-    have hd : c * x * c⁻¹ * x⁻¹ ∈ K := by
-      convert K.mul_mem hc (K.inv_mem (hcConj x)) using 1
-      group
-    have hg : c * x * c⁻¹ * x ∈ K := by
-      refine hM ((mem_M_iff (c * x * c⁻¹ * x)).mpr fun f hf => ?_)
-      have ht : χ (c * x * c⁻¹) = 1 := by
-        calc
-          χ (c * x * c⁻¹) = χ (c * c⁻¹) := by simp only [map_mul, hx, mul_one]
-          _ = 1 := by simp
-      rw [hf, crossed_conj hf c x hx, chi_c, ht]
-      ring
-    have hx2 : x * x ∈ K := by
-      convert K.mul_mem (K.inv_mem hd) hg using 1
-      group
-    have hx3 : x ^ 3 ∈ K := hM (cube_mem_M x hx)
-    convert K.mul_mem (K.inv_mem hx2) hx3 using 1
-    group
-  have hL (x : L) : (x : F) ∈ H := by
-    rcases chi_cases x with hx | hx
-    · exact hker x hx
-    · have hxc : χ (x * c) = 1 := by simp [map_mul, hx, chi_c]
-      have hxK : x ∈ K := by
-        simpa using K.mul_mem (hker (x * c) hxc) (K.inv_mem hc)
-      exact hxK
-  change H = ⊤
-  apply top_le_iff.mp
-  intro x _
-  rcases Int.units_eq_one_or (parity x) with hx | hx
-  · exact hL ⟨x, hx⟩
-  · have hxa : x * a ∈ L := by simp [MonoidHom.mem_ker, hx, parity_a]
-    simpa using H.mul_mem (hL ⟨x * a, hxa⟩) (H.inv_mem ha)
+lemma irred : IsIrred sigma := by
+  refine ⟨by norm_num, fun W _ => ?_⟩
+  by_cases h : W = ⊥
+  · exact Or.inl h
+  · right
+    obtain ⟨v, hv, hv0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
+    have h0 : v 0 ≠ 0 := by
+      intro hz
+      apply hv0
+      funext i
+      have hi : i = 0 := Subsingleton.elim _ _
+      simpa [hi] using hz
+    rw [eq_top_iff]
+    intro w _
+    have hw : (w 0 * (v 0)⁻¹) • v = w := by
+      funext i
+      have hi : i = 0 := Subsingleton.elim _ _
+      subst i
+      change w 0 * (v 0)⁻¹ * v 0 = w 0
+      rw [mul_assoc, inv_mul_cancel₀ h0, mul_one]
+    rw [← hw]
+    exact W.smul_mem _ hv
 
-end OMA.Mo206946Counterexample
+lemma sq_mem (x : L) (hx : (↑(u x) : ZMod 3) = -1) :
+    (x : F) * x ∈ M sigma := by
+  refine ⟨(x * x).2, fun f hf => ?_⟩
+  change f (x * x) = 0
+  rw [hf x x, act_eq, hx, neg_one_smul, add_neg_cancel]
+
+lemma cube_mem (x : L) (hx : (↑(u x) : ZMod 3) = 1) :
+    (x : F) * ((x : F) * x) ∈ M sigma := by
+  refine ⟨(x * (x * x)).2, fun f hf => ?_⟩
+  change f (x * (x * x)) = 0
+  rw [hf x (x * x), hf x x, act_eq, act_eq, hx, one_smul, one_smul]
+  funext i
+  change f x i + (f x i + f x i) = 0
+  calc
+    _ = (3 : ZMod 3) * f x i := by ring
+    _ = 0 := by rw [show (3 : ZMod 3) = 0 by decide, zero_mul]
+
+lemma generates : Subgroup.closure (M sigma ∪ {FreeGroup.of 0}) = ⊤ := by
+  let a : F := FreeGroup.of 0
+  let S := Subgroup.closure (M sigma ∪ {a})
+  have ha : a ∈ S := Subgroup.subset_closure (Or.inr rfl)
+  change S = ⊤
+  rw [eq_top_iff, ← FreeGroup.closure_range_of, Subgroup.closure_le]
+  rintro _ ⟨n, rfl⟩
+  by_cases hn : n = 0
+  · simpa [hn] using ha
+  let b : F := FreeGroup.of n
+  let c := a * b * a⁻¹
+  have hpa : phi a = DihedralGroup.r 1 := by simp [a, phi]
+  have hpb : phi b = DihedralGroup.sr 0 := by simp [b, phi, hn]
+  have hpc : phi c = DihedralGroup.sr 2 := by
+    simp only [c, map_mul, map_inv, hpa, hpb]
+    decide
+  have hb : b ∈ L := by
+    change inK (phi b) = true
+    rw [hpb]
+    rfl
+  have hc : c ∈ L := by
+    change inK (phi c) = true
+    rw [hpc]
+    rfl
+  have hb2 : b * b ∈ S := Subgroup.subset_closure (Or.inl (sq_mem ⟨b, hb⟩ (by
+    change (↑(chi (phi b)) : ZMod 3) = -1
+    rw [hpb]
+    rfl)))
+  have hc3 : c * (c * c) ∈ S := Subgroup.subset_closure (Or.inl (cube_mem ⟨c, hc⟩ (by
+    change (↑(chi (phi c)) : ZMod 3) = 1
+    rw [hpc]
+    rfl)))
+  have hb3 : b * (b * b) ∈ S := by
+    have hh := S.mul_mem (S.mul_mem (S.inv_mem ha) hc3) ha
+    simpa [c, mul_assoc] using hh
+  have hh := S.mul_mem hb3 (S.inv_mem hb2)
+  simpa [mul_assoc] using hh
+
+end OMAD206946
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_206946.main) := by
-  intro h
-  exact h 3 1 _ _ (by decide) inferInstance OMA.Mo206946Counterexample.irreducible
-    ⟨_, OMA.Mo206946Counterexample.generates⟩
+  intro H
+  exact H 3 1 OMAD206946.L OMAD206946.sigma Nat.prime_three OMAD206946.L_fi
+    OMAD206946.irred ⟨FreeGroup.of 0, OMAD206946.generates⟩

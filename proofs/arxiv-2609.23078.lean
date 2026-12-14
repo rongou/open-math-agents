@@ -1,78 +1,68 @@
 import OMAStatements.S_arxiv_2609_23078
 import Mathlib
 
-namespace OMA.P_arxiv_2609_23078
-
-open OMA.S_arxiv_2609_23078
-
-theorem low_univ {B I : Type*} (string : I → B → Set B) (head : I → B → B) (lowest : B)
-    (reachable : ∀ x, Relation.ReflTransGen
-      (fun u v => ∃ i b, u ∈ string i b ∧ u ≠ head i b ∧ v ∈ string i b) lowest x)
-    (A : Set B) (hA : Extremal string head A) (hl : lowest ∈ A) : A = Set.univ := by
-  apply Set.eq_univ_of_forall
-  intro x
-  have hr := reachable x
-  induction hr with
-  | refl => exact hl
-  | @tail u v _ hstep ih =>
-    obtain ⟨i, b, hu, hne, hv⟩ := hstep
-    have hmem : u ∈ string i b ∩ A := ⟨hu, ih⟩
-    rcases hA i b with h | h | h
-    · rw [h] at hmem
-      simp at hmem
-    · have hv' : v ∈ string i b ∩ A := by rw [h]; exact hv
-      exact hv'.2
-    · rw [h] at hmem
-      exact absurd (Set.mem_singleton_iff.mp hmem) hne
-
-theorem solution_main : type_of% @OMA.S_arxiv_2609_23078.main := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2609_23078.main := by
   intro B I _ string head head_mem lowest reachable
-  let M : Set B := {x | ∃ A, (Extremal string head A ∧ A ≠ Set.univ) ∧ x ∈ A}
-  have hMext : Extremal string head M := by
+  let 𝒜 : Set (Set B) := {A | OMA.S_arxiv_2609_23078.Extremal string head A ∧ A ≠ Set.univ}
+  -- an extremal set containing `lowest` is everything
+  have hlow : ∀ A, OMA.S_arxiv_2609_23078.Extremal string head A → lowest ∈ A → A = Set.univ := by
+    intro A hA hl
+    apply Set.eq_univ_of_forall
+    intro x
+    induction reachable x with
+    | refl => exact hl
+    | @tail u v _ hstep ih =>
+      obtain ⟨i, b, hu, hne, hv⟩ := hstep
+      rcases hA i b with h | h | h
+      · have : u ∈ string i b ∩ A := ⟨hu, ih⟩
+        rw [h] at this
+        exact this.elim
+      · have : v ∈ string i b ∩ A := by rw [h]; exact hv
+        exact this.2
+      · have : u ∈ string i b ∩ A := ⟨hu, ih⟩
+        rw [h] at this
+        exact absurd this hne
+  let U : Set B := ⋃₀ 𝒜
+  have hUext : OMA.S_arxiv_2609_23078.Extremal string head U := by
     intro i b
-    by_cases h1 : ∃ A, (Extremal string head A ∧ A ≠ Set.univ) ∧ string i b ∩ A = string i b
-    · obtain ⟨A, hA, hAs⟩ := h1
-      right; left
+    by_cases hfull : ∃ A ∈ 𝒜, string i b ∩ A = string i b
+    · right; left
+      obtain ⟨A, hA, h⟩ := hfull
       apply Set.Subset.antisymm Set.inter_subset_left
       intro x hx
-      have hx' : x ∈ string i b ∩ A := by rw [hAs]; exact hx
-      exact ⟨hx, A, hA, hx'.2⟩
-    · by_cases h2 : ∃ A, (Extremal string head A ∧ A ≠ Set.univ) ∧ (string i b ∩ A).Nonempty
-      · obtain ⟨A, hA, hAn⟩ := h2
-        have hAh : string i b ∩ A = {head i b} := by
-          rcases hA.1 i b with h | h | h
-          · rw [h] at hAn; exact absurd hAn Set.not_nonempty_empty
-          · exact absurd ⟨A, hA, h⟩ h1
-          · exact h
-        right; right
+      have : x ∈ string i b ∩ A := by rw [h]; exact hx
+      exact ⟨hx, Set.mem_sUnion_of_mem this.2 hA⟩
+    · push Not at hfull
+      by_cases hhd : ∃ A ∈ 𝒜, string i b ∩ A = {head i b}
+      · right; right
+        obtain ⟨A, hA, h⟩ := hhd
         apply Set.Subset.antisymm
-        · rintro x ⟨hx, A', hA', hxA'⟩
-          have hm : x ∈ string i b ∩ A' := ⟨hx, hxA'⟩
-          rcases hA'.1 i b with h | h | h
-          · rw [h] at hm
-            simp at hm
-          · exact absurd ⟨A', hA', h⟩ h1
-          · rw [h] at hm
-            exact hm
+        · rintro x ⟨hxS, A', hA', hxA'⟩
+          rcases hA'.1 i b with h' | h' | h'
+          · have : x ∈ string i b ∩ A' := ⟨hxS, hxA'⟩
+            rw [h'] at this
+            exact this.elim
+          · exact absurd h' (hfull A' hA')
+          · have : x ∈ string i b ∩ A' := ⟨hxS, hxA'⟩
+            rw [h'] at this
+            exact this
         · intro x hx
-          rw [Set.mem_singleton_iff] at hx
-          subst hx
-          have hh : head i b ∈ string i b ∩ A := by rw [hAh]; rfl
-          exact ⟨head_mem i b, A, hA, hh.2⟩
-      · left
-        ext x
-        simp only [Set.mem_empty_iff_false, iff_false]
-        rintro ⟨hx, A, hA, hxA⟩
-        exact h2 ⟨A, hA, x, hx, hxA⟩
-  have hlow : lowest ∉ M := by
-    rintro ⟨A, ⟨hAe, hAne⟩, hl⟩
-    exact hAne (low_univ string head lowest reachable A hAe hl)
-  have hMne : M ≠ Set.univ := fun h => hlow (h ▸ Set.mem_univ _)
-  have hG : IsGreatest {A : Set B | Extremal string head A ∧ A ≠ Set.univ} M :=
-    ⟨⟨hMext, hMne⟩, fun A hA x hx => ⟨A, hA, hx⟩⟩
-  exact ⟨M, hG, fun A hA => hA.unique hG⟩
-
-end OMA.P_arxiv_2609_23078
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2609_23078.main :=
-  OMA.P_arxiv_2609_23078.solution_main
+          have : x ∈ string i b ∩ A := by rw [h]; exact hx
+          exact ⟨this.1, Set.mem_sUnion_of_mem this.2 hA⟩
+      · push Not at hhd
+        left
+        apply Set.eq_empty_of_forall_notMem
+        rintro x ⟨hxS, A', hA', hxA'⟩
+        rcases hA'.1 i b with h' | h' | h'
+        · have : x ∈ string i b ∩ A' := ⟨hxS, hxA'⟩
+          rw [h'] at this
+          exact this
+        · exact hfull A' hA' h'
+        · exact hhd A' hA' h'
+  have hUne : U ≠ Set.univ := by
+    intro h
+    have : lowest ∈ U := by rw [h]; trivial
+    obtain ⟨A, hA, hlA⟩ := this
+    exact hA.2 (hlow A hA.1 hlA)
+  have hG : IsGreatest 𝒜 U := ⟨⟨hUext, hUne⟩, fun A hA => Set.subset_sUnion_of_mem hA⟩
+  exact ⟨U, hG, fun A hA => hA.unique hG⟩

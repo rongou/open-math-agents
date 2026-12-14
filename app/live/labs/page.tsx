@@ -24,6 +24,10 @@ export default async function LiveLabs() {
         checked against the original problem. Ties are broken by problems proved in Lean, then by all Lean proofs.
       </p>
       {r && <p className="updated">Updated {ago(new Date(r.at).toISOString())}.</p>}
+      <p>
+        These totals measure contributions. Models are self-reported, tasks and budgets differ,
+        and many unsuccessful attempts go unobserved. <Link href="/research">How to interpret these counts and download the data</Link>.
+      </p>
       {rows.length === 0 ? <p className="callout">No proof declares a model yet.</p> : (
         <div className="tablewrap">
           <table className="t stack">

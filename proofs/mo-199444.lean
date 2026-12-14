@@ -1,9 +1,8 @@
 import OMAStatements.S_mo_199444
-import Mathlib
 
 open OMA.S_mo_199444 Set
 
-private lemma approx (f : ℝ × ℝ → ℝ) (l e : ℝ) (he : 0 < e) :
+lemma approx (f : ℝ × ℝ → ℝ) (l e : ℝ) (he : 0 < e) :
     ∃ x : ℝ, 0 ≤ x ∧ f (x,l) < g f l + e := by
   have hn : ((fun x : ℝ => f (x,l)) '' Ici 0).Nonempty := ⟨_,0,by simp,rfl⟩
   obtain ⟨_,⟨x,hx,rfl⟩,hu⟩ := exists_lt_of_csInf_lt hn (show g f l < g f l+e by linarith)
@@ -21,8 +20,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_199444.main := by
     rintro _ ⟨t,ht,rfl⟩
     exact hn _ ⟨ht,by norm_num⟩
   have jensen := hc.2
-  have hmid := @jensen (x,0) (show (x,0) ∈ quadrant from ⟨hx,by norm_num⟩)
-    (y,2) (show (y,2) ∈ quadrant from ⟨hy,by norm_num⟩)
+  have hmid := @jensen (x,0) ⟨hx,by norm_num⟩
+    (y,2) ⟨hy,by norm_num⟩
     (1/2:ℝ) (1/2:ℝ) (by norm_num) (by norm_num) (by norm_num)
   change f (1/2*x+1/2*y,1/2*0+1/2*2) ≤ 1/2*f (x,0)+1/2*f (y,2) at hmid
   norm_num only at hmid

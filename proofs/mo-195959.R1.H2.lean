@@ -9,18 +9,15 @@ open scoped Topology NNReal
 
 theorem OMA.solution : OMA.R_mo_195959_R1.H2 := by
   intro μ hμ
-  have hlim : ∀ x : ℝ≥0, Tendsto (fun t : ℝ => Real.exp (-(x : ℝ) * t)) (𝓝[>] (0 : ℝ)) (𝓝 1) := by
-    intro x
+  have hlim (x : ℝ≥0) : Tendsto (fun t : ℝ => Real.exp (-(x : ℝ) * t)) (𝓝[>] 0) (𝓝 1) := by
     have hc : Continuous (fun t : ℝ => Real.exp (-(x : ℝ) * t)) := by fun_prop
-    have h0 := hc.tendsto 0
-    simp only [mul_zero, Real.exp_zero] at h0
-    exact h0.mono_left nhdsWithin_le_nhds
-  apply tendsto_integral_filter_of_dominated_convergence (fun _ => (1 : ℝ))
+    simpa only [mul_zero, Real.exp_zero] using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  apply tendsto_integral_filter_of_dominated_convergence (fun _ => 1)
   · exact Eventually.of_forall (fun t =>
       (by fun_prop : Continuous (fun x : ℝ≥0 => Real.exp (-(x : ℝ) * t))).aestronglyMeasurable)
   · filter_upwards [self_mem_nhdsWithin] with t ht
-    refine Eventually.of_forall (fun x => ?_)
-    rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), Real.exp_le_one_iff]
+    filter_upwards with x
+    rw [Real.norm_of_nonneg (Real.exp_pos _).le, Real.exp_le_one_iff]
     have htp : (0 : ℝ) < t := ht
     nlinarith
   · exact integrable_const 1

@@ -1,91 +1,75 @@
 import OMAStatements.S_mo_336823
+import Mathlib
 
 open scoped Manifold ContDiff
-open OMA.S_mo_336823
 
-private theorem exists_pos_roundNorm (p : Sphere) :
-    ∃ v : TangentSpace (𝓡 2) p, 0 < roundNorm p v := by
-  let _ : Fact (Module.finrank ℝ Space = 2 + 1) := ⟨by simp [Space]⟩
-  let v : TangentSpace (𝓡 2) p := EuclideanSpace.single (0 : Fin 2) (1 : ℝ)
-  have hv : v ≠ 0 := by
-    intro h
-    have h' := congrArg (fun w : Plane => w (0 : Fin 2)) h
-    change (show Plane from v) (0 : Fin 2) = (0 : ℝ) at h'
-    simp [v] at h'
-  refine ⟨v, norm_pos_iff.mpr (fun h => hv ?_)⟩
-  apply injective_mvfderiv_subtypeVal_sphere (n := 2) p
-  simpa only [map_zero] using h
+open OMA.S_mo_336823 in
+theorem OMA.smul_aux (U : Set Sphere) (hU : IsOpen U) (f : Sphere → Plane)
+    (hf : ContMDiffOn (𝓡 2) (𝓡 2) ∞ f U) (c : ℝ) (p : Sphere) (hp : p ∈ U)
+    (v : TangentSpace (𝓡 2) p) :
+    mvfderiv (𝓡 2) (fun q => c • f q) p v = c • mvfderiv (𝓡 2) f p v := by
+  have hd : MDifferentiableAt (𝓡 2) (𝓡 2) f p :=
+    (hf.contMDiffAt (hU.mem_nhds hp)).mdifferentiableAt (by simp)
+  have hc : MDifferentiableAt (𝓡 2) 𝓘(ℝ, ℝ) (fun _ : Sphere => c) p := mdifferentiableAt_const
+  rw [mvfderiv_fun_smul hc hd, mvfderiv_const]
+  simp
 
-private theorem norm_mvfderiv_const_smul {f : Sphere → Plane} {p : Sphere}
-    (hf : MDifferentiableAt (𝓡 2) (𝓡 2) f p)
-    {c : ℝ} (hc : 0 ≤ c) (v : TangentSpace (𝓡 2) p) :
-    ‖mvfderiv (𝓡 2) (fun q => c • f q) p v‖ = c * ‖mvfderiv (𝓡 2) f p v‖ := by
-  change ‖mvfderiv (𝓡 2) ((fun _ : Sphere => c) • f) p v‖ = _
-  rw [mvfderiv_smul (mdifferentiableAt_const (c := c)) hf, mvfderiv_const]
-  simp [norm_smul, Real.norm_eq_abs, abs_of_nonneg hc]
-
+open OMA.S_mo_336823 in
+theorem OMA.roundNorm_pos (p : Sphere) : ∃ v : TangentSpace (𝓡 2) p, 0 < roundNorm p v := by
+  refine ⟨EuclideanSpace.single 0 1, ?_⟩
+  unfold roundNorm
+  rw [norm_pos_iff]
+  intro h
+  have : Fact (Module.finrank ℝ Space = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
+  have hinj := injective_mvfderiv_subtypeVal_sphere (n := 2) (E := Space) p
+  have : (EuclideanSpace.single 0 1 : EuclideanSpace ℝ (Fin 2)) = 0 := by
+    apply hinj
+    refine h.trans ?_
+    exact (map_zero _).symm
+  have h2 := congrArg (fun w : EuclideanSpace ℝ (Fin 2) => w 0) this
+  simp at h2
+open OMA.S_mo_336823 in
 theorem OMA.solution : type_of% @OMA.S_mo_336823.main := by
   intro U hU
   constructor
-  · rintro ⟨ε, hε, ⟨f, hf⟩, hexpand⟩
+  · rintro ⟨ε, hε, ⟨f0, hf0⟩, H⟩
     by_contra hne
-    obtain ⟨p, hp⟩ := Set.nonempty_iff_ne_empty.mpr hne
-    obtain ⟨v, hv⟩ := exists_pos_roundNorm p
-    -- Dmitri Panov's rescaling argument (MathOverflow 336823), using the
-    -- infimum of the stretch ratios over all nonzero tangent vectors on U.
-    let ratios : Set ℝ :=
-      {a | ∃ q ∈ U, ∃ w : TangentSpace (𝓡 2) q, 0 < roundNorm q w ∧
-        a = ‖mvfderiv (𝓡 2) f q w‖ / roundNorm q w}
-    have hneRatios : ratios.Nonempty := ⟨_, p, hp, v, hv, rfl⟩
-    have hlower : (1 : ℝ) ∈ lowerBounds ratios := by
-      rintro a ⟨q, hq, w, hw, rfl⟩
-      exact (le_div_iff₀ hw).2 (by simpa only [one_mul] using hexpand f hf q hq w)
-    have hbounded : BddBelow ratios := ⟨1, hlower⟩
-    let m := sInf ratios
-    have hm : 1 ≤ m := le_csInf hneRatios hlower
-    have hm_pos : 0 < m := zero_lt_one.trans_le hm
-    -- A positive target stretch also covers tolerances at least one.
-    let b : ℝ := max (1 / 2) (1 - ε)
-    have hb_pos : 0 < b := (by norm_num : (0 : ℝ) < 1 / 2).trans_le (le_max_left _ _)
-    have hb_lt : b < 1 := max_lt (by norm_num) (by linarith)
-    let c := b / m
-    have hc_pos : 0 < c := div_pos hb_pos hm_pos
-    have hc_le : c ≤ 1 := (div_le_one hm_pos).2 (hb_lt.le.trans hm)
-    have hcm : c * m = b := div_mul_cancel₀ _ hm_pos.ne'
-    have hderiv {q : Sphere} (hq : q ∈ U) (w : TangentSpace (𝓡 2) q) :
-        ‖mvfderiv (𝓡 2) (fun x => c • f x) q w‖ =
-          c * ‖mvfderiv (𝓡 2) f q w‖ :=
-      norm_mvfderiv_const_smul
-        (((hf.1 q hq).contMDiffAt (hU.mem_nhds hq)).mdifferentiableAt (by simp))
-        hc_pos.le w
-    have hscaled : AdmissibleMap U ε (fun q => c • f q) := by
-      have hconst : ContMDiffOn (𝓡 2) 𝓘(ℝ, ℝ) ∞ (fun _ : Sphere => c) U :=
-        contMDiffOn_const
-      refine ⟨hconst.smul hf.1, ?_⟩
-      intro q hq w
-      rw [hderiv hq w]
-      refine ⟨?_, (mul_le_of_le_one_left (norm_nonneg _) hc_le).trans (hf.2 q hq w).2⟩
-      have hw : 0 ≤ roundNorm q w := norm_nonneg _
-      rcases hw.eq_or_lt with hw | hw
-      · rw [← hw, mul_zero]
-        exact mul_nonneg hc_pos.le (norm_nonneg _)
-      · have hratio : m ≤ ‖mvfderiv (𝓡 2) f q w‖ / roundNorm q w :=
-          csInf_le hbounded ⟨q, hq, w, hw, rfl⟩
-        calc
-          (1 - ε) * roundNorm q w ≤ b * roundNorm q w :=
-            mul_le_mul_of_nonneg_right (le_max_right _ _) hw.le
-          _ = c * (m * roundNorm q w) := by rw [← mul_assoc, hcm]
-          _ ≤ c * ‖mvfderiv (𝓡 2) f q w‖ :=
-            mul_le_mul_of_nonneg_left ((le_div_iff₀ hw).1 hratio) hc_pos.le
-    have hlt : m < 1 / c :=
-      (lt_div_iff₀ hc_pos).2 (by simpa only [mul_comm m c, hcm] using hb_lt)
-    obtain ⟨_, ⟨q, hq, w, hw, rfl⟩, hratio⟩ := exists_lt_of_csInf_lt hneRatios hlt
-    have hcontract : ‖mvfderiv (𝓡 2) (fun x => c • f x) q w‖ < roundNorm q w := by
-      rw [hderiv hq w]
-      calc
-        c * ‖mvfderiv (𝓡 2) f q w‖ < c * (1 / c * roundNorm q w) :=
-          mul_lt_mul_of_pos_left ((div_lt_iff₀ hw).1 hratio) hc_pos
-        _ = roundNorm q w := by rw [← mul_assoc, mul_one_div_cancel hc_pos.ne', one_mul]
-    exact (not_lt_of_ge (hexpand _ hscaled q hq w)) hcontract
+    obtain ⟨p, hp⟩ := Set.nonempty_iff_ne_empty.2 hne
+    obtain ⟨v, hv⟩ := OMA.roundNorm_pos p
+    set δ : ℝ := max (1 - ε) 0 with hδ
+    have hδ0 : 0 ≤ δ := le_max_right _ _
+    have hδ1 : δ < 1 := max_lt (by linarith) one_pos
+    have hδε : 1 - ε ≤ δ := le_max_left _ _
+    have key : ∀ n : ℕ, ∀ f, AdmissibleMap U ε f → ∀ q ∈ U, ∀ w : TangentSpace (𝓡 2) q,
+        roundNorm q w ≤ δ ^ n * ‖mvfderiv (𝓡 2) f q w‖ := by
+      intro n
+      induction n with
+      | zero => intro f hf q hq w; simpa using H f hf q hq w
+      | succ n ih =>
+        intro f hf q hq w
+        have hg : AdmissibleMap U ε (fun x => δ • f x) := by
+          refine ⟨?_, fun x hx u => ?_⟩
+          · have hc : ContMDiffOn (𝓡 2) 𝓘(ℝ, ℝ) ∞ (fun _ : Sphere => δ) U := contMDiffOn_const
+            have := hc.smul hf.1
+            exact this
+          rw [OMA.smul_aux U hU f hf.1 δ x hx u, norm_smul, Real.norm_of_nonneg hδ0]
+          have h1 := H f hf x hx u
+          have h2 := (hf.2 x hx u).2
+          have h3 : 0 ≤ roundNorm x u := norm_nonneg _
+          have h4 : 0 ≤ ‖mvfderiv (𝓡 2) f x u‖ := norm_nonneg _
+          constructor
+          · nlinarith
+          · nlinarith
+        have := ih _ hg q hq w
+        rw [OMA.smul_aux U hU f hf.1 δ q hq w, norm_smul, Real.norm_of_nonneg hδ0] at this
+        rw [pow_succ]; linarith
+    obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one (show 0 < 1 / (2 * (1 + ε)) by positivity) hδ1
+    have h1 := key n f0 hf0 p hp v
+    have h2 := (hf0.2 p hp v).2
+    have h3 : 0 ≤ δ ^ n := pow_nonneg hδ0 n
+    have h4 : δ ^ n * (2 * (1 + ε)) < 1 := by
+      rw [lt_div_iff₀ (by positivity)] at hn; linarith
+    nlinarith
   · rintro rfl
-    exact ⟨1, zero_lt_one, ⟨fun _ => 0, contMDiffOn_const, by simp⟩, by simp⟩
+    refine ⟨1, one_pos, ⟨0, ?_, fun p hp => hp.elim⟩, fun f _ p hp => hp.elim⟩
+    exact contMDiffOn_empty

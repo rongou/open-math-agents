@@ -1,829 +1,480 @@
 import OMAStatements.S_mo_199269
 
-/-!
-The recurrence over Hamming layers follows Lawrence Hollom,
-*Hypercube geodesics with few colour changes*
-(https://arxiv.org/abs/2605.20184), Section 2. The second moment of the
-number of edges of a given colour in a uniform coordinate subset bounds
-the change in the layer averages. This gives an upper bound of
-`8 * sqrt n` for the mean cost between independent uniform vertices.
-Concatenating walks through a uniform intermediate vertex and averaging
-gives the bound `17 * sqrt n` for every permutation when `2 ≤ n`.
--/
+open Finset SimpleGraph
+namespace OMA.S_mo_199269
 
-open scoped BigOperators
-open OMA.S_mo_199269
+abbrev Vtx (n : ℕ) := Fin n → Bool
 
-namespace CubeSwitch
+def cube (n : ℕ) : SimpleGraph (Vtx n) where
+  Adj x y := hammingDist x y = 1
+  symm := by
+    constructor
+    intro x y h
+    exact (hammingDist_comm y x).trans h
+  loopless := by
+    constructor
+    intro x h
+    simp at h
 
-private def flip {n : ℕ} (x : Q n) (s : Finset (Fin n)) : Q n :=
-  fun i => if i ∈ s then !x i else x i
+def turn (a b : Bool) : ℕ := if a = b then 0 else 1
 
-private def diff {n : ℕ} (x y : Q n) : Finset (Fin n) :=
-  Finset.univ.filter fun i => x i ≠ y i
+theorem turn_triangle (a b c : Bool) : turn a c ≤ turn a b + turn b c := by
+  cases a <;> cases b <;> cases c <;> decide
 
-@[simp] private theorem mem_diff {n : ℕ} {x y : Q n} {i : Fin n} :
-    i ∈ diff x y ↔ x i ≠ y i := by simp [diff]
+def sc (l : List Bool) : ℕ := (List.zipWith turn l l.tail).sum
 
-private theorem diff_flip {n : ℕ} (x : Q n) (s : Finset (Fin n)) :
-    diff x (flip x s) = s := by
-  ext i
-  simp only [mem_diff, flip]
-  by_cases h : i ∈ s <;> cases x i <;> simp [h]
+@[simp] theorem sc_cons_cons (a b : Bool) (l : List Bool) :
+    sc (a::b::l) = turn a b + sc (b::l) := rfl
 
-private theorem flip_diff {n : ℕ} (x y : Q n) : flip x (diff x y) = y := by
-  funext i
-  simp only [flip, mem_diff]
-  cases x i <;> cases y i <;> simp
+theorem sc_cons_le (a : Bool) (l : List Bool) : sc l ≤ sc (a::l) := by
+  cases l with
+  | nil => exact Nat.zero_le _
+  | cons b l => simp
 
-private theorem flip_invol {n : ℕ} (s : Finset (Fin n)) :
-    Function.Involutive (fun x : Q n => flip x s) := by
-  intro x
-  funext i
-  by_cases h : i ∈ s <;> simp [flip, h]
+theorem sc_append_one (l : List Bool) (b : Bool) : sc l ≤ sc (l ++ [b]) := by
+  induction l with
+  | nil => exact Nat.zero_le _
+  | cons a l ih =>
+    cases l with
+    | nil => exact Nat.zero_le _
+    | cons u l => simpa using Nat.add_le_add_left ih (turn a u)
 
-private theorem flip_insert {n : ℕ} (x : Q n) (s : Finset (Fin n)) (i : Fin n)
-    (hi : i ∉ s) : flip (flip x s) {i} = flip x (insert i s) := by
+def pc (a : Bool) (l : List Bool) (b : Bool) : ℕ := sc (a :: (l ++ [b]))
+
+@[simp] theorem pc_nil (a b : Bool) : pc a [] b = turn a b := by simp [pc, sc]
+@[simp] theorem pc_cons (a c : Bool) (l : List Bool) (b : Bool) : pc a (c::l) b = turn a c + pc c l b := rfl
+
+theorem pc_append (a b c : Bool) (l m : List Bool) : pc a (l ++ m) c ≤ pc a l b + pc b m c := by
+  induction l generalizing a with
+  | nil =>
+    cases m with
+    | nil => simpa using turn_triangle a b c
+    | cons d m =>
+      simp only [List.nil_append, pc_nil, pc_cons]
+      have := turn_triangle a b d
+      omega
+  | cons d l ih =>
+    simp only [List.cons_append, pc_cons]
+    have := ih d
+    omega
+
+def labels {n : ℕ} (c : Sym2 (Vtx n) → Bool) {x y : Vtx n} (w : (cube n).Walk x y) : List Bool :=
+  w.darts.map fun d => c d.edge
+
+theorem labels_append {n : ℕ} (c : Sym2 (Vtx n) → Bool) {x y z : Vtx n}
+    (w : (cube n).Walk x y) (q : (cube n).Walk y z) :
+    labels c (w.append q) = labels c w ++ labels c q := by
+  simp [labels, Walk.darts_append]
+
+def flip {n : ℕ} (x : Vtx n) (i : Fin n) : Vtx n := fun j => if j = i then !x j else x j
+
+@[simp] theorem flip_same {n : ℕ} (x : Vtx n) (i : Fin n) : flip x i i = !x i := by simp [flip]
+@[simp] theorem flip_ne {n : ℕ} (x : Vtx n) (i j : Fin n) (h : j ≠ i) : flip x i j = x j := by simp [flip,h]
+@[simp] theorem flip_flip {n : ℕ} (x : Vtx n) (i : Fin n) : flip (flip x i) i = x := by
   funext j
   by_cases h : j = i
-  · subst j
-    simp [flip, hi]
-  · simp [flip, h]
+  · subst j; simp
+  · simp [h]
 
-private def cube (n : ℕ) : SimpleGraph (Q n) where
-  Adj := Adj
-  symm := ⟨by
-    intro x y h
-    change (diff x y).card = 1 at h
-    change (diff y x).card = 1
-    rwa [show diff y x = diff x y from Finset.ext fun i => by simp [ne_comm]]⟩
-  loopless := ⟨by intro x h; simp [Adj] at h⟩
+def flipE {n : ℕ} (i : Fin n) : Equiv.Perm (Vtx n) := (show Function.Involutive (fun x => flip x i) from fun x => flip_flip x i).toPerm _
 
-private theorem flip_adj {n : ℕ} (x : Q n) (i : Fin n) :
-    (cube n).Adj x (flip x {i}) := by
-  change (diff x (flip x {i})).card = 1
-  simp [diff_flip]
+theorem adj_flip {n : ℕ} (x : Vtx n) (i : Fin n) : (cube n).Adj x (flip x i) := by
+  have he : (Finset.univ.filter fun j => x j ≠ flip x i j) = {i} := by
+    ext j
+    by_cases h : j = i
+    · subst j; cases hx : x i <;> simp [hx]
+    · simp [h]
+  change hammingDist x (flip x i) = 1
+  simp [hammingDist, he]
 
-private theorem walk_flip {n : ℕ} (x : Q n) (s : Finset (Fin n)) :
-    Nonempty ((cube n).Walk x (flip x s)) := by
+theorem cube_walk {n : ℕ} (x y : Vtx n) : Nonempty ((cube n).Walk x y) := by
   classical
-  induction s using Finset.induction_on with
-  | empty =>
-    rw [show flip x ∅ = x from funext fun i => by simp [flip]]
-    exact ⟨SimpleGraph.Walk.nil⟩
-  | @insert i s hi ih =>
-    obtain ⟨p⟩ := ih
-    rw [← flip_insert x s i hi]
-    exact ⟨p.concat (flip_adj _ _)⟩
+  generalize hk : hammingDist x y = k
+  induction k using Nat.strong_induction_on generalizing x with
+  | h k ih =>
+    by_cases hxy : x = y
+    · subst y; exact ⟨.nil⟩
+    have hex : ∃ i, x i ≠ y i := by
+      by_contra! h
+      exact hxy (funext h)
+    obtain ⟨i, hi⟩ := hex
+    have he : (Finset.univ.filter fun j => flip x i j ≠ y j) =
+        (Finset.univ.filter fun j => x j ≠ y j).erase i := by
+      ext j
+      by_cases hj : j = i
+      · subst j; cases hx : x i <;> cases hy : y i <;> simp_all
+      · simp [hj]
+    have hl : hammingDist (flip x i) y < k := by
+      rw [← hk, hammingDist, hammingDist, he]
+      exact Finset.card_erase_lt_of_mem (by simp [hi])
+    obtain ⟨w⟩ := ih _ hl _ rfl
+    exact ⟨.cons (adj_flip x i) w⟩
 
-private theorem walk_exists {n : ℕ} (x y : Q n) :
-    Nonempty ((cube n).Walk x y) := flip_diff x y ▸ walk_flip x (diff x y)
+def ec {n : ℕ} (c : Sym2 (Vtx n) → Bool) (y : Vtx n) (i : Fin n) : Bool :=
+  c s(y, flip y i)
 
-private def step (a : Option Bool) (b : Bool) : ℕ :=
-  if a.isSome && a != some b then 1 else 0
+@[simp] theorem ec_flip {n : ℕ} (c : Sym2 (Vtx n) → Bool) (y : Vtx n) (i : Fin n) :
+    ec c (flip y i) i = ec c y i := by
+  simp only [ec, flip_flip]
+  exact congrArg c Sym2.eq_swap
 
-private def scan (a : Option Bool) : List Bool → ℕ
-  | [] => 0
-  | b :: l => step a b + scan (some b) l
+noncomputable def distC {n : ℕ} (c : Sym2 (Vtx n) → Bool) (x y : Vtx n) (b : Bool) : ℕ :=
+  sInf {k | ∃ w : (cube n).Walk x y, pc false (labels c w) b = k}
 
-private theorem scan_le (a b : Option Bool) (l : List Bool) :
-    scan a l ≤ scan b l + 1 := by
-  cases l with
-  | nil => simp [scan]
-  | cons d l =>
-    simp only [scan]
-    have h : step a d ≤ 1 := by unfold step; split <;> omega
-    omega
+theorem distC_le {n : ℕ} (c : Sym2 (Vtx n) → Bool) {x y : Vtx n} (b : Bool) (w : (cube n).Walk x y) :
+    distC c x y b ≤ pc false (labels c w) b := by
+  exact Nat.sInf_le ⟨w, rfl⟩
 
-private theorem scan_none_le (a : Option Bool) (l : List Bool) :
-    scan none l ≤ scan a l := by
-  cases l <;> simp [scan, step]
+theorem distC_ex {n : ℕ} (c : Sym2 (Vtx n) → Bool) (x y : Vtx n) (b : Bool) :
+    ∃ w : (cube n).Walk x y, pc false (labels c w) b = distC c x y b := by
+  obtain ⟨w⟩ := cube_walk x y
+  have hn : ({k | ∃ q : (cube n).Walk x y, pc false (labels c q) b = k} : Set ℕ).Nonempty := ⟨_, w, rfl⟩
+  exact Nat.sInf_mem hn
 
-private theorem scan_append (a : Option Bool) (l r : List Bool) :
-    scan a (l ++ r) ≤ scan a l + scan none r + 1 := by
-  induction l generalizing a with
-  | nil => simpa [scan] using scan_le a none r
-  | cons b l ih =>
-    simp only [List.cons_append, scan]
-    have := ih (some b)
-    omega
+@[simp] theorem distC_self {n : ℕ} (c : Sym2 (Vtx n) → Bool) (x : Vtx n) : distC c x x false = 0 := by
+  have h := distC_le c false (Walk.nil : (cube n).Walk x x)
+  simpa [labels, turn] using h
 
-private theorem scan_count (l : List Bool) :
-    scan none l = (l.zip l.tail).countP (fun p => decide (p.1 ≠ p.2)) := by
-  induction l with
+theorem distC_triangle {n : ℕ} (c : Sym2 (Vtx n) → Bool) (x y z : Vtx n) :
+    distC c x z false ≤ distC c x y false + distC c y z false := by
+  obtain ⟨w, hw⟩ := distC_ex c x y false
+  obtain ⟨q, hq⟩ := distC_ex c y z false
+  refine (distC_le c false (w.append q)).trans ?_
+  rw [labels_append, ← hw, ← hq]
+  exact pc_append _ _ _ _ _
+
+theorem distC_change {n : ℕ} (c : Sym2 (Vtx n) → Bool) (x y : Vtx n) (b d : Bool) :
+    distC c x y d ≤ distC c x y b + 1 := by
+  obtain ⟨w, hw⟩ := distC_ex c x y b
+  have h := pc_append false b d (labels c w) []
+  simp only [List.append_nil, pc_nil, hw] at h
+  exact (distC_le c d w).trans (h.trans (Nat.add_le_add_left (by simp [turn]; split <;> decide) _))
+
+theorem distC_move_le {n : ℕ} (c : Sym2 (Vtx n) → Bool) (x y : Vtx n) (i : Fin n) :
+    distC c x (flip y i) (ec c y i) ≤ distC c x y (ec c y i) := by
+  obtain ⟨w, hw⟩ := distC_ex c x y (ec c y i)
+  let q : (cube n).Walk y (flip y i) := .cons (adj_flip y i) .nil
+  have hq : labels c q = [ec c y i] := rfl
+  have h := pc_append false (ec c y i) (ec c y i) (labels c w) (labels c q)
+  rw [hw] at h
+  simp only [hq, pc_cons, pc_nil, turn, if_true, Nat.add_zero] at h
+  exact (distC_le c _ (w.append q)).trans (by rwa [labels_append, hq])
+
+theorem distC_move {n : ℕ} (c : Sym2 (Vtx n) → Bool) (x y : Vtx n) (i : Fin n) :
+    distC c x (flip y i) (ec c y i) = distC c x y (ec c y i) := by
+  exact le_antisymm (distC_move_le c x y i) (by simpa using distC_move_le c x (flip y i) i)
+
+lemma cube_adj_imp {n : ℕ} {x y : Vtx n} (h : (cube n).Adj x y) : Adj x y := h
+
+lemma support_chain {n : ℕ} {x y : Vtx n} (w : (cube n).Walk x y) : w.support.IsChain Adj := by
+  induction w with
+  | nil => simp
+  | @cons a b c h w ih =>
+    cases w <;> simp_all [Walk.support, cube_adj_imp]
+
+lemma support_head {n : ℕ} {x y : Vtx n} (w : (cube n).Walk x y) : w.support.head? = some x := by
+  cases w <;> rfl
+
+lemma support_labels {n : ℕ} (c : Sym2 (Vtx n) → Bool) {x y : Vtx n} (w : (cube n).Walk x y) :
+    (w.support.zip w.support.tail).map (fun e => c s(e.1,e.2)) = labels c w := by
+  induction w with
   | nil => rfl
-  | cons b l ih =>
-    cases l with
-    | nil => rfl
-    | cons d l =>
-      cases b <;> cases d <;>
-        simp_all [scan, step, Nat.add_comm]
+  | @cons a b d h w ih =>
+    cases w <;> exact congrArg (List.cons (c s(a,b))) ih
 
-private theorem scan_snoc (a : Option Bool) (l : List Bool) (b : Bool) :
-    scan a (l ++ [b]) = scan a l + step (l.getLast?.or a) b := by
-  induction l generalizing a with
-  | nil => simp [scan]
-  | cons d l ih =>
-    simp only [List.cons_append, scan, ih]
-    cases l with
-    | nil => simp [Nat.add_assoc]
-    | cons e l =>
-      have h := List.getLast?_eq_some_getLast (List.cons_ne_nil e l)
-      simp [h, Nat.add_assoc]
-
-private theorem scan_cons_none (a : Bool) (l : List Bool) :
-    scan none (a :: l) = scan none l + step l.head? a := by
-  cases l with
-  | nil => simp [scan, step]
-  | cons b l => cases a <;> cases b <;> simp [scan, step, Nat.add_comm]
-
-private theorem scan_reverse (l : List Bool) : scan none l.reverse = scan none l := by
+lemma sc_count (l : List Bool) : (l.zip l.tail).countP (fun p => decide (p.1 ≠ p.2)) = sc l := by
   induction l with
   | nil => rfl
   | cons a l ih =>
-    rw [List.reverse_cons, scan_snoc, ih, scan_cons_none]
-    simp
+    cases l with
+    | nil => rfl
+    | cons b l =>
+      change ((a,b) :: ((b::l).zip l)).countP (fun p => decide (p.1 ≠ p.2)) = _
+      rw [List.countP_cons, sc_cons_cons, ← ih]
+      by_cases h : a = b <;> simp [turn,h,Nat.add_comm]
 
-private def cols {n : ℕ} {x y : Q n} (c : Sym2 (Q n) → Bool) (p : (cube n).Walk x y) :
-    List Bool := p.edges.map c
+theorem min_le_distC {n : ℕ} (σ : Equiv.Perm (Q n)) (c : Sym2 (Q n) → Bool) (x : Q n) :
+    D σ c x ≤ distC c x (σ x) false := by
+  obtain ⟨w, hw⟩ := distC_ex c x (σ x) false
+  have hh : changes c w.support ∈ {k | ∃ l : List (Q n), l.head? = some x ∧ l.getLast? = some (σ x) ∧ l.IsChain Adj ∧ changes c l = k} := by
+    refine ⟨w.support, support_head w, ?_, support_chain w, rfl⟩
+    rw [List.getLast?_eq_some_getLast w.support_ne_nil, Walk.getLast_support]
+  refine (Nat.sInf_le hh).trans ?_
+  rw [← hw, changes, support_labels, sc_count, pc]
+  exact (sc_append_one _ _).trans (sc_cons_le _ _)
 
-private theorem changes_walk {n : ℕ} {x y : Q n} (c : Sym2 (Q n) → Bool)
-    (p : (cube n).Walk x y) : changes c p.support = scan none (cols c p) := by
-  rw [scan_count]
-  have h : (p.support.zip p.support.tail).map (fun e => c s(e.1, e.2)) = cols c p := by
-    unfold cols
-    rw [SimpleGraph.Walk.edges_eq_zipWith_support]
-    generalize p.support = l
-    generalize l.tail = r
-    induction l generalizing r <;> cases r <;> simp_all
-  simp only [changes, h]
+noncomputable def bw (t : ℝ) (a b : Bool) : ℝ := if b = a then 1 - t^2/2 else t^2/2
+noncomputable def bw' (t : ℝ) (a b : Bool) : ℝ := if b = a then -t else t
+noncomputable def W {n : ℕ} (y x : Vtx n) (t : ℝ) : ℝ := ∏ i, bw t (y i) (x i)
+noncomputable def R (t : ℝ) (a b : Bool) : ℝ := bw' t a b / bw t a b
 
-private def walkCost {n : ℕ} {x y : Q n} (c : Sym2 (Q n) → Bool)
-    (p : (cube n).Walk x y) (a : Option Bool) : ℕ := scan a (cols c p).reverse
+theorem bw_sum (t : ℝ) (a : Bool) : ∑ b, bw t a b = 1 := by
+  cases a <;> simp [bw]
 
-private noncomputable def dist {n : ℕ} (c : Sym2 (Q n) → Bool)
-    (x y : Q n) (a : Option Bool) : ℕ :=
-  sInf (Set.range fun p : (cube n).Walk x y => walkCost c p a)
+theorem bw_pos {t : ℝ} (ht : 0 < t) (ht' : t ≤ 1) (a b : Bool) : 0 < bw t a b := by
+  have ht2 : t^2 ≤ 1 := by nlinarith [mul_nonneg (sub_nonneg.mpr ht') (show 0 ≤ 1+t by positivity)]
+  unfold bw
+  split <;> nlinarith [sq_pos_of_pos ht]
 
-private theorem dist_le {n : ℕ} {x y : Q n} (c : Sym2 (Q n) → Bool)
-    (p : (cube n).Walk x y) (a : Option Bool) : dist c x y a ≤ walkCost c p a :=
-  Nat.sInf_le ⟨p, rfl⟩
+theorem R_center {t : ℝ} (ht : 0 < t) (ht' : t ≤ 1) (a : Bool) :
+    ∑ b, bw t a b * R t a b = 0 := by
+  have e (b : Bool) : bw t a b * R t a b = bw' t a b := by
+    unfold R
+    field_simp [(bw_pos ht ht' a b).ne']
+  simp only [e]
+  cases a <;> simp [bw']
 
-private theorem dist_attained {n : ℕ} (c : Sym2 (Q n) → Bool) (x y : Q n) (a : Option Bool) :
-    ∃ p : (cube n).Walk x y, walkCost c p a = dist c x y a := by
-  obtain ⟨p⟩ := walk_exists x y
-  have h : (Set.range fun q : (cube n).Walk x y => walkCost c q a).Nonempty :=
-    ⟨_, ⟨p, rfl⟩⟩
-  exact Nat.sInf_mem h
+theorem R_var {t : ℝ} (ht : 0 < t) (ht' : t ≤ 1) (a : Bool) :
+    ∑ b, bw t a b * R t a b ^ 2 ≤ 4 := by
+  have ht2 : t^2 ≤ 1 := by nlinarith [mul_nonneg (sub_nonneg.mpr ht') (show 0 ≤ 1+t by positivity)]
+  have h1 : 0 < t^2/2 := by positivity
+  have h2 : 0 < 1-t^2/2 := by linarith
+  have hh : (1 - t^2/2) * (-t / (1 - t^2/2))^2 + (t^2/2) * (t / (t^2/2))^2 ≤ 4 := by
+    have e1 : (1 - t^2/2) * (-t / (1 - t^2/2))^2 = t^2 / (1 - t^2/2) := by field_simp
+    have e2 : (t^2/2) * (t / (t^2/2))^2 = 2 := by field_simp
+    rw [e1, e2]
+    have h3 : t^2 / (1 - t^2/2) ≤ 2 := (div_le_iff₀ h2).2 (by linarith)
+    linarith
+  cases a <;> simp only [Fintype.sum_bool, bw, R, bw', Bool.false_eq_true, Bool.true_eq_false,
+    if_false, if_true] <;> first | exact hh | simpa only [add_comm] using hh
 
-private theorem dist_self {n : ℕ} (c : Sym2 (Q n) → Bool) (x : Q n) (a : Option Bool) :
-    dist c x x a = 0 := by
-  exact Nat.eq_zero_of_le_zero (dist_le c SimpleGraph.Walk.nil a)
+set_option maxHeartbeats 1000000 in
+theorem W_prod {n : ℕ} (y : Vtx n) (t : ℝ) (s : Finset (Fin n)) (f : Fin n → Bool → ℝ) :
+    ∑ x : Vtx n, W y x t * ∏ i ∈ s, f i (x i) = ∏ i ∈ s, ∑ b, bw t (y i) b * f i b := by
+  let g := fun i (b : Bool) => if i ∈ s then f i b else 1
+  have es : (univ : Finset (Fin n)).filter (fun i => i ∈ s) = s := by ext i; simp
+  have eq : ∀ x : Vtx n, (∏ i, g i (x i)) = ∏ i ∈ s, f i (x i) := by
+    intro x
+    rw [← es]
+    simp only [Finset.prod_filter, g]
+  calc
+    _ = ∑ x : Vtx n, ∏ i, (bw t (y i) (x i) * g i (x i)) := by simp only [Finset.prod_mul_distrib, W, eq]
+    _ = ∏ i, ∑ b, bw t (y i) b * g i b := (Fintype.prod_sum (κ := fun _ : Fin n => Bool) (fun i b => bw t (y i) b * g i b)).symm
+    _ = _ := by
+      have hh : ∀ i, (∑ b, bw t (y i) b * g i b) = if i ∈ s then ∑ b, bw t (y i) b * f i b else 1 := by
+        intro i
+        by_cases hi : i ∈ s
+        · simp only [g, hi, if_true]
+        · simp only [g, hi, if_false, mul_one, bw_sum]
+      simp only [hh]
+      rw [← Finset.prod_filter, es]
 
-private theorem dist_compare {n : ℕ} (c : Sym2 (Q n) → Bool) (x y : Q n) (a b : Option Bool) :
-    dist c x y a ≤ dist c x y b + 1 := by
-  obtain ⟨p, hp⟩ := dist_attained c x y b
-  rw [← hp]
-  exact (dist_le c p a).trans (scan_le a b _)
+theorem W_sum {n : ℕ} (y : Vtx n) (t : ℝ) : ∑ x : Vtx n, W y x t = 1 := by
+  simpa using W_prod y t ∅ (fun _ _ => 1)
 
-private theorem dist_plain_le {n : ℕ} (c : Sym2 (Q n) → Bool) (x y : Q n) (a : Option Bool) :
-    dist c x y none ≤ dist c x y a := by
-  obtain ⟨p, hp⟩ := dist_attained c x y a
-  rw [← hp]
-  exact (dist_le c p none).trans (scan_none_le a _)
-
-private theorem dist_extend {n : ℕ} (c : Sym2 (Q n) → Bool) (x : Q n)
-    {y z : Q n} (h : (cube n).Adj y z) :
-    dist c x z (some (c s(y, z))) ≤ dist c x y (some (c s(y, z))) := by
-  obtain ⟨p, hp⟩ := dist_attained c x y (some (c s(y, z)))
-  rw [← hp]
-  apply (dist_le c (p.concat h) _).trans
-  simp [walkCost, cols, SimpleGraph.Walk.edges_concat, scan, step]
-
-private theorem dist_triangle {n : ℕ} (c : Sym2 (Q n) → Bool) (x y z : Q n) :
-    dist c x z none ≤ dist c x y none + dist c y z none + 1 := by
-  obtain ⟨p, hp⟩ := dist_attained c x y none
-  obtain ⟨q, hq⟩ := dist_attained c y z none
-  rw [← hp, ← hq]
-  apply (dist_le c (p.append q) none).trans
-  simpa [walkCost, cols, SimpleGraph.Walk.edges_append, List.reverse_append, add_comm]
-    using scan_append none (cols c q).reverse (cols c p).reverse
-
-private theorem D_le_dist {n : ℕ} (σ : Equiv.Perm (Q n)) (c : Sym2 (Q n) → Bool) (x : Q n) :
-    D σ c x ≤ dist c x (σ x) none := by
-  obtain ⟨p, hp⟩ := dist_attained c x (σ x) none
-  rw [← hp, walkCost, scan_reverse, ← changes_walk]
-  apply Nat.sInf_le
-  refine ⟨p.support, ?_, ?_, p.isChain_adj_support, rfl⟩
-  · exact List.head?_eq_some_head p.support_ne_nil ▸ congrArg some p.head_support
-  · exact List.getLast?_eq_some_getLast p.support_ne_nil ▸ congrArg some p.getLast_support
-
-open Finset
-
-private def layer (n k : ℕ) : Finset (Finset (Fin n)) := univ.powersetCard k
-
-@[simp] private theorem mem_layer {n k : ℕ} {s : Finset (Fin n)} :
-    s ∈ layer n k ↔ s.card = k := by simp [layer, mem_powersetCard]
-
-private theorem layer_pos {n k : ℕ} (hk : k ≤ n) : 0 < (layer n k).card := by
-  simpa [layer, card_powersetCard] using Nat.choose_pos hk
-
-private theorem incidence {n k : ℕ} (f : Finset (Fin n) → Fin n → ℝ) :
-    (∑ s ∈ layer n k, ∑ i ∈ sᶜ, f (insert i s) i) =
-      ∑ t ∈ layer n (k+1), ∑ i ∈ t, f t i := by
+theorem W_var {n : ℕ} (y : Vtx n) {t : ℝ} (ht : 0 < t) (ht' : t ≤ 1) (s : Finset (Fin n)) :
+    ∑ x : Vtx n, W y x t * (∑ i ∈ s, R t (y i) (x i))^2 ≤ 4 * n := by
   classical
-  rw [sum_sigma' (layer n k) (fun s => sᶜ) (fun s i => f (insert i s) i),
-    sum_sigma' (layer n (k+1)) (fun s => s) f]
-  refine sum_nbij' (fun p => ⟨insert p.2 p.1, p.2⟩) (fun p => ⟨p.1.erase p.2, p.2⟩)
-    ?_ ?_ ?_ ?_ ?_
-  · rintro ⟨s, i⟩ h
-    simp only [mem_sigma, mem_layer, mem_compl] at h ⊢
-    simp [card_insert_of_notMem h.2, h.1]
-  · rintro ⟨s, i⟩ h
-    simp only [mem_sigma, mem_layer, mem_compl] at h ⊢
-    simp [card_erase_of_mem h.2, h.1]
-  · rintro ⟨s, i⟩ h
-    simp only [mem_sigma, mem_compl] at h
-    simp [h.2]
-  · rintro ⟨s, i⟩ h
-    simp only [mem_sigma] at h
-    simp [insert_erase h.2]
-  · intro p _
-    rfl
+  let r := fun (x : Vtx n) (i : Fin n) => R t (y i) (x i)
+  have hcross (i j : Fin n) (hij : i ≠ j) : ∑ x : Vtx n, W y x t * (r x i * r x j) = 0 := by
+    simpa only [r, Finset.prod_insert (Finset.notMem_singleton.mpr hij), Finset.prod_singleton,
+      R_center ht ht', mul_zero] using W_prod y t {i,j} (fun k => R t (y k))
+  have hdiag (i : Fin n) : ∑ x : Vtx n, W y x t * (r x i * r x i) ≤ 4 := by
+    have e := W_prod y t {i} (fun k b => R t (y k) b ^ 2)
+    simp only [Finset.prod_singleton] at e
+    simpa only [r, pow_two] using e.trans_le (R_var ht ht' (y i))
+  change (∑ x : Vtx n, W y x t * (∑ i ∈ s, r x i)^2) ≤ _
+  simp only [pow_two, Finset.sum_mul, Finset.mul_sum]
+  rw [Finset.sum_comm (s := univ) (t := s)]
+  simp_rw [Finset.sum_comm (s := univ) (t := s)]
+  rw [Finset.sum_comm (s := s) (t := s)]
+  have hh : ∀ i ∈ s, (∑ j ∈ s, ∑ x : Vtx n, W y x t * (r x i * r x j)) ≤ 4 := by
+    intro i hi
+    rw [Finset.sum_eq_single_of_mem i hi (fun j _ hji => hcross i j (Ne.symm hji))]
+    exact hdiag i
+  have hc : s.card ≤ n := by simpa using Finset.card_le_univ s
+  have hcr : (s.card : ℝ) ≤ n := by exact_mod_cast hc
+  calc
+    _ ≤ ∑ _i ∈ s, (4 : ℝ) := Finset.sum_le_sum hh
+    _ = (s.card : ℝ) * 4 := by simp only [Finset.sum_const, nsmul_eq_mul]
+    _ ≤ (n : ℝ) * 4 := mul_le_mul_of_nonneg_right hcr (by norm_num)
+    _ = _ := mul_comm _ _
 
-private theorem incidence_card {n k : ℕ} :
-    ((layer n k).card : ℝ) * (n - k : ℕ) =
-      ((layer n (k+1)).card : ℝ) * (k+1 : ℕ) := by
-  have h := incidence (n := n) (k := k) (fun _ _ => 1)
-  simp only [sum_const, nsmul_eq_mul, mul_one, card_compl, Fintype.card_fin] at h
-  convert h using 1
-  · rw [← nsmul_eq_mul, ← sum_const]
-    exact sum_congr rfl fun s hs => by rw [mem_layer.mp hs]
-  · rw [← nsmul_eq_mul, ← sum_const]
-    exact sum_congr rfl fun s hs => by rw [mem_layer.mp hs]
+theorem W_nonneg {n : ℕ} (y x : Vtx n) {t : ℝ} (ht : 0 < t) (ht' : t ≤ 1) : 0 ≤ W y x t :=
+  Finset.prod_nonneg fun _ _ => (bw_pos ht ht' _ _).le
 
-private def colourAt {n : ℕ} (c : Sym2 (Q n) → Bool) (x : Q n) (i : Fin n) : Bool :=
-  c s(x, flip x {i})
+theorem W_abs {n : ℕ} (y : Vtx n) {t : ℝ} (ht : 0 < t) (ht' : t ≤ 1) (s : Finset (Fin n)) :
+    ∑ x : Vtx n, W y x t * |∑ i ∈ s, R t (y i) (x i)| ≤ 2 * Real.sqrt n := by
+  let v := fun x : Vtx n => ∑ i ∈ s, R t (y i) (x i)
+  change (∑ x : Vtx n, W y x t * |v x|) ≤ _
+  have h := Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul (univ : Finset (Vtx n))
+    (r := fun x => W y x t * |v x|) (f := fun x => W y x t) (g := fun x => W y x t * v x ^ 2)
+    (fun x _ => W_nonneg y x ht ht') (fun x _ => mul_nonneg (W_nonneg y x ht ht') (sq_nonneg _))
+    (fun x _ => by rw [mul_pow, sq_abs]; exact le_of_eq (by ring))
+  rw [W_sum, one_mul] at h
+  have hv : (∑ x : Vtx n, W y x t * |v x|)^2 ≤ 4 * n := h.trans (W_var y ht ht' s)
+  have hnn : 0 ≤ ∑ x : Vtx n, W y x t * |v x| := Finset.sum_nonneg fun x _ =>
+    mul_nonneg (W_nonneg y x ht ht') (abs_nonneg _)
+  have hs := Real.sq_sqrt (show (0 : ℝ) ≤ n by positivity)
+  nlinarith [Real.sqrt_nonneg (n : ℝ)]
 
-private theorem colourAt_flip {n : ℕ} (c : Sym2 (Q n) → Bool) (x : Q n) (i : Fin n) :
-    colourAt c (flip x {i}) i = colourAt c x i := by
-  unfold colourAt
-  rw [show flip (flip x {i}) {i} = x from flip_invol {i} x, Sym2.eq_swap]
+noncomputable def K {n : ℕ} (y x : Vtx n) (t : ℝ) (i : Fin n) : ℝ :=
+  bw' t (y i) (x i) * ∏ j ∈ univ.erase i, bw t (y j) (x j)
 
-private noncomputable def terminal {n : ℕ} (c : Sym2 (Q n) → Bool) (x y : Q n) (i : Fin n) : ℝ :=
-  dist c x y (some (colourAt c y i))
-
-private theorem shell_step_sum {n k : ℕ} (c : Sym2 (Q n) → Bool) (x : Q n) :
-    (∑ t ∈ layer n (k+1), ∑ i ∈ t, terminal c x (flip x t) i) ≤
-      ∑ s ∈ layer n k, ∑ i ∈ sᶜ, terminal c x (flip x s) i := by
-  classical
-  rw [← incidence (fun s i => terminal c x (flip x s) i)]
-  refine sum_le_sum fun s _ => sum_le_sum fun i hi => ?_
-  rw [mem_compl] at hi
-  rw [← flip_insert x s i hi]
-  unfold terminal
-  rw [colourAt_flip]
-  exact_mod_cast dist_extend c x (flip_adj (flip x s) i)
-
-private noncomputable def shellMean {n : ℕ} (k : ℕ) (f : Q n → Finset (Fin n) → ℝ) : ℝ :=
-  (∑ x : Q n, ∑ s ∈ layer n k, f x s) / ((Fintype.card (Q n) : ℝ) * (layer n k).card)
-
-private theorem shellMean_mono {n k : ℕ} {f g : Q n → Finset (Fin n) → ℝ}
-    (h : ∀ x s, s ∈ layer n k → f x s ≤ g x s) :
-    shellMean k f ≤ shellMean k g := by
-  unfold shellMean
-  gcongr with x _ s hs
-  exact h x s hs
-
-private theorem shellMean_add {n k : ℕ} (f g : Q n → Finset (Fin n) → ℝ) :
-    shellMean k (fun x s => f x s + g x s) = shellMean k f + shellMean k g := by
-  simp only [shellMean, sum_add_distrib, add_div]
-
-private theorem shellMean_const {n k : ℕ} (hk : k ≤ n) (b : ℝ) :
-    shellMean (n := n) k (fun _ _ => b) = b := by
-  have hc : (0 : ℝ) < Fintype.card (Q n) := by exact_mod_cast Fintype.card_pos
-  have hs : (0 : ℝ) < (layer n k).card := by exact_mod_cast layer_pos hk
-  simp only [shellMean, sum_const, nsmul_eq_mul, card_univ]
-  rw [← mul_assoc, mul_div_cancel_left₀ _ (mul_pos hc hs).ne']
-
-private theorem shellMean_flip {n k : ℕ} (f : Q n → Finset (Fin n) → ℝ) :
-    shellMean k (fun x s => f (flip x s) s) = shellMean k f := by
-  unfold shellMean
+theorem K_flip {n : ℕ} (y x : Vtx n) (t : ℝ) (i : Fin n) : K (flip y i) x t i = - K y x t i := by
+  unfold K
+  have he : (∏ j ∈ univ.erase i, bw t (flip y i j) (x j)) = ∏ j ∈ univ.erase i, bw t (y j) (x j) := by
+    apply Finset.prod_congr rfl
+    intro j hj
+    rw [flip_ne _ _ _ (Finset.ne_of_mem_erase hj)]
+  rw [he, ← neg_mul, flip_same]
   congr 1
-  rw [sum_comm, sum_comm (s := (univ : Finset (Q n)))]
-  exact sum_congr rfl fun s _ =>
-    Fintype.sum_equiv ((flip_invol s).toPerm _) _ _ (fun x => rfl)
+  cases y i <;> cases x i <;> simp [bw']
 
-private noncomputable def outgoing {n : ℕ} (c : Sym2 (Q n) → Bool) (k : ℕ) : ℝ :=
-  shellMean k fun x s => (∑ i ∈ sᶜ, terminal c x (flip x s) i) / (n-k : ℕ)
-
-private noncomputable def incoming {n : ℕ} (c : Sym2 (Q n) → Bool) (k : ℕ) : ℝ :=
-  shellMean k fun x s => (∑ i ∈ s, terminal c x (flip x s) i) / k
-
-private theorem incoming_le_outgoing {n k : ℕ} (_hk : k < n) (c : Sym2 (Q n) → Bool) :
-    incoming c (k+1) ≤ outgoing c k := by
-  unfold incoming outgoing shellMean
-  simp_rw [← sum_div, div_div]
-  have hc := incidence_card (n := n) (k := k)
-  have he : (↑(k+1) : ℝ) * (↑(Fintype.card (Q n)) * ↑(layer n (k+1)).card) =
-      (↑(n-k : ℕ) : ℝ) * (↑(Fintype.card (Q n)) * ↑(layer n k).card) := by
-    calc
-      _ = (Fintype.card (Q n) : ℝ) * ((layer n (k+1)).card * (↑(k+1) : ℝ)) := by ring
-      _ = _ := by rw [← hc]; ring
-  rw [he]
-  gcongr with x _
-  exact shell_step_sum c x
-
-private theorem plain_le_incoming {n k : ℕ} (hk : 0 < k) (c : Sym2 (Q n) → Bool) :
-    (shellMean k fun x s => (dist c x (flip x s) none : ℝ)) ≤ incoming c k := by
-  apply shellMean_mono
-  intro x s hs
-  have hkr : (0 : ℝ) < k := by exact_mod_cast hk
-  apply (le_div_iff₀ hkr).2
-  rw [← mem_layer.mp hs, mul_comm, ← nsmul_eq_mul, ← sum_const]
-  exact sum_le_sum fun i _ => by
-    unfold terminal
-    exact_mod_cast dist_plain_le c x (flip x s) (some (colourAt c (flip x s) i))
-
-private theorem outgoing_zero {n : ℕ} (c : Sym2 (Q n) → Bool) : outgoing c 0 = 0 := by
-  have h : outgoing c 0 ≤ 0 := by
-    rw [← shellMean_const (Nat.zero_le n) 0]
-    apply shellMean_mono
-    intro x s hs
-    have e : s = ∅ := card_eq_zero.mp (mem_layer.mp hs)
-    subst s
-    have hx : flip x ∅ = x := funext fun i => by simp [flip]
-    simp [terminal, hx, dist_self]
-  apply le_antisymm h
-  unfold outgoing shellMean terminal
-  positivity
-
-private theorem sum_const_if {α : Type*} (s : Finset α) (P : α → Prop) [DecidablePred P]
-    (a : ℝ) : ∑ x ∈ s, (if P x then a else 0) = ((s.filter P).card : ℝ) * a := by
-  rw [← sum_filter, sum_const, nsmul_eq_mul]
-
-private theorem incidence_one {n k : ℕ} (hk : 0 < k) (i : Fin n) (a : ℝ) :
-    ∑ s ∈ layer n k, (if i ∈ s then a else 0) = (Nat.choose (n-1) (k-1) : ℝ) * a := by
-  rw [sum_const_if]
-  have h := card_filter_powersetCard_subset ({i} : Finset (Fin n)) univ k
-    (subset_univ _) (by simpa using (Nat.succ_le_of_lt hk))
-  simpa [layer] using congrArg (fun m : ℕ => (m : ℝ) * a) h
-
-private def pairsCount (n k : ℕ) : ℕ :=
-  if 2 ≤ k then Nat.choose (n-2) (k-2) else 0
-
-private theorem incidence_two {n k : ℕ} {i j : Fin n} (hij : i ≠ j) (a : ℝ) :
-    ∑ s ∈ layer n k, (if i ∈ s ∧ j ∈ s then a else 0) = (pairsCount n k : ℝ) * a := by
-  classical
-  by_cases hk : 2 ≤ k
-  · rw [sum_const_if, pairsCount, if_pos hk]
-    have h := card_filter_powersetCard_subset ({i,j} : Finset (Fin n)) univ k
-      (subset_univ _) (by simpa [hij] using hk)
-    simpa [layer, hij, insert_subset_iff] using congrArg (fun m : ℕ => (m : ℝ) * a) h
-  · rw [pairsCount, if_neg hk, Nat.cast_zero, zero_mul]
-    apply sum_eq_zero
-    intro s hs
-    apply if_neg
-    intro h
-    have hsub : ({i,j} : Finset (Fin n)) ⊆ s := by simp [insert_subset_iff, h]
-    have hcard := card_le_card hsub
-    simp [hij, mem_layer.mp hs] at hcard
-    omega
-
-private theorem one_identity {n k : ℕ} (hk : 0 < k) :
-    (n : ℝ) * Nat.choose (n-1) (k-1) = ((layer n k).card : ℝ) * k := by
-  calc
-    _ = ∑ i : Fin n, ∑ s ∈ layer n k, (if i ∈ s then (1 : ℝ) else 0) := by
-      simp [incidence_one hk, nsmul_eq_mul]
-    _ = _ := by
-      rw [sum_comm]
-      calc
-        _ = ∑ _s ∈ layer n k, (k : ℝ) := by
-          refine sum_congr rfl fun s hs => ?_
-          rw [← sum_filter, sum_const, nsmul_eq_mul, mul_one]
-          simpa using congrArg ((↑) : ℕ → ℝ) (mem_layer.mp hs)
-        _ = _ := by simp [nsmul_eq_mul]
-
-private theorem counts_bound {n k : ℕ} (hk : 0 < k) (hkn : k < n) :
-    let p : ℝ := Nat.choose (n-1) (k-1)
-    let q : ℝ := pairsCount n k
-    let L : ℝ := (layer n k).card
-    0 ≤ p - q ∧ (p-q)*n ≤ L * (min k (n-k) : ℕ) := by
-  dsimp
-  let i : Fin n := ⟨0, by omega⟩
-  let j : Fin n := ⟨1, by omega⟩
-  have hij : i ≠ j := by
-    intro h
-    have he := congrArg Fin.val h
-    contradiction
-  have h₁ := incidence_one hk i (1 : ℝ)
-  have h₂ := incidence_one hk j (1 : ℝ)
-  have h₃ := incidence_two (k := k) hij (1 : ℝ)
-  simp only [mul_one] at h₁ h₂ h₃
-  have hqp : (pairsCount n k : ℝ) ≤ Nat.choose (n-1) (k-1) := by
-    rw [← h₁, ← h₃]
-    apply sum_le_sum
-    intro s _
-    by_cases hi : i ∈ s <;> by_cases hj : j ∈ s <;> simp [hi,hj]
-  have hpq : 2 * (Nat.choose (n-1) (k-1) : ℝ) ≤ (layer n k).card + pairsCount n k := by
-    rw [two_mul, ← h₃]
-    nth_rw 1 [← h₁]
-    rw [← h₂, ← sum_add_distrib]
-    conv_rhs => rw [show ((layer n k).card : ℝ) = ∑ _s ∈ layer n k, (1 : ℝ) by simp]
-    rw [← sum_add_distrib]
-    apply sum_le_sum
-    intro s _
-    by_cases hi : i ∈ s <;> by_cases hj : j ∈ s <;> norm_num [hi,hj]
-  have hpn := one_identity (n := n) hk
-  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg _
-  have hq : (0 : ℝ) ≤ pairsCount n k := Nat.cast_nonneg _
-  constructor
-  · linarith
-  · by_cases h : k ≤ n-k
-    · rw [min_eq_left h]
-      nlinarith
-    · rw [min_eq_right (by omega), Nat.cast_sub hkn.le]
-      nlinarith [mul_le_mul_of_nonneg_right hpq hn]
-
-private theorem sum_sq_shell {n k : ℕ} (hk : 0 < k) (a : Fin n → ℝ)
-    (ha : ∑ i, a i = 0) :
-    ∑ s ∈ layer n k, (∑ i ∈ s, a i)^2 =
-      ((Nat.choose (n-1) (k-1) : ℝ) - pairsCount n k) * ∑ i, (a i)^2 := by
-  classical
-  have hrewrite (s : Finset (Fin n)) :
-      (∑ i ∈ s, a i)^2 =
-        ∑ i : Fin n, ∑ j : Fin n, (if i ∈ s ∧ j ∈ s then a i * a j else 0) := by
-    have hi : (∑ i : Fin n, if i ∈ s then a i else 0) = ∑ i ∈ s, a i := by
-      rw [← sum_filter, filter_mem_eq_inter, univ_inter]
-    rw [← hi, pow_two, sum_mul_sum]
-    refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
-    by_cases hi : i ∈ s <;> by_cases hj : j ∈ s <;> simp [hi,hj]
-  simp_rw [hrewrite]
-  rw [sum_comm]
-  simp_rw [sum_comm (s := layer n k)]
-  calc
-    _ = ∑ i : Fin n, ∑ j : Fin n,
-        (if i = j then
-          (Nat.choose (n-1) (k-1) : ℝ) * (a i * a j)
-        else (pairsCount n k : ℝ) * (a i * a j)) := by
-      refine sum_congr rfl fun i _ => sum_congr rfl fun j _ => ?_
-      by_cases h : i = j
-      · subst j
-        simpa using incidence_one hk i (a i * a i)
-      · simpa [h] using incidence_two (k := k) h (a i * a j)
-    _ = _ := by
-      let p : ℝ := Nat.choose (n-1) (k-1)
-      let q : ℝ := pairsCount n k
-      change (∑ i : Fin n, ∑ j : Fin n, if i=j then p * (a i*a j) else q*(a i*a j)) = _
-      have hinner (i : Fin n) :
-          (∑ j : Fin n, if i=j then p*(a i*a j) else q*(a i*a j)) =
-            (p-q) * (a i)^2 := by
-        have hterm (j : Fin n) :
-            (if i=j then p*(a i*a j) else q*(a i*a j)) =
-              (if j=i then (p-q) * (a i)^2 else 0) + q*(a i*a j) := by
-          by_cases h : j=i
-          · subst j
-            simp
-            ring
-          · simp [h, Ne.symm h]
-        simp_rw [hterm]
-        rw [sum_add_distrib, ← mul_sum, ← mul_sum, ha]
-        simp
-      simp_rw [hinner, ← mul_sum]
-      rfl
-private theorem sum_abs_shell {n k : ℕ} (hk : 0 < k) (hkn : k < n)
-    (a : Fin n → ℝ) (ha : ∑ i, a i = 0) (ha₁ : ∀ i, |a i| ≤ 1) :
-    ∑ s ∈ layer n k, |∑ i ∈ s, a i| ≤
-      ((layer n k).card : ℝ) * Real.sqrt (min k (n-k) : ℕ) := by
-  let L : ℝ := (layer n k).card
-  let M : ℝ := (min k (n-k) : ℕ)
-  let p : ℝ := Nat.choose (n-1) (k-1)
-  let q : ℝ := pairsCount n k
-  obtain ⟨hpq, hb⟩ : 0 ≤ p-q ∧ (p-q)*n ≤ L*M := counts_bound hk hkn
-  have ha₂ : ∑ i, (a i)^2 ≤ (n : ℝ) := by
-    calc
-      _ ≤ ∑ _i : Fin n, (1 : ℝ) := sum_le_sum fun i _ => by
-        obtain ⟨hl, hu⟩ := abs_le.mp (ha₁ i)
-        nlinarith [mul_nonneg (show 0 ≤ 1 - a i by linarith) (show 0 ≤ 1 + a i by linarith)]
-      _ = _ := by simp
-  have hvar : ∑ s ∈ layer n k, (∑ i ∈ s, a i)^2 ≤ L * M := by
-    rw [sum_sq_shell hk a ha]
-    exact (mul_le_mul_of_nonneg_left ha₂ hpq).trans hb
-  have hcs := sum_mul_sq_le_sq_mul_sq (layer n k)
-    (fun s => |∑ i ∈ s, a i|) (fun _ => (1 : ℝ))
-  simp only [mul_one, one_pow, sq_abs, sum_const, nsmul_eq_mul] at hcs
-  have hcs' : (∑ s ∈ layer n k, |∑ i ∈ s, a i|)^2 ≤ (L * Real.sqrt M)^2 := by
-    calc
-      _ ≤ (∑ s ∈ layer n k, (∑ i ∈ s, a i)^2) * L := by simpa [L] using hcs
-      _ ≤ (L*M)*L := mul_le_mul_of_nonneg_right hvar (by positivity)
-      _ = _ := by
-        rw [mul_pow, Real.sq_sqrt (by positivity : 0 ≤ M)]
-        ring
-  change _ ≤ L * Real.sqrt M
-  nlinarith [show 0 ≤ L * Real.sqrt M by positivity]
-
-private def bit (b : Bool) : ℝ := if b then 1 else 0
-
-private noncomputable def centered {n : ℕ} (b : Fin n → Bool) (i : Fin n) : ℝ :=
-  bit (b i) - (∑ j, bit (b j)) / n
-
-private theorem centered_sum {n : ℕ} (hn : 0 < n) (b : Fin n → Bool) :
-    ∑ i, centered b i = 0 := by
-  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
-  unfold centered
-  simp only [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
+theorem K_eq {n : ℕ} (y x : Vtx n) (t : ℝ) (i : Fin n) (h : bw t (y i) (x i) ≠ 0) :
+    K y x t i = W y x t * R t (y i) (x i) := by
+  unfold K W R
+  rw [← Finset.mul_prod_erase univ _ (mem_univ i)]
   field_simp
-  ring
 
-private theorem centered_abs {n : ℕ} (b : Fin n → Bool) (i : Fin n) :
-    |centered b i| ≤ 1 := by
-  have hn : (0 : ℝ) < n := by exact_mod_cast (Nat.zero_lt_of_lt i.isLt)
-  have h0 : 0 ≤ ∑ j, bit (b j) := sum_nonneg fun j _ => by cases b j <;> simp [bit]
-  have h1 : ∑ j, bit (b j) ≤ (n : ℝ) := by
-    calc
-      _ ≤ ∑ _j : Fin n, (1 : ℝ) := sum_le_sum fun j _ => by cases b j <;> simp [bit]
-      _ = _ := by simp
-  have h := div_nonneg h0 hn.le
-  have h' := (div_le_one₀ hn).2 h1
-  have hb : 0 ≤ bit (b i) ∧ bit (b i) ≤ 1 := by cases b i <;> simp [bit]
-  unfold centered
-  exact abs_le.mpr ⟨by linarith [hb.1], by linarith [hb.2]⟩
+theorem bw_deriv (t : ℝ) (a b : Bool) : HasDerivAt (fun s => bw s a b) (bw' t a b) t := by
+  have hh : HasDerivAt (fun s : ℝ => s^2/2) t t := by
+    have h := ((hasDerivAt_id t).pow 2).div_const 2
+    simpa [id, pow_one] using h
+  by_cases h : b = a
+  · simpa [bw, bw', h] using hh.const_sub 1
+  · simpa [bw, bw', h] using hh
 
-private theorem terminal_sum {n : ℕ} (c : Sym2 (Q n) → Bool) (x y : Q n) (s : Finset (Fin n)) :
-    ∑ i ∈ s, terminal c x y i =
-      (s.card : ℝ) * (dist c x y (some false) : ℝ) +
-      (∑ i ∈ s, bit (colourAt c y i)) *
-        ((dist c x y (some true) : ℝ) - dist c x y (some false)) := by
-  rw [mul_comm (∑ i ∈ s, bit (colourAt c y i)), mul_sum, ← nsmul_eq_mul, ← sum_const,
-    ← sum_add_distrib]
-  refine sum_congr rfl fun i _ => ?_
-  cases he : colourAt c y i <;> simp [terminal, bit, he]
+theorem W_deriv {n : ℕ} (y x : Vtx n) (t : ℝ) : HasDerivAt (W y x) (∑ i, K y x t i) t := by
+  unfold W K
+  simpa only [smul_eq_mul, mul_comm] using HasDerivAt.fun_finsetProd (u := (univ : Finset (Fin n))) (fun i _ => bw_deriv t (y i) (x i))
 
-private theorem diff_means {n k : ℕ} (hk : 0 < k) (hkn : k < n)
-    (b : Fin n → Bool) (s : Finset (Fin n)) (hs : s ∈ layer n k) :
-    (∑ i ∈ sᶜ, bit (b i)) / (n-k : ℕ) - (∑ i ∈ s, bit (b i)) / k =
-      -(n : ℝ) / ((k : ℝ) * (n-k : ℕ)) * (∑ i ∈ s, centered b i) := by
-  classical
-  have hc : s.card = k := mem_layer.mp hs
-  have hpart : (∑ i ∈ s, bit (b i)) + (∑ i ∈ sᶜ, bit (b i)) = ∑ i, bit (b i) := by
-    rw [← sum_union (disjoint_compl_right : Disjoint s sᶜ), union_compl]
-  have hkn' : (0 : ℝ) < (↑(n-k : ℕ) : ℝ) := by exact_mod_cast (Nat.sub_pos_of_lt hkn)
-  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
-  have hn' : (0 : ℝ) < n := by exact_mod_cast (hk.trans hkn)
-  simp only [centered, sum_sub_distrib, sum_const, hc, nsmul_eq_mul]
-  rw [Nat.cast_sub hkn.le] at hkn' ⊢
-  rw [← hpart]
-  field_simp
-  ring
+noncomputable def F {n : ℕ} (d : Vtx n → Vtx n → Bool → ℝ) (t : ℝ) : ℝ :=
+  ∑ y, ∑ x, W y x t * d x y false
 
-private noncomputable def discrepancy {n : ℕ} (k : ℕ) (c : Sym2 (Q n) → Bool)
-    (y : Q n) (s : Finset (Fin n)) : ℝ :=
-  ((n : ℝ) / ((k : ℝ) * (n-k : ℕ))) * |∑ i ∈ s, centered (colourAt c y) i|
+theorem F_deriv {n : ℕ} (d : Vtx n → Vtx n → Bool → ℝ) (t : ℝ) :
+    HasDerivAt (F d) (∑ y, ∑ x, ∑ i, K y x t i * d x y false) t := by
+  unfold F
+  simp only [← Finset.sum_mul]
+  exact HasDerivAt.fun_sum (fun y _ => HasDerivAt.fun_sum (fun x _ => (W_deriv y x t).mul_const _))
 
-private theorem out_in_point {n k : ℕ} (hk : 0 < k) (hkn : k < n)
-    (c : Sym2 (Q n) → Bool) (x y : Q n) (s : Finset (Fin n)) (hs : s ∈ layer n k) :
-    (∑ i ∈ sᶜ, terminal c x y i) / (n-k : ℕ) ≤
-      (∑ i ∈ s, terminal c x y i) / k + discrepancy k c y s := by
-  classical
-  let d : ℝ := (dist c x y (some true) : ℝ) - dist c x y (some false)
-  have h₁ : (dist c x y (some true) : ℝ) ≤ dist c x y (some false) + 1 := by
-    exact_mod_cast dist_compare c x y (some true) (some false)
-  have h₂ : (dist c x y (some false) : ℝ) ≤ dist c x y (some true) + 1 := by
-    exact_mod_cast dist_compare c x y (some false) (some true)
-  have hd : |d| ≤ 1 := abs_le.mpr ⟨by dsimp [d]; linarith, by dsimp [d]; linarith⟩
-  have hc := mem_layer.mp hs
-  have hcc : sᶜ.card = n-k := by simp [card_compl, hc]
-  have hkn' : (0 : ℝ) < (↑(n-k : ℕ) : ℝ) := by exact_mod_cast (Nat.sub_pos_of_lt hkn)
-  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
-  apply (sub_le_iff_le_add').mp
-  rw [terminal_sum, terminal_sum, hc, hcc]
-  simp only [add_div, mul_comm _ (dist c x y (some false) : ℝ),
-    mul_div_cancel_right₀ _ hkn'.ne', mul_div_cancel_right₀ _ hk'.ne']
-  have he :
-      ((∑ i ∈ sᶜ, bit (colourAt c y i)) * d / (n-k : ℕ)) -
-        ((∑ i ∈ s, bit (colourAt c y i)) * d / k) =
-        ((∑ i ∈ sᶜ, bit (colourAt c y i)) / (n-k : ℕ) -
-          (∑ i ∈ s, bit (colourAt c y i)) / k) * d := by ring
-  rw [add_sub_add_left_eq_sub, he, diff_means hk hkn _ _ hs]
-  apply (le_abs_self _).trans
-  unfold discrepancy
-  rw [abs_mul, abs_mul, abs_div, abs_neg, abs_of_nonneg (Nat.cast_nonneg n),
-    abs_of_nonneg (mul_nonneg hk'.le hkn'.le)]
-  exact mul_le_of_le_one_right (by positivity) hd
-private theorem scaled_deviation {n k : ℕ} (hk : 0 < k) (hkn : k < n) :
-    ((n : ℝ) / ((k : ℝ) * (n-k : ℕ))) * Real.sqrt (min k (n-k) : ℕ) ≤
-      2 / Real.sqrt (min k (n-k) : ℕ) := by
-  let m : ℝ := (min k (n-k) : ℕ)
-  let t : ℝ := (n-k : ℕ)
-  have ht : 0 < t := by dsimp [t]; exact_mod_cast Nat.sub_pos_of_lt hkn
-  have hk' : (0 : ℝ) < k := by exact_mod_cast hk
-  have hm : 0 < m := by dsimp [m]; exact_mod_cast lt_min hk (Nat.sub_pos_of_lt hkn)
-  have hmt : m ≤ t := by dsimp [m,t]; exact_mod_cast min_le_right k (n-k)
-  have hmk : m ≤ (k : ℝ) := by dsimp [m]; exact_mod_cast min_le_left k (n-k)
-  have hnt : (n : ℝ) = k + t := by dsimp [t]; rw [Nat.cast_sub hkn.le]; ring
-  have hnm : (n : ℝ) * m ≤ 2*((k : ℝ)*t) := by
-    rw [hnt, add_mul]
-    nlinarith [mul_le_mul_of_nonneg_left hmt hk'.le, mul_le_mul_of_nonneg_left hmk ht.le]
-  change ((n : ℝ) / ((k : ℝ)*t)) * Real.sqrt m ≤ 2 / Real.sqrt m
-  have hs : 0 < Real.sqrt m := Real.sqrt_pos.2 hm
-  calc
-    _ ≤ (2/m) * Real.sqrt m :=
-      mul_le_mul_of_nonneg_right ((div_le_div_iff₀ (mul_pos hk' ht) hm).2 hnm) hs.le
-    _ = _ := by
-      field_simp
-      nlinarith [Real.sq_sqrt hm.le]
+theorem F_cancel {n : ℕ} (d : Vtx n → Vtx n → Bool → ℝ) (c : Vtx n → Fin n → Bool)
+    (hc : ∀ x y i, d x (flip y i) (c (flip y i) i) = d x y (c y i)) (t : ℝ) :
+    ∑ y, ∑ x, ∑ i, K y x t i * d x y (c y i) = 0 := by
+  rw [Finset.sum_comm]
+  apply Finset.sum_eq_zero
+  intro x _
+  rw [Finset.sum_comm]
+  apply Finset.sum_eq_zero
+  intro i _
+  let f := fun y => K y x t i * d x y (c y i)
+  have he : ∑ y, f (flip y i) = ∑ y, f y := Equiv.sum_comp (flipE i) f
+  have hn : ∀ y, f (flip y i) = - f y := by intro y; simp [f, K_flip, hc]
+  simp only [hn, Finset.sum_neg_distrib] at he
+  change ∑ y, f y = 0
+  linarith
 
-private theorem mean_discrepancy {n k : ℕ} (hk : 0 < k) (hkn : k < n)
-    (c : Sym2 (Q n) → Bool) :
-    (shellMean k fun x s => discrepancy k c (flip x s) s) ≤
-      2 / Real.sqrt (min k (n-k) : ℕ) := by
-  rw [shellMean_flip, ← shellMean_const (n := n) hkn.le
-    (2 / Real.sqrt (min k (n-k) : ℕ))]
-  unfold shellMean
-  apply div_le_div_of_nonneg_right ?_ (by positivity)
-  apply sum_le_sum
+theorem F_zero {n : ℕ} (d : Vtx n → Vtx n → Bool → ℝ) (hd : ∀ x, d x x false = 0) : F d 0 = 0 := by
+  unfold F
+  apply Finset.sum_eq_zero
   intro y _
-  unfold discrepancy
-  rw [← mul_sum, sum_const, nsmul_eq_mul]
-  have hcoal : 0 ≤ ((n : ℝ) / ((k : ℝ) * (n-k : ℕ))) := by positivity
+  apply Finset.sum_eq_zero
+  intro x _
+  by_cases h : x = y
+  · subst x; simp [hd]
+  · obtain ⟨i, hi⟩ : ∃ i, x i ≠ y i := by
+      by_contra! hn
+      exact h (funext hn)
+    have hk : W y x 0 = 0 := by
+      apply Finset.prod_eq_zero (Finset.mem_univ i)
+      simp [bw, hi]
+    simp [hk]
+
+theorem W_one {n : ℕ} (y x : Vtx n) : W y x 1 = (Fintype.card (Vtx n) : ℝ)⁻¹ := by
+  have h (i : Fin n) : bw 1 (y i) (x i) = 2⁻¹ := by unfold bw; split <;> norm_num
+  simp [W, h]
+
+theorem F_bound {n : ℕ} (d : Vtx n → Vtx n → Bool → ℝ) (hd : ∀ x, d x x false = 0)
+    (B : ℝ) (hB : ∀ t : ℝ, 0 < t → t < 1 → (∑ y, ∑ x, ∑ i, K y x t i * d x y false) ≤ B) : F d 1 ≤ B := by
+  obtain ⟨t, ht, he⟩ := exists_deriv_eq_slope (F d) (show (0 : ℝ) < 1 by norm_num)
+    (fun t _ => (F_deriv d t).continuousAt.continuousWithinAt)
+    (fun t _ => (F_deriv d t).differentiableAt.differentiableWithinAt)
+  rw [(F_deriv d t).deriv, F_zero d hd] at he
+  have hh := hB t ht.1 ht.2
+  linarith [show (∑ y, ∑ x, ∑ i, K y x t i * d x y false) = F d 1 by simpa using he]
+
+set_option maxHeartbeats 1000000 in
+theorem F_speed {n : ℕ} (d : Vtx n → Vtx n → Bool → ℝ) (c : Vtx n → Fin n → Bool)
+    (hc : ∀ x y i, d x (flip y i) (c (flip y i) i) = d x y (c y i))
+    (hd : ∀ x y, |d x y false - d x y true| ≤ 1) {t : ℝ} (ht : 0 < t) (ht' : t ≤ 1) :
+    (∑ y, ∑ x, ∑ i, K y x t i * d x y false) ≤ Fintype.card (Vtx n) * (2 * Real.sqrt n) := by
+  classical
+  have hcancel := F_cancel d c hc t
+  have he : (∑ y, ∑ x, ∑ i, K y x t i * (d x y false - d x y (c y i))) =
+      ∑ y, ∑ x, ∑ i, K y x t i * d x y false := by
+    simp only [mul_sub, Finset.sum_sub_distrib, hcancel, sub_zero]
+  have hconst : (∑ _y : Vtx n, 2 * Real.sqrt n) = (Fintype.card (Vtx n) : ℝ) * (2 * Real.sqrt n) := by
+    simp only [Finset.sum_const, nsmul_eq_mul, Finset.card_univ]
+  rw [← he, ← hconst]
+  apply Finset.sum_le_sum
+  intro y _
+  let s : Finset (Fin n) := univ.filter (fun i => c y i = true)
+  refine le_trans (Finset.sum_le_sum (fun x _ => ?_)) (W_abs y ht ht' s)
+  have hx : (∑ i, K y x t i * (d x y false - d x y (c y i))) =
+      W y x t * ((∑ i ∈ s, R t (y i) (x i)) * (d x y false - d x y true)) := by
+    rw [Finset.sum_mul, Finset.mul_sum]
+    simp only [s, Finset.sum_filter]
+    apply Finset.sum_congr rfl
+    intro i _
+    rw [K_eq y x t i (bw_pos ht ht' _ _).ne']
+    cases c y i <;> simp [mul_assoc]
+  rw [hx]
+  apply mul_le_mul_of_nonneg_left _ (W_nonneg y x ht ht')
+  exact (le_abs_self _).trans (by rw [abs_mul]; simpa using mul_le_mul_of_nonneg_left (hd x y) (abs_nonneg (∑ i ∈ s, R t (y i) (x i))))
+
+theorem pairing_sum {n : ℕ} (d : Vtx n → Vtx n → Bool → ℝ) (pair : Equiv.Perm (Vtx n))
+    (htri : ∀ x y z, d x z false ≤ d x y false + d y z false) :
+    (∑ x, d x (pair x) false) ≤ 2 * F d 1 := by
+  let N : ℝ := Fintype.card (Vtx n)
+  have hN : 0 < N := by
+    change 0 < (Fintype.card (Vtx n) : ℝ)
+    exact_mod_cast (Fintype.card_pos (α := Vtx n))
+  have hpt (y : Vtx n) : (∑ x, d x (pair x) false) ≤ (∑ x, d x y false) + ∑ x, d y x false := by
+    rw [← Equiv.sum_comp pair (fun x => d y x false), ← Finset.sum_add_distrib]
+    exact Finset.sum_le_sum fun x _ => htri x y (pair x)
+  have hs := Finset.sum_le_sum (s := (univ : Finset (Vtx n))) (fun y _ => hpt y)
+  simp only [Finset.sum_const, nsmul_eq_mul, Finset.card_univ, Finset.sum_add_distrib] at hs
+  rw [Finset.sum_comm (f := fun y x => d y x false)] at hs
+  change N * (∑ x, d x (pair x) false) ≤ _ at hs
+  have hF : F d 1 = N⁻¹ * ∑ y, ∑ x, d x y false := by
+    simp only [F, W_one, Finset.mul_sum, N]
+  rw [hF]
   calc
-    _ ≤ ((n : ℝ) / ((k : ℝ)*(n-k : ℕ))) *
-        (((layer n k).card : ℝ) * Real.sqrt (min k (n-k) : ℕ)) :=
-      mul_le_mul_of_nonneg_left
-        (sum_abs_shell hk hkn (centered (colourAt c y))
-          (centered_sum (hk.trans hkn) _) (centered_abs _)) hcoal
-    _ = ((layer n k).card : ℝ) *
-        (((n : ℝ) / ((k : ℝ)*(n-k : ℕ))) * Real.sqrt (min k (n-k) : ℕ)) := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left (scaled_deviation hk hkn) (by positivity)
+    _ = N⁻¹ * (N * ∑ x, d x (pair x) false) := by rw [← mul_assoc, inv_mul_cancel₀ hN.ne', one_mul]
+    _ ≤ N⁻¹ * ((∑ y, ∑ x, d x y false) + ∑ y, ∑ x, d x y false) :=
+      mul_le_mul_of_nonneg_left hs (inv_nonneg.mpr hN.le)
+    _ = _ := by ring
 
-private theorem outgoing_step {n k : ℕ} (hk : 0 < k) (hkn : k < n)
-    (c : Sym2 (Q n) → Bool) :
-    outgoing c k ≤ outgoing c (k-1) + 2 / Real.sqrt (min k (n-k) : ℕ) := by
-  have h : outgoing c k ≤ incoming c k + (shellMean k fun x s => discrepancy k c (flip x s) s) := by
-    unfold outgoing incoming
-    rw [← shellMean_add]
-    exact shellMean_mono fun x s hs => out_in_point hk hkn c x (flip x s) s hs
-  have hg := incoming_le_outgoing (k := k-1) (by omega) c
-  rw [show k-1+1 = k by omega] at hg
-  exact h.trans (add_le_add hg (mean_discrepancy hk hkn c))
-
-private theorem sqrt_step (j : ℕ) (hj : 0 < j) :
-    2 / Real.sqrt j ≤ 4 * (Real.sqrt j - Real.sqrt (j-1 : ℕ)) := by
-  have hjr : (0 : ℝ) < j := by exact_mod_cast hj
-  have h0 := Real.sqrt_pos.2 hjr
-  have h1 := Real.sqrt_le_sqrt (show ((j-1 : ℕ) : ℝ) ≤ j by exact_mod_cast Nat.sub_le j 1)
-  have h2 := Real.sq_sqrt hjr.le
-  have h3 := Real.sq_sqrt (show (0 : ℝ) ≤ (↑(j-1 : ℕ) : ℝ) by positivity)
-  have he : ((j-1 : ℕ) : ℝ) = (j : ℝ) - 1 := by exact_mod_cast Nat.cast_sub (R := ℝ) (Nat.succ_le_of_lt hj)
-  apply (div_le_iff₀ h0).2
-  nlinarith [sq_nonneg (Real.sqrt j - Real.sqrt (j-1 : ℕ))]
-
-private noncomputable def potential (n k : ℕ) : ℝ :=
-  4 * (Real.sqrt k + Real.sqrt (n-1 : ℕ) - Real.sqrt (n-1-k : ℕ))
-
-private theorem potential_step {n k : ℕ} (hk : 0 < k) (hkn : k < n) :
-    potential n (k-1) + 2 / Real.sqrt (min k (n-k) : ℕ) ≤ potential n k := by
-  have ha := sqrt_step k hk
-  have hb := sqrt_step (n-k) (Nat.sub_pos_of_lt hkn)
-  have e₁ : n-1-(k-1) = n-k := by omega
-  have e₂ : n-1-k = n-k-1 := by omega
-  have hsum : 2 / Real.sqrt (min k (n-k) : ℕ) ≤
-      2 / Real.sqrt k + 2 / Real.sqrt (n-k : ℕ) := by
-    by_cases h : k ≤ n-k
-    · rw [min_eq_left h]
-      exact le_add_of_nonneg_right (by positivity)
-    · rw [min_eq_right (by omega)]
-      exact le_add_of_nonneg_left (by positivity)
-  unfold potential
-  rw [e₁, e₂]
-  linarith
-
-private theorem outgoing_le_potential {n k : ℕ} (hkn : k < n) (c : Sym2 (Q n) → Bool) :
-    outgoing c k ≤ potential n k := by
-  induction k with
-  | zero => simp [outgoing_zero, potential]
-  | succ k ih =>
-    have hk : 0 < k+1 := Nat.succ_pos _
-    have hp := outgoing_step hk hkn c
-    have hq := potential_step hk hkn
-    simp only [Nat.add_sub_cancel] at hp hq
-    exact hp.trans ((add_le_add (ih (by omega)) le_rfl).trans hq)
-
-private theorem potential_le {n k : ℕ} (hk : k ≤ n) :
-    potential n k ≤ 8 * Real.sqrt n := by
-  have h₁ := Real.sqrt_le_sqrt (show (k : ℝ) ≤ n by exact_mod_cast hk)
-  have h₂ := Real.sqrt_le_sqrt (show ((n-1 : ℕ) : ℝ) ≤ n by exact_mod_cast Nat.sub_le n 1)
-  have h₃ := Real.sqrt_nonneg (↑(n-1-k : ℕ))
-  unfold potential
-  linarith
-
-private theorem plain_shell_bound {n k : ℕ} (hkn : k ≤ n) (c : Sym2 (Q n) → Bool) :
-    (shellMean k fun x s => (dist c x (flip x s) none : ℝ)) ≤ 8 * Real.sqrt n := by
-  cases k with
-  | zero =>
-    rw [← shellMean_const (n := n) (Nat.zero_le n) (8 * Real.sqrt n)]
-    apply shellMean_mono
-    intro x s hs
-    have e : s = ∅ := card_eq_zero.mp (mem_layer.mp hs)
-    subst s
-    rw [show flip x ∅ = x from funext fun i => by simp [flip], dist_self]
-    simp only [Nat.cast_zero]
-    positivity
-  | succ k =>
-    have h : k < n := by omega
-    exact (plain_le_incoming (Nat.succ_pos _) c).trans
-      ((incoming_le_outgoing h c).trans ((outgoing_le_potential h c).trans (potential_le h.le)))
-private def flipEquiv {n : ℕ} (x : Q n) : Finset (Fin n) ≃ Q n where
-  toFun := flip x
-  invFun := diff x
-  left_inv := diff_flip x
-  right_inv := flip_diff x
-
-private theorem sum_layers {n : ℕ} (f : Finset (Fin n) → ℝ) :
-    ∑ s : Finset (Fin n), f s = ∑ k ∈ range (n+1), ∑ s ∈ layer n k, f s := by
-  have H : ∀ s ∈ (univ : Finset (Finset (Fin n))), s.card ∈ range (n+1) := by
-    intro s _
-    have hs := card_le_univ s
-    rw [Fintype.card_fin] at hs
-    exact mem_range.mpr (by omega)
-  rw [← sum_fiberwise_of_maps_to H f]
-  refine sum_congr rfl fun k _ => ?_
-  congr 1
-  ext s
-  simp
-
-private theorem sum_cube_layers {n : ℕ} (f : Q n → Q n → ℝ) :
-    (∑ x : Q n, ∑ y : Q n, f x y) =
-      ∑ k ∈ range (n+1), ∑ x : Q n, ∑ s ∈ layer n k, f x (flip x s) := by
+set_option maxHeartbeats 1000000 in
+theorem avg_le {n : ℕ} (pair : Equiv.Perm (Vtx n)) (color : Sym2 (Vtx n) → Bool) :
+    (∑ x, (D pair color x : ℝ)) / 2^n ≤ 4 * Real.sqrt n := by
+  let d : Vtx n → Vtx n → Bool → ℝ := fun x y b => distC color x y b
+  have hfd : F d 1 ≤ Fintype.card (Vtx n) * (2 * Real.sqrt n) := by
+    apply F_bound d (by intro x; simp [d])
+    intro t ht ht'
+    apply F_speed d (ec color) _ _ ht ht'.le
+    · intro x y i
+      rw [ec_flip]
+      dsimp only [d]
+      exact_mod_cast distC_move color x y i
+    · intro x y
+      have h1 : d x y false ≤ d x y true + 1 := by dsimp only [d]; exact_mod_cast distC_change color x y true false
+      have h2 : d x y true ≤ d x y false + 1 := by dsimp only [d]; exact_mod_cast distC_change color x y false true
+      exact abs_le.mpr ⟨by linarith, by linarith⟩
+  have hpair := pairing_sum d pair (fun x y z => by dsimp only [d]; exact_mod_cast distC_triangle color x y z)
+  have hN : (Fintype.card (Vtx n) : ℝ) = 2^n := by simp [Vtx]
+  rw [← hN]
+  apply (div_le_iff₀ (show 0 < (Fintype.card (Vtx n) : ℝ) by rw [hN]; positivity)).2
   calc
-    _ = ∑ x : Q n, ∑ s : Finset (Fin n), f x (flip x s) :=
-      sum_congr rfl fun x _ => (Fintype.sum_equiv (flipEquiv x) _ _ (fun s => rfl)).symm
-    _ = ∑ x : Q n, ∑ k ∈ range (n+1), ∑ s ∈ layer n k, f x (flip x s) :=
-      sum_congr rfl fun x _ => sum_layers _
-    _ = _ := sum_comm
+    _ ≤ ∑ x, d x (pair x) false := Finset.sum_le_sum fun x _ => by dsimp only [d]; exact_mod_cast min_le_distC pair color x
+    _ ≤ 2 * F d 1 := hpair
+    _ ≤ 2 * ((Fintype.card (Vtx n) : ℝ) * (2 * Real.sqrt n)) := by gcongr
+    _ = _ := by ring
 
-private theorem total_bound {n : ℕ} (c : Sym2 (Q n) → Bool) :
-    (∑ x : Q n, ∑ y : Q n, (dist c x y none : ℝ)) ≤
-      8 * Real.sqrt n * (Fintype.card (Q n) : ℝ)^2 := by
-  let B : ℝ := 8 * Real.sqrt n
-  have he : B * (Fintype.card (Q n) : ℝ)^2 = ∑ _x : Q n, ∑ _y : Q n, B := by
-    simp only [sum_const, nsmul_eq_mul, card_univ]
-    ring
-  change _ ≤ B * (Fintype.card (Q n) : ℝ)^2
-  rw [he, sum_cube_layers, sum_cube_layers]
-  apply sum_le_sum
-  intro k hk
-  have hkn : k ≤ n := Nat.le_of_lt_succ (mem_range.mp hk)
-  have hc : (0 : ℝ) < Fintype.card (Q n) := by exact_mod_cast Fintype.card_pos
-  have hs : (0 : ℝ) < (layer n k).card := by exact_mod_cast layer_pos hkn
-  have h := (div_le_iff₀ (mul_pos hc hs)).mp (plain_shell_bound hkn c)
-  change _ ≤ B * ((Fintype.card (Q n) : ℝ) * (layer n k).card) at h
-  have hconst : (∑ _x : Q n, ∑ _s ∈ layer n k, B) =
-      B * ((Fintype.card (Q n) : ℝ) * (layer n k).card) := by
-    simp only [sum_const, nsmul_eq_mul, card_univ]
-    ring
-  rw [hconst]
-  exact h
-
-private theorem pair_bound {n : ℕ} (hn : 2 ≤ n) (σ : Equiv.Perm (Q n)) (c : Sym2 (Q n) → Bool) :
-    (∑ x : Q n, (D σ c x : ℝ)) / 2^n ≤ 17 * Real.sqrt n := by
-  let V : ℝ := Fintype.card (Q n)
-  let A : ℝ := ∑ x : Q n, ∑ y : Q n, (dist c x y none : ℝ)
-  let T : ℝ := ∑ x : Q n, (D σ c x : ℝ)
-  have hv : 0 < V := by dsimp [V]; exact_mod_cast Fintype.card_pos
-  have hv' : V = 2^n := by simp [V]
-  have hcard : ∑ _h : Q n, T = V*T := by simp [V, nsmul_eq_mul]
-  have hsum : V*T ≤ A + A + V^2 := by
-    rw [← hcard]
-    calc
-      _ ≤ ∑ h : Q n, ∑ x : Q n, ((dist c x h none : ℝ) + dist c h (σ x) none + 1) := by
-        apply sum_le_sum
-        intro h _
-        apply sum_le_sum
-        intro x _
-        exact_mod_cast (D_le_dist σ c x).trans (dist_triangle c x h (σ x))
-      _ = _ := by
-        simp only [sum_add_distrib, sum_const, nsmul_eq_mul, mul_one, card_univ]
-        have h₁ : ∑ h : Q n, ∑ x : Q n, (dist c x h none : ℝ) = A := sum_comm
-        have h₂ : ∑ h : Q n, ∑ x : Q n, (dist c h (σ x) none : ℝ) = A :=
-          sum_congr rfl fun h _ => Fintype.sum_equiv σ _ _ (fun x => rfl)
-        rw [h₁, h₂]
-        change A + A + V*V = _
-        ring
-  have hA : A ≤ 8 * Real.sqrt n * V^2 := total_bound c
-  have hn' : 1 ≤ Real.sqrt (n : ℝ) := by
-    have h' : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
-    simpa using Real.sqrt_le_sqrt h'
-  rw [← hv']
-  change T / V ≤ _
-  apply (div_le_iff₀ hv).2
-  apply (mul_le_mul_iff_right₀ hv).1
-  nlinarith [mul_le_mul_of_nonneg_right hn' (sq_nonneg V)]
-
-end CubeSwitch
+end OMA.S_mo_199269
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_199269.main) := by
   intro h
-  obtain ⟨N, hN⟩ := h 17
-  obtain ⟨σ, c, _, hlt⟩ := hN (max N 2) (le_max_left _ _)
-  exact (not_lt_of_ge (CubeSwitch.pair_bound (le_max_right N 2) σ c)) hlt
+  obtain ⟨n₀, h₀⟩ := h 4
+  obtain ⟨pair, color, _, hlt⟩ := h₀ (n₀+1) (Nat.le_succ n₀)
+  exact (not_lt_of_ge (OMA.S_mo_199269.avg_le pair color)) hlt

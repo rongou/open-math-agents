@@ -6,7 +6,6 @@ import Mathlib
 -- Credit: @t1c1
 -- Author: Thomas Ciszek
 
-namespace OMA.P_mo_214591
 open OMA.S_mo_214591
 
 /-- A computable copy of `MoverWins` with a move budget `k`. -/
@@ -97,8 +96,7 @@ lemma connected_iff (t : TopologicalSpace (Fin 3)) : @ConnectedSpace (Fin 3) t �
     · have h2 : IsOpen (s : Set (Fin 3))ᶜ := isOpen_compl_iff.mpr hs.1
       simpa using h2
 
-theorem solution : ∀ t : TopologicalSpace (Fin 3), (legal t).Nonempty →
-    (¬ MoverWins (legal t) ↔ ¬ @ConnectedSpace (Fin 3) t) := by
+theorem OMA.solution : type_of% @OMA.S_mo_214591.main := by
   intro t hne
   have hcard : (legal t).card ≤ 8 := by
     have := Finset.card_le_univ (legal t)
@@ -118,6 +116,3 @@ theorem solution : ∀ t : TopologicalSpace (Fin 3), (legal t).Nonempty →
     · simpa using hU.union hV
     · simpa using hU.inter hV
 
-end OMA.P_mo_214591
-
-theorem OMA.solution : type_of% @OMA.S_mo_214591.main := OMA.P_mo_214591.solution

@@ -20,11 +20,11 @@ interleaved-ends predicate are identified with the source definitions).
 namespace OMA.P_arxiv_2610_29846
 
 /-- Zero-based one-line entries, with an irrelevant default outside the word. -/
-def entry {n : ℕ} (w : Fin n → Fin n) (i : ℕ) : ℕ :=
+def q1 {n : ℕ} (w : Fin n → Fin n) (i : ℕ) : ℕ :=
   (List.ofFn fun k => (w k).val).getD i 0
 
 /-- Each prescribed window position lies in the exact source permutation length. -/
-def windowIndex (K m j : ℕ) (t : Fin j) (a : Fin K) :
+def q2 (K m j : ℕ) (t : Fin j) (a : Fin K) :
     Fin (K + (j - 1) * (K - m)) :=
   ⟨t.val * (K - m) + a.val, by
     have ht : t.val ≤ j - 1 := by omega
@@ -32,31 +32,31 @@ def windowIndex (K m j : ℕ) (t : Fin j) (a : Fin K) :
     omega⟩
 
 /-- All strict comparisons in all regularly prescribed windows; extras are allowed. -/
-def Packs {K : ℕ} (p : Fin K → Fin K) (m j : ℕ)
+def q3 {K : ℕ} (p : Fin K → Fin K) (m j : ℕ)
     (w : Fin (K + (j - 1) * (K - m)) → Fin (K + (j - 1) * (K - m))) : Prop :=
   ∀ t : Fin j, ∀ a b : Fin K,
-    (w (windowIndex K m j t a) < w (windowIndex K m j t b) ↔ p a < p b)
+    (w (q2 K m j t a) < w (q2 K m j t b) ↔ p a < p b)
 
 /-- Actual permutations, without a quotient or an occurrence-avoidance condition. -/
-def SourcePacking {K : ℕ} (p : Fin K → Fin K) (m j : ℕ) :=
-  {w : Equiv.Perm (Fin (K + (j - 1) * (K - m))) // Packs p m j w}
+def q4 {K : ℕ} (p : Fin K → Fin K) (m j : ℕ) :=
+  {w : Equiv.Perm (Fin (K + (j - 1) * (K - m))) // q3 p m j w}
 
 /-- The original packing cardinality. -/
-noncomputable def count {K : ℕ} (p : Fin K → Fin K) (m j : ℕ) : ℕ :=
-  Nat.card (SourcePacking p m j)
+noncomputable def q5 {K : ℕ} (p : Fin K → Fin K) (m j : ℕ) : ℕ :=
+  Nat.card (q4 p m j)
 
 /-- The prescribed odd prefix and even suffix; the middle is unrestricted. -/
-def Prescribed {K : ℕ} (p : Fin K → Fin K) (m : ℕ) : Prop :=
-  (∀ a : Fin m, entry p a.val = 2 * a.val) ∧
-  (∀ a : Fin m, entry p (K - m + a.val) = 2 * a.val + 1)
+def q6 {K : ℕ} (p : Fin K → Fin K) (m : ℕ) : Prop :=
+  (∀ a : Fin m, q1 p a.val = 2 * a.val) ∧
+  (∀ a : Fin m, q1 p (K - m + a.val) = 2 * a.val + 1)
 
 /-- The competitor 13472568, with values shifted down by one. -/
-def competitor : Fin 8 → Fin 8 := ![0, 2, 3, 6, 1, 4, 5, 7]
+def q7 : Fin 8 → Fin 8 := ![0, 2, 3, 6, 1, 4, 5, 7]
 
 /-- The prescribed pattern 13572468, with values shifted down by one. -/
-def prescribed : Fin 8 → Fin 8 := ![0, 2, 4, 6, 1, 3, 5, 7]
+def q8 : Fin 8 → Fin 8 := ![0, 2, 4, 6, 1, 3, 5, 7]
 
-private def piCertificate : Finset (Fin 12 → Fin 12) :=
+private def q9 : Finset (Fin 12 → Fin 12) :=
   {![0, 2, 3, 7, 1, 5, 6, 10, 4, 8, 9, 11],
    ![0, 2, 3, 8, 1, 5, 6, 10, 4, 7, 9, 11],
    ![0, 2, 3, 9, 1, 5, 6, 10, 4, 7, 8, 11],
@@ -67,7 +67,7 @@ private def piCertificate : Finset (Fin 12 → Fin 12) :=
    ![0, 3, 4, 8, 1, 5, 6, 10, 2, 7, 9, 11],
    ![0, 3, 4, 9, 1, 5, 6, 10, 2, 7, 8, 11]}
 
-private lemma pi_complete (w : Fin 12 → Fin 12)
+private lemma q10 (w : Fin 12 → Fin 12)
     (hi : Function.Injective w)
     (h0 : w 0 < w 4)
     (h1 : w 4 < w 1)
@@ -83,7 +83,7 @@ private lemma pi_complete (w : Fin 12 → Fin 12)
     (h11 : w 9 < w 10)
     (h12 : w 10 < w 7)
     (h13 : w 7 < w 11)
-    : w ∈ piCertificate := by
+    : w ∈ q9 := by
   have ne1_8 : (w 1).val ≠ (w 8).val := by
     intro he; exact absurd (hi (Fin.ext he)) (by decide)
   have ne2_8 : (w 2).val ≠ (w 8).val := by
@@ -151,7 +151,7 @@ private lemma pi_complete (w : Fin 12 → Fin 12)
     rw [hw]
     decide +kernel
 
-private def rhoCertificate : Finset (Fin 12 → Fin 12) :=
+private def q11 : Finset (Fin 12 → Fin 12) :=
   {![0, 2, 5, 8, 1, 4, 7, 10, 3, 6, 9, 11],
    ![0, 2, 5, 9, 1, 4, 7, 10, 3, 6, 8, 11],
    ![0, 2, 6, 8, 1, 4, 7, 10, 3, 5, 9, 11],
@@ -161,7 +161,7 @@ private def rhoCertificate : Finset (Fin 12 → Fin 12) :=
    ![0, 3, 6, 8, 1, 4, 7, 10, 2, 5, 9, 11],
    ![0, 3, 6, 9, 1, 4, 7, 10, 2, 5, 8, 11]}
 
-private lemma rho_complete (w : Fin 12 → Fin 12)
+private lemma q12 (w : Fin 12 → Fin 12)
     (hi : Function.Injective w)
     (h0 : w 0 < w 4)
     (h1 : w 4 < w 1)
@@ -177,7 +177,7 @@ private lemma rho_complete (w : Fin 12 → Fin 12)
     (h11 : w 6 < w 10)
     (h12 : w 10 < w 7)
     (h13 : w 7 < w 11)
-    : w ∈ rhoCertificate := by
+    : w ∈ q11 := by
   have ne1_8 : (w 1).val ≠ (w 8).val := by
     intro he; exact absurd (hi (Fin.ext he)) (by decide)
   have ne2_9 : (w 2).val ≠ (w 9).val := by
@@ -239,10 +239,10 @@ private lemma rho_complete (w : Fin 12 → Fin 12)
     decide +kernel
 
 /-- Rank assignments and actual source permutations correspond in both directions. -/
-noncomputable def encodingEquiv {K : ℕ} (p : Fin K → Fin K) (m j : ℕ) :
-    SourcePacking p m j ≃
+noncomputable def q13 {K : ℕ} (p : Fin K → Fin K) (m j : ℕ) :
+    q4 p m j ≃
       {w : Fin (K + (j - 1) * (K - m)) → Fin (K + (j - 1) * (K - m)) //
-        Function.Injective w ∧ Packs p m j w} where
+        Function.Injective w ∧ q3 p m j w} where
   toFun w := ⟨w.val, w.val.injective, w.property⟩
   invFun w := ⟨Equiv.ofBijective w.val (Finite.injective_iff_bijective.mp w.property.1),
     w.property.2⟩
@@ -250,18 +250,18 @@ noncomputable def encodingEquiv {K : ℕ} (p : Fin K → Fin K) (m j : ℕ) :
   right_inv w := by apply Subtype.ext; rfl
 
 /-- No labeling factor is introduced by the rank-assignment representation. -/
-theorem source_cardinality {K : ℕ} (m j : ℕ) (p : Fin K → Fin K) :
-    count p m j = Nat.card
+theorem q14 {K : ℕ} (m j : ℕ) (p : Fin K → Fin K) :
+    q5 p m j = Nat.card
       {w : Fin (K + (j - 1) * (K - m)) → Fin (K + (j - 1) * (K - m)) //
-        Function.Injective w ∧ Packs p m j w} :=
-  Nat.card_congr (encodingEquiv p m j)
+        Function.Injective w ∧ q3 p m j w} :=
+  Nat.card_congr (q13 p m j)
 
-private lemma pi_membership (w : Fin 12 → Fin 12) :
-    w ∈ piCertificate ↔ Function.Injective w ∧ Packs competitor 4 2 w := by
+private lemma q15 (w : Fin 12 → Fin 12) :
+    w ∈ q9 ↔ Function.Injective w ∧ q3 q7 4 2 w := by
   constructor
   · intro hw
-    simp only [piCertificate, Finset.mem_insert, Finset.mem_singleton] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> unfold Packs Function.Injective <;> decide +kernel
+    simp only [q9, Finset.mem_insert, Finset.mem_singleton] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> unfold q3 Function.Injective <;> decide +kernel
   · rintro ⟨hi, h⟩
     have h0 := (h 0 0 4).2 (by decide)
     change w 0 < w 4 at h0
@@ -291,21 +291,21 @@ private lemma pi_membership (w : Fin 12 → Fin 12) :
     change w 10 < w 7 at h12
     have h13 := (h 1 3 7).2 (by decide)
     change w 7 < w 11 at h13
-    exact pi_complete w hi h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13
+    exact q10 w hi h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13
 
 /-- The exact original packing count for 13472568. -/
-theorem count_competitor : count competitor 4 2 = 9 := by
+theorem q16 : q5 q7 4 2 = 9 := by
   classical
-  rw [source_cardinality, Nat.card_eq_fintype_card,
-    Fintype.card_of_subtype piCertificate pi_membership]
+  rw [q14, Nat.card_eq_fintype_card,
+    Fintype.card_of_subtype q9 q15]
   decide +kernel
 
-private lemma rho_membership (w : Fin 12 → Fin 12) :
-    w ∈ rhoCertificate ↔ Function.Injective w ∧ Packs prescribed 4 2 w := by
+private lemma q17 (w : Fin 12 → Fin 12) :
+    w ∈ q11 ↔ Function.Injective w ∧ q3 q8 4 2 w := by
   constructor
   · intro hw
-    simp only [rhoCertificate, Finset.mem_insert, Finset.mem_singleton] at hw
-    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> unfold Packs Function.Injective <;> decide +kernel
+    simp only [q11, Finset.mem_insert, Finset.mem_singleton] at hw
+    rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> unfold q3 Function.Injective <;> decide +kernel
   · rintro ⟨hi, h⟩
     have h0 := (h 0 0 4).2 (by decide)
     change w 0 < w 4 at h0
@@ -335,19 +335,19 @@ private lemma rho_membership (w : Fin 12 → Fin 12) :
     change w 10 < w 7 at h12
     have h13 := (h 1 3 7).2 (by decide)
     change w 7 < w 11 at h13
-    exact rho_complete w hi h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13
+    exact q12 w hi h0 h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12 h13
 
 /-- The exact original packing count for 13572468. -/
-theorem count_prescribed : count prescribed 4 2 = 8 := by
+theorem q18 : q5 q8 4 2 = 8 := by
   classical
-  rw [source_cardinality, Nat.card_eq_fintype_card,
-    Fintype.card_of_subtype rhoCertificate rho_membership]
+  rw [q14, Nat.card_eq_fintype_card,
+    Fintype.card_of_subtype q11 q17]
   decide +kernel
 
 open OMA.S_arxiv_2610_29846 in
-theorem packing_eq (p : Equiv.Perm (Fin 8)) : packingCount p 4 2 = count (⇑p) 4 2 := by
+theorem q19 (p : Equiv.Perm (Fin 8)) : packingCount p 4 2 = q5 (⇑p) 4 2 := by
   classical
-  unfold packingCount count SourcePacking
+  unfold packingCount q5 q4
   rw [Nat.card_eq_fintype_card, ← Fintype.card_subtype]
   exact Fintype.card_congr (Equiv.subtypeEquivRight (fun w => Iff.rfl))
 
@@ -357,7 +357,7 @@ open OMA.P_arxiv_2610_29846 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2610_29846.main) := by
   intro h
   obtain ⟨opt, hopt, hmax⟩ := h 8 4 2 (by norm_num) (by norm_num) (by norm_num)
-  have hopt_eq : (⇑opt : Fin 8 → Fin 8) = prescribed := by
+  have hopt_eq : (⇑opt : Fin 8 → Fin 8) = q8 := by
     funext i
     apply Fin.ext
     fin_cases i
@@ -369,9 +369,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2610_29846.main) := by
     · exact hopt.2 5 (by decide)
     · exact hopt.2 6 (by decide)
     · exact hopt.2 7 (by decide)
-  let comp : Equiv.Perm (Fin 8) := Equiv.ofBijective competitor (by decide)
+  let comp : Equiv.Perm (Fin 8) := Equiv.ofBijective q7 (by decide)
   have hc := hmax comp
-  rw [packing_eq, packing_eq, hopt_eq] at hc
-  have hcomp : (⇑comp : Fin 8 → Fin 8) = competitor := rfl
-  rw [hcomp, count_competitor, count_prescribed] at hc
+  rw [q19, q19, hopt_eq] at hc
+  have hcomp : (⇑comp : Fin 8 → Fin 8) = q7 := rfl
+  rw [hcomp, q16, q18] at hc
   omega

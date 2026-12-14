@@ -560,7 +560,7 @@ test("maintenance is bounded on a large non-matching backlog: rotating windows; 
 const holdSql = () => {
   const got = { cand: null, update: null };
   return { got, hook: { batch() {}, stmt(sql) {
-    if (sql.includes("sub_prereq hp") && /^\s*WITH c AS MATERIALIZED/.test(sql)) got.cand = sql;
+    if (sql.includes("sub_prereq hp") && /^\s*WITH c AS MATERIALIZED/.test(sql)) { got.first ??= sql; got.cand = sql; }
     if (sql.includes("sub_prereq hp") && sql.startsWith("UPDATE sub_queue SET state = 'claimed'")) got.update = sql;
   } } };
 };
@@ -595,7 +595,15 @@ test("query plans with the hold active: submission tests once a submission, the 
     assert.match(all, /SEARCH hq USING INTEGER PRIMARY KEY \(rowid=\?\)/, name);
     assert.doesNotMatch(all, /SCAN (hw|hq|hp|hm|ho|hk|hcf)\b/, name);
     // nothing of the hold or the submission's own tests scans a table
-    for (const x of nodes) if (/^SCAN /.test(x.detail)) assert.match(x.detail, /^SCAN (q|hx|g|c|o|t|f|p|na|e|cw|pj|json_each)\b|^SCAN \(subquery-\d+\)|^SCAN CONSTANT ROW/, `${name}: ${x.detail}`);
+    for (const x of nodes) if (/^SCAN /.test(x.detail)) assert.match(x.detail, /^SCAN (q|hx|g|c|o|t|f|p|na|e|cw|pj|json_each|picked|item)\b|^SCAN \(subquery-\d+\)|^SCAN CONSTANT ROW/, `${name}: ${x.detail}`);
+    if (name === "first") {
+      assert.match(all, /SEARCH b USING COVERING INDEX sqlite_autoindex_sub_blobs_1/);
+      assert.match(all, /SEARCH receipt USING INTEGER PRIMARY KEY/);
+      assert.match(all, /SEARCH blob USING INDEX sqlite_autoindex_sub_blobs_1/);
+      assert.match(sql, /picked AS MATERIALIZED/);
+      assert.match(sql, /ORDER BY penalized, over, failed, turn, first LIMIT 200/);
+      assert.match(sql, /json_each\(picked.seqs\)/);
+    }
     // the submission-level test (qa: its files, by the submission index) appears once, not inside a file's tests: in
     // the candidate SELECT after the grouping (HAVING: once a submission), in the UPDATE not correlated (once)
     const qa = nodes.filter((x) => /SEARCH qa USING INDEX sub_queue_submission/.test(x.detail));
@@ -605,7 +613,7 @@ test("query plans with the hold active: submission tests once a submission, the 
     walk(plan(db, sql));
     assert.equal(at.length, 1, all);
     const { parent, node } = at[0], sib = parent.kids.map((k) => k.detail);
-    if (name === "cand") {
+    if (name === "cand" || name === "first") {
       assert.match(sql, /GROUP BY q\.submission HAVING NOT EXISTS \(SELECT 1 FROM sub_queue qa/);
       assert.ok(sib.indexOf("USE TEMP B-TREE FOR GROUP BY") >= 0 && parent.kids.indexOf(node) > sib.indexOf("USE TEMP B-TREE FOR GROUP BY"), all);
     } else {

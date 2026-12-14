@@ -1,96 +1,97 @@
 import OMAStatements.S_arxiv_2501_08735
 import Mathlib
 
-open OMA.S_arxiv_2501_08735
+theorem OMA.lemL {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (d : ℕ) (c : V → Bool)
+    (hd : ∀ v, (Finset.univ.filter (fun w => G.Adj v w ∧ c w ≠ c v)).card ≤ d)
+    (v : V) (S : Finset V) (hS : ∀ u ∈ S, G.Adj v u ∧ c u ≠ c v) : S.card ≤ d := by
+  refine le_trans (Finset.card_le_card ?_) (hd v)
+  intro u hu
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+  exact hS u hu
 
-private lemma card_filter_eq_add_ne {V : Type} [DecidableEq V] (s : Finset V) (c : V → Bool)
-    (b : Bool) :
-    (s.filter (fun u => c u = b)).card + (s.filter (fun u => c u ≠ b)).card = s.card := by
-  rw [← Finset.card_union_of_disjoint]
-  · congr 1
-    ext u
-    simp only [Finset.mem_union, Finset.mem_filter]
-    by_cases h : c u = b <;> simp [h]
-  · rw [Finset.disjoint_left]
-    intro u h1 h2
-    exact (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
+theorem OMA.bichrom {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (d : ℕ) (c : V → Bool)
+    (hd : ∀ v, (Finset.univ.filter (fun w => G.Adj v w ∧ c w ≠ c v)).card ≤ d)
+    (A : Finset V) (b1 b2 : V) (h1 : ∀ a ∈ A, G.Adj b1 a ∧ G.Adj b2 a)
+    (hb : c b1 ≠ c b2) : A.card ≤ 2 * d := by
+  have hsplit := Finset.card_filter_add_card_filter_not (s := A) (fun u => c u = c b1)
+  have hx : (A.filter (fun u => c u = c b1)).card ≤ d := by
+    apply OMA.lemL G d c hd b2
+    intro u hu
+    rw [Finset.mem_filter] at hu
+    exact ⟨(h1 u hu.1).2, by rw [hu.2]; exact hb⟩
+  have hy : (A.filter (fun u => ¬ c u = c b1)).card ≤ d := by
+    apply OMA.lemL G d c hd b1
+    intro u hu
+    rw [Finset.mem_filter] at hu
+    exact ⟨(h1 u hu.1).1, hu.2⟩
+  omega
 
-private lemma biclique_mono {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] {d : ℕ} {c : V → Bool} (hd : 1 ≤ d)
-    (hcol : ∀ v, (Finset.univ.filter (fun w => G.Adj v w ∧ c w ≠ c v)).card ≤ d)
-    {A B : Finset V} (hA : 2 * d + 1 ≤ A.card) (hB : 2 * d ≤ B.card)
-    (hadj : ∀ a ∈ A, ∀ b ∈ B, G.Adj a b) :
+theorem OMA.bip {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (d : ℕ) (c : V → Bool) (hd1 : 1 ≤ d)
+    (hd : ∀ v, (Finset.univ.filter (fun w => G.Adj v w ∧ c w ≠ c v)).card ≤ d)
+    (A B : Finset V) (hadj : ∀ a ∈ A, ∀ b ∈ B, G.Adj a b)
+    (hA : 2 * d + 1 ≤ A.card) (hB : 2 * d ≤ B.card) :
     ∀ v ∈ A ∪ B, ∀ w ∈ A ∪ B, c v = c w := by
-  have hBne : B.Nonempty := Finset.card_pos.mp (by omega)
-  have hBmono : ∀ b₁ ∈ B, ∀ b₂ ∈ B, c b₁ = c b₂ := by
-    intro b₁ hb₁ b₂ hb₂
+  have mono : ∀ b1 ∈ B, ∀ b2 ∈ B, c b1 = c b2 := by
+    intro b1 h1 b2 h2
     by_contra hne
-    have hsub1 : A.filter (fun a => c a ≠ c b₁) ⊆
-        Finset.univ.filter (fun u => G.Adj b₁ u ∧ c u ≠ c b₁) := by
-      intro a ha
-      rw [Finset.mem_filter] at ha ⊢
-      exact ⟨Finset.mem_univ _, (hadj a ha.1 b₁ hb₁).symm, ha.2⟩
-    have hsub2 : A.filter (fun a => c a = c b₁) ⊆
-        Finset.univ.filter (fun u => G.Adj b₂ u ∧ c u ≠ c b₂) := by
-      intro a ha
-      rw [Finset.mem_filter] at ha ⊢
-      exact ⟨Finset.mem_univ _, (hadj a ha.1 b₂ hb₂).symm, by rw [ha.2]; exact hne⟩
-    have hc1 := le_trans (Finset.card_le_card hsub1) (hcol b₁)
-    have hc2 := le_trans (Finset.card_le_card hsub2) (hcol b₂)
-    have hpart := card_filter_eq_add_ne A c (c b₁)
+    have := OMA.bichrom G d c hd A b1 b2
+      (fun a ha => ⟨(hadj a ha b1 h1).symm, (hadj a ha b2 h2).symm⟩) hne
     omega
-  obtain ⟨b₀, hb₀⟩ := hBne
-  have hA_eq : ∀ a ∈ A, c a = c b₀ := by
-    intro a ha
+  have cross : ∀ a ∈ A, ∀ b ∈ B, c a = c b := by
+    intro a ha b hb
     by_contra hne
-    have hsub : B ⊆ Finset.univ.filter (fun u => G.Adj a u ∧ c u ≠ c a) := by
-      intro b hb
-      rw [Finset.mem_filter]
-      exact ⟨Finset.mem_univ _, hadj a ha b hb, by rw [hBmono b hb b₀ hb₀]; exact Ne.symm hne⟩
-    have hc := le_trans (Finset.card_le_card hsub) (hcol a)
+    have : B.card ≤ d := by
+      apply OMA.lemL G d c hd a
+      intro u hu
+      refine ⟨hadj a ha u hu, ?_⟩
+      rw [mono u hu b hb]
+      exact fun h => hne h.symm
     omega
+  have hBne : B.Nonempty := by
+    rw [← Finset.card_pos]; omega
+  obtain ⟨b0, hb0⟩ := hBne
+  have key : ∀ v ∈ A ∪ B, c v = c b0 := by
+    intro v hv
+    rcases Finset.mem_union.mp hv with h | h
+    · exact cross v h b0 hb0
+    · exact mono v h b0 hb0
   intro v hv w hw
-  have hveq : c v = c b₀ := by
-    rcases Finset.mem_union.mp hv with hvA | hvB
-    · exact hA_eq v hvA
-    · exact hBmono v hvB b₀ hb₀
-  have hweq : c w = c b₀ := by
-    rcases Finset.mem_union.mp hw with hwA | hwB
-    · exact hA_eq w hwA
-    · exact hBmono w hwB b₀ hb₀
-  rw [hveq, hweq]
+  rw [key v hv, key w hw]
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2501_08735.main := by
-  intro V _ _ G _ d c hd ⟨_, _, hcol⟩
-  constructor
+  intro V _ _ G _ d c hd1 hcol
+  obtain ⟨_, _, hd⟩ := hcol
+  refine ⟨?_, ?_⟩
   · intro r K hr hK v hv w hw
     by_contra hne
-    have hsub1 : K.filter (fun u => c u ≠ c v) ⊆
-        Finset.univ.filter (fun u => G.Adj v u ∧ c u ≠ c v) := by
+    have hcard := hK.card_eq
+    have hsplit := Finset.card_filter_add_card_filter_not (s := K) (fun u => c u = c v)
+    have hx : (K.filter (fun u => c u = c v)).card ≤ d := by
+      apply OMA.lemL G d c hd w
       intro u hu
-      rw [Finset.mem_filter] at hu ⊢
-      have huv : v ≠ u := fun h => hu.2 (by rw [h])
-      exact ⟨Finset.mem_univ _, hK.1 hv hu.1 huv, hu.2⟩
-    have hsub2 : K.filter (fun u => c u = c v) ⊆
-        Finset.univ.filter (fun u => G.Adj w u ∧ c u ≠ c w) := by
+      rw [Finset.mem_filter] at hu
+      have hne' : w ≠ u := by
+        intro h; subst h; exact hne hu.2.symm
+      exact ⟨hK.isClique hw hu.1 hne', by rw [hu.2]; exact hne⟩
+    have hy : (K.filter (fun u => ¬ c u = c v)).card ≤ d := by
+      apply OMA.lemL G d c hd v
       intro u hu
-      rw [Finset.mem_filter] at hu ⊢
-      have huw : w ≠ u := fun h => hne (by rw [← hu.2, ← h])
-      exact ⟨Finset.mem_univ _, hK.1 hw hu.1 huw, by rw [hu.2]; exact hne⟩
-    have hc1 := le_trans (Finset.card_le_card hsub1) (hcol v)
-    have hc2 := le_trans (Finset.card_le_card hsub2) (hcol w)
-    have hpart := card_filter_eq_add_ne K c (c v)
-    have hKcard : K.card = r := hK.2
+      rw [Finset.mem_filter] at hu
+      have hne' : v ≠ u := by
+        intro h; subst h; exact hu.2 rfl
+      exact ⟨hK.isClique hv hu.1 hne', hu.2⟩
     omega
-  · intro r s A B _ hA hB hadj hmin hmax
-    rcases le_total r s with hrs | hsr
-    · rw [min_eq_left hrs] at hmin
-      rw [max_eq_right hrs] at hmax
-      have h := biclique_mono G hd hcol (A := B) (B := A) (by omega) (by omega)
-        (fun b hb a ha => (hadj a ha b hb).symm)
+  · intro r s A B _ hAr hBs hadj hmin hmax
+    rcases le_total s r with h | h
+    · rw [max_eq_left h] at hmax
+      rw [min_eq_right h] at hmin
+      exact OMA.bip G d c hd1 hd A B hadj (by omega) (by omega)
+    · rw [max_eq_right h] at hmax
+      rw [min_eq_left h] at hmin
       intro v hv w hw
-      rw [Finset.union_comm] at h
-      exact h v hv w hw
-    · rw [min_eq_right hsr] at hmin
-      rw [max_eq_left hsr] at hmax
-      exact biclique_mono G hd hcol (A := A) (B := B) (by omega) (by omega) hadj
+      rw [Finset.union_comm] at hv hw
+      exact OMA.bip G d c hd1 hd B A (fun b hb a ha => (hadj a ha b hb).symm) (by omega) (by omega)
+        v hv w hw

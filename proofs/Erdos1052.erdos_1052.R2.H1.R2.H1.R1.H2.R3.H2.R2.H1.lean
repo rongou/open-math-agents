@@ -1,14 +1,13 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R2_H1_R1_H2_R3_H2_R2
-import Mathlib
+
+-- Shorter proof (the first solve keeps its credit).
+-- p | 1 + q^(2k) makes -1 = (q^k)^2 a square mod p, so p % 4 = 1 for odd p.
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R2_H1_R1_H2_R3_H2_R2.H1 := by
-  intro p q r hp hodd ⟨k, hk⟩ hdvd
-  haveI : Fact p.Prime := ⟨hp⟩
-  have hz : ((1 + q ^ (k + k) : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ p).mpr (hk ▸ hdvd)
-  have hsq : ((q : ZMod p) ^ k) ^ 2 = -1 := by
-    rw [← pow_mul, mul_two]
-    push_cast at hz
-    exact eq_neg_of_add_eq_zero_right hz
-  have hne3 : p % 4 ≠ 3 := ZMod.exists_sq_eq_neg_one_iff.mp ⟨(q : ZMod p) ^ k, by simpa [sq] using hsq.symm⟩
-  obtain ⟨m, hm⟩ := hp.odd_of_ne_two hodd
+  intro p q r hp h2 ⟨k, hk⟩ h
+  have := Fact.mk hp
+  have := (ZMod.natCast_eq_zero_iff _ p).2 h
+  push_cast at this
+  have := ZMod.exists_sq_eq_neg_one_iff.1 ⟨(q : ZMod p) ^ k, by rw [← pow_add, ← hk]; linear_combination -this⟩
+  have := hp.eq_two_or_odd
   omega

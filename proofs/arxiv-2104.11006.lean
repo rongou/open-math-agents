@@ -1,16 +1,16 @@
 import OMAStatements.S_arxiv_2104_11006
-import Mathlib
 
 open OMA.S_arxiv_2104_11006
+open Equiv
 
-private abbrev W := Word 4 2
-private def fl (w : W) (i : Fin 4) : W := fun j => if j = i then w j + 1 else w j
-private def cyc : Equiv.Perm W :=
-  Equiv.swap ![0, 0, 0, 0] ![1, 1, 0, 0] * Equiv.swap ![1, 1, 0, 0] ![1, 0, 1, 0] *
-  Equiv.swap ![1, 0, 1, 0] ![1, 0, 0, 1] * Equiv.swap ![1, 0, 0, 1] ![0, 1, 1, 0]
+abbrev W := Word 4 2
+def fl (w : W) (i : Fin 4) : W := fun j => if j = i then w j + 1 else w j
+def cyc : Perm W :=
+  swap ![0, 0, 0, 0] ![1, 1, 0, 0] * swap ![1, 1, 0, 0] ![1, 0, 1, 0] *
+  swap ![1, 0, 1, 0] ![1, 0, 0, 1] * swap ![1, 0, 0, 1] ![0, 1, 1, 0]
 
-private lemma fixF (x : W → ℚ) (hx : feasible 3 1 x) : x ∘ cyc = x := by
-  have hp : ∀ (i : Fin 4) (w : W), fiber (Finset.univ.erase i) w = {w, fl w i} ∧ w ≠ fl w i := by decide +kernel
+lemma fixF (x : W → ℚ) (hx : feasible 3 1 x) : x ∘ cyc = x := by
+  have hp : ∀ i w, fiber (Finset.univ.erase i) w = {w, fl w i} ∧ w ≠ fl w i := by decide +kernel
   have ed (w : W) (i : Fin 4) : x w + x (fl w i) = 1 := by
     simpa [(hp i w).1, (hp i w).2] using hx.2 (Finset.univ.erase i) (by simp) w
   funext w
@@ -31,5 +31,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_arxiv_2104_11006.main) := by
   have ce : cyc ^ 384 = 1 := by simpa only [Subgroup.coe_pow, Subgroup.coe_one] using congrArg Subtype.val hg
   have p5 : cyc ^ 5 = 1 := Equiv.ext (by decide +kernel : ∀ v : W, (cyc ^ 5) v = v)
   rw [show 384 = 5 * 76 + 4 from rfl, pow_add, pow_mul, p5, one_pow, one_mul] at ce
-  have ha : (cyc ^ 4) (0 : W) 1 = 0 := congrFun (Equiv.congr_fun ce 0) 1
-  exact (by decide +kernel : (cyc ^ 4) (0 : W) 1 ≠ 0) ha
+  exact (by decide +kernel : (cyc ^ 4) (0 : W) 1 ≠ 0) (congrFun (Equiv.congr_fun ce 0) 1)

@@ -31,35 +31,19 @@ theorem mem_S (d : ℕ) : d ∈ m.divisors ↔ d ∈ S := by
     simp only [S, Finset.mem_insert, Finset.mem_singleton] at h
     rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num [m]
 
-theorem only : ∀ x ∈ S, ∀ y ∈ S, ∀ z ∈ S, ∀ w ∈ S, x ^ 3 + y ^ 3 + z ^ 3 = w ^ 3 →
-    x ≤ 69709 ∧ y ≤ 69709 ∧ z ≤ 69709 ∧ w ≤ 69709 := by decide +kernel
-
-theorem le_of_mem (d : ℕ) (h : d ∈ U m) : d ≤ 69709 := by
-  unfold U at h
-  rw [Finset.mem_filter] at h
-  obtain ⟨-, x, hx, y, hy, z, hz, w, hw, e, hor⟩ := h
-  rw [mem_S] at hx hy hz hw
-  obtain ⟨b1, b2, b3, b4⟩ := only x hx y hy z hz w hw e
-  rcases hor with rfl | rfl | rfl | rfl <;> assumption
-
-theorem mem_of_le (d : ℕ) (h : d ∈ m.divisors) (hle : d ≤ 69709) : d ∈ U m := by
-  unfold U
-  rw [Finset.mem_filter]
-  refine ⟨h, 1, (mem_S 1).mpr (by decide), 54101, (mem_S _).mpr (by decide), 56503,
-    (mem_S _).mpr (by decide), 69709, (mem_S _).mpr (by decide), by norm_num, ?_⟩
-  rw [mem_S] at h
-  simp only [S, Finset.mem_insert, Finset.mem_singleton] at h
-  omega
-
 theorem term : IsTerm m := by
-  refine ⟨⟨1, mem_of_le 1 ((mem_S 1).mpr (by decide)) (by norm_num)⟩, ?_, ?_⟩
-  · intro h
-    have hm : m ∈ m.divisors := Nat.mem_divisors_self m (by norm_num [m])
-    rw [← h] at hm
-    have := le_of_mem m hm
-    norm_num [m] at this
-  · intro d hd e he hle
-    exact mem_of_le e he (hle.trans (le_of_mem d hd))
+  have divisors : m.divisors = S := Finset.ext mem_S
+  have cubes : U m = {1, 54101, 56503, 69709} := by
+    unfold U
+    rw [divisors]
+    decide +kernel
+  refine ⟨?_, ?_, ?_⟩
+  · rw [cubes]
+    decide
+  · rw [cubes, divisors]
+    decide
+  · rw [cubes, divisors]
+    decide +kernel
 
 end OMA.A337036
 

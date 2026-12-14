@@ -1,100 +1,78 @@
 import OMAStatements.S_mo_331142
-import Mathlib
 
-open Matrix in
-open scoped MatrixGroups in
-theorem Y331142_bc {k : Type} [Field k] (A : SL(2, k)) :
-    ((OMA.S_mo_331142.block A : SL(3, k)) : Matrix (Fin 3) (Fin 3) k) =
-      !![A 0 0, 0, A 0 1; 0, 1, 0; A 1 0, 0, A 1 1] := rfl
-
-open Matrix in
-open scoped MatrixGroups in
-theorem Y331142_rc {k : Type} [Field k] (x : k) :
-    ((OMA.S_mo_331142.root x : SL(3, k)) : Matrix (Fin 3) (Fin 3) k) = !![1, 0, x; 0, 1, 0; 0, 0, 1] := rfl
-
-open Matrix in
-open scoped MatrixGroups in
-theorem Y331142_uc (k : Type) [Field k] :
-    ((OMA.S_mo_331142.upper k : SL(3, k)) : Matrix (Fin 3) (Fin 3) k) = !![1, 1, 0; 0, 1, 1; 0, 0, 1] := rfl
-
-open Matrix in
-open scoped MatrixGroups in
-noncomputable def Y331142_i (k : Type) [Field k] : SL(2, k) →* SL(3, k) where
-  toFun := OMA.S_mo_331142.block
-  map_one' := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [Y331142_bc]
-  map_mul' A B := by
-    ext i j; fin_cases i <;> fin_cases j <;>
-      simp [Y331142_bc, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_two,
-        Fin.sum_univ_three]
-
-open Matrix in
-open scoped MatrixGroups in
-noncomputable def Y331142_u (k : Type) [Field k] : Multiplicative k →* SL(3, k) where
-  toFun x := OMA.S_mo_331142.root (Multiplicative.toAdd x)
-  map_one' := by
-    ext i j; fin_cases i <;> fin_cases j <;> simp [Y331142_rc]
-  map_mul' x y := by
-    ext i j; fin_cases i <;> fin_cases j <;>
-      simp [Y331142_rc, Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply, Fin.sum_univ_three, add_comm]
-
-open Matrix in
-open scoped MatrixGroups in
-theorem Y331142_iap (k : Type) [Field k] (A : SL(2, k)) : Y331142_i k A = OMA.S_mo_331142.block A := rfl
-
-open Matrix in
-open scoped MatrixGroups in
-theorem Y331142_uap (k : Type) [Field k] (x : Multiplicative k) :
-    Y331142_u k x = OMA.S_mo_331142.root (Multiplicative.toAdd x) := rfl
-
-open Matrix in
-open scoped MatrixGroups in
+open scoped MatrixGroups
+open Matrix OMA.S_mo_331142 in
 theorem OMA.solution : type_of% @OMA.S_mo_331142.main := by
   intro k _ _
-  refine ⟨Y331142_i k, Y331142_u k, fun A => rfl, fun x => rfl, ?_, ?_, ?_⟩
-  · intro A B h
-    have h' := congrArg (fun N : SL(3, k) => (N : Matrix (Fin 3) (Fin 3) k)) h
+  have hmul : ∀ A B : SL(2,k), block (A*B) = block A * block B := by
+    intro A B
     ext i j
-    have e00 := congrFun (congrFun h' 0) 0
-    have e02 := congrFun (congrFun h' 0) 2
-    have e20 := congrFun (congrFun h' 2) 0
-    have e22 := congrFun (congrFun h' 2) 2
-    simp [Y331142_iap, Y331142_bc] at e00 e02 e20 e22
-    fin_cases i <;> fin_cases j <;> simpa
+    rw [Matrix.SpecialLinearGroup.coe_mul]
+    fin_cases i <;> fin_cases j <;>
+      simp [block, Matrix.mul_apply, Fin.sum_univ_succ]
+  have hone : block (1 : SL(2,k)) = 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [block]
+  have rmul : ∀ x y : k, root (x + y) = root x * root y := by
+    intro x y
+    ext i j
+    rw [Matrix.SpecialLinearGroup.coe_mul]
+    fin_cases i <;> fin_cases j <;>
+      simp [root, Matrix.mul_apply, Fin.sum_univ_succ, add_comm]
+  have rzero : root (0 : k) = 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [root]
+  let i : SL(2, k) →* SL(3, k) :=
+    { toFun := block, map_one' := hone, map_mul' := hmul }
+  let u : Multiplicative k →* SL(3, k) :=
+    { toFun := fun x => root (Multiplicative.toAdd x), map_one' := rzero,
+      map_mul' := fun x y => rmul _ _ }
+  refine ⟨i, u, fun _ => rfl, fun _ => rfl, ?_, ?_, ?_⟩
+  · intro A B h
+    have h' : block A = block B := h
+    ext a b
+    have := congrArg (fun M : SL(3,k) => (M : Matrix (Fin 3) (Fin 3) k)
+      (if a = 0 then 0 else 2) (if b = 0 then 0 else 2)) h'
+    fin_cases a <;> fin_cases b <;> simpa [block] using this
   · intro x y h
-    have h' := congrArg (fun N : SL(3, k) => (N : Matrix (Fin 3) (Fin 3) k) 0 2) h
-    have : Multiplicative.toAdd x = Multiplicative.toAdd y := by
-      simpa [Y331142_uap, Y331142_rc] using h'
-    exact this
+    have h' : root (Multiplicative.toAdd x) = root (Multiplicative.toAdd y) := h
+    have := congrArg (fun M : SL(3,k) => (M : Matrix (Fin 3) (Fin 3) k) 0 2) h'
+    simpa [root] using this
   · intro M
+    have hU : ∀ N : SL(3,k), upper k * N * (upper k)⁻¹ = M ↔ upper k * N = M * upper k := by
+      intro N
+      constructor
+      · intro h; rw [← h]; group
+      · intro h; rw [h]; group
     constructor
-    · rintro ⟨⟨A, hA⟩, ⟨B, hB⟩⟩
-      rw [mul_inv_eq_iff_eq_mul] at hB
-      have h' := congrArg (fun N : SL(3, k) => (N : Matrix (Fin 3) (Fin 3) k)) hB
-      rw [← hA] at h'
-      have e01 := congrFun (congrFun h' 0) 1
-      have e21 := congrFun (congrFun h' 2) 1
-      have e12 := congrFun (congrFun h' 1) 2
-      have e10 := congrFun (congrFun h' 1) 0
-      have e22 := congrFun (congrFun h' 2) 2
-      simp [Y331142_iap, Y331142_bc, Y331142_uc, Matrix.mul_apply,
-        Matrix.SpecialLinearGroup.coe_mul, Fin.sum_univ_three] at e01 e21 e12 e10 e22
+    · rintro ⟨⟨A, rfl⟩, ⟨B, hB⟩⟩
+      rw [hU] at hB
+      have hB' : upper k * block B = block A * upper k := hB
+      have e : ∀ a b, ((upper k * block B : SL(3,k)) : Matrix (Fin 3) (Fin 3) k) a b
+          = ((block A * upper k : SL(3,k)) : Matrix (Fin 3) (Fin 3) k) a b := by
+        intro a b; rw [hB']
+      have e00 := e 0 1
+      have e20 := e 2 1
+      have e01 := e 1 0
+      have e12 := e 1 2
+      have e02 := e 0 2
+      have e22 := e 2 2
+      simp only [Matrix.SpecialLinearGroup.coe_mul] at e00 e20 e01 e12 e02 e22
+      simp [upper, block, Matrix.mul_apply, Fin.sum_univ_succ] at e00 e20 e01 e12 e02 e22
+      have h11 : (A : Matrix (Fin 2) (Fin 2) k) 1 1 = 1 := e22.symm.trans e12
       refine ⟨Multiplicative.ofAdd (A 0 1), ?_⟩
-      rw [← hA]
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [Y331142_iap, Y331142_uap, Y331142_bc, Y331142_rc] <;>
-        first | exact e01 | exact e21 | exact e12.symm.trans e22
+      show root _ = block A
+      ext a b
+      fin_cases a <;> fin_cases b <;> simp [root, block, ← e00, ← e20, h11]
     · rintro ⟨x, rfl⟩
-      let A : SL(2, k) := ⟨!![1, Multiplicative.toAdd x; 0, 1], by simp [Matrix.det_fin_two]⟩
-      have hA : Y331142_i k A = Y331142_u k x := by
-        rw [Y331142_iap, Y331142_uap]
-        ext i j
-        rw [Y331142_bc, Y331142_rc]
-        fin_cases i <;> fin_cases j <;> simp [A]
-      refine ⟨⟨A, hA⟩, ⟨A, ?_⟩⟩
-      rw [mul_inv_eq_iff_eq_mul, hA]
-      ext i j
-      fin_cases i <;> fin_cases j <;>
-        simp [Y331142_uap, Y331142_rc, Y331142_uc, Matrix.mul_apply,
-          Matrix.SpecialLinearGroup.coe_mul, Fin.sum_univ_three]
+      refine ⟨⟨⟨!![1, Multiplicative.toAdd x; 0, 1], by simp [Matrix.det_fin_two]⟩, ?_⟩,
+        ⟨⟨!![1, Multiplicative.toAdd x; 0, 1], by simp [Matrix.det_fin_two]⟩, ?_⟩⟩
+      · show block _ = root _
+        ext a b
+        fin_cases a <;> fin_cases b <;> simp [root, block]
+      · rw [hU]
+        show _ * block _ = root _ * _
+        ext a b
+        simp only [Matrix.SpecialLinearGroup.coe_mul]
+        fin_cases a <;> fin_cases b <;>
+          simp [root, block, upper, Matrix.mul_apply, Fin.sum_univ_succ]

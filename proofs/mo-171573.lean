@@ -1,126 +1,160 @@
 import OMAStatements.S_mo_171573
 import Mathlib
 
-namespace H171573
-
 open OMA.S_mo_171573
+
+namespace OMA.S_mo_171573
 
 universe u
 
-variable (k : Type u) [Field k]
+variable {k : Type u} [Field k]
 
-theorem rep_to_shift (f : ℤ → k) (hf : RepFun k f) : ShiftFinite k f := by
-  obtain ⟨V, _, _, _, r, v, l, h0, hadd, hfv⟩ := hf
-  let Φ : V →ₗ[k] (ℤ → k) :=
-    { toFun := fun w n => l (r n w)
-      map_add' := by intro a b; funext n; simp
-      map_smul' := by intro c a; funext n; simp }
-  refine ⟨LinearMap.range Φ, inferInstance, ⟨v, ?_⟩, ?_⟩
-  · funext n; exact (hfv n).symm
-  · rintro g ⟨w, rfl⟩ a
-    refine ⟨r a w, ?_⟩
+lemma rep_iff_shift (f : ℤ → k) : RepFun k f ↔ ShiftFinite k f := by
+  constructor
+  · rintro ⟨V, hV, hM, hD, r, v, l, h0, hadd, hf⟩
+    let T : V →ₗ[k] (ℤ → k) :=
+      { toFun := fun x n => l (r n x)
+        map_add' := by
+          intro x y
+          funext n
+          simp
+        map_smul' := by
+          intro c x
+          funext n
+          simp }
+    refine ⟨T.range, inferInstance, ⟨v, funext fun n => (hf n).symm⟩, ?_⟩
+    rintro g ⟨x, rfl⟩ a
+    refine ⟨r a x, ?_⟩
     funext n
-    show l (r n (r a w)) = l (r (n + a) w)
+    change l (r n (r a x)) = l (r (n + a) x)
     rw [hadd]
     rfl
+  · rintro ⟨W, hW, hf, hs⟩
+    let r (a : ℤ) : W →ₗ[k] W :=
+      { toFun := fun g => ⟨fun n => g.val (n + a), hs g.val g.property a⟩
+        map_add' := by
+          intro g h
+          apply Subtype.ext
+          rfl
+        map_smul' := by
+          intro c g
+          apply Subtype.ext
+          rfl }
+    let l : W →ₗ[k] k :=
+      { toFun := fun g => g.val 0
+        map_add' := by intros; rfl
+        map_smul' := by intros; rfl }
+    refine ⟨W, inferInstance, inferInstance, hW, r, ⟨f, hf⟩, l, ?_, ?_, ?_⟩
+    · apply LinearMap.ext
+      intro g
+      apply Subtype.ext
+      funext n
+      change g.val (n + 0) = g.val n
+      rw [add_zero]
+    · intro a b
+      apply LinearMap.ext
+      intro g
+      apply Subtype.ext
+      funext n
+      change g.val (n + (a + b)) = g.val (n + a + b)
+      rw [add_assoc]
+    · intro n
+      change f n = f (0 + n)
+      rw [zero_add]
 
-theorem shift_to_rep (f : ℤ → k) (hf : ShiftFinite k f) : RepFun k f := by
-  obtain ⟨W, hW, hfW, hsh⟩ := hf
-  let r : ℤ → W →ₗ[k] W := fun a =>
-    { toFun := fun g => ⟨fun n => g.1 (n + a), hsh g.1 g.2 a⟩
-      map_add' := by intro g h; rfl
-      map_smul' := by intro c g; rfl }
-  let l : W →ₗ[k] k :=
-    { toFun := fun g => g.1 0
-      map_add' := by intro g h; rfl
-      map_smul' := by intro c g; rfl }
-  refine ⟨W, inferInstance, inferInstance, hW, r, ⟨f, hfW⟩, l, ?_, ?_, ?_⟩
-  · apply LinearMap.ext; intro g
-    apply Subtype.ext; funext n
-    simp [r]
+lemma rep_const (c : k) : RepFun k (fun _ => c) := by
+  refine ⟨k, inferInstance, inferInstance, inferInstance,
+    fun _ => 1, c, LinearMap.id, rfl, ?_, ?_⟩
   · intro a b
-    apply LinearMap.ext; intro g
-    apply Subtype.ext; funext n
-    show g.1 (n + (a + b)) = g.1 (n + a + b)
-    rw [add_assoc]
+    apply LinearMap.ext
+    intro x
+    rfl
   · intro n
-    simp [l, r]
+    rfl
 
-theorem shiftFinite_add (f g : ℤ → k) (hf : ShiftFinite k f) (hg : ShiftFinite k g) :
-    ShiftFinite k (f + g) := by
-  obtain ⟨W1, h1, hf1, s1⟩ := hf
-  obtain ⟨W2, h2, hg2, s2⟩ := hg
-  refine ⟨W1 ⊔ W2, inferInstance, Submodule.add_mem_sup hf1 hg2, ?_⟩
-  intro x hx a
-  obtain ⟨y, hy, z, hz, rfl⟩ := Submodule.mem_sup.mp hx
-  have : (fun n => (y + z) (n + a)) = (fun n => y (n + a)) + (fun n => z (n + a)) := rfl
-  rw [this]
-  exact Submodule.add_mem_sup (s1 y hy a) (s2 z hz a)
+lemma rep_add' {f g : ℤ → k} (hf : RepFun k f) (hg : RepFun k g) :
+    RepFun k (f + g) := by
+  obtain ⟨W, hW, hfW, hsW⟩ := (rep_iff_shift f).mp hf
+  obtain ⟨U, hU, hgU, hsU⟩ := (rep_iff_shift g).mp hg
+  apply (rep_iff_shift _).mpr
+  refine ⟨W ⊔ U, inferInstance, Submodule.add_mem_sup hfW hgU, ?_⟩
+  intro h hh a
+  obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.mp hh
+  exact Submodule.add_mem_sup (hsW x hx a) (hsU y hy a)
 
-theorem shiftFinite_mul (f g : ℤ → k) (hf : ShiftFinite k f) (hg : ShiftFinite k g) :
-    ShiftFinite k (f * g) := by
-  obtain ⟨W1, h1, hf1, s1⟩ := hf
-  obtain ⟨W2, h2, hg2, s2⟩ := hg
-  have hfg : (W1 * W2).FG :=
-    ((Submodule.fg_iff_finiteDimensional W1).mpr h1).mul
-      ((Submodule.fg_iff_finiteDimensional W2).mpr h2)
-  refine ⟨W1 * W2, (Submodule.fg_iff_finiteDimensional _).mp hfg,
-    Submodule.mul_mem_mul hf1 hg2, ?_⟩
-  intro x hx a
-  refine Submodule.mul_induction_on (C := fun x => (fun n => x (n + a)) ∈ W1 * W2) hx ?_ ?_
-  · intro m hm n hn
-    have : (fun i => (m * n) (i + a)) = (fun i => m (i + a)) * (fun i => n (i + a)) := rfl
-    rw [this]
-    exact Submodule.mul_mem_mul (s1 m hm a) (s2 n hn a)
-  · intro x y hx hy
-    have : (fun i => (x + y) (i + a)) = (fun i => x (i + a)) + (fun i => y (i + a)) := rfl
-    rw [this]
-    exact Submodule.add_mem _ hx hy
+lemma rep_mul' {f g : ℤ → k} (hf : RepFun k f) (hg : RepFun k g) :
+    RepFun k (f * g) := by
+  classical
+  obtain ⟨V, hV, hMV, hDV, r, v, l, hr0, hr, hf⟩ := hf
+  obtain ⟨W, hW, hMW, hDW, s, w, m, hs0, hs, hg⟩ := hg
+  let L : V →ₗ[k] W →ₗ[k] k :=
+    { toFun := fun x => l x • m
+      map_add' := by
+        intro x y
+        rw [map_add, add_smul]
+      map_smul' := by
+        intro c x
+        rw [map_smul, smul_assoc]
+        rfl }
+  refine ⟨TensorProduct k V W, inferInstance, inferInstance, inferInstance,
+    fun n => TensorProduct.map (r n) (s n), TensorProduct.tmul k v w,
+    TensorProduct.lift L, ?_, ?_, ?_⟩
+  · dsimp only
+    rw [hr0, hs0]
+    apply TensorProduct.ext'
+    intro x y
+    simp
+  · intro a b
+    dsimp only
+    rw [hr, hs]
+    apply TensorProduct.ext'
+    intro x y
+    simp
+  · intro n
+    change f n * g n = TensorProduct.lift L
+      (TensorProduct.map (r n) (s n) (TensorProduct.tmul k v w))
+    simp [hf, hg, L, smul_eq_mul]
 
-theorem shiftFinite_const (c : k) : ShiftFinite k (fun _ => c) := by
-  refine ⟨Submodule.span k {(1 : ℤ → k)}, FiniteDimensional.span_singleton k _, ?_, ?_⟩
-  · rw [Submodule.mem_span_singleton]
-    exact ⟨c, by funext n; simp⟩
-  · intro g hg a
-    rw [Submodule.mem_span_singleton] at hg ⊢
-    obtain ⟨d, rfl⟩ := hg
-    exact ⟨d, by funext n; simp⟩
+lemma rep_reflect {f : ℤ → k} (hf : RepFun k f) :
+    RepFun k (fun n => f (-n)) := by
+  obtain ⟨V, hV, hM, hD, r, v, l, h0, hadd, hf⟩ := hf
+  refine ⟨V, hV, hM, hD, fun n => r (-n), v, l, ?_, ?_, fun n => hf (-n)⟩
+  · simpa using h0
+  · intro a b
+    dsimp only
+    rw [neg_add, hadd]
 
-theorem main_proof : (∀ f, RepFun k f ↔ ShiftFinite k f) ∧
-    (∃ A : Subalgebra k (ℤ → k), ∀ f, f ∈ A ↔ RepFun k f) ∧
-    (∀ f, RepFun k f → RepFun k (fun n => f (-n))) ∧
-    (∀ f, RepFun k f → ∃ (d : ℕ) (p q : Fin d → ℤ → k), (∀ i, RepFun k (p i) ∧ RepFun k (q i)) ∧
-      ∀ a b, f (a + b) = ∑ i, p i a * q i b) := by
-  refine ⟨fun f => ⟨rep_to_shift k f, shift_to_rep k f⟩, ?_, ?_, ?_⟩
-  · let A : Subalgebra k (ℤ → k) :=
-      { carrier := {f | ShiftFinite k f}
-        mul_mem' := fun {a b} ha hb => shiftFinite_mul k a b ha hb
-        add_mem' := fun {a b} ha hb => shiftFinite_add k a b ha hb
-        algebraMap_mem' := fun c => shiftFinite_const k c }
-    refine ⟨A, fun f => ⟨fun hf => shift_to_rep k f hf, fun hf => rep_to_shift k f hf⟩⟩
-  · intro f hf
-    obtain ⟨V, i1, i2, i3, r, v, l, h0, hadd, hfv⟩ := hf
-    refine ⟨V, i1, i2, i3, fun a => r (-a), v, l, ?_, ?_, ?_⟩
-    · simpa using h0
-    · intro a b
-      show r (-(a + b)) = r (-a) ∘ₗ r (-b)
-      rw [neg_add]; exact hadd _ _
-    · intro n; exact hfv (-n)
-  · intro f hf
-    obtain ⟨V, i1, i2, i3, r, v, l, h0, hadd, hfv⟩ := hf
-    let B := Module.finBasis k V
-    refine ⟨Module.finrank k V, fun i a => l (r a (B i)), fun i b => B.coord i (r b v), ?_, ?_⟩
-    · intro i
-      exact ⟨⟨V, i1, i2, i3, r, B i, l, h0, hadd, fun n => rfl⟩,
-        ⟨V, i1, i2, i3, r, v, B.coord i, h0, hadd, fun n => rfl⟩⟩
-    · intro a b
-      rw [hfv, hadd, LinearMap.comp_apply]
-      conv_lhs => rw [← B.sum_repr (r b v)]
-      rw [map_sum, map_sum]
-      refine Finset.sum_congr rfl (fun i _ => ?_)
-      rw [map_smul, map_smul, smul_eq_mul, mul_comm]
-      rfl
+lemma rep_sum_products {f : ℤ → k} (hf : RepFun k f) :
+    ∃ (d : ℕ) (p q : Fin d → ℤ → k),
+      (∀ i, RepFun k (p i) ∧ RepFun k (q i)) ∧
+        ∀ a b, f (a + b) = ∑ i, p i a * q i b := by
+  classical
+  obtain ⟨V, hV, hM, hD, r, v, l, h0, hadd, hf⟩ := hf
+  let B := Module.finBasis k V
+  refine ⟨Module.finrank k V, fun i a => l (r a (B i)),
+    fun i b => B.coord i (r b v), ?_, ?_⟩
+  · intro i
+    exact ⟨⟨V, hV, hM, hD, r, B i, l, h0, hadd, fun _ => rfl⟩,
+      ⟨V, hV, hM, hD, r, v, B.coord i, h0, hadd, fun _ => rfl⟩⟩
+  · intro a b
+    rw [hf, hadd]
+    change l (r a (r b v)) = ∑ i, l (r a (B i)) * B.coord i (r b v)
+    conv_lhs => rw [← B.sum_repr (r b v)]
+    simp only [map_sum, map_smul, smul_eq_mul, Module.Basis.coord_apply]
+    apply Finset.sum_congr rfl
+    intro i hi
+    exact mul_comm _ _
 
-end H171573
+end OMA.S_mo_171573
 
-theorem OMA.solution : type_of% @OMA.S_mo_171573.main := fun k _ => H171573.main_proof k
+theorem OMA.solution : type_of% @OMA.S_mo_171573.main := by
+  intro k hk
+  refine ⟨rep_iff_shift, ?_, fun _ => rep_reflect, fun _ => rep_sum_products⟩
+  let A : Subalgebra k (ℤ → k) :=
+    { carrier := {f | RepFun k f}
+      zero_mem' := rep_const 0
+      one_mem' := rep_const 1
+      add_mem' := rep_add'
+      mul_mem' := rep_mul'
+      algebraMap_mem' := rep_const }
+  exact ⟨A, fun _ => Iff.rfl⟩

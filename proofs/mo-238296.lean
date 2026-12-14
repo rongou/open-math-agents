@@ -1,25 +1,6 @@
 import OMAStatements.S_mo_238296
-import Mathlib
 open OMA.S_mo_238296
+-- Any embedding I x N into N works as the constant; all identities except the
+-- relabel one hold by rfl, closed uniformly by repeat (intros; constructor).
 theorem OMA.solution : type_of% @OMA.S_mo_238296.main := by
-  classical
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro I _
-    letI := Encodable.ofCountable (I × ℕ)
-    refine ⟨⟨Encodable.encode, Encodable.encode_injective⟩, ?_⟩
-    intro n x
-    refine ⟨?_, ?_, ?_⟩
-    · funext t; simp [H]
-    · funext t; simp [H, show (1 : Fin 2) ≠ 0 by decide]
-    · intros; rfl
-  · intro I n x f h
-    apply Equiv.ext
-    intro i
-    have e := congrArg (fun a : Op I => a (i,0)) (h 0)
-    have eq : (f i, (0:ℕ)) = (i,0) := (x 0).injective e
-    exact (Prod.mk.inj eq).1
-  · intros; rfl
-  · intros; exact ⟨rfl,rfl⟩
-  · intros; exact ⟨rfl,rfl⟩
-  · intros; rfl
-  · intros; rfl
+  refine ⟨fun _ _ => ⟨(nonempty_embedding_nat _).some, ?_⟩, fun _ _ x _ h => Equiv.ext fun i => (Prod.mk.inj ((x 0).2 (congrArg (· (i, 0)) (h 0)))).1, ?_⟩ <;> repeat' (intros; constructor)

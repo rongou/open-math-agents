@@ -1,859 +1,615 @@
 import OMAStatements.S_mo_472066
 
-open OMA.S_mo_472066
-open Set Filter Topology
-open scoped ContDiff Interval InnerProductSpace
+namespace OMA.MO472066
 
-namespace OMA.P_mo_472066
+open OMA.S_mo_472066 Set Filter
+open scoped ContDiff Interval Topology
 
-noncomputable def qHyp (x : Plane) : ℝ :=
-  4 / (1 - ‖x‖ ^ 2) ^ 2
+/- The coefficients are the Poincaré coefficient times an oscillatory exponential. -/
 
-noncomputable def uSeq (n : ℕ) (x : Plane) : ℝ :=
-  Real.cos ((n + 1 : ℝ) * x 0) / ((n + 1 : ℝ) ^ 2)
+noncomputable def gap (x : Plane) : ℝ := 1 - ‖x‖ ^ 2
 
-noncomputable def qSeq (n : ℕ) (x : Plane) : ℝ :=
-  qHyp x * Real.exp (uSeq n x)
+noncomputable def radialLog (x : Plane) : ℝ := Real.log 4 - 2 * Real.log (gap x)
 
-noncomputable def mVal : ℝ := Real.exp (-1) / 2
+def frequency (n : ℕ) : ℝ := (n : ℝ) + 1
 
-noncomputable def MVal : ℝ := 3 * Real.exp 1 / 2
+noncomputable def coordinate : Plane →L[ℝ] ℝ := EuclideanSpace.proj 0
 
-noncomputable def e0 : Plane := EuclideanSpace.basisFun (Fin 2) ℝ 0
+noncomputable def axis (i : Fin 2) : Plane := EuclideanSpace.basisFun (Fin 2) ℝ i
 
-lemma norm_lt_one_of_mem_disk {x : Plane} (hx : x ∈ disk) : ‖x‖ < 1 := by
+noncomputable def wiggle (n : ℕ) (x : Plane) : ℝ :=
+  (Real.cos (frequency n * coordinate x) - 1) / frequency n ^ 2
+
+noncomputable def base (x : Plane) : ℝ := Real.exp (radialLog x)
+
+noncomputable def coefficient (n : ℕ) (x : Plane) : ℝ :=
+  Real.exp (radialLog x + wiggle n x)
+
+lemma disk_open : IsOpen disk := Metric.isOpen_ball
+
+lemma disk_norm {x : Plane} (hx : x ∈ disk) : ‖x‖ < 1 := by
   simpa [disk, Metric.mem_ball, dist_zero_right] using hx
 
-lemma norm_sq_lt_one_of_mem_disk {x : Plane} (hx : x ∈ disk) : ‖x‖ ^ 2 < 1 := by
-  have h1 : ‖x‖ < 1 := norm_lt_one_of_mem_disk hx
+lemma gap_pos {x : Plane} (hx : x ∈ disk) : 0 < gap x := by
+  unfold gap
+  have hn := disk_norm hx
   nlinarith [norm_nonneg x]
 
-lemma one_sub_norm_sq_pos {x : Plane} (hx : x ∈ disk) : 0 < 1 - ‖x‖ ^ 2 := by
-  linarith [norm_sq_lt_one_of_mem_disk hx]
+lemma gap_le_one (x : Plane) : gap x ≤ 1 := by unfold gap; nlinarith
 
-lemma qHyp_pos {x : Plane} (hx : x ∈ disk) : 0 < qHyp x := by
-  unfold qHyp
-  have h := one_sub_norm_sq_pos hx
-  positivity
+lemma gap_smooth {r : ℕ∞ω} : ContDiff ℝ r gap := by
+  exact contDiff_const.sub (contDiff_id.norm_sq ℝ)
 
-lemma four_le_qHyp {x : Plane} (hx : x ∈ disk) : 4 ≤ qHyp x := by
-  unfold qHyp
-  have hpos : 0 < 1 - ‖x‖ ^ 2 := one_sub_norm_sq_pos hx
-  have hle : (1 - ‖x‖ ^ 2) ^ 2 ≤ 1 := by
-    have h1 : 1 - ‖x‖ ^ 2 ≤ 1 := by nlinarith [norm_nonneg x]
+lemma radial_smooth {r : ℕ∞ω} : ContDiffOn ℝ r radialLog disk := by
+  exact contDiffOn_const.sub (contDiffOn_const.mul
+    (gap_smooth.contDiffOn.log fun x hx => (gap_pos hx).ne'))
+
+lemma base_smooth {r : ℕ∞ω} : ContDiffOn ℝ r base disk := radial_smooth.exp
+
+lemma wiggle_smooth {r : ℕ∞ω} (n : ℕ) : ContDiff ℝ r (wiggle n) := by
+  unfold wiggle
+  fun_prop
+
+lemma coefficient_smooth {r : ℕ∞ω} (n : ℕ) : ContDiffOn ℝ r (coefficient n) disk :=
+  (radial_smooth.add (wiggle_smooth n).contDiffOn).exp
+
+lemma frequency_ge (n : ℕ) : 1 ≤ frequency n := by unfold frequency; linarith [Nat.cast_nonneg (α := ℝ) n]
+
+lemma frequency_ne (n : ℕ) : frequency n ≠ 0 := by linarith [frequency_ge n]
+
+lemma wiggle_bounds (n : ℕ) (x : Plane) :
+    -2 / frequency n ^ 2 ≤ wiggle n x ∧ wiggle n x ≤ 0 := by
+  constructor
+  · exact div_le_div_of_nonneg_right (by linarith [Real.neg_one_le_cos (frequency n * coordinate x)]) (sq_nonneg _)
+  · exact div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr (Real.cos_le_one _)) (sq_nonneg _)
+
+lemma wiggle_ge (n : ℕ) (x : Plane) : -2 ≤ wiggle n x := by
+  refine le_trans ?_ (wiggle_bounds n x).1
+  apply (le_div_iff₀ (sq_pos_of_ne_zero (frequency_ne n))).2
+  nlinarith [frequency_ge n, sq_nonneg (frequency n - 1)]
+
+lemma base_eq {x : Plane} (hx : x ∈ disk) : base x = 4 / gap x ^ 2 := by
+  unfold base radialLog
+  have hg := gap_pos hx
+  have hlog : Real.log (gap x ^ 2) = 2 * Real.log (gap x) := by
+    simpa only [Nat.cast_ofNat] using Real.log_pow (gap x) 2
+  rw [← hlog, ← Real.log_div (by norm_num : (4 : ℝ) ≠ 0)
+    (pow_ne_zero _ hg.ne'), Real.exp_log (by positivity)]
+
+lemma coeff_eq (n : ℕ) (x : Plane) : coefficient n x = base x * Real.exp (wiggle n x) := by
+  exact Real.exp_add _ _
+
+lemma base_ge {x : Plane} (hx : x ∈ disk) : 4 ≤ base x := by
+  rw [base_eq hx]
+  apply (le_div_iff₀ (sq_pos_of_ne_zero (gap_pos hx).ne')).2
+  nlinarith [gap_pos hx, gap_le_one x, mul_nonneg (gap_pos hx).le (sub_nonneg.mpr (gap_le_one x))]
+
+lemma line_smooth {r : ℕ∞ω} (x v : Plane) : ContDiff ℝ r (fun t : ℝ => x + t • v) := by
+  fun_prop
+
+/- Compute the Laplacian by restricting the logarithm to coordinate lines. -/
+
+lemma line_second {f : Plane → ℝ} (hf : ContDiffOn ℝ 2 f disk)
+    {x : Plane} (hx : x ∈ disk) (v : Plane) :
+    iteratedFDeriv ℝ 2 f x ![v, v] =
+      iteratedDeriv 2 (fun t : ℝ => f (x + t • v)) 0 := by
+  let L : ℝ →L[ℝ] Plane := (ContinuousLinearMap.id ℝ ℝ).smulRight v
+  let s : Set Plane := (fun y => x + y) ⁻¹' disk
+  have hs : IsOpen s := disk_open.preimage (by fun_prop)
+  have hd : ContDiffOn ℝ 2 (fun y => f (x + y)) s :=
+    hf.comp (by fun_prop) fun _ h => h
+  have hL : L 0 ∈ s := by change x + L 0 ∈ disk; simpa using hx
+  have hh := L.iteratedFDerivWithin_comp_right hd hs.uniqueDiffOn
+    (hs.preimage L.continuous).uniqueDiffOn hL (i := 2) (by norm_num)
+  rw [iteratedFDerivWithin_of_isOpen 2 (hs.preimage L.continuous) hL,
+    iteratedFDerivWithin_of_isOpen 2 hs hL, map_zero, iteratedFDeriv_comp_add_left,
+    add_zero] at hh
+  change _ = iteratedDeriv 2 ((fun y => f (x + y)) ∘ L) 0
+  rw [iteratedDeriv_eq_iteratedFDeriv, hh, ContinuousMultilinearMap.compContinuousLinearMap_apply]
+  congr 1
+  ext i
+  fin_cases i <;> simp [L]
+
+lemma gap_line (x : Plane) (i : Fin 2) (t : ℝ) :
+    gap (x + t • axis i) = gap x - 2 * x i * t - t ^ 2 := by
+  have hn : ‖axis i‖ = 1 := (EuclideanSpace.basisFun (Fin 2) ℝ).orthonormal.norm_eq_one i
+  unfold gap
+  rw [norm_add_sq_real, norm_smul, hn, mul_one, Real.norm_eq_abs, sq_abs,
+    inner_smul_right, show inner ℝ x (axis i) = x i from EuclideanSpace.inner_basisFun_real (Fin 2) x i]
+  ring
+
+def radialDenom (r a t : ℝ) : ℝ := r - 2 * a * t - t ^ 2
+
+noncomputable def radialLine (r a t : ℝ) : ℝ := Real.log 4 - 2 * Real.log (radialDenom r a t)
+
+lemma deriv_radialDenom (r a t : ℝ) :
+    HasDerivAt (radialDenom r a) (-2 * a - 2 * t) t := by
+  have h := (((hasDerivAt_id t).const_mul (2 * a)).const_sub r).sub ((hasDerivAt_id t).pow 2)
+  have h' : HasDerivAt (radialDenom r a) (-(2 * a * 1) - 2 * t * 1) t := by
+    simpa only [id_eq, Nat.cast_ofNat, Nat.reduceSub, pow_one] using! h
+  convert h' using 1
+  ring
+
+lemma deriv_radialLine (r a t : ℝ) (ht : radialDenom r a t ≠ 0) :
+    HasDerivAt (radialLine r a) ((4 * a + 4 * t) / radialDenom r a t) t := by
+  have h : HasDerivAt (radialLine r a) (-(2 * ((-2 * a - 2 * t) / radialDenom r a t))) t :=
+    (((deriv_radialDenom r a t).log ht).const_mul 2).const_sub (Real.log 4)
+  convert h using 1
+  ring
+
+lemma radialLine_deriv_zero (r a : ℝ) (hr : 0 < r) :
+    deriv (radialLine r a) 0 = 4 * a / r := by
+  simpa [radialDenom] using (deriv_radialLine r a 0 (by simpa [radialDenom] using hr.ne')).deriv
+
+lemma radialLine_second (r a : ℝ) (hr : 0 < r) :
+    iteratedDeriv 2 (radialLine r a) 0 = 4 / r + 8 * a ^ 2 / r ^ 2 := by
+  have hpos : ∀ᶠ t : ℝ in 𝓝 0, 0 < radialDenom r a t := by
+    have hc : Continuous (radialDenom r a) := by unfold radialDenom; fun_prop
+    exact hc.continuousAt (eventually_gt_nhds (by simpa [radialDenom] using hr))
+  have he : deriv (radialLine r a) =ᶠ[𝓝 0] fun t => (4 * a + 4 * t) / radialDenom r a t :=
+    hpos.mono fun t ht => (deriv_radialLine r a t ht.ne').deriv
+  rw [iteratedDeriv_succ (n := 1), iteratedDeriv_one, he.deriv_eq]
+  have hd := (((hasDerivAt_id (0 : ℝ)).const_mul (4 : ℝ)).const_add (4 * a)).div
+    (deriv_radialDenom r a 0) (by simpa [radialDenom] using hr.ne')
+  have hh := hd.deriv
+  change deriv (fun t => (4 * a + 4 * t) / radialDenom r a t) 0 = _ at hh
+  rw [hh]
+  simp [radialDenom]
+  field_simp
+  ring
+
+lemma radial_axis_line (x : Plane) (i : Fin 2) :
+    (fun t : ℝ => radialLog (x + t • axis i)) = radialLine (gap x) (x i) := by
+  funext t
+  simp [radialLog, radialLine, radialDenom, gap_line]
+
+lemma coordinate_line (x : Plane) (v : Plane) (t : ℝ) :
+    coordinate (x + t • v) = coordinate x + t * coordinate v := by
+  simp [smul_eq_mul]
+
+noncomputable def cosineLine (k a b t : ℝ) : ℝ := (Real.cos (k * (a + t * b)) - 1) / k ^ 2
+
+lemma deriv_cosineLine (k a b t : ℝ) (hk : k ≠ 0) :
+    HasDerivAt (cosineLine k a b) (-(b / k) * Real.sin (k * (a + t * b))) t := by
+  have h := (((((hasDerivAt_id t).mul_const b).const_add a).const_mul k).cos.sub_const 1).div_const (k ^ 2)
+  have h' : HasDerivAt (cosineLine k a b)
+      (-Real.sin (k * (a + t * b)) * (k * b) / k ^ 2) t := by
+    simpa only [id_eq, one_mul] using! h
+  convert h' using 1
+  field_simp
+
+lemma cosineLine_second (k a b t : ℝ) (hk : k ≠ 0) :
+    iteratedDeriv 2 (cosineLine k a b) t = -b ^ 2 * Real.cos (k * (a + t * b)) := by
+  have hd : deriv (cosineLine k a b) = fun z => -(b / k) * Real.sin (k * (a + z * b)) :=
+    funext fun z => (deriv_cosineLine k a b z hk).deriv
+  rw [iteratedDeriv_succ (n := 1), iteratedDeriv_one, hd]
+  have h := (((((hasDerivAt_id t).mul_const b).const_add a).const_mul k).sin).const_mul (-(b / k))
+  have hh := h.deriv
+  simp only [id_eq] at hh
+  rw [hh]
+  simp
+  field_simp
+
+lemma wiggle_line (n : ℕ) (x v : Plane) :
+    (fun t : ℝ => wiggle n (x + t • v)) =
+      cosineLine (frequency n) (coordinate x) (coordinate v) := by
+  funext t
+  simp [wiggle, cosineLine, coordinate_line]
+
+lemma axis_zero : coordinate (axis 0) = 1 := by
+  simp [coordinate, axis, EuclideanSpace.basisFun_apply]
+
+lemma axis_one : coordinate (axis 1) = 0 := by
+  simp [coordinate, axis, EuclideanSpace.basisFun_apply]
+
+lemma laplace_radial (x : Plane) (hx : x ∈ disk) :
+    InnerProductSpace.laplacianWithin radialLog disk x = 2 * base x := by
+  rw [InnerProductSpace.laplacianWithin_eq_iteratedFDerivWithin_orthonormalBasis _
+    disk_open.uniqueDiffOn hx (EuclideanSpace.basisFun (Fin 2) ℝ), Fin.sum_univ_two]
+  simp only [iteratedFDerivWithin_of_isOpen 2 disk_open hx]
+  change iteratedFDeriv ℝ 2 radialLog x ![axis 0, axis 0] +
+    iteratedFDeriv ℝ 2 radialLog x ![axis 1, axis 1] = _
+  rw [line_second radial_smooth hx, line_second radial_smooth hx, radial_axis_line, radial_axis_line,
+    radialLine_second _ _ (gap_pos hx), radialLine_second _ _ (gap_pos hx), base_eq hx]
+  have hn : ‖x‖ ^ 2 = x 0 ^ 2 + x 1 ^ 2 := by
+    rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+  field_simp [(gap_pos hx).ne']
+  unfold gap
+  rw [hn]
+  ring
+
+lemma laplace_wiggle (n : ℕ) (x : Plane) (hx : x ∈ disk) :
+    InnerProductSpace.laplacianWithin (wiggle n) disk x =
+      -Real.cos (frequency n * coordinate x) := by
+  rw [InnerProductSpace.laplacianWithin_eq_iteratedFDerivWithin_orthonormalBasis _
+    disk_open.uniqueDiffOn hx (EuclideanSpace.basisFun (Fin 2) ℝ), Fin.sum_univ_two]
+  simp only [iteratedFDerivWithin_of_isOpen 2 disk_open hx]
+  change iteratedFDeriv ℝ 2 (wiggle n) x ![axis 0, axis 0] +
+    iteratedFDeriv ℝ 2 (wiggle n) x ![axis 1, axis 1] = _
+  rw [line_second (wiggle_smooth n).contDiffOn hx,
+    line_second (wiggle_smooth n).contDiffOn hx, wiggle_line, wiggle_line, cosineLine_second _ _ _ _ (frequency_ne n),
+    cosineLine_second _ _ _ _ (frequency_ne n), axis_zero, axis_one]
+  simp
+
+lemma curvature_eq (n : ℕ) (x : Plane) (hx : x ∈ disk) :
+    curvature (coefficient n) x =
+      -(2 * base x - Real.cos (frequency n * coordinate x)) / (2 * coefficient n x) := by
+  have he : (fun y => Real.log (coefficient n y)) = radialLog + wiggle n := by
+    funext y
+    simp [coefficient]
+  unfold curvature
+  rw [he, (radial_smooth x hx).laplacianWithin_add
+    ((wiggle_smooth n).contDiffOn x hx) disk_open.uniqueDiffOn hx,
+    laplace_radial _ hx, laplace_wiggle _ _ hx]
+  ring
+
+lemma curvature_bounds (n : ℕ) (x : Plane) (hx : x ∈ disk) :
+    -(2 * Real.exp 2) ≤ curvature (coefficient n) x ∧ curvature (coefficient n) x ≤ -(1 / 2) := by
+  have hp := base_ge hx
+  have hq : 0 < coefficient n x := Real.exp_pos _
+  have h₁ := Real.neg_one_le_cos (frequency n * coordinate x)
+  have h₂ := Real.cos_le_one (frequency n * coordinate x)
+  have hexp : Real.exp (wiggle n x) ≤ 1 := by
+    simpa using Real.exp_le_exp.mpr (wiggle_bounds n x).2
+  have hexp' : 1 ≤ Real.exp 2 * Real.exp (wiggle n x) := by
+    rw [← Real.exp_add, ← Real.exp_zero, Real.exp_le_exp]
+    linarith [wiggle_ge n x]
+  have hq₁ : coefficient n x ≤ base x := by
+    rw [coeff_eq]
     nlinarith
-  rw [le_div_iff₀ (sq_pos_of_pos hpos)]
+  have hq₂ : base x ≤ Real.exp 2 * coefficient n x := by
+    rw [coeff_eq]
+    calc
+      base x = base x * 1 := by ring
+      _ ≤ base x * (Real.exp 2 * Real.exp (wiggle n x)) :=
+        mul_le_mul_of_nonneg_left hexp' (by linarith)
+      _ = _ := by ring
+  rw [curvature_eq n x hx]
+  constructor
+  · apply (le_div_iff₀ (by positivity)).2
+    nlinarith
+  · apply (div_le_iff₀ (by positivity)).2
+    linarith
+
+
+/- Length controls both Euclidean distance and the change in the logarithmic boundary function. -/
+
+noncomputable def scale : ℝ := Real.exp (-1)
+
+lemma scale_pos : 0 < scale := Real.exp_pos _
+
+lemma sqrt_coefficient (n : ℕ) {x : Plane} (hx : x ∈ disk) :
+    √(coefficient n x) = 2 * Real.exp (wiggle n x / 2) / gap x := by
+  have hg := gap_pos hx
+  have he : Real.exp (wiggle n x / 2) ^ 2 = Real.exp (wiggle n x) := by
+    rw [pow_two, ← Real.exp_add]
+    congr 1
+    ring
+  apply (sq_eq_sq₀ (Real.sqrt_nonneg _) (by positivity)).mp
+  have hc : 0 < coefficient n x := Real.exp_pos _
+  rw [Real.sq_sqrt hc.le, coeff_eq, base_eq hx, div_pow, mul_pow, he]
+  ring
+
+lemma sqrt_lower (n : ℕ) {x : Plane} (hx : x ∈ disk) :
+    2 * scale / gap x ≤ √(coefficient n x) := by
+  rw [sqrt_coefficient n hx]
+  apply div_le_div_of_nonneg_right _ (gap_pos hx).le
+  apply mul_le_mul_of_nonneg_left _ (by norm_num)
+  exact Real.exp_le_exp.mpr (by linarith [wiggle_ge n x])
+
+lemma sqrt_upper (n : ℕ) {x : Plane} (hx : x ∈ disk) :
+    √(coefficient n x) ≤ 2 / gap x := by
+  rw [sqrt_coefficient n hx]
+  apply div_le_div_of_nonneg_right _ (gap_pos hx).le
+  have he : Real.exp (wiggle n x / 2) ≤ 1 := by
+    rw [← Real.exp_zero, Real.exp_le_exp]
+    linarith [(wiggle_bounds n x).2]
   linarith
 
-lemma abs_uSeq_le_one (n : ℕ) (x : Plane) : |uSeq n x| ≤ 1 := by
-  unfold uSeq
-  have h0 : (0 : ℝ) ≤ (n : ℝ) := Nat.cast_nonneg n
-  have h1 : (1 : ℝ) ≤ (n + 1 : ℝ) := by linarith
-  have h2 : (1 : ℝ) ≤ (n + 1 : ℝ) ^ 2 := by nlinarith
-  rw [abs_div, abs_of_nonneg (sq_nonneg ((n : ℝ) + 1)), div_le_one (by linarith)]
-  exact (Real.abs_cos_le_one _).trans h2
+abbrev unitInterval : Set ℝ := Icc 0 1
 
-lemma qSeq_pos (n : ℕ) {x : Plane} (hx : x ∈ disk) : 0 < qSeq n x :=
-  mul_pos (qHyp_pos hx) (Real.exp_pos _)
+noncomputable def velocity {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (γ : ℝ → E) (t : ℝ) : E := derivWithin γ unitInterval t
 
-lemma contDiffOn_qHyp : ContDiffOn ℝ ∞ qHyp disk := by
-  unfold qHyp
-  refine ContDiffOn.div contDiffOn_const ?_ ?_
-  · exact ((contDiff_const.sub (contDiff_norm_sq ℝ)).pow 2).contDiffOn
-  · intro x hx
-    exact pow_ne_zero 2 (ne_of_gt (one_sub_norm_sq_pos hx))
+noncomputable def speed (n : ℕ) (γ : ℝ → Plane) (t : ℝ) : ℝ :=
+  √(coefficient n (γ t)) * ‖velocity γ t‖
 
-lemma contDiff_uSeq (n : ℕ) : ContDiff ℝ ∞ (uSeq n) := by
-  unfold uSeq
-  have hproj : ContDiff ℝ ∞ (fun x : Plane => x 0) :=
-    (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)).contDiff
-  exact (Real.contDiff_cos.comp (contDiff_const.mul hproj)).div_const _
+def admissible (x y : Plane) (γ : ℝ → Plane) : Prop :=
+  ContDiffOn ℝ 1 γ unitInterval ∧ MapsTo γ unitInterval disk ∧ γ 0 = x ∧ γ 1 = y
 
-lemma contDiffOn_qSeq (n : ℕ) : ContDiffOn ℝ ∞ (qSeq n) disk :=
-  contDiffOn_qHyp.mul (Real.contDiff_exp.comp (contDiff_uSeq n)).contDiffOn
+noncomputable def lengths (n : ℕ) (x y : Plane) : Set ℝ :=
+  {L | ∃ γ : ℝ → Plane, admissible x y γ ∧ (∫ t in (0 : ℝ)..1, speed n γ t) = L}
 
+lemma velocity_continuous {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {γ : ℝ → E} (hγ : ContDiffOn ℝ 1 γ unitInterval) :
+    ContinuousOn (velocity γ) unitInterval :=
+  (hγ.derivWithin (m := 0) (uniqueDiffOn_Icc zero_lt_one) (by simp)).continuousOn
 
-def seg (x y : Plane) (t : ℝ) : Plane := (1 - t) • x + t • y
+lemma speed_continuous {n : ℕ} {γ : ℝ → Plane} (hγ : ContDiffOn ℝ 1 γ unitInterval)
+    (hd : MapsTo γ unitInterval disk) : ContinuousOn (speed n γ) unitInterval :=
+  ((((coefficient_smooth (r := 1) n).continuousOn.comp hγ.continuousOn hd).sqrt).mul
+    (velocity_continuous hγ).norm)
 
-lemma contDiffOn_seg (x y : Plane) : ContDiffOn ℝ 1 (seg x y) (Icc 0 1) := by
-  unfold seg
-  exact (((contDiff_const.sub contDiff_id).smul contDiff_const).add
-    (contDiff_id.smul contDiff_const)).contDiffOn
+lemma endpoint_bound {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {γ : ℝ → E} {F : ℝ → ℝ} {c : ℝ} (hγ : ContDiffOn ℝ 1 γ unitInterval)
+    (hF : ContinuousOn F unitInterval) (hc : 0 ≤ c)
+    (h : ∀ t ∈ unitInterval, c * ‖velocity γ t‖ ≤ F t) :
+    c * ‖γ 1 - γ 0‖ ≤ ∫ t in (0 : ℝ)..1, F t := by
+  have h₀ : (∫ t in (0 : ℝ)..1, velocity γ t) = γ 1 - γ 0 :=
+    intervalIntegral.integral_derivWithin_Icc_of_contDiffOn_Icc hγ zero_le_one
+  calc
+    c * ‖γ 1 - γ 0‖ ≤ c * (∫ t in (0 : ℝ)..1, ‖velocity γ t‖) := by
+      rw [← h₀]
+      exact mul_le_mul_of_nonneg_left (intervalIntegral.norm_integral_le_integral_norm zero_le_one) hc
+    _ ≤ ∫ t in (0 : ℝ)..1, F t := by
+      rw [← intervalIntegral.integral_const_mul]
+      exact intervalIntegral.integral_mono_on zero_le_one
+        ((continuousOn_const.mul (velocity_continuous hγ).norm).intervalIntegrable_of_Icc zero_le_one)
+        (hF.intervalIntegrable_of_Icc zero_le_one) h
 
-lemma seg_mapsTo_disk {x y : Plane} (hx : x ∈ disk) (hy : y ∈ disk) :
-    MapsTo (seg x y) (Icc 0 1) disk := by
+lemma path_dist_lower {n : ℕ} {γ : ℝ → Plane} (hγ : ContDiffOn ℝ 1 γ unitInterval)
+    (hd : MapsTo γ unitInterval disk) :
+    scale * dist (γ 0) (γ 1) ≤ ∫ t in (0 : ℝ)..1, speed n γ t := by
+  rw [dist_comm, dist_eq_norm]
+  apply endpoint_bound hγ (speed_continuous hγ hd) scale_pos.le
   intro t ht
-  have hx' : ‖x‖ < 1 := norm_lt_one_of_mem_disk hx
-  have hy' : ‖y‖ < 1 := norm_lt_one_of_mem_disk hy
-  have ht0 : 0 ≤ t := ht.1
-  have ht1 : 0 ≤ 1 - t := sub_nonneg.mpr ht.2
-  simp only [disk, Metric.mem_ball, dist_zero_right, seg]
+  apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
+  refine le_trans ?_ (sqrt_lower n (hd ht))
+  apply (le_div_iff₀ (gap_pos (hd ht))).2
+  nlinarith [mul_le_mul_of_nonneg_left (gap_le_one (γ t)) scale_pos.le, scale_pos]
+
+lemma log_gap_smooth : ContDiffOn ℝ 1 (fun x => Real.log (gap x)) disk :=
+  gap_smooth.contDiffOn.log fun _ hx => (gap_pos hx).ne'
+
+lemma path_log_lower {n : ℕ} {γ : ℝ → Plane} (hγ : ContDiffOn ℝ 1 γ unitInterval)
+    (hd : MapsTo γ unitInterval disk) :
+    scale * |Real.log (gap (γ 1)) - Real.log (gap (γ 0))| ≤
+      ∫ t in (0 : ℝ)..1, speed n γ t := by
+  change scale * ‖(fun t => Real.log (gap (γ t))) 1 -
+    (fun t => Real.log (gap (γ t))) 0‖ ≤ _
+  apply endpoint_bound (log_gap_smooth.comp hγ hd) (speed_continuous hγ hd) scale_pos.le
+  intro t ht
+  have hv : HasDerivWithinAt γ (velocity γ t) unitInterval t :=
+    ((hγ t ht).differentiableWithinAt one_ne_zero).hasDerivWithinAt
+  have hg := gap_pos (hd ht)
+  have h := (hv.norm_sq.const_sub 1).log hg.ne'
+  have hvel : velocity (fun t => Real.log (gap (γ t))) t =
+      -(2 * inner ℝ (γ t) (velocity γ t)) / gap (γ t) :=
+    h.derivWithin (uniqueDiffOn_Icc zero_lt_one t ht)
+  have hi : |inner ℝ (γ t) (velocity γ t)| ≤ ‖velocity γ t‖ :=
+    (abs_real_inner_le_norm _ _).trans (by
+      simpa using mul_le_mul_of_nonneg_right (disk_norm (hd ht)).le (norm_nonneg (velocity γ t)))
+  change scale * ‖velocity (fun t => Real.log (gap (γ t))) t‖ ≤ _
+  rw [hvel, Real.norm_eq_abs, abs_div, abs_neg, abs_mul, abs_of_pos hg, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
   calc
-    ‖(1 - t) • x + t • y‖ ≤ ‖(1 - t) • x‖ + ‖t • y‖ := norm_add_le _ _
-    _ = (1 - t) * ‖x‖ + t * ‖y‖ := by
-      rw [norm_smul, norm_smul, Real.norm_of_nonneg ht1, Real.norm_of_nonneg ht0]
-    _ < (1 - t) * 1 + t * 1 := by
-      rcases eq_or_lt_of_le ht0 with rfl | hpos
-      · linarith
-      · nlinarith
-    _ = 1 := by ring
+    scale * (2 * |inner ℝ (γ t) (velocity γ t)| / gap (γ t)) ≤
+        scale * (2 * ‖velocity γ t‖ / gap (γ t)) :=
+      mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right
+        (mul_le_mul_of_nonneg_left hi (by norm_num)) hg.le) scale_pos.le
+    _ = (2 * scale / gap (γ t)) * ‖velocity γ t‖ := by ring
+    _ ≤ speed n γ t := mul_le_mul_of_nonneg_right (sqrt_lower n (hd ht)) (norm_nonneg _)
 
-lemma seg_mapsTo_closedBall {x y : Plane} {r : ℝ} (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r)
-    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : ‖seg x y t‖ ≤ r := by
-  have ht0 : 0 ≤ t := ht.1
-  have ht1 : 0 ≤ 1 - t := sub_nonneg.mpr ht.2
-  calc
-    ‖(1 - t) • x + t • y‖ ≤ ‖(1 - t) • x‖ + ‖t • y‖ := norm_add_le _ _
-    _ = (1 - t) * ‖x‖ + t * ‖y‖ := by
-      rw [norm_smul, norm_smul, Real.norm_of_nonneg ht1, Real.norm_of_nonneg ht0]
-    _ ≤ (1 - t) * r + t * r := by nlinarith
-    _ = r := by ring
+lemma segment_admissible {x y : Plane} (hx : x ∈ disk) (hy : y ∈ disk) :
+    admissible x y (fun t : ℝ => x + t • (y - x)) := by
+  refine ⟨(line_smooth x (y - x)).contDiffOn, ?_, by simp, by simp⟩
+  intro t ht
+  exact (convex_ball (0 : Plane) 1).add_smul_sub_mem hx hy ht
 
-lemma hasDerivAt_seg (x y : Plane) (t : ℝ) : HasDerivAt (seg x y) (y - x) t := by
-  unfold seg
-  have h1 : HasDerivAt (fun s : ℝ => (1 - s) • x) ((-1 : ℝ) • x) t :=
-    ((hasDerivAt_id t).const_sub (1 : ℝ)).smul_const x
-  have h2 : HasDerivAt (fun s : ℝ => s • y) ((1 : ℝ) • y) t :=
-    (hasDerivAt_id t).smul_const y
-  have h3 : HasDerivAt (fun s : ℝ => (1 - s) • x + s • y) ((-1 : ℝ) • x + (1 : ℝ) • y) t :=
-    h1.add h2
-  have h4 : (-1 : ℝ) • x + (1 : ℝ) • y = y - x := by
-    rw [neg_one_smul, one_smul]; abel
-  rw [h4] at h3
-  exact h3
+lemma lengths_nonempty (n : ℕ) {x y : Plane} (hx : x ∈ disk) (hy : y ∈ disk) :
+    (lengths n x y).Nonempty :=
+  ⟨_, _, segment_admissible hx hy, rfl⟩
 
-lemma derivWithin_seg (x y : Plane) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    derivWithin (seg x y) (Icc 0 1) t = y - x := by
-  have h := (hasDerivAt_seg x y t).hasDerivWithinAt (s := Icc 0 1)
-  exact h.derivWithin (uniqueDiffOn_Icc zero_lt_one t ht)
-
-lemma lengthSet_bddBelow (q : Plane → ℝ) (x y : Plane) :
-    BddBelow {l : ℝ | ∃ γ : ℝ → Plane,
-      ContDiffOn ℝ 1 γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) disk ∧ γ 0 = x ∧ γ 1 = y ∧
-      l = ∫ t in (0 : ℝ)..1, Real.sqrt (q (γ t)) * ‖derivWithin γ (Icc 0 1) t‖} := by
+lemma lengths_bddBelow (n : ℕ) (x y : Plane) : BddBelow (lengths n x y) := by
   refine ⟨0, ?_⟩
-  rintro l ⟨γ, _, _, _, _, rfl⟩
-  exact intervalIntegral.integral_nonneg zero_le_one (fun t _ => by positivity)
+  rintro _ ⟨γ, ⟨hγ, hd, _, _⟩, rfl⟩
+  exact le_trans (mul_nonneg scale_pos.le dist_nonneg) (path_dist_lower hγ hd)
 
-lemma lengthSet_nonempty (q : Plane → ℝ) {x y : Plane} (hx : x ∈ disk) (hy : y ∈ disk) :
-    {l : ℝ | ∃ γ : ℝ → Plane,
-      ContDiffOn ℝ 1 γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) disk ∧ γ 0 = x ∧ γ 1 = y ∧
-      l = ∫ t in (0 : ℝ)..1, Real.sqrt (q (γ t)) * ‖derivWithin γ (Icc 0 1) t‖}.Nonempty := by
-  refine ⟨_, seg x y, contDiffOn_seg x y, seg_mapsTo_disk hx hy, ?_, ?_, rfl⟩ <;>
-    simp [seg]
+lemma length_eq (n : ℕ) (x y : Plane) :
+    lengthDistance (coefficient n) x y = sInf (lengths n x y) := by
+  simp only [lengthDistance, lengths, admissible, speed, velocity, and_assoc, eq_comm]
 
-lemma lengthDistance_nonneg (q : Plane → ℝ) {x y : Plane} (hx : x ∈ disk) (hy : y ∈ disk) :
-    0 ≤ lengthDistance q x y := by
-  unfold lengthDistance
-  refine le_csInf (lengthSet_nonempty q hx hy) ?_
-  rintro l ⟨γ, _, _, _, _, rfl⟩
-  exact intervalIntegral.integral_nonneg zero_le_one (fun t _ => by positivity)
+lemma length_lower (n : ℕ) {x y : Plane} (hx : x ∈ disk) (hy : y ∈ disk) :
+    scale * dist x y ≤ lengthDistance (coefficient n) x y ∧
+    scale * |Real.log (gap y) - Real.log (gap x)| ≤ lengthDistance (coefficient n) x y := by
+  rw [length_eq]
+  constructor <;> apply le_csInf (lengths_nonempty n hx hy)
+  · rintro _ ⟨γ, ⟨hγ, hd, hxγ, hyγ⟩, rfl⟩
+    simpa only [hxγ, hyγ] using path_dist_lower (n := n) hγ hd
+  · rintro _ ⟨γ, ⟨hγ, hd, hxγ, hyγ⟩, rfl⟩
+    simpa only [hxγ, hyγ] using path_log_lower (n := n) hγ hd
 
-lemma path_hasDerivAt_on_Ioo {γ : ℝ → Plane} (hγ : ContDiffOn ℝ 1 γ (Icc 0 1))
-    {t : ℝ} (ht : t ∈ Ioo (0 : ℝ) 1) :
-    HasDerivAt γ (derivWithin γ (Icc 0 1) t) t := by
-  have hmem : t ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self ht
-  have hdiff : DifferentiableWithinAt ℝ γ (Icc 0 1) t :=
-    hγ.differentiableOn one_ne_zero t hmem
-  have hdw : HasDerivWithinAt γ (derivWithin γ (Icc 0 1) t) (Icc 0 1) t :=
-    hdiff.hasDerivWithinAt
-  exact hdw.hasDerivAt (Icc_mem_nhds ht.1 ht.2)
+lemma length_upper (n : ℕ) {x y : Plane} (hx : x ∈ disk) (hy : y ∈ disk)
+    {R : ℝ} (hR : 0 ≤ R) (hR' : R < 1) (hRx : ‖x‖ ≤ R) (hRy : ‖y‖ ≤ R) :
+    lengthDistance (coefficient n) x y ≤ (2 / (1 - R ^ 2)) * dist x y := by
+  let γ : ℝ → Plane := fun t => x + t • (y - x)
+  have had : admissible x y γ := segment_admissible hx hy
+  have hg : 0 < 1 - R ^ 2 := by nlinarith
+  rw [length_eq]
+  refine (csInf_le (lengths_bddBelow n x y) (show (∫ t in (0 : ℝ)..1, speed n γ t) ∈ lengths n x y
+    from ⟨γ, had, rfl⟩)).trans ?_
+  rw [← show (∫ _t in (0 : ℝ)..1, (2 / (1 - R ^ 2)) * dist x y) =
+      (2 / (1 - R ^ 2)) * dist x y by simp]
+  apply intervalIntegral.integral_mono_on zero_le_one
+    ((speed_continuous had.1 had.2.1).intervalIntegrable_of_Icc zero_le_one)
+    (continuousOn_const.intervalIntegrable_of_Icc zero_le_one)
+  intro t ht
+  have hder : velocity γ t = y - x := by
+    have h := (((hasDerivAt_id t).smul_const (y - x)).const_add x).hasDerivWithinAt
+      (s := unitInterval)
+    simpa [velocity, γ] using h.derivWithin (uniqueDiffOn_Icc zero_lt_one t ht)
+  have hnt : ‖γ t‖ ≤ R := by
+    have hxt : x ∈ Metric.closedBall 0 R := by simpa [Metric.mem_closedBall, dist_zero_right] using hRx
+    have hyt : y ∈ Metric.closedBall 0 R := by simpa [Metric.mem_closedBall, dist_zero_right] using hRy
+    have h := (convex_closedBall (0 : Plane) R).add_smul_sub_mem hxt hyt ht
+    simpa [γ, Metric.mem_closedBall, dist_zero_right] using h
+  have hgap : 1 - R ^ 2 ≤ gap (γ t) := by
+    unfold gap
+    nlinarith [norm_nonneg (γ t)]
+  rw [speed, hder, dist_comm, dist_eq_norm]
+  apply mul_le_mul_of_nonneg_right _ (norm_nonneg _)
+  exact (sqrt_upper n (had.2.1 ht)).trans (div_le_div_of_nonneg_left (by norm_num) hg hgap)
 
-lemma path_continuousOn_derivWithin {γ : ℝ → Plane} (hγ : ContDiffOn ℝ 1 γ (Icc 0 1)) :
-    ContinuousOn (derivWithin γ (Icc 0 1)) (Icc 0 1) :=
-  hγ.continuousOn_derivWithin (uniqueDiffOn_Icc zero_lt_one) le_rfl
-
-lemma euclidean_le_lengthDistance (n : ℕ) {x y : Plane} (hx : x ∈ disk) (hy : y ∈ disk) :
-    2 * Real.sqrt (Real.exp (-1)) * ‖y - x‖ ≤ lengthDistance (qSeq n) x y := by
-  unfold lengthDistance
-  refine le_csInf (lengthSet_nonempty (qSeq n) hx hy) ?_
-  rintro l ⟨γ, hγ, hmaps, hγ0, hγ1, rfl⟩
-  have hcont_d : ContinuousOn (derivWithin γ (Icc 0 1)) (Icc 0 1) :=
-    path_continuousOn_derivWithin hγ
-  have hint_d : IntervalIntegrable (derivWithin γ (Icc 0 1)) MeasureTheory.volume 0 1 :=
-    hcont_d.intervalIntegrable_of_Icc zero_le_one
-  have hftc : ∫ t in (0 : ℝ)..1, derivWithin γ (Icc 0 1) t = y - x := by
-    rw [← hγ0, ← hγ1]
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one
-      hγ.continuousOn (fun t ht => path_hasDerivAt_on_Ioo hγ ht) hint_d
-  have hnorm_le : ‖y - x‖ ≤ ∫ t in (0 : ℝ)..1, ‖derivWithin γ (Icc 0 1) t‖ := by
-    rw [← hftc]
-    exact intervalIntegral.norm_integral_le_integral_norm zero_le_one
-  have hcont_q : ContinuousOn (fun t => Real.sqrt (qSeq n (γ t))) (Icc 0 1) :=
-    (((contDiffOn_qSeq n).continuousOn.comp hγ.continuousOn hmaps)).sqrt
-  have hint_rhs : IntervalIntegrable
-      (fun t => Real.sqrt (qSeq n (γ t)) * ‖derivWithin γ (Icc 0 1) t‖)
-      MeasureTheory.volume 0 1 :=
-    (hcont_q.mul hcont_d.norm).intervalIntegrable_of_Icc zero_le_one
-  have hint_lhs : IntervalIntegrable
-      (fun t => 2 * Real.sqrt (Real.exp (-1)) * ‖derivWithin γ (Icc 0 1) t‖)
-      MeasureTheory.volume 0 1 :=
-    (continuousOn_const.mul hcont_d.norm).intervalIntegrable_of_Icc zero_le_one
-  calc
-    2 * Real.sqrt (Real.exp (-1)) * ‖y - x‖
-        ≤ 2 * Real.sqrt (Real.exp (-1)) * ∫ t in (0 : ℝ)..1, ‖derivWithin γ (Icc 0 1) t‖ := by
-          gcongr
-    _ = ∫ t in (0 : ℝ)..1, 2 * Real.sqrt (Real.exp (-1)) * ‖derivWithin γ (Icc 0 1) t‖ := by
-          rw [intervalIntegral.integral_const_mul]
-    _ ≤ ∫ t in (0 : ℝ)..1, Real.sqrt (qSeq n (γ t)) * ‖derivWithin γ (Icc 0 1) t‖ := by
-          refine intervalIntegral.integral_mono_on zero_le_one hint_lhs hint_rhs ?_
-          intro t ht
-          have hmem : γ t ∈ disk := hmaps ht
-          have hq4 : 4 ≤ qHyp (γ t) := four_le_qHyp hmem
-          have hu : -1 ≤ uSeq n (γ t) := neg_le_of_abs_le (abs_uSeq_le_one n (γ t))
-          have hexp : Real.exp (-1) ≤ Real.exp (uSeq n (γ t)) := Real.exp_le_exp.mpr hu
-          have hqle : 4 * Real.exp (-1) ≤ qSeq n (γ t) := by
-            unfold qSeq
-            exact mul_le_mul hq4 hexp (Real.exp_nonneg _) (by positivity)
-          have hsqrt : 2 * Real.sqrt (Real.exp (-1)) ≤ Real.sqrt (qSeq n (γ t)) := by
-            calc
-              2 * Real.sqrt (Real.exp (-1)) = Real.sqrt 4 * Real.sqrt (Real.exp (-1)) := by
-                norm_num
-              _ = Real.sqrt (4 * Real.exp (-1)) := (Real.sqrt_mul (by norm_num) _).symm
-              _ ≤ Real.sqrt (qSeq n (γ t)) := Real.sqrt_le_sqrt hqle
-          exact mul_le_mul_of_nonneg_right hsqrt (norm_nonneg _)
-
-noncomputable def radialPotential (z : Plane) : ℝ := -Real.log (1 - ‖z‖ ^ 2)
-
-lemma radialPotential_diff_le_lengthDistance (n : ℕ) {x y : Plane}
-    (hx : x ∈ disk) (hy : y ∈ disk) :
-    |radialPotential y - radialPotential x| ≤
-      Real.sqrt (Real.exp 1) * lengthDistance (qSeq n) x y := by
-  have hpos_e : 0 < Real.sqrt (Real.exp 1) := Real.sqrt_pos.mpr (Real.exp_pos 1)
-  rw [← div_le_iff₀' hpos_e]
-  unfold lengthDistance
-  refine le_csInf (lengthSet_nonempty (qSeq n) hx hy) ?_
-  rintro l ⟨γ, hγ, hmaps, hγ0, hγ1, rfl⟩
-  rw [div_le_iff₀' hpos_e]
-  let g : ℝ → ℝ := fun t => 2 * inner ℝ (γ t) (derivWithin γ (Icc 0 1) t) / (1 - ‖γ t‖ ^ 2)
-  have hcont_d : ContinuousOn (derivWithin γ (Icc 0 1)) (Icc 0 1) :=
-    path_continuousOn_derivWithin hγ
-  have hcont_phi : ContinuousOn (fun t => radialPotential (γ t)) (Icc 0 1) := by
-    unfold radialPotential
-    refine ContinuousOn.neg ?_
-    refine ContinuousOn.log ?_ (fun t ht => ne_of_gt (one_sub_norm_sq_pos (hmaps ht)))
-    exact continuousOn_const.sub (hγ.continuousOn.norm.pow 2)
-  have hcont_g : ContinuousOn g (Icc 0 1) := by
-    refine ContinuousOn.div ?_ ?_ (fun t ht => ne_of_gt (one_sub_norm_sq_pos (hmaps ht)))
-    · exact continuousOn_const.mul (hγ.continuousOn.inner hcont_d)
-    · exact continuousOn_const.sub (hγ.continuousOn.norm.pow 2)
-  have hderiv : ∀ t ∈ Ioo (0 : ℝ) 1, HasDerivAt (fun s => radialPotential (γ s)) (g t) t := by
-    intro t ht
-    have hmem : γ t ∈ disk := hmaps (Ioo_subset_Icc_self ht)
-    have hγt : HasDerivAt γ (derivWithin γ (Icc 0 1) t) t := path_hasDerivAt_on_Ioo hγ ht
-    have hnsq : HasDerivAt (fun s => ‖γ s‖ ^ 2)
-        (2 * inner ℝ (γ t) (derivWithin γ (Icc 0 1) t)) t := by
-      simpa [real_inner_comm] using hγt.norm_sq
-    have hsub : HasDerivAt (fun s => 1 - ‖γ s‖ ^ 2)
-        (-(2 * inner ℝ (γ t) (derivWithin γ (Icc 0 1) t))) t := hnsq.const_sub 1
-    have hlog := hsub.log (ne_of_gt (one_sub_norm_sq_pos hmem))
-    have hneg : HasDerivAt (fun s => -Real.log (1 - ‖γ s‖ ^ 2))
-        (-(-(2 * inner ℝ (γ t) (derivWithin γ (Icc 0 1) t)) / (1 - ‖γ t‖ ^ 2))) t := hlog.neg
-    have hgt : -(-(2 * inner ℝ (γ t) (derivWithin γ (Icc 0 1) t)) / (1 - ‖γ t‖ ^ 2)) = g t := by
-      simp only [g]; ring
-    rw [hgt] at hneg
-    exact hneg
-  have hint_g : IntervalIntegrable g MeasureTheory.volume 0 1 :=
-    hcont_g.intervalIntegrable_of_Icc zero_le_one
-  have hftc : ∫ t in (0 : ℝ)..1, g t = radialPotential y - radialPotential x := by
-    rw [← hγ0, ← hγ1]
-    exact intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one
-      hcont_phi hderiv hint_g
-  have hcont_q : ContinuousOn (fun t => Real.sqrt (qSeq n (γ t))) (Icc 0 1) :=
-    (((contDiffOn_qSeq n).continuousOn.comp hγ.continuousOn hmaps)).sqrt
-  have hint_rhs : IntervalIntegrable
-      (fun t => Real.sqrt (Real.exp 1) * (Real.sqrt (qSeq n (γ t)) * ‖derivWithin γ (Icc 0 1) t‖))
-      MeasureTheory.volume 0 1 :=
-    (continuousOn_const.mul (hcont_q.mul hcont_d.norm)).intervalIntegrable_of_Icc zero_le_one
-  calc
-    |radialPotential y - radialPotential x| = ‖∫ t in (0 : ℝ)..1, g t‖ := by
-      rw [hftc, Real.norm_eq_abs]
-    _ ≤ ∫ t in (0 : ℝ)..1, ‖g t‖ := intervalIntegral.norm_integral_le_integral_norm zero_le_one
-    _ ≤ ∫ t in (0 : ℝ)..1,
-          Real.sqrt (Real.exp 1) * (Real.sqrt (qSeq n (γ t)) * ‖derivWithin γ (Icc 0 1) t‖) := by
-      refine intervalIntegral.integral_mono_on zero_le_one hint_g.norm hint_rhs ?_
-      intro t ht
-      have hmem : γ t ∈ disk := hmaps ht
-      have hpos : 0 < 1 - ‖γ t‖ ^ 2 := one_sub_norm_sq_pos hmem
-      have hlt : ‖γ t‖ < 1 := norm_lt_one_of_mem_disk hmem
-      have hcs : |inner ℝ (γ t) (derivWithin γ (Icc 0 1) t)| ≤
-          ‖γ t‖ * ‖derivWithin γ (Icc 0 1) t‖ := abs_real_inner_le_norm _ _
-      have hg_le : ‖g t‖ ≤ 2 / (1 - ‖γ t‖ ^ 2) * ‖derivWithin γ (Icc 0 1) t‖ := by
-        rw [Real.norm_eq_abs]
-        simp only [g, abs_div, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2), abs_of_pos hpos]
-        calc
-          2 * |inner ℝ (γ t) (derivWithin γ (Icc 0 1) t)| / (1 - ‖γ t‖ ^ 2)
-              ≤ 2 * (‖γ t‖ * ‖derivWithin γ (Icc 0 1) t‖) / (1 - ‖γ t‖ ^ 2) := by gcongr
-          _ ≤ 2 * (1 * ‖derivWithin γ (Icc 0 1) t‖) / (1 - ‖γ t‖ ^ 2) := by gcongr
-          _ = 2 / (1 - ‖γ t‖ ^ 2) * ‖derivWithin γ (Icc 0 1) t‖ := by ring
-      have hsqrt_hyp : 2 / (1 - ‖γ t‖ ^ 2) = Real.sqrt (qHyp (γ t)) := by
-        unfold qHyp
-        rw [Real.sqrt_div (by norm_num), Real.sqrt_sq (le_of_lt hpos)]
-        norm_num
-      have hu : -1 ≤ uSeq n (γ t) := neg_le_of_abs_le (abs_uSeq_le_one n (γ t))
-      have hexp : 1 ≤ Real.exp 1 * Real.exp (uSeq n (γ t)) := by
-        rw [← Real.exp_add]
-        exact Real.one_le_exp (by linarith)
-      have hq_le : 2 / (1 - ‖γ t‖ ^ 2) ≤ Real.sqrt (Real.exp 1) * Real.sqrt (qSeq n (γ t)) := by
-        rw [hsqrt_hyp, ← Real.sqrt_mul (Real.exp_nonneg 1)]
-        refine Real.sqrt_le_sqrt ?_
-        unfold qSeq
-        have hqp := le_of_lt (qHyp_pos hmem)
-        calc
-          qHyp (γ t) = qHyp (γ t) * 1 := (mul_one _).symm
-          _ ≤ qHyp (γ t) * (Real.exp 1 * Real.exp (uSeq n (γ t))) :=
-            mul_le_mul_of_nonneg_left hexp hqp
-          _ = Real.exp 1 * (qHyp (γ t) * Real.exp (uSeq n (γ t))) := by ring
-      calc
-        ‖g t‖ ≤ 2 / (1 - ‖γ t‖ ^ 2) * ‖derivWithin γ (Icc 0 1) t‖ := hg_le
-        _ ≤ Real.sqrt (Real.exp 1) * Real.sqrt (qSeq n (γ t)) * ‖derivWithin γ (Icc 0 1) t‖ :=
-          mul_le_mul_of_nonneg_right hq_le (norm_nonneg _)
-        _ = Real.sqrt (Real.exp 1) * (Real.sqrt (qSeq n (γ t)) * ‖derivWithin γ (Icc 0 1) t‖) := by
-          ring
-    _ = Real.sqrt (Real.exp 1) *
-          ∫ t in (0 : ℝ)..1, Real.sqrt (qSeq n (γ t)) * ‖derivWithin γ (Icc 0 1) t‖ := by
-      rw [intervalIntegral.integral_const_mul]
-
-lemma lengthDistance_le_on_closedBall (n : ℕ) {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1)
-    {x y : Plane} (hx : ‖x‖ ≤ r) (hy : ‖y‖ ≤ r) :
-    lengthDistance (qSeq n) x y ≤ (2 * Real.sqrt (Real.exp 1) / (1 - r ^ 2)) * ‖y - x‖ := by
-  have hx_d : x ∈ disk := by
-    simp only [disk, Metric.mem_ball, dist_zero_right]; linarith
-  have hy_d : y ∈ disk := by
-    simp only [disk, Metric.mem_ball, dist_zero_right]; linarith
-  have hmem_set : (∫ t in (0 : ℝ)..1,
-      Real.sqrt (qSeq n (seg x y t)) * ‖derivWithin (seg x y) (Icc 0 1) t‖) ∈
-      {l : ℝ | ∃ γ : ℝ → Plane,
-        ContDiffOn ℝ 1 γ (Icc 0 1) ∧ MapsTo γ (Icc 0 1) disk ∧ γ 0 = x ∧ γ 1 = y ∧
-        l = ∫ t in (0 : ℝ)..1, Real.sqrt (qSeq n (γ t)) * ‖derivWithin γ (Icc 0 1) t‖} :=
-    ⟨seg x y, contDiffOn_seg x y, seg_mapsTo_disk hx_d hy_d, by simp [seg], by simp [seg], rfl⟩
-  refine (csInf_le (lengthSet_bddBelow (qSeq n) x y) hmem_set).trans ?_
-  have hcont_seg := (contDiffOn_seg x y).continuousOn
-  have hcont_q : ContinuousOn (fun t => Real.sqrt (qSeq n (seg x y t))) (Icc 0 1) :=
-    (((contDiffOn_qSeq n).continuousOn.comp hcont_seg (seg_mapsTo_disk hx_d hy_d))).sqrt
-  have hcont_d := path_continuousOn_derivWithin (contDiffOn_seg x y)
-  have hint_lhs : IntervalIntegrable
-      (fun t => Real.sqrt (qSeq n (seg x y t)) * ‖derivWithin (seg x y) (Icc 0 1) t‖)
-      MeasureTheory.volume 0 1 :=
-    (hcont_q.mul hcont_d.norm).intervalIntegrable_of_Icc zero_le_one
-  have hrpos : 0 < 1 - r ^ 2 := by nlinarith
-  calc
-    ∫ t in (0 : ℝ)..1, Real.sqrt (qSeq n (seg x y t)) * ‖derivWithin (seg x y) (Icc 0 1) t‖
-        ≤ ∫ _t in (0 : ℝ)..1, (2 * Real.sqrt (Real.exp 1) / (1 - r ^ 2)) * ‖y - x‖ := by
-      refine intervalIntegral.integral_mono_on zero_le_one hint_lhs
-        intervalIntegrable_const ?_
-      intro t ht
-      rw [derivWithin_seg x y ht]
-      have hnorm : ‖seg x y t‖ ≤ r := seg_mapsTo_closedBall hx hy ht
-      have h1 : 1 - r ^ 2 ≤ 1 - ‖seg x y t‖ ^ 2 := by nlinarith [norm_nonneg (seg x y t)]
-      have hqhyp : qHyp (seg x y t) ≤ 4 / (1 - r ^ 2) ^ 2 := by
-        unfold qHyp
-        gcongr
-      have hu : uSeq n (seg x y t) ≤ 1 := le_of_abs_le (abs_uSeq_le_one n (seg x y t))
-      have hq : qSeq n (seg x y t) ≤ (4 / (1 - r ^ 2) ^ 2) * Real.exp 1 := by
-        unfold qSeq
-        exact mul_le_mul hqhyp (Real.exp_le_exp.mpr hu) (Real.exp_nonneg _) (by positivity)
-      have hsqrt : Real.sqrt (qSeq n (seg x y t)) ≤ 2 * Real.sqrt (Real.exp 1) / (1 - r ^ 2) := by
-        calc
-          Real.sqrt (qSeq n (seg x y t))
-              ≤ Real.sqrt ((4 / (1 - r ^ 2) ^ 2) * Real.exp 1) := Real.sqrt_le_sqrt hq
-          _ = Real.sqrt (4 / (1 - r ^ 2) ^ 2) * Real.sqrt (Real.exp 1) :=
-            Real.sqrt_mul (by positivity) _
-          _ = (2 / (1 - r ^ 2)) * Real.sqrt (Real.exp 1) := by
-            rw [Real.sqrt_div (by norm_num), Real.sqrt_sq (le_of_lt hrpos)]
-            norm_num
-          _ = 2 * Real.sqrt (Real.exp 1) / (1 - r ^ 2) := by ring
-      exact mul_le_mul_of_nonneg_right hsqrt (norm_nonneg _)
-    _ = (2 * Real.sqrt (Real.exp 1) / (1 - r ^ 2)) * ‖y - x‖ := by
-      simp
-
-lemma completeOnDisk_qSeq (n : ℕ) : completeOnDisk (qSeq n) := by
-  intro u hu hcauchy
-  have hc_pos : 0 < 2 * Real.sqrt (Real.exp (-1)) := by positivity
-  have hu_cauchy : CauchySeq u := by
-    rw [Metric.cauchySeq_iff]
+lemma coefficient_complete (n : ℕ) : completeOnDisk (coefficient n) := by
+  intro u hu hc
+  have hcu : CauchySeq u := by
+    apply Metric.cauchySeq_iff.mpr
     intro ε hε
-    obtain ⟨N, hN⟩ := hcauchy (2 * Real.sqrt (Real.exp (-1)) * ε) (mul_pos hc_pos hε)
-    refine ⟨N, fun i hi j hj => ?_⟩
-    have hle := euclidean_le_lengthDistance n (hu j) (hu i)
-    have hlt := hN j hj i hi
-    rw [dist_eq_norm]
-    nlinarith
-  obtain ⟨x, hx_lim⟩ := cauchySeq_tendsto_of_complete hu_cauchy
-  have hx_disk : x ∈ disk := by
-    obtain ⟨N, hN⟩ := hcauchy 1 zero_lt_one
-    let C : ℝ := radialPotential (u N) + Real.sqrt (Real.exp 1)
-    have hbd : ∀ j ≥ N, ‖u j‖ ^ 2 ≤ 1 - Real.exp (-C) := by
-      intro j hj
-      have h1 := radialPotential_diff_le_lengthDistance n (hu N) (hu j)
-      have h2 := hN N le_rfl j hj
-      have h3 : radialPotential (u j) ≤ C := by
-        have habs : radialPotential (u j) - radialPotential (u N) ≤
-            |radialPotential (u j) - radialPotential (u N)| := le_abs_self _
-        have hmul : Real.sqrt (Real.exp 1) * lengthDistance (qSeq n) (u N) (u j) ≤
-            Real.sqrt (Real.exp 1) := by
-          nlinarith [Real.sqrt_nonneg (Real.exp 1)]
-        linarith
-      have h4 : -C ≤ Real.log (1 - ‖u j‖ ^ 2) := by
-        unfold radialPotential at h3; linarith
-      have h5 : Real.exp (-C) ≤ 1 - ‖u j‖ ^ 2 := by
-        calc
-          Real.exp (-C) ≤ Real.exp (Real.log (1 - ‖u j‖ ^ 2)) := Real.exp_le_exp.mpr h4
-          _ = 1 - ‖u j‖ ^ 2 := Real.exp_log (one_sub_norm_sq_pos (hu j))
-      linarith
-    have hlim_sq : Tendsto (fun j => ‖u j‖ ^ 2) atTop (nhds (‖x‖ ^ 2)) :=
-      (hx_lim.norm).pow 2
-    have hx_sq : ‖x‖ ^ 2 ≤ 1 - Real.exp (-C) :=
-      le_of_tendsto hlim_sq (eventually_atTop.mpr ⟨N, hbd⟩)
-    have hx_lt1 : ‖x‖ < 1 := by
-      have hpos : 0 < Real.exp (-C) := Real.exp_pos (-C)
-      nlinarith [norm_nonneg x]
-    simpa [disk, Metric.mem_ball, dist_zero_right] using hx_lt1
-  refine ⟨x, hx_disk, ?_⟩
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, r = (1 + ‖x‖) / 2 := ⟨_, rfl⟩
-  have hx_lt1 : ‖x‖ < 1 := norm_lt_one_of_mem_disk hx_disk
-  have hr0 : 0 ≤ r := by linarith [norm_nonneg x]
-  have hr1 : r < 1 := by linarith
-  have hxr : ‖x‖ ≤ r := by linarith
-  have hev : ∀ᶠ i in atTop, ‖u i‖ ≤ r := by
-    have hlt : ‖x‖ < r := by linarith
-    exact (hx_lim.norm).eventually (ge_mem_nhds hlt)
-  have hzero : Tendsto (fun _ : ℕ => (0 : ℝ)) atTop (nhds 0) := tendsto_const_nhds
-  have hupper : Tendsto (fun i => (2 * Real.sqrt (Real.exp 1) / (1 - r ^ 2)) * ‖x - u i‖)
-      atTop (nhds 0) := by
-    have hdiff : Tendsto (fun i => ‖x - u i‖) atTop (nhds 0) := by
-      simpa [dist_eq_norm'] using hx_lim.dist (tendsto_const_nhds (x := x))
-    simpa using hdiff.const_mul (2 * Real.sqrt (Real.exp 1) / (1 - r ^ 2))
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hzero hupper ?_ ?_
-  · exact Eventually.of_forall (fun i => lengthDistance_nonneg (qSeq n) (hu i) hx_disk)
-  · filter_upwards [hev] with i hi
-    exact lengthDistance_le_on_closedBall n hr0 hr1 hi hxr
+    obtain ⟨N, hN⟩ := hc (scale * ε) (mul_pos scale_pos hε)
+    refine ⟨N, fun i hi j hj => (mul_lt_mul_iff_right₀ scale_pos).mp ?_⟩
+    exact (length_lower n (hu i) (hu j)).1.trans_lt (hN i hi j hj)
+  obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete hcu
+  obtain ⟨N, hN⟩ := hc scale scale_pos
+  have hgap : ∀ᶠ i in atTop, Real.exp (Real.log (gap (u N)) - 1) ≤ gap (u i) := by
+    filter_upwards [eventually_ge_atTop N] with i hi
+    have hs := (length_lower n (hu i) (hu N)).2.trans_lt (hN i hi N le_rfl)
+    have hs' : |Real.log (gap (u N)) - Real.log (gap (u i))| < 1 :=
+      (mul_lt_mul_iff_right₀ scale_pos).mp (by simpa using hs)
+    apply (Real.le_log_iff_exp_le (gap_pos (hu i))).mp
+    linarith [le_abs_self (Real.log (gap (u N)) - Real.log (gap (u i)))]
+  have hclosed : IsClosed {z : Plane | Real.exp (Real.log (gap (u N)) - 1) ≤ gap z} :=
+    isClosed_le continuous_const (gap_smooth (r := 1)).continuous
+  have hpos := hclosed.mem_of_tendsto hx hgap
+  have hxg : 0 < gap x := (Real.exp_pos _).trans_le hpos
+  have hxnorm : ‖x‖ < 1 := by unfold gap at hxg; nlinarith [norm_nonneg x]
+  have hxd : x ∈ disk := by simpa [disk, Metric.mem_ball, dist_zero_right] using hxnorm
+  refine ⟨x, hxd, Metric.tendsto_nhds.mpr ?_⟩
+  intro ε hε
+  let R := (‖x‖ + 1) / 2
+  have hR : 0 ≤ R := by dsimp [R]; positivity
+  have hR' : R < 1 := by dsimp [R]; linarith
+  have hRx : ‖x‖ < R := by dsimp [R]; linarith
+  let C := 2 / (1 - R ^ 2)
+  have hC : 0 < C := by
+    have : 0 < 1 - R ^ 2 := by nlinarith
+    dsimp [C]
+    positivity
+  have hnear : ∀ᶠ i in atTop, ‖u i‖ < R :=
+    (continuous_norm.continuousAt.tendsto.comp hx) (eventually_lt_nhds hRx)
+  have hdist := Metric.tendsto_nhds.mp hx (ε / C) (div_pos hε hC)
+  filter_upwards [hnear, hdist] with i hi hei
+  have hlo := (length_lower n (hu i) hxd).1
+  have hup := length_upper n (hu i) hxd hR hR' hi.le hRx.le
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg ((mul_nonneg scale_pos.le dist_nonneg).trans hlo)]
+  exact hup.trans_lt (by simpa [C, mul_comm] using (lt_div_iff₀ hC).mp hei)
+
+lemma coefficient_metric (n : ℕ) : smoothMetric (coefficient n) :=
+  ⟨coefficient_smooth n, fun _ _ => Real.exp_pos _, coefficient_complete n⟩
 
 
-lemma isOpen_disk : IsOpen disk := Metric.isOpen_ball
+/- Pointwise convergence fixes the limit on the disk. Its second derivative at the origin
+   differs from the second derivative of every member of the sequence. -/
 
-lemma uniqueDiffOn_disk : UniqueDiffOn ℝ disk :=
-  isOpen_disk.uniqueDiffOn
+lemma disk_zero : (0 : Plane) ∈ disk := by simp [disk]
 
-lemma laplacian_neg_two_log_one_sub_norm_sq {x : Plane} (hx : x ∈ disk) :
-    (Δ[disk] (fun y : Plane => -2 * Real.log (1 - ‖y‖ ^ 2))) x = 2 * qHyp x := by
-  let f : Plane → ℝ := fun y => -2 * Real.log (1 - ‖y‖ ^ 2)
-  have hf1 : ∀ y ∈ disk, HasFDerivAt f ((4 / (1 - ‖y‖ ^ 2)) • innerSL ℝ y) y := by
-    intro y hy
-    have hnsq : HasFDerivAt (fun z : Plane => ‖z‖ ^ 2) (2 • innerSL ℝ y) y :=
-      (hasStrictFDerivAt_norm_sq y).hasFDerivAt
-    have hsub : HasFDerivAt (fun z : Plane => 1 - ‖z‖ ^ 2) (-(2 • innerSL ℝ y)) y :=
-      hnsq.const_sub 1
-    have hlog := hsub.log (ne_of_gt (one_sub_norm_sq_pos hy))
-    have hmul := hlog.const_mul (-2 : ℝ)
-    refine hmul.congr_fderiv ?_
-    ext v
-    simp only [ContinuousLinearMap.smul_apply, ContinuousLinearMap.neg_apply,
-      smul_eq_mul, innerSL_apply_apply, nsmul_eq_mul, Nat.cast_ofNat]
-    ring
-  have hfderiv_eq : fderiv ℝ f =ᶠ[𝓝 x] fun y => (4 / (1 - ‖y‖ ^ 2)) • innerSL ℝ y := by
-    filter_upwards [Metric.isOpen_ball.mem_nhds hx] with y hy
-    exact (hf1 y hy).fderiv
-  have hcoeff : HasFDerivAt (fun y : Plane => 4 / (1 - ‖y‖ ^ 2))
-      ((8 / (1 - ‖x‖ ^ 2) ^ 2) • innerSL ℝ x) x := by
-    have hnsq : HasFDerivAt (fun z : Plane => ‖z‖ ^ 2) (2 • innerSL ℝ x) x :=
-      (hasStrictFDerivAt_norm_sq x).hasFDerivAt
-    have hsub : HasFDerivAt (fun z : Plane => 1 - ‖z‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
-      hnsq.const_sub 1
-    have hne : 1 - ‖x‖ ^ 2 ≠ 0 := ne_of_gt (one_sub_norm_sq_pos hx)
-    have hinv := (hasDerivAt_inv hne).comp_hasFDerivAt x hsub
-    have hmul : HasFDerivAt (fun y : Plane => 4 / (1 - ‖y‖ ^ 2)) _ x :=
-      (hinv.const_mul (4 : ℝ)).congr_of_eventuallyEq
-        (Eventually.of_forall (fun y => by simp [div_eq_mul_inv]))
-    refine hmul.congr_fderiv ?_
-    ext v
-    simp only [ContinuousLinearMap.smul_apply, ContinuousLinearMap.neg_apply, smul_eq_mul,
-      innerSL_apply_apply, nsmul_eq_mul, Nat.cast_ofNat]
-    field_simp
-    ring
-  have hf2 := hcoeff.smul (innerSL ℝ (E := Plane)).hasFDerivAt
-  have hf2' := hf2.congr_of_eventuallyEq hfderiv_eq
-  rw [InnerProductSpace.laplacianWithin_eq_iteratedFDerivWithin_orthonormalBasis
-    _ uniqueDiffOn_disk hx (EuclideanSpace.basisFun (Fin 2) ℝ)]
-  have hterm : ∀ i : Fin 2,
-      iteratedFDerivWithin ℝ 2 (fun y : Plane => -2 * Real.log (1 - ‖y‖ ^ 2)) disk x
-        ![EuclideanSpace.basisFun (Fin 2) ℝ i, EuclideanSpace.basisFun (Fin 2) ℝ i] =
-      8 / (1 - ‖x‖ ^ 2) ^ 2 * (x i) ^ 2 + 4 / (1 - ‖x‖ ^ 2) := by
-    intro i
-    change iteratedFDerivWithin ℝ 2 f disk x
-        ![EuclideanSpace.basisFun (Fin 2) ℝ i, EuclideanSpace.basisFun (Fin 2) ℝ i] = _
-    rw [iteratedFDerivWithin_of_isOpen 2 isOpen_disk hx, iteratedFDeriv_two_apply,
-      hf2'.fderiv]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      ContinuousLinearMap.add_apply, ContinuousLinearMap.smulRight_apply,
-      ContinuousLinearMap.smul_apply, smul_eq_mul, innerSL_apply_apply]
-    have hinner : innerSL ℝ x (EuclideanSpace.basisFun (Fin 2) ℝ i) = x i := by
-      rw [innerSL_apply_apply, EuclideanSpace.inner_basisFun_real]
-    have hself : innerSL ℝ (EuclideanSpace.basisFun (Fin 2) ℝ i)
-        (EuclideanSpace.basisFun (Fin 2) ℝ i) = 1 := by
-      rw [innerSL_apply_apply, real_inner_self_eq_norm_sq,
-        (EuclideanSpace.basisFun (Fin 2) ℝ).orthonormal.1 i, one_pow]
-    have hinner' : inner ℝ x (EuclideanSpace.basisFun (Fin 2) ℝ i) = x i := by
-      rw [EuclideanSpace.inner_basisFun_real]
-    have hself' : inner ℝ (EuclideanSpace.basisFun (Fin 2) ℝ i)
-        (EuclideanSpace.basisFun (Fin 2) ℝ i) = 1 := by
-      rw [real_inner_self_eq_norm_sq,
-        (EuclideanSpace.basisFun (Fin 2) ℝ).orthonormal.1 i, one_pow]
-    simp only [hinner, hself, hinner', hself']
-    ring
-  simp_rw [hterm, Fin.sum_univ_two]
-  have hnorm_sq : ‖x‖ ^ 2 = (x 0) ^ 2 + (x 1) ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, Fin.sum_univ_two]
-    simp [Real.norm_eq_abs, sq_abs]
-  unfold qHyp
-  have hne : 1 - ‖x‖ ^ 2 ≠ 0 := ne_of_gt (one_sub_norm_sq_pos hx)
-  field_simp [hne]
-  rw [hnorm_sq]
+lemma coefficient_limit (x : Plane) :
+    Tendsto (fun n => coefficient n x) atTop (𝓝 (base x)) := by
+  have hfreq : Tendsto frequency atTop atTop :=
+    tendsto_atTop_mono (fun n => by unfold frequency; linarith)
+      (tendsto_natCast_atTop_atTop (R := ℝ))
+  have hsq : Tendsto (fun n => frequency n ^ 2) atTop atTop :=
+    (tendsto_pow_atTop (α := ℝ) (n := 2) (by norm_num)).comp hfreq
+  have hlow : Tendsto (fun n => -2 / frequency n ^ 2) atTop (𝓝 0) := by
+    have hi := (tendsto_inv_atTop_zero (𝕜 := ℝ)).comp hsq
+    simpa only [Function.comp_apply, div_eq_mul_inv, mul_zero] using hi.const_mul (-2)
+  have hw : Tendsto (fun n => wiggle n x) atTop (𝓝 0) :=
+    tendsto_of_tendsto_of_tendsto_of_le_of_le hlow tendsto_const_nhds
+      (fun n => (wiggle_bounds n x).1) (fun n => (wiggle_bounds n x).2)
+  have h := (Real.continuous_exp.tendsto (radialLog x + 0)).comp (hw.const_add (radialLog x))
+  change Tendsto (fun n => coefficient n x) atTop (𝓝 (Real.exp (radialLog x + 0))) at h
+  simpa only [add_zero, base] using h
+
+lemma second_exp {f : ℝ → ℝ} {t : ℝ} (hf : ContDiffAt ℝ 2 f t) :
+    iteratedDeriv 2 (fun s => Real.exp (f s)) t =
+      Real.exp (f t) * (iteratedDeriv 2 f t + (deriv f t) ^ 2) := by
+  simp only [iteratedDeriv_succ (n := 1), iteratedDeriv_one]
+  have he : deriv (fun s => Real.exp (f s)) =ᶠ[𝓝 t] fun s => Real.exp (f s) * deriv f s :=
+    (hf.eventually (by simp)).mono fun y hy =>
+      (hy.differentiableAt (by norm_num)).hasDerivAt.exp.deriv
+  have h₁ := (hf.differentiableAt (by norm_num)).hasDerivAt.exp
+  have h₂ := ((hf.derivWithin (m := 1) (by norm_num)).differentiableAt one_ne_zero).hasDerivAt
+  have hd := (h₁.mul h₂).deriv
+  change deriv (fun s => Real.exp (f s) * deriv f s) t = _ at hd
+  rw [he.deriv_eq, hd]
   ring
 
-lemma laplacian_uSeq (n : ℕ) {x : Plane} (hx : x ∈ disk) :
-    (Δ[disk] (uSeq n)) x = -Real.cos ((n + 1 : ℝ) * x 0) := by
-  let a : ℝ := (n + 1 : ℝ)
-  have ha : a ≠ 0 := by positivity
-  let p0 : Plane →L[ℝ] ℝ := EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 2)
-  have hu1 : ∀ y : Plane, HasFDerivAt (uSeq n)
-      ((-(Real.sin (a * y 0) / a)) • p0) y := by
-    intro y
-    have h1 : HasFDerivAt (fun z : Plane => a * z 0) (a • p0) y :=
-      p0.hasFDerivAt.const_mul a
-    have hcos : HasDerivAt (fun t : ℝ => Real.cos t / a ^ 2)
-        (-Real.sin (a * y 0) / a ^ 2) (a * y 0) :=
-      (Real.hasDerivAt_cos (a * y 0)).div_const (a ^ 2)
-    have h2 := hcos.comp_hasFDerivAt y h1
-    refine h2.congr_fderiv ?_
-    ext v
-    simp only [ContinuousLinearMap.smul_apply, smul_eq_mul]
-    field_simp [ha]
-  have hfderiv_eq : fderiv ℝ (uSeq n) = fun y => (-(Real.sin (a * y 0) / a)) • p0 := by
-    ext y v
-    rw [(hu1 y).fderiv]
-  have hcoeff : HasFDerivAt (fun y : Plane => -(Real.sin (a * y 0) / a))
-      ((-Real.cos (a * x 0)) • p0) x := by
-    have h1 : HasFDerivAt (fun z : Plane => a * z 0) (a • p0) x :=
-      p0.hasFDerivAt.const_mul a
-    have hsin : HasDerivAt (fun t : ℝ => -(Real.sin t / a))
-        (-(Real.cos (a * x 0) / a)) (a * x 0) :=
-      ((Real.hasDerivAt_sin (a * x 0)).div_const a).neg
-    have h2 := hsin.comp_hasFDerivAt x h1
-    refine h2.congr_fderiv ?_
-    ext v
-    simp only [ContinuousLinearMap.smul_apply, smul_eq_mul]
-    field_simp [ha]
-  have hu2 : HasFDerivAt (fderiv ℝ (uSeq n))
-      (((-Real.cos (a * x 0)) • p0).smulRight p0) x := by
-    rw [hfderiv_eq]
-    exact hcoeff.smul_const p0
-  rw [InnerProductSpace.laplacianWithin_eq_iteratedFDerivWithin_orthonormalBasis
-    _ uniqueDiffOn_disk hx (EuclideanSpace.basisFun (Fin 2) ℝ), Fin.sum_univ_two]
-  have hterm : ∀ i : Fin 2,
-      iteratedFDerivWithin ℝ 2 (uSeq n) disk x
-        ![EuclideanSpace.basisFun (Fin 2) ℝ i, EuclideanSpace.basisFun (Fin 2) ℝ i] =
-      -Real.cos (a * x 0) * (p0 (EuclideanSpace.basisFun (Fin 2) ℝ i)) ^ 2 := by
-    intro i
-    rw [iteratedFDerivWithin_of_isOpen 2 isOpen_disk hx, iteratedFDeriv_two_apply,
-      hu2.fderiv]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-      ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.smul_apply, smul_eq_mul]
-    ring
-  rw [hterm 0, hterm 1]
-  have hp00 : p0 (EuclideanSpace.basisFun (Fin 2) ℝ 0) = 1 := by
-    simp [p0, EuclideanSpace.basisFun_apply]
-  have hp01 : p0 (EuclideanSpace.basisFun (Fin 2) ℝ 1) = 0 := by
-    simp [p0, EuclideanSpace.basisFun_apply]
-  rw [hp00, hp01]
-  ring
+lemma origin_radial_line :
+    (fun t : ℝ => radialLog (0 + t • axis 0)) = radialLine 1 0 := by
+  simpa [gap] using radial_axis_line (0 : Plane) 0
 
-lemma laplacian_log_qSeq (n : ℕ) {x : Plane} (hx : x ∈ disk) :
-    (Δ[disk] (fun y => Real.log (qSeq n y))) x = 2 * qHyp x - Real.cos ((n + 1 : ℝ) * x 0) := by
-  have heq : (fun y => Real.log (qSeq n y)) =ᶠ[𝓝[disk] x]
-      ((fun _ : Plane => Real.log 4) +
-        (fun y : Plane => -2 * Real.log (1 - ‖y‖ ^ 2))) + uSeq n := by
-    filter_upwards [self_mem_nhdsWithin] with y hy
-    have hpos : 0 < 1 - ‖y‖ ^ 2 := one_sub_norm_sq_pos hy
-    simp only [Pi.add_apply, qSeq, qHyp]
-    rw [Real.log_mul (by positivity) (ne_of_gt (Real.exp_pos _)), Real.log_exp,
-      Real.log_div (by norm_num) (pow_ne_zero 2 (ne_of_gt hpos)), Real.log_pow]
-    ring
-  have hcongr := (InnerProductSpace.laplacianWithin_congr_nhdsWithin heq uniqueDiffOn_disk).self_of_nhdsWithin hx
-  rw [hcongr]
-  have hc1 : ContDiffWithinAt ℝ 2 (fun _ : Plane => Real.log 4) disk x := contDiffWithinAt_const
-  have hc2 : ContDiffWithinAt ℝ 2 (fun y : Plane => -2 * Real.log (1 - ‖y‖ ^ 2)) disk x := by
-    refine contDiffWithinAt_const.mul ?_
-    refine ContDiffWithinAt.log ?_ (ne_of_gt (one_sub_norm_sq_pos hx))
-    exact (contDiff_const.sub (contDiff_norm_sq ℝ)).contDiffWithinAt
-  have hc3 : ContDiffWithinAt ℝ 2 (uSeq n) disk x :=
-    ((contDiff_uSeq n).of_le (WithTop.coe_le_coe.mpr le_top)).contDiffWithinAt
-  have hc12 : ContDiffWithinAt ℝ 2
-      ((fun _ : Plane => Real.log 4) + fun y : Plane => -2 * Real.log (1 - ‖y‖ ^ 2)) disk x :=
-    hc1.add hc2
-  rw [hc12.laplacianWithin_add hc3 uniqueDiffOn_disk hx,
-    hc1.laplacianWithin_add hc2 uniqueDiffOn_disk hx]
-  have hconst : (Δ[disk] (fun _ : Plane => Real.log 4)) x = 0 := by
-    rw [InnerProductSpace.laplacianWithin_eq_iteratedFDerivWithin_orthonormalBasis
-      _ uniqueDiffOn_disk hx (EuclideanSpace.basisFun (Fin 2) ℝ)]
-    simp [iteratedFDerivWithin_of_isOpen 2 isOpen_disk hx,
-      iteratedFDeriv_const_of_ne two_ne_zero]
-  rw [hconst, zero_add, laplacian_neg_two_log_one_sub_norm_sq hx, laplacian_uSeq n hx]
-  ring
+lemma origin_radial_smooth : ContDiffAt ℝ 2 (radialLine 1 0) 0 := by
+  have h : ContDiffAt ℝ 2 radialLog ((fun t : ℝ => (0 : Plane) + t • axis 0) 0) := by
+    simpa using ((radial_smooth (r := 2)) 0 disk_zero).contDiffAt (disk_open.mem_nhds disk_zero)
+  have h' := h.comp 0 (line_smooth (r := 2) (0 : Plane) (axis 0)).contDiffAt
+  change ContDiffAt ℝ 2 (fun t : ℝ => radialLog (0 + t • axis 0)) 0 at h'
+  rwa [origin_radial_line] at h'
 
-lemma curvature_qSeq_bounds (n : ℕ) {x : Plane} (hx : x ∈ disk) :
-    -MVal ≤ curvature (qSeq n) x ∧ curvature (qSeq n) x ≤ -mVal := by
-  unfold curvature
-  rw [laplacian_log_qSeq n hx]
-  have hq4 : 4 ≤ qHyp x := four_le_qHyp hx
-  have hqpos : 0 < qHyp x := qHyp_pos hx
-  have hcos : |Real.cos ((n + 1 : ℝ) * x 0)| ≤ 1 := Real.abs_cos_le_one _
-  have hu : |uSeq n x| ≤ 1 := abs_uSeq_le_one n x
-  have h1 : qHyp x ≤ 2 * qHyp x - Real.cos ((n + 1 : ℝ) * x 0) := by
-    linarith [le_of_abs_le hcos]
-  have h2 : 2 * qHyp x - Real.cos ((n + 1 : ℝ) * x 0) ≤ 3 * qHyp x := by
-    linarith [neg_le_of_abs_le hcos]
-  have hexp_lo : Real.exp (-1) ≤ Real.exp (-uSeq n x) :=
-    Real.exp_le_exp.mpr (by linarith [le_of_abs_le hu])
-  have hexp_hi : Real.exp (-uSeq n x) ≤ Real.exp 1 :=
-    Real.exp_le_exp.mpr (by linarith [neg_le_of_abs_le hu])
-  have hrewrite : -(2 * qHyp x - Real.cos ((n + 1 : ℝ) * x 0)) / (2 * qSeq n x) =
-      -((2 * qHyp x - Real.cos ((n + 1 : ℝ) * x 0)) / (2 * qHyp x)) * Real.exp (-uSeq n x) := by
-    unfold qSeq
-    rw [Real.exp_neg]
-    field_simp [ne_of_gt hqpos, ne_of_gt (Real.exp_pos (uSeq n x))]
-  rw [hrewrite]
-  have hratio_lo : (1 / 2 : ℝ) ≤ (2 * qHyp x - Real.cos ((n + 1 : ℝ) * x 0)) / (2 * qHyp x) := by
-    rw [le_div_iff₀ (by positivity)]
-    linarith
-  have hratio_hi : (2 * qHyp x - Real.cos ((n + 1 : ℝ) * x 0)) / (2 * qHyp x) ≤ 3 / 2 := by
-    rw [div_le_iff₀ (by positivity)]
-    linarith
-  unfold MVal mVal
-  constructor
-  · have : ((2 * qHyp x - Real.cos ((n + 1 : ℝ) * x 0)) / (2 * qHyp x)) * Real.exp (-uSeq n x) ≤
-        (3 / 2) * Real.exp 1 :=
-      mul_le_mul hratio_hi hexp_hi (Real.exp_nonneg _) (by norm_num)
-    linarith
-  · have : (1 / 2) * Real.exp (-1) ≤
-        ((2 * qHyp x - Real.cos ((n + 1 : ℝ) * x 0)) / (2 * qHyp x)) * Real.exp (-uSeq n x) :=
-      mul_le_mul hratio_lo hexp_lo (Real.exp_nonneg _) (by linarith)
-    linarith
+lemma origin_cosine_smooth (n : ℕ) :
+    ContDiffAt ℝ 2 (cosineLine (frequency n) 0 1) 0 := by
+  unfold cosineLine
+  fun_prop
 
+lemma base_hessian :
+    iteratedFDerivWithin ℝ 2 base disk 0 ![axis 0, axis 0] = 16 := by
+  rw [iteratedFDerivWithin_of_isOpen 2 disk_open disk_zero,
+    line_second base_smooth disk_zero]
+  change iteratedDeriv 2 (fun t : ℝ => Real.exp (radialLog (0 + t • axis 0))) 0 = _
+  have he : (fun t : ℝ => Real.exp (radialLog (0 + t • axis 0))) =
+      fun t => Real.exp (radialLine 1 0 t) := by
+    exact congrArg (fun f : ℝ → ℝ => fun t => Real.exp (f t)) origin_radial_line
+  rw [he, second_exp origin_radial_smooth, radialLine_second _ _ (by norm_num),
+    radialLine_deriv_zero _ _ (by norm_num)]
+  norm_num [radialLine, radialDenom, Real.exp_log (by norm_num : (0 : ℝ) < 4)]
 
-lemma iteratedFDeriv_two_apply_self {f : Plane → ℝ} (hf : ContDiffAt ℝ 2 f 0) (v : Plane) :
-    iteratedFDeriv ℝ 2 f 0 ![v, v] = deriv (deriv (fun t : ℝ => f (t • v))) 0 := by
-  have hline : ∀ t : ℝ, HasDerivAt (fun s : ℝ => s • v) v t := fun t => by
-    simpa using (hasDerivAt_id t).smul_const v
-  have hfd_nhds : ∀ᶠ y in 𝓝 (0 : Plane), DifferentiableAt ℝ f y :=
-    (hf.eventually (by decide)).mono (fun y hy => hy.differentiableAt (by decide))
-  have hderiv1 : deriv (fun t : ℝ => f (t • v)) =ᶠ[𝓝 (0 : ℝ)]
-      fun t : ℝ => fderiv ℝ f (t • v) v := by
-    have hcont : ContinuousAt (fun t : ℝ => t • v) 0 := (hline 0).continuousAt
-    have hmem : ∀ᶠ t in 𝓝 (0 : ℝ), DifferentiableAt ℝ f (t • v) := by
-      have : (0 : ℝ) • v = 0 := zero_smul ℝ v
-      exact hcont.tendsto.eventually (by rwa [this])
-    filter_upwards [hmem] with t ht
-    exact (ht.hasFDerivAt.comp_hasDerivAt t (hline t)).deriv
-  have hfd_diff : DifferentiableAt ℝ (fderiv ℝ f) 0 := by
-    have h1 : ContDiffAt ℝ 1 (fderiv ℝ f) 0 := by
-      simpa using hf.fderiv_right (m := 1) (by decide)
-    exact h1.differentiableAt one_ne_zero
-  have hderiv2 : HasDerivAt (fun t : ℝ => fderiv ℝ f (t • v) v)
-      (fderiv ℝ (fderiv ℝ f) 0 v v) 0 := by
-    have hfd_at : HasFDerivAt (fderiv ℝ f) (fderiv ℝ (fderiv ℝ f) 0) ((0 : ℝ) • v) := by
-      simpa [zero_smul] using hfd_diff.hasFDerivAt
-    have hcomp : HasDerivAt (fun t : ℝ => fderiv ℝ f (t • v))
-        (fderiv ℝ (fderiv ℝ f) 0 v) 0 :=
-      hfd_at.comp_hasDerivAt 0 (hline 0)
-    simpa using hcomp.clm_apply (hasDerivAt_const 0 v)
-  rw [iteratedFDeriv_two_apply]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-  rw [hderiv1.deriv_eq, hderiv2.deriv]
+lemma coefficient_hessian (n : ℕ) :
+    iteratedFDerivWithin ℝ 2 (coefficient n) disk 0 ![axis 0, axis 0] = 12 := by
+  rw [iteratedFDerivWithin_of_isOpen 2 disk_open disk_zero,
+    line_second (coefficient_smooth n) disk_zero]
+  change iteratedDeriv 2 (fun t : ℝ =>
+    Real.exp (radialLog (0 + t • axis 0) + wiggle n (0 + t • axis 0))) 0 = _
+  have hw : (fun t : ℝ => wiggle n (0 + t • axis 0)) = cosineLine (frequency n) 0 1 := by
+    simpa only [map_zero, axis_zero] using wiggle_line n (0 : Plane) (axis 0)
+  have he : (fun t : ℝ => Real.exp (radialLog (0 + t • axis 0) + wiggle n (0 + t • axis 0))) =
+      fun t => Real.exp (radialLine 1 0 t + cosineLine (frequency n) 0 1 t) := by
+    funext t
+    exact congrArg₂ (fun a b => Real.exp (a + b)) (congrFun origin_radial_line t) (congrFun hw t)
+  have hd := deriv_add (origin_radial_smooth.differentiableAt (by norm_num))
+    ((origin_cosine_smooth n).differentiableAt (by norm_num))
+  change deriv (fun t => radialLine 1 0 t + cosineLine (frequency n) 0 1 t) 0 = _ at hd
+  rw [he, second_exp (origin_radial_smooth.add (origin_cosine_smooth n)),
+    iteratedDeriv_fun_add origin_radial_smooth (origin_cosine_smooth n), hd,
+    radialLine_second _ _ (by norm_num), cosineLine_second _ _ _ _ (frequency_ne n),
+    radialLine_deriv_zero _ _ (by norm_num), (deriv_cosineLine _ _ _ _ (frequency_ne n)).deriv]
+  norm_num [radialLine, radialDenom, cosineLine, Real.exp_log (by norm_num : (0 : ℝ) < 4)]
 
-lemma norm_smul_e0 (t : ℝ) : ‖t • e0‖ = |t| := by
-  rw [norm_smul, Real.norm_eq_abs]
-  have he0 : ‖e0‖ = 1 := (EuclideanSpace.basisFun (Fin 2) ℝ).orthonormal.norm_eq_one 0
-  rw [he0, mul_one]
+lemma smooth_limit_apply {q : ℕ → Plane → ℝ} {f : Plane → ℝ} (h : smoothLocalLimit q f)
+    (k : ℕ) {x : Plane} (hx : x ∈ disk) (v : Fin k → Plane) :
+    Tendsto (fun n => iteratedFDerivWithin ℝ k (q n) disk x v) atTop
+      (𝓝 (iteratedFDerivWithin ℝ k f disk x v)) := by
+  have ht := (h k {x} isCompact_singleton (singleton_subset_iff.mpr hx)).tendsto_at
+    (mem_singleton x)
+  exact ((continuous_eval_const v).tendsto _).comp ht
 
-lemma e0_apply_zero : e0 0 = 1 := by
-  simp [e0, EuclideanSpace.basisFun_apply]
+lemma no_smooth_limit {φ : ℕ → ℕ} {f : Plane → ℝ} (hφ : StrictMono φ) :
+    ¬ smoothLocalLimit (fun n => coefficient (φ n)) f := by
+  intro h
+  have hef : EqOn f base disk := by
+    intro x hx
+    have hv := smooth_limit_apply h 0 hx (fun _ => (0 : Plane))
+    simp only [iteratedFDerivWithin_zero_apply] at hv
+    exact tendsto_nhds_unique hv ((coefficient_limit x).comp hφ.tendsto_atTop)
+  have hv := smooth_limit_apply h 2 disk_zero ![axis 0, axis 0]
+  rw [iteratedFDerivWithin_congr hef disk_zero 2, base_hessian] at hv
+  simp only [coefficient_hessian] at hv
+  have hbad : (12 : ℝ) = 16 := tendsto_nhds_unique tendsto_const_nhds hv
+  norm_num at hbad
 
-lemma hasDerivAt_f1 (t : ℝ) (ht : |t| < 1) :
-    HasDerivAt (fun s : ℝ => 4 / (1 - s ^ 2) ^ 2) (16 * t / (1 - t ^ 2) ^ 3) t := by
-  have hne : 1 - t ^ 2 ≠ 0 := by
-    have : t ^ 2 < 1 := by nlinarith [abs_lt.mp ht]
-    linarith
-  have h1 : HasDerivAt (fun s : ℝ => 1 - s ^ 2) (-2 * t) t :=
-    ((hasDerivAt_const t (1 : ℝ)).sub (hasDerivAt_pow 2 t)).congr_deriv (by ring)
-  have h2 : HasDerivAt (fun s : ℝ => (1 - s ^ 2) ^ 2) (2 * (1 - t ^ 2) ^ 1 * (-2 * t)) t :=
-    (h1.pow 2).congr_deriv (by ring)
-  have h3 : HasDerivAt (fun s : ℝ => 4 / (1 - s ^ 2) ^ 2)
-      (4 * (-(2 * (1 - t ^ 2) ^ 1 * (-2 * t)) / ((1 - t ^ 2) ^ 2) ^ 2)) t := by
-    have h4 := (h2.inv (pow_ne_zero 2 hne)).const_mul 4
-    exact h4.congr_of_eventuallyEq (Eventually.of_forall (fun s => by simp [div_eq_mul_inv]))
-  exact h3.congr_deriv (by field_simp [hne]; ring)
-
-lemma hasDerivAt_f1_deriv_zero :
-    HasDerivAt (fun t : ℝ => 16 * t / (1 - t ^ 2) ^ 3) 16 0 := by
-  have hnum : HasDerivAt (fun t : ℝ => 16 * t) 16 0 :=
-    ((hasDerivAt_id (0 : ℝ)).const_mul 16).congr_deriv (by norm_num)
-  have hden : HasDerivAt (fun t : ℝ => (1 - t ^ 2) ^ 3) 0 0 := by
-    have h1 : HasDerivAt (fun t : ℝ => 1 - t ^ 2) 0 0 :=
-      ((hasDerivAt_const (0 : ℝ) (1 : ℝ)).sub (hasDerivAt_pow 2 (0 : ℝ))).congr_deriv (by norm_num)
-    exact (h1.pow 3).congr_deriv (by norm_num)
-  exact (hnum.div hden (by norm_num)).congr_deriv (by norm_num)
-
-lemma second_deriv_qHyp_line :
-    deriv (deriv (fun t : ℝ => qHyp (t • e0))) 0 = 16 := by
-  have heq : (fun t : ℝ => qHyp (t • e0)) = fun t : ℝ => 4 / (1 - t ^ 2) ^ 2 := by
-    ext t
-    simp [qHyp, norm_smul_e0, sq_abs]
-  rw [heq]
-  have hd1_eq : deriv (fun s : ℝ => 4 / (1 - s ^ 2) ^ 2) =ᶠ[𝓝 (0 : ℝ)]
-      fun t : ℝ => 16 * t / (1 - t ^ 2) ^ 3 := by
-    filter_upwards [Metric.ball_mem_nhds (0 : ℝ) zero_lt_one] with t ht
-    have hlt : |t| < 1 := by simpa [Metric.mem_ball, Real.dist_eq] using ht
-    exact (hasDerivAt_f1 t hlt).deriv
-  rw [hd1_eq.deriv_eq, hasDerivAt_f1_deriv_zero.deriv]
-
-lemma second_deriv_qSeq_line (m : ℕ) :
-    deriv (deriv (fun t : ℝ => qSeq m (t • e0))) 0 =
-      12 * Real.exp (1 / ((m + 1 : ℝ) ^ 2)) := by
-  let a : ℝ := (m + 1 : ℝ)
-  have ha : a ≠ 0 := by positivity
-  let f1 : ℝ → ℝ := fun t => 4 / (1 - t ^ 2) ^ 2
-  let f2 : ℝ → ℝ := fun t => Real.exp (Real.cos (a * t) / a ^ 2)
-  have heq : (fun t : ℝ => qSeq m (t • e0)) = fun t => f1 t * f2 t := by
-    ext t
-    simp [qSeq, qHyp, uSeq, f1, f2, a, norm_smul_e0, sq_abs, e0_apply_zero]
-  rw [heq]
-  have hf2_d : ∀ t : ℝ, HasDerivAt f2 (f2 t * (-Real.sin (a * t) / a)) t := by
-    intro t
-    have h1 : HasDerivAt (fun s : ℝ => a * s) a t :=
-      ((hasDerivAt_id t).const_mul a).congr_deriv (by ring)
-    have h2 : HasDerivAt (fun s : ℝ => Real.cos (a * s)) (-Real.sin (a * t) * a) t :=
-      (Real.hasDerivAt_cos (a * t)).comp t h1
-    have h3 : HasDerivAt (fun s : ℝ => Real.cos (a * s) / a ^ 2)
-        (-Real.sin (a * t) / a) t :=
-      (h2.div_const (a ^ 2)).congr_deriv (by field_simp [ha])
-    simpa [f2] using h3.exp
-  have hd1_eq : deriv (fun t => f1 t * f2 t) =ᶠ[𝓝 (0 : ℝ)]
-      fun t => (16 * t / (1 - t ^ 2) ^ 3) * f2 t + f1 t * (f2 t * (-Real.sin (a * t) / a)) := by
-    filter_upwards [Metric.ball_mem_nhds (0 : ℝ) zero_lt_one] with t ht
-    have hlt : |t| < 1 := by simpa [Metric.mem_ball, Real.dist_eq] using ht
-    exact ((hasDerivAt_f1 t hlt).mul (hf2_d t)).deriv
-  rw [hd1_eq.deriv_eq]
-  have hB : HasDerivAt (fun t : ℝ => -Real.sin (a * t) / a) (-1) 0 := by
-    have h1 : HasDerivAt (fun s : ℝ => a * s) a 0 :=
-      ((hasDerivAt_id (0 : ℝ)).const_mul a).congr_deriv (by ring)
-    have h2 : HasDerivAt (fun s : ℝ => Real.sin (a * s)) (Real.cos (a * 0) * a) 0 :=
-      (Real.hasDerivAt_sin (a * 0)).comp 0 h1
-    have h3 := (h2.neg).div_const a
-    exact h3.congr_deriv (by rw [mul_zero, Real.cos_zero, one_mul, neg_div, div_self ha])
-  have hf1_0 : HasDerivAt f1 0 0 := (hasDerivAt_f1 0 (by norm_num)).congr_deriv (by norm_num)
-  have hf2_0 : HasDerivAt f2 0 0 := (hf2_d 0).congr_deriv (by simp)
-  have hterm1 : HasDerivAt (fun t => (16 * t / (1 - t ^ 2) ^ 3) * f2 t)
-      (16 * f2 0 + (16 * 0 / (1 - 0 ^ 2) ^ 3) * 0) 0 := hasDerivAt_f1_deriv_zero.mul hf2_0
-  have hterm2 : HasDerivAt (fun t => f1 t * (f2 t * (-Real.sin (a * t) / a)))
-      (0 * (f2 0 * (-Real.sin (a * 0) / a)) + f1 0 * (0 * (-Real.sin (a * 0) / a) + f2 0 * (-1))) 0 :=
-    hf1_0.mul (hf2_0.mul hB)
-  have hsum : HasDerivAt (fun t => (16 * t / (1 - t ^ 2) ^ 3) * f2 t +
-      f1 t * (f2 t * (-Real.sin (a * t) / a)))
-      ((16 * f2 0 + (16 * 0 / (1 - 0 ^ 2) ^ 3) * 0) +
-        (0 * (f2 0 * (-Real.sin (a * 0) / a)) + f1 0 * (0 * (-Real.sin (a * 0) / a) + f2 0 * (-1)))) 0 :=
-    hterm1.add hterm2
-  rw [hsum.deriv]
-  simp only [f1, f2, mul_zero, zero_mul, Real.cos_zero, Real.sin_zero, zero_div,
-    neg_zero, sub_zero, one_pow, div_one, zero_add, add_zero]
-  ring
-
-end OMA.P_mo_472066
-
-open OMA.P_mo_472066
+end OMA.MO472066
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_472066.main) := by
   intro h
-  have hm_pos : 0 < mVal := by unfold mVal; positivity
-  have hm_le : mVal ≤ MVal := by
-    unfold mVal MVal
-    have h1 : Real.exp (-1) ≤ Real.exp 1 := Real.exp_le_exp.mpr (by norm_num)
-    linarith [Real.exp_pos 1]
-  have hsmooth : ∀ n, smoothMetric (qSeq n) := fun n =>
-    ⟨contDiffOn_qSeq n, fun x hx => qSeq_pos n hx, completeOnDisk_qSeq n⟩
-  have hcurv : ∀ n, ∀ x ∈ disk, -MVal ≤ curvature (qSeq n) x ∧ curvature (qSeq n) x ≤ -mVal :=
-    fun n x hx => curvature_qSeq_bounds n hx
-  obtain ⟨φ, q₀, hφ, _, hlim⟩ := h mVal MVal hm_pos hm_le qSeq hsmooth hcurv
-  let K : Set Plane := Metric.closedBall 0 (1 / 2)
-  have hK_comp : IsCompact K := isCompact_closedBall 0 (1 / 2)
-  have hK_sub : K ⊆ disk := by
-    intro x hx
-    simp only [K, Metric.mem_closedBall, dist_zero_right] at hx
-    simp only [disk, Metric.mem_ball, dist_zero_right]
+  have hM : (1 / 2 : ℝ) ≤ 2 * Real.exp 2 := by
+    have hx : (1 : ℝ) ≤ Real.exp 2 := by rw [← Real.exp_zero, Real.exp_le_exp]; norm_num
     linarith
-  have hlim0 := hlim 0 K hK_comp hK_sub
-  have hq0_eq : ∀ x ∈ K, q₀ x = qHyp x := by
-    intro x hx
-    have h1 := hlim0.tendsto_at hx
-    have h2 : Tendsto (fun n => qSeq (φ n) x) atTop (nhds (q₀ x)) := by
-      have heval : Continuous (fun L : ContinuousMultilinearMap ℝ (fun _ : Fin 0 => Plane) ℝ =>
-          L Fin.elim0) := continuous_eval_const Fin.elim0
-      simpa [Function.comp_def, iteratedFDerivWithin_zero_apply] using (heval.tendsto _).comp h1
-    have hu_zero : Tendsto (fun n => uSeq (φ n) x) atTop (nhds 0) := by
-      refine squeeze_zero_norm (a := fun n => 1 / ((φ n : ℝ) + 1) ^ 2) (fun n => ?_) ?_
-      · rw [Real.norm_eq_abs]
-        unfold uSeq
-        rw [abs_div, abs_of_nonneg (sq_nonneg ((φ n : ℝ) + 1))]
-        exact div_le_div_of_nonneg_right (Real.abs_cos_le_one _) (sq_nonneg _)
-      · have hcast : Tendsto (fun n : ℕ => ((φ n : ℝ) + 1) ^ 2) atTop atTop := by
-          have h1 : Tendsto (fun n : ℕ => (φ n : ℝ)) atTop atTop :=
-            tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop
-          have h2 : Tendsto (fun n : ℕ => (φ n : ℝ) + 1) atTop atTop :=
-            h1.atTop_add tendsto_const_nhds
-          exact (tendsto_pow_atTop (by norm_num : 2 ≠ 0)).comp h2
-        exact tendsto_const_nhds.div_atTop hcast
-    have h3 : Tendsto (fun n => qSeq (φ n) x) atTop (nhds (qHyp x)) := by
-      simpa [qSeq] using (Real.continuous_exp.tendsto 0 |>.comp hu_zero).const_mul (qHyp x)
-    exact tendsto_nhds_unique h2 h3
-  have h0_mem_K : (0 : Plane) ∈ K := Metric.mem_closedBall_self (by norm_num)
-  have h0_mem_disk : (0 : Plane) ∈ disk := hK_sub h0_mem_K
-  have hq0_nhds : q₀ =ᶠ[𝓝 (0 : Plane)] qHyp := by
-    filter_upwards [Metric.closedBall_mem_nhds (0 : Plane) (by norm_num : (0 : ℝ) < 1 / 2)] with x hx
-    exact hq0_eq x hx
-  have hlim2 := (hlim 2 K hK_comp hK_sub).tendsto_at h0_mem_K
-  have hlim2_eval : Tendsto
-      (fun n => iteratedFDerivWithin ℝ 2 (qSeq (φ n)) disk 0 ![e0, e0])
-      atTop (nhds (iteratedFDerivWithin ℝ 2 q₀ disk 0 ![e0, e0])) := by
-    have heval : Continuous (fun L : ContinuousMultilinearMap ℝ (fun _ : Fin 2 => Plane) ℝ =>
-        L ![e0, e0]) := continuous_eval_const ![e0, e0]
-    exact (heval.tendsto _).comp hlim2
-  have hdisk_open : IsOpen disk := Metric.isOpen_ball
-  have hq0_d2 : iteratedFDerivWithin ℝ 2 q₀ disk 0 ![e0, e0] = 16 := by
-    rw [iteratedFDerivWithin_of_isOpen 2 hdisk_open h0_mem_disk,
-      (hq0_nhds.iteratedFDeriv ℝ 2).self_of_nhds]
-    have hcd : ContDiffAt ℝ 2 qHyp 0 :=
-      (contDiffOn_qHyp.of_le (WithTop.coe_le_coe.mpr le_top)).contDiffAt
-        (hdisk_open.mem_nhds h0_mem_disk)
-    rw [iteratedFDeriv_two_apply_self hcd e0, second_deriv_qHyp_line]
-  have hqseq_d2 : ∀ n, iteratedFDerivWithin ℝ 2 (qSeq (φ n)) disk 0 ![e0, e0] =
-      12 * Real.exp (1 / ((φ n + 1 : ℝ) ^ 2)) := by
-    intro n
-    rw [iteratedFDerivWithin_of_isOpen 2 hdisk_open h0_mem_disk]
-    have hcd : ContDiffAt ℝ 2 (qSeq (φ n)) 0 :=
-      ((contDiffOn_qSeq (φ n)).of_le (WithTop.coe_le_coe.mpr le_top)).contDiffAt
-        (hdisk_open.mem_nhds h0_mem_disk)
-    rw [iteratedFDeriv_two_apply_self hcd e0, second_deriv_qSeq_line (φ n)]
-  rw [hq0_d2] at hlim2_eval
-  simp_rw [hqseq_d2] at hlim2_eval
-  have hlim12 : Tendsto (fun n => 12 * Real.exp (1 / ((φ n + 1 : ℝ) ^ 2))) atTop (nhds 12) := by
-    have hcast : Tendsto (fun n : ℕ => ((φ n : ℝ) + 1) ^ 2) atTop atTop := by
-      have h1 : Tendsto (fun n : ℕ => (φ n : ℝ)) atTop atTop :=
-        tendsto_natCast_atTop_atTop.comp hφ.tendsto_atTop
-      have h2 : Tendsto (fun n : ℕ => (φ n : ℝ) + 1) atTop atTop :=
-        h1.atTop_add tendsto_const_nhds
-      exact (tendsto_pow_atTop (by norm_num : 2 ≠ 0)).comp h2
-    have hinv : Tendsto (fun n => 1 / ((φ n + 1 : ℝ) ^ 2)) atTop (nhds 0) :=
-      tendsto_const_nhds.div_atTop hcast
-    simpa using (Real.continuous_exp.tendsto 0 |>.comp hinv).const_mul 12
-  have hcontra : (12 : ℝ) = 16 := tendsto_nhds_unique hlim12 hlim2_eval
-  norm_num at hcontra
+  obtain ⟨φ, f, hφ, _, hf⟩ := h (1 / 2) (2 * Real.exp 2) (by norm_num) hM
+    OMA.MO472066.coefficient OMA.MO472066.coefficient_metric OMA.MO472066.curvature_bounds
+  exact OMA.MO472066.no_smooth_limit hφ hf

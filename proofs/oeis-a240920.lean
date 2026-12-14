@@ -9,7 +9,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a240920.main := by
   obtain rfl | h5 := eq_or_ne p 5
   · exact ⟨fun _ => by norm_num, fun _ => ⟨0, by norm_num⟩⟩
   have := Fact.mk hp
-  have : Fact (Nat.Prime 5) := ⟨by norm_num⟩
   have h2 : p % 2 = 1 := Nat.odd_iff.1 ho
   have h5' : ¬ 5 ∣ p := fun h => h5 ((Nat.prime_dvd_prime_iff_eq Nat.prime_five hp).1 h).symm
   have hne : ((-5 : ℤ) : ZMod p) ≠ 0 := by
@@ -27,10 +26,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a240920.main := by
       push_cast at *
       simp only [ZMod.natCast_val, ZMod.cast_id', id]
       linear_combination -hr
-  have q := legendreSym.quadratic_reciprocity_one_mod_four (p := 5) (q := p) (by norm_num) (by omega)
-  push_cast at q
-  rw [e, legendreSym.at_neg (by omega), q, legendreSym.mod 5 p, ZMod.χ₄_nat_mod_four,
-    show p % 4 = p % 20 % 4 by omega, show (p : ℤ) % (5 : ℕ) = ((p % 20 % 5 : ℕ) : ℤ) by omega]
-  have key : ∀ r : ℕ, r < 20 → r % 2 = 1 → r % 5 ≠ 0 →
-      (haveI := Fact.mk Nat.prime_five; ZMod.χ₄ ((r % 4 : ℕ) : ZMod 4) * legendreSym 5 ((r % 5 : ℕ) : ℤ) = 1 ↔ r < 10) := by decide +kernel
-  exact key _ (by omega) (by omega) (by omega)
+  rw [e, jacobiSym.legendreSym.to_jacobiSym, jacobiSym.mod_right _ ho, show 4 * (-5 : ℤ).natAbs = 20 from rfl]
+  have : p % 20 % 5 ≠ 0 := by omega
+  have : p % 20 % 2 = 1 := by omega
+  have : p % 20 < 20 := by omega
+  generalize p % 20 = r at *
+  interval_cases r <;> norm_num at *

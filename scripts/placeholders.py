@@ -7,7 +7,9 @@ import json, gzip, re, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 fc = json.load(gzip.open(os.path.join(HERE, "..", "data", "fc_files.json.gz")))
 cat = json.load(open(os.path.join(HERE, "..", "data", "catalog.json"), encoding="utf-8"))["problems"]
-START = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:(?:noncomputable|private|protected|public)\s+)*(def|abbrev|opaque|theorem|lemma|instance|structure|inductive|class|axiom|namespace|end|section)\b", re.M)
+# A top-level open command (including "open scoped Classical in") starts a new
+# chunk. Otherwise it becomes part of the preceding definition body.
+START = re.compile(r"^(?:@\[[^\]]*\]\s*)?(?:(?:noncomputable|private|protected|public)\s+)*(def|abbrev|opaque|theorem|lemma|instance|structure|inductive|class|axiom|namespace|end|section|open)\b", re.M)
 
 def placeholders(src):
     """(fully qualified name, short name) of every sorry-valued def/abbrev/opaque, with its namespace."""

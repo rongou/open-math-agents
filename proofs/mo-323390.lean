@@ -1,114 +1,71 @@
 import OMAStatements.S_mo_323390
-import Mathlib
 
-namespace OMA.S_mo_323390
+open OMA.S_mo_323390
 
-private lemma circle_exp_inj_on_Ico (a : ℝ) :
-    Set.InjOn Circle.exp (Set.Ico a (a + 2 * Real.pi)) := by
-  intro x hx y hy hxy
-  have hce : Complex.exp (x * Complex.I) = Complex.exp (y * Complex.I) := congrArg Subtype.val hxy
-  rw [Complex.exp_eq_exp_iff_exists_int] at hce
-  rcases hce with ⟨n, hn⟩
-  have hI : (Complex.I : ℂ) ≠ 0 := Complex.I_ne_zero
-  have hmul : (x : ℂ) * Complex.I = ((y + (n : ℝ) * (2 * Real.pi) : ℝ) : ℂ) * Complex.I := by
+theorem OMA.solution : type_of% @OMA.S_mo_323390.main := by
+  intro M hM ⟨u, v, huv⟩
+  obtain ⟨u0, -, hu0⟩ := isCompact_univ.exists_isMaxOn Set.univ_nonempty hM.continuousOn
+  obtain ⟨v0, -, hv0⟩ := isCompact_univ.exists_isMinOn Set.univ_nonempty hM.continuousOn
+  have hmax : ∀ x, M x ≤ M u0 := fun x => hu0 (Set.mem_univ x)
+  have hmin : ∀ x, M v0 ≤ M x := fun x => hv0 (Set.mem_univ x)
+  have hlt : M v0 < M u0 := by
+    rcases lt_or_gt_of_ne huv with h | h
+    · exact lt_of_le_of_lt (hmin u) (lt_of_lt_of_le h (hmax v))
+    · exact lt_of_le_of_lt (hmin v) (lt_of_lt_of_le h (hmax u))
+  obtain ⟨s, hs⟩ := Circle.exp_surjective u0
+  obtain ⟨t0, ht0⟩ := Circle.exp_surjective v0
+  have htmem := toIcoMod_mem_Ico Real.two_pi_pos s t0
+  set t := toIcoMod Real.two_pi_pos s t0 with htdef
+  have ht : Circle.exp t = v0 := by
+    rw [← ht0]
+    refine Circle.exp_eq_exp.mpr ⟨-(toIcoDiv Real.two_pi_pos s t0), ?_⟩
+    rw [htdef, toIcoMod, zsmul_eq_mul]
     push_cast
-    linear_combination hn
-  have hreal : x = y + (n : ℝ) * (2 * Real.pi) := by
-    exact_mod_cast mul_right_cancel₀ hI hmul
-  rcases hx with ⟨hx1, hx2⟩
-  rcases hy with ⟨hy1, hy2⟩
-  have hpi : 0 < 2 * Real.pi := by positivity
-  have hn0 : n = 0 := by
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hle : (n : ℝ) ≤ -1 := by exact_mod_cast Int.le_sub_one_of_lt hlt
-      nlinarith
-    · have hge : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hgt
-      nlinarith
-  subst hn0
-  simp at hreal
-  exact hreal
-
-private lemma circle_double_points :
-    ∀ M : Circle → ℝ, Continuous M → (∃ u v : Circle, M u ≠ M v) →
-      {p : ℝ | IsDoublePoint M p}.Infinite := by
-  intro M hM ⟨u0, v0, huv0⟩
-  have hex : ∃ u v : Circle, M u < M v := by
-    rcases lt_or_gt_of_ne huv0 with h | h
-    · exact ⟨u0, v0, h⟩
-    · exact ⟨v0, u0, h⟩
-  rcases hex with ⟨u, v, huv⟩
-  obtain ⟨α, hα⟩ := Circle.exp_surjective u
-  obtain ⟨β0, hβ0⟩ := Circle.exp_surjective v
-  let k : ℤ := Int.floor ((β0 - α) / (2 * Real.pi))
-  let β : ℝ := β0 - (k : ℝ) * (2 * Real.pi)
-  have h2pi : (0 : ℝ) < 2 * Real.pi := by positivity
-  have hβ_ge : α ≤ β := by
-    dsimp only [β, k]
-    have hfl := Int.floor_le ((β0 - α) / (2 * Real.pi))
-    have := (mul_le_mul_iff_left₀ h2pi).mpr hfl
-    rw [div_mul_cancel₀ _ (ne_of_gt h2pi)] at this
-    linarith
-  have hβ_lt : β < α + 2 * Real.pi := by
-    dsimp only [β, k]
-    have hfl := Int.lt_floor_add_one ((β0 - α) / (2 * Real.pi))
-    have := (mul_lt_mul_iff_left₀ h2pi).mpr hfl
-    rw [div_mul_cancel₀ _ (ne_of_gt h2pi)] at this
-    linarith
-  have hβ_exp : Circle.exp β = v := by
-    rw [← hβ0]
-    apply Subtype.ext
-    change Complex.exp (β * Complex.I) = Complex.exp (β0 * Complex.I)
-    have heq : (β : ℂ) * Complex.I = (β0 : ℂ) * Complex.I + ((-k : ℤ) : ℂ) * (2 * Real.pi * Complex.I) := by
-      dsimp only [β]; push_cast; ring
-    rw [heq, Complex.exp_add, Complex.exp_int_mul_two_pi_mul_I, mul_one]
-  have hα_lt_β : α < β := by
-    rcases eq_or_lt_of_le hβ_ge with heq | hlt
-    · exfalso
-      have : u = v := by rw [← hα, ← hβ_exp, heq]
-      rw [this] at huv
-      exact lt_irrefl _ huv
-    · exact hlt
-  let f : ℝ → ℝ := M ∘ Circle.exp
-  have hf_cont : Continuous f := hM.comp Circle.exp.continuous
-  have hfα : f α = M u := by simp [f, hα]
-  have hfβ : f β = M v := by simp [f, hβ_exp]
-  have hfα2 : f (α + 2 * Real.pi) = M u := by
-    have hexp : Circle.exp (α + 2 * Real.pi) = u := by
-      rw [← hα]
-      apply Subtype.ext
-      change Complex.exp (((α + 2 * Real.pi : ℝ) : ℂ) * Complex.I) = Complex.exp (α * Complex.I)
-      have heq : ((α + 2 * Real.pi : ℝ) : ℂ) * Complex.I =
-          (α : ℂ) * Complex.I + 2 * Real.pi * Complex.I := by push_cast; ring
-      rw [heq, Complex.exp_add, Complex.exp_two_pi_mul_I, mul_one]
-    simp [f, hexp]
-  have hsub : Set.Ioo (M u) (M v) ⊆ {p : ℝ | IsDoublePoint M p} := by
-    intro p hp
-    have h1 : p ∈ Set.Icc (f α) (f β) := by
-      rw [hfα, hfβ]; exact ⟨le_of_lt hp.1, le_of_lt hp.2⟩
-    have h2 : p ∈ Set.Icc (f (α + 2 * Real.pi)) (f β) := by
-      rw [hfα2, hfβ]; exact ⟨le_of_lt hp.1, le_of_lt hp.2⟩
-    obtain ⟨t1, ht1_mem, ht1_eq⟩ :=
-      intermediate_value_Icc (le_of_lt hα_lt_β) hf_cont.continuousOn h1
-    obtain ⟨t2, ht2_mem, ht2_eq⟩ :=
-      intermediate_value_Icc' (le_of_lt hβ_lt) hf_cont.continuousOn h2
-    have ht1_ne_α : t1 ≠ α := by intro h; rw [h, hfα] at ht1_eq; linarith [hp.1]
-    have ht1_ne_β : t1 ≠ β := by intro h; rw [h, hfβ] at ht1_eq; linarith [hp.2]
-    have ht2_ne_β : t2 ≠ β := by intro h; rw [h, hfβ] at ht2_eq; linarith [hp.2]
-    have ht2_ne_α2 : t2 ≠ α + 2 * Real.pi := by intro h; rw [h, hfα2] at ht2_eq; linarith [hp.1]
-    have ht1_Ico : t1 ∈ Set.Ico α (α + 2 * Real.pi) :=
-      ⟨ht1_mem.1, lt_trans (lt_of_le_of_ne ht1_mem.2 ht1_ne_β) hβ_lt⟩
-    have ht2_Ico : t2 ∈ Set.Ico α (α + 2 * Real.pi) :=
-      ⟨le_trans (le_of_lt hα_lt_β) ht2_mem.1, lt_of_le_of_ne ht2_mem.2 ht2_ne_α2⟩
-    have ht1_lt_t2 : t1 < t2 :=
-      lt_trans (lt_of_le_of_ne ht1_mem.2 ht1_ne_β) (lt_of_le_of_ne ht2_mem.1 (Ne.symm ht2_ne_β))
-    refine ⟨Circle.exp t1, Circle.exp t2, ?_, ht1_eq, ht2_eq⟩
+    ring
+  set f : ℝ → ℝ := fun θ => M (Circle.exp θ) with hfdef
+  have hf : Continuous f := hM.comp Circle.exp.continuous
+  have hfs : f s = M u0 := by simp [f, hs]
+  have hft : f t = M v0 := by simp [f, ht]
+  have hfs2 : f (s + 2 * Real.pi) = M u0 := by
+    simp only [f]
+    rw [Circle.periodic_exp s, hs]
+  have hst : s < t := by
+    refine lt_of_le_of_ne htmem.1 (fun h => ?_)
+    have : f s = f t := by rw [h]
+    rw [hfs, hft] at this
+    exact absurd this hlt.ne'
+  have ht2 : t < s + 2 * Real.pi := htmem.2
+  have hsub : Set.Ioo (M v0) (M u0) ⊆ {p | IsDoublePoint M p} := by
+    rintro p ⟨hp1, hp2⟩
+    have hm1 : p ∈ Set.Icc (f t) (f s) := by rw [hft, hfs]; exact ⟨hp1.le, hp2.le⟩
+    have hm2 : p ∈ Set.Icc (f t) (f (s + 2 * Real.pi)) := by rw [hft, hfs2]; exact ⟨hp1.le, hp2.le⟩
+    obtain ⟨θ1, hθ1, hf1⟩ := intermediate_value_Icc' hst.le hf.continuousOn hm1
+    obtain ⟨θ2, hθ2, hf2⟩ := intermediate_value_Icc ht2.le hf.continuousOn hm2
+    have h1t : θ1 < t := by
+      refine lt_of_le_of_ne hθ1.2 (fun h => ?_)
+      rw [h, hft] at hf1
+      exact absurd hf1 hp1.ne
+    have h2t : t < θ2 := by
+      refine lt_of_le_of_ne hθ2.1 (fun h => ?_)
+      rw [← h, hft] at hf2
+      exact absurd hf2 hp1.ne
+    have h2e : θ2 < s + 2 * Real.pi := by
+      refine lt_of_le_of_ne hθ2.2 (fun h => ?_)
+      rw [h, hfs2] at hf2
+      exact absurd hf2 hp2.ne'
+    refine ⟨Circle.exp θ1, Circle.exp θ2, ?_, hf1, hf2⟩
     intro heq
-    have := circle_exp_inj_on_Ico α ht1_Ico ht2_Ico heq
-    linarith
-  exact (Set.Ioo_infinite huv).mono hsub
-
-end OMA.S_mo_323390
-
-theorem OMA.solution : type_of% @OMA.S_mo_323390.main :=
-  OMA.S_mo_323390.circle_double_points
+    obtain ⟨m, hm⟩ := Circle.exp_eq_exp.mp heq
+    have hpi := Real.pi_pos
+    have hneg : (m : ℝ) < 0 := by
+      by_contra hc
+      push_neg at hc
+      nlinarith [hθ1.1]
+    have hgt : (-1 : ℝ) < m := by
+      by_contra hc
+      push_neg at hc
+      nlinarith [hθ1.1]
+    have a1 : m < 0 := by exact_mod_cast hneg
+    have a2 : -1 < m := by exact_mod_cast hgt
+    omega
+  exact (Set.Ioo_infinite hlt).mono hsub

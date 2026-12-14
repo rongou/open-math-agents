@@ -19,71 +19,7 @@ for the two small indices where the uniform estimate is too weak. Two explicit i
 lower estimate on [0, log 2] handle n = 1, 2.
 -/
 
-open MeasureTheory OMA.S_oeis_a000155
-namespace A000155Integral
-
-private noncomputable def moment (k : ℕ) (x : ℝ) : ℝ := Real.exp (-x) * x^k
-
-private noncomputable def weighted (j k : ℕ) (x : ℝ) : ℝ := moment k x * chebyshevU j x
-
-private def HasIntMoment (f : ℝ → ℝ) : Prop :=
-  IntegrableOn f (Set.Ioi 0) ∧ ∃ z : ℤ, (z : ℝ) = ∫ x in Set.Ioi (0:ℝ), f x
-
-private theorem baseMoment (k : ℕ) : HasIntMoment (moment k) := by
-  have hp : (0:ℝ) < (k:ℝ)+1 := by positivity
-  constructor
-  · unfold moment
-    simpa [Real.rpow_natCast] using Real.GammaIntegral_convergent hp
-  · refine ⟨(k.factorial:ℤ), ?_⟩
-    have h := (Real.Gamma_nat_eq_factorial k).symm.trans (Real.Gamma_eq_integral hp)
-    simpa [moment, Real.rpow_natCast] using h
-
-private theorem scaleMoment (f : ℝ → ℝ) (hf : HasIntMoment f) :
-    HasIntMoment (fun x => 2 * f x) := by
-  obtain ⟨hi,z,hz⟩ := hf
-  refine ⟨hi.const_mul 2, 2*z, ?_⟩
-  rw [MeasureTheory.integral_const_mul, ← hz]
-  push_cast
-  rfl
-
-private theorem subMoment (f g : ℝ → ℝ) (hf : HasIntMoment f) (hg : HasIntMoment g) :
-    HasIntMoment (fun x => f x - g x) := by
-  obtain ⟨hi,z,hz⟩ := hf
-  obtain ⟨hj,w,hw⟩ := hg
-  refine ⟨hi.sub hj, z-w, ?_⟩
-  rw [MeasureTheory.integral_sub hi hj, ← hz, ← hw, Int.cast_sub]
-
-private theorem weighted_integral (j k : ℕ) : HasIntMoment (weighted j k) := by
-  induction j using Nat.twoStepInduction generalizing k with
-  | zero =>
-    have h : weighted 0 k = moment k := by funext x; simp [weighted,chebyshevU]
-    rw [h]; exact baseMoment _
-  | one =>
-    have h : weighted 1 k = fun x => 2 * moment (k+1) x := by
-      funext x; simp [weighted, moment, chebyshevU, pow_succ]; ring
-    rw [h]; exact scaleMoment _ (baseMoment _)
-  | more j h0 h1 =>
-    have h : weighted (j+2) k = fun x => 2 * weighted (j+1) (k+1) x - weighted j k x := by
-      funext x; simp [weighted, moment, chebyshevU, pow_succ]; ring
-    rw [h]; exact subMoment _ _ (scaleMoment _ (h1 _)) (h0 _)
-
-private theorem at_zero (j : ℕ) :
-    (fun x : ℝ => chebyshevU j x / Real.exp x) = weighted j 0 := by
-  funext x; simp [weighted, moment, Real.exp_neg, div_eq_mul_inv, mul_comm]
-
-theorem integrable_U (j : ℕ) :
-    IntegrableOn (fun x : ℝ => chebyshevU j x / Real.exp x) (Set.Ioi 0) := by
-  rw [at_zero]; exact (weighted_integral j 0).1
-
-theorem integral_int (n : ℕ) : ∃ k : ℤ, (k:ℝ) =
-    ∫ x in Set.Ioi (0:ℝ), chebyshevU (n-1) x / Real.exp x := by
-  change ∃ k : ℤ, (k:ℝ) = ∫ x in Set.Ioi (0:ℝ), (fun x => chebyshevU (n-1) x / Real.exp x) x
-  rw [at_zero]
-  exact (weighted_integral _ _).2
-end A000155Integral
-
-open MeasureTheory Set Real
-open OMA.S_oeis_a000155
+open MeasureTheory Set Real Polynomial OMA.S_oeis_a000155
 
 namespace A000155Analytic
 
@@ -109,6 +45,32 @@ theorem poly_U (n : ℕ) (x : ℝ) :
     simp only [chebyshevU, Nat.cast_add, Nat.cast_ofNat, Polynomial.Chebyshev.U_add_two,
       Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_ofNat, Polynomial.eval_X]
     rw [h0, h1]; push_cast; rfl
+
+private theorem polynomial_moment (p : ℤ[X]) :
+    let f := fun x : ℝ => (p.map (Int.castRingHom ℝ)).eval x * exp (-x)
+    IntegrableOn f (Ioi 0) ∧ ∃ z : ℤ, (z : ℝ) = ∫ x in Ioi (0 : ℝ), f x := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq =>
+    obtain ⟨hp, m, hm⟩ := hp
+    obtain ⟨hq, n, hn⟩ := hq
+    simp only [Polynomial.map_add, Polynomial.eval_add, add_mul]
+    exact ⟨hp.add hq, m + n, by rw [integral_add hp hq, ← hm, ← hn, Int.cast_add]⟩
+  | monomial k a =>
+    have hp : 0 < (k : ℝ) + 1 := by positivity
+    have hi : IntegrableOn (fun x : ℝ => exp (-x) * x ^ k) (Ioi 0) := by
+      simpa [Real.rpow_natCast] using Real.GammaIntegral_convergent hp
+    have h : (k.factorial : ℝ) = ∫ x in Ioi (0 : ℝ), exp (-x) * x ^ k := by
+      simpa [Real.rpow_natCast] using (Real.Gamma_nat_eq_factorial k).symm.trans
+        (Real.Gamma_eq_integral hp)
+    have rearrange (x : ℝ) : (a : ℝ) * x ^ k * exp (-x) = a * (exp (-x) * x ^ k) := by ring
+    simp_rw [Polynomial.eval_map, Polynomial.eval₂_monomial, Int.coe_castRingHom, rearrange]
+    exact ⟨hi.const_mul _, a * k.factorial, by rw [integral_const_mul, ← h]; push_cast; rfl⟩
+
+private theorem chebyshev_moment (j : ℕ) :
+    let f := fun x : ℝ => chebyshevU j x / exp x
+    IntegrableOn f (Ioi 0) ∧ ∃ z : ℤ, (z : ℝ) = ∫ x in Ioi (0 : ℝ), f x := by
+  simpa only [Polynomial.Chebyshev.map_U, ← poly_U, div_eq_mul_inv, Real.exp_neg] using
+    polynomial_moment (Polynomial.Chebyshev.U ℤ j)
 
 private theorem cosh_image : cosh '' Ioi (0 : ℝ) = Ioi 1 := by
   ext x
@@ -155,12 +117,6 @@ theorem bridge_from_integrability (n : ℕ) (hn : 1 ≤ n)
   change besselK1 n - (∫ x in Ioi (0:ℝ), f x) = B n - (∫ x in (0:ℝ)..1, f x)
   linarith
 
-end A000155Analytic
-
-open MeasureTheory Set Real
-
-namespace A000155Analytic
-
 theorem B_nonneg (n : ℕ) : 0 ≤ B n :=
   integral_nonneg (fun _ => mul_nonneg (exp_pos _).le (exp_pos _).le)
 
@@ -178,11 +134,6 @@ theorem B_upper (n : ℕ) (hn : 1 ≤ n) : (n : ℝ) * B n ≤ exp (-1) := by
     simpa [neg_mul] using integral_exp_mul_Ioi (a := -(n:ℝ)) (by linarith : -(n:ℝ) < 0) 0
   rw [hval, ← div_eq_mul_one_div] at hle
   linarith [(le_div_iff₀ hpos).mp hle]
-
-end A000155Analytic
-
-open MeasureTheory Set Real
-namespace A000155Analytic
 
 private theorem weight_lb (t : ℝ) (ht : t ∈ Icc 0 (log 2)) :
     2/7 ≤ exp (-cosh t) := by
@@ -234,8 +185,7 @@ theorem B_lower (n : ℕ) (hn : 1 ≤ n) : (1:ℝ)/7 ≤ (n:ℝ) * B n := by
 
 end A000155Analytic
 
-open MeasureTheory Set Real Polynomial
-open Polynomial.Chebyshev OMA.S_oeis_a000155
+open Polynomial.Chebyshev
 
 namespace A000155Bounds
 
@@ -358,9 +308,9 @@ end A000155Bounds
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a000155.main := by
   intro n hn
-  obtain ⟨k,hk⟩ := A000155Integral.integral_int n
+  obtain ⟨hint, k, hk⟩ := A000155Analytic.chebyshev_moment (n - 1)
   have h := A000155Bounds.close n hn
-  have hb := A000155Analytic.bridge_from_integrability n hn (A000155Integral.integrable_U (n-1))
+  have hb := A000155Analytic.bridge_from_integrability n hn hint
   rw [← hb, ← hk] at h
   obtain ⟨h₁,h₂⟩ := abs_lt.mp h
   have hr : round (OMA.S_oeis_a000155.besselK1 n) = k := round_eq_iff.mpr

@@ -46,6 +46,8 @@ jobs:
           MAX_SHARDS: "96"
           CENSUS_DISCOVERY_BUDGET: "420"
           CENSUS_HEAD_BUDGET: "600"   # 1 Dec: ~4,200 open pull requests had no merge ref; 300 s routed 571 a run
+          # (the census waits for the route discovery up to this long from its start, then stops it: tools/batch_census.sh)
+          CENSUS_DISCOVERY_WAIT: ${{ vars.CENSUS_DISCOVERY_WAIT || '480' }}
         run: bash tools/batch_census.sh
       - uses: actions/upload-artifact@v4
         with:

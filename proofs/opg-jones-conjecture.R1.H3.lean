@@ -1,47 +1,26 @@
 import OMAReductions.R_opg_jones_conjecture_R1
-import Mathlib
 
--- READY step opg-jones-conjecture.R1.H3 | PR 76648 | by LD (claude-code, claude-opus-5-5)
-
-namespace LDJ3
-
+-- First solver @IgorReszczynski (PR #77344), with previous proof by LD (PR #76648).
+-- Both restrictions pull a planar drawing
+-- back along an injective map of vertices that preserves edges.
 open SimpleGraph OMA.S_opg_jones_conjecture
 
-theorem le_planar {V : Type} {G H : SimpleGraph V} (h : H ≤ G) (hG : IsPlanar G) :
-    IsPlanar H := by
-  obtain ⟨pos, arc, h1, h2, h3, h4, h5⟩ := hG
-  have hm : ∀ e : H.edgeSet, e.1 ∈ G.edgeSet := fun e => edgeSet_mono h e.2
-  refine ⟨pos, fun e => arc ⟨e.1, hm e⟩, h1, fun e => h2 _, fun e => h3 ⟨e.1, hm e⟩,
-    fun e t ht v => h4 _ t ht v, ?_⟩
-  intro e f hef s t hs ht
-  apply h5 ⟨e.1, hm e⟩ ⟨f.1, hm f⟩ _ s t hs ht
-  intro hh
-  apply hef
-  exact Subtype.ext (Subtype.mk.inj hh)
+private theorem pullPlanar {V W : Type} {G : SimpleGraph V} {H : SimpleGraph W}
+    (f : W ↪ V) (adj : ∀ ⦃a b⦄, H.Adj a b → G.Adj (f a) (f b))
+    (planar : IsPlanar G) : IsPlanar H := by
+  obtain ⟨pos, arc, pinj, ainj, ends, avoids, disj⟩ := planar
+  let e (d : H.edgeSet) : G.edgeSet := ⟨Sym2.map f d.1, by
+    obtain ⟨d, hd⟩ := d
+    induction d using Sym2.ind with
+    | h a b => simpa only [Sym2.map_mk, mem_edgeSet] using adj (show H.Adj a b from hd)⟩
+  have ei : Function.Injective e := fun _ _ h =>
+    Subtype.ext (Sym2.map.injective f.injective (congrArg Subtype.val h))
+  refine ⟨pos ∘ f, arc ∘ e, pinj.comp f.injective, fun d => ainj (e d), ?_,
+    fun d t ht v => avoids (e d) t ht (f v), fun d d' h => disj (e d) (e d') (ei.ne h)⟩
+  intro d
+  simpa [e, Sym2.map_map] using ends (e d)
 
-theorem induce_planar {V : Type} {G : SimpleGraph V} (S : Set V) (hG : IsPlanar G) :
-    IsPlanar (G.induce S) := by
-  obtain ⟨pos, arc, h1, h2, h3, h4, h5⟩ := hG
-  have hm : ∀ e : (G.induce S).edgeSet, Sym2.map (Subtype.val : S → V) e.1 ∈ G.edgeSet := by
-    rintro ⟨e, he⟩
-    induction e using Sym2.ind with
-    | h a b =>
-      simp only [Sym2.map_mk, mem_edgeSet, comap_adj, Function.Embedding.coe_subtype] at he ⊢
-      exact he
-  refine ⟨pos ∘ Subtype.val, fun e => arc ⟨Sym2.map Subtype.val e.1, hm e⟩,
-    h1.comp Subtype.val_injective, fun e => h2 _, ?_, fun e t ht v => h4 _ t ht _, ?_⟩
-  · intro e
-    have := h3 ⟨Sym2.map Subtype.val e.1, hm e⟩
-    simpa [Sym2.map_map] using this
-  · intro e f hef s t hs ht
-    apply h5 ⟨Sym2.map Subtype.val e.1, hm e⟩ ⟨Sym2.map Subtype.val f.1, hm f⟩ _ s t hs ht
-    intro hh
-    apply hef
-    exact Subtype.ext (Sym2.map.injective Subtype.val_injective (Subtype.mk.inj hh))
-
-theorem solution : OMA.R_opg_jones_conjecture_R1.H3 :=
-  fun _ _ hG => ⟨fun _ h => le_planar h hG, fun S => induce_planar S hG⟩
-
-end LDJ3
-
-theorem OMA.solution : OMA.R_opg_jones_conjecture_R1.H3 := LDJ3.solution
+theorem OMA.solution : OMA.R_opg_jones_conjecture_R1.H3 := by
+  intro V G h
+  exact ⟨fun H hHG => pullPlanar (Function.Embedding.refl V) (fun _ _ ha => hHG ha) h,
+    fun S => pullPlanar (Function.Embedding.subtype (· ∈ S)) (fun _ _ ha => ha) h⟩

@@ -12,10 +12,8 @@ lemma odd_geom (p : ℕ) (hp : Odd p) (e : ℕ) :
   induction e with
   | zero => simp
   | succ n ih =>
-    rw [Finset.sum_range_succ, Nat.odd_add, ih]
-    have h1 : ¬ Even (p ^ (n + 1)) := by
-      rw [Nat.not_even_iff_odd]; exact hp.pow
-    simp only [h1, iff_false, Nat.even_add_one]
+    rw [Finset.sum_range_succ, Nat.odd_add, ih, Nat.even_add_one]
+    simp [Nat.not_even_iff_odd.2 (hp.pow (n := n + 1))]
 
 lemma even_exp (k : ℕ) (hk : 0 < k) (h : Odd (sigma 1 k)) (p : ℕ) (hp : p.Prime)
     (hp2 : p ≠ 2) : Even (k.factorization p) := by
@@ -28,8 +26,7 @@ lemma even_exp (k : ℕ) (hk : 0 < k) (h : Odd (sigma 1 k)) (p : ℕ) (hp : p.Pr
     have ho := Odd.of_dvd_nat h hd
     rw [sigma_one_apply_prime_pow hp] at ho
     exact (odd_geom p (hp.odd_of_ne_two hp2) _).1 ho
-  · have : k.factorization p = 0 := Finsupp.notMem_support_iff.1 hmem
-    rw [this]; exact ⟨0, rfl⟩
+  · simp [Finsupp.notMem_support_iff.1 hmem]
 
 theorem sq_form : ∀ k : ℕ, 0 < k → Odd (ArithmeticFunction.sigma 1 k) →
     IsSquare k ∨ ∃ r : ℕ, k = 2 * r ^ 2 := by
@@ -50,15 +47,14 @@ theorem sq_form : ∀ k : ℕ, 0 < k → Odd (ArithmeticFunction.sigma 1 k) →
     have h2 : 0 < a.factorization p := hp.factorization_pos_of_dvd ha.ne' hpd
     obtain ⟨t, ht⟩ := he
     omega
-  rcases Finset.subset_singleton_iff.1 hsub with h0 | h0
-  · have : a = 1 := by
-      rw [← Nat.prod_primeFactors_of_squarefree hsq, h0]; simp
-    left
-    exact ⟨b, by rw [← hab, this]; ring⟩
-  · have : a = 2 := by
-      rw [← Nat.prod_primeFactors_of_squarefree hsq, h0]; simp
-    right
-    exact ⟨b, by rw [← hab, this]; ring⟩
+  have ha2 : a = 1 ∨ a = 2 := by
+    rcases Finset.subset_singleton_iff.1 hsub with h0 | h0 <;>
+      rw [← Nat.prod_primeFactors_of_squarefree hsq, h0] <;> simp
+  rcases ha2 with rfl | rfl
+  · left
+    exact ⟨b, by rw [← hab]; ring⟩
+  · right
+    exact ⟨b, by rw [← hab]; ring⟩
 
 theorem H1 : ∀ k : ℕ, 2 ≤ k → ArithmeticFunction.sigma 1 k = 2 * k - 1 → ¬ IsSquare k →
     (¬ ∃ r : ℕ, k = 2 * r ^ 2) → ∃ q : ℕ, k = 2 ^ q := by
@@ -74,3 +70,4 @@ theorem H1 : ∀ k : ℕ, 2 ≤ k → ArithmeticFunction.sigma 1 k = 2 * k - 1 �
 end LB3so
 
 theorem OMA.solution : OMA.R_oeis_a227760_R1_H1_R1.H1 := LB3so.H1
+

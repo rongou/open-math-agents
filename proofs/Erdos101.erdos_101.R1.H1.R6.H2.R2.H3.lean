@@ -1,126 +1,99 @@
 import OMAReductions.R_Erdos101_erdos_101_R1_H1_R6_H2_R2
-/-! Homogenized pullback along an arbitrary invertible projective chart.
-Uses the construction proposed by @bennybuoy in #74474. -/
+import Mathlib.Algebra.MvPolynomial.Funext
+
+/-! Pull back a plane polynomial by clearing the denominator of a projective chart. -/
+
 open EuclideanGeometry MvPolynomial
-open scoped Classical
-noncomputable section
-namespace GeneralChart
-abbrev Poly := MvPolynomial (Fin 2) ℝ
-abbrev V := ℝ × ℝ²
-def e₀ : ℝ² := WithLp.toLp 2 ![1,0]
-def e₁ : ℝ² := WithLp.toLp 2 ![0,1]
-lemma decomp (y : V) : y = y.1 • ((1,0) : V) + (y.2 0) • ((0,e₀) : V) + (y.2 1) • ((0,e₁) : V) := by
-  ext i
-  · simp
-  · fin_cases i <;> simp [e₀,e₁]
 
-lemma form (l : V →ₗ[ℝ] ℝ) : ∃ A : Poly, A.totalDegree ≤ 1 ∧
-    ∀ p : ℝ², eval (fun j => p j) A = l (1,p) := by
-  let A : Poly := C (l (1,0)) + C (l (0,e₀)) * X 0 + C (l (0,e₁)) * X 1
-  refine ⟨A,?_,?_⟩
-  · apply (totalDegree_add ..).trans
+private lemma affine_form (L : ℝ × ℝ² →ₗ[ℝ] ℝ) :
+    ∃ A : MvPolynomial (Fin 2) ℝ, A.totalDegree ≤ 1 ∧
+      ∀ p : ℝ², eval (fun i => p i) A = L (1,p) := by
+  let u : ℝ² := WithLp.toLp 2 ![1,0]
+  let v : ℝ² := WithLp.toLp 2 ![0,1]
+  refine ⟨C (L (1,0)) + C (L (0,u)) * X 0 + C (L (0,v)) * X 1, ?_, ?_⟩
+  · apply (totalDegree_add _ _).trans
     apply max_le
-    · apply (totalDegree_add ..).trans
-      exact max_le (by simp) ((totalDegree_mul ..).trans (by simp))
-    · exact (totalDegree_mul ..).trans (by simp)
+    · apply (totalDegree_add _ _).trans
+      exact max_le (by simp) ((totalDegree_mul _ _).trans (by simp))
+    · exact (totalDegree_mul _ _).trans (by simp)
   · intro p
-    conv_rhs => rw [decomp (1,p), map_add, map_add, map_smul, map_smul, map_smul]
-    simp [A,mul_comm]
+    have h : ((1,p) : ℝ × ℝ²) = (1,0) + p 0 • (0,u) + p 1 • (0,v) := by
+      apply Prod.ext
+      · simp
+      · ext i
+        fin_cases i <;> simp [u,v,PiLp.add_apply,PiLp.smul_apply]
+    rw [h]
+    simp only [map_add, map_mul, eval_C, eval_X, map_smul, smul_eq_mul, mul_comm]
 
-lemma homogen (a b c : ℝ² → ℝ) (A B D : Poly)
-    (hA : A.totalDegree ≤ 1) (hB : B.totalDegree ≤ 1) (hD : D.totalDegree ≤ 1)
-    (eA : ∀ p : ℝ², eval (fun i => p i) A = a p)
-    (eB : ∀ p : ℝ², eval (fun i => p i) B = b p)
-    (eD : ∀ p : ℝ², eval (fun i => p i) D = c p)
-    (G : Poly) (d : ℕ) (hd : G.totalDegree ≤ d) :
-    ∃ F : Poly, F.totalDegree ≤ d ∧ ∀ p : ℝ², b p ≠ 0 →
-       eval (fun i => p i) F = (b p)^d * eval ![a p / b p,c p / b p] G := by
-  let F := ∑ m ∈ G.support, C (G.coeff m) * A^(m 0) * D^(m 1) * B^(d-(m 0 + m 1))
-  have hdeg (m) (hm : m ∈ G.support) : m 0 + m 1 ≤ d := by
-    have h := le_totalDegree hm
-    rw [Finsupp.sum_fintype _ _ (by simp),Fin.sum_univ_two] at h
-    exact h.trans hd
-  have hFdeg : F.totalDegree ≤ d := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R6_H2_R2.H3 := by
+  classical
+  intro φ e G nz deg
+  let fstL := LinearMap.fst ℝ ℝ ℝ²
+  obtain ⟨D,dD,hD⟩ := affine_form (fstL.comp φ.toLinearMap)
+  let coord (i : Fin 2) : ℝ × ℝ² →ₗ[ℝ] ℝ :=
+    (PiLp.projₗ 2 _ i).comp ((LinearMap.snd ℝ ℝ ℝ²).comp φ.toLinearMap)
+  obtain ⟨A,dA,hA⟩ := affine_form (coord 0)
+  obtain ⟨B,dB,hB⟩ := affine_form (coord 1)
+  let F := ∑ m ∈ G.support, C (G.coeff m) * A ^ m 0 * B ^ m 1 * D ^ (e - (m 0 + m 1))
+  have bound (m) (hm : m ∈ G.support) : m 0 + m 1 ≤ e := by
+    simpa [Finsupp.sum_fintype, Fin.sum_univ_two] using (le_totalDegree hm).trans deg
+  have degree (P : MvPolynomial (Fin 2) ℝ) (h : P.totalDegree ≤ 1) (n : ℕ) :
+      (P ^ n).totalDegree ≤ n := (totalDegree_pow _ _).trans (by simpa using Nat.mul_le_mul_left n h)
+  have dF : F.totalDegree ≤ e := by
     apply totalDegree_finsetSum_le
     intro m hm
-    have powDeg (P : Poly) (hP : P.totalDegree ≤ 1) (k : ℕ) : (P^k).totalDegree ≤ k :=
-      (totalDegree_pow ..).trans (by simpa using Nat.mul_le_mul_left k hP)
-    have h0 := totalDegree_mul (C (G.coeff m)) (A ^ m 0)
-    have h1 := totalDegree_mul (C (G.coeff m) * A ^ m 0) (D ^ m 1)
-    have h2 := totalDegree_mul (C (G.coeff m) * A ^ m 0 * D ^ m 1) (B^(d-(m 0+m 1)))
-    simp only [totalDegree_C, zero_add] at h0
-    have := powDeg A hA (m 0)
-    have := powDeg D hD (m 1)
-    have := powDeg B hB (d-(m 0+m 1))
-    have := hdeg m hm
+    have h := bound m hm
+    grw [totalDegree_mul, totalDegree_mul, totalDegree_mul, totalDegree_C,
+      degree A dA, degree B dB, degree D dD]
     omega
-  have hev (p : ℝ²) (hp : b p ≠ 0) :
-      eval (fun i => p i) F = (b p)^d * eval ![a p / b p, c p / b p] G := by
-    rw [eval_eq' _ G, Finset.mul_sum]
-    simp only [F, map_sum, map_mul, map_pow, eval_C,eA,eB,eD]
+  have identity (p : ℝ²) (hp : (φ (1,p)).1 ≠ 0) :
+      eval (fun i => p i) F = (φ (1,p)).1 ^ e *
+        eval (fun i => (φ (1,p)).1⁻¹ * (φ (1,p)).2 i) G := by
+    conv_rhs => arg 2; rw [G.as_sum]
+    simp only [F, map_sum, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro m hm
-    rw [Fin.prod_univ_two]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
-    have hexp : (b p)^d = (b p)^(d-(m 0+m 1)) * ((b p)^(m 0)*(b p)^(m 1)) := by
-      rw [← pow_add, ← pow_add, Nat.sub_add_cancel (hdeg m hm)]
-    rw [hexp, div_pow, div_pow]
+    simp only [map_mul, map_pow, eval_C, hA, hB, hD, eval_monomial]
+    rw [Finsupp.prod_fintype _ _ (by simp), Fin.prod_univ_two]
+    change _ * (φ (1,p)).2 0 ^ _ * (φ (1,p)).2 1 ^ _ * (φ (1,p)).1 ^ _ = _
+    have he : e = (e - (m 0 + m 1)) + (m 0 + m 1) := by have := bound m hm; omega
+    conv_rhs => arg 1; rw [he, pow_add, pow_add]
+    simp only [mul_pow, inv_pow]
     field_simp
-  exact ⟨F,hFdeg,hev⟩
-
-lemma pullback (φ : V ≃ₗ[ℝ] V) (e : ℕ) (G : Poly) (hG : G ≠ 0) (hd : G.totalDegree ≤ e) :
-    ∃ F : Poly, F ≠ 0 ∧ F.totalDegree ≤ e ∧ ∀ p : ℝ², (φ (1,p)).1 ≠ 0 →
-      eval (fun i => ((φ (1,p)).1⁻¹ • (φ (1,p)).2) i) G = 0 →
-      eval (fun i => p i) F = 0 := by
-  let l : V →ₗ[ℝ] ℝ := (LinearMap.fst ℝ ℝ ℝ²).comp φ.toLinearMap
-  let u (i : Fin 2) : V →ₗ[ℝ] ℝ := (PiLp.projₗ 2 _ i).comp ((LinearMap.snd ..).comp φ.toLinearMap)
-  obtain ⟨A,hA,eA⟩ := form (u 0)
-  obtain ⟨B,hB,eB⟩ := form l
-  obtain ⟨D,hD,eD⟩ := form (u 1)
-  obtain ⟨F,hF,hev⟩ := homogen _ _ _ A B D hA hB hD eA eB eD G e hd
-  have hval (p : ℝ²) (hp : (φ (1,p)).1 ≠ 0) :
-      eval (fun i => p i) F = (φ (1,p)).1^e * eval (fun i => ((φ (1,p)).1⁻¹ • (φ (1,p)).2) i) G := by
-    rw [hev p hp]
-    congr 2
-    apply congrArg (fun x : Fin 2 → ℝ => (eval x : Poly →+* ℝ))
-    funext i
-    fin_cases i <;> simp [u, l, PiLp.projₗ, div_eq_inv_mul]
-  refine ⟨F,?_,hF,fun p hp h => by rw [hval p hp,h,mul_zero]⟩
-  intro hz
-  let k : V →ₗ[ℝ] ℝ := (LinearMap.fst ..).comp φ.symm.toLinearMap
-  obtain ⟨K,_,eK⟩ := form k
-  have hK : K ≠ 0 := by
+  obtain ⟨E,_,hE⟩ := affine_form (fstL.comp φ.symm.toLinearMap)
+  have hEn : E ≠ 0 := by
     intro h
-    have hk (p : ℝ²) : k (1,p) = 0 := by simpa [h] using (eK p).symm
+    have hz (q : ℝ²) : (φ.symm (1,q)).1 = 0 := by simpa [h,fstL] using (hE q).symm
     let y := φ (1,0)
-    have hy : y = y.1 • ((1,0):V) + (1,y.2) - (1,0) := by ext <;> simp
-    have hh := congrArg k hy
-    simp only [map_sub,map_add,map_smul,hk,smul_zero,zero_add,sub_zero] at hh
-    have hone : k y = 1 := by simp [y,k]
-    linarith
-  apply mul_ne_zero hG hK
-  apply MvPolynomial.funext
-  intro x
+    have hy : y = (1,y.2) + (y.1 - 1) • ((1,0) : ℝ × ℝ²) := by
+      apply Prod.ext <;> simp
+    have hh : (φ.symm y).1 = 0 := by
+      rw [hy, map_add, map_smul]
+      simp [hz]
+    simp [y] at hh
+  obtain ⟨x,hx⟩ : ∃ x : Fin 2 → ℝ, eval x (E * G) ≠ 0 := by
+    by_contra! h
+    exact (mul_ne_zero hEn nz) (MvPolynomial.funext (by simpa using h))
   let q : ℝ² := WithLp.toLp 2 x
-  let y := φ.symm (1,q)
-  have hk : eval x K = y.1 := eK q
-  simp only [map_mul,map_zero,hk]
-  by_cases hy : y.1 = 0
-  · simp [hy]
-  let p := y.1⁻¹ • y.2
-  have hp : ((1,p):V) = y.1⁻¹ • y := by
+  let z := φ.symm (1,q)
+  have hz : z.1 ≠ 0 := by
+    intro hh
+    have h : eval x E = z.1 := hE q
+    simp [map_mul,h,hh] at hx
+  let p := z.1⁻¹ • z.2
+  have hpair : ((1,p) : ℝ × ℝ²) = z.1⁻¹ • z := by
     apply Prod.ext
-    · simp [hy]
+    · simp [hz]
     · rfl
-  have hg : φ (1,p) = y.1⁻¹ • ((1,q):V) := by rw [hp,map_smul]; simp [y]
-  have hfst : (φ (1,p)).1 = y.1⁻¹ := by rw [hg]; simp
-  have hinv : (φ (1,p)).1⁻¹ • (φ (1,p)).2 = q := by
-    rw [hfst,hg]
-    change (y.1⁻¹)⁻¹ • (y.1⁻¹ • q) = q
-    simp [smul_smul,hy]
-  have hh := hval p (hfst ▸ inv_ne_zero hy)
-  rw [hz,map_zero,hinv] at hh
-  exact mul_eq_zero_of_left ((mul_eq_zero.mp hh.symm).resolve_left (pow_ne_zero _ (hfst ▸ inv_ne_zero hy))) _
-end GeneralChart
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H1_R6_H2_R2.H3 := GeneralChart.pullback
+  have hp : φ (1,p) = z.1⁻¹ • ((1,q) : ℝ × ℝ²) := by rw [hpair,map_smul]; simp [z]
+  refine ⟨F, ?_, dF, ?_⟩
+  · intro hf
+    have hi := identity p (by simp [hp,hz])
+    simp [hf,hp,PiLp.smul_apply, mul_inv_cancel_left₀ hz] at hi
+    have hg : eval x G ≠ 0 := fun hh => hx (by simp [hh])
+    apply hg
+    simpa [q, hz, mul_inv_cancel₀, ← mul_assoc] using hi
+  · intro p hp hg
+    rw [identity p hp]
+    change eval (fun i => (φ (1,p)).1⁻¹ * (φ (1,p)).2 i) G = 0 at hg
+    rw [hg,mul_zero]

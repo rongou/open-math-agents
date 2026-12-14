@@ -2,23 +2,23 @@ import OMAStatements.S_oeis_a287439
 
 open OMA.S_oeis_a287439
 
-private inductive Tile where
+inductive Tile where
   | a | b | c
 
-private def bits : Tile → List Bool
+def bits : Tile → List Bool
   | .a => [false, false]
   | .b => [true, false, false, false]
   | .c => [false, true, false]
 
-private def morph : Tile → List Tile
+def morph : Tile → List Tile
   | .a => [.b]
   | .b => [.a, .c, .a]
   | .c => [.a, .a]
 
-private def expand (s : List Tile) := s.flatMap morph
-private def decode (s : List Tile) := s.flatMap bits
+def expand (s : List Tile) := s.flatMap morph
+def decode (s : List Tile) := s.flatMap bits
 
-private theorem commute (s : List Tile) : rewrite (decode s) = decode (expand s) := by
+theorem commute (s : List Tile) : rewrite (decode s) = decode (expand s) := by
   induction s with
   | nil => rfl
   | cons t s ih =>
@@ -27,18 +27,18 @@ private theorem commute (s : List Tile) : rewrite (decode s) = decode (expand s)
     simpa only [expand, decode, List.flatMap_cons, List.flatMap_append] using
       (h (decode s)).trans (congrArg (decode (morph t) ++ ·) ih)
 
-private def orbit : ℕ → List Tile
+def orbit : ℕ → List Tile
   | 0 => [.a]
   | n+1 => expand (orbit n)
 
-private theorem encode_word (n : ℕ) : word n = decode (orbit n) := by
+theorem encode_word (n : ℕ) : word n = decode (orbit n) := by
   induction n with
   | zero => rfl
   | succ n ih => exact (congrArg rewrite ih).trans (commute _)
 
-private def size (s : List Tile) : ℤ := (decode s).length
+def size (s : List Tile) : ℤ := (decode s).length
 
-private theorem recurrence (s : List Tile) :
+theorem recurrence (s : List Tile) :
     size (expand (expand (expand s))) = 2 * size (expand s) + 2 * size s := by
   induction s with
   | nil => rfl
@@ -48,7 +48,7 @@ private theorem recurrence (s : List Tile) :
 theorem OMA.solution : type_of% @OMA.S_oeis_a287439.main := by
   intro n
   rw [encode_word]
-  change size (orbit n) = reference n
+  show size (orbit n) = reference n
   induction n using reference.induct with
   | case1 | case2 | case3 => decide
   | case4 n ih₁ ih₀ =>

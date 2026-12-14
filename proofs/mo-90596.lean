@@ -1,9 +1,49 @@
 import OMAStatements.S_mo_90596
-import Mathlib
 
-open OMA.S_mo_90596
+namespace OMA.S_mo_90596
 
-private def buildArr {I : Type} [Fintype I] (Ω : Option I → Option I → ℤ) (a : Arr I) :
+private lemma extends_eval {I : Type} [Fintype I] {Ω : Option I → Option I → ℤ} {a : Arr I}
+    {b : Arr (Option I)} (hb : Extends Ω a b) :
+    (∀ i j k, b (some i) (some j) (some k) = a i j k) ∧
+    (∀ i j, b (some i) (some j) none = u Ω a i j) ∧
+    (∀ i j, b (some i) none (some j) = u Ω a i j) ∧
+    (∀ i j, b none (some i) (some j) = u Ω a i j) ∧
+    (∀ i, b (some i) none none = v Ω a i) ∧
+    (∀ i, b none (some i) none = v Ω a i) ∧
+    (∀ i, b none none (some i) = v Ω a i) ∧
+    b none none none = w Ω a := by
+  rcases hb with ⟨⟨hsym, _, hsum⟩, hcore⟩
+  have h1 : ∀ i j, b (some i) (some j) none = u Ω a i j := by
+    intro i j
+    have hs := hsum (some i) (some j)
+    rw [Fintype.sum_option] at hs
+    simp only [hcore] at hs
+    unfold u
+    linarith
+  have h2 : ∀ i j, b (some i) none (some j) = u Ω a i j := fun i j => by
+    rw [hsym.2, h1]
+  have h3 : ∀ i j, b none (some i) (some j) = u Ω a i j := fun i j => by
+    rw [hsym.1, h2]
+  have h4 : ∀ i, b (some i) none none = v Ω a i := by
+    intro i
+    have hs := hsum (some i) none
+    rw [Fintype.sum_option] at hs
+    simp only [h2] at hs
+    unfold v
+    linarith
+  have h5 : ∀ i, b none (some i) none = v Ω a i := fun i => by
+    rw [hsym.1, h4]
+  have h6 : ∀ i, b none none (some i) = v Ω a i := fun i => by
+    rw [hsym.2, h5]
+  have h7 : b none none none = w Ω a := by
+    have hs := hsum none none
+    rw [Fintype.sum_option] at hs
+    simp only [h6] at hs
+    unfold w
+    linarith
+  exact ⟨hcore, h1, h2, h3, h4, h5, h6, h7⟩
+
+private def mkB {I : Type} [Fintype I] (Ω : Option I → Option I → ℤ) (a : Arr I) :
     Arr (Option I)
   | some i, some j, some k => a i j k
   | some i, some j, none => u Ω a i j
@@ -14,151 +54,102 @@ private def buildArr {I : Type} [Fintype I] (Ω : Option I → Option I → ℤ)
   | none, none, some i => v Ω a i
   | none, none, none => w Ω a
 
-private lemma u_sym {I : Type} [Fintype I] {Ω : Option I → Option I → ℤ} {a : Arr I}
+private lemma u_symm {I : Type} [Fintype I] {Ω : Option I → Option I → ℤ} {a : Arr I}
     (hΩ : ∀ x y, Ω x y = Ω y x) (ha : Sym a) (i j : I) :
     u Ω a i j = u Ω a j i := by
   unfold u
   rw [hΩ (some i) (some j)]
-  congr 1
-  refine Finset.sum_congr rfl fun k _ => ha.1 i j k
+  have hsum : ∑ k : I, a i j k = ∑ k : I, a j i k :=
+    Finset.sum_congr rfl (fun k _ => ha.1 i j k)
+  rw [hsum]
 
-private lemma buildArr_sym {I : Type} [Fintype I] {Ω : Option I → Option I → ℤ} {a : Arr I}
-    (hΩ : ∀ x y, Ω x y = Ω y x) (ha : Sym a) :
-    Sym (buildArr Ω a) := by
-  constructor
-  · intro x y z
-    cases x <;> cases y <;> cases z <;> simp [buildArr, ha.1, u_sym hΩ ha]
-  · intro x y z
-    cases x <;> cases y <;> cases z <;> simp [buildArr, ha.2, u_sym hΩ ha]
-
-private lemma buildArr_bit {I : Type} [Fintype I] {Ω : Option I → Option I → ℤ} {a : Arr I}
-    (ha : ∀ i j k, Bit (a i j k)) (hu : ∀ i j, Bit (u Ω a i j))
-    (hv : ∀ i, Bit (v Ω a i)) (hw : Bit (w Ω a)) :
-    ∀ x y z, Bit (buildArr Ω a x y z) := by
-  intro x y z
-  cases x <;> cases y <;> cases z <;> simp [buildArr, ha, hu, hv, hw]
-
-private lemma buildArr_sum {I : Type} [Fintype I] {Ω : Option I → Option I → ℤ} {a : Arr I}
-    (hΩ : ∀ x y, Ω x y = Ω y x) (ha : Sym a) :
-    ∀ x y, ∑ z : Option I, buildArr Ω a x y z = Ω x y := by
-  intro x y
-  rw [Fintype.sum_option]
-  cases x with
-  | none =>
-    cases y with
-    | none =>
-      simp only [buildArr, w]
-      ring
-    | some j =>
-      simp only [buildArr, v]
-      have hsum : ∑ i : I, u Ω a j i = ∑ i : I, u Ω a i j :=
-        Finset.sum_congr rfl fun i _ => u_sym hΩ ha j i
-      rw [hΩ none (some j), hsum]
-      ring
-  | some i =>
-    cases y with
-    | none =>
-      simp only [buildArr, v]
-      ring
-    | some j =>
-      simp only [buildArr, u]
-      ring
-
-private lemma extends_eq_buildArr {I : Type} [Fintype I] {Ω : Option I → Option I → ℤ} {a : Arr I}
-    {b : Arr (Option I)} (hb : Extends Ω a b) :
-    b = buildArr Ω a := by
-  rcases hb with ⟨⟨hsym, _, hmarg⟩, hinner⟩
-  have h1 : ∀ i j, b (some i) (some j) none = u Ω a i j := by
-    intro i j
-    have hm := hmarg (some i) (some j)
-    rw [Fintype.sum_option] at hm
-    have hs : ∑ k : I, b (some i) (some j) (some k) = ∑ k : I, a i j k :=
-      Finset.sum_congr rfl fun k _ => hinner i j k
-    unfold u
-    linarith
-  have h2 : ∀ i, b (some i) none none = v Ω a i := by
-    intro i
-    have hm := hmarg (some i) none
-    rw [Fintype.sum_option] at hm
-    have hs : ∑ k : I, b (some i) none (some k) = ∑ k : I, u Ω a i k := by
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [hsym.2 (some i) none (some k), h1 i k]
-    unfold v
-    linarith
-  have h3 : b none none none = w Ω a := by
-    have hm := hmarg none none
-    rw [Fintype.sum_option] at hm
-    have hs : ∑ k : I, b none none (some k) = ∑ k : I, v Ω a k := by
-      refine Finset.sum_congr rfl fun k _ => ?_
-      rw [hsym.2 none none (some k), hsym.1 none (some k) none, h2 k]
-    unfold w
-    linarith
-  funext x y z
-  cases x with
-  | none =>
-    cases y with
-    | none =>
-      cases z with
-      | none => simpa [buildArr] using h3
-      | some k =>
-        rw [hsym.2 none none (some k), hsym.1 none (some k) none, h2 k]
-        rfl
-    | some j =>
-      cases z with
-      | none =>
-        rw [hsym.1 none (some j) none, h2 j]
-        rfl
-      | some k =>
-        rw [hsym.1 none (some j) (some k), hsym.2 (some j) none (some k), h1 j k]
-        rfl
-  | some i =>
-    cases y with
-    | none =>
-      cases z with
-      | none => simpa [buildArr] using h2 i
-      | some k =>
-        rw [hsym.2 (some i) none (some k), h1 i k]
-        rfl
-    | some j =>
-      cases z with
-      | none => simpa [buildArr] using h1 i j
-      | some k => simpa [buildArr] using hinner i j k
+end OMA.S_mo_90596
 
 theorem OMA.solution : type_of% @OMA.S_mo_90596.main := by
   intro I _ Ω a
-  constructor
-  · constructor
-    · rintro ⟨hΩ, ha_sym, ha_bit, hu_bit, hv_bit, hw_bit⟩
-      refine ⟨buildArr Ω a, ⟨buildArr_sym hΩ ha_sym, buildArr_bit ha_bit hu_bit hv_bit hw_bit,
-        buildArr_sum hΩ ha_sym⟩, fun i j k => rfl⟩
-    · rintro ⟨b, hb⟩
-      have heq : b = buildArr Ω a := extends_eq_buildArr hb
-      rcases hb with ⟨⟨hsym, hbit, hmarg⟩, hinner⟩
-      have hΩ : ∀ x y, Ω x y = Ω y x := by
-        intro x y
-        rw [← hmarg x y, ← hmarg y x]
-        exact Finset.sum_congr rfl fun z _ => hsym.1 x y z
-      have ha_sym : Sym a := by
-        constructor
-        · intro i j k
-          rw [← hinner i j k, ← hinner j i k, hsym.1]
-        · intro i j k
-          rw [← hinner i j k, ← hinner i k j, hsym.2]
-      have ha_bit : ∀ i j k, Bit (a i j k) := by
-        intro i j k
-        rw [← hinner i j k]
-        exact hbit (some i) (some j) (some k)
-      have hu_bit : ∀ i j, Bit (u Ω a i j) := by
-        intro i j
-        have := hbit (some i) (some j) none
-        rwa [heq] at this
-      have hv_bit : ∀ i, Bit (v Ω a i) := by
-        intro i
-        have := hbit (some i) none none
-        rwa [heq] at this
-      have hw_bit : Bit (w Ω a) := by
-        have := hbit none none none
-        rwa [heq] at this
-      exact ⟨hΩ, ha_sym, ha_bit, hu_bit, hv_bit, hw_bit⟩
+  refine ⟨⟨?_, ?_⟩, ?_⟩
+  · rintro ⟨hΩ, hsyma, hbita, hbitu, hbitv, hbitw⟩
+    refine ⟨OMA.S_mo_90596.mkB Ω a, ⟨⟨?_, ?_, ?_⟩, fun _ _ _ => rfl⟩⟩
+    · refine ⟨?_, ?_⟩
+      · intro x y z
+        cases x <;> cases y <;> cases z
+        · rfl
+        · rfl
+        · rfl
+        · rfl
+        · rfl
+        · rfl
+        · exact OMA.S_mo_90596.u_symm hΩ hsyma _ _
+        · exact hsyma.1 _ _ _
+      · intro x y z
+        cases x <;> cases y <;> cases z
+        · rfl
+        · rfl
+        · rfl
+        · exact OMA.S_mo_90596.u_symm hΩ hsyma _ _
+        · rfl
+        · rfl
+        · rfl
+        · exact hsyma.2 _ _ _
+    · intro x y z
+      cases x <;> cases y <;> cases z
+      · exact hbitw
+      · exact hbitv _
+      · exact hbitv _
+      · exact hbitu _ _
+      · exact hbitv _
+      · exact hbitu _ _
+      · exact hbitu _ _
+      · exact hbita _ _ _
+    · intro x y
+      rw [Fintype.sum_option]
+      cases x <;> cases y
+      · change OMA.S_mo_90596.w Ω a + ∑ k : I, OMA.S_mo_90596.v Ω a k = Ω none none
+        unfold OMA.S_mo_90596.w; ring
+      · rename_i j
+        change OMA.S_mo_90596.v Ω a j + ∑ k : I, OMA.S_mo_90596.u Ω a j k = Ω none (some j)
+        rw [hΩ none (some j)]
+        unfold OMA.S_mo_90596.v; ring
+      · rename_i i
+        change OMA.S_mo_90596.v Ω a i + ∑ k : I, OMA.S_mo_90596.u Ω a i k = Ω (some i) none
+        unfold OMA.S_mo_90596.v; ring
+      · rename_i i j
+        change OMA.S_mo_90596.u Ω a i j + ∑ k : I, a i j k = Ω (some i) (some j)
+        unfold OMA.S_mo_90596.u; ring
+  · rintro ⟨b, hb⟩
+    have hev := OMA.S_mo_90596.extends_eval hb
+    rcases hb with ⟨⟨hsymb, hbitb, hsum⟩, hcore⟩
+    refine ⟨?_, ⟨?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+    · intro x y
+      rw [← hsum x y, ← hsum y x]
+      exact Finset.sum_congr rfl (fun k _ => hsymb.1 x y k)
+    · intro i j k
+      rw [← hcore i j k, ← hcore j i k]
+      exact hsymb.1 _ _ _
+    · intro i j k
+      rw [← hcore i j k, ← hcore i k j]
+      exact hsymb.2 _ _ _
+    · intro i j k
+      rw [← hcore i j k]
+      exact hbitb _ _ _
+    · intro i j
+      rw [← hev.2.1 i j]
+      exact hbitb _ _ _
+    · intro i
+      rw [← hev.2.2.2.2.1 i]
+      exact hbitb _ _ _
+    · rw [← hev.2.2.2.2.2.2.2]
+      exact hbitb _ _ _
   · intro b c hb hc
-    rw [extends_eq_buildArr hb, extends_eq_buildArr hc]
+    have eb := OMA.S_mo_90596.extends_eval hb
+    have ec := OMA.S_mo_90596.extends_eval hc
+    funext x y z
+    cases x <;> cases y <;> cases z
+    · rw [eb.2.2.2.2.2.2.2, ec.2.2.2.2.2.2.2]
+    · rw [eb.2.2.2.2.2.2.1, ec.2.2.2.2.2.2.1]
+    · rw [eb.2.2.2.2.2.1, ec.2.2.2.2.2.1]
+    · rw [eb.2.2.2.1, ec.2.2.2.1]
+    · rw [eb.2.2.2.2.1, ec.2.2.2.2.1]
+    · rw [eb.2.2.1, ec.2.2.1]
+    · rw [eb.2.1, ec.2.1]
+    · rw [eb.1, ec.1]

@@ -32,31 +32,22 @@ theorem OMA.solution : type_of% @OMA.S_mo_441431.main := by
     have hHG (a : H) (x : G) : L ⁅j a, i x⁆ = ⁅L (j a), L (i x)⁆ := by
       rw [← lie_skew (j a) (i x), map_neg, hGH, lie_skew]
     let π : D →ₗ⁅K⁆ Module.End K V :=
-      { toLinearMap := L
-        map_lie' := by
-          intro d e
-          change L ⁅d, e⁆ = ⁅L d, L e⁆
-          rw [← decomp d, ← decomp e]
-          simp only [lie_add, add_lie, map_add, hGG, hGH, hHG, hHH] }
+      ⟨L, by
+        intro d e
+        change L ⁅d, e⁆ = ⁅L d, L e⁆
+        rw [← decomp d, ← decomp e]
+        simp only [lie_add, add_lie, map_add, hGG, hGH, hHG, hHH]⟩
     refine ⟨π, ⟨?_, ?_⟩, ?_⟩
-    · apply DFunLike.ext
-      intro x
-      exact hLi x
-    · apply DFunLike.ext
-      intro a
-      exact hLj a
+    · exact LieHom.ext hLi
+    · exact LieHom.ext hLj
     · intro σ hσ
       apply DFunLike.ext
       intro d
       have hσi (x : G) : σ (i x) = ρ x := DFunLike.congr_fun hσ.1 x
       have hσj (a : H) : σ (j a) = τ a := DFunLike.congr_fun hσ.2 a
       change σ d = L d
-      calc
-        σ d = σ (i (coords d).1 + j (coords d).2) := congrArg σ (decomp d).symm
-        _ = L d := by rw [map_add, hσi, hσj, hL]
+      exact (congrArg σ (decomp d).symm).trans (by rw [map_add, hσi, hσj, hL])
   · rintro ⟨π, hπ, _⟩ x a
     have hπi (y : G) : π (i y) = ρ y := DFunLike.congr_fun hπ.1 y
     have hπj (b : H) : π (j b) = τ b := DFunLike.congr_fun hπ.2 b
-    calc
-      ⁅ρ x, τ a⁆ = π ⁅i x, j a⁆ := by rw [π.map_lie, hπi, hπj]
-      _ = τ (coG x a) - ρ (coH a x) := by rw [mixed, map_sub, hπj, hπi]
+    rw [← hπi x, ← hπj a, ← π.map_lie (i x) (j a), mixed, map_sub, hπj, hπi]

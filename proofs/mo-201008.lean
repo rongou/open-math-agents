@@ -1,9 +1,8 @@
 import OMAStatements.S_mo_201008
-import Mathlib
-open OMA.S_mo_201008
-private abbrev T := Multiplicative (ZMod 2)
-private def f {n : ℕ} (_ : Fin n) : T := Multiplicative.ofAdd 1
-private theorem valw {n} (w : Word n) : Multiplicative.toAdd ((FreeGroup.lift f) (word w)) = (w.length : ZMod 2) := by
+open OMA.S_mo_201008 Multiplicative
+abbrev T := Multiplicative (ZMod 2)
+def f {n : ℕ} (_ : Fin n) : T := ofAdd 1
+theorem valw {n} (w : Word n) : toAdd (FreeGroup.lift f (word w)) = (w.length : ZMod 2) := by
   induction w with
   | nil => simp [word]
   | cons a w ih =>
@@ -16,11 +15,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_201008.main := by
   · intro h
     have hr : ∀ r ∈ rels R, (FreeGroup.lift f) r = 1 := by
       rintro r ⟨w,hw,rfl⟩
-      change Multiplicative.toAdd ((FreeGroup.lift f) (word w)) = 0
+      change toAdd (FreeGroup.lift f (word w)) = 0
       rw [valw, ZMod.natCast_eq_zero_iff]
       exact Nat.dvd_of_mod_eq_zero (h w hw)
     let F := PresentedGroup.toGroup hr
-    refine ⟨fun g => Multiplicative.toAdd (F g), ?_⟩
+    refine ⟨fun g => toAdd (F g), ?_⟩
     intro g s
     simp [F, f]
   · rintro ⟨c,h⟩
@@ -41,6 +40,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_201008.main := by
           rw [step]; ring
     intro w hw
     have hh := walk w 1
-    have he : M (word w) = 1 := by apply PresentedGroup.one_of_mem; exact ⟨w,hw,rfl⟩
+    have he : M (word w) = 1 := PresentedGroup.one_of_mem ⟨w,hw,rfl⟩
     simp [he] at hh
     exact Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff _ 2).mp hh)
+

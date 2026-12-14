@@ -26,11 +26,19 @@ writer_gap_remaining() {
   if [[ -f $clock.ordinary ]] && ordinary_group_clock_enabled "$now" &&
       read -r started ended extra < "$clock.ordinary" &&
       [[ -z $extra && $started =~ ^[1-9][0-9]{9}$ && $ended == "$last" ]] &&
-      (( started <= last && last <= now && last - started <= 90 )); then
+      (( started <= last && last <= now && last - started <= $(merger_push_kill) )); then
     due=$((started + gap))
     (( due >= last + 91 )) || due=$((last + 91))
   fi
   echo "$((due - now))"
+}
+
+# The merger's push time limit in seconds (MERGER_PUSH_KILL: 60-300, default 150; 90 before 12 Dec): writer_transport's
+# kill, git_merge.sh's own push timeout, and how long a push may take and still start the next turn's clock.
+merger_push_kill() {
+  local k=${MERGER_PUSH_KILL:-150}
+  [[ $k =~ ^[1-9][0-9]{1,2}$ ]] && (( k >= 60 && k <= 300 )) || k=150
+  echo "$k"
 }
 
 writer_pacing_ready() {
@@ -58,14 +66,18 @@ writer_transport() {
   fi
   [[ -z $ord_extra && $ord_started =~ ^[0-9]+$ && $ord_ended =~ ^[0-9]+$ ]] || ord_started= ord_ended=
   now=$(date +%s) || return 75
+  # The push's time limit (MERGER_PUSH_KILL, 150 s; 90 before 12 Dec) and the quiet time stamped while it runs (10 s more).
+  # 12 Dec 17:22-17:42Z: group pushes took 84 s and 94 s against the 90 s kill, and a push cut there that landed late, or
+  # under a lane's push, sent its whole group back to review (git_merge.sh shared_push_landed: 37 at 17:40:15Z).
+  local kill; kill=$(merger_push_kill)
   # Remember the previous end (and the previous ordinary start record) so a
   # caller that sees a definite client-side refusal (writer_clock_restore)
   # can give back the window it never used.
   if [[ $before =~ ^[0-9]+$ ]]; then
-    printf '%s %s%s\n' "$before" "$((now + 100))" "${ord_started:+ $ord_started $ord_ended}" > "$clock.before" || :
+    printf '%s %s%s\n' "$before" "$((now + kill + 10))" "${ord_started:+ $ord_started $ord_ended}" > "$clock.before" || :
   else rm -f "$clock.before"; fi
-  printf '%s\n' "$((now + 100))" > "$clock" || return 75
-  timeout -k 3 90 "$@" || rc=$?
+  printf '%s\n' "$((now + kill + 10))" > "$clock" || return 75
+  timeout -k 3 "$kill" "$@" || rc=$?
   # API 5xx responses can be ambiguous. Keep the conservative deadline on
   # failure, including if the shell is interrupted while transport is open.
   (( rc == 0 )) || return "$rc"
@@ -107,6 +119,15 @@ writer_clock_restore() {
 # git's own refusal of a push against a moved main (nothing was sent).
 push_refused_clean() {
   [[ $1 == *"[rejected]"*"(non-fast-forward)"* || $1 == *"[rejected]"*"(fetch first)"* ]]
+}
+
+# GitHub's refusal at the ref update itself: the pack went up, but main was no
+# longer at the old value the push named, because another writer (a [site] or
+# [batch] push) moved it meanwhile: "[remote rejected] main -> main (cannot lock
+# ref 'refs/heads/main': is at X but expected Y)" or "(incorrect old value
+# provided)". Main did not move for this push either (12 Dec: site-land 04:27Z).
+push_refused_lock_race() {
+  [[ $1 == *"[remote rejected]"* && ( $1 == *"cannot lock ref"*"but expected"* || $1 == *"incorrect old value"* ) ]]
 }
 
 writer_api_merge() (

@@ -1,194 +1,100 @@
 import OMAReductions.R_Erdos101_erdos_101_R22_H2_R1
+import Mathlib
 
--- Step Erdos101.erdos_101.R22.H2.R1.H1: hypothesis H1 of reduction Erdos101.erdos_101.R22.H2.R1
--- Credit: @josusanmartin
--- Average over all subsets X of S: each 4-point line splits 2-2 for 6 of every 16 choices, so some X balances 3/8 of the lines; then delete points of degree below 3 eta |S| / 16 one at a time, which removes fewer than 3 eta |S|^2 / 16 lines.
+namespace OMAE101R17
+open Finset
+open scoped Classical
 
-open EuclideanGeometry
-
-lemma oma_pow_count22 {α : Type*} [DecidableEq α] (S F : Finset α) (hFS : F ⊆ S) :
-    ((S.powerset).filter (fun X => (F ∩ X).card = 2)).card =
-      (F.card.choose 2) * 2 ^ (S.card - F.card) := by
-  have h1 : ((S.powerset).filter (fun X => (F ∩ X).card = 2)).card =
-      ((F.powersetCard 2) ×ˢ ((S \ F).powerset)).card := by
-    apply Finset.card_nbij' (fun X => (F ∩ X, X \ F)) (fun YZ => YZ.1 ∪ YZ.2)
-    · intro X hX
-      simp only [Finset.coe_filter, Finset.mem_powerset, Set.mem_ofPred_eq] at hX
-      simp only [Finset.mem_coe, Finset.mem_product, Finset.mem_powersetCard, Finset.mem_powerset]
-      exact ⟨⟨Finset.inter_subset_left, hX.2⟩, Finset.sdiff_subset_sdiff hX.1 le_rfl⟩
-    · intro YZ h
-      simp only [Finset.mem_coe, Finset.mem_product, Finset.mem_powersetCard,
-        Finset.mem_powerset] at h
-      simp only [Finset.coe_filter, Finset.mem_powerset, Set.mem_ofPred_eq]
-      refine ⟨Finset.union_subset (h.1.1.trans hFS) (h.2.trans Finset.sdiff_subset), ?_⟩
-      have : F ∩ (YZ.1 ∪ YZ.2) = YZ.1 := by
-        ext a
-        simp only [Finset.mem_inter, Finset.mem_union]
-        constructor
-        · rintro ⟨ha, hb | hb⟩
-          · exact hb
-          · exact absurd ha (Finset.mem_sdiff.mp (h.2 hb)).2
-        · intro ha
-          exact ⟨h.1.1 ha, Or.inl ha⟩
-      rw [this]
-      exact h.1.2
-    · intro X hX
-      ext a
-      simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]
-      tauto
-    · intro YZ h
-      simp only [Finset.mem_coe, Finset.mem_product, Finset.mem_powersetCard,
-        Finset.mem_powerset] at h
-      have hY := h.1.1
-      have hZ := h.2
-      refine Prod.ext ?_ ?_
-      · ext a
-        simp only [Finset.mem_inter, Finset.mem_union]
-        constructor
-        · rintro ⟨ha, hb | hb⟩
-          · exact hb
-          · exact absurd ha (Finset.mem_sdiff.mp (hZ hb)).2
-        · intro ha
-          exact ⟨hY ha, Or.inl ha⟩
-      · ext a
-        simp only [Finset.mem_sdiff, Finset.mem_union]
-        constructor
-        · rintro ⟨hb | hb, ha⟩
-          · exact absurd (hY hb) ha
-          · exact hb
-        · intro ha
-          exact ⟨Or.inr ha, (Finset.mem_sdiff.mp (hZ ha)).2⟩
-  rw [h1, Finset.card_product, Finset.card_powersetCard, Finset.card_powerset,
-    Finset.card_sdiff_of_subset hFS]
-
-lemma oma_avg22 {α ι : Type*} [DecidableEq α] (S : Finset α) (B : Finset ι)
-    (F : ι → Finset α) (hF4 : ∀ L ∈ B, (F L).card = 4) (hFS : ∀ L, F L ⊆ S) :
-    ∃ X ⊆ S, 3 * B.card ≤ 8 * (B.filter (fun L => (F L ∩ X).card = 2)).card := by
-  rcases B.eq_empty_or_nonempty with h | ⟨L0, hL0⟩
-  · exact ⟨∅, Finset.empty_subset _, by simp [h]⟩
-  have h4 : 4 ≤ S.card := by
-    rw [← hF4 L0 hL0]
-    exact Finset.card_le_card (hFS L0)
-  have hsum : ∑ X ∈ S.powerset, (B.filter (fun L => (F L ∩ X).card = 2)).card =
-      B.card * (6 * 2 ^ (S.card - 4)) := by
-    simp only [Finset.card_filter]
-    rw [Finset.sum_comm]
-    rw [Finset.sum_congr rfl (g := fun _ => 6 * 2 ^ (S.card - 4))]
-    · simp
-    intro L hL
-    rw [← Finset.card_filter, oma_pow_count22 S (F L) (hFS L), hF4 L hL]
-    rfl
-  have hle : ∑ _X ∈ S.powerset, 3 * B.card ≤
-      ∑ X ∈ S.powerset, 8 * (B.filter (fun L => (F L ∩ X).card = 2)).card := by
-    rw [Finset.sum_const, ← Finset.mul_sum, hsum, Finset.card_powerset, smul_eq_mul]
-    obtain ⟨m, hm⟩ : ∃ m, S.card = m + 4 := ⟨S.card - 4, by omega⟩
-    rw [hm, Nat.add_sub_cancel, pow_add]
-    ring_nf
-    exact le_refl _
-  obtain ⟨X, hX, hXle⟩ := Finset.exists_le_of_sum_le ⟨S, Finset.mem_powerset_self S⟩ hle
-  exact ⟨X, Finset.mem_powerset.mp hX, hXle⟩
-
-lemma oma_prune22 {α ι : Type*} [DecidableEq α] [DecidableEq ι] (S : Finset α) (Bb : Finset ι)
-    (F : ι → Finset α) (hFS : ∀ L, F L ⊆ S) (t : ℝ) :
-    ∃ U ⊆ S, (Bb.card : ℝ) ≤ ((Bb.filter (fun L => F L ⊆ U)).card : ℝ) +
-        t * ((S.card : ℝ) - U.card) ∧
-      ∀ p ∈ U, t ≤ (((Bb.filter (fun L => F L ⊆ U)).filter (fun L => p ∈ F L)).card : ℝ) := by
-  have hne : (S.powerset.filter (fun U => (Bb.card : ℝ) ≤
-      ((Bb.filter (fun L => F L ⊆ U)).card : ℝ) + t * ((S.card : ℝ) - U.card))).Nonempty := by
-    refine ⟨S, Finset.mem_filter.mpr ⟨Finset.mem_powerset_self S, ?_⟩⟩
-    rw [Finset.filter_true_of_mem (fun L _ => hFS L)]
-    simp
-  obtain ⟨U, hU, hmin⟩ := Finset.exists_min_image _ Finset.card hne
-  obtain ⟨hUS, hPU⟩ := Finset.mem_filter.mp hU
-  refine ⟨U, Finset.mem_powerset.mp hUS, hPU, ?_⟩
-  intro p hp
+private lemma balanced_peel {α ι : Type*} [DecidableEq α] (V : Finset α) (I : Finset ι) (C : ι → Finset α) (ρ : ℝ)
+    (hC : ∀ w ∈ I, C w ⊆ V ∧ (C w).card = 4) :
+    ∃ A ⊆ V, ∃ X ⊆ V,
+      3 * I.card ≤ 8 * (I.filter fun w => (A ∩ C w).card = 2).card ∧
+      ((I.filter fun w => (A ∩ C w).card = 2).card : ℝ) - ρ * V.card * (V.card - X.card) ≤
+        (((I.filter fun w => (A ∩ C w).card = 2).filter fun w => C w ⊆ X).card : ℝ) ∧
+      ∀ z ∈ X, ρ * V.card ≤
+        ((((I.filter fun w => (A ∩ C w).card = 2).filter fun w => C w ⊆ X).filter fun w => z ∈ C w).card : ℝ) := by
+  have hsum : ∑ A ∈ V.powerset, 3 * I.card ≤
+      ∑ A ∈ V.powerset, 8 * (I.filter fun w => (A ∩ C w).card = 2).card := by
+    rw [sum_const, card_powerset, smul_eq_mul, ← mul_sum]; simp only [card_filter]; rw [sum_comm, mul_sum]
+    calc 2 ^ V.card * (3 * I.card) = ∑ _ ∈ I, 3 * 2 ^ V.card := by rw [sum_const, smul_eq_mul]; ring
+      _ ≤ ∑ w ∈ I, 8 * ∑ A ∈ V.powerset, if (A ∩ C w).card = 2 then 1 else 0 := sum_le_sum fun w hw => by
+          rw [← card_filter]
+          have hB := (hC w hw).1; have h4 := (hC w hw).2
+          have hcard : 6 * 2 ^ (V.card - 4) ≤ (V.powerset.filter fun A => (A ∩ C w).card = 2).card := by
+            have hprod : ((C w).powersetCard 2 ×ˢ (V \ C w).powerset).card = 6 * 2 ^ (V.card - 4) := by
+              rw [card_product, card_powersetCard, card_powerset, card_sdiff_of_subset hB, h4]; rfl
+            rw [← hprod]
+            refine card_le_card_of_injOn (fun p => p.1 ∪ p.2) (fun p hp => ?_) (fun p hp q hq he => ?_)
+            · obtain ⟨h1, h2⟩ := mem_product.mp (mem_coe.mp hp)
+              obtain ⟨h1s, h1c⟩ := mem_powersetCard.mp h1; have h2s := mem_powerset.mp h2
+              refine mem_coe.mpr (mem_filter.mpr ⟨mem_powerset.mpr (union_subset (h1s.trans hB) (h2s.trans sdiff_subset)), ?_⟩)
+              have : (p.1 ∪ p.2) ∩ C w = p.1 := by
+                ext x; simp only [mem_inter, mem_union]
+                exact ⟨fun ⟨hx, hxB⟩ => hx.resolve_right fun h => (mem_sdiff.mp (h2s h)).2 hxB, fun h => ⟨Or.inl h, h1s h⟩⟩
+              rw [this, h1c]
+            · obtain ⟨h1, h2⟩ := mem_product.mp (mem_coe.mp hp); obtain ⟨h1', h2'⟩ := mem_product.mp (mem_coe.mp hq)
+              have key : ∀ U W : Finset α, U ⊆ C w → W ⊆ V \ C w → (U ∪ W) ∩ C w = U ∧ (U ∪ W) \ C w = W := fun U W hU hW =>
+                ⟨by ext x; simp only [mem_inter, mem_union]; exact ⟨fun ⟨hx, hxB⟩ => hx.resolve_right fun h => (mem_sdiff.mp (hW h)).2 hxB, fun h => ⟨Or.inl h, hU h⟩⟩,
+                 by ext x; simp only [mem_sdiff, mem_union]; exact ⟨fun ⟨hx, hxB⟩ => hx.resolve_left fun h => hxB (hU h), fun h => ⟨Or.inr h, (mem_sdiff.mp (hW h)).2⟩⟩⟩
+              have k1 := key _ _ (mem_powersetCard.mp h1).1 (mem_powerset.mp h2)
+              have k2 := key _ _ (mem_powersetCard.mp h1').1 (mem_powerset.mp h2')
+              dsimp at he; exact Prod.ext (by rw [← k1.1, ← k2.1, he]) (by rw [← k1.2, ← k2.2, he])
+          have h16 : 2 ^ V.card = 16 * 2 ^ (V.card - 4) := by
+            have := card_le_card hB; rw [h4] at this
+            rw [show (16 : ℕ) = 2 ^ 4 by norm_num, ← pow_add]; congr 1; omega
+          omega
+  obtain ⟨A, hA, hbal⟩ := exists_le_of_sum_le ⟨∅, empty_mem_powerset V⟩ hsum
+  set I1 := I.filter fun w => (A ∩ C w).card = 2 with hI1
+  set Fam := V.powerset.filter fun X => (I1.card : ℝ) - ρ * V.card * (V.card - X.card) ≤ ((I1.filter fun w => C w ⊆ X).card : ℝ)
+  have hPF : V ∈ Fam := mem_filter.mpr ⟨mem_powerset_self V, by
+    rw [filter_true_of_mem fun w hw => (hC w (mem_filter.mp hw).1).1]; simp [I1]⟩
+  obtain ⟨X, hXF, hXmin⟩ := exists_min_image Fam card ⟨V, hPF⟩
+  obtain ⟨hXP, hXpot⟩ := mem_filter.mp hXF
+  refine ⟨A, mem_powerset.mp hA, X, mem_powerset.mp hXP, hbal, hXpot, fun z hz => ?_⟩
   by_contra hlt
-  push_neg at hlt
-  have key : Bb.filter (fun L => F L ⊆ U.erase p) =
-      (Bb.filter (fun L => F L ⊆ U)).filter (fun L => ¬ p ∈ F L) := by
-    ext L
-    simp only [Finset.mem_filter]
-    constructor
-    · rintro ⟨h1, h2⟩
-      refine ⟨⟨h1, h2.trans (Finset.erase_subset p U)⟩, fun hpF => ?_⟩
-      exact (Finset.notMem_erase p U) (h2 hpF)
-    · rintro ⟨⟨h1, h2⟩, h3⟩
-      refine ⟨h1, fun a ha => Finset.mem_erase.mpr ⟨fun hap => h3 (hap ▸ ha), h2 ha⟩⟩
-  have hsplit := Finset.card_filter_add_card_filter_not (s := Bb.filter (fun L => F L ⊆ U))
-    (fun L => p ∈ F L)
-  rw [← key] at hsplit
-  have hcard : (U.erase p).card + 1 = U.card := Finset.card_erase_add_one hp
-  have hP' : (U.erase p) ∈ S.powerset.filter (fun U => (Bb.card : ℝ) ≤
-      ((Bb.filter (fun L => F L ⊆ U)).card : ℝ) + t * ((S.card : ℝ) - U.card)) := by
-    refine Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr ((Finset.erase_subset p U).trans
-      (Finset.mem_powerset.mp hUS)), ?_⟩
-    have e1 : (((Bb.filter (fun L => F L ⊆ U)).filter (fun L => p ∈ F L)).card : ℝ) +
-        ((Bb.filter (fun L => F L ⊆ U.erase p)).card : ℝ) =
-        ((Bb.filter (fun L => F L ⊆ U)).card : ℝ) := by exact_mod_cast hsplit
-    have e2 : ((U.erase p).card : ℝ) + 1 = (U.card : ℝ) := by exact_mod_cast hcard
-    have e3 : t * ((S.card : ℝ) - U.card) = t * ((S.card : ℝ) - (U.erase p).card) - t := by
-      rw [← e2]; ring
-    linarith
-  have := hmin _ hP'
-  omega
+  have hW' : I1.filter (fun w => C w ⊆ X.erase z) = (I1.filter fun w => C w ⊆ X).filter fun w => z ∉ C w := by
+    ext w; simp only [mem_filter]
+    exact ⟨fun ⟨h1, h2⟩ => ⟨⟨h1, h2.trans (erase_subset _ _)⟩, fun hzC => notMem_erase z X (h2 hzC)⟩,
+      fun ⟨⟨h1, h2⟩, hzC⟩ => ⟨h1, fun x hx => mem_erase.mpr ⟨fun h => hzC (h ▸ hx), h2 hx⟩⟩⟩
+  have hsplitR : (((I1.filter fun w => C w ⊆ X).filter fun w => z ∈ C w).card : ℝ) +
+      (((I1.filter fun w => C w ⊆ X).filter fun w => z ∉ C w).card : ℝ) =
+      ((I1.filter fun w => C w ⊆ X).card : ℝ) := by exact_mod_cast card_filter_add_card_filter_not _
+  have hX1 : 1 ≤ X.card := card_pos.mpr ⟨z, hz⟩
+  have hmem : X.erase z ∈ Fam := mem_filter.mpr ⟨mem_powerset.mpr ((erase_subset _ _).trans (mem_powerset.mp hXP)), by
+    rw [hW', card_erase_of_mem hz, Nat.cast_sub hX1, Nat.cast_one]; nlinarith⟩
+  have := hXmin _ hmem; rw [card_erase_of_mem hz] at this; omega
 
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R22_H2_R1.H1 := by
-  intro S B η hη hcard hB
-  classical
-  obtain ⟨F, hF4, hFS, hmem⟩ : ∃ F : AffineSubspace ℝ ℝ² → Finset ℝ²,
-      (∀ L ∈ B, (F L).card = 4) ∧ (∀ L, F L ⊆ S) ∧ ∀ L p, p ∈ F L ↔ p ∈ S ∧ p ∈ L :=
-    ⟨fun L => S.filter (fun p => p ∈ L), hcard, fun L => Finset.filter_subset _ _,
-      fun L p => Finset.mem_filter⟩
-  obtain ⟨X, hXS, hX⟩ := oma_avg22 S B F hF4 hFS
-  obtain ⟨U, hUS, hUb, hUdeg⟩ := oma_prune22 S (B.filter (fun L => (F L ∩ X).card = 2)) F hFS
-    (3 * η / 16 * S.card)
-  refine ⟨U ∩ X, U \ X, (B.filter (fun L => (F L ∩ X).card = 2)).filter (fun L => F L ⊆ U),
-    Finset.inter_subset_left.trans hUS, Finset.sdiff_subset.trans hUS, ?_,
-    (Finset.filter_subset _ _).trans (Finset.filter_subset _ _), ?_, ?_, ?_⟩
-  · rw [Finset.disjoint_left]
-    intro a ha hb
-    exact (Finset.mem_sdiff.mp hb).2 (Finset.mem_inter.mp ha).2
-  · have hX' : (3 : ℝ) * B.card ≤ 8 * ((B.filter (fun L => (F L ∩ X).card = 2)).card : ℝ) := by
-      exact_mod_cast hX
-    have hSn : (0 : ℝ) ≤ S.card := Nat.cast_nonneg _
-    have hUn : (0 : ℝ) ≤ U.card := Nat.cast_nonneg _
-    have ht : 3 * η / 16 * S.card * ((S.card : ℝ) - U.card) ≤ 3 * η / 16 * S.card * S.card :=
-      mul_le_mul_of_nonneg_left (by linarith) (by positivity)
-    nlinarith
-  · intro L hL
-    obtain ⟨hLB, hLU⟩ := Finset.mem_filter.mp hL
-    have hL2 := (Finset.mem_filter.mp hLB).2
-    have hL4 := hF4 L (Finset.mem_filter.mp hLB).1
-    have e1 : (U ∩ X).filter (fun p => p ∈ L) = F L ∩ X := by
-      ext p
-      simp only [Finset.mem_filter, Finset.mem_inter]
-      constructor
-      · rintro ⟨⟨h1, h2⟩, h3⟩
-        exact ⟨(hmem L p).mpr ⟨hUS h1, h3⟩, h2⟩
-      · rintro ⟨h1, h2⟩
-        exact ⟨⟨hLU h1, h2⟩, ((hmem L p).mp h1).2⟩
-    have e2 : (U \ X).filter (fun p => p ∈ L) = F L \ X := by
-      ext p
-      simp only [Finset.mem_filter, Finset.mem_sdiff]
-      constructor
-      · rintro ⟨⟨h1, h2⟩, h3⟩
-        exact ⟨(hmem L p).mpr ⟨hUS h1, h3⟩, h2⟩
-      · rintro ⟨h1, h2⟩
-        exact ⟨⟨hLU h1, h2⟩, ((hmem L p).mp h1).2⟩
-    have e3 := Finset.card_sdiff_add_card_inter (F L) X
-    refine ⟨by rw [e1]; exact hL2, by rw [e2]; omega⟩
-  · intro p hp
-    have hpU : p ∈ U := by
-      rcases Finset.mem_union.mp hp with h | h
-      · exact (Finset.mem_inter.mp h).1
-      · exact (Finset.mem_sdiff.mp h).1
-    have hpS := hUS hpU
-    have e : ((B.filter (fun L => (F L ∩ X).card = 2)).filter (fun L => F L ⊆ U)).filter
-        (fun L => p ∈ L) = ((B.filter (fun L => (F L ∩ X).card = 2)).filter
-        (fun L => F L ⊆ U)).filter (fun L => p ∈ F L) := by
-      apply Finset.filter_congr
-      intro L _
-      rw [hmem L p]
-      exact ⟨fun h => ⟨hpS, h⟩, fun h => h.2⟩
-    rw [e]
-    exact hUdeg p hpU
+end OMAE101R17
+
+open Finset EuclideanGeometry in open scoped Classical in
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R22_H2_R1.H1 := fun V W ε hε hW hdense => by
+  set C : AffineSubspace ℝ ℝ² → Finset ℝ² := fun w => V.filter fun v => v ∈ w
+  have hC : ∀ w ∈ W, C w ⊆ V ∧ (C w).card = 4 := fun w hw => ⟨filter_subset _ _, hW w hw⟩
+  obtain ⟨A, hAV, X, hXV, hbal, hXpot, hdeg⟩ := OMAE101R17.balanced_peel V W C (3 * ε / 16) hC
+  set W1 := W.filter fun w => (A ∩ C w).card = 2 with hW1
+  change 3 * W.card ≤ 8 * W1.card at hbal
+  change (W1.card : ℝ) - 3 * ε / 16 * V.card * (V.card - X.card) ≤ ((W1.filter fun w => C w ⊆ X).card : ℝ) at hXpot
+  change ∀ z ∈ X, 3 * ε / 16 * V.card ≤ (((W1.filter fun w => C w ⊆ X).filter fun w => z ∈ C w).card : ℝ) at hdeg
+  have hkey : ∀ w ∈ W1.filter (fun w => C w ⊆ X), ∀ Y ⊆ V,
+      (Y ∩ X).filter (fun v => v ∈ w) = Y ∩ C w := fun w hw Y hY => by
+    have hCX := (mem_filter.mp hw).2; ext v; simp only [mem_filter, mem_inter, C]
+    exact ⟨fun ⟨⟨hvY, _⟩, hv⟩ => ⟨hvY, hY hvY, hv⟩, fun ⟨hvY, hvV, hv⟩ => ⟨⟨hvY, hCX (mem_filter.mpr ⟨hvV, hv⟩)⟩, hv⟩⟩
+  refine ⟨A ∩ X, (V \ A) ∩ X, W1.filter fun w => C w ⊆ X, inter_subset_left.trans hAV,
+    inter_subset_left.trans sdiff_subset,
+    disjoint_left.mpr fun v h1 h2 => (mem_sdiff.mp (mem_inter.mp h2).1).2 (mem_inter.mp h1).1,
+    (filter_subset _ _).trans (filter_subset _ _), ?_, fun w hw => ?_, fun v hv => ?_⟩
+  · have hbalR : (3 : ℝ) * W.card ≤ 8 * W1.card := by exact_mod_cast hbal
+    have hX0 : (0 : ℝ) ≤ X.card := Nat.cast_nonneg _
+    have hρ : 0 ≤ 3 * ε / 16 * (V.card : ℝ) := by positivity
+    nlinarith [mul_le_mul_of_nonneg_left (show (V.card : ℝ) - X.card ≤ V.card by linarith) hρ]
+  · obtain ⟨hw1, _⟩ := mem_filter.mp hw; obtain ⟨hwW, hA2⟩ := mem_filter.mp hw1
+    refine ⟨by rw [hkey w hw A hAV, hA2], ?_⟩
+    rw [hkey w hw (V \ A) sdiff_subset, show (V \ A) ∩ C w = C w \ (A ∩ C w) by
+      ext v; simp only [mem_inter, mem_sdiff]
+      exact ⟨fun ⟨⟨_, hA⟩, hCv⟩ => ⟨hCv, fun h => hA h.1⟩, fun ⟨hCv, h⟩ => ⟨⟨(hC w hwW).1 hCv, fun hA => h ⟨hA, hCv⟩⟩, hCv⟩⟩,
+      card_sdiff_of_subset inter_subset_right, (hC w hwW).2, hA2]
+  · have hvX : v ∈ X := by rcases mem_union.mp hv with h | h <;> exact (mem_inter.mp h).2
+    have e : (W1.filter fun w => C w ⊆ X).filter (fun w => v ∈ C w) =
+        (W1.filter fun w => C w ⊆ X).filter fun w => v ∈ w :=
+      filter_congr fun w _ => by simp only [C, mem_filter]; exact ⟨fun h => h.2, fun h => ⟨hXV hvX, h⟩⟩
+    rw [← e]; exact hdeg v hvX

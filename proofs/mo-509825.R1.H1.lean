@@ -1,65 +1,114 @@
 import OMAReductions.R_mo_509825_R1
-import Mathlib
 
-namespace OMA.G5Mo5
+/-!
+Proof of `mo-509825.R1.H1`: for `2 < n ≤ 1000` take `a = 1` and search `b ∈ [2, 91]` with
+`n + b` and `b n + 1` prime. The search and the primality tests (wheel trial division, proved
+sound via `Nat.minFac`) are evaluated by the kernel.
+-/
 
-def noDiv (p : ℕ) : ℕ → ℕ → Bool
-  | 0, _ => true
-  | f+1, d => (p % d != 0) && noDiv p f (d+1)
+namespace OMA.F1MO509825
 
-theorem noDiv_sound (p : ℕ) : ∀ f d, noDiv p f d = true → ∀ k, d ≤ k → k < d + f → p % k ≠ 0 := by
+/-- Wheel trial division: in the block at `b` (a multiple of `30`) test the divisors
+`b + 7, b + 11, b + 13, b + 17, b + 19, b + 23, b + 29, b + 31`; `true` only if the search
+reaches `(b + 7)² > n` within the fuel. -/
+def tw (n : ℕ) : ℕ → ℕ → Bool :=
+  Nat.rec (motive := fun _ => ℕ → Bool) (fun _ => false)
+    (fun _ ih b => n < (b + 7) * (b + 7) ||
+      (n % (b + 7) != 0 && n % (b + 11) != 0 && n % (b + 13) != 0 && n % (b + 17) != 0 &&
+        n % (b + 19) != 0 && n % (b + 23) != 0 && n % (b + 29) != 0 && n % (b + 31) != 0 &&
+        ih (b + 30)))
+
+theorem tw_succ (n f b : ℕ) : tw n (f + 1) b = (n < (b + 7) * (b + 7) ||
+      (n % (b + 7) != 0 && n % (b + 11) != 0 && n % (b + 13) != 0 && n % (b + 17) != 0 &&
+        n % (b + 19) != 0 && n % (b + 23) != 0 && n % (b + 29) != 0 && n % (b + 31) != 0 &&
+        tw n f (b + 30))) := rfl
+
+theorem tw_sound (n : ℕ) : ∀ f b, b % 30 = 0 → tw n f b = true →
+    ∀ m, b + 7 ≤ m → m % 2 = 1 → m % 3 ≠ 0 → m % 5 ≠ 0 → m * m ≤ n → ¬ m ∣ n := by
   intro f
   induction f with
-  | zero => intro d _ k h1 h2; omega
+  | zero =>
+    intro b _ h
+    change false = true at h
+    exact absurd h Bool.false_ne_true
   | succ f ih =>
-    intro d h k h1 h2
-    simp only [noDiv, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
-    rcases Nat.eq_or_lt_of_le h1 with rfl | h3
-    · exact h.1
-    · exact ih (d+1) h.2 k h3 (by omega)
+    intro b hb h m hbm h2 h3 h5 hmm hdvd
+    rw [tw_succ] at h
+    simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq] at h
+    have hmod := Nat.mod_eq_zero_of_dvd hdvd
+    rcases h with h | ⟨⟨⟨⟨⟨⟨⟨⟨e7, e11⟩, e13⟩, e17⟩, e19⟩, e23⟩, e29⟩, e31⟩, hr⟩
+    · have : (b + 7) * (b + 7) ≤ m * m := Nat.mul_le_mul hbm hbm
+      omega
+    · rcases Nat.lt_or_ge m (b + 37) with hlt | hge
+      · obtain ⟨t, rfl⟩ : ∃ t, m = b + t := ⟨m - b, by omega⟩
+        have ht2 : t % 2 = 1 := by omega
+        have ht3 : t % 3 ≠ 0 := by omega
+        have ht5 : t % 5 ≠ 0 := by omega
+        have ht7 : 7 ≤ t := by omega
+        have ht37 : t < 37 := by omega
+        clear hr hmm hdvd ih
+        interval_cases t <;> omega
+      · exact ih (b + 30) (by omega) hr m (by omega) h2 h3 h5 hmm hdvd
 
-def isP (p : ℕ) : Bool := decide (2 ≤ p) && noDiv p (Nat.sqrt p - 1) 2
+/-- Primality test by wheel trial division (enough below `31657²`; used here below `30000`). -/
+def isP (m : ℕ) : Bool :=
+  m == 2 || (m == 3 || (m == 5 ||
+    (decide (2 ≤ m) && m % 2 != 0 && m % 3 != 0 && m % 5 != 0 && tw m 12 0)))
 
-theorem isP_sound (p : ℕ) (h : isP p = true) : p.Prime := by
-  simp only [isP, Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨h2, h⟩ := h
-  rw [Nat.prime_def_le_sqrt]
-  refine ⟨h2, fun m hm hms hd => ?_⟩
-  have := noDiv_sound p _ _ h m hm (by omega)
-  exact this (Nat.mod_eq_zero_of_dvd hd)
+theorem isP_sound (m : ℕ) (h : isP m = true) : m.Prime := by
+  unfold isP at h
+  simp only [Bool.or_eq_true, beq_iff_eq, Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne,
+    ne_eq] at h
+  rcases h with rfl | rfl | rfl | ⟨⟨⟨⟨h2, n2⟩, n3⟩, n5⟩, hg⟩
+  · norm_num
+  · norm_num
+  · norm_num
+  by_contra hnp
+  have hmp := Nat.minFac_prime (show m ≠ 1 by omega)
+  have hle := Nat.minFac_sq_le_self (by omega) hnp
+  have hdvd := Nat.minFac_dvd m
+  have m2 : m.minFac % 2 = 1 := by
+    rcases hmp.eq_two_or_odd with e | e
+    · rw [e] at hdvd; omega
+    · exact e
+  have m3 : m.minFac % 3 ≠ 0 := by
+    intro e
+    have h3 : 3 ∣ m := (Nat.dvd_of_mod_eq_zero e).trans hdvd
+    omega
+  have m5 : m.minFac % 5 ≠ 0 := by
+    intro e
+    have h5 : 5 ∣ m := (Nat.dvd_of_mod_eq_zero e).trans hdvd
+    omega
+  have m7 : 7 ≤ m.minFac := by
+    have := hmp.two_le
+    rcases (by omega : m.minFac = 2 ∨ m.minFac = 3 ∨ m.minFac = 4 ∨ m.minFac = 5 ∨
+      m.minFac = 6 ∨ 7 ≤ m.minFac) with e | e | e | e | e | e <;> omega
+  exact tw_sound m 12 0 rfl hg m.minFac (by omega) m2 m3 m5 (by rw [pow_two] at hle; exact hle)
+    hdvd
 
-def tbl : List ℕ := [2, 3, 2, 5, 4, 5, 2, 3, 2, 5, 4, 3, 2, 7, 6, 11, 10, 3, 2, 9, 6, 13, 4, 3, 4, 15, 2, 7, 10, 11, 10, 3, 2, 5, 4, 5, 2, 7, 2, 5, 4, 9, 14, 13, 6, 5, 4, 3, 2, 21, 14, 5, 6, 5, 4, 9, 12, 7, 6, 5, 10, 3, 2, 5, 4, 15, 2, 3, 8, 25, 6, 27, 8, 3, 6, 11, 4, 3, 2, 15, 6, 5, 12, 11, 20, 15, 12, 7, 6, 5, 4, 3, 2, 7, 4, 5, 2, 7, 6, 11, 6, 3, 2, 7, 6, 5, 22, 3, 2, 19, 14, 13, 12, 11, 10, 9, 8, 11, 6, 15, 14, 3, 2, 5, 4, 9, 8, 7, 6, 5, 16, 15, 2, 3, 20, 29, 12, 17, 8, 9, 6, 7, 12, 3, 10, 15, 8, 7, 6, 5, 4, 3, 2, 7, 10, 9, 20, 13, 6, 5, 4, 17, 2, 7, 14, 25, 4, 9, 26, 9, 6, 19, 4, 5, 4, 15, 2, 13, 10, 11, 10, 7, 8, 7, 6, 5, 2, 3, 2, 31, 4, 5, 16, 33, 44, 25, 12, 29, 10, 21, 26, 7, 6, 5, 4, 15, 2, 13, 22, 11, 10, 25, 8, 11, 6, 5, 4, 3, 2, 19, 34, 3, 8, 7, 24, 41, 12, 3, 2, 9, 6, 5, 4, 3, 14, 19, 2, 23, 10, 9, 20, 7, 6, 5, 30, 21, 2, 13, 18, 19, 4, 9, 14, 13, 6, 5, 10, 9, 2, 15, 6, 5, 4, 11, 4, 15, 8, 11, 6, 5, 4, 3, 18, 5, 4, 69, 4, 27, 2, 29, 24, 9, 8, 7, 6, 29, 22, 17, 16, 21, 20, 13, 12, 11, 10, 9, 8, 11, 10, 5, 4, 7, 6, 5, 4, 29, 2, 37, 6, 71, 54, 65, 2, 21, 30, 19, 18, 17, 32, 15, 14, 7, 6, 23, 10, 9, 2, 7, 6, 35, 14, 15, 12, 11, 10, 11, 8, 7, 8, 91, 4, 3, 2, 3, 6, 5, 10, 3, 22, 15, 14, 13, 12, 3, 10, 25, 30, 7, 58, 5, 4, 3, 18, 13, 6, 11, 10, 9, 2, 11, 6, 5, 8, 3, 20, 11, 18, 39, 8, 49, 36, 13, 12, 15, 14, 55, 42, 7, 6, 9, 64, 25, 6, 23, 34, 35, 22, 31, 8, 19, 16, 17, 4, 13, 24, 35, 10, 9, 10, 9, 26, 17, 28, 3, 4, 15, 2, 11, 10, 11, 10, 7, 6, 5, 4, 5, 2, 3, 2, 35, 34, 9, 4, 13, 20, 29, 10, 3, 2, 21, 6, 5, 16, 15, 20, 19, 8, 11, 6, 11, 14, 13, 2, 5, 30, 21, 2, 3, 6, 5, 24, 15, 56, 21, 20, 19, 10, 9, 8, 19, 36, 5, 4, 3, 14, 21, 8, 7, 6, 5, 4, 3, 2, 17, 4, 15, 20, 19, 8, 11, 10, 9, 52, 3, 26, 11, 4, 21, 56, 19, 6, 5, 16, 15, 34, 15, 14, 47, 12, 35, 34, 27, 32, 7, 4, 5, 2, 57, 36, 49, 24, 33, 22, 21, 36, 29, 28, 17, 26, 9, 30, 7, 12, 11, 26, 19, 38, 17, 22, 5, 14, 19, 2, 11, 10, 9, 14, 7, 6, 11, 4, 3, 8, 13, 6, 5, 4, 17, 2, 9, 14, 13, 6, 3, 4, 9, 18, 71, 16, 5, 4, 3, 2, 11, 36, 29, 22, 13, 18, 19, 4, 3, 2, 27, 14, 11, 4, 11, 8, 21, 6, 5, 4, 3, 4, 15, 8, 7, 6, 5, 14, 9, 26, 7, 6, 5, 4, 3, 2, 5, 60, 29, 2, 15, 60, 25, 22, 27, 10, 21, 30, 29, 18, 15, 14, 15, 2, 13, 10, 9, 14, 13, 8, 5, 4, 5, 2, 7, 2, 59, 16, 3, 2, 7, 14, 11, 10, 3, 2, 9, 6, 5, 4, 27, 16, 15, 2, 13, 12, 11, 14, 27, 18, 7, 6, 75, 4, 3, 6, 5, 4, 9, 26, 7, 14, 5, 22, 11, 28, 19, 74, 7, 6, 33, 4, 21, 12, 11, 10, 9, 34, 25, 56, 13, 4, 41, 2, 9, 18, 25, 6, 23, 14, 21, 36, 11, 18, 17, 8, 31, 26, 5, 4, 11, 34, 15, 14, 19, 6, 29, 20, 15, 2, 13, 6, 11, 4, 9, 8, 11, 10, 5, 8, 7, 6, 5, 4, 3, 2, 9, 26, 7, 12, 23, 14, 9, 2, 19, 6, 5, 16, 7, 2, 13, 16, 71, 10, 9, 8, 25, 24, 5, 4, 21, 6, 19, 42, 3, 2, 25, 24, 35, 36, 11, 20, 19, 30, 29, 16, 5, 26, 13, 2, 11, 34, 35, 22, 7, 36, 61, 16, 3, 14, 15, 14, 11, 22, 23, 10, 9, 20, 5, 4, 21, 4, 75, 2, 13, 10, 9, 14, 15, 8, 41, 6, 5, 8, 7, 8, 5, 30, 3, 4, 13, 26, 11, 10, 29, 28, 31, 6, 23, 18, 27, 20, 19, 38, 17, 12, 21, 10, 13, 8, 7, 16, 5, 8, 3, 6, 5, 4, 5, 8, 21, 26, 49, 22, 17, 2, 45, 74, 19, 16, 17, 16, 19, 12, 7, 6, 65, 10, 9, 8, 7, 34, 5, 2, 27, 26, 25, 4, 23, 22, 55, 50, 31, 22, 17, 62, 15, 14, 17, 16, 11, 10, 21, 8, 7, 6, 45, 4, 3, 2, 13, 30, 21, 10, 9, 26, 29, 6, 15, 52, 3, 20, 11, 22, 17, 8, 15, 14, 5, 4, 21, 14, 9, 8, 23, 10, 9, 4, 3, 2, 17, 10, 9, 2, 7, 6, 35, 10, 3, 8, 21, 6, 19, 4, 3, 16, 15, 30, 23, 22, 15, 14, 9, 8, 31, 16, 15, 4, 27, 2, 5, 16, 9, 8, 7, 6, 5, 40, 39, 2, 7, 14, 19, 4, 11, 10, 9, 14, 29, 12, 5, 10, 9, 2, 29, 18, 69, 16, 25, 14, 43, 24, 11, 34, 9]
+/-- Search `b ∈ [2, 91]` with `n + b` and `b n + 1` prime (the witness `a = 1`). -/
+def findB (n : ℕ) : Bool :=
+  (List.range 92).any (fun b => decide (2 ≤ b) && decide (b < n) && isP (1 * n + b) &&
+    isP (b * n + 1))
 
-def chk : ℕ → List ℕ → Bool
-  | _, [] => true
-  | n, b :: bs => (decide (1 < b) && decide (b < n) && isP (n + b) && isP (b * n + 1)) && chk (n+1) bs
+set_option maxHeartbeats 4000000 in
+theorem allN : ∀ n, n < 1001 → 2 < n → findB n = true := by
+  decide +kernel
 
-theorem chk_sound : ∀ (bs : List ℕ) (n : ℕ), chk n bs = true → ∀ k, k < bs.length →
-    ∃ b : ℕ, 0 < b ∧ b < n + k ∧ 1 < b ∧ (1 * (n + k) + b).Prime ∧ (b * (n + k) + 1).Prime := by
-  intro bs
-  induction bs with
-  | nil => intro n _ k hk; simp at hk
-  | cons b bs ih =>
-    intro n h k hk
-    simp only [chk, Bool.and_eq_true, decide_eq_true_eq] at h
-    obtain ⟨⟨⟨⟨h0, h1⟩, h2⟩, h4⟩, h3⟩ := h
-    cases k with
-    | zero => exact ⟨b, by omega, by omega, h0, by simpa using isP_sound _ h2, by simpa using isP_sound _ h4⟩
-    | succ k =>
-      obtain ⟨b', a, c, d, e, f⟩ := ih (n+1) h3 k (by simpa using hk)
-      have : n + 1 + k = n + (k+1) := by omega
-      rw [this] at e f
-      exact ⟨b', a, by omega, d, e, f⟩
+theorem H1_holds : ∀ n : ℕ, 2 < n → n ≤ 1000 → ∃ a b : ℕ, 0 < a ∧ a < n ∧ 0 < b ∧ b < n ∧
+    (a, b) ≠ (1, 1) ∧ (a * n + b).Prime ∧ (b * n + a).Prime := by
+  intro n h2 h1000
+  have h := allN n (by omega) h2
+  unfold findB at h
+  rw [List.any_eq_true] at h
+  obtain ⟨b, -, hb⟩ := h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
+  obtain ⟨⟨⟨hb2, hbn⟩, hp1⟩, hp2⟩ := hb
+  refine ⟨1, b, one_pos, by omega, by omega, hbn, ?_, isP_sound _ hp1, isP_sound _ hp2⟩
+  intro heq
+  simp only [Prod.mk.injEq] at heq
+  omega
 
-theorem chk_ok : chk 3 tbl = true := by decide +kernel
+end OMA.F1MO509825
 
-end OMA.G5Mo5
-
-theorem OMA.solution : OMA.R_mo_509825_R1.H1 := by
-  intro n h2 h3
-  obtain ⟨b, a, c, d, e, f⟩ := OMA.G5Mo5.chk_sound OMA.G5Mo5.tbl 3 OMA.G5Mo5.chk_ok (n-3) (by
-    have : OMA.G5Mo5.tbl.length = 998 := by decide +kernel
-    omega)
-  have : 3 + (n-3) = n := by omega
-  rw [this] at c e f
-  exact ⟨1, b, by omega, by omega, a, c, by simp; omega, e, f⟩
+theorem OMA.solution : OMA.R_mo_509825_R1.H1 := OMA.F1MO509825.H1_holds

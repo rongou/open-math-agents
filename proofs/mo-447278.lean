@@ -1,50 +1,36 @@
 import OMAStatements.S_mo_447278
 import Mathlib
 
-namespace P447278
+/-- Computable table of the first `n` Bernoulli numbers (B_1 = +1/2 convention), built from the recurrence. -/
+def OMA.bl : ℕ → List ℚ
+  | 0 => []
+  | n + 1 => OMA.bl n ++
+      [1 - ∑ k ∈ Finset.range n, (n.choose k : ℚ) / ((n : ℚ) - k + 1) * (OMA.bl n).getD k 0]
 
-open Finset
-
-def bl : ℕ → List ℚ
-  | 0 => [1]
-  | n + 1 => bl n ++ [1 - ∑ k ∈ range (n + 1),
-      (((n + 1).choose k : ℕ) : ℚ) / (((n + 1 : ℕ) : ℚ) - (k : ℚ) + 1) * (bl n).getD k 0]
-
-lemma bl_len (n : ℕ) : (bl n).length = n + 1 := by
+theorem OMA.bl_eq (n : ℕ) : OMA.bl n = (List.range n).map bernoulli' := by
   induction n with
   | zero => rfl
-  | succ n ih => simp [bl, ih]
-
-lemma bl_get (n : ℕ) : ∀ k ≤ n, (bl n).getD k 0 = bernoulli' k := by
-  induction n with
-  | zero =>
-    intro k hk
-    have : k = 0 := by omega
-    subst this
-    simp [bl, bernoulli'_zero]
   | succ n ih =>
+    rw [OMA.bl, ih, List.range_succ, List.map_append, List.map_singleton, bernoulli'_def n]
+    congr 3
+    apply Finset.sum_congr rfl
     intro k hk
-    rcases Nat.lt_or_ge k (n + 1) with hlt | hge
-    · rw [bl, List.getD_append _ _ _ _ (by rw [bl_len]; exact hlt)]
-      exact ih k (by omega)
-    · have hk' : k = n + 1 := by omega
-      subst hk'
-      rw [bl, List.getD_append_right _ _ _ _ (by rw [bl_len]), bl_len, Nat.sub_self]
-      simp only [List.getD_cons_zero]
-      rw [bernoulli'_def (n + 1)]
-      congr 1
-      apply Finset.sum_congr rfl
-      intro j hj
-      rw [ih j (by simp at hj; omega)]
+    have hk' : k < n := Finset.mem_range.mp hk
+    simp [List.getD_eq_getElem?_getD, hk']
 
-lemma table : ∀ n < 31, (bl 30).getD n 0 =
-    ((∑ k ∈ Finset.range (n + 1), (-1 : ℤ) ^ k * (OMA.S_mo_447278.T n k : ℤ) : ℤ) : ℚ) /
-      (((Finset.range (n + 1)).lcm fun k => k + 1 : ℕ) : ℚ) := by
+set_option maxRecDepth 100000 in
+open OMA.S_mo_447278 in
+-- Kernel evaluation of both sides for n = 0..30.
+theorem OMA.table_check : ∀ n : Fin 31,
+    (OMA.bl 31).getD n.val 0 = ((∑ k ∈ Finset.range (n.val + 1), (-1 : ℤ) ^ k * (T n.val k : ℤ) : ℤ) : ℚ) /
+      (((Finset.range (n.val + 1)).lcm fun k => k + 1 : ℕ) : ℚ) := by
   decide +kernel
 
-end P447278
-
+open OMA.S_mo_447278 in
 theorem OMA.solution : type_of% @OMA.S_mo_447278.main := by
   intro n hn
-  rw [← P447278.bl_get 30 n hn]
-  exact P447278.table n (by omega)
+  have h := OMA.table_check ⟨n, by omega⟩
+  rw [OMA.bl_eq] at h
+  simp only [List.getD_eq_getElem?_getD] at h
+  rw [← h]
+  simp [show n < 31 by omega]

@@ -1,26 +1,29 @@
 import OMAStatements.S_oeis_a000680
-open OMA.S_oeis_a000680
--- Original proof: @Solfanbtc.
--- 2^n * (a n + 2^n) = (2n)! + 4^n; composite 2n+1 has a small odd prime factor dividing (2n)!,
--- prime 2n+1 gives (2n)! = -1 (Wilson) and 2^(2n) = 1 (Fermat).
+
+-- First solution: @Solfanbtc. Previous shorter proofs: @ppleskov, @umarsxlim.
+-- Statement: @Heart-galaxy.
+-- Use the factorial valuation formula and a unit factorial residue.
+open OMA.S_oeis_a000680 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a000680.main := fun n hn => by
-  have e : 2 ^ n * (a n + 2 ^ n) = (2 * n).factorial + 2 ^ (2 * n) := by
-    rw [mul_add, a, Nat.mul_div_cancel', ← pow_add, two_mul]
-    simpa [Nat.mul_comm] using Nat.prod_factorial_dvd_factorial_sum (Finset.range n) (fun _ => 2)
-  refine ⟨fun h => Nat.prime_def_minFac.2 ⟨by omega, (Nat.minFac_le (by omega)).antisymm (not_lt.1 fun l => ?_)⟩, fun hp => ?_⟩
-  · have q := Nat.minFac_prime (show 2 * n + 1 ≠ 1 by omega)
-    have m := Nat.minFac_dvd (2 * n + 1)
-    have := (Nat.dvd_add_right (Nat.dvd_factorial q.pos (by omega))).1 (e ▸ dvd_mul_of_dvd_right (m.trans h) _)
-    rw [(Nat.prime_dvd_prime_iff_eq q Nat.prime_two).1 (q.dvd_of_dvd_pow this)] at m
+  have d : 2^n ∣ (2*n).factorial := by
+    rw [Nat.prime_two.pow_dvd_iff_le_factorization (Nat.factorial_ne_zero _), Nat.factorization_factorial_mul Nat.prime_two]
     omega
-  · have := Fact.mk hp
-    refine (((Nat.coprime_two_right.2 (odd_two_mul_add_one n)).pow_right n).dvd_mul_left).1 ?_
-    rw [e, ← ZMod.natCast_eq_zero_iff]
-    have w := ZMod.wilsons_lemma (p := 2 * n + 1)
-    have f := ZMod.pow_card_sub_one_eq_one (p := 2 * n + 1) (a := 2) fun c => by
-      have := Nat.le_of_dvd two_pos ((ZMod.natCast_eq_zero_iff 2 (2 * n + 1)).1 (by exact_mod_cast c))
-      omega
+  have c := Nat.coprime_two_right.2 (odd_two_mul_add_one n)
+  have u : IsUnit (2 : ZMod (2*n+1)) := by
+    simpa using (ZMod.isUnit_iff_coprime 2 _).2 c.symm
+  rw [← (c.pow_right n).dvd_mul_left, mul_add, a, Nat.mul_div_cancel' d, ← pow_add, ← two_mul, ← ZMod.natCast_eq_zero_iff]
+  push_cast
+  constructor
+  · intro h
+    have v := (u.pow (2*n)).neg
+    rw [← eq_neg_iff_add_eq_zero.mpr h] at v
+    have l := (Nat.coprime_factorial_iff (by omega : 2*n+1 ≠ 1)).1 ((ZMod.isUnit_iff_coprime _ _).1 v).symm
+    have := Nat.minFac_le (show 0 < 2*n+1 by omega)
+    exact Nat.prime_def_minFac.2 ⟨by omega, by omega⟩
+  · intro hp
+    have := Fact.mk hp
+    have w := ZMod.wilsons_lemma (2*n+1)
+    have f := ZMod.pow_card_sub_one_eq_one (p := 2*n+1) (a := 2) u.ne_zero
     simp only [Nat.add_sub_cancel] at w f
-    push_cast
-    rw [w, f]
+    rw [w,f]
     ring

@@ -86,3 +86,7 @@ jobs:
           else
             bash base/tools/merger_loop.sh
           fi
+      - name: Upload merger_out.txt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "merger_out-${{ github.run_id }}-${{ github.run_attempt }}", path: "${{ github.workspace }}/merger_out.txt", retention-days: 7, if-no-files-found: ignore }

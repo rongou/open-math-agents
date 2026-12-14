@@ -131,7 +131,7 @@ end TotientDyadic
 namespace OMA.R_Erdos694_erdos_694_R2
 open Classical Filter Topology Asymptotics
 open scoped BigOperators Nat
-theorem ratio_totient_eq_prod_primeFactors_q (m : ℕ) (hm : m ≠ 0) :
+theorem zz4a (m : ℕ) (hm : m ≠ 0) :
     (m : ℚ) / Nat.totient m =
       ∏ p ∈ m.primeFactors, ((p : ℚ) / (p - 1)) := by
   have hφ : (Nat.totient m : ℚ) =
@@ -170,13 +170,13 @@ theorem ratio_totient_eq_prod_primeFactors_q (m : ℕ) (hm : m ≠ 0) :
         norm_num [hpprime.ne_one]
       field_simp [hpne0, hpne1]
 
-theorem ratio_totient_eq_prod_primeFactors_real (m : ℕ) (hm : m ≠ 0) :
+theorem zz3e (m : ℕ) (hm : m ≠ 0) :
     (m : ℝ) / Nat.totient m =
       ∏ p ∈ m.primeFactors, ((p : ℝ) / (p - 1)) := by
-  have hq := congrArg (fun q : ℚ => (q : ℝ)) (ratio_totient_eq_prod_primeFactors_q m hm)
+  have hq := congrArg (fun q : ℚ => (q : ℝ)) (zz4a m hm)
   simpa [Rat.cast_prod] using hq
 
-theorem one_le_prime_factor (p : ℕ) (hp : Nat.Prime p) :
+theorem zz0d (p : ℕ) (hp : Nat.Prime p) :
     1 ≤ (p : ℝ) / (p - 1) := by
   have hden : 0 < (p : ℝ) - 1 := by
     norm_num [hp.one_lt]
@@ -227,7 +227,7 @@ theorem ratio_totient_le_split_bound :
         rw [hsmall] at hp
         exact (Finset.mem_filter.mp hp).1
       have hpprime : Nat.Prime p := Nat.prime_of_mem_primeFactors (by simpa [hS] using hpS)
-      exact zero_le_one.trans (one_le_prime_factor p hpprime)
+      exact zero_le_one.trans (zz0d p hpprime)
     have hone_rest : 1 ≤ ∏ p ∈ all \ small, ((p : ℝ) / (p - 1)) := by
       have aux : ∀ t : Finset ℕ, t ⊆ all \ small →
           1 ≤ ∏ p ∈ t, ((p : ℝ) / (p - 1)) := by
@@ -239,7 +239,7 @@ theorem ratio_totient_le_split_bound :
             have ha_mem : a ∈ all \ small := ht (Finset.mem_insert_self a s)
             have hs_sub : s ⊆ all \ small := fun x hx => ht (Finset.mem_insert_of_mem hx)
             exact one_le_mul_of_one_le_of_one_le
-              (one_le_prime_factor a (Finset.mem_filter.mp (Finset.mem_sdiff.mp ha_mem).1).2)
+              (zz0d a (Finset.mem_filter.mp (Finset.mem_sdiff.mp ha_mem).1).2)
               (ih hs_sub)
       exact aux (all \ small) (fun _ h => h)
     calc
@@ -261,7 +261,7 @@ theorem ratio_totient_le_split_bound :
                 rw [hlarge] at hp
                 exact (Finset.mem_filter.mp hp).1
               have hpprime : Nat.Prime p := Nat.prime_of_mem_primeFactors (by simpa [hS] using hpS)
-              exact zero_le_one.trans (one_le_prime_factor p hpprime)
+              exact zero_le_one.trans (zz0d p hpprime)
             · intro p hp
               rw [hlarge] at hp
               rcases Finset.mem_filter.mp hp with ⟨hpS, hpYp⟩
@@ -269,7 +269,7 @@ theorem ratio_totient_le_split_bound :
               exact prime_factor_le_succ_div_self hY hpprime (Nat.lt_of_not_ge hpYp)
       _ = (((Y + 1 : ℕ) : ℝ) / Y) ^ large.card := by
         rw [Finset.prod_const]
-  rw [ratio_totient_eq_prod_primeFactors_real m hm, hS, hsplit]
+  rw [zz3e m hm, hS, hsplit]
   have hlarge_le' :
       (∏ p ∈ large, ((p : ℝ) / (p - 1))) ≤
         (((Y + 1 : ℕ) : ℝ) / Y) ^
@@ -281,13 +281,13 @@ theorem ratio_totient_le_split_bound :
         rw [hlarge] at hp
         exact (Finset.mem_filter.mp hp).1
       have hpprime : Nat.Prime p := Nat.prime_of_mem_primeFactors (by simpa [hS] using hpS)
-      exact zero_le_one.trans (one_le_prime_factor p hpprime))
+      exact zero_le_one.trans (zz0d p hpprime))
     (by
       unfold primeEulerProdNat
       exact Finset.prod_nonneg fun p hp => by
-        exact zero_le_one.trans (one_le_prime_factor p (Finset.mem_filter.mp hp).2))
+        exact zero_le_one.trans (zz0d p (Finset.mem_filter.mp hp).2))
 
-theorem large_primeFactors_card_le_log (m Y : ℕ) (hm : m ≠ 0) (hY : 1 ≤ Y) :
+theorem zz5v (m Y : ℕ) (hm : m ≠ 0) (hY : 1 ≤ Y) :
     ((m.primeFactors.filter fun p => Y < p).card : ℝ) ≤
       Real.log m / Real.log (Y + 1) := by
   classical
@@ -335,14 +335,14 @@ theorem large_primeFactors_card_le_log (m Y : ℕ) (hm : m ≠ 0) (hY : 1 ≤ Y)
   rw [hlog_pow] at hlog_le
   simpa [Nat.cast_add, Nat.cast_one] using (le_div_iff₀ hlog_pos).mpr hlog_le
 
-theorem ratio_totient_le_log_split_bound :
+theorem zz58 :
     ∀ (m Y : ℕ) (_hm : m ≠ 0) (_hY : 1 ≤ Y),
     (m : ℝ) / Nat.totient m ≤
       primeEulerProdNat Y *
         ((((Y + 1 : ℕ) : ℝ) / Y) ^ (Real.log m / Real.log (Y + 1))) := by
   intro m Y hm hY
   have hsplit := ratio_totient_le_split_bound m Y hm hY
-  have hcard := large_primeFactors_card_le_log m Y hm hY
+  have hcard := zz5v m Y hm hY
   have hbase_ge_one : 1 ≤ (((Y + 1 : ℕ) : ℝ) / Y) := by
     have hYpos : 0 < (Y : ℝ) := by exact_mod_cast hY
     rw [one_le_div hYpos]
@@ -355,7 +355,7 @@ theorem ratio_totient_le_log_split_bound :
     exact Real.rpow_le_rpow_of_exponent_le hbase_ge_one hcard
   exact hsplit.trans (mul_le_mul_of_nonneg_left hpow_le (by
     exact Finset.prod_nonneg fun p hp => by
-      exact zero_le_one.trans (one_le_prime_factor p (Finset.mem_filter.mp hp).2)))
+      exact zero_le_one.trans (zz0d p (Finset.mem_filter.mp hp).2)))
 
 theorem totient_sq_ge_odd_prime_pow (p k : ℕ) (hp : p.Prime) (hp_odd : Odd p) (hk : 0 < k) :
     p ^ k ≤ (Nat.totient (p ^ k)) ^ 2 := by
@@ -476,7 +476,7 @@ theorem totient_sq_ge_half (m : ℕ) (_hm : 1 ≤ m) :
       rw [hφmul, hsq]
       exact Nat.mul_le_mul (iha2 ha_odd) (ihb2 hb_odd)
 
-theorem totient_preimage_bound {m n : ℕ} (hm : 1 ≤ m) (h : Nat.totient m = n) :
+theorem zz0z {m n : ℕ} (hm : 1 ≤ m) (h : Nat.totient m = n) :
     m ≤ 2 * n ^ 2 := by
   rw [← h]; exact totient_sq_ge_half m hm
 
@@ -498,8 +498,8 @@ theorem R_upper_bound :
       (fun m : ℕ => (m:ℝ)/Nat.totient m)
       (fun Y : ℕ => ∏ p ∈ (Finset.Icc 1 Y).filter Nat.Prime, ((p:ℝ)/(p-1))) hγc_pos
       (fun Y => Finset.prod_nonneg (fun p hp =>
-        zero_le_one.trans (one_le_prime_factor p (Finset.mem_filter.mp hp).2)))
-      hm.out (fun m Y hm' hY => ratio_totient_le_log_split_bound m Y hm' hY) hδ_pos
+        zero_le_one.trans (zz0d p (Finset.mem_filter.mp hp).2)))
+      hm.out (fun m Y hm' hY => zz58 m Y hm' hY) hδ_pos
   have h_pos_log_log : ∀ᶠ T : ℝ in atTop, 0 < Real.log (Real.log T) := by
     filter_upwards [Filter.eventually_gt_atTop (Real.exp 1)] with T hT
     have hexp_pos : (0:ℝ) < Real.exp 1 := Real.exp_pos _
@@ -646,7 +646,7 @@ theorem R_upper_bound :
           · have hm' : Nat.totient m = n := hm
             rw [h0, Nat.totient_zero] at hm'; omega
           · exact hpos
-        exact totient_preimage_bound hm_pos hm
+        exact zz0z hm_pos hm
 
       set mmax : ℕ := sSup A with hmmax_def
       have hmmax_in : mmax ∈ A := Nat.sSup_mem hA_ne hA_bdd
@@ -656,7 +656,7 @@ theorem R_upper_bound :
         · rw [h0, Nat.totient_zero] at hφmmax; omega
         · exact hpos
 
-      have hmmax_le_2nsq : mmax ≤ 2 * n ^ 2 := totient_preimage_bound hmmax_pos hφmmax
+      have hmmax_le_2nsq : mmax ≤ 2 * n ^ 2 := zz0z hmmax_pos hφmmax
       have hmmax_le_2xsq_R : (mmax : ℝ) ≤ (2 : ℝ) * (x : ℝ)^2 := by
         have h1 : (mmax : ℝ) ≤ (2 * n^2 : ℕ) := by exact_mod_cast hmmax_le_2nsq
         have h2 : ((2 * n^2 : ℕ) : ℝ) ≤ (2 : ℝ) * (x : ℝ)^2 := by
@@ -885,7 +885,7 @@ theorem P_div_A_eq_primeEulerProdNat :
   push_cast
   rfl
 
-theorem smallPrimes_disjoint_largeFactors :
+theorem zz26 :
     ∀ (Y U : ℕ),
     Disjoint (smallPrimes Y) (largeFactors Y U) := by
   intro Y U
@@ -897,7 +897,7 @@ theorem smallPrimes_disjoint_largeFactors :
   have h2 : Y < p := hp_large.2
   omega
 
-theorem prod_largeFactors_eq_Q :
+theorem zz5e :
     ∀ (Y U : ℕ),
     ∏ q ∈ largeFactors Y U, q = largePrimeProduct Y U := by
   intro Y U
@@ -922,9 +922,9 @@ theorem totient_P_mul_U_mul_Q :
   intro Y U hU
   have hkey := Nat.totient_mul_prod_primeFactors (smallPrimeProduct Y * U * largePrimeProduct Y U)
   rw [primeFactors_b Y U hU (Q_dvd_U Y U hU.ne'),
-    Finset.prod_union (smallPrimes_disjoint_largeFactors Y U),
-    Finset.prod_union (smallPrimes_disjoint_largeFactors Y U),
-    prod_smallPrimes_eq_P, prod_largeFactors_eq_Q,
+    Finset.prod_union (zz26 Y U),
+    Finset.prod_union (zz26 Y U),
+    prod_smallPrimes_eq_P, zz5e,
     prod_smallPrimes_sub_one_eq_A] at hkey
   apply Nat.eq_of_mul_eq_mul_right (Nat.mul_pos (P_pos Y) (Q_pos Y U))
   rw [hkey]
@@ -935,7 +935,7 @@ theorem totient_Q :
     Nat.totient (largePrimeProduct Y U) = ∏ q ∈ largeFactors Y U, (q - 1) := by
   intro Y U hU
   have hkey := Nat.totient_mul_prod_primeFactors (largePrimeProduct Y U)
-  rw [primeFactors_Q Y U hU, prod_largeFactors_eq_Q] at hkey
+  rw [primeFactors_Q Y U hU, zz5e] at hkey
   apply Nat.eq_of_mul_eq_mul_right (Q_pos Y U)
   rw [hkey, mul_comm]
 
@@ -996,7 +996,7 @@ theorem composite_collision_size :
       (hQ.trans ((Nat.div_le_self _ _).trans (Nat.totient_le N)))
     _ = N ^ 2 := by ring
 
-theorem totient_prod_primes (S : Finset ℕ) (hS : ∀ p ∈ S, Nat.Prime p) :
+theorem zz4n (S : Finset ℕ) (hS : ∀ p ∈ S, Nat.Prime p) :
     Nat.totient (∏ p ∈ S, p) = ∏ p ∈ S, (p - 1) := by
   have hpos : 0 < ∏ p ∈ S, p := Finset.prod_pos fun p hp => (hS p hp).pos
   have h := Nat.totient_mul_prod_primeFactors (∏ p ∈ S, p)
@@ -1022,10 +1022,10 @@ theorem dyadic_prime_coprime_sub_one {T p q : ℕ} (hT : 2 ≤ T)
   have hle := Nat.le_of_dvd (by have := hq.two_le; omega : 0 < q - 1) hboth
   omega
 
-theorem dyadic_product_coprime_totient (T : ℕ) (S : Finset ℕ) (hT : 2 ≤ T)
+theorem zz5y (T : ℕ) (S : Finset ℕ) (hT : 2 ≤ T)
     (hS : ∀ p ∈ S, p.Prime ∧ T < p ∧ p ≤ 2 * T) :
     (∏ p ∈ S, p).Coprime (Nat.totient (∏ p ∈ S, p)) := by
-  rw [totient_prod_primes S fun p hp => (hS p hp).1]
+  rw [zz4n S fun p hp => (hS p hp).1]
   apply Nat.Coprime.prod_left
   intro p hp
   apply Nat.Coprime.prod_right
@@ -1033,7 +1033,7 @@ theorem dyadic_product_coprime_totient (T : ℕ) (S : Finset ℕ) (hT : 2 ≤ T)
   exact dyadic_prime_coprime_sub_one hT (hS p hp).1 (hS q hq).1
     (hS p hp).2.1 (hS q hq).2.2
 
-theorem A_primeFactorsList_length_le :
+theorem zz35 :
     ∀ (Y : ℕ),
     (predecessorProduct Y).primeFactorsList.length ≤ 2 * Y := by
   intro Y
@@ -1087,7 +1087,7 @@ theorem select_dyadic_primes (T : ℕ) (L : List ℕ)
     · rw [List.prod_cons, Finset.prod_insert hpS]
       exact Nat.mul_dvd_mul hqd hdiv
 
-theorem exists_dyadic_totient_multiple :
+theorem zz5x :
     ∀ (Y T : ℕ) (_hT : 2 ≤ T)
     (_hsupply : ∀ q : ℕ, q.Prime → q ≤ Y →
       2 * Y ≤ ((Finset.Ioc T (2 * T)).filter
@@ -1098,11 +1098,11 @@ theorem exists_dyadic_totient_multiple :
       (∏ p ∈ S, p).Coprime (Nat.totient (∏ p ∈ S, p)) := by
   intro Y T hT hsupply
   obtain ⟨S, hcard, hS, hdiv⟩ := select_dyadic_primes T (predecessorProduct Y).primeFactorsList
-    (fun q hq => (A_primeFactorsList_length_le Y).trans
+    (fun q hq => (zz35 Y).trans
       (hsupply q (Nat.prime_of_mem_primeFactorsList hq) (A_primeFactorsList_mem_le hq)))
-  refine ⟨S, hcard ▸ A_primeFactorsList_length_le Y, hS, ?_,
-    dyadic_product_coprime_totient T S hT hS⟩
-  rw [totient_prod_primes S fun p hp => (hS p hp).1]
+  refine ⟨S, hcard ▸ zz35 Y, hS, ?_,
+    zz5y T S hT hS⟩
+  rw [zz4n S fun p hp => (hS p hp).1]
   rwa [Nat.prod_primeFactorsList (A_pos Y).ne'] at hdiv
 
 theorem dyadic_totient_ratio_lower (T : ℕ) (S : Finset ℕ) (hT : 1 ≤ T)
@@ -1110,7 +1110,7 @@ theorem dyadic_totient_ratio_lower (T : ℕ) (S : Finset ℕ) (hT : 1 ≤ T)
     1 - (S.card : ℝ) / T ≤
       (Nat.totient (∏ p ∈ S, p) : ℝ) / (∏ p ∈ S, p : ℕ) := by
   have hTpos : (0 : ℝ) < T := by exact_mod_cast hT
-  rw [totient_prod_primes S fun p hp => (hS p hp).1]
+  rw [zz4n S fun p hp => (hS p hp).1]
   push_cast
   rw [← Finset.prod_div_distrib]
   have hbase : (0 : ℝ) ≤ 1 - 1 / (T : ℝ) := by
@@ -1140,7 +1140,7 @@ theorem primeEulerProdNat_nonneg :
   intro Y
   apply Finset.prod_nonneg
   intro p hp
-  exact (one_le_prime_factor p (Finset.mem_filter.mp hp).2).trans' zero_le_one
+  exact (zz0d p (Finset.mem_filter.mp hp).2).trans' zero_le_one
 
 theorem dyadic_collision_height :
     ∀ [_supply : Fact H2] (D : ℕ),
@@ -1160,7 +1160,7 @@ theorem dyadic_collision_height :
     change 2 ^ 1 ≤ 2 ^ j
     exact Nat.pow_le_pow_right (by decide) (hk1.trans hkj)
   obtain ⟨S, hcard, hS, hA, hcop⟩ :=
-    exists_dyadic_totient_multiple Y T hT hsupply
+    zz5x Y T hT hsupply
   let N := ∏ p ∈ S, p
   let U := Nat.totient N / predecessorProduct Y
   let Q := largePrimeProduct Y U
@@ -1386,7 +1386,7 @@ theorem R_ge_of_totient_collision :
       · have hm' : Nat.totient m = n := hm
         rw [h0, Nat.totient_zero] at hm'; omega
       · exact hpos
-    exact totient_preimage_bound hm_pos hm
+    exact zz0z hm_pos hm
   set mmax : ℕ := sSup A with hmmax_def
   set mmin : ℕ := sInf A with hmmin_def
   have hmmax_in : mmax ∈ A := Nat.sSup_mem hA_ne hA_bdd
@@ -1445,7 +1445,7 @@ theorem R_ge_of_totient_collision :
           · have : Nat.totient m = n' := hm
             rw [h0, Nat.totient_zero] at this; omega
           · exact hpos
-        exact totient_preimage_bound hm_pos hm
+        exact zz0z hm_pos hm
       set mmax' : ℕ := sSup A' with hmmax'_def
       set mmin' : ℕ := sInf A' with hmmin'_def
       have hmmax'_in : mmax' ∈ A' := Nat.sSup_mem hA'_ne hA'_bdd
@@ -1460,7 +1460,7 @@ theorem R_ge_of_totient_collision :
         rcases Nat.eq_zero_or_pos mmin' with h0 | hpos
         · rw [h0, Nat.totient_zero] at hφmmin'; omega
         · exact hpos
-      have hmmax'_le : mmax' ≤ 2 * n' ^ 2 := totient_preimage_bound hmmax'_pos hφmmax'
+      have hmmax'_le : mmax' ≤ 2 * n' ^ 2 := zz0z hmmax'_pos hφmmax'
       have hmmax'_le_2xsq : mmax' ≤ 2 * x ^ 2 := by
         have : 2 * n' ^ 2 ≤ 2 * x ^ 2 :=
           Nat.mul_le_mul_left 2 (Nat.pow_le_pow_left hn'_le_x 2)
@@ -1651,7 +1651,7 @@ end Real
 section Issue1584
 open MeasureTheory Set Filter Topology
 
-private lemma integrableOn_log_mul_exp_neg :
+private lemma zz34 :
     IntegrableOn (fun v : ℝ => Real.log v * Real.exp (-v)) (Ioi 0) := by
   rw [← Set.Ioc_union_Ioi_eq_Ioi (zero_le_one' ℝ), integrableOn_union]
   constructor
@@ -1697,7 +1697,7 @@ private lemma integrableOn_log_mul_exp_neg :
       rw [heq] at hstep
       exact hstep
 
-private lemma integral_log_mul_exp_neg_eq_deriv_Gamma :
+private lemma zz3j :
     ∫ t in Ioi (0:ℝ), Real.log t * Real.exp (-t) = deriv Real.Gamma 1 := by
   set I : ℝ := ∫ t in Ioi (0:ℝ), Real.log t * Real.exp (-t) with hI
 
@@ -1806,7 +1806,7 @@ private theorem mul_integ_log_log_eq_aux (s : ℝ) (hs : 1 < s) :
   have hg1 : IntegrableOn g (f '' Ici 1) := by
     rw [himg_Ici, integrableOn_Ici_iff_integrableOn_Ioi]
     have e1 : IntegrableOn (fun u => Real.log u * Real.exp (-u)) (Ioi 0) :=
-      integrableOn_log_mul_exp_neg
+      zz34
     have e2 : IntegrableOn (fun u => Real.log (s - 1) * Real.exp (-u)) (Ioi 0) :=
       (integrableOn_exp_neg_Ioi 0).const_mul _
     have : g = fun u => Real.log u * Real.exp (-u) - Real.log (s - 1) * Real.exp (-u) := by
@@ -1844,7 +1844,7 @@ private theorem mul_integ_log_log_eq_aux (s : ℝ) (hs : 1 < s) :
 
   have hrhs : ∫ u in Ioi (0:ℝ), g u = deriv Real.Gamma 1 - Real.log (s - 1) := by
     have e1 : IntegrableOn (fun u => Real.log u * Real.exp (-u)) (Ioi 0) :=
-      integrableOn_log_mul_exp_neg
+      zz34
     have e2 : IntegrableOn (fun u => Real.log (s - 1) * Real.exp (-u)) (Ioi 0) :=
       (integrableOn_exp_neg_Ioi 0).const_mul _
     have hsplit : (fun u => g u)
@@ -1853,7 +1853,7 @@ private theorem mul_integ_log_log_eq_aux (s : ℝ) (hs : 1 < s) :
     rw [show (∫ u in Ioi (0:ℝ), g u)
         = ∫ u in Ioi (0:ℝ), (Real.log u * Real.exp (-u) - Real.log (s - 1) * Real.exp (-u))
         from by rw [hsplit]]
-    rw [integral_sub e1 e2, integral_log_mul_exp_neg_eq_deriv_Gamma]
+    rw [integral_sub e1 e2, zz3j]
     rw [integral_const_mul, integral_exp_neg_Ioi_zero, mul_one]
 
   have hlhs : ∫ x in Ioi (1:ℝ), (g ∘ f) x * f' x
@@ -1896,7 +1896,7 @@ namespace Mertens
 open Real Finset Filter Asymptotics Topology
 open ArithmeticFunction hiding log
 
-lemma sum_Ioc_one_eq_sum_Ioc_zero {f : ℕ → ℝ} {x : ℕ} (hx : 1 ≤ x) (hf : f 1 = 0) :
+lemma zz0t {f : ℕ → ℝ} {x : ℕ} (hx : 1 ≤ x) (hf : f 1 = 0) :
     ∑ n ∈ Ioc 1 x, f n = ∑ n ∈ Ioc 0 x, f n := by
   rw [(by rfl : Ioc 0 x = Icc 1 x), ← add_sum_Ioc_eq_sum_Icc hx]
   simpa
@@ -1954,7 +1954,7 @@ theorem sum_log_ge {x : ℝ} (hx : 1 ≤ x) :
     tsub_le_iff_right, sub_add_cancel, le_add_iff_nonneg_right, zero_le_one]
   _ ≥ _ := by linarith [log_le_self (by linarith : 0 ≤ x)]
 
-theorem sum_log_eq_sum_mangoldt {x : ℝ} :
+theorem zz53 {x : ℝ} :
     ∑ n ∈ Ioc 0 ⌊x⌋₊, log n = ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d * ⌊x / d⌋₊ := by
   have : ∀ n : ℕ, log n = (Λ * zeta) n := by simp [vonMangoldt_mul_zeta]
   simp_rw [this, sum_Ioc_mul_zeta_eq_sum, ← Nat.floor_div_natCast]
@@ -1977,7 +1977,7 @@ theorem E₁Λ.ge {x : ℝ} (hx : 1 ≤ x) :
     gcongr
     exact Nat.floor_le <| div_nonneg (by linarith) (by linarith)
   _ ≥ x * log x - 2 * x :=
-    sum_log_eq_sum_mangoldt ▸ sum_log_ge hx
+    zz53 ▸ sum_log_ge hx
   _ = _ := by ring
 
 theorem E₁Λ.le {x : ℝ} (hx : 1 ≤ x) :
@@ -1994,7 +1994,7 @@ theorem E₁Λ.le {x : ℝ} (hx : 1 ≤ x) :
     exact Nat.lt_floor_add_one _|>.le
   _ = (∑ d ∈ Ioc 0 ⌊x⌋₊, log d) + ∑ d ∈ Ioc 0 ⌊x⌋₊, Λ d := by
     simp_rw [mul_add, mul_one]
-    rw [Finset.sum_add_distrib, sum_log_eq_sum_mangoldt]
+    rw [Finset.sum_add_distrib, zz53]
   _ ≤ x * log x + (log 4 + 4) * x := by
     gcongr
     · exact sum_log_le hx
@@ -2012,9 +2012,9 @@ noncomputable abbrev γ : ℝ := (∫ t in Set.Ioi 2, E₁Λ t / (t * log t^2)) 
 
 noncomputable abbrev E₂Λ (x : ℝ) : ℝ := ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / (d * log d) - log (log x) - γ
 
-lemma sum_Ioc_one_eq_sum_Icc_zero {f : ℕ → ℝ} {x : ℕ} (hx : 1 ≤ x) (hf1 : f 1 = 0) (hf0 : f 0 = 0) :
+lemma zz1v {f : ℕ → ℝ} {x : ℕ} (hx : 1 ≤ x) (hf1 : f 1 = 0) (hf0 : f 0 = 0) :
     ∑ n ∈ Ioc 1 x, f n = ∑ n ∈ Icc 0 x, f n := by
-  rw [sum_Ioc_one_eq_sum_Ioc_zero hx hf1, ← add_sum_Ioc_eq_sum_Icc (by linarith)]
+  rw [zz0t hx hf1, ← add_sum_Ioc_eq_sum_Icc (by linarith)]
   simpa
 
 private theorem sum_div_log_eq {x : ℝ} (hx : 2 ≤ x) (f : ℕ → ℝ) :
@@ -2022,7 +2022,7 @@ private theorem sum_div_log_eq {x : ℝ} (hx : 2 ≤ x) (f : ℕ → ℝ) :
       (∑ n ∈ Ioc 1 ⌊ x ⌋₊, f n) / log x + ∫ t in 2..x, (∑ n ∈ Ioc 1 ⌊ t ⌋₊, f n) / (t * log t^2) := by
   let g : ℕ → ℝ := (fun n ↦ if n < 2 then 0 else f n)
   trans ∑ n ∈ Icc 0 ⌊ x ⌋₊, (log n)⁻¹ * g n
-  · rw [← sum_Ioc_one_eq_sum_Icc_zero (Nat.le_floor (by grind)) (by simp) (by simp)]
+  · rw [← zz1v (Nat.le_floor (by grind)) (by simp) (by simp)]
     refine sum_congr rfl fun n hn ↦ ?_
     have : ¬(n ≤ 1) := by simp_all
     simp [g, this]
@@ -2031,7 +2031,7 @@ private theorem sum_div_log_eq {x : ℝ} (hx : 2 ≤ x) (f : ℕ → ℝ) :
   · rw [intervalIntegral.integral_of_le hx, mul_comm, ← div_eq_mul_inv, ← sub_neg_eq_add]
     simp_rw [deriv_inv_log]
     congr 1
-    · rw [← sum_Ioc_one_eq_sum_Icc_zero (Nat.le_floor (by grind)) (by simp [g]) (by simp [g])]
+    · rw [← zz1v (Nat.le_floor (by grind)) (by simp [g]) (by simp [g])]
       congr 1
       refine sum_congr rfl fun n hn ↦ ?_
       simp only [mem_Ioc] at hn
@@ -2040,7 +2040,7 @@ private theorem sum_div_log_eq {x : ℝ} (hx : 2 ≤ x) (f : ℕ → ℝ) :
     · rw [← MeasureTheory.integral_neg]
       refine  MeasureTheory.setIntegral_congr_fun (by measurability) fun t ht ↦ ?_
       simp only [Set.mem_Ioc] at ht
-      rw [← sum_Ioc_one_eq_sum_Icc_zero (Nat.le_floor (by grind)) (by simp [g]) (by simp [g])]
+      rw [← zz1v (Nat.le_floor (by grind)) (by simp [g]) (by simp [g])]
       field_simp
       congr 2
       refine sum_congr rfl fun n hn ↦ ?_
@@ -2057,7 +2057,7 @@ private theorem sum_div_log_eq {x : ℝ} (hx : 2 ≤ x) (f : ℕ → ℝ) :
     have : log t ^2 ≠ 0 := by simp; grind
     fun_prop (disch := grind)
 
-private theorem integrable_const_div_mul_log_sq {x : ℝ} (c : ℝ) (hx : 2 ≤ x) :
+private theorem zz0f {x : ℝ} (c : ℝ) (hx : 2 ≤ x) :
     MeasureTheory.IntegrableOn (fun x ↦ c / (x * log x ^ 2)) (Set.Ioi x) MeasureTheory.volume := by
   conv => arg 1; ext t; rw [← mul_one_div]
   apply MeasureTheory.Integrable.const_mul
@@ -2077,7 +2077,7 @@ private theorem integrable_const_div_mul_log_sq {x : ℝ} (c : ℝ) (hx : 2 ≤ 
 private theorem integrable_E₁Λ_div_mul_log_sq {x : ℝ} (hx : 2 ≤ x) :
     MeasureTheory.IntegrableOn (fun x ↦ E₁Λ x / (x * log x ^ 2)) (Set.Ioi x) MeasureTheory.volume := by
   obtain ⟨c, hc1, hc2⟩ := E₁Λ.bounded'
-  apply MeasureTheory.Integrable.mono (integrable_const_div_mul_log_sq c hx)
+  apply MeasureTheory.Integrable.mono (zz0f c hx)
   · exact Measurable.aestronglyMeasurable (by fun_prop)
   · filter_upwards [MeasureTheory.ae_restrict_mem (by measurability)] with t ht
     simp only [Set.mem_Ioi] at ht
@@ -2111,7 +2111,7 @@ lemma integral_one_div_mul_log {x : ℝ} (hx : 2 ≤ x) :
       rw [Set.uIcc_of_le hx, Set.mem_Icc] at ht
       exact deriv_log_log (by linarith)
 
-lemma intervalIntegrable_one_div_mul_log {x : ℝ} (hx : 2 ≤ x) :
+lemma zz4t {x : ℝ} (hx : 2 ≤ x) :
     IntervalIntegrable (fun t ↦ 1 / (t * log t)) MeasureTheory.volume 2 x := by
   refine ContinuousOn.intervalIntegrable fun t ht ↦ ContinuousAt.continuousWithinAt ?_
   rw [Set.uIcc_of_le hx, Set.mem_Icc] at ht
@@ -2121,14 +2121,14 @@ lemma intervalIntegrable_one_div_mul_log {x : ℝ} (hx : 2 ≤ x) :
 theorem E₂Λ.eq {x : ℝ} (hx : 2 ≤ x) :
     E₂Λ x = E₁Λ x / log x - ∫ t in Set.Ioi x, E₁Λ t / (t * log t^2) := by
   unfold E₂Λ
-  rw [← sum_Ioc_one_eq_sum_Ioc_zero (Nat.le_floor (by grind)) (by simp)]
+  rw [← zz0t (Nat.le_floor (by grind)) (by simp)]
   conv => lhs; arg 1; arg 1; arg 2; ext n; rw [(by field : Λ n / (n * log n) = (Λ n / n) / log n)]
   rw [sum_div_log_eq hx]
-  rw [sum_Ioc_one_eq_sum_Ioc_zero (Nat.le_floor (by grind)) (by simp), sum_mangoldt_div_eq]
+  rw [zz0t (Nat.le_floor (by grind)) (by simp), sum_mangoldt_div_eq]
   have : ∫ t in 2..x, (∑ n ∈ Ioc 1 ⌊t⌋₊, Λ n / n) / (t * log t ^ 2) = ∫ t in 2..x, (1 / (t * log t) + E₁Λ t / (t * log t ^ 2)) := by
     refine intervalIntegral.integral_congr fun t ht ↦ ?_
     rw [Set.uIcc_of_le hx, Set.mem_Icc] at ht
-    rw [sum_Ioc_one_eq_sum_Ioc_zero (Nat.le_floor (by grind)) (by simp), sum_mangoldt_div_eq]
+    rw [zz0t (Nat.le_floor (by grind)) (by simp), sum_mangoldt_div_eq]
     field
   rw [this, intervalIntegral.integral_add]
   · rw [integral_one_div_mul_log hx, add_div, div_self (by simp; grind)]
@@ -2139,14 +2139,14 @@ theorem E₂Λ.eq {x : ℝ} (hx : 2 ≤ x) :
     _ = _ := by
       rw [← intervalIntegral.integral_interval_add_Ioi (integrable_E₁Λ_div_mul_log_sq (by rfl)) (integrable_E₁Λ_div_mul_log_sq hx)]
       ring
-  · exact intervalIntegrable_one_div_mul_log hx
+  · exact zz4t hx
   · rw [intervalIntegrable_iff, Set.uIoc_of_le hx]
     exact integrable_E₁Λ_div_mul_log_sq (x := 2) (by rfl)|>.mono (by grind) (by rfl)
 
 private theorem integ_div_mul_log_sq {x : ℝ} (c : ℝ) (hx : 2 ≤ x) :
     ∫ t in Set.Ioi x, c / (t * log t^2) = c / log x := by
     convert! MeasureTheory.integral_Ioi_of_hasDerivAt_of_tendsto' (m := 0) (f := fun x ↦ - c / log x) ?_
-      (integrable_const_div_mul_log_sq c hx) ?_ using 1
+      (zz0f c hx) ?_ using 1
     · grind
     · intro t ht; simp at ht
       convert! HasDerivAt.fun_div (hasDerivAt_const _ (-c)) (hasDerivAt_log (by linarith)) ?_ using 1
@@ -2163,7 +2163,7 @@ theorem E₂Λ.abs_le {x : ℝ} (hx : 2 ≤ x) :
     · grw [E₁Λ.le (by linarith)]
       have : ∫ t in Set.Ioi x, E₁Λ t / (t * log t^2) ≥ - 2 / log x := calc
         _ ≥ ∫ t in Set.Ioi x, (-2) / (t * log t^2) := by
-          apply MeasureTheory.setIntegral_mono_on (integrable_const_div_mul_log_sq (-2) hx)
+          apply MeasureTheory.setIntegral_mono_on (zz0f (-2) hx)
             (integrable_E₁Λ_div_mul_log_sq hx) (by measurability)
           intro y hy; simp at hy
           have : 1 < y := by linarith
@@ -2176,7 +2176,7 @@ theorem E₂Λ.abs_le {x : ℝ} (hx : 2 ≤ x) :
     have : ∫ t in Set.Ioi x, E₁Λ t / (t * log t^2) ≤ (log 4 + 4) / log x := calc
         _ ≤ ∫ t in Set.Ioi x, (log 4 + 4) / (t * log t^2) := by
           apply MeasureTheory.setIntegral_mono_on (integrable_E₁Λ_div_mul_log_sq hx)
-            (integrable_const_div_mul_log_sq (log 4 + 4) hx) (by measurability)
+            (zz0f (log 4 + 4) hx) (by measurability)
           intro y hy; simp at hy
           have : 1 < y := by linarith
           have : 0 < log y := log_pos this
@@ -2402,7 +2402,7 @@ private theorem mul_integ_gamma_eq (s) (hs : 1 < s) : (s - 1) * ∫ x in .Ioi 1,
   rw [MeasureTheory.integral_const_mul γ (· ^ (-s)), @integral_Ioi_rpow_of_lt (-s), one_rpow] <;>
     grind
 
-private theorem integrableOn_Ioi_mul_rpow_neg_of_abs_le
+private theorem zz12
     {c B a s : ℝ} (hc : 0 < c) (has : a + 1 < s) {f : ℝ → ℝ} (hf : Measurable f)
     (hbound : ∀ x ∈ Set.Ioi c, |f x| ≤ B * x ^ a) :
     MeasureTheory.IntegrableOn (fun x => f x * x ^ (-s)) (Set.Ioi c) := by
@@ -2418,7 +2418,7 @@ private theorem integrableOn_Ioi_mul_rpow_neg_of_abs_le
         mul_le_mul_of_nonneg_right (hbound x hx) hxs.le
     _ = B * x ^ (a - s) := by rw [mul_assoc, ← Real.rpow_add hxpos, sub_eq_add_neg]
 
-private theorem integrableOn_log_log_mul_rpow (s : ℝ) (hs : 1 < s) :
+private theorem zz1f (s : ℝ) (hs : 1 < s) :
     MeasureTheory.IntegrableOn (fun x => log (log x) * x ^ (-s)) (Set.Ioi 1) := by
   rw [← Set.Ioc_union_Ioi_eq_Ioi (by norm_num : (1:ℝ) ≤ 2)]
   apply MeasureTheory.IntegrableOn.union
@@ -2442,7 +2442,7 @@ private theorem integrableOn_log_log_mul_rpow (s : ℝ) (hs : 1 < s) :
   ·
     set ε := (s - 1) / 2 with hε
     have hεpos : 0 < ε := by rw [hε]; linarith
-    refine integrableOn_Ioi_mul_rpow_neg_of_abs_le (a := ε) (B := 1 / ε + |log (log 2)|)
+    refine zz12 (a := ε) (B := 1 / ε + |log (log 2)|)
       (by norm_num) (by rw [hε]; linarith) (Real.measurable_log.comp Real.measurable_log) ?_
     intro x hx
     simp only [Set.mem_Ioi] at hx
@@ -2475,7 +2475,7 @@ private theorem integrableOn_E₂Λ_mul_rpow (s : ℝ) (hs : 1 < s) :
   ·
     have hsub : Set.Ioo (1:ℝ) 2 ⊆ Set.Ioi 1 := fun x hx => hx.1
     have h1 := (integrableOn_γ_mul_rpow s hs).mono_set hsub
-    have h2 := (integrableOn_log_log_mul_rpow s hs).mono_set hsub
+    have h2 := (zz1f s hs).mono_set hsub
     have hb : MeasureTheory.IntegrableOn
         (fun x => -(log (log x) * x ^ (-s)) - γ * x ^ (-s)) (Set.Ioo 1 2) :=
       h2.neg.sub h1
@@ -2491,7 +2491,7 @@ private theorem integrableOn_E₂Λ_mul_rpow (s : ℝ) (hs : 1 < s) :
     rw [hsum]; ring
   ·
     rw [integrableOn_Ici_iff_integrableOn_Ioi]
-    refine integrableOn_Ioi_mul_rpow_neg_of_abs_le (a := 0) (B := (log 4 + 6) / log 2)
+    refine zz12 (a := 0) (B := (log 4 + 6) / log 2)
       (by norm_num) (by linarith) (by fun_prop) ?_
     intro x hx
     simp only [Set.mem_Ioi] at hx
@@ -2511,11 +2511,11 @@ private theorem log_zeta_eq (s : ℝ) (hs : 1 < s) :
       = (∫ x in Set.Ioi 1, log (log x) * x ^ (-s))
         + (∫ x in Set.Ioi 1, γ * x ^ (-s))
         + (∫ x in Set.Ioi 1, E₂Λ x * x ^ (-s)) := by
-    rw [← MeasureTheory.integral_add (integrableOn_log_log_mul_rpow s hs)
+    rw [← MeasureTheory.integral_add (zz1f s hs)
       (integrableOn_γ_mul_rpow s hs)]
     rw [← MeasureTheory.integral_add (f := fun x => log (log x) * x ^ (-s) + γ * x ^ (-s))
       (g := fun x => E₂Λ x * x ^ (-s))
-      ((integrableOn_log_log_mul_rpow s hs).add (integrableOn_γ_mul_rpow s hs))
+      ((zz1f s hs).add (integrableOn_γ_mul_rpow s hs))
       (integrableOn_E₂Λ_mul_rpow s hs)]
     apply MeasureTheory.setIntegral_congr_fun measurableSet_Ioi
     intro x _
@@ -2619,7 +2619,7 @@ private lemma abs_E₂Λ_le_const {x : ℝ} (hx : 2 ≤ x) :
   (E₂Λ.abs_le hx).trans <| div_le_div_of_nonneg_left (by positivity)
     (Real.log_pos (by norm_num)) (Real.log_le_log (by norm_num) hx)
 
-private lemma integrableOn_log_sub_one_bound :
+private lemma zz5w :
     IntegrableOn (fun x => |log (x - 1)| + log 2 + |γ|) (Set.Ioo 1 2) volume := by
   have hlog : IntegrableOn (fun x => |log (x - 1)|) (Set.Ioo 1 2) volume := by
     have h0 : IntervalIntegrable (fun x => log x) volume 0 1 :=
@@ -2643,7 +2643,7 @@ private lemma integrableOn_E₂Λ_Ioo {X : ℝ} (_hX : 2 ≤ X) :
     · exact Or.inr ⟨h, hx.2.le⟩
   apply IntegrableOn.mono_set _ hsub
   apply IntegrableOn.union
-  · have hg := integrableOn_log_sub_one_bound
+  · have hg := zz5w
     refine Integrable.mono' hg measurable_E₂Λ.aestronglyMeasurable ?_
     filter_upwards [self_mem_ae_restrict measurableSet_Ioo] with x hx
     rw [Real.norm_eq_abs]; exact abs_E₂Λ_le_on_Ioo hx
@@ -2795,7 +2795,7 @@ theorem γ.eq_eulerMascheroni : γ = eulerMascheroniConstant := by
 theorem sum_mangoldt_div_log_eq (x : ℝ) : ∑ d ∈ Ioc 0 ⌊ x ⌋₊, (Λ d) / (d * log d) = log (log x) + eulerMascheroniConstant + E₂Λ x := by
     grind [γ.eq_eulerMascheroni]
 
-lemma HasSum_log_one_sub_one_div_prime {p : ℕ} (hp : p.Prime) :
+lemma zz2c {p : ℕ} (hp : p.Prime) :
     HasSum (fun n : ℕ ↦ (-1 : ℝ) / (( n + 1) * p ^ (n + 1))) (log (1 - 1 / p)) := by
   convert! Real.hasSum_pow_div_log_of_abs_lt_one (x := 1 / p) _|>.neg using 1
   · ext
@@ -2879,7 +2879,7 @@ lemma tsum_M_eq_f_eq_tsum :
     tsum_primes_eq_tsum_ite (fun p ↦ ∑' (k : ℕ), M_eq_f (p ^ (k + 2))), ← tsum_neg]
   refine tsum_congr fun n ↦ ?_
   split_ifs with hn
-  · rw [← HasSum_log_one_sub_one_div_prime hn|>.tsum_eq, HasSum_log_one_sub_one_div_prime hn|>.summable.tsum_eq_zero_add]
+  · rw [← zz2c hn|>.tsum_eq, zz2c hn|>.summable.tsum_eq_zero_add]
     simp only [ite_not, Nat.cast_pow, log_pow, Nat.cast_add, Nat.cast_ofNat, CharP.cast_eq_zero,
       zero_add, pow_one, one_mul, Nat.cast_one, one_div]
     trans -∑' (k : ℕ), (1 : ℝ) / ((k + 2) * n ^ (k + 2))
@@ -3223,7 +3223,7 @@ theorem Set.ne_left_of_mem_uIoo {a b c : ℝ} (hc : c ∈ Set.uIoo a b) : c ≠ 
 theorem Set.ne_right_of_mem_uIoo {a b c : ℝ} (hc : c ∈ Set.uIoo a b) : c ≠ b :=
   fun h ↦ Set.right_not_mem_uIoo (h ▸ hc)
 
-lemma rectangleBorder_subset_rectangle (z w : ℂ) : RectangleBorder z w ⊆ Rectangle z w := by
+lemma zz0x (z w : ℂ) : RectangleBorder z w ⊆ Rectangle z w := by
   intro x hx
   obtain ⟨⟨h | h⟩ | h⟩ | h := hx
   · exact ⟨h.1, h.2 ▸ left_mem_uIcc⟩
@@ -3231,7 +3231,7 @@ lemma rectangleBorder_subset_rectangle (z w : ℂ) : RectangleBorder z w ⊆ Rec
   · exact ⟨h.1, h.2 ▸ right_mem_uIcc⟩
   · exact ⟨h.1 ▸ right_mem_uIcc, h.2⟩
 
-lemma rectangleBorder_disjoint_singleton {z w p : ℂ}
+lemma zz4r {z w p : ℂ}
     (h : p.re ≠ z.re ∧ p.re ≠ w.re ∧ p.im ≠ z.im ∧ p.im ≠ w.im) :
     Disjoint (RectangleBorder z w) {p} := by
   refine disjoint_singleton_right.mpr ?_
@@ -3244,30 +3244,30 @@ lemma rectangle_mem_nhds_iff {z w p : ℂ} :
   simp_rw [← mem_interior_iff_mem_nhds, Rectangle, Complex.interior_reProdIm, uIoo, uIcc,
     interior_Icc]
 
-lemma mapsTo_rectangleBorder_left_re (z w : ℂ) :
+lemma zz5t (z w : ℂ) :
     MapsTo (fun (y : ℝ) => ↑z.re + ↑y * I) [[z.im, w.im]] (RectangleBorder z w) :=
   (Set.mapsTo_image _ _).mono subset_rfl fun _ ↦
     by simp_all [verticalSegment_eq, RectangleBorder]
 
-lemma mapsTo_rectangleBorder_right_re (z w : ℂ) :
+lemma zz5j (z w : ℂ) :
     MapsTo (fun (y : ℝ) => ↑w.re + ↑y * I) [[z.im, w.im]] (RectangleBorder z w) :=
   (Set.mapsTo_image _ _).mono subset_rfl fun _ ↦
     by simp_all [verticalSegment_eq, RectangleBorder]
 
-lemma mapsTo_rectangleBorder_left_im (z w : ℂ) :
+lemma zz5u (z w : ℂ) :
     MapsTo (fun (x : ℝ) => ↑x + z.im * I) [[z.re, w.re]] (RectangleBorder z w) :=
   (Set.mapsTo_image _ _).mono subset_rfl fun _ ↦
     by simp_all [horizontalSegment_eq, RectangleBorder]
 
-lemma mapsTo_rectangleBorder_right_im (z w : ℂ) :
+lemma zz5k (z w : ℂ) :
     MapsTo (fun (x : ℝ) => ↑x + w.im * I) [[z.re, w.re]] (RectangleBorder z w) :=
   (Set.mapsTo_image _ _).mono subset_rfl fun _ ↦
     by simp_all [horizontalSegment_eq, RectangleBorder]
 
-theorem not_mem_rectangleBorder_of_rectangle_mem_nhds {z w p : ℂ}
+theorem zz0p {z w p : ℂ}
     (hp : Rectangle z w ∈ 𝓝 p) :
     p ∉ RectangleBorder z w := by
-  refine Set.disjoint_right.mp (rectangleBorder_disjoint_singleton ?_) rfl
+  refine Set.disjoint_right.mp (zz4r ?_) rfl
   have h1 := rectangle_mem_nhds_iff.mp hp
   exact ⟨Set.ne_left_of_mem_uIoo h1.1, Set.ne_right_of_mem_uIoo h1.1,
     Set.ne_left_of_mem_uIoo h1.2, Set.ne_right_of_mem_uIoo h1.2⟩
@@ -3306,7 +3306,7 @@ noncomputable abbrev RectangleIntegral' (f : ℂ → E) (z w : ℂ) : E :=
 abbrev HolomorphicOn (f : ℂ → E) (s : Set ℂ) : Prop :=
     DifferentiableOn ℂ f s
 
-theorem HolomorphicOn.vanishesOnRectangle [CompleteSpace E]
+theorem HolomorphicOn.zz4m [CompleteSpace E]
     {U : Set ℂ} (f_holo : HolomorphicOn f U)
     (hU : Rectangle z w ⊆ U) :
     RectangleIntegral f z w = 0 :=
@@ -3344,27 +3344,27 @@ theorem RectangleBorderIntegrable.add {f g : ℂ → E}
   rw [h₁, h₂, h₃, h₄]
   module
 
-theorem ContinuousOn.rectangleBorder_integrable {F : Type*} [NormedAddCommGroup F] {f : ℂ → F} (hf : ContinuousOn f (RectangleBorder z w)) :
+theorem ContinuousOn.zz3x {F : Type*} [NormedAddCommGroup F] {f : ℂ → F} (hf : ContinuousOn f (RectangleBorder z w)) :
     RectangleBorderIntegrable f z w :=
-  ⟨(hf.comp (by fun_prop) (mapsTo_rectangleBorder_left_im z w)).intervalIntegrable,
-    (hf.comp (by fun_prop) (mapsTo_rectangleBorder_right_im z w)).intervalIntegrable,
-    (hf.comp (by fun_prop) (mapsTo_rectangleBorder_right_re z w)).intervalIntegrable,
-    (hf.comp (by fun_prop) (mapsTo_rectangleBorder_left_re z w)).intervalIntegrable⟩
+  ⟨(hf.comp (by fun_prop) (zz5u z w)).intervalIntegrable,
+    (hf.comp (by fun_prop) (zz5k z w)).intervalIntegrable,
+    (hf.comp (by fun_prop) (zz5j z w)).intervalIntegrable,
+    (hf.comp (by fun_prop) (zz5t z w)).intervalIntegrable⟩
 
 theorem ContinuousOn.rectangleBorderIntegrable {F : Type*} [NormedAddCommGroup F] {f : ℂ → F} (hf : ContinuousOn f (Rectangle z w)) :
     RectangleBorderIntegrable f z w :=
-  ContinuousOn.rectangleBorder_integrable (hf.mono (rectangleBorder_subset_rectangle z w))
+  ContinuousOn.zz3x (hf.mono (zz0x z w))
 
 theorem ContinuousOn.rectangleBorderNoPIntegrable {F : Type*} [NormedAddCommGroup F] {f : ℂ → F}
     (hf : ContinuousOn f (Rectangle z w \ {p})) (pNotOnBorder : p ∉ RectangleBorder z w) :
     RectangleBorderIntegrable f z w := by
-  refine ContinuousOn.rectangleBorder_integrable (hf.mono (Set.subset_sdiff.mpr ?_))
-  exact ⟨rectangleBorder_subset_rectangle z w, disjoint_singleton_right.mpr pNotOnBorder⟩
+  refine ContinuousOn.zz3x (hf.mono (Set.subset_sdiff.mpr ?_))
+  exact ⟨zz0x z w, disjoint_singleton_right.mpr pNotOnBorder⟩
 
 theorem HolomorphicOn.rectangleBorderIntegrable'
     (hf : HolomorphicOn f (Rectangle z w \ {p})) (hp : Rectangle z w ∈ nhds p) :
     RectangleBorderIntegrable f z w :=
-  hf.continuousOn.rectangleBorderNoPIntegrable (not_mem_rectangleBorder_of_rectangle_mem_nhds hp)
+  hf.continuousOn.rectangleBorderNoPIntegrable (zz0p hp)
 
 theorem HolomorphicOn.rectangleBorderIntegrable (hf : HolomorphicOn f (Rectangle z w)) :
     RectangleBorderIntegrable f z w := hf.continuousOn.rectangleBorderIntegrable
@@ -3383,12 +3383,12 @@ lemma Complex.inv_re_add_im : (x + y * I)⁻¹ = (x - I * y) / (x ^ 2 + y ^ 2) :
   rw [Complex.inv_def, div_eq_mul_inv]
   congr <;> simp [conj_ofReal, normSq] <;> ring
 
-lemma sq_add_sq_ne_zero (hy : y ≠ 0) : x ^ 2 + y ^ 2 ≠ 0 := by
+lemma zz5n (hy : y ≠ 0) : x ^ 2 + y ^ 2 ≠ 0 := by
   linarith [sq_nonneg x, sq_pos_iff.mpr hy]
 
-lemma continuous_self_div_sq_add_sq (hy : y ≠ 0) :
+lemma zz30 (hy : y ≠ 0) :
     Continuous fun x => x / (x ^ 2 + y ^ 2) :=
-  continuous_id.div (continuous_id.pow 2 |>.add continuous_const) (fun _ => sq_add_sq_ne_zero hy)
+  continuous_id.div (continuous_id.pow 2 |>.add continuous_const) (fun _ => zz5n hy)
 
 lemma integral_self_div_sq_add_sq (hy : y ≠ 0) :
     ∫ x in x₁..x₂, x / (x ^ 2 + y ^ 2) =
@@ -3396,10 +3396,10 @@ lemma integral_self_div_sq_add_sq (hy : y ≠ 0) :
   let f (x : ℝ) : ℝ := Real.log (x ^ 2 + y ^ 2) / 2
   have e1 {x} := HasDerivAt.add_const (y ^ 2) (by simpa using hasDerivAt_pow 2 x)
   have e2 {x} : HasDerivAt f (x / (x ^ 2 + y ^ 2)) x := by
-    convert! (e1.log (sq_add_sq_ne_zero hy)).div_const 2 using 1
+    convert! (e1.log (zz5n hy)).div_const 2 using 1
     field_simp
   have e3 : deriv f = fun x => x / (x ^ 2 + y ^ 2) := funext (fun _ => e2.deriv)
-  have e4 : Continuous (deriv f) := by simpa only [e3] using continuous_self_div_sq_add_sq hy
+  have e4 : Continuous (deriv f) := by simpa only [e3] using zz30 hy
   simp_rw [← e2.deriv]
   exact integral_deriv_eq_sub (fun _ _ => e2.differentiableAt) (e4.intervalIntegrable _ _)
 
@@ -3412,7 +3412,7 @@ lemma integral_const_div_sq_add_sq (hy : y ≠ 0) :
     field_simp
     ring
 
-lemma integral_const_div_self_add_im (hy : y ≠ 0) :
+lemma zz15 (hy : y ≠ 0) :
     ∫ x : ℝ in x₁..x₂, A / (x + y * I) =
     A * (Real.log (x₂ ^ 2 + y ^ 2) / 2 - Real.log (x₁ ^ 2 + y ^ 2) / 2) -
     A * I * (Real.arctan (x₂ / y) - Real.arctan (x₁ / y)) := by
@@ -3424,18 +3424,18 @@ lemma integral_const_div_self_add_im (hy : y ≠ 0) :
     apply Continuous.intervalIntegrable
     simp_rw [mul_div_assoc]
     norm_cast
-    exact continuous_const.mul (continuous_ofReal.comp (continuous_self_div_sq_add_sq hy))
+    exact continuous_const.mul (continuous_ofReal.comp (zz30 hy))
   have e3 : IntervalIntegrable (fun x ↦ A * I * y / (x ^ 2 + y ^ 2)) volume x₁ x₂ := by
     apply Continuous.intervalIntegrable
     refine continuous_const.div (by fun_prop) (fun x => ?_)
     norm_cast
-    exact sq_add_sq_ne_zero hy
+    exact zz5n hy
   simp_rw [integral_congr (fun _ _ => e1), integral_sub e2 e3, mul_div_assoc]
   norm_cast
   simp_rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_ofReal,
     integral_self_div_sq_add_sq hy, integral_const_div_sq_add_sq hy]
 
-lemma integral_const_div_re_add_self (hx : x ≠ 0) :
+lemma zz2r (hx : x ≠ 0) :
     ∫ y : ℝ in y₁..y₂, A / (x + y * I) =
     A / I * (Real.log (y₂ ^ 2 + (-x) ^ 2) / 2 - Real.log (y₁ ^ 2 + (-x) ^ 2) / 2) -
     A / I * I * (Real.arctan (y₂ / -x) - Real.arctan (y₁ / -x)) := by
@@ -3451,14 +3451,14 @@ lemma integral_const_div_re_add_self (hx : x ≠ 0) :
     ring_nf
     simp
   have l2 : -x ≠ 0 := by rwa [neg_ne_zero]
-  simp_rw [l1, integral_const_div_self_add_im l2]
+  simp_rw [l1, zz15 l2]
 
 lemma ResidueTheoremAtOrigin' {z w c : ℂ}
     (h1 : z.re < 0) (h2 : z.im < 0) (h3 : 0 < w.re) (h4 : 0 < w.im) :
     RectangleIntegral (fun s => c / s) z w = 2 * I * π * c := by
   simp only [RectangleIntegral, HIntegral, VIntegral, smul_eq_mul]
-  rw [integral_const_div_re_add_self h1.ne, integral_const_div_re_add_self h3.ne.symm]
-  rw [integral_const_div_self_add_im h2.ne, integral_const_div_self_add_im h4.ne.symm]
+  rw [zz2r h1.ne, zz2r h3.ne.symm]
+  rw [zz15 h2.ne, zz15 h4.ne.symm]
   have l1 : z.im * w.re⁻¹ = (w.re * z.im⁻¹)⁻¹ := by group
   have l3 := arctan_inv_of_neg <| mul_neg_of_pos_of_neg h3 <| inv_lt_zero.mpr h2
   have l4 : w.im * z.re⁻¹ = (z.re * w.im⁻¹)⁻¹ := by group
@@ -3487,7 +3487,7 @@ theorem ResidueTheoremInRectangle
   rwa [ResidueTheoremAtOrigin']
   all_goals simp [*]
 
-lemma ResidueTheoremOnRectangleWithSimplePole {f g : ℂ → ℂ} {z w p A : ℂ}
+lemma zz3m {f g : ℂ → ℂ} {z w p A : ℂ}
     (zRe_le_wRe : z.re ≤ w.re) (zIm_le_wIm : z.im ≤ w.im)
     (pInRectInterior : Rectangle z w ∈ 𝓝 p) (gHolo : HolomorphicOn g (Rectangle z w))
     (principalPart : Set.EqOn (f - fun s ↦ A / (s - p)) g (Rectangle z w \ {p})) :
@@ -3496,9 +3496,9 @@ lemma ResidueTheoremOnRectangleWithSimplePole {f g : ℂ → ℂ} {z w p A : ℂ
     fun s hs => by rw [Pi.add_apply, ← principalPart hs, Pi.sub_apply, sub_add_cancel]
   have : Set.EqOn f (g + (fun s ↦ A / (s - p))) (RectangleBorder z w) :=
     principalPart'.mono <| Set.subset_sdiff.mpr
-      ⟨rectangleBorder_subset_rectangle z w,
+      ⟨zz0x z w,
         disjoint_singleton_right.mpr
-          (not_mem_rectangleBorder_of_rectangle_mem_nhds pInRectInterior)⟩
+          (zz0p pInRectInterior)⟩
   rw [RectangleIntegral'_congr this]
   have t1 : RectangleBorderIntegrable g z w :=
     gHolo.rectangleBorderIntegrable
@@ -3515,7 +3515,7 @@ lemma ResidueTheoremOnRectangleWithSimplePole {f g : ℂ → ℂ} {z w p A : ℂ
   have t3 : RectangleBorderIntegrable (fun s ↦ A / (s - p)) z w :=
     HolomorphicOn.rectangleBorderIntegrable' t2 pInRectInterior
   rw [RectangleIntegral', RectangleBorderIntegrable.add t1 t3, smul_add]
-  rw [gHolo.vanishesOnRectangle (by rfl), smul_zero, zero_add]
+  rw [gHolo.zz4m (by rfl), smul_zero, zero_add]
   exact ResidueTheoremInRectangle zRe_le_wRe zIm_le_wIm pInRectInterior
 
 end
@@ -3623,14 +3623,14 @@ def truncatedPerronKernel (y c T : Real) : Complex :=
 @[simp] theorem perronStepWeight_one : perronStepWeight 1 = 1 / 2 := by
   simp [perronStepWeight]
 
-theorem perronKernelIntegrand_eq_exp {y : Real} (hy : 0 < y) (s : Complex) :
+theorem zz01 {y : Real} (hy : 0 < y) (s : Complex) :
     perronKernelIntegrand y s =
       Complex.exp ((Real.log y : Complex) * s) / s := by
   rw [perronKernelIntegrand,
     Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.mpr hy.ne')]
   rw [Complex.ofReal_log hy.le]
 
-theorem holomorphicOn_perronKernelIntegrand {y : Real} (hy : 0 < y) :
+theorem zz0n {y : Real} (hy : 0 < y) :
     HolomorphicOn (perronKernelIntegrand y) {s : Complex | 0 < s.re} := by
   intro s hs
   have hsne : Ne s 0 := by
@@ -3641,11 +3641,11 @@ theorem holomorphicOn_perronKernelIntegrand {y : Real} (hy : 0 < y) :
       perronKernelIntegrand y =
         fun z : Complex => Complex.exp ((Real.log y : Complex) * z) / z := by
     funext z
-    exact perronKernelIntegrand_eq_exp hy z
+    exact zz01 hy z
   rw [hEq]
   fun_prop
 
-theorem norm_perronKernelIntegrand {y : Real} (hy : 0 < y) (s : Complex) :
+theorem zz0a {y : Real} (hy : 0 < y) (s : Complex) :
     norm (perronKernelIntegrand y s) = y ^ s.re / norm s := by
   rw [perronKernelIntegrand, norm_div, Complex.norm_cpow_eq_rpow_re_of_pos hy]
 
@@ -3668,7 +3668,7 @@ def scalarPerronSeriesTerm {N : Nat}
     twistedMangoldtSequence chi n *
       truncatedPerronKernel ((x : Real) / (n : Real)) c T
 
-theorem explicitFormulaDirichletTerm_eq_coeff_mul_perronKernel
+theorem zz1k
     {N : Nat} (chi : DirichletCharacter Complex N) (x n : Nat)
     (s : Complex) (hn : Ne n 0) :
     explicitFormulaDirichletTerm chi x n s =
@@ -3682,7 +3682,7 @@ theorem explicitFormulaDirichletTerm_eq_coeff_mul_perronKernel
   simp only [Complex.ofReal_natCast]
   ring
 
-theorem VIntegral_explicitFormulaDirichletTerm_eq_scalarPerronSeriesTerm
+theorem zz0r
     {N : Nat} (chi : DirichletCharacter Complex N) (x n : Nat)
     (c T : Real) :
     VIntegral' (explicitFormulaDirichletTerm chi x n) c (-T) T =
@@ -3699,7 +3699,7 @@ theorem VIntegral_explicitFormulaDirichletTerm_eq_scalarPerronSeriesTerm
           perronKernelIntegrand ((x : Real) / (n : Real))
             (c + t * Complex.I) := by
       funext t
-      exact explicitFormulaDirichletTerm_eq_coeff_mul_perronKernel chi x n
+      exact zz1k chi x n
         (c + t * Complex.I) hn
     rw [scalarPerronSeriesTerm, if_neg hn]
     simp only [VIntegral', VIntegral, truncatedPerronKernel]
@@ -3707,7 +3707,7 @@ theorem VIntegral_explicitFormulaDirichletTerm_eq_scalarPerronSeriesTerm
     simp only [smul_eq_mul]
     ring
 
-theorem neg_logDeriv_LFunction_eq_LSeries
+theorem zz51
     {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N) {s : Complex}
     (hs : 1 < s.re) :
     -logDeriv chi.LFunction s = LSeries (twistedMangoldtSequence chi) s := by
@@ -3723,7 +3723,7 @@ theorem neg_logDeriv_LFunction_eq_LSeries
   rw [hSequence, <- neg_div]
   exact hSeries.symm
 
-theorem explicitFormulaIntegrand_eq_tsum
+theorem zz5c
     {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
     {x : Nat} (s : Complex) (hs : 1 < s.re) :
     explicitFormulaIntegrand chi x s =
@@ -3731,7 +3731,7 @@ theorem explicitFormulaIntegrand_eq_tsum
   rw [explicitFormulaIntegrand]
   rw [show logDeriv chi.LFunction s * (-((x : Complex) ^ s / s)) =
       (-logDeriv chi.LFunction s) * ((x : Complex) ^ s / s) by ring]
-  rw [neg_logDeriv_LFunction_eq_LSeries chi hs]
+  rw [zz51 chi hs]
   rw [LSeries]
   simp only [explicitFormulaDirichletTerm]
   rw [<- tsum_mul_right]
@@ -3740,7 +3740,7 @@ def perronSeriesFunction {N : Nat}
     (chi : DirichletCharacter Complex N) (x n : Nat) (c : Real) (t : Real) : Complex :=
   explicitFormulaDirichletTerm chi x n (c + t * Complex.I)
 
-theorem perronSeriesFunction_continuous
+theorem zz5h
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     (n : Nat) {c : Real} (hc : 1 < c) :
     Continuous (perronSeriesFunction chi x n c) := by
@@ -3781,7 +3781,7 @@ def perronSeriesContinuousMap
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     (n : Nat) {c : Real} (hc : 1 < c) : C(Real, Complex) :=
   ContinuousMap.mk (perronSeriesFunction chi x n c)
-    (perronSeriesFunction_continuous chi hx n hc)
+    (zz5h chi hx n hc)
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -3843,7 +3843,7 @@ theorem norm_perronSeriesFunction_le
           (norm (twistedMangoldtSequence chi n) / (n : Real) ^ c) := by
         ring
 
-theorem norm_restrict_perronSeriesContinuousMap_le
+theorem zz2w
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     (n : Nat) {c T : Real} (hc : 1 < c) :
     norm ((perronSeriesContinuousMap chi hx n hc).restrict
@@ -3862,7 +3862,7 @@ theorem norm_restrict_perronSeriesContinuousMap_le
   simpa [perronSeriesContinuousMap] using
     norm_perronSeriesFunction_le chi hx n hc t.1
 
-theorem summable_norm_restrict_perronSeriesContinuousMap
+theorem zz22
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     {c T : Real} (hc : 1 < c) :
     Summable (fun n : Nat =>
@@ -3882,10 +3882,10 @@ theorem summable_norm_restrict_perronSeriesContinuousMap
     hLSeries.norm.mul_left ((x : Real) ^ c / c)
   apply Summable.of_nonneg_of_le
     (fun _ => norm_nonneg _)
-    (fun n => norm_restrict_perronSeriesContinuousMap_le chi hx n hc)
+    (fun n => zz2w chi hx n hc)
     hMajorant
 
-theorem tsum_intervalIntegral_perronSeriesFunction
+theorem zz2v
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     {c T : Real} (hc : 1 < c) :
     tsum (fun n : Nat => intervalIntegral
@@ -3894,9 +3894,9 @@ theorem tsum_intervalIntegral_perronSeriesFunction
         tsum (fun n : Nat => perronSeriesFunction chi x n c t))
         (-T) T MeasureTheory.volume := by
   exact intervalIntegral.tsum_intervalIntegral_eq_of_summable_norm
-    (summable_norm_restrict_perronSeriesContinuousMap chi hx hc)
+    (zz22 chi hx hc)
 
-theorem explicitFormulaVerticalIntegral_eq_tsum_VIntegral
+theorem zz21
     {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
     {x : Nat} (hx : 0 < x) {c T : Real} (hc : 1 < c) :
     explicitFormulaVerticalIntegral chi x c T =
@@ -3907,9 +3907,9 @@ theorem explicitFormulaVerticalIntegral_eq_tsum_VIntegral
       fun t : Real => tsum (fun n : Nat =>
         perronSeriesFunction chi x n c t) := by
     funext t
-    apply explicitFormulaIntegrand_eq_tsum
+    apply zz5c
     simpa using hc
-  have hInterchange := tsum_intervalIntegral_perronSeriesFunction
+  have hInterchange := zz2v
     (T := T) chi hx hc
   simp only [explicitFormulaVerticalIntegral, VIntegral', VIntegral]
   rw [hFunctions]
@@ -3918,7 +3918,7 @@ theorem explicitFormulaVerticalIntegral_eq_tsum_VIntegral
   rw [<- tsum_const_smul'' (1 / (2 * Real.pi * Complex.I))]
   rfl
 
-theorem explicitFormulaVerticalIntegral_eq_tsum_scalarPerronSeriesTerm
+theorem zz0s
     {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
     {x : Nat} (hx : 0 < x) {c T : Real} (hc : 1 < c) :
     explicitFormulaVerticalIntegral chi x c T =
@@ -3927,11 +3927,11 @@ theorem explicitFormulaVerticalIntegral_eq_tsum_scalarPerronSeriesTerm
     explicitFormulaVerticalIntegral chi x c T =
         tsum (fun n : Nat =>
           VIntegral' (explicitFormulaDirichletTerm chi x n) c (-T) T) :=
-      explicitFormulaVerticalIntegral_eq_tsum_VIntegral chi hx hc
+      zz21 chi hx hc
     _ = tsum (scalarPerronSeriesTerm chi x c T) := by
       apply tsum_congr
       intro n
-      exact VIntegral_explicitFormulaDirichletTerm_eq_scalarPerronSeriesTerm
+      exact zz0r
         chi x n c T
 
 end BombieriVinogradov.SiegelWalfisz
@@ -3980,7 +3980,7 @@ def sourcePerronErrorMajorantTerm (x : Nat) (c T : Real) (n : Nat) : Real :=
         min 1 (1 / (Real.pi * T *
           abs (Real.log ((x : Real) / (n : Real)))))
 
-theorem norm_twistedMangoldtSequence_le_vonMangoldt
+theorem zz09
     {N : Nat} (chi : DirichletCharacter Complex N) (n : Nat) :
     norm (twistedMangoldtSequence chi n) <= ArithmeticFunction.vonMangoldt n := by
   unfold twistedMangoldtSequence
@@ -3989,7 +3989,7 @@ theorem norm_twistedMangoldtSequence_le_vonMangoldt
   exact mul_le_of_le_one_left ArithmeticFunction.vonMangoldt_nonneg
     (chi.norm_le_one n)
 
-theorem scalarPerronErrorMajorantTerm_le_source
+theorem zz3c
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     {c T : Real} (hc : 0 < c) (hT : 0 < T) (n : Nat) :
     scalarPerronErrorMajorantTerm chi x c T n <=
@@ -4006,13 +4006,13 @@ theorem scalarPerronErrorMajorantTerm_le_source
       simp only [scalarPerronErrorMajorantTerm,
         sourcePerronErrorMajorantTerm, hn, hRatio, if_false, if_true]
       apply mul_le_mul_of_nonneg_right
-        (norm_twistedMangoldtSequence_le_vonMangoldt chi n)
+        (zz09 chi n)
       positivity
     case neg =>
       simp only [scalarPerronErrorMajorantTerm,
         sourcePerronErrorMajorantTerm, hn, hRatio, if_false]
       apply mul_le_mul_of_nonneg_right
-        (norm_twistedMangoldtSequence_le_vonMangoldt chi n)
+        (zz09 chi n)
       have hReciprocal : 0 <= 1 / (Real.pi * T *
           abs (Real.log ((x : Real) / (n : Real)))) := by
         positivity
@@ -4022,7 +4022,7 @@ theorem scalarPerronErrorMajorantTerm_le_source
 def optimizedPerronLine (x : Nat) : Real :=
   1 + 1 / Real.log (x : Real)
 
-theorem one_le_log_natCast {x : Nat} (hx : 2 < x) :
+theorem zz55 {x : Nat} (hx : 2 < x) :
     (1 : Real) <= Real.log (x : Real) := by
   have hLogThree := Real.le_log_one_add_of_nonneg
     (x := (2 : Real)) (by norm_num)
@@ -4030,17 +4030,17 @@ theorem one_le_log_natCast {x : Nat} (hx : 2 < x) :
   have hxThree : (3 : Real) <= (x : Real) := by exact_mod_cast hx
   exact hLogThree.trans (Real.log_le_log (by norm_num) hxThree)
 
-theorem optimizedPerronLine_gt_one {x : Nat} (hx : 2 < x) :
+theorem zz3z {x : Nat} (hx : 2 < x) :
     1 < optimizedPerronLine x := by
   have hLogPos : 0 < Real.log (x : Real) :=
-    lt_of_lt_of_le zero_lt_one (one_le_log_natCast hx)
+    lt_of_lt_of_le zero_lt_one (zz55 hx)
   have hInvPos : 0 < 1 / Real.log (x : Real) := by positivity
   unfold optimizedPerronLine
   linarith
 
-theorem optimizedPerronLine_le_two {x : Nat} (hx : 2 < x) :
+theorem zz3y {x : Nat} (hx : 2 < x) :
     optimizedPerronLine x <= 2 := by
-  have hLog := one_le_log_natCast hx
+  have hLog := zz55 hx
   have hInv : 1 / Real.log (x : Real) <= 1 := by
     have h := one_div_le_one_div_of_le zero_lt_one hLog
     norm_num at h
@@ -4048,7 +4048,7 @@ theorem optimizedPerronLine_le_two {x : Nat} (hx : 2 < x) :
   unfold optimizedPerronLine
   linarith
 
-theorem rpow_optimizedPerronLine_eq {x : Nat} (hx : 2 < x) :
+theorem zz3o {x : Nat} (hx : 2 < x) :
     (x : Real) ^ optimizedPerronLine x =
       (x : Real) * Real.exp 1 := by
   have hxPos : 0 < x := lt_trans zero_lt_two hx
@@ -4066,7 +4066,7 @@ def vonMangoldtLSeriesNormSum (c : Real) : Real :=
       (fun m : Nat => (ArithmeticFunction.vonMangoldt m : Complex))
       (c : Complex) n))
 
-theorem LSeriesTerm_vonMangoldt_eq_ofReal
+theorem zz28
     {c : Real} (n : Nat) :
     LSeries.term
         (fun m : Nat => (ArithmeticFunction.vonMangoldt m : Complex))
@@ -4082,7 +4082,7 @@ theorem LSeriesTerm_vonMangoldt_eq_ofReal
     rw [Complex.ofReal_cpow (Nat.cast_nonneg n) c]
     norm_cast
 
-theorem re_LSeriesTerm_vonMangoldt_eq_norm
+theorem zz4s
     {c : Real} (n : Nat) :
     (LSeries.term
       (fun m : Nat => (ArithmeticFunction.vonMangoldt m : Complex))
@@ -4090,25 +4090,25 @@ theorem re_LSeriesTerm_vonMangoldt_eq_norm
     norm (LSeries.term
       (fun m : Nat => (ArithmeticFunction.vonMangoldt m : Complex))
       (c : Complex) n) := by
-  rw [LSeriesTerm_vonMangoldt_eq_ofReal]
+  rw [zz28]
   rw [Complex.ofReal_re, Complex.norm_real]
   apply Eq.symm
   rw [Real.norm_of_nonneg]
   exact div_nonneg ArithmeticFunction.vonMangoldt_nonneg
     (Real.rpow_nonneg (Nat.cast_nonneg n) c)
 
-theorem norm_LSeriesTerm_vonMangoldt_eq
+theorem zz0e
     {c : Real} (n : Nat) :
     norm (LSeries.term
       (fun m : Nat => (ArithmeticFunction.vonMangoldt m : Complex))
       (c : Complex) n) =
       ArithmeticFunction.vonMangoldt n / (n : Real) ^ c := by
-  rw [LSeriesTerm_vonMangoldt_eq_ofReal, Complex.norm_real,
+  rw [zz28, Complex.norm_real,
     Real.norm_of_nonneg]
   exact div_nonneg ArithmeticFunction.vonMangoldt_nonneg
     (Real.rpow_nonneg (Nat.cast_nonneg n) c)
 
-theorem vonMangoldtLSeriesNormSum_eq_neg_logDeriv_re
+theorem zz2i
     {c : Real} (hc : 1 < c) :
     vonMangoldtLSeriesNormSum c =
       (-deriv riemannZeta (c : Complex) / riemannZeta (c : Complex)).re := by
@@ -4127,11 +4127,11 @@ theorem vonMangoldtLSeriesNormSum_eq_neg_logDeriv_re
         (fun m : Nat => (ArithmeticFunction.vonMangoldt m : Complex))
         (c : Complex) n) := by
     funext n
-    exact re_LSeriesTerm_vonMangoldt_eq_norm n
+    exact zz4s n
   rw [hTerms] at hReal
   exact hReal
 
-theorem scalarPerronErrorMajorantTerm_le_summable
+theorem zz33
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     {c T : Real} (hc : 0 < c) (n : Nat) :
     scalarPerronErrorMajorantTerm chi x c T n <=
@@ -4186,7 +4186,7 @@ theorem scalarPerronErrorMajorantTerm_le_summable
                 (c : Complex) n) + 0 := by
           ring
 
-theorem scalarPerronErrorMajorantTerm_nonneg
+theorem zz49
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     {c T : Real} (hc : 0 < c) (hT : 0 < T) (n : Nat) :
     0 <= scalarPerronErrorMajorantTerm chi x c T n := by
@@ -4210,7 +4210,7 @@ theorem scalarPerronErrorMajorantTerm_nonneg
         (mul_nonneg (Real.rpow_nonneg hRatioPos.le c)
           (le_min zero_le_one hReciprocal))
 
-theorem summable_scalarPerronErrorMajorantTerm
+theorem zz08
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     {c T : Real} (hc : 1 < c) (hT : 0 < T) :
     Summable (scalarPerronErrorMajorantTerm chi x c T) := by
@@ -4248,13 +4248,13 @@ theorem summable_scalarPerronErrorMajorantTerm
     exact (hasSum_ite_eq x
       (norm (twistedMangoldtSequence chi x) * (c / (Real.pi * T)))).summable
   apply Summable.of_nonneg_of_le
-    (fun n => scalarPerronErrorMajorantTerm_nonneg chi hx
+    (fun n => zz49 chi hx
       (lt_trans zero_lt_one hc) hT n)
-    (fun n => scalarPerronErrorMajorantTerm_le_summable chi hx
+    (fun n => zz33 chi hx
       (lt_trans zero_lt_one hc) n)
     (hBase.add hEndpoint)
 
-theorem norm_twistedMangoldtSequence_one_eq (n : Nat) :
+theorem zz4j (n : Nat) :
     norm (twistedMangoldtSequence (1 : DirichletCharacter Complex 1) n) =
       ArithmeticFunction.vonMangoldt n := by
   unfold twistedMangoldtSequence
@@ -4267,7 +4267,7 @@ theorem norm_twistedMangoldtSequence_one_eq (n : Nat) :
     simpa using congrFun hOneFunction n
   rw [hOneValue, norm_one, one_mul]
 
-theorem summable_sourcePerronErrorMajorantTerm
+theorem zz18
     {x : Nat} (hx : 0 < x) {c T : Real} (hc : 1 < c) (hT : 0 < T) :
     Summable (sourcePerronErrorMajorantTerm x c T) := by
   have hFunction : sourcePerronErrorMajorantTerm x c T =
@@ -4276,12 +4276,12 @@ theorem summable_sourcePerronErrorMajorantTerm
     funext n
     unfold sourcePerronErrorMajorantTerm
     unfold scalarPerronErrorMajorantTerm
-    rw [norm_twistedMangoldtSequence_one_eq]
+    rw [zz4j]
   rw [hFunction]
-  exact summable_scalarPerronErrorMajorantTerm
+  exact zz08
     (1 : DirichletCharacter Complex 1) hx hc hT
 
-theorem perronStepWeight_natRatio_eq_one_of_lt
+theorem zz3t
     {x n : Nat} (hn : 0 < n) (hnx : n < x) :
     perronStepWeight ((x : Real) / (n : Real)) = 1 := by
   have hnReal : 0 < (n : Real) := by exact_mod_cast hn
@@ -4291,13 +4291,13 @@ theorem perronStepWeight_natRatio_eq_one_of_lt
     exact hnxReal
   simp [perronStepWeight, not_lt_of_ge hRatio.le, ne_of_gt hRatio]
 
-theorem perronStepWeight_natRatio_eq_half
+theorem zz4y
     {x : Nat} (hx : 0 < x) :
     perronStepWeight ((x : Real) / (x : Real)) = 1 / 2 := by
   have hxNe : Ne (x : Real) 0 := by exact_mod_cast (Nat.ne_of_gt hx)
   simp [hxNe, perronStepWeight]
 
-theorem perronStepWeight_natRatio_eq_zero_of_lt
+theorem zz3f
     {x n : Nat} (hn : 0 < n) (hxn : x < n) :
     perronStepWeight ((x : Real) / (n : Real)) = 0 := by
   have hnReal : 0 < (n : Real) := by exact_mod_cast hn
@@ -4307,27 +4307,27 @@ theorem perronStepWeight_natRatio_eq_zero_of_lt
     exact hxnReal
   simp [perronStepWeight, hRatio]
 
-theorem scalarPerronStepTerm_eq_coeff_of_lt
+theorem zz4g
     {N x n : Nat} (chi : DirichletCharacter Complex N)
     (hn : 0 < n) (hnx : n < x) :
     scalarPerronStepTerm chi x n = twistedMangoldtSequence chi n := by
   simp [scalarPerronStepTerm, Nat.ne_of_gt hn,
-    perronStepWeight_natRatio_eq_one_of_lt hn hnx]
+    zz3t hn hnx]
 
 theorem scalarPerronStepTerm_eq_half
     {N x : Nat} (chi : DirichletCharacter Complex N) (hx : 0 < x) :
     scalarPerronStepTerm chi x x =
       (1 / 2 : Complex) * twistedMangoldtSequence chi x := by
   rw [scalarPerronStepTerm, if_neg (Nat.ne_of_gt hx),
-    perronStepWeight_natRatio_eq_half hx]
+    zz4y hx]
   simpa using mul_comm (twistedMangoldtSequence chi x) (1 / 2 : Complex)
 
-theorem scalarPerronStepTerm_eq_zero_of_lt
+theorem zz1w
     {N x n : Nat} (chi : DirichletCharacter Complex N)
     (hn : 0 < n) (hxn : x < n) :
     scalarPerronStepTerm chi x n = 0 := by
   simp [scalarPerronStepTerm, Nat.ne_of_gt hn,
-    perronStepWeight_natRatio_eq_zero_of_lt hn hxn]
+    zz3f hn hxn]
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -4343,7 +4343,7 @@ open scoped BigOperators
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem summable_scalarPerronStepTerm
+theorem zz2x
     {N x : Nat} (chi : DirichletCharacter Complex N) :
     Summable (scalarPerronStepTerm chi x) := by
   apply summable_of_ne_finset_zero (s := Finset.Icc 1 x)
@@ -4357,10 +4357,10 @@ theorem summable_scalarPerronStepTerm
     have hNotLe : Not (n <= x) := by
       intro hnx
       exact hnMem (by simp [hOne, hnx])
-    exact scalarPerronStepTerm_eq_zero_of_lt chi hnPos
+    exact zz1w chi hnPos
       (Nat.lt_of_not_ge hNotLe)
 
-theorem tsum_scalarPerronStepTerm_eq_characterChebyshevHalfSum
+theorem zz1g
     {N x : Nat} (chi : DirichletCharacter Complex N) (hx : 0 < x) :
     tsum (scalarPerronStepTerm chi x) = characterChebyshevHalfSum x chi := by
   have hTail : forall n : Nat, Not (Membership.mem (Finset.Icc 1 x) n) ->
@@ -4375,7 +4375,7 @@ theorem tsum_scalarPerronStepTerm_eq_characterChebyshevHalfSum
       have hNotLe : Not (n <= x) := by
         intro hnx
         exact hnMem (by simp [hOne, hnx])
-      exact scalarPerronStepTerm_eq_zero_of_lt chi hnPos
+      exact zz1w chi hnPos
         (Nat.lt_of_not_ge hNotLe)
   rw [tsum_eq_sum hTail]
   have hInterior :
@@ -4384,7 +4384,7 @@ theorem tsum_scalarPerronStepTerm_eq_characterChebyshevHalfSum
     apply Finset.sum_congr rfl
     intro n hnMem
     have hnBounds := Finset.mem_Ico.mp hnMem
-    exact scalarPerronStepTerm_eq_coeff_of_lt chi
+    exact zz4g chi
       (lt_of_lt_of_le zero_lt_one hnBounds.1) hnBounds.2
   have hxMem : Membership.mem (Finset.Icc 1 x) x :=
     Finset.mem_Icc.mpr (And.intro hx (le_refl x))
@@ -4409,7 +4409,7 @@ open MeasureTheory Set
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem integrableOn_rpow_Iic
+theorem zz61
     {y : Real} (hy1 : 1 < y) (c : Real) :
     IntegrableOn (fun x : Real => y ^ x) (Iic c) := by
   have hy : 0 < y := lt_trans Real.zero_lt_one hy1
@@ -4442,11 +4442,11 @@ open Filter MeasureTheory Set Topology
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem norm_perron_left_horizontal_le
+theorem zz2q
     {y t x : Real} (hy : 0 < y) (ht : 0 < abs t) :
     norm (perronKernelIntegrand y
       ((x : Complex) + (t : Complex) * Complex.I)) <= y ^ x / abs t := by
-  rw [norm_perronKernelIntegrand hy]
+  rw [zz0a hy]
   simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re,
     mul_zero, Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero]
   have hLower : abs t <=
@@ -4455,7 +4455,7 @@ theorem norm_perron_left_horizontal_le
       ((x : Complex) + (t : Complex) * Complex.I)
   exact div_le_div_of_nonneg_left (Real.rpow_nonneg hy.le x) ht hLower
 
-theorem integrableOn_perron_horizontal_Iic
+theorem zz1x
     {y c t : Real} (hy1 : 1 < y) (ht : 0 < abs t) :
     IntegrableOn
       (fun x : Real => perronKernelIntegrand y
@@ -4463,7 +4463,7 @@ theorem integrableOn_perron_horizontal_Iic
       (Iic c) := by
   have hy : 0 < y := lt_trans Real.zero_lt_one hy1
   have hDom : IntegrableOn (fun x : Real => y ^ x / abs t) (Iic c) :=
-    (integrableOn_rpow_Iic hy1 c).div_const (abs t)
+    (zz61 hy1 c).div_const (abs t)
   apply hDom.mono'
   next =>
     apply ContinuousOn.aestronglyMeasurable _ measurableSet_Iic
@@ -4477,7 +4477,7 @@ theorem integrableOn_perron_horizontal_Iic
                   ((u : Complex) + (t : Complex) * Complex.I)) /
               ((u : Complex) + (t : Complex) * Complex.I) := by
       funext u
-      exact perronKernelIntegrand_eq_exp hy _
+      exact zz01 hy _
     rw [hEq]
     fun_prop (disch :=
       intro hzero
@@ -4486,7 +4486,7 @@ theorem integrableOn_perron_horizontal_Iic
       exact (ne_of_gt ht) (abs_eq_zero.mpr hImag))
   next =>
     filter_upwards [ae_restrict_mem measurableSet_Iic] with x _
-    exact norm_perron_left_horizontal_le hy ht
+    exact zz2q hy ht
 
 def leftHorizontalIntegral (y c t : Real) : Complex :=
   integral (volume.restrict (Iic c))
@@ -4504,7 +4504,7 @@ theorem tendsto_hIntegral'_left_atTop
   have hLimit := intervalIntegral_tendsto_integral_Iic
     (f := fun x : Real => perronKernelIntegrand y
       ((x : Complex) + (t : Complex) * Complex.I)) c
-    (integrableOn_perron_horizontal_Iic hy1 ht)
+    (zz1x hy1 ht)
     tendsto_neg_atTop_atBot
   simpa [HIntegral', HIntegral, leftHorizontalIntegral, smul_eq_mul] using
     hLimit.const_smul (1 / (2 * Real.pi * Complex.I) : Complex)
@@ -4522,7 +4522,7 @@ open Filter MeasureTheory Set
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem norm_integral_perron_horizontal_Iic_lt
+theorem zz1c
     {y c t : Real} (hy1 : 1 < y) (hc : 0 < c) (ht : 0 < abs t) :
     norm
         (integral (volume.restrict (Iic c))
@@ -4537,13 +4537,13 @@ theorem norm_integral_perron_horizontal_Iic_lt
   let g : Real -> Real := fun x => y ^ x / abs t
   have hf : Integrable f mu := by
     dsimp [f, mu]
-    exact (integrableOn_perron_horizontal_Iic hy1 ht).norm
+    exact (zz1x hy1 ht).norm
   have hg : Integrable g mu := by
     dsimp [g, mu]
-    exact (integrableOn_rpow_Iic hy1 c).div_const (abs t)
+    exact (zz61 hy1 c).div_const (abs t)
   have hfg : Filter.Eventually (fun x => f x <= g x) (ae mu) :=
     Eventually.of_forall fun x => by
-      exact norm_perron_left_horizontal_le hy ht
+      exact zz2q hy ht
   have hdInt : Integrable (g - f) mu := hg.sub hf
   have hdNonneg : Filter.Eventually (fun x => 0 <= (g - f) x) (ae mu) :=
     hfg.mono fun x hx => by
@@ -4559,7 +4559,7 @@ theorem norm_integral_perron_horizontal_Iic_lt
     apply ne_of_gt
     rw [Pi.sub_apply, sub_pos]
     dsimp [f, g]
-    rw [norm_perronKernelIntegrand hy]
+    rw [zz0a hy]
     simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re,
       Complex.I_re, mul_zero, Complex.ofReal_im, Complex.I_im, mul_one,
       sub_self, add_zero]
@@ -4608,7 +4608,7 @@ def perronKernelRemainder (y : Real) (s : Complex) : Complex :=
   dslope (fun z : Complex =>
     Complex.exp ((Real.log y : Complex) * z)) 0 s
 
-theorem differentiableAt_perronKernelRemainder
+theorem zz3v
     (y : Real) (s : Complex) :
     DifferentiableAt Complex (perronKernelRemainder y) s := by
   let h : Complex -> Complex := fun z =>
@@ -4627,7 +4627,7 @@ theorem differentiableAt_perronKernelRemainder
       dsimp [h]
       fun_prop)
 
-theorem perronKernelIntegrand_sub_pole_eq_remainder
+theorem zz2t
     {y : Real} (hy : 0 < y) :
     Set.EqOn
       (perronKernelIntegrand y - fun s : Complex => 1 / (s - 0))
@@ -4637,7 +4637,7 @@ theorem perronKernelIntegrand_sub_pole_eq_remainder
     intro h
     apply hs
     simp [h]
-  rw [Pi.sub_apply, perronKernelIntegrand_eq_exp hy]
+  rw [Pi.sub_apply, zz01 hy]
   rw [perronKernelRemainder, dslope_of_ne _ hs0]
   simp only [slope, sub_zero, Complex.exp_zero, mul_zero, one_div]
   simp only [vsub_eq_sub, smul_eq_mul]
@@ -4648,16 +4648,16 @@ theorem rectangleIntegral'_perron_eq_one
     (hRe : z.re <= w.re) (hIm : z.im <= w.im)
     (hZero : Membership.mem (nhds (0 : Complex)) (Complex.Rectangle z w)) :
     RectangleIntegral' (perronKernelIntegrand y) z w = 1 := by
-  apply ResidueTheoremOnRectangleWithSimplePole hRe hIm hZero
+  apply zz3m hRe hIm hZero
     (g := perronKernelRemainder y)
   next =>
     intro s _
-    exact (differentiableAt_perronKernelRemainder y s).differentiableWithinAt
+    exact (zz3v y s).differentiableWithinAt
   next =>
-    exact (perronKernelIntegrand_sub_pole_eq_remainder hy).mono
+    exact (zz2t hy).mono
       (Set.sdiff_subset_compl _ _)
 
-theorem truncatedPerronKernel_sub_one_eq_left_rectangle_terms
+theorem zz1n
     {y c T R : Real} (hy : 0 < y) (hc : 0 < c) (hT : 0 < T)
     (hR : 0 < R) :
     truncatedPerronKernel y c T - 1 =
@@ -4707,12 +4707,12 @@ open Filter Topology
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-private lemma norm_perron_left_vertical_integrand_le_bv420
+private lemma zz2n
     {y R t : Real} (hy : 0 < y) (hR : 0 < R) :
     norm (perronKernelIntegrand y
       (((-R : Real) : Complex) + (t : Complex) * Complex.I)) <=
       y ^ (-R) / R := by
-  rw [norm_perronKernelIntegrand hy]
+  rw [zz0a hy]
   simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re,
     mul_zero, Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero]
   have hLower : R <=
@@ -4737,7 +4737,7 @@ theorem norm_vIntegral'_perron_left_le
       (f := fun t : Real => perronKernelIntegrand y
         (((-R : Real) : Complex) + (t : Complex) * Complex.I))
       (C := y ^ (-R) / R)
-      (fun t _ => norm_perron_left_vertical_integrand_le_bv420 hy hR)
+      (fun t _ => zz2n hy hR)
     calc
       norm
           (intervalIntegral
@@ -4790,7 +4790,7 @@ open Filter Topology
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem truncatedPerronKernel_sub_one_eq_leftHorizontalIntegrals
+theorem zz17
     {y c T : Real} (hy1 : 1 < y) (hc : 0 < c) (hT : 0 < T) :
     truncatedPerronKernel y c T - 1 =
       -(1 / (2 * Real.pi * Complex.I) : Complex) *
@@ -4813,7 +4813,7 @@ theorem truncatedPerronKernel_sub_one_eq_leftHorizontalIntegrals
           HIntegral' (perronKernelIntegrand y) (-R) c T +
             VIntegral' (perronKernelIntegrand y) (-R) (-T) T) atTop := by
     filter_upwards [eventually_gt_atTop (0 : Real)] with R hR
-    exact truncatedPerronKernel_sub_one_eq_left_rectangle_terms hy hc hT hR
+    exact zz1n hy hc hT hR
   have hConst : Tendsto
       (fun _ : Real => truncatedPerronKernel y c T - 1) atTop
       (nhds
@@ -4838,7 +4838,7 @@ theorem truncatedPerronKernel_sub_one_eq_leftHorizontalIntegrals
     exact hR.symm
   exact tendsto_nhds_unique tendsto_const_nhds hConst
 
-theorem norm_truncatedPerronKernel_sub_one_lt_log_bound
+theorem zz2a
     {y c T : Real} (hy1 : 1 < y) (hc : 0 < c) (hT : 0 < T) :
     norm (truncatedPerronKernel y c T - 1) <
       y ^ c / (Real.pi * T * abs (Real.log y)) := by
@@ -4849,10 +4849,10 @@ theorem norm_truncatedPerronKernel_sub_one_lt_log_bound
   have hPlusAbs : 0 < abs T := abs_pos.mpr hT.ne'
   have hMinus : norm (leftHorizontalIntegral y c (-T)) < B := by
     simpa [B, leftHorizontalIntegral, abs_of_pos hT] using
-      (norm_integral_perron_horizontal_Iic_lt hy1 hc hMinusAbs)
+      (zz1c hy1 hc hMinusAbs)
   have hPlus : norm (leftHorizontalIntegral y c T) < B := by
     simpa [B, leftHorizontalIntegral, abs_of_pos hT] using
-      (norm_integral_perron_horizontal_Iic_lt hy1 hc hPlusAbs)
+      (zz1c hy1 hc hPlusAbs)
   have hCoeff : norm a = 1 / (2 * Real.pi) := by
     dsimp [a]
     rw [norm_div, norm_one, norm_mul, norm_mul]
@@ -4860,7 +4860,7 @@ theorem norm_truncatedPerronKernel_sub_one_lt_log_bound
   have hCoeffPos : 0 < norm a := by
     rw [hCoeff]
     positivity
-  rw [truncatedPerronKernel_sub_one_eq_leftHorizontalIntegrals hy1 hc hT]
+  rw [zz17 hy1 hc hT]
   change norm
       (-a * leftHorizontalIntegral y c (-T) +
         a * leftHorizontalIntegral y c T) < _
@@ -4882,7 +4882,7 @@ theorem norm_truncatedPerronKernel_sub_one_lt_log_bound
       field_simp [ne_of_gt Real.pi_pos]
       ring
 
-theorem circleIntegral_perronKernelIntegrand_eq
+theorem zz3l
     {y R : Real} (hy : 0 < y) (hR : 0 < R) :
     circleIntegral (perronKernelIntegrand y) 0 R =
       2 * Real.pi * Complex.I := by
@@ -4897,7 +4897,7 @@ theorem circleIntegral_perronKernelIntegrand_eq
   have hEq : perronKernelIntegrand y =
       fun z : Complex => Inv.inv (z - 0) * h z := by
     funext z
-    rw [perronKernelIntegrand_eq_exp hy]
+    rw [zz01 hy]
     dsimp [h]
     simp [div_eq_mul_inv, mul_comm]
   rw [hEq]
@@ -4919,7 +4919,7 @@ private lemma sqrt_one_add_div_sq_bv424
   rw [Real.sqrt_sq_eq_abs, abs_of_pos hc]
   rfl
 
-theorem perronRightArc_angle
+theorem zz2h
     {c T : Real} (hc : 0 < c) :
     perronRightArc c T (perronRightArcAngle c T) =
       (c : Complex) + (T : Complex) * Complex.I := by
@@ -4947,7 +4947,7 @@ theorem perronRightArc_neg_angle
     {c T : Real} (hc : 0 < c) :
     perronRightArc c T (-perronRightArcAngle c T) =
       (c : Complex) - (T : Complex) * Complex.I := by
-  have hPlus := perronRightArc_angle (T := T) hc
+  have hPlus := zz2h (T := T) hc
   apply Complex.ext
   next =>
     simp only [perronRightArc, circleMap_zero_re, Complex.sub_re,
@@ -4996,7 +4996,7 @@ theorem perronRightArc_re_ge
   have hEndpointRe :
       perronRightArcRadius c T * Real.cos (perronRightArcAngle c T) = c := by
     simpa [perronRightArc, circleMap_zero_re] using
-      congrArg Complex.re (perronRightArc_angle (T := T) hc)
+      congrArg Complex.re (zz2h (T := T) hc)
   have hMul := mul_le_mul_of_nonneg_left hCos hRadius
   simpa [perronRightArc, circleMap_zero_re, hEndpointRe] using hMul
 
@@ -5040,11 +5040,11 @@ theorem perronLeftArc_re_le
   have hEndpointRe :
       perronRightArcRadius c T * Real.cos (perronRightArcAngle c T) = c := by
     simpa [perronRightArc, circleMap_zero_re] using
-      congrArg Complex.re (perronRightArc_angle (T := T) hc)
+      congrArg Complex.re (zz2h (T := T) hc)
   have hMul := mul_le_mul_of_nonneg_left hCos hRadius
   simpa [perronLeftArc, circleMap_zero_re, hEndpointRe] using hMul
 
-theorem perronLeftArc_length_lt_two_pi
+theorem zz5p
     {c T : Real} (hc : 0 < c) (hT : 0 < T) :
     (2 * Real.pi - perronRightArcAngle c T) -
         perronRightArcAngle c T < 2 * Real.pi := by
@@ -5061,7 +5061,7 @@ def perronRightArcIntegral (y c T : Real) : Complex :=
     (-perronRightArcAngle c T) (perronRightArcAngle c T)
     MeasureTheory.volume
 
-private lemma continuous_perron_vertical_derivative_bv426
+private lemma zz2u
     {y c : Real} (hy : 0 < y) (hc : 0 < c) :
     Continuous
       (fun t : Real =>
@@ -5077,7 +5077,7 @@ private lemma continuous_perron_vertical_derivative_bv426
                 ((c : Complex) + (t : Complex) * Complex.I)) /
             ((c : Complex) + (t : Complex) * Complex.I)) := by
     funext t
-    rw [perronKernelIntegrand_eq_exp hy]
+    rw [zz01 hy]
   rw [hEq]
   fun_prop (disch :=
     intro t hzero
@@ -5085,7 +5085,7 @@ private lemma continuous_perron_vertical_derivative_bv426
     simp at hReal
     exact hc.ne' hReal)
 
-private lemma continuous_perron_arc_derivative_bv426
+private lemma zz3w
     {y c T : Real} (hy : 0 < y) (hc : 0 < c) :
     Continuous
       (fun theta : Real =>
@@ -5105,7 +5105,7 @@ private lemma continuous_perron_arc_derivative_bv426
                 ((Real.log y : Complex) * perronRightArc c T theta) /
               perronRightArc c T theta) := by
     funext theta
-    rw [perronKernelIntegrand_eq_exp hy]
+    rw [zz01 hy]
   rw [hEq]
   simp only [perronRightArc]
   fun_prop (disch :=
@@ -5114,7 +5114,7 @@ private lemma continuous_perron_arc_derivative_bv426
       circleMap_ne_center hRadius
     exact hCircleNe (by simpa [perronRightArc] using hzero))
 
-theorem vIntegral_eq_perronRightArcIntegral
+theorem zz1r
     {y c T : Real} (hy : 0 < y) (hc : 0 < c) (hT : 0 < T) :
     VIntegral (perronKernelIntegrand y) c (-T) T =
       perronRightArcIntegral y c T := by
@@ -5125,7 +5125,7 @@ theorem vIntegral_eq_perronRightArcIntegral
     dsimp [S]
     exact isOpen_lt continuous_const Complex.continuous_re
   choose F hF using hConvex.exists_forall_hasDerivWithinAt
-    (holomorphicOn_perronKernelIntegrand hy)
+    (zz0n hy)
   let vertical : Real -> Complex :=
     fun t => (c : Complex) + (t : Complex) * Complex.I
   have hVerticalMem (t : Real) : S (vertical t) := by
@@ -5149,7 +5149,7 @@ theorem vIntegral_eq_perronRightArcIntegral
     (fun t _ => hVerticalDeriv t)
     (by
       simpa [vertical] using
-        (continuous_perron_vertical_derivative_bv426 hy hc).intervalIntegrable (-T) T)
+        (zz2u hy hc).intervalIntegrable (-T) T)
   have hArcMem (theta : Real)
       (htheta : Set.uIcc (-perronRightArcAngle c T)
         (perronRightArcAngle c T) theta) :
@@ -5178,7 +5178,7 @@ theorem vIntegral_eq_perronRightArcIntegral
         perronKernelIntegrand y (perronRightArc c T theta))
     hArcDeriv
     (by
-      exact (continuous_perron_arc_derivative_bv426 (T := T) hy hc).intervalIntegrable
+      exact (zz3w (T := T) hy hc).intervalIntegrable
         (-perronRightArcAngle c T) (perronRightArcAngle c T))
   rw [VIntegral, smul_eq_mul]
   have hVerticalValue :
@@ -5192,7 +5192,7 @@ theorem vIntegral_eq_perronRightArcIntegral
   rw [hVerticalValue]
   rw [perronRightArcIntegral, hArcFTC]
   simp only [Function.comp_apply, vertical]
-  rw [perronRightArc_angle hc, perronRightArc_neg_angle hc]
+  rw [zz2h hc, perronRightArc_neg_angle hc]
   have hLower :
       (c : Complex) + ((-T : Real) : Complex) * Complex.I =
         (c : Complex) - (T : Complex) * Complex.I := by
@@ -5209,7 +5209,7 @@ def perronLeftArcIntegral (y c T : Real) : Complex :=
     (2 * Real.pi - perronRightArcAngle c T)
     MeasureTheory.volume
 
-private lemma continuous_perron_circle_integrand_bv427
+private lemma zz3a
     {y c T : Real} (hy : 0 < y) (hc : 0 < c) :
     Continuous
       (fun theta : Real =>
@@ -5229,7 +5229,7 @@ private lemma continuous_perron_circle_integrand_bv427
                 ((Real.log y : Complex) * perronLeftArc c T theta) /
               perronLeftArc c T theta) := by
     funext theta
-    rw [perronKernelIntegrand_eq_exp hy]
+    rw [zz01 hy]
   rw [hEq]
   simp only [perronLeftArc]
   fun_prop (disch :=
@@ -5238,7 +5238,7 @@ private lemma continuous_perron_circle_integrand_bv427
       circleMap_ne_center hRadius
     exact hCircleNe hzero)
 
-theorem perronArcIntegrals_add_eq_circleIntegral
+theorem zz37
     {y c T : Real} (hy : 0 < y) (hc : 0 < c) :
     perronRightArcIntegral y c T + perronLeftArcIntegral y c T =
       circleIntegral (perronKernelIntegrand y) 0 (perronRightArcRadius c T) := by
@@ -5248,7 +5248,7 @@ theorem perronArcIntegrals_add_eq_circleIntegral
     (perronLeftArc c T theta * Complex.I) *
       perronKernelIntegrand y (perronLeftArc c T theta)
   have hCont : Continuous q := by
-    simpa [q] using continuous_perron_circle_integrand_bv427 (T := T) hy hc
+    simpa [q] using zz3a (T := T) hy hc
   have hPeriodic : Function.Periodic q (2 * Real.pi) := by
     intro theta
     dsimp [q, perronLeftArc]
@@ -5312,7 +5312,7 @@ theorem perronArcIntegrals_add_eq_circleIntegral
       rw [hMiddleSplit]
     _ = intervalIntegral q 0 (2 * Real.pi) MeasureTheory.volume := hFullSplit
 
-theorem truncatedPerronKernel_sub_one_eq_neg_leftArc
+theorem zz2j
     {y c T : Real} (hy1 : 1 < y) (hc : 0 < c) (hT : 0 < T) :
     truncatedPerronKernel y c T - 1 =
       -(1 / (2 * Real.pi * Complex.I) : Complex) *
@@ -5330,12 +5330,12 @@ theorem truncatedPerronKernel_sub_one_eq_neg_leftArc
           perronLeftArcIntegral y c T =
           perronRightArcIntegral y c T +
             perronLeftArcIntegral y c T := by
-        rw [vIntegral_eq_perronRightArcIntegral hy hc hT]
+        rw [zz1r hy hc hT]
       _ = circleIntegral (perronKernelIntegrand y) 0
           (perronRightArcRadius c T) :=
-        perronArcIntegrals_add_eq_circleIntegral hy hc
+        zz37 hy hc
       _ = 2 * Real.pi * Complex.I :=
-        circleIntegral_perronKernelIntegrand_eq hy hRadius
+        zz3l hy hRadius
   let a : Complex := 1 / (2 * Real.pi * Complex.I)
   have hNormalize : a * (2 * Real.pi * Complex.I) = 1 := by
     dsimp [a]
@@ -5346,7 +5346,7 @@ theorem truncatedPerronKernel_sub_one_eq_neg_leftArc
   rw [<- hNormalize]
   linear_combination a * hRaw
 
-theorem norm_perronRightArc_integrand
+theorem zz2z
     {y c T theta : Real} (hy : 0 < y) (hc : 0 < c) :
     norm ((perronRightArc c T theta * Complex.I) *
       perronKernelIntegrand y (perronRightArc c T theta)) =
@@ -5357,21 +5357,21 @@ theorem norm_perronRightArc_integrand
   have hNorm : norm (perronRightArc c T theta) = perronRightArcRadius c T := by
     rw [perronRightArc, norm_circleMap_zero, abs_of_pos hRadius]
   rw [norm_mul, norm_mul, Complex.norm_I,
-    norm_perronKernelIntegrand hy, hNorm]
+    zz0a hy, hNorm]
   field_simp
 
-theorem norm_perronRightArc_integrand_le
+theorem zz5a
     {y c T theta : Real} (hy : 0 < y) (hy1 : y < 1)
     (hc : 0 < c) (hT : 0 < T)
     (htheta : Set.uIcc (-perronRightArcAngle c T)
       (perronRightArcAngle c T) theta) :
     norm ((perronRightArc c T theta * Complex.I) *
       perronKernelIntegrand y (perronRightArc c T theta)) <= y ^ c := by
-  rw [norm_perronRightArc_integrand hy hc]
+  rw [zz2z hy hc]
   exact Real.rpow_le_rpow_of_exponent_ge hy hy1.le
     (perronRightArc_re_ge hc hT htheta)
 
-theorem norm_perronRightArcIntegral_le
+theorem zz5s
     {y c T : Real} (hy : 0 < y) (hy1 : y < 1)
     (hc : 0 < c) (hT : 0 < T) :
     norm (perronRightArcIntegral y c T) <=
@@ -5380,10 +5380,10 @@ theorem norm_perronRightArcIntegral_le
   rw [perronRightArcIntegral]
   exact intervalIntegral.norm_integral_le_of_norm_le_const
     (fun theta htheta =>
-      norm_perronRightArc_integrand_le hy hy1 hc hT
+      zz5a hy hy1 hc hT
         (Set.uIoc_subset_uIcc htheta))
 
-theorem norm_perronRightArcIntegral_lt_pi_mul
+theorem zz42
     {y c T : Real} (hy : 0 < y) (hy1 : y < 1)
     (hc : 0 < c) (hT : 0 < T) :
     norm (perronRightArcIntegral y c T) < Real.pi * y ^ c := by
@@ -5401,12 +5401,12 @@ theorem norm_perronRightArcIntegral_lt_pi_mul
     norm (perronRightArcIntegral y c T) <=
         y ^ c * abs (perronRightArcAngle c T -
           (-perronRightArcAngle c T)) :=
-      norm_perronRightArcIntegral_le hy hy1 hc hT
+      zz5s hy hy1 hc hT
     _ < y ^ c * Real.pi :=
       mul_lt_mul_of_pos_left hLength (Real.rpow_pos_of_pos hy c)
     _ = Real.pi * y ^ c := by ring
 
-theorem norm_perronLeftArc_integrand_le
+theorem zz5i
     {y c T theta : Real} (hy1 : 1 < y) (hc : 0 < c) (hT : 0 < T)
     (htheta : Set.uIcc (perronRightArcAngle c T)
       (2 * Real.pi - perronRightArcAngle c T) theta) :
@@ -5417,7 +5417,7 @@ theorem norm_perronLeftArc_integrand_le
       perronKernelIntegrand y (perronLeftArc c T theta)) =
       y ^ (perronLeftArc c T theta).re by
     simpa [perronLeftArc, perronRightArc] using
-      (norm_perronRightArc_integrand (T := T) (theta := theta) hy hc)]
+      (zz2z (T := T) (theta := theta) hy hc)]
   exact Real.rpow_le_rpow_of_exponent_le hy1.le
     (perronLeftArc_re_le hc hT htheta)
 
@@ -5429,10 +5429,10 @@ theorem norm_perronLeftArcIntegral_le
   rw [perronLeftArcIntegral]
   exact intervalIntegral.norm_integral_le_of_norm_le_const
     (fun theta htheta =>
-      norm_perronLeftArc_integrand_le hy1 hc hT
+      zz5i hy1 hc hT
         (Set.uIoc_subset_uIcc htheta))
 
-theorem norm_perronLeftArcIntegral_lt_two_pi_mul
+theorem zz39
     {y c T : Real} (hy1 : 1 < y) (hc : 0 < c) (hT : 0 < T) :
     norm (perronLeftArcIntegral y c T) < 2 * Real.pi * y ^ c := by
   have hy : 0 < y := lt_trans Real.zero_lt_one hy1
@@ -5445,7 +5445,7 @@ theorem norm_perronLeftArcIntegral_lt_two_pi_mul
       (2 * Real.pi - perronRightArcAngle c T) -
         perronRightArcAngle c T := by
     linarith [Real.pi_pos]
-  have hLength := perronLeftArc_length_lt_two_pi hc hT
+  have hLength := zz5p hc hT
   calc
     norm (perronLeftArcIntegral y c T) <=
         y ^ c * abs ((2 * Real.pi - perronRightArcAngle c T) -
@@ -5458,7 +5458,7 @@ theorem norm_perronLeftArcIntegral_lt_two_pi_mul
       mul_lt_mul_of_pos_left hLength (Real.rpow_pos_of_pos hy c)
     _ = 2 * Real.pi * y ^ c := by ring
 
-theorem norm_truncatedPerronKernel_sub_one_lt_unit_bound
+theorem zz23
     {y c T : Real} (hy1 : 1 < y) (hc : 0 < c) (hT : 0 < T) :
     norm (truncatedPerronKernel y c T - 1) < y ^ c := by
   let a : Complex := 1 / (2 * Real.pi * Complex.I)
@@ -5469,19 +5469,19 @@ theorem norm_truncatedPerronKernel_sub_one_lt_unit_bound
   have hCoeffPos : 0 < norm a := by
     rw [hCoeff]
     positivity
-  rw [truncatedPerronKernel_sub_one_eq_neg_leftArc hy1 hc hT]
+  rw [zz2j hy1 hc hT]
   change norm (-a * perronLeftArcIntegral y c T) < _
   rw [norm_mul, norm_neg]
   calc
     norm a * norm (perronLeftArcIntegral y c T) <
         norm a * (2 * Real.pi * y ^ c) :=
       mul_lt_mul_of_pos_left
-        (norm_perronLeftArcIntegral_lt_two_pi_mul hy1 hc hT) hCoeffPos
+        (zz39 hy1 hc hT) hCoeffPos
     _ = y ^ c := by
       rw [hCoeff]
       field_simp [ne_of_gt Real.pi_pos]
 
-theorem norm_truncatedPerronKernel_sub_one_lt_min_bound
+theorem zz29
     {y c T : Real} (hy1 : 1 < y) (hc : 0 < c) (hT : 0 < T) :
     norm (truncatedPerronKernel y c T - 1) <
       y ^ c * min 1 (1 / (Real.pi * T * abs (Real.log y))) := by
@@ -5491,12 +5491,12 @@ theorem norm_truncatedPerronKernel_sub_one_lt_min_bound
     hPowerNonneg]
   apply lt_min
   next =>
-    simpa using norm_truncatedPerronKernel_sub_one_lt_unit_bound hy1 hc hT
+    simpa using zz23 hy1 hc hT
   next =>
     simpa [div_eq_mul_inv] using
-      norm_truncatedPerronKernel_sub_one_lt_log_bound hy1 hc hT
+      zz2a hy1 hc hT
 
-theorem norm_truncatedPerronKernel_sub_stepWeight_lt_of_one_lt
+theorem zz1h
     {y c T : Real} (hy1 : 1 < y) (hc : 0 < c) (hT : 0 < T) :
     norm (truncatedPerronKernel y c T -
       (perronStepWeight y : Complex)) <
@@ -5504,7 +5504,7 @@ theorem norm_truncatedPerronKernel_sub_stepWeight_lt_of_one_lt
   have hWeight : perronStepWeight y = 1 := by
     simp [perronStepWeight, not_lt_of_ge hy1.le, ne_of_gt hy1]
   rw [hWeight, Complex.ofReal_one]
-  exact norm_truncatedPerronKernel_sub_one_lt_min_bound hy1 hc hT
+  exact zz29 hy1 hc hT
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -5519,7 +5519,7 @@ open MeasureTheory Set
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem integrableOn_rpow_Ioi
+theorem zz60
     {y : Real} (hy : 0 < y) (hy1 : y < 1) (c : Real) :
     IntegrableOn (fun x : Real => y ^ x) (Ioi c) := by
   simpa [Real.rpow_def_of_pos hy] using
@@ -5551,7 +5551,7 @@ open Filter MeasureTheory Set Topology
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-private lemma sqrt_sq_add_sq_le_norm_add_mul_I_bv433
+private lemma zz3p
     {c t x : Real} (hc : 0 < c) (hcx : c <= x) :
     Real.sqrt (c ^ 2 + t ^ 2) <=
       norm ((x : Complex) + (t : Complex) * Complex.I) := by
@@ -5562,21 +5562,21 @@ private lemma sqrt_sq_add_sq_le_norm_add_mul_I_bv433
   apply Real.sqrt_le_sqrt
   nlinarith
 
-theorem norm_perron_horizontal_le
+theorem zz4c
     {y c t x : Real} (hy : 0 < y) (hc : 0 < c) (hcx : c <= x) :
     norm (perronKernelIntegrand y
       ((x : Complex) + (t : Complex) * Complex.I)) <=
       y ^ x / Real.sqrt (c ^ 2 + t ^ 2) := by
-  rw [norm_perronKernelIntegrand hy]
+  rw [zz0a hy]
   simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re,
     mul_zero, Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero]
   have hLower : Real.sqrt (c ^ 2 + t ^ 2) <=
       norm ((x : Complex) + (t : Complex) * Complex.I) :=
-    sqrt_sq_add_sq_le_norm_add_mul_I_bv433 hc hcx
+    zz3p hc hcx
   have hD : 0 < Real.sqrt (c ^ 2 + t ^ 2) := by positivity
   exact div_le_div_of_nonneg_left (Real.rpow_nonneg hy.le x) hD hLower
 
-theorem integrableOn_perron_horizontal_Ioi
+theorem zz4u
     {y c t : Real} (hy : 0 < y) (hy1 : y < 1) (hc : 0 < c) :
     IntegrableOn
       (fun x : Real => perronKernelIntegrand y
@@ -5587,7 +5587,7 @@ theorem integrableOn_perron_horizontal_Ioi
     dsimp [D]
     positivity
   have hDom : IntegrableOn (fun x : Real => y ^ x / D) (Ioi c) :=
-    (integrableOn_rpow_Ioi hy hy1 c).div_const D
+    (zz60 hy hy1 c).div_const D
   apply hDom.mono'
   next =>
     apply ContinuousOn.aestronglyMeasurable _ measurableSet_Ioi
@@ -5601,7 +5601,7 @@ theorem integrableOn_perron_horizontal_Ioi
                   ((u : Complex) + (t : Complex) * Complex.I)) /
               ((u : Complex) + (t : Complex) * Complex.I) := by
       funext u
-      exact perronKernelIntegrand_eq_exp hy _
+      exact zz01 hy _
     rw [hEq]
     have hNumerator :
         ContinuousAt
@@ -5623,9 +5623,9 @@ theorem integrableOn_perron_horizontal_Ioi
     exact (hNumerator.div hDenominator hNe).continuousWithinAt
   next =>
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    exact norm_perron_horizontal_le hy hc hx.le
+    exact zz4c hy hc hx.le
 
-theorem norm_integral_perron_horizontal_Ioi_le
+theorem zz1b
     {y c t : Real} (hy : 0 < y) (hy1 : y < 1) (hc : 0 < c) :
     norm
         (integral (volume.restrict (Ioi c))
@@ -5635,7 +5635,7 @@ theorem norm_integral_perron_horizontal_Ioi_le
         (Real.sqrt (c ^ 2 + t ^ 2) * abs (Real.log y)) := by
   let D : Real := Real.sqrt (c ^ 2 + t ^ 2)
   have hDom : IntegrableOn (fun x : Real => y ^ x / D) (Ioi c) :=
-    (integrableOn_rpow_Ioi hy hy1 c).div_const D
+    (zz60 hy hy1 c).div_const D
   have hNorm :
       norm
           (integral (volume.restrict (Ioi c))
@@ -5644,7 +5644,7 @@ theorem norm_integral_perron_horizontal_Ioi_le
         integral (volume.restrict (Ioi c)) (fun x : Real => y ^ x / D) := by
     apply MeasureTheory.norm_integral_le_of_norm_le hDom
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    exact norm_perron_horizontal_le hy hc hx.le
+    exact zz4c hy hc hx.le
   calc
     norm
         (integral (volume.restrict (Ioi c))
@@ -5677,11 +5677,11 @@ theorem tendsto_hIntegral'_right_atTop
   have hLimit := intervalIntegral_tendsto_integral_Ioi
     (f := fun x : Real => perronKernelIntegrand y
       ((x : Complex) + (t : Complex) * Complex.I)) c
-    (integrableOn_perron_horizontal_Ioi (t := t) hy hy1 hc) tendsto_id
+    (zz4u (t := t) hy hy1 hc) tendsto_id
   simpa [HIntegral', HIntegral, rightHorizontalIntegral, smul_eq_mul] using
     hLimit.const_smul (1 / (2 * Real.pi * Complex.I) : Complex)
 
-theorem vIntegral_eq_right_rectangle_terms
+theorem zz4q
     {y c T R : Real} (hy : 0 < y) (hc : 0 < c) (hT : 0 < T)
     (hcR : c <= R) :
     VIntegral (perronKernelIntegrand y) c (-T) T =
@@ -5703,7 +5703,7 @@ theorem vIntegral_eq_right_rectangle_terms
       simpa [z, w] using hCoords.1
     exact hc.trans_le hLower
   have hZero : RectangleIntegral (perronKernelIntegrand y) z w = 0 :=
-    (holomorphicOn_perronKernelIntegrand hy).vanishesOnRectangle hSubset
+    (zz0n hy).zz4m hSubset
   have hExpanded :
       HIntegral (perronKernelIntegrand y) c R (-T) -
           HIntegral (perronKernelIntegrand y) c R T +
@@ -5712,7 +5712,7 @@ theorem vIntegral_eq_right_rectangle_terms
     simpa [z, w, RectangleIntegral] using hZero
   linear_combination -hExpanded
 
-theorem truncatedPerronKernel_eq_right_rectangle_terms
+theorem zz2d
     {y c T R : Real} (hy : 0 < y) (hc : 0 < c) (hT : 0 < T)
     (hcR : c <= R) :
     truncatedPerronKernel y c T =
@@ -5720,7 +5720,7 @@ theorem truncatedPerronKernel_eq_right_rectangle_terms
         HIntegral' (perronKernelIntegrand y) c R T +
           VIntegral' (perronKernelIntegrand y) R (-T) T := by
   simp only [truncatedPerronKernel, HIntegral', VIntegral']
-  rw [vIntegral_eq_right_rectangle_terms hy hc hT hcR]
+  rw [zz4q hy hc hT hcR]
   module
 
 end BombieriVinogradov.SiegelWalfisz
@@ -5736,18 +5736,18 @@ open Filter Topology
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-private lemma norm_perron_vertical_integrand_le_bv435
+private lemma zz3i
     {y R t : Real} (hy : 0 < y) (hR : 0 < R) :
     norm (perronKernelIntegrand y
       ((R : Complex) + (t : Complex) * Complex.I)) <= y ^ R / R := by
-  rw [norm_perronKernelIntegrand hy]
+  rw [zz0a hy]
   simp only [Complex.add_re, Complex.ofReal_re, Complex.mul_re, Complex.I_re,
     mul_zero, Complex.ofReal_im, Complex.I_im, mul_one, sub_self, add_zero]
   have hLower : R <= norm ((R : Complex) + (t : Complex) * Complex.I) := by
     simpa using Complex.re_le_norm ((R : Complex) + (t : Complex) * Complex.I)
   exact div_le_div_of_nonneg_left (Real.rpow_nonneg hy.le R) hR hLower
 
-theorem norm_vIntegral_perron_right_le
+theorem zz5q
     {y R T : Real} (hy : 0 < y) (hR : 0 < R) (hT : 0 <= T) :
     norm (VIntegral (perronKernelIntegrand y) R (-T) T) <=
       2 * T * (y ^ R / R) := by
@@ -5758,7 +5758,7 @@ theorem norm_vIntegral_perron_right_le
     (f := fun t : Real => perronKernelIntegrand y
       ((R : Complex) + (t : Complex) * Complex.I))
     (C := y ^ R / R)
-    (fun t _ => norm_perron_vertical_integrand_le_bv435 hy hR)
+    (fun t _ => zz3i hy hR)
   calc
     norm
         (intervalIntegral
@@ -5781,7 +5781,7 @@ theorem norm_vIntegral'_perron_right_le
         norm (1 / (2 * (Real.pi : Complex) * Complex.I)) *
           (2 * T * (y ^ R / R)) := by
       gcongr
-      exact norm_vIntegral_perron_right_le hy hR hT
+      exact zz5q hy hR hT
     _ = (T / Real.pi) * (y ^ R / R) := by
       rw [norm_div, norm_one, norm_mul, norm_mul]
       simp [Complex.norm_I, abs_of_pos Real.pi_pos]
@@ -5816,7 +5816,7 @@ open Filter Topology
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem truncatedPerronKernel_eq_rightHorizontalIntegrals
+theorem zz1z
     {y c T : Real} (hy : 0 < y) (hy1 : y < 1) (hc : 0 < c)
     (hT : 0 < T) :
     truncatedPerronKernel y c T =
@@ -5836,7 +5836,7 @@ theorem truncatedPerronKernel_eq_rightHorizontalIntegrals
           HIntegral' (perronKernelIntegrand y) c R T +
             VIntegral' (perronKernelIntegrand y) R (-T) T) atTop := by
     filter_upwards [eventually_ge_atTop c] with R hR
-    exact truncatedPerronKernel_eq_right_rectangle_terms hy hc hT hR
+    exact zz2d hy hc hT hR
   have hConst : Tendsto (fun _ : Real => truncatedPerronKernel y c T) atTop
       (nhds
         ((1 / (2 * Real.pi * Complex.I) : Complex) *
@@ -5860,7 +5860,7 @@ theorem truncatedPerronKernel_eq_rightHorizontalIntegrals
     exact hR.symm
   exact tendsto_nhds_unique tendsto_const_nhds hConst
 
-theorem norm_truncatedPerronKernel_le_sqrt_log_bound
+theorem zz2m
     {y c T : Real} (hy : 0 < y) (hy1 : y < 1) (hc : 0 < c)
     (hT : 0 < T) :
     norm (truncatedPerronKernel y c T) <=
@@ -5871,17 +5871,17 @@ theorem norm_truncatedPerronKernel_le_sqrt_log_bound
     y ^ c / (Real.sqrt (c ^ 2 + T ^ 2) * abs (Real.log y))
   have hMinus : norm (rightHorizontalIntegral y c (-T)) <= B := by
     simpa [B, rightHorizontalIntegral] using
-      (norm_integral_perron_horizontal_Ioi_le
+      (zz1b
         (t := -T) hy hy1 hc)
   have hPlus : norm (rightHorizontalIntegral y c T) <= B := by
     simpa [B, rightHorizontalIntegral] using
-      (norm_integral_perron_horizontal_Ioi_le
+      (zz1b
         (t := T) hy hy1 hc)
   have hCoeff : norm a = 1 / (2 * Real.pi) := by
     dsimp [a]
     rw [norm_div, norm_one, norm_mul, norm_mul]
     simp [Complex.norm_I, abs_of_pos Real.pi_pos]
-  rw [truncatedPerronKernel_eq_rightHorizontalIntegrals hy hy1 hc hT]
+  rw [zz1z hy hy1 hc hT]
   change norm
       (a * rightHorizontalIntegral y c (-T) -
         a * rightHorizontalIntegral y c T) <= _
@@ -5903,7 +5903,7 @@ theorem norm_truncatedPerronKernel_le_sqrt_log_bound
       field_simp [ne_of_gt Real.pi_pos]
       ring
 
-theorem norm_truncatedPerronKernel_lt_log_bound
+theorem zz3h
     {y c T : Real} (hy : 0 < y) (hy1 : y < 1) (hc : 0 < c)
     (hT : 0 < T) :
     norm (truncatedPerronKernel y c T) <
@@ -5921,10 +5921,10 @@ theorem norm_truncatedPerronKernel_lt_log_bound
       Real.pi * T * abs (Real.log y) <
         Real.pi * Real.sqrt (c ^ 2 + T ^ 2) * abs (Real.log y) := by
     nlinarith [Real.pi_pos]
-  exact (norm_truncatedPerronKernel_le_sqrt_log_bound hy hy1 hc hT).trans_lt
+  exact (zz2m hy hy1 hc hT).trans_lt
     (div_lt_div_of_pos_left hNumerator hSmallDenom hDenomLt)
 
-theorem norm_truncatedPerronKernel_lt_unit_bound
+theorem zz38
     {y c T : Real} (hy : 0 < y) (hy1 : y < 1)
     (hc : 0 < c) (hT : 0 < T) :
     norm (truncatedPerronKernel y c T) < y ^ c := by
@@ -5939,18 +5939,18 @@ theorem norm_truncatedPerronKernel_lt_unit_bound
   have hPowerPos : 0 < y ^ c := Real.rpow_pos_of_pos hy c
   rw [truncatedPerronKernel, VIntegral']
   change norm (a * VIntegral (perronKernelIntegrand y) c (-T) T) < _
-  rw [vIntegral_eq_perronRightArcIntegral hy hc hT, norm_mul]
+  rw [zz1r hy hc hT, norm_mul]
   calc
     norm a * norm (perronRightArcIntegral y c T) <
         norm a * (Real.pi * y ^ c) :=
       mul_lt_mul_of_pos_left
-        (norm_perronRightArcIntegral_lt_pi_mul hy hy1 hc hT) hCoeffPos
+        (zz42 hy hy1 hc hT) hCoeffPos
     _ = y ^ c / 2 := by
       rw [hCoeff]
       field_simp [ne_of_gt Real.pi_pos]
     _ < y ^ c := by linarith
 
-theorem norm_truncatedPerronKernel_lt_min_bound
+theorem zz3g
     {y c T : Real} (hy : 0 < y) (hy1 : y < 1)
     (hc : 0 < c) (hT : 0 < T) :
     norm (truncatedPerronKernel y c T) <
@@ -5960,12 +5960,12 @@ theorem norm_truncatedPerronKernel_lt_min_bound
     hPowerNonneg]
   apply lt_min
   next =>
-    simpa using norm_truncatedPerronKernel_lt_unit_bound hy hy1 hc hT
+    simpa using zz38 hy hy1 hc hT
   next =>
     simpa [div_eq_mul_inv] using
-      norm_truncatedPerronKernel_lt_log_bound hy hy1 hc hT
+      zz3h hy hy1 hc hT
 
-theorem norm_truncatedPerronKernel_sub_stepWeight_lt_of_lt_one
+theorem zz1i
     {y c T : Real} (hy : 0 < y) (hy1 : y < 1)
     (hc : 0 < c) (hT : 0 < T) :
     norm (truncatedPerronKernel y c T -
@@ -5974,7 +5974,7 @@ theorem norm_truncatedPerronKernel_sub_stepWeight_lt_of_lt_one
   have hWeight : perronStepWeight y = 0 := by
     simp [perronStepWeight, hy1]
   rw [hWeight, Complex.ofReal_zero, sub_zero]
-  exact norm_truncatedPerronKernel_lt_min_bound hy hy1 hc hT
+  exact zz3g hy hy1 hc hT
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -6000,7 +6000,7 @@ noncomputable section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-private lemma inv_ofReal_add_ofReal_mul_I_bv441 (c t : Real) :
+private lemma zz52 (c t : Real) :
     Inv.inv ((c : Complex) + (t : Complex) * Complex.I) =
       ((c / (c ^ 2 + t ^ 2) : Real) : Complex) -
         ((t / (c ^ 2 + t ^ 2) : Real) : Complex) * Complex.I := by
@@ -6008,7 +6008,7 @@ private lemma inv_ofReal_add_ofReal_mul_I_bv441 (c t : Real) :
   simp [Complex.normSq_apply, div_eq_mul_inv]
   ring
 
-private lemma odd_fraction_integral_eq_zero_bv441 (c T : Real) :
+private lemma zz4i (c T : Real) :
     intervalIntegral (fun t : Real => t / (c ^ 2 + t ^ 2)) (-T) T
         MeasureTheory.volume = 0 := by
   let f : Real -> Real := fun t => t / (c ^ 2 + t ^ 2)
@@ -6035,7 +6035,7 @@ private lemma odd_fraction_integral_eq_zero_bv441 (c T : Real) :
     linarith
   simpa [f] using hZero
 
-private lemma reciprocal_vertical_integral_eq_arctan_bv441
+private lemma zz2k
     {c T : Real} (hc : 0 < c) :
     intervalIntegral
         (fun t : Real => Inv.inv ((c : Complex) + (t : Complex) * Complex.I))
@@ -6077,7 +6077,7 @@ private lemma reciprocal_vertical_integral_eq_arctan_bv441
           (-T) T MeasureTheory.volume := by
       apply intervalIntegral.integral_congr
       intro t _
-      exact inv_ofReal_add_ofReal_mul_I_bv441 c t
+      exact zz52 c t
     _ = intervalIntegral
           (fun t : Real => ((c / (c ^ 2 + t ^ 2) : Real) : Complex))
           (-T) T MeasureTheory.volume -
@@ -6091,22 +6091,22 @@ private lemma reciprocal_vertical_integral_eq_arctan_bv441
     _ = ((2 * Real.arctan (T / c) : Real) : Complex) := by
       rw [intervalIntegral.integral_mul_const]
       rw [intervalIntegral.integral_ofReal, intervalIntegral.integral_ofReal]
-      rw [hRealIntegral, odd_fraction_integral_eq_zero_bv441]
+      rw [hRealIntegral, zz4i]
       simp
 
-theorem truncatedPerronKernel_one_eq_arctan
+theorem zz4f
     {c T : Real} (hc : 0 < c) :
     truncatedPerronKernel 1 c T =
       (Real.arctan (T / c) / Real.pi : Complex) := by
   rw [truncatedPerronKernel]
   simp [perronKernelIntegrand, VIntegral', VIntegral]
-  rw [reciprocal_vertical_integral_eq_arctan_bv441 hc]
+  rw [zz2k hc]
   push_cast
   field_simp
   ring_nf
   simp [Complex.I_sq]
 
-theorem norm_truncatedPerronKernel_one_sub_perronStepWeight_lt
+theorem zz1j
     {c T : Real} (hc : 0 < c) (hT : 0 < T) :
     norm
         (truncatedPerronKernel 1 c T -
@@ -6132,7 +6132,7 @@ theorem norm_truncatedPerronKernel_one_sub_perronStepWeight_lt
       field_simp [ne_of_gt Real.pi_pos]
     rw [hHalf] at hScaledUpper
     exact sub_neg.mpr hScaledUpper
-  rw [truncatedPerronKernel_one_eq_arctan hc, perronStepWeight_one]
+  rw [zz4f hc, perronStepWeight_one]
   rw [(Complex.ofReal_div _ _).symm, (Complex.ofReal_sub _ _).symm,
     Complex.norm_real, Real.norm_eq_abs]
   rw [abs_of_neg hDifferenceNeg]
@@ -6150,7 +6150,7 @@ theorem norm_truncatedPerronKernel_one_sub_perronStepWeight_lt
     Real.arctan (c / T) / Real.pi < (c / T) / Real.pi := hScaled
     _ = c / (Real.pi * T) := by field_simp
 
-theorem norm_truncatedPerronKernel_sub_stepWeight_lt
+theorem zz2l
     {y c T : Real} (hy : 0 < y) (hc : 0 < c) (hT : 0 < T) :
     norm (truncatedPerronKernel y c T -
       (perronStepWeight y : Complex)) <
@@ -6159,17 +6159,17 @@ theorem norm_truncatedPerronKernel_sub_stepWeight_lt
   rcases lt_trichotomy y 1 with hy1 | hyeq | hy1
   next =>
     rw [if_neg (ne_of_lt hy1)]
-    exact norm_truncatedPerronKernel_sub_stepWeight_lt_of_lt_one
+    exact zz1i
       hy hy1 hc hT
   next =>
     subst y
     rw [if_pos rfl]
-    exact norm_truncatedPerronKernel_one_sub_perronStepWeight_lt hc hT
+    exact zz1j hc hT
   next =>
     rw [if_neg (ne_of_gt hy1)]
-    exact norm_truncatedPerronKernel_sub_stepWeight_lt_of_one_lt hy1 hc hT
+    exact zz1h hy1 hc hT
 
-theorem norm_scalarPerronErrorTerm_le_majorant
+theorem zz1a
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     {c T : Real} (hc : 0 < c) (hT : 0 < T) (n : Nat) :
     norm (scalarPerronErrorTerm chi x c T n) <=
@@ -6183,7 +6183,7 @@ theorem norm_scalarPerronErrorTerm_le_majorant
     have hnPos : 0 < n := Nat.pos_of_ne_zero hn
     have hRatioPos : 0 < (x : Real) / (n : Real) :=
       div_pos (by exact_mod_cast hx) (by exact_mod_cast hnPos)
-    have hPerron := norm_truncatedPerronKernel_sub_stepWeight_lt
+    have hPerron := zz2l
       hRatioPos hc hT
     rw [scalarPerronErrorTerm, scalarPerronSeriesTerm,
       scalarPerronStepTerm, if_neg hn, if_neg hn,
@@ -6200,23 +6200,23 @@ theorem norm_scalarPerronErrorTerm_le_majorant
     rw [hFactor, norm_mul]
     exact mul_le_mul_of_nonneg_left hPerron.le (norm_nonneg _)
 
-theorem summable_norm_scalarPerronErrorTerm
+theorem zz1s
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     {c T : Real} (hc : 1 < c) (hT : 0 < T) :
     Summable (fun n : Nat => norm (scalarPerronErrorTerm chi x c T n)) := by
   apply Summable.of_nonneg_of_le
     (fun _ => norm_nonneg _)
-    (fun n => norm_scalarPerronErrorTerm_le_majorant chi hx
+    (fun n => zz1a chi hx
       (lt_trans zero_lt_one hc) hT n)
-    (summable_scalarPerronErrorMajorantTerm chi hx hc hT)
+    (zz08 chi hx hc hT)
 
-theorem summable_scalarPerronErrorTerm
+theorem zz5o
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     {c T : Real} (hc : 1 < c) (hT : 0 < T) :
     Summable (scalarPerronErrorTerm chi x c T) :=
-  summable_norm_iff.mp (summable_norm_scalarPerronErrorTerm chi hx hc hT)
+  summable_norm_iff.mp (zz1s chi hx hc hT)
 
-theorem summable_scalarPerronSeriesTerm
+theorem zz5f
     {N : Nat} (chi : DirichletCharacter Complex N) {x : Nat} (hx : 0 < x)
     {c T : Real} (hc : 1 < c) (hT : 0 < T) :
     Summable (scalarPerronSeriesTerm chi x c T) := by
@@ -6226,40 +6226,40 @@ theorem summable_scalarPerronSeriesTerm
     unfold scalarPerronErrorTerm
     ring
   rw [hFunction]
-  exact (summable_scalarPerronErrorTerm chi hx hc hT).add
-    (summable_scalarPerronStepTerm chi)
+  exact (zz5o chi hx hc hT).add
+    (zz2x chi)
 
-theorem norm_explicitFormulaVerticalIntegral_sub_halfSum_le
+theorem zz1q
     {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
     {x : Nat} (hx : 0 < x) {c T : Real} (hc : 1 < c) (hT : 0 < T) :
     norm (explicitFormulaVerticalIntegral chi x c T -
       characterChebyshevHalfSum x chi) <=
       tsum (scalarPerronErrorMajorantTerm chi x c T) := by
-  have hErrorNorm := summable_norm_scalarPerronErrorTerm chi hx hc hT
-  have hMajorant := summable_scalarPerronErrorMajorantTerm chi hx hc hT
-  have hSeries := summable_scalarPerronSeriesTerm chi hx hc hT
-  have hStep := summable_scalarPerronStepTerm (x := x) chi
-  rw [explicitFormulaVerticalIntegral_eq_tsum_scalarPerronSeriesTerm chi hx hc]
-  rw [<- tsum_scalarPerronStepTerm_eq_characterChebyshevHalfSum chi hx]
+  have hErrorNorm := zz1s chi hx hc hT
+  have hMajorant := zz08 chi hx hc hT
+  have hSeries := zz5f chi hx hc hT
+  have hStep := zz2x (x := x) chi
+  rw [zz0s chi hx hc]
+  rw [<- zz1g chi hx]
   rw [<- hSeries.tsum_sub hStep]
   change norm (tsum (scalarPerronErrorTerm chi x c T)) <= _
   exact (norm_tsum_le_tsum_norm hErrorNorm).trans
     (hErrorNorm.tsum_le_tsum
-      (fun n => norm_scalarPerronErrorTerm_le_majorant chi hx
+      (fun n => zz1a chi hx
         (lt_trans zero_lt_one hc) hT n)
       hMajorant)
 
-theorem norm_explicitFormulaVerticalIntegral_sub_halfSum_le_source
+theorem zz10
     {N : Nat} [NeZero N] (chi : DirichletCharacter Complex N)
     {x : Nat} (hx : 0 < x) {c T : Real} (hc : 1 < c) (hT : 0 < T) :
     norm (explicitFormulaVerticalIntegral chi x c T -
       characterChebyshevHalfSum x chi) <=
       tsum (sourcePerronErrorMajorantTerm x c T) := by
-  exact (norm_explicitFormulaVerticalIntegral_sub_halfSum_le chi hx hc hT).trans
-    ((summable_scalarPerronErrorMajorantTerm chi hx hc hT).tsum_le_tsum
-      (fun n => scalarPerronErrorMajorantTerm_le_source chi hx
+  exact (zz1q chi hx hc hT).trans
+    ((zz08 chi hx hc hT).tsum_le_tsum
+      (fun n => zz3c chi hx
         (lt_trans zero_lt_one hc) hT n)
-      (summable_sourcePerronErrorMajorantTerm hx hc hT))
+      (zz18 hx hc hT))
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -6274,7 +6274,7 @@ open Set
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem exists_vonMangoldtLSeriesNormSum_le_div :
+theorem zz3k :
     Exists fun C : Real => And (0 < C) (forall c : Real,
       1 < c -> c < 2 ->
         vonMangoldtLSeriesNormSum c <= C / (c - 1)) := by
@@ -6296,7 +6296,7 @@ theorem exists_vonMangoldtLSeriesNormSum_le_div :
     ring
   have hSeriesBound : vonMangoldtLSeriesNormSum c <=
       1 / (c - 1) + C0 := by
-    rw [vonMangoldtLSeriesNormSum_eq_neg_logDeriv_re hcLower]
+    rw [zz2i hcLower]
     rw [hPoint] at hRaw
     rw [neg_div, Complex.neg_re]
     exact hRaw
@@ -6311,7 +6311,7 @@ theorem exists_vonMangoldtLSeriesNormSum_le_div :
     _ <= 1 / (c - 1) + C0 / (c - 1) := add_le_add_right hC0Div _
     _ = (1 + C0) / (c - 1) := by ring
 
-theorem norm_LSeriesTerm_vonMangoldt_antitone
+theorem zz43
     {c d : Real} (hcd : c <= d) (n : Nat) :
     norm (LSeries.term
       (fun m : Nat => (ArithmeticFunction.vonMangoldt m : Complex))
@@ -6319,8 +6319,8 @@ theorem norm_LSeriesTerm_vonMangoldt_antitone
     norm (LSeries.term
       (fun m : Nat => (ArithmeticFunction.vonMangoldt m : Complex))
       (c : Complex) n) := by
-  rw [norm_LSeriesTerm_vonMangoldt_eq,
-    norm_LSeriesTerm_vonMangoldt_eq]
+  rw [zz0e,
+    zz0e]
   by_cases hn : n = 0
   case pos =>
     subst n
@@ -6340,7 +6340,7 @@ theorem norm_LSeriesTerm_vonMangoldt_antitone
           ArithmeticFunction.vonMangoldt_nonneg
       _ = ArithmeticFunction.vonMangoldt n / (n : Real) ^ c := by ring
 
-theorem vonMangoldtLSeriesNormSum_antitone
+theorem zz4p
     {c d : Real} (hc : 1 < c) (hcd : c <= d) :
     vonMangoldtLSeriesNormSum d <= vonMangoldtLSeriesNormSum c := by
   have hd : 1 < d := lt_of_lt_of_le hc hcd
@@ -6350,13 +6350,13 @@ theorem vonMangoldtLSeriesNormSum_antitone
     (s := (c : Complex)) (by simpa using hc)
   unfold vonMangoldtLSeriesNormSum
   exact hSummableD.norm.tsum_le_tsum
-    (norm_LSeriesTerm_vonMangoldt_antitone hcd) hSummableC.norm
+    (zz43 hcd) hSummableC.norm
 
-theorem exists_vonMangoldtLSeriesNormSum_le_div_le_three :
+theorem zz25 :
     Exists fun C : Real => And (0 < C) (forall c : Real,
       1 < c -> c <= 3 ->
         vonMangoldtLSeriesNormSum c <= C / (c - 1)) := by
-  have hExist := exists_vonMangoldtLSeriesNormSum_le_div
+  have hExist := zz3k
   let C0 : Real := hExist.choose
   have hSpec := hExist.choose_spec
   have hC0 : 0 < C0 := hSpec.1
@@ -6378,7 +6378,7 @@ theorem exists_vonMangoldtLSeriesNormSum_le_div_le_three :
           _ = (4 * C0) / (c - 1) := by ring
   case neg =>
     have hcTwo : (2 : Real) <= c := le_of_not_gt hc2
-    have hMono := vonMangoldtLSeriesNormSum_antitone
+    have hMono := zz4p
       (c := (3 / 2 : Real)) (d := c) (by norm_num) (by linarith)
     have hAt := hNarrow (3 / 2 : Real) (by norm_num) (by norm_num)
     have hFixed : vonMangoldtLSeriesNormSum c <= 2 * C0 := by
@@ -6409,10 +6409,10 @@ namespace BombieriVinogradov.SiegelWalfisz
 noncomputable def quadraticCharacterFour : DirichletCharacter ℂ 4 :=
   ZMod.χ₄.ringHomComp (Int.castRingHom ℂ)
 
-theorem quadraticCharacterFour_sq : quadraticCharacterFour ^ 2 = 1 :=
+theorem zz0j : quadraticCharacterFour ^ 2 = 1 :=
   (ZMod.isQuadratic_χ₄.comp (Int.castRingHom ℂ)).sq_eq_one
 
-theorem quadraticCharacterFour_ne_one : quadraticCharacterFour ≠ 1 := by
+theorem zz0b : quadraticCharacterFour ≠ 1 := by
   rw [quadraticCharacterFour, MulChar.ringHomComp_ne_one_iff Int.cast_injective]
   intro hone
   have hvalue := congrArg (fun chi : MulChar (ZMod 4) ℤ ↦ chi (3 : ℕ)) hone
@@ -6425,7 +6425,7 @@ theorem quadraticCharacterFour_ne_one : quadraticCharacterFour ≠ 1 := by
   rw [honeValue] at hvalue
   norm_num at hvalue
 
-theorem three_le_level_of_ne_one {N : ℕ} [NeZero N]
+theorem zz4o {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ≠ 1) : 3 ≤ N := by
   by_contra hN
   have hNle : N ≤ 2 := by omega
@@ -6438,7 +6438,7 @@ theorem three_le_level_of_ne_one {N : ℕ} [NeZero N]
     subst x
     simp
 
-theorem primitiveCharacter_ne_one {N : ℕ} [NeZero N]
+theorem zz11 {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ≠ 1) :
     chi.primitiveCharacter ≠ 1 := by
   intro hprimitive
@@ -6446,7 +6446,7 @@ theorem primitiveCharacter_ne_one {N : ℕ} [NeZero N]
   rw [← chi.changeLevel_primitiveCharacter, hprimitive]
   simp
 
-theorem primitiveCharacter_sq_eq_one {N : ℕ} [NeZero N]
+theorem zz1o {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ^ 2 = 1) :
     chi.primitiveCharacter ^ 2 = 1 := by
   apply DirichletCharacter.changeLevel_injective chi.conductor_dvd_level
@@ -6456,14 +6456,14 @@ theorem three_le_conductor_of_ne_one {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ≠ 1) :
     3 ≤ chi.conductor := by
   let _ : NeZero chi.conductor := ⟨chi.conductor_ne_zero⟩
-  exact three_le_level_of_ne_one chi.primitiveCharacter
-    (primitiveCharacter_ne_one chi hchi)
+  exact zz4o chi.primitiveCharacter
+    (zz11 chi hchi)
 
-theorem quadraticCharacterFour_isPrimitive :
+theorem zz0q :
     DirichletCharacter.IsPrimitive quadraticCharacterFour := by
   rw [DirichletCharacter.IsPrimitive]
   have hlower := three_le_conductor_of_ne_one quadraticCharacterFour
-    quadraticCharacterFour_ne_one
+    zz0b
   have hdvd := quadraticCharacterFour.conductor_dvd_level
   have hupper : quadraticCharacterFour.conductor ≤ 4 :=
     Nat.le_of_dvd (by norm_num) hdvd
@@ -6471,7 +6471,7 @@ theorem quadraticCharacterFour_isPrimitive :
   · norm_num at hdvd
   · rfl
 
-theorem crossLevelMul_sq_eq_one {N M : ℕ}
+theorem zz54 {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchiSquare : chi ^ 2 = 1) (hpsiSquare : psi ^ 2 = 1) :
@@ -6480,7 +6480,7 @@ theorem crossLevelMul_sq_eq_one {N M : ℕ}
       DirichletCharacter.changeLevel (Nat.dvd_lcm_right N M) psi) ^ 2 = 1
   rw [mul_pow, ← map_pow, hchiSquare, map_one, ← map_pow, hpsiSquare, map_one, one_mul]
 
-theorem crossLevelMul_ne_one_of_primitive_of_ne {N M : ℕ}
+theorem zz13 {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchi : DirichletCharacter.IsPrimitive chi)
@@ -6507,7 +6507,7 @@ section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem quadraticValue_cases {N : ℕ} (χ : DirichletCharacter ℂ N)
+theorem zz0h {N : ℕ} (χ : DirichletCharacter ℂ N)
     (hχ : χ ^ 2 = 1) (n : ℕ) :
     χ n = 0 ∨ χ n = 1 ∨ χ n = -1 :=
   MulChar.isQuadratic_iff_sq_eq_one.mpr hχ n
@@ -6539,8 +6539,8 @@ theorem characterLevelCorrection_pos {N : ℕ} [NeZero N]
   have hrpowPos : 0 < (p : ℝ) ^ (-s) := Real.rpow_pos_of_pos (by positivity) _
   have hrpowLt : (p : ℝ) ^ (-s) < 1 :=
     Real.rpow_lt_one_of_one_lt_of_neg hpgt (neg_neg_of_pos hs)
-  rcases quadraticValue_cases chi.primitiveCharacter
-      (primitiveCharacter_sq_eq_one chi hchiSquare) p with hzero | hone | hneg
+  rcases zz0h chi.primitiveCharacter
+      (zz1o chi hchiSquare) p with hzero | hone | hneg
   · simp [hzero]
   · rw [hone, one_mul, show (-(s : ℂ)) = ((-s : ℝ) : ℂ) by norm_num,
       ← Complex.ofReal_natCast p, ← Complex.ofReal_cpow hpnonneg (-s),
@@ -6551,12 +6551,12 @@ theorem characterLevelCorrection_pos {N : ℕ} [NeZero N]
     convert Complex.zero_lt_real.mpr (show 0 < 1 + (p : ℝ) ^ (-s) by positivity) using 1
     norm_num [Complex.ofReal_add]
 
-theorem LFunction_eq_primitive_mul_correction {N : ℕ} [NeZero N]
+theorem zz46 {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) [NeZero chi.conductor]
     (hchi : chi ≠ 1) {s : ℝ} :
     chi.LFunction s =
       chi.primitiveCharacter.LFunction s * characterLevelCorrection chi s := by
-  have hprimitive := primitiveCharacter_ne_one chi hchi
+  have hprimitive := zz11 chi hchi
   have hchange := DirichletCharacter.LFunction_changeLevel chi.conductor_dvd_level
     chi.primitiveCharacter (s := (s : ℂ)) (.inl hprimitive)
   rw [chi.changeLevel_primitiveCharacter] at hchange
@@ -6572,7 +6572,7 @@ open Filter LSeries Set
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-private theorem quadraticLFunction_im_eq_zero_of_one_lt_bv616 {N : ℕ} [NeZero N]
+private theorem zz0o {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ^ 2 = 1)
     {x : ℝ} (hx : 1 < x) : (chi.LFunction x).im = 0 := by
   rw [DirichletCharacter.LFunction_eq_LSeries chi (by simpa using hx)]
@@ -6581,14 +6581,14 @@ private theorem quadraticLFunction_im_eq_zero_of_one_lt_bv616 {N : ℕ} [NeZero 
   rcases eq_or_ne n 0 with rfl | hn
   · simp
   · rw [LSeries.term_of_ne_zero hn]
-    rcases quadraticValue_cases chi hchi n with hzero | hone | hneg
+    rcases zz0h chi hchi n with hzero | hone | hneg
     · simp [hzero]
     · rw [hone, ← Complex.ofReal_natCast, ← Complex.ofReal_cpow (Nat.cast_nonneg n)]
       simp
     · rw [hneg, ← Complex.ofReal_natCast, ← Complex.ofReal_cpow (Nat.cast_nonneg n)]
       simp
 
-private theorem quadraticLFunction_im_eq_zero_at_one_bv616 {N : ℕ} [NeZero N]
+private theorem zz0v {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ^ 2 = 1) (hchi_ne : chi ≠ 1) :
     (chi.LFunction 1).im = 0 := by
   let f : ℝ → ℝ := fun x ↦ (chi.LFunction x).im
@@ -6603,10 +6603,10 @@ private theorem quadraticLFunction_im_eq_zero_at_one_bv616 {N : ℕ} [NeZero N]
   have hzero : Tendsto f (nhdsWithin 1 (Ioi 1)) (nhds 0) := by
     apply tendsto_const_nhds.congr'
     filter_upwards [self_mem_nhdsWithin] with x hx
-    exact (quadraticLFunction_im_eq_zero_of_one_lt_bv616 chi hchi hx).symm
+    exact (zz0o chi hchi hx).symm
   exact tendsto_nhds_unique hlimit hzero
 
-theorem quadraticLFunction_one_re_pos {N : ℕ} [NeZero N]
+theorem zz0m {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ^ 2 = 1) (hchi_ne : chi ≠ 1) :
     0 < (chi.LFunction 1).re := by
   have habs : LSeries.abscissaOfAbsConv (chi ·) < ⊤ := by
@@ -6626,7 +6626,7 @@ theorem quadraticLFunction_one_re_pos {N : ℕ} [NeZero N]
   obtain ⟨X, hXpos, hXone⟩ :=
     (heventuallyPos.and (eventually_gt_atTop (a := (1 : ℝ)))).exists
   by_contra hnot
-  have himOne := quadraticLFunction_im_eq_zero_at_one_bv616 chi hchi hchi_ne
+  have himOne := zz0v chi hchi hchi_ne
   have hreOne_ne : (chi.LFunction 1).re ≠ 0 := by
     intro hreOne
     apply chi.LFunction_apply_one_ne_zero hchi_ne
@@ -6649,18 +6649,18 @@ theorem quadraticLFunction_one_re_pos {N : ℕ} [NeZero N]
   have himY : (chi.LFunction y).im = 0 := by
     rcases hy.1.eq_or_lt with rfl | hylt
     · exact himOne
-    · exact quadraticLFunction_im_eq_zero_of_one_lt_bv616 chi hchi hylt
+    · exact zz0o chi hchi hylt
   have hLy : chi.LFunction y = 0 := by
     apply Complex.ext
     · simpa [f] using hfy
     · simpa using himY
   exact chi.LFunction_ne_zero_of_one_le_re (.inl hchi_ne) (by simpa using hy.1) hLy
 
-theorem norm_quadraticLFunction_one_eq_re {N : ℕ} [NeZero N]
+theorem zz4z {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ^ 2 = 1) (hchi_ne : chi ≠ 1) :
     ‖chi.LFunction 1‖ = (chi.LFunction 1).re := by
-  have him := quadraticLFunction_im_eq_zero_at_one_bv616 chi hchi hchi_ne
-  have hre := quadraticLFunction_one_re_pos chi hchi hchi_ne
+  have him := zz0v chi hchi hchi_ne
+  have hre := zz0m chi hchi hchi_ne
   rw [Complex.norm_def, Complex.normSq_apply, him]
   norm_num [← pow_two, Real.sqrt_sq_eq_abs, abs_of_pos hre]
 
@@ -6700,7 +6700,7 @@ theorem finiteLevelValue_pos (epsilon : ℝ) {N : ℕ}
           have hlevelReal : (0 : ℝ) < (entry.1.val : ℕ) := by
             exact_mod_cast hlevel
           exact mul_pos
-            (quadraticLFunction_one_re_pos entry.2 hquadratic.1 hquadratic.2)
+            (zz0m entry.2 hquadratic.1 hquadratic.2)
             (Real.rpow_pos_of_pos hlevelReal epsilon)
       · norm_num
   · norm_num
@@ -6710,20 +6710,20 @@ noncomputable def finiteLevelValues (epsilon : ℝ) (N : ℕ) : Finset ℝ := by
   exact (Finset.univ : Finset (BoundedDirichletCharacter N)).image
     (finiteLevelValue epsilon)
 
-theorem finiteLevelValues_nonempty (epsilon : ℝ) (N : ℕ) :
+theorem zz40 (epsilon : ℝ) (N : ℕ) :
     (finiteLevelValues epsilon N).Nonempty := by
   classical
   unfold finiteLevelValues
   exact Finset.image_nonempty.mpr Finset.univ_nonempty
 
 noncomputable def finiteLevelConstant (epsilon : ℝ) (N : ℕ) : ℝ :=
-  (finiteLevelValues epsilon N).min' (finiteLevelValues_nonempty epsilon N)
+  (finiteLevelValues epsilon N).min' (zz40 epsilon N)
 
 theorem finiteLevelConstant_pos (epsilon : ℝ) (N : ℕ) :
     0 < finiteLevelConstant epsilon N := by
   classical
   have hmem := Finset.min'_mem (finiteLevelValues epsilon N)
-    (finiteLevelValues_nonempty epsilon N)
+    (zz40 epsilon N)
   unfold finiteLevelValues at hmem
   obtain ⟨entry, _, hentry⟩ := Finset.mem_image.mp hmem
   unfold finiteLevelConstant
@@ -6776,7 +6776,7 @@ namespace BombieriVinogradov.SiegelWalfisz
 noncomputable def siegelLowerEndpoint (epsilon : ℝ) (D : ℕ) : ℝ :=
   max (7 / 8) (1 - epsilon / (2 * ((D : ℝ) + 1)))
 
-theorem seven_eighths_le_siegelLowerEndpoint (epsilon : ℝ) (D : ℕ) :
+theorem zz48 (epsilon : ℝ) (D : ℕ) :
     7 / 8 ≤ siegelLowerEndpoint epsilon D :=
   le_max_left _ _
 
@@ -6822,7 +6822,7 @@ namespace BombieriVinogradov.SiegelWalfisz
 
 def siegelCauchyCircle : Set ℂ := sphere 2 (3 / 2 : ℝ)
 
-theorem siegelCauchyCircle_norm_sub_one_lower {s : ℂ}
+theorem zz0g {s : ℂ}
     (hs : s ∈ siegelCauchyCircle) : (1 / 2 : ℝ) ≤ ‖s - 1‖ := by
   have hdist : dist s (2 : ℂ) = (3 / 2 : ℝ) := by
     simpa only [siegelCauchyCircle, mem_sphere] using hs
@@ -6836,10 +6836,10 @@ theorem siegelCauchyCircle_norm_sub_one_lower {s : ℂ}
   try rw [hone] at htriangle
   linarith
 
-theorem siegelCauchyCircle_ne_one {s : ℂ} (hs : s ∈ siegelCauchyCircle) : s ≠ 1 := by
+theorem zz4b {s : ℂ} (hs : s ∈ siegelCauchyCircle) : s ≠ 1 := by
   intro h
   subst s
-  have hbound := siegelCauchyCircle_norm_sub_one_lower hs
+  have hbound := zz0g hs
   norm_num at hbound
 
 end BombieriVinogradov.SiegelWalfisz
@@ -6854,7 +6854,7 @@ namespace BombieriVinogradov.SiegelWalfisz
 
 def siegelAnalyticDomain : Set ℂ := ball 2 (7 / 4 : ℝ)
 
-theorem siegelCauchyCircle_subset_analyticDomain :
+theorem zz36 :
     siegelCauchyCircle ⊆ siegelAnalyticDomain := by
   intro s hs
   rw [siegelCauchyCircle, mem_sphere] at hs
@@ -6869,7 +6869,7 @@ theorem siegelAnalyticDomain_re_lower {s : ℂ} (hs : s ∈ siegelAnalyticDomain
     (Complex.abs_re_le_norm (s - 2)).trans_lt (by simpa using hnorm)
   linarith [neg_abs_le (s.re - 2)]
 
-theorem siegelAnalyticDomain_norm_upper {s : ℂ} (hs : s ∈ siegelAnalyticDomain) :
+theorem zz5g {s : ℂ} (hs : s ∈ siegelAnalyticDomain) :
     ‖s‖ < (15 / 4 : ℝ) := by
   have hdist : dist s (2 : ℂ) < (7 / 4 : ℝ) := by
     simpa only [siegelAnalyticDomain, mem_ball] using hs
@@ -6971,7 +6971,7 @@ private theorem sum_zmod_val_inv_le_harmonic_bv622 (N : ℕ) [NeZero N] :
       intro x hx
       simp [Finset.mem_range.mp hx]
 
-theorem norm_characterLBlock_zero_one_le {N : ℕ} [NeZero N]
+theorem zz5b {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ≠ 1) :
     ‖characterLBlock chi 0 1‖ ≤ 2 * (1 + Real.log N) := by
   have hN : N ≠ 1 := by
@@ -7225,7 +7225,7 @@ theorem norm_characterLBlock_le {N : ℕ} [NeZero N]
           exact Real.rpow_le_rpow_of_nonpos (by positivity) hxk (by norm_num)
         have hvar := norm_cpow_neg_sub_le hxone hxy
           (le_of_lt (siegelAnalyticDomain_re_lower hs))
-          (le_of_lt (siegelAnalyticDomain_norm_upper hs))
+          (le_of_lt (zz5g hs))
         rw [norm_mul]
         calc
           ‖χ j‖ * ‖((k * N + j.val : ℕ) : ℂ) ^ (-s) -
@@ -7310,11 +7310,11 @@ theorem characterLTail_summable :
     Real.summable_nat_pow_inv.mpr (by norm_num)
   exact (summable_nat_add_iff 1).mpr hp
 
-theorem characterLTailConstant_nonneg : 0 ≤ characterLTailConstant := by
+theorem zz32 : 0 ≤ characterLTailConstant := by
   rw [characterLTailConstant]
   exact tsum_nonneg fun k ↦ by positivity
 
-theorem characterLBlock_one_norm_summable {N : ℕ} [NeZero N]
+theorem zz27 {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ≠ 1) :
     Summable (fun k : ℕ ↦ ‖characterLBlock chi k 1‖) := by
   have hs : (1 : ℂ) ∈ siegelAnalyticDomain := by
@@ -7327,7 +7327,7 @@ set_option maxHeartbeats 4000000 in
 theorem characterLBlock_tail_norm_le {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ≠ 1) :
     ∑' k : ℕ, ‖characterLBlock chi (k + 1) 1‖ ≤ characterLTailConstant := by
-  have hnorm := characterLBlock_one_norm_summable chi hchi
+  have hnorm := zz27 chi hchi
   have htailNorm : Summable (fun k : ℕ ↦ ‖characterLBlock chi (k + 1) 1‖) :=
     (summable_nat_add_iff 1).mpr hnorm
   rw [characterLTailConstant]
@@ -7335,11 +7335,11 @@ theorem characterLBlock_tail_norm_le {N : ℕ} [NeZero N]
     (fun k ↦ norm_characterLBlock_one_le chi hchi (Nat.le_add_left 1 k))
     characterLTail_summable
 
-theorem norm_characterLBlockSeries_one_le {N : ℕ} [NeZero N]
+theorem zz50 {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ≠ 1) :
     ‖characterLBlockSeries chi 1‖ ≤
       2 * (1 + Real.log N) + characterLTailConstant := by
-  have hnorm := characterLBlock_one_norm_summable chi hchi
+  have hnorm := zz27 chi hchi
   rw [characterLBlockSeries]
   calc
     ‖∑' k : ℕ, characterLBlock chi k 1‖ ≤
@@ -7348,7 +7348,7 @@ theorem norm_characterLBlockSeries_one_le {N : ℕ} [NeZero N]
     _ = ‖characterLBlock chi 0 1‖ +
         ∑' k : ℕ, ‖characterLBlock chi (k + 1) 1‖ := hnorm.tsum_eq_zero_add
     _ ≤ 2 * (1 + Real.log N) + characterLTailConstant :=
-      add_le_add (norm_characterLBlock_zero_one_le chi hchi)
+      add_le_add (zz5b chi hchi)
         (characterLBlock_tail_norm_le chi hchi)
 
 end BombieriVinogradov.SiegelWalfisz
@@ -7444,9 +7444,9 @@ noncomputable def characterLLogBoundConstant : ℝ :=
 
 theorem characterLLogBoundConstant_pos : 0 < characterLLogBoundConstant := by
   rw [characterLLogBoundConstant]
-  linarith [characterLTailConstant_nonneg]
+  linarith [zz32]
 
-theorem norm_LFunction_one_le_log {N : ℕ} [NeZero N]
+theorem zz4d {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchi : chi ≠ 1) :
     ‖chi.LFunction 1‖ ≤ characterLLogBoundConstant * (1 + Real.log N) := by
   have hs : (1 : ℂ) ∈ siegelAnalyticDomain := by
@@ -7459,10 +7459,10 @@ theorem norm_LFunction_one_le_log {N : ℕ} [NeZero N]
   calc
     ‖characterLBlockSeries chi 1‖ ≤
         2 * (1 + Real.log N) + characterLTailConstant :=
-      norm_characterLBlockSeries_one_le chi hchi
+      zz50 chi hchi
     _ ≤ characterLLogBoundConstant * (1 + Real.log N) := by
       rw [characterLLogBoundConstant]
-      nlinarith [characterLTailConstant_nonneg]
+      nlinarith [zz32]
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -7489,7 +7489,7 @@ theorem characterLBoundConstant_pos : 0 < characterLBoundConstant := by
   rw [characterLBoundConstant]
   linarith
 
-theorem norm_LFunction_le_square_on_analyticDomain {N : ℕ} [NeZero N]
+theorem zz03 {N : ℕ} [NeZero N]
     (χ : DirichletCharacter ℂ N) (hχ : χ ≠ 1) {s : ℂ}
     (hs : s ∈ siegelAnalyticDomain) :
     ‖χ.LFunction s‖ ≤ characterLBoundConstant * (N : ℝ) ^ 2 := by
@@ -7510,10 +7510,10 @@ theorem norm_LFunction_le_square_on_analyticDomain {N : ℕ} [NeZero N]
         linarith
       · positivity
 
-theorem norm_LFunction_one_le_square {N : ℕ} [NeZero N]
+theorem zz1p {N : ℕ} [NeZero N]
     (χ : DirichletCharacter ℂ N) (hχ : χ ≠ 1) :
     ‖χ.LFunction 1‖ ≤ characterLBoundConstant * (N : ℝ) ^ 2 := by
-  apply norm_LFunction_le_square_on_analyticDomain χ hχ
+  apply zz03 χ hχ
   rw [siegelAnalyticDomain, mem_ball]
   norm_num [Complex.dist_eq]
 
@@ -7527,7 +7527,7 @@ open ArithmeticFunction
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem arithmeticFunction_mul_apply_primePower (f g : ArithmeticFunction ℂ)
+theorem zz07 (f g : ArithmeticFunction ℂ)
     {p r : ℕ} (hp : p.Prime) :
     (f * g) (p ^ r) = ∑ i ∈ Finset.range (r + 1), f (p ^ i) * g (p ^ (r - i)) := by
   rw [ArithmeticFunction.mul_apply,
@@ -7541,11 +7541,11 @@ noncomputable def characterPairArithmetic {N M : ℕ} (χ : DirichletCharacter �
     (ψ : DirichletCharacter ℂ M) : ArithmeticFunction ℂ :=
   toArithmeticFunction fun n ↦ χ n * ψ n
 
-theorem toArithmeticFunction_apply_of_ne_zero (f : ℕ → ℂ) {n : ℕ} (hn : n ≠ 0) :
+theorem zz41 (f : ℕ → ℂ) {n : ℕ} (hn : n ≠ 0) :
     toArithmeticFunction f n = f n := by
   simp [toArithmeticFunction, hn]
 
-theorem characterPairArithmetic_isMultiplicative {N M : ℕ}
+theorem zz3b {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M) :
     (characterPairArithmetic χ ψ).IsMultiplicative := by
   refine ArithmeticFunction.IsMultiplicative.iff_ne_zero.mpr ⟨?_, fun {m n} hm hn _ ↦ ?_⟩
@@ -7557,18 +7557,18 @@ theorem arithmeticZeta_primePower {p i : ℕ} (hp : p.Prime) :
     (ArithmeticFunction.zeta : ArithmeticFunction ℂ) (p ^ i) = 1 := by
   simp [hp.ne_zero]
 
-theorem characterArithmetic_primePower {N : ℕ} (χ : DirichletCharacter ℂ N)
+theorem zz16 {N : ℕ} (χ : DirichletCharacter ℂ N)
     {p i : ℕ} (hp : p.Prime) :
     toArithmeticFunction (χ ·) (p ^ i) = (χ p) ^ i := by
   rw [← χ.apply_eq_toArithmeticFunction_apply (pow_ne_zero i hp.ne_zero), Nat.cast_pow,
     map_pow]
 
-theorem characterPairArithmetic_primePower {N M : ℕ}
+theorem zz1y {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M)
     {p i : ℕ} (hp : p.Prime) :
     characterPairArithmetic χ ψ (p ^ i) = (χ p * ψ p) ^ i := by
   have hpPow : p ^ i ≠ 0 := pow_ne_zero i hp.ne_zero
-  rw [characterPairArithmetic, toArithmeticFunction_apply_of_ne_zero _ hpPow]
+  rw [characterPairArithmetic, zz41 _ hpPow]
   simp only [Nat.cast_pow, map_pow, mul_pow]
 
 noncomputable def siegelProductCoefficients {N M : ℕ} (χ : DirichletCharacter ℂ N)
@@ -7576,20 +7576,20 @@ noncomputable def siegelProductCoefficients {N M : ℕ} (χ : DirichletCharacter
   ArithmeticFunction.zeta * toArithmeticFunction (χ ·) * toArithmeticFunction (ψ ·) *
     characterPairArithmetic χ ψ
 
-theorem siegelProductCoefficients_isMultiplicative {N M : ℕ}
+theorem zz0u {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M) :
     (siegelProductCoefficients χ ψ).IsMultiplicative := by
   exact (((isMultiplicative_zeta.natCast.mul χ.isMultiplicative_toArithmeticFunction).mul
-    ψ.isMultiplicative_toArithmeticFunction).mul (characterPairArithmetic_isMultiplicative χ ψ))
+    ψ.isMultiplicative_toArithmeticFunction).mul (zz3b χ ψ))
 
-theorem siegelProductCoefficients_grouped {N M : ℕ}
+theorem zz4w {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M) :
     siegelProductCoefficients χ ψ =
       ((ArithmeticFunction.zeta : ArithmeticFunction ℂ) * toArithmeticFunction (χ ·)) *
         (toArithmeticFunction (ψ ·) * characterPairArithmetic χ ψ) := by
   rw [siegelProductCoefficients, mul_assoc]
 
-theorem siegelProductCoefficients_grouped_swap {N M : ℕ}
+theorem zz19 {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M) :
     siegelProductCoefficients χ ψ =
       ((ArithmeticFunction.zeta : ArithmeticFunction ℂ) * toArithmeticFunction (ψ ·)) *
@@ -7611,31 +7611,31 @@ namespace BombieriVinogradov.SiegelWalfisz
 noncomputable def localPairCoefficient (a b : ℂ) (r : ℕ) : ℂ :=
   ∑ i ∈ Finset.range (r + 1), a ^ i * b ^ (r - i)
 
-theorem arithmeticFunction_mul_apply_primePower_eq_localPair
+theorem zz02
     (f g : ArithmeticFunction ℂ) (a b : ℂ) {p r : ℕ} (hp : p.Prime)
     (hf : ∀ i : ℕ, f (p ^ i) = a ^ i) (hg : ∀ i : ℕ, g (p ^ i) = b ^ i) :
     (f * g) (p ^ r) = localPairCoefficient a b r := by
-  rw [arithmeticFunction_mul_apply_primePower f g hp, localPairCoefficient]
+  rw [zz07 f g hp, localPairCoefficient]
   apply Finset.sum_congr rfl
   intro i _
   rw [hf, hg]
 
-theorem localPairCoefficient_comm (a b : ℂ) (r : ℕ) :
+theorem zz4e (a b : ℂ) (r : ℕ) :
     localPairCoefficient a b r = localPairCoefficient b a r := by
   simpa [localPairCoefficient] using (Commute.all a b).geom_sum₂_comm (r + 1)
 
-theorem localPairCoefficient_one_left_eq_geom (b : ℂ) (r : ℕ) :
+theorem zz45 (b : ℂ) (r : ℕ) :
     localPairCoefficient 1 b r = ∑ i ∈ Finset.range (r + 1), b ^ i := by
   calc
     localPairCoefficient 1 b r = localPairCoefficient b 1 r :=
-      localPairCoefficient_comm 1 b r
+      zz4e 1 b r
     _ = ∑ i ∈ Finset.range (r + 1), b ^ i := by
       simp [localPairCoefficient]
 
-theorem localPairCoefficient_one_left_nonneg (b : ℂ)
+theorem zz00 (b : ℂ)
     (hb : b = 0 ∨ b = 1 ∨ b = -1) (r : ℕ) :
     0 ≤ localPairCoefficient 1 b r := by
-  rw [localPairCoefficient_one_left_eq_geom]
+  rw [zz45]
   rcases hb with rfl | rfl | rfl
   · simp [zero_geom_sum]
   · simp only [one_geom_sum]
@@ -7643,13 +7643,13 @@ theorem localPairCoefficient_one_left_nonneg (b : ℂ)
   · rw [neg_one_geom_sum]
     split_ifs <;> simp
 
-theorem localPairCoefficient_one_right_nonneg (a : ℂ)
+theorem zz44 (a : ℂ)
     (ha : a = 0 ∨ a = 1 ∨ a = -1) (r : ℕ) :
     0 ≤ localPairCoefficient a 1 r := by
-  rw [localPairCoefficient_comm]
-  exact localPairCoefficient_one_left_nonneg a ha r
+  rw [zz4e]
+  exact zz00 a ha r
 
-theorem localPairCoefficient_zero_zero_nonneg (r : ℕ) :
+theorem zz1l (r : ℕ) :
     0 ≤ localPairCoefficient 0 0 r := by
   cases r with
   | zero => simp [localPairCoefficient]
@@ -7661,31 +7661,31 @@ theorem localPairCoefficient_zero_zero_nonneg (r : ℕ) :
       · simp
       · simp [zero_pow hi0]
 
-theorem zeta_mul_character_primePower {N : ℕ} (χ : DirichletCharacter ℂ N)
+theorem zz1d {N : ℕ} (χ : DirichletCharacter ℂ N)
     {p r : ℕ} (hp : p.Prime) :
     ((ArithmeticFunction.zeta : ArithmeticFunction ℂ) * toArithmeticFunction (χ ·))
         (p ^ r) = localPairCoefficient 1 (χ p) r :=
-  arithmeticFunction_mul_apply_primePower_eq_localPair _ _ _ _ hp
+  zz02 _ _ _ _ hp
     (fun _ ↦ by simpa using arithmeticZeta_primePower hp)
-    (fun _ ↦ characterArithmetic_primePower χ hp)
+    (fun _ ↦ zz16 χ hp)
 
-theorem character_mul_pair_primePower {N M : ℕ}
+theorem zz31 {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M)
     {p r : ℕ} (hp : p.Prime) :
     (toArithmeticFunction (χ ·) * characterPairArithmetic χ ψ) (p ^ r) =
       localPairCoefficient (χ p) (χ p * ψ p) r :=
-  arithmeticFunction_mul_apply_primePower_eq_localPair _ _ _ _ hp
-    (fun _ ↦ characterArithmetic_primePower χ hp)
-    (fun _ ↦ characterPairArithmetic_primePower χ ψ hp)
+  zz02 _ _ _ _ hp
+    (fun _ ↦ zz16 χ hp)
+    (fun _ ↦ zz1y χ ψ hp)
 
-theorem character_right_mul_pair_primePower {N M : ℕ}
+theorem zz4l {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M)
     {p r : ℕ} (hp : p.Prime) :
     (toArithmeticFunction (ψ ·) * characterPairArithmetic χ ψ) (p ^ r) =
       localPairCoefficient (ψ p) (χ p * ψ p) r :=
-  arithmeticFunction_mul_apply_primePower_eq_localPair _ _ _ _ hp
-    (fun _ ↦ characterArithmetic_primePower ψ hp)
-    (fun _ ↦ characterPairArithmetic_primePower χ ψ hp)
+  zz02 _ _ _ _ hp
+    (fun _ ↦ zz16 ψ hp)
+    (fun _ ↦ zz1y χ ψ hp)
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -7698,47 +7698,47 @@ open scoped ComplexOrder
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem siegelProductCoefficients_primePower_nonneg {N M : ℕ}
+theorem zz2s {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M)
     (hχ : χ ^ 2 = 1) (hψ : ψ ^ 2 = 1) {p r : ℕ} (hp : p.Prime) :
     0 ≤ siegelProductCoefficients χ ψ (p ^ r) := by
-  rcases quadraticValue_cases χ hχ p with hχp | hχp | hχp
-  · rw [siegelProductCoefficients_grouped_swap,
-      arithmeticFunction_mul_apply_primePower _ _ hp]
+  rcases zz0h χ hχ p with hχp | hχp | hχp
+  · rw [zz19,
+      zz07 _ _ hp]
     apply Finset.sum_nonneg
     intro i hi
     apply mul_nonneg
-    · rw [zeta_mul_character_primePower ψ hp]
-      exact localPairCoefficient_one_left_nonneg _ (quadraticValue_cases ψ hψ p) i
-    · rw [character_mul_pair_primePower χ ψ hp, hχp, zero_mul]
-      exact localPairCoefficient_zero_zero_nonneg (r - i)
-  · rw [siegelProductCoefficients_grouped_swap,
-      arithmeticFunction_mul_apply_primePower _ _ hp]
+    · rw [zz1d ψ hp]
+      exact zz00 _ (zz0h ψ hψ p) i
+    · rw [zz31 χ ψ hp, hχp, zero_mul]
+      exact zz1l (r - i)
+  · rw [zz19,
+      zz07 _ _ hp]
     apply Finset.sum_nonneg
     intro i hi
     apply mul_nonneg
-    · rw [zeta_mul_character_primePower ψ hp]
-      exact localPairCoefficient_one_left_nonneg _ (quadraticValue_cases ψ hψ p) i
-    · rw [character_mul_pair_primePower χ ψ hp, hχp, one_mul]
-      exact localPairCoefficient_one_left_nonneg _ (quadraticValue_cases ψ hψ p) (r - i)
-  · rw [siegelProductCoefficients_grouped,
-      arithmeticFunction_mul_apply_primePower _ _ hp]
+    · rw [zz1d ψ hp]
+      exact zz00 _ (zz0h ψ hψ p) i
+    · rw [zz31 χ ψ hp, hχp, one_mul]
+      exact zz00 _ (zz0h ψ hψ p) (r - i)
+  · rw [zz4w,
+      zz07 _ _ hp]
     apply Finset.sum_nonneg
     intro i hi
     apply mul_nonneg
-    · rw [zeta_mul_character_primePower χ hp, hχp]
-      exact localPairCoefficient_one_left_nonneg (-1) (Or.inr (Or.inr rfl)) i
-    · rw [character_right_mul_pair_primePower χ ψ hp, hχp]
-      rcases quadraticValue_cases ψ hψ p with hψp | hψp | hψp
+    · rw [zz1d χ hp, hχp]
+      exact zz00 (-1) (Or.inr (Or.inr rfl)) i
+    · rw [zz4l χ ψ hp, hχp]
+      rcases zz0h ψ hψ p with hψp | hψp | hψp
       · rw [hψp]
         norm_num
-        exact localPairCoefficient_zero_zero_nonneg (r - i)
+        exact zz1l (r - i)
       · rw [hψp]
         norm_num
-        exact localPairCoefficient_one_left_nonneg (-1) (Or.inr (Or.inr rfl)) (r - i)
+        exact zz00 (-1) (Or.inr (Or.inr rfl)) (r - i)
       · rw [hψp]
         norm_num
-        exact localPairCoefficient_one_right_nonneg (-1) (Or.inr (Or.inr rfl)) (r - i)
+        exact zz44 (-1) (Or.inr (Or.inr rfl)) (r - i)
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -7750,22 +7750,22 @@ open scoped ComplexOrder
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem siegelProductCoefficients_nonneg {N M : ℕ}
+theorem zz2b {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M)
     (hχ : χ ^ 2 = 1) (hψ : ψ ^ 2 = 1) (n : ℕ) :
     0 ≤ siegelProductCoefficients χ ψ n := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp only [ArithmeticFunction.map_zero, le_refl]
-  · simpa only [(siegelProductCoefficients_isMultiplicative χ ψ).multiplicative_factorization
+  · simpa only [(zz0u χ ψ).multiplicative_factorization
       _ hn] using!
       Finset.prod_nonneg fun p hp ↦
-        siegelProductCoefficients_primePower_nonneg χ ψ hχ hψ
+        zz2s χ ψ hχ hψ
           (Nat.prime_of_mem_primeFactors hp)
 
 theorem siegelProductCoefficients_one {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M) :
     siegelProductCoefficients χ ψ 1 = 1 :=
-  (siegelProductCoefficients_isMultiplicative χ ψ).map_one
+  (zz0u χ ψ).map_one
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -7828,7 +7828,7 @@ open LSeries
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem characterPairArithmetic_eq_crossLevel {N M : ℕ}
+theorem zz1m {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M) :
     characterPairArithmetic χ ψ =
       toArithmeticFunction (DirichletCharacter.mul χ ψ ·) := by
@@ -7837,21 +7837,21 @@ theorem characterPairArithmetic_eq_crossLevel {N M : ℕ}
   intro n _
   exact (crossLevelMul_apply_nat χ ψ n).symm
 
-theorem characterArithmetic_LSeriesSummable {N : ℕ}
+theorem zz04 {N : ℕ}
     (χ : DirichletCharacter ℂ N) {s : ℂ} (hs : 1 < s.re) :
     LSeriesSummable (toArithmeticFunction (χ ·)) s := by
   exact (LSeriesSummable_congr s fun hn ↦
     (χ.apply_eq_toArithmeticFunction_apply hn).symm).mpr
       (DirichletCharacter.LSeriesSummable_of_one_lt_re χ hs)
 
-theorem characterPairArithmetic_LSeriesSummable {N M : ℕ}
+theorem zz14 {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M)
     {s : ℂ} (hs : 1 < s.re) :
     LSeriesSummable (characterPairArithmetic χ ψ) s := by
-  rw [characterPairArithmetic_eq_crossLevel]
-  exact characterArithmetic_LSeriesSummable (DirichletCharacter.mul χ ψ) hs
+  rw [zz1m]
+  exact zz04 (DirichletCharacter.mul χ ψ) hs
 
-theorem siegelProductCoefficients_LSeriesSummable {N M : ℕ}
+theorem zz0y {N M : ℕ}
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M)
     {s : ℂ} (hs : 1 < s.re) :
     LSeriesSummable (siegelProductCoefficients χ ψ) s := by
@@ -7860,9 +7860,9 @@ theorem siegelProductCoefficients_LSeriesSummable {N M : ℕ}
     (ArithmeticFunction.LSeriesSummable_mul
       (ArithmeticFunction.LSeriesSummable_mul
         (ArithmeticFunction.LSeriesSummable_zeta_iff.mpr hs)
-        (characterArithmetic_LSeriesSummable χ hs))
-      (characterArithmetic_LSeriesSummable ψ hs))
-    (characterPairArithmetic_LSeriesSummable χ ψ hs)
+        (zz04 χ hs))
+      (zz04 ψ hs))
+    (zz14 χ ψ hs)
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -7875,20 +7875,20 @@ open LSeries
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem characterArithmetic_LSeries_eq_LFunction {N : ℕ} [NeZero N]
+theorem zz0c {N : ℕ} [NeZero N]
     (χ : DirichletCharacter ℂ N) {s : ℂ} (hs : 1 < s.re) :
     LSeries (toArithmeticFunction (χ ·)) s = χ.LFunction s := by
   rw [LSeries_congr (fun hn ↦ (χ.apply_eq_toArithmeticFunction_apply hn).symm) s]
   exact (DirichletCharacter.LFunction_eq_LSeries χ hs).symm
 
-theorem characterPairArithmetic_LSeries_eq_LFunction {N M : ℕ} [NeZero N] [NeZero M]
+theorem zz2o {N M : ℕ} [NeZero N] [NeZero M]
     [NeZero (N.lcm M)]
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M)
     {s : ℂ} (hs : 1 < s.re) :
     LSeries (characterPairArithmetic χ ψ) s =
       (DirichletCharacter.mul χ ψ).LFunction s := by
-  rw [characterPairArithmetic_eq_crossLevel]
-  exact characterArithmetic_LSeries_eq_LFunction (DirichletCharacter.mul χ ψ) hs
+  rw [zz1m]
+  exact zz0c (DirichletCharacter.mul χ ψ) hs
 
 theorem siegelProduct_LSeries_eq {N M : ℕ} [NeZero N] [NeZero M]
     [NeZero (N.lcm M)]
@@ -7899,9 +7899,9 @@ theorem siegelProduct_LSeries_eq {N M : ℕ} [NeZero N] [NeZero M]
         (DirichletCharacter.mul χ ψ).LFunction s := by
   have hzeta : LSeriesSummable (ArithmeticFunction.zeta : ArithmeticFunction ℂ) s :=
     ArithmeticFunction.LSeriesSummable_zeta_iff.mpr hs
-  have hχ := characterArithmetic_LSeriesSummable χ hs
-  have hψ := characterArithmetic_LSeriesSummable ψ hs
-  have hpair := characterPairArithmetic_LSeriesSummable χ ψ hs
+  have hχ := zz04 χ hs
+  have hψ := zz04 ψ hs
+  have hpair := zz14 χ ψ hs
   rw [siegelProductCoefficients,
     ArithmeticFunction.LSeries_mul'
       (ArithmeticFunction.LSeriesSummable_mul
@@ -7909,9 +7909,9 @@ theorem siegelProduct_LSeries_eq {N M : ℕ} [NeZero N] [NeZero M]
     ArithmeticFunction.LSeries_mul'
       (ArithmeticFunction.LSeriesSummable_mul hzeta hχ) hψ,
     ArithmeticFunction.LSeries_mul' hzeta hχ,
-    characterArithmetic_LSeries_eq_LFunction χ hs,
-    characterArithmetic_LSeries_eq_LFunction ψ hs,
-    characterPairArithmetic_LSeries_eq_LFunction χ ψ hs]
+    zz0c χ hs,
+    zz0c ψ hs,
+    zz2o χ ψ hs]
   simp_rw [← ArithmeticFunction.LSeries_zeta_eq_riemannZeta hs,
     ← ArithmeticFunction.natCoe_apply]
 
@@ -7931,7 +7931,7 @@ noncomputable def siegelProductResidue {N M : ℕ} [NeZero N] [NeZero M]
     [NeZero (N.lcm M)] (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M) : ℂ :=
   χ.LFunction 1 * ψ.LFunction 1 * (DirichletCharacter.mul χ ψ).LFunction 1
 
-theorem siegelLProduct_differentiable {N M : ℕ} [NeZero N] [NeZero M]
+theorem zz2y {N M : ℕ} [NeZero N] [NeZero M]
     [NeZero (N.lcm M)] (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M)
     (hχ : χ ≠ 1) (hψ : ψ ≠ 1) (hmul : DirichletCharacter.mul χ ψ ≠ 1) :
     Differentiable ℂ (siegelLProduct χ ψ) := by
@@ -7963,9 +7963,9 @@ theorem norm_siegelProductResidue_le {N M : ℕ} [NeZero N] [NeZero M]
     (hχ : χ ≠ 1) (hψ : ψ ≠ 1) (hmul : DirichletCharacter.mul χ ψ ≠ 1) :
     ‖siegelProductResidue χ ψ‖ ≤
       siegelResidueBoundConstant * ((N : ℝ) * (M : ℝ)) ^ 4 := by
-  have hχb := norm_LFunction_one_le_square χ hχ
-  have hψb := norm_LFunction_one_le_square ψ hψ
-  have hmulb := norm_LFunction_one_le_square (DirichletCharacter.mul χ ψ) hmul
+  have hχb := zz1p χ hχ
+  have hψb := zz1p ψ hψ
+  have hmulb := zz1p (DirichletCharacter.mul χ ψ) hmul
   have hC : 0 ≤ characterLBoundConstant := characterLBoundConstant_pos.le
   have hNMpos : 0 < N * M := Nat.mul_pos (NeZero.pos N) (NeZero.pos M)
   have hlcmNat : N.lcm M ≤ N * M := Nat.le_of_dvd hNMpos (Nat.lcm_dvd_mul N M)
@@ -8009,10 +8009,10 @@ theorem norm_siegelLProduct_le {N M : ℕ} [NeZero N] [NeZero M]
     {s : ℂ} (hs : s ∈ siegelCauchyCircle) :
     ‖siegelLProduct χ ψ s‖ ≤
       siegelResidueBoundConstant * ((N : ℝ) * (M : ℝ)) ^ 4 := by
-  have hsDomain := siegelCauchyCircle_subset_analyticDomain hs
-  have hχb := norm_LFunction_le_square_on_analyticDomain χ hχ hsDomain
-  have hψb := norm_LFunction_le_square_on_analyticDomain ψ hψ hsDomain
-  have hmulb := norm_LFunction_le_square_on_analyticDomain
+  have hsDomain := zz36 hs
+  have hχb := zz03 χ hχ hsDomain
+  have hψb := zz03 ψ hψ hsDomain
+  have hmulb := zz03
     (DirichletCharacter.mul χ ψ) hmul hsDomain
   have hC : 0 ≤ characterLBoundConstant := characterLBoundConstant_pos.le
   have hNMpos : 0 < N * M := Nat.mul_pos (NeZero.pos N) (NeZero.pos M)
@@ -8054,7 +8054,7 @@ namespace BombieriVinogradov.SiegelWalfisz
 theorem zetaRegularized_differentiable : Differentiable ℂ riemannZeta₀ :=
   differentiable_riemannZeta₀
 
-theorem riemannZeta_eq_pole_add_regularized {s : ℂ} (hs : s ≠ 1) :
+theorem zz1t {s : ℂ} (hs : s ≠ 1) :
     riemannZeta s = (s - 1)⁻¹ + riemannZeta₀ s :=
   riemannZeta_eq_inv_sub_add hs
 
@@ -8068,7 +8068,7 @@ open Metric Set
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem exists_zetaRegularized_circle_bound :
+theorem zz4k :
     ∃ C : ℝ, 0 < C ∧ ∀ s ∈ siegelCauchyCircle, ‖riemannZeta₀ s‖ ≤ C := by
   obtain ⟨M, hM⟩ := (isCompact_sphere (2 : ℂ) (3 / 2 : ℝ)).bddAbove_image
     zetaRegularized_differentiable.continuous.norm.continuousOn
@@ -8076,12 +8076,12 @@ theorem exists_zetaRegularized_circle_bound :
   intro s hs
   exact (hM (mem_image_of_mem _ hs)).trans (le_max_right _ _)
 
-theorem exists_riemannZeta_circle_bound :
+theorem zz5m :
     ∃ C : ℝ, 0 < C ∧ ∀ s ∈ siegelCauchyCircle, ‖riemannZeta s‖ ≤ C := by
-  obtain ⟨C, hC, hregular⟩ := exists_zetaRegularized_circle_bound
+  obtain ⟨C, hC, hregular⟩ := zz4k
   refine ⟨2 + C, by linarith, ?_⟩
   intro s hs
-  have hdist := siegelCauchyCircle_norm_sub_one_lower hs
+  have hdist := zz0g hs
   have hnormpos : 0 < ‖s - 1‖ := lt_of_lt_of_le (by norm_num) hdist
   have hinv : ‖(s - 1)⁻¹‖ ≤ 2 := by
     rw [norm_inv]
@@ -8089,7 +8089,7 @@ theorem exists_riemannZeta_circle_bound :
       rw [mul_inv_le_iff₀ hnormpos]
       linarith
     simpa using this
-  rw [riemannZeta_eq_pole_add_regularized (siegelCauchyCircle_ne_one hs)]
+  rw [zz1t (zz4b hs)]
   exact (norm_add_le _ _).trans ((add_le_add hinv (hregular s hs)).trans_eq (by ring))
 
 end BombieriVinogradov.SiegelWalfisz
@@ -8103,11 +8103,11 @@ namespace BombieriVinogradov.SiegelWalfisz
 noncomputable def entireDividedDifference (f : ℂ → ℂ) (c : ℂ) : ℂ → ℂ :=
   Function.update (fun z ↦ (f z - f c) / (z - c)) c (deriv f c)
 
-theorem entireDividedDifference_apply_of_ne (f : ℂ → ℂ) {c z : ℂ} (hz : z ≠ c) :
+theorem zz1u (f : ℂ → ℂ) {c z : ℂ} (hz : z ≠ c) :
     entireDividedDifference f c z = (f z - f c) / (z - c) := by
   rw [entireDividedDifference, Function.update_of_ne hz]
 
-theorem entireDividedDifference_differentiableAt_of_ne (f : ℂ → ℂ) {c z : ℂ}
+theorem zz0l (f : ℂ → ℂ) {c z : ℂ}
     (hf : Differentiable ℂ f) (hz : z ≠ c) :
     DifferentiableAt ℂ (entireDividedDifference f c) z := by
   apply DifferentiableAt.congr_of_eventuallyEq
@@ -8115,18 +8115,18 @@ theorem entireDividedDifference_differentiableAt_of_ne (f : ℂ → ℂ) {c z : 
     have hden : DifferentiableAt ℂ (fun w : ℂ ↦ w - c) z := by fun_prop
     exact ((hf z).sub hconst).div hden (sub_ne_zero.mpr hz)
   · filter_upwards [eventually_ne_nhds hz] with w hw
-    exact entireDividedDifference_apply_of_ne f hw
+    exact zz1u f hw
 
-theorem entireDividedDifference_differentiable (f : ℂ → ℂ) (c : ℂ)
+theorem zz3u (f : ℂ → ℂ) (c : ℂ)
     (hf : Differentiable ℂ f) :
     Differentiable ℂ (entireDividedDifference f c) := by
   intro z
   rcases eq_or_ne z c with rfl | hz
   · refine (Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt ?_ ?_).differentiableAt
     · filter_upwards [self_mem_nhdsWithin] with w hw
-      exact entireDividedDifference_differentiableAt_of_ne f hf (by simpa using hw)
+      exact zz0l f hf (by simpa using hw)
     · simpa [entireDividedDifference] using (hf z).hasDerivAt.continuousAt_div
-  · exact entireDividedDifference_differentiableAt_of_ne f hf hz
+  · exact zz0l f hf hz
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -8142,21 +8142,21 @@ noncomputable def siegelPoleSubtracted {N M : ℕ} [NeZero N] [NeZero M]
   riemannZeta₀ s * siegelLProduct χ ψ s +
     entireDividedDifference (siegelLProduct χ ψ) 1 s
 
-theorem siegelProduct_sub_pole_entire {N M : ℕ} [NeZero N] [NeZero M]
+theorem zz1e {N M : ℕ} [NeZero N] [NeZero M]
     [NeZero (N.lcm M)] (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M)
     (hχ : χ ≠ 1) (hψ : ψ ≠ 1) (hmul : DirichletCharacter.mul χ ψ ≠ 1) :
     Differentiable ℂ (siegelPoleSubtracted χ ψ) := by
-  exact zetaRegularized_differentiable.mul (siegelLProduct_differentiable χ ψ hχ hψ hmul) |>.add
-    (entireDividedDifference_differentiable _ _
-      (siegelLProduct_differentiable χ ψ hχ hψ hmul))
+  exact zetaRegularized_differentiable.mul (zz2y χ ψ hχ hψ hmul) |>.add
+    (zz3u _ _
+      (zz2y χ ψ hχ hψ hmul))
 
-theorem siegelPoleSubtracted_apply_of_ne {N M : ℕ} [NeZero N] [NeZero M]
+theorem zz0w {N M : ℕ} [NeZero N] [NeZero M]
     [NeZero (N.lcm M)] (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M)
     {s : ℂ} (hs : s ≠ 1) :
     siegelPoleSubtracted χ ψ s =
       riemannZeta s * siegelLProduct χ ψ s - siegelProductResidue χ ψ / (s - 1) := by
-  rw [siegelPoleSubtracted, entireDividedDifference_apply_of_ne _ hs,
-    siegelLProduct_one, riemannZeta_eq_pole_add_regularized hs]
+  rw [siegelPoleSubtracted, zz1u _ hs,
+    siegelLProduct_one, zz1t hs]
   field_simp [sub_ne_zero.mpr hs]
   ring
 
@@ -8168,27 +8168,27 @@ section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem siegelPoleSubtracted_circle_bound :
+theorem zz4x :
     ∃ C : ℝ, 0 < C ∧ ∃ K : ℕ,
       ∀ {N M : ℕ} [NeZero N] [NeZero M] [NeZero (N.lcm M)]
         (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M),
         χ ≠ 1 → ψ ≠ 1 → DirichletCharacter.mul χ ψ ≠ 1 →
           ∀ {s : ℂ}, s ∈ siegelCauchyCircle →
             ‖siegelPoleSubtracted χ ψ s‖ ≤ C * ((N : ℝ) * (M : ℝ)) ^ K := by
-  obtain ⟨CriemannZeta, hCriemannZeta, hzeta⟩ := exists_riemannZeta_circle_bound
+  obtain ⟨CriemannZeta, hCriemannZeta, hzeta⟩ := zz5m
   refine ⟨(CriemannZeta + 2) * siegelResidueBoundConstant,
     mul_pos (by linarith) siegelResidueBoundConstant_pos, 4, ?_⟩
   intro N M instN instM instLcm χ ψ hχ hψ hmul s hs
   have hL := norm_siegelLProduct_le χ ψ hχ hψ hmul hs
   have hres := norm_siegelProductResidue_le χ ψ hχ hψ hmul
-  have hdist := siegelCauchyCircle_norm_sub_one_lower hs
+  have hdist := zz0g hs
   have hnormpos : 0 < ‖s - 1‖ := lt_of_lt_of_le (by norm_num) hdist
   have hinv : ‖s - 1‖⁻¹ ≤ 2 := by
     have : 1 * ‖s - 1‖⁻¹ ≤ 2 := by
       rw [mul_inv_le_iff₀ hnormpos]
       linarith
     simpa using this
-  rw [siegelPoleSubtracted_apply_of_ne χ ψ (siegelCauchyCircle_ne_one hs)]
+  rw [zz0w χ ψ (zz4b hs)]
   calc
     ‖riemannZeta s * siegelLProduct χ ψ s - siegelProductResidue χ ψ / (s - 1)‖
         ≤ ‖riemannZeta s * siegelLProduct χ ψ s‖ +
@@ -8265,7 +8265,7 @@ section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem norm_siegelRegularCoefficient_le_of_circle_bound
+theorem zz24
     {N M : ℕ} [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M)
     (hχ : χ ≠ 1) (hψ : ψ ≠ 1) (hmul : DirichletCharacter.mul χ ψ ≠ 1)
@@ -8278,7 +8278,7 @@ theorem norm_siegelRegularCoefficient_le_of_circle_bound
   rw [norm_siegelRegularCoefficient]
   have hcauchy := BombieriVinogradov.ComplexAnalysis.norm_taylorCoefficient_le
     m (by norm_num : (0 : ℝ) < 3 / 2)
-    (siegelProduct_sub_pole_entire χ ψ hχ hψ hmul)
+    (zz1e χ ψ hχ hψ hmul)
     (fun z hz ↦ hcircle hz)
   calc
     ‖BombieriVinogradov.ComplexAnalysis.taylorCoefficient
@@ -8296,17 +8296,17 @@ section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem siegelProduct_coefficient_bound :
+theorem zz2f :
     ∃ C : ℝ, 0 < C ∧ ∃ K : ℕ,
       ∀ {N M : ℕ} [NeZero N] [NeZero M] [NeZero (N.lcm M)]
         (χ : DirichletCharacter ℂ N) (ψ : DirichletCharacter ℂ M),
         χ ≠ 1 → ψ ≠ 1 → DirichletCharacter.mul χ ψ ≠ 1 →
           ∀ m : ℕ, ‖siegelRegularCoefficient χ ψ m‖ ≤
             C * ((N : ℝ) * (M : ℝ)) ^ K * (2 / 3 : ℝ) ^ m := by
-  obtain ⟨C, hC, K, hcircle⟩ := siegelPoleSubtracted_circle_bound
+  obtain ⟨C, hC, K, hcircle⟩ := zz4x
   refine ⟨C, hC, K, ?_⟩
   intro N M instN instM instLcm χ ψ hχ hψ hmul m
-  exact norm_siegelRegularCoefficient_le_of_circle_bound χ ψ hχ hψ hmul
+  exact zz24 χ ψ hχ hψ hmul
     (hcircle χ ψ hχ hψ hmul) m
 
 end BombieriVinogradov.SiegelWalfisz
@@ -8317,7 +8317,7 @@ section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem hasSum_siegelRegularCoefficient {N M : ℕ}
+theorem zz5l {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchi : chi ≠ 1) (hpsi : psi ≠ 1)
@@ -8325,7 +8325,7 @@ theorem hasSum_siegelRegularCoefficient {N M : ℕ}
     HasSum (fun m : ℕ => siegelRegularCoefficient chi psi m * (2 - s) ^ m)
       (siegelPoleSubtracted chi psi s) := by
   have h := Complex.hasSum_taylorSeries_of_entire
-    (siegelProduct_sub_pole_entire chi psi hchi hpsi hmul) 2 s
+    (zz1e chi psi hchi hpsi hmul) 2 s
   refine HasSum.congr_fun h (fun m => ?_)
   unfold siegelRegularCoefficient BombieriVinogradov.ComplexAnalysis.taylorCoefficient
   simp only [smul_eq_mul]
@@ -8349,22 +8349,22 @@ noncomputable def siegelSourceCoefficient {N M : ℕ}
   (-1 : ℂ) ^ m * BombieriVinogradov.ComplexAnalysis.taylorCoefficient
     (LSeries (siegelProductCoefficients chi psi)) 2 m
 
-theorem siegelSourceCoefficient_nonneg {N M : ℕ}
+theorem zz2p {N M : ℕ}
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchi : chi ^ 2 = 1) (hpsi : psi ^ 2 = 1) (m : ℕ) :
     0 ≤ siegelSourceCoefficient chi psi m := by
   have hsumm : LSeriesSummable (siegelProductCoefficients chi psi) (3 / 2 : ℂ) :=
-    siegelProductCoefficients_LSeriesSummable chi psi (by norm_num)
+    zz0y chi psi (by norm_num)
   have habs : LSeries.abscissaOfAbsConv (siegelProductCoefficients chi psi) < (2 : ℝ) :=
     hsumm.abscissaOfAbsConv_le.trans_lt (by norm_num)
   have hderiv := LSeries.iteratedDeriv_alternating
-    (siegelProductCoefficients_nonneg chi psi hchi hpsi) habs m
+    (zz2b chi psi hchi hpsi) habs m
   have hfactorial : (0 : ℂ) ≤ m.factorial := by positivity
   simpa [siegelSourceCoefficient,
     BombieriVinogradov.ComplexAnalysis.taylorCoefficient, mul_div_assoc] using
       div_nonneg hderiv hfactorial
 
-theorem one_le_siegelSourceCoefficient_zero {N M : ℕ}
+theorem zz4h {N M : ℕ}
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchi : chi ^ 2 = 1) (hpsi : psi ^ 2 = 1) :
     (1 : ℂ) ≤ siegelSourceCoefficient chi psi 0 := by
@@ -8373,13 +8373,13 @@ theorem one_le_siegelSourceCoefficient_zero {N M : ℕ}
   simp only [pow_zero, one_mul, iteratedDeriv_zero, Nat.factorial_zero, Nat.cast_one, div_one]
   rw [LSeries]
   have hsumm : Summable (LSeries.term (siegelProductCoefficients chi psi) 2) :=
-    siegelProductCoefficients_LSeriesSummable chi psi (by norm_num)
+    zz0y chi psi (by norm_num)
   calc
     (1 : ℂ) = ∑ n ∈ {1}, LSeries.term (siegelProductCoefficients chi psi) 2 n := by
       simp [LSeries.term_def, siegelProductCoefficients_one]
     _ ≤ ∑' n, LSeries.term (siegelProductCoefficients chi psi) 2 n :=
       hsumm.sum_le_tsum {1} fun n _ =>
-        LSeries.term_nonneg (siegelProductCoefficients_nonneg chi psi hchi hpsi n) 2
+        LSeries.term_nonneg (zz2b chi psi hchi hpsi n) 2
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -8418,7 +8418,7 @@ section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem siegelSourceCoefficient_eq_regular_add_residue {N M : ℕ}
+theorem zz0k {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchi : chi ≠ 1) (hpsi : psi ≠ 1)
@@ -8437,12 +8437,12 @@ theorem siegelSourceCoefficient_eq_regular_add_residue {N M : ℕ}
       norm_num [halfPlane] at hs
     rw [siegelProduct_LSeries_eq chi psi hs]
     change _ = siegelPoleSubtracted chi psi s + siegelProductResidue chi psi / (s - 1)
-    rw [siegelPoleSubtracted_apply_of_ne chi psi hsone]
+    rw [zz0w chi psi hsone]
     rw [siegelLProduct]
     ring
   have hderiv := heq.iteratedDeriv_of_isOpen hopen m htwo
   have hregular : ContDiffAt ℂ m (siegelPoleSubtracted chi psi) 2 :=
-    (siegelProduct_sub_pole_entire chi psi hchi hpsi hmul).contDiff.contDiffAt
+    (zz1e chi psi hchi hpsi hmul).contDiff.contDiffAt
   have hpole : ContDiffAt ℂ m
       (fun s : ℂ => siegelProductResidue chi psi / (s - 1)) 2 := by
     fun_prop (disch := norm_num)
@@ -8493,17 +8493,17 @@ theorem one_le_siegelSourcePartialSum {N M : ℕ}
     (1 : ℂ) ≤ siegelSourcePartialSum chi psi cutoff t := by
   calc
     (1 : ℂ) ≤ siegelSourceCoefficient chi psi 0 :=
-      one_le_siegelSourceCoefficient_zero chi psi hchiSquare hpsiSquare
+      zz4h chi psi hchiSquare hpsiSquare
     _ = siegelSourceCoefficient chi psi 0 * (t : ℂ) ^ 0 := by simp
     _ ≤ ∑ m ∈ Finset.range cutoff,
         siegelSourceCoefficient chi psi m * (t : ℂ) ^ m := by
       exact Finset.single_le_sum
         (fun m _ => mul_nonneg
-          (siegelSourceCoefficient_nonneg chi psi hchiSquare hpsiSquare m)
+          (zz2p chi psi hchiSquare hpsiSquare m)
           (pow_nonneg (by exact_mod_cast ht) m))
         (Finset.mem_range.mpr hcutoff)
 
-theorem regularPartialSum_eq_source_sub_residue {N M : ℕ}
+theorem zz3d {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchi : chi ≠ 1) (hpsi : psi ≠ 1)
@@ -8514,7 +8514,7 @@ theorem regularPartialSum_eq_source_sub_residue {N M : ℕ}
       siegelSourcePartialSum chi psi cutoff t -
         siegelProductResidue chi psi * ∑ m ∈ Finset.range cutoff, (t : ℂ) ^ m := by
   rw [siegelSourcePartialSum]
-  simp_rw [siegelSourceCoefficient_eq_regular_add_residue chi psi hchi hpsi hmul]
+  simp_rw [zz0k chi psi hchi hpsi hmul]
   simp only [add_mul, Finset.sum_add_distrib, Finset.mul_sum]
   ring
 
@@ -8530,7 +8530,7 @@ noncomputable def regularCoefficientTail
     (a : ℕ → ℂ) (cutoff : ℕ) (t : ℝ) : ℂ :=
   ∑' k : ℕ, a (cutoff + k) * (t : ℂ) ^ (cutoff + k)
 
-theorem norm_regularCoefficientTail_le
+theorem zz5r
     (a : ℕ → ℂ) {A t : ℝ} (cutoff : ℕ)
     (hA : 0 ≤ A) (ht0 : 0 ≤ t) (ht : t ≤ 9 / 8)
     (ha : ∀ m, ‖a m‖ ≤ A * (2 / 3 : ℝ) ^ m) :
@@ -8572,13 +8572,13 @@ noncomputable def siegelProductValue {N M : ℕ}
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M) (s : ℂ) : ℂ :=
   riemannZeta s * siegelLProduct chi psi s
 
-theorem siegelProductValue_eq_regular_add_pole {N M : ℕ}
+theorem zz3s {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     {s : ℂ} (hs : s ≠ 1) :
     siegelProductValue chi psi s =
       siegelPoleSubtracted chi psi s + siegelProductResidue chi psi / (s - 1) := by
-  rw [siegelPoleSubtracted_apply_of_ne chi psi hs]
+  rw [zz0w chi psi hs]
   unfold siegelProductValue
   ring
 
@@ -8590,7 +8590,7 @@ section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem siegelProductValue_decomposition {N M : ℕ}
+theorem zz57 {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchi : chi ≠ 1) (hpsi : psi ≠ 1)
@@ -8608,7 +8608,7 @@ theorem siegelProductValue_decomposition {N M : ℕ}
     dsimp [s] at hre
     norm_num at hre
     linarith
-  have hexpansion := hasSum_siegelRegularCoefficient chi psi hchi hpsi hmul s
+  have hexpansion := zz5l chi psi hchi hpsi hmul s
   have hsplit : siegelPoleSubtracted chi psi s =
       (∑ m ∈ Finset.range cutoff, siegelRegularCoefficient chi psi m * (t : ℂ) ^ m) +
         regularCoefficientTail (siegelRegularCoefficient chi psi) cutoff t := by
@@ -8626,8 +8626,8 @@ theorem siegelProductValue_decomposition {N M : ℕ}
     rfl
   have htdef : 1 + delta = t := rfl
   rw [hsdef, htdef]
-  rw [siegelProductValue_eq_regular_add_pole chi psi hs, hsplit]
-  rw [regularPartialSum_eq_source_sub_residue chi psi hchi hpsi hmul]
+  rw [zz3s chi psi hs, hsplit]
+  rw [zz3d chi psi hchi hpsi hmul]
   have ht : (t : ℂ) ≠ 1 := by
     intro h
     have hre := congrArg Complex.re h
@@ -8650,7 +8650,7 @@ open scoped ComplexOrder
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem siegelProductValue_re_lower_bound {N M : ℕ}
+theorem zz4v {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchiSquare : chi ^ 2 = 1) (hpsiSquare : psi ^ 2 = 1)
@@ -8668,12 +8668,12 @@ theorem siegelProductValue_re_lower_bound {N M : ℕ}
     one_le_siegelSourcePartialSum chi psi hchiSquare hpsiSquare hcutoff (by linarith)
   have hpartial : 1 ≤ partialSum.re := (Complex.le_def.mp hpartialComplex).1
   have htailNorm : ‖tail‖ ≤ 4 * A * (3 / 4 : ℝ) ^ cutoff :=
-    norm_regularCoefficientTail_le (siegelRegularCoefficient chi psi) cutoff hA
+    zz5r (siegelRegularCoefficient chi psi) cutoff hA
       (by linarith) (by linarith) hcoeff
   have htailRe : -(4 * A * (3 / 4 : ℝ) ^ cutoff) ≤ tail.re := by
     exact (neg_le_neg htailNorm).trans ((abs_le.mp (Complex.abs_re_le_norm tail)).1)
   have hdecomp := congrArg Complex.re
-    (siegelProductValue_decomposition chi psi hchi hpsi hmul cutoff hdelta)
+    (zz57 chi psi hchi hpsi hmul cutoff hdelta)
   have hpowcast : (((1 + delta : ℝ) : ℂ) ^ cutoff) =
       (((1 + delta) ^ cutoff : ℝ) : ℂ) := by
     norm_cast
@@ -8711,14 +8711,14 @@ open Topology
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem siegelProductResidue_nonneg {N M : ℕ}
+theorem zz3n {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchiSquare : chi ^ 2 = 1) (hpsiSquare : psi ^ 2 = 1)
     (hchi : chi ≠ 1) (hpsi : psi ≠ 1)
     (hmul : DirichletCharacter.mul chi psi ≠ 1) :
     0 ≤ siegelProductResidue chi psi := by
-  obtain ⟨C, _hC, K, hbound⟩ := siegelProduct_coefficient_bound
+  obtain ⟨C, _hC, K, hbound⟩ := zz2f
   let A : ℝ := C * ((N : ℝ) * (M : ℝ)) ^ K
   have hregular : Tendsto (fun m => siegelRegularCoefficient chi psi m)
       atTop (𝓝 0) := by
@@ -8735,11 +8735,11 @@ theorem siegelProductResidue_nonneg {N M : ℕ}
     have hseq : (fun m => siegelSourceCoefficient chi psi m) =
         fun m => siegelRegularCoefficient chi psi m + siegelProductResidue chi psi := by
       funext m
-      exact siegelSourceCoefficient_eq_regular_add_residue chi psi hchi hpsi hmul m
+      exact zz0k chi psi hchi hpsi hmul m
     rw [hseq]
     simpa using hregular.add_const (siegelProductResidue chi psi)
   exact ge_of_tendsto hsource <| Eventually.of_forall fun m =>
-    siegelSourceCoefficient_nonneg chi psi hchiSquare hpsiSquare m
+    zz2p chi psi hchiSquare hpsiSquare m
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -8919,7 +8919,7 @@ open scoped ComplexOrder
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem siegelProduct_pos_of_coefficient_bound {N M : ℕ}
+theorem zz3q {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchiSquare : chi ^ 2 = 1) (hpsiSquare : psi ^ 2 = 1)
@@ -8937,7 +8937,7 @@ theorem siegelProduct_pos_of_coefficient_bound {N M : ℕ}
   have hcutoff : 0 < cutoff := by
     dsimp [cutoff, siegelTruncationIndex]
     omega
-  have hresidue := siegelProductResidue_nonneg chi psi hchiSquare hpsiSquare hchi hpsi hmul
+  have hresidue := zz3n chi psi hchiSquare hpsiSquare hchi hpsi hmul
   have hresidueRe : 0 ≤ (siegelProductResidue chi psi).re :=
     (Complex.le_def.mp hresidue).1
   have htruncation := siegelTruncation_spec (K := K)
@@ -8962,7 +8962,7 @@ theorem siegelProduct_pos_of_coefficient_bound {N M : ℕ}
         rw [div_lt_iff₀ hdelta]
         ring_nf at hsmall ⊢
         linarith
-  have hlower := siegelProductValue_re_lower_bound chi psi hchiSquare hpsiSquare
+  have hlower := zz4v chi psi hchiSquare hpsiSquare
     hchi hpsi hmul (mul_nonneg hC.le (pow_nonneg (zero_le_one.trans hQ) K))
     hdelta hdeltaUpper hcutoff hcoeff
   linarith
@@ -8987,7 +8987,7 @@ theorem siegelProduct_pos :
             C * ‖siegelProductResidue chi psi‖ <
               (1 - s) * ((N : ℝ) * (M : ℝ)) ^ (-(D : ℝ) * (1 - s)) →
               0 < (siegelProductValue chi psi s).re := by
-  obtain ⟨C0, hC0, K, hcoeff⟩ := siegelProduct_coefficient_bound
+  obtain ⟨C0, hC0, K, hcoeff⟩ := zz2f
   let B : ℝ := max 1 (8 * C0)
   have hB : 1 ≤ B := le_max_left _ _
   have hC0B : 8 * C0 ≤ B := le_max_right _ _
@@ -9008,7 +9008,7 @@ theorem siegelProduct_pos :
     nlinarith [mul_le_mul hN hM (by norm_num : (0 : ℝ) ≤ 1) (by linarith : (0 : ℝ) ≤ N)]
   have hQpos : 0 < Q := zero_lt_one.trans_le hQ
   have hQ0 : 0 ≤ Q := hQpos.le
-  have hresidue := siegelProductResidue_nonneg chi psi hchiSquare hpsiSquare hchi hpsi hmul
+  have hresidue := zz3n chi psi hchiSquare hpsiSquare hchi hpsi hmul
   have hresidueParts := Complex.le_def.mp hresidue
   have hnormResidue : ‖siegelProductResidue chi psi‖ =
       (siegelProductResidue chi psi).re := by
@@ -9031,7 +9031,7 @@ theorem siegelProduct_pos :
       _ = delta := by
         rw [Real.rpow_neg hQ0]
         field_simp
-  have hpositive := siegelProduct_pos_of_coefficient_bound chi psi hchiSquare hpsiSquare
+  have hpositive := zz3q chi psi hchiSquare hpsiSquare
     hchi hpsi hmul hC0 hB hC0B hQ hdelta hdeltaUpper
     (fun m => by simpa [Q, mul_assoc] using hcoeff chi psi hchi hpsi hmul m) hsourceSmall
   simpa [delta] using hpositive
@@ -9068,7 +9068,7 @@ section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem siegelProductResidue_lower_of_nonpos {C : ℝ} {D : ℕ}
+theorem zz47 {C : ℝ} {D : ℕ}
     (hpair : IsSiegelPositivityPair C D)
     {N M : ℕ} [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
@@ -9093,15 +9093,15 @@ section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem norm_siegelProductResidue_le_log {N M : ℕ}
+theorem zz59 {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchi : chi ≠ 1) (hmul : DirichletCharacter.mul chi psi ≠ 1) :
     ‖siegelProductResidue chi psi‖ ≤
       characterLLogBoundConstant ^ 2 * (1 + Real.log N) *
         (1 + Real.log (N.lcm M)) * ‖psi.LFunction 1‖ := by
-  have hchiBound := norm_LFunction_one_le_log chi hchi
-  have hmulBound := norm_LFunction_one_le_log (DirichletCharacter.mul chi psi) hmul
+  have hchiBound := zz4d chi hchi
+  have hmulBound := zz4d (DirichletCharacter.mul chi psi) hmul
   have hN : (1 : ℝ) ≤ N := by exact_mod_cast NeZero.pos N
   have hlogN : 0 ≤ 1 + Real.log N := by linarith [Real.log_nonneg hN]
   have hfirstUpper : 0 ≤
@@ -9131,9 +9131,9 @@ theorem targetLValue_transfer {C : ℝ} {D : ℕ}
     (1 - s) * ((N : ℝ) * (M : ℝ)) ^ (-(D : ℝ) * (1 - s)) ≤
       C * (characterLLogBoundConstant ^ 2 * (1 + Real.log N) *
         (1 + Real.log (N.lcm M)) * ‖psi.LFunction 1‖) := by
-  exact (siegelProductResidue_lower_of_nonpos hpair chi psi hchiSquare hpsiSquare
+  exact (zz47 hpair chi psi hchiSquare hpsiSquare
     hchi hpsi hmul hsLower hsUpper hnonpos).trans
-      (mul_le_mul_of_nonneg_left (norm_siegelProductResidue_le_log chi psi hchi hmul)
+      (mul_le_mul_of_nonneg_left (zz59 chi psi hchi hmul)
         hpair.1.le)
 
 end BombieriVinogradov.SiegelWalfisz
@@ -9148,7 +9148,7 @@ noncomputable def siegelLargeLevelDenominator
     (C : ℝ) (N : ℕ) (delta : ℝ) : ℝ :=
   C * characterLLogBoundConstant ^ 2 * (1 + Real.log N) * (1 + delta⁻¹)
 
-theorem siegelLargeLevelDenominator_pos {C delta : ℝ} {N : ℕ}
+theorem zz2g {C delta : ℝ} {N : ℕ}
     (hC : 0 < C) (hN : 0 < N) (hdelta : 0 < delta) :
     0 < siegelLargeLevelDenominator C N delta := by
   have hNreal : (1 : ℝ) ≤ N := by exact_mod_cast hN
@@ -9169,7 +9169,7 @@ noncomputable def siegelLargeLevelConstant
 theorem siegelLargeLevelConstant_pos {C epsilon s : ℝ} {N : ℕ}
     (hC : 0 < C) (hepsilon : 0 < epsilon) (hN : 0 < N) (hs : s < 1) :
     0 < siegelLargeLevelConstant C epsilon s N := by
-  have hdenominator := siegelLargeLevelDenominator_pos hC hN
+  have hdenominator := zz2g hC hN
     (div_pos hepsilon zero_lt_two)
   unfold siegelLargeLevelConstant
   exact mul_pos (div_pos (sub_pos.mpr hs) hdenominator)
@@ -9338,7 +9338,7 @@ section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem real_mem_siegelAnalyticDomain {s : ℝ} (hsLower : 7 / 8 ≤ s)
+theorem zz05 {s : ℝ} (hsLower : 7 / 8 ≤ s)
     (hsUpper : s ≤ 1) : (s : ℂ) ∈ siegelAnalyticDomain := by
   rw [siegelAnalyticDomain, Metric.mem_ball, Complex.dist_eq]
   have hnonpos : s - 2 ≤ 0 := by linarith
@@ -9348,7 +9348,7 @@ theorem real_mem_siegelAnalyticDomain {s : ℝ} (hsLower : 7 / 8 ≤ s)
   norm_num at hsLower ⊢
   linarith
 
-private theorem characterLBlock_im_eq_zero_bv675 {N : ℕ} [NeZero N]
+private theorem zz5d {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchiSquare : chi ^ 2 = 1)
     (k : ℕ) (s : ℝ) : (characterLBlock chi k s).im = 0 := by
   rw [characterLBlock, Complex.im_sum]
@@ -9365,7 +9365,7 @@ private theorem characterLBlock_im_eq_zero_bv675 {N : ℕ} [NeZero N]
       ← Complex.ofReal_cpow (Nat.cast_nonneg (k * N + j.val)) (-s)]
     simp
 
-theorem quadraticLFunction_im_eq_zero {N : ℕ} [NeZero N]
+theorem zz06 {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchiSquare : chi ^ 2 = 1) (hchi : chi ≠ 1)
     {s : ℝ} (hs : (s : ℂ) ∈ siegelAnalyticDomain) :
     (chi.LFunction s).im = 0 := by
@@ -9376,7 +9376,7 @@ theorem quadraticLFunction_im_eq_zero {N : ℕ} [NeZero N]
   rw [LFunction_eq_characterLBlockSeries chi hchi hs, characterLBlockSeries,
     Complex.im_tsum hsum]
   convert tsum_zero with k
-  exact characterLBlock_im_eq_zero_bv675 chi hchiSquare k s
+  exact zz5d chi hchiSquare k s
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -9388,7 +9388,7 @@ open Set
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem quadraticLFunction_re_pos_of_no_zero {N : ℕ} [NeZero N]
+theorem zz0i {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) (hchiSquare : chi ^ 2 = 1) (hchi : chi ≠ 1)
     {s : ℝ} (hsLower : 7 / 8 ≤ s) (hsUpper : s < 1)
     (hnozero : ∀ t : ℝ, s ≤ t → t ≤ 1 → chi.LFunction t ≠ 0) :
@@ -9397,10 +9397,10 @@ theorem quadraticLFunction_re_pos_of_no_zero {N : ℕ} [NeZero N]
   have hfcont : Continuous f := by
     exact Complex.continuous_re.comp
       ((chi.differentiable_LFunction hchi).continuous.comp Complex.continuous_ofReal)
-  have hone : 0 < f 1 := quadraticLFunction_one_re_pos chi hchiSquare hchi
+  have hone : 0 < f 1 := zz0m chi hchiSquare hchi
   by_contra hnot
-  have himS := quadraticLFunction_im_eq_zero chi hchiSquare hchi
-    (real_mem_siegelAnalyticDomain hsLower hsUpper.le)
+  have himS := zz06 chi hchiSquare hchi
+    (zz05 hsLower hsUpper.le)
   have hfs_ne : f s ≠ 0 := by
     intro hfs
     apply hnozero s le_rfl hsUpper.le
@@ -9410,8 +9410,8 @@ theorem quadraticLFunction_re_pos_of_no_zero {N : ℕ} [NeZero N]
   have hfsNeg : f s < 0 := lt_of_le_of_ne (le_of_not_gt hnot) hfs_ne
   have hzeroMem : 0 ∈ Icc (f s) (f 1) := ⟨hfsNeg.le, hone.le⟩
   obtain ⟨t, ht, hft⟩ := intermediate_value_Icc hsUpper.le hfcont.continuousOn hzeroMem
-  have himT := quadraticLFunction_im_eq_zero chi hchiSquare hchi
-    (real_mem_siegelAnalyticDomain (hsLower.trans ht.1) ht.2)
+  have himT := zz06 chi hchiSquare hchi
+    (zz05 (hsLower.trans ht.1) ht.2)
   apply hnozero t ht.1 ht.2
   apply Complex.ext
   · simpa [f] using hft
@@ -9427,24 +9427,24 @@ open scoped ComplexOrder
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem quadraticLFunction_re_pos_of_primitive_no_zero {N : ℕ} [NeZero N]
+theorem zz2e {N : ℕ} [NeZero N]
     (chi : DirichletCharacter ℂ N) [NeZero chi.conductor]
     (hchiSquare : chi ^ 2 = 1) (hchi : chi ≠ 1)
     {s : ℝ} (hsLower : 7 / 8 ≤ s) (hsUpper : s < 1)
     (hnozero : ∀ t : ℝ, s ≤ t → t ≤ 1 →
       chi.primitiveCharacter.LFunction t ≠ 0) :
     0 < (chi.LFunction s).re := by
-  have hprimitiveNe := primitiveCharacter_ne_one chi hchi
-  have hprimitiveSquare := primitiveCharacter_sq_eq_one chi hchiSquare
-  have hprimitivePos := quadraticLFunction_re_pos_of_no_zero chi.primitiveCharacter
+  have hprimitiveNe := zz11 chi hchi
+  have hprimitiveSquare := zz1o chi hchiSquare
+  have hprimitivePos := zz0i chi.primitiveCharacter
     hprimitiveSquare hprimitiveNe hsLower hsUpper hnozero
   have hcorrection := characterLevelCorrection_pos chi hchiSquare
     (show 0 < s by linarith)
   have hcorrectionParts := Complex.lt_def.mp hcorrection
-  have hprimitiveIm := quadraticLFunction_im_eq_zero chi.primitiveCharacter
+  have hprimitiveIm := zz06 chi.primitiveCharacter
     hprimitiveSquare hprimitiveNe
-    (real_mem_siegelAnalyticDomain hsLower hsUpper.le)
-  rw [LFunction_eq_primitive_mul_correction chi hchi, Complex.mul_re]
+    (zz05 hsLower hsUpper.le)
+  rw [zz46 chi hchi, Complex.mul_re]
   rw [hprimitiveIm]
   norm_num
   exact mul_pos hprimitivePos (by simpa using hcorrectionParts.1)
@@ -9457,7 +9457,7 @@ section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem siegelProductValue_re_eq_product {N M : ℕ}
+theorem zz56 {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     (hchiSquare : chi ^ 2 = 1) (hpsiSquare : psi ^ 2 = 1)
@@ -9467,14 +9467,14 @@ theorem siegelProductValue_re_eq_product {N M : ℕ}
     (siegelProductValue chi psi s).re =
       (riemannZeta s).re * (chi.LFunction s).re * (psi.LFunction s).re *
         ((DirichletCharacter.mul chi psi).LFunction s).re := by
-  have hmulSquare := crossLevelMul_sq_eq_one chi psi hchiSquare hpsiSquare
+  have hmulSquare := zz54 chi psi hchiSquare hpsiSquare
   have hzetaIm := riemannZeta_im_real s
-  have hchiIm := quadraticLFunction_im_eq_zero chi hchiSquare hchi
-    (real_mem_siegelAnalyticDomain hsLower hsUpper.le)
-  have hpsiIm := quadraticLFunction_im_eq_zero psi hpsiSquare hpsi
-    (real_mem_siegelAnalyticDomain hsLower hsUpper.le)
-  have hmulIm := quadraticLFunction_im_eq_zero (DirichletCharacter.mul chi psi)
-    hmulSquare hmul (real_mem_siegelAnalyticDomain hsLower hsUpper.le)
+  have hchiIm := zz06 chi hchiSquare hchi
+    (zz05 hsLower hsUpper.le)
+  have hpsiIm := zz06 psi hpsiSquare hpsi
+    (zz05 hsLower hsUpper.le)
+  have hmulIm := zz06 (DirichletCharacter.mul chi psi)
+    hmulSquare hmul (zz05 hsLower hsUpper.le)
   simp only [siegelProductValue, siegelLProduct, Complex.mul_re, Complex.mul_im,
     hzetaIm, hchiIm, hpsiIm, hmulIm, mul_zero, zero_mul, add_zero, sub_zero]
   ring
@@ -9506,14 +9506,14 @@ section
 
 namespace BombieriVinogradov.SiegelWalfisz
 
-theorem siegelProductValue_nonpos_of_left_zero {N M : ℕ}
+theorem zz3r {N M : ℕ}
     [NeZero N] [NeZero M] [NeZero (N.lcm M)]
     (chi : DirichletCharacter ℂ N) (psi : DirichletCharacter ℂ M)
     {s : ℝ} (hzero : chi.LFunction s = 0) :
     (siegelProductValue chi psi s).re ≤ 0 := by
   simp [siegelProductValue, siegelLProduct, hzero]
 
-theorem quadraticCharacterFour_product_nonpos_of_zeroFree {M : ℕ}
+theorem zz20 {M : ℕ}
     [NeZero M] [NeZero ((4 : ℕ).lcm M)]
     (psi : DirichletCharacter ℂ M)
     (hpsiPrimitive : DirichletCharacter.IsPrimitive psi)
@@ -9523,34 +9523,34 @@ theorem quadraticCharacterFour_product_nonpos_of_zeroFree {M : ℕ}
     (hzeroFree : PrimitiveQuadraticZeroFreeFrom s) :
     (siegelProductValue quadraticCharacterFour psi s).re ≤ 0 := by
   have hlevels : Ne 4 M := Ne.symm (Nat.ne_of_gt hM)
-  have hmul := crossLevelMul_ne_one_of_primitive_of_ne quadraticCharacterFour psi
-    quadraticCharacterFour_isPrimitive hpsiPrimitive hlevels
-  have hmulSquare := crossLevelMul_sq_eq_one quadraticCharacterFour psi
-    quadraticCharacterFour_sq hpsiSquare
+  have hmul := zz13 quadraticCharacterFour psi
+    zz0q hpsiPrimitive hlevels
+  have hmulSquare := zz54 quadraticCharacterFour psi
+    zz0j hpsiSquare
   have hfourNoZero := hzeroFree 4 quadraticCharacterFour
-    quadraticCharacterFour_isPrimitive quadraticCharacterFour_sq
-      quadraticCharacterFour_ne_one
-  have hfourPos := quadraticLFunction_re_pos_of_no_zero quadraticCharacterFour
-    quadraticCharacterFour_sq quadraticCharacterFour_ne_one hsLower hsUpper hfourNoZero
+    zz0q zz0j
+      zz0b
+  have hfourPos := zz0i quadraticCharacterFour
+    zz0j zz0b hsLower hsUpper hfourNoZero
   have hpsiNoZero := hzeroFree M psi hpsiPrimitive hpsiSquare hpsi
-  have hpsiPos := quadraticLFunction_re_pos_of_no_zero psi hpsiSquare hpsi
+  have hpsiPos := zz0i psi hpsiSquare hpsi
     hsLower hsUpper hpsiNoZero
   let _ : NeZero (DirichletCharacter.mul quadraticCharacterFour psi).conductor :=
     ⟨(DirichletCharacter.mul quadraticCharacterFour psi).conductor_ne_zero⟩
-  have hmulPrimitiveSquare := primitiveCharacter_sq_eq_one
+  have hmulPrimitiveSquare := zz1o
     (DirichletCharacter.mul quadraticCharacterFour psi) hmulSquare
-  have hmulPrimitiveNe := primitiveCharacter_ne_one
+  have hmulPrimitiveNe := zz11
     (DirichletCharacter.mul quadraticCharacterFour psi) hmul
   have hmulPrimitiveNoZero := hzeroFree
     (DirichletCharacter.mul quadraticCharacterFour psi).conductor
     (DirichletCharacter.mul quadraticCharacterFour psi).primitiveCharacter
     (DirichletCharacter.mul quadraticCharacterFour psi).primitiveCharacter_isPrimitive
     hmulPrimitiveSquare hmulPrimitiveNe
-  have hmulPos := quadraticLFunction_re_pos_of_primitive_no_zero
+  have hmulPos := zz2e
     (DirichletCharacter.mul quadraticCharacterFour psi) hmulSquare hmul
       hsLower hsUpper hmulPrimitiveNoZero
-  rw [siegelProductValue_re_eq_product quadraticCharacterFour psi
-    quadraticCharacterFour_sq hpsiSquare quadraticCharacterFour_ne_one hpsi hmul
+  rw [zz56 quadraticCharacterFour psi
+    zz0j hpsiSquare zz0b hpsi hmul
       hsLower hsUpper]
   exact (mul_neg_of_neg_of_pos
     (mul_neg_of_neg_of_pos (mul_neg_of_neg_of_pos hzeta hfourPos) hpsiPos)
@@ -9582,11 +9582,11 @@ theorem exists_siegelSeed {lower : ℝ}
       exists_siegelComparisonPoint hlower hupper
     have hzeroFreeS := hzeroFree.mono hlowerS
     refine ⟨4, quadraticCharacterFour, s, ?_⟩
-    refine ⟨by norm_num, quadraticCharacterFour_isPrimitive,
-      quadraticCharacterFour_sq, quadraticCharacterFour_ne_one,
+    refine ⟨by norm_num, zz0q,
+      zz0j, zz0b,
       hlowerS, hsevenS, hsUpper, ?_⟩
     intro M _ _ _ psi hM hpsiPrimitive hpsiSquare hpsi
-    exact quadraticCharacterFour_product_nonpos_of_zeroFree psi hpsiPrimitive
+    exact zz20 psi hpsiPrimitive
       hpsiSquare hpsi hM hsevenS hsUpper hzeta hzeroFreeS
   · rw [PrimitiveQuadraticZeroFreeFrom] at hzeroFree
     push Not at hzeroFree
@@ -9602,7 +9602,7 @@ theorem exists_siegelSeed {lower : ℝ}
     refine ⟨NeZero.pos N, hprimitive, hchiSquare, hchi,
       hlowerS, hlower.trans hlowerS, hsUpper, ?_⟩
     intro M _ _ _ psi _ _ _ _
-    exact siegelProductValue_nonpos_of_left_zero chi psi hzero
+    exact zz3r chi psi hzero
 
 end BombieriVinogradov.SiegelWalfisz
 
@@ -9626,14 +9626,14 @@ theorem siegelLowerBound_largeLevel {C epsilon : ℝ} {D N : ℕ}
   let _ : NeZero N := ⟨hN.ne'⟩
   intro M _ _ psi hNM hpsiPrimitive hpsiSquare hpsi
   have hM : 0 < M := NeZero.pos M
-  have hmul := crossLevelMul_ne_one_of_primitive_of_ne chi psi
+  have hmul := zz13 chi psi
     hchiPrimitive hpsiPrimitive (Ne.symm (Nat.ne_of_gt hNM))
   have hnonpos := hseedNonpos M psi hNM hpsiPrimitive hpsiSquare hpsi
   have hraw := targetLValue_transfer hpair chi psi hchiSquare hpsiSquare
     hchi hpsi hmul hsevenS hsUpper hnonpos
-  have hnorm := norm_quadraticLFunction_one_eq_re psi hpsiSquare hpsi
+  have hnorm := zz4z psi hpsiSquare hpsi
   rw [hnorm] at hraw
-  have hvaluePos := quadraticLFunction_one_re_pos psi hpsiSquare hpsi
+  have hvaluePos := zz0m psi hpsiSquare hpsi
   let delta : ℝ := epsilon / 2
   let base : ℝ := (N : ℝ) * (M : ℝ)
   let fixed : ℝ := C * characterLLogBoundConstant ^ 2 * (1 + Real.log N)
@@ -9672,7 +9672,7 @@ theorem siegelLowerBound_largeLevel {C epsilon : ℝ} {D N : ℕ}
         unfold siegelLargeLevelDenominator
         ring
   have hdirect := weighted_rpow_transfer (sub_pos.mpr hsUpper)
-    (siegelLargeLevelDenominator_pos hpair.1 hN hdelta) hbase
+    (zz2g hpair.1 hN hdelta) hbase
       (siegel_exponent_control hepsilon D hlowerS) hweighted
   have hbasePower : base ^ (-epsilon) =
       (N : ℝ) ^ (-epsilon) * (M : ℝ) ^ (-epsilon) := by
@@ -9697,7 +9697,7 @@ theorem siegelLowerBound :
   intro epsilon hepsilon
   obtain ⟨C, D, hpair⟩ := exists_siegelPositivityPair
   obtain ⟨N, chi, s, hseed⟩ := exists_siegelSeed
-    (seven_eighths_le_siegelLowerEndpoint epsilon D)
+    (zz48 epsilon D)
     (siegelLowerEndpoint_lt_one hepsilon D)
   have hN : 0 < N := hseed.1
   have hsUpper : s < 1 := hseed.2.2.2.2.2.2.1
@@ -10579,7 +10579,7 @@ private theorem scaled (A B : ℝ) (hA : 0 < A) (hB : 0 < B) :
     rw [Epow]; norm_num only [Nat.cast_ofNat]; rw [sub_eq_add_neg,Ea] at hsm; linarith) (by simpa only [Epow,Nat.cast_ofNat] using hd.le) (by
     rw [show (-1/32:ℝ) = -(1/32) by ring,IX]; linarith) (by
     have H := hp q; rw [add_sub_cancel_left] at H; push_cast at H; exact H.trans (div_le_div_of_nonneg_right hM.le (Ep ..).le)) (by
-    intro sq; have h := hS q χ (three_le_level_of_ne_one χ hn) hpr sq hn
+    intro sq; have h := hS q χ (zz4o χ hn) hpr sq hn
     have pow := Real.rpow_le_rpow_of_nonpos (show 0 < (q:ℝ) by exact_mod_cast NeZero.pos q) hq (neg_nonpos.mpr he.le)
     have e : (E t B)^(-(1/(128*B))) = E t (-1/128) := by unfold E; rw [← Real.exp_mul]; congr 1; field_simp
     rw [e] at pow
@@ -10619,7 +10619,7 @@ lemma shift {n q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (hn : 2 < n) 
   have ht : -T ≤ T := by linarith
   have hd := differentiable_LFunction hχ
   have E : RectangleIntegral f (a + (-T:ℝ)*I) (b + T*I) = 0 := by
-    apply HolomorphicOn.vanishesOnRectangle (U := Rectangle _ _) _ (Subset.rfl)
+    apply HolomorphicOn.zz4m (U := Rectangle _ _) _ (Subset.rfl)
     intro s hs
     have hs' : s.re ∈ Icc a b ∧ s.im ∈ Icc (-T) T := by
       simp [Rectangle,uIcc_of_le,hab,ht] at hs
@@ -10629,7 +10629,7 @@ lemma shift {n q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (hn : 2 < n) 
     apply ((hd.deriv.differentiableAt.div (hd s) nz).differentiableWithinAt.mul _)
     apply DifferentiableWithinAt.neg
     change DifferentiableWithinAt ℂ (perronKernelIntegrand (n:ℝ)) _ s
-    exact (holomorphicOn_perronKernelIntegrand (show 0 < (n:ℝ) by positivity) s
+    exact (zz0n (show 0 < (n:ℝ) by positivity) s
       (ha.trans_le hs'.1.1)).mono (by intro z hz; simp [Rectangle,uIcc_of_le,hab,ht] at hz; exact ha.trans_le hz.1.1)
   simp [RectangleIntegral] at E
   have e : VIntegral f b (-T) T = VIntegral f a (-T) T + HIntegral f a b T - HIntegral f a b (-T) := by linear_combination E
@@ -10699,7 +10699,7 @@ lemma scalar (A : ℝ) (_hA : 0 < A) : ∀ᶠ n : ℕ in atTop,
   have hn0 : 0 < (n:ℝ) := by exact_mod_cast (show 0 < n by omega)
   have ha : 1/2 ≤ 1-1/r := by apply sub_le_sub_left (show 1/r ≤ 1/2 by gcongr) 1 |>.trans' (by norm_num)
   have ha0 : 0 < 1-1/r := by linarith
-  have hb := optimizedPerronLine_le_two hn
+  have hb := zz3y hn
   have he : (n:ℝ)^(1-1/r) = n/Real.exp r := by
     rw [Real.rpow_def_of_pos hn0]; change Real.exp (L*(1-1/r)) = _
     have : L*(1-1/r)=L-r := by field_simp; nlinarith [hrr]
@@ -10721,14 +10721,14 @@ lemma scalar (A : ℝ) (_hA : 0 < A) : ∀ᶠ n : ℕ in atTop,
     nlinarith [log2, Real.log_nonneg (by norm_num : (1:ℝ) ≤ 2), sq_nonneg (L-Real.log 2),mul_nonneg (show 0 ≤ L-Real.log 2 by linarith [log2]) (show 0 ≤ 3*L+Real.log 2 by positivity)]
   dsimp only
   change 0 < 1-1/r ∧ _
-  refine ⟨ha0, (show 1-1/r ≤ 1 by linarith [one_div_pos.mpr hr]).trans (optimizedPerronLine_gt_one hn).le, Real.rpow_pos_of_pos hL0 _,hL0.le,?_,?_,?_,?_⟩
+  refine ⟨ha0, (show 1-1/r ≤ 1 by linarith [one_div_pos.mpr hr]).trans (zz3z hn).le, Real.rpow_pos_of_pos hL0 _,hL0.le,?_,?_,?_,?_⟩
   · change 2*L^(A+5)*(L*(n:ℝ)^(1-1/r)/(1-1/r)) ≤ 4*n/D
     rw [te,he]; apply (le_div_iff₀ dpos).mpr
     rw [mul_div_assoc', ← mul_div_right_comm, div_le_iff₀ ha0]
     field_simp [ne_of_gt (Real.exp_pos r)]
     nlinarith only [mul_le_mul_of_nonneg_right pe hr.le,mul_nonneg (sub_nonneg.mpr hs) (Real.exp_pos r).le]
   · change 2*(_-(1-1/r))*(L*_ / L^(A+5)) ≤ _ / D
-    rw [te,rpow_optimizedPerronLine_eq hn]; field_simp
+    rw [te,zz3o hn]; field_simp
     nlinarith only [mul_le_mul_of_nonneg_right hb hr.le,hs,mul_le_mul_of_nonneg_left (show 1 ≤ L^4 from one_le_pow₀ l1) hr.le]
   · change (n:ℝ)*_ / L^(A+5) ≤ _ / D
     rw [te]; field_simp
@@ -10757,7 +10757,7 @@ lemma endpoint {n q : ℕ} [NeZero q] (χ : DirichletCharacter ℂ q) (hn : 1 �
     rw [e,sum_insert (by simp),characterChebyshevHalfSum]; simp only [f,twistedMangoldtSequence]; simp_rw [mul_comm (ArithmeticFunction.vonMangoldt _:ℂ)]; ring_nf; rfl
   rw [eq]; apply (norm_add_le ..).trans; gcongr
   rw [norm_mul]; apply (mul_le_of_le_one_left (norm_nonneg _) (by norm_num)).trans
-  exact (norm_twistedMangoldtSequence_le_vonMangoldt χ n).trans ArithmeticFunction.vonMangoldt_le_log
+  exact (zz09 χ n).trans ArithmeticFunction.vonMangoldt_le_log
 
 end BVRect
 
@@ -10913,16 +10913,16 @@ theorem coarse_truncation : ∃ C : ℝ, 0<C ∧ ∀ {N : ℕ} [NeZero N]
     (χ : DirichletCharacter ℂ N) (x : ℕ) (_hx : 2<x) (U : ℝ), 2≤U → U≤x →
     ‖explicitFormulaVerticalIntegral χ x (optimizedPerronLine x) (U^2) -
       characterChebyshevHalfSum x χ‖ ≤ C*x*Real.log (2*(x:ℝ))/U := by
-  obtain ⟨K,hK,lseries⟩ := exists_vonMangoldtLSeriesNormSum_le_div_le_three
+  obtain ⟨K,hK,lseries⟩ := zz25
   refine ⟨12+2*Real.exp 1*K,by positivity,?_⟩
   intro N _ χ x hx U hU ux
   let c := optimizedPerronLine x
-  have cpos : 1<c := optimizedPerronLine_gt_one hx
-  have ctwo : c≤2 := optimizedPerronLine_le_two hx
+  have cpos : 1<c := zz3z hx
+  have ctwo : c≤2 := zz3y hx
   have up : 0<U := by linarith
   have xn : 0<x := by omega
   have xp : 0<(x:ℝ) := by exact_mod_cast xn
-  have ln := one_le_log_natCast hx
+  have ln := zz55 hx
   have lc : log (x:ℝ) ≤ log (2*(x:ℝ)) := log_le_log xp (by linarith)
   let W := Icc (x-⌊(x:ℝ)/U⌋₊) (x+⌊(x:ℝ)/U⌋₊)
   let f := sourcePerronErrorMajorantTerm x c (U^2)
@@ -10930,7 +10930,7 @@ theorem coarse_truncation : ∃ C : ℝ, 0<C ∧ ∀ {N : ℕ} [NeZero N]
   let g (n : ℕ) : ℝ := ((2/U)*(x:ℝ)^c)*wt n
   have sumwt : Summable wt := by
     have S := (ArithmeticFunction.LSeriesSummable_vonMangoldt (s:=(c:ℂ)) (by simpa using cpos)).norm
-    simpa only [wt,norm_LSeriesTerm_vonMangoldt_eq] using S
+    simpa only [wt,zz0e] using S
   have sumg : Summable g := sumwt.mul_left _
   have gpos (n : ℕ) : 0 ≤ g n := by dsimp [g,wt]; positivity [ArithmeticFunction.vonMangoldt_nonneg (n:=n)]
   have near (n : ℕ) (inside : n∈W) : f n ≤ 4*log (2*(x:ℝ)) := by
@@ -10960,24 +10960,24 @@ theorem coarse_truncation : ∃ C : ℝ, 0<C ∧ ∀ {N : ℕ} [NeZero N]
       _ ≤ Λ n * (((x:ℝ)/n)^c*(2/U)) :=
         mul_le_mul_of_nonneg_left (away_error xp np hU sep) ArithmeticFunction.vonMangoldt_nonneg
       _ = g n := by dsimp [g,wt]; rw [Real.div_rpow xp.le np.le]; ring
-  have split := tsum_upper (W:=W) (summable_sourcePerronErrorMajorantTerm xn cpos (sq_pos_of_pos up))
+  have split := tsum_upper (W:=W) (zz18 xn cpos (sq_pos_of_pos up))
     sumg gpos near far
   have count := window_card hU ux
   have wt_value : ∑' n,wt n = vonMangoldtLSeriesNormSum c := by
-    simp only [vonMangoldtLSeriesNormSum,norm_LSeriesTerm_vonMangoldt_eq,wt]
+    simp only [vonMangoldtLSeriesNormSum,zz0e,wt]
   have value : ∑' n,g n = ((2/U)*(x:ℝ)^c)*vonMangoldtLSeriesNormSum c := by
     rw [←wt_value,←tsum_mul_left]
   have line : vonMangoldtLSeriesNormSum c ≤ K*log (x:ℝ) := by
     have v := lseries c cpos (ctwo.trans (by norm_num))
     simpa [c,optimizedPerronLine,div_eq_mul_inv] using v
-  apply (norm_explicitFormulaVerticalIntegral_sub_halfSum_le_source χ xn cpos (sq_pos_of_pos up)).trans
+  apply (zz10 χ xn cpos (sq_pos_of_pos up)).trans
   apply split.trans
   rw [value]
   calc
     _ ≤ 3*((x:ℝ)/U)*(4*log (2*(x:ℝ))) + ((2/U)*(x:ℝ)^c)*(K*log (2*(x:ℝ))) :=
       add_le_add (mul_le_mul_of_nonneg_right count (by linarith))
         (mul_le_mul_of_nonneg_left (line.trans (mul_le_mul_of_nonneg_left lc hK.le)) (by positivity))
-    _ = _ := by rw [show (x:ℝ)^c=x*exp 1 from rpow_optimizedPerronLine_eq hx]; ring
+    _ = _ := by rw [show (x:ℝ)^c=x*exp 1 from zz3o hx]; ring
 end TotientPerron
 end
 
@@ -11073,7 +11073,7 @@ open Filter
 open scoped Topology
 namespace TotientDyadic
 
-lemma power_absorbed_by_log {D E : ℕ} (hDE : D<E) {c : ℝ} (hc : 0<c) :
+lemma zz5z {D E : ℕ} (hDE : D<E) {c : ℝ} (hc : 0<c) :
     ∀ᶠ k : ℕ in atTop, ∀ j ≥ k, (k:ℝ)^D ≤ c * (Real.log ((2:ℝ)^j))^E := by
   have h2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have lim := (tendsto_pow_div_pow_atTop_zero (𝕜 := ℝ) hDE).comp tendsto_natCast_atTop_atTop
@@ -11090,7 +11090,7 @@ lemma power_absorbed_by_log {D E : ℕ} (hDE : D<E) {c : ℝ} (hc : 0<c) :
 
 lemma modulus_log (D : ℕ) : ∀ᶠ k : ℕ in atTop, ∀ j ≥ k,
     (k:ℝ)^D ≤ (Real.log ((2:ℝ)^j))^(D+2) := by
-  simpa only [one_mul] using power_absorbed_by_log (D:=D) (E:=D+2) (by omega) (c:=1) (by norm_num)
+  simpa only [one_mul] using zz5z (D:=D) (E:=D+2) (by omega) (c:=1) (by norm_num)
 
 lemma modulus_lt_height (D : ℕ) : ∀ᶠ k : ℕ in atTop, k^D ≤ 2^k := by
   have ev := (tendsto_pow_const_div_const_pow_of_one_lt D (r:=2) (by norm_num)).eventually_lt_const (show (0:ℝ)<1 by norm_num)
@@ -11106,7 +11106,7 @@ lemma mass_budget (D : ℕ) {C T ε : ℝ} (hC : 0<C) (hT : 0<T) (hε : 0<ε) :
       (k:ℝ)^D * (2*(k:ℝ)^D*Real.log b + (C*a/(Real.log a)^(2*D+4) +
         C*b/(Real.log b)^(2*D+4) + T*Real.sqrt b)) < ε*(2:ℝ)^k := by
   let E := 2*D+4
-  have hlog := power_absorbed_by_log (D:=D) (E:=E) (by dsimp [E]; omega) (c:=ε/24/C) (by positivity)
+  have hlog := zz5z (D:=D) (E:=E) (by dsimp [E]; omega) (c:=ε/24/C) (by positivity)
   have hp := (tendsto_pow_const_div_const_pow_of_one_lt (2*D+1) (r:=2) (by norm_num)).eventually_lt_const (show 0 < ε/24 by positivity)
   have hroot : ‖Real.sqrt 2‖ < (2:ℝ) := by
     rw [Real.norm_eq_abs,abs_of_nonneg (Real.sqrt_nonneg _)]

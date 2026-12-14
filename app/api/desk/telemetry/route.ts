@@ -1,4 +1,4 @@
-import { reportAttemptTelemetry, deskOnline } from "@/lib/db";
+import { reportAttemptTelemetry, deskOnline, deskScopeOf, postgresRouteOff } from "@/lib/db";
 import { json, UUID, guarded } from "@/lib/desk";
 import { OFFLINE_LEASE, dbDown, notStored } from "@/lib/deskoffline";
 
@@ -28,6 +28,9 @@ async function post(req: Request) {
   }
   if (offline) return json(notStored(true, "telemetry"), 200);
   if (!deskOnline) return json({ error: "desk_offline" }, 503);
+  if (postgresRouteOff(deskScopeOf({ lease }), "TELEMETRY")) {
+    return json({ accepted: true, stored: false, degraded: true, hint: "Telemetry is disabled. Your check and release results are unchanged." }, 202);
+  }
   try {
     const result = await reportAttemptTelemetry({
       lease, lean_attempt_delta: delta, input_tokens: input ?? undefined, output_tokens: output ?? undefined,

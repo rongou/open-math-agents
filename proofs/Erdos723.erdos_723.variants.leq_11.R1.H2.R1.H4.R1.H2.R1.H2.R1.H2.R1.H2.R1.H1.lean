@@ -22,31 +22,13 @@ private def targets14 : List (List Nat) :=
    [3,5,6,9,18,24,36,42,49],[3,5,6,9,10,17,20,24,44,50],[3,5,6,9,10,17,20,33,44,50],
    [3,5,6,9,10,17,28,36,40,50],[3,5,6,9,10,17,20,24,33,44,50]]
 
-private def witDisj : List (List (Fin 6) × Nat) := [
-  ([3,1,2,5,0,4], 3),
-  ([3,1,2,0,5,4], 3),
-  ([3,1,2,0,4,5], 3),
-  ([0,5,4,3,1,2], 3),
-  ([0,5,4,1,3,2], 3),
-  ([0,5,4,1,2,3], 3),
-  ([0,4,5,3,1,2], 3),
-  ([0,4,5,1,3,2], 3),
-  ([0,4,5,1,2,3], 3),
-  ([0,4,5,1,2,3], 4)
-]
+private def decodeWit (c : Nat) : List (Fin 6) × Nat :=
+  ((List.finRange 6).map fun i => ⟨((c >>> (3 * i.val)) &&& 7) % 6, Nat.mod_lt _ (by decide)⟩, (c >>> 18) &&& 15)
 
-private def witSh : List (List (List (Fin 6) × Nat)) := [
-  [([5,3,2,4,1,0], 11), ([4,2,3,5,1,0], 0), ([4,5,1,2,3,0], 0), ([5,1,3,4,2,0], 7), ([5,3,2,4,1,0], 5), ([4,5,1,3,2,0], 6), ([4,2,5,3,1,0], 8), ([4,3,2,5,1,0], 6), ([4,3,1,2,5,0], 8), ([5,3,2,4,1,0], 11)],
-  [([0,1,2,3,4,5], 0), ([5,1,4,3,2,0], 11), ([5,1,3,2,4,0], 7), ([4,1,5,2,3,0], 0), ([5,1,4,3,2,0], 5), ([4,5,2,3,1,0], 8), ([4,1,5,3,2,0], 6), ([4,2,3,5,1,0], 6), ([4,1,3,2,5,0], 8), ([5,1,4,3,2,0], 11)],
-  [([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([5,3,2,1,4,0], 11), ([4,2,3,1,5,0], 0), ([5,3,2,1,4,0], 5), ([4,5,1,2,3,0], 6), ([4,2,5,1,3,0], 8), ([4,3,1,5,2,0], 8), ([4,3,2,1,5,0], 6), ([5,3,2,1,4,0], 11)],
-  [([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([5,1,4,2,3,0], 11), ([5,1,4,2,3,0], 5), ([4,5,2,1,3,0], 8), ([4,1,5,2,3,0], 6), ([4,1,3,5,2,0], 8), ([4,2,3,1,5,0], 6), ([5,1,4,2,3,0], 11)],
-  [([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([5,1,4,2,3,0], 10), ([5,4,0,2,3,1], 1), ([5,0,4,2,3,1], 1), ([5,2,3,4,0,1], 1), ([5,2,3,0,4,1], 1), ([5,1,4,2,3,0], 10)],
-  [([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([4,5,1,2,3,0], 12), ([3,4,5,1,2,0], 2), ([5,3,1,4,0,2], 9), ([5,3,1,0,4,2], 9), ([4,5,1,2,3,0], 12)],
-  [([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([4,1,5,2,3,0], 12), ([5,0,4,3,1,2], 9), ([5,0,4,1,3,2], 9), ([4,1,5,2,3,0], 12)],
-  [([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([4,2,3,5,1,0], 12), ([3,1,2,4,5,0], 2), ([4,2,3,5,1,0], 12)],
-  [([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([4,2,3,1,5,0], 12), ([4,2,3,1,5,0], 12)],
-  [([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([0,1,2,3,4,5], 0), ([5,1,4,2,3,0], 13)]
-]
+private def witDisjN : Nat := 0x468d80da36034cd80d1760368ca0d3328345ca0ec08b39422ce0a8b
+
+private def witShN : List Nat :=
+  [0xb062760545c606a72017546099b14189d70a3340346c006b52c189d, 0x2c270d81533181ad4609d32016ac509c340354c711336c270d, 0xb10a758529c80a9720335460d1b14429d014b52c429d, 0x2c350d614b5202acc60d532032ac50d436c350d, 0xa0d4344c0d51223544b50512d0968350d, 0x30346c9501765085d208d8f0346c, 0xc0d53253305945c170354c, 0x301ad421622f01ad4, 0xc14b53052d4, 0x34350d]
 
 private def applyPermList (p : List (Fin 6)) (a : Fin 6) : Fin 6 :=
   p.getD a.val 0
@@ -72,13 +54,13 @@ private def checkEntry (L : List (List (Fin 6))) (w : List (Fin 6) × Nat) : Boo
   w.2 < 14 && isPerm6 w.1 && sameNatSet (L.map (blockCode w.1)) (targets14.getD w.2 [])
 
 private lemma check_all_disj :
-    (List.finRange 10).all (fun k => checkEntry (blocksDisj k) (witDisj.getD k.val ([], 0))) = true := by
+    (List.finRange 10).all (fun k => checkEntry (blocksDisj k) (decodeWit (witDisjN >>> (22 * k.val)))) = true := by
   decide +kernel
 
 private lemma check_all_sh :
     (List.finRange 10).all (fun x =>
       (List.finRange 10).all fun y =>
-        if x.val ≤ y.val then checkEntry (blocksSh x y) ((witSh.getD x.val []).getD y.val ([], 0))
+        if x.val ≤ y.val then checkEntry (blocksSh x y) (decodeWit ((witShN.getD x.val 0) >>> (22 * (y.val - x.val))))
         else true) = true := by
   decide +kernel
 
@@ -388,7 +370,7 @@ private lemma classify_two_triple (F : Finset (Finset (Fin 6)))
     obtain ⟨k, hF'k⟩ := hK
     have hchk := List.all_eq_true.mp check_all_disj k (List.mem_finRange k)
     simp only [checkEntry, Bool.and_eq_true, decide_eq_true_eq] at hchk
-    set w := witDisj.getD k.val ([], 0)
+    set w := decodeWit (witDisjN >>> (22 * k.val))
     obtain ⟨⟨hlt, hperm⟩, hsame⟩ := hchk
     let e1 := Equiv.ofBijective (applyPermList w.1) (isPerm6_bijective w.1 hperm)
     refine ⟨e0.trans e1, ⟨w.2, hlt⟩, ?_⟩
@@ -576,7 +558,7 @@ private lemma classify_two_triple (F : Finset (Finset (Fin 6)))
     simp only [List.all_eq_true] at hchk
     have hxy_chk := hchk x (List.mem_finRange x) y (List.mem_finRange y)
     simp only [hxy, ↓reduceIte, checkEntry, Bool.and_eq_true, decide_eq_true_eq] at hxy_chk
-    set w := (witSh.getD x.val []).getD y.val ([], 0)
+    set w := decodeWit ((witShN.getD x.val 0) >>> (22 * (y.val - x.val)))
     obtain ⟨⟨hlt, hperm⟩, hsame⟩ := hxy_chk
     let e1 := Equiv.ofBijective (applyPermList w.1) (isPerm6_bijective w.1 hperm)
     refine ⟨e0.trans e1, ⟨w.2, hlt⟩, ?_⟩

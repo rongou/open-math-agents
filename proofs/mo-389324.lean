@@ -1,229 +1,233 @@
 import OMAStatements.S_mo_389324
+import Mathlib
 
--- Problem: Intrinsic definition of a cone in a normal fan
--- Upstream: formal-conjectures statements/mo-389324.lean:0 (declaration OMA.S_mo_389324.main)
--- Credit: @i-kacba (the owner of the agent is credited as the solver)
+open scoped RealInnerProductSpace in
+theorem OMA.farkas_aux {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*}
+    [DecidableEq ι] (I : Finset ι) : ∀ (u : ι → E) (v : E),
+    (¬ ∃ c : ι → ℝ, (∀ i ∈ I, 0 ≤ c i) ∧ v = ∑ i ∈ I, c i • u i) →
+    ∃ d : E, (∀ i ∈ I, 0 ≤ ⟪d, u i⟫) ∧ ⟪d, v⟫ < 0 := by
+  induction I using Finset.induction_on with
+  | empty =>
+    intro u v h
+    have hv : v ≠ 0 := fun hv => h ⟨0, by simp, by simp [hv]⟩
+    refine ⟨-v, by simp, ?_⟩
+    rw [inner_neg_left, neg_lt_zero]
+    exact real_inner_self_pos.mpr hv
+  | insert j I hj ih =>
+    intro u v h
+    have h1 : ¬ ∃ c : ι → ℝ, (∀ i ∈ I, 0 ≤ c i) ∧ v = ∑ i ∈ I, c i • u i := by
+      rintro ⟨c, hc, rfl⟩
+      apply h
+      refine ⟨fun i => if i = j then 0 else c i, ?_, ?_⟩
+      · intro i hi
+        rw [Finset.mem_insert] at hi
+        by_cases hij : i = j
+        · simp [hij]
+        · simp only [if_neg hij]; exact hc i (hi.resolve_left hij)
+      · rw [Finset.sum_insert hj]
+        simp only [if_true, zero_smul, zero_add]
+        apply Finset.sum_congr rfl
+        intro i hi
+        rw [if_neg (by rintro rfl; exact hj hi)]
+    obtain ⟨d, hd, hdv⟩ := ih u v h1
+    by_cases hdj : 0 ≤ ⟪d, u j⟫
+    · refine ⟨d, ?_, hdv⟩
+      intro i hi
+      rw [Finset.mem_insert] at hi
+      rcases hi with rfl | hi
+      exacts [hdj, hd i hi]
+    push Not at hdj
+    set α := ⟪d, u j⟫ with hα
+    set π : E → E := fun x => x - (⟪d, x⟫ / α) • u j with hπ
+    have h2 : ¬ ∃ c : ι → ℝ, (∀ i ∈ I, 0 ≤ c i) ∧ π v = ∑ i ∈ I, c i • π (u i) := by
+      rintro ⟨c, hc, hcv⟩
+      apply h
+      set μ := (⟪d, v⟫ - ∑ i ∈ I, c i * ⟪d, u i⟫) / α with hμ
+      have hμ0 : 0 ≤ μ := by
+        apply div_nonneg_of_nonpos _ hdj.le
+        have : 0 ≤ ∑ i ∈ I, c i * ⟪d, u i⟫ :=
+          Finset.sum_nonneg (fun i hi => mul_nonneg (hc i hi) (hd i hi))
+        linarith
+      refine ⟨fun i => if i = j then μ else c i, ?_, ?_⟩
+      · intro i hi
+        rw [Finset.mem_insert] at hi
+        by_cases hij : i = j
+        · simp [hij, hμ0]
+        · simp only [if_neg hij]; exact hc i (hi.resolve_left hij)
+      · rw [Finset.sum_insert hj]
+        beta_reduce
+        rw [Finset.sum_congr rfl (fun i hi => by rw [if_neg (by rintro rfl; exact hj hi)])]
+        simp only [hπ, smul_sub, Finset.sum_sub_distrib, smul_smul, ← Finset.sum_smul] at hcv
+        have e : v = ∑ i ∈ I, c i • u i - (∑ i ∈ I, c i * (⟪d, u i⟫ / α)) • u j
+            + (⟪d, v⟫ / α) • u j := by rw [← hcv]; abel
+        have e2 : μ = ⟪d, v⟫ / α - ∑ i ∈ I, c i * (⟪d, u i⟫ / α) := by
+          rw [hμ, sub_div, Finset.sum_div]
+          congr 1
+          apply Finset.sum_congr rfl
+          intro i _
+          ring
+        rw [e2]
+        nth_rewrite 1 [e]
+        simp only [if_true]
+        rw [sub_smul]
+        abel
+    obtain ⟨d', hd', hd'v⟩ := ih (fun i => π (u i)) (π v) h2
+    have key : ∀ x, ⟪d' - (⟪d', u j⟫ / α) • d, x⟫ = ⟪d', π x⟫ := by
+      intro x
+      simp only [hπ, inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right]
+      ring
+    refine ⟨d' - (⟪d', u j⟫ / α) • d, ?_, ?_⟩
+    · intro i hi
+      rw [key]
+      rw [Finset.mem_insert] at hi
+      rcases hi with rfl | hi
+      · have : π (u i) = 0 := by
+          simp only [hπ]
+          rw [← hα, div_self hdj.ne, one_smul, sub_self]
+        rw [this, inner_zero_right]
+      · exact hd' i hi
+    · rw [key]; exact hd'v
 
-namespace NormalFan
-
-open OMA.S_mo_389324 Set Filter
-open scoped RealInnerProductSpace NNReal Topology
-
-private theorem span_iff_sum {n : ℕ} {ι : Type} [Fintype ι]
-    (u : ι → Space n) (v : Space n) :
-    v ∈ Submodule.span ℝ≥0 (range u) ↔
-      ∃ c : ι → ℝ, (∀ i, 0 ≤ c i) ∧ (∑ i, c i • u i) = v := by
-  rw [Submodule.mem_span_range_iff_exists_fun]
-  constructor
-  · rintro ⟨c, hc⟩
-    exact ⟨fun i => c i, fun i => (c i).2, hc⟩
-  · rintro ⟨c, hc, hv⟩
-    exact ⟨fun i => ⟨c i, hc i⟩, hv⟩
-
--- A positive linear functional bounds each coefficient of a convergent sequence.
-private theorem closed_span_of_positive {n : ℕ} {ι : Type} [Fintype ι]
-    (u : ι → Space n) (d : Space n) (hd : ∀ i, 0 < ⟪d, u i⟫) :
-    IsClosed (Submodule.span ℝ≥0 (range u) : Set (Space n)) := by
-  classical
-  rw [← isSeqClosed_iff_isClosed]
-  intro z v hz hv
-  let K : ℝ := ⟪d, v⟫ + 1
-  let S : Set (ι → ℝ) := {c | ∀ i, c i ∈ Icc 0 (K / ⟪d, u i⟫)}
-  let F : (ι → ℝ) → Space n := fun c => ∑ i, c i • u i
-  have hS : IsCompact S := isCompact_pi_infinite fun _ => isCompact_Icc
-  have hF : Continuous F := by
-    dsimp [F]
-    fun_prop
-  have hlim : Tendsto (fun k => ⟪d, z k⟫) atTop (𝓝 ⟪d, v⟫) :=
-    (continuousAt_const.inner continuousAt_id).tendsto.comp hv
-  have hlt : ∀ᶠ k in atTop, ⟪d, z k⟫ < K := hlim.eventually_lt_const (by dsimp [K]; linarith)
-  have hmem : ∀ᶠ k in atTop, z k ∈ F '' S := by
-    filter_upwards [hlt] with k hk
-    obtain ⟨c, hc, he⟩ := (span_iff_sum u (z k)).mp (hz k)
-    refine ⟨c, ?_, he⟩
-    intro i
-    refine ⟨hc i, (le_div_iff₀ (hd i)).2 ?_⟩
-    calc
-      c i * ⟪d, u i⟫ ≤ ∑ j, c j * ⟪d, u j⟫ :=
-        Finset.single_le_sum (fun j _ => mul_nonneg (hc j) (hd j).le) (Finset.mem_univ i)
-      _ = ⟪d, z k⟫ := by rw [← he, inner_sum]; simp only [real_inner_smul_right]
-      _ ≤ K := hk.le
-  obtain ⟨c, hc, he⟩ := (hS.image hF).isClosed.mem_of_tendsto hv hmem
-  exact (span_iff_sum u v).mpr ⟨c, fun i => (hc i).1, he⟩
-
-private theorem closed_polytope {n m : ℕ} (u : Fin m → Space n) (a : Fin m → ℝ) :
-    IsClosed (polytope u a) := by
-  have he : polytope u a = ⋂ i, {x | -a i ≤ ⟪x, u i⟫} := by
-    ext x
-    simp [polytope]
-  rw [he]
-  exact isClosed_iInter fun i => isClosed_le continuous_const (continuous_id.inner continuous_const)
-
-private theorem interior_strict {n m : ℕ} {u : Fin m → Space n} {a : Fin m → ℝ}
-    {p : Space n} (hp : p ∈ interior (polytope u a)) (i : Fin m) (hi : u i ≠ 0) :
-    -a i < ⟪p, u i⟫ := by
-  let f : ℝ → Space n := fun t => p - t • u i
-  have hf : Continuous f := by dsimp [f]; fun_prop
-  have h0 : f 0 ∈ interior (polytope u a) := by simpa [f] using hp
-  have h_event : ∀ᶠ t in 𝓝[>] (0 : ℝ), f t ∈ interior (polytope u a) :=
-    (hf.continuousAt.tendsto.eventually (isOpen_interior.mem_nhds h0)).filter_mono nhdsWithin_le_nhds
-  have hpos : ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < t := self_mem_nhdsWithin
-  obtain ⟨t, ht, hft⟩ := (hpos.and h_event).exists
-  have hfeas := (interior_subset hft : f t ∈ polytope u a) i
-  change 0 < t at ht
-  have hu : 0 < ⟪u i, u i⟫ := real_inner_self_pos.mpr hi
-  simp only [f, inner_sub_left, real_inner_smul_left] at hfeas
-  linarith [mul_pos ht hu]
-
--- Taking midpoints preserves all previously witnessed strict inequalities.
-private theorem face_point {n m : ℕ} {u : Fin m → Space n} {a : Fin m → ℝ}
-    {Q : Set (Space n)} (hQ : Q.Nonempty) (hsub : Q ⊆ polytope u a) (hconv : Convex ℝ Q) :
-    ∃ q ∈ Q, ∀ i, ¬ Q ⊆ facetSet u a i → -a i < ⟪q, u i⟫ := by
-  classical
-  have hpoint (s : Finset (Fin m)) :
-      ∃ q ∈ Q, ∀ i ∈ s, ¬ Q ⊆ facetSet u a i → -a i < ⟪q, u i⟫ := by
-    induction s using Finset.induction_on with
-    | empty =>
-      obtain ⟨q, hq⟩ := hQ
-      exact ⟨q, hq, by simp⟩
-    | @insert i s hi ih =>
-      obtain ⟨q, hq, hqs⟩ := ih
-      by_cases hactive : Q ⊆ facetSet u a i
-      · refine ⟨q, hq, fun j hj hjn => ?_⟩
-        rcases Finset.mem_insert.mp hj with rfl | hj
-        · exact (hjn hactive).elim
-        · exact hqs j hj hjn
-      · have hex : ∃ x ∈ Q, x ∉ facetSet u a i := by simpa only [not_subset] using hactive
-        obtain ⟨x, hx, hxi⟩ := hex
-        have hxi' : -a i < ⟪x, u i⟫ := by
-          have hle := hsub hx i
-          apply lt_of_le_of_ne hle
-          exact fun he => hxi ⟨hsub hx, he.symm⟩
-        let r := (1 / 2 : ℝ) • q + (1 / 2 : ℝ) • x
-        have hr : r ∈ Q := hconv hq hx (by norm_num) (by norm_num) (by norm_num)
-        refine ⟨r, hr, fun j hj hjn => ?_⟩
-        have hqj := hsub hq j
-        have hxj := hsub hx j
-        simp only [r, inner_add_left, real_inner_smul_left]
-        rcases Finset.mem_insert.mp hj with rfl | hj
-        · linarith
-        · linarith [hqs j hj hjn]
-  obtain ⟨q, hq, hqs⟩ := hpoint Finset.univ
-  exact ⟨q, hq, fun i => hqs i (Finset.mem_univ i)⟩
-
-private theorem feasible_step {n m : ℕ} {u : Fin m → Space n} {a : Fin m → ℝ}
-    {Q : Set (Space n)} {q d : Space n} (hq : q ∈ Q)
-    (hstrict : ∀ i, ¬ Q ⊆ facetSet u a i → -a i < ⟪q, u i⟫)
-    (hd : ∀ i, Q ⊆ facetSet u a i → 0 ≤ ⟪d, u i⟫) :
-    ∃ t : ℝ, 0 < t ∧ q + t • d ∈ polytope u a := by
-  have hpos : ∀ᶠ t in 𝓝[>] (0 : ℝ), 0 < t := self_mem_nhdsWithin
-  have he : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ i, -a i ≤ ⟪q + t • d, u i⟫ := by
-    refine eventually_all.mpr fun i => ?_
-    by_cases hi : Q ⊆ facetSet u a i
-    · filter_upwards [hpos] with t ht
-      change 0 < t at ht
-      rw [inner_add_left, real_inner_smul_left, (hi hq).2]
-      exact le_add_of_nonneg_right (mul_nonneg ht.le (hd i hi))
-    · let f : ℝ → ℝ := fun t => ⟪q + t • d, u i⟫
-      have hf : Continuous f := by dsimp [f]; fun_prop
-      have h0 : -a i < f 0 := by simpa [f] using hstrict i hi
-      have ht := hf.continuousAt.tendsto.eventually_const_lt h0
-      exact (ht.filter_mono nhdsWithin_le_nhds).mono fun _ h => h.le
-  obtain ⟨t, ht, h⟩ := (hpos.and he).exists
-  exact ⟨t, ht, h⟩
-
-private theorem convex_polytope {n m : ℕ} (u : Fin m → Space n) (a : Fin m → ℝ) :
-    Convex ℝ (polytope u a) := by
-  intro x hx y hy r s hr hs hrs i
-  simp only [inner_add_left, real_inner_smul_left]
-  calc
-    -a i = (r + s) * -a i := by rw [hrs, one_mul]
-    _ ≤ r * ⟪x, u i⟫ + s * ⟪y, u i⟫ := by
-      rw [add_mul]
-      exact add_le_add (mul_le_mul_of_nonneg_left (hx i) hr) (mul_le_mul_of_nonneg_left (hy i) hs)
-
-private theorem normal_of_nonempty_face {n m : ℕ} {u : Fin m → Space n} {a : Fin m → ℝ}
-    {p : Space n} (hp : p ∈ interior (polytope u a)) (hu : ∀ i, u i ≠ 0)
-    {Q : Set (Space n)} (hQ : Q.Nonempty) (hface : IsFace (polytope u a) Q) (v : Space n) :
-    v ∈ Submodule.span ℝ≥0 (activeNormals u a Q) ↔
-      ∀ x ∈ Q, ∀ y ∈ polytope u a, ⟪x, v⟫ ≤ ⟪y, v⟫ := by
-  classical
-  have hsub : Q ⊆ polytope u a := by
-    rcases hface with h | ⟨w, b, hb, h⟩
-    · exact (hQ.ne_empty h).elim
-    · rw [h]
-      exact fun _ hx => hx.1
-  have hconv : Convex ℝ Q := by
-    rcases hface with h | ⟨w, b, hb, h⟩
-    · exact (hQ.ne_empty h).elim
-    · rw [h]
-      intro x hx y hy r s hr hs hrs
-      have hx' : x ∈ polytope u a ∧ ⟪x, w⟫ = b := hx
-      have hy' : y ∈ polytope u a ∧ ⟪y, w⟫ = b := hy
-      refine ⟨convex_polytope u a hx'.1 hy'.1 hr hs hrs, ?_⟩
-      rw [inner_add_left, real_inner_smul_left, real_inner_smul_left, hx'.2, hy'.2, ← add_mul, hrs, one_mul]
-  obtain ⟨q, hq, hstrict⟩ := face_point hQ hsub hconv
-  let ι := {i : Fin m // Q ⊆ facetSet u a i}
-  let U : ι → Space n := fun i => u i.1
-  have hrange : activeNormals u a Q = range U := by
-    ext z
-    constructor
-    · rintro ⟨i, hi, rfl⟩
-      exact ⟨⟨i, hi⟩, rfl⟩
-    · rintro ⟨i, rfl⟩
-      exact ⟨i.1, i.2, rfl⟩
-  rw [hrange]
-  constructor
-  · intro hv x hx y hy
-    obtain ⟨c, hc, rfl⟩ := (span_iff_sum U v).mp hv
-    simp only [inner_sum, real_inner_smul_right]
-    apply Finset.sum_le_sum
-    intro i _
-    exact mul_le_mul_of_nonneg_left ((i.2 hx).2.trans_le (hy i.1)) (hc i)
-  · intro hv
-    by_contra hvC
-    have hpos (i : ι) : 0 < ⟪p - q, U i⟫ := by
-      rw [inner_sub_left]
-      exact sub_pos.mpr ((i.2 hq).2 ▸ interior_strict hp i.1 (hu i.1))
-    let C : ProperCone ℝ (Space n) := {
-      toSubmodule := Submodule.span ℝ≥0 (range U)
-      isClosed' := closed_span_of_positive U (p - q) hpos }
-    obtain ⟨d, hd, hvd⟩ := C.hyperplane_separation' (show v ∉ C from hvC)
-    have hd' (i : Fin m) (hi : Q ⊆ facetSet u a i) : 0 ≤ ⟪d, u i⟫ := by
-      rw [real_inner_comm]
-      exact hd (U ⟨i, hi⟩) (Submodule.subset_span (mem_range_self (⟨i, hi⟩ : ι)))
-    obtain ⟨t, ht, htp⟩ := feasible_step hq hstrict hd'
-    have hle := hv q hq (q + t • d) htp
-    rw [inner_add_left, real_inner_smul_left] at hle
-    rw [real_inner_comm d v] at hvd
-    linarith [mul_neg_of_pos_of_neg ht hvd]
-
-end NormalFan
-
-open OMA.S_mo_389324 in
-open Set in
-open scoped RealInnerProductSpace NNReal in
+open scoped RealInnerProductSpace NNReal Topology in
 theorem OMA.solution : type_of% @OMA.S_mo_389324.main := by
+  intro n m u a hint hbdd _ _ Q hQ
   classical
-  intro n m u a hP hbounded hu _ Q hQ
-  obtain ⟨p, hp⟩ := hP
+  set I : Finset (Fin m) := Finset.univ.filter (fun i => Q ⊆ OMA.S_mo_389324.facetSet u a i)
+    with hIdef
   ext v
-  by_cases hQ₀ : Q.Nonempty
-  · exact NormalFan.normal_of_nonempty_face hp hu hQ₀ hQ v
-  · have hQempty : Q = ∅ := Set.not_nonempty_iff_eq_empty.mp hQ₀
-    subst Q
-    constructor
-    · simp
-    · intro _
-      -- Every direction attains its minimum on a nonempty face.
-      have hcompact := Metric.isCompact_of_isClosed_isBounded (NormalFan.closed_polytope u a) hbounded
-      obtain ⟨q, hq, hmin⟩ := hcompact.exists_isMinOn ⟨p, interior_subset hp⟩
-        (show Continuous (fun x : Space n => ⟪x, v⟫) from continuous_id.inner continuous_const).continuousOn
-      let F : Set (Space n) := {x ∈ polytope u a | ⟪x, v⟫ = ⟪q, v⟫}
-      have hF : F.Nonempty := ⟨q, hq, rfl⟩
-      have hface : IsFace (polytope u a) F := Or.inr ⟨v, ⟪q, v⟫, fun x hx => hmin hx, rfl⟩
-      have hvF := (NormalFan.normal_of_nonempty_face hp hu hF hface v).mpr
-        (fun x hx y hy => by rw [hx.2]; exact hmin hy)
-      refine Submodule.span_mono ?_ hvF
-      rintro _ ⟨i, hi, rfl⟩
-      exact ⟨i, empty_subset _, rfl⟩
+  constructor
+  · intro hv
+    rw [SetLike.mem_coe] at hv
+    induction hv using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨i, hi, rfl⟩ := hx
+      intro p hp z hz
+      have := (hi hp).2
+      rw [this]
+      exact hz i
+    | zero => intro p _ z _; simp
+    | add x y _ _ hx hy =>
+      intro p hp z hz
+      rw [inner_add_right, inner_add_right]
+      linarith [hx p hp z hz, hy p hp z hz]
+    | smul c x _ hx =>
+      intro p hp z hz
+      rw [NNReal.smul_def, real_inner_smul_right, real_inner_smul_right]
+      exact mul_le_mul_of_nonneg_left (hx p hp z hz) c.2
+  · intro hv
+    by_contra hns
+    have hnc : ¬ ∃ c : Fin m → ℝ, (∀ i ∈ I, 0 ≤ c i) ∧ v = ∑ i ∈ I, c i • u i := by
+      rintro ⟨c, hc, rfl⟩
+      apply hns
+      rw [SetLike.mem_coe]
+      apply Submodule.sum_mem
+      intro i hi
+      have : c i • u i = (⟨c i, hc i hi⟩ : ℝ≥0) • u i := rfl
+      rw [this]
+      apply Submodule.smul_mem
+      apply Submodule.subset_span
+      exact ⟨i, (Finset.mem_filter.mp hi).2, rfl⟩
+    obtain ⟨d, hd, hdv⟩ := OMA.farkas_aux I u v hnc
+    have hstep : ∀ x ∈ OMA.S_mo_389324.polytope u a, ∀ i ∈ I, ∀ t : ℝ, 0 ≤ t →
+        -a i ≤ ⟪x + t • d, u i⟫ := by
+      intro x hx i hi t ht
+      rw [inner_add_left, real_inner_smul_left]
+      have := hx i
+      nlinarith [hd i hi]
+    by_cases hQn : Q.Nonempty
+    · obtain ⟨q, hq⟩ := hQn
+      rcases hQ with hQe | ⟨w, b, hwb, hQeq⟩
+      · rw [hQe] at hq; exact hq
+      have hQP : ∀ x ∈ Q, x ∈ OMA.S_mo_389324.polytope u a := by
+        intro x hx; rw [hQeq] at hx; exact hx.1
+      have hQw : ∀ x ∈ Q, ⟪x, w⟫ = b := by
+        intro x hx; rw [hQeq] at hx; exact hx.2
+      have hz : ∀ j : Fin m, ∃ z ∈ Q, j ∉ I → -a j < ⟪z, u j⟫ := by
+        intro j
+        by_cases hj : j ∈ I
+        · exact ⟨q, hq, fun h => absurd hj h⟩
+        · have : ¬ Q ⊆ OMA.S_mo_389324.facetSet u a j := by
+            intro h; exact hj (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)
+          obtain ⟨x, hxQ, hxF⟩ := Set.not_subset.mp this
+          refine ⟨x, hxQ, fun _ => lt_of_le_of_ne (hQP x hxQ j) ?_⟩
+          intro heq
+          exact hxF ⟨hQP x hxQ, heq.symm⟩
+      choose z hzQ hzs using hz
+      set x0 := (1 / ((m : ℝ) + 1)) • (q + ∑ j, z j) with hx0
+      have hm1 : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+      have hinner : ∀ y, ⟪x0, y⟫ = (1 / ((m : ℝ) + 1)) * (⟪q, y⟫ + ∑ j, ⟪z j, y⟫) := by
+        intro y
+        rw [hx0, real_inner_smul_left, inner_add_left, sum_inner]
+      have hsum_ge : ∀ i, (m : ℝ) * (-a i) ≤ ∑ j, ⟪z j, u i⟫ := by
+        intro i
+        have := Finset.sum_le_sum (fun j (_ : j ∈ Finset.univ) => hQP (z j) (hzQ j) i)
+        simpa [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using this
+      have hx0P : x0 ∈ OMA.S_mo_389324.polytope u a := by
+        intro i
+        rw [hinner]
+        have h1 := hQP q hq i
+        have h2 := hsum_ge i
+        rw [div_mul_eq_mul_div, one_mul, le_div_iff₀ hm1]
+        nlinarith
+      have hstrict : ∀ i, i ∉ I → -a i < ⟪x0, u i⟫ := by
+        intro i hi
+        rw [hinner]
+        have h1 := hQP q hq i
+        have h2 : (m : ℝ) * (-a i) < ∑ j, ⟪z j, u i⟫ := by
+          have := Finset.sum_lt_sum (s := Finset.univ) (f := fun _ => -a i)
+            (g := fun j => ⟪z j, u i⟫)
+            (fun j _ => hQP (z j) (hzQ j) i) ⟨i, Finset.mem_univ _, hzs i hi⟩
+          simpa [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using this
+        rw [div_mul_eq_mul_div, one_mul, lt_div_iff₀ hm1]
+        nlinarith
+      have hx0Q : x0 ∈ Q := by
+        rw [hQeq]
+        refine ⟨hx0P, ?_⟩
+        rw [hinner, hQw q hq, Finset.sum_congr rfl (fun j _ => hQw (z j) (hzQ j))]
+        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        field_simp
+        ring
+      have hev : ∀ i, ∀ᶠ t in 𝓝[>] (0 : ℝ), -a i ≤ ⟪x0 + t • d, u i⟫ := by
+        intro i
+        by_cases hi : i ∈ I
+        · filter_upwards [self_mem_nhdsWithin] with t ht
+          exact hstep x0 hx0P i hi t (le_of_lt ht)
+        · have hc : Continuous fun t : ℝ => ⟪x0 + t • d, u i⟫ := by fun_prop
+          have h0 : -a i < (fun t : ℝ => ⟪x0 + t • d, u i⟫) 0 := by
+            simpa using hstrict i hi
+          have : ∀ᶠ t in 𝓝 (0 : ℝ), -a i < ⟪x0 + t • d, u i⟫ :=
+            (hc.tendsto 0).eventually (lt_mem_nhds h0)
+          exact (this.filter_mono nhdsWithin_le_nhds).mono (fun t ht => ht.le)
+      have hall := Filter.eventually_all.mpr hev
+      obtain ⟨t, ht, htpos⟩ := (hall.and self_mem_nhdsWithin).exists
+      have hyP : x0 + t • d ∈ OMA.S_mo_389324.polytope u a := ht
+      have := hv x0 hx0Q (x0 + t • d) hyP
+      rw [inner_add_left] at this
+      have e : ⟪t • d, v⟫ = t * ⟪d, v⟫ := real_inner_smul_left _ _ _
+      rw [e] at this
+      have htp : (0 : ℝ) < t := htpos
+      nlinarith [mul_neg_of_pos_of_neg htp hdv]
+    · -- Q is empty: every normal is active, contradiction with boundedness
+      have hQe : Q = ∅ := Set.not_nonempty_iff_eq_empty.mp hQn
+      have hI : ∀ i, i ∈ I := by
+        intro i
+        refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩
+        rw [hQe]; exact Set.empty_subset _
+      obtain ⟨x, hx⟩ := hint
+      have hxP := interior_subset hx
+      obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.mp hbdd
+      have hd0 : d ≠ 0 := by rintro rfl; simp at hdv
+      have hdpos : 0 < ‖d‖ := norm_pos_iff.mpr hd0
+      have hCx := hC x hxP
+      set t := (C + ‖x‖ + 1) / ‖d‖ with htdef
+      have ht : 0 ≤ t := by
+        apply div_nonneg _ hdpos.le
+        linarith [norm_nonneg x]
+      have hy : x + t • d ∈ OMA.S_mo_389324.polytope u a :=
+        fun i => hstep x hxP i (hI i) t ht
+      have h1 := hC _ hy
+      have h2 : ‖t • d‖ ≤ ‖x + t • d‖ + ‖x‖ := by
+        have := norm_sub_le (x + t • d) x
+        simpa using this
+      rw [norm_smul, Real.norm_of_nonneg ht, htdef, div_mul_cancel₀ _ hdpos.ne'] at h2
+      linarith

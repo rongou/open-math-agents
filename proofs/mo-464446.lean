@@ -4,12 +4,10 @@ open OMA.S_mo_464446
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_464446.main) := by
   intro h
-  let g : ℝ → ℝ := fun t => t - 3 / 2
-  obtain ⟨inv, hinv⟩ := h 2 1 g (by intro a ha b hb hab; dsimp [g] at hab; linarith)
-  let x : Fin 2 → Fin 1 → ℝ := fun i _ => if i = 0 then 1 else 0
-  let y : Fin 2 → Fin 1 → ℝ := fun _ _ => 1 / 2
-  have he : message g x = message g y := by
+  obtain ⟨_, left⟩ := h 2 2 Neg.neg neg_injective.injOn
+  -- The opposite constant vectors and the zero input have the same image.
+  have e := @left.injective _ _ _ _ ![1/4, -1/4] 0 (by
     funext i k
-    fin_cases i <;> norm_num [message, g, x, y, Finset.univ_fin2]
-  have eq := congrFun (congrFun (hinv.injective he) 0) 0
-  norm_num [x, y] at eq
+    fin_cases i <;> norm_num [message, Finset.sum_erase_eq_sub, Fin.sum_univ_two])
+  -- Injectivity would equate the first coordinate, 1/4, with zero.
+  simpa using congr($e 0 0)

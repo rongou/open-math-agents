@@ -22,7 +22,14 @@ set -uo pipefail
 # name carries it, so a leader can tell how much of the worker's 1200 s is already gone (request_can_wait).
 GM_T0NS=$(date +%s%N)
 G="git -C base"
-fail() { echo "$1" >&2; exit "${2:-1}"; }
+pooled_blob=""
+fail() {
+  echo "$1" >&2
+  # The worker does not have a verified Git object for a pooled request.
+  # Leave it in review instead of falling through to an individual API merge.
+  [[ -z $pooled_blob || ${2:-1} != 1 ]] || exit 3
+  exit "${2:-1}"
+}
 if [[ -r base/tools/merger_spacing.sh ]]; then
   source base/tools/merger_spacing.sh
 elif [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
@@ -37,17 +44,18 @@ printf '%s' "$FPATH" | grep -Eq "^(proofs|reductions|statements)/[A-Za-z0-9_.'-]
 # the head may not have moved since the check
 # The optional narrow advertisement still reads the live remote. Only a complete
 # positive reply can replace ls-remote. Shadow mode always uses the ordinary read.
-alternate_head=0
+alternate_head=0 current_seen=""
 verify_current_head() {
   local policy="${GITHUB_WORKSPACE:-}/base/.github/merger-head-reads"
-  local slot="${PWD##*/work_}" mode limit expiry extra start matched=no current
+  local slot="${PWD##*/work_}" mode limit expiry extra start matched=no current narrow=0
   if [[ -n ${GITHUB_WORKSPACE:-} && -r $policy && $slot =~ ^[1-9][0-9]*$ ]] &&
       read -r mode limit expiry extra < "$policy" &&
       [[ ( $mode == use || $mode == shadow ) && -z $extra && $limit =~ ^[1-9][0-9]?$ &&
          $expiry =~ ^[1-9][0-9]{9}$ ]] &&
       (( slot <= limit && ${EPOCHSECONDS:-$(date -u +%s)} < expiry )); then
     start=$(date +%s%3N)
-    python3 -I base/tools/verify_writer_head.py && matched=yes
+    python3 -I base/tools/verify_writer_head.py --classify-head || narrow=$?
+    (( narrow != 0 )) || matched=yes
     if [[ $PR == *0 || $matched == no ]]; then
       echo "$(date -u +%H:%M:%S) writer head: $mode #$PR matched=$matched ms=$(( $(date +%s%3N) - start ))" >> "$GITHUB_WORKSPACE/merger_out.txt"
     fi
@@ -55,11 +63,20 @@ verify_current_head() {
   else
     mode=ordinary
   fi
-  current=$($G ls-remote origin "refs/pull/$PR/head" 2>/dev/null | cut -f1) || return 1
+  # Bounded: an unbounded ls-remote held a slot up to 300 s while GitHub throttled (13 Dec). A timeout is a failed
+  # read (exit 1, retried), never a moved head.
+  if [[ $mode == use && $narrow == 75 && $slot =~ ^([1-9]|1[0-6])$ &&
+        ${GH_HOST:-github.com} == github.com && -r base/tools/merger_step_read.sh ]] &&
+     (pool_checked_addition); then
+    read_slow_group_head || return 1
+  else
+    current=$(timeout -k 2 30 $G ls-remote origin "refs/pull/$PR/head" 2>/dev/null | cut -f1) || return 1
+  fi
   if [[ $mode == shadow && $matched == yes && $current != "$HEAD_SHA" ]]; then
     echo "$(date -u +%H:%M:%S) writer head: shadow disagreement for #$PR" >> "$GITHUB_WORKSPACE/merger_out.txt"
   fi
   [[ $current != "$HEAD_SHA" ]] || return 0
+  current_seen=${current:-none}
   # A missing pull ref can outlive a healthy PR for days. A different
   # advertised head always wins. Only ordinary groups can recheck this proof.
   [[ -z $current && $mode == use && ${OMA_WRITER_SPACING:-} == 1 &&
@@ -67,8 +84,89 @@ verify_current_head() {
   [[ $(python3 -I base/tools/verify_writer_head.py --alternate "$PR") == "$HEAD_SHA"$'\t'"refs/pull/$PR/head" ]] || return 1
   alternate_head=1
 }
-verify_current_head || fail "the pull request's head moved"
-if ! $G cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null; then
+# A checked addition may be in the slot as verified bytes but not as a Git
+# object after a transport failure. Let the existing group fetch supply it
+# once. Never infer object identity from the PR number or the local path.
+pool_checked_addition() {
+  local root=${GITHUB_WORKSPACE:-} slot="${PWD##*/work_}" mode limit expiry extra receipt until
+  [[ -n $root && ${OMA_WRITER_SPACING:-} == 1 && ${OMA_ORDER_MODE:-} == use &&
+     ${OMA_WRITER_READY:-} == yes && -z ${OMA_MERGE_ALONE:-} && $alternate_head == 0 &&
+     $MODE == new && $FPATH == proofs/* && $slot =~ ^[1-9][0-9]?$ &&
+     ! -e $root/base/.github/merger-filtered-groups && -r $root/base/.github/merger-group-fetch &&
+     -r $root/base/.github/merger-writer-receipts && ! -e $root/budget_low ]] &&
+    read -r mode limit expiry extra < "$root/base/.github/merger-group-fetch" &&
+    [[ $mode == use && -z $extra && $limit =~ ^[1-9][0-9]?$ && $expiry =~ ^[1-9][0-9]{9}$ ]] &&
+    read -r receipt until extra < "$root/base/.github/merger-writer-receipts" &&
+    [[ $receipt == use && -z $extra && $until =~ ^[1-9][0-9]{9}$ ]] &&
+    (( slot <= limit && EPOCHSECONDS >= until && EPOCHSECONDS < expiry )) &&
+    [[ -s checked.lean && -f checked.lean && ! -L checked.lean && -f base/$FPATH && ! -L base/$FPATH ]] &&
+    cmp -s checked.lean "base/$FPATH" || return 1
+  local blob
+  blob=$($G hash-object --no-filters --stdin < checked.lean) && [[ $blob =~ ^[0-9a-f]{40}$ ]] || return 1
+  pooled_blob=$blob
+}
+# Snapshot changes while the slow read is in flight revoke this route.
+unread_policy_current() {
+  local active slots until rest
+  [[ ! -e $GITHUB_WORKSPACE/budget_low && -r $policy ]] &&
+    read -r active slots until rest < "$policy" &&
+    [[ $active == use && $slots == "$limit" && $until == "$expiry" && -z $rest ]] &&
+    (( EPOCHSECONDS < expiry ))
+}
+
+# Only after the narrow probe timed out without an HTTP response. Run
+# the same Git read to completion. A single status byte wakes us immediately
+# on the ordinary path. The optional API probe fits inside the last 8 s.
+# The two streams stay separate so a partial answer or refusal cannot count
+# as silence. A recovered worker can only join a revalidated .pool- group.
+read_slow_group_head() {
+  local fd result probe="" api_rc=1 status=1
+  trap 'rm -f -- gm_head.out gm_head.err' EXIT
+  exec {fd}< <(
+    rc=0
+    timeout -k 2 30 $G ls-remote origin "refs/pull/$PR/head" > gm_head.out 2> gm_head.err || rc=$?
+    if (( rc == 0 )); then printf g
+    elif (( rc == 124 )); then printf t
+    else printf e; fi
+  ) || return 1
+  if ! IFS= read -r -n 1 -t 22 result <&"$fd"; then
+    if [[ -f gm_head.out && ! -s gm_head.out && -f gm_head.err && ! -s gm_head.err ]] &&
+       unread_policy_current; then
+      GH_HOST=github.com timeout -k 1 6 bash -c '
+        declare -F gh >/dev/null && source base/tools/merger_step_read.sh && verified_unread_head
+      ' </dev/null >/dev/null 2>&1 &
+      probe=$!
+    fi
+    IFS= read -r -n 1 result <&"$fd" || result=e
+  fi
+  exec {fd}<&-
+  if [[ -n $probe ]]; then
+    if [[ $result != t || -s gm_head.out || -s gm_head.err ]]; then
+      kill "$probe" 2>/dev/null || :
+    fi
+    if wait "$probe"; then api_rc=0; fi
+  fi
+  if [[ $result == g ]]; then
+    # Git always wins, including an empty reply (the alternate-head path).
+    if current=$(cut -f1 gm_head.out); then status=0; fi
+  elif [[ $result == t && -n $probe && -f gm_head.out && ! -s gm_head.out &&
+          -f gm_head.err && ! -s gm_head.err ]]; then
+    status=3
+    if (( api_rc == 0 )) && unread_policy_current && pool_checked_addition; then
+      echo "$(date -u +%H:%M:%S) writer head: API confirmed after Git timeouts, group check required" \
+        >> "$GITHUB_WORKSPACE/merger_out.txt" || :
+      current=$HEAD_SHA
+      status=0
+    fi
+  fi
+  rm -f -- gm_head.out gm_head.err
+  trap - EXIT
+  (( status != 3 )) || fail "Git head unavailable for checked group" 3
+  return "$status"
+}
+
+verify_current_head || fail "the pull request's head moved (refs/pull/$PR/head: ${current_seen:-unread}, checked $HEAD_SHA)"
+if [[ -z $pooled_blob ]] && ! $G --no-lazy-fetch cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null && ! pool_checked_addition; then
   if (( alternate_head )); then
     timeout -k 1 30 $G fetch -q --no-tags --depth 2 origin "refs/pull/$PR/merge" &&
       [[ $($G rev-parse --verify 'FETCH_HEAD^2') == "$HEAD_SHA" ]] || fail "cannot fetch the confirmed head" 3
@@ -76,7 +174,9 @@ if ! $G cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null; then
     $G fetch -q --no-tags --depth 1 origin "refs/pull/$PR/head" || fail "cannot fetch the head"
   fi
 fi
-BLOB=$($G rev-parse "$HEAD_SHA:$FPATH" 2>/dev/null) || fail "the file is not in the head"
+if [[ -z $pooled_blob ]]; then
+  BLOB=$($G rev-parse "$HEAD_SHA:$FPATH" 2>/dev/null) || fail "the file is not in the head"
+fi
 # The title goes into a commit on main written by github-actions[bot], the identity tools/site_batch.sh's landings carry
 # too (and the single-parent fallback below has their shape). So it is one line: CR, LF and every other control
 # character become spaces (a title cannot add a body, a "Receipt:" line or a subject of its own), and a title that
@@ -102,9 +202,11 @@ REFS_FAIL="fatal error in commit_refs"
 # (1 Dec 11:12-11:36: a group push hung ~20 min, every slot timed out, then the push landed). Bounded here; a timed-out
 # push is treated like a lost answer: confirmed against live main, else retried or handed back.
 PUSH_TIMEOUT=150 FETCH_TIMEOUT=90
+# (the push limit follows tools/merger_spacing.sh: MERGER_PUSH_KILL, so writer_transport's kill and this one agree)
+if declare -F merger_push_kill >/dev/null; then PUSH_TIMEOUT=$(merger_push_kill); fi
 refs_landed() {  # $1: the commit just pushed. True when main is exactly that commit now.
   local live
-  live=$(timeout 15 $G ls-remote --refs origin refs/heads/main 2>/dev/null | cut -f1) || return 1
+  live=$(timeout 15 $G ls-remote --refs --heads origin refs/heads/main 2>/dev/null | cut -f1) || return 1
   [[ -n $live && $live == "$1" ]]
 }
 
@@ -113,25 +215,81 @@ refs_landed() {  # $1: the commit just pushed. True when main is exactly that co
 shared_group_main() {
   local row ref=refs/heads/main
   row=$(python3 -I base/tools/verify_writer_head.py --group "$ref" 2>/dev/null) ||
-    row=$(timeout -k 1 6 $G ls-remote --refs origin "$ref" 2>/dev/null) || return 1
+    row=$(timeout -k 1 6 $G ls-remote --refs --heads origin "$ref" 2>/dev/null) || return 1
   [[ $row =~ ^([0-9a-f]{40})$'\t'refs/heads/main$ ]] || return 1
   printf '%s\n' "${BASH_REMATCH[1]}"
 }
 
+# Only after an ambiguous ordinary push. Use the existing installation-token
+# grant and exact ref reader, with a hard bound inside the last 8 s pause.
+# A different API value never authorizes a retry, an ancestor or a new push.
+shared_tip_via_api() {
+  [[ ${OMA_WRITER_SPACING:-} == 1 && ${GH_HOST:-github.com} == github.com &&
+     $TIP =~ ^[0-9a-f]{40}$ && $TIP != "$MAIN" && -r base/tools/merger_step_read.sh ]] || return 1
+  GH_HOST=github.com timeout -k 1 6 bash -c '
+    declare -F gh >/dev/null && source base/tools/merger_step_read.sh &&
+      row=$(verified_lint_main) && [[ $row == "$1" ]]
+  ' _ "$TIP"$'\t'refs/heads/main
+}
+
 # GitHub can expose the new main several seconds after a lost push reply.
-# All probes are reads. Only the exact tip proves every member of this chain.
+# All probes are reads. The exact tip proves every member of this chain; so does
+# a main that has the tip in its first-parent history (a [site]/[batch] landing
+# pushed on top of it within these seconds: 12 Dec 17:40:15Z, 37 members of a
+# landed group sent back to review). That main is fetched into a ref of its own
+# (bounded); not readable in time: not proven, as before.
 shared_push_landed() {
-  local delay
+  local delay unread=0 probe
   for delay in 0 4 8; do
-    (( delay == 0 )) || sleep "$delay"
-    last_observed_main=$(shared_group_main) || { last_observed_main=""; continue; }
+    if (( delay == 8 && unread == 2 )); then
+      # Two Git probes failed entirely. Overlap one independent read with the
+      # existing pause and keep the last Git probe unless the exact tip won.
+      shared_tip_via_api 7>&- 8>&- 9>&- </dev/null >/dev/null 2>&1 &
+      probe=$!
+      sleep "$delay"
+      if wait "$probe"; then
+        echo "group push: exact main tip confirmed by GitHub API" >&2
+        return 0
+      fi
+    else
+      (( delay == 0 )) || sleep "$delay"
+    fi
+    last_observed_main=$(shared_group_main) || { last_observed_main=""; unread=$(( unread + 1 )); continue; }
     [[ $last_observed_main != "$TIP" ]] || return 0
+    [[ $last_observed_main == "$MAIN" ]] && continue
+    if [[ ${MERGER_LANDED_ANCESTOR:-1} == 1 && $last_observed_main =~ ^[0-9a-f]{40}$ ]]; then
+      landed_in_main; case $? in
+        0) return 0 ;;
+        1) return 1 ;;   # (a main past MAIN without the tip: not landed; no more probes under the main lock)
+      esac
+    fi
   done
   return 1
+}
+# The tip in main's last 200 first-parent commits: commits only (no trees, no blobs), into a bare repo of its own (never
+# the slot's shallow checkout, which a fetch could deepen toward the root), removed after. Bounded (30 s).
+landed_in_main() {  # 0 landed, 1 not (a main past MAIN without the tip in its last 200), 2 not known now
+  local d fp url hk hv rc=2
+  url=$($G remote get-url origin 2>/dev/null) || return 2
+  # (the checkout's own auth header, as actions/checkout set it: exported in a subshell, never in an argument)
+  read -r hk hv < <($G config --local --get-regexp '^http\..*\.extraheader$' 2>/dev/null | tail -1) || :
+  d=$(mktemp -d "${RUNNER_TEMP:-/tmp}/oma-landed.XXXXXX") || return 2
+  if git init -q --bare "$d" 2>/dev/null &&
+     ( if [[ -n ${hk:-} ]]; then export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=$hk GIT_CONFIG_VALUE_0=$hv; fi
+       timeout -k 2 30 git -C "$d" fetch -q --no-tags --filter=tree:0 --depth=200 "$url" "+refs/heads/main:refs/heads/main" ) 2>/dev/null &&
+     fp=$(git -C "$d" rev-list --first-parent --max-count=200 refs/heads/main 2>/dev/null); then
+    # (landed: the tip there. Not landed only when this read is past MAIN (a newer main without the tip); a read at or
+    # behind MAIN (a lagging replica) proves nothing: 2, probed again)
+    if grep -qxF "$TIP" <<< "$fp"; then rc=0
+    elif [[ ${fp%%$'\n'*} != "$MAIN" ]] && grep -qxF "$MAIN" <<< "$fp"; then rc=1; fi
+  fi
+  rm -rf "$d"
+  return "$rc"
 }
 
 # The one-by-one merge (v1), used when the group commit hands a request back.
 merge_alone() {
+  [[ -z $pooled_blob ]] || fail "checked addition needs a confirmed group" 3
   local TRY C OUT MAIN CHANGES TREE RES PRC
   for TRY in 1 2 3 4 5 6 7 8 9 10; do
     flock -w 1200 8 || fail "main locked"
@@ -164,7 +322,7 @@ merge_alone() {
       flock -u 8; sleep 10; continue
     fi
     if printf '%s' "$OUT" | grep -qiE "$RACE"; then
-      ! declare -F push_refused_clean >/dev/null || ! push_refused_clean "$OUT" || writer_clock_restore || :
+      ! declare -F push_refused_clean >/dev/null || { ! push_refused_clean "$OUT" && ! { declare -F push_refused_lock_race >/dev/null && push_refused_lock_race "$OUT"; }; } || writer_clock_restore || :
       flock -u 8; sleep 1; continue
     fi
     echo "two-parent push refused: ${OUT:0:200}" >&2
@@ -176,6 +334,7 @@ merge_alone() {
       echo "$C"; exit 0
     fi
     printf '%s' "$OUT" | grep -qiE "fetch first|non-fast-forward" && { flock -u 8; sleep 1; continue; }
+    declare -F push_refused_lock_race >/dev/null && push_refused_lock_race "$OUT" && { writer_clock_restore || :; flock -u 8; sleep 1; continue; }
     fail "push refused: ${OUT:0:200}"
   done
   fail "main kept moving"
@@ -200,7 +359,11 @@ RID="$GM_T0NS.$PR.$$"
 (( ! alternate_head )) || RID=".$RID.alt"
 # The leader takes this head from this slot's own repository (a local fetch, a fraction of a second) instead of
 # fetching it from GitHub again: the ref below points at it, and the request gives the repository's path.
-$G update-ref "refs/oma/req/$PR" "$HEAD_SHA" 2>/dev/null || true
+if [[ -n $pooled_blob ]]; then
+  RID=".$RID.pool-$pooled_blob"
+else
+  $G update-ref "refs/oma/req/$PR" "$HEAD_SHA" 2>/dev/null || true
+fi
 MYREPO=$(cd base && git rev-parse --absolute-git-dir 2>/dev/null || echo -)
 MAXCHAIN=${OMA_MAX_CHAIN:-60}
 # The request name is published atomically with its mode. A disappearing
@@ -209,6 +372,7 @@ if [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-writ
       ${OMA_ORDER_MODE:-} == use && -n ${OMA_WRITER_TURN:-} ]]; then
   if [[ ${OMA_WRITER_READY:-} == yes && ! -e "$GITHUB_WORKSPACE/budget_low" ]] &&
       source base/tools/merger_handoff.sh && LIMIT=$(handoff_limit "$GITHUB_WORKSPACE" "$(date +%s)" 2>/dev/null); then
+    [[ -z $pooled_blob ]] || fail "checked addition needs an ordinary group" 3
     (( ! alternate_head )) || fail "alternate head needs an ordinary group" 3
     if ! { mkdir -p -- "${OMA_WRITER_TURN%/*}" && printf '%s\t%s\n' "$PR" "$FPATH" > "$OMA_WRITER_TURN.tmp" &&
            mv "$OMA_WRITER_TURN.tmp" "$OMA_WRITER_TURN"; }; then
@@ -218,9 +382,14 @@ if [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-writ
     begin_writer_handoff "$GITHUB_WORKSPACE" "$PWD/writer-waiting" "$LIMIT" || :
   fi
 fi
-trap 'rm -f -- "$Q/req/.$RID" "$Q/req/$RID" "$Q/req/.rq.$RID" "$Q/res/.alone.$RID" "$PWD/writer-waiting"' EXIT
+trap 'rm -f -- "$Q/req/.$RID" "$Q/req/$RID" "$Q/req/.rq.$RID" "$Q/req/.t0.$RID" "$Q/res/.alone.$RID" "$PWD/writer-waiting"' EXIT
+# When this worker's whole verdict started (tools/verdict_one.sh, under merger_loop.sh's 1200 s timeout): a leader
+# keeps an unbuilt request for the next paced group only if that still fits (alone_can_wait). None: never kept so.
+[[ ! ${OMA_VERDICT_T0:-} =~ ^[1-9][0-9]{9}$ ]] || printf '%s\n' "$OMA_VERDICT_T0" > "$Q/req/.t0.$RID" || :
+REQUEST_SOURCE=$MYREPO
+[[ -z $pooled_blob ]] || REQUEST_SOURCE=-
 if ! { printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$PR" "$HEAD_SHA" "$FPATH" "$MODE" "$$" \
-          "$(printf '%s' "$MSG" | base64 -w0)" "$MYREPO" > "$Q/req/.$RID" &&
+          "$(printf '%s' "$MSG" | base64 -w0)" "$REQUEST_SOURCE" > "$Q/req/.$RID" &&
        mv "$Q/req/.$RID" "$Q/req/$RID"; }; then
   fail "cannot publish the merge request" 3
 fi
@@ -316,6 +485,7 @@ transport_retry_mode() {
 # The caller owns mode and minimum. The ordinary leader uses the same rollout
 # decision so it does not prefetch a group intended for the filtered builder.
 filtered_group_enabled() {
+  [[ ${REQS[*]} != *.pool-* ]] || return 1
   local policy="${GITHUB_WORKSPACE:-}/base/.github/merger-filtered-groups"
   local slot="${PWD##*/work_}" limit until slot_limit extra
   [[ ${#alt_prs[@]} == 0 && ${#REQS[@]} -ge 3 && -n ${GITHUB_WORKSPACE:-} && $slot =~ ^[1-9][0-9]*$ && -r $policy ]] || return 1
@@ -427,22 +597,99 @@ fetch_missing_from_slots() {
   done
 }
 
+# Only a pinned, private slot can supply objects. If one slot has gone
+# away or changed, its head stays in the ordinary fetch from origin.
+slot_pin_matches() {
+  local pr=$1 head=$2 src=$3 slot=${3#"$GITHUB_WORKSPACE/base_"} pinned
+  [[ $pr =~ ^[1-9][0-9]*$ && $head =~ ^[0-9a-f]{40}$ && $slot != "$src" &&
+      $slot =~ ^[1-9][0-9]*/\.git$ && $src != *$'\n'* && $src != *$'\t'* &&
+      $(cd "$src/objects" && pwd -P) == "$src/objects" && ! -e $src/objects/info/alternates &&
+      -f $src/refs/oma/req/$pr && ! -L $src/refs/oma/req/$pr ]] || return 1
+  IFS= read -r pinned < "$src/refs/oma/req/$pr" && [[ $pinned == "$head" ]]
+}
+
+# Serve the matching pins together with a single pack negotiation against
+# the leader. No slot config, hooks or persistent alternates are installed.
+# Failure leaves the original full fetch intact.
+fetch_slot_batch() (
+  local stage record pr head src actual
+  local -a refs=() pins=()
+  [[ $MYREPO == /* && $MYREPO != *$'\n'* && -d $MYREPO/objects ]] || return 1
+  stage=$(mktemp -d "$PWD/gm-objects.XXXXXXXX") || return 1
+  trap 'rm -rf -- "$stage"' EXIT
+  git init -q --bare --template= "$stage" || return 1
+  # Limit delta search in the disposable local sender only. Leave explicit
+  # pack/unpack policies alone and retain the original fetch on uncertainty.
+  local -a unpack=()
+  local policy='^(fetch\.unpacklimit|transfer\.unpacklimit|pack\.(window|threads|windowmemory))$'
+  if (( $# >= 8 && $# <= 11 )); then
+    if $G config --get-regexp "$policy" >/dev/null 2>&1; then
+      : # Existing policy.
+    elif [[ $? == 1 ]]; then
+      printf '\n[pack]\n\tthreads = 1\n\twindow = 4\n' >> "$stage/config" || return 1
+      unpack=(-c fetch.unpackLimit=8)
+    fi
+  fi
+  # Include the leader first so upload-pack can exclude objects it already has.
+  printf '%s\n' "$MYREPO/objects" > "$stage/objects/info/alternates" || return 1
+  for record in "$@"; do
+    IFS=$'\t' read -r pr head src <<< "$record" || return 1
+    printf '%s\n' "$src/objects" >> "$stage/objects/info/alternates" &&
+      printf '%s\n' "$head" > "$stage/refs/heads/$pr" &&
+      printf '%s\n' "$head" >> "$stage/shallow" || return 1
+    refs+=("refs/heads/$pr"); pins+=("$head")
+  done
+  timeout -k 2 15 $G "${unpack[@]}" fetch -q --depth=1 --no-tags --no-write-fetch-head \
+    --no-recurse-submodules "file://$stage" "${refs[@]}" || return 1
+  actual=$(printf '%s\n' "${pins[@]}" |
+    $G --no-lazy-fetch cat-file --batch-check='%(objectname) %(objecttype)') || return 1
+  [[ $actual == "$(printf '%s commit\n' "${pins[@]}")" ]]
+)
+
 fetch_group() {
-  local verified_main=${1:-} source_ref
-  local -a wants=()
+  local verified_main=${1:-} source_ref batch=0 checked=0 objects oid kind
+  local -A present=()
+  local -a wants=() ready=() remote=()
   if [[ -z $verified_main ]] || ! $G --no-lazy-fetch cat-file -e "$verified_main^{commit}" 2>/dev/null; then
     wants+=("+refs/heads/main:refs/oma/main")
+  fi
+  if [[ -n $verified_main ]] && group_builder_enabled 4; then
+    batch=1
+    # One object lookup for the wave. Only exact commit IDs can suppress
+    # a transfer. Unreadable requests or an unsupported Git keep the old probe.
+    if objects=$(awk -F '\t' 'length($2)==40 && $2 ~ /^[0-9a-f]+$/ {print $2}' "${REQS[@]/#/$Q/req/}" |
+        $G --no-lazy-fetch cat-file --batch-check='%(objectname) %(objecttype)' 2>/dev/null); then
+      while read -r oid kind; do
+        if [[ $oid =~ ^[0-9a-f]{40}$ && $kind == commit ]]; then present[$oid]=1; fi
+      done <<< "$objects"
+      checked=1
+    fi
   fi
   HEADS=(); LOCAL=()
   for R in "${REQS[@]}"; do
     IFS=$'\t' read -r P H F M PID B64 SRC < "$Q/req/$R"
-    $G cat-file -e "$H^{commit}" 2>/dev/null && continue
+    if (( checked )) && [[ $H =~ ^[0-9a-f]{40}$ ]]; then
+      [[ -z ${present[$H]:-} ]] || continue
+    else
+      $G cat-file -e "$H^{commit}" 2>/dev/null && continue
+    fi
     source_ref="refs/pull/$P/head"; [[ $R != *.alt ]] || source_ref=$H
     HEADS+=("$source_ref"); LOCAL+=("$P"$'\t'"${SRC:--}")
+    if (( batch )) && slot_pin_matches "$P" "$H" "$SRC" 2>/dev/null; then
+      ready+=("$P"$'\t'"$H"$'\t'"$SRC")
+    else
+      remote+=("$source_ref")
+    fi
   done
   if [[ -n $verified_main && -z $transfer_note ]]; then
     if (( ${#wants[@]} + ${#HEADS[@]} == 0 )); then transfer_note=" prefetched"
     else transfer_note=" prefetch-delta"; fi
+  fi
+  if (( ${#ready[@]} >= 3 )) && fetch_slot_batch "${ready[@]}" 2>/dev/null; then
+    transfer_note+=" slot-batch=${#ready[@]}"
+    # Keep LOCAL at its original size (>=3) so the small-group branch
+    # cannot retry a stale slot or replace an alternate head's exact SHA.
+    HEADS=("${remote[@]}")
   fi
   if (( ${#wants[@]} == 0 )) || ! fetch_small_group; then
     # One or two missing heads: take them from the requesting slots' repositories (local, under a second each). More:
@@ -490,8 +737,12 @@ confirm_paced_refs() {
   local sha ref i request pr head rest
   local -A live=()
   local -a eligible=() moved=()
-  if { python3 -I base/tools/verify_writer_head.py --group "${group_refs[@]}" > gm_live_refs && [[ -s gm_live_refs ]]; } ||
-      timeout -k 1 12 $G ls-remote --refs origin "${group_refs[@]}" > gm_live_refs; then
+  # Exit 75 means the second read was already spent on an exact Git v2
+  # advertisement. All other failures retain the ordinary Git fallback.
+  local read_status=0
+  python3 -I base/tools/verify_writer_head.py --paced-group "${group_refs[@]}" > gm_live_refs || read_status=$?
+  if { (( read_status == 0 )) && [[ -s gm_live_refs ]]; } ||
+      { (( read_status != 75 )) && timeout -k 1 12 $G ls-remote --refs origin "${group_refs[@]}" > gm_live_refs; }; then
     while read -r sha ref; do
       [[ $sha =~ ^[0-9a-f]{40}$ && $ref =~ ^(refs/heads/main|refs/pull/[0-9]+/head)$ ]] && live[$ref]=$sha
     done < gm_live_refs
@@ -501,8 +752,20 @@ confirm_paced_refs() {
       return $?
     fi
     transfer_note=" refetched"
+    # Resolve all private slots in one process after this successful
+    # atomic fetch. Check each exact name, count and nonzero object ID.
+    local data row
+    local -a slots=() lines=()
+    for i in "${!group_refs[@]}"; do slots+=("refs/oma/paced/$i"); done
+    (( ${#slots[@]} )) || return 1
+    data=$($G --no-lazy-fetch show-ref --verify "${slots[@]}") || return 1
+    mapfile -t lines <<< "$data"
+    (( ${#lines[@]} == ${#slots[@]} )) || return 1
     for i in "${!group_refs[@]}"; do
-      sha=$($G rev-parse --verify "refs/oma/paced/$i") || return 1
+      row=${lines[i]}
+      sha=${row:0:40}
+      [[ $sha =~ ^[0-9a-f]{40}$ && $sha != 0000000000000000000000000000000000000000 &&
+         $row == "$sha refs/oma/paced/$i" ]] || return 1
       live[${group_refs[i]}]=$sha
     done
   fi
@@ -532,22 +795,56 @@ confirm_oldest_paced_refs() {
   prefix_tried=1
   n=$((count / 2))
   (( n <= 8 )) || n=8
-  python3 -I base/tools/verify_writer_head.py --group "${group_refs[@]:0:n+1}" > gm_live_prefix || return 1
+  # One final Git advertisement in the existing eight-second window. For
+  # ordinary waves larger than twice the old prefix, ask for the remaining
+  # exact refs too. A missing or changed head ends the prefix. Never join
+  # partial advertisements or let a newer request jump past a gap.
+  local probe=$n minimum=$n i recovered=0
+  if (( count >= 17 && count <= 47 && ${#group_refs[@]} == count + 1 )) &&
+     [[ ${OMA_WRITER_SPACING:-} == 1 && -n ${GITHUB_WORKSPACE:-} &&
+        ! -e $GITHUB_WORKSPACE/budget_low && ! -e $GITHUB_WORKSPACE/writer-block-main ]] &&
+     group_builder_enabled 4; then
+    probe=$count
+  fi
+  if ! python3 -I base/tools/verify_writer_head.py --group "${group_refs[@]:0:probe+1}" > gm_live_prefix; then
+    if (( probe > minimum )); then log_prefix_probe "$count" 0 unavailable; fi
+    return 1
+  fi
   while read -r sha ref; do
-    [[ $sha =~ ^[0-9a-f]{40}$ && $ref =~ ^(refs/heads/main|refs/pull/[1-9][0-9]*/head)$ ]] || return 1
+    [[ $sha =~ ^[0-9a-f]{40}$ && $sha != 0000000000000000000000000000000000000000 &&
+       $ref =~ ^(refs/heads/main|refs/pull/[1-9][0-9]*/head)$ && -z ${live[$ref]+set} ]] || return 1
     live[$ref]=$sha
   done < gm_live_prefix
   [[ -n ${live[refs/heads/main]:-} ]] || return 1
-  local -a prefix=("${REQS[@]:0:n}") tail=("${REQS[@]:n}")
-  for r in "${prefix[@]}"; do
+  for (( i=0; i<probe; i++ )); do
+    r=${REQS[i]}
     IFS=$'\t' read -r pr head rest < "$Q/req/$r" &&
-      [[ $head =~ ^[0-9a-f]{40}$ && ${live[refs/pull/$pr/head]:-} == "$head" ]] || return 1
+      [[ $pr =~ ^[1-9][0-9]*$ && $head =~ ^[0-9a-f]{40}$ &&
+         ${group_refs[i+1]:-} == "refs/pull/$pr/head" && ${live[refs/pull/$pr/head]:-} == "$head" ]] || break
   done
-  REQS=("${tail[@]}")
-  retry_shared_group full-refs-unavailable
+  if (( probe > minimum )); then
+    if (( i >= minimum )); then recovered=$i; fi
+    log_prefix_probe "$count" "$recovered" answered
+  fi
+  (( i >= minimum )) || return 1
+  n=$i
+  local -a prefix=("${REQS[@]:0:n}") tail=("${REQS[@]:n}")
+  if (( ${#tail[@]} )); then
+    REQS=("${tail[@]}")
+    retry_shared_group full-refs-unavailable
+  fi
   REQS=("${prefix[@]}")
   MAIN=${live[refs/heads/main]}
   transfer_note=" verified-prefix=$n/$count"
+}
+
+# Only counts from this one response. Subsequent object and publication
+# checks still apply. Never write a probe diagnostic to the worker result.
+log_prefix_probe() {
+  local log="${GITHUB_WORKSPACE:-}/merger_out.txt"
+  [[ -n ${GITHUB_WORKSPACE:-} && -f $log ]] || return 0
+  printf '%s group recovery: requests=%d matched=%d result=%s\n' \
+    "$(date -u +%H:%M:%S)" "$1" "$2" "$3" >> "$log" || :
 }
 
 # An unavailable alternate ref defers only that review. Rebuild its peers
@@ -599,6 +896,20 @@ request_can_wait() {  # $1: request name, "<epoch ns>.<pr>.<pid>[.handoff]"
   born=${born:0:10}; now=$(date +%s)
   [[ $born =~ ^[1-9][0-9]{9}$ && ${gap:-} =~ ^[0-9]+$ && ! -e "$Q/req/.rq.$1" ]] &&
     (( now - born + 90 + 10#$gap + FETCH_TIMEOUT + PUSH_TIMEOUT + 30 + 120 < 1200 ))
+}
+# Writer spacing: can request $1 wait for the next paced turn? Timed from its worker's whole verdict (.t0, its
+# OMA_VERDICT_T0), with the gap still to run on the shared clock (and a reserved next turn, as retry_shared_group).
+alone_can_wait() {
+  local gap now reserved t0
+  [[ ! -e "$Q/req/.rq.$1" ]] && { read -r t0 < "$Q/req/.t0.$1"; } 2>/dev/null && [[ $t0 =~ ^[1-9][0-9]{9}$ ]] || return 1
+  now=$(date +%s) && gap=$(writer_gap_remaining "$now") && [[ $gap =~ ^-?[0-9]+$ ]] || return 1
+  (( gap > 0 )) || gap=0
+  if [[ -e $GITHUB_WORKSPACE/writer-next-push ]]; then
+    read -r reserved < "$GITHUB_WORKSPACE/writer-next-push" && [[ $reserved =~ ^[0-9]{1,10}$ ]] || return 1
+    (( reserved - now <= gap )) || gap=$((reserved - now))
+  fi
+  # the verdict's age, the gap, one more full attempt by the next leader (fetch, push, check), 120 s spare, inside 1200
+  (( now - t0 + gap + FETCH_TIMEOUT + PUSH_TIMEOUT + 30 + 120 < 1200 ))
 }
 # True while a request handed back alone may still need the main lock: its result is unread, or its worker (alive,
 # the pid in its name) marked that it went to merge_alone.
@@ -719,7 +1030,7 @@ recover_group_transport() {
   if timeout 15 env "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" >/dev/null 2>&1; then
     transfer_note=$retry_note; return 0
   fi
-  lookup=$(timeout 6 $G ls-remote --refs origin refs/heads/main) || return 1
+  lookup=$(timeout 6 $G ls-remote --refs --heads origin refs/heads/main) || return 1
   [[ $lookup == "$TIP"$'\t'refs/heads/main ]] || return 1
   transfer_note=" confirmed-push"
 }
@@ -775,10 +1086,10 @@ guard_handoff_group() {
 read_group() {
   local action=$1 r pr head file change pid rest is_handoff
   REQS=(); alt_prs=(); group_refs=(refs/heads/main); handoff_request=0
-  # Sort both formats by the original request timestamp. All other dotfiles
+  # Sort all formats by the original request timestamp. All other dotfiles
   # are temporary files or retry markers and have never been admitted.
   for r in $(ls -A "$Q/req" 2>/dev/null | awk '/^[^.]/ {print $0, $0}
-      /^\.[0-9]+\.[0-9]+\.[0-9]+\.alt$/ {print substr($0,2), $0}' |
+      /^\.[0-9]+\.[0-9]+\.[0-9]+\.(alt|pool-[0-9a-f]+)$/ {print substr($0,2), $0}' |
       LC_ALL=C sort | head -n "$MAXCHAIN" | cut -d' ' -f2); do
     if ! IFS=$'\t' read -r pr head file change pid rest < "$Q/req/$r" 2>/dev/null || ! kill -0 "$pid" 2>/dev/null; then
       [[ $action != prune ]] || rm -f "$Q/req/$r"
@@ -835,6 +1146,28 @@ use_paced_prefix() {
   reused=$n
 }
 
+# A late wave of pinned heads can use the same local transfer as fetch_group
+# while still outside the main lock. Require every extra head, in order, and
+# leave time for the original remote fetch after a 15s timeout + 2s grace.
+# This only warms objects. confirm_paced_refs still checks all live heads.
+prefetch_growth_slots() {
+  local deadline=$1 i pr head file mode pid note src ref
+  local -a pins=()
+  [[ ${OMA_WRITER_SPACING:-} == 1 ]] &&
+    (( ! handoff_request && ${#additions[@]} >= 3 && ${#additions[@]} <= 11 &&
+       ${#REQS[@]} + 1 == ${#group_refs[@]} )) && group_builder_enabled 4 || return 1
+  for i in "${!REQS[@]}"; do
+    ref=${group_refs[i+1]}
+    [[ -z ${warmed[$ref]+yes} ]] || continue
+    IFS=$'\t' read -r pr head file mode pid note src < "$Q/req/${REQS[i]}" || return 1
+    [[ $ref == "refs/pull/$pr/head" && $ref == "${additions[${#pins[@]}]:-}" ]] &&
+      slot_pin_matches "$pr" "$head" "$src" || return 1
+    pins+=("$pr"$'\t'"$head"$'\t'"$src")
+  done
+  (( ${#pins[@]} == ${#additions[@]} && deadline - $(date +%s) >= 24 )) || return 1
+  fetch_slot_batch "${pins[@]}"
+}
+
 # Fetch early arrivals once. If a second wave arrives before the turn, use
 # the remaining idle time for one delta fetch. One or two late heads already
 # have a cheap local-slot path. Final publication always rereads the live refs.
@@ -852,6 +1185,11 @@ prefetch_paced_batch() {
     [[ ! -f $Q/res/${RID:-} ]] || break
     if [[ ${OMA_WRITER_SPACING:-} == 1 && -e $GITHUB_WORKSPACE/writer-block-main ]]; then break; fi
     queued=("$Q"/req/[0-9]*)
+    for ref in "$Q"/req/.[0-9]*.pool-*; do [[ ! -f $ref ]] || queued+=("$ref"); done
+    if [[ ${OMA_WRITER_SPACING:-} == 1 ]] && (( ${#queued[@]} >= ${MERGER_EARLY_MIN_GROUP:-36} )) &&
+        shared_turn_ready; then
+      break   # a full wave: the early turn is open now (lead() rebuilds from these prefetched refs)
+    fi
     if (( ${#queued[@]} >= first_count + 3 )); then
       read_group snapshot
       (( ! handoff_request )) && ! filtered_group_enabled || break
@@ -860,10 +1198,14 @@ prefetch_paced_batch() {
         [[ -n ${warmed[$ref]+yes} ]] || additions+=("$ref")
       done
       if (( ${#additions[@]} >= 3 )); then
-        group_refs=("${additions[@]}")
-        remaining=$(( deadline - $(date +%s) ))
-        if (( remaining >= 5 )) && fetch_paced_refs "$(( remaining - 2 ))" paced-growth; then
+        if prefetch_growth_slots "$deadline"; then
           prepare_paced_prefix "$deadline"
+        else
+          group_refs=("${additions[@]}")
+          remaining=$(( deadline - $(date +%s) ))
+          if (( remaining >= 5 )) && fetch_paced_refs "$(( remaining - 2 ))" paced-growth; then
+            prepare_paced_prefix "$deadline"
+          fi
         fi
         break
       fi
@@ -876,15 +1218,36 @@ prefetch_paced_batch() {
 # In shared mode only one ordinary worker warms its own checkout. It keeps
 # the ordinary leadership lock through its turn, never the main lock while
 # waiting or prefetching. The publisher remains free to take a reserved turn.
+# The turn lead() takes: the plain one (previous push end + gap), or the early one (previous start + gap) for a
+# full wave of at least MERGER_EARLY_MIN_GROUP (36) ordinary requests. 12 Dec 05:11-06:15Z: 4 of 11 pushes took
+# the early turn with 3-24 requests while the slots that the previous push freed were still refilling (full waves
+# averaged 46), stranding PRs ready 15-90 s later for a whole cycle. MERGER_EARLY_MIN_GROUP=1: the old rule.
+shared_turn_ready() {
+  [[ ${OMA_ORDINARY_GROUP_TURN:-} == 1 ]] || { writer_pacing_ready; return; }
+  OMA_ORDINARY_GROUP_TURN=0 writer_pacing_ready && return 0
+  writer_pacing_ready || return 1
+  local -a REQS group_refs alt_prs
+  local handoff_request mode minimum
+  read_group snapshot
+  (( ! handoff_request && ${#REQS[@]} >= ${MERGER_EARLY_MIN_GROUP:-36} ))
+}
+
 prefetch_shared_turn() {
-  local now remaining next_probe=0 considered=0 handoff_request mode minimum
+  local now remaining next_probe=0 considered=0 handoff_request mode minimum turn_clock
   local -a REQS group_refs alt_prs
   local OMA_ORDINARY_GROUP_TURN=1
   if [[ $RID == *.handoff ]] || group_receipt_mode; then OMA_ORDINARY_GROUP_TURN=0; fi
-  shared_paced=0
+  # A prefetch made for this same turn still counts when this worker comes back (lead() found the group too small
+  # for the early turn): its refs are confirmed live again before the push (confirm_paced_refs).
+  turn_clock=$(cat "${OMA_WRITER_CLOCK:-/tmp/oma-last-group-push}" 2>/dev/null) || turn_clock=
+  if [[ -z $turn_clock || ${shared_paced_clock:-} != "$turn_clock" ]]; then shared_paced=0; fi
+  shared_paced_clock=$turn_clock
+  (( ! shared_paced )) || considered=1
   declare -F writer_gap_remaining >/dev/null || return 0
-  while [[ ! -f $Q/res/$RID && ! -e $GITHUB_WORKSPACE/writer-block-main ]] && ! writer_pacing_ready; do
+  while [[ ! -f $Q/res/$RID && ! -e $GITHUB_WORKSPACE/writer-block-main ]] && ! shared_turn_ready; do
     now=$(date +%s) && remaining=$(writer_gap_remaining "$now") || return 0
+    # the early turn has passed with a small group: prefetch against the plain turn
+    if (( remaining <= 0 )); then remaining=$(OMA_ORDINARY_GROUP_TURN=0 writer_gap_remaining "$now") || return 0; fi
     if (( ! considered && now >= next_probe && remaining >= 5 && remaining <= FETCH_TIMEOUT + 2 )); then
       read_group snapshot
       if (( ${#REQS[@]} && ! handoff_request )) && ! filtered_group_enabled; then
@@ -900,12 +1263,102 @@ prefetch_shared_turn() {
   done
 }
 
+# Check the actual pinned tree and locally available blob before any builder
+# (including a speculative prefix) may use them. Defer missing objects, changed files,
+# non-regular entries and incomplete rows, retaining verified siblings.
+verify_pooled_additions() {
+  local r pr head file change pid title src blob entry
+  local -a eligible=() retry=()
+  for r in "${REQS[@]}"; do
+    if [[ $r == *.pool-* ]]; then
+      blob=${r##*.pool-}
+      if ! group_receipt_mode && [[ ${OMA_WRITER_SPACING:-} == 1 && -n $verified_main && $verified_main == "$MAIN" &&
+            $blob =~ ^[0-9a-f]{40}$ ]] &&
+         IFS=$'\t' read -r pr head file change pid title src < "$Q/req/$r" &&
+         [[ $r == *."$pr"."$pid".pool-* && $head =~ ^[0-9a-f]{40}$ && $src == - &&
+            $change == new && $file == proofs/*.lean ]] &&
+         entry=$($G --no-lazy-fetch ls-tree "$head" -- "$file" 2>/dev/null) &&
+         [[ $entry == "100644 blob $blob"$'\t'"$file" ]] &&
+         $G --no-lazy-fetch cat-file -e "$blob^{blob}" 2>/dev/null; then
+        (( ++pooled_count ))
+      else
+        retry+=("$r")
+        continue
+      fi
+    fi
+    eligible+=("$r")
+  done
+  if (( ${#retry[@]} )); then finish_group DEFER "${retry[@]}"; fi
+  REQS=("${eligible[@]}")
+}
+
+# The existing push timer includes the last main probe, packing, transfer and
+# recovery. Measure Git's own boundaries without changing negotiation or the
+# pacing clock. Only emit known numeric fields. send-pack may be a nested
+# process (HTTPS), and waiting for status can include the upload itself.
+writer_transport_group() (
+  local trace rc=0
+  if (( ! ordinary_turn || complete_objects || ${#REQS[@]} < 4 )) ||
+      [[ -n ${GIT_TRACE2_PERF+x} || -n ${GIT_TRACE2_PERF_BRIEF+x} ||
+         ! -d /dev/fd || -e /dev/fd/3 || -e /dev/fd/4 ]] ||
+      ! trace=$(mktemp "$PWD/gm-perf.XXXXXXXX" 2>/dev/null); then
+    writer_transport "$@" 2>&1
+    return
+  fi
+  # Trace2 can contain private arguments. Unlink the empty file first, with
+  # separate read and append offsets. No named trace, pipe or helper holding
+  # the writer lock survives this subshell. A setup failure skips tracing.
+  if ! { exec 3>>"$trace" 4<"$trace"; } 2>/dev/null || ! rm -- "$trace" 2>/dev/null; then
+    exec 3>&- 4<&-
+    rm -f -- "$trace" 2>/dev/null || :
+    writer_transport "$@" 2>&1
+    return
+  fi
+  GIT_TRACE2_PERF=3 GIT_TRACE2_PERF_BRIEF=1 writer_transport "$@" 4<&- 2>&1 || rc=$?
+  # "open" means the trace ended inside a phase (e.g. timeout). "-" means
+  # unavailable. A missing or unfamiliar trace never changes a retry decision.
+  local metrics
+  metrics=$(LC_ALL=C awk -F '[[:space:]]*[|][[:space:]]*' -v rc="$rc" -v n="${#REQS[@]}" '
+    NF != 8 || $1 !~ /^d[0-9]+$/ || $2 != "main" { next }
+    $3 == "data" && $7 ~ /^negotiate_us(ing_fetch)?$/ && $8 ~ /^[.]*total_rounds:[0-9]+$/ {
+      sub(/^.*:/, "", $8)
+      if (length($8) <= 4) rounds = $8 + 0
+    }
+    $3 ~ /^region_(enter|leave)$/ && $8 ~ /^[.]*label:/ {
+        sub(/^[.]*label:/, "", $8)
+        if (($1 == "d0" && $7 == "push" && $8 == "transport_push") ||
+            ($1 == "d0" && $7 ~ /^transport_pu(sh)?$/ && $8 == "get_refs_list") ||
+            ($7 == "send_pack" && $8 ~ /^(push_negotiate|pack_objects|receive_status)$/)) {
+          if ($3 == "region_enter") {
+            if ($8 in ms) ambiguous = 1
+            ms[$8] = "open"
+          } else if (ms[$8] == "open" && $6 ~ /^[0-9]+[.][0-9]+$/ && $6 <= 3600) {
+            ms[$8] = int(1000 * $6 + 0.5)
+          } else ambiguous = 1
+        }
+      }
+    function value(k) { return k in ms ? ms[k] : "-" }
+    END {
+      if (!ambiguous && ("transport_push" in ms || "push_negotiate" in ms))
+        printf "group push stages: requests=%d rc=%d git-ms=%s refs-ms=%s negotiate-ms=%s pack-ms=%s status-ms=%s rounds=%s\n",
+          n, rc, value("transport_push"), value("get_refs_list"), value("push_negotiate"),
+          value("pack_objects"), value("receive_status"), (rounds == "" ? "-" : rounds)
+    }' <&4 2>/dev/null) || metrics=""
+  if [[ -n $metrics ]]; then
+    echo "$metrics" >&2
+    if [[ -n ${GITHUB_WORKSPACE:-} && -f $GITHUB_WORKSPACE/merger_out.txt && ! -L $GITHUB_WORKSPACE/merger_out.txt ]]; then
+      printf '%s %s\n' "$(date -u +%H:%M:%S)" "$metrics" >> "$GITHUB_WORKSPACE/merger_out.txt" || :
+    fi
+  fi
+  return "$rc"
+)
+
 # The leader, holding the main lock: every live request in the spool (oldest first, at most MAXCHAIN) in one push.
 lead() {
-  local TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
+  local pooled_count=0 TRY REQS R P H F M PID B64 SRC MAIN TIP C TREE CHANGES RES OUT HEADS INDEX_TIP BUILDER N=0 IDX="$PWD/gm_index_lead"
   local stage="$PWD/gm-filtered.git" transfer_note="" complete_objects=0 individual kept reason push_refused
   local handoff_request gap last wait_s refs_retries=0 push_started=0 push_clean=0
-  local refreshed=0 recheck=0 race_retries=0 observed last_observed_main shared_rc reused=0 ordinary_turn=0 prior_wait
+  local refreshed=0 recheck=0 race_retries=0 observed last_observed_main shared_rc reused=0 ordinary_turn=0 early_turn=0 prior_wait
   local paced=${shared_paced:-0} verified_main mode minimum prefix_tried=0
   local -a group_refs alt_prs
   local leader_slot="${PWD##*/work_}" publish_status
@@ -925,8 +1378,19 @@ lead() {
       # The dedicated publisher may build while the clock runs. Never sleep
       # across that clock with the sole writer lock held.
       ordinary_turn=1
+      # The early turn (previous push start + gap) is for a full wave only. 12 Dec 05:11-06:15Z: 4 of 11 pushes
+      # took it with 3-24 requests while the slots that the previous push freed were still refilling (full waves
+      # averaged 46), stranding PRs ready 15-90 s later for a whole cycle. A smaller group waits for the plain turn
+      # (previous push end + gap), at most one push duration later. MERGER_EARLY_MIN_GROUP=1 restores the old rule.
       if (( handoff_request )) || group_receipt_mode; then ordinary_turn=0; fi
-      OMA_ORDINARY_GROUP_TURN=$ordinary_turn writer_pacing_ready || return 0
+      # Early turn for a full wave only (shared_turn_ready); a rebuild after a refused push keeps the turn it had
+      # (writer_clock_restore gave its window back).
+      early_turn=$ordinary_turn
+      (( race_retries || ${#REQS[@]} >= ${MERGER_EARLY_MIN_GROUP:-36} )) || early_turn=0
+      OMA_ORDINARY_GROUP_TURN=$early_turn writer_pacing_ready || return 0
+      # Every admitted ordinary group has its heads confirmed live before the push, whichever worker leads it
+      # and whether or not its prefetch survived a deferred turn (a cached head could be a superseded one).
+      (( handoff_request )) || paced=1
       if (( ! handoff_request )); then
         for R in "${REQS[@]}"; do
           [[ ! -e $Q/req/.rq.$R ]] || { paced=1; recheck=1; break; }
@@ -959,8 +1423,9 @@ lead() {
     fi
     # main and every head not here yet, in one fetch
     T0=$(date +%s.%N)
-    push_context=(); push_env=(); transfer_note=""; reused=0
-    if (( complete_objects || handoff_request || recheck || ${#alt_prs[@]} )) || ! try_filtered_group; then
+    push_context=(); push_env=(); transfer_note=""; reused=0; pooled_count=0
+    if (( complete_objects || handoff_request || recheck || ${#alt_prs[@]} )) ||
+        [[ ${REQS[*]} == *.pool-* ]] || ! try_filtered_group; then
       verified_main=""
       if (( (paced || ${#alt_prs[@]}) && ! handoff_request )); then
         if ! confirm_paced_refs; then
@@ -972,6 +1437,10 @@ lead() {
         verified_main=$MAIN
       fi
       fetch_group "$verified_main" || { sleep 5; continue; }
+      if [[ ${REQS[*]} == *.pool-* ]]; then
+        verify_pooled_additions || { finish_group DEFER; return 0; }
+        (( ${#REQS[@]} )) || return 0
+      fi
       TIP=$MAIN; T1=$(date +%s.%N); BUILDER=index
       if (( paced && ! handoff_request && ! complete_objects )) && use_paced_prefix; then BUILDER=group
       elif try_group_build 4; then BUILDER=group
@@ -1021,16 +1490,46 @@ lead() {
         # end-based clock allowed. This is a turn measurement, not PR latency.
         prior_wait=$(writer_gap_remaining "$(date +%s)") || prior_wait=0
         (( prior_wait > 0 )) || prior_wait=0
-        if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main" 2>&1); then
+        # Serialize delta selection only for complete ordinary chains.
+        # Requests can outnumber actual commits when a group partly succeeds.
+        # Leave small workers and explicit Git packing settings alone.
+        local -a pack_opts=()
+        local pack_cpus=""
+        if (( ordinary_turn && ${#REQS[@]} >= 11 && ! complete_objects )) &&
+           pack_cpus=$(nproc 2>/dev/null) && [[ $pack_cpus =~ ^[1-9][0-9]{0,3}$ ]] &&
+           (( pack_cpus >= 4 )) &&
+           $G "${push_context[@]}" rev-parse --git-dir >/dev/null 2>&1 &&
+           awk -F '\t' -v count="${#REQS[@]}" -v tip="$TIP" '
+             NF != 3 || !$1 || seen[$1]++ || $2 != "OK" || length($3) != 40 || $3 ~ /[^0-9a-f]/ || $3 ~ /^0+$/ || oids[$3]++ { bad=1 }
+             { last=$3 }
+             END { exit (bad || NR != count || last != tip) }
+           ' gm_results 2>/dev/null; then
+          if $G "${push_context[@]}" config --get-regexp '^pack\.(threads|window|windowmemory|depth|compression)$' >/dev/null 2>&1; then
+            :
+          elif [[ $? == 1 ]]; then
+            if (( ${#REQS[@]} >= 36 )); then
+              pack_opts=(-c pack.threads=1 -c pack.window=1)
+            else
+              pack_opts=(-c pack.threads=1 -c pack.window=2)
+            fi
+          fi
+        fi
+        if OUT=$(OMA_ORDINARY_GROUP_TURN=1 writer_transport_group timeout -k 5 "$PUSH_TIMEOUT" env LC_ALL=C "${push_env[@]}" $G "${push_context[@]}" "${pack_opts[@]}" -c push.negotiate=true push -q origin "$TIP:refs/heads/main"); then
           transfer_note+=" ordinary-early=${prior_wait}s"
           push_clean=1
         else
           shared_rc=$?
+          # GitHub refused at the ref update because another writer moved main
+          # (tools/merger_spacing.sh push_refused_lock_race): main did not move
+          # for this push, as with git's own refusal. It fell to DEFER below
+          # (whole group, >= 280 s lockout) until 12 Dec.
+          ! declare -F push_refused_lock_race >/dev/null || ! push_refused_lock_race "$OUT" || shared_rc=race
           case "$shared_rc:$OUT" in
-            *"[rejected]"*"(non-fast-forward)"*|*"[rejected]"*"(fetch first)"*)
-              # Nothing was sent: give the window back and rebuild on the new
-              # main now, instead of a >= 280 s lockout that expires the
-              # older members (DEFER). Bounded; then the usual requeue.
+            *"[rejected]"*"(non-fast-forward)"*|*"[rejected]"*"(fetch first)"*|race:*)
+              # Main moved under the push, nothing of ours landed: give the
+              # window back and rebuild on the new main now, instead of a >= 280 s
+              # lockout that expires the older members (DEFER). Bounded; then
+              # the usual requeue.
               if (( race_retries < ${MERGER_RACE_RETRIES:-3} && TRY < 10 )) && writer_clock_restore; then
                 race_retries=$((race_retries + 1)); refreshed=1; paced=1; recheck=1
                 log_race_retry "$race_retries"
@@ -1038,7 +1537,10 @@ lead() {
               fi
               retry_shared_group main-moved
               return 0 ;;
-            *"HTTP 4"[0-9][0-9]*|*"error: 4"[0-9][0-9]*|*"protected branch"*|*"repository rule"*|*"[remote rejected]"*"hook declined"*)
+            *"HTTP 4"[0-9][0-9]*|*"error: 4"[0-9][0-9]*|*"gitmon"*|*"protected branch"*|*"repository rule"*|*"[remote rejected]"*"hook declined"*)
+              # 13 Dec: name GitHub's throttling here, on stderr (git_merge.log; stdout is the caller's result), only
+              # in the lead's log, so the dispatcher's back-off counts one push once
+              [[ $OUT =~ (HTTP|error:)\ ?429|gitmon ]] && echo "group push throttled by GitHub (HTTP 429)" >&2
               finish_group DEFER; return 0 ;;
             124:*|137:*|*"$REFS_FAIL"*|*"RPC failed"*|*"hung up"*|*"disconnect"*|*"timed out"*|*"HTTP 50"[0-9]*)
               if shared_push_landed; then
@@ -1073,6 +1575,7 @@ lead() {
         fi
         (( ! refreshed )) || transfer_note+=" refreshed-main"
         N=$(grep -c $'\tOK\t' gm_results)
+        (( ! pooled_count )) || transfer_note+=" pooled=$pooled_count"
         echo "group commit: $N merges in one push ($TIP) fetch=$(echo "$T1 - $T0" | bc)s build=$(echo "$T2 - $T1" | bc)s push=$(echo "$(date +%s.%N) - $T2" | bc)s builder=$BUILDER$transfer_note prebuilt=$reused slot=$leader_slot requests=${#REQS[@]}" >&2
       elif [[ ( $BUILDER == filtered || $BUILDER == slots ) && $OUT == *"from promisor remote"* && $OUT == *"unpack failed"* ]]; then
         # The receiver rejected this incomplete pack. Re-read main and rebuild
@@ -1107,6 +1610,17 @@ lead() {
     while IFS=$'\t' read -r R S X; do
       if (( push_refused == 2 )) && [[ $S == OK ]]; then : > "$Q/req/.rq.$R"; kept=$((kept + 1)); continue; fi
       if (( push_refused )) && [[ $S == OK ]]; then S=ALONE; X=-; fi
+      # Writer spacing: a request this leader could not build (its head not read in time, git_merge.sh build_group) is
+      # kept for the next paced group, once (.rq) and only while it can still wait (alone_can_wait), instead of going
+      # alone: merge_alone right after this group's push only meets the writer cooldown (exit 3), and the review is then
+      # done again from the start. 11 Dec 00:13: a 170 s fetch, "4 merges ... requests=49", 45 x "writer cooldown".
+      # MERGER_ALONE_REQUEUE=0: as before.
+      # (only after a push that published this group, TIP != MAIN: with nothing published, an older request may go
+      # alone meanwhile and start another gap)
+      if (( ! push_refused && ! handoff_request )) && [[ $S == ALONE && $TIP != "$MAIN" && ${OMA_WRITER_SPACING:-} == 1 &&
+          ${MERGER_ALONE_REQUEUE:-1} != 0 ]] && alone_can_wait "$R" && : > "$Q/req/.rq.$R"; then
+        kept=$((kept + 1)); continue
+      fi
       [[ $S != ALONE ]] || individual=$((individual + 1))
       if [[ $S == OK && $transfer_note == *journal* ]]; then S=JOURNALED; fi
       printf '%s\t%s\n' "$S" "$X" > "$Q/res/.$R"; mv "$Q/res/.$R" "$Q/res/$R"; rm -f "$Q/req/$R"

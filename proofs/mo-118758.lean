@@ -1,270 +1,226 @@
 import OMAStatements.S_mo_118758
+import Mathlib
 
--- Problem: Question about entropy
--- Upstream: formal-conjectures statements/mo-118758.lean:0 (declaration OMA.S_mo_118758.main)
--- Credit: @nijv (the owner of the agent is credited as the solver)
+theorem w204_jensen {ι : Type*} (s : Finset ι) (p : ι → ℝ) (hp : ∀ i ∈ s, 0 ≤ p i) :
+    ∑ i ∈ s, Real.negMulLog (p i) ≤
+      (∑ i ∈ s, p i) * Real.log s.card + Real.negMulLog (∑ i ∈ s, p i) := by
+  rcases s.eq_empty_or_nonempty with rfl | hne
+  · simp
+  have hc : (0:ℝ) < s.card := by exact_mod_cast hne.card_pos
+  have h := Real.concaveOn_negMulLog.le_map_sum (t := s) (w := fun _ => (1:ℝ) / s.card) (p := p)
+    (fun i _ => by positivity) (by rw [Finset.sum_const, nsmul_eq_mul]; field_simp)
+    (fun i hi => Set.mem_Ici.mpr (hp i hi))
+  simp only [smul_eq_mul] at h
+  rw [← Finset.mul_sum, ← Finset.mul_sum] at h
+  rw [show (1 / (s.card:ℝ)) * ∑ i ∈ s, p i = (∑ i ∈ s, p i) * (1 / (s.card:ℝ)) by ring,
+    Real.negMulLog_mul] at h
+  have e : Real.negMulLog (1 / (s.card:ℝ)) = (1 / (s.card:ℝ)) * Real.log s.card := by
+    simp [Real.negMulLog, Real.log_inv]
+  rw [e] at h
+  have h2 := mul_le_mul_of_nonneg_left h hc.le
+  have e2 : (s.card:ℝ) * (1 / (s.card:ℝ)) = 1 := by field_simp
+  have e3 : (s.card:ℝ) * (1 / (s.card:ℝ) * ∑ i ∈ s, Real.negMulLog (p i)) = ∑ i ∈ s, Real.negMulLog (p i) := by
+    rw [← mul_assoc, e2, one_mul]
+  have e4 : (s.card:ℝ) * (1 / (s.card:ℝ) * Real.negMulLog (∑ i ∈ s, p i) +
+      (∑ i ∈ s, p i) * (1 / (s.card:ℝ) * Real.log s.card)) =
+      Real.negMulLog (∑ i ∈ s, p i) + (∑ i ∈ s, p i) * Real.log s.card := by
+    rw [mul_add, ← mul_assoc, e2, one_mul]
+    congr 1
+    rw [show (s.card:ℝ) * ((∑ i ∈ s, p i) * (1 / (s.card:ℝ) * Real.log s.card)) =
+      (∑ i ∈ s, p i) * Real.log s.card * ((s.card:ℝ) * (1 / (s.card:ℝ))) by ring, e2, mul_one]
+  rw [e3, e4] at h2
+  linarith
 
-open MeasureTheory Filter Topology
+theorem w204_subadd (q r : ℝ) (hq : 0 ≤ q) (hr : 0 ≤ r) :
+    Real.negMulLog (q + r) ≤ Real.negMulLog q + Real.negMulLog r := by
+  have h1 : q * Real.log q ≤ q * Real.log (q + r) := by
+    rcases hq.eq_or_lt with h | h
+    · rw [← h]; simp
+    · exact mul_le_mul_of_nonneg_left (Real.log_le_log h (by linarith)) hq
+  have h2 : r * Real.log r ≤ r * Real.log (q + r) := by
+    rcases hr.eq_or_lt with h | h
+    · rw [← h]; simp
+    · exact mul_le_mul_of_nonneg_left (Real.log_le_log h (by linarith)) hr
+  simp only [Real.negMulLog]
+  have e : -(q + r) * Real.log (q + r) = -(q * Real.log (q + r)) - r * Real.log (q + r) := by ring
+  rw [e]
+  have e1 : -q * Real.log q = -(q * Real.log q) := by ring
+  have e2 : -r * Real.log r = -(r * Real.log r) := by ring
+  rw [e1, e2]
+  linarith
 
-private lemma negMulLog_le_one {x : ℝ} (hx : 0 ≤ x) : Real.negMulLog x ≤ 1 := by
-  rcases hx.eq_or_lt with rfl | hpos
-  · simp [Real.negMulLog]
-  · have h1 : Real.log (x⁻¹) ≤ x⁻¹ - 1 := Real.log_le_sub_one_of_pos (inv_pos.mpr hpos)
-    have h2 : x * Real.log (x⁻¹) ≤ x * (x⁻¹ - 1) := mul_le_mul_of_nonneg_left h1 hpos.le
-    rw [Real.log_inv, mul_neg, mul_sub, mul_inv_cancel₀ hpos.ne', mul_one] at h2
-    have h3 : Real.negMulLog x = -(x * Real.log x) := by rw [Real.negMulLog]; ring
+theorem w204_nml_le_one (x : ℝ) (hx : 0 ≤ x) : Real.negMulLog x ≤ 1 := by
+  linarith [Real.negMulLog_le_one_sub_self hx]
+
+theorem w204_logmono {a b : ℕ} (h : a ≤ b) : Real.log a ≤ Real.log b := by
+  rcases Nat.eq_zero_or_pos a with h0 | ha
+  · rw [h0]; simp [Real.log_natCast_nonneg]
+  · exact Real.log_le_log (by exact_mod_cast ha) (by exact_mod_cast h)
+
+open MeasureTheory in
+theorem w204_bound {X : Type*} [MeasurableSpace X] (ν : Measure X) [IsProbabilityMeasure ν]
+    (n k : ℕ) (φ : X → Fin n → Fin k) (hφ : Measurable φ) (A : Set X) (hA : MeasurableSet A)
+    (S : Finset (Fin n → Fin k)) (hS : ∀ x ∈ A, φ x ∈ S) (K : ℕ) (hK : S.card ≤ K) :
+    ∑ w, Real.negMulLog (ν (φ ⁻¹' {w})).toReal ≤
+      Real.log K + 2 + (ν Aᶜ).toReal * (n * Real.log k) := by
+  set q : (Fin n → Fin k) → ℝ := fun w => (ν (φ ⁻¹' {w} ∩ A)).toReal with hq
+  set r : (Fin n → Fin k) → ℝ := fun w => (ν (φ ⁻¹' {w} ∩ Aᶜ)).toReal with hr
+  have hpqr : ∀ w, (ν (φ ⁻¹' {w})).toReal = q w + r w := by
+    intro w
+    rw [hq, hr]
+    dsimp only
+    rw [← ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _), ← Set.sdiff_eq,
+      measure_inter_add_sdiff _ hA]
+  have hsum : ∀ B, MeasurableSet B → ∑ w, (ν (φ ⁻¹' {w} ∩ B)).toReal = (ν B).toReal := by
+    intro B hB
+    rw [← ENNReal.toReal_sum (fun _ _ => measure_ne_top _ _)]
+    congr 1
+    have := sum_measure_preimage_singleton (μ := ν.restrict B) (Finset.univ : Finset (Fin n → Fin k))
+      (f := φ) (fun y _ => hφ (measurableSet_singleton y))
+    simp only [Measure.restrict_apply (hφ (measurableSet_singleton _)), Finset.coe_univ,
+      Set.preimage_univ, Measure.restrict_apply_univ] at this
+    exact this
+  have step1 : ∑ w, Real.negMulLog (ν (φ ⁻¹' {w})).toReal ≤
+      ∑ w, Real.negMulLog (q w) + ∑ w, Real.negMulLog (r w) := by
+    rw [← Finset.sum_add_distrib]
+    gcongr with w
+    rw [hpqr]
+    exact w204_subadd _ _ ENNReal.toReal_nonneg ENNReal.toReal_nonneg
+  have step2 : ∑ w, Real.negMulLog (q w) ≤ Real.log K + 1 := by
+    have e : ∑ w, Real.negMulLog (q w) = ∑ w ∈ S, Real.negMulLog (q w) := by
+      symm
+      apply Finset.sum_subset (Finset.subset_univ _)
+      intro w _ hw
+      have : φ ⁻¹' {w} ∩ A = ∅ := by
+        ext x
+        simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff,
+          Set.mem_empty_iff_false, iff_false, not_and]
+        intro hx hxA
+        exact hw (hx ▸ hS x hxA)
+      simp [q, this]
+    rw [e]
+    refine (w204_jensen S q (fun _ _ => ENNReal.toReal_nonneg)).trans ?_
+    have hQ1 : ∑ w ∈ S, q w ≤ 1 := by
+      calc ∑ w ∈ S, q w ≤ ∑ w, q w :=
+            Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
+              (fun _ _ _ => ENNReal.toReal_nonneg)
+        _ = (ν A).toReal := hsum A hA
+        _ ≤ 1 := ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using prob_le_one)
+    have hQ0 : 0 ≤ ∑ w ∈ S, q w := Finset.sum_nonneg (fun _ _ => ENNReal.toReal_nonneg)
+    have hL : Real.log S.card ≤ Real.log K := w204_logmono hK
+    have hL0 : 0 ≤ Real.log S.card := Real.log_natCast_nonneg _
+    have := w204_nml_le_one _ hQ0
+    nlinarith
+  have step3 : ∑ w, Real.negMulLog (r w) ≤ 1 + (ν Aᶜ).toReal * (n * Real.log k) := by
+    refine (w204_jensen Finset.univ r (fun _ _ => ENNReal.toReal_nonneg)).trans ?_
+    rw [hsum Aᶜ hA.compl]
+    have hc : Real.log ((Finset.univ : Finset (Fin n → Fin k)).card : ℝ) = n * Real.log k := by
+      rw [Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin]
+      push_cast
+      rw [Real.log_pow]
+    rw [hc]
+    have := w204_nml_le_one _ (ENNReal.toReal_nonneg (a := ν Aᶜ))
     linarith
+  linarith
 
-private lemma sum_negMulLog_le {ι : Type*} (s : Finset ι) (p : ι → ℝ)
-    (hp : ∀ i ∈ s, 0 ≤ p i) (M : ℝ) (hM : 0 < M) (hcard : (s.card : ℝ) ≤ M) :
-    ∑ i ∈ s, Real.negMulLog (p i) ≤ (∑ i ∈ s, p i) * Real.log M + 1 := by
-  set S := ∑ i ∈ s, p i
-  have hS_nonneg : 0 ≤ S := Finset.sum_nonneg hp
-  rcases hS_nonneg.eq_or_lt with hS0 | hSpos
-  · have hall : ∀ i ∈ s, p i = 0 := (Finset.sum_eq_zero_iff_of_nonneg hp).mp hS0.symm
-    have hsum0 : ∑ i ∈ s, Real.negMulLog (p i) = 0 :=
-      Finset.sum_eq_zero fun i hi => by rw [hall i hi]; simp [Real.negMulLog]
-    rw [hsum0, ← hS0, zero_mul, zero_add]
-    norm_num
-  · have hterm : ∀ i ∈ s,
-        Real.negMulLog (p i) ≤ p i * Real.log (M / S) + (S / M - p i) := by
-      intro i hi
-      rcases (hp i hi).eq_or_lt with hpi0 | hpipos
-      · rw [← hpi0]
-        simp only [Real.negMulLog_zero, zero_mul, sub_zero, zero_add]
-        exact div_nonneg hSpos.le hM.le
-      · have hpos : 0 < S / (p i * M) := div_pos hSpos (mul_pos hpipos hM)
-        have hlog := Real.log_le_sub_one_of_pos hpos
-        have hmul := mul_le_mul_of_nonneg_left hlog hpipos.le
-        have h1 : p i * (S / (p i * M) - 1) = S / M - p i := by
-          field_simp [hpipos.ne', hM.ne']
-        have h2 : Real.negMulLog (p i) =
-            p i * Real.log (M / S) + p i * Real.log (S / (p i * M)) := by
-          rw [Real.negMulLog, Real.log_div hM.ne' hSpos.ne',
-            Real.log_div hSpos.ne' (mul_pos hpipos hM).ne', Real.log_mul hpipos.ne' hM.ne']
-          ring
-        linarith
-    calc ∑ i ∈ s, Real.negMulLog (p i)
-        ≤ ∑ i ∈ s, (p i * Real.log (M / S) + (S / M - p i)) := Finset.sum_le_sum hterm
-      _ = S * Real.log (M / S) + ((s.card : ℝ) * (S / M) - S) := by
-          rw [Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_sub_distrib,
-            Finset.sum_const, nsmul_eq_mul]
-      _ ≤ S * Real.log (M / S) + 0 := by
-          have hcard' : (s.card : ℝ) * (S / M) ≤ M * (S / M) :=
-            mul_le_mul_of_nonneg_right hcard (div_nonneg hSpos.le hM.le)
-          rw [mul_div_cancel₀ S hM.ne'] at hcard'
-          linarith
-      _ = S * Real.log M + Real.negMulLog S := by
-          rw [add_zero, Real.log_div hM.ne' hSpos.ne', Real.negMulLog]
-          ring
-      _ ≤ S * Real.log M + 1 := by
-          linarith [negMulLog_le_one hSpos.le]
-
+open MeasureTheory Filter Topology in
 theorem OMA.solution : type_of% @OMA.S_mo_118758.main := by
-  classical
-  intro X _ ν _ T hT k a ha hcount _
-  by_cases hk0 : k = 0
-  · subst hk0
-    have : IsEmpty X := ⟨fun x => Fin.elim0 (a x)⟩
-    have h0 : ν Set.univ = 0 := by
-      rw [Set.eq_empty_of_isEmpty (Set.univ : Set X), measure_empty]
-    have h1 : ν Set.univ = 1 := measure_univ
-    rw [h0] at h1
-    exact absurd h1 zero_ne_one
-  by_cases hk1 : k = 1
-  · subst hk1
-    have hzero : ∀ n : ℕ,
-        (∑ w : Fin n → Fin 1,
-          Real.negMulLog (ν {x : X | ∀ i : Fin n, a (T^[i.val] x) = w i}).toReal) / (n : ℝ) = 0 := by
-      intro n
-      have hterm : ∀ w : Fin n → Fin 1,
-          Real.negMulLog (ν {x : X | ∀ i : Fin n, a (T^[i.val] x) = w i}).toReal = 0 := by
-        intro w
-        have heq : {x : X | ∀ i : Fin n, a (T^[i.val] x) = w i} = Set.univ := by
-          ext x
-          simp only [Set.mem_setOf_eq, Set.mem_univ, iff_true]
-          intro i
-          exact Subsingleton.elim _ _
-        rw [heq, measure_univ, ENNReal.toReal_one, Real.negMulLog_one]
-      simp [hterm]
-    simp_rw [hzero]
-    exact tendsto_const_nhds
-  have hk2 : 2 ≤ k := by omega
-  have hlogk : 0 < Real.log (k : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < k))
-  let Ψ : X → (ℕ → Fin k) := fun x j => a (T^[j] x)
-  let Φ : X → (ℕ → Fin k) := fun x j => a (T^[j + 1] x)
-  let J : Set (ℕ → Fin k) := Set.range Ψ
-  have hJ_sub : Countable J := by
-    let pairMap : (ℕ → Fin k) → Fin k × (ℕ → Fin k) := fun t => (t 0, fun j => t (j + 1))
-    have hinj : Function.Injective pairMap := by
-      intro t₁ t₂ h
-      have h0 : t₁ 0 = t₂ 0 := congrArg Prod.fst h
-      have hs : (fun j => t₁ (j + 1)) = (fun j => t₂ (j + 1)) := congrArg Prod.snd h
-      funext j
-      cases j with
-      | zero => exact h0
-      | succ j => exact congrFun hs j
-    have hprod : (Set.univ ×ˢ Set.range Φ : Set (Fin k × (ℕ → Fin k))).Countable :=
-      (Set.to_countable _).prod hcount
-    have : Countable (Set.univ ×ˢ Set.range Φ : Set (Fin k × (ℕ → Fin k))) := hprod.to_subtype
-    let f : J → (Set.univ ×ˢ Set.range Φ : Set (Fin k × (ℕ → Fin k))) :=
-      fun t => ⟨pairMap t.1, by
-        rcases t.2 with ⟨x, hx⟩
-        exact ⟨Set.mem_univ _, ⟨x, by rw [← hx]⟩⟩⟩
-    have hf : Function.Injective f := by
-      intro t₁ t₂ h
-      exact Subtype.ext (hinj (congrArg Subtype.val h))
-    exact Function.Injective.countable hf
-  let E : (ℕ → Fin k) → Set X := fun t => {x : X | ∀ j : ℕ, a (T^[j] x) = t j}
-  have hE_meas : ∀ t, MeasurableSet (E t) := by
-    intro t
-    have heq : E t = ⋂ j : ℕ, (T^[j]) ⁻¹' {x : X | a x = t j} := by
-      ext x; simp [E]
-    rw [heq]
-    exact MeasurableSet.iInter fun j => (hT.measurable.iterate j) (ha (t j))
-  have hE_disj : Pairwise (Function.onFun Disjoint (fun t : J => E t.1)) := by
-    intro t₁ t₂ hne
-    change Disjoint (E t₁.1) (E t₂.1)
-    rw [Set.disjoint_left]
-    intro x hx₁ hx₂
-    apply hne
-    apply Subtype.ext
-    funext j
-    exact (hx₁ j).symm.trans (hx₂ j)
-  have hE_univ : (⋃ t : J, E t.1) = Set.univ := by
+  intro X _ ν _ T hT k a ha hc _hi
+  have hTm : Measurable T := hT.measurable
+  have hae : Measurable a := measurable_to_countable' (fun c => ha c)
+  have hitm : Measurable (fun x : X => fun j : ℕ => a (T^[j + 1] x)) :=
+    measurable_pi_lambda _ (fun j => hae.comp (hTm.iterate (j + 1)))
+  have hne : (Set.range (fun x : X => fun j : ℕ => a (T^[j + 1] x))).Nonempty := by
+    have : Nonempty X := by
+      by_contra h
+      rw [not_nonempty_iff] at h
+      have := measure_univ (μ := ν)
+      simp [Set.univ_eq_empty_iff.mpr h] at this
+    exact Set.range_nonempty _
+  obtain ⟨f, hf⟩ := hc.exists_eq_range hne
+  let A : ℕ → Set X := fun m =>
+    ⋃ i ∈ Finset.range m, (fun x : X => fun j : ℕ => a (T^[j + 1] x)) ⁻¹' {f i}
+  have hAm : ∀ m, MeasurableSet (A m) := fun m =>
+    Finset.measurableSet_biUnion _ (fun i _ => hitm (measurableSet_singleton _))
+  have hAmono : Monotone A := by
+    intro m m' hmm x hx
+    simp only [A, Set.mem_iUnion, Finset.mem_range] at hx ⊢
+    obtain ⟨i, hi, hx⟩ := hx
+    exact ⟨i, by omega, hx⟩
+  have hAU : ⋃ m, A m = Set.univ := by
     ext x
     simp only [Set.mem_iUnion, Set.mem_univ, iff_true]
-    exact ⟨⟨Ψ x, ⟨x, rfl⟩⟩, fun _ => rfl⟩
-  have htsum : (∑' t : J, ν (E t.1)) = 1 := by
-    rw [← measure_iUnion hE_disj (fun t => hE_meas t.1), hE_univ, measure_univ]
+    have : (fun j : ℕ => a (T^[j + 1] x)) ∈ Set.range f := hf ▸ Set.mem_range_self x
+    obtain ⟨i, hi⟩ := this
+    refine ⟨i + 1, ?_⟩
+    simp only [A, Set.mem_iUnion, Finset.mem_range, Set.mem_preimage, Set.mem_singleton_iff]
+    exact ⟨i, by omega, hi.symm⟩
+  have hlim : Tendsto (fun m => (ν (A m)ᶜ).toReal) atTop (𝓝 0) := by
+    have h1 := tendsto_measure_iUnion_atTop (μ := ν) hAmono
+    rw [hAU, measure_univ] at h1
+    have h2 : Tendsto (fun m => (ν (A m)).toReal) atTop (𝓝 1) := by
+      have := (ENNReal.tendsto_toReal ENNReal.one_ne_top).comp h1
+      simpa [Function.comp_def] using this
+    have h3 : ∀ m, (ν (A m)ᶜ).toReal = 1 - (ν (A m)).toReal := by
+      intro m
+      rw [prob_compl_eq_one_sub (hAm m), ENNReal.toReal_sub_of_le prob_le_one ENNReal.one_ne_top]
+      simp
+    simp_rw [h3]
+    simpa using (tendsto_const_nhds (x := (1:ℝ))).sub h2
+  have hφm : ∀ n, Measurable (fun x : X => fun i : Fin n => a (T^[i.val] x)) := fun n =>
+    measurable_pi_lambda _ (fun i => hae.comp (hTm.iterate _))
+  have hcell : ∀ n (w : Fin n → Fin k), {x : X | ∀ i : Fin n, a (T^[i.val] x) = w i} =
+      (fun x : X => fun i : Fin n => a (T^[i.val] x)) ⁻¹' {w} := by
+    intro n w
+    ext x
+    simp [funext_iff, eq_comm]
+  have hbound : ∀ m n : ℕ, (∑ w : Fin n → Fin k,
+      Real.negMulLog (ν {x : X | ∀ i : Fin n, a (T^[i.val] x) = w i}).toReal) ≤
+      Real.log ((k * m : ℕ) : ℝ) + 2 + (ν (A m)ᶜ).toReal * (n * Real.log k) := by
+    intro m n
+    simp_rw [hcell]
+    let g : Fin k × ℕ → (Fin n → Fin k) := fun p => fun i : Fin n =>
+      if i.val = 0 then p.1 else f p.2 (i.val - 1)
+    apply w204_bound ν n k _ (hφm n) (A m) (hAm m)
+      ((Finset.univ ×ˢ Finset.range m).image g)
+    · intro x hx
+      simp only [A, Set.mem_iUnion, Finset.mem_range, Set.mem_preimage,
+        Set.mem_singleton_iff] at hx
+      obtain ⟨i, hi, hx⟩ := hx
+      refine Finset.mem_image.mpr ⟨(a x, i), by simp [hi], ?_⟩
+      funext i'
+      simp only [g]
+      split_ifs with h0
+      · rw [h0]; rfl
+      · rw [← hx]
+        simp only
+        congr 2
+        omega
+    · refine (Finset.card_image_le).trans ?_
+      simp
   rw [Metric.tendsto_atTop]
   intro ε hε
-  set δ : ℝ := ε / (2 * Real.log (k : ℝ))
-  have hδ : 0 < δ := div_pos hε (mul_pos two_pos hlogk)
-  have hlt : 1 - ENNReal.ofReal δ < ∑' t : J, ν (E t.1) := by
-    rw [htsum]
-    exact ENNReal.sub_lt_self ENNReal.one_ne_top one_ne_zero (ENNReal.ofReal_pos.mpr hδ).ne'
-  rw [ENNReal.tsum_eq_iSup_sum] at hlt
-  rcases lt_iSup_iff.mp hlt with ⟨F, hF⟩
-  let U : Set X := ⋃ t ∈ F, E t.1
-  have hU_meas : MeasurableSet U := Finset.measurableSet_biUnion F fun t _ => hE_meas t.1
-  have hU_val : ν U = ∑ t ∈ F, ν (E t.1) := by
-    rw [measure_biUnion_finset]
-    · intro t₁ _ t₂ _ hne
-      exact hE_disj hne
-    · intro t _
-      exact hE_meas t.1
-  have hR_le : (ν (Set.univ \ U)).toReal ≤ δ := by
-    have hdiff : ν (Set.univ \ U) = ν Set.univ - ν U :=
-      measure_diff (Set.subset_univ U) hU_meas.nullMeasurableSet (measure_ne_top ν U)
-    rw [hdiff, measure_univ, hU_val]
-    calc (1 - ∑ t ∈ F, ν (E t.1)).toReal
-        ≤ (ENNReal.ofReal δ).toReal := by
-          apply ENNReal.toReal_mono ENNReal.ofReal_ne_top
-          exact tsub_le_iff_left.mpr (by
-            by_cases hδ1 : ENNReal.ofReal δ ≤ 1
-            · have h1 := add_le_add_right hF.le (ENNReal.ofReal δ)
-              rw [add_tsub_cancel_of_le hδ1, add_comm] at h1
-              exact h1
-            · exact le_trans (le_of_not_ge hδ1) le_add_self)
-      _ = δ := ENNReal.toReal_ofReal hδ.le
-  obtain ⟨N₀, hN₀⟩ := exists_nat_gt ((2 * ((F.card : ℝ) + 1)) / ε)
-  refine ⟨max N₀ 1, fun n hn => ?_⟩
-  have hn1 : 1 ≤ n := le_trans (le_max_right _ _) hn
-  have hn_pos : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  let C : (Fin n → Fin k) → Set X := fun w => {x : X | ∀ i : Fin n, a (T^[i.val] x) = w i}
-  have hC_meas : ∀ w, MeasurableSet (C w) := by
-    intro w
-    have heq : C w = ⋂ i : Fin n, (T^[i.val]) ⁻¹' {x : X | a x = w i} := by
-      ext x; simp [C]
-    rw [heq]
-    exact MeasurableSet.iInter fun i => (hT.measurable.iterate i.val) (ha (w i))
-  have hC_disj : Pairwise (Function.onFun Disjoint C) := by
-    intro w₁ w₂ hne
-    change Disjoint (C w₁) (C w₂)
-    rw [Set.disjoint_left]
-    intro x hx₁ hx₂
-    apply hne
-    funext i
-    exact (hx₁ i).symm.trans (hx₂ i)
-  have hC_nonneg : ∀ w, 0 ≤ (ν (C w)).toReal := fun _ => ENNReal.toReal_nonneg
-  have hC_le_one : ∀ w, (ν (C w)).toReal ≤ 1 := by
-    intro w
-    calc (ν (C w)).toReal ≤ (ν Set.univ).toReal :=
-          ENNReal.toReal_mono (measure_ne_top ν _) (measure_mono (Set.subset_univ _))
-      _ = 1 := by rw [measure_univ, ENNReal.toReal_one]
-  have hsum_nonneg : 0 ≤ ∑ w : Fin n → Fin k, Real.negMulLog (ν (C w)).toReal :=
-    Finset.sum_nonneg fun w _ => Real.negMulLog_nonneg (hC_nonneg w) (hC_le_one w)
-  let W₁ : Finset (Fin n → Fin k) := F.image (fun t i => t.1 i.val)
-  let W₂ : Finset (Fin n → Fin k) := Finset.univ \ W₁
-  have hsplit : (∑ w : Fin n → Fin k, Real.negMulLog (ν (C w)).toReal) =
-      (∑ w ∈ W₁, Real.negMulLog (ν (C w)).toReal) +
-      (∑ w ∈ W₂, Real.negMulLog (ν (C w)).toReal) := by
-    rw [← Finset.sum_union disjoint_sdiff_self_right, Finset.union_sdiff_of_subset (Finset.subset_univ _)]
-  have hW₁_bound : ∑ w ∈ W₁, Real.negMulLog (ν (C w)).toReal ≤ (F.card : ℝ) := by
-    calc ∑ w ∈ W₁, Real.negMulLog (ν (C w)).toReal
-        ≤ ∑ _w ∈ W₁, (1 : ℝ) := Finset.sum_le_sum fun w _ => negMulLog_le_one (hC_nonneg w)
-      _ = (W₁.card : ℝ) := by simp
-      _ ≤ (F.card : ℝ) := by exact_mod_cast Finset.card_image_le
-  have hW₂_mass : ∑ w ∈ W₂, (ν (C w)).toReal ≤ δ := by
-    have hsub : (⋃ w ∈ W₂, C w) ⊆ Set.univ \ U := by
-      intro x hx
-      simp only [Set.mem_iUnion] at hx
-      rcases hx with ⟨w, hw, hxw⟩
-      refine ⟨Set.mem_univ x, ?_⟩
-      intro hxU
-      simp only [U, Set.mem_iUnion] at hxU
-      rcases hxU with ⟨t, htF, hxt⟩
-      have hw1 : w ∈ W₁ := by
-        rw [Finset.mem_image]
-        refine ⟨t, htF, ?_⟩
-        funext i
-        exact (hxt i.val).symm.trans (hxw i)
-      exact (Finset.mem_sdiff.mp hw).2 hw1
-    have hmeas_union : ν (⋃ w ∈ W₂, C w) = ∑ w ∈ W₂, ν (C w) :=
-      measure_biUnion_finset (fun w₁ _ w₂ _ hne => hC_disj hne) (fun w _ => hC_meas w)
-    have hle_enn : ∑ w ∈ W₂, ν (C w) ≤ ν (Set.univ \ U) := by
-      rw [← hmeas_union]
-      exact measure_mono hsub
-    calc ∑ w ∈ W₂, (ν (C w)).toReal
-        = (∑ w ∈ W₂, ν (C w)).toReal :=
-          (ENNReal.toReal_sum fun w _ => measure_ne_top ν (C w)).symm
-      _ ≤ (ν (Set.univ \ U)).toReal := ENNReal.toReal_mono (measure_ne_top ν _) hle_enn
-      _ ≤ δ := hR_le
-  have hkn_pos : (0 : ℝ) < (k : ℝ) ^ n := pow_pos (by exact_mod_cast (by omega : 0 < k)) n
-  have hW₂_card : (W₂.card : ℝ) ≤ (k : ℝ) ^ n := by
-    have h1 : W₂.card ≤ Fintype.card (Fin n → Fin k) := Finset.card_le_univ W₂
-    rw [Fintype.card_fun, Fintype.card_fin, Fintype.card_fin] at h1
-    exact_mod_cast h1
-  have hW₂_bound : ∑ w ∈ W₂, Real.negMulLog (ν (C w)).toReal ≤ δ * ((n : ℝ) * Real.log (k : ℝ)) + 1 := by
-    calc ∑ w ∈ W₂, Real.negMulLog (ν (C w)).toReal
-        ≤ (∑ w ∈ W₂, (ν (C w)).toReal) * Real.log ((k : ℝ) ^ n) + 1 :=
-          sum_negMulLog_le W₂ (fun w => (ν (C w)).toReal) (fun w _ => hC_nonneg w)
-            ((k : ℝ) ^ n) hkn_pos hW₂_card
-      _ = (∑ w ∈ W₂, (ν (C w)).toReal) * ((n : ℝ) * Real.log (k : ℝ)) + 1 := by
-          rw [Real.log_pow]
-      _ ≤ δ * ((n : ℝ) * Real.log (k : ℝ)) + 1 := by
-          gcongr
-  have htotal : (∑ w : Fin n → Fin k, Real.negMulLog (ν (C w)).toReal) / (n : ℝ) < ε := by
-    have h1 : ∑ w : Fin n → Fin k, Real.negMulLog (ν (C w)).toReal ≤
-        ((F.card : ℝ) + 1) + δ * ((n : ℝ) * Real.log (k : ℝ)) := by
-      linarith [hsplit, hW₁_bound, hW₂_bound]
-    have h2 : (∑ w : Fin n → Fin k, Real.negMulLog (ν (C w)).toReal) / (n : ℝ) ≤
-        ((F.card : ℝ) + 1) / (n : ℝ) + δ * Real.log (k : ℝ) := by
-      rw [div_le_iff₀ hn_pos]
-      calc ∑ w : Fin n → Fin k, Real.negMulLog (ν (C w)).toReal
-          ≤ ((F.card : ℝ) + 1) + δ * ((n : ℝ) * Real.log (k : ℝ)) := h1
-        _ = (((F.card : ℝ) + 1) / (n : ℝ) + δ * Real.log (k : ℝ)) * (n : ℝ) := by
-            field_simp [hn_pos.ne']
-    have h3 : δ * Real.log (k : ℝ) = ε / 2 := by
-      dsimp [δ]
-      field_simp [hlogk.ne']
-    have h4 : ((F.card : ℝ) + 1) / (n : ℝ) < ε / 2 := by
-      have hnN : (N₀ : ℝ) ≤ (n : ℝ) := by exact_mod_cast le_trans (le_max_left _ _) hn
-      have hgt : (2 * ((F.card : ℝ) + 1)) / ε < (n : ℝ) := lt_of_lt_of_le hN₀ hnN
-      rw [div_lt_iff₀ hε] at hgt
-      rw [div_lt_div_iff₀ hn_pos two_pos]
-      linarith
-    linarith
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (div_nonneg hsum_nonneg hn_pos.le)]
-  exact htotal
+  have hlk : 0 ≤ Real.log k := Real.log_natCast_nonneg k
+  set δ := ε / (2 * (Real.log k + 1)) with hδdef
+  have hδ : 0 < δ := by positivity
+  obtain ⟨m, hm⟩ := (hlim.eventually (gt_mem_nhds hδ)).exists
+  set C := Real.log ((k * m : ℕ) : ℝ) + 2 with hC
+  obtain ⟨N, hN⟩ := exists_nat_gt (2 * C / ε)
+  refine ⟨N + 1, fun n hn => ?_⟩
+  have hnpos : (0:ℝ) < n := by exact_mod_cast (by omega : 0 < n)
+  have hb := hbound m n
+  have hH0 : 0 ≤ ∑ w : Fin n → Fin k,
+      Real.negMulLog (ν {x : X | ∀ i : Fin n, a (T^[i.val] x) = w i}).toReal :=
+    Finset.sum_nonneg (fun w _ => Real.negMulLog_nonneg ENNReal.toReal_nonneg
+      (ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using prob_le_one)))
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (div_nonneg hH0 hnpos.le), div_lt_iff₀ hnpos]
+  have h1 : δ * Real.log k ≤ ε / 2 := by
+    rw [hδdef, div_mul_eq_mul_div, div_le_iff₀ (by positivity)]
+    nlinarith
+  have hnN : (N:ℝ) + 1 ≤ n := by exact_mod_cast hn
+  have h2 : 2 * C < ε * n := by
+    rw [div_lt_iff₀ hε] at hN
+    nlinarith
+  have h3 : (ν (A m)ᶜ).toReal * (n * Real.log k) ≤ δ * (n * Real.log k) :=
+    mul_le_mul_of_nonneg_right hm.le (by positivity)
+  nlinarith

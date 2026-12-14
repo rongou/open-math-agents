@@ -13,10 +13,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_286306.main := by
       rw [← map_smul, ← h, chain c]
     exact (smul_eq_zero.mp hzero).resolve_left hr
   · have hmul : r • b' = r • (b + d₁ u) := by
-      calc
-        r • b' = d₁ c' := h'.symm
-        _ = d₁ (c + r • u) := by rw [hc]
-        _ = d₁ c + r • d₁ u := by rw [map_add, map_smul]
-        _ = r • b + r • d₁ u := by rw [h]
-        _ = r • (b + d₁ u) := (smul_add r b (d₁ u)).symm
+      rw [← h', hc, map_add, map_smul, h, smul_add]
     exact smul_right_injective B hr hmul

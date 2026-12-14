@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_143865
-import Mathlib
 
 -- Problem: Asymptotic growth of recurrence relation (mo-143865)
 -- Credit: @kintonc
@@ -16,10 +15,7 @@ lemma q13 {a : ℝ} {x y : ℕ → ℝ} (hx : Recurs a x) (hy : Recurs a y) :
     rcases eq_or_lt_of_le hn with rfl | hn2
     · rw [hx.1, hy.1]
     · have hn2' : 2 ≤ n := hn2
-      have q99 : ∀ i j : ℕ, 0 < i → 0 < j → i + j = n → cost a x i j = cost a y i j := by
-        intro i j hi hj hij
-        simp only [cost]
-        rw [ih i (by omega) hi, ih j (by omega) hj]
+      have q99 : ∀ i j : ℕ, 0 < i → 0 < j → i + j = n → cost a x i j = cost a y i j := by grind [cost]
       obtain ⟨i₁, j₁, hi₁, hj₁, hij₁, hx₁⟩ := (hx.2 n hn2').2
       obtain ⟨i₂, j₂, hi₂, hj₂, hij₂, hy₂⟩ := (hy.2 n hn2').2
       have h1 : y n ≤ x n := by
@@ -33,19 +29,15 @@ lemma q13 {a : ℝ} {x y : ℕ → ℝ} (hx : Recurs a x) (hy : Recurs a y) :
 lemma q15 {x y g : ℕ → ℝ} (hxy : ∀ n : ℕ, 1 ≤ n → x n = y n) :
     OrderOf x g ↔ OrderOf y g := by
   constructor <;> rintro ⟨c, C, hc, hC, N, hN⟩ <;> refine ⟨c, C, hc, hC, max N 1, fun n hn => ?_⟩
-  · rw [← hxy n (le_trans (le_max_right N 1) hn)]
-    exact hN n (le_trans (le_max_left N 1) hn)
-  · rw [hxy n (le_trans (le_max_right N 1) hn)]
-    exact hN n (le_trans (le_max_left N 1) hn)
+  · grind
+  · grind
 
 lemma q34 {a : ℝ} {x y : ℕ → ℝ} (hxy : ∀ n : ℕ, 1 ≤ n → x n = y n)
     {i j : ℕ} (hi : 0 < i) (hj : 0 < j) :
     (x (i + j) = cost a x i j ↔ y (i + j) = cost a y i j) := by
   simp only [cost, hxy (i + j) (by omega), hxy i hi, hxy j hj]
 
-lemma q36 (a : ℝ) (x : ℕ → ℝ) (i j : ℕ) : cost a x i j = cost a x j i := by
-  simp only [cost]
-  ring
+lemma q36 (a : ℝ) (x : ℕ → ℝ) (i j : ℕ) : cost a x i j = cost a x j i := by grind [cost]
 
 lemma q4 {x : ℕ → ℝ} {r₁ r₂ : ℝ} (h : r₁ < r₂)
     (h1 : OrderOf x (fun n => (n : ℝ) ^ r₁))
@@ -60,23 +52,18 @@ lemma q4 {x : ℕ → ℝ} {r₁ r₂ : ℝ} (h : r₁ < r₂)
   have hn1 : N₁ ≤ n := le_trans (le_max_left N₁ N₂) (le_max_left _ _)
   have hn2 : N₂ ≤ n := le_trans (le_max_right N₁ N₂) (le_max_left _ _)
   have hn3 : N₃ ≤ n := le_trans (le_max_left N₃ 1) (le_max_right _ _)
-  have q77 : (0 : ℝ) < (n : ℝ) := by
-    have : 1 ≤ n := le_trans (le_max_right N₃ 1) (le_max_right _ _)
-    exact_mod_cast this
+  have q77 : (0 : ℝ) < (n : ℝ) := by positivity
   have q123 : x n < C₁ * (n : ℝ) ^ r₁ := (hN₁ n hn1).2
   have q119 : c₂ * (n : ℝ) ^ r₂ < x n := (hN₂ n hn2).1
   have hlt : c₂ * (n : ℝ) ^ r₂ < C₁ * (n : ℝ) ^ r₁ := lt_trans q119 q123
   have q100 : (n : ℝ) ^ r₂ = (n : ℝ) ^ r₁ * (n : ℝ) ^ (r₂ - r₁) := by
     rw [← Real.rpow_add q77]
-    congr 1
     ring
   rw [q100] at hlt
   have q66 : 0 < (n : ℝ) ^ r₁ := Real.rpow_pos_of_pos q77 r₁
   have q73 : (n : ℝ) ^ (r₂ - r₁) < C₁ / c₂ := by
     rw [lt_div_iff₀ hc₂]
-    have q120 : (n : ℝ) ^ r₁ * ((n : ℝ) ^ (r₂ - r₁) * c₂) < (n : ℝ) ^ r₁ * C₁ := by
-      linarith
-    exact lt_of_mul_lt_mul_left q120 q66.le
+    nlinarith
   have hge := hN₃ n hn3
   linarith
 
@@ -112,11 +99,9 @@ lemma q0 {x : ℕ → ℝ} {r : ℝ} (_hr : 0 < r)
       simpa using hle'
     have h3 : C₂ * (n : ℝ) ^ r ≤ C₂ * (n : ℝ) ^ 2 := mul_le_mul_of_nonneg_left hle hC₂.le
     have h4 : c₁ * (n : ℝ) ^ 2 * Real.log n < C₂ * (n : ℝ) ^ 2 := by linarith
-    have hsq_pos : 0 < c₁ * (n : ℝ) ^ 2 := mul_pos hc₁ (sq_pos_of_pos q77)
     have q63 : Real.log n < C₂ / c₁ := by
       rw [lt_div_iff₀ hc₁]
-      have q120 : (n : ℝ) ^ 2 * (Real.log n * c₁) < (n : ℝ) ^ 2 * C₂ := by linarith
-      exact lt_of_mul_lt_mul_left q120 (sq_pos_of_pos q77).le
+      nlinarith
     have hge := hN₃ n hn3
     linarith
   · push Not at hr2
@@ -131,8 +116,7 @@ lemma q0 {x : ℕ → ℝ} {r : ℝ} (_hr : 0 < r)
     have hn1 : N₁ ≤ n := le_trans (le_max_left N₁ N₂) (le_max_left _ _)
     have hn2 : N₂ ≤ n := le_trans (le_max_right N₁ N₂) (le_max_left _ _)
     have hn3 : N₃ ≤ n := le_trans (le_max_left N₃ 2) (le_max_right _ _)
-    have q84 : 2 ≤ n := le_trans (le_max_right N₃ 2) (le_max_right _ _)
-    have q77 : (0 : ℝ) < (n : ℝ) := by exact_mod_cast lt_of_lt_of_le (by decide : 0 < 2) q84
+    have q77 : (0 : ℝ) < (n : ℝ) := by positivity
     have h1 : c₂ * (n : ℝ) ^ r < x n := (hN₂ n hn2).1
     have h2 : x n < C₁ * ((n : ℝ) ^ 2 * Real.log n) := (hN₁ n hn1).2
     have q31 : Real.log n ≤ (n : ℝ) ^ δ / δ := by
@@ -140,16 +124,14 @@ lemma q0 {x : ℕ → ℝ} {r : ℝ} (_hr : 0 < r)
       have q115 : Real.log ((n : ℝ) ^ δ) ≤ (n : ℝ) ^ δ - 1 := Real.log_le_sub_one_of_pos q51
       rw [Real.log_rpow q77 δ] at q115
       rw [le_div_iff₀' hδ_pos]
-      linarith
+      grind
     have q54 : (n : ℝ) ^ 2 * (n : ℝ) ^ δ = (n : ℝ) ^ (2 + δ) := by
       have h := Real.rpow_add q77 2 δ
       simpa using h.symm
     have h3 : C₁ * ((n : ℝ) ^ 2 * Real.log n) ≤ (C₁ / δ) * (n : ℝ) ^ (2 + δ) := by
       have q120 : (n : ℝ) ^ 2 * Real.log n ≤ (n : ℝ) ^ 2 * ((n : ℝ) ^ δ / δ) :=
         mul_le_mul_of_nonneg_left q31 (sq_nonneg (n : ℝ))
-      have heq : (n : ℝ) ^ 2 * ((n : ℝ) ^ δ / δ) = (n : ℝ) ^ (2 + δ) / δ := by
-        rw [← q54]
-        ring
+      have heq : (n : ℝ) ^ 2 * ((n : ℝ) ^ δ / δ) = (n : ℝ) ^ (2 + δ) / δ := by grind
       rw [heq] at q120
       calc C₁ * ((n : ℝ) ^ 2 * Real.log n)
           ≤ C₁ * ((n : ℝ) ^ (2 + δ) / δ) := mul_le_mul_of_nonneg_left q120 hC₁.le
@@ -157,7 +139,6 @@ lemma q0 {x : ℕ → ℝ} {r : ℝ} (_hr : 0 < r)
     have h4 : c₂ * (n : ℝ) ^ r < (C₁ / δ) * (n : ℝ) ^ (2 + δ) := by linarith
     have q33 : (n : ℝ) ^ r = (n : ℝ) ^ (2 + δ) * (n : ℝ) ^ (r - (2 + δ)) := by
       rw [← Real.rpow_add q77]
-      congr 1
       ring
     rw [q33] at h4
     have q61 : 0 < (n : ℝ) ^ (2 + δ) := Real.rpow_pos_of_pos q77 (2 + δ)
@@ -170,8 +151,7 @@ lemma q0 {x : ℕ → ℝ} {r : ℝ} (_hr : 0 < r)
         have h5 := lt_of_mul_lt_mul_left h4' q61.le
         have h6 : c₂ * (n : ℝ) ^ (r - (2 + δ)) * δ < C₁ := (lt_div_iff₀ hδ_pos).mp h5
         exact mul_lt_mul_of_pos_left h6 q61
-      have h7 := lt_of_mul_lt_mul_left q120 q61.le
-      linarith
+      nlinarith
     have hge := hN₃ n hn3
     linarith
 
@@ -183,7 +163,7 @@ def P_lt (a : ℝ) : ℕ → ℝ
 
 lemma q39 (a : ℝ) : ∀ n : ℕ, 1 ≤ n → P_lt a (n + 1) = a * P_lt a n + 2 * (n : ℝ)
   | 0, h => by omega
-  | k + 1, _ => by dsimp [P_lt]; push_cast; ring
+  | k + 1, _ => by aesop
 
 lemma q38 (a : ℝ) : ∀ n : ℕ, 1 ≤ n →
     (1 - a) * (P_lt a (n + 1) - P_lt a n) = 2 * (1 - a ^ n) := by
@@ -239,7 +219,7 @@ lemma q21 {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) {i j : ℕ}
   have hd1 : (1 - a) * (P_lt a (i + 1) - P_lt a i) = 2 * (1 - a ^ i) := q38 a i hi
   have hd2 : (1 - a) * (P_lt a j - P_lt a (j - 1)) = 2 * (1 - a ^ (j - 1)) := by
     have h := q38 a (j - 1) hj1
-    rwa [Nat.sub_add_cancel (by omega)] at h
+    grind
   have h1a : 0 < 1 - a := by linarith
   have q37 : (1 - a) * (cost a (P_lt a) (i + 1) (j - 1) - cost a (P_lt a) i j) =
       2 * ((1 - a) * ((j - 1 - i : ℕ) : ℝ) - a ^ (i + 1) * (1 - a ^ (j - 1 - i))) := by
@@ -252,26 +232,17 @@ lemma q21 {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) {i j : ℕ}
     simp only [cost]
     rw [q69, q52]
     push_cast
-    have q83 : a ^ j = a ^ (i + 1) * a ^ (j - 1 - i) := by
-      conv_lhs => rw [q98, pow_add]
-    have q47 : a * a ^ (j - 1) = a ^ j := by
-      rw [← pow_succ']
-      congr 1
-      omega
+    have q83 : a ^ j = a ^ (i + 1) * a ^ (j - 1 - i) := by grind
+    have q47 : a * a ^ (j - 1) = a ^ j := by grind
     linear_combination a * hd1 - a * hd2 + 2 * q83 + 2 * q47
   have hle_d : 1 - a ^ (j - 1 - i) ≤ (1 - a) * ((j - 1 - i : ℕ) : ℝ) :=
     q12 ha0 ha1 (j - 1 - i)
   have q45 : a ^ (i + 1) < 1 := pow_lt_one₀ ha0.le ha1 (by omega)
   have q51 : 0 < 1 - a ^ (j - 1 - i) := by
     have : a ^ (j - 1 - i) < 1 := pow_lt_one₀ ha0.le ha1 (by omega)
-    linarith
-  have hstrict : a ^ (i + 1) * (1 - a ^ (j - 1 - i)) < (1 - a) * ((j - 1 - i : ℕ) : ℝ) := by
-    have h1 : a ^ (i + 1) * (1 - a ^ (j - 1 - i)) < 1 * (1 - a ^ (j - 1 - i)) :=
-      mul_lt_mul_of_pos_right q45 q51
-    linarith
-  have q126 : 0 < (1 - a) * (cost a (P_lt a) (i + 1) (j - 1) - cost a (P_lt a) i j) := by
-    rw [q37]
-    linarith
+    grind
+  have hstrict : a ^ (i + 1) * (1 - a ^ (j - 1 - i)) < (1 - a) * ((j - 1 - i : ℕ) : ℝ) := by nlinarith
+  have q126 : 0 < (1 - a) * (cost a (P_lt a) (i + 1) (j - 1) - cost a (P_lt a) i j) := by grind
   have hpos' : 0 < cost a (P_lt a) (i + 1) (j - 1) - cost a (P_lt a) i j :=
     (mul_pos_iff_of_pos_left h1a).mp q126
   linarith
@@ -341,39 +312,24 @@ lemma q19 {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) :
   have q102 : 2 / (1 - a) ≤ (n : ℝ) := by
     have hceil : 2 / (1 - a) ≤ (Nat.ceil (2 / (1 - a)) : ℝ) := Nat.le_ceil _
     have hle : (Nat.ceil (2 / (1 - a)) : ℝ) ≤ (n : ℝ) := by exact_mod_cast (by omega : Nat.ceil (2 / (1 - a)) ≤ n)
-    linarith
+    grind
   have h1an : 2 ≤ (1 - a) * (n : ℝ) := (div_le_iff₀' h1a).mp q102
   have q51 : 0 < a ^ n := pow_pos ha0 n
   have q62 : a ^ n ≤ 1 := pow_le_one₀ ha0.le ha1.le
-  have h_eq : (1 - a) ^ 2 * P_lt a n = 2 * ((1 - a) * (n : ℝ) - 1 + a ^ n) := by
-    rw [q64]
-    ring
-  have q112 : (1 - a) * (n : ℝ) < (1 - a) ^ 2 * P_lt a n := by linarith
-  have q92 : (1 - a) ^ 2 * P_lt a n < 3 * (1 - a) * (n : ℝ) := by linarith
-  have h1a2 : 0 < (1 - a) ^ 2 := sq_pos_of_pos h1a
   dsimp only
   rw [Real.rpow_one]
   constructor
   · rw [div_mul_eq_mul_div, div_lt_iff₀ h1a]
-    have q120 : (1 - a) * (1 * (n : ℝ)) < (1 - a) * (P_lt a n * (1 - a)) := by
-      calc (1 - a) * (1 * (n : ℝ)) = (1 - a) * (n : ℝ) := by ring
-        _ < (1 - a) ^ 2 * P_lt a n := q112
-        _ = (1 - a) * (P_lt a n * (1 - a)) := by ring
+    have q120 : (1 - a) * (1 * (n : ℝ)) < (1 - a) * (P_lt a n * (1 - a)) := by grind
     exact lt_of_mul_lt_mul_left q120 h1a.le
   · rw [div_mul_eq_mul_div, lt_div_iff₀ h1a]
-    have q120 : (1 - a) * (P_lt a n * (1 - a)) < (1 - a) * (3 * (n : ℝ)) := by
-      calc (1 - a) * (P_lt a n * (1 - a)) = (1 - a) ^ 2 * P_lt a n := by ring
-        _ < 3 * (1 - a) * (n : ℝ) := q92
-        _ = (1 - a) * (3 * (n : ℝ)) := by ring
+    have q120 : (1 - a) * (P_lt a n * (1 - a)) < (1 - a) * (3 * (n : ℝ)) := by grind
     exact lt_of_mul_lt_mul_left q120 h1a.le
 
 -- Regime 2: a = 1
 def P_eq (n : ℕ) : ℝ := (n : ℝ) * ((n : ℝ) - 1)
 
-lemma q43 (i j : ℕ) : cost 1 P_eq i j = P_eq (i + j) := by
-  simp only [cost, P_eq]
-  push_cast
-  ring
+lemma q43 (i j : ℕ) : cost 1 P_eq i j = P_eq (i + j) := by grind [cost, P_eq]
 
 lemma q26 : Recurs 1 P_eq := by
   refine ⟨by simp [P_eq], fun n hn => ⟨?_, ?_⟩⟩
@@ -400,9 +356,7 @@ def P_gt (a : ℝ) (n : ℕ) : ℝ :=
 termination_by n
 decreasing_by all_goals omega
 
-lemma q48 (a : ℝ) : P_gt a 1 = 0 := by
-  rw [P_gt]
-  simp
+lemma q48 (a : ℝ) : P_gt a 1 = 0 := by simp [P_gt]
 
 lemma q40 (a : ℝ) {k : ℕ} (hk : 1 ≤ k) :
     P_gt a (2 * k) = 2 * a * P_gt a k + 2 * (k : ℝ) ^ 2 := by
@@ -436,7 +390,7 @@ lemma q25 {a : ℝ} (ha : 1 < a) : ∀ n : ℕ, 2 ≤ n →
           show 2 * 1 - 1 = 1 by rfl, q46 a (by omega), q40 a (by omega), q48]
         have h2 : P_gt a 2 = 2 := by
           rw [show (2 : ℕ) = 2 * 1 by rfl, q40 a (by omega), q48]
-          norm_num
+          ring
         rw [h2]
         push_cast
         linarith
@@ -450,8 +404,7 @@ lemma q25 {a : ℝ} (ha : 1 < a) : ∀ n : ℕ, 2 ≤ n →
         have hih := ih k (by omega) q86
         have q120 : a * (P_gt a (k + 1) - 2 * P_gt a k + P_gt a (k - 1)) ≥ a * 2 :=
           mul_le_mul_of_nonneg_left hih (by linarith)
-        have q93 : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by
-          rw [Nat.cast_sub hk1, Nat.cast_one]
+        have q93 : ((k - 1 : ℕ) : ℝ) = (k : ℝ) - 1 := by aesop
         rw [q93] at *
         have q129 : a * (P_gt a k + P_gt a (k + 1)) + 2 * (k : ℝ) * ((k : ℝ) + 1) -
             2 * (2 * a * P_gt a k + 2 * (k : ℝ) ^ 2) +
@@ -543,9 +496,7 @@ lemma q23 {a : ℝ} (ha : 1 < a) {i j : ℕ} (hi : 1 ≤ i) (hij : i + 2 ≤ j) 
     rw [q69, q57]
     push_cast
     ring
-  have hlt : 2 * (d : ℝ) - a * (2 * (d : ℝ)) < 0 := by
-    have : 2 * (d : ℝ) * (1 - a) < 0 := mul_neg_of_pos_of_neg (by linarith) (by linarith)
-    linarith
+  have hlt : 2 * (d : ℝ) - a * (2 * (d : ℝ)) < 0 := by aesop
   linarith
 
 lemma q18 {a : ℝ} {i j : ℕ} (hi : 1 ≤ i) (hj : 1 ≤ j)
@@ -673,9 +624,7 @@ lemma q9 {a : ℝ} (ha1 : 1 < a) (ha2 : a < 2) :
   have h2a : 0 < 2 - a := by linarith
   refine ⟨1 / 8, 5 / (2 - a), by norm_num, div_pos (by norm_num) h2a, 2, fun n hn => ?_⟩
   let m := Nat.log 2 n
-  have hm1 : 1 ≤ m := by
-    dsimp [m]
-    exact Nat.le_log_of_pow_le (by decide) hn
+  have hm1 : 1 ≤ m := by simp_all [m, Nat.le_log_of_pow_le]
   have q62 : 2 ^ m ≤ n := Nat.pow_log_le_self 2 (by omega)
   have q60 : n < 2 ^ (m + 1) := Nat.lt_pow_succ_log_self (by decide) n
   have q32 : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by decide)
@@ -698,27 +647,25 @@ lemma q9 {a : ℝ} (ha1 : 1 < a) (ha2 : a < 2) :
         _ = (1 / 2 : ℝ) * (2 - a) * (4 : ℝ) ^ m := by rw [← q10 m]; ring
     rw [q116, ← q130]
     exact mul_le_mul_of_nonneg_left q50 (pow_nonneg (by norm_num) m)
-  have q71 : (1 / 2 : ℝ) * (4 : ℝ) ^ m ≤ P_gt a (2 ^ m) := by
-    rw [← q81] at q88
-    nlinarith
+  have q71 : (1 / 2 : ℝ) * (4 : ℝ) ^ m ≤ P_gt a (2 ^ m) := by nlinarith
   have q42 : P_gt a (2 ^ (m + 1)) ≤ (4 / (2 - a)) * (4 : ℝ) ^ m := by
     have hpow_nn : 0 ≤ (2 * a) ^ (m + 1) := pow_nonneg (by linarith) (m + 1)
     have hle : (2 - a) * P_gt a (2 ^ (m + 1)) ≤ 4 * (4 : ℝ) ^ m := by
       rw [q68]
       have : (4 : ℝ) ^ (m + 1) = 4 * (4 : ℝ) ^ m := by ring
-      linarith
+      grind
     rw [div_mul_eq_mul_div, le_div_iff₀' h2a]
-    linarith
+    omega
   have q89 : (n : ℝ) < 2 * (2 : ℝ) ^ m := by
     have : (n : ℝ) < ((2 ^ (m + 1) : ℕ) : ℝ) := by exact_mod_cast q60
     push_cast at this
     rw [pow_succ'] at this
-    linarith
+    omega
   have q102 : (2 : ℝ) ^ m ≤ (n : ℝ) := by exact_mod_cast q62
   have q100 : (n : ℝ) ^ (2 : ℝ) = (n : ℝ) ^ 2 := Real.rpow_two (n : ℝ)
   dsimp only
   rw [q100]
-  have q77 : (0 : ℝ) < (n : ℝ) := by exact_mod_cast lt_of_lt_of_le (by decide : 0 < 2) hn
+  have q77 : (0 : ℝ) < (n : ℝ) := by grind
   have hnsq_pos : 0 < (n : ℝ) ^ 2 := sq_pos_of_pos q77
   constructor
   · have q67 : (n : ℝ) ^ 2 < 4 * (4 : ℝ) ^ m := by
@@ -741,9 +688,7 @@ lemma q7 : OrderOf (P_gt 2) (fun n => (n : ℝ) ^ 2 * Real.log n) := by
   refine ⟨1 / (17 * Real.log 2), 5 / Real.log 2,
     div_pos one_pos (by linarith), div_pos (by norm_num) q35, 2, fun n hn => ?_⟩
   let m := Nat.log 2 n
-  have hm1 : 1 ≤ m := by
-    dsimp [m]
-    exact Nat.le_log_of_pow_le (by decide) hn
+  have hm1 : 1 ≤ m := by simp_all [m, Nat.le_log_of_pow_le]
   have q62 : 2 ^ m ≤ n := Nat.pow_log_le_self 2 (by omega)
   have q60 : n < 2 ^ (m + 1) := Nat.lt_pow_succ_log_self (by decide) n
   have q32 : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by decide)
@@ -751,9 +696,8 @@ lemma q7 : OrderOf (P_gt 2) (fun n => (n : ℝ) ^ 2 * Real.log n) := by
   have q74 : P_gt 2 n ≤ P_gt 2 (2 ^ (m + 1)) := q41 (by norm_num) (by omega) (le_of_lt q60)
   have q101 := q16 m
   have q87 := q16 (m + 1)
-  have q77 : (0 : ℝ) < (n : ℝ) := by exact_mod_cast lt_of_lt_of_le (by decide : 0 < 2) hn
+  have q77 : (0 : ℝ) < (n : ℝ) := by positivity
   have q56 : (0 : ℝ) < ((2 ^ m : ℕ) : ℝ) := by exact_mod_cast q32
-  have h2m1_pos : (0 : ℝ) < ((2 ^ (m + 1) : ℕ) : ℝ) := by positivity
   have q65 : (m : ℝ) * Real.log 2 ≤ Real.log n := by
     have h1 : Real.log ((2 ^ m : ℕ) : ℝ) ≤ Real.log n :=
       Real.log_le_log q56 (by exact_mod_cast q62)
@@ -763,18 +707,15 @@ lemma q7 : OrderOf (P_gt 2) (fun n => (n : ℝ) ^ 2 * Real.log n) := by
       Real.log_lt_log q77 (by exact_mod_cast q60)
     rwa [Nat.cast_pow, Nat.cast_ofNat, Real.log_pow] at h1
   have hm_real : (1 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm1
-  have q58 : ((m + 1 : ℕ) : ℝ) ≤ 2 * (m : ℝ) := by
-    push_cast
-    linarith
+  have q58 : ((m + 1 : ℕ) : ℝ) ≤ 2 * (m : ℝ) := by grind
   have q89 : (n : ℝ) < 2 * (2 : ℝ) ^ m := by
     have : (n : ℝ) < ((2 ^ (m + 1) : ℕ) : ℝ) := by exact_mod_cast q60
     push_cast at this
     rw [pow_succ'] at this
-    linarith
+    omega
   have q102 : (2 : ℝ) ^ m ≤ (n : ℝ) := by
     have : ((2 ^ m : ℕ) : ℝ) ≤ (n : ℝ) := by exact_mod_cast q62
-    push_cast at this
-    exact this
+    grind
   have q67 : (n : ℝ) ^ 2 < 4 * (4 : ℝ) ^ m := by
     calc (n : ℝ) ^ 2 < (2 * (2 : ℝ) ^ m) ^ 2 := sq_lt_sq' (by linarith) q89
       _ = 4 * ((2 : ℝ) ^ m) ^ 2 := by ring
@@ -845,12 +786,11 @@ lemma q8 {a : ℝ} (ha2 : 2 < a) :
   have q35 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have q82 : 0 < r := by
     have : 0 < Real.log a / Real.log 2 := div_pos (Real.log_pos ha1) q35
-    linarith
+    grind
   have q70 : (2 : ℝ) ^ r = 2 * a := by
     have h2 : (2 : ℝ) ^ (Real.log a / Real.log 2) = a := by
       rw [Real.rpow_def_of_pos (by norm_num : (0 : ℝ) < 2)]
-      have heq : Real.log 2 * (Real.log a / Real.log 2) = Real.log a := by
-        field_simp [q35.ne']
+      have heq : Real.log 2 * (Real.log a / Real.log 2) = Real.log a := by grind
       rw [heq, Real.exp_log ha0]
     dsimp [r]
     rw [Real.rpow_add (by norm_num : (0 : ℝ) < 2), Real.rpow_one, h2]
@@ -863,9 +803,7 @@ lemma q8 {a : ℝ} (ha2 : 2 < a) :
   refine ⟨1 / (2 * a ^ 2), 3 * a / (a - 2),
     div_pos one_pos (by positivity), div_pos (by linarith) q80, 2, fun n hn => ?_⟩
   let m := Nat.log 2 n
-  have hm1 : 1 ≤ m := by
-    dsimp [m]
-    exact Nat.le_log_of_pow_le (by decide) hn
+  have hm1 : 1 ≤ m := by simp_all [m, Nat.le_log_of_pow_le]
   have q62 : 2 ^ m ≤ n := Nat.pow_log_le_self 2 (by omega)
   have q60 : n < 2 ^ (m + 1) := Nat.lt_pow_succ_log_self (by decide) n
   have q32 : 1 ≤ 2 ^ m := Nat.one_le_pow m 2 (by decide)
@@ -883,8 +821,7 @@ lemma q8 {a : ℝ} (ha2 : 2 < a) :
       have q125 : a * a ^ (m - 1) = a ^ m := by
         rw [← pow_succ', Nat.sub_add_cancel hm1]
       calc (2 : ℝ) ^ m * ((a - 2) * a ^ (m - 1))
-          = ((a - 2) / a) * ((2 : ℝ) ^ m * (a * a ^ (m - 1))) := by
-            field_simp [ha0.ne']
+          = ((a - 2) / a) * ((2 : ℝ) ^ m * (a * a ^ (m - 1))) := by grind
         _ = ((a - 2) / a) * ((2 : ℝ) ^ m * a ^ m) := by rw [q125]
         _ = ((a - 2) / a) * (2 * a) ^ m := by ring
     rw [q116, ← q130]
@@ -892,30 +829,26 @@ lemma q8 {a : ℝ} (ha2 : 2 < a) :
   have q71 : (1 / a) * (2 * a) ^ m ≤ P_gt a (2 ^ m) := by
     have heq : (a - 2) * P_gt a (2 ^ m) = (2 * a) ^ m - (4 : ℝ) ^ m := by linarith
     rw [← heq] at q53
-    have q120 : (a - 2) * ((1 / a) * (2 * a) ^ m) ≤ (a - 2) * P_gt a (2 ^ m) := by
-      have heq' : (a - 2) * ((1 / a) * (2 * a) ^ m) = ((a - 2) / a) * (2 * a) ^ m := by ring
-      linarith
-    exact le_of_mul_le_mul_left q120 q80
+    have q120 : (a - 2) * ((1 / a) * (2 * a) ^ m) ≤ (a - 2) * P_gt a (2 ^ m) := by grind
+    nlinarith
   have q42 : P_gt a (2 ^ (m + 1)) ≤ (2 * a / (a - 2)) * (2 * a) ^ m := by
     have h4_nn : 0 ≤ (4 : ℝ) ^ (m + 1) := pow_nonneg (by norm_num) (m + 1)
-    have hle : (a - 2) * P_gt a (2 ^ (m + 1)) ≤ (2 * a) ^ (m + 1) := by
-      have : (a - 2) * P_gt a (2 ^ (m + 1)) = (2 * a) ^ (m + 1) - (4 : ℝ) ^ (m + 1) := by linarith
-      linarith
+    have hle : (a - 2) * P_gt a (2 ^ (m + 1)) ≤ (2 * a) ^ (m + 1) := by grind
     rw [div_mul_eq_mul_div, le_div_iff₀' q80]
     have : (2 * a) ^ (m + 1) = (2 * a) * (2 * a) ^ m := by ring
-    linarith
-  have q77 : (0 : ℝ) < (n : ℝ) := by exact_mod_cast lt_of_lt_of_le (by decide : 0 < 2) hn
+    grind
+  have q77 : (0 : ℝ) < (n : ℝ) := by positivity
   have q59 : 0 < (n : ℝ) ^ r := Real.rpow_pos_of_pos q77 r
   have q79 : (n : ℝ) ^ r < (2 * a) * (2 * a) ^ m := by
     have hlt : (n : ℝ) ^ r < ((2 ^ (m + 1) : ℕ) : ℝ) ^ r :=
       Real.rpow_lt_rpow q77.le (by exact_mod_cast q60) q82
     rw [q55 (m + 1)] at hlt
     have heq : (2 * a) ^ (m + 1) = (2 * a) * (2 * a) ^ m := by ring
-    linarith
+    grind
   have q75 : (2 * a) ^ m ≤ (n : ℝ) ^ r := by
     have hle : ((2 ^ m : ℕ) : ℝ) ^ r ≤ (n : ℝ) ^ r :=
       Real.rpow_le_rpow (by positivity) (by exact_mod_cast q62) q82.le
-    rwa [q55 m] at hle
+    grind
   constructor
   · have h1 : (1 / (2 * a ^ 2)) * (n : ℝ) ^ r < (1 / a) * (2 * a) ^ m := by
       have h2 : (1 / (2 * a ^ 2)) * (n : ℝ) ^ r < (1 / (2 * a ^ 2)) * ((2 * a) * (2 * a) ^ m) :=
@@ -950,19 +883,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_143865.main := by
     · constructor
       · intro hordr
         exact Or.inl ⟨ha_lt1, ProofMO143865.q6 hordr q91⟩
-      · rintro (⟨_, rfl⟩ | ⟨h1, _⟩ | ⟨h2, _⟩)
-        · exact q91
-        · linarith
-        · linarith
+      · grind
     · rw [ProofMO143865.q34 hxy hi hj]
       rw [(ProofMO143865.q24 ha ha_lt1 i j hi hj).2]
       constructor
-      · intro h
-        exact Or.inl ⟨ha_lt1, h⟩
-      · rintro (⟨_, h⟩ | h1 | ⟨h1, _⟩)
-        · exact h
-        · linarith
-        · linarith
+      · grind
+      · grind
   · -- Regime 2: a = 1
     have q108 : OMA.S_mo_143865.Recurs 1 ProofMO143865.P_eq := ProofMO143865.q26
     refine ⟨⟨ProofMO143865.P_eq, q108⟩, fun x hx => ?_⟩
@@ -973,10 +899,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_143865.main := by
     · constructor
       · intro hordr
         exact Or.inr (Or.inl ⟨le_rfl, by norm_num, ProofMO143865.q6 hordr q95⟩)
-      · rintro (⟨h1, _⟩ | ⟨_, _, rfl⟩ | ⟨h2, _⟩)
-        · linarith
-        · exact q95
-        · linarith
+      · grind
     · rw [ProofMO143865.q34 hxy hi hj, ProofMO143865.q43]
       exact ⟨fun _ => Or.inr (Or.inl rfl), fun _ => rfl⟩
   · -- Regime 3: 1 < a
@@ -991,33 +914,23 @@ theorem OMA.solution : type_of% @OMA.S_mo_143865.main := by
         constructor
         · intro hordr
           exact Or.inr (Or.inl ⟨ha_gt1.le, ha_lt2, ProofMO143865.q6 hordr q95⟩)
-        · rintro (⟨h1, _⟩ | ⟨_, _, rfl⟩ | ⟨h2, _⟩)
-          · linarith
-          · exact q95
-          · linarith
+        · grind
       · have q49 : OMA.S_mo_143865.OrderOf x (fun n => (n : ℝ) ^ 2 * Real.log n) :=
           (ProofMO143865.q15 hxy).mpr ProofMO143865.q7
         constructor
         · intro hordr
           exact False.elim (ProofMO143865.q0 hr q49 hordr)
-        · rintro (⟨h1, _⟩ | ⟨_, h2, _⟩ | ⟨h2, _⟩) <;> linarith
+        · simp
       · have q44 : OMA.S_mo_143865.OrderOf x (fun n => (n : ℝ) ^ (1 + Real.log a / Real.log 2)) :=
           (ProofMO143865.q15 hxy).mpr (ProofMO143865.q8 ha_gt2)
         constructor
         · intro hordr
           exact Or.inr (Or.inr ⟨ha_gt2, ProofMO143865.q6 hordr q44⟩)
-        · rintro (⟨h1, _⟩ | ⟨_, h2, _⟩ | ⟨_, rfl⟩)
-          · linarith
-          · linarith
-          · exact q44
+        · grind
     · subst ha2
       exact (ProofMO143865.q15 hxy).mpr ProofMO143865.q7
     · rw [ProofMO143865.q34 hxy hi hj]
       rw [(ProofMO143865.q22 ha_gt1 _ i j hi hj rfl).2]
       constructor
-      · intro h
-        exact Or.inr (Or.inr ⟨ha_gt1, h⟩)
-      · rintro (⟨h1, _⟩ | h1 | ⟨_, h⟩)
-        · linarith
-        · linarith
-        · exact h
+      · grind
+      · grind

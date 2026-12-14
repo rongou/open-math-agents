@@ -1,23 +1,19 @@
 import OMAStatements.S_mse_4447984
-
 namespace OMA.P4447984
-
 lemma binom (a n : ℕ) : ∃ N : ℕ, (1 + a) ^ n = 1 + n * a + a ^ 2 * N := by
   induction n with
   | zero => exact ⟨0, by simp⟩
   | succ n ih =>
     obtain ⟨N, hN⟩ := ih
     refine ⟨N + n + a * N, ?_⟩
-    rw [pow_succ (1 + a) n, hN]
+    rw [pow_succ, hN]
     ring
-
 lemma four_pow (s : ℕ) : (4 : ℝ) ^ (s + 1) = 4 * ((2 : ℝ) ^ s) ^ 2 := by
   have h : ((2 : ℝ) ^ s) ^ 2 = 4 ^ s := by
     rw [← pow_mul, mul_comm, pow_mul]
     norm_num
-  rw [pow_succ (4 : ℝ) s, h]
+  rw [pow_succ, h]
   ring
-
 lemma value (s t : ℕ) : ∃ N : ℕ,
     (((2 ^ s * t : ℕ) : ℝ) + 1 / 2) ^ (2 * (s + 1)) =
       1 / 4 ^ (s + 1) + ((s : ℝ) + 1) / 2 ^ s * t + N := by
@@ -37,15 +33,13 @@ lemma value (s t : ℕ) : ∃ N : ℕ,
   push_cast
   field_simp
   ring
-
 end OMA.P4447984
-
 open OMA.S_mse_4447984 OMA.P4447984 in
 theorem OMA.solution : type_of% @OMA.S_mse_4447984.main := by
   intro x hx
   rw [Metric.mem_closure_iff]
   intro ε hε
-  obtain ⟨η, hη⟩ : ∃ η : ℝ, η = min ε 1 / 2 := ⟨_, rfl⟩
+  set η := min ε 1 / 2 with hη
   have := min_le_left ε 1
   have := min_le_right ε 1
   have := lt_min hε one_pos
@@ -55,21 +49,20 @@ theorem OMA.solution : type_of% @OMA.S_mse_4447984.main := by
       (gt_mem_nhds h3)).and ((tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
       (by norm_num)).eventually (gt_mem_nhds h3))).exists
     exact ⟨s, by simpa using a, b⟩
-  obtain ⟨δ, hδ⟩ : ∃ δ : ℝ, δ = ((s : ℝ) + 1) / 2 ^ s := ⟨_, rfl⟩
-  obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / 4 ^ (s + 1) := ⟨_, rfl⟩
+  set δ := (s : ℝ) / 2 ^ s + (1 / 2 : ℝ) ^ s with hδ
+  set c := (1 / 4 ^ (s + 1) : ℝ) with hc
   have hδ0 : 0 < δ := by rw [hδ]; positivity
   have hc0 : 0 < c := by rw [hc]; positivity
-  have hd : δ = (s : ℝ) / 2 ^ s + (1 / 2) ^ s := by rw [hδ, one_div, inv_pow, add_div, one_div]
   have hcc : c ≤ (1 / 2 : ℝ) ^ s := by
     rw [hc, one_div, one_div, inv_pow]
     exact inv_anti₀ (by positivity) ((pow_le_pow_left₀ (by norm_num) (by norm_num) s).trans
       (pow_le_pow_right₀ (by norm_num) (Nat.le_succ s)))
-  obtain ⟨u, hu⟩ : ∃ u : ℝ, u = max (x - η) 0 := ⟨_, rfl⟩
+  set u := max (x - η) 0 with hu
   have := le_max_left (x - η) 0
   have := le_max_right (x - η) 0
   have hu2 : u ≤ 1 - η := by rw [hu]; exact max_le (by linarith [hx.2]) (by linarith)
   have hu4 : u ≤ x := by rw [hu]; exact max_le (by linarith) hx.1
-  obtain ⟨t, ht⟩ : ∃ t : ℕ, t = ⌊u / δ⌋₊ + 1 := ⟨_, rfl⟩
+  set t := ⌊u / δ⌋₊ + 1 with ht
   have ht1 : u / δ < t := by rw [ht]; push_cast; exact Nat.lt_floor_add_one _
   have ht2 : (t : ℝ) ≤ u / δ + 1 := by
     rw [ht]; push_cast; linarith [Nat.floor_le (div_nonneg (by linarith : 0 ≤ u) hδ0.le)]
@@ -79,7 +72,7 @@ theorem OMA.solution : type_of% @OMA.S_mse_4447984.main := by
   obtain ⟨N, hN⟩ := value s t
   refine ⟨c + δ * t, ⟨2 * (s + 1), 2 ^ s * t, by positivity,
     Nat.mul_pos (by positivity) (by omega), ?_⟩, ?_⟩
-  · rw [hN, Int.fract_add_natCast, ← hc, ← hδ]
+  · rw [hN, Int.fract_add_natCast, ← hc, add_div, ← one_div_pow, ← hδ]
     exact (Int.fract_eq_self.mpr ⟨add_nonneg hc0.le (mul_nonneg hδ0.le t.cast_nonneg),
       by linarith⟩).symm
   · rw [Real.dist_eq, abs_lt]

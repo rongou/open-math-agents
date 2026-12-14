@@ -42,7 +42,7 @@ lemma step (n : ℕ) [NeZero n] (hn : 3 ≤ n) (A B : ZMod n → Bool) (h : Flip
     have e : Finset.univ.filter (fun j => A j = false) =
         (Finset.univ.filter (fun j => B j = false)) ∪ T := by
       ext j
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, hmem j, hB j]
+      simp [hmem j, hB j]
       by_cases hj : (j = i ∨ j = i + 1 ∨ j = i + 2)
       · simp [hj, hAT j ((hmem j).2 hj)]
       · simp [hj]
@@ -57,7 +57,7 @@ lemma step (n : ℕ) [NeZero n] (hn : 3 ≤ n) (A B : ZMod n → Bool) (h : Flip
     have e : Finset.univ.filter (fun j => B j = false) =
         (Finset.univ.filter (fun j => A j = false)) ∪ T := by
       ext j
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_union, hmem j, hB j]
+      simp [hmem j, hB j]
       by_cases hj : (j = i ∨ j = i + 1 ∨ j = i + 2)
       · simp [hj, hAT j ((hmem j).2 hj)]
       · simp [hj]

@@ -1,347 +1,267 @@
 import OMAStatements.S_mo_39098
-import Mathlib
 
-/-!
-# mo-39098: disproof of both relaxations of the Kolmogorov tightness criterion
+open OMA.S_mo_39098
 
-Formalization: AI-generated with claude-code (claude-opus-5-5), submitted by @FarzanAhmedHossain
-
-Following the MathOverflow answer to question 39098 (n₀ must not depend on t₁, t₂; and
-α = 1 is not enough), with continuous-path counterexamples:
-
-* First question (`QA`): `X_n` is the deterministic tent `f_n(t) = max 0 (1 - |(n+1)t - 1|)`.
-  For each fixed `t`, `f_n(t) = 0` for all large `n`, so each moment vanishes eventually,
-  but `f_n(0) = 0`, `f_n(1/(n+1)) = 1`, so no compact set of `C(I, ℝ)` contains infinitely
-  many of the `f_n`.
-* Second question (`QB`): `X_n` is a uniformly random ramp `r_{n,k}(t) = clamp((n+1)t - k)`,
-  `k < n+1`. Then `E |X_n(t₂) - X_n(t₁)| ≤ |t₂ - t₁|` for all `n`, `X_n(0) = 0`, but every
-  ramp rises by `1` over an interval of length `1/(n+1)`.
-
-Non-tightness uses that a compact set of `C(I, ℝ)` is uniformly equicontinuous (Heine-Cantor
-for the evaluation map on `K × I`).
--/
-
-open MeasureTheory unitInterval Set OMA.S_mo_39098
-open scoped ENNReal
+open MeasureTheory unitInterval
 
 namespace OMA.P_mo_39098
 
-/-- A compact set of continuous functions is uniformly equicontinuous. -/
-lemma equi (K : Set C(I, ℝ)) (hK : IsCompact K) :
-    ∃ δ > 0, ∀ g ∈ K, ∀ s t : I, dist s t < δ → dist (g s) (g t) < 1 := by
-  have hc : IsCompact (K ×ˢ (Set.univ : Set I)) := hK.prod isCompact_univ
-  have hu : UniformContinuousOn (fun p : C(I, ℝ) × I => p.1 p.2) (K ×ˢ (Set.univ : Set I)) :=
-    hc.uniformContinuousOn_of_continuous continuous_eval.continuousOn
-  rw [Metric.uniformContinuousOn_iff] at hu
-  obtain ⟨δ, hδ, h⟩ := hu 1 one_pos
-  refine ⟨δ, hδ, fun g hg s t hst => ?_⟩
-  have hd : dist (g, s) (g, t) < δ := by
-    calc dist (g, s) (g, t) = max (dist g g) (dist s t) := Prod.dist_eq
-      _ = dist s t := by rw [dist_self, max_eq_right dist_nonneg]
-      _ < δ := hst
-  exact h (g, s) ⟨hg, Set.mem_univ _⟩ (g, t) ⟨hg, Set.mem_univ _⟩ hd
+noncomputable def g (N k : ℕ) (t : ℝ) : ℝ := max (1 - |2 * (N : ℝ) * t - (2 * (k : ℝ) + 1)|) 0
 
-/-- A sequence of laws that puts mass `1` outside every uniformly equicontinuous set,
-for suitable `n`, is not tight. -/
-lemma notTight (mu : ℕ → @Measure C(I, ℝ) (borel C(I, ℝ)))
-    (h : ∀ δ : ℝ, 0 < δ → ∃ n : ℕ, ∀ K : Set C(I, ℝ),
-      (∀ g ∈ K, ∀ s t : I, dist s t < δ → dist (g s) (g t) < 1) → 1 ≤ mu n Kᶜ) :
-    ¬ Tight mu := by
-  intro hT
-  unfold Tight at hT
-  rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le] at hT
-  obtain ⟨K, hK, hle⟩ := hT (1 / 2) (ENNReal.half_pos one_ne_zero)
-  obtain ⟨δ, hδ, hK'⟩ := equi K hK
-  obtain ⟨n, hn⟩ := h δ hδ
-  have h1 : (1 : ℝ≥0∞) ≤ 1 / 2 := (hn K hK').trans (hle (mu n) ⟨n, rfl⟩)
-  exact absurd h1 (not_le.mpr (ENNReal.half_lt_self one_ne_zero ENNReal.one_ne_top))
+lemma g_nonneg (N k : ℕ) (t : ℝ) : 0 ≤ g N k t := le_max_right _ _
 
-/-- Condition 1 holds as soon as every `X_n(0) = 0` almost surely. -/
-lemma tz_of (mu : ℕ → @Measure C(I, ℝ) (borel C(I, ℝ)))
-    (h : ∀ n, mu n {f | f 0 ≠ 0} = 0) : TightAtZero mu := by
-  letI : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
-  haveI : BorelSpace C(I, ℝ) := ⟨rfl⟩
+lemma g_le_one (N k : ℕ) (t : ℝ) : g N k t ≤ 1 :=
+  max_le (by linarith [abs_nonneg (2 * (N : ℝ) * t - (2 * (k : ℝ) + 1))]) zero_le_one
+
+lemma g_lip (N k : ℕ) (x y : ℝ) : |g N k y - g N k x| ≤ 2 * N * |y - x| := by
+  unfold g
+  calc |max (1 - |2 * (N : ℝ) * y - (2 * (k : ℝ) + 1)|) 0
+        - max (1 - |2 * (N : ℝ) * x - (2 * (k : ℝ) + 1)|) 0|
+      ≤ |(1 - |2 * (N : ℝ) * y - (2 * (k : ℝ) + 1)|) - (1 - |2 * (N : ℝ) * x - (2 * (k : ℝ) + 1)|)| :=
+        abs_max_sub_max_le_abs _ _ _
+    _ = |(|2 * (N : ℝ) * x - (2 * (k : ℝ) + 1)| - |2 * (N : ℝ) * y - (2 * (k : ℝ) + 1)|)| := by
+        congr 1; ring
+    _ ≤ |(2 * (N : ℝ) * x - (2 * (k : ℝ) + 1)) - (2 * (N : ℝ) * y - (2 * (k : ℝ) + 1))| :=
+        abs_abs_sub_abs_le_abs_sub _ _
+    _ = 2 * N * |y - x| := by
+        rw [show (2 * (N : ℝ) * x - (2 * (k : ℝ) + 1)) - (2 * (N : ℝ) * y - (2 * (k : ℝ) + 1))
+          = (2 * N) * (x - y) by ring, abs_mul, abs_of_nonneg (by positivity), abs_sub_comm]
+
+lemma g_pos {N k : ℕ} {t : ℝ} (h : 0 < g N k t) : (k : ℝ) < N * t ∧ (N : ℝ) * t < k + 1 := by
+  rw [g, lt_max_iff] at h
+  rcases h with h | h
+  · have := abs_lt.1 (by linarith : |2 * (N : ℝ) * t - (2 * (k : ℝ) + 1)| < 1)
+    constructor <;> linarith [this.1, this.2]
+  · exact absurd h (lt_irrefl 0)
+
+lemma card_pos (N : ℕ) (t : ℝ) :
+    (Finset.univ.filter (fun k : Fin N => 0 < g N k t)).card ≤ 1 := by
+  rw [Finset.card_le_one]
+  intro a ha b hb
+  simp only [Finset.mem_filter] at ha hb
+  obtain ⟨h1, h2⟩ := g_pos ha.2
+  obtain ⟨h3, h4⟩ := g_pos hb.2
+  have e1 : (a : ℕ) < b + 1 := by exact_mod_cast (by linarith : ((a : ℕ) : ℝ) < (b : ℕ) + 1)
+  have e2 : (b : ℕ) < a + 1 := by exact_mod_cast (by linarith : ((b : ℕ) : ℝ) < (a : ℕ) + 1)
+  ext; omega
+
+lemma sum_bound (N : ℕ) (x y : ℝ) :
+    ∑ k : Fin N, |g N k y - g N k x| ≤ 2 * min 1 (2 * N * |y - x|) := by
+  set A := Finset.univ.filter (fun k : Fin N => 0 < g N k y) with hA
+  set B := Finset.univ.filter (fun k : Fin N => 0 < g N k x) with hB
+  have hsub : ∑ k : Fin N, |g N k y - g N k x| = ∑ k ∈ A ∪ B, |g N k y - g N k x| := by
+    symm
+    apply Finset.sum_subset (Finset.subset_univ _)
+    intro k _ hk
+    simp only [hA, hB, Finset.mem_union, Finset.mem_filter, Finset.mem_univ, true_and,
+      not_or, not_lt] at hk
+    have h1 : g N k y = 0 := le_antisymm hk.1 (g_nonneg _ _ _)
+    have h2 : g N k x = 0 := le_antisymm hk.2 (g_nonneg _ _ _)
+    simp [h1, h2]
+  rw [hsub]
+  have hterm : ∀ k ∈ A ∪ B, |g N k y - g N k x| ≤ min 1 (2 * N * |y - x|) := by
+    intro k _
+    refine le_min ?_ (g_lip N k x y)
+    have := g_nonneg N k y; have := g_nonneg N k x
+    have := g_le_one N k y; have := g_le_one N k x
+    exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+  have hm : 0 ≤ min 1 (2 * (N : ℝ) * |y - x|) := le_min zero_le_one (by positivity)
+  have hc1 := Finset.card_union_le A B
+  have hc2 : A.card ≤ 1 := card_pos N y
+  have hc3 : B.card ≤ 1 := card_pos N x
+  have hc : ((A ∪ B).card : ℝ) ≤ 2 := by
+    have : (A ∪ B).card ≤ 2 := by omega
+    exact_mod_cast this
+  calc ∑ k ∈ A ∪ B, |g N k y - g N k x| ≤ (A ∪ B).card • min 1 (2 * (N : ℝ) * |y - x|) :=
+        Finset.sum_le_card_nsmul _ _ _ hterm
+    _ ≤ 2 * min 1 (2 * N * |y - x|) := by
+        rw [nsmul_eq_mul]; exact mul_le_mul_of_nonneg_right hc hm
+
+noncomputable def gc (N k : ℕ) : C(I, ℝ) := ⟨fun t => g N k t, by unfold g; fun_prop⟩
+
+noncomputable def mu (n : ℕ) : @Measure C(I, ℝ) (borel C(I, ℝ)) :=
+  let _ : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
+  ∑ k : Fin (n + 1), ((n + 1 : ℕ) : ENNReal)⁻¹ • Measure.dirac (gc (n + 1) k)
+
+lemma mu_apply (n : ℕ) (s : Set C(I, ℝ)) (hs : @MeasurableSet _ (borel C(I, ℝ)) s) :
+    mu n s = ∑ k : Fin (n + 1), ((n + 1 : ℕ) : ENNReal)⁻¹ * s.indicator 1 (gc (n + 1) k) := by
+  let _ : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
+  simp [mu, Measure.dirac_apply' _ hs]
+
+lemma mu_all (n : ℕ) (s : Set C(I, ℝ)) (hs : @MeasurableSet _ (borel C(I, ℝ)) s)
+    (h : ∀ k : Fin (n + 1), gc (n + 1) k ∈ s) : mu n s = 1 := by
+  rw [mu_apply n s hs]
+  simp only [Set.indicator_of_mem (h _), Pi.one_apply, mul_one, Finset.sum_const,
+    Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  exact ENNReal.mul_inv_cancel (by simp) (by simp)
+
+lemma mu_none (n : ℕ) (s : Set C(I, ℝ)) (hs : @MeasurableSet _ (borel C(I, ℝ)) s)
+    (h : ∀ k : Fin (n + 1), gc (n + 1) k ∉ s) : mu n s = 0 := by
+  rw [mu_apply n s hs]
+  simp [Set.indicator_of_notMem (h _)]
+
+lemma mu_prob (n : ℕ) : IsProbabilityMeasure (mu n) := by
+  let _ : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
+  exact ⟨mu_all n Set.univ MeasurableSet.univ (fun _ => Set.mem_univ _)⟩
+
+lemma mu_lint (n : ℕ) (F : C(I, ℝ) → ENNReal) (hF : @Measurable _ _ (borel C(I, ℝ)) _ F) :
+    @lintegral _ (borel C(I, ℝ)) (mu n) F
+      = ∑ k : Fin (n + 1), ((n + 1 : ℕ) : ENNReal)⁻¹ * F (gc (n + 1) k) := by
+  let _ : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
+  simp [mu, lintegral_finsetSum_measure, lintegral_smul_measure, lintegral_dirac' _ hF]
+
+lemma moment (n : ℕ) (t1 t2 : I) :
+    MomentBound mu 1 1 4 n t1 t2 ∧
+      @lintegral _ (borel C(I, ℝ)) (mu n) (fun f => ENNReal.ofReal (|f t2 - f t1| ^ (1 : ℝ)))
+        ≤ ENNReal.ofReal (2 / (n + 1)) := by
+  let _ : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
+  have : BorelSpace C(I, ℝ) := ⟨rfl⟩
+  have hF : Measurable (fun f : C(I, ℝ) => ENNReal.ofReal (|f t2 - f t1| ^ (1 : ℝ))) := by
+    simp only [Real.rpow_one]
+    exact ENNReal.measurable_ofReal.comp (by fun_prop : Continuous
+      (fun f : C(I, ℝ) => |f t2 - f t1|)).measurable
+  have hN : (0 : ℝ) < (n + 1 : ℕ) := by positivity
+  have key : @lintegral _ (borel C(I, ℝ)) (mu n) (fun f => ENNReal.ofReal (|f t2 - f t1| ^ (1 : ℝ)))
+      = ENNReal.ofReal ((∑ k : Fin (n + 1), |g (n + 1) k t2 - g (n + 1) k t1|) / (n + 1 : ℕ)) := by
+    rw [mu_lint n _ hF, Finset.sum_div, ENNReal.ofReal_sum_of_nonneg (fun _ _ => by positivity)]
+    refine Finset.sum_congr rfl (fun k _ => ?_)
+    simp only [Real.rpow_one]
+    rw [ENNReal.ofReal_div_of_pos hN, ENNReal.ofReal_natCast, div_eq_mul_inv, mul_comm]
+    rfl
+  have hs := sum_bound (n + 1) (t1 : ℝ) (t2 : ℝ)
+  have hm1 := min_le_left (1 : ℝ) (2 * ((n + 1 : ℕ) : ℝ) * |(t2 : ℝ) - t1|)
+  have hm2 := min_le_right (1 : ℝ) (2 * ((n + 1 : ℕ) : ℝ) * |(t2 : ℝ) - t1|)
+  refine ⟨?_, ?_⟩
+  · unfold MomentBound
+    rw [key, Real.rpow_one]
+    apply ENNReal.ofReal_le_ofReal
+    rw [div_le_iff₀ hN]
+    nlinarith
+  · rw [key]
+    apply ENNReal.ofReal_le_ofReal
+    push_cast at hN hs hm1 ⊢
+    rw [div_le_div_iff_of_pos_right hN]
+    linarith
+    
+lemma tight0 : TightAtZero mu := by
+  let _ : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
+  have : BorelSpace C(I, ℝ) := ⟨rfl⟩
   unfold TightAtZero
   rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le]
-  intro ε _
+  intro ε hε
   refine ⟨{0}, isCompact_singleton, ?_⟩
-  intro ν hν
-  obtain ⟨n, rfl⟩ := hν
-  have hm : Measurable (fun f : C(I, ℝ) => f 0) := (continuous_eval_const (0 : I)).measurable
-  dsimp only
-  rw [Measure.map_apply hm (measurableSet_singleton (0 : ℝ)).compl]
-  exact (h n).le.trans zero_le
+  rintro _ ⟨n, rfl⟩
+  have hmeas : Measurable (fun f : C(I, ℝ) => f 0) := (continuous_eval_const _).measurable
+  rw [Measure.map_apply hmeas (measurableSet_singleton 0).compl]
+  rw [mu_none n _ (hmeas (measurableSet_singleton 0).compl)]
+  · simp
+  intro k hk
+  apply hk
+  simp only [Set.mem_singleton_iff, gc, ContinuousMap.coe_mk, g, Set.Icc.coe_zero, mul_zero,
+    zero_sub, abs_neg]
+  rw [abs_of_nonneg (by positivity)]
+  apply max_eq_right
+  have : (0 : ℝ) ≤ (k : ℕ) := by positivity
+  linarith
 
-lemma dirac_zero_of (g : C(I, ℝ)) (hg : g 0 = 0) :
-    @Measure.dirac C(I, ℝ) (borel C(I, ℝ)) g {f | f 0 ≠ 0} = 0 := by
-  letI : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
-  haveI : BorelSpace C(I, ℝ) := ⟨rfl⟩
-  have hS : MeasurableSet {f : C(I, ℝ) | f 0 ≠ 0} :=
-    (isOpen_ne_fun (continuous_eval_const (0 : I)) continuous_const).measurableSet
-  rw [Measure.dirac_apply' _ hS, Set.indicator_of_notMem]
-  simpa using hg
+lemma compact_equi (K : Set C(I, ℝ)) (hK : IsCompact K) :
+    ∃ δ > 0, ∀ f ∈ K, ∀ s s' : I, dist s s' < δ → |f s - f s'| < 1 := by
+  obtain ⟨t, ht, hcov⟩ := Metric.totallyBounded_iff.1 hK.totallyBounded (1 / 4) (by norm_num)
+  haveI := ht.to_subtype
+  have hU : UniformEquicontinuous (fun y : t => ((y : C(I, ℝ)) : I → ℝ)) :=
+    uniformEquicontinuous_finite.2
+      (fun y => CompactSpace.uniformContinuous_of_continuous y.1.continuous)
+  obtain ⟨δ, hδ, hδ'⟩ := Metric.uniformEquicontinuous_iff.1 hU (1 / 4) (by norm_num)
+  refine ⟨δ, hδ, fun f hf s s' hss => ?_⟩
+  obtain ⟨y, hy, hfy⟩ := Set.mem_iUnion₂.1 (hcov hf)
+  have h1 := hδ' s s' hss ⟨y, hy⟩
+  have h2 : dist (f s) (y s) ≤ dist f y := ContinuousMap.dist_apply_le_dist s
+  have h3 : dist (f s') (y s') ≤ dist f y := ContinuousMap.dist_apply_le_dist s'
+  rw [Metric.mem_ball] at hfy
+  simp only [Real.dist_eq] at h1 h2 h3
+  have := abs_sub_le (f s) (y s) (f s')
+  have := abs_sub_le (y s) (y s') (f s')
+  rw [abs_sub_comm (y s') (f s')] at *
+  linarith
 
-/-! ### First question: deterministic tents -/
-
-/-- The tent of height `1` supported on `[0, 2/(n+1)]`. -/
-noncomputable def tent (n : ℕ) : C(I, ℝ) :=
-  ⟨fun t => max 0 (1 - |((n : ℝ) + 1) * (t : ℝ) - 1|),
-    continuous_const.max (continuous_const.sub
-      (((continuous_const.mul continuous_subtype_val).sub continuous_const).abs))⟩
-
-lemma tent_apply (n : ℕ) (t : I) :
-    tent n t = max 0 (1 - |((n : ℝ) + 1) * (t : ℝ) - 1|) := rfl
-
-lemma tent_zero (n : ℕ) : tent n 0 = 0 := by
-  show max 0 (1 - |((n : ℝ) + 1) * (0 : ℝ) - 1|) = 0
-  norm_num
-
-/-- The peak `1/(n+1)` of the `n`-th tent. -/
-noncomputable def pt (n : ℕ) : I :=
-  ⟨1 / ((n : ℝ) + 1), unitInterval.div_mem zero_le_one (by positivity)
-    (by linarith [show (0 : ℝ) ≤ n by positivity])⟩
-
-lemma tent_pt (n : ℕ) : tent n (pt n) = 1 := by
-  have h : ((n : ℝ) + 1) * (1 / ((n : ℝ) + 1)) = 1 := mul_one_div_cancel (by positivity)
-  show max 0 (1 - |((n : ℝ) + 1) * (1 / ((n : ℝ) + 1)) - 1|) = 1
-  rw [h]
-  norm_num
-
-lemma tent_eventually (t : I) : ∃ N : ℕ, ∀ n ≥ N, tent n t = 0 := by
-  rcases eq_or_lt_of_le (unitInterval.nonneg t) with h0 | hpos
-  · refine ⟨0, fun n _ => ?_⟩
-    rw [tent_apply, ← h0]
-    norm_num
-  · obtain ⟨N, hN⟩ := exists_nat_ge (2 / (t : ℝ))
-    refine ⟨N, fun n hn => ?_⟩
-    have hn' : (N : ℝ) ≤ n := by exact_mod_cast hn
-    have e : 2 / (t : ℝ) * t = 2 := div_mul_cancel₀ 2 hpos.ne'
-    have h2 : 2 ≤ ((n : ℝ) + 1) * t := by
-      nlinarith [mul_le_mul_of_nonneg_right hN hpos.le, mul_le_mul_of_nonneg_right hn' hpos.le]
-    rw [tent_apply]
-    apply max_eq_left
-    rw [abs_of_nonneg (by linarith)]
-    linarith
-
-noncomputable def muA : ℕ → @Measure C(I, ℝ) (borel C(I, ℝ)) :=
-  letI : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
-  fun n => Measure.dirac (tent n)
-
-lemma probA : ∀ n, IsProbabilityMeasure (muA n) := by
-  letI : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
-  intro n
-  show IsProbabilityMeasure (Measure.dirac (tent n))
-  infer_instance
-
-lemma tzA : TightAtZero muA := tz_of muA (fun n => dirac_zero_of (tent n) (tent_zero n))
-
-lemma momA : ∀ t1 t2 : I, ∃ n0 : ℕ, ∀ n ≥ n0, MomentBound muA 1 2 1 n t1 t2 := by
-  letI : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
-  haveI : BorelSpace C(I, ℝ) := ⟨rfl⟩
-  intro t1 t2
-  obtain ⟨N1, h1⟩ := tent_eventually t1
-  obtain ⟨N2, h2⟩ := tent_eventually t2
-  refine ⟨max N1 N2, fun n hn => ?_⟩
-  unfold MomentBound
-  rw [show muA n = Measure.dirac (tent n) from rfl, lintegral_dirac]
-  rw [h1 n (le_of_max_le_left hn), h2 n (le_of_max_le_right hn)]
-  simp
-
-lemma farA : ∀ δ : ℝ, 0 < δ → ∃ n : ℕ, ∀ K : Set C(I, ℝ),
-    (∀ g ∈ K, ∀ s t : I, dist s t < δ → dist (g s) (g t) < 1) → 1 ≤ muA n Kᶜ := by
-  letI : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
-  intro δ hδ
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt hδ
-  refine ⟨n, fun K hK => ?_⟩
-  have hnot : tent n ∈ Kᶜ := by
-    intro hmem
-    have hd : dist (0 : I) (pt n) < δ := by
-      show |(0 : ℝ) - 1 / ((n : ℝ) + 1)| < δ
-      rw [zero_sub, abs_neg, abs_of_pos (by positivity)]
-      exact hn
-    have := hK _ hmem 0 (pt n) hd
-    rw [tent_zero, tent_pt] at this
-    norm_num [Real.dist_eq] at this
-  exact (Measure.dirac_apply_of_mem hnot).ge
-
-/-! ### Second question: uniformly random ramps -/
-
-/-- `clamp y = max 0 (min 1 y)`. -/
-noncomputable def clamp (y : ℝ) : ℝ := max 0 (min 1 y)
-
-lemma clamp_cont : Continuous clamp :=
-  continuous_const.max (continuous_const.min continuous_id)
-
-lemma clamp_mono {x y : ℝ} (h : x ≤ y) : clamp x ≤ clamp y :=
-  max_le_max le_rfl (min_le_min le_rfl h)
-
-lemma key (x : ℝ) : max 0 x = clamp x + max 0 (x - 1) := by
-  unfold clamp
-  simp only [max_def, min_def]
-  split_ifs <;> linarith
-
-/-- The ramps telescope: `H_m(a) - H_m(b) ≤ max 0 a - max 0 b` for `b ≤ a`,
-where `H_m(x) = ∑_{k<m} clamp (x - k)`. -/
-lemma Hbound (m : ℕ) : ∀ a b : ℝ, b ≤ a →
-    ∑ k ∈ Finset.range m, clamp (a - k) - ∑ k ∈ Finset.range m, clamp (b - k) ≤
-      max 0 a - max 0 b := by
-  induction m with
-  | zero =>
-    intro a b h
-    simp only [Finset.range_zero, Finset.sum_empty, sub_self]
-    linarith [max_le_max (le_refl (0 : ℝ)) h]
-  | succ m ih =>
-    intro a b h
-    rw [Finset.sum_range_succ', Finset.sum_range_succ']
-    have e : ∀ x : ℝ, ∑ k ∈ Finset.range m, clamp (x - ((k + 1 : ℕ) : ℝ)) =
-        ∑ k ∈ Finset.range m, clamp (x - 1 - k) := by
-      intro x
-      refine Finset.sum_congr rfl fun k _ => ?_
-      congr 1
-      push_cast
+lemma not_tight : ¬ Tight mu := by
+  let _ : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
+  have : BorelSpace C(I, ℝ) := ⟨rfl⟩
+  intro h
+  unfold Tight at h
+  rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le] at h
+  obtain ⟨K, hK, hKμ⟩ := h (1 / 2) (by norm_num)
+  obtain ⟨δ, hδ, hδK⟩ := compact_equi K hK
+  obtain ⟨n, hn⟩ := exists_nat_gt (1 / δ)
+  have hmem : ∃ k : Fin (n + 1), gc (n + 1) k ∈ K := by
+    by_contra hc
+    rw [not_exists] at hc
+    have := hKμ (mu n) ⟨n, rfl⟩
+    rw [mu_all n Kᶜ hK.isClosed.measurableSet.compl hc] at this
+    norm_num at this
+  obtain ⟨k, hk⟩ := hmem
+  have hN : (0 : ℝ) < (n + 1 : ℕ) := by positivity
+  have hkN : (k : ℕ) < n + 1 := k.2
+  have hkN' : ((k : ℕ) : ℝ) + 1 ≤ (n + 1 : ℕ) := by exact_mod_cast hkN
+  have hk0 : (0 : ℝ) ≤ (k : ℕ) := by positivity
+  let s : I := ⟨(2 * (k : ℕ) + 1) / (2 * (n + 1 : ℕ)), by
+    constructor
+    · positivity
+    · rw [div_le_one (by positivity)]; linarith⟩
+  let s' : I := ⟨((k : ℕ) : ℝ) / (n + 1 : ℕ), by
+    constructor
+    · positivity
+    · rw [div_le_one hN]; linarith⟩
+  have hd : dist s s' < δ := by
+    rw [Subtype.dist_eq, Real.dist_eq]
+    have : (s : ℝ) - s' = 1 / (2 * (n + 1 : ℕ)) := by
+      simp only [s, s']
+      field_simp
       ring
-    rw [e a, e b]
-    have h1 := ih (a - 1) (b - 1) (by linarith)
-    have ka := key a
-    have kb := key b
-    simp only [Nat.cast_zero, sub_zero]
-    linarith
-
-lemma sum_abs_le (m : ℕ) {a b : ℝ} (hb : 0 ≤ b) (h : b ≤ a) :
-    ∑ k ∈ Finset.range m, |clamp (a - k) - clamp (b - k)| ≤ a - b := by
-  have e : ∑ k ∈ Finset.range m, |clamp (a - k) - clamp (b - k)| =
-      ∑ k ∈ Finset.range m, clamp (a - k) - ∑ k ∈ Finset.range m, clamp (b - k) := by
-    rw [← Finset.sum_sub_distrib]
-    exact Finset.sum_congr rfl fun k _ =>
-      abs_of_nonneg (sub_nonneg.mpr (clamp_mono (by linarith)))
-  have hm := Hbound m a b h
-  rw [max_eq_right hb, max_eq_right (hb.trans h)] at hm
-  rw [e]
-  exact hm
-
-/-- The ramp rising from `0` to `1` on `[k/(n+1), (k+1)/(n+1)]`. -/
-noncomputable def ramp (n k : ℕ) : C(I, ℝ) :=
-  ⟨fun t => clamp (((n : ℝ) + 1) * (t : ℝ) - k),
-    clamp_cont.comp ((continuous_const.mul continuous_subtype_val).sub continuous_const)⟩
-
-lemma ramp_apply (n k : ℕ) (t : I) : ramp n k t = clamp (((n : ℝ) + 1) * (t : ℝ) - k) := rfl
-
-lemma ramp_zero (n k : ℕ) : ramp n k 0 = 0 := by
-  show max 0 (min 1 (((n : ℝ) + 1) * (0 : ℝ) - k)) = 0
-  rw [mul_zero, zero_sub]
-  apply max_eq_left
-  exact (min_le_right _ _).trans (neg_nonpos.mpr (Nat.cast_nonneg _))
-
-/-- The law of the uniformly random ramp. -/
-noncomputable def muB : ℕ → @Measure C(I, ℝ) (borel C(I, ℝ)) :=
-  letI : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
-  fun n => ((n : ℝ≥0∞) + 1)⁻¹ • ∑ k ∈ Finset.range (n + 1), Measure.dirac (ramp n k)
-
-lemma h0n (n : ℕ) : ((n : ℝ≥0∞) + 1) ≠ 0 :=
-  (lt_of_lt_of_le zero_lt_one le_add_self).ne'
-
-lemma htn (n : ℕ) : ((n : ℝ≥0∞) + 1) ≠ ⊤ :=
-  ENNReal.add_ne_top.mpr ⟨ENNReal.natCast_ne_top n, ENNReal.one_ne_top⟩
-
-lemma muB_const (n : ℕ) (S : Set C(I, ℝ)) (c : ℝ≥0∞)
-    (h : ∀ k ∈ Finset.range (n + 1), @Measure.dirac C(I, ℝ) (borel C(I, ℝ)) (ramp n k) S = c) :
-    muB n S = c := by
-  letI : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
-  rw [show muB n = ((n : ℝ≥0∞) + 1)⁻¹ • ∑ k ∈ Finset.range (n + 1), Measure.dirac (ramp n k)
-      from rfl, Measure.smul_apply, Measure.finsetSum_apply, Finset.sum_congr rfl h,
-    Finset.sum_const, Finset.card_range, nsmul_eq_mul, smul_eq_mul, ← mul_assoc, Nat.cast_add,
-    Nat.cast_one, ENNReal.inv_mul_cancel (h0n n) (htn n), one_mul]
-
-lemma probB : ∀ n, IsProbabilityMeasure (muB n) := by
-  letI : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
-  intro n
-  exact ⟨muB_const n _ 1 (fun k _ => measure_univ)⟩
-
-lemma tzB : TightAtZero muB :=
-  tz_of muB (fun n => muB_const n _ 0 (fun k _ => dirac_zero_of (ramp n k) (ramp_zero n k)))
-
-lemma momB (n : ℕ) (t1 t2 : I) : MomentBound muB 1 1 1 n t1 t2 := by
-  letI : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
-  haveI : BorelSpace C(I, ℝ) := ⟨rfl⟩
-  unfold MomentBound
-  rw [show muB n = ((n : ℝ≥0∞) + 1)⁻¹ • ∑ k ∈ Finset.range (n + 1), Measure.dirac (ramp n k)
-      from rfl, lintegral_smul_measure, lintegral_finsetSum_measure]
-  simp only [lintegral_dirac, Real.rpow_one, smul_eq_mul, one_mul]
-  have hsum : ∑ k ∈ Finset.range (n + 1), ENNReal.ofReal |ramp n k t2 - ramp n k t1| =
-      ENNReal.ofReal (∑ k ∈ Finset.range (n + 1), |ramp n k t2 - ramp n k t1|) :=
-    (ENNReal.ofReal_sum_of_nonneg (fun k _ => abs_nonneg _)).symm
-  rw [hsum]
-  have hn : (0 : ℝ) ≤ (n : ℝ) + 1 := by positivity
-  have hS : ∑ k ∈ Finset.range (n + 1), |ramp n k t2 - ramp n k t1| ≤
-      ((n : ℝ) + 1) * |(t2 : ℝ) - t1| := by
-    simp only [ramp_apply]
-    rcases le_total (t1 : ℝ) t2 with h | h
-    · have := sum_abs_le (n + 1) (mul_nonneg hn (unitInterval.nonneg t1))
-        (mul_le_mul_of_nonneg_left h hn)
-      rw [abs_of_nonneg (sub_nonneg.mpr h)]
-      linarith
-    · have := sum_abs_le (n + 1) (mul_nonneg hn (unitInterval.nonneg t2))
-        (mul_le_mul_of_nonneg_left h hn)
-      have e : ∑ k ∈ Finset.range (n + 1),
-            |clamp (((n : ℝ) + 1) * t2 - k) - clamp (((n : ℝ) + 1) * t1 - k)| =
-          ∑ k ∈ Finset.range (n + 1),
-            |clamp (((n : ℝ) + 1) * t1 - k) - clamp (((n : ℝ) + 1) * t2 - k)| :=
-        Finset.sum_congr rfl fun k _ => abs_sub_comm _ _
-      rw [e, abs_sub_comm (t2 : ℝ) t1, abs_of_nonneg (sub_nonneg.mpr h)]
-      linarith
-  have hc : ENNReal.ofReal ((n : ℝ) + 1) = (n : ℝ≥0∞) + 1 := by
-    rw [ENNReal.ofReal_add (by positivity) zero_le_one, ENNReal.ofReal_natCast,
-      ENNReal.ofReal_one]
-  calc ((n : ℝ≥0∞) + 1)⁻¹ *
-        ENNReal.ofReal (∑ k ∈ Finset.range (n + 1), |ramp n k t2 - ramp n k t1|)
-      ≤ ((n : ℝ≥0∞) + 1)⁻¹ * ENNReal.ofReal (((n : ℝ) + 1) * |(t2 : ℝ) - t1|) := by
-        gcongr
-    _ = ENNReal.ofReal |(t2 : ℝ) - t1| := by
-        rw [ENNReal.ofReal_mul hn, hc, ← mul_assoc, ENNReal.inv_mul_cancel (h0n n) (htn n),
-          one_mul]
-
-lemma farB : ∀ δ : ℝ, 0 < δ → ∃ n : ℕ, ∀ K : Set C(I, ℝ),
-    (∀ g ∈ K, ∀ s t : I, dist s t < δ → dist (g s) (g t) < 1) → 1 ≤ muB n Kᶜ := by
-  letI : MeasurableSpace C(I, ℝ) := borel C(I, ℝ)
-  intro δ hδ
-  obtain ⟨n, hn⟩ := exists_nat_one_div_lt hδ
-  refine ⟨n, fun K hK => ?_⟩
-  have hpos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
-  have hnot : ∀ k ∈ Finset.range (n + 1), ramp n k ∈ Kᶜ := by
-    intro k hk hmem
-    have h2 : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    have h3 : (k : ℝ) ≤ n := by exact_mod_cast h2
-    have hk' : (k : ℝ) + 1 ≤ (n : ℝ) + 1 := by linarith
-    let s : I := ⟨(k : ℝ) / ((n : ℝ) + 1),
-      unitInterval.div_mem (by positivity) hpos.le (by linarith)⟩
-    let u : I := ⟨((k : ℝ) + 1) / ((n : ℝ) + 1),
-      unitInterval.div_mem (by positivity) hpos.le hk'⟩
-    have hs : ramp n k s = 0 := by
-      show max 0 (min 1 (((n : ℝ) + 1) * ((k : ℝ) / ((n : ℝ) + 1)) - k)) = 0
-      rw [mul_div_cancel₀ _ hpos.ne', sub_self, min_eq_right zero_le_one, max_self]
-    have hu : ramp n k u = 1 := by
-      show max 0 (min 1 (((n : ℝ) + 1) * (((k : ℝ) + 1) / ((n : ℝ) + 1)) - k)) = 1
-      rw [mul_div_cancel₀ _ hpos.ne', add_sub_cancel_left, min_self, max_eq_right zero_le_one]
-    have hd : dist s u < δ := by
-      show |(k : ℝ) / ((n : ℝ) + 1) - ((k : ℝ) + 1) / ((n : ℝ) + 1)| < δ
-      have e : (k : ℝ) / ((n : ℝ) + 1) - ((k : ℝ) + 1) / ((n : ℝ) + 1) =
-          -(1 / ((n : ℝ) + 1)) := by ring
-      rw [e, abs_neg, abs_of_pos (by positivity)]
-      exact hn
-    have := hK _ hmem s u hd
-    rw [hs, hu] at this
-    norm_num [Real.dist_eq] at this
-  exact (muB_const n Kᶜ 1 (fun k hk => Measure.dirac_apply_of_mem (hnot k hk))).ge
+    rw [this, abs_of_pos (by positivity)]
+    rw [div_lt_iff₀ (by positivity)]
+    rw [div_lt_iff₀ hδ] at hn
+    push_cast at hn ⊢
+    nlinarith
+  have := hδK _ hk s s' hd
+  have e1 : gc (n + 1) k s = 1 := by
+    simp only [gc, ContinuousMap.coe_mk, g, s]
+    rw [show 2 * ((n + 1 : ℕ) : ℝ) * ((2 * ((k : ℕ) : ℝ) + 1) / (2 * ((n + 1 : ℕ) : ℝ)))
+      - (2 * ((k : ℕ) : ℝ) + 1) = 0 by field_simp; ring]
+    simp
+  have e2 : gc (n + 1) k s' = 0 := by
+    simp only [gc, ContinuousMap.coe_mk, g, s']
+    rw [show 2 * ((n + 1 : ℕ) : ℝ) * (((k : ℕ) : ℝ) / ((n + 1 : ℕ) : ℝ))
+      - (2 * ((k : ℕ) : ℝ) + 1) = -1 by field_simp; ring]
+    simp
+  rw [e1, e2] at this
+  norm_num at this
 
 end OMA.P_mo_39098
 
-open OMA.P_mo_39098
-
+open OMA.P_mo_39098 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_39098.main) := by
   rintro (hA | hB)
-  · unfold QA at hA
-    exact notTight muA farA
-      (hA muA probA 1 2 1 (by norm_num) (by norm_num) (by norm_num) tzA momA)
-  · unfold QB at hB
-    exact notTight muB farB
-      (hB muB probB 1 1 (by norm_num) (by norm_num) tzB ⟨0, fun n _ t1 t2 => momB n t1 t2⟩)
+  · apply not_tight
+    refine hA mu mu_prob 1 2 1 (by norm_num) (by norm_num) (by norm_num) tight0 ?_
+    intro t1 t2
+    by_cases h : (t1 : ℝ) = t2
+    · refine ⟨0, fun n _ => ?_⟩
+      unfold MomentBound
+      have h1 := (moment n t1 t2).1
+      unfold MomentBound at h1
+      rw [h, sub_self, abs_zero, Real.zero_rpow one_ne_zero, mul_zero] at h1
+      rw [h, sub_self, abs_zero, Real.zero_rpow two_ne_zero, mul_zero]
+      exact h1
+    · have hpos : 0 < |(t2 : ℝ) - t1| := abs_pos.2 (sub_ne_zero.2 (Ne.symm h))
+      obtain ⟨n0, hn0⟩ := exists_nat_gt (2 / |(t2 : ℝ) - t1| ^ (2 : ℝ))
+      refine ⟨n0, fun n hn => ?_⟩
+      unfold MomentBound
+      refine le_trans (moment n t1 t2).2 (ENNReal.ofReal_le_ofReal ?_)
+      have hp2 : 0 < |(t2 : ℝ) - t1| ^ (2 : ℝ) := by positivity
+      have hn' : (n0 : ℝ) ≤ n := by exact_mod_cast hn
+      rw [div_lt_iff₀ hp2] at hn0
+      rw [div_le_iff₀ (by positivity)]
+      nlinarith [mul_le_mul_of_nonneg_right hn' hp2.le]
+  · exact not_tight (hB mu mu_prob 1 4 (by norm_num) (by norm_num) tight0
+      ⟨0, fun n _ t1 t2 => (moment n t1 t2).1⟩)

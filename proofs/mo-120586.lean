@@ -19,9 +19,9 @@ private lemma eqn (k : ℕ) : Real.pi = (approx k : ℝ) + 4 * ∫ x in (0:ℝ).
       field_simp
       ring
     rw [h, integral_pow, integral_pow] at ih
-    simp only [one_pow, Nat.succ_ne_zero, zero_pow, ne_eq, not_false_eq_true, sub_zero, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] at ih
+    simp [Nat.succ_ne_zero, zero_pow] at ih
     rw [show (4*(k:ℝ)+2+1) = 4*k+3 by ring] at ih
-    simp only [approx, Finset.sum_range_succ, Rat.cast_mul, Rat.cast_add, Rat.cast_sub, Rat.cast_div, Rat.cast_one, Rat.cast_ofNat, Rat.cast_natCast] at *
+    simp [approx, Finset.sum_range_succ, Rat.cast_sub, Rat.cast_div] at *
     linarith
 private lemma bounds (k : ℕ) : (approx k : ℝ) ≤ Real.pi ∧ Real.pi ≤ (upper k : ℝ) := by
   have h0 : 0 ≤ ∫ x in (0:ℝ)..1, R k x := integral_nonneg (by norm_num) (by intro x hx; unfold R; have := hx.1; positivity)
@@ -80,6 +80,6 @@ private lemma castFloor (q : ℚ) : q.floor = ⌊(q : ℝ)⌋ := (Rat.floor_cast
     have EU : ⌊t*(upper k:ℝ)⌋ = z := Int.floor_eq_iff.mpr ⟨by linarith, by rw [huw, mul_add]; linarith [min_le_right (t*Real.pi-z) ((z:ℝ)+1-t*Real.pi)]⟩
     refine ⟨k, ?_⟩
     unfold block
-    simp only [castFloor, Rat.cast_mul, Rat.cast_pow, Rat.cast_ofNat]
+    simp [castFloor]
     change _ at EL
     simp [show ⌊(10:ℝ)^(start+len)*(approx k:ℝ)⌋ = ⌊(10:ℝ)^(start+len)*(upper k:ℝ)⌋ from EL.trans EU.symm]

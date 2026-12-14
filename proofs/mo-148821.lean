@@ -6,20 +6,22 @@ import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
+open Finset Sum OMA.S_mo_148821
+
 section ProofMo148821
 
 /-! ## Part 1: Double-counting (`certified → guaranteed`) -/
 
 private def endpointSum {n : ℕ} (φ : Fin n → ℤ) (e : Sym2 (Fin n)) : ℤ :=
-  ∑ v ∈ Finset.univ.filter (fun v => v ∈ e), φ v
+  ∑ v ∈ univ.filter (fun v => v ∈ e), φ v
 
-private lemma sum_endpointSum {n : ℕ} (E : OMA.S_mo_148821.Edges n) (φ : Fin n → ℤ) :
-    ∑ e ∈ E, endpointSum φ e = ∑ v : Fin n, (OMA.S_mo_148821.degreeAt E v : ℤ) * φ v := by
-  unfold endpointSum OMA.S_mo_148821.degreeAt
-  simp only [Finset.sum_filter]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
+private lemma sum_endpointSum {n : ℕ} (E : Edges n) (φ : Fin n → ℤ) :
+    ∑ e ∈ E, endpointSum φ e = ∑ v : Fin n, (degreeAt E v : ℤ) * φ v := by
+  unfold endpointSum degreeAt
+  simp only [sum_filter]
+  rw [sum_comm]
+  refine sum_congr rfl fun v _ => ?_
+  rw [← sum_filter, sum_const, nsmul_eq_mul]
 
 private lemma exists_endpoints_of_mem_edgeSet {n : ℕ} {G : SimpleGraph (Fin n)}
     {e : Sym2 (Fin n)} (he : e ∈ G.edgeSet) :
@@ -31,60 +33,60 @@ private lemma exists_endpoints_of_mem_edgeSet {n : ℕ} {G : SimpleGraph (Fin n)
     have hne : u ≠ w := G.ne_of_adj hadj
     refine ⟨u, w, hne, rfl, fun φ => ?_⟩
     unfold endpointSum
-    have hfilt : Finset.univ.filter (fun v : Fin n => v ∈ Sym2.mk u w) = {u, w} := by
+    have hfilt : univ.filter (fun v : Fin n => v ∈ Sym2.mk u w) = {u, w} := by
       ext v
       simp [Sym2.mem_iff]
-    rw [hfilt, Finset.sum_pair hne]
+    rw [hfilt, sum_pair hne]
 
-private lemma mem_lbl_iff {b n : ℕ} (R : Fin b → OMA.S_mo_148821.Edges n) (v : Fin n) (i : Fin b) :
-    i ∈ (Finset.univ.filter (fun j : Fin b => 0 < OMA.S_mo_148821.degreeAt (R j) v)) ↔
+private lemma mem_lbl_iff {b n : ℕ} (R : Fin b → Edges n) (v : Fin n) (i : Fin b) :
+    i ∈ (univ.filter (fun j : Fin b => 0 < degreeAt (R j) v)) ↔
       ∃ f ∈ R i, v ∈ f := by
   simp [OMA.S_mo_148821.degreeAt, Finset.card_pos, Finset.Nonempty]
 
 private lemma degreeAt_Ri_cast {b n : ℕ} {G : SimpleGraph (Fin n)}
-    {R : Fin b → OMA.S_mo_148821.Edges n} (hR : ∀ i, OMA.S_mo_148821.feasible G 1 (R i))
+    {R : Fin b → Edges n} (hR : ∀ i, feasible G 1 (R i))
     (v : Fin n) (i : Fin b) :
-    (OMA.S_mo_148821.degreeAt (R i) v : ℤ) =
-      if i ∈ Finset.univ.filter (fun j : Fin b => 0 < OMA.S_mo_148821.degreeAt (R j) v)
+    (degreeAt (R i) v : ℤ) =
+      if i ∈ univ.filter (fun j : Fin b => 0 < degreeAt (R j) v)
       then 1 else 0 := by
-  have hle : OMA.S_mo_148821.degreeAt (R i) v ≤ 1 := (hR i).2 v
+  have hle : degreeAt (R i) v ≤ 1 := (hR i).2 v
   split_ifs with hmem
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hmem
+  · simp only [mem_filter, mem_univ, true_and] at hmem
     omega
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_lt, Nat.le_zero] at hmem
+  · simp only [mem_filter, mem_univ, true_and, not_lt, Nat.le_zero] at hmem
     simp [hmem]
 
-private theorem certified_imp_guaranteed {b p q : ℕ} (hcert : OMA.S_mo_148821.certified b p q) :
-    OMA.S_mo_148821.guaranteed b p q := by
+private theorem certified_imp_guaranteed {b p q : ℕ} (hcert : certified b p q) :
+    guaranteed b p q := by
   rcases hcert with ⟨L, h, a, hL, hvtx, hx, hyz⟩
   intro n G R O hlegal hfeasO
   rcases hlegal with ⟨hR_feas, hR_disj, hR_max⟩
   rcases hfeasO with ⟨hO_sub, hO_deg⟩
-  let lbl : Fin n → OMA.S_mo_148821.Label b :=
-    fun v => Finset.univ.filter (fun j : Fin b => 0 < OMA.S_mo_148821.degreeAt (R j) v)
+  let lbl : Fin n → Label b :=
+    fun v => univ.filter (fun j : Fin b => 0 < degreeAt (R j) v)
   let φh : Fin n → ℤ := fun v => (h (lbl v) : ℤ)
-  have hpwd : (↑(Finset.univ : Finset (Fin b)) : Set (Fin b)).PairwiseDisjoint R := by
+  have hpwd : (↑(univ : Finset (Fin b)) : Set (Fin b)).PairwiseDisjoint R := by
     intro i _ j _ hij
     rcases lt_or_gt_of_ne hij with hlt | hgt
     · exact hR_disj i j hlt
     · exact (hR_disj j i hgt).symm
   have hpwd_inter :
-      (↑(Finset.univ : Finset (Fin b)) : Set (Fin b)).PairwiseDisjoint (fun i => R i ∩ O) := by
+      (↑(univ : Finset (Fin b)) : Set (Fin b)).PairwiseDisjoint (fun i => R i ∩ O) := by
     intro i hi j hj hij
-    exact (hpwd hi hj hij).mono Finset.inter_subset_left Finset.inter_subset_left
-  let O_out : OMA.S_mo_148821.Edges n := O.filter (fun e => ∀ i : Fin b, e ∉ R i)
-  let O_in_all : OMA.S_mo_148821.Edges n := Finset.univ.biUnion (fun i => R i ∩ O)
+    exact (hpwd hi hj hij).mono inter_subset_left inter_subset_left
+  let O_out : Edges n := O.filter (fun e => ∀ i : Fin b, e ∉ R i)
+  let O_in_all : Edges n := univ.biUnion (fun i => R i ∩ O)
   have hO_disj : Disjoint O_out O_in_all := by
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro e he_out he_in
-    simp only [O_out, Finset.mem_filter] at he_out
-    simp only [O_in_all, Finset.mem_biUnion, Finset.mem_univ, true_and, Finset.mem_inter] at he_in
+    simp only [O_out, mem_filter] at he_out
+    simp only [O_in_all, mem_biUnion, mem_univ, true_and, mem_inter] at he_in
     rcases he_in with ⟨i, hi, _⟩
     exact he_out.2 i hi
   have hO_union : O_out ∪ O_in_all = O := by
     ext e
-    simp only [O_out, O_in_all, Finset.mem_union, Finset.mem_filter, Finset.mem_biUnion,
-      Finset.mem_univ, true_and, Finset.mem_inter]
+    simp only [O_out, O_in_all, mem_union, mem_filter, mem_biUnion,
+      mem_univ, true_and, mem_inter]
     constructor
     · rintro (⟨heO, _⟩ | ⟨i, _, heO⟩) <;> exact heO
     · intro heO
@@ -94,16 +96,16 @@ private theorem certified_imp_guaranteed {b p q : ℕ} (hcert : OMA.S_mo_148821.
       · exact Or.inl ⟨heO, fun i hi => hex ⟨i, hi⟩⟩
   have hO_card : (O.card : ℤ) = (O_out.card : ℤ) + ∑ i : Fin b, ((R i ∩ O).card : ℤ) := by
     conv_lhs => rw [← hO_union]
-    rw [Finset.card_union_of_disjoint hO_disj, Finset.card_biUnion hpwd_inter]
+    rw [card_union_of_disjoint hO_disj, card_biUnion hpwd_inter]
     push_cast
     rfl
   have hO_sum_h : ∑ e ∈ O, endpointSum φh e =
       (∑ e ∈ O_out, endpointSum φh e) + ∑ i : Fin b, ∑ e ∈ R i ∩ O, endpointSum φh e := by
     conv_lhs => rw [← hO_union]
-    rw [Finset.sum_union hO_disj, Finset.sum_biUnion hpwd_inter]
+    rw [sum_union hO_disj, sum_biUnion hpwd_inter]
   have h_edge_out : ∀ e ∈ O_out, (L : ℤ) * (p : ℤ) ≤ endpointSum φh e := by
     intro e he
-    simp only [O_out, Finset.mem_filter] at he
+    simp only [O_out, mem_filter] at he
     rcases exists_endpoints_of_mem_edgeSet (hO_sub e he.1) with ⟨u, w, _, rfl, hend⟩
     rw [hend]
     have hcov : ∀ i : Fin b, i ∈ lbl u ∨ i ∈ lbl w := by
@@ -119,9 +121,9 @@ private theorem certified_imp_guaranteed {b p q : ℕ} (hcert : OMA.S_mo_148821.
   have h_sum_out : (L : ℤ) * (p : ℤ) * (O_out.card : ℤ) ≤ ∑ e ∈ O_out, endpointSum φh e := by
     calc (L : ℤ) * (p : ℤ) * (O_out.card : ℤ)
         = ∑ _e ∈ O_out, (L : ℤ) * (p : ℤ) := by
-          rw [Finset.sum_const, nsmul_eq_mul]
+          rw [sum_const, nsmul_eq_mul]
           ring
-      _ ≤ ∑ e ∈ O_out, endpointSum φh e := Finset.sum_le_sum h_edge_out
+      _ ≤ ∑ e ∈ O_out, endpointSum φh e := sum_le_sum h_edge_out
   have h_edge_Ri : ∀ (i : Fin b) (e : Sym2 (Fin n)), e ∈ R i →
       endpointSum (fun v => a (lbl v) i) e ≤ (L : ℤ) * (q : ℤ) ∧
       (L : ℤ) * (p : ℤ) + endpointSum (fun v => a (lbl v) i) e ≤
@@ -136,7 +138,7 @@ private theorem certified_imp_guaranteed {b p q : ℕ} (hcert : OMA.S_mo_148821.
       intro j hj
       have hnot : ∀ k, k ≤ j → Sym2.mk u w ∉ R k := by
         intro k hk
-        exact Finset.disjoint_right.mp (hR_disj k i (lt_of_le_of_lt hk hj)) heRi
+        exact disjoint_right.mp (hR_disj k i (lt_of_le_of_lt hk hj)) heRi
       rcases hR_max j (Sym2.mk u w) heG hnot with ⟨f, hfR, v, hve, hvf⟩
       rcases Sym2.mem_iff.mp hve with hvu | hvw
       · subst hvu
@@ -151,29 +153,29 @@ private theorem certified_imp_guaranteed {b p q : ℕ} (hcert : OMA.S_mo_148821.
     intro i
     have h1 : ∑ e ∈ R i ∩ O, ((L : ℤ) * (p : ℤ) + endpointSum (fun v => a (lbl v) i) e) ≤
         ∑ e ∈ R i ∩ O, ((L : ℤ) * (q : ℤ) + endpointSum φh e) :=
-      Finset.sum_le_sum fun e he => (h_edge_Ri i e (Finset.mem_inter.mp he).1).2
+      sum_le_sum fun e he => (h_edge_Ri i e (mem_inter.mp he).1).2
     have h2 : ∑ e ∈ R i \ O, endpointSum (fun v => a (lbl v) i) e ≤
         ∑ _e ∈ R i \ O, (L : ℤ) * (q : ℤ) :=
-      Finset.sum_le_sum fun e he => (h_edge_Ri i e (Finset.mem_sdiff.mp he).1).1
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.sum_const,
+      sum_le_sum fun e he => (h_edge_Ri i e (mem_sdiff.mp he).1).1
+    rw [sum_add_distrib, sum_add_distrib, sum_const, sum_const,
       nsmul_eq_mul, nsmul_eq_mul] at h1
-    rw [Finset.sum_const, nsmul_eq_mul] at h2
+    rw [sum_const, nsmul_eq_mul] at h2
     have hdisj_part : Disjoint (R i ∩ O) (R i \ O) := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro e he1 he2
-      exact (Finset.mem_sdiff.mp he2).2 (Finset.mem_inter.mp he1).2
+      exact (mem_sdiff.mp he2).2 (mem_inter.mp he1).2
     have hunion_part : (R i ∩ O) ∪ (R i \ O) = R i := by
       ext e
-      simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_sdiff]
+      simp only [mem_union, mem_inter, mem_sdiff]
       tauto
     have hsum_part : ∑ e ∈ R i, endpointSum (fun v => a (lbl v) i) e =
         (∑ e ∈ R i ∩ O, endpointSum (fun v => a (lbl v) i) e) +
         (∑ e ∈ R i \ O, endpointSum (fun v => a (lbl v) i) e) := by
       conv_lhs => rw [← hunion_part]
-      exact Finset.sum_union hdisj_part
+      exact sum_union hdisj_part
     have hcard_part : ((R i).card : ℤ) = ((R i ∩ O).card : ℤ) + ((R i \ O).card : ℤ) := by
       conv_lhs => rw [← hunion_part]
-      rw [Finset.card_union_of_disjoint hdisj_part]
+      rw [card_union_of_disjoint hdisj_part]
       push_cast
       rfl
     have hmul_p : (L : ℤ) * (p : ℤ) * ((R i ∩ O).card : ℤ) =
@@ -184,19 +186,19 @@ private theorem certified_imp_guaranteed {b p q : ℕ} (hcert : OMA.S_mo_148821.
       rw [hcard_part]
       ring
     linarith
-  have h_sum_rounds := Finset.sum_le_sum (s := Finset.univ) (fun i _ => h_round i)
-  rw [Finset.sum_add_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at h_sum_rounds
+  have h_sum_rounds := sum_le_sum (s := univ) (fun i _ => h_round i)
+  rw [sum_add_distrib, sum_add_distrib, ← mul_sum, ← mul_sum] at h_sum_rounds
   have h_sum_a : ∑ i : Fin b, ∑ e ∈ R i, endpointSum (fun v => a (lbl v) i) e =
       ∑ v : Fin n, ∑ i ∈ lbl v, a (lbl v) i := by
     simp_rw [sum_endpointSum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun v _ => ?_
+    rw [sum_comm]
+    refine sum_congr rfl fun v _ => ?_
     simp_rw [degreeAt_Ri_cast hR_feas v]
-    simp [lbl, Finset.sum_filter]
+    simp [lbl, sum_filter]
   have h_sum_O_ub : ∑ e ∈ O, endpointSum φh e ≤ ∑ v : Fin n, ∑ i ∈ lbl v, a (lbl v) i := by
     rw [sum_endpointSum]
-    refine Finset.sum_le_sum fun v _ => ?_
-    have hdeg_le : (OMA.S_mo_148821.degreeAt O v : ℤ) ≤ (b : ℤ) := by exact_mod_cast hO_deg v
+    refine sum_le_sum fun v _ => ?_
+    have hdeg_le : (degreeAt O v : ℤ) ≤ (b : ℤ) := by exact_mod_cast hO_deg v
     have hh_nonneg : (0 : ℤ) ≤ φh v := Nat.cast_nonneg _
     exact le_trans (mul_le_mul_of_nonneg_right hdeg_le hh_nonneg) (hvtx (lbl v))
   have h_main_int : (L : ℤ) * ((p * O.card : ℕ) : ℤ) ≤
@@ -220,13 +222,13 @@ private theorem certified_imp_guaranteed {b p q : ℕ} (hcert : OMA.S_mo_148821.
 private def rowTriEquiv {R : Type} (v : R → ℚ) :
     {r : R // v r = 0} ⊕ ({r : R // 0 < v r} ⊕ {r : R // v r < 0}) ≃ R where
   toFun
-    | Sum.inl z => z.1
-    | Sum.inr (Sum.inl p) => p.1
-    | Sum.inr (Sum.inr n) => n.1
+    | inl z => z.1
+    | inr (inl p) => p.1
+    | inr (inr n) => n.1
   invFun r :=
-    if hz : v r = 0 then Sum.inl ⟨r, hz⟩
-    else if hp : 0 < v r then Sum.inr (Sum.inl ⟨r, hp⟩)
-    else Sum.inr (Sum.inr ⟨r, lt_of_le_of_ne (le_of_not_gt hp) hz⟩)
+    if hz : v r = 0 then inl ⟨r, hz⟩
+    else if hp : 0 < v r then inr (inl ⟨r, hp⟩)
+    else inr (inr ⟨r, lt_of_le_of_ne (le_of_not_gt hp) hz⟩)
   left_inv x := by
     rcases x with ⟨r, hz⟩ | (⟨r, hp⟩ | ⟨r, hn⟩)
     · simp [hz]
@@ -273,12 +275,12 @@ private theorem rat_farkas : ∀ (d : ℕ) {R : Type} [Fintype R] [DecidableEq R
     let R' := Z ⊕ (P × N)
     let A' : R' → Fin d → ℚ := fun idx j =>
       match idx with
-      | Sum.inl z => A z.1 j.castSucc
-      | Sum.inr (p, n) => (-A n.1 last) * A p.1 j.castSucc + A p.1 last * A n.1 j.castSucc
+      | inl z => A z.1 j.castSucc
+      | inr (p, n) => (-A n.1 last) * A p.1 j.castSucc + A p.1 last * A n.1 j.castSucc
     let c' : R' → ℚ := fun idx =>
       match idx with
-      | Sum.inl z => c z.1
-      | Sum.inr (p, n) => (-A n.1 last) * c p.1 + A p.1 last * c n.1
+      | inl z => c z.1
+      | inr (p, n) => (-A n.1 last) * c p.1 + A p.1 last * c n.1
     rcases ih A' c' with ⟨x', hx'⟩ | ⟨y', hy'_nonneg, hy'_zero, hy'_neg⟩
     · refine Or.inl ?_
       let s : R → ℚ := fun r => ∑ j : Fin d, A r j.castSucc * x' j
@@ -286,12 +288,12 @@ private theorem rat_farkas : ∀ (d : ℕ) {R : Type} [Fintype R] [DecidableEq R
       let UB : P → ℚ := fun p => (c p.1 - s p.1) / A p.1 last
       have h_lb_ub : ∀ (p : P) (n : N), LB n ≤ UB p := by
         intro p n
-        have hpn := hx' (Sum.inr (p, n))
-        have hsum_pn : ∑ j : Fin d, A' (Sum.inr (p, n)) j * x' j =
+        have hpn := hx' (inr (p, n))
+        have hsum_pn : ∑ j : Fin d, A' (inr (p, n)) j * x' j =
             (-A n.1 last) * s p.1 + A p.1 last * s n.1 := by
-          simp only [A', s, Finset.mul_sum]
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl fun j _ => by ring
+          simp only [A', s, mul_sum]
+          rw [← sum_add_distrib]
+          refine sum_congr rfl fun j _ => by ring
         rw [hsum_pn] at hpn
         have hap : 0 < A p.1 last := p.2
         have han : 0 < -A n.1 last := neg_pos.mpr n.2
@@ -308,23 +310,23 @@ private theorem rat_farkas : ∀ (d : ℕ) {R : Type} [Fintype R] [DecidableEq R
           linarith
         exact le_of_mul_le_mul_left hmul_le hprod
       have hex_last : ∃ x_last : ℚ, (∀ n : N, LB n ≤ x_last) ∧ (∀ p : P, x_last ≤ UB p) := by
-        by_cases hN : (Finset.univ : Finset N).Nonempty
-        · refine ⟨(Finset.univ : Finset N).sup' hN LB, ?_, ?_⟩
+        by_cases hN : (univ : Finset N).Nonempty
+        · refine ⟨(univ : Finset N).sup' hN LB, ?_, ?_⟩
           · intro n
-            exact Finset.le_sup' LB (Finset.mem_univ n)
+            exact le_sup' LB (mem_univ n)
           · intro p
-            exact Finset.sup'_le hN LB fun n _ => h_lb_ub p n
-        · by_cases hP : (Finset.univ : Finset P).Nonempty
-          · refine ⟨(Finset.univ : Finset P).inf' hP UB, ?_, ?_⟩
+            exact sup'_le hN LB fun n _ => h_lb_ub p n
+        · by_cases hP : (univ : Finset P).Nonempty
+          · refine ⟨(univ : Finset P).inf' hP UB, ?_, ?_⟩
             · intro n
-              exact False.elim (hN ⟨n, Finset.mem_univ n⟩)
+              exact False.elim (hN ⟨n, mem_univ n⟩)
             · intro p
-              exact Finset.inf'_le UB (Finset.mem_univ p)
+              exact inf'_le UB (mem_univ p)
           · refine ⟨0, ?_, ?_⟩
             · intro n
-              exact False.elim (hN ⟨n, Finset.mem_univ n⟩)
+              exact False.elim (hN ⟨n, mem_univ n⟩)
             · intro p
-              exact False.elim (hP ⟨p, Finset.mem_univ p⟩)
+              exact False.elim (hP ⟨p, mem_univ p⟩)
       rcases hex_last with ⟨x_last, hLB, hUB⟩
       refine ⟨Fin.snoc x' x_last, fun r => ?_⟩
       rw [Fin.sum_univ_castSucc]
@@ -338,7 +340,7 @@ private theorem rat_farkas : ∀ (d : ℕ) {R : Type} [Fintype R] [DecidableEq R
         dsimp [LB] at h2
         rw [mul_div_cancel₀ _ (ne_of_gt han)] at h2
         linarith
-      · have h1 := hx' (Sum.inl ⟨r, hz⟩)
+      · have h1 := hx' (inl ⟨r, hz⟩)
         dsimp [A', c'] at h1
         change s r ≤ c r at h1
         rw [hz]
@@ -353,59 +355,59 @@ private theorem rat_farkas : ∀ (d : ℕ) {R : Type} [Fintype R] [DecidableEq R
       let eR := rowTriEquiv (fun r => A r last)
       let y : R → ℚ := fun r =>
         match eR.symm r with
-        | Sum.inl z => y' (Sum.inl z)
-        | Sum.inr (Sum.inl p) => ∑ n : N, y' (Sum.inr (p, n)) * (-A n.1 last)
-        | Sum.inr (Sum.inr n) => ∑ p : P, y' (Sum.inr (p, n)) * A p.1 last
+        | inl z => y' (inl z)
+        | inr (inl p) => ∑ n : N, y' (inr (p, n)) * (-A n.1 last)
+        | inr (inr n) => ∑ p : P, y' (inr (p, n)) * A p.1 last
       have hy_nonneg : ∀ r : R, 0 ≤ y r := by
         intro r
         dsimp [y]
         rcases eR.symm r with z | (p | n)
-        · exact hy'_nonneg (Sum.inl z)
-        · exact Finset.sum_nonneg fun n _ =>
-            mul_nonneg (hy'_nonneg (Sum.inr (p, n))) (le_of_lt (neg_pos.mpr n.2))
-        · exact Finset.sum_nonneg fun p _ =>
-            mul_nonneg (hy'_nonneg (Sum.inr (p, n))) (le_of_lt p.2)
+        · exact hy'_nonneg (inl z)
+        · exact sum_nonneg fun n _ =>
+            mul_nonneg (hy'_nonneg (inr (p, n))) (le_of_lt (neg_pos.mpr n.2))
+        · exact sum_nonneg fun p _ =>
+            mul_nonneg (hy'_nonneg (inr (p, n))) (le_of_lt p.2)
       have h_sum_φ : ∀ φ : R → ℚ,
           ∑ r : R, y r * φ r =
-            (∑ z : Z, y' (Sum.inl z) * φ z.1) +
+            (∑ z : Z, y' (inl z) * φ z.1) +
             ∑ p : P, ∑ n : N,
-              y' (Sum.inr (p, n)) * ((-A n.1 last) * φ p.1 + A p.1 last * φ n.1) := by
+              y' (inr (p, n)) * ((-A n.1 last) * φ p.1 + A p.1 last * φ n.1) := by
         intro φ
         rw [← eR.sum_comp, Fintype.sum_sum_type, Fintype.sum_sum_type]
-        have hz_sum : ∑ z : Z, y (eR (Sum.inl z)) * φ (eR (Sum.inl z)) =
-            ∑ z : Z, y' (Sum.inl z) * φ z.1 := by
-          refine Finset.sum_congr rfl fun z _ => ?_
+        have hz_sum : ∑ z : Z, y (eR (inl z)) * φ (eR (inl z)) =
+            ∑ z : Z, y' (inl z) * φ z.1 := by
+          refine sum_congr rfl fun z _ => ?_
           simp only [y, Equiv.symm_apply_apply]
           rfl
-        have hp_sum : ∑ p : P, y (eR (Sum.inr (Sum.inl p))) * φ (eR (Sum.inr (Sum.inl p))) =
-            ∑ p : P, ∑ n : N, y' (Sum.inr (p, n)) * (-A n.1 last) * φ p.1 := by
-          refine Finset.sum_congr rfl fun p _ => ?_
+        have hp_sum : ∑ p : P, y (eR (inr (inl p))) * φ (eR (inr (inl p))) =
+            ∑ p : P, ∑ n : N, y' (inr (p, n)) * (-A n.1 last) * φ p.1 := by
+          refine sum_congr rfl fun p _ => ?_
           simp only [y, Equiv.symm_apply_apply]
           dsimp [eR, rowTriEquiv]
-          rw [Finset.sum_mul]
-        have hn_sum : ∑ n : N, y (eR (Sum.inr (Sum.inr n))) * φ (eR (Sum.inr (Sum.inr n))) =
-            ∑ p : P, ∑ n : N, y' (Sum.inr (p, n)) * A p.1 last * φ n.1 := by
-          rw [← Finset.sum_comm]
-          refine Finset.sum_congr rfl fun n _ => ?_
+          rw [sum_mul]
+        have hn_sum : ∑ n : N, y (eR (inr (inr n))) * φ (eR (inr (inr n))) =
+            ∑ p : P, ∑ n : N, y' (inr (p, n)) * A p.1 last * φ n.1 := by
+          rw [← sum_comm]
+          refine sum_congr rfl fun n _ => ?_
           simp only [y, Equiv.symm_apply_apply]
           dsimp [eR, rowTriEquiv]
-          rw [Finset.sum_mul]
+          rw [sum_mul]
         rw [hz_sum, hp_sum, hn_sum]
         congr 1
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun p _ => ?_
-        rw [← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun n _ => by ring
+        rw [← sum_add_distrib]
+        refine sum_congr rfl fun p _ => ?_
+        rw [← sum_add_distrib]
+        refine sum_congr rfl fun n _ => by ring
       refine ⟨y, hy_nonneg, ?_, ?_⟩
       · intro j
         refine Fin.lastCases ?_ ?_ j
         · rw [h_sum_φ (fun r => A r last)]
-          have hz0 : ∑ z : Z, y' (Sum.inl z) * A z.1 last = 0 := by
-            refine Finset.sum_eq_zero fun z _ => ?_
+          have hz0 : ∑ z : Z, y' (inl z) * A z.1 last = 0 := by
+            refine sum_eq_zero fun z _ => ?_
             rw [z.2, mul_zero]
           have hpn0 : ∑ p : P, ∑ n : N,
-              y' (Sum.inr (p, n)) * ((-A n.1 last) * A p.1 last + A p.1 last * A n.1 last) = 0 := by
-            refine Finset.sum_eq_zero fun p _ => Finset.sum_eq_zero fun n _ => by ring
+              y' (inr (p, n)) * ((-A n.1 last) * A p.1 last + A p.1 last * A n.1 last) = 0 := by
+            refine sum_eq_zero fun p _ => sum_eq_zero fun n _ => by ring
           rw [hz0, hpn0, add_zero]
         · intro i
           rw [h_sum_φ (fun r => A r i.castSucc)]
@@ -436,23 +438,23 @@ private theorem rat_farkas_fintype {R V : Type} [Fintype R] [DecidableEq R] [Fin
 /-! ## Part 3a: LP Formulation and Dual Integer Weights -/
 
 private abbrev ValidX (b : ℕ) :=
-  {st : OMA.S_mo_148821.Label b × OMA.S_mo_148821.Label b //
+  {st : Label b × Label b //
     ∀ i : Fin b, i ∈ st.1 ∨ i ∈ st.2}
 
 private abbrev ValidYZ (b : ℕ) :=
-  {sti : OMA.S_mo_148821.Label b × OMA.S_mo_148821.Label b × Fin b //
+  {sti : Label b × Label b × Fin b //
     sti.2.2 ∈ sti.1 ∧ sti.2.2 ∈ sti.2.1 ∧
     ∀ j : Fin b, j < sti.2.2 → j ∈ sti.1 ∨ j ∈ sti.2.1}
 
 private structure DualWeights (b p q : ℕ) where
-  N : OMA.S_mo_148821.Label b → ℕ
+  N : Label b → ℕ
   X : ValidX b → ℕ
   Y : ValidYZ b → ℕ
   Z : ValidYZ b → ℕ
-  eq_Ri : ∀ (s : OMA.S_mo_148821.Label b) (i : Fin b), i ∈ s →
+  eq_Ri : ∀ (s : Label b) (i : Fin b), i ∈ s →
     (∑ e : ValidYZ b, if e.1.1 = s ∧ e.1.2.2 = i then Y e + Z e else 0) +
     (∑ e : ValidYZ b, if e.1.2.1 = s ∧ e.1.2.2 = i then Y e + Z e else 0) = N s
-  le_O : ∀ (s : OMA.S_mo_148821.Label b),
+  le_O : ∀ (s : Label b),
     (∑ e : ValidX b, if e.1.1 = s then X e else 0) +
     (∑ e : ValidX b, if e.1.2 = s then X e else 0) +
     (∑ e : ValidYZ b, if e.1.1 = s then Y e else 0) +
@@ -486,77 +488,77 @@ private lemma exists_nat_of_nonneg_of_den_dvd {r : ℚ} {L : ℕ} (hr : 0 ≤ r)
   exact_mod_cast hcast.trans hz
 
 private abbrev LPVar (b : ℕ) :=
-  OMA.S_mo_148821.Label b ⊕ (OMA.S_mo_148821.Label b × Fin b)
+  Label b ⊕ (Label b × Fin b)
 
 private abbrev LPCon (b : ℕ) :=
-  OMA.S_mo_148821.Label b ⊕
-  (OMA.S_mo_148821.Label b ⊕
+  Label b ⊕
+  (Label b ⊕
     (ValidX b ⊕ (ValidYZ b ⊕ ValidYZ b)))
 
 private def lpMatrix (b : ℕ) : LPCon b → LPVar b → ℚ
-  | Sum.inl s, Sum.inl s' => if s' = s then -1 else 0
-  | Sum.inl _, Sum.inr _ => 0
-  | Sum.inr (Sum.inl s), Sum.inl s' => if s' = s then (b : ℚ) else 0
-  | Sum.inr (Sum.inl s), Sum.inr (s', i') => if s' = s ∧ i' ∈ s then -1 else 0
-  | Sum.inr (Sum.inr (Sum.inl e)), Sum.inl s' =>
+  | inl s, inl s' => if s' = s then -1 else 0
+  | inl _, inr _ => 0
+  | inr (inl s), inl s' => if s' = s then (b : ℚ) else 0
+  | inr (inl s), inr (s', i') => if s' = s ∧ i' ∈ s then -1 else 0
+  | inr (inr (inl e)), inl s' =>
       (if e.1.1 = s' then -1 else 0) + (if e.1.2 = s' then -1 else 0)
-  | Sum.inr (Sum.inr (Sum.inl _)), Sum.inr _ => 0
-  | Sum.inr (Sum.inr (Sum.inr (Sum.inl e))), Sum.inl s' =>
+  | inr (inr (inl _)), inr _ => 0
+  | inr (inr (inr (inl e))), inl s' =>
       (if e.1.1 = s' then -1 else 0) + (if e.1.2.1 = s' then -1 else 0)
-  | Sum.inr (Sum.inr (Sum.inr (Sum.inl e))), Sum.inr (s', i') =>
+  | inr (inr (inr (inl e))), inr (s', i') =>
       (if e.1.1 = s' ∧ e.1.2.2 = i' then 1 else 0) +
       (if e.1.2.1 = s' ∧ e.1.2.2 = i' then 1 else 0)
-  | Sum.inr (Sum.inr (Sum.inr (Sum.inr _))), Sum.inl _ => 0
-  | Sum.inr (Sum.inr (Sum.inr (Sum.inr e))), Sum.inr (s', i') =>
+  | inr (inr (inr (inr _))), inl _ => 0
+  | inr (inr (inr (inr e))), inr (s', i') =>
       (if e.1.1 = s' ∧ e.1.2.2 = i' then 1 else 0) +
       (if e.1.2.1 = s' ∧ e.1.2.2 = i' then 1 else 0)
 
 private def lpRhs (b p q : ℕ) : LPCon b → ℚ
-  | Sum.inl _ => 0
-  | Sum.inr (Sum.inl _) => 0
-  | Sum.inr (Sum.inr (Sum.inl _)) => -(p : ℚ)
-  | Sum.inr (Sum.inr (Sum.inr (Sum.inl _))) => (q : ℚ) - (p : ℚ)
-  | Sum.inr (Sum.inr (Sum.inr (Sum.inr _))) => (q : ℚ)
+  | inl _ => 0
+  | inr (inl _) => 0
+  | inr (inr (inl _)) => -(p : ℚ)
+  | inr (inr (inr (inl _))) => (q : ℚ) - (p : ℚ)
+  | inr (inr (inr (inr _))) => (q : ℚ)
 
 private lemma lp_primal_to_certified {b p q : ℕ}
     (x : LPVar b → ℚ) (hx : ∀ r : LPCon b, ∑ v : LPVar b, lpMatrix b r v * x v ≤ lpRhs b p q r) :
-    OMA.S_mo_148821.certified b p q := by
-  have hx_nh : ∀ s : OMA.S_mo_148821.Label b, 0 ≤ x (Sum.inl s) := by
+    certified b p q := by
+  have hx_nh : ∀ s : Label b, 0 ≤ x (inl s) := by
     intro s
-    have hrow := hx (Sum.inl s)
+    have hrow := hx (inl s)
     rw [Fintype.sum_sum_type] at hrow
     simp only [lpMatrix, lpRhs, ite_mul, neg_mul, one_mul, zero_mul,
-      Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte, Finset.sum_const_zero, add_zero] at hrow
+      sum_ite_eq', mem_univ, ↓reduceIte, sum_const_zero, add_zero] at hrow
     linarith
   let L : ℕ := ∏ v : LPVar b, (x v).den
-  have hL : 0 < L := Finset.prod_pos fun v _ => (x v).den_pos
+  have hL : 0 < L := prod_pos fun v _ => (x v).den_pos
   have hdvd : ∀ v : LPVar b, (x v).den ∣ L :=
-    fun v => Finset.dvd_prod_of_mem (fun u => (x u).den) (Finset.mem_univ v)
-  have hex_h : ∀ s : OMA.S_mo_148821.Label b, ∃ m : ℕ, (m : ℚ) = (L : ℚ) * x (Sum.inl s) :=
-    fun s => exists_nat_of_nonneg_of_den_dvd (hx_nh s) (hdvd (Sum.inl s))
-  have hex_a : ∀ (s : OMA.S_mo_148821.Label b) (i : Fin b),
-      ∃ z : ℤ, (z : ℚ) = (L : ℚ) * x (Sum.inr (s, i)) :=
-    fun s i => exists_int_of_den_dvd (hdvd (Sum.inr (s, i)))
+    fun v => dvd_prod_of_mem (fun u => (x u).den) (mem_univ v)
+  have hex_h : ∀ s : Label b, ∃ m : ℕ, (m : ℚ) = (L : ℚ) * x (inl s) :=
+    fun s => exists_nat_of_nonneg_of_den_dvd (hx_nh s) (hdvd (inl s))
+  have hex_a : ∀ (s : Label b) (i : Fin b),
+      ∃ z : ℤ, (z : ℚ) = (L : ℚ) * x (inr (s, i)) :=
+    fun s i => exists_int_of_den_dvd (hdvd (inr (s, i)))
   choose h hh using hex_h
   choose a ha using hex_a
   have hL_nonneg : (0 : ℚ) ≤ (L : ℚ) := Nat.cast_nonneg L
   refine ⟨L, h, a, hL, ?_, ?_, ?_⟩
   · intro s
-    have hrow := hx (Sum.inr (Sum.inl s))
+    have hrow := hx (inr (inl s))
     rw [Fintype.sum_sum_type, Fintype.sum_prod_type] at hrow
-    have h1 : ∑ s' : OMA.S_mo_148821.Label b, lpMatrix b (Sum.inr (Sum.inl s)) (Sum.inl s') * x (Sum.inl s') =
-        (b : ℚ) * x (Sum.inl s) := by
+    have h1 : ∑ s' : Label b, lpMatrix b (inr (inl s)) (inl s') * x (inl s') =
+        (b : ℚ) * x (inl s) := by
       simp [lpMatrix, ite_mul]
-    have h2 : ∑ s' : OMA.S_mo_148821.Label b, ∑ i' : Fin b,
-        lpMatrix b (Sum.inr (Sum.inl s)) (Sum.inr (s', i')) * x (Sum.inr (s', i')) =
-        - ∑ i' ∈ s, x (Sum.inr (s, i')) := by
-      have hinner : ∀ s' : OMA.S_mo_148821.Label b,
-          ∑ i' : Fin b, lpMatrix b (Sum.inr (Sum.inl s)) (Sum.inr (s', i')) * x (Sum.inr (s', i')) =
-          if s' = s then - ∑ i' ∈ s, x (Sum.inr (s', i')) else 0 := by
+    have h2 : ∑ s' : Label b, ∑ i' : Fin b,
+        lpMatrix b (inr (inl s)) (inr (s', i')) * x (inr (s', i')) =
+        - ∑ i' ∈ s, x (inr (s, i')) := by
+      have hinner : ∀ s' : Label b,
+          ∑ i' : Fin b, lpMatrix b (inr (inl s)) (inr (s', i')) * x (inr (s', i')) =
+          if s' = s then - ∑ i' ∈ s, x (inr (s', i')) else 0 := by
         intro s'
         by_cases hs : s' = s
         · subst hs
-          simp [lpMatrix, Finset.sum_neg_distrib]
+          simp [lpMatrix, sum_neg_distrib]
         · simp [lpMatrix, hs]
       simp_rw [hinner]
       simp
@@ -565,21 +567,21 @@ private lemma lp_primal_to_certified {b p q : ℕ}
     have hmul := mul_le_mul_of_nonneg_left hrow hL_nonneg
     have hq_ineq : ((b : ℤ) * (h s : ℤ) : ℚ) ≤ (∑ i ∈ s, a s i : ℚ) := by
       push_cast
-      simp_rw [hh, ha, ← Finset.mul_sum]
+      simp_rw [hh, ha, ← mul_sum]
       linarith
     exact_mod_cast hq_ineq
   · intro s t hcov
     let e : ValidX b := ⟨(s, t), hcov⟩
-    have hrow := hx (Sum.inr (Sum.inr (Sum.inl e)))
+    have hrow := hx (inr (inr (inl e)))
     rw [Fintype.sum_sum_type] at hrow
-    have h1 : ∑ s' : OMA.S_mo_148821.Label b,
-        lpMatrix b (Sum.inr (Sum.inr (Sum.inl e))) (Sum.inl s') * x (Sum.inl s') =
-        - x (Sum.inl s) - x (Sum.inl t) := by
-      simp only [lpMatrix, e, add_mul, Finset.sum_add_distrib, ite_mul, neg_mul, one_mul, zero_mul,
-        Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+    have h1 : ∑ s' : Label b,
+        lpMatrix b (inr (inr (inl e))) (inl s') * x (inl s') =
+        - x (inl s) - x (inl t) := by
+      simp only [lpMatrix, e, add_mul, sum_add_distrib, ite_mul, neg_mul, one_mul, zero_mul,
+        sum_ite_eq, mem_univ, ↓reduceIte]
       ring
-    have h2 : ∑ p' : OMA.S_mo_148821.Label b × Fin b,
-        lpMatrix b (Sum.inr (Sum.inr (Sum.inl e))) (Sum.inr p') * x (Sum.inr p') = 0 := by
+    have h2 : ∑ p' : Label b × Fin b,
+        lpMatrix b (inr (inr (inl e))) (inr p') * x (inr p') = 0 := by
       simp [lpMatrix]
     rw [h1, h2] at hrow
     dsimp [lpRhs] at hrow
@@ -592,21 +594,21 @@ private lemma lp_primal_to_certified {b p q : ℕ}
   · intro s t i his hit hjcov
     let e : ValidYZ b := ⟨(s, t, i), his, hit, hjcov⟩
     have h_pair_a : ∀ r_a : LPVar b → ℚ,
-        (∀ s' i', r_a (Sum.inr (s', i')) =
+        (∀ s' i', r_a (inr (s', i')) =
           (if s = s' ∧ i = i' then 1 else 0) + (if t = s' ∧ i = i' then 1 else 0)) →
-        ∑ p' : OMA.S_mo_148821.Label b × Fin b, r_a (Sum.inr p') * x (Sum.inr p') =
-        x (Sum.inr (s, i)) + x (Sum.inr (t, i)) := by
+        ∑ p' : Label b × Fin b, r_a (inr p') * x (inr p') =
+        x (inr (s, i)) + x (inr (t, i)) := by
       intro r_a hra
       rw [Fintype.sum_prod_type]
-      simp_rw [hra, add_mul, Finset.sum_add_distrib]
-      have hsingle : ∀ u : OMA.S_mo_148821.Label b,
-          ∑ s' : OMA.S_mo_148821.Label b, ∑ i' : Fin b,
-            (if u = s' ∧ i = i' then (1 : ℚ) else 0) * x (Sum.inr (s', i')) =
-          x (Sum.inr (u, i)) := by
+      simp_rw [hra, add_mul, sum_add_distrib]
+      have hsingle : ∀ u : Label b,
+          ∑ s' : Label b, ∑ i' : Fin b,
+            (if u = s' ∧ i = i' then (1 : ℚ) else 0) * x (inr (s', i')) =
+          x (inr (u, i)) := by
         intro u
-        have hin : ∀ s' : OMA.S_mo_148821.Label b,
-            ∑ i' : Fin b, (if u = s' ∧ i = i' then (1 : ℚ) else 0) * x (Sum.inr (s', i')) =
-            if u = s' then x (Sum.inr (s', i)) else 0 := by
+        have hin : ∀ s' : Label b,
+            ∑ i' : Fin b, (if u = s' ∧ i = i' then (1 : ℚ) else 0) * x (inr (s', i')) =
+            if u = s' then x (inr (s', i)) else 0 := by
           intro s'
           by_cases hu : u = s'
           · subst hu
@@ -616,12 +618,12 @@ private lemma lp_primal_to_certified {b p q : ℕ}
         simp
       rw [hsingle s, hsingle t]
     constructor
-    · have hrow := hx (Sum.inr (Sum.inr (Sum.inr (Sum.inr e))))
+    · have hrow := hx (inr (inr (inr (inr e))))
       rw [Fintype.sum_sum_type] at hrow
-      have h1 : ∑ s' : OMA.S_mo_148821.Label b,
-          lpMatrix b (Sum.inr (Sum.inr (Sum.inr (Sum.inr e)))) (Sum.inl s') * x (Sum.inl s') = 0 := by
+      have h1 : ∑ s' : Label b,
+          lpMatrix b (inr (inr (inr (inr e)))) (inl s') * x (inl s') = 0 := by
         simp [lpMatrix]
-      have h2 := h_pair_a (lpMatrix b (Sum.inr (Sum.inr (Sum.inr (Sum.inr e)))))
+      have h2 := h_pair_a (lpMatrix b (inr (inr (inr (inr e)))))
         (fun s' i' => rfl)
       rw [h1, h2] at hrow
       dsimp [lpRhs] at hrow
@@ -631,15 +633,15 @@ private lemma lp_primal_to_certified {b p q : ℕ}
         rw [ha, ha]
         linarith
       exact_mod_cast hq_ineq
-    · have hrow := hx (Sum.inr (Sum.inr (Sum.inr (Sum.inl e))))
+    · have hrow := hx (inr (inr (inr (inl e))))
       rw [Fintype.sum_sum_type] at hrow
-      have h1 : ∑ s' : OMA.S_mo_148821.Label b,
-          lpMatrix b (Sum.inr (Sum.inr (Sum.inr (Sum.inl e)))) (Sum.inl s') * x (Sum.inl s') =
-          - x (Sum.inl s) - x (Sum.inl t) := by
-        simp only [lpMatrix, e, add_mul, Finset.sum_add_distrib, ite_mul, neg_mul, one_mul, zero_mul,
-          Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
+      have h1 : ∑ s' : Label b,
+          lpMatrix b (inr (inr (inr (inl e)))) (inl s') * x (inl s') =
+          - x (inl s) - x (inl t) := by
+        simp only [lpMatrix, e, add_mul, sum_add_distrib, ite_mul, neg_mul, one_mul, zero_mul,
+          sum_ite_eq, mem_univ, ↓reduceIte]
         ring
-      have h2 := h_pair_a (lpMatrix b (Sum.inr (Sum.inr (Sum.inr (Sum.inl e)))))
+      have h2 := h_pair_a (lpMatrix b (inr (inr (inr (inl e)))))
         (fun s' i' => rfl)
       rw [h1, h2] at hrow
       dsimp [lpRhs] at hrow
@@ -657,34 +659,34 @@ private lemma lp_dual_to_weights {b p q : ℕ}
     (hyc : ∑ r : LPCon b, y r * lpRhs b p q r < 0) :
     Nonempty (DualWeights b p q) := by
   let D : ℕ := ∏ r : LPCon b, (y r).den
-  have hD : 0 < D := Finset.prod_pos fun r _ => (y r).den_pos
+  have hD : 0 < D := prod_pos fun r _ => (y r).den_pos
   have hdvd : ∀ r : LPCon b, (y r).den ∣ D :=
-    fun r => Finset.dvd_prod_of_mem (fun u => (y u).den) (Finset.mem_univ r)
+    fun r => dvd_prod_of_mem (fun u => (y u).den) (mem_univ r)
   have hex_W : ∀ r : LPCon b, ∃ m : ℕ, (m : ℚ) = (D : ℚ) * y r :=
     fun r => exists_nat_of_nonneg_of_den_dvd (hy0 r) (hdvd r)
   choose W hW using hex_W
   have hWA : ∀ v : LPVar b, ∑ r : LPCon b, (W r : ℚ) * lpMatrix b r v = 0 := by
     intro v
-    simp_rw [hW, mul_assoc, ← Finset.mul_sum, hyA v, mul_zero]
+    simp_rw [hW, mul_assoc, ← mul_sum, hyA v, mul_zero]
   have hWc : ∑ r : LPCon b, (W r : ℚ) * lpRhs b p q r < 0 := by
-    simp_rw [hW, mul_assoc, ← Finset.mul_sum]
+    simp_rw [hW, mul_assoc, ← mul_sum]
     have hD_pos : (0 : ℚ) < (D : ℚ) := by exact_mod_cast hD
     exact mul_neg_of_pos_of_neg hD_pos hyc
-  let N_nh : OMA.S_mo_148821.Label b → ℕ := fun s => W (Sum.inl s)
-  let N : OMA.S_mo_148821.Label b → ℕ := fun s => W (Sum.inr (Sum.inl s))
-  let X : ValidX b → ℕ := fun e => W (Sum.inr (Sum.inr (Sum.inl e)))
-  let Y : ValidYZ b → ℕ := fun e => W (Sum.inr (Sum.inr (Sum.inr (Sum.inl e))))
-  let Z : ValidYZ b → ℕ := fun e => W (Sum.inr (Sum.inr (Sum.inr (Sum.inr e))))
+  let N_nh : Label b → ℕ := fun s => W (inl s)
+  let N : Label b → ℕ := fun s => W (inr (inl s))
+  let X : ValidX b → ℕ := fun e => W (inr (inr (inl e)))
+  let Y : ValidYZ b → ℕ := fun e => W (inr (inr (inr (inl e))))
+  let Z : ValidYZ b → ℕ := fun e => W (inr (inr (inr (inr e))))
   refine ⟨⟨N, X, Y, Z, ?_, ?_, ?_⟩⟩
   · intro s i his
-    have hcol := hWA (Sum.inr (s, i))
+    have hcol := hWA (inr (s, i))
     rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_sum_type] at hcol
-    have hc1 : ∑ s' : OMA.S_mo_148821.Label b, (W (Sum.inl s') : ℚ) * lpMatrix b (Sum.inl s') (Sum.inr (s, i)) = 0 := by
+    have hc1 : ∑ s' : Label b, (W (inl s') : ℚ) * lpMatrix b (inl s') (inr (s, i)) = 0 := by
       simp [lpMatrix]
-    have hc2 : ∑ s' : OMA.S_mo_148821.Label b,
-        (W (Sum.inr (Sum.inl s')) : ℚ) * lpMatrix b (Sum.inr (Sum.inl s')) (Sum.inr (s, i)) = -(N s : ℚ) := by
-      have hin : ∀ s' : OMA.S_mo_148821.Label b,
-          (W (Sum.inr (Sum.inl s')) : ℚ) * lpMatrix b (Sum.inr (Sum.inl s')) (Sum.inr (s, i)) =
+    have hc2 : ∑ s' : Label b,
+        (W (inr (inl s')) : ℚ) * lpMatrix b (inr (inl s')) (inr (s, i)) = -(N s : ℚ) := by
+      have hin : ∀ s' : Label b,
+          (W (inr (inl s')) : ℚ) * lpMatrix b (inr (inl s')) (inr (s, i)) =
           if s = s' then -(N s' : ℚ) else 0 := by
         intro s'
         by_cases hs : s = s'
@@ -694,20 +696,20 @@ private lemma lp_dual_to_weights {b p q : ℕ}
       simp_rw [hin]
       simp
     have hc3 : ∑ e : ValidX b,
-        (W (Sum.inr (Sum.inr (Sum.inl e))) : ℚ) * lpMatrix b (Sum.inr (Sum.inr (Sum.inl e))) (Sum.inr (s, i)) = 0 := by
+        (W (inr (inr (inl e))) : ℚ) * lpMatrix b (inr (inr (inl e))) (inr (s, i)) = 0 := by
       simp [lpMatrix]
     have hc4 : ∑ e : ValidYZ b,
-        (W (Sum.inr (Sum.inr (Sum.inr (Sum.inl e)))) : ℚ) *
-          lpMatrix b (Sum.inr (Sum.inr (Sum.inr (Sum.inl e)))) (Sum.inr (s, i)) =
+        (W (inr (inr (inr (inl e)))) : ℚ) *
+          lpMatrix b (inr (inr (inr (inl e)))) (inr (s, i)) =
         (∑ e : ValidYZ b, if e.1.1 = s ∧ e.1.2.2 = i then (Y e : ℚ) else 0) +
         (∑ e : ValidYZ b, if e.1.2.1 = s ∧ e.1.2.2 = i then (Y e : ℚ) else 0) := by
-      simp only [lpMatrix, Y, mul_add, Finset.sum_add_distrib, mul_ite, mul_one, mul_zero]
+      simp only [lpMatrix, Y, mul_add, sum_add_distrib, mul_ite, mul_one, mul_zero]
     have hc5 : ∑ e : ValidYZ b,
-        (W (Sum.inr (Sum.inr (Sum.inr (Sum.inr e)))) : ℚ) *
-          lpMatrix b (Sum.inr (Sum.inr (Sum.inr (Sum.inr e)))) (Sum.inr (s, i)) =
+        (W (inr (inr (inr (inr e)))) : ℚ) *
+          lpMatrix b (inr (inr (inr (inr e)))) (inr (s, i)) =
         (∑ e : ValidYZ b, if e.1.1 = s ∧ e.1.2.2 = i then (Z e : ℚ) else 0) +
         (∑ e : ValidYZ b, if e.1.2.1 = s ∧ e.1.2.2 = i then (Z e : ℚ) else 0) := by
-      simp only [lpMatrix, Z, mul_add, Finset.sum_add_distrib, mul_ite, mul_one, mul_zero]
+      simp only [lpMatrix, Z, mul_add, sum_add_distrib, mul_ite, mul_one, mul_zero]
     rw [hc1, hc2, hc3, hc4, hc5] at hcol
     have hq_eq : (((∑ e : ValidYZ b, if e.1.1 = s ∧ e.1.2.2 = i then Y e + Z e else 0) +
         (∑ e : ValidYZ b, if e.1.2.1 = s ∧ e.1.2.2 = i then Y e + Z e else 0) : ℕ) : ℚ) =
@@ -715,49 +717,49 @@ private lemma lp_dual_to_weights {b p q : ℕ}
       have hcast1 : ((∑ e : ValidYZ b, if e.1.1 = s ∧ e.1.2.2 = i then Y e + Z e else 0 : ℕ) : ℚ) =
           (∑ e : ValidYZ b, if e.1.1 = s ∧ e.1.2.2 = i then (Y e : ℚ) else 0) +
           (∑ e : ValidYZ b, if e.1.1 = s ∧ e.1.2.2 = i then (Z e : ℚ) else 0) := by
-        rw [Nat.cast_sum, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun e _ => ?_
+        rw [Nat.cast_sum, ← sum_add_distrib]
+        refine sum_congr rfl fun e _ => ?_
         split_ifs <;> simp
       have hcast2 : ((∑ e : ValidYZ b, if e.1.2.1 = s ∧ e.1.2.2 = i then Y e + Z e else 0 : ℕ) : ℚ) =
           (∑ e : ValidYZ b, if e.1.2.1 = s ∧ e.1.2.2 = i then (Y e : ℚ) else 0) +
           (∑ e : ValidYZ b, if e.1.2.1 = s ∧ e.1.2.2 = i then (Z e : ℚ) else 0) := by
-        rw [Nat.cast_sum, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun e _ => ?_
+        rw [Nat.cast_sum, ← sum_add_distrib]
+        refine sum_congr rfl fun e _ => ?_
         split_ifs <;> simp
       rw [Nat.cast_add, hcast1, hcast2]
       linarith
     exact_mod_cast hq_eq
   · intro s
-    have hcol := hWA (Sum.inl s)
+    have hcol := hWA (inl s)
     rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_sum_type] at hcol
-    have hc1 : ∑ s' : OMA.S_mo_148821.Label b,
-        (W (Sum.inl s') : ℚ) * lpMatrix b (Sum.inl s') (Sum.inl s) = -(N_nh s : ℚ) := by
+    have hc1 : ∑ s' : Label b,
+        (W (inl s') : ℚ) * lpMatrix b (inl s') (inl s) = -(N_nh s : ℚ) := by
       simp [lpMatrix, N_nh, mul_ite]
-    have hc2 : ∑ s' : OMA.S_mo_148821.Label b,
-        (W (Sum.inr (Sum.inl s')) : ℚ) * lpMatrix b (Sum.inr (Sum.inl s')) (Sum.inl s) =
+    have hc2 : ∑ s' : Label b,
+        (W (inr (inl s')) : ℚ) * lpMatrix b (inr (inl s')) (inl s) =
         (b : ℚ) * (N s : ℚ) := by
       simp [lpMatrix, N, mul_comm]
     have h_ite_neg : ∀ (P : Prop) [Decidable P] (v : ℚ), (if P then -v else 0) = -(if P then v else 0) := by
       intro P _ v
       split_ifs <;> ring
     have hc3 : ∑ e : ValidX b,
-        (W (Sum.inr (Sum.inr (Sum.inl e))) : ℚ) * lpMatrix b (Sum.inr (Sum.inr (Sum.inl e))) (Sum.inl s) =
+        (W (inr (inr (inl e))) : ℚ) * lpMatrix b (inr (inr (inl e))) (inl s) =
         - (∑ e : ValidX b, if e.1.1 = s then (X e : ℚ) else 0) -
         (∑ e : ValidX b, if e.1.2 = s then (X e : ℚ) else 0) := by
-      simp only [lpMatrix, X, mul_add, Finset.sum_add_distrib, mul_ite, mul_neg, mul_one, mul_zero,
-        h_ite_neg, Finset.sum_neg_distrib]
+      simp only [lpMatrix, X, mul_add, sum_add_distrib, mul_ite, mul_neg, mul_one, mul_zero,
+        h_ite_neg, sum_neg_distrib]
       ring
     have hc4 : ∑ e : ValidYZ b,
-        (W (Sum.inr (Sum.inr (Sum.inr (Sum.inl e)))) : ℚ) *
-          lpMatrix b (Sum.inr (Sum.inr (Sum.inr (Sum.inl e)))) (Sum.inl s) =
+        (W (inr (inr (inr (inl e)))) : ℚ) *
+          lpMatrix b (inr (inr (inr (inl e)))) (inl s) =
         - (∑ e : ValidYZ b, if e.1.1 = s then (Y e : ℚ) else 0) -
         (∑ e : ValidYZ b, if e.1.2.1 = s then (Y e : ℚ) else 0) := by
-      simp only [lpMatrix, Y, mul_add, Finset.sum_add_distrib, mul_ite, mul_neg, mul_one, mul_zero,
-        h_ite_neg, Finset.sum_neg_distrib]
+      simp only [lpMatrix, Y, mul_add, sum_add_distrib, mul_ite, mul_neg, mul_one, mul_zero,
+        h_ite_neg, sum_neg_distrib]
       ring
     have hc5 : ∑ e : ValidYZ b,
-        (W (Sum.inr (Sum.inr (Sum.inr (Sum.inr e)))) : ℚ) *
-          lpMatrix b (Sum.inr (Sum.inr (Sum.inr (Sum.inr e)))) (Sum.inl s) = 0 := by
+        (W (inr (inr (inr (inr e)))) : ℚ) *
+          lpMatrix b (inr (inr (inr (inr e)))) (inl s) = 0 := by
       simp [lpMatrix]
     rw [hc1, hc2, hc3, hc4, hc5] at hcol
     have hnh_nonneg : (0 : ℚ) ≤ (N_nh s : ℚ) := Nat.cast_nonneg _
@@ -769,11 +771,11 @@ private lemma lp_dual_to_weights {b p q : ℕ}
       linarith
     exact_mod_cast hq_le
   · rw [Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_sum_type, Fintype.sum_sum_type] at hWc
-    simp only [lpRhs, mul_zero, Finset.sum_const_zero, zero_add] at hWc
+    simp only [lpRhs, mul_zero, sum_const_zero, zero_add] at hWc
     change (∑ e : ValidX b, (X e : ℚ) * -(p : ℚ)) +
       ((∑ e : ValidYZ b, (Y e : ℚ) * ((q : ℚ) - (p : ℚ))) +
        (∑ e : ValidYZ b, (Z e : ℚ) * (q : ℚ))) < 0 at hWc
-    rw [← Finset.sum_mul, ← Finset.sum_mul, ← Finset.sum_mul] at hWc
+    rw [← sum_mul, ← sum_mul, ← sum_mul] at hWc
     have hq_lt : ((q * ((∑ e : ValidYZ b, Y e) + (∑ e : ValidYZ b, Z e)) : ℕ) : ℚ) <
         ((p * ((∑ e : ValidX b, X e) + (∑ e : ValidYZ b, Y e)) : ℕ) : ℚ) := by
       push_cast
@@ -781,7 +783,7 @@ private lemma lp_dual_to_weights {b p q : ℕ}
     exact_mod_cast hq_lt
 
 private theorem certified_or_dualWeights (b p q : ℕ) :
-    OMA.S_mo_148821.certified b p q ∨ Nonempty (DualWeights b p q) := by
+    certified b p q ∨ Nonempty (DualWeights b p q) := by
   classical
   rcases rat_farkas_fintype (lpMatrix b) (lpRhs b p q) with ⟨x, hx⟩ | ⟨y, hy0, hyA, hyc⟩
   · exact Or.inl (lp_primal_to_certified x hx)
@@ -833,14 +835,14 @@ private lemma card_tok_bool_pred {E : Type} [Fintype E] (f : E → ℕ)
     (P0 P1 : E → Prop) [DecidablePred P0] [DecidablePred P1] :
     Fintype.card {x : (Σ e : E, Fin (f e)) × Bool // if x.2 = true then P1 x.1.1 else P0 x.1.1} =
       (∑ e : E, if P0 e then f e else 0) + (∑ e : E, if P1 e then f e else 0) := by
-  rw [Fintype.card_subtype, Finset.card_eq_sum_ones, Finset.sum_filter,
+  rw [Fintype.card_subtype, card_eq_sum_ones, sum_filter,
     Fintype.sum_prod_type_right, Fintype.sum_bool, add_comm]
   congr 1
   · rw [Fintype.sum_sigma]
-    refine Finset.sum_congr rfl fun e _ => ?_
+    refine sum_congr rfl fun e _ => ?_
     by_cases h : P0 e <;> simp [h]
   · rw [Fintype.sum_sigma]
-    refine Finset.sum_congr rfl fun e _ => ?_
+    refine sum_congr rfl fun e _ => ?_
     by_cases h : P1 e <;> simp [h]
 
 private lemma sigma_snd_eq_of_eq {A : Type} {B : A → Type} {a : A}
@@ -862,24 +864,24 @@ private abbrev TokY := Σ e : ValidYZ b, Fin (w.Y e)
 private abbrev TokZ := Σ e : ValidYZ b, Fin (w.Z e)
 private abbrev TokYZ := TokY w ⊕ TokZ w
 private abbrev AllTok := TokX w ⊕ TokYZ w
-private abbrev BaseV := Σ s : OMA.S_mo_148821.Label b, Fin (w.N s)
+private abbrev BaseV := Σ s : Label b, Fin (w.N s)
 
-private def xLabel (τ : TokX w) (side : Bool) : OMA.S_mo_148821.Label b :=
+private def xLabel (τ : TokX w) (side : Bool) : Label b :=
   match side with
   | false => τ.1.1.1
   | true => τ.1.1.2
 
-private def yzLabel (τ : TokYZ w) (side : Bool) : OMA.S_mo_148821.Label b :=
+private def yzLabel (τ : TokYZ w) (side : Bool) : Label b :=
   match τ, side with
-  | Sum.inl τy, false => τy.1.1.1
-  | Sum.inl τy, true => τy.1.1.2.1
-  | Sum.inr τz, false => τz.1.1.1
-  | Sum.inr τz, true => τz.1.1.2.1
+  | inl τy, false => τy.1.1.1
+  | inl τy, true => τy.1.1.2.1
+  | inr τz, false => τz.1.1.1
+  | inr τz, true => τz.1.1.2.1
 
 private def yzRound (τ : TokYZ w) : Fin b :=
   match τ with
-  | Sum.inl τy => τy.1.1.2.2
-  | Sum.inr τz => τz.1.1.2.2
+  | inl τy => τy.1.1.2.2
+  | inr τz => τz.1.1.2.2
 
 private lemma yzRound_mem_yzLabel (τ : TokYZ w) (side : Bool) :
     yzRound w τ ∈ yzLabel w τ side := by
@@ -889,45 +891,45 @@ private lemma yzRound_mem_yzLabel (τ : TokYZ w) (side : Bool) :
   · exact e.2.1
   · exact e.2.2.1
 
-private lemma card_he_yz (s : OMA.S_mo_148821.Label b) (i : Fin b) (hi : i ∈ s) :
+private lemma card_he_yz (s : Label b) (i : Fin b) (hi : i ∈ s) :
     Fintype.card {he : TokYZ w × Bool // yzLabel w he.1 he.2 = s ∧ yzRound w he.1 = i} =
       Fintype.card (Fin (w.N s)) := by
-  rw [Fintype.card_fin, Fintype.card_subtype, Finset.card_eq_sum_ones, Finset.sum_filter,
+  rw [Fintype.card_fin, Fintype.card_subtype, card_eq_sum_ones, sum_filter,
     Fintype.sum_prod_type_right, Fintype.sum_bool, add_comm,
     Fintype.sum_sum_type, Fintype.sum_sum_type]
-  have hy0 : ∑ τ : TokY w, (if yzLabel w (Sum.inl τ) false = s ∧ yzRound w (Sum.inl τ) = i then 1 else 0) =
+  have hy0 : ∑ τ : TokY w, (if yzLabel w (inl τ) false = s ∧ yzRound w (inl τ) = i then 1 else 0) =
       ∑ e : ValidYZ b, if e.1.1 = s ∧ e.1.2.2 = i then w.Y e else 0 := by
     rw [Fintype.sum_sigma]
-    refine Finset.sum_congr rfl fun e _ => ?_
+    refine sum_congr rfl fun e _ => ?_
     by_cases h : e.1.1 = s ∧ e.1.2.2 = i <;> simp [yzLabel, yzRound, h]
-  have hz0 : ∑ τ : TokZ w, (if yzLabel w (Sum.inr τ) false = s ∧ yzRound w (Sum.inr τ) = i then 1 else 0) =
+  have hz0 : ∑ τ : TokZ w, (if yzLabel w (inr τ) false = s ∧ yzRound w (inr τ) = i then 1 else 0) =
       ∑ e : ValidYZ b, if e.1.1 = s ∧ e.1.2.2 = i then w.Z e else 0 := by
     rw [Fintype.sum_sigma]
-    refine Finset.sum_congr rfl fun e _ => ?_
+    refine sum_congr rfl fun e _ => ?_
     by_cases h : e.1.1 = s ∧ e.1.2.2 = i <;> simp [yzLabel, yzRound, h]
-  have hy1 : ∑ τ : TokY w, (if yzLabel w (Sum.inl τ) true = s ∧ yzRound w (Sum.inl τ) = i then 1 else 0) =
+  have hy1 : ∑ τ : TokY w, (if yzLabel w (inl τ) true = s ∧ yzRound w (inl τ) = i then 1 else 0) =
       ∑ e : ValidYZ b, if e.1.2.1 = s ∧ e.1.2.2 = i then w.Y e else 0 := by
     rw [Fintype.sum_sigma]
-    refine Finset.sum_congr rfl fun e _ => ?_
+    refine sum_congr rfl fun e _ => ?_
     by_cases h : e.1.2.1 = s ∧ e.1.2.2 = i <;> simp [yzLabel, yzRound, h]
-  have hz1 : ∑ τ : TokZ w, (if yzLabel w (Sum.inr τ) true = s ∧ yzRound w (Sum.inr τ) = i then 1 else 0) =
+  have hz1 : ∑ τ : TokZ w, (if yzLabel w (inr τ) true = s ∧ yzRound w (inr τ) = i then 1 else 0) =
       ∑ e : ValidYZ b, if e.1.2.1 = s ∧ e.1.2.2 = i then w.Z e else 0 := by
     rw [Fintype.sum_sigma]
-    refine Finset.sum_congr rfl fun e _ => ?_
+    refine sum_congr rfl fun e _ => ?_
     by_cases h : e.1.2.1 = s ∧ e.1.2.2 = i <;> simp [yzLabel, yzRound, h]
-  rw [hy0, hz0, hy1, hz1, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+  rw [hy0, hz0, hy1, hz1, ← sum_add_distrib, ← sum_add_distrib]
   have hm0 : (∑ e : ValidYZ b, ((if e.1.1 = s ∧ e.1.2.2 = i then w.Y e else 0) +
       (if e.1.1 = s ∧ e.1.2.2 = i then w.Z e else 0))) =
       ∑ e : ValidYZ b, if e.1.1 = s ∧ e.1.2.2 = i then w.Y e + w.Z e else 0 :=
-    Finset.sum_congr rfl fun e _ => by split_ifs <;> omega
+    sum_congr rfl fun e _ => by split_ifs <;> omega
   have hm1 : (∑ e : ValidYZ b, ((if e.1.2.1 = s ∧ e.1.2.2 = i then w.Y e else 0) +
       (if e.1.2.1 = s ∧ e.1.2.2 = i then w.Z e else 0))) =
       ∑ e : ValidYZ b, if e.1.2.1 = s ∧ e.1.2.2 = i then w.Y e + w.Z e else 0 :=
-    Finset.sum_congr rfl fun e _ => by split_ifs <;> omega
+    sum_congr rfl fun e _ => by split_ifs <;> omega
   rw [hm0, hm1]
   exact w.eq_Ri s i hi
 
-private noncomputable def bijYZ (s : OMA.S_mo_148821.Label b) (i : Fin b) (hi : i ∈ s) :
+private noncomputable def bijYZ (s : Label b) (i : Fin b) (hi : i ∈ s) :
     {he : TokYZ w × Bool // yzLabel w he.1 he.2 = s ∧ yzRound w he.1 = i} ≃ Fin (w.N s) :=
   Fintype.equivOfCardEq (card_he_yz w s i hi)
 
@@ -938,7 +940,7 @@ private noncomputable def endYZ (he : TokYZ w × Bool) : BaseV w :=
 
 private lemma endYZ_fst (he : TokYZ w × Bool) : (endYZ w he).1 = yzLabel w he.1 he.2 := rfl
 
-private lemma endYZ_eq_iff (he : TokYZ w × Bool) (s : OMA.S_mo_148821.Label b) (i : Fin b)
+private lemma endYZ_eq_iff (he : TokYZ w × Bool) (s : Label b) (i : Fin b)
     (hs : yzLabel w he.1 he.2 = s) (hr : yzRound w he.1 = i)
     (hi : i ∈ s) (k : Fin (w.N s)) :
     endYZ w he = ⟨s, k⟩ ↔ bijYZ w s i hi ⟨he, hs, hr⟩ = k := by
@@ -963,51 +965,51 @@ private lemma endYZ_round_unique {he1 he2 : TokYZ w × Bool}
   exact congrArg Subtype.val hsub
 
 private noncomputable def degY (u : BaseV w) : ℕ :=
-  Fintype.card {hy : TokY w × Bool // endYZ w (Sum.inl hy.1, hy.2) = u}
+  Fintype.card {hy : TokY w × Bool // endYZ w (inl hy.1, hy.2) = u}
 
 private lemma degY_le_b (u : BaseV w) : degY w u ≤ b := by
   unfold degY
   have hinj : Function.Injective
-      (fun hy : {hy : TokY w × Bool // endYZ w (Sum.inl hy.1, hy.2) = u} =>
-        yzRound w (Sum.inl hy.1.1)) := by
+      (fun hy : {hy : TokY w × Bool // endYZ w (inl hy.1, hy.2) = u} =>
+        yzRound w (inl hy.1.1)) := by
     intro hy1 hy2 hr
     have heq := endYZ_round_unique w (hy1.2.trans hy2.2.symm) hr
     have hpair := Prod.mk.inj heq
-    have htok := Sum.inl.inj hpair.1
+    have htok := inl.inj hpair.1
     exact Subtype.ext (Prod.ext htok hpair.2)
-  calc Fintype.card {hy : TokY w × Bool // endYZ w (Sum.inl hy.1, hy.2) = u}
+  calc Fintype.card {hy : TokY w × Bool // endYZ w (inl hy.1, hy.2) = u}
       ≤ Fintype.card (Fin b) := Fintype.card_le_of_injective _ hinj
     _ = b := Fintype.card_fin b
 
-private lemma sum_degY_at (s : OMA.S_mo_148821.Label b) :
+private lemma sum_degY_at (s : Label b) :
     ∑ k : Fin (w.N s), degY w ⟨s, k⟩ =
       (∑ e : ValidYZ b, if e.1.1 = s then w.Y e else 0) +
       (∑ e : ValidYZ b, if e.1.2.1 = s then w.Y e else 0) := by
   have hsum : ∑ k : Fin (w.N s), degY w ⟨s, k⟩ =
-      Fintype.card {hy : TokY w × Bool // yzLabel w (Sum.inl hy.1) hy.2 = s} := by
+      Fintype.card {hy : TokY w × Bool // yzLabel w (inl hy.1) hy.2 = s} := by
     unfold degY
-    simp_rw [Fintype.card_subtype, Finset.card_eq_sum_ones, Finset.sum_filter]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun hy _ => ?_
-    by_cases hs : yzLabel w (Sum.inl hy.1) hy.2 = s
+    simp_rw [Fintype.card_subtype, card_eq_sum_ones, sum_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun hy _ => ?_
+    by_cases hs : yzLabel w (inl hy.1) hy.2 = s
     · rw [if_pos hs]
-      rcases hu : endYZ w (Sum.inl hy.1, hy.2) with ⟨s', k'⟩
+      rcases hu : endYZ w (inl hy.1, hy.2) with ⟨s', k'⟩
       have hs' : s' = s := (congrArg Sigma.fst hu).symm.trans hs
       subst hs'
       simp
     · rw [if_neg hs]
-      refine Finset.sum_eq_zero fun k _ => if_neg ?_
+      refine sum_eq_zero fun k _ => if_neg ?_
       intro hk
       exact hs (congrArg Sigma.fst hk)
   rw [hsum]
   have hcond : ∀ hy : TokY w × Bool,
-      (yzLabel w (Sum.inl hy.1) hy.2 = s) ↔
+      (yzLabel w (inl hy.1) hy.2 = s) ↔
         (if hy.2 = true then hy.1.1.1.2.1 = s else hy.1.1.1.1 = s) := by
     rintro ⟨⟨e, m⟩, false | true⟩ <;> simp [yzLabel]
   simp_rw [hcond]
   exact card_tok_bool_pred w.Y (fun e => e.1.1 = s) (fun e => e.1.2.1 = s)
 
-private lemma card_he_x_le_cap (s : OMA.S_mo_148821.Label b) :
+private lemma card_he_x_le_cap (s : Label b) :
     Fintype.card {hx : TokX w × Bool // xLabel w hx.1 hx.2 = s} ≤
       Fintype.card (Σ k : Fin (w.N s), Fin (b - degY w ⟨s, k⟩)) := by
   have hcardX : Fintype.card {hx : TokX w × Bool // xLabel w hx.1 hx.2 = s} =
@@ -1023,18 +1025,18 @@ private lemma card_he_x_le_cap (s : OMA.S_mo_148821.Label b) :
     simp
   have hsum_add : (∑ k : Fin (w.N s), (b - degY w ⟨s, k⟩)) + ∑ k : Fin (w.N s), degY w ⟨s, k⟩ =
       b * w.N s := by
-    rw [← Finset.sum_add_distrib]
+    rw [← sum_add_distrib]
     calc ∑ k : Fin (w.N s), (b - degY w ⟨s, k⟩ + degY w ⟨s, k⟩)
         = ∑ _k : Fin (w.N s), b :=
-          Finset.sum_congr rfl fun k _ => Nat.sub_add_cancel (degY_le_b w ⟨s, k⟩)
+          sum_congr rfl fun k _ => Nat.sub_add_cancel (degY_le_b w ⟨s, k⟩)
       _ = b * w.N s := by
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_comm]
+          rw [sum_const, card_univ, Fintype.card_fin, smul_eq_mul, mul_comm]
   have hle := w.le_O s
   rw [hcardX, hcardCap]
   have hdegY := sum_degY_at w s
   omega
 
-private noncomputable def embX (s : OMA.S_mo_148821.Label b) :
+private noncomputable def embX (s : Label b) :
     {hx : TokX w × Bool // xLabel w hx.1 hx.2 = s} ↪
       (Σ k : Fin (w.N s), Fin (b - degY w ⟨s, k⟩)) :=
   Classical.choice (Function.Embedding.nonempty_of_card_le (card_he_x_le_cap w s))
@@ -1044,7 +1046,7 @@ private noncomputable def endX (hx : TokX w × Bool) : BaseV w :=
 
 private lemma endX_fst (hx : TokX w × Bool) : (endX w hx).1 = xLabel w hx.1 hx.2 := rfl
 
-private lemma endX_eq_iff (hx : TokX w × Bool) (s : OMA.S_mo_148821.Label b)
+private lemma endX_eq_iff (hx : TokX w × Bool) (s : Label b)
     (hs : xLabel w hx.1 hx.2 = s) (k : Fin (w.N s)) :
     endX w hx = ⟨s, k⟩ ↔ (embX w s ⟨hx, hs⟩).1 = k := by
   subst hs
@@ -1079,8 +1081,8 @@ private lemma degX_le_sub (u : BaseV w) : degX w u ≤ b - degY w u := by
 
 private noncomputable def endTok (τ : AllTok w) (side : Bool) : BaseV w :=
   match τ with
-  | Sum.inl τx => endX w (τx, side)
-  | Sum.inr τyz => endYZ w (τyz, side)
+  | inl τx => endX w (τx, side)
+  | inr τyz => endYZ w (τyz, side)
 
 private noncomputable def numTok : ℕ := Fintype.card (AllTok w)
 private noncomputable def idxTok : AllTok w ≃ Fin (numTok w) := Fintype.equivFin (AllTok w)
@@ -1169,8 +1171,8 @@ private lemma edgeOf_injective : Function.Injective (edgeOf w) := by
       (stepTok_add_lt_modM w τ1 τ2) (congrArg Fin.val hm1) (congrArg Fin.val hm2.symm)
 
 private noncomputable def mkEdges {S : Type} [Fintype S] (ι : S → AllTok w) :
-    OMA.S_mo_148821.Edges (nV w) :=
-  Finset.univ.image (fun q : S × Fin (modM w) => edgeOf w (ι q.1, q.2))
+    Edges (nV w) :=
+  univ.image (fun q : S × Fin (modM w) => edgeOf w (ι q.1, q.2))
 
 private lemma card_mkEdges {S : Type} [Fintype S] {ι : S → AllTok w}
     (hι : Function.Injective ι) :
@@ -1180,18 +1182,18 @@ private lemma card_mkEdges {S : Type} [Fintype S] {ι : S → AllTok w}
     intro q1 q2 heq
     have hp := Prod.mk.inj (edgeOf_injective w heq)
     exact Prod.ext (hι hp.1) hp.2
-  rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_prod, Fintype.card_fin]
+  rw [card_image_of_injective _ hinj, card_univ, Fintype.card_prod, Fintype.card_fin]
 
 private lemma degreeAt_mkEdges {S : Type} [Fintype S] {ι : S → AllTok w}
     (hι : Function.Injective ι) (u : BaseV w) (m0 : Fin (modM w)) :
-    OMA.S_mo_148821.degreeAt (mkEdges w ι) (eV w (u, m0)) =
+    degreeAt (mkEdges w ι) (eV w (u, m0)) =
       Fintype.card {he : S × Bool // endTok w (ι he.1) he.2 = u} := by
-  unfold OMA.S_mo_148821.degreeAt mkEdges
+  unfold degreeAt mkEdges
   have hinj : Function.Injective (fun q : S × Fin (modM w) => edgeOf w (ι q.1, q.2)) := by
     intro q1 q2 heq
     have hp := Prod.mk.inj (edgeOf_injective w heq)
     exact Prod.ext (hι hp.1) hp.2
-  rw [Finset.filter_image, Finset.card_image_of_injective _ hinj, ← Fintype.card_subtype]
+  rw [filter_image, card_image_of_injective _ hinj, ← Fintype.card_subtype]
   refine Fintype.card_congr ?_
   refine
     { toFun := fun q =>
@@ -1238,7 +1240,7 @@ private lemma degreeAt_mkEdges {S : Type} [Fintype S] {ι : S → AllTok w}
             exact shiftFin_ne w (ι s_tok) m0 hsh
           simp [dif_neg hnot0] }
 
-private noncomputable def allEdges : OMA.S_mo_148821.Edges (nV w) :=
+private noncomputable def allEdges : Edges (nV w) :=
   mkEdges w id
 
 private noncomputable def blowupGraph : SimpleGraph (Fin (nV w)) :=
@@ -1247,49 +1249,49 @@ private noncomputable def blowupGraph : SimpleGraph (Fin (nV w)) :=
 private lemma mem_blowupGraph_edgeSet (e : Sym2 (Fin (nV w))) :
     e ∈ (blowupGraph w).edgeSet ↔ e ∈ allEdges w := by
   unfold blowupGraph
-  rw [SimpleGraph.edgeSet_fromEdgeSet, Set.mem_sdiff, Finset.mem_coe]
+  rw [SimpleGraph.edgeSet_fromEdgeSet, Set.mem_sdiff, mem_coe]
   constructor
   · exact fun h => h.1
   · intro he
     refine ⟨he, ?_⟩
     unfold allEdges mkEdges at he
-    rcases Finset.mem_image.mp he with ⟨p, _, rfl⟩
+    rcases mem_image.mp he with ⟨p, _, rfl⟩
     exact edgeOf_not_isDiag w p
 
 private lemma mkEdges_sub_edgeSet {S : Type} [Fintype S] (ι : S → AllTok w) :
     ∀ e ∈ mkEdges w ι, e ∈ (blowupGraph w).edgeSet := by
   intro e he
   rw [mem_blowupGraph_edgeSet]
-  rcases Finset.mem_image.mp he with ⟨q, _, rfl⟩
-  exact Finset.mem_image.mpr ⟨(ι q.1, q.2), Finset.mem_univ _, rfl⟩
+  rcases mem_image.mp he with ⟨q, _, rfl⟩
+  exact mem_image.mpr ⟨(ι q.1, q.2), mem_univ _, rfl⟩
 
-private noncomputable def roundEdges (i : Fin b) : OMA.S_mo_148821.Edges (nV w) :=
-  mkEdges w (fun τ : {τ : TokYZ w // yzRound w τ = i} => Sum.inr τ.1)
+private noncomputable def roundEdges (i : Fin b) : Edges (nV w) :=
+  mkEdges w (fun τ : {τ : TokYZ w // yzRound w τ = i} => inr τ.1)
 
-private noncomputable def optEdges : OMA.S_mo_148821.Edges (nV w) :=
+private noncomputable def optEdges : Edges (nV w) :=
   mkEdges w (fun τ : TokX w ⊕ TokY w =>
     match τ with
-    | Sum.inl τx => Sum.inl τx
-    | Sum.inr τy => Sum.inr (Sum.inl τy))
+    | inl τx => inl τx
+    | inr τy => inr (inl τy))
 
 private lemma inj_round (i : Fin b) :
-    Function.Injective (fun τ : {τ : TokYZ w // yzRound w τ = i} => (Sum.inr τ.1 : AllTok w)) := by
+    Function.Injective (fun τ : {τ : TokYZ w // yzRound w τ = i} => (inr τ.1 : AllTok w)) := by
   intro τ1 τ2 h
-  exact Subtype.ext (Sum.inr.inj h)
+  exact Subtype.ext (inr.inj h)
 
 private lemma inj_opt :
     Function.Injective (fun τ : TokX w ⊕ TokY w =>
       (match τ with
-      | Sum.inl τx => Sum.inl τx
-      | Sum.inr τy => Sum.inr (Sum.inl τy) : AllTok w)) := by
+      | inl τx => inl τx
+      | inr τy => inr (inl τy) : AllTok w)) := by
   rintro (τ1 | τ1) (τ2 | τ2) h
-  · exact congrArg Sum.inl (Sum.inl.inj h)
+  · exact congrArg inl (inl.inj h)
   · cases h
   · cases h
-  · exact congrArg Sum.inr (Sum.inl.inj (Sum.inr.inj h))
+  · exact congrArg inr (inl.inj (inr.inj h))
 
 private lemma degreeAt_roundEdges_eq (i : Fin b) (u : BaseV w) (m0 : Fin (modM w)) :
-    OMA.S_mo_148821.degreeAt (roundEdges w i) (eV w (u, m0)) =
+    degreeAt (roundEdges w i) (eV w (u, m0)) =
       if i ∈ u.1 then 1 else 0 := by
   unfold roundEdges
   rw [degreeAt_mkEdges w (inj_round w i) u m0]
@@ -1297,13 +1299,13 @@ private lemma degreeAt_roundEdges_eq (i : Fin b) (u : BaseV w) (m0 : Fin (modM w
   by_cases hi : i ∈ s
   · rw [if_pos hi]
     rcases het : (bijYZ w s i hi).symm k with ⟨⟨τ0, side0⟩, hs0, hr0⟩
-    have hdef_end : endTok w (Sum.inr τ0) side0 = ⟨s, k⟩ := by
+    have hdef_end : endTok w (inr τ0) side0 = ⟨s, k⟩ := by
       dsimp [endTok]
       have happ : bijYZ w s i hi ⟨(τ0, side0), hs0, hr0⟩ = k := by
         rw [← het, Equiv.apply_symm_apply]
       exact (endYZ_eq_iff w (τ0, side0) s i hs0 hr0 hi k).mpr happ
     have huniq : ∀ x : {he : {τ : TokYZ w // yzRound w τ = i} × Bool //
-        endTok w (Sum.inr he.1.1) he.2 = ⟨s, k⟩},
+        endTok w (inr he.1.1) he.2 = ⟨s, k⟩},
         x = ⟨(⟨τ0, hr0⟩, side0), hdef_end⟩ := by
       rintro ⟨⟨⟨τ, hr⟩, side⟩, hend⟩
       dsimp [endTok] at hend
@@ -1317,7 +1319,7 @@ private lemma degreeAt_roundEdges_eq (i : Fin b) (u : BaseV w) (m0 : Fin (modM w
       rcases Prod.mk.inj hval with ⟨rfl, rfl⟩
       rfl
     have : Unique {he : {τ : TokYZ w // yzRound w τ = i} × Bool //
-        endTok w (Sum.inr he.1.1) he.2 = ⟨s, k⟩} :=
+        endTok w (inr he.1.1) he.2 = ⟨s, k⟩} :=
       { default := ⟨(⟨τ0, hr0⟩, side0), hdef_end⟩
         uniq := huniq }
     exact Fintype.card_unique
@@ -1330,7 +1332,7 @@ private lemma degreeAt_roundEdges_eq (i : Fin b) (u : BaseV w) (m0 : Fin (modM w
     exact hi hmem
 
 private lemma legalRounds_blowup :
-    OMA.S_mo_148821.legalRounds (blowupGraph w) (roundEdges w) := by
+    legalRounds (blowupGraph w) (roundEdges w) := by
   refine ⟨?_, ?_, ?_⟩
   · intro i
     refine ⟨mkEdges_sub_edgeSet w _, fun v => ?_⟩
@@ -1338,17 +1340,17 @@ private lemma legalRounds_blowup :
     rw [degreeAt_roundEdges_eq]
     split_ifs <;> omega
   · intro i j hij
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro e hei hej
-    rcases Finset.mem_image.mp hei with ⟨⟨τ1, m1⟩, _, rfl⟩
-    rcases Finset.mem_image.mp hej with ⟨⟨τ2, m2⟩, _, heq⟩
+    rcases mem_image.mp hei with ⟨⟨τ1, m1⟩, _, rfl⟩
+    rcases mem_image.mp hej with ⟨⟨τ2, m2⟩, _, heq⟩
     have hp := Prod.mk.inj (edgeOf_injective w heq.symm)
-    have hτ : τ1.1 = τ2.1 := Sum.inr.inj hp.1
+    have hτ : τ1.1 = τ2.1 := inr.inj hp.1
     have hij_eq : i = j := τ1.2.symm.trans ((congrArg (yzRound w) hτ).trans τ2.2)
     exact (ne_of_lt hij) hij_eq
   · intro i e heG hnot
     rw [mem_blowupGraph_edgeSet] at heG
-    rcases Finset.mem_image.mp heG with ⟨⟨τ, m⟩, _, rfl⟩
+    rcases mem_image.mp heG with ⟨⟨τ, m⟩, _, rfl⟩
     have hcov : i ∈ (endTok w τ false).1 ∨ i ∈ (endTok w τ true).1 := by
       rcases τ with ⟨ex, _⟩ | τyz
       · dsimp [endTok]
@@ -1357,9 +1359,9 @@ private lemma legalRounds_blowup :
       · dsimp [endTok]
         rw [endYZ_fst, endYZ_fst]
         let i0 := yzRound w τyz
-        have he_i0 : edgeOf w (Sum.inr τyz, m) ∈ roundEdges w i0 := by
+        have he_i0 : edgeOf w (inr τyz, m) ∈ roundEdges w i0 := by
           unfold roundEdges mkEdges
-          exact Finset.mem_image.mpr ⟨(⟨τyz, rfl⟩, m), Finset.mem_univ _, rfl⟩
+          exact mem_image.mpr ⟨(⟨τyz, rfl⟩, m), mem_univ _, rfl⟩
         have hlt : i < i0 := by
           by_contra hge
           exact hnot i0 (le_of_not_gt hge) he_i0
@@ -1369,33 +1371,33 @@ private lemma legalRounds_blowup :
     rcases hcov with h0 | h1
     · let v0 := wEnd w τ m false
       have hv0_eq : v0 = eV w (endTok w τ false, m) := rfl
-      have hdeg : 0 < OMA.S_mo_148821.degreeAt (roundEdges w i) v0 := by
+      have hdeg : 0 < degreeAt (roundEdges w i) v0 := by
         rw [hv0_eq, degreeAt_roundEdges_eq, if_pos h0]
         omega
-      rcases Finset.card_pos.mp hdeg with ⟨f, hf⟩
-      rw [Finset.mem_filter] at hf
+      rcases card_pos.mp hdeg with ⟨f, hf⟩
+      rw [mem_filter] at hf
       refine ⟨f, hf.1, v0, ?_, hf.2⟩
       rw [edgeOf, Sym2.mem_iff]
       exact Or.inl rfl
     · let v1 := wEnd w τ m true
       have hv1_eq : v1 = eV w (endTok w τ true, shiftFin w τ m) := rfl
-      have hdeg : 0 < OMA.S_mo_148821.degreeAt (roundEdges w i) v1 := by
+      have hdeg : 0 < degreeAt (roundEdges w i) v1 := by
         rw [hv1_eq, degreeAt_roundEdges_eq, if_pos h1]
         omega
-      rcases Finset.card_pos.mp hdeg with ⟨f, hf⟩
-      rw [Finset.mem_filter] at hf
+      rcases card_pos.mp hdeg with ⟨f, hf⟩
+      rw [mem_filter] at hf
       refine ⟨f, hf.1, v1, ?_, hf.2⟩
       rw [edgeOf, Sym2.mem_iff]
       exact Or.inr rfl
 
 private lemma feasible_optEdges :
-    OMA.S_mo_148821.feasible (blowupGraph w) b (optEdges w) := by
+    feasible (blowupGraph w) b (optEdges w) := by
   refine ⟨mkEdges_sub_edgeSet w _, fun v => ?_⟩
   rcases (eV w).surjective v with ⟨⟨u, m0⟩, rfl⟩
   unfold optEdges
   rw [degreeAt_mkEdges w (inj_opt w) u m0]
   have hcard : Fintype.card {he : (TokX w ⊕ TokY w) × Bool //
-      endTok w (match he.1 with | Sum.inl τx => Sum.inl τx | Sum.inr τy => Sum.inr (Sum.inl τy)) he.2 = u} =
+      endTok w (match he.1 with | inl τx => inl τx | inr τy => inr (inl τy)) he.2 = u} =
       degX w u + degY w u := by
     unfold degX degY
     rw [← Fintype.card_sum]
@@ -1403,12 +1405,12 @@ private lemma feasible_optEdges :
     refine
       { toFun := fun x =>
           match x with
-          | ⟨(Sum.inl τx, side), hu⟩ => Sum.inl ⟨(τx, side), hu⟩
-          | ⟨(Sum.inr τy, side), hu⟩ => Sum.inr ⟨(τy, side), hu⟩
+          | ⟨(inl τx, side), hu⟩ => inl ⟨(τx, side), hu⟩
+          | ⟨(inr τy, side), hu⟩ => inr ⟨(τy, side), hu⟩
         invFun := fun y =>
           match y with
-          | Sum.inl ⟨(τx, side), hu⟩ => ⟨(Sum.inl τx, side), hu⟩
-          | Sum.inr ⟨(τy, side), hu⟩ => ⟨(Sum.inr τy, side), hu⟩
+          | inl ⟨(τx, side), hu⟩ => ⟨(inl τx, side), hu⟩
+          | inr ⟨(τy, side), hu⟩ => ⟨(inr τy, side), hu⟩
         left_inv := by rintro ⟨⟨_ | _, _⟩, _⟩ <;> rfl
         right_inv := by rintro (⟨⟨_, _⟩, _⟩ | ⟨⟨_, _⟩, _⟩) <;> rfl }
   rw [hcard]
@@ -1420,14 +1422,14 @@ private lemma sum_card_roundEdges :
     ∑ i : Fin b, (roundEdges w i).card =
       ((∑ e : ValidYZ b, w.Y e) + (∑ e : ValidYZ b, w.Z e)) * modM w := by
   simp_rw [roundEdges, card_mkEdges w (inj_round w _)]
-  rw [← Finset.sum_mul]
+  rw [← sum_mul]
   congr 1
   have hpart : ∑ i : Fin b, Fintype.card {τ : TokYZ w // yzRound w τ = i} =
       Fintype.card (TokYZ w) := by
-    simp_rw [Fintype.card_subtype, Finset.card_eq_sum_ones, Finset.sum_filter]
-    rw [Finset.sum_comm]
-    simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
-    rw [Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one]
+    simp_rw [Fintype.card_subtype, card_eq_sum_ones, sum_filter]
+    rw [sum_comm]
+    simp only [sum_ite_eq, mem_univ, ↓reduceIte]
+    rw [sum_const, card_univ, smul_eq_mul, mul_one]
   rw [hpart, Fintype.card_sum, Fintype.card_sigma, Fintype.card_sigma]
   simp
 
@@ -1438,7 +1440,7 @@ private lemma card_optEdges :
   simp
 
 private theorem not_guaranteed_of_dualWeights (w : DualWeights b p q) :
-    ¬ OMA.S_mo_148821.guaranteed b p q := by
+    ¬ guaranteed b p q := by
   intro hguar
   have hineq := hguar (nV w) (blowupGraph w) (roundEdges w) (optEdges w)
     (legalRounds_blowup w) (feasible_optEdges w)

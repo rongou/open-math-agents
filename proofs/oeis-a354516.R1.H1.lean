@@ -1,91 +1,60 @@
 import OMAReductions.R_oeis_a354516_R1
 import Mathlib
 
-/-!
-# Proof of `oeis-a354516.R1.H1`
+/-! For `m ≥ 2` the greatest prime factor of `m` is a prime dividing `m`; a prime is its own
+greatest prime factor. Hence for `k > 0` the solutions of `m - gpf m = k` correspond bijectively
+(via `m = k + p`) to the primes `p ∣ k` with `gpf (k + p) = p`, while for `k = 0` every prime
+is a solution. -/
 
-Proves that the number of solutions `m ≥ 2` to `m - gpf(m) = k` equals `⊤` when `k = 0`,
-and equals `{p : ℕ | p.Prime ∧ p ∣ k ∧ gpf(k + p) = p}.encard` when `k > 0`.
--/
-
+namespace A354516
 open OMA.S_oeis_a354516
 
-private lemma sup_id_mem_of_nonempty {s : Finset ℕ} (hs : s.Nonempty) :
-    s.sup id ∈ s := by
-  have hle1 : s.sup id ≤ s.max' hs :=
-    Finset.sup_le fun x hx => Finset.le_max' s x hx
-  have hle2 : s.max' hs ≤ s.sup id :=
-    Finset.le_sup (f := id) (Finset.max'_mem s hs)
-  have heq : s.sup id = s.max' hs := le_antisymm hle1 hle2
-  rw [heq]
-  exact Finset.max'_mem s hs
+lemma gpf_spec {m : ℕ} (hm : 2 ≤ m) : (gpf m).Prime ∧ gpf m ∣ m := by
+  have hne : m.primeFactors.Nonempty := by
+    rw [Nat.nonempty_primeFactors]; omega
+  obtain ⟨q, hq, hqe⟩ := Finset.exists_mem_eq_sup m.primeFactors hne id
+  have : gpf m = q := by unfold gpf; simpa using hqe
+  rw [this]
+  exact ⟨Nat.prime_of_mem_primeFactors hq, Nat.dvd_of_mem_primeFactors hq⟩
 
-private lemma gpf_spec {m : ℕ} (hm : 2 ≤ m) :
-    (gpf m).Prime ∧ gpf m ∣ m ∧ gpf m ≤ m := by
-  have hm0 : m ≠ 0 := by omega
-  have hmin_prime : m.minFac.Prime := Nat.minFac_prime (by omega)
-  have hmin_mem : m.minFac ∈ m.primeFactors :=
-    Nat.mem_primeFactors.mpr ⟨hmin_prime, Nat.minFac_dvd m, hm0⟩
-  have hmem : gpf m ∈ m.primeFactors :=
-    sup_id_mem_of_nonempty ⟨m.minFac, hmin_mem⟩
-  obtain ⟨hp, hdvd, _⟩ := Nat.mem_primeFactors.mp hmem
-  exact ⟨hp, hdvd, Nat.le_of_dvd (by omega) hdvd⟩
-
-private lemma gpf_of_prime {p : ℕ} (hp : p.Prime) : gpf p = p := by
-  have hpf : p.primeFactors = {p} := by
-    ext q
-    simp only [Nat.mem_primeFactors, Finset.mem_singleton]
-    constructor
-    · rintro ⟨hq, hqp, _⟩
-      exact ((Nat.dvd_prime hp).mp hqp).resolve_left hq.ne_one
-    · rintro rfl
-      exact ⟨hp, dvd_rfl, hp.ne_zero⟩
+lemma gpf_prime {p : ℕ} (hp : p.Prime) : gpf p = p := by
   unfold gpf
-  rw [hpf, Finset.sup_singleton, id_eq]
+  rw [Nat.Prime.primeFactors hp]
+  simp
 
-private lemma infinite_primes_set : {p : ℕ | p.Prime}.Infinite := by
-  rw [Set.infinite_iff_exists_gt]
-  intro n
-  obtain ⟨p, hge, hp⟩ := Nat.exists_infinite_primes (n + 1)
-  exact ⟨p, hp, by omega⟩
-
-theorem OMA.solution : OMA.R_oeis_a354516_R1.H1 := by
+theorem sol : OMA.R_oeis_a354516_R1.H1 := by
   intro k
   by_cases hk : k = 0
   · subst hk
-    simp only [ ↓reduceIte]
-    unfold numSol
-    apply Set.Infinite.encard_eq
-    apply infinite_primes_set.mono
-    intro p hp
-    exact ⟨hp.two_le, by rw [gpf_of_prime hp, Nat.sub_self]⟩
-  · simp only [hk, ↓reduceIte]
-    unfold numSol
-    have himg : (fun p : ℕ => k + p) '' {p : ℕ | p.Prime ∧ p ∣ k ∧ gpf (k + p) = p} =
-        {m : ℕ | 2 ≤ m ∧ m - gpf m = k} := by
+    simp only [if_true]
+    have hinf : {p : ℕ | p.Prime}.Infinite := Nat.infinite_setOfPred_prime
+    have hsub : {p : ℕ | p.Prime} ⊆ {m : ℕ | 2 ≤ m ∧ m - gpf m = 0} := by
+      intro p hp
+      refine ⟨hp.two_le, ?_⟩
+      simp [gpf_prime hp]
+    exact (hinf.mono hsub).encard_eq
+  · simp only [hk, if_false]
+    have himg : {m : ℕ | 2 ≤ m ∧ m - gpf m = k} =
+        (fun p => k + p) '' {p : ℕ | p.Prime ∧ p ∣ k ∧ gpf (k + p) = p} := by
       ext m
-      simp only [Set.mem_image]
-      change (∃ p, (p.Prime ∧ p ∣ k ∧ gpf (k + p) = p) ∧ k + p = m) ↔
-        (2 ≤ m ∧ m - gpf m = k)
       constructor
-      · rintro ⟨p, ⟨hp, _, hgpf⟩, rfl⟩
-        refine ⟨by have := hp.two_le; omega, ?_⟩
-        rw [hgpf]
-        omega
-      · rintro ⟨hm2, hsub⟩
-        obtain ⟨hp, hdvd, hle⟩ := gpf_spec hm2
-        have hm_eq : k + gpf m = m := by omega
-        have hdvd_k : gpf m ∣ k := by
-          obtain ⟨c, hc⟩ := hdvd
-          have hc1 : 1 ≤ c := by
-            by_contra! hc0
-            have hcz : c = 0 := by omega
-            simp [hcz] at hc
-            omega
-          refine ⟨c - 1, ?_⟩
-          rw [Nat.mul_sub_left_distrib, mul_one, ← hc]
-          omega
-        refine ⟨gpf m, ⟨hp, hdvd_k, ?_⟩, hm_eq⟩
-        rw [hm_eq]
-    have hinj : Function.Injective (fun p : ℕ => k + p) := fun _ _ h => add_left_cancel h
-    rw [← himg, hinj.encard_image]
+      · rintro ⟨h2, hmk⟩
+        obtain ⟨hp, hd⟩ := gpf_spec h2
+        have hle := Nat.le_of_dvd (by omega) hd
+        have hm : m = k + gpf m := by omega
+        refine ⟨gpf m, ⟨hp, ?_, ?_⟩, hm.symm⟩
+        · have : gpf m ∣ k + gpf m := hm ▸ hd
+          exact (Nat.dvd_add_left (dvd_refl _)).mp this
+        · rw [← hm]
+      · rintro ⟨p, ⟨hp, hd, hg⟩, rfl⟩
+        have := hp.two_le
+        show 2 ≤ k + p ∧ k + p - gpf (k + p) = k
+        refine ⟨by omega, ?_⟩
+        rw [hg]; omega
+    unfold OMA.S_oeis_a354516.numSol
+    rw [himg]
+    exact (add_right_injective k).injOn.encard_image
+
+end A354516
+
+theorem OMA.solution : OMA.R_oeis_a354516_R1.H1 := A354516.sol

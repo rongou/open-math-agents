@@ -13,8 +13,6 @@ induction. For `q < 2^m` the last `m` binary digits of `2^m n + q` give an addit
 
 open OMA.S_mo_472018 Polynomial
 
-namespace Mo472018Proof
-
 /-- `S p = x p`. -/
 noncomputable def S : ℤ[X] →+ ℤ[X] := AddMonoidHom.mulLeft X
 
@@ -159,15 +157,5 @@ lemma first (a : ℕ → ℤ) (ha : IsA329369 a) (n m q : ℕ) (hq : q < 2 ^ m) 
   intro i _
   rw [← smul_X_eq_monomial, map_zsmul, eval_smul, smul_eq_mul, mul_comm]
 
-theorem solution_main :
-    (∃ a, IsA329369 a) ∧
-    (∀ a, IsA329369 a → ∀ n m q, q < 2 ^ m → b a n m q = a (2 ^ m * n + q)) ∧
-    (∀ m k, 0 < m →
-      R (2 ^ m * (2 * k + 1)) = R (2 ^ m * k) + R (2 ^ (m - 1) * (2 * k + 1)) +
-        R (2 ^ (m - 1) * (4 * k + 1))) :=
-  ⟨⟨_, R_eval_spec⟩, first, second⟩
-
-end Mo472018Proof
-
 theorem OMA.solution : type_of% @OMA.S_mo_472018.main :=
-  Mo472018Proof.solution_main
+  ⟨⟨_, R_eval_spec⟩, first, second⟩

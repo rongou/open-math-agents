@@ -20,17 +20,17 @@ noncomputable def good (r c : Fin n → Fin n ↪ A) : Finset (Rows n) := by
 theorem mem_good {r c : Fin n → Fin n ↪ A} {σ : Rows n} :
     σ ∈ good r c ↔ ∀ j k, ∃ i, r i (σ i j) = c j k := by
   classical
-  simp [good, miss, Finset.mem_inf, Prod.forall]
+  simp [good, miss, mem_inf, Prod.forall]
 
 theorem count_avoiding (r c : Fin n → Fin n ↪ A) (B : Finset (Fin n × Fin n)) :
     (B.inf (miss r c)).card = ∏ i, (rowChoices r c B i).card := by
   classical
   have h : B.inf (miss r c) = Fintype.piFinset fun i => rowChoices r c B i := by
     ext σ
-    simp only [Finset.mem_inf, miss, Fintype.mem_piFinset, rowChoices,
+    simp only [mem_inf, miss, Fintype.mem_piFinset, rowChoices,
       mem_filter, mem_univ, true_and]
     exact ⟨fun h i v hv => h v hv i, fun h v hv i => h i v hv⟩
-  rw [h, Fintype.card_piFinset]
+  simp [h]
 
 theorem criterion_count (r c : Fin n → Fin n ↪ A) :
     (good r c).card = criterion r c := by
@@ -44,12 +44,9 @@ theorem columns_of_coverage {r c : Fin n → Fin n ↪ A} {σ : Rows n}
     ∃ τ : Rows n, ∀ i j, r i (σ i j) = c j (τ j i) := by
   classical
   choose f hf using h
-  have hi (j : Fin n) : Function.Injective (f j) := by
-    intro k l hkl
-    apply (c j).injective
-    rw [← hf j k, ← hf j l, hkl]
   let e (j : Fin n) : Equiv.Perm (Fin n) :=
-    Equiv.ofBijective (f j) ((Finite.injective_iff_bijective).mp (hi j))
+    Equiv.ofBijective (f j) ((Finite.injective_iff_bijective).mp
+      (fun k l hkl => (c j).injective (by rw [← hf j k, ← hf j l, hkl])))
   refine ⟨fun j => (e j).symm, ?_⟩
   intro i j
   have hfi : f j ((e j).symm i) = i := (e j).apply_symm_apply i
@@ -69,5 +66,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_90084.main := by
     refine ⟨σ, mem_good.mpr fun j k => ⟨(τ j).symm k, ?_⟩⟩
     simpa only [Equiv.apply_symm_apply] using h ((τ j).symm k) j
   · rintro ⟨σ, hσ⟩
-    obtain ⟨τ, hτ⟩ := columns_of_coverage (mem_good.mp hσ)
-    exact ⟨σ, τ, hτ⟩
+    exact ⟨σ, columns_of_coverage (mem_good.mp hσ)⟩
+

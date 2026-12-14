@@ -11,8 +11,7 @@ theorem OMA.solution : OMA.R_Erdos436_erdos_436_variants_four_two_R1.H1 := by
       399], (n.primeFactorsList.map w).sum = 0 ∧ ((n + 1).primeFactorsList.map w).sum = 0 by
     obtain ⟨n, hn, h⟩ := this
     exact ⟨n, Finset.mem_Icc.2 (by simp at hn; omega), h⟩
-  simp only [List.mem_cons, List.mem_nil_iff, or_false, exists_eq_or_imp, exists_eq_left, Nat.reduceAdd,
-    Nat.primeFactorsList_ofNat, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero, true_and]
+  simp
   generalize w 2 = a, w 3 = b, w 5 = c, w 7 = d, w 11 = e, w 13 = f, w 17 = g, w 19 = h, w 23 = i,
     w 29 = j, w 31 = k, w 37 = l, w 41 = m
   revert a b c d e f g h i j k l m

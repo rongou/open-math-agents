@@ -1106,20 +1106,6 @@ theorem pointMean_formula (S : Finset V) (z : V) :
     ext a; simp [ne_comm, and_comm]
   rw [hf]
   simp [div_eq_mul_inv]
-theorem expect_pointDegree (S : Finset V) (z : V) :
-    (𝔼 ω : S → Projectivization K V, (pointDegree S ω z : ℝ)) = pointMean (K := K) S z := by
-  have hm (a : S) : (𝔼 d : Projectivization K V,
-      if PuncturedIncidence a.val z d then (1 : ℝ) else 0) =
-      if z ≠ a.val then 1 / (Fintype.card (Projectivization K V) : ℝ) else 0 := by
-    by_cases ha : z = a.val
-    · simp [ha, PuncturedIncidence]
-    · rw [if_pos ha]; exact expect_puncturedIncidence a.val z ha
-  simp only [pointDegree, ← Finset.sum_boole, pointMean]
-  rw [Finset.expect_sum_comm]
-  apply Finset.sum_congr rfl
-  intro a _
-  exact (expect_coordinate a (fun d : Projectivization K V =>
-    if PuncturedIncidence a.val z d then (1 : ℝ) else 0)).trans (hm a)
 theorem variance_pointDegree_le (S : Finset V) (z : V) :
     (𝔼 ω : S → Projectivization K V,
       ((pointDegree S ω z : ℝ) - pointMean (K := K) S z)^2) ≤ pointMean (K := K) S z := by
@@ -1757,7 +1743,7 @@ theorem reduced_path_or_cycle {V : Type*} {G : SimpleGraph V} {a b : V}
           Nat.add_le_add_right (p.length_takeUntil_le_length ha) 1⟩
       · exact Or.inl ((SimpleGraph.Walk.cons_isPath_iff _ _).mpr ⟨hpath,ha⟩)
     · exact Or.inr ⟨d,w,hw,hlen.trans (by simp)⟩
-theorem reduced_closed_length_ge {V : Type*} {G : SimpleGraph V} (k : ℕ)
+theorem zz0s {V : Type*} {G : SimpleGraph V} (k : ℕ)
     (hgirth : ∀ a (w : G.Walk a a), w.IsCycle → k ≤ w.length)
     {a : V} (p : G.Walk a a) (hne : 0 < p.length) (hp : ReducedWalk p) :
     k ≤ p.length := by
@@ -1776,13 +1762,7 @@ theorem immersion_fiber_distance {V W : Type*} {G : SimpleGraph V} {H : SimpleGr
     intro n hn
     simpa only [w, SimpleGraph.Walk.length_copy, SimpleGraph.Walk.getVert_copy] using
       (hp.map f hf n (by simpa only [w, SimpleGraph.Walk.length_copy] using hn))
-  simpa [w] using reduced_closed_length_ge k hgirth w (by simpa [w] using hpos) hr
-theorem ReducedWalk.of_isPath {V : Type*} {G : SimpleGraph V} {a b : V}
-    {p : G.Walk a b} (hp : p.IsPath) : ReducedWalk p := by
-  intro n hn he
-  have hh := hp.getVert_injOn (by change n ≤ p.length; omega)
-    (by change n + 2 ≤ p.length; omega) he
-  omega
+  simpa [w] using zz0s k hgirth w (by simpa [w] using hpos) hr
 theorem relationGraph_cycle_length {A B : Type*} (R : A → B → Prop)
     (a : A ⊕ B) (p : (relationGraph R).Walk a a) (hp : p.IsCycle) : 4 ≤ p.length := by
   let c : (relationGraph R).Coloring Bool :=
@@ -1831,7 +1811,7 @@ def projection : d.link →g relationGraph (fun i z => i ∈ inc z) where
     | inr l => cases y with
       | inr m => exact h.elim
       | inl x => obtain ⟨hi,_,_⟩ := h; exact d.incident l.1 x.1 hi
-theorem projection_locallyInjective : LocallyInjective d.projection := by
+theorem zz13 : LocallyInjective d.projection := by
   intro a b c hab hac heq
   cases a with
   | inl x =>
@@ -1892,21 +1872,9 @@ theorem link_cycle_length (k : ℕ)
     · have hh := hp.getVert_injOn (by exact ⟨by omega, by omega⟩)
         (by exact ⟨by omega, hn⟩) he
       omega
-  have hmap := hred.map d.projection d.projection_locallyInjective
-  simpa using reduced_closed_length_ge k hgirth (p.map d.projection)
+  have hmap := hred.map d.projection d.zz13
+  simpa using zz0s k hgirth (p.map d.projection)
     (by have h3 := hp.three_le_length; simp only [SimpleGraph.Walk.length_map]; omega) hmap
-theorem same_label_path_length (k : ℕ)
-    (hgirth : ∀ a (w : (relationGraph (fun i z => i ∈ inc z)).Walk a a),
-      w.IsCycle → k ≤ w.length)
-    (i : I) (u v u' v' : Fin r) (hne : (u,v) ≠ (u',v'))
-    (p : d.link.Walk (.inl (i,u,v)) (.inl (i,u',v'))) (hp : p.IsPath) :
-    k ≤ p.length := by
-  have hn : (Sum.inl (i,u,v) : XDirection (I := I) (r := r) ⊕ d.LDirection) ≠
-      Sum.inl (i,u',v') := by
-    intro h
-    exact hne (Prod.mk.inj (Sum.inl.inj h)).2
-  exact immersion_fiber_distance d.projection d.projection_locallyInjective k hgirth
-    hn rfl p (ReducedWalk.of_isPath hp)
 end ShiftScheme
 end Release075
 namespace Release075
@@ -1952,13 +1920,6 @@ theorem treeR_eq_one : d.edge d.treeR = 1 :=
   PresentedGroup.one_of_mem (Or.inr (Or.inr rfl))
 theorem edge_closure : Subgroup.closure (Set.range d.edge) = ⊤ :=
   PresentedGroup.closure_range_of d.relators
-theorem rectangle_ne_one_iff (i : I) (u u' v v' : Fin r) :
-    d.x i u v * (d.x i u' v)⁻¹ * d.x i u' v' * (d.x i u v')⁻¹ ≠ 1 ↔
-      FreeGroup.of (.inl (i,u,v) : d.Edge) * (FreeGroup.of (.inl (i,u',v) : d.Edge))⁻¹ *
-      FreeGroup.of (.inl (i,u',v') : d.Edge) * (FreeGroup.of (.inl (i,u,v') : d.Edge))⁻¹ ∉
-        Subgroup.normalClosure d.relators := by
-  rw [← PresentedGroup.mk_eq_one_iff]
-  simp only [map_mul,map_inv,x,edge,PresentedGroup.of]
 end BlockPresentation
 def cayleyLeft {G : Type*} [Group G] (S : Set G) (a : G) :
     SimpleGraph.mulCayley S →g SimpleGraph.mulCayley S where
@@ -2145,16 +2106,6 @@ theorem v_link_girth (hr : 0 < r) (a)
 theorem w_link_girth (hr : 0 < r) (a)
     (p : (d.wShift hr).link.Walk a a) (hp : p.IsCycle) : 14 ≤ p.length :=
   (d.wShift hr).link_cycle_length 14 d.incidences_girth a p hp
-theorem v_same_label_distance (hr : 0 < r) (i : d.Label)
-    (u v u' v' : Fin r) (hne : (u,v) ≠ (u',v'))
-    (p : (d.vShift hr).link.Walk (.inl (i,u,v)) (.inl (i,u',v'))) (hp : p.IsPath) :
-    14 ≤ p.length :=
-  (d.vShift hr).same_label_path_length 14 d.incidences_girth i u v u' v' hne p hp
-theorem w_same_label_distance (hr : 0 < r) (i : d.Label)
-    (u v u' v' : Fin r) (hne : (u,v) ≠ (u',v'))
-    (p : (d.wShift hr).link.Walk (.inl (i,u,v)) (.inl (i,u',v'))) (hp : p.IsPath) :
-    14 ≤ p.length :=
-  (d.wShift hr).same_label_path_length 14 d.incidences_girth i u v u' v' hne p hp
 end MarkedLineData
 end
 end Release075
@@ -2233,7 +2184,7 @@ def toFundamentalGroup : d.GroupType →* d.FundamentalGroup :=
     · exact d.based_triangle b i u v
     · simpa only [FreeGroup.lift_apply_of] using d.based_treeL
     · simpa only [FreeGroup.lift_apply_of] using d.based_treeR)
-theorem toFundamentalGroup_edge (e : d.Edge) :
+theorem zz0j (e : d.Edge) :
     d.toFundamentalGroup (d.edge e) = d.basedEdge e := PresentedGroup.toGroup.of _
 def edgeEvaluation : d.Vertex ⥤q SingleObj d.GroupTypeᵐᵒᵖ where
   obj _ := SingleObj.star _
@@ -2243,10 +2194,6 @@ def edgeEvaluation : d.Vertex ⥤q SingleObj d.GroupTypeᵐᵒᵖ where
     | .rr e => MulOpposite.op (d.edge (.inr (.inr e)))
 def freeEvaluation : d.FreePaths ⥤ SingleObj d.GroupTypeᵐᵒᵖ :=
   Quiver.FreeGroupoid.lift d.edgeEvaluation
-theorem freeEvaluation_generator {a c : d.Vertex} (e : a ⟶ c) :
-    d.freeEvaluation.map ((Quiver.FreeGroupoid.of d.Vertex).map e) =
-      d.edgeEvaluation.map e := by
-  exact Prefunctor.congr_hom (Quiver.FreeGroupoid.lift_spec d.edgeEvaluation) e
 def evaluation : d.FundamentalGroupoid ⥤ SingleObj d.GroupTypeᵐᵒᵖ :=
   CategoryTheory.Quotient.lift d.FaceRelation d.freeEvaluation (by
     intro a c f g h
@@ -2256,18 +2203,6 @@ def evaluation : d.FundamentalGroupoid ⥤ SingleObj d.GroupTypeᵐᵒᵖ :=
       apply MulOpposite.unop_injective
       change d.l b u _ * d.x i u v = d.rr b v _
       exact (eq_inv_mul_iff_mul_eq).mp (d.triangle_relation b i u v))
-theorem evaluation_pathX (e : XEdge (I := I) (r := r)) :
-    d.evaluation.map (d.pathX e) = MulOpposite.op (d.edge (.inl e)) := by
-  change d.freeEvaluation.map ((Quiver.FreeGroupoid.of d.Vertex).map (.x e)) = _
-  exact d.freeEvaluation_generator (.x e)
-theorem evaluation_pathL (e : d.LEdge) :
-    d.evaluation.map (d.pathL e) = MulOpposite.op (d.edge (.inr (.inl e))) := by
-  change d.freeEvaluation.map ((Quiver.FreeGroupoid.of d.Vertex).map (.l e)) = _
-  exact d.freeEvaluation_generator (.l e)
-theorem evaluation_pathR (e : d.REdge) :
-    d.evaluation.map (d.pathR e) = MulOpposite.op (d.edge (.inr (.inr e))) := by
-  change d.freeEvaluation.map ((Quiver.FreeGroupoid.of d.Vertex).map (.rr e)) = _
-  exact d.freeEvaluation_generator (.rr e)
 def fromFundamentalGroup : d.FundamentalGroup →* d.GroupType where
   toFun g := MulOpposite.unop (d.evaluation.map (MulOpposite.unop g))
   map_one' := by
@@ -2278,36 +2213,6 @@ def fromFundamentalGroup : d.FundamentalGroup →* d.GroupType where
     change MulOpposite.unop (d.evaluation.map (MulOpposite.unop g ≫ MulOpposite.unop h)) = _
     rw [Functor.map_comp]
     rfl
-theorem fromFundamentalGroup_basedEdge (e : d.Edge) :
-    d.fromFundamentalGroup (d.basedEdge e) = d.edge e := by
-  rcases e with e | e | e
-  all_goals
-    simp only [fromFundamentalGroup,basedEdge,MonoidHom.coe_mk,OneHom.coe_mk,
-      MulOpposite.unop_op,Functor.map_comp,Groupoid.inv_eq_inv,Functor.map_inv]
-  all_goals
-    simp only [treePathV,treePathW,evaluation_pathX,evaluation_pathL,evaluation_pathR,
-      SingleObj.comp_as_mul,SingleObj.inv_as_inv]
-  · change d.edge d.treeL * (d.edge (.inl e) * (d.edge d.treeR)⁻¹) = _
-    rw [d.treeL_eq_one,d.treeR_eq_one]
-    simp
-  · change d.edge (.inr (.inl e)) * (d.edge d.treeL)⁻¹ = _
-    rw [d.treeL_eq_one]
-    simp
-  · change d.edge (.inr (.inr e)) * (d.edge d.treeR)⁻¹ = _
-    rw [d.treeR_eq_one]
-    simp
-theorem from_to_fundamental : d.fromFundamentalGroup.comp d.toFundamentalGroup =
-    MonoidHom.id d.GroupType := by
-  apply PresentedGroup.ext
-  intro e
-  change d.fromFundamentalGroup (d.toFundamentalGroup (d.edge e)) = d.edge e
-  rw [d.toFundamentalGroup_edge,d.fromFundamentalGroup_basedEdge]
-theorem toFundamentalGroup_injective : Function.Injective d.toFundamentalGroup := by
-  intro a b h
-  have h' := congrArg d.fromFundamentalGroup h
-  have hi (g : d.GroupType) : d.fromFundamentalGroup (d.toFundamentalGroup g) = g :=
-    DFunLike.congr_fun d.from_to_fundamental g
-  simpa only [hi] using h'
 abbrev RawPaths := CategoryTheory.Paths (Quiver.Symmetrify d.Vertex)
 def rawVertex (a : d.Vertex) : d.RawPaths := (CategoryTheory.Paths.of _).obj a
 def rawX (e : XEdge (I := I) (r := r)) : d.rawVertex .v ⟶ d.rawVertex .w :=
@@ -2388,7 +2293,7 @@ theorem rawRectangle_nullhomotopic_of_eq_one (i : I) (u u' v v' : Fin r)
     (h : d.x i u v * (d.x i u' v)⁻¹ * d.x i u' v' * (d.x i u v')⁻¹ = 1) :
     d.RawHomotopic (d.rawRectangle i u u' v v') (𝟙 _) := by
   have hh := congrArg d.toFundamentalGroup h
-  simp only [map_mul,map_inv,map_one,x,toFundamentalGroup_edge,basedEdge] at hh
+  simp only [map_mul,map_inv,map_one,x,zz0j,basedEdge] at hh
   rw [based_rectangle_formula] at hh
   have hu := congrArg MulOpposite.unop hh
   change (d.treePathV ≫
@@ -2468,7 +2373,7 @@ theorem sum_card_fibers (f : Perm A) :
   classical
   rw [← Fintype.card_sigma]
   exact Fintype.card_congr (Equiv.sigmaFiberEquiv (cl f))
-theorem card_eq_mul_cycles (f : Perm A) (n : ℕ)
+theorem zz0u (f : Perm A) (n : ℕ)
     (h : ∀ a, (orbit f a).card = n) :
     Fintype.card A = n * Fintype.card (Cycles f) := by
   classical
@@ -2477,7 +2382,7 @@ theorem card_eq_mul_cycles (f : Perm A) (n : ℕ)
     obtain ⟨a,rfl⟩ := cl_surjective f c
     rw [card_fiber f a,h a]
   simp [hf,mul_comm]
-theorem orbit_card_involution (f : Perm A) (h : Function.Involutive f)
+theorem zz0z (f : Perm A) (h : Function.Involutive f)
     (hne : ∀ a, f a ≠ a) (a : A) : (orbit f a).card = 2 := by
   apply orbit_card_of_period f a (by omega : 0 < 2)
   · simpa [pow_two] using h a
@@ -2505,12 +2410,12 @@ theorem orbit_card_three (f : Perm A) (a : A) (hp : (f^3) a = a)
   · have hx : f (f a) = f a := by simpa [pow_two] using hij
     exact False.elim (hne (f.injective hx))
   · rfl
-theorem minimalPeriod_pos (f : Perm A) (a : A) :
+theorem zz0y (f : Perm A) (a : A) :
     0 < Function.minimalPeriod (f : A → A) a :=
   Function.minimalPeriod_pos_of_mem_periodicPts (f.injective.mem_periodicPts a)
-theorem orbit_card_eq_minimalPeriod (f : Perm A) (a : A) :
+theorem zz0e (f : Perm A) (a : A) :
     (orbit f a).card = Function.minimalPeriod (f : A → A) a := by
-  apply orbit_card_of_period f a (minimalPeriod_pos f a)
+  apply orbit_card_of_period f a (zz0y f a)
   · exact Function.iterate_minimalPeriod
   · intro i j hij
     apply Fin.ext
@@ -2541,7 +2446,7 @@ theorem swap_merges (f : Perm A) {a b : A} (hab : ¬ f.SameCycle a b) :
     (Equiv.swap a b * f).SameCycle a b := by
   let g := Equiv.swap a b * f
   let n := Function.minimalPeriod (f : A → A) a
-  have hn : 0 < n := minimalPeriod_pos f a
+  have hn : 0 < n := zz0y f a
   have ha : (f^n) a = a := Function.iterate_minimalPeriod
   have hnfix (k : ℕ) (hk : 0 < k) (hkn : k < n) : (f^k) a ≠ a := by
     intro he
@@ -2644,7 +2549,7 @@ theorem cycles_card_swap_of_not_same (f : Perm A) {a b : A} (hab : ¬ f.SameCycl
 theorem swap_splits (f : Perm A) {a b : A} (hne : a ≠ b) (hab : f.SameCycle a b) :
     ¬ (Equiv.swap a b * f).SameCycle a b := by
   let n := Function.minimalPeriod (f : A → A) a
-  have hn : 0 < n := minimalPeriod_pos f a
+  have hn : 0 < n := zz0y f a
   have hp : (f^n) a = a := Function.iterate_minimalPeriod
   have hb : b ∈ orbit f a := (mem_orbit f a b).mpr hab
   rw [orbit_eq_image f a hn hp,Finset.mem_image] at hb
@@ -2686,7 +2591,7 @@ theorem swap_splits (f : Perm A) {a b : A} (hne : a ≠ b) (hab : f.SameCycle a 
   rw [orbit_eq_image g a hk0 hgk,Finset.mem_image] at hmem
   obtain ⟨⟨j,hjk⟩,_,hj⟩ := hmem
   exact hfb j hjk ((hgf j hjk).symm.trans hj)
-theorem cycles_card_swap_of_same (f : Perm A) {a b : A} (hne : a ≠ b)
+theorem zz10 (f : Perm A) {a b : A} (hne : a ≠ b)
     (hab : f.SameCycle a b) :
     Fintype.card (Cycles (Equiv.swap a b * f)) = Fintype.card (Cycles f) + 1 := by
   have h := cycles_card_swap_of_not_same (Equiv.swap a b * f) (swap_splits f hne hab)
@@ -2765,7 +2670,7 @@ abbrev components (f g : Perm A) : Setoid A :=
   Perm.SameCycle.setoid f ⊔ Perm.SameCycle.setoid g
 noncomputable def cycleCount (f : Perm A) : ℕ := Nat.card (Cycles f)
 noncomputable def componentCount (f g : Perm A) : ℕ := Nat.card (Quotient (components f g))
-theorem sameCycle_le_of_step (f : Perm A) (s : Setoid A) (h : ∀ a, s a (f a)) :
+theorem zz0v (f : Perm A) (s : Setoid A) (h : ∀ a, s a (f a)) :
     Perm.SameCycle.setoid f ≤ s := by
   intro x y hxy
   obtain ⟨n,rfl⟩ := hxy.exists_nat_pow_eq
@@ -2775,16 +2680,16 @@ theorem sameCycle_le_of_step (f : Perm A) (s : Setoid A) (h : ∀ a, s a (f a)) 
   | succ n ih =>
     rw [pow_succ',Perm.mul_apply]
     exact s.trans ih (h _)
-theorem sameCycle_mul_le_components (f g : Perm A) :
+theorem zz04 (f g : Perm A) :
     Perm.SameCycle.setoid (f*g) ≤ components f g := by
-  apply sameCycle_le_of_step
+  apply zz0v
   intro a
   exact (components f g).trans
     ((show Perm.SameCycle.setoid g ≤ components f g from le_sup_right)
       ((Perm.sameCycle_apply_right).mpr (Perm.SameCycle.refl g a)))
     ((show Perm.SameCycle.setoid f ≤ components f g from le_sup_left)
       ((Perm.sameCycle_apply_right).mpr (Perm.SameCycle.refl f (g a))))
-theorem components_swap_of_not_same (f g : Perm A) {a b : A}
+theorem zz0t (f g : Perm A) {a b : A}
     (hab : ¬ f.SameCycle a b) :
     components (Equiv.swap a b * f) g = joinPair (components f g) a b := by
   let t := joinPair (components f g) a b
@@ -2801,7 +2706,7 @@ theorem components_swap_of_not_same (f g : Perm A) {a b : A}
     · rw [Equiv.swap_apply_of_ne_of_ne ha hb]
   apply le_antisymm
   · apply sup_le
-    · apply sameCycle_le_of_step
+    · apply zz0v
       intro z
       exact t.trans (oldle ((show Perm.SameCycle.setoid f ≤ components f g from le_sup_left)
         ((Perm.sameCycle_apply_right).mpr (Perm.SameCycle.refl f z)))) (hswap (f z))
@@ -2831,7 +2736,7 @@ theorem components_one (g : Perm A) : components 1 g = Perm.SameCycle.setoid g :
 omit [Fintype A] in
 theorem componentCount_one (g : Perm A) : componentCount 1 g = cycleCount g := by
   simp only [componentCount,components_one,cycleCount,Cycles]
-theorem cycleCount_swap_of_not_same (f : Perm A) {a b : A} (hab : ¬ f.SameCycle a b) :
+theorem zz05 (f : Perm A) {a b : A} (hab : ¬ f.SameCycle a b) :
     cycleCount (Equiv.swap a b * f) + 1 = cycleCount f := by
   simpa only [cycleCount,Nat.card_eq_fintype_card] using cycles_card_swap_of_not_same f hab
 theorem cycleCount_swap_le (f : Perm A) (a b : A) :
@@ -2843,9 +2748,9 @@ theorem cycleCount_swap_le (f : Perm A) (a b : A) :
     rw [one_mul]
     omega
   by_cases hab : f.SameCycle a b
-  · have hs := cycles_card_swap_of_same f h hab
+  · have hs := zz10 f h hab
     simpa only [cycleCount,Nat.card_eq_fintype_card] using hs.le
-  · have hs := cycleCount_swap_of_not_same f hab
+  · have hs := zz05 f hab
     omega
 theorem euler_bound (f g : Perm A) :
     cycleCount f + cycleCount g + cycleCount (f*g) ≤
@@ -2874,10 +2779,10 @@ theorem euler_bound (f g : Perm A) :
       dsimp [f']
       rw [← mul_assoc,Equiv.swap_mul_self,one_mul]
     have hc : cycleCount f + 1 = cycleCount f' := by
-      have h := cycleCount_swap_of_not_same f' hns
+      have h := zz05 f' hns
       rwa [hret] at h
     have hj : components f g = joinPair (components f' g) x (f x) := by
-      have h := components_swap_of_not_same f' g hns
+      have h := zz0t f' g hns
       rwa [hret] at h
     have hprod : Equiv.swap x (f x) * (f'*g) = f*g := by rw [← mul_assoc,hret]
     by_cases hxy : components f' g x (f x)
@@ -2889,8 +2794,8 @@ theorem euler_bound (f g : Perm A) :
     · have hcomp : componentCount f g + 1 = componentCount f' g := by
         simpa only [componentCount,hj] using card_joinPair (components f' g) hxy
       have hnp : ¬ (f'*g).SameCycle x (f x) := fun h =>
-        hxy (sameCycle_mul_le_components f' g h)
-      have hp := cycleCount_swap_of_not_same (f'*g) hnp
+        hxy (zz04 f' g h)
+      have hp := zz05 (f'*g) hnp
       rw [hprod] at hp
       omega
 end Release075.PermCycles
@@ -2941,7 +2846,7 @@ theorem swap_rel (s : Setoid A) {a b : A} (hab : s a b) (z : A) :
 theorem sameCycle_conjugate_swap_le (f : Perm A) (s : Setoid A) {a b : A}
     (hf : Perm.SameCycle.setoid f ≤ s) (hab : s a b) :
     Perm.SameCycle.setoid (Equiv.swap a b * f * Equiv.swap a b) ≤ s := by
-  apply sameCycle_le_of_step
+  apply zz0v
   intro z
   exact s.trans (swap_rel s hab z) (s.trans
     (hf (Perm.sameCycle_apply_right.mpr (Perm.SameCycle.refl f _)))
@@ -3042,7 +2947,7 @@ theorem planar_rePair {C : Type*} (reverse face : Perm A)
   have hucycle : u.SameCycle (reverse a) b :=
     (swap_sameCycle_away v color hcolor a (reverse b) (reverse a) b haway1 haway2).mpr hcycle
   have hsplit : cycleCount v' = cycleCount u + 1 := by
-    have h := cycles_card_swap_of_same u hpair hucycle
+    have h := zz10 u hpair hucycle
     simpa only [← hv',cycleCount,Nat.card_eq_fintype_card] using h
   have hnab : a ≠ reverse b := by
     intro h
@@ -3050,14 +2955,14 @@ theorem planar_rePair {C : Type*} (reverse face : Perm A)
     rw [h,hi b]
   have hge : cycleCount v ≤ cycleCount v' := by
     by_cases hc : v.SameCycle a (reverse b)
-    · have hh := cycles_card_swap_of_same v hnab hc
+    · have hh := zz10 v hnab hc
       have hh' : cycleCount u = cycleCount v + 1 := by
         simpa only [cycleCount,Nat.card_eq_fintype_card] using hh
       omega
-    · have hh : cycleCount u + 1 = cycleCount v := cycleCount_swap_of_not_same v hc
+    · have hh : cycleCount u + 1 = cycleCount v := zz05 v hc
       omega
   have hj : components reverse face = joinPair (components r' face) (reverse a) b :=
-    components_conjugate_swap reverse face (sameCycle_mul_le_components reverse face hcycle)
+    components_conjugate_swap reverse face (zz04 reverse face hcycle)
   have hvcolor : ∀ z, color (v' z) = color z := by
     intro z
     rw [hv']
@@ -3089,7 +2994,7 @@ theorem planar_rePair {C : Type*} (reverse face : Perm A)
       exact (show Perm.SameCycle.setoid r' ≤ components r' face from le_sup_left) hh
     have hsep : ¬ v'.SameCycle a (reverse b) := by
       intro h
-      have hh := sameCycle_mul_le_components r' face h
+      have hh := zz04 r' face h
       exact hc ((components r' face).trans hrAB ((components r' face).trans
         ((components r' face).symm hh) hrab))
     have hawayA : color a ≠ color (reverse a) := by rw [hleft]; exact hab
@@ -3102,7 +3007,7 @@ theorem planar_rePair {C : Type*} (reverse face : Perm A)
     have hret2 : Equiv.swap a (reverse b) * u = v := by
       dsimp [u]
       rw [← mul_assoc,Equiv.swap_mul_self,one_mul]
-    have hmerge := cycleCount_swap_of_not_same u hns
+    have hmerge := zz05 u hns
     rw [hret2] at hmerge
     dsimp [PlanarMap] at hplanar ⊢
     change cycleCount reverse + cycleCount face + cycleCount v =
@@ -3115,7 +3020,7 @@ namespace Release075.PermCycles
 open Equiv
 open scoped Classical
 variable {A : Type*} [Fintype A]
-theorem invariant_pred_sameCycle (f : Perm A) (p : A → Prop)
+theorem zz0a (f : Perm A) (p : A → Prop)
     (hp : ∀ a, p (f a) ↔ p a) {a b : A} (h : f.SameCycle a b) : p a ↔ p b := by
   obtain ⟨n,rfl⟩ := h.exists_nat_pow_eq
   clear h
@@ -3137,7 +3042,7 @@ theorem cycleCount_partition (f : Perm A) (p : A → Prop) (hp : ∀ a, p (f a) 
     cycleCount f = cycleCount (f.subtypePerm hp) +
       cycleCount (f.subtypePerm (p := fun a => ¬p a) (fun a => not_congr (hp a))) := by
   have h := card_quotient_partition (Perm.SameCycle.setoid f) p
-    (fun _ _ h => invariant_pred_sameCycle f p hp h)
+    (fun _ _ h => zz0a f p hp h)
   have hs : Perm.SameCycle.setoid (f.subtypePerm hp) =
       (Perm.SameCycle.setoid f).comap Subtype.val := by
     ext; exact Perm.sameCycle_subtypePerm
@@ -3152,8 +3057,8 @@ theorem components_subtype (f g : Perm A) (p : A → Prop)
     intro a b h
     have hh : components f g ≤ Setoid.ker p := by
       apply sup_le
-      · intro a b h; exact propext (invariant_pred_sameCycle f p hf h)
-      · intro a b h; exact propext (invariant_pred_sameCycle g p hg h)
+      · intro a b h; exact propext (zz0a f p hf h)
+      · intro a b h; exact propext (zz0a g p hg h)
     exact propext_iff.mp (hh h)
   apply le_antisymm
   · apply sup_le
@@ -3193,8 +3098,8 @@ theorem componentCount_partition (f g : Perm A) (p : A → Prop)
         (g.subtypePerm (p := fun a => ¬p a) (fun a => not_congr (hg a))) := by
   have hh : components f g ≤ Setoid.ker p := by
     apply sup_le
-    · intro a b h; exact propext (invariant_pred_sameCycle f p hf h)
-    · intro a b h; exact propext (invariant_pred_sameCycle g p hg h)
+    · intro a b h; exact propext (zz0a f p hf h)
+    · intro a b h; exact propext (zz0a g p hg h)
   simpa only [componentCount,components_subtype] using
     card_quotient_partition (components f g) p (fun _ _ h => propext_iff.mp (hh h))
 theorem PlanarMap.restrict {f g : Perm A} (h : PlanarMap f g) (p : A → Prop)
@@ -3245,13 +3150,13 @@ theorem components_map (f g : Perm A) (f' g' : Perm B) (e : A → B)
     (hf : ∀ a, e (f a) = f' (e a)) (hg : ∀ a, e (g a) = g' (e a)) :
     components f g ≤ (components f' g').comap e := by
   apply sup_le
-  · apply sameCycle_le_of_step
+  · apply zz0v
     intro a
     change components f' g' (e a) (e (f a))
     rw [hf]
     exact (show Perm.SameCycle.setoid f' ≤ components f' g' from le_sup_left)
       (Perm.sameCycle_apply_right.mpr (Perm.SameCycle.refl f' _))
-  · apply sameCycle_le_of_step
+  · apply zz0v
     intro a
     change components f' g' (e a) (e (g a))
     rw [hg]
@@ -3291,28 +3196,28 @@ def rightEquiv : {z : A ⊕ B // ¬leftPred z} ≃ B where
   left_inv z := by rcases z with ⟨a|b,h⟩; exact (h True.intro).elim; rfl
   right_inv _ := rfl
 omit [Fintype A] [Fintype B] in
-theorem leftPred_sumCongr (f : Perm A) (g : Perm B) (z : A ⊕ B) :
+theorem zz0l (f : Perm A) (g : Perm B) (z : A ⊕ B) :
     leftPred ((f.sumCongr g) z) ↔ leftPred z := by cases z <;> rfl
 omit [Fintype A] [Fintype B] in
 theorem leftEquiv_intertwine (f : Perm A) (g : Perm B)
     (z : {z : A ⊕ B // leftPred z}) :
-    leftEquiv ((f.sumCongr g).subtypePerm (leftPred_sumCongr f g) z) = f (leftEquiv z) := by
+    leftEquiv ((f.sumCongr g).subtypePerm (zz0l f g) z) = f (leftEquiv z) := by
   rcases z with ⟨a|b,h⟩; rfl; exact h.elim
 omit [Fintype A] [Fintype B] in
 theorem rightEquiv_intertwine (f : Perm A) (g : Perm B)
     (z : {z : A ⊕ B // ¬ leftPred z}) :
     rightEquiv ((f.sumCongr g).subtypePerm (p := fun z => ¬leftPred z)
-      (fun z => not_congr (leftPred_sumCongr f g z)) z) = g (rightEquiv z) := by
+      (fun z => not_congr (zz0l f g z)) z) = g (rightEquiv z) := by
   rcases z with ⟨a|b,h⟩; exact (h True.intro).elim; rfl
 theorem cycleCount_sum (f : Perm A) (g : Perm B) :
     cycleCount (f.sumCongr g) = cycleCount f + cycleCount g := by
-  rw [cycleCount_partition (f.sumCongr g) leftPred (leftPred_sumCongr f g),
+  rw [cycleCount_partition (f.sumCongr g) leftPred (zz0l f g),
     cycleCount_intertwine _ f leftEquiv (leftEquiv_intertwine f g),
     cycleCount_intertwine _ g rightEquiv (rightEquiv_intertwine f g)]
 theorem componentCount_sum (f g : Perm A) (f' g' : Perm B) :
     componentCount (f.sumCongr f') (g.sumCongr g') = componentCount f g + componentCount f' g' := by
   rw [componentCount_partition (f.sumCongr f') (g.sumCongr g') leftPred
-    (leftPred_sumCongr f f') (leftPred_sumCongr g g'),
+    (zz0l f f') (zz0l g g'),
     componentCount_intertwine _ _ f g leftEquiv (leftEquiv_intertwine f f')
       (leftEquiv_intertwine g g'),
     componentCount_intertwine _ _ f' g' rightEquiv (rightEquiv_intertwine f f')
@@ -3355,12 +3260,12 @@ theorem PlanarMap.swap_left {f g : Perm A} (hp : PlanarMap f g) {a b : A}
     rwa [one_mul]
   let f' := Equiv.swap a b * f
   have hc : cycleCount f' = cycleCount f + 1 := by
-    simpa only [cycleCount,Nat.card_eq_fintype_card] using cycles_card_swap_of_same f he hab
+    simpa only [cycleCount,Nat.card_eq_fintype_card] using zz10 f he hab
   have hns : ¬ f'.SameCycle a b := swap_splits f he hab
   have hret : Equiv.swap a b * f' = f := by
     dsimp [f']; rw [←mul_assoc,Equiv.swap_mul_self,one_mul]
   have hj : components f g = joinPair (components f' g) a b := by
-    have h := components_swap_of_not_same f' g hns
+    have h := zz0t f' g hns
     rwa [hret] at h
   have hprod : Equiv.swap a b * (f'*g) = f*g := by rw [←mul_assoc,hret]
   by_cases hrel : components f' g a b
@@ -3375,8 +3280,8 @@ theorem PlanarMap.swap_left {f g : Perm A} (hp : PlanarMap f g) {a b : A}
   · have hcomp : componentCount f g + 1 = componentCount f' g := by
       simpa only [componentCount,hj] using card_joinPair (components f' g) hrel
     have hh : cycleCount (f*g) + 1 = cycleCount (f'*g) := by
-      have h := cycleCount_swap_of_not_same (f'*g)
-        (fun h => hrel (sameCycle_mul_le_components f' g h))
+      have h := zz05 (f'*g)
+        (fun h => hrel (zz04 f' g h))
       rwa [hprod] at h
     change PlanarMap f' g
     dsimp [PlanarMap] at hp ⊢
@@ -3388,10 +3293,10 @@ theorem PlanarMap.join_left {f g : Perm A} (hp : PlanarMap f g) {a b : A}
     (hab : ¬ components f g a b) : PlanarMap (Equiv.swap a b * f) g := by
   have hnf : ¬ f.SameCycle a b := fun h => hab
     ((show Perm.SameCycle.setoid f ≤ components f g from le_sup_left) h)
-  have hnp : ¬ (f*g).SameCycle a b := fun h => hab (sameCycle_mul_le_components f g h)
-  have hc := cycleCount_swap_of_not_same f hnf
-  have hd := cycleCount_swap_of_not_same (f*g) hnp
-  have hj := components_swap_of_not_same f g hnf
+  have hnp : ¬ (f*g).SameCycle a b := fun h => hab (zz04 f g h)
+  have hc := zz05 f hnf
+  have hd := zz05 (f*g) hnp
+  have hj := zz0t f g hnf
   have hcomp : componentCount (Equiv.swap a b*f) g + 1 = componentCount f g := by
     simpa only [componentCount,hj] using card_joinPair (components f g) hab
   rw [←mul_assoc] at hd
@@ -3449,22 +3354,22 @@ theorem rePair_other_edge (r : Perm A) (hi : Function.Involutive r) {a b z : A}
     Equiv.swap_apply_of_ne_of_ne (r.injective.ne hza) hrb]
 noncomputable def dipoleFace : Perm (Fin 6) :=
   Equiv.swap 0 2 * Equiv.swap 0 1 * Equiv.swap 3 5 * Equiv.swap 3 4
-theorem dipoleFace_zero : dipoleFace 0 = 1 := by norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
-theorem dipoleFace_one : dipoleFace 1 = 2 := by norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
-theorem dipoleFace_two : dipoleFace 2 = 0 := by norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
-theorem dipoleFace_three : dipoleFace 3 = 4 := by norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
-theorem dipoleFace_four : dipoleFace 4 = 5 := by norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
-theorem dipoleFace_five : dipoleFace 5 = 3 := by norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
+theorem zz03 : dipoleFace 0 = 1 := by norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
+theorem zz02 : dipoleFace 1 = 2 := by norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
+theorem zz0k : dipoleFace 2 = 0 := by norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
+theorem zz07 : dipoleFace 3 = 4 := by norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
+theorem zz06 : dipoleFace 4 = 5 := by norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
+theorem zz0c : dipoleFace 5 = 3 := by norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
 noncomputable def dipoleReverse : Perm (Fin 6) :=
   Equiv.swap 0 3 * Equiv.swap 1 5 * Equiv.swap 2 4
-theorem dipoleReverse_zero : dipoleReverse 0 = 3 := by norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
-theorem dipoleReverse_one : dipoleReverse 1 = 5 := by norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
-theorem dipoleReverse_two : dipoleReverse 2 = 4 := by norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
-theorem dipoleReverse_three : dipoleReverse 3 = 0 := by norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
-theorem dipoleReverse_four : dipoleReverse 4 = 2 := by norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
-theorem dipoleReverse_five : dipoleReverse 5 = 1 := by norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
+theorem zz0g : dipoleReverse 0 = 3 := by norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
+theorem zz0n : dipoleReverse 1 = 5 := by norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
+theorem zz0m : dipoleReverse 2 = 4 := by norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
+theorem zz0d : dipoleReverse 3 = 0 := by norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
+theorem zz0h : dipoleReverse 4 = 2 := by norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
+theorem zz0i : dipoleReverse 5 = 1 := by norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
 theorem dipoleFace_count : cycleCount dipoleFace = 2 := by
-  have h := card_eq_mul_cycles dipoleFace 3 (fun a => orbit_card_three dipoleFace a
+  have h := zz0u dipoleFace 3 (fun a => orbit_card_three dipoleFace a
     (by fin_cases a <;> norm_num [pow_succ',Perm.mul_apply,dipoleFace,Equiv.swap_apply_def,Fin.ext_iff])
     (by fin_cases a <;> norm_num [dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]))
   have hh : (6:ℕ) = 3 * cycleCount dipoleFace := by
@@ -3499,12 +3404,12 @@ theorem isolate_dipole {C : Type*} (r f : Perm A)
       components r' f ≤ components r f := by
   have h3 : r (e 3) = e 0 := by rw [← he,hi]
   have hne {i j : Fin 6} (h : i ≠ j) : e i ≠ e j := e.injective.ne h
-  have hF0 : f (e 0) = e 1 := by simpa [dipoleFace_zero,dipoleFace_one,dipoleFace_two,dipoleFace_three,dipoleFace_four,dipoleFace_five] using hf 0
-  have hF1 : f (e 1) = e 2 := by simpa [dipoleFace_zero,dipoleFace_one,dipoleFace_two,dipoleFace_three,dipoleFace_four,dipoleFace_five] using hf 1
-  have hF2 : f (e 2) = e 0 := by simpa [dipoleFace_zero,dipoleFace_one,dipoleFace_two,dipoleFace_three,dipoleFace_four,dipoleFace_five] using hf 2
-  have hF3 : f (e 3) = e 4 := by simpa [dipoleFace_zero,dipoleFace_one,dipoleFace_two,dipoleFace_three,dipoleFace_four,dipoleFace_five] using hf 3
-  have hF4 : f (e 4) = e 5 := by simpa [dipoleFace_zero,dipoleFace_one,dipoleFace_two,dipoleFace_three,dipoleFace_four,dipoleFace_five] using hf 4
-  have hF5 : f (e 5) = e 3 := by simpa [dipoleFace_zero,dipoleFace_one,dipoleFace_two,dipoleFace_three,dipoleFace_four,dipoleFace_five] using hf 5
+  have hF0 : f (e 0) = e 1 := by simpa [zz03,zz02,zz0k,zz07,zz06,zz0c] using hf 0
+  have hF1 : f (e 1) = e 2 := by simpa [zz03,zz02,zz0k,zz07,zz06,zz0c] using hf 1
+  have hF2 : f (e 2) = e 0 := by simpa [zz03,zz02,zz0k,zz07,zz06,zz0c] using hf 2
+  have hF3 : f (e 3) = e 4 := by simpa [zz03,zz02,zz0k,zz07,zz06,zz0c] using hf 3
+  have hF4 : f (e 4) = e 5 := by simpa [zz03,zz02,zz0k,zz07,zz06,zz0c] using hf 4
+  have hF5 : f (e 5) = e 3 := by simpa [zz03,zz02,zz0k,zz07,zz06,zz0c] using hf 5
   have h50 : color (e 5) = color (e 0) := by
     simpa only [Perm.mul_apply,hF5,h3] using (hc (e 5)).symm
   have h23 : color (e 2) = color (e 3) := by
@@ -3565,35 +3470,22 @@ theorem isolate_dipole {C : Type*} (r f : Perm A)
   refine ⟨r₂,hi₂,hn₂,hp₂,hc₂,?_,rfl,?_⟩
   · intro j
     fin_cases j
-    · simpa [dipoleReverse_zero,dipoleReverse_one,dipoleReverse_two,dipoleReverse_three,dipoleReverse_four,dipoleReverse_five] using h02
-    · simpa [dipoleReverse_zero,dipoleReverse_one,dipoleReverse_two,dipoleReverse_three,dipoleReverse_four,dipoleReverse_five] using h12
-    · simpa [dipoleReverse_zero,dipoleReverse_one,dipoleReverse_two,dipoleReverse_three,dipoleReverse_four,dipoleReverse_five] using h24
+    · simpa [zz0g,zz0n,zz0m,zz0d,zz0h,zz0i] using h02
+    · simpa [zz0g,zz0n,zz0m,zz0d,zz0h,zz0i] using h12
+    · simpa [zz0g,zz0n,zz0m,zz0d,zz0h,zz0i] using h24
     · change r₂ (e 3) = e (dipoleReverse 3)
-      simp only [dipoleReverse_three]; rw [← h02,hi₂]
+      simp only [zz0d]; rw [← h02,hi₂]
     · change r₂ (e 4) = e (dipoleReverse 4)
-      simp only [dipoleReverse_four]; rw [← h24,hi₂]
+      simp only [zz0h]; rw [← h24,hi₂]
     · change r₂ (e 5) = e (dipoleReverse 5)
-      simp only [dipoleReverse_five]; rw [← h12,hi₂]
-  · exact (components_rePair_le r₁ f (sameCycle_mul_le_components r₁ f hcy₂)).trans
-      (components_rePair_le r f (sameCycle_mul_le_components r f hcy₁))
+      simp only [zz0i]; rw [← h12,hi₂]
+  · exact (components_rePair_le r₁ f (zz04 r₁ f hcy₂)).trans
+      (components_rePair_le r f (zz04 r f hcy₁))
 end Release075.PermCycles
 namespace Release075.PermCycles
 open Equiv
 open scoped Classical
 variable {A B : Type*} [Fintype A] [Fintype B]
-theorem cycleCount_delete_range (f : Perm A) (t : Perm B) (e : B ↪ A)
-    (he : ∀ b, f (e b) = e (t b)) :
-    cycleCount f = cycleCount t + cycleCount
-      (f.subtypePerm (p := fun a => a ∉ Set.range e)
-        (fun a => not_congr (range_invariant f t e he a))) := by
-  have h := cycleCount_partition f (fun a => a ∈ Set.range e) (range_invariant f t e he)
-  have hh : cycleCount t = cycleCount (f.subtypePerm (range_invariant f t e he)) := by
-    apply cycleCount_intertwine t _ (Equiv.ofInjective e e.injective)
-    intro b
-    apply Subtype.ext
-    exact (he b).symm
-  rw [← hh] at h
-  exact h
 omit [Fintype A] [Fintype B] in
 theorem rePair_labels {E : Type*} (r : Perm A) (label : A → E) (flip : E → E)
     (hr : ∀ a, label (r a) = flip (label a)) {a b : A}
@@ -3601,37 +3493,6 @@ theorem rePair_labels {E : Type*} (r : Perm A) (label : A → E) (flip : E → E
     ∀ z, label (rePair r a b z) = flip (label z) := by
   intro z
   simp only [rePair,Perm.mul_apply,color_swap label hl,hr]
-omit [Fintype B] in
-theorem cancel_dipole {C : Type*} (r f : Perm A)
-    (hi : Function.Involutive r) (hn : ∀ z, r z ≠ z)
-    (color : A → C) (hc : ∀ z, color ((r*f) z) = color z)
-    (e : Fin 6 ↪ A) (hf : ∀ j, f (e j) = e (dipoleFace j))
-    (he : r (e 0) = e 3)
-    (h10 : color (e 1) ≠ color (e 0)) (h21 : color (e 2) ≠ color (e 1))
-    (h14 : color (e 1) = color (e 4)) (hp : PlanarMap r f) :
-    ∃ (r' : Perm A) (hr : ∀ a, (r' a ∉ Set.range e) ↔ (a ∉ Set.range e)),
-      Function.Involutive (r'.subtypePerm (p := fun a => a ∉ Set.range e) hr) ∧
-      (∀ z, r'.subtypePerm (p := fun a => a ∉ Set.range e) hr z ≠ z) ∧
-      PlanarMap (r'.subtypePerm (p := fun a => a ∉ Set.range e) hr)
-        (f.subtypePerm (p := fun a => a ∉ Set.range e)
-          (fun a => not_congr (range_invariant f dipoleFace e hf a))) ∧
-      cycleCount (f.subtypePerm (p := fun a => a ∉ Set.range e)
-        (fun a => not_congr (range_invariant f dipoleFace e hf a))) + 2 = cycleCount f := by
-  obtain ⟨r',hi',hn',hp',hc',he',_,_⟩ := isolate_dipole r f hi hn color hc e hf he h10 h21 h14 hp
-  let hr : ∀ a, (r' a ∉ Set.range e) ↔ (a ∉ Set.range e) :=
-    fun a => not_congr (range_invariant r' dipoleReverse e he' a)
-  refine ⟨r',hr,?_,?_,?_,?_⟩
-  · intro a
-    apply Subtype.ext
-    exact hi' a.val
-  · intro a h
-    exact hn' a.val (congrArg Subtype.val h)
-  · simpa only [PlanarMap, ← Nat.card_eq_fintype_card] using
-      hp'.restrict (fun a => a ∉ Set.range e) hr
-        (fun a => not_congr (range_invariant f dipoleFace e hf a))
-  · have h := cycleCount_delete_range f dipoleFace e hf
-    rw [dipoleFace_count] at h
-    omega
 end Release075.PermCycles
 namespace Release075
 open Equiv
@@ -3704,7 +3565,7 @@ theorem components_split_right_le (r f : Perm A) {a b : A}
     change components r (1*f) ≤ components r f
     rw [one_mul]
   have hn := swap_splits f he h
-  have hj := components_swap_of_not_same (Equiv.swap a b*f) r hn
+  have hj := zz0t (Equiv.swap a b*f) r hn
   have hr : Equiv.swap a b * (Equiv.swap a b*f) = f := by
     rw [←mul_assoc,Equiv.swap_mul_self,one_mul]
   rw [hr,components_comm f r,components_comm (Equiv.swap a b*f) r] at hj
@@ -3764,7 +3625,7 @@ theorem fold_pair {C E : Type*} (r f : Perm A)
     exact (hc' a).symm
   have hmono : components r' f' ≤ components r f :=
     (components_split_right_le r' f hcyf).trans
-      (components_rePair_le r f (sameCycle_mul_le_components r f hcy))
+      (components_rePair_le r f (zz04 r f hcy))
   refine ⟨r',f',hi',hn',hp'',hlabel,
     swap_color_preserving r' f (color ∘ label) hc' hswap,ha,hb,ha',hb',hmono,?_,rfl⟩
   intro z hz₁ hz₂
@@ -3909,7 +3770,7 @@ theorem IsBoundary.erase_pair {f : Perm A} {a b : A} {l : List A}
     apply Equiv.swap_apply_of_ne_of_ne
     · intro he; apply hfz; simp [he]
     · intro he; apply hfz; rwa [he]
-theorem same_outside_boundary_pow {f g : Perm A} {l : List A}
+theorem zz0b {f g : Perm A} {l : List A}
     (hb : IsBoundary f l) (he : ∀ z, z ∉ l → g z = f z)
     {a : A} (ha : a ∉ l) (n : ℕ) : (g^n) a = (f^n) a := by
   have ho (k : ℕ) : (f^k) a ∉ l := by
@@ -3931,8 +3792,8 @@ theorem components_pred [Fintype A] (r f : Perm A) (p : A → Prop)
     {a b : A} (h : components r f a b) : p a ↔ p b := by
   have hh : components r f ≤ Setoid.ker p := by
     apply sup_le
-    · intro x y h; exact propext (invariant_pred_sameCycle r p hr h)
-    · intro x y h; exact propext (invariant_pred_sameCycle f p hf h)
+    · intro x y h; exact propext (zz0a r p hr h)
+    · intro x y h; exact propext (zz0a f p hf h)
   exact propext_iff.mp (hh h)
 theorem pair_invariant (f : Perm A) {a b : A} (ha : f a = b) (hb : f b = a) (z : A) :
     (f z = a ∨ f z = b) ↔ (z = a ∨ z = b) := by
@@ -3988,7 +3849,7 @@ theorem fold {w : List E} (D : TriangleFilling flip color face w)
   have hzo : z ∉ b::a::l := by simp only [List.mem_cons]; tauto
   have htri := D.triangular z ⟨c,by rw [hb]; simp only [List.mem_cons]; tauto,hm hzc⟩
     (by rwa [hb])
-  have he (n : ℕ) := same_outside_boundary_pow hbound hrest.2 hzo n
+  have he (n : ℕ) := zz0b hbound hrest.2 hzo n
   refine ⟨?_,?_,?_⟩
   · rw [he 3]; exact htri.1
   · have hstep : f' z = D.next z := hrest.2 z hzo
@@ -4043,7 +3904,7 @@ theorem active_next {w : List E} (D : TriangleFilling flip color face w) (a : D.
   D.active_iff_of_components ((show Perm.SameCycle.setoid D.next ≤
     components D.reverse D.next from le_sup_right)
       (Perm.sameCycle_apply_left.mpr (Perm.SameCycle.refl _ _)))
-theorem active_of_mem {w : List E} (D : TriangleFilling flip color face w)
+theorem zz11 {w : List E} (D : TriangleFilling flip color face w)
     {a : D.Dart} (ha : a ∈ D.boundary) : D.Active a :=
   ⟨a,ha,(components D.reverse D.next).refl _⟩
 theorem wedge {w w' : List E} (D : TriangleFilling flip color face w)
@@ -4074,8 +3935,8 @@ theorem wedge {w w' : List E} (D : TriangleFilling flip color face w)
     exact hleft.join hright hdis
   have hsep : ¬ components r f (Sum.inl a) (Sum.inr b) := by
     intro h
-    exact (components_pred r f leftPred (leftPred_sumCongr _ _)
-      (leftPred_sumCongr _ _) h).mp True.intro
+    exact (components_pred r f leftPred (zz0l _ _)
+      (zz0l _ _) h).mp True.intro
   have hr : ∀ z, lab (r z) = flip (lab z) := by
     intro z; cases z with
     | inl x => exact D.reverse_label x
@@ -4102,8 +3963,8 @@ theorem wedge {w w' : List E} (D : TriangleFilling flip color face w)
     intro z; cases z with
     | inl x => exact D.active_next x
     | inr x => exact D'.active_next x
-  have haa : act (Sum.inl a) := D.active_of_mem (by rw [ha]; simp)
-  have hab : act (Sum.inr b) := D'.active_of_mem (by rw [hb]; simp)
+  have haa : act (Sum.inl a) := D.zz11 (by rw [ha]; simp)
+  have hab : act (Sum.inr b) := D'.zz11 (by rw [hb]; simp)
   have hag : ∀ z, act (g z) ↔ act z := by
     intro z
     change act (Equiv.swap (Sum.inl a) (Sum.inr b) (f z)) ↔ act z
@@ -4114,9 +3975,9 @@ theorem wedge {w w' : List E} (D : TriangleFilling flip color face w)
     apply (components_pred r g act har hag hzc).mpr
     rcases List.mem_append.mp hc with hc|hc
     · obtain ⟨d,hd,rfl⟩ := List.mem_map.mp hc
-      exact D.active_of_mem hd
+      exact D.zz11 hd
     · obtain ⟨d,hd,rfl⟩ := List.mem_map.mp hc
-      exact D'.active_of_mem hd
+      exact D'.zz11 hd
   refine ⟨{
     Dart := D.Dart ⊕ D'.Dart
     reverse := r
@@ -4146,7 +4007,7 @@ theorem wedge {w w' : List E} (D : TriangleFilling flip color face w)
     have hzact := hact z hz
     have hpow (n : ℕ) : (g^n) z = (f^n) z := by
       symm
-      apply same_outside_boundary_pow hbd
+      apply zz0b hbd
       · intro z hz; exact (hsame z hz).symm
       · exact hn
     cases z with
@@ -4177,22 +4038,22 @@ namespace Release075.PermCycles
 open Equiv
 open scoped Classical
 theorem dipoleReverse_involutive : Function.Involutive dipoleReverse := by
-  intro j; fin_cases j <;> simp [dipoleFace_zero,dipoleFace_one,dipoleFace_two,dipoleFace_three,dipoleFace_four,dipoleFace_five,dipoleReverse_zero,dipoleReverse_one,dipoleReverse_two,dipoleReverse_three,dipoleReverse_four,dipoleReverse_five]
+  intro j; fin_cases j <;> simp [zz03,zz02,zz0k,zz07,zz06,zz0c,zz0g,zz0n,zz0m,zz0d,zz0h,zz0i]
 theorem dipoleReverse_ne (j : Fin 6) : dipoleReverse j ≠ j := by
   fin_cases j <;> norm_num [dipoleReverse,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
 theorem dipoleReverse_count : cycleCount dipoleReverse = 3 := by
-  have h := card_eq_mul_cycles dipoleReverse 2 (orbit_card_involution dipoleReverse
+  have h := zz0u dipoleReverse 2 (zz0z dipoleReverse
     dipoleReverse_involutive dipoleReverse_ne)
   have hh : (6:ℕ) = 2 * cycleCount dipoleReverse := by
     simpa only [Fintype.card_fin,cycleCount,Nat.card_eq_fintype_card] using h
   omega
 theorem dipoleVertex_count : cycleCount (dipoleReverse*dipoleFace) = 3 := by
   have hi : Function.Involutive (dipoleReverse*dipoleFace) := by
-    intro j; fin_cases j <;> simp [dipoleFace_zero,dipoleFace_one,dipoleFace_two,dipoleFace_three,dipoleFace_four,dipoleFace_five,dipoleReverse_zero,dipoleReverse_one,dipoleReverse_two,dipoleReverse_three,dipoleReverse_four,dipoleReverse_five, Perm.mul_apply]
+    intro j; fin_cases j <;> simp [zz03,zz02,zz0k,zz07,zz06,zz0c,zz0g,zz0n,zz0m,zz0d,zz0h,zz0i, Perm.mul_apply]
   have hn : ∀ j, (dipoleReverse*dipoleFace) j ≠ j := by
     intro j; fin_cases j <;> norm_num [dipoleReverse,dipoleFace,Perm.mul_apply,Equiv.swap_apply_def,Fin.ext_iff]
-  have h := card_eq_mul_cycles (dipoleReverse*dipoleFace) 2
-    (orbit_card_involution _ hi hn)
+  have h := zz0u (dipoleReverse*dipoleFace) 2
+    (zz0z _ hi hn)
   have hh : (6:ℕ) = 2 * cycleCount (dipoleReverse*dipoleFace) := by
     simpa only [Fintype.card_fin,cycleCount,Nat.card_eq_fintype_card] using h
   omega
@@ -4204,11 +4065,11 @@ theorem dipole_components (a b : Fin 6) : components dipoleReverse dipoleFace a 
   have hf (j : Fin 6) : s j (dipoleFace j) :=
     (show Perm.SameCycle.setoid dipoleFace ≤ s from le_sup_right)
       (Perm.sameCycle_apply_right.mpr (Perm.SameCycle.refl _ _))
-  have h01 : s 0 1 := by simpa only [dipoleFace_zero] using hf 0
-  have h12 : s 1 2 := by simpa only [dipoleFace_one] using hf 1
-  have h03 : s 0 3 := by simpa only [dipoleReverse_zero] using hr 0
-  have h34 : s 3 4 := by simpa only [dipoleFace_three] using hf 3
-  have h45 : s 4 5 := by simpa only [dipoleFace_four] using hf 4
+  have h01 : s 0 1 := by simpa only [zz03] using hf 0
+  have h12 : s 1 2 := by simpa only [zz02] using hf 1
+  have h03 : s 0 3 := by simpa only [zz0g] using hr 0
+  have h34 : s 3 4 := by simpa only [zz07] using hf 3
+  have h45 : s 4 5 := by simpa only [zz06] using hf 4
   have h0 (j : Fin 6) : s 0 j := by
     fin_cases j
     · exact s.refl 0
@@ -4248,10 +4109,10 @@ noncomputable def triangle (hflip : Function.Involutive flip)
   reverse_ne := dipoleReverse_ne
   label := triLabel (flip := flip) a b c
   reverse_label := by
-    intro j; fin_cases j <;> simp [dipoleFace_zero,dipoleFace_one,dipoleFace_two,dipoleFace_three,dipoleFace_four,dipoleFace_five,dipoleReverse_zero,dipoleReverse_one,dipoleReverse_two,dipoleReverse_three,dipoleReverse_four,dipoleReverse_five, triLabel]
+    intro j; fin_cases j <;> simp [zz03,zz02,zz0k,zz07,zz06,zz0c,zz0g,zz0n,zz0m,zz0d,zz0h,zz0i, triLabel]
     all_goals exact (hflip _).symm
   color_next := by
-    intro j; fin_cases j <;> simp [dipoleFace_zero,dipoleFace_one,dipoleFace_two,dipoleFace_three,dipoleFace_four,dipoleFace_five,dipoleReverse_zero,dipoleReverse_one,dipoleReverse_two,dipoleReverse_three,dipoleReverse_four,dipoleReverse_five, Perm.mul_apply,triLabel,hab,hbc,hca]
+    intro j; fin_cases j <;> simp [zz03,zz02,zz0k,zz07,zz06,zz0c,zz0g,zz0n,zz0m,zz0d,zz0h,zz0i, Perm.mul_apply,triLabel,hab,hbc,hca]
   planar := dipole_planar
   boundary := [0,1,2]
   boundary_cycle := by
@@ -4259,8 +4120,8 @@ noncomputable def triangle (hflip : Function.Involutive flip)
     · decide
     · intro j hj
       simp only [List.mem_cons,List.not_mem_nil,or_false] at hj
-      rcases hj with rfl|rfl|rfl <;> simp [dipoleFace_zero,dipoleFace_one,dipoleFace_two,dipoleFace_three,dipoleFace_four,dipoleFace_five,dipoleReverse_zero,dipoleReverse_one,dipoleReverse_two,dipoleReverse_three,dipoleReverse_four,dipoleReverse_five, List.formPerm_cons_cons,Equiv.swap_apply_def]
-  boundary_word := by simp [dipoleFace_zero,dipoleFace_one,dipoleFace_two,dipoleFace_three,dipoleFace_four,dipoleFace_five,dipoleReverse_zero,dipoleReverse_one,dipoleReverse_two,dipoleReverse_three,dipoleReverse_four,dipoleReverse_five, triLabel]
+      rcases hj with rfl|rfl|rfl <;> simp [zz03,zz02,zz0k,zz07,zz06,zz0c,zz0g,zz0n,zz0m,zz0d,zz0h,zz0i, List.formPerm_cons_cons,Equiv.swap_apply_def]
+  boundary_word := by simp [zz03,zz02,zz0k,zz07,zz06,zz0c,zz0g,zz0n,zz0m,zz0d,zz0h,zz0i, triLabel]
   triangular := by
     intro j _ hj
     fin_cases j
@@ -4298,13 +4159,13 @@ theorem PlanarMap.inv_right {r f : Perm A} (hi : Function.Involutive r)
     rw [he,cycleCount_inv]
   simpa only [PlanarMap,cycleCount_inv,hc,componentCount,components_inv_right] using hp
 omit [Fintype A] in
-theorem perm_apply_inv (f : Perm A) (a : A) : f (f⁻¹ a) = a := f.apply_symm_apply a
+theorem zz0p (f : Perm A) (a : A) : f (f⁻¹ a) = a := f.apply_symm_apply a
 omit [Fintype A] in
 theorem inv_cycle_three (f : Perm A) {a : A} (h : (f^3) a = a) :
     f⁻¹ a = (f^2) a ∧ (f⁻¹^2) a = f a ∧ (f⁻¹^3) a = a := by
   have he : f⁻¹ a = (f^2) a := by
     apply f.injective
-    rw [perm_apply_inv]
+    rw [zz0p]
     exact h.symm
   refine ⟨he,?_,?_⟩
   · rw [pow_two,Perm.mul_apply,he]
@@ -4312,7 +4173,7 @@ theorem inv_cycle_three (f : Perm A) {a : A} (h : (f^3) a = a) :
     exact f.symm_apply_apply _
   · rw [inv_pow]
     apply (f^3).injective
-    rw [perm_apply_inv,h]
+    rw [zz0p,h]
 end Release075.PermCycles
 namespace Release075
 open Equiv PermCycles
@@ -4325,10 +4186,10 @@ theorem IsBoundary.reverse {f : Perm A} {l : List A} (h : IsBoundary f l) :
   have ha' := List.mem_reverse.mp ha
   have hb : f⁻¹ a ∈ l := by
     apply (h.mem_iff _).mp
-    simpa only [perm_apply_inv] using ha'
+    simpa only [zz0p] using ha'
   rw [List.formPerm_reverse]
   apply l.formPerm.injective
-  rw [←h.2 _ hb,perm_apply_inv,perm_apply_inv]
+  rw [←h.2 _ hb,zz0p,zz0p]
 end Release075
 namespace Release075.TriangleFilling
 open Equiv PermCycles
@@ -4352,7 +4213,7 @@ noncomputable def mirror {w : List E} (D : TriangleFilling flip color face w)
     simp only [Function.comp_apply,Perm.mul_apply,D.reverse_label]
     rw [hflip]
     have h := D.color_next (D.next⁻¹ a)
-    simpa only [Perm.mul_apply,perm_apply_inv,D.reverse_label] using h.symm
+    simpa only [Perm.mul_apply,zz0p,D.reverse_label] using h.symm
   planar := D.planar.inv_right D.reverse_involutive
   boundary := D.boundary.reverse
   boundary_cycle := D.boundary_cycle.reverse
@@ -4370,7 +4231,7 @@ noncomputable def mirror {w : List E} (D : TriangleFilling flip color face w)
     · intro h
       apply ht.2.1
       have hh := congrArg D.next h
-      simpa only [perm_apply_inv] using hh.symm
+      simpa only [zz0p] using hh.symm
     · simp only [Function.comp_apply,he.1,he.2.1]
       exact hface _ _ _ ht.2.2
 end Release075.TriangleFilling
@@ -4454,8 +4315,8 @@ inductive WordPath (flip : E → E) (color : E → V) : V → V → List E → P
   | cons (e : E) {v : V} {w : List E} : WordPath flip color (color e) v w →
       WordPath flip color (color (flip e)) v (e::w)
 def reverseWord (flip : E → E) (w : List E) : List E := w.reverse.map flip
-theorem reverseWord_nil : reverseWord flip [] = [] := rfl
-theorem reverseWord_cons (e : E) (w : List E) :
+theorem zz0o : reverseWord flip [] = [] := rfl
+theorem zz0r (e : E) (w : List E) :
     reverseWord flip (e::w) = reverseWord flip w ++ [flip e] := by
   simp [reverseWord]
 theorem reverseWord_append (w z : List E) :
@@ -4482,7 +4343,7 @@ theorem reverse (hi : Function.Involutive flip) (h : WordPath flip color a b u) 
   induction h with
   | nil => exact .nil _
   | cons e _ ih =>
-    rw [reverseWord_cons]
+    rw [zz0r]
     apply ih.append
     have hh := singleton (color := color) (flip := flip) (flip e)
     rwa [hi] at hh
@@ -4495,9 +4356,9 @@ theorem erase_reverse (u v p : List E)
     (h : Fillable flip color face (u ++ reverseWord flip p ++ p ++ v)) :
     Fillable flip color face (u++v) := by
   induction p generalizing u with
-  | nil => simpa only [reverseWord_nil,List.append_nil,List.nil_append] using h
+  | nil => simpa only [zz0o,List.append_nil,List.nil_append] using h
   | cons e p ih =>
-    simp only [reverseWord_cons,List.append_assoc,List.singleton_append] at h
+    simp only [zz0r,List.append_assoc,List.singleton_append] at h
     have h' : Fillable flip color face
         ((u++reverseWord flip p) ++ flip e :: flip (flip e) :: (p++v)) := by
       rw [hi e]
@@ -4509,14 +4370,14 @@ theorem stemPath {a b : V} {p w : List E} (hp : WordPath flip color a b p)
     (hw : WordPath flip color b b w) (h : Fillable flip color face w) :
     Fillable flip color face (p++w++reverseWord flip p) := by
   induction hp with
-  | nil => simpa only [reverseWord_nil,List.nil_append,List.append_nil] using h
+  | nil => simpa only [zz0o,List.nil_append,List.append_nil] using h
   | @cons e b p hp ih =>
     have hloop : WordPath flip color (color e) (color e)
         (p++w++reverseWord flip p) := (hp.append hw).append (hp.reverse hi)
     have hh := (ih hw).stem hi e (fun x xs hx => by
       rw [hx] at hloop
       exact hloop.source)
-    simpa only [reverseWord_cons,List.cons_append,List.append_assoc] using hh
+    simpa only [zz0r,List.cons_append,List.append_assoc] using hh
 include hi in
 theorem palindrome {a b : V} {p : List E} (hp : WordPath flip color a b p) :
     Fillable flip color face (p++reverseWord flip p) := by
@@ -4576,7 +4437,7 @@ open CategoryTheory
 variable {I B : Type} {r : ℕ} (d : BlockPresentation I B r)
 abbrev OrientedEdge := d.Edge × Bool
 def flipEdge : d.OrientedEdge → d.OrientedEdge := fun ⟨e,s⟩ => (e,!s)
-theorem flipEdge_flipEdge (e : d.OrientedEdge) : d.flipEdge (d.flipEdge e) = e := by
+theorem zz00 (e : d.OrientedEdge) : d.flipEdge (d.flipEdge e) = e := by
   rcases e with ⟨e,s⟩
   cases s <;> rfl
 def edgeTarget : d.OrientedEdge → d.Vertex
@@ -4642,18 +4503,7 @@ theorem rawWord_path_comp {a b c : Quiver.Symmetrify d.Vertex}
     rw [ih,List.append_assoc]
 theorem rawWord_toPath {a c : Quiver.Symmetrify d.Vertex} (f : a ⟶ c) :
     d.rawWord f.toPath = [d.orientedLabel f] := rfl
-theorem rawWord_reverse {a c : Quiver.Symmetrify d.Vertex}
-    (p : Quiver.Path a c) :
-    d.rawWord p.reverse = reverseWord d.flipEdge (d.rawWord p) := by
-  change @Quiver.Path (Quiver.Symmetrify d.Vertex) (Quiver.symmetrifyQuiver d.Vertex) a c at p
-  induction p with
-  | nil => rfl
-  | cons p f ih =>
-    change d.rawWord (Quiver.Path.comp (Quiver.reverse f).toPath p.reverse) =
-      reverseWord d.flipEdge (d.rawWord p ++ [d.orientedLabel f])
-    rw [d.rawWord_path_comp,d.rawWord_toPath,d.orientedLabel_reverse,ih]
-    simp only [reverseWord_append,reverseWord_cons,reverseWord_nil,List.nil_append]
-theorem rawWord_typed {a c : Quiver.Symmetrify d.Vertex} (p : Quiver.Path a c) :
+theorem zz08 {a c : Quiver.Symmetrify d.Vertex} (p : Quiver.Path a c) :
     WordPath d.flipEdge d.edgeTarget a c (d.rawWord p) := by
   change @Quiver.Path (Quiver.Symmetrify d.Vertex) (Quiver.symmetrifyQuiver d.Vertex) a c at p
   induction p with
@@ -4694,12 +4544,12 @@ theorem TriangleFace.rotate {a b c : d.OrientedEdge} (h : d.TriangleFace a b c) 
 theorem TriangleFace.mirror {a b c : d.OrientedEdge} (h : d.TriangleFace a b c) :
     d.TriangleFace (d.flipEdge a) (d.flipEdge c) (d.flipEdge b) := by
   cases h with
-  | pos₀ b i u v => simpa only [flipEdge_flipEdge] using TriangleFace.neg₀ (d := d) b i u v
-  | pos₁ b i u v => simpa only [flipEdge_flipEdge] using TriangleFace.neg₂ (d := d) b i u v
-  | pos₂ b i u v => simpa only [flipEdge_flipEdge] using TriangleFace.neg₁ (d := d) b i u v
-  | neg₀ b i u v => simpa only [flipEdge_flipEdge] using TriangleFace.pos₀ (d := d) b i u v
-  | neg₁ b i u v => simpa only [flipEdge_flipEdge] using TriangleFace.pos₂ (d := d) b i u v
-  | neg₂ b i u v => simpa only [flipEdge_flipEdge] using TriangleFace.pos₁ (d := d) b i u v
+  | pos₀ b i u v => simpa only [zz00] using TriangleFace.neg₀ (d := d) b i u v
+  | pos₁ b i u v => simpa only [zz00] using TriangleFace.neg₂ (d := d) b i u v
+  | pos₂ b i u v => simpa only [zz00] using TriangleFace.neg₁ (d := d) b i u v
+  | neg₀ b i u v => simpa only [zz00] using TriangleFace.pos₀ (d := d) b i u v
+  | neg₁ b i u v => simpa only [zz00] using TriangleFace.pos₂ (d := d) b i u v
+  | neg₂ b i u v => simpa only [zz00] using TriangleFace.pos₁ (d := d) b i u v
 theorem rawMove_filled {a c : d.RawPaths} {p q : a ⟶ c} (h : d.RawMove p q) :
     FilledBetween d.flipEdge d.edgeTarget d.TriangleFace (d.rawWord p) (d.rawWord q) := by
   cases h with
@@ -4709,14 +4559,14 @@ theorem rawMove_filled {a c : d.RawPaths} {p q : a ⟶ c} (h : d.RawMove p q) :
       change Fillable d.flipEdge d.edgeTarget d.TriangleFace
         (reverseWord d.flipEdge [d.orientedLabel f,d.orientedLabel (Quiver.reverse f)])
       rw [d.orientedLabel_reverse]
-      simp only [reverseWord_cons,reverseWord_nil,List.nil_append,
-        flipEdge_flipEdge,List.singleton_append]
-      exact ⟨TriangleFilling.backtrack (d.flipEdge_flipEdge) (d.orientedLabel f)⟩
+      simp only [zz0r,zz0o,List.nil_append,
+        zz00,List.singleton_append]
+      exact ⟨TriangleFilling.backtrack (d.zz00) (d.orientedLabel f)⟩
   | triangle b i u v =>
     change Nonempty (TriangleFilling d.flipEdge d.edgeTarget d.TriangleFace
       [d.orientedL b i u v, d.orientedX i u v, d.flipEdge (d.orientedR b i u v)])
-    exact ⟨TriangleFilling.triangle d.flipEdge_flipEdge (fun _ _ _ => TriangleFace.rotate d)
-      _ _ _ rfl rfl rfl (by simpa only [flipEdge_flipEdge] using TriangleFace.neg₀ (d := d) b i u v)⟩
+    exact ⟨TriangleFilling.triangle d.zz00 (fun _ _ _ => TriangleFace.rotate d)
+      _ _ _ rfl rfl rfl (by simpa only [zz00] using TriangleFace.neg₀ (d := d) b i u v)⟩
 theorem rawHomotopic_filled {a c : d.RawPaths} {p q : a ⟶ c} (h : d.RawHomotopic p q) :
     FilledBetween d.flipEdge d.edgeTarget d.TriangleFace (d.rawWord p) (d.rawWord q) := by
   induction h with
@@ -4724,21 +4574,21 @@ theorem rawHomotopic_filled {a c : d.RawPaths} {p q : a ⟶ c} (h : d.RawHomotop
     cases h with
     | intro a c u p q v h =>
       rw [d.rawWord_comp,d.rawWord_comp,d.rawWord_comp,d.rawWord_comp]
-      exact FilledBetween.whiskerLeft d.flipEdge_flipEdge (d.rawWord_typed u)
-        ((d.rawWord_typed p).append (d.rawWord_typed v))
-        ((d.rawWord_typed q).append (d.rawWord_typed v))
-        (FilledBetween.whiskerRight d.flipEdge_flipEdge (d.rawWord_typed p)
-          (d.rawWord_typed q) (d.rawWord_typed v) (d.rawMove_filled h))
-  | refl p => exact FilledBetween.refl d.flipEdge_flipEdge (d.rawWord_typed p)
+      exact FilledBetween.whiskerLeft d.zz00 (d.zz08 u)
+        ((d.zz08 p).append (d.zz08 v))
+        ((d.zz08 q).append (d.zz08 v))
+        (FilledBetween.whiskerRight d.zz00 (d.zz08 p)
+          (d.zz08 q) (d.zz08 v) (d.rawMove_filled h))
+  | refl p => exact FilledBetween.refl d.zz00 (d.zz08 p)
   | symm p q _ ih =>
-    exact FilledBetween.symm d.flipEdge_flipEdge
+    exact FilledBetween.symm d.zz00
       (fun _ _ _ => TriangleFace.mirror d) ih
   | trans p q s _ _ ih ih' =>
-    exact FilledBetween.trans d.flipEdge_flipEdge d.edgeTarget_ne
-      (d.rawWord_typed p) (d.rawWord_typed q) (d.rawWord_typed s) ih ih'
+    exact FilledBetween.trans d.zz00 d.edgeTarget_ne
+      (d.zz08 p) (d.zz08 q) (d.zz08 s) ih ih'
 theorem nullhomotopic_fillable {a : d.RawPaths} {p : a ⟶ a} (h : d.RawHomotopic p (𝟙 a)) :
     Fillable d.flipEdge d.edgeTarget d.TriangleFace (d.rawWord p) := by
-  simpa only [FilledBetween,rawWord_nil,reverseWord_nil,List.append_nil] using
+  simpa only [FilledBetween,rawWord_nil,zz0o,List.append_nil] using
     d.rawHomotopic_filled h
 theorem rectangle_fillable_of_eq_one (i : I) (u u' v v' : Fin r)
     (h : d.x i u v * (d.x i u' v)⁻¹ * d.x i u' v' * (d.x i u v')⁻¹ = 1) :
@@ -4830,7 +4680,7 @@ theorem Dipole.cancel {w : List E} {D : TriangleFilling flip color face w} (P : 
   let e := P.dart
   have h14 : color (D.label (e 1)) = color (D.label (e 4)) := by
     have h := D.color_next (P.dart 1)
-    simp only [Perm.mul_apply,P.next_dart,dipoleFace_one,D.reverse_label] at h
+    simp only [Perm.mul_apply,P.next_dart,zz02,D.reverse_label] at h
     exact h.symm.trans (congrArg color P.label42.symm)
   obtain ⟨r',hi',hn',hp',hc',he',heq,hm⟩ :=
     isolate_dipole D.reverse D.next D.reverse_involutive D.reverse_ne
@@ -4905,7 +4755,7 @@ noncomputable def triangleEmbedding (f : Perm A) (a : A)
     intro i j h
     apply Fin.ext
     have hm : Function.minimalPeriod (f : A → A) a = 3 :=
-      (orbit_card_eq_minimalPeriod f a).symm.trans (orbit_card_three f a hp hn)
+      (zz0e f a).symm.trans (orbit_card_three f a hp hn)
     exact Function.iterate_injOn_Iio_minimalPeriod (f := (f : A → A))
       (x := a) (by rw [hm]; exact i.isLt) (by rw [hm]; exact j.isLt) h
 noncomputable def trianglePairEmbedding (f : Perm A) (a b : A)
@@ -5077,22 +4927,6 @@ theorem reduced_walk (f : A → A) (label : A → V)
   rw [getVert_walk _ _ _ _ _ _ (by omega),getVert_walk _ _ _ _ _ _ hi] at he
   apply reduced (f^[i] a)
   simpa only [show i+2 = (i+1)+1 by omega,Function.iterate_succ_apply'] using he
-theorem orbit_card_ge [Fintype A] (f : Equiv.Perm A) (label : A → V)
-    (adj : ∀ a, G.Adj (label a) (label (f a)))
-    (reduced : ∀ a, label a ≠ label (f (f a)))
-    (k : ℕ) (hgirth : ∀ v (p : G.Walk v v), p.IsCycle → k ≤ p.length) (a : A) :
-    k ≤ (PermCycles.orbit f a).card := by
-  rw [PermCycles.orbit_card_eq_minimalPeriod]
-  let n := Function.minimalPeriod (f : A → A) a
-  have hn : 0 < n := PermCycles.minimalPeriod_pos f a
-  have hp : f^[n] a = a := Function.iterate_minimalPeriod
-  let p := (walk f label adj n a).copy rfl (congrArg label hp)
-  have hr : ReducedWalk p := by
-    intro i hi
-    simpa only [p,SimpleGraph.Walk.length_copy,SimpleGraph.Walk.getVert_copy] using
-      reduced_walk f label adj reduced n a i (by simpa only [length_walk, p,SimpleGraph.Walk.length_copy] using hi)
-  have hh := reduced_closed_length_ge k hgirth p (by simpa [length_walk, p] using hn) hr
-  simpa [length_walk, p] using hh
 end CyclicLink
 end Release075
 end OAI
@@ -5187,48 +5021,6 @@ theorem linear_face_bound
   have hp := D.face_vertex_formula
   have hb := D.boundary_card_le_length
   omega
-theorem polygon_original_vertex_bound (original corners : Finset D.Vertex)
-    (hvisits : ∀ v, D.visits v ≤ 1)
-    (hcorner : ∀ v ∈ corners, D.visits v = 1)
-    (horiginal : ∀ v ∈ original, D.visits v = 0)
-    (hstrict : ∀ v ∈ original, 12 ≤ D.angles v)
-    (hinterior : ∀ v, D.visits v = 0 → 10 ≤ D.angles v)
-    (hboundary : ∀ v, D.visits v = 1 → v ∉ corners → 5 ≤ D.angles v) :
-    2*(original.card : ℝ) + 10 ≤ 5*corners.card := by
-  classical
-  have hpoint (v : D.Vertex) : D.curvature v ≤
-      (if v ∈ corners then (5 : ℝ) else 0) - (if v ∈ original then 2 else 0) := by
-    by_cases ho : v ∈ original
-    · have hv := horiginal v ho
-      have ha := hstrict v ho
-      have hc : v ∉ corners := by intro hc; have := hcorner v hc; omega
-      simp only [curvature,hv,Nat.cast_zero,mul_zero,sub_zero,if_neg hc,if_pos ho]
-      linarith
-    · by_cases hc : v ∈ corners
-      · have hv := hcorner v hc
-        have ha := D.angles_nonneg v
-        simp only [curvature,hv,Nat.cast_one,mul_one,if_pos hc,if_neg ho,sub_zero]
-        linarith
-      · simp only [if_neg hc,if_neg ho,sub_zero]
-        rcases Nat.le_one_iff_eq_zero_or_eq_one.mp (hvisits v) with hv | hv
-        · have ha := hinterior v hv
-          simp only [curvature,hv,Nat.cast_zero,mul_zero,sub_zero]
-          linarith
-        · have ha := hboundary v hv hc
-          simp only [curvature,hv,Nat.cast_one,mul_one]
-          linarith
-  have hs := Finset.sum_le_sum (s := Finset.univ) (fun v _ => hpoint v)
-  rw [D.gauss_bonnet,Finset.sum_sub_distrib] at hs
-  have hc : (∑ v : D.Vertex, if v ∈ corners then (5 : ℝ) else 0) = 5*corners.card := by
-    rw [← Finset.sum_filter]
-    have he : Finset.univ.filter (· ∈ corners) = corners := by ext; simp
-    simp [he,mul_comm]
-  have ho : (∑ v : D.Vertex, if v ∈ original then (2 : ℝ) else 0) = 2*original.card := by
-    rw [← Finset.sum_filter]
-    have he : Finset.univ.filter (· ∈ original) = original := by ext; simp
-    simp [he,mul_comm]
-  rw [hc,ho] at hs
-  linarith
 end AngleDiskCounts
 end Release075
 namespace Release075
@@ -5287,7 +5079,7 @@ theorem face_angle_sum (c : Cycles R.face) (hc : c ≠ R.outer) :
   rw [hh]
   norm_num [Fin.sum_univ_succ,weight]
 theorem dart_card : Fintype.card R.Dart = 2 * Fintype.card R.Edge :=
-  card_eq_mul_cycles R.reverse 2 (orbit_card_involution R.reverse R.reverse_involution R.reverse_ne)
+  zz0u R.reverse 2 (zz0z R.reverse R.reverse_involution R.reverse_ne)
 theorem visits_sum : (∑ v : R.Vertex, R.visits v) =
     Fintype.card {d : R.Dart // cl R.face d = R.outer} := by
   simp only [visits]
@@ -5387,7 +5179,7 @@ theorem IsBoundary.sameCycle {f : Perm A} {l : List A} (h : IsBoundary f l)
     (List.isCycle_formPerm h.1 hlen).sameCycle
       ((List.formPerm_apply_mem_ne_self_iff l h.1 a ha).mpr hlen)
       ((List.formPerm_apply_mem_ne_self_iff l h.1 b hb).mpr hlen)
-  apply sameCycle_le_of_step l.formPerm (Perm.SameCycle.setoid f) _ hform
+  apply zz0v l.formPerm (Perm.SameCycle.setoid f) _ hform
   intro x
   by_cases hx : x ∈ l
   · rw [← h.2 x hx]
@@ -5396,7 +5188,7 @@ theorem IsBoundary.sameCycle {f : Perm A} {l : List A} (h : IsBoundary f l)
 theorem IsBoundary.mem_iff_sameCycle {f : Perm A} {l : List A} (h : IsBoundary f l)
     {b : A} (hb : b ∈ l) (a : A) : a ∈ l ↔ f.SameCycle a b := by
   refine ⟨fun ha => h.sameCycle ha hb,fun hh => ?_⟩
-  exact (invariant_pred_sameCycle f (· ∈ l) h.mem_iff hh).mpr hb
+  exact (zz0a f (· ∈ l) h.mem_iff hh).mpr hb
 end Release075
 namespace Release075.PermCycles
 open Equiv
@@ -5434,8 +5226,6 @@ variable {w : List E} (D : TriangleFilling flip color face w)
 abbrev ActiveDart := {a : D.Dart // D.Active a}
 noncomputable def activeReverse : Perm D.ActiveDart := D.reverse.subtypePerm D.active_reverse
 noncomputable def activeNext : Perm D.ActiveDart := D.next.subtypePerm D.active_next
-theorem activeReverse_val (a : D.ActiveDart) : (D.activeReverse a).val = D.reverse a := rfl
-theorem activeNext_val (a : D.ActiveDart) : (D.activeNext a).val = D.next a := rfl
  theorem activeReverse_involutive : Function.Involutive D.activeReverse := by
   intro a
   apply Subtype.ext
@@ -5464,14 +5254,14 @@ theorem activeNext_val (a : D.ActiveDart) : (D.activeNext a).val = D.next a := r
     induction x using Quotient.inductionOn with | h x =>
       induction y using Quotient.inductionOn with | h y =>
         exact Quotient.sound (D.active_components x y)
-  · exact ⟨Quotient.mk _ ⟨b,D.active_of_mem hb⟩⟩
+  · exact ⟨Quotient.mk _ ⟨b,D.zz11 hb⟩⟩
  theorem active_color_step (q : V → Fin 3) (a : D.ActiveDart) :
     q (color (D.label ((D.activeReverse*D.activeNext) a))) = q (color (D.label a)) :=
   congrArg q (D.color_next a)
 noncomputable def activeColor (q : V → Fin 3) : Cycles (D.activeReverse*D.activeNext) → Fin 3 :=
   descend _ (fun a => q (color (D.label a))) (D.active_color_step q)
  theorem active_boundary_iff {b : D.Dart} (hb : b ∈ D.boundary) (a : D.ActiveDart) :
-    cl D.activeNext a = cl D.activeNext ⟨b,D.active_of_mem hb⟩ ↔ a.val ∈ D.boundary := by
+    cl D.activeNext a = cl D.activeNext ⟨b,D.zz11 hb⟩ ↔ a.val ∈ D.boundary := by
   rw [cl_eq_iff,activeNext,Perm.sameCycle_subtypePerm]
   exact (D.boundary_cycle.mem_iff_sameCycle hb a.val).symm
 noncomputable def ribbon (q : V ≃ Fin 3)
@@ -5482,7 +5272,7 @@ noncomputable def ribbon (q : V ≃ Fin 3)
   face := D.activeNext
   reverse_involution := D.activeReverse_involutive
   reverse_ne := D.activeReverse_ne
-  outer := cl D.activeNext ⟨b,D.active_of_mem hb⟩
+  outer := cl D.activeNext ⟨b,D.zz11 hb⟩
   color := D.activeColor q
   face_colors := by
     intro c hc
@@ -5499,10 +5289,10 @@ noncomputable def ribbon (q : V ≃ Fin 3)
       (fun h => h20 (q.injective h))
   euler := by
     have hp := D.active_planar
-    have hr := card_eq_mul_cycles D.activeReverse 2
-      (orbit_card_involution D.activeReverse D.activeReverse_involutive D.activeReverse_ne)
+    have hr := zz0u D.activeReverse 2
+      (zz0z D.activeReverse D.activeReverse_involutive D.activeReverse_ne)
     have hc := D.active_componentCount hb
-    have hf' := card_subtype_ne_add_one (cl D.activeNext ⟨b,D.active_of_mem hb⟩)
+    have hf' := card_subtype_ne_add_one (cl D.activeNext ⟨b,D.zz11 hb⟩)
     simp only [PlanarMap,cycleCount,Nat.card_eq_fintype_card] at hp hc hf'
     omega
 end Release075.TriangleFilling
@@ -5541,13 +5331,13 @@ theorem class_filter (f : Perm A) (a : A) :
   ext d
   simp only [Finset.mem_filter,Finset.mem_univ,true_and,cl_eq_iff,mem_orbit,Perm.sameCycle_comm]
 theorem pow_card_orbit (f : Perm A) (a : A) : (f^(orbit f a).card) a = a := by
-  rw [orbit_card_eq_minimalPeriod]
+  rw [zz0e]
   exact Function.iterate_minimalPeriod
 theorem pow_ne_of_lt_card_orbit (f : Perm A) (a : A) (n : ℕ)
     (hn : 0 < n) (hlt : n < (orbit f a).card) : (f^n) a ≠ a := by
   intro h
-  rw [orbit_card_eq_minimalPeriod] at hlt
-  have hz : 0 < Function.minimalPeriod (f : A → A) a := minimalPeriod_pos f a
+  rw [zz0e] at hlt
+  have hz : 0 < Function.minimalPeriod (f : A → A) a := zz0y f a
   have hh : n = 0 := Function.iterate_injOn_Iio_minimalPeriod (f := (f : A → A))
     (x := a) hlt hz h
   omega
@@ -5615,8 +5405,8 @@ theorem interior_angle_lower (M : ℝ)
   let seq := fun i : ℕ => label ((R.vertexPerm^i) a)
   have hn : 0 < n := by
     change 0 < (orbit R.vertexPerm a).card
-    rw [orbit_card_eq_minimalPeriod]
-    exact minimalPeriod_pos _ _
+    rw [zz0e]
+    exact zz0y _ _
   have hout (i : ℕ) : ¬ R.IsOuter ((R.vertexPerm^i) a) :=
     R.no_outer_of_visits_zero a hv ((Perm.SameCycle.refl _ _).pow_right)
   have hadj' (i : ℕ) (_hi : i < n) : L.Adj (seq i) (seq (i+1)) := by
@@ -5659,8 +5449,8 @@ theorem boundary_angle_lower
   let seq := fun i : ℕ => label ((R.vertexPerm^(i+1)) a)
   have hn : 0 < n := by
     change 0 < (orbit R.vertexPerm a).card
-    rw [orbit_card_eq_minimalPeriod]
-    exact minimalPeriod_pos _ _
+    rw [zz0e]
+    exact zz0y _ _
   have hout (i : ℕ) (hi : 0 < i) (hin : i < n) : ¬ R.IsOuter ((R.vertexPerm^i) a) := by
     intro ho
     have hh := R.unique_outer_of_visits_one a ha hv
@@ -5750,21 +5540,21 @@ def linkColor : d.AllDirections hr → Fin 3
   rcases a with a|a|a
   · let p' := SumWalk.left p
     have hlen : p'.length = p.length := SumWalk.left_length p
-    have hg := reduced_closed_length_ge 4 (relationGraph_cycle_length _) p'
+    have hg := zz0s 4 (relationGraph_cycle_length _) p'
       (by rw [hlen]; exact hn) (SumWalk.left_reduced hp)
     rw [hlen] at hg
     norm_num only [linkColor,TriangleRibbon.weight,Fin.zero_eta,ite_true]
     exact_mod_cast (by omega : 12 ≤ 3*p.length)
   · let p' := SumWalk.left (SumWalk.right p)
     have hlen : p'.length = p.length := (SumWalk.left_length _).trans (SumWalk.right_length p)
-    have hg := reduced_closed_length_ge 14 (d.v_link_girth hr) p'
+    have hg := zz0s 14 (d.v_link_girth hr) p'
       (by rw [hlen]; exact hn) (SumWalk.left_reduced (SumWalk.right_reduced hp))
     rw [hlen] at hg
     norm_num only [linkColor,TriangleRibbon.weight,show (1 : Fin 3) ≠ 0 by decide,ite_false,one_mul]
     exact_mod_cast (by omega : 12 ≤ p.length)
   · let p' := SumWalk.right (SumWalk.right p)
     have hlen : p'.length = p.length := (SumWalk.right_length _).trans (SumWalk.right_length p)
-    have hg := reduced_closed_length_ge 14 (d.w_link_girth hr) p'
+    have hg := zz0s 14 (d.w_link_girth hr) p'
       (by rw [hlen]; exact hn) (SumWalk.right_reduced (SumWalk.right_reduced hp))
     rw [hlen] at hg
     norm_num only [linkColor,TriangleRibbon.weight,show (2 : Fin 3) ≠ 0 by decide,ite_false,one_mul]
@@ -5776,7 +5566,7 @@ def linkColor : d.AllDirections hr → Fin 3
   let p' := SumWalk.left (SumWalk.right p)
   have hr' : ReducedWalk p' := SumWalk.left_reduced (SumWalk.right_reduced hp)
   have hh := immersion_fiber_distance (d.vShift hr).projection
-    (d.vShift hr).projection_locallyInjective 14 d.incidences_girth
+    (d.vShift hr).zz13 14 d.incidences_girth
     (a := .inl (i,u,v)) (b := .inl (i,u',v'))
     (by simpa only [ne_eq,Sum.inl.injEq,Prod.mk.injEq,true_and] using hne) rfl p' hr'
   have hlen : p'.length = p.length := (SumWalk.left_length _).trans (SumWalk.right_length p)
@@ -5788,7 +5578,7 @@ def linkColor : d.AllDirections hr → Fin 3
   let p' := SumWalk.right (SumWalk.right p)
   have hr' : ReducedWalk p' := SumWalk.right_reduced (SumWalk.right_reduced hp)
   have hh := immersion_fiber_distance (d.wShift hr).projection
-    (d.wShift hr).projection_locallyInjective 14 d.incidences_girth
+    (d.wShift hr).zz13 14 d.incidences_girth
     (a := .inl (i,u,v)) (b := .inl (i,u',v'))
     (by simpa only [ne_eq,Sum.inl.injEq,Prod.mk.injEq,true_and] using hne) rfl p' hr'
   have hlen : p'.length = p.length := (SumWalk.right_length _).trans (SumWalk.right_length p)
@@ -5859,7 +5649,7 @@ theorem ribbon_reduced (hD : IsEmpty D.Dipole) (a : D.ActiveDart)
   intro he
   apply D.noDipole_link_reduced
     (fun _ _ _ => BlockPresentation.TriangleFace.colors _)
-    (d.presentation hr).flipEdge_flipEdge
+    (d.presentation hr).zz00
     (fun _ _ _ => BlockPresentation.TriangleFace.mirror _)
     (fun _ _ _ _ => BlockPresentation.TriangleFace.unique _) hD a a.property
     (fun h => ha ((d.ribbon_outer_iff hr D b hb a).mpr h))
@@ -5977,7 +5767,7 @@ theorem ribbon_boundary_length : (d.concreteRibbon hr D b hb).counts.boundaryLen
   rw [R.visits_sum]
   let e : {a : R.Dart // cl R.face a = R.outer} ≃ {a : D.Dart // a ∈ D.boundary} := {
     toFun a := ⟨a.val.val,(d.ribbon_outer_iff hr D b hb a.val).mp a.property⟩
-    invFun a := ⟨⟨a.val,D.active_of_mem a.property⟩,
+    invFun a := ⟨⟨a.val,D.zz11 a.property⟩,
       (d.ribbon_outer_iff hr D b hb _).mpr a.property⟩
     left_inv _ := rfl
     right_inv _ := rfl }
@@ -6005,24 +5795,6 @@ theorem reduced_linear_active_bound (hD : IsEmpty D.Dipole) :
   change R.counts.boundaryLength + 3*R.counts.faces = D.activeCount at he
   rw [hlen] at he
   omega
-theorem exists_linear_filling (hf : Fillable (d.presentation hr).flipEdge
-    (d.presentation hr).edgeTarget (d.presentation hr).TriangleFace w) :
-    ∃ D : TriangleFilling (d.presentation hr).flipEdge (d.presentation hr).edgeTarget
-      (d.presentation hr).TriangleFace w, D.activeCount ≤ 19*w.length := by
-  by_cases hw : w = []
-  · subst w
-    refine ⟨TriangleFilling.empty,?_⟩
-    unfold TriangleFilling.activeCount
-    apply (Finset.card_le_univ _).trans
-    change 0 ≤ _
-    exact Nat.zero_le _
-  · obtain ⟨D,hD⟩ := TriangleFilling.exists_noDipole hf
-    have hn : D.boundary ≠ [] := by
-      intro he
-      apply hw
-      rw [← D.boundary_word,he,List.map_nil]
-    obtain ⟨b,hb⟩ := List.exists_mem_of_ne_nil D.boundary hn
-    exact ⟨D,by have hh := d.reduced_linear_active_bound hr D b hb hD; omega⟩
 theorem actual_presentation_not_residuallyFinite (hq : r < q) (hq200 : 200 ≤ q) :
     ¬ Group.ResiduallyFinite (d.presentation hr).GroupType :=
   d.presentation_not_residuallyFinite hr hq hq200 (d.rectangular_nontriviality hr)
@@ -6052,10 +5824,10 @@ abbrev LiftedVertex := d.Vertex × d.GroupType
 def liftedFlip (e : d.LiftedEdge) : d.LiftedEdge :=
   (d.flipEdge e.1,e.2 * (d.edgeValue e.1)⁻¹)
 def liftedTarget (e : d.LiftedEdge) : d.LiftedVertex := (d.edgeTarget e.1,e.2)
-theorem liftedFlip_flip (e : d.LiftedEdge) :
+theorem zz01 (e : d.LiftedEdge) :
     d.liftedFlip (d.liftedFlip e) = e := by
   rcases e with ⟨e,g⟩
-  simp [flipEdge_flipEdge,edgeValue_flip, liftedFlip]
+  simp [zz00,edgeValue_flip, liftedFlip]
 theorem liftedTarget_ne (e : d.LiftedEdge) :
     d.liftedTarget e ≠ d.liftedTarget (d.liftedFlip e) := by
   intro h
@@ -6070,9 +5842,9 @@ theorem LiftedFace.rotate {a b c : d.LiftedEdge} (h : d.LiftedFace a b c) :
 theorem LiftedFace.mirror {a b c : d.LiftedEdge} (h : d.LiftedFace a b c) :
     d.LiftedFace (d.liftedFlip a) (d.liftedFlip c) (d.liftedFlip b) := by
   refine ⟨TriangleFace.mirror d h.1,?_,?_,?_⟩
-  · simpa only [liftedFlip_flip] using h.2.2.2.symm
-  · simpa only [liftedFlip_flip] using h.2.2.1.symm
-  · simpa only [liftedFlip_flip] using h.2.1.symm
+  · simpa only [zz01] using h.2.2.2.symm
+  · simpa only [zz01] using h.2.2.1.symm
+  · simpa only [zz01] using h.2.1.symm
 theorem LiftedFace.colors {a b c : d.LiftedEdge} (h : d.LiftedFace a b c) :
     d.liftedTarget a ≠ d.liftedTarget b ∧ d.liftedTarget b ≠ d.liftedTarget c ∧
       d.liftedTarget c ≠ d.liftedTarget a := by
@@ -6095,18 +5867,13 @@ theorem liftWord_length (g : d.GroupType) (w) :
   induction w generalizing g with
   | nil => rfl
   | cons e w ih => simp only [liftWord,List.length_cons,ih]
-theorem liftWord_forget (g : d.GroupType) (w) :
-    (d.liftWord g w).map Prod.fst = w := by
-  induction w generalizing g with
-  | nil => rfl
-  | cons e w ih => simp only [liftWord,List.map_cons,ih]
 theorem liftWord_append (g : d.GroupType) (u v) :
     d.liftWord g (u++v) = d.liftWord g u ++ d.liftWord (g*d.wordValue u) v := by
   induction u generalizing g with
   | nil => simp only [List.nil_append,liftWord_nil,wordValue_nil,mul_one]
   | cons e u ih =>
     simp only [List.cons_append,liftWord_cons,ih,wordValue_cons,mul_assoc]
-theorem liftWord_typed {a c : d.Vertex} {w : List d.OrientedEdge}
+theorem zz0w {a c : d.Vertex} {w : List d.OrientedEdge}
     (h : WordPath d.flipEdge d.edgeTarget a c w) (g : d.GroupType) :
     WordPath d.liftedFlip d.liftedTarget (a,g) (c,g*d.wordValue w) (d.liftWord g w) := by
   induction h generalizing g with
@@ -6173,24 +5940,24 @@ theorem rawMove_lifted_filled {a c : d.RawPaths} {p q : a ⟶ c}
         (reverseWord d.liftedFlip (d.liftWord g
           [d.orientedLabel f,d.orientedLabel (Quiver.reverse f)]))
       simp only [liftWord_cons,liftWord_nil,orientedLabel_reverse,edgeValue_flip,
-        reverseWord_cons,reverseWord_nil,List.nil_append,List.singleton_append]
+        zz0r,zz0o,List.nil_append,List.singleton_append]
       have he : (d.flipEdge (d.orientedLabel f),g*d.edgeValue (d.orientedLabel f)*
           (d.edgeValue (d.orientedLabel f))⁻¹) =
           d.liftedFlip (d.orientedLabel f,g*d.edgeValue (d.orientedLabel f)) := rfl
-      rw [he,d.liftedFlip_flip]
-      exact Fillable.backtrack d.liftedFlip_flip _
+      rw [he,d.zz01]
+      exact Fillable.backtrack d.zz01 _
   | triangle b i u v =>
     have hh := TriangleFace.lift d (TriangleFace.pos₀ (d := d) b i u v) g
     change Fillable d.liftedFlip d.liftedTarget d.LiftedFace
       (d.liftWord g [d.orientedL b i u v,d.orientedX i u v] ++
         reverseWord d.liftedFlip (d.liftWord g [d.orientedR b i u v]))
-    simp only [liftWord_cons,liftWord_nil,reverseWord_cons,reverseWord_nil,List.nil_append,
+    simp only [liftWord_cons,liftWord_nil,zz0r,zz0o,List.nil_append,
       List.cons_append]
     have hr : d.liftedFlip (d.orientedR b i u v,g*d.edgeValue (d.orientedR b i u v)) =
         (d.flipEdge (d.orientedR b i u v),g) := by
       simp only [liftedFlip,mul_inv_cancel_right]
     rw [hr]
-    exact ⟨TriangleFilling.triangle d.liftedFlip_flip
+    exact ⟨TriangleFilling.triangle d.zz01
       (fun _ _ _ => LiftedFace.rotate d) _ _ _
       hh.2.1.symm hh.2.2.1.symm hh.2.2.2.symm (LiftedFace.mirror d hh)⟩
 theorem rawHomotopic_lifted_filled {a c : d.RawPaths} {p q : a ⟶ c}
@@ -6202,31 +5969,31 @@ theorem rawHomotopic_lifted_filled {a c : d.RawPaths} {p q : a ⟶ c}
     cases h with
     | intro a c u p q v h =>
       have he := d.rawMove_wordValue h
-      have hu := d.liftWord_typed (d.rawWord_typed u) g
-      have hp := d.liftWord_typed (d.rawWord_typed p) (g*d.wordValue (d.rawWord u))
-      have hq := d.liftWord_typed (d.rawWord_typed q) (g*d.wordValue (d.rawWord u))
+      have hu := d.zz0w (d.zz08 u) g
+      have hp := d.zz0w (d.zz08 p) (g*d.wordValue (d.rawWord u))
+      have hq := d.zz0w (d.zz08 q) (g*d.wordValue (d.rawWord u))
       rw [← he] at hq
-      have hv := d.liftWord_typed (d.rawWord_typed v)
+      have hv := d.zz0w (d.zz08 v)
         (g*d.wordValue (d.rawWord u)*d.wordValue (d.rawWord p))
-      have hf := FilledBetween.whiskerLeft d.liftedFlip_flip hu (hp.append hv) (hq.append hv)
-        (FilledBetween.whiskerRight d.liftedFlip_flip hp hq hv
+      have hf := FilledBetween.whiskerLeft d.zz01 hu (hp.append hv) (hq.append hv)
+        (FilledBetween.whiskerRight d.zz01 hp hq hv
           (d.rawMove_lifted_filled h (g*d.wordValue (d.rawWord u))))
       simpa only [rawWord_comp,liftWord_append,wordValue_append,← he,mul_assoc,List.append_assoc]
         using hf
-  | refl p => exact FilledBetween.refl d.liftedFlip_flip (d.liftWord_typed (d.rawWord_typed p) g)
+  | refl p => exact FilledBetween.refl d.zz01 (d.zz0w (d.zz08 p) g)
   | symm p q _ ih =>
-    exact FilledBetween.symm d.liftedFlip_flip (fun _ _ _ => LiftedFace.mirror d) (ih g)
+    exact FilledBetween.symm d.zz01 (fun _ _ _ => LiftedFace.mirror d) (ih g)
   | trans p q s hpq hqs ih ih' =>
-    have hq := d.liftWord_typed (d.rawWord_typed q) g
-    have hs := d.liftWord_typed (d.rawWord_typed s) g
+    have hq := d.zz0w (d.zz08 q) g
+    have hs := d.zz0w (d.zz08 s) g
     rw [← d.rawHomotopic_wordValue hpq] at hq
     rw [← d.rawHomotopic_wordValue hqs,← d.rawHomotopic_wordValue hpq] at hs
-    exact FilledBetween.trans d.liftedFlip_flip d.liftedTarget_ne
-      (d.liftWord_typed (d.rawWord_typed p) g) hq hs (ih g) (ih' g)
+    exact FilledBetween.trans d.zz01 d.liftedTarget_ne
+      (d.zz0w (d.zz08 p) g) hq hs (ih g) (ih' g)
 theorem nullhomotopic_lifted_fillable {a : d.RawPaths} {p : a ⟶ a}
     (h : d.RawHomotopic p (𝟙 a)) (g : d.GroupType) :
     Fillable d.liftedFlip d.liftedTarget d.LiftedFace (d.liftWord g (d.rawWord p)) := by
-  simpa only [FilledBetween,rawWord_nil,liftWord_nil,reverseWord_nil,List.append_nil] using
+  simpa only [FilledBetween,rawWord_nil,liftWord_nil,zz0o,List.append_nil] using
     d.rawHomotopic_lifted_filled h g
 end Release075.BlockPresentation
 namespace Release075.TriangleFilling
@@ -6267,14 +6034,14 @@ def Dipole.lift {D : TriangleFilling d.liftedFlip d.liftedTarget d.LiftedFace w}
     exact D.reverse_label _
   have h0 := hc 0
   have h5 := hc 5
-  simp only [dipoleFace_zero] at h0
-  simp only [dipoleFace_five,hrev,d.liftedFlip_flip] at h5
+  simp only [zz03] at h0
+  simp only [zz0c,hrev,d.zz01] at h5
   have h51 : D.label (P.dart 5) = d.liftedFlip (D.label (P.dart 1)) :=
     Prod.ext P.label51 (congrArg (fun x : d.LiftedVertex => x.2) (h5.symm.trans h0.symm))
   have h1 := hc 1
   have h4 := hc 4
-  simp only [dipoleFace_one] at h1
-  simp only [dipoleFace_four,h51,d.liftedFlip_flip] at h4
+  simp only [zz02] at h1
+  simp only [zz06,h51,d.zz01] at h4
   have h42 : D.label (P.dart 4) = d.liftedFlip (D.label (P.dart 2)) :=
     Prod.ext P.label42 (congrArg (fun x : d.LiftedVertex => x.2) (h4.symm.trans h1.symm))
   exact {
@@ -6476,8 +6243,8 @@ theorem local_angle_lower (q : V → Fin 3) (L : SimpleGraph E)
   let seq := fun i : ℕ => D.label ((D.vertexPerm^i) a)
   have hn : 0 < n := by
     change 0 < (orbit D.vertexPerm a).card
-    rw [orbit_card_eq_minimalPeriod]
-    exact minimalPeriod_pos _ _
+    rw [zz0e]
+    exact zz0y _ _
   have hstep (b : D.Dart) : L.Adj (D.label b) (D.label (D.vertexPerm b)) := by
     change L.Adj (D.label b) (D.label (D.reverse (D.next b)))
     rw [D.reverse_label]
@@ -6505,9 +6272,9 @@ theorem empty_of_angles (q : V ≃ Fin 3)
   have hsum := Finset.sum_le_sum (s := Finset.univ) (fun v _ => hmin v)
   simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul] at hsum
   rw [hs] at hsum
-  have hr := card_eq_mul_cycles D.reverse 2
-    (orbit_card_involution D.reverse D.reverse_involutive D.reverse_ne)
-  have hfcard := card_eq_mul_cycles D.next 3
+  have hr := zz0u D.reverse 2
+    (zz0z D.reverse D.reverse_involutive D.reverse_ne)
+  have hfcard := zz0u D.next 3
     (fun a => orbit_card_three D.next a (D.triangular a).1 (D.triangular a).2.1)
   have he := D.planar
   simp only [PlanarMap,cycleCount,Nat.card_eq_fintype_card] at he
@@ -6536,7 +6303,7 @@ theorem sphere_empty_of_noDipole
     (fun _ _ _ h => d.face_corner_adj hr h)
     (D.noDipole_link_reduced
       (fun _ _ _ => BlockPresentation.TriangleFace.colors _)
-      (d.presentation hr).flipEdge_flipEdge
+      (d.presentation hr).zz00
       (fun _ _ _ => BlockPresentation.TriangleFace.mirror _)
       (fun _ _ _ _ => BlockPresentation.TriangleFace.unique _) hD)
   intro a p hn hp
@@ -6565,7 +6332,7 @@ theorem Dipole.delete {D : TriangleSphere flip color face} (P : D.Dipole)
   let e := P.dart
   have h14 : color (D.label (e 1)) = color (D.label (e 4)) := by
     have h := D.color_next (P.dart 1)
-    simp only [Perm.mul_apply,P.next_dart,dipoleFace_one,D.reverse_label] at h
+    simp only [Perm.mul_apply,P.next_dart,zz02,D.reverse_label] at h
     exact h.symm.trans (congrArg color P.label42.symm)
   obtain ⟨r',hi',hn',hp',hc',he',heq,_⟩ :=
     isolate_dipole D.reverse D.next D.reverse_involutive D.reverse_ne
@@ -6616,17 +6383,17 @@ theorem Dipole.delete {D : TriangleSphere flip color face} (P : D.Dipole)
       rw [← P.reverse_zero,D.reverse_label]
     have hs (j : Fin 6) : (D.next^2) (e j) = e (dipoleFace (dipoleFace j)) := by
       simp only [pow_two,Perm.mul_apply,heNext]
-    simp only [f,heNext,hs,dipoleFace_zero,dipoleFace_one,
-      dipoleFace_three,dipoleFace_four]
+    simp only [f,heNext,hs,zz03,zz02,
+      zz07,zz06]
     rw [hz,he42,he51]
-    exact hmir _ _ _ (by simpa only [heNext,hs,dipoleFace_zero,dipoleFace_one] using
+    exact hmir _ _ _ (by simpa only [heNext,hs,zz03,zz02] using
       (D.triangular (e 0)).2.2)
   have hsix : ∑ j : Fin 6, f (e j) = 0 := by
     have h1 := hecycle 0
     have h2 := hecycle 1
     have h4 := hecycle 3
     have h5 := hecycle 4
-    simp only [dipoleFace_zero,dipoleFace_one,dipoleFace_three,dipoleFace_four] at h1 h2 h4 h5
+    simp only [zz03,zz02,zz07,zz06] at h1 h2 h4 h5
     simp only [Fin.sum_univ_succ,Fin.succ_zero_eq_one]
     change f (e 0)+(f (e 1)+(f (e 2)+(f (e 3)+(f (e 4)+(f (e 5)+0))))) = 0
     rw [h2,h1,h5,h4,h03]
@@ -6687,14 +6454,14 @@ def Dipole.lift {D : TriangleSphere d.liftedFlip d.liftedTarget d.LiftedFace}
     exact D.reverse_label _
   have h0 := hc 0
   have h5 := hc 5
-  simp only [dipoleFace_zero] at h0
-  simp only [dipoleFace_five,hrev,d.liftedFlip_flip] at h5
+  simp only [zz03] at h0
+  simp only [zz0c,hrev,d.zz01] at h5
   have h51 : D.label (P.dart 5) = d.liftedFlip (D.label (P.dart 1)) :=
     Prod.ext P.label51 (congrArg (fun x : d.LiftedVertex => x.2) (h5.symm.trans h0.symm))
   have h1 := hc 1
   have h4 := hc 4
-  simp only [dipoleFace_one] at h1
-  simp only [dipoleFace_four,h51,d.liftedFlip_flip] at h4
+  simp only [zz02] at h1
+  simp only [zz06,h51,d.zz01] at h4
   have h42 : D.label (P.dart 4) = d.liftedFlip (D.label (P.dart 2)) :=
     Prod.ext P.label42 (congrArg (fun x : d.LiftedVertex => x.2) (h4.symm.trans h1.symm))
   exact {
@@ -6763,7 +6530,7 @@ noncomputable abbrev full {w : List E} (D : TriangleFilling flip color face w) :
   reverse_label a := D.reverse_label a.val
   color_next a := D.color_next a.val
   planar := D.active_planar
-  boundary := D.boundary.pmap (fun a h => ⟨a,D.active_of_mem h⟩) (fun _ h => h)
+  boundary := D.boundary.pmap (fun a h => ⟨a,D.zz11 h⟩) (fun _ h => h)
   boundary_cycle := by
     apply IsBoundary.of_injective_map (f := D.next) Subtype.val_injective (fun _ => rfl)
     simpa only [List.map_pmap,List.pmap_eq_map,List.map_id_fun',id_eq] using D.boundary_cycle
@@ -6838,7 +6605,7 @@ noncomputable abbrev mirror (hflip : Function.Involutive flip)
     simp only [Function.comp_apply,Perm.mul_apply,D.reverse_label]
     rw [hflip]
     have h := D.color_next (D.next⁻¹ a)
-    simpa only [Perm.mul_apply,perm_apply_inv,D.reverse_label] using h.symm
+    simpa only [Perm.mul_apply,zz0p,D.reverse_label] using h.symm
   planar := D.planar.inv_right D.reverse_involutive
   boundary := D.boundary.reverse
   boundary_cycle := D.boundary_cycle.reverse
@@ -6851,12 +6618,12 @@ noncomputable abbrev mirror (hflip : Function.Involutive flip)
       · intro h
         apply ht.2.1
         have hh := congrArg D.next h
-        simpa only [perm_apply_inv] using hh.symm
+        simpa only [zz0p] using hh.symm
       · simp only [Function.comp_apply,he.1,he.2.1]
         exact hface _ _ _ ht.2.2
     · have he : D.next⁻¹ a = D.next a := by
         apply D.next.injective
-        simpa only [perm_apply_inv,pow_two,Perm.mul_apply] using hb.2.symm
+        simpa only [zz0p,pow_two,Perm.mul_apply] using hb.2.symm
       refine Or.inr ⟨he.trans hb.1,?_⟩
       rw [pow_two,Perm.mul_apply,he]
       exact D.next.symm_apply_apply a
@@ -6880,7 +6647,7 @@ theorem trace_mirror (hflip : Function.Involutive flip)
   · have he : ((D.next⁻¹)^2) a = a := by
       rw [inv_pow]
       apply (D.next^2).injective
-      simpa only [perm_apply_inv,pow_two,Perm.mul_apply] using hb.2.symm
+      simpa only [zz0p,pow_two,Perm.mul_apply] using hb.2.symm
     rw [he,hb.2,hdeg,hdeg,neg_zero]
 end FullFilling
 end Release075
@@ -6980,7 +6747,7 @@ theorem fold {w : List E} (D : FullFilling flip color face w)
         exact Or.inr ⟨hfb.trans hrb.symm,by simp only [pow_two,Perm.mul_apply,hfa,hfb]⟩
       have hzo : z ∉ b::a::l := by simp only [List.mem_cons]; tauto
       have hstep := hrest.2 z hzo
-      have he (n : ℕ) := same_outside_boundary_pow hbound hrest.2 hzo n
+      have he (n : ℕ) := zz0b hbound hrest.2 hzo n
       rcases D.cells z (by rwa [hb]) with ht | hg
       · exact Or.inl ⟨(he 3).trans ht.1,hstep ▸ ht.2.1,by
           simpa only [hstep,he 2] using ht.2.2⟩
@@ -7008,7 +6775,7 @@ theorem fold {w : List E} (D : FullFilling flip color face w)
   have hzo : z ∉ b::a::l := by simp only [List.mem_cons]; tauto
   have hD : z ∉ D.boundary := by rwa [hb]
   simp only [hz,hD,ite_false,hrest.2 z hzo,
-    same_outside_boundary_pow hbound hrest.2 hzo 2]
+    zz0b hbound hrest.2 hzo 2]
 end Release075.FullFilling
 end OAI
 end
@@ -7048,8 +6815,8 @@ theorem wedge {w w' : List E} (D : FullFilling flip color face w)
     exact hleft.join hright hdis
   have hsep : ¬ components r f (Sum.inl a) (Sum.inr b) := by
     intro h
-    exact (components_pred r f leftPred (leftPred_sumCongr _ _)
-      (leftPred_sumCongr _ _) h).mp True.intro
+    exact (components_pred r f leftPred (zz0l _ _)
+      (zz0l _ _) h).mp True.intro
   have hr : ∀ z, lab (r z) = flip (lab z) := by
     intro z; cases z with
     | inl x => exact D.reverse_label x
@@ -7095,7 +6862,7 @@ theorem wedge {w w' : List E} (D : FullFilling flip color face w)
       intro z hn
       have hpow (n : ℕ) : (g^n) z = (f^n) z := by
         symm
-        apply same_outside_boundary_pow hbd
+        apply zz0b hbd
         · intro z hz; exact (hsame z hz).symm
         · exact hn
       cases z with
@@ -7140,7 +6907,7 @@ theorem wedge {w w' : List E} (D : FullFilling flip color face w)
     · simp only [C,hx,hxb,ite_true]
     have hn := not_congr hx |>.mpr hxb
     have hpow (n : ℕ) : (g^n) (Sum.inl x) = Sum.inl ((D.next^n) x) := by
-      exact (same_outside_boundary_pow hbd (fun z hz => (hsame z hz).symm) hn n).symm.trans
+      exact (zz0b hbd (fun z hz => (hsame z hz).symm) hn n).symm.trans
         (pow_intertwine D.next f Sum.inl (fun _ => rfl) n x).symm
     simp only [C,hx,hxb,ite_false,hpow 2,hsame _ hn]
     rfl
@@ -7153,7 +6920,7 @@ theorem wedge {w w' : List E} (D : FullFilling flip color face w)
     · simp only [C,hx,hxb,ite_true]
     have hn := not_congr hx |>.mpr hxb
     have hpow (n : ℕ) : (g^n) (Sum.inr x) = Sum.inr ((D'.next^n) x) := by
-      exact (same_outside_boundary_pow hbd (fun z hz => (hsame z hz).symm) hn n).symm.trans
+      exact (zz0b hbd (fun z hz => (hsame z hz).symm) hn n).symm.trans
         (pow_intertwine D'.next f Sum.inr (fun _ => rfl) n x).symm
     simp only [C,hx,hxb,ite_false,hpow 2,hsame _ hn]
     rfl
@@ -7198,12 +6965,12 @@ theorem erase_reverse (hi : Function.Involutive flip) (hn : ∀ e, color e ≠ c
   induction p generalizing u with
   | nil =>
     have he : u ++ reverseWord flip [] ++ [] ++ v = u++v := by
-      simp only [reverseWord_nil,List.append_nil]
+      simp only [zz0o,List.append_nil]
     exact ⟨D.reword he,trace_reword D he F⟩
   | cons e p ih =>
     have he : u ++ reverseWord flip (e::p) ++ (e::p) ++ v =
         (u++reverseWord flip p) ++ flip e :: flip (flip e) :: (p++v) := by
-      simp only [reverseWord_cons,List.append_assoc,List.nil_append,List.cons_append,hi e]
+      simp only [zz0r,List.append_assoc,List.nil_append,List.cons_append,hi e]
     obtain ⟨D₁,h₁⟩ := (D.reword he).erase hi hn (u++reverseWord flip p) (p++v) (flip e) F hdeg
     have he' : (u++reverseWord flip p) ++ (p++v) =
         u ++ reverseWord flip p ++ p ++ v := by simp only [List.append_assoc]
@@ -7429,7 +7196,7 @@ theorem faceEval_rotate (a b c : d.LiftedEdge) : d.faceEval b c a = d.faceEval a
   abel
 theorem orderedEval_mirror (a b c : d.LiftedEdge) :
     d.orderedEval (d.liftedFlip a) (d.liftedFlip c) (d.liftedFlip b) = - d.orderedEval b c a := by
-  simp only [orderedEval,liftedFlip_flip]
+  simp only [orderedEval,zz01]
   abel
 theorem faceEval_mirror (a b c : d.LiftedEdge) :
     d.faceEval (d.liftedFlip a) (d.liftedFlip c) (d.liftedFlip b) = -d.faceEval a b c := by
@@ -7456,7 +7223,7 @@ end Release075
 namespace Release075.BlockPresentation
 open scoped Classical
 variable {I B : Type} {r : ℕ} (d : BlockPresentation I B r)
-theorem positiveAtom_zero_first {a b c : d.LiftedEdge} (h : d.edgeTarget a.1 ≠ .v) :
+theorem zz12 {a b c : d.LiftedEdge} (h : d.edgeTarget a.1 ≠ .v) :
     d.positiveAtom a b c = 0 := by
   unfold positiveAtom
   split_ifs with hh
@@ -7474,11 +7241,11 @@ theorem faceEval_positive {a b c : d.LiftedEdge} (h : d.LiftedFace a b c)
     (congrArg Prod.fst h.2.2.2).trans hp.2.2.2
   have hvc : d.edgeTarget (d.liftedFlip c).1 = .w :=
     (congrArg Prod.fst h.2.2.1).trans hp.2.2.1
-  have hb := d.positiveAtom_zero_first (a := b) (b := c) (c := a) (by rw [hp.2.2.1]; intro he; cases he)
-  have hc := d.positiveAtom_zero_first (a := c) (b := a) (c := b) (by rw [hp.2.2.2]; intro he; cases he)
-  have h₁ := d.positiveAtom_zero_first (a := d.liftedFlip c) (b := d.liftedFlip b)
+  have hb := d.zz12 (a := b) (b := c) (c := a) (by rw [hp.2.2.1]; intro he; cases he)
+  have hc := d.zz12 (a := c) (b := a) (c := b) (by rw [hp.2.2.2]; intro he; cases he)
+  have h₁ := d.zz12 (a := d.liftedFlip c) (b := d.liftedFlip b)
     (c := d.liftedFlip a) (by rw [hvc]; intro he; cases he)
-  have h₂ := d.positiveAtom_zero_first (a := d.liftedFlip a) (b := d.liftedFlip c)
+  have h₂ := d.zz12 (a := d.liftedFlip a) (b := d.liftedFlip c)
     (c := d.liftedFlip b) (by rw [hva]; intro he; cases he)
   have h₃ := d.positiveAtom_zero_second (a := d.liftedFlip b) (b := d.liftedFlip a)
     (c := d.liftedFlip c) (by rw [hva]; intro he; cases he)
@@ -7505,11 +7272,11 @@ theorem TriangleFace.positive_orient {a b c : d.OrientedEdge} (h : d.TriangleFac
   | pos₁ b i u v => exact Or.inr (Or.inr (Or.inl (hp _ _ _ _)))
   | pos₂ b i u v => exact Or.inr (Or.inl (hp _ _ _ _))
   | neg₀ b i u v =>
-    exact Or.inr (Or.inr (Or.inr (Or.inl (by simpa only [flipEdge_flipEdge] using hp b i u v))))
+    exact Or.inr (Or.inr (Or.inr (Or.inl (by simpa only [zz00] using hp b i u v))))
   | neg₁ b i u v =>
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by simpa only [flipEdge_flipEdge] using hp b i u v)))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by simpa only [zz00] using hp b i u v)))))
   | neg₂ b i u v =>
-    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by simpa only [flipEdge_flipEdge] using hp b i u v)))))
+    exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by simpa only [zz00] using hp b i u v)))))
 theorem boundary₂_faceEval {a b c : d.LiftedEdge} (h : d.LiftedFace a b c) :
     d.boundary₂ (d.faceEval a b c) = d.edgeChain a + d.edgeChain b + d.edgeChain c := by
   have pos {a b c : d.LiftedEdge} (h : d.LiftedFace a b c)
@@ -7546,47 +7313,9 @@ noncomputable def wordChain (w : List d.LiftedEdge) : d.C₁ := (w.map d.edgeCha
 noncomputable def diskChain {w : List d.LiftedEdge}
     (D : TriangleFilling d.liftedFlip d.liftedTarget d.LiftedFace w) : d.C₂ :=
   -D.full.trace d.orderedEval
-theorem triple_diskChain {w : List d.LiftedEdge}
-    (D : TriangleFilling d.liftedFlip d.liftedTarget d.LiftedFace w) :
-    3 • d.diskChain D = -D.full.trace d.faceEval := by
-  rw [diskChain,smul_neg]
-  refine congrArg Neg.neg ?_
-  exact (D.full.trace_cyclic_sum (fun a ha => (D.full_triangular a ha).1) d.orderedEval).symm
-theorem boundary₂_diskChain {w : List d.LiftedEdge}
-    (D : TriangleFilling d.liftedFlip d.liftedTarget d.LiftedFace w) :
-    d.boundary₂ (d.diskChain D) = d.wordChain w := by
-  apply nsmul_right_injective (by decide : 3 ≠ 0)
-  change (3 : ℕ) • d.boundary₂ (d.diskChain D) = 3 • d.wordChain w
-  rw [← map_nsmul,triple_diskChain,map_neg]
-  change -d.boundary₂.toAddMonoidHom (D.full.trace d.faceEval) = _
-  rw [D.full.trace_map d.faceEval d.boundary₂.toAddMonoidHom]
-  have he : D.full.trace (fun a b c => d.boundary₂ (d.faceEval a b c)) =
-      D.full.trace (fun a b c => d.edgeChain a + d.edgeChain b + d.edgeChain c) := by
-    apply D.full.trace_congr
-    intro a ha
-    exact d.boundary₂_faceEval (D.full_triangular a ha).2.2
-  change -D.full.trace (fun a b c => d.boundary₂ (d.faceEval a b c)) = _
-  rw [he,D.full.trace_cyclic_sum (fun a ha => (D.full_triangular a ha).1)
-    (fun a _ _ => d.edgeChain a),FullFilling.trace_edge _ d.edgeChain d.edgeChain_flip]
-  simp only [smul_neg,neg_neg,wordChain]
 end Release075.BlockPresentation
 namespace Release075.MarkedLineData
 variable {q r : ℕ} [Fact q.Prime] (d : MarkedLineData q r) (hr : 0 < r)
-theorem diskChain_unique {w : List (d.presentation hr).LiftedEdge}
-    {x : (d.presentation hr).LiftedVertex}
-    (hw : WordPath (d.presentation hr).liftedFlip (d.presentation hr).liftedTarget x x w)
-    (D D' : TriangleFilling (d.presentation hr).liftedFlip (d.presentation hr).liftedTarget
-      (d.presentation hr).LiftedFace w) :
-    (d.presentation hr).diskChain D = (d.presentation hr).diskChain D' := by
-  let P := d.presentation hr
-  apply nsmul_right_injective (by decide : 3 ≠ 0)
-  change (3 : ℕ) • (d.presentation hr).diskChain D = 3 • (d.presentation hr).diskChain D'
-  rw [BlockPresentation.triple_diskChain,BlockPresentation.triple_diskChain]
-  apply congrArg Neg.neg
-  exact FullFilling.trace_unique (d.lifted_sphere_empty_of_noDipole hr)
-    P.liftedFlip_flip P.liftedTarget_ne (fun _ _ _ h => h.mirror P) P.faceEval
-    (fun a b c _ => P.faceEval_rotate a b c) (fun a b c _ => P.faceEval_mirror a b c)
-    P.faceEval_degenerate hw D.full D'.full
 end Release075.MarkedLineData
 end OAI
 end
@@ -7599,11 +7328,6 @@ variable {A G : Type} [Group G]
 theorem shift_apply (g : G) (c : FreeChain A G) (a : A) (x : G) :
     chainShift g c (a,x) = c (a,g⁻¹*x) := by
   simp [chainShift,Finsupp.domLCongr_apply]
-theorem shift_one (c : FreeChain A G) : chainShift (1 : G) c = c := by
-  ext ⟨a,x⟩; simp [shift_apply]
-theorem shift_mul (g h : G) (c : FreeChain A G) :
-    chainShift (g*h) c = chainShift g (chainShift h c) := by
-  ext ⟨a,x⟩; simp [shift_apply, mul_assoc]
 abbrev RightCosets (H : Subgroup G) := Quotient (QuotientGroup.rightRel H)
 def coset (H : Subgroup G) (x : G) : RightCosets H := Quotient.mk _ x
 noncomputable def cosetCoord (H : Subgroup G) (x : G) : H :=
@@ -7824,10 +7548,6 @@ theorem orderedEval_shift (g : d.GroupType) (a b c : d.LiftedEdge) :
     d.orderedEval (d.shiftEdge g a) (d.shiftEdge g b) (d.shiftEdge g c) =
       chainShift g (d.orderedEval a b c) := by
   simp only [orderedEval,←shiftEdge_flip,positiveAtom_shift,map_sub]
-theorem faceEval_shift (g : d.GroupType) (a b c : d.LiftedEdge) :
-    d.faceEval (d.shiftEdge g a) (d.shiftEdge g b) (d.shiftEdge g c) =
-      chainShift g (d.faceEval a b c) := by
-  simp only [faceEval,orderedEval_shift,map_add]
 theorem boundary₁_shift (g : d.GroupType) (c : d.C₁) :
     d.boundary₁ (chainShift g c) = chainShift g (d.boundary₁ c) := by
   have he : d.boundary₁.comp (chainShift g).toLinearMap =
@@ -7943,7 +7663,7 @@ theorem fullChain_unique {w : List (d.presentation hr).LiftedEdge}
   rw [D.triple_faceChain ht,D'.triple_faceChain ht']
   apply congrArg Neg.neg
   exact FullFilling.trace_unique (d.lifted_sphere_empty_of_noDipole hr)
-    P.liftedFlip_flip P.liftedTarget_ne (fun _ _ _ h => h.mirror P) P.faceEval
+    P.zz01 P.liftedTarget_ne (fun _ _ _ h => h.mirror P) P.faceEval
     (fun a b c _ => P.faceEval_rotate a b c) (fun a b c _ => P.faceEval_mirror a b c)
     P.faceEval_degenerate hw D D'
 end Release075.MarkedLineData
@@ -7983,14 +7703,14 @@ theorem based_oriented_arrow {a c : Quiver.Symmetrify d.Vertex} (f : a ⟶ c) :
   rcases f with f | f
   · change d.Arrow a c at f
     cases f with
-    | x e => exact d.toFundamentalGroup_edge (.inl e)
+    | x e => exact d.zz0j (.inl e)
     | l e =>
-      have h := d.toFundamentalGroup_edge (.inr (.inl e))
+      have h := d.zz0j (.inr (.inl e))
       change d.toFundamentalGroup (d.edge (.inr (.inl e))) =
         MulOpposite.op (End.of ((𝟙 _) ≫ d.pathL e ≫ Groupoid.inv d.treePathV))
       simpa only [Category.id_comp,basedEdge] using h
     | rr e =>
-      have h := d.toFundamentalGroup_edge (.inr (.inr e))
+      have h := d.zz0j (.inr (.inr e))
       change d.toFundamentalGroup (d.edge (.inr (.inr e))) =
         MulOpposite.op (End.of ((𝟙 _) ≫ d.pathR e ≫ Groupoid.inv d.treePathW))
       simpa only [Category.id_comp,basedEdge] using h
@@ -7998,21 +7718,21 @@ theorem based_oriented_arrow {a c : Quiver.Symmetrify d.Vertex} (f : a ⟶ c) :
     cases f with
     | x e =>
       change d.toFundamentalGroup ((d.edge (.inl e))⁻¹) = _
-      rw [map_inv,d.toFundamentalGroup_edge]
+      rw [map_inv,d.zz0j]
       apply MulOpposite.unop_injective
       change Groupoid.inv (d.treePathV ≫ d.pathX e ≫ Groupoid.inv d.treePathW) =
         d.treePathW ≫ Groupoid.inv (d.pathX e) ≫ Groupoid.inv d.treePathV
       simp [Groupoid.inv_eq_inv,Category.assoc]
     | l e =>
       change d.toFundamentalGroup ((d.edge (.inr (.inl e)))⁻¹) = _
-      rw [map_inv,d.toFundamentalGroup_edge]
+      rw [map_inv,d.zz0j]
       apply MulOpposite.unop_injective
       change Groupoid.inv (d.pathL e ≫ Groupoid.inv d.treePathV) =
         d.treePathV ≫ Groupoid.inv (d.pathL e) ≫ Groupoid.inv (𝟙 _)
       simp [Groupoid.inv_eq_inv]
     | rr e =>
       change d.toFundamentalGroup ((d.edge (.inr (.inr e)))⁻¹) = _
-      rw [map_inv,d.toFundamentalGroup_edge]
+      rw [map_inv,d.zz0j]
       apply MulOpposite.unop_injective
       change Groupoid.inv (d.pathR e ≫ Groupoid.inv d.treePathW) =
         d.treePathW ≫ Groupoid.inv (d.pathR e) ≫ Groupoid.inv (𝟙 _)
@@ -8092,8 +7812,8 @@ variable {I B : Type} {r : ℕ} (d : BlockPresentation I B r)
 theorem wordValue_reverse (w : List d.OrientedEdge) :
     d.wordValue (reverseWord d.flipEdge w) = (d.wordValue w)⁻¹ := by
   induction w with
-  | nil => simp [reverseWord_nil, wordValue_nil]
-  | cons e w ih => simp [reverseWord_cons,wordValue_cons,wordValue_append,wordValue_nil,edgeValue_flip,ih,mul_inv_rev]
+  | nil => simp [zz0o, wordValue_nil]
+  | cons e w ih => simp [zz0r,wordValue_cons,wordValue_append,wordValue_nil,edgeValue_flip,ih,mul_inv_rev]
 theorem exists_based_word (g : d.GroupType) :
     ∃ w, WordPath d.flipEdge d.edgeTarget .o .o w ∧ d.wordValue w = g := by
   let K : Subgroup d.GroupType := {
@@ -8104,7 +7824,7 @@ theorem exists_based_word (g : d.GroupType) :
       exact ⟨u++v,hu.append hv,d.wordValue_append u v⟩
     inv_mem' := by
       rintro g ⟨w,hw,rfl⟩
-      exact ⟨reverseWord d.flipEdge w,hw.reverse d.flipEdge_flipEdge,d.wordValue_reverse w⟩ }
+      exact ⟨reverseWord d.flipEdge w,hw.reverse d.zz00,d.wordValue_reverse w⟩ }
   apply PresentedGroup.generated_by d.relators K _ g
   intro e
   change ∃ w, WordPath d.flipEdge d.edgeTarget .o .o w ∧ d.wordValue w = d.edge e
@@ -8164,7 +7884,7 @@ theorem lifted_closed_fillable {x : d.LiftedVertex} {w : List d.LiftedEdge}
 theorem exists_lifted_path (g : d.GroupType) :
     ∃ w, WordPath d.liftedFlip d.liftedTarget (.o,1) (.o,g) w := by
   obtain ⟨w,hw,hv⟩ := d.exists_based_word g
-  exact ⟨d.liftWord 1 w,by simpa only [hv,one_mul] using d.liftWord_typed hw 1⟩
+  exact ⟨d.liftWord 1 w,by simpa only [hv,one_mul] using d.zz0w hw 1⟩
 theorem boundary₁_wordChain {x y : d.LiftedVertex} {w : List d.LiftedEdge}
     (hw : WordPath d.liftedFlip d.liftedTarget x y w) :
     d.boundary₁ (d.wordChain w) = Finsupp.single y 1 - Finsupp.single x 1 := by
@@ -8303,10 +8023,6 @@ structure Path (a b : V) where
 namespace Path
 variable {M} {a b c : V}
 theorem last (p : Path M a b) : p.point p.length = b := p.stable _ le_rfl
-theorem at_min (p : Path M a b) (i : ℕ) : p.point (min i p.length) = p.point i := by
-  by_cases h : i ≤ p.length
-  · rw [min_eq_left h]
-  · rw [min_eq_right (by omega),p.last,p.stable i (by omega)]
 def Geodesic (p : Path M a b) : Prop := p.length = M.dist a b
 def Mem (p : Path M a b) (x : V) : Prop := ∃ i ≤ p.length, p.point i = x
 theorem start_mem (p : Path M a b) : p.Mem a := ⟨0,Nat.zero_le _,p.zero⟩
@@ -8403,9 +8119,7 @@ theorem dist_at_le (p : Path M a b) {i j : ℕ} (hij : i ≤ j) (hj : j ≤ p.le
     have h' := p.step j (by omega)
     have hh := ih (by omega)
     omega
-theorem dist_le_length (p : Path M a b) : M.dist a b ≤ p.length := by
-  simpa only [p.zero,p.last,Nat.sub_zero] using p.dist_at_le (Nat.zero_le _) le_rfl
-theorem geodesic_dist_at (p : Path M a b) (hp : p.Geodesic)
+theorem zz0f (p : Path M a b) (hp : p.Geodesic)
     {i j : ℕ} (hij : i ≤ j) (hj : j ≤ p.length) :
     M.dist (p.point i) (p.point j) = j-i := by
   have h₁ := p.dist_at_le (i:=0) (j:=i) (Nat.zero_le _) (hij.trans hj)
@@ -8417,23 +8131,21 @@ theorem geodesic_dist_at (p : Path M a b) (hp : p.Geodesic)
   have h₅ := M.triangle (p.point i) (p.point j) b
   change p.length = M.dist a b at hp
   omega
-theorem geodesic_start_dist (p : Path M a b) (hp : p.Geodesic) {i : ℕ} (hi : i ≤ p.length) :
+theorem zz09 (p : Path M a b) (hp : p.Geodesic) {i : ℕ} (hi : i ≤ p.length) :
     M.dist a (p.point i) = i := by
-  simpa only [p.zero,Nat.sub_zero] using p.geodesic_dist_at hp (Nat.zero_le _) hi
+  simpa only [p.zero,Nat.sub_zero] using p.zz0f hp (Nat.zero_le _) hi
 theorem geodesic_end_dist (p : Path M a b) (hp : p.Geodesic) {i : ℕ} (hi : i ≤ p.length) :
     M.dist (p.point i) b = p.length-i := by
-  simpa only [p.last] using p.geodesic_dist_at hp hi le_rfl
-theorem geodesic_reverse (p : Path M a b) (hp : p.Geodesic) : p.reverse.Geodesic := by
+  simpa only [p.last] using p.zz0f hp hi le_rfl
+theorem zz0x (p : Path M a b) (hp : p.Geodesic) : p.reverse.Geodesic := by
   change p.length = M.dist b a
   rw [M.symm]
   exact hp
 theorem geodesic_sub (p : Path M a b) (hp : p.Geodesic)
     {i j : ℕ} (hij : i ≤ j) (hj : j ≤ p.length) : (p.sub i j hij hj).Geodesic :=
-  (p.geodesic_dist_at hp hij hj).symm
+  (p.zz0f hp hij hj).symm
 def integral (p : Path M a b) (F : V → V → ℤ) : ℤ :=
   ∑ i ∈ Finset.range p.length, F (p.point i) (p.point (i+1))
-theorem integral_nil (a : V) (F : V → V → ℤ) : (nil (M:=M) a).integral F = 0 := by
-  simp [integral,nil]
 theorem integral_append (p : Path M a b) (q : Path M b c) (F : V → V → ℤ) :
     (p.append q).integral F = p.integral F+q.integral F := by
   unfold integral
@@ -8538,13 +8250,13 @@ theorem synchronous_of_near {p : Path M a b} {s : Path M a c}
     M.dist (p.point i) (s.point i) ≤ 2*T := by
   have h₁ := M.triangle a (p.point i) (s.point j)
   have h₂ := M.triangle a (s.point j) (p.point i)
-  rw [p.geodesic_start_dist hp hi,s.geodesic_start_dist hs hj] at h₁ h₂
+  rw [p.zz09 hp hi,s.zz09 hs hj] at h₁ h₂
   rw [M.symm (s.point j) (p.point i)] at h₂
   have h₃ := M.triangle (p.point i) (s.point j) (s.point i)
   by_cases hij : i ≤ j
-  · rw [M.symm (s.point j) (s.point i),s.geodesic_dist_at hs hij hj] at h₃
+  · rw [M.symm (s.point j) (s.point i),s.zz0f hs hij hj] at h₃
     omega
-  · rw [s.geodesic_dist_at hs (by omega : j ≤ i) hi'] at h₃
+  · rw [s.zz0f hs (by omega : j ≤ i) hi'] at h₃
     omega
 theorem synchronous {p : Path M a b} {q : Path M b c} {s : Path M a c}
     (hp : p.Geodesic) (hq : q.Geodesic) (hs : s.Geodesic) {T i : ℕ}
@@ -8575,8 +8287,8 @@ theorem synchronous {p : Path M a b} {q : Path M b c} {s : Path M a c}
   have hiC : i ≤ s.length := by omega
   by_cases hsmall : α ≤ T
   · have h := M.triangle (p.point i) a (s.point i)
-    rw [M.symm (p.point i) a,p.geodesic_start_dist hp hiA,
-      s.geodesic_start_dist hs hiC] at h
+    rw [M.symm (p.point i) a,p.zz09 hp hiA,
+      s.zz09 hs hiC] at h
     change i ≤ α at hi
     omega
   · let k := min i (α-(T+1))
@@ -8590,8 +8302,8 @@ theorem synchronous {p : Path M a b} {q : Path M b c} {s : Path M a c}
       have h₂ := M.triangle (p.point k) (q.point j) b
       have h₃ := M.triangle a (p.point k) c
       have h₄ := M.triangle (p.point k) (q.point j) c
-      rw [p.geodesic_start_dist hp hkA] at h₁ h₃
-      rw [M.symm (q.point j) b,q.geodesic_start_dist hq hj] at h₂
+      rw [p.zz09 hp hkA] at h₁ h₃
+      rw [M.symm (q.point j) b,q.zz09 hq hj] at h₂
       rw [q.geodesic_end_dist hq hj] at h₄
       change p.length = M.dist a b at hp
       change s.length = M.dist a c at hs
@@ -8602,22 +8314,11 @@ theorem synchronous {p : Path M a b} {q : Path M b c} {s : Path M a c}
     have hsync := synchronous_of_near hp hs hkA hkC hj hd
     have h₁ := M.triangle (p.point i) (p.point k) (s.point i)
     have h₂ := M.triangle (p.point k) (s.point k) (s.point i)
-    rw [M.symm (p.point i) (p.point k),p.geodesic_dist_at hp hki hiA] at h₁
-    rw [s.geodesic_dist_at hs hki hiC] at h₂
+    rw [M.symm (p.point i) (p.point k),p.zz0f hp hki hiA] at h₁
+    rw [s.zz0f hs hki hiC] at h₂
     change i ≤ α at hi
     dsimp [k] at *
     omega
-theorem integral_form_nonneg (p : Path M a b) (hp : p.Geodesic) (o : V) (T : ℕ) :
-    0 ≤ p.integral (M.form o a T) := by
-  apply Finset.sum_nonneg
-  intro i hi
-  have hi' := Finset.mem_range.mp hi
-  rw [Metric.form,p.geodesic_start_dist hp (by omega : i+1 ≤ p.length),
-    p.geodesic_start_dist hp (by omega : i ≤ p.length)]
-  have h₁ := M.tent_nonneg o T (p.point i)
-  have h₂ := M.tent_nonneg o T (p.point (i+1))
-  push_cast
-  nlinarith
 theorem integral_form_quadratic (p : Path M a b) (hp : p.Geodesic) {t T : ℕ}
     (ht : t ≤ p.length) (hend : T ≤ M.dist (p.point t) b) :
     ((T/2:ℕ):ℤ)^2 ≤ p.integral (M.form (p.point t) a T) := by
@@ -8630,8 +8331,8 @@ theorem integral_form_quadratic (p : Path M a b) (hp : p.Geodesic) {t T : ℕ}
       0 ≤ M.form (p.point t) a T (p.point i) (p.point (i+1)) := by
     intro i hi
     have hi' := Finset.mem_range.mp hi
-    rw [Metric.form,p.geodesic_start_dist hp (by omega : i+1 ≤ p.length),
-      p.geodesic_start_dist hp (by omega : i ≤ p.length)]
+    rw [Metric.form,p.zz09 hp (by omega : i+1 ≤ p.length),
+      p.zz09 hp (by omega : i ≤ p.length)]
     have h₁ := M.tent_nonneg (p.point t) T (p.point i)
     have h₂ := M.tent_nonneg (p.point t) T (p.point (i+1))
     push_cast
@@ -8645,9 +8346,9 @@ theorem integral_form_quadratic (p : Path M a b) (hp : p.Geodesic) {t T : ℕ}
     intro i hi
     obtain ⟨hti,hit⟩ := Finset.mem_Ico.mp hi
     have hiA : i+1 ≤ p.length := by omega
-    have hdi := p.geodesic_dist_at hp hti (by omega : i ≤ p.length)
-    rw [Metric.form,p.geodesic_start_dist hp hiA,
-      p.geodesic_start_dist hp (by omega : i ≤ p.length)]
+    have hdi := p.zz0f hp hti (by omega : i ≤ p.length)
+    rw [Metric.form,p.zz09 hp hiA,
+      p.zz09 hp (by omega : i ≤ p.length)]
     have h₁ : (k:ℤ) ≤ M.tent (p.point t) T (p.point i) := by
       rw [Metric.tent,hdi]
       dsimp [k] at *
@@ -8698,7 +8399,7 @@ def GeodesicSpace (M : Metric V) : Prop := ∀ a b, ∃ p : Path M a b, p.Geodes
 noncomputable def shortPath (h : GeodesicSpace M) (a b : V) : Path M a b := (h a b).choose
 theorem shortPath_geodesic (h : GeodesicSpace M) (a b : V) : (shortPath h a b).Geodesic :=
   (h a b).choose_spec
-theorem shortPath_length (h : GeodesicSpace M) (a b : V) :
+theorem zz0q (h : GeodesicSpace M) (a b : V) :
     (shortPath h a b).length = M.dist a b := shortPath_geodesic h a b
 namespace Path
 variable {a b c : V}
@@ -8768,14 +8469,14 @@ theorem shortBypass_arm (hgeo : GeodesicSpace M)
   let U := shortPath hgeo (p.point u) (s.point u)
   let L := shortPath hgeo (s.point l) (p.point l)
   have hU : U.length ≤ R := by
-    rw [show U.length = M.dist (p.point u) (s.point u) from shortPath_length hgeo _ _]
+    rw [show U.length = M.dist (p.point u) (s.point u) from zz0q hgeo _ _]
     exact (synchronous hp hq hs hthin huα).trans hR
   have hL : L.length ≤ R := by
-    rw [show L.length = M.dist (s.point l) (p.point l) from shortPath_length hgeo _ _,M.symm]
+    rw [show L.length = M.dist (s.point l) (p.point l) from zz0q hgeo _ _,M.symm]
     exact (synchronous hp hq hs hthin hlα).trans hR
   have outU : U.Outside (p.point t) T := by
     apply U.outside_of_start
-    rw [p.geodesic_dist_at hp htu huA]
+    rw [p.zz0f hp htu huA]
     dsimp [u]
     omega
   have outL : L.Outside (p.point t) T := by
@@ -8783,10 +8484,10 @@ theorem shortBypass_arm (hgeo : GeodesicSpace M)
     by_cases hl : l = 0
     · have hL0 : L.length = 0 := by
         change (shortPath hgeo (s.point l) (p.point l)).length = 0
-        rw [shortPath_length,hl,p.zero,s.zero,M.self]
+        rw [zz0q,hl,p.zero,s.zero,M.self]
       have h := hfar a (Or.inr s.start_mem)
       simpa only [hL0,Nat.add_zero,hl,p.zero] using h
-    · rw [M.symm (p.point t) (p.point l),p.geodesic_dist_at hp hlt ht]
+    · rw [M.symm (p.point t) (p.point l),p.zz0f hp hlt ht]
       dsimp [l] at *
       omega
   have outS : S.reverse.Outside (p.point t) T := by
@@ -8843,32 +8544,32 @@ theorem shortBypass_center (hgeo : GeodesicSpace M)
   let Y := shortPath hgeo (p.point (p.length-y)) (q.point y)
   let Z := shortPath hgeo (q.point (q.length-z)) (s.point (s.length-z))
   have hX : X.length ≤ R := by
-    rw [show X.length = M.dist (s.point x) (p.point x) from shortPath_length hgeo _ _,M.symm]
+    rw [show X.length = M.dist (s.point x) (p.point x) from zz0q hgeo _ _,M.symm]
     exact (synchronous hp hq hs hthin.1 hxα).trans hR
   have hY : Y.length ≤ R := by
     have hn : SideNear T p.reverse s q := (hthin.1.reverse T).swap T
-    have hd := synchronous (p.geodesic_reverse hp) hs hq hn hyβ
+    have hd := synchronous (p.zz0x hp) hs hq hn hyβ
     change M.dist (p.point (p.length-y)) (q.point y) ≤ 4*T+2 at hd
-    rw [show Y.length = M.dist (p.point (p.length-y)) (q.point y) from shortPath_length hgeo _ _]
+    rw [show Y.length = M.dist (p.point (p.length-y)) (q.point y) from zz0q hgeo _ _]
     exact hd.trans hR
   have hZ : Z.length ≤ R := by
     have hn : SideNear T q.reverse p.reverse s.reverse :=
       (((hthin.2.1.swap T).reverse_left T).reverse_right T).reverse T
-    have hd := synchronous (q.geodesic_reverse hq) (p.geodesic_reverse hp)
-      (s.geodesic_reverse hs) hn hzγ
+    have hd := synchronous (q.zz0x hq) (p.zz0x hp)
+      (s.zz0x hs) hn hzγ
     change M.dist (q.point (q.length-z)) (s.point (s.length-z)) ≤ 4*T+2 at hd
     rw [show Z.length = M.dist (q.point (q.length-z)) (s.point (s.length-z))
-      from shortPath_length hgeo _ _]
+      from zz0q hgeo _ _]
     exact hd.trans hR
   have outX : X.Outside (p.point t) T := by
     apply X.outside_of_end
     by_cases hx : x = 0
     · have hl : X.length = 0 := by
         change (shortPath hgeo (s.point x) (p.point x)).length = 0
-        rw [shortPath_length,hx,p.zero,s.zero,M.self]
+        rw [zz0q,hx,p.zero,s.zero,M.self]
       have hf := hfar a (Or.inr s.start_mem)
       simpa only [hl,Nat.add_zero,hx,p.zero] using hf
-    · rw [M.symm (p.point t) (p.point x),p.geodesic_dist_at hp hxt ht]
+    · rw [M.symm (p.point t) (p.point x),p.zz0f hp hxt ht]
       dsimp [x] at *
       omega
   have outY : Y.Outside (p.point t) T := by
@@ -8876,10 +8577,10 @@ theorem shortBypass_center (hgeo : GeodesicSpace M)
     by_cases hy : y = 0
     · have hl : Y.length = 0 := by
         change (shortPath hgeo (p.point (p.length-y)) (q.point y)).length = 0
-        rw [shortPath_length,hy,Nat.sub_zero,p.last,q.zero,M.self]
+        rw [zz0q,hy,Nat.sub_zero,p.last,q.zero,M.self]
       have hf := hfar b (Or.inl q.start_mem)
       simpa only [hl,Nat.add_zero,hy,Nat.sub_zero,p.last] using hf
-    · rw [p.geodesic_dist_at hp hty hyp]
+    · rw [p.zz0f hp hty hyp]
       dsimp [y] at *
       omega
   have outZ : Z.Outside (p.point t) T := by
@@ -8887,11 +8588,11 @@ theorem shortBypass_center (hgeo : GeodesicSpace M)
     by_cases hz : z = 0
     · have hl : Z.length = 0 := by
         change (shortPath hgeo (q.point (q.length-z)) (s.point (s.length-z))).length = 0
-        simp only [shortPath_length,hz,Nat.sub_zero,q.last,s.last,M.self]
+        simp only [zz0q,hz,Nat.sub_zero,q.last,s.last,M.self]
       have hf := hfar c (Or.inl q.end_mem)
       simpa only [hl,Nat.add_zero,hz,Nat.sub_zero,q.last] using hf
     · have ha := M.triangle a (p.point t) c
-      rw [p.geodesic_start_dist hp ht] at ha
+      rw [p.zz09 hp ht] at ha
       have hc := M.triangle (p.point t) (q.point (q.length-z)) c
       rw [q.geodesic_end_dist hq hzq] at hc
       have hzz : z ≤ q.length := by omega
@@ -8931,7 +8632,7 @@ theorem shortBypass_triangle (hgeo : GeodesicSpace M)
     exact shortBypass_arm hgeo hp hq hs hR ht hthin.1 hfar hleft
   by_cases hright : p.length-t+4*R < (p.length+q.length-s.length)/2
   · have hn : SideNear T p.reverse s q := (hthin.1.reverse T).swap T
-    have hr := shortBypass_arm hgeo (p.geodesic_reverse hp) hs hq hR
+    have hr := shortBypass_arm hgeo (p.zz0x hp) hs hq hR
       (t:=p.length-t) (Nat.sub_le _ _) hn
       (fun x hx => by
         change T ≤ M.dist (p.point (p.length-(p.length-t))) x
@@ -8989,8 +8690,8 @@ theorem triangleNear_shrink (hgeo : GeodesicSpace M) {B T : ℕ}
       ⟨(hthin.2.1.reverse_left T).reverse_right T,
         (hthin.2.2.reverse T).reverse_left T,
         (hthin.1.reverse T).reverse_right T⟩
-    have hh := sideNear_shrink hgeo hB hlarge hq (s.geodesic_reverse hs)
-      (p.geodesic_reverse hp) hn
+    have hh := sideNear_shrink hgeo hB hlarge hq (s.zz0x hs)
+      (p.zz0x hp) hn
     intro x hx
     obtain ⟨y,hy,hd⟩ := hh x hx
     exact ⟨y,hy.imp ((s.mem_reverse_iff y).mp) ((p.mem_reverse_iff y).mp),hd⟩
@@ -8998,7 +8699,7 @@ theorem triangleNear_shrink (hgeo : GeodesicSpace M) {B T : ℕ}
       ⟨(hthin.2.2.swap T).reverse_left T,
         (hthin.2.1.swap T).reverse T,
         (hthin.1.swap T).reverse_right T⟩
-    have hh := sideNear_shrink hgeo hB hlarge hs (q.geodesic_reverse hq) hp hn
+    have hh := sideNear_shrink hgeo hB hlarge hs (q.zz0x hq) hp hn
     intro x hx
     obtain ⟨y,hy,hd⟩ := hh x hx
     exact ⟨y,(hy.imp ((q.mem_reverse_iff y).mp) id).symm,hd⟩
@@ -9100,7 +8801,7 @@ noncomputable def liftedForm (o a : d.GroupType) (T : ℕ) (e : d.LiftedEdge) : 
   d.cayleyMetric.form o a T (d.liftedFlip e).2 e.2
 theorem liftedForm_flip (o a : d.GroupType) (T : ℕ) (e : d.LiftedEdge) :
     d.liftedForm o a T (d.liftedFlip e) = -d.liftedForm o a T e := by
-  rw [liftedForm,d.liftedFlip_flip,Discrete.Metric.form_flip]
+  rw [liftedForm,d.zz01,Discrete.Metric.form_flip]
   rfl
 theorem liftedForm_face_bound (o z : d.GroupType) (T : ℕ)
     {a b c : d.LiftedEdge} (hf : d.LiftedFace a b c) :
@@ -9195,9 +8896,9 @@ theorem liftedForm_reverse (w : List d.LiftedEdge) (o a : d.GroupType) (T : ℕ)
     ((reverseWord d.liftedFlip w).map (d.liftedForm o a T)).sum =
       -(w.map (d.liftedForm o a T)).sum := by
   induction w with
-  | nil => simp [reverseWord_nil]
+  | nil => simp [zz0o]
   | cons e w ih =>
-    rw [reverseWord_cons,List.map_append,List.sum_append,ih]
+    rw [zz0r,List.map_append,List.sum_append,ih]
     simp only [d.liftedForm_flip,List.map_cons,List.sum_cons]
     abel
 theorem exists_generator_step (g : d.GroupType) (e : d.Edge) :
@@ -9206,7 +8907,7 @@ theorem exists_generator_step (g : d.GroupType) (e : d.Edge) :
       w.length ≤ 3 ∧ ∀ (o a : d.GroupType) (T : ℕ),
         (w.map (d.liftedForm o a T)).sum = d.cayleyMetric.form o a T g (g*d.edge e) := by
   refine ⟨d.liftWord g (d.generatorWord e),?_,?_,d.generatorWord_integral e g⟩
-  · simpa only [generatorWord_value] using d.liftWord_typed (d.generatorWord_typed e) g
+  · simpa only [generatorWord_value] using d.zz0w (d.generatorWord_typed e) g
   · simpa only [liftWord_length] using d.generatorWord_length e
 theorem exists_cayley_step {g h : d.GroupType} (hgh : d.cayleyMetric.dist g h ≤ 1) :
     ∃ w : List d.LiftedEdge,
@@ -9226,7 +8927,7 @@ theorem exists_cayley_step {g h : d.GroupType} (hgh : d.cayleyMetric.dist g h �
     exact d.exists_generator_step g e
   · subst g
     obtain ⟨w,hw,hlen,hwF⟩ := d.exists_generator_step h e
-    refine ⟨reverseWord d.liftedFlip w,hw.reverse d.liftedFlip_flip,?_,?_⟩
+    refine ⟨reverseWord d.liftedFlip w,hw.reverse d.zz01,?_,?_⟩
     · simpa only [reverseWord,List.length_map,List.length_reverse] using hlen
     · intro o a T
       rw [d.liftedForm_reverse,hwF,d.cayleyMetric.form_flip,neg_neg]

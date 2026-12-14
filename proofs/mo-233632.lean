@@ -5,11 +5,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_233632.main := by
   intro n A T hA
   classical
   let N : Submodule ℤ (Fin n → ℤ) := LinearMap.range (Matrix.mulVecLin A)
-  have hNr : (N : Set (Fin n → ℤ)) = Set.range A.mulVec := by
-    ext x; simp [N]
   have hinj : Function.Injective A.mulVec := Matrix.mulVec_injective_of_det_ne_zero hA
-  have hinjL : Function.Injective (Matrix.mulVecLin A) := hinj
-  let e : (Fin n → ℤ) ≃ₗ[ℤ] N := LinearEquiv.ofInjective _ hinjL
+  let e : (Fin n → ℤ) ≃ₗ[ℤ] N := LinearEquiv.ofInjective _ hinj
   have hcard : Nat.card ((Fin n → ℤ) ⧸ N) = A.det.natAbs := by
     rw [← Submodule.natAbs_det_equiv N e]
     have : (N.subtype ∘ₗ AddMonoidHom.toIntLinearMap (e : (Fin n → ℤ) →+ N)) =
@@ -19,23 +16,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_233632.main := by
     rw [this, LinearMap.det_toLin']
   have hfin : Finite ((Fin n → ℤ) ⧸ N) :=
     Nat.finite_of_card_ne_zero (by rw [hcard]; exact Int.natAbs_ne_zero.mpr hA)
-  have memN : ∀ x, x ∈ Set.range A.mulVec ↔ x ∈ N := by
-    intro x; rw [← hNr]; rfl
+  have memN : ∀ x, x ∈ Set.range A.mulVec ↔ x ∈ N := fun x => by simp [N]
   let f : T → (Fin n → ℤ) ⧸ N := fun u => Submodule.Quotient.mk (u : Fin n → ℤ)
   have hfinj : Function.Injective f ↔
       ∀ u ∈ T, ∀ v ∈ T, u ≠ v → u - v ∉ Set.range A.mulVec := by
-    constructor
-    · intro h u hu v hv huv hmem
-      apply huv
-      have := @h ⟨u, hu⟩ ⟨v, hv⟩ (by
-        simp only [f]
-        exact (Submodule.Quotient.eq N).mpr ((memN _).mp hmem))
-      exact congrArg Subtype.val this
-    · intro h a b hab
-      by_contra hne
-      have hne' : (a : Fin n → ℤ) ≠ b := fun h' => hne (Subtype.ext h')
-      exact h a a.2 b b.2 hne' ((memN _).mpr ((Submodule.Quotient.eq N).mp hab))
-  have hTcard : Nat.card T = T.card := by simp
+    refine ⟨fun h u hu v hv huv hmem => huv (congrArg Subtype.val (@h ⟨u, hu⟩ ⟨v, hv⟩
+        ((Submodule.Quotient.eq N).mpr ((memN _).mp hmem)))), fun h a b hab => Subtype.ext ?_⟩
+    by_contra hne
+    exact h a a.2 b b.2 hne ((memN _).mpr ((Submodule.Quotient.eq N).mp hab))
   unfold OMA.S_mo_233632.IsTile
   constructor
   · rintro ⟨hdis, hcov⟩
@@ -57,10 +45,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_233632.main := by
         exact (memN l).mp hl
     have := Nat.card_eq_of_bijective f ⟨hi, hs⟩
     refine ⟨?_, hfinj.mp hi⟩
-    rw [← hTcard, this, hcard]
+    rw [← Fintype.card_coe, ← Nat.card_eq_fintype_card, this, hcard]
   · rintro ⟨hc, hd⟩
     have hi : Function.Injective f := hfinj.mpr hd
-    have hb := hi.bijective_of_nat_card_le (by rw [hcard, hTcard, hc])
+    have hb := hi.bijective_of_nat_card_le (by rw [hcard, Nat.card_eq_fintype_card, Fintype.card_coe, hc])
     refine ⟨?_, ?_⟩
     · intro l₁ hl₁ l₂ hl₂ hne u hu v hv heq
       by_cases huv : u = v

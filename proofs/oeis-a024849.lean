@@ -30,9 +30,7 @@ lemma abs_eq (h : ℕ) : |(Nat.fib (h + 1) : ℝ) - goldenRatio * Nat.fib h| = t
 
 lemma mem_S {n : ℕ} {r : ℝ} : r ∈ S n ↔ ∃ h, 1 ≤ h ∧ h ≤ n ∧ r = t ^ h := by
   simp only [S, Finset.mem_image, Finset.mem_Icc, abs_eq]
-  constructor
-  · rintro ⟨h, ⟨h1, h2⟩, rfl⟩; exact ⟨h, h1, h2, rfl⟩
-  · rintro ⟨h, h1, h2, rfl⟩; exact ⟨h, ⟨h1, h2⟩, rfl⟩
+  grind
 
 lemma t_pow_lt_iff {i j : ℕ} : t ^ j < t ^ i ↔ i < j :=
   pow_lt_pow_iff_right_of_lt_one₀ t_pos t_lt_one
@@ -44,11 +42,7 @@ lemma phi_lt_two_mul (k : ℕ) : goldenRatio ^ (k + 1) < 2 * goldenRatio ^ k := 
   have := phi_pow_pos k
   nlinarith [goldenRatio_lt_two]
 
-lemma pow_three_eq (x : ℝ) (hx : x ^ 2 = x + 1) (p : ℕ) : x ^ (p + 3) = 2 * x ^ (p + 1) + x ^ p := by
-  have h3 : x ^ 3 = 2 * x + 1 := by linear_combination (x + 1) * hx
-  calc x ^ (p + 3) = x ^ p * x ^ 3 := by ring
-    _ = x ^ p * (2 * x + 1) := by rw [h3]
-    _ = 2 * x ^ (p + 1) + x ^ p := by ring
+lemma pow_three_eq (x : ℝ) (hx : x ^ 2 = x + 1) (p : ℕ) : x ^ (p + 3) = 2 * x ^ (p + 1) + x ^ p := by grind
 
 lemma three_halves_lt : (3 : ℝ) / 2 < goldenRatio := by
   nlinarith [goldenRatio_sq, goldenRatio_pos]
@@ -78,7 +72,7 @@ lemma good_M (n : ℕ) (hn : 3 ≤ n) : Good n (⌊2 * goldenRatio ^ (n - 2)⌋�
       have hfl : ⌊2 * goldenRatio ^ (0 + 3 - 2)⌋₊ = 3 := by
         rw [show 0 + 3 - 2 = 1 from rfl, pow_one, Nat.floor_eq_iff (by positivity)]
         constructor <;> push_cast <;> nlinarith [goldenRatio_lt_two]
-      have hM4 : (M : ℝ) = 4 := by rw [hM, hfl]; norm_num
+      have hM4 : (M : ℝ) = 4 := by simp_all
       rw [hM4, h3]
       simp
       nlinarith
@@ -88,14 +82,10 @@ lemma good_M (n : ℕ) (hn : 3 ≤ n) : Good n (⌊2 * goldenRatio ^ (n - 2)⌋�
   have hC : (M : ℝ) < 2 * goldenRatio ^ (p + 2) := by
     have := phi_lt_two_mul (p + 1)
     have h4 : 2 * goldenRatio ^ (p + 1) + 1 < 2 * goldenRatio ^ (p + 2) := by
-      have h5 : goldenRatio ^ (p + 2) = goldenRatio ^ (p + 1) + goldenRatio ^ p := by
-        rw [show p + 2 = p + 1 + 1 by ring]
-        have := goldenRatio_pow_sub_goldenRatio_pow p
-        rw [show p + 1 + 1 = p + 2 by ring]
-        linarith
+      have h5 : goldenRatio ^ (p + 2) = goldenRatio ^ (p + 1) + goldenRatio ^ p := by grind
       have : 1 ≤ goldenRatio ^ p := one_le_pow₀ one_lt_goldenRatio.le
-      linarith
-    linarith
+      grind
+    grind
   intro r hr s hs hrs
   obtain ⟨j, hj1, hj2, rfl⟩ := mem_S.mp hr
   obtain ⟨i, hi1, hi2, rfl⟩ := mem_S.mp hs
@@ -232,11 +222,7 @@ lemma a_two : a 2 = 2 := by
   unfold a
   apply le_antisymm (Nat.sInf_le (show (2 : ℕ) ∈ {m : ℕ | 0 < m ∧ Good 2 m} from ⟨by norm_num, hgood⟩))
   refine le_csInf ⟨2, by norm_num, hgood⟩ ?_
-  rintro m ⟨hm, hg⟩
-  by_contra hlt
-  rw [not_le] at hlt
-  obtain rfl : m = 1 := by omega
-  exact hbad hg
+  grind
 
 lemma phi_add_psi (k : ℕ) :
     goldenRatio ^ (k + 1) + goldenConj ^ (k + 1) = Nat.fib k + Nat.fib (k + 2) := by
@@ -255,7 +241,6 @@ lemma a_lucas (n : ℕ) (hn : 4 ≤ n) :
     show k + 4 - 1 = (k + 1) + 2 by omega]
   set L : ℕ := Nat.fib (k + 1) + Nat.fib (k + 1 + 2) with hL
   have hsum := phi_add_psi (k + 1)
-  have hLr : (L : ℝ) = (Nat.fib (k + 1) : ℝ) + Nat.fib (k + 1 + 2) := by rw [hL]; push_cast; ring
   have hL1 : 1 ≤ L := by
     have : 0 < Nat.fib (k + 1 + 2) := Nat.fib_pos.mpr (by omega)
     omega
@@ -270,11 +255,10 @@ lemma a_lucas (n : ℕ) (hn : 4 ≤ n) :
   rcases Nat.even_or_odd (k + 1 + 1) with he | ho
   · have hk2 : (k + 4) % 2 = 0 := by obtain ⟨r, hr⟩ := he; omega
     rw [he.neg_one_pow, one_mul] at hpsi
-    have hcast : ((2 * L - 1 : ℕ) : ℝ) = 2 * (L : ℝ) - 1 := by
-      rw [Nat.cast_sub (by omega), Nat.cast_mul]; norm_num
+    have hcast : ((2 * L - 1 : ℕ) : ℝ) = 2 * (L : ℝ) - 1 := by aesop
     have hfl : ⌊2 * goldenRatio ^ (k + 1 + 1)⌋₊ = 2 * L - 1 := by
       rw [Nat.floor_eq_iff hx, hcast]
-      constructor <;> linarith
+      grind
     rw [hfl, show 2 * L - 1 + 1 = 2 * L by omega, if_pos hk2, hL]
     push_cast
     ring
@@ -282,8 +266,7 @@ lemma a_lucas (n : ℕ) (hn : 4 ≤ n) :
     rw [ho.neg_one_pow] at hpsi
     have hfl : ⌊2 * goldenRatio ^ (k + 1 + 1)⌋₊ = 2 * L := by
       rw [Nat.floor_eq_iff hx]
-      push_cast
-      constructor <;> linarith
+      grind
     rw [hfl, if_neg hk2, hL]
     push_cast
     ring
@@ -294,8 +277,8 @@ lemma a_three : a 3 = 4 := by
   have h2 := goldenRatio_lt_two
   have : ⌊2 * goldenRatio⌋₊ = 3 := by
     rw [Nat.floor_eq_iff (by positivity)]
-    constructor <;> push_cast <;> linarith
-  rw [this]
+    grind
+  omega
 
 /-- Wu's recurrence: a(n) = a(n-1) + 2a(n-2) - a(n-3) - a(n-4) for n > 7. -/
 theorem recurrence : ∀ n : ℕ, 7 < n →
@@ -312,17 +295,10 @@ theorem recurrence : ∀ n : ℕ, 7 < n →
     show m + 5 - 3 = m + 2 by omega, show m + 5 - 1 = m + 4 by omega,
     show m + 4 - 3 = m + 1 by omega, show m + 4 - 1 = m + 3 by omega]
   have f3 : Nat.fib (m + 3) = Nat.fib (m + 1) + Nat.fib (m + 2) := Nat.fib_add_two
-  have f4 : Nat.fib (m + 4) = Nat.fib (m + 2) + Nat.fib (m + 3) := Nat.fib_add_two
-  have f5 : Nat.fib (m + 5) = Nat.fib (m + 3) + Nat.fib (m + 4) := Nat.fib_add_two
-  have f6 : Nat.fib (m + 6) = Nat.fib (m + 4) + Nat.fib (m + 5) := Nat.fib_add_two
   have f7 : Nat.fib (m + 7) = Nat.fib (m + 5) + Nat.fib (m + 6) := Nat.fib_add_two
   rcases Nat.even_or_odd m with ⟨r, hr⟩ | ⟨r, hr⟩
-  · rw [if_pos (by omega), if_neg (by omega), if_pos (by omega), if_neg (by omega), if_pos (by omega)]
-    push_cast [f3, f4, f5, f6, f7]
-    ring
-  · rw [if_neg (by omega), if_pos (by omega), if_neg (by omega), if_pos (by omega), if_neg (by omega)]
-    push_cast [f3, f4, f5, f6, f7]
-    ring
+  · omega
+  · omega
 
 lemma coeff_gf (n : ℕ) : coeff n gf = if n < 2 then 0 else (a n : ℚ) := by simp [gf]
 

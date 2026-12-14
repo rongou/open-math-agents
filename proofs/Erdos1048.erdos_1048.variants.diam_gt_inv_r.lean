@@ -149,24 +149,16 @@ private lemma normalized_nonnegative {n j : ℕ} {x y : ℂ}
     (hn : 0 < n) (hx : x^n = 1) (hy : y^n = (-1)^n) :
     0 ≤ ((x-y)^(2*n*j)).re := by
   have hu : (-y)^n = 1 := by rw [neg_pow, hy, ← mul_pow]; norm_num
-  have hnorm (z : ℂ) (hz : z^n = 1) : ‖z‖ = 1 := by
+  have unit (z : ℂ) (hz : z^n = 1) : z * starRingEnd ℂ z = 1 := by
     have h := congrArg norm hz
     rw [norm_pow, norm_one] at h
-    exact (pow_left_inj₀ (norm_nonneg z) zero_le_one hn.ne').mp (by simpa using h)
+    have hnorm : ‖z‖ = 1 :=
+      (pow_left_inj₀ (norm_nonneg z) zero_le_one hn.ne').mp (by simpa using h)
+    simp [Complex.mul_conj, Complex.normSq_eq_norm_sq, hnorm]
   let u : ℂ := -y
-  have hxc : x * starRingEnd ℂ x = 1 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hnorm x hx]
-    simp
-  have huc : u * starRingEnd ℂ u = 1 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, hnorm u hu]
-    simp
   have hsq : (x + u)^2 = (x*u) * (Complex.normSq (x+u) : ℂ) := by
     rw [← Complex.mul_conj, map_add]
-    calc
-      _ = (x+u) * (u*(x * starRingEnd ℂ x) + x*(u * starRingEnd ℂ u)) := by
-        rw [hxc, huc]
-        ring
-      _ = _ := by ring
+    linear_combination -(u*(x+u)) * unit x hx - (x*(x+u)) * unit u hu
   have hp : ((x+u)^2)^n = ((Complex.normSq (x+u) : ℂ)^n) := by
     rw [hsq, mul_pow, mul_pow, hx, show u^n = 1 from hu, one_mul, one_mul]
   rw [sub_eq_add_neg, show -y = u by rfl, pow_mul _ (2*n) j, pow_mul _ 2 n, hp,
@@ -204,19 +196,17 @@ private lemma longChord {n : ℕ} (hn : 0 < n) (w : Fin n → ℂ) {f : ℂ[X]}
       ((splits_iff_card_roots.mp (IsAlgClosed.splits _)).trans
         ((hQ.1.natDegree_map _).trans hQ.2))
     exact ⟨x, y, hx, hy⟩
+  have member (x : Fin n → ℂ) (i : Fin n) : x i ∈ Finset.univ.val.map x :=
+    Multiset.mem_map.2 ⟨i, by simp, rfl⟩
   have onCircle (v : ℂ) (hv : ‖v‖ = 1) : ‖b.eval v‖ ≤ (n : ℝ)^2 * D^m := by
     obtain ⟨x, y, hx, hy⟩ := en v
     have vne : v ≠ 0 := by intro hv0; simp [hv0] at hv
-    have hx' (i : Fin n) : ‖f.eval (x i / v)‖ = 1 := by
-      have hxi : x i ∈ (P.map (evalRingHom v)).roots := by
-        rw [← hx]; exact Multiset.mem_map.2 ⟨i, by simp, rfl⟩
-      have hroot := congrArg norm (root_scaledFamily hn w vne hxi)
-      simpa [hf, norm_mul, hv] using hroot
-    have hy' (i : Fin n) : ‖f.eval (y i / v)‖ = 1 := by
-      have hyi : y i ∈ (Q.map (evalRingHom v)).roots := by
-        rw [← hy]; exact Multiset.mem_map.2 ⟨i, by simp, rfl⟩
-      have hroot := congrArg norm (root_scaledFamily hn w vne hyi)
-      simpa [hf, norm_mul, hv] using hroot
+    have unitEval (a z : ℂ) (ha : ‖a‖ = 1)
+        (hz : z ∈ ((scaledFamily w a).map (evalRingHom v)).roots) :
+        ‖f.eval (z / v)‖ = 1 := by
+      simpa [hf, norm_mul, hv, ha] using congrArg norm (root_scaledFamily hn w vne hz)
+    have hx' (i) := unitEval 1 (x i) norm_one (hx ▸ member x i)
+    have hy' (i) := unitEval ((-1)^n) (y i) (by simp) (hy ▸ member y i)
     have hdist (i j : Fin n) : ‖x i - y j‖ ≤ D := by
       simpa [dist_eq_norm, ← sub_div, norm_div, hv] using
         h _ _ (hx' i) (hy' j)
@@ -240,16 +230,10 @@ private lemma longChord {n : ℕ} (hn : 0 < n) (w : Fin n → ℂ) {f : ℂ[X]}
     hx.trans (congrArg Polynomial.roots (scaledFamily_zero w 1))
   have hy0 : Finset.univ.val.map y = (X^n - C ((-1 : ℂ)^n)).roots :=
     hy.trans (congrArg Polynomial.roots (scaledFamily_zero w ((-1)^n)))
-  have hx' (i : Fin n) : x i ^ n = 1 := by
-    have hxi : x i ∈ (X^n - C (1 : ℂ)).roots := by
-      rw [← hx0]; exact Multiset.mem_map.2 ⟨i, by simp, rfl⟩
-    simpa [IsRoot.def, sub_eq_zero] using
-      (mem_roots (X_pow_sub_C_ne_zero hn (1 : ℂ))).mp hxi
-  have hy' (i : Fin n) : y i ^ n = (-1)^n := by
-    have hyi : y i ∈ (X^n - C ((-1 : ℂ)^n)).roots := by
-      rw [← hy0]; exact Multiset.mem_map.2 ⟨i, by simp, rfl⟩
-    simpa [IsRoot.def, sub_eq_zero] using
-      (mem_roots (X_pow_sub_C_ne_zero hn ((-1 : ℂ)^n))).mp hyi
+  have rootPow (a z : ℂ) (hz : z ∈ (X^n - C a).roots) : z^n = a := by
+    simpa [IsRoot.def, sub_eq_zero] using (mem_roots (X_pow_sub_C_ne_zero hn a)).mp hz
+  have hx' (i) := rootPow 1 (x i) (hx0 ▸ member x i)
+  have hy' (i) := rootPow ((-1)^n) (y i) (hy0 ▸ member y i)
   have hxone : (1 : ℂ) ∈ Finset.univ.val.map x := by
     rw [hx0, mem_roots (X_pow_sub_C_ne_zero hn (1 : ℂ))]
     simp [IsRoot.def]
@@ -274,43 +258,33 @@ private lemma longChord {n : ℕ} (hn : 0 < n) (w : Fin n → ℂ) {f : ℂ[X]}
         single_le_sum (fun i _ => sum_nonneg fun j _ => hnon i j) (mem_univ ix)
   exact (not_lt_of_ge (hlow.trans ((Complex.re_le_norm _).trans horigin))) hm
 
-private lemma sum_sq_diff {n : ℕ} (u : Fin n → ℝ) (m t : ℝ)
-    (hm : ∑ i, u i = (n : ℝ) * m) :
-    ∑ i, (t-u i)^2 = (n : ℝ)*((t-m)^2-m^2) + ∑ i, (u i)^2 := by
-  calc
-    _ = ∑ i, (t^2 - (2*t)*u i + (u i)^2) :=
-      sum_congr rfl fun i _ => by ring
-    _ = _ := by
-      simp only [sum_add_distrib, sum_sub_distrib, sum_const, card_univ, Fintype.card_fin,
-        nsmul_eq_mul, ← mul_sum, hm]
-      ring
-
-private lemma normSq_formula (z : ℂ) : ‖z‖^2 = z.re^2 + z.im^2 := by
-  rw [Complex.sq_norm, Complex.normSq_apply]
-  ring
-
 private lemma centroidDisk {f : ℂ[X]} {n : ℕ} (hn : 0 < n) (w : Fin n → ℂ) {r : ℝ}
     (hr : 0 ≤ r) (hw : ∀ i, ‖w i‖ ≤ r)
     (hf : ∀ z, f.eval z = ∏ i, (z - w i)) :
     ∃ c : ℂ, ∀ z : ℂ, ‖z-c‖^2 ≤ 1-r^2+‖c‖^2 → z ∈ Erdos1043.levelSet f := by
-  let c : ℂ := ⟨(∑ i, (w i).re)/(n : ℝ), (∑ i, (w i).im)/(n : ℝ)⟩
+  let c : ℂ := (∑ i, w i) / (n : ℂ)
   have hn' : 0 < (n : ℝ) := by exact_mod_cast hn
-  have hRe : ∑ i, (w i).re = (n : ℝ) * c.re := by
-    change _ = (n : ℝ) * ((∑ i, (w i).re)/(n : ℝ))
-    field_simp
-  have hIm : ∑ i, (w i).im = (n : ℝ) * c.im := by
-    change _ = (n : ℝ) * ((∑ i, (w i).im)/(n : ℝ))
-    field_simp
+  have hc : (n : ℂ) * c = ∑ i, w i := by
+    have hnC : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
+    dsimp only [c]
+    rw [mul_comm, div_mul_cancel₀ _ hnC]
   refine ⟨c, fun z hz => ?_⟩
+  have cross : ∑ i, (z * starRingEnd ℂ (w i)).re =
+      (n : ℝ) * (z * starRingEnd ℂ c).re := by
+    change (∑ i, Complex.reLm (z * starRingEnd ℂ (w i))) = _
+    rw [← map_sum Complex.reLm, ← mul_sum, ← map_sum (starRingEnd ℂ), ← hc,
+      map_mul (starRingEnd ℂ), map_natCast (starRingEnd ℂ), show z * ((n : ℂ) * starRingEnd ℂ c) =
+        (n : ℂ) * (z * starRingEnd ℂ c) by ring]
+    change ((n : ℂ) * (z * starRingEnd ℂ c)).re = _
+    simp [Complex.mul_re]
   have hrw : ∑ i, ‖w i‖^2 ≤ (n : ℝ)*r^2 := calc
     _ ≤ ∑ _i : Fin n, r^2 := sum_le_sum fun i _ => by
       nlinarith [hw i, norm_nonneg (w i)]
     _ = _ := by simp
   have hvariance : ∑ i, ‖z - w i‖^2 =
       (n : ℝ)*(‖z-c‖^2 - ‖c‖^2) + ∑ i, ‖w i‖^2 := by
-    simp only [normSq_formula, Complex.sub_re, Complex.sub_im, sum_add_distrib,
-      sum_sq_diff (fun i => (w i).re) c.re z.re hRe,
-      sum_sq_diff (fun i => (w i).im) c.im z.im hIm]
+    simp only [Complex.sq_norm, Complex.normSq_sub, sum_sub_distrib, sum_add_distrib,
+      ← mul_sum, cross, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
     ring
   have hsum : ∑ i, ‖z-w i‖^2 ≤ n := calc
     _ ≤ (n : ℝ)*(‖z-c‖^2 - ‖c‖^2) + (n : ℝ)*r^2 := by rw [hvariance]; linarith
@@ -345,44 +319,32 @@ private lemma radialNorm {z a : ℂ} {t : ℝ} (ht' : t ≤ 1)
     nlinarith [mul_nonneg (sub_nonneg.mpr ht') (sq_nonneg ‖z‖)]
   have hid : ‖z-a‖^2 - ‖t • z-a‖^2 =
       (1-t) * ((1+t)*‖z‖^2 - 2*(z * starRingEnd ℂ a).re) := by
-    simp only [normSq_formula, Complex.sub_re, Complex.sub_im, Complex.smul_re,
+    simp only [Complex.sq_norm, Complex.normSq_apply, Complex.sub_re, Complex.sub_im, Complex.smul_re,
       Complex.smul_im, smul_eq_mul, Complex.mul_re, Complex.conj_re, Complex.conj_im]
     ring
   rw [← hid] at hh
   nlinarith [norm_nonneg (t • z-a), norm_nonneg (z-a)]
 
 private lemma wholeComponent {f : ℂ[X]} {n : ℕ} (w : Fin n → ℂ) {r : ℝ}
-    (hr : 0 ≤ r) (hw : ∀ i, ‖w i‖ ≤ r)
-    (hf : ∀ z, f.eval z = ∏ i, (z - w i))
+    (hw : ∀ i, ‖w i‖ ≤ r) (hf : ∀ z, f.eval z = ∏ i, (z - w i))
     (hball : closedBall (0 : ℂ) r ⊆ Erdos1043.levelSet f) :
     Erdos1043.levelSet f ⊆ connectedComponentIn (Erdos1043.levelSet f) 0 := by
-  have hzero : (0 : ℂ) ∈ closedBall 0 r := by simpa using hr
-  have hbc := (convex_closedBall (0 : ℂ) r).isPreconnected.subset_connectedComponentIn
-    hzero hball
   intro z hz
-  by_cases hz' : ‖z‖ ≤ r
-  · exact hbc (by simpa [mem_closedBall, dist_zero_right] using hz')
-  have hzPos : 0 < ‖z‖ := lt_of_le_of_lt hr (lt_of_not_ge hz')
-  let t : ℝ := r / ‖z‖
-  have ht : 0 ≤ t := div_nonneg hr hzPos.le
-  have ht' : t ≤ 1 := (div_le_one hzPos).2 (le_of_lt (lt_of_not_ge hz'))
-  have htz : t * ‖z‖ = r := div_mul_cancel₀ _ hzPos.ne'
-  let A : Set ℂ := (fun s : ℝ => s • z) '' Icc t 1
-  have hA : IsPreconnected A := isPreconnected_Icc.image _ (by fun_prop)
-  have hstart : t • z ∈ A := ⟨t, ⟨le_rfl, ht'⟩, rfl⟩
-  have hend : z ∈ A := ⟨1, ⟨ht', le_rfl⟩, one_smul ℝ z⟩
-  have hstartB : t • z ∈ closedBall 0 r := by
-    simp [mem_closedBall, dist_zero_right, Real.norm_eq_abs, abs_of_nonneg ht, htz]
-  have hAsub : A ⊆ Erdos1043.levelSet f := by
-    rintro y ⟨s, hs, rfl⟩
+  let path := (fun s : ℝ => s • z) '' Icc (0 : ℝ) 1
+  have hpre : IsPreconnected path := isPreconnected_Icc.image _ (by fun_prop)
+  have hsub : path ⊆ Erdos1043.levelSet f := by
+    rintro _ ⟨s, hs, rfl⟩
+    by_cases h : ‖s • z‖ ≤ r
+    · exact hball (by simpa [mem_closedBall, dist_zero_right] using h)
+    have hsr : r ≤ s * ‖z‖ := by
+      simpa [norm_smul, Real.norm_eq_abs, abs_of_nonneg hs.1] using (not_le.mp h).le
     change ‖f.eval (s • z)‖ ≤ 1
     change ‖f.eval z‖ ≤ 1 at hz
     rw [hf, norm_prod] at hz ⊢
-    refine le_trans (prod_le_prod (fun _ _ => norm_nonneg _) (fun i _ => ?_)) hz
-    exact radialNorm hs.2 ((hw i).trans (htz ▸
-      mul_le_mul_of_nonneg_right hs.1 (norm_nonneg z)))
-  have hcomp := hA.subset_connectedComponentIn hstart hAsub hend
-  rwa [← connectedComponentIn_eq (hbc hstartB)] at hcomp
+    exact (prod_le_prod (fun _ _ => norm_nonneg _)
+      (fun i _ => radialNorm hs.2 ((hw i).trans hsr))).trans hz
+  exact hpre.subset_connectedComponentIn
+    ⟨0, by simp, zero_smul ℝ z⟩ hsub ⟨1, by simp, one_smul ℝ z⟩
 
 end OMA
 
@@ -446,7 +408,7 @@ theorem OMA.solution : type_of% @Erdos1048.erdos_1048.variants.diam_gt_inv_r := 
         have ht := mem_closedBall.1 hz
         rw [dist_zero_left]
         linarith)
-    have hcomponent := OMA.wholeComponent w hr.le hnorm hf hrootball
+    have hcomponent := OMA.wholeComponent w hnorm hf hrootball
     have hdiam : 1/r < 2 := (div_lt_iff₀ hr).2 (by linarith)
     obtain ⟨z, z', hz, hz', hzz'⟩ := OMA.longChord hn w hf (by positivity) hdiam
     exact applyChord (hcomponent hz.le) (hcomponent hz'.le) hzz'

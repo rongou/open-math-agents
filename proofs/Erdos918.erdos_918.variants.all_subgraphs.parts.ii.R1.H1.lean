@@ -1,0 +1,4 @@
+import OMAReductions.R_Erdos918_erdos_918_variants_all_subgraphs_parts_ii_R1
+
+theorem OMA.solution : OMA.R_Erdos918_erdos_918_variants_all_subgraphs_parts_ii_R1.H1 :=
+  OMA.R_Erdos918_erdos_918_variants_all_subgraphs_parts_ii_R1.simultaneous_column

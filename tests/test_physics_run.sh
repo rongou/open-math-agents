@@ -17,6 +17,9 @@ check() {  # name, expected exit status, text the output must contain, folder
 }
 d=$(case_dir ok 'print("progress"); print("{\"interval\": [\"1/3\", \"1/2\"]}")' '{"interval": ["0", "1"]}')
 check "certified claim that holds" 0 "certified" "$d"
+d=$(case_dir line 'print("progress"); print("{\"interval\": [\"1/3\", \"1/2\"]}"); print("   ")' '{"interval": ["0", "1"]}')
+PHYSICS_OUTPUT_LINE="$t/line.txt" check "the last output line is kept for the trusted stage" 0 "certified" "$d"
+if [ "$(cat "$t/line.txt")" = '{"interval": ["1/3", "1/2"]}' ]; then echo "ok   output line content"; else echo "FAIL output line content: $(cat "$t/line.txt")"; fail=$((fail + 1)); fi
 d=$(case_dir out 'print("{\"interval\": [\"1/3\", \"2\"]}")' '{"interval": ["0", "1"]}')
 check "interval outside the claim" 1 "not" "$d"
 d=$(case_dir crash 'raise SystemExit("EXAMPLE failure")' '{"interval": ["0", "1"]}')

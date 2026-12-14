@@ -1,6 +1,5 @@
 import OMAReductions.R_PoincareConjecture_poincare_conjecture_variants_dimension_ge_five_R2_H2_R1
 import Mathlib
--- adapted from proofs/PoincareConjecture.poincare_conjecture.variants.dimension_ge_five.R1.H4.R1.H1.R1.H1.R1.H1.lean by @wispiANt
 
 -- Step PoincareConjecture.poincare_conjecture.variants.dimension_ge_five.R1.H4.R1.H1.R1.H1.R1.H1: for n at least 5, removing a point from a
 -- Hausdorff n-manifold homotopy equivalent to the n-sphere leaves a simply connected space.
@@ -58,61 +57,6 @@ def parameterSegment (a b : unitInterval) : Path a b where
 Theorem 1.20, pp. 43-46. -/
 @[simp] theorem subpath_apply (p : Path x y) (a b t : unitInterval) :
     p.subpath a b t = p (Icc.convexComb a b t) := rfl
-
-/-- A subpath follows only the corresponding closed parameter interval,
-as used in Hatcher Theorem 1.20, pp. 43-46. -/
-theorem subpath_mem (p : Path x y) {a b : unitInterval} (hab : a ≤ b)
-    {s : Set X} (h : MapsTo p (Icc a b) s) (t : unitInterval) :
-    p.subpath a b t ∈ s :=
-  h ⟨Icc.le_convexComb hab t, Icc.convexComb_le hab t⟩
-
-/-- Adjacent subpaths compose up to endpoint-fixed homotopy, the basic
-subdivision identity in Hatcher Theorem 1.20 (pp. 43-46). -/
-theorem subpath_trans (p : Path x y) (a b c : unitInterval) :
-    ((p.subpath a b).trans (p.subpath b c)).Homotopic (p.subpath a c) :=
-  ⟨Path.Homotopy.subpathTransSubpath p a b c⟩
-
-/-- Paths subordinate to an open cover generate all homotopy classes of
-paths. This is the subdivision part of Hatcher Theorem 1.20 (pp. 43-46). -/
-theorem homotopicQuotient_induction_of_open_cover
-    {ι : Type*} (U : ι → Set X) (hU : ∀ i, IsOpen (U i))
-    (hcover : (⋃ i, U i) = univ)
-    (P : ∀ {a b : X}, Homotopic.Quotient a b → Prop)
-    (hrefl : ∀ a, P (Homotopic.Quotient.refl a))
-    (htrans : ∀ {a b c} (p : Homotopic.Quotient a b)
-      (q : Homotopic.Quotient b c), P p → P q → P (p.trans q))
-    (hlocal : ∀ {a b} (p : Path a b) (i : ι),
-      (∀ t, p t ∈ U i) → P (Homotopic.Quotient.mk p))
-    {a b : X} (q : Homotopic.Quotient a b) : P q := by
-  induction q using Homotopic.Quotient.ind with
-  | mk p =>
-    obtain ⟨t, ht0, hmono, ⟨n, hn⟩, hsub⟩ :=
-      exists_monotone_Icc_subset_open_cover_unitInterval
-        (fun i => (hU i).preimage p.continuous) (by
-          intro t _
-          have : p t ∈ ⋃ i, U i := hcover.symm ▸ mem_univ _
-          simpa only [mem_iUnion, mem_preimage] using this)
-    have hpref (k : ℕ) : P (Homotopic.Quotient.mk (p.subpath (t 0) (t k))) := by
-      induction k with
-      | zero => simpa using hrefl (p (t 0))
-      | succ k ih =>
-        obtain ⟨i, hi⟩ := hsub k
-        have hseg := hlocal (p.subpath (t k) (t (k + 1))) i
-          (p.subpath_mem (hmono (Nat.le_succ k)) hi)
-        have hcomp := htrans _ _ ih hseg
-        rw [← Homotopic.Quotient.mk_trans,
-          Homotopic.Quotient.eq.mpr (p.subpath_trans (t 0) (t k) (t (k + 1)))] at hcomp
-        exact hcomp
-    have h := hpref n
-    rw [ht0, hn n le_rfl] at h
-    have hcast : ∀ {x y x' y' : X} (p : Path x y)
-        (hx : x' = x) (hy : y' = y), P (Homotopic.Quotient.mk p) →
-          P (Homotopic.Quotient.mk (p.cast hx hy)) := by
-      intro x y x' y' p hx hy
-      subst x'
-      subst y'
-      exact id
-    simpa using hcast _ p.source.symm p.target.symm h
 
 end Path
 
@@ -1205,59 +1149,11 @@ noncomputable def preliminaryRetraction : FundamentalGroup X b.1 →* Fundamenta
 noncomputable def basepointLoop : FundamentalGroup U b :=
   overlapTails U V hUV b hb b (Joined.refl b)
 
-/-- Restriction of the global homomorphism to the first set is conjugation
-by the chosen basepoint loop (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem preliminaryRetraction_comp_inclusion :
-    (preliminaryRetraction U V hU hV hcover hUV b hb).comp
-        (FundamentalGroup.map (inclusion U) b) =
-      (MulAut.conj (G := FundamentalGroup U b)
-        (basepointLoop U V hUV b hb)⁻¹).toMonoidHom := by
-  ext q
-  induction q using Path.Homotopic.Quotient.ind with
-  | mk p =>
-    let L := localTransport U V hUV b hb
-    change MulOpposite.unop (L.extend (cover_open U V hU hV) (cover_covers U V hcover)
-      (p.map (inclusion U).continuous).toContinuousMap) = _
-    rw [L.extend_eq_local (cover_open U V hU hV) (cover_covers U V hcover) _ false
-      (fun t => (p t).2)]
-    change MulOpposite.unop (localValue U V hUV b hb
-      (p.map (inclusion U).continuous).toContinuousMap) = _
-    rw [localValue_first U V hUV b hb _ (fun t => (p t).2)]
-    have hp : (p.map (inclusion U).continuous).toContinuousMap.restrictRange U
-        (fun t => (p t).2) = p.toContinuousMap := by ext t; rfl
-    rw [hp, Path.Homotopic.Quotient.basedContinuousTransport_path,
-      Path.Homotopic.Quotient.basedTransport_of_joined b _ _ (Joined.refl b) (Joined.refl b)]
-    simp only [MulEquiv.coe_toMonoidHom, MulAut.conj_apply, inv_inv]
-    rfl
-
 /-- The van Kampen projection, corrected to be a literal left inverse of
 the first inclusion (Hatcher Theorem 1.20, pp. 43-46). -/
 noncomputable def retraction : FundamentalGroup X b.1 →* FundamentalGroup U b :=
   (MulAut.conj (G := FundamentalGroup U b) (basepointLoop U V hUV b hb)⁻¹).symm.toMonoidHom.comp
       (preliminaryRetraction U V hU hV hcover hUV b hb)
-
-/-- The first-set inclusion has the van Kampen projection as a left
-inverse (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem retraction_comp_inclusion :
-    (retraction U V hU hV hcover hUV b hb).comp
-      (FundamentalGroup.map (inclusion U) b) = MonoidHom.id (FundamentalGroup U b) := by
-  ext q
-  have h := DFunLike.congr_fun
-    (preliminaryRetraction_comp_inclusion U V hU hV hcover hUV b hb) q
-  change (MulAut.conj (G := FundamentalGroup U b) (basepointLoop U V hUV b hb)⁻¹).symm
-    (preliminaryRetraction U V hU hV hcover hUV b hb (FundamentalGroup.map (inclusion U) b q)) = q
-  rw [show preliminaryRetraction U V hU hV hcover hUV b hb
-      (FundamentalGroup.map (inclusion U) b q) = _ from h]
-  exact MulEquiv.symm_apply_apply _ q
-
-include hU hV hcover hUV hb in
-/-- A simply connected overlap makes the first-set fundamental-group
-inclusion injective (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem inclusion_injective : Function.Injective (FundamentalGroup.map (inclusion U) b) := by
-  have h : Function.LeftInverse (retraction U V hU hV hcover hUV b hb)
-      (FundamentalGroup.map (inclusion U) b) :=
-    fun q => DFunLike.congr_fun (retraction_comp_inclusion U V hU hV hcover hUV b hb) q
-  exact h.injective
 
 end VanKampen
 
@@ -1281,41 +1177,7 @@ namespace Path.Homotopic
 
 variable {X : Type*} [TopologicalSpace X]
 
-/-- Constant connectors do not change a path class, even when their
-endpoint equalities are not definitional (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem of_constant_connectors {a b x y : X}
-    (c : Path a x) (d : Path b y) (q : Path a b) (p : Path x y)
-    (hc : ∀ t, c t = x) (hd : ∀ t, d t = y) (hqp : ∀ t, q t = p t) :
-    (c.symm.trans (q.trans d)).Homotopic p := by
-  have ha : a = x := c.source.symm.trans (hc 0)
-  have hb : b = y := d.source.symm.trans (hd 0)
-  subst a
-  subst b
-  have hc' : c = Path.refl x := Path.ext (funext hc)
-  have hd' : d = Path.refl y := Path.ext (funext hd)
-  have hq' : q = p := Path.ext (funext hqp)
-  rw [hc', hd', hq', Path.refl_symm]
-  exact (refl_trans _).trans (trans_refl p)
-
 end Path.Homotopic
-
-/-- Paths in a simply connected subset are homotopic in the ambient
-space, with endpoints fixed (Hatcher Theorem 1.20, pp. 43-46). -/
-theorem IsSimplyConnected.paths_homotopic_of_mem
-    {X : Type*} [TopologicalSpace X] {s : Set X} (hs : IsSimplyConnected s)
-    {x y : X} (p q : Path x y) (hp : ∀ t, p t ∈ s) (hq : ∀ t, q t ∈ s) :
-    p.Homotopic q := by
-  let : SimplyConnectedSpace s := hs
-  let xS : s := ⟨x, by simpa using hp 0⟩
-  let yS : s := ⟨y, by simpa using hp 1⟩
-  let pS : Path xS yS :=
-    ⟨⟨fun t => ⟨p t, hp t⟩, p.continuous.subtype_mk hp⟩,
-      Subtype.ext p.source, Subtype.ext p.target⟩
-  let qS : Path xS yS :=
-    ⟨⟨fun t => ⟨q t, hq t⟩, q.continuous.subtype_mk hq⟩,
-      Subtype.ext q.source, Subtype.ext q.target⟩
-  obtain ⟨H⟩ := SimplyConnectedSpace.paths_homotopic pS qS
-  exact ⟨(H.map ⟨Subtype.val, continuous_subtype_val⟩).cast (by ext t; rfl) (by ext t; rfl)⟩
 
 namespace Path.Homotopic.Quotient
 
@@ -1366,13 +1228,6 @@ end Path.Homotopic.Quotient
 namespace FundamentalGroup
 
 variable {X Y Z : Type*} [TopologicalSpace X] [TopologicalSpace Y] [TopologicalSpace Z]
-
-/-- Fundamental-group maps compose in the same order as continuous maps,
-as used in Hatcher Theorem 1.20, pp. 43-46. -/
-theorem map_comp (f : C(X, Y)) (g : C(Y, Z)) (x : X) :
-    map (g.comp f) x = (map g (f x)).comp (map f x) := by
-  ext p
-  exact Path.Homotopic.Quotient.map_comp
 
 /-- The identity continuous map induces the identity group homomorphism,
 as used in Hatcher Theorem 1.20, pp. 43-46. -/
@@ -1905,8 +1760,7 @@ theorem puncture_simply_connected_ge_three (n : ℕ) (hn : 3 ≤ n) (M : Type)
   apply Path.Homotopic.Quotient.eq.mp
   exact hinj (Subsingleton.elim _ _)
 
-theorem OMA.solution :
-    OMA.R_PoincareConjecture_poincare_conjecture_variants_dimension_ge_five_R2_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_PoincareConjecture_poincare_conjecture_variants_dimension_ge_five_R2_H2_R1.H1 := by
   intro n hn M _ _ _ e p
   obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = m + 2 := ⟨n - 2, by omega⟩
   have h1 : SimplyConnectedSpace

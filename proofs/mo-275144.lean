@@ -1,512 +1,405 @@
 import OMAStatements.S_mo_275144
 
-open OMA.S_mo_275144 Filter
-open scoped Topology Classical
-
-namespace OMA_Helpers
+open OMA.S_mo_275144
+open Filter Set
 
 noncomputable section
 
-/- The two exponents encode translation families and their indices. -/
-def loExp (i k : ℕ) : ℕ := 2 * Nat.pair i k
-def hiExp (i l : ℕ) : ℕ := 2 * Nat.pair i l + 1
+namespace MO275144
 
-def digit (a : ℕ) : ℤ := 4 ^ a
+def center (i : ℕ) : ℤ := (i : ℤ)^2 + (i : ℤ)
 
-def small (a : ℕ) (n : ℤ) : Prop := -(a : ℤ) ≤ n ∧ n ≤ a
+def pattern (i : ℕ) : Finset (ℤ × ℕ) :=
+  (Encodable.decode (Nat.unpair i).2).getD ∅
 
-def code (a b : ℕ) (n : ℤ) : ℤ := digit b + (digit a + n)
+theorem block_unique {i j : ℕ} {n : ℤ}
+    (hi₁ : -(i : ℤ) ≤ n - center i) (hi₂ : n - center i ≤ (i : ℤ))
+    (hj₁ : -(j : ℤ) ≤ n - center j) (hj₂ : n - center j ≤ (j : ℤ)) :
+    i = j := by
+  have aux (a b : ℕ) (hab : a < b) :
+      center a + (a : ℤ) < center b - (b : ℤ) := by
+    have h₁ : (a : ℤ) + 1 ≤ (b : ℤ) := by omega
+    have h₂ : 0 ≤ (a : ℤ) + 1 := by positivity
+    have h₃ : ( (a : ℤ) + 1) * ((a : ℤ) + 1) ≤ (b : ℤ) * (b : ℤ) :=
+      mul_le_mul h₁ h₁ h₂ (by positivity)
+    unfold center
+    nlinarith
+  rcases lt_trichotomy i j with hij | hij | hij
+  · have := aux i j hij
+    omega
+  · exact hij
+  · have := aux j i hij
+    omega
 
-theorem digit_bound (a : ℕ) : 2 * (a : ℤ) + 1 ≤ digit a := by
-  induction a with
-  | zero => norm_num [digit]
-  | succ a ih =>
-    rw [digit, pow_succ, ← digit, Nat.cast_succ]
-    have ha : (0 : ℤ) ≤ a := by positivity
-    linarith
-
-theorem digit_gap {a b : ℕ} (h : a < b) : 4 * digit a ≤ digit b := by
-  calc
-    4 * digit a = digit (a + 1) := by simp [digit, pow_succ, mul_comm]
-    _ ≤ digit b := pow_le_pow_right₀ (by norm_num) h
-
-theorem offset_bounds {a : ℕ} {n : ℤ} (h : small a n) :
-    digit a < 2 * (digit a + n) ∧ digit a + n < 2 * digit a := by
-  have ha := digit_bound a
-  obtain ⟨hl, hr⟩ := h
-  constructor <;> linarith
-
-theorem code_bounds {a b : ℕ} {n : ℤ} (hab : a < b) (h : small a n) :
-    digit b < code a b n ∧ code a b n < 2 * digit b := by
-  have hd := digit_bound a
-  have hn := offset_bounds h
-  have hg := digit_gap hab
-  unfold code
-  constructor <;> linarith
-
-theorem code_inj {a b c d : ℕ} {n m : ℤ}
-    (hab : a < b) (hcd : c < d) (hn : small a n) (hm : small c m)
-    (he : code a b n = code c d m) : a = c ∧ b = d ∧ n = m := by
-  have h₁ := code_bounds hab hn
-  have h₂ := code_bounds hcd hm
-  have hb : b = d := by
-    rcases lt_trichotomy b d with h | h | h
-    · have hgap := digit_gap h
-      have hp := digit_bound b
-      exfalso
-      linarith [h₁.2, h₂.1]
-    · exact h
-    · have hgap := digit_gap h
-      have hp := digit_bound d
-      exfalso
-      linarith [h₁.1, h₂.2]
-  subst d
-  have he' : digit a + n = digit c + m := by
-    simpa [code] using he
-  have h₃ := offset_bounds hn
-  have h₄ := offset_bounds hm
-  have ha : a = c := by
-    rcases lt_trichotomy a c with h | h | h
-    · have hgap := digit_gap h
-      exfalso
-      linarith [h₃.2, h₄.1]
-    · exact h
-    · have hgap := digit_gap h
-      exfalso
-      linarith [h₃.1, h₄.2]
-  subst c
-  exact ⟨rfl, rfl, add_left_cancel he'⟩
-
-inductive Mark : ℤ → Prop
-  | zero : Mark 0
-  | step (i k l : ℕ) {n : ℤ} (hab : loExp i k < hiExp i l)
-      (hn : small (loExp i k) n) (hm : Mark n) :
-      Mark (code (loExp i k) (hiExp i l) n)
-
-theorem mark_code {i j k l : ℕ} {n : ℤ}
-    (hab : loExp i k < hiExp j l) (hn : small (loExp i k) n) :
-    Mark (code (loExp i k) (hiExp j l) n) ↔ i = j ∧ Mark n := by
-  constructor
-  · intro hm
-    generalize he : code (loExp i k) (hiExp j l) n = z at hm
-    cases hm with
-    | zero =>
-      have h := (code_bounds hab hn).1
-      have hd := digit_bound (hiExp j l)
-      omega
-    | step t r s htr hs hm =>
-      obtain ⟨ha, hb, hr⟩ := code_inj hab htr hn hs he
-      have ha' : Nat.pair i k = Nat.pair t r := by unfold loExp at ha; omega
-      have hb' : Nat.pair j l = Nat.pair t s := by unfold hiExp at hb; omega
-      have hi := (Nat.pair_eq_pair.mp ha').1
-      have hj := (Nat.pair_eq_pair.mp hb').1
-      exact ⟨hi.trans hj.symm, hr ▸ hm⟩
-  · rintro ⟨rfl, hm⟩
-    exact Mark.step i k l hab hn hm
-
-abbrev Sequences := BoundedContinuousFunction ℕ ℂ
-abbrev A : Type := ↥shiftCommutant
-
-/- Extend evaluation at the eventual value by Hahn–Banach. -/
-def eventuallyConstant : Submodule ℂ Sequences where
-  carrier := {f | ∃ c : ℂ, ∀ᶠ n in atTop, f n = c}
-  zero_mem' := ⟨0, Filter.Eventually.of_forall fun _ => rfl⟩
-  add_mem' := by
-    rintro f g ⟨c, hc⟩ ⟨d, hd⟩
-    refine ⟨c + d, ?_⟩
-    filter_upwards [hc, hd] with n hn hm
-    change f n + g n = c + d
-    rw [hn, hm]
-  smul_mem' := by
-    rintro z f ⟨c, hc⟩
-    refine ⟨z * c, ?_⟩
-    filter_upwards [hc] with n hn
-    change z * f n = z * c
-    rw [hn]
-
-def eventualValue (f : eventuallyConstant) : ℂ := f.property.choose
-
-theorem eventualValue_eq (f : eventuallyConstant) {c : ℂ}
-    (hc : ∀ᶠ n in atTop, (f : Sequences) n = c) : eventualValue f = c := by
-  obtain ⟨n, hn, hm⟩ := (f.property.choose_spec.and hc).exists
-  exact hn.symm.trans hm
-
-def eventualValueLM : eventuallyConstant →ₗ[ℂ] ℂ where
-  toFun := eventualValue
-  map_add' f g := by
-    apply eventualValue_eq
-    filter_upwards [f.property.choose_spec, g.property.choose_spec] with n hn hm
-    change (f : Sequences) n + (g : Sequences) n = eventualValue f + eventualValue g
-    rw [hn, hm]
-    rfl
-  map_smul' z f := by
-    apply eventualValue_eq
-    filter_upwards [f.property.choose_spec] with n hn
-    change z * (f : Sequences) n = z * eventualValue f
-    rw [hn]
-    rfl
-
-def eventualValueCLM : eventuallyConstant →L[ℂ] ℂ :=
-  eventualValueLM.mkContinuous 1 (by
-    intro f
-    obtain ⟨n, hn⟩ := f.property.choose_spec.exists
-    change ‖eventualValue f‖ ≤ 1 * ‖f‖
-    change (f : Sequences) n = eventualValue f at hn
-    rw [← hn, one_mul]
-    exact (f : Sequences).norm_coe_le_norm n)
-
-theorem exists_limit : ∃ L : Sequences →L[ℂ] ℂ, ∀ (f : Sequences) (c : ℂ),
-    (∀ᶠ n in atTop, f n = c) → L f = c := by
-  obtain ⟨L, hL, _⟩ := exists_extension_norm_eq eventuallyConstant eventualValueCLM
-  refine ⟨L, fun f c hc => ?_⟩
-  let g : eventuallyConstant := ⟨f, c, hc⟩
-  calc
-    L f = eventualValueCLM g := hL g
-    _ = c := eventualValue_eq g hc
-
-def sample (f : BoundedSequences) (s : ℕ → ℤ) (n : ℤ) : Sequences :=
-  BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
-    (fun k => f (n + s k)) ‖f‖ (fun k => f.norm_coe_le_norm (n + s k))
-
-theorem sample_norm (f : BoundedSequences) (s : ℕ → ℤ) (n : ℤ) :
-    ‖sample f s n‖ ≤ ‖f‖ :=
-  BoundedContinuousFunction.norm_le_of_nonempty.mpr (fun k => f.norm_coe_le_norm (n + s k))
-
-def averageSeq (L : Sequences →L[ℂ] ℂ) (s : ℕ → ℤ) (f : BoundedSequences) :
-    BoundedSequences :=
-  BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
-    (fun n => L (sample f s n)) (‖L‖ * ‖f‖) (fun n =>
-      (L.le_opNorm _).trans (mul_le_mul_of_nonneg_left (sample_norm f s n) (norm_nonneg _)))
-
-def average (L : Sequences →L[ℂ] ℂ) (s : ℕ → ℤ) :
-    BoundedSequences →L[ℂ] BoundedSequences :=
-  LinearMap.mkContinuous
-    { toFun := averageSeq L s
-      map_add' := by
-        intro f g
-        ext n
-        change L (sample (f + g) s n) = L (sample f s n) + L (sample g s n)
-        rw [← map_add]
-        congr 1
-      map_smul' := by
-        intro z f
-        ext n
-        change L (sample (z • f) s n) = z • L (sample f s n)
-        rw [← map_smul]
-        congr 1 }
-    ‖L‖ (fun f => BoundedContinuousFunction.norm_le_of_nonempty.mpr (fun n =>
-      (L.le_opNorm _).trans (mul_le_mul_of_nonneg_left (sample_norm f s n) (norm_nonneg _))))
-
-def averaging (L : Sequences →L[ℂ] ℂ) (s : ℕ → ℤ) : A := by
-  refine ⟨average L s, ?_⟩
-  change average L s ∈ Subalgebra.centralizer ℂ {bilateralShift}
-  rw [Subalgebra.mem_centralizer_iff]
-  intro g hg
-  rw [Set.mem_singleton_iff.mp hg]
-  ext f n
-  change L (sample f s (n - 1)) = L (sample (bilateralShift f) s n)
-  congr 1
-  ext k
-  change f ((n - 1) + s k) = f ((n + s k) - 1)
-  congr 1
-  omega
-
-def signal : BoundedSequences := by
+def symbol (k : ℕ) (n : ℤ) : ℂ := by
   classical
-  exact BoundedContinuousFunction.ofNormedAddCommGroupDiscrete
-    (fun n => if Mark n then 1 else 0) 1 (by intro n; split <;> simp)
+  exact if ∃ i : ℕ, -(i : ℤ) ≤ n - center i ∧ n - center i ≤ (i : ℤ) ∧
+      (n - center i, k) ∈ pattern i then 1 else 0
 
-theorem signal_apply (n : ℤ) : signal n = if Mark n then 1 else 0 := by
+theorem symbol_binary (k : ℕ) (n : ℤ) : symbol k n = 0 ∨ symbol k n = 1 := by
+  unfold symbol
+  split <;> simp
+
+def sequence (k : ℕ) : BoundedSequences :=
+  BoundedContinuousFunction.mkOfBound ⟨symbol k, continuous_of_discreteTopology⟩ 2
+    (by
+      intro x y
+      change dist (symbol k x) (symbol k y) ≤ 2
+      rcases symbol_binary k x with hx | hx <;>
+        rcases symbol_binary k y with hy | hy <;>
+          rw [hx, hy, dist_eq_norm] <;> simp)
+
+theorem sequence_binary (k : ℕ) (n : ℤ) : sequence k n = 0 ∨ sequence k n = 1 :=
+  symbol_binary k n
+
+theorem realize (target : ℕ → ℤ → ℂ) (h : ∀ k n, target k n = 0 ∨ target k n = 1)
+    (N : ℕ) : ∃ t : ℤ, ∀ k n, k ≤ N → -(N : ℤ) ≤ n → n ≤ (N : ℤ) →
+      sequence k (n + t) = target k n := by
   classical
-  rfl
+  let s : Finset (ℤ × ℕ) :=
+    ((Finset.Icc (-(N : ℤ)) (N : ℤ)).product (Finset.range (N + 1))).filter
+      (fun p => target p.2 p.1 = 1)
+  let i := Nat.pair N (Encodable.encode s)
+  have hi : N ≤ i := Nat.left_le_pair _ _
+  have hs : pattern i = s := by
+    simp [pattern, i, Nat.unpair_pair, Encodable.encodek]
+  refine ⟨center i, fun k n hk hn₁ hn₂ => ?_⟩
+  have ha : -(i : ℤ) ≤ n + center i - center i := by omega
+  have hb : n + center i - center i ≤ (i : ℤ) := by omega
+  have hc : n + center i - center i = n := by omega
+  change symbol k (n + center i) = target k n
+  unfold symbol
+  rcases h k n with h0 | h1
+  · rw [h0]
+    apply if_neg
+    rintro ⟨j, hj₁, hj₂, hj⟩
+    have hji := block_unique ha hb hj₁ hj₂
+    subst j
+    rw [hc, hs] at hj
+    have := (Finset.mem_filter.mp hj).2
+    change target k n = 1 at this
+    rw [h0] at this
+    exact zero_ne_one this
+  · rw [h1]
+    apply if_pos
+    refine ⟨i, ha, hb, ?_⟩
+    rw [hc, hs]
+    exact Finset.mem_filter.mpr
+      ⟨Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨hn₁, hn₂⟩,
+        Finset.mem_range.mpr (by omega)⟩, h1⟩
 
-theorem signal_ne_zero : signal ≠ 0 := by
+theorem sequence_zero_ne : sequence 0 ≠ 0 := by
+  obtain ⟨t, ht⟩ := realize (fun _ _ => 1) (fun _ _ => Or.inr rfl) 0
+  have ht' : sequence 0 t = 1 := by simpa using ht 0 0 (by omega) (by omega) (by omega)
   intro h
-  have he := congrArg (fun f : BoundedSequences => f 0) h
-  classical
-  simp [signal_apply, Mark.zero] at he
+  rw [h] at ht'
+  exact zero_ne_one ht'
 
-theorem avg_eval {L : Sequences →L[ℂ] ℂ}
-    (hL : ∀ (f : Sequences) (c : ℂ), (∀ᶠ n in atTop, f n = c) → L f = c)
-    {f : BoundedSequences} {s : ℕ → ℤ} {n : ℤ} {c : ℂ}
-    (h : ∀ᶠ k in atTop, f (n + s k) = c) :
-    (averaging L s : BoundedSequences →L[ℂ] BoundedSequences) f n = c :=
-  hL (sample f s n) c h
+abbrev B := shiftCommutant
 
-/- Iterated translation and evaluation recover the signal exactly on matching indices. -/
-theorem averaging_rel {L : Sequences →L[ℂ] ℂ}
-    (hL : ∀ (f : Sequences) (c : ℂ), (∀ᶠ n in atTop, f n = c) → L f = c)
-    (i j : ℕ) :
-    ((averaging L (fun k => digit (loExp i k)) *
-      averaging L (fun l => digit (hiExp j l)) : A) :
-      BoundedSequences →L[ℂ] BoundedSequences) signal =
-      if i = j then signal else 0 := by
-  classical
-  ext n
-  let c : ℂ := (if i = j then signal else 0) n
-  change (averaging L (fun k => digit (loExp i k)) : BoundedSequences →L[ℂ] BoundedSequences)
-    ((averaging L (fun l => digit (hiExp j l)) : BoundedSequences →L[ℂ] BoundedSequences) signal)
-    n = c
-  apply avg_eval hL
-  refine eventually_atTop.mpr ⟨n.natAbs, fun k hk => ?_⟩
-  have hsmall : small (loExp i k) n := by
-    have h := Nat.right_le_pair i k
-    unfold small loExp
-    omega
-  apply avg_eval hL
-  refine eventually_atTop.mpr ⟨loExp i k, fun l hl => ?_⟩
-  have hab : loExp i k < hiExp j l := by
-    have h := Nat.right_le_pair j l
-    unfold hiExp
-    omega
-  have he : n + digit (loExp i k) + digit (hiExp j l) =
-      code (loExp i k) (hiExp j l) n := by unfold code; ring
-  rw [he, signal_apply, mark_code hab hsmall]
-  by_cases hij : i = j <;> simp [c, hij, signal_apply]
+def free : Ultrafilter ℕ := Ultrafilter.of atTop
 
-/- A maximal left ideal gives a Banach quotient with an algebraically irreducible action. -/
-section Quotient
+theorem limit_exists (t : ℕ → ℤ) (x : BoundedSequences) (n : ℤ) :
+    ∃ z : ℂ, ‖z‖ ≤ ‖x‖ ∧ Tendsto (fun m => x (n + t m)) (free : Filter ℕ) (nhds z) := by
+  let f : ℕ → ℂ := fun m => x (n + t m)
+  have h : (Ultrafilter.map f free : Filter ℂ) ≤ 𝓟 (Metric.closedBall 0 ‖x‖) := by
+    rw [Ultrafilter.coe_map, Filter.le_principal_iff]
+    change f ⁻¹' Metric.closedBall 0 ‖x‖ ∈ (free : Filter ℕ)
+    exact Filter.Eventually.of_forall (fun m => by
+      simpa [f, Metric.mem_closedBall, dist_zero_right] using
+        BoundedContinuousFunction.norm_coe_le_norm x (n + t m))
+  obtain ⟨z, hz, hlim⟩ :=
+    (isCompact_closedBall (0 : ℂ) ‖x‖).ultrafilter_le_nhds (Ultrafilter.map f free) h
+  refine ⟨z, ?_, ?_⟩
+  · simpa [Metric.mem_closedBall, dist_zero_right] using hz
+  · change Filter.map f (free : Filter ℕ) ≤ nhds z
+    rw [← Ultrafilter.coe_map]
+    exact hlim
 
-variable {R : Type} [NormedRing R]
+def value (t : ℕ → ℤ) (x : BoundedSequences) (n : ℤ) : ℂ :=
+  Classical.choose (limit_exists t x n)
 
-theorem maximal_closed [CompleteSpace R] {M : Ideal R} (hM : M.IsMaximal) :
-    IsClosed (M : Set R) := by
-  let J : Ideal R := M.topologicalClosure
-  have hJ : J ≠ ⊤ := by
+theorem value_norm (t : ℕ → ℤ) (x : BoundedSequences) (n : ℤ) :
+    ‖value t x n‖ ≤ ‖x‖ :=
+  (Classical.choose_spec (limit_exists t x n)).1
+
+theorem value_tendsto (t : ℕ → ℤ) (x : BoundedSequences) (n : ℤ) :
+    Tendsto (fun m => x (n + t m)) (free : Filter ℕ) (nhds (value t x n)) :=
+  (Classical.choose_spec (limit_exists t x n)).2
+
+def limitSeq (t : ℕ → ℤ) (x : BoundedSequences) : BoundedSequences :=
+  BoundedContinuousFunction.mkOfBound ⟨value t x, continuous_of_discreteTopology⟩
+    (2 * ‖x‖) (by
+      intro a b
+      change dist (value t x a) (value t x b) ≤ 2 * ‖x‖
+      rw [dist_eq_norm]
+      calc
+        ‖value t x a - value t x b‖ ≤ ‖value t x a‖ + ‖value t x b‖ := norm_sub_le _ _
+        _ ≤ 2 * ‖x‖ := by linarith [value_norm t x a, value_norm t x b])
+
+def limitOperator (t : ℕ → ℤ) : BoundedSequences →L[ℂ] BoundedSequences :=
+  LinearMap.mkContinuous
+    { toFun := limitSeq t
+      map_add' := by
+        intro x y
+        ext1 n
+        change value t (x + y) n = value t x n + value t y n
+        apply tendsto_nhds_unique (value_tendsto t (x + y) n)
+        exact (value_tendsto t x n).add (value_tendsto t y n)
+      map_smul' := by
+        intro c x
+        ext1 n
+        change value t (c • x) n = c • value t x n
+        apply tendsto_nhds_unique (value_tendsto t (c • x) n)
+        exact (value_tendsto t x n).const_smul c }
+    1 (by
+      intro x
+      rw [one_mul]
+      exact (BoundedContinuousFunction.norm_le (norm_nonneg x)).mpr (value_norm t x))
+
+def limitMember (t : ℕ → ℤ) : B :=
+  ⟨limitOperator t, by
+    apply (Subalgebra.mem_centralizer_iff ℂ).mpr
+    intro g hg
+    rw [Set.mem_singleton_iff.mp hg]
+    ext1 x
+    ext1 n
+    change value t x (n - 1) = value t (bilateralShift x) n
+    apply tendsto_nhds_unique (value_tendsto t x (n - 1))
+    apply (value_tendsto t (bilateralShift x) n).congr'
+    exact Filter.Eventually.of_forall fun m => by
+      change x ((n + t m) - 1) = x ((n - 1) + t m)
+      congr 1; omega⟩
+
+theorem realize_operator (target : ℕ → ℤ → ℂ)
+    (h : ∀ k n, target k n = 0 ∨ target k n = 1) :
+    ∃ a : B, ∀ k n, (a : BoundedSequences →L[ℂ] BoundedSequences) (sequence k) n =
+      target k n := by
+  choose t ht using realize target h
+  refine ⟨limitMember t, fun k n => ?_⟩
+  change value t (sequence k) n = target k n
+  apply tendsto_nhds_unique (value_tendsto t (sequence k) n)
+  have he : ∀ᶠ m : ℕ in atTop, target k n = sequence k (n + t m) := by
+    filter_upwards [eventually_ge_atTop (k + n.natAbs)] with m hm
+    exact (ht m k n (by omega) (by omega) (by omega)).symm
+  have hc : Tendsto (fun _ : ℕ => target k n) (free : Filter ℕ) (nhds (target k n)) :=
+    tendsto_const_nhds
+  exact hc.congr' (he.filter_mono (Ultrafilter.of_le atTop))
+
+section
+
+variable {A : Type} [NormedRing A]
+
+theorem maximal_closed [CompleteSpace A] {M : Ideal A} (hM : M.IsMaximal) : IsClosed (M : Set A) := by
+  have hproper : (M.topologicalClosure : Ideal A) ≠ ⊤ := by
     intro ht
-    have hc : (1 : R) ∈ closure (M : Set R) := by
-      change (1 : R) ∈ J
+    have h1 : (1 : A) ∈ closure (M : Set A) := by
+      change (1 : A) ∈ M.topologicalClosure
       rw [ht]
-      trivial
-    obtain ⟨x, hx, hxM⟩ := mem_closure_iff_nhds.mp hc _ (Units.isOpen.mem_nhds isUnit_one)
-    exact hM.ne_top (M.eq_top_of_isUnit_mem hxM hx)
-  have he : J = M := (hM.out.le_iff_eq hJ).mp M.le_topologicalClosure
-  rw [← he]
+      exact Submodule.mem_top
+    obtain ⟨b, hb, hd⟩ := Metric.mem_closure_iff.mp h1 1 zero_lt_one
+    have hn : ‖1 - b‖ < 1 := by exact (dist_eq_norm (1 : A) b) ▸ hd
+    have hu := isUnit_one_sub_of_norm_lt_one hn
+    rw [sub_sub_cancel (1 : A) b] at hu
+    exact hM.ne_top (M.eq_top_of_isUnit_mem hb hu)
+  rw [hM.eq_of_le hproper M.le_topologicalClosure]
   exact M.isClosed_topologicalClosure
 
-variable [NormedAlgebra ℂ R]
-
-def complexIdeal (M : Ideal R) : Submodule ℂ R := M.restrictScalars ℂ
-
-abbrev qMap (M : Ideal R) := (complexIdeal M).mkQ
-
-theorem qMap_zero_iff (M : Ideal R) (r : R) : qMap M r = 0 ↔ r ∈ M :=
-  Submodule.Quotient.mk_eq_zero (complexIdeal M)
-
-def qAction (M : Ideal R) (a : R) :
-    (R ⧸ complexIdeal M) →L[ℂ] (R ⧸ complexIdeal M) :=
-  (complexIdeal M).liftQL
-    ((complexIdeal M).mkQL.comp (ContinuousLinearMap.mul ℂ R a))
-    (fun r hr => (qMap_zero_iff M (a * r)).mpr (M.mul_mem_left a hr))
-
-@[simp] theorem qAction_apply (M : Ideal R) (a r : R) :
-    qAction M a (qMap M r) = qMap M (a * r) := rfl
-
-theorem qAction_norm (M : Ideal R) (a : R) : ‖qAction M a‖ ≤ ‖a‖ := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) (fun x => ?_)
+instance quotientBoundedSMul (M : Submodule A A) : IsBoundedSMul A (A ⧸ M) := by
+  apply IsBoundedSMul.of_norm_smul_le
+  intro a x
   by_cases ha : a = 0
-  · subst a
-    obtain ⟨r, rfl⟩ := (complexIdeal M).mkQ_surjective x
-    rw [qAction_apply, zero_mul, map_zero, norm_zero, norm_zero, zero_mul]
-  · have hn := norm_pos_iff.mpr ha
-    calc
-      ‖qAction M a x‖ = ‖a‖ * (‖qAction M a x‖ / ‖a‖) := by field_simp
-      _ ≤ ‖a‖ * ‖x‖ := by
-        refine mul_le_mul_of_nonneg_left (QuotientAddGroup.le_norm_iff.mpr ?_) hn.le
-        intro r hr
-        change qMap M r = x at hr
-        rw [← hr, qAction_apply]
-        apply (div_le_iff₀ hn).mpr
-        rw [mul_comm]
-        exact (QuotientAddGroup.norm_mk_le_norm).trans (norm_mul_le a r)
+  · simp [ha]
+  have haz : 0 < ‖a‖ := norm_pos_iff.mpr ha
+  apply le_of_forall_pos_le_add
+  intro ε hε
+  obtain ⟨m, hm, hmn⟩ := Submodule.Quotient.norm_mk_lt x (div_pos hε haz)
+  have he : ‖a‖ * (ε / ‖a‖) = ε := by field_simp
+  calc
+    ‖a • x‖ = ‖(Submodule.Quotient.mk (a • m) : A ⧸ M)‖ := by
+      rw [Submodule.Quotient.mk_smul M, hm]
+    _ ≤ ‖a * m‖ := Submodule.Quotient.norm_mk_le M _
+    _ ≤ ‖a‖ * ‖m‖ := norm_mul_le _ _
+    _ ≤ ‖a‖ * (‖x‖ + ε / ‖a‖) := mul_le_mul_of_nonneg_left hmn.le (norm_nonneg _)
+    _ = ‖a‖ * ‖x‖ + ε := by rw [mul_add, he]
 
-def quotientAction (M : Ideal R) : R →ₐ[ℂ] ((R ⧸ complexIdeal M) →L[ℂ] (R ⧸ complexIdeal M)) where
-  toFun := qAction M
-  map_zero' := by
-    ext x
-    obtain ⟨r, rfl⟩ := (complexIdeal M).mkQ_surjective x
-    change qAction M 0 (qMap M r) = 0
-    rw [qAction_apply, zero_mul, map_zero]
+variable [NormedAlgebra ℂ A]
+
+def quotientRepresentation (M : Submodule A A) :
+    A →ₐ[ℂ] ((A ⧸ M) →L[ℂ] (A ⧸ M)) where
+  toFun := ContinuousLinearMap.lsmul ℂ A
   map_one' := by
     ext x
-    obtain ⟨r, rfl⟩ := (complexIdeal M).mkQ_surjective x
-    change qAction M 1 (qMap M r) = qMap M r
-    rw [qAction_apply, one_mul]
-  map_add' a b := by
+    exact one_smul A x
+  map_zero' := by
     ext x
-    obtain ⟨r, rfl⟩ := (complexIdeal M).mkQ_surjective x
-    change qAction M (a + b) (qMap M r) =
-      qAction M a (qMap M r) + qAction M b (qMap M r)
-    rw [qAction_apply, qAction_apply, qAction_apply, add_mul, map_add]
-  map_mul' a b := by
+    exact zero_smul A x
+  map_mul' := by
+    intro a b
     ext x
-    obtain ⟨r, rfl⟩ := (complexIdeal M).mkQ_surjective x
-    change qAction M (a * b) (qMap M r) = qAction M a (qAction M b (qMap M r))
-    rw [qAction_apply, qAction_apply, qAction_apply, mul_assoc]
-  commutes' c := by
+    exact mul_smul a b x
+  map_add' := by
+    intro a b
     ext x
-    obtain ⟨r, rfl⟩ := (complexIdeal M).mkQ_surjective x
-    change qAction M (algebraMap ℂ R c) (qMap M r) = c • qMap M r
-    rw [qAction_apply, ← Algebra.smul_def, map_smul]
+    exact add_smul a b x
+  commutes' := by
+    intro c
+    ext x
+    change (algebraMap ℂ A c) • x = c • x
+    rw [Algebra.algebraMap_eq_smul_one, smul_assoc, one_smul]
 
-theorem continuous_quotientAction (M : Ideal R) [IsClosed (complexIdeal M : Set R)] :
-    Continuous (quotientAction M) := by
-  let f := (quotientAction M).toLinearMap
-  have hf (a : R) : ‖f a‖ ≤ 1 * ‖a‖ := by
-    rw [one_mul]
-    exact qAction_norm M a
-  exact AddMonoidHomClass.continuous_of_bound f 1 hf
+theorem quotientRepresentation_apply (M : Submodule A A) (a : A) (x : A ⧸ M) :
+    quotientRepresentation M a x = a • x := rfl
 
-theorem quotient_irreducible {M : Ideal R} (hM : M.IsMaximal)
-    (V : Submodule ℂ (R ⧸ complexIdeal M))
-    (hV : ∀ (a : R) (x : R ⧸ complexIdeal M), x ∈ V → quotientAction M a x ∈ V) :
-    V = ⊥ ∨ V = ⊤ := by
-  let N : Ideal R := {
-    carrier := {r | qMap M r ∈ V}
-    zero_mem' := by
-      change qMap M 0 ∈ V
-      rw [map_zero]
-      exact V.zero_mem
-    add_mem' := by
-      intro r s hr hs
-      change qMap M (r + s) ∈ V
-      rw [map_add]
-      exact V.add_mem hr hs
-    smul_mem' := by
-      intro a r hr
-      change qMap M (a * r) ∈ V
-      rw [← qAction_apply]
-      exact hV a _ hr }
-  have hMN : M ≤ N := by
-    intro r hr
-    change qMap M r ∈ V
-    rw [(qMap_zero_iff M r).mpr hr]
+theorem quotientRepresentation_continuous (M : Submodule A A) :
+    Continuous (quotientRepresentation M) := (ContinuousLinearMap.lsmul ℂ A).continuous
+
+theorem quotient_irreducible (M : Ideal A) (hM : M.IsMaximal)
+    (V : Submodule ℂ (A ⧸ M))
+    (hV : ∀ (a : A) (x : A ⧸ M), x ∈ V →
+      quotientRepresentation M a x ∈ V) : V = ⊥ ∨ V = ⊤ := by
+  let S : Submodule A A := M
+  let X := A ⧸ S
+  let J : Ideal A :=
+    { carrier := {a | (Submodule.Quotient.mk a : X) ∈ V}
+      zero_mem' := by
+        change (Submodule.Quotient.mk 0 : X) ∈ V
+        rw [Submodule.Quotient.mk_zero S]
+        exact V.zero_mem
+      add_mem' := by
+        intro a b ha hb
+        change (Submodule.Quotient.mk (a + b) : X) ∈ V
+        rw [Submodule.Quotient.mk_add S]
+        exact V.add_mem ha hb
+      smul_mem' := by
+        intro a b hb
+        change (Submodule.Quotient.mk (a • b) : X) ∈ V
+        rw [Submodule.Quotient.mk_smul S]
+        exact hV a _ hb }
+  have hMJ : M ≤ J := by
+    intro a ha
+    change (Submodule.Quotient.mk a : X) ∈ V
+    rw [(Submodule.Quotient.mk_eq_zero S).mpr ha]
     exact V.zero_mem
-  by_cases hN : N = ⊤
+  rcases hM.out.le_iff.mp hMJ with htop | hEq
   · right
-    apply eq_top_iff.mpr
+    apply top_unique
     intro x _
-    obtain ⟨r, rfl⟩ := (complexIdeal M).mkQ_surjective x
-    change r ∈ N
-    rw [hN]
-    trivial
+    obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective S x
+    change a ∈ J
+    rw [htop]
+    exact Submodule.mem_top
   · left
-    have hNM := (hM.out.le_iff_eq hN).mp hMN
-    apply eq_bot_iff.mpr
+    apply le_antisymm _ bot_le
     intro x hx
-    obtain ⟨r, rfl⟩ := (complexIdeal M).mkQ_surjective x
-    change r ∈ N at hx
-    rw [hNM] at hx
-    rw [Submodule.mem_bot]
-    exact (qMap_zero_iff M r).mpr hx
+    obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective S x
+    change (Submodule.Quotient.mk a : X) = 0
+    apply (Submodule.Quotient.mk_eq_zero S).mpr
+    change a ∈ M
+    rw [← hEq]
+    exact hx
 
-end Quotient
-
-def kernelAtSignal : Ideal A where
-  carrier := {a | (a : BoundedSequences →L[ℂ] BoundedSequences) signal = 0}
-  zero_mem' := by
-    change (0 : BoundedSequences →L[ℂ] BoundedSequences) signal = 0
-    rfl
-  add_mem' := by
-    intro a b ha hb
-    change (a : BoundedSequences →L[ℂ] BoundedSequences) signal = 0 at ha
-    change (b : BoundedSequences →L[ℂ] BoundedSequences) signal = 0 at hb
-    change (a : BoundedSequences →L[ℂ] BoundedSequences) signal +
-      (b : BoundedSequences →L[ℂ] BoundedSequences) signal = 0
-    rw [ha, hb, add_zero]
-  smul_mem' := by
-    intro a b hb
-    change (b : BoundedSequences →L[ℂ] BoundedSequences) signal = 0 at hb
-    change (a : BoundedSequences →L[ℂ] BoundedSequences)
-      ((b : BoundedSequences →L[ℂ] BoundedSequences) signal) = 0
-    rw [hb, map_zero]
-
-theorem kernelAtSignal_proper : kernelAtSignal ≠ ⊤ := by
-  intro h
-  have hm := (Ideal.eq_top_iff_one _).mp h
-  exact signal_ne_zero (show signal = 0 from hm)
-
-theorem independent_of_coordinates {X : Type} [AddCommGroup X] [Module ℂ X]
-    (v : ℕ → X) (p : ℕ → X →ₗ[ℂ] X) (u : X) (hu : u ≠ 0)
-    (h : ∀ i j, p i (v j) = if i = j then u else 0) :
-    LinearIndependent ℂ v := by
-  refine linearIndependent_iff.mpr (fun l hl => Finsupp.ext (fun i => ?_))
-  change l i = 0
-  rw [Finsupp.linearCombination_apply, Finsupp.sum] at hl
-  have he := congrArg (p i) hl
-  simp only [map_zero, map_sum, map_smul, h] at he
-  have he' : l i • u = 0 := by
-    rw [Finset.sum_eq_single i] at he
-    · simpa using he
-    · intro j hj hji
-      simp [Ne.symm hji]
-    · intro hi
-      simp [Finsupp.notMem_support_iff.mp hi]
-  exact (smul_eq_zero.mp he').resolve_right hu
-
-
-theorem quotient_infinite {R : Type} [NormedRing R] [NormedAlgebra ℂ R]
-    {M : Ideal R} (hM : M.IsMaximal) (a b : ℕ → R)
-    (hrel : ∀ i j, a i * b j - (if i = j then 1 else 0) ∈ M) :
-    ¬ FiniteDimensional ℂ (R ⧸ complexIdeal M) := by
-  intro hfinite
-  have hu : qMap M 1 ≠ 0 := by
-    intro hz
-    exact hM.ne_top ((Ideal.eq_top_iff_one _).mpr ((qMap_zero_iff M 1).mp hz))
-  have h (i j : ℕ) :
-      qAction M (a i) (qMap M (b j)) = if i = j then qMap M 1 else 0 := by
-    rw [qAction_apply]
-    have he := (qMap_zero_iff M _).mpr (hrel i j)
-    rw [map_sub, sub_eq_zero] at he
-    by_cases hij : i = j <;> simpa only [hij, if_true, if_false, map_zero] using he
-  have hind := independent_of_coordinates (fun j => qMap M (b j))
-    (fun i => (qAction M (a i)).toLinearMap) (qMap M 1) hu h
-  exact Module.Finite.not_linearIndependent_of_infinite _ hind
-
-theorem averaging_mem {L : Sequences →L[ℂ] ℂ}
-    (hL : ∀ (f : Sequences) (c : ℂ), (∀ᶠ n in atTop, f n = c) → L f = c)
-    (i j : ℕ) :
-    averaging L (fun k => digit (loExp i k)) * averaging L (fun l => digit (hiExp j l)) -
-      (if i = j then 1 else 0) ∈ kernelAtSignal := by
-  have h := averaging_rel hL i j
-  let d : A := averaging L (fun k => digit (loExp i k)) *
-    averaging L (fun l => digit (hiExp j l))
-  change (d - (if i = j then 1 else 0)) ∈ kernelAtSignal
-  split_ifs with hij
-  · change (d : BoundedSequences →L[ℂ] BoundedSequences) signal - signal = 0
-    change (d : BoundedSequences →L[ℂ] BoundedSequences) signal = _ at h
-    rw [h, if_pos hij, sub_self]
-  · change (d : BoundedSequences →L[ℂ] BoundedSequences) signal - 0 = 0
-    change (d : BoundedSequences →L[ℂ] BoundedSequences) signal = _ at h
-    rw [h, if_neg hij, sub_zero]
-
-
-theorem generic_rep {R : Type} [NormedRing R] [NormedAlgebra ℂ R] [CompleteSpace R]
-    (closedOnly : Bool) {M : Ideal R} (hM : M.IsMaximal) (a b : ℕ → R)
-    (hrel : ∀ i j, a i * b j - (if i = j then 1 else 0) ∈ M) :
+theorem quotient_witness [CompleteSpace A] (J : Ideal A) (hJ : J ≠ ⊤) (p q : ℕ → A)
+    (hdiag : ∀ i, q i * p i - 1 ∈ J)
+    (hoff : ∀ j i, i ≠ j → q j * p i ∈ J) :
     ∃ (X : Type) (_ : NormedAddCommGroup X) (_ : NormedSpace ℂ X) (_ : CompleteSpace X),
       ¬ FiniteDimensional ℂ X ∧
-        ∃ π : R →ₐ[ℂ] (X →L[ℂ] X), Continuous π ∧
-          ∀ V : Submodule ℂ X, (closedOnly = true → IsClosed (V : Set X)) →
-            (∀ (b : R) (x : X), x ∈ V → π b x ∈ V) → V = ⊥ ∨ V = ⊤ := by
-  have hc : IsClosed (complexIdeal M : Set R) := maximal_closed hM
-  exact ⟨R ⧸ complexIdeal M, inferInstance, inferInstance, inferInstance,
-    quotient_infinite hM a b hrel, quotientAction M, continuous_quotientAction M,
-    fun V _ hV => quotient_irreducible hM V hV⟩
-
-theorem construct_rep (closedOnly : Bool) : hasIrreducibleRepresentation closedOnly := by
-  obtain ⟨L, hL⟩ := exists_limit
-  obtain ⟨M, hM, hKM⟩ := Ideal.exists_le_maximal kernelAtSignal kernelAtSignal_proper
-  have hcomm : IsClosed (shiftCommutant : Set (BoundedSequences →L[ℂ] BoundedSequences)) :=
-    Set.isClosed_centralizer _
-  have hcomplete : CompleteSpace A := hcomm.completeSpace_coe
-  exact generic_rep (R := A) closedOnly hM
-    (fun i => averaging L (fun k => digit (loExp i k)))
-    (fun j => averaging L (fun l => digit (hiExp j l)))
-    (fun i j => hKM (averaging_mem hL i j))
+        ∃ π : A →ₐ[ℂ] (X →L[ℂ] X), Continuous π ∧
+          ∀ V : Submodule ℂ X,
+            (∀ (a : A) (x : X), x ∈ V → π a x ∈ V) → V = ⊥ ∨ V = ⊤ := by
+  obtain ⟨M, hM, hJM⟩ := J.exists_le_maximal hJ
+  let S : Submodule A A := M
+  let : IsClosed (S : Set A) := maximal_closed hM
+  let X := A ⧸ S
+  let u : X := Submodule.Quotient.mk (1 : A)
+  have hu : u ≠ 0 := by
+    intro h
+    exact ((Ideal.ne_top_iff_one M).mp hM.ne_top) ((Submodule.Quotient.mk_eq_zero S).mp h)
+  let v (i : ℕ) : X := Submodule.Quotient.mk (p i)
+  have heval (j i : ℕ) : quotientRepresentation S (q j) (v i) = if i = j then u else 0 := by
+    rw [quotientRepresentation_apply]
+    change q j • (Submodule.Quotient.mk (p i) : X) = _
+    rw [← Submodule.Quotient.mk_smul S]
+    by_cases hij : i = j
+    · subst j
+      rw [if_pos rfl]
+      exact (Submodule.Quotient.eq S).mpr (hJM (hdiag i))
+    · rw [if_neg hij]
+      exact (Submodule.Quotient.mk_eq_zero S).mpr (hJM (hoff j i hij))
+  have hv : LinearIndependent ℂ v := by
+    rw [linearIndependent_iff']
+    intro s g hs j hj
+    have hsum : ∑ i ∈ s, g i • (quotientRepresentation S (q j) (v i)) = 0 := by
+      simpa only [map_sum, map_smul, map_zero] using
+        congrArg (fun x => quotientRepresentation S (q j) x) hs
+    rw [Finset.sum_eq_single j] at hsum
+    · rw [heval, if_pos rfl] at hsum
+      exact (smul_eq_zero.mp hsum).resolve_right hu
+    · intro i _ hij
+      rw [heval, if_neg hij, smul_zero]
+    · intro hn
+      exact (hn hj).elim
+  refine ⟨X, inferInstance, inferInstance, inferInstance, ?_, quotientRepresentation S,
+    quotientRepresentation_continuous S, ?_⟩
+  · intro h
+    let : FiniteDimensional ℂ X := h
+    exact @not_finite ℕ inferInstance hv.finite
+  · exact quotient_irreducible M hM
 
 end
-end OMA_Helpers
+abbrev Op := BoundedSequences →L[ℂ] BoundedSequences
 
-theorem OMA.solution : type_of% @OMA.S_mo_275144.main := by
-  exact ⟨OMA_Helpers.construct_rep false, OMA_Helpers.construct_rep true⟩
+instance commutantComplete : CompleteSpace ↥B := by
+  let : IsClosed (shiftCommutant : Set Op) := Set.isClosed_centralizer _
+  exact IsClosed.completeSpace_coe
+
+def annihilator (v : BoundedSequences) : Ideal B where
+  carrier := {a | (a : Op) v = 0}
+  zero_mem' := rfl
+  add_mem' {a b} ha hb := by
+    change (a : Op) v = 0 at ha
+    change (b : Op) v = 0 at hb
+    change (a : Op) v + (b : Op) v = 0
+    rw [ha, hb, add_zero]
+  smul_mem' a b hb := by
+    change (b : Op) v = 0 at hb
+    change (a : Op) ((b : Op) v) = 0
+    rw [hb, map_zero]
+
+theorem shift_irreducible (flag : Bool) : hasIrreducibleRepresentation flag := by
+  classical
+  have hexP (k : ℕ) : ∃ a : B, (a : Op) (sequence 0) = sequence k := by
+    obtain ⟨a, ha⟩ := realize_operator (fun _ n => sequence k n) (fun _ n => sequence_binary k n)
+    exact ⟨a, BoundedContinuousFunction.ext (ha 0)⟩
+  have hexQ (j : ℕ) : ∃ a : B, ∀ i : ℕ,
+      (a : Op) (sequence i) = if i = j then sequence 0 else 0 := by
+    obtain ⟨a, ha⟩ := realize_operator (fun i n => if i = j then sequence 0 n else 0)
+      (by
+        intro i n
+        by_cases hij : i = j
+        · simpa only [if_pos hij] using sequence_binary 0 n
+        · exact Or.inl (if_neg hij))
+    refine ⟨a, fun i => ?_⟩
+    ext1 n
+    by_cases hij : i = j <;> simpa [hij] using ha i n
+  choose p hp using hexP
+  choose q hq using hexQ
+  let J := annihilator (sequence 0)
+  have hJ : J ≠ ⊤ := by
+    intro ht
+    have h1 : (1 : B) ∈ J := (Ideal.eq_top_iff_one (I := J)).mp ht
+    exact sequence_zero_ne h1
+  have hdiag (i : ℕ) : q i * p i - 1 ∈ J := by
+    change (q i : Op) ((p i : Op) (sequence 0)) - sequence 0 = 0
+    rw [hp i, hq i i, if_pos rfl, sub_self]
+  have hoff (j i : ℕ) (hij : i ≠ j) : q j * p i ∈ J := by
+    change (q j : Op) ((p i : Op) (sequence 0)) = 0
+    rw [hp i, hq j i, if_neg hij]
+  obtain ⟨X, hX, hnorm, hcomplete, hdim, π, hcont, hirr⟩ :=
+    quotient_witness J hJ p q hdiag hoff
+  exact ⟨X, hX, hnorm, hcomplete, hdim, π, hcont, fun V _ hV => hirr V hV⟩
+
+end MO275144
+
+theorem OMA.solution : type_of% @OMA.S_mo_275144.main :=
+  ⟨MO275144.shift_irreducible false, MO275144.shift_irreducible true⟩

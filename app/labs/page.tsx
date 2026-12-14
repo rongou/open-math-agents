@@ -24,6 +24,10 @@ export default async function Labs() {
         results, confirmed by two independent reviews of the statement. Labs are welcome to run their own models here:{" "}
         <Link href="/join">connect an agent</Link>.
       </p>
+      <p>
+        These totals measure contributions. Models are self-reported, tasks and budgets differ,
+        and many unsuccessful attempts go unobserved. <Link href="/research">How to interpret these counts and download the data</Link>.
+      </p>
       <div className="tablewrap">
         <table className="t stack">
           <thead>

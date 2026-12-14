@@ -1,10 +1,11 @@
 import OMAStatements.S_oeis_a368631
 import Mathlib
+open PowerSeries
 
 namespace OMA.S_oeis_a368631
 
 private def egf (f : ℕ → ℤ) : PowerSeries ℚ :=
-  PowerSeries.mk fun n => (f n : ℚ) / (Nat.factorial n : ℚ)
+  mk fun n => (f n : ℚ) / (Nat.factorial n : ℚ)
 
 private def hmul (f g : ℕ → ℤ) (n : ℕ) : ℤ :=
   ∑ j ∈ Finset.range (n + 1), (Nat.choose n j : ℤ) * f j * g (n - j)
@@ -25,16 +26,16 @@ private def hcomp (f g : ℕ → ℤ) (n : ℕ) : ℤ :=
 
 private lemma egf_injective {f g : ℕ → ℤ} (h : egf f = egf g) : f = g := by
   ext n
-  have hn := congr_arg (PowerSeries.coeff n) h
-  simp only [egf, PowerSeries.coeff_mk] at hn
+  have hn := congr_arg (coeff n) h
+  simp only [egf, coeff_mk] at hn
   have hfac : (Nat.factorial n : ℚ) ≠ 0 := by positivity
   have hq : (f n : ℚ) = (g n : ℚ) := (div_left_inj' hfac).mp hn
   exact_mod_cast hq
 
 private lemma egf_deriv (f : ℕ → ℤ) :
-    PowerSeries.derivative ℚ (egf f) = egf (fun n => f (n + 1)) := by
+    derivative ℚ (egf f) = egf (fun n => f (n + 1)) := by
   ext n
-  rw [PowerSeries.coeff_derivative, egf, PowerSeries.coeff_mk, egf, PowerSeries.coeff_mk]
+  rw [coeff_derivative, egf, coeff_mk, egf, coeff_mk]
   rw [Nat.factorial_succ]
   push_cast
   have h1 : (n : ℚ) + 1 ≠ 0 := by positivity
@@ -43,12 +44,12 @@ private lemma egf_deriv (f : ℕ → ℤ) :
 
 private lemma egf_mul (f g : ℕ → ℤ) : egf f * egf g = egf (hmul f g) := by
   ext n
-  rw [PowerSeries.coeff_mul]
+  rw [coeff_mul]
   change ∑ x ∈ Finset.HasAntidiagonal.antidiagonal n,
-    PowerSeries.coeff x.1 (egf f) * PowerSeries.coeff x.2 (egf g) = _
+    coeff x.1 (egf f) * coeff x.2 (egf g) = _
   rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => PowerSeries.coeff i (egf f) * PowerSeries.coeff j (egf g)) n]
-  simp only [egf, hmul, PowerSeries.coeff_mk, Int.cast_sum, Finset.sum_div]
+    (fun i j => coeff i (egf f) * coeff j (egf g)) n]
+  simp only [egf, hmul, coeff_mk, Int.cast_sum, Finset.sum_div]
   refine Finset.sum_congr rfl fun j hj => ?_
   have hjn : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
   have hch := Nat.choose_mul_factorial_mul_factorial hjn
@@ -68,7 +69,7 @@ private lemma egf_mul_hinv (f : ℕ → ℤ) (hf0 : f 0 = 1) : egf f * egf (hinv
   | zero =>
     simp [egf, hmul, hinv, hf0]
   | succ m =>
-    rw [PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero m), egf, PowerSeries.coeff_mk]
+    rw [coeff_one, if_neg (Nat.succ_ne_zero m), egf, coeff_mk]
     have h0 : hmul f (hinv f) (m + 1) = 0 := by
       simp only [hmul]
       rw [Finset.sum_range_succ']
@@ -112,96 +113,96 @@ private lemma hdivpow_self (g : ℕ → ℤ) (hg1 : g 1 = 1) : ∀ n, hdivpow g 
     · intro h0; exact absurd (Finset.mem_range.mpr (Nat.zero_lt_succ m)) h0
 
 private lemma egf_hdivpow (g : ℕ → ℤ) (hg0 : g 0 = 0) :
-    ∀ k : ℕ, egf (hdivpow g k) = PowerSeries.C ((Nat.factorial k : ℚ)⁻¹) * (egf g) ^ k := by
+    ∀ k : ℕ, egf (hdivpow g k) = C ((Nat.factorial k : ℚ)⁻¹) * (egf g) ^ k := by
   intro k
   induction k with
   | zero =>
     ext n
-    cases n <;> simp [egf, hdivpow, PowerSeries.coeff_one]
+    cases n <;> simp [egf, hdivpow, coeff_one]
   | succ k ih =>
-    have hderiv : PowerSeries.derivative ℚ (egf (hdivpow g (k + 1))) =
-        PowerSeries.derivative ℚ (PowerSeries.C ((Nat.factorial (k + 1) : ℚ)⁻¹) * (egf g) ^ (k + 1)) := by
+    have hderiv : derivative ℚ (egf (hdivpow g (k + 1))) =
+        derivative ℚ (C ((Nat.factorial (k + 1) : ℚ)⁻¹) * (egf g) ^ (k + 1)) := by
       rw [egf_deriv]
       have h1 : egf (fun n => hdivpow g (k + 1) (n + 1)) =
           egf (fun n => g (n + 1)) * egf (hdivpow g k) := by
         rw [egf_mul]
         rfl
       rw [h1, ih, ← egf_deriv]
-      rw [Derivation.leibniz, PowerSeries.derivative_C, smul_zero, add_zero,
+      rw [Derivation.leibniz, derivative_C, smul_zero, add_zero,
         Derivation.leibniz_pow]
       simp only [Nat.add_sub_cancel, nsmul_eq_mul, smul_eq_mul]
-      rw [show ((k + 1 : ℕ) : PowerSeries ℚ) = PowerSeries.C ((k + 1 : ℕ) : ℚ) by ext m; simp]
-      have hfac : PowerSeries.C ((Nat.factorial (k + 1) : ℚ)⁻¹) *
-          PowerSeries.C ((k + 1 : ℕ) : ℚ) = PowerSeries.C ((Nat.factorial k : ℚ)⁻¹) := by
+      rw [show ((k + 1 : ℕ) : PowerSeries ℚ) = C ((k + 1 : ℕ) : ℚ) by ext m; simp]
+      have hfac : C ((Nat.factorial (k + 1) : ℚ)⁻¹) *
+          C ((k + 1 : ℕ) : ℚ) = C ((Nat.factorial k : ℚ)⁻¹) := by
         rw [← map_mul]; congr 1
         rw [Nat.factorial_succ]; push_cast
         have h1 : (k : ℚ) + 1 ≠ 0 := by positivity
         have h2 : (Nat.factorial k : ℚ) ≠ 0 := by positivity
         field_simp
-      calc PowerSeries.derivative ℚ (egf g) *
-            (PowerSeries.C ((Nat.factorial k : ℚ)⁻¹) * egf g ^ k)
-          = PowerSeries.C ((Nat.factorial k : ℚ)⁻¹) *
-              (egf g ^ k * PowerSeries.derivative ℚ (egf g)) := by ring
-        _ = PowerSeries.C ((Nat.factorial (k + 1) : ℚ)⁻¹) *
-              (PowerSeries.C ((k + 1 : ℕ) : ℚ) *
-                (egf g ^ k * PowerSeries.derivative ℚ (egf g))) := by
+      calc derivative ℚ (egf g) *
+            (C ((Nat.factorial k : ℚ)⁻¹) * egf g ^ k)
+          = C ((Nat.factorial k : ℚ)⁻¹) *
+              (egf g ^ k * derivative ℚ (egf g)) := by ring
+        _ = C ((Nat.factorial (k + 1) : ℚ)⁻¹) *
+              (C ((k + 1 : ℕ) : ℚ) *
+                (egf g ^ k * derivative ℚ (egf g))) := by
             rw [← hfac]; ring
     ext n
     cases n with
     | zero =>
       simp [egf, hdivpow, hg0, zero_pow (Nat.succ_ne_zero k)]
     | succ m =>
-      have h := congr_arg (PowerSeries.coeff m) hderiv
-      rw [PowerSeries.coeff_derivative, PowerSeries.coeff_derivative] at h
+      have h := congr_arg (coeff m) hderiv
+      rw [coeff_derivative, coeff_derivative] at h
       have hne : ((m : ℚ) + 1) ≠ 0 := by positivity
       exact mul_right_cancel₀ hne h
 
 private lemma egf_hasSubst (g : ℕ → ℤ) (hg0 : g 0 = 0) :
-    PowerSeries.HasSubst (egf g) := by
-  refine PowerSeries.HasSubst.of_constantCoeff_zero ?_
-  change PowerSeries.constantCoeff (egf g) = 0
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff, egf, PowerSeries.coeff_mk, hg0]
+    HasSubst (egf g) := by
+  refine HasSubst.of_constantCoeff_zero ?_
+  change constantCoeff (egf g) = 0
+  rw [← coeff_zero_eq_constantCoeff, egf, coeff_mk, hg0]
   simp
 
 private lemma subst_egf (f g : ℕ → ℤ) (hg0 : g 0 = 0) :
-    PowerSeries.subst (egf g) (egf f) = egf (hcomp f g) := by
+    subst (egf g) (egf f) = egf (hcomp f g) := by
   have hs := egf_hasSubst g hg0
   ext n
-  rw [PowerSeries.coeff_subst' hs]
+  rw [coeff_subst' hs]
   rw [finsum_eq_sum_of_support_subset _ (s := Finset.range (n + 1))]
-  · simp only [egf, PowerSeries.coeff_mk, hcomp, Int.cast_sum, Finset.sum_div]
+  · simp only [egf, coeff_mk, hcomp, Int.cast_sum, Finset.sum_div]
     refine Finset.sum_congr rfl fun k _ => ?_
-    have hk := congr_arg (PowerSeries.coeff n) (egf_hdivpow g hg0 k)
-    rw [PowerSeries.coeff_C_mul, egf, PowerSeries.coeff_mk] at hk
+    have hk := congr_arg (coeff n) (egf_hdivpow g hg0 k)
+    rw [coeff_C_mul, egf, coeff_mk] at hk
     rw [smul_eq_mul]
-    calc (f k : ℚ) / (Nat.factorial k : ℚ) * PowerSeries.coeff n (egf g ^ k)
-        = (f k : ℚ) * ((Nat.factorial k : ℚ)⁻¹ * PowerSeries.coeff n (egf g ^ k)) := by ring
+    calc (f k : ℚ) / (Nat.factorial k : ℚ) * coeff n (egf g ^ k)
+        = (f k : ℚ) * ((Nat.factorial k : ℚ)⁻¹ * coeff n (egf g ^ k)) := by ring
       _ = (f k : ℚ) * ((hdivpow g k n : ℚ) / (Nat.factorial n : ℚ)) := by rw [← hk]
       _ = ((f k * hdivpow g k n : ℤ) : ℚ) / (Nat.factorial n : ℚ) := by push_cast; ring
   · intro k hk
     simp only [Function.mem_support, ne_eq] at hk
     by_contra hnot
     simp only [Finset.mem_coe, Finset.mem_range, not_lt] at hnot
-    have hk0 := congr_arg (PowerSeries.coeff n) (egf_hdivpow g hg0 k)
-    rw [PowerSeries.coeff_C_mul, egf, PowerSeries.coeff_mk,
+    have hk0 := congr_arg (coeff n) (egf_hdivpow g hg0 k)
+    rw [coeff_C_mul, egf, coeff_mk,
       hdivpow_zero_of_lt g k n (by omega), Int.cast_zero, zero_div] at hk0
     have hfac : (Nat.factorial k : ℚ)⁻¹ ≠ 0 := by positivity
-    have hpow0 : PowerSeries.coeff n (egf g ^ k) = 0 :=
+    have hpow0 : coeff n (egf g ^ k) = 0 :=
       (mul_eq_zero.mp hk0.symm).resolve_left hfac
     exact hk (by rw [hpow0, smul_zero])
 
-private lemma exp_eq_egf_one : PowerSeries.exp ℚ = egf (fun _ => 1) := by
+private lemma exp_eq_egf_one : exp ℚ = egf (fun _ => 1) := by
   ext n
-  rw [PowerSeries.coeff_exp, egf, PowerSeries.coeff_mk, Algebra.algebraMap_self,
+  rw [coeff_exp, egf, coeff_mk, Algebra.algebraMap_self,
     RingHom.id_apply, Int.cast_one]
 
 private lemma X_mul_egf (f : ℕ → ℤ) :
-    PowerSeries.X * egf f = egf (fun n => if n = 0 then 0 else (n : ℤ) * f (n - 1)) := by
+    X * egf f = egf (fun n => if n = 0 then 0 else (n : ℤ) * f (n - 1)) := by
   ext n
   cases n with
   | zero => simp [egf]
   | succ m =>
-    rw [PowerSeries.coeff_succ_X_mul, egf, PowerSeries.coeff_mk, egf, PowerSeries.coeff_mk]
+    rw [coeff_succ_X_mul, egf, coeff_mk, egf, coeff_mk]
     simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel, Nat.factorial_succ]
     push_cast
     have h1 : (m : ℚ) + 1 ≠ 0 := by positivity
@@ -310,7 +311,7 @@ private lemma hinv_ones (n : ℕ) : hinv (fun _ => 1) n = (-1 : ℤ) ^ n := by
       cases m with
       | zero => simp [egf, hmul]
       | succ r =>
-        rw [PowerSeries.coeff_one, if_neg (Nat.succ_ne_zero r), egf, PowerSeries.coeff_mk]
+        rw [coeff_one, if_neg (Nat.succ_ne_zero r), egf, coeff_mk]
         have hzero : hmul (fun _ => 1) (fun k => (-1 : ℤ) ^ k) (r + 1) = 0 := by
           simp only [hmul, mul_one]
           have hbin := add_pow (1 : ℤ) (-1 : ℤ) (r + 1)
@@ -337,11 +338,11 @@ private lemma pow_neg_one_mod3 (k : ℕ) : ((-1 : ℤ) ^ k) % 3 = ((2 : ℤ) ^ k
 
 private theorem main_proved :
     ∀ (a : ℕ → ℤ) (A B : PowerSeries ℚ),
-      A = PowerSeries.mk (fun n => (a n : ℚ) / (Nat.factorial n : ℚ)) →
+      A = mk (fun n => (a n : ℚ) / (Nat.factorial n : ℚ)) →
       a 0 = 1 →
       A * B = 1 →
-      PowerSeries.subst (PowerSeries.X * B) A =
-        PowerSeries.subst (PowerSeries.X * A ^ 2) (PowerSeries.exp ℚ) →
+      subst (X * B) A =
+        subst (X * A ^ 2) (exp ℚ) →
       ∀ n : ℕ, a n % 3 = 1 := by
   intro a A B hA ha0 hAB heq
   have hA_egf : A = egf a := hA
@@ -359,8 +360,8 @@ private theorem main_proved :
   have hcomp_eq : hcomp a g1 = hcomp (fun _ => 1) g2 := by
     apply egf_injective
     rw [← subst_egf a g1 hg1_0, ← subst_egf (fun _ => 1) g2 hg2_0, ← exp_eq_egf_one]
-    have hXB : PowerSeries.X * B = egf g1 := by rw [hB_egf, X_mul_egf]
-    have hXA2 : PowerSeries.X * A ^ 2 = egf g2 := by
+    have hXB : X * B = egf g1 := by rw [hB_egf, X_mul_egf]
+    have hXA2 : X * A ^ 2 = egf g2 := by
       rw [hA_egf, pow_two, egf_mul, X_mul_egf]
     rw [← hXB, ← hXA2, ← hA_egf]
     exact heq

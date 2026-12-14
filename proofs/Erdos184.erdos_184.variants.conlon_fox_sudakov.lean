@@ -810,7 +810,7 @@ theorem sampled_bipartite_cut_lower_tail (p : unitInterval)
 def neighborsIn (P : SimpleGraph V) [DecidableRel P.Adj] (v : V) (A : Finset V) :=
   A.filter (P.Adj v)
 
-lemma card_interedges_eq_sum_neighborsIn {V : Type cycleUniverse3} [_contextInstance1 : Fintype V] [_contextInstance2 : DecidableEq V] (P : SimpleGraph V) [DecidableRel P.Adj]
+lemma zz06 {V : Type cycleUniverse3} [_contextInstance1 : Fintype V] [_contextInstance2 : DecidableEq V] (P : SimpleGraph V) [DecidableRel P.Adj]
     (A B : Finset V) : (P.interedges A B).card = ∑ v ∈ A, (neighborsIn P v B).card := by
   simp only [SimpleGraph.interedges, Rel.interedges, neighborsIn, Finset.card_filter]
   rw [Finset.sum_product]
@@ -901,7 +901,7 @@ lemma cut_card_lower_of_neighbors (P : SimpleGraph V) [DecidableRel P.Adj]
     (A B Q : Finset V) (hQA : Q ⊆ A) (c : ℝ)
     (hc : ∀ v ∈ Q, c ≤ (neighborsIn P v B).card) :
     c * Q.card ≤ ((P.interedges A B).card : ℝ) := by
-  rw [card_interedges_eq_sum_neighborsIn, Nat.cast_sum]
+  rw [zz06, Nat.cast_sum]
   calc
     _ = ∑ v ∈ Q, c := by simp [mul_comm]
     _ ≤ ∑ v ∈ Q, ((neighborsIn P v B).card : ℝ) := Finset.sum_le_sum hc
@@ -997,7 +997,7 @@ theorem exists_approximating_witness (P : SimpleGraph V) [DecidableRel P.Adj]
     exact (mul_le_mul_of_nonneg_right hg (exp_pos _).le).trans_lt hmiss
   have hsum : ∑ v ∈ A, w v ≤ τ * A.card := by
     dsimp [w]
-    rw [← Nat.cast_sum, ← card_interedges_eq_sum_neighborsIn]
+    rw [← Nat.cast_sum, ← zz06]
     exact hbad.le
   obtain ⟨S,hSA,hSc,hSw,hSh⟩ := exists_small_weighted_hitting_set A
     (Finset.card_pos.mp (by exact_mod_cast ha)) good (fun v => neighborsIn P v A)
@@ -1131,7 +1131,7 @@ lemma cutExpansion_minDegree (P : SimpleGraph V) [DecidableRel P.Adj]
       omega
     exact_mod_cast this
   simp only [Finset.card_singleton, Nat.cast_one, min_eq_left hc, mul_one] at ht
-  rw [card_interedges_eq_sum_neighborsIn, Finset.sum_singleton] at ht
+  rw [zz06, Finset.sum_singleton] at ht
   have heq : neighborsIn P v ({v} : Finset V)ᶜ = neighborsIn P v Finset.univ := by
     ext x
     simp only [neighborsIn, Finset.mem_filter, Finset.mem_compl, Finset.mem_singleton,
@@ -1344,7 +1344,7 @@ open scoped Topology
 noncomputable section
 namespace ErdosGallai.Sampling
 
-lemma eventually_monomial_lt (K c a b : ℝ) (hc : 0 < c) (hab : a < b) :
+lemma zz00 (K c a b : ℝ) (hc : 0 < c) (hab : a < b) :
     ∀ᶠ D : ℝ in atTop, K * D^a < c * D^b := by
   have ht : Tendsto (fun D : ℝ => K * D^(a-b)) atTop (𝓝 0) := by
     have hh := (tendsto_rpow_neg_atTop (sub_pos.mpr hab)).const_mul K
@@ -1374,15 +1374,6 @@ def samplingScaleError (c p D : ℝ) : ℝ :=
   exp (-p/3 * D^(9/10 : ℝ)) +
     D^(51/50 : ℝ) * exp (-(p*c/8) * D^(9/10 : ℝ)) +
     (2*(4/c+2)) * (D^(23/20 : ℝ) * exp (-(p^3*c^2/512) * D^(39/50 : ℝ)))
-
-lemma samplingScaleError_tendsto (c p : ℝ) (hc : 0 < c) (hp : 0 < p) :
-    Tendsto (samplingScaleError c p) atTop (𝓝 0) := by
-  have h0 := tendsto_monomial_exp_neg_power 0 (9/10) (p/3) (by norm_num) (by positivity)
-  have h1 := tendsto_monomial_exp_neg_power (51/50) (9/10) (p*c/8) (by norm_num) (by positivity)
-  have h2 := (tendsto_monomial_exp_neg_power (23/20) (39/50) (p^3*c^2/512)
-    (by norm_num) (by positivity)).const_mul (2*(4/c+2))
-  unfold samplingScaleError
-  simpa [neg_div, Real.rpow_zero] using (h0.add h1).add h2
 
 def SamplingScaleReady (c p D : ℝ) (r : ℕ) : Prop :=
   let h := c*D^(9/10 : ℝ)
@@ -1485,92 +1476,6 @@ lemma sampling_witness_error_le (c p D : ℝ) (r : ℕ) (hc : 0 < c) (hp : 0 < p
     exact (mul_le_mul hpoly hexpcost (exp_pos _).le (by positivity)).trans_eq (by ring)
   exact hwitness
 
-lemma eventually_samplingScaleReady (c p : ℝ) (hc : 0 < c) (hp : 0 < p) :
-    ∀ᶠ D : ℝ in atTop, ∀ r : ℕ,
-      D^(9/10 : ℝ) ≤ r → (r : ℝ) ≤ D^(51/50 : ℝ) → SamplingScaleReady c p D r := by
-  let K := 4/c+2
-  have hK : 0 < K := by dsimp [K]; positivity
-  have hmiss : Tendsto (fun D : ℝ => D^(51/50 : ℝ) * exp (-p/4*D^(1/100 : ℝ)))
-      atTop (𝓝 0) := by
-    convert tendsto_monomial_exp_neg_power (51/50) (1/100) (p/4)
-      (by norm_num) (by positivity) using 1 ; simp [neg_div]
-  filter_upwards [eventually_ge_atTop (1 : ℝ),
-    (tendsto_rpow_atTop (show (0 : ℝ) < 9/10 by norm_num)).eventually_ge_atTop 2,
-    eventually_monomial_lt 1 (p*c/4) (37/50) (9/10) (by positivity) (by norm_num),
-    eventually_monomial_lt 1 c (1/100) (9/10) hc (by norm_num),
-    hmiss.eventually_lt_const (show (0 : ℝ) < 1/2 by norm_num),
-    eventually_monomial_lt (4/(p*c)) (1/4) (-4/25) 0 (by norm_num) (by norm_num),
-    eventually_monomial_lt (4/c) (1/4) (-3/20) 0 (by norm_num) (by norm_num),
-    eventually_monomial_lt 1 (p^2*c/24) (37/50) (9/10) (by positivity) (by norm_num),
-    eventually_monomial_lt (4/(p*c)) (p^2*c/24) (43/50) (9/10) (by positivity) (by norm_num),
-    eventually_monomial_lt (4/c) (p^2*c/24) (87/100) (9/10) (by positivity) (by norm_num),
-    eventually_log_le_small_power,
-    eventually_monomial_lt ((51/50)*K) (p^3*c^2/512) (23/100) (39/50)
-      (by positivity) (by norm_num)] with D hD h2 hτ hM hm hε₁ hε₂ ht₀ ht₁ ht₂ hlog hcost
-  intro r hrlo hrhi
-  have hDpos : 0 < D := by linarith
-  have hr2 : 2 ≤ r := by exact_mod_cast h2.trans hrlo
-  have hrpos : 0 < (r : ℝ) := by exact_mod_cast (show 0 < r by omega)
-  let h := c*D^(9/10 : ℝ)
-  let τ := D^(37/50 : ℝ)
-  let M := D^(1/100 : ℝ)
-  have hh : 0 < h := by dsimp [h]; positivity
-  have hτpos : 0 < τ := Real.rpow_pos_of_pos hDpos _
-  have hMpos : 0 < M := Real.rpow_pos_of_pos hDpos _
-  have he₁ : 4*τ/(p*h) = (4/(p*c))*D^(-4/25 : ℝ) := by
-    dsimp [τ,h]
-    rw [show (-4/25 : ℝ) =37/50-9/10 by norm_num, Real.rpow_sub hDpos]
-    field_simp
-  have he₂ : 4*τ*M/h = (4/c)*D^(-3/20 : ℝ) := by
-    dsimp [τ,M,h]
-    rw [show (-3/20 : ℝ) =(37/50+1/100)-9/10 by norm_num,
-      Real.rpow_sub hDpos, Real.rpow_add hDpos]
-    field_simp
-  have hm₁ : D^(51/50 : ℝ)*((4/(p*c))*D^(-4/25 : ℝ)) =
-      (4/(p*c))*D^(43/50 : ℝ) := by
-    rw [mul_left_comm, ← Real.rpow_add hDpos]
-    norm_num
-  have hm₂ : D^(51/50 : ℝ)*((4/c)*D^(-3/20 : ℝ)) =
-      (4/c)*D^(87/100 : ℝ) := by
-    rw [mul_left_comm, ← Real.rpow_add hDpos]
-    norm_num
-  refine ⟨hr2, ?_, (by simpa only [one_mul] using hM.le), ?_, ?_, ?_, ?_⟩
-  · change τ < p*h/4
-    dsimp [τ,h]
-    simpa only [one_mul, div_mul_eq_mul_div, mul_assoc] using hτ
-  · change (r : ℝ)*exp (-p*M/4) < 1/2
-    calc
-      _ ≤ D^(51/50 : ℝ)*exp (-p*M/4) := mul_le_mul_of_nonneg_right hrhi (exp_pos _).le
-      _ < _ := by simpa [M, div_mul_eq_mul_div] using hm
-  · change 4*τ/(p*h)+4*τ*M/h ≤ 1/2
-    rw [he₁, he₂]
-    simp only [Real.rpow_zero, mul_one] at hε₁ hε₂
-    linarith
-  · change τ+(r : ℝ)*(4*τ/(p*h)+4*τ*M/h) ≤ p^2*h/8
-    rw [he₁,he₂]
-    have ht : (r : ℝ)*((4/(p*c))*D^(-4/25 : ℝ)+(4/c)*D^(-3/20 : ℝ)) ≤
-        (4/(p*c))*D^(43/50 : ℝ)+(4/c)*D^(87/100 : ℝ) := by
-      calc
-        _ ≤ D^(51/50 : ℝ)*((4/(p*c))*D^(-4/25 : ℝ)+(4/c)*D^(-3/20 : ℝ)) := by
-          apply mul_le_mul_of_nonneg_right hrhi; positivity
-        _ = _ := by rw [mul_add, hm₁, hm₂]
-    dsimp [τ,h]
-    nlinarith
-  · change exp (-p*r/3)+r*exp (-p*h/8)+
-      2*r*((⌈4*r*M/h⌉₊+1 : ℕ) : ℝ)*(r : ℝ)^⌈4*r*M/h⌉₊*
-        exp (-p^3*h^2/(256*r)) ≤ samplingScaleError c p D
-    have hwitness := sampling_witness_error_le c p D r hc hp hD hrpos hrhi hlog hcost.le
-    have hsize : exp (-p*r/3) ≤ exp (-p/3*D^(9/10 : ℝ)) := by
-      apply exp_le_exp.mpr
-      have ht := mul_le_mul_of_nonneg_left hrlo hp.le
-      nlinarith
-    have hdegree : (r : ℝ)*exp (-p*h/8) ≤
-        D^(51/50 : ℝ)*exp (-(p*c/8)*D^(9/10 : ℝ)) := by
-      have heq : -p*h/8=-(p*c/8)*D^(9/10 : ℝ) := by dsimp [h]; ring
-      rw [heq]
-      exact mul_le_mul_of_nonneg_right hrhi (exp_pos _).le
-    exact add_le_add (add_le_add hsize hdegree) hwitness
-
 end ErdosGallai.Sampling
 
 namespace ErdosGallai
@@ -1638,16 +1543,16 @@ lemma eventually_thinningReady (c : ℝ) (hc : 0 < c) :
     (by norm_num) (by norm_num)
   filter_upwards [eventually_ge_atTop (1 : ℝ),
     (tendsto_rpow_atTop (show (0 : ℝ) < 9 / 10 by norm_num)).eventually_ge_atTop 2,
-    eventually_monomial_lt 1 (c / 4) (37 / 50) (179 / 200) (by positivity) (by norm_num),
-    eventually_monomial_lt 1 c (1 / 100) (9 / 10) hc (by norm_num),
+    zz00 1 (c / 4) (37 / 50) (179 / 200) (by positivity) (by norm_num),
+    zz00 1 c (1 / 100) (9 / 10) hc (by norm_num),
     hmiss.eventually_lt_const (show (0 : ℝ) < 1 / 2 by norm_num),
-    eventually_monomial_lt (4 / c) (1 / 4) (-31 / 200) 0 (by norm_num) (by norm_num),
-    eventually_monomial_lt (4 / c) (1 / 4) (-3 / 20) 0 (by norm_num) (by norm_num),
-    eventually_monomial_lt 1 (c / 24) (37 / 50) (89 / 100) (by positivity) (by norm_num),
-    eventually_monomial_lt (4 / c) (c / 24) (173 / 200) (89 / 100) (by positivity) (by norm_num),
-    eventually_monomial_lt (4 / c) (c / 24) (87 / 100) (89 / 100) (by positivity) (by norm_num),
+    zz00 (4 / c) (1 / 4) (-31 / 200) 0 (by norm_num) (by norm_num),
+    zz00 (4 / c) (1 / 4) (-3 / 20) 0 (by norm_num) (by norm_num),
+    zz00 1 (c / 24) (37 / 50) (89 / 100) (by positivity) (by norm_num),
+    zz00 (4 / c) (c / 24) (173 / 200) (89 / 100) (by positivity) (by norm_num),
+    zz00 (4 / c) (c / 24) (87 / 100) (89 / 100) (by positivity) (by norm_num),
     eventually_log_le_small_power,
-    eventually_monomial_lt ((51 / 50) * (4 / c + 2)) (c ^ 2 / 512) (23 / 100) (153 / 200)
+    zz00 ((51 / 50) * (4 / c + 2)) (c ^ 2 / 512) (23 / 100) (153 / 200)
       (by positivity) (by norm_num)] with D hD h2 hτ hM hm hε₁ hε₂ ht₀ ht₁ ht₂ hlog hcost
   intro r hrlo hrhi
   have hDpos : 0 < D := by linarith
@@ -2476,7 +2381,7 @@ theorem reservoir_preparation (c : ℝ) (hc : 0 < c) :
       1 ≤ D ∧ thinning D ≤ 1 / 12 ∧ 4 ≤ a * D ^ (179 / 200 : ℝ) := by
     filter_upwards [eventually_ge_atTop (1 : ℝ),
       thinning_tendsto.eventually_le_const (show (0 : ℝ) < 1 / 12 by norm_num),
-      Sampling.eventually_monomial_lt 4 a 0 (179 / 200)
+      Sampling.zz00 4 a 0 (179 / 200)
         ha (by norm_num)] with D hD hq hp
     exact ⟨hD, hq, by simpa using hp.le⟩
   obtain ⟨D₃,hD₃⟩ := hready.exists_forall_of_atTop
@@ -2602,16 +2507,6 @@ lemma boundary_sym2_injective (P : SimpleGraph V) [DecidableRel P.Adj]
     have hfirst : e.1 = f.2 := congrArg Prod.fst h
     exact False.elim ((Finset.mem_compl.mp hf2) (hfirst ▸ he1))
 
-lemma deleted_boundary_card_le (P : SimpleGraph V) [DecidableRel P.Adj]
-    (U : Finset V) (F : Finset (Sym2 V)) :
-    ((P.interedges U Uᶜ).filter (fun e => s(e.1, e.2) ∈ F)).card ≤ F.card := by
-  apply Finset.card_le_card_of_injOn (fun e : V × V => s(e.1, e.2))
-  · intro e he
-    exact (Finset.mem_filter.mp he).2
-  · exact (boundary_sym2_injective P U).mono (by
-      intro e he
-      exact (Finset.mem_filter.mp he).1)
-
 theorem routing_union_growth_step_of_boundary
     (P : SimpleGraph V) [DecidableRel P.Adj]
     (h : ℝ) (hexp : CutExpansion P h)
@@ -2691,27 +2586,6 @@ theorem routing_union_growth_step_of_boundary
     _ ≤ (B.card : ℝ) + ((Bnext \ B).card : ℝ) := add_le_add (le_refl _) hdiv
     _ = (Bnext.card : ℝ) := by linarith
 
-theorem routing_union_growth_step
-    (P : SimpleGraph V) [DecidableRel P.Adj]
-    (h : ℝ) (hexp : CutExpansion P h)
-    (hr : 0 < (Fintype.card V : ℝ))
-    (F : Finset (Sym2 V)) (B Bnext : Finset V)
-    (W : V → Finset V)
-    (hmono : B ⊆ Bnext)
-    (hsmall : (B.card : ℝ) ≤ (Fintype.card V : ℝ) / 2)
-    (hF : (F.card : ℝ) ≤ h * (B.card : ℝ) / 4)
-    (hW : ∀ v ∈ B, ((W v).card : ℝ) ≤ h / 4)
-    (hextend : ∀ v ∈ B, ∀ w ∉ B, P.Adj v w → s(v, w) ∉ F →
-      w ∉ W v → w ∈ Bnext) :
-    (1 + h / (2 * (Fintype.card V : ℝ))) * (B.card : ℝ) ≤
-      (Bnext.card : ℝ) := by
-  apply routing_union_growth_step_of_boundary P h hexp hr F B Bnext W hmono hsmall
-  · have hd : (((P.interedges B Bᶜ).filter (fun e => s(e.1, e.2) ∈ F)).card : ℝ) ≤ F.card := by
-      exact_mod_cast deleted_boundary_card_le P B F
-    exact hd.trans hF
-  · exact hW
-  · exact hextend
-
 def avoidGraph (P : SimpleGraph V) (F : Finset (Sym2 V)) (W : Finset V) :
     SimpleGraph V where
   Adj v w := P.Adj v w ∧ s(v, w) ∉ F ∧ v ∉ W ∧ w ∉ W
@@ -2762,162 +2636,6 @@ lemma walkBall_step (G : SimpleGraph V) (s v w : V) (t : ℕ)
 noncomputable def rootBallUnion (P : SimpleGraph V) (F : Finset (Sym2 V))
     (W : V → Finset V) (A : Finset V) (t : ℕ) : Finset V :=
   A.biUnion (fun s => walkBall (avoidGraph P F (W s)) s t)
-
-lemma rootBallUnion_mono_time (P : SimpleGraph V) (F : Finset (Sym2 V))
-    (W : V → Finset V) (A : Finset V) {t u : ℕ} (htu : t ≤ u) :
-    rootBallUnion P F W A t ⊆ rootBallUnion P F W A u :=
-  Finset.biUnion_mono (fun s _ => walkBall_mono _ s htu)
-
-lemma roots_subset_rootBallUnion (P : SimpleGraph V) (F : Finset (Sym2 V))
-    (W : V → Finset V) (A : Finset V) (t : ℕ) : A ⊆ rootBallUnion P F W A t := by
-  intro s hs
-  exact Finset.mem_biUnion.mpr ⟨s, hs, root_mem_walkBall _ _ _⟩
-
-theorem rootBallUnion_growth_step
-    (P : SimpleGraph V) [DecidableRel P.Adj]
-    (h : ℝ) (hexp : CutExpansion P h)
-    (hr : 0 < (Fintype.card V : ℝ))
-    (F : Finset (Sym2 V)) (W : V → Finset V) (A : Finset V) (t : ℕ)
-    (hroots : ∀ s ∈ A, s ∉ W s)
-    (hW : ∀ s ∈ A, ((W s).card : ℝ) ≤ h / 4)
-    (hsmall : ((rootBallUnion P F W A t).card : ℝ) ≤ (Fintype.card V : ℝ) / 2)
-    (hF : (F.card : ℝ) ≤ h * (rootBallUnion P F W A t).card / 4) :
-    (1 + h / (2 * (Fintype.card V : ℝ))) * (rootBallUnion P F W A t).card ≤
-      ((rootBallUnion P F W A (t + 1)).card : ℝ) := by
-  classical
-  let B := rootBallUnion P F W A t
-  have hchoose : ∀ v ∈ B, ∃ s ∈ A, v ∈ walkBall (avoidGraph P F (W s)) s t := by
-    intro v hv
-    exact Finset.mem_biUnion.mp hv
-  choose s hsA hreach using hchoose
-  let forbid : V → Finset V := fun v => if hv : v ∈ B then W (s v hv) else ∅
-  apply routing_union_growth_step P h hexp hr F B (rootBallUnion P F W A (t + 1)) forbid
-      (rootBallUnion_mono_time P F W A (Nat.le_succ t)) hsmall hF
-  · intro v hv
-    simpa only [forbid, dif_pos hv] using hW (s v hv) (hsA v hv)
-  · intro v hv w _ hadj hdel hforbid
-    have hvs : v ∈ walkBall (avoidGraph P F (W (s v hv))) (s v hv) t := hreach v hv
-    have hnv : v ∉ W (s v hv) :=
-      (Finset.disjoint_left.mp (ball_avoids P F (W (s v hv)) (s v hv)
-        (hroots (s v hv) (hsA v hv)) t)) hvs
-    have hnw : w ∉ W (s v hv) := by simpa only [forbid, dif_pos hv] using hforbid
-    exact Finset.mem_biUnion.mpr ⟨s v hv, hsA v hv,
-      walkBall_step _ _ v w t hvs ⟨hadj, hdel, hnv, hnw⟩⟩
-
-theorem rootBallUnion_growth_block
-    (P : SimpleGraph V) [DecidableRel P.Adj]
-    (h : ℝ) (hh : 0 ≤ h) (hexp : CutExpansion P h)
-    (hr : 0 < (Fintype.card V : ℝ))
-    (F : Finset (Sym2 V)) (W : V → Finset V) (A : Finset V) (t g : ℕ)
-    (hroots : ∀ s ∈ A, s ∉ W s)
-    (hW : ∀ s ∈ A, ((W s).card : ℝ) ≤ h / 4)
-    (hpos : 1 ≤ (rootBallUnion P F W A t).card)
-    (hF : (F.card : ℝ) ≤ h * (rootBallUnion P F W A t).card / 4)
-    (hg : (Fintype.card V : ℝ) / 2 < (1 + h / (2 * (Fintype.card V : ℝ))) ^ g) :
-    (Fintype.card V : ℝ) / 2 < (rootBallUnion P F W A (t + g)).card := by
-  by_contra hnot
-  have hend := le_of_not_gt hnot
-  let b : ℕ → ℝ := fun j => (rootBallUnion P F W A (t + j)).card
-  let c : ℝ := 1 + h / (2 * (Fintype.card V : ℝ))
-  have hc : 0 ≤ c := by dsimp [c]; positivity
-  have hmono : Monotone b := by
-    intro j k hjk
-    dsimp [b]
-    exact_mod_cast Finset.card_le_card
-      (rootBallUnion_mono_time P F W A (Nat.add_le_add_left hjk t))
-  have hbase : 1 ≤ b 0 := by dsimp [b]; simpa using (Nat.cast_le (α := ℝ)).mpr hpos
-  have hstep : ∀ j < g, c * b j ≤ b (j + 1) := by
-    intro j hj
-    have hsmall : b j ≤ (Fintype.card V : ℝ) / 2 :=
-      (hmono (Nat.le_of_lt hj)).trans hend
-    have hFj : (F.card : ℝ) ≤ h * (rootBallUnion P F W A (t + j)).card / 4 := by
-      have hbj := hmono (Nat.zero_le j)
-      dsimp [b] at hbj
-      nlinarith
-    simpa only [c, b, Nat.add_assoc] using
-      rootBallUnion_growth_step P h hexp hr F W A (t + j) hroots hW hsmall hFj
-  have hpow : ∀ j ≤ g, c ^ j ≤ b j := by
-    intro j
-    induction j with
-    | zero => intro _; simpa using hbase
-    | succ j ih =>
-      intro hjg
-      calc
-        c ^ (j + 1) = c * c ^ j := by rw [pow_succ]; ring
-        _ ≤ c * b j := mul_le_mul_of_nonneg_left (ih (by omega)) hc
-        _ ≤ b (j + 1) := hstep j (by omega)
-  exact (not_lt_of_ge ((hpow g le_rfl).trans hend)) hg
-
-lemma rootBallUnion_halve (P : SimpleGraph V) (F : Finset (Sym2 V))
-    (W : V → Finset V) (A : Finset V) (t k : ℕ) (u : ℝ)
-    (hcard : A.card ≤ 2 * k)
-    (hlarge : 2 * u < (rootBallUnion P F W A t).card) :
-    ∃ A' ⊆ A, A'.card ≤ k ∧ u < (rootBallUnion P F W A' t).card := by
-  obtain ⟨A₁, hsub, hcard₁⟩ := Finset.exists_subset_card_eq (min_le_right k A.card)
-  let A₂ := A \ A₁
-  have hcard₂ : A₂.card ≤ k := by
-    dsimp [A₂]
-    rw [Finset.card_sdiff_of_subset hsub, hcard₁]
-    omega
-  have hcover : A₁ ∪ A₂ = A := Finset.union_sdiff_of_subset hsub
-  have hcount : (rootBallUnion P F W A t).card ≤
-      (rootBallUnion P F W A₁ t).card + (rootBallUnion P F W A₂ t).card := by
-    conv_lhs => rw [← hcover]
-    simp only [rootBallUnion, Finset.union_biUnion]
-    exact Finset.card_union_le _ _
-  by_cases hfirst : u < (rootBallUnion P F W A₁ t).card
-  · exact ⟨A₁, hsub, hcard₁ ▸ min_le_left _ _, hfirst⟩
-  · refine ⟨A₂, Finset.sdiff_subset, hcard₂, ?_⟩
-    have hcR : ((rootBallUnion P F W A t).card : ℝ) ≤
-        (rootBallUnion P F W A₁ t).card + (rootBallUnion P F W A₂ t).card := by
-      exact_mod_cast hcount
-    linarith
-
-theorem rootBallUnion_extract_root
-    (P : SimpleGraph V) [DecidableRel P.Adj]
-    (h : ℝ) (hh : 0 < h) (hexp : CutExpansion P h)
-    (hr : 0 < (Fintype.card V : ℝ))
-    (F : Finset (Sym2 V)) (W : V → Finset V) (g N : ℕ)
-    (hFglobal : (F.card : ℝ) ≤ h * (Fintype.card V : ℝ) / 16)
-    (hg : (Fintype.card V : ℝ) / 2 < (1 + h / (2 * (Fintype.card V : ℝ))) ^ g) :
-    ∀ (A : Finset V) (t : ℕ),
-      (∀ s ∈ A, s ∉ W s) →
-      (∀ s ∈ A, ((W s).card : ℝ) ≤ h / 4) →
-      A.card ≤ 2 ^ N →
-      (Fintype.card V : ℝ) / 2 < (rootBallUnion P F W A t).card →
-      ∃ s ∈ A, (Fintype.card V : ℝ) / 2 <
-        (walkBall (avoidGraph P F (W s)) s (t + N * g)).card := by
-  induction N with
-  | zero =>
-    intro A t hroots hW hcard hlarge
-    have hne : A.Nonempty := by
-      by_contra h
-      have he : A = ∅ := Finset.not_nonempty_iff_eq_empty.mp h
-      simp [he, rootBallUnion] at hlarge
-      linarith
-    obtain ⟨s, hs⟩ := hne
-    have he : A = {s} := Finset.eq_singleton_iff_unique_mem.mpr
-      ⟨hs, fun v hv => (Finset.card_le_one.mp (by simpa using hcard)) v hv s hs⟩
-    refine ⟨s, hs, ?_⟩
-    simpa [he, rootBallUnion] using hlarge
-  | succ N ih =>
-    intro A t hroots hW hcard hlarge
-    have hcard' : A.card ≤ 2 * 2 ^ N := by simpa [pow_succ, Nat.mul_comm] using hcard
-    obtain ⟨A', hsub, hcard', hlarge'⟩ := rootBallUnion_halve P F W A t (2 ^ N)
-      ((Fintype.card V : ℝ) / 4) hcard' (by linarith)
-    have hF' : (F.card : ℝ) ≤ h * (rootBallUnion P F W A' t).card / 4 := by
-      nlinarith
-    have hpos : 1 ≤ (rootBallUnion P F W A' t).card := by
-      have : 0 < ((rootBallUnion P F W A' t).card : ℝ) := by linarith
-      exact_mod_cast this
-    have hroots' : ∀ s ∈ A', s ∉ W s := fun s hs => hroots s (hsub hs)
-    have hW' : ∀ s ∈ A', ((W s).card : ℝ) ≤ h / 4 := fun s hs => hW s (hsub hs)
-    have hnext := rootBallUnion_growth_block P h hh.le hexp hr F W A' t g
-      hroots' hW' hpos hF' hg
-    obtain ⟨s, hs, hb⟩ := ih A' (t + g) hroots' hW' hcard' hnext
-    refine ⟨s, hsub hs, ?_⟩
-    have ht : t + (N + 1) * g = t + g + N * g := by ring
-    simpa only [Nat.succ_eq_add_one, ht] using hb
 
 lemma CutExpansion.le_order (P : SimpleGraph V) [DecidableRel P.Adj]
     (h : ℝ) (hexp : CutExpansion P h) (hr : 2 ≤ Fintype.card V) :
@@ -2987,48 +2705,6 @@ lemma routingG_growth (r h : ℝ) (hr : 1 ≤ r) (hh : 0 < h) (hhr : h ≤ r) :
   apply (Real.log_lt_log_iff (by positivity : 0 < r / 2) (by positivity)).mp
   exact hsmall.trans_le hlogpow
 
-lemma le_two_pow_routingDepth (r : ℕ) (hr : 0 < r) : r ≤ 2 ^ routingDepth r := by
-  have hrR : (0 : ℝ) < r := by exact_mod_cast hr
-  have hn := Nat.le_ceil (Real.logb 2 (r : ℝ))
-  have hp := (Real.logb_le_iff_le_rpow (by norm_num : (1 : ℝ) < 2) hrR).mp hn
-  rw [Real.rpow_natCast] at hp
-  dsimp [routingDepth]
-  exact_mod_cast hp
-
-theorem routing_large_root_ball
-    (P : SimpleGraph V) [DecidableRel P.Adj]
-    (h : ℝ) (hh : 0 < h) (hexp : CutExpansion P h) (hr : 2 ≤ Fintype.card V)
-    (F : Finset (Sym2 V)) (W : V → Finset V) (S : Finset V)
-    (hne : S.Nonempty)
-    (hroots : ∀ s ∈ S, s ∉ W s)
-    (hW : ∀ s ∈ S, ((W s).card : ℝ) ≤ h / 4)
-    (hFstart : (F.card : ℝ) ≤ h * S.card / 4)
-    (hFglobal : (F.card : ℝ) ≤ h * (Fintype.card V : ℝ) / 16) :
-    ∃ s ∈ S, (Fintype.card V : ℝ) / 2 <
-      (walkBall (avoidGraph P F (W s)) s
-        (routingG (Fintype.card V) h * (1 + routingDepth (Fintype.card V)))).card := by
-  have hrpos : 0 < (Fintype.card V : ℝ) := by exact_mod_cast (by omega : 0 < Fintype.card V)
-  have hg := routingG_growth (Fintype.card V) h (by exact_mod_cast (by omega : 1 ≤ Fintype.card V))
-    hh (hexp.le_order P h hr)
-  have hsub := roots_subset_rootBallUnion P F W S 0
-  have hpos : 1 ≤ (rootBallUnion P F W S 0).card :=
-    (Finset.card_pos.mpr hne).trans_le (Finset.card_le_card hsub)
-  have hF : (F.card : ℝ) ≤ h * (rootBallUnion P F W S 0).card / 4 := by
-    have hc : (S.card : ℝ) ≤ (rootBallUnion P F W S 0).card := by
-      exact_mod_cast Finset.card_le_card hsub
-    nlinarith
-  have hb := rootBallUnion_growth_block P h hh.le hexp hrpos F W S 0
-    (routingG (Fintype.card V) h) hroots hW hpos hF hg
-  have hrootcard : S.card ≤ 2 ^ routingDepth (Fintype.card V) :=
-    (Finset.card_le_univ S).trans (le_two_pow_routingDepth _ (by omega))
-  obtain ⟨s, hs, hball⟩ := rootBallUnion_extract_root P h hh hexp hrpos F W
-    (routingG (Fintype.card V) h) (routingDepth (Fintype.card V))
-    hFglobal hg S (routingG (Fintype.card V) h) hroots hW hrootcard (by simpa using hb)
-  refine ⟨s, hs, ?_⟩
-  have ht : routingG (Fintype.card V) h * (1 + routingDepth (Fintype.card V)) =
-      routingG (Fintype.card V) h + routingDepth (Fintype.card V) * routingG (Fintype.card V) h := by ring
-  simpa only [ht] using hball
-
 def incidentEdges (F : Finset (Sym2 V)) (v : V) : Finset (Sym2 V) :=
   F.filter (fun e => v ∈ e)
 
@@ -3056,7 +2732,7 @@ lemma incidentEdges_sum_le (F : Finset (Sym2 V)) :
       split <;> norm_num)
     _ = 2 * F.card := by simp [mul_comm]
 
-lemma incidentEdges_path_start_le_one {V : Type} [_contextInstance1 : Fintype V] [_contextInstance2 : DecidableEq V] (G : SimpleGraph V) {s t : V}
+lemma zz07 {V : Type} [_contextInstance1 : Fintype V] [_contextInstance2 : DecidableEq V] (G : SimpleGraph V) {s t : V}
     (p : G.Walk s t) (hp : p.IsPath) :
     (incidentEdges p.edges.toFinset s).card ≤ 1 := by
   have hsub : incidentEdges p.edges.toFinset s ⊆ {s(s, p.snd)} := by
@@ -3071,9 +2747,9 @@ lemma incidentEdges_path_start_le_one {V : Type} [_contextInstance1 : Fintype V]
 lemma incidentEdges_path_end_le_one (G : SimpleGraph V) {s t : V}
     (p : G.Walk s t) (hp : p.IsPath) :
     (incidentEdges p.edges.toFinset t).card ≤ 1 := by
-  simpa using incidentEdges_path_start_le_one G p.reverse hp.reverse
+  simpa using zz07 G p.reverse hp.reverse
 
-lemma incidentEdges_walk_eq_empty_of_not_mem {V : Type} [_contextInstance1 : Fintype V] [_contextInstance2 : DecidableEq V] (G : SimpleGraph V) {s t v : V}
+lemma zz08 {V : Type} [_contextInstance1 : Fintype V] [_contextInstance2 : DecidableEq V] (G : SimpleGraph V) {s t v : V}
     (p : G.Walk s t) (hv : v ∉ p.support) : incidentEdges p.edges.toFinset v = ∅ := by
   apply Finset.eq_empty_iff_forall_notMem.mpr
   intro e he
@@ -3086,16 +2762,16 @@ lemma incidentEdges_path_le_two (G : SimpleGraph V) {s t : V}
     (incidentEdges p.edges.toFinset v).card ≤ 2 := by
   by_cases hv : v ∈ p.support
   · have htake := incidentEdges_path_end_le_one G (p.takeUntil v hv) (hp.takeUntil hv)
-    have hdrop := incidentEdges_path_start_le_one G (p.dropUntil v hv) (hp.dropUntil hv)
+    have hdrop := zz07 G (p.dropUntil v hv) (hp.dropUntil hv)
     have heq : p.edges.toFinset = (p.takeUntil v hv).edges.toFinset ∪ (p.dropUntil v hv).edges.toFinset := by
       have he := congrArg (fun q : G.Walk s t => q.edges.toFinset) (p.take_spec hv)
       simpa only [SimpleGraph.Walk.edges_append, List.toFinset_append] using he.symm
     rw [heq]
     exact (incidentEdges_union_card_le _ _ v).trans (by omega)
-  · rw [incidentEdges_walk_eq_empty_of_not_mem G p hv]
+  · rw [zz08 G p hv]
     simp
 
-lemma deleted_boundary_card_le_incidents (P : SimpleGraph V) [DecidableRel P.Adj]
+lemma zz05 (P : SimpleGraph V) [DecidableRel P.Adj]
     (B : Finset V) (F : Finset (Sym2 V)) :
     ((P.interedges B Bᶜ).filter (fun e => s(e.1, e.2) ∈ F)).card ≤
       ∑ v ∈ B, (incidentEdges F v).card := by
@@ -3129,7 +2805,7 @@ lemma walkBall_growth_of_incidents (P : SimpleGraph V) [DecidableRel P.Adj]
       (walkBall_mono _ s (Nat.le_succ t)) hsmall
   · calc
       _ ≤ ∑ v ∈ walkBall (avoidGraph P F W) s t, ((incidentEdges F v).card : ℝ) := by
-        exact_mod_cast deleted_boundary_card_le_incidents P (walkBall (avoidGraph P F W) s t) F
+        exact_mod_cast zz05 P (walkBall (avoidGraph P F W) s t) F
       _ ≤ ∑ _v ∈ walkBall (avoidGraph P F W) s t, h / 4 := Finset.sum_le_sum (fun v _ => hF v)
       _ = _ := by simp; ring
   · exact fun _ _ => hW
@@ -3329,7 +3005,7 @@ lemma route_degree_update {P : SimpleGraph V} {s t : V} (q : P.Walk s t)
   · rw [if_pos hv]
     have hqN : (incidentEdges q.edges.toFinset v).card ≤ 1 := by
       rcases hv with rfl | rfl
-      · exact incidentEdges_path_start_le_one P q hp
+      · exact zz07 P q hp
       · exact incidentEdges_path_end_le_one P q hp
     have hq : ((incidentEdges q.edges.toFinset v).card : ℝ) ≤ 1 := by exact_mod_cast hqN
     linarith [hdegree v]
@@ -3345,7 +3021,7 @@ lemma route_degree_update {P : SimpleGraph V} {s t : V} (q : P.Walk s t)
         exact_mod_cast incidentEdges_path_le_two P q hp v
       have : (0 : ℝ) ≤ load v := by positivity
       linarith
-    · rw [incidentEdges_walk_eq_empty_of_not_mem P q hmem] at hadd
+    · rw [zz08 P q hmem] at hadd
       simp only [Finset.card_empty, Nat.cast_zero, add_zero] at hadd
       linarith [hdegree v]
 
@@ -3706,45 +3382,6 @@ theorem eventually_routing_length (c β γ δ : ℝ) (hc : 0 < c) (hβ : 0 < β)
     _ ≤ D^(δ/2)*D^(β-γ+δ/2) :=
       mul_le_mul_of_nonneg_right hconst (Real.rpow_nonneg hD0.le _)
     _ = D^(β-γ+δ) := by rw [← Real.rpow_add hD0]; congr 1; ring
-
-theorem batch_routing_margin : ∃ D₀ : ℝ, 1 < D₀ ∧ ∀ D ≥ D₀,
-    ∀ r : ℝ, D^(9/10:ℝ) ≤ r → r ≤ D^(51/50:ℝ) →
-    2 ≤ r ∧ 64*((routingLength r (D^(9/10:ℝ)/4) : ℝ)^2*
-      (D^(1/100:ℝ)+D^(3/10:ℝ))+2*D^(3/10:ℝ)) ≤ D^(9/10:ℝ)/4 := by
-  have hev : ∀ᶠ D : ℝ in atTop, ∀ r : ℝ, D^(9/10:ℝ) ≤ r → r ≤ D^(51/50:ℝ) →
-      2 ≤ r ∧ 64*((routingLength r (D^(9/10:ℝ)/4) : ℝ)^2*
-        (D^(1/100:ℝ)+D^(3/10:ℝ))+2*D^(3/10:ℝ)) ≤ D^(9/10:ℝ)/4 := by
-    filter_upwards [eventually_routing_length (1/4) (51/50) (9/10) (2/25)
-      (by norm_num) (by norm_num) (by norm_num),
-      eventually_const_mul_power_le 1024 (7/10) (9/10) (by norm_num),
-      eventually_constant_le_power 2 (9/10) (by norm_num),
-      eventually_gt_atTop (1:ℝ)] with D hlen hcost htwo hD r hr hrD
-    have hD0 : 0 < D := by linarith
-    have hr2 : 2 ≤ r := htwo.trans hr
-    have hh : (1/4)*D^(9/10:ℝ) ≤ r := by
-      have hh0 := Real.rpow_nonneg hD0.le (9/10:ℝ)
-      linarith
-    have hL := hlen r hr2 hrD hh
-    norm_num at hL
-    have hL' : (routingLength r (D^(9/10:ℝ)/4) : ℝ) ≤ D^(1/5:ℝ) := by
-      convert hL using 1 ; ring_nf
-    have hsmall : D^(1/100:ℝ) ≤ D^(3/10:ℝ) := Real.rpow_le_rpow_of_exponent_le hD.le (by norm_num)
-    have h37 : D^(3/10:ℝ) ≤ D^(7/10:ℝ) := Real.rpow_le_rpow_of_exponent_le hD.le (by norm_num)
-    have hprod : (routingLength r (D^(9/10:ℝ)/4) : ℝ)^2*
-        (D^(1/100:ℝ)+D^(3/10:ℝ)) ≤ 2*D^(7/10:ℝ) := by
-      calc
-        _ ≤ (D^(1/5:ℝ))^2 * (2*D^(3/10:ℝ)) := by gcongr; linarith
-        _ = _ := by
-          rw [← Real.rpow_mul_natCast hD0.le]
-          norm_num
-          rw [mul_left_comm, ← Real.rpow_add hD0]
-          norm_num
-    refine ⟨hr2, ?_⟩
-    nlinarith only [hprod, h37, hcost]
-  obtain ⟨A,hA⟩ := eventually_atTop.mp hev
-  refine ⟨max A 2, lt_of_lt_of_le (by norm_num) (le_max_right _ _), ?_⟩
-  intro D hD
-  exact hA D ((le_max_left _ _).trans hD)
 
 lemma eventually_reservoir_capacity (c : ℝ) (hc : 0 < c) :
     ∀ᶠ D : ℝ in atTop, ∀ r : ℝ, 0 ≤ r → r ≤ D^(51/50:ℝ) →
@@ -4336,53 +3973,6 @@ theorem reservoir_cycle_family {V : Type cycleUniverse16} {I : Type cycleUnivers
         hQQ hPP hSS hQP hQS hPS
   · simp only [fun i => (hC i).2.1, Set.iUnion_union_distrib]
 
-lemma reservoir_edge_ledger {E : Type cycleUniverse18} {I : Type cycleUniverse19} (G O R : Set E)
-    (A B S C : I → Set E)
-    (hcover : (⋃ i, A i) ∪ O ∪ R = G)
-    (hAO : Disjoint (⋃ i, A i) O) (hAR : Disjoint (⋃ i, A i) R)
-    (hOR : Disjoint O R)
-    (hB : (⋃ i, B i) ⊆ R) (hS : (⋃ i, S i) ⊆ O)
-    (hC : (⋃ i, C i) = (⋃ i, A i) ∪ (⋃ i, B i) ∪ (⋃ i, S i)) :
-    let unusedSpokes := O \ (⋃ i, S i)
-    let remaining := R \ (⋃ i, B i)
-    Disjoint (⋃ i, C i) unusedSpokes ∧
-    Disjoint (⋃ i, C i) remaining ∧
-    Disjoint unusedSpokes remaining ∧
-    (⋃ i, C i) ∪ unusedSpokes ∪ remaining = G := by
-  dsimp only
-  rw [hC]
-  have hBO := hOR.symm.mono_left hB
-  have hSR := hOR.mono_left hS
-  refine ⟨?_,?_,hOR.mono Set.sdiff_subset Set.sdiff_subset,?_⟩
-  · apply Set.disjoint_left.mpr
-    rintro e ((he | he) | he) ⟨ho,hs⟩
-    · exact Set.disjoint_left.mp hAO he ho
-    · exact Set.disjoint_left.mp hBO he ho
-    · exact hs he
-  · apply Set.disjoint_left.mpr
-    rintro e ((he | he) | he) ⟨hr,hb⟩
-    · exact Set.disjoint_left.mp hAR he hr
-    · exact hb he
-    · exact Set.disjoint_left.mp hSR he hr
-  · rw [← hcover]
-    ext e
-    simp only [Set.mem_union, Set.mem_sdiff]
-    constructor
-    · rintro ((((ha | hb) | hs) | ho) | hr)
-      · exact Or.inl (Or.inl ha)
-      · exact Or.inr (hB hb)
-      · exact Or.inl (Or.inr (hS hs))
-      · exact Or.inl (Or.inr ho.1)
-      · exact Or.inr hr.1
-    · rintro ((ha | ho) | hr)
-      · exact Or.inl (Or.inl (Or.inl (Or.inl ha)))
-      · by_cases hs : e ∈ ⋃ i, S i
-        · exact Or.inl (Or.inl (Or.inr hs))
-        · exact Or.inl (Or.inr ⟨ho,hs⟩)
-      · by_cases hb : e ∈ ⋃ i, B i
-        · exact Or.inl (Or.inl (Or.inl (Or.inr hb)))
-        · exact Or.inr ⟨hr,hb⟩
-
 end
 end ErdosGallai
 
@@ -4561,7 +4151,7 @@ def complementaryReservoirGraph {V : Type cycleUniverse10} (G : SimpleGraph V)
     exact ⟨h.1.symm, by simpa only [Sym2.eq_swap] using h.2⟩⟩
   loopless := ⟨by intro x h; exact G.loopless.irrefl x h.1⟩
 
-lemma complementaryReservoirGraph_edges {V : Type cycleUniverse11} (G : SimpleGraph V)
+lemma zz01 {V : Type cycleUniverse11} (G : SimpleGraph V)
     (W : Fin 3 → Set V) (hW : Pairwise fun i j => Disjoint (W i) (W j))
     (i : Fin 3) :
     (complementaryReservoirGraph G W hW i).edgeSet =
@@ -4585,10 +4175,10 @@ theorem complementary_reservoir_graphs {V : Type cycleUniverse12} (G : SimpleGra
     rw [h.2] at hx hy
     exact ⟨hx,hy⟩
   · intro i j hij
-    rw [complementaryReservoirGraph_edges, complementaryReservoirGraph_edges]
+    rw [zz01, zz01]
     exact Set.disjoint_left.mpr fun _ he hj => hij (he.2.symm.trans hj.2)
   · ext e
-    simp only [Set.mem_iUnion, complementaryReservoirGraph_edges, Set.mem_ofPred]
+    simp only [Set.mem_iUnion, zz01, Set.mem_ofPred]
     constructor
     · rintro ⟨i,he,_⟩; exact he
     · intro he; exact ⟨reservoirColor W hW e, he, rfl⟩
@@ -4694,7 +4284,7 @@ lemma complementary_walk_outside {V : Type cycleUniverse20} {G : SimpleGraph V}
   obtain ⟨e,he,hve⟩ := SimpleGraph.Walk.mem_support_iff_exists_mem_edges_of_not_nil hn |>.mp hv
   have heG := q.edges_subset_edgeSet he
   have hecol : reservoirColor W hW e = i := by
-    rw [complementaryReservoirGraph_edges] at heG
+    rw [zz01] at heG
     exact heG.2
   exact hecol ▸ reservoirColor_avoids W hW e v hve
 
@@ -4845,17 +4435,6 @@ lemma induce_edge_image_of_support_subset {V : Type cycleUniverse40} (H : Simple
       have hx : x ∈ W := hW ⟨y,he⟩
       have hy : y ∈ W := hW ⟨x,he.symm⟩
       exact ⟨s(⟨x,hx⟩,⟨y,hy⟩),he,rfl⟩
-
-theorem residual_induce_exact {V : Type cycleUniverse41} {B : Type cycleUniverse42} {I : Type cycleUniverse43} (G : SimpleGraph V)
-    (R : B → Set (Sym2 V)) (C : I → Set (Sym2 V)) (b : B) (W : Set V)
-    (hR : R b ⊆ G.edgeSet) (hinside : ∀ e ∈ R b, ∀ v ∈ e, v ∈ W) :
-    Sym2.map Subtype.val '' ((residualInternalGraph G R C b).induce W).edgeSet =
-      R b \ completedEdges C := by
-  have hsupport : (residualInternalGraph G R C b).support ⊆ W := by
-    rintro v ⟨w,hw⟩
-    exact hinside s(v,w) hw.2.1 v (by simp)
-  rw [induce_edge_image_of_support_subset _ W hsupport]
-  exact edgeRestriction_edges_of_subset G _ (fun e he => hR he.1)
 
 end
 end ErdosGallai
@@ -5177,13 +4756,6 @@ lemma starActive_iff {V : Type cycleUniverse4} {S : Set V} {R : V → V → Prop
     · exact starActive_source h
     · exact starActive_step hw h
 
-lemma starActive_original_iff {V : Type cycleUniverse5} {S T : Set V} {R : V → V → Prop}
-    (hST : Disjoint S T) {v : V} (hv : v ∈ T) :
-    StarActive S R v ↔ ∃ w, StarActive S R w ∧ R w v := by
-  rw [starActive_iff]
-  have hs : v ∉ S := fun h => Set.disjoint_left.mp hST h hv
-  simp [hs]
-
 lemma starActive_subset {V : Type cycleUniverse6} {S T : Set V} {R : V → V → Prop}
     (hS : S ⊆ T) (hR : ∀ a b, R a b → b ∈ T) :
     {v | StarActive S R v} ⊆ T := by
@@ -5191,19 +4763,6 @@ lemma starActive_subset {V : Type cycleUniverse6} {S T : Set V} {R : V → V →
   rcases hr.cases_tail with rfl | ⟨w, _, h⟩
   · exact hS ha
   · exact hR w v h
-
-lemma starActive_no_loop {V : Type cycleUniverse7} {S : Set V} {R : V → V → Prop}
-    (hinj : ∀ a b c, R a c → R b c → a = b)
-    (hsource : ∀ a b, a ∈ S → ¬ R b a)
-    {v : V} (hv : StarActive S R v) : ¬ R v v := by
-  obtain ⟨a, ha, hr⟩ := hv
-  induction hr with
-  | refl => exact hsource a a ha
-  | @tail b c hab hbc ih =>
-    intro hcc
-    have he : b = c := hinj b c c hbc hcc
-    subst c
-    exact ih hbc
 
 lemma star_inj {V : Type cycleUniverse8} {x a b : V} : s(x,a) = s(x,b) ↔ a = b := by
   rw [Sym2.eq_iff]
@@ -5313,9 +4872,6 @@ lemma near_ne (A B : Arm G x) (hd : A.walk.support.Disjoint B.walk.support) :
   intro h
   exact List.disjoint_left.mp hd A.walk.start_mem_support (by simpa only [h] using B.walk.start_mem_support)
 
-lemma far_ne (A B : Arm G x) (hd : A.walk.support.Disjoint B.walk.support) :
-    A.far ≠ B.far := (A.join B hd).ends_ne
-
 lemma far_ne_center (A : Arm G x) : A.far ≠ x := by
   intro h
   apply A.avoids
@@ -5325,18 +4881,6 @@ lemma star_not_mem (A : Arm G x) (v : V) : s(x,v) ∉ A.walk.edgeSet := by
   intro he
   exact A.avoids (Walk.mem_support_iff_exists_mem_edges.mpr
     (Or.inr ⟨s(x,v), he, by simp⟩))
-
-lemma flip_disjoint_left (A B : Arm G x) (h : G.Adj x A.far)
-    (hd : A.walk.support.Disjoint B.walk.support) :
-    (A.flip h).walk.support.Disjoint B.walk.support := by
-  rw [List.disjoint_left] at hd ⊢
-  intro v hv hb
-  exact hd ((A.mem_flip_support h v).mp hv) hb
-
-lemma flip_disjoint_right (A B : Arm G x) (h : G.Adj x B.far)
-    (hd : A.walk.support.Disjoint B.walk.support) :
-    A.walk.support.Disjoint (B.flip h).walk.support := by
-  exact (flip_disjoint_left B A h hd.symm).symm
 
 def orient (A : Arm G x) (active : Prop) (h : active → G.Adj x A.far) : Arm G x :=
   if ha : active then A.flip (h ha) else A
@@ -5421,20 +4965,6 @@ lemma endpoint_ne_center (F : Frame G x) (p : F.Port) : F.endpoint p ≠ x := by
       intro h; apply hx; simpa only [← h] using P.walk.end_mem_support
   | tip A => exact A.far_ne_center
   | through A B hd => cases p <;> exact Arm.far_ne_center _
-
-lemma endpoint_injective (F : Frame G x) : Function.Injective F.endpoint := by
-  cases F with
-  | away P hx =>
-    intro a b hab
-    cases a <;> cases b <;> first | rfl | exact False.elim (P.ends_ne hab) |
-      exact False.elim (P.ends_ne hab.symm)
-  | tip A =>
-    change Function.Injective (fun (_ : Unit) => A.far)
-    exact fun _ _ _ => Subsingleton.elim _ _
-  | through A B hd =>
-    intro a b hab
-    cases a <;> cases b <;> first | rfl | exact False.elim (A.far_ne B hd hab) |
-      exact False.elim (A.far_ne B hd hab.symm)
 
 lemma port_iff_endpoint (F : Frame G x) (v : V) :
     (∃ p : F.Port, F.endpoint p = v) ↔
@@ -7059,7 +6589,7 @@ private theorem positive_avoids_of_no_incidence {V : Type cycleUniverse23} {G : 
   obtain ⟨e, he', hve⟩ := SimpleGraph.Walk.mem_support_iff_exists_mem_edges_of_not_nil hn |>.mp hv
   exact he e he' hve
 
-theorem delete_vertex_from_path {V : Type cycleUniverse24} [DecidableEq V] {G : SimpleGraph V}
+theorem zz02 {V : Type cycleUniverse24} [DecidableEq V] {G : SimpleGraph V}
     {a b v : V} (p : G.Walk a b) (hp : p.IsPath) (hv : v ∈ p.support) :
     let q := (p.takeUntil v hv).dropLast
     let r := (p.dropUntil v hv).tail
@@ -7120,7 +6650,7 @@ theorem delete_vertex_from_path {V : Type cycleUniverse24} [DecidableEq V] {G : 
     rw [SimpleGraph.Walk.length_tail, hz] at hpos
     omega
 
-theorem delete_vertex_boundary_edges {V : Type cycleUniverse25} [DecidableEq V]
+theorem zz04 {V : Type cycleUniverse25} [DecidableEq V]
     {G : SimpleGraph V} {a b v : V} (p : G.Walk a b) (hv : v ∈ p.support) :
     (0 < (p.takeUntil v hv).dropLast.length →
       s((p.takeUntil v hv).penultimate, v) ∈ p.edgeSet) ∧
@@ -7203,16 +6733,16 @@ theorem delete_vertex_new_endpoint_load {V : Type cycleUniverse27} {I : Type cyc
   have hei : s(v,x) ∈ (p i).edgeSet := by
     cases bi
     · have hx : ((p i).dropUntil v (hv i)).snd = x := hi.2
-      simpa only [hx] using (delete_vertex_boundary_edges (p i) (hv i)).2 hi.1
+      simpa only [hx] using (zz04 (p i) (hv i)).2 hi.1
     · have hx : ((p i).takeUntil v (hv i)).penultimate = x := hi.2
-      have he := (delete_vertex_boundary_edges (p i) (hv i)).1 hi.1
+      have he := (zz04 (p i) (hv i)).1 hi.1
       simpa only [hx, Sym2.eq_swap] using he
   have hej : s(v,x) ∈ (p j).edgeSet := by
     cases bj
     · have hx : ((p j).dropUntil v (hv j)).snd = x := hj.2
-      simpa only [hx] using (delete_vertex_boundary_edges (p j) (hv j)).2 hj.1
+      simpa only [hx] using (zz04 (p j) (hv j)).2 hj.1
     · have hx : ((p j).takeUntil v (hv j)).penultimate = x := hj.2
-      have he := (delete_vertex_boundary_edges (p j) (hv j)).1 hj.1
+      have he := (zz04 (p j) (hv j)).1 hj.1
       simpa only [hx, Sym2.eq_swap] using he
   have hij : i = j := by
     by_contra hn
@@ -7283,7 +6813,7 @@ lemma deleted_edges_subset {V : Type cycleUniverse34} {I : Type cycleUniverse35}
     (deleted p v j).walk.edgeSet ⊆ (p (parent p v j)).walk.edgeSet := by
   rcases j with i | ⟨i,b⟩
   · exact Set.Subset.rfl
-  · have h := (delete_vertex_from_path (p i.val).walk (p i.val).isPath i.property).2.2.2.1
+  · have h := (zz02 (p i.val).walk (p i.val).isPath i.property).2.2.2.1
     cases b
     · intro e he
       exact (show e ∈ {e | e ∈ (p i.val).walk.edgeSet ∧ v ∉ e} from
@@ -7296,7 +6826,7 @@ lemma deleted_positive_avoids {V : Type cycleUniverse36} {I : Type cycleUniverse
     (hpos : 0 < (deleted p v j).walk.length) : v ∉ (deleted p v j).walk.support := by
   rcases j with i | ⟨i,b⟩
   · exact i.property
-  · have h := delete_vertex_from_path (p i.val).walk (p i.val).isPath i.property
+  · have h := zz02 (p i.val).walk (p i.val).isPath i.property
     cases b
     · exact h.2.2.2.2.2.1 hpos
     · exact h.2.2.2.2.1 hpos
@@ -7314,8 +6844,8 @@ lemma deleted_disjoint (p : I → SimplePathPiece G) (v : V)
       subst l
       cases b <;> cases c
       · exact (hjk rfl).elim
-      · exact (delete_vertex_from_path (p i.val).walk (p i.val).isPath i.property).2.2.1.symm
-      · exact (delete_vertex_from_path (p i.val).walk (p i.val).isPath i.property).2.2.1
+      · exact (zz02 (p i.val).walk (p i.val).isPath i.property).2.2.1.symm
+      · exact (zz02 (p i.val).walk (p i.val).isPath i.property).2.2.1
       · exact (hjk rfl).elim
   · exact (hd he).mono (deleted_edges_subset p v j) (deleted_edges_subset p v k)
 
@@ -7420,7 +6950,7 @@ theorem deleted_union (p : I → SimplePathPiece G) (v : V) :
     · intro hv
       exact i.property (SimpleGraph.Walk.mem_support_iff_exists_mem_edges.mpr
         (Or.inr ⟨e,hj,hv⟩))
-    · have h := (delete_vertex_from_path (p i.val).walk (p i.val).isPath i.property).2.2.2.1
+    · have h := (zz02 (p i.val).walk (p i.val).isPath i.property).2.2.2.1
       cases b
       · exact (show e ∈ {e | e ∈ (p i.val).walk.edgeSet ∧ v ∉ e} from
           h ▸ Or.inr hj).2
@@ -7428,7 +6958,7 @@ theorem deleted_union (p : I → SimplePathPiece G) (v : V) :
           h ▸ Or.inl hj).2
   · rintro ⟨⟨i,hi⟩,hv⟩
     by_cases hs : v ∈ (p i).walk.support
-    · have h := (delete_vertex_from_path (p i).walk (p i).isPath hs).2.2.2.1
+    · have h := (zz02 (p i).walk (p i).isPath hs).2.2.2.1
       have he : e ∈ ((p i).walk.takeUntil v hs).dropLast.edgeSet ∪
           ((p i).walk.dropUntil v hs).tail.edgeSet := h.symm ▸ ⟨hi,hv⟩
       rcases he with hl | hr
@@ -7738,15 +7268,9 @@ theorem lovasz_path_cycle_partition {V : Type cycleUniverse13} [Fintype V] (G : 
     · exact Or.inr ⟨(P i).start,(P i).walk.copy rfl h,hcy,by simp⟩
   · exact hk.trans (Finset.card_le_univ _)
 
-theorem lovasz_theorem : MissingLovaszTheorem :=
-  fun _ G => lovasz_path_cycle_partition G
-
 theorem endpoint_path_partition {V : Type cycleUniverse14} [Fintype V] (G : SimpleGraph V) :
     EndpointPathPartition G :=
   endpoint_partition_of_augmented_parts G (lovasz_path_cycle_partition (evenAugmentation G))
-
-theorem endpoint_theorem : MissingEndpointTheorem :=
-  fun _ G => endpoint_path_partition G
 
 end
 end ErdosGallai
@@ -8143,20 +7667,6 @@ lemma decompositionCost_on {V : Type} [Fintype V] (G : SimpleGraph V)
         exact ⟨s(⟨x,(hA he).1⟩,⟨y,(hA he).2⟩),he,rfl⟩
   exact decompositionCost_le (edgeDecomposition_map f Subtype.val_injective hu (decompositionCost_spec _))
 
-lemma edgeDecomposition_on {V : Type} (G : SimpleGraph V)
-    (A : Finset V) (hA : ∀ ⦃x y⦄, G.Adj x y → x ∈ A ∧ y ∈ A)
-    {k : ℕ} (hk : EdgeDecomposition (G.induce (A:Set V)) k) : EdgeDecomposition G k := by
-  classical
-  let f : G.induce (A:Set V) →g G := ⟨Subtype.val,fun h => h⟩
-  apply edgeDecomposition_map f Subtype.val_injective _ hk
-  ext e
-  constructor
-  · rintro ⟨e,he,rfl⟩
-    induction e using Sym2.ind with | _ x y => exact he
-  · intro he
-    induction e using Sym2.ind with
-    | _ x y => exact ⟨s(⟨x,(hA he).1⟩,⟨y,(hA he).2⟩),he,rfl⟩
-
 end
 end ErdosGallai
 namespace ErdosGallai
@@ -8164,7 +7674,7 @@ noncomputable section
 open SimpleGraph Finset
 local instance (p : Prop) : Decidable p := Classical.propDecidable p
 
-lemma decompositionCost_adjoin_same {V I J : Type} [Fintype V] [Fintype I] [Fintype J]
+lemma zz03 {V I J : Type} [Fintype V] [Fintype I] [Fintype J]
     (G : SimpleGraph V) (parts : I → Set (Sym2 V))
     (hp : ∀ i, CycleOrSingleEdge G (parts i))
     (hd : Pairwise fun i j => Disjoint (parts i) (parts j))
@@ -8181,14 +7691,6 @@ lemma decompositionCost_adjoin_same {V I J : Type} [Fintype V] [Fintype I] [Fint
   · simpa only [he] using hHH
   · simpa only [he] using hHP
   · simpa only [he] using hu
-
-lemma decompositionCost_assemble_same {V J : Type} [Fintype V] [Fintype J]
-    (G : SimpleGraph V) (H : J → SimpleGraph V) (hHG : ∀ j, H j ≤ G)
-    (hHH : Pairwise fun i j => Disjoint (H i).edgeSet (H j).edgeSet)
-    (hu : (⋃ j, (H j).edgeSet) = G.edgeSet) :
-    decompositionCost G ≤ ∑ j, decompositionCost (H j) := by
-  simpa using decompositionCost_adjoin_same (I := Empty) G Empty.elim (fun i => nomatch i)
-    (by intro i; exact i.elim) H hHG hHH (fun _ i => nomatch i) (by simpa using hu)
 
 end
 end ErdosGallai
@@ -8320,7 +7822,7 @@ private theorem cost_of_removing_cycle {V : Type} [Fintype V] [DecidableEq V]
       · exact he
     · intro he
       exact if h : e ∈ p.edgeSet then Or.inl h else Or.inr ⟨he, h⟩
-  have hCost := decompositionCost_adjoin_same G (fun _ : Unit => p.edgeSet)
+  have hCost := zz03 G (fun _ : Unit => p.edgeSet)
     (fun _ => Or.inl ⟨x, p, hp, rfl⟩)
     (fun u v h => False.elim (h (Subsingleton.elim _ _))) H (fun _ => G.deleteEdges_le _)
     (fun u v h => False.elim (h (Subsingleton.elim _ _))) hDis (by
@@ -8532,7 +8034,7 @@ theorem linear_cost_cut_dense (c : ℝ) (hc : 0 < c) :
     have hK : (k : ℝ) ≤ 9 * n := by dsimp [n]; exact_mod_cast hk
     have hTotal : (decompositionCost G : ℝ) ≤ k + ∑ b, (decompositionCost (H b) : ℝ) := by
       exact_mod_cast (by
-        simpa using decompositionCost_adjoin_same G parts hp hd H
+        simpa using zz03 G parts hp hd H
           (fun b => (hHG b).1) hHH hHP hu :
         decompositionCost G ≤ k + ∑ b, decompositionCost (H b))
     have hFinal : (6 * thinning n * n) * (1 + log n) ≤ n := by
@@ -8752,7 +8254,7 @@ theorem decompositionCost_with_short_returns {V I : Type} [Fintype V] [Fintype I
       rw [← hCover i] at hi
       obtain ⟨j, hj⟩ := Set.mem_iUnion.mp hi
       exact Set.mem_iUnion.mpr ⟨⟨i, j⟩, hj⟩
-  have hCost := decompositionCost_adjoin_same G P hSubpieces hDisjoint
+  have hCost := zz03 G P hSubpieces hDisjoint
     (fun _ : Unit => R) (fun _ => hR)
     (fun _ _ h => False.elim (h (Subsingleton.elim _ _)))
     (fun _ i => (hdisjoint i.1).mono_right (hSubset i))
@@ -8995,7 +8497,7 @@ theorem cutExpansion_delete_bounded_edges {V : Type} [Fintype V] [DecidableEq V]
   have hRemoved : (((P.interedges S Sᶜ).filter remove).card : ℝ) ≤ b * S.card := by
     calc
       _ ≤ ∑ v ∈ S, ((incidentEdges F v).card : ℝ) := by
-        exact_mod_cast deleted_boundary_card_le_incidents P S F
+        exact_mod_cast zz05 P S F
       _ ≤ ∑ _v ∈ S, b := Finset.sum_le_sum (fun v _ => hInc v)
       _ = _ := by simp [mul_comm]
   have hCount : (((P.interedges S Sᶜ).filter remove).card : ℝ) +
@@ -9027,7 +8529,7 @@ theorem cutExpansion_delete_bounded_edges {V : Type} [Fintype V] [DecidableEq V]
         _ ≤ ∑ v ∈ Sᶜ, ((incidentEdges F v).card : ℝ) := by
           simpa using (show (((P.interedges Sᶜ Sᶜᶜ).filter remove).card : ℝ) ≤
             ∑ v ∈ Sᶜ, ((incidentEdges F v).card : ℝ) by
-            exact_mod_cast deleted_boundary_card_le_incidents P Sᶜ F)
+            exact_mod_cast zz05 P Sᶜ F)
         _ ≤ ∑ _v ∈ Sᶜ, b := Finset.sum_le_sum (fun v _ => hInc v)
         _ = _ := by simp [mul_comm]
     rw [min_eq_right hs]
@@ -10331,7 +9833,7 @@ theorem cost_of_crossing_and_within_parts {V J : Type} [Fintype V] [DecidableEq 
     simp [eq_comm]
   have hCostR : decompositionCost R ≤ Fintype.card D.Sing +
       ∑ j, decompositionCost (Q.residue j) := by
-    apply decompositionCost_adjoin_same R (fun i => {D.single i}) _ _ Q.residue hRQ hRpair hRsingle hResCover
+    apply zz03 R (fun i => {D.single i}) _ _ Q.residue hRQ hRpair hRsingle hResCover
     · intro i
       exact Or.inr ⟨D.single i, hEdgeR.symm ▸ Or.inr ⟨i, rfl⟩, rfl⟩
     · intro i j hij

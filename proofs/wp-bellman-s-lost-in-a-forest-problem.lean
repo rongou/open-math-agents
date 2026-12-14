@@ -38,5 +38,5 @@ theorem OMA.solution : type_of% @OMA.S_wp_bellman_s_lost_in_a_forest_problem.mai
     have A1 := mul_pos (show 0 < 1 - c - b by linarith) (show 0 < 1 - c + b by linarith)
     have A2 := mul_pos (show 0 < 1 + c - b by linarith) (show 0 < 1 + c + b by linarith)
     rcases le_total 0 c with h0 | h0
-    · nlinarith [mul_nonneg h0 (show 0 ≤ 1 - 2 * c by linarith)]
-    · nlinarith [mul_nonneg (neg_nonneg.2 h0) (show 0 ≤ 1 + 2 * c by linarith)]
+    · nlinarith
+    · nlinarith

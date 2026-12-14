@@ -1,555 +1,389 @@
 import OMAStatements.S_oeis_a356080
 import Mathlib
 
-/-!
-# Indefinite continuation of the staged Recamán sequence
-
-Conjecture of Peter Munn, OEIS A356080. Proof by @samyycX.
-From a record, grow the next step and adjust the record modulo 27.
-A repeated ten-step word then reaches any missing target and escapes to a new record.
--/
-
-namespace OMA.RecamanStages
-
 open OMA.S_oeis_a356080
+namespace OMA.Munn
 
-/-- A legal continuation whose final value exceeds every earlier value. -/
-def HasRecordExtension (path : List ℕ) : Prop :=
-  ∃ (lookahead : List ℕ) (record : ℕ), lookahead.getLast? = some record ∧
-    ValidPath (path ++ lookahead) ∧
-    ∀ v ∈ path ++ lookahead.dropLast, v < record
+def Admissible (p : List ℕ) : Prop :=
+  p.head? = some 0 ∧ p.Nodup ∧ ∀ i : ℕ, (hi : i + 1 < p.length) →
+    Nat.dist (p[i]'(by omega)) p[i+1] = i + 1
 
-private theorem exists_missing (path : List ℕ) : ∃ m : ℕ, m ∉ path := by
-  have bound : ∀ l : List ℕ, ∀ v ∈ l, v ≤ l.sum := by
-    intro l
-    induction l with
-    | nil => simp
-    | cons a l ih =>
-      intro v hv
-      simp only [List.mem_cons] at hv
-      rw [List.sum_cons]
-      rcases hv with rfl | hv
-      · omega
-      · have := ih v hv
-        omega
-  exact ⟨path.sum + 1, fun h => by have := bound _ _ h; omega⟩
+lemma valid_iff {p : List ℕ} : ValidPath p ↔ Admissible p := by
+  unfold ValidPath Admissible
+  constructor <;> rintro ⟨h, hn, hs⟩ <;> refine ⟨h, hn, fun i hi => ?_⟩
+  · simpa only [List.getD_eq_getElem _ _ (by omega : i < p.length), List.getD_eq_getElem _ _ hi] using hs i hi
+  · rw [List.getD_eq_getElem _ _ (by omega : i < p.length), List.getD_eq_getElem _ _ hi]
+    exact hs i hi
 
-/-- Every nonempty family of suitable routes has a shortest, lexicographically
-first member. -/
-private theorem choose_route (path : List ℕ) (m : ℕ)
-    (h : ∃ r, Suitable path m r) :
-    ∃ r, Suitable path m r ∧ ∀ s, Suitable path m s → ShortlexLE r s := by
-  obtain ⟨r, hr, hmin⟩ := (List.Shortlex.wf Nat.lt_wfRel.wf).has_min
-    {r : List ℕ | Suitable path m r} h
-  refine ⟨r, hr, ?_⟩
-  intro s hs
-  rcases trichotomous_of (List.Shortlex (· < ·)) r s with hlt | rfl | hlt
-  · rcases List.shortlex_def.mp hlt with hlen | ⟨hlen, hlex⟩
-    · exact Or.inl hlen
-    · exact Or.inr ⟨hlen, Or.inr hlex⟩
-  · exact Or.inr ⟨rfl, Or.inl rfl⟩
-  · exact (hmin s hs hlt).elim
-
-/-- A one-stage extension theorem implies that the canonical stages exist at
-all indices. The chosen route itself supplies the record continuation needed
-to apply the theorem again. -/
-theorem stages_of_extension
-    (extend : ∀ path : List ℕ, ValidPath path → HasRecordExtension path →
-      ∀ m : ℕ, m ∉ path → ∃ route, Suitable path m route) :
-    ∃ stages : ℕ → List ℕ, stages 0 = [0] ∧
-      ∀ n : ℕ, ∃ (missing : ℕ) (route : List ℕ),
-        IsLeast {m : ℕ | m ∉ stages n} missing ∧
-        Suitable (stages n) missing route ∧
-        (∀ other : List ℕ, Suitable (stages n) missing other → ShortlexLE route other) ∧
-        stages (n + 1) = stages n ++ route := by
-  classical
-  let State := {path : List ℕ // ValidPath path ∧ HasRecordExtension path}
-  have hzero : ValidPath [0] := by
-    refine ⟨rfl, by simp, ?_⟩
-    simp
-  have hone : ValidPath [0, 1] := by
-    refine ⟨rfl, by simp, ?_⟩
-    intro i hi
-    have : i = 0 := by change i + 1 < 2 at hi; omega
-    subst i
-    decide
-  let initial : State := ⟨[0], hzero, [1], 1, rfl, hone, by simp⟩
-  have step (s : State) : ∃ t : State, ∃ (m : ℕ) (r : List ℕ),
-      IsLeast {k : ℕ | k ∉ s.val} m ∧ Suitable s.val m r ∧
-      (∀ other, Suitable s.val m other → ShortlexLE r other) ∧ t.val = s.val ++ r := by
-    let m := Nat.find (exists_missing s.val)
-    have hm : m ∉ s.val := Nat.find_spec (exists_missing s.val)
-    obtain ⟨r, hr, hrmin⟩ := choose_route s.val m (extend _ s.property.1 s.property.2 m hm)
-    exact ⟨⟨s.val ++ r, hr.2.1, hr.2.2⟩, m, r,
-      ⟨hm, fun _ h => Nat.find_min' (exists_missing s.val) h⟩, hr, hrmin, rfl⟩
-  let stage : ℕ → State := Nat.rec initial (fun _ s => (step s).choose)
-  exact ⟨fun n => (stage n).val, rfl, fun n => (step (stage n)).choose_spec⟩
-
-end OMA.RecamanStages
-
-namespace OMA.RecamanStages
-
-open OMA.S_oeis_a356080
-
-theorem strict_dropLast {l : List ℕ} {z : ℕ} (hn : l.Nodup)
-    (hl : l.getLast? = some z) (hb : ∀ v ∈ l, v ≤ z) :
-    ∀ v ∈ l.dropLast, v < z := by
-  obtain ⟨prefixList, rfl⟩ := List.getLast?_eq_some_iff.mp hl
-  rw [List.dropLast_concat]
-  intro v hv
-  exact lt_of_le_of_ne (hb v (List.mem_append_left _ hv))
-    ((List.nodup_append.mp hn).2.2 v hv z (by simp))
-
-theorem append_trajectory {path : List ℕ} {x N : ℕ} {f : ℕ → ℕ}
-    (hpath : ValidPath path) (hlast : path.getLast? = some x) (hN : 0 < N)
-    (hfirst : Nat.dist x (f 0) = path.length)
-    (hstep : ∀ i, i + 1 < N → Nat.dist (f i) (f (i + 1)) = path.length + i + 1)
-    (hinj : ∀ i j, i < N → j < N → f i = f j → i = j)
-    (hfresh : ∀ i, i < N → f i ∉ path) :
-    ValidPath (path ++ List.ofFn (fun i : Fin N => f i.val)) ∧
-      (path ++ List.ofFn (fun i : Fin N => f i.val)).getLast? = some (f (N - 1)) := by
-  let route := List.ofFn (fun i : Fin N => f i.val)
-  have hlen : route.length = N := List.length_ofFn
-  have oldLen : 0 < path.length := by
-    apply List.length_pos_iff.mpr
-    rintro rfl
-    simp at hlast
-  have getRight {i : ℕ} (lo : path.length ≤ i) (hi : i < path.length + N) :
-      (path ++ route).getD i 0 = f (i - path.length) := by
-    have hi' : i < (path ++ route).length := by simpa [hlen] using hi
-    rw [List.getD_eq_getElem _ _ hi', List.getElem_append_right lo, List.getElem_ofFn]
-  have oldLast : path.getD (path.length - 1) 0 = x := by
-    simp [List.getD_eq_getElem?_getD, ← List.getLast?_eq_getElem?, hlast]
-  constructor
-  · refine ⟨by simp [List.head?_append, hpath.1], List.nodup_append.mpr ⟨hpath.2.1, ?_, ?_⟩, ?_⟩
-    · apply List.nodup_ofFn.mpr
-      intro i j hij
-      exact Fin.ext (hinj i j i.isLt j.isLt hij)
-    · intro a ha b hb hab
-      obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hb
-      exact hfresh i i.isLt (hab ▸ ha)
-    · intro i hi
-      change Nat.dist ((path ++ route).getD i 0) ((path ++ route).getD (i+1) 0) = i+1
-      have bound : i+1 < path.length + N := by simpa [route] using hi
-      by_cases hold : i + 1 < path.length
-      · rw [List.getD_append _ _ _ _ (by omega), List.getD_append _ _ _ _ hold]
-        exact hpath.2.2 i hold
-      by_cases hcross : i < path.length
-      · have heq : i+1 = path.length := by omega
-        rw [List.getD_append _ _ _ _ hcross, getRight (by omega) bound,
-          show i = path.length - 1 by omega, oldLast]
-        have hd : path.length - 1 + 1 = path.length := by omega
-        simpa [hd] using hfirst
-      · rw [getRight (by omega) (by omega), getRight (by omega) bound,
-          show i + 1 - path.length = i - path.length + 1 by omega]
-        have h := hstep (i - path.length) (by omega)
-        simpa [show path.length + (i-path.length) = i by omega] using h
-  · change (path ++ route).getLast? = _
-    have nonempty := List.length_pos_iff.mp (show 0 < route.length by omega)
-    rw [List.getLast?_append_of_ne_nil _ nonempty, List.getLast?_eq_getElem?,
-      List.getElem?_eq_getElem (by omega), List.getElem_ofFn]
-    simp [route]
-
-private theorem valid_prefix {a b : List ℕ} (hne : a ≠ []) (h : ValidPath (a ++ b)) :
-    ValidPath a := by
+lemma prefix_ok {p s : List ℕ} (hp : p ≠ []) (h : Admissible (p ++ s)) : Admissible p := by
   refine ⟨?_, (List.nodup_append.mp h.2.1).1, ?_⟩
-  · simpa [List.head?_append_of_ne_nil _ hne] using h.1
+  · simpa [List.head?_append_of_ne_nil _ hp] using h.1
   · intro i hi
-    have hp := h.2.2 i (by simp; omega)
-    rwa [List.getD_append _ _ _ _ (by omega), List.getD_append _ _ _ _ hi] at hp
+    have e := h.2.2 i (by simp; omega)
+    rwa [List.getElem_append_left (by omega : i < p.length), List.getElem_append_left hi] at e
 
-/-- Cut a legal trajectory at its visit to the target. Its last part remains
-the strictly record-setting lookahead required by the stage rule. -/
-theorem suitable_of_visit_record {path tail : List ℕ} {m z : ℕ}
-    (hm : m ∈ tail) (hlast : tail.getLast? = some z) (hmz : m < z)
-    (hvalid : ValidPath (path ++ tail))
-    (hrecord : ∀ v ∈ (path ++ tail).dropLast, v < z) :
-    ∃ route, Suitable path m route := by
-  obtain ⟨a, b, rfl⟩ := List.append_of_mem hm
-  have hb : b ≠ [] := by
-    rintro rfl
-    simp at hlast
-    omega
-  have heq : path ++ (a ++ m :: b) = (path ++ (a ++ [m])) ++ b := by simp
-  rw [heq] at hvalid hrecord
-  have hlast' : b.getLast? = some z := by
-    rw [show a ++ m :: b = (a ++ [m]) ++ b by simp,
-      List.getLast?_append_of_ne_nil _ hb] at hlast
-    exact hlast
-  refine ⟨a ++ [m], List.getLast?_concat, valid_prefix (by simp) hvalid, b, z,
-    hlast', hvalid, ?_⟩
-  rw [List.dropLast_append_of_ne_nil hb] at hrecord
-  exact hrecord
+def Record (p : List ℕ) (x : ℕ) : Prop :=
+  Admissible p ∧ p.getLast? = some x ∧ ∀ y ∈ p, y ≤ x
 
-private theorem append_record {path : List ℕ} {x : ℕ} (hpath : ValidPath path)
-    (hlast : path.getLast? = some x) (hx : ∀ v ∈ path, v ≤ x) :
-    ValidPath (path ++ [x + path.length]) := by
-  have hlen : 0 < path.length := by
+def Reach (p : List ℕ) (x d : ℕ) : Prop :=
+  ∃ t, Record (p ++ t) x ∧ (p ++ t).length = d
+
+lemma trajectory {p : List ℕ} {x d n : ℕ} {f : ℕ → ℕ}
+    (hp : Record p x) (hd : p.length = d) (hn : 0 < n)
+    (h₀ : Nat.dist x (f 0) = d)
+    (hs : ∀ i, i + 1 < n → Nat.dist (f i) (f (i + 1)) = d + i + 1)
+    (hu : ∀ i j, i < n → j < n → f i = f j → i = j)
+    (hf : ∀ i, i < n → f i ∉ p) (hb : ∀ i, i < n → f i ≤ f (n - 1))
+    (hx : x ≤ f (n - 1)) :
+    Record (p ++ List.ofFn (fun i : Fin n => f i.val)) (f (n - 1)) := by
+  let r := List.ofFn (fun i : Fin n => f i.val)
+  have len : r.length = n := List.length_ofFn
+  have nz : 0 < d := by
+    rw [← hd]
     apply List.length_pos_iff.mpr
-    rintro rfl
-    simp at hlast
-  have h := append_trajectory (f := fun _ => x + path.length) (N := 1)
-    hpath hlast (by decide) (by rw [Nat.dist_eq_sub_of_le (by omega)]; omega)
-    (fun i hi => by omega) (fun i j hi hj _ => by omega)
-    (fun _ _ h => by have := hx _ h; omega)
-  simpa [List.ofFn_succ] using h.1
-
-theorem extension_of_record_solver
-    (solve : ∀ (path : List ℕ) (x m : ℕ), ValidPath path → path.getLast? = some x →
-      (∀ v ∈ path, v ≤ x) → m ∉ path → ∃ route, Suitable path m route)
-    (path : List ℕ) (_hpath : ValidPath path) (hlook : HasRecordExtension path)
-    (m : ℕ) (hm : m ∉ path) : ∃ route, Suitable path m route := by
-  obtain ⟨look, z, hlast, hvalid, hrecord⟩ := hlook
-  obtain ⟨b, rfl⟩ := List.getLast?_eq_some_iff.mp hlast
-  let whole := path ++ (b ++ [z])
-  have wholeLast : whole.getLast? = some z := by simp [whole, ← List.append_assoc]
-  have bound : ∀ v ∈ whole, v ≤ z := by
-    intro v hv
-    simp only [whole, List.mem_append, List.mem_singleton] at hv
-    rcases hv with hp | hb | rfl
-    · exact (hrecord v (by simp [hp])).le
-    · exact (hrecord v (by simp [hb])).le
-    · rfl
-  by_cases hhit : m ∈ b ++ [z]
-  · have hmold : m ∈ whole := List.mem_append_right _ hhit
-    have hlen : 0 < whole.length := by simp [whole]
-    have hvisit : m ∈ (b ++ [z]) ++ [z + whole.length] := List.mem_append_left _ hhit
-    apply suitable_of_visit_record hvisit List.getLast?_concat
-      (show m < z + whole.length by have := bound m hmold; omega)
-    · simpa [whole, List.append_assoc] using append_record hvalid wholeLast bound
-    · intro v hv
-      have h : v ∈ whole := by simpa [whole, ← List.append_assoc] using hv
-      have := bound v h
+    intro e
+    simpa [e] using hp.2.1
+  have old : p[d - 1]'(by omega) = x := by
+    have h := hp.2.1
+    rw [List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega)] at h
+    simpa [hd] using h
+  refine ⟨⟨by simp [List.head?_append, hp.1.1], ?_, ?_⟩, ?_, ?_⟩
+  · refine List.nodup_append.mpr ⟨hp.1.2.1, List.nodup_ofFn.mpr ?_, ?_⟩
+    · intro i j e
+      exact Fin.ext (hu _ _ i.isLt j.isLt e)
+    · intro a ha b hb' e
+      obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hb'
+      exact hf _ i.isLt (e ▸ ha)
+  · intro i hi
+    have bound : i + 1 < d + n := by simpa [hd, len] using hi
+    by_cases h : i + 1 < d
+    · rw [List.getElem_append_left (by omega : i < p.length),
+        List.getElem_append_left (by omega : i + 1 < p.length)]
+      exact hp.1.2.2 _ _
+    by_cases h' : i < d
+    · have eq : i = d - 1 := by omega
+      rw [List.getElem_append_left (by omega : i < p.length),
+        List.getElem_append_right (by omega : p.length ≤ i + 1), List.getElem_ofFn]
+      simp only [show i + 1 - p.length = 0 by omega]
+      convert h₀ using 2 <;> try omega
+      convert old using 2
+    · rw [List.getElem_append_right (by omega : p.length ≤ i),
+        List.getElem_append_right (by omega : p.length ≤ i + 1), List.getElem_ofFn,
+        List.getElem_ofFn]
+      simp only [hd, show i + 1 - d = i - d + 1 by omega]
+      convert hs (i - d) (by omega) using 1
       omega
-  · obtain ⟨r, hr⟩ := solve whole z m hvalid wholeLast bound
-      (fun h => (List.mem_append.mp h).elim hm hhit)
-    obtain ⟨rend, rfl⟩ := List.getLast?_eq_some_iff.mp hr.1
-    refine ⟨(b ++ [z]) ++ (rend ++ [m]), ?_, ?_, ?_⟩
-    · simp [← List.append_assoc]
-    · simpa [whole, List.append_assoc] using hr.2.1
-    · simpa [whole, List.append_assoc] using hr.2.2
+  · rw [List.getLast?_append_of_ne_nil _ (List.length_pos_iff.mp (by omega : 0 < r.length)),
+      List.getLast?_eq_getElem?, List.getElem?_eq_getElem (by omega), List.getElem_ofFn]
+    simp only [len]
+  · intro y hy
+    rcases List.mem_append.mp hy with ho | hr
+    · exact (hp.2.2 y ho).trans hx
+    · obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hr
+      exact hb _ i.isLt
 
-end OMA.RecamanStages
+lemma last_mem {l : List ℕ} {a : ℕ} (h : l.getLast? = some a) : a ∈ l := by
+  obtain ⟨s, rfl⟩ := List.getLast?_eq_some_iff.mp h
+  simp
 
-namespace OMA.Recaman
-
-/-- Positions after leaving a record. Even indices descend by units in one band,
-odd indices ascend by units in the other. -/
-def stretchPos (x D i : ℕ) : ℕ :=
-  if i % 2 = 0 then x + D - i / 2 else x + 2*D + i / 2 + 1
-
-theorem stretch_start (x D : ℕ) : stretchPos x D 0 = x+D := by simp [stretchPos]
-
-theorem stretch_end (x D k : ℕ) : stretchPos x D (2*k+1) = x+2*D+k+1 := by
-  simp [stretchPos] <;> omega
-
-theorem stretch_above {x D k i : ℕ} (hk : k < D) (hi : i < 2*k+2) :
-    x < stretchPos x D i := by
-  unfold stretchPos
-  split <;> omega
-
-theorem stretch_bound {x D k i : ℕ} (hi : i < 2*k+2) :
-    stretchPos x D i ≤ x+2*D+k+1 := by
-  unfold stretchPos
-  split <;> omega
-
-theorem stretch_inj {x D k i j : ℕ} (hk : k < D) (hi : i < 2*k+2)
-    (hj : j < 2*k+2) (h : stretchPos x D i = stretchPos x D j) : i=j := by
-  unfold stretchPos at h
-  split at h <;> split at h <;> omega
-
-theorem stretch_dist {x D k i : ℕ} (hk : k < D) (hi : i < 2*k+1) :
-    Nat.dist (stretchPos x D i) (stretchPos x D (i+1)) = D+i+1 := by
-  unfold stretchPos Nat.dist
-  split <;> split <;> omega
-
-/-- Repeating the full alternating construction multiplies the next step by
-three while preserving the signed defect 2*x-3*D. One shortened repeat then
-selects the desired congruence class modulo 27. -/
-theorem tuning {Reach : ℕ → ℕ → Prop} {x D : ℕ} (m : ℕ)
-    (h : Reach x D) (hD : 0 < D)
-    (step : ∀ v T k, Reach v T → k < T → Reach (v+2*T+k+1) (T+2*k+2)) :
-    ∃ v T K, Reach v T ∧ v=m+1+27*K ∧ 17*K+20≤T := by
-  have many (n : ℕ) : ∃ v T, Reach v T ∧ 0<T ∧ D+n≤T ∧ 2*v+3*D=2*x+3*T := by
-    induction n with
-    | zero => exact ⟨x,D,h,hD,by omega,by omega⟩
-    | succ n ih =>
-      obtain ⟨v,T,hreach,hpos,hn,he⟩ := ih
-      have hs := step v T (T-1) hreach (by omega)
-      exact ⟨_,_,hs,by omega,by omega,by omega⟩
-  obtain ⟨v,T,hv,hT,hlarge,he⟩ := many (100*(x+m+100))
-  let K := (v+3*T-(m+1))/27
-  let s := (v+3*T-(m+1))%27
-  have hs : s < 27 := Nat.mod_lt _ (by decide)
-  have hdecomp : 27*K+s=v+3*T-(m+1) := by
-    dsimp only [s,K]
+lemma cut {p t : List ℕ} {m z : ℕ} (h : Record (p ++ t) z) (hm : m ∈ t) (hz : m < z) :
+    ∃ r, Suitable p m r := by
+  obtain ⟨a, b, rfl⟩ := List.append_of_mem hm
+  let r := a ++ [m]
+  have e : p ++ (a ++ m :: b) = (p ++ r) ++ b := by simp [r, List.append_assoc]
+  rw [e] at h
+  have nr : p ++ r ≠ [] := by simp [r, ← List.append_assoc]
+  have nb : b ≠ [] := by
+    intro eq
+    have : m = z := by simpa [eq, r, ← List.append_assoc] using h.2.1
     omega
-  let k := T-1-s
-  have hk : k < T := by dsimp [k]; omega
-  refine ⟨_,_,K,step v T k hv hk,?_,?_⟩ <;> dsimp only [k] <;> omega
+  have last := h.2.1
+  rw [List.getLast?_append_of_ne_nil _ nb] at last
+  refine ⟨r, by simp [r], valid_iff.mpr (prefix_ok nr h.1), b, z, last, valid_iff.mpr h.1, ?_⟩
+  obtain ⟨c, rfl⟩ := List.getLast?_eq_some_iff.mp last
+  intro y hy
+  have hy' : y ∈ (p ++ r) ++ c := by simpa using hy
+  have hn : ((p ++ r) ++ c ++ [z]).Nodup := by simpa only [List.append_assoc] using h.1.2.1
+  have hin : y ∈ (p ++ r) ++ (c ++ [z]) := by
+    rw [← List.append_assoc]
+    exact List.mem_append_left _ hy'
+  exact lt_of_le_of_ne (h.2.2 _ hin)
+    ((List.nodup_append.mp hn).2.2 _ hy' _ (by simp))
 
-end OMA.Recaman
+lemma pack {p s : List ℕ} {b : ℕ} (h : Admissible (p ++ s)) (last : s.getLast? = some b)
+    (hb : ∀ x ∈ p, x < b) : ∃ z d, 0 < d ∧ Reach p z d := by
+  have bm := List.mem_append_right p (last_mem last)
+  have ne : (p ++ s).toFinset.Nonempty := ⟨b, List.mem_toFinset.mpr bm⟩
+  let z := (p ++ s).toFinset.max' ne
+  have mz : z ∈ p ++ s := List.mem_toFinset.mp (Finset.max'_mem _ _)
+  have bound : ∀ x ∈ p ++ s, x ≤ z := fun x hx => Finset.le_max' _ _ (List.mem_toFinset.mpr hx)
+  have zs : z ∈ s := by
+    rcases List.mem_append.mp mz with hp | hs
+    · exact False.elim ((Nat.not_lt_of_ge (bound b bm)) (hb z hp))
+    · exact hs
+  obtain ⟨a, c, es⟩ := List.append_of_mem zs
+  let q := p ++ (a ++ [z])
+  have hn : q ≠ [] := by simp [q, ← List.append_assoc]
+  have he : p ++ s = q ++ c := by rw [es]; simp [q, List.append_assoc]
+  refine ⟨z, q.length, List.length_pos_iff.mpr hn, a ++ [z], ⟨prefix_ok hn (he ▸ h), ?_, ?_⟩, rfl⟩
+  · simp [← List.append_assoc]
+  · intro x hx
+    apply bound
+    rw [he]
+    exact List.mem_append_left _ hx
 
-namespace OMA.Recaman
+-- The growth and descent follow the construction of samyycX.
+def zig (x d i : ℕ) : ℕ :=
+  if i % 2 = 0 then x + d - i / 2 else x + 2*d + i / 2 + 1
 
-/-- Horizontal coordinate in one of the lanes of the ten-step word
-`+-++++----`, followed by a dip to the target and six ascending steps. -/
-def dropCell (x D m b r : ℕ) : ℕ :=
-  let B : ℤ := (x : ℤ) + D
-  let t : ℤ := (D : ℤ) + 1
-  let j : ℤ := b
-  Int.toNat <| match r with
-    | 0 => B - 17*j
-    | 1 => B+t - 7*j
-    | 2 => B - 17*j - 1
-    | 3 => B+t - 7*j + 1
-    | 4 => B+2*t + 3*j + 4
-    | 5 => B+3*t + 13*j + 8
-    | 6 => B+4*t + 23*j + 13
-    | 7 => B+3*t + 13*j + 7
-    | 8 => B+2*t + 3*j
-    | 9 => B+t - 7*j - 8
-    | 10 => B - 17*j + 1
-    | 11 => B+t - 7*j + 3
-    | 12 => B+2*t + 3*j + 6
-    | 13 => B+3*t + 13*j + 10
-    | 14 => B+4*t + 23*j + 15
-    | 15 => B+5*t + 33*j + 21
-    | _ => m
+lemma zig_properties {x d k : ℕ} (hk : k < d) :
+    zig x d 0 = x + d ∧ zig x d (2*k+1) = x+2*d+k+1 ∧
+    (∀ i < 2*k+2, x < zig x d i ∧ zig x d i ≤ x+2*d+k+1) ∧
+    (∀ i, i+1 < 2*k+2 → Nat.dist (zig x d i) (zig x d (i+1)) = d+i+1) ∧
+    (∀ i j, i < 2*k+2 → j < 2*k+2 → zig x d i = zig x d j → i = j) := by
+  refine ⟨by simp [zig], ?_, ?_, ?_, ?_⟩
+  · unfold zig
+    split <;> omega
+  · intro i hi
+    unfold zig
+    split <;> omega
+  · intro i hi
+    unfold zig Nat.dist
+    split <;> split <;> omega
+  · intro i j hi hj h
+    unfold zig at h
+    split at h <;> split at h <;> omega
 
-def dropBlock (K t : ℕ) := min K (t/10)
+lemma stretch {p : List ℕ} {x d k : ℕ} (h : Reach p x d) (hk : k < d) :
+    Reach p (x+2*d+k+1) (d+2*k+2) := by
+  obtain ⟨t,hp,hd⟩ := h
+  obtain ⟨hstart,hend,hband,hstep,huniq⟩ := zig_properties (x := x) hk
+  let n := 2*k+2
+  let f := zig x d
+  let r := List.ofFn (fun i : Fin n => f i.val)
+  have he : f (n-1) = x+2*d+k+1 := by
+    change zig x d (2*k+2-1) = _
+    rwa [show 2*k+2-1 = 2*k+1 by omega]
+  have hres := trajectory (n := n) (f := f) hp hd (by dsimp [n]; omega)
+    (by dsimp [f]; rw [hstart]; simp [Nat.dist]) hstep huniq
+    (fun i hi hm => (Nat.not_lt_of_ge (hp.2.2 _ hm)) (hband i hi).1)
+    (fun i hi => by rw [he]; exact (hband i hi).2)
+    (by rw [he]; omega)
+  refine ⟨t ++ r, ?_, ?_⟩
+  · simpa only [← List.append_assoc, he] using hres
+  · simp [r, n, ← List.append_assoc, hd]
+    omega
 
-def dropSlot (K t : ℕ) :=
-  if t ≤ 10*K then t%10 else if t = 10*K+1 then 16 else t-10*K+8
+lemma calibrate {R : ℕ → ℕ → Prop} {x d : ℕ} (m : ℕ) (h : R x d) (hd : 0 < d)
+    (step : ∀ v t k, R v t → k < t → R (v+2*t+k+1) (t+2*k+2)) :
+    ∃ v t k, R v t ∧ v = m+1+27*k ∧ 17*k+20 ≤ t := by
+  have grow (n : ℕ) : ∃ v t, R v t ∧ d+n ≤ t ∧ 2*v+3*d = 2*x+3*t := by
+    induction n with
+    | zero => exact ⟨x,d,h,by omega,by omega⟩
+    | succ n ih =>
+      obtain ⟨v,t,hv,ht,he⟩ := ih
+      exact ⟨_, _, step v t (t-1) hv (by omega), by omega, by omega⟩
+  obtain ⟨v,t,hv,ht,he⟩ := grow (100*(x+m+100))
+  let a := v+3*t-(m+1)
+  let j := t-1-a%27
+  refine ⟨_, _, a/27, step v t j hv (by dsimp [j,a]; omega), ?_, ?_⟩ <;>
+    dsimp [j,a] <;> omega
 
-def dropPos (x D m K t : ℕ) : ℕ := dropCell x D m (dropBlock K t) (dropSlot K t)
+def cell (x d m j r : ℕ) : ℕ :=
+  let B : ℤ := (x : ℤ) + d
+  let T : ℤ := (d : ℤ) + 1
+  let J : ℤ := j
+  Int.toNat (B + match r with
+    | 0 => -17*J
+    | 1 => T-7*J
+    | 2 => -17*J-1
+    | 3 => T-7*J+1
+    | 4 => 2*T+3*J+4
+    | 5 => 3*T+13*J+8
+    | 6 => 4*T+23*J+13
+    | 7 => 3*T+13*J+7
+    | 8 => 2*T+3*J
+    | 9 => T-7*J-8
+    | 10 => -17*J+1
+    | 11 => T-7*J+3
+    | 12 => 2*T+3*J+6
+    | 13 => 3*T+13*J+10
+    | 14 => 4*T+23*J+15
+    | 15 => 5*T+33*J+21
+    | _ => (m : ℤ)-B)
 
-def dropIndex (K b r : ℕ) : Prop :=
-  (b < K ∧ r < 10) ∨ (b = K ∧ (r = 0 ∨ (10 ≤ r ∧ r ≤ 16)))
+def block (k i : ℕ) := min k (i/10)
+def slot (k i : ℕ) := if i ≤ 10*k then i%10 else if i = 10*k+1 then 16 else i-10*k+8
+def dip (x d m k i : ℕ) := cell x d m (block k i) (slot k i)
+def validCell (k j r : ℕ) : Prop :=
+  (j < k ∧ r < 10) ∨ (j = k ∧ (r = 0 ∨ (10 ≤ r ∧ r ≤ 16)))
 
-private theorem validIndex {K t : ℕ} (ht : t ≤ 10*K+7) :
-    dropIndex K (dropBlock K t) (dropSlot K t) := by
-  unfold dropIndex dropBlock dropSlot
+lemma in_cell {k i : ℕ} (hi : i ≤ 10*k+7) : validCell k (block k i) (slot k i) := by
+  unfold validCell block slot
   rw [min_eq_right (by omega)]
   split_ifs <;> omega
 
-private theorem indexUnique {K i j : ℕ} (hi : i ≤ 10*K+7) (hj : j ≤ 10*K+7)
-    (b : dropBlock K i = dropBlock K j) (r : dropSlot K i = dropSlot K j) : i=j := by
-  unfold dropBlock at b
-  unfold dropSlot at r
-  rw [min_eq_right (by omega), min_eq_right (by omega)] at b
-  split_ifs at r <;> omega
-
 set_option maxHeartbeats 6000000 in
-private theorem cellInjective {x D m K b c r s : ℕ} (hD : 17*K+20 ≤ D)
-    (hx : x = m+1+27*K) (hb : dropIndex K b r) (hc : dropIndex K c s)
-    (he : dropCell x D m b r = dropCell x D m c s) : b=c ∧ r=s := by
-  unfold dropIndex at hb hc
+lemma cell_unique {x d m k j l r s : ℕ} (hd : 17*k+20 ≤ d) (hx : x = m+1+27*k)
+    (hj : validCell k j r) (hl : validCell k l s) (h : cell x d m j r = cell x d m l s) :
+    j = l ∧ r = s := by
+  unfold validCell at hj hl
   have hr : r ≤ 16 := by omega
   have hs : s ≤ 16 := by omega
-  interval_cases r <;> interval_cases s <;> simp only [dropCell] at he <;> omega
+  interval_cases r <;> interval_cases s <;> simp only [cell] at h <;> omega
 
-theorem dropPosInjective {x D m K i j : ℕ} (hD : 17*K+20 ≤ D)
-    (hx : x = m+1+27*K) (hi : i ≤ 10*K+7) (hj : j ≤ 10*K+7)
-    (he : dropPos x D m K i = dropPos x D m K j) : i=j := by
-  have h := cellInjective hD hx (validIndex hi) (validIndex hj) he
-  exact indexUnique hi hj h.1 h.2
+lemma dip_unique {x d m k i j : ℕ} (hd : 17*k+20 ≤ d) (hx : x = m+1+27*k)
+    (hi : i ≤ 10*k+7) (hj : j ≤ 10*k+7) (h : dip x d m k i = dip x d m k j) : i = j := by
+  obtain ⟨h₁,h₂⟩ := cell_unique hd hx (in_cell hi) (in_cell hj) h
+  unfold block at h₁
+  rw [min_eq_right (by omega), min_eq_right (by omega)] at h₁
+  unfold slot at h₂
+  split_ifs at h₂ <;> omega
 
-
-private theorem dropPos_block {x D m K b r : ℕ} (hb : b < K) (hr : r < 10) :
-    dropPos x D m K (10*b+r) = dropCell x D m b r := by
-  unfold dropPos dropBlock dropSlot
+lemma dip_core (x d m : ℕ) {k j r : ℕ} (hj : j < k) (hr : r < 10) :
+    dip x d m k (10*j+r) = cell x d m j r := by
+  unfold dip block slot
   rw [if_pos (by omega)]
   congr 1 <;> omega
 
-private theorem dropPos_post {x D m K r : ℕ} (hr : r ≤ 7) :
-    dropPos x D m K (10*K+r) = dropCell x D m K
-      (if r = 0 then 0 else if r = 1 then 16 else r+8) := by
-  unfold dropPos dropBlock dropSlot
+lemma dip_end (x d m k : ℕ) {r : ℕ} (hr : r ≤ 7) :
+    dip x d m k (10*k+r) = cell x d m k (if r = 0 then 0 else if r = 1 then 16 else r+8) := by
+  unfold dip block slot
   congr 1
   · omega
   · split_ifs <;> omega
 
-theorem dropPos_start (x D m K : ℕ) : dropPos x D m K 0 = x+D := by
-  simp [dropPos, dropBlock, dropSlot, dropCell]
+lemma dip_target (x d m k : ℕ) : dip x d m k (10*k+1) = m := by
+  rw [dip_end _ _ _ _ (by decide : 1 ≤ 7)]
+  simp [cell]
+
+lemma dip_start (x d m k : ℕ) : Nat.dist x (dip x d m k 0) = d := by
+  simp [dip, block, slot, cell, Nat.dist]
   omega
 
-theorem dropPos_target (x D m K : ℕ) : dropPos x D m K (10*K+1) = m := by
-  rw [dropPos_post (by decide : 1 ≤ 7)]
-  simp [dropCell]
+lemma dip_high {x d m k i : ℕ} (hd : 17*k+20 ≤ d) (hi : i ≤ 10*k+7) (ht : i ≠ 10*k+1) :
+    x < dip x d m k i := by
+  have r : slot k i ≤ 15 := by unfold slot; split_ifs <;> omega
+  have j : block k i ≤ k := by unfold block; omega
+  unfold dip
+  generalize slot k i = r' at r ⊢
+  interval_cases r' <;> simp only [cell] <;> omega
 
-theorem dropPos_above {x D m K i : ℕ} (hD : 17*K+20 ≤ D) (hi : i ≤ 10*K+7)
-    (hne : i ≠ 10*K+1) : x < dropPos x D m K i := by
-  have idx := validIndex hi
-  let r := dropSlot K i
-  let b := dropBlock K i
-  have hr : r ≤ 15 := by
-    dsimp [r,dropSlot]
-    split_ifs <;> omega
-  have hb : b ≤ K := by dsimp [b,dropBlock]; omega
-  change x < dropCell x D m b r
-  generalize r = rr at hr ⊢
-  interval_cases rr <;> simp only [dropCell] <;> omega
+lemma dip_max {x d m k i : ℕ} (hd : 17*k+20 ≤ d) (hx : x = m+1+27*k) (hi : i < 10*k+7) :
+    dip x d m k i < dip x d m k (10*k+7) := by
+  rw [dip_end _ _ _ _ (by decide : 7 ≤ 7)]
+  change cell x d m (block k i) (slot k i) < cell x d m k 15
+  have r : slot k i ≤ 14 ∨ slot k i = 16 := by unfold slot; split_ifs <;> omega
+  have j : block k i ≤ k := by unfold block; omega
+  generalize slot k i = r' at r ⊢
+  rcases r with h | rfl
+  · interval_cases r' <;> simp only [cell] <;> omega
+  · simp only [cell]; omega
 
-theorem dropPos_record {x D m K i : ℕ} (hD : 17*K+20 ≤ D) (hx : x = m+1+27*K)
-    (hi : i < 10*K+7) : dropPos x D m K i < dropPos x D m K (10*K+7) := by
-  rw [dropPos_post (by decide : 7 ≤ 7)]
-  let r := dropSlot K i
-  let b := dropBlock K i
-  have hr : r ≤ 14 ∨ r = 16 := by
-    dsimp [r,dropSlot]
-    split_ifs <;> omega
-  have hb : b ≤ K := by dsimp [b,dropBlock]; omega
-  change dropCell x D m b r < dropCell x D m K 15
-  generalize r = rr at hr ⊢
-  rcases hr with hr | rfl
-  · interval_cases rr <;> simp only [dropCell] <;> omega
-  · simp only [dropCell]; omega
-
-theorem dropPos_dist {x D m K i : ℕ} (hD : 17*K+20 ≤ D) (hx : x = m+1+27*K)
-    (hi : i < 10*K+7) : Nat.dist (dropPos x D m K i) (dropPos x D m K (i+1)) = D+i+1 := by
-  by_cases hcore : i < 10*K
-  · obtain ⟨b,r,hb,hr,rfl⟩ : ∃ b r : ℕ, b < K ∧ r < 10 ∧ i = 10*b+r :=
+lemma dip_step {x d m k i : ℕ} (hd : 17*k+20 ≤ d) (hx : x = m+1+27*k) (hi : i < 10*k+7) :
+    Nat.dist (dip x d m k i) (dip x d m k (i+1)) = d+i+1 := by
+  by_cases h : i < 10*k
+  · obtain ⟨j,r,hj,hr,rfl⟩ : ∃ j r : ℕ, j < k ∧ r < 10 ∧ i = 10*j+r :=
       ⟨i/10,i%10,by omega,by omega,by omega⟩
-    rw [dropPos_block hb hr]
-    by_cases hlast : r=9
+    rw [dip_core _ _ _ hj hr]
+    by_cases e : r = 9
     · subst r
-      have e : 10*b+9+1=10*(b+1)+0 := by omega
-      rw [e]
-      by_cases hend : b+1=K
-      · subst K
-        rw [dropPos_post (by decide : 0 ≤ 7)]
-        simp only [if_true, dropCell, Nat.dist]
+      rw [show 10*j+9+1=10*(j+1)+0 by omega]
+      by_cases h' : j+1 = k
+      · subst k
+        rw [dip_end _ _ _ _ (by decide : 0 ≤ 7)]
+        simp only [if_true, cell, Nat.dist]
         omega
-      · rw [dropPos_block (by omega : b+1<K) (by decide : 0<10)]
-        simp only [dropCell, Nat.dist]
+      · rw [dip_core _ _ _ (by omega : j+1<k) (by decide : 0<10)]
+        simp only [cell, Nat.dist]
         omega
-    · rw [Nat.add_assoc, dropPos_block hb (by omega : r+1<10)]
-      interval_cases r <;> simp only [dropCell, Nat.dist] <;> omega
-  · obtain ⟨r,hr,rfl⟩ : ∃ r : ℕ, r<7 ∧ i=10*K+r := ⟨i-10*K,by omega,by omega⟩
-    rw [dropPos_post (by omega : r≤7), Nat.add_assoc, dropPos_post (by omega : r+1≤7)]
-    interval_cases r <;> simp [dropCell, Nat.dist] <;> omega
+    · rw [Nat.add_assoc, dip_core _ _ _ hj (by omega : r+1<10)]
+      interval_cases r <;> simp only [cell, Nat.dist] <;> omega
+  · obtain ⟨r,hr,rfl⟩ : ∃ r : ℕ, r < 7 ∧ i = 10*k+r := ⟨i-10*k,by omega,by omega⟩
+    rw [dip_end _ _ _ _ (by omega : r≤7), Nat.add_assoc,
+      dip_end _ _ _ _ (by omega : r+1≤7)]
+    interval_cases r <;> simp [cell, Nat.dist] <;> omega
 
-end OMA.Recaman
-
-namespace OMA.Recaman
-open OMA.S_oeis_a356080 OMA.RecamanStages
-
-/-- A prefix may be extended to a path of length D whose last vertex is its maximum. -/
-private def Reach (p : List ℕ) (x D : ℕ) : Prop :=
-  ∃ tail : List ℕ, ValidPath (p++tail) ∧ (p++tail).getLast? = some x ∧
-    (∀ v ∈ p++tail, v ≤ x) ∧ (p++tail).length = D
-
-private theorem stretch_reach {p : List ℕ} {x D k : ℕ} (hr : Reach p x D) (hk : k<D) :
-    Reach p (x+2*D+k+1) (D+2*k+2) := by
-  obtain ⟨tail, hvalid, hlast, hmax, hlen⟩ := hr
-  let n := 2*k+2
-  let f := stretchPos x D
+lemma finish {p : List ℕ} {x d m k : ℕ} (hp : Record p x) (hlen : p.length = d)
+    (hm : m ∉ p) (hx : x = m+1+27*k) (hd : 17*k+20 ≤ d) :
+    ∃ r z, Record (p ++ r) z ∧ m ∈ r ∧ m < z := by
+  let n := 10*k+8
+  let f := dip x d m k
   let r := List.ofFn (fun i : Fin n => f i.val)
-  have happ := append_trajectory (N:=n) (f:=f) hvalid hlast (by dsimp [n]; omega)
-    (by rw [hlen]; dsimp [f]; rw [stretch_start]; simp [Nat.dist])
-    (fun i hi => by rw [hlen]; exact stretch_dist hk (by dsimp [n] at hi; omega))
-    (fun i j hi hj he => stretch_inj hk hi hj he)
-    (fun i hi h => by have h1 := hmax _ h; have h2 := stretch_above (x:=x) hk hi; exact (Nat.not_lt_of_ge h1) h2)
-  have he : f (n-1) = x+2*D+k+1 := by
-    dsimp [f,n]
-    exact stretch_end x D k
-  refine ⟨tail++r, ?_, ?_, ?_, ?_⟩
-  · simpa only [List.append_assoc] using happ.1
-  · simpa only [he, List.append_assoc] using happ.2
-  · intro v hv
-    rw [← List.append_assoc] at hv
-    rcases List.mem_append.mp hv with ho | hn
-    · have := hmax v ho; omega
-    · obtain ⟨i,rfl⟩ := List.mem_ofFn.mp hn
-      exact stretch_bound i.isLt
-  · rw [← List.append_assoc, List.length_append, hlen]
-    simp [r,n]; omega
+  have eind : n-1 = 10*k+7 := by dsimp [n]
+  have high : x < f (n-1) := by rw [eind]; exact dip_high hd (by omega) (by omega)
+  have trace := trajectory (n := n) (f := f) hp hlen (by dsimp [n]; omega)
+    (dip_start x d m k) (fun i hi => dip_step hd hx (by dsimp [n] at hi; omega))
+    (fun i j hi hj he => dip_unique hd hx (by dsimp [n] at hi; omega) (by dsimp [n] at hj; omega) he)
+    (fun i hi hm' => by
+      by_cases e : i = 10*k+1
+      · exact hm (by simpa only [e, f, dip_target] using hm')
+      · exact (Nat.not_lt_of_ge (hp.2.2 _ hm')) (dip_high hd (by dsimp [n] at hi; omega) e))
+    (fun i hi => by
+      by_cases e : i = n-1
+      · rw [e]
+      · rw [eind]
+        exact (dip_max hd hx (by omega)).le)
+    high.le
+  refine ⟨r, f (n-1), trace, List.mem_ofFn.mpr ?_, by omega⟩
+  exact ⟨⟨10*k+1, by dsimp [n]; omega⟩, dip_target x d m k⟩
 
-theorem solve_after_tuning
-    (drop : ∀ (p : List ℕ) (x m K : ℕ), ValidPath p → p.getLast?=some x →
-      (∀ v∈p,v≤x) → m∉p → x=m+1+27*K → 17*K+20≤p.length → ∃ route, Suitable p m route)
-    (p : List ℕ) (x m : ℕ) (hp : ValidPath p) (hl : p.getLast?=some x)
-    (hb : ∀ v∈p,v≤x) (hm : m∉p) : ∃ route, Suitable p m route := by
-  have hinit : Reach p x p.length := ⟨[], by simpa, by simpa, by simpa, by simp⟩
-  have hlen : 0<p.length := by
-    apply List.length_pos_iff.mpr
-    rintro rfl
-    simp at hl
-  obtain ⟨v,T,K,⟨tail,hvalid,hlast,hmax,hT⟩,hphase,hgap⟩ :=
-    tuning m hinit hlen (fun _ _ _ hr hk => stretch_reach hr hk)
-  by_cases hit : m∈tail
-  · have hn : tail ≠ [] := by rintro rfl; simp at hit
-    have hlast' : tail.getLast?=some v := by
-      rwa [List.getLast?_append_of_ne_nil _ hn] at hlast
-    exact suitable_of_visit_record hit hlast' (by omega) hvalid
-      (strict_dropLast hvalid.2.1 hlast hmax)
-  · obtain ⟨r,hr⟩ := drop (p++tail) v m K hvalid hlast hmax
-      (fun h => (List.mem_append.mp h).elim hm hit) hphase (hT ▸ hgap)
-    obtain ⟨r0,rfl⟩ := List.getLast?_eq_some_iff.mp hr.1
-    refine ⟨tail ++ (r0++[m]), ?_, ?_, ?_⟩
-    · simp [← List.append_assoc]
-    · simpa only [List.append_assoc] using hr.2.1
-    · simpa only [List.append_assoc] using hr.2.2
+lemma advance {p : List ℕ} {m : ℕ} (h : ∃ r, Suitable p m r) :
+    ∃ r, Suitable p m r ∧ ∀ t, Suitable p m t → ShortlexLE r t := by
+  obtain ⟨r, hr, hmin⟩ := (List.Shortlex.wf Nat.lt_wfRel.wf).has_min {r | Suitable p m r} h
+  refine ⟨r, hr, ?_⟩
+  intro t ht
+  rcases trichotomous_of (List.Shortlex (· < ·)) r t with hlt | rfl | hgt
+  · rcases List.shortlex_def.mp hlt with hlen | ⟨hlen, hlex⟩
+    · exact Or.inl hlen
+    · exact Or.inr ⟨hlen, Or.inr hlex⟩
+  · exact Or.inr ⟨rfl, Or.inl rfl⟩
+  · exact (hmin t ht hgt).elim
 
-end OMA.Recaman
+lemma least_missing (p : List ℕ) : ∃ m, IsLeast {m : ℕ | m ∉ p} m := by
+  classical
+  have e : ∃ m, m ∉ p := by
+    let s := insert 0 p.toFinset
+    have ne : s.Nonempty := ⟨0, by simp [s]⟩
+    refine ⟨s.max' ne + 1, fun h => ?_⟩
+    have le := Finset.le_max' s _ (by simp [s, h] : s.max' ne + 1 ∈ s)
+    omega
+  exact ⟨Nat.find e, Nat.find_spec e, fun j hj => Nat.find_min' e hj⟩
 
-namespace OMA.Recaman
+def Ready (p : List ℕ) : Prop := ∃ s b, s.getLast? = some b ∧ Admissible (p ++ s) ∧ ∀ x ∈ p, x < b
 
-open OMA.S_oeis_a356080 OMA.RecamanStages
+lemma extend {p : List ℕ} {m : ℕ} (h : Ready p) (hm : m ∉ p) : ∃ r, Suitable p m r := by
+  obtain ⟨s,b,hs,hp,hb⟩ := h
+  obtain ⟨x,d,hd,hr⟩ := pack hp hs hb
+  obtain ⟨v,t,k,⟨r,hrec,hlen⟩,hv,hgap⟩ := calibrate m hr hd (fun _ _ _ => stretch)
+  by_cases hit : m ∈ r
+  · exact cut hrec hit (by omega)
+  · obtain ⟨u,z,hz,visit,hmz⟩ := finish hrec hlen (fun h => (List.mem_append.mp h).elim hm hit) hv hgap
+    rw [List.append_assoc] at hz
+    exact cut hz (List.mem_append_right _ visit) hmz
 
-/-- The repeated balanced word reaches the missing value and subsequently
-finishes at a new record. All intermediate visits except the requested
-missing value stay strictly above the old record. -/
-theorem drop_suitable {p : List ℕ} {x m K : ℕ} (hv : ValidPath p)
-    (hx : p.getLast? = some x) (hmax : ∀ v ∈ p, v ≤ x) (hm : m ∉ p)
-    (ht : x=m+1+27*K) (hD : 17*K+20 ≤ p.length) : ∃ route, Suitable p m route := by
-  let last := 10*K+7
-  let N := last+1
-  let f := dropPos x p.length m K
-  let tail := List.ofFn (fun i : Fin N => f i.val)
-  have last_above : x < f last := dropPos_above hD (by dsimp [last]; omega) (by dsimp [last]; omega)
-  have trace := append_trajectory (N := N) (f := f) hv hx (by dsimp [N]; omega)
-    (by change Nat.dist x (dropPos x p.length m K 0) = _
-        rw [dropPos_start, Nat.dist_eq_sub_of_le (by omega)]; omega)
-    (fun i hi => dropPos_dist hD ht (by dsimp [N,last] at hi; omega))
-    (fun i j hi hj he => dropPosInjective hD ht (by dsimp [N,last] at hi; omega)
-      (by dsimp [N,last] at hj; omega) he)
-    (fun i hi hin => by
-      by_cases hhit : i=10*K+1
-      · subst i
-        exact hm (by simpa [f,dropPos_target] using hin)
-      · have h := dropPos_above (x := x) (m := m) hD (by dsimp [N,last] at hi; omega) hhit
-        exact (Nat.not_le_of_gt h) (hmax _ hin))
-  have valid : ValidPath (p ++ tail) := trace.1
-  have wholeLast : (p ++ tail).getLast? = some (f last) := by simpa [N,tail] using trace.2
-  have tailne : tail ≠ [] := by simp [tail,N]
-  have tailLast : tail.getLast? = some (f last) := by
-    rwa [List.getLast?_append_of_ne_nil _ tailne] at wholeLast
-  have visit : m ∈ tail := by
-    apply List.mem_ofFn.mpr
-    exact ⟨⟨10*K+1,by dsimp [N,last]; omega⟩,dropPos_target x p.length m K⟩
-  apply suitable_of_visit_record visit tailLast (by omega) valid
-  intro v hv'
-  have hne : v ≠ f last := by
-    obtain ⟨pref, e⟩ := List.getLast?_eq_some_iff.mp wholeLast
-    rw [e] at hv'
-    have nd := valid.2.1
-    rw [e] at nd
-    simpa using fun he : v = f last => (List.nodup_append.mp nd).2.2 v (by simpa using hv') (f last) (by simp) he
-  have mem : v ∈ p ++ tail := List.dropLast_subset _ hv'
-  rcases List.mem_append.mp mem with hold | hnew
-  · exact lt_of_le_of_lt (hmax _ hold) last_above
-  · obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hnew
-    have hilt := i.isLt
-    have hi : i.val ≠ last := by intro he; apply hne; exact congrArg f he
-    exact dropPos_record hD ht (by dsimp [N,last] at hilt hi; omega)
+end OMA.Munn
 
-end OMA.Recaman
+open OMA.Munn
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a356080.main := by
-  apply OMA.RecamanStages.stages_of_extension
-  apply OMA.RecamanStages.extension_of_record_solver
-  apply OMA.Recaman.solve_after_tuning
-  intro p x m K
-  exact OMA.Recaman.drop_suitable
+  classical
+  let State := {p : List ℕ // Ready p}
+  have hstart : Ready [0] := by
+    refine ⟨[1], 1, rfl, ⟨rfl, by simp, ?_⟩, by simp⟩
+    intro i hi
+    have e : i = 0 := by change i + 1 < 2 at hi; omega
+    subst i
+    change Nat.dist 0 1 = 1
+    decide
+  have step (p : State) : ∃ q : State, ∃ (m : ℕ) (r : List ℕ),
+      IsLeast {a : ℕ | a ∉ p.val} m ∧ Suitable p.val m r ∧
+      (∀ t, Suitable p.val m t → ShortlexLE r t) ∧ q.val = p.val ++ r := by
+    obtain ⟨m, hm⟩ := least_missing p.val
+    obtain ⟨r, hr, hmin⟩ := advance (extend p.property hm.1)
+    have hready : Ready (p.val ++ r) := by
+      obtain ⟨_, _, s, b, hs, hv, hb⟩ := hr
+      exact ⟨s, b, hs, valid_iff.mp hv, fun x hx => hb x (List.mem_append_left _ hx)⟩
+    exact ⟨⟨p.val ++ r, hready⟩, m, r, hm, hr, hmin, rfl⟩
+  let seq : ℕ → State := Nat.rec ⟨[0], hstart⟩ (fun _ p => (step p).choose)
+  exact ⟨fun n => (seq n).val, rfl, fun n => (step (seq n)).choose_spec⟩

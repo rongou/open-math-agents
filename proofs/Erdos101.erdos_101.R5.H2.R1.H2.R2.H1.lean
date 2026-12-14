@@ -1,468 +1,241 @@
 import OMAReductions.R_Erdos101_erdos_101_R5_H2_R1_H2_R2
 
-/-!
-# Proof of Erdos101.erdos_101.R5.H2.R1.H2.R2.H1
+/-! Partition the abscissas into consecutive blocks and charge each repeated block
+on a four-point line to a pair in that block. -/
 
-Ordered 4-strip packing for dense 4-point line families using rank-based
-1D quantile bucketing (`rank x = #{p ∈ U | p 0 < x}`) and pigeonhole over
-ordered 4-tuples of blocks.
--/
-
-open EuclideanGeometry SimpleGraph SimpleGraph.TripartiteFromTriangles
+open EuclideanGeometry SimpleGraph.TripartiteFromTriangles
 open OMA.R_Erdos101_erdos_101_R5
 open scoped Classical
 
-private lemma vertical_card_le_four {U : Finset ℝ²}
-    (h5 : NonCollinearFor 5 (U : Set ℝ²)) (x0 : ℝ) :
-    (U.filter (fun p => p 0 = x0)).card ≤ 4 := by
-  by_contra hgt
-  push_neg at hgt
-  obtain ⟨A, hAsub, hAcard⟩ := Finset.exists_subset_card_eq hgt
-  have hAS : (A : Set ℝ²) ⊆ (U : Set ℝ²) := fun p hp =>
-    (Finset.mem_filter.mp (hAsub hp)).1
-  have hAcol : Collinear ℝ (A : Set ℝ²) := by
-    let p0 : ℝ² := (WithLp.equiv 2 (Fin 2 → ℝ)).symm ![x0, 0]
-    let v : ℝ² := (WithLp.equiv 2 (Fin 2 → ℝ)).symm ![0, 1]
+private lemma extend_labels {α β γ : Type*} [LinearOrder α] [LinearOrder β]
+    [LinearOrder γ] [OrderBot γ] [Fintype α] (f : α ↪o β) (g : α → γ) (hg : Monotone g) :
+    ∃ h : β → γ, Monotone h ∧ ∀ i, h (f i) = g i := by
+  classical
+  let S (b : β) := Finset.univ.filter fun i => f i ≤ b
+  refine ⟨fun b => (S b).sup g, ?_, ?_⟩
+  · intro x y h
+    apply Finset.sup_mono
+    intro i hi
+    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (Finset.mem_filter.mp hi).2.trans h⟩
+  · intro i
+    apply le_antisymm
+    · exact Finset.sup_le fun j hj => hg (f.le_iff_le.mp (Finset.mem_filter.mp hj).2)
+    · exact Finset.le_sup (f := g) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, le_rfl⟩)
+
+private lemma fiber_bound (U : Finset ℝ²) (hnc : NonCollinearFor 5 (U : Set ℝ²)) (x : ℝ) :
+    (U.filter (fun p => p 0 = x)).card ≤ 4 := by
+  let F := U.filter fun p => p 0 = x
+  have hcol : Collinear ℝ (F : Set ℝ²) := by
     rw [collinear_iff_exists_forall_eq_smul_vadd]
-    refine ⟨p0, v, fun p hp => ?_⟩
-    have hx : p 0 = x0 := (Finset.mem_filter.mp (hAsub hp)).2
+    refine ⟨x • (EuclideanSpace.single 0 (1 : ℝ) : ℝ²), EuclideanSpace.single 1 (1 : ℝ), ?_⟩
+    intro p hp
+    have hx := (Finset.mem_filter.mp (show p ∈ F from hp)).2
     refine ⟨p 1, ?_⟩
     ext i
-    fin_cases i
-    · simp [p0, v, hx]
-    · simp [p0, v]
-  have hAncard : (A : Set ℝ²).ncard = 5 := by
-    rw [Set.ncard_coe_finset]
-    exact hAcard
-  exact h5 (A : Set ℝ²) hAS A.finite_toSet hAncard hAcol
+    fin_cases i <;> simp [hx]
+  change F.card ≤ 4
+  by_contra! h
+  obtain ⟨B, hB, hcard⟩ := Finset.exists_subset_card_eq (show 5 ≤ F.card by omega)
+  exact hnc B (Finset.coe_subset.mpr (hB.trans (Finset.filter_subset _ _))) B.finite_toSet
+    (by simpa using hcard) (hcol.subset (Finset.coe_subset.mpr hB))
 
-private lemma line_eq_of_two_mem {U : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (U : Set ℝ²))
-    {p q : ℝ²} (hpq : p ≠ q) (hp : p ∈ L) (hq : q ∈ L) :
-    L = line[ℝ, p, q] := by
-  rcases hL with ⟨⟨a, _, b, _, hab, rfl⟩, _⟩
-  exact (affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hpq).symm
+private lemma blocks (U : Finset ℝ²) (hnc : NonCollinearFor 5 (U : Set ℝ²))
+    (m : ℕ) (hm : 0 < m) :
+    ∃ b : ℝ → Fin m, Monotone b ∧ ∀ j, (U.filter (fun p => b (p 0) = j)).card ≤
+      (U.card / m + 1) * 4 := by
+  classical
+  letI : NeZero m := ⟨hm.ne'⟩
+  let X : Finset ℝ := U.image (fun p => p 0)
+  let s := U.card / m + 1
+  have hs : 0 < s := Nat.succ_pos _
+  have hn : X.card < m * s := by
+    have hd := Nat.lt_mul_div_succ U.card hm
+    exact Finset.card_image_le.trans_lt (by simpa [s, Nat.mul_comm] using hd)
+  let g (i : Fin X.card) : Fin m :=
+    ⟨i.val / s, (Nat.div_lt_iff_lt_mul hs).mpr (i.isLt.trans hn)⟩
+  obtain ⟨b, hb, he⟩ := extend_labels (X.orderEmbOfFin rfl) g
+    (fun i j hij => show i.val / s ≤ j.val / s from Nat.div_le_div_right hij)
+  refine ⟨b, hb, fun j => ?_⟩
+  let Y := X.filter (fun x => b x = j)
+  have hY : Y.card ≤ s := by
+    let e := (X.orderIsoOfFin rfl).symm
+    let idx (x : ℝ) := if h : x ∈ X then (e ⟨x,h⟩).val else 0
+    have hdiv (x : ℝ) (hx : x ∈ Y) : idx x / s = j.val := by
+      obtain ⟨hxX, hxj⟩ := Finset.mem_filter.mp hx
+      have heq := he (e ⟨x,hxX⟩)
+      rw [← Finset.coe_orderIsoOfFin_apply] at heq
+      simp [e] at heq
+      simpa [idx, hxX, g, e] using congrArg Fin.val (heq.symm.trans hxj)
+    rw [← Finset.card_range s]
+    apply Finset.card_le_card_of_injOn (fun x => idx x % s)
+    · exact fun x _ => Finset.mem_range.mpr (Nat.mod_lt _ hs)
+    · intro x hx y hy hxy
+      have hx' := (Finset.mem_filter.mp hx).1
+      have hy' := (Finset.mem_filter.mp hy).1
+      have hd := (hdiv x hx).trans (hdiv y hy).symm
+      have eqi : idx x = idx y := by
+        simpa [Nat.mod_add_div] using congrArg₂ (fun a b => a + s * b) hxy hd
+      exact congrArg Subtype.val (e.injective (Fin.ext (by simpa [idx,hx',hy'] using eqi)))
+  refine (Finset.card_le_mul_card_image_of_maps_to (f := fun p : ℝ² => p 0)
+    (t := Y) (fun p hp => Finset.mem_filter.mpr
+      ⟨Finset.mem_image_of_mem _ (Finset.mem_filter.mp hp).1, (Finset.mem_filter.mp hp).2⟩) 4
+    (fun x _ => (Finset.card_le_card (Finset.filter_subset_filter _ (Finset.filter_subset _ U))).trans
+      (fiber_bound U hnc x))).trans (by simpa [Nat.mul_comm] using Nat.mul_le_mul_left 4 hY)
+
+private lemma repeated_bound {U : Finset ℝ²} {m k : ℕ} (b : ℝ → Fin m)
+    (hb : ∀ j, (U.filter (fun p => b (p 0) = j)).card ≤ k)
+    (F : Finset (AffineSubspace ℝ ℝ²))
+    (hF : ∀ L ∈ F, L ∈ linesWithPointsFor 4 (U : Set ℝ²)) :
+    (F.filter fun L => ¬ Set.InjOn (fun p : ℝ² => b (p 0))
+      (↑(U.filter fun p => p ∈ L) : Set ℝ²)).card ≤ k * U.card := by
+  classical
+  let D := (U ×ˢ U).filter fun t => b (t.1 0) = b (t.2 0)
+  have hD : D.card ≤ k * U.card := by
+    apply Finset.card_le_mul_card_image_of_maps_to (f := Prod.fst)
+      (fun t ht => (Finset.mem_product.mp (Finset.mem_filter.mp ht).1).1)
+    intro p hp
+    refine (Finset.card_le_card_of_injOn (t := U.filter fun q => b (q 0) = b (p 0))
+      Prod.snd ?_ ?_).trans (hb _)
+    · intro t ht
+      obtain ⟨hd, he⟩ := Finset.mem_filter.mp ht
+      obtain ⟨hu, hc⟩ := Finset.mem_filter.mp hd
+      exact Finset.mem_filter.mpr ⟨(Finset.mem_product.mp hu).2, he ▸ hc.symm⟩
+    · intro x hx y hy h
+      exact Prod.ext ((Finset.mem_filter.mp hx).2.trans (Finset.mem_filter.mp hy).2.symm) h
+  refine (Finset.card_le_card (t := D.image fun t => line[ℝ, t.1, t.2]) ?_).trans
+    (Finset.card_image_le.trans hD)
+  intro L hL
+  obtain ⟨hL, hbad⟩ := Finset.mem_filter.mp hL
+  simp only [Set.InjOn, not_forall] at hbad
+  obtain ⟨p, hp, q, hq, he, hn⟩ := hbad
+  obtain ⟨hpu, hpl⟩ := Finset.mem_filter.mp hp
+  obtain ⟨hqu, hql⟩ := Finset.mem_filter.mp hq
+  exact Finset.mem_image.mpr ⟨(p,q), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hpu,hqu⟩,he⟩,
+    line_through (hF L hL) hpl hql hn⟩
+
+private lemma pack_lines (U : Finset ℝ²) (A : Finset (AffineSubspace ℝ ℝ²)) (χ : ℝ → Fin 4)
+    (hA : ∀ L ∈ A, L ∈ linesWithPointsFor 4 (U : Set ℝ²))
+    (hr : ∀ L ∈ A, ∀ i : Fin 4, ∃ p : U, χ (p.val 0) = i ∧ p.val ∈ L) :
+    ∃ T : Finset (U × U × U), A.card = T.card ∧ ExplicitDisjoint T ∧
+      ∀ a b c : U, (a,b,c) ∈ T → χ (a.val 0) = 0 ∧ χ (b.val 0) = 1 ∧ χ (c.val 0) = 2 ∧
+        ∃ L ∈ linesWithPointsFor 4 (U : Set ℝ²), a.val ∈ L ∧ b.val ∈ L ∧ c.val ∈ L ∧
+          ∀ i : Fin 4, ∃ p : U, χ (p.val 0) = i ∧ p.val ∈ L := by
+  classical
+  choose p hp using fun (L : A) (i : Fin 4) => hr L L.property i
+  let t (L : A) := (p L 0, p L 1, p L 2)
+  have uniq {L M : A} {i j : Fin 4} (hij : i ≠ j)
+      (hi : p L i = p M i) (hj : p L j = p M j) : L = M := by
+    have hne : (p L i).val ≠ (p L j).val := fun e =>
+      hij ((hp L i).1.symm.trans ((congrArg (fun u : ℝ² => χ (u 0)) e).trans (hp L j).1))
+    apply Subtype.ext
+    exact (line_through (hA _ L.property) (hp L i).2 (hp L j).2 hne).symm.trans
+      (line_through (hA _ M.property) (hi ▸ (hp M i).2) (hj ▸ (hp M j).2) hne)
+  let T := Finset.univ.image t
+  have ht {a b c : U} (h : (a,b,c) ∈ T) :
+      ∃ L : A, p L 0 = a ∧ p L 1 = b ∧ p L 2 = c := by
+    obtain ⟨L, _, he⟩ := Finset.mem_image.mp h
+    exact ⟨L, (Prod.mk.inj he).1, (Prod.mk.inj (Prod.mk.inj he).2).1,
+      (Prod.mk.inj (Prod.mk.inj he).2).2⟩
+  refine ⟨T, ?_, ?_, ?_⟩
+  · have hi : Function.Injective t := fun L M he =>
+      uniq (i := 0) (j := 1) (by decide) (Prod.mk.inj he).1 (Prod.mk.inj (Prod.mk.inj he).2).1
+    simp [T, Finset.card_image_of_injective _ hi]
+  · constructor
+    · intro a b c a' h h'
+      obtain ⟨L, rfl, rfl, rfl⟩ := ht h
+      obtain ⟨M, rfl, hb, hc⟩ := ht h'
+      rw [uniq (by decide : (1 : Fin 4) ≠ 2) hb hc]
+    · intro a b c b' h h'
+      obtain ⟨L, rfl, rfl, rfl⟩ := ht h
+      obtain ⟨M, ha, rfl, hc⟩ := ht h'
+      rw [uniq (by decide : (0 : Fin 4) ≠ 2) ha hc]
+    · intro a b c c' h h'
+      obtain ⟨L, rfl, rfl, rfl⟩ := ht h
+      obtain ⟨M, ha, hb, rfl⟩ := ht h'
+      rw [uniq (by decide : (0 : Fin 4) ≠ 1) ha hb]
+  · intro a b c h
+    obtain ⟨L, rfl, rfl, rfl⟩ := ht h
+    exact ⟨(hp L 0).1, (hp L 1).1, (hp L 2).1, L, hA _ L.property,
+      (hp L 0).2, (hp L 1).2, (hp L 2).2, hr _ L.property⟩
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R1_H2_R2.H1 := by
+  classical
   intro δ hδ
-  let M : ℕ := Nat.ceil (4 / δ) + 4
-  have hM4 : 4 ≤ M := by omega
-  have hM_pos : 0 < M := by omega
-  have hM_real : (4 : ℝ) / δ ≤ (M : ℝ) := by
-    have h1 : 4 / δ ≤ (Nat.ceil (4 / δ) : ℝ) := Nat.le_ceil _
-    have h2 : (Nat.ceil (4 / δ) : ℝ) ≤ (M : ℝ) := by
-      exact_mod_cast (show Nat.ceil (4 / δ) ≤ M by omega)
-    linarith
-  let κ : ℝ := δ / (2 * (M : ℝ) ^ 4)
-  have hκ : 0 < κ := by positivity
-  let N : ℕ := Nat.ceil (128 * (M : ℝ) / δ) + 1
-  refine ⟨κ, hκ, N, ?_⟩
-  intro U hN h5 hlines
-  let n : ℕ := U.card
-  have hn_pos : 0 < n := by
-    have : 1 ≤ N := by omega
-    omega
-  have hn_ge : 128 * (M : ℝ) / δ ≤ (n : ℝ) := by
-    have h1 : 128 * (M : ℝ) / δ ≤ (Nat.ceil (128 * (M : ℝ) / δ) : ℝ) := Nat.le_ceil _
-    have h2 : (Nat.ceil (128 * (M : ℝ) / δ) : ℝ) ≤ (n : ℝ) := by
-      exact_mod_cast (show Nat.ceil (128 * (M : ℝ) / δ) ≤ n by omega)
-    linarith
-  -- Rank-based monotone block assignment β : ℝ → Fin M.
-  let rank : ℝ → ℕ := fun x => (U.filter (fun p => p 0 < x)).card
-  have hrank_mono : Monotone rank := fun x y hxy =>
-    Finset.card_le_card fun _ hp =>
-      Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hp).1, lt_of_lt_of_le (Finset.mem_filter.mp hp).2 hxy⟩
-  have hrank_le : ∀ x : ℝ, rank x ≤ n := fun x => Finset.card_filter_le _ _
-  let β : ℝ → Fin M := fun x => ⟨min (M - 1) (rank x * M / n), by omega⟩
-  have hβ_mono : Monotone β := by
-    intro x y hxy
-    show min (M - 1) (rank x * M / n) ≤ min (M - 1) (rank y * M / n)
-    exact min_le_min_left _ (Nat.div_le_div_right (Nat.mul_le_mul_right M (hrank_mono hxy)))
-  -- Each block fiber F_j = {p ∈ U | β (p 0) = j} has card ≤ n / M + 4.
-  have hfiber_le : ∀ j : Fin M, (U.filter (fun p => β (p 0) = j)).card ≤ n / M + 4 := by
-    intro j
-    let Fj := U.filter (fun p => β (p 0) = j)
-    change Fj.card ≤ n / M + 4
-    by_cases hne : Fj.Nonempty
-    · obtain ⟨pmin, hpmin_mem, hpmin_le⟩ := Finset.exists_min_image Fj (fun p => p 0) hne
-      obtain ⟨pmax, hpmax_mem, hpmax_ge⟩ := Finset.exists_max_image Fj (fun p => p 0) hne
-      have hsub_union : Fj ⊆ ((U.filter (fun p => p 0 < pmax 0)) \
-          (U.filter (fun p => p 0 < pmin 0))) ∪ (U.filter (fun p => p 0 = pmax 0)) := by
-        intro p hp
-        have hpU : p ∈ U := (Finset.mem_filter.mp hp).1
-        have hle_max : p 0 ≤ pmax 0 := hpmax_ge p hp
-        have hge_min : pmin 0 ≤ p 0 := hpmin_le p hp
-        rcases lt_or_eq_of_le hle_max with hlt | heq
-        · exact Finset.mem_union_left _ (Finset.mem_sdiff.mpr
-            ⟨Finset.mem_filter.mpr ⟨hpU, hlt⟩, by simp [Finset.mem_filter, not_lt.mpr hge_min]⟩)
-        · exact Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hpU, heq⟩)
-      have hle_sum : Fj.card ≤ (rank (pmax 0) - rank (pmin 0)) + 4 := by
-        have h1 := Finset.card_le_card hsub_union
-        have h2 := Finset.card_union_le
-          ((U.filter (fun p => p 0 < pmax 0)) \ (U.filter (fun p => p 0 < pmin 0)))
-          (U.filter (fun p => p 0 = pmax 0))
-        have hsub_lt : U.filter (fun p => p 0 < pmin 0) ⊆ U.filter (fun p => p 0 < pmax 0) :=
-          fun _ hp => Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hp).1,
-            lt_of_lt_of_le (Finset.mem_filter.mp hp).2 (hpmax_ge pmin hpmin_mem)⟩
-        have h3 := Finset.card_sdiff_of_subset hsub_lt
-        have h4 := vertical_card_le_four h5 (pmax 0)
-        dsimp only [rank]
-        omega
-      have hjmin : min (M - 1) (rank (pmin 0) * M / n) = j.val :=
-        congrArg Fin.val (Finset.mem_filter.mp hpmin_mem).2
-      have hjmax : min (M - 1) (rank (pmax 0) * M / n) = j.val :=
-        congrArg Fin.val (Finset.mem_filter.mp hpmax_mem).2
-      have hdiff_le : rank (pmax 0) - rank (pmin 0) ≤ n / M := by
-        have hrmax_le : rank (pmax 0) ≤ n := hrank_le (pmax 0)
-        have hr_le : rank (pmin 0) ≤ rank (pmax 0) := hrank_mono (hpmax_ge pmin hpmin_mem)
-        by_cases hjm : j.val < M - 1
-        · have hdiv_min : rank (pmin 0) * M / n = j.val := by omega
-          have hdiv_max : rank (pmax 0) * M / n = j.val := by omega
-          have hlow : j.val * n ≤ rank (pmin 0) * M := by
-            have := Nat.div_mul_le_self (rank (pmin 0) * M) n
-            rw [hdiv_min] at this
-            exact this
-          have hhigh : rank (pmax 0) * M < (j.val + 1) * n := by
-            have := Nat.lt_div_mul_add (a := rank (pmax 0) * M) hn_pos
-            rw [hdiv_max] at this
-            linarith
-          have hmul : (rank (pmax 0) - rank (pmin 0)) * M ≤ n := by
-            rw [Nat.sub_mul]
-            have hstep : (j.val + 1) * n = j.val * n + n := by ring
-            exact Nat.sub_le_of_le_add (by linarith)
-          exact (Nat.le_div_iff_mul_le hM_pos).mpr hmul
-        · have hj_eq : j.val = M - 1 := by omega
-          have hdiv_min : M - 1 ≤ rank (pmin 0) * M / n := by omega
-          have hlow : (M - 1) * n ≤ rank (pmin 0) * M := by
-            have h1 := Nat.mul_le_mul_right n hdiv_min
-            have h2 := Nat.div_mul_le_self (rank (pmin 0) * M) n
-            omega
-          have hmul : (rank (pmax 0) - rank (pmin 0)) * M ≤ n := by
-            rw [Nat.sub_mul]
-            have h1 : rank (pmax 0) * M ≤ n * M := Nat.mul_le_mul_right M hrmax_le
-            have h2 : (M - 1) * n + n = n * M := by
-              have hM1 : M - 1 + 1 = M := by omega
-              calc (M - 1) * n + n = (M - 1 + 1) * n := by ring
-                _ = M * n := by rw [hM1]
-                _ = n * M := mul_comm M n
-            exact Nat.sub_le_of_le_add (by linarith)
-          exact (Nat.le_div_iff_mul_le hM_pos).mpr hmul
-      omega
-    · rw [Finset.not_nonempty_iff_eq_empty.mp hne]
-      simp
-  -- Set up the finite set of 4-point lines F and filter out bad lines sharing a block.
+  obtain ⟨m, hm⟩ := exists_nat_gt (16 / δ)
+  have hmδ := (div_lt_iff₀ hδ).mp hm
+  have hm' : 0 < m := by
+    by_contra! h
+    have : m = 0 := by omega
+    norm_num [this] at hmδ
+  let C := Fintype.card (Finset (Fin m))
+  have hC : 0 < (C : ℝ) := by exact_mod_cast Fintype.card_pos
+  refine ⟨δ / 2 / C, by positivity, m, ?_⟩
+  intro U hn hnc hd
+  obtain ⟨b, hb, hsize⟩ := blocks U hnc m hm'
   let F := (four_lines_finite U).toFinset
-  have hF_mem : ∀ L, L ∈ F ↔ L ∈ linesWithPointsFor 4 (U : Set ℝ²) :=
-    fun _ => Set.Finite.mem_toFinset _
-  have hF_card : (F.card : ℝ) = ((linesWithPointsFor 4 (U : Set ℝ²)).ncard : ℝ) := by
-    rw [Set.ncard_eq_toFinset_card _ (four_lines_finite U)]
-  let Fbad := F.filter (fun L =>
-    ∃ p ∈ U, ∃ q ∈ U, p ≠ q ∧ p ∈ L ∧ q ∈ L ∧ β (p 0) = β (q 0))
-  let Fgood := F \ Fbad
-  -- Bound Fbad.card ≤ M * (n / M + 4) ^ 2 by charging each bad line to a same-block pair.
-  have hFbad_card : Fbad.card ≤ M * (n / M + 4) ^ 2 := by
-    let P_same := (U ×ˢ U).filter (fun pq => pq.1 ≠ pq.2 ∧ β (pq.1 0) = β (pq.2 0))
-    have hFbad_le_P : Fbad.card ≤ P_same.card := by
-      have hsub : Fbad ⊆ P_same.image (fun pq => line[ℝ, pq.1, pq.2]) := by
-        intro L hL
-        rcases Finset.mem_filter.mp hL with ⟨hLF, p, hpU, q, hqU, hpq, hpL, hqL, hβeq⟩
-        refine Finset.mem_image.mpr ⟨(p, q), Finset.mem_filter.mpr
-          ⟨Finset.mem_product.mpr ⟨hpU, hqU⟩, hpq, hβeq⟩, ?_⟩
-        exact (line_eq_of_two_mem ((hF_mem L).mp hLF) hpq hpL hqL).symm
-      exact (Finset.card_le_card hsub).trans Finset.card_image_le
-    have hP_le : P_same.card ≤ ∑ j : Fin M, (U.filter (fun p => β (p 0) = j)).card ^ 2 := by
-      have hsub : P_same ⊆ Finset.univ.biUnion (fun j : Fin M =>
-          (U.filter (fun p => β (p 0) = j)) ×ˢ (U.filter (fun p => β (p 0) = j))) := by
-        intro pq hpq
-        rcases Finset.mem_filter.mp hpq with ⟨hprod, _, hβeq⟩
-        rcases Finset.mem_product.mp hprod with ⟨hpU, hqU⟩
-        exact Finset.mem_biUnion.mpr ⟨β (pq.1 0), Finset.mem_univ _,
-          Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨hpU, rfl⟩,
-            Finset.mem_filter.mpr ⟨hqU, hβeq.symm⟩⟩⟩
-      calc P_same.card
-          ≤ (Finset.univ.biUnion (fun j : Fin M =>
-              (U.filter (fun p => β (p 0) = j)) ×ˢ (U.filter (fun p => β (p 0) = j)))).card :=
-            Finset.card_le_card hsub
-        _ ≤ ∑ j : Fin M, ((U.filter (fun p => β (p 0) = j)) ×ˢ
-              (U.filter (fun p => β (p 0) = j))).card := Finset.card_biUnion_le
-        _ = ∑ j : Fin M, (U.filter (fun p => β (p 0) = j)).card ^ 2 := by
-            refine Finset.sum_congr rfl fun j _ => ?_
-            rw [Finset.card_product, sq]
-    calc Fbad.card
-        ≤ P_same.card := hFbad_le_P
-      _ ≤ ∑ j : Fin M, (U.filter (fun p => β (p 0) = j)).card ^ 2 := hP_le
-      _ ≤ ∑ _j : Fin M, (n / M + 4) ^ 2 :=
-          Finset.sum_le_sum fun j _ => Nat.pow_le_pow_left (hfiber_le j) 2
-      _ = M * (n / M + 4) ^ 2 := by
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
-  -- Show (Fgood.card : ℝ) ≥ (δ / 2) * n ^ 2.
-  have hFgood_ge : δ / 2 * (n : ℝ) ^ 2 ≤ (Fgood.card : ℝ) := by
-    have hFbad_real : (Fbad.card : ℝ) ≤ δ / 2 * (n : ℝ) ^ 2 := by
-      have hcast : (Fbad.card : ℝ) ≤ (M : ℝ) * (((n / M : ℕ) : ℝ) + 4) ^ 2 := by
-        exact_mod_cast hFbad_card
-      have hdiv_le : ((n / M : ℕ) : ℝ) ≤ (n : ℝ) / (M : ℝ) := by
-        rw [le_div_iff₀ (by positivity : (0 : ℝ) < (M : ℝ))]
-        exact_mod_cast Nat.div_mul_le_self n M
-      have hsq : (((n / M : ℕ) : ℝ) + 4) ^ 2 ≤ ((n : ℝ) / (M : ℝ) + 4) ^ 2 := by
-        nlinarith [show (0 : ℝ) ≤ ((n / M : ℕ) : ℝ) by positivity]
-      have h1 : (Fbad.card : ℝ) ≤ (M : ℝ) * ((n : ℝ) / (M : ℝ) + 4) ^ 2 :=
-        hcast.trans (mul_le_mul_of_nonneg_left hsq (by positivity))
-      have hM_ne : (M : ℝ) ≠ 0 := by positivity
-      have hexpand : (M : ℝ) * ((n : ℝ) / (M : ℝ) + 4) ^ 2 =
-          (n : ℝ) ^ 2 / (M : ℝ) + 8 * (n : ℝ) + 16 * (M : ℝ) := by
-        field_simp [hM_ne]
-        ring
-      rw [hexpand] at h1
-      have ht1 : (n : ℝ) ^ 2 / (M : ℝ) ≤ δ / 4 * (n : ℝ) ^ 2 := by
-        rw [div_le_iff₀ (by positivity : (0 : ℝ) < (M : ℝ))]
-        have hM4' : 4 ≤ (M : ℝ) * δ := (div_le_iff₀ hδ).mp hM_real
-        nlinarith [sq_nonneg (n : ℝ)]
-      have hδn : 128 * (M : ℝ) ≤ (n : ℝ) * δ := (div_le_iff₀ hδ).mp hn_ge
-      have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn_pos
-      have hM1 : (1 : ℝ) ≤ (M : ℝ) := by exact_mod_cast hM_pos
-      have ht2 : 8 * (n : ℝ) ≤ δ / 8 * (n : ℝ) ^ 2 := by nlinarith
-      have ht3 : 16 * (M : ℝ) ≤ δ / 8 * (n : ℝ) ^ 2 := by nlinarith
-      linarith
-    have hsub : Fbad ⊆ F := Finset.filter_subset _ _
-    have hcard_sdiff : Fgood.card = F.card - Fbad.card := Finset.card_sdiff_of_subset hsub
-    have hcard_le : Fbad.card ≤ F.card := Finset.card_le_card hsub
-    have hR : (Fgood.card : ℝ) = (F.card : ℝ) - (Fbad.card : ℝ) := by
-      rw [hcard_sdiff, Nat.cast_sub hcard_le]
-    rw [hR, hF_card]
-    linarith
-  -- Every line L ∈ Fgood has 4 points in U with 4 strictly increasing blocks b0 < b1 < b2 < b3.
-  let Q : Finset (Fin M × Fin M × Fin M × Fin M) :=
-    Finset.univ.filter (fun t => t.1 < t.2.1 ∧ t.2.1 < t.2.2.1 ∧ t.2.2.1 < t.2.2.2)
-  let Ft : (Fin M × Fin M × Fin M × Fin M) → Finset (AffineSubspace ℝ ℝ²) := fun t =>
-    Fgood.filter (fun L =>
-      (∃ p ∈ U, p ∈ L ∧ β (p 0) = t.1) ∧
-      (∃ p ∈ U, p ∈ L ∧ β (p 0) = t.2.1) ∧
-      (∃ p ∈ U, p ∈ L ∧ β (p 0) = t.2.2.1) ∧
-      (∃ p ∈ U, p ∈ L ∧ β (p 0) = t.2.2.2))
-  have hcover : Fgood ⊆ Q.biUnion Ft := by
-    intro L hL
-    have hLF : L ∈ F := (Finset.mem_sdiff.mp hL).1
-    have hnotbad : L ∉ Fbad := (Finset.mem_sdiff.mp hL).2
-    have h4pts : (U.filter (fun p => p ∈ L)).card = 4 :=
-      four_points ((hF_mem L).mp hLF)
-    have hinj : Set.InjOn (fun p : ℝ² => β (p 0)) (U.filter (fun p => p ∈ L)) := by
-      intro p hp q hq hβeq
-      by_contra hpq
-      apply hnotbad
-      exact Finset.mem_filter.mpr ⟨hLF, p, (Finset.mem_filter.mp hp).1,
-        q, (Finset.mem_filter.mp hq).1, hpq, (Finset.mem_filter.mp hp).2,
-        (Finset.mem_filter.mp hq).2, hβeq⟩
-    let Bset : Finset (Fin M) := (U.filter (fun p => p ∈ L)).image (fun p => β (p 0))
-    have hBcard : Bset.card = 4 := by
-      rw [Finset.card_image_of_injOn hinj, h4pts]
-    let emb : Fin 4 ↪o Fin M := Bset.orderEmbOfFin hBcard
-    let t : Fin M × Fin M × Fin M × Fin M := (emb 0, emb 1, emb 2, emb 3)
-    have htQ : t ∈ Q := by
-      refine Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_, ?_, ?_⟩
-      · exact emb.strictMono (by decide)
-      · exact emb.strictMono (by decide)
-      · exact emb.strictMono (by decide)
-    have hmem_B : ∀ k : Fin 4, ∃ p ∈ U, p ∈ L ∧ β (p 0) = emb k := by
-      intro k
-      have hk : emb k ∈ Bset := Finset.orderEmbOfFin_mem Bset hBcard k
-      rcases Finset.mem_image.mp hk with ⟨p, hp, hpeq⟩
-      exact ⟨p, (Finset.mem_filter.mp hp).1, (Finset.mem_filter.mp hp).2, hpeq⟩
-    exact Finset.mem_biUnion.mpr ⟨t, htQ, Finset.mem_filter.mpr
-      ⟨hL, hmem_B 0, hmem_B 1, hmem_B 2, hmem_B 3⟩⟩
-  -- Pigeonhole over t ∈ Q.
-  have hQ_card_le : Q.card ≤ M ^ 4 := by
-    calc Q.card ≤ (Finset.univ : Finset (Fin M × Fin M × Fin M × Fin M)).card :=
-          Finset.card_le_card (Finset.filter_subset _ _)
-      _ = M ^ 4 := by
-          simp [Fintype.card_prod]
-          ring
-  have hex_t : ∃ t ∈ Q, κ * (n : ℝ) ^ 2 ≤ ((Ft t).card : ℝ) := by
-    by_contra hall
-    push Not at hall
-    have hsum_le : (Fgood.card : ℝ) ≤ ∑ t ∈ Q, ((Ft t).card : ℝ) := by
-      have h1 : Fgood.card ≤ ∑ t ∈ Q, (Ft t).card :=
-        (Finset.card_le_card hcover).trans Finset.card_biUnion_le
-      exact_mod_cast h1
-    by_cases hQne : Q.Nonempty
-    · have hstrict : ∑ t ∈ Q, ((Ft t).card : ℝ) < ∑ _t ∈ Q, (κ * (n : ℝ) ^ 2) :=
-        Finset.sum_lt_sum_of_nonempty hQne hall
-      rw [Finset.sum_const, nsmul_eq_mul] at hstrict
-      have hQleR : (Q.card : ℝ) ≤ (M : ℝ) ^ 4 := by exact_mod_cast hQ_card_le
-      have hprod_le : (Q.card : ℝ) * (κ * (n : ℝ) ^ 2) ≤ δ / 2 * (n : ℝ) ^ 2 := by
-        have hκeq : (M : ℝ) ^ 4 * (κ * (n : ℝ) ^ 2) = δ / 2 * (n : ℝ) ^ 2 := by
-          dsimp only [κ]
-          have hM4ne : (M : ℝ) ^ 4 ≠ 0 := by positivity
-          field_simp [hM4ne]
-        nlinarith [show 0 ≤ κ * (n : ℝ) ^ 2 by positivity]
-      linarith
-    · rw [Finset.not_nonempty_iff_eq_empty.mp hQne] at hsum_le
-      simp only [Finset.sum_empty] at hsum_le
-      have hpos : 0 < δ / 2 * (n : ℝ) ^ 2 := by positivity
-      linarith
-  obtain ⟨⟨b0, b1, b2, b3⟩, htQ, hFt_ge⟩ := hex_t
-  rcases (Finset.mem_filter.mp htQ).2 with ⟨hb01, hb12, hb23⟩
-  -- Merge blocks into a monotone 4-colouring χ : ℝ → Fin 4.
-  let merge : Fin M → Fin 4 := fun b =>
-    if b ≤ b0 then 0 else if b ≤ b1 then 1 else if b ≤ b2 then 2 else 3
-  have hmerge_mono : Monotone merge := by
-    intro x y hxy
-    dsimp only [merge]
-    split_ifs <;> first | exact le_rfl | decide | omega
-  have hmb0 : merge b0 = 0 := by simp [merge]
-  have hmb1 : merge b1 = 1 := by simp [merge, not_le.mpr hb01]
-  have hmb2 : merge b2 = 2 := by
-    simp [merge, not_le.mpr (lt_trans hb01 hb12), not_le.mpr hb12]
-  have hmb3 : merge b3 = 3 := by
-    simp [merge, not_le.mpr (lt_trans (lt_trans hb01 hb12) hb23),
-      not_le.mpr (lt_trans hb12 hb23), not_le.mpr hb23]
-  let χ : ℝ → Fin 4 := fun x => merge (β x)
-  have hχ_mono : Monotone χ := hmerge_mono.comp hβ_mono
-  -- For each L ∈ Ft (b0, b1, b2, b3), extract its unique points in blocks b0, b1, b2.
-  let pick : AffineSubspace ℝ ℝ² → Fin M → U := fun L b =>
-    if h : ∃ p : U, p.val ∈ L ∧ β (p.val 0) = b then Classical.choose h
-    else ⟨(Finset.card_pos.mp hn_pos).choose, (Finset.card_pos.mp hn_pos).choose_spec⟩
-  have hpick_spec : ∀ L ∈ Ft (b0, b1, b2, b3), ∀ b ∈ ({b0, b1, b2, b3} : Finset (Fin M)),
-      (pick L b).val ∈ L ∧ β ((pick L b).val 0) = b := by
-    intro L hL b hb
-    rcases (Finset.mem_filter.mp hL).2 with ⟨h0, h1, h2, h3⟩
-    have hex : ∃ p : U, p.val ∈ L ∧ β (p.val 0) = b := by
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hb
-      rcases hb with rfl | rfl | rfl | rfl
-      · rcases h0 with ⟨p, hpU, hpL, hpb⟩; exact ⟨⟨p, hpU⟩, hpL, hpb⟩
-      · rcases h1 with ⟨p, hpU, hpL, hpb⟩; exact ⟨⟨p, hpU⟩, hpL, hpb⟩
-      · rcases h2 with ⟨p, hpU, hpL, hpb⟩; exact ⟨⟨p, hpU⟩, hpL, hpb⟩
-      · rcases h3 with ⟨p, hpU, hpL, hpb⟩; exact ⟨⟨p, hpU⟩, hpL, hpb⟩
-    dsimp only [pick]
-    rw [dif_pos hex]
-    exact Classical.choose_spec hex
-  let triOf : AffineSubspace ℝ ℝ² → U × U × U := fun L =>
-    (pick L b0, pick L b1, pick L b2)
-  let T : Finset (U × U × U) := (Ft (b0, b1, b2, b3)).image triOf
-  -- Uniqueness of point per block on any line in Fgood.
-  have huniq_pt : ∀ L ∈ Fgood, ∀ p q : U, p.val ∈ L → q.val ∈ L → β (p.val 0) = β (q.val 0) → p = q := by
-    intro L hL p q hpL hqL hβeq
-    apply Subtype.ext
-    by_contra hpq
-    exact (Finset.mem_sdiff.mp hL).2 (Finset.mem_filter.mpr
-      ⟨(Finset.mem_sdiff.mp hL).1, p.val, p.property, q.val, q.property, hpq, hpL, hqL, hβeq⟩)
-  -- Injectivity of triOf on Ft (b0, b1, b2, b3).
-  have htri_inj : Set.InjOn triOf (Ft (b0, b1, b2, b3)) := by
-    intro L1 hL1 L2 hL2 heq
-    have h10 := hpick_spec L1 hL1 b0 (by simp)
-    have h11 := hpick_spec L1 hL1 b1 (by simp)
-    have h20 := hpick_spec L2 hL2 b0 (by simp)
-    have h21 := hpick_spec L2 hL2 b1 (by simp)
-    have ha : pick L1 b0 = pick L2 b0 := (Prod.mk.inj heq).1
-    have hb : pick L1 b1 = pick L2 b1 := (Prod.mk.inj (Prod.mk.inj heq).2).1
-    have hne : (pick L1 b0).val ≠ (pick L1 b1).val := by
-      intro h
-      have hβ : b0 = b1 := by rw [← h10.2, h, h11.2]
-      exact ne_of_lt hb01 hβ
-    have hL1F : L1 ∈ linesWithPointsFor 4 (U : Set ℝ²) :=
-      (hF_mem L1).mp (Finset.mem_sdiff.mp (Finset.mem_filter.mp hL1).1).1
-    have hL2F : L2 ∈ linesWithPointsFor 4 (U : Set ℝ²) :=
-      (hF_mem L2).mp (Finset.mem_sdiff.mp (Finset.mem_filter.mp hL2).1).1
-    rw [line_eq_of_two_mem hL1F hne h10.1 h11.1,
-      line_eq_of_two_mem hL2F hne (ha ▸ h20.1) (hb ▸ h21.1)]
-  have hT_card : κ * (n : ℝ) ^ 2 ≤ (T.card : ℝ) := by
-    rw [Finset.card_image_of_injOn htri_inj]
-    exact hFt_ge
-  -- ExplicitDisjoint T.
-  have hdisj : ExplicitDisjoint T := by
-    refine ⟨?_, ?_, ?_⟩
-    · intro a b c a' habc ha'bc
-      rcases Finset.mem_image.mp habc with ⟨L1, hL1, h1eq⟩
-      rcases Finset.mem_image.mp ha'bc with ⟨L2, hL2, h2eq⟩
-      have hb1_eq : pick L1 b1 = b := (Prod.mk.inj (Prod.mk.inj h1eq).2).1
-      have hc1_eq : pick L1 b2 = c := (Prod.mk.inj (Prod.mk.inj h1eq).2).2
-      have hb2_eq : pick L2 b1 = b := (Prod.mk.inj (Prod.mk.inj h2eq).2).1
-      have hc2_eq : pick L2 b2 = c := (Prod.mk.inj (Prod.mk.inj h2eq).2).2
-      have ha1_eq : pick L1 b0 = a := (Prod.mk.inj h1eq).1
-      have ha2_eq : pick L2 b0 = a' := (Prod.mk.inj h2eq).1
-      have h11 := hpick_spec L1 hL1 b1 (by simp)
-      have h12 := hpick_spec L1 hL1 b2 (by simp)
-      have h21 := hpick_spec L2 hL2 b1 (by simp)
-      have h22 := hpick_spec L2 hL2 b2 (by simp)
-      have hne : b.val ≠ c.val := by
-        intro h
-        have : b1 = b2 := by rw [← h11.2, hb1_eq, h, ← hc1_eq, h12.2]
-        exact ne_of_lt hb12 this
-      have hL1F : L1 ∈ linesWithPointsFor 4 (U : Set ℝ²) :=
-        (hF_mem L1).mp (Finset.mem_sdiff.mp (Finset.mem_filter.mp hL1).1).1
-      have hL2F : L2 ∈ linesWithPointsFor 4 (U : Set ℝ²) :=
-        (hF_mem L2).mp (Finset.mem_sdiff.mp (Finset.mem_filter.mp hL2).1).1
-      have hLeq : L1 = L2 := by
-        rw [line_eq_of_two_mem hL1F hne (hb1_eq ▸ h11.1) (hc1_eq ▸ h12.1),
-          line_eq_of_two_mem hL2F hne (hb2_eq ▸ h21.1) (hc2_eq ▸ h22.1)]
-      rw [← ha1_eq, ← ha2_eq, hLeq]
-    · intro a b c b' habc hab'c
-      rcases Finset.mem_image.mp habc with ⟨L1, hL1, h1eq⟩
-      rcases Finset.mem_image.mp hab'c with ⟨L2, hL2, h2eq⟩
-      have ha1_eq : pick L1 b0 = a := (Prod.mk.inj h1eq).1
-      have hc1_eq : pick L1 b2 = c := (Prod.mk.inj (Prod.mk.inj h1eq).2).2
-      have ha2_eq : pick L2 b0 = a := (Prod.mk.inj h2eq).1
-      have hc2_eq : pick L2 b2 = c := (Prod.mk.inj (Prod.mk.inj h2eq).2).2
-      have hb1_eq : pick L1 b1 = b := (Prod.mk.inj (Prod.mk.inj h1eq).2).1
-      have hb2_eq : pick L2 b1 = b' := (Prod.mk.inj (Prod.mk.inj h2eq).2).1
-      have h10 := hpick_spec L1 hL1 b0 (by simp)
-      have h12 := hpick_spec L1 hL1 b2 (by simp)
-      have h20 := hpick_spec L2 hL2 b0 (by simp)
-      have h22 := hpick_spec L2 hL2 b2 (by simp)
-      have hne : a.val ≠ c.val := by
-        intro h
-        have : b0 = b2 := by rw [← h10.2, ha1_eq, h, ← hc1_eq, h12.2]
-        exact ne_of_lt (lt_trans hb01 hb12) this
-      have hL1F : L1 ∈ linesWithPointsFor 4 (U : Set ℝ²) :=
-        (hF_mem L1).mp (Finset.mem_sdiff.mp (Finset.mem_filter.mp hL1).1).1
-      have hL2F : L2 ∈ linesWithPointsFor 4 (U : Set ℝ²) :=
-        (hF_mem L2).mp (Finset.mem_sdiff.mp (Finset.mem_filter.mp hL2).1).1
-      have hLeq : L1 = L2 := by
-        rw [line_eq_of_two_mem hL1F hne (ha1_eq ▸ h10.1) (hc1_eq ▸ h12.1),
-          line_eq_of_two_mem hL2F hne (ha2_eq ▸ h20.1) (hc2_eq ▸ h22.1)]
-      rw [← hb1_eq, ← hb2_eq, hLeq]
-    · intro a b c c' habc habc'
-      rcases Finset.mem_image.mp habc with ⟨L1, hL1, h1eq⟩
-      rcases Finset.mem_image.mp habc' with ⟨L2, hL2, h2eq⟩
-      have ha1_eq : pick L1 b0 = a := (Prod.mk.inj h1eq).1
-      have hb1_eq : pick L1 b1 = b := (Prod.mk.inj (Prod.mk.inj h1eq).2).1
-      have ha2_eq : pick L2 b0 = a := (Prod.mk.inj h2eq).1
-      have hb2_eq : pick L2 b1 = b := (Prod.mk.inj (Prod.mk.inj h2eq).2).1
-      have hc1_eq : pick L1 b2 = c := (Prod.mk.inj (Prod.mk.inj h1eq).2).2
-      have hc2_eq : pick L2 b2 = c' := (Prod.mk.inj (Prod.mk.inj h2eq).2).2
-      have h10 := hpick_spec L1 hL1 b0 (by simp)
-      have h11 := hpick_spec L1 hL1 b1 (by simp)
-      have h20 := hpick_spec L2 hL2 b0 (by simp)
-      have h21 := hpick_spec L2 hL2 b1 (by simp)
-      have hne : a.val ≠ b.val := by
-        intro h
-        have : b0 = b1 := by rw [← h10.2, ha1_eq, h, ← hb1_eq, h11.2]
-        exact ne_of_lt hb01 this
-      have hL1F : L1 ∈ linesWithPointsFor 4 (U : Set ℝ²) :=
-        (hF_mem L1).mp (Finset.mem_sdiff.mp (Finset.mem_filter.mp hL1).1).1
-      have hL2F : L2 ∈ linesWithPointsFor 4 (U : Set ℝ²) :=
-        (hF_mem L2).mp (Finset.mem_sdiff.mp (Finset.mem_filter.mp hL2).1).1
-      have hLeq : L1 = L2 := by
-        rw [line_eq_of_two_mem hL1F hne (ha1_eq ▸ h10.1) (hb1_eq ▸ h11.1),
-          line_eq_of_two_mem hL2F hne (ha2_eq ▸ h20.1) (hb2_eq ▸ h21.1)]
-      rw [← hc1_eq, ← hc2_eq, hLeq]
-  refine ⟨χ, hχ_mono, T, hT_card, hdisj, ?_⟩
-  intro a b c habc
-  rcases Finset.mem_image.mp habc with ⟨L, hL, hLeq⟩
-  have ha_eq : pick L b0 = a := (Prod.mk.inj hLeq).1
-  have hb_eq : pick L b1 = b := (Prod.mk.inj (Prod.mk.inj hLeq).2).1
-  have hc_eq : pick L b2 = c := (Prod.mk.inj (Prod.mk.inj hLeq).2).2
-  have h0 := hpick_spec L hL b0 (by simp)
-  have h1 := hpick_spec L hL b1 (by simp)
-  have h2 := hpick_spec L hL b2 (by simp)
-  have h3 := hpick_spec L hL b3 (by simp)
-  refine ⟨by simp only [χ, ← ha_eq, h0.2, hmb0],
-    by simp only [χ, ← hb_eq, h1.2, hmb1],
-    by simp only [χ, ← hc_eq, h2.2, hmb2],
-    L, (hF_mem L).mp (Finset.mem_sdiff.mp (Finset.mem_filter.mp hL).1).1,
-    ha_eq ▸ h0.1, hb_eq ▸ h1.1, hc_eq ▸ h2.1, ?_⟩
-  intro i
-  fin_cases i
-  · exact ⟨pick L b0, by simp only [χ, h0.2, hmb0]; rfl, h0.1⟩
-  · exact ⟨pick L b1, by simp only [χ, h1.2, hmb1]; rfl, h1.1⟩
-  · exact ⟨pick L b2, by simp only [χ, h2.2, hmb2]; rfl, h2.1⟩
-  · exact ⟨pick L b3, by simp only [χ, h3.2, hmb3]; rfl, h3.1⟩
+  have hF (L) : L ∈ F ↔ L ∈ linesWithPointsFor 4 (U : Set ℝ²) := Set.Finite.mem_toFinset _
+  let pts (L : AffineSubspace ℝ ℝ²) := U.filter (fun p => p ∈ L)
+  let label := fun p : ℝ² => b (p 0)
+  let good := fun L => Set.InjOn label (pts L : Set ℝ²)
+  let G := F.filter good
+  have hbad := repeated_bound b hsize F (fun L h => (hF L).mp h)
+  change (F.filter (fun L => ¬ good L)).card ≤ _ at hbad
+  rw [Set.ncard_eq_toFinset_card _ (four_lines_finite U)] at hd
+  change δ * (U.card : ℝ)^2 ≤ F.card at hd
+  have hsum := F.card_filter_add_card_filter_not good
+  change G.card + _ = F.card at hsum
+  have htot : F.card ≤ G.card + ((U.card / m + 1) * 4) * U.card := by omega
+  have hs : (U.card / m + 1) * m ≤ 2 * U.card := by
+    rw [Nat.add_mul, Nat.one_mul]
+    have := Nat.div_mul_le_self U.card m
+    omega
+  have hnR : 0 < (U.card : ℝ) := by exact_mod_cast hm'.trans_le hn
+  have hmR : 0 < (m : ℝ) := by exact_mod_cast hm'
+  have hsR : ((U.card / m + 1 : ℕ) : ℝ) * m ≤ 2 * U.card := by exact_mod_cast hs
+  have hsδ : ((U.card / m + 1 : ℕ) : ℝ) * 4 ≤ δ / 2 * U.card := by
+    apply le_of_mul_le_mul_right _ hmR
+    nlinarith [mul_le_mul_of_nonneg_right hmδ.le hnR.le]
+  have htotR : (F.card : ℝ) ≤ G.card + ((U.card / m + 1 : ℕ) : ℝ) * 4 * U.card := by
+    exact_mod_cast htot
+  have hG : δ / 2 * (U.card : ℝ)^2 ≤ G.card := by
+    nlinarith [mul_le_mul_of_nonneg_right hsδ hnR.le]
+  have hGpos : 0 < G.card := by
+    have hp : (0 : ℝ) < G.card := lt_of_lt_of_le (by positivity) hG
+    exact_mod_cast hp
+  let pat := fun L => (pts L).image label
+  let group := fun s => G.filter (fun L => pat L = s)
+  obtain ⟨s, hs, hmax⟩ := (G.image pat).exists_max_image (fun s => (group s).card)
+    ((Finset.card_pos.mp hGpos).image pat)
+  let A := group s
+  have hcount : G.card ≤ A.card * C := by
+    simpa [C] using Finset.card_le_mul_card_image_of_maps_to (f := pat) (s := G)
+      (t := Finset.univ) (fun _ _ => Finset.mem_univ _) A.card (by
+        intro t _
+        by_cases ht : t ∈ G.image pat
+        · exact hmax t ht
+        · have he : group t = ∅ := Finset.eq_empty_iff_forall_notMem.mpr (by
+            intro L h
+            obtain ⟨hL, he⟩ := Finset.mem_filter.mp h
+            exact ht (Finset.mem_image.mpr ⟨L,hL,he⟩))
+          change (group t).card ≤ _
+          simp [he])
+  have h4 : s.card = 4 := by
+    obtain ⟨L, hL, rfl⟩ := Finset.mem_image.mp hs
+    obtain ⟨hf, hi⟩ := Finset.mem_filter.mp hL
+    exact (Finset.card_image_of_injOn hi).trans (four_points ((hF L).mp hf))
+  obtain ⟨r, hr, her⟩ := extend_labels (s.orderEmbOfFin h4) id monotone_id
+  let χ := r ∘ b
+  have hA (L) (h : L ∈ A) := (hF L).mp (Finset.mem_filter.mp (Finset.mem_filter.mp h).1).1
+  obtain ⟨T, hT, hdis, hrole⟩ := pack_lines U A χ hA (by
+    intro L hL i
+    have hmemb := s.orderEmbOfFin_mem h4 i
+    have hpat : (s.orderEmbOfFin h4) i ∈ pat L :=
+      (Finset.mem_filter.mp hL).2.symm ▸ hmemb
+    obtain ⟨p, hp, he⟩ := Finset.mem_image.mp hpat
+    exact ⟨⟨p,(Finset.mem_filter.mp hp).1⟩, (congrArg r he).trans (her i),
+      (Finset.mem_filter.mp hp).2⟩)
+  refine ⟨χ, hr.comp hb, T, ?_, hdis, hrole⟩
+  rw [← hT]
+  have hc : (G.card : ℝ) ≤ A.card * (C : ℝ) := by exact_mod_cast hcount
+  rw [div_mul_eq_mul_div, div_le_iff₀ hC]
+  exact hG.trans hc

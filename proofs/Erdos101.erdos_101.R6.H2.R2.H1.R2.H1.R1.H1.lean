@@ -1,90 +1,74 @@
 import OMAReductions.R_Erdos101_erdos_101_R6_H2_R2_H1_R2_H1_R1
-import Mathlib
-namespace OMAProof84709H1
+
+/-! A bound on each marked fiber forces many lines to carry at least half the average load. -/
+
 open EuclideanGeometry
 open scoped Classical
-lemma r2_ext {p q : ℝ²} (h0 : p 0 = q 0) (h1 : p 1 = q 1) : p = q := by
-  ext i; fin_cases i <;> [exact h0; exact h1]
 
-theorem main : OMA.R_Erdos101_erdos_101_R6_H2_R2_H1_R2_H1_R1.H1 := by
-  intro η hη U Q f hQ h4 hf
-  have fibbd : ∀ a ∈ U, (Q.filter (fun q => f q = a)).card ≤ U.card := by
-    intro a ha
-    have ex : ∀ q ∈ Q.filter (fun q => f q = a),
-        ∃ a', a' ∈ U ∧ a' ≠ a ∧ q 1 = a' 0 * q 0 - a' 1 := by
-      intro q hq
-      obtain ⟨hqQ, hfa⟩ := Finset.mem_filter.mp hq
-      have hl := (hf q hqQ).2
-      rw [hfa] at hl
-      have hmem : a ∈ U.filter (fun a' => q 1 = a' 0 * q 0 - a' 1) :=
-        Finset.mem_filter.mpr ⟨ha, hl⟩
-      have hpos : 0 < ((U.filter (fun a' => q 1 = a' 0 * q 0 - a' 1)).erase a).card := by
-        rw [Finset.card_erase_of_mem hmem, h4 q hqQ]; norm_num
-      obtain ⟨a', ha'⟩ := Finset.card_pos.mp hpos
-      have h1 := Finset.mem_erase.mp ha'
-      have h2 := Finset.mem_filter.mp h1.2
-      exact ⟨a', h2.1, h1.1, h2.2⟩
-    choose! g hgU hgne hgl using ex
-    apply Finset.card_le_card_of_injOn g (fun q hq => hgU q hq)
-    intro q hq q' hq' he
-    have hq2 := Finset.mem_coe.mp hq
-    have hq2' := Finset.mem_coe.mp hq'
-    obtain ⟨hqQ, hfa⟩ := Finset.mem_filter.mp hq2
-    obtain ⟨hqQ', hfa'⟩ := Finset.mem_filter.mp hq2'
-    have la := (hf q hqQ).2
-    rw [hfa] at la
-    have la' := (hf q' hqQ').2
-    rw [hfa'] at la'
-    have lb := hgl q hq2
-    have lb' := hgl q' hq2'
-    rw [← he] at lb'
-    have hne := hgne q hq2
-    by_cases h0 : a 0 = g q 0
-    · exfalso
-      apply hne
-      apply r2_ext h0.symm
-      rw [← h0] at lb
+private lemma point_eq_of_two_lines {a b q r : ℝ²} (hab : b ≠ a)
+    (hqa : q 1 = a 0 * q 0 - a 1) (hqb : q 1 = b 0 * q 0 - b 1)
+    (hra : r 1 = a 0 * r 0 - a 1) (hrb : r 1 = b 0 * r 0 - b 1) : q = r := by
+  have hs : b 0 ≠ a 0 := by
+    intro h
+    apply hab
+    ext i
+    fin_cases i
+    · exact h
+    · change b 1 = a 1
+      rw [h] at hqb
       linarith
-    · have h1 : (a 0 - g q 0) * q 0 = (a 0 - g q 0) * q' 0 := by
-        linear_combination lb - la - lb' + la'
-      have e0 : q 0 = q' 0 := mul_left_cancel₀ (sub_ne_zero.mpr h0) h1
-      apply r2_ext e0
-      rw [la, la', e0]
-  refine ⟨U.filter (fun a => η / 2 * U.card ≤ ((Q.filter (fun q => f q = a)).card : ℝ)),
-    Finset.filter_subset _ _, ?_, fun a ha => (Finset.mem_filter.mp ha).2⟩
-  have hsum : (Q.card : ℝ) = ∑ a ∈ U, ((Q.filter (fun q => f q = a)).card : ℝ) := by
-    exact_mod_cast Finset.card_eq_sum_card_fiberwise (fun q hq => (hf q hq).1)
-  have hsplit := Finset.sum_filter_add_sum_filter_not U
-    (fun a => η / 2 * U.card ≤ ((Q.filter (fun q => f q = a)).card : ℝ))
-    (fun a => ((Q.filter (fun q => f q = a)).card : ℝ))
-  have h1 : ∑ a ∈ U.filter (fun a => η / 2 * U.card ≤ ((Q.filter (fun q => f q = a)).card : ℝ)),
-      ((Q.filter (fun q => f q = a)).card : ℝ) ≤
-      ((U.filter (fun a => η / 2 * U.card ≤ ((Q.filter (fun q => f q = a)).card : ℝ))).card : ℝ) * U.card := by
-    calc _ ≤ ∑ _a ∈ U.filter (fun a => η / 2 * U.card ≤ ((Q.filter (fun q => f q = a)).card : ℝ)),
-          (U.card : ℝ) :=
-          Finset.sum_le_sum (fun a ha => by exact_mod_cast fibbd a (Finset.mem_filter.mp ha).1)
-      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
-  have h2 : ∑ a ∈ U.filter (fun a => ¬ η / 2 * U.card ≤ ((Q.filter (fun q => f q = a)).card : ℝ)),
-      ((Q.filter (fun q => f q = a)).card : ℝ) ≤
-      ((U.filter (fun a => ¬ η / 2 * U.card ≤ ((Q.filter (fun q => f q = a)).card : ℝ))).card : ℝ) *
-        (η / 2 * U.card) := by
-    calc _ ≤ ∑ _a ∈ U.filter (fun a => ¬ η / 2 * U.card ≤ ((Q.filter (fun q => f q = a)).card : ℝ)),
-          (η / 2 * (U.card : ℝ)) :=
-          Finset.sum_le_sum (fun a ha => le_of_lt (not_le.mp (Finset.mem_filter.mp ha).2))
-      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]
-  have h3 : ((U.filter (fun a => ¬ η / 2 * U.card ≤ ((Q.filter (fun q => f q = a)).card : ℝ))).card : ℝ) ≤
-      U.card := by exact_mod_cast Finset.card_filter_le _ _
-  have h4' : ((U.filter (fun a => ¬ η / 2 * U.card ≤ ((Q.filter (fun q => f q = a)).card : ℝ))).card : ℝ) *
-      (η / 2 * U.card) ≤ (U.card : ℝ) * (η / 2 * U.card) :=
-    mul_le_mul_of_nonneg_right h3 (by positivity)
-  rcases Nat.eq_zero_or_pos U.card with hU | hU
-  · rw [hU]; simp
-  · have hU' : (0 : ℝ) < U.card := by exact_mod_cast hU
-    have h5 : η / 2 * (U.card : ℝ) * U.card ≤
-        ((U.filter (fun a => η / 2 * U.card ≤ ((Q.filter (fun q => f q = a)).card : ℝ))).card : ℝ) * U.card := by
-      nlinarith
-    exact le_of_mul_le_mul_right h5 hU'
+  have hp : (b 0 - a 0) * (q 0 - r 0) = 0 := by linarith only [hqa, hqb, hra, hrb]
+  have hx := sub_eq_zero.mp ((mul_eq_zero.mp hp).resolve_left (sub_ne_zero.mpr hs))
+  ext i
+  fin_cases i
+  · exact hx
+  · exact hqa.trans ((by rw [hx]) : a 0 * q 0 - a 1 = a 0 * r 0 - a 1) |>.trans hra.symm
 
-end OMAProof84709H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R2_H1_R2_H1_R1.H1 := OMAProof84709H1.main
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R6_H2_R2_H1_R2_H1_R1.H1 := by
+  classical
+  intro η hη U Q f hsize hfour hf
+  let fiber (a : ℝ²) := Q.filter (fun q => f q = a)
+  have cap (a : ℝ²) : (fiber a).card ≤ U.card := by
+    have other (q : ℝ²) (hq : q ∈ fiber a) :
+        ∃ b ∈ U, b ≠ a ∧ q 1 = b 0 * q 0 - b 1 := by
+      have h := hfour q (Finset.mem_filter.mp hq).1
+      obtain ⟨b, c, hb, hc, hbc⟩ := Finset.one_lt_card_iff.mp (by omega :
+        1 < (U.filter (fun b => q 1 = b 0 * q 0 - b 1)).card)
+      by_cases he : b = a
+      · exact ⟨c, (Finset.mem_filter.mp hc).1, he ▸ hbc.symm, (Finset.mem_filter.mp hc).2⟩
+      · exact ⟨b, (Finset.mem_filter.mp hb).1, he, (Finset.mem_filter.mp hb).2⟩
+    let g (q : ℝ²) := if h : q ∈ fiber a then (other q h).choose else a
+    have hg (q : ℝ²) (hq : q ∈ fiber a) :
+        g q ∈ U ∧ g q ≠ a ∧ q 1 = g q 0 * q 0 - g q 1 := by
+      simpa [g, hq] using (other q hq).choose_spec
+    have marked (q : ℝ²) (hq : q ∈ fiber a) : q 1 = a 0 * q 0 - a 1 := by
+      obtain ⟨hQ, he⟩ := Finset.mem_filter.mp hq
+      simpa only [he] using (hf q hQ).2
+    apply Finset.card_le_card_of_injOn g (fun q hq => (hg q hq).1)
+    intro q hq r hr he
+    exact point_eq_of_two_lines (hg q hq).2.1 (marked q hq) (hg q hq).2.2
+      (marked r hr) (he ▸ (hg r hr).2.2)
+  let k := η / 2 * U.card
+  let T := U.filter (fun a => k ≤ ((fiber a).card : ℝ))
+  refine ⟨T, Finset.filter_subset .., ?_, fun a ha => (Finset.mem_filter.mp ha).2⟩
+  have total : (Q.card : ℝ) = ∑ a ∈ U, ((fiber a).card : ℝ) := by
+    exact_mod_cast Finset.card_eq_sum_card_fiberwise (f := f) (s := Q) (t := U)
+      (fun q hq => (hf q hq).1)
+  have hk : 0 ≤ k := by dsimp [k]; positivity
+  have bound : (Q.card : ℝ) ≤ ∑ a ∈ U,
+      ((if k ≤ ((fiber a).card : ℝ) then (U.card : ℝ) else 0) + k) := by
+    rw [total]
+    apply Finset.sum_le_sum
+    intro a ha
+    split_ifs with h
+    · exact (Nat.cast_le.mpr (cap a)).trans (le_add_of_nonneg_right hk)
+    · simpa using le_of_not_ge h
+  rw [Finset.sum_add_distrib, ← Finset.sum_filter] at bound
+  simp only [Finset.sum_const, nsmul_eq_mul] at bound
+  change (Q.card : ℝ) ≤ T.card * (U.card : ℝ) + U.card * k at bound
+  by_cases hz : U.card = 0
+  · simp [hz]
+  have hpos : (0 : ℝ) < U.card := by exact_mod_cast Nat.pos_of_ne_zero hz
+  apply le_of_mul_le_mul_right _ hpos
+  dsimp [k] at bound ⊢
+  nlinarith only [bound, hsize]

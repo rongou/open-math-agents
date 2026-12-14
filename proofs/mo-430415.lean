@@ -1,40 +1,30 @@
 import OMAStatements.S_mo_430415
 import Mathlib
 
-/-!
-The statement is false. Take two points `p`, `q` at distance `1` and `a n i = p` if `i = 0`,
-`q` otherwise, so `a 2 = ![p, q]`. For a putative `Z`, use the two test functions
-`f 0 = bp`, `f 1 = bq`, smooth bumps centred at `p` and `q` with outer radius `1/2`, so that
-`bp p = 1`, `bp q = 0`, `bq q = 1`. The cylinder function is `C^∞` at `0`, so its second
-derivative is symmetric, but the required formula gives `D²(e₀, e₁) = bp p * bq q = 1` and
-`D²(e₁, e₀) = bq p * bp q = 0`.
--/
-
+open OMA.S_mo_430415 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_430415.main) := by
-  intro h
-  obtain ⟨p, q, hpq⟩ : ∃ p q : EuclideanSpace ℝ (Fin 4), dist q p = 1 :=
-    ⟨0, EuclideanSpace.single 0 1, by simp⟩
-  obtain ⟨bp, hbp⟩ : ∃ bp : ContDiffBump p, bp.rOut ≤ 1 :=
-    ⟨⟨1/4, 1/2, by norm_num, by norm_num⟩, by norm_num⟩
-  let bq : ContDiffBump q := ⟨1/4, 1/2, by norm_num, by norm_num⟩
-  have hp1 : bp p = 1 := bp.one_of_mem_closedBall (Metric.mem_closedBall_self bp.rIn_pos.le)
-  have hq0 : bp q = 0 := bp.zero_of_le_dist (by rw [hpq]; exact hbp)
-  have hqq : bq q = 1 := bq.one_of_mem_closedBall (Metric.mem_closedBall_self bq.rIn_pos.le)
-  obtain ⟨Z, -, hZ⟩ := h (fun _ i => if (i : ℕ) = 0 then p else q)
-  have hTest : ∀ j, OMA.S_mo_430415.Test (![⇑bp, ⇑bq] j) := by
-    refine Fin.forall_fin_two.2 ⟨?_, ?_⟩
-    · show OMA.S_mo_430415.Test ⇑bp
-      exact And.intro bp.contDiff bp.hasCompactSupport
-    · show OMA.S_mo_430415.Test ⇑bq
-      exact And.intro bq.contDiff bq.hasCompactSupport
-  obtain ⟨hcd, hform⟩ := hZ 2 ![⇑bp, ⇑bq] hTest
-  have hs := hcd.isSymmSndFDerivAt
-    (by simp only [minSmoothness_of_isRCLikeNormedField]; exact WithTop.coe_le_coe.2 (le_top : (2 : ℕ∞) ≤ ⊤))
-  have key : iteratedFDeriv ℝ 2 (OMA.S_mo_430415.normalizedCylinder Z ![⇑bp, ⇑bq]) 0
-      ![![1, 0], ![0, 1]] =
-      iteratedFDeriv ℝ 2 (OMA.S_mo_430415.normalizedCylinder Z ![⇑bp, ⇑bq]) 0
-      ![![0, 1], ![1, 0]] := by
-    rw [iteratedFDeriv_two_apply, iteratedFDeriv_two_apply]
-    exact hs _ _
-  rw [hform 2, hform 2] at key
-  simp [Fin.sum_univ_two, Fin.prod_univ_two, hp1, hq0, hqq] at key
+  intro H
+  let e : Space := EuclideanSpace.single 0 1
+  have he : dist e (0:Space) = 1 := by simp [e]
+  obtain ⟨Z, hZ0, hZ⟩ := H (fun _ i => if (i:ℕ) = 0 then 0 else e)
+  let b0 : ContDiffBump (0:Space) := ⟨1/4, 1/2, by norm_num, by norm_num⟩
+  let b1 : ContDiffBump e := ⟨1/4, 1/2, by norm_num, by norm_num⟩
+  have v00 : b0 0 = 1 := b0.one_of_mem_closedBall (by simp [b0])
+  have v11 : b1 e = 1 := b1.one_of_mem_closedBall (by simp [b1])
+  have v01 : b0 e = 0 := b0.zero_of_le_dist (by rw [he]; simp [b0]; norm_num)
+  have v10 : b1 0 = 0 := b1.zero_of_le_dist (by rw [dist_comm, he]; simp [b1]; norm_num)
+  let f : Fin 2 → Space → ℝ := ![fun x => b0 x, fun x => b1 x]
+  have hf : ∀ j, Test (f j) := by
+    intro j
+    fin_cases j
+    · exact ⟨b0.contDiff, b0.hasCompactSupport⟩
+    · exact ⟨b1.contDiff, b1.hasCompactSupport⟩
+  obtain ⟨hc, hd⟩ := hZ 2 f hf
+  have hsym := hc.isSymmSndFDerivAt (by simp only [minSmoothness_of_isRCLikeNormedField]; exact WithTop.coe_le_coe.2 le_top)
+  have h1 := hd 2 ![Pi.single 0 1, Pi.single 1 1]
+  have h2 := hd 2 ![Pi.single 1 1, Pi.single 0 1]
+  rw [iteratedFDeriv_two_apply] at h1 h2
+  rw [hsym] at h1
+  simp [Fin.prod_univ_two, Fin.sum_univ_two, f, v00, v11, v01, v10] at h1 h2
+  rw [h1] at h2
+  exact one_ne_zero h2

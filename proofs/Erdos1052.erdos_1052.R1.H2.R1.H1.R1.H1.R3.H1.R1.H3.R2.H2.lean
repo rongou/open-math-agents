@@ -387,76 +387,6 @@ theorem sw_ge5_of_ge4 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
     exact this
   linarith
 
-/-- Theorem 2: Subbarao–Warren `v_2(n) ≥ 4` whenever `5 ≤ n.primeFactors.card`. -/
-theorem sw_ge4_of_card5 {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n)
-    (hcard5 : 5 ≤ n.primeFactors.card) : 4 ≤ padicValNat 2 n := by
-  classical
-  have hn0 : n ≠ 0 := h.2.ne'
-  have h2 := two_mem_pf h
-  let S := n.primeFactors.erase 2
-  have hcardS_eq : S.card + 1 = n.primeFactors.card := Finset.card_erase_add_one h2
-  have hcardS : 4 ≤ S.card := by omega
-  have hle : S.card ≤ padicValNat 2 n + 1 := card_odd_le h
-  have hge3 : 3 ≤ padicValNat 2 n := by omega
-  by_contra! hlt4
-  have ha3 : padicValNat 2 n = 3 := by omega
-  have hSc4 : S.card = 4 := by omega
-  have h9dvd : 9 ∣ n / 8 := by
-    have := two_pow_add_one_dvd h
-    rw [ha3] at this
-    simpa using this
-  have h9n : 9 ∣ n := h9dvd.trans (Nat.div_dvd_of_dvd (by
-    show 2 ^ 3 ∣ n; rw [← ha3, ← padic_eq_fac2]; exact Nat.ordProj_dvd n 2))
-  have h3S : 3 ∈ S := Finset.mem_erase.mpr ⟨by decide,
-    Nat.mem_primeFactors.mpr ⟨Nat.prime_three, (by decide : 3 ∣ 9).trans h9n, hn0⟩⟩
-  have h3pow : 9 ≤ 3 ^ n.factorization 3 := by
-    have h2le : 2 ≤ n.factorization 3 :=
-      (Nat.prime_three.pow_dvd_iff_le_factorization hn0).mp (by simpa using h9n)
-    exact (by decide : 9 = 3 ^ 2).le.trans (Nat.pow_le_pow_right (by decide) h2le)
-  let f : ℕ → ℚ := fun p => (((p ^ n.factorization p : ℕ) : ℚ) + 1) / (p ^ n.factorization p : ℕ)
-  let g : ℕ → ℚ := fun p => ((p : ℚ) + 1) / p
-  have hf3 : f 3 ≤ 10 / 9 := by exact (by dsimp only [f]; exact (factor_le (by decide : 0 < 9) h3pow).trans_eq (by norm_num))
-  let T := S.erase 3
-  have hTc : T.card = 3 := by
-    have : T.card + 1 = S.card := Finset.card_erase_add_one h3S; omega
-  have hub := weight_prod_bound (S := T) (A := ({5, 7} : Finset ℕ)) (f := f) (g := g) (c := 12 / 11)
-    (by norm_num) (fun p _ => factor_nonneg _)
-    (fun p hp => by simp only [mem_insert, mem_singleton] at hp; rcases hp with rfl | rfl <;> norm_num [g])
-    (fun p hp => by
-      have hpS := Finset.mem_of_mem_erase hp
-      have hp3 := (Finset.mem_erase.mp hp).1
-      have hp_pf := Finset.mem_of_mem_erase hpS
-      have hp2 := (Finset.mem_erase.mp hpS).1
-      have hpp := Nat.prime_of_mem_primeFactors hp_pf
-      have hpe := pow_ge_self_of_mem hn0 hp_pf
-      constructor
-      · intro _; exact factor_le hpp.pos hpe
-      · intro hnot
-        have hp5 : p ≠ 5 := fun h' => hnot (by simp [h'])
-        have hp7 : p ≠ 7 := fun h' => hnot (by simp [h'])
-        have h11 : 11 ≤ p := by
-          have := hpp.two_le
-          by_contra! hlt11
-          have : p = 4 ∨ p = 6 ∨ p = 8 ∨ p = 9 ∨ p = 10 := by omega
-          rcases this with rfl | rfl | rfl | rfl | rfl <;> exact absurd hpp (by decide)
-        dsimp only [f]; exact (factor_le (by decide : 0 < 11) (h11.trans hpe)).trans_eq (by norm_num))
-  have hTbound : ∏ p ∈ T, f p ≤ 576 / 385 := by
-    rw [hTc] at hub
-    have hA : (∏ p ∈ ({5, 7} : Finset ℕ), (g p / (12 / 11))) * (12 / 11) ^ 3 = 576 / 385 := by
-      simp [g]; norm_num
-    linarith
-  have hrat := odd_prod_eq_rat h
-  rw [ha3] at hrat
-  have hSsplit : ∏ p ∈ S, f p = f 3 * ∏ p ∈ T, f p := (Finset.mul_prod_erase S f h3S).symm
-  have hSbound : ∏ p ∈ S, f p ≤ 128 / 77 := by
-    rw [hSsplit]
-    have hT0 : 0 ≤ ∏ p ∈ T, f p := Finset.prod_nonneg fun _ _ => factor_nonneg _
-    calc f 3 * ∏ p ∈ T, f p ≤ (10 / 9) * (576 / 385) :=
-          mul_le_mul hf3 hTbound hT0 (by norm_num)
-      _ = 128 / 77 := by norm_num
-  have h169 : ∏ p ∈ S, f p = 16 / 9 := by rw [hrat]; norm_num
-  linarith
-
 /-- Helper: if `p.Prime`, `p ≠ 2`, `0 < e`, and `p ^ e % 4 = 1`, then `p = 3 → 9 ≤ p ^ e`
     and `p % 4 = 3 → p ^ 2 ≤ p ^ e`. -/
 private theorem pow_ge_sq_of_mod4 {p e : ℕ} (hp : p.Prime) (he : 1 ≤ e)
@@ -1002,7 +932,6 @@ theorem sw_ne_five {n : ℕ} (h : Erdos1052.IsUnitaryPerfect n) : padicValNat 2 
       linarith
 
 end OMA.SWMaster_RU3d15dbea
-
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R3_H1_R1_H3_R2.H2 := by
   intro n hn

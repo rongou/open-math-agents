@@ -1,248 +1,269 @@
 import OMAStatements.S_oeis_a119471
+import Mathlib
 
-open Filter Polynomial Set
-open scoped Topology
+/- Proof sketch. For 0 < x, the coefficients of G m increase with m and equal a k from m = k on,
+so the partial sums of the series at x are bounded by orbit x n, which is bounded by A(x).
+Hence orbit x converges iff A(x) is finite, and then the limit is A(x).
+If some orbit value reaches 1 the orbit blows up, so A(x) is at most 1 for x below the radius.
+If A(radius) were below 1, the orbit at radius would converge geometrically fast and by continuity
+so would the orbit slightly above radius, contradicting the definition of radius. So A(radius) = 1. -/
+namespace OMA.A119471Aux
+open OMA.S_oeis_a119471 Polynomial
 
-namespace OMA.A119471
-
-open S_oeis_a119471
-
-private theorem orbit_nonneg {t : ℝ} (ht : 0 ≤ t) (m : ℕ) : 0 ≤ orbit t m := by
-  induction m with
-  | zero => simpa [orbit] using ht
-  | succ m hm => simpa only [orbit] using add_nonneg hm (pow_nonneg hm (m + 2))
-
-private theorem orbit_mono {t : ℝ} (ht : 0 ≤ t) : Monotone (orbit t) :=
-  monotone_nat_of_le_succ fun m => by
-    rw [orbit]
-    exact le_add_of_nonneg_right (pow_nonneg (orbit_nonneg ht m) (m + 2))
-
-private theorem orbit_continuous (m : ℕ) : Continuous (fun t => orbit t m) := by
-  induction m with
-  | zero => exact continuous_id
-  | succ m hm => exact hm.add (hm.pow (m + 2))
-
-private theorem orbit_zero (m : ℕ) : orbit 0 m = 0 := by
-  induction m with
-  | zero => rfl
-  | succ m hm => simp [orbit, hm]
-
-private theorem orbit_le_one_of_bounded {t C : ℝ} (ht : 0 ≤ t)
-    (hbound : ∀ m, orbit t m ≤ C) (m : ℕ) : orbit t m ≤ 1 := by
-  by_contra! hm
-  have hgrowth (k : ℕ) : orbit t m + k ≤ orbit t (m + k) := by
-    induction k with
-    | zero => simp
-    | succ k hk =>
-        have h1 : 1 ≤ orbit t (m + k) :=
-          hm.le.trans (orbit_mono ht (Nat.le_add_right m k))
-        have hp : 1 ≤ orbit t (m + k) ^ (m + k + 2) := one_le_pow₀ h1
-        have hrec : orbit t (m + k.succ) =
-            orbit t (m + k) + orbit t (m + k) ^ (m + k + 2) := by
-          rw [Nat.add_succ]
-          rfl
-        rw [hrec, Nat.cast_succ]
-        linarith
-  obtain ⟨k, hk⟩ := exists_nat_gt C
-  linarith [hgrowth k, hbound (m + k), orbit_nonneg ht m]
-
-private def stableStarts : Set ℝ := {t | 0 ≤ t ∧ ∀ m, orbit t m ≤ 1}
-
-private theorem stableStarts_nonempty : stableStarts.Nonempty :=
-  ⟨0, le_rfl, fun m => by rw [orbit_zero]; norm_num⟩
-
-private theorem stableStarts_bdd : BddAbove stableStarts :=
-  ⟨1, fun _ h => h.2 0⟩
-
-private theorem stableStarts_closed : IsClosed stableStarts := by
-  have hset : stableStarts = Ici 0 ∩ ⋂ m : ℕ, {t : ℝ | orbit t m ≤ 1} := by
-    ext t
-    simp [stableStarts]
-  rw [hset]
-  exact isClosed_Ici.inter (isClosed_iInter fun m =>
-    isClosed_le (orbit_continuous m) continuous_const)
-
-private theorem orbit_near_subunit_start {t L : ℝ} (ht : 0 ≤ t) (hL : L < 1)
-    (hbound : ∀ m, orbit t m ≤ L) :
-    ∃ t' > t, t' ∈ stableStarts := by
-  obtain ⟨z, hLz, hz1⟩ := exists_between hL
-  have hz : 0 < z := lt_of_le_of_lt ((orbit_nonneg ht 0).trans (hbound 0)) hLz
-  have hden : 0 < 1 - z := sub_pos.mpr hz1
-  have hpow : Tendsto (fun m : ℕ => z ^ m / (1 - z)) atTop (𝓝 0) := by
-    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hz.le hz1).div_const (1 - z)
-  obtain ⟨N, hN⟩ := (hpow.eventually (gt_mem_nhds (sub_pos.mpr hLz))).exists
-  have htN : orbit t N < z - z ^ N / (1 - z) := by
-    have hN' : z ^ N / (1 - z) < z - L := hN
-    linarith [hbound N]
-  have hevent : {x : ℝ | orbit x N < z - z ^ N / (1 - z)} ∈ 𝓝 t :=
-    (orbit_continuous N).continuousAt (gt_mem_nhds htN)
-  obtain ⟨l, u, ⟨htl, htu⟩, hi⟩ := mem_nhds_iff_exists_Ioo_subset.mp hevent
-  obtain ⟨t', htt', ht'u⟩ := exists_between htu
-  have ht' : 0 ≤ t' := ht.trans htt'.le
-  have hstart : orbit t' N + z ^ N / (1 - z) ≤ z := by
-    have h := hi (show t' ∈ Ioo l u from ⟨htl.trans htt', ht'u⟩)
-    change orbit t' N < z - z ^ N / (1 - z) at h
-    linarith
-  have htail (k : ℕ) : orbit t' (N + k) + z ^ (N + k) / (1 - z) ≤ z := by
-    induction k with
-    | zero => simpa using hstart
-    | succ k hk =>
-        have hbase : orbit t' (N + k) ≤ z :=
-          le_trans (le_add_of_nonneg_right (by positivity)) hk
-        have hstep : orbit t' (N + k) ^ (N + k + 2) ≤ z ^ (N + k) := by
-          calc
-            _ ≤ z ^ (N + k + 2) := pow_le_pow_left₀ (orbit_nonneg ht' _) hbase _
-            _ ≤ _ := by
-              rw [pow_add]
-              simpa only [mul_one] using
-                mul_le_mul_of_nonneg_left (pow_le_one₀ hz.le hz1.le : z ^ 2 ≤ 1)
-                  (pow_nonneg hz.le (N + k))
-        have hbudget :
-            z ^ (N + k + 1) / (1 - z) + z ^ (N + k) = z ^ (N + k) / (1 - z) := by
-          rw [pow_succ]
-          field_simp
-          ring
-        rw [Nat.add_succ, orbit, Nat.succ_eq_add_one]
-        linarith
-  refine ⟨t', htt', ht', fun m => ?_⟩
-  rcases le_total m N with hm | hm
-  · have hle : orbit t' N ≤ z := le_trans (le_add_of_nonneg_right (by positivity)) hstart
-    exact ((orbit_mono ht' hm).trans hle).trans hz1.le
-  · have h := htail (m - N)
-    rw [Nat.add_sub_of_le hm] at h
-    exact (le_trans (le_add_of_nonneg_right (by positivity)) h).trans hz1.le
-
-private theorem orbit_boundary (t : ℝ) (ht : IsGreatest stableStarts t) :
-    Tendsto (orbit t) atTop (𝓝 1) := by
-  have hb : BddAbove (range (orbit t)) := ⟨1, fun _ ⟨m, hm⟩ => hm ▸ ht.1.2 m⟩
-  have hlim := tendsto_atTop_ciSup (orbit_mono ht.1.1) hb
-  have hle : (⨆ m, orbit t m) ≤ 1 := ciSup_le ht.1.2
-  have heq : (⨆ m, orbit t m) = 1 := by
-    refine le_antisymm hle (le_of_not_gt ?_)
-    intro hlt
-    obtain ⟨t', htt', ht'⟩ :=
-      orbit_near_subunit_start ht.1.1 hlt (fun m => le_ciSup hb m)
-    exact (not_lt_of_ge (ht.2 ht')) htt'
-  simpa only [heq] using hlim
-
-private theorem divisible_X (m : ℕ) : (X : ℕ[X]) ∣ G m := by
-  induction m with
-  | zero => exact dvd_rfl
-  | succ m hm =>
-      rw [G]
-      exact dvd_add hm (dvd_pow hm (by omega))
-
-private theorem coeff_step_stable {m k : ℕ} (hk : k < m + 2) :
-    (G (m + 1)).coeff k = (G m).coeff k := by
-  have hdvd : (X : ℕ[X]) ^ (m + 2) ∣ (G m) ^ (m + 2) :=
-    pow_dvd_pow_of_dvd (divisible_X m) (m + 2)
-  have hzero := Polynomial.X_pow_dvd_iff.mp hdvd k hk
-  rw [G, coeff_add, hzero, add_zero]
-
-private theorem coeff_stable {m k : ℕ} (h : k ≤ m) : (G m).coeff k = a k := by
-  induction m, h using Nat.le_induction with
-  | base => rfl
-  | succ m h hm => exact (coeff_step_stable (by omega)).trans hm
-
-private theorem coeff_bound (m k : ℕ) : (G m).coeff k ≤ a k := by
-  by_cases h : k ≤ m
-  · exact (coeff_stable h).le
-  · have hmono : Monotone (fun t => (G t).coeff k) := monotone_nat_of_le_succ fun t => by
-      rw [G, coeff_add]
-      exact Nat.le_add_right _ _
-    exact hmono (Nat.le_of_lt (lt_of_not_ge h))
-
-private theorem orbit_eval (t : ℝ) (m : ℕ) : orbit t m = (G m).eval₂ (Nat.castRingHom ℝ) t := by
+lemma orbit_eq (t : ℝ) (m : ℕ) : orbit t m = ((G m).map (Nat.castRingHom ℝ)).eval t := by
   induction m with
   | zero => simp [orbit, G]
-  | succ m hm => simp only [orbit, G, eval₂_add, eval₂_pow, hm]
+  | succ m ih => simp [orbit, G, ih]
 
-private noncomputable def term (t : ℝ) (k : ℕ) : ℝ := (a k : ℝ) * t ^ k
+lemma G_coeff_mono (m k : ℕ) : (G m).coeff k ≤ (G (m+1)).coeff k := by
+  simp [G]
 
-private theorem term_nonneg {t : ℝ} (ht : 0 ≤ t) (k : ℕ) : 0 ≤ term t k := by
-  unfold term
-  positivity
+lemma X_dvd_G (m : ℕ) : X ∣ G m := by
+  induction m with
+  | zero => exact dvd_refl _
+  | succ m ih => exact dvd_add ih (dvd_pow ih (by omega))
 
-private theorem prefix_le_orbit {t : ℝ} (ht : 0 ≤ t) (m : ℕ) :
-    (∑ k ∈ Finset.range m, term t k) ≤ orbit t m := by
-  let d := max m ((G m).natDegree + 1)
-  have hd : (G m).natDegree < d := lt_of_lt_of_le (Nat.lt_succ_self _) (le_max_right _ _)
-  rw [orbit_eval, eval₂_eq_sum_range' (Nat.castRingHom ℝ) hd]
-  calc
-    (∑ k ∈ Finset.range m, term t k) =
-        ∑ k ∈ Finset.range m, ((G m).coeff k : ℝ) * t ^ k := by
-      apply Finset.sum_congr rfl
-      intro k hk
-      rw [coeff_stable (Nat.le_of_lt (Finset.mem_range.mp hk)), term]
-    _ ≤ _ := Finset.sum_le_sum_of_subset_of_nonneg
-      (Finset.range_mono (le_max_left _ _)) (fun k _ _ => by positivity)
+lemma G_coeff_stable (k : ℕ) : ∀ m, k ≤ m → (G m).coeff k = a k := by
+  intro m hm
+  induction m, hm using Nat.le_induction with
+  | base => rfl
+  | succ m hm ih =>
+    rw [← ih]
+    simp only [G, coeff_add]
+    obtain ⟨q, hq⟩ := X_dvd_G m
+    rw [hq, mul_pow, coeff_X_pow_mul']
+    simp
+    omega
 
-private theorem orbit_le_tsum {t : ℝ} (ht : 0 ≤ t) (hs : Summable (term t)) (m : ℕ) :
-    orbit t m ≤ ∑' k, term t k := by
-  rw [orbit_eval, eval₂_eq_sum, sum_def]
-  calc
-    _ ≤ ∑ k ∈ (G m).support, term t k := Finset.sum_le_sum fun k _ => by
-      apply mul_le_mul_of_nonneg_right _ (pow_nonneg ht _)
-      change ((G m).coeff k : ℝ) ≤ (a k : ℝ)
-      exact_mod_cast coeff_bound m k
-    _ ≤ _ := hs.sum_le_tsum _ (fun k _ => term_nonneg ht k)
+lemma G_coeff_mono' (k : ℕ) : Monotone (fun m => (G m).coeff k) :=
+  monotone_nat_of_le_succ (fun m => G_coeff_mono m k)
 
-private theorem term_le_orbit {t : ℝ} (ht : 0 ≤ t) (k : ℕ) :
-    term t k ≤ orbit t (k + 1) :=
-  (Finset.single_le_sum (f := term t) (fun j _ => term_nonneg ht j)
-    (Finset.mem_range.mpr (Nat.lt_succ_self k))).trans (prefix_le_orbit ht (k + 1))
+lemma G_coeff_le (m k : ℕ) : (G m).coeff k ≤ a k := by
+  rcases le_total k m with h | h
+  · rw [G_coeff_stable k m h]
+  · exact G_coeff_mono' k h
 
-private theorem summable_at_smaller {t x : ℝ} (ht : 0 ≤ t) (htx : t < x)
-    (hx : BddAbove (range (term x))) : Summable (term t) := by
-  obtain ⟨C, hC⟩ := hx
-  have hx0 : 0 < x := ht.trans_lt htx
-  let q := t / x
-  have hq0 : 0 ≤ q := div_nonneg ht hx0.le
-  have hq1 : q < 1 := (div_lt_iff₀ hx0).mpr (by simpa using htx)
-  have hgeo : Summable (fun k : ℕ => C * q ^ k) :=
-    (summable_geometric_of_lt_one hq0 hq1).mul_left C
-  refine hgeo.of_nonneg_of_le (term_nonneg ht) (fun k => ?_)
-  have hmul : x * q = t := by rw [mul_comm]; exact div_mul_cancel₀ _ hx0.ne'
-  calc
-    term t k = term x k * q ^ k := by
-      simp only [term, mul_assoc, ← mul_pow, hmul]
-    _ ≤ C * q ^ k := mul_le_mul_of_nonneg_right (hC (mem_range_self k)) (pow_nonneg hq0 k)
+lemma partial_le_orbit (x : ℝ) (hx : 0 ≤ x) (n : ℕ) :
+    ∑ k ∈ Finset.range (n+1), (a k : ℝ) * x ^ k ≤ orbit x n := by
+  rw [orbit_eq, eval_eq_sum_range' (n := max (n+1) ((G n).natDegree + 1))]
+  · calc ∑ k ∈ Finset.range (n+1), (a k : ℝ) * x ^ k
+        = ∑ k ∈ Finset.range (n+1), ((map (Nat.castRingHom ℝ) (G n)).coeff k) * x ^ k := by
+          refine Finset.sum_congr rfl (fun k hk => ?_)
+          rw [coeff_map, G_coeff_stable k n (by simp at hk; omega)]
+          simp
+      _ ≤ _ := by
+          apply Finset.sum_le_sum_of_subset_of_nonneg
+          · exact Finset.range_subset_range.mpr (le_max_left _ _)
+          · intro k _ _
+            rw [coeff_map]
+            exact mul_nonneg (by simp) (pow_nonneg hx k)
+  · simp
+    exact Or.inr natDegree_map_le
 
-private theorem greatest_at_radius : IsGreatest stableStarts radius := by
-  let B : Set ℝ := {t | 0 ≤ t ∧ BddAbove (range (term t))}
-  let b := sSup stableStarts
-  have hb : IsGreatest stableStarts b :=
-    stableStarts_closed.isGreatest_csSup stableStarts_nonempty stableStarts_bdd
-  have hsub : stableStarts ⊆ B := fun t ht =>
-    ⟨ht.1, 1, fun _ ⟨k, hk⟩ => hk ▸ (term_le_orbit ht.1 k).trans (ht.2 (k + 1))⟩
-  have hupper : b ∈ upperBounds B := by
-    intro x hx
-    by_contra! hxb
-    obtain ⟨t, hbt, htx⟩ := exists_between hxb
-    have ht : 0 ≤ t := hb.1.1.trans hbt.le
-    have hs := summable_at_smaller ht htx hx.2
-    have hst : t ∈ stableStarts := ⟨ht, orbit_le_one_of_bounded ht (orbit_le_tsum ht hs)⟩
-    exact (not_lt_of_ge (hb.2 hst)) hbt
-  have heq : radius = b := by
-    change sSup B = b
-    exact le_antisymm (csSup_le ⟨b, hsub hb.1⟩ hupper) (le_csSup ⟨b, hupper⟩ (hsub hb.1))
-  simpa only [heq] using hb
 
-private theorem solution : HasSum (fun k : ℕ => (a k : ℝ) * radius ^ k) 1 ∧
-    Tendsto (orbit radius) atTop (𝓝 1) := by
-  have hb := greatest_at_radius
-  have horbit := orbit_boundary radius hb
-  have hprefix (m : ℕ) : (∑ k ∈ Finset.range m, term radius k) ≤ 1 :=
-    (prefix_le_orbit hb.1.1 m).trans (hb.1.2 m)
-  have hs := summable_of_sum_range_le (term_nonneg hb.1.1) hprefix
-  have hle : (∑' k, term radius k) ≤ 1 :=
-    Real.tsum_le_of_sum_range_le (term_nonneg hb.1.1) hprefix
-  have hge : 1 ≤ ∑' k, term radius k :=
-    le_of_tendsto' horbit (orbit_le_tsum hb.1.1 hs)
-  have heq := le_antisymm hle hge
-  exact ⟨heq ▸ hs.hasSum, horbit⟩
+lemma orbit_nonneg (x : ℝ) (hx : 0 ≤ x) (n : ℕ) : 0 ≤ orbit x n := by
+  induction n with
+  | zero => exact hx
+  | succ n ih => simp only [orbit]; positivity
 
-end OMA.A119471
+lemma orbit_succ_ge (x : ℝ) (hx : 0 ≤ x) (n : ℕ) : orbit x n ≤ orbit x (n+1) := by
+  simp only [orbit]
+  have := orbit_nonneg x hx n
+  have : 0 ≤ orbit x n ^ (n+2) := by positivity
+  linarith
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a119471.main :=
-  OMA.A119471.solution
+lemma orbit_mono (x : ℝ) (hx : 0 ≤ x) : Monotone (orbit x) :=
+  monotone_nat_of_le_succ (orbit_succ_ge x hx)
+
+lemma orbit_cont (m : ℕ) : Continuous (fun x => orbit x m) := by
+  induction m with
+  | zero => exact continuous_id
+  | succ m ih => exact ih.add (ih.pow _)
+
+lemma escape (x : ℝ) (hx : 0 ≤ x) (m : ℕ) (h : 1 ≤ orbit x m) :
+    ∀ k : ℕ, 1 + (k : ℝ) ≤ orbit x (m + k) := by
+  intro k
+  induction k with
+  | zero => simpa using h
+  | succ k ih =>
+    have h1 : 1 ≤ orbit x (m + k) := by
+      have : (0:ℝ) ≤ k := by positivity
+      linarith
+    have : 1 ≤ orbit x (m + k) ^ (m + k + 2) := one_le_pow₀ h1
+    show 1 + ((k + 1 : ℕ) : ℝ) ≤ orbit x (m + k) + orbit x (m + k) ^ (m + k + 2)
+    push_cast
+    linarith
+
+lemma lt_one_of_bdd (x : ℝ) (hx : 0 ≤ x) (T : ℝ) (hT : ∀ n, orbit x n ≤ T) (n : ℕ) :
+    orbit x n < 1 := by
+  by_contra h
+  push_neg at h
+  obtain ⟨k, hk⟩ := exists_nat_gt T
+  have := escape x hx n h k
+  have := hT (n + k)
+  linarith
+
+lemma orbit_le_tsum (x : ℝ) (hx : 0 ≤ x) (hs : Summable (fun k => (a k : ℝ) * x ^ k)) (n : ℕ) :
+    orbit x n ≤ ∑' k, (a k : ℝ) * x ^ k := by
+  rw [orbit_eq, eval_eq_sum_range]
+  refine le_trans ?_ (hs.sum_le_tsum (Finset.range ((G n).map (Nat.castRingHom ℝ)).natDegree.succ)
+    (fun k _ => by positivity))
+  apply Finset.sum_le_sum
+  intro k _
+  rw [coeff_map]
+  apply mul_le_mul_of_nonneg_right _ (pow_nonneg hx k)
+  simp only [eq_natCast, Nat.cast_le]
+  exact G_coeff_le n k
+
+lemma summable_of_lt (x : ℝ) (hx : 0 ≤ x) (h : ∀ n, orbit x n < 1) :
+    Summable (fun k => (a k : ℝ) * x ^ k) := by
+  apply summable_of_sum_range_le (c := 1) (fun k => by positivity)
+  intro n
+  cases n with
+  | zero => simp
+  | succ n => exact (partial_le_orbit x hx n).trans (h n).le
+
+lemma trap (x d : ℝ) (hx : 0 ≤ x) (hd0 : 0 < d) (hd1 : d < 1) (M : ℕ)
+    (hM : orbit x M ≤ d - d ^ (M + 2) / (1 - d)) :
+    ∀ k, orbit x (M + k) ≤ d - d ^ (M + k + 2) / (1 - d) := by
+  have h1d : 0 < 1 - d := by linarith
+  intro k
+  induction k with
+  | zero => simpa using hM
+  | succ k ih =>
+    have hy0 := orbit_nonneg x hx (M + k)
+    have hyd : orbit x (M + k) ≤ d := by
+      have : 0 ≤ d ^ (M + k + 2) / (1 - d) := by positivity
+      linarith
+    have hp : orbit x (M + k) ^ (M + k + 2) ≤ d ^ (M + k + 2) := pow_le_pow_left₀ hy0 hyd _
+    show orbit x (M + k) + orbit x (M + k) ^ (M + k + 2) ≤ d - d ^ (M + (k + 1) + 2) / (1 - d)
+    have e : d ^ (M + (k + 1) + 2) = d ^ (M + k + 2) * d := by
+      rw [show M + (k + 1) + 2 = M + k + 2 + 1 by omega, pow_succ]
+    rw [e]
+    have : d - d ^ (M + k + 2) / (1 - d) + d ^ (M + k + 2) = d - d ^ (M + k + 2) * d / (1 - d) := by
+      field_simp
+      ring
+    linarith
+
+lemma orbit_zero (n : ℕ) : orbit 0 n = 0 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [orbit, ih]
+
+def Rset : Set ℝ := {t : ℝ | 0 ≤ t ∧ BddAbove (Set.range fun k : ℕ => (a k : ℝ) * t ^ k)}
+
+lemma inR (x : ℝ) (hx : 0 ≤ x) (h : ∀ n, orbit x n < 1) : x ∈ Rset := by
+  refine ⟨hx, ⟨∑' k, (a k : ℝ) * x ^ k, ?_⟩⟩
+  rintro _ ⟨k, rfl⟩
+  exact (summable_of_lt x hx h).le_tsum k (fun j _ => by positivity)
+
+lemma claimA (t : ℝ) (ht : t ∈ Rset) (x : ℝ) (hx : 0 ≤ x) (hxt : x < t) : ∀ n, orbit x n < 1 := by
+  obtain ⟨ht0, C, hC⟩ := ht
+  have htpos : 0 < t := lt_of_le_of_lt hx hxt
+  have hs : Summable (fun k => (a k : ℝ) * x ^ k) := by
+    refine Summable.of_nonneg_of_le (fun k => by positivity) (fun k => ?_)
+      ((summable_geometric_of_lt_one (div_nonneg hx htpos.le) ((div_lt_one htpos).mpr hxt)).mul_left C)
+    have hk : (a k : ℝ) * t ^ k ≤ C := hC ⟨k, rfl⟩
+    have e : (a k : ℝ) * x ^ k = ((a k : ℝ) * t ^ k) * (x / t) ^ k := by
+      rw [div_pow, mul_assoc, mul_div_assoc', mul_div_cancel_left₀ _ (pow_ne_zero _ htpos.ne')]
+    rw [e]
+    exact mul_le_mul_of_nonneg_right hk (by positivity)
+  exact lt_one_of_bdd x hx _ (orbit_le_tsum x hx hs)
+
+lemma R_le_one (t : ℝ) (ht : t ∈ Rset) : t ≤ 1 := by
+  by_contra h
+  push_neg at h
+  have := claimA t ht 1 zero_le_one h 0
+  simp [orbit] at this
+
+lemma R_bdd : BddAbove Rset := ⟨1, fun t ht => R_le_one t ht⟩
+
+lemma zero_in_R : (0 : ℝ) ∈ Rset := inR 0 le_rfl (fun n => by rw [orbit_zero]; norm_num)
+
+lemma radius_eq : radius = sSup Rset := rfl
+
+lemma step1 (x : ℝ) (hx : 0 ≤ x) (hxr : x < radius) : ∀ n, orbit x n < 1 := by
+  rw [radius_eq] at hxr
+  obtain ⟨t, ht, hxt⟩ := exists_lt_of_lt_csSup ⟨0, zero_in_R⟩ hxr
+  exact claimA t ht x hx hxt
+
+lemma radius_nonneg : 0 ≤ radius := le_csSup R_bdd zero_in_R
+
+lemma step2 (m : ℕ) : orbit radius m < 1 := by
+  by_contra h
+  push_neg at h
+  have h2 := escape radius radius_nonneg m h 1
+  push_cast at h2
+  rcases radius_nonneg.eq_or_lt with h0 | hpos
+  · rw [← h0, orbit_zero] at h2; linarith
+  have hev : ∀ᶠ x in nhds radius, 3 / 2 < orbit x (m + 1) :=
+    (orbit_cont (m+1)).continuousAt.eventually (lt_mem_nhds (by linarith))
+  obtain ⟨ε, hε, hP⟩ := Metric.eventually_nhds_iff.mp hev
+  set y := max (radius / 2) (radius - ε / 2) with hy
+  have hy0 : 0 ≤ y := le_trans (by positivity) (le_max_left _ _)
+  have hyr : y < radius := max_lt (by linarith) (by linarith)
+  have hd : dist y radius < ε := by
+    rw [Real.dist_eq, abs_lt]
+    constructor
+    · have := le_max_right (radius / 2) (radius - ε / 2); linarith
+    · linarith
+  have := hP hd
+  have := step1 y hy0 hyr (m + 1)
+  linarith
+
+lemma final : HasSum (fun k : ℕ => (a k : ℝ) * radius ^ k) 1 ∧
+      Filter.Tendsto (orbit radius) Filter.atTop (nhds 1) := by
+  have hr0 := radius_nonneg
+  have hs := summable_of_lt radius hr0 step2
+  have hbdd : BddAbove (Set.range (orbit radius)) := ⟨1, by rintro _ ⟨n, rfl⟩; exact (step2 n).le⟩
+  set L := ⨆ n, orbit radius n with hL
+  have htend : Filter.Tendsto (orbit radius) Filter.atTop (nhds L) :=
+    tendsto_atTop_ciSup (orbit_mono radius hr0) hbdd
+  have hle : ∀ n, orbit radius n ≤ L := fun n => le_ciSup hbdd n
+  have hL1 : L ≤ 1 := ciSup_le (fun n => (step2 n).le)
+  have hTL : ∑' k, (a k : ℝ) * radius ^ k = L := by
+    apply le_antisymm
+    · apply Real.tsum_le_of_sum_range_le (fun k => by positivity)
+      intro n
+      cases n with
+      | zero => simp only [Finset.range_zero, Finset.sum_empty]; exact (orbit_nonneg _ hr0 0).trans (hle 0)
+      | succ n => exact (partial_le_orbit radius hr0 n).trans (hle n)
+    · exact ciSup_le (orbit_le_tsum radius hr0 hs)
+  have hL : L = 1 := by
+    by_contra hne
+    have hlt : L < 1 := lt_of_le_of_ne hL1 hne
+    have hL0 : 0 ≤ L := (orbit_nonneg _ hr0 0).trans (hle 0)
+    set d := (L + 1) / 2 with hd
+    have hd0 : 0 < d := by linarith
+    have hd1 : d < 1 := by linarith
+    obtain ⟨M, hM⟩ := exists_pow_lt_of_lt_one (show 0 < (d - L) * (1 - d) by nlinarith) hd1
+    have hgM : L < d - d ^ (M + 2) / (1 - d) := by
+      have h1 : d ^ (M + 2) ≤ d ^ M := pow_le_pow_of_le_one hd0.le hd1.le (by omega)
+      have h2 : d ^ (M + 2) / (1 - d) < d - L := by
+        rw [div_lt_iff₀ (by linarith)]; linarith
+      linarith
+    have hev : ∀ᶠ x in nhds radius, orbit x M < d - d ^ (M + 2) / (1 - d) :=
+      (orbit_cont M).continuousAt.eventually (gt_mem_nhds (lt_of_le_of_lt (hle M) hgM))
+    obtain ⟨ε, hε, hP⟩ := Metric.eventually_nhds_iff.mp hev
+    set y := radius + ε / 2 with hy
+    have hy0 : 0 ≤ y := by positivity
+    have hdist : dist y radius < ε := by
+      rw [Real.dist_eq, abs_lt]; constructor <;> linarith
+    have hyM := (hP hdist).le
+    have htr := trap y d hy0 hd0 hd1 M hyM
+    have hall : ∀ n, orbit y n < 1 := by
+      intro n
+      have h1 := orbit_mono y hy0 (show n ≤ M + n by omega)
+      have h2 := htr n
+      have : 0 ≤ d ^ (M + n + 2) / (1 - d) := div_nonneg (by positivity) (by linarith)
+      linarith
+    have hyR := inR y hy0 hall
+    have : y ≤ radius := le_csSup R_bdd hyR
+    linarith
+  refine ⟨?_, hL ▸ htend⟩
+  rw [← hL, ← hTL]
+  exact hs.hasSum
+
+end OMA.A119471Aux
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a119471.main := OMA.A119471Aux.final

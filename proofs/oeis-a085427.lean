@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a085427
 
+-- Repeated squaring and its cast lemma adapted from the previous disproof.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c09ffbc500fa8680d3ab452df2485ec9079f6324/proofs/oeis-a085427.lean#L3-L9 (via LTS Wiki)
 def sr (m : ℕ) : ℕ → ℕ → ℕ
   | 0, x => x
   | n + 1, x => sr m n (x ^ 2 % m)
@@ -8,25 +10,28 @@ theorem ss (m : ℕ) : ∀ n x, (sr m n x : ZMod m) = x ^ 2 ^ n
   | 0, x => by simp [sr]
   | n + 1, x => by rw [sr, ss, ZMod.natCast_mod, Nat.cast_pow, ← pow_mul, pow_succ']
 
-def f (n k : ℕ) := k * 2 ^ n - 1
+theorem fermat (k n : ℕ) (hk : 0 < k) (hp : (k * 2 ^ n - 1).Prime) :
+    let p := k * 2 ^ n - 1
+    sr p n (3 ^ k) % p = 3 ^ 2 % p := by
+  intro p
+  have : Fact p.Prime := ⟨hp⟩
+  have e := ss p n (3 ^ k)
+  have he : k * 2 ^ n = p + 1 := (Nat.sub_add_cancel (Nat.mul_pos hk (pow_pos two_pos n))).symm
+  rw [Nat.cast_pow, ← pow_mul, he, pow_succ, ZMod.pow_card, ← sq, ← Nat.cast_pow] at e
+  simpa only [ZMod.val_natCast] using congrArg ZMod.val e
 
-theorem ky (n k : ℕ) (h0 : 0 < k) (hn : 4 ≤ n) (hp : (f n k).Prime) :
-    sr (f n k) n (3 ^ k) % f n k = 3 ^ 2 := by
-  have := Fact.mk hp
-  have := Nat.pow_le_pow_right two_pos hn
-  have := Nat.le_mul_of_pos_left (2 ^ n) h0
-  have hf : 9 < f n k ∧ k * 2 ^ n = f n k - 1 + 2 := by unfold f; omega
-  have h3 : ((3 : ℕ) : ZMod (f n k)) ≠ 0 := fun e => by
-    have := Nat.le_of_dvd three_pos ((ZMod.natCast_eq_zero_iff 3 _).1 e)
-    omega
-  have e := ss (f n k) n (3 ^ k)
-  rw [Nat.cast_pow, ← pow_mul, hf.2, pow_add, ZMod.pow_card_sub_one_eq_one h3, one_mul] at e
-  have := congrArg ZMod.val e
-  rwa [ZMod.val_natCast, ← Nat.cast_pow, ZMod.val_natCast, Nat.mod_eq_of_lt (show 3 ^ 2 < _ from hf.1)] at this
+-- T. D. Noe's counterexample. Every multiplier fails the same Fermat test.
+set_option maxHeartbeats 2000000 in
+theorem table624 (b : Fin 26) : ∀ i : Fin 72,
+    let k := 72 * b.val + i.val
+    let p := k * 2 ^ 624 - 1
+    sr p 624 (3 ^ k) % p ≠ 3 ^ 2 % p := by
+  fin_cases b <;> decide +kernel
 
-theorem tb : ∀ k : Fin 1872, (k : ℕ) = 0 ∨ sr (f 624 k) 624 (3 ^ (k : ℕ)) % f 624 k ≠ 3 ^ 2 := by
-  decide +kernel
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a085427.main) := fun h => by
-  obtain ⟨k, h0, hk, hp⟩ := h 624 (by norm_num)
-  exact (tb ⟨k, hk⟩).elim h0.ne' fun h1 => h1 (ky 624 k h0 (by norm_num) hp)
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a085427.main) := by
+  intro h
+  obtain ⟨k, hk, lt, hp⟩ := h 624 (by decide)
+  have t := table624 ⟨k / 72, by omega⟩ ⟨k % 72, by omega⟩
+  dsimp only at t
+  rw [Nat.div_add_mod] at t
+  exact t (fermat k 624 hk hp)

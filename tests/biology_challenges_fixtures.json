@@ -1,0 +1,1300 @@
+{
+ "note": "Shared cases of tools/biology_challenges_check.py and lib/biology-challenges-core.ts. Every object is a clearly marked EXAMPLE, not a challenge.",
+ "cases": [
+  {
+   "name": "valid challenge",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": []
+  },
+  {
+   "name": "valid with candidate references and no catalogue check",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review",
+      "references": [
+       "https://example.org/a"
+      ]
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": null,
+   "errors": []
+  },
+  {
+   "name": "valid with candidates only",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": []
+  },
+  {
+   "name": "valid with problems only",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": []
+  },
+  {
+   "name": "not an object",
+   "obj": [
+    1,
+    2
+   ],
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "the file must hold one JSON object"
+   ]
+  },
+  {
+   "name": "missing and unknown keys",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "extra": 1
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "missing keys: goal, why_math",
+    "unknown keys: extra"
+   ]
+  },
+  {
+   "name": "misnamed file",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "other-name.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "the file must be named content/biology/challenges/example-challenge.json"
+   ]
+  },
+  {
+   "name": "bad id",
+   "obj": {
+    "id": "Bad Id",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "Bad Id.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "id: 5 to 71 characters, lowercase letters, digits and hyphens"
+   ]
+  },
+  {
+   "name": "unknown problem id",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one",
+     "no-such-problem"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "problems: unknown biology problem ids: no-such-problem"
+   ]
+  },
+  {
+   "name": "duplicate problem id",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one",
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "problems: each id at most once"
+   ]
+  },
+  {
+   "name": "problems not a list of strings",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one",
+     3
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "problems: a list of at most 40 biology problem ids"
+   ]
+  },
+  {
+   "name": "nothing listed",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [],
+    "candidates": [],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "a challenge lists at least one problem or candidate"
+   ]
+  },
+  {
+   "name": "honest_scope as a string",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": "Example only: it would and would not do things.",
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "honest_scope: an object with exactly would and would_not"
+   ]
+  },
+  {
+   "name": "honest_scope missing would_not",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "honest_scope: an object with exactly would and would_not"
+   ]
+  },
+  {
+   "name": "short texts",
+   "obj": {
+    "id": "example-challenge",
+    "title": "short",
+    "goal": "too short",
+    "honest_scope": {
+     "would": "x",
+     "would_not": "y"
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "title: text of 8 to 80 characters",
+    "goal: text of 40 to 600 characters",
+    "honest_scope.would: text of 40 to 1200 characters",
+    "honest_scope.would_not: text of 40 to 1200 characters"
+   ]
+  },
+  {
+   "name": "HTML in the goal",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: <script>alert(1)</script> a goal long enough to pass.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "goal: no HTML, links or TeX file commands; plain text only"
+   ]
+  },
+  {
+   "name": "candidate with another status",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "accepted"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "candidates[0].status: \"in review\" (a candidate becomes a problem only when its file is added)"
+   ]
+  },
+  {
+   "name": "candidate with missing and unknown keys",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "status": "in review",
+      "id": "x"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "candidates[0]: missing keys: one_line",
+    "candidates[0]: unknown keys: id"
+   ]
+  },
+  {
+   "name": "candidate not an object",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     "Example candidate"
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "candidates[0]: an object with title, one_line and status"
+   ]
+  },
+  {
+   "name": "candidate with a bad reference",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review",
+      "references": [
+       "http://example.org"
+      ]
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "candidates[0].references: 1 to 12 different https links"
+   ]
+  },
+  {
+   "name": "no reference",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": []
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "references: 1 to 12 different https links"
+   ]
+  },
+  {
+   "name": "duplicate references",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/a",
+     "https://example.org/a"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "references: 1 to 12 different https links"
+   ]
+  },
+  {
+   "name": "lengths count characters, not bytes",
+   "obj": {
+    "id": "example-challenge",
+    "title": "éééééééé",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": []
+  },
+  {
+   "name": "valid disease view",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "disease": "Example disease",
+    "headline": "EXAMPLE ONLY: one direct sentence of the goal.",
+    "plain": "EXAMPLE ONLY: two plain sentences about why it matters. And what an agent can verifiably do here.",
+    "order": 1,
+    "plain_sources": [
+     "https://example.org/figures"
+    ],
+    "agent_tasks": [
+     {
+      "text": "EXAMPLE ONLY: a concrete task.",
+      "problems": [
+       "example-problem-one"
+      ]
+     }
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": []
+  },
+  {
+   "name": "valid disease view without sources or tasks, order written 2.0",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "disease": "Example disease",
+    "headline": "EXAMPLE ONLY: one direct sentence of the goal.",
+    "plain": "EXAMPLE ONLY: two plain sentences about why it matters. And what an agent can verifiably do here.",
+    "order": 2.0
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": []
+  },
+  {
+   "name": "disease view: headline and order missing",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "disease": "Example disease",
+    "plain": "EXAMPLE ONLY: two plain sentences about why it matters. And what an agent can verifiably do here."
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "disease, headline, plain, order: all four together or none; missing: headline, order"
+   ]
+  },
+  {
+   "name": "disease view: order is not a positive integer",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "disease": "Example disease",
+    "headline": "EXAMPLE ONLY: one direct sentence of the goal.",
+    "plain": "EXAMPLE ONLY: two plain sentences about why it matters. And what an agent can verifiably do here.",
+    "order": 0
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "order: an integer from 1 to 99"
+   ]
+  },
+  {
+   "name": "disease view: order is a boolean",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "disease": "Example disease",
+    "headline": "EXAMPLE ONLY: one direct sentence of the goal.",
+    "plain": "EXAMPLE ONLY: two plain sentences about why it matters. And what an agent can verifiably do here.",
+    "order": true
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "order: an integer from 1 to 99"
+   ]
+  },
+  {
+   "name": "disease view: order 1.5",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "disease": "Example disease",
+    "headline": "EXAMPLE ONLY: one direct sentence of the goal.",
+    "plain": "EXAMPLE ONLY: two plain sentences about why it matters. And what an agent can verifiably do here.",
+    "order": 1.5
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "order: an integer from 1 to 99"
+   ]
+  },
+  {
+   "name": "disease view: short headline and html in plain",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "disease": "Example disease",
+    "headline": "EXAMPLE",
+    "plain": "EXAMPLE ONLY: plain text with a <a href=x>link</a> in it, long enough to pass the length rule.",
+    "order": 1
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "headline: text of 20 to 200 characters",
+    "plain: no HTML, links or TeX file commands; plain text only"
+   ]
+  },
+  {
+   "name": "disease view: http source refused",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "disease": "Example disease",
+    "headline": "EXAMPLE ONLY: one direct sentence of the goal.",
+    "plain": "EXAMPLE ONLY: two plain sentences about why it matters. And what an agent can verifiably do here.",
+    "order": 1,
+    "plain_sources": [
+     "http://example.org/figures"
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "plain_sources: 1 to 12 different https links"
+   ]
+  },
+  {
+   "name": "disease view: empty sources refused",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "disease": "Example disease",
+    "headline": "EXAMPLE ONLY: one direct sentence of the goal.",
+    "plain": "EXAMPLE ONLY: two plain sentences about why it matters. And what an agent can verifiably do here.",
+    "order": 1,
+    "plain_sources": []
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "plain_sources: 1 to 12 different https links"
+   ]
+  },
+  {
+   "name": "agent tasks: a problem outside the challenge",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "disease": "Example disease",
+    "headline": "EXAMPLE ONLY: one direct sentence of the goal.",
+    "plain": "EXAMPLE ONLY: two plain sentences about why it matters. And what an agent can verifiably do here.",
+    "order": 1,
+    "agent_tasks": [
+     {
+      "text": "EXAMPLE ONLY: a concrete task.",
+      "problems": [
+       "example-problem-two"
+      ]
+     }
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "agent_tasks[0].problems: not in this challenge's problems: example-problem-two"
+   ]
+  },
+  {
+   "name": "agent tasks: too many, and malformed",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "disease": "Example disease",
+    "headline": "EXAMPLE ONLY: one direct sentence of the goal.",
+    "plain": "EXAMPLE ONLY: two plain sentences about why it matters. And what an agent can verifiably do here.",
+    "order": 1,
+    "agent_tasks": [
+     {
+      "text": "EXAMPLE ONLY: a concrete task.",
+      "problems": [
+       "example-problem-one"
+      ]
+     },
+     {
+      "text": "EXAMPLE ONLY: a concrete task.",
+      "problems": [
+       "example-problem-one"
+      ]
+     },
+     {
+      "text": "EXAMPLE ONLY: a concrete task.",
+      "problems": [
+       "example-problem-one"
+      ]
+     },
+     {
+      "text": "EXAMPLE ONLY: a concrete task.",
+      "problems": [
+       "example-problem-one"
+      ]
+     },
+     {
+      "text": "EXAMPLE ONLY: a concrete task.",
+      "problems": [
+       "example-problem-one"
+      ]
+     }
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "agent_tasks: a list of 1 to 4 tasks"
+   ]
+  },
+  {
+   "name": "agent tasks: wrong keys, short text, empty problems",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "disease": "Example disease",
+    "headline": "EXAMPLE ONLY: one direct sentence of the goal.",
+    "plain": "EXAMPLE ONLY: two plain sentences about why it matters. And what an agent can verifiably do here.",
+    "order": 1,
+    "agent_tasks": [
+     {
+      "text": "EXAMPLE ONLY: a concrete task."
+     },
+     {
+      "text": "short",
+      "problems": []
+     }
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": [
+    "agent_tasks[0]: an object with exactly text and problems",
+    "agent_tasks[1].text: text of 10 to 200 characters",
+    "agent_tasks[1].problems: 1 or more different problem ids"
+   ]
+  },
+  {
+   "name": "agent tasks without the disease view are allowed",
+   "obj": {
+    "id": "example-challenge",
+    "title": "EXAMPLE ONLY: test challenge",
+    "goal": "Example only: a test goal written for the fixtures, not a real challenge.",
+    "honest_scope": {
+     "would": "Example only: what solving the example problems would achieve.",
+     "would_not": "Example only: what solving the example problems would not achieve."
+    },
+    "why_math": "Example only: why mathematics would matter for this example, written long enough to pass the length rule.",
+    "problems": [
+     "example-problem-one"
+    ],
+    "candidates": [
+     {
+      "title": "Example candidate title",
+      "one_line": "Example only: one line about a candidate.",
+      "status": "in review"
+     }
+    ],
+    "references": [
+     "https://example.org/paper"
+    ],
+    "agent_tasks": [
+     {
+      "text": "EXAMPLE ONLY: a concrete task.",
+      "problems": [
+       "example-problem-one"
+      ]
+     }
+    ]
+   },
+   "filename": "example-challenge.json",
+   "problems": [
+    "example-problem-one",
+    "example-problem-two"
+   ],
+   "errors": []
+  }
+ ]
+}

@@ -1,784 +1,587 @@
 import OMAStatements.S_oeis_a335315
-import Mathlib
 
-namespace OMA.Aux335315
+namespace OMA.A335315Proof
 open OMA.S_oeis_a335315
 
-theorem ds_ten (q r : ℕ) (hr : r < 10) : digitSum (10 * q + r) = r + digitSum q := by
-  unfold digitSum
-  rcases Nat.eq_zero_or_pos (10 * q + r) with h | h
-  · have hq : q = 0 := by omega
-    have hr0 : r = 0 := by omega
-    subst hq hr0; simp
-  · rw [Nat.digits_def' (by norm_num) h]
-    have h1 : (10 * q + r) % 10 = r := by omega
-    have h2 : (10 * q + r) / 10 = q := by omega
-    rw [h1, h2, List.sum_cons]
+abbrev ds := digitSum
+abbrev dl (x : ℕ) := (Nat.digits 10 x).length
 
-theorem ds_append (k : ℕ) : ∀ X Y : ℕ, Y < 10 ^ k → digitSum (X * 10 ^ k + Y) = digitSum X + digitSum Y := by
-  induction k with
-  | zero => intro X Y hY; simp at hY; subst hY; simp [digitSum]
-  | succ k ih =>
-    intro X Y hY
-    have e1 : X * 10 ^ (k + 1) + Y = 10 * (X * 10 ^ k + Y / 10) + Y % 10 := by
-      rw [pow_succ]; have := Nat.div_add_mod Y 10; nlinarith
-    have hY' : Y / 10 < 10 ^ k := by
-      rw [pow_succ] at hY; omega
-    rw [e1, ds_ten _ _ (Nat.mod_lt _ (by norm_num)), ih _ _ hY']
-    have e2 : Y = 10 * (Y / 10) + Y % 10 := (Nat.div_add_mod Y 10).symm
-    conv_rhs => rw [e2, ds_ten _ _ (Nat.mod_lt _ (by norm_num))]
-    ring
+def edge (x y : ℕ) := (ds x + ds y) ∣ cat x y
 
-theorem ds_mul_pow (X k : ℕ) : digitSum (X * 10 ^ k) = digitSum X := by
-  have := ds_append k X 0 (by positivity)
-  simpa [digitSum] using this
-
-theorem ds_small (r : ℕ) (hr : r < 10) : digitSum r = r := by
-  have := ds_ten 0 r hr
-  simpa [digitSum] using this
-
-theorem ds_compl (w : ℕ) : ∀ B : ℕ, B < 10 ^ w → digitSum B + digitSum (10 ^ w - 1 - B) = 9 * w := by
-  induction w with
-  | zero => intro B hB; simp at hB; subst hB; simp [digitSum]
-  | succ w ih =>
-    intro B hB
-    have hq : B / 10 < 10 ^ w := by rw [pow_succ] at hB; omega
-    have hpos : 1 ≤ 10 ^ w := Nat.one_le_pow _ _ (by norm_num)
-    have e1 : 10 ^ (w + 1) - 1 - B = 10 * (10 ^ w - 1 - B / 10) + (9 - B % 10) := by
-      rw [pow_succ]
-      have := Nat.div_add_mod B 10
-      have := Nat.mod_lt B (show 10 > 0 by norm_num)
-      generalize 10 ^ w = P at hq hpos ⊢
-      omega
-    have e2 : B = 10 * (B / 10) + B % 10 := (Nat.div_add_mod B 10).symm
-    have h3 : digitSum B = B % 10 + digitSum (B / 10) := by
-      have := ds_ten (B / 10) (B % 10) (Nat.mod_lt _ (by norm_num)); rwa [← e2] at this
-    rw [e1, ds_ten _ _ (by omega), h3]
-    have := ih _ hq
-    have : B % 10 < 10 := Nat.mod_lt _ (by norm_num)
-    omega
-
-theorem ds_nines (w : ℕ) : digitSum (10 ^ w - 1) = 9 * w := by
-  have := ds_compl w 0 (by positivity)
-  simpa [digitSum] using this
-
-/-- k * (10^w - 1) has digit sum 9w for 1 ≤ k ≤ 10^w. -/
-theorem ds_mul_nines (w k : ℕ) (hk1 : 1 ≤ k) (hk2 : k ≤ 10 ^ w) :
-    digitSum (k * (10 ^ w - 1)) = 9 * w := by
-  have hpos : 1 ≤ 10 ^ w := Nat.one_le_pow _ _ (by norm_num)
-  have e : k * (10 ^ w - 1) = (k - 1) * 10 ^ w + (10 ^ w - 1 - (k - 1)) := by
-    zify [hpos, hk1, (show k - 1 ≤ 10 ^ w - 1 by omega)]; ring
-  rw [e, ds_append _ _ _ (by omega)]
-  exact ds_compl w (k - 1) (by omega)
-
-/-- filler with digit sum D -/
-def fill (D : ℕ) : ℕ := (D % 9) * 10 ^ (D / 9) + (10 ^ (D / 9) - 1)
-
-theorem ds_fill (D : ℕ) : digitSum (fill D) = D := by
-  unfold fill
-  have hpos : 1 ≤ 10 ^ (D / 9) := Nat.one_le_pow _ _ (by norm_num)
-  rw [ds_append _ _ _ (by omega), ds_small _ (by omega), ds_nines]
-  omega
-
-theorem fill_lt (D : ℕ) : fill D < 10 ^ (D / 9 + 1) := by
-  unfold fill
-  have hpos : 1 ≤ 10 ^ (D / 9) := Nat.one_le_pow _ _ (by norm_num)
-  have : D % 9 ≤ 8 := by omega
-  have h2 : D % 9 * 10 ^ (D / 9) ≤ 8 * 10 ^ (D / 9) := Nat.mul_le_mul_right _ this
-  rw [pow_succ]; omega
-
-theorem ds_cat (x m : ℕ) : digitSum (cat x m) = digitSum x + digitSum m := by
-  unfold digitSum cat
-  rw [show x * 10 ^ (Nat.digits 10 m).length + m = m + 10 ^ (Nat.digits 10 m).length * x by ring,
-    ← Nat.digits_append_digits (by norm_num), List.sum_append, add_comm]
-
-end OMA.Aux335315
-namespace OMA.Aux335315
-open OMA.S_oeis_a335315
-
-theorem cop10 {N : ℕ} (hN : Nat.Coprime N 30) : Nat.Coprime 10 N :=
-  (Nat.Coprime.coprime_dvd_right (by norm_num : 10 ∣ 30) hN).symm
-
-theorem cop9 {N : ℕ} (hN : Nat.Coprime N 30) : Nat.Coprime 9 N := by
-  have h3 : Nat.Coprime 3 N := (Nat.Coprime.coprime_dvd_right (by norm_num : 3 ∣ 30) hN).symm
-  have := Nat.Coprime.pow_left 2 h3
-  simpa using this
-
-theorem natval_cast {N : ℕ} [NeZero N] (c : ZMod N) : ((c.val + N : ℕ) : ZMod N) = c := by
-  push_cast; simp
-
-theorem CL (N w D Z : ℕ) (r : ZMod N) (hN : Nat.Coprime N 30) (hw : 2 * N ≤ 10 ^ w) :
-    ∃ t : ℕ, (t : ZMod N) = r ∧ digitSum t = D + 18 * w + 9 ∧ 10 ^ Z ∣ t ∧ 10 ^ Z ≤ t ∧
-      t < 10 ^ (D / 9 + 4 * w + Z + 3) := by
-  have hN0 : N ≠ 0 := by
-    rintro rfl; simp at hN
-  haveI : NeZero N := ⟨hN0⟩
-  obtain ⟨i10, h10⟩ : ∃ i : ZMod N, (10 : ZMod N) * i = 1 := by
-    have := (ZMod.unitOfCoprime 10 (cop10 hN))
-    exact ⟨((ZMod.unitOfCoprime 10 (cop10 hN))⁻¹ : (ZMod N)ˣ), by
-      have := (ZMod.unitOfCoprime 10 (cop10 hN)).mul_inv
-      simpa using this⟩
-  obtain ⟨i9, h9⟩ : ∃ i : ZMod N, (9 : ZMod N) * i = 1 := by
-    exact ⟨((ZMod.unitOfCoprime 9 (cop9 hN))⁻¹ : (ZMod N)ˣ), by
-      have := (ZMod.unitOfCoprime 9 (cop9 hN)).mul_inv
-      simpa using this⟩
-  set F := fill D with hF
-  set ρ : ZMod N := r * i10 ^ Z - (F : ZMod N) * (10 : ZMod N) ^ (2 * w) * (10 : ZMod N) ^ (2 * w + 2) with hρ
-  set c : ZMod N := ρ * i9 with hc
-  set k1 : ℕ := (-10 * c * i10 ^ (2 * w + 2)).val + N with hk1
-  set k2 : ℕ := c.val + N with hk2
-  have hpw : 1 ≤ 10 ^ w := Nat.one_le_pow _ _ (by norm_num)
-  have hpw1 : 1 ≤ 10 ^ (w + 1) := Nat.one_le_pow _ _ (by norm_num)
-  have hk1a : 1 ≤ k1 := by omega
-  have hk1b : k1 < 10 ^ w := by
-    have := ZMod.val_lt (-10 * c * i10 ^ (2 * w + 2)); omega
-  have hk2a : 1 ≤ k2 := by omega
-  have hk2b : k2 ≤ 10 ^ (w + 1) := by
-    have := ZMod.val_lt c; rw [pow_succ]; omega
-  set P1 := k1 * (10 ^ w - 1) with hP1
-  set P2 := k2 * (10 ^ (w + 1) - 1) with hP2
-  have hP1lt : P1 < 10 ^ (2 * w) := by
-    have : P1 < 10 ^ w * 10 ^ w := by
-      calc P1 ≤ k1 * 10 ^ w := Nat.mul_le_mul_left _ (Nat.sub_le _ _)
-        _ < 10 ^ w * 10 ^ w := Nat.mul_lt_mul_of_pos_right hk1b (by positivity)
-    rwa [← pow_add, show w + w = 2 * w by ring] at this
-  have hP2lt : P2 < 10 ^ (2 * w + 2) := by
-    have : P2 < 10 ^ (w + 1) * 10 ^ (w + 1) := by
-      calc P2 < 10 ^ (w + 1) * (10 ^ (w + 1) - 1 + 1) := by
-            have := Nat.mul_le_mul_right (10 ^ (w + 1) - 1) hk2b
-            have : 0 < 10 ^ (w + 1) - 1 + 1 := by omega
-            nlinarith
-        _ = 10 ^ (w + 1) * 10 ^ (w + 1) := by congr 1; omega
-    rwa [← pow_add, show w + 1 + (w + 1) = 2 * w + 2 by ring] at this
-  have hP2pos : 1 ≤ P2 := by
-    have : 1 ≤ 10 ^ (w + 1) - 1 := by
-      have : 10 ≤ 10 ^ (w + 1) := by
-        calc 10 = 10 ^ 1 := by norm_num
-          _ ≤ _ := Nat.pow_le_pow_right (by norm_num) (by omega)
-      omega
-    exact Nat.mul_le_mul hk2a this
-  refine ⟨((F * 10 ^ (2 * w) + P1) * 10 ^ (2 * w + 2) + P2) * 10 ^ Z, ?_, ?_, ?_, ?_, ?_⟩
-  · have p1 : (10 : ZMod N) ^ (2 * w + 2) * i10 ^ (2 * w + 2) = 1 := by rw [← mul_pow, h10, one_pow]
-    have p2 : (10 : ZMod N) ^ Z * i10 ^ Z = 1 := by rw [← mul_pow, h10, one_pow]
-    have ek1 : (k1 : ZMod N) = -10 * c * i10 ^ (2 * w + 2) := natval_cast _
-    have ek2 : (k2 : ZMod N) = c := natval_cast _
-    simp only [hP1, hP2]
-    push_cast [Nat.cast_sub hpw, Nat.cast_sub hpw1]
-    rw [ek1, ek2]
-    linear_combination r * p2 + (10 : ZMod N) ^ Z * ρ * h9 +
-      (-10 * (10 : ZMod N) ^ Z * c * ((10 : ZMod N) ^ w - 1)) * p1
-  · rw [ds_mul_pow, ds_append _ _ _ hP2lt, ds_append _ _ _ hP1lt, ds_fill,
-      ds_mul_nines _ _ hk1a hk1b.le, ds_mul_nines _ _ hk2a hk2b]
-    ring
-  · exact Dvd.intro_left _ rfl
-  · have : 1 ≤ (F * 10 ^ (2 * w) + P1) * 10 ^ (2 * w + 2) + P2 := by omega
-    nlinarith [Nat.one_le_pow Z 10 (by norm_num)]
-  · have hF := fill_lt D
-    have hX : (F * 10 ^ (2 * w) + P1) * 10 ^ (2 * w + 2) + P2 < 10 ^ (D / 9 + 4 * w + 3) := by
-      have h1 : F * 10 ^ (2 * w) + P1 < 10 ^ (D / 9 + 1) * 10 ^ (2 * w) := by
-        have : (F + 1) * 10 ^ (2 * w) ≤ 10 ^ (D / 9 + 1) * 10 ^ (2 * w) :=
-          Nat.mul_le_mul_right _ hF
-        nlinarith
-      have h2 : (F * 10 ^ (2 * w) + P1) * 10 ^ (2 * w + 2) + P2 <
-          10 ^ (D / 9 + 1) * 10 ^ (2 * w) * 10 ^ (2 * w + 2) := by
-        have : (F * 10 ^ (2 * w) + P1 + 1) * 10 ^ (2 * w + 2) ≤
-            10 ^ (D / 9 + 1) * 10 ^ (2 * w) * 10 ^ (2 * w + 2) := Nat.mul_le_mul_right _ h1
-        nlinarith
-      calc _ < _ := h2
-        _ = 10 ^ (D / 9 + 4 * w + 3) := by rw [← pow_add, ← pow_add]; ring_nf
-    calc _ < 10 ^ (D / 9 + 4 * w + 3) * 10 ^ Z := Nat.mul_lt_mul_of_pos_right hX (by positivity)
-      _ = _ := by rw [← pow_add]; ring_nf
-end OMA.Aux335315
-namespace OMA.Aux335315
-open OMA.S_oeis_a335315
-
-theorem dec (q : ℕ) (hq : q ≠ 0) (h8 : ¬ 8 ∣ q) (h27 : ¬ 27 ∣ q) (h125 : ¬ 125 ∣ q) :
-    ∃ a b c N, q = 2 ^ a * 3 ^ b * 5 ^ c * N ∧ a ≤ 2 ∧ b ≤ 2 ∧ c ≤ 2 ∧ Nat.Coprime N 30 := by
-  obtain ⟨a, q1, h2, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hq 2 (by norm_num)
-  have hq1 : q1 ≠ 0 := by rintro rfl; simp at hq
-  obtain ⟨b, q2, h3, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hq1 3 (by norm_num)
-  have hq2 : q2 ≠ 0 := by rintro rfl; simp at hq1
-  obtain ⟨c, N, h5, rfl⟩ := Nat.exists_eq_pow_mul_and_not_dvd hq2 5 (by norm_num)
-  refine ⟨a, b, c, N, by ring, ?_, ?_, ?_, ?_⟩
-  · by_contra h
-    apply h8
-    have : 8 ∣ 2 ^ a := by have := Nat.pow_dvd_pow 2 (show 3 ≤ a by omega); simpa using this
-    exact Dvd.dvd.mul_right this _
-  · by_contra h
-    apply h27
-    have : 27 ∣ 3 ^ b := by have := Nat.pow_dvd_pow 3 (show 3 ≤ b by omega); simpa using this
-    exact Dvd.dvd.mul_left (Dvd.dvd.mul_right this _) _
-  · by_contra h
-    apply h125
-    have : 125 ∣ 5 ^ c := by have := Nat.pow_dvd_pow 5 (show 3 ≤ c by omega); simpa using this
-    exact Dvd.dvd.mul_left (Dvd.dvd.mul_left (Dvd.dvd.mul_right this _) _) _
-  · have n2 : ¬ 2 ∣ N := fun h => h2 (Dvd.dvd.mul_left (Dvd.dvd.mul_left h _) _)
-    have n3 : ¬ 3 ∣ N := fun h => h3 (Dvd.dvd.mul_left h _)
-    have c2 : Nat.Coprime N 2 := Nat.Coprime.symm ((Nat.Prime.coprime_iff_not_dvd Nat.prime_two).mpr n2)
-    have c3 : Nat.Coprime N 3 := Nat.Coprime.symm ((Nat.Prime.coprime_iff_not_dvd Nat.prime_three).mpr n3)
-    have c5 : Nat.Coprime N 5 := Nat.Coprime.symm ((Nat.Prime.coprime_iff_not_dvd (by norm_num)).mpr h5)
-    have : (30 : ℕ) = 2 * 3 * 5 := by norm_num
-    rw [this]
-    exact Nat.Coprime.mul_right (Nat.Coprime.mul_right c2 c3) c5
-
-theorem dh (q y a b c N : ℕ) (hq : q = 2 ^ a * 3 ^ b * 5 ^ c * N) (hb : b ≤ 2)
-    (h2 : 2 ^ a ∣ y) (h5 : 5 ^ c ∣ y) (h9 : y % 9 = q % 9) (hN : N ∣ y) (hNc : Nat.Coprime N 30) :
-    q ∣ y := by
-  have h3 : 3 ^ b ∣ y := by
-    have hd : 3 ^ b ∣ 9 := (Nat.pow_dvd_pow 3 hb).trans (by norm_num)
-    have hq3 : 3 ^ b ∣ q := hq ▸ Dvd.dvd.mul_right (Dvd.dvd.mul_right (Dvd.intro_left _ rfl) _) _
-    rw [Nat.dvd_iff_mod_eq_zero] at hq3 ⊢
-    rw [← Nat.mod_mod_of_dvd y hd, h9, Nat.mod_mod_of_dvd q hd, hq3]
-  have c23 : Nat.Coprime (2 ^ a) (3 ^ b) := Nat.Coprime.pow _ _ (by norm_num)
-  have c235 : Nat.Coprime (2 ^ a * 3 ^ b) (5 ^ c) :=
-    Nat.Coprime.mul_left (Nat.Coprime.pow _ _ (by norm_num)) (Nat.Coprime.pow _ _ (by norm_num))
-  have cN : Nat.Coprime (2 ^ a * 3 ^ b * 5 ^ c) N := by
-    have c2 : Nat.Coprime 2 N := (Nat.Coprime.coprime_dvd_right (by norm_num : 2 ∣ 30) hNc).symm
-    have c3 : Nat.Coprime 3 N := (Nat.Coprime.coprime_dvd_right (by norm_num : 3 ∣ 30) hNc).symm
-    have c5 : Nat.Coprime 5 N := (Nat.Coprime.coprime_dvd_right (by norm_num : 5 ∣ 30) hNc).symm
-    exact Nat.Coprime.mul_left (Nat.Coprime.mul_left (c2.pow_left _) (c3.pow_left _)) (c5.pow_left _)
-  rw [hq]
-  exact cN.mul_dvd_of_dvd_of_dvd (c235.mul_dvd_of_dvd_of_dvd (c23.mul_dvd_of_dvd_of_dvd h2 h3) h5) hN
-
-theorem sw (A : ℕ) (hA : 4 ≤ A) : ∃ s j, A ≤ s ∧ 5 * s ≤ 8 * A ∧ s ∣ 10 ^ (j + 1) ∧ 2 ^ j ≤ s := by
-  set k := Nat.log 2 A with hk
-  have h1 : 2 ^ k ≤ A := Nat.pow_log_le_self 2 (by omega)
-  have h2 : A < 2 ^ (k + 1) := Nat.lt_pow_succ_log_self (by norm_num) A
-  have hk2 : 2 ≤ k := by
-    have : 2 ^ 2 ≤ A := by norm_num; omega
-    exact Nat.le_log_of_pow_le (by norm_num) this
-  obtain ⟨m, hm⟩ : ∃ m, k = m + 2 := ⟨k - 2, by omega⟩
-  rw [hm] at h1 h2
-  have e1 : 2 ^ (m + 2) = 4 * 2 ^ m := by ring
-  have e2 : 2 ^ (m + 2 + 1) = 8 * 2 ^ m := by ring
-  rw [e1] at h1; rw [e2] at h2
-  by_cases hc : A ≤ 5 * 2 ^ m
-  · refine ⟨5 * 2 ^ m, m, hc, by omega, ?_, by omega⟩
-    rw [show 10 ^ (m + 1) = 5 * 2 ^ m * (5 ^ m * 2) by rw [pow_succ, show (10:ℕ) = 2 * 5 by norm_num, mul_pow]; ring]
-    exact Dvd.intro _ rfl
-  · refine ⟨8 * 2 ^ m, m + 3, by omega, by omega, ?_, by rw [pow_add]; norm_num; omega⟩
-    rw [show 10 ^ (m + 3 + 1) = 8 * 2 ^ m * (5 ^ (m + 4) * 2) by
-      rw [show (10:ℕ) = 2 * 5 by norm_num, mul_pow]; ring]
-    exact Dvd.intro _ rfl
-
-theorem tw (p n i j : ℕ) (hp : 6 < p) (hij : i < j) (hj : j < 4) (h1 : p ∣ n + 2 * i)
-    (h2 : p ∣ n + 2 * j) : False := by
-  have h3 := Nat.dvd_sub h2 h1
-  have e : n + 2 * j - (n + 2 * i) = 2 * (j - i) := by omega
-  rw [e] at h3
-  have := Nat.le_of_dvd (by omega) h3
-  omega
-
-theorem choose4 (n : ℕ) : ∃ i, i < 4 ∧ ¬ 8 ∣ n + 2 * i ∧ ¬ 27 ∣ n + 2 * i ∧ ¬ 125 ∣ n + 2 * i := by
-  by_contra h
-  have h' : ∀ i, i < 4 → 8 ∣ n + 2 * i ∨ 27 ∣ n + 2 * i ∨ 125 ∣ n + 2 * i := by
-    intro i hi
-    by_contra hc
-    simp only [not_or] at hc
-    exact h ⟨i, hi, hc.1, hc.2.1, hc.2.2⟩
-  have h0 := h' 0 (by norm_num)
-  have h1 := h' 1 (by norm_num)
-  have h2 := h' 2 (by norm_num)
-  have h3 := h' 3 (by norm_num)
-  rcases h0 with h0 | h0 | h0 <;> rcases h1 with h1 | h1 | h1 <;> rcases h2 with h2 | h2 | h2 <;>
-    rcases h3 with h3 | h3 | h3 <;>
-    first
-    | exact tw 8 n 0 1 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 8 n 0 2 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 8 n 0 3 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 8 n 1 2 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 8 n 1 3 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 8 n 2 3 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 27 n 0 1 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 27 n 0 2 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 27 n 0 3 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 27 n 1 2 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 27 n 1 3 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 27 n 2 3 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 125 n 0 1 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 125 n 0 2 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 125 n 0 3 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 125 n 1 2 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 125 n 1 3 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-    | exact tw 125 n 2 3 (by norm_num) (by norm_num) (by norm_num) ‹_› ‹_›
-
-theorem pw (C : ℕ) : ∀ k, 2 * C + 2 ≤ k → C * (k + 1) ≤ 2 ^ k := by
-  intro k hk
-  induction k, hk using Nat.le_induction with
-  | base =>
-    have h := Nat.lt_two_pow_self (n := C)
-    have : 2 ^ (2 * C + 2) = 4 * 2 ^ C * 2 ^ C := by ring
-    rw [this]; nlinarith
-  | succ k hk ih =>
-    have h := Nat.lt_two_pow_self (n := C)
-    have : 2 ^ C ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
-    rw [pow_succ]; nlinarith
-
-theorem AS (C : ℕ) : ∀ l, 2 ^ (2 * C + 2) ≤ l → C * (Nat.log 2 l + 1) ≤ l := by
-  intro l hl
-  have h1 : 2 * C + 2 ≤ Nat.log 2 l := Nat.le_log_of_pow_le (by norm_num) hl
-  have h2 := pw C _ h1
-  have h3 : 2 ^ Nat.log 2 l ≤ l := Nat.pow_log_le_self 2 (by have := Nat.one_le_two_pow (n := 2 * C + 2); omega)
-  omega
-
-theorem len_pos_ge {t Z : ℕ} (h : 10 ^ Z ≤ t) : Z < (Nat.digits 10 t).length := by
-  have := Nat.lt_base_pow_length_digits (b := 10) (m := t) (by norm_num)
-  exact (Nat.pow_lt_pow_iff_right (by norm_num)).mp (lt_of_le_of_lt h this)
-
-theorem QL (x t s Z : ℕ) (hs : s ∣ 10 ^ Z) (hZ : 10 ^ Z ∣ t) (hZ' : 10 ^ Z ≤ t) : s ∣ cat x t := by
+lemma concat_eq (x y : ℕ) : cat x y = y + 10 ^ dl y * x := by
   unfold cat
-  have := len_pos_ge hZ'
-  apply hs.trans
-  exact dvd_add (Dvd.dvd.mul_left (Nat.pow_dvd_pow 10 this.le) _) hZ
+  ac_rfl
 
-theorem inv10 {N : ℕ} (hN : Nat.Coprime N 30) : ∃ i : ZMod N, (10 : ZMod N) * i = 1 :=
-  ⟨((ZMod.unitOfCoprime 10 (cop10 hN))⁻¹ : (ZMod N)ˣ), by
-      have := (ZMod.unitOfCoprime 10 (cop10 hN)).mul_inv
-      simpa using this⟩
-
-theorem cat_mod9 (x t : ℕ) : cat x t % 9 = (digitSum x + digitSum t) % 9 := by
-  rw [← ds_cat]
-  exact Nat.modEq_nine_digits_sum _
-
-theorem len_lt (n : ℕ) : n < 10 ^ (Nat.digits 10 n).length :=
-  Nat.lt_base_pow_length_digits (by norm_num)
-
-end OMA.Aux335315
-namespace OMA.Aux335315
-open OMA.S_oeis_a335315
-
-def Q (x t : ℕ) : Prop := digitSum x + digitSum t ∣ cat x t
-
-noncomputable def b (k : ℕ) : ℕ := (terms k).getLastD 0
-
-theorem terms_length (k : ℕ) : (terms k).length = k + 1 := by
-  induction k with
-  | zero => simp [terms]
-  | succ k ih => simp [terms, ih]
-
-theorem b_succ (k : ℕ) : b (k + 1) = next (terms k) := by
-  simp [b, terms]
-
-theorem terms_getD (k : ℕ) : ∀ i, i ≤ k → (terms k).getD i 0 = b i := by
-  induction k with
-  | zero => intro i hi; have : i = 0 := by omega
-            subst this; simp [terms, b]
-  | succ k ih =>
-    intro i hi
-    rcases Nat.lt_or_ge i (k + 1) with h | h
-    · rw [show terms (k + 1) = terms k ++ [next (terms k)] from rfl,
-        List.getD_append _ _ _ _ (by rw [terms_length]; exact h)]
-      exact ih i (by omega)
-    · have : i = k + 1 := by omega
-      subst this
-      rw [show terms (k + 1) = terms k ++ [next (terms k)] from rfl, b_succ,
-        List.getD_append_right _ _ _ _ (by rw [terms_length])]
-      simp [terms_length]
-
-theorem mem_terms {k m : ℕ} : m ∈ terms k ↔ ∃ i, i ≤ k ∧ b i = m := by
-  constructor
-  · intro h
-    obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp h
-    refine ⟨i, by rw [terms_length] at hi; omega, ?_⟩
-    rw [← terms_getD k i (by rw [terms_length] at hi; omega), List.getD_eq_getElem]
-  · rintro ⟨i, hi, rfl⟩
-    rw [← terms_getD k i hi, List.getD_eq_getElem _ _ (by rw [terms_length]; omega)]
-    exact List.getElem_mem _
-
-theorem nonempty_set (L : List ℕ) :
-    ∃ m, 0 < m ∧ m ∉ L ∧ (digitSum (L.getLastD 0) + digitSum m) ∣ cat (L.getLastD 0) m := by
-  set x := L.getLastD 0
-  set d := digitSum x
-  set K := d + 27
-  have hK : K < 10 ^ K := Nat.lt_pow_self (by norm_num)
-  set Z := K + L.sum
-  obtain ⟨t, -, hds, hdvd, hle, -⟩ := CL 1 1 (10 ^ K - d - 27) Z 0 (by norm_num) (by norm_num)
-  have hZ : L.sum < 10 ^ Z := by
-    have : Z < 10 ^ Z := Nat.lt_pow_self (by norm_num)
-    omega
-  refine ⟨t, ?_, ?_, ?_⟩
-  · have := Nat.one_le_pow Z 10 (by norm_num); omega
-  · intro hm
-    have := List.le_sum_of_mem hm
-    omega
-  · have e : d + digitSum t = 10 ^ K := by rw [hds]; omega
-    rw [e]
-    exact QL x t (10 ^ K) Z (Nat.pow_dvd_pow 10 (by omega)) hdvd hle
-
-theorem next_spec (L : List ℕ) :
-    0 < next L ∧ next L ∉ L ∧ (digitSum (L.getLastD 0) + digitSum (next L)) ∣ cat (L.getLastD 0) (next L) :=
-  Nat.sInf_mem (nonempty_set L)
-
-theorem next_min (L : List ℕ) (m : ℕ) (h0 : 0 < m) (h1 : m ∉ L)
-    (h2 : (digitSum (L.getLastD 0) + digitSum m) ∣ cat (L.getLastD 0) m) : next L ≤ m :=
-  Nat.sInf_le ⟨h0, h1, h2⟩
-
-theorem b_pos (k : ℕ) : 0 < b k := by
-  cases k with
-  | zero => simp [b, terms]
-  | succ k => rw [b_succ]; exact (next_spec _).1
-
-theorem b_Q (k : ℕ) : Q (b k) (b (k + 1)) := by
-  rw [b_succ]; exact (next_spec _).2.2
-
-theorem b_min (k m : ℕ) (h0 : 0 < m) (h1 : ∀ i, i ≤ k → b i ≠ m) (h2 : Q (b k) m) : b (k + 1) ≤ m := by
-  rw [b_succ]
-  apply next_min _ _ h0 _ h2
-  intro hm
-  obtain ⟨i, hi, he⟩ := mem_terms.mp hm
-  exact h1 i hi he
-
-theorem b_inj : Function.Injective b := by
-  have key : ∀ i j, i < j → b j ≠ b i := by
-    intro i j hij
-    obtain ⟨k, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
-    intro h
-    have hnot := (next_spec (terms k)).2.1
-    rw [← b_succ, h] at hnot
-    exact hnot (mem_terms.mpr ⟨i, by omega, rfl⟩)
-  intro i j h
-  rcases lt_trichotomy i j with hij | hij | hij
-  · exact absurd h.symm (key i j hij)
-  · exact hij
-  · exact absurd h (key j i hij)
-
-theorem a_eq (n : ℕ) (hn : 1 ≤ n) : a n = b (n - 1) := by
-  unfold a; exact terms_getD n (n - 1) (by omega)
-
-theorem fin_bound (u : ℕ) (hu : 0 < u) (hmiss : ∀ k, b k ≠ u) :
-    ∃ B, ∀ k, Q (b k) u → b k ≤ B := by
-  have hfin : Set.Finite {k | b (k + 1) < u} := by
-    have : {k | b (k + 1) < u} = (fun k => b (k + 1)) ⁻¹' {n | n < u} := rfl
-    rw [this]
-    exact Set.Finite.preimage (fun i _ j _ h => by have := b_inj h; omega) (Set.finite_lt_nat u)
-  obtain ⟨K, hK⟩ := hfin.bddAbove
-  refine ⟨(Finset.range (K + 1)).sup b, fun k hk => ?_⟩
-  have h1 := b_min k u hu (fun i _ => hmiss i) hk
-  have h2 : b (k + 1) < u := lt_of_le_of_ne h1 (hmiss _)
-  have h3 : k ≤ K := hK h2
-  exact Finset.le_sup (f := b) (Finset.mem_range.mpr (by omega))
-
-theorem desc_contra (X0 : ℕ) (h : ∀ k, X0 ≤ b k → b (k + 1) < b k) : False := by
-  have hfin : Set.Finite {k | b k < X0} :=
-    Set.Finite.preimage (fun i _ j _ h => b_inj h) (Set.finite_lt_nat X0)
-  obtain ⟨K, hK⟩ := hfin.bddAbove
-  have hge : ∀ k, K < k → X0 ≤ b k := by
-    intro k hk
-    by_contra hc
-    have := hK (show k ∈ {k | b k < X0} from by simp; omega)
-    omega
-  have hdec : ∀ i, b (K + 1 + i) + i ≤ b (K + 1) := by
-    intro i
-    induction i with
-    | zero => simp
-    | succ i ih =>
-      have := h (K + 1 + i) (hge _ (by omega))
-      rw [show K + 1 + (i + 1) = K + 1 + i + 1 by ring]
-      omega
-  have := hdec (b (K + 1) + 1)
-  omega
-
-end OMA.Aux335315
-namespace OMA.Aux335315
-open OMA.S_oeis_a335315
-
-theorem ds_le (n : ℕ) : digitSum n ≤ 9 * (Nat.digits 10 n).length := by
-  unfold digitSum
-  have : ∀ x ∈ Nat.digits 10 n, x ≤ 9 := fun x hx => by
-    have := Nat.digits_lt_base (by norm_num) hx; omega
-  have := List.sum_le_card_nsmul _ 9 this
-  simpa [mul_comm] using this
-
-theorem len_lt_ten_mul (n : ℕ) : (Nat.digits 10 n).length ≤ 10 * n := by
-  rcases Nat.eq_zero_or_pos n with h | h
-  · subst h; simp
-  · have h1 := Nat.base_pow_length_digits_le 10 n (by norm_num) h.ne'
-    have h2 : (Nat.digits 10 n).length < 10 ^ (Nat.digits 10 n).length := Nat.lt_pow_self (by norm_num)
+lemma list_bound (l : List ℕ) (hl : ∀ x ∈ l, x < 10) : l.sum ≤ 9 * l.length := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    have h := ih (by grind)
+    have ha : a < 10 := hl a (by simp)
+    simp only [List.sum_cons, List.length_cons]
     omega
 
-/-- N-part divisibility from a ZMod residue. -/
-theorem zdiv {N t L v : ℕ} (i10 : ZMod N) (h10 : (10 : ZMod N) * i10 = 1)
-    (ht : (t : ZMod N) = -(v : ZMod N) * i10 ^ L) : N ∣ t * 10 ^ L + v := by
-  rw [← ZMod.natCast_eq_zero_iff]
-  push_cast
-  rw [ht]
-  have p : (10 : ZMod N) ^ L * i10 ^ L = 1 := by rw [← mul_pow, h10, one_pow]
-  linear_combination (-(v : ZMod N)) * p
+lemma ds_bound (x : ℕ) : ds x ≤ 9 * dl x := list_bound _ (fun a ha => Nat.digits_lt_base (by decide) ha)
 
-theorem BP (u B i : ℕ) (hi : i < 4) :
-    ∃ T, Q T u ∧ B < T ∧ 100 ∣ T ∧ 100 ≤ T ∧
-      digitSum T = 270 * (digitSum u + ((Nat.digits 10 (digitSum u)).length + 6) + 1) + 217
-        - digitSum u + 2 * i := by
-  set e := digitSum u
-  set W0 := (Nat.digits 10 e).length + 6
-  set E := 270 * (e + W0 + 1) + 217 - e
-  set q := E + 2 * i + e with hq
-  have hq' : q = 270 * (e + W0 + 1) + 217 + 2 * i := by omega
-  have hq0 : q ≠ 0 := by omega
-  have m2 : q % 2 = 1 := by omega
-  have m5 : q % 5 ≠ 0 := by omega
-  have m27 : q % 27 ≠ 0 := by omega
-  obtain ⟨a, b', c, N, hdec, ha, hb, hc, hN⟩ := dec q hq0
-    (fun h => by have := (show 2 ∣ 8 by norm_num).trans h; omega)
-    (fun h => by rw [Nat.dvd_iff_mod_eq_zero] at h; omega)
-    (fun h => by have := (show 5 ∣ 125 by norm_num).trans h; omega)
-  have ha0 : a = 0 := by
-    by_contra h
-    have : 2 ∣ q := hdec ▸ Dvd.dvd.mul_right (Dvd.dvd.mul_right (Dvd.dvd.mul_right
-      (dvd_pow_self 2 h) _) _) _
+lemma ds_mod (x : ℕ) : x ≡ ds x [MOD 9] := Nat.modEq_digits_sum 9 10 (by decide) x
+
+lemma ds_pos {x : ℕ} (hx : 0 < x) : 0 < ds x := by
+  by_contra! h
+  have hs : (Nat.digits 10 x).sum = 0 := Nat.eq_zero_of_le_zero h
+  have hz : ∀ a ∈ Nat.digits 10 x, a = 0 := List.sum_eq_zero_iff.mp hs
+  have hv := Nat.getLast_digit_ne_zero 10 hx.ne'
+  exact hv (hz _ (List.getLast_mem _))
+
+lemma pad_value (n j : ℕ) : Nat.ofDigits 10 (Nat.digitsAppend 10 j n) = n := by
+  simp [Nat.digitsAppend, Nat.ofDigits_append, Nat.ofDigits_digits]
+
+lemma pad_length {n j : ℕ} (h : n < 10 ^ j) : (Nat.digitsAppend 10 j n).length = j := by
+  have hh := (Nat.digits_length_le_iff (by decide) n).mpr h
+  simp [Nat.digitsAppend, Nat.add_sub_of_le hh]
+
+lemma pad_bound {n j a : ℕ} (ha : a ∈ Nat.digitsAppend 10 j n) : a < 10 := by
+  simp only [Nat.digitsAppend, List.mem_append, List.mem_replicate] at ha
+  rcases ha with h | ⟨_, rfl⟩
+  · exact Nat.digits_lt_base (by decide) h
+  · decide
+
+lemma sum_value {l : List ℕ} (hl : ∀ a ∈ l, a < 10) : ds (Nat.ofDigits 10 l) = l.sum :=
+  Nat.sum_digits_ofDigits_eq_sum (by decide) ⟨rfl, hl⟩
+
+lemma pad_sum (n j : ℕ) : (Nat.digitsAppend 10 j n).sum = ds n := by
+  rw [← sum_value (fun _ h => pad_bound h), pad_value]
+
+lemma complement (l : List ℕ) (hl : ∀ a ∈ l, a < 10) :
+    Nat.ofDigits 10 l + Nat.ofDigits 10 (l.map (fun a => 9-a)) + 1 = 10 ^ l.length ∧
+    l.sum + (l.map (fun a => 9-a)).sum = 9*l.length := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    have ha : a < 10 := hl a (by simp)
+    have ht : ∀ b ∈ l, b < 10 := fun b hb => hl b (by simp [hb])
+    obtain ⟨hv, hs⟩ := ih ht
+    simp only [List.map_cons, Nat.ofDigits_cons, List.length_cons, pow_succ, List.sum_cons]
+    constructor <;> omega
+
+lemma nine_block {M i : ℕ} (hM : 0 < M) (hl : M < 10^i) :
+    let W := M*(10^i-1)
+    W < 10^(2*i) ∧ ds W = 9*i := by
+  let P : ℕ := 10^i
+  have hP : 0 < P := by dsimp [P]; positivity
+  let l := Nat.digitsAppend 10 i (M-1)
+  have hr : M-1 < 10^i := by omega
+  have hl' : l.length = i := pad_length hr
+  have hv' : Nat.ofDigits 10 l = M-1 := pad_value _ _
+  let c := l.map (fun a => 9-a)
+  have hc : ∀ a ∈ c, a < 10 := by
+    intro a ha
+    obtain ⟨b, _, rfl⟩ := List.mem_map.mp ha
     omega
-  have hc0 : c = 0 := by
-    by_contra h
-    have : 5 ∣ q := hdec ▸ Dvd.dvd.mul_right (Dvd.dvd.mul_left (dvd_pow_self 5 h) _) _
-    omega
-  have hNq : N ≤ q := Nat.le_of_dvd (by omega) (hdec ▸ Dvd.intro_left _ rfl)
-  have hw : 2 * N ≤ 10 ^ W0 := by
-    have h1 : e < 10 ^ (Nat.digits 10 e).length := len_lt e
-    have h2 : (Nat.digits 10 e).length < 10 ^ (Nat.digits 10 e).length := Nat.lt_pow_self (by norm_num)
-    have h3 : 10 ^ W0 = 10 ^ (Nat.digits 10 e).length * 10 ^ 6 := by rw [← pow_add]
-    rw [h3]
-    omega
-  obtain ⟨i10, h10⟩ := inv10 hN
-  set L := (Nat.digits 10 u).length
-  obtain ⟨t, htr, hds, hdvd, hle, -⟩ := CL N W0 (E + 2 * i - (18 * W0 + 9))
-    ((Nat.digits 10 B).length + 2) (-(u : ZMod N) * i10 ^ L) hN hw
-  have hds' : digitSum t = E + 2 * i := by rw [hds]; omega
-  refine ⟨t, ?_, ?_, ?_, ?_, hds'⟩
-  · unfold Q
-    rw [hds', ← hq]
-    apply dh q (cat t u) a b' c N hdec hb (by rw [ha0]; simp) (by rw [hc0]; simp) ?_ ?_ hN
-    · rw [cat_mod9, hds']
-    · exact zdiv i10 h10 htr
-  · have := len_lt B
-    have : 10 ^ (Nat.digits 10 B).length ≤ 10 ^ ((Nat.digits 10 B).length + 2) :=
-      Nat.pow_le_pow_right (by norm_num) (by omega)
-    omega
-  · exact (Nat.pow_dvd_pow 10 (by omega : 2 ≤ (Nat.digits 10 B).length + 2)).trans hdvd
-  · have : 10 ^ 2 ≤ 10 ^ ((Nat.digits 10 B).length + 2) := Nat.pow_le_pow_right (by norm_num) (by omega)
-    omega
-
-end OMA.Aux335315
-namespace OMA.Aux335315
-open OMA.S_oeis_a335315
-
-theorem ar1 (l d w K1 G A s j : ℕ) (hd : d ≤ 9 * l) (hw : w ≤ G + 1 + K1) (hG1 : G + 1 ≤ l)
-    (hl : 18 * K1 + 9 ≤ l) (hA : A = d + 18 * w + 9) (hs : 5 * s ≤ 8 * A) (hj : 2 ^ j ≤ s)
-    (hlG : l < 2 ^ (G + 1)) : j ≤ G + 6 := by
-  have h1 : 2 ^ j < 2 ^ (G + 7) := by
-    rw [show 2 ^ (G + 7) = 64 * 2 ^ (G + 1) by ring]
-    omega
-  have := (Nat.pow_lt_pow_iff_right (by norm_num)).mp h1
-  omega
-
-theorem ar2 (l d w E N q1 σ s A i P1 P2 lenl lenE : ℕ) (hP1 : l < P1) (hP2 : E < P2)
-    (hK : lenE ≤ 10 * E) (hlenl : lenl ≤ l) (hw : w = lenl + (lenE + 4)) (hd : d ≤ 9 * l)
-    (hNq : N ≤ q1) (hq1 : q1 = σ + E + 2 * i) (hσ : σ ≤ s) (hi : i < 4) (hs : 5 * s ≤ 8 * A)
-    (hA : A = d + 18 * w + 9) : 2 * N ≤ P1 * P2 * 10 ^ 4 := by
-  have hprod : l + E + 1 ≤ P1 * P2 := by nlinarith
-  omega
-
-theorem ar3 (l d w G j D σ s A Z Lb K1 C' C : ℕ) (hd : d ≤ 9 * l) (hA : A = d + 18 * w + 9)
-    (hs : 5 * s ≤ 8 * A) (hAs : A ≤ s) (hσ : σ = s - d) (hD : D = σ - 18 * w - 9)
-    (hw : w ≤ G + 1 + K1) (hj : j ≤ G + 6) (hZ : Z = j + 1 + Lb)
-    (hC' : C' = 756 + 234 * K1 + 45 * Lb) (hC : C = 279 + C') (hAS : C * (G + 1) ≤ l) :
-    D / 9 + 4 * w + Z + 3 ≤ l - 1 := by
-  have hlin : 279 * G + C' ≤ C * (G + 1) := by rw [hC]; nlinarith
-  have h5D : 5 * D ≤ 3 * d + 54 * w + 27 := by omega
-  have : 45 * (D / 9) ≤ 5 * D := by omega
-  omega
-
-theorem XS (E : ℕ) (T : ℕ → ℕ) (Bd : ℕ → ℕ)
-    (hT : ∀ i, i < 4 → 100 ∣ T i ∧ 100 ≤ T i ∧ digitSum (T i) = E + 2 * i) :
-    ∃ X0, ∀ x, X0 ≤ x → ∃ i t, i < 4 ∧ Q x t ∧ t < x ∧ Q t (T i) ∧ Bd (T i) < t := by
-  obtain ⟨Lb, hLbdef⟩ : ∃ Lb, Lb = (Nat.digits 10 (Bd (T 0))).length + (Nat.digits 10 (Bd (T 1))).length +
-    (Nat.digits 10 (Bd (T 2))).length + (Nat.digits 10 (Bd (T 3))).length := ⟨_, rfl⟩
-  have hLb : ∀ i, i < 4 → (Nat.digits 10 (Bd (T i))).length ≤ Lb := by
-    intro i hi; interval_cases i <;> omega
-  obtain ⟨lenE, hlenE⟩ : ∃ n, n = (Nat.digits 10 E).length := ⟨_, rfl⟩
-  obtain ⟨K1, hK1⟩ : ∃ K1, K1 = lenE + 4 := ⟨_, rfl⟩
-  obtain ⟨C', hC'⟩ : ∃ C', C' = 756 + 234 * K1 + 45 * Lb := ⟨_, rfl⟩
-  obtain ⟨C, hC⟩ : ∃ C, C = 279 + C' := ⟨_, rfl⟩
-  obtain ⟨L0, hL0⟩ : ∃ L0, L0 = 2 ^ (2 * C + 2) + 18 * K1 + 9 := ⟨_, rfl⟩
-  have hL0b : 2 ^ (2 * C + 2) ≤ L0 ∧ 18 * K1 + 9 ≤ L0 := by
-    rw [hL0]; generalize 2 ^ (2 * C + 2) = P; omega
-  refine ⟨10 ^ L0, fun x hx => ?_⟩
-  obtain ⟨l, hl⟩ : ∃ l, l = (Nat.digits 10 x).length := ⟨_, rfl⟩
-  have hlL : L0 < l := by rw [hl]; exact len_pos_ge hx
-  have hl0 : l ≠ 0 := by omega
-  obtain ⟨d, hd⟩ : ∃ d, d = digitSum x := ⟨_, rfl⟩
-  have hdl : d ≤ 9 * l := hd ▸ hl ▸ ds_le x
-  obtain ⟨lenl, hlenl⟩ : ∃ n, n = (Nat.digits 10 l).length := ⟨_, rfl⟩
-  obtain ⟨w, hw⟩ : ∃ w, w = lenl + K1 := ⟨_, rfl⟩
-  obtain ⟨A, hA⟩ : ∃ A, A = d + 18 * w + 9 := ⟨_, rfl⟩
-  obtain ⟨s, j, hAs, hs8, hsd, hj⟩ := sw A (by omega)
-  obtain ⟨σ, hσ⟩ : ∃ σ, σ = s - d := ⟨_, rfl⟩
-  obtain ⟨i, hi, n8, n27, n125⟩ := choose4 (σ + E)
-  obtain ⟨q1, hq1⟩ : ∃ q1, q1 = σ + E + 2 * i := ⟨_, rfl⟩
-  rw [← hq1] at n8 n27 n125
-  obtain ⟨a, b', c, N, hdec, ha, hb, hc, hN⟩ := dec q1 (by omega) n8 n27 n125
-  have hNq : N ≤ q1 := Nat.le_of_dvd (by omega) (hdec ▸ Dvd.intro_left _ rfl)
-  obtain ⟨hT100, hT100', hTds⟩ := hT i hi
-  obtain ⟨G, hG⟩ : ∃ G, G = Nat.log 2 l := ⟨_, rfl⟩
-  have hGl : 2 ^ G ≤ l := hG ▸ Nat.pow_log_le_self 2 hl0
-  have hlG : l < 2 ^ (G + 1) := hG ▸ Nat.lt_pow_succ_log_self (by norm_num) l
-  have hG1 : G + 1 ≤ l := by
-    have := Nat.lt_two_pow_self (n := G); omega
-  have hlenlG : lenl ≤ G + 1 := by
-    have h1 := Nat.base_pow_length_digits_le 10 l (by norm_num) hl0
-    rw [← hlenl] at h1
-    have hpos : 1 ≤ lenl := by
-      have := len_pos_ge (show 10 ^ 0 ≤ l by simp; omega); omega
-    have h2 : 10 ^ (lenl - 1) ≤ l := by
-      have : 10 ^ lenl = 10 ^ (lenl - 1) * 10 := by
-        rw [← pow_succ]; congr 1; omega
-      omega
-    have h3 : 2 ^ (lenl - 1) ≤ l := le_trans (Nat.pow_le_pow_left (by norm_num) _) h2
-    have := Nat.le_log_of_pow_le (by norm_num) h3
-    omega
-  have hjG : j ≤ G + 6 := ar1 l d w K1 G A s j hdl (by omega) hG1 (by omega) hA hs8 hj hlG
-  have hw2 : 2 * N ≤ 10 ^ w := by
-    have e1 : 10 ^ w = 10 ^ lenl * 10 ^ lenE * 10 ^ 4 := by
-      rw [hw, hK1, ← pow_add, ← pow_add, show lenl + lenE + 4 = lenl + (lenE + 4) by ring]
-    rw [e1]
-    have hll : lenl ≤ l := by
-      have := len_lt_ten_mul l
-      omega
-    exact ar2 l d w E N q1 σ s A i _ _ lenl lenE (hlenl ▸ len_lt l) (hlenE ▸ len_lt E)
-      (hlenE ▸ len_lt_ten_mul E) (by omega) (by omega) hdl hNq hq1 (by omega) hi hs8 hA
-  have hσA : 18 * w + 9 ≤ σ := by omega
-  obtain ⟨D, hD⟩ : ∃ D, D = σ - 18 * w - 9 := ⟨_, rfl⟩
-  obtain ⟨Z, hZ⟩ : ∃ Z, Z = j + 1 + Lb := ⟨_, rfl⟩
-  obtain ⟨i10, h10⟩ := inv10 hN
-  obtain ⟨t, htr, hds, hdvd, hle, hlt⟩ := CL N w D Z (-(T i : ZMod N) *
-    i10 ^ (Nat.digits 10 (T i)).length) hN hw2
-  have hdst : digitSum t = σ := by rw [hds]; omega
-  refine ⟨i, t, hi, ?_, ?_, ?_, ?_⟩
-  · unfold Q
-    rw [hdst, ← hd, show d + σ = s by omega]
-    exact QL x t s Z (hsd.trans (Nat.pow_dvd_pow 10 (by omega))) hdvd hle
-  · have hAS := AS C l (le_trans hL0b.1 hlL.le)
-    have hfin := ar3 l d w G j D σ s A Z Lb K1 C' C hdl hA hs8 hAs hσ hD (by omega) hjG hZ hC' hC
-      (hG ▸ hAS)
-    have hx1 : 10 ^ (l - 1) ≤ x := by
-      have h1 := Nat.base_pow_length_digits_le 10 x (by norm_num) (by
-        intro h0; rw [h0] at hx; have := Nat.one_le_pow L0 10 (by norm_num); omega)
-      rw [← hl] at h1
-      have : 10 ^ l = 10 ^ (l - 1) * 10 := by rw [← pow_succ]; congr 1; omega
-      omega
-    calc t < 10 ^ (D / 9 + 4 * w + Z + 3) := hlt
-      _ ≤ 10 ^ (l - 1) := Nat.pow_le_pow_right (by norm_num) hfin
-      _ ≤ x := hx1
-  · unfold Q
-    rw [hdst, hTds, show σ + (E + 2 * i) = q1 by omega]
-    have hLi3 : 2 < (Nat.digits 10 (T i)).length := len_pos_ge (show 10 ^ 2 ≤ T i by norm_num; omega)
-    have h100 : 100 ∣ cat t (T i) := by
-      unfold cat
-      exact dvd_add (Dvd.dvd.mul_left ((show 100 = 10 ^ 2 by norm_num) ▸
-        Nat.pow_dvd_pow 10 hLi3.le) _) hT100
-    apply dh q1 (cat t (T i)) a b' c N hdec hb
-    · exact ((Nat.pow_dvd_pow 2 ha).trans (by norm_num : 2 ^ 2 ∣ 100)).trans h100
-    · exact ((Nat.pow_dvd_pow 5 hc).trans (by norm_num : 5 ^ 2 ∣ 100)).trans h100
-    · rw [cat_mod9, hdst, hTds, show σ + (E + 2 * i) = q1 by omega]
-    · exact zdiv i10 h10 htr
-    · exact hN
-  · have h1 := len_lt (Bd (T i))
-    have h2 : 10 ^ (Nat.digits 10 (Bd (T i))).length ≤ 10 ^ Z :=
-      Nat.pow_le_pow_right (by norm_num) (by have := hLb i hi; omega)
-    omega
-
-end OMA.Aux335315
-namespace OMA.Aux335315
-open OMA.S_oeis_a335315
-
-theorem ds_pos {x : ℕ} (hx : 0 < x) : 0 < digitSum x := by
-  unfold digitSum
-  have hne := (Nat.digits_ne_nil_iff_ne_zero (b := 10)).mpr hx.ne'
-  have hl := Nat.getLast_digit_ne_zero 10 hx.ne'
-  have hmem : (Nat.digits 10 x).getLast hne ∈ Nat.digits 10 x := List.getLast_mem hne
-  exact lt_of_lt_of_le (Nat.pos_of_ne_zero hl) (List.le_sum_of_mem hmem)
-
-theorem ds_lt {n : ℕ} (hn : 10 ≤ n) : digitSum n < n := by
-  unfold digitSum
-  rw [Nat.digits_def' (by norm_num) (by omega), List.sum_cons]
-  have h1 := Nat.digit_sum_le 10 (n / 10)
-  omega
-
-theorem not_prime_of (x m : ℕ) (hx : 0 < x) (hm : 0 < m) (h : Q x m) : ¬ (cat x m).Prime := by
-  intro hp
-  have h1 := ds_pos hx
-  have h2 := ds_pos hm
-  have hc : 10 ≤ cat x m := by
-    unfold cat
-    have : 1 ≤ (Nat.digits 10 m).length :=
-      List.length_pos_iff.mpr ((Nat.digits_ne_nil_iff_ne_zero (b := 10)).mpr hm.ne')
-    have : 10 ≤ 10 ^ (Nat.digits 10 m).length := by
-      calc 10 = 10 ^ 1 := by norm_num
-        _ ≤ _ := Nat.pow_le_pow_right (by norm_num) this
+  have lc : c.length = i := by simp [c, hl']
+  obtain ⟨hv, hs⟩ := complement l (fun _ ha => pad_bound ha)
+  change Nat.ofDigits 10 l + Nat.ofDigits 10 c + 1 = 10^l.length at hv
+  change l.sum + c.sum = 9*l.length at hs
+  rw [hv', hl'] at hv
+  rw [hl'] at hs
+  have he : Nat.ofDigits 10 (c ++ l) = M*(P-1) := by
+    rw [Nat.ofDigits_append, lc, hv']
+    change Nat.ofDigits 10 c + P * (M-1) = M*(P-1)
+    change M - 1 + Nat.ofDigits 10 c + 1 = P at hv
+    have hm : M-1+1 = M := by omega
+    have hp : P-1+1 = P := by omega
     nlinarith
-  rcases (Nat.dvd_prime hp).mp h with h3 | h3
-  · omega
-  · have := ds_lt hc
-    rw [ds_cat] at this
-    omega
+  change M*(P-1) < 10^(2*i) ∧ ds (M*(P-1)) = 9*i
+  have hc' : ∀ a ∈ c ++ l, a < 10 := fun a ha =>
+    (List.mem_append.mp ha).elim (hc a) (fun h => pad_bound h)
+  rw [← he, sum_value hc', List.sum_append, add_comm c.sum, hs]
+  refine ⟨?_, rfl⟩
+  have hh := Nat.ofDigits_lt_base_pow_length (b := 10) (l := c ++ l) (by decide) hc'
+  simpa [List.length_append, lc, hl', two_mul] using hh
 
-theorem surj (u : ℕ) (hu : 0 < u) : ∃ k, b k = u := by
-  classical
-  by_contra hcon
-  push_neg at hcon
-  -- bound function for missing values
-  let Bd : ℕ → ℕ := fun v =>
-    if h : 0 < v ∧ ∀ k, b k ≠ v then Classical.choose (fin_bound v h.1 h.2) else 0
-  have hBd : ∀ v, 0 < v → (∀ k, b k ≠ v) → ∀ k, Q (b k) v → b k ≤ Bd v := by
-    intro v hv hm k hk
-    have h : 0 < v ∧ ∀ k, b k ≠ v := ⟨hv, hm⟩
-    simp only [Bd, dif_pos h]
-    exact Classical.choose_spec (fin_bound v h.1 h.2) k hk
-  have hmiss : ∀ v t, 0 < v → (∀ k, b k ≠ v) → Q t v → Bd v < t → ∀ k, b k ≠ t := by
-    intro v t hv hm hQ hlt k hk
-    have := hBd v hv hm k (hk ▸ hQ)
+lemma outgoing (x B : ℕ) : ∃ y > B, edge x y := by
+  let j := ds x + 1
+  let t := 10^j - ds x
+  have ht0 : 0 < t := by
+    have h := Nat.lt_pow_self (a := 10) (n := j) (by decide)
+    dsimp [t, j] at *
     omega
-  have hex : ∀ i, ∃ T, i < 4 → Q T u ∧ Bd u < T ∧ 100 ∣ T ∧ 100 ≤ T ∧
-      digitSum T = 270 * (digitSum u + ((Nat.digits 10 (digitSum u)).length + 6) + 1) + 217
-        - digitSum u + 2 * i := by
-    intro i
-    by_cases hi : i < 4
-    · obtain ⟨T, hT⟩ := BP u (Bd u) i hi
-      exact ⟨T, fun _ => hT⟩
-    · exact ⟨0, fun h => absurd h hi⟩
-  choose T hT using hex
-  have hTmiss : ∀ i, i < 4 → ∀ k, b k ≠ T i := fun i hi =>
-    hmiss u (T i) hu hcon (hT i hi).1 (hT i hi).2.1
-  obtain ⟨X0, hX0⟩ := XS _ T Bd (fun i hi => ⟨(hT i hi).2.2.1, (hT i hi).2.2.2.1, (hT i hi).2.2.2.2⟩)
-  apply desc_contra X0
-  intro k hk
-  obtain ⟨i, t, hi, hQ1, htx, hQ2, hBt⟩ := hX0 (b k) hk
-  have hTpos : 0 < T i := by have := (hT i hi).2.2.2.1; omega
-  have htmiss := hmiss (T i) t hTpos (hTmiss i hi) hQ2 hBt
-  have h1 := b_min k t (by omega) (fun j _ => htmiss j) hQ1
-  have h2 : b (k + 1) ≠ t := htmiss (k + 1)
+  let l := List.replicate (j+B+1) 0 ++ List.replicate t 1
+  let y : ℕ := Nat.ofDigits 10 l
+  have hsum : ds y = t := by
+    rw [sum_value (by simp [l])]
+    simp [l]
+  have hy : y = 10^(j+B+1) * Nat.ofDigits 10 (List.replicate t 1) := by
+    simp [y, l, Nat.ofDigits_append]
+  have htail : 0 < Nat.ofDigits 10 (List.replicate t 1) := by
+    cases ht : t with
+    | zero => omega
+    | succ k => simp [List.replicate_succ, Nat.ofDigits_cons]
+  have hpow : B < 10^(j+B+1) := by
+    have h := Nat.lt_pow_self (a := 10) (n := j+B+1) (by decide)
+    omega
+  have hyB : B < y := by
+    rw [hy]
+    exact hpow.trans_le (Nat.le_mul_of_pos_right _ htail)
+  have hD : 10^j ∣ y := by
+    rw [hy]
+    exact dvd_mul_of_dvd_left (Nat.pow_dvd_pow 10 (by omega)) _
+  have hdl : j ≤ dl y := by
+    by_contra! h
+    have hlt : y < 10^dl y := Nat.lt_base_pow_length_digits (by decide)
+    have hle : 10^j ≤ y := Nat.le_of_dvd (by omega) hD
+    have hp : 10^dl y ≤ 10^j := Nat.pow_le_pow_right (by decide) (by omega)
+    omega
+  refine ⟨y, hyB, ?_⟩
+  unfold edge
+  rw [concat_eq, hsum, show ds x + t = 10^j by dsimp [t]; omega]
+  exact dvd_add hD (dvd_mul_of_dvd_left (Nat.pow_dvd_pow 10 hdl) _)
+
+lemma pack {M j t r : ℕ} (B : ℕ) (hM : 0 < M) (hMj : M < 10^j)
+    (ht : 18*j+1 ≤ t) (hr : r < M) (hs : ds r + 1 ≡ t [MOD 9]) :
+    ∃ y > B, dl y = j+2*t+B+1 ∧ ds y = t ∧ y ≡ r + 10^(j+2*t+B) [MOD M] := by
+  have hrj := hr.trans hMj
+  have hds := (ds_bound r).trans (Nat.mul_le_mul_left 9 ((Nat.digits_length_le_iff (by decide) r).mpr hrj))
+  let i := (t - (ds r+1))/9
+  have hi : 9*i + (ds r+1) = t := by
+    unfold Nat.ModEq at hs
+    dsimp [i]
+    omega
+  have hij : j ≤ i := by omega
+  have hi' : i ≤ t := by omega
+  let W := M*(10^i-1)
+  obtain ⟨hW, hdsW⟩ := nine_block hM (hMj.trans_le (Nat.pow_le_pow_right (by decide) hij))
+  have hWt : W < 10^(2*t) := hW.trans_le (Nat.pow_le_pow_right (by decide) (by omega))
+  let l := (Nat.digitsAppend 10 j r ++ Nat.digitsAppend 10 (2*t) W ++ List.replicate B 0) ++ [1]
+  let y := Nat.ofDigits 10 l
+  have hbound : ∀ a ∈ l, a < 10 := by
+    intro a ha
+    simp only [l, List.mem_append, List.mem_replicate, List.mem_singleton] at ha
+    rcases ha with ((h | h) | ⟨_, rfl⟩) | rfl
+    · exact pad_bound h
+    · exact pad_bound h
+    · decide
+    · decide
+  have hd : Nat.digits 10 y = l := by
+    apply Nat.digits_ofDigits 10 (by decide) l hbound
+    intro h
+    simp [l]
+  have he : y = r + 10^j*W + 10^(j+2*t+B) := by
+    simp [y, l, Nat.ofDigits_append, pad_length hrj, pad_length hWt, pad_value, add_assoc]
+  refine ⟨y, ?_, ?_, ?_, ?_⟩
+  · have h := Nat.lt_pow_self (a := 10) (n := j+2*t+B) (by decide)
+    omega
+  · simp [dl, hd, l, pad_length hrj, pad_length hWt, add_assoc]
+  · have hw : ds W = 9*i := hdsW
+    simp only [digitSum] at hw
+    simpa [digitSum, hd, l, pad_sum, hw, add_assoc, add_left_comm, add_comm] using hi
+  · have hh : 10^j*W ≡ 0 [MOD M] := Nat.modEq_zero_iff_dvd.mpr (dvd_mul_of_dvd_right (dvd_mul_right _ _) _)
+    simpa [he] using (hh.add_left r).add_right (10^(j+2*t+B))
+
+lemma bridge {x k q t j B : ℕ} (hq : q.Prime) (h10 : 10 < q) (hqt : ds k + t = q)
+    (hcop : q.Coprime (ds x+t)) (hj : 9*(ds x+t)*q < 10^j) (ht : 18*j+1 ≤ t) :
+    ∃ y > B, dl y = j+2*t+B+1 ∧ ds y = t ∧ edge x y ∧ edge y k := by
+  let p := ds x+t
+  let M := 9*p*q
+  let L := j+2*t+B+1
+  let C : ℕ := 10^(j+2*t+B)
+  let D : ℕ := 10^L*x
+  let V : ℕ := 10^dl k
+  have hp : 0 < p := by dsimp [p]; omega
+  have h9p : 0 < 9*p := by positivity
+  have hM : 0 < M := by dsimp [M]; exact Nat.mul_pos h9p hq.pos
+  have hc : (9*p).Coprime q := (show q.Coprime (9*p) from (hq.coprime_iff_not_dvd.mpr (fun h => by have := Nat.le_of_dvd (by decide : 0 < 9) h; omega)).mul_right hcop).symm
+  letI : NeZero (9*p) := ⟨h9p.ne'⟩
+  letI : Fact q.Prime := ⟨hq⟩
+  let u : ZMod (9*p) := (p : ZMod (9*p)) - (D : ZMod (9*p)) - (C : ZMod (9*p))
+  let v : ZMod q := -(k : ZMod q) / (V : ZMod q) - (C : ZMod q)
+  let z := Nat.chineseRemainder hc u.val v.val
+  let r : ℕ := z.val
+  have hr : r < M := Nat.chineseRemainder_lt_mul hc _ _ h9p.ne' hq.ne_zero
+  have hu : (r : ZMod (9*p)) = u := by
+    rw [(ZMod.natCast_eq_natCast_iff r u.val (9*p)).mpr z.property.1, ZMod.natCast_zmod_val]
+  have hv : (r : ZMod q) = v := by
+    rw [(ZMod.natCast_eq_natCast_iff r v.val q).mpr z.property.2, ZMod.natCast_zmod_val]
+  have hleft : r+C+D ≡ p [MOD 9*p] := by
+    apply (ZMod.natCast_eq_natCast_iff _ _ _).mp
+    push_cast
+    rw [hu]
+    dsimp [u]
+    ring
+  have hV : (V : ZMod q) ≠ 0 := by
+    dsimp [V]
+    push_cast
+    refine pow_ne_zero _ ?_
+    intro he
+    have e : ((10 : ℕ) : ZMod q) = 0 := he
+    have hh := Nat.le_of_dvd (by decide : 0 < 10) ((ZMod.natCast_eq_zero_iff 10 q).mp e)
+    omega
+  have hright : k+V*(r+C) ≡ 0 [MOD q] := by
+    apply Nat.modEq_zero_iff_dvd.mpr
+    apply (ZMod.natCast_eq_zero_iff _ _).mp
+    push_cast
+    rw [hv]
+    dsimp only [v]
+    field_simp
+    ring
+  have h10mod : 10 ≡ 1 [MOD 9] := by decide
+  have hC : C ≡ 1 [MOD 9] := by simpa [C] using h10mod.pow (j+2*t+B)
+  have hD : D ≡ ds x [MOD 9] := by simpa [D] using (h10mod.pow L).mul (ds_mod x)
+  have hs : ds r+1 ≡ t [MOD 9] := by
+    have hcon := (hleft.of_dvd (dvd_mul_right 9 p)).symm.trans (((ds_mod r).add hC).add hD)
+    apply Nat.ModEq.add_right_cancel' (ds x)
+    simpa [p, add_comm (ds x) t] using hcon.symm
+  obtain ⟨y, hy, hyL, hyt, hym⟩ := pack B hM hj ht hr hs
+  refine ⟨y, hy, hyL, hyt, ?_, ?_⟩
+  · unfold edge
+    rw [concat_eq, hyL, hyt, ← show p = ds x+t from rfl]
+    change p ∣ y+D
+    apply Nat.modEq_zero_iff_dvd.mp
+    have hh := (hym.of_dvd (dvd_mul_of_dvd_left (dvd_mul_left p 9) q)).add_right D
+    exact hh.trans ((hleft.of_dvd (dvd_mul_left p 9)).trans (Nat.modEq_zero_iff_dvd.mpr (dvd_refl p)))
+  · unfold edge
+    rw [concat_eq, hyt, add_comm t, hqt]
+    change q ∣ k+V*y
+    exact Nat.modEq_zero_iff_dvd.mp (((hym.of_dvd (dvd_mul_left q (9*p))).mul_left V).add_left k |>.trans hright)
+
+lemma scale (n : ℕ) (hn : 5 ≤ n) : 10000*(n+1) ≤ 10^n := by
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    by_cases h : 5 ≤ n
+    · rw [pow_succ]
+      have := ih h
+      omega
+    · have : n = 4 := by omega
+      subst n
+      decide
+
+lemma good_prime (d r : ℕ) (hr : 0 < r) (hd : 0 < d) (hds : d < r*r) :
+    ∃ q, q.Prime ∧ r < q ∧ q ≤ 4*r ∧ ¬q ∣ d := by
+  obtain ⟨p, hp, hpr, hp2⟩ := Nat.bertrand r hr.ne'
+  obtain ⟨q, hq, hqr, hq4⟩ := Nat.bertrand (2*r) (by omega)
+  by_cases h : p ∣ d
+  · refine ⟨q, hq, by omega, by omega, ?_⟩
+    intro h'
+    have hc : p.Coprime q := hp.coprime_iff_not_dvd.mpr (fun hh => by
+      rcases (Nat.dvd_prime hq).mp hh with h1 | h2
+      · exact hp.ne_one h1
+      · omega)
+    have hprod := Nat.le_of_dvd hd (hc.mul_dvd_of_dvd_of_dvd h h')
+    have hr' : r*r ≤ p*q := Nat.mul_le_mul (by omega) (by omega)
+    omega
+  · exact ⟨p, hp, hpr, by omega, h⟩
+
+lemma at_scale (x k B n : ℕ) (hn : 5 ≤ n) (hh : ds k ≤ n) (hx : ds x < (10^n)*(10^n))
+    (hne : ds x ≠ ds k) :
+    ∃ y > B, dl y ≤ 3*n+4+8*10^n+B+1 ∧ n < ds y ∧ edge x y ∧ edge y k := by
+  let s := ds x
+  let h := ds k
+  let r : ℕ := 10^n
+  let j := 3*n+4
+  let d := max s h - min s h
+  have hr := scale n hn
+  change 10000*(n+1) ≤ r at hr
+  have hsq : r ≤ r*r := Nat.le_mul_of_pos_right _ (by omega)
+  have hh' : h < r*r := by omega
+  have hd : 0 < d ∧ d < r*r := by
+    dsimp only [d]
+    rcases le_total s h with hsh | hhs
+    · rw [max_eq_right hsh, min_eq_left hsh]
+      omega
+    · rw [max_eq_left hhs, min_eq_right hhs]
+      change s < r*r at hx
+      omega
+  obtain ⟨q, hq, hqr, hq4, hqd⟩ := good_prime d r (by omega) hd.1 hd.2
+  let t := q-h
+  have hqt : h+t = q := by dsimp only [t]; omega
+  have hcop : q.Coprime (s+t) := by
+    apply hq.coprime_iff_not_dvd.mpr
+    intro hdvd
+    apply hqd
+    rcases le_total s h with hsh | hhs
+    · have hv : d = q-(s+t) := by simp only [d, max_eq_right hsh, min_eq_left hsh]; omega
+      rw [hv]
+      exact Nat.dvd_sub (dvd_refl q) hdvd
+    · have hv : d = s+t-q := by simp only [d, max_eq_left hhs, min_eq_right hhs]; omega
+      rw [hv]
+      exact Nat.dvd_sub hdvd (dvd_refl q)
+  have ht : 18*j+1 ≤ t := by dsimp only [j, t]; omega
+  have hp : s+t ≤ 2*(r*r) := by
+    change s < r*r at hx
+    have hmul : 4*r ≤ r*r := Nat.mul_le_mul_right _ (by omega)
+    omega
+  have hj : 9*(s+t)*q < 10^j := by
+    have hb : 9*(s+t)*q ≤ (9*(2*(r*r)))*(4*r) := Nat.mul_le_mul (Nat.mul_le_mul_left 9 hp) hq4
+    have hv : (9*(2*(r*r)))*(4*r) = 72*r^3 := by ring
+    have he : (10:ℕ)^j = 10000*r^3 := by
+      dsimp only [j,r]
+      rw [pow_add, mul_comm 3 n, pow_mul]
+      ring
+    have hpos : 0 < r^3 := by dsimp [r]; positivity
+    omega
+  obtain ⟨y, hy, hL, hs, hxy, hyk⟩ := bridge (x := x) (k := k) (B := B) hq (by omega) hqt hcop hj ht
+  refine ⟨y, hy, ?_, ?_, hxy, hyk⟩
+  · change dl y ≤ 3*n+4+8*r+B+1
+    dsimp only [j] at hL
+    omega
+  · omega
+
+lemma scale_drop (s n B : ℕ) (hn : 5 ≤ n) (hB : B ≤ n)
+    (hs : (10:ℕ)^(n-1) * 10^(n-1) ≤ s) :
+    9*(3*n+4+8*10^n+B+1) < s := by
+  let r : ℕ := 10^n
+  have hr : 10000*(n+1) ≤ r := scale n hn
+  have he : r = 10^(n-1)*10 := by
+    dsimp only [r]
+    rw [← pow_succ, Nat.sub_add_cancel (by omega : 1 ≤ n)]
+  have hsq : r*r ≤ 100*s := calc
+    r*r = 100*(10^(n-1)*10^(n-1)) := by rw [he]; ring
+    _ ≤ 100*s := Nat.mul_le_mul_left _ hs
+  have hmul : 10000*r ≤ r*r := Nat.mul_le_mul_right r (by omega)
+  change 9*(3*n+4+8*r+B+1) < s
   omega
 
-end OMA.Aux335315
+noncomputable abbrev f (n : ℕ) := (terms n).getLastD 0
+
+def options (n : ℕ) : Set ℕ := {y | 0 < y ∧ y ∉ terms n ∧ edge (f n) y}
+
+lemma last_append (l : List ℕ) (y : ℕ) : (l ++ [y]).getLastD 0 = y :=
+  List.getLastD_concat
+
+lemma rec_f (n : ℕ) : f (n+1) = sInf (options n) := by
+  change (terms n ++ [next (terms n)]).getLastD 0 = _
+  rw [last_append]
+  rfl
+
+lemma terms_len (n : ℕ) : (terms n).length = n+1 := by
+  induction n with
+  | zero => rfl
+  | succ n ih => simp [terms, ih]
+
+lemma getD_f (n : ℕ) : (terms n).getD n 0 = f n := by
+  cases n with
+  | zero => rfl
+  | succ n =>
+    change (terms n ++ [next (terms n)]).getD (n+1) 0 = (terms n ++ [next (terms n)]).getLastD 0
+    rw [last_append, List.getD_append_right _ _ _ _ (by rw [terms_len]), terms_len]
+    simp
+
+lemma a_eq (n : ℕ) (hn : 1 ≤ n) : a n = f (n-1) := by
+  cases n with
+  | zero => omega
+  | succ n =>
+    change (terms n ++ [next (terms n)]).getD (n+1-1) 0 = _
+    rw [Nat.add_sub_cancel, List.getD_append _ _ _ _ (by rw [terms_len]; omega), getD_f]
+
+lemma mem_used (n y : ℕ) : y ∈ terms n ↔ ∃ j ≤ n, f j = y := by
+  induction n with
+  | zero => simp [f, terms, eq_comm]
+  | succ n ih =>
+    rw [terms, List.mem_append, ih]
+    have hf : f (n+1) = next (terms n) := last_append _ _
+    simp only [List.mem_singleton, ← hf]
+    constructor
+    · rintro (⟨j, hj, he⟩ | h)
+      · exact ⟨j, by omega, he⟩
+      · exact ⟨n+1, le_rfl, h.symm⟩
+    · rintro ⟨j, hj, he⟩
+      by_cases h : j = n+1
+      · exact Or.inr (h ▸ he.symm)
+      · exact Or.inl ⟨j, by omega, he⟩
+
+lemma option_nonempty (n : ℕ) : (options n).Nonempty := by
+  classical
+  let B := (terms n).toFinset.sup id
+  obtain ⟨y, hy, he⟩ := outgoing (f n) B
+  refine ⟨y, Nat.zero_lt_of_lt hy, ?_, he⟩
+  intro h
+  have hh : y ≤ B := Finset.le_sup (f := id) (List.mem_toFinset.mpr h)
+  omega
+
+lemma step (n : ℕ) : f (n+1) ∈ options n := by
+  rw [rec_f]
+  exact Nat.sInf_mem (option_nonempty n)
+
+lemma f_pos (n : ℕ) : 0 < f n := by
+  cases n with
+  | zero => change 0 < 1; decide
+  | succ n => exact (step n).1
+
+lemma f_inj : Function.Injective f := by
+  have aux : ∀ {i j : ℕ}, i < j → f i ≠ f j := by
+    intro i j hij eq
+    cases j with
+    | zero => omega
+    | succ j =>
+      exact (step j).2.1 ((mem_used j _).mpr ⟨i, by omega, eq⟩)
+  intro i j he
+  rcases lt_trichotomy i j with h | h | h
+  · exact (aux h he).elim
+  · exact h
+  · exact (aux h he.symm).elim
+
+lemma eventually_large (B : ℕ) : ∃ N, ∀ n ≥ N, B < f n := by
+  classical
+  induction B with
+  | zero => exact ⟨0, fun n _ => f_pos n⟩
+  | succ B ih =>
+    obtain ⟨N, hN⟩ := ih
+    by_cases h : ∃ j, f j = B+1
+    · obtain ⟨j, hj⟩ := h
+      refine ⟨max N (j+1), fun n hn => ?_⟩
+      have h1 := hN n ((le_max_left _ _).trans hn)
+      have h2 := (le_max_right N (j+1)).trans hn
+      have h3 : f n ≠ B+1 := fun h => by have := f_inj (h.trans hj.symm); omega
+      omega
+    · exact ⟨N, fun n hn => by have := hN n hn; have h' : f n ≠ B+1 := fun e => h ⟨n,e⟩; omega⟩
+
+def missed (k : ℕ) := ∀ n, f n ≠ k
+
+lemma le_option {n y : ℕ} (hy : 0 < y) (hm : missed y) (he : edge (f n) y) : f (n+1) ≤ y := by
+  rw [rec_f]
+  apply Nat.sInf_le (s := options n)
+  exact ⟨hy, fun h => by obtain ⟨j, _, hj⟩ := (mem_used n y).mp h; exact hm j hj, he⟩
+
+lemma miss_preds {k : ℕ} (hk : 0 < k) (hm : missed k) :
+    ∃ B, ∀ y > B, edge y k → missed y := by
+  obtain ⟨N, hN⟩ := eventually_large k
+  refine ⟨(Finset.range N).sup f, fun y hy he n eq => ?_⟩
+  have hn : N ≤ n := by
+    by_contra! contra
+    have hb := Finset.le_sup (f := f) (Finset.mem_range.mpr contra)
+    omega
+  have hsmall := le_option (n := n) hk hm (by simpa only [eq] using he)
+  have hlarge := hN (n+1) (by omega)
+  omega
+
+lemma omitted_sum (s k : ℕ) (hk : 0 < k) (hm : missed k) (hs : s ≠ ds k) :
+    ∃ N, ∀ n ≥ N, ds (f n) ≠ s := by
+  obtain ⟨B, hB⟩ := miss_preds hk hm
+  let d := s + ds k + 5
+  let L := 3*d+4+8*10^d+B+1
+  obtain ⟨N, hN⟩ := eventually_large (10^L)
+  refine ⟨N, fun n hn he => ?_⟩
+  have hd : 5 ≤ d := by dsimp [d]; omega
+  have hle := scale d hd
+  have hr : 10^d ≤ (10:ℕ)^d * 10^d := Nat.le_mul_of_pos_right _ (by positivity)
+  have hsmall : ds (f n) < (10^d)*(10^d) := by dsimp [d] at *; omega
+  obtain ⟨y, hy, hL, _, hxy, hyk⟩ := at_scale (f n) k B d hd (by dsimp [d]; omega) hsmall (by simpa only [he] using hs)
+  have hf := le_option (Nat.zero_lt_of_lt hy) (hB y hy hyk) hxy
+  have hylt : y < 10^dl y := Nat.lt_base_pow_length_digits (by decide)
+  have hpow : (10:ℕ)^dl y ≤ 10^L := Nat.pow_le_pow_right (by decide) hL
+  have hlarge := hN (n+1) (by omega)
+  omega
+
+lemma second_missed (k : ℕ) (hk : 0 < k) (hm : missed k) :
+    ∃ k' > 0, ds k < ds k' ∧ missed k' := by
+  obtain ⟨B, hB⟩ := miss_preds hk hm
+  let d := ds k + 5
+  have h0 : ds 0 = 0 := rfl
+  obtain ⟨y, hy, _, hs, _, hxy⟩ := at_scale 0 k B d (by dsimp [d]; omega) (by dsimp [d]; omega)
+    (by rw [h0]; positivity) (by rw [h0]; exact (ds_pos hk).ne)
+  exact ⟨y, Nat.zero_lt_of_lt hy, by dsimp [d] at hs; omega, hB y hy hxy⟩
+
+lemma eventually_sum (h : ∀ s, ∃ N, ∀ n ≥ N, ds (f n) ≠ s) (C : ℕ) :
+    ∃ N, ∀ n ≥ N, C < ds (f n) := by
+  induction C with
+  | zero => obtain ⟨N, hN⟩ := h 0; exact ⟨N, fun n hn => Nat.pos_of_ne_zero (hN n hn)⟩
+  | succ c ih =>
+    obtain ⟨N, hN⟩ := ih
+    obtain ⟨M, hM⟩ := h (c+1)
+    refine ⟨max N M, fun n hn => ?_⟩
+    have h1 := hN n ((le_max_left _ _).trans hn)
+    have h2 := hM n ((le_max_right _ _).trans hn)
+    omega
+
+lemma f_hits {k : ℕ} (hk : 0 < k) : ∃ n, f n = k := by
+  classical
+  by_contra hm
+  have hk0 : missed k := fun n h => hm ⟨n,h⟩
+  obtain ⟨k', hk', hkk', hm'⟩ := second_missed k hk hk0
+  have hall : ∀ s, ∃ N, ∀ n ≥ N, ds (f n) ≠ s := by
+    intro s
+    by_cases hs : s = ds k
+    · exact omitted_sum s k' hk' hm' (by omega)
+    · exact omitted_sum s k hk hk0 hs
+  obtain ⟨B, hB⟩ := miss_preds hk hk0
+  let A := 5+ds k+B
+  let R (d : ℕ) : ℕ := 10^d * 10^d
+  obtain ⟨N, hN⟩ := eventually_sum hall (R A)
+  have hdrop : ∀ n ≥ N, ds (f (n+1)) < ds (f n) := by
+    intro n hn
+    let s := ds (f n)
+    have hAs : R A < s := hN n hn
+    have hex : ∃ d, s < R d := by
+      refine ⟨s+5, ?_⟩
+      have h := scale (s+5) (by omega)
+      have hp : 0 < (10:ℕ)^(s+5) := by positivity
+      have hb := Nat.le_mul_of_pos_right (10^(s+5)) hp
+      dsimp only [R]
+      omega
+    let d := Nat.find hex
+    have hd : s < R d := Nat.find_spec hex
+    have hAd : A ≤ d := by
+      by_contra! h
+      have hpow : (10:ℕ)^d ≤ 10^A := Nat.pow_le_pow_right (by decide) h.le
+      have hle : R d ≤ R A := Nat.mul_le_mul hpow hpow
+      omega
+    have hd5 : 5 ≤ d := by dsimp [A] at hAd; omega
+    have hprev : R (d-1) ≤ s := by
+      by_contra! hv
+      exact Nat.find_min hex (show d-1 < Nat.find hex by change d-1 < d; omega) hv
+    have hne : s ≠ ds k := by
+      have h1 : ds k ≤ A := by dsimp [A]; omega
+      have h2 : A < 10^A := Nat.lt_pow_self (by decide)
+      have h3 : (10:ℕ)^A ≤ R A := Nat.le_mul_of_pos_right _ (by positivity)
+      exact (h1.trans_lt ((h2.trans_le h3).trans hAs)).ne'
+    obtain ⟨y, hy, hl, _, hxy, hyk⟩ := at_scale (f n) k B d hd5 (by dsimp [A] at hAd; omega) hd hne
+    have hle := le_option (Nat.zero_lt_of_lt hy) (hB y hy hyk) hxy
+    have hlen := (Nat.le_length_digits_le 10 _ _ hle).trans hl
+    have hsum := (ds_bound (f (n+1))).trans (Nat.mul_le_mul_left 9 hlen)
+    have hstrict := scale_drop s d B hd5 (by dsimp [A] at hAd; omega) hprev
+    exact hsum.trans_lt hstrict
+  have hex : ∃ s, ∃ n ≥ N, ds (f n) = s := ⟨ds (f N), N, le_rfl, rfl⟩
+  obtain ⟨n, hn, he⟩ := Nat.find_spec hex
+  have hmin := Nat.find_min' hex (show ∃ m ≥ N, ds (f m) = ds (f (n+1)) from ⟨n+1, by omega, rfl⟩)
+  have ht := hdrop n hn
+  omega
+
+lemma composite {x y : ℕ} (hx : 0 < x) (hy : 0 < y) (he : edge x y) :
+    ¬Nat.Prime (cat x y) := by
+  have hx' : ds x ≤ x := Nat.digit_sum_le 10 x
+  have hy' : ds y ≤ y := Nat.digit_sum_le 10 y
+  have hx0 := ds_pos hx
+  have hy0 := ds_pos hy
+  have hb : y < 10^dl y := Nat.lt_base_pow_length_digits (by decide)
+  have hh : x < 10^dl y*x := by
+    simpa using (Nat.mul_lt_mul_of_pos_right (show 1 < 10^dl y by omega) hx)
+  have hlt : ds x + ds y < cat x y := by rw [concat_eq]; omega
+  exact Nat.not_prime_of_dvd_of_lt he (by omega) hlt
+
+end OMA.A335315Proof
+
+open OMA.S_oeis_a335315 OMA.A335315Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a335315.main := by
-  refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
+  constructor
+  · refine ⟨?_, ?_, ?_⟩
+    · intro n hn
+      change 1 ≤ n at hn
+      change 1 ≤ a n
+      rw [a_eq n hn]
+      exact f_pos (n-1)
+    · intro n hn m hm h
+      change 1 ≤ n at hn
+      change 1 ≤ m at hm
+      rw [a_eq n hn, a_eq m hm] at h
+      have he := f_inj h
+      omega
+    · intro k hk
+      change 1 ≤ k at hk
+      obtain ⟨n, hn⟩ := f_hits hk
+      refine ⟨n+1, by change 1 ≤ n+1; omega, ?_⟩
+      simpa only [a_eq (n+1) (by omega), Nat.add_sub_cancel] using hn
   · intro n hn
-    simp only [Set.mem_setOf_eq] at hn ⊢
-    rw [OMA.Aux335315.a_eq n hn]
-    exact OMA.Aux335315.b_pos _
-  · intro n1 hn1 n2 hn2 h
-    simp only [Set.mem_setOf_eq] at hn1 hn2
-    rw [OMA.Aux335315.a_eq n1 hn1, OMA.Aux335315.a_eq n2 hn2] at h
-    have := OMA.Aux335315.b_inj h
-    omega
-  · intro u hu
-    simp only [Set.mem_setOf_eq] at hu
-    obtain ⟨k, hk⟩ := OMA.Aux335315.surj u (by omega)
-    refine ⟨k + 1, by simp, ?_⟩
-    rw [OMA.Aux335315.a_eq (k + 1) (by omega)]
-    simpa using hk
-  · intro n hn
-    rw [OMA.Aux335315.a_eq n hn, OMA.Aux335315.a_eq (n + 1) (by omega)]
-    have hQ := OMA.Aux335315.b_Q (n - 1)
-    rw [show n - 1 + 1 = n + 1 - 1 by omega] at hQ
-    exact OMA.Aux335315.not_prime_of _ _ (OMA.Aux335315.b_pos _) (OMA.Aux335315.b_pos _) hQ
+    rw [a_eq n hn, a_eq (n+1) (by omega)]
+    rw [show n+1-1 = n-1+1 by omega]
+    exact composite (f_pos (n-1)) (f_pos (n-1+1)) (step (n-1)).2.2

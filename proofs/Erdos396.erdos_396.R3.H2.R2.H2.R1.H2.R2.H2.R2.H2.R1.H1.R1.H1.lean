@@ -1,3 +1,5 @@
 import OMAReductions.R_Erdos396_erdos_396_R3_H2_R2_H2_R1_H2_R2_H2_R2_H2_R1_H1_R1
+
+-- Shorter proof: ported from the twin step Erdos396.erdos_396.R2.H2.R1.H2.R1.H1 (identical hypothesis statement).
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R2_H2_R1_H2_R2_H2_R2_H2_R1_H1_R1.H1 :=
-  fun n p i h _ ⟨c, _⟩ => by rw [show n = i + p * c by omega, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h]
+  λ _ _ _ _ _ ⟨_, _⟩ ↦ by grind [Nat.mod_eq_iff]

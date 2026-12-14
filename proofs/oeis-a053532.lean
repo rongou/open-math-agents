@@ -1,9 +1,9 @@
 import OMAStatements.S_oeis_a053532
-import Mathlib
+
+open OMA.S_oeis_a053532 PowerSeries
 
 namespace A053532
 
-open OMA.S_oeis_a053532 PowerSeries in
 lemma key (k : ℕ) :
     2 * ((Nat.centralBinom (k + 1) : ℚ) / (4 : ℚ) ^ (k + 1) * ((k : ℚ) + 1))
       = (2 * (k : ℚ) + 1) * ((Nat.centralBinom k : ℚ) / (4 : ℚ) ^ k) := by
@@ -20,7 +20,6 @@ lemma key (k : ℕ) :
   field_simp
   ring
 
-open OMA.S_oeis_a053532 PowerSeries in
 lemma hY : (C 2 - C 2 * X) * (derivative ℚ) Y = Y := by
   ext n
   have e : (C 2 - C 2 * X) * (derivative ℚ) Y
@@ -38,7 +37,6 @@ lemma hY : (C 2 - C 2 * X) * (derivative ℚ) Y = Y := by
     push_cast at h1 ⊢
     linear_combination h1
 
-open OMA.S_oeis_a053532 PowerSeries in
 lemma dP : (derivative ℚ) P = C (-1 / 2) * (1 + X + X ^ 2) := by
   have h6 : (C 6 : PowerSeries ℚ) = 6 := map_ofNat C 6
   have h3 : (C 3 : PowerSeries ℚ) = 3 := map_ofNat C 3
@@ -65,13 +63,11 @@ lemma dP : (derivative ℚ) P = C (-1 / 2) * (1 + X + X ^ 2) := by
     rw [if_neg a1, if_neg a2, if_neg a3, if_neg b0, if_neg b1, if_neg b2]
     ring
 
-open OMA.S_oeis_a053532 PowerSeries in
 lemma dE : (derivative ℚ) E = E * (derivative ℚ) P := by
   unfold E
   have hP : HasSubst P := HasSubst.of_constantCoeff_zero' (by simp [P])
   rw [derivative_subst hP, derivative_exp]
 
-open OMA.S_oeis_a053532 PowerSeries in
 lemma hg : (C 2 - C 2 * X) * (derivative ℚ) egf = X ^ 3 * egf := by
   unfold egf
   have hl : (derivative ℚ) (Y * E) = Y * (derivative ℚ) E + E * (derivative ℚ) Y := by
@@ -85,7 +81,6 @@ lemma hg : (C 2 - C 2 * X) * (derivative ℚ) egf = X ^ 3 * egf := by
   rw [hl, dE]
   linear_combination E * hY + (Y * E) * hP2
 
-open OMA.S_oeis_a053532 PowerSeries in
 lemma hcoef (m : ℕ) :
     2 * (coeff (m + 4) egf * ((m : ℚ) + 4)) - 2 * (coeff (m + 3) egf * ((m : ℚ) + 3))
       = coeff m egf := by

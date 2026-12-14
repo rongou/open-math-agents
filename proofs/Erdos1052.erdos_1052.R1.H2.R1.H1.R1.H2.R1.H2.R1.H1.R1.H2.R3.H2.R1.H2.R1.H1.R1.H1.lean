@@ -15,5 +15,5 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H2_R1_H1_
   obtain ⟨q, hq, h7, hle, hd⟩ := hy
   exact absurd hd (hK q hq h7 (by omega) (by
     intro hm
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hm
+    simp at hm
     omega))

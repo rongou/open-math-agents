@@ -1,38 +1,36 @@
 import OMAStatements.S_mo_156515
 
-namespace OMA.S_mo_156515
+-- Credit: @Oceanswave
 
-private lemma isLeast_pair {A B : ℝ} (hA : 0 < A) (hAB : 6 * A / 5 ≤ B) :
-    IsLeast (Set.range (fun t => A * edgeCost (1 - t) + B * edgeCost t)) (11 * A / 10) := by
-  refine ⟨⟨0, ?_⟩, ?_⟩
-  · simp [edgeCost]
-    ring
-  · rintro _ ⟨t, rfl⟩
-    simp only [edgeCost]
-    have h1 : 1 - |t| ≤ |1 - t| := by
-      have := abs_sub_abs_le_abs_sub (1 : ℝ) t
-      simp only [abs_one] at this
-      linarith
-    have h2 : t ≤ |t| := le_abs_self t
-    have h3 : 0 ≤ |t| := abs_nonneg t
-    nlinarith [sq_nonneg t]
-
-end OMA.S_mo_156515
+open OMA.S_mo_156515
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_156515.main) := by
-  intro h
-  have h1 : OMA.S_mo_156515.CostData 1 1 3 (11 / 10) (11 / 10) (11 / 5) := by
-    refine ⟨?_, ?_, ?_⟩
-    · simpa using OMA.S_mo_156515.isLeast_pair (A := 1) (B := 1 + 3) (by norm_num) (by norm_num)
-    · simpa using OMA.S_mo_156515.isLeast_pair (A := 1) (B := 1 + 3) (by norm_num) (by norm_num)
-    · convert OMA.S_mo_156515.isLeast_pair (A := 1 + 1) (B := 3) (by norm_num) (by norm_num) using 1
-      norm_num
-  have h2 : OMA.S_mo_156515.CostData 1 1 4 (11 / 10) (11 / 10) (11 / 5) := by
-    refine ⟨?_, ?_, ?_⟩
-    · simpa using OMA.S_mo_156515.isLeast_pair (A := 1) (B := 1 + 4) (by norm_num) (by norm_num)
-    · simpa using OMA.S_mo_156515.isLeast_pair (A := 1) (B := 1 + 4) (by norm_num) (by norm_num)
-    · convert OMA.S_mo_156515.isLeast_pair (A := 1 + 1) (B := 4) (by norm_num) (by norm_num) using 1
-      norm_num
-  have heq := h 1 1 3 1 1 4 (by norm_num) (by norm_num) (by norm_num)
-    (by norm_num) (by norm_num) (by norm_num) ⟨11 / 10, 11 / 10, 11 / 5, h1, h2⟩
-  norm_num at heq
+  intro hmain
+  have hminA : ∀ α β : ℝ, 0 < α → 2 * α ≤ β →
+      IsLeast (Set.range fun t => α * edgeCost (1 - t) + β * edgeCost t) (11 / 10 * α) := by
+    intro α β hα hβ
+    refine ⟨⟨0, by simp [edgeCost]; ring⟩, ?_⟩
+    rintro _ ⟨t, rfl⟩
+    dsimp only [edgeCost]
+    have h1 : 1 - t ≤ |1 - t| := le_abs_self (1 - t)
+    have h2 : t ≤ |t| := le_abs_self t
+    have h3 : 0 ≤ |t| := abs_nonneg t
+    have h4 : 0 ≤ t ^ 2 := sq_nonneg t
+    nlinarith
+  have hminB : ∀ α β : ℝ, 0 < α → 2 * α ≤ β →
+      IsLeast (Set.range fun t => β * edgeCost (1 - t) + α * edgeCost t) (11 / 10 * α) := by
+    intro α β hα hβ
+    refine ⟨⟨1, by simp [edgeCost]; ring⟩, ?_⟩
+    rintro _ ⟨t, rfl⟩
+    have h := (hminA α β hα hβ).2 ⟨1 - t, rfl⟩
+    simpa [sub_sub_cancel, add_comm] using h
+  have hcost : ∀ a : ℝ, 4 ≤ a → CostData a 1 1 (11 / 10 * (1 + 1)) (11 / 10 * 1) (11 / 10 * 1) := by
+    intro a ha
+    refine ⟨hminB (1 + 1) a (by norm_num) (by linarith),
+      hminA 1 (a + 1) (by norm_num) (by linarith),
+      hminB 1 (a + 1) (by norm_num) (by linarith)⟩
+  have heq := hmain 10 1 1 20 1 1 (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num)
+    ⟨11 / 10 * (1 + 1), 11 / 10 * 1, 11 / 10 * 1, hcost 10 (by norm_num), hcost 20 (by norm_num)⟩
+  have h10 : (10 : ℝ) = 20 := congrArg Prod.fst heq
+  norm_num at h10

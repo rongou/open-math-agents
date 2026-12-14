@@ -17,15 +17,12 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_95183.main) := by
     rw [hh]
     field_simp
     ring
-  have hzero : q = 0 := by
-    apply eq_zero_of_infinite_isRoot
-    apply (Set.Finite.infinite_compl (Set.finite_singleton (0 : ℂ))).mono
-    intro z hz
-    exact hq z hz
+  have hzero : q = 0 := eq_zero_of_infinite_isRoot _ ((Set.finite_singleton (0 : ℂ)).infinite_compl.mono fun z hz => hq z hz)
   have hd : derivative (X^2 * p) = X * q := by
     simp only [q, derivative_mul, derivative_X_sq]
     ring
   rw [hzero, mul_zero] at hd
   have hn := derivative_eq_zero.mp hd
-  rw [natDegree_mul (pow_ne_zero 2 X_ne_zero) hp, natDegree_X_pow] at hn
+  rw [natDegree_X_pow_mul 2 hp] at hn
   omega
+

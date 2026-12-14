@@ -1,1208 +1,633 @@
 import OMAReductions.R_BealConjecture_beal_conjecture_R3_H1_R2
-import Mathlib.Algebra.Group.Prod
-import Mathlib.Algebra.Ring.MinimalAxioms
-import Mathlib.Algebra.EuclideanDomain.Basic
-import Mathlib.Algebra.Ring.Int.Defs
-import Mathlib.Tactic.Ring
-import Mathlib.RingTheory.PrincipalIdealDomain
-import Mathlib.RingTheory.Coprime.Lemmas
-import Mathlib.Data.Nat.Prime.Defs
-import Mathlib.Algebra.Order.Ring.Abs
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Algebra.GroupWithZero.Associated
-import Mathlib.Algebra.Order.Ring.Int
+import Mathlib
 
-/-! # A cubic-field sieve for primitive (5,3,11) solutions
-
-The norm, division, ring, coprimality and unit results below are from
-Hennyrick’s formal proof in Left to Solve PR 2553, commit
-d93a877b2b895d6a9ff1a9a0504c2cb81db35d61. The subsequent DyadicBeal
-section extends the extraction to arbitrary cubic coefficients and sieves the
-five unit classes at 25, 11 and 31.
--/
-
--- Credit: @papr1ka2
--- Credit: @Hennyrick
+-- Credit: @njridings (Gemini of the Forge / Antigravity)
 -- Apache-2.0
 
-namespace BealCubicNorm
+private structure C2 where
+  a : ℤ
+  b : ℤ
+  c : ℤ
+  deriving DecidableEq
 
-abbrev Triple := Int × Int × Int
+private theorem C2.ext {x y : C2} (ha : x.a = y.a) (hb : x.b = y.b) (hc : x.c = y.c) : x = y := by
+  cases x; cases y; simp only at ha hb hc; rw [ha, hb, hc]
 
-/-- Multiplication in the integral power basis of a root of X³ − 2. -/
-def mul (x y : Triple) : Triple :=
-  (x.1*y.1 + 2*(x.2.1*y.2.2+x.2.2*y.2.1),
-   x.1*y.2.1+x.2.1*y.1+2*x.2.2*y.2.2,
-   x.1*y.2.2+x.2.1*y.2.1+x.2.2*y.1)
+private instance : Zero C2 := ⟨⟨0, 0, 0⟩⟩
+private instance : One C2 := ⟨⟨1, 0, 0⟩⟩
+private instance : Add C2 := ⟨fun x y => ⟨x.a + y.a, x.b + y.b, x.c + y.c⟩⟩
+private instance : Neg C2 := ⟨fun x => ⟨-x.a, -x.b, -x.c⟩⟩
+private instance : Mul C2 :=
+  ⟨fun x y => ⟨x.a * y.a + 2 * (x.b * y.c + x.c * y.b),
+               x.a * y.b + x.b * y.a + 2 * x.c * y.c,
+               x.a * y.c + x.b * y.b + x.c * y.a⟩⟩
 
-def norm (x : Triple) : Int :=
-  x.1^3 + 2*x.2.1^3 + 4*x.2.2^3 - 6*x.1*x.2.1*x.2.2
+private theorem c2_z : (0 : C2) = ⟨0, 0, 0⟩ := rfl
+private theorem c2_o : (1 : C2) = ⟨1, 0, 0⟩ := rfl
+private theorem c2_a (x y : C2) : x + y = ⟨x.a + y.a, x.b + y.b, x.c + y.c⟩ := rfl
+private theorem c2_n (x : C2) : -x = ⟨-x.a, -x.b, -x.c⟩ := rfl
+private theorem c2_m (x y : C2) : x * y =
+    ⟨x.a * y.a + 2 * (x.b * y.c + x.c * y.b),
+     x.a * y.b + x.b * y.a + 2 * x.c * y.c,
+     x.a * y.c + x.b * y.b + x.c * y.a⟩ := rfl
 
-/-- Three rows of the matrix of left multiplication. -/
-def regular (x : Triple) : Triple × Triple × Triple :=
-  ((x.1, 2*x.2.2, 2*x.2.1), (x.2.1, x.1, 2*x.2.2), (x.2.2,x.2.1,x.1))
+private instance : CommRing C2 where
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+  add_assoc _ _ _ := by simp only [c2_a, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  zero_add := fun ⟨_, _, _⟩ => by simp [c2_z, c2_a]
+  add_zero := fun ⟨_, _, _⟩ => by simp [c2_z, c2_a]
+  neg_add_cancel _ := by simp only [c2_z, c2_a, c2_n, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  add_comm _ _ := by simp only [c2_a, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  left_distrib _ _ _ := by simp only [c2_a, c2_m, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  right_distrib _ _ _ := by simp only [c2_a, c2_m, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  zero_mul _ := by simp only [c2_z, c2_m, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  mul_zero _ := by simp only [c2_z, c2_m, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  mul_assoc _ _ _ := by simp only [c2_m, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+  one_mul := fun ⟨_, _, _⟩ => by simp [c2_o, c2_m]
+  mul_one := fun ⟨_, _, _⟩ => by simp [c2_o, c2_m]
+  mul_comm _ _ := by simp only [c2_m, C2.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
 
-def dot (r x : Triple) : Int := r.1*x.1+r.2.1*x.2.1+r.2.2*x.2.2
+private instance : Nontrivial C2 := ⟨⟨0, 1, by decide⟩⟩
 
-def applyMatrix (M : Triple × Triple × Triple) (x : Triple) : Triple :=
-  (dot M.1 x, dot M.2.1 x, dot M.2.2 x)
+private theorem c2_s (x y : C2) : x - y = ⟨x.a - y.a, x.b - y.b, x.c - y.c⟩ := by
+  rw [sub_eq_add_neg, c2_a, c2_n]; exact C2.ext (by ring) (by ring) (by ring)
 
-def det (M : Triple × Triple × Triple) : Int :=
-  let (r,s,t) := M
-  r.1*(s.2.1*t.2.2 - s.2.2*t.2.1) -
-  r.2.1*(s.1*t.2.2 - s.2.2*t.1) +
-  r.2.2*(s.1*t.2.1 - s.2.1*t.1)
+private def C2.ofInt (n : ℤ) : C2 := ⟨n, 0, 0⟩
+private def C2.norm (x : C2) : ℤ := x.a ^ 3 + 2 * x.b ^ 3 + 4 * x.c ^ 3 - 6 * x.a * x.b * x.c
+private def C2.adj (x : C2) : C2 :=
+  ⟨x.a ^ 2 - 2 * x.b * x.c, 2 * x.c ^ 2 - x.a * x.b, x.b ^ 2 - x.a * x.c⟩
+private def nr (x y z : ℝ) : ℝ := x ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * x * y * z
 
-theorem regular_action (x y : Triple) : applyMatrix (regular x) y = mul x y := by
-  dsimp [applyMatrix, regular, dot, mul]
-  grind
+private theorem c2_nm (x y : C2) : (x * y).norm = x.norm * y.norm := by rw [c2_m]; dsimp [C2.norm]; ring
+private theorem c2_na (x : C2) : x.adj.norm = x.norm ^ 2 := by dsimp [C2.norm, C2.adj]; ring
+private theorem c2_ma (x : C2) : x * x.adj = C2.ofInt x.norm := by
+  rw [c2_m]; dsimp [C2.adj, C2.ofInt, C2.norm]; exact C2.ext (by ring) (by ring) (by ring)
 
-theorem det_regular (x : Triple) : det (regular x) = BealCubicNorm.norm x := by
-  dsimp [det, regular, BealCubicNorm.norm]
-  grind
-
-theorem norm_mul (x y : Triple) : BealCubicNorm.norm (mul x y) = BealCubicNorm.norm x * BealCubicNorm.norm y := by
-  dsimp [BealCubicNorm.norm, mul]
-  grind
-
-theorem mul_assoc (x y z : Triple) : mul (mul x y) z = mul x (mul y z) := by
-  dsimp [mul]
-  grind
-
-theorem mul_comm (x y : Triple) : mul x y = mul y x := by
-  dsimp [mul]
-  grind
-
-def one : Triple := (1,0,0)
-
-theorem mul_one (x : Triple) : mul x one = x := by simp [one,mul]
-theorem one_mul (x : Triple) : mul one x = x := by rw [mul_comm, mul_one]
-
-def pow (x : Triple) : Nat → Triple
-  | 0 => one
-  | n+1 => mul (pow x n) x
-
-theorem norm_pow (x : Triple) (n : Nat) : BealCubicNorm.norm (pow x n) = (BealCubicNorm.norm x)^n := by
+private theorem c2_ofInt_nat (n : ℕ) : (n : C2) = C2.ofInt n := by
   induction n with
-  | zero => simp [pow, one, BealCubicNorm.norm]
-  | succ n ih => rw [pow, BealCubicNorm.norm_mul, ih, Int.pow_succ]
+  | zero => rfl
+  | succ k ih =>
+    rw [Nat.cast_succ, ih, c2_o, c2_a]
+    exact C2.ext (by dsimp [C2.ofInt]) rfl rfl
 
-def eps : Triple := (-1,1,0)
-def epsInv : Triple := (1,1,1)
+private theorem c2_nz (x : C2) : x.norm = 0 ↔ x = 0 := by
+  have st : ∀ p q r : ℤ, p ^ 3 + 2 * q ^ 3 + 4 * r ^ 3 - 6 * p * q * r = 0 →
+      ∃ p', p = 2 * p' ∧ q ^ 3 + 2 * r ^ 3 + 4 * p' ^ 3 - 6 * q * r * p' = 0 := fun p q r h0 => by
+    have h2p3 : (2 : ℤ) ∣ p ^ 3 := ⟨-(q ^ 3 + 2 * r ^ 3 - 3 * p * q * r), by linear_combination h0⟩
+    obtain ⟨p', rfl⟩ := (Nat.prime_iff_prime_int.mp Nat.prime_two).dvd_of_dvd_pow h2p3
+    refine ⟨p', rfl, ?_⟩
+    have h1 : 2 * (q ^ 3 + 2 * r ^ 3 + 4 * p' ^ 3 - 6 * q * r * p') = 0 := by linear_combination h0
+    linarith
+  have aux : ∀ n : ℕ, ∀ a b c : ℤ, a.natAbs + b.natAbs + c.natAbs = n →
+      a ^ 3 + 2 * b ^ 3 + 4 * c ^ 3 - 6 * a * b * c = 0 → a = 0 ∧ b = 0 ∧ c = 0 := by
+    intro n; induction n using Nat.strong_induction_on with
+    | h n ih =>
+      intro a b c hs h0
+      by_cases hz : a = 0 ∧ b = 0 ∧ c = 0
+      · exact hz
+      · obtain ⟨a', rfl, h1⟩ := st a b c h0; obtain ⟨b', rfl, h2⟩ := st b c a' h1
+        obtain ⟨c', rfl, h3⟩ := st c a' b' h2
+        obtain ⟨ha', hb', hc'⟩ := ih _ (by omega) a' b' c' rfl h3
+        exact ⟨by rw [ha']; rfl, by rw [hb']; rfl, by rw [hc']; rfl⟩
+  exact ⟨fun h => by obtain ⟨ha, hb, hc⟩ := aux _ x.a x.b x.c rfl h; exact C2.ext ha hb hc, by rintro rfl; rfl⟩
 
-theorem eps_mul_inv : mul eps epsInv = one := by decide
-theorem inv_mul_eps : mul epsInv eps = one := by decide
+private instance : NoZeroDivisors C2 where
+  eq_zero_or_eq_zero_of_mul_eq_zero {x y} h := by
+    have hn : x.norm * y.norm = 0 := by rw [← c2_nm, h]; rfl
+    rcases mul_eq_zero.mp hn with hx | hy
+    · exact Or.inl ((c2_nz x).mp hx)
+    · exact Or.inr ((c2_nz y).mp hy)
 
-theorem eps_norm : BealCubicNorm.norm eps = 1 := by decide
-theorem epsInv_norm : BealCubicNorm.norm epsInv = 1 := by decide
+private instance : IsDomain C2 := NoZeroDivisors.to_isDomain C2
 
-def unit (i : Fin 5) : Triple :=
-  [(1,0,0), (-1,1,0), (1,-2,1), (1,3,-3), (-7,-2,6)][i.val]'(i.isLt)
+private theorem c2_ebox {x y z : ℝ} (hx : |x| ≤ 1 / 2) (hy : |y| ≤ 1 / 2) (hz : |z| ≤ 1 / 2) :
+    ∃ d : ℤ, |nr (x + d) y z| < 1 := by
+  have half : ∀ {x y z : ℝ}, |x| ≤ 1 / 2 → |y| ≤ 1 / 2 → |z| ≤ 1 / 2 → 1 ≤ nr x y z →
+      ∃ d : ℤ, |nr (x + d) y z| < 1 := by
+    intro x y z hx hy hz hN
+    rw [abs_le] at hx hy hz; dsimp only [nr] at hN
+    have hc : ∀ r : ℝ, r ≤ 1 / 2 → r ^ 3 ≤ 1 / 8 := fun r hr => by
+      have h1 : (1 : ℝ) / 8 - r ^ 3 = (1 / 2 - r) * ((r + 1 / 4) ^ 2 + 3 / 16) := by ring
+      have h2 : 0 ≤ (1 / 2 - r) * ((r + 1 / 4) ^ 2 + 3 / 16) :=
+        mul_nonneg (by linarith) (by nlinarith [sq_nonneg (r + 1 / 4)])
+      linarith
+    have h8x := hc x hx.2; have h8y := hc y hy.2; have h8z := hc z hz.2
+    have hzp : 0 < z := by
+      by_contra hle; set w := -z
+      have h6 : 6 * x * y * w ≤ 3 / 2 * w := by
+        have hxy : x * y ≤ 1 / 4 := by nlinarith [sq_nonneg (x - y)]
+        nlinarith [show 0 ≤ w by linarith]
+      have hid : 5 / 8 - 3 / 2 * w + 4 * w ^ 3 = (4 * w - 1) ^ 2 * (2 * w + 1) / 8 + (2 - 3 * w) / 4 := by ring
+      have hNw : x ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * x * y * z = x ^ 3 + 2 * y ^ 3 - 4 * w ^ 3 + 6 * x * y * w := by
+        dsimp [w]; ring
+      have hp1 : 0 ≤ (4 * w - 1) ^ 2 * (2 * w + 1) := mul_nonneg (sq_nonneg _) (by linarith)
+      linarith [hN, hNw, h8x, h8y, h6, hid, hp1]
+    have hxy : x * y < 0 := by by_contra h0; nlinarith [hN, h8x, h8y, h8z, hzp]
+    rcases lt_or_gt_of_ne (show x ≠ 0 by intro h; rw [h, zero_mul] at hxy; linarith) with hxn | hxp
+    · have hyp : 0 < y := by nlinarith
+      have h6yz : 6 * y * z ≤ 3 / 2 := by nlinarith
+      refine ⟨1, abs_lt.mpr ⟨?_, ?_⟩⟩ <;> dsimp only [nr] <;> push_cast
+      · have hid : ((x + 1) ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * (x + 1) * y * z) -
+            (x ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * x * y * z) =
+            3 * (x + 1 / 2) ^ 2 + 1 / 4 - 6 * y * z := by ring
+        linarith [hN, hid, h6yz, sq_nonneg (x + 1 / 2)]
+      · have hx3 : x ^ 3 < 0 := by
+          rw [pow_succ]; exact mul_neg_of_pos_of_neg (sq_pos_of_ne_zero hxn.ne) hxn
+        have h6xyz : 6 * x * y * z < -1 / 4 := by linarith [hN, hx3, h8y, h8z]
+        have h6yz_gt : 1 / 2 < 6 * y * z := by
+          have h1 := mul_le_mul_of_nonneg_right (show -x ≤ 1 / 2 by linarith) (show 0 ≤ 6 * y * z by nlinarith)
+          have h2 : (-x) * (6 * y * z) = -(6 * x * y * z) := by ring
+          linarith
+        have hq : x ^ 2 + x + 1 - 6 * y * z < 1 / 2 := by
+          have hx1 : x * (x + 1) < 0 := mul_neg_of_neg_of_pos hxn (by linarith)
+          linarith [h6yz_gt, show x ^ 2 + x = x * (x + 1) by ring]
+        have hprod : (2 * x + 1) * (x ^ 2 + x + 1 - 6 * y * z) < 1 / 2 := by
+          by_cases hqn : x ^ 2 + x + 1 - 6 * y * z ≤ 0
+          · linarith [mul_nonpos_of_nonneg_of_nonpos (show 0 ≤ 2 * x + 1 by linarith) hqn]
+          · have := mul_le_mul_of_nonneg_right (show 2 * x + 1 ≤ 1 by linarith)
+              (show 0 ≤ x ^ 2 + x + 1 - 6 * y * z by linarith)
+            linarith
+        have hid : ((x + 1) ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * (x + 1) * y * z) +
+            (x ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * x * y * z) =
+            (2 * x + 1) * (x ^ 2 + x + 1 - 6 * y * z) + 4 * y ^ 3 + 8 * z ^ 3 := by ring
+        linarith [hN, hid, hprod, h8y, h8z]
+    · have hyn : y < 0 := by nlinarith
+      have h6yz_le : -(6 * y * z) ≤ 3 / 2 := by nlinarith
+      have hy3 : y ^ 3 < 0 := by
+        rw [pow_succ]; exact mul_neg_of_pos_of_neg (sq_pos_of_ne_zero hyn.ne) hyn
+      have hx14 : 1 / 4 < x := by
+        have h1 : 3 / 8 < -(6 * x * y * z) := by linarith [hN, h8x, hy3, h8z]
+        have h2 := mul_le_mul_of_nonneg_left h6yz_le hxp.le
+        have h3 : x * -(6 * y * z) = -(6 * x * y * z) := by ring
+        linarith
+      refine ⟨-1, abs_lt.mpr ⟨?_, ?_⟩⟩ <;> dsimp only [nr] <;> push_cast
+      · have hid : (x ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * x * y * z) -
+            ((x + -1) ^ 3 + 2 * y ^ 3 + 4 * z ^ 3 - 6 * (x + -1) * y * z) =
+            1 / 4 + 3 * (1 / 2 - x) ^ 2 - 6 * y * z := by ring
+        have hsq : (1 / 2 - x) ^ 2 < 1 / 16 := by nlinarith [hx14, hx.2]
+        linarith [hN, hid, hsq, h6yz_le]
+      · have hx1n : x + -1 < 0 := by linarith
+        have hx13 : (x + -1) ^ 3 < 0 := by
+          rw [pow_succ]; exact mul_neg_of_pos_of_neg (sq_pos_of_ne_zero hx1n.ne) hx1n
+        have h6pos : 0 < 6 * (x + -1) * y * z := by
+          have : 0 < (x + -1) * y := mul_pos_of_neg_of_neg hx1n hyn
+          nlinarith [mul_pos this hzp]
+        linarith [hx13, hy3, h8z, h6pos]
+  by_cases h1 : 1 ≤ nr x y z
+  · exact half hx hy hz h1
+  · by_cases h2 : nr x y z ≤ -1
+    · have hnegN : 1 ≤ nr (-x) (-y) (-z) := by
+        have : nr (-x) (-y) (-z) = -nr x y z := by dsimp [nr]; ring
+        linarith
+      obtain ⟨d, hd⟩ := half (by rwa [abs_neg]) (by rwa [abs_neg]) (by rwa [abs_neg]) hnegN
+      refine ⟨-d, ?_⟩
+      have hsym : nr (x + (-d : ℤ)) y z = -nr (-x + d) (-y) (-z) := by dsimp [nr]; push_cast; ring
+      rwa [hsym, abs_neg]
+    · exact ⟨0, by push_cast; rw [add_zero]; exact abs_lt.mpr ⟨by linarith, by linarith⟩⟩
 
-theorem unit_powers : ∀ i : Fin 5, unit i = pow eps i.val := by decide
-theorem unit_norm (i : Fin 5) : BealCubicNorm.norm (unit i) = 1 := by rw [unit_powers, BealCubicNorm.norm_pow, eps_norm, Int.one_pow]
+private theorem c2_div (x y : C2) (hy : y ≠ 0) :
+    ∃ q : C2, (x - y * q).norm.natAbs < y.norm.natAbs := by
+  set m := y.norm.natAbs
+  have hmp : 0 < m := Int.natAbs_pos.mpr (mt (c2_nz y).mp hy)
+  let s : ℤ := if 0 < y.norm then 1 else -1
+  have hsy : y.norm * s = m := by dsimp [s, m]; rcases Int.natAbs_eq y.norm with h | h <;> split_ifs <;> omega
+  let e := x * y.adj
+  let A := e.a - m * e.a.bdiv m; let B := e.b - m * e.b.bdiv m; let C := e.c - m * e.c.bdiv m
+  have hmR : (0 : ℝ) < m := by exact_mod_cast hmp
+  have hb : ∀ t : ℤ, |((t - m * t.bdiv m : ℤ) : ℝ) / m| ≤ 1 / 2 := fun t => by
+    rw [← Int.bmod_eq_self_sub_mul_bdiv, abs_le, le_div_iff₀ hmR, div_le_iff₀ hmR]
+    have h1 : -(m : ℤ) ≤ 2 * t.bmod m ∧ 2 * t.bmod m ≤ m := by
+      have := Int.le_bmod (x := t) hmp; have := Int.bmod_le (x := t) hmp; omega
+    exact ⟨by linarith [show -(m : ℝ) ≤ 2 * (t.bmod m : ℝ) by exact_mod_cast h1.1],
+      by linarith [show 2 * (t.bmod m : ℝ) ≤ m by exact_mod_cast h1.2]⟩
+  obtain ⟨d, hd⟩ := c2_ebox (hb e.a) (hb e.b) (hb e.c)
+  let q : C2 := ⟨s * e.a.bdiv m - s * d, s * e.b.bdiv m, s * e.c.bdiv m⟩
+  refine ⟨q, ?_⟩
+  have hmul : (x - y * q) * y.adj = ⟨A + d * m, B, C⟩ := by
+    have h1 : (x - y * q) * y.adj = e - C2.ofInt y.norm * q := by dsimp [e]; rw [← c2_ma]; ring
+    rw [h1, c2_s, c2_m]; dsimp [C2.ofInt, q, A, B, C]
+    exact C2.ext (by linear_combination (d - e.a.bdiv m) * hsy)
+      (by linear_combination -e.b.bdiv m * hsy) (by linear_combination -e.c.bdiv m * hsy)
+  have hsc : ((C2.norm ⟨A + d * m, B, C⟩ : ℤ) : ℝ) = (m : ℝ) ^ 3 * nr ((A : ℝ) / m + d) ((B : ℝ) / m) ((C : ℝ) / m) := by
+    dsimp [C2.norm, nr]; push_cast; field_simp [hmR.ne']
+  have hlt : (C2.norm ⟨A + d * m, B, C⟩).natAbs < m ^ 3 := by
+    have hm3 : (0 : ℝ) < (m : ℝ) ^ 3 := pow_pos hmR 3
+    rw [abs_lt] at hd
+    have h1 : -(((m ^ 3 : ℕ) : ℤ)) < C2.norm ⟨A + d * m, B, C⟩ :=
+      (Int.cast_lt (R := ℝ)).mp (by push_cast; nlinarith [hsc, hd.1, hm3])
+    have h2 : C2.norm ⟨A + d * m, B, C⟩ < ((m ^ 3 : ℕ) : ℤ) :=
+      (Int.cast_lt (R := ℝ)).mp (by push_cast; nlinarith [hsc, hd.2, hm3])
+    omega
+  have hn : (x - y * q).norm.natAbs * m ^ 2 = (C2.norm ⟨A + d * m, B, C⟩).natAbs := by
+    have := congrArg (fun z : C2 => z.norm.natAbs) hmul
+    rw [c2_nm, c2_na, Int.natAbs_mul, Int.natAbs_pow] at this; exact this
+  rw [show m ^ 3 = m * m ^ 2 by ring, ← hn] at hlt
+  exact Nat.lt_of_mul_lt_mul_right hlt
 
-theorem target_norm {a b q : Nat} (h : a^3 + b^5 = 2^(3*q+2)) :
-    BealCubicNorm.norm (-(a:Int),0,2^q) = (b:Int)^5 := by
-  have hnat : a^3 + b^5 = (2^q)^3*4 := by
-    rw [h, Nat.pow_add, Nat.mul_comm 3 q, Nat.pow_mul]
-  have he := congrArg Int.ofNat hnat
-  change ((a ^ 3 + b ^ 5 : Nat) : Int) = (((2^q)^3*4 : Nat) : Int) at he
-  simp only [Int.natCast_add, Int.natCast_mul, Int.natCast_pow, Int.cast_ofNat_Int] at he
-  dsimp [BealCubicNorm.norm]
-  grind
+private noncomputable instance : EuclideanDomain C2 := by
+  let q (x y : C2) : C2 := if h : y = 0 then 0 else (c2_div x y h).choose
+  exact {
+    quotient := q, quotient_zero := fun _ => dif_pos rfl
+    remainder := fun x y => x - y * q x y, quotient_mul_add_remainder_eq := fun _ _ => by ring
+    r := fun x y => x.norm.natAbs < y.norm.natAbs
+    r_wellFounded := (measure fun x : C2 => x.norm.natAbs).wf
+    remainder_lt := fun x y hy => by simp only [q, dif_neg hy]; exact (c2_div x y hy).choose_spec
+    mul_left_not_lt := fun x y hy => by
+      rw [c2_nm, Int.natAbs_mul]
+      exact not_lt_of_ge (by simpa using Nat.mul_le_mul_left x.norm.natAbs (Int.natAbs_pos.mpr (mt (c2_nz y).mp hy))) }
 
-end BealCubicNorm
+private def eps : C2 := ⟨-1, 1, 0⟩
+private def einv : C2 := ⟨1, 1, 1⟩
+private theorem eps_einv : eps * einv = 1 := by rw [c2_m]; rfl
 
-namespace BealCubicInterval
-
-structure BoxInterval where
-  lo : Int
-  hi : Int
-deriving DecidableEq
-
-def product (B C : BoxInterval) : BoxInterval :=
-  ⟨min (min (B.lo*C.lo) (B.lo*C.hi)) (min (B.hi*C.lo) (B.hi*C.hi)),
-   max (max (B.lo*C.lo) (B.lo*C.hi)) (max (B.hi*C.lo) (B.hi*C.hi))⟩
-
-def scale (d : Int) (B : BoxInterval) : BoxInterval := ⟨d*B.lo,d*B.hi⟩
-
-private theorem between (a b x k l u : Int) (hx : a ≤ x ∧ x ≤ b)
-    (ha : l ≤ a*k ∧ a*k ≤ u) (hb : l ≤ b*k ∧ b*k ≤ u) :
-    l ≤ x*k ∧ x*k ≤ u := by
-  by_cases hk : 0 ≤ k
-  · exact ⟨Int.le_trans ha.1 (Int.mul_le_mul_of_nonneg_right hx.1 hk),
-           Int.le_trans (Int.mul_le_mul_of_nonneg_right hx.2 hk) hb.2⟩
-  · have hk' : k ≤ 0 := by omega
-    exact ⟨Int.le_trans hb.1 (Int.mul_le_mul_of_nonpos_right hx.2 hk'),
-           Int.le_trans (Int.mul_le_mul_of_nonpos_right hx.1 hk') ha.2⟩
-
-theorem product_bounds (B C : BoxInterval) {d e x y : Int} (hd : 0 ≤ d) (he : 0 ≤ e)
-    (hx : d*B.lo ≤ x ∧ x ≤ d*B.hi) (hy : e*C.lo ≤ y ∧ y ≤ e*C.hi) :
-    (d*e)*(product B C).lo ≤ x*y ∧ x*y ≤ (d*e)*(product B C).hi := by
-  let l := (product B C).lo
-  let u := (product B C).hi
-  have hde := Int.mul_nonneg hd he
-  have corner (i j : Int) (h : l ≤ i*j ∧ i*j ≤ u) :
-      d*e*l ≤ (d*i)*(e*j) ∧ (d*i)*(e*j) ≤ d*e*u := by
-    have hm : (d*i)*(e*j) = d*e*(i*j) := by grind
-    rw [hm]
-    exact ⟨Int.mul_le_mul_of_nonneg_left h.1 hde, Int.mul_le_mul_of_nonneg_left h.2 hde⟩
-  have left := between _ _ _ _ _ _ hx
-    (corner B.lo C.lo (by dsimp [l,u,product]; omega))
-    (corner B.hi C.lo (by dsimp [l,u,product]; omega))
-  have right := between _ _ _ _ _ _ hx
-    (corner B.lo C.hi (by dsimp [l,u,product]; omega))
-    (corner B.hi C.hi (by dsimp [l,u,product]; omega))
-  rw [Int.mul_comm x y]
-  apply between _ _ _ _ _ _ hy
-  · simpa only [Int.mul_comm (e*C.lo) x] using left
-  · simpa only [Int.mul_comm (e*C.hi) x] using right
-
-private theorem cube_mono {a b : Int} (h : a ≤ b) : a^3 ≤ b^3 := by
-  have hf : 0 ≤ 2*(a^2 + a*b + b^2) := by
-    have ha := Int.sq_nonneg a
-    have hb := Int.sq_nonneg b
-    have hab := Int.sq_nonneg (a+b)
-    grind
-  have hp := Int.mul_nonneg (show 0 ≤ b-a by omega) (show 0 ≤ a^2 + a*b + b^2 by omega)
-  grind
-
-theorem cube_bounds (B : BoxInterval) {d x : Int} (hx : d*B.lo ≤ x ∧ x ≤ d*B.hi) :
-    d^3*B.lo^3 ≤ x^3 ∧ x^3 ≤ d^3*B.hi^3 := by
-  simpa only [Int.mul_pow] using And.intro (cube_mono hx.1) (cube_mono hx.2)
-
-end BealCubicInterval
-
-namespace BealCubicCover
-
-open BealCubicNorm BealCubicInterval
-
-/-- Coordinates are scaled by six. A bit specifies which endpoint of the
-original unit cube is chosen as the approximating integral coordinate. -/
-def cell (i : Fin 6) (s : Fin 2) : BoxInterval :=
-  ⟨(i.val:Int) - 6*s.val, (i.val:Int) + 1 - 6*s.val⟩
-
-def normBounds (B C T : BoxInterval) : BoxInterval :=
-  let p := product (product B C) T
-  ⟨B.lo^3 + 2*C.lo^3 + 4*T.lo^3 - 6*p.hi,
-   B.hi^3 + 2*C.hi^3 + 4*T.hi^3 - 6*p.lo⟩
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 0 in
-theorem finite_cover : ∀ i j k : Fin 6, ∃ s t u : Fin 2,
-    -208 ≤ (normBounds (cell i s) (cell j t) (cell k u)).lo ∧
-    (normBounds (cell i s) (cell j t) (cell k u)).hi ≤ 208 := by
-  decide +kernel
-
-theorem norm_bounds (B C T : BoxInterval) {d x y z : Int} (hd : 0 ≤ d)
-    (hx : d*B.lo ≤ x ∧ x ≤ d*B.hi) (hy : d*C.lo ≤ y ∧ y ≤ d*C.hi)
-    (hz : d*T.lo ≤ z ∧ z ≤ d*T.hi) :
-    d^3*(normBounds B C T).lo ≤ BealCubicNorm.norm (x,y,z) ∧
-      BealCubicNorm.norm (x,y,z) ≤ d^3*(normBounds B C T).hi := by
-  have hp := product_bounds B C hd hd hx hy
-  have hp' := product_bounds (product B C) T (Int.mul_nonneg hd hd) hd hp hz
-  have hc1 := cube_bounds B hx
-  have hc2 := cube_bounds C hy
-  have hc3 := cube_bounds T hz
-  let w := product (product B C) T
-  change (d*d*d)*w.lo ≤ x*y*z ∧ x*y*z ≤ (d*d*d)*w.hi at hp'
-  change d^3*(B.lo^3 + 2*C.lo^3 + 4*T.lo^3 - 6*w.hi) ≤
-    x^3 + 2*y^3 + 4*z^3 - 6*x*y*z ∧
-    x^3 + 2*y^3 + 4*z^3 - 6*x*y*z ≤ d^3*(B.hi^3 + 2*C.hi^3 + 4*T.hi^3 - 6*w.lo)
-  grind
-
-private theorem locate (x d : Int) (hd : 0 < d) (hx : 0 ≤ x ∧ x < d) :
-    ∃ i : Fin 6, ∀ s : Fin 2, d*(cell i s).lo ≤ 6*(x-(s.val:Int)*d) ∧
-      6*(x-(s.val:Int)*d) ≤ d*(cell i s).hi := by
-  let n := 6*x/d
-  have hn0 : 0 ≤ n := Int.ediv_nonneg (by omega) (by omega)
-  have hn6 : n < 6 := (Int.ediv_lt_iff_lt_mul hd).mpr (by omega)
-  let i : Fin 6 := ⟨n.toNat, by omega⟩
-  have hi : (i.val:Int) = n := Int.toNat_of_nonneg hn0
-  refine ⟨i, fun s => ?_⟩
-  have l : n*d ≤ 6*x := Int.ediv_mul_le _ (by omega)
-  have h : 6*x < (n+1)*d := Int.lt_ediv_add_one_mul_self _ hd
-  dsimp only [cell]
-  rw [hi]
-  grind
-
-/-- For any rational coefficient triple with common positive denominator d,
-there is an integral triple with the absolute norm of the numerator error
-strictly less than d³. -/
-theorem approximate (x y z d : Int) (hd : 0 < d) :
-    ∃ a b c : Int, (BealCubicNorm.norm (x-a*d, y-b*d, z-c*d)).natAbs < (d^3).natAbs := by
-  have inside (t : Int) : 0 ≤ t%d ∧ t%d < d :=
-    ⟨Int.emod_nonneg _ (by omega), Int.emod_lt_of_pos _ hd⟩
-  obtain ⟨i, hi⟩ := locate _ _ hd (inside x)
-  obtain ⟨j, hj⟩ := locate _ _ hd (inside y)
-  obtain ⟨k, hk⟩ := locate _ _ hd (inside z)
-  obtain ⟨s,t,u,hl,hh⟩ := finite_cover i j k
-  let a := x/d + (s.val:Int)
-  let b := y/d + (t.val:Int)
-  let c := z/d + (u.val:Int)
-  refine ⟨a,b,c,?_⟩
-  have trans (v w : Int) : v%d - w*d = v - (v/d+w)*d := by
-    have := Int.emod_add_ediv_mul v d
-    grind
-  have h := norm_bounds _ _ _ (d := d) (by omega) (hi s) (hj t) (hk u)
-  rw [trans, trans, trans] at h
-  let N := BealCubicNorm.norm (x-a*d, y-b*d, z-c*d)
-  let bound := normBounds (cell i s) (cell j t) (cell k u)
-  have hhom : BealCubicNorm.norm (6*(x-a*d), 6*(y-b*d), 6*(z-c*d)) = 216*N := by
-    dsimp only [BealCubicNorm.norm,N]
-    grind
-  change d^3*bound.lo ≤ BealCubicNorm.norm (6*(x-a*d), 6*(y-b*d), 6*(z-c*d)) ∧
-    BealCubicNorm.norm (6*(x-a*d), 6*(y-b*d), 6*(z-c*d)) ≤ d^3*bound.hi at h
-  rw [hhom] at h
-  have hd3 : 0 < d^3 := Int.pow_pos hd
-  have l := Int.mul_le_mul_of_nonneg_left hl (show 0 ≤ d^3 by omega)
-  have u := Int.mul_le_mul_of_nonneg_left hh (show 0 ≤ d^3 by omega)
-  change d^3*(-208) ≤ d^3*bound.lo at l
-  change d^3*bound.hi ≤ d^3*208 at u
-  change N.natAbs < (d^3).natAbs
-  have habs := Int.natAbs_eq_iff.mp (rfl : N.natAbs = N.natAbs)
-  have hpos := Int.natAbs_of_nonneg (show 0 ≤ d^3 by omega)
+private lemma c2_box_coord {σv Qv : ℝ} (hv_lo : 1 ≤ σv) (hv_hi : σv < 4) (hQv : Qv ≤ 1)
+    {k : ℤ} {s p q : ℝ} (hs : 1 ≤ s) (hs1 : (k : ℝ) * s + p + q = σv)
+    (hq1 : (k : ℝ) ^ 2 * s ^ 2 + p ^ 2 + q ^ 2 - k * s * p - k * s * q - p * q = Qv) :
+    k = 0 ∨ k = 1 := by
+  have hsq : (3 * (k : ℝ) * s - σv) ^ 2 ≤ 4 := by
+    have h4 : (3 * (k : ℝ) * s - (k * s + p + q)) ^ 2 + 3 * (p - q) ^ 2 =
+        4 * ((k : ℝ) ^ 2 * s ^ 2 + p ^ 2 + q ^ 2 - k * s * p - k * s * q - p * q) := by ring
+    rw [hs1, hq1] at h4; nlinarith [sq_nonneg (p - q)]
+  have hbd : -2 ≤ 3 * (k : ℝ) * s - σv ∧ 3 * (k : ℝ) * s - σv ≤ 2 := ⟨by nlinarith, by nlinarith⟩
+  have h1 : (-1 : ℤ) < k := (Int.cast_lt (R := ℝ)).mp (by push_cast; nlinarith [hbd.1, hv_lo, hs])
+  have h2 : k < 2 := (Int.cast_lt (R := ℝ)).mp (by push_cast; nlinarith [hbd.2, hv_hi, hs])
   omega
 
-end BealCubicCover
+private theorem c2_ofInt_pow (k : ℤ) (n : ℕ) : C2.ofInt (k ^ n) = C2.ofInt k ^ n := by
+  induction n with
+  | zero => rw [pow_zero, pow_zero]; rfl
+  | succ m ih =>
+    rw [pow_succ, pow_succ, ← ih, c2_m]
+    dsimp [C2.ofInt]
+    exact C2.ext (by ring) (by ring) (by ring)
 
-namespace BealCubicNorm
+private theorem c2_unit_mod5_pos {x : C2} (hx : x.norm = 1) :
+    ∃ (r : ℕ) (v : C2), r < 5 ∧ x = eps ^ r * v ^ 5 := by
+  set t : ℝ := (2 : ℝ) ^ ((1 : ℝ) / 3)
+  have htpos : 0 < t := Real.rpow_pos_of_pos (by norm_num) _
+  have ht3 : t ^ 3 = 2 := by dsimp [t]; rw [← Real.rpow_natCast, ← Real.rpow_mul (by norm_num)]; norm_num
+  have ht_lo : (5 : ℝ) / 4 < t := by by_contra h; linarith [ht3, pow_le_pow_left₀ htpos.le (by linarith : t ≤ 5 / 4) 3]
+  have ht_hi : t < (13 : ℝ) / 10 := by by_contra h; linarith [ht3, pow_le_pow_left₀ (by norm_num) (by linarith : (13 : ℝ) / 10 ≤ t) 3]
+  let σ (z : C2) : ℝ := z.a + z.b * t + z.c * t ^ 2
+  let Q (z : C2) : ℝ := z.a ^ 2 + z.b ^ 2 * t ^ 2 + z.c ^ 2 * t ^ 4 - z.a * z.b * t - z.a * z.c * t ^ 2 - z.b * z.c * t ^ 3
+  have hσm : ∀ y z : C2, σ (y * z) = σ y * σ z := fun y z => by
+    rw [c2_m]; dsimp [σ]; push_cast
+    linear_combination -((y.b : ℝ) * z.c + y.c * z.b + y.c * z.c * t) * ht3
+  have hσQ : ∀ z : C2, σ z * Q z = z.norm := fun z => by
+    dsimp [σ, Q, C2.norm]; push_cast
+    linear_combination ((z.b : ℝ) ^ 3 + (z.c : ℝ) ^ 3 * (t ^ 3 + 2) - 3 * z.a * z.b * z.c) * ht3
+  have hQn : ∀ z : C2, 0 ≤ Q z := fun z => by
+    have h2 : 2 * Q z = (z.a - z.b * t) ^ 2 + (z.b * t - z.c * t ^ 2) ^ 2 + (z.c * t ^ 2 - z.a) ^ 2 := by dsimp [Q]; ring
+    nlinarith [sq_nonneg ((z.a : ℝ) - z.b * t), sq_nonneg ((z.b : ℝ) * t - z.c * t ^ 2), sq_nonneg ((z.c : ℝ) * t ^ 2 - z.a)]
+  have hSe : σ einv = 1 + t + t ^ 2 := by dsimp [σ, einv]; push_cast; ring
+  have hS3 : (3 : ℝ) < σ einv := by nlinarith
+  have hS4 : σ einv < 4 := by nlinarith
+  have hSp : σ eps * σ einv = 1 := by rw [← hσm, eps_einv]; dsimp [σ]; simp [c2_o]
+  have hσp : ∀ (z : C2) (n : ℕ), σ (z ^ n) = (σ z) ^ n := fun z n => by
+    induction n with | zero => dsimp [σ]; simp [c2_o] | succ m ih => rw [pow_succ, pow_succ, hσm, ih]
+  have hpg : ∀ n : ℕ, 1 + (n : ℝ) ≤ (σ einv) ^ n := fun n => by
+    induction n with | zero => norm_num | succ m ih => rw [pow_succ]; push_cast; nlinarith
+  have hsh : ∀ n : ℕ, ∀ y : C2, 1 ≤ σ y → σ y < (σ einv) ^ n →
+      ∃ m : ℕ, 1 ≤ σ (y * eps ^ m) ∧ σ (y * eps ^ m) < σ einv := by
+    intro n; induction n with
+    | zero => intro y h1 h2; norm_num at h2; linarith
+    | succ n ih =>
+      intro y h1 h2
+      by_cases hlt : σ y < σ einv
+      · exact ⟨0, by simpa using ⟨h1, hlt⟩⟩
+      · have hye : σ (y * eps) * σ einv = σ y := by rw [hσm, mul_assoc, hSp, mul_one]
+        obtain ⟨m, hm⟩ := ih (y * eps) (by nlinarith) (by rw [pow_succ] at h2; nlinarith)
+        exact ⟨m + 1, by rwa [pow_succ', ← mul_assoc]⟩
+  have hσx : 0 < σ x := by have h1 := hσQ x; rw [hx] at h1; norm_num at h1; nlinarith [hQn x]
+  obtain ⟨n, hn⟩ := exists_nat_gt (1 / σ x)
+  have h1y : 1 ≤ σ (x * einv ^ n) := by
+    rw [hσm, hσp]
+    have := mul_lt_mul_of_pos_left (by linarith [hpg n] : 1 / σ x < (σ einv) ^ n) hσx
+    rw [mul_one_div_cancel hσx.ne'] at this; exact this.le
+  obtain ⟨N, hN⟩ := exists_nat_gt (σ (x * einv ^ n))
+  obtain ⟨m, hv_lo, hv_hi⟩ := hsh N (x * einv ^ n) h1y (by linarith [hpg N])
+  set v := x * einv ^ n * eps ^ m
+  have hnp : ∀ (z : C2) (k : ℕ), z.norm = 1 → (z ^ k).norm = 1 := fun z k hz => by
+    induction k with | zero => rfl | succ i ih => rw [pow_succ, c2_nm, ih, hz, mul_one]
+  have hvn : v.norm = 1 := by dsimp [v]; rw [c2_nm, c2_nm, hx, hnp einv n rfl, hnp eps m rfl]; ring
+  have hQv : Q v ≤ 1 := by have h1 := hσQ v; rw [hvn] at h1; norm_num at h1; nlinarith [hQn v]
+  have hv4 : σ v < 4 := hv_hi.trans hS4
+  have ha01 := c2_box_coord hv_lo hv4 hQv (k := v.a) (s := 1) (p := v.b * t) (q := v.c * t ^ 2) le_rfl (by dsimp [σ]; ring) (by dsimp [Q]; ring)
+  have hb01 := c2_box_coord hv_lo hv4 hQv (k := v.b) (s := t) (p := v.a) (q := v.c * t ^ 2) (by linarith) (by dsimp [σ]; ring) (by dsimp [Q]; ring)
+  have hc01 := c2_box_coord hv_lo hv4 hQv (k := v.c) (s := t ^ 2) (p := v.a) (q := v.b * t) (by nlinarith) (by dsimp [σ]; ring) (by dsimp [Q]; ring)
+  have hv1 : v = 1 := by
+    rcases ha01 with ha | ha <;> rcases hb01 with hb | hb <;> rcases hc01 with hc | hc <;>
+      try (exfalso; dsimp [C2.norm] at hvn; rw [ha, hb, hc] at hvn; omega)
+    · rw [c2_o]; exact C2.ext ha hb hc
+    · exfalso; rw [hSe] at hv_hi; dsimp [σ] at hv_hi; rw [ha, hb, hc] at hv_hi; push_cast at hv_hi; linarith
+  have hxe : x = eps ^ (n + 4 * m) * (einv ^ m) ^ 5 := by
+    have he : einv = eps ^ 4 * einv ^ 5 := by
+      calc einv = (eps * einv) ^ 4 * einv := by rw [eps_einv, one_pow, one_mul]
+        _ = eps ^ 4 * einv ^ 5 := by rw [mul_pow, mul_assoc, ← pow_succ]
+    calc x = x * (einv ^ n * eps ^ n) * (eps ^ m * einv ^ m) := by
+          rw [← mul_pow, ← mul_pow, mul_comm einv eps, eps_einv, one_pow, one_pow, mul_one, mul_one]
+      _ = v * (eps ^ n * einv ^ m) := by dsimp [v]; ring
+      _ = eps ^ n * (eps ^ 4 * einv ^ 5) ^ m := by rw [hv1, one_mul, ← he]
+      _ = eps ^ (n + 4 * m) * (einv ^ m) ^ 5 := by
+          rw [mul_pow, ← pow_mul eps, ← pow_mul einv, mul_comm 5 m, pow_mul einv, ← mul_assoc, ← pow_add]
+  set k := n + 4 * m
+  refine ⟨k % 5, eps ^ (k / 5) * einv ^ m, Nat.mod_lt k (by decide : 0 < 5), ?_⟩
+  rw [hxe, mul_pow, ← pow_mul eps, ← mul_assoc, ← pow_add, show k % 5 + k / 5 * 5 = k by omega]
 
-private theorem even_of_cube (a t : Int) (h : a^3 = 2*t) : a = 2*(a/2) := by
-  let k := a/2
-  by_cases he : a = 2*k
-  · exact he
-  · have ho : a = 2*k+1 := by dsimp [k] at *; omega
-    have hc : a^3 = 2*(4*k^3+6*k^2+3*k)+1 := by rw [ho]; grind
-    omega
-
-/-- Successive division of the norm equation by 2 and 4 shows that all
-three coordinates of a zero of the norm are even. -/
-theorem even_coords_of_norm_zero (a b c : Int) (h : BealCubicNorm.norm (a,b,c) = 0) :
-    a = 2*(a/2) ∧ b = 2*(b/2) ∧ c = 2*(c/2) := by
-  change a^3 + 2*b^3 + 4*c^3 - 6*a*b*c = 0 at h
-  have ha := even_of_cube a (3*a*b*c-b^3-2*c^3) (by grind)
-  let i := a/2
-  have hi : a = 2*i := ha
-  rw [hi] at h
-  have hb := even_of_cube b (3*i*b*c-2*i^3-c^3) (by grind)
-  let j := b/2
-  have hj : b = 2*j := hb
-  rw [hj] at h
-  exact ⟨ha, hb, even_of_cube c (3*i*j*c-i^3-2*j^3) (by grind)⟩
-
-private theorem zero_coords (a b c : Int) (h : BealCubicNorm.norm (a,b,c) = 0) : a = 0 ∧ b = 0 ∧ c = 0 := by
-  obtain ⟨ha,hb,hc⟩ := even_coords_of_norm_zero a b c h
-  by_cases hz : a = 0 ∧ b = 0 ∧ c = 0
-  · exact hz
-  · let i := a/2
-    let j := b/2
-    let k := c/2
-    have hi : a = 2*i := ha
-    have hj : b = 2*j := hb
-    have hk : c = 2*k := hc
-    have habs {x y : Int} (hxy : x = 2*y) : x.natAbs = 2*y.natAbs := by
-      rw [hxy, Int.natAbs_mul]
-      rfl
-    have hsmall : i.natAbs+j.natAbs+k.natAbs < a.natAbs+b.natAbs+c.natAbs := by
-      have := habs hi
-      have := habs hj
-      have := habs hk
-      have hpos : 0 < a.natAbs ∨ 0 < b.natAbs ∨ 0 < c.natAbs := by
-        by_cases ha0 : a = 0
-        · by_cases hb0 : b = 0
-          · exact Or.inr (Or.inr (Int.natAbs_pos.mpr (by omega)))
-          · exact Or.inr (Or.inl (Int.natAbs_pos.mpr hb0))
-        · exact Or.inl (Int.natAbs_pos.mpr ha0)
+private theorem c2_unit_mod5 {x : C2} (hx : x.norm = 1 ∨ x.norm = -1) :
+    ∃ (r : ℕ) (v : C2), r < 5 ∧ x = eps ^ r * v ^ 5 := by
+  rcases hx with h1 | hm1
+  · exact c2_unit_mod5_pos h1
+  · have hneg : (-x).norm = 1 := by
+      have : (-x).norm = -x.norm := by rw [c2_n]; dsimp [C2.norm]; ring
       omega
-    have hnorm : BealCubicNorm.norm (i,j,k) = 0 := by
-      rw [hi,hj,hk] at h
-      dsimp [BealCubicNorm.norm] at h ⊢
-      grind
-    obtain ⟨r,s,t⟩ := zero_coords i j k hnorm
-    omega
-termination_by a.natAbs+b.natAbs+c.natAbs
+    obtain ⟨r, v, hr, hv⟩ := c2_unit_mod5_pos hneg
+    refine ⟨r, -v, hr, ?_⟩
+    have h5 : (-v) ^ 5 = -(v ^ 5) := Odd.neg_pow ⟨2, rfl⟩ v
+    rw [h5, show x = -(-x) by ring, hv]; ring
 
-theorem norm_eq_zero_iff (x : Triple) : BealCubicNorm.norm x = 0 ↔ x = (0,0,0) := by
-  obtain ⟨a,b,c⟩ := x
-  constructor
-  · intro h
-    obtain ⟨rfl,rfl,rfl⟩ := zero_coords a b c h
-    rfl
-  · intro h
-    rw [h]
-    decide
+private theorem mod9_no_sol :
+    ∀ b y : ZMod 9, (3 : ZMod 9) * b ≠ 0 → b ^ 3 ≠ 4 * y ^ 3 := by decide
 
-end BealCubicNorm
+private theorem c2_descent_5 {a b Y : ℤ} (hcop : IsCoprime a b)
+    (heq : a ^ 5 + b ^ 3 = 4 * Y ^ 3) :
+    ∃ (r : ℕ) (β : C2), r < 5 ∧ (⟨-b, 0, Y⟩ : C2) = eps ^ r * β ^ 5 := by
+  have h3a : ¬ (3 : ℤ) ∣ a := by
+    intro ⟨k, hk⟩
+    subst hk
+    have h3b : ¬ (3 : ℤ) ∣ b := fun ⟨m, hm⟩ => by
+      obtain ⟨u, v, huv⟩ := hcop
+      have h1 : (3 : ℤ) ∣ 1 := ⟨u * k + v * m, by rw [hm] at huv; linear_combination -huv⟩
+      obtain ⟨t, ht⟩ := h1; omega
+    have hZ : (b : ZMod 9) ^ 3 = 4 * (Y : ZMod 9) ^ 3 := by
+      have h0 := congrArg (Int.cast : ℤ → ZMod 9) heq
+      push_cast at h0
+      rw [mul_pow, show (3 : ZMod 9) ^ 5 = 0 by decide, zero_mul, zero_add] at h0
+      exact h0
+    have hb3 : (3 : ZMod 9) * (b : ZMod 9) ≠ 0 := fun h => by
+      have hd : (9 : ℤ) ∣ 3 * b := (ZMod.intCast_zmod_eq_zero_iff_dvd (3 * b) 9).mp (by push_cast; exact h)
+      obtain ⟨t, ht⟩ := hd; exact h3b ⟨t, by omega⟩
+    exact mod9_no_sol (b : ZMod 9) (Y : ZMod 9) hb3 hZ
+  set γ : C2 := ⟨-b, 0, Y⟩
+  have hγn : γ.norm = a ^ 5 := by dsimp only [C2.norm, γ]; linear_combination -heq
+  have hcop_γ : IsCoprime γ γ.adj := by
+    have ha3 : IsCoprime a (3 : ℤ) := by
+      rw [Int.isCoprime_iff_gcd_eq_one]
+      have hd : Int.gcd a 3 ∣ 3 := Int.ofNat_dvd.mp (by simpa using Int.gcd_dvd_right a 3)
+      rcases (Nat.dvd_prime Nat.prime_three).mp hd with h1 | h3
+      · exact h1
+      · exfalso; exact h3a (by have h := Int.gcd_dvd_left a 3; rwa [h3] at h)
+    obtain ⟨s0, u0, hbez⟩ : IsCoprime (a ^ 5) (3 * b ^ 2) := (ha3.mul_right (hcop.pow_right (n := 2))).pow_left
+    have hX : (⟨-2 * b, 0, -Y⟩ : C2) * γ + γ.adj = C2.ofInt (3 * b ^ 2) := by
+      rw [c2_a, c2_m]; dsimp only [C2.adj, C2.ofInt, γ]; exact C2.ext (by ring) (by ring) (by ring)
+    refine ⟨C2.ofInt s0 * γ.adj + C2.ofInt u0 * ⟨-2 * b, 0, -Y⟩, C2.ofInt u0, ?_⟩
+    have h1 : (C2.ofInt s0 * γ.adj + C2.ofInt u0 * ⟨-2 * b, 0, -Y⟩) * γ + C2.ofInt u0 * γ.adj =
+        C2.ofInt s0 * (γ * γ.adj) + C2.ofInt u0 * (⟨-2 * b, 0, -Y⟩ * γ + γ.adj) := by ring
+    rw [h1, c2_ma, hγn, hX, c2_a, c2_m, c2_m, c2_o]; dsimp only [C2.ofInt]
+    exact C2.ext (by linarith only [hbez]) (by ring) (by ring)
+  let : GCDMonoid C2 := EuclideanDomain.gcdMonoid C2
+  have hprod : γ * γ.adj = C2.ofInt a ^ 5 := by rw [c2_ma, hγn, c2_ofInt_pow]
+  obtain ⟨α, w, hw⟩ :=
+    exists_associated_pow_of_mul_eq_pow (gcd_isUnit_iff_isRelPrime.mpr hcop_γ.isRelPrime) hprod
+  have hwn : (w : C2).norm = 1 ∨ (w : C2).norm = -1 :=
+    Int.isUnit_iff.mp (isUnit_iff_exists_inv.mpr ⟨w.inv.norm, by rw [← c2_nm, w.val_inv]; rfl⟩)
+  obtain ⟨r, v, hr, hv⟩ := c2_unit_mod5 hwn
+  refine ⟨r, α * v, hr, ?_⟩
+  rw [← hw, hv, mul_pow]; ring
 
-namespace BealCubicDivision
+private def mul25 (x y : ZMod 25 × ZMod 25 × ZMod 25) : ZMod 25 × ZMod 25 × ZMod 25 :=
+  (x.1 * y.1 + 2 * (x.2.1 * y.2.2 + x.2.2 * y.2.1),
+   x.1 * y.2.1 + x.2.1 * y.1 + 2 * x.2.2 * y.2.2,
+   x.1 * y.2.2 + x.2.1 * y.2.1 + x.2.2 * y.1)
 
-open BealCubicNorm
+private def pow25_5 (u : ZMod 25 × ZMod 25 × ZMod 25) : ZMod 25 × ZMod 25 × ZMod 25 :=
+  let u2 := mul25 u u; mul25 (mul25 u2 u2) u
 
-def adj (x : Triple) : Triple :=
-  (x.1^2 - 2*x.2.1*x.2.2, 2*x.2.2^2-x.1*x.2.1, x.2.1^2-x.1*x.2.2)
+private def red25 (x : C2) : ZMod 25 × ZMod 25 × ZMod 25 :=
+  ((x.a : ZMod 25), (x.b : ZMod 25), (x.c : ZMod 25))
 
-def sub (x y : Triple) : Triple :=
-  (x.1-y.1,x.2.1-y.2.1,x.2.2-y.2.2)
+private theorem red25_mul (x y : C2) : red25 (x * y) = mul25 (red25 x) (red25 y) := by
+  rw [c2_m]; dsimp only [red25, mul25]
+  exact Prod.ext (by push_cast; ring) (Prod.ext (by push_cast; ring) (by push_cast; ring))
 
-def scale (k : Int) (x : Triple) : Triple :=
-  (x.1*k,x.2.1*k,x.2.2*k)
+private theorem red25_pow5 (x : C2) : red25 (x ^ 5) = pow25_5 (red25 x) := by
+  rw [show x ^ 5 = (x * x) * (x * x) * x by ring, red25_mul, red25_mul, red25_mul]; rfl
 
-theorem mul_adj (x : Triple) : mul x (adj x) = (BealCubicNorm.norm x,0,0) := by
-  dsimp [mul, adj, BealCubicNorm.norm]
-  grind
+private theorem red25_add_25 (x y : C2) : red25 (x + (25 : C2) * y) = red25 x := by
+  change red25 (x + ((25 : ℕ) : C2) * y) = red25 x
+  rw [c2_ofInt_nat 25, c2_a, c2_m]; dsimp only [red25, C2.ofInt]
+  have h25 : (25 : ZMod 25) = 0 := by decide
+  exact Prod.ext (by push_cast; linear_combination (y.a : ZMod 25) * h25)
+    (Prod.ext (by push_cast; linear_combination (y.b : ZMod 25) * h25)
+      (by push_cast; linear_combination (y.c : ZMod 25) * h25))
 
-private theorem mul_scale (a : Int) (x y : Triple) :
-    mul (scale a x) y = scale a (mul x y) := by
-  dsimp [mul,scale]
-  grind
+private def eps25 : Fin 5 → ZMod 25 × ZMod 25 × ZMod 25
+  | ⟨0, _⟩ => (1, 0, 0)
+  | ⟨1, _⟩ => (24, 1, 0)
+  | ⟨2, _⟩ => (1, 23, 1)
+  | ⟨3, _⟩ => (1, 3, 22)
+  | ⟨4, _⟩ => (18, 23, 6)
 
-private theorem mul_sub (x y z : Triple) : mul (sub x y) z = sub (mul x z) (mul y z) := by
-  dsimp [mul,sub]
-  grind
+private theorem red25_eps_pow (r : Fin 5) : red25 (eps ^ r.1) = eps25 r := by
+  have he : red25 eps = (24, 1, 0) := by dsimp [red25, eps]; decide
+  have h0 : red25 (eps ^ 0) = (1, 0, 0) := by rw [pow_zero]; dsimp [red25, c2_o]; decide
+  have h1 : red25 (eps ^ 1) = (24, 1, 0) := by rw [pow_one]; exact he
+  have h2 : red25 (eps ^ 2) = (1, 23, 1) := by rw [pow_succ, red25_mul, h1, he]; decide
+  have h3 : red25 (eps ^ 3) = (1, 3, 22) := by rw [pow_succ, red25_mul, h2, he]; decide
+  have h4 : red25 (eps ^ 4) = (18, 23, 6) := by rw [pow_succ, red25_mul, h3, he]; decide
+  fin_cases r <;> assumption
 
-private theorem norm_scale (d : Int) (x : Triple) : BealCubicNorm.norm (scale d x) = d^3 * BealCubicNorm.norm x := by
-  dsimp [BealCubicNorm.norm,scale]
-  grind
+private theorem red25_pow5_mod5 (β : C2) :
+    ∃ x y z : Fin 5, red25 (β ^ 5) = pow25_5 ((x.1 : ZMod 25), (y.1 : ZMod 25), (z.1 : ZMod 25)) := by
+  let β₀ : C2 := ⟨β.a % 5, β.b % 5, β.c % 5⟩
+  let δ : C2 := ⟨β.a / 5, β.b / 5, β.c / 5⟩
+  have hβ : β = β₀ + (5 : C2) * δ := by
+    change β = β₀ + ((5 : ℕ) : C2) * δ
+    rw [c2_ofInt_nat 5, c2_a, c2_m]; dsimp only [β₀, C2.ofInt, δ]
+    exact C2.ext (by dsimp only; push_cast; omega) (by dsimp only; push_cast; omega) (by dsimp only; push_cast; omega)
+  have hdiff : β ^ 5 = β₀ ^ 5 + (25 : C2) * (β₀ ^ 4 * δ + 10 * β₀ ^ 3 * δ ^ 2 +
+      50 * β₀ ^ 2 * δ ^ 3 + 125 * β₀ * δ ^ 4 + 125 * δ ^ 5) := by rw [hβ]; ring
+  have hr : red25 (β ^ 5) = pow25_5 (red25 β₀) := by rw [hdiff, red25_add_25, red25_pow5]
+  refine ⟨⟨(β.a % 5).toNat, by omega⟩, ⟨(β.b % 5).toNat, by omega⟩, ⟨(β.c % 5).toNat, by omega⟩, ?_⟩
+  have hc : ∀ t : ℤ, (((t % 5).toNat : ℕ) : ZMod 25) = ((t % 5 : ℤ) : ZMod 25) := fun t => by
+    rw [← Int.cast_natCast, Int.toNat_of_nonneg (Int.emod_nonneg t (by decide))]
+  rw [hr]; dsimp only [red25, β₀]; rw [hc β.a, hc β.b, hc β.c]
 
-private theorem error_mul (x y m : Triple) :
-    mul (sub (mul x (adj y)) (scale (BealCubicNorm.norm y) m)) y = scale (BealCubicNorm.norm y) (sub x (mul m y)) := by
-  rw [mul_sub, BealCubicNorm.mul_assoc, BealCubicNorm.mul_comm (adj y), mul_adj, mul_scale]
-  dsimp [sub, scale, mul]
-  grind
+private theorem mod25_table :
+    ∀ x y z : Fin 5,
+      let q := pow25_5 ((x.1 : ZMod 25), (y.1 : ZMod 25), (z.1 : ZMod 25))
+      ∀ r : Fin 5,
+        let p := mul25 (eps25 r) q
+        p.2.1 = 0 →
+        ((5 : ZMod 25) * p.1 ≠ 0 ∨ (5 : ZMod 25) * p.2.2 ≠ 0) →
+        (p.2.2 ≠ 6 ∧ p.2.2 ≠ 8 ∧ p.2.2 ≠ 17 ∧ p.2.2 ≠ 19) ∧
+        (p.2.2 = 0 → r.1 = 0) := by decide
 
-/-- Approximation of every rational triple by an integral triple within unit absolute norm. -/
-def Covers : Prop := ∀ x y z d : Int, 0 < d → ∃ a b c : Int,
-    (BealCubicNorm.norm (x-a*d, y-b*d, z-c*d)).natAbs < (d^3).natAbs
+private theorem s_mod25 :
+    ∀ s : ZMod 25, (5 : ZMod 25) * s ≠ 0 →
+      8 * s ^ 55 = 6 ∨ 8 * s ^ 55 = 8 ∨ 8 * s ^ 55 = 17 ∨ 8 * s ^ 55 = 19 := by decide
 
-private theorem approx_signed (h : Covers) (x : Triple) (d : Int) (hd : d ≠ 0) :
-    ∃ m : Triple, (BealCubicNorm.norm (sub x (scale d m))).natAbs < (d^3).natAbs := by
-  by_cases hp : 0 < d
-  · obtain ⟨a,b,c,hs⟩ := h x.1 x.2.1 x.2.2 d hp
-    exact ⟨(a,b,c),hs⟩
-  obtain ⟨a,b,c,hs⟩ := h x.1 x.2.1 x.2.2 (-d) (by omega)
-  refine ⟨(-a,-b,-c), ?_⟩
-  dsimp [sub,scale]
-  simpa only [Int.neg_mul, Int.mul_neg, Int.natAbs_pow, Int.natAbs_neg] using hs
+private def phi11 (x : C2) : ZMod 11 := (x.a : ZMod 11) + 7 * (x.b : ZMod 11) + 5 * (x.c : ZMod 11)
 
-/-- A strict approximation in the norm yields Euclidean division for any divisor
-of nonzero norm. The remainder is given by x minus the quotient times y. -/
-theorem euclidean_division (h : Covers) (x y : Triple) (hy : BealCubicNorm.norm y ≠ 0) :
-    ∃ m : Triple, (BealCubicNorm.norm (sub x (mul m y))).natAbs < (BealCubicNorm.norm y).natAbs := by
-  obtain ⟨m, hm⟩ := approx_signed h (mul x (adj y)) (BealCubicNorm.norm y) hy
-  refine ⟨m, ?_⟩
-  have he := congrArg BealCubicNorm.norm (error_mul x y m)
-  change BealCubicNorm.norm (mul _ y) = BealCubicNorm.norm (scale _ _) at he
-  rw [BealCubicNorm.norm_mul, norm_scale] at he
-  have ha := congrArg Int.natAbs he
-  simp only [Int.natAbs_mul, Int.natAbs_pow] at ha hm
-  have hpos : 0 < (BealCubicNorm.norm y).natAbs := by omega
-  have hbound := Nat.mul_lt_mul_of_pos_right hm hpos
-  rw [ha] at hbound
-  exact Nat.lt_of_mul_lt_mul_left hbound
+private theorem phi11_mul (x y : C2) : phi11 (x * y) = phi11 x * phi11 y := by
+  rw [c2_m]; dsimp only [phi11]; push_cast
+  have h11 : (11 : ZMod 11) = 0 := by decide
+  linear_combination (-4 * (x.b : ZMod 11) * y.b - 3 * x.b * y.c - 3 * x.c * y.b - x.c * y.c) * h11
 
-theorem euclidean_division_nonzero (h : Covers) (x y : Triple) (hy : y ≠ (0,0,0)) :
-    ∃ m : Triple, (BealCubicNorm.norm (sub x (mul m y))).natAbs < (BealCubicNorm.norm y).natAbs :=
-  euclidean_division h x y (fun hzero => hy ((norm_eq_zero_iff y).mp hzero))
+private theorem phi11_pow5 (x : C2) : phi11 (x ^ 5) = (phi11 x) ^ 5 := by
+  rw [show x ^ 5 = (x * x) * (x * x) * x by ring, phi11_mul, phi11_mul, phi11_mul]; ring
 
-end BealCubicDivision
+private def mul121 (u v : ZMod 11 × ZMod 11) : ZMod 11 × ZMod 11 :=
+  (u.1 * v.1 + 6 * u.2 * v.2, u.1 * v.2 + u.2 * v.1 + 4 * u.2 * v.2)
 
-namespace BealCubicRing
+private def pow121_5 (u : ZMod 11 × ZMod 11) : ZMod 11 × ZMod 11 :=
+  let u2 := mul121 u u; mul121 (mul121 u2 u2) u
 
-/-- The integral cubic order with power basis 1, α, α² and α³ = 2. -/
-structure R where
-  coords : BealCubicNorm.Triple
-deriving DecidableEq
+private def pow121_24 (u : ZMod 11 × ZMod 11) : ZMod 11 × ZMod 11 :=
+  let u2 := mul121 u u; let u4 := mul121 u2 u2; let u8 := mul121 u4 u4; mul121 u8 (mul121 u8 u8)
 
-theorem R.ext {x y : R} (h : x.coords = y.coords) : x = y := by cases x; cases y; cases h; rfl
+private def psi11 (x : C2) : ZMod 11 × ZMod 11 :=
+  ((x.a : ZMod 11) + 6 * (x.c : ZMod 11), (x.b : ZMod 11) + 4 * (x.c : ZMod 11))
 
-instance : Zero R := ⟨⟨0,0,0⟩⟩
-instance : One R := ⟨⟨BealCubicNorm.one⟩⟩
-instance : Add R := ⟨fun x y => ⟨x.coords+y.coords⟩⟩
-instance : Neg R := ⟨fun x => ⟨-x.coords⟩⟩
-instance : Mul R := ⟨fun x y => ⟨BealCubicNorm.mul x.coords y.coords⟩⟩
+private theorem psi11_mul (x y : C2) : psi11 (x * y) = mul121 (psi11 x) (psi11 y) := by
+  rw [c2_m]; dsimp only [psi11, mul121]
+  have h11 : (11 : ZMod 11) = 0 := by decide
+  exact Prod.ext
+    (by push_cast; linear_combination (-2 * (x.b : ZMod 11) * y.c - 2 * x.c * y.b - 12 * x.c * y.c) * h11)
+    (by push_cast; linear_combination (-2 * (x.b : ZMod 11) * y.c - 2 * x.c * y.b - 10 * x.c * y.c) * h11)
 
-theorem coords_zero : (0:R).coords = (0,0,0) := rfl
-theorem coords_one : (1:R).coords = (1,0,0) := rfl
-theorem coords_add (x y : R) : (x+y).coords = x.coords+y.coords := rfl
-theorem coords_neg (x : R) : (-x).coords = -x.coords := rfl
-theorem coords_mul (x y : R) : (x*y).coords = BealCubicNorm.mul x.coords y.coords := rfl
+private theorem psi11_pow5 (x : C2) : psi11 (x ^ 5) = pow121_5 (psi11 x) := by
+  rw [show x ^ 5 = (x * x) * (x * x) * x by ring, psi11_mul, psi11_mul, psi11_mul]; rfl
 
-instance : CommRing R := CommRing.ofMinimalAxioms
-  (fun x y z => R.ext <| add_assoc x.coords y.coords z.coords)
-  (fun x => R.ext <| zero_add x.coords)
-  (fun x => R.ext <| neg_add_cancel x.coords)
-  (fun x y z => R.ext <| BealCubicNorm.mul_assoc x.coords y.coords z.coords)
-  (fun x y => R.ext <| BealCubicNorm.mul_comm x.coords y.coords)
-  (fun x => R.ext <| BealCubicNorm.one_mul x.coords)
-  (fun x y z => by
-    apply R.ext
-    simp only [coords_add, coords_mul, BealCubicNorm.mul]
-    ext <;> dsimp <;> ring)
+private theorem zmod11_pow5_2 : ∀ u : ZMod 11, (u ^ 5) ^ 2 = 0 ∨ (u ^ 5) ^ 2 = 1 := by decide
 
-instance : Nontrivial R := ⟨⟨0,1,by decide⟩⟩
-
-theorem coords_sub (x y : R) : (x-y).coords = BealCubicDivision.sub x.coords y.coords := by
-  rw [sub_eq_add_neg, coords_add, coords_neg]
-  ext <;> simp [BealCubicDivision.sub,sub_eq_add_neg]
-
-def scalar : Int →+* R where
-  toFun z := ⟨(z,0,0)⟩
-  map_zero' := rfl
-  map_one' := rfl
-  map_add' x y := by apply R.ext; simp [coords_add]
-  map_mul' x y := by apply R.ext; simp [coords_mul, BealCubicNorm.mul]
-
-theorem coords_intCast (z : Int) : (z:R).coords = (z,0,0) := by
-  rw [← map_intCast scalar z]
-  rfl
-
-def alpha : R := ⟨(0,1,0)⟩
-
-theorem alpha_cube : alpha^3 = 2 := by
-  apply R.ext
-  rw [show (2:R) = ((2:Int):R) by rfl, coords_intCast]
+private theorem f121_pow5_24 :
+    ∀ u v : ZMod 11, pow121_24 (pow121_5 (u, v)) = (0, 0) ∨ pow121_24 (pow121_5 (u, v)) = (1, 0) := by
   decide
 
-private noncomputable def normQuotient (x y : R) : R :=
-  if h : y = 0 then 0 else
-    ⟨Classical.choose (BealCubicDivision.euclidean_division_nonzero
-      BealCubicCover.approximate x.coords y.coords (fun h' => h (R.ext h')))⟩
-
-private theorem normQuotient_spec (x y : R) (hy : y ≠ 0) :
-    (BealCubicNorm.norm (x-y*normQuotient x y).coords).natAbs <
-      (BealCubicNorm.norm y.coords).natAbs := by
-  rw [coords_sub, coords_mul, BealCubicNorm.mul_comm y.coords]
-  unfold normQuotient
-  rw [dif_neg hy]
-  exact Classical.choose_spec (BealCubicDivision.euclidean_division_nonzero
-    BealCubicCover.approximate x.coords y.coords (fun h => hy (R.ext h)))
-
-noncomputable instance : EuclideanDomain R where
-  quotient := normQuotient
-  quotient_zero x := by simp [normQuotient]
-  remainder x y := x-y*normQuotient x y
-  quotient_mul_add_remainder_eq x y := by rw [add_sub_cancel]
-  r x y := (BealCubicNorm.norm x.coords).natAbs < (BealCubicNorm.norm y.coords).natAbs
-  r_wellFounded := (measure (fun x : R => (BealCubicNorm.norm x.coords).natAbs)).wf
-  remainder_lt x _ hy := normQuotient_spec _ _ hy
-  mul_left_not_lt x y hy := by
-    change ¬ (BealCubicNorm.norm (x*y).coords).natAbs < (BealCubicNorm.norm x.coords).natAbs
-    rw [coords_mul, BealCubicNorm.norm_mul, Int.natAbs_mul]
-    have hn : BealCubicNorm.norm y.coords ≠ 0 :=
-      fun h => hy (R.ext ((BealCubicNorm.norm_eq_zero_iff _).mp h))
-    have hp : 0 < (BealCubicNorm.norm y.coords).natAbs := by omega
-    have h := Nat.mul_le_mul_left (BealCubicNorm.norm x.coords).natAbs
-      (show 1 ≤ (BealCubicNorm.norm y.coords).natAbs by omega)
-    omega
-
-section
-
-variable {A : Type*} [CommRing A]
-
-/-- Evaluation in any commutative ring at a root of X³−2. -/
-def evalHom (β : A) (hβ : β^3=2) : R →+* A where
-  toFun x := (x.coords.1 : A) + β*x.coords.2.1 + β^2*x.coords.2.2
-  map_zero' := by simp [coords_zero]
-  map_one' := by simp [coords_one]
-  map_add' x y := by
-    simp only [coords_add, Prod.fst_add, Prod.snd_add, Int.cast_add]
-    ring
-  map_mul' x y := by
-    simp only [coords_mul, BealCubicNorm.mul, Int.cast_add, Int.cast_mul, Int.cast_ofNat]
-    have hc : β^4=2*β := by rw [pow_succ, hβ]
-    ring_nf
-    simp only [hβ,hc]
-    ring
-
-@[simp] theorem evalHom_alpha (β : A) (hβ : β^3=2) : evalHom β hβ alpha = β := by
-  simp [evalHom, alpha]
-
-end
-
-end BealCubicRing
-
-namespace BealCubicExtraction
-
-/-- Coprimality of the two factors in the difference of cubes, over any
-commutative ring in which the equation and integer Bézout identity hold. -/
-theorem coprime_factors {R : Type*} [CommRing R] {a b f : R}
-    (hb : IsCoprime b (3*a^2))
-    (he : f * (3*a^2 + f*(f+3*a)) = b^5) :
-    IsCoprime f (3*a^2 + f*(f+3*a)) := by
-  have hc : IsCoprime (b^5) (3*a^2) := hb.pow_left
-  have hd : f ∣ b^5 := ⟨_, he.symm⟩
-  exact (hc.of_isCoprime_of_dvd_left hd).add_mul_left_right _
-
-end BealCubicExtraction
-
-namespace BealCubicUnits
-open BealCubicNorm
-
-/-- An integer approximation to the coordinates of the real embedding,
-with weights close to 10000 times 1, ∛2 and ∛4. -/
-def height (x : Triple) : Int :=
-  max |10000*x.1| (max |12599*x.2.1| |15874*x.2.2|)
-
-private theorem forward_contract (a b c M : Int)
-    (ha : |10000*a| ≤ M) (hb : |12599*b| ≤ M) (hc : |15874*c| ≤ M)
-    (hab : 2*|10000*a-12599*b| < M) (hbc : 2*|12599*b-15874*c| < M)
-    (hca : 2*|15874*c-10000*a| < M) :
-    height (mul (a,b,c) eps) < M := by
-  rw [abs_le] at ha hb hc
-  have h₁ := le_abs_self (10000*a-12599*b)
-  have h₂ := neg_le_abs (10000*a-12599*b)
-  have h₃ := le_abs_self (12599*b-15874*c)
-  have h₄ := neg_le_abs (12599*b-15874*c)
-  have h₅ := le_abs_self (15874*c-10000*a)
-  have h₆ := neg_le_abs (15874*c-10000*a)
-  simp only [height, mul, eps, mul_neg_one, mul_one, mul_zero, zero_mul, add_zero,
-    zero_add, max_lt_iff, abs_lt]
-  constructor
-  · constructor <;> linarith
-  · constructor <;> constructor <;> linarith
-
-private theorem inverse_contract (a b c M : Int)
-    (ha : |10000*a| ≤ M) (hb : |12599*b| ≤ M) (hc : |15874*c| ≤ M)
-    (h : 25*|10000*a+12599*b+15874*c| < M) :
-    height (mul (a,b,c) epsInv) < M := by
-  rw [abs_le] at ha hb hc
-  have h₁ := le_abs_self (10000*a+12599*b+15874*c)
-  have h₂ := neg_le_abs (10000*a+12599*b+15874*c)
-  simp only [height, mul, epsInv, mul_one, max_lt_iff, abs_lt]
-  constructor
-  · constructor <;> linarith
-  · constructor <;> constructor <;> linarith
-
-/-- The quadratic factor in the identity for a sum of three cubes equals
-half the sum of the three squared pairwise differences. -/
-private theorem twice_square_bound {u v w M : Int}
-    (hu : 0 ≤ M) (h : M ≤ 2*|u-v| ∨ M ≤ 2*|v-w| ∨ M ≤ 2*|w-u|) :
-    M^2 ≤ 8*(u^2+v^2+w^2-u*v-v*w-w*u) := by
-  obtain h | h | h := h
-  · have h' := pow_le_pow_left₀ hu h 2
-    rw [mul_pow, sq_abs] at h'
-    nlinarith [sq_nonneg (v-w),sq_nonneg (w-u)]
-  · have h' := pow_le_pow_left₀ hu h 2
-    rw [mul_pow, sq_abs] at h'
-    nlinarith [sq_nonneg (u-v),sq_nonneg (w-u)]
-  · have h' := pow_le_pow_left₀ hu h 2
-    rw [mul_pow, sq_abs] at h'
-    nlinarith [sq_nonneg (u-v),sq_nonneg (v-w)]
-
-set_option maxHeartbeats 1000000 in
-private theorem error_bound (a b c S : Int) (ha : |a| ≤ S) (hb : |b| ≤ S) (hc : |c| ≤ S) :
-    |-(100242201*b^3) - 7952376*c^3 + 104220000*a*b*c| ≤ 212414577*S^3 := by
-  have hS := (abs_nonneg a).trans ha
-  have hB := pow_le_pow_left₀ (abs_nonneg b) hb 3
-  have hC := pow_le_pow_left₀ (abs_nonneg c) hc 3
-  have hABC := mul_le_mul (mul_le_mul ha hb (abs_nonneg _) hS) hc (abs_nonneg _) (mul_nonneg hS hS)
-  calc
-    _ ≤ |-(100242201*b^3) - 7952376*c^3| + |104220000*a*b*c| := abs_add_le _ _
-    _ ≤ (|-(100242201*b^3)| + |7952376*c^3|) + |104220000*a*b*c| :=
-      add_le_add (abs_sub _ _) (le_refl _)
-    _ ≤ _ := by
-      simp only [abs_mul,abs_neg,abs_pow] 
-      norm_num
-      linarith
-
-/-- If neither elementary unit shortens the triple, the linear form L and
-the quadratic form Q give lower bounds for its height and squared height.
-Their product approximates 10¹² times the integral norm. -/
-private theorem minimal_small (a b c : Int) (hn : |BealCubicNorm.norm (a,b,c)| = 1)
-    (hf : height (a,b,c) ≤ height (mul (a,b,c) eps))
-    (hi : height (a,b,c) ≤ height (mul (a,b,c) epsInv)) :
-    max |a| (max |b| |c|) ≤ 5 := by
-  let S := max |a| (max |b| |c|)
-  let M := height (a,b,c)
-  let u := 10000*a
-  let v := 12599*b
-  let w := 15874*c
-  let L := u+v+w
-  let Q := u^2+v^2+w^2-u*v-v*w-w*u
-  have ha : |a| ≤ S := le_max_left _ _
-  have hb : |b| ≤ S := (le_max_left _ _).trans (le_max_right _ _)
-  have hc : |c| ≤ S := (le_max_right _ _).trans (le_max_right _ _)
-  have hu : |u| ≤ M := le_max_left _ _
-  have hv : |v| ≤ M := (le_max_left _ _).trans (le_max_right _ _)
-  have hw : |w| ≤ M := (le_max_right _ _).trans (le_max_right _ _)
-  have hM : 0 ≤ M := (abs_nonneg _).trans hu
-  have hS : 0 ≤ S := (abs_nonneg _).trans ha
-  have hSM : 10000*S ≤ M := by
-    dsimp [u,v,w] at hu hv hw
-    simp only [abs_mul, abs_of_nonneg (by decide : (0:Int) ≤ 10000),
-      abs_of_nonneg (by decide : (0:Int) ≤ 12599), abs_of_nonneg (by decide : (0:Int) ≤ 15874)] at hu hv hw
-    dsimp [S]
-    rcases le_total |a| (max |b| |c|) with ha' | ha'
-    · rw [max_eq_right ha']
-      rcases le_total |b| |c| with h | h
-      · rw [max_eq_right h]
-        linarith [abs_nonneg c]
-      · rw [max_eq_left h]
-        linarith [abs_nonneg b]
-    · rwa [max_eq_left ha']
-  have hL : M ≤ 25*|L| := by
-    by_contra! h
-    exact (not_lt_of_ge hi) (inverse_contract a b c M hu hv hw h)
-  have hD : M ≤ 2*|u-v| ∨ M ≤ 2*|v-w| ∨ M ≤ 2*|w-u| := by
-    by_contra! h
-    exact (not_lt_of_ge hf) (forward_contract a b c M hu hv hw h.1 h.2.1 h.2.2)
-  have hQ : M^2 ≤ 8*Q := twice_square_bound hM hD
-  have hQn : 0 ≤ Q := by linarith [sq_nonneg M]
-  have hbig := mul_le_mul hL hQ (sq_nonneg M) (mul_nonneg (by decide : (0:Int) ≤ 25) (abs_nonneg L))
-  have hprod : L*Q = 1000000000000*BealCubicNorm.norm (a,b,c) +
-      (-(100242201*b^3) - 7952376*c^3 + 104220000*a*b*c) := by
-    dsimp [L,Q,u,v,w,BealCubicNorm.norm]
-    ring
-  have hbound : |L| * Q ≤ 1000000000000+212414577*S^3 := by
-    calc
-      _ = |L*Q| := by rw [abs_mul, abs_of_nonneg hQn]
-      _ ≤ _ := by
-        rw [hprod]
-        apply (abs_add_le _ _).trans
-        apply add_le_add _ (error_bound a b c S ha hb hc)
-        rw [abs_mul, hn]
-        decide
-  have hm3 := pow_le_pow_left₀ (mul_nonneg (by decide : (0:Int) ≤ 10000) hS) hSM 3
-  change S ≤ 5
-  by_contra! h
-  have hs6 : (6:Int) ≤ S := by omega
-  have hs3 := pow_le_pow_left₀ (by decide : (0:Int) ≤ 6) hs6 3
-  nlinarith only [hm3, hbig, hbound, hs3]
-
-private theorem coordinate_enumeration : ∀ i j k : Fin 11,
-    let x : Triple := ((i.val:Int)-5,(j.val:Int)-5,(k.val:Int)-5)
-    |BealCubicNorm.norm x| = 1 → height x ≤ height (mul x eps) → height x ≤ height (mul x epsInv) →
-    x = one ∨ x = (-1,0,0) := by decide +kernel
-
-theorem minimal_unit {x : Triple} (hn : |BealCubicNorm.norm x| = 1)
-    (hf : height x ≤ height (mul x eps)) (hi : height x ≤ height (mul x epsInv)) :
-    x = one ∨ x = (-1,0,0) := by
-  obtain ⟨a,b,c⟩ := x
-  have h := minimal_small a b c hn hf hi
-  simp only [max_le_iff, abs_le] at h
-  let i : Fin 11 := ⟨(a+5).toNat, by omega⟩
-  let j : Fin 11 := ⟨(b+5).toNat, by omega⟩
-  let k : Fin 11 := ⟨(c+5).toNat, by omega⟩
-  have hA : (i.val:Int)-5=a := by dsimp [i]; omega
-  have hB : (j.val:Int)-5=b := by dsimp [j]; omega
-  have hC : (k.val:Int)-5=c := by dsimp [k]; omega
-  have t := coordinate_enumeration i j k
-  dsimp only at t
-  rw [hA,hB,hC] at t
-  exact t hn hf hi
-
-def negOne : Triple := (-1,0,0)
-
-/-- Integer powers of the unit ε = ∛2−1. -/
-def zpowEps : Int → Triple
-  | .ofNat n => pow eps n
-  | .negSucc n => pow epsInv (n+1)
-
-theorem zpow_succ (j : Int) : zpowEps (j+1) = mul (zpowEps j) eps := by
-  cases j with
-  | ofNat n => rfl
-  | negSucc n =>
-    cases n with
-    | zero => decide
-    | succ n =>
-      change pow epsInv (n+1) = mul (mul (pow epsInv (n+1)) epsInv) eps
-      rw [BealCubicNorm.mul_assoc, inv_mul_eps, BealCubicNorm.mul_one]
-
-theorem zpow_pred (j : Int) : zpowEps (j-1) = mul (zpowEps j) epsInv := by
-  have h := zpow_succ (j-1)
-  rw [show j-1+1=j by omega] at h
-  rw [h, BealCubicNorm.mul_assoc, eps_mul_inv, BealCubicNorm.mul_one]
-
-theorem zpow_add (j k : Int) : zpowEps (j+k) = mul (zpowEps j) (zpowEps k) := by
-  cases k with
-  | ofNat n =>
-    induction n with
-    | zero => change zpowEps (j+0) = mul (zpowEps j) one; rw [Int.add_zero, BealCubicNorm.mul_one]
-    | succ n ih =>
-      change zpowEps (j+((n:Int)+1)) = mul (zpowEps j) (mul (zpowEps (n:Int)) eps)
-      change zpowEps (j+(n:Int)) = mul (zpowEps j) (zpowEps (n:Int)) at ih
-      rw [← Int.add_assoc, zpow_succ, ih, BealCubicNorm.mul_assoc]
-  | negSucc n =>
-    induction n with
-    | zero => change zpowEps (j-1) = mul (zpowEps j) epsInv; exact zpow_pred j
-    | succ n ih =>
-      have h : j + Int.negSucc (n+1) = (j + Int.negSucc n)-1 := by omega
-      change zpowEps (j+Int.negSucc (n+1)) = mul (zpowEps j) (mul (zpowEps (Int.negSucc n)) epsInv)
-      rw [h, zpow_pred, ih, BealCubicNorm.mul_assoc]
-
-theorem zpow_mul_nat (j : Int) (n : Nat) : zpowEps ((n:Int)*j) = pow (zpowEps j) n := by
-  induction n with
-  | zero => change zpowEps (0*j) = one; rw [Int.zero_mul]; rfl
-  | succ n ih =>
-    change zpowEps (((n:Int)+1)*j) = mul (pow (zpowEps j) n) (zpowEps j)
-    rw [Int.add_mul, Int.one_mul, zpow_add, ih]
-
-theorem pow_product (x y : Triple) (n : Nat) :
-    pow (mul x y) n = mul (pow x n) (pow y n) := by
-  induction n with
-  | zero => exact (BealCubicNorm.mul_one one).symm
-  | succ n ih =>
-    simp only [pow,ih]
-    calc
-      mul (mul (pow x n) (pow y n)) (mul x y)
-          = mul (pow x n) (mul x (mul (pow y n) y)) := by
-              rw [BealCubicNorm.mul_assoc, ← BealCubicNorm.mul_assoc (pow y n) x, BealCubicNorm.mul_comm (pow y n) x, BealCubicNorm.mul_assoc]
-      _ = _ := (BealCubicNorm.mul_assoc _ _ _).symm
-
-/-- Every integral triple of norm ±1 is a sign times an integer power of ε. -/
-theorem units_generated (x : Triple) (hn : |BealCubicNorm.norm x| = 1) :
-    ∃ s : Triple, (s = one ∨ s = negOne) ∧ ∃ j : Int, x = mul s (zpowEps j) := by
-  generalize he : (height x).toNat = n
-  induction n using Nat.strong_induction_on generalizing x with
-  | h n ih =>
-    have hpos (t : Triple) : 0 ≤ height t := (abs_nonneg _).trans (le_max_left _ _)
-    by_cases hf : height (mul x eps) < height x
-    · have hn' : |BealCubicNorm.norm (mul x eps)| = 1 := by rw [BealCubicNorm.norm_mul,eps_norm,Int.mul_one]; exact hn
-      have hlt : (height (mul x eps)).toNat < n := by have := hpos (mul x eps); omega
-      obtain ⟨s,hs,j,hj⟩ := ih _ hlt _ hn' rfl
-      refine ⟨s,hs,j-1,?_⟩
-      rw [zpow_pred, ← BealCubicNorm.mul_assoc, ← hj, BealCubicNorm.mul_assoc, eps_mul_inv, BealCubicNorm.mul_one]
-    · by_cases hi : height (mul x epsInv) < height x
-      · have hn' : |BealCubicNorm.norm (mul x epsInv)| = 1 := by rw [BealCubicNorm.norm_mul,epsInv_norm,Int.mul_one]; exact hn
-        have hlt : (height (mul x epsInv)).toNat < n := by have := hpos (mul x epsInv); omega
-        obtain ⟨s,hs,j,hj⟩ := ih _ hlt _ hn' rfl
-        refine ⟨s,hs,j+1,?_⟩
-        rw [zpow_succ, ← BealCubicNorm.mul_assoc, ← hj, BealCubicNorm.mul_assoc, inv_mul_eps, BealCubicNorm.mul_one]
-      · obtain hp | hp := minimal_unit hn (le_of_not_gt hf) (le_of_not_gt hi)
-        · exact ⟨one, Or.inl rfl, 0, hp.trans (BealCubicNorm.mul_one one).symm⟩
-        · exact ⟨negOne, Or.inr rfl, 0, hp.trans (BealCubicNorm.mul_one negOne).symm⟩
-
-/-- The five explicit representatives used by the coefficient sieve suffice for
-every integral unit, including those of norm −1. -/
-theorem units_mod_fifth (x : Triple) (hn : |BealCubicNorm.norm x| = 1) :
-    ∃ i : Fin 5, ∃ y : Triple, x = mul (unit i) (pow y 5) := by
-  obtain ⟨s,hs,j,hj⟩ := units_generated x hn
-  let i : Fin 5 := ⟨(j%5).toNat, by omega⟩
-  have hri : (i.val:Int) = j%5 := by dsimp [i]; omega
-  have hsign : pow s 5 = s := by rcases hs with rfl | rfl <;> decide
-  refine ⟨i, mul s (zpowEps (j/5)), ?_⟩
-  have hi : unit i = zpowEps (i.val:Int) := unit_powers i
-  rw [pow_product,hsign,hi,hri, ← zpow_mul_nat, hj]
-  have he : j = j%5 + 5*(j/5) := by omega
-  calc
-    mul s (zpowEps j) = mul s (mul (zpowEps (j%5)) (zpowEps (5*(j/5)))) :=
-      congrArg (mul s) ((congrArg zpowEps he).trans (zpow_add _ _))
-    _ = _ := by rw [← BealCubicNorm.mul_assoc, BealCubicNorm.mul_comm s, BealCubicNorm.mul_assoc]; rfl
-
-end BealCubicUnits
-
-namespace BealCubicRing
-
-theorem coords_pow (x : R) (n : Nat) :
-    (x^n).coords = BealCubicNorm.pow x.coords n := by
-  induction n with
-  | zero => rw [pow_zero]; rfl
-  | succ n ih => rw [pow_succ, coords_mul, ih]; rfl
-
-theorem abs_norm_unit (u : Rˣ) : |BealCubicNorm.norm (u:R).coords| = 1 := by
-  have h : BealCubicNorm.norm (u:R).coords * BealCubicNorm.norm (↑u⁻¹:R).coords = 1 := by
-    rw [← BealCubicNorm.norm_mul, ← coords_mul, u.mul_inv]
-    rfl
-  have hh := congrArg Int.natAbs h
-  rw [Int.natAbs_mul] at hh
-  have hone : (BealCubicNorm.norm (u:R).coords).natAbs = 1 := Nat.eq_one_of_mul_eq_one_right hh
-  rw [← Int.natCast_natAbs, hone]
-  rfl
-
-theorem associated_to_mod_fifth {x : BealCubicNorm.Triple}
-    (hf : ∃ w : R, Associated (w^5) (R.mk x)) :
-    ∃ i : Fin 5, ∃ t : BealCubicNorm.Triple,
-      BealCubicNorm.mul (BealCubicNorm.unit i) (BealCubicNorm.pow t 5) = x := by
-  obtain ⟨w, u, hu⟩ := hf
-  obtain ⟨i, y, hy⟩ := BealCubicUnits.units_mod_fifth (u:R).coords (abs_norm_unit u)
-  have hu' : (u:R) = R.mk (BealCubicNorm.unit i) * (R.mk y)^5 := by
-    apply R.ext
-    rw [coords_mul, coords_pow]
-    exact hy
-  refine ⟨i, (w * R.mk y).coords, ?_⟩
-  have h : R.mk (BealCubicNorm.unit i) * (w * R.mk y)^5 = R.mk x := by
-    calc
-      _ = w^5 * (R.mk (BealCubicNorm.unit i) * (R.mk y)^5) := by rw [mul_pow]; ac_rfl
-      _ = w^5 * (u:R) := by rw [← hu']
-      _ = _ := hu
-  have h' := congrArg R.coords h
-  rw [coords_mul, coords_pow] at h'
-  exact h'
-
-end BealCubicRing
-
-namespace DyadicBeal
-
-/-- Coordinates of x + yt + zt² in the algebra t³ = 2. -/
-structure Cubic (R : Type*) where
-  x : R
-  y : R
-  z : R
-deriving DecidableEq
-
-private def times {R : Type*} [CommRing R] (a b : Cubic R) : Cubic R :=
-  ⟨a.x*b.x + 2*(a.y*b.z+a.z*b.y), a.x*b.y+a.y*b.x+2*a.z*b.z,
-    a.x*b.z+a.y*b.y+a.z*b.x⟩
-
-private def scale {R : Type*} [CommRing R] (s : R) (a : Cubic R) : Cubic R :=
-  ⟨s*a.x, s*a.y, s*a.z⟩
-
-/-- The five possible powers of the unit t−1 modulo fifth powers. -/
-def unitRep {R : Type*} [CommRing R] (j : Fin 5) : Cubic R :=
-  match j.val with
-  | 0 => ⟨1,0,0⟩
-  | 1 => ⟨-1,1,0⟩
-  | 2 => ⟨1,-2,1⟩
-  | 3 => ⟨1,3,-3⟩
-  | _ => ⟨-7,-2,6⟩
-
-def image {R : Type*} [CommRing R] (j : Fin 5) (a : Cubic R) : Cubic R :=
-  let sq := times a a
-  times (unitRep j) (times (times sq sq) a)
-
-/-- Consequence of ideal factorization in ℤ[∛2], with proof in the accompanying text. -/
-def UnitDescent : Prop := ∀ (a b t : ℕ), 0 < a → 0 < b → a.Coprime b → Odd a →
-    a^5+b^3 = 4*t^3 → ∃ j : Fin 5, ∃ g : Cubic ℤ,
-    image j g = ⟨-(b : ℤ), 0, (t : ℤ)⟩
-
-private def red {m : ℕ} (a : Cubic ℤ) : Cubic (ZMod m) := ⟨a.x,a.y,a.z⟩
-
-private theorem red_times {m : ℕ} (a b : Cubic ℤ) :
-    red (m := m) (times a b) = times (red a) (red b) := by
-  simp [red, times]
-
-private theorem red_image {m : ℕ} (j : Fin 5) (g : Cubic ℤ) :
-    red (m := m) (image j g) = image j (red g) := by
-  have hu : red (m := m) (unitRep j) = unitRep j := by
-    fin_cases j <;> norm_num [unitRep, red]
-  simp only [image, red_times, hu]
-
-private theorem times_scale {R : Type*} [CommRing R] (s t : R) (a b : Cubic R) :
-    times (scale s a) (scale t b) = scale (s*t) (times a b) := by
-  simp only [times, scale, Cubic.mk.injEq]; constructor
-  · ring
-  · constructor <;> ring
-
-private theorem image_scale {R : Type*} [CommRing R] (s : R) (j : Fin 5) (a : Cubic R) :
-    image j (scale s a) = scale (s^5) (image j a) := by
-  have one : scale (1 : R) (unitRep j) = unitRep j := by
-    cases (unitRep j : Cubic R); simp [scale]
-  simp only [image, times_scale]
-  conv_lhs => arg 1; rw [← one]
-  rw [times_scale, one_mul]
-  congr 1
-  ring
-
-private def agrees {m : ℕ} (j : Fin 5) (g : Cubic (ZMod m)) (s : ℕ) : Prop :=
-  (image j g).y = 0 ∧ (image j g).z = 2^(s/3)
-
-private theorem normalized {m n b d : ℕ} (h : ZMod m) (inv : h*2=1)
-    (hd : d.Coprime m) (j : Fin 5) (g : Cubic ℤ)
-    (hg : image j g = ⟨-(b : ℤ),0,2^(n/3)*(d : ℤ)^5⟩) :
-    ∃ v : Cubic (ZMod m), agrees j v (n % 15) := by
-  let u := (d : ZMod m)⁻¹
-  have ud : u*(d : ZMod m) = 1 :=
-    ZMod.inv_mul_of_unit _ ((ZMod.isUnit_iff_coprime d m).2 hd)
-  refine ⟨scale u (scale (h^(n/15)) (red g)), ?_⟩
-  dsimp [agrees]
-  rw [image_scale, image_scale, ← red_image, hg]
-  simp only [scale, red, Int.cast_zero, mul_zero, Int.cast_mul, Int.cast_pow,
-    Int.cast_ofNat, Int.cast_natCast, true_and]
-  have hn : n/3 = (n/15)*5 + (n%15)/3 := by omega
-  calc
-    _ = (u*(d : ZMod m))^5 * ((h^(n/15))^5 * 2^(n/3)) := by ring
-    _ = _ := by rw [ud, one_pow, one_mul, hn, pow_add, ← pow_mul, ← mul_assoc,
-                  ← mul_pow, inv, one_pow, one_mul]
-
-private def rules25 (j : Fin 5) (a : Cubic (ZMod 25)) : Prop :=
-  a.y = 0 → (a.z = 1 → j.val = 0) ∧ (a.z = 4 → j.val = 3) ∧ a.z ≠ 8 ∧ a.z ≠ 16 ∧
-    (a.z=0 → 5*a.x=0 ∨ j.val=0)
-
-private theorem agree25_reduced : ∀ (j : Fin 5) (x y z : Fin 5),
-    rules25 j (image j ⟨(x.val : ZMod 25), y.val, z.val⟩) := by
-  unfold rules25; decide +kernel
-
-private def fifth {R : Type*} [CommRing R] (a : Cubic R) : Cubic R :=
-  let sq := times a a
-  times (times sq sq) a
-
-set_option maxHeartbeats 800000 in
-private theorem fifth_lift (x y z s t u : ZMod 25) :
-    fifth ⟨x+5*s, y+5*t, z+5*u⟩ = fifth ⟨x,y,z⟩ := by
-  simp only [fifth, times, Cubic.mk.injEq]
-  constructor
-  · ring_nf; reduce_mod_char
-  · constructor <;> ring_nf <;> reduce_mod_char
-
-private theorem agree25 (j : Fin 5) (g : Cubic (ZMod 25)) : rules25 j (image j g) := by
-  have split (a : ZMod 25) : a = ((a.val%5 : ℕ) : ZMod 25) + 5*((a.val/5 : ℕ) : ZMod 25) := by
-    simpa using congrArg (fun n : ℕ => (n : ZMod 25)) (Nat.mod_add_div a.val 5).symm
-  obtain ⟨x,y,z⟩ := g
-  change rules25 j (times (unitRep j) (fifth ⟨x,y,z⟩))
-  rw [show fifth ⟨x,y,z⟩ = fifth ⟨((x.val%5 : ℕ) : ZMod 25), ((y.val%5 : ℕ) : ZMod 25),
-    ((z.val%5 : ℕ) : ZMod 25)⟩ from by
-      conv_lhs => rw [split x, split y, split z]
-      apply fifth_lift]
-  exact agree25_reduced j ⟨x.val%5, Nat.mod_lt _ (by decide)⟩
-    ⟨y.val%5, Nat.mod_lt _ (by decide)⟩ ⟨z.val%5, Nat.mod_lt _ (by decide)⟩
-
-
-private def ev {R : Type*} [CommRing R] (s : R) (g : Cubic R) := g.x+s*g.y+s^2*g.z
-
-private theorem ev_times {R : Type*} [CommRing R] {s : R} (hs : s^3=2) (a b : Cubic R) :
-    ev s (times a b) = ev s a * ev s b := by
-  simp only [ev,times]
-  linear_combination -(a.y*b.z+a.z*b.y+s*a.z*b.z)*hs
-
-private theorem impossible31 (x y z : ZMod 31) : ¬ agrees 3 ⟨x,y,z⟩ 8 := by
-  let g : Cubic (ZMod 31) := ⟨x,y,z⟩
-  change ¬ agrees 3 g 8
-  rintro ⟨hy,hz⟩
-  have restrict (s : ZMod 31) (hs : s^3 = 2) :
-      ∃ w : ZMod 31, (1+3*s-3*s^2)*w^5 = (image 3 g).x + s^2*4 := by
-    refine ⟨ev s g, ?_⟩
-    calc
-      _ = ev s (image 3 g) := by simp only [image, ev_times hs]; change _ = ev s ⟨1,3,-3⟩*_; dsimp [ev]; ring
-      _ = _ := by simp only [ev, hy, hz]; ring
-  have tab : ∀ c : ZMod 31, ¬ ((∃ w : ZMod 31, 27*w^5=c+2) ∧
-    (∃ w : ZMod 31, 30*w^5=c+10) ∧ (∃ w : ZMod 31, 8*w^5=c+19)) := by decide +kernel
-  apply tab (image 3 g).x
-  have h4 := restrict 4 (by decide)
-  have h7 := restrict 7 (by decide)
-  have h20 := restrict 20 (by decide)
-  reduce_mod_char at h4 h7 h20
-  exact ⟨h4, h7, h20⟩
-
-private theorem factor_rhs (n d p k : ℕ) (hk : k*p=15) :
-    2^n*d^15 = 2^(n%p)*(2^(n/p)*d^k)^p := by
-  rw [mul_pow, ← pow_mul, ← pow_mul, hk, ← mul_assoc, ← pow_add,
-    Nat.mul_comm (n/p) p, Nat.mod_add_div]
-
-/-- At 31 the three roots of t³=2 impose simultaneous scalar fifth-power conditions. -/
-private theorem roots31 (j : Fin 5) (g : Cubic (ZMod 31)) (hy : (image j g).y=0)
-    (s : ZMod 31) (hs : s^3=2) :
-    ∃ w : ZMod 31, ev s (unitRep j)*w^5 = (image j g).x+s^2*(image j g).z := by
-  refine ⟨ev s g, ?_⟩
-  calc
-    _ = ev s (image j g) := by simp only [image, ev_times hs]; ring
-    _ = _ := by simp [ev,hy]
-
-private theorem unit_zero31 (g : Cubic (ZMod 31)) {v : ZMod 31}
-    (hy : (image 0 g).y=0) (hz : (image 0 g).z=v) (hv : v=1 ∨ v=4 ∨ v=8) : False := by
-  have tab : ∀ v : ZMod 31, v=1 ∨ v=4 ∨ v=8 → ∀ c : ZMod 31,
-      ¬ ((∃ w : ZMod 31, w^5=c+16*v) ∧ (∃ w : ZMod 31, w^5=c+18*v) ∧
-      (∃ w : ZMod 31, w^5=c+28*v)) := by decide +kernel
-  apply tab v hv (image 0 g).x
-  have a := roots31 0 g hy 4 (by decide)
-  have b := roots31 0 g hy 7 (by decide)
-  have c := roots31 0 g hy 20 (by decide)
-  simp only [hz] at a b c
-  norm_num [ev,unitRep] at a b c
-  reduce_mod_char at a b c
-  exact ⟨a,b,c⟩
-
-private theorem unit_three_scalar31 (g : Cubic (ZMod 31))
-    (hy : (image 3 g).y=0) (hz : (image 3 g).z=0) : (image 3 g).x=0 := by
-  have tab : ∀ c : ZMod 31, (∃ w : ZMod 31, 27*w^5=c) →
-    (∃ w : ZMod 31, 30*w^5=c) → c=0 := by decide +kernel
-  apply tab
-  · have h := roots31 3 g hy 4 (by decide)
-    norm_num [ev,unitRep,hz] at h
-    reduce_mod_char at h
-    exact h
-  · have h := roots31 3 g hy 7 (by decide)
-    norm_num [ev,unitRep,hz] at h
-    reduce_mod_char at h
-    exact h
-
-private theorem unit_zero11 : ∀ x y z : ZMod 11, ¬ (agrees 0 ⟨x,y,z⟩ 2 ∨
-    agrees 0 ⟨x,y,z⟩ 11 ∨ agrees 0 ⟨x,y,z⟩ 14) := by unfold agrees; decide +kernel
-
-private theorem image_divisor {m n b d : ℕ} (j : Fin 5) (g : Cubic ℤ)
-    (hg : image j g = ⟨-(b : ℤ),0,2^(n/3)*(d : ℤ)^5⟩) (hd : (d : ZMod m)^5=0) :
-    image j (red (m := m) g) = ⟨-(b : ZMod m),0,0⟩ := by
-  rw [← red_image, hg]
-  simp [red,hd]
-
-private theorem odd_addends {a b : ℕ} (hab : a.Coprime b) (h2 : 2 ∣ a^5+b^3) :
-    Odd a ∧ Odd b := by
-  have he := (ZMod.natCast_eq_zero_iff _ _).mpr h2
-  push_cast at he
-  have tab : ∀ x y : ZMod 2, x^5+y^3=0 → x=y := by decide
-  have same := (ZMod.natCast_eq_natCast_iff' a b 2).mp (tab a b he)
-  by_cases h : a%2=0
-  · have := Nat.dvd_gcd (Nat.dvd_of_mod_eq_zero h) (Nat.dvd_of_mod_eq_zero (same ▸ h))
-    exact (Nat.prime_two.not_dvd_one (hab ▸ this)).elim
-  · rw [Nat.odd_iff, Nat.odd_iff]; omega
-
-private theorem coprime_sum {a b : ℕ} (hab : a.Coprime b) (p k : ℕ) :
-    (a^p+b^(k+1)).Coprime b := by
-  rw [pow_succ, Nat.coprime_add_mul_right_left]
-  exact hab.pow_left p
-
-/-- The three primes impose distinct necessary conditions on the fifteenth-power factor. -/
-theorem sieve_divisors (lift : UnitDescent) {a b d n : ℕ} (ha : 0<a) (hb : 0<b)
-    (hab : a.Coprime b) (hn : n%3=2) (h5 : ¬5∣n)
-    (eqn : a^5+b^3=2^n*d^15) :
-    (5∣d ∨ n%15=2) ∧ (11∣d ∨ n%15=8) ∧ (31∣d ∨ n%15=14) := by
-  have evenSum : 2 ∣ a^5+b^3 := eqn ▸ dvd_mul_of_dvd_left
-    (dvd_pow_self 2 (by omega : n≠0)) _
-  have oa := (odd_addends hab evenSum).1
-  have rhsCop : (2^n*d^15).Coprime b := eqn ▸ coprime_sum hab 5 2
-  have hdb := rhsCop.coprime_dvd_left
-    ((dvd_pow_self d (by decide : 15≠0)).trans (dvd_mul_left _ _))
-  have factor := factor_rhs n d 3 5 (by decide)
-  rw [hn] at factor
-  obtain ⟨j,g,hg⟩ := lift a b _ ha hb hab oa (eqn.trans factor)
-  push_cast at hg
-  have cases : n%15=2 ∨ n%15=8 ∨ n%15=11 ∨ n%15=14 := by omega
-  have unit_cases : (j=0 ∧ (5∣d ∨ n%15=2)) ∨ (j=3 ∧ n%15=8) := by
-    by_cases div5 : 5∣d
-    · obtain ⟨k,hk⟩ := div5
-      have z : (d : ZMod 25)^5=0 := by
-        rw [hk]; push_cast; rw [mul_pow, show (5:ZMod 25)^5=0 by decide, zero_mul]
-      have him := image_divisor j g hg z
-      have hz := agree25 j (red (m := 25) g) (by rw [him])
-      obtain hh | hj := hz.2.2.2.2 (by rw [him])
-      · rw [him] at hh
-        have bu : IsUnit (b : ZMod 25) := (ZMod.isUnit_iff_coprime _ _).2
-          ((hdb.coprime_dvd_left (show 5∣d from ⟨k,hk⟩)).symm.pow_right 2)
-        have hzero : (5 : ZMod 25) = 0 := by
-          apply (bu.neg.mul_left_cancel)
-          simpa [mul_comm] using hh
-        exact (by decide : (5 : ZMod 25) ≠ 0) hzero |>.elim
-      · exact Or.inl ⟨Fin.ext hj, Or.inl ⟨k,hk⟩⟩
-    · have cp : d.Coprime 25 := ((Nat.prime_five.coprime_iff_not_dvd.mpr div5).symm).pow_right 2
-      obtain ⟨v,hy,hz⟩ := normalized (m := 25) 13 (by decide) cp j g hg
-      obtain ⟨one,four,eight,sixteen,_⟩ := agree25 j v hy
-      rcases cases with h | h | h | h <;> rw [h] at hz
-      · exact Or.inl ⟨Fin.ext (one (by norm_num at hz; exact hz)), Or.inr h⟩
-      · exact Or.inr ⟨Fin.ext (four (by norm_num at hz; exact hz)), h⟩
-      · exact (eight (by norm_num at hz; exact hz)).elim
-      · exact (sixteen (by norm_num at hz; exact hz)).elim
-  rcases unit_cases with ⟨rfl, h25⟩ | ⟨rfl,h8⟩
-  · refine ⟨h25, ?_, ?_⟩
-    · by_cases di : 11∣d
-      · exact Or.inl di
-      · right
-        have cp : d.Coprime 11 := ((by decide : Nat.Prime 11).coprime_iff_not_dvd.mpr di).symm
-        obtain ⟨⟨x,y,z⟩, hv⟩ := normalized (m := 11) 6 (by decide) cp 0 g hg
-        rcases cases with h | h | h | h <;> rw [h] at hv
-        · exact (unit_zero11 x y z (Or.inl hv)).elim
-        · exact h
-        · exact (unit_zero11 x y z (Or.inr (Or.inl hv))).elim
-        · exact (unit_zero11 x y z (Or.inr (Or.inr hv))).elim
-    · by_cases di : 31∣d
-      · exact Or.inl di
-      · right
-        have cp : d.Coprime 31 := ((by decide : Nat.Prime 31).coprime_iff_not_dvd.mpr di).symm
-        obtain ⟨v,hy,hz⟩ := normalized (m := 31) 16 (by decide) cp 0 g hg
-        rcases cases with h | h | h | h <;> rw [h] at hz
-        · exact (unit_zero31 v hy hz (by decide)).elim
-        · exact (unit_zero31 v hy hz (by decide)).elim
-        · exact (unit_zero31 v hy hz (by decide)).elim
-        · exact h
-  · by_cases di : 31∣d
-    · have z : (d : ZMod 31)=0 := (ZMod.natCast_eq_zero_iff _ _).2 di
-      have him := image_divisor 3 g hg (by rw [z]; decide : (d : ZMod 31)^5=0)
-      have h := unit_three_scalar31 (red (m := 31) g) (by rw [him]) (by rw [him])
-      rw [him] at h
-      have bzero : (b : ZMod 31)=0 := neg_eq_zero.mp h
-      have bd := (ZMod.natCast_eq_zero_iff _ _).1 bzero
-      have bad : 31∣1 := hdb ▸ Nat.dvd_gcd di bd
-      omega
-    · have cp : d.Coprime 31 := ((by decide : Nat.Prime 31).coprime_iff_not_dvd.mpr di).symm
-      obtain ⟨⟨x,y,z⟩, hv⟩ := normalized (m := 31) 16 (by decide) cp 3 g hg
-      exact (impossible31 x y z (h8 ▸ hv)).elim
-
-
-private theorem three_coprime {a b t : ℕ} (hc : a.Coprime b)
-    (eqn : a^5+b^3=4*t^3) : a.Coprime 3 := by
-  apply Nat.Coprime.symm
-  apply (Nat.Prime.coprime_iff_not_dvd Nat.prime_three).2
-  intro ha
-  obtain ⟨s,hs⟩ := ha
-  have e : (a : ZMod 9)^5 + (b : ZMod 9)^3 = 4*(t : ZMod 9)^3 := by
-    exact_mod_cast congrArg (fun n : ℕ => (n : ZMod 9)) eqn
-  have tab : ∀ x y z : ZMod 9, (3*x)^5+y^3=4*z^3 → y.val % 3 = 0 := by decide
-  rw [hs] at e
-  push_cast at e
-  have hy := tab s b t e
-  rw [ZMod.val_natCast] at hy
-  have hb : 3 ∣ b := Nat.dvd_of_mod_eq_zero (by omega)
-  exact Nat.prime_three.not_dvd_one (hc ▸ Nat.dvd_gcd (hs ▸ dvd_mul_right 3 s) hb)
-
-open BealCubicRing in
-private theorem associated_general {a b t : ℕ} (hc : a.Coprime b) (eqn : a^5+b^3=4*t^3) :
-    ∃ w : R, Associated (w^5) (R.mk (-(b : ℤ),0,(t : ℤ))) := by
-  let f := (t : R)*alpha^2-b
-  let g := 3*(b:R)^2 + f*(f+3*b)
-  have prime_to : a.Coprime (3*b^2) := (three_coprime hc eqn).mul_right (hc.pow_right 2)
-  have hbez : IsCoprime (a:R) (3*(b:R)^2) := by
-    simpa using prime_to.isCoprime.map (Int.castRingHom R)
-  have eqR := congrArg (fun k : ℕ => (k : R)) eqn
-  push_cast at eqR
-  have product : f*g=(a:R)^5 := by
-    calc
-      _ = ((t:R)*alpha^2)^3-(b:R)^3 := by dsimp [g,f]; ring
-      _ = (t:R)^3*(alpha^3)^2-(b:R)^3 := by ring
-      _ = _ := by rw [alpha_cube]; linear_combination -eqR
-  have fifth := exists_associated_pow_of_mul_eq_pow'
-    (BealCubicExtraction.coprime_factors hbez product) product
-  have hcoords : f = R.mk (-(b : ℤ),0,(t : ℤ)) := by
-    apply R.ext
-    have ht : (t : R) = ((t : ℤ) : R) := by simp
-    have hb : (b : R) = ((b : ℤ) : R) := by simp
-    dsimp only [f]
-    rw [coords_sub, coords_mul, ht, coords_intCast, hb, coords_intCast]
-    have halpha : (alpha^2).coords = (0,0,1) := by decide
-    simp [halpha, BealCubicDivision.sub, BealCubicNorm.mul]
-  rwa [← hcoords]
-
-/-- The ideal and unit input to the weighted classification, with no hypotheses. -/
-theorem unitDescent_proved : UnitDescent := by
-  intro a b t _ _ hc _ eqn
-  obtain ⟨j, g, hg⟩ := BealCubicRing.associated_to_mod_fifth (associated_general hc eqn)
-  rcases g with ⟨x,y,z⟩
-  refine ⟨j, ⟨x,y,z⟩, ?_⟩
-  have fifth (v : BealCubicNorm.Triple) : BealCubicNorm.pow v 5 =
-      BealCubicNorm.mul (BealCubicNorm.mul (BealCubicNorm.mul v v) (BealCubicNorm.mul v v)) v := by
-    simp [BealCubicNorm.pow, BealCubicNorm.one_mul, BealCubicNorm.mul_assoc]
-  rw [fifth] at hg
-  have units : (BealCubicNorm.unit j).1 = (unitRep (R := ℤ) j).x ∧
-      (BealCubicNorm.unit j).2.1 = (unitRep (R := ℤ) j).y ∧
-      (BealCubicNorm.unit j).2.2 = (unitRep (R := ℤ) j).z := by
-    fin_cases j <;> decide
-  apply (show ∀ v w : Cubic ℤ, (v.x,v.y,v.z)=(w.x,w.y,w.z) → v=w by
-    rintro ⟨_,_,_⟩ ⟨_,_,_⟩ h; simpa using h)
-  rw [← hg]
-  simp only [BealCubicNorm.mul, units.1, units.2.1, units.2.2]
-  rfl
-
-/-- For n = 2 (mod 3) and 5 ∤ n, each prime yields a divisibility
-alternative controlled by the residue of n modulo 15. -/
-theorem necessary_divisors {a b d n : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : a.Coprime b)
-    (hn : n%3=2) (h5 : ¬5∣n) (eqn : a^5+b^3=2^n*d^15) :
-    (5∣d ∨ n%15=2) ∧ (11∣d ∨ n%15=8) ∧ (31∣d ∨ n%15=14) :=
-  sieve_divisors unitDescent_proved ha hb hc hn h5 eqn
-
-/-- For the Beal signature (5,3,11) and right base 2s¹⁵, a primitive
-solution forces each of 5, 11 and 31 to divide s. -/
-theorem eleven_forces_1705 {a b s : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : a.Coprime b)
-    (eqn : a^5+b^3=(2*s^15)^11) : 1705∣s := by
-  have e : a^5+b^3=2^11*(s^11)^15 := by simpa only [mul_pow, ← pow_mul] using eqn
-  obtain ⟨h5,h11,h31⟩ := necessary_divisors ha hb hc (by decide : 11%3=2) (by decide) e
-  have d5 := Nat.prime_five.dvd_of_dvd_pow (h5.resolve_right (by decide))
-  have d11 := (by decide : Nat.Prime 11).dvd_of_dvd_pow (h11.resolve_right (by decide))
-  have d31 := (by decide : Nat.Prime 31).dvd_of_dvd_pow (h31.resolve_right (by decide))
-  exact (by decide : (55:ℕ).Coprime 31).mul_dvd_of_dvd_of_dvd
-    ((by decide : (5:ℕ).Coprime 11).mul_dvd_of_dvd_of_dvd d5 d11) d31
-
-end DyadicBeal
+private theorem mod11_kill :
+    ∀ b Y : ZMod 11, (Y = 3 ∨ Y = 8) →
+      ¬ (((-b + 5 * Y) ^ 2 = 0 ∨ (-b + 5 * Y) ^ 2 = 1) ∧
+         (pow121_24 (-b + 6 * Y, 4 * Y) = (0, 0) ∨ pow121_24 (-b + 6 * Y, 4 * Y) = (1, 0))) := by
+  decide
+
+private theorem s_mod11 :
+    ∀ s : ZMod 11, s ≠ 0 → 8 * s ^ 55 = 3 ∨ 8 * s ^ 55 = 8 := by decide
+
+private def phi31 (rt : ZMod 31) (x : C2) : ZMod 31 :=
+  (x.a : ZMod 31) + rt * (x.b : ZMod 31) + rt ^ 2 * (x.c : ZMod 31)
+
+private theorem phi31_mul {rt : ZMod 31} (hrt : rt ^ 3 = 2) (x y : C2) :
+    phi31 rt (x * y) = phi31 rt x * phi31 rt y := by
+  rw [c2_m]; dsimp only [phi31]; push_cast
+  linear_combination -((x.b : ZMod 31) * y.c + x.c * y.b + x.c * y.c * rt) * hrt
+
+private theorem phi31_pow5 {rt : ZMod 31} (hrt : rt ^ 3 = 2) (x : C2) :
+    phi31 rt (x ^ 5) = (phi31 rt x) ^ 5 := by
+  rw [show x ^ 5 = (x * x) * (x * x) * x by ring, phi31_mul hrt, phi31_mul hrt, phi31_mul hrt]; ring
+
+private theorem zmod31_pow5_6 : ∀ u : ZMod 31, (u ^ 5) ^ 6 = 0 ∨ (u ^ 5) ^ 6 = 1 := by decide
+
+private theorem s_mod31 :
+    ∀ s : ZMod 31, s ≠ 0 →
+      8 * s ^ 55 = 8 ∨ 8 * s ^ 55 = 9 ∨ 8 * s ^ 55 = 14 ∨
+      8 * s ^ 55 = 17 ∨ 8 * s ^ 55 = 22 ∨ 8 * s ^ 55 = 23 := by
+  have h5 : ∀ s : ZMod 31, s ≠ 0 →
+      8 * (s ^ 5) ^ 5 = 8 ∨ 8 * (s ^ 5) ^ 5 = 9 ∨ 8 * (s ^ 5) ^ 5 = 14 ∨
+      8 * (s ^ 5) ^ 5 = 17 ∨ 8 * (s ^ 5) ^ 5 = 22 ∨ 8 * (s ^ 5) ^ 5 = 23 := by decide
+  intro s hs
+  have : Fact (Nat.Prime 31) := ⟨by decide⟩
+  have h30 : s ^ 30 = 1 := ZMod.pow_card_sub_one_eq_one hs
+  have h55 : s ^ 55 = (s ^ 5) ^ 5 := by
+    calc s ^ 55 = s ^ 30 * (s ^ 5) ^ 5 := by ring
+      _ = (s ^ 5) ^ 5 := by rw [h30, one_mul]
+  rw [h55]; exact h5 s hs
+
+private theorem mod31_kill :
+    ∀ b Y : ZMod 31, (Y = 8 ∨ Y = 9 ∨ Y = 14 ∨ Y = 17 ∨ Y = 22 ∨ Y = 23) →
+      ¬ ((((-b + 16 * Y) ^ 6 = 0 ∨ (-b + 16 * Y) ^ 6 = 1) ∧
+          ((-b + 18 * Y) ^ 6 = 0 ∨ (-b + 18 * Y) ^ 6 = 1)) ∧
+         ((-b + 28 * Y) ^ 6 = 0 ∨ (-b + 28 * Y) ^ 6 = 1)) := by decide
 
 theorem OMA.solution : OMA.R_BealConjecture_beal_conjecture_R3_H1_R2.H1 := by
-  intro a b s ha hb hc eqn
-  exact DyadicBeal.eleven_forces_1705 ha hb hc eqn
+  intro a b s _ _ hab heq
+  set Y : ℤ := 8 * (s : ℤ) ^ 55
+  have heqZ : (a : ℤ) ^ 5 + (b : ℤ) ^ 3 = 4 * Y ^ 3 := by
+    have hN : a ^ 5 + b ^ 3 = 4 * (8 * s ^ 55) ^ 3 := by rw [heq]; ring
+    dsimp only [Y]; exact_mod_cast hN
+  have hcopZ : IsCoprime (a : ℤ) (b : ℤ) := Int.isCoprime_iff_gcd_eq_one.mpr hab.gcd_eq_one
+  obtain ⟨r, β, hr, hγ⟩ := c2_descent_5 hcopZ heqZ
+  obtain ⟨x0, y0, z0, hβ25⟩ := red25_pow5_mod5 β
+  have hred : (-(b : ZMod 25), (0 : ZMod 25), (Y : ZMod 25)) =
+      mul25 (eps25 ⟨r, hr⟩) (pow25_5 ((x0.1 : ZMod 25), (y0.1 : ZMod 25), (z0.1 : ZMod 25))) := by
+    have h1 := congrArg red25 hγ
+    rw [red25_mul, red25_eps_pow ⟨r, hr⟩, hβ25] at h1
+    dsimp only [red25] at h1
+    rw [Int.cast_neg, Int.cast_natCast, Int.cast_zero] at h1
+    exact h1
+  have hcop25 : (5 : ZMod 25) * -(b : ZMod 25) ≠ 0 ∨ (5 : ZMod 25) * (Y : ZMod 25) ≠ 0 := by
+    by_contra h; push Not at h
+    have h5bZ : (5 : ℤ) ∣ (b : ℤ) := by
+      have hd : (25 : ℤ) ∣ 5 * -(b : ℤ) :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd (5 * -(b : ℤ)) 25).mp (by push_cast; exact h.1)
+      obtain ⟨k, hk⟩ := hd; exact ⟨-k, by omega⟩
+    have h5YZ : (5 : ℤ) ∣ Y := by
+      have hd : (25 : ℤ) ∣ 5 * Y :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd (5 * Y) 25).mp (by push_cast; exact h.2)
+      obtain ⟨k, hk⟩ := hd; exact ⟨k, by omega⟩
+    have h5aZ : (5 : ℤ) ∣ (a : ℤ) ^ 5 := by
+      obtain ⟨kb, hkb⟩ := h5bZ; obtain ⟨kY, hkY⟩ := h5YZ
+      exact ⟨4 * 25 * kY ^ 3 - 25 * kb ^ 3, by rw [hkb, hkY] at heqZ; linear_combination heqZ⟩
+    have h5b : 5 ∣ b := Int.ofNat_dvd.mp h5bZ
+    have h5a : 5 ∣ a := (by decide : Nat.Prime 5).dvd_of_dvd_pow (Int.ofNat_dvd.mp (by exact_mod_cast h5aZ))
+    exact (by decide : ¬ 5 ∣ 1) (hab.gcd_eq_one ▸ Nat.dvd_gcd h5a h5b)
+  have h25 := mod25_table x0 y0 z0 ⟨r, hr⟩ (by rw [← hred]) (by rw [← hred]; exact hcop25)
+  rw [← hred] at h25
+  have h5s : 5 ∣ s := by
+    by_contra hns
+    have hs5 : (5 : ZMod 25) * (s : ZMod 25) ≠ 0 := fun h0 => by
+      have hd : (25 : ℤ) ∣ 5 * (s : ℤ) :=
+        (ZMod.intCast_zmod_eq_zero_iff_dvd (5 * (s : ℤ)) 25).mp (by push_cast; exact h0)
+      obtain ⟨k, hk⟩ := hd; exact hns (Int.ofNat_dvd.mp ⟨k, by omega⟩)
+    have hY25 : (Y : ZMod 25) = 8 * (s : ZMod 25) ^ 55 := by dsimp only [Y]; push_cast; rfl
+    rcases s_mod25 (s : ZMod 25) hs5 with h | h | h | h <;> rw [← hY25] at h
+    · exact h25.1.1 h
+    · exact h25.1.2.1 h
+    · exact h25.1.2.2.1 h
+    · exact h25.1.2.2.2 h
+  have hY0_25 : (Y : ZMod 25) = 0 := by
+    obtain ⟨s', rfl⟩ := h5s
+    have hd : (25 : ℤ) ∣ Y := ⟨8 * 5 ^ 53 * (s' : ℤ) ^ 55, by dsimp only [Y]; push_cast; ring⟩
+    exact (ZMod.intCast_zmod_eq_zero_iff_dvd Y 25).mpr hd
+  have hr0 : r = 0 := h25.2 hY0_25
+  rw [hr0, pow_zero, one_mul] at hγ
+  have h11s : 11 ∣ s := by
+    by_contra hns
+    have hs11 : (s : ZMod 11) ≠ 0 := fun h0 => hns ((ZMod.natCast_eq_zero_iff s 11).mp h0)
+    have hY11 : (Y : ZMod 11) = 8 * (s : ZMod 11) ^ 55 := by dsimp only [Y]; push_cast; rfl
+    have hφ : (-(b : ZMod 11) + 5 * (Y : ZMod 11)) = (phi11 β) ^ 5 := by
+      have h1 := congrArg phi11 hγ; rw [phi11_pow5] at h1
+      dsimp only [phi11] at h1; push_cast at h1; rw [mul_zero, add_zero] at h1; exact h1
+    have hψ : (-(b : ZMod 11) + 6 * (Y : ZMod 11), 4 * (Y : ZMod 11)) = pow121_5 (psi11 β) := by
+      have h1 := congrArg psi11 hγ; rw [psi11_pow5] at h1
+      dsimp only [psi11] at h1; push_cast at h1; rw [zero_add] at h1; exact h1
+    exact mod11_kill (b : ZMod 11) (Y : ZMod 11) (hY11.symm ▸ s_mod11 (s : ZMod 11) hs11)
+      ⟨by rw [hφ]; exact zmod11_pow5_2 (phi11 β), by rw [hψ]; exact f121_pow5_24 (psi11 β).1 (psi11 β).2⟩
+  have h31s : 31 ∣ s := by
+    by_contra hns
+    have hs31 : (s : ZMod 31) ≠ 0 := fun h0 => hns ((ZMod.natCast_eq_zero_iff s 31).mp h0)
+    have hY31 : (Y : ZMod 31) = 8 * (s : ZMod 31) ^ 55 := by dsimp only [Y]; push_cast; rfl
+    have hrt : ∀ (rt : ZMod 31), rt ^ 3 = 2 →
+        (-(b : ZMod 31) + rt ^ 2 * (Y : ZMod 31)) ^ 6 = 0 ∨
+        (-(b : ZMod 31) + rt ^ 2 * (Y : ZMod 31)) ^ 6 = 1 := fun rt hrt3 => by
+      have h1 := congrArg (phi31 rt) hγ; rw [phi31_pow5 hrt3] at h1
+      dsimp only [phi31] at h1; push_cast at h1; rw [mul_zero, add_zero] at h1
+      rw [h1]; exact zmod31_pow5_6 (phi31 rt β)
+    have h4 := hrt 4 (by decide); have h7 := hrt 7 (by decide); have h20 := hrt 20 (by decide)
+    rw [show (4 : ZMod 31) ^ 2 = 16 by decide] at h4
+    rw [show (7 : ZMod 31) ^ 2 = 18 by decide] at h7
+    rw [show (20 : ZMod 31) ^ 2 = 28 by decide] at h20
+    exact mod31_kill (b : ZMod 31) (Y : ZMod 31) (hY31.symm ▸ s_mod31 (s : ZMod 31) hs31) ⟨⟨h4, h7⟩, h20⟩
+  have h55 : 55 ∣ s := (by decide : Nat.Coprime 5 11).mul_dvd_of_dvd_of_dvd h5s h11s
+  exact (by decide : Nat.Coprime 55 31).mul_dvd_of_dvd_of_dvd h55 h31s

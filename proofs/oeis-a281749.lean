@@ -594,36 +594,41 @@ private lemma a_eq_aGrid (n : ℕ) (hn : n ≤ 20) : a n = aGrid n := by
   rw [cell_eq_gridVal n hn (k : ℤ) 0]
   simp
 
-private lemma a_val_0 : a 0 = 1 := by rw [a_eq_aGrid 0 (by omega)]; decide
-private lemma a_val_1 : a 1 = 10 := by rw [a_eq_aGrid 1 (by omega)]; decide
-private lemma a_val_2 : a 2 = 111 := by rw [a_eq_aGrid 2 (by omega)]; decide
-private lemma a_val_3 : a 3 = 10 := by rw [a_eq_aGrid 3 (by omega)]; decide
-private lemma a_val_4 : a 4 = 10111 := by rw [a_eq_aGrid 4 (by omega)]; decide
-private lemma a_val_5 : a 5 = 111010 := by rw [a_eq_aGrid 5 (by omega)]; decide
-private lemma a_val_6 : a 6 = 10111 := by rw [a_eq_aGrid 6 (by omega)]; decide
-private lemma a_val_7 : a 7 = 10101010 := by rw [a_eq_aGrid 7 (by omega)]; decide
-private lemma a_val_8 : a 8 = 111010111 := by rw [a_eq_aGrid 8 (by omega)]; decide
-private lemma a_val_9 : a 9 = 10111010 := by rw [a_eq_aGrid 9 (by omega)]; decide
-private lemma a_val_10 : a 10 = 10101010111 := by rw [a_eq_aGrid 10 (by omega)]; decide
-private lemma a_val_11 : a 11 = 111011101010 := by rw [a_eq_aGrid 11 (by omega)]; decide
-private lemma a_val_12 : a 12 = 10101010111 := by rw [a_eq_aGrid 12 (by omega)]; decide
-private lemma a_val_13 : a 13 = 10101110111010 := by rw [a_eq_aGrid 13 (by omega)]; decide
-private lemma a_val_14 : a 14 = 111010101010111 := by rw [a_eq_aGrid 14 (by omega)]; decide
-private lemma a_val_15 : a 15 = 10111011101010 := by rw [a_eq_aGrid 15 (by omega)]; decide
-private lemma a_val_16 : a 16 = 10101010101010111 := by rw [a_eq_aGrid 16 (by omega)]; decide
-private lemma a_val_17 : a 17 = 111011101010111010 := by rw [a_eq_aGrid 17 (by omega)]; decide
-private lemma a_val_18 : a 18 = 10101010101010111 := by rw [a_eq_aGrid 18 (by omega)]; decide
-private lemma a_val_19 : a 19 = 10101110101011101010 := by rw [a_eq_aGrid 19 (by omega)]; decide
+private def avT : ℕ → ℤ
+  | 0 => 1
+  | 1 => 10
+  | 2 => 111
+  | 3 => 10
+  | 4 => 10111
+  | 5 => 111010
+  | 6 => 10111
+  | 7 => 10101010
+  | 8 => 111010111
+  | 9 => 10111010
+  | 10 => 10101010111
+  | 11 => 111011101010
+  | 12 => 10101010111
+  | 13 => 10101110111010
+  | 14 => 111010101010111
+  | 15 => 10111011101010
+  | 16 => 10101010101010111
+  | 17 => 111011101010111010
+  | 18 => 10101010101010111
+  | 19 => 10101110101011101010
+  | _ => 0
+
+private lemma av (n : ℕ) (hn : n < 20) : a n = avT n := by
+  interval_cases n <;> (rw [a_eq_aGrid _ (by omega)] <;> decide)
 
 private lemma diff8 (n : ℕ) (hn : 16 ≤ n) :
     a n - a (n - 8) = (10 : ℤ) ^ (n - 9) * Cval n := by
   by_cases h20 : 20 ≤ n
   · exact diff8_ge20 n h20
   · interval_cases n
-    · norm_num [a_val_16, a_val_8, Cval]
-    · norm_num [a_val_17, a_val_9, Cval]
-    · norm_num [a_val_18, a_val_10, Cval]
-    · norm_num [a_val_19, a_val_11, Cval]
+    · norm_num [av, avT, Cval]
+    · norm_num [av, avT, Cval]
+    · norm_num [av, avT, Cval]
+    · norm_num [av, avT, Cval]
 
 private lemma Cval_recur (n : ℕ) (hn : 4 ≤ n) :
     Cval n + Cval (n - 1) - Cval (n - 3) - Cval (n - 4) = 0 := by
@@ -702,9 +707,7 @@ private lemma gf :
     push_cast
     linarith
   · interval_cases n <;>
-      norm_num [a_val_0, a_val_1, a_val_2, a_val_3, a_val_4, a_val_5, a_val_6, a_val_7, a_val_8,
-        a_val_9, a_val_10, a_val_11, a_val_12, a_val_13, a_val_14, a_val_15, a_val_16, a_val_17,
-        a_val_18, a_val_19]
+      norm_num [av, avT]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a281749.main := by
   exact ⟨recur_rat, gf⟩

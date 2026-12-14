@@ -12,7 +12,7 @@ namespace OMA.P_mo_138010
 noncomputable def g (j : ℕ) : Polynomial ℤ :=
   if j = 0 then 1 else (X - C 1) * (X - C 2)
 
-lemma g_eval (j : ℕ) : (g j).eval (1 : ℤ) = (g j).eval (2 : ℤ) := by
+lemma g_eval (j : ℕ) : (g j).eval 1 = (g j).eval 2 := by
   unfold g
   split_ifs <;> simp
 
@@ -21,9 +21,9 @@ lemma g_deg : 0 < (g 1).natDegree := by
   rw [if_neg (by norm_num)]
   have h : ((X - C 1) * (X - C 2) :
       Polynomial ℤ).natDegree = 2 := by
-    rw [Polynomial.natDegree_mul (Polynomial.X_sub_C_ne_zero (1 : ℤ))
-      (Polynomial.X_sub_C_ne_zero (2 : ℤ))]
-    rw [Polynomial.natDegree_X_sub_C, Polynomial.natDegree_X_sub_C]
+    rw [natDegree_mul (X_sub_C_ne_zero (1 : ℤ))
+      (X_sub_C_ne_zero (2 : ℤ))]
+    rw [natDegree_X_sub_C, natDegree_X_sub_C]
   omega
 
 end OMA.P_mo_138010
@@ -39,3 +39,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_138010.main) := by
       exact g_eval (k i))
   have := congrFun hσ 0
   simp at this
+

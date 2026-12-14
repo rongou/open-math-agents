@@ -1,11 +1,10 @@
 import OMAStatements.S_arxiv_1910_05120
 import Mathlib
 
-namespace OMA.P_arxiv_1910_05120
 
 open OMA.S_arxiv_1910_05120
 
-private lemma mem_explicitReflectionRules_iff {n : ℕ} {E : Finset (VisibleRule n)}
+private lemma q1 {n : ℕ} {E : Finset (VisibleRule n)}
     {r : VisibleRule n} :
     r ∈ explicitReflectionRules E ↔
       ∃ (F : VisibleRule n) (_ : F ∈ E) (p : Finset ℕ × Multiset (Fin n)) (hp : p ∈ F.premises),
@@ -19,13 +18,13 @@ private lemma mem_explicitReflectionRules_iff {n : ℕ} {E : Finset (VisibleRule
     exact ⟨F, hF, p, hp, rfl⟩
 
 /-- Lemma 1 of arXiv:1910.05120: a context-changing definitional equation is unsolvable. -/
-private lemma lemma_context_changing {n : ℕ} (E : Finset (VisibleRule n))
+private lemma q2 {n : ℕ} (E : Finset (VisibleRule n))
     (hcc : IsContextChanging E) : ¬ IsSolvableDefEq E := by
   rintro ⟨_, _, hcut⟩
   rcases hcc with ⟨F, hF, p, hp, hp_ne⟩
   let r : VisibleRule n := explicitReflectionRule p.2 (F.active_nonempty p hp)
   have hr : r ∈ explicitReflectionRules E :=
-    mem_explicitReflectionRules_iff.mpr ⟨F, hF, p, hp, rfl⟩
+    q1.mpr ⟨F, hF, p, hp, rfl⟩
   obtain ⟨pR, hpR, pL, hpL, hact, hctxR, _⟩ := hcut F hF r hr
   have hpL_eq : pL = ({0}, p.2) := Finset.mem_singleton.mp hpL
   rw [hpL_eq] at hact
@@ -33,10 +32,10 @@ private lemma lemma_context_changing {n : ℕ} (E : Finset (VisibleRule n))
   exact hp_ne (hctx_eq.symm.trans hctxR)
 
 /-- Lemma 2 of arXiv:1910.05120: a definitional equation with multiple formation rules is unsolvable. -/
-private lemma lemma_multi_formation {n : ℕ} (E : Finset (VisibleRule n))
+private lemma q3 {n : ℕ} (E : Finset (VisibleRule n))
     (hcard : 1 < E.card) : ¬ IsSolvableDefEq E := by
   intro hsol
-  have hnotcc : ¬ IsContextChanging E := fun h => lemma_context_changing E h hsol
+  have hnotcc : ¬ IsContextChanging E := fun h => q2 E h hsol
   rcases hsol with ⟨_, hinj, hcut⟩
   obtain ⟨F₁, hF₁, F₂, hF₂, hne⟩ := Finset.one_lt_card.mp hcard
   have hact_ne : F₁.activeSets ≠ F₂.activeSets := fun h => hne (hinj F₁ hF₁ F₂ hF₂ h)
@@ -52,7 +51,7 @@ private lemma lemma_multi_formation {n : ℕ} (E : Finset (VisibleRule n))
   · rcases Finset.mem_image.mp h1 with ⟨p, hp, rfl⟩
     let r := explicitReflectionRule p.2 (F₁.active_nonempty p hp)
     have hr : r ∈ explicitReflectionRules E :=
-      mem_explicitReflectionRules_iff.mpr ⟨F₁, hF₁, p, hp, rfl⟩
+      q1.mpr ⟨F₁, hF₁, p, hp, rfl⟩
     obtain ⟨pR, hpR, pL, hpL, hact, _, _⟩ := hcut F₂ hF₂ r hr
     have hpL_eq : pL = ({0}, p.2) := Finset.mem_singleton.mp hpL
     rw [hpL_eq] at hact
@@ -60,21 +59,21 @@ private lemma lemma_multi_formation {n : ℕ} (E : Finset (VisibleRule n))
   · rcases Finset.mem_image.mp h1 with ⟨p, hp, rfl⟩
     let r := explicitReflectionRule p.2 (F₂.active_nonempty p hp)
     have hr : r ∈ explicitReflectionRules E :=
-      mem_explicitReflectionRules_iff.mpr ⟨F₂, hF₂, p, hp, rfl⟩
+      q1.mpr ⟨F₂, hF₂, p, hp, rfl⟩
     obtain ⟨pR, hpR, pL, hpL, hact, _, _⟩ := hcut F₁ hF₁ r hr
     have hpL_eq : pL = ({0}, p.2) := Finset.mem_singleton.mp hpL
     rw [hpL_eq] at hact
     exact h2 (Finset.mem_image.mpr ⟨pR, hpR, hact⟩)
 
 /-- Characterization of solvable definitional equations: singleton non-context-changing rule. -/
-private lemma solvable_iff_singleton_noncc {n : ℕ} (E : Finset (VisibleRule n)) :
+private lemma q4 {n : ℕ} (E : Finset (VisibleRule n)) :
     IsSolvableDefEq E ↔ ∃ F : VisibleRule n, ¬ F.IsContextChanging ∧ E = {F} := by
   constructor
   · intro hsol
-    have hnotcc : ¬ IsContextChanging E := fun h => lemma_context_changing E h hsol
+    have hnotcc : ¬ IsContextChanging E := fun h => q2 E h hsol
     have hle1 : E.card ≤ 1 := by
       by_contra h
-      exact lemma_multi_formation E (by omega) hsol
+      exact q3 E (by omega) hsol
     have hge1 : 1 ≤ E.card := Finset.one_le_card.mpr hsol.1
     have hcard1 : E.card = 1 := le_antisymm hle1 hge1
     obtain ⟨F, rfl⟩ := Finset.card_eq_one.mp hcard1
@@ -87,7 +86,7 @@ private lemma solvable_iff_singleton_noncc {n : ℕ} (E : Finset (VisibleRule n)
       rw [Finset.mem_singleton.mp h1, Finset.mem_singleton.mp h2]
     · intro rR hrR rL hrL
       rw [Finset.mem_singleton.mp hrR]
-      rcases mem_explicitReflectionRules_iff.mp hrL with ⟨F', hF', p, hp, rfl⟩
+      rcases q1.mp hrL with ⟨F', hF', p, hp, rfl⟩
       have hFeq : F' = F := Finset.mem_singleton.mp hF'
       cases hFeq
       have hctx : p.1 = F.conclCtx := by
@@ -97,22 +96,22 @@ private lemma solvable_iff_singleton_noncc {n : ℕ} (E : Finset (VisibleRule n)
 
 /-- Theorem 2 of arXiv:1910.05120: a connective satisfies the principle of reflection iff it is a
 Girard synthetic connective. -/
-private lemma reflection_iff_synthetic {n : ℕ} (L R : Finset (VisibleRule n)) :
+private lemma q5 {n : ℕ} (L R : Finset (VisibleRule n)) :
     SatisfiesReflectionPrinciple L R ↔ IsSyntheticConnective L R := by
   unfold SatisfiesReflectionPrinciple IsSyntheticConnective
   constructor
   · rintro (⟨hsol, hL⟩ | ⟨hsol, hR⟩)
-    · obtain ⟨F, hnotcc, rfl⟩ := (solvable_iff_singleton_noncc R).mp hsol
+    · obtain ⟨F, hnotcc, rfl⟩ := (q4 R).mp hsol
       exact Or.inl ⟨F, hnotcc, rfl, hL⟩
-    · obtain ⟨F, hnotcc, rfl⟩ := (solvable_iff_singleton_noncc L).mp hsol
+    · obtain ⟨F, hnotcc, rfl⟩ := (q4 L).mp hsol
       exact Or.inr ⟨F, hnotcc, rfl, hR⟩
   · rintro (⟨F, hnotcc, rfl, hL⟩ | ⟨F, hnotcc, rfl, hR⟩)
-    · exact Or.inl ⟨(solvable_iff_singleton_noncc {F}).mpr ⟨F, hnotcc, rfl⟩, hL⟩
-    · exact Or.inr ⟨(solvable_iff_singleton_noncc {F}).mpr ⟨F, hnotcc, rfl⟩, hR⟩
+    · exact Or.inl ⟨(q4 {F}).mpr ⟨F, hnotcc, rfl⟩, hL⟩
+    · exact Or.inr ⟨(q4 {F}).mpr ⟨F, hnotcc, rfl⟩, hR⟩
 
 /-- Theorem 1 / Corollary 1 of arXiv:1910.05120: equivalence of the reflection principle with
 cut elimination + Deducibility of Identicals. -/
-private lemma reflection_iff_cut_and_doi {n : ℕ} (L R : Finset (VisibleRule n))
+private lemma q6 {n : ℕ} (L R : Finset (VisibleRule n))
     (hR_irred : ∀ F₁ ∈ R, ∀ F₂ ∈ R, F₁.activeSets ⊆ F₂.activeSets → F₁ = F₂)
     (hL_unary : ∀ r ∈ L, ∃ acts : Multiset (Fin n), ∃ h : acts ≠ 0, r = explicitReflectionRule acts h) :
     (IsSolvableDefEq R ∧ L = explicitReflectionRules R) ↔
@@ -120,15 +119,15 @@ private lemma reflection_iff_cut_and_doi {n : ℕ} (L R : Finset (VisibleRule n)
   constructor
   · rintro ⟨hsol, rfl⟩
     refine ⟨hsol.2.2, ?_⟩
-    obtain ⟨F, hnotcc, rfl⟩ := (solvable_iff_singleton_noncc R).mp hsol
+    obtain ⟨F, hnotcc, rfl⟩ := (q4 R).mp hsol
     refine ⟨F, Finset.mem_singleton_self F, hnotcc, fun p hp => ?_⟩
     refine ⟨explicitReflectionRule p.2 (F.active_nonempty p hp), ?_, rfl⟩
-    exact mem_explicitReflectionRules_iff.mpr ⟨F, Finset.mem_singleton_self F, p, hp, rfl⟩
+    exact q1.mpr ⟨F, Finset.mem_singleton_self F, p, hp, rfl⟩
   · rintro ⟨hcut, ⟨F, hF, hF_notcc, hF_doi⟩⟩
     -- Step 1: Every `p ∈ F.premises` has its explicit reflection rule in `L`
     have hsub1 : explicitReflectionRules {F} ⊆ L := by
       intro r hr
-      rcases mem_explicitReflectionRules_iff.mp hr with ⟨F', hF', p, hp, rfl⟩
+      rcases q1.mp hr with ⟨F', hF', p, hp, rfl⟩
       have hFeq : F' = F := Finset.mem_singleton.mp hF'
       subst hFeq
       obtain ⟨rL, hrL, hrL_prem⟩ := hF_doi p hp
@@ -149,7 +148,7 @@ private lemma reflection_iff_cut_and_doi {n : ℕ} (L R : Finset (VisibleRule n)
       have hpL_eq : pL = ({0}, acts) := Finset.mem_singleton.mp hpL
       rw [hpL_eq] at hact
       have hact' : pR.2 = acts := hact
-      refine mem_explicitReflectionRules_iff.mpr ⟨F, Finset.mem_singleton_self F, pR, hpR, ?_⟩
+      refine q1.mpr ⟨F, Finset.mem_singleton_self F, pR, hpR, ?_⟩
       subst hact'
       rfl
     have hL_eq : L = explicitReflectionRules {F} := Finset.Subset.antisymm hsub2 hsub1
@@ -165,7 +164,7 @@ private lemma reflection_iff_cut_and_doi {n : ℕ} (L R : Finset (VisibleRule n)
           let r := explicitReflectionRule p.2 (F.active_nonempty p hp)
           have hr : r ∈ L := by
             rw [hL_eq]
-            exact mem_explicitReflectionRules_iff.mpr ⟨F, Finset.mem_singleton_self F, p, hp, rfl⟩
+            exact q1.mpr ⟨F, Finset.mem_singleton_self F, p, hp, rfl⟩
           obtain ⟨pR, hpR, pL, hpL, hact, _, _⟩ := hcut F' hF' r hr
           have hpL_eq : pL = ({0}, p.2) := Finset.mem_singleton.mp hpL
           rw [hpL_eq] at hact
@@ -174,7 +173,7 @@ private lemma reflection_iff_cut_and_doi {n : ℕ} (L R : Finset (VisibleRule n)
       · rintro rfl
         exact hF
     rw [hR_eq]
-    exact ⟨(solvable_iff_singleton_noncc {F}).mpr ⟨F, hF_notcc, rfl⟩, hL_eq⟩
+    exact ⟨(q4 {F}).mpr ⟨F, hF_notcc, rfl⟩, hL_eq⟩
 
 /-- Construct a non-context-changing ternary visible rule from any nonempty subset `s ⊆ Fin 3`. -/
 private def ternaryRule (s : Finset (Fin 3)) (hs : s.Nonempty) : VisibleRule 3 where
@@ -191,13 +190,13 @@ private def ternaryRule (s : Finset (Fin 3)) (hs : s.Nonempty) : VisibleRule 3 w
     rcases Finset.mem_image.mp hp₂ with ⟨_, _, rfl⟩
     rfl
 
-private lemma ternaryRule_not_cc (s : Finset (Fin 3)) (hs : s.Nonempty) :
+private lemma q7 (s : Finset (Fin 3)) (hs : s.Nonempty) :
     ¬ (ternaryRule s hs).IsContextChanging := by
   rintro ⟨p, hp, hne⟩
   rcases Finset.mem_image.mp hp with ⟨_, _, rfl⟩
   exact hne rfl
 
-private lemma ternaryRule_injective {s₁ s₂ : Finset (Fin 3)}
+private lemma q8 {s₁ s₂ : Finset (Fin 3)}
     (hs₁ : s₁.Nonempty) (hs₂ : s₂.Nonempty)
     (heq : ternaryRule s₁ hs₁ = ternaryRule s₂ hs₂) : s₁ = s₂ := by
   ext i
@@ -223,7 +222,7 @@ private lemma ternaryRule_injective {s₁ s₂ : Finset (Fin 3)}
 
 /-- Part 5: Refutation of Sambin et al.'s conjecture — at arity 3 alone there are at least 7 > 6
 distinct synthetic connectives satisfying the principle of reflection. -/
-private lemma more_than_six_ternary :
+private lemma q9 :
     ∃ S : Finset (Finset (VisibleRule 3) × Finset (VisibleRule 3)),
       6 < S.card ∧ ∀ p ∈ S, SatisfiesReflectionPrinciple p.1 p.2 := by
   let U : Finset (Finset (Fin 3)) := Finset.univ.powerset.filter Finset.Nonempty
@@ -238,24 +237,23 @@ private lemma more_than_six_ternary :
           {ternaryRule s₂.1 (Finset.mem_filter.mp s₂.2).2} := congrArg Prod.snd h
       have hF : ternaryRule s₁.1 (Finset.mem_filter.mp s₁.2).2 =
           ternaryRule s₂.1 (Finset.mem_filter.mp s₂.2).2 := Finset.singleton_injective hR
-      exact Subtype.ext (ternaryRule_injective _ _ hF)
+      exact Subtype.ext (q8 _ _ hF)
     rw [Finset.card_image_of_injective _ hinj, Finset.card_attach]
     have hUcard : U.card = 7 := by decide
     omega
   · intro p hp
     rcases Finset.mem_image.mp hp with ⟨s, _, rfl⟩
-    exact Or.inl ⟨(solvable_iff_singleton_noncc _).mpr ⟨_, ternaryRule_not_cc _ _, rfl⟩, rfl⟩
+    exact Or.inl ⟨(q4 _).mpr ⟨_, q7 _ _, rfl⟩, rfl⟩
 
-end OMA.P_arxiv_1910_05120
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1910_05120.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro n E hcc
-    exact OMA.P_arxiv_1910_05120.lemma_context_changing E hcc
+    exact q2 E hcc
   · intro n E hcard
-    exact OMA.P_arxiv_1910_05120.lemma_multi_formation E hcard
+    exact q3 E hcard
   · intro n L R
-    exact OMA.P_arxiv_1910_05120.reflection_iff_synthetic L R
+    exact q5 L R
   · intro n L R hR hL
-    exact OMA.P_arxiv_1910_05120.reflection_iff_cut_and_doi L R hR hL
-  · exact OMA.P_arxiv_1910_05120.more_than_six_ternary
+    exact q6 L R hR hL
+  · exact q9

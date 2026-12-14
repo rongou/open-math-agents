@@ -105,6 +105,32 @@ private lemma mem_uvwSet {n : ℕ} {u v w : ℤ} :
       rcases abs_cases u with ⟨h, _⟩ | ⟨h, _⟩ <;> omega
     exact ⟨u, ⟨hu_abs, hu2⟩, (v, w), ⟨⟨⟨hv1, hv2⟩, hvp⟩, ⟨⟨hw1, hw2⟩, hwp⟩⟩, rfl⟩
 
+private def cyc4 (a b c d : ℤ) : ZMod 4 → ℤ :=
+  fun i => match i with | 0 => a | 1 => b | 2 => c | 3 => d
+
+-- All 24 linear bounds needed for `isValid` of a four-term cyclic tuple, discharged by `omega`.
+private lemma isValid_cyc4 (n : ℕ) (a b c d : ℤ)
+    (h : -(n : ℤ) ≤ a ∧ a ≤ n ∧ -(n : ℤ) ≤ b ∧ b ≤ n ∧ -(n : ℤ) ≤ c ∧ c ≤ n ∧
+      -(n : ℤ) ≤ d ∧ d ≤ n ∧ a + b + c + d = 0 ∧
+      -(n : ℤ) ≤ b - a ∧ b - a ≤ n ∧ -(n : ℤ) ≤ c - b ∧ c - b ≤ n ∧
+      -(n : ℤ) ≤ d - c ∧ d - c ≤ n ∧ -(n : ℤ) ≤ a - d ∧ a - d ≤ n ∧
+      -(n : ℤ) ≤ a - 2 * b + c ∧ a - 2 * b + c ≤ n ∧
+      -(n : ℤ) ≤ b - 2 * c + d ∧ b - 2 * c + d ≤ n ∧
+      -(n : ℤ) ≤ c - 2 * d + a ∧ c - 2 * d + a ≤ n ∧
+      -(n : ℤ) ≤ d - 2 * a + b ∧ d - 2 * a + b ≤ n) :
+    isValid n (cyc4 a b c d) := by
+  have h1 : ∀ i : ZMod 4, cyc4 a b c d (i + 1) =
+      match i with | 0 => b | 1 => c | 2 => d | 3 => a := fun i => by fin_cases i <;> rfl
+  have h2 : ∀ i : ZMod 4, cyc4 a b c d (i + 2) =
+      match i with | 0 => c | 1 => d | 2 => a | 3 => b := fun i => by fin_cases i <;> rfl
+  have h0 : ∀ i : ZMod 4, cyc4 a b c d i =
+      match i with | 0 => a | 1 => b | 2 => c | 3 => d := fun i => by fin_cases i <;> rfl
+  refine ⟨fun i => ?_, ?_, fun i => ?_, fun i => ?_⟩
+  · rw [h0 i]; fin_cases i <;> simp <;> omega
+  · rw [h0 0, h0 1, h0 2, h0 3]; simp; omega
+  · rw [h1 i, h0 i]; fin_cases i <;> simp <;> omega
+  · rw [h2 i, h1 i, h0 i]; fin_cases i <;> simp <;> omega
+
 lemma card_valid_eq_uvw (n : ℕ) :
     Fintype.card {f : ZMod 4 → ℤ // isValid n f} = (uvwSet n).card := by
   have hcard : Fintype.card {f : ZMod 4 → ℤ // isValid n f} = ((box n).filter (isValid n)).card :=
@@ -136,22 +162,14 @@ lemma card_valid_eq_uvw (n : ℕ) :
   · intro ⟨u, v, w⟩ huvw
     rw [mem_uvwSet] at huvw
     rcases huvw with ⟨hu2, hv1, hv2, hvp, hw1, hw2, hwp⟩
-    let f : ZMod 4 → ℤ := fun i =>
-      match i with
-      | 0 => (u + v) / 2
-      | 1 => (-u + w) / 2
-      | 2 => (u - v) / 2
-      | 3 => (-u - w) / 2
-    have h20 : 2 * f 0 = u + v := by dsimp [f]; omega
-    have h21 : 2 * f 1 = -u + w := by dsimp [f]; omega
-    have h22 : 2 * f 2 = u - v := by dsimp [f]; omega
-    have h23 : 2 * f 3 = -u - w := by dsimp [f]; omega
+    let f := cyc4 ((u + v) / 2) ((-u + w) / 2) ((u - v) / 2) ((-u - w) / 2)
+    have h20 : 2 * f 0 = u + v := by simp only [f, cyc4]; omega
+    have h21 : 2 * f 1 = -u + w := by simp only [f, cyc4]; omega
+    have h22 : 2 * f 2 = u - v := by simp only [f, cyc4]; omega
+    have h23 : 2 * f 3 = -u - w := by simp only [f, cyc4]; omega
     have hvalid : isValid n f := by
       rcases abs_cases u with ⟨ha, _⟩ | ⟨ha, _⟩ <;>
-        refine ⟨fun i => by match i with | 0 => omega | 1 => omega | 2 => omega | 3 => omega,
-                by omega,
-                fun i => by match i with | 0 => change -(n : ℤ) ≤ f 1 - f 0 ∧ f 1 - f 0 ≤ n; omega | 1 => change -(n : ℤ) ≤ f 2 - f 1 ∧ f 2 - f 1 ≤ n; omega | 2 => change -(n : ℤ) ≤ f 3 - f 2 ∧ f 3 - f 2 ≤ n; omega | 3 => change -(n : ℤ) ≤ f 0 - f 3 ∧ f 0 - f 3 ≤ n; omega,
-                fun i => by match i with | 0 => change -(n : ℤ) ≤ f 0 - 2 * f 1 + f 2 ∧ f 0 - 2 * f 1 + f 2 ≤ n; omega | 1 => change -(n : ℤ) ≤ f 1 - 2 * f 2 + f 3 ∧ f 1 - 2 * f 2 + f 3 ≤ n; omega | 2 => change -(n : ℤ) ≤ f 2 - 2 * f 3 + f 0 ∧ f 2 - 2 * f 3 + f 0 ≤ n; omega | 3 => change -(n : ℤ) ≤ f 3 - 2 * f 0 + f 1 ∧ f 3 - 2 * f 0 + f 1 ≤ n; omega⟩
+        exact isValid_cyc4 n ((u + v) / 2) ((-u + w) / 2) ((u - v) / 2) ((-u - w) / 2) (by omega)
     refine ⟨f, Finset.mem_filter.mpr ⟨mem_box_of_isValid hvalid, hvalid⟩, ?_⟩
     simp only [Prod.mk.injEq]
     omega
@@ -489,12 +507,8 @@ private lemma card_fixed_r2 (n : ℕ) :
     match i with | 0 => omega | 1 => omega | 2 => omega | 3 => omega
   · intro c hc
     rw [Finset.mem_Icc] at hc
-    let f : ZMod 4 → ℤ := fun i => match i with | 0 => c | 1 => -c | 2 => c | 3 => -c
-    have hval : isValid n f :=
-      ⟨fun i => by match i with | 0 => dsimp [f]; omega | 1 => dsimp [f]; omega | 2 => dsimp [f]; omega | 3 => dsimp [f]; omega,
-       by dsimp [f]; omega,
-       fun i => by match i with | 0 => change -(n : ℤ) ≤ f 1 - f 0 ∧ f 1 - f 0 ≤ n; dsimp [f]; omega | 1 => change -(n : ℤ) ≤ f 2 - f 1 ∧ f 2 - f 1 ≤ n; dsimp [f]; omega | 2 => change -(n : ℤ) ≤ f 3 - f 2 ∧ f 3 - f 2 ≤ n; dsimp [f]; omega | 3 => change -(n : ℤ) ≤ f 0 - f 3 ∧ f 0 - f 3 ≤ n; dsimp [f]; omega,
-       fun i => by match i with | 0 => change -(n : ℤ) ≤ f 0 - 2 * f 1 + f 2 ∧ f 0 - 2 * f 1 + f 2 ≤ n; dsimp [f]; omega | 1 => change -(n : ℤ) ≤ f 1 - 2 * f 2 + f 3 ∧ f 1 - 2 * f 2 + f 3 ≤ n; dsimp [f]; omega | 2 => change -(n : ℤ) ≤ f 2 - 2 * f 3 + f 0 ∧ f 2 - 2 * f 3 + f 0 ≤ n; dsimp [f]; omega | 3 => change -(n : ℤ) ≤ f 3 - 2 * f 0 + f 1 ∧ f 3 - 2 * f 0 + f 1 ≤ n; dsimp [f]; omega⟩
+    let f := cyc4 c (-c) c (-c)
+    have hval : isValid n f := isValid_cyc4 n c (-c) c (-c) (by omega)
     refine ⟨⟨f, hval⟩, ?_, rfl⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     change (DihedralGroup.r (2 : ZMod 4)) • (⟨f, hval⟩ : {f : ZMod 4 → ℤ // isValid n f}) = ⟨f, hval⟩
@@ -531,19 +545,16 @@ private lemma card_fixed_sr0 (n : ℕ) :
     match i with | 0 => omega | 1 => omega | 2 => omega | 3 => omega
   · intro ⟨s, t⟩ hst
     rw [mem_stSet] at hst
-    let f : ZMod 4 → ℤ := fun i => match i with | 0 => t + s | 1 => -t | 2 => t - s | 3 => -t
+    let f := cyc4 (t + s) (-t) (t - s) (-t)
     have hval : isValid n f := by
       rcases abs_cases s with ⟨_, _⟩ | ⟨_, _⟩ <;> rcases abs_cases t with ⟨_, _⟩ | ⟨_, _⟩ <;>
-        exact ⟨fun i => by match i with | 0 => dsimp [f]; omega | 1 => dsimp [f]; omega | 2 => dsimp [f]; omega | 3 => dsimp [f]; omega,
-         by dsimp [f]; omega,
-         fun i => by match i with | 0 => change -(n : ℤ) ≤ f 1 - f 0 ∧ f 1 - f 0 ≤ n; dsimp [f]; omega | 1 => change -(n : ℤ) ≤ f 2 - f 1 ∧ f 2 - f 1 ≤ n; dsimp [f]; omega | 2 => change -(n : ℤ) ≤ f 3 - f 2 ∧ f 3 - f 2 ≤ n; dsimp [f]; omega | 3 => change -(n : ℤ) ≤ f 0 - f 3 ∧ f 0 - f 3 ≤ n; dsimp [f]; omega,
-         fun i => by match i with | 0 => change -(n : ℤ) ≤ f 0 - 2 * f 1 + f 2 ∧ f 0 - 2 * f 1 + f 2 ≤ n; dsimp [f]; omega | 1 => change -(n : ℤ) ≤ f 1 - 2 * f 2 + f 3 ∧ f 1 - 2 * f 2 + f 3 ≤ n; dsimp [f]; omega | 2 => change -(n : ℤ) ≤ f 2 - 2 * f 3 + f 0 ∧ f 2 - 2 * f 3 + f 0 ≤ n; dsimp [f]; omega | 3 => change -(n : ℤ) ≤ f 3 - 2 * f 0 + f 1 ∧ f 3 - 2 * f 0 + f 1 ≤ n; dsimp [f]; omega⟩
+        exact isValid_cyc4 n (t + s) (-t) (t - s) (-t) (by omega)
     refine ⟨⟨f, hval⟩, ?_, ?_⟩
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       change (DihedralGroup.sr (0 : ZMod 4)) • (⟨f, hval⟩ : {f : ZMod 4 → ℤ // isValid n f}) = ⟨f, hval⟩
       apply Subtype.ext; ext i
       match i with | 0 => rfl | 1 => rfl | 2 => rfl | 3 => rfl
-    · simp only [Prod.mk.injEq, f]; omega
+    · simp only [Prod.mk.injEq, f, cyc4]; omega
 
 private lemma card_fixed_sr2 (n : ℕ) :
     letI := dihedralAction n
@@ -575,19 +586,16 @@ private lemma card_fixed_sr2 (n : ℕ) :
     match i with | 0 => omega | 1 => omega | 2 => omega | 3 => omega
   · intro ⟨s, t⟩ hst
     rw [mem_stSet] at hst
-    let f : ZMod 4 → ℤ := fun i => match i with | 0 => -t | 1 => t + s | 2 => -t | 3 => t - s
+    let f := cyc4 (-t) (t + s) (-t) (t - s)
     have hval : isValid n f := by
       rcases abs_cases s with ⟨_, _⟩ | ⟨_, _⟩ <;> rcases abs_cases t with ⟨_, _⟩ | ⟨_, _⟩ <;>
-        exact ⟨fun i => by match i with | 0 => dsimp [f]; omega | 1 => dsimp [f]; omega | 2 => dsimp [f]; omega | 3 => dsimp [f]; omega,
-         by dsimp [f]; omega,
-         fun i => by match i with | 0 => change -(n : ℤ) ≤ f 1 - f 0 ∧ f 1 - f 0 ≤ n; dsimp [f]; omega | 1 => change -(n : ℤ) ≤ f 2 - f 1 ∧ f 2 - f 1 ≤ n; dsimp [f]; omega | 2 => change -(n : ℤ) ≤ f 3 - f 2 ∧ f 3 - f 2 ≤ n; dsimp [f]; omega | 3 => change -(n : ℤ) ≤ f 0 - f 3 ∧ f 0 - f 3 ≤ n; dsimp [f]; omega,
-         fun i => by match i with | 0 => change -(n : ℤ) ≤ f 0 - 2 * f 1 + f 2 ∧ f 0 - 2 * f 1 + f 2 ≤ n; dsimp [f]; omega | 1 => change -(n : ℤ) ≤ f 1 - 2 * f 2 + f 3 ∧ f 1 - 2 * f 2 + f 3 ≤ n; dsimp [f]; omega | 2 => change -(n : ℤ) ≤ f 2 - 2 * f 3 + f 0 ∧ f 2 - 2 * f 3 + f 0 ≤ n; dsimp [f]; omega | 3 => change -(n : ℤ) ≤ f 3 - 2 * f 0 + f 1 ∧ f 3 - 2 * f 0 + f 1 ≤ n; dsimp [f]; omega⟩
+        exact isValid_cyc4 n (-t) (t + s) (-t) (t - s) (by omega)
     refine ⟨⟨f, hval⟩, ?_, ?_⟩
     · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
       change (DihedralGroup.sr (2 : ZMod 4)) • (⟨f, hval⟩ : {f : ZMod 4 → ℤ // isValid n f}) = ⟨f, hval⟩
       apply Subtype.ext; ext i
       match i with | 0 => rfl | 1 => rfl | 2 => rfl | 3 => rfl
-    · simp only [Prod.mk.injEq, f]; omega
+    · simp only [Prod.mk.injEq, f, cyc4]; omega
 
 private lemma card_fixed_sr1 (n : ℕ) :
     letI := dihedralAction n
@@ -622,12 +630,8 @@ private lemma card_fixed_sr1 (n : ℕ) :
     match i with | 0 => omega | 1 => omega | 2 => omega | 3 => omega
   · intro c hc
     rw [Finset.mem_Icc] at hc
-    let f : ZMod 4 → ℤ := fun i => match i with | 0 => c | 1 => c | 2 => -c | 3 => -c
-    have hval : isValid n f :=
-      ⟨fun i => by match i with | 0 => dsimp [f]; omega | 1 => dsimp [f]; omega | 2 => dsimp [f]; omega | 3 => dsimp [f]; omega,
-       by dsimp [f]; omega,
-       fun i => by match i with | 0 => change -(n : ℤ) ≤ f 1 - f 0 ∧ f 1 - f 0 ≤ n; dsimp [f]; omega | 1 => change -(n : ℤ) ≤ f 2 - f 1 ∧ f 2 - f 1 ≤ n; dsimp [f]; omega | 2 => change -(n : ℤ) ≤ f 3 - f 2 ∧ f 3 - f 2 ≤ n; dsimp [f]; omega | 3 => change -(n : ℤ) ≤ f 0 - f 3 ∧ f 0 - f 3 ≤ n; dsimp [f]; omega,
-       fun i => by match i with | 0 => change -(n : ℤ) ≤ f 0 - 2 * f 1 + f 2 ∧ f 0 - 2 * f 1 + f 2 ≤ n; dsimp [f]; omega | 1 => change -(n : ℤ) ≤ f 1 - 2 * f 2 + f 3 ∧ f 1 - 2 * f 2 + f 3 ≤ n; dsimp [f]; omega | 2 => change -(n : ℤ) ≤ f 2 - 2 * f 3 + f 0 ∧ f 2 - 2 * f 3 + f 0 ≤ n; dsimp [f]; omega | 3 => change -(n : ℤ) ≤ f 3 - 2 * f 0 + f 1 ∧ f 3 - 2 * f 0 + f 1 ≤ n; dsimp [f]; omega⟩
+    let f := cyc4 c c (-c) (-c)
+    have hval : isValid n f := isValid_cyc4 n c c (-c) (-c) (by omega)
     refine ⟨⟨f, hval⟩, ?_, rfl⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     change (DihedralGroup.sr (1 : ZMod 4)) • (⟨f, hval⟩ : {f : ZMod 4 → ℤ // isValid n f}) = ⟨f, hval⟩
@@ -667,12 +671,8 @@ private lemma card_fixed_sr3 (n : ℕ) :
     match i with | 0 => omega | 1 => omega | 2 => omega | 3 => omega
   · intro c hc
     rw [Finset.mem_Icc] at hc
-    let f : ZMod 4 → ℤ := fun i => match i with | 0 => c | 1 => -c | 2 => -c | 3 => c
-    have hval : isValid n f :=
-      ⟨fun i => by match i with | 0 => dsimp [f]; omega | 1 => dsimp [f]; omega | 2 => dsimp [f]; omega | 3 => dsimp [f]; omega,
-       by dsimp [f]; omega,
-       fun i => by match i with | 0 => change -(n : ℤ) ≤ f 1 - f 0 ∧ f 1 - f 0 ≤ n; dsimp [f]; omega | 1 => change -(n : ℤ) ≤ f 2 - f 1 ∧ f 2 - f 1 ≤ n; dsimp [f]; omega | 2 => change -(n : ℤ) ≤ f 3 - f 2 ∧ f 3 - f 2 ≤ n; dsimp [f]; omega | 3 => change -(n : ℤ) ≤ f 0 - f 3 ∧ f 0 - f 3 ≤ n; dsimp [f]; omega,
-       fun i => by match i with | 0 => change -(n : ℤ) ≤ f 0 - 2 * f 1 + f 2 ∧ f 0 - 2 * f 1 + f 2 ≤ n; dsimp [f]; omega | 1 => change -(n : ℤ) ≤ f 1 - 2 * f 2 + f 3 ∧ f 1 - 2 * f 2 + f 3 ≤ n; dsimp [f]; omega | 2 => change -(n : ℤ) ≤ f 2 - 2 * f 3 + f 0 ∧ f 2 - 2 * f 3 + f 0 ≤ n; dsimp [f]; omega | 3 => change -(n : ℤ) ≤ f 3 - 2 * f 0 + f 1 ∧ f 3 - 2 * f 0 + f 1 ≤ n; dsimp [f]; omega⟩
+    let f := cyc4 c (-c) (-c) c
+    have hval : isValid n f := isValid_cyc4 n c (-c) (-c) c (by omega)
     refine ⟨⟨f, hval⟩, ?_, rfl⟩
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     change (DihedralGroup.sr (3 : ZMod 4)) • (⟨f, hval⟩ : {f : ZMod 4 → ℤ // isValid n f}) = ⟨f, hval⟩

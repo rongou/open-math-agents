@@ -9,45 +9,45 @@ open scoped ENNReal Topology ContDiff NNReal
 
 namespace FractionalEndpoint
 
-noncomputable def wave (q : ℝ) (j : ℕ) (x : ℝ) : ℝ :=
+noncomputable def q0 (q : ℝ) (j : ℕ) (x : ℝ) : ℝ :=
   q ^ j * Real.sin ((4 : ℝ) ^ j * x)
 
-noncomputable def waves (q x : ℝ) : ℝ := ∑' j, wave q j x
+noncomputable def q1 (q x : ℝ) : ℝ := ∑' j, q0 q j x
 
-lemma norm_wave_le {q : ℝ} (hq : 0 ≤ q) (j : ℕ) (x : ℝ) :
-    ‖wave q j x‖ ≤ q ^ j := by
-  rw [wave, norm_mul, Real.norm_eq_abs, abs_of_nonneg (pow_nonneg hq _), Real.norm_eq_abs]
+lemma q2 {q : ℝ} (hq : 0 ≤ q) (j : ℕ) (x : ℝ) :
+    ‖q0 q j x‖ ≤ q ^ j := by
+  rw [q0, norm_mul, Real.norm_eq_abs, abs_of_nonneg (pow_nonneg hq _), Real.norm_eq_abs]
   simpa using mul_le_mul_of_nonneg_left (Real.abs_sin_le_one ((4 : ℝ) ^ j * x)) (pow_nonneg hq j)
 
-lemma geomSummable {q : ℝ} (h0 : 0 ≤ q) (h1 : q < 1) : Summable (fun j : ℕ => q ^ j) :=
+lemma q3 {q : ℝ} (h0 : 0 ≤ q) (h1 : q < 1) : Summable (fun j : ℕ => q ^ j) :=
   summable_geometric_of_norm_lt_one (by rwa [Real.norm_eq_abs, abs_of_nonneg h0])
 
-lemma waveSummable {q : ℝ} (h0 : 0 ≤ q) (h1 : q < 1) (x : ℝ) :
-    Summable (fun j => wave q j x) :=
-  (geomSummable h0 h1).of_norm_bounded (fun j => norm_wave_le h0 j x)
+lemma q4 {q : ℝ} (h0 : 0 ≤ q) (h1 : q < 1) (x : ℝ) :
+    Summable (fun j => q0 q j x) :=
+  (q3 h0 h1).of_norm_bounded (fun j => q2 h0 j x)
 
-lemma continuous_waves {q : ℝ} (h0 : 0 ≤ q) (h1 : q < 1) : Continuous (waves q) :=
-  continuous_tsum (fun j => by unfold wave; fun_prop) (geomSummable h0 h1) (norm_wave_le h0)
+lemma q5 {q : ℝ} (h0 : 0 ≤ q) (h1 : q < 1) : Continuous (q1 q) :=
+  continuous_tsum (fun j => by unfold q0; fun_prop) (q3 h0 h1) (q2 h0)
 
-lemma norm_waves_le {q : ℝ} (h0 : 0 ≤ q) (h1 : q < 1) (x : ℝ) :
-    ‖waves q x‖ ≤ (1 - q)⁻¹ := by
-  have hn := (geomSummable h0 h1).of_nonneg_of_le (fun j => norm_nonneg (wave q j x))
-    (fun j => norm_wave_le h0 j x)
+lemma q6 {q : ℝ} (h0 : 0 ≤ q) (h1 : q < 1) (x : ℝ) :
+    ‖q1 q x‖ ≤ (1 - q)⁻¹ := by
+  have hn := (q3 h0 h1).of_nonneg_of_le (fun j => norm_nonneg (q0 q j x))
+    (fun j => q2 h0 j x)
   calc
-    _ ≤ ∑' j, ‖wave q j x‖ := norm_tsum_le_tsum_norm hn
-    _ ≤ ∑' j : ℕ, q ^ j := hn.tsum_le_tsum (fun j => norm_wave_le h0 j x) (geomSummable h0 h1)
+    _ ≤ ∑' j, ‖q0 q j x‖ := norm_tsum_le_tsum_norm hn
+    _ ≤ ∑' j : ℕ, q ^ j := hn.tsum_le_tsum (fun j => q2 h0 j x) (q3 h0 h1)
     _ = _ := tsum_geometric_of_norm_lt_one (by rwa [Real.norm_eq_abs, abs_of_nonneg h0])
 
 /-- A majorant preserved by the recursion of the source partial sums. -/
-noncomputable def growthMajor (t : ℝ) : ℝ := if t ≤ 1 then 4 * Real.sqrt t - t else 2
+noncomputable def q7 (t : ℝ) : ℝ := if t ≤ 1 then 4 * Real.sqrt t - t else 2
 
-lemma growthMajor_step {t : ℝ} (ht : 0 ≤ t) :
-    min t 1 + growthMajor (4 * t) / 2 ≤ growthMajor t := by
+lemma q8 {t : ℝ} (ht : 0 ≤ t) :
+    min t 1 + q7 (4 * t) / 2 ≤ q7 t := by
   have hs : Real.sqrt (4 * t) = 2 * Real.sqrt t := by
     rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4), show Real.sqrt (4 : ℝ) = 2 by norm_num]
   rcases le_or_gt t (1/4) with h | h
   · have ht1 : t ≤ 1 := by linarith
-    rw [growthMajor, if_pos (by linarith : 4 * t ≤ 1), growthMajor, if_pos ht1,
+    rw [q7, if_pos (by linarith : 4 * t ≤ 1), q7, if_pos ht1,
       min_eq_left ht1, hs]
     linarith
   · rcases le_or_gt t 1 with h1 | h1
@@ -60,90 +60,90 @@ lemma growthMajor_step {t : ℝ} (ht : 0 ≤ t) :
         have hsq := Real.sq_sqrt ht
         have hs1' : Real.sqrt t ≤ 1 := by simpa using Real.sqrt_le_sqrt h1
         nlinarith [mul_nonneg (Real.sqrt_nonneg t) (sub_nonneg.mpr hs1')]
-      rw [growthMajor, if_neg (by linarith : ¬4 * t ≤ 1), growthMajor, if_pos h1, min_eq_left h1]
+      rw [q7, if_neg (by linarith : ¬4 * t ≤ 1), q7, if_pos h1, min_eq_left h1]
       linarith
-    · rw [growthMajor, if_neg (by linarith : ¬4 * t ≤ 1), growthMajor, if_neg h1.not_ge,
+    · rw [q7, if_neg (by linarith : ¬4 * t ≤ 1), q7, if_neg h1.not_ge,
         min_eq_right h1.le]
       norm_num
 
-lemma growthMajor_nonneg {t : ℝ} (ht : 0 ≤ t) : 0 ≤ growthMajor t := by
+lemma q9 {t : ℝ} (ht : 0 ≤ t) : 0 ≤ q7 t := by
   by_cases h : t ≤ 1
   · have hst : t ≤ Real.sqrt t := by
       have hsq := Real.sq_sqrt ht
       have hs1 : Real.sqrt t ≤ 1 := by simpa using Real.sqrt_le_sqrt h
       nlinarith [mul_nonneg (Real.sqrt_nonneg t) (sub_nonneg.mpr hs1)]
-    rw [growthMajor, if_pos h]
+    rw [q7, if_pos h]
     linarith [Real.sqrt_nonneg t]
-  · simp [growthMajor, h]
+  · simp [q7, h]
 
-lemma wave_succ (q : ℝ) (j : ℕ) (x : ℝ) :
-    wave q (j + 1) x = q * wave q j (4 * x) := by
-  unfold wave
+lemma q10 (q : ℝ) (j : ℕ) (x : ℝ) :
+    q0 q (j + 1) x = q * q0 q j (4 * x) := by
+  unfold q0
   rw [pow_succ, pow_succ]
   ring_nf
 
-lemma wave_partial_le (N : ℕ) (x : ℝ) :
-    |∑ j ∈ Finset.range N, wave (1/2) j x| ≤ growthMajor |x| := by
+lemma q11 (N : ℕ) (x : ℝ) :
+    |∑ j ∈ Finset.range N, q0 (1/2) j x| ≤ q7 |x| := by
   induction N generalizing x with
-  | zero => simpa using growthMajor_nonneg (abs_nonneg x)
+  | zero => simpa using q9 (abs_nonneg x)
   | succ N ih =>
-    rw [Finset.sum_range_succ', show wave (1/2) 0 x = Real.sin x by simp [wave]]
-    simp_rw [wave_succ, ← Finset.mul_sum]
+    rw [Finset.sum_range_succ', show q0 (1/2) 0 x = Real.sin x by simp [q0]]
+    simp_rw [q10, ← Finset.mul_sum]
     calc
-      _ ≤ |Real.sin x| + (1/2) * |∑ j ∈ Finset.range N, wave (1/2) j (4 * x)| := by
+      _ ≤ |Real.sin x| + (1/2) * |∑ j ∈ Finset.range N, q0 (1/2) j (4 * x)| := by
         simpa [abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 1/2), add_comm] using
-          abs_add_le ((1/2 : ℝ) * ∑ j ∈ Finset.range N, wave (1/2) j (4 * x)) (Real.sin x)
-      _ ≤ min |x| 1 + (1/2) * growthMajor (4 * |x|) := by
+          abs_add_le ((1/2 : ℝ) * ∑ j ∈ Finset.range N, q0 (1/2) j (4 * x)) (Real.sin x)
+      _ ≤ min |x| 1 + (1/2) * q7 (4 * |x|) := by
         have hi := ih (4 * x)
         rw [abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 4)] at hi
         gcongr
         exact le_min Real.abs_sin_le_abs (Real.abs_sin_le_one x)
       _ ≤ _ := by
-        have h := growthMajor_step (abs_nonneg x)
+        have h := q8 (abs_nonneg x)
         linarith only [h]
 
-lemma forcing_growth {x : ℝ} (hx : |x| ≤ 1) :
-    |waves (1/2) x| ≤ 4 * Real.sqrt |x| := by
-  have ht : Tendsto (fun N => ∑ j ∈ Finset.range N, wave (1/2) j x) atTop
-      (𝓝 (waves (1/2) x)) :=
-    (waveSummable (by norm_num) (by norm_num) x).hasSum.tendsto_sum_nat
-  have hb : |waves (1/2) x| ≤ growthMajor |x| :=
-    le_of_tendsto ht.abs (Eventually.of_forall (fun N => wave_partial_le N x))
-  rw [growthMajor, if_pos hx] at hb
+lemma q12 {x : ℝ} (hx : |x| ≤ 1) :
+    |q1 (1/2) x| ≤ 4 * Real.sqrt |x| := by
+  have ht : Tendsto (fun N => ∑ j ∈ Finset.range N, q0 (1/2) j x) atTop
+      (𝓝 (q1 (1/2) x)) :=
+    (q4 (by norm_num) (by norm_num) x).hasSum.tendsto_sum_nat
+  have hb : |q1 (1/2) x| ≤ q7 |x| :=
+    le_of_tendsto ht.abs (Eventually.of_forall (fun N => q11 N x))
+  rw [q7, if_pos hx] at hb
   linarith [abs_nonneg x]
 
-/-- Every sine strictly above frequency 4^N vanishes at this sample. -/
-noncomputable def sample (N : ℕ) : ℝ := (Real.pi / 2) * (1/4 : ℝ) ^ N
+/-- Every sine strictly above frequency 4^N vanishes at this q13. -/
+noncomputable def q13 (N : ℕ) : ℝ := (Real.pi / 2) * (1/4 : ℝ) ^ N
 
-lemma sample_pos (N : ℕ) : 0 < sample N := by unfold sample; positivity
+lemma q14 (N : ℕ) : 0 < q13 N := by unfold q13; positivity
 
-lemma sample_tendsto : Tendsto sample atTop (𝓝 0) := by
-  unfold sample
+lemma q15 : Tendsto q13 atTop (𝓝 0) := by
+  unfold q13
   simpa only [mul_zero] using (tendsto_pow_atTop_nhds_zero_of_lt_one
     (show (0 : ℝ) ≤ 1/4 by norm_num) (show (1/4 : ℝ) < 1 by norm_num)).const_mul (Real.pi / 2)
 
-lemma inverse_pow (j : ℕ) : (1/4 : ℝ)^j * 4^j = 1 := by
+lemma q16 (j : ℕ) : (1/4 : ℝ)^j * 4^j = 1 := by
   rw [← mul_pow]
   norm_num
 
-lemma sample_slope (N : ℕ) :
-    (N + 1 : ℕ) * (2 / Real.pi) * sample N ≤ waves (1/4) (sample N) := by
-  have pos := sample_pos N
-  have hsum := (waveSummable (q := 1/4) (by norm_num) (by norm_num) (sample N)).sum_add_tsum_nat_add (N+1)
-  change _ + _ = waves (1/4) (sample N) at hsum
-  have tail (j : ℕ) : wave (1/4) (j + (N + 1)) (sample N) = 0 := by
-    have harg : (4 : ℝ) ^ (j + (N+1)) * sample N = (↑(2 * 4^j : ℕ) : ℝ) * Real.pi := by
-      unfold sample
+lemma q17 (N : ℕ) :
+    (N + 1 : ℕ) * (2 / Real.pi) * q13 N ≤ q1 (1/4) (q13 N) := by
+  have pos := q14 N
+  have hsum := (q4 (q := 1/4) (by norm_num) (by norm_num) (q13 N)).sum_add_tsum_nat_add (N+1)
+  change _ + _ = q1 (1/4) (q13 N) at hsum
+  have tail (j : ℕ) : q0 (1/4) (j + (N + 1)) (q13 N) = 0 := by
+    have harg : (4 : ℝ) ^ (j + (N+1)) * q13 N = (↑(2 * 4^j : ℕ) : ℝ) * Real.pi := by
+      unfold q13
       push_cast
       rw [pow_add, pow_succ]
       calc
         _ = 2 * 4^j * Real.pi * ((1/4 : ℝ)^N * 4^N) := by ring
-        _ = _ := by rw [inverse_pow, mul_one]
-    rw [wave, harg, Real.sin_nat_mul_pi, mul_zero]
+        _ = _ := by rw [q16, mul_one]
+    rw [q0, harg, Real.sin_nat_mul_pi, mul_zero]
   simp_rw [tail, tsum_zero, add_zero] at hsum
   rw [← hsum]
   calc
-    _ = ∑ _j ∈ Finset.range (N + 1), 2 / Real.pi * sample N := by
+    _ = ∑ _j ∈ Finset.range (N + 1), 2 / Real.pi * q13 N := by
       rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
       ring
     _ ≤ _ := by
@@ -151,30 +151,30 @@ lemma sample_slope (N : ℕ) :
       intro j hj
       have hjN : j ≤ N := by simpa using hj
       have hpot : (4 : ℝ)^j ≤ 4^N := pow_le_pow_right₀ (by norm_num) hjN
-      have harg : (4 : ℝ)^j * sample N ≤ Real.pi / 2 := by
+      have harg : (4 : ℝ)^j * q13 N ≤ Real.pi / 2 := by
         calc
-          _ ≤ (4 : ℝ)^N * sample N := mul_le_mul_of_nonneg_right hpot pos.le
+          _ ≤ (4 : ℝ)^N * q13 N := mul_le_mul_of_nonneg_right hpot pos.le
           _ = _ := by
-            unfold sample
+            unfold q13
             calc
               _ = Real.pi / 2 * ((1/4 : ℝ)^N * 4^N) := by ring
-              _ = _ := by rw [inverse_pow, mul_one]
-      have hs := Real.mul_le_sin (by positivity : (0 : ℝ) ≤ 4^j * sample N) harg
+              _ = _ := by rw [q16, mul_one]
+      have hs := Real.mul_le_sin (by positivity : (0 : ℝ) ≤ 4^j * q13 N) harg
       calc
-        _ = (1/4 : ℝ)^j * (2 / Real.pi * (4^j * sample N)) := by
+        _ = (1/4 : ℝ)^j * (2 / Real.pi * (4^j * q13 N)) := by
           calc
-            _ = (2 / Real.pi * sample N) * ((1/4 : ℝ)^j * 4^j) := by rw [inverse_pow, mul_one]
+            _ = (2 / Real.pi * q13 N) * ((1/4 : ℝ)^j * 4^j) := by rw [q16, mul_one]
             _ = _ := by ring
         _ ≤ _ := mul_le_mul_of_nonneg_left hs (by positivity)
 
-noncomputable def weight (z : ℝ) : ℝ :=
+noncomputable def q18 (z : ℝ) : ℝ :=
   if |z| ≤ 1 then |z| ^ (-1/2 : ℝ) else |z| ^ (-3/2 : ℝ)
 
-lemma weight_nonneg (z : ℝ) : 0 ≤ weight z := by
-  unfold weight
+lemma q19 (z : ℝ) : 0 ≤ q18 z := by
+  unfold q18
   split <;> exact Real.rpow_nonneg (abs_nonneg _) _
 
-lemma integrable_weight : Integrable weight := by
+lemma q20 : Integrable q18 := by
   have hn : IntegrableOn (fun z : ℝ => z ^ (-1/2 : ℝ)) (Ioc 0 1) := by
     simpa only [uIoc_of_le (show (0 : ℝ) ≤ 1 by norm_num)] using
       (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := 1)
@@ -189,16 +189,16 @@ lemma integrable_weight : Integrable weight := by
   rcases lt_trichotomy z 0 with hz | rfl | hz
   · have hneg : 0 < -z := neg_pos.mpr hz
     rcases le_or_gt (-z) 1 with h | h
-    · simp [p, weight, abs_of_neg hz, hz.not_gt, hneg, h, not_lt.mpr h, show ¬1 < z by linarith]
-    · simp [p, weight, abs_of_neg hz, hz.not_gt, hneg, h, h.not_ge, show ¬1 < z by linarith]
-  · simp [p, weight, Real.zero_rpow (show (-1/2 : ℝ) ≠ 0 by norm_num)]
+    · simp [p, q18, abs_of_neg hz, hz.not_gt, hneg, h, not_lt.mpr h, show ¬1 < z by linarith]
+    · simp [p, q18, abs_of_neg hz, hz.not_gt, hneg, h, h.not_ge, show ¬1 < z by linarith]
+  · simp [p, q18, Real.zero_rpow (show (-1/2 : ℝ) ≠ 0 by norm_num)]
   · rcases le_or_gt z 1 with h | h
-    · simp [p, weight, abs_of_pos hz, hz, h, not_lt.mpr h, show ¬1 < -z by linarith,
+    · simp [p, q18, abs_of_pos hz, hz, h, not_lt.mpr h, show ¬1 < -z by linarith,
         show ¬0 < -z by linarith]
-    · simp [p, weight, abs_of_pos hz, hz, h, h.not_ge, show ¬1 < -z by linarith,
+    · simp [p, q18, abs_of_pos hz, hz, h, h.not_ge, show ¬1 < -z by linarith,
         show ¬0 < -z by linarith]
 
-lemma div_rpow_bound {z b C : ℝ} (hb : ‖b‖ ≤ C * |z|) :
+lemma q21 {z b C : ℝ} (hb : ‖b‖ ≤ C * |z|) :
     ‖b / |z| ^ (3/2 : ℝ)‖ ≤ C * |z| ^ (-1/2 : ℝ) := by
   by_cases hz : z = 0
   · subst z
@@ -215,15 +215,15 @@ lemma div_rpow_bound {z b C : ℝ} (hb : ‖b‖ ≤ C * |z|) :
         simpa only [Real.rpow_one, show (1 - 3/2 : ℝ) = -1/2 by norm_num] using
           (Real.rpow_sub hpos 1 (3/2)).symm
 
-noncomputable def testKernel (φ : ℝ → ℝ) (x z : ℝ) : ℝ :=
+noncomputable def q22 (φ : ℝ → ℝ) (x z : ℝ) : ℝ :=
   (2 * φ x - φ (x + z) - φ (x - z)) / |z| ^ (3/2 : ℝ)
 
-noncomputable def testOp (φ : ℝ → ℝ) (x : ℝ) : ℝ := ∫ z, testKernel φ x z
+noncomputable def q23 (φ : ℝ → ℝ) (x : ℝ) : ℝ := ∫ z, q22 φ x z
 
 /-- The small increments use the Lipschitz bound, and the large increments use translation invariance. -/
-lemma integrable_testKernel {φ : ℝ → ℝ} (hc : ContDiff ℝ ∞ φ)
+lemma q24 {φ : ℝ → ℝ} (hc : ContDiff ℝ ∞ φ)
     (hcompact : HasCompactSupport φ) (hsupport : ∀ x, 1 ≤ |x| → φ x = 0) :
-    Integrable (Function.uncurry (testKernel φ)) ((volume : Measure ℝ).prod volume) := by
+    Integrable (Function.uncurry (q22 φ)) ((volume : Measure ℝ).prod volume) := by
   have hφ : Integrable φ := hc.continuous.integrable_of_hasCompactSupport hcompact
   obtain ⟨L, hL⟩ := hcompact.deriv.exists_bound_of_continuous
     (hc.continuous_deriv (by simp))
@@ -232,33 +232,33 @@ lemma integrable_testKernel {φ : ℝ → ℝ} (hc : ContDiff ℝ ∞ φ)
     lipschitzWith_of_nnnorm_deriv_le (hc.differentiable (by simp)) fun x => by
       change ‖deriv φ x‖ ≤ max L 0
       exact (hL x).trans (le_max_left _ _)
-  have hslices (z : ℝ) : Integrable (fun x => testKernel φ x z) := by
-    unfold testKernel
+  have hslices (z : ℝ) : Integrable (fun x => q22 φ x z) := by
+    unfold q22
     have hdiff := ((hφ.const_mul 2).sub (hφ.comp_add_right z)).sub (hφ.comp_sub_right z)
     exact (hdiff.mul_const (|z| ^ (3/2 : ℝ))⁻¹).congr
       (Eventually.of_forall fun x => by simp only [Pi.sub_apply, div_eq_mul_inv])
   have hφm : Measurable φ := hc.continuous.measurable
-  have hmeas : Measurable (Function.uncurry (testKernel φ)) := by
-    unfold Function.uncurry testKernel
+  have hmeas : Measurable (Function.uncurry (q22 φ)) := by
+    unfold Function.uncurry q22
     fun_prop
   refine (integrable_prod_iff' hmeas.aestronglyMeasurable).mpr
     ⟨Eventually.of_forall hslices, ?_⟩
   let N : ℝ := ∫ x, ‖φ x‖
   have hN : 0 ≤ N := integral_nonneg fun x => norm_nonneg _
   have hK : (0 : ℝ) ≤ K := K.coe_nonneg
-  refine (integrable_weight.const_mul (8 * (K : ℝ) + 4 * N)).mono' ?_
+  refine (q20.const_mul (8 * (K : ℝ) + 4 * N)).mono' ?_
     (Eventually.of_forall fun z => ?_)
-  · have hswap : Measurable (fun zx : ℝ × ℝ => ‖testKernel φ zx.2 zx.1‖) :=
+  · have hswap : Measurable (fun zx : ℝ × ℝ => ‖q22 φ zx.2 zx.1‖) :=
       (measurable_norm.comp hmeas).comp (measurable_snd.prodMk measurable_fst)
     exact hswap.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable
   · rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
     by_cases hz : |z| ≤ 1
     · have hbound (x : ℝ) :
-          ‖testKernel φ x z‖ ≤ (Icc (-2 : ℝ) 2).indicator
-            (fun _ => 2 * (K : ℝ) * weight z) x := by
+          ‖q22 φ x z‖ ≤ (Icc (-2 : ℝ) 2).indicator
+            (fun _ => 2 * (K : ℝ) * q18 z) x := by
         by_cases hx : x ∈ Icc (-2 : ℝ) 2
-        · rw [indicator_of_mem hx, weight, if_pos hz]
-          apply div_rpow_bound
+        · rw [indicator_of_mem hx, q18, if_pos hz]
+          apply q21
           have ha := hlip.norm_sub_le x (x+z)
           have hb := hlip.norm_sub_le x (x-z)
           rw [show x-(x+z) = -z by ring, norm_neg, Real.norm_eq_abs] at ha
@@ -280,23 +280,23 @@ lemma integrable_testKernel {φ : ℝ → ℝ} (hc : ContDiff ℝ ∞ φ)
             have h := abs_sub_le x z (0 : ℝ)
             simp only [sub_zero] at h
             linarith
-          simp [testKernel, hsupport x (by linarith), hsupport _ hp, hsupport _ hm]
-      have hi : IntegrableOn (fun _ : ℝ => 2 * (K : ℝ) * weight z) (Icc (-2 : ℝ) 2) :=
+          simp [q22, hsupport x (by linarith), hsupport _ hp, hsupport _ hm]
+      have hi : IntegrableOn (fun _ : ℝ => 2 * (K : ℝ) * q18 z) (Icc (-2 : ℝ) 2) :=
         integrableOn_const (measure_Icc_lt_top : volume (Icc (-2 : ℝ) 2) < ⊤).ne
       refine (integral_mono (hslices z).norm (hi.integrable_indicator measurableSet_Icc) hbound).trans ?_
       rw [integral_indicator_const _ measurableSet_Icc]
       have hvol : (volume (Icc (-2 : ℝ) 2)).toReal = 4 := by norm_num [Real.volume_Icc]
       simp only [Measure.real, hvol, smul_eq_mul]
-      nlinarith [mul_nonneg hN (weight_nonneg z)]
+      nlinarith [mul_nonneg hN (q19 z)]
     · let b : ℝ → ℝ := fun x =>
-        (2 * ‖φ x‖ + ‖φ (x+z)‖ + ‖φ (x-z)‖) * weight z
+        (2 * ‖φ x‖ + ‖φ (x+z)‖ + ‖φ (x-z)‖) * q18 z
       have hb : Integrable b :=
         ((((hφ.norm.const_mul 2).add (hφ.norm.comp_add_right z)).add
           (hφ.norm.comp_sub_right z))).mul_const _
-      have hle (x : ℝ) : ‖testKernel φ x z‖ ≤ b x := by
-        unfold testKernel b
+      have hle (x : ℝ) : ‖q22 φ x z‖ ≤ b x := by
+        unfold q22 b
         rw [norm_div, Real.norm_of_nonneg (Real.rpow_nonneg (abs_nonneg z) _),
-          weight, if_neg hz, show (-3/2 : ℝ) = -(3/2) by ring, Real.rpow_neg (abs_nonneg z),
+          q18, if_neg hz, show (-3/2 : ℝ) = -(3/2) by ring, Real.rpow_neg (abs_nonneg z),
           div_eq_mul_inv]
         apply mul_le_mul_of_nonneg_right _ (inv_nonneg.mpr (Real.rpow_nonneg (abs_nonneg z) _))
         calc
@@ -318,17 +318,17 @@ lemma integrable_testKernel {φ : ℝ → ℝ} (hc : ContDiff ℝ ∞ φ)
         simpa only [sub_eq_add_neg] using integral_add_right_eq_self (fun x => ‖φ x‖) (-z)
       rw [hplus, hsub]
       change (2 * N + N + N) * _ ≤ _
-      nlinarith [mul_nonneg hK (weight_nonneg z)]
+      nlinarith [mul_nonneg hK (q19 z)]
 
-noncomputable def oscillation (a z : ℝ) : ℝ :=
+noncomputable def q25 (a z : ℝ) : ℝ :=
   (2 - 2 * Real.cos (a*z)) / |z| ^ (3/2 : ℝ)
 
-noncomputable def gain : ℝ := ∫ z, oscillation 1 z
+noncomputable def q26 : ℝ := ∫ z, q25 1 z
 
-lemma integral_oscillation {a : ℝ} (ha : 0 < a) :
-    (∫ z, oscillation a z) = Real.sqrt a * gain := by
-  have hs (z : ℝ) : oscillation a z = a ^ (3/2 : ℝ) * oscillation 1 (a*z) := by
-    unfold oscillation
+lemma q27 {a : ℝ} (ha : 0 < a) :
+    (∫ z, q25 a z) = Real.sqrt a * q26 := by
+  have hs (z : ℝ) : q25 a z = a ^ (3/2 : ℝ) * q25 1 (a*z) := by
+    unfold q25
     rw [one_mul, abs_mul, abs_of_pos ha, Real.mul_rpow ha.le (abs_nonneg z)]
     by_cases hz : z = 0
     · simp [hz]
@@ -336,28 +336,28 @@ lemma integral_oscillation {a : ℝ} (ha : 0 < a) :
       field_simp [ne_of_gt (Real.rpow_pos_of_pos ha (3/2 : ℝ)), hzpow.ne']
   simp_rw [hs]
   rw [integral_const_mul, Measure.integral_comp_mul_left, abs_of_pos (inv_pos.mpr ha), smul_eq_mul]
-  change a ^ (3/2 : ℝ) * (a⁻¹ * gain) = Real.sqrt a * gain
+  change a ^ (3/2 : ℝ) * (a⁻¹ * q26) = Real.sqrt a * q26
   rw [show (3/2 : ℝ) = 1/2+1 by norm_num, Real.rpow_add ha, Real.rpow_one,
     ← Real.sqrt_eq_rpow]
   field_simp
 
 /-- Move the test-function shifts onto the sine, then evaluate the multiplier by scaling. -/
-lemma weak_sine {φ : ℝ → ℝ} (hφ : Continuous φ) (hc : HasCompactSupport φ)
-    (hk : Integrable (fun xz : ℝ × ℝ => testKernel φ xz.1 xz.2)
+lemma q28 {φ : ℝ → ℝ} (hφ : Continuous φ) (hc : HasCompactSupport φ)
+    (hk : Integrable (fun xz : ℝ × ℝ => q22 φ xz.1 xz.2)
       ((volume : Measure ℝ).prod volume))
     {a : ℝ} (ha : 0 < a) :
-    (∫ x, Real.sin (a*x) * testOp φ x) =
-      Real.sqrt a * gain * (∫ x, Real.sin (a*x) * φ x) := by
+    (∫ x, Real.sin (a*x) * q23 φ x) =
+      Real.sqrt a * q26 * (∫ x, Real.sin (a*x) * φ x) := by
   let v : ℝ → ℝ := fun x => Real.sin (a*x)
   have huv : Continuous v := by unfold v; fun_prop
   have bv (x : ℝ) : ‖v x‖ ≤ 1 := Real.abs_sin_le_one _
   have hi : Integrable φ := hφ.integrable_of_hasCompactSupport hc
-  have hpair : Integrable (Function.uncurry (fun x z => v x * testKernel φ x z))
+  have hpair : Integrable (Function.uncurry (fun x z => v x * q22 φ x z))
       ((volume : Measure ℝ).prod volume) := by
     refine hk.bdd_mul (c := 1) (huv.measurable.comp measurable_fst).aestronglyMeasurable ?_
     exact Eventually.of_forall fun xz => bv xz.1
   have hslice (z : ℝ) :
-      (∫ x, v x * testKernel φ x z) = oscillation a z * (∫ x, v x * φ x) := by
+      (∫ x, v x * q22 φ x z) = q25 a z * (∫ x, v x * φ x) := by
     have integ (ψ : ℝ → ℝ) (hψ : Integrable ψ) : Integrable (fun x => v x * ψ x) :=
       hψ.bdd_mul huv.aestronglyMeasurable (Eventually.of_forall bv)
     have integShift (b : ℝ) : Integrable (fun x => v (x+b) * φ x) :=
@@ -371,7 +371,7 @@ lemma weak_sine {φ : ℝ → ℝ} (hφ : Continuous φ) (hc : HasCompactSupport
         integral_add_right_eq_self (μ := volume) (fun x => v (x+z) * φ x) (-z)
     have hshiftneg : Integrable (fun x => v (x-z) * φ x) := by
       simpa only [sub_eq_add_neg] using integShift (-z)
-    simp only [testKernel]
+    simp only [q22]
     simp_rw [show ∀ x : ℝ, v x * ((2 * φ x - φ (x+z) - φ (x-z)) / |z|^(3/2 : ℝ)) =
       (2 * (v x * φ x) - v x * φ (x+z) - v x * φ (x-z)) * (|z|^(3/2 : ℝ))⁻¹ by
         intro x; rw [div_eq_mul_inv]; ring]
@@ -388,45 +388,45 @@ lemma weak_sine {φ : ℝ → ℝ} (hφ : Continuous φ) (hc : HasCompactSupport
       simp only [v, mul_sub, mul_add, Real.sin_sub, Real.sin_add]
       ring
     simp_rw [htrig]
-    rw [integral_const_mul, oscillation, div_eq_mul_inv]
+    rw [integral_const_mul, q25, div_eq_mul_inv]
     ring
-  change (∫ x, v x * testOp φ x) = _
-  simp only [testOp, ← integral_const_mul]
+  change (∫ x, v x * q23 φ x) = _
+  simp only [q23, ← integral_const_mul]
   rw [integral_integral_swap hpair]
   simp_rw [hslice]
-  rw [integral_mul_const, integral_oscillation ha, integral_const_mul]
+  rw [integral_mul_const, q27 ha, integral_const_mul]
 
-lemma integral_waves_mul {q : ℝ} (h0 : 0 ≤ q) (h1 : q < 1) {ψ : ℝ → ℝ}
+lemma q29 {q : ℝ} (h0 : 0 ≤ q) (h1 : q < 1) {ψ : ℝ → ℝ}
     (hψ : Integrable ψ) :
-    (∫ x, waves q x * ψ x) = ∑' j, ∫ x, wave q j x * ψ x := by
-  have hw (j : ℕ) : Continuous (wave q j) := by unfold wave; fun_prop
-  have hi (j : ℕ) : Integrable (fun x => wave q j x * ψ x) :=
-    hψ.bdd_mul (hw j).aestronglyMeasurable (Eventually.of_forall (norm_wave_le h0 j))
-  have hsum : Summable (fun j => ∫ x, ‖wave q j x * ψ x‖) := by
-    refine ((geomSummable h0 h1).mul_right (∫ x, ‖ψ x‖)).of_nonneg_of_le
+    (∫ x, q1 q x * ψ x) = ∑' j, ∫ x, q0 q j x * ψ x := by
+  have hw (j : ℕ) : Continuous (q0 q j) := by unfold q0; fun_prop
+  have hi (j : ℕ) : Integrable (fun x => q0 q j x * ψ x) :=
+    hψ.bdd_mul (hw j).aestronglyMeasurable (Eventually.of_forall (q2 h0 j))
+  have hsum : Summable (fun j => ∫ x, ‖q0 q j x * ψ x‖) := by
+    refine ((q3 h0 h1).mul_right (∫ x, ‖ψ x‖)).of_nonneg_of_le
       (fun j => integral_nonneg fun x => norm_nonneg _) (fun j => ?_)
     rw [← integral_const_mul]
     refine integral_mono (hi j).norm (hψ.norm.const_mul _) (fun x => ?_)
     rw [norm_mul]
-    exact mul_le_mul_of_nonneg_right (norm_wave_le h0 j x) (norm_nonneg _)
+    exact mul_le_mul_of_nonneg_right (q2 h0 j x) (norm_nonneg _)
   calc
-    _ = ∫ x, ∑' j, wave q j x * ψ x := by
+    _ = ∫ x, ∑' j, q0 q j x * ψ x := by
       refine integral_congr_ae (Eventually.of_forall fun x => ?_)
-      exact ((waveSummable h0 h1 x).hasSum.mul_right (ψ x)).tsum_eq.symm
+      exact ((q4 h0 h1 x).hasSum.mul_right (ψ x)).tsum_eq.symm
     _ = _ := (hasSum_integral_of_summable_integral_norm hi hsum).tsum_eq.symm
 
-lemma weak_waves {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ)
+lemma q30 {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ)
     (hvanish : ∀ x : ℝ, 1 ≤ |x| → φ x = 0) :
-    (∫ x, waves (1/4) x * testOp φ x) = ∫ x, (gain * waves (1/2) x) * φ x := by
-  have hk := integrable_testKernel hφ hc hvanish
-  have ho : Integrable (testOp φ) := hk.integral_prod_left
+    (∫ x, q1 (1/4) x * q23 φ x) = ∫ x, (q26 * q1 (1/2) x) * φ x := by
+  have hk := q24 hφ hc hvanish
+  have ho : Integrable (q23 φ) := hk.integral_prod_left
   have hi : Integrable φ := hφ.continuous.integrable_of_hasCompactSupport hc
-  rw [integral_waves_mul (by norm_num) (by norm_num) ho]
-  simp only [mul_assoc gain, integral_const_mul]
-  rw [integral_waves_mul (by norm_num) (by norm_num) hi, ← tsum_mul_left]
+  rw [q29 (by norm_num) (by norm_num) ho]
+  simp only [mul_assoc q26, integral_const_mul]
+  rw [q29 (by norm_num) (by norm_num) hi, ← tsum_mul_left]
   refine tsum_congr fun j => ?_
-  simp only [wave, mul_assoc, integral_const_mul]
-  rw [weak_sine hφ.continuous hc hk (by positivity)]
+  simp only [q0, mul_assoc, integral_const_mul]
+  rw [q28 hφ.continuous hc hk (by positivity)]
   have hs : Real.sqrt ((4 : ℝ)^j) = 2^j := by
     rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast (4 : ℝ) j,
       ← Real.rpow_mul (by norm_num : (0 : ℝ) ≤ 4), mul_comm,
@@ -434,9 +434,9 @@ lemma weak_waves {φ : ℝ → ℝ} (hφ : ContDiff ℝ ∞ φ) (hc : HasCompact
       show Real.sqrt (4 : ℝ) = 2 by norm_num, Real.rpow_natCast]
   rw [hs]
   have heq : (1/4 : ℝ)^j * 2^j = (1/2 : ℝ)^j := by rw [← mul_pow]; norm_num
-  linear_combination (gain * (∫ x, Real.sin (4^j*x)*φ x)) * heq
+  linear_combination (q26 * (∫ x, Real.sin (4^j*x)*φ x)) * heq
 
-noncomputable def coordinate : Space 1 ≃ₗᵢ[ℝ] ℝ where
+noncomputable def q31 : Space 1 ≃ₗᵢ[ℝ] ℝ where
   toLinearEquiv :=
     { toFun := fun x => x 0
       invFun := fun t => EuclideanSpace.single 0 t
@@ -454,53 +454,53 @@ noncomputable def coordinate : Space 1 ≃ₗᵢ[ℝ] ℝ where
     rw [EuclideanSpace.norm_eq, Fin.sum_univ_one, Real.sqrt_sq_eq_abs, Real.norm_eq_abs,
       abs_abs]
 
-lemma coordinate_apply (x : Space 1) (i : Fin 1) : x i = coordinate x := by
+lemma q32 (x : Space 1) (i : Fin 1) : x i = q31 x := by
   fin_cases i
   rfl
 
-lemma norm_coordinate (x : Space 1) : |coordinate x| = ‖x‖ := by
-  rw [← Real.norm_eq_abs, coordinate.norm_map]
+lemma q33 (x : Space 1) : |q31 x| = ‖x‖ := by
+  rw [← Real.norm_eq_abs, q31.norm_map]
 
-lemma norm_coordinate_symm (x : ℝ) : ‖coordinate.symm x‖ = |x| := by
-  rw [← Real.norm_eq_abs, coordinate.symm.norm_map]
+lemma q34 (x : ℝ) : ‖q31.symm x‖ = |x| := by
+  rw [← Real.norm_eq_abs, q31.symm.norm_map]
 
-lemma int_coordinate (g : ℝ → ℝ) : (∫ x : Space 1, g (coordinate x)) = ∫ t, g t :=
-  coordinate.measurePreserving.integral_comp coordinate.toHomeomorph.measurableEmbedding g
+lemma q35 (g : ℝ → ℝ) : (∫ x : Space 1, g (q31 x)) = ∫ t, g t :=
+  q31.measurePreserving.integral_comp q31.toHomeomorph.measurableEmbedding g
 
-lemma testOp_coordinate (φ : Space 1 → ℝ) (x : Space 1) :
-    fractionalLaplacianTest (1/4) φ x = testOp (φ ∘ coordinate.symm) (coordinate x) := by
-  unfold fractionalLaplacianTest testOp
-  rw [← int_coordinate]
+lemma q36 (φ : Space 1 → ℝ) (x : Space 1) :
+    fractionalLaplacianTest (1/4) φ x = q23 (φ ∘ q31.symm) (q31 x) := by
+  unfold fractionalLaplacianTest q23
+  rw [← q35]
   refine integral_congr_ae (Eventually.of_forall fun z => ?_)
-  simp only [testKernel, Function.comp_apply, ← coordinate.map_add, ← coordinate.map_sub,
-    coordinate.symm_apply_apply, norm_coordinate]
+  simp only [q22, Function.comp_apply, ← q31.map_add, ← q31.map_sub,
+    q31.symm_apply_apply, q33]
   norm_num
 
-lemma solves_waves :
-    Solves (1/4) (waves (1/4) ∘ coordinate) (fun x => gain * waves (1/2) (coordinate x)) := by
+lemma q37 :
+    Solves (1/4) (q1 (1/4) ∘ q31) (fun x => q26 * q1 (1/2) (q31 x)) := by
   intro φ hφ hc hsupport
-  let ψ := φ ∘ coordinate.symm
-  have hd : ContDiff ℝ ∞ ψ := hφ.comp coordinate.symm.toContinuousLinearEquiv.contDiff
-  have hcompact : HasCompactSupport ψ := hc.comp_homeomorph coordinate.symm.toHomeomorph
+  let ψ := φ ∘ q31.symm
+  have hd : ContDiff ℝ ∞ ψ := hφ.comp q31.symm.toContinuousLinearEquiv.contDiff
+  have hcompact : HasCompactSupport ψ := hc.comp_homeomorph q31.symm.toHomeomorph
   have hvanish : ∀ t : ℝ, 1 ≤ |t| → ψ t = 0 := by
     intro t ht
     by_contra hn
     have hmem := hsupport (subset_tsupport φ hn)
-    rw [Metric.mem_ball, dist_zero_right, norm_coordinate_symm] at hmem
+    rw [Metric.mem_ball, dist_zero_right, q34] at hmem
     exact (not_lt_of_ge ht) hmem
-  have hl : (∫ x : Space 1, waves (1/4) (coordinate x) * fractionalLaplacianTest (1/4) φ x) =
-      ∫ t, waves (1/4) t * testOp ψ t := by
-    simp_rw [testOp_coordinate]
-    exact int_coordinate (fun t => waves (1/4) t * testOp ψ t)
-  have hr : (∫ x : Space 1, (gain * waves (1/2) (coordinate x)) * φ x) =
-      ∫ t, (gain * waves (1/2) t) * ψ t := by
-    simpa only [ψ, Function.comp_apply, coordinate.symm_apply_apply] using
-      int_coordinate (fun t => (gain * waves (1/2) t) * ψ t)
-  change (∫ x : Space 1, waves (1/4) (coordinate x) * fractionalLaplacianTest (1/4) φ x) = _
+  have hl : (∫ x : Space 1, q1 (1/4) (q31 x) * fractionalLaplacianTest (1/4) φ x) =
+      ∫ t, q1 (1/4) t * q23 ψ t := by
+    simp_rw [q36]
+    exact q35 (fun t => q1 (1/4) t * q23 ψ t)
+  have hr : (∫ x : Space 1, (q26 * q1 (1/2) (q31 x)) * φ x) =
+      ∫ t, (q26 * q1 (1/2) t) * ψ t := by
+    simpa only [ψ, Function.comp_apply, q31.symm_apply_apply] using
+      q35 (fun t => (q26 * q1 (1/2) t) * ψ t)
+  change (∫ x : Space 1, q1 (1/4) (q31 x) * fractionalLaplacianTest (1/4) φ x) = _
   rw [hl, hr]
-  exact weak_waves hd hcompact hvanish
+  exact q30 hd hcompact hvanish
 
-lemma continuous_to_pointwise {v w : Space 1 → ℝ} (hv : Continuous v) (hw : Continuous w)
+lemma q38 {v w : Space 1 → ℝ} (hv : Continuous v) (hw : Continuous w)
     {ρ : ℝ} (h : ∀ᵐ x ∂volume.restrict (Metric.ball (0 : Space 1) ρ), v x ≤ w x) :
     ∀ x ∈ Metric.ball (0 : Space 1) ρ, v x ≤ w x := by
   let bad := Metric.ball (0 : Space 1) ρ ∩ {x | w x < v x}
@@ -514,7 +514,7 @@ lemma continuous_to_pointwise {v w : Space 1 → ℝ} (hv : Continuous v) (hw : 
   by_contra! hn
   exact (hbad.measure_pos volume ⟨x, hx, hn⟩).ne' hzero
 
-lemma eval_line_differentiable (P : MvPolynomial (Fin 1) ℝ) :
+lemma q39 (P : MvPolynomial (Fin 1) ℝ) :
     Differentiable ℝ (fun t : ℝ => MvPolynomial.eval (fun _ => t) P) := by
   induction P using MvPolynomial.induction_on with
   | C a => simpa only [MvPolynomial.eval_C] using differentiable_const (c := a)
@@ -525,31 +525,31 @@ lemma eval_line_differentiable (P : MvPolynomial (Fin 1) ℝ) :
     simp only [map_mul, MvPolynomial.eval_X]
     exact hP.mul differentiable_id
 
-lemma no_linear_remainder (p : ℝ → ℝ) (hp : Differentiable ℝ p) {A ρ : ℝ} (hρ : 0 < ρ)
-    (hb : ∀ t : ℝ, |t| < ρ → |waves (1/4) t - p t| ≤ A * |t|) : False := by
+lemma q40 (p : ℝ → ℝ) (hp : Differentiable ℝ p) {A ρ : ℝ} (hρ : 0 < ρ)
+    (hb : ∀ t : ℝ, |t| < ρ → |q1 (1/4) t - p t| ≤ A * |t|) : False := by
   have hp0 : p 0 = 0 := by
     have h := hb 0 (by simpa using hρ)
-    have hw : waves (1/4) 0 = 0 := by simp [waves, wave]
+    have hw : q1 (1/4) 0 = 0 := by simp [q1, q0]
     rw [hw, zero_sub, abs_neg, abs_zero, mul_zero] at h
     exact abs_nonpos_iff.mp h
   obtain ⟨B, hB⟩ := (hp 0).hasDerivAt.isBigO_sub.isBigOWith
   have hb' : ∀ᶠ t : ℝ in 𝓝 0, |p t| ≤ B * |t| := by
     simpa only [hp0, sub_zero, Real.norm_eq_abs] using hB.bound
-  have hsρ : ∀ᶠ N in atTop, |sample N| < ρ := sample_tendsto.abs.eventually
+  have hsρ : ∀ᶠ N in atTop, |q13 N| < ρ := q15.abs.eventually
     (gt_mem_nhds (by simpa using hρ))
-  have hsB := sample_tendsto.eventually hb'
+  have hsB := q15.eventually hb'
   obtain ⟨k, hk⟩ := exists_nat_gt ((A+B) * (Real.pi / 2))
-  have hsome : ∀ᶠ N : ℕ in atTop, |sample N| < ρ ∧
-      |p (sample N)| ≤ B * |sample N| ∧ k ≤ N :=
+  have hsome : ∀ᶠ N : ℕ in atTop, |q13 N| < ρ ∧
+      |p (q13 N)| ≤ B * |q13 N| ∧ k ≤ N :=
     hsρ.and (hsB.and (eventually_ge_atTop k))
   obtain ⟨N, hNr, hNB, hkN⟩ := hsome.exists
-  have hpos := sample_pos N
-  have hupper : waves (1/4) (sample N) ≤ (A+B) * sample N := by
-    have h1 := (le_abs_self _).trans (hb (sample N) hNr)
+  have hpos := q14 N
+  have hupper : q1 (1/4) (q13 N) ≤ (A+B) * q13 N := by
+    have h1 := (le_abs_self _).trans (hb (q13 N) hNr)
     have h2 := (le_abs_self _).trans hNB
     rw [abs_of_pos hpos] at h1 h2
     linarith
-  have hlow := sample_slope N
+  have hlow := q17 N
   have hcoeff : (↑(N + 1) : ℝ) * (2 / Real.pi) ≤ A+B :=
     le_of_mul_le_mul_right (hlow.trans hupper) hpos
   have hkN' : (k : ℝ) ≤ ↑(N + 1) := by exact_mod_cast (hkN.trans (Nat.le_succ N))
@@ -571,38 +571,38 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_512788.main) := by
     intro he
     have hke : (2 : ℝ) * (k : ℝ) = 1 := by linarith
     exact (show (2 : ℤ) * k ≠ 1 by omega) (by exact_mod_cast hke)
-  let u : Space 1 → ℝ := waves (1/4) ∘ coordinate
-  let f : Space 1 → ℝ := fun x => gain * waves (1/2) (coordinate x)
-  have hu : Continuous u := (continuous_waves (by norm_num) (by norm_num)).comp coordinate.continuous
-  have hf : Continuous f := ((continuous_waves (by norm_num) (by norm_num)).comp
-    coordinate.continuous).const_mul _
+  let u : Space 1 → ℝ := q1 (1/4) ∘ q31
+  let f : Space 1 → ℝ := fun x => q26 * q1 (1/2) (q31 x)
+  have hu : Continuous u := (q5 (by norm_num) (by norm_num)).comp q31.continuous
+  have hf : Continuous f := ((q5 (by norm_num) (by norm_num)).comp
+    q31.continuous).const_mul _
   have hb : ∃ M : ℝ, 0 ≤ M ∧ ∀ᵐ x : Space 1 ∂volume, |u x| ≤ M := by
     refine ⟨(1-(1/4 : ℝ))⁻¹, by norm_num, Eventually.of_forall fun x => ?_⟩
-    exact norm_waves_le (by norm_num) (by norm_num) (coordinate x)
+    exact q6 (by norm_num) (by norm_num) (q31 x)
   have hg : ∃ C : ℝ, 0 < C ∧ ∀ x ∈ Metric.ball (0 : Space 1) 1, |f x| ≤ C * ‖x‖^(1/2 : ℝ) := by
-    refine ⟨4 * |gain| + 1, by positivity, fun x hx => ?_⟩
-    have hx1 : |coordinate x| ≤ 1 := by
+    refine ⟨4 * |q26| + 1, by positivity, fun x hx => ?_⟩
+    have hx1 : |q31 x| ≤ 1 := by
       rw [Metric.mem_ball, dist_zero_right] at hx
-      exact (norm_coordinate x).trans_le hx.le
-    have hbound := forcing_growth hx1
-    rw [norm_coordinate, Real.sqrt_eq_rpow] at hbound
+      exact (q33 x).trans_le hx.le
+    have hbound := q12 hx1
+    rw [q33, Real.sqrt_eq_rpow] at hbound
     simp only [f, abs_mul]
-    exact (mul_le_mul_of_nonneg_left hbound (abs_nonneg gain)).trans (by
+    exact (mul_le_mul_of_nonneg_left hbound (abs_nonneg q26)).trans (by
       nlinarith [Real.rpow_nonneg (norm_nonneg x) (1/2 : ℝ)])
   obtain ⟨P, _, A, ρ, _, hρ, _, hrem⟩ := h 1 (by norm_num) (1/4) (1/2) hs hs' hγ hnint u f
-    hu.measurable hf.measurable hb hg solves_waves
+    hu.measurable hf.measurable hb hg q37
   let p : ℝ → ℝ := fun t => MvPolynomial.eval (fun _ => t) P
-  have hp : Differentiable ℝ p := eval_line_differentiable P
-  simp_rw [coordinate_apply, show (1/2 : ℝ) + 2*(1/4 : ℝ) = 1 by norm_num,
+  have hp : Differentiable ℝ p := q39 P
+  simp_rw [q32, show (1/2 : ℝ) + 2*(1/4 : ℝ) = 1 by norm_num,
     Real.rpow_one] at hrem
-  have hpoint := continuous_to_pointwise (hu.sub (hp.continuous.comp coordinate.continuous)).abs
+  have hpoint := q38 (hu.sub (hp.continuous.comp q31.continuous)).abs
     (continuous_norm.const_mul A) hrem
-  apply no_linear_remainder p hp hρ
+  apply q40 p hp hρ
   intro t ht
-  have hx : coordinate.symm t ∈ Metric.ball (0 : Space 1) ρ := by
-    rwa [Metric.mem_ball, dist_zero_right, norm_coordinate_symm]
-  specialize hpoint (coordinate.symm t) hx
-  change |u (coordinate.symm t) - p (coordinate (coordinate.symm t))| ≤
-    A * ‖coordinate.symm t‖ at hpoint
-  simpa only [u, p, Function.comp_apply, coordinate.apply_symm_apply, norm_coordinate_symm]
+  have hx : q31.symm t ∈ Metric.ball (0 : Space 1) ρ := by
+    rwa [Metric.mem_ball, dist_zero_right, q34]
+  specialize hpoint (q31.symm t) hx
+  change |u (q31.symm t) - p (q31 (q31.symm t))| ≤
+    A * ‖q31.symm t‖ at hpoint
+  simpa only [u, p, Function.comp_apply, q31.apply_symm_apply, q34]
     using hpoint

@@ -1,73 +1,56 @@
 import OMAStatements.S_mo_422539
 import Mathlib
 
-namespace D8Triangular
-open MvPolynomial OMA.S_mo_422539
-
-lemma generators (a : ℕ → ℂ) (n : ℕ) :
-    bind₁ (triangular a) (triangular a n) = X n := by
-  cases n with
-  | zero => simp [triangular]
-  | succ n =>
-    simp [triangular]
-
-lemma bounds (a : ℕ → ℂ) (n : ℕ) :
-    (triangular a n).totalDegree ≤ n+1 ∧
-    (∀ j ∈ (triangular a n).vars, j ≤ n) ∧
-    IsWeightedHomogeneous (fun j : ℕ => j+1) (triangular a n) (n+1) := by
-  classical
-  cases n with
-  | zero =>
-    refine ⟨by simp [triangular], ?_, ?_⟩
-    · intro j hj
-      simpa [triangular] using hj
-    · exact isWeightedHomogeneous_X ℂ (fun j : ℕ => j+1) 0
-  | succ n =>
-    change (C (a n) * X 0 ^ (n+2) - X (n+1)).totalDegree ≤ n+1+1 ∧ _
-    have hp : ((X 0 : MvPolynomial ℕ ℂ) ^ (n+2)).totalDegree ≤ n+2 := by
-      simpa using totalDegree_pow (X 0 : MvPolynomial ℕ ℂ) (n+2)
-    have hm : (C (a n) * X 0 ^ (n+2)).totalDegree ≤ n+2 := by
-      apply (totalDegree_mul _ _).trans
-      simpa using hp
-    refine ⟨(totalDegree_sub _ _).trans (max_le (by simpa using hm) (by simp)), ?_, ?_⟩
-    · intro j hj
-      rcases Finset.mem_union.mp ((vars_sub_subset (p := C (a n) * X 0 ^ (n+2)) (q := X (n+1))) hj) with hj | hj
-      · rcases Finset.mem_union.mp (vars_mul _ _ hj) with hj | hj
-        · simpa using hj
-        · have hzero : j=0 := by
-            simpa using vars_pow (X 0 : MvPolynomial ℕ ℂ) (n+2) hj
-          omega
-      · have heq : j=n+1 := by simpa using hj
-        omega
-    · have hpow : IsWeightedHomogeneous (fun j : ℕ => j+1)
-          ((X 0 : MvPolynomial ℕ ℂ)^(n+2)) (n+1+1) := by
-        simpa using (isWeightedHomogeneous_X (R := ℂ) (fun j : ℕ => j+1) 0).pow (n+2)
-      exact (hpow.C_mul (a n)).sub (isWeightedHomogeneous_X ℂ (fun j : ℕ => j+1) (n+1))
-
-lemma nonidentity (a : ℕ → ℂ) (n : ℕ) : triangular a (n+1) ≠ X (n+1) := by
-  classical
-  intro h
-  have he := congrArg (eval (fun j : ℕ => if j=n+1 then (1 : ℂ) else 0)) h
-  have hn : (0 : ℕ) ≠ n+1 := by omega
-  have hp : n+2 ≠ 0 := by omega
-  simp [triangular, hn, zero_pow hp] at he
-  norm_num at he
-
-lemma full : ∀ a : ℕ → ℂ,
-      (∀ n, bind₁ (triangular a) (triangular a n) = X n) ∧
-      (∀ n, (triangular a n).totalDegree ≤ n+1 ∧
-        (∀ j ∈ (triangular a n).vars, j ≤ n) ∧
-        IsWeightedHomogeneous (fun j => j + 1) (triangular a n) (n + 1)) ∧
-      (∀ n, triangular a (n+1) ≠ X (n+1)) ∧
-      Function.Involutive (bind₁ (triangular a)) := by
+open MvPolynomial in
+theorem OMA.solution : type_of% @OMA.S_mo_422539.main := by
   intro a
-  refine ⟨generators a, bounds a, nonidentity a, ?_⟩
-  intro p
-  rw [bind₁_bind₁]
-  have hf : (fun i => bind₁ (triangular a) (triangular a i)) = X :=
-    funext (generators a)
-  rw [hf, bind₁_X_left]
-  rfl
-end D8Triangular
+  have h1 : ∀ n, bind₁ (OMA.S_mo_422539.triangular a) (OMA.S_mo_422539.triangular a n) = X n := by
+    intro n
+    cases n with
+    | zero => simp [OMA.S_mo_422539.triangular]
+    | succ n => simp [OMA.S_mo_422539.triangular]
+  refine ⟨h1, ?_, ?_, ?_⟩
+  · intro n
+    cases n with
+    | zero => simp [OMA.S_mo_422539.triangular, isWeightedHomogeneous_X]
+    | succ n =>
+      simp only [OMA.S_mo_422539.triangular]
+      refine ⟨?_, ?_, ?_⟩
+      · refine (totalDegree_sub _ _).trans (max_le ?_ ?_)
+        · refine (totalDegree_mul _ _).trans ?_
+          simp [totalDegree_X_pow]
+        · simp
+      · intro j hj
+        have := vars_sub_subset _ hj
+        rw [Finset.mem_union] at this
+        rcases this with h | h
+        · have h2 := Finset.mem_of_subset (vars_mul _ _) h
+          rw [Finset.mem_union] at h2
+          rcases h2 with h2 | h2
+          · simp at h2
+          · have h3 := Finset.mem_of_subset (vars_pow _ _) h2
+            simp at h3
+            omega
+        · simp at h
+          omega
+      · have hA : IsWeightedHomogeneous (fun j : ℕ => j + 1) (C (a n) * X 0 ^ (n + 2) : MvPolynomial ℕ ℂ) (n + 1 + 1) := by
+          have := (isWeightedHomogeneous_C (fun j : ℕ => j + 1) (a n)).mul
+            ((isWeightedHomogeneous_X ℂ (fun j : ℕ => j + 1) 0).pow (n + 2))
+          simpa using this
+        have hB : IsWeightedHomogeneous (fun j : ℕ => j + 1) (X (n + 1) : MvPolynomial ℕ ℂ) (n + 1 + 1) :=
+          isWeightedHomogeneous_X ℂ _ _
+        exact (weightedHomogeneousSubmodule ℂ (fun j : ℕ => j + 1) (n + 1 + 1)).sub_mem hA hB
+  · intro n h
+    have := congrArg (fun p => MvPolynomial.coeff (Finsupp.single (n+1) 1) p) h
+    simp [OMA.S_mo_422539.triangular, MvPolynomial.coeff_X, MvPolynomial.coeff_C_mul, MvPolynomial.coeff_X_pow] at this
+    by_cases hc : ((Finsupp.single 0 n) + Finsupp.single 0 2 : ℕ →₀ ℕ) = Finsupp.single (n+1) 1
+    · have h0 := congrArg (fun f => f 0) hc
+      simp at h0
+    · rw [if_neg hc] at this
+      norm_num at this
+  · intro p
+    induction p using MvPolynomial.induction_on with
+    | C r => simp
+    | add p q hp hq => simp [hp, hq]
+    | mul_X p n hp => simp [hp, h1]
 
-theorem OMA.solution : type_of% @OMA.S_mo_422539.main := D8Triangular.full

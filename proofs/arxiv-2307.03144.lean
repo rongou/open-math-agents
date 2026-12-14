@@ -1,123 +1,67 @@
 import OMAStatements.S_arxiv_2307_03144
-import Mathlib
-
-namespace OMA.S_arxiv_2307_03144
-
+namespace W2307
 open HurwitzZeta Complex
 
-private lemma unitAddCircle_one_sub (a : ℝ) :
-    ((1 - a : ℝ) : UnitAddCircle) = -(a : UnitAddCircle) := by
-  have h1 : ((1 : ℝ) : UnitAddCircle) = 0 := by
-    change QuotientAddGroup.mk (1 : ℝ) = 0
-    rw [QuotientAddGroup.eq_zero_iff]
-    exact ⟨1, by norm_num⟩
-  change QuotientAddGroup.mk (1 - a : ℝ) = -QuotientAddGroup.mk a
-  rw [sub_eq_add_neg, QuotientAddGroup.mk_add, QuotientAddGroup.mk_neg]
-  change ((1 : ℝ) : UnitAddCircle) + -(a : UnitAddCircle) = -(a : UnitAddCircle)
-  rw [h1, zero_add]
-
-private lemma unitAddCircle_ne_zero_of_Ioo {a : ℝ} (ha0 : 0 < a) (ha1 : a < 1) :
-    (a : UnitAddCircle) ≠ 0 := by
-  intro h
-  change QuotientAddGroup.mk a = 0 at h
-  rw [QuotientAddGroup.eq_zero_iff] at h
-  rcases h with ⟨k, hk⟩
-  simp only [zsmul_eq_mul, mul_one] at hk
-  have h0 : (0 : ℝ) < (k : ℝ) := by linarith
-  have h1 : (k : ℝ) < 1 := by linarith
-  have hk0 : 0 < k := by exact_mod_cast h0
-  have hk1 : k < 1 := by exact_mod_cast h1
-  omega
-
-private lemma part1 (a : ℝ) (ha0 : 0 < a) (ha1 : a < 1) (k : ℕ) :
+lemma refl (a : ℝ) (ha : 0 < a) (ha1 : a < 1) (k : ℕ) :
     hurwitzZeta ((1 - a : ℝ) : UnitAddCircle) (-(k : ℂ)) =
       (-1) ^ (k + 1) * hurwitzZeta (a : UnitAddCircle) (-(k : ℂ)) := by
-  rw [unitAddCircle_one_sub a]
-  set x : UnitAddCircle := (a : UnitAddCircle)
-  have hx0 : x ≠ 0 := unitAddCircle_ne_zero_of_Ioo ha0 ha1
-  rcases Nat.even_or_odd k with ⟨n, hn⟩ | ⟨n, hn⟩
-  · subst hn
-    rcases n with _ | m
-    · simp only [Nat.cast_zero, neg_zero, zero_add, pow_one, neg_one_mul]
-      rw [hurwitzZeta, hurwitzZeta, hurwitzZetaEven_neg, hurwitzZetaOdd_neg]
-      have hev : hurwitzZetaEven x 0 = 0 := by
-        rw [hurwitzZetaEven_apply_zero]
-        exact if_neg hx0
-      rw [hev]
-      ring
-    · have harg : -(((m + 1) + (m + 1) : ℕ) : ℂ) = -2 * ((m : ℂ) + 1) := by
+  have hcast : ((1 - a : ℝ) : UnitAddCircle) = -(a : UnitAddCircle) := by
+    rw [AddCircle.coe_sub, AddCircle.coe_period, zero_sub]
+  have ha0 : (a : UnitAddCircle) ≠ 0 := by
+    intro h
+    have := (AddCircle.coe_eq_zero_iff_of_mem_Ico (p := (1 : ℝ)) ⟨ha.le, ha1⟩).mp h
+    linarith
+  rw [hcast]
+  unfold hurwitzZeta
+  rw [hurwitzZetaEven_neg, hurwitzZetaOdd_neg]
+  rcases Nat.even_or_odd' k with ⟨n, rfl | rfl⟩
+  · have hE : hurwitzZetaEven (a : UnitAddCircle) (-((2 * n : ℕ) : ℂ)) = 0 := by
+      cases n with
+      | zero => simp [hurwitzZetaEven_apply_zero, ha0]
+      | succ m =>
+        have := hurwitzZetaEven_neg_two_mul_nat_add_one (a : UnitAddCircle) m
+        convert this using 2
         push_cast; ring
-      rw [harg, hurwitzZeta, hurwitzZeta, hurwitzZetaEven_neg, hurwitzZetaOdd_neg,
-        hurwitzZetaEven_neg_two_mul_nat_add_one x m]
-      have hpow : (-1 : ℂ) ^ ((m + 1) + (m + 1) + 1) = -1 := by
-        rw [show (m + 1) + (m + 1) + 1 = 2 * (m + 1) + 1 by omega, pow_succ, pow_mul]
-        norm_num
-      rw [hpow]
-      ring
-  · subst hn
-    have harg : -((2 * n + 1 : ℕ) : ℂ) = -2 * (n : ℂ) - 1 := by
+    rw [hE, pow_succ, pow_mul]
+    simp
+  · have hO : hurwitzZetaOdd (a : UnitAddCircle) (-((2 * n + 1 : ℕ) : ℂ)) = 0 := by
+      have := hurwitzZetaOdd_neg_two_mul_nat_sub_one (a : UnitAddCircle) n
+      convert this using 2
       push_cast; ring
-    rw [harg, hurwitzZeta, hurwitzZeta, hurwitzZetaEven_neg, hurwitzZetaOdd_neg,
-      hurwitzZetaOdd_neg_two_mul_nat_sub_one x n]
-    have hpow : (-1 : ℂ) ^ (2 * n + 1 + 1) = 1 := by
-      rw [show 2 * n + 1 + 1 = 2 * (n + 1) by omega, pow_mul]
+    rw [hO, show 2 * n + 1 + 1 = 2 * (n + 1) by ring, pow_mul]
+    simp
+
+lemma flip (F : ℂ → ℂ) (c : ℂ) (hc : c ≠ 0) (hF : ∀ z, F (-z) = c⁻¹ * F z) (a : ℂ) :
+    ∑' m : ℤ, F ((m : ℂ) + a) = c * ∑' m : ℤ, F ((m : ℂ) - a) := by
+  have h1 : ∑' m : ℤ, F ((m : ℂ) - a) = ∑' m : ℤ, F (((-m : ℤ) : ℂ) - a) :=
+    ((Equiv.neg ℤ).tsum_eq (fun m : ℤ => F ((m : ℂ) - a))).symm
+  have h2 : ∀ m : ℤ, F (((-m : ℤ) : ℂ) - a) = c⁻¹ * F ((m : ℂ) + a) := by
+    intro m
+    rw [← hF]; congr 1; push_cast; ring
+  rw [h1]
+  simp_rw [h2]
+  rw [tsum_mul_left, ← mul_assoc, mul_inv_cancel₀ hc, one_mul]
+
+lemma negpow (κ : ℤ) (z : ℂ) : (-z) ^ (-κ) = ((-1 : ℂ) ^ κ)⁻¹ * z ^ (-κ) := by
+  rw [show -z = (-1) * z by ring, mul_zpow, zpow_neg]
+
+end W2307
+
+open HurwitzZeta Complex in
+theorem OMA.solution : type_of% @OMA.S_arxiv_2307_03144.main := by
+  refine ⟨W2307.refl, ?_, ?_, ?_⟩
+  · intro a _ κ _
+    exact W2307.flip (fun z => z ^ (-κ)) ((-1) ^ κ) (zpow_ne_zero _ (by norm_num))
+      (fun z => W2307.negpow κ z) a
+  · intro a _ κ _
+    exact W2307.flip (fun z => z ^ (-κ) * Real.log ‖z‖) ((-1) ^ κ) (zpow_ne_zero _ (by norm_num))
+      (fun z => by simp only [W2307.negpow, norm_neg]; ring) a
+  · intro a ha ha1 k
+    rw [W2307.refl a ha ha1 k]
+    have he : Complex.exp (Real.pi * I * (-(k : ℂ))) = (-1) ^ k := by
+      rw [show (Real.pi : ℂ) * I * (-(k : ℂ)) = (k : ℂ) * (-(Real.pi * I)) by ring,
+        Complex.exp_nat_mul, Complex.exp_neg, Complex.exp_pi_mul_I]
       norm_num
-    rw [hpow]
-    ring
-
-private lemma neg_zpow_factor (z : ℂ) (κ : ℤ) :
-    (-z) ^ (-κ) = (-1 : ℂ) ^ κ * z ^ (-κ) := by
-  have h1 : (-z) ^ (-κ) = (-1 : ℂ) ^ (-κ) * z ^ (-κ) := by
-    rw [neg_eq_neg_one_mul, mul_zpow]
-  rw [h1, zpow_neg, inv_eq_one_div]
-  have h2 : (-1 : ℂ) ^ κ * (-1 : ℂ) ^ κ = 1 := by
-    rw [← zpow_add₀ (by norm_num : (-1 : ℂ) ≠ 0)]
-    have : κ + κ = 2 * κ := by ring
-    rw [this, zpow_mul]
-    norm_num
-  have hinv : 1 / (-1 : ℂ) ^ κ = (-1 : ℂ) ^ κ := by
-    rw [div_eq_iff (zpow_ne_zero κ (by norm_num : (-1 : ℂ) ≠ 0))]
-    exact h2.symm
-  rw [hinv]
-
-private lemma part2 (a : ℂ) (_ : ∀ n : ℤ, a ≠ n) (κ : ℤ) (_ : 2 ≤ κ) :
-    ∑' m : ℤ, ((m : ℂ) + a) ^ (-κ) = (-1) ^ κ * ∑' m : ℤ, ((m : ℂ) - a) ^ (-κ) := by
-  rw [← (Equiv.neg ℤ).tsum_eq]
-  rw [← tsum_mul_left]
-  apply tsum_congr
-  intro m
-  simp only [Equiv.neg_apply, Int.cast_neg]
-  have hneg : (-(m : ℂ) + a) = -((m : ℂ) - a) := by ring
-  rw [hneg, neg_zpow_factor]
-
-private lemma part3 (a : ℂ) (_ : ∀ n : ℤ, a ≠ n) (κ : ℤ) (_ : 2 ≤ κ) :
-    ∑' m : ℤ, ((m : ℂ) + a) ^ (-κ) * Real.log ‖(m : ℂ) + a‖ =
-      (-1) ^ κ * ∑' m : ℤ, ((m : ℂ) - a) ^ (-κ) * Real.log ‖(m : ℂ) - a‖ := by
-  rw [← (Equiv.neg ℤ).tsum_eq]
-  rw [← tsum_mul_left]
-  apply tsum_congr
-  intro m
-  simp only [Equiv.neg_apply, Int.cast_neg]
-  have hneg : (-(m : ℂ) + a) = -((m : ℂ) - a) := by ring
-  rw [hneg, neg_zpow_factor, norm_neg]
-  ring
-
-private lemma part4 (a : ℝ) (ha0 : 0 < a) (ha1 : a < 1) (k : ℕ) :
-    hurwitzZeta (a : UnitAddCircle) (-(k : ℂ)) +
-      Complex.exp (Real.pi * I * (-(k : ℂ))) *
-        hurwitzZeta ((1 - a : ℝ) : UnitAddCircle) (-(k : ℂ)) = 0 := by
-  rw [part1 a ha0 ha1 k]
-  have hexp : Complex.exp (Real.pi * I * (-(k : ℂ))) = (-1 : ℂ) ^ k := by
-    have h1 : (Real.pi : ℂ) * I * (-(k : ℂ)) = (k : ℕ) * (-(Real.pi * I)) := by ring
-    rw [h1, Complex.exp_nat_mul, Complex.exp_neg, Complex.exp_pi_mul_I]
-    norm_num
-  rw [hexp, ← mul_assoc, pow_succ, ← mul_assoc, ← mul_pow]
-  norm_num
-
-private lemma solution_aux : type_of% @OMA.S_arxiv_2307_03144.main :=
-  ⟨part1, part2, part3, part4⟩
-
-end OMA.S_arxiv_2307_03144
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2307_03144.main :=
-  OMA.S_arxiv_2307_03144.solution_aux
+    rw [he, pow_succ]
+    have h2 : ((-1 : ℂ) ^ k * (-1) ^ k) = 1 := by rw [← mul_pow]; simp
+    linear_combination (-hurwitzZeta (a : UnitAddCircle) (-(k : ℂ))) * h2

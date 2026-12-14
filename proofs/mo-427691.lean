@@ -55,10 +55,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_427691.main := by
     have eY := congrArg det hY
     simp [X, det_mul, det_diagonal, Fin.prod_univ_two] at eX
     simp [Y, det_mul, det_diagonal, Fin.prod_univ_two] at eY
-    have he : (3 : ℂ) = -3 := by
-      calc
-        3 = det U * 3 * (starRingEnd ℂ) (det V) := eX
-        _ = 3 * (det U * (starRingEnd ℂ) (det V)) := by ring
-        _ = 3 * (-1) := congrArg (fun z : ℂ => 3 * z) eY.symm
-        _ = -3 := by ring
-    norm_num at he
+    grind

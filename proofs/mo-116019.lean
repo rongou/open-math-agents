@@ -1,254 +1,215 @@
 import OMAStatements.S_mo_116019
-import Mathlib
 
 open Matrix
 open scoped Matrix.Norms.L2Operator
+namespace OMA.S_mo_116019
 
-namespace OMA.W244
+lemma vecSq {ι : Type} [Fintype ι] (x : EuclideanSpace ℝ ι) :
+    ‖x‖ ^ 2 = ∑ i, x.ofLp i ^ 2 := by
+  simpa [Real.norm_eq_abs, sq_abs] using EuclideanSpace.norm_sq_eq x
 
-theorem norm_toLp {ι : Type} [Fintype ι] (v : ι → ℝ) :
-    ‖(WithLp.toLp 2 v : EuclideanSpace ℝ ι)‖ = Real.sqrt (v ⬝ᵥ v) := by
-  rw [EuclideanSpace.norm_eq]
-  congr 1
-  simp only [dotProduct, Real.norm_eq_abs, sq_abs]
-  exact Finset.sum_congr rfl fun i _ => by ring
-
-theorem toolA {μ ν : Type} [Fintype μ] [Fintype ν] [DecidableEq ν] (M : Matrix μ ν ℝ)
-    (v : ν → ℝ) : (M *ᵥ v) ⬝ᵥ (M *ᵥ v) ≤ ‖M‖ ^ 2 * (v ⬝ᵥ v) := by
-  have h := Matrix.l2_opNorm_mulVec M (WithLp.toLp 2 v)
-  have h1 : ‖(WithLp.toLp 2 (M *ᵥ v) : EuclideanSpace ℝ μ)‖ ≤ ‖M‖ * ‖(WithLp.toLp 2 v : EuclideanSpace ℝ ν)‖ := h
-  rw [norm_toLp, norm_toLp] at h1
-  have hn : ∀ {ι : Type} [Fintype ι] (w : ι → ℝ), 0 ≤ w ⬝ᵥ w := fun w =>
-    Finset.sum_nonneg fun _ _ => mul_self_nonneg _
-  have h2 := mul_self_le_mul_self (Real.sqrt_nonneg _) h1
-  rw [Real.mul_self_sqrt (hn _)] at h2
-  calc (M *ᵥ v) ⬝ᵥ (M *ᵥ v) ≤ ‖M‖ * Real.sqrt (v ⬝ᵥ v) * (‖M‖ * Real.sqrt (v ⬝ᵥ v)) := h2
-    _ = ‖M‖ ^ 2 * (Real.sqrt (v ⬝ᵥ v) * Real.sqrt (v ⬝ᵥ v)) := by ring
-    _ = ‖M‖ ^ 2 * (v ⬝ᵥ v) := by rw [Real.mul_self_sqrt (hn _)]
-
-theorem toolB {μ ν : Type} [Fintype μ] [Fintype ν] [DecidableEq ν] (M : Matrix μ ν ℝ)
-    (c : ℝ) (hc : 0 ≤ c) (h : ∀ v : ν → ℝ, (M *ᵥ v) ⬝ᵥ (M *ᵥ v) ≤ c ^ 2 * (v ⬝ᵥ v)) :
-    ‖M‖ ≤ c := by
+lemma opBound {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    (A : Matrix ι κ ℝ) (c : ℝ) (hc : 0 ≤ c)
+    (h : ∀ x : κ → ℝ, ∑ i, (A *ᵥ x) i ^ 2 ≤ c ^ 2 * ∑ j, x j ^ 2) : ‖A‖ ≤ c := by
   rw [Matrix.l2_opNorm_def]
-  apply ContinuousLinearMap.opNorm_le_bound _ hc
+  refine ContinuousLinearMap.opNorm_le_bound _ hc fun x => ?_
+  change ‖(EuclideanSpace.equiv ι ℝ).symm (A *ᵥ x.ofLp)‖ ≤ _
+  apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg hc (norm_nonneg _))).mp
+  rw [mul_pow, vecSq, vecSq]
+  exact h x.ofLp
+
+lemma vecBound {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    (A : Matrix ι κ ℝ) (x : κ → ℝ) :
+    ∑ i, (A *ᵥ x) i ^ 2 ≤ ‖A‖ ^ 2 * ∑ j, x j ^ 2 := by
+  have h := Matrix.l2_opNorm_mulVec A (WithLp.toLp 2 x)
+  have h' := (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _))).mpr h
+  rw [mul_pow, vecSq, vecSq] at h'
+  exact h'
+
+lemma singleSq {ι : Type} [Fintype ι] [DecidableEq ι] (j : ι) :
+    (∑ i : ι, ((Pi.single j 1 : ι → ℝ) i) ^ 2) = (1 : ℝ) := by
+  simp [Pi.single_apply]
+
+lemma byCol {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    (A : Matrix ι κ ℝ) (j : κ) (c : ℝ) (hc : 0 ≤ c)
+    (h : c ^ 2 ≤ ∑ i, A i j ^ 2) : c ≤ ‖A‖ := by
+  have hx := vecBound A (Pi.single j 1)
+  rw [Matrix.mulVec_single_one, singleSq, mul_one] at hx
+  exact (sq_le_sq₀ hc (norm_nonneg _)).mp (h.trans hx)
+
+lemma transNorm {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+    (A : Matrix ι κ ℝ) : ‖Aᵀ‖ = ‖A‖ := by
+  simpa using l2_opNorm_conjTranspose A
+
+lemma eyeNorm {ι : Type} [Fintype ι] [DecidableEq ι] : ‖(1 : Matrix ι ι ℝ)‖ ≤ 1 := by
+  apply opBound _ _ zero_le_one
+  simp
+
+lemma orthoNorm {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    (A : Matrix ι κ ℝ) (h : Aᵀ * A = 1) : ‖A‖ ≤ 1 := by
+  have he := l2_opNorm_conjTranspose_mul_self A
+  rw [conjTranspose_eq_transpose_of_trivial, h] at he
+  have hh : ‖A‖ * ‖A‖ ≤ 1 := he ▸ eyeNorm
+  nlinarith [norm_nonneg A]
+
+lemma blockNorm {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq ι] [DecidableEq κ]
+    (A : Matrix ι ι ℝ) (c : ℝ) (h₁ : 1 ≤ c) (hA : ‖A‖ ≤ c) :
+    ‖fromBlocks A 0 0 (1 : Matrix κ κ ℝ)‖ ≤ c := by
+  have hc : 0 ≤ c := zero_le_one.trans h₁
+  apply opBound _ _ hc
   intro x
-  have h1 : ‖(WithLp.toLp 2 (M *ᵥ x.ofLp) : EuclideanSpace ℝ μ)‖ ≤ c * ‖(WithLp.toLp 2 x.ofLp : EuclideanSpace ℝ ν)‖ := by
-    rw [norm_toLp, norm_toLp]
-    have := Real.sqrt_le_sqrt (h x.ofLp)
-    rwa [Real.sqrt_mul (sq_nonneg c), Real.sqrt_sq hc] at this
-  exact h1
+  simp only [fromBlocks_mulVec, zero_mulVec, add_zero, zero_add, one_mulVec,
+    Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, Function.comp_apply]
+  have h := (vecBound A (x ∘ Sum.inl)).trans
+    (mul_le_mul_of_nonneg_right ((sq_le_sq₀ (norm_nonneg _) hc).mpr hA) (by positivity))
+  have hh : (∑ j : κ, x (Sum.inr j) ^ 2) ≤ c ^ 2 * ∑ j : κ, x (Sum.inr j) ^ 2 := by
+    simpa using mul_le_mul_of_nonneg_right ((sq_le_sq₀ zero_le_one hc).mpr h₁)
+      (show 0 ≤ ∑ j : κ, x (Sum.inr j) ^ 2 by positivity)
+  rw [mul_add]
+  exact add_le_add h hh
 
-theorem dot_nn {ι : Type} [Fintype ι] (w : ι → ℝ) : 0 ≤ w ⬝ᵥ w :=
-  Finset.sum_nonneg fun _ _ => mul_self_nonneg _
+lemma oneColumn {ι : Type} [Fintype ι] [DecidableEq ι] (A : Matrix ι ι ℝ) (j : ι)
+    (h : ∑ i, A i j ^ 2 = 1) (hu : IsUnit A.det) : 1 ≤ ‖A‖ ∧ 1 ≤ ‖A⁻¹‖ := by
+  refine ⟨byCol A j 1 zero_le_one (by simp [h]), ?_⟩
+  have hc : (∑ i, (A.col j i) ^ 2) = 1 := h
+  have hy := vecBound A⁻¹ (A *ᵥ Pi.single j 1)
+  rw [mulVec_mulVec, nonsing_inv_mul _ hu, one_mulVec, singleSq, Matrix.mulVec_single_one,
+    hc, mul_one] at hy
+  exact (sq_le_sq₀ zero_le_one (norm_nonneg _)).mp (by simpa using hy)
 
-theorem part2 (m k : ℕ) (A₀ : Matrix (Fin m ⊕ Fin k) (Fin m) ℝ)
-    (A₁ : Matrix (Fin m ⊕ Fin k) (Fin k) ℝ) (Q : Matrix (Fin m ⊕ Fin k) (Fin m) ℝ)
-    (R : Matrix (Fin m) (Fin m) ℝ) (hm : 0 < m) (hS : OMA.S_mo_116019.Setup A₀ A₁ Q R) :
-    IsUnit (fromCols Q A₁).det ∧
-      OMA.S_mo_116019.cond (fromCols Q A₁) ≤ OMA.S_mo_116019.cond (fromCols A₀ A₁) ^ 2 := by
-  obtain ⟨hcol, hQ, _, hA0, hdet⟩ := hS
-  have hfac : fromCols A₀ A₁ = fromCols Q A₁ * fromBlocks R 0 0 1 := by
-    rw [fromCols_mul_fromBlocks]; simp [hA0]
-  have hdd : (fromCols A₀ A₁).det = (fromCols Q A₁).det * R.det := by
-    rw [hfac, det_mul, det_fromBlocks_zero₂₁]; simp
-  rw [hdd] at hdet
-  have hA' : IsUnit (fromCols Q A₁).det := isUnit_of_mul_isUnit_left hdet
-  have hR : IsUnit R.det := isUnit_of_mul_isUnit_right hdet
-  have hdetA : IsUnit (fromCols A₀ A₁).det := by rw [hdd]; exact hdet
-  refine ⟨hA', ?_⟩
-  have hQn : ∀ x : Fin m → ℝ, (Q *ᵥ x) ⬝ᵥ (Q *ᵥ x) = x ⬝ᵥ x := by
-    intro x
-    rw [dotProduct_mulVec, ← mulVec_transpose, mulVec_mulVec, hQ, one_mulVec]
-  have hsum : ∀ (x0 : Fin m → ℝ) (x1 : Fin k → ℝ),
-      Sum.elim x0 x1 ⬝ᵥ Sum.elim x0 x1 = x0 ⬝ᵥ x0 + x1 ⬝ᵥ x1 := by
-    intro x0 x1; simp [dotProduct, Fintype.sum_sum_type]
-  have hAv : ∀ (x0 : Fin m → ℝ) (x1 : Fin k → ℝ),
-      fromCols A₀ A₁ *ᵥ Sum.elim x0 x1 = A₀ *ᵥ x0 + A₁ *ᵥ x1 :=
-    fun x0 x1 => fromCols_mulVec_sumElim _ _ _ _
-  have hA'v : ∀ (x0 : Fin m → ℝ) (x1 : Fin k → ℝ),
-      fromCols Q A₁ *ᵥ Sum.elim x0 x1 = Q *ᵥ x0 + A₁ *ᵥ x1 :=
-    fun x0 x1 => fromCols_mulVec_sumElim _ _ _ _
-  have hinv : ∀ x, (fromCols A₀ A₁)⁻¹ *ᵥ (fromCols A₀ A₁ *ᵥ x) = x := by
-    intro x; rw [mulVec_mulVec, nonsing_inv_mul _ hdetA, one_mulVec]
-  have hRR : ∀ y0 : Fin m → ℝ, A₀ *ᵥ (R⁻¹ *ᵥ y0) = Q *ᵥ y0 := by
-    intro y0
-    rw [hA0, mulVec_mulVec, Matrix.mul_assoc, mul_nonsing_inv R hR, Matrix.mul_one]
-  have hkey : ∀ (y0 : Fin m → ℝ) (y1 : Fin k → ℝ),
-      fromCols Q A₁ *ᵥ Sum.elim y0 y1 = fromCols A₀ A₁ *ᵥ Sum.elim (R⁻¹ *ᵥ y0) y1 := by
-    intro y0 y1; rw [hA'v, hAv, hRR]
-  set a := ‖fromCols A₀ A₁‖ with ha
-  set b := ‖(fromCols A₀ A₁)⁻¹‖ with hb
-  have ha0 : 0 ≤ a := norm_nonneg _
-  have hb0 : 0 ≤ b := norm_nonneg _
-  -- unit column
-  let e : Fin m → ℝ := Pi.single ⟨0, hm⟩ 1
-  have he : e ⬝ᵥ e = 1 := by simp [e]
-  have hcolv : (A₀ *ᵥ e) ⬝ᵥ (A₀ *ᵥ e) = 1 := by
-    have h1 : A₀ *ᵥ e = fun i => A₀ i ⟨0, hm⟩ := by
-      ext i; simp [e, Matrix.mulVec, dotProduct, Pi.single_apply]
-    rw [h1, ← hcol ⟨0, hm⟩]
-    simp [dotProduct, sq]
-  have hAe : fromCols A₀ A₁ *ᵥ Sum.elim e 0 = A₀ *ᵥ e := by
-    rw [hAv]; simp
-  have hNe : Sum.elim e (0 : Fin k → ℝ) ⬝ᵥ Sum.elim e 0 = 1 := by
-    rw [hsum, he]; simp
-  have ha1 : 1 ≤ a ^ 2 := by
-    have h := toolA (fromCols A₀ A₁) (Sum.elim e 0)
-    rw [hAe, hcolv, hNe] at h
-    linarith
-  have hb1 : 1 ≤ b ^ 2 := by
-    have h := toolA (fromCols A₀ A₁)⁻¹ (fromCols A₀ A₁ *ᵥ Sum.elim e 0)
-    rw [hinv, hNe, hAe, hcolv] at h
-    linarith
-  have hRn : ∀ x0 : Fin m → ℝ, (R *ᵥ x0) ⬝ᵥ (R *ᵥ x0) ≤ a ^ 2 * (x0 ⬝ᵥ x0) := by
-    intro x0
-    have h := toolA (fromCols A₀ A₁) (Sum.elim x0 0)
-    rw [hAv, hsum] at h
-    simp only [mulVec_zero, add_zero, dotProduct_zero] at h
-    have hq : A₀ *ᵥ x0 = Q *ᵥ (R *ᵥ x0) := by rw [hA0, mulVec_mulVec]
-    rw [hq, hQn] at h
-    exact h
-  have hRin : ∀ y0 : Fin m → ℝ,
-      (R⁻¹ *ᵥ y0) ⬝ᵥ (R⁻¹ *ᵥ y0) ≤ b ^ 2 * (y0 ⬝ᵥ y0) := by
-    intro y0
-    have h := toolA (fromCols A₀ A₁)⁻¹ (fromCols A₀ A₁ *ᵥ Sum.elim (R⁻¹ *ᵥ y0) 0)
-    rw [hinv, hsum, hAv, hRR] at h
-    simp only [mulVec_zero, add_zero, dotProduct_zero] at h
-    rw [hQn] at h
-    exact h
-  have B1 : ‖fromCols Q A₁‖ ≤ a * b := by
-    apply toolB _ _ (mul_nonneg ha0 hb0)
-    intro v
-    rw [← Sum.elim_comp_inl_inr v, hkey, hsum]
-    have h := toolA (fromCols A₀ A₁) (Sum.elim (R⁻¹ *ᵥ (v ∘ Sum.inl)) (v ∘ Sum.inr))
-    rw [hsum] at h
-    have h2 := hRin (v ∘ Sum.inl)
-    have h3 := dot_nn (v ∘ Sum.inr)
-    have h4 := dot_nn (v ∘ Sum.inl)
-    have h5 : (v ∘ Sum.inr) ⬝ᵥ (v ∘ Sum.inr) ≤ b ^ 2 * ((v ∘ Sum.inr) ⬝ᵥ (v ∘ Sum.inr)) := by
-      nlinarith
-    have h6 := mul_le_mul_of_nonneg_left (add_le_add h2 h5) (sq_nonneg a)
-    calc _ ≤ _ := h
-      _ ≤ _ := h6
-      _ = _ := by ring
-  have B2 : ‖(fromCols Q A₁)⁻¹‖ ≤ a * b := by
-    apply toolB _ _ (mul_nonneg ha0 hb0)
-    intro u
-    have hu : fromCols Q A₁ *ᵥ ((fromCols Q A₁)⁻¹ *ᵥ u) = u := by
-      rw [mulVec_mulVec, mul_nonsing_inv _ hA', one_mulVec]
-    generalize (fromCols Q A₁)⁻¹ *ᵥ u = y at hu
-    rw [← Sum.elim_comp_inl_inr y] at hu ⊢
-    rw [hkey] at hu
-    have h := toolA (fromCols A₀ A₁)⁻¹ u
-    rw [← hu, hinv, hsum] at h
-    rw [hu] at h
-    have h2 := hRn (R⁻¹ *ᵥ (y ∘ Sum.inl))
-    rw [mulVec_mulVec, mul_nonsing_inv R hR, one_mulVec] at h2
-    have h3 := dot_nn (y ∘ Sum.inr)
-    have h5 : (y ∘ Sum.inr) ⬝ᵥ (y ∘ Sum.inr) ≤ a ^ 2 * ((y ∘ Sum.inr) ⬝ᵥ (y ∘ Sum.inr)) := by
-      nlinarith
-    have h6 := mul_le_mul_of_nonneg_left h (sq_nonneg a)
-    rw [hsum]
-    calc _ ≤ _ := add_le_add h2 h5
-      _ = _ := by ring
-      _ ≤ _ := h6
-      _ = _ := by ring
-  unfold OMA.S_mo_116019.cond
-  calc ‖fromCols Q A₁‖ * ‖(fromCols Q A₁)⁻¹‖ ≤ (a * b) * (a * b) :=
-        mul_le_mul B1 B2 (norm_nonneg _) (mul_nonneg ha0 hb0)
-    _ = (a * b) ^ 2 := by ring
+lemma upper (m k : ℕ) (A₀ : Matrix (Fin m ⊕ Fin k) (Fin m) ℝ)
+    (A₁ : Matrix (Fin m ⊕ Fin k) (Fin k) ℝ)
+    (Q : Matrix (Fin m ⊕ Fin k) (Fin m) ℝ) (R : Matrix (Fin m) (Fin m) ℝ)
+    (hm : 0 < m) (h : Setup A₀ A₁ Q R) :
+    IsUnit (fromCols Q A₁).det ∧ cond (fromCols Q A₁) ≤ cond (fromCols A₀ A₁) ^ 2 := by
+  classical
+  obtain ⟨hu, hQ, _, hR, hdet⟩ := h
+  let A := fromCols A₀ A₁
+  let B := fromCols Q A₁
+  let D := fromBlocks R 0 0 (1 : Matrix (Fin k) (Fin k) ℝ)
+  let E : Matrix (Fin m ⊕ Fin k) (Fin m) ℝ := fromRows 1 0
+  have hD : B * D = A := by simp [A, B, D, fromCols_mul_fromBlocks, ← hR]
+  have hprod : IsUnit (B.det * D.det) := by rwa [← det_mul, hD]
+  have hB := isUnit_of_mul_isUnit_left hprod
+  have hDt := isUnit_of_mul_isUnit_right hprod
+  have hRd : IsUnit R.det := by simpa [D, det_fromBlocks_zero₂₁] using hDt
+  have hAcol : A * E = A₀ := by simp [A, E, fromCols_mul_fromRows]
+  have hEt : Eᵀ = fromCols (1 : Matrix (Fin m) (Fin m) ℝ) (0 : Matrix (Fin m) (Fin k) ℝ) := by
+    ext i (j | j) <;> simp [E, Matrix.one_apply, eq_comm]
+  have hE : Eᵀ * E = 1 := by simp [hEt, E, fromCols_mul_fromRows]
+  have hEn := orthoNorm E hE
+  have hQn := orthoNorm Q hQ
+  have hR₁ : R = Qᵀ * (A * E) := by rw [hAcol, hR, ← Matrix.mul_assoc, hQ, Matrix.one_mul]
+  have hR₂ : R⁻¹ = Eᵀ * (A⁻¹ * Q) := by
+    have hh : A * (E * R⁻¹) = Q := by
+      rw [← Matrix.mul_assoc, hAcol, hR, Matrix.mul_assoc, mul_nonsing_inv _ hRd, Matrix.mul_one]
+    rw [← hh, ← Matrix.mul_assoc A⁻¹ A, nonsing_inv_mul _ hdet, Matrix.one_mul,
+      ← Matrix.mul_assoc, hE, Matrix.one_mul]
+  have hn {ι κ τ : Type} [Fintype ι] [Fintype κ] [Fintype τ]
+      [DecidableEq ι] [DecidableEq κ] [DecidableEq τ]
+      (U : Matrix κ ι ℝ) (V : Matrix κ τ ℝ) (W : Matrix τ ι ℝ)
+      (hU : ‖U‖ ≤ 1) (hW : ‖W‖ ≤ 1) : ‖Uᵀ * (V * W)‖ ≤ ‖V‖ := by
+    calc
+      _ ≤ ‖Uᵀ‖ * ‖V * W‖ := l2_opNorm_mul _ _
+      _ ≤ 1 * (‖V‖ * 1) := by
+        rw [transNorm]
+        exact mul_le_mul hU ((l2_opNorm_mul _ _).trans
+          (mul_le_mul_of_nonneg_left hW (norm_nonneg _))) (norm_nonneg _) zero_le_one
+      _ = _ := by simp
+  have hRn : ‖R‖ ≤ ‖A‖ := by
+    rw [hR₁]
+    exact hn Q A E hQn hEn
+  have hRin : ‖R⁻¹‖ ≤ ‖A⁻¹‖ := by
+    rw [hR₂]
+    exact hn E A⁻¹ Q hEn hQn
+  have hones := oneColumn A (Sum.inl ⟨0, hm⟩) (hu _) hdet
+  have hDn : ‖D‖ ≤ ‖A‖ := blockNorm R _ hones.1 hRn
+  have hDi : D⁻¹ = fromBlocks R⁻¹ 0 0 (1 : Matrix (Fin k) (Fin k) ℝ) := by
+    apply inv_eq_right_inv
+    simp [D, fromBlocks_multiply, mul_nonsing_inv _ hRd, fromBlocks_one]
+  have hDin : ‖D⁻¹‖ ≤ ‖A⁻¹‖ := by rw [hDi]; exact blockNorm _ _ hones.2 hRin
+  have hb : B = A * D⁻¹ := by rw [← hD, Matrix.mul_assoc, mul_nonsing_inv _ hDt, mul_one]
+  have hbi : B⁻¹ = D * A⁻¹ := by
+    apply inv_eq_right_inv
+    rw [← Matrix.mul_assoc, hD, mul_nonsing_inv _ hdet]
+  refine ⟨hB, ?_⟩
+  change ‖B‖ * ‖B⁻¹‖ ≤ (‖A‖ * ‖A⁻¹‖) ^ 2
+  have hbn : ‖B‖ ≤ ‖A‖ * ‖A⁻¹‖ := hb ▸ (l2_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_left hDin (norm_nonneg _))
+  have hbin : ‖B⁻¹‖ ≤ ‖A‖ * ‖A⁻¹‖ := hbi ▸ (l2_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right hDn (norm_nonneg _))
+  rw [pow_two]
+  exact mul_le_mul hbn hbin (norm_nonneg _) (by positivity)
 
-noncomputable def Rm : Matrix (Fin 2) (Fin 2) ℝ := !![1, 4/5; 0, 3/5]
-noncomputable def cm : Matrix (Fin 2) (Fin 1) ℝ := !![3; 1]
-noncomputable def dm : Matrix (Fin 1) (Fin 1) ℝ := !![1]
-noncomputable def A0m : Matrix (Fin 2 ⊕ Fin 1) (Fin 2) ℝ := fromRows Rm 0
-noncomputable def A1m : Matrix (Fin 2 ⊕ Fin 1) (Fin 1) ℝ := fromRows cm dm
-noncomputable def Qm : Matrix (Fin 2 ⊕ Fin 1) (Fin 2) ℝ := fromRows 1 0
+lemma byEntries {ι κ : Type} [Fintype ι] [Fintype κ] [DecidableEq κ]
+    (A : Matrix ι κ ℝ) (c : ℝ) (hc : 0 ≤ c)
+    (h : (∑ i, ∑ j, A i j ^ 2) ≤ c ^ 2) : ‖A‖ ≤ c := by
+  apply opBound A c hc
+  intro x
+  calc
+    _ ≤ ∑ i, (∑ j, A i j ^ 2) * ∑ j, x j ^ 2 := by
+      apply Finset.sum_le_sum
+      intro i _
+      exact Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (A i) x
+    _ = (∑ i, ∑ j, A i j ^ 2) * ∑ j, x j ^ 2 := (Finset.sum_mul ..).symm
+    _ ≤ _ := mul_le_mul_of_nonneg_right h (by positivity)
 
-theorem evN (v : Fin 2 ⊕ Fin 1 → ℝ) :
-    v ⬝ᵥ v = v (Sum.inl 0) ^ 2 + v (Sum.inl 1) ^ 2 + v (Sum.inr 0) ^ 2 := by
-  simp [dotProduct, Fintype.sum_sum_type, Fin.sum_univ_two]; ring
+abbrev I3 := Fin 2 ⊕ Fin 1
 
-theorem evA (v : Fin 2 ⊕ Fin 1 → ℝ) :
-    (fromCols A0m A1m *ᵥ v) ⬝ᵥ (fromCols A0m A1m *ᵥ v) =
-      (v (Sum.inl 0) + 4 / 5 * v (Sum.inl 1) + 3 * v (Sum.inr 0)) ^ 2 +
-      (3 / 5 * v (Sum.inl 1) + v (Sum.inr 0)) ^ 2 + v (Sum.inr 0) ^ 2 := by
-  rw [evN]
-  simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Fin.sum_univ_two, A0m, A1m, Rm, cm, dm]
+noncomputable def exA₀ : Matrix I3 (Fin 2) ℝ := fromRows !![4/5, 4/5; 3/5, -3/5] 0
+def exA₁ : Matrix I3 (Fin 1) ℝ := fromRows !![10; 0] !![1]
+noncomputable def exQ : Matrix I3 (Fin 2) ℝ := fromRows !![4/5, 3/5; 3/5, -4/5] 0
+noncomputable def exR : Matrix (Fin 2) (Fin 2) ℝ := !![1, 7/25; 0, 24/25]
+noncomputable abbrev exA := fromCols exA₀ exA₁
+noncomputable abbrev exB := fromCols exQ exA₁
+noncomputable def exAI : Matrix I3 I3 ℝ := fromBlocks !![5/8, 5/6; 5/8, -5/6] !![-25/4; -25/4] 0 !![1]
+noncomputable def exBI : Matrix I3 I3 ℝ := fromBlocks !![4/5, 3/5; 3/5, -4/5] !![-8; -6] 0 !![1]
 
-theorem evA' (v : Fin 2 ⊕ Fin 1 → ℝ) :
-    (fromCols Qm A1m *ᵥ v) ⬝ᵥ (fromCols Qm A1m *ᵥ v) =
-      (v (Sum.inl 0) + 3 * v (Sum.inr 0)) ^ 2 +
-      (v (Sum.inl 1) + v (Sum.inr 0)) ^ 2 + v (Sum.inr 0) ^ 2 := by
-  rw [evN]
-  simp [Matrix.mulVec, dotProduct, Fintype.sum_sum_type, Qm, A1m, cm, dm,
-    Matrix.one_apply]
+lemma exAInv : exA * exAI = 1 := by
+  ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;>
+    norm_num [exA₀, exA₁, exAI, Matrix.mul_apply, Fintype.sum_sum_type, Fin.sum_univ_two,
+      Fin.sum_univ_one, Matrix.one_apply] <;> simp
 
-theorem setupm : OMA.S_mo_116019.Setup A0m A1m Qm Rm := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+lemma exBInv : exB * exBI = 1 := by
+  ext (i | i) (j | j) <;> fin_cases i <;> fin_cases j <;>
+    norm_num [exQ, exA₁, exBI, Matrix.mul_apply, Fintype.sum_sum_type, Fin.sum_univ_two,
+      Fin.sum_univ_one, Matrix.one_apply] <;> simp
+
+lemma exSetup : Setup exA₀ exA₁ exQ exR := by
+  refine ⟨?_, ?_, ?_, ?_, isUnit_iff_ne_zero.mpr (det_ne_zero_of_right_inverse exAInv)⟩
   · intro j
-    fin_cases j <;>
-      simp [Fintype.sum_sum_type, Fin.sum_univ_two, A0m, Rm] <;> norm_num
-  · unfold Qm
-    rw [transpose_fromRows, fromCols_mul_fromRows]
-    simp
+    fin_cases j <;> norm_num [exA₀, Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_one]
+  · ext i j
+    fin_cases i <;> fin_cases j <;>
+      norm_num [exQ, Matrix.mul_apply, Fintype.sum_sum_type, Fin.sum_univ_two,
+        Fin.sum_univ_one, Matrix.one_apply]
   · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp [Rm] at hij ⊢
-  · unfold A0m Qm
-    rw [fromRows_mul]; simp
-  · unfold A0m A1m
-    rw [fromCols_fromRows_eq_fromBlocks, det_fromBlocks_zero₂₁]
-    simp [Rm, dm, Matrix.det_fin_two]
+    fin_cases i <;> fin_cases j <;> norm_num [Fin.lt_def] at hij
+    norm_num [exR]
+  · ext (i | i) j <;> fin_cases i <;> fin_cases j <;>
+      norm_num [exA₀, exQ, exR, Matrix.mul_apply, Fin.sum_univ_two]
 
-theorem part1 : OMA.S_mo_116019.cond (fromCols A0m A1m) < OMA.S_mo_116019.cond (fromCols Qm A1m) := by
-  have hS := setupm
-  have hdA : IsUnit (fromCols A0m A1m).det := hS.2.2.2.2
-  have hdA' : IsUnit (fromCols Qm A1m).det := (part2 2 1 A0m A1m Qm Rm (by norm_num) hS).1
-  have u1 : ‖fromCols A0m A1m‖ ≤ Real.sqrt 13 := by
-    apply toolB _ _ (Real.sqrt_nonneg _)
-    intro v
-    rw [Real.sq_sqrt (by norm_num), evA, evN]
-    nlinarith [sq_nonneg (v (Sum.inl 0) - v (Sum.inl 1) / 15 - v (Sum.inr 0) / 4),
-      sq_nonneg (v (Sum.inl 1) - 15 / 56 * v (Sum.inr 0)), sq_nonneg (v (Sum.inr 0))]
-  have u2 : ‖(fromCols A0m A1m)⁻¹‖ ≤ Real.sqrt (15 / 2) := by
-    apply toolB _ _ (Real.sqrt_nonneg _)
-    intro u
-    have hu : fromCols A0m A1m *ᵥ ((fromCols A0m A1m)⁻¹ *ᵥ u) = u := by
-      rw [mulVec_mulVec, mul_nonsing_inv _ hdA, one_mulVec]
-    generalize (fromCols A0m A1m)⁻¹ *ᵥ u = x at hu
-    rw [← hu, Real.sq_sqrt (by norm_num), evA, evN]
-    nlinarith [sq_nonneg (x (Sum.inl 0) + 12 / 13 * x (Sum.inl 1) + 45 / 13 * x (Sum.inr 0)),
-      sq_nonneg (x (Sum.inl 1) + 9 / 5 * x (Sum.inr 0)), sq_nonneg (x (Sum.inr 0))]
-  have l1 : 59 / 5 ≤ ‖fromCols Qm A1m‖ ^ 2 := by
-    have h := toolA (fromCols Qm A1m) (Sum.elim ![1, 0] ![3])
-    rw [evA', evN] at h
-    norm_num at h
-    linarith
-  have l2 : 11 ≤ ‖(fromCols Qm A1m)⁻¹‖ ^ 2 := by
-    have h := toolA (fromCols Qm A1m)⁻¹ (fromCols Qm A1m *ᵥ Sum.elim ![-3, -1] ![1])
-    rw [mulVec_mulVec, nonsing_inv_mul _ hdA', one_mulVec, evA', evN] at h
-    norm_num at h
-    linarith
-  unfold OMA.S_mo_116019.cond
-  have n1 := norm_nonneg (fromCols A0m A1m)
-  have n2 := norm_nonneg (fromCols A0m A1m)⁻¹
-  have n3 := norm_nonneg (fromCols Qm A1m)
-  have n4 := norm_nonneg (fromCols Qm A1m)⁻¹
-  have up : (‖fromCols A0m A1m‖ * ‖(fromCols A0m A1m)⁻¹‖) ^ 2 ≤ 13 * (15 / 2) := by
-    have a1 := pow_le_pow_left₀ n1 u1 2
-    have a2 := pow_le_pow_left₀ n2 u2 2
-    rw [Real.sq_sqrt (by norm_num)] at a1 a2
-    rw [mul_pow]
-    exact mul_le_mul a1 a2 (sq_nonneg _) (by norm_num)
-  have lo : 59 / 5 * 11 ≤ (‖fromCols Qm A1m‖ * ‖(fromCols Qm A1m)⁻¹‖) ^ 2 := by
-    rw [mul_pow]
-    exact mul_le_mul l1 l2 (by norm_num) (sq_nonneg _)
-  by_contra hlt
-  have h := pow_le_pow_left₀ (mul_nonneg n3 n4) (not_lt.1 hlt) 2
-  linarith
+lemma exIncrease : cond exA < cond exB := by
+  unfold cond
+  rw [inv_eq_right_inv exAInv, inv_eq_right_inv exBInv]
+  have ha : ‖exA‖ ≤ 21/2 := by
+    apply byEntries _ _ (by norm_num)
+    norm_num [exA₀, exA₁, Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_one]
+  have hai : ‖exAI‖ ≤ 19/2 := by
+    apply byEntries _ _ (by norm_num)
+    norm_num [exAI, Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_one]
+  have hb : 10 ≤ ‖exB‖ := by
+    apply byCol _ (Sum.inr 0) _ (by norm_num)
+    norm_num [exA₁, Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_one]
+  have hbi : 10 ≤ ‖exBI‖ := by
+    apply byCol _ (Sum.inr 0) _ (by norm_num)
+    norm_num [exBI, Fintype.sum_sum_type, Fin.sum_univ_two, Fin.sum_univ_one]
+  calc
+    _ ≤ (21/2 : ℝ) * (19/2) := mul_le_mul ha hai (norm_nonneg _) (by norm_num)
+    _ < (10 : ℝ) * 10 := by norm_num
+    _ ≤ _ := mul_le_mul hb hbi (by norm_num) (norm_nonneg _)
 
-end OMA.W244
+end OMA.S_mo_116019
 
-theorem OMA.solution : type_of% @OMA.S_mo_116019.main :=
-  ⟨⟨OMA.W244.A0m, OMA.W244.A1m, OMA.W244.Qm, OMA.W244.Rm, OMA.W244.setupm, OMA.W244.part1⟩,
-    fun m k A₀ A₁ Q R hm hS => OMA.W244.part2 m k A₀ A₁ Q R hm hS⟩
+open OMA.S_mo_116019
+
+theorem OMA.solution : type_of% @OMA.S_mo_116019.main := by
+  exact ⟨⟨exA₀, exA₁, exQ, exR, exSetup, exIncrease⟩, upper⟩

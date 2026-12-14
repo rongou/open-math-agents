@@ -1,324 +1,210 @@
 import OMAReductions.R_Erdos101_erdos_101_R5_H2_R4_H2_R2
 
--- Step Erdos101.erdos_101.R5.H2.R4.H2.R2.H2: hypothesis H2 of reduction Erdos101.erdos_101.R5.H2.R4.H2.R2
--- Credit: @tarnhold
+/-! Count ordered rectangles by common neighbors, then discard color collisions. -/
 
-private lemma card_filter_le_cube_of_unique {α : Type} [DecidableEq α]
-    (A D : Finset α) (n : ℕ) (hA : A.card ≤ n) (hD : D.card ≤ n)
-    (P : α → α → α → α → Prop) [DecidablePred (fun t : (α × α) × (α × α) => P t.1.1 t.1.2 t.2.1 t.2.2)]
-    (huniq : ∀ a0 a1 d0 d1 d1', P a0 a1 d0 d1 → P a0 a1 d0 d1' → d1 = d1') :
-    (((A ×ˢ A) ×ˢ (D ×ˢ D)).filter (fun t => P t.1.1 t.1.2 t.2.1 t.2.2)).card ≤ n ^ 3 := by
-  let S := ((A ×ˢ A) ×ˢ (D ×ˢ D)).filter (fun t => P t.1.1 t.1.2 t.2.1 t.2.2)
-  have hle : S.card ≤ ((A ×ˢ A) ×ˢ D).card := by
-    refine Finset.card_le_card_of_injOn (fun t => ((t.1.1, t.1.2), t.2.1)) ?_ ?_
-    · intro t ht
-      have htmem := (Finset.mem_filter.mp ht).1
-      rcases Finset.mem_product.mp htmem with ⟨h1, h2⟩
-      exact Finset.mem_coe.mpr (Finset.mem_product.mpr ⟨h1, (Finset.mem_product.mp h2).1⟩)
-    · intro t1 ht1 t2 ht2 heq
-      have hp1 := (Finset.mem_filter.mp ht1).2
-      have hp2 := (Finset.mem_filter.mp ht2).2
-      have ha0 : t1.1.1 = t2.1.1 := congrArg (fun x => x.1.1) heq
-      have ha1 : t1.1.2 = t2.1.2 := congrArg (fun x => x.1.2) heq
-      have hd0 : t1.2.1 = t2.2.1 := congrArg (fun x => x.2) heq
-      have hp2' : P t1.1.1 t1.1.2 t1.2.1 t2.2.2 := by rw [ha0, ha1, hd0]; exact hp2
-      have hd1 : t1.2.2 = t2.2.2 := huniq t1.1.1 t1.1.2 t1.2.1 t1.2.2 t2.2.2 hp1 hp2'
-      exact Prod.ext (Prod.ext ha0 ha1) (Prod.ext hd0 hd1)
-  have hcube : ((A ×ˢ A) ×ˢ D).card ≤ n ^ 3 := by
-    rw [Finset.card_product, Finset.card_product]
-    calc
-      A.card * A.card * D.card ≤ n * n * n :=
-        Nat.mul_le_mul (Nat.mul_le_mul hA hA) hD
-      _ = n ^ 3 := by ring
-  exact hle.trans hcube
+open EuclideanGeometry Finset
+open scoped Classical BigOperators
 
+-- The intersection energy argument is adapted from the IntercalateRectangle proof.
+private theorem intersection_energy {ι α : Type*} [DecidableEq α] (Y : Finset ι) (U : Finset α)
+    (R : ι → Finset α) (sub : ∀ i ∈ Y, R i ⊆ U) :
+    (∑ i ∈ Y, (R i).card)^2 ≤ U.card *
+      ∑ i ∈ Y, ∑ j ∈ Y, ((R i) ∩ (R j)).card := by
+  classical
+  let b : ι → α → ℕ := fun i x => if x ∈ R i then 1 else 0
+  have row (i) (hi : i ∈ Y) : (R i).card = ∑ x ∈ U, b i x := by
+    simp [b, inter_eq_right.mpr (sub i hi)]
+  have prod (i j) (hi : i ∈ Y) : ((R i) ∩ (R j)).card =
+      ∑ x ∈ U, b i x * b j x := by
+    have e : U.filter (fun x => x ∈ R i ∩ R j) = R i ∩ R j := by
+      ext x; simp only [mem_filter, mem_inter]; constructor
+      · tauto
+      · exact fun h => ⟨sub i hi h.1,h⟩
+    rw [← e, card_eq_sum_ones, sum_filter]
+    apply sum_congr rfl; intro x hx
+    by_cases a : x ∈ R i <;> by_cases c : x ∈ R j <;> simp [b,a,c]
+  have h₁ : ∑ i ∈ Y, (R i).card = ∑ x ∈ U, ∑ i ∈ Y, b i x :=
+    (sum_congr rfl row).trans sum_comm
+  rw [h₁]
+  apply (sq_sum_le_card_mul_sum_sq (s := U) (f := fun x => ∑ i ∈ Y, b i x)).trans
+  apply Nat.mul_le_mul_left
+  apply le_of_eq
+  calc
+    _ = ∑ x ∈ U, ∑ i ∈ Y, ∑ j ∈ Y, b i x * b j x := by
+      apply sum_congr rfl; intro x hx
+      rw [sq, sum_mul]; apply sum_congr rfl; intro i hi; rw [mul_sum]
+    _ = ∑ i ∈ Y, ∑ x ∈ U, ∑ j ∈ Y, b i x * b j x := sum_comm
+    _ = _ := by
+      apply sum_congr rfl; intro i hi
+      rw [sum_comm]; apply sum_congr rfl; intro j hj
+      exact (prod i j hi).symm
+
+private lemma rainbow_four {α : Type*} (f : Fin 2 × Fin 2 → α)
+    (h01 : f (0,0) ≠ f (0,1)) (h02 : f (0,0) ≠ f (1,0))
+    (h03 : f (0,0) ≠ f (1,1)) (h12 : f (0,1) ≠ f (1,0))
+    (h13 : f (0,1) ≠ f (1,1)) (h23 : f (1,0) ≠ f (1,1)) :
+    Function.Injective f := by
+  rintro ⟨i,j⟩ ⟨k,l⟩ h
+  fin_cases i <;> fin_cases j <;> fin_cases k <;> fin_cases l <;> first | rfl | contradiction | exact False.elim (by tauto)
+
+set_option maxHeartbeats 2400000 in
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R5_H2_R4_H2_R2.H2 := by
   classical
   intro ε hε
-  refine ⟨ε ^ 4 / 2, by positivity, Nat.ceil (12 / ε ^ 4) + 1, ?_⟩
-  intro n hn A D hA hD E hE hEcard b c hprop
-  have hn_pos : 0 < n := by omega
-  have hnR_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn_pos
-  have h12 : 12 / ε ^ 4 < (n : ℝ) := by
-    have h1 : (Nat.ceil (12 / ε ^ 4) : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : Nat.ceil (12 / ε ^ 4) < n)
-    exact lt_of_le_of_lt (Nat.le_ceil _) h1
-  have h6n3 : 6 * (n : ℝ) ^ 3 ≤ (ε ^ 4 / 2) * (n : ℝ) ^ 4 := by
-    have h1 : 12 < (n : ℝ) * ε ^ 4 := (div_lt_iff₀ (by positivity : (0 : ℝ) < ε ^ 4)).mp h12
-    have h2 : 6 ≤ (ε ^ 4 / 2) * (n : ℝ) := by linarith
-    have h3 := mul_le_mul_of_nonneg_right h2 (by positivity : (0 : ℝ) ≤ (n : ℝ) ^ 3)
-    linarith
-  let RectAll : Finset ((EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) ×
-      (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2))) :=
-    ((A ×ˢ A) ×ˢ (D ×ˢ D)).filter (fun t =>
-      (t.1.1, t.2.1) ∈ E ∧ (t.1.1, t.2.2) ∈ E ∧ (t.1.2, t.2.1) ∈ E ∧ (t.1.2, t.2.2) ∈ E)
-  let degA : EuclideanSpace ℝ (Fin 2) → ℕ := fun a => (D.filter (fun d => (a, d) ∈ E)).card
-  have hsum_degA : ∑ a ∈ A, degA a = E.card := by
-    have hbi : E = A.biUnion (fun a => (D.filter (fun d => (a, d) ∈ E)).image (fun d => (a, d))) := by
-      ext ⟨a, d⟩
-      simp only [Finset.mem_biUnion, Finset.mem_image, Finset.mem_filter]
-      constructor
-      · intro h
-        have ha := (Finset.mem_product.mp (hE h)).1
-        have hd := (Finset.mem_product.mp (hE h)).2
-        exact ⟨a, ha, d, ⟨hd, h⟩, rfl⟩
-      · rintro ⟨a', _, d', ⟨_, h⟩, heq⟩
-        have h1 : a' = a := congrArg Prod.fst heq
-        have h2 : d' = d := congrArg Prod.snd heq
-        rwa [← h1, ← h2]
-    conv_rhs => rw [hbi]
-    rw [Finset.card_biUnion]
-    · refine Finset.sum_congr rfl fun a _ => ?_
-      exact (Finset.card_image_of_injective _ (fun d1 d2 h => congrArg Prod.snd h)).symm
-    · intro a1 _ a2 _ hne
-      dsimp only [Function.onFun]
-      rw [Finset.disjoint_left]
-      rintro ⟨a, d⟩ h1 h2
-      obtain ⟨_, _, heq1⟩ := Finset.mem_image.mp h1
-      obtain ⟨_, _, heq2⟩ := Finset.mem_image.mp h2
-      have ha1 : a1 = a := congrArg Prod.fst heq1
-      have ha2 : a2 = a := congrArg Prod.fst heq2
-      exact hne (ha1.trans ha2.symm)
-  let codeg : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) → ℕ := fun dd =>
-    (A.filter (fun a => (a, dd.1) ∈ E ∧ (a, dd.2) ∈ E)).card
-  have hsum_codeg : ∑ dd ∈ D ×ˢ D, codeg dd = ∑ a ∈ A, (degA a) ^ 2 := by
-    have h1 : ∑ dd ∈ D ×ˢ D, codeg dd =
-        ∑ a ∈ A, ((D ×ˢ D).filter (fun dd => (a, dd.1) ∈ E ∧ (a, dd.2) ∈ E)).card := by
-      simp_rw [codeg, Finset.card_filter]
-      exact Finset.sum_comm
-    rw [h1]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    have heq : (D ×ˢ D).filter (fun dd => (a, dd.1) ∈ E ∧ (a, dd.2) ∈ E) =
-        (D.filter (fun d => (a, d) ∈ E)) ×ˢ (D.filter (fun d => (a, d) ∈ E)) := by
-      ext ⟨d1, d2⟩
-      simp only [Finset.mem_filter, Finset.mem_product]
-      tauto
-    rw [heq, Finset.card_product, sq]
-  have hRectAll_eq : RectAll.card = ∑ dd ∈ D ×ˢ D, (codeg dd) ^ 2 := by
-    have hbi : RectAll = (D ×ˢ D).biUnion (fun dd =>
-        ((A.filter (fun a => (a, dd.1) ∈ E ∧ (a, dd.2) ∈ E)) ×ˢ
-          (A.filter (fun a => (a, dd.1) ∈ E ∧ (a, dd.2) ∈ E))).image (fun aa => (aa, dd))) := by
-      ext ⟨⟨a0, a1⟩, ⟨d0, d1⟩⟩
-      simp only [RectAll, Finset.mem_filter, Finset.mem_product, Finset.mem_biUnion, Finset.mem_image]
-      constructor
-      · rintro ⟨⟨⟨ha0, ha1⟩, ⟨hd0, hd1⟩⟩, h00, h01, h10, h11⟩
-        exact ⟨(d0, d1), ⟨hd0, hd1⟩, (a0, a1), ⟨⟨ha0, h00, h01⟩, ⟨ha1, h10, h11⟩⟩, rfl⟩
-      · rintro ⟨⟨d0', d1'⟩, ⟨hd0', hd1'⟩, ⟨a0', a1'⟩, ⟨⟨ha0', h00, h01⟩, ⟨ha1', h10, h11⟩⟩, heq⟩
-        have h1 : a0' = a0 := congrArg (fun x => x.1.1) heq
-        have h2 : a1' = a1 := congrArg (fun x => x.1.2) heq
-        have h3 : d0' = d0 := congrArg (fun x => x.2.1) heq
-        have h4 : d1' = d1 := congrArg (fun x => x.2.2) heq
-        subst h1; subst h2; subst h3; subst h4
-        exact ⟨⟨⟨ha0', ha1'⟩, ⟨hd0', hd1'⟩⟩, h00, h01, h10, h11⟩
-    rw [hbi, Finset.card_biUnion]
-    · refine Finset.sum_congr rfl fun dd _ => ?_
-      rw [Finset.card_image_of_injective _ (fun x y h => congrArg Prod.fst h), Finset.card_product, sq]
-    · intro dd1 _ dd2 _ hne
-      dsimp only [Function.onFun]
-      rw [Finset.disjoint_left]
-      rintro ⟨aa, dd⟩ h1 h2
-      obtain ⟨_, _, heq1⟩ := Finset.mem_image.mp h1
-      obtain ⟨_, _, heq2⟩ := Finset.mem_image.mp h2
-      exact hne ((congrArg Prod.snd heq1).trans (congrArg Prod.snd heq2).symm)
-  have hcs1 : ε ^ 2 * (n : ℝ) ^ 3 ≤ ∑ a ∈ A, ((degA a : ℝ) ^ 2) := by
-    have hcs := sq_sum_le_card_mul_sum_sq (s := A) (f := fun a => (degA a : ℝ))
-    have hsumR : ∑ a ∈ A, (degA a : ℝ) = (E.card : ℝ) := by exact_mod_cast hsum_degA
-    have hAR : (A.card : ℝ) ≤ (n : ℝ) := by exact_mod_cast hA
-    rw [hsumR] at hcs
-    have hsq : (ε * (n : ℝ) ^ 2) ^ 2 ≤ (E.card : ℝ) ^ 2 :=
-      pow_le_pow_left₀ (by positivity) hEcard 2
-    have hsum_nn : 0 ≤ ∑ a ∈ A, ((degA a : ℝ) ^ 2) := Finset.sum_nonneg fun _ _ => sq_nonneg _
-    have hstep : (ε * (n : ℝ) ^ 2) ^ 2 ≤ (n : ℝ) * ∑ a ∈ A, ((degA a : ℝ) ^ 2) :=
-      hsq.trans (hcs.trans (mul_le_mul_of_nonneg_right hAR hsum_nn))
-    nlinarith
-  have hcs2 : ε ^ 4 * (n : ℝ) ^ 4 ≤ (RectAll.card : ℝ) := by
-    have hcs := sq_sum_le_card_mul_sum_sq (s := D ×ˢ D) (f := fun dd => (codeg dd : ℝ))
-    have hsumR : ∑ dd ∈ D ×ˢ D, (codeg dd : ℝ) = ∑ a ∈ A, ((degA a : ℝ) ^ 2) := by
-      exact_mod_cast hsum_codeg
-    have hRectR : (RectAll.card : ℝ) = ∑ dd ∈ D ×ˢ D, ((codeg dd : ℝ) ^ 2) := by
-      exact_mod_cast hRectAll_eq
-    have hDDR : ((D ×ˢ D).card : ℝ) ≤ (n : ℝ) ^ 2 := by
-      rw [Finset.card_product]
-      push_cast
-      have hDR : (D.card : ℝ) ≤ (n : ℝ) := by exact_mod_cast hD
-      nlinarith
-    rw [hsumR, ← hRectR] at hcs
-    have hsq : (ε ^ 2 * (n : ℝ) ^ 3) ^ 2 ≤ (∑ a ∈ A, ((degA a : ℝ) ^ 2)) ^ 2 :=
-      pow_le_pow_left₀ (by positivity) hcs1 2
-    have hstep : (ε ^ 2 * (n : ℝ) ^ 3) ^ 2 ≤ (n : ℝ) ^ 2 * (RectAll.card : ℝ) :=
-      hsq.trans (hcs.trans (mul_le_mul_of_nonneg_right hDDR (by positivity)))
-    have hn2_pos : (0 : ℝ) < (n : ℝ) ^ 2 := by positivity
-    nlinarith
-  let Bad1 := RectAll.filter (fun t => t.1.1 = t.1.2)
-  let Bad2 := RectAll.filter (fun t => t.2.1 = t.2.2)
-  let Bad3 := RectAll.filter (fun t => b (t.1.1, t.2.1) = b (t.1.2, t.2.2))
-  let Bad4 := RectAll.filter (fun t => b (t.1.1, t.2.2) = b (t.1.2, t.2.1))
-  let Bad5 := RectAll.filter (fun t => c (t.1.1, t.2.1) = c (t.1.2, t.2.2))
-  let Bad6 := RectAll.filter (fun t => c (t.1.1, t.2.2) = c (t.1.2, t.2.1))
-  have hBad1 : Bad1.card ≤ n ^ 3 := by
-    have hle : Bad1.card ≤ (A ×ˢ (D ×ˢ D)).card := by
-      refine Finset.card_le_card_of_injOn (fun t => (t.1.1, t.2)) ?_ ?_
-      · intro t ht
-        have hmem := (Finset.mem_filter.mp (Finset.mem_filter.mp ht).1).1
-        rcases Finset.mem_product.mp hmem with ⟨h1, h2⟩
-        exact Finset.mem_coe.mpr (Finset.mem_product.mpr ⟨(Finset.mem_product.mp h1).1, h2⟩)
-      · intro t1 ht1 t2 ht2 heq
-        have he1 : t1.1.1 = t1.1.2 := (Finset.mem_filter.mp ht1).2
-        have he2 : t2.1.1 = t2.1.2 := (Finset.mem_filter.mp ht2).2
-        dsimp only at heq
-        have ha : t1.1.1 = t2.1.1 := (Prod.mk.inj heq).1
-        have hd : t1.2 = t2.2 := (Prod.mk.inj heq).2
-        exact Prod.ext (Prod.ext ha (by rw [← he1, ha, he2])) hd
-    have hcube : (A ×ˢ (D ×ˢ D)).card ≤ n ^ 3 := by
-      rw [Finset.card_product, Finset.card_product]
-      calc A.card * (D.card * D.card) ≤ n * (n * n) := Nat.mul_le_mul hA (Nat.mul_le_mul hD hD)
-        _ = n ^ 3 := by ring
-    exact hle.trans hcube
-  have hBad2 : Bad2.card ≤ n ^ 3 := by
-    have h := card_filter_le_cube_of_unique A D n hA hD (fun _ _ d0 d1 => d0 = d1)
-      (fun _ _ _ _ _ h1 h2 => h1.symm.trans h2)
-    refine (Finset.card_le_card ?_).trans h
-    intro t ht
-    obtain ⟨hR, h2⟩ := Finset.mem_filter.mp ht
-    exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hR).1, h2⟩
-  have hBad3 : Bad3.card ≤ n ^ 3 := by
-    have h := card_filter_le_cube_of_unique A D n hA hD
-      (fun a0 a1 d0 d1 => (a1, d1) ∈ E ∧ b (a0, d0) = b (a1, d1))
-      (fun a0 a1 d0 d1 d1' ⟨hE1, hb1⟩ ⟨hE2, hb2⟩ =>
-        congrArg Prod.snd (hprop _ hE1 _ hE2 (Or.inl rfl) (Or.inl (hb1.symm.trans hb2))))
-    refine (Finset.card_le_card ?_).trans h
-    intro t ht
-    obtain ⟨hR, hb⟩ := Finset.mem_filter.mp ht
-    obtain ⟨hmem, _, _, _, h11⟩ := Finset.mem_filter.mp hR
-    exact Finset.mem_filter.mpr ⟨hmem, h11, hb⟩
-  have hBad4 : Bad4.card ≤ n ^ 3 := by
-    have h := card_filter_le_cube_of_unique A D n hA hD
-      (fun a0 a1 d0 d1 => (a0, d1) ∈ E ∧ b (a0, d1) = b (a1, d0))
-      (fun a0 a1 d0 d1 d1' ⟨hE1, hb1⟩ ⟨hE2, hb2⟩ =>
-        congrArg Prod.snd (hprop _ hE1 _ hE2 (Or.inl rfl) (Or.inl (hb1.trans hb2.symm))))
-    refine (Finset.card_le_card ?_).trans h
-    intro t ht
-    obtain ⟨hR, hb⟩ := Finset.mem_filter.mp ht
-    obtain ⟨hmem, _, h01, _, _⟩ := Finset.mem_filter.mp hR
-    exact Finset.mem_filter.mpr ⟨hmem, h01, hb⟩
-  have hBad5 : Bad5.card ≤ n ^ 3 := by
-    have h := card_filter_le_cube_of_unique A D n hA hD
-      (fun a0 a1 d0 d1 => (a1, d1) ∈ E ∧ c (a0, d0) = c (a1, d1))
-      (fun a0 a1 d0 d1 d1' ⟨hE1, hc1⟩ ⟨hE2, hc2⟩ =>
-        congrArg Prod.snd (hprop _ hE1 _ hE2 (Or.inl rfl) (Or.inr (hc1.symm.trans hc2))))
-    refine (Finset.card_le_card ?_).trans h
-    intro t ht
-    obtain ⟨hR, hc⟩ := Finset.mem_filter.mp ht
-    obtain ⟨hmem, _, _, _, h11⟩ := Finset.mem_filter.mp hR
-    exact Finset.mem_filter.mpr ⟨hmem, h11, hc⟩
-  have hBad6 : Bad6.card ≤ n ^ 3 := by
-    have h := card_filter_le_cube_of_unique A D n hA hD
-      (fun a0 a1 d0 d1 => (a0, d1) ∈ E ∧ c (a0, d1) = c (a1, d0))
-      (fun a0 a1 d0 d1 d1' ⟨hE1, hc1⟩ ⟨hE2, hc2⟩ =>
-        congrArg Prod.snd (hprop _ hE1 _ hE2 (Or.inl rfl) (Or.inr (hc1.trans hc2.symm))))
-    refine (Finset.card_le_card ?_).trans h
-    intro t ht
-    obtain ⟨hR, hc⟩ := Finset.mem_filter.mp ht
-    obtain ⟨hmem, _, h01, _, _⟩ := Finset.mem_filter.mp hR
-    exact Finset.mem_filter.mpr ⟨hmem, h01, hc⟩
-  let Bad := (((((Bad1 ∪ Bad2) ∪ Bad3) ∪ Bad4) ∪ Bad5) ∪ Bad6)
-  have hBad_card : Bad.card ≤ 6 * n ^ 3 := by
-    dsimp [Bad]
-    have h1 := Finset.card_union_le ((((Bad1 ∪ Bad2) ∪ Bad3) ∪ Bad4) ∪ Bad5) Bad6
-    have h2 := Finset.card_union_le (((Bad1 ∪ Bad2) ∪ Bad3) ∪ Bad4) Bad5
-    have h3 := Finset.card_union_le ((Bad1 ∪ Bad2) ∪ Bad3) Bad4
-    have h4 := Finset.card_union_le (Bad1 ∪ Bad2) Bad3
-    have h5 := Finset.card_union_le Bad1 Bad2
+  obtain ⟨N,hN⟩ := exists_nat_gt (12 / ε^4)
+  refine ⟨ε^4/2, by positivity, N, ?_⟩
+  intro n hn A D hA hD E hE hd b c proper
+  have hlarge : 12 ≤ ε^4 * n := by
+    have h : 12 / ε^4 ≤ (n:ℝ) := hN.le.trans (by exact_mod_cast hn)
+    linarith [(div_le_iff₀ (by positivity : 0 < ε^4)).mp h]
+  have hnpos : 0 < (n:ℝ) := by
+    by_contra! h
+    have : (n:ℝ) = 0 := le_antisymm h (by positivity)
+    rw [this,mul_zero] at hlarge
+    norm_num at hlarge
+  let R := fun a : ℝ² => D.filter fun d => (a,d) ∈ E
+  let P := A ×ˢ A
+  let W := fun p : ℝ² × ℝ² => R p.1 ∩ R p.2
+  have edges : E.card = ∑ a ∈ A, (R a).card := by
+    rw [card_eq_sum_card_fiberwise (f := Prod.fst) (t := A)
+      (fun e he => (mem_product.mp (hE he)).1)]
+    apply sum_congr rfl
+    intro a ha
+    refine card_bij' (fun e _ => e.2) (fun d _ => (a,d)) ?_ ?_ ?_ ?_
+    · rintro ⟨u,d⟩ he
+      obtain ⟨he₀,heq⟩ := mem_filter.mp he
+      change u = a at heq
+      subst u
+      exact mem_filter.mpr ⟨(mem_product.mp (hE he₀)).2,he₀⟩
+    · intro d hd'
+      exact mem_filter.mpr ⟨(mem_filter.mp hd').2,rfl⟩
+    · rintro ⟨u,d⟩ he
+      exact Prod.ext (mem_filter.mp he).2.symm rfl
+    · intros; rfl
+  have energy := intersection_energy A D R (fun _ _ => filter_subset _ _)
+  rw [← edges, ← sum_product'] at energy
+  have en : E.card^2 ≤ n * ∑ p ∈ P, (W p).card :=
+    energy.trans (Nat.mul_le_mul_right _ hD)
+  have en' : (E.card:ℝ)^2 ≤ n * (∑ p ∈ P, ((W p).card:ℝ)) := by exact_mod_cast en
+  have wed : ε^2*(n:ℝ)^3 ≤ ∑ p ∈ P, ((W p).card:ℝ) := by
+    apply le_of_mul_le_mul_left (a := (n:ℝ)) _ hnpos
+    calc
+      _ = (ε*(n:ℝ)^2)^2 := by ring
+      _ ≤ _ := (pow_le_pow_left₀ (by positivity) hd 2)
+      _ ≤ _ := en'
+  have pc : P.card ≤ n*n := by simpa [P] using Nat.mul_le_mul hA hA
+  have allrect : ε^4*(n:ℝ)^4 ≤ ∑ p ∈ P, ((W p).card:ℝ)^2 := by
+    apply le_of_mul_le_mul_left (a := (n:ℝ)^2) _ (by positivity)
+    calc
+      _ = (ε^2*(n:ℝ)^3)^2 := by ring
+      _ ≤ _ := pow_le_pow_left₀ (by positivity) wed 2
+      _ ≤ (P.card:ℝ) * ∑ p ∈ P, ((W p).card:ℝ)^2 := sq_sum_le_card_mul_sum_sq
+      _ ≤ _ := mul_le_mul_of_nonneg_right (by exact_mod_cast (by simpa [sq] using pc : P.card ≤ n^2)) (sum_nonneg fun _ _ => sq_nonneg _)
+  let F := fun (p : ℝ² × ℝ²) (x : ℝ²) =>
+    (W p).filter fun y => x ≠ y ∧ b (p.1,x) ≠ b (p.2,y) ∧ b (p.2,x) ≠ b (p.1,y) ∧
+      c (p.1,x) ≠ c (p.2,y) ∧ c (p.2,x) ≠ c (p.1,y)
+  let U := P.filter fun p => p.1 ≠ p.2
+  let T := U.sigma fun p => (W p).sigma (F p)
+  have wf (p : ℝ² × ℝ²) {x} (hx : x ∈ W p) :
+      (p.1,x) ∈ E ∧ (p.2,x) ∈ E :=
+    ⟨(mem_filter.mp (mem_inter.mp hx).1).2,(mem_filter.mp (mem_inter.mp hx).2).2⟩
+  have loss (p : ℝ² × ℝ²) (x : ℝ²) : (W p).card ≤ (F p x).card + 5 := by
+    let cut := fun (a : ℝ²) (k : ℝ² × ℝ² → ℝ²) (v : ℝ²) =>
+      (W p).filter fun y => k (a,y) = v
+    have small (a) (ha : a = p.1 ∨ a = p.2) (k) (hk : k = b ∨ k = c) (v) :
+        (cut a k v).card ≤ 1 := by
+      apply card_le_one_iff.mpr
+      intro y z hy hz
+      obtain ⟨hy,hy'⟩ := mem_filter.mp hy
+      obtain ⟨hz,hz'⟩ := mem_filter.mp hz
+      have edge {t} (ht : t ∈ W p) : (a,t) ∈ E := by
+        rcases ha with rfl|rfl
+        · exact (wf _ ht).1
+        · exact (wf _ ht).2
+      refine congrArg Prod.snd (proper _ (edge hy) _ (edge hz) (Or.inl rfl) ?_)
+      rcases hk with rfl|rfl
+      · exact Or.inl (hy'.trans hz'.symm)
+      · exact Or.inr (hy'.trans hz'.symm)
+    let B := cut p.2 b (b (p.1,x))
+    let C := cut p.1 b (b (p.2,x))
+    let J := cut p.2 c (c (p.1,x))
+    let K := cut p.1 c (c (p.2,x))
+    have sub : W p ⊆ ((((F p x ∪ {x}) ∪ B) ∪ C) ∪ J) ∪ K := by
+      intro y hy
+      simp only [mem_union,mem_singleton,F,B,C,J,K,cut,mem_filter,hy,true_and]
+      grind
+    have h := card_le_card sub
+    have hb : B.card ≤ 1 := small _ (.inr rfl) _ (.inl rfl) _
+    have hc : C.card ≤ 1 := small _ (.inl rfl) _ (.inl rfl) _
+    have hj : J.card ≤ 1 := small _ (.inr rfl) _ (.inr rfl) _
+    have hk : K.card ≤ 1 := small _ (.inl rfl) _ (.inr rfl) _
+    have h₁ := card_union_le (F p x) {x}
+    have h₂ := card_union_le (F p x ∪ {x}) B
+    have h₃ := card_union_le ((F p x ∪ {x}) ∪ B) C
+    have h₄ := card_union_le (((F p x ∪ {x}) ∪ B) ∪ C) J
+    have h₅ := card_union_le ((((F p x ∪ {x}) ∪ B) ∪ C) ∪ J) K
+    rw [card_singleton] at h₁
     omega
-  let Good := RectAll \ Bad
-  have hGood_card : (ε ^ 4 / 2) * (n : ℝ) ^ 4 ≤ (Good.card : ℝ) := by
-    have hnat : RectAll.card ≤ Good.card + Bad.card := by
-      have hsub : RectAll ⊆ Good ∪ Bad := by
-        intro t ht
-        by_cases h : t ∈ Bad
-        · exact Finset.mem_union_right _ h
-        · exact Finset.mem_union_left _ (Finset.mem_sdiff.mpr ⟨ht, h⟩)
-      exact (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
-    have hR : (RectAll.card : ℝ) ≤ (Good.card : ℝ) + (Bad.card : ℝ) := by exact_mod_cast hnat
-    have hBadR : (Bad.card : ℝ) ≤ 6 * (n : ℝ) ^ 3 := by exact_mod_cast hBad_card
-    linarith
-  let toFun : ((EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) ×
-      (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2))) →
-      ((Fin 2 → EuclideanSpace ℝ (Fin 2)) × (Fin 2 → EuclideanSpace ℝ (Fin 2))) :=
-    fun t => (![t.1.1, t.1.2], ![t.2.1, t.2.2])
-  have htoFun_inj : Function.Injective toFun := by
-    rintro ⟨⟨a0, a1⟩, ⟨d0, d1⟩⟩ ⟨⟨a0', a1'⟩, ⟨d0', d1'⟩⟩ heq
-    have hf1 : ![a0, a1] = ![a0', a1'] := congrArg Prod.fst heq
-    have hf2 : ![d0, d1] = ![d0', d1'] := congrArg Prod.snd heq
-    have ha0 : a0 = a0' := congrFun hf1 0
-    have ha1 : a1 = a1' := congrFun hf1 1
-    have hd0 : d0 = d0' := congrFun hf2 0
-    have hd1 : d1 = d1' := congrFun hf2 1
-    subst ha0; subst ha1; subst hd0; subst hd1
-    rfl
-  let Q := Good.image toFun
-  refine ⟨Q, ?_, ?_⟩
-  · rw [Finset.card_image_of_injective _ htoFun_inj]
-    exact hGood_card
-  · intro q hq
-    obtain ⟨t, htG, rfl⟩ := Finset.mem_image.mp hq
-    obtain ⟨htR, htNotB⟩ := Finset.mem_sdiff.mp htG
-    obtain ⟨_, h00, h01, h10, h11⟩ := Finset.mem_filter.mp htR
-    have hnot1 : t.1.1 ≠ t.1.2 := fun h => htNotB (by
-      simp only [Bad, Bad1, Finset.mem_union, Finset.mem_filter]
-      exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inl ⟨htR, h⟩)))))
-    have hnot2 : t.2.1 ≠ t.2.2 := fun h => htNotB (by
-      simp only [Bad, Bad2, Finset.mem_union, Finset.mem_filter]
-      exact Or.inl (Or.inl (Or.inl (Or.inl (Or.inr ⟨htR, h⟩)))))
-    have hnot3 : b (t.1.1, t.2.1) ≠ b (t.1.2, t.2.2) := fun h => htNotB (by
-      simp only [Bad, Bad3, Finset.mem_union, Finset.mem_filter]
-      exact Or.inl (Or.inl (Or.inl (Or.inr ⟨htR, h⟩))))
-    have hnot4 : b (t.1.1, t.2.2) ≠ b (t.1.2, t.2.1) := fun h => htNotB (by
-      simp only [Bad, Bad4, Finset.mem_union, Finset.mem_filter]
-      exact Or.inl (Or.inl (Or.inr ⟨htR, h⟩)))
-    have hnot5 : c (t.1.1, t.2.1) ≠ c (t.1.2, t.2.2) := fun h => htNotB (by
-      simp only [Bad, Bad5, Finset.mem_union, Finset.mem_filter]
-      exact Or.inl (Or.inr ⟨htR, h⟩))
-    have hnot6 : c (t.1.1, t.2.2) ≠ c (t.1.2, t.2.1) := fun h => htNotB (by
-      simp only [Bad, Bad6, Finset.mem_union, Finset.mem_filter]
-      exact Or.inr ⟨htR, h⟩)
-    refine ⟨?_, ?_, ?_, ?_, ?_⟩
-    · intro i j hij
-      fin_cases i <;> fin_cases j <;> simp [toFun] at hij ⊢
-      · exact (hnot1 hij).elim
-      · exact (hnot1 hij.symm).elim
-    · intro i j hij
-      fin_cases i <;> fin_cases j <;> simp [toFun] at hij ⊢
-      · exact (hnot2 hij).elim
-      · exact (hnot2 hij.symm).elim
+  have wle (p) : (W p).card ≤ n :=
+    (card_le_card (inter_subset_left.trans (filter_subset _ _))).trans hD
+  have diag : (P.filter fun p => p.1 = p.2).card ≤ n := by
+    apply le_trans _ hA
+    apply card_le_card_of_injOn Prod.fst
+    · intro p hp
+      exact (mem_product.mp (mem_filter.mp hp).1).1
+    · intro p hp q hq he
+      exact Prod.ext he ((mem_filter.mp hp).2.symm.trans (he.trans (mem_filter.mp hq).2))
+  have count : ∑ p ∈ P, (W p).card^2 ≤ T.card + 6*n^3 := by
+    have row (p) : (W p).card^2 ≤ ((W p).sigma (F p)).card + 5*n := by
+      have h := sum_le_sum (s := W p) (fun x _ => loss p x)
+      simp only [sum_const,nsmul_eq_mul,sum_add_distrib] at h
+      rw [card_sigma]
+      nlinarith [wle p]
+    have bound := sum_le_sum (s := P) (fun p (_ : p ∈ P) =>
+      show (W p).card^2 ≤ (if p.1 ≠ p.2 then ((W p).sigma (F p)).card else 0) +
+        5*n + (if p.1 = p.2 then n^2 else 0) from by
+          by_cases heq : p.1 = p.2
+          · rw [if_neg (not_not_intro heq), if_pos heq, zero_add]
+            exact (Nat.pow_le_pow_left (wle p) 2).trans (Nat.le_add_left _ _)
+          · rw [if_pos heq, if_neg heq, add_zero]
+            exact row p)
+    simp only [sum_add_distrib, ← sum_filter, sum_const,nsmul_eq_mul] at bound
+    have ht : T.card = ∑ p ∈ U, ((W p).sigma (F p)).card := card_sigma _ _
+    rw [ht]
+    change _ ≤ (∑ p ∈ U, _) + _ + _ at bound
+    nlinarith [Nat.mul_le_mul_right (5*n) pc, Nat.mul_le_mul_right (n^2) diag]
+  have count' : ∑ p ∈ P, ((W p).card:ℝ)^2 ≤ T.card + 6*(n:ℝ)^3 := by exact_mod_cast count
+  let pack := fun t : (p : ℝ² × ℝ²) × (x : ℝ²) × ℝ² =>
+    ((![(t.1).1,(t.1).2], ![t.2.1,t.2.2]) : (Fin 2 → ℝ²) × (Fin 2 → ℝ²))
+  refine ⟨T.image pack, ?_, ?_⟩
+  · rw [card_image_of_injective]
+    · nlinarith [mul_le_mul_of_nonneg_right hlarge (by positivity : 0 ≤ (n:ℝ)^3)]
+    · rintro ⟨⟨a,d⟩,x,y⟩ ⟨⟨a',d'⟩,x',y'⟩ h
+      have eqv (i : Fin 2) := congrArg (fun t : (Fin 2 → ℝ²) × (Fin 2 → ℝ²) => (t.1 i,t.2 i)) h
+      have h0 : (a,x) = (a',x') := eqv 0
+      have h1 : (d,y) = (d',y') := eqv 1
+      cases h0; cases h1; rfl
+  · intro t ht
+    obtain ⟨⟨⟨a,d⟩,x,y⟩,hT,rfl⟩ := mem_image.mp ht
+    obtain ⟨hp,hinner⟩ := mem_sigma.mp hT
+    obtain ⟨hx,hy⟩ := mem_sigma.mp hinner
+    obtain ⟨hyW,hxy,hb₁,hb₂,hc₁,hc₂⟩ := mem_filter.mp hy
+    have had : a ≠ d := (mem_filter.mp hp).2
+    have ex := wf (a,d) hx
+    have ey := wf (a,d) hyW
+    have adj {e g : ℝ² × ℝ²} (he : e ∈ E) (hg : g ∈ E)
+        (share : e.1 = g.1 ∨ e.2 = g.2) (ne : e ≠ g) :
+        b e ≠ b g ∧ c e ≠ c g :=
+      ⟨fun h => ne (proper _ he _ hg share (.inl h)),fun h => ne (proper _ he _ hg share (.inr h))⟩
+    have s₁ := adj ex.1 ey.1 (.inl rfl) (fun h => hxy (congrArg Prod.snd h))
+    have s₂ := adj ex.1 ex.2 (.inr rfl) (fun h => had (congrArg Prod.fst h))
+    have s₃ := adj ey.1 ey.2 (.inr rfl) (fun h => had (congrArg Prod.fst h))
+    have s₄ := adj ex.2 ey.2 (.inl rfl) (fun h => hxy (congrArg Prod.snd h))
+    refine ⟨?_, ?_, ?_, rainbow_four _ s₁.1 s₂.1 hb₁ (Ne.symm hb₂) s₃.1 s₄.1,
+      rainbow_four _ s₁.2 s₂.2 hc₁ (Ne.symm hc₂) s₃.2 s₄.2⟩
+    · change Function.Injective ![a,d]
+      intro i j; fin_cases i <;> fin_cases j <;> simp [had,Ne.symm had]
+    · change Function.Injective ![x,y]
+      intro i j; fin_cases i <;> fin_cases j <;> simp [hxy,Ne.symm hxy]
     · intro i j
-      fin_cases i <;> fin_cases j <;> simpa [toFun]
-    · rintro ⟨i1, j1⟩ ⟨i2, j2⟩ heq
-      fin_cases i1 <;> fin_cases j1 <;> fin_cases i2 <;> fin_cases j2 <;>
-        simp [toFun] at heq ⊢
-      · exact (hnot2 (congrArg Prod.snd (hprop _ h00 _ h01 (Or.inl rfl) (Or.inl heq)))).elim
-      · exact (hnot1 (congrArg Prod.fst (hprop _ h00 _ h10 (Or.inr rfl) (Or.inl heq)))).elim
-      · exact (hnot3 heq).elim
-      · exact (hnot2 (congrArg Prod.snd (hprop _ h01 _ h00 (Or.inl rfl) (Or.inl heq))).symm).elim
-      · exact (hnot4 heq).elim
-      · exact (hnot1 (congrArg Prod.fst (hprop _ h01 _ h11 (Or.inr rfl) (Or.inl heq)))).elim
-      · exact (hnot1 (congrArg Prod.fst (hprop _ h10 _ h00 (Or.inr rfl) (Or.inl heq))).symm).elim
-      · exact (hnot4 heq.symm).elim
-      · exact (hnot2 (congrArg Prod.snd (hprop _ h10 _ h11 (Or.inl rfl) (Or.inl heq)))).elim
-      · exact (hnot3 heq.symm).elim
-      · exact (hnot1 (congrArg Prod.fst (hprop _ h11 _ h01 (Or.inr rfl) (Or.inl heq))).symm).elim
-      · exact (hnot2 (congrArg Prod.snd (hprop _ h11 _ h10 (Or.inl rfl) (Or.inl heq))).symm).elim
-    · rintro ⟨i1, j1⟩ ⟨i2, j2⟩ heq
-      fin_cases i1 <;> fin_cases j1 <;> fin_cases i2 <;> fin_cases j2 <;>
-        simp [toFun] at heq ⊢
-      · exact (hnot2 (congrArg Prod.snd (hprop _ h00 _ h01 (Or.inl rfl) (Or.inr heq)))).elim
-      · exact (hnot1 (congrArg Prod.fst (hprop _ h00 _ h10 (Or.inr rfl) (Or.inr heq)))).elim
-      · exact (hnot5 heq).elim
-      · exact (hnot2 (congrArg Prod.snd (hprop _ h01 _ h00 (Or.inl rfl) (Or.inr heq))).symm).elim
-      · exact (hnot6 heq).elim
-      · exact (hnot1 (congrArg Prod.fst (hprop _ h01 _ h11 (Or.inr rfl) (Or.inr heq)))).elim
-      · exact (hnot1 (congrArg Prod.fst (hprop _ h10 _ h00 (Or.inr rfl) (Or.inr heq))).symm).elim
-      · exact (hnot6 heq.symm).elim
-      · exact (hnot2 (congrArg Prod.snd (hprop _ h10 _ h11 (Or.inl rfl) (Or.inr heq)))).elim
-      · exact (hnot5 heq.symm).elim
-      · exact (hnot1 (congrArg Prod.fst (hprop _ h11 _ h01 (Or.inr rfl) (Or.inr heq))).symm).elim
-      · exact (hnot2 (congrArg Prod.snd (hprop _ h11 _ h10 (Or.inl rfl) (Or.inr heq))).symm).elim
+      fin_cases i <;> fin_cases j <;> first | exact ex.1 | exact ex.2 | exact ey.1 | exact ey.2

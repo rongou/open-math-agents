@@ -1,144 +1,137 @@
 import OMAReductions.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1
-
-/-!
-# Abundance upper bound for `k = 8, 2 ≤ v_3 < 22, ¬ 5,7,11,13 ∣ n`
--/
-
-namespace Erdos470H4
+import Mathlib
 
 open Finset
 
-private lemma mul_geom_lt (p e : ℕ) (hp : 2 ≤ p) :
-    (p - 1) * ∑ k ∈ Finset.range (e + 1), p ^ k < p * p ^ e := by
-  have h1 : (p - 1) * ∑ k ∈ Finset.range (e + 1), p ^ k = p ^ (e + 1) - 1 := by
-    induction e with
-    | zero => simp
-    | succ e ih =>
-      rw [Finset.sum_range_succ, mul_add, ih]
-      have ha : 1 ≤ p ^ (e + 1) := Nat.one_le_pow _ _ (by omega)
-      have hc : p ^ (e + 1 + 1) = p * p ^ (e + 1) := pow_succ' p (e + 1)
-      have hb : p ^ (e + 1) ≤ p * p ^ (e + 1) := Nat.le_mul_of_pos_left _ (by omega)
-      rw [Nat.sub_mul, one_mul, hc]
-      omega
-  have h2 : 1 ≤ p ^ (e + 1) := Nat.one_le_pow _ _ (by omega)
-  rw [h1, ← pow_succ' p e]
-  omega
+namespace RareSmallPrimes
 
-private lemma sub_mul_le {a q : ℕ} (ha : 1 ≤ a) (h : a ≤ q) : (a - 1) * q ≤ a * (q - 1) := by
-  rcases a with _ | a; · omega
-  rcases q with _ | q; · omega
-  simp only [Nat.add_sub_cancel]
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/53a182f5888be7cd17c9de64edafd76cc2073d35/proofs/Erdos470.erdos_470.variants.odd_weird_prime_div.R1.H1.lean (accepted proof; reused abundancy lemmas)
+
+theorem index_mul_of_coprime (a b : ℕ) (h : a.Coprime b) :
+    (a * b).abundancyIndex = a.abundancyIndex * b.abundancyIndex := by
+  simp only [Nat.abundancyIndex, Nat.Coprime.sum_divisors_mul h, Nat.cast_mul]
+  ring
+
+theorem prime_power_index_lt (p e : ℕ) (hp : p.Prime) :
+    (p ^ e).abundancyIndex < (p : ℚ) / ((p : ℚ) - 1) := by
+  have hpq : (1 : ℚ) < p := by exact_mod_cast hp.one_lt
+  have hpow : (0 : ℚ) < (p : ℚ) ^ e := pow_pos (by linarith) _
+  rw [Nat.abundancyIndex, ← ArithmeticFunction.sigma_one_apply,
+    ArithmeticFunction.sigma_one_apply_prime_pow hp]
+  push_cast
+  apply (div_lt_div_iff₀ hpow (by linarith : (0 : ℚ) < (p : ℚ) - 1)).2
+  have hgeom := geom_sum_mul (p : ℚ) (e + 1)
+  rw [pow_succ] at hgeom
+  linarith
+
+theorem index_prod_prime_powers (s : Finset ℕ) (e : ℕ → ℕ)
+    (hs : ∀ p ∈ s, p.Prime) :
+    (∏ p ∈ s, p ^ e p).abundancyIndex = ∏ p ∈ s, (p ^ e p).abundancyIndex := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [Nat.abundancyIndex]
+  | @insert p s hp ih =>
+    have hprime : p.Prime := hs p (Finset.mem_insert_self _ _)
+    have hs' : ∀ q ∈ s, q.Prime := by
+      intro q hq; exact hs q (Finset.mem_insert_of_mem hq)
+    have hcop : (p ^ e p).Coprime (∏ q ∈ s, q ^ e q) := by
+      apply Nat.Coprime.prod_right
+      intro q hq
+      have hne : p ≠ q := by intro heq; subst q; exact hp hq
+      have hc : p.Coprime q := hprime.coprime_iff_not_dvd.mpr (by
+        intro hdvd
+        exact hne ((Nat.prime_dvd_prime_iff_eq hprime (hs' q hq)).mp hdvd))
+      exact (hc.pow_left _).pow_right _
+    simp only [Finset.prod_insert hp]
+    rw [index_mul_of_coprime _ _ hcop, ih hs']
+
+theorem index_factorization (n : ℕ) (hn : n ≠ 0) :
+    n.abundancyIndex = ∏ p ∈ n.primeFactors,
+      (p ^ n.factorization p).abundancyIndex := by
+  conv_lhs => rw [Nat.prod_primeFactors_pow_factorization hn]
+  apply index_prod_prime_powers
+  exact fun p hp => Nat.prime_of_mem_primeFactors hp
+
+theorem index_factorization_upper (n : ℕ) (hn : n ≠ 0) :
+    n.abundancyIndex ≤ ∏ p ∈ n.primeFactors, (p : ℚ) / ((p : ℚ) - 1) := by
+  rw [index_factorization n hn]
+  apply Finset.prod_le_prod
+  · intro p hp
+    unfold Nat.abundancyIndex
+    positivity
+  · intro p hp
+    exact le_of_lt (prime_power_index_lt p (n.factorization p) (Nat.prime_of_mem_primeFactors hp))
+
+theorem prime_ratio_antitone (p k : ℕ) (hk : 1 < k) (hpk : k ≤ p) :
+    (p : ℚ) / ((p : ℚ) - 1) ≤ (k : ℚ) / ((k : ℚ) - 1) := by
+  have hkq : (1 : ℚ) < k := by exact_mod_cast hk
+  have hpq : (k : ℚ) ≤ p := by exact_mod_cast hpk
+  apply (div_le_div_iff₀ (by linarith : (0 : ℚ) < (p : ℚ) - 1)
+    (by linarith : (0 : ℚ) < (k : ℚ) - 1)).2
   nlinarith
 
-private lemma nxt_prime {a b q : ℕ} (ha : a < q) (hq : q.Prime) (hb : b ≤ 42)
-    (hc : ∀ x : Fin 42, a < x.val → x.val < b → ¬ x.val.Prime) : b ≤ q := by
-  by_contra! hlt
-  exact hc ⟨q, by omega⟩ ha hlt hq
+end RareSmallPrimes
 
-end Erdos470H4
+open RareSmallPrimes
+
+private lemma nextPrimeLower {q a b : ℕ} (hp : q.Prime) (ha : a < q)
+    (hn : ∀ p ∈ Finset.Ico (a+1) b, ¬ p.Prime) : b ≤ q := by
+  by_contra! h
+  exact hn q (Finset.mem_Ico.mpr ⟨by omega, h⟩) hp
 
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_variants_odd_weird_10_pow_21_R1_H1_R2_H3_R1_H3_R2_H4_R1.H4 := by
-  classical
-  intro n _ hodd hab _ h3 hcard _ _ h5 h7 h11_13
-  have hn0 : n ≠ 0 := hab.pos.ne'
-  have h11 : ¬ 11 ∣ n := h11_13 11 (by simp)
-  have h13 : ¬ 13 ∣ n := h11_13 13 (by simp)
-  let S := n.primeFactors
-  have hL_len : (S.sort (· ≤ ·)).length = 8 := by simp [S, hcard]
-  have hL_nd : (S.sort (· ≤ ·)).Nodup := S.sort_nodup (· ≤ ·)
-  have hL_pw : (S.sort (· ≤ ·)).Pairwise (· < ·) := List.pairwise_iff_get.mpr fun i j hij =>
-    lt_of_le_of_ne (List.pairwise_iff_get.mp (S.pairwise_sort (· ≤ ·)) i j hij)
-      (fun h => hij.ne (hL_nd.get_inj_iff.mp h))
-  have hL_mem : ∀ q ∈ S.sort (· ≤ ·), q.Prime ∧ q ∣ n := fun q hq => by
-    have hqS : q ∈ S := (S.mem_sort (· ≤ ·)).mp hq
-    exact ⟨Nat.prime_of_mem_primeFactors hqS, Nat.dvd_of_mem_primeFactors hqS⟩
-  generalize hL : S.sort (· ≤ ·) = L at hL_len hL_nd hL_pw hL_mem
-  rcases L with _ | ⟨q0, _ | ⟨q1, _ | ⟨q2, _ | ⟨q3, _ | ⟨q4, _ | ⟨q5, _ | ⟨q6, _ | ⟨q7, r⟩⟩⟩⟩⟩⟩⟩⟩ <;>
-    try (simp at hL_len; done)
-  rcases r with _ | ⟨_, _⟩
-  swap
-  · simp at hL_len
-  simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false,
-    forall_eq_or_imp, forall_eq] at hL_pw
-  rcases hL_pw with ⟨⟨h01, _⟩, ⟨h12, _⟩, ⟨h23, _⟩, ⟨h34, _⟩, ⟨h45, _⟩, ⟨h56, _⟩, h67, _⟩
-  have hq_info : ∀ q ∈ [q0, q1, q2, q3, q4, q5, q6, q7],
-      q.Prime ∧ q ∣ n ∧ q ≠ 2 ∧ q ≠ 5 ∧ q ≠ 7 ∧ q ≠ 11 ∧ q ≠ 13 := by
-    intro q hq
-    obtain ⟨hq_pr, hq_d⟩ := hL_mem q hq
-    refine ⟨hq_pr, hq_d, ?_, ?_, ?_, ?_, ?_⟩
-    · rintro rfl; have := Nat.odd_iff.mp hodd; omega
-    · rintro rfl; exact h5 hq_d
-    · rintro rfl; exact h7 hq_d
-    · rintro rfl; exact h11 hq_d
-    · rintro rfl; exact h13 hq_d
-  obtain ⟨hp0, _, hq0_ne2, _⟩ := hq_info q0 (by simp)
-  obtain ⟨hp1, _, hq1_ne2, hq1_ne5, hq1_ne7, hq1_ne11, hq1_ne13⟩ := hq_info q1 (by simp)
-  obtain ⟨hp2, _⟩ := hq_info q2 (by simp)
-  obtain ⟨hp3, _⟩ := hq_info q3 (by simp)
-  obtain ⟨hp4, _⟩ := hq_info q4 (by simp)
-  obtain ⟨hp5, _⟩ := hq_info q5 (by simp)
-  obtain ⟨hp6, _⟩ := hq_info q6 (by simp)
-  obtain ⟨hp7, _⟩ := hq_info q7 (by simp)
-  have hq0_ge : 3 ≤ q0 := by have := hp0.two_le; omega
-  have h17 : 17 ≤ q1 := by
-    by_contra! h
-    have hc : ∀ i : Fin 17, i.val.Prime → i.val ∈ [2, 3, 5, 7, 11, 13] := by decide
-    have := hc ⟨q1, h⟩ hp1
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at this
-    rcases this with h' | h' | h' | h' | h' | h' <;> omega
-  have h19 : 19 ≤ q2 := Erdos470H4.nxt_prime (by omega : 17 < q2) hp2 (by decide) (by decide)
-  have h23 : 23 ≤ q3 := Erdos470H4.nxt_prime (by omega : 19 < q3) hp3 (by decide) (by decide)
-  have h29 : 29 ≤ q4 := Erdos470H4.nxt_prime (by omega : 23 < q4) hp4 (by decide) (by decide)
-  have h31 : 31 ≤ q5 := Erdos470H4.nxt_prime (by omega : 29 < q5) hp5 (by decide) (by decide)
-  have h37 : 37 ≤ q6 := Erdos470H4.nxt_prime (by omega : 31 < q6) hp6 (by decide) (by decide)
-  have h41 : 41 ≤ q7 := Erdos470H4.nxt_prime (by omega : 37 < q7) hp7 (by decide) (by decide)
-  have h_prod_le : (∏ p ∈ S, (p - 1)) * ∑ d ∈ n.divisors, d ≤ (∏ p ∈ S, p) * n := by
-    rw [Nat.sum_divisors hn0]
-    conv_rhs => rhs; rw [Nat.prod_primeFactors_pow_factorization hn0]
-    dsimp only [S]
-    rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-    exact Finset.prod_le_prod' fun p hp =>
-      (Erdos470H4.mul_geom_lt p (n.factorization p) (Nat.prime_of_mem_primeFactors hp).two_le).le
-  have h2n : 2 * n < ∑ d ∈ n.divisors, d := by
-    rw [Nat.sum_divisors_eq_sum_properDivisors_add_self]
-    rw [Nat.Abundant] at hab; omega
-  have hpos_sub : 0 < ∏ p ∈ S, (p - 1) :=
-    Finset.prod_pos fun p hp => Nat.sub_pos_of_lt (Nat.prime_of_mem_primeFactors hp).one_lt
-  have h_strict : 2 * ∏ p ∈ S, (p - 1) < ∏ p ∈ S, p := by
-    have hmul : 2 * (∏ p ∈ S, (p - 1)) * n < (∏ p ∈ S, p) * n := by
-      calc 2 * (∏ p ∈ S, (p - 1)) * n = (∏ p ∈ S, (p - 1)) * (2 * n) := by ring
-        _ < (∏ p ∈ S, (p - 1)) * ∑ d ∈ n.divisors, d := Nat.mul_lt_mul_of_pos_left h2n hpos_sub
-        _ ≤ (∏ p ∈ S, p) * n := h_prod_le
-    exact Nat.lt_of_mul_lt_mul_right hmul
-  have hS_eq : ([q0, q1, q2, q3, q4, q5, q6, q7] : List ℕ).toFinset = S := by
-    rw [← hL]; exact S.sort_toFinset (· ≤ ·)
-  have h_num : ∏ p ∈ S, p = q0 * q1 * q2 * q3 * q4 * q5 * q6 * q7 := by
-    rw [← hS_eq, List.prod_toFinset (fun p => p) hL_nd]; simp; ring
-  have h_den : ∏ p ∈ S, (p - 1) =
-      (q0 - 1) * (q1 - 1) * (q2 - 1) * (q3 - 1) * (q4 - 1) * (q5 - 1) * (q6 - 1) * (q7 - 1) := by
-    rw [← hS_eq, List.prod_toFinset (fun p => p - 1) hL_nd]; simp; ring
-  have hm0 := Erdos470H4.sub_mul_le (by decide : 1 ≤ 3) hq0_ge
-  have hm1 := Erdos470H4.sub_mul_le (by decide : 1 ≤ 17) h17
-  have hm2 := Erdos470H4.sub_mul_le (by decide : 1 ≤ 19) h19
-  have hm3 := Erdos470H4.sub_mul_le (by decide : 1 ≤ 23) h23
-  have hm4 := Erdos470H4.sub_mul_le (by decide : 1 ≤ 29) h29
-  have hm5 := Erdos470H4.sub_mul_le (by decide : 1 ≤ 31) h31
-  have hm6 := Erdos470H4.sub_mul_le (by decide : 1 ≤ 37) h37
-  have hm7 := Erdos470H4.sub_mul_le (by decide : 1 ≤ 41) h41
-  have hmul_le := Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul
-    (Nat.mul_le_mul (Nat.mul_le_mul (Nat.mul_le_mul hm0 hm1) hm2) hm3) hm4) hm5) hm6) hm7
-  have h_all : 2 * (2 * 16 * 18 * 22 * 28 * 30 * 36 * 40) *
-      (q0 * q1 * q2 * q3 * q4 * q5 * q6 * q7) <
-      (3 * 17 * 19 * 23 * 29 * 31 * 37 * 41) * (q0 * q1 * q2 * q3 * q4 * q5 * q6 * q7) := by
-    calc 2 * (2 * 16 * 18 * 22 * 28 * 30 * 36 * 40) * (q0 * q1 * q2 * q3 * q4 * q5 * q6 * q7)
-        = 2 * ((3 - 1) * q0 * ((17 - 1) * q1) * ((19 - 1) * q2) * ((23 - 1) * q3) *
-            ((29 - 1) * q4) * ((31 - 1) * q5) * ((37 - 1) * q6) * ((41 - 1) * q7)) := by ring
-      _ ≤ 2 * (3 * (q0 - 1) * (17 * (q1 - 1)) * (19 * (q2 - 1)) * (23 * (q3 - 1)) *
-            (29 * (q4 - 1)) * (31 * (q5 - 1)) * (37 * (q6 - 1)) * (41 * (q7 - 1))) :=
-          Nat.mul_le_mul_left 2 hmul_le
-      _ = (3 * 17 * 19 * 23 * 29 * 31 * 37 * 41) * (2 * ∏ p ∈ S, (p - 1)) := by rw [h_den]; ring
-      _ < (3 * 17 * 19 * 23 * 29 * 31 * 37 * 41) * ∏ p ∈ S, p :=
-          Nat.mul_lt_mul_of_pos_left h_strict (by decide)
-      _ = (3 * 17 * 19 * 23 * 29 * 31 * 37 * 41) * (q0 * q1 * q2 * q3 * q4 * q5 * q6 * q7) := by rw [h_num]
-  have h_fin := Nat.lt_of_mul_lt_mul_right h_all
-  exact absurd h_fin (by decide)
+  intro n hlim ho ha hd h3 hc he1 he2 hn5 hn7 hn
+  exfalso
+  have hn0 : n ≠ 0 := Nat.ne_of_gt ha.pos
+  have h3mem : 3 ∈ n.primeFactors := Nat.mem_primeFactors.mpr ⟨by decide, h3, hn0⟩
+  let S := n.primeFactors.erase 3
+  have hS : S.card = 7 := by rw [Finset.card_erase_of_mem h3mem, hc]
+  let f := S.orderEmbOfFin hS
+  have hmem (i : Fin 7) : f i ∈ S := S.orderEmbOfFin_mem hS i
+  have hp (i : Fin 7) : (f i).Prime :=
+    Nat.prime_of_mem_primeFactors (Finset.mem_of_mem_erase (hmem i))
+  have hsmall (p : ℕ) (h : p ∈ S) : 17 ≤ p := by
+    obtain ⟨hne, hm⟩ := Finset.mem_erase.mp h
+    obtain ⟨hpp, hpd, _⟩ := Nat.mem_primeFactors.mp hm
+    have hn2 : ¬ 2 ∣ n := by
+      obtain ⟨k, hk⟩ := ho
+      omega
+    have hn11 : ¬ 11 ∣ n := hn 11 (by decide)
+    have hn13 : ¬ 13 ∣ n := hn 13 (by decide)
+    by_contra! hlt
+    interval_cases p <;> norm_num at * <;> omega
+  have h0 : 17 ≤ f 0 := hsmall _ (hmem 0)
+  have h1 : 19 ≤ f 1 := nextPrimeLower (hp 1) (lt_of_le_of_lt h0 (f.strictMono (by decide : (0 : Fin 7) < 1))) (by decide)
+  have h2 : 23 ≤ f 2 := nextPrimeLower (hp 2) (lt_of_le_of_lt h1 (f.strictMono (by decide : (1 : Fin 7) < 2))) (by decide)
+  have h3' : 29 ≤ f 3 := nextPrimeLower (hp 3) (lt_of_le_of_lt h2 (f.strictMono (by decide : (2 : Fin 7) < 3))) (by decide)
+  have h4 : 31 ≤ f 4 := nextPrimeLower (hp 4) (lt_of_le_of_lt h3' (f.strictMono (by decide : (3 : Fin 7) < 4))) (by decide)
+  have h5 : 37 ≤ f 5 := nextPrimeLower (hp 5) (lt_of_le_of_lt h4 (f.strictMono (by decide : (4 : Fin 7) < 5))) (by decide)
+  have h6 : 41 ≤ f 6 := nextPrimeLower (hp 6) (lt_of_le_of_lt h5 (f.strictMono (by decide : (5 : Fin 7) < 6))) (by decide)
+  let b : Fin 7 → ℕ := ![17, 19, 23, 29, 31, 37, 41]
+  have hb (i : Fin 7) : b i ≤ f i := by
+    fin_cases i <;> assumption
+  have hb1 (i : Fin 7) : 1 < b i := by fin_cases i <;> decide
+  have hsprod : (∏ p ∈ S, (p : ℚ) / ((p : ℚ) - 1)) =
+      ∏ i : Fin 7, ((f i : ℕ) : ℚ) / ((f i : ℚ) - 1) := by
+    rw [← S.image_orderEmbOfFin_univ hS, Finset.prod_image]
+    exact fun _ _ _ _ h => f.injective h
+  have hbound : (∏ p ∈ S, (p : ℚ) / ((p : ℚ) - 1)) ≤
+      ∏ i : Fin 7, (b i : ℚ) / ((b i : ℚ) - 1) := by
+    rw [hsprod]
+    apply Finset.prod_le_prod
+    · intro i hi
+      have hfp : 1 < f i := (hp i).one_lt
+      have hfp' : (1 : ℚ) < f i := by exact_mod_cast hfp
+      positivity
+    · intro i hi
+      exact prime_ratio_antitone (f i) (b i) (hb1 i) (hb i)
+  have hprod := index_factorization_upper n hn0
+  have hsplit : (∏ p ∈ n.primeFactors, (p : ℚ) / ((p : ℚ) - 1)) =
+    (3 : ℚ) / 2 * ∏ p ∈ S, (p : ℚ) / ((p : ℚ) - 1) := by
+    rw [← Finset.insert_erase h3mem, Finset.prod_insert (Finset.notMem_erase _ _)]
+    norm_num [S]
+  rw [hsplit] at hprod
+  have hnumer : (3 : ℚ) / 2 * (∏ i : Fin 7, (b i : ℚ) / ((b i : ℚ) - 1)) < 2 := by
+    decide +kernel
+  exact (Nat.abundant_iff_two_lt_abundancyIndex.mp ha).not_ge
+    (le_of_lt (lt_of_le_of_lt (hprod.trans (mul_le_mul_of_nonneg_left hbound (by norm_num))) hnumer))

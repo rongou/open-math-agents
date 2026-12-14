@@ -1,422 +1,306 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R6_H3_R1_H2_R2
 import Mathlib
 
--- The base-2 Bang theorem, its order divisibility helper and the odd-multiple
--- lemma below are from the merged Erdős 1052 R5.H1 proof by @Hankyone,
--- building on @JamesSlash and @sebastianbachmaier. Related PR #137555 by
--- @KSchonberg proves the stronger q²-congruence on the sibling reduction.
+/-!
+# Proof of Erdos1052.erdos_1052.R1.H2.R6.H3.R1.H2.R2.H1
 
-open Polynomial
+For each `j ∈ Finset.range e`, let `x_j = 2 ^ (q ^ (j + 1) * b)` and
+`N_j = (x_j ^ q + 1) / (x_j + 1)`. Using the alternating geometric sum and the binomial
+expansion of `(q * m - 1) ^ q + 1`, we show that `N_j` has a prime divisor `p_j` not dividing
+`x_j + 1`. Then `-x_j` has multiplicative order `q` modulo `p_j`, giving `q ∣ p_j - 1`.
+Moreover, `p_j ∣ 2 ^ (q ^ (e + 1) * b) + 1`, and for `j₁ < j₂` we have `p_{j₁} ∣ x_{j₂} + 1`
+while `p_{j₂} ∤ x_{j₂} + 1`, so the `e` primes `p_0, ..., p_{e - 1}` are pairwise distinct.
+-/
 
-namespace DyadicLayer
+open Finset
 
-/-- The largest prime factor of `n` (`0` when there is none). -/
-def maxPF (n : ℕ) : ℕ := n.primeFactors.sup id
+private lemma pow_add_one_dvd_pow_mul_add_one (a m : ℕ) (hm : Odd m) :
+    a + 1 ∣ a ^ m + 1 := by
+  have hZ : ((a : ℤ) + 1) ∣ (a : ℤ) ^ m + 1 := by
+    have h := hm.nat_add_dvd_pow_add_pow a 1
+    simpa using Int.natCast_dvd_natCast.mpr h
+  exact Int.natCast_dvd_natCast.mp (by simpa using hZ)
 
-lemma maxPF_mem {n : ℕ} (h : 1 < n) : maxPF n ∈ n.primeFactors := by
-  have hne : n.primeFactors.Nonempty := Nat.nonempty_primeFactors.2 h
-  obtain ⟨x, hx, hx'⟩ := Finset.exists_mem_eq_sup n.primeFactors hne id
-  rw [maxPF, hx']
-  exact hx
-
-lemma prime_maxPF (n : ℕ) (h : 1 < n) : (maxPF n).Prime :=
-  (Nat.mem_primeFactors.1 (maxPF_mem h)).1
-
-lemma maxPF_dvd {n : ℕ} (h : 1 < n) : maxPF n ∣ n :=
-  (Nat.mem_primeFactors.1 (maxPF_mem h)).2.1
-
-lemma le_maxPF {n p : ℕ} (hn : n ≠ 0) (hp : p.Prime) (hpn : p ∣ n) : p ≤ maxPF n :=
-  Finset.le_sup (f := id) (Nat.mem_primeFactors.2 ⟨hp, hpn, hn⟩)
-
-lemma two_pow_dvd_of_orderOf {q d : ℕ} [Fact q.Prime] (h : orderOf (2 : ZMod q) = d) :
-    q ∣ 2 ^ d - 1 := by
-  have h1 : (2 : ZMod q) ^ d = 1 := by rw [← h]; exact pow_orderOf_eq_one 2
-  rw [← ZMod.natCast_eq_zero_iff, Nat.cast_sub Nat.one_le_two_pow, Nat.cast_pow]
-  simp [h1]
-
-lemma dvd_sub_one_of_orderOf {q d : ℕ} [Fact q.Prime] (h : orderOf (2 : ZMod q) = d)
-    (hd : 0 < d) : d ∣ q - 1 := by
-  have h1 : (2 : ZMod q) ^ d = 1 := by rw [← h]; exact pow_orderOf_eq_one 2
-  rw [← h]
-  apply ZMod.orderOf_dvd_card_sub_one
-  intro h0
-  rw [h0, zero_pow hd.ne'] at h1
-  exact zero_ne_one h1
-
-lemma P_lemma (a : ℤ) (ha : 2 ≤ |a|) (m q : ℕ) (hm : 0 < m) (hq : q.Prime) (hq2 : q ≠ 2)
-    (hqm : q ∣ m) (hqd : (q : ℤ) ∣ eval a (cyclotomic m ℤ)) :
-    (∀ t, t.Prime → t ∣ m → t ≤ q) ∧ ¬ ((q : ℤ) ^ 2 ∣ eval a (cyclotomic m ℤ)) := by
-  haveI := Fact.mk hq
-  obtain ⟨s, m', hm'q, hmeq⟩ := Nat.exists_eq_pow_mul_and_not_dvd hm.ne' q hq.one_lt.ne'
-  have hm'0 : m' ≠ 0 := by rintro rfl; simp at hmeq; omega
-  haveI : NeZero (m' : ZMod q) := ⟨by rw [Ne, ZMod.natCast_eq_zero_iff]; exact hm'q⟩
-  have hroot : IsRoot (cyclotomic (q ^ s * m') (ZMod q)) (a : ZMod q) := by
-    rw [IsRoot.def, ← hmeq]
-    have := cyclotomic.eval_apply a m (Int.castRingHom (ZMod q))
-    simp only [eq_intCast] at this
-    rw [this, ZMod.intCast_zmod_eq_zero_iff_dvd]; exact hqd
-  have hprim : IsPrimitiveRoot (a : ZMod q) m' :=
-    (isRoot_cyclotomic_prime_pow_mul_iff_of_charP).1 hroot
-  have ha0 : (a : ZMod q) ≠ 0 := hprim.ne_zero hm'0
-  have hdvd : m' ∣ q - 1 := by
-    rw [hprim.eq_orderOf]; exact ZMod.orderOf_dvd_card_sub_one ha0
-  have hm'le : m' ≤ q - 1 := Nat.le_of_dvd (by have := hq.two_le; omega) hdvd
-  refine ⟨fun t ht htm => ?_, ?_⟩
-  · rw [hmeq] at htm
-    rcases (Nat.Prime.dvd_mul ht).1 htm with h | h
-    · exact le_of_eq ((Nat.prime_dvd_prime_iff_eq ht hq).1 (ht.dvd_of_dvd_pow h))
-    · have := Nat.le_of_dvd (Nat.pos_of_ne_zero hm'0) h; omega
-  · have hs : s ≠ 0 := by
-      rintro rfl; simp at hmeq; exact hm'q (hmeq ▸ hqm)
-    have hmd : m = (q ^ (s - 1) * m') * q := by
-      rw [hmeq]
-      obtain ⟨s', rfl⟩ := Nat.exists_eq_succ_of_ne_zero hs
-      simp [pow_succ]; ring
-    have hdpos : 0 < q ^ (s - 1) * m' := by
-      have := hq.pos; positivity
-    have hb1 : (q : ℤ) ∣ a ^ (q ^ (s - 1) * m') - 1 := by
-      rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-      push_cast
-      rw [mul_comm, pow_mul, hprim.pow_eq_one, one_pow, sub_self]
-    obtain ⟨c, hc⟩ := hb1
-    have hbne : a ^ (q ^ (s - 1) * m') - 1 ≠ 0 := by
-      intro h0
-      have h2 : |a ^ (q ^ (s - 1) * m')| = |a| ^ (q ^ (s - 1) * m') := abs_pow _ _
-      have h3 : (2:ℤ) ≤ |a| ^ (q ^ (s - 1) * m') :=
-        le_trans ha (le_self_pow₀ (by linarith) hdpos.ne')
-      rw [show a ^ (q ^ (s - 1) * m') = 1 by linarith] at h2
-      simp at h2; linarith
-    have hdiv : (a ^ (q ^ (s - 1) * m') - 1) * eval a (cyclotomic m ℤ) ∣
-        (a ^ (q ^ (s - 1) * m')) ^ q - 1 := by
-      have hmem : q ^ (s - 1) * m' ∈ m.properDivisors := by
-        rw [Nat.mem_properDivisors]; refine ⟨⟨q, hmd⟩, ?_⟩
-        rw [hmd]; have := hq.two_le
-        nlinarith
-      have := eval_dvd (x := a) (X_pow_sub_one_mul_cyclotomic_dvd_X_pow_sub_one_of_dvd ℤ hmem)
-      rw [← pow_mul, ← hmd]
-      simpa [eval_mul, eval_sub, eval_pow, eval_X, eval_one] using this
-    have hS : eval a (cyclotomic m ℤ) ∣ ∑ i ∈ Finset.range q, (a ^ (q ^ (s - 1) * m')) ^ i := by
-      have hgeom : (a ^ (q ^ (s - 1) * m')) ^ q - 1 = (a ^ (q ^ (s - 1) * m') - 1) *
-          ∑ i ∈ Finset.range q, (a ^ (q ^ (s - 1) * m')) ^ i := by
-        rw [← geom_sum_mul]; ring
-      rw [hgeom] at hdiv
-      exact (mul_dvd_mul_iff_left hbne).1 hdiv
-    have key := odd_sq_dvd_geom_sum₂_sub (R := ℤ) 1 c (hq.odd_of_ne_two hq2)
-    simp only [one_pow, mul_one] at key
-    rw [show (1:ℤ) + q * c = a ^ (q ^ (s - 1) * m') by linarith] at key
-    intro hsq
-    have h3 : (q:ℤ) ^ 2 ∣ (q : ℤ) := by
-      have := (dvd_sub (hsq.trans hS) key)
+private lemma exists_prime_dvd_quot_not_dvd (x q : ℕ) (hq : q.Prime) (hq2 : q ≠ 2)
+    (hxq : q < x) (hx2 : 2 ≤ x) :
+    ∃ p : ℕ, p.Prime ∧ p ∣ (x ^ q + 1) / (x + 1) ∧ ¬ p ∣ x + 1 := by
+  have hq3 : 3 ≤ q := by have := hq.two_le; omega
+  have hq_odd : Odd q := hq.odd_of_ne_two hq2
+  have hdvd : x + 1 ∣ x ^ q + 1 := pow_add_one_dvd_pow_mul_add_one x q hq_odd
+  set N : ℕ := (x ^ q + 1) / (x + 1) with hNdef
+  have hNmul : (x + 1) * N = x ^ q + 1 := Nat.mul_div_cancel' hdvd
+  by_contra hnone
+  push_neg at hnone
+  -- Every prime factor of N divides x + 1, hence must equal q
+  have hall_q : ∀ p : ℕ, p.Prime → p ∣ N → p = q := by
+    intro p hp hpN
+    have hpx : p ∣ x + 1 := hnone p hp hpN
+    have : Fact p.Prime := ⟨hp⟩
+    -- Alternating sum identity: (x + 1) * N = x^q + 1 = (x + 1) * ∑_{i<q} (-1)^i x^i in ℤ
+    have hgeom : ((x : ℤ) + 1) * (∑ i ∈ Finset.range q, (-1 : ℤ) ^ i * (x : ℤ) ^ i) =
+        (x : ℤ) ^ q + 1 := by
+      have hsum : (∑ i ∈ Finset.range q, (- (x : ℤ)) ^ i) * (-(x : ℤ) - 1) =
+          (-(x : ℤ)) ^ q - 1 := geom_sum_mul (-(x : ℤ)) q
+      have hpow : (-(x : ℤ)) ^ q = -((x : ℤ) ^ q) := hq_odd.neg_pow (x : ℤ)
+      have hterm : ∑ i ∈ Finset.range q, (-1 : ℤ) ^ i * (x : ℤ) ^ i =
+          ∑ i ∈ Finset.range q, (-(x : ℤ)) ^ i := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [← mul_pow]; simp
+      rw [hterm]
+      rw [hpow] at hsum
+      linear_combination -hsum
+    have hNZ : (N : ℤ) = ∑ i ∈ Finset.range q, (-1 : ℤ) ^ i * (x : ℤ) ^ i := by
+      have h1 : ((x : ℤ) + 1) * (N : ℤ) = (x : ℤ) ^ q + 1 := by exact_mod_cast hNmul
+      have hx0 : ((x : ℤ) + 1) ≠ 0 := by positivity
+      exact mul_left_cancel₀ hx0 (h1.trans hgeom.symm)
+    have hx_mod : (x : ZMod p) = -1 := by
+      have h0 : ((x + 1 : ℕ) : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ _).mpr hpx
+      push_cast at h0
+      linear_combination h0
+    have hN_mod : ((N : ℤ) : ZMod p) = 0 := by
+      exact_mod_cast (ZMod.natCast_eq_zero_iff N p).mpr hpN
+    have hq_mod : (q : ZMod p) = 0 := by
+      rw [hNZ] at hN_mod
+      push_cast at hN_mod
+      have hsum1 : ∑ i ∈ Finset.range q, (-1 : ZMod p) ^ i * (x : ZMod p) ^ i = (q : ZMod p) := by
+        rw [hx_mod]
+        simp only [← mul_pow, neg_mul, neg_neg, one_mul, one_pow, Finset.sum_const,
+          Finset.card_range, nsmul_eq_mul, mul_one]
+      rw [hsum1] at hN_mod
+      exact hN_mod
+    have hpq : p ∣ q := (ZMod.natCast_eq_zero_iff q p).mp hq_mod
+    exact (Nat.prime_dvd_prime_iff_eq hp hq).mp hpq
+  -- Next show ¬ q^2 ∣ N
+  have hnot_q2 : ¬ q ^ 2 ∣ N := by
+    intro hq2N
+    have hqN : q ∣ N := (dvd_pow_self q (by decide : 2 ≠ 0)).trans hq2N
+    have hqx : q ∣ x + 1 := hnone q hq hqN
+    obtain ⟨m, hm⟩ := hqx
+    have hq3_dvd : ((q : ℤ) ^ 3 * (m : ℤ)) ∣ ((x : ℤ) ^ q + 1 - (q : ℤ) ^ 2 * (m : ℤ)) := by
+      have hxZ : (x : ℤ) = (q : ℤ) * (m : ℤ) - 1 := by
+        have : (x : ℤ) + 1 = (q : ℤ) * (m : ℤ) := by exact_mod_cast hm
+        linarith
+      rw [hxZ, show (q : ℤ) * (m : ℤ) - 1 = (q : ℤ) * (m : ℤ) + (-1 : ℤ) by ring, add_pow]
+      rw [Finset.sum_range_succ']
+      simp only [pow_zero, mul_one, Nat.choose_zero_right, Nat.cast_one, one_mul]
+      have hnegq : (-1 : ℤ) ^ q = -1 := hq_odd.neg_one_pow
+      rw [Nat.sub_zero, hnegq]
+      have hnegq1 : (-1 : ℤ) ^ (q - 1) = 1 := by
+        have hev : Even (q - 1) := by obtain ⟨t, ht⟩ := hq_odd; exact ⟨t, by omega⟩
+        exact hev.neg_one_pow
+      have hterm1 : ((q : ℤ) * (m : ℤ)) * (-1 : ℤ) ^ (q - 1) * (q : ℤ) = (q : ℤ) ^ 2 * (m : ℤ) := by
+        rw [hnegq1]; ring
+      have hidx : (∑ k ∈ Finset.range (q + 1 - 1), ((q : ℤ) * (m : ℤ)) ^ (k + 1) *
+            (-1 : ℤ) ^ (q - (k + 1)) * (q.choose (k + 1) : ℤ)) =
+          (∑ k ∈ Finset.range (q - 1), ((q : ℤ) * (m : ℤ)) ^ (k + 2) *
+            (-1 : ℤ) ^ (q - (k + 2)) * (q.choose (k + 2) : ℤ)) +
+          ((q : ℤ) * (m : ℤ)) * (-1 : ℤ) ^ (q - 1) * (q : ℤ) := by
+        have hqeq : q + 1 - 1 = (q - 1) + 1 := by omega
+        rw [hqeq, Finset.sum_range_succ']
+        simp only [Nat.choose_one_right, pow_one, zero_add]
+      -- Simplify the goal cleanly using Finset.dvd_sum
+      have hgoal_eq : (∑ x_1 ∈ Finset.range q,
+            ((q : ℤ) * (m : ℤ)) ^ (x_1 + 1) * (-1 : ℤ) ^ (q - (x_1 + 1)) * ↑(q.choose (x_1 + 1))) +
+          -1 + 1 - (q : ℤ) ^ 2 * (m : ℤ) =
+          ∑ k ∈ Finset.range (q - 1), ((q : ℤ) * (m : ℤ)) ^ (k + 2) *
+            (-1 : ℤ) ^ (q - (k + 2)) * (q.choose (k + 2) : ℤ) := by
+        have h1 := hidx
+        simp only [Nat.add_sub_cancel] at h1
+        rw [h1, hterm1]
+        ring
+      rw [hgoal_eq]
+      apply Finset.dvd_sum
+      intro k hk
+      cases k with
+      | zero =>
+        simp only [zero_add]
+        have hq_dvd_ch2 : q ∣ q.choose 2 := hq.dvd_choose_self (by omega) (by omega)
+        obtain ⟨c, hc⟩ := hq_dvd_ch2
+        refine ⟨(m : ℤ) * (-1 : ℤ) ^ (q - 2) * (c : ℤ), ?_⟩
+        rw [hc]
+        push_cast
+        ring
+      | succ k' =>
+        refine ⟨((q : ℤ) * (m : ℤ)) ^ k' * (m : ℤ) ^ 2 * (-1 : ℤ) ^ (q - (k' + 3)) *
+            (q.choose (k' + 3) : ℤ), ?_⟩
+        have hpow_eq : ((q : ℤ) * (m : ℤ)) ^ (k' + 1 + 2) =
+            (q : ℤ) ^ 3 * (m : ℤ) * (((q : ℤ) * (m : ℤ)) ^ k' * (m : ℤ) ^ 2) := by
+          rw [show k' + 1 + 2 = k' + 3 by omega, pow_add]
+          ring
+        rw [hpow_eq]
+        ring
+    have hm_pos : 0 < m := by
+      by_contra h0
+      have hm0 : m = 0 := by omega
+      rw [hm0, mul_zero] at hm
+      omega
+    have hq2_dvd_Nsub : (q : ℤ) ^ 2 ∣ (N : ℤ) - (q : ℤ) := by
+      obtain ⟨c, hc⟩ := hq3_dvd
+      have h1 : (q : ℤ) * (m : ℤ) * ((N : ℤ) - (q : ℤ)) = (q : ℤ) * (m : ℤ) * ((q : ℤ) ^ 2 * c) := by
+        have hNmulZ : ((q : ℤ) * (m : ℤ)) * (N : ℤ) = (x : ℤ) ^ q + 1 := by
+          have : (q * m) * N = x ^ q + 1 := by rw [← hm]; exact hNmul
+          exact_mod_cast this
+        linear_combination hNmulZ + hc
+      have hqm0 : (q : ℤ) * (m : ℤ) ≠ 0 := by positivity
+      exact ⟨c, mul_left_cancel₀ hqm0 h1⟩
+    have hq2_dvd_q : (q : ℤ) ^ 2 ∣ (q : ℤ) := by
+      have hq2NZ : (q : ℤ) ^ 2 ∣ (N : ℤ) := by exact_mod_cast hq2N
+      have := dvd_sub hq2NZ hq2_dvd_Nsub
       simpa using this
-    have h4 : q ^ 2 ∣ q := by exact_mod_cast h3
-    have := Nat.le_of_dvd hq.pos h4
-    have := hq.two_le
+    have hq2_le : q ^ 2 ≤ q := Nat.le_of_dvd hq.pos (Int.natCast_dvd_natCast.mp (by simpa using hq2_dvd_q))
     nlinarith
-
-lemma le_of_prime_factors (N n e : ℕ) (hN : 1 < N) (hn : 0 < n)
-    (h : ∀ q, q.Prime → q ∣ N → q ∣ n ∧ (∀ t, t.Prime → t ∣ n → t ≤ q) ∧ N.factorization q ≤ e) :
-    N ≤ (maxPF n) ^ e := by
-  obtain ⟨q, hq, hqN⟩ := Nat.exists_prime_and_dvd hN.ne'
-  obtain ⟨hqn, hqmax, hqe⟩ := h q hq hqN
-  have huniq : ∀ {d : ℕ}, d.Prime → d ∣ N → d = q := by
-    intro d hd hdN
-    obtain ⟨hdn, hdmax, _⟩ := h d hd hdN
-    exact le_antisymm (hqmax _ hd hdn) (hdmax _ hq hqn)
-  have hNe := Nat.eq_prime_pow_of_unique_prime_dvd (by omega) huniq
-  have hf : N.factorization q = N.primeFactorsList.length := by
-    conv_lhs => rw [hNe]
-    simp [hq.factorization_pow]
-  rw [hNe, ← hf]
-  calc q ^ N.factorization q ≤ q ^ e := Nat.pow_le_pow_right hq.pos hqe
-    _ ≤ _ := Nat.pow_le_pow_left (le_maxPF hn.ne' hq hqn) e
-
-lemma norm_cyclotomic_le (m : ℕ) (hm : 0 < m) (Y : ℂ) :
-    ‖eval Y (cyclotomic m ℂ)‖ ≤ (‖Y‖ + 1) ^ Nat.totient m := by
-  have hζ := Complex.isPrimitiveRoot_exp m hm.ne'
-  rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, eval_prod, norm_prod,
-    ← Complex.card_primitiveRoots m, ← Finset.prod_const]
-  apply Finset.prod_le_prod (fun _ _ => norm_nonneg _)
-  intro μ hμ
-  rw [mem_primitiveRoots hm] at hμ
-  simp only [eval_sub, eval_X, eval_C]
-  calc ‖Y - μ‖ ≤ ‖Y‖ + ‖μ‖ := norm_sub_le _ _
-    _ = ‖Y‖ + 1 := by rw [hμ.norm'_eq_one hm.ne']
-
-lemma norm_cyclotomic_ge (m : ℕ) (hm : 0 < m) (Y : ℂ) (hY : 1 ≤ ‖Y‖) :
-    (‖Y‖ - 1) ^ Nat.totient m ≤ ‖eval Y (cyclotomic m ℂ)‖ := by
-  have hζ := Complex.isPrimitiveRoot_exp m hm.ne'
-  rw [cyclotomic_eq_prod_X_sub_primitiveRoots hζ, eval_prod, norm_prod,
-    ← Complex.card_primitiveRoots m, ← Finset.prod_const]
-  apply Finset.prod_le_prod (fun _ _ => sub_nonneg.2 hY)
-  intro μ hμ
-  rw [mem_primitiveRoots hm] at hμ
-  simp only [eval_sub, eval_X, eval_C]
-  calc ‖Y‖ - 1 = ‖Y‖ - ‖μ‖ := by rw [hμ.norm'_eq_one hm.ne']
-    _ ≤ ‖Y - μ‖ := norm_sub_norm_le _ _
-
-lemma eval_cyclotomic_mul_pow (R : Type*) [CommRing R] (r : ℕ) (hr : r.Prime) (a : ℕ)
-    (har : r ∣ a) : ∀ (t : ℕ) (z : R),
-    eval z (cyclotomic (a * r ^ t) R) = eval (z ^ (r ^ t)) (cyclotomic a R)
-  | 0, z => by simp
-  | t + 1, z => by
-    rw [pow_succ, ← mul_assoc, ← cyclotomic_expand_eq_cyclotomic hr (dvd_mul_of_dvd_left har _),
-      expand_eval, eval_cyclotomic_mul_pow R r hr a har t, ← pow_mul]
-    congr 2; ring
-
-lemma lower_bound (r s m : ℕ) (hr : r.Prime) (hs : 1 ≤ s) (hm : 0 < m) (hrm : ¬ r ∣ m)
-    (z : ℂ) (hz : 1 ≤ ‖z‖) :
-    ((‖z‖ ^ (r ^ (s - 1))) ^ r - 1) ^ Nat.totient m ≤
-      ‖eval z (cyclotomic (r ^ s * m) ℂ)‖ * (‖z‖ ^ (r ^ (s - 1)) + 1) ^ Nat.totient m := by
-  have hk : r ^ s * m = (m * r) * r ^ (s - 1) := by
-    obtain ⟨s', rfl⟩ := Nat.exists_eq_add_of_le' hs
-    simp [pow_succ]; ring
-  have h1 : eval z (cyclotomic (r ^ s * m) ℂ) =
-      eval (z ^ (r ^ (s - 1))) (cyclotomic (m * r) ℂ) := by
-    rw [hk, eval_cyclotomic_mul_pow ℂ r hr (m * r) (dvd_mul_left r m)]
-  have h2 : eval (z ^ (r ^ (s - 1))) (cyclotomic (m * r) ℂ) *
-      eval (z ^ (r ^ (s - 1))) (cyclotomic m ℂ) =
-      eval ((z ^ (r ^ (s - 1))) ^ r) (cyclotomic m ℂ) := by
-    rw [← eval_mul, ← cyclotomic_expand_eq_cyclotomic_mul hr hrm, expand_eval]
-  have hy : ‖z ^ (r ^ (s - 1))‖ = ‖z‖ ^ (r ^ (s - 1)) := norm_pow _ _
-  have hy1 : 1 ≤ ‖z ^ (r ^ (s - 1))‖ := hy ▸ one_le_pow₀ hz
-  have h3 := norm_cyclotomic_ge m hm ((z ^ (r ^ (s - 1))) ^ r)
-    (by rw [norm_pow]; exact one_le_pow₀ hy1)
-  have h4 := norm_cyclotomic_le m hm (z ^ (r ^ (s - 1)))
-  rw [norm_pow, hy] at h3
-  rw [hy] at h4
-  rw [h1]
-  calc _ ≤ ‖eval ((z ^ (r ^ (s - 1))) ^ r) (cyclotomic m ℂ)‖ := h3
-    _ = ‖eval (z ^ (r ^ (s - 1))) (cyclotomic (m * r) ℂ)‖ *
-        ‖eval (z ^ (r ^ (s - 1))) (cyclotomic m ℂ)‖ := by rw [← h2, norm_mul]
-    _ ≤ _ := mul_le_mul_of_nonneg_left h4 (norm_nonneg _)
-
-lemma pow_ineq (u A c r : ℝ) (φ : ℕ) (hφ : φ ≠ 0) (hu : 0 < u + 1) (hc : 0 ≤ c)
-    (hA : c * (u + 1) < A) (hr : r ≤ c ^ φ) : r * (u + 1) ^ φ < A ^ φ := by
-  calc r * (u + 1) ^ φ ≤ c ^ φ * (u + 1) ^ φ := mul_le_mul_of_nonneg_right hr (pow_pos hu _).le
-    _ = (c * (u + 1)) ^ φ := (mul_pow _ _ _).symm
-    _ < A ^ φ := pow_lt_pow_left₀ hA (by positivity) hφ
-
-lemma grow (u : ℝ) (hu : 14 / 5 ≤ u) : ∀ r : ℕ, 3 ≤ r → (r : ℝ) * (u + 1) < u ^ r - 1 := by
-  intro r hr
-  induction r, hr using Nat.le_induction with
-  | base =>
-    have h2 : 14 / 5 * u ≤ u * u := mul_le_mul_of_nonneg_right hu (by linarith)
-    have h3 : 14 / 5 * (u * u) ≤ u * (u * u) := mul_le_mul_of_nonneg_right hu (by positivity)
-    push_cast
+  -- Since every prime factor of N is q and q^2 ∤ N, N ≤ q
+  have hN_pos : 0 < N := by
+    refine Nat.pos_of_ne_zero fun h0 => ?_
+    rw [h0, mul_zero] at hNmul
+    omega
+  have hN_le_q : N ≤ q := by
+    have hfac : N = ∏ p ∈ N.primeFactors, p ^ N.factorization p :=
+      (Nat.prod_factorization_pow_eq_self hN_pos.ne').symm
+    by_cases hqN : q ∣ N
+    · have hpf : N.primeFactors = {q} := by
+        ext p
+        simp only [Nat.mem_primeFactors, Finset.mem_singleton]
+        constructor
+        · rintro ⟨hp, hpN, _⟩; exact hall_q p hp hpN
+        · rintro rfl; exact ⟨hq, hqN, hN_pos.ne'⟩
+      have hv_le : N.factorization q ≤ 1 := by
+        by_contra h2
+        have hge2 : 2 ≤ N.factorization q := by omega
+        exact hnot_q2 ((hq.pow_dvd_iff_le_factorization hN_pos.ne').mpr hge2)
+      rw [hfac, hpf, Finset.prod_singleton]
+      calc q ^ N.factorization q ≤ q ^ 1 := Nat.pow_le_pow_right hq.pos hv_le
+        _ = q := pow_one q
+    · have hpf : N.primeFactors = ∅ := by
+        ext p
+        simp only [Nat.mem_primeFactors, Finset.notMem_empty, iff_false, not_and]
+        intro hp hpN _
+        exact hqN (hall_q p hp hpN ▸ hpN)
+      rw [hfac, hpf, Finset.prod_empty]
+      omega
+  -- Contradiction: (x + 1) * N = x^q + 1 > (x + 1) * q
+  have hbig : (x + 1) * q < x ^ q + 1 := by
+    have h3 : x * x * x ≤ x ^ q := by
+      calc x * x * x = x ^ 3 := by ring
+        _ ≤ x ^ q := Nat.pow_le_pow_right (by omega) hq3
     nlinarith
-  | succ r hr ih =>
-    have hu0 : 0 < u := by linarith
-    have h1 := mul_lt_mul_of_pos_left ih hu0
-    push_cast
-    rw [pow_succ]
-    have : (3:ℝ) ≤ r := by exact_mod_cast hr
-    have h2 : (0:ℝ) ≤ (u + 1) * (u * r - r - 1) := mul_nonneg (by linarith) (by nlinarith)
-    nlinarith
-
-lemma grow2 : ∀ r : ℕ, 11 ≤ r → (r : ℝ) * (Real.sqrt 2 + 1) < Real.sqrt 2 ^ r - 1 := by
-  have ht2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have ht : (1.4 : ℝ) < Real.sqrt 2 := by
-    rw [Real.lt_sqrt (by norm_num)]; norm_num
-  have ht' : Real.sqrt 2 < 1.5 := by
-    rw [Real.sqrt_lt' (by norm_num)]; norm_num
-  intro r hr
-  induction r, hr using Nat.le_induction with
-  | base =>
-    have : Real.sqrt 2 ^ 11 = 32 * Real.sqrt 2 := by
-      rw [show 11 = 2 * 5 + 1 by rfl, pow_succ, pow_mul, ht2]; norm_num
-    rw [this]; push_cast; nlinarith
-  | succ r hr ih =>
-    have h1 := mul_lt_mul_of_pos_left ih (by linarith : (0:ℝ) < Real.sqrt 2)
-    push_cast
-    rw [pow_succ]
-    have : (11:ℝ) ≤ r := by exact_mod_cast hr
-    nlinarith
-
-lemma grow3 : ∀ r : ℕ, 4 ≤ r → 3 * r + 1 < 2 ^ r := by
-  intro r hr
-  induction r, hr using Nat.le_induction with
-  | base => norm_num
-  | succ r hr ih => rw [pow_succ]; omega
-
-lemma totient_ge_two (m : ℕ) (hm : 3 ≤ m) : 2 ≤ Nat.totient m := by
-  have h1 := Nat.totient_even (by omega : 2 < m)
-  have h2 : 0 < Nat.totient m := Nat.totient_pos.2 (by omega)
-  obtain ⟨t, ht⟩ := h1
+  have hle : (x + 1) * N ≤ (x + 1) * q := Nat.mul_le_mul_left (x + 1) hN_le_q
   omega
 
-
-lemma conclude (X u A r : ℝ) (φ : ℕ) (hu : 0 < u + 1) (LB : A ^ φ ≤ X * (u + 1) ^ φ)
-    (key : r * (u + 1) ^ φ < A ^ φ) : r < X :=
-  lt_of_mul_lt_mul_right (lt_of_lt_of_le key LB) (pow_pos hu _).le
-
-lemma cyc_two_complex (n : ℕ) :
-    ‖eval (2:ℂ) (cyclotomic n ℂ)‖ = ((eval (2:ℤ) (cyclotomic n ℤ)).natAbs : ℝ) := by
-  have := cyclotomic.eval_apply (2:ℤ) n (Int.castRingHom ℂ)
-  simp only [eq_intCast, Int.cast_ofNat] at this
-  rw [this, Complex.norm_intCast, Nat.cast_natAbs, Int.cast_abs]
-
-lemma zsigmondy (n : ℕ) (hn : 7 ≤ n) : ∃ q, q.Prime ∧ orderOf (2 : ZMod q) = n := by
-  have hN1 : 1 < (eval (2:ℤ) (cyclotomic n ℤ)).natAbs := by
-    have := sub_one_lt_natAbs_cyclotomic_eval (n := n) (q := 2) (by omega) (by norm_num)
-    simpa using this
-  have hodd : ¬ (2:ℤ) ∣ eval (2:ℤ) (cyclotomic n ℤ) := by
-    have h := sub_dvd_eval_sub (2:ℤ) 0 (cyclotomic n ℤ)
-    rw [← coeff_zero_eq_eval_zero, cyclotomic_coeff_zero ℤ (by omega)] at h
-    intro h2
-    have := dvd_sub h2 h
-    norm_num at this
-  by_contra hcon
-  push Not at hcon
-  have hall : ∀ q, q.Prime → q ∣ (eval (2:ℤ) (cyclotomic n ℤ)).natAbs → q ∣ n := by
-    intro q hq hqN
-    by_contra hqn
-    apply hcon q hq
-    haveI := Fact.mk hq
-    haveI : NeZero (n : ZMod q) := ⟨by rw [Ne, ZMod.natCast_eq_zero_iff]; exact hqn⟩
-    have hroot : IsRoot (cyclotomic n (ZMod q)) (2 : ZMod q) := by
-      rw [IsRoot.def]
-      have := cyclotomic.eval_apply (2:ℤ) n (Int.castRingHom (ZMod q))
-      simp only [eq_intCast, Int.cast_ofNat] at this
-      rw [this, ZMod.intCast_zmod_eq_zero_iff_dvd]
-      exact Int.natCast_dvd.2 hqN
-    exact ((isRoot_cyclotomic_iff).1 hroot).eq_orderOf.symm
-  have hP : ∀ q, q.Prime → q ∣ (eval (2:ℤ) (cyclotomic n ℤ)).natAbs →
-      q ∣ n ∧ (∀ t, t.Prime → t ∣ n → t ≤ q) ∧
-        (eval (2:ℤ) (cyclotomic n ℤ)).natAbs.factorization q ≤ 1 := by
-    intro q hq hqN
-    have hqn := hall q hq hqN
-    have hqΦ : (q:ℤ) ∣ eval (2:ℤ) (cyclotomic n ℤ) := Int.natCast_dvd.2 hqN
-    have hq2 : q ≠ 2 := by rintro rfl; exact hodd (by exact_mod_cast hqΦ)
-    obtain ⟨h1, h2⟩ := P_lemma 2 (by norm_num) n q (by omega) hq hq2 hqn hqΦ
-    refine ⟨hqn, h1, ?_⟩
-    by_contra hf
-    push Not at hf
-    apply h2
-    have : q ^ 2 ∣ (eval (2:ℤ) (cyclotomic n ℤ)).natAbs :=
-      (hq.pow_dvd_iff_le_factorization (by omega)).2 hf
-    exact Int.natCast_dvd.2 (by exact_mod_cast this)
-  have hle := le_of_prime_factors _ n 1 hN1 (by omega) hP
-  rw [pow_one] at hle
-  obtain ⟨q0, hq0, hq0N⟩ := Nat.exists_prime_and_dvd hN1.ne'
-  obtain ⟨hq0n, -, -⟩ := hP q0 hq0 hq0N
-  have hq02 : q0 ≠ 2 := by
-    rintro rfl; exact hodd (by exact_mod_cast (Int.natCast_dvd.2 hq0N))
-  have hrp : (maxPF n).Prime := prime_maxPF n (by omega)
-  have hr3 : 3 ≤ maxPF n := by
-    have := le_maxPF (by omega) hq0 hq0n
-    have := hq0.two_le
-    omega
-  set r := maxPF n with hr
-  obtain ⟨s, m, hrm, hnm⟩ := Nat.exists_eq_pow_mul_and_not_dvd (by omega : n ≠ 0) r (by omega)
-  have hm : 0 < m := by
-    rcases Nat.eq_zero_or_pos m with h | h
-    · rw [h] at hnm; omega
-    · exact h
-  have hs : 1 ≤ s := by
-    rcases Nat.eq_zero_or_pos s with h | h
-    · exfalso
-      have hrn : r ∣ n := hr ▸ maxPF_dvd (show 1 < n by omega)
-      rw [h, pow_zero, one_mul] at hnm; rw [hnm] at hrn; exact hrm hrn
-    · exact h
-  have LB := lower_bound r s m hrp hs hm hrm (2:ℂ) (by norm_num)
-  rw [← hnm, cyc_two_complex] at LB
-  have h2n : ‖(2:ℂ)‖ = 2 := by norm_num
-  rw [h2n] at LB
-  have hφ : Nat.totient m ≠ 0 := (Nat.totient_pos.2 hm).ne'
-  have hrR : (3:ℝ) ≤ r := by exact_mod_cast hr3
-  have key : (r:ℝ) < ((eval (2:ℤ) (cyclotomic n ℤ)).natAbs : ℝ) := by
-    apply conclude _ _ _ _ _ (by positivity) LB
-    rcases (by omega : s = 1 ∨ 2 ≤ s) with hs1 | hs2
-    · subst hs1
-      simp only [Nat.sub_self, pow_zero, pow_one]
-      rcases (by omega : r = 3 ∨ 4 ≤ r) with hr3' | hr4
-      · have hm3 : 3 ≤ m := by rw [hr3', pow_one] at hnm; omega
-        have hφ2 := totient_ge_two m hm3
-        apply pow_ineq _ _ (23 / 10) _ _ hφ (by norm_num) (by norm_num)
-        · rw [hr3']; norm_num
-        · rw [hr3']
-          calc ((3:ℕ):ℝ) ≤ (23/10) ^ 2 := by norm_num
-            _ ≤ _ := pow_le_pow_right₀ (by norm_num) hφ2
-      · apply pow_ineq _ _ r _ _ hφ (by norm_num) (by positivity)
-        · have := grow3 r hr4
-          have : ((3 * r + 1 : ℕ) : ℝ) < ((2 ^ r : ℕ) : ℝ) := by exact_mod_cast this
-          push_cast at this
-          linarith
-        · exact le_self_pow₀ (by linarith) hφ
-    · have hu : (14 / 5 : ℝ) ≤ 2 ^ (r ^ (s - 1)) := by
-        have h1 : 3 ≤ r ^ (s - 1) :=
-          le_trans hr3 (Nat.le_self_pow (by omega) r)
-        calc (14 / 5 : ℝ) ≤ 2 ^ 3 := by norm_num
-          _ ≤ _ := pow_le_pow_right₀ (by norm_num) h1
-      apply pow_ineq _ _ r _ _ hφ (by positivity) (by positivity)
-      · exact grow _ hu r hr3
-      · exact le_self_pow₀ (by linarith) hφ
-  have : ((eval (2:ℤ) (cyclotomic n ℤ)).natAbs : ℝ) ≤ r := by exact_mod_cast hle
-  linarith
-
-
-/-- If `ord_q(2) = 2 d` and `k = d m` with `m` odd, then `q ∣ 2 ^ k + 1`. -/
-lemma dvd_two_pow_add_one {q d k m : ℕ} (hq : q.Prime) (hd : 0 < d)
-    (hord : orderOf (2 : ZMod q) = 2 * d) (hkm : k = d * m) (hm : Odd m) :
-    q ∣ 2 ^ k + 1 := by
-  haveI := Fact.mk hq
-  have h1 : (2 : ZMod q) ^ d * (2 : ZMod q) ^ d = 1 := by
-    rw [← pow_add, ← two_mul, ← hord]
-    exact pow_orderOf_eq_one _
-  have h2 : (2 : ZMod q) ^ d ≠ 1 := by
-    intro h
-    have h3 := orderOf_dvd_of_pow_eq_one h
-    rw [hord] at h3
-    have h4 := Nat.le_of_dvd hd h3
-    omega
-  have h3 : (2 : ZMod q) ^ d = -1 := by
-    rcases mul_self_eq_one_iff.1 h1 with h | h
-    · exact absurd h h2
-    · exact h
-  have h4 : (2 : ZMod q) ^ k = -1 := by
-    rw [hkm, pow_mul, h3]
-    exact hm.neg_one_pow
-  have h5 : ((2 ^ k + 1 : ℕ) : ZMod q) = 0 := by
-    push_cast
-    rw [h4]
-    exact neg_add_cancel 1
-  exact (ZMod.natCast_eq_zero_iff _ _).1 h5
-
-
-end DyadicLayer
-
-open Finset DyadicLayer in
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R6_H3_R1_H2_R2.H1 := by
-  classical
   intro b q e hb hq hq2
-  have hodd := hq.odd_of_ne_two hq2
   have hq3 : 3 ≤ q := by have := hq.two_le; omega
-  let d (i : ℕ) := q^(i+2)*b
-  have hd (i : ℕ) : 0 < d i := Nat.mul_pos (pow_pos hq.pos _) hb
-  have h7 (i : ℕ) : 7 ≤ 2*d i := by
-    have a : 4 ≤ q^(i+2) := by
-      calc
-        4 ≤ q^2 := by nlinarith
-        _ ≤ q^(i+2) := Nat.pow_le_pow_right hq.pos (by omega)
-    dsimp [d]
-    nlinarith [Nat.mul_le_mul_left (q^(i+2)) hb]
-  choose p hp horder using fun i => zsigmondy (2*d i) (h7 i)
-  let S := (2^(q^(e+1)*b)+1).primeFactors.filter (fun p => q ∣ p-1)
-  have hmem (i : ℕ) (hi : i < e) : p i ∈ S := by
-    refine mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨hp i,?_,by positivity⟩,?_⟩
-    · apply dvd_two_pow_add_one (hp i) (hd i) (horder i) (m:=q^(e-1-i))
-      · have he : e+1 = i+2+(e-1-i) := by omega
-        change q^(e+1)*b = (q^(i+2)*b)*q^(e-1-i)
-        rw [he, pow_add]
+  have hq_odd : Odd q := hq.odd_of_ne_two hq2
+  let x : ℕ → ℕ := fun j => 2 ^ (q ^ (j + 1) * b)
+  have hex : ∀ j ∈ Finset.range e,
+      ∃ p : ℕ, p.Prime ∧ p ∣ (x j ^ q + 1) / (x j + 1) ∧ ¬ p ∣ x j + 1 := by
+    intro j _
+    have hq_pow : q ≤ q ^ (j + 1) * b := by
+      calc q = q ^ 1 := (pow_one q).symm
+        _ ≤ q ^ (j + 1) := Nat.pow_le_pow_right hq.pos (by omega)
+        _ ≤ q ^ (j + 1) * b := Nat.le_mul_of_pos_right _ hb
+    have hxq : q < x j := by
+      calc q < 2 ^ q := Nat.lt_two_pow_self
+        _ ≤ 2 ^ (q ^ (j + 1) * b) := Nat.pow_le_pow_right (by omega) hq_pow
+    have hx2 : 2 ≤ x j := by omega
+    exact exists_prime_dvd_quot_not_dvd (x j) q hq hq2 hxq hx2
+  choose p hp_prime hp_dvd hp_not_dvd using hex
+  let S : Finset ℕ := (Finset.range e).attach.image (fun j => p j.1 j.2)
+  have hlt_contra : ∀ (a b' : {j // j ∈ Finset.range e}), a.1 < b'.1 →
+      p a.1 a.2 = p b'.1 b'.2 → False := by
+    intro a b' hlt hab
+    have hpa_dvd_xq : p a.1 a.2 ∣ x a.1 ^ q + 1 := by
+      have h1 : x a.1 + 1 ∣ x a.1 ^ q + 1 := pow_add_one_dvd_pow_mul_add_one _ q hq_odd
+      have h2 := Nat.mul_div_cancel' h1
+      exact (hp_dvd a.1 a.2).trans ⟨x a.1 + 1, by rw [mul_comm]; exact h2.symm⟩
+    have hxq_eq : x a.1 ^ q = 2 ^ (q ^ (a.1 + 2) * b) := by
+      dsimp only [x]
+      rw [← pow_mul]
+      congr 1
+      rw [pow_succ]
+      ring
+    have hstep : 2 ^ (q ^ (a.1 + 2) * b) + 1 ∣ x b'.1 + 1 := by
+      dsimp only [x]
+      have hexp : q ^ (b'.1 + 1) * b = (q ^ (a.1 + 2) * b) * q ^ (b'.1 + 1 - (a.1 + 2)) := by
+        have hsub : b'.1 + 1 = (a.1 + 2) + (b'.1 + 1 - (a.1 + 2)) := by omega
+        conv_lhs => rw [hsub, pow_add]
         ring
-      · exact hodd.pow
-    · haveI : Fact (p i).Prime := ⟨hp i⟩
-      have hdiv : q ∣ d i := dvd_mul_of_dvd_left (dvd_pow_self _ (by omega : i+2 ≠ 0)) _
-      exact (hdiv.trans (dvd_mul_left ..)).trans (dvd_sub_one_of_orderOf (horder i) (by positivity [hd i]))
-  have hinj : Function.Injective p := by
-    intro i j hij
-    have ord := (horder i).symm.trans ((congrArg (fun p => orderOf (2 : ZMod p)) hij).trans (horder j))
-    have hpow : q^(i+2) = q^(j+2) := by dsimp [d] at ord; nlinarith [Nat.eq_of_mul_eq_mul_left (by decide : 0 < 2) ord]
-    have hindex := (Nat.pow_right_injective hq.one_lt) hpow
-    omega
-  simpa only [card_range] using card_le_card_of_injOn p (fun i hi => hmem i (mem_range.mp hi)) hinj.injOn
+      conv_rhs => rw [hexp, pow_mul]
+      exact pow_add_one_dvd_pow_mul_add_one _ _ (hq_odd.pow)
+    have hpa_dvd_xb : p a.1 a.2 ∣ x b'.1 + 1 := by
+      rw [hxq_eq] at hpa_dvd_xq
+      exact hpa_dvd_xq.trans hstep
+    rw [hab] at hpa_dvd_xb
+    exact hp_not_dvd b'.1 b'.2 hpa_dvd_xb
+  have hinj : Set.InjOn (fun j : {j // j ∈ Finset.range e} => p j.1 j.2)
+      ((Finset.range e).attach : Set {j // j ∈ Finset.range e}) := by
+    intro a _ b' _ hab
+    dsimp only at hab
+    rcases lt_trichotomy a.1 b'.1 with hlt | heq | hgt
+    · exact (hlt_contra a b' hlt hab).elim
+    · exact Subtype.ext heq
+    · exact (hlt_contra b' a hgt hab.symm).elim
+  have hS_card : S.card = e := by
+    rw [Finset.card_image_of_injOn hinj, Finset.card_attach, Finset.card_range]
+  have hS_sub : S ⊆ (2 ^ (q ^ (e + 1) * b) + 1).primeFactors.filter (fun r => q ∣ r - 1) := by
+    intro r hr
+    rcases Finset.mem_image.mp hr with ⟨⟨j, hj⟩, _, rfl⟩
+    have hjp : (p j hj).Prime := hp_prime j hj
+    have hj_lt : j < e := Finset.mem_range.mp hj
+    have hdvd_xq : p j hj ∣ x j ^ q + 1 := by
+      have h1 : x j + 1 ∣ x j ^ q + 1 := pow_add_one_dvd_pow_mul_add_one _ q hq_odd
+      have h2 := Nat.mul_div_cancel' h1
+      exact (hp_dvd j hj).trans ⟨x j + 1, by rw [mul_comm]; exact h2.symm⟩
+    have hdvd_top : p j hj ∣ 2 ^ (q ^ (e + 1) * b) + 1 := by
+      have hxq_eq : x j ^ q = 2 ^ (q ^ (j + 2) * b) := by
+        dsimp only [x]
+        rw [← pow_mul]
+        congr 1
+        rw [pow_succ]
+        ring
+      rw [hxq_eq] at hdvd_xq
+      have hstep : 2 ^ (q ^ (j + 2) * b) + 1 ∣ 2 ^ (q ^ (e + 1) * b) + 1 := by
+        have hexp : q ^ (e + 1) * b = (q ^ (j + 2) * b) * q ^ (e + 1 - (j + 2)) := by
+          have hsub : e + 1 = (j + 2) + (e + 1 - (j + 2)) := by omega
+          conv_lhs => rw [hsub, pow_add]
+          ring
+        conv_rhs => rw [hexp, pow_mul]
+        exact pow_add_one_dvd_pow_mul_add_one _ _ (hq_odd.pow)
+      exact hdvd_xq.trans hstep
+    have hq_dvd_sub : q ∣ p j hj - 1 := by
+      have : Fact (p j hj).Prime := ⟨hjp⟩
+      have hx_pow_neg1 : (x j : ZMod (p j hj)) ^ q = -1 := by
+        have h0 : ((x j ^ q + 1 : ℕ) : ZMod (p j hj)) = 0 :=
+          (ZMod.natCast_eq_zero_iff _ _).mpr hdvd_xq
+        push_cast at h0
+        linear_combination h0
+      have hneg_x_ne0 : (-(x j : ZMod (p j hj))) ≠ 0 := by
+        intro h0
+        have hx0 : (x j : ZMod (p j hj)) = 0 := neg_eq_zero.mp h0
+        rw [hx0, zero_pow hq.ne_zero] at hx_pow_neg1
+        have h10 : (1 : ZMod (p j hj)) = 0 := by linear_combination hx_pow_neg1
+        exact one_ne_zero h10
+      let u : (ZMod (p j hj))ˣ := Units.mk0 (-(x j : ZMod (p j hj))) hneg_x_ne0
+      have hu_pow : u ^ q = 1 := by
+        apply Units.ext
+        dsimp only [u]
+        simp only [Units.val_pow_eq_pow_val, Units.val_mk0, Units.val_one]
+        rw [hq_odd.neg_pow, hx_pow_neg1, neg_neg]
+      have hu_ne1 : u ≠ 1 := by
+        intro h1
+        have hval : -(x j : ZMod (p j hj)) = 1 := congrArg Units.val h1
+        have h0 : ((x j + 1 : ℕ) : ZMod (p j hj)) = 0 := by
+          push_cast
+          linear_combination -hval
+        exact hp_not_dvd j hj ((ZMod.natCast_eq_zero_iff _ _).mp h0)
+      have hord : orderOf u = q := by
+        rcases (Nat.dvd_prime hq).mp (orderOf_dvd_iff_pow_eq_one.mpr hu_pow) with h1 | hq'
+        · exact absurd (orderOf_eq_one_iff.mp h1) hu_ne1
+        · exact hq'
+      have hdvd_card : q ∣ Fintype.card (ZMod (p j hj))ˣ := by
+        rw [← hord]
+        exact orderOf_dvd_card
+      rwa [ZMod.card_units_eq_totient, Nat.totient_prime hjp] at hdvd_card
+    exact Finset.mem_filter.mpr ⟨Nat.mem_primeFactors.mpr ⟨hjp, hdvd_top, by positivity⟩, hq_dvd_sub⟩
+  rw [← hS_card]
+  convert Finset.card_le_card hS_sub

@@ -133,70 +133,31 @@ private theorem emax_mul_prime_pow {m p k : ℕ} (hp : p.Prime)
 
 -- The large primes and their recursive Lucas certificates.
 
-private theorem prime_10177 : Nat.Prime 10177 :=
-  prime_of_lucas_certificate 10177 7 14 [2, 2, 2, 2, 2, 2, 3, 53]
-    (by intro q hq; fin_cases hq <;> norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_10177 : Nat.Prime 10177 := by norm_num
 
-private theorem prime_11437 : Nat.Prime 11437 :=
-  prime_of_lucas_certificate 11437 2 14 [2, 2, 3, 953]
-    (by intro q hq; fin_cases hq <;> norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_11437 : Nat.Prime 11437 := by norm_num
 
-private theorem prime_30367 : Nat.Prime 30367 :=
-  prime_of_lucas_certificate 30367 5 15 [2, 3, 3, 7, 241]
-    (by intro q hq; fin_cases hq <;> norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_30367 : Nat.Prime 30367 := by norm_num
 
-private theorem prime_39749 : Nat.Prime 39749 :=
-  prime_of_lucas_certificate 39749 2 16 [2, 2, 19, 523]
-    (by intro q hq; fin_cases hq <;> norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_39749 : Nat.Prime 39749 := by norm_num
 
-private theorem prime_43051 : Nat.Prime 43051 :=
-  prime_of_lucas_certificate 43051 2 16 [2, 3, 5, 5, 7, 41]
-    (by intro q hq; fin_cases hq <;> norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_43051 : Nat.Prime 43051 := by norm_num
 
-private theorem prime_77477 : Nat.Prime 77477 :=
-  prime_of_lucas_certificate 77477 2 17 [2, 2, 7, 2767]
-    (by intro q hq; fin_cases hq <;> norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_77477 : Nat.Prime 77477 := by norm_num
 
-private theorem prime_116531 : Nat.Prime 116531 :=
-  prime_of_lucas_certificate 116531 2 17 [2, 5, 43, 271]
-    (by intro q hq; fin_cases hq <;> norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_116531 : Nat.Prime 116531 := by norm_num
 
-private theorem prime_130651 : Nat.Prime 130651 :=
-  prime_of_lucas_certificate 130651 3 17 [2, 3, 5, 5, 13, 67]
-    (by intro q hq; fin_cases hq <;> norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_130651 : Nat.Prime 130651 := by norm_num
 
-private theorem prime_136399 : Nat.Prime 136399 :=
-  prime_of_lucas_certificate 136399 7 18 [2, 3, 127, 179]
-    (by intro q hq; fin_cases hq <;> norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_136399 : Nat.Prime 136399 := by norm_num
 
-private theorem prime_824833 : Nat.Prime 824833 :=
-  prime_of_lucas_certificate 824833 5 20 [2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 179]
-    (by intro q hq; fin_cases hq <;> norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_824833 : Nat.Prime 824833 := by norm_num
 
-private theorem prime_1558289 : Nat.Prime 1558289 :=
-  prime_of_lucas_certificate 1558289 3 21 [2, 2, 2, 2, 17, 17, 337]
-    (by intro q hq; fin_cases hq <;> norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_1558289 : Nat.Prime 1558289 := by norm_num
 
-private theorem prime_3092581 : Nat.Prime 3092581 :=
-  prime_of_lucas_certificate 3092581 2 22 [2, 2, 3, 3, 3, 3, 5, 23, 83]
-    (by intro q hq; fin_cases hq <;> norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_3092581 : Nat.Prime 3092581 := by norm_num
 
-private theorem prime_5166121 : Nat.Prime 5166121 :=
-  prime_of_lucas_certificate 5166121 23 23 [2, 2, 2, 3, 5, 43051]
-    (by intro q hq; fin_cases hq <;> first | exact prime_43051 | norm_num)
-    (by decide) (by decide) (by decide) (by decide)
+private theorem prime_5166121 : Nat.Prime 5166121 := by norm_num
 
 private theorem prime_62962517 : Nat.Prime 62962517 :=
   prime_of_lucas_certificate 62962517 2 26 [2, 2, 47, 53, 71, 89]

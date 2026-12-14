@@ -403,77 +403,81 @@ theorem A5 : tot 5 2 = 30360 := by decide +kernel
 theorem A6 : tot 6 2 = 125780 := by decide +kernel
 theorem A7 : tot 7 2 = 412160 := by decide +kernel
 
+theorem hQcnt (N : ℕ) : cntL 7 N B0 = ∑ j ∈ range (N + 1), N.choose j * cnt 7 Q j :=
+  (linkQ N).symm.trans (pattern_count 7 N Q hQ)
+
 theorem cg0 (f : ℕ → ℕ) (hf : ∀ N, cntL 7 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 0 = 0 := by
   have h := hf 0
   rw [cnt_totalQ 0, A0] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, show Nat.choose 0 0 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero] at h
+  norm_num [Nat.choose] at h
   omega
-
-theorem c0 : cnt 7 Q 0 = 0 :=
-  cg0 (cnt 7 Q) (fun N => (linkQ N).symm.trans (pattern_count 7 N Q hQ))
 
 theorem cg1 (f : ℕ → ℕ) (hf : ∀ N, cntL 7 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 1 = 0 := by
   have h := hf 1
   rw [cnt_totalQ 1, A1] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, show Nat.choose 1 0 = 1 from by decide, show Nat.choose 1 1 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf,] at h
+  norm_num [Nat.choose] at h
   omega
-
-theorem c1 : cnt 7 Q 1 = 0 :=
-  cg1 (cnt 7 Q) (fun N => (linkQ N).symm.trans (pattern_count 7 N Q hQ))
 
 theorem cg2 (f : ℕ → ℕ) (hf : ∀ N, cntL 7 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 2 = 20 := by
   have h := hf 2
   rw [cnt_totalQ 2, A2] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, show Nat.choose 2 0 = 1 from by decide, show Nat.choose 2 1 = 2 from by decide, show Nat.choose 2 2 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf,] at h
+  norm_num [Nat.choose] at h
   omega
-
-theorem c2 : cnt 7 Q 2 = 20 :=
-  cg2 (cnt 7 Q) (fun N => (linkQ N).symm.trans (pattern_count 7 N Q hQ))
 
 theorem cg3 (f : ℕ → ℕ) (hf : ∀ N, cntL 7 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 3 = 460 := by
   have h := hf 3
   rw [cnt_totalQ 3, A3] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, show Nat.choose 3 0 = 1 from by decide, show Nat.choose 3 1 = 3 from by decide, show Nat.choose 3 2 = 3 from by decide, show Nat.choose 3 3 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf,] at h
+  norm_num [Nat.choose] at h
   omega
-
-theorem c3 : cnt 7 Q 3 = 460 :=
-  cg3 (cnt 7 Q) (fun N => (linkQ N).symm.trans (pattern_count 7 N Q hQ))
 
 theorem cg4 (f : ℕ → ℕ) (hf : ∀ N, cntL 7 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 4 = 3240 := by
   have h := hf 4
   rw [cnt_totalQ 4, A4] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, show Nat.choose 4 0 = 1 from by decide, show Nat.choose 4 1 = 4 from by decide, show Nat.choose 4 2 = 6 from by decide, show Nat.choose 4 3 = 4 from by decide, show Nat.choose 4 4 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf,] at h
+  norm_num [Nat.choose] at h
   omega
-
-theorem c4 : cnt 7 Q 4 = 3240 :=
-  cg4 (cnt 7 Q) (fun N => (linkQ N).symm.trans (pattern_count 7 N Q hQ))
 
 theorem cg5 (f : ℕ → ℕ) (hf : ∀ N, cntL 7 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 5 = 9360 := by
   have h := hf 5
   rw [cnt_totalQ 5, A5] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, show Nat.choose 5 0 = 1 from by decide, show Nat.choose 5 1 = 5 from by decide, show Nat.choose 5 2 = 10 from by decide, show Nat.choose 5 3 = 10 from by decide, show Nat.choose 5 4 = 5 from by decide, show Nat.choose 5 5 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf,] at h
+  norm_num [Nat.choose] at h
   omega
-
-theorem c5 : cnt 7 Q 5 = 9360 :=
-  cg5 (cnt 7 Q) (fun N => (linkQ N).symm.trans (pattern_count 7 N Q hQ))
 
 theorem cg6 (f : ℕ → ℕ) (hf : ∀ N, cntL 7 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 6 = 11520 := by
   have h := hf 6
   rw [cnt_totalQ 6, A6] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, show Nat.choose 6 0 = 1 from by decide, show Nat.choose 6 1 = 6 from by decide, show Nat.choose 6 2 = 15 from by decide, show Nat.choose 6 3 = 20 from by decide, show Nat.choose 6 4 = 15 from by decide, show Nat.choose 6 5 = 6 from by decide, show Nat.choose 6 6 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf,] at h
+  norm_num [Nat.choose] at h
   omega
-
-theorem c6 : cnt 7 Q 6 = 11520 :=
-  cg6 (cnt 7 Q) (fun N => (linkQ N).symm.trans (pattern_count 7 N Q hQ))
 
 theorem cg7 (f : ℕ → ℕ) (hf : ∀ N, cntL 7 N B0 = ∑ j ∈ range (N + 1), N.choose j * f j) : f 7 = 5040 := by
   have h := hf 7
   rw [cnt_totalQ 7, A7] at h
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, cg6 f hf, show Nat.choose 7 0 = 1 from by decide, show Nat.choose 7 1 = 7 from by decide, show Nat.choose 7 2 = 21 from by decide, show Nat.choose 7 3 = 35 from by decide, show Nat.choose 7 4 = 35 from by decide, show Nat.choose 7 5 = 21 from by decide, show Nat.choose 7 6 = 7 from by decide, show Nat.choose 7 7 = 1 from by decide] at h
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, cg0 f hf, cg1 f hf, cg2 f hf, cg3 f hf, cg4 f hf, cg5 f hf, cg6 f hf,] at h
+  norm_num [Nat.choose] at h
   omega
 
-theorem c7 : cnt 7 Q 7 = 5040 :=
-  cg7 (cnt 7 Q) (fun N => (linkQ N).symm.trans (pattern_count 7 N Q hQ))
+theorem c0 : cnt 7 Q 0 = 0 := cg0 (cnt 7 Q) hQcnt
+
+theorem c1 : cnt 7 Q 1 = 0 := cg1 (cnt 7 Q) hQcnt
+
+theorem c2 : cnt 7 Q 2 = 20 := cg2 (cnt 7 Q) hQcnt
+
+theorem c3 : cnt 7 Q 3 = 460 := cg3 (cnt 7 Q) hQcnt
+
+theorem c4 : cnt 7 Q 4 = 3240 := cg4 (cnt 7 Q) hQcnt
+
+theorem c5 : cnt 7 Q 5 = 9360 := cg5 (cnt 7 Q) hQcnt
+
+theorem c6 : cnt 7 Q 6 = 11520 := cg6 (cnt 7 Q) hQcnt
+
+theorem c7 : cnt 7 Q 7 = 5040 := cg7 (cnt 7 Q) hQcnt
+
 
 theorem a_sum (n : ℕ) : Mine.S_oeis_a250016.a n =
     (n + 1).choose 1 * 0 + (n + 1).choose 2 * 20 + (n + 1).choose 3 * 460 + (n + 1).choose 4 * 3240 + (n + 1).choose 5 * 9360 + (n + 1).choose 6 * 11520 + (n + 1).choose 7 * 5040 := by
@@ -672,24 +676,7 @@ theorem Mine.sol : Mine.S_oeis_a250016.MainProp := by
     intro f w0 w1 w2 w3 w4 w5 w6 w7 w8 hr n
     by_cases hn : n < 9
     · obtain rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 := by omega
-      · rewrite [if_neg (show ¬ (1 : ℕ) ≤ 0 by decide), if_neg (show ¬ (2 : ℕ) ≤ 0 by decide), if_neg (show ¬ (3 : ℕ) ≤ 0 by decide), if_neg (show ¬ (4 : ℕ) ≤ 0 by decide), if_neg (show ¬ (5 : ℕ) ≤ 0 by decide), if_neg (show ¬ (6 : ℕ) ≤ 0 by decide), if_neg (show ¬ (7 : ℕ) ≤ 0 by decide), if_neg (show ¬ (8 : ℕ) ≤ 0 by decide), if_neg (show ¬ (0 : ℕ) = 1 by decide), if_neg (show ¬ (0 : ℕ) = 2 by decide), if_neg (show ¬ (0 : ℕ) = 3 by decide), if_neg (show ¬ (0 : ℕ) = 4 by decide), if_neg (show ¬ (0 : ℕ) = 5 by decide), if_neg (show ¬ (0 : ℕ) = 6 by decide), w0]
-        norm_num
-      · rewrite [if_pos (show (1 : ℕ) ≤ 1 by decide), if_neg (show ¬ (2 : ℕ) ≤ 1 by decide), if_neg (show ¬ (3 : ℕ) ≤ 1 by decide), if_neg (show ¬ (4 : ℕ) ≤ 1 by decide), if_neg (show ¬ (5 : ℕ) ≤ 1 by decide), if_neg (show ¬ (6 : ℕ) ≤ 1 by decide), if_neg (show ¬ (7 : ℕ) ≤ 1 by decide), if_neg (show ¬ (8 : ℕ) ≤ 1 by decide), if_pos (show (1 : ℕ) = 1 from rfl), if_neg (show ¬ (1 : ℕ) = 2 by decide), if_neg (show ¬ (1 : ℕ) = 3 by decide), if_neg (show ¬ (1 : ℕ) = 4 by decide), if_neg (show ¬ (1 : ℕ) = 5 by decide), if_neg (show ¬ (1 : ℕ) = 6 by decide), show (1 : ℕ) - 1 = 0 from rfl, w1, w0]
-        norm_num
-      · rewrite [if_pos (show (1 : ℕ) ≤ 2 by decide), if_pos (show (2 : ℕ) ≤ 2 by decide), if_neg (show ¬ (3 : ℕ) ≤ 2 by decide), if_neg (show ¬ (4 : ℕ) ≤ 2 by decide), if_neg (show ¬ (5 : ℕ) ≤ 2 by decide), if_neg (show ¬ (6 : ℕ) ≤ 2 by decide), if_neg (show ¬ (7 : ℕ) ≤ 2 by decide), if_neg (show ¬ (8 : ℕ) ≤ 2 by decide), if_neg (show ¬ (2 : ℕ) = 1 by decide), if_pos (show (2 : ℕ) = 2 from rfl), if_neg (show ¬ (2 : ℕ) = 3 by decide), if_neg (show ¬ (2 : ℕ) = 4 by decide), if_neg (show ¬ (2 : ℕ) = 5 by decide), if_neg (show ¬ (2 : ℕ) = 6 by decide), show (2 : ℕ) - 1 = 1 from rfl, show (2 : ℕ) - 2 = 0 from rfl, w2, w1, w0]
-        norm_num
-      · rewrite [if_pos (show (1 : ℕ) ≤ 3 by decide), if_pos (show (2 : ℕ) ≤ 3 by decide), if_pos (show (3 : ℕ) ≤ 3 by decide), if_neg (show ¬ (4 : ℕ) ≤ 3 by decide), if_neg (show ¬ (5 : ℕ) ≤ 3 by decide), if_neg (show ¬ (6 : ℕ) ≤ 3 by decide), if_neg (show ¬ (7 : ℕ) ≤ 3 by decide), if_neg (show ¬ (8 : ℕ) ≤ 3 by decide), if_neg (show ¬ (3 : ℕ) = 1 by decide), if_neg (show ¬ (3 : ℕ) = 2 by decide), if_pos (show (3 : ℕ) = 3 from rfl), if_neg (show ¬ (3 : ℕ) = 4 by decide), if_neg (show ¬ (3 : ℕ) = 5 by decide), if_neg (show ¬ (3 : ℕ) = 6 by decide), show (3 : ℕ) - 1 = 2 from rfl, show (3 : ℕ) - 2 = 1 from rfl, show (3 : ℕ) - 3 = 0 from rfl, w3, w2, w1, w0]
-        norm_num
-      · rewrite [if_pos (show (1 : ℕ) ≤ 4 by decide), if_pos (show (2 : ℕ) ≤ 4 by decide), if_pos (show (3 : ℕ) ≤ 4 by decide), if_pos (show (4 : ℕ) ≤ 4 by decide), if_neg (show ¬ (5 : ℕ) ≤ 4 by decide), if_neg (show ¬ (6 : ℕ) ≤ 4 by decide), if_neg (show ¬ (7 : ℕ) ≤ 4 by decide), if_neg (show ¬ (8 : ℕ) ≤ 4 by decide), if_neg (show ¬ (4 : ℕ) = 1 by decide), if_neg (show ¬ (4 : ℕ) = 2 by decide), if_neg (show ¬ (4 : ℕ) = 3 by decide), if_pos (show (4 : ℕ) = 4 from rfl), if_neg (show ¬ (4 : ℕ) = 5 by decide), if_neg (show ¬ (4 : ℕ) = 6 by decide), show (4 : ℕ) - 1 = 3 from rfl, show (4 : ℕ) - 2 = 2 from rfl, show (4 : ℕ) - 3 = 1 from rfl, show (4 : ℕ) - 4 = 0 from rfl, w4, w3, w2, w1, w0]
-        norm_num
-      · rewrite [if_pos (show (1 : ℕ) ≤ 5 by decide), if_pos (show (2 : ℕ) ≤ 5 by decide), if_pos (show (3 : ℕ) ≤ 5 by decide), if_pos (show (4 : ℕ) ≤ 5 by decide), if_pos (show (5 : ℕ) ≤ 5 by decide), if_neg (show ¬ (6 : ℕ) ≤ 5 by decide), if_neg (show ¬ (7 : ℕ) ≤ 5 by decide), if_neg (show ¬ (8 : ℕ) ≤ 5 by decide), if_neg (show ¬ (5 : ℕ) = 1 by decide), if_neg (show ¬ (5 : ℕ) = 2 by decide), if_neg (show ¬ (5 : ℕ) = 3 by decide), if_neg (show ¬ (5 : ℕ) = 4 by decide), if_pos (show (5 : ℕ) = 5 from rfl), if_neg (show ¬ (5 : ℕ) = 6 by decide), show (5 : ℕ) - 1 = 4 from rfl, show (5 : ℕ) - 2 = 3 from rfl, show (5 : ℕ) - 3 = 2 from rfl, show (5 : ℕ) - 4 = 1 from rfl, show (5 : ℕ) - 5 = 0 from rfl, w5, w4, w3, w2, w1, w0]
-        norm_num
-      · rewrite [if_pos (show (1 : ℕ) ≤ 6 by decide), if_pos (show (2 : ℕ) ≤ 6 by decide), if_pos (show (3 : ℕ) ≤ 6 by decide), if_pos (show (4 : ℕ) ≤ 6 by decide), if_pos (show (5 : ℕ) ≤ 6 by decide), if_pos (show (6 : ℕ) ≤ 6 by decide), if_neg (show ¬ (7 : ℕ) ≤ 6 by decide), if_neg (show ¬ (8 : ℕ) ≤ 6 by decide), if_neg (show ¬ (6 : ℕ) = 1 by decide), if_neg (show ¬ (6 : ℕ) = 2 by decide), if_neg (show ¬ (6 : ℕ) = 3 by decide), if_neg (show ¬ (6 : ℕ) = 4 by decide), if_neg (show ¬ (6 : ℕ) = 5 by decide), if_pos (show (6 : ℕ) = 6 from rfl), show (6 : ℕ) - 1 = 5 from rfl, show (6 : ℕ) - 2 = 4 from rfl, show (6 : ℕ) - 3 = 3 from rfl, show (6 : ℕ) - 4 = 2 from rfl, show (6 : ℕ) - 5 = 1 from rfl, show (6 : ℕ) - 6 = 0 from rfl, w6, w5, w4, w3, w2, w1, w0]
-        norm_num
-      · rewrite [if_pos (show (1 : ℕ) ≤ 7 by decide), if_pos (show (2 : ℕ) ≤ 7 by decide), if_pos (show (3 : ℕ) ≤ 7 by decide), if_pos (show (4 : ℕ) ≤ 7 by decide), if_pos (show (5 : ℕ) ≤ 7 by decide), if_pos (show (6 : ℕ) ≤ 7 by decide), if_pos (show (7 : ℕ) ≤ 7 by decide), if_neg (show ¬ (8 : ℕ) ≤ 7 by decide), if_neg (show ¬ (7 : ℕ) = 1 by decide), if_neg (show ¬ (7 : ℕ) = 2 by decide), if_neg (show ¬ (7 : ℕ) = 3 by decide), if_neg (show ¬ (7 : ℕ) = 4 by decide), if_neg (show ¬ (7 : ℕ) = 5 by decide), if_neg (show ¬ (7 : ℕ) = 6 by decide), show (7 : ℕ) - 1 = 6 from rfl, show (7 : ℕ) - 2 = 5 from rfl, show (7 : ℕ) - 3 = 4 from rfl, show (7 : ℕ) - 4 = 3 from rfl, show (7 : ℕ) - 5 = 2 from rfl, show (7 : ℕ) - 6 = 1 from rfl, show (7 : ℕ) - 7 = 0 from rfl, w7, w6, w5, w4, w3, w2, w1, w0]
-        norm_num
-      · rewrite [if_pos (show (1 : ℕ) ≤ 8 by decide), if_pos (show (2 : ℕ) ≤ 8 by decide), if_pos (show (3 : ℕ) ≤ 8 by decide), if_pos (show (4 : ℕ) ≤ 8 by decide), if_pos (show (5 : ℕ) ≤ 8 by decide), if_pos (show (6 : ℕ) ≤ 8 by decide), if_pos (show (7 : ℕ) ≤ 8 by decide), if_pos (show (8 : ℕ) ≤ 8 by decide), if_neg (show ¬ (8 : ℕ) = 1 by decide), if_neg (show ¬ (8 : ℕ) = 2 by decide), if_neg (show ¬ (8 : ℕ) = 3 by decide), if_neg (show ¬ (8 : ℕ) = 4 by decide), if_neg (show ¬ (8 : ℕ) = 5 by decide), if_neg (show ¬ (8 : ℕ) = 6 by decide), show (8 : ℕ) - 1 = 7 from rfl, show (8 : ℕ) - 2 = 6 from rfl, show (8 : ℕ) - 3 = 5 from rfl, show (8 : ℕ) - 4 = 4 from rfl, show (8 : ℕ) - 5 = 3 from rfl, show (8 : ℕ) - 6 = 2 from rfl, show (8 : ℕ) - 7 = 1 from rfl, show (8 : ℕ) - 8 = 0 from rfl, w8, w7, w6, w5, w4, w3, w2, w1, w0]
-        norm_num
+      all_goals (simp [w0, w1, w2, w3, w4, w5, w6, w7, w8] <;> norm_num)
     · have h := hr n (by omega)
       rewrite [if_pos (show 1 ≤ n by omega), if_pos (show 2 ≤ n by omega), if_pos (show 3 ≤ n by omega), if_pos (show 4 ≤ n by omega), if_pos (show 5 ≤ n by omega), if_pos (show 6 ≤ n by omega), if_pos (show 7 ≤ n by omega), if_pos (show 8 ≤ n by omega), if_neg (show ¬ n = 1 by omega), if_neg (show ¬ n = 2 by omega), if_neg (show ¬ n = 3 by omega), if_neg (show ¬ n = 4 by omega), if_neg (show ¬ n = 5 by omega), if_neg (show ¬ n = 6 by omega)]
       linear_combination h

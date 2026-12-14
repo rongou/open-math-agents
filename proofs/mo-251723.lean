@@ -1,24 +1,21 @@
 import OMAStatements.S_mo_251723
-
-open Polynomial
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_251723.main := by
-  intro K _ _ M hsq hdet
-  have hplus : (M + 1).det = 0 := by
-    have hmul : M * (M + 1) = M + 1 := by
-      rw [mul_add, hsq, mul_one, add_comm]
-    have h := congrArg Matrix.det hmul
-    rw [Matrix.det_mul, hdet, neg_one_mul] at h
-    exact CharZero.neg_eq_self_iff.mp h
-  have htrace : M.trace = 0 := by
-    have h := M.eval_charpoly (-1)
-    rw [map_neg, map_one, show -(1 : Matrix (Fin 2) (Fin 2) K) - M = -(M + 1) by
-      simp [sub_eq_add_neg, add_comm], Matrix.det_neg, hplus, mul_zero] at h
-    simpa [Matrix.charpoly_fin_two, hdet] using h
-  have hpoly : M.charpoly = X ^ 2 - 1 := by
-    simp [Matrix.charpoly_fin_two, htrace, hdet, sub_eq_add_neg]
-  have hminus : (M - 1).det = 0 := by
-    have h := M.eval_charpoly 1
-    rw [hpoly, map_one, ← neg_sub M 1, Matrix.det_neg] at h
-    simpa using h.symm
-  exact ⟨hpoly, hminus, hplus⟩
+  intro K _ _ M hM hd
+  have e := congrFun (congrFun hM 0) 0
+  have e2 := congrFun (congrFun hM 1) 1
+  simp [Matrix.mul_apply, Fin.sum_univ_two] at e e2
+  rw [Matrix.det_fin_two] at hd
+  have ht : M 0 0 + M 1 1 = 0 := by
+    have h1 : (M 0 0 + M 1 1) ^ 2 = 0 := by linear_combination e + e2 + 2 * hd
+    exact pow_eq_zero_iff (n := 2) (by norm_num) |>.mp h1
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Matrix.charpoly_fin_two, Matrix.trace_fin_two, ht, Matrix.det_fin_two, hd]
+    simp [sub_eq_add_neg]
+  · rw [Matrix.det_fin_two]
+    simp [Matrix.sub_apply]
+    linear_combination hd - ht
+  · rw [Matrix.det_fin_two]
+    simp [Matrix.add_apply]
+    linear_combination hd + ht

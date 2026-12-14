@@ -10,7 +10,5 @@ theorem OMA.solution : OMA.R_Erdos102_erdos_102_variants_five_R2.H1 := by
   intro hcore c hc
   obtain ⟨k, hk⟩ := exists_nat_one_div_lt hc
   filter_upwards [hcore k] with n hn
-  refine le_trans hn ?_
-  unfold Erdos102.h
-  refine le_iInf₂ fun P hP => iInf₂_le P ⟨hP.1, le_trans ?_ hP.2⟩
-  exact mul_le_mul_of_nonneg_right hk.le (by positivity)
+  exact le_trans hn (le_iInf₂ fun P hP => iInf₂_le P ⟨hP.1,
+    le_trans (mul_le_mul_of_nonneg_right hk.le (by norm_num)) hP.2⟩)

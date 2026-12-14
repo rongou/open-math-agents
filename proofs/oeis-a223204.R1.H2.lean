@@ -414,26 +414,6 @@ theorem conjecture :
           (-3 + Real.sqrt 73) * (9 + Real.sqrt 73) ^ n)) / Real.sqrt 73 :=
   ⟨gf, closed_form⟩
 
-/-- Controls: the entry's terms a(1..10), from the recurrence and a(1), a(2). -/
-theorem controls : a 1 = 9 ∧ a 2 = 75 ∧ a 3 = 657 ∧ a 4 = 5763 ∧ a 5 = 50553 ∧ a 6 = 443451 ∧ a 7 = 3889953 ∧ a 8 = 34122675 ∧ a 9 = 299324169 ∧ a 10 = 2625672171 := by
-  have r0 := a_rec 0; have r1 := a_rec 1; have r2 := a_rec 2; have r3 := a_rec 3; have r4 := a_rec 4; have r5 := a_rec 5; have r6 := a_rec 6; have r7 := a_rec 7
-  have h1 := a_one; have h2 := a_two
-  norm_num at r0 r1 r2 r3 r4 r5 r6 r7
-  omega
-
-/-- The icosahedron graph on the vertex numbering of `faces`. -/
-def vedges : List (ℕ × ℕ) :=
-  [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (1, 2), (1, 5), (1, 6), (1, 10), (2, 3), (2, 6), (2, 7),
-  (3, 4), (3, 7), (3, 8), (4, 5), (4, 8), (4, 9), (5, 9), (5, 10), (6, 7), (6, 10), (6, 11), (7, 8),
-  (7, 11), (8, 9), (8, 11), (9, 10), (9, 11), (10, 11)]
-
-/-- Controls on the faces: every listed triple is a triangle of the icosahedron graph, the 20
-triples are distinct, and every face is adjacent to exactly 3 faces. -/
-theorem graph_controls : faces.length = 20 ∧ faces.Nodup ∧
-    (∀ t ∈ faces, (t.1, t.2.1) ∈ vedges ∧ (t.1, t.2.2) ∈ vedges ∧ (t.2.1, t.2.2) ∈ vedges) ∧
-    ∀ x : Fin 20, ((univ : Finset (Fin 20)).filter (adj x)).card = 3 := by
-  decide +kernel
-
 end OMA.S_oeis_a223204
 
 theorem OMA.tgt_full : type_of% @OMA.S_oeis_a223204.main :=

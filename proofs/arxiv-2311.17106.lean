@@ -1,35 +1,24 @@
 import OMAStatements.S_arxiv_2311_17106
-import Mathlib
-
-open OMA.S_arxiv_2311_17106
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2311_17106.main := by
-  intro e m he hm a b c d hb hbe hd hdm
-  have hm_pos : (0 : ℤ) < m := Int.natCast_pos.mpr hm
-  have hdiv : (m : ℤ) * (a / m) + a % m = a := Int.mul_ediv_add_emod a m
+  intro e m he hm a b c d hb1 hb2 hd1 hd2
+  unfold OMA.S_arxiv_2311_17106.qme OMA.S_arxiv_2311_17106.rme
+  have hdiv : (m : ℤ) * (a / (m : ℤ)) + a % (m : ℤ) = a := Int.mul_ediv_add_emod a (m : ℤ)
   constructor
-  · rintro ⟨hc, hrd⟩
-    dsimp [qme, rme] at hc hrd
-    nlinarith
+  · rintro ⟨hc, hd⟩
+    rw [← hc, ← hd]
+    linear_combination -(e : ℤ) * hdiv
   · intro hcop heq
-    dsimp [qme, rme]
-    have hr0 : 0 ≤ a % m := Int.emod_nonneg a (ne_of_gt hm_pos)
-    have hrm : a % m < m := Int.emod_lt_of_pos a hm_pos
-    have hdvd : (m : ℤ) ∣ (e : ℤ) * (a % m - d) := by
-      refine ⟨c - b - (e : ℤ) * (a / m), ?_⟩
-      rw [← hdiv] at heq
-      linear_combination heq
-    have hcopz : IsCoprime (m : ℤ) (e : ℤ) := Int.isCoprime_iff_nat_coprime.mpr (by simpa using hcop.symm)
-    have hdvd2 : (m : ℤ) ∣ a % m - d := hcopz.dvd_of_dvd_mul_left hdvd
-    rcases hdvd2 with ⟨k, hk⟩
-    have hk0 : k = 0 := by nlinarith
-    rw [hk0, mul_zero] at hk
-    have hrd : a % m = d := sub_eq_zero.mp hk
-    refine ⟨?_, hrd⟩
-    have hm_ne : (m : ℤ) ≠ 0 := ne_of_gt hm_pos
-    have hmul : (m : ℤ) * ((e : ℤ) * (a / m) + b - c) = 0 := by
-      rw [← hdiv, hrd] at heq
-      linear_combination heq
-    rcases mul_eq_zero.mp hmul with h | h
-    · exact absurd h hm_ne
-    · linarith
+    have hdvd1 : (m : ℤ) ∣ (e : ℤ) * (a - d) := ⟨c - b, by linarith⟩
+    have hcopz : IsCoprime (m : ℤ) (e : ℤ) := Nat.isCoprime_iff_coprime.mpr hcop.symm
+    have hdvd2 : (m : ℤ) ∣ a - d := hcopz.dvd_of_dvd_mul_left hdvd1
+    have hmod : a % (m : ℤ) = d := by
+      have h1 : (a - d) % (m : ℤ) = 0 := Int.emod_eq_zero_of_dvd hdvd2
+      have h2 : a % (m : ℤ) = d % (m : ℤ) := Int.emod_eq_emod_iff_emod_sub_eq_zero.mpr h1
+      rw [h2, Int.emod_eq_of_lt hd1 hd2]
+    refine ⟨?_, hmod⟩
+    have hmne : (m : ℤ) ≠ 0 := by omega
+    have hmul : (m : ℤ) * ((e : ℤ) * (a / (m : ℤ)) + b) = (m : ℤ) * c := by
+      rw [hmod] at hdiv
+      linear_combination (e : ℤ) * hdiv + heq
+    exact mul_left_cancel₀ hmne hmul

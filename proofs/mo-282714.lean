@@ -36,12 +36,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_282714.main := by
       counit := c
       left_triangle := by
         ext X
-        change F.map (u.app X) ≫ 𝟙 _ ≫ c.app (F.obj X) = 𝟙 _
-        exact (congrArg (fun f => F.map (u.app X) ≫ f) (Category.id_comp _)).trans (tri X)
+        simpa using tri X
       right_triangle := by
         ext X
-        change u.app (F.obj X) ≫ 𝟙 _ ≫ F.map (c.app X) = 𝟙 _
-        exact (congrArg (fun f => u.app (F.obj X) ≫ f) (Category.id_comp _)).trans (tri' X) }
+        simpa using tri' X }
   letI : F.IsRightAdjoint := ⟨_, ⟨adj⟩⟩
   haveI : PreservesLimits F := inferInstance
   exact ⟨inferInstance, inferInstance⟩

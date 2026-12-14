@@ -1,6 +1,8 @@
 import OMAReductions.R_oeis_a357271_R1_H2_R1
 import Mathlib
 
+-- First Lean proof by @fullstackzach, Left to Solve PR #90496.
+
 -- Step oeis-a357271.R1.H2.R1.H2: instances of orders 10, 12 and 16 with exactly 1000, 6472 and
 -- 195472 stable matchings.
 -- Witnesses (ranks from 0): the Latin instances of the dihedral groups D5 and D6 for suitable orders
@@ -411,6 +413,11 @@ lemma leaf (hA : TA n MR WR A) (p : List ℕ) (c : ℕ) (hlen : p.length ≤ n) 
     (hb : Bd n p) (h : cnt (A.drop p.length) (msOf n A p) = c) : (S n MR WR p).card = c := by
   rw [← cnt_msOf hA _ p rfl hlen hpc hb, h]
 
+/-- Validate a branch's side conditions and count with a single reflected certificate. -/
+lemma certifiedLeaf (hA : TA n MR WR A) (p : List ℕ) (c : ℕ)
+    (h : p.length ≤ n ∧ PCL MR WR p ∧ Bd n p ∧ cnt (A.drop p.length) (msOf n A p) = c) :
+    (S n MR WR p).card = c := leaf hA p c h.1 h.2.1 h.2.2.1 h.2.2.2
+
 /-! Combining the leaves of a split search tree. -/
 
 def leq : List ℕ → List ℕ → Bool
@@ -642,8 +649,7 @@ set_option maxRecDepth 100000 in
 def hA : TA 10 MR WR A := by decide +kernel
 
 set_option maxRecDepth 100000 in
-def l0 : (S 10 MR WR []).card = 1000 :=
-  leaf hA [] 1000 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l0 := certifiedLeaf hA [] 1000 (by decide +kernel)
 
 def L : List (List ℕ × ℕ) := [([], 1000)]
 
@@ -681,52 +687,40 @@ set_option maxRecDepth 100000 in
 def hA : TA 12 MR WR A := by decide +kernel
 
 set_option maxRecDepth 100000 in
-def l0 : (S 12 MR WR [0]).card = 248 :=
-  leaf hA [0] 248 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l0 := certifiedLeaf hA [0] 248 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l1 : (S 12 MR WR [1]).card = 636 :=
-  leaf hA [1] 636 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l1 := certifiedLeaf hA [1] 636 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l2 : (S 12 MR WR [2]).card = 612 :=
-  leaf hA [2] 612 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l2 := certifiedLeaf hA [2] 612 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l3 : (S 12 MR WR [3]).card = 684 :=
-  leaf hA [3] 684 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l3 := certifiedLeaf hA [3] 684 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l4 : (S 12 MR WR [4]).card = 684 :=
-  leaf hA [4] 684 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l4 := certifiedLeaf hA [4] 684 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l5 : (S 12 MR WR [5]).card = 248 :=
-  leaf hA [5] 248 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l5 := certifiedLeaf hA [5] 248 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l6 : (S 12 MR WR [6]).card = 372 :=
-  leaf hA [6] 372 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l6 := certifiedLeaf hA [6] 372 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l7 : (S 12 MR WR [7]).card = 372 :=
-  leaf hA [7] 372 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l7 := certifiedLeaf hA [7] 372 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l8 : (S 12 MR WR [8]).card = 684 :=
-  leaf hA [8] 684 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l8 := certifiedLeaf hA [8] 684 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l9 : (S 12 MR WR [9]).card = 684 :=
-  leaf hA [9] 684 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l9 := certifiedLeaf hA [9] 684 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l10 : (S 12 MR WR [10]).card = 612 :=
-  leaf hA [10] 612 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l10 := certifiedLeaf hA [10] 612 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l11 : (S 12 MR WR [11]).card = 636 :=
-  leaf hA [11] 636 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l11 := certifiedLeaf hA [11] 636 (by decide +kernel)
 
 def L : List (List ℕ × ℕ) := [([0], 248), ([1], 636), ([2], 612), ([3], 684), ([4], 684), ([5], 248), ([6], 372), ([7], 372), ([8], 684), ([9], 684), ([10], 612), ([11], 636)]
 
@@ -764,2000 +758,1501 @@ set_option maxRecDepth 100000 in
 def hA : TA 16 MR WR A := by decide +kernel
 
 set_option maxRecDepth 100000 in
-def l0 : (S 16 MR WR [0, 1, 2]).card = 2680 :=
-  leaf hA [0, 1, 2] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l0 := certifiedLeaf hA [0, 1, 2] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l1 : (S 16 MR WR [0, 1, 3]).card = 2680 :=
-  leaf hA [0, 1, 3] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l1 := certifiedLeaf hA [0, 1, 3] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l2 : (S 16 MR WR [1, 0, 2]).card = 2680 :=
-  leaf hA [1, 0, 2] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l2 := certifiedLeaf hA [1, 0, 2] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l3 : (S 16 MR WR [1, 0, 3]).card = 2680 :=
-  leaf hA [1, 0, 3] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l3 := certifiedLeaf hA [1, 0, 3] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l4 : (S 16 MR WR [1, 2]).card = 0 :=
-  leaf hA [1, 2] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l4 := certifiedLeaf hA [1, 2] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l5 : (S 16 MR WR [1, 3]).card = 2680 :=
-  leaf hA [1, 3] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l5 := certifiedLeaf hA [1, 3] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l6 : (S 16 MR WR [1, 4]).card = 0 :=
-  leaf hA [1, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l6 := certifiedLeaf hA [1, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l7 : (S 16 MR WR [1, 5]).card = 0 :=
-  leaf hA [1, 5] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l7 := certifiedLeaf hA [1, 5] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l8 : (S 16 MR WR [1, 6]).card = 0 :=
-  leaf hA [1, 6] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l8 := certifiedLeaf hA [1, 6] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l9 : (S 16 MR WR [1, 7]).card = 0 :=
-  leaf hA [1, 7] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l9 := certifiedLeaf hA [1, 7] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l10 : (S 16 MR WR [1, 8]).card = 0 :=
-  leaf hA [1, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l10 := certifiedLeaf hA [1, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l11 : (S 16 MR WR [1, 9]).card = 0 :=
-  leaf hA [1, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l11 := certifiedLeaf hA [1, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l12 : (S 16 MR WR [1, 10]).card = 0 :=
-  leaf hA [1, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l12 := certifiedLeaf hA [1, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l13 : (S 16 MR WR [1, 11]).card = 0 :=
-  leaf hA [1, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l13 := certifiedLeaf hA [1, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l14 : (S 16 MR WR [1, 12]).card = 0 :=
-  leaf hA [1, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l14 := certifiedLeaf hA [1, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l15 : (S 16 MR WR [1, 13]).card = 0 :=
-  leaf hA [1, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l15 := certifiedLeaf hA [1, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l16 : (S 16 MR WR [1, 14]).card = 0 :=
-  leaf hA [1, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l16 := certifiedLeaf hA [1, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l17 : (S 16 MR WR [1, 15]).card = 0 :=
-  leaf hA [1, 15] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l17 := certifiedLeaf hA [1, 15] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l18 : (S 16 MR WR [2, 0]).card = 2680 :=
-  leaf hA [2, 0] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l18 := certifiedLeaf hA [2, 0] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l19 : (S 16 MR WR [2, 3, 0]).card = 2680 :=
-  leaf hA [2, 3, 0] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l19 := certifiedLeaf hA [2, 3, 0] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l20 : (S 16 MR WR [2, 3, 1]).card = 3216 :=
-  leaf hA [2, 3, 1] 3216 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l20 := certifiedLeaf hA [2, 3, 1] 3216 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l21 : (S 16 MR WR [2, 3, 4]).card = 0 :=
-  leaf hA [2, 3, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l21 := certifiedLeaf hA [2, 3, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l22 : (S 16 MR WR [2, 3, 5]).card = 0 :=
-  leaf hA [2, 3, 5] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l22 := certifiedLeaf hA [2, 3, 5] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l23 : (S 16 MR WR [2, 3, 6]).card = 1608 :=
-  leaf hA [2, 3, 6] 1608 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l23 := certifiedLeaf hA [2, 3, 6] 1608 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l24 : (S 16 MR WR [2, 3, 7]).card = 1072 :=
-  leaf hA [2, 3, 7] 1072 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l24 := certifiedLeaf hA [2, 3, 7] 1072 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l25 : (S 16 MR WR [2, 3, 8]).card = 0 :=
-  leaf hA [2, 3, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l25 := certifiedLeaf hA [2, 3, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l26 : (S 16 MR WR [2, 3, 9]).card = 0 :=
-  leaf hA [2, 3, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l26 := certifiedLeaf hA [2, 3, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l27 : (S 16 MR WR [2, 3, 10]).card = 0 :=
-  leaf hA [2, 3, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l27 := certifiedLeaf hA [2, 3, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l28 : (S 16 MR WR [2, 3, 11]).card = 0 :=
-  leaf hA [2, 3, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l28 := certifiedLeaf hA [2, 3, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l29 : (S 16 MR WR [2, 3, 12]).card = 0 :=
-  leaf hA [2, 3, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l29 := certifiedLeaf hA [2, 3, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l30 : (S 16 MR WR [2, 3, 13]).card = 0 :=
-  leaf hA [2, 3, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l30 := certifiedLeaf hA [2, 3, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l31 : (S 16 MR WR [2, 3, 14]).card = 0 :=
-  leaf hA [2, 3, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l31 := certifiedLeaf hA [2, 3, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l32 : (S 16 MR WR [2, 3, 15]).card = 0 :=
-  leaf hA [2, 3, 15] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l32 := certifiedLeaf hA [2, 3, 15] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l33 : (S 16 MR WR [3, 0]).card = 0 :=
-  leaf hA [3, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l33 := certifiedLeaf hA [3, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l34 : (S 16 MR WR [3, 2, 0]).card = 2680 :=
-  leaf hA [3, 2, 0] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l34 := certifiedLeaf hA [3, 2, 0] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l35 : (S 16 MR WR [3, 2, 1]).card = 3216 :=
-  leaf hA [3, 2, 1] 3216 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l35 := certifiedLeaf hA [3, 2, 1] 3216 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l36 : (S 16 MR WR [3, 2, 4]).card = 0 :=
-  leaf hA [3, 2, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l36 := certifiedLeaf hA [3, 2, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l37 : (S 16 MR WR [3, 2, 5]).card = 0 :=
-  leaf hA [3, 2, 5] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l37 := certifiedLeaf hA [3, 2, 5] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l38 : (S 16 MR WR [3, 2, 6]).card = 1608 :=
-  leaf hA [3, 2, 6] 1608 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l38 := certifiedLeaf hA [3, 2, 6] 1608 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l39 : (S 16 MR WR [3, 2, 7]).card = 1072 :=
-  leaf hA [3, 2, 7] 1072 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l39 := certifiedLeaf hA [3, 2, 7] 1072 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l40 : (S 16 MR WR [3, 2, 8]).card = 0 :=
-  leaf hA [3, 2, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l40 := certifiedLeaf hA [3, 2, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l41 : (S 16 MR WR [3, 2, 9]).card = 0 :=
-  leaf hA [3, 2, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l41 := certifiedLeaf hA [3, 2, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l42 : (S 16 MR WR [3, 2, 10]).card = 0 :=
-  leaf hA [3, 2, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l42 := certifiedLeaf hA [3, 2, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l43 : (S 16 MR WR [3, 2, 11]).card = 0 :=
-  leaf hA [3, 2, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l43 := certifiedLeaf hA [3, 2, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l44 : (S 16 MR WR [3, 2, 12]).card = 0 :=
-  leaf hA [3, 2, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l44 := certifiedLeaf hA [3, 2, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l45 : (S 16 MR WR [3, 2, 13]).card = 0 :=
-  leaf hA [3, 2, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l45 := certifiedLeaf hA [3, 2, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l46 : (S 16 MR WR [3, 2, 14]).card = 0 :=
-  leaf hA [3, 2, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l46 := certifiedLeaf hA [3, 2, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l47 : (S 16 MR WR [3, 2, 15]).card = 0 :=
-  leaf hA [3, 2, 15] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l47 := certifiedLeaf hA [3, 2, 15] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l48 : (S 16 MR WR [3, 4]).card = 0 :=
-  leaf hA [3, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l48 := certifiedLeaf hA [3, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l49 : (S 16 MR WR [3, 5]).card = 2680 :=
-  leaf hA [3, 5] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l49 := certifiedLeaf hA [3, 5] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l50 : (S 16 MR WR [3, 6]).card = 0 :=
-  leaf hA [3, 6] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l50 := certifiedLeaf hA [3, 6] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l51 : (S 16 MR WR [3, 7]).card = 0 :=
-  leaf hA [3, 7] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l51 := certifiedLeaf hA [3, 7] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l52 : (S 16 MR WR [3, 8]).card = 0 :=
-  leaf hA [3, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l52 := certifiedLeaf hA [3, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l53 : (S 16 MR WR [3, 9]).card = 0 :=
-  leaf hA [3, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l53 := certifiedLeaf hA [3, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l54 : (S 16 MR WR [3, 10]).card = 0 :=
-  leaf hA [3, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l54 := certifiedLeaf hA [3, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l55 : (S 16 MR WR [3, 11]).card = 0 :=
-  leaf hA [3, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l55 := certifiedLeaf hA [3, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l56 : (S 16 MR WR [3, 12]).card = 0 :=
-  leaf hA [3, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l56 := certifiedLeaf hA [3, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l57 : (S 16 MR WR [3, 13]).card = 0 :=
-  leaf hA [3, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l57 := certifiedLeaf hA [3, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l58 : (S 16 MR WR [3, 14]).card = 0 :=
-  leaf hA [3, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l58 := certifiedLeaf hA [3, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l59 : (S 16 MR WR [3, 15]).card = 0 :=
-  leaf hA [3, 15] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l59 := certifiedLeaf hA [3, 15] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l60 : (S 16 MR WR [4, 0]).card = 0 :=
-  leaf hA [4, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l60 := certifiedLeaf hA [4, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l61 : (S 16 MR WR [4, 2]).card = 2680 :=
-  leaf hA [4, 2] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l61 := certifiedLeaf hA [4, 2] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l62 : (S 16 MR WR [4, 5, 0]).card = 1072 :=
-  leaf hA [4, 5, 0] 1072 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l62 := certifiedLeaf hA [4, 5, 0] 1072 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l63 : (S 16 MR WR [4, 5, 1]).card = 1608 :=
-  leaf hA [4, 5, 1] 1608 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l63 := certifiedLeaf hA [4, 5, 1] 1608 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l64 : (S 16 MR WR [4, 5, 6, 0]).card = 536 :=
-  leaf hA [4, 5, 6, 0] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l64 := certifiedLeaf hA [4, 5, 6, 0] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l65 : (S 16 MR WR [4, 5, 6, 7, 0]).card = 536 :=
-  leaf hA [4, 5, 6, 7, 0] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l65 := certifiedLeaf hA [4, 5, 6, 7, 0] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l66 : (S 16 MR WR [4, 5, 6, 7, 1]).card = 804 :=
-  leaf hA [4, 5, 6, 7, 1] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l66 := certifiedLeaf hA [4, 5, 6, 7, 1] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l67 : (S 16 MR WR [4, 5, 6, 7, 2]).card = 924 :=
-  leaf hA [4, 5, 6, 7, 2] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l67 := certifiedLeaf hA [4, 5, 6, 7, 2] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l68 : (S 16 MR WR [4, 5, 6, 7, 3]).card = 756 :=
-  leaf hA [4, 5, 6, 7, 3] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l68 := certifiedLeaf hA [4, 5, 6, 7, 3] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l69 : (S 16 MR WR [4, 5, 6, 7, 8]).card = 0 :=
-  leaf hA [4, 5, 6, 7, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l69 := certifiedLeaf hA [4, 5, 6, 7, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l70 : (S 16 MR WR [4, 5, 6, 7, 9]).card = 0 :=
-  leaf hA [4, 5, 6, 7, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l70 := certifiedLeaf hA [4, 5, 6, 7, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l71 : (S 16 MR WR [4, 5, 6, 7, 10]).card = 0 :=
-  leaf hA [4, 5, 6, 7, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l71 := certifiedLeaf hA [4, 5, 6, 7, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l72 : (S 16 MR WR [4, 5, 6, 7, 11]).card = 0 :=
-  leaf hA [4, 5, 6, 7, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l72 := certifiedLeaf hA [4, 5, 6, 7, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l73 : (S 16 MR WR [4, 5, 6, 7, 12]).card = 420 :=
-  leaf hA [4, 5, 6, 7, 12] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l73 := certifiedLeaf hA [4, 5, 6, 7, 12] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l74 : (S 16 MR WR [4, 5, 6, 7, 13]).card = 420 :=
-  leaf hA [4, 5, 6, 7, 13] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l74 := certifiedLeaf hA [4, 5, 6, 7, 13] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l75 : (S 16 MR WR [4, 5, 6, 7, 14]).card = 300 :=
-  leaf hA [4, 5, 6, 7, 14] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l75 := certifiedLeaf hA [4, 5, 6, 7, 14] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l76 : (S 16 MR WR [4, 5, 6, 7, 15]).card = 200 :=
-  leaf hA [4, 5, 6, 7, 15] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l76 := certifiedLeaf hA [4, 5, 6, 7, 15] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l77 : (S 16 MR WR [4, 5, 7, 0]).card = 0 :=
-  leaf hA [4, 5, 7, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l77 := certifiedLeaf hA [4, 5, 7, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l78 : (S 16 MR WR [4, 5, 7, 6, 0]).card = 536 :=
-  leaf hA [4, 5, 7, 6, 0] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l78 := certifiedLeaf hA [4, 5, 7, 6, 0] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l79 : (S 16 MR WR [4, 5, 7, 6, 1]).card = 804 :=
-  leaf hA [4, 5, 7, 6, 1] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l79 := certifiedLeaf hA [4, 5, 7, 6, 1] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l80 : (S 16 MR WR [4, 5, 7, 6, 2]).card = 924 :=
-  leaf hA [4, 5, 7, 6, 2] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l80 := certifiedLeaf hA [4, 5, 7, 6, 2] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l81 : (S 16 MR WR [4, 5, 7, 6, 3]).card = 756 :=
-  leaf hA [4, 5, 7, 6, 3] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l81 := certifiedLeaf hA [4, 5, 7, 6, 3] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l82 : (S 16 MR WR [4, 5, 7, 6, 8]).card = 0 :=
-  leaf hA [4, 5, 7, 6, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l82 := certifiedLeaf hA [4, 5, 7, 6, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l83 : (S 16 MR WR [4, 5, 7, 6, 9]).card = 0 :=
-  leaf hA [4, 5, 7, 6, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l83 := certifiedLeaf hA [4, 5, 7, 6, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l84 : (S 16 MR WR [4, 5, 7, 6, 10]).card = 0 :=
-  leaf hA [4, 5, 7, 6, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l84 := certifiedLeaf hA [4, 5, 7, 6, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l85 : (S 16 MR WR [4, 5, 7, 6, 11]).card = 0 :=
-  leaf hA [4, 5, 7, 6, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l85 := certifiedLeaf hA [4, 5, 7, 6, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l86 : (S 16 MR WR [4, 5, 7, 6, 12]).card = 420 :=
-  leaf hA [4, 5, 7, 6, 12] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l86 := certifiedLeaf hA [4, 5, 7, 6, 12] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l87 : (S 16 MR WR [4, 5, 7, 6, 13]).card = 420 :=
-  leaf hA [4, 5, 7, 6, 13] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l87 := certifiedLeaf hA [4, 5, 7, 6, 13] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l88 : (S 16 MR WR [4, 5, 7, 6, 14]).card = 300 :=
-  leaf hA [4, 5, 7, 6, 14] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l88 := certifiedLeaf hA [4, 5, 7, 6, 14] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l89 : (S 16 MR WR [4, 5, 7, 6, 15]).card = 200 :=
-  leaf hA [4, 5, 7, 6, 15] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l89 := certifiedLeaf hA [4, 5, 7, 6, 15] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l90 : (S 16 MR WR [5, 0]).card = 0 :=
-  leaf hA [5, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l90 := certifiedLeaf hA [5, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l91 : (S 16 MR WR [5, 2]).card = 0 :=
-  leaf hA [5, 2] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l91 := certifiedLeaf hA [5, 2] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l92 : (S 16 MR WR [5, 4, 0]).card = 1072 :=
-  leaf hA [5, 4, 0] 1072 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l92 := certifiedLeaf hA [5, 4, 0] 1072 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l93 : (S 16 MR WR [5, 4, 1]).card = 1608 :=
-  leaf hA [5, 4, 1] 1608 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l93 := certifiedLeaf hA [5, 4, 1] 1608 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l94 : (S 16 MR WR [5, 4, 6, 0]).card = 536 :=
-  leaf hA [5, 4, 6, 0] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l94 := certifiedLeaf hA [5, 4, 6, 0] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l95 : (S 16 MR WR [5, 4, 6, 7, 0]).card = 536 :=
-  leaf hA [5, 4, 6, 7, 0] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l95 := certifiedLeaf hA [5, 4, 6, 7, 0] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l96 : (S 16 MR WR [5, 4, 6, 7, 1]).card = 804 :=
-  leaf hA [5, 4, 6, 7, 1] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l96 := certifiedLeaf hA [5, 4, 6, 7, 1] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l97 : (S 16 MR WR [5, 4, 6, 7, 2]).card = 924 :=
-  leaf hA [5, 4, 6, 7, 2] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l97 := certifiedLeaf hA [5, 4, 6, 7, 2] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l98 : (S 16 MR WR [5, 4, 6, 7, 3]).card = 756 :=
-  leaf hA [5, 4, 6, 7, 3] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l98 := certifiedLeaf hA [5, 4, 6, 7, 3] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l99 : (S 16 MR WR [5, 4, 6, 7, 8]).card = 0 :=
-  leaf hA [5, 4, 6, 7, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l99 := certifiedLeaf hA [5, 4, 6, 7, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l100 : (S 16 MR WR [5, 4, 6, 7, 9]).card = 0 :=
-  leaf hA [5, 4, 6, 7, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l100 := certifiedLeaf hA [5, 4, 6, 7, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l101 : (S 16 MR WR [5, 4, 6, 7, 10]).card = 0 :=
-  leaf hA [5, 4, 6, 7, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l101 := certifiedLeaf hA [5, 4, 6, 7, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l102 : (S 16 MR WR [5, 4, 6, 7, 11]).card = 0 :=
-  leaf hA [5, 4, 6, 7, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l102 := certifiedLeaf hA [5, 4, 6, 7, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l103 : (S 16 MR WR [5, 4, 6, 7, 12]).card = 420 :=
-  leaf hA [5, 4, 6, 7, 12] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l103 := certifiedLeaf hA [5, 4, 6, 7, 12] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l104 : (S 16 MR WR [5, 4, 6, 7, 13]).card = 420 :=
-  leaf hA [5, 4, 6, 7, 13] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l104 := certifiedLeaf hA [5, 4, 6, 7, 13] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l105 : (S 16 MR WR [5, 4, 6, 7, 14]).card = 300 :=
-  leaf hA [5, 4, 6, 7, 14] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l105 := certifiedLeaf hA [5, 4, 6, 7, 14] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l106 : (S 16 MR WR [5, 4, 6, 7, 15]).card = 200 :=
-  leaf hA [5, 4, 6, 7, 15] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l106 := certifiedLeaf hA [5, 4, 6, 7, 15] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l107 : (S 16 MR WR [5, 4, 7, 0]).card = 0 :=
-  leaf hA [5, 4, 7, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l107 := certifiedLeaf hA [5, 4, 7, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l108 : (S 16 MR WR [5, 4, 7, 6, 0]).card = 536 :=
-  leaf hA [5, 4, 7, 6, 0] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l108 := certifiedLeaf hA [5, 4, 7, 6, 0] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l109 : (S 16 MR WR [5, 4, 7, 6, 1]).card = 804 :=
-  leaf hA [5, 4, 7, 6, 1] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l109 := certifiedLeaf hA [5, 4, 7, 6, 1] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l110 : (S 16 MR WR [5, 4, 7, 6, 2]).card = 924 :=
-  leaf hA [5, 4, 7, 6, 2] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l110 := certifiedLeaf hA [5, 4, 7, 6, 2] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l111 : (S 16 MR WR [5, 4, 7, 6, 3]).card = 756 :=
-  leaf hA [5, 4, 7, 6, 3] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l111 := certifiedLeaf hA [5, 4, 7, 6, 3] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l112 : (S 16 MR WR [5, 4, 7, 6, 8]).card = 0 :=
-  leaf hA [5, 4, 7, 6, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l112 := certifiedLeaf hA [5, 4, 7, 6, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l113 : (S 16 MR WR [5, 4, 7, 6, 9]).card = 0 :=
-  leaf hA [5, 4, 7, 6, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l113 := certifiedLeaf hA [5, 4, 7, 6, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l114 : (S 16 MR WR [5, 4, 7, 6, 10]).card = 0 :=
-  leaf hA [5, 4, 7, 6, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l114 := certifiedLeaf hA [5, 4, 7, 6, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l115 : (S 16 MR WR [5, 4, 7, 6, 11]).card = 0 :=
-  leaf hA [5, 4, 7, 6, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l115 := certifiedLeaf hA [5, 4, 7, 6, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l116 : (S 16 MR WR [5, 4, 7, 6, 12]).card = 420 :=
-  leaf hA [5, 4, 7, 6, 12] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l116 := certifiedLeaf hA [5, 4, 7, 6, 12] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l117 : (S 16 MR WR [5, 4, 7, 6, 13]).card = 420 :=
-  leaf hA [5, 4, 7, 6, 13] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l117 := certifiedLeaf hA [5, 4, 7, 6, 13] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l118 : (S 16 MR WR [5, 4, 7, 6, 14]).card = 300 :=
-  leaf hA [5, 4, 7, 6, 14] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l118 := certifiedLeaf hA [5, 4, 7, 6, 14] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l119 : (S 16 MR WR [5, 4, 7, 6, 15]).card = 200 :=
-  leaf hA [5, 4, 7, 6, 15] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l119 := certifiedLeaf hA [5, 4, 7, 6, 15] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l120 : (S 16 MR WR [5, 6]).card = 0 :=
-  leaf hA [5, 6] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l120 := certifiedLeaf hA [5, 6] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l121 : (S 16 MR WR [5, 7, 0]).card = 0 :=
-  leaf hA [5, 7, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l121 := certifiedLeaf hA [5, 7, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l122 : (S 16 MR WR [5, 7, 1]).card = 0 :=
-  leaf hA [5, 7, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l122 := certifiedLeaf hA [5, 7, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l123 : (S 16 MR WR [5, 7, 4, 0]).card = 0 :=
-  leaf hA [5, 7, 4, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l123 := certifiedLeaf hA [5, 7, 4, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l124 : (S 16 MR WR [5, 7, 4, 6, 0]).card = 536 :=
-  leaf hA [5, 7, 4, 6, 0] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l124 := certifiedLeaf hA [5, 7, 4, 6, 0] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l125 : (S 16 MR WR [5, 7, 4, 6, 1]).card = 804 :=
-  leaf hA [5, 7, 4, 6, 1] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l125 := certifiedLeaf hA [5, 7, 4, 6, 1] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l126 : (S 16 MR WR [5, 7, 4, 6, 2]).card = 924 :=
-  leaf hA [5, 7, 4, 6, 2] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l126 := certifiedLeaf hA [5, 7, 4, 6, 2] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l127 : (S 16 MR WR [5, 7, 4, 6, 3]).card = 756 :=
-  leaf hA [5, 7, 4, 6, 3] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l127 := certifiedLeaf hA [5, 7, 4, 6, 3] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l128 : (S 16 MR WR [5, 7, 4, 6, 8]).card = 0 :=
-  leaf hA [5, 7, 4, 6, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l128 := certifiedLeaf hA [5, 7, 4, 6, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l129 : (S 16 MR WR [5, 7, 4, 6, 9]).card = 0 :=
-  leaf hA [5, 7, 4, 6, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l129 := certifiedLeaf hA [5, 7, 4, 6, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l130 : (S 16 MR WR [5, 7, 4, 6, 10]).card = 0 :=
-  leaf hA [5, 7, 4, 6, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l130 := certifiedLeaf hA [5, 7, 4, 6, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l131 : (S 16 MR WR [5, 7, 4, 6, 11]).card = 0 :=
-  leaf hA [5, 7, 4, 6, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l131 := certifiedLeaf hA [5, 7, 4, 6, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l132 : (S 16 MR WR [5, 7, 4, 6, 12]).card = 420 :=
-  leaf hA [5, 7, 4, 6, 12] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l132 := certifiedLeaf hA [5, 7, 4, 6, 12] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l133 : (S 16 MR WR [5, 7, 4, 6, 13]).card = 420 :=
-  leaf hA [5, 7, 4, 6, 13] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l133 := certifiedLeaf hA [5, 7, 4, 6, 13] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l134 : (S 16 MR WR [5, 7, 4, 6, 14]).card = 300 :=
-  leaf hA [5, 7, 4, 6, 14] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l134 := certifiedLeaf hA [5, 7, 4, 6, 14] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l135 : (S 16 MR WR [5, 7, 4, 6, 15]).card = 200 :=
-  leaf hA [5, 7, 4, 6, 15] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l135 := certifiedLeaf hA [5, 7, 4, 6, 15] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l136 : (S 16 MR WR [5, 7, 6]).card = 0 :=
-  leaf hA [5, 7, 6] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l136 := certifiedLeaf hA [5, 7, 6] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l137 : (S 16 MR WR [5, 8]).card = 0 :=
-  leaf hA [5, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l137 := certifiedLeaf hA [5, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l138 : (S 16 MR WR [5, 9]).card = 0 :=
-  leaf hA [5, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l138 := certifiedLeaf hA [5, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l139 : (S 16 MR WR [5, 10]).card = 0 :=
-  leaf hA [5, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l139 := certifiedLeaf hA [5, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l140 : (S 16 MR WR [5, 11]).card = 0 :=
-  leaf hA [5, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l140 := certifiedLeaf hA [5, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l141 : (S 16 MR WR [5, 12]).card = 0 :=
-  leaf hA [5, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l141 := certifiedLeaf hA [5, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l142 : (S 16 MR WR [5, 13]).card = 0 :=
-  leaf hA [5, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l142 := certifiedLeaf hA [5, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l143 : (S 16 MR WR [5, 14]).card = 0 :=
-  leaf hA [5, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l143 := certifiedLeaf hA [5, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l144 : (S 16 MR WR [5, 15]).card = 0 :=
-  leaf hA [5, 15] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l144 := certifiedLeaf hA [5, 15] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l145 : (S 16 MR WR [6, 0]).card = 0 :=
-  leaf hA [6, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l145 := certifiedLeaf hA [6, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l146 : (S 16 MR WR [6, 2]).card = 0 :=
-  leaf hA [6, 2] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l146 := certifiedLeaf hA [6, 2] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l147 : (S 16 MR WR [6, 4, 0]).card = 0 :=
-  leaf hA [6, 4, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l147 := certifiedLeaf hA [6, 4, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l148 : (S 16 MR WR [6, 4, 1]).card = 0 :=
-  leaf hA [6, 4, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l148 := certifiedLeaf hA [6, 4, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l149 : (S 16 MR WR [6, 4, 7, 0]).card = 0 :=
-  leaf hA [6, 4, 7, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l149 := certifiedLeaf hA [6, 4, 7, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l150 : (S 16 MR WR [6, 4, 7, 5, 0]).card = 536 :=
-  leaf hA [6, 4, 7, 5, 0] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l150 := certifiedLeaf hA [6, 4, 7, 5, 0] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l151 : (S 16 MR WR [6, 4, 7, 5, 1]).card = 804 :=
-  leaf hA [6, 4, 7, 5, 1] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l151 := certifiedLeaf hA [6, 4, 7, 5, 1] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l152 : (S 16 MR WR [6, 4, 7, 5, 2]).card = 924 :=
-  leaf hA [6, 4, 7, 5, 2] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l152 := certifiedLeaf hA [6, 4, 7, 5, 2] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l153 : (S 16 MR WR [6, 4, 7, 5, 3]).card = 756 :=
-  leaf hA [6, 4, 7, 5, 3] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l153 := certifiedLeaf hA [6, 4, 7, 5, 3] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l154 : (S 16 MR WR [6, 4, 7, 5, 8]).card = 0 :=
-  leaf hA [6, 4, 7, 5, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l154 := certifiedLeaf hA [6, 4, 7, 5, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l155 : (S 16 MR WR [6, 4, 7, 5, 9]).card = 0 :=
-  leaf hA [6, 4, 7, 5, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l155 := certifiedLeaf hA [6, 4, 7, 5, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l156 : (S 16 MR WR [6, 4, 7, 5, 10]).card = 0 :=
-  leaf hA [6, 4, 7, 5, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l156 := certifiedLeaf hA [6, 4, 7, 5, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l157 : (S 16 MR WR [6, 4, 7, 5, 11]).card = 0 :=
-  leaf hA [6, 4, 7, 5, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l157 := certifiedLeaf hA [6, 4, 7, 5, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l158 : (S 16 MR WR [6, 4, 7, 5, 12]).card = 420 :=
-  leaf hA [6, 4, 7, 5, 12] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l158 := certifiedLeaf hA [6, 4, 7, 5, 12] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l159 : (S 16 MR WR [6, 4, 7, 5, 13]).card = 420 :=
-  leaf hA [6, 4, 7, 5, 13] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l159 := certifiedLeaf hA [6, 4, 7, 5, 13] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l160 : (S 16 MR WR [6, 4, 7, 5, 14]).card = 300 :=
-  leaf hA [6, 4, 7, 5, 14] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l160 := certifiedLeaf hA [6, 4, 7, 5, 14] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l161 : (S 16 MR WR [6, 4, 7, 5, 15]).card = 200 :=
-  leaf hA [6, 4, 7, 5, 15] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l161 := certifiedLeaf hA [6, 4, 7, 5, 15] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l162 : (S 16 MR WR [6, 7, 0]).card = 0 :=
-  leaf hA [6, 7, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l162 := certifiedLeaf hA [6, 7, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l163 : (S 16 MR WR [6, 7, 1]).card = 0 :=
-  leaf hA [6, 7, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l163 := certifiedLeaf hA [6, 7, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l164 : (S 16 MR WR [6, 7, 4, 0]).card = 0 :=
-  leaf hA [6, 7, 4, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l164 := certifiedLeaf hA [6, 7, 4, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l165 : (S 16 MR WR [6, 7, 4, 5, 0]).card = 536 :=
-  leaf hA [6, 7, 4, 5, 0] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l165 := certifiedLeaf hA [6, 7, 4, 5, 0] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l166 : (S 16 MR WR [6, 7, 4, 5, 1]).card = 804 :=
-  leaf hA [6, 7, 4, 5, 1] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l166 := certifiedLeaf hA [6, 7, 4, 5, 1] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l167 : (S 16 MR WR [6, 7, 4, 5, 2]).card = 924 :=
-  leaf hA [6, 7, 4, 5, 2] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l167 := certifiedLeaf hA [6, 7, 4, 5, 2] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l168 : (S 16 MR WR [6, 7, 4, 5, 3]).card = 756 :=
-  leaf hA [6, 7, 4, 5, 3] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l168 := certifiedLeaf hA [6, 7, 4, 5, 3] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l169 : (S 16 MR WR [6, 7, 4, 5, 8]).card = 0 :=
-  leaf hA [6, 7, 4, 5, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l169 := certifiedLeaf hA [6, 7, 4, 5, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l170 : (S 16 MR WR [6, 7, 4, 5, 9]).card = 0 :=
-  leaf hA [6, 7, 4, 5, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l170 := certifiedLeaf hA [6, 7, 4, 5, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l171 : (S 16 MR WR [6, 7, 4, 5, 10]).card = 0 :=
-  leaf hA [6, 7, 4, 5, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l171 := certifiedLeaf hA [6, 7, 4, 5, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l172 : (S 16 MR WR [6, 7, 4, 5, 11]).card = 0 :=
-  leaf hA [6, 7, 4, 5, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l172 := certifiedLeaf hA [6, 7, 4, 5, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l173 : (S 16 MR WR [6, 7, 4, 5, 12]).card = 420 :=
-  leaf hA [6, 7, 4, 5, 12] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l173 := certifiedLeaf hA [6, 7, 4, 5, 12] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l174 : (S 16 MR WR [6, 7, 4, 5, 13]).card = 420 :=
-  leaf hA [6, 7, 4, 5, 13] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l174 := certifiedLeaf hA [6, 7, 4, 5, 13] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l175 : (S 16 MR WR [6, 7, 4, 5, 14]).card = 300 :=
-  leaf hA [6, 7, 4, 5, 14] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l175 := certifiedLeaf hA [6, 7, 4, 5, 14] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l176 : (S 16 MR WR [6, 7, 4, 5, 15]).card = 200 :=
-  leaf hA [6, 7, 4, 5, 15] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l176 := certifiedLeaf hA [6, 7, 4, 5, 15] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l177 : (S 16 MR WR [6, 7, 5, 0]).card = 0 :=
-  leaf hA [6, 7, 5, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l177 := certifiedLeaf hA [6, 7, 5, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l178 : (S 16 MR WR [6, 7, 5, 4, 0]).card = 536 :=
-  leaf hA [6, 7, 5, 4, 0] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l178 := certifiedLeaf hA [6, 7, 5, 4, 0] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l179 : (S 16 MR WR [6, 7, 5, 4, 1]).card = 804 :=
-  leaf hA [6, 7, 5, 4, 1] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l179 := certifiedLeaf hA [6, 7, 5, 4, 1] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l180 : (S 16 MR WR [6, 7, 5, 4, 2]).card = 924 :=
-  leaf hA [6, 7, 5, 4, 2] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l180 := certifiedLeaf hA [6, 7, 5, 4, 2] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l181 : (S 16 MR WR [6, 7, 5, 4, 3]).card = 756 :=
-  leaf hA [6, 7, 5, 4, 3] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l181 := certifiedLeaf hA [6, 7, 5, 4, 3] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l182 : (S 16 MR WR [6, 7, 5, 4, 8]).card = 0 :=
-  leaf hA [6, 7, 5, 4, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l182 := certifiedLeaf hA [6, 7, 5, 4, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l183 : (S 16 MR WR [6, 7, 5, 4, 9]).card = 0 :=
-  leaf hA [6, 7, 5, 4, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l183 := certifiedLeaf hA [6, 7, 5, 4, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l184 : (S 16 MR WR [6, 7, 5, 4, 10]).card = 0 :=
-  leaf hA [6, 7, 5, 4, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l184 := certifiedLeaf hA [6, 7, 5, 4, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l185 : (S 16 MR WR [6, 7, 5, 4, 11]).card = 0 :=
-  leaf hA [6, 7, 5, 4, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l185 := certifiedLeaf hA [6, 7, 5, 4, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l186 : (S 16 MR WR [6, 7, 5, 4, 12]).card = 420 :=
-  leaf hA [6, 7, 5, 4, 12] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l186 := certifiedLeaf hA [6, 7, 5, 4, 12] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l187 : (S 16 MR WR [6, 7, 5, 4, 13]).card = 420 :=
-  leaf hA [6, 7, 5, 4, 13] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l187 := certifiedLeaf hA [6, 7, 5, 4, 13] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l188 : (S 16 MR WR [6, 7, 5, 4, 14]).card = 300 :=
-  leaf hA [6, 7, 5, 4, 14] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l188 := certifiedLeaf hA [6, 7, 5, 4, 14] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l189 : (S 16 MR WR [6, 7, 5, 4, 15]).card = 200 :=
-  leaf hA [6, 7, 5, 4, 15] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l189 := certifiedLeaf hA [6, 7, 5, 4, 15] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l190 : (S 16 MR WR [6, 7, 5, 8]).card = 0 :=
-  leaf hA [6, 7, 5, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l190 := certifiedLeaf hA [6, 7, 5, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l191 : (S 16 MR WR [6, 7, 5, 9]).card = 0 :=
-  leaf hA [6, 7, 5, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l191 := certifiedLeaf hA [6, 7, 5, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l192 : (S 16 MR WR [6, 7, 5, 10]).card = 0 :=
-  leaf hA [6, 7, 5, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l192 := certifiedLeaf hA [6, 7, 5, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l193 : (S 16 MR WR [6, 7, 5, 11]).card = 536 :=
-  leaf hA [6, 7, 5, 11] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l193 := certifiedLeaf hA [6, 7, 5, 11] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l194 : (S 16 MR WR [6, 7, 5, 12]).card = 0 :=
-  leaf hA [6, 7, 5, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l194 := certifiedLeaf hA [6, 7, 5, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l195 : (S 16 MR WR [6, 7, 5, 13]).card = 0 :=
-  leaf hA [6, 7, 5, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l195 := certifiedLeaf hA [6, 7, 5, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l196 : (S 16 MR WR [6, 7, 5, 14]).card = 0 :=
-  leaf hA [6, 7, 5, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l196 := certifiedLeaf hA [6, 7, 5, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l197 : (S 16 MR WR [6, 7, 5, 15]).card = 0 :=
-  leaf hA [6, 7, 5, 15] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l197 := certifiedLeaf hA [6, 7, 5, 15] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l198 : (S 16 MR WR [6, 7, 8]).card = 0 :=
-  leaf hA [6, 7, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l198 := certifiedLeaf hA [6, 7, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l199 : (S 16 MR WR [6, 7, 9]).card = 0 :=
-  leaf hA [6, 7, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l199 := certifiedLeaf hA [6, 7, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l200 : (S 16 MR WR [6, 7, 10]).card = 1608 :=
-  leaf hA [6, 7, 10] 1608 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l200 := certifiedLeaf hA [6, 7, 10] 1608 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l201 : (S 16 MR WR [6, 7, 11]).card = 1072 :=
-  leaf hA [6, 7, 11] 1072 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l201 := certifiedLeaf hA [6, 7, 11] 1072 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l202 : (S 16 MR WR [6, 7, 12]).card = 0 :=
-  leaf hA [6, 7, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l202 := certifiedLeaf hA [6, 7, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l203 : (S 16 MR WR [6, 7, 13]).card = 0 :=
-  leaf hA [6, 7, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l203 := certifiedLeaf hA [6, 7, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l204 : (S 16 MR WR [6, 7, 14]).card = 0 :=
-  leaf hA [6, 7, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l204 := certifiedLeaf hA [6, 7, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l205 : (S 16 MR WR [6, 7, 15]).card = 0 :=
-  leaf hA [6, 7, 15] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l205 := certifiedLeaf hA [6, 7, 15] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l206 : (S 16 MR WR [7, 0]).card = 0 :=
-  leaf hA [7, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l206 := certifiedLeaf hA [7, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l207 : (S 16 MR WR [7, 2]).card = 0 :=
-  leaf hA [7, 2] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l207 := certifiedLeaf hA [7, 2] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l208 : (S 16 MR WR [7, 4]).card = 0 :=
-  leaf hA [7, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l208 := certifiedLeaf hA [7, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l209 : (S 16 MR WR [7, 6, 0]).card = 0 :=
-  leaf hA [7, 6, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l209 := certifiedLeaf hA [7, 6, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l210 : (S 16 MR WR [7, 6, 1]).card = 0 :=
-  leaf hA [7, 6, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l210 := certifiedLeaf hA [7, 6, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l211 : (S 16 MR WR [7, 6, 4, 0]).card = 0 :=
-  leaf hA [7, 6, 4, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l211 := certifiedLeaf hA [7, 6, 4, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l212 : (S 16 MR WR [7, 6, 4, 5, 0]).card = 536 :=
-  leaf hA [7, 6, 4, 5, 0] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l212 := certifiedLeaf hA [7, 6, 4, 5, 0] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l213 : (S 16 MR WR [7, 6, 4, 5, 1]).card = 804 :=
-  leaf hA [7, 6, 4, 5, 1] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l213 := certifiedLeaf hA [7, 6, 4, 5, 1] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l214 : (S 16 MR WR [7, 6, 4, 5, 2]).card = 924 :=
-  leaf hA [7, 6, 4, 5, 2] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l214 := certifiedLeaf hA [7, 6, 4, 5, 2] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l215 : (S 16 MR WR [7, 6, 4, 5, 3]).card = 756 :=
-  leaf hA [7, 6, 4, 5, 3] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l215 := certifiedLeaf hA [7, 6, 4, 5, 3] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l216 : (S 16 MR WR [7, 6, 4, 5, 8]).card = 0 :=
-  leaf hA [7, 6, 4, 5, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l216 := certifiedLeaf hA [7, 6, 4, 5, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l217 : (S 16 MR WR [7, 6, 4, 5, 9]).card = 0 :=
-  leaf hA [7, 6, 4, 5, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l217 := certifiedLeaf hA [7, 6, 4, 5, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l218 : (S 16 MR WR [7, 6, 4, 5, 10]).card = 0 :=
-  leaf hA [7, 6, 4, 5, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l218 := certifiedLeaf hA [7, 6, 4, 5, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l219 : (S 16 MR WR [7, 6, 4, 5, 11]).card = 0 :=
-  leaf hA [7, 6, 4, 5, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l219 := certifiedLeaf hA [7, 6, 4, 5, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l220 : (S 16 MR WR [7, 6, 4, 5, 12]).card = 420 :=
-  leaf hA [7, 6, 4, 5, 12] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l220 := certifiedLeaf hA [7, 6, 4, 5, 12] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l221 : (S 16 MR WR [7, 6, 4, 5, 13]).card = 420 :=
-  leaf hA [7, 6, 4, 5, 13] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l221 := certifiedLeaf hA [7, 6, 4, 5, 13] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l222 : (S 16 MR WR [7, 6, 4, 5, 14]).card = 300 :=
-  leaf hA [7, 6, 4, 5, 14] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l222 := certifiedLeaf hA [7, 6, 4, 5, 14] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l223 : (S 16 MR WR [7, 6, 4, 5, 15]).card = 200 :=
-  leaf hA [7, 6, 4, 5, 15] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l223 := certifiedLeaf hA [7, 6, 4, 5, 15] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l224 : (S 16 MR WR [7, 6, 5, 0]).card = 0 :=
-  leaf hA [7, 6, 5, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l224 := certifiedLeaf hA [7, 6, 5, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l225 : (S 16 MR WR [7, 6, 5, 4, 0]).card = 536 :=
-  leaf hA [7, 6, 5, 4, 0] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l225 := certifiedLeaf hA [7, 6, 5, 4, 0] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l226 : (S 16 MR WR [7, 6, 5, 4, 1]).card = 804 :=
-  leaf hA [7, 6, 5, 4, 1] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l226 := certifiedLeaf hA [7, 6, 5, 4, 1] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l227 : (S 16 MR WR [7, 6, 5, 4, 2]).card = 924 :=
-  leaf hA [7, 6, 5, 4, 2] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l227 := certifiedLeaf hA [7, 6, 5, 4, 2] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l228 : (S 16 MR WR [7, 6, 5, 4, 3]).card = 756 :=
-  leaf hA [7, 6, 5, 4, 3] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l228 := certifiedLeaf hA [7, 6, 5, 4, 3] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l229 : (S 16 MR WR [7, 6, 5, 4, 8]).card = 0 :=
-  leaf hA [7, 6, 5, 4, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l229 := certifiedLeaf hA [7, 6, 5, 4, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l230 : (S 16 MR WR [7, 6, 5, 4, 9]).card = 0 :=
-  leaf hA [7, 6, 5, 4, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l230 := certifiedLeaf hA [7, 6, 5, 4, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l231 : (S 16 MR WR [7, 6, 5, 4, 10]).card = 0 :=
-  leaf hA [7, 6, 5, 4, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l231 := certifiedLeaf hA [7, 6, 5, 4, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l232 : (S 16 MR WR [7, 6, 5, 4, 11]).card = 0 :=
-  leaf hA [7, 6, 5, 4, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l232 := certifiedLeaf hA [7, 6, 5, 4, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l233 : (S 16 MR WR [7, 6, 5, 4, 12]).card = 420 :=
-  leaf hA [7, 6, 5, 4, 12] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l233 := certifiedLeaf hA [7, 6, 5, 4, 12] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l234 : (S 16 MR WR [7, 6, 5, 4, 13]).card = 420 :=
-  leaf hA [7, 6, 5, 4, 13] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l234 := certifiedLeaf hA [7, 6, 5, 4, 13] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l235 : (S 16 MR WR [7, 6, 5, 4, 14]).card = 300 :=
-  leaf hA [7, 6, 5, 4, 14] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l235 := certifiedLeaf hA [7, 6, 5, 4, 14] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l236 : (S 16 MR WR [7, 6, 5, 4, 15]).card = 200 :=
-  leaf hA [7, 6, 5, 4, 15] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l236 := certifiedLeaf hA [7, 6, 5, 4, 15] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l237 : (S 16 MR WR [7, 6, 5, 8]).card = 0 :=
-  leaf hA [7, 6, 5, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l237 := certifiedLeaf hA [7, 6, 5, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l238 : (S 16 MR WR [7, 6, 5, 9]).card = 0 :=
-  leaf hA [7, 6, 5, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l238 := certifiedLeaf hA [7, 6, 5, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l239 : (S 16 MR WR [7, 6, 5, 10]).card = 0 :=
-  leaf hA [7, 6, 5, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l239 := certifiedLeaf hA [7, 6, 5, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l240 : (S 16 MR WR [7, 6, 5, 11]).card = 536 :=
-  leaf hA [7, 6, 5, 11] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l240 := certifiedLeaf hA [7, 6, 5, 11] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l241 : (S 16 MR WR [7, 6, 5, 12]).card = 0 :=
-  leaf hA [7, 6, 5, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l241 := certifiedLeaf hA [7, 6, 5, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l242 : (S 16 MR WR [7, 6, 5, 13]).card = 0 :=
-  leaf hA [7, 6, 5, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l242 := certifiedLeaf hA [7, 6, 5, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l243 : (S 16 MR WR [7, 6, 5, 14]).card = 0 :=
-  leaf hA [7, 6, 5, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l243 := certifiedLeaf hA [7, 6, 5, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l244 : (S 16 MR WR [7, 6, 5, 15]).card = 0 :=
-  leaf hA [7, 6, 5, 15] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l244 := certifiedLeaf hA [7, 6, 5, 15] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l245 : (S 16 MR WR [7, 6, 8]).card = 0 :=
-  leaf hA [7, 6, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l245 := certifiedLeaf hA [7, 6, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l246 : (S 16 MR WR [7, 6, 9]).card = 0 :=
-  leaf hA [7, 6, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l246 := certifiedLeaf hA [7, 6, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l247 : (S 16 MR WR [7, 6, 10]).card = 1608 :=
-  leaf hA [7, 6, 10] 1608 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l247 := certifiedLeaf hA [7, 6, 10] 1608 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l248 : (S 16 MR WR [7, 6, 11]).card = 1072 :=
-  leaf hA [7, 6, 11] 1072 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l248 := certifiedLeaf hA [7, 6, 11] 1072 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l249 : (S 16 MR WR [7, 6, 12]).card = 0 :=
-  leaf hA [7, 6, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l249 := certifiedLeaf hA [7, 6, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l250 : (S 16 MR WR [7, 6, 13]).card = 0 :=
-  leaf hA [7, 6, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l250 := certifiedLeaf hA [7, 6, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l251 : (S 16 MR WR [7, 6, 14]).card = 0 :=
-  leaf hA [7, 6, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l251 := certifiedLeaf hA [7, 6, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l252 : (S 16 MR WR [7, 6, 15]).card = 0 :=
-  leaf hA [7, 6, 15] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l252 := certifiedLeaf hA [7, 6, 15] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l253 : (S 16 MR WR [7, 8]).card = 0 :=
-  leaf hA [7, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l253 := certifiedLeaf hA [7, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l254 : (S 16 MR WR [7, 9, 0]).card = 0 :=
-  leaf hA [7, 9, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l254 := certifiedLeaf hA [7, 9, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l255 : (S 16 MR WR [7, 9, 1]).card = 0 :=
-  leaf hA [7, 9, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l255 := certifiedLeaf hA [7, 9, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l256 : (S 16 MR WR [7, 9, 4]).card = 536 :=
-  leaf hA [7, 9, 4] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l256 := certifiedLeaf hA [7, 9, 4] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l257 : (S 16 MR WR [7, 9, 5]).card = 804 :=
-  leaf hA [7, 9, 5] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l257 := certifiedLeaf hA [7, 9, 5] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l258 : (S 16 MR WR [7, 9, 8]).card = 0 :=
-  leaf hA [7, 9, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l258 := certifiedLeaf hA [7, 9, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l259 : (S 16 MR WR [7, 9, 10]).card = 804 :=
-  leaf hA [7, 9, 10] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l259 := certifiedLeaf hA [7, 9, 10] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l260 : (S 16 MR WR [7, 9, 11]).card = 536 :=
-  leaf hA [7, 9, 11] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l260 := certifiedLeaf hA [7, 9, 11] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l261 : (S 16 MR WR [7, 10]).card = 0 :=
-  leaf hA [7, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l261 := certifiedLeaf hA [7, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l262 : (S 16 MR WR [7, 11]).card = 0 :=
-  leaf hA [7, 11] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l262 := certifiedLeaf hA [7, 11] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l263 : (S 16 MR WR [7, 12]).card = 0 :=
-  leaf hA [7, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l263 := certifiedLeaf hA [7, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l264 : (S 16 MR WR [7, 13]).card = 0 :=
-  leaf hA [7, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l264 := certifiedLeaf hA [7, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l265 : (S 16 MR WR [7, 14]).card = 0 :=
-  leaf hA [7, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l265 := certifiedLeaf hA [7, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l266 : (S 16 MR WR [7, 15]).card = 0 :=
-  leaf hA [7, 15] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l266 := certifiedLeaf hA [7, 15] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l267 : (S 16 MR WR [8, 0]).card = 0 :=
-  leaf hA [8, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l267 := certifiedLeaf hA [8, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l268 : (S 16 MR WR [8, 2]).card = 0 :=
-  leaf hA [8, 2] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l268 := certifiedLeaf hA [8, 2] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l269 : (S 16 MR WR [8, 4]).card = 0 :=
-  leaf hA [8, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l269 := certifiedLeaf hA [8, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l270 : (S 16 MR WR [8, 6, 0]).card = 0 :=
-  leaf hA [8, 6, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l270 := certifiedLeaf hA [8, 6, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l271 : (S 16 MR WR [8, 6, 1]).card = 0 :=
-  leaf hA [8, 6, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l271 := certifiedLeaf hA [8, 6, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l272 : (S 16 MR WR [8, 6, 4]).card = 536 :=
-  leaf hA [8, 6, 4] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l272 := certifiedLeaf hA [8, 6, 4] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l273 : (S 16 MR WR [8, 6, 5]).card = 804 :=
-  leaf hA [8, 6, 5] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l273 := certifiedLeaf hA [8, 6, 5] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l274 : (S 16 MR WR [8, 6, 10]).card = 804 :=
-  leaf hA [8, 6, 10] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l274 := certifiedLeaf hA [8, 6, 10] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l275 : (S 16 MR WR [8, 6, 11]).card = 536 :=
-  leaf hA [8, 6, 11] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l275 := certifiedLeaf hA [8, 6, 11] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l276 : (S 16 MR WR [8, 9, 0]).card = 0 :=
-  leaf hA [8, 9, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l276 := certifiedLeaf hA [8, 9, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l277 : (S 16 MR WR [8, 9, 1]).card = 0 :=
-  leaf hA [8, 9, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l277 := certifiedLeaf hA [8, 9, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l278 : (S 16 MR WR [8, 9, 4]).card = 1072 :=
-  leaf hA [8, 9, 4] 1072 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l278 := certifiedLeaf hA [8, 9, 4] 1072 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l279 : (S 16 MR WR [8, 9, 5]).card = 1608 :=
-  leaf hA [8, 9, 5] 1608 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l279 := certifiedLeaf hA [8, 9, 5] 1608 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l280 : (S 16 MR WR [8, 9, 10, 0]).card = 0 :=
-  leaf hA [8, 9, 10, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l280 := certifiedLeaf hA [8, 9, 10, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l281 : (S 16 MR WR [8, 9, 10, 4]).card = 536 :=
-  leaf hA [8, 9, 10, 4] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l281 := certifiedLeaf hA [8, 9, 10, 4] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l282 : (S 16 MR WR [8, 9, 10, 11, 0]).card = 200 :=
-  leaf hA [8, 9, 10, 11, 0] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l282 := certifiedLeaf hA [8, 9, 10, 11, 0] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l283 : (S 16 MR WR [8, 9, 10, 11, 1]).card = 300 :=
-  leaf hA [8, 9, 10, 11, 1] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l283 := certifiedLeaf hA [8, 9, 10, 11, 1] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l284 : (S 16 MR WR [8, 9, 10, 11, 2]).card = 420 :=
-  leaf hA [8, 9, 10, 11, 2] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l284 := certifiedLeaf hA [8, 9, 10, 11, 2] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l285 : (S 16 MR WR [8, 9, 10, 11, 3]).card = 420 :=
-  leaf hA [8, 9, 10, 11, 3] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l285 := certifiedLeaf hA [8, 9, 10, 11, 3] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l286 : (S 16 MR WR [8, 9, 10, 11, 12]).card = 756 :=
-  leaf hA [8, 9, 10, 11, 12] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l286 := certifiedLeaf hA [8, 9, 10, 11, 12] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l287 : (S 16 MR WR [8, 9, 10, 11, 13]).card = 924 :=
-  leaf hA [8, 9, 10, 11, 13] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l287 := certifiedLeaf hA [8, 9, 10, 11, 13] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l288 : (S 16 MR WR [8, 9, 10, 11, 14]).card = 804 :=
-  leaf hA [8, 9, 10, 11, 14] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l288 := certifiedLeaf hA [8, 9, 10, 11, 14] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l289 : (S 16 MR WR [8, 9, 10, 11, 15]).card = 536 :=
-  leaf hA [8, 9, 10, 11, 15] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l289 := certifiedLeaf hA [8, 9, 10, 11, 15] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l290 : (S 16 MR WR [8, 9, 11, 0]).card = 0 :=
-  leaf hA [8, 9, 11, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l290 := certifiedLeaf hA [8, 9, 11, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l291 : (S 16 MR WR [8, 9, 11, 4]).card = 0 :=
-  leaf hA [8, 9, 11, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l291 := certifiedLeaf hA [8, 9, 11, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l292 : (S 16 MR WR [8, 9, 11, 10, 0]).card = 200 :=
-  leaf hA [8, 9, 11, 10, 0] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l292 := certifiedLeaf hA [8, 9, 11, 10, 0] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l293 : (S 16 MR WR [8, 9, 11, 10, 1]).card = 300 :=
-  leaf hA [8, 9, 11, 10, 1] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l293 := certifiedLeaf hA [8, 9, 11, 10, 1] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l294 : (S 16 MR WR [8, 9, 11, 10, 2]).card = 420 :=
-  leaf hA [8, 9, 11, 10, 2] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l294 := certifiedLeaf hA [8, 9, 11, 10, 2] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l295 : (S 16 MR WR [8, 9, 11, 10, 3]).card = 420 :=
-  leaf hA [8, 9, 11, 10, 3] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l295 := certifiedLeaf hA [8, 9, 11, 10, 3] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l296 : (S 16 MR WR [8, 9, 11, 10, 12]).card = 756 :=
-  leaf hA [8, 9, 11, 10, 12] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l296 := certifiedLeaf hA [8, 9, 11, 10, 12] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l297 : (S 16 MR WR [8, 9, 11, 10, 13]).card = 924 :=
-  leaf hA [8, 9, 11, 10, 13] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l297 := certifiedLeaf hA [8, 9, 11, 10, 13] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l298 : (S 16 MR WR [8, 9, 11, 10, 14]).card = 804 :=
-  leaf hA [8, 9, 11, 10, 14] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l298 := certifiedLeaf hA [8, 9, 11, 10, 14] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l299 : (S 16 MR WR [8, 9, 11, 10, 15]).card = 536 :=
-  leaf hA [8, 9, 11, 10, 15] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l299 := certifiedLeaf hA [8, 9, 11, 10, 15] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l300 : (S 16 MR WR [9, 0]).card = 0 :=
-  leaf hA [9, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l300 := certifiedLeaf hA [9, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l301 : (S 16 MR WR [9, 2]).card = 0 :=
-  leaf hA [9, 2] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l301 := certifiedLeaf hA [9, 2] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l302 : (S 16 MR WR [9, 4]).card = 0 :=
-  leaf hA [9, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l302 := certifiedLeaf hA [9, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l303 : (S 16 MR WR [9, 6]).card = 0 :=
-  leaf hA [9, 6] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l303 := certifiedLeaf hA [9, 6] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l304 : (S 16 MR WR [9, 8, 0]).card = 0 :=
-  leaf hA [9, 8, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l304 := certifiedLeaf hA [9, 8, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l305 : (S 16 MR WR [9, 8, 1]).card = 0 :=
-  leaf hA [9, 8, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l305 := certifiedLeaf hA [9, 8, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l306 : (S 16 MR WR [9, 8, 4]).card = 1072 :=
-  leaf hA [9, 8, 4] 1072 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l306 := certifiedLeaf hA [9, 8, 4] 1072 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l307 : (S 16 MR WR [9, 8, 5]).card = 1608 :=
-  leaf hA [9, 8, 5] 1608 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l307 := certifiedLeaf hA [9, 8, 5] 1608 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l308 : (S 16 MR WR [9, 8, 10, 0]).card = 0 :=
-  leaf hA [9, 8, 10, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l308 := certifiedLeaf hA [9, 8, 10, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l309 : (S 16 MR WR [9, 8, 10, 4]).card = 536 :=
-  leaf hA [9, 8, 10, 4] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l309 := certifiedLeaf hA [9, 8, 10, 4] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l310 : (S 16 MR WR [9, 8, 10, 11, 0]).card = 200 :=
-  leaf hA [9, 8, 10, 11, 0] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l310 := certifiedLeaf hA [9, 8, 10, 11, 0] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l311 : (S 16 MR WR [9, 8, 10, 11, 1]).card = 300 :=
-  leaf hA [9, 8, 10, 11, 1] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l311 := certifiedLeaf hA [9, 8, 10, 11, 1] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l312 : (S 16 MR WR [9, 8, 10, 11, 2]).card = 420 :=
-  leaf hA [9, 8, 10, 11, 2] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l312 := certifiedLeaf hA [9, 8, 10, 11, 2] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l313 : (S 16 MR WR [9, 8, 10, 11, 3]).card = 420 :=
-  leaf hA [9, 8, 10, 11, 3] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l313 := certifiedLeaf hA [9, 8, 10, 11, 3] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l314 : (S 16 MR WR [9, 8, 10, 11, 12]).card = 756 :=
-  leaf hA [9, 8, 10, 11, 12] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l314 := certifiedLeaf hA [9, 8, 10, 11, 12] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l315 : (S 16 MR WR [9, 8, 10, 11, 13]).card = 924 :=
-  leaf hA [9, 8, 10, 11, 13] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l315 := certifiedLeaf hA [9, 8, 10, 11, 13] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l316 : (S 16 MR WR [9, 8, 10, 11, 14]).card = 804 :=
-  leaf hA [9, 8, 10, 11, 14] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l316 := certifiedLeaf hA [9, 8, 10, 11, 14] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l317 : (S 16 MR WR [9, 8, 10, 11, 15]).card = 536 :=
-  leaf hA [9, 8, 10, 11, 15] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l317 := certifiedLeaf hA [9, 8, 10, 11, 15] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l318 : (S 16 MR WR [9, 8, 11, 0]).card = 0 :=
-  leaf hA [9, 8, 11, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l318 := certifiedLeaf hA [9, 8, 11, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l319 : (S 16 MR WR [9, 8, 11, 4]).card = 0 :=
-  leaf hA [9, 8, 11, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l319 := certifiedLeaf hA [9, 8, 11, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l320 : (S 16 MR WR [9, 8, 11, 10, 0]).card = 200 :=
-  leaf hA [9, 8, 11, 10, 0] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l320 := certifiedLeaf hA [9, 8, 11, 10, 0] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l321 : (S 16 MR WR [9, 8, 11, 10, 1]).card = 300 :=
-  leaf hA [9, 8, 11, 10, 1] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l321 := certifiedLeaf hA [9, 8, 11, 10, 1] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l322 : (S 16 MR WR [9, 8, 11, 10, 2]).card = 420 :=
-  leaf hA [9, 8, 11, 10, 2] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l322 := certifiedLeaf hA [9, 8, 11, 10, 2] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l323 : (S 16 MR WR [9, 8, 11, 10, 3]).card = 420 :=
-  leaf hA [9, 8, 11, 10, 3] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l323 := certifiedLeaf hA [9, 8, 11, 10, 3] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l324 : (S 16 MR WR [9, 8, 11, 10, 12]).card = 756 :=
-  leaf hA [9, 8, 11, 10, 12] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l324 := certifiedLeaf hA [9, 8, 11, 10, 12] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l325 : (S 16 MR WR [9, 8, 11, 10, 13]).card = 924 :=
-  leaf hA [9, 8, 11, 10, 13] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l325 := certifiedLeaf hA [9, 8, 11, 10, 13] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l326 : (S 16 MR WR [9, 8, 11, 10, 14]).card = 804 :=
-  leaf hA [9, 8, 11, 10, 14] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l326 := certifiedLeaf hA [9, 8, 11, 10, 14] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l327 : (S 16 MR WR [9, 8, 11, 10, 15]).card = 536 :=
-  leaf hA [9, 8, 11, 10, 15] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l327 := certifiedLeaf hA [9, 8, 11, 10, 15] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l328 : (S 16 MR WR [9, 10]).card = 0 :=
-  leaf hA [9, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l328 := certifiedLeaf hA [9, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l329 : (S 16 MR WR [9, 11, 0]).card = 0 :=
-  leaf hA [9, 11, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l329 := certifiedLeaf hA [9, 11, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l330 : (S 16 MR WR [9, 11, 1]).card = 0 :=
-  leaf hA [9, 11, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l330 := certifiedLeaf hA [9, 11, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l331 : (S 16 MR WR [9, 11, 4]).card = 0 :=
-  leaf hA [9, 11, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l331 := certifiedLeaf hA [9, 11, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l332 : (S 16 MR WR [9, 11, 5]).card = 0 :=
-  leaf hA [9, 11, 5] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l332 := certifiedLeaf hA [9, 11, 5] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l333 : (S 16 MR WR [9, 11, 8, 0]).card = 0 :=
-  leaf hA [9, 11, 8, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l333 := certifiedLeaf hA [9, 11, 8, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l334 : (S 16 MR WR [9, 11, 8, 4]).card = 0 :=
-  leaf hA [9, 11, 8, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l334 := certifiedLeaf hA [9, 11, 8, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l335 : (S 16 MR WR [9, 11, 8, 10, 0]).card = 200 :=
-  leaf hA [9, 11, 8, 10, 0] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l335 := certifiedLeaf hA [9, 11, 8, 10, 0] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l336 : (S 16 MR WR [9, 11, 8, 10, 1]).card = 300 :=
-  leaf hA [9, 11, 8, 10, 1] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l336 := certifiedLeaf hA [9, 11, 8, 10, 1] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l337 : (S 16 MR WR [9, 11, 8, 10, 2]).card = 420 :=
-  leaf hA [9, 11, 8, 10, 2] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l337 := certifiedLeaf hA [9, 11, 8, 10, 2] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l338 : (S 16 MR WR [9, 11, 8, 10, 3]).card = 420 :=
-  leaf hA [9, 11, 8, 10, 3] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l338 := certifiedLeaf hA [9, 11, 8, 10, 3] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l339 : (S 16 MR WR [9, 11, 8, 10, 12]).card = 756 :=
-  leaf hA [9, 11, 8, 10, 12] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l339 := certifiedLeaf hA [9, 11, 8, 10, 12] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l340 : (S 16 MR WR [9, 11, 8, 10, 13]).card = 924 :=
-  leaf hA [9, 11, 8, 10, 13] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l340 := certifiedLeaf hA [9, 11, 8, 10, 13] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l341 : (S 16 MR WR [9, 11, 8, 10, 14]).card = 804 :=
-  leaf hA [9, 11, 8, 10, 14] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l341 := certifiedLeaf hA [9, 11, 8, 10, 14] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l342 : (S 16 MR WR [9, 11, 8, 10, 15]).card = 536 :=
-  leaf hA [9, 11, 8, 10, 15] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l342 := certifiedLeaf hA [9, 11, 8, 10, 15] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l343 : (S 16 MR WR [9, 11, 10]).card = 0 :=
-  leaf hA [9, 11, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l343 := certifiedLeaf hA [9, 11, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l344 : (S 16 MR WR [9, 12]).card = 0 :=
-  leaf hA [9, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l344 := certifiedLeaf hA [9, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l345 : (S 16 MR WR [9, 13]).card = 0 :=
-  leaf hA [9, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l345 := certifiedLeaf hA [9, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l346 : (S 16 MR WR [9, 14]).card = 0 :=
-  leaf hA [9, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l346 := certifiedLeaf hA [9, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l347 : (S 16 MR WR [9, 15]).card = 0 :=
-  leaf hA [9, 15] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l347 := certifiedLeaf hA [9, 15] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l348 : (S 16 MR WR [10, 0]).card = 0 :=
-  leaf hA [10, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l348 := certifiedLeaf hA [10, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l349 : (S 16 MR WR [10, 2]).card = 0 :=
-  leaf hA [10, 2] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l349 := certifiedLeaf hA [10, 2] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l350 : (S 16 MR WR [10, 4]).card = 0 :=
-  leaf hA [10, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l350 := certifiedLeaf hA [10, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l351 : (S 16 MR WR [10, 6]).card = 0 :=
-  leaf hA [10, 6] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l351 := certifiedLeaf hA [10, 6] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l352 : (S 16 MR WR [10, 8, 0]).card = 0 :=
-  leaf hA [10, 8, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l352 := certifiedLeaf hA [10, 8, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l353 : (S 16 MR WR [10, 8, 1]).card = 0 :=
-  leaf hA [10, 8, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l353 := certifiedLeaf hA [10, 8, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l354 : (S 16 MR WR [10, 8, 4]).card = 0 :=
-  leaf hA [10, 8, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l354 := certifiedLeaf hA [10, 8, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l355 : (S 16 MR WR [10, 8, 5]).card = 0 :=
-  leaf hA [10, 8, 5] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l355 := certifiedLeaf hA [10, 8, 5] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l356 : (S 16 MR WR [10, 8, 11, 0]).card = 0 :=
-  leaf hA [10, 8, 11, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l356 := certifiedLeaf hA [10, 8, 11, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l357 : (S 16 MR WR [10, 8, 11, 4]).card = 0 :=
-  leaf hA [10, 8, 11, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l357 := certifiedLeaf hA [10, 8, 11, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l358 : (S 16 MR WR [10, 8, 11, 9, 0]).card = 200 :=
-  leaf hA [10, 8, 11, 9, 0] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l358 := certifiedLeaf hA [10, 8, 11, 9, 0] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l359 : (S 16 MR WR [10, 8, 11, 9, 1]).card = 300 :=
-  leaf hA [10, 8, 11, 9, 1] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l359 := certifiedLeaf hA [10, 8, 11, 9, 1] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l360 : (S 16 MR WR [10, 8, 11, 9, 2]).card = 420 :=
-  leaf hA [10, 8, 11, 9, 2] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l360 := certifiedLeaf hA [10, 8, 11, 9, 2] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l361 : (S 16 MR WR [10, 8, 11, 9, 3]).card = 420 :=
-  leaf hA [10, 8, 11, 9, 3] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l361 := certifiedLeaf hA [10, 8, 11, 9, 3] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l362 : (S 16 MR WR [10, 8, 11, 9, 12]).card = 756 :=
-  leaf hA [10, 8, 11, 9, 12] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l362 := certifiedLeaf hA [10, 8, 11, 9, 12] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l363 : (S 16 MR WR [10, 8, 11, 9, 13]).card = 924 :=
-  leaf hA [10, 8, 11, 9, 13] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l363 := certifiedLeaf hA [10, 8, 11, 9, 13] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l364 : (S 16 MR WR [10, 8, 11, 9, 14]).card = 804 :=
-  leaf hA [10, 8, 11, 9, 14] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l364 := certifiedLeaf hA [10, 8, 11, 9, 14] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l365 : (S 16 MR WR [10, 8, 11, 9, 15]).card = 536 :=
-  leaf hA [10, 8, 11, 9, 15] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l365 := certifiedLeaf hA [10, 8, 11, 9, 15] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l366 : (S 16 MR WR [10, 11, 0]).card = 0 :=
-  leaf hA [10, 11, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l366 := certifiedLeaf hA [10, 11, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l367 : (S 16 MR WR [10, 11, 1]).card = 0 :=
-  leaf hA [10, 11, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l367 := certifiedLeaf hA [10, 11, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l368 : (S 16 MR WR [10, 11, 4]).card = 0 :=
-  leaf hA [10, 11, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l368 := certifiedLeaf hA [10, 11, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l369 : (S 16 MR WR [10, 11, 5]).card = 0 :=
-  leaf hA [10, 11, 5] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l369 := certifiedLeaf hA [10, 11, 5] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l370 : (S 16 MR WR [10, 11, 8, 0]).card = 0 :=
-  leaf hA [10, 11, 8, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l370 := certifiedLeaf hA [10, 11, 8, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l371 : (S 16 MR WR [10, 11, 8, 4]).card = 0 :=
-  leaf hA [10, 11, 8, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l371 := certifiedLeaf hA [10, 11, 8, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l372 : (S 16 MR WR [10, 11, 8, 9, 0]).card = 200 :=
-  leaf hA [10, 11, 8, 9, 0] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l372 := certifiedLeaf hA [10, 11, 8, 9, 0] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l373 : (S 16 MR WR [10, 11, 8, 9, 1]).card = 300 :=
-  leaf hA [10, 11, 8, 9, 1] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l373 := certifiedLeaf hA [10, 11, 8, 9, 1] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l374 : (S 16 MR WR [10, 11, 8, 9, 2]).card = 420 :=
-  leaf hA [10, 11, 8, 9, 2] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l374 := certifiedLeaf hA [10, 11, 8, 9, 2] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l375 : (S 16 MR WR [10, 11, 8, 9, 3]).card = 420 :=
-  leaf hA [10, 11, 8, 9, 3] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l375 := certifiedLeaf hA [10, 11, 8, 9, 3] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l376 : (S 16 MR WR [10, 11, 8, 9, 12]).card = 756 :=
-  leaf hA [10, 11, 8, 9, 12] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l376 := certifiedLeaf hA [10, 11, 8, 9, 12] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l377 : (S 16 MR WR [10, 11, 8, 9, 13]).card = 924 :=
-  leaf hA [10, 11, 8, 9, 13] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l377 := certifiedLeaf hA [10, 11, 8, 9, 13] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l378 : (S 16 MR WR [10, 11, 8, 9, 14]).card = 804 :=
-  leaf hA [10, 11, 8, 9, 14] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l378 := certifiedLeaf hA [10, 11, 8, 9, 14] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l379 : (S 16 MR WR [10, 11, 8, 9, 15]).card = 536 :=
-  leaf hA [10, 11, 8, 9, 15] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l379 := certifiedLeaf hA [10, 11, 8, 9, 15] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l380 : (S 16 MR WR [10, 11, 9, 0]).card = 0 :=
-  leaf hA [10, 11, 9, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l380 := certifiedLeaf hA [10, 11, 9, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l381 : (S 16 MR WR [10, 11, 9, 4]).card = 0 :=
-  leaf hA [10, 11, 9, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l381 := certifiedLeaf hA [10, 11, 9, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l382 : (S 16 MR WR [10, 11, 9, 8, 0]).card = 200 :=
-  leaf hA [10, 11, 9, 8, 0] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l382 := certifiedLeaf hA [10, 11, 9, 8, 0] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l383 : (S 16 MR WR [10, 11, 9, 8, 1]).card = 300 :=
-  leaf hA [10, 11, 9, 8, 1] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l383 := certifiedLeaf hA [10, 11, 9, 8, 1] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l384 : (S 16 MR WR [10, 11, 9, 8, 2]).card = 420 :=
-  leaf hA [10, 11, 9, 8, 2] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l384 := certifiedLeaf hA [10, 11, 9, 8, 2] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l385 : (S 16 MR WR [10, 11, 9, 8, 3]).card = 420 :=
-  leaf hA [10, 11, 9, 8, 3] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l385 := certifiedLeaf hA [10, 11, 9, 8, 3] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l386 : (S 16 MR WR [10, 11, 9, 8, 12]).card = 756 :=
-  leaf hA [10, 11, 9, 8, 12] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l386 := certifiedLeaf hA [10, 11, 9, 8, 12] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l387 : (S 16 MR WR [10, 11, 9, 8, 13]).card = 924 :=
-  leaf hA [10, 11, 9, 8, 13] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l387 := certifiedLeaf hA [10, 11, 9, 8, 13] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l388 : (S 16 MR WR [10, 11, 9, 8, 14]).card = 804 :=
-  leaf hA [10, 11, 9, 8, 14] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l388 := certifiedLeaf hA [10, 11, 9, 8, 14] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l389 : (S 16 MR WR [10, 11, 9, 8, 15]).card = 536 :=
-  leaf hA [10, 11, 9, 8, 15] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l389 := certifiedLeaf hA [10, 11, 9, 8, 15] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l390 : (S 16 MR WR [10, 11, 9, 12]).card = 0 :=
-  leaf hA [10, 11, 9, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l390 := certifiedLeaf hA [10, 11, 9, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l391 : (S 16 MR WR [10, 11, 9, 13]).card = 0 :=
-  leaf hA [10, 11, 9, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l391 := certifiedLeaf hA [10, 11, 9, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l392 : (S 16 MR WR [10, 11, 9, 14]).card = 0 :=
-  leaf hA [10, 11, 9, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l392 := certifiedLeaf hA [10, 11, 9, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l393 : (S 16 MR WR [10, 11, 9, 15]).card = 536 :=
-  leaf hA [10, 11, 9, 15] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l393 := certifiedLeaf hA [10, 11, 9, 15] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l394 : (S 16 MR WR [10, 11, 12]).card = 0 :=
-  leaf hA [10, 11, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l394 := certifiedLeaf hA [10, 11, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l395 : (S 16 MR WR [10, 11, 13]).card = 0 :=
-  leaf hA [10, 11, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l395 := certifiedLeaf hA [10, 11, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l396 : (S 16 MR WR [10, 11, 14]).card = 1608 :=
-  leaf hA [10, 11, 14] 1608 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l396 := certifiedLeaf hA [10, 11, 14] 1608 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l397 : (S 16 MR WR [10, 11, 15]).card = 1072 :=
-  leaf hA [10, 11, 15] 1072 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l397 := certifiedLeaf hA [10, 11, 15] 1072 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l398 : (S 16 MR WR [11, 0]).card = 0 :=
-  leaf hA [11, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l398 := certifiedLeaf hA [11, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l399 : (S 16 MR WR [11, 2]).card = 0 :=
-  leaf hA [11, 2] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l399 := certifiedLeaf hA [11, 2] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l400 : (S 16 MR WR [11, 4]).card = 0 :=
-  leaf hA [11, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l400 := certifiedLeaf hA [11, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l401 : (S 16 MR WR [11, 6]).card = 0 :=
-  leaf hA [11, 6] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l401 := certifiedLeaf hA [11, 6] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l402 : (S 16 MR WR [11, 8]).card = 0 :=
-  leaf hA [11, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l402 := certifiedLeaf hA [11, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l403 : (S 16 MR WR [11, 10, 0]).card = 0 :=
-  leaf hA [11, 10, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l403 := certifiedLeaf hA [11, 10, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l404 : (S 16 MR WR [11, 10, 1]).card = 0 :=
-  leaf hA [11, 10, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l404 := certifiedLeaf hA [11, 10, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l405 : (S 16 MR WR [11, 10, 4]).card = 0 :=
-  leaf hA [11, 10, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l405 := certifiedLeaf hA [11, 10, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l406 : (S 16 MR WR [11, 10, 5]).card = 0 :=
-  leaf hA [11, 10, 5] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l406 := certifiedLeaf hA [11, 10, 5] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l407 : (S 16 MR WR [11, 10, 8, 0]).card = 0 :=
-  leaf hA [11, 10, 8, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l407 := certifiedLeaf hA [11, 10, 8, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l408 : (S 16 MR WR [11, 10, 8, 4]).card = 0 :=
-  leaf hA [11, 10, 8, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l408 := certifiedLeaf hA [11, 10, 8, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l409 : (S 16 MR WR [11, 10, 8, 9, 0]).card = 200 :=
-  leaf hA [11, 10, 8, 9, 0] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l409 := certifiedLeaf hA [11, 10, 8, 9, 0] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l410 : (S 16 MR WR [11, 10, 8, 9, 1]).card = 300 :=
-  leaf hA [11, 10, 8, 9, 1] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l410 := certifiedLeaf hA [11, 10, 8, 9, 1] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l411 : (S 16 MR WR [11, 10, 8, 9, 2]).card = 420 :=
-  leaf hA [11, 10, 8, 9, 2] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l411 := certifiedLeaf hA [11, 10, 8, 9, 2] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l412 : (S 16 MR WR [11, 10, 8, 9, 3]).card = 420 :=
-  leaf hA [11, 10, 8, 9, 3] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l412 := certifiedLeaf hA [11, 10, 8, 9, 3] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l413 : (S 16 MR WR [11, 10, 8, 9, 12]).card = 756 :=
-  leaf hA [11, 10, 8, 9, 12] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l413 := certifiedLeaf hA [11, 10, 8, 9, 12] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l414 : (S 16 MR WR [11, 10, 8, 9, 13]).card = 924 :=
-  leaf hA [11, 10, 8, 9, 13] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l414 := certifiedLeaf hA [11, 10, 8, 9, 13] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l415 : (S 16 MR WR [11, 10, 8, 9, 14]).card = 804 :=
-  leaf hA [11, 10, 8, 9, 14] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l415 := certifiedLeaf hA [11, 10, 8, 9, 14] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l416 : (S 16 MR WR [11, 10, 8, 9, 15]).card = 536 :=
-  leaf hA [11, 10, 8, 9, 15] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l416 := certifiedLeaf hA [11, 10, 8, 9, 15] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l417 : (S 16 MR WR [11, 10, 9, 0]).card = 0 :=
-  leaf hA [11, 10, 9, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l417 := certifiedLeaf hA [11, 10, 9, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l418 : (S 16 MR WR [11, 10, 9, 4]).card = 0 :=
-  leaf hA [11, 10, 9, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l418 := certifiedLeaf hA [11, 10, 9, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l419 : (S 16 MR WR [11, 10, 9, 8, 0]).card = 200 :=
-  leaf hA [11, 10, 9, 8, 0] 200 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l419 := certifiedLeaf hA [11, 10, 9, 8, 0] 200 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l420 : (S 16 MR WR [11, 10, 9, 8, 1]).card = 300 :=
-  leaf hA [11, 10, 9, 8, 1] 300 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l420 := certifiedLeaf hA [11, 10, 9, 8, 1] 300 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l421 : (S 16 MR WR [11, 10, 9, 8, 2]).card = 420 :=
-  leaf hA [11, 10, 9, 8, 2] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l421 := certifiedLeaf hA [11, 10, 9, 8, 2] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l422 : (S 16 MR WR [11, 10, 9, 8, 3]).card = 420 :=
-  leaf hA [11, 10, 9, 8, 3] 420 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l422 := certifiedLeaf hA [11, 10, 9, 8, 3] 420 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l423 : (S 16 MR WR [11, 10, 9, 8, 12]).card = 756 :=
-  leaf hA [11, 10, 9, 8, 12] 756 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l423 := certifiedLeaf hA [11, 10, 9, 8, 12] 756 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l424 : (S 16 MR WR [11, 10, 9, 8, 13]).card = 924 :=
-  leaf hA [11, 10, 9, 8, 13] 924 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l424 := certifiedLeaf hA [11, 10, 9, 8, 13] 924 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l425 : (S 16 MR WR [11, 10, 9, 8, 14]).card = 804 :=
-  leaf hA [11, 10, 9, 8, 14] 804 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l425 := certifiedLeaf hA [11, 10, 9, 8, 14] 804 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l426 : (S 16 MR WR [11, 10, 9, 8, 15]).card = 536 :=
-  leaf hA [11, 10, 9, 8, 15] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l426 := certifiedLeaf hA [11, 10, 9, 8, 15] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l427 : (S 16 MR WR [11, 10, 9, 12]).card = 0 :=
-  leaf hA [11, 10, 9, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l427 := certifiedLeaf hA [11, 10, 9, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l428 : (S 16 MR WR [11, 10, 9, 13]).card = 0 :=
-  leaf hA [11, 10, 9, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l428 := certifiedLeaf hA [11, 10, 9, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l429 : (S 16 MR WR [11, 10, 9, 14]).card = 0 :=
-  leaf hA [11, 10, 9, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l429 := certifiedLeaf hA [11, 10, 9, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l430 : (S 16 MR WR [11, 10, 9, 15]).card = 536 :=
-  leaf hA [11, 10, 9, 15] 536 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l430 := certifiedLeaf hA [11, 10, 9, 15] 536 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l431 : (S 16 MR WR [11, 10, 12]).card = 0 :=
-  leaf hA [11, 10, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l431 := certifiedLeaf hA [11, 10, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l432 : (S 16 MR WR [11, 10, 13]).card = 0 :=
-  leaf hA [11, 10, 13] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l432 := certifiedLeaf hA [11, 10, 13] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l433 : (S 16 MR WR [11, 10, 14]).card = 1608 :=
-  leaf hA [11, 10, 14] 1608 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l433 := certifiedLeaf hA [11, 10, 14] 1608 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l434 : (S 16 MR WR [11, 10, 15]).card = 1072 :=
-  leaf hA [11, 10, 15] 1072 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l434 := certifiedLeaf hA [11, 10, 15] 1072 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l435 : (S 16 MR WR [11, 12]).card = 0 :=
-  leaf hA [11, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l435 := certifiedLeaf hA [11, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l436 : (S 16 MR WR [11, 13]).card = 2680 :=
-  leaf hA [11, 13] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l436 := certifiedLeaf hA [11, 13] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l437 : (S 16 MR WR [11, 14]).card = 0 :=
-  leaf hA [11, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l437 := certifiedLeaf hA [11, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l438 : (S 16 MR WR [11, 15]).card = 0 :=
-  leaf hA [11, 15] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l438 := certifiedLeaf hA [11, 15] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l439 : (S 16 MR WR [12, 0]).card = 0 :=
-  leaf hA [12, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l439 := certifiedLeaf hA [12, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l440 : (S 16 MR WR [12, 2]).card = 0 :=
-  leaf hA [12, 2] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l440 := certifiedLeaf hA [12, 2] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l441 : (S 16 MR WR [12, 4]).card = 0 :=
-  leaf hA [12, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l441 := certifiedLeaf hA [12, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l442 : (S 16 MR WR [12, 6]).card = 0 :=
-  leaf hA [12, 6] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l442 := certifiedLeaf hA [12, 6] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l443 : (S 16 MR WR [12, 8]).card = 0 :=
-  leaf hA [12, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l443 := certifiedLeaf hA [12, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l444 : (S 16 MR WR [12, 10]).card = 2680 :=
-  leaf hA [12, 10] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l444 := certifiedLeaf hA [12, 10] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l445 : (S 16 MR WR [12, 13, 0]).card = 0 :=
-  leaf hA [12, 13, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l445 := certifiedLeaf hA [12, 13, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l446 : (S 16 MR WR [12, 13, 1]).card = 0 :=
-  leaf hA [12, 13, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l446 := certifiedLeaf hA [12, 13, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l447 : (S 16 MR WR [12, 13, 4]).card = 0 :=
-  leaf hA [12, 13, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l447 := certifiedLeaf hA [12, 13, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l448 : (S 16 MR WR [12, 13, 5]).card = 0 :=
-  leaf hA [12, 13, 5] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l448 := certifiedLeaf hA [12, 13, 5] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l449 : (S 16 MR WR [12, 13, 8]).card = 1072 :=
-  leaf hA [12, 13, 8] 1072 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l449 := certifiedLeaf hA [12, 13, 8] 1072 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l450 : (S 16 MR WR [12, 13, 9]).card = 1608 :=
-  leaf hA [12, 13, 9] 1608 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l450 := certifiedLeaf hA [12, 13, 9] 1608 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l451 : (S 16 MR WR [12, 13, 14]).card = 3216 :=
-  leaf hA [12, 13, 14] 3216 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l451 := certifiedLeaf hA [12, 13, 14] 3216 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l452 : (S 16 MR WR [12, 13, 15]).card = 2680 :=
-  leaf hA [12, 13, 15] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l452 := certifiedLeaf hA [12, 13, 15] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l453 : (S 16 MR WR [13, 0]).card = 0 :=
-  leaf hA [13, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l453 := certifiedLeaf hA [13, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l454 : (S 16 MR WR [13, 2]).card = 0 :=
-  leaf hA [13, 2] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l454 := certifiedLeaf hA [13, 2] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l455 : (S 16 MR WR [13, 4]).card = 0 :=
-  leaf hA [13, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l455 := certifiedLeaf hA [13, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l456 : (S 16 MR WR [13, 6]).card = 0 :=
-  leaf hA [13, 6] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l456 := certifiedLeaf hA [13, 6] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l457 : (S 16 MR WR [13, 8]).card = 0 :=
-  leaf hA [13, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l457 := certifiedLeaf hA [13, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l458 : (S 16 MR WR [13, 10]).card = 0 :=
-  leaf hA [13, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l458 := certifiedLeaf hA [13, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l459 : (S 16 MR WR [13, 12, 0]).card = 0 :=
-  leaf hA [13, 12, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l459 := certifiedLeaf hA [13, 12, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l460 : (S 16 MR WR [13, 12, 1]).card = 0 :=
-  leaf hA [13, 12, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l460 := certifiedLeaf hA [13, 12, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l461 : (S 16 MR WR [13, 12, 4]).card = 0 :=
-  leaf hA [13, 12, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l461 := certifiedLeaf hA [13, 12, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l462 : (S 16 MR WR [13, 12, 5]).card = 0 :=
-  leaf hA [13, 12, 5] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l462 := certifiedLeaf hA [13, 12, 5] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l463 : (S 16 MR WR [13, 12, 8]).card = 1072 :=
-  leaf hA [13, 12, 8] 1072 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l463 := certifiedLeaf hA [13, 12, 8] 1072 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l464 : (S 16 MR WR [13, 12, 9]).card = 1608 :=
-  leaf hA [13, 12, 9] 1608 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l464 := certifiedLeaf hA [13, 12, 9] 1608 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l465 : (S 16 MR WR [13, 12, 14]).card = 3216 :=
-  leaf hA [13, 12, 14] 3216 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l465 := certifiedLeaf hA [13, 12, 14] 3216 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l466 : (S 16 MR WR [13, 12, 15]).card = 2680 :=
-  leaf hA [13, 12, 15] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l466 := certifiedLeaf hA [13, 12, 15] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l467 : (S 16 MR WR [13, 14]).card = 0 :=
-  leaf hA [13, 14] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l467 := certifiedLeaf hA [13, 14] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l468 : (S 16 MR WR [13, 15]).card = 2680 :=
-  leaf hA [13, 15] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l468 := certifiedLeaf hA [13, 15] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l469 : (S 16 MR WR [14, 0]).card = 0 :=
-  leaf hA [14, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l469 := certifiedLeaf hA [14, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l470 : (S 16 MR WR [14, 2]).card = 0 :=
-  leaf hA [14, 2] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l470 := certifiedLeaf hA [14, 2] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l471 : (S 16 MR WR [14, 4]).card = 0 :=
-  leaf hA [14, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l471 := certifiedLeaf hA [14, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l472 : (S 16 MR WR [14, 6]).card = 0 :=
-  leaf hA [14, 6] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l472 := certifiedLeaf hA [14, 6] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l473 : (S 16 MR WR [14, 8]).card = 0 :=
-  leaf hA [14, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l473 := certifiedLeaf hA [14, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l474 : (S 16 MR WR [14, 10]).card = 0 :=
-  leaf hA [14, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l474 := certifiedLeaf hA [14, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l475 : (S 16 MR WR [14, 12]).card = 2680 :=
-  leaf hA [14, 12] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l475 := certifiedLeaf hA [14, 12] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l476 : (S 16 MR WR [14, 15, 0]).card = 0 :=
-  leaf hA [14, 15, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l476 := certifiedLeaf hA [14, 15, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l477 : (S 16 MR WR [14, 15, 1]).card = 0 :=
-  leaf hA [14, 15, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l477 := certifiedLeaf hA [14, 15, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l478 : (S 16 MR WR [14, 15, 4]).card = 0 :=
-  leaf hA [14, 15, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l478 := certifiedLeaf hA [14, 15, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l479 : (S 16 MR WR [14, 15, 5]).card = 0 :=
-  leaf hA [14, 15, 5] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l479 := certifiedLeaf hA [14, 15, 5] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l480 : (S 16 MR WR [14, 15, 8]).card = 0 :=
-  leaf hA [14, 15, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l480 := certifiedLeaf hA [14, 15, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l481 : (S 16 MR WR [14, 15, 9]).card = 0 :=
-  leaf hA [14, 15, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l481 := certifiedLeaf hA [14, 15, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l482 : (S 16 MR WR [14, 15, 12]).card = 2680 :=
-  leaf hA [14, 15, 12] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l482 := certifiedLeaf hA [14, 15, 12] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l483 : (S 16 MR WR [14, 15, 13]).card = 2680 :=
-  leaf hA [14, 15, 13] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l483 := certifiedLeaf hA [14, 15, 13] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l484 : (S 16 MR WR [15, 0]).card = 0 :=
-  leaf hA [15, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l484 := certifiedLeaf hA [15, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l485 : (S 16 MR WR [15, 2]).card = 0 :=
-  leaf hA [15, 2] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l485 := certifiedLeaf hA [15, 2] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l486 : (S 16 MR WR [15, 4]).card = 0 :=
-  leaf hA [15, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l486 := certifiedLeaf hA [15, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l487 : (S 16 MR WR [15, 6]).card = 0 :=
-  leaf hA [15, 6] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l487 := certifiedLeaf hA [15, 6] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l488 : (S 16 MR WR [15, 8]).card = 0 :=
-  leaf hA [15, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l488 := certifiedLeaf hA [15, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l489 : (S 16 MR WR [15, 10]).card = 0 :=
-  leaf hA [15, 10] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l489 := certifiedLeaf hA [15, 10] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l490 : (S 16 MR WR [15, 12]).card = 0 :=
-  leaf hA [15, 12] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l490 := certifiedLeaf hA [15, 12] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l491 : (S 16 MR WR [15, 14, 0]).card = 0 :=
-  leaf hA [15, 14, 0] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l491 := certifiedLeaf hA [15, 14, 0] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l492 : (S 16 MR WR [15, 14, 1]).card = 0 :=
-  leaf hA [15, 14, 1] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l492 := certifiedLeaf hA [15, 14, 1] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l493 : (S 16 MR WR [15, 14, 4]).card = 0 :=
-  leaf hA [15, 14, 4] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l493 := certifiedLeaf hA [15, 14, 4] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l494 : (S 16 MR WR [15, 14, 5]).card = 0 :=
-  leaf hA [15, 14, 5] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l494 := certifiedLeaf hA [15, 14, 5] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l495 : (S 16 MR WR [15, 14, 8]).card = 0 :=
-  leaf hA [15, 14, 8] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l495 := certifiedLeaf hA [15, 14, 8] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l496 : (S 16 MR WR [15, 14, 9]).card = 0 :=
-  leaf hA [15, 14, 9] 0 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l496 := certifiedLeaf hA [15, 14, 9] 0 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l497 : (S 16 MR WR [15, 14, 12]).card = 2680 :=
-  leaf hA [15, 14, 12] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l497 := certifiedLeaf hA [15, 14, 12] 2680 (by decide +kernel)
 
 set_option maxRecDepth 100000 in
-def l498 : (S 16 MR WR [15, 14, 13]).card = 2680 :=
-  leaf hA [15, 14, 13] 2680 (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+def l498 := certifiedLeaf hA [15, 14, 13] 2680 (by decide +kernel)
 
 def L : List (List ℕ × ℕ) := [([0, 1, 2], 2680), ([0, 1, 3], 2680), ([1, 0, 2], 2680), ([1, 0, 3], 2680), ([1, 2], 0), ([1, 3], 2680), ([1, 4], 0), ([1, 5], 0), ([1, 6], 0), ([1, 7], 0), ([1, 8], 0), ([1, 9], 0), ([1, 10], 0), ([1, 11], 0), ([1, 12], 0), ([1, 13], 0), ([1, 14], 0), ([1, 15], 0), ([2, 0], 2680), ([2, 3, 0], 2680), ([2, 3, 1], 3216), ([2, 3, 4], 0), ([2, 3, 5], 0), ([2, 3, 6], 1608), ([2, 3, 7], 1072), ([2, 3, 8], 0), ([2, 3, 9], 0), ([2, 3, 10], 0), ([2, 3, 11], 0), ([2, 3, 12], 0), ([2, 3, 13], 0), ([2, 3, 14], 0), ([2, 3, 15], 0), ([3, 0], 0), ([3, 2, 0], 2680), ([3, 2, 1], 3216), ([3, 2, 4], 0), ([3, 2, 5], 0), ([3, 2, 6], 1608), ([3, 2, 7], 1072), ([3, 2, 8], 0), ([3, 2, 9], 0), ([3, 2, 10], 0), ([3, 2, 11], 0), ([3, 2, 12], 0), ([3, 2, 13], 0), ([3, 2, 14], 0), ([3, 2, 15], 0), ([3, 4], 0), ([3, 5], 2680), ([3, 6], 0), ([3, 7], 0), ([3, 8], 0), ([3, 9], 0), ([3, 10], 0), ([3, 11], 0), ([3, 12], 0), ([3, 13], 0), ([3, 14], 0), ([3, 15], 0), ([4, 0], 0), ([4, 2], 2680), ([4, 5, 0], 1072), ([4, 5, 1], 1608), ([4, 5, 6, 0], 536), ([4, 5, 6, 7, 0], 536), ([4, 5, 6, 7, 1], 804), ([4, 5, 6, 7, 2], 924), ([4, 5, 6, 7, 3], 756), ([4, 5, 6, 7, 8], 0), ([4, 5, 6, 7, 9], 0), ([4, 5, 6, 7, 10], 0), ([4, 5, 6, 7, 11], 0), ([4, 5, 6, 7, 12], 420), ([4, 5, 6, 7, 13], 420), ([4, 5, 6, 7, 14], 300), ([4, 5, 6, 7, 15], 200), ([4, 5, 7, 0], 0), ([4, 5, 7, 6, 0], 536), ([4, 5, 7, 6, 1], 804), ([4, 5, 7, 6, 2], 924), ([4, 5, 7, 6, 3], 756), ([4, 5, 7, 6, 8], 0), ([4, 5, 7, 6, 9], 0), ([4, 5, 7, 6, 10], 0), ([4, 5, 7, 6, 11], 0), ([4, 5, 7, 6, 12], 420), ([4, 5, 7, 6, 13], 420), ([4, 5, 7, 6, 14], 300), ([4, 5, 7, 6, 15], 200), ([5, 0], 0), ([5, 2], 0), ([5, 4, 0], 1072), ([5, 4, 1], 1608), ([5, 4, 6, 0], 536), ([5, 4, 6, 7, 0], 536), ([5, 4, 6, 7, 1], 804), ([5, 4, 6, 7, 2], 924), ([5, 4, 6, 7, 3], 756), ([5, 4, 6, 7, 8], 0), ([5, 4, 6, 7, 9], 0), ([5, 4, 6, 7, 10], 0), ([5, 4, 6, 7, 11], 0), ([5, 4, 6, 7, 12], 420), ([5, 4, 6, 7, 13], 420), ([5, 4, 6, 7, 14], 300), ([5, 4, 6, 7, 15], 200), ([5, 4, 7, 0], 0), ([5, 4, 7, 6, 0], 536), ([5, 4, 7, 6, 1], 804), ([5, 4, 7, 6, 2], 924), ([5, 4, 7, 6, 3], 756), ([5, 4, 7, 6, 8], 0), ([5, 4, 7, 6, 9], 0), ([5, 4, 7, 6, 10], 0), ([5, 4, 7, 6, 11], 0), ([5, 4, 7, 6, 12], 420), ([5, 4, 7, 6, 13], 420), ([5, 4, 7, 6, 14], 300), ([5, 4, 7, 6, 15], 200), ([5, 6], 0), ([5, 7, 0], 0), ([5, 7, 1], 0), ([5, 7, 4, 0], 0), ([5, 7, 4, 6, 0], 536), ([5, 7, 4, 6, 1], 804), ([5, 7, 4, 6, 2], 924), ([5, 7, 4, 6, 3], 756), ([5, 7, 4, 6, 8], 0), ([5, 7, 4, 6, 9], 0), ([5, 7, 4, 6, 10], 0), ([5, 7, 4, 6, 11], 0), ([5, 7, 4, 6, 12], 420), ([5, 7, 4, 6, 13], 420), ([5, 7, 4, 6, 14], 300), ([5, 7, 4, 6, 15], 200), ([5, 7, 6], 0), ([5, 8], 0), ([5, 9], 0), ([5, 10], 0), ([5, 11], 0), ([5, 12], 0), ([5, 13], 0), ([5, 14], 0), ([5, 15], 0), ([6, 0], 0), ([6, 2], 0), ([6, 4, 0], 0), ([6, 4, 1], 0), ([6, 4, 7, 0], 0), ([6, 4, 7, 5, 0], 536), ([6, 4, 7, 5, 1], 804), ([6, 4, 7, 5, 2], 924), ([6, 4, 7, 5, 3], 756), ([6, 4, 7, 5, 8], 0), ([6, 4, 7, 5, 9], 0), ([6, 4, 7, 5, 10], 0), ([6, 4, 7, 5, 11], 0), ([6, 4, 7, 5, 12], 420), ([6, 4, 7, 5, 13], 420), ([6, 4, 7, 5, 14], 300), ([6, 4, 7, 5, 15], 200), ([6, 7, 0], 0), ([6, 7, 1], 0), ([6, 7, 4, 0], 0), ([6, 7, 4, 5, 0], 536), ([6, 7, 4, 5, 1], 804), ([6, 7, 4, 5, 2], 924), ([6, 7, 4, 5, 3], 756), ([6, 7, 4, 5, 8], 0), ([6, 7, 4, 5, 9], 0), ([6, 7, 4, 5, 10], 0), ([6, 7, 4, 5, 11], 0), ([6, 7, 4, 5, 12], 420), ([6, 7, 4, 5, 13], 420), ([6, 7, 4, 5, 14], 300), ([6, 7, 4, 5, 15], 200), ([6, 7, 5, 0], 0), ([6, 7, 5, 4, 0], 536), ([6, 7, 5, 4, 1], 804), ([6, 7, 5, 4, 2], 924), ([6, 7, 5, 4, 3], 756), ([6, 7, 5, 4, 8], 0), ([6, 7, 5, 4, 9], 0), ([6, 7, 5, 4, 10], 0), ([6, 7, 5, 4, 11], 0), ([6, 7, 5, 4, 12], 420), ([6, 7, 5, 4, 13], 420), ([6, 7, 5, 4, 14], 300), ([6, 7, 5, 4, 15], 200), ([6, 7, 5, 8], 0), ([6, 7, 5, 9], 0), ([6, 7, 5, 10], 0), ([6, 7, 5, 11], 536), ([6, 7, 5, 12], 0), ([6, 7, 5, 13], 0), ([6, 7, 5, 14], 0), ([6, 7, 5, 15], 0), ([6, 7, 8], 0), ([6, 7, 9], 0), ([6, 7, 10], 1608), ([6, 7, 11], 1072), ([6, 7, 12], 0), ([6, 7, 13], 0), ([6, 7, 14], 0), ([6, 7, 15], 0), ([7, 0], 0), ([7, 2], 0), ([7, 4], 0), ([7, 6, 0], 0), ([7, 6, 1], 0), ([7, 6, 4, 0], 0), ([7, 6, 4, 5, 0], 536), ([7, 6, 4, 5, 1], 804), ([7, 6, 4, 5, 2], 924), ([7, 6, 4, 5, 3], 756), ([7, 6, 4, 5, 8], 0), ([7, 6, 4, 5, 9], 0), ([7, 6, 4, 5, 10], 0), ([7, 6, 4, 5, 11], 0), ([7, 6, 4, 5, 12], 420), ([7, 6, 4, 5, 13], 420), ([7, 6, 4, 5, 14], 300), ([7, 6, 4, 5, 15], 200), ([7, 6, 5, 0], 0), ([7, 6, 5, 4, 0], 536), ([7, 6, 5, 4, 1], 804), ([7, 6, 5, 4, 2], 924), ([7, 6, 5, 4, 3], 756), ([7, 6, 5, 4, 8], 0), ([7, 6, 5, 4, 9], 0), ([7, 6, 5, 4, 10], 0), ([7, 6, 5, 4, 11], 0), ([7, 6, 5, 4, 12], 420), ([7, 6, 5, 4, 13], 420), ([7, 6, 5, 4, 14], 300), ([7, 6, 5, 4, 15], 200), ([7, 6, 5, 8], 0), ([7, 6, 5, 9], 0), ([7, 6, 5, 10], 0), ([7, 6, 5, 11], 536), ([7, 6, 5, 12], 0), ([7, 6, 5, 13], 0), ([7, 6, 5, 14], 0), ([7, 6, 5, 15], 0), ([7, 6, 8], 0), ([7, 6, 9], 0), ([7, 6, 10], 1608), ([7, 6, 11], 1072), ([7, 6, 12], 0), ([7, 6, 13], 0), ([7, 6, 14], 0), ([7, 6, 15], 0), ([7, 8], 0), ([7, 9, 0], 0), ([7, 9, 1], 0), ([7, 9, 4], 536), ([7, 9, 5], 804), ([7, 9, 8], 0), ([7, 9, 10], 804), ([7, 9, 11], 536), ([7, 10], 0), ([7, 11], 0), ([7, 12], 0), ([7, 13], 0), ([7, 14], 0), ([7, 15], 0), ([8, 0], 0), ([8, 2], 0), ([8, 4], 0), ([8, 6, 0], 0), ([8, 6, 1], 0), ([8, 6, 4], 536), ([8, 6, 5], 804), ([8, 6, 10], 804), ([8, 6, 11], 536), ([8, 9, 0], 0), ([8, 9, 1], 0), ([8, 9, 4], 1072), ([8, 9, 5], 1608), ([8, 9, 10, 0], 0), ([8, 9, 10, 4], 536), ([8, 9, 10, 11, 0], 200), ([8, 9, 10, 11, 1], 300), ([8, 9, 10, 11, 2], 420), ([8, 9, 10, 11, 3], 420), ([8, 9, 10, 11, 12], 756), ([8, 9, 10, 11, 13], 924), ([8, 9, 10, 11, 14], 804), ([8, 9, 10, 11, 15], 536), ([8, 9, 11, 0], 0), ([8, 9, 11, 4], 0), ([8, 9, 11, 10, 0], 200), ([8, 9, 11, 10, 1], 300), ([8, 9, 11, 10, 2], 420), ([8, 9, 11, 10, 3], 420), ([8, 9, 11, 10, 12], 756), ([8, 9, 11, 10, 13], 924), ([8, 9, 11, 10, 14], 804), ([8, 9, 11, 10, 15], 536), ([9, 0], 0), ([9, 2], 0), ([9, 4], 0), ([9, 6], 0), ([9, 8, 0], 0), ([9, 8, 1], 0), ([9, 8, 4], 1072), ([9, 8, 5], 1608), ([9, 8, 10, 0], 0), ([9, 8, 10, 4], 536), ([9, 8, 10, 11, 0], 200), ([9, 8, 10, 11, 1], 300), ([9, 8, 10, 11, 2], 420), ([9, 8, 10, 11, 3], 420), ([9, 8, 10, 11, 12], 756), ([9, 8, 10, 11, 13], 924), ([9, 8, 10, 11, 14], 804), ([9, 8, 10, 11, 15], 536), ([9, 8, 11, 0], 0), ([9, 8, 11, 4], 0), ([9, 8, 11, 10, 0], 200), ([9, 8, 11, 10, 1], 300), ([9, 8, 11, 10, 2], 420), ([9, 8, 11, 10, 3], 420), ([9, 8, 11, 10, 12], 756), ([9, 8, 11, 10, 13], 924), ([9, 8, 11, 10, 14], 804), ([9, 8, 11, 10, 15], 536), ([9, 10], 0), ([9, 11, 0], 0), ([9, 11, 1], 0), ([9, 11, 4], 0), ([9, 11, 5], 0), ([9, 11, 8, 0], 0), ([9, 11, 8, 4], 0), ([9, 11, 8, 10, 0], 200), ([9, 11, 8, 10, 1], 300), ([9, 11, 8, 10, 2], 420), ([9, 11, 8, 10, 3], 420), ([9, 11, 8, 10, 12], 756), ([9, 11, 8, 10, 13], 924), ([9, 11, 8, 10, 14], 804), ([9, 11, 8, 10, 15], 536), ([9, 11, 10], 0), ([9, 12], 0), ([9, 13], 0), ([9, 14], 0), ([9, 15], 0), ([10, 0], 0), ([10, 2], 0), ([10, 4], 0), ([10, 6], 0), ([10, 8, 0], 0), ([10, 8, 1], 0), ([10, 8, 4], 0), ([10, 8, 5], 0), ([10, 8, 11, 0], 0), ([10, 8, 11, 4], 0), ([10, 8, 11, 9, 0], 200), ([10, 8, 11, 9, 1], 300), ([10, 8, 11, 9, 2], 420), ([10, 8, 11, 9, 3], 420), ([10, 8, 11, 9, 12], 756), ([10, 8, 11, 9, 13], 924), ([10, 8, 11, 9, 14], 804), ([10, 8, 11, 9, 15], 536), ([10, 11, 0], 0), ([10, 11, 1], 0), ([10, 11, 4], 0), ([10, 11, 5], 0), ([10, 11, 8, 0], 0), ([10, 11, 8, 4], 0), ([10, 11, 8, 9, 0], 200), ([10, 11, 8, 9, 1], 300), ([10, 11, 8, 9, 2], 420), ([10, 11, 8, 9, 3], 420), ([10, 11, 8, 9, 12], 756), ([10, 11, 8, 9, 13], 924), ([10, 11, 8, 9, 14], 804), ([10, 11, 8, 9, 15], 536), ([10, 11, 9, 0], 0), ([10, 11, 9, 4], 0), ([10, 11, 9, 8, 0], 200), ([10, 11, 9, 8, 1], 300), ([10, 11, 9, 8, 2], 420), ([10, 11, 9, 8, 3], 420), ([10, 11, 9, 8, 12], 756), ([10, 11, 9, 8, 13], 924), ([10, 11, 9, 8, 14], 804), ([10, 11, 9, 8, 15], 536), ([10, 11, 9, 12], 0), ([10, 11, 9, 13], 0), ([10, 11, 9, 14], 0), ([10, 11, 9, 15], 536), ([10, 11, 12], 0), ([10, 11, 13], 0), ([10, 11, 14], 1608), ([10, 11, 15], 1072), ([11, 0], 0), ([11, 2], 0), ([11, 4], 0), ([11, 6], 0), ([11, 8], 0), ([11, 10, 0], 0), ([11, 10, 1], 0), ([11, 10, 4], 0), ([11, 10, 5], 0), ([11, 10, 8, 0], 0), ([11, 10, 8, 4], 0), ([11, 10, 8, 9, 0], 200), ([11, 10, 8, 9, 1], 300), ([11, 10, 8, 9, 2], 420), ([11, 10, 8, 9, 3], 420), ([11, 10, 8, 9, 12], 756), ([11, 10, 8, 9, 13], 924), ([11, 10, 8, 9, 14], 804), ([11, 10, 8, 9, 15], 536), ([11, 10, 9, 0], 0), ([11, 10, 9, 4], 0), ([11, 10, 9, 8, 0], 200), ([11, 10, 9, 8, 1], 300), ([11, 10, 9, 8, 2], 420), ([11, 10, 9, 8, 3], 420), ([11, 10, 9, 8, 12], 756), ([11, 10, 9, 8, 13], 924), ([11, 10, 9, 8, 14], 804), ([11, 10, 9, 8, 15], 536), ([11, 10, 9, 12], 0), ([11, 10, 9, 13], 0), ([11, 10, 9, 14], 0), ([11, 10, 9, 15], 536), ([11, 10, 12], 0), ([11, 10, 13], 0), ([11, 10, 14], 1608), ([11, 10, 15], 1072), ([11, 12], 0), ([11, 13], 2680), ([11, 14], 0), ([11, 15], 0), ([12, 0], 0), ([12, 2], 0), ([12, 4], 0), ([12, 6], 0), ([12, 8], 0), ([12, 10], 2680), ([12, 13, 0], 0), ([12, 13, 1], 0), ([12, 13, 4], 0), ([12, 13, 5], 0), ([12, 13, 8], 1072), ([12, 13, 9], 1608), ([12, 13, 14], 3216), ([12, 13, 15], 2680), ([13, 0], 0), ([13, 2], 0), ([13, 4], 0), ([13, 6], 0), ([13, 8], 0), ([13, 10], 0), ([13, 12, 0], 0), ([13, 12, 1], 0), ([13, 12, 4], 0), ([13, 12, 5], 0), ([13, 12, 8], 1072), ([13, 12, 9], 1608), ([13, 12, 14], 3216), ([13, 12, 15], 2680), ([13, 14], 0), ([13, 15], 2680), ([14, 0], 0), ([14, 2], 0), ([14, 4], 0), ([14, 6], 0), ([14, 8], 0), ([14, 10], 0), ([14, 12], 2680), ([14, 15, 0], 0), ([14, 15, 1], 0), ([14, 15, 4], 0), ([14, 15, 5], 0), ([14, 15, 8], 0), ([14, 15, 9], 0), ([14, 15, 12], 2680), ([14, 15, 13], 2680), ([15, 0], 0), ([15, 2], 0), ([15, 4], 0), ([15, 6], 0), ([15, 8], 0), ([15, 10], 0), ([15, 12], 0), ([15, 14, 0], 0), ([15, 14, 1], 0), ([15, 14, 4], 0), ([15, 14, 5], 0), ([15, 14, 8], 0), ([15, 14, 9], 0), ([15, 14, 12], 2680), ([15, 14, 13], 2680)]
 

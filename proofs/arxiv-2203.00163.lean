@@ -1,134 +1,109 @@
 import OMAStatements.S_arxiv_2203_00163
-import Mathlib
-
-namespace W183
 
 open OMA.S_arxiv_2203_00163
+open scoped BigOperators
 
-lemma interaction_neg (s t : ℝ) : interaction s (-t) = - interaction s t := by
-  unfold interaction; rw [Real.sin_neg, Real.cos_neg]; ring
+private theorem interaction_reflect (s t : ℝ) (q : ℤ) :
+    interaction s (-t + q * (2 * Real.pi)) = -interaction s t := by
+  simp [interaction, Real.sin_add_int_mul_two_pi, Real.cos_add_int_mul_two_pi]
 
-lemma interaction_add_two_pi (s t : ℝ) :
-    interaction s (t + 2 * Real.pi) = interaction s t := by
-  unfold interaction; rw [Real.sin_add_two_pi, Real.cos_add_two_pi]
-
-lemma key (s a b : ℝ)
-    (h : a + b = 0 ∨ a + b = 2 * Real.pi ∨ a + b = -(2 * Real.pi)) :
-    interaction s a + interaction s b = 0 := by
-  rcases h with h | h | h
-  · have : b = -a := by linarith
-    rw [this, interaction_neg]; ring
-  · have : b = -a + 2 * Real.pi := by linarith
-    rw [this, interaction_add_two_pi, interaction_neg]; ring
-  · have : -a = b + 2 * Real.pi := by linarith
-    have h2 := interaction_neg s a
-    rw [this, interaction_add_two_pi] at h2
-    linarith
-
-end W183
-
-open W183 in
-open OMA.S_arxiv_2203_00163 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2203_00163.main := by
-  intro N hN hE s hs
-  obtain ⟨n, hn⟩ := hE
-  have hNpos : (0:ℝ) < N := by exact_mod_cast (by omega : 0 < N)
-  have hpi := Real.pi_pos
-  obtain ⟨p, hp, hp0⟩ : ∃ p : ℝ, p * N = Real.pi ∧ 0 < p :=
-    ⟨Real.pi / N, by field_simp, by positivity⟩
-  let θ : Fin N → ℝ := fun k => -Real.pi + (2 * ((k:ℕ):ℝ) + 1) * p
-  let m : Fin N → ℝ := fun k => if (k:ℕ) % 2 = 0 then 1 else 2
+  rintro N hN ⟨k, hk⟩ s _
+  have hNreal : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
+  let step : ℝ := 2 * Real.pi / N
+  have hstep : 0 < step := div_pos (by positivity) hNreal
+  have hperiod : (N : ℝ) * step = 2 * Real.pi := by
+    dsimp [step]
+    field_simp
+  -- The axis at angle zero passes through the midpoints of opposite edges.
+  let θ (i : Fin N) : ℝ := ((i.val : ℝ) + 1 / 2) * step - Real.pi
+  let m (i : Fin N) : ℝ := if (i.val : ℤ) % 2 = 0 then 1 else 2
+  have hrev (i : Fin N) : (i.rev.val : ℤ) + i.val + 1 = N := by
+    have := i.isLt
+    simp only [Fin.val_rev]
+    omega
   refine ⟨θ, m, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · intro a b hab
-    have : ((a:ℕ):ℝ) < (b:ℕ) := by exact_mod_cast hab
-    show -Real.pi + (2 * ((a:ℕ):ℝ) + 1) * p < -Real.pi + (2 * ((b:ℕ):ℝ) + 1) * p
-    nlinarith
-  · intro k
-    have hk : ((k:ℕ):ℝ) + 1 ≤ N := by exact_mod_cast k.isLt
-    have hk0 : (0:ℝ) ≤ ((k:ℕ):ℝ) := by positivity
-    show -Real.pi + (2 * ((k:ℕ):ℝ) + 1) * p ∈ Set.Ioo (-Real.pi) Real.pi
-    constructor <;> nlinarith
-  · intro k
-    have hk := k.isLt
-    constructor
-    · show -Real.pi + (2 * (((Fin.rev k):ℕ):ℝ) + 1) * p = -(-Real.pi + (2 * ((k:ℕ):ℝ) + 1) * p)
-      have e : (((Fin.rev k):ℕ):ℝ) + ((k:ℕ):ℝ) + 1 = N := by
-        have : ((Fin.rev k):ℕ) + (k:ℕ) + 1 = N := by rw [Fin.val_rev]; omega
-        exact_mod_cast this
-      linear_combination (2 * p) * e + 2 * hp
-    · intro h
-      have := congrArg Fin.val h
-      rw [Fin.val_rev] at this
-      omega
-  · intro k; show 0 < (if (k:ℕ) % 2 = 0 then (1:ℝ) else 2); split_ifs <;> norm_num
-  · refine ⟨⟨0, by omega⟩, ?_⟩
-    show (if ((Fin.rev (⟨0, by omega⟩ : Fin N)):ℕ) % 2 = 0 then (1:ℝ) else 2) ≠
-      (if (0:ℕ) % 2 = 0 then 1 else 2)
-    rw [Fin.val_rev]
-    have : (N - (0 + 1)) % 2 = 1 := by omega
-    rw [this]; norm_num
+  · intro i j hij
+    have h : (i.val : ℝ) < j.val := by exact_mod_cast (show i.val < j.val from hij)
+    exact sub_lt_sub_right (mul_lt_mul_of_pos_right (add_lt_add_left h _) hstep) _
   · intro i
-    have hi := i.isLt
-    let g : Fin N → Fin N := fun j => ⟨if 2 * (i:ℕ) + N - (j:ℕ) < N then 2 * (i:ℕ) + N - (j:ℕ)
-        else if 2 * (i:ℕ) + N - (j:ℕ) < 2 * N then 2 * (i:ℕ) + N - (j:ℕ) - N
-        else 2 * (i:ℕ) + N - (j:ℕ) - 2 * N, by
-          have := j.isLt
-          split_ifs <;> omega⟩
-    have hg : ∀ j : Fin N, ((g j:ℕ) + j = 2 * i + N ∨ (g j:ℕ) + j + N = 2 * i + N ∨
-        (g j:ℕ) + j + 2 * N = 2 * i + N) := by
-      intro j
-      have := j.isLt
-      have hv : (g j : ℕ) = (if 2 * (i:ℕ) + N - (j:ℕ) < N then 2 * (i:ℕ) + N - (j:ℕ)
-        else if 2 * (i:ℕ) + N - (j:ℕ) < 2 * N then 2 * (i:ℕ) + N - (j:ℕ) - N
-        else 2 * (i:ℕ) + N - (j:ℕ) - 2 * N) := rfl
-      rw [hv]
-      split_ifs <;> omega
-    have hpair : ∀ j : Fin N, (if i = j then (0:ℝ) else interaction s (θ i - θ j)) * m j +
-        (if i = g j then (0:ℝ) else interaction s (θ i - θ (g j))) * m (g j) = 0 := by
-      intro j
-      have hj := j.isLt
-      have hgj := (g j).isLt
-      have h := hg j
-      by_cases hij : i = j
-      · have : g j = i := by
-          apply Fin.ext; subst hij; omega
-        rw [this, if_pos hij, if_pos rfl]; ring
-      · have hne : i ≠ g j := by
-          intro e
-          apply hij; apply Fin.ext
-          have := congrArg Fin.val e
-          omega
-        rw [if_neg hij, if_neg hne]
-        have hm : m (g j) = m j := by
-          show (if ((g j):ℕ) % 2 = 0 then (1:ℝ) else 2) = (if (j:ℕ) % 2 = 0 then 1 else 2)
-          have : ((g j):ℕ) % 2 = (j:ℕ) % 2 := by omega
-          rw [this]
-        rw [hm, ← add_mul]
-        have hk := key s (θ i - θ j) (θ i - θ (g j)) (by
-          show (-Real.pi + (2 * ((i:ℕ):ℝ) + 1) * p) - (-Real.pi + (2 * ((j:ℕ):ℝ) + 1) * p) +
-            ((-Real.pi + (2 * ((i:ℕ):ℝ) + 1) * p) - (-Real.pi + (2 * (((g j):ℕ):ℝ) + 1) * p)) = 0 ∨ _ ∨ _
-          rcases h with h | h | h
-          · right; right
-            have e : (((g j):ℕ):ℝ) + ((j:ℕ):ℝ) = 2 * ((i:ℕ):ℝ) + N := by exact_mod_cast h
-            linear_combination (-2 * p) * e - 2 * hp
-          · left
-            have e : (((g j):ℕ):ℝ) + ((j:ℕ):ℝ) + N = 2 * ((i:ℕ):ℝ) + N := by exact_mod_cast h
-            linear_combination (-2 * p) * e
-          · right; left
-            have e : (((g j):ℕ):ℝ) + ((j:ℕ):ℝ) + 2 * N = 2 * ((i:ℕ):ℝ) + N := by exact_mod_cast h
-            linear_combination (-2 * p) * e + 2 * hp)
-        rw [hk]; ring
-    refine Finset.sum_involution (fun j _ => g j) (fun j _ => hpair j) ?_ (fun j _ => Finset.mem_univ _) ?_
-    · intro j _ hT heq
-      apply hT
-      have := hpair j
-      rw [heq] at this
-      linarith
-    · intro j _
-      apply Fin.ext
-      have h1 := hg j
-      have h2 := hg (g j)
-      have := j.isLt
-      have := (g j).isLt
-      have := (g (g j)).isLt
+    have hi : (i.val : ℝ) + 1 ≤ N := by exact_mod_cast i.isLt
+    have hlo : (0 : ℝ) < (i.val : ℝ) + 1 / 2 := by positivity
+    have hhi : (i.val : ℝ) + 1 / 2 < N := by linarith
+    change -Real.pi < θ i ∧ θ i < Real.pi
+    have hlt := mul_lt_mul_of_pos_right hhi hstep
+    rw [hperiod] at hlt
+    dsimp [θ]
+    constructor
+    · linarith [mul_pos hlo hstep]
+    · linarith
+  · intro i
+    have hr : (i.rev.val : ℝ) + i.val + 1 = N := by exact_mod_cast hrev i
+    constructor
+    · change ((i.rev.val : ℝ) + 1 / 2) * step - Real.pi =
+        -(((i.val : ℝ) + 1 / 2) * step - Real.pi)
+      linear_combination hr * step + hperiod
+    · intro he
+      have h := hrev i
+      rw [he] at h
       omega
+  · intro i
+    simp only [m]
+    split <;> norm_num
+  · let i : Fin N := ⟨0, by omega⟩
+    refine ⟨i, ?_⟩
+    have hi : i.val = 0 := rfl
+    have hr := hrev i
+    have hm : (i.rev.val : ℤ) % 2 ≠ 0 := by omega
+    have hzero : (i.val : ℤ) % 2 = 0 := rfl
+    simp only [m, hm, hzero, if_false, if_true]
+    norm_num
+  · intro i
+    have hdiag : interaction s 0 = 0 := by simp [interaction]
+    simp only [show ∀ j, (if i = j then 0 else interaction s (θ i - θ j)) =
+        interaction s (θ i - θ j) by
+      intro j
+      by_cases h : i = j <;> simp [h, hdiag]]
+    -- Reflection in the diameter through vertex i preserves the mass at each vertex.
+    let reflect (j : Fin N) : Fin N :=
+      ⟨((2 * (i.val : ℤ) - j.val) % N).toNat,
+        Int.natMod_lt (by omega)⟩
+    have hNint : (0 : ℤ) < N := by omega
+    have hreflect (j : Fin N) :
+        ((reflect j).val : ℤ) = (2 * (i.val : ℤ) - j.val) % N :=
+      Int.toNat_of_nonneg (Int.emod_nonneg _ (ne_of_gt hNint))
+    have hinv (j : Fin N) : reflect (reflect j) = j := by
+      apply Fin.ext
+      exact_mod_cast (show ((reflect (reflect j)).val : ℤ) = j.val by
+        rw [hreflect, hreflect, Int.sub_emod_emod, sub_sub_cancel,
+          Int.emod_eq_of_lt (by omega) (by exact_mod_cast j.isLt)])
+    let e : Fin N ≃ Fin N := ⟨reflect, reflect, hinv, hinv⟩
+    have htwo : (2 : ℤ) ∣ N := ⟨k, by omega⟩
+    have hmass (j : Fin N) : m (reflect j) = m j := by
+      have hparity : ((reflect j).val : ℤ) % 2 = (j.val : ℤ) % 2 := by
+        rw [hreflect, Int.emod_emod_of_dvd _ htwo]
+        omega
+      simp only [m, hparity]
+    have hang (j : Fin N) :
+        θ i - θ (reflect j) =
+          -(θ i - θ j) + ((2 * (i.val : ℤ) - j.val) / (N : ℤ) : ℤ) * (2 * Real.pi) := by
+      let q : ℤ := (2 * (i.val : ℤ) - j.val) / N
+      have hmod : q * (N : ℤ) + ((reflect j).val : ℤ) = 2 * (i.val : ℤ) - j.val := by
+        rw [hreflect]
+        exact Int.ediv_mul_add_emod _ _
+      have hc : (q : ℝ) * N + (reflect j).val = 2 * (i.val : ℝ) - j.val := by
+        exact_mod_cast hmod
+      change θ i - θ (reflect j) = -(θ i - θ j) + q * (2 * Real.pi)
+      dsimp [θ]
+      linear_combination -hc * step + hperiod * (q : ℝ)
+    let f (j : Fin N) := interaction s (θ i - θ j) * m j
+    have hcancel (j : Fin N) : f (e j) = -f j := by
+      change interaction s (θ i - θ (reflect j)) * m (reflect j) = -f j
+      rw [hang, interaction_reflect, hmass, neg_mul]
+    have hsum : (∑ j, f j) = -(∑ j, f j) := by
+      rw [← Finset.sum_neg_distrib]
+      calc
+        (∑ j, f j) = ∑ j, f (e j) := (Equiv.sum_comp e f).symm
+        _ = ∑ j, -f j := Finset.sum_congr rfl fun j _ => hcancel j
+    change (∑ j, f j) = 0
+    linarith

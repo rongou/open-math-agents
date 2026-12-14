@@ -1,185 +1,126 @@
 import OMAReductions.R_Erdos692_erdos_692_variants_cambie_local_maxima_R1
 
--- Periodic density lemmas adapted from the merged Erdős 1064 proof.
-open Filter Set Topology Erdos692
-namespace CambieDrop
-open scoped Classical
-noncomputable def cnt (S : Set ℕ) (b : ℕ) : ℕ := ((Finset.range b).filter (· ∈ S)).card
+/-! Credit: @connoranderson. The finite-period counting argument adapts the
+one in proofs/Erdos692.erdos_692.parts.ii.lean. Compare the two densities
+within the same factorial period: adding 2q loses the residue 2q and
+cannot gain any residue because q already divides every multiple of 2q. -/
+namespace Erdos692PrimeEndpoint
 
-lemma pd_eq (S : Set ℕ) (b : ℕ) : S.partialDensity Set.univ b = (cnt S b : ℝ) / b := by
-  simp only [Set.partialDensity, Set.inter_univ, Set.univ_inter]
-  have h1 : S ∩ Iio b = ↑((Finset.range b).filter (· ∈ S)) := by
-    ext n; simp [and_comm]
-  rw [h1, Set.ncard_coe_finset, Nat.ncard_Iio]
-  simp [cnt]
+open Erdos692 Filter Finset
+open scoped Topology
 
-lemma hasDensity_iff (S : Set ℕ) (d : ℝ) :
-    S.HasDensity d ↔ Tendsto (fun b => (cnt S b : ℝ) / b) atTop (𝓝 d) := by
-  simp only [Set.HasDensity, pd_eq]
+private abbrev divisorsIn (n m x : ℕ) : Set ℕ := {d ∈ Set.Ioo n m | d ∣ x}
 
-lemma cnt_succ (S : Set ℕ) (n : ℕ) :
-    cnt S (n + 1) = cnt S n + (if n ∈ S then 1 else 0) := by
-  unfold cnt
-  rw [Finset.range_add_one, Finset.filter_insert]
-  split_ifs with h
-  · rw [Finset.card_insert_of_notMem (by simp)]
-  · simp
-
-lemma cnt_le (S : Set ℕ) (n : ℕ) : cnt S n ≤ n := by
-  unfold cnt
-  exact (Finset.card_filter_le _ _).trans (by simp)
-
-def Per (Y : Set ℕ) (N : ℕ) : Prop := ∀ n, n ∈ Y ↔ n + N ∈ Y
-
-lemma Per.mem_add_mul {Y : Set ℕ} {N : ℕ} (h : Per Y N) (n k : ℕ) :
-    n ∈ Y ↔ n + N * k ∈ Y := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [ih, h (n + N * k)]; ring_nf
-
-lemma Per.mem_mod {Y : Set ℕ} {N : ℕ} (h : Per Y N) (n : ℕ) : n ∈ Y ↔ n % N ∈ Y := by
-  rw [h.mem_add_mul (n % N) (n / N), Nat.mod_add_div]
-
-lemma Per.cnt_add {Y : Set ℕ} {N : ℕ} (h : Per Y N) (n : ℕ) :
-    cnt Y (n + N) = cnt Y n + cnt Y N := by
-  induction n with
-  | zero => simp [cnt]
-  | succ n ih =>
-    rw [show n + 1 + N = (n + N) + 1 by ring, cnt_succ, ih, cnt_succ]
-    have := h n
-    by_cases hn : n ∈ Y
-    · rw [if_pos hn, if_pos (this.1 hn)]; omega
-    · rw [if_neg hn, if_neg (fun h' => hn (this.2 h'))]; omega
-
-lemma Per.cnt_approx {Y : Set ℕ} {N : ℕ} (h : Per Y N) (hN : 0 < N) (n : ℕ) :
-    |(cnt Y n : ℝ) - n * (cnt Y N) / N| ≤ N := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases hn : n < N
-    · have h1 : (cnt Y n : ℝ) ≤ n := by exact_mod_cast cnt_le Y n
-      have h2 : (cnt Y N : ℝ) ≤ N := by exact_mod_cast cnt_le Y N
-      have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-      have h3 : (n : ℝ) * cnt Y N / N ≤ n := by
-        rw [div_le_iff₀ hN']; exact mul_le_mul_of_nonneg_left h2 (by positivity)
-      have h4 : (0 : ℝ) ≤ n * cnt Y N / N := by positivity
-      have h5 : (n : ℝ) ≤ N := by exact_mod_cast hn.le
-      rw [abs_le]; constructor <;> nlinarith [Nat.cast_nonneg (α := ℝ) (cnt Y n)]
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + N := ⟨n - N, by omega⟩
-      have := ih m (by omega)
-      rw [h.cnt_add]
-      have hN' : (N : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
-      have e : ((cnt Y m + cnt Y N : ℕ) : ℝ) - ((m + N : ℕ) : ℝ) * cnt Y N / N
-          = (cnt Y m : ℝ) - m * cnt Y N / N := by
-        push_cast; field_simp; ring
-      rw [e]; exact this
-
-lemma Per.hasDensity {Y : Set ℕ} {N : ℕ} (h : Per Y N) (hN : 0 < N) :
-    Y.HasDensity ((cnt Y N : ℝ) / N) := by
-  rw [hasDensity_iff, Metric.tendsto_atTop]
-  intro ε hε
-  obtain ⟨n0, hn0⟩ := exists_nat_gt ((N : ℝ) / ε)
-  refine ⟨n0 + 1, fun n hn => ?_⟩
-  have hnpos : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-  have hn' : (N : ℝ) / ε < n := lt_of_lt_of_le hn0 (by exact_mod_cast (show n0 ≤ n by omega))
-  rw [Real.dist_eq]
-  have e : (cnt Y n : ℝ) / n - cnt Y N / N = ((cnt Y n : ℝ) - n * cnt Y N / N) / n := by
-    field_simp
-  rw [e, abs_div, abs_of_pos hnpos, div_lt_iff₀ hnpos]
-  refine lt_of_le_of_lt (h.cnt_approx hN n) ?_
-  rwa [div_lt_iff₀ hε, mul_comm] at hn'
-
-lemma HasDensity.unique {S : Set ℕ} {a b : ℝ} (ha : S.HasDensity a) (hb : S.HasDensity b) :
-    a = b := tendsto_nhds_unique ha hb
-
-lemma factor_between {n q d : ℕ} (hn : 2 ≤ n) (hq : q.Prime)
-    (hd : n < d) (hlt : d < 2*q) (hdv : d ∣ 2*q) : d = q := by
-  obtain ⟨t, ht⟩ := hdv
-  have hqt : q ∣ d*t := ht ▸ dvd_mul_left q 2
-  rcases hq.dvd_mul.mp hqt with h | h
-  · obtain ⟨s, hs⟩ := h
-    have hs1 : s = 1 := by
-      by_contra hne
-      have hs2 : 2 ≤ s := by
-        by_cases hz : s = 0
-        · simp [hz] at hs
-          omega
-        · omega
-      nlinarith [Nat.mul_le_mul_left q hs2]
-    simpa [hs1] using hs
-  · obtain ⟨u, hu⟩ := h
-    have hprod : 2*q = (d*u)*q := by rw [ht, hu]; ring
-    have he : 2 = d*u := Nat.eq_of_mul_eq_mul_right hq.pos hprod
-    have hu1 : 1 ≤ u := by
-      cases u with
-      | zero => simp at he
-      | succ u => omega
-    nlinarith [Nat.mul_le_mul_left d hu1]
-
-lemma periodic_set {n m L : ℕ} (hn : 0 < n)
-    (hL : ∀ d, n < d → d < m → d ∣ L) : Per (exactlyOneDivisorIn n m) L := by
+private lemma common_period {n m b : ℕ} (hm : m ≤ b) :
+    Function.Periodic (fun x => x ∈ exactlyOneDivisorIn n m) b.factorial := by
   intro x
-  unfold exactlyOneDivisorIn
-  have he : {d ∈ Set.Ioo n m | d ∣ x} = {d ∈ Set.Ioo n m | d ∣ x + L} := by
+  apply propext
+  change (divisorsIn n m (x + b.factorial)).ncard = 1 ↔ (divisorsIn n m x).ncard = 1
+  have he : divisorsIn n m (x + b.factorial) = divisorsIn n m x := by
     ext d
-    change (_ ∧ _) ↔ (_ ∧ _)
+    change (_ ∧ d ∣ x + b.factorial) ↔ (_ ∧ d ∣ x)
     constructor
-    · rintro ⟨h, hd⟩
-      exact ⟨h, dvd_add hd (hL d h.1 h.2)⟩
-    · rintro ⟨h, hd⟩
-      exact ⟨h, (Nat.dvd_add_iff_left (hL d h.1 h.2)).mpr hd⟩
-  change _ = 1 ↔ _ = 1
+    · rintro ⟨hd,hx⟩
+      have hd' : d ∣ b.factorial := Nat.dvd_factorial (Nat.zero_lt_of_lt hd.1) (hd.2.le.trans hm)
+      exact ⟨hd, (Nat.dvd_add_iff_left hd').mpr hx⟩
+    · rintro ⟨hd,hx⟩
+      exact ⟨hd,dvd_add hx (Nat.dvd_factorial (Nat.zero_lt_of_lt hd.1) (hd.2.le.trans hm))⟩
   rw [he]
 
-lemma drop (δ : ℕ → ℕ → ℝ) (hδ : ∀ a b, IsDelta₁ a b (δ a b))
-    (n q : ℕ) (hn : 2 ≤ n) (hq : n < q) (hp : q.Prime) :
-    δ n (2*q+1) < δ n (2*q) := by
-  classical
-  let L := (2*q+1).factorial
-  have hL : 2*q < L := lt_of_lt_of_le (Nat.lt_succ_self _) (Nat.self_le_factorial _)
-  have perd (m : ℕ) (hm : m ≤ 2*q+1) : Per (exactlyOneDivisorIn n m) L :=
-    periodic_set (by omega) fun d hnd hdm => Nat.dvd_factorial (by omega) (by omega)
-  have density (m : ℕ) (hm : m ≤ 2*q+1) : δ n m = (cnt (exactlyOneDivisorIn n m) L : ℝ) / L :=
-    HasDensity.unique (hδ n m) ((perd m hm).hasDensity (Nat.factorial_pos _))
-  rw [density _ le_rfl, density _ (by omega)]
-  apply div_lt_div_of_pos_right _ (by exact_mod_cast Nat.factorial_pos (2*q+1))
-  exact_mod_cast Finset.card_lt_card (show
-    (Finset.range L).filter (· ∈ exactlyOneDivisorIn n (2*q+1)) ⊂
-    (Finset.range L).filter (· ∈ exactlyOneDivisorIn n (2*q)) by
-      have hqmem : q ∈ Set.Ioo n (2*q+1) := ⟨hq, by omega⟩
-      have h2mem : 2*q ∈ Set.Ioo n (2*q+1) := ⟨by omega, by omega⟩
-      have nodiv (x : ℕ) (hx : x ∈ exactlyOneDivisorIn n (2*q+1)) : ¬ 2*q ∣ x := by
-        intro h
-        obtain ⟨a, ha⟩ := Set.ncard_eq_one.mp hx
-        have hxq : q ∈ ({a} : Set ℕ) := ha ▸ (show q ∈ {d ∈ Set.Ioo n (2*q+1) | d ∣ x} from ⟨hqmem, dvd_trans (dvd_mul_left q 2) h⟩)
-        have hx2 : 2*q ∈ ({a} : Set ℕ) := ha ▸ (show 2*q ∈ {d ∈ Set.Ioo n (2*q+1) | d ∣ x} from ⟨h2mem, h⟩)
-        simp only [Set.mem_singleton_iff] at hxq hx2
+private lemma density_count (p : ℕ → Prop) [DecidablePred p] {d : ℕ} (hd : 0 < d)
+    (hp : Function.Periodic p d) {v : ℝ} (hv : Set.HasDensity {x | p x} v) :
+    v = (Nat.count p d : ℝ) / d := by
+  have hc (k : ℕ) : Nat.count p (k*d) = k * Nat.count p d := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Nat.succ_mul, Nat.succ_mul, Nat.count_add' p, ← ih]
+      congr 1
+      apply le_antisymm <;> apply Nat.count_mono_left <;> intro x _ hx <;> simpa only [hp x] using hx
+  have ht : Tendsto (fun k : ℕ => k*d) atTop atTop :=
+    tendsto_atTop_mono (fun k => Nat.le_mul_of_pos_right k hd) tendsto_id
+  apply tendsto_nhds_unique (hv.comp ht)
+  apply Filter.Tendsto.congr' _ tendsto_const_nhds
+  filter_upwards [eventually_gt_atTop 0] with k hk
+  change _ = Set.partialDensity {x | p x} Set.univ (k*d)
+  simp only [Set.partialDensity, Set.inter_univ, Set.univ_inter, Set.ncard_Iio_nat]
+  have he : ({x | p x} ∩ Set.Iio (k*d)).ncard = Nat.count p (k*d) := by
+    rw [Nat.count_eq_card_filter_range, ← Set.ncard_coe_finset]
+    congr 1
+    ext x
+    simp [and_comm]
+  rw [he, hc, Nat.cast_mul, Nat.cast_mul]
+  field_simp
+
+private lemma multiple_excluded {n q x : ℕ} (hnq : n < q) (hx : 2*q ∣ x) :
+    x ∉ exactlyOneDivisorIn n (2*q+1) := by
+  intro h
+  obtain ⟨a, ha⟩ := Set.ncard_eq_one.mp h
+  have h₁ : q ∈ divisorsIn n (2*q+1) x :=
+    ⟨⟨hnq, by omega⟩, dvd_trans (dvd_mul_left q 2) hx⟩
+  have h₂ : 2*q ∈ divisorsIn n (2*q+1) x := ⟨⟨by omega, by omega⟩, hx⟩
+  change divisorsIn n (2*q+1) x = {a} at ha
+  rw [ha, Set.mem_singleton_iff] at h₁ h₂
+  omega
+
+private lemma shrink {n q : ℕ} (hnq : n < q) :
+    exactlyOneDivisorIn n (2*q+1) ⊆ exactlyOneDivisorIn n (2*q) := by
+  intro x hx
+  have hnd : ¬ 2*q ∣ x := fun h => multiple_excluded hnq h hx
+  have he : divisorsIn n (2*q) x = divisorsIn n (2*q+1) x := by
+    ext d
+    change ((n < d ∧ d < 2*q) ∧ d ∣ x) ↔ ((n < d ∧ d < 2*q+1) ∧ d ∣ x)
+    constructor
+    · exact fun h => ⟨⟨h.1.1,by omega⟩,h.2⟩
+    · rintro ⟨⟨h₁,h₂⟩,hd⟩
+      have hne : d ≠ 2*q := fun h => hnd (h ▸ hd)
+      exact ⟨⟨h₁,by omega⟩,hd⟩
+  change (divisorsIn n (2*q) x).ncard = 1
+  rw [he]
+  exact hx
+
+private lemma lost {n q : ℕ} (hn : 2 ≤ n) (hnq : n < q) (hq : q.Prime) :
+    2*q ∈ exactlyOneDivisorIn n (2*q) := by
+  apply Set.ncard_eq_one.mpr
+  refine ⟨q, ?_⟩
+  ext d
+  change ((n < d ∧ d < 2*q) ∧ d ∣ 2*q) ↔ d = q
+  constructor
+  · rintro ⟨⟨hd,hlt⟩,e,he⟩
+    have hdiv : q ∣ d*e := he ▸ dvd_mul_left q 2
+    rcases hq.dvd_mul.mp hdiv with h | h
+    · obtain ⟨m, rfl⟩ := h
+      by_cases hm : m ≤ 1
+      · interval_cases m <;> simp_all
+      · have := Nat.mul_le_mul_left q (show 2 ≤ m by omega)
         omega
-      constructor
-      · intro x hx
-        obtain ⟨hr,hx⟩ := Finset.mem_filter.mp hx
-        have he : {d ∈ Set.Ioo n (2*q) | d ∣ x} = {d ∈ Set.Ioo n (2*q+1) | d ∣ x} := by
-          ext d
-          change ((n < d ∧ d < 2*q) ∧ d ∣ x) ↔ ((n < d ∧ d < 2*q+1) ∧ d ∣ x)
-          have := nodiv x hx
-          constructor
-          · rintro ⟨⟨h₁,h₂⟩,h₃⟩; exact ⟨⟨h₁,by omega⟩,h₃⟩
-          · rintro ⟨⟨h₁,h₂⟩,h₃⟩
-            have hne : d ≠ 2*q := by rintro rfl; contradiction
-            exact ⟨⟨h₁,by omega⟩,h₃⟩
-        apply Finset.mem_filter.mpr
-        exact ⟨hr, show {d ∈ Set.Ioo n (2*q) | d ∣ x}.ncard = 1 by rw [he]; exact hx⟩
-      · intro hs
-        have hm : 2*q ∈ exactlyOneDivisorIn n (2*q) := by
-          apply Set.ncard_eq_one.mpr
-          refine ⟨q, ?_⟩
-          ext d
-          change ((n < d ∧ d < 2*q) ∧ d ∣ 2*q) ↔ d = q
-          constructor
-          · rintro ⟨⟨h₁,h₂⟩,h₃⟩; exact factor_between hn hp h₁ h₂ h₃
-          · rintro rfl; exact ⟨⟨hq,by omega⟩,dvd_mul_left _ _⟩
-        exact nodiv _ (Finset.mem_filter.mp (hs (Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hL, hm⟩))).2 dvd_rfl)
+    · have hepos : 0 < e := by by_contra! hz; simp [Nat.eq_zero_of_le_zero hz] at he; omega
+      have hqe := Nat.le_of_dvd hepos h
+      nlinarith [Nat.mul_le_mul (show 3 ≤ d by omega) hqe]
+  · rintro rfl
+    exact ⟨⟨hnq,by omega⟩,dvd_mul_left _ 2⟩
 
-end CambieDrop
+end Erdos692PrimeEndpoint
 
-theorem OMA.solution : OMA.R_Erdos692_erdos_692_variants_cambie_local_maxima_R1.H2 := CambieDrop.drop
-
+open Erdos692PrimeEndpoint Erdos692 in
+theorem OMA.solution : OMA.R_Erdos692_erdos_692_variants_cambie_local_maxima_R1.H2 := by
+  classical
+  intro δ hδ n q hn hnq hq
+  let L := (2*q+1).factorial
+  have hL : 0 < L := Nat.factorial_pos _
+  let A := exactlyOneDivisorIn n (2*q)
+  let B := exactlyOneDivisorIn n (2*q+1)
+  have denA := density_count (fun x => x ∈ A) hL (common_period (by omega : 2*q ≤ 2*q+1)) (hδ n (2*q))
+  have denB := density_count (fun x => x ∈ B) hL (common_period (le_refl (2*q+1))) (hδ n (2*q+1))
+  rw [denA, denB]
+  apply div_lt_div_of_pos_right _ (by exact_mod_cast hL)
+  apply Nat.cast_lt.mpr
+  simp only [Nat.count_eq_card_filter_range]
+  apply Finset.card_lt_card
+  apply lt_of_le_of_ne
+  · exact Finset.monotone_filter_right _ fun x _ hx => shrink hnq hx
+  · intro h
+    have hx : 2*q ∈ (Finset.range L).filter (· ∈ A) :=
+      Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by have := Nat.self_le_factorial (2*q+1); dsimp [L]; omega),lost hn hnq hq⟩
+    rw [← h] at hx
+    exact multiple_excluded hnq (dvd_refl _) (Finset.mem_filter.mp hx).2

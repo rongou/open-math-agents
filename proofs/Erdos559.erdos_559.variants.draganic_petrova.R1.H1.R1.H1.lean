@@ -70,20 +70,14 @@ lemma IP.append : ∀ {l1 l2 : List V}, IP H l1 → IP H l2 → (∀ u ∈ l1, u
             have h3 := (e.mp hadj).1
             rw [List.getLast?_cons_cons] at h3
             exact (h1.1 (List.mem_of_getLast? h3)).elim
-          · intro hh
-            have h4 : w = u := by simpa using hh
-            exact (hd w (by simp) (h4 ▸ h)).elim
+          · aesop
 
 lemma IP.reverse : ∀ {l : List V}, IP H l → IP H l.reverse
   | [], _ => by simp [IP]
   | v :: l, h => by
       rw [List.reverse_cons]
       refine IP.append (IP.reverse h.2.2) (IP.single v) ?_ ?_
-      · intro u hu
-        have hu' : u ∈ l := by simpa using hu
-        simp only [List.mem_singleton]
-        rintro rfl
-        exact h.1 hu'
+      · grind [List.mem_singleton, h.1]
       · intro u hu w hw
         have hu' : u ∈ l := by simpa using hu
         have hw' : w = v := by simpa using hw
@@ -96,8 +90,7 @@ lemma IP.ext_head : ∀ {l : List V}, IP H l → l ≠ [] → ∀ x, (x ∈ l �
   | [], _, hne, _, _ => (hne rfl).elim
   | v :: r, h, _, x, hx => by
       by_cases hxv : x = v
-      · subst hxv
-        exact ⟨x :: r, h, rfl, rfl, fun u hu => Or.inr hu⟩
+      · grind
       by_cases hr : x ∈ r ∨ ∃ u ∈ r, H.Adj x u
       · have hrne : r ≠ [] := by
           rintro rfl
@@ -141,7 +134,7 @@ lemma IP.adj_get : ∀ {l : List V}, IP H l → ∀ (i j : ℕ) (hi : i < l.leng
   | v :: l, h, i + 1, j + 1, hi, hj, hij => by
       simp only [List.getElem_cons_succ]
       rw [IP.adj_get h.2.2 i j (by simpa using hi) (by simpa using hj) (by omega)]
-      omega
+      simp
 
 /-- An induced path closed up by one more vertex is an induced cycle, in index form. -/
 lemma IP.cycle {z : V} {R : List V} (hR : IP H R) (h2 : 2 ≤ R.length)
@@ -187,8 +180,7 @@ lemma IP.cycle {z : V} {R : List V} (hR : IP H R) (h2 : 2 ≤ R.length)
   rcases lt_trichotomy i j with hij | rfl | hij
   · exact key i j hi hj hij
   · constructor
-    · intro h
-      exact (H.loopless.irrefl _ h).elim
+    · simp
     · rw [hlen] at hi ⊢
       rcases Nat.lt_or_ge (i + 1) (R.length + 1) with hlt | hge
       · rw [Nat.mod_eq_of_lt hlt]
@@ -211,9 +203,7 @@ lemma offP_card (hdeg : ∀ v, (univ.filter (fun u => H.Adj v u)).card ≤ 3) :
   | [], _, hne => (hne rfl).elim
   | [v], _, _ => by
       refine le_trans (card_le_card ?_) (le_trans (hdeg v) (by simp))
-      intro u hu
-      simp only [mem_filter, mem_univ, true_and, List.mem_singleton, exists_eq_left] at hu ⊢
-      exact hu.2
+      grind
   | v :: w :: r, h, _ => by
       have ih := offP_card hdeg h.2.2 (by simp)
       have hvw : H.Adj v w := (h.2.1 w (by simp)).mpr (by simp)
@@ -223,19 +213,12 @@ lemma offP_card (hdeg : ∀ v, (univ.filter (fun u => H.Adj v u)).card ≤ 3) :
         intro u hu
         simp only [mem_filter, mem_univ, true_and, mem_union, mem_erase] at hu ⊢
         obtain ⟨hnot, x, hx, hadj⟩ := hu
-        have hnot' : u ∉ w :: r := fun hm => hnot (List.mem_cons_of_mem _ hm)
         rcases List.mem_cons.mp hx with rfl | hx'
-        · left
-          exact ⟨fun e => hnot' (by simp [e]), hadj⟩
-        · right
-          exact ⟨hnot', x, hx', hadj⟩
-      have h1 : ((univ.filter (fun u => H.Adj v u)).erase w).card ≤ 2 := by
-        rw [card_erase_of_mem (by simp [hvw])]
-        have := hdeg v
-        omega
+        · grind
+        · grind
+      have h1 : ((univ.filter (fun u => H.Adj v u)).erase w).card ≤ 2 := by aesop
       have h3 := le_trans (card_le_card hsub) (le_trans (card_union_le _ _) (add_le_add h1 ih))
-      simp only [List.length_cons] at h3 ⊢
-      omega
+      grind
 
 end Deg
 
@@ -262,57 +245,20 @@ lemma TD.add_leaf {K t : ℕ} {B : ℕ → Finset V} {par : ℕ → ℕ} {W : Fi
   obtain ⟨h0, h1, h2, h3, h4, h5⟩ := h
   have upB : ∀ i < t, Function.update B t X i = B i :=
     fun i hi => Function.update_of_ne (by omega) _ _
-  have upP : ∀ i < t, Function.update par t a i = par i :=
-    fun i hi => Function.update_of_ne (by omega) _ _
   have upBt : Function.update B t X t = X := Function.update_self ..
-  have upPt : Function.update par t a t = a := Function.update_self ..
   refine ⟨by omega, ?_, ?_, ?_, ?_, ?_⟩
-  · intro i hi hit
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hit with h' | h'
-    · rw [upP i h']
-      exact h1 i hi h'
-    · rw [h', upPt]
-      exact ha
-  · intro i hi hit x hx j hj hxj
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hit with h' | h'
-    · rw [upB i h'] at hx
-      rw [upB j (by omega)] at hxj
-      rw [upP i h', upB _ (lt_trans (h1 i hi h') h')]
-      exact h2 i hi h' x hx j hj hxj
-    · rw [h'] at hj
-      rw [h', upBt] at hx
-      rw [upB j hj] at hxj
-      rw [h', upPt, upB a ha]
-      exact hXW x hx ((h3 x).mpr ⟨j, hj, hxj⟩)
-  · intro x
-    rw [mem_union, h3 x]
-    constructor
-    · rintro (⟨i, hi, hx⟩ | hx)
-      · exact ⟨i, by omega, by rw [upB i hi]; exact hx⟩
-      · exact ⟨t, by omega, by rw [upBt]; exact hx⟩
-    · rintro ⟨i, hi, hx⟩
-      rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h' | h'
-      · left
-        exact ⟨i, h', by rw [upB i h'] at hx; exact hx⟩
-      · right
-        rw [h', upBt] at hx
-        exact hx
+  · grind
+  · grind
+  · grind
   · intro x hx y hy hadj
     rw [mem_union] at hx hy
     by_cases hxW : x ∈ W <;> by_cases hyW : y ∈ W
-    · obtain ⟨i, hi, hxi, hyi⟩ := h4 x hxW y hyW hadj
-      exact ⟨i, by omega, by rw [upB i hi]; exact ⟨hxi, hyi⟩⟩
+    · grind
     · have hyX := hy.resolve_left hyW
       exact ⟨t, by omega, by rw [upBt]; exact ⟨hXn y hyX hyW x hxW hadj.symm, hyX⟩⟩
-    · have hxX := hx.resolve_left hxW
-      exact ⟨t, by omega, by rw [upBt]; exact ⟨hxX, hXn x hxX hxW y hyW hadj⟩⟩
-    · exact ⟨t, by omega, by rw [upBt]; exact ⟨hx.resolve_left hxW, hy.resolve_left hyW⟩⟩
-  · intro i hi
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h' | h'
-    · rw [upB i h']
-      exact h5 i h'
-    · rw [h', upBt]
-      exact hXK
+    · grind
+    · grind
+  · grind
 
 lemma TD.to_tree {K t : ℕ} {B : ℕ → Finset V} {par : ℕ → ℕ} {W : Finset V}
     (h : TD H K t B par W) :
@@ -322,21 +268,10 @@ lemma TD.to_tree {K t : ℕ} {B : ℕ → Finset V} {par : ℕ → ℕ} {W : Fin
   obtain ⟨h0, h1, h2, h3, -, -⟩ := h
   let pf : Fin t → Fin t := fun i =>
     if hi : 0 < i.val then ⟨par i.val, lt_trans (h1 i.val hi i.2) i.2⟩ else i
-  have pf_val : ∀ i : Fin t, 0 < i.val → (pf i).val = par i.val := by
-    intro i hi
-    simp only [pf, dif_pos hi]
-  have pf_lt : ∀ i : Fin t, 0 < i.val → (pf i).val < i.val := by
-    intro i hi
-    rw [pf_val i hi]
-    exact h1 i.val hi i.2
+  have pf_val : ∀ i : Fin t, 0 < i.val → (pf i).val = par i.val := by grind
+  have pf_lt : ∀ i : Fin t, 0 < i.val → (pf i).val < i.val := by grind
   let S : SimpleGraph (Fin t) := SimpleGraph.fromRel (fun i j => 0 < i.val ∧ pf i = j)
-  have hadj : ∀ i : Fin t, 0 < i.val → S.Adj i (pf i) := by
-    intro i hi
-    rw [SimpleGraph.fromRel_adj]
-    refine ⟨fun e => ?_, Or.inl ⟨hi, rfl⟩⟩
-    have := pf_lt i hi
-    rw [← e] at this
-    omega
+  have hadj : ∀ i : Fin t, 0 < i.val → S.Adj i (pf i) := by grind [SimpleGraph.fromRel_adj]
   refine ⟨S, ?_, ?_⟩
   · rw [SimpleGraph.isTree_iff_connected_and_card]
     constructor
@@ -399,7 +334,7 @@ lemma TD.to_tree {K t : ℕ} {B : ℕ → Finset V} {par : ℕ → ℕ} {W : Fin
   · intro x hx
     have hex : ∃ k, k < t ∧ x ∈ B k := by
       obtain ⟨i, hi, hxi⟩ := (h3 x).mp hx
-      exact ⟨i, hi, hxi⟩
+      grind
     have hm := Nat.find_spec hex
     have hmin : ∀ k, k < t → x ∈ B k → Nat.find hex ≤ k := fun k hk hxk => Nat.find_min' hex ⟨hk, hxk⟩
     let root : {a : Fin t | x ∈ B a.val} := ⟨⟨Nat.find hex, hm.1⟩, hm.2⟩
@@ -457,9 +392,7 @@ theorem main_rec (ℓ : ℕ) (hℓ : 5 ≤ ℓ)
     have hBW : ∀ x, x ∈ B a → x ∈ W := fun x hx => (hTD.2.2.2.1 x).mpr ⟨a, hat, hx⟩
     have hmeas : ∀ D' : Finset V, D'.card < D.card → D'.card * ℓ + ℓ ≤ D.card * ℓ := by
       intro D' hlt
-      have h1 : (D'.card + 1) * ℓ ≤ D.card * ℓ := Nat.mul_le_mul_right ℓ hlt
-      rw [add_mul, one_mul] at h1
-      exact h1
+      nlinarith
     by_cases hD : D = ∅
     · subst hD
       exact ⟨t, B, par, by simpa using hTD, le_rfl, fun _ _ => rfl⟩
@@ -544,8 +477,7 @@ theorem main_rec (ℓ : ℕ) (hℓ : 5 ≤ ℓ)
     have hPne : P ≠ [] := by
       rintro rfl
       obtain ⟨u, hu, hd⟩ := hN
-      obtain ⟨v, hv, -⟩ := hND u hu hd
-      simp at hv
+      grind
     -- dropping the head of a path when it is not needed
     have drop : ∀ Q : List V, IP H Q → Q.length = P.length →
         (∀ d ∈ D, d ∉ Q ∧ ∀ v ∈ Q, ¬ H.Adj v d) →
@@ -556,7 +488,7 @@ theorem main_rec (ℓ : ℕ) (hℓ : 5 ≤ ℓ)
       intro Q hQ hQl hQD hQN hno
       cases Q with
       | nil =>
-        have : P.length = 0 := by simpa using hQl.symm
+        have : P.length = 0 := by grind
         exact (hPne (List.length_eq_zero_iff.mp this)).elim
       | cons q Q' =>
         simp only [List.length_cons] at hQl
@@ -580,25 +512,12 @@ theorem main_rec (ℓ : ℕ) (hℓ : 5 ≤ ℓ)
           exact ⟨v, List.mem_reverse.mpr hv, hadj⟩) h2
     obtain ⟨a1, ha1D, ⟨da, hda, hada⟩, ha1⟩ := h1
     obtain ⟨b1, hb1D, ⟨db, hdb, hbdb⟩, hb1⟩ := h2
-    have ha1P : a1 ∉ P := fun hm => (hDP da hda).2 a1 hm hada
     have hb1P : b1 ∉ P := fun hm => (hDP db hdb).2 b1 hm hbdb
     -- `a1` sees exactly the head of `P`, `b1` exactly its last vertex
     have haP : ∀ u ∈ P, H.Adj u a1 ↔ P.head? = some u := by
       obtain ⟨p0, ps, rfl⟩ := List.exists_cons_of_ne_nil hPne
       obtain ⟨v, hv, hadj⟩ := hND a1 ha1D ⟨da, hda, hada⟩
-      have hp0 : H.Adj p0 a1 := by
-        rcases List.mem_cons.mp hv with rfl | hv'
-        · exact hadj
-        · exact (ha1 v hv' hadj).elim
-      intro u hu
-      simp only [List.head?_cons, Option.some_inj]
-      constructor
-      · intro h
-        rcases List.mem_cons.mp hu with rfl | hu'
-        · rfl
-        · exact (ha1 u hu' h).elim
-      · rintro rfl
-        exact hp0
+      grind
     have hbP : ∀ u ∈ P, H.Adj u b1 ↔ P.getLast? = some u := by
       have hrne : P.reverse ≠ [] := fun e => hPne (List.reverse_eq_nil_iff.mp e)
       obtain ⟨x, xs, hrev⟩ := List.exists_cons_of_ne_nil hrne
@@ -607,24 +526,7 @@ theorem main_rec (ℓ : ℕ) (hℓ : 5 ≤ ℓ)
         rfl
       rw [hrev] at hb1
       obtain ⟨v, hv, hadj⟩ := hND b1 hb1D ⟨db, hdb, hbdb⟩
-      have hmem : ∀ u, u ∈ P → u = x ∨ u ∈ xs := by
-        intro u hu
-        have : u ∈ P.reverse := List.mem_reverse.mpr hu
-        rw [hrev] at this
-        exact List.mem_cons.mp this
-      have hx : H.Adj x b1 := by
-        rcases hmem v hv with rfl | hv'
-        · exact hadj
-        · exact (hb1 v hv' hadj).elim
-      intro u hu
-      rw [hlast, Option.some_inj]
-      constructor
-      · intro h
-        rcases hmem u hu with rfl | hu'
-        · rfl
-        · exact (hb1 u hu' h).elim
-      · rintro rfl
-        exact hx
+      grind
     by_cases hlen2 : P.length + 3 ≤ ℓ
     · -- extend the path by `b1`
       have hIP' : IP H (P ++ [b1]) := IP.append hIP (IP.single b1)
@@ -648,9 +550,7 @@ theorem main_rec (ℓ : ℕ) (hℓ : 5 ≤ ℓ)
           exact ⟨fun hm => (hDP d hd).2 u hm hadj, hND u huD ⟨d, hd, hadj⟩⟩
         have h2 : (D.filter (fun d => H.Adj b1 d)).card ≤ 3 := by
           refine le_trans (card_le_card ?_) (hdeg b1)
-          intro u hu
-          simp only [mem_filter, mem_univ, true_and] at hu ⊢
-          exact hu.2
+          grind
         have h3 := card_union_le (univ.filter (fun u => u ∉ D ∧ ∃ d ∈ D, H.Adj u d))
           (D.filter (fun d => H.Adj b1 d))
         omega
@@ -748,7 +648,7 @@ theorem main_rec (ℓ : ℕ) (hℓ : 5 ≤ ℓ)
             obtain ⟨l, h1, h2, h3, h4⟩ := ih'
             have hne : l ≠ [] := by
               rintro rfl
-              simp at h2
+              grind
             obtain ⟨l', h1', h2', h3', h4'⟩ := IP.ext_head h1 hne _
               (Or.inr ⟨_, List.mem_of_mem_head? (by rw [h2]; rfl), H.adj_symm hyz.1⟩)
             refine ⟨l', h1', h2', h3'.trans h3, fun u hu => ?_⟩
@@ -758,7 +658,7 @@ theorem main_rec (ℓ : ℕ) (hℓ : 5 ≤ ℓ)
         obtain ⟨l, h1, h2, h3, h4⟩ := hpath db hreach
         have hne : l ≠ [] := by
           rintro rfl
-          simp at h2
+          grind
         obtain ⟨l', h1', h2', h3', h4'⟩ := IP.ext_head h1 hne b1
           (Or.inr ⟨db, List.mem_of_mem_head? (by rw [h2]; rfl), hbdb⟩)
         rw [h3] at h3'
@@ -766,20 +666,7 @@ theorem main_rec (ℓ : ℕ) (hℓ : 5 ≤ ℓ)
         have hab : a1 ≠ b1 := by
           rintro rfl
           obtain ⟨p0, ps, rfl⟩ := List.exists_cons_of_ne_nil hPne
-          cases ps with
-          | nil =>
-            simp only [List.length_cons, List.length_nil] at hlen hlen2
-            omega
-          | cons p1 r =>
-            have hl : ∃ x, (p0 :: p1 :: r).getLast? = some x := by
-              cases hq : (p0 :: p1 :: r).getLast? with
-              | none => simp at hq
-              | some x => exact ⟨x, rfl⟩
-            obtain ⟨x, hx⟩ := hl
-            have hxm : x ∈ p1 :: r := by
-              rw [List.getLast?_cons_cons] at hx
-              exact List.mem_of_getLast? hx
-            exact ha1 x hxm ((hbP x (List.mem_cons_of_mem _ hxm)).mpr hx)
+          grind
         cases l' with
         | nil => simp at h2'
         | cons x T =>
@@ -787,12 +674,10 @@ theorem main_rec (ℓ : ℕ) (hℓ : 5 ≤ ℓ)
           subst hx
           have hTne : T ≠ [] := by
             rintro rfl
-            have : x = a1 := by simpa using h3'
-            exact hab this.symm
+            grind
           have hTlast : T.getLast? = some a1 := by
             obtain ⟨w, T', rfl⟩ := List.exists_cons_of_ne_nil hTne
-            rw [List.getLast?_cons_cons] at h3'
-            exact h3'
+            grind
           have hTmem : ∀ u ∈ T, u ∈ D ∨ u = a1 := by
             intro u hu
             rcases h4' u (List.mem_cons_of_mem _ hu) with rfl | h
@@ -800,9 +685,7 @@ theorem main_rec (ℓ : ℕ) (hℓ : 5 ≤ ℓ)
             · exact h4 u h
           have hTP : ∀ u ∈ T, u ∉ P := by
             intro u hu
-            rcases hTmem u hu with h | rfl
-            · exact (hDP u h).1
-            · exact ha1P
+            grind
           have hR : IP H (T ++ P) := IP.append h1'.2.2 hIP hTP (fun u hu w hw => by
             rcases hTmem u hu with h | rfl
             · constructor
@@ -869,7 +752,7 @@ theorem main_rec (ℓ : ℕ) (hℓ : 5 ≤ ℓ)
           refine ⟨fun huD => ?_, d, hdD, hadj⟩
           have hur : Relation.ReflTransGen (fun u v => H.Adj u v ∧ v ∈ D) da u := by
             by_contra hc
-            exact hu (mem_filter.mpr ⟨huD, hc⟩)
+            grind
           exact (mem_filter.mp hd).2 (Relation.ReflTransGen.tail hur ⟨hadj, hdD⟩)
         obtain ⟨t1, B1, par1, hTD1, ht1, hB1⟩ := ih P
           (D.filter (fun y => Relation.ReflTransGen (fun u v => H.Adj u v ∧ v ∈ D) da y))
@@ -907,17 +790,14 @@ theorem OMA.solution : OMA.R_Erdos559_erdos_559_variants_draganic_petrova_R1_H1_
     intro u v
     rw [SimpleGraph.fromRel_adj]
     constructor
-    · rintro ⟨-, h | h⟩
-      · exact h
-      · exact ⟨h.1.symm, h.2.2, h.2.1⟩
-    · intro h
-      exact ⟨G.ne_of_adj h.1, Or.inl h⟩
+    · tauto
+    · aesop
   have hdegH : ∀ v, (Finset.univ.filter (fun u => H.Adj v u)).card ≤ 3 := by
     intro v
     refine le_trans (Finset.card_le_card (fun u hu => ?_))
       (le_trans (G.degree_le_maxDegree v) hdeg)
     rw [SimpleGraph.mem_neighborFinset]
-    exact ((hH v u).mp (Finset.mem_filter.mp hu).2).1
+    grind
   have hcycH : ∀ (z : Fin n) (R : List (Fin n)), OMA.KLNS.IP H R → z ∉ R →
       (∀ u ∈ R, H.Adj z u ↔ (R.head? = some u ∨ R.getLast? = some u)) →
       ℓ ≤ R.length + 1 → False := by
@@ -928,16 +808,10 @@ theorem OMA.solution : OMA.R_Erdos559_erdos_559_variants_draganic_petrova_R1_H1_
     have hcyc := OMA.KLNS.IP.cycle hR h2 hadj
     have hJ : ∀ i (hi : i < (z :: R).length), (z :: R)[i] ∈ J := by
       intro i hi
-      have hl : (z :: R).length = R.length + 1 := rfl
       by_cases h : i + 1 < (z :: R).length
       · have := (hcyc i (i + 1) hi h).mpr (Or.inl (Nat.mod_eq_of_lt h))
         exact ((hH _ _).mp this).2.1
-      · have hi0 : (i - 1) < (z :: R).length := by omega
-        have e : (i - 1 + 1) % (z :: R).length = i := by
-          rw [Nat.mod_eq_of_lt (by omega)]
-          omega
-        have := (hcyc (i - 1) i hi0 hi).mpr (Or.inl e)
-        exact ((hH _ _).mp this).2.2
+      · grind
     refine hC (z :: R).toFinset ?_ ⟨by rw [hcard]; exact hlen, ?_⟩
     · intro u hu
       obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp (List.mem_toFinset.mp hu)
@@ -966,9 +840,7 @@ theorem OMA.solution : OMA.R_Erdos559_erdos_559_variants_draganic_petrova_R1_H1_
       show G.Adj (z :: R)[i.val] (z :: R)[j.val] ↔ H.Adj (z :: R)[i.val] (z :: R)[j.val]
       rw [hH]
       exact ⟨fun h => ⟨h, hJ _ hi, hJ _ hj⟩, fun h => h.1⟩
-  have hTD0 : OMA.KLNS.TD H (2 * ℓ + 1) 1 (fun _ => (∅ : Finset (Fin n))) (fun _ => 0) ∅ := by
-    refine ⟨by omega, fun i h1 h2 => by omega, fun i h1 h2 => by omega, fun x => by simp,
-      fun x hx => by simp at hx, fun i _ => by simp⟩
+  have hTD0 : OMA.KLNS.TD H (2 * ℓ + 1) 1 (fun _ => (∅ : Finset (Fin n))) (fun _ => 0) ∅ := by constructor <;> grind
   obtain ⟨t, B, par, hTD, -, -⟩ := OMA.KLNS.main_rec ℓ hℓ hdegH hcycH (J.card * ℓ + 1) [] J
     (by simp) trivial (by simp only [List.length_nil]; omega) (fun d _ => ⟨by simp, by simp⟩)
     (fun u hu ⟨d, _, hadj⟩ => (hu ((hH u d).mp hadj).2.1).elim)

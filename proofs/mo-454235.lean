@@ -1,95 +1,75 @@
 import OMAStatements.S_mo_454235
-import Mathlib
-
-namespace OMA.W224
 
 open Matrix
 open scoped ComplexOrder
 
-lemma minors {n : ℕ} (P : Matrix (Fin n) (Fin n) ℂ) (h : P.rank ≤ 1) :
-    ∀ i j k l, P i j * P k l = P i l * P k j := by
-  rw [rank_eq_finrank_span_cols, finrank_le_one_iff] at h
-  obtain ⟨w, hw⟩ := h
-  have hc : ∀ j, ∃ c : ℂ, ∀ i, P i j = c * (w : Fin n → ℂ) i := by
-    intro j
-    obtain ⟨c, hc⟩ := hw ⟨P.col j, Submodule.subset_span (Set.mem_range_self j)⟩
-    refine ⟨c, fun i => ?_⟩
-    have := congrArg (fun x : Submodule.span ℂ (Set.range P.col) => (x : Fin n → ℂ) i) hc
-    simp only [SetLike.val_smul, Pi.smul_apply, smul_eq_mul] at this
-    exact this.symm
-  choose c hc using hc
-  intro i j k l
-  rw [hc j i, hc l k, hc l i, hc j k]
-  ring
+namespace OMA.P_mo_454235
 
-lemma rankOne {n : ℕ} (P : Matrix (Fin n) (Fin n) ℂ) (hP : P.PosSemidef) (h : P.rank ≤ 1) :
+private theorem outer_factor {n : ℕ} {P : Matrix (Fin n) (Fin n) ℂ}
+    (hP : P.PosSemidef) (hr : P.rank ≤ 1) :
     ∃ v : Fin n → ℂ, P = vecMulVec v (star v) := by
-  have hm := minors P h
-  have hH : ∀ i j, star (P j i) = P i j := hP.isHermitian.apply
-  by_cases hd : ∃ i0, P i0 i0 ≠ 0
-  · obtain ⟨i0, hi0⟩ := hd
-    have hnn : (0 : ℂ) ≤ P i0 i0 := hP.diag_nonneg
-    have hre : P i0 i0 = ((P i0 i0).re : ℂ) := by
-      rw [Complex.nonneg_iff] at hnn
-      apply Complex.ext <;> simp [hnn.2.symm]
-    have hpos : 0 < (P i0 i0).re := by
-      rcases (Complex.nonneg_iff.mp hnn).1.lt_or_eq with h1 | h1
-      · exact h1
-      · exact absurd (by rw [hre, ← h1]; simp) hi0
-    set s : ℝ := Real.sqrt (P i0 i0).re with hs
-    have hss : (s : ℂ) * (s : ℂ) = P i0 i0 := by
-      rw [← Complex.ofReal_mul, hs, Real.mul_self_sqrt hpos.le, ← hre]
-    have hs0 : (s : ℂ) ≠ 0 := by
-      intro h0; rw [h0, zero_mul] at hss; exact hi0 hss.symm
-    refine ⟨fun i => P i i0 / s, ?_⟩
+  classical
+  let e := hP.isHermitian.eigenvalues
+  have hc : Fintype.card {i // e i ≠ 0} ≤ 1 :=
+    hP.isHermitian.rank_eq_card_non_zero_eigs ▸ hr
+  let x : Fin n → ℂ := fun i => (Real.sqrt (e i) : ℂ)
+  have hd : diagonal (RCLike.ofReal ∘ e : Fin n → ℂ) = vecMulVec x (star x) := by
     ext i j
-    simp only [vecMulVec_apply, Pi.star_apply, star_div₀, Complex.star_def,
-      Complex.conj_ofReal]
-    have e1 : (starRingEnd ℂ) (P j i0) = P i0 j := hH i0 j
-    rw [e1, div_mul_div_comm, hss, hm i i0 i0 j]
-    field_simp
-  · push Not at hd
-    refine ⟨0, ?_⟩
-    ext i j
-    simp only [vecMulVec_apply, Pi.zero_apply, zero_mul]
-    have h1 := hm j i i j
-    rw [hd j, hd i, zero_mul, ← hH j i] at h1
-    have h2 : (Complex.normSq (P i j) : ℂ) = 0 := by
-      rw [Complex.normSq_eq_conj_mul_self]; exact h1
-    exact Complex.normSq_eq_zero.mp (by exact_mod_cast h2)
+    by_cases hij : i = j
+    · subst j
+      rw [diagonal_apply_eq, vecMulVec_apply]
+      change (e i : ℂ) = (Real.sqrt (e i) : ℂ) * star (Real.sqrt (e i) : ℂ)
+      rw [Complex.star_def, Complex.conj_ofReal, ← Complex.ofReal_mul,
+        Real.mul_self_sqrt (hP.eigenvalues_nonneg i)]
+    · rw [diagonal_apply_ne _ hij, vecMulVec_apply]
+      by_cases hi : e i = 0
+      · simp [x, hi]
+      · have hj : e j = 0 := by
+          by_contra hn
+          exact hij (congrArg Subtype.val
+            (Fintype.card_le_one_iff.mp hc ⟨i, hi⟩ ⟨j, hn⟩))
+        simp [x, hj]
+  let V : Matrix (Fin n) (Fin n) ℂ := hP.isHermitian.eigenvectorUnitary
+  refine ⟨V *ᵥ x, ?_⟩
+  calc
+    P = V * diagonal (RCLike.ofReal ∘ e : Fin n → ℂ) * Vᴴ := by
+      simpa only [Unitary.conjStarAlgAut_apply, Unitary.coe_star, star_eq_conjTranspose]
+        using hP.isHermitian.spectral_theorem
+    _ = vecMulVec (V *ᵥ x) (star (V *ᵥ x)) := by
+      rw [hd, mul_vecMulVec, vecMulVec_mul, star_mulVec]
 
-end OMA.W224
+private theorem row_gram {n : ℕ} (U : Matrix (Fin n) (Fin n) ℂ) :
+    Uᴴ * U = ∑ i, vecMulVec (star (U i)) (U i) := by
+  ext j k
+  simp [mul_apply, Matrix.sum_apply, vecMulVec_apply]
 
-open Matrix in
-open scoped ComplexOrder in
+end OMA.P_mo_454235
+
+open OMA.P_mo_454235 in
 theorem OMA.solution : type_of% @OMA.S_mo_454235.main := by
+  classical
   intro n A
   constructor
   · rintro ⟨U, hU, hA⟩
-    refine ⟨fun i => vecMulVec (star (U i)) (U i), fun i => ⟨posSemidef_vecMulVec_star_self _,
-      rank_vecMulVec_le _ _, ?_⟩, ?_⟩
-    · rw [vecMulVec_mul, hA i]
-      ext a b
-      simp [vecMulVec_apply]
-    · rw [← hU]
-      ext a b
-      simp [Matrix.sum_apply, vecMulVec_apply, mul_apply]
+    refine ⟨fun i => vecMulVec (star (U i)) (U i), fun i => ⟨?_, ?_, ?_⟩,
+      (row_gram U).symm.trans hU⟩
+    · exact posSemidef_vecMulVec_star_self _
+    · exact rank_vecMulVec_le _ _
+    · rw [vecMulVec_mul, hA i, vecMulVec_zero]
   · rintro ⟨P, hP, hsum⟩
-    choose v hv using fun i => OMA.W224.rankOne (P i) (hP i).1 (hP i).2.1
-    refine ⟨Matrix.of fun i j => star (v i j), ?_, fun i => ?_⟩
-    · rw [← hsum]
-      ext a b
-      simp [Matrix.sum_apply, hv, vecMulVec_apply, mul_apply, conjTranspose_apply]
-    · have h0 := (hP i).2.2
-      rw [hv i, vecMulVec_mul] at h0
-      by_cases hz : v i = 0
-      · show star (v i) ᵥ* A i = 0
-        rw [hz, star_zero, zero_vecMul]
-      · obtain ⟨j, hj⟩ : ∃ j, v i j ≠ 0 := by
-          by_contra hc; push Not at hc; exact hz (funext hc)
-        show star (v i) ᵥ* A i = 0
-        funext k
-        have := congrFun (congrFun h0 j) k
-        simp only [vecMulVec_apply, Matrix.zero_apply, mul_eq_zero] at this
-        simpa [hj] using this
-
+    choose v hv using fun i => outer_factor (hP i).1 (hP i).2.1
+    let U : Matrix (Fin n) (Fin n) ℂ := of fun i => star (v i)
+    have hrow (i : Fin n) : P i = vecMulVec (star (U i)) (U i) := by
+      change P i = vecMulVec (star (star (v i))) (star (v i))
+      rw [star_star]
+      exact hv i
+    refine ⟨U, ?_, ?_⟩
+    · rw [row_gram, ← hsum]
+      exact Finset.sum_congr rfl fun i _ => (hrow i).symm
+    · intro i
+      have hi := (hP i).2.2
+      rw [hrow i, vecMulVec_mul, vecMulVec_eq_zero] at hi
+      rcases hi with hi | hi
+      · have hz : U i = 0 := by simpa using congrArg star hi
+        simp [hz]
+      · exact hi

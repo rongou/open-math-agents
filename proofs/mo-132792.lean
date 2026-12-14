@@ -1,49 +1,25 @@
 import OMAStatements.S_mo_132792
 import Mathlib
 open OMA.S_mo_132792
-namespace Encoding
-variable {L : Sig} (M : Model L)
-abbrev D := Option (Sigma M.D)
-def inj (s : L.S) (x : M.D s) : D M := some ⟨s,x⟩
-noncomputable abbrev flat : Flat L := by
- classical
- exact { D := D M
-         fn := fun f a => if h : ∃ b : (i : Fin (L.nf f)) → M.D (L.inp f i), ∀ i, a i = inj M _ (b i) then inj M _ (M.fn f h.choose) else none
-         rel := fun r a => ∃ b : (i : Fin (L.nr r)) → M.D (L.arg r i), (∀ i, a i = inj M _ (b i)) ∧ M.rel r b
-         tag := fun s x => ∃ y, x = inj M s y }
-theorem uniq {s} {x y : M.D s} (h : inj M s x = inj M s y) : x = y := by simpa [inj] using h
-theorem tm {n c s} (t : @T L n c s) (e : (i : Fin n) → M.D (c i)) : eval (flat M) (fun i => inj M _ (e i)) (erase t) = inj M _ (val M e t) := by
- induction t with
- | var => rfl
- | app f a ih =>
-   simp only [erase, eval, val]
-   unfold flat
-   split
-   next h => apply congrArg; apply congrArg; funext i; exact (uniq M ((ih i).symm.trans (h.choose_spec i))).symm
-   next h => exact (h ⟨_,fun i => ih i⟩).elim
-end Encoding
-open Encoding
 theorem OMA.solution : type_of% @OMA.S_mo_132792.main := by
  intro L M
- refine ⟨flat M, inj M, ?_⟩
- intro n c p
+ classical
+ let j (s) (x : M.D s) : Option (Sigma M.D) := some ⟨s, x⟩
+ have hj (s) : Function.Injective (j s) := fun x y h => by simpa [j] using h
+ have I (k) (S : Fin k → L.S) : Function.Injective fun (b : ∀ i, M.D (S i)) i => j _ (b i) := fun b b' h => funext fun i => hj _ (congrFun h i)
+ let N : Flat L := ⟨_, fun f => Function.extend (fun b i => j _ (b i)) (fun b => j _ (M.fn f b)) fun _ => none, fun r a => ∃ b, (fun i => j _ (b i)) = a ∧ M.rel r b, fun s x => ∃ y, j s y = x⟩
+ have tm {n c s} (t : @T L n c s) (e) : eval N (fun i => j _ (e i)) (erase t) = j _ (val M e t) := by
+   induction t with
+   | var => rfl
+   | app f a ih => simp only [erase, eval, val, ih]; exact (I _ _).extend_apply (fun b => j _ (M.fn f b)) (fun _ => none) _
+ refine ⟨N, j, fun p => ?_⟩
  induction p with
- | eq a b => intro e; simp only [tr, holds, sat, tm]; exact ⟨uniq M, congrArg _⟩
- | rel r a =>
-   intro e
-   simp only [tr, holds, sat, tm]
-   change (∃ b, (∀ i, inj M _ (val M e (a i)) = inj M _ (b i)) ∧ M.rel r b) ↔ _
-   constructor
-   · rintro ⟨b,h,hb⟩
-     have he : (fun i => val M e (a i)) = b := funext (fun i => uniq M (h i))
-     rwa [he]
-   · intro h; exact ⟨_, fun _ => rfl,h⟩
- | neg p ih => intro e; exact not_congr (ih e)
- | conj p q hp hq => intro e; exact and_congr (hp e) (hq e)
+ | eq => intro e; simp only [tr, holds, sat, tm]; exact (hj _).eq_iff
+ | rel => intro e; simp only [tr, holds, sat, tm]; exact ⟨fun ⟨b, h, hb⟩ => I _ _ h ▸ hb, fun h => ⟨_, rfl, h⟩⟩
+ | neg _ ih => exact fun e => not_congr (ih e)
+ | conj _ _ h k => exact fun e => and_congr (h e) (k e)
  | @ex n c s p ih =>
    intro e
-   simp only [tr, holds, eval, sat]
-   have aux (x : M.D s) : Fin.cases (inj M s x) (fun i => inj M _ (e i)) = (fun i : Fin (n+1) => inj M (Fin.cases s c i) (@Fin.cases n (fun j => M.D (@Fin.cases n (fun _ => L.S) s c j)) x e i)) := by funext i; refine Fin.cases ?_ (fun j => ?_) i <;> rfl
-   constructor
-   · rintro ⟨z,⟨x,rfl⟩,hx⟩; rw [aux] at hx; exact ⟨x,(ih _).mp hx⟩
-   · rintro ⟨x,h⟩; refine ⟨inj M s x,⟨x,rfl⟩,?_⟩; rw [aux]; exact (ih _).mpr h
+   have a (y) : (fun i => Fin.cases (j s y) (fun i => j _ (e i)) i) = fun i => j (Fin.cases s c i) (Fin.cases y e i) := funext fun i => i.cases rfl fun _ => rfl
+   simp only [tr, holds, sat, eval, Fin.cases_zero]
+   exact ⟨fun ⟨_, ⟨y, rfl⟩, k⟩ => ⟨y, (ih _).1 (a y ▸ k)⟩, fun ⟨y, k⟩ => ⟨_, ⟨y, rfl⟩, a y ▸ (ih _).2 k⟩⟩

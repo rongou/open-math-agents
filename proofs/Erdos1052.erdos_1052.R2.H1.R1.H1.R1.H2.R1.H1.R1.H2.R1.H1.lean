@@ -1,30 +1,26 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R1_H1_R1_H2_R1
-import Mathlib
 
--- The unitary-divisor product formula in R2 is credited there to @adammcarter.
-private theorem dvd_of_seed {n q : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
-    (hpos : n.factorization 2 ≠ 0) (hq : q.Prime) (hq2 : ¬ q ∣ 2)
-    (hseed : q ∣ 2 ^ n.factorization 2 + 1) : q ∣ n := by
-  have htwo : 2 ∈ n.primeFactors := by
-    rw [← Nat.support_factorization, Finsupp.mem_support_iff]
-    exact hpos
-  have hfactor := Finset.dvd_prod_of_mem (fun p : ℕ => 1 + p ^ n.factorization p) htwo
-  have hdiv := (show q ∣ 1 + 2 ^ n.factorization 2 by
-    simpa [Nat.add_comm] using hseed).trans hfactor
-  rw [← OMA.R_Erdos1052_erdos_1052_R2.sum_udiv_eq_prod hn.2.ne',
-    (OMA.R_Erdos1052_erdos_1052_R2.sum_udiv_of_isUnitaryPerfect hn).2] at hdiv
-  exact (hq.dvd_mul.mp hdiv).resolve_left hq2
+/-! A unitary perfect number with odd exponent at 2 is divisible by 3. -/
+
+-- Step Erdos1052.erdos_1052.R2.H1.R1.H1.R1.H2.R1.H1.R1.H2.R1.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R2.H1.R1.H1.R1.H2.R1.H1.R1.H2.R1
+-- Credit: @asieke
+-- H1 := ∃ D : ℕ, ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →   (Odd (n.factorization 2) ∧ ¬ 3 ∣ n) →   4 ≤ (n.primeFactors.filter (fun q => q ≠ 2 ∧ n.factorization q = 1)).card →     ∀ p : ℕ, p.Prime → p ≠ 2 → ¬ p ∣ n.factorization 2 →       p ∣ 2 ^ n.factorization 2 + 1 →       let d := Nat.gcd (2 * n.factorization 2) (p - 1)       p ^ 2 ∣ 2 ^ d - 1 → d ≤ D
+
+open OMA.R_Erdos1052_erdos_1052_R2
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H1_R1_H2_R1_H1_R1_H2_R1.H1 := by
   refine ⟨0, ?_⟩
-  rintro n hn ⟨⟨k, hk⟩, hno⟩
-  exfalso
-  apply hno
-  have hseed : 3 ∣ 2 ^ n.factorization 2 + 1 := by
-    apply Nat.modEq_zero_iff_dvd.mp
-    rw [hk, pow_add, pow_mul]
-    have hbase : 2 ^ 2 ≡ 1 [MOD 3] := by decide
-    have hmod := ((hbase.pow k).mul (Nat.ModEq.refl (2 ^ 1))).add (Nat.ModEq.refl 1)
-    norm_num [Nat.ModEq] at hmod ⊢
-    exact hmod
-  exact dvd_of_seed hn (by omega) (by decide) (by decide) hseed
+  intro n hn hcase
+  obtain ⟨hpos, hsum⟩ := sum_udiv_of_isUnitaryPerfect hn
+  have htwo : 2 ∈ n.primeFactors := by
+    rw [← Nat.support_factorization, Finsupp.mem_support_iff]
+    exact hcase.1.pos.ne'
+  rw [sum_udiv_eq_prod hpos.ne'] at hsum
+  have hfactor : 1 + 2 ^ n.factorization 2 ∣ 2 * n := by
+    rw [← hsum]
+    exact Finset.dvd_prod_of_mem (fun p => 1 + p ^ n.factorization p) htwo
+  have hthree : 3 ∣ 1 + 2 ^ n.factorization 2 := by
+    simpa [add_comm] using hcase.1.nat_add_dvd_pow_add_pow (x := 2) (y := 1)
+  have hcoprime : Nat.Coprime 3 2 := by decide
+  exact (hcase.2 (hcoprime.dvd_of_dvd_mul_left (hthree.trans hfactor))).elim
+

@@ -1,11 +1,9 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R3_H2_R1_H1_R1
-import Mathlib
 
 open Finset in
 theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R3_H2_R1_H1_R1.H2 := by
   classical
   intro k N p hk3 _ hNp S hS hfree
-  have hk : 2 ≤ k := by omega
   have : NeZero p := ⟨by omega⟩
   rintro ⟨a, d, hd, hall⟩
   have hex : ∀ i : ℕ, ∃ x : ℕ, i < k → (x ∈ S ∧ (x : ZMod p) = a + (i : ZMod p) * d) := by
@@ -27,17 +25,14 @@ theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R2_H1_R3_H2
     intro i hi
     have h1 : ((((x (i + 1) : ℤ) - x i) - δ : ℤ) : ZMod p) = 0 := by
       push_cast
-      rw [hδd]
-      have e1 : ((x (i + 1) : ℕ) : ZMod p) = a + ((i + 1 : ℕ) : ZMod p) * d := (hx (i + 1) hi).2
-      have e2 : ((x i : ℕ) : ZMod p) = a + (i : ZMod p) * d := (hx i (by omega)).2
-      rw [e1, e2]
+      rw [hδd, (hx (i + 1) hi).2, (hx i (by omega)).2]
       push_cast
       ring
     rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h1
-    have b1 := hbound (i + 1) hi
-    have b2 := hbound i (by omega)
-    have b3 := hbound 1 (by omega)
-    have b4 := hbound 0 (by omega)
+    have := hbound (i + 1) hi
+    have := hbound i (by omega)
+    have := hbound 1 (by omega)
+    have := hbound 0 (by omega)
     have h2 : |((x (i + 1) : ℤ) - x i) - δ| < (p : ℤ) := by
       rw [abs_lt, hδ]
       constructor <;> omega

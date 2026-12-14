@@ -14,18 +14,18 @@ namespace OMA.P_mo_331228
 
 open OMA.S_mo_331228 Real Finset
 
-theorem harmonic_real (n : ℕ) : (harmonic n : ℝ) = ∑ i ∈ range n, 1 / ((i : ℝ) + 1) := by
+theorem q0 (n : ℕ) : (harmonic n : ℝ) = ∑ i ∈ range n, 1 / ((i : ℝ) + 1) := by
   unfold harmonic
   push_cast
   simp [one_div]
 
-theorem harmonic_real_mono {m n : ℕ} (h : m ≤ n) : (harmonic m : ℝ) ≤ harmonic n := by
-  rw [harmonic_real, harmonic_real]
+theorem q1 {m n : ℕ} (h : m ≤ n) : (harmonic m : ℝ) ≤ harmonic n := by
+  rw [q0, q0]
   exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono h)
     (fun i _ _ => by positivity)
 
 /-- `1 / (j + 1) ≤ log (j + 1) - log j` for `j ≥ 1`. -/
-theorem inv_le_log_sub {j : ℝ} (hj : 1 ≤ j) : 1 / (j + 1) ≤ log (j + 1) - log j := by
+theorem q2 {j : ℝ} (hj : 1 ≤ j) : 1 / (j + 1) ≤ log (j + 1) - log j := by
   have hj0 : 0 < j := by linarith
   have h1 : 0 < j + 1 := by linarith
   have key := log_le_sub_one_of_pos (div_pos hj0 h1)
@@ -33,7 +33,7 @@ theorem inv_le_log_sub {j : ℝ} (hj : 1 ≤ j) : 1 / (j + 1) ≤ log (j + 1) - 
   have : j / (j + 1) - 1 = -(1 / (j + 1)) := by field_simp; ring
   linarith
 
-theorem harmonic_add_le (a : ℕ) (ha : 1 ≤ a) :
+theorem q3 (a : ℕ) (ha : 1 ≤ a) :
     ∀ t : ℕ, (harmonic (a + t) : ℝ) - harmonic a ≤ log ((a : ℝ) + t) - log a := by
   intro t
   induction t with
@@ -45,13 +45,13 @@ theorem harmonic_add_le (a : ℕ) (ha : 1 ≤ a) :
       have : (1 : ℝ) ≤ a := by exact_mod_cast ha
       have : (0 : ℝ) ≤ t := by positivity
       linarith
-    have step := inv_le_log_sub hat
+    have step := q2 hat
     have e : ((a : ℝ) + t + 1)⁻¹ = 1 / ((a : ℝ) + t + 1) := by rw [one_div]
     rw [e, show ((a : ℝ) + ((t : ℝ) + 1)) = (a : ℝ) + t + 1 by ring]
     linarith
 
-theorem harmonic_double (a : ℕ) (ha : 1 ≤ a) : (harmonic (2 * a) : ℝ) ≤ harmonic a + log 2 := by
-  have h := harmonic_add_le a ha a
+theorem q4 (a : ℕ) (ha : 1 ≤ a) : (harmonic (2 * a) : ℝ) ≤ harmonic a + log 2 := by
+  have h := q3 a ha a
   rw [show a + a = 2 * a by ring] at h
   have ha0 : (0 : ℝ) < a := by exact_mod_cast ha
   have : log ((a : ℝ) + a) - log a = log 2 := by
@@ -60,12 +60,12 @@ theorem harmonic_double (a : ℕ) (ha : 1 ≤ a) : (harmonic (2 * a) : ℝ) ≤ 
   linarith
 
 /-- Splitting the Lee sum at `k`: `H^L(C_n) ≥ H_k + H_{n+1-k} - 1` for `k ≤ n`. -/
-theorem lee_lower (n k : ℕ) (hk : k ≤ n) :
+theorem q5 (n k : ℕ) (hk : k ≤ n) :
     (harmonic k : ℝ) + harmonic (n + 1 - k) - 1 ≤ leeHarmonic n := by
   unfold leeHarmonic
   rw [← Finset.sum_range_add_sum_Ico _ hk]
   have h1 : (harmonic k : ℝ) ≤ ∑ g ∈ range k, 1 / (((min g (n - g) : ℕ) : ℝ) + 1) := by
-    rw [harmonic_real]
+    rw [q0]
     apply Finset.sum_le_sum
     intro g _
     apply one_div_le_one_div_of_le (by positivity)
@@ -89,7 +89,7 @@ theorem lee_lower (n k : ℕ) (hk : k ≤ n) :
       linarith
     refine le_trans ?_ (Finset.sum_le_sum hb)
     rw [Finset.sum_range_reflect (fun t => 1 / ((t : ℝ) + 2)) (n - k)]
-    rw [show n + 1 - k = (n - k) + 1 by omega, harmonic_real, Finset.sum_range_succ']
+    rw [show n + 1 - k = (n - k) + 1 by omega, q0, Finset.sum_range_succ']
     have : ∀ t ∈ range (n - k), 1 / (((t + 1 : ℕ) : ℝ) + 1) = 1 / ((t : ℝ) + 2) := by
       intro t _
       push_cast
@@ -98,7 +98,7 @@ theorem lee_lower (n k : ℕ) (hk : k ≤ n) :
     simp
   linarith
 
-theorem combine_big {h x : ℝ} (h1 : 1 ≤ h) (hx : h + log 2 ≤ x) :
+theorem q6 {h x : ℝ} (h1 : 1 ≤ h) (hx : h + log 2 ≤ x) :
     h + 2 * exp h * log h ≤ lagarias x := by
   unfold lagarias
   have hlog2 : 0 < log 2 := log_pos (by norm_num)
@@ -118,7 +118,7 @@ theorem combine_big {h x : ℝ} (h1 : 1 ≤ h) (hx : h + log 2 ≤ x) :
           apply mul_le_mul_of_nonneg_left hlx; positivity
   linarith
 
-theorem combine_small {h L x : ℝ} (h1 : 1 ≤ h) (hL : h ≤ L) (hLx : L ≤ x) (he1 : log h ≤ 1)
+theorem q7 {h L x : ℝ} (h1 : 1 ≤ h) (hL : h ≤ L) (hLx : L ≤ x) (he1 : log h ≤ 1)
     (key : 2 ≤ exp (L - h) * log L) : h + 2 * exp h * log h ≤ lagarias x := by
   unfold lagarias
   have hlh : 0 ≤ log h := log_nonneg h1
@@ -139,12 +139,12 @@ theorem combine_small {h L x : ℝ} (h1 : 1 ≤ h) (hL : h ≤ L) (hLx : L ≤ x
       _ = exp h * exp (x - h) * log x := by ring
   linarith
 
-theorem log_le_one_of_le {h : ℝ} (h0 : 0 < h) (he : h ≤ 2.7182818283) : log h ≤ 1 := by
+theorem q8 {h : ℝ} (h0 : 0 < h) (he : h ≤ 2.7182818283) : log h ≤ 1 := by
   rw [log_le_iff_le_exp h0]
   linarith [exp_one_gt_d9]
 
 /-- `exp c < y` for `c = 1 + d`, `0 < d < 1`, from `e < 2.7182818286` and `exp d < 1 / (1 - d)`. -/
-theorem exp_lt_of {d y : ℝ} (hd0 : 0 < d) (hd1 : d < 1) (hy : 2.7182818286 / (1 - d) ≤ y) :
+theorem q9 {d y : ℝ} (hd0 : 0 < d) (hd1 : d < 1) (hy : 2.7182818286 / (1 - d) ≤ y) :
     exp (1 + d) < y := by
   rw [exp_add]
   have h1 := exp_one_lt_d9
@@ -155,61 +155,61 @@ theorem exp_lt_of {d y : ℝ} (hd0 : 0 < d) (hd1 : d < 1) (hy : 2.7182818286 / (
     _ = 2.7182818286 / (1 - d) := by ring
     _ ≤ y := hy
 
-theorem case7 : (harmonic 7 : ℝ) + 2 * exp (harmonic 7) * log (harmonic 7) ≤
+theorem q10 : (harmonic 7 : ℝ) + 2 * exp (harmonic 7) * log (harmonic 7) ≤
     lagarias (leeHarmonic 7) := by
-  have hL := lee_lower 7 4 (by norm_num)
+  have hL := q5 7 4 (by norm_num)
   have hh : (harmonic 7 : ℝ) = 363 / 140 := by
-    rw [harmonic_real]; norm_num [Finset.sum_range_succ]
+    rw [q0]; norm_num [Finset.sum_range_succ]
   have hk : (harmonic 4 : ℝ) + harmonic (7 + 1 - 4) - 1 = 19 / 6 := by
-    norm_num [harmonic_real, Finset.sum_range_succ]
+    norm_num [q0, Finset.sum_range_succ]
   rw [hk] at hL
   rw [hh]
-  refine combine_small (L := 19 / 6) (by norm_num) (by norm_num) hL
-    (log_le_one_of_le (by norm_num) (by norm_num)) ?_
+  refine q7 (L := 19 / 6) (by norm_num) (by norm_num) hL
+    (q8 (by norm_num) (by norm_num)) ?_
   have he : (1774 : ℝ) / 1000 ≤ exp (19 / 6 - 363 / 140) := by
     have := sum_le_exp_of_nonneg (show (0 : ℝ) ≤ 19 / 6 - 363 / 140 by norm_num) 5
     refine le_trans ?_ this
     norm_num [Finset.sum_range_succ, Nat.factorial]
   have hl : (114 : ℝ) / 100 < log (19 / 6) := by
     rw [lt_log_iff_exp_lt (by norm_num)]
-    have := exp_lt_of (d := 14 / 100) (y := 19 / 6) (by norm_num) (by norm_num) (by norm_num)
+    have := q9 (d := 14 / 100) (y := 19 / 6) (by norm_num) (by norm_num) (by norm_num)
     convert this using 2
     norm_num
   nlinarith [exp_pos (19 / 6 - 363 / 140 : ℝ)]
 
-theorem case8 : (harmonic 8 : ℝ) + 2 * exp (harmonic 8) * log (harmonic 8) ≤
+theorem q11 : (harmonic 8 : ℝ) + 2 * exp (harmonic 8) * log (harmonic 8) ≤
     lagarias (leeHarmonic 8) := by
-  have hL := lee_lower 8 4 (by norm_num)
+  have hL := q5 8 4 (by norm_num)
   have hh : (harmonic 8 : ℝ) = 761 / 280 := by
-    rw [harmonic_real]; norm_num [Finset.sum_range_succ]
+    rw [q0]; norm_num [Finset.sum_range_succ]
   have hk : (harmonic 4 : ℝ) + harmonic (8 + 1 - 4) - 1 = 101 / 30 := by
-    norm_num [harmonic_real, Finset.sum_range_succ]
+    norm_num [q0, Finset.sum_range_succ]
   rw [hk] at hL
   rw [hh]
-  refine combine_small (L := 101 / 30) (by norm_num) (by norm_num) hL
-    (log_le_one_of_le (by norm_num) (by norm_num)) ?_
+  refine q7 (L := 101 / 30) (by norm_num) (by norm_num) hL
+    (q8 (by norm_num) (by norm_num)) ?_
   have he : (1859 : ℝ) / 1000 ≤ exp (101 / 30 - 761 / 280) := by
     have := quadratic_le_exp_of_nonneg (show (0 : ℝ) ≤ 101 / 30 - 761 / 280 by norm_num)
     refine le_trans ?_ this
     norm_num
   have hl : (11 : ℝ) / 10 < log (101 / 30) := by
     rw [lt_log_iff_exp_lt (by norm_num)]
-    have := exp_lt_of (d := 1 / 10) (y := 101 / 30) (by norm_num) (by norm_num) (by norm_num)
+    have := q9 (d := 1 / 10) (y := 101 / 30) (by norm_num) (by norm_num) (by norm_num)
     convert this using 2
     norm_num
   nlinarith [exp_pos (101 / 30 - 761 / 280 : ℝ)]
 
-theorem case_big (n : ℕ) (hn : 9 ≤ n) (hk : (harmonic n : ℝ) + log 2 ≤
+theorem q12 (n : ℕ) (hn : 9 ≤ n) (hk : (harmonic n : ℝ) + log 2 ≤
     (harmonic ((n + 1) / 2) : ℝ) + harmonic (n + 1 - (n + 1) / 2) - 1) :
     (harmonic n : ℝ) + 2 * exp (harmonic n) * log (harmonic n) ≤ lagarias (leeHarmonic n) := by
-  have hL := lee_lower n ((n + 1) / 2) (by omega)
+  have hL := q5 n ((n + 1) / 2) (by omega)
   have h1 : (1 : ℝ) ≤ harmonic n := by
-    have := harmonic_real_mono (show 1 ≤ n by omega)
-    rw [show (harmonic 1 : ℝ) = 1 by norm_num [harmonic_real]] at this
+    have := q1 (show 1 ≤ n by omega)
+    rw [show (harmonic 1 : ℝ) = 1 by norm_num [q0]] at this
     exact this
-  exact combine_big h1 (le_trans hk hL)
+  exact q6 h1 (le_trans hk hL)
 
-theorem gap_large (n : ℕ) (hn : 11 ≤ n) : (harmonic n : ℝ) + log 2 ≤
+theorem q13 (n : ℕ) (hn : 11 ≤ n) : (harmonic n : ℝ) + log 2 ≤
     (harmonic ((n + 1) / 2) : ℝ) + harmonic (n + 1 - (n + 1) / 2) - 1 := by
   set k := (n + 1) / 2 with hkdef
   set a := n + 1 - k with hadef
@@ -217,11 +217,11 @@ theorem gap_large (n : ℕ) (hn : 11 ≤ n) : (harmonic n : ℝ) + log 2 ≤
   have ha1 : 1 ≤ a := by omega
   have hna : n ≤ 2 * a := by omega
   have hH6 : (49 : ℝ) / 20 ≤ harmonic k := by
-    have := harmonic_real_mono hk6
-    rw [show (harmonic 6 : ℝ) = 49 / 20 by norm_num [harmonic_real, Finset.sum_range_succ]] at this
+    have := q1 hk6
+    rw [show (harmonic 6 : ℝ) = 49 / 20 by norm_num [q0, Finset.sum_range_succ]] at this
     exact this
-  have hn2a : (harmonic n : ℝ) ≤ harmonic (2 * a) := harmonic_real_mono hna
-  have hd := harmonic_double a ha1
+  have hn2a : (harmonic n : ℝ) ≤ harmonic (2 * a) := q1 hna
+  have hd := q4 a ha1
   have hl2 := log_two_lt_d9
   linarith
 
@@ -230,14 +230,14 @@ end OMA.P_mo_331228
 theorem OMA.solution : type_of% @OMA.S_mo_331228.main := by
   intro n hn
   rcases (show n = 7 ∨ n = 8 ∨ n = 9 ∨ n = 10 ∨ 11 ≤ n by omega) with h | h | h | h | h
-  · subst h; exact OMA.P_mo_331228.case7
-  · subst h; exact OMA.P_mo_331228.case8
+  · subst h; exact OMA.P_mo_331228.q10
+  · subst h; exact OMA.P_mo_331228.q11
   · subst h
-    apply OMA.P_mo_331228.case_big 9 (by norm_num)
-    norm_num [OMA.P_mo_331228.harmonic_real, Finset.sum_range_succ]
+    apply OMA.P_mo_331228.q12 9 (by norm_num)
+    norm_num [OMA.P_mo_331228.q0, Finset.sum_range_succ]
     linarith [Real.log_two_lt_d9]
   · subst h
-    apply OMA.P_mo_331228.case_big 10 (by norm_num)
-    norm_num [OMA.P_mo_331228.harmonic_real, Finset.sum_range_succ]
+    apply OMA.P_mo_331228.q12 10 (by norm_num)
+    norm_num [OMA.P_mo_331228.q0, Finset.sum_range_succ]
     linarith [Real.log_two_lt_d9]
-  · exact OMA.P_mo_331228.case_big n (by omega) (OMA.P_mo_331228.gap_large n h)
+  · exact OMA.P_mo_331228.q12 n (by omega) (OMA.P_mo_331228.q13 n h)

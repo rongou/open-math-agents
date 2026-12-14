@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a372972
 import Mathlib
+open Finset Nat
 
 /-!
 OEIS A372972, both parts of the conjecture.
@@ -23,28 +24,28 @@ namespace V34A372972
 
 open OMA.S_oeis_a372972
 
-lemma rad_dvd (k : ℕ) : rad k ∣ k := Nat.prod_primeFactors_dvd k
+lemma rad_dvd (k : ℕ) : rad k ∣ k := prod_primeFactors_dvd k
 
 lemma rad_pos (k : ℕ) : 0 < rad k :=
-  Finset.prod_pos fun p hp => (Nat.prime_of_mem_primeFactors hp).pos
+  prod_pos fun p hp => (prime_of_mem_primeFactors hp).pos
 
 lemma rad_dvd_of_same {k m : ℕ} (h : m.primeFactors = k.primeFactors) : rad k ∣ m := by
   unfold rad
   rw [← h]
-  exact Nat.prod_primeFactors_dvd m
+  exact prod_primeFactors_dvd m
 
 lemma count_le (k : ℕ) (T : Finset ℕ)
     (hT : ∀ d, 1 ≤ d → d ≤ k / rad k → d.primeFactors ⊆ k.primeFactors → d ∈ T) :
     A008479 k ≤ T.card := by
   unfold A008479
-  apply Finset.card_le_card_of_injOn (fun m => m / rad k)
+  apply card_le_card_of_injOn (fun m => m / rad k)
   · intro m hm
-    have hm' := Finset.mem_coe.1 hm
-    simp only [Finset.mem_filter, Finset.mem_Icc] at hm'
+    have hm' := mem_coe.1 hm
+    simp only [mem_filter, mem_Icc] at hm'
     obtain ⟨⟨h1, h2⟩, h3⟩ := hm'
     have hd := rad_dvd_of_same h3
     have hmul : m / rad k * rad k = m := Nat.div_mul_cancel hd
-    apply Finset.mem_coe.2
+    apply mem_coe.2
     apply hT
     · rcases Nat.eq_zero_or_pos (m / rad k) with h0 | h0
       · rw [h0, zero_mul] at hmul
@@ -52,58 +53,58 @@ lemma count_le (k : ℕ) (T : Finset ℕ)
       · exact h0
     · exact Nat.div_le_div_right h2
     · rw [← h3]
-      exact Nat.primeFactors_mono (Nat.div_dvd_of_dvd hd) (by omega)
+      exact primeFactors_mono (div_dvd_of_dvd hd) (by omega)
   · intro m1 hm1 m2 hm2 heq
-    have hm1' := Finset.mem_coe.1 hm1
-    have hm2' := Finset.mem_coe.1 hm2
-    simp only [Finset.mem_filter, Finset.mem_Icc] at hm1' hm2'
+    have hm1' := mem_coe.1 hm1
+    have hm2' := mem_coe.1 hm2
+    simp only [mem_filter, mem_Icc] at hm1' hm2'
     simp only at heq
     exact (Nat.div_left_inj (rad_dvd_of_same hm1'.2) (rad_dvd_of_same hm2'.2)).1 heq
 
 lemma count_le_tau (k : ℕ) (hk : 0 < k)
     (hU : ∀ d, 1 ≤ d → d ≤ k / rad k → d.primeFactors ⊆ k.primeFactors → d ∣ k / rad k) :
     A008479 k ≤ k.divisors.card := by
-  have hK : 0 < k / rad k := Nat.div_pos (Nat.le_of_dvd hk (rad_dvd k)) (rad_pos k)
+  have hK : 0 < k / rad k := div_pos (le_of_dvd hk (rad_dvd k)) (rad_pos k)
   have h1 := count_le k (k / rad k).divisors (fun d h1 h2 h3 =>
-    Nat.mem_divisors.2 ⟨hU d h1 h2 h3, by omega⟩)
-  have h2 := Finset.card_le_card
-    (Nat.divisors_subset_of_dvd (by omega : k ≠ 0) (Nat.div_dvd_of_dvd (rad_dvd k)))
+    mem_divisors.2 ⟨hU d h1 h2 h3, by omega⟩)
+  have h2 := card_le_card
+    (divisors_subset_of_dvd (by omega : k ≠ 0) (div_dvd_of_dvd (rad_dvd k)))
   omega
 
 /-- number of primes `≤ n` -/
-def pc (n : ℕ) : ℕ := ((Finset.range (n + 1)).filter Nat.Prime).card
+def pc (n : ℕ) : ℕ := ((range (n + 1)).filter Nat.Prime).card
 
 lemma pc_step {m n p : ℕ} (hp : p.Prime) (hmp : m < p) (hpn : p ≤ n) : pc m + 1 ≤ pc n := by
   unfold pc
-  have hsub : insert p ((Finset.range (m + 1)).filter Nat.Prime) ⊆
-      (Finset.range (n + 1)).filter Nat.Prime := by
+  have hsub : insert p ((range (m + 1)).filter Nat.Prime) ⊆
+      (range (n + 1)).filter Nat.Prime := by
     intro x hx
-    rw [Finset.mem_insert] at hx
-    simp only [Finset.mem_filter, Finset.mem_range] at hx ⊢
+    rw [mem_insert] at hx
+    simp only [mem_filter, mem_range] at hx ⊢
     rcases hx with rfl | ⟨h1, h2⟩
     · exact ⟨by omega, hp⟩
     · exact ⟨by omega, h2⟩
-  have hnot : p ∉ (Finset.range (m + 1)).filter Nat.Prime := by
-    simp only [Finset.mem_filter, Finset.mem_range]
+  have hnot : p ∉ (range (m + 1)).filter Nat.Prime := by
+    simp only [mem_filter, mem_range]
     omega
-  have := Finset.card_le_card hsub
-  rw [Finset.card_insert_of_notMem hnot] at this
+  have := card_le_card hsub
+  rw [card_insert_of_notMem hnot] at this
   exact this
 
 lemma pc_bound : ∀ n, n ≤ 2 ^ pc n := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-    rcases Nat.lt_or_ge n 2 with h | h
+    rcases lt_or_ge n 2 with h | h
     · have : 0 < 2 ^ pc n := by positivity
       omega
     · obtain ⟨m, hm⟩ : ∃ m, m = (n + 1) / 2 := ⟨_, rfl⟩
       have hm0 : m ≠ 0 := by omega
-      obtain ⟨p, hp, hmp, hp2⟩ := Nat.exists_prime_lt_and_le_two_mul m hm0
+      obtain ⟨p, hp, hmp, hp2⟩ := exists_prime_lt_and_le_two_mul m hm0
       have hpn : p ≤ n := by
         by_contra hc
         have h2 : 2 ∣ p := ⟨m, by omega⟩
-        have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).1 h2
+        have := (prime_dvd_prime_iff_eq prime_two hp).1 h2
         omega
       have hstep := pc_step hp hmp hpn
       have hih := ih m (by omega)
@@ -112,25 +113,25 @@ lemma pc_bound : ∀ n, n ≤ 2 ^ pc n := by
       omega
 
 lemma tau_ge (k : ℕ) (hk : k ≠ 0) : 2 ^ k.primeFactors.card ≤ k.divisors.card := by
-  rw [Nat.card_divisors hk]
-  calc 2 ^ k.primeFactors.card = ∏ _p ∈ k.primeFactors, 2 := (Finset.prod_const 2).symm
+  rw [card_divisors hk]
+  calc 2 ^ k.primeFactors.card = ∏ _p ∈ k.primeFactors, 2 := (prod_const 2).symm
     _ ≤ _ := by
-      apply Finset.prod_le_prod
+      apply prod_le_prod
       · intro i _
         norm_num
       · intro p hp
-        have := (Nat.prime_of_mem_primeFactors hp).factorization_pos_of_dvd hk
-          (Nat.dvd_of_mem_primeFactors hp)
+        have := (prime_of_mem_primeFactors hp).factorization_pos_of_dvd hk
+          (dvd_of_mem_primeFactors hp)
         omega
 
 lemma pow_of_small (k p2 x : ℕ) (hx : x ≠ 0) (hxp : x < p2)
     (hfac : ∀ r, r.Prime → r ∣ x → r ∣ k)
     (hp2 : ∀ r, r.Prime → r ∣ k → k.minFac < r → p2 ≤ r) :
     ∃ i, x = k.minFac ^ i := by
-  refine ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd hx (fun {r} hr hrx => ?_)⟩
+  refine ⟨_, eq_prime_pow_of_unique_prime_dvd hx (fun {r} hr hrx => ?_)⟩
   have hrk := hfac r hr hrx
-  have h1 : k.minFac ≤ r := Nat.minFac_le_of_dvd hr.two_le hrk
-  have h2 : r ≤ x := Nat.le_of_dvd (Nat.pos_of_ne_zero hx) hrx
+  have h1 : k.minFac ≤ r := minFac_le_of_dvd hr.two_le hrk
+  have h2 : r ≤ x := le_of_dvd (pos_of_ne_zero hx) hrx
   by_contra hne
   have := hp2 r hr hrk (by omega)
   omega
@@ -142,7 +143,7 @@ theorem part1 (k : ℕ) (hk : inA372972 k) : inA361098 k := by
     omega
   have hnsq : ¬ Squarefree k := by
     intro hsq
-    have hr : rad k = k := Nat.prod_primeFactors_of_squarefree hsq
+    have hr : rad k = k := prod_primeFactors_of_squarefree hsq
     have := count_le_tau k hk0 (fun d h1 h2 _ => by
       rw [hr, Nat.div_self hk0] at h2 ⊢
       have : d = 1 := by omega
@@ -156,10 +157,10 @@ theorem part1 (k : ℕ) (hk : inA372972 k) : inA361098 k := by
     obtain ⟨p, n, hp, hn, hpn⟩ := (isPrimePow_nat_iff _).1 hpp
     have hPF : k.primeFactors = {p} := by
       rw [← hpn]
-      exact Nat.primeFactors_prime_pow (by omega) hp
+      exact primeFactors_prime_pow (by omega) hp
     have hr : rad k = p := by
       unfold rad
-      rw [hPF, Finset.prod_singleton]
+      rw [hPF, prod_singleton]
     have hK : k / rad k = p ^ (n - 1) := by
       rw [hr, ← hpn]
       conv_lhs => rw [show n = (n - 1) + 1 by omega, pow_succ]
@@ -167,9 +168,9 @@ theorem part1 (k : ℕ) (hk : inA372972 k) : inA361098 k := by
     have := count_le_tau k hk0 (fun d h1 h2 h3 => by
       rw [hK] at h2 ⊢
       rw [hPF] at h3
-      obtain ⟨i, hi⟩ : ∃ i, d = p ^ i := ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd (by omega)
+      obtain ⟨i, hi⟩ : ∃ i, d = p ^ i := ⟨_, eq_prime_pow_of_unique_prime_dvd (by omega)
         (fun {r} hr hrd => by
-          have : r ∈ d.primeFactors := Nat.mem_primeFactors.2 ⟨hr, hrd, by omega⟩
+          have : r ∈ d.primeFactors := mem_primeFactors.2 ⟨hr, hrd, by omega⟩
           simpa using h3 this)⟩
       subst hi
       exact pow_dvd_pow _ ((pow_le_pow_iff_right₀ hp.one_lt).1 h2))
@@ -180,11 +181,11 @@ theorem part1 (k : ℕ) (hk : inA372972 k) : inA361098 k := by
     obtain ⟨q, hqdef⟩ : ∃ q, q = A053669 k := ⟨_, rfl⟩
     rw [← hqdef] at hc
     have hne : ∃ p, p ∈ {p : ℕ | p.Prime ∧ ¬ p ∣ k} := by
-      obtain ⟨p, hp1, hp2⟩ := Nat.exists_infinite_primes (k + 1)
-      exact ⟨p, hp2, fun h => by have := Nat.le_of_dvd hk0 h; omega⟩
+      obtain ⟨p, hp1, hp2⟩ := exists_infinite_primes (k + 1)
+      exact ⟨p, hp2, fun h => by have := le_of_dvd hk0 h; omega⟩
     have hq : q.Prime ∧ ¬ q ∣ k := by
       rw [hqdef]
-      exact Nat.sInf_mem hne
+      exact sInf_mem hne
     have hsmall : ∀ p, p.Prime → p < q → p ∣ k := by
       intro p hp hpq
       by_contra hpk
@@ -198,25 +199,25 @@ theorem part1 (k : ℕ) (hk : inA372972 k) : inA361098 k := by
       have hdq : d ≠ q := by
         intro hdq
         rw [hdq] at h3
-        have : q ∈ q.primeFactors := Nat.mem_primeFactors.2 ⟨hq.1, dvd_refl q, by omega⟩
-        exact hq.2 (Nat.dvd_of_mem_primeFactors (h3 this))
-      rw [Finset.mem_Icc]
+        have : q ∈ q.primeFactors := mem_primeFactors.2 ⟨hq.1, dvd_refl q, by omega⟩
+        exact hq.2 (dvd_of_mem_primeFactors (h3 this))
+      rw [mem_Icc]
       omega)
-    have hsub : (Finset.range (q - 1 + 1)).filter Nat.Prime ⊆ k.primeFactors := by
+    have hsub : (range (q - 1 + 1)).filter Nat.Prime ⊆ k.primeFactors := by
       intro p hp
-      simp only [Finset.mem_filter, Finset.mem_range] at hp
-      exact Nat.mem_primeFactors.2 ⟨hp.2, hsmall p hp.2 (by omega), by omega⟩
-    have h1 := Finset.card_le_card hsub
+      simp only [mem_filter, mem_range] at hp
+      exact mem_primeFactors.2 ⟨hp.2, hsmall p hp.2 (by omega), by omega⟩
+    have h1 := card_le_card hsub
     have h2 := pc_bound (q - 1)
     unfold pc at h2
     have h3 := tau_ge k (by omega)
-    have h4 : 2 ^ ((Finset.range (q - 1 + 1)).filter Nat.Prime).card ≤ 2 ^ k.primeFactors.card :=
+    have h4 : 2 ^ ((range (q - 1 + 1)).filter Nat.Prime).card ≤ 2 ^ k.primeFactors.card :=
       Nat.pow_le_pow_right (by norm_num) h1
-    rw [Nat.card_Icc] at hA
+    rw [card_Icc] at hA
     omega
   · by_contra hc
     push_neg at hc
-    have hKpos : 0 < k / rad k := Nat.div_pos (Nat.le_of_dvd hk0 (rad_dvd k)) (rad_pos k)
+    have hKpos : 0 < k / rad k := div_pos (le_of_dvd hk0 (rad_dvd k)) (rad_pos k)
     unfold A119288 A003557 at hc
     split_ifs at hc with hcond
     · omega
@@ -227,25 +228,25 @@ theorem part1 (k : ℕ) (hk : inA372972 k) : inA361098 k := by
         rw [hp2def]
         exact Nat.sInf_le ⟨hr, hrk, hlt'⟩
       obtain ⟨c, hc'⟩ := pow_of_small k p2 (k / rad k) (by omega) hc
-        (fun r _ hr => dvd_trans hr (Nat.div_dvd_of_dvd (rad_dvd k))) hp2le
-      have hmin := Nat.minFac_prime hk1
+        (fun r _ hr => dvd_trans hr (div_dvd_of_dvd (rad_dvd k))) hp2le
+      have hmin := minFac_prime hk1
       have := count_le_tau k hk0 (fun d h1 h2 h3 => by
         obtain ⟨i, hi⟩ := pow_of_small k p2 d (by omega) (by omega)
-          (fun r hr hrd => Nat.dvd_of_mem_primeFactors
-            (h3 (Nat.mem_primeFactors.2 ⟨hr, hrd, by omega⟩))) hp2le
+          (fun r hr hrd => dvd_of_mem_primeFactors
+            (h3 (mem_primeFactors.2 ⟨hr, hrd, by omega⟩))) hp2le
         rw [hc'] at h2 ⊢
         subst hi
         exact pow_dvd_pow _ ((pow_le_pow_iff_right₀ hmin.one_lt).1 h2))
       omega
 
-lemma pf48 : Nat.primeFactors 48 = {2, 3} := by
-  rw [show (48 : ℕ) = 2 ^ 4 * 3 by norm_num, Nat.primeFactors_mul (by norm_num) (by norm_num),
-    Nat.primeFactors_prime_pow (by norm_num) Nat.prime_two, Nat.prime_three.primeFactors]
+lemma pf48 : primeFactors 48 = {2, 3} := by
+  rw [show (48 : ℕ) = 2 ^ 4 * 3 by norm_num, primeFactors_mul (by norm_num) (by norm_num),
+    primeFactors_prime_pow (by norm_num) prime_two, prime_three.primeFactors]
   decide
 
 lemma rad48 : rad 48 = 6 := by
   unfold rad
-  rw [pf48, Finset.prod_pair (by norm_num)]
+  rw [pf48, prod_pair (by norm_num)]
   norm_num
 
 theorem part2 : inA361098 48 ∧ ¬ inA372972 48 := by
@@ -253,10 +254,10 @@ theorem part2 : inA361098 48 ∧ ¬ inA372972 48 := by
   refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_⟩
   · intro h
     obtain ⟨p, n, hp, hn, hpn⟩ := (isPrimePow_nat_iff _).1 h
-    have h2 : 2 ∣ p := Nat.prime_two.dvd_of_dvd_pow (show 2 ∣ p ^ n by rw [hpn]; norm_num)
-    have h3 : 3 ∣ p := Nat.prime_three.dvd_of_dvd_pow (show 3 ∣ p ^ n by rw [hpn]; norm_num)
-    have e2 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).1 h2
-    have e3 := (Nat.prime_dvd_prime_iff_eq Nat.prime_three hp).1 h3
+    have h2 : 2 ∣ p := prime_two.dvd_of_dvd_pow (show 2 ∣ p ^ n by rw [hpn]; norm_num)
+    have h3 : 3 ∣ p := prime_three.dvd_of_dvd_pow (show 3 ∣ p ^ n by rw [hpn]; norm_num)
+    have e2 := (prime_dvd_prime_iff_eq prime_two hp).1 h2
+    have e3 := (prime_dvd_prime_iff_eq prime_three hp).1 h3
     omega
   · intro h
     have := Nat.isUnit_iff.1 (h 2 ⟨12, by norm_num⟩)
@@ -269,15 +270,15 @@ theorem part2 : inA361098 48 ∧ ¬ inA372972 48 := by
     unfold A119288
     split_ifs
     · norm_num
-    · have hmin : Nat.minFac 48 = 2 := (Nat.minFac_eq_two_iff 48).2 (by norm_num)
-      have : sInf {p : ℕ | p.Prime ∧ p ∣ 48 ∧ Nat.minFac 48 < p} ≤ 3 :=
+    · have hmin : minFac 48 = 2 := (minFac_eq_two_iff 48).2 (by norm_num)
+      have : sInf {p : ℕ | p.Prime ∧ p ∣ 48 ∧ minFac 48 < p} ≤ 3 :=
         Nat.sInf_le ⟨Nat.prime_three, by norm_num, by rw [hmin]; norm_num⟩
       omega
   · rintro ⟨_, hg⟩
     have hA : A008479 48 ≤ (Finset.Icc 1 (48 / rad 48)).card :=
-      count_le 48 _ (fun d h1 h2 _ => Finset.mem_Icc.2 ⟨h1, h2⟩)
-    rw [hK, Nat.card_Icc] at hA
-    have hd : (Nat.divisors 48).card = 10 := by decide
+      count_le 48 _ (fun d h1 h2 _ => mem_Icc.2 ⟨h1, h2⟩)
+    rw [hK, card_Icc] at hA
+    have hd : (divisors 48).card = 10 := by decide
     unfold g at hg
     rw [hd] at hg
     omega

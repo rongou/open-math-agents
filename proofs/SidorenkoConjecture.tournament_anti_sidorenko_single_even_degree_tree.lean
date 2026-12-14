@@ -31,38 +31,38 @@ open scoped Classical
 
 /- ### Section 1: Homomorphism counting helpers -/
 
-private noncomputable def allHoms {V W : Type*} [Fintype V] [Fintype W]
+noncomputable def allHoms {V W : Type*} [Fintype V] [Fintype W]
     (D : Digraph V) (G : Digraph W) : Finset (V → W) :=
   Finset.univ.filter (fun f : V → W => ∀ u v, D.Adj u v → G.Adj (f u) (f v))
 
-private noncomputable def homsAt {V W : Type*} [Fintype V] [Fintype W]
+noncomputable def homsAt {V W : Type*} [Fintype V] [Fintype W]
     (D : Digraph V) (G : Digraph W) (r : V) (x : W) : Finset (V → W) :=
   Finset.univ.filter (fun f : V → W => (∀ u v, D.Adj u v → G.Adj (f u) (f v)) ∧ f r = x)
 
-private noncomputable def localHoms {V W : Type*} [Fintype V] [Fintype W]
+noncomputable def localHoms {V W : Type*} [Fintype V] [Fintype W]
     (D : Digraph V) (G : Digraph W) (c : V) (x : W) (isOut : Bool) : Finset (V → W) :=
   Finset.univ.filter (fun f : V → W =>
     (∀ a b, D.Adj a b → G.Adj (f a) (f b)) ∧
     (if isOut then G.Adj x (f c) else G.Adj (f c) x))
 
-private lemma mem_allHoms {V W : Type*} [Fintype V] [Fintype W]
+lemma mem_allHoms {V W : Type*} [Fintype V] [Fintype W]
     {D : Digraph V} {G : Digraph W} {f : V → W} :
     f ∈ allHoms D G ↔ ∀ u v, D.Adj u v → G.Adj (f u) (f v) := by
   simp [allHoms]
 
-private lemma mem_homsAt {V W : Type*} [Fintype V] [Fintype W]
+lemma mem_homsAt {V W : Type*} [Fintype V] [Fintype W]
     {D : Digraph V} {G : Digraph W} {r : V} {x : W} {f : V → W} :
     f ∈ homsAt D G r x ↔ (∀ u v, D.Adj u v → G.Adj (f u) (f v)) ∧ f r = x := by
   simp [homsAt]
 
-private lemma mem_localHoms {V W : Type*} [Fintype V] [Fintype W]
+lemma mem_localHoms {V W : Type*} [Fintype V] [Fintype W]
     {D : Digraph V} {G : Digraph W} {c : V} {x : W} {isOut : Bool} {f : V → W} :
     f ∈ localHoms D G c x isOut ↔
       (∀ a b, D.Adj a b → G.Adj (f a) (f b)) ∧
       (if isOut then G.Adj x (f c) else G.Adj (f c) x) := by
   simp [localHoms]
 
-private lemma homCount_eq_card_allHoms {V W : Type*} [Fintype V] [DecidableEq V]
+lemma homCount_eq_card_allHoms {V W : Type*} [Fintype V] [DecidableEq V]
     [Fintype W] [DecidableEq W]
     (D : Digraph V) (G : Digraph W) [DecidableRel D.Adj] [DecidableRel G.Adj] :
     Digraph.homCount D G = (allHoms D G).card := by
@@ -74,7 +74,7 @@ private lemma homCount_eq_card_allHoms {V W : Type*} [Fintype V] [DecidableEq V]
       right_inv := fun f => by cases f; rfl }
   rw [Fintype.card_congr e, Fintype.card_coe]
 
-private lemma card_allHoms_eq_sum_homsAt {V W : Type*} [Fintype V] [Fintype W]
+lemma card_allHoms_eq_sum_homsAt {V W : Type*} [Fintype V] [Fintype W]
     (D : Digraph V) (G : Digraph W) (r : V) :
     (allHoms D G).card = ∑ x : W, (homsAt D G r x).card := by
   have hunion : allHoms D G = Finset.univ.biUnion (fun x : W => homsAt D G r x) := by
@@ -89,7 +89,7 @@ private lemma card_allHoms_eq_sum_homsAt {V W : Type*} [Fintype V] [Fintype W]
     exact hxy ((mem_homsAt.mp hfx).2.symm.trans (mem_homsAt.mp hfy).2)
   rw [hunion, Finset.card_biUnion hdisj]
 
-private lemma card_localHoms_true {V W : Type*} [Fintype V] [Fintype W]
+lemma card_localHoms_true {V W : Type*} [Fintype V] [Fintype W]
     (D : Digraph V) (G : Digraph W) (c : V) (x : W) :
     (localHoms D G c x true).card =
       ∑ y ∈ Finset.univ.filter (fun y : W => G.Adj x y), (homsAt D G c y).card := by
@@ -107,7 +107,7 @@ private lemma card_localHoms_true {V W : Type*} [Fintype V] [Fintype W]
     exact hne ((mem_homsAt.mp h1).2.symm.trans (mem_homsAt.mp h2).2)
   rw [hunion, Finset.card_biUnion hdisj]
 
-private lemma card_localHoms_false {V W : Type*} [Fintype V] [Fintype W]
+lemma card_localHoms_false {V W : Type*} [Fintype V] [Fintype W]
     (D : Digraph V) (G : Digraph W) (c : V) (x : W) :
     (localHoms D G c x false).card =
       ∑ y ∈ Finset.univ.filter (fun y : W => G.Adj y x), (homsAt D G c y).card := by
@@ -125,7 +125,7 @@ private lemma card_localHoms_false {V W : Type*} [Fintype V] [Fintype W]
     exact hne ((mem_homsAt.mp h1).2.symm.trans (mem_homsAt.mp h2).2)
   rw [hunion, Finset.card_biUnion hdisj]
 
-private lemma tournament_four_mul_out_in_le {W : Type*} [Fintype W]
+lemma tournament_four_mul_out_in_le {W : Type*} [Fintype W]
     (G : Digraph W) (hG : G.IsTournament) (x : W) :
     4 * ((Finset.univ.filter (fun y : W => G.Adj x y)).card *
       (Finset.univ.filter (fun y : W => G.Adj y x)).card) ≤ (Fintype.card W) ^ 2 := by
@@ -136,8 +136,7 @@ private lemma tournament_four_mul_out_in_le {W : Type*} [Fintype W]
     intro y hyP hyM
     simp only [P, M, Finset.mem_filter, Finset.mem_univ, true_and] at hyP hyM
     by_cases hxy : x = y
-    · subst hxy
-      exact hG.1 x hyP
+    · grind [hG.1]
     · exact ((hG.2 x y hxy).mp hyP) hyM
   have hsum : P.card + M.card ≤ Fintype.card W := by
     rw [← Finset.card_union_of_disjoint hdisj]
@@ -149,11 +148,11 @@ private lemma tournament_four_mul_out_in_le {W : Type*} [Fintype W]
 
 /- ### Section 2: Walk and acyclicity helpers for rooted tree decomposition -/
 
-private lemma walk_support_head? {V : Type*} {G : SimpleGraph V} {u v : V} (p : G.Walk u v) :
+lemma walk_support_head? {V : Type*} {G : SimpleGraph V} {u v : V} (p : G.Walk u v) :
     p.support.head? = some u := by
   cases p <;> rfl
 
-private lemma walk_eq_of_support_eq {V : Type*} {G : SimpleGraph V} {u v : V}
+lemma walk_eq_of_support_eq {V : Type*} {G : SimpleGraph V} {u v : V}
     {p q : G.Walk u v} (h : p.support = q.support) : p = q := by
   induction p with
   | nil =>
@@ -171,7 +170,7 @@ private lemma walk_eq_of_support_eq {V : Type*} {G : SimpleGraph V} {u v : V}
       congr 1
       exact ih h.2
 
-private lemma isAcyclic_induce {V : Type*} (T : SimpleGraph V) (hA : T.IsAcyclic) (S : Set V) :
+lemma isAcyclic_induce {V : Type*} (T : SimpleGraph V) (hA : T.IsAcyclic) (S : Set V) :
     (T.induce S).IsAcyclic := by
   rw [SimpleGraph.isAcyclic_iff_subsingleton_path]
   intro u v
@@ -183,12 +182,8 @@ private lemma isAcyclic_induce {V : Type*} (T : SimpleGraph V) (hA : T.IsAcyclic
     SimpleGraph.Walk.support_map emb.toHom p.1
   have hq'_supp : q'.support = q.1.support.map Subtype.val :=
     SimpleGraph.Walk.support_map emb.toHom q.1
-  have hp' : p'.IsPath := by
-    rw [SimpleGraph.Walk.isPath_def, hp'_supp]
-    exact p.2.support_nodup.map Subtype.val_injective
-  have hq' : q'.IsPath := by
-    rw [SimpleGraph.Walk.isPath_def, hq'_supp]
-    exact q.2.support_nodup.map Subtype.val_injective
+  have hp' : p'.IsPath := by norm_num [SimpleGraph.Walk.isPath_def, hp'_supp, p.2.support_nodup.map]
+  have hq' : q'.IsPath := by norm_num [SimpleGraph.Walk.isPath_def, hq'_supp, q.2.support_nodup.map]
   have heq : (⟨p', hp'⟩ : T.Path u.1 v.1) = ⟨q', hq'⟩ :=
     (SimpleGraph.isAcyclic_iff_subsingleton_path.mp hA u.1 v.1).elim _ _
   have hsupp : p'.support = q'.support := congrArg (fun x => x.1.support) heq
@@ -197,7 +192,7 @@ private lemma isAcyclic_induce {V : Type*} (T : SimpleGraph V) (hA : T.IsAcyclic
     (List.map_injective_iff.mpr Subtype.val_injective) hsupp
   exact Subtype.ext (walk_eq_of_support_eq hsupp')
 
-private lemma lift_walk_reachable {V : Type*} (T : SimpleGraph V) (S : Set V) :
+lemma lift_walk_reachable {V : Type*} (T : SimpleGraph V) (S : Set V) :
     ∀ {a b : V} (w : T.Walk a b), (∀ z ∈ w.support, z ∈ S) →
       ∃ (ha : a ∈ S) (hb : b ∈ S), (T.induce S).Reachable ⟨a, ha⟩ ⟨b, hb⟩ := by
   intro a b w
@@ -216,7 +211,7 @@ private lemma lift_walk_reachable {V : Type*} (T : SimpleGraph V) (S : Set V) :
 
 /- ### Section 3: Gluing subtree orientations around the root -/
 
-private lemma glue_orientations.{u, v} {V : Type u} [Fintype V] [DecidableEq V]
+lemma glue_orientations.{u, v} {V : Type u} [Fintype V] [DecidableEq V]
     (T : SimpleGraph V) (r : V) (N_r : Finset V) (comp : V → Finset V)
     (hNr_eq : ∀ b : V, b ∈ N_r ↔ T.Adj r b)
     (hc_mem : ∀ c ∈ N_r, c ∈ comp c)
@@ -240,10 +235,7 @@ private lemma glue_orientations.{u, v} {V : Type u} [Fintype V] [DecidableEq V]
           2 ^ (Fintype.card V - 1) * (homsAt D G r x).card ≤
             (Fintype.card W) ^ (Fintype.card V - 1) := by
   have hcomp_ne_r : ∀ c : V, ∀ w ∈ comp c, w ≠ r := fun c w hw h => hr_not_mem c (h ▸ hw)
-  have hIn_card : (N_r \ Out).card = k := by
-    have h := Finset.card_union_of_disjoint (Finset.disjoint_sdiff : Disjoint Out (N_r \ Out))
-    rw [Finset.union_sdiff_of_subset hOut_sub] at h
-    omega
+  have hIn_card : (N_r \ Out).card = k := by grind
   let D : Digraph V :=
     { Adj := fun a b =>
         (a = r ∧ b ∈ Out) ∨
@@ -254,47 +246,17 @@ private lemma glue_orientations.{u, v} {V : Type u} [Fintype V] [DecidableEq V]
     constructor
     · intro a b hab
       rcases hab with ⟨har, hb⟩ | ⟨hbr, ha⟩ | ⟨c, ha, hb, h⟩
-      · rw [har]; exact (hNr_eq b).mp (hOut_sub hb)
+      · grind
       · rw [hbr]; exact ((hNr_eq a).mp (Finset.mem_sdiff.mp ha).1).symm
       · exact (hDc_ori c).1 ⟨a, ha⟩ ⟨b, hb⟩ h
     · intro a b hab
       by_cases har : a = r
-      · rw [har] at hab ⊢
-        have hb_ne : b ≠ r := (T.ne_of_adj hab).symm
-        have hbNr : b ∈ N_r := (hNr_eq b).mpr hab
-        have h1 : D.Adj r b ↔ b ∈ Out := by
-          constructor
-          · rintro (⟨_, h⟩ | ⟨h, _⟩ | ⟨c, hr, _⟩)
-            · exact h
-            · exact absurd h hb_ne
-            · exact absurd hr (hr_not_mem c.1)
-          · exact fun h => Or.inl ⟨rfl, h⟩
-        have h2 : D.Adj b r ↔ b ∈ N_r \ Out := by
-          constructor
-          · rintro (⟨h, _⟩ | ⟨_, h⟩ | ⟨c, _, hr, _⟩)
-            · exact absurd h hb_ne
-            · exact h
-            · exact absurd hr (hr_not_mem c.1)
-          · exact fun h => Or.inr (Or.inl ⟨rfl, h⟩)
-        rw [h1, h2]
-        simp [hbNr]
+      · grind
       · by_cases hbr : b = r
         · rw [hbr] at hab ⊢
           have haNr : a ∈ N_r := (hNr_eq a).mpr hab.symm
-          have h1 : D.Adj a r ↔ a ∈ N_r \ Out := by
-            constructor
-            · rintro (⟨h, _⟩ | ⟨_, h⟩ | ⟨c, _, hr, _⟩)
-              · exact absurd h har
-              · exact h
-              · exact absurd hr (hr_not_mem c.1)
-            · exact fun h => Or.inr (Or.inl ⟨rfl, h⟩)
-          have h2 : D.Adj r a ↔ a ∈ Out := by
-            constructor
-            · rintro (⟨_, h⟩ | ⟨h, _⟩ | ⟨c, hr, _⟩)
-              · exact h
-              · exact absurd h har
-              · exact absurd hr (hr_not_mem c.1)
-            · exact fun h => Or.inl ⟨rfl, h⟩
+          have h1 : D.Adj a r ↔ a ∈ N_r \ Out := by grind
+          have h2 : D.Adj r a ↔ a ∈ Out := by grind
           rw [h1, h2]
           simp [haNr]
         · obtain ⟨c₁, hc₁, ha₁⟩ := hcover a har
@@ -302,30 +264,8 @@ private lemma glue_orientations.{u, v} {V : Type u} [Fintype V] [DecidableEq V]
           have hceq : c₁ = c₂ := hno_cross c₁ hc₁ c₂ hc₂ a ha₁ b hb₂ hab
           subst hceq
           let c : ↥N_r := ⟨c₁, hc₁⟩
-          have h1 : D.Adj a b ↔ (Dc c).Adj ⟨a, ha₁⟩ ⟨b, hb₂⟩ := by
-            constructor
-            · rintro (⟨h, _⟩ | ⟨h, _⟩ | ⟨c', ha', hb', h⟩)
-              · exact absurd h har
-              · exact absurd h hbr
-              · have hcc : c' = c := by
-                  apply Subtype.ext
-                  by_contra hne
-                  exact Finset.disjoint_left.mp (hcomp_disj c'.1 c'.2 c.1 c.2 hne) ha' ha₁
-                subst hcc
-                exact h
-            · exact fun h => Or.inr (Or.inr ⟨c, ha₁, hb₂, h⟩)
-          have h2 : D.Adj b a ↔ (Dc c).Adj ⟨b, hb₂⟩ ⟨a, ha₁⟩ := by
-            constructor
-            · rintro (⟨h, _⟩ | ⟨h, _⟩ | ⟨c', hb', ha', h⟩)
-              · exact absurd h hbr
-              · exact absurd h har
-              · have hcc : c' = c := by
-                  apply Subtype.ext
-                  by_contra hne
-                  exact Finset.disjoint_left.mp (hcomp_disj c'.1 c'.2 c.1 c.2 hne) hb' hb₂
-                subst hcc
-                exact h
-            · exact fun h => Or.inr (Or.inr ⟨c, hb₂, ha₁, h⟩)
+          have h1 : D.Adj a b ↔ (Dc c).Adj ⟨a, ha₁⟩ ⟨b, hb₂⟩ := by grind
+          have h2 : D.Adj b a ↔ (Dc c).Adj ⟨b, hb₂⟩ ⟨a, ha₁⟩ := by grind
           rw [h1, h2]
           exact (hDc_ori c).2 ⟨a, ha₁⟩ ⟨b, hb₂⟩ hab
   refine ⟨D, hD_ori, fun {W} _ G hG x => ?_⟩
@@ -341,9 +281,7 @@ private lemma glue_orientations.{u, v} {V : Type u} [Fintype V] [DecidableEq V]
         rw [mem_localHoms]
         refine ⟨fun a b hab => hf.1 a.1 b.1 (Or.inr (Or.inr ⟨c, a.2, b.2, hab⟩)), ?_⟩
         by_cases hOut : c.1 ∈ Out
-        · simp only [hOut, decide_true, ↓reduceIte]
-          have h1 := hf.1 r c.1 (Or.inl ⟨rfl, hOut⟩)
-          rwa [hf.2] at h1
+        · grind
         · simp only [hOut, decide_false, Bool.false_eq_true, ↓reduceIte]
           have h1 := hf.1 c.1 r (Or.inr (Or.inl ⟨rfl, Finset.mem_sdiff.mpr ⟨c.2, hOut⟩⟩))
           rwa [hf.2] at h1⟩
@@ -502,7 +440,7 @@ private lemma glue_orientations.{u, v} {V : Type u} [Fintype V] [DecidableEq V]
 
 /- ### Section 4: Main strong induction on tree size -/
 
-private lemma exists_good_orientation.{u, v} :
+lemma exists_good_orientation.{u, v} :
     ∀ (n : ℕ) {V : Type u} [Fintype V] [DecidableEq V]
       (T : SimpleGraph V) [DecidableRel T.Adj],
       T.IsTree →

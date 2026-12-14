@@ -4,7 +4,7 @@ namespace OMA.A356078
 open Nat Finset
 open OMA.S_oeis_a356078
 
-private theorem divisors_on {n : ℕ} (hn : n ≠ 0) {s : Finset ℕ}
+theorem divisors_on {n : ℕ} (hn : n ≠ 0) {s : Finset ℕ}
     (hs : n.primeFactors ⊆ s) :
     n.divisors.card = ∏ p ∈ s, (n.factorization p + 1) := by
   rw [Nat.card_divisors hn]
@@ -15,7 +15,7 @@ private theorem divisors_on {n : ℕ} (hn : n ≠ 0) {s : Finset ℕ}
   simp [this]
 
 /-- Only the primes whose exponents change matter in a divisor count comparison. -/
-private theorem exchange {n a b : ℕ} (hn : IsHighlyComposite n)
+theorem exchange {n a b : ℕ} (hn : IsHighlyComposite n)
     (ha : a ∣ n) (hb : 0 < b) (hba : b < a) {s : Finset ℕ}
     (hs : ∀ p, a.factorization p ≠ b.factorization p → p ∈ s) :
     (∏ p ∈ s, ((n / a * b).factorization p + 1)) <
@@ -46,7 +46,7 @@ private theorem exchange {n a b : ℕ} (hn : IsHighlyComposite n)
   rw [heq] at h
   exact lt_of_mul_lt_mul_left' h
 
-private theorem exponent_bound {n p q k : ℕ} (hn : IsHighlyComposite n)
+theorem exponent_bound {n p q k : ℕ} (hn : IsHighlyComposite n)
     (hp : p.Prime) (hq : q.Prime) (hq0 : n.factorization q = 0)
     (hk : q < p ^ k) : n.factorization p < 2 * k := by
   by_contra! he
@@ -54,10 +54,7 @@ private theorem exponent_bound {n p q k : ℕ} (hn : IsHighlyComposite n)
     by_contra! h
     have : k = 0 := by omega
     simp [this, not_lt_of_ge hq.one_lt.le] at hk
-  have hpq : p ≠ q := by
-    intro h
-    subst p
-    omega
+  have hpq : p ≠ q := by grind
   have hd := (hp.pow_dvd_iff_le_factorization hn.1.ne').2 (show k ≤ n.factorization p by omega)
   have ha := Nat.div_pos (Nat.le_of_dvd hn.1 hd) (pow_pos hp.pos _)
   have h := exchange hn hd hq.pos hk (s := {p, q}) (by
@@ -71,7 +68,7 @@ private theorem exponent_bound {n p q k : ℕ} (hn : IsHighlyComposite n)
     Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, hq0] at h
   omega
 
-private theorem prime_below {n p r : ℕ} (hn : IsHighlyComposite n)
+theorem prime_below {n p r : ℕ} (hn : IsHighlyComposite n)
     (hp : p.Prime) (hr : r.Prime) (hpr : p < r)
     (hrn : 0 < n.factorization r) : 0 < n.factorization p := by
   by_contra! h
@@ -92,7 +89,7 @@ private theorem prime_below {n p r : ℕ} (hn : IsHighlyComposite n)
 
 /-- Dropping three exponents of at least two costs at most a factor of `(3 / 2)^3`
     in the divisor count. Two fresh primes contribute a factor of four. -/
-private theorem three_exponents {n p r t q u : ℕ} (hn : IsHighlyComposite n)
+theorem three_exponents {n p r t q u : ℕ} (hn : IsHighlyComposite n)
     (hp : p.Prime) (hr : r.Prime) (ht : t.Prime) (hq : q.Prime) (hu : u.Prime)
     (hpr : p ≠ r) (hpt : p ≠ t) (hrt : r ≠ t)
     (hpq : p < q) (hrq : r < q) (htq : t < q) (hqu : q < u)
@@ -106,13 +103,12 @@ private theorem three_exponents {n p r t q u : ℕ} (hn : IsHighlyComposite n)
     rw [Nat.factorization_mul (mul_ne_zero hp.ne_zero hr.ne_zero) ht.ne_zero,
       Nat.factorization_mul hp.ne_zero hr.ne_zero, hp.factorization, hr.factorization,
       ht.factorization]
-  have hfac' : (q * u).factorization = Finsupp.single q 1 + Finsupp.single u 1 := by
-    rw [Nat.factorization_mul hq.ne_zero hu.ne_zero, hq.factorization, hu.factorization]
+  have hfac' : (q * u).factorization = Finsupp.single q 1 + Finsupp.single u 1 := by aesop
   have hd : p * r * t ∣ n := by
     rw [← Nat.factorization_le_iff_dvd hA hn.1.ne', hfac]
     intro i
     simp only [Finsupp.add_apply, Finsupp.single_apply]
-    split_ifs <;> subst_vars <;> omega
+    grind
   have hpos : 0 < n / (p * r * t) :=
     Nat.div_pos (Nat.le_of_dvd hn.1 hd) (Nat.pos_of_ne_zero hA)
   have he := exchange hn hd (Nat.pos_of_ne_zero hB) hlt (s := {p, r, t, q, u}) (by
@@ -143,11 +139,11 @@ private theorem three_exponents {n p r t q u : ℕ} (hn : IsHighlyComposite n)
   zify at he hle
   nlinarith only [he, hle, hpos']
 
-private def largePrimes (q : ℕ) := q.primesBelow \ (q / 16).primesLE
+def largePrimes (q : ℕ) := q.primesBelow \ (q / 16).primesLE
 
 /-- Chebyshev bounds on the prime log sums show that the primes between
     `q / 16` and `q` eventually outnumber any fixed multiple of `log q`. -/
-private theorem many_large_primes :
+theorem many_large_primes :
     ∃ Q : ℕ, ∀ q : ℕ, Q ≤ q → q.Prime →
       2 * (Nat.log 2 q + 1) + 2 < (largePrimes q).card := by
   have hsmall := (isLittleO_log_rpow_atTop (r := 1 / 2) (by norm_num : (0 : ℝ) < 1 / 2)).bound
@@ -163,35 +159,25 @@ private theorem many_large_primes :
   have hl0 : 0 ≤ Real.log (q : ℝ) := Real.log_nonneg hq1
   have hs0 : 0 ≤ Real.sqrt (q : ℝ) := Real.sqrt_nonneg _
   have hs2 := Real.sq_sqrt hq0
-  have hsle : Real.sqrt (q : ℝ) ≤ q := by nlinarith [sq_nonneg (Real.sqrt (q : ℝ) - 1)]
+  have hsle : Real.sqrt (q : ℝ) ≤ q := by simp_all
   have hl := hR (q : ℝ) hqR
   rw [← Real.sqrt_eq_rpow, Real.norm_of_nonneg hl0, Real.norm_of_nonneg hs0] at hl
-  have hlq : Real.log (q : ℝ) ≤ q / 100 := by linarith
-  have hsl : Real.sqrt (q : ℝ) * Real.log q ≤ q / 100 := by
-    nlinarith [mul_le_mul_of_nonneg_left hl hs0]
-  have hll : Real.log (q : ℝ) ^ 2 ≤ q / 100 := by
-    have hm := mul_le_mul_of_nonneg_right (show Real.log (q : ℝ) ≤ Real.sqrt q by linarith) hl0
-    nlinarith only [hm, hsl]
   have hlog2l : (1 / 2 : ℝ) ≤ Real.log 2 := by
     have h := Real.one_sub_inv_le_log_of_pos (show (0 : ℝ) < 2 by norm_num)
-    norm_num at h ⊢
-    linarith
+    grind
   have hlog2u : Real.log 2 ≤ 1 := by linarith [Real.log_le_sub_one_of_pos (show (0 : ℝ) < 2 by norm_num)]
   have hqp : Real.log ((q : ℝ) + 1) ≤ 1 + Real.log q := calc
     _ ≤ Real.log (2 * (q : ℝ)) := Real.log_le_log (by positivity) (by linarith)
     _ = Real.log 2 + Real.log q := Real.log_mul (by norm_num) (by positivity)
     _ ≤ _ := by linarith
   have htheta := Chebyshev.theta_ge q
-  have hlow : (46 / 100 : ℝ) * q ≤ Chebyshev.theta q := by
-    nlinarith [mul_le_mul_of_nonneg_right hlog2l hq0]
   have hlog4 : Real.log 4 ≤ 2 := by
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
-    norm_num
-    linarith
+    grind
   have hhigh : Chebyshev.theta (q / 16 : ℕ) ≤ (q : ℝ) / 8 := by
     have h := Chebyshev.theta_le_log4_mul_x (x := ((q / 16 : ℕ) : ℝ)) (by positivity)
     have hd : ((q / 16 : ℕ) : ℝ) ≤ (q : ℝ) / 16 := by exact_mod_cast (Nat.cast_div_le (α := ℝ) (m := q) (n := 16))
-    nlinarith [mul_le_mul_of_nonneg_right hlog4 (Nat.cast_nonneg (q / 16))]
+    nlinarith
   have hpart : (q / 16).primesLE ⊆ q.primesBelow := by
     intro p hp
     rw [Nat.mem_primesLE] at hp
@@ -214,16 +200,14 @@ private theorem many_large_primes :
   have hlognat : (Nat.log 2 q : ℝ) * Real.log 2 ≤ Real.log q := by
     rw [← Real.log_pow]
     exact Real.log_le_log (by positivity) (by exact_mod_cast Nat.pow_log_le_self 2 hq.ne_zero)
-  have hlognat' : (Nat.log 2 q : ℝ) ≤ 2 * Real.log q := by
-    nlinarith [mul_le_mul_of_nonneg_left hlog2l (Nat.cast_nonneg (Nat.log 2 q))]
+  have hlognat' : (Nat.log 2 q : ℝ) ≤ 2 * Real.log q := by nlinarith
   by_contra! hc
   have hc' : ((largePrimes q).card : ℝ) ≤ 4 * Real.log q + 4 := by
     have hh : ((largePrimes q).card : ℝ) ≤ 2 * ((Nat.log 2 q : ℝ) + 1) + 2 := by exact_mod_cast hc
-    linarith
-  have htotal := mul_le_mul_of_nonneg_right hc' hl0
+    grind
   nlinarith [hdecomp]
 
-private theorem large_missing_prime_impossible {n q : ℕ} (hn : IsHighlyComposite n)
+theorem large_missing_prime_impossible {n q : ℕ} (hn : IsHighlyComposite n)
     (hd : n.divisors.card ∣ n) (hq : q.Prime)
     (hfirst : ∀ p, p.Prime → p < q → 0 < n.factorization p)
     (hmissing : ∀ p, p.Prime → q ≤ p → n.factorization p = 0)
@@ -250,28 +234,20 @@ private theorem large_missing_prime_impossible {n q : ℕ} (hn : IsHighlyComposi
       gcongr
     have hmul' := Nat.mul_lt_mul_of_pos_left hqbig (show 0 < q * q from Nat.mul_pos hq.pos hq.pos)
     have hmul'' := Nat.mul_le_mul_left q hu2
-    have hlt : q * u < p * r * t := by
-      zify at hmul hmul' hmul'' ⊢
-      nlinarith only [hmul, hmul', hmul'']
+    have hlt : q * u < p * r * t := by grind
     exact three_exponents hn hpp hrp htp hq hu hpr hpt hrt hpq hrq htq hqu
       (hmissing q hq le_rfl) (hmissing u hu hqu.le) hp2 hr2 ht2 hlt
   let t := (largePrimes q).filter fun p => ¬ 2 ≤ n.factorization p
   have htcard : s.card + t.card = (largePrimes q).card := card_filter_add_card_filter_not _
-  have ht1 : ∀ p ∈ t, n.factorization p + 1 = 2 := by
-    intro p hp
-    obtain ⟨hp', hp2⟩ := mem_filter.mp hp
-    obtain ⟨hpp, hpq, _⟩ := hprime hp'
-    have := hfirst p hpp hpq
-    omega
+  have ht1 : ∀ p ∈ t, n.factorization p + 1 = 2 := by grind
   have htsub : t ⊆ n.primeFactors := by
     intro p hp
     rw [← Nat.support_factorization, Finsupp.mem_support_iff]
-    have := ht1 p hp
-    omega
+    grind
   have hpow : 2 ^ t.card ∣ n.divisors.card := by
     rw [Nat.card_divisors hn.1.ne', ← prod_sdiff htsub,
       prod_congr rfl ht1, prod_const]
-    exact dvd_mul_left _ _
+    simp
   have hval := (Nat.prime_two.pow_dvd_iff_le_factorization hn.1.ne').1 (hpow.trans hd)
   have hbound := exponent_bound hn Nat.prime_two hq (hmissing q hq le_rfl)
     (Nat.lt_pow_succ_log_self (by decide : 1 < 2) q)
@@ -320,9 +296,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a356078.main := by
     · simp [hp0]
     have hp : p.Prime := Nat.prime_of_mem_primeFactors (by
       rwa [← Nat.support_factorization, Finsupp.mem_support_iff])
-    have hpq : p < q := by
-      by_contra! h
-      exact hp0 (hmissing p hp h)
+    have hpq : p < q := by grind
     have hpK : n.factorization p ≤ K := by
       have hbase : 2 ^ (Nat.log 2 Q + 1) ≤ p ^ (Nat.log 2 Q + 1) :=
         Nat.pow_le_pow_left hp.two_le _
@@ -330,5 +304,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a356078.main := by
         ((hqQ.trans (Nat.lt_pow_succ_log_self (by decide : 1 < 2) Q)).trans_le hbase)).le
     have hpF : 1 ≤ (Nat.factorial Q).factorization p := hp.factorization_pos_of_dvd
       (Nat.factorial_pos _).ne' (Nat.dvd_factorial hp.pos (hpq.trans hqQ).le)
-    exact hpK.trans (by simpa using Nat.mul_le_mul_left K hpF)
+    nlinarith
   exact Nat.le_of_dvd (pow_pos (Nat.factorial_pos _) _) hdiv

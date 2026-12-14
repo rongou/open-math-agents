@@ -66,33 +66,19 @@ theorem check_sound : ∀ (f n x y m x' y' m' : ℕ), check f n x y m x' y' m' =
             exact this
           exact ⟨n+2, hlt, by rw [← hz, hk']⟩
 
-set_option maxRecDepth 10000000 in
 theorem c0 : check 100000 0 1 1 0 23178 96256 1046011 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c1 : check 100000 100000 23178 96256 1046011 77716 66796 2095099 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c2 : check 100000 200000 77716 66796 2095099 29935 285418 2097147 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c3 : check 100000 300000 29935 285418 2097147 98854 125602 2097147 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c4 : check 100000 400000 98854 125602 2097147 372023 487572 2097147 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c5 : check 100000 500000 372023 487572 2097147 113443 103002 2097147 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c6 : check 100000 600000 113443 103002 2097147 51287 99614 2097147 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c7 : check 100000 700000 51287 99614 2097147 545372 596179 2097147 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c8 : check 100000 800000 545372 596179 2097147 673146 792088 2097147 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c9 : check 100000 900000 673146 792088 2097147 763030 11038 2097147 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c10 : check 100000 1000000 763030 11038 2097147 305019 882882 2097147 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c11 : check 100000 1100000 305019 882882 2097147 11905 147399 2097147 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c12 : check 100000 1200000 11905 147399 2097147 926371 415722 2097147 = true := by decide +kernel
-set_option maxRecDepth 10000000 in
 theorem c13 : check 100000 1300000 926371 415722 2097147 1244741 882729 2097151 = true := by decide +kernel
 
 theorem final : Inv 1400000 1244741 882729 2097151 := by

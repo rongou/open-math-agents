@@ -1,116 +1,92 @@
 import OMAReductions.R_oeis_a347865_R1
-import Mathlib
 
-/-!
-Step oeis-a347865.R1.H1 (Fermat): every prime `p ≡ 1` or `3 (mod 8)` is `w ^ 2 + 2 x ^ 2`.
+-- Step oeis-a347865.R1.H1: hypothesis H1 of reduction oeis-a347865.R1
+-- Credit: @Stewasev
+-- H1 := ∀ p : ℕ, Nat.Prime p → (p % 8 = 1 ∨ p % 8 = 3) →     ∃ w x : ℕ, w ^ 2 + 2 * x ^ 2 = p
+-- Proof: -2 is a square mod p; Thue's pigeonhole lemma gives x ≡ a*y with |x|,|y| ≤ √p,
+-- so p ∣ x^2 + 2 y^2 < 3p, hence x^2 + 2y^2 ∈ {p, 2p}.
 
-Proof (Thue's lemma). For such `p`, `-2` is a square modulo `p`: `a ^ 2 = -2`. With
-`S = ⌊√p⌋` there are `(S + 1) ^ 2 > p` pairs `(u, v)` with `0 ≤ u, v ≤ S`, so two different
-pairs give the same `u - a v` modulo `p`. Their difference `(x, y) ≠ (0, 0)` has `|x|, |y| ≤ S`
-and `x ≡ a y`, so `p ∣ x ^ 2 + 2 y ^ 2`, while `0 < x ^ 2 + 2 y ^ 2 ≤ 3 S ^ 2 < 3 p` (a prime is
-not a square). Hence `x ^ 2 + 2 y ^ 2` is `p` (done) or `2 p`; in the second case `x = 2 t` is even
-and `y ^ 2 + 2 t ^ 2 = p`.
--/
-
-namespace OMA.A347865R1H1Proof
-
-/-- Thue's lemma for a square root of `-2` modulo `p`. -/
-theorem thue (p : ℕ) [Fact p.Prime] (a : ZMod p) (ha : a ^ 2 = -2) :
-    ∃ x y : ℤ, (x ≠ 0 ∨ y ≠ 0) ∧ x.natAbs ≤ Nat.sqrt p ∧ y.natAbs ≤ Nat.sqrt p ∧
-      (p : ℤ) ∣ x ^ 2 + 2 * y ^ 2 := by
-  let s := (Finset.range (Nat.sqrt p + 1)) ×ˢ (Finset.range (Nat.sqrt p + 1))
-  let F : ℕ × ℕ → ZMod p := fun uv => (uv.1 : ZMod p) - a * uv.2
+theorem OMA.solution : OMA.R_oeis_a347865_R1.H1 := by
+  intro p hp hmod
+  have := Fact.mk hp
+  have hp2 : p ≠ 2 := by rintro rfl; omega
+  obtain ⟨a, ha⟩ := (ZMod.exists_sq_eq_neg_two_iff hp2).mpr hmod
+  set m := Nat.sqrt p with hm
+  have hm2 : m * m ≤ p := Nat.sqrt_le p
+  have hm3 : p < (m + 1) * (m + 1) := Nat.lt_succ_sqrt p
+  have hmne : m * m ≠ p := by
+    intro h
+    rcases hp.eq_one_or_self_of_dvd m ⟨m, h.symm⟩ with h1 | h1
+    · rw [h1] at h; exact hp.one_lt.ne' (by simpa using h.symm)
+    · rw [h1] at h
+      have : p * p = p * 1 := by simpa using h
+      have := Nat.eq_of_mul_eq_mul_left hp.pos this
+      exact hp.one_lt.ne' this
+  have hmlt : m * m < p := lt_of_le_of_ne hm2 hmne
+  -- pigeonhole
+  let s : Finset (ℕ × ℕ) := Finset.range (m + 1) ×ˢ Finset.range (m + 1)
+  let f : ℕ × ℕ → ZMod p := fun uv => (uv.1 : ZMod p) - a * (uv.2 : ZMod p)
   have hcard : (Finset.univ : Finset (ZMod p)).card < s.card := by
-    rw [Finset.card_univ, ZMod.card, Finset.card_product, Finset.card_range]
-    have := Nat.lt_succ_sqrt' p
-    rw [Nat.succ_eq_add_one, sq] at this
-    exact this
-  obtain ⟨u, hu, v, hv, huv, hF⟩ :=
-    Finset.exists_ne_map_eq_of_card_lt_of_maps_to hcard (f := F) (fun _ _ => Finset.mem_univ _)
-  simp only [s, Finset.mem_product, Finset.mem_range] at hu hv
-  refine ⟨(u.1 : ℤ) - v.1, (u.2 : ℤ) - v.2, ?_, ?_, ?_, ?_⟩
-  · by_contra h
-    rw [not_or, not_not, not_not] at h
-    apply huv
-    exact Prod.ext (by omega) (by omega)
-  · omega
-  · omega
-  · rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
-    have hF' : ((u.1 : ZMod p) - v.1) = a * ((u.2 : ZMod p) - v.2) := by
-      simp only [F] at hF
-      linear_combination hF
+    simp only [s, Finset.card_product, Finset.card_range, Finset.card_univ, ZMod.card]
+    exact hm3
+  obtain ⟨⟨u1, v1⟩, h1, ⟨u2, v2⟩, h2, hne, heq⟩ :=
+    Finset.exists_ne_map_eq_of_card_lt_of_maps_to (f := f) hcard (fun _ _ => Finset.mem_univ _)
+  simp only [s, Finset.mem_product, Finset.mem_range] at h1 h2
+  change (u1 : ZMod p) - a * (v1 : ZMod p) = (u2 : ZMod p) - a * (v2 : ZMod p) at heq
+  set x : ℤ := (u1 : ℤ) - u2 with hx
+  set y : ℤ := (v1 : ℤ) - v2 with hy
+  have hxy : ((x : ℤ) : ZMod p) = a * ((y : ℤ) : ZMod p) := by
+    simp only [hx, hy, Int.cast_sub, Int.cast_natCast]
+    linear_combination heq
+  have hdvd : (p : ℤ) ∣ x ^ 2 + 2 * y ^ 2 := by
+    rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
     push_cast
-    rw [hF']
-    linear_combination ((u.2 : ZMod p) - v.2) ^ 2 * ha
-
-theorem main (p : ℕ) (hp : p.Prime) (h8 : p % 8 = 1 ∨ p % 8 = 3) :
-    ∃ w x : ℕ, w ^ 2 + 2 * x ^ 2 = p := by
-  have : Fact p.Prime := ⟨hp⟩
-  have hp2 : p ≠ 2 := by omega
-  obtain ⟨a, ha⟩ : IsSquare (-2 : ZMod p) := (ZMod.exists_sq_eq_neg_two_iff hp2).mpr h8
-  obtain ⟨x, y, hne, hx, hy, hdvd⟩ := thue p a (by rw [sq, ← ha])
-  -- `⌊√p⌋ ^ 2 < p`
-  have hS : Nat.sqrt p * Nat.sqrt p < p := by
-    rcases (Nat.sqrt_le p).lt_or_eq with h | h
-    · exact h
-    · exfalso
-      rcases hp.eq_one_or_self_of_dvd (Nat.sqrt p) ⟨Nat.sqrt p, h.symm⟩ with h1 | h1
-      · rw [h1] at h
-        exact hp.one_lt.ne h
-      · rw [h1] at h
-        have := hp.two_le
-        nlinarith
-  have hSz : ((Nat.sqrt p : ℕ) : ℤ) * (Nat.sqrt p : ℕ) < (p : ℤ) := by exact_mod_cast hS
-  have hx2 : x ^ 2 ≤ ((Nat.sqrt p : ℕ) : ℤ) * (Nat.sqrt p : ℕ) := by
-    rw [← Int.natAbs_sq, sq]
-    have h := (Int.ofNat_le.mpr hx)
-    exact mul_le_mul h h (Int.natCast_nonneg _) (Int.natCast_nonneg _)
-  have hy2 : y ^ 2 ≤ ((Nat.sqrt p : ℕ) : ℤ) * (Nat.sqrt p : ℕ) := by
-    rw [← Int.natAbs_sq, sq]
-    have h := (Int.ofNat_le.mpr hy)
-    exact mul_le_mul h h (Int.natCast_nonneg _) (Int.natCast_nonneg _)
+    rw [hxy]
+    linear_combination (-((y : ZMod p)) ^ 2) * ha
+  obtain ⟨c, hc⟩ := hdvd
+  have hxb : x ^ 2 ≤ (m : ℤ) * m := by
+    have h1' : |x| ≤ m := by rw [abs_le]; constructor <;> omega
+    nlinarith [abs_nonneg x, sq_abs x]
+  have hyb : y ^ 2 ≤ (m : ℤ) * m := by
+    have h1' : |y| ≤ m := by rw [abs_le]; constructor <;> omega
+    nlinarith [abs_nonneg y, sq_abs y]
+  have hmltz : (m : ℤ) * m < p := by exact_mod_cast hmlt
   have hpos : 0 < x ^ 2 + 2 * y ^ 2 := by
-    rcases hne with h | h
+    have : x ≠ 0 ∨ y ≠ 0 := by
+      by_contra hcon
+      push_neg at hcon
+      apply hne
+      have e1 : u1 = u2 := by omega
+      have e2 : v1 = v2 := by omega
+      rw [e1, e2]
+    rcases this with h | h
     · have := pow_pos (abs_pos.mpr h) 2
       rw [sq_abs] at this
       nlinarith [sq_nonneg y]
     · have := pow_pos (abs_pos.mpr h) 2
       rw [sq_abs] at this
       nlinarith [sq_nonneg x]
-  obtain ⟨k, hk⟩ := hdvd
-  have hp0 : (0 : ℤ) < p := by exact_mod_cast hp.pos
-  have hk0 : 0 < k := by
-    by_contra hk0
-    rw [not_lt] at hk0
-    have : (p : ℤ) * k ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hp0.le hk0
-    linarith
-  have hk3 : k < 3 := by
-    by_contra hk3
-    rw [not_lt] at hk3
-    have : (p : ℤ) * 3 ≤ p * k := mul_le_mul_of_nonneg_left hk3 hp0.le
-    linarith
-  have hcases : k = 1 ∨ k = 2 := by omega
-  rcases hcases with rfl | rfl
+  have hpz : (0 : ℤ) < p := by exact_mod_cast hp.pos
+  have hc0 : 0 < c := by
+    by_contra h0; push_neg at h0
+    nlinarith
+  have hc3 : c < 3 := by
+    by_contra h0; push_neg at h0
+    nlinarith
+  have hc12 : c = 1 ∨ c = 2 := by omega
+  rcases hc12 with rfl | rfl
   · refine ⟨x.natAbs, y.natAbs, ?_⟩
-    have h : ((x.natAbs ^ 2 + 2 * y.natAbs ^ 2 : ℕ) : ℤ) = (p : ℤ) := by
+    have : ((x.natAbs ^ 2 + 2 * y.natAbs ^ 2 : ℕ) : ℤ) = (p : ℤ) := by
       push_cast
       rw [sq_abs, sq_abs]
       linarith
-    exact_mod_cast h
-  · rcases Int.even_or_odd x with ⟨t, ht⟩ | ⟨t, ht⟩
-    · refine ⟨y.natAbs, t.natAbs, ?_⟩
-      have h : ((y.natAbs ^ 2 + 2 * t.natAbs ^ 2 : ℕ) : ℤ) = (p : ℤ) := by
-        push_cast
-        rw [sq_abs, sq_abs]
-        rw [ht] at hk
-        linarith
-      exact_mod_cast h
-    · exfalso
-      rw [ht] at hk
-      have : (2 : ℤ) ∣ 1 := ⟨p - 2 * t ^ 2 - 2 * t - y ^ 2, by linarith⟩
-      norm_num at this
-
-end OMA.A347865R1H1Proof
-
-theorem OMA.solution : OMA.R_oeis_a347865_R1.H1 := fun p hp h8 =>
-  OMA.A347865R1H1Proof.main p hp h8
+    exact_mod_cast this
+  · have hev : Even (x ^ 2) := ⟨p - y ^ 2, by linarith⟩
+    obtain ⟨r, hr⟩ := (Int.even_pow.mp hev).1
+    refine ⟨y.natAbs, r.natAbs, ?_⟩
+    have : ((y.natAbs ^ 2 + 2 * r.natAbs ^ 2 : ℕ) : ℤ) = (p : ℤ) := by
+      push_cast
+      rw [sq_abs, sq_abs]
+      rw [hr] at hc
+      nlinarith
+    exact_mod_cast this

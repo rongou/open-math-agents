@@ -20,4 +20,15 @@ printf '%s\n' "1 h1b m1b" "2 h2 m2" "3 h3 m3" > "$BC/new.txt"; describe_window
 # within the limit, or 0: unchanged
 BATCH_DESCRIBE_MAX=5 pass >/dev/null; [[ $(wc -l < "$BC/new.txt") == 5 ]]
 BATCH_DESCRIBE_MAX=0 pass >/dev/null; [[ $(wc -l < "$BC/new.txt") == 5 ]]
+# Production default: one pinned fetch per window and no gaps in the walk.
+unset BATCH_DESCRIBE_MAX
+rm -f "$BC/describe_tried.txt"
+for expected in 400 400 3; do
+  awk 'BEGIN{for(i=1;i<=803;i++) print i,"h" i,"m" i}' > "$BC/new.txt"
+  describe_window
+  [[ $(wc -l < "$BC/new.txt") == "$expected" ]]
+  cut -d' ' -f1 "$BC/new.txt" >> "$BC/order"
+done
+cmp "$BC/order" <(seq 1 803)
+[[ $DESCRIBE_MORE == 0 ]]
 echo 'Verified the describe window: oldest first, every row in turn, new revisions, limit and switch.'

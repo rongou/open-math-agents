@@ -16,13 +16,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_387504.main := by
       rw [e]
       linear_combination h + r * ht + r * e
     · have h := H a ha _ B0
-      simp only [sup_bot_eq, db, Int.cast_zero, add_zero, mul_zero] at h
+      simp [sup_bot_eq, db] at h
       rw [e]
       linarith only [h]
   · intro b hb
     obtain e | e := he
     · have h := H _ A0 b hb
-      simp only [bot_sup_eq, db, Int.cast_zero, zero_add, mul_zero] at h
+      simp [bot_sup_eq, db] at h
       have ey : (y:ℝ) = (1-w)*t+r := by linarith
       rw [ey]
       linarith only [h]

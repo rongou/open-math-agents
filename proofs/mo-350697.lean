@@ -42,41 +42,13 @@ private lemma integral_dirichlet_kernel (n : ℕ) :
 
 private lemma abs_sub_two_sin_half_le (t : ℝ) (ht0 : 0 ≤ t) :
     0 ≤ t - 2 * Real.sin (t / 2) ∧ t - 2 * Real.sin (t / 2) ≤ t ^ 3 / 24 := by
-  have h1 : ∀ s : ℝ, 0 ≤ s → 0 ≤ 1 - Real.cos s ∧ 1 - Real.cos s ≤ s ^ 2 / 2 := by
-    intro s hs
-    refine ⟨sub_nonneg.mpr (Real.cos_le_one s), ?_⟩
-    have hm : MonotoneOn (fun u => u ^ 2 / 2 - (1 - Real.cos u)) (Set.Ici 0) := by
-      apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      · exact Continuous.continuousOn (by fun_prop)
-      · exact Differentiable.differentiableOn (by fun_prop)
-      · intro u hu
-        rw [interior_Ici] at hu
-        have hd : HasDerivAt (fun u => u ^ 2 / 2 - (1 - Real.cos u)) (u - Real.sin u) u :=
-          (((hasDerivAt_pow 2 u).div_const 2).sub
-            ((hasDerivAt_const u 1).sub (Real.hasDerivAt_cos u))).congr_deriv (by norm_num)
-        rw [hd.deriv]
-        exact sub_nonneg.mpr (Real.sin_le hu.le)
-    have h0 := hm (Set.mem_Ici.mpr le_rfl) hs hs
-    simpa using h0
-  have h2 : ∀ s : ℝ, 0 ≤ s → 0 ≤ s - Real.sin s ∧ s - Real.sin s ≤ s ^ 3 / 6 := by
-    intro s hs
-    refine ⟨sub_nonneg.mpr (Real.sin_le hs), ?_⟩
-    have hm : MonotoneOn (fun u => u ^ 3 / 6 - (u - Real.sin u)) (Set.Ici 0) := by
-      apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-      · exact Continuous.continuousOn (by fun_prop)
-      · exact Differentiable.differentiableOn (by fun_prop)
-      · intro u hu
-        rw [interior_Ici] at hu
-        have hd : HasDerivAt (fun u => u ^ 3 / 6 - (u - Real.sin u))
-            (u ^ 2 / 2 - (1 - Real.cos u)) u :=
-          (((hasDerivAt_pow 3 u).div_const 6).sub
-            ((hasDerivAt_id u).sub (Real.hasDerivAt_sin u))).congr_deriv (by norm_num; ring)
-        rw [hd.deriv]
-        exact sub_nonneg.mpr (h1 u hu.le).2
-    have h0 := hm (Set.mem_Ici.mpr le_rfl) hs hs
-    simpa using h0
-  have hs := h2 (t / 2) (by positivity)
-  constructor <;> linarith
+  have h2 : 0 ≤ t / 2 := by linarith
+  have h0 : 0 ≤ t / 2 - Real.sin (t / 2) := sub_nonneg.mpr (Real.sin_le h2)
+  have h1 := Real.abs_sub_sin_le (t / 2)
+  rw [abs_of_nonneg h0] at h1
+  refine ⟨by linarith, ?_⟩
+  rw [abs_of_nonneg h2] at h1
+  nlinarith
 
 private lemma dirichlet_kernel_tail_tendsto :
     Tendsto (fun n : ℕ => ∫ t in -Real.pi..Real.pi, Real.sin ((n + 1 / 2 : ℝ) * t) / t)
@@ -217,6 +189,20 @@ private lemma dirichlet_kernel_tail_tendsto :
   simp_rw [h_diff]
   simpa using tendsto_const_nhds.sub hRL
 
+private lemma continuousOn_inv_pow {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (n : ℕ) :
+    ContinuousOn (fun u : ℝ => (u ^ n)⁻¹) (Set.uIcc a b) := by
+  rw [Set.uIcc_of_le hab]
+  exact ContinuousOn.inv₀ (by fun_prop) fun u hu =>
+    pow_ne_zero n (ne_of_gt (lt_of_lt_of_le ha hu.1))
+
+private lemma intervalIntegrable_inv_pow {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (n : ℕ) :
+    IntervalIntegrable (fun u : ℝ => (u ^ n)⁻¹) volume a b :=
+  (continuousOn_inv_pow ha hab n).intervalIntegrable
+
+private lemma abs_div_le_inv {c x : ℝ} (hx : 0 < x) (hc : |c| ≤ 1) : |c / x| ≤ 1 / x := by
+  rw [abs_div, abs_of_pos hx]
+  exact div_le_div_of_nonneg_right hc hx.le
+
 private lemma ibp_sinc_interval (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
     |(∫ u in a..b, Real.sinc u) - (Real.cos a / a - Real.cos b / b)| ≤ 2 / a ^ 2 ∧
       |∫ u in a..b, Real.sinc u| ≤ 2 / a := by
@@ -235,11 +221,7 @@ private lemma ibp_sinc_interval (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
       have hu0 : u ≠ 0 := (lt_of_lt_of_le ha hu.1).ne'
       simpa using hasDerivAt_inv hu0)
     (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (ContinuousOn.intervalIntegrable (by
-      rw [Set.uIcc_of_le hab]
-      refine continuousOn_of_forall_continuousAt fun u hu => ?_
-      have hu0 : u ≠ 0 := (lt_of_lt_of_le ha hu.1).ne'
-      exact ((continuousAt_id.pow 2).inv₀ (pow_ne_zero 2 hu0)).neg))
+    (intervalIntegrable_inv_pow ha hab 2).neg
   have h1 : ∫ u in a..b, Real.sin u * u⁻¹ =
       Real.cos a / a - Real.cos b / b - ∫ u in a..b, Real.cos u * (u ^ 2)⁻¹ := by
     have heq : (∫ u in a..b, (-Real.cos u) * -(u ^ 2)⁻¹) =
@@ -258,16 +240,8 @@ private lemma ibp_sinc_interval (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
       exact ((hasDerivAt_pow 2 u).inv (pow_ne_zero 2 hu0)).congr_deriv
         (by norm_num; field_simp [hu0]))
     (Continuous.intervalIntegrable (by fun_prop) _ _)
-    (ContinuousOn.intervalIntegrable (by
-      rw [Set.uIcc_of_le hab]
-      refine continuousOn_of_forall_continuousAt fun u hu => ?_
-      have hu0 : u ≠ 0 := (lt_of_lt_of_le ha hu.1).ne'
-      exact continuousAt_const.mul ((continuousAt_id.pow 3).inv₀ (pow_ne_zero 3 hu0))))
+    (by simpa using (intervalIntegrable_inv_pow ha hab 3).const_mul (-2))
   have h_pow3 : ∫ u in a..b, (u ^ 3)⁻¹ = (2 * a ^ 2)⁻¹ - (2 * b ^ 2)⁻¹ := by
-    have hc : ContinuousOn (fun u : ℝ => (u ^ 3)⁻¹) (Set.uIcc a b) := by
-      rw [Set.uIcc_of_le hab]
-      refine continuousOn_of_forall_continuousAt fun u hu => ?_
-      exact (continuousAt_id.pow 3).inv₀ (pow_ne_zero 3 (lt_of_lt_of_le ha hu.1).ne')
     have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
       (f := fun u : ℝ => -(2 * u ^ 2)⁻¹) (f' := fun u : ℝ => (u ^ 3)⁻¹) (a := a) (b := b)
       (fun u hu => by
@@ -276,20 +250,16 @@ private lemma ibp_sinc_interval (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
         exact (((hasDerivAt_const u 2).mul (hasDerivAt_pow 2 u)).inv
           (mul_ne_zero two_ne_zero (pow_ne_zero 2 hu0))).neg.congr_deriv
           (by norm_num; field_simp [hu0]))
-      hc.intervalIntegrable
+      (intervalIntegrable_inv_pow ha hab 3)
     linarith [hftc]
   have h_pow2 : ∫ u in a..b, (u ^ 2)⁻¹ = a⁻¹ - b⁻¹ := by
-    have hc : ContinuousOn (fun u : ℝ => (u ^ 2)⁻¹) (Set.uIcc a b) := by
-      rw [Set.uIcc_of_le hab]
-      refine continuousOn_of_forall_continuousAt fun u hu => ?_
-      exact (continuousAt_id.pow 2).inv₀ (pow_ne_zero 2 (lt_of_lt_of_le ha hu.1).ne')
     have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt
       (f := fun u : ℝ => -u⁻¹) (f' := fun u : ℝ => (u ^ 2)⁻¹) (a := a) (b := b)
       (fun u hu => by
         rw [Set.uIcc_of_le hab] at hu
         have hu0 : u ≠ 0 := (lt_of_lt_of_le ha hu.1).ne'
         exact (hasDerivAt_inv hu0).neg.congr_deriv (by ring))
-      hc.intervalIntegrable
+      (intervalIntegrable_inv_pow ha hab 2)
     linarith [hftc]
   have hb_pos : 0 < b := lt_of_lt_of_le ha hab
   have h_bound2 : |∫ u in a..b, Real.cos u * (u ^ 2)⁻¹| ≤ 2 / a ^ 2 := by
@@ -307,16 +277,9 @@ private lemma ibp_sinc_interval (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
           ≤ ∫ u in a..b, |Real.sin u * (u ^ 3)⁻¹| := intervalIntegral.abs_integral_le_integral_abs hab
         _ ≤ ∫ u in a..b, (u ^ 3)⁻¹ := by
             refine intervalIntegral.integral_mono_on hab ?_ ?_ fun u hu => ?_
-            · exact ContinuousOn.intervalIntegrable (by
-                rw [Set.uIcc_of_le hab]
-                refine continuousOn_of_forall_continuousAt fun u hu => ?_
-                have hu0 : u ≠ 0 := (lt_of_lt_of_le ha hu.1).ne'
-                exact (Real.continuous_sin.continuousAt.mul
-                  ((continuousAt_id.pow 3).inv₀ (pow_ne_zero 3 hu0))).abs)
-            · exact ContinuousOn.intervalIntegrable (by
-                rw [Set.uIcc_of_le hab]
-                exact continuousOn_of_forall_continuousAt fun u hu =>
-                  (continuousAt_id.pow 3).inv₀ (pow_ne_zero 3 (lt_of_lt_of_le ha hu.1).ne'))
+            · exact ((Real.continuous_sin.continuousOn.mul
+                (continuousOn_inv_pow ha hab 3)).abs).intervalIntegrable
+            · exact (continuousOn_inv_pow ha hab 3).intervalIntegrable
             · have hu_pos : 0 < u := lt_of_lt_of_le ha hu.1
               have hnonneg : 0 ≤ (u ^ 3)⁻¹ := inv_nonneg.mpr (pow_nonneg hu_pos.le 3)
               rw [abs_mul, abs_of_nonneg hnonneg]
@@ -333,10 +296,8 @@ private lemma ibp_sinc_interval (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
           linarith
       _ ≤ 1 / b ^ 2 + 1 / a ^ 2 + 2 * ((2 * a ^ 2)⁻¹ - (2 * b ^ 2)⁻¹) := by
           gcongr
-          · rw [abs_div, abs_of_pos (pow_pos hb_pos 2)]
-            exact div_le_div_of_nonneg_right (Real.abs_sin_le_one b) (by positivity)
-          · rw [abs_div, abs_of_pos (pow_pos ha 2)]
-            exact div_le_div_of_nonneg_right (Real.abs_sin_le_one a) (by positivity)
+          · exact abs_div_le_inv (pow_pos hb_pos 2) (Real.abs_sin_le_one b)
+          · exact abs_div_le_inv (pow_pos ha 2) (Real.abs_sin_le_one a)
       _ = 2 / a ^ 2 := by field_simp; ring
   have h_bound1 : |∫ u in a..b, Real.sinc u| ≤ 2 / a := by
     rw [intervalIntegral.integral_congr h_ae, h1]
@@ -345,16 +306,9 @@ private lemma ibp_sinc_interval (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
           ≤ ∫ u in a..b, |Real.cos u * (u ^ 2)⁻¹| := intervalIntegral.abs_integral_le_integral_abs hab
         _ ≤ ∫ u in a..b, (u ^ 2)⁻¹ := by
             refine intervalIntegral.integral_mono_on hab ?_ ?_ fun u hu => ?_
-            · exact ContinuousOn.intervalIntegrable (by
-                rw [Set.uIcc_of_le hab]
-                refine continuousOn_of_forall_continuousAt fun u hu => ?_
-                have hu0 : u ≠ 0 := (lt_of_lt_of_le ha hu.1).ne'
-                exact (Real.continuous_cos.continuousAt.mul
-                  ((continuousAt_id.pow 2).inv₀ (pow_ne_zero 2 hu0))).abs)
-            · exact ContinuousOn.intervalIntegrable (by
-                rw [Set.uIcc_of_le hab]
-                refine continuousOn_of_forall_continuousAt fun u hu => ?_
-                exact (continuousAt_id.pow 2).inv₀ (pow_ne_zero 2 (lt_of_lt_of_le ha hu.1).ne'))
+            · exact ((Real.continuous_cos.continuousOn.mul
+                (continuousOn_inv_pow ha hab 2)).abs).intervalIntegrable
+            · exact (continuousOn_inv_pow ha hab 2).intervalIntegrable
             · have hu_pos : 0 < u := lt_of_lt_of_le ha hu.1
               have hnonneg : 0 ≤ (u ^ 2)⁻¹ := inv_nonneg.mpr (pow_nonneg hu_pos.le 2)
               rw [abs_mul, abs_of_nonneg hnonneg]
@@ -367,10 +321,8 @@ private lemma ibp_sinc_interval (a b : ℝ) (ha : 0 < a) (hab : a ≤ b) :
           linarith
       _ ≤ 1 / a + 1 / b + (a⁻¹ - b⁻¹) := by
           gcongr
-          · rw [abs_div, abs_of_pos ha]
-            exact div_le_div_of_nonneg_right (Real.abs_cos_le_one a) ha.le
-          · rw [abs_div, abs_of_pos hb_pos]
-            exact div_le_div_of_nonneg_right (Real.abs_cos_le_one b) hb_pos.le
+          · exact abs_div_le_inv ha (Real.abs_cos_le_one a)
+          · exact abs_div_le_inv hb_pos (Real.abs_cos_le_one b)
       _ = 2 / a := by ring
   refine ⟨?_, h_bound1⟩
   rw [intervalIntegral.integral_congr h_ae, h1]
@@ -706,8 +658,7 @@ private lemma part_two (R : ℝ) (hR : 0 < R) (ε : ℝ) (hε : 0 < ε) :
         refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
           (tendsto_inv_atTop_zero) (Eventually.of_forall fun _ => norm_nonneg _) ?_
         filter_upwards [eventually_gt_atTop (0 : ℝ)] with b hb
-        rw [Real.norm_eq_abs, abs_div, abs_of_pos hb, ← one_div]
-        exact div_le_div_of_nonneg_right (Real.abs_cos_le_one b) hb.le
+        simpa [abs_div] using abs_div_le_inv hb (Real.abs_cos_le_one b)
       have h_sub_tend := (h_int_tend.sub ((tendsto_const_nhds (x := Real.cos a / a)).sub h_cos_tend)).abs
       simpa [sub_zero] using h_sub_tend
     refine le_of_tendsto h_tend ?_

@@ -14,8 +14,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_268589.main := by
     have hKJ (v : V) : K (J v) = v := by simp [J, K, hφ]
     let R : W →ₗ[ℂ] W := .id - (2 : ℂ) • φ.smulRight w
     have hinv : Function.Involutive R := fun x => by
-      simp only [R, LinearMap.sub_apply, LinearMap.id_apply, LinearMap.smul_apply,
-        LinearMap.smulRight_apply, map_sub, map_smul, hφ]
+      simp [R, hφ]
       module
     let g : W ≃ₗ[ℂ] W := { R with invFun := R, left_inv := hinv, right_inv := hinv }
     have hGe : (TensorProduct.congr (.refl ℂ V) g).toLinearMap = .id - (2 : ℂ) • J.comp K :=
@@ -38,7 +37,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_268589.main := by
       obtain ⟨a, ha⟩ := Submodule.exists_linearEquiv_restrict_eq (e₁.symm.trans e₂)
       have haw : a w = u := by
         have h1 := (ha (e₁ 1)).symm
-        simp only [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply] at h1
+        simp at h1
         simpa [e₁, e₂] using h1
       have hc := hcomm a (J v)
       rw [hline] at hc

@@ -11,32 +11,31 @@ private noncomputable def zeta (m : ℕ) : ℂ :=
 private theorem zeta_isPrimitiveRoot {m : ℕ} (hm : 0 < m) : IsPrimitiveRoot (zeta m) m :=
   Complex.isPrimitiveRoot_exp m hm.ne'
 
+private theorem zeta_eq {n : ℕ} (hn : n ≠ 0) :
+    zeta (2 * n) = Complex.exp (((Real.pi / (n : ℝ) : ℝ) : ℂ) * Complex.I) := by
+  rw [zeta]
+  congr 1
+  push_cast
+  field_simp
+
 private theorem zeta_trace (n : ℕ) (hn : 0 < n) :
     zeta (2 * n) + (zeta (2 * n))⁻¹ = ((2 * Real.cos (Real.pi / (n : ℝ)) : ℝ) : ℂ) := by
-  have hform : (2 * (Real.pi : ℂ) * Complex.I / ((2 * n : ℕ) : ℂ)) =
-      ((Real.pi / (n : ℝ) : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
-    field_simp [hn0]
-  have h := (Complex.two_cos (((Real.pi / (n : ℝ) : ℝ) : ℂ))).symm
-  simpa only [zeta, hform, ← Complex.exp_neg, neg_mul, Complex.ofReal_mul,
-    Complex.ofReal_ofNat, Complex.ofReal_cos] using h
+  simpa only [zeta_eq hn.ne', ← Complex.exp_neg, neg_mul, Complex.ofReal_mul,
+    Complex.ofReal_ofNat, Complex.ofReal_cos] using
+    (Complex.two_cos (((Real.pi / (n : ℝ) : ℝ) : ℂ))).symm
+
+private theorem minpoly_cos {n : ℕ} (hn : 0 < n) :
+    minpoly ℚ ((2 : ℝ) * Real.cos (Real.pi / (n : ℝ))) =
+      minpoly ℚ (zeta (2 * n) + (zeta (2 * n))⁻¹) := by
+  rw [zeta_trace n hn]
+  exact (minpoly.algebraMap_eq (A := ℚ) Complex.ofReal_injective _).symm
 
 private theorem zeta_nonreal {n : ℕ} (hn : 2 ≤ n) : (zeta (2 * n)).im ≠ 0 := by
   have hnR : (2 : ℝ) ≤ n := Nat.ofNat_le_cast.mpr hn
-  have hnp : (0 : ℝ) < n := by positivity
-  have h0 : 0 < Real.pi / (n : ℝ) := div_pos Real.pi_pos hnp
-  have hpi : Real.pi / (n : ℝ) < Real.pi := by
-    rw [div_lt_iff₀ hnp]
-    nlinarith [Real.pi_pos]
-  have hs : 0 < Real.sin (Real.pi / (n : ℝ)) := Real.sin_pos_of_pos_of_lt_pi h0 hpi
-  have hform : (2 * (Real.pi : ℂ) * Complex.I / ((2 * n : ℕ) : ℂ)) =
-      ((Real.pi / (n : ℝ) : ℝ) : ℂ) * Complex.I := by
-    push_cast
-    have hn0 : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    field_simp [hn0]
-  rw [zeta, hform, Complex.exp_ofReal_mul_I_im]
-  exact hs.ne'
+  have hnp : (0 : ℝ) < n := by linarith
+  rw [zeta_eq (by omega), Complex.exp_ofReal_mul_I_im]
+  exact (Real.sin_pos_of_pos_of_lt_pi (div_pos Real.pi_pos hnp)
+    (by rw [div_lt_iff₀ hnp]; nlinarith [Real.pi_pos])).ne'
 
 private theorem trace_minpoly_degree (z : ℂ) (hz : IsIntegral ℚ z) (hz0 : z ≠ 0)
     (ht : (z + z⁻¹).im = 0) (hnr : z.im ≠ 0) :
@@ -175,6 +174,12 @@ private theorem omega_props :
     exact (Complex.inv_eq_conj (hprim.norm'_eq_one (by decide))).symm
   exact ⟨h3, h0, h1, hquad, hsum, hconj⟩
 
+private theorem w_sq : zeta 3 ^ 2 = -1 - zeta 3 := by
+  linear_combination omega_props.2.2.2.1
+
+private theorem w_conj : starRingEnd ℂ (zeta 3) = -1 - zeta 3 := by
+  rw [omega_props.2.2.2.2.2, w_sq]
+
 private theorem a_isInt {n : ℕ} (hn : 2 ≤ n) : ∃ v : ℤ, a n = (v : ℚ) := by
   have hprim : IsPrimitiveRoot (zeta (2 * n)) (2 * n) := zeta_isPrimitiveRoot (by omega)
   have hz_int : IsIntegral ℤ (zeta (2 * n)) := hprim.isIntegral (by omega)
@@ -183,17 +188,13 @@ private theorem a_isInt {n : ℕ} (hn : 2 ≤ n) : ∃ v : ℤ, a n = (v : ℚ) 
   have hmin : minpoly ℚ (zeta (2 * n) + (zeta (2 * n))⁻¹) =
       (minpoly ℤ (zeta (2 * n) + (zeta (2 * n))⁻¹)).map (algebraMap ℤ ℚ) :=
     minpoly.isIntegrallyClosed_eq_field_fractions' ℚ ht_int
-  have ha : minpoly ℚ ((2 : ℝ) * Real.cos (Real.pi / (n : ℝ))) =
-      minpoly ℚ (zeta (2 * n) + (zeta (2 * n))⁻¹) := by
-    rw [zeta_trace n (by omega)]
-    exact (minpoly.algebraMap_eq (A := ℚ) Complex.ofReal_injective _).symm
   refine ⟨((minpoly ℤ (zeta (2 * n) + (zeta (2 * n))⁻¹)).eval (-1) : ℤ), ?_⟩
   have h1 : (algebraMap ℤ ℚ) (-1) = (-1 : ℚ) := by simp
   have hev := eval_map_apply (algebraMap ℤ ℚ)
     (p := minpoly ℤ (zeta (2 * n) + (zeta (2 * n))⁻¹)) (-1)
   rw [h1] at hev
   unfold a
-  rw [ha, hmin, hev]
+  rw [minpoly_cos (by omega), hmin, hev]
   simp
 
 private theorem cyclotomic_bridge {n : ℕ} (hn : 2 ≤ n) :
@@ -207,10 +208,6 @@ private theorem cyclotomic_bridge {n : ℕ} (hn : 2 ≤ n) :
     exact Complex.ofReal_im _
   have hdeg2 := trace_minpoly_degree (zeta (2 * n)) hz_qint (hprim.ne_zero (by omega)) htr (zeta_nonreal hn)
   rw [← cyclotomic_eq_minpoly_rat hprim (by omega), natDegree_cyclotomic] at hdeg2
-  have ha_eq : minpoly ℚ ((2 : ℝ) * Real.cos (Real.pi / (n : ℝ))) =
-      minpoly ℚ (zeta (2 * n) + (zeta (2 * n))⁻¹) := by
-    rw [zeta_trace n (by omega)]
-    exact (minpoly.algebraMap_eq (A := ℚ) Complex.ofReal_injective _).symm
   let p := minpoly ℚ (zeta (2 * n) + (zeta (2 * n))⁻¹)
   let d := (2 * n).totient / 2
   have heven : Even (2 * n).totient := Nat.totient_even (by omega)
@@ -241,7 +238,7 @@ private theorem cyclotomic_bridge {n : ℕ} (hn : 2 ≤ n) :
     rw [← eval_map, map_cyclotomic]
   have hp_eval : p.eval₂ (algebraMap ℚ ℂ) (-1 : ℂ) = ((a n : ℚ) : ℂ) := by
     unfold a
-    rw [ha_eq, eval₂_eq_eval_map]
+    rw [minpoly_cos (by omega), eval₂_eq_eval_map]
     have h1 : (-1 : ℂ) = algebraMap ℚ ℂ (-1) := by simp
     rw [h1, eval_map_apply]
     simp
@@ -303,10 +300,8 @@ private theorem isEis_mul {u v : ℂ} (hu : IsEis u) (hv : IsEis v) : IsEis (u *
   rcases hu with ⟨x1, y1, rfl⟩
   rcases hv with ⟨x2, y2, rfl⟩
   refine ⟨x1 * x2 - y1 * y2, x1 * y2 + y1 * x2 - y1 * y2, ?_⟩
-  have hquad := omega_props.2.2.2.1
-  have hsq : zeta 3 ^ 2 = -1 - zeta 3 := by linear_combination hquad
   push_cast
-  linear_combination (y1 * y2 : ℂ) * hsq
+  linear_combination (y1 * y2 : ℂ) * w_sq
 
 private theorem isEis_eval_int (p : ℤ[X]) : IsEis (p.eval₂ (algebraMap ℤ ℂ) (zeta 3)) := by
   induction p using Polynomial.induction_on' with
@@ -330,13 +325,9 @@ private theorem isEis_normSq {z : ℂ} (hz : IsEis z) :
   have hto : ((x ^ 2 - x * y + y ^ 2).toNat : ℤ) = x ^ 2 - x * y + y ^ 2 :=
     Int.toNat_of_nonneg hpos
   rw [← Int.cast_natCast (R := ℂ), hto]
-  have hconj : starRingEnd ℂ (zeta 3) = -1 - zeta 3 := by
-    rw [omega_props.2.2.2.2.2]
-    linear_combination omega_props.2.2.2.1
-  have hsq : zeta 3 ^ 2 = -1 - zeta 3 := by linear_combination omega_props.2.2.2.1
-  simp only [map_add, map_mul, map_intCast, hconj]
+  simp only [map_add, map_mul, map_intCast, w_conj]
   push_cast
-  linear_combination -(y ^ 2 : ℂ) * hsq
+  linear_combination -(y ^ 2 : ℂ) * w_sq
 
 private theorem a_three_not_dvd {n : ℕ} (hn : 2 ≤ n) (h3 : ¬ 3 ∣ n) :
     a n = (if ∃ k : ℕ, 1 ≤ k ∧ n = 2 ^ k then -1 else 1) := by
@@ -353,20 +344,13 @@ private theorem a_three_not_dvd {n : ℕ} (hn : 2 ≤ n) (h3 : ¬ 3 ∣ n) :
     have hdiv : zeta 3 ^ (2 * n) = zeta 3 ^ ((2 * n) % 3) := by
       conv_lhs => rw [← Nat.div_add_mod (2 * n) 3, pow_add, pow_mul, omega_props.1, one_pow, one_mul]
     rw [hdiv]
-    have hconj : starRingEnd ℂ (zeta 3) = -1 - zeta 3 := by
-      rw [omega_props.2.2.2.2.2]
-      linear_combination omega_props.2.2.2.1
-    have hsq : zeta 3 ^ 2 = -1 - zeta 3 := by linear_combination omega_props.2.2.2.1
     rcases hmod with hm | hm <;> rw [hm]
-    · simp only [pow_one, map_sub, map_one, hconj]
+    · simp only [pow_one, map_sub, map_one, w_conj]
       linear_combination -omega_props.2.2.2.1
-    · simp only [map_sub, map_pow, map_one, hconj]
+    · simp only [map_sub, map_pow, map_one, w_conj]
       linear_combination (zeta 3 ^ 2 + zeta 3 - 3 : ℂ) * omega_props.2.2.2.1
   have hphi1_norm : (zeta 3 - 1) * starRingEnd ℂ (zeta 3 - 1) = 3 := by
-    have hconj : starRingEnd ℂ (zeta 3) = -1 - zeta 3 := by
-      rw [omega_props.2.2.2.2.2]
-      linear_combination omega_props.2.2.2.1
-    simp only [map_sub, map_one, hconj]
+    simp only [map_sub, map_one, w_conj]
     linear_combination -omega_props.2.2.2.1
   have hcyc_norm : ∀ k, ∃ m : ℕ,
       (cyclotomic k ℂ).eval (zeta 3) * starRingEnd ℂ ((cyclotomic k ℂ).eval (zeta 3)) = (m : ℂ) := by
@@ -418,11 +402,7 @@ private theorem a_three_not_dvd {n : ℕ} (hn : 2 ≤ n) (h3 : ¬ 3 ∣ n) :
     rw [hconjd, mul_one] at hnorm'
     simpa using hnorm'
   have hv_sq : v * v = 1 := by exact_mod_cast hnorm_v
-  have hv_pm : v = 1 ∨ v = -1 := by
-    have : (v - 1) * (v + 1) = 0 := by linear_combination hv_sq
-    rcases mul_eq_zero.mp this with h1 | h1
-    · exact Or.inl (by omega)
-    · exact Or.inr (by omega)
+  have hv_pm : v = 1 ∨ v = -1 := mul_self_eq_one_iff.mp hv_sq
   let e : ℤ := (cyclotomic (2 * n) ℤ).eval 1
   have hdiv3 : (3 : ℤ) ∣ v - e := by
     obtain ⟨q1, hq1⟩ := X_sub_C_dvd_sub_C_eval (a := (1 : ℤ)) (p := cyclotomic (2 * n) ℤ)
@@ -587,34 +567,24 @@ private theorem a_three_mul_odd {n : ℕ} (hn : 3 < n) (hodd : Odd n) (h3 : 3 �
         _ = 1 := heval.symm
     exact_mod_cast ha_eq
 
-private theorem a_one : a 1 = 1 := by
+/-- When `2 * cos (π / n)` is a rational `q`, its minimal polynomial is `X - q`. -/
+private theorem a_rat (n : ℕ) (q : ℚ) (h : (2 : ℝ) * Real.cos (Real.pi / (n : ℝ)) = q) :
+    a n = -1 - q := by
   unfold a
-  have hcos : (2 : ℝ) * Real.cos (Real.pi / ((1 : ℕ) : ℝ)) = ((-2 : ℚ) : ℝ) := by
-    simp [Real.cos_pi]
-  have hmin : minpoly ℚ ((-2 : ℚ) : ℝ) = X - C (-2 : ℚ) :=
-    (minpoly.eq_of_irreducible_of_monic (irreducible_X_sub_C (-2 : ℚ)) (by simp)
-      (monic_X_sub_C (-2 : ℚ))).symm
-  rw [hcos, hmin]
+  rw [h, ← minpoly.eq_of_irreducible_of_monic (irreducible_X_sub_C q) (by simp)
+    (monic_X_sub_C q)]
+  simp
+
+private theorem a_one : a 1 = 1 := by
+  rw [a_rat 1 (-2) (by simp [Real.cos_pi])]
   norm_num
 
 private theorem a_two : a 2 = -1 := by
-  unfold a
-  have hcos : (2 : ℝ) * Real.cos (Real.pi / ((2 : ℕ) : ℝ)) = ((0 : ℚ) : ℝ) := by
-    simp [Real.cos_pi_div_two]
-  have hmin : minpoly ℚ ((0 : ℚ) : ℝ) = X - C (0 : ℚ) :=
-    (minpoly.eq_of_irreducible_of_monic (irreducible_X_sub_C (0 : ℚ)) (by simp)
-      (monic_X_sub_C (0 : ℚ))).symm
-  rw [hcos, hmin]
+  rw [a_rat 2 0 (by simp [Real.cos_pi_div_two])]
   norm_num
 
 private theorem a_three : a 3 = -2 := by
-  unfold a
-  have hcos : (2 : ℝ) * Real.cos (Real.pi / ((3 : ℕ) : ℝ)) = ((1 : ℚ) : ℝ) := by
-    simp [Real.cos_pi_div_three]
-  have hmin : minpoly ℚ ((1 : ℚ) : ℝ) = X - C (1 : ℚ) :=
-    (minpoly.eq_of_irreducible_of_monic (irreducible_X_sub_C (1 : ℚ)) (by simp)
-      (monic_X_sub_C (1 : ℚ))).symm
-  rw [hcos, hmin]
+  rw [a_rat 3 1 (by simp [Real.cos_pi_div_three])]
   norm_num
 
 theorem main_proof : ∀ n : ℕ, 1 ≤ n →

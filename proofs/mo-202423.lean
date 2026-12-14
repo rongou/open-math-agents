@@ -13,17 +13,14 @@ has `|z| ≤ 1` (as `p ≥ 5` does not divide `1` or `2`). So the least root siz
 -/
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_202423.main) := by
-  intro h
-  refine (Set.infinite_of_injOn_mapsTo (f := fun p : ℕ => p ^ 3)
-    (fun a _ b _ hab => (Nat.pow_left_inj (by norm_num)).1 hab) ?_
+  refine fun h => (Set.infinite_of_injOn_mapsTo (f := fun p : ℕ => p ^ 3)
+    (Nat.pow_left_injective (by norm_num)).injOn ?_
     (Nat.infinite_setOfPred_prime_modEq_one (k := 4) (by norm_num)))
-    (h ((X ^ 2 + 1) ^ 3) (fun x => by
-      simp only [eval₂_pow, eval₂_add, eval₂_X, eval₂_one]
-      positivity) 3 (by norm_num))
+    (h ((X ^ 2 + 1) ^ 3) (fun x => by simp only [eval₂_pow, eval₂_add, eval₂_X, eval₂_one]; positivity) 3 (by norm_num))
   rintro p ⟨hp, hp4⟩
   have hp41 : p % 4 = 1 := hp4
   have hp2 := hp.two_le
-  have : Fact p.Prime := ⟨hp⟩
+  have := Fact.mk hp
   obtain ⟨y, hy⟩ : IsSquare (-1 : ZMod p) := ZMod.exists_sq_eq_neg_one_iff.2 (by omega)
   have hroot : ∀ z : ℤ, ((p ^ 3 : ℕ) : ℤ) ∣ ((X ^ 2 + 1) ^ 3 : ℤ[X]).eval z ↔ (p : ℤ) ∣ z ^ 2 + 1 :=
     fun z => by
@@ -39,19 +36,16 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_202423.main) := by
     ring
   have hr2 : 2 ≤ sInf K := by
     obtain ⟨z, hk, hz⟩ := Nat.sInf_mem ⟨_, hmem⟩
-    have hd := (hroot z).1 hz
     by_contra hlt
-    have hz3 : z = 0 ∨ z = 1 ∨ z = -1 := by omega
-    rcases hz3 with rfl | rfl | rfl <;>
-    · have h1 := Int.le_of_dvd (by norm_num) hd
+    rcases (by omega : z = 0 ∨ z = 1 ∨ z = -1) with rfl | rfl | rfl <;>
+    · have h1 := Int.le_of_dvd (by norm_num) ((hroot _).1 hz)
       norm_num at h1
       omega
   have hrp : sInf K ≤ p := (Nat.sInf_le hmem).trans (ZMod.val_lt y).le
   refine ⟨⟨p, 3, hp, by norm_num, rfl⟩, sInf K, by omega,
-    ⟨Nat.sInf_mem ⟨_, hmem⟩, fun k hk => Nat.sInf_le hk⟩, ?_⟩
-  have hlog : 0 < Real.log ((sInf K : ℕ) : ℝ) := Real.log_pos (by exact_mod_cast hr2)
+    ⟨Nat.sInf_mem ⟨_, hmem⟩, fun _ => Nat.sInf_le⟩, ?_⟩
   show (3 : ℝ) ≤ Real.log ((p ^ 3 : ℕ) : ℝ) / Real.log ((sInf K : ℕ) : ℝ)
-  rw [le_div_iff₀ hlog, Nat.cast_pow, Real.log_pow]
+  rw [le_div_iff₀ (Real.log_pos (by exact_mod_cast hr2)), Nat.cast_pow, Real.log_pow]
   push_cast
-  linarith [Real.log_le_log (by exact_mod_cast (by omega : 0 < sInf K))
+  linarith [Real.log_le_log (Nat.cast_pos.2 (by omega))
     (by exact_mod_cast hrp : ((sInf K : ℕ) : ℝ) ≤ p)]

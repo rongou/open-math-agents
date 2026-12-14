@@ -1,1009 +1,759 @@
 import OMAStatements.S_mo_178694
+import Mathlib.Analysis.Convex.StdSimplex
 import Mathlib.Data.Nat.Choose.Vandermonde
 import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Topology.MetricSpace.Cauchy
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.Positivity
+import Mathlib.Tactic
 
-namespace OMA.S_mo_178694.Proof
+/-!
+The survivor choices give their binomial total by Vandermonde's identity.
+Preserving full donors and then concentrating the remainder gives a common
+packed state. Its common mass contracts the distance between distributions.
+-/
 
-open Multiset Filter Topology
 open scoped BigOperators
 
-/-! ### Part 1: Trivial case `B < C` -/
-
-section SmallB
-
-private lemma kernel_eq_zero_of_lt {N C B : ℕ} (hBC : B < C) (s t : State N C B) :
-    kernel s t = 0 := by
-  have hsum : t.val.sum = B := (Finset.mem_filter.mp t.property).2
-  have hnot : C ∉ t.val := by
-    intro hC
-    have hle : C ≤ t.val.sum := Multiset.le_sum_of_mem hC
-    omega
-  simp [kernel, weight, hnot]
-
-end SmallB
-
-/-! ### Part 2: Combinatorics of `configurations`, `ways`, `total`, and `kernel` -/
-
-section KernelCombinatorics
-
-private lemma mem_configurations (n C : ℕ) (s : Multiset ℕ) :
-    s ∈ configurations n C ↔ s.card = n ∧ ∀ x ∈ s, x ≤ C := by
-  induction n generalizing s with
-  | zero =>
-    simp only [configurations, Finset.mem_singleton, Multiset.card_eq_zero]
-    constructor
-    · rintro rfl; simp
-    · rintro ⟨h, _⟩; exact h
-  | succ n ih =>
-    simp only [configurations, Finset.mem_biUnion, Finset.mem_range, Finset.mem_image]
-    constructor
-    · rintro ⟨a, ha, t, ht, rfl⟩
-      rw [ih] at ht
-      refine ⟨by simp [ht.1], fun x hx => ?_⟩
-      rcases Multiset.mem_cons.mp hx with rfl | hxt
-      · omega
-      · exact ht.2 x hxt
-    · rintro ⟨hcard, hle⟩
-      have hne : s ≠ 0 := by
-        intro h0; subst h0; simp at hcard
-      obtain ⟨a, ha⟩ := Multiset.exists_mem_of_ne_zero hne
-      refine ⟨a, Nat.lt_succ_of_le (hle a ha), s.erase a, ?_, Multiset.cons_erase ha⟩
-      rw [ih]
-      refine ⟨?_, fun x hx => hle x (Multiset.mem_of_mem_erase hx)⟩
-      rw [Multiset.card_erase_of_mem ha, hcard]
-      rfl
-
-private lemma mem_states (N C B : ℕ) (s : Multiset ℕ) :
-    s ∈ states N C B ↔ s.card = N + 1 ∧ (∀ x ∈ s, x ≤ C) ∧ s.sum = B := by
-  simp only [states, Finset.mem_filter, mem_configurations, and_assoc]
-
-private lemma sort_cons_minimum_donors {N : ℕ} {s : Multiset ℕ} (hcard : s.card = N + 1) :
-    s.sort (· ≤ ·) = minimum s :: donors s := by
-  have hlen : (s.sort (· ≤ ·)).length = N + 1 := by
-    rw [Multiset.length_sort, hcard]
-  cases h : s.sort (· ≤ ·) with
-  | nil => simp [h] at hlen
-  | cons m ds =>
-    simp [minimum, donors, h]
-
-private lemma cons_minimum_donors_eq {N : ℕ} {s : Multiset ℕ} (hcard : s.card = N + 1) :
-    (minimum s ::ₘ (donors s : Multiset ℕ)) = s := by
-  have h1 : ((s.sort (· ≤ ·) : List ℕ) : Multiset ℕ) = s := Multiset.sort_eq s (· ≤ ·)
-  rw [sort_cons_minimum_donors hcard] at h1
-  simpa using h1
-
-private lemma donors_length {N : ℕ} {s : Multiset ℕ} (hcard : s.card = N + 1) :
-    (donors s).length = N := by
-  have hlen : (s.sort (· ≤ ·)).length = N + 1 := by rw [Multiset.length_sort, hcard]
-  rw [sort_cons_minimum_donors hcard, List.length_cons] at hlen
-  omega
-
-private lemma donors_sum_add_minimum {N : ℕ} {s : Multiset ℕ} (hcard : s.card = N + 1) :
-    (donors s).sum + minimum s = s.sum := by
-  have h := congrArg Multiset.sum (cons_minimum_donors_eq hcard)
-  simp only [Multiset.sum_cons, Multiset.sum_coe] at h
-  omega
-
-private lemma minimum_le_mem {N : ℕ} {s : Multiset ℕ} (hcard : s.card = N + 1)
-    {x : ℕ} (hx : x ∈ s) : minimum s ≤ x := by
-  have hsorted : (s.sort (· ≤ ·)).Pairwise (· ≤ ·) := Multiset.pairwise_sort s (· ≤ ·)
-  rw [sort_cons_minimum_donors hcard, List.pairwise_cons] at hsorted
-  rw [← cons_minimum_donors_eq hcard, Multiset.mem_cons] at hx
-  rcases hx with rfl | hxd
-  · exact le_rfl
-  · exact hsorted.1 x (Multiset.mem_coe.mp hxd)
-
-private lemma minimum_lt_C {N C B : ℕ} (hC : 0 < C) (hBNC : B ≤ N * C) (s : State N C B) :
-    minimum s.val < C := by
-  have hs := (mem_states N C B s.val).mp s.property
-  have hle : (N + 1) * minimum s.val ≤ s.val.sum := by
-    have h1 : s.val.card • minimum s.val ≤ s.val.sum :=
-      Multiset.card_nsmul_le_sum fun x hx => minimum_le_mem hs.1 hx
-    simpa [hs.1, smul_eq_mul] using h1
-  rw [hs.2.2] at hle
-  nlinarith
-
-private lemma donors_le_C {N C B : ℕ} (s : State N C B) :
-    ∀ x ∈ donors s.val, x ≤ C := by
-  have hs := (mem_states N C B s.val).mp s.property
-  intro x hx
-  apply hs.2.1 x
-  rw [← cons_minimum_donors_eq hs.1]
-  exact Multiset.mem_cons_of_mem (Multiset.mem_coe.mpr hx)
-
-private lemma sum_choose_range_eq (a b m : ℕ) :
-    (∑ j ∈ Finset.range (a + 1), if j ≤ m then a.choose j * b.choose (m - j) else 0) =
-      (a + b).choose m := by
-  rw [Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => a.choose i * b.choose j)]
-  have h1 : (∑ j ∈ Finset.range (a + 1), if j ≤ m then a.choose j * b.choose (m - j) else 0) =
-      ∑ j ∈ Finset.range (min a m + 1), a.choose j * b.choose (m - j) := by
-    rw [← Finset.sum_filter]
-    have hfilt : (Finset.range (a + 1)).filter (· ≤ m) = Finset.range (min a m + 1) := by
-      ext j; simp only [Finset.mem_filter, Finset.mem_range]; omega
-    rw [hfilt]
-  have h2 : (∑ j ∈ Finset.range (m + 1), a.choose j * b.choose (m - j)) =
-      ∑ j ∈ Finset.range (min a m + 1), a.choose j * b.choose (m - j) := by
-    symm
-    apply Finset.sum_subset (Finset.range_mono (by omega))
-    intro j hj hnot
-    simp only [Finset.mem_range] at hj hnot
-    have hgt : a < j := by omega
-    simp [Nat.choose_eq_zero_of_lt hgt]
-  rw [h1, h2]
-
-private lemma sum_ways_eq_choose (C : ℕ) : ∀ (as_ : List ℕ), (∀ a ∈ as_, a ≤ C) →
-    ∀ m : ℕ, ∑ k ∈ (configurations as_.length C).filter (fun k => k.sum = m), ways as_ k =
-      as_.sum.choose m
-  | [], _, m => by
-    cases m with
-    | zero => simp [configurations, ways]
-    | succ m =>
-      have hemp : (configurations 0 C).filter (fun k => k.sum = m + 1) = ∅ := by
-        ext k
-        simp only [Finset.mem_filter, configurations, Finset.mem_singleton, Finset.notMem_empty,
-          iff_false, not_and]
-        rintro rfl
-        simp
-      simp [hemp]
-  | a :: as_, hle, m => by
-    have haC : a ≤ C := hle a (List.mem_cons_self ..)
-    have hasC : ∀ x ∈ as_, x ≤ C := fun x hx => hle x (List.mem_cons_of_mem a hx)
-    simp only [List.length_cons, List.sum_cons, ways]
-    rw [Finset.sum_comm]
-    have hterm : ∀ j ∈ Finset.range (a + 1),
-        (∑ k ∈ (configurations (as_.length + 1) C).filter (fun k => k.sum = m),
-          if j ∈ k then a.choose j * ways as_ (k.erase j) else 0) =
-        if j ≤ m then a.choose j * as_.sum.choose (m - j) else 0 := by
-      intro j hj
-      have hja : j ≤ a := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
-      have hjC : j ≤ C := le_trans hja haC
-      by_cases hjm : j ≤ m
-      · simp only [hjm, ↓reduceIte]
-        rw [← Finset.sum_filter, ← Finset.mul_sum, ← sum_ways_eq_choose C as_ hasC (m - j)]
-        congr 1
-        refine Finset.sum_bij (fun k _ => k.erase j) ?_ ?_ ?_ ?_
-        · intro k hk
-          simp only [Finset.mem_filter, mem_configurations] at hk ⊢
-          refine ⟨⟨?_, fun x hx => hk.1.1.2 x (Multiset.mem_of_mem_erase hx)⟩, ?_⟩
-          · rw [Multiset.card_erase_of_mem hk.2, hk.1.1.1]; rfl
-          · have hsum := Multiset.sum_cons j (k.erase j)
-            rw [Multiset.cons_erase hk.2, hk.1.2] at hsum
-            omega
-        · intro k₁ hk₁ k₂ hk₂ h
-          simp only [Finset.mem_filter] at hk₁ hk₂
-          rw [← Multiset.cons_erase hk₁.2, ← Multiset.cons_erase hk₂.2, h]
-        · intro k' hk'
-          simp only [Finset.mem_filter, mem_configurations] at hk'
-          refine ⟨j ::ₘ k', ?_, Multiset.erase_cons_head j k'⟩
-          simp only [Finset.mem_filter, mem_configurations]
-          refine ⟨⟨⟨by simp [hk'.1.1], fun x hx => ?_⟩, ?_⟩, Multiset.mem_cons_self j k'⟩
-          · rcases Multiset.mem_cons.mp hx with rfl | hxk'
-            · exact hjC
-            · exact hk'.1.2 x hxk'
-          · simp only [Multiset.sum_cons, hk'.2]; omega
-        · intro _ _; rfl
-      · simp only [hjm, ↓reduceIte]
-        apply Finset.sum_eq_zero
-        intro k hk
-        simp only [Finset.mem_filter] at hk
-        have hnot : j ∉ k := by
-          intro hjk
-          have := Multiset.le_sum_of_mem hjk
-          omega
-        simp [hnot]
-    rw [Finset.sum_congr rfl hterm, sum_choose_range_eq]
-
-private lemma total_eq_choose {N C B : ℕ} (hCB : C ≤ B) (s : State N C B) :
-    total s = (B - minimum s.val).choose (B - C) := by
-  have hs := (mem_states N C B s.val).mp s.property
-  unfold total weight
-  rw [← Finset.sum_filter]
-  have hbij : (∑ t ∈ Finset.univ.filter (fun t : State N C B => C ∈ t.val),
-        ways (donors s.val) (t.val.erase C)) =
-      ∑ k ∈ (configurations N C).filter (fun k => k.sum = B - C), ways (donors s.val) k := by
-    refine Finset.sum_bij (fun t _ => t.val.erase C) ?_ ?_ ?_ ?_
-    · intro t ht
-      have htC : C ∈ t.val := (Finset.mem_filter.mp ht).2
-      have hts := (mem_states N C B t.val).mp t.property
-      simp only [Finset.mem_filter, mem_configurations]
-      refine ⟨⟨?_, fun x hx => hts.2.1 x (Multiset.mem_of_mem_erase hx)⟩, ?_⟩
-      · rw [Multiset.card_erase_of_mem htC, hts.1]; rfl
-      · have hsum := Multiset.sum_cons C (t.val.erase C)
-        rw [Multiset.cons_erase htC, hts.2.2] at hsum
-        omega
-    · intro t₁ ht₁ t₂ ht₂ h
-      have h1 : C ∈ t₁.val := (Finset.mem_filter.mp ht₁).2
-      have h2 : C ∈ t₂.val := (Finset.mem_filter.mp ht₂).2
-      apply Subtype.ext
-      rw [← Multiset.cons_erase h1, ← Multiset.cons_erase h2, h]
-    · intro k hk
-      simp only [Finset.mem_filter, mem_configurations] at hk
-      have hmem : (C ::ₘ k) ∈ states N C B := by
-        rw [mem_states]
-        refine ⟨by simp [hk.1.1], fun x hx => ?_, ?_⟩
-        · rcases Multiset.mem_cons.mp hx with rfl | hxk
-          · exact le_rfl
-          · exact hk.1.2 x hxk
-        · simp only [Multiset.sum_cons, hk.2]; omega
-      refine ⟨⟨C ::ₘ k, hmem⟩, ?_, Multiset.erase_cons_head C k⟩
-      simp
-    · intro _ _; rfl
-  rw [hbij]
-  have hlen : (donors s.val).length = N := donors_length hs.1
-  have hsum : (donors s.val).sum = B - minimum s.val := by
-    have := donors_sum_add_minimum hs.1
-    omega
-  have hsw := sum_ways_eq_choose C (donors s.val) (donors_le_C s) (B - C)
-  rw [hlen, hsum] at hsw
-  exact hsw
-
-private lemma total_pos {N C B : ℕ} (hC : 0 < C) (hCB : C ≤ B) (hBNC : B ≤ N * C)
-    (s : State N C B) : 0 < total s := by
-  rw [total_eq_choose hCB s]
-  have hmin := minimum_lt_C hC hBNC s
-  exact Nat.choose_pos (by omega)
-
-private lemma prob_kernel {N C B : ℕ} (hC : 0 < C) (hCB : C ≤ B) (hBNC : B ≤ N * C)
-    (s : State N C B) : UrnMix.prob (kernel s) := by
-  refine ⟨fun t => by unfold kernel; positivity, ?_⟩
-  unfold kernel
-  have hpos : (0 : ℝ) < (total s : ℝ) := by exact_mod_cast total_pos hC hCB hBNC s
-  rw [← Finset.sum_div, ← Nat.cast_sum]
-  change (total s : ℝ) / (total s : ℝ) = 1
-  exact div_self (ne_of_gt hpos)
-
-private lemma kernel_ge_of_weight_pos {N C B : ℕ} (hC : 0 < C) (hCB : C ≤ B) (hBNC : B ≤ N * C)
-    {s t : State N C B} (hw : 1 ≤ weight s t) :
-    (1 : ℝ) / (2 : ℝ) ^ B ≤ kernel s t := by
-  unfold kernel
-  have htot_pos : (0 : ℝ) < (total s : ℝ) := by exact_mod_cast total_pos hC hCB hBNC s
-  have htot_le : total s ≤ 2 ^ B := by
-    rw [total_eq_choose hCB s]
-    calc (B - minimum s.val).choose (B - C)
-        ≤ ∑ k ∈ Finset.range (B - minimum s.val + 1), (B - minimum s.val).choose k := by
-          have hmin := minimum_lt_C hC hBNC s
-          exact Finset.single_le_sum (fun _ _ => Nat.zero_le _)
-            (Finset.mem_range.mpr (by omega))
-      _ = 2 ^ (B - minimum s.val) := Nat.sum_range_choose (B - minimum s.val)
-      _ ≤ 2 ^ B := Nat.pow_le_pow_right (by omega) (Nat.sub_le B _)
-  have htot_leR : (total s : ℝ) ≤ (2 : ℝ) ^ B := by exact_mod_cast htot_le
-  have hwR : (1 : ℝ) ≤ (weight s t : ℝ) := by exact_mod_cast hw
-  calc (1 : ℝ) / (2 : ℝ) ^ B
-      ≤ (1 : ℝ) / (total s : ℝ) :=
-        one_div_le_one_div_of_le htot_pos htot_leR
-    _ ≤ (weight s t : ℝ) / (total s : ℝ) :=
-        div_le_div_of_nonneg_right hwR (le_of_lt htot_pos)
-
-end KernelCombinatorics
-
-/-! ### Part 3: Explicit `(B / C + 1)`-step path to `packed N C B` and Doeblin lower bound -/
-
-section PackedMinorization
-
-private lemma packed_mem_states {N C B : ℕ} (hC : 0 < C) (hBNC : B ≤ N * C) :
-    packed N C B ∈ states N C B := by
-  have hq : B / C ≤ N := Nat.div_le_of_le_mul (by linarith)
-  rw [mem_states]
-  refine ⟨?_, ?_, ?_⟩
-  · simp only [packed, Multiset.card_add, Multiset.card_cons, Multiset.card_replicate]
-    omega
-  · intro x hx
-    simp only [packed, Multiset.mem_add, Multiset.mem_cons, Multiset.mem_replicate] at hx
-    rcases hx with ⟨_, rfl⟩ | rfl | ⟨_, rfl⟩
-    · exact le_rfl
-    · exact le_of_lt (Nat.mod_lt B hC)
-    · exact Nat.zero_le C
-  · simp only [packed, Multiset.sum_add, Multiset.sum_cons, Multiset.sum_replicate,
-      smul_eq_mul, mul_zero, add_zero]
-    have hdm := Nat.div_add_mod B C
-    linarith
-
-private lemma ways_pos_of_forall₂ : ∀ {as_ js : List ℕ},
-    List.Forall₂ (· ≤ ·) js as_ → 1 ≤ ways as_ (js : Multiset ℕ)
-  | [], [], _ => by simp [ways]
-  | a :: as_, j :: js, h => by
-    rcases List.forall₂_cons.mp h with ⟨hja, hrest⟩
-    simp only [ways, ← Multiset.cons_coe]
-    have hmem : j ∈ Finset.range (a + 1) := Finset.mem_range.mpr (Nat.lt_succ_of_le hja)
-    have hterm : a.choose j * ways as_ (js : Multiset ℕ) ≤
-        ∑ x ∈ Finset.range (a + 1),
-          if x ∈ (j ::ₘ (js : Multiset ℕ)) then a.choose x * ways as_ ((j ::ₘ (js : Multiset ℕ)).erase x)
-          else 0 := by
-      have hsingle := Finset.single_le_sum
-        (f := fun x => if x ∈ (j ::ₘ (js : Multiset ℕ)) then
-          a.choose x * ways as_ ((j ::ₘ (js : Multiset ℕ)).erase x) else 0)
-        (fun _ _ => Nat.zero_le _) hmem
-      simpa using hsingle
-    have hch : 1 ≤ a.choose j := Nat.choose_pos hja
-    have hih : 1 ≤ ways as_ (js : Multiset ℕ) := ways_pos_of_forall₂ hrest
-    have hmul : 1 ≤ a.choose j * ways as_ (js : Multiset ℕ) := Nat.mul_pos hch hih
-    exact le_trans hmul hterm
-
-private lemma count_mul_le_sum (C : ℕ) : ∀ (ds : List ℕ), ds.count C * C ≤ ds.sum
-  | [] => by simp
-  | a :: ds => by
-    have ih := count_mul_le_sum C ds
-    by_cases ha : C = a
-    · subst ha
-      simp only [List.count_cons_self, List.sum_cons]
-      nlinarith
-    · rw [List.count_cons_of_ne (Ne.symm ha)]
-      simp only [List.sum_cons]
-      omega
-
-private lemma exists_sub_list_keep_C (C : ℕ) :
-    ∀ (ds : List ℕ) (m target : ℕ),
-      m ≤ ds.count C → m * C ≤ target → target ≤ ds.sum →
-      ∃ js : List ℕ, List.Forall₂ (· ≤ ·) js ds ∧ js.sum = target ∧ m ≤ js.count C
-  | [], m, target, hm, _, hts => by
-    simp only [List.count_nil, List.sum_nil] at hm hts
-    have hm0 : m = 0 := by omega
-    have ht0 : target = 0 := by omega
-    subst hm0; subst ht0
-    exact ⟨[], List.Forall₂.nil, rfl, le_rfl⟩
-  | a :: ds, m, target, hm, hmt, hts => by
-    by_cases hkeep : C = a ∧ 0 < m
-    · rcases hkeep with ⟨rfl, hmpos⟩
-      simp only [List.count_cons_self, List.sum_cons] at hm hts
-      have h1 : m - 1 ≤ ds.count C := by omega
-      have h2 : (m - 1) * C ≤ target - C := by
-        have hmul : (m - 1) * C + C = m * C := by
-          calc (m - 1) * C + C = (m - 1 + 1) * C := by ring
-            _ = m * C := by rw [Nat.sub_add_cancel hmpos]
-        omega
-      have h3 : target - C ≤ ds.sum := by omega
-      obtain ⟨js, hfa, hsum, hcnt⟩ := exists_sub_list_keep_C C ds (m - 1) (target - C) h1 h2 h3
-      refine ⟨C :: js, List.Forall₂.cons le_rfl hfa, ?_, ?_⟩
-      · simp only [List.sum_cons, hsum]
-        have : C ≤ target := by nlinarith
-        omega
-      · simp only [List.count_cons_self]
-        omega
-    · have hm_ds : m ≤ ds.count C := by
-        by_cases ha : C = a
-        · have hm0 : m = 0 := by omega
-          omega
-        · rw [List.count_cons_of_ne (Ne.symm ha)] at hm
-          exact hm
-      have hds_lb : m * C ≤ ds.sum := le_trans (Nat.mul_le_mul_right C hm_ds) (count_mul_le_sum C ds)
-      let j := min a (target - m * C)
-      have hja : j ≤ a := min_le_left _ _
-      have hj_le_rem : j ≤ target - m * C := min_le_right _ _
-      have h2 : m * C ≤ target - j := by omega
-      have h3 : target - j ≤ ds.sum := by
-        simp only [List.sum_cons] at hts
-        by_cases hcmp : a ≤ target - m * C
-        · have hj_eq : j = a := min_eq_left hcmp
-          omega
-        · have hj_eq : j = target - m * C := min_eq_right (by omega)
-          omega
-      obtain ⟨js, hfa, hsum, hcnt⟩ := exists_sub_list_keep_C C ds m (target - j) hm_ds h2 h3
-      refine ⟨j :: js, List.Forall₂.cons hja hfa, ?_, ?_⟩
-      · simp only [List.sum_cons, hsum]
-        omega
-      · exact le_trans hcnt (by simp [List.count_cons])
-
-private lemma forall₂_zeros : ∀ (ds : List ℕ),
-    List.Forall₂ (· ≤ ·) (List.replicate ds.length 0) ds
-  | [] => List.Forall₂.nil
-  | _ :: ds => List.Forall₂.cons (Nat.zero_le _) (forall₂_zeros ds)
-
-private lemma exists_sub_list_packed (C r : ℕ) (hrC : r ≤ C) :
-    ∀ (ds : List ℕ) (q : ℕ), 1 ≤ q → q ≤ ds.count C →
-      ∃ js : List ℕ, List.Forall₂ (· ≤ ·) js ds ∧
-        (js : Multiset ℕ) = Multiset.replicate (q - 1) C + (r ::ₘ Multiset.replicate (ds.length - q) 0)
-  | [], q, hq1, hq => by simp at hq; omega
-  | a :: ds, q, hq1, hq => by
-    by_cases ha : C = a
-    · subst ha
-      simp only [List.count_cons_self] at hq
-      by_cases hqeq : q = 1
-      · subst hqeq
-        refine ⟨r :: List.replicate ds.length 0, List.Forall₂.cons hrC (forall₂_zeros ds), ?_⟩
-        simp only [← Multiset.cons_coe, Nat.sub_self, Multiset.replicate_zero, zero_add]
-        rfl
-      · have hq2 : 1 ≤ q - 1 := by omega
-        have hq' : q - 1 ≤ ds.count C := by omega
-        obtain ⟨js, hfa, hms⟩ := exists_sub_list_packed C r hrC ds (q - 1) hq2 hq'
-        refine ⟨C :: js, List.Forall₂.cons le_rfl hfa, ?_⟩
-        simp only [← Multiset.cons_coe, hms, List.length_cons]
-        have hlen_sub : ds.length + 1 - q = ds.length - (q - 1) := by omega
-        have hq_sub : q - 1 = (q - 1 - 1) + 1 := by omega
-        rw [hlen_sub]
-        conv_rhs => rw [hq_sub, Multiset.replicate_succ, Multiset.cons_add]
-        rw [← hq_sub]
-    · rw [List.count_cons_of_ne (Ne.symm ha)] at hq
-      have hq_le_len : q ≤ ds.length := le_trans hq (List.count_le_length)
-      obtain ⟨js, hfa, hms⟩ := exists_sub_list_packed C r hrC ds q hq1 hq
-      refine ⟨0 :: js, List.Forall₂.cons (Nat.zero_le a) hfa, ?_⟩
-      simp only [← Multiset.cons_coe, hms, List.length_cons]
-      have hlen_sub : ds.length + 1 - q = (ds.length - q) + 1 := by omega
-      rw [hlen_sub, Multiset.replicate_succ]
-      rw [← Multiset.add_cons, Multiset.cons_swap]
-
-private lemma step_add_full {N C B : ℕ} (hC : 0 < C) (hCB : C ≤ B) (hBNC : B ≤ N * C)
-    (s : State N C B) {m : ℕ} (hm : m < B / C) (hcnt : m ≤ s.val.count C) :
-    ∃ t : State N C B, 1 ≤ weight s t ∧ m + 1 ≤ t.val.count C := by
-  have hs := (mem_states N C B s.val).mp s.property
-  have hmin : minimum s.val < C := minimum_lt_C hC hBNC s
-  have hds_cnt : m ≤ (donors s.val).count C := by
-    have heq := congrArg (Multiset.count C) (cons_minimum_donors_eq hs.1)
-    rw [Multiset.count_cons_of_ne (Ne.symm (ne_of_lt hmin)), Multiset.coe_count] at heq
-    omega
-  have hmC : m * C ≤ B - C := by
-    have h1 : (m + 1) * C ≤ (B / C) * C := Nat.mul_le_mul_right C hm
-    have h2 : (B / C) * C ≤ B := Nat.div_mul_le_self B C
-    have h3 : (m + 1) * C = m * C + C := by ring
-    omega
-  have hBC_le : B - C ≤ (donors s.val).sum := by
-    have hsum := donors_sum_add_minimum hs.1
-    omega
-  obtain ⟨js, hfa, hsum_js, hcnt_js⟩ :=
-    exists_sub_list_keep_C C (donors s.val) m (B - C) hds_cnt hmC hBC_le
-  have hjs_len : js.length = N := by
-    rw [List.Forall₂.length_eq hfa, donors_length hs.1]
-  have hjs_le : ∀ x ∈ js, x ≤ C := by
-    have hall : ∀ (u v : List ℕ), List.Forall₂ (· ≤ ·) u v → (∀ y ∈ v, y ≤ C) → ∀ x ∈ u, x ≤ C := by
-      intro u v huv hv
-      induction huv with
-      | nil => intro _ hx; simp at hx
-      | cons hxy _ ih =>
-        intro x hx
-        rcases List.mem_cons.mp hx with rfl | hxt
-        · exact le_trans hxy (hv _ (List.mem_cons_self ..))
-        · exact ih (fun y hy => hv y (List.mem_cons_of_mem _ hy)) x hxt
-    exact hall js (donors s.val) hfa (donors_le_C s)
-  have ht_mem : (C ::ₘ (js : Multiset ℕ)) ∈ states N C B := by
-    rw [mem_states]
-    refine ⟨by simp [hjs_len], fun x hx => ?_, ?_⟩
-    · rcases Multiset.mem_cons.mp hx with rfl | hxj
-      · exact le_rfl
-      · exact hjs_le x (Multiset.mem_coe.mp hxj)
-    · simp only [Multiset.sum_cons, Multiset.sum_coe, hsum_js]; omega
-  refine ⟨⟨C ::ₘ (js : Multiset ℕ), ht_mem⟩, ?_, ?_⟩
-  · unfold weight
-    simp only [Multiset.mem_cons_self, ↓reduceIte, Multiset.erase_cons_head]
-    exact ways_pos_of_forall₂ hfa
-  · simp only [Multiset.count_cons_self, Multiset.coe_count]
-    omega
-
-private lemma step_to_packed {N C B : ℕ} (hC : 0 < C) (hCB : C ≤ B) (hBNC : B ≤ N * C)
-    (s : State N C B) (hcnt : B / C ≤ s.val.count C) :
-    1 ≤ weight s ⟨packed N C B, packed_mem_states hC hBNC⟩ := by
-  have hs := (mem_states N C B s.val).mp s.property
-  have hmin : minimum s.val < C := minimum_lt_C hC hBNC s
-  have hds_cnt : B / C ≤ (donors s.val).count C := by
-    have heq := congrArg (Multiset.count C) (cons_minimum_donors_eq hs.1)
-    rw [Multiset.count_cons_of_ne (Ne.symm (ne_of_lt hmin)), Multiset.coe_count] at heq
-    omega
-  have hq1 : 1 ≤ B / C := Nat.div_pos hCB hC
-  have hrC : B % C ≤ C := le_of_lt (Nat.mod_lt B hC)
-  obtain ⟨js, hfa, hms⟩ := exists_sub_list_packed C (B % C) hrC (donors s.val) (B / C) hq1 hds_cnt
-  have hlen : (donors s.val).length = N := donors_length hs.1
-  rw [hlen] at hms
-  have hpack_eq : packed N C B = C ::ₘ (js : Multiset ℕ) := by
-    unfold packed
-    rw [hms]
-    have hq_succ : B / C = (B / C - 1) + 1 := by omega
-    conv_lhs => rw [hq_succ, Multiset.replicate_succ, Multiset.cons_add]
-    rw [← hq_succ]
-  unfold weight
-  simp only [hpack_eq, Multiset.mem_cons_self, ↓reduceIte, Multiset.erase_cons_head]
-  exact ways_pos_of_forall₂ hfa
-
-end PackedMinorization
-
-/-! ### Part 4: Generic Doeblin contraction and finite Markov chain ergodic theorem -/
-
-section Doeblin
+namespace OMA.S_mo_178694.UrnMix
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-private lemma power_zero (K : V → V → ℝ) (x y : V) :
-    UrnMix.power K 0 x y = if x = y then 1 else 0 := rfl
+omit [DecidableEq V] in
+private noncomputable def advance (K : V → V → ℝ) (v : V → ℝ) (y : V) : ℝ :=
+  ∑ x, v x * K x y
 
-private lemma power_succ_left (K : V → V → ℝ) (n : ℕ) (x y : V) :
-    UrnMix.power K (n + 1) x y = ∑ z, K x z * UrnMix.power K n z y := by
-  unfold UrnMix.power
+private def delta (x y : V) : ℝ := if y = x then 1 else 0
+
+private theorem prob_delta (x : V) : prob (delta x) := by
+  refine ⟨fun y => ?_, by simp [delta]⟩
+  simp only [delta]
+  split_ifs <;> norm_num
+
+omit [DecidableEq V] in
+private theorem prob_advance {K : V → V → ℝ} (hK : ∀ x, prob (K x))
+    {p : V → ℝ} (hp : prob p) : prob (advance K p) := by
+  refine ⟨fun y => Finset.sum_nonneg (fun x _ => mul_nonneg (hp.1 x) ((hK x).1 y)), ?_⟩
+  unfold advance
+  rw [Finset.sum_comm]
+  simp only [← Finset.mul_sum, fun x => (hK x).2, mul_one, hp.2]
+
+omit [DecidableEq V] in
+private theorem prob_iterate {K : V → V → ℝ} (hK : ∀ x, prob (K x))
+    {p : V → ℝ} (hp : prob p) (n : ℕ) : prob ((advance K)^[n] p) := by
+  induction n with
+  | zero => exact hp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply']
+    exact prob_advance hK ih
+
+omit [DecidableEq V] in
+private theorem advance_adjoint (K : V → V → ℝ) (v f : V → ℝ) :
+    (∑ y, advance K v y * f y) = ∑ x, v x * step K f x := by
+  unfold advance step
+  simp only [Finset.sum_mul, Finset.mul_sum, mul_assoc]
+  rw [Finset.sum_comm]
+
+omit [DecidableEq V] in
+private theorem advance_iterate_adjoint (K : V → V → ℝ) (n : ℕ) (v f : V → ℝ) :
+    (∑ y, (advance K)^[n] v y * f y) = ∑ x, v x * (step K)^[n] f x := by
+  induction n generalizing f with
+  | zero => rfl
+  | succ n ih =>
+    rw [Function.iterate_succ_apply' (advance K), Function.iterate_succ_apply (step K),
+      advance_adjoint, ih]
+
+private theorem advance_power (K : V → V → ℝ) (n : ℕ) (v : V → ℝ) :
+    advance (power K n) v = (advance K)^[n] v := by
+  funext y
+  have h := advance_iterate_adjoint K n v (delta y)
+  have he : (∑ z, (advance K)^[n] v z * delta y z) = (advance K)^[n] v y := by
+    simp [delta, mul_ite]
+  rw [he] at h
+  exact h.symm
+
+private theorem power_row (K : V → V → ℝ) (n : ℕ) (s : V) :
+    power K n s = (advance K)^[n] (delta s) := by
+  rw [← advance_power]
+  funext y
+  simp [advance, delta, ite_mul]
+
+private theorem power_prob {K : V → V → ℝ} (hK : ∀ x, prob (K x)) (n : ℕ) (s : V) :
+    prob (power K n s) := by
+  rw [power_row]
+  exact prob_iterate hK (prob_delta s) n
+
+private theorem power_succ_left (K : V → V → ℝ) (n : ℕ) (s a : V) :
+    power K (n+1) s a = ∑ t, K s t * power K n t a := by
+  unfold power
   rw [Function.iterate_succ_apply']
   rfl
 
-private lemma step_iterate_eq_sum_power (K : V → V → ℝ) (n : ℕ) (f : V → ℝ) (x : V) :
-    (UrnMix.step K)^[n] f x = ∑ y, UrnMix.power K n x y * f y := by
-  induction n generalizing x with
-  | zero =>
-    simp [power_zero]
-  | succ n ih =>
-    rw [Function.iterate_succ_apply', UrnMix.step]
-    have h1 : ∑ z, K x z * (UrnMix.step K)^[n] f z =
-        ∑ z, ∑ y, K x z * UrnMix.power K n z y * f y := by
-      apply Finset.sum_congr rfl
-      intro z _
-      rw [ih z, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+omit [DecidableEq V] in
+private noncomputable def variation (p q : V → ℝ) : ℝ := ∑ x, |p x - q x|
+
+omit [DecidableEq V] in
+private theorem variation_nonneg (p q : V → ℝ) : 0 ≤ variation p q :=
+  Finset.sum_nonneg (fun _ _ => abs_nonneg _)
+
+omit [DecidableEq V] in
+private theorem eq_of_variation_zero {p q : V → ℝ} (h : variation p q = 0) : p = q := by
+  funext x
+  have hx := (Finset.sum_eq_zero_iff_of_nonneg (fun y _ => abs_nonneg (p y - q y))).mp
+    h x (Finset.mem_univ x)
+  exact sub_eq_zero.mp (abs_eq_zero.mp hx)
+
+omit [DecidableEq V] in
+private theorem variation_le_two {p q : V → ℝ} (hp : prob p) (hq : prob q) :
+    variation p q ≤ 2 := by
+  calc
+    variation p q ≤ ∑ x, (p x + q x) := Finset.sum_le_sum fun x _ => by
+      simpa only [abs_of_nonneg (hp.1 x), abs_of_nonneg (hq.1 x)] using abs_sub (p x) (q x)
+    _ = 2 := by rw [Finset.sum_add_distrib, hp.2, hq.2]; norm_num
+
+omit [DecidableEq V] in
+private theorem prob_le_one {p : V → ℝ} (hp : prob p) (x : V) : p x ≤ 1 :=
+  (Finset.single_le_sum (fun y _ => hp.1 y) (Finset.mem_univ x)).trans_eq hp.2
+
+/-- A common mass at one state contracts the sum of absolute differences. -/
+private theorem advance_contraction {K : V → V → ℝ} (hK : ∀ x, prob (K x))
+    {a : V} {b : ℝ} (hm : ∀ x, b ≤ K x a) {p q : V → ℝ}
+    (hp : prob p) (hq : prob q) :
+    variation (advance K p) (advance K q) ≤ (1-b) * variation p q := by
+  let R (x y : V) : ℝ := K x y - b * delta a y
+  have hR (x y : V) : 0 ≤ R x y := by
+    by_cases h : y = a
+    · subst y
+      simpa [R, delta] using sub_nonneg.mpr (hm x)
+    · simpa [R, delta, h] using (hK x).1 y
+  have hmass (x : V) : ∑ y, R x y = 1-b := by
+    simp only [R, Finset.sum_sub_distrib, ← Finset.mul_sum, (hK x).2, (prob_delta a).2, mul_one]
+  have hz : ∑ x, (p x-q x) = 0 := by
+    rw [Finset.sum_sub_distrib, hp.2, hq.2, sub_self]
+  have he (y : V) :
+      advance K p y - advance K q y = ∑ x, (p x-q x) * R x y := by
+    calc
+      _ = ∑ x, (p x-q x) * K x y := by simp only [advance, sub_mul, Finset.sum_sub_distrib]
+      _ = _ := by simp only [R, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hz, zero_mul, sub_zero]
+  calc
+    variation (advance K p) (advance K q) = ∑ y, |∑ x, (p x-q x) * R x y| := by
+      simp only [variation, he]
+    _ ≤ ∑ y, ∑ x, |p x-q x| * R x y := by
+      apply Finset.sum_le_sum
       intro y _
-      ring
-    rw [h1, Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro y _
-    rw [power_succ_left, Finset.sum_mul]
-
-private lemma power_add (K : V → V → ℝ) (m n : ℕ) (x z : V) :
-    UrnMix.power K (m + n) x z = ∑ y, UrnMix.power K m x y * UrnMix.power K n y z := by
-  unfold UrnMix.power
-  rw [Function.iterate_add_apply]
-  exact step_iterate_eq_sum_power K m _ x
-
-private lemma power_nonneg {K : V → V → ℝ} (hK : ∀ x, UrnMix.prob (K x))
-    (n : ℕ) (x y : V) : 0 ≤ UrnMix.power K n x y := by
-  induction n generalizing x with
-  | zero =>
-    rw [power_zero]; split_ifs <;> norm_num
-  | succ n ih =>
-    rw [power_succ_left]
-    exact Finset.sum_nonneg fun z _ => mul_nonneg ((hK x).1 z) (ih z)
-
-private lemma prob_power {K : V → V → ℝ} (hK : ∀ x, UrnMix.prob (K x))
-    (n : ℕ) (x : V) : UrnMix.prob (UrnMix.power K n x) := by
-  refine ⟨fun y => power_nonneg hK n x y, ?_⟩
-  induction n generalizing x with
-  | zero => simp [power_zero]
-  | succ n ih =>
-    have h1 : ∑ y, UrnMix.power K (n + 1) x y = ∑ z, K x z * ∑ y, UrnMix.power K n z y := by
-      simp_rw [power_succ_left]
+      simpa only [abs_mul, fun x => abs_of_nonneg (hR x y)] using
+        Finset.abs_sum_le_sum_abs (fun x => (p x-q x) * R x y) Finset.univ
+    _ = (1-b) * variation p q := by
       rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro z _
-      rw [Finset.mul_sum]
-    rw [h1]
-    simp_rw [ih, mul_one]
-    exact (hK x).2
+      simp only [← Finset.mul_sum, hmass, ← Finset.sum_mul, variation, mul_comm]
 
-private lemma power_step_ge {K : V → V → ℝ} (hK : ∀ x, UrnMix.prob (K x))
-    {m : ℕ} {x y z : V} :
-    UrnMix.power K m x y * K y z ≤ UrnMix.power K (m + 1) x z := by
-  rw [power_add]
-  have h1 : K y z = UrnMix.power K 1 y z := by
-    rw [power_succ_left]
-    simp [power_zero]
-  rw [h1]
-  exact Finset.single_le_sum (fun u _ => mul_nonneg (power_nonneg hK m x u) (power_nonneg hK 1 u z))
-    (Finset.mem_univ y)
+private theorem eq_zero_of_contraction {b d : ℝ} (hb : 0 < b) (hd : 0 ≤ d)
+    (h : d ≤ (1-b)*d) : d = 0 := by
+  apply le_antisymm _ hd
+  by_contra! hpos
+  nlinarith only [h, mul_pos hb hpos]
 
-private lemma step_le_bound {K : V → V → ℝ} (hK : ∀ x, UrnMix.prob (K x))
-    {f : V → ℝ} {L U : ℝ} (hLU : ∀ x, L ≤ f x ∧ f x ≤ U) (n : ℕ) (x : V) :
-    L ≤ (UrnMix.step K)^[n] f x ∧ (UrnMix.step K)^[n] f x ≤ U := by
-  rw [step_iterate_eq_sum_power]
-  have hp := prob_power hK n x
-  constructor
-  · calc L = ∑ y, UrnMix.power K n x y * L := by rw [← Finset.sum_mul, hp.2, one_mul]
-      _ ≤ ∑ y, UrnMix.power K n x y * f y :=
-          Finset.sum_le_sum fun y _ => mul_le_mul_of_nonneg_left (hLU y).1 (hp.1 y)
-  · calc ∑ y, UrnMix.power K n x y * f y
-        ≤ ∑ y, UrnMix.power K n x y * U :=
-          Finset.sum_le_sum fun y _ => mul_le_mul_of_nonneg_left (hLU y).2 (hp.1 y)
-      _ = U := by rw [← Finset.sum_mul, hp.2, one_mul]
+private theorem stationary_of_minorization {K : V → V → ℝ} (hK : ∀ x, prob (K x))
+    {m : ℕ} {a : V} {b : ℝ} (hb : 0 < b) (hm : ∀ x, b ≤ power K m x a) :
+    ∃ p, stationary K p ∧ (∀ q, stationary K q → q = p) := by
+  let P := power K m
+  let M := advance P
+  have hP : ∀ x, prob (P x) := power_prob hK m
+  have hM : M = (advance K)^[m] := funext (advance_power K m)
+  have hnonempty : (stdSimplex ℝ V).Nonempty := ⟨delta a, prob_delta a⟩
+  have hcont : Continuous (fun v => variation (M v) v) := by
+    unfold variation M advance
+    fun_prop
+  obtain ⟨p, hp, hmin⟩ := (isCompact_stdSimplex ℝ V).exists_isMinOn hnonempty hcont.continuousOn
+  have hp' : prob p := hp
+  have hMp := prob_advance hP hp'
+  have hfix : M p = p := by
+    apply eq_of_variation_zero
+    apply eq_zero_of_contraction hb (variation_nonneg _ _)
+    exact ((isMinOn_iff.mp hmin) (M p) hMp).trans (advance_contraction hP hm hMp hp')
+  have huniq {q : V → ℝ} (hq : prob q) (hqfix : M q = q) : q = p := by
+    have h := advance_contraction hP hm hq hp'
+    change variation (M q) (M p) ≤ _ at h
+    rw [hqfix, hfix] at h
+    exact eq_of_variation_zero (eq_zero_of_contraction hb (variation_nonneg _ _) h)
+  have hcomm : M (advance K p) = advance K (M p) := by
+    rw [hM, ← Function.iterate_succ_apply, Function.iterate_succ_apply']
+  have hstat : advance K p = p :=
+    huniq (prob_advance hK hp') (by rw [hcomm, hfix])
+  refine ⟨p, ⟨hp', congrFun hstat⟩, ?_⟩
+  intro q hq
+  apply huniq hq.1
+  rw [hM]
+  exact Function.iterate_fixed (funext hq.2) m
 
-private lemma doeblin_block_osc [Nonempty V] {K : V → V → ℝ} (hK : ∀ x, UrnMix.prob (K x))
-    {m : ℕ} {a : V} {α : ℝ} (hα : ∀ s, α ≤ UrnMix.power K m s a)
-    {f : V → ℝ} {D : ℝ} (hD : ∀ u v, |f u - f v| ≤ D) :
-    ∀ s₁ s₂, |(UrnMix.step K)^[m] f s₁ - (UrnMix.step K)^[m] f s₂| ≤ (1 - α) * D := by
-  have hne : (Finset.univ : Finset V).Nonempty := Finset.univ_nonempty
-  obtain ⟨uMax, _, huMax⟩ := Finset.exists_max_image Finset.univ f hne
-  obtain ⟨uMin, _, huMin⟩ := Finset.exists_min_image Finset.univ f hne
-  have hbd : ∀ s, α * f a + (1 - α) * f uMin ≤ (UrnMix.step K)^[m] f s ∧
-      (UrnMix.step K)^[m] f s ≤ α * f a + (1 - α) * f uMax := by
-    intro s
-    rw [step_iterate_eq_sum_power]
-    let w : V → ℝ := fun z => UrnMix.power K m s z - if z = a then α else 0
-    have hw_nn : ∀ z, 0 ≤ w z := by
-      intro z
-      dsimp only [w]
-      split_ifs with hz
-      · subst hz; linarith [hα s]
-      · linarith [power_nonneg hK m s z]
-    have hw_sum : ∑ z, w z = 1 - α := by
-      dsimp only [w]
-      rw [Finset.sum_sub_distrib, (prob_power hK m s).2]
-      simp
-    have hrew : ∑ z, UrnMix.power K m s z * f z = α * f a + ∑ z, w z * f z := by
-      have hsplit : ∑ z, w z * f z =
-          (∑ z, UrnMix.power K m s z * f z) - ∑ z, (if z = a then α else 0) * f z := by
-        rw [← Finset.sum_sub_distrib]
-        apply Finset.sum_congr rfl
-        intro z _
-        dsimp only [w]; ring
-      have hite : ∑ z, (if z = a then α else 0) * f z = α * f a := by
-        simp
-      linarith
-    rw [hrew]
-    constructor
-    · have hlo : (1 - α) * f uMin ≤ ∑ z, w z * f z := by
-        calc (1 - α) * f uMin = ∑ z, w z * f uMin := by rw [← Finset.sum_mul, hw_sum]
-          _ ≤ ∑ z, w z * f z := Finset.sum_le_sum fun z _ =>
-              mul_le_mul_of_nonneg_left (huMin z (Finset.mem_univ z)) (hw_nn z)
-      linarith
-    · have hhi : ∑ z, w z * f z ≤ (1 - α) * f uMax := by
-        calc ∑ z, w z * f z ≤ ∑ z, w z * f uMax := Finset.sum_le_sum fun z _ =>
-              mul_le_mul_of_nonneg_left (huMax z (Finset.mem_univ z)) (hw_nn z)
-          _ = (1 - α) * f uMax := by rw [← Finset.sum_mul, hw_sum]
-      linarith
-  have hdiff_le : f uMax - f uMin ≤ D := by
-    have := hD uMax uMin
-    linarith [le_abs_self (f uMax - f uMin)]
-  have h1α_nn : 0 ≤ 1 - α := by
-    have hp := prob_power hK m a
-    have hle1 : UrnMix.power K m a a ≤ 1 := by
-      have := Finset.single_le_sum (fun z _ => hp.1 z) (Finset.mem_univ a)
-      linarith [hp.2]
-    linarith [hα a]
-  intro s₁ s₂
-  have h1 := hbd s₁
-  have h2 := hbd s₂
-  rw [abs_le]
-  constructor
-  · nlinarith
-  · nlinarith
+omit [DecidableEq V] in
+private theorem expectation_difference {p q f : V → ℝ} {D : ℝ}
+    (hp : prob p) (hq : prob q) (hf : ∀ x, 0 ≤ f x ∧ f x ≤ D) :
+    |(∑ x, p x * f x) - ∑ x, q x * f x| ≤ (D/2) * variation p q := by
+  have hz : ∑ x, (p x-q x) = 0 := by
+    rw [Finset.sum_sub_distrib, hp.2, hq.2, sub_self]
+  have he : (∑ x, p x * f x) - ∑ x, q x * f x = ∑ x, (p x-q x) * (f x-D/2) := calc
+    _ = ∑ x, (p x-q x) * f x := by simp only [sub_mul, Finset.sum_sub_distrib]
+    _ = _ := by simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hz, zero_mul, sub_zero]
+  rw [he]
+  calc
+    _ ≤ ∑ x, |(p x-q x) * (f x-D/2)| := Finset.abs_sum_le_sum_abs _ _
+    _ ≤ ∑ x, |p x-q x| * (D/2) := by
+      apply Finset.sum_le_sum
+      intro x _
+      rw [abs_mul]
+      apply mul_le_mul_of_nonneg_left _ (abs_nonneg _)
+      rw [abs_le]
+      constructor <;> linarith only [(hf x).1, (hf x).2]
+    _ = _ := by rw [← Finset.sum_mul, variation, mul_comm]
 
-private lemma doeblin_osc_iterate [Nonempty V] {K : V → V → ℝ} (hK : ∀ x, UrnMix.prob (K x))
-    {m : ℕ} {a : V} {α : ℝ} (hα : ∀ s, α ≤ UrnMix.power K m s a)
-    {f : V → ℝ} {D : ℝ} (hD : ∀ u v, |f u - f v| ≤ D) :
-    ∀ t r s₁ s₂, |(UrnMix.step K)^[m * t + r] f s₁ - (UrnMix.step K)^[m * t + r] f s₂| ≤
-      (1 - α) ^ t * D := by
-  have hstep_r : ∀ (g : V → ℝ) (E : ℝ), (∀ u v, |g u - g v| ≤ E) →
-      ∀ r s₁ s₂, |(UrnMix.step K)^[r] g s₁ - (UrnMix.step K)^[r] g s₂| ≤ E := by
-    intro g E hE r s₁ s₂
-    have hne : (Finset.univ : Finset V).Nonempty := Finset.univ_nonempty
-    obtain ⟨uMax, _, huMax⟩ := Finset.exists_max_image Finset.univ g hne
-    obtain ⟨uMin, _, huMin⟩ := Finset.exists_min_image Finset.univ g hne
-    have h1 := step_le_bound hK (fun x => ⟨huMin x (Finset.mem_univ x), huMax x (Finset.mem_univ x)⟩) r s₁
-    have h2 := step_le_bound hK (fun x => ⟨huMin x (Finset.mem_univ x), huMax x (Finset.mem_univ x)⟩) r s₂
-    have hdiff := hE uMax uMin
-    rw [abs_le]
-    constructor <;> linarith [le_abs_self (g uMax - g uMin)]
-  intro t
-  induction t with
+private theorem mixing_bound {K : V → V → ℝ} (hK : ∀ x, prob (K x))
+    {m : ℕ} {a : V} {b : ℝ} (hm : ∀ x, b ≤ power K m x a)
+    {p f : V → ℝ} (hp : stationary K p) {D : ℝ} (hf : ∀ x, 0 ≤ f x ∧ f x ≤ D)
+    (s : V) (t r : ℕ) :
+    |(step K)^[m*t+r] f s - ∑ x, p x * f x| ≤ (1-b)^t * D := by
+  let P := power K m
+  let M := advance P
+  have hP : ∀ x, prob (P x) := power_prob hK m
+  have hM : M = (advance K)^[m] := funext (advance_power K m)
+  have hfix : M p = p := by
+    rw [hM]
+    exact Function.iterate_fixed (funext hp.2) m
+  have hcoef : 0 ≤ 1-b := sub_nonneg.mpr ((hm a).trans (prob_le_one (hP a) a))
+  let v := (advance K)^[r] (delta s)
+  have hv : prob v := prob_iterate hK (prob_delta s) r
+  have hvar : ∀ j, variation (M^[j] v) p ≤ (1-b)^j * 2 := by
+    intro j
+    induction j with
+    | zero => simpa using variation_le_two hv hp.1
+    | succ j ih =>
+      rw [Function.iterate_succ_apply']
+      calc
+        _ ≤ (1-b) * variation (M^[j] v) p := by
+          have h := advance_contraction hP hm (prob_iterate hP hv j) hp.1
+          change variation (M (M^[j] v)) (M p) ≤ _ at h
+          rwa [hfix] at h
+        _ ≤ (1-b) * ((1-b)^j * 2) := mul_le_mul_of_nonneg_left ih hcoef
+        _ = _ := by rw [pow_succ', mul_assoc]
+  have he : (advance K)^[m*t+r] (delta s) = M^[t] v := by
+    rw [Function.iterate_add_apply, Function.iterate_mul, ← hM]
+  have havg : (∑ x, (M^[t] v) x * f x) = (step K)^[m*t+r] f s := by
+    rw [← he, advance_iterate_adjoint]
+    simp [delta, ite_mul]
+  rw [← havg]
+  calc
+    _ ≤ (D/2) * variation (M^[t] v) p := expectation_difference (prob_iterate hP hv t) hp.1 hf
+    _ ≤ (D/2) * ((1-b)^t * 2) := mul_le_mul_of_nonneg_left (hvar t)
+      (div_nonneg ((hf s).1.trans (hf s).2) (by norm_num))
+    _ = _ := by ring
+
+open Filter in
+private theorem mixing_tendsto {K : V → V → ℝ} (hK : ∀ x, prob (K x))
+    {m : ℕ} (hm₀ : 0 < m) {a : V} {b : ℝ} (hb : 0 < b) (hm : ∀ x, b ≤ power K m x a)
+    {p f : V → ℝ} (hp : stationary K p) {D : ℝ} (hf : ∀ x, 0 ≤ f x ∧ f x ≤ D) (s : V) :
+    Tendsto (fun j : ℕ => (step K)^[j] f s) atTop (nhds (∑ x, p x * f x)) := by
+  have hcoef : 0 ≤ 1-b := sub_nonneg.mpr ((hm a).trans (prob_le_one (power_prob hK m a) a))
+  have hlim : Tendsto (fun j : ℕ => (1-b)^(j/m) * D) atTop (nhds 0) := by
+    have ht := (tendsto_pow_atTop_nhds_zero_of_lt_one hcoef (by linarith only [hb])).comp
+      (Nat.tendsto_div_const_atTop hm₀.ne')
+    simpa only [zero_mul, Function.comp_apply] using ht.mul_const D
+  apply tendsto_iff_dist_tendsto_zero.mpr
+  refine squeeze_zero (fun _ => dist_nonneg) (fun j => ?_) hlim
+  rw [Real.dist_eq]
+  simpa only [Nat.div_add_mod] using mixing_bound hK hm hp hf s (j/m) (j%m)
+
+end OMA.S_mo_178694.UrnMix
+
+namespace OMA.S_mo_178694
+
+open Multiset
+
+private theorem mem_configurations {n C : ℕ} {s : Multiset ℕ} :
+    s ∈ configurations n C ↔ s.card = n ∧ ∀ a ∈ s, a ≤ C := by
+  induction n generalizing s with
   | zero =>
-    intro r s₁ s₂
-    simp only [mul_zero, zero_add, pow_zero, one_mul]
-    exact hstep_r f D hD r s₁ s₂
-  | succ t ih =>
-    intro r s₁ s₂
-    have heq : m * (t + 1) + r = m + (m * t + r) := by ring
-    rw [heq, Function.iterate_add_apply, pow_succ']
-    have hinner : ∀ u v, |(UrnMix.step K)^[m * t + r] f u - (UrnMix.step K)^[m * t + r] f v| ≤
-        (1 - α) ^ t * D := ih r
-    have hblock := doeblin_block_osc hK hα hinner s₁ s₂
-    linarith
-
-private lemma doeblin_stationary [Nonempty V] {K : V → V → ℝ} (hK : ∀ x, UrnMix.prob (K x))
-    {m : ℕ} (hm : 0 < m) {a : V} {α : ℝ} (hα_pos : 0 < α)
-    (hα : ∀ s, α ≤ UrnMix.power K m s a) :
-    ∃ p : V → ℝ, UrnMix.stationary K p ∧
-      (∀ q, UrnMix.stationary K q → q = p) ∧
-      ∀ f : V → ℝ, ∀ D : ℝ, (∀ u v, |f u - f v| ≤ D) →
-        ∀ s t r, |(UrnMix.step K)^[m * t + r] f s - ∑ z, p z * f z| ≤ (1 - α) ^ t * D := by
-  have h1α_lt : 1 - α < 1 := by linarith
-  have h1α_nn : 0 ≤ 1 - α := by
-    have hp := prob_power hK m a
-    have hle1 : UrnMix.power K m a a ≤ 1 := by
-      have := Finset.single_le_sum (fun z _ => hp.1 z) (Finset.mem_univ a)
-      linarith [hp.2]
-    linarith [hα a]
-  have hpow_zero : Tendsto (fun t : ℕ => (1 - α) ^ t) atTop (𝓝 0) :=
-    tendsto_pow_atTop_nhds_zero_of_lt_one h1α_nn h1α_lt
-  -- For any f with oscillation ≤ D, step^n f s is Cauchy uniformly in s
-  have hcauchy : ∀ (f : V → ℝ) (D : ℝ), (∀ u v, |f u - f v| ≤ D) → 0 ≤ D →
-      CauchySeq (fun n : ℕ => (UrnMix.step K)^[n] f a) := by
-    intro f D hD hDnn
-    rw [Metric.cauchySeq_iff]
-    intro ε hε
-    have hlim : Tendsto (fun t : ℕ => (1 - α) ^ t * D) atTop (𝓝 0) := by
-      simpa using hpow_zero.mul_const D
-    obtain ⟨T, hT⟩ := (Metric.tendsto_atTop.mp hlim) ε hε
-    refine ⟨m * T, fun i hi j hj => ?_⟩
-    -- Both step^i f a and step^j f a lie in [min_x step^{m*T} f x, max_x step^{m*T} f x]
-    have hne : (Finset.univ : Finset V).Nonempty := Finset.univ_nonempty
-    let g := (UrnMix.step K)^[m * T] f
-    obtain ⟨uMax, _, huMax⟩ := Finset.exists_max_image Finset.univ g hne
-    obtain ⟨uMin, _, huMin⟩ := Finset.exists_min_image Finset.univ g hne
-    have hgi : g uMin ≤ (UrnMix.step K)^[i] f a ∧ (UrnMix.step K)^[i] f a ≤ g uMax := by
-      have hi' : i = (i - m * T) + m * T := by omega
-      rw [hi', Function.iterate_add_apply]
-      exact step_le_bound hK (fun x => ⟨huMin x (Finset.mem_univ x), huMax x (Finset.mem_univ x)⟩)
-        (i - m * T) a
-    have hgj : g uMin ≤ (UrnMix.step K)^[j] f a ∧ (UrnMix.step K)^[j] f a ≤ g uMax := by
-      have hj' : j = (j - m * T) + m * T := by omega
-      rw [hj', Function.iterate_add_apply]
-      exact step_le_bound hK (fun x => ⟨huMin x (Finset.mem_univ x), huMax x (Finset.mem_univ x)⟩)
-        (j - m * T) a
-    have hosc : |g uMax - g uMin| ≤ (1 - α) ^ T * D := by
-      simpa [g] using doeblin_osc_iterate hK hα hD T 0 uMax uMin
-    have hTlt : (1 - α) ^ T * D < ε := by
-      have := hT T le_rfl
-      rw [Real.dist_eq, sub_zero, abs_of_nonneg (mul_nonneg (pow_nonneg h1α_nn T) hDnn)] at this
-      exact this
-    rw [Real.dist_eq, abs_lt]
-    constructor <;> linarith [le_abs_self (g uMax - g uMin)]
-  -- Extract limit p y = lim_{n → ∞} power K n a y
-  have hex_lim : ∀ y : V, ∃ l : ℝ, Tendsto (fun n : ℕ => UrnMix.power K n a y) atTop (𝓝 l) := by
-    intro y
-    have hosc1 : ∀ u v : V, |(if u = y then (1 : ℝ) else 0) - (if v = y then 1 else 0)| ≤ 1 := by
-      intro u v; split_ifs <;> norm_num
-    exact cauchySeq_tendsto_of_complete (hcauchy (fun z => if z = y then 1 else 0) 1 hosc1 zero_le_one)
-  let p : V → ℝ := fun y => (hex_lim y).choose
-  have hp_lim : ∀ y : V, Tendsto (fun n : ℕ => UrnMix.power K n a y) atTop (𝓝 (p y)) :=
-    fun y => (hex_lim y).choose_spec
-  have hp_lim_all : ∀ s y : V, Tendsto (fun n : ℕ => UrnMix.power K n s y) atTop (𝓝 (p y)) := by
-    intro s y
-    have hosc1 : ∀ u v : V, |(if u = y then (1 : ℝ) else 0) - (if v = y then 1 else 0)| ≤ 1 := by
-      intro u v; split_ifs <;> norm_num
-    have hdiff0 : Tendsto (fun n : ℕ => UrnMix.power K n s y - UrnMix.power K n a y) atTop (𝓝 0) := by
-      rw [Metric.tendsto_atTop]
-      intro ε hε
-      obtain ⟨T, hT⟩ := (Metric.tendsto_atTop.mp hpow_zero) ε hε
-      refine ⟨m * T, fun n hn => ?_⟩
-      have hdiv : n = m * (n / m) + (n % m) := (Nat.div_add_mod n m).symm
-      have hbd : |UrnMix.power K n s y - UrnMix.power K n a y| ≤ (1 - α) ^ (n / m) := by
-        have h := doeblin_osc_iterate hK hα hosc1 (n / m) (n % m) s a
-        rw [← hdiv, mul_one] at h
-        exact h
-      have hgeT : T ≤ n / m := (Nat.le_div_iff_mul_le hm).mpr (by linarith)
-      have hlt : (1 - α) ^ (n / m) < ε := by
-        have := hT (n / m) hgeT
-        rw [Real.dist_eq, sub_zero, abs_of_nonneg (pow_nonneg h1α_nn _)] at this
-        exact this
-      rw [Real.dist_eq, sub_zero]
-      linarith
-    have hadd := hdiff0.add (hp_lim y)
-    rw [zero_add] at hadd
-    refine hadd.congr fun n => ?_
-    ring
-  have hp_prob : UrnMix.prob p := by
-    refine ⟨fun y => ge_of_tendsto' (hp_lim y) fun n => power_nonneg hK n a y, ?_⟩
-    have hsum : Tendsto (fun n : ℕ => ∑ y, UrnMix.power K n a y) atTop (𝓝 (∑ y, p y)) :=
-      tendsto_finsetSum Finset.univ fun y _ => hp_lim y
-    have hconst : Tendsto (fun n : ℕ => ∑ y, UrnMix.power K n a y) atTop (𝓝 1) := by
-      refine tendsto_const_nhds.congr fun n => ((prob_power hK n a).2).symm
-    exact tendsto_nhds_unique hsum hconst
-  have hp_stat : UrnMix.stationary K p := by
-    refine ⟨hp_prob, fun y => ?_⟩
-    have hlhs : Tendsto (fun n : ℕ => ∑ x, UrnMix.power K n a x * K x y) atTop
-        (𝓝 (∑ x, p x * K x y)) :=
-      tendsto_finsetSum Finset.univ fun x _ => (hp_lim x).mul_const (K x y)
-    have hrhs : Tendsto (fun n : ℕ => UrnMix.power K (n + 1) a y) atTop (𝓝 (p y)) :=
-      (hp_lim y).comp (tendsto_add_atTop_nat 1)
-    have heq : ∀ n, ∑ x, UrnMix.power K n a x * K x y = UrnMix.power K (n + 1) a y := by
-      intro n
-      rw [power_add]
-      apply Finset.sum_congr rfl
-      intro x _
-      congr 1
-      rw [power_succ_left]
-      simp [power_zero]
-    rw [show (fun n => ∑ x, UrnMix.power K n a x * K x y) = (fun n => UrnMix.power K (n + 1) a y) from
-      funext heq] at hlhs
-    exact tendsto_nhds_unique hlhs hrhs
-  have hstat_iter : ∀ q, UrnMix.stationary K q → ∀ n y, ∑ x, q x * UrnMix.power K n x y = q y := by
-    intro q hq n
-    induction n with
-    | zero =>
-      intro y; simp [power_zero]
-    | succ n ih =>
-      intro y
-      calc ∑ x, q x * UrnMix.power K (n + 1) x y
-          = ∑ x, q x * ∑ z, K x z * UrnMix.power K n z y := by
-            apply Finset.sum_congr rfl; intro x _; rw [power_succ_left]
-        _ = ∑ z, (∑ x, q x * K x z) * UrnMix.power K n z y := by
-            simp_rw [Finset.mul_sum, Finset.sum_mul]
-            rw [Finset.sum_comm]
-            apply Finset.sum_congr rfl; intro z _
-            apply Finset.sum_congr rfl; intro x _; ring
-        _ = ∑ z, q z * UrnMix.power K n z y := by
-            apply Finset.sum_congr rfl; intro z _; rw [hq.2 z]
-        _ = q y := ih y
-  have huniq : ∀ q, UrnMix.stationary K q → q = p := by
-    intro q hq
-    funext y
-    have hlim : Tendsto (fun n : ℕ => ∑ x, q x * UrnMix.power K n x y) atTop
-        (𝓝 (∑ x, q x * p y)) :=
-      tendsto_finsetSum Finset.univ fun x _ => (hp_lim_all x y).const_mul (q x)
-    have hconst : Tendsto (fun n : ℕ => ∑ x, q x * UrnMix.power K n x y) atTop (𝓝 (q y)) :=
-      tendsto_const_nhds.congr fun n => (hstat_iter q hq n y).symm
-    have heq := tendsto_nhds_unique hconst hlim
-    rw [← Finset.sum_mul, hq.1.2, one_mul] at heq
-    exact heq
-  refine ⟨p, hp_stat, huniq, ?_⟩
-  intro f D hD s t r
-  have hinv : ∑ z, p z * (UrnMix.step K)^[m * t + r] f z = ∑ z, p z * f z := by
-    calc ∑ z, p z * (UrnMix.step K)^[m * t + r] f z
-        = ∑ z, p z * ∑ y, UrnMix.power K (m * t + r) z y * f y := by
-          apply Finset.sum_congr rfl; intro z _; rw [step_iterate_eq_sum_power]
-      _ = ∑ y, (∑ z, p z * UrnMix.power K (m * t + r) z y) * f y := by
-          simp_rw [Finset.mul_sum, Finset.sum_mul]
-          rw [Finset.sum_comm]
-          apply Finset.sum_congr rfl; intro y _
-          apply Finset.sum_congr rfl; intro z _; ring
-      _ = ∑ y, p y * f y := by
-          apply Finset.sum_congr rfl; intro y _; rw [hstat_iter p hp_stat (m * t + r) y]
-  have hdiff : (UrnMix.step K)^[m * t + r] f s - ∑ z, p z * f z =
-      ∑ z, p z * ((UrnMix.step K)^[m * t + r] f s - (UrnMix.step K)^[m * t + r] f z) := by
-    rw [← hinv]
-    simp_rw [mul_sub]
-    rw [Finset.sum_sub_distrib, ← Finset.sum_mul, hp_prob.2, one_mul]
-  rw [hdiff]
-  calc |∑ z, p z * ((UrnMix.step K)^[m * t + r] f s - (UrnMix.step K)^[m * t + r] f z)|
-      ≤ ∑ z, |p z * ((UrnMix.step K)^[m * t + r] f s - (UrnMix.step K)^[m * t + r] f z)| :=
-        Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ z, p z * |(UrnMix.step K)^[m * t + r] f s - (UrnMix.step K)^[m * t + r] f z| := by
-        apply Finset.sum_congr rfl; intro z _; rw [abs_mul, abs_of_nonneg (hp_prob.1 z)]
-    _ ≤ ∑ z, p z * ((1 - α) ^ t * D) :=
-        Finset.sum_le_sum fun z _ =>
-          mul_le_mul_of_nonneg_left (doeblin_osc_iterate hK hα hD t r s z) (hp_prob.1 z)
-    _ = (1 - α) ^ t * D := by rw [← Finset.sum_mul, hp_prob.2, one_mul]
-
-end Doeblin
-
-/-! ### Part 5: Assembly for `OMA.S_mo_178694.main` -/
-
-section Assembly
-
-private lemma power_packed_ge {N C B : ℕ} (hC : 0 < C) (hCB : C ≤ B) (hBNC : B ≤ N * C)
-    (s : State N C B) :
-    blockMass C B ≤
-      UrnMix.power kernel (B / C + 1) s ⟨packed N C B, packed_mem_states hC hBNC⟩ := by
-  have hK : ∀ x : State N C B, UrnMix.prob (kernel x) := fun x => prob_kernel hC hCB hBNC x
-  have hreach : ∀ k ≤ B / C, ∃ u : State N C B, k ≤ u.val.count C ∧
-      ((1 : ℝ) / (2 : ℝ) ^ B) ^ k ≤ UrnMix.power kernel k s u := by
-    intro k
-    induction k with
-    | zero =>
-      intro _
-      exact ⟨s, Nat.zero_le _, by simp [power_zero]⟩
-    | succ k ih =>
-      intro hk
-      obtain ⟨u, hu_cnt, hu_pow⟩ := ih (by omega)
-      obtain ⟨v, hv_wt, hv_cnt⟩ := step_add_full hC hCB hBNC u (by omega) hu_cnt
-      have hv_ker : (1 : ℝ) / (2 : ℝ) ^ B ≤ kernel u v :=
-        kernel_ge_of_weight_pos hC hCB hBNC hv_wt
-      refine ⟨v, hv_cnt, ?_⟩
-      rw [pow_succ]
-      calc ((1 : ℝ) / (2 : ℝ) ^ B) ^ k * ((1 : ℝ) / (2 : ℝ) ^ B)
-          ≤ UrnMix.power kernel k s u * kernel u v :=
-            mul_le_mul hu_pow hv_ker (by positivity) (power_nonneg hK k s u)
-        _ ≤ UrnMix.power kernel (k + 1) s v := power_step_ge hK
-  obtain ⟨u, hu_cnt, hu_pow⟩ := hreach (B / C) le_rfl
-  let a : State N C B := ⟨packed N C B, packed_mem_states hC hBNC⟩
-  have hw : 1 ≤ weight u a := step_to_packed hC hCB hBNC u hu_cnt
-  have hker : (1 : ℝ) / (2 : ℝ) ^ B ≤ kernel u a := kernel_ge_of_weight_pos hC hCB hBNC hw
-  unfold blockMass
-  rw [pow_succ]
-  calc ((1 : ℝ) / (2 : ℝ) ^ B) ^ (B / C) * ((1 : ℝ) / (2 : ℝ) ^ B)
-      ≤ UrnMix.power kernel (B / C) s u * kernel u a :=
-        mul_le_mul hu_pow hker (by positivity) (power_nonneg hK (B / C) s u)
-    _ ≤ UrnMix.power kernel (B / C + 1) s a := power_step_ge hK
-
-private lemma main_proof : type_of% @OMA.S_mo_178694.main := by
-  refine ⟨fun N C B hBC s t => kernel_eq_zero_of_lt hBC s t, ?_⟩
-  intro N C B hC hCB hBNC
-  have hK : ∀ s : State N C B, UrnMix.prob (kernel s) := fun s => prob_kernel hC hCB hBNC s
-  let a : State N C B := ⟨packed N C B, packed_mem_states hC hBNC⟩
-  have : Nonempty (State N C B) := ⟨a⟩
-  have hα_pos : 0 < blockMass C B := by unfold blockMass; positivity
-  have hα : ∀ s : State N C B, blockMass C B ≤ UrnMix.power kernel (B / C + 1) s a :=
-    fun s => power_packed_ge hC hCB hBNC s
-  obtain ⟨p, hp_stat, hp_uniq, hp_err⟩ :=
-    doeblin_stationary hK (Nat.succ_pos (B / C)) hα_pos hα
-  refine ⟨fun s => ⟨total_eq_choose hCB s, hK s⟩, ⟨a, rfl, hα⟩, p, hp_stat, hp_uniq, ?_, ?_, ?_⟩
-  · -- Geometric error bound
-    have hosc : ∀ u v : State N C B, |(minimum u.val : ℝ) - (minimum v.val : ℝ)| ≤ (C : ℝ) := by
-      intro u v
-      have hu : (minimum u.val : ℝ) ≤ (C : ℝ) := by
-        exact_mod_cast le_of_lt (minimum_lt_C hC hBNC u)
-      have hv : (minimum v.val : ℝ) ≤ (C : ℝ) := by
-        exact_mod_cast le_of_lt (minimum_lt_C hC hBNC v)
-      rw [abs_le]
-      constructor <;> linarith [Nat.cast_nonneg (α := ℝ) (minimum u.val),
-        Nat.cast_nonneg (α := ℝ) (minimum v.val)]
-    intro s t r
-    exact hp_err (fun z => (minimum z.val : ℝ)) (C : ℝ) hosc s t r
-  · -- Convergence
-    intro s
-    have hosc : ∀ u v : State N C B, |(minimum u.val : ℝ) - (minimum v.val : ℝ)| ≤ (C : ℝ) := by
-      intro u v
-      have hu : (minimum u.val : ℝ) ≤ (C : ℝ) := by
-        exact_mod_cast le_of_lt (minimum_lt_C hC hBNC u)
-      have hv : (minimum v.val : ℝ) ≤ (C : ℝ) := by
-        exact_mod_cast le_of_lt (minimum_lt_C hC hBNC v)
-      rw [abs_le]
-      constructor <;> linarith [Nat.cast_nonneg (α := ℝ) (minimum u.val),
-        Nat.cast_nonneg (α := ℝ) (minimum v.val)]
-    have h1α_nn : 0 ≤ 1 - blockMass C B := by
-      have hp := prob_power hK (B / C + 1) a
-      have hle1 : UrnMix.power kernel (B / C + 1) a a ≤ 1 := by
-        have := Finset.single_le_sum (fun z _ => hp.1 z) (Finset.mem_univ a)
-        linarith [hp.2]
-      linarith [hα a]
-    have h1α_lt : 1 - blockMass C B < 1 := by linarith
-    have hpow0 : Tendsto (fun t : ℕ => (1 - blockMass C B) ^ t * (C : ℝ)) atTop (𝓝 0) := by
-      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one h1α_nn h1α_lt).mul_const (C : ℝ)
-    rw [Metric.tendsto_atTop]
-    intro ε hε
-    obtain ⟨T, hT⟩ := (Metric.tendsto_atTop.mp hpow0) ε hε
-    refine ⟨(B / C + 1) * T, fun j hj => ?_⟩
-    have hdiv : j = (B / C + 1) * (j / (B / C + 1)) + j % (B / C + 1) :=
-      (Nat.div_add_mod j (B / C + 1)).symm
-    have hbd := hp_err (fun z => (minimum z.val : ℝ)) (C : ℝ) hosc s
-      (j / (B / C + 1)) (j % (B / C + 1))
-    rw [← hdiv] at hbd
-    have hgeT : T ≤ j / (B / C + 1) := (Nat.le_div_iff_mul_le (Nat.succ_pos _)).mpr (by linarith)
-    have hlt := hT (j / (B / C + 1)) hgeT
-    rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)] at hlt
-    rw [Real.dist_eq]
-    linarith
-  · -- Interval certification bound over states containing a full urn C
-    intro h L U hLU
-    have hp_zero_of_notC : ∀ z : State N C B, C ∉ z.val → p z = 0 := by
-      intro z hz
-      rw [← hp_stat.2 z]
-      apply Finset.sum_eq_zero
-      intro x _
-      simp [kernel, weight, hz]
-    have hstat_iter : ∀ n y, ∑ x, p x * UrnMix.power kernel n x y = p y := by
-      intro n
-      induction n with
-      | zero => intro y; simp [power_zero]
-      | succ n ih =>
-        intro y
-        calc ∑ x, p x * UrnMix.power kernel (n + 1) x y
-            = ∑ x, p x * ∑ z, kernel x z * UrnMix.power kernel n z y := by
-              apply Finset.sum_congr rfl; intro x _; rw [power_succ_left]
-          _ = ∑ z, (∑ x, p x * kernel x z) * UrnMix.power kernel n z y := by
-              simp_rw [Finset.mul_sum, Finset.sum_mul]
-              rw [Finset.sum_comm]
-              apply Finset.sum_congr rfl; intro z _
-              apply Finset.sum_congr rfl; intro x _; ring
-          _ = ∑ z, p z * UrnMix.power kernel n z y := by
-              apply Finset.sum_congr rfl; intro z _; rw [hp_stat.2 z]
-          _ = p y := ih y
-    have hinv : ∑ z, p z * (UrnMix.step kernel)^[h] (fun x => (minimum x.val : ℝ)) z =
-        ∑ z, p z * (minimum z.val : ℝ) := by
-      calc ∑ z, p z * (UrnMix.step kernel)^[h] (fun x => (minimum x.val : ℝ)) z
-          = ∑ z, p z * ∑ y, UrnMix.power kernel h z y * (minimum y.val : ℝ) := by
-            apply Finset.sum_congr rfl; intro z _; rw [step_iterate_eq_sum_power]
-        _ = ∑ y, (∑ z, p z * UrnMix.power kernel h z y) * (minimum y.val : ℝ) := by
-            simp_rw [Finset.mul_sum, Finset.sum_mul]
-            rw [Finset.sum_comm]
-            apply Finset.sum_congr rfl; intro y _
-            apply Finset.sum_congr rfl; intro z _; ring
-        _ = ∑ y, p y * (minimum y.val : ℝ) := by
-            apply Finset.sum_congr rfl; intro y _; rw [hstat_iter h y]
-    rw [← hinv]
+    simp only [configurations, Finset.mem_singleton, card_eq_zero]
+    exact ⟨fun h => ⟨h, by simp [h]⟩, And.left⟩
+  | succ n ih =>
     constructor
-    · calc L = ∑ z, p z * L := by rw [← Finset.sum_mul, hp_stat.1.2, one_mul]
-        _ ≤ ∑ z, p z * (UrnMix.step kernel)^[h] (fun x => (minimum x.val : ℝ)) z := by
-            apply Finset.sum_le_sum
-            intro z _
-            by_cases hz : C ∈ z.val
-            · exact mul_le_mul_of_nonneg_left (hLU z hz).1 (hp_stat.1.1 z)
-            · simp [hp_zero_of_notC z hz]
-    · calc ∑ z, p z * (UrnMix.step kernel)^[h] (fun x => (minimum x.val : ℝ)) z
-          ≤ ∑ z, p z * U := by
-            apply Finset.sum_le_sum
-            intro z _
-            by_cases hz : C ∈ z.val
-            · exact mul_le_mul_of_nonneg_left (hLU z hz).2 (hp_stat.1.1 z)
-            · simp [hp_zero_of_notC z hz]
-        _ = U := by rw [← Finset.sum_mul, hp_stat.1.2, one_mul]
+    · intro hs
+      rw [configurations, Finset.mem_biUnion] at hs
+      obtain ⟨a, ha, hi⟩ := hs
+      obtain ⟨t, ht, rfl⟩ := Finset.mem_image.mp hi
+      obtain ⟨hc, hcap⟩ := ih.mp ht
+      refine ⟨by simp [hc], ?_⟩
+      intro b hb
+      rcases Multiset.mem_cons.mp hb with rfl | hb
+      · exact Nat.le_of_lt_succ (Finset.mem_range.mp ha)
+      · exact hcap b hb
+    · rintro ⟨hc, hcap⟩
+      obtain ⟨a, ha⟩ := Multiset.exists_mem_of_ne_zero
+        (show s ≠ 0 by intro h; simp [h] at hc)
+      obtain ⟨t, rfl⟩ := Multiset.exists_cons_of_mem ha
+      rw [configurations, Finset.mem_biUnion]
+      refine ⟨a, Finset.mem_range.mpr (Nat.lt_succ_of_le (hcap a (mem_cons_self _ _))),
+        Finset.mem_image.mpr ⟨t, ih.mpr ⟨by simpa using hc, ?_⟩, rfl⟩⟩
+      exact fun b hb => hcap b (mem_cons_of_mem hb)
 
-end Assembly
+private theorem state_spec {N C B : ℕ} (s : State N C B) :
+    s.val.card = N+1 ∧ (∀ a ∈ s.val, a ≤ C) ∧ s.val.sum = B := by
+  have hs := Finset.mem_filter.mp s.property
+  exact ⟨(mem_configurations.mp hs.1).1, (mem_configurations.mp hs.1).2, hs.2⟩
 
-end OMA.S_mo_178694.Proof
+private def stateOf {N C B : ℕ} (s : Multiset ℕ) (hcard : s.card = N+1)
+    (hcap : ∀ a ∈ s, a ≤ C) (hsum : s.sum = B) : State N C B :=
+  ⟨s, Finset.mem_filter.mpr ⟨mem_configurations.mpr ⟨hcard, hcap⟩, hsum⟩⟩
 
-theorem OMA.solution : type_of% @OMA.S_mo_178694.main :=
-  OMA.S_mo_178694.Proof.main_proof
+private theorem sum_cons_configurations (n C R j : ℕ) (hj : j ≤ C)
+    (f : Multiset ℕ → ℕ) :
+    (∑ k ∈ (configurations (n+1) C).filter (fun k => k.sum = R),
+      if j ∈ k then f (k.erase j) else 0) =
+    if j ≤ R then
+      ∑ k ∈ (configurations n C).filter (fun k => k.sum = R-j), f k
+    else 0 := by
+  classical
+  by_cases hR : j ≤ R
+  · rw [if_pos hR, ← Finset.sum_filter]
+    have he :
+        ((configurations (n+1) C).filter (fun k => k.sum = R)).filter (fun k => j ∈ k) =
+        ((configurations n C).filter (fun k => k.sum = R-j)).image (j ::ₘ ·) := by
+      ext k
+      simp only [Finset.mem_filter, Finset.mem_image, mem_configurations]
+      constructor
+      · rintro ⟨⟨⟨hc, hcap⟩, hs⟩, hjk⟩
+        have hk := cons_erase hjk
+        have hsum : j + (k.erase j).sum = R := by simpa only [← sum_cons, hk] using hs
+        exact ⟨k.erase j, ⟨⟨by
+          have := card_erase_add_one hjk
+          omega, fun a ha => hcap a (mem_of_mem_erase ha)⟩, by omega⟩, hk⟩
+      · rintro ⟨k, ⟨⟨hc, hcap⟩, hs⟩, rfl⟩
+        refine ⟨⟨⟨by simp [hc], ?_⟩, by simp only [sum_cons, hs]; omega⟩, mem_cons_self _ _⟩
+        intro a ha
+        rcases mem_cons.mp ha with rfl | ha
+        · exact hj
+        · exact hcap a ha
+    rw [he, Finset.sum_image]
+    · simp only [erase_cons_head]
+    · intro s _ t _ h
+      simpa only [erase_cons_head] using congrArg (fun k : Multiset ℕ => k.erase j) h
+  · rw [if_neg hR]
+    apply Finset.sum_eq_zero
+    intro k hk
+    have hsum := (Finset.mem_filter.mp hk).2
+    apply if_neg
+    intro hm
+    have he := congrArg Multiset.sum (cons_erase hm)
+    simp only [sum_cons, hsum] at he
+    omega
+
+private theorem sum_ways {C : ℕ} (as : List ℕ) (hcap : ∀ a ∈ as, a ≤ C) (R : ℕ) :
+    (∑ k ∈ (configurations as.length C).filter (fun k => k.sum = R), ways as k) =
+      as.sum.choose R := by
+  classical
+  induction as generalizing R with
+  | nil =>
+    cases R <;> simp [configurations, ways]
+  | cons a as ih =>
+    simp only [List.length_cons, List.sum_cons, ways]
+    -- The Vandermonde reindexing follows Joshua Copeland (Erdos1079.erdos_1079.lean).
+    rw [Finset.sum_comm, Nat.add_choose_eq, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+    have hterm (j : ℕ) (hj : j ∈ Finset.range (a+1)) :
+        (∑ k ∈ (configurations (as.length+1) C).filter (fun k => k.sum = R),
+          if j ∈ k then a.choose j * ways as (k.erase j) else 0) =
+        if j ≤ R then a.choose j * as.sum.choose (R-j) else 0 := by
+      have hjC := (Nat.le_of_lt_succ (Finset.mem_range.mp hj)).trans (hcap a (by simp))
+      rw [sum_cons_configurations _ _ _ _ hjC (fun k => a.choose j * ways as k)]
+      split_ifs with h
+      · rw [← Finset.mul_sum, ih (fun b hb => hcap b (by simp [hb]))]
+      · rfl
+    rw [Finset.sum_congr rfl hterm]
+    calc
+      _ = ∑ j ∈ Finset.range (a+1) ∪ Finset.range (R+1),
+            if j ≤ R then a.choose j * as.sum.choose (R-j) else 0 := by
+        apply Finset.sum_subset Finset.subset_union_left
+        intro j _ hj
+        simp [Nat.choose_eq_zero_of_lt (show a < j by simpa using hj)]
+      _ = _ := by
+        symm
+        calc
+          (∑ j ∈ Finset.range (R+1), a.choose j * as.sum.choose (R-j)) =
+              ∑ j ∈ Finset.range (R+1),
+                if j ≤ R then a.choose j * as.sum.choose (R-j) else 0 := by
+                  apply Finset.sum_congr rfl
+                  intro j hj
+                  simp [Nat.le_of_lt_succ (Finset.mem_range.mp hj)]
+          _ = _ := by
+            apply Finset.sum_subset Finset.subset_union_right
+            intro j _ hj
+            simp [show ¬ j ≤ R by simpa using hj]
+
+private theorem minimum_cons_donors {N C B : ℕ} (s : State N C B) :
+    minimum s.val ::ₘ (donors s.val : Multiset ℕ) = s.val := by
+  have he := Multiset.sort_eq (s := s.val) (r := (· ≤ ·))
+  cases h : s.val.sort (· ≤ ·) with
+  | nil =>
+    rw [h] at he
+    change (0 : Multiset ℕ) = s.val at he
+    have hc : (0 : Multiset ℕ).card = N+1 := by rw [he]; exact (state_spec s).1
+    simp at hc
+  | cons a as =>
+    rw [h] at he
+    simp only [minimum, donors, h, List.headD_cons, List.tail_cons]
+    exact he
+
+private theorem donor_spec {N C B : ℕ} (s : State N C B) :
+    (donors s.val).length = N ∧ (∀ a ∈ donors s.val, a ≤ C) ∧
+      (donors s.val).sum = B - minimum s.val := by
+  have he := minimum_cons_donors s
+  obtain ⟨hc, hcap, hsum⟩ := state_spec s
+  refine ⟨?_, ?_, ?_⟩
+  · have hh := congrArg Multiset.card he
+    simpa only [card_cons, coe_card, hc, Nat.add_right_cancel_iff] using hh
+  · intro a ha
+    apply hcap a
+    rw [← he]
+    exact mem_cons_of_mem (Multiset.mem_coe.mpr ha)
+  · have hh := congrArg Multiset.sum he
+    simp only [sum_cons, sum_coe, hsum] at hh
+    omega
+
+private theorem minimum_mem {N C B : ℕ} (s : State N C B) :
+    minimum s.val ∈ s.val := by
+  exact Eq.mp (congrArg (fun t => minimum s.val ∈ t) (minimum_cons_donors s)) (mem_cons_self _ _)
+
+private theorem total_eq {N C B : ℕ} (hCB : C ≤ B) (s : State N C B) :
+    total s = (B-minimum s.val).choose (B-C) := by
+  obtain ⟨hlen, hcap, hsum⟩ := donor_spec s
+  unfold total
+  change (∑ t ∈ (states N C B).attach,
+    if C ∈ t.val then ways (donors s.val) (t.val.erase C) else 0) = _
+  calc
+    _ = ∑ t ∈ states N C B, if C ∈ t then ways (donors s.val) (t.erase C) else 0 :=
+      Finset.sum_attach (states N C B) (fun t => if C ∈ t then ways (donors s.val) (t.erase C) else 0)
+    _ = _ := by
+      unfold states
+      rw [sum_cons_configurations _ _ _ _ le_rfl (ways (donors s.val)), if_pos hCB]
+      simpa only [hlen, hsum] using sum_ways (donors s.val) hcap (B-C)
+
+private theorem kernel_prob {N C B : ℕ} (hCB : C ≤ B) (s : State N C B) :
+    UrnMix.prob (kernel s) := by
+  have hmin := (state_spec s).2.1 _ (minimum_mem s)
+  have ht : 0 < total s := by
+    rw [total_eq hCB]
+    exact Nat.choose_pos (by omega)
+  refine ⟨fun t => by unfold kernel; positivity, ?_⟩
+  simp only [kernel, ← Finset.sum_div, ← Nat.cast_sum]
+  exact div_self (by exact_mod_cast ht.ne')
+
+private theorem kernel_of_lt {N C B : ℕ} (hBC : B < C) (s t : State N C B) :
+    kernel s t = 0 := by
+  have h : C ∉ t.val := by
+    intro hm
+    have he := congrArg Multiset.sum (cons_erase hm)
+    simp only [sum_cons, (state_spec t).2.2] at he
+    omega
+  simp [kernel, weight, h]
+
+private theorem minimum_le_member {N C B : ℕ} (s : State N C B) {a : ℕ}
+    (ha : a ∈ s.val) : minimum s.val ≤ a := by
+  have hm := (Multiset.mem_sort (r := (· ≤ ·))).mpr ha
+  have hp := Multiset.pairwise_sort (s := s.val) (r := (· ≤ ·))
+  cases h : s.val.sort (· ≤ ·) with
+  | nil => simp [h] at hm
+  | cons b bs =>
+    simp only [h, List.mem_cons] at hm
+    simp only [h, List.pairwise_cons] at hp
+    simp only [minimum, h, List.headD_cons]
+    rcases hm with rfl | hm
+    · exact le_rfl
+    · exact hp.1 _ hm
+
+private theorem minimum_lt_capacity {N C B : ℕ} (hC : 0 < C) (hB : B ≤ N*C)
+    (s : State N C B) : minimum s.val < C := by
+  obtain ⟨hc, hcap, hsum⟩ := state_spec s
+  have hm := hcap _ (minimum_mem s)
+  by_contra! h
+  have he : s.val = replicate (N+1) C := by
+    apply Multiset.eq_replicate.mpr
+    exact ⟨hc, fun a ha => le_antisymm (hcap a ha) (h.trans (minimum_le_member s ha))⟩
+  rw [he, sum_replicate] at hsum
+  change (N+1)*C = B at hsum
+  rw [Nat.add_mul, one_mul] at hsum
+  omega
+
+private theorem count_full_bound {N C B : ℕ} (hC : 0 < C) (s : State N C B) :
+    s.val.count C ≤ B/C := by
+  have h := sum_filter_add_sum_filter_not (s := s.val) (· = C)
+  rw [filter_eq', sum_replicate, (state_spec s).2.2] at h
+  change s.val.count C * C + _ = B at h
+  exact (Nat.le_div_iff_mul_le hC).mpr (by omega)
+
+private theorem donors_split_full {N C B : ℕ} (hC : 0 < C) (hB : B ≤ N*C)
+    (s : State N C B) :
+    ∃ rest, (donors s.val).Perm (List.replicate (s.val.count C) C ++ rest) := by
+  have hmin := minimum_lt_capacity hC hB s
+  have hcount : (donors s.val : Multiset ℕ).count C = s.val.count C := by
+    simpa only [count_cons_of_ne (ne_of_gt hmin)] using
+      congrArg (Multiset.count C) (minimum_cons_donors s)
+  obtain ⟨rest, hr⟩ := Quotient.exists_rep
+    ((donors s.val : Multiset ℕ).filter (fun a => ¬ a = C))
+  change (rest : Multiset ℕ) = _ at hr
+  refine ⟨rest, Multiset.coe_eq_coe.mp ?_⟩
+  symm
+  change (List.replicate (s.val.count C) C : Multiset ℕ) + (rest : Multiset ℕ) =
+    (donors s.val : Multiset ℕ)
+  rw [coe_replicate, hr, ← hcount, ← filter_eq']
+  exact filter_add_not (p := fun a : ℕ => a = C) _
+
+private theorem ways_pos_of_pairs {as ks : List ℕ}
+    (h : List.Forall₂ (fun a k => k ≤ a) as ks) :
+    0 < ways as (ks : Multiset ℕ) := by
+  induction h with
+  | nil => simp [ways]
+  | @cons a k as ks hak _ ih =>
+    rw [ways]
+    have hk : k ∈ Finset.range (a+1) := Finset.mem_range.mpr (Nat.lt_succ_of_le hak)
+    refine lt_of_lt_of_le ?_ (Finset.single_le_sum (fun _ _ => Nat.zero_le _) hk)
+    change 0 < if k ∈ k ::ₘ (ks : Multiset ℕ) then
+      a.choose k * ways as ((k ::ₘ (ks : Multiset ℕ)).erase k) else 0
+    simpa only [mem_cons_self, if_pos, erase_cons_head] using Nat.mul_pos (Nat.choose_pos hak) ih
+
+private theorem pairs_capacity {as ks : List ℕ}
+    (h : List.Forall₂ (fun a k => k ≤ a) as ks) {C : ℕ}
+    (hcap : ∀ a ∈ as, a ≤ C) : ∀ k ∈ ks, k ≤ C := by
+  induction h with
+  | nil => simp
+  | @cons a k as ks hak _ ih =>
+    intro j hj
+    rcases List.mem_cons.mp hj with rfl | hj
+    · exact hak.trans (hcap a (by simp))
+    · exact ih (fun b hb => hcap b (List.mem_cons_of_mem _ hb)) j hj
+
+private theorem exists_kept_list (as : List ℕ) (R : ℕ) (hR : R ≤ as.sum) :
+    ∃ ks, ks.sum = R ∧ List.Forall₂ (fun a k => k ≤ a) as ks := by
+  induction as generalizing R with
+  | nil =>
+    have h0 : R = 0 := Nat.eq_zero_of_le_zero hR
+    exact ⟨[], h0.symm, .nil⟩
+  | cons a as ih =>
+    let k := min a R
+    have hk : R-k ≤ as.sum := by
+      simp only [List.sum_cons] at hR
+      by_cases ha : a ≤ R
+      · simp only [k, min_eq_left ha]
+        omega
+      · simp [k, min_eq_right (by omega : R ≤ a)]
+    obtain ⟨ks, hsum, hpair⟩ := ih (R-k) hk
+    exact ⟨k::ks, by rw [List.sum_cons, hsum, Nat.add_sub_of_le (min_le_right a R)],
+      .cons (min_le_left a R) hpair⟩
+
+private theorem zero_pairs (as : List ℕ) :
+    List.Forall₂ (fun a k => k ≤ a) as (List.replicate as.length 0) := by
+  induction as with
+  | nil => exact .nil
+  | cons a as ih =>
+    rw [List.length_cons, List.replicate_succ]
+    exact .cons (Nat.zero_le a) ih
+
+private theorem kernel_lower_of_weight {N C B : ℕ} (hCB : C ≤ B)
+    {s t : State N C B} (hw : 0 < weight s t) : (1 : ℝ)/2^B ≤ kernel s t := by
+  have ht : total s ≤ 2^B := by
+    rw [total_eq hCB]
+    exact (Nat.choose_le_two_pow _ _).trans
+      (Nat.pow_le_pow_right (by decide) (Nat.sub_le B _))
+  have htpos : 0 < total s :=
+    hw.trans_le (Finset.single_le_sum (f := weight s) (fun _ _ => Nat.zero_le _) (Finset.mem_univ t))
+  have htpos' : 0 < (total s : ℝ) := by exact_mod_cast htpos
+  calc
+    _ ≤ (1 : ℝ)/total s := one_div_le_one_div_of_le htpos' (by exact_mod_cast ht)
+    _ ≤ kernel s t := div_le_div_of_nonneg_right (by exact_mod_cast hw) htpos'.le
+
+private theorem step_of_kept_list {N C B : ℕ} (hCB : C ≤ B)
+    (s : State N C B) {as ks : List ℕ} (hp : (donors s.val).Perm as)
+    (hk : List.Forall₂ (fun a k => k ≤ a) as ks) (hsum : ks.sum = B-C) :
+    ∃ t : State N C B, t.val = C ::ₘ (ks : Multiset ℕ) ∧ (1 : ℝ)/2^B ≤ kernel s t := by
+  obtain ⟨ks', hk', hp'⟩ := List.perm_comp_forall₂ hp hk
+  have he : (ks' : Multiset ℕ) = ks := Multiset.coe_eq_coe.mpr hp'
+  obtain ⟨hlen, hcap, _⟩ := donor_spec s
+  have hcard : (C ::ₘ (ks' : Multiset ℕ)).card = N+1 := by
+    rw [card_cons, coe_card, ← hk'.length_eq, hlen]
+  have hcap' (a : ℕ) (ha : a ∈ C ::ₘ (ks' : Multiset ℕ)) : a ≤ C := by
+    rcases mem_cons.mp ha with rfl | ha
+    · exact le_rfl
+    · exact pairs_capacity hk' hcap a (mem_coe.mp ha)
+  have hsum' : (C ::ₘ (ks' : Multiset ℕ)).sum = B := by
+    rw [he, sum_cons, sum_coe, hsum, Nat.add_sub_of_le hCB]
+  let t : State N C B := stateOf (C ::ₘ (ks' : Multiset ℕ)) hcard hcap' hsum'
+  refine ⟨t, congrArg (C ::ₘ ·) he, kernel_lower_of_weight hCB ?_⟩
+  simpa only [weight, t, stateOf, mem_cons_self, if_pos, erase_cons_head] using ways_pos_of_pairs hk'
+
+private theorem packed_state {N C B : ℕ} (hC : 0 < C) (hB : B ≤ N*C) :
+    ∃ a : State N C B, a.val = packed N C B := by
+  have hdiv : B/C ≤ N := Nat.div_le_of_le_mul (by rwa [Nat.mul_comm])
+  refine ⟨stateOf (packed N C B) ?_ ?_ ?_, rfl⟩
+  · simp only [packed, card_add, card_cons, card_replicate]
+    omega
+  · intro a ha
+    simp only [packed, mem_add, mem_cons] at ha
+    rcases ha with ha | rfl | ha
+    · exact (eq_of_mem_replicate ha).le
+    · exact (Nat.mod_lt B hC).le
+    · simp [eq_of_mem_replicate ha]
+  · simpa [packed, nsmul_eq_mul, Nat.mul_comm C (B/C), Nat.add_comm] using Nat.div_add_mod B C
+
+private theorem count_packed {N C B : ℕ} (hC : 0 < C) :
+    (packed N C B).count C = B/C := by
+  simp [packed, count_add, count_cons_of_ne (ne_of_gt (Nat.mod_lt B hC)),
+    count_replicate, hC.ne]
+
+private theorem step_increases_full {N C B : ℕ} (hC : 0 < C) (hCB : C ≤ B) (hB : B ≤ N*C)
+    (s : State N C B) (hs : s.val.count C < B/C) :
+    ∃ t : State N C B, s.val.count C < t.val.count C ∧ (1 : ℝ)/2^B ≤ kernel s t := by
+  let l := s.val.count C
+  obtain ⟨rest, hp⟩ := donors_split_full hC hB s
+  have hmul : l*C + C ≤ B := by
+    simpa only [Nat.succ_mul] using (Nat.le_div_iff_mul_le hC).mp (Nat.succ_le_of_lt hs)
+  have hrest := hp.sum_eq
+  simp only [List.sum_append, List.sum_replicate, (donor_spec s).2.2] at hrest
+  change B - minimum s.val = l*C + rest.sum at hrest
+  have hmin := (minimum_lt_capacity hC hB s).le
+  obtain ⟨ks, hsum, hk⟩ := exists_kept_list rest (B-C-l*C) (by omega)
+  obtain ⟨t, ht, hK⟩ := step_of_kept_list hCB s hp
+    (List.rel_append (List.forall₂_refl (List.replicate l C)) hk)
+    (by
+      simp only [List.sum_append, List.sum_replicate, hsum]
+      change l*C + (B-C-l*C) = B-C
+      omega)
+  refine ⟨t, ?_, hK⟩
+  rw [ht]
+  change l < (C ::ₘ ((List.replicate l C : Multiset ℕ) + (ks : Multiset ℕ))).count C
+  rw [count_cons_self, count_add, coe_replicate, count_replicate_self]
+  omega
+
+private theorem step_to_packed {N C B : ℕ} (hC : 0 < C) (hCB : C ≤ B) (hB : B ≤ N*C)
+    (s a : State N C B) (ha : a.val = packed N C B) (hs : s.val.count C = B/C) :
+    (1 : ℝ)/2^B ≤ kernel s a := by
+  let q := B/C
+  have hq : 1 ≤ q := (Nat.le_div_iff_mul_le hC).mpr (by simpa using hCB)
+  have hqs : q-1+1 = q := Nat.sub_add_cancel hq
+  obtain ⟨rest, hp⟩ := donors_split_full hC hB s
+  rw [hs] at hp
+  have hlen : rest.length = N-q := by
+    have he := hp.length_eq
+    simp only [(donor_spec s).1, List.length_append, List.length_replicate] at he
+    omega
+  have hrep : List.replicate q C = List.replicate (q-1) C ++ [C] := by
+    nth_rw 1 [← hqs]
+    exact List.replicate_succ'
+  have hk : List.Forall₂ (fun a k => k ≤ a) (List.replicate q C ++ rest)
+      (List.replicate (q-1) C ++ (B%C :: List.replicate (N-q) 0)) := by
+    rw [hrep, List.append_assoc, List.singleton_append, ← hlen]
+    exact List.rel_append (List.forall₂_refl _) (.cons (Nat.mod_lt B hC).le (zero_pairs rest))
+  have hsum : (List.replicate (q-1) C ++ (B%C :: List.replicate (N-q) 0)).sum = B-C := by
+    simp only [List.sum_append, List.sum_cons, List.sum_replicate, nsmul_zero, add_zero]
+    change (q-1)*C + B%C = B-C
+    have h1 : (q-1)*C + C = q*C := by
+      simpa only [Nat.add_mul, one_mul] using congrArg (· * C) hqs
+    have h2 : q*C + B%C = B := by
+      simpa only [q, Nat.mul_comm C (B/C)] using Nat.div_add_mod B C
+    omega
+  obtain ⟨t, ht, hK⟩ := step_of_kept_list hCB s hp hk hsum
+  have hta : t = a := by
+    apply Subtype.ext
+    rw [ht, ha]
+    unfold packed
+    change C ::ₘ ((List.replicate (q-1) C : Multiset ℕ) +
+      (B%C ::ₘ (List.replicate (N-q) 0 : Multiset ℕ))) = _
+    simp only [coe_replicate, ← cons_add, ← Multiset.replicate_succ, hqs, q]
+  rwa [hta] at hK
+
+private theorem packed_minorization {N C B : ℕ} (hC : 0 < C) (hCB : C ≤ B) (hB : B ≤ N*C)
+    (a : State N C B) (ha : a.val = packed N C B) :
+    ∀ s, blockMass C B ≤ UrnMix.power kernel (B/C+1) s a := by
+  let ε : ℝ := 1/2^B
+  have hε : 0 ≤ ε := by dsimp [ε]; positivity
+  have hrows (s : State N C B) := kernel_prob hCB s
+  have hfull : a.val.count C = B/C := ha ▸ count_packed hC
+  suffices h : ∀ (n : ℕ) (s : State N C B),
+      (s = a ∨ B/C+1 ≤ n+s.val.count C) → ε^n ≤ UrnMix.power kernel n s a by
+    exact fun s => h _ s (Or.inr (Nat.le_add_right _ _))
+  intro n
+  induction n with
+  | zero =>
+    intro s hs
+    rcases hs with rfl | hs
+    · simp [UrnMix.power]
+    · have := count_full_bound hC s
+      omega
+  | succ n ih =>
+    intro s hs
+    have ht : ∃ t : State N C B, ε ≤ kernel s t ∧
+        (t = a ∨ B/C+1 ≤ n+t.val.count C) := by
+      by_cases he : s.val.count C = B/C
+      · exact ⟨a, step_to_packed hC hCB hB s a ha he, Or.inl rfl⟩
+      · have hlt := lt_of_le_of_ne (count_full_bound hC s) he
+        obtain ⟨t, hlt', ht⟩ := step_increases_full hC hCB hB s hlt
+        refine ⟨t, ht, Or.inr ?_⟩
+        rcases hs with h | h
+        · exact (he (by simpa only [h] using hfull)).elim
+        · omega
+    obtain ⟨t, ht, htn⟩ := ht
+    rw [UrnMix.power_succ_left, pow_succ']
+    refine (mul_le_mul ht (ih t htn) (pow_nonneg hε _) ((hrows s).1 t)).trans ?_
+    exact Finset.single_le_sum
+      (fun u _ => mul_nonneg ((hrows s).1 u) ((UrnMix.power_prob hrows n u).1 a)) (Finset.mem_univ t)
+
+private theorem kernel_no_full {N C B : ℕ} (s t : State N C B) (h : C ∉ t.val) :
+    kernel s t = 0 := by
+  simp [kernel, weight, h]
+
+private theorem stationary_certifies {N C B : ℕ} {p : State N C B → ℝ}
+    (hp : UrnMix.stationary kernel p) (h : ℕ) (L U : ℝ)
+    (hb : ∀ s : State N C B, C ∈ s.val →
+      L ≤ (UrnMix.step kernel)^[h] (fun z => (minimum z.val : ℝ)) s ∧
+      (UrnMix.step kernel)^[h] (fun z => (minimum z.val : ℝ)) s ≤ U) :
+    L ≤ ∑ z, p z * minimum z.val ∧ (∑ z, p z * minimum z.val) ≤ U := by
+  let f (z : State N C B) : ℝ := minimum z.val
+  have hzero (s : State N C B) (hs : C ∉ s.val) : p s = 0 := by
+    rw [← hp.2 s]
+    simp [fun x => kernel_no_full x s hs]
+  have hfix : UrnMix.advance kernel p = p := funext hp.2
+  have haven := UrnMix.advance_iterate_adjoint kernel h p f
+  rw [Function.iterate_fixed hfix] at haven
+  change L ≤ ∑ z, p z * f z ∧ (∑ z, p z * f z) ≤ U
+  rw [haven]
+  constructor
+  · calc
+      L = ∑ s, p s * L := by rw [← Finset.sum_mul, hp.1.2, one_mul]
+      _ ≤ _ := by
+        apply Finset.sum_le_sum
+        intro s _
+        by_cases hs : C ∈ s.val
+        · exact mul_le_mul_of_nonneg_left (hb s hs).1 (hp.1.1 s)
+        · simp [hzero s hs]
+  · calc
+      _ ≤ ∑ s, p s * U := by
+        apply Finset.sum_le_sum
+        intro s _
+        by_cases hs : C ∈ s.val
+        · exact mul_le_mul_of_nonneg_left (hb s hs).2 (hp.1.1 s)
+        · simp [hzero s hs]
+      _ = U := by rw [← Finset.sum_mul, hp.1.2, one_mul]
+
+end OMA.S_mo_178694
+
+open OMA.S_mo_178694 in
+theorem OMA.solution : type_of% @OMA.S_mo_178694.main := by
+  refine ⟨fun _ _ _ h s t => OMA.S_mo_178694.kernel_of_lt h s t, ?_⟩
+  intro N C B hC hCB hB
+  have hrows (s : State N C B) := OMA.S_mo_178694.kernel_prob hCB s
+  obtain ⟨a, ha⟩ := OMA.S_mo_178694.packed_state hC hB
+  have hmass := OMA.S_mo_178694.packed_minorization hC hCB hB a ha
+  refine ⟨fun s => ⟨OMA.S_mo_178694.total_eq hCB s, hrows s⟩, ⟨a, ha, hmass⟩, ?_⟩
+  have hpos : 0 < blockMass C B := by
+    unfold blockMass
+    positivity
+  obtain ⟨p, hp, hu⟩ := UrnMix.stationary_of_minorization hrows hpos hmass
+  have hf (s : State N C B) : 0 ≤ (minimum s.val : ℝ) ∧ (minimum s.val : ℝ) ≤ C := by
+    refine ⟨by positivity, ?_⟩
+    exact_mod_cast (OMA.S_mo_178694.state_spec s).2.1 _ (OMA.S_mo_178694.minimum_mem s)
+  exact ⟨p, hp, hu, UrnMix.mixing_bound hrows hmass hp hf,
+    UrnMix.mixing_tendsto hrows (Nat.succ_pos _) hpos hmass hp hf,
+    OMA.S_mo_178694.stationary_certifies hp⟩

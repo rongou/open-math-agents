@@ -1,82 +1,83 @@
 import OMAStatements.S_mo_110446
-import Mathlib
+
+/- References:
+Joris Bierkens, answer to Approximation of stochastic differential equations, 2013, https://mathoverflow.net/a/141627
+John H. Hubbard and Beverly H. West, Ordinary Differential Equations: A Dynamical Systems Approach, Section 4.5, 1991, https://doi.org/10.1007/978-1-4612-4192-8
+-/
+
+-- Problem: mo-110446 (statement written in this run, statements/mo-110446.lean)
+-- Credit: @julianibarz
 
 open Set MeasureTheory
 
 theorem OMA.solution : type_of% @OMA.S_mo_110446.main := by
-  intro K M ε T x₀ f g x y w hM hε hf hfM hg hx hy hint hxe hye t ht
-  have hfc : Continuous f := hf.continuous
-  have pt : ∀ s, ‖f (x s) - f (y s) * g (y s)‖ ≤ (K:ℝ) * ‖x s - y s‖ + M * ε := by
-    intro s
-    have h1 : ‖f (x s) - f (y s)‖ ≤ K * ‖x s - y s‖ := by
-      have := hf.dist_le_mul (x s) (y s)
-      simpa [Real.dist_eq] using this
-    have h2 : ‖f (y s) * (1 - g (y s))‖ ≤ M * ε := by
-      rw [norm_mul]; exact mul_le_mul (hfM _) (hg _) (norm_nonneg _) hM
-    have : f (x s) - f (y s) * g (y s) = (f (x s) - f (y s)) + f (y s) * (1 - g (y s)) := by ring
-    rw [this]; exact (norm_add_le _ _).trans (add_le_add h1 h2)
-  set h : ℝ → ℝ := fun s => (K:ℝ) * ‖x s - y s‖ + M * ε with hh
-  have hhc : Continuous h := by
-    simp only [hh]; fun_prop
-  set Ψ : ℝ → ℝ := fun t => ∫ s in (0:ℝ)..t, h s with hΨ
-  have key : ∀ t ∈ Icc 0 T, ‖x t - y t‖ ≤ Ψ t := by
-    intro t ht
-    have hsub : Set.uIcc 0 t ⊆ Set.uIcc 0 T := by
-      exact Set.uIcc_subset_uIcc Set.left_mem_uIcc (Set.mem_uIcc.2 (Or.inl ⟨ht.1, ht.2⟩))
-    have i1 : IntervalIntegrable (fun s => f (x s)) volume 0 t :=
-      (hfc.comp hx).intervalIntegrable _ _
-    have i2 : IntervalIntegrable (fun s => f (y s) * g (y s)) volume 0 t :=
-      hint.mono_set hsub
-    have e1 := hxe t ht
-    have e2 := hye t ht
-    have : x t - y t = ∫ s in (0:ℝ)..t, (f (x s) - f (y s) * g (y s)) := by
-      rw [intervalIntegral.integral_sub i1 i2, e1, e2]; ring
-    rw [this]
-    refine (intervalIntegral.norm_integral_le_integral_norm ht.1).trans ?_
-    refine intervalIntegral.integral_mono_on ht.1 ?_ (hhc.intervalIntegrable _ _) ?_
-    · exact (i1.sub i2).norm
-    · intro s _; exact pt s
-  have hder : ∀ s, HasDerivAt Ψ (h s) s := fun s =>
-    intervalIntegral.integral_hasDerivAt_right (hhc.intervalIntegrable _ _)
-      (hhc.stronglyMeasurableAtFilter _ _) hhc.continuousAt
-  have G := norm_le_gronwallBound_of_norm_deriv_right_le (f := Ψ) (f' := h) (a := 0) (b := T)
-    (δ := 0) (K := (K:ℝ)) (ε := M * ε)
-    (fun s _ => (hder s).continuousAt.continuousWithinAt)
-    (fun s _ => (hder s).hasDerivWithinAt)
-    (by simp [hΨ])
-    (by
-      intro s hs
-      have hs' : s ∈ Icc 0 T := ⟨hs.1, hs.2.le⟩
-      have k := key s hs'
-      have : 0 ≤ h s := by simp only [hh]; positivity
-      rw [Real.norm_of_nonneg this]
-      have h4 : ‖x s - y s‖ ≤ ‖Ψ s‖ := k.trans (Real.le_norm_self _)
-      have h3 := mul_le_mul_of_nonneg_left h4 (NNReal.coe_nonneg K)
-      show (K:ℝ) * ‖x s - y s‖ + M * ε ≤ (K:ℝ) * ‖Ψ s‖ + M * ε
-      linarith)
-  have G2 := G t ht
-  have k := key t ht
-  have hΨ0 : 0 ≤ Ψ t := by
-    apply intervalIntegral.integral_nonneg ht.1
-    intro s _; simp only [hh]; positivity
-  rw [Real.norm_eq_abs, abs_of_nonneg hΨ0] at G2
-  refine k.trans (G2.trans ?_)
-  rw [sub_zero]
-  unfold gronwallBound
-  have hKt : (K:ℝ) ≥ 0 := NNReal.coe_nonneg K
-  have hp : 0 ≤ M * ε := by positivity
-  split_ifs with h0
-  · rw [h0]; simp <;> nlinarith [ht.1, mul_nonneg hM hε]
-  · have hKp : 0 < (K:ℝ) := lt_of_le_of_ne hKt (Ne.symm h0)
-    have := Real.add_one_le_exp (-((K:ℝ) * t))
-    have hE : 0 < Real.exp ((K:ℝ) * t) := Real.exp_pos _
-    have hm : Real.exp (-((K:ℝ)*t)) * Real.exp ((K:ℝ)*t) = 1 := by
-      rw [← Real.exp_add]; simp
-    have hb : Real.exp ((K:ℝ)*t) - 1 ≤ (K:ℝ) * t * Real.exp ((K:ℝ)*t) := by
-      nlinarith [mul_le_mul_of_nonneg_right this hE.le]
-    have : M * ε / K * (Real.exp ((K:ℝ) * (t)) - 1) ≤ M * ε / K * ((K:ℝ) * t * Real.exp ((K:ℝ)*t)) :=
-      mul_le_mul_of_nonneg_left hb (by positivity)
-    have e3 : M * ε / K * ((K:ℝ) * t * Real.exp ((K:ℝ)*t)) = ε * t * M * Real.exp ((K:ℝ)*t) := by
-      field_simp
-    simp only [zero_mul, zero_add]
-    linarith
+  intro K M ε T x₀ f g x y w hM hε hLip hf hg hx hy hgy hx_eq hy_eq t ht
+  let d : ℝ := ε * M
+  let A : ℝ → ℝ := fun s => (K : ℝ) * ‖x s - y s‖
+  have hd : 0 ≤ d := mul_nonneg hε hM
+  have hA : Continuous A := continuous_const.mul ((hx.sub hy).norm)
+  have hA_nonneg (s : ℝ) : 0 ≤ A s := by
+    dsimp [A]
+    positivity
+  have h_int_bound (s : ℝ) (hs : s ∈ Icc 0 T) :
+      ‖x s - y s‖ ≤ (∫ r in 0..s, A r) + s * d := by
+    have hfx : IntervalIntegrable (fun r => f (x r)) volume 0 s :=
+      (hLip.continuous.comp hx).intervalIntegrable 0 s
+    have hfgy : IntervalIntegrable (fun r => f (y r) * g (y r)) volume 0 s :=
+      hgy.mono_set (by
+        rw [uIcc_of_le hs.1, uIcc_of_le (hs.1.trans hs.2)]
+        exact Icc_subset_Icc_right hs.2)
+    have hdiff : x s - y s = ∫ r in 0..s, f (x r) - f (y r) * g (y r) := by
+      rw [hx_eq s hs, hy_eq s hs, intervalIntegral.integral_sub hfx hfgy]
+      ring
+    rw [hdiff]
+    calc
+      ‖∫ r in 0..s, f (x r) - f (y r) * g (y r)‖ ≤
+          ∫ r in 0..s, ‖f (x r) - f (y r) * g (y r)‖ :=
+        intervalIntegral.norm_integral_le_integral_norm hs.1
+      _ ≤ ∫ r in 0..s, A r + d := by
+        refine intervalIntegral.integral_mono_on hs.1 (hfx.sub hfgy).norm
+          ((hA.add continuous_const).intervalIntegrable 0 s) ?_
+        intro r _
+        have hsplit : f (x r) - f (y r) * g (y r) =
+            (f (x r) - f (y r)) + f (y r) * (1 - g (y r)) := by ring
+        rw [hsplit]
+        calc
+          _ ≤ ‖f (x r) - f (y r)‖ + ‖f (y r) * (1 - g (y r))‖ := norm_add_le _ _
+          _ ≤ A r + d := by
+            rw [norm_mul]
+            exact add_le_add (hLip.norm_sub_le _ _)
+              (by simpa [d, mul_comm] using
+                mul_le_mul (hf (y r)) (hg (y r)) (norm_nonneg _) hM)
+      _ = (∫ r in 0..s, A r) + s * d := by
+        rw [intervalIntegral.integral_add (hA.intervalIntegrable 0 s) intervalIntegrable_const]
+        simp [intervalIntegral.integral_const, smul_eq_mul]
+  -- On the interval ending at t, the accumulated perturbation is bounded by t * d.
+  let F : ℝ → ℝ := fun s => (∫ r in 0..s, A r) + t * d
+  have hF_deriv (s : ℝ) : HasDerivAt F (A s) s := by
+    have hi := intervalIntegral.integral_hasDerivAt_right (hA.intervalIntegrable 0 s)
+      hA.stronglyMeasurable.stronglyMeasurableAtFilter hA.continuousAt
+    simpa [F] using hi.add_const (t * d)
+  have hF_major (s : ℝ) (hs : s ∈ Icc 0 t) : ‖x s - y s‖ ≤ F s := by
+    simpa [F] using (h_int_bound s ⟨hs.1, hs.2.trans ht.2⟩).trans
+      (add_le_add_right (mul_le_mul_of_nonneg_right hs.2 hd) _)
+  have hF_nonneg (s : ℝ) (hs : s ∈ Icc 0 t) : 0 ≤ F s :=
+    (norm_nonneg _).trans (hF_major s hs)
+  have hF_le : ‖F t‖ ≤ gronwallBound (t * d) (K : ℝ) 0 (t - 0) := by
+    refine norm_le_gronwallBound_of_norm_deriv_right_le
+      (fun s _ => (hF_deriv s).continuousAt.continuousWithinAt)
+      (fun s _ => (hF_deriv s).hasDerivWithinAt)
+      ?_ ?_ t ⟨ht.1, le_rfl⟩
+    · simp [F, Real.norm_of_nonneg (mul_nonneg ht.1 hd)]
+    · intro s hs
+      have hs' : s ∈ Icc 0 t := ⟨hs.1, hs.2.le⟩
+      rw [Real.norm_of_nonneg (hA_nonneg s), Real.norm_of_nonneg (hF_nonneg s hs'), add_zero]
+      exact mul_le_mul_of_nonneg_left (hF_major s hs') K.coe_nonneg
+  calc
+    ‖x t - y t‖ ≤ F t := hF_major t ⟨ht.1, le_rfl⟩
+    _ = ‖F t‖ := (Real.norm_of_nonneg (hF_nonneg t ⟨ht.1, le_rfl⟩)).symm
+    _ ≤ _ := hF_le
+    _ = ε * t * M * Real.exp ((K : ℝ) * t) := by
+      rw [gronwallBound_ε0, sub_zero]
+      dsimp [d]
+      ring

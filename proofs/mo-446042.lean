@@ -1,36 +1,21 @@
 import OMAStatements.S_mo_446042
+import Mathlib
 
-open scoped BigOperators
-open OMA.S_mo_446042 (candidateSet)
-
+open OMA.S_mo_446042 in
 theorem OMA.solution : type_of% @OMA.S_mo_446042.main := by
   intro G _ _ α _
-  classical
-  constructor
-  · -- Dividing by one candidate gives a function into the roots of unity.
-    have : NeZero (Fintype.card G) := ⟨Fintype.card_ne_zero⟩
-    by_cases h : (candidateSet α).Nonempty
-    · obtain ⟨a, ha⟩ := h
-      let normalize (b : candidateSet α) (g : G) : rootsOfUnity (Fintype.card G) ℂ :=
-        ⟨b.val g / a g, (mem_rootsOfUnity _ _).2 (by
-          rw [div_pow, b.property g, ha g, div_self'])⟩
-      have : Finite (candidateSet α) := Finite.of_injective normalize (by
-        intro b c hbc
-        apply Subtype.ext
-        funext g
-        exact div_left_injective (congrArg (fun f => (f g).val) hbc))
-      exact Set.toFinite _
-    · rw [Set.not_nonempty_iff_eq_empty.mp h]
-      exact Set.finite_empty
-  · constructor
-    · rintro ⟨b, hb⟩
-      refine ⟨b, ?_, hb⟩
-      intro g
-      -- Left multiplication permutes the factors in the denominator.
-      -- adapted from `OMA.solution` in proofs/mo-139422.lean
-      have htranslate : (∏ h, b (g * h)) = ∏ h, b h :=
-        Equiv.prod_comp (Equiv.mulLeft g) b
-      simp only [hb, Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_const,
-        Finset.card_univ, htranslate, mul_div_cancel_right]
-    · rintro ⟨b, _, hb⟩
-      exact ⟨b, hb⟩
+  have hn : 0 < Fintype.card G := Fintype.card_pos
+  have hS : ∀ g, {z : ℂˣ | z ^ Fintype.card G = ∏ h, α g h}.Finite := by
+    intro g
+    refine Set.Finite.of_finite_image (f := (Units.val : ℂˣ → ℂ)) ?_ (Units.val_injective.injOn)
+    apply (Polynomial.nthRoots (Fintype.card G) ((∏ h, α g h : ℂˣ) : ℂ)).toFinset.finite_toSet.subset
+    rintro _ ⟨z, hz, rfl⟩
+    simp only [Set.mem_setOf_eq] at hz
+    simp [Polynomial.mem_nthRoots hn, ← Units.val_pow_eq_pow_val, hz]
+  refine ⟨(Set.Finite.pi (t := fun g => {z : ℂˣ | z ^ Fintype.card G = ∏ h, α g h}) hS).subset
+    (fun b hb g _ => hb g), ⟨fun ⟨b, hb⟩ => ⟨b, ?_, hb⟩, fun ⟨b, _, hb⟩ => ⟨b, hb⟩⟩⟩
+  intro g
+  simp only [hb]
+  rw [Finset.prod_div_distrib, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
+  rw [show ∏ h, b (g * h) = ∏ h, b h from Fintype.prod_equiv (Equiv.mulLeft g) _ _ (fun _ => rfl)]
+  simp

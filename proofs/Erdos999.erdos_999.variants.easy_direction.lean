@@ -37,10 +37,8 @@ theorem OMA.solution : type_of% @Erdos999.erdos_999.variants.easy_direction := b
               simp only [Real.volume_ball, sum_const, nsmul_eq_mul, ← Nat.totient_eq_card_coprime,
                 ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg _)]
               congr 1; ring
-  have htsum : (∑' q, volume (A q)) ≠ ⊤ :=
-    ne_top_of_le_ne_top (by
-      rw [← ENNReal.ofReal_tsum_of_nonneg (fun q => by have := hf q; positivity) (hsum.mul_left 2)]
-      exact ENNReal.ofReal_ne_top) (ENNReal.tsum_le_tsum hle)
+  have htsum := ne_top_of_le_ne_top (hsum.mul_left 2).tsum_ofReal_ne_top
+    (ENNReal.tsum_le_tsum hle)
   have hB : ∀ᵐ x, x ∉ B :=
     (hae.and (ae_finite_setOfPred_mem htsum)).mono fun x ⟨hx, hfin⟩ hxB =>
       hx (hfin.subset fun q hq => ⟨hxB, hq⟩)

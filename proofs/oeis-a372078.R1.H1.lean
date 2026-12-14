@@ -1,179 +1,148 @@
 import OMAReductions.R_oeis_a372078_R1
 
-/-!
-The certificate gives the first 333 terms in chronological order. Each new term is
-checked against the greedy rule and all smaller candidates. For each prime in the
-given range, a second check certifies the index of its first divisible term.
--/
+/- Based on the A373390 list model in statements/oeis-a372078.lean and
+   reductions/oeis-a372078.R1.lean (Apache-2.0). -/
 
-namespace A372078Certificate
+open OMA.S_oeis_a372078
 
-private def seq : List ℕ := [
-  1, 2, 3, 4, 9, 8, 15, 14, 5, 6, 7, 10, 21, 16,
-  25, 12, 35, 18, 49, 20, 27, 22, 39, 11, 13, 24, 55, 26,
-  33, 28, 45, 32, 51, 38, 17, 19, 30, 77, 34, 57, 40, 63,
-  44, 65, 36, 85, 42, 95, 46, 75, 23, 48, 91, 50, 69, 52,
-  81, 56, 87, 62, 29, 31, 54, 115, 58, 93, 64, 99, 68, 105,
-  74, 117, 37, 60, 119, 66, 125, 72, 121, 70, 111, 76, 123, 80,
-  41, 78, 133, 82, 129, 88, 43, 84, 143, 86, 135, 92, 141, 98,
-  47, 90, 161, 94, 145, 96, 155, 102, 169, 100, 147, 104, 153, 106,
-  165, 53, 108, 175, 114, 185, 112, 159, 110, 171, 116, 177, 122, 59,
-  61, 118, 183, 124, 187, 120, 203, 128, 189, 130, 201, 136, 67, 126,
-  205, 132, 215, 134, 195, 142, 207, 71, 138, 209, 140, 213, 146, 217,
-  73, 144, 221, 148, 219, 152, 225, 154, 235, 156, 245, 158, 231, 79,
-  150, 247, 160, 237, 164, 243, 166, 253, 83, 162, 259, 170, 249, 172,
-  255, 176, 261, 178, 265, 89, 168, 275, 174, 287, 180, 289, 182, 267,
-  184, 273, 188, 279, 190, 291, 196, 97, 186, 295, 192, 299, 194, 285,
-  202, 297, 101, 198, 301, 200, 303, 206, 305, 103, 204, 319, 208, 309,
-  212, 315, 214, 323, 107, 210, 341, 216, 325, 218, 321, 109, 220, 327,
-  224, 333, 226, 329, 113, 222, 335, 228, 343, 230, 339, 232, 345, 236,
-  351, 238, 355, 234, 361, 240, 371, 242, 357, 244, 363, 248, 365, 246,
-  377, 250, 369, 254, 375, 127, 252, 391, 256, 381, 260, 387, 262, 385,
-  131, 258, 395, 264, 403, 266, 393, 268, 399, 272, 405, 274, 407, 137,
-  270, 413, 276, 415, 278, 411, 139, 280, 417, 284, 423, 286, 425, 282,
-  427, 288, 437, 290, 429, 292, 435, 296, 441, 298, 445, 149, 294, 451,
-  300, 469, 302, 447, 151, 304, 453, 308, 459, 310, 471]
+private def eligible (v : ℕ) (tail : List ℕ) (x : ℕ) : Prop :=
+  0 < x ∧ x ∉ v :: tail ∧ x.Coprime v ∧ ∃ y ∈ tail, ¬ x.Coprime y
 
-private theorem seq_length : seq.length = 333 := by decide +kernel
+private theorem next_of_least {v : ℕ} {tail : List ℕ} {x : ℕ}
+    (hx : eligible v tail x) (hm : ∀ z < x, ¬ eligible v tail z) :
+    next (v :: tail) = x := by
+  let s := {z | eligible v tail z}
+  change sInf s = x
+  apply Nat.le_antisymm (Nat.sInf_le (s := s) hx)
+  exact le_of_not_gt fun h => hm _ h (Nat.sInf_mem (s := s) ⟨x, hx⟩)
 
-/-- A bit at position `y` records that `y` has appeared in the history. -/
-private def usedMask : List ℕ → ℕ
-  | [] => 0
-  | x :: xs => 2 ^ x ||| usedMask xs
+-- Within the certificate's range, the pool contains exactly the unused values.
+private def valid (l pool : List ℕ) (common : ℕ) : Prop :=
+  pool.Pairwise (· < ·) ∧
+    (∀ z, 0 < z → z < 512 → (z ∈ pool ↔ z ∉ l)) ∧ ∀ y ∈ l, y ∣ common
 
-private theorem usedMask_spec (xs : List ℕ) (y : ℕ) :
-    (usedMask xs).testBit y = true ↔ y ∈ xs := by
-  induction xs with
-  | nil => simp [usedMask]
-  | cons x xs ih =>
-    simp only [usedMask, Nat.testBit_or, Nat.testBit_two_pow, Bool.or_eq_true,
-      decide_eq_true_eq, ih, List.mem_cons]
-    rw [eq_comm (a := x) (b := y)]
+private theorem valid_cons {l pool : List ℕ} {common : ℕ} (h : valid l pool common) (x : ℕ) :
+    valid (x :: l) (pool.erase x) (common.lcm x) := by
+  refine ⟨List.Pairwise.erase x h.1, ?_, ?_⟩
+  · intro z hp hz
+    have nd : pool.Nodup := h.1.imp Nat.ne_of_lt
+    rw [nd.mem_erase_iff, h.2.1 z hp hz, List.mem_cons, not_or]
+  · intro y hy
+    rcases List.mem_cons.mp hy with rfl | hy
+    · exact Nat.dvd_lcm_right _ _
+    · exact (h.2.2 _ hy).trans (Nat.dvd_lcm_left _ _)
 
-/-- Testing coprimality against the product detects a common factor with any older term. -/
-private def eligibleB (mask prev product y : ℕ) : Bool :=
-  decide (mask.testBit y = false ∧ 0 < y ∧ y.Coprime prev ∧ ¬y.Coprime product)
-
-private theorem eligibleB_spec (prev : ℕ) (rest : List ℕ) (y : ℕ) :
-    eligibleB (usedMask (prev :: rest)) prev rest.prod y = true ↔
-      0 < y ∧ y ∉ prev :: rest ∧ y.Coprime prev ∧ ∃ x ∈ rest, ¬y.Coprime x := by
-  have hbit : (usedMask (prev :: rest)).testBit y = false ↔ y ∉ prev :: rest :=
-    Bool.eq_false_iff.trans (not_congr (usedMask_spec _ _))
-  simp only [eligibleB, decide_eq_true_eq, hbit, Nat.coprime_list_prod_right_iff,
-    not_forall]
-  tauto
-
-private def stepOK (hist : List ℕ) (m : ℕ) : Bool :=
-  match hist with
+-- Check only the as-yet unused candidates preceding x in the sorted pool.
+private def scan (v common x : ℕ) : List ℕ → Bool
   | [] => false
-  | prev :: rest =>
-    let test := eligibleB (usedMask (prev :: rest)) prev rest.prod
-    test m && (List.range m).all (fun y => !(test y))
+  | y :: ys => if y = x then true else
+      (!decide (y.Coprime v) || decide (y.Coprime common)) && scan v common x ys
 
-private theorem stepOK_sound {hist : List ℕ} {m : ℕ} (h : stepOK hist m = true) :
-    OMA.S_oeis_a372078.next hist = m := by
-  cases hist with
-  | nil => simp [stepOK] at h
-  | cons prev rest =>
-    simp only [stepOK, Bool.and_eq_true, List.all_eq_true, List.mem_range,
-      Bool.not_eq_true', Bool.eq_false_iff] at h
-    have hm := (eligibleB_spec prev rest m).mp h.1
-    rw [OMA.S_oeis_a372078.next]
-    refine le_antisymm (Nat.sInf_le hm) (le_csInf ⟨m, hm⟩ ?_)
-    intro y hy
-    exact le_of_not_gt fun hlt => h.2 y hlt ((eligibleB_spec prev rest y).mpr hy)
+private theorem scan_sound {v common x : ℕ} {pool : List ℕ}
+    (hs : pool.Pairwise (· < ·)) (ok : scan v common x pool) :
+    x ∈ pool ∧ ∀ z ∈ pool, z < x → ¬ z.Coprime v ∨ z.Coprime common := by
+  induction pool with
+  | nil => simp [scan] at ok
+  | cons y ys ih =>
+    obtain ⟨hhead, htail⟩ := List.pairwise_cons.mp hs
+    by_cases he : y = x
+    · subst y
+      refine ⟨List.mem_cons_self, ?_⟩
+      intro z hz hzx
+      rcases List.mem_cons.mp hz with rfl | hz
+      · omega
+      · exact False.elim (Nat.lt_asymm hzx (hhead _ hz))
+    · rw [scan, if_neg he] at ok
+      obtain ⟨hr, hrest⟩ := Bool.and_eq_true_iff.mp ok
+      obtain ⟨hx, hm⟩ := ih htail hrest
+      refine ⟨List.mem_cons_of_mem _ hx, ?_⟩
+      intro z hz hzx
+      rcases List.mem_cons.mp hz with rfl | hz
+      · simpa using hr
+      · exact hm _ hz hzx
 
-private def checkAt (k : ℕ) : Bool :=
-  stepOK (seq.take (k + 3)).reverse (seq[k + 3]?.getD 0)
+private def stepOK (v : ℕ) (tail pool : List ℕ) (common x : ℕ) : Bool :=
+  decide (0 < x ∧ x < 512) && decide (x.Coprime v) &&
+    tail.any (fun y => !decide (x.Coprime y)) && scan v common x pool
 
-private def checkBlock (start : ℕ) : Bool :=
-  (List.range' start 30).all checkAt
+private theorem step_sound {v common x : ℕ} {tail pool : List ℕ}
+    (h : valid (v :: tail) pool common) (ok : stepOK v tail pool common x) :
+    next (v :: tail) = x := by
+  simp only [stepOK, Bool.and_eq_true, decide_eq_true_eq, List.any_eq_true,
+    Bool.not_eq_true', decide_eq_false_iff_not] at ok
+  obtain ⟨⟨⟨⟨hp, hb⟩, hc⟩, hw⟩, hm⟩ := ok
+  obtain ⟨hx, hmin⟩ := scan_sound h.1 hm
+  apply next_of_least ⟨hp, (h.2.1 _ hp hb).mp hx, hc, hw⟩
+  rintro z hz ⟨hzp, fresh, cp, y, hy, hnon⟩
+  rcases hmin z ((h.2.1 _ hzp (hz.trans hb)).mpr fresh) hz with hn | hcop
+  · exact hn cp
+  · exact hnon (hcop.of_dvd_right (h.2.2 y (List.mem_cons_of_mem _ hy)))
 
-private theorem checked_in_block {start k : ℕ} (h : checkBlock start = true)
-    (hlo : start ≤ k) (hhi : k < start + 30) : checkAt k = true :=
-  List.all_eq_true.mp h k (List.mem_range'_1.mpr ⟨hlo, hhi⟩)
+private def verify (v : ℕ) (tail pool : List ℕ) (common : ℕ) : List ℕ → Bool
+  | [] => true
+  | x :: xs => stepOK v tail pool common x &&
+      verify x (v :: tail) (pool.erase x) (common.lcm x) xs
 
-private theorem next_eq (k : ℕ) (hk : k < 330) :
-    OMA.S_oeis_a372078.next (seq.take (k + 3)).reverse = seq[k + 3]?.getD 0 := by
-  have h0 : checkBlock 0 = true := by decide +kernel
-  have h30 : checkBlock 30 = true := by decide +kernel
-  have h60 : checkBlock 60 = true := by decide +kernel
-  have h90 : checkBlock 90 = true := by decide +kernel
-  have h120 : checkBlock 120 = true := by decide +kernel
-  have h150 : checkBlock 150 = true := by decide +kernel
-  have h180 : checkBlock 180 = true := by decide +kernel
-  have h210 : checkBlock 210 = true := by decide +kernel
-  have h240 : checkBlock 240 = true := by decide +kernel
-  have h270 : checkBlock 270 = true := by decide +kernel
-  have h300 : checkBlock 300 = true := by decide +kernel
-  apply stepOK_sound
-  change checkAt k = true
-  by_cases hk0 : k < 30
-  · exact checked_in_block h0 (by omega) hk0
-  by_cases hk30 : k < 60
-  · exact checked_in_block h30 (by omega) hk30
-  by_cases hk60 : k < 90
-  · exact checked_in_block h60 (by omega) hk60
-  by_cases hk90 : k < 120
-  · exact checked_in_block h90 (by omega) hk90
-  by_cases hk120 : k < 150
-  · exact checked_in_block h120 (by omega) hk120
-  by_cases hk150 : k < 180
-  · exact checked_in_block h150 (by omega) hk150
-  by_cases hk180 : k < 210
-  · exact checked_in_block h180 (by omega) hk180
-  by_cases hk210 : k < 240
-  · exact checked_in_block h210 (by omega) hk210
-  by_cases hk240 : k < 270
-  · exact checked_in_block h240 (by omega) hk240
-  by_cases hk270 : k < 300
-  · exact checked_in_block h270 (by omega) hk270
-  exact checked_in_block h300 (by omega) hk
+private theorem verify_sound {xs : List ℕ} {k v common : ℕ} {tail pool : List ℕ}
+    (hs : L k = v :: tail) (hv : valid (v :: tail) pool common)
+    (ok : verify v tail pool common xs) :
+    L (k + xs.length) = xs.reverse ++ (v :: tail) := by
+  induction xs generalizing k v pool common tail with
+  | nil => simpa using hs
+  | cons x xs ih =>
+    obtain ⟨hx, hxs⟩ := Bool.and_eq_true_iff.mp ok
+    have hs' : L (k+1) = x :: v :: tail := by
+      change next (L k) :: L k = _
+      rw [hs, step_sound hv hx]
+    have he := ih hs' (valid_cons hv x) hxs
+    rw [List.length_cons, List.reverse_cons, List.append_assoc]
+    rw [show k + (xs.length + 1) = k+1+xs.length by omega]
+    exact he
 
-open OMA.S_oeis_a372078 (L a)
+private def seedPool := List.range' 4 508
 
-private theorem history_extends {k n : ℕ} (h : k ≤ n) :
-    (L k).reverse <+: (L n).reverse := by
-  induction h with
-  | refl => exact List.prefix_refl _
-  | @step t _ ih =>
-    change (L k).reverse <+: (OMA.S_oeis_a372078.next (L t) :: L t).reverse
-    rw [List.reverse_cons]
-    exact List.prefix_append_of_prefix ih
-
-private theorem term_of_trace (xs : List ℕ) (len : xs.length = 333)
-    (seed : xs.take 3 = [1, 2, 3])
-    (trace : ∀ k, k < 330 →
-      OMA.S_oeis_a372078.next (xs.take (k + 3)).reverse = xs[k + 3]?.getD 0)
-    {n : ℕ} (hn : 0 < n) (hle : n ≤ 333) : a n = xs[n - 1]?.getD 0 := by
-  have prefix_correct (k : ℕ) (hk : k ≤ 330) : (L k).reverse = xs.take (k + 3) := by
-    induction k with
-    | zero => exact seed.symm
-    | succ k ih =>
-      have hk' : k < 330 := by omega
-      have prev := ih (by omega)
-      have hrev : L k = (xs.take (k + 3)).reverse := by rw [← prev, List.reverse_reverse]
-      have hindex : k + 3 < xs.length := by omega
-      change (OMA.S_oeis_a372078.next (L k) :: L k).reverse = xs.take ((k + 3) + 1)
-      rw [List.reverse_cons, prev, hrev, trace k hk', List.getElem?_eq_getElem hindex]
-      exact (List.take_succ_eq_append_getElem hindex).symm
-  obtain ⟨suffix, hsuffix⟩ := history_extends (k := n - 3) (n := n) (by omega)
-  have hi : n - 1 < n - 3 + 3 := by omega
-  have hi' : n - 1 < (xs.take (n - 3 + 3)).length := by
-    simp only [List.length_take, len]
+private theorem seed_valid : valid [3,2,1] seedPool 6 := by
+  refine ⟨List.pairwise_lt_range' 1, ?_, ?_⟩
+  · intro z hp hz
+    simp only [seedPool, List.mem_range'_1, List.mem_cons, List.not_mem_nil, or_false]
     omega
-  rw [a, List.getD_eq_getElem?_getD, ← hsuffix, prefix_correct (n - 3) (by omega),
-    List.getElem?_append_left hi', List.getElem?_take_of_lt hi]
+  · simp
 
-private theorem term_eq {n : ℕ} (hn : 0 < n) (hle : n ≤ 333) :
-    a n = seq[n - 1]?.getD 0 := by
-  exact term_of_trace seq seq_length rfl next_eq hn hle
+private theorem length_L (k : ℕ) : (L k).length = k + 3 := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    change (L k).length + 1 = _
+    omega
 
-private def reportedPrimes : Finset ℕ :=
-  {5, 13, 17, 29, 41, 43, 47, 59, 67, 97, 157}
+private theorem prefix_L {i k : ℕ} (h : i ≤ k) : (L i).reverse <+: (L k).reverse := by
+  induction k, h using Nat.le_induction with
+  | base => exact List.prefix_refl _
+  | succ k _ ih =>
+    change (L i).reverse <+: (next (L k) :: L k).reverse
+    simpa using (List.prefix_append_of_prefix (l₃ := [next (L k)]) ih)
 
-/-- The one-based index of the first multiple of each prime in the finite range. -/
-private def firstHit : ℕ → ℕ
+private def entries : List ℕ := [
+  4, 9, 8, 15, 14, 5, 6, 7, 10, 21, 16, 25, 12, 35, 18, 49, 20, 27, 22, 39, 11, 13, 24,
+  55, 26, 33, 28, 45, 32, 51, 38, 17, 19, 30, 77, 34, 57, 40, 63, 44, 65, 36, 85, 42, 95,
+  46, 75, 23, 48, 91, 50, 69, 52, 81, 56, 87, 62, 29, 31, 54, 115, 58, 93, 64, 99, 68,
+  105, 74, 117, 37, 60, 119, 66, 125, 72, 121, 70, 111, 76, 123, 80, 41, 78, 133, 82, 129,
+  88, 43, 84, 143, 86, 135, 92, 141, 98, 47, 90, 161, 94, 145, 96, 155, 102, 169, 100,
+  147, 104, 153, 106, 165, 53, 108, 175, 114, 185, 112, 159, 110, 171, 116, 177, 122, 59,
+  61, 118, 183, 124, 187, 120, 203, 128, 189, 130, 201, 136, 67, 126, 205, 132, 215, 134,
+  195, 142, 207, 71, 138, 209, 140, 213, 146, 217, 73, 144, 221, 148, 219, 152, 225, 154,
+  235, 156, 245, 158, 231, 79, 150, 247, 160, 237, 164, 243, 166, 253, 83, 162, 259, 170,
+  249, 172, 255, 176, 261, 178, 265, 89, 168, 275, 174, 287, 180, 289, 182, 267, 184, 273,
+  188, 279, 190, 291, 196, 97, 186, 295, 192, 299, 194, 285, 202, 297, 101, 198, 301, 200,
+  303, 206, 305, 103, 204, 319, 208, 309, 212, 315, 214, 323, 107, 210, 341, 216, 325,
+  218, 321, 109, 220, 327, 224, 333, 226, 329, 113, 222, 335, 228, 343, 230, 339, 232,
+  345, 236, 351, 238, 355, 234, 361, 240, 371, 242, 357, 244, 363, 248, 365, 246, 377,
+  250, 369, 254, 375, 127, 252, 391, 256, 381, 260, 387, 262, 385, 131, 258, 395, 264,
+  403, 266, 393, 268, 399, 272, 405, 274, 407, 137, 270, 413, 276, 415, 278, 411, 139,
+  280, 417, 284, 423, 286, 425, 282, 427, 288, 437, 290, 429, 292, 435, 296, 441, 298,
+  445, 149, 294, 451, 300, 469, 302, 447, 151, 304, 453, 308, 459, 310, 471, 316, 157, 306]
+
+private def firstIndex : ℕ → ℕ
   | 5 => 7
   | 7 => 8
   | 11 => 22
@@ -211,60 +180,76 @@ private def firstHit : ℕ → ℕ
   | 157 => 333
   | _ => 0
 
-private def entry (n : ℕ) : ℕ := (seq[n - 1]?).getD 0
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 2000000 in
+private theorem checked_entries : verify 3 [2,1] seedPool 6 entries := by decide +kernel
 
-private theorem primeRows : ∀ p : Fin 158,
-    ((p.val.Prime ∧ 3 < p.val) →
-      1 < firstHit p ∧ firstHit p ≤ 333 ∧ p.val ∣ entry (firstHit p) ∧
-      (seq.take (firstHit p - 1)).all (fun x => decide (¬p.val ∣ x)) = true ∧
-      ((2 ∣ entry (firstHit p - 1) ∧ ¬3 ∣ entry (firstHit p - 1)) ↔
-        p.val ∈ reportedPrimes)) ∧
-    (p.val ∈ reportedPrimes → p.val.Prime ∧ 3 < p.val) := by
+private def terms := [1,2,3] ++ entries
+
+private theorem terms_match {i : ℕ} (hi : i ≤ 333) : a i = terms.getD (i-1) 0 := by
+  have allTerms := verify_sound (k := 0) (xs := entries) (v := 3) (tail := [2,1])
+    rfl seed_valid checked_entries
+  rw [show 0 + entries.length = 333 by decide +kernel] at allTerms
+  have hprefix := prefix_L hi
+  rw [allTerms] at hprefix
+  simp only [List.reverse_append, List.reverse_reverse] at hprefix
+  change (L i).reverse <+: terms at hprefix
+  have hlen : i-1 < (L i).reverse.length := by rw [List.length_reverse, length_L]; omega
+  rw [a, List.getD_eq_getElem _ _ hlen, List.getD_eq_getElem _ _ (hlen.trans_le hprefix.length_le)]
+  exact hprefix.getElem hlen
+
+private def listed : Finset ℕ := {5,13,17,29,41,43,47,59,67,97,157}
+
+private def value (i : ℕ) := terms.getD (i-1) 0
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 1000000 in
+private theorem first_facts : ∀ j : Fin 158, j.val.Prime → 3 < j.val →
+    let n := firstIndex j.val
+    1 < n ∧ n ≤ 333 ∧ j.val ∣ value n ∧
+    ((terms.take (n-1)).all (fun y => !decide (j.val ∣ y)) = true) ∧
+    ((2 ∣ value (n-1) ∧ ¬ 3 ∣ value (n-1)) ↔ j.val ∈ listed) := by decide +kernel
+
+private theorem listed_prime : ∀ j : Fin 158, j.val ∈ listed → j.val.Prime ∧ 3 < j.val := by
   decide +kernel
 
-private theorem classify
-    (term : ∀ {n : ℕ}, 0 < n → n ≤ 333 → OMA.S_oeis_a372078.a n = (seq[n-1]?).getD 0) :
-    OMA.R_oeis_a372078_R1.H1 := by
+theorem OMA.solution : OMA.R_oeis_a372078_R1.H1 := by
   intro p hp
-  change (p.Prime ∧ 3 < p ∧ ∃ n, 0 < n ∧ p ∣ OMA.S_oeis_a372078.a n ∧
-    (∀ i, 0 < i → i < n → ¬p ∣ OMA.S_oeis_a372078.a i) ∧
-    2 ∣ OMA.S_oeis_a372078.a (n-1) ∧ ¬3 ∣ OMA.S_oeis_a372078.a (n-1)) ↔
-      p ∈ reportedPrimes
-  obtain ⟨row, listed⟩ := primeRows ⟨p, by omega⟩
-  change (p.Prime ∧ 3 < p → _) at row
-  change (p ∈ reportedPrimes → p.Prime ∧ 3 < p) at listed
-  by_cases h : p.Prime ∧ 3 < p
-  · obtain ⟨hj, hjb, hd, hearly, hclass⟩ := row h
-    change 1 < firstHit p at hj
-    change firstHit p ≤ 333 at hjb
-    have hit : p ∣ OMA.S_oeis_a372078.a (firstHit p) := by
-      rw [term (by omega) hjb]
+  change (p.Prime ∧ 3 < p ∧ ∃ n, 0 < n ∧ p ∣ a n ∧
+    (∀ i, 0 < i → i < n → ¬ p ∣ a i) ∧ 2 ∣ a (n-1) ∧ ¬ 3 ∣ a (n-1)) ↔ p ∈ listed
+  let j : Fin 158 := ⟨p, by omega⟩
+  have classify (hp' : p.Prime) (hp3 : 3 < p) :
+      ∃ n, 0 < n ∧ p ∣ a n ∧ (∀ i, 0 < i → i < n → ¬ p ∣ a i) ∧
+        ((2 ∣ a (n-1) ∧ ¬ 3 ∣ a (n-1)) ↔ p ∈ listed) := by
+    obtain ⟨hn, hb, hd, hf, hc⟩ := first_facts j hp' hp3
+    let n := firstIndex p
+    change 1 < n at hn
+    change n ≤ 333 at hb
+    refine ⟨n, by omega, ?_, ?_, ?_⟩
+    · rw [terms_match hb]
       exact hd
-    have prior (i : ℕ) (hi : 0 < i) (hij : i < firstHit p) :
-        ¬p ∣ OMA.S_oeis_a372078.a i := by
-      have hlen := seq_length
-      have hidx : i - 1 < seq.length := by omega
-      have hmem : seq[i-1] ∈ seq.take (firstHit p - 1) :=
-        List.mem_take_iff_getElem.mpr ⟨i-1, by omega, rfl⟩
-      have ht := List.all_eq_true.mp hearly _ hmem
-      rw [term hi (by omega), getElem?_pos seq (i - 1) hidx]
-      exact of_decide_eq_true ht
-    have pred := term (n := firstHit p - 1) (by omega) (by omega)
-    change OMA.S_oeis_a372078.a (firstHit p - 1) = entry (firstHit p - 1) at pred
-    rw [← pred] at hclass
-    constructor
-    · rintro ⟨_, _, n, hn, hd', hf, hp'⟩
-      have hn' : n = firstHit p := by
-        apply le_antisymm
-        · exact le_of_not_gt (fun hlt => hf _ (by omega) hlt hit)
-        · exact le_of_not_gt (fun hlt => prior n hn hlt hd')
-      exact hclass.mp (hn' ▸ hp')
-    · intro hp'
-      exact ⟨h.1, h.2, firstHit p, by omega, hit, prior, hclass.mpr hp'⟩
-  · exact iff_of_false (fun hc => h ⟨hc.1, hc.2.1⟩) (fun hp' => h (listed hp'))
-
-end A372078Certificate
-
-theorem OMA.solution : OMA.R_oeis_a372078_R1.H1 :=
-  A372078Certificate.classify (@A372078Certificate.term_eq)
-
+    · intro i hi hin
+      rw [terms_match (by omega : i ≤ 333)]
+      have hlen : terms.length = 336 := by decide +kernel
+      have ht : i-1 < (terms.take (n-1)).length := by
+        rw [List.length_take, hlen]
+        omega
+      have hm := List.getElem_mem (l := terms.take (n-1)) (n := i-1) ht
+      rw [List.getElem_take] at hm
+      rw [List.getD_eq_getElem _ _ (by omega)]
+      simpa using List.all_eq_true.mp hf _ hm
+    · rw [terms_match (by omega : n-1 ≤ 333)]
+      exact hc
+  constructor
+  · rintro ⟨hp', hp3, k, hk, hd, hf, hc⟩
+    obtain ⟨n, hn, hd', hf', hc'⟩ := classify hp' hp3
+    have he : k = n := by
+      rcases lt_trichotomy k n with h | h | h
+      · exact False.elim (hf' k hk h hd)
+      · exact h
+      · exact False.elim (hf n hn h hd')
+    exact hc'.mp (he ▸ hc)
+  · intro hl
+    obtain ⟨hp', hp3⟩ := listed_prime j hl
+    obtain ⟨n, hn, hd, hf, hc⟩ := classify hp' hp3
+    exact ⟨hp', hp3, n, hn, hd, hf, hc.mpr hl⟩

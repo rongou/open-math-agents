@@ -5,17 +5,17 @@ open Finset
 
 namespace OMA.Mo80550
 
-private def rising (w z : ℕ) : ℕ := ∏ j ∈ range w, (z + j + 1)
+private def q0 (w z : ℕ) : ℕ := ∏ j ∈ range w, (z + j + 1)
 
-private theorem rising_eq_factorial_mul_choose (w z : ℕ) :
-    rising w z = w.factorial * (z + w).choose w := by
+private theorem q1 (w z : ℕ) :
+    q0 w z = w.factorial * (z + w).choose w := by
   rw [← Nat.ascFactorial_eq_factorial_mul_choose, Nat.ascFactorial_eq_prod_range]
-  simp only [rising, Nat.add_right_comm z]
+  simp only [q0, Nat.add_right_comm z]
 
-private theorem rising_pos (w z : ℕ) : 0 < rising w z := by
+private theorem q2 (w z : ℕ) : 0 < q0 w z := by
   exact Finset.prod_pos (fun _ _ => by omega)
 
-private theorem square_le_two_pow_half {w : ℕ} (hw : 100 < w) : w ^ 2 ≤ 2 ^ (w / 2) := by
+private theorem q3 {w : ℕ} (hw : 100 < w) : w ^ 2 ≤ 2 ^ (w / 2) := by
   have hgrow (n : ℕ) (hn : 50 ≤ n) : (2 * n + 1) ^ 2 ≤ 2 ^ n := by
     induction n, hn using Nat.le_induction with
     | base => norm_num
@@ -26,15 +26,15 @@ private theorem square_le_two_pow_half {w : ℕ} (hw : 100 < w) : w ^ 2 ≤ 2 ^ 
   exact (Nat.pow_le_pow_left (show w ≤ 2 * (w / 2) + 1 by omega) 2).trans
     (hgrow (w / 2) (by omega))
 
-private theorem factorization_mul_pow (a b w p : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) :
+private theorem q4 (a b w p : ℕ) (ha : a ≠ 0) (hb : b ≠ 0) :
     (a * b ^ w).factorization p = a.factorization p + w * b.factorization p := by
   rw [Nat.factorization_mul ha (pow_ne_zero _ hb), Nat.factorization_pow,
     Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
 
 /-- A prime at least as large as the width divides at most one factor. -/
-private theorem factorization_rising_of_large_prime {w s r p : ℕ} (hp : w ≤ p) (hr : r < w)
-    (hd : p ∣ s + r + 1) : (rising w s).factorization p = (s + r + 1).factorization p := by
-  unfold rising
+private theorem q5 {w s r p : ℕ} (hp : w ≤ p) (hr : r < w)
+    (hd : p ∣ s + r + 1) : (q0 w s).factorization p = (s + r + 1).factorization p := by
+  unfold q0
   rw [Nat.factorization_prod (fun j _ => show s + j + 1 ≠ 0 by omega),
     Finsupp.finsetSum_apply]
   apply Finset.sum_eq_single r
@@ -51,7 +51,7 @@ private theorem factorization_rising_of_large_prime {w s r p : ℕ} (hp : w ≤ 
   · exact fun h => (h (mem_range.mpr hr)).elim
 
 /-- Sending a prime to half its predecessor is injective, including at the prime two. -/
-private theorem card_primeFactors_le_half {w k : ℕ}
+private theorem q6 {w k : ℕ}
     (h : ∀ p ∈ k.primeFactors, p < w) : k.primeFactors.card ≤ w / 2 := by
   rw [← card_range (w / 2)]
   apply Finset.card_le_card_of_injOn (fun p : ℕ => (p - 1) / 2)
@@ -74,9 +74,9 @@ private theorem card_primeFactors_le_half {w k : ℕ}
     omega
 
 /-- The bound on the left endpoint suffices to rule out equality. -/
-private theorem no_equality (w i r t s : ℕ) (hw : 100 < w) (hwidth : i + 1 + r = w)
+private theorem q7 (w i r t s : ℕ) (hw : 100 < w) (hwidth : i + 1 + r = w)
     (hir : i < r) (ht : (r - i) * t + w < (i + 1) ^ 2) :
-    rising w t * (s + r + 1) ^ w ≠ rising w s * (t + i + 1) ^ w := by
+    q0 w t * (s + r + 1) ^ w ≠ q0 w s * (t + i + 1) ^ w := by
   intro heq
   let x := t + i + 1
   let y := s + r + 1
@@ -86,22 +86,22 @@ private theorem no_equality (w i r t s : ℕ) (hw : 100 < w) (hwidth : i + 1 + r
     have hmul := Nat.mul_le_mul_right t (show 1 ≤ r - i by omega)
     rw [one_mul] at hmul
     exact (show t + w < (i + 1) ^ 2 by omega).trans_le
-      ((Nat.pow_le_pow_left (show i + 1 ≤ w by omega) 2).trans (square_le_two_pow_half hw))
+      ((Nat.pow_le_pow_left (show i + 1 ≤ w by omega) 2).trans (q3 hw))
   have hsmall_prime (p : ℕ) (hp : p.Prime) : t + w < p ^ (w / 2) :=
     hsmall.trans_le (Nat.pow_le_pow_left hp.two_le _)
   have hchoose (z : ℕ) : 0 < (z + w).choose w := Nat.choose_pos (by omega)
-  change rising w t * y ^ w = rising w s * x ^ w at heq
+  change q0 w t * y ^ w = q0 w s * x ^ w at heq
   have hbinom : (t + w).choose w * y ^ w = (s + w).choose w * x ^ w := by
     apply Nat.mul_left_cancel (Nat.factorial_pos w)
-    simpa only [rising_eq_factorial_mul_choose, Nat.mul_assoc] using heq
+    simpa only [q1, Nat.mul_assoc] using heq
   -- The left binomial coefficient cannot supply a full width of any prime.
   have hdiv : x ∣ y := by
     apply (Nat.factorization_le_iff_dvd hx.ne' hy.ne').mp
     intro p
     by_cases hp : p.Prime
     · have hval := congrArg (fun n : ℕ => n.factorization p) hbinom
-      simp only [factorization_mul_pow _ _ _ _ (hchoose t).ne' hy.ne',
-        factorization_mul_pow _ _ _ _ (hchoose s).ne' hx.ne'] at hval
+      simp only [q4 _ _ _ _ (hchoose t).ne' hy.ne',
+        q4 _ _ _ _ (hchoose s).ne' hx.ne'] at hval
       by_contra! h
       have hmul := Nat.mul_le_mul_left w (show y.factorization p + 1 ≤ x.factorization p by omega)
       rw [Nat.mul_add, Nat.mul_one] at hmul
@@ -116,12 +116,12 @@ private theorem no_equality (w i r t s : ℕ) (hw : 100 < w) (hwidth : i + 1 + r
   have hk : 0 < k := by
     by_contra! h
     simp [show k = 0 by omega] at hyk
-  have hprod : rising w s = rising w t * k ^ w := by
+  have hprod : q0 w s = q0 w t * k ^ w := by
     apply Nat.mul_right_cancel (Nat.pow_pos hx : 0 < x ^ w)
     simpa only [hyk, mul_pow, Nat.mul_left_comm, Nat.mul_comm, Nat.mul_assoc] using heq.symm
   have hbinom_quotient : (s + w).choose w = (t + w).choose w * k ^ w := by
     apply Nat.mul_left_cancel (Nat.factorial_pos w)
-    simpa only [rising_eq_factorial_mul_choose, Nat.mul_assoc] using hprod
+    simpa only [q1, Nat.mul_assoc] using hprod
   -- A large prime of k would contribute more through k^w than through the single factor y.
   have hprimes (p : ℕ) (hp : p ∈ k.primeFactors) : p < w := by
     by_contra! hpw
@@ -129,8 +129,8 @@ private theorem no_equality (w i r t s : ℕ) (hw : 100 < w) (hwidth : i + 1 + r
     have hpk := Nat.dvd_of_mem_primeFactors hp
     have hpy : p ∣ y := hyk ▸ Nat.dvd_mul_left_of_dvd hpk x
     have hval := congrArg (fun n : ℕ => n.factorization p) hprod
-    simp only [factorization_rising_of_large_prime hpw (show r < w by omega) hpy,
-      factorization_mul_pow _ _ _ _ (rising_pos w t).ne' hk.ne'] at hval
+    simp only [q5 hpw (show r < w by omega) hpy,
+      q4 _ _ _ _ (q2 w t).ne' hk.ne'] at hval
     change y.factorization p = _ at hval
     rw [hyk, Nat.factorization_mul hx.ne' hk.ne', Finsupp.add_apply] at hval
     have hkp := hprime.factorization_pos_of_dvd hk.ne' hpk
@@ -148,7 +148,7 @@ private theorem no_equality (w i r t s : ℕ) (hw : 100 < w) (hwidth : i + 1 + r
     have hst : s < t := by
       simp only [h, mul_one, x, y] at hyk
       omega
-    have hlt : rising w s < rising w t :=
+    have hlt : q0 w s < q0 w t :=
       Finset.prod_lt_prod_of_nonempty (fun _ _ => by omega) (fun _ _ => by omega)
         ⟨0, mem_range.mpr (by omega)⟩
     exact hlt.ne (by simpa [h] using hprod)
@@ -167,10 +167,10 @@ private theorem no_equality (w i r t s : ℕ) (hw : 100 < w) (hwidth : i + 1 + r
       Nat.prod_primeFactors_pow_factorization hk.ne'
     _ ≤ ∏ _a ∈ k.primeFactors, q := Finset.prod_le_prod (fun _ _ => Nat.zero_le _) hpmax
     _ = q ^ k.primeFactors.card := by simp
-    _ ≤ q ^ (w / 2) := Nat.pow_le_pow_right (by omega) (card_primeFactors_le_half hprimes)
+    _ ≤ q ^ (w / 2) := Nat.pow_le_pow_right (by omega) (q6 hprimes)
   have hqpow : q ^ w ≤ s + w := by
     have hval := congrArg (fun n : ℕ => n.factorization p) hbinom_quotient
-    rw [factorization_mul_pow _ _ _ _ (hchoose t).ne' hk.ne'] at hval
+    rw [q4 _ _ _ _ (hchoose t).ne' hk.ne'] at hval
     change (p ^ k.factorization p) ^ w ≤ s + w
     rw [← pow_mul, Nat.mul_comm (k.factorization p) w]
     have hv : w * k.factorization p ≤ ((s + w).choose w).factorization p := by omega
@@ -199,4 +199,4 @@ theorem OMA.solution : OMA.R_mo_80550_R1_H1_R1.H2 := by
   intro w hw i r t s hwidth _ hir
   dsimp only
   intro _ ht _
-  exact OMA.Mo80550.no_equality w i r t s hw hwidth hir ht
+  exact OMA.Mo80550.q7 w i r t s hw hwidth hir ht

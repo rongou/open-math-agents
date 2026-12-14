@@ -44,8 +44,7 @@ theorem log_factorial_eq_sum (N : ℕ) :
     rw [Nat.support_factorization, Nat.mem_primeFactors] at hp
     rw [Nat.mem_primesLE]
     exact ⟨(Nat.Prime.dvd_factorial hp.1).1 hp.2.1, hp.1⟩
-  · intro p _
-    simp
+  · simp
 
 theorem div_le_factorization_factorial {p : ℕ} (hp : p.Prime) (N : ℕ) :
     N / p ≤ N.factorial.factorization p := by
@@ -78,11 +77,11 @@ theorem log_factorial_ge (N : ℕ) : N * log N - N ≤ log (N.factorial : ℝ) :
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
   have h := pow_div_factorial_le_exp (N : ℝ) (Nat.cast_nonneg N) N
-  have hf : (0 : ℝ) < N.factorial := by exact_mod_cast Nat.factorial_pos N
+  have hf : (0 : ℝ) < N.factorial := by positivity
   have hNp : (0 : ℝ) < (N : ℝ) ^ N := by positivity
   have h2 := log_le_log (by positivity) h
   rw [log_exp, log_div hNp.ne' hf.ne', log_pow] at h2
-  linarith
+  grind
 
 
 theorem summable_log_div_mul_sub_one :
@@ -111,15 +110,13 @@ theorem summable_log_div_mul_sub_one :
             div_le_div_of_nonneg_left (log_nonneg (by linarith)) hden0 hden
         _ ≤ ((n : ℝ) ^ (1 / 2 : ℝ) / (1 / 2)) / ((n : ℝ) * n / 2) :=
             div_le_div_of_nonneg_right hlog hden0.le
-        _ = 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹ := by
-            rw [← hsq]; field_simp; ring
+        _ = 4 * ((n : ℝ) ^ (3 / 2 : ℝ))⁻¹ := by grind
 
 /-- Mertens' first theorem, upper half, over the naturals. -/
 theorem sum_log_div_le_nat (N : ℕ) :
     ∑ p ∈ Nat.primesLE N, log p / p ≤ log N + log 4 := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
-  · simp only [Nat.primesLE_zero, Finset.sum_empty, Nat.cast_zero, log_zero, zero_add]
-    exact log_nonneg (by norm_num)
+  · positivity
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have key : ∑ p ∈ Nat.primesLE N, log p * ((N : ℝ) / p - 1) ≤ log (N.factorial : ℝ) := by
     rw [log_factorial_eq_sum]
@@ -140,8 +137,7 @@ theorem sum_log_div_le_nat (N : ℕ) :
   have hth := Chebyshev.theta_le_log4_mul_x (Nat.cast_nonneg N : (0 : ℝ) ≤ N)
   have hf := log_factorial_le N
   rw [hsplit] at key
-  have : (N : ℝ) * ∑ p ∈ Nat.primesLE N, log p / p ≤ N * (log N + log 4) := by
-    nlinarith
+  have : (N : ℝ) * ∑ p ∈ Nat.primesLE N, log p / p ≤ N * (log N + log 4) := by grind
   exact le_of_mul_le_mul_left this hNr
 
 /-- The convergent sum over primes of `log p / (p (p - 1))`, which bounds the contribution of
@@ -182,11 +178,7 @@ theorem sum_log_div_ge_nat (N : ℕ) :
     have h3 : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by
       rw [Nat.cast_sub hpp.one_lt.le]; simp
     rw [h3] at h2
-    have h4 : (N : ℝ) / ((p : ℝ) - 1) = (N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1)) := by
-      have : (p : ℝ) - 1 ≠ 0 := by linarith
-      have : (p : ℝ) ≠ 0 := by linarith
-      field_simp
-      ring
+    have h4 : (N : ℝ) / ((p : ℝ) - 1) = (N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1)) := by grind
     linarith
   have hsplit : ∑ p ∈ Nat.primesLE N, log p * ((N : ℝ) / p + N / ((p : ℝ) * ((p : ℝ) - 1))) =
       N * (∑ p ∈ Nat.primesLE N, log p / p +
@@ -205,7 +197,7 @@ theorem sum_log_div_ge_nat (N : ℕ) :
 
 theorem primePowerConst_nonneg : 0 ≤ primePowerConst := by
   have := sum_log_div_mul_sub_one_le ∅
-  simpa using this
+  grind
 
 /-- The constant in Mertens' first theorem proved here. -/
 noncomputable def mertens1Const : ℝ := log 4 + 1 + primePowerConst
@@ -268,9 +260,6 @@ theorem abs_log_sub_log_sub_le {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) (hb1 : b
   have e2 : 1 / a - 1 / b = (b - a) / (a * b) := by field_simp
   have e3 : b / a - 1 - (1 - a / b) = (b - a) * ((b - a) / (a * b)) := by field_simp
   have hnn : 0 ≤ (b - a) / (a * b) := div_nonneg (by linarith) (by positivity)
-  have e4 : (b - a) * ((b - a) / (a * b)) ≤ (b - a) / (a * b) := by
-    have : b - a ≤ 1 := by linarith
-    nlinarith
   rw [abs_le, e2, e1]
   constructor <;> nlinarith
 
@@ -295,8 +284,8 @@ theorem mertensG_step (N : ℕ) (hN : 2 ≤ N) :
     have h3 : ((N + 1 : ℕ) : ℝ) / N - 1 ≤ 1 := by
       push_cast
       rw [div_sub_one (by linarith), div_le_iff₀ (by linarith)]
-      linarith
-    linarith
+      grind
+    grind
   set S0 := ∑ p ∈ Nat.primesLE N, log p / p
   set S1 := ∑ p ∈ Nat.primesLE (N + 1), log p / p
   set F0 := ∑ p ∈ Nat.primesLE N, (1 : ℝ) / p
@@ -313,8 +302,7 @@ theorem mertensG_step (N : ℕ) (hN : 2 ≤ N) :
     field_simp
     ring
   have hE := abs_log_sub_log_sub_le ha hab hb1
-  have hpos : 0 ≤ 1 / a - 1 / b := by
-    rw [sub_nonneg]; exact one_div_le_one_div_of_le ha hab
+  have hpos : 0 ≤ 1 / a - 1 / b := by grind
   rw [hdiff]
   calc |(S0 - a) * (1 / a - 1 / b) + ((b - a) / b - (log b - log a))|
       ≤ |(S0 - a) * (1 / a - 1 / b)| + |(b - a) / b - (log b - log a)| := abs_add_le _ _
@@ -448,8 +436,8 @@ theorem prod_bound (K : ℕ) (σ : ℝ) (hσ : 1 / 2 ≤ σ) :
         have hs : (4 / 3 : ℝ) ≤ sqrt 2 := by
           rw [le_sqrt (by norm_num) (by norm_num)]; norm_num
         rw [inv_le_comm₀ (by positivity) (by norm_num)]
-        linarith
-      linarith
+        grind
+      grind
     have hpos : 0 < 1 - t := by linarith
     calc (1 - t)⁻¹ ≤ 4 * t + 1 := by
           rw [inv_le_iff_one_le_mul₀ hpos]
@@ -467,20 +455,14 @@ theorem sum_split (K : ℕ) (a B D E : ℝ) (ha0 : 0 < a) (hz2 : 2 ≤ exp (1 / 
   set Z := ⌊z⌋₊ with hZ
   have hZK : Z ≤ K := Nat.floor_le_of_le hzK
   have hK2 : (2 : ℝ) ≤ K := le_trans hz2 hzK
-  have hsub : Nat.primesLE Z ⊆ Nat.primesLE K := by
-    intro p hp
-    simp only [Nat.primesLE, Nat.mem_primesBelow] at hp ⊢
-    exact ⟨by omega, hp.2⟩
+  have hsub : Nat.primesLE Z ⊆ Nat.primesLE K := by grind [Nat.primesLE, Nat.mem_primesBelow]
   have hPB : Nat.primesBelow (K + 1) = Nat.primesLE K := rfl
   rw [hPB, ← Finset.sum_sdiff hsub]
   have hterm : ∀ p : ℕ, 0 < p → (p : ℝ) ^ (-(1 - a)) = (p : ℝ) ^ a * (1 / p) := by
     intro p hp
     have hp' : (0 : ℝ) < p := by exact_mod_cast hp
     rw [show -(1 - a) = a + -1 by ring, rpow_add hp', rpow_neg_one, one_div]
-  have hmemp : ∀ {N p : ℕ}, p ∈ Nat.primesLE N → p.Prime ∧ p ≤ N := by
-    intro N p hp
-    simp only [Nat.primesLE, Nat.mem_primesBelow] at hp
-    exact ⟨hp.2, by omega⟩
+  have hmemp : ∀ {N p : ℕ}, p ∈ Nat.primesLE N → p.Prime ∧ p ≤ N := by grind [Nat.primesLE, Nat.mem_primesBelow]
   -- small primes
   have hsmall : ∑ p ∈ Nat.primesLE Z, (p : ℝ) ^ (-(1 - a)) ≤
       exp 1 * ∑ p ∈ Nat.primesLE Z, (1 : ℝ) / p := by
@@ -492,7 +474,7 @@ theorem sum_split (K : ℕ) (a B D E : ℝ) (ha0 : 0 < a) (hz2 : 2 ≤ exp (1 / 
     apply mul_le_mul_of_nonneg_right _ (by positivity)
     have hpz : (p : ℝ) ≤ z := by
       have := (Nat.le_floor_iff (exp_pos _).le).mp hpZ
-      exact this
+      omega
     calc (p : ℝ) ^ a ≤ z ^ a := rpow_le_rpow (Nat.cast_nonneg _) hpz ha0.le
       _ = exp 1 := by
         rw [hz, ← exp_mul]; congr 1; field_simp
@@ -521,16 +503,11 @@ theorem sum_split (K : ℕ) (a B D E : ℝ) (ha0 : 0 < a) (hz2 : 2 ≤ exp (1 / 
       rw [log_mul ha0.ne' hlogK.ne', one_div, log_inv]; ring
     rw [this]
     have := log_le_sub_one_of_pos (mul_pos ha0 hlogK)
-    linarith
+    grind
   have hla : log (1 / a) ≤ 1 / a := by
     have := log_le_sub_one_of_pos (show 0 < 1 / a by positivity); linarith
-  have hS1 : ∑ p ∈ Nat.primesLE Z, (1 : ℝ) / p ≤ 1 / a + E := by
-    have := (abs_le.mp hMZ).2; rw [hllz] at this; linarith
-  have hS2 : ∑ p ∈ Nat.primesLE K \ Nat.primesLE Z, (1 : ℝ) / p ≤ D + 2 * E := by
-    rw [hdiff]
-    have h1 := (abs_le.mp hMZ).1; have h2 := (abs_le.mp hMK).2
-    rw [hllz] at h1
-    linarith
+  have hS1 : ∑ p ∈ Nat.primesLE Z, (1 : ℝ) / p ≤ 1 / a + E := by grind
+  have hS2 : ∑ p ∈ Nat.primesLE K \ Nat.primesLE Z, (1 : ℝ) / p ≤ D + 2 * E := by grind
   have e0 : 0 ≤ exp 1 := (exp_pos 1).le
   have := mul_le_mul_of_nonneg_left hS1 e0
   have := mul_le_mul_of_nonneg_left hS2 hB
@@ -547,27 +524,12 @@ theorem pigeon (n K : ℕ) (hK : 1 ≤ K)
     apply hc
     refine ⟨i, hi.1, hi.2, fun p pp hKp hd => hp ⟨p, pp, hKp, hd⟩⟩
   let i : ℕ → ℕ := fun j => if hj : j * K ≤ n then Classical.choose (H _ hj) else 1
-  have hi1 : ∀ j, 1 ≤ i j ∧ i j ≤ K := by
-    intro j
-    by_cases hj : j * K ≤ n
-    · have := Classical.choose_spec (H _ hj)
-      simp only [i, hj, dite_true]
-      exact ⟨this.1, this.2.1⟩
-    · simp only [i, hj, dite_false]
-      exact ⟨le_rfl, hK⟩
-  have hi2 : ∀ j, j * K ≤ n → ∀ p, Nat.Prime p → K < p → ¬ p ∣ (j * K + i j) := by
-    intro j hj
-    have := Classical.choose_spec (H _ hj)
-    simp only [i, hj, dite_true]
-    exact this.2.2
+  have hi1 : ∀ j, 1 ≤ i j ∧ i j ≤ K := by grind
+  have hi2 : ∀ j, j * K ≤ n → ∀ p, Nat.Prime p → K < p → ¬ p ∣ (j * K + i j) := by grind
   let g : ℕ → ℕ := fun j => j * K + i j
   have hmono : StrictMono g := by
     apply strictMono_nat_of_lt_succ
-    intro j
-    have h1 := hi1 j
-    have h2 := hi1 (j + 1)
-    simp only [g]
-    nlinarith
+    grind
   have hcard : (Finset.range (n / K)).card ≤ (Nat.smoothNumbersUpTo n (K + 1)).card := by
     apply Finset.card_le_card_of_injOn g
     · intro j hj
@@ -575,15 +537,11 @@ theorem pigeon (n K : ℕ) (hK : 1 ≤ K)
       have hjK : (j + 1) * K ≤ n := by
         calc (j + 1) * K ≤ (n / K) * K := Nat.mul_le_mul_right _ hj
           _ ≤ n := Nat.div_mul_le_self n K
-      have hjK' : j * K ≤ n := le_trans (Nat.mul_le_mul_right _ (Nat.le_succ j)) hjK
       simp only [Finset.mem_coe, Nat.mem_smoothNumbersUpTo]
       have h1 := hi1 j
       refine ⟨?_, ?_⟩
       · simp only [g]; nlinarith
-      · rw [Nat.mem_smoothNumbers']
-        intro p pp hd
-        by_contra hlt
-        exact hi2 j hjK' p pp (by omega) hd
+      · grind [Nat.mem_smoothNumbers']
     · exact hmono.injective.injOn
   simp at hcard
   omega
@@ -617,13 +575,13 @@ theorem rankin (n K : ℕ) (σ : ℝ) (hσ : 0 < σ) :
     intro m hm
     have hmn := (Nat.mem_smoothNumbersUpTo.mp hm).1
     have hm0 : m ≠ 0 := Nat.ne_zero_of_mem_smoothNumbers (hmem m hm)
-    have hmpos : (0 : ℝ) < m := by exact_mod_cast Nat.pos_of_ne_zero hm0
+    have hmpos : (0 : ℝ) < m := by positivity
     rw [hf, rpow_neg hmpos.le]
     have : (m : ℝ) ^ σ ≤ (n : ℝ) ^ σ :=
       rpow_le_rpow hmpos.le (by exact_mod_cast hmn) hσ.le
     have hp : 0 < (m : ℝ) ^ σ := rpow_pos_of_pos hmpos _
     rw [← div_eq_mul_inv, le_div_iff₀ hp]
-    simpa using this
+    grind
   rw [← Finset.mul_sum] at h1
   calc (T.card : ℝ) ≤ (n : ℝ) ^ σ * ∑ m ∈ T, f m := h1
     _ ≤ (n : ℝ) ^ σ * ∏ p ∈ Nat.primesBelow (K + 1), (1 - f p)⁻¹ :=
@@ -652,7 +610,7 @@ theorem key (c b E : ℝ) (hc : 0 < c) (hc1 : c < 1) (hb : 0 < b) (hθ : c * b <
     push Not at hh
     have hL0 : 0 ≤ L := log_nonneg (by exact_mod_cast hn)
     have : log L ≤ 0 := log_nonpos hL0 hh
-    linarith
+    grind
   have hLΛ : 0 < L * Λ := by positivity
   have hSpos : 0 < S := sqrt_pos.mpr hLΛ
   have hS2 : S ^ 2 = L * Λ := sq_sqrt hLΛ.le
@@ -686,9 +644,7 @@ theorem key (c b E : ℝ) (hc : 0 < c) (hc1 : c < 1) (hb : 0 < b) (hθ : c * b <
             _ = 2 := rpow_one 2
         have e2 : y ^ a = L ^ (c * b) := by
           rw [hy, ← exp_mul, haS, rpow_def_of_pos (by linarith)]
-          congr 1
-          rw [hΛ]
-          ring
+          grind
         rw [e2]
         exact mul_le_mul_of_nonneg_right e1 (rpow_nonneg (by linarith) _)
   have hD : a * log K ≤ 1 + Λ := by
@@ -697,19 +653,11 @@ theorem key (c b E : ℝ) (hc : 0 < c) (hc1 : c < 1) (hb : 0 < b) (hθ : c * b <
         _ = log 2 + c * S := by rw [log_mul (by norm_num) (by positivity), hy, log_exp]
     have l2 : log 2 < 1 := by
       have := log_two_lt_d9; linarith
-    have l3 : a * log K ≤ a * log 2 + c * b * Λ := by
-      have := mul_le_mul_of_nonneg_left l1 ha0.le
-      nlinarith
-    have l4 : a * log 2 ≤ 1 := by
-      have := log_pos (show (1 : ℝ) < 2 by norm_num); nlinarith
     nlinarith
   have hsum := sum_split K a (2 * L ^ (c * b)) (1 + Λ) E ha0 hz2 hzK hKa hD hE
   rw [hinv] at hsum
   have hprod := prod_bound K (1 - a) (by linarith)
   have hrank := rankin n K (1 - a) (by linarith)
-  have haL : a * L = b * S := by
-    rw [ha, div_mul_eq_mul_div, div_eq_iff hSpos.ne']
-    linear_combination (-b) * hS2
   have hcard : ((Nat.smoothNumbersUpTo n (K + 1)).card : ℝ) ≤ (n : ℝ) / (4 * y) := by
     calc ((Nat.smoothNumbersUpTo n (K + 1)).card : ℝ)
         ≤ (n : ℝ) ^ (1 - a) * exp (4 * ∑ p ∈ Nat.primesBelow (K + 1), (p : ℝ) ^ (-(1 - a))) :=
@@ -717,24 +665,23 @@ theorem key (c b E : ℝ) (hc : 0 < c) (hc1 : c < 1) (hb : 0 < b) (hθ : c * b <
       _ ≤ (n : ℝ) ^ (1 - a) * exp ((b - c) * S - 2 * log 2) := by
           apply mul_le_mul_of_nonneg_left _ (rpow_nonneg hnpos.le _)
           apply exp_le_exp.mpr
-          linarith
+          grind
       _ = exp (L - c * S - 2 * log 2) := by
           rw [rpow_def_of_pos hnpos, ← exp_add, ← hL]
-          congr 1
-          linarith
+          grind
       _ = (n : ℝ) / (4 * y) := by
           rw [exp_sub, exp_sub, hL, exp_log hnpos, ← hy,
             show (2 : ℝ) * log 2 = log 4 by
               rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; norm_num,
             exp_log (by norm_num)]
-          field_simp
+          ring
   have hn4 : 4 * y < n := by
     have : exp (c * S + 2 * log 2) < exp L := exp_lt_exp.mpr h5
     rw [exp_add, hL, exp_log hnpos, ← hy,
       show (2 : ℝ) * log 2 = log 4 by
         rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; norm_num,
       exp_log (by norm_num)] at this
-    linarith
+    grind
   have hKn : K ≤ n := by
     have : (K : ℝ) ≤ n := by linarith
     exact_mod_cast this
@@ -745,15 +692,15 @@ theorem key (c b E : ℝ) (hc : 0 < c) (hc1 : c < 1) (hb : 0 < b) (hθ : c * b <
     have h := Nat.lt_div_mul_add (a := n) (b := K) (by omega)
     have h' : (n : ℝ) < ((n / K : ℕ) : ℝ) * K + K := by exact_mod_cast h
     rw [div_sub_one hKpos.ne', div_lt_iff₀ hKpos]
-    linarith
+    grind
   have hlt : ((Nat.smoothNumbersUpTo n (K + 1)).card : ℝ) < ((n / K : ℕ) : ℝ) := by
     have e1 : (n : ℝ) / (4 * y) ≤ (n : ℝ) / (2 * K) :=
       div_le_div_of_nonneg_left hnpos.le (by positivity) (by linarith)
     have e2 : (n : ℝ) / (2 * K) < (n : ℝ) / K - 1 := by
       have : 1 < (n : ℝ) / (2 * K) := by rw [lt_div_iff₀ (by positivity)]; linarith
       have : (n : ℝ) / K = 2 * ((n : ℝ) / (2 * K)) := by field_simp
-      linarith
-    linarith
+      grind
+    grind
   have hP := pigeon n K hK1 (by exact_mod_cast hlt)
   have hkK : K ≤ Erdos962.k n := Nat.le_findGreatest hKn hP
   have : y ≤ (Erdos962.k n : ℝ) := le_trans hKy (by exact_mod_cast hkK)
@@ -773,10 +720,6 @@ theorem eventually_conds (c b E : ℝ) (hc : 0 < c) (hc1 : c < 1) (hb : 0 < b) (
   have hδ0pos : 0 < δ0 := by rw [hδ0]; linarith
   set M := max (max 1 (1 / (c * b))) (max (4 * exp 1 / (δ0 * b)) (1 + 2 * E)) with hM
   set W := (2 * log 2 + 4 * exp 1 * E) / δ0 with hW
-  have hW0 : 0 ≤ W := by
-    have := log_pos (show (1 : ℝ) < 2 by norm_num)
-    have := exp_pos 1
-    positivity
   have f1 : ∀ᶠ L : ℝ in atTop, M ≤ log L := tendsto_log_atTop.eventually_ge_atTop M
   have hη : (0 : ℝ) < 1 / (4 * b ^ 2 + 4) := by positivity
   have f2 := isLittleO_log_id_atTop.bound hη
@@ -858,10 +801,7 @@ theorem lower_c (c : ℝ) (hc : 0 < c) (hc2 : c < 1 / sqrt 2) :
   set b := (c + 1 / (2 * c)) / 2 with hb
   have hcb : c * b = (c ^ 2 + 1 / 2) / 2 := by rw [hb]; field_simp
   have hθ : c * b < 1 / 2 := by rw [hcb]; linarith
-  have hbc : c < b := by
-    rw [hb]
-    have : c < 1 / (2 * c) := by rw [lt_div_iff₀ (by positivity)]; nlinarith
-    linarith
+  have hbc : c < b := by nlinarith
   have hb0 : 0 < b := by linarith
   have hc1 : c < 1 := by nlinarith
   have hE := OMALib.Mertens.abs_sum_inv_sub_log_log_le
@@ -886,8 +826,7 @@ theorem OMA.solution : type_of% @Erdos962.erdos_962.variants.tang_lower_bound :=
       rcases this.lt_or_eq with h | h
       · exact h
       · rw [← h] at hn; simp at hn; linarith
-    positivity
-  have hs : 0 < sqrt 2 := by positivity
+    nlinarith
   refine ⟨fun n => max 0 (1 / sqrt 2 -
     log (Erdos962.k n : ℝ) / sqrt (log n * log (log n))), ?_, ?_⟩
   · intro δ hδ
@@ -895,8 +834,7 @@ theorem OMA.solution : type_of% @Erdos962.erdos_962.variants.tang_lower_bound :=
     have hd0 : 0 < d := lt_min (by linarith) (by positivity)
     have hd1 : d ≤ 1 / (2 * sqrt 2) := min_le_right _ _
     have hd2 : d ≤ δ / 2 := min_le_left _ _
-    have hhalf : 1 / (2 * sqrt 2) < 1 / sqrt 2 := by
-      apply one_div_lt_one_div_of_lt hs; linarith
+    have hhalf : 1 / (2 * sqrt 2) < 1 / sqrt 2 := by norm_num
     have hev := E962.lower_c (1 / sqrt 2 - d) (by linarith) (by linarith)
     filter_upwards [hev, hSpos] with n hn hS
     have hq : 1 / sqrt 2 - d ≤ log (Erdos962.k n : ℝ) /

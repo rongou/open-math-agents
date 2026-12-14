@@ -1,98 +1,54 @@
 import OMAReductions.R_InvariantSubspaceProblem_Invariant_subspace_problem_R1
 
--- Step InvariantSubspaceProblem.Invariant_subspace_problem.R1.H1
--- Credit: @caa1982
+/-!
+Original proof and first solve: caa1982, PR 7445.
+Shortening: ANaka. A nonzero scalar shift supplies its kernel or closed range
+as the invariant subspace. A scalar operator preserves a coordinate hyperplane.
+-/
 
 open scoped lp
 
-private lemma span_singleton_ne_top (v : ℓ²(ℕ, ℂ)) :
-    Submodule.span ℂ ({v} : Set ℓ²(ℕ, ℂ)) ≠ ⊤ := by
-  intro htop
-  let e0 : ℓ²(ℕ, ℂ) := lp.single 2 (0 : ℕ) (1 : ℂ)
-  let e1 : ℓ²(ℕ, ℂ) := lp.single 2 (1 : ℕ) (1 : ℂ)
-  have he0 : e0 ∈ Submodule.span ℂ ({v} : Set ℓ²(ℕ, ℂ)) := by rw [htop]; trivial
-  have he1 : e1 ∈ Submodule.span ℂ ({v} : Set ℓ²(ℕ, ℂ)) := by rw [htop]; trivial
-  obtain ⟨c0, hc0⟩ := Submodule.mem_span_singleton.mp he0
-  obtain ⟨c1, hc1⟩ := Submodule.mem_span_singleton.mp he1
-  have h00 : c0 * v 0 = 1 := by
-    have := congr_arg (fun f : ℓ²(ℕ, ℂ) => f 0) hc0
-    simpa [e0] using this
-  have h01 : c0 * v 1 = 0 := by
-    have := congr_arg (fun f : ℓ²(ℕ, ℂ) => f 1) hc0
-    simpa [e0] using this
-  have h10 : c1 * v 0 = 0 := by
-    have := congr_arg (fun f : ℓ²(ℕ, ℂ) => f 0) hc1
-    simpa [e1] using this
-  have h11 : c1 * v 1 = 1 := by
-    have := congr_arg (fun f : ℓ²(ℕ, ℂ) => f 1) hc1
-    simpa [e1] using this
-  have hcontra : (1 : ℂ) = 0 := by
-    calc (1 : ℂ) = (c0 * v 0) * (c1 * v 1) := by rw [h00, h11, mul_one]
-      _ = (c0 * v 1) * (c1 * v 0) := by ring
-      _ = 0 := by rw [h01, zero_mul]
-  exact one_ne_zero hcontra
-
-private lemma eigenline_invariant (T : ℓ²(ℕ, ℂ) →L[ℂ] ℓ²(ℕ, ℂ)) (z : ℂ) (v : ℓ²(ℕ, ℂ))
-    (hv0 : v ≠ 0) (hv : T v = z • v) :
-    Nonempty (InvariantSubspaceProblem.ClosedInvariantSubspace T) := by
-  refine ⟨⟨Submodule.span ℂ {v}, ?_, span_singleton_ne_top v, Submodule.closed_of_finiteDimensional _, ?_⟩⟩
-  · rw [Ne, Submodule.span_singleton_eq_bot]
-    exact hv0
-  · rw [Submodule.map_le_iff_le_comap, Submodule.span_le]
-    intro x hx
-    rw [Set.mem_singleton_iff] at hx
-    rw [hx]
-    change T v ∈ Submodule.span ℂ {v}
-    rw [hv]
-    exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self v)
-
 theorem OMA.solution : OMA.R_InvariantSubspaceProblem_Invariant_subspace_problem_R1.H1 := by
   intro T z h
-  let S : ℓ²(ℕ, ℂ) →L[ℂ] ℓ²(ℕ, ℂ) := T - z • ContinuousLinearMap.id ℂ ℓ²(ℕ, ℂ)
-  rcases h with hni | hnd
-  · have hker : ∃ v : ℓ²(ℕ, ℂ), v ≠ 0 ∧ S v = 0 := by
-      unfold Function.Injective at hni
-      push Not at hni
-      obtain ⟨x, y, hxy, hne⟩ := hni
-      exact ⟨x - y, sub_ne_zero.mpr hne, by rw [map_sub, hxy, sub_self]⟩
-    obtain ⟨v, hv0, hSv⟩ := hker
-    have hTv : T v = z • v := by
-      have : T v - z • v = 0 := by simpa [S] using hSv
-      exact sub_eq_zero.mp this
-    exact eigenline_invariant T z v hv0 hTv
-  · by_cases hS0 : S = 0
-    · let e0 : ℓ²(ℕ, ℂ) := lp.single 2 (0 : ℕ) (1 : ℂ)
-      have he0 : e0 ≠ 0 := by
-        intro h0
-        have := congr_arg (fun f : ℓ²(ℕ, ℂ) => f 0) h0
-        simp [e0] at this
-      have hTe0 : T e0 = z • e0 := by
-        have hSe0 : S e0 = 0 := by rw [hS0]; rfl
-        have : T e0 - z • e0 = 0 := by simpa [S] using hSe0
-        exact sub_eq_zero.mp this
-      exact eigenline_invariant T z e0 he0 hTe0
-    · let W : Submodule ℂ ℓ²(ℕ, ℂ) := (LinearMap.range S.toLinearMap).topologicalClosure
-      refine ⟨⟨W, ?_, ?_, isClosed_closure, ?_⟩⟩
-      · intro hbot
-        apply hS0
-        apply ContinuousLinearMap.ext
-        intro x
-        have hx : S x ∈ W := Submodule.le_topologicalClosure _ ⟨x, rfl⟩
-        rw [hbot, Submodule.mem_bot] at hx
-        exact hx
-      · intro htop
-        apply hnd
-        rw [DenseRange, dense_iff_closure_eq]
-        have hset : (W : Set ℓ²(ℕ, ℂ)) = Set.univ := by rw [htop]; rfl
-        have hcoe : (W : Set ℓ²(ℕ, ℂ)) = closure (Set.range (T - z • ContinuousLinearMap.id ℂ ℓ²(ℕ, ℂ))) := rfl
-        rw [← hcoe]
-        exact hset
-      · calc Submodule.map T.toLinearMap (LinearMap.range S.toLinearMap).topologicalClosure
-            ≤ (Submodule.map T.toLinearMap (LinearMap.range S.toLinearMap)).topologicalClosure :=
-              Submodule.topologicalClosure_map T _
-          _ ≤ (LinearMap.range S.toLinearMap).topologicalClosure := by
-              apply Submodule.topologicalClosure_mono
-              rintro _ ⟨_, ⟨x, rfl⟩, rfl⟩
-              refine ⟨T x, ?_⟩
-              change S (T x) = T (S x)
-              simp [S, map_sub, map_smul]
+  let S := T - z • ContinuousLinearMap.id ℂ ℓ²(ℕ, ℂ)
+  by_cases hS : S = 0
+  · have hT : T = z • ContinuousLinearMap.id ℂ ℓ²(ℕ, ℂ) := sub_eq_zero.mp hS
+    let P := lp.evalCLM ℂ (fun _ : ℕ => ℂ) 2 0
+    refine ⟨⟨P.ker, ?_, ?_, P.isClosed_ker, ?_⟩⟩
+    · intro hb
+      have hm : lp.single 2 1 (1 : ℂ) ∈ P.ker := by
+        simp [P, lp.evalCLM, LinearMap.mem_ker]
+      rw [hb, Submodule.mem_bot] at hm
+      have := congrArg (fun v : ℓ²(ℕ, ℂ) => v 1) hm
+      simpa using this
+    · intro ht
+      have hm : lp.single 2 0 (1 : ℂ) ∈ P.ker := ht ▸ Submodule.mem_top
+      simpa [P, lp.evalCLM, LinearMap.mem_ker] using hm
+    · rw [Submodule.map_le_iff_le_comap]
+      intro v hv
+      change P (T v) = 0
+      simp [hT, show P v = 0 from hv]
+  have hc (v) : S (T v) = T (S v) := by simp [S, map_sub, map_smul]
+  rcases h with hi | hd
+  · refine ⟨⟨S.ker, ?_, ?_, S.isClosed_ker, ?_⟩⟩
+    · exact fun hb => hi (LinearMap.ker_eq_bot.mp hb)
+    · intro ht
+      apply hS
+      apply ContinuousLinearMap.ext
+      intro v
+      exact LinearMap.congr_fun (LinearMap.ker_eq_top.mp ht) v
+    · rw [Submodule.map_le_iff_le_comap]
+      intro v hv
+      change S (T v) = 0
+      rw [hc, show S v = 0 from hv, map_zero]
+  · refine ⟨⟨(LinearMap.range S.toLinearMap).topologicalClosure, ?_, ?_, isClosed_closure, ?_⟩⟩
+    · intro hb
+      apply hS
+      apply ContinuousLinearMap.ext
+      intro v
+      have hv := Submodule.le_topologicalClosure (LinearMap.range S.toLinearMap) ⟨v, rfl⟩
+      simpa [hb] using hv
+    · exact fun ht => hd (Submodule.dense_iff_topologicalClosure_eq_top.mpr ht)
+    · refine (Submodule.topologicalClosure_map T _).trans (Submodule.topologicalClosure_mono ?_)
+      rintro _ ⟨_, ⟨v, rfl⟩, rfl⟩
+      exact ⟨T v, hc v⟩

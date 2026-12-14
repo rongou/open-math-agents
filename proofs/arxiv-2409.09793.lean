@@ -6,7 +6,6 @@ import Mathlib
 -- (omega^(p^2) - 1)(omega^(q^2) - 1) - (omega^(pq) - 1)^2, and writing
 -- exp(2 i t) - 1 = 2 i sin(t) exp(i t) reduces vanishing to N dividing a square.
 
-namespace OMA.Proof_arxiv_2409_09793
 
 open OMA.S_arxiv_2409_09793 Complex
 
@@ -16,24 +15,24 @@ noncomputable def th (N : ℕ) (t : ℤ) : ℝ := t * Real.pi / N
 /-- exp(2πit/N) for an integer t. -/
 noncomputable def E (N : ℕ) (t : ℤ) : ℂ := Complex.exp (2 * (th N t : ℂ) * Complex.I)
 
-theorem th_add (N : ℕ) (s t : ℤ) : th N (s + t) = th N s + th N t := by
+theorem q1 (N : ℕ) (s t : ℤ) : th N (s + t) = th N s + th N t := by
   unfold th; push_cast; ring
 
-theorem E_add (N : ℕ) (s t : ℤ) : E N (s + t) = E N s * E N t := by
+theorem q2 (N : ℕ) (s t : ℤ) : E N (s + t) = E N s * E N t := by
   unfold E
-  rw [← Complex.exp_add, th_add]
+  rw [← Complex.exp_add, q1]
   congr 1
   push_cast
   ring
 
-theorem omega_pow (N : ℕ) (n : ℕ) : ω N ^ n = E N n := by
+theorem q3 (N : ℕ) (n : ℕ) : ω N ^ n = E N n := by
   unfold ω E th
   rw [← Complex.exp_nat_mul]
   congr 1
   push_cast
   ring
 
-theorem E_sub_one (N : ℕ) (t : ℤ) :
+theorem q4 (N : ℕ) (t : ℤ) :
     E N t - 1 = 2 * Complex.I * (Real.sin (th N t) : ℂ) * Complex.exp ((th N t : ℂ) * Complex.I) := by
   unfold E
   rw [Complex.ofReal_sin, Complex.sin]
@@ -45,7 +44,7 @@ theorem E_sub_one (N : ℕ) (t : ℤ) :
   rw [h1]
   linear_combination (-(Complex.I ^ 2)) * h2 + (Complex.exp (z * Complex.I) ^ 2 - 1) * Complex.I_sq
 
-theorem sin_th_ne (N : ℕ) (hN : 0 < N) (t : ℤ) (h : ¬ (N : ℤ) ∣ t) : Real.sin (th N t) ≠ 0 := by
+theorem q5 (N : ℕ) (hN : 0 < N) (t : ℤ) (h : ¬ (N : ℤ) ∣ t) : Real.sin (th N t) ≠ 0 := by
   intro h0
   rw [Real.sin_eq_zero_iff] at h0
   obtain ⟨n, hn⟩ := h0
@@ -58,7 +57,7 @@ theorem sin_th_ne (N : ℕ) (hN : 0 < N) (t : ℤ) (h : ¬ (N : ℤ) ∣ t) : Re
     nlinarith [Real.pi_pos, hn]
   exact_mod_cast this
 
-theorem not_dvd_sq (N : ℕ) (hsq : Squarefree N) (p : ℤ) (hp : p ≠ 0) (hlt : p.natAbs < N) :
+theorem q6 (N : ℕ) (hsq : Squarefree N) (p : ℤ) (hp : p ≠ 0) (hlt : p.natAbs < N) :
     ¬ (N : ℤ) ∣ p ^ 2 := by
   intro h
   rw [Int.natCast_dvd, Int.natAbs_pow] at h
@@ -67,30 +66,30 @@ theorem not_dvd_sq (N : ℕ) (hsq : Squarefree N) (p : ℤ) (hp : p ≠ 0) (hlt 
   have := Nat.le_of_dvd hpos this
   omega
 
-theorem E_ne_zero (N : ℕ) (t : ℤ) : E N t ≠ 0 := Complex.exp_ne_zero _
+theorem q7 (N : ℕ) (t : ℤ) : E N t ≠ 0 := Complex.exp_ne_zero _
 
-theorem E_sub_one_ne (N : ℕ) (hN : 0 < N) (hsq : Squarefree N) (p : ℤ) (hp : p ≠ 0)
+theorem q8 (N : ℕ) (hN : 0 < N) (hsq : Squarefree N) (p : ℤ) (hp : p ≠ 0)
     (hlt : p.natAbs < N) : E N (p ^ 2) - 1 ≠ 0 := by
-  rw [E_sub_one]
-  have := sin_th_ne N hN (p ^ 2) (not_dvd_sq N hsq p hp hlt)
+  rw [q4]
+  have := q5 N hN (p ^ 2) (q6 N hsq p hp hlt)
   have h2 : (2 : ℂ) * Complex.I ≠ 0 := mul_ne_zero two_ne_zero Complex.I_ne_zero
   exact mul_ne_zero (mul_ne_zero h2 (by exact_mod_cast this)) (Complex.exp_ne_zero _)
 
 /-- The 2 × 2 core: E(x² + y²) − E(2xy) ≠ 0 for distinct residues. -/
-theorem core2 (N : ℕ) (hN : 0 < N) (hsq : Squarefree N) (x y : ℕ) (hx : x < N) (hy : y < N)
+theorem q9 (N : ℕ) (hN : 0 < N) (hsq : Squarefree N) (x y : ℕ) (hx : x < N) (hy : y < N)
     (hxy : x ≠ y) :
     E N (x * x) * E N (y * y) - E N (x * y) * E N (y * x) ≠ 0 := by
   have key : E N (x * x) * E N (y * y) - E N (x * y) * E N (y * x) =
       E N (2 * x * y) * (E N (((y : ℤ) - x) ^ 2) - 1) := by
-    rw [← E_add, ← E_add, mul_sub, ← E_add, mul_one]
+    rw [← q2, ← q2, mul_sub, ← q2, mul_one]
     congr 2 <;> ring
   rw [key]
-  refine mul_ne_zero (E_ne_zero _ _) (E_sub_one_ne N hN hsq _ ?_ ?_)
+  refine mul_ne_zero (q7 _ _) (q8 N hN hsq _ ?_ ?_)
   · omega
   · omega
 
 /-- The 3 × 3 core. -/
-theorem core3 (N : ℕ) (hN : 0 < N) (hsq : Squarefree N) (x y z : ℕ) (hx : x < N) (hy : y < N)
+theorem q10 (N : ℕ) (hN : 0 < N) (hsq : Squarefree N) (x y z : ℕ) (hx : x < N) (hy : y < N)
     (hz : z < N) (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) :
     E N (x * x) * E N (y * y) * E N (z * z) - E N (x * x) * E N (y * z) * E N (z * y) -
       E N (x * y) * E N (y * x) * E N (z * z) + E N (x * y) * E N (y * z) * E N (z * x) +
@@ -109,23 +108,23 @@ theorem core3 (N : ℕ) (hN : 0 < N) (hsq : Squarefree N) (x y z : ℕ) (hx : x 
       E N (x * z) * E N (y * x) * E N (z * y) - E N (x * z) * E N (y * y) * E N (z * x) =
       E N A * ((E N (p ^ 2) - 1) * (E N (q ^ 2) - 1) - (E N (p * q) - 1) ^ 2) := by
     have e1 : E N (x * x) * E N (y * y) * E N (z * z) = E N A * E N (p ^ 2) * E N (q ^ 2) := by
-      rw [← E_add, ← E_add, ← E_add, ← E_add]; congr 1; ring
+      rw [← q2, ← q2, ← q2, ← q2]; congr 1; ring
     have e2 : E N (x * x) * E N (y * z) * E N (z * y) = E N A * E N (p * q) * E N (p * q) := by
-      rw [← E_add, ← E_add, ← E_add, ← E_add]; congr 1; ring
+      rw [← q2, ← q2, ← q2, ← q2]; congr 1; ring
     have e3 : E N (x * y) * E N (y * x) * E N (z * z) = E N A * E N (q ^ 2) := by
-      rw [← E_add, ← E_add, ← E_add]; congr 1; ring
+      rw [← q2, ← q2, ← q2]; congr 1; ring
     have e4 : E N (x * y) * E N (y * z) * E N (z * x) = E N A * E N (p * q) := by
-      rw [← E_add, ← E_add, ← E_add]; congr 1; ring
+      rw [← q2, ← q2, ← q2]; congr 1; ring
     have e5 : E N (x * z) * E N (y * x) * E N (z * y) = E N A * E N (p * q) := by
-      rw [← E_add, ← E_add, ← E_add]; congr 1; ring
+      rw [← q2, ← q2, ← q2]; congr 1; ring
     have e6 : E N (x * z) * E N (y * y) * E N (z * x) = E N A * E N (p ^ 2) := by
-      rw [← E_add, ← E_add, ← E_add]; congr 1; ring
+      rw [← q2, ← q2, ← q2]; congr 1; ring
     rw [e1, e2, e3, e4, e5, e6]
     ring
   rw [key]
-  refine mul_ne_zero (E_ne_zero _ _) ?_
+  refine mul_ne_zero (q7 _ _) ?_
   intro hD
-  rw [E_sub_one, E_sub_one, E_sub_one] at hD
+  rw [q4, q4, q4] at hD
   set sP := Real.sin (th N (p ^ 2))
   set sQ := Real.sin (th N (q ^ 2))
   set sR := Real.sin (th N (p * q))
@@ -156,15 +155,15 @@ theorem core3 (N : ℕ) (hN : 0 < N) (hsq : Squarefree N) (x y z : ℕ) (hx : x 
     rcases mul_eq_zero.1 h4 with h | h
     · exact Or.inl (mul_eq_zero.1 h)
     · exact Or.inr h
-  have hsP : sP ≠ 0 := sin_th_ne N hN _ (not_dvd_sq N hsq p hp0 hpl)
-  have hsQ : sQ ≠ 0 := sin_th_ne N hN _ (not_dvd_sq N hsq q hq0 hql)
-  have hsm := sin_th_ne N hN _ (not_dvd_sq N hsq (p - q) hpq0 hpql)
+  have hsP : sP ≠ 0 := q5 N hN _ (q6 N hsq p hp0 hpl)
+  have hsQ : sQ ≠ 0 := q5 N hN _ (q6 N hsq q hq0 hql)
+  have hsm := q5 N hN _ (q6 N hsq (p - q) hpq0 hpql)
   rcases h4' with (h | h) | h
   · exact hsP h
   · exact hsQ h
   · exact hsm h
 
-theorem main_proof : ∀ N : ℕ, 4 ≤ N → Squarefree N → ∀ K : Finset (Fin N),
+theorem q11 : ∀ N : ℕ, 4 ≤ N → Squarefree N → ∀ K : Finset (Fin N),
     (K.card = 2 ∨ K.card = 3) → (fourierPrincipal N K).det ≠ 0 := by
   intro N hN4 hsq K hK
   have hN : 0 < N := by omega
@@ -172,7 +171,7 @@ theorem main_proof : ∀ N : ℕ, 4 ≤ N → Squarefree N → ∀ K : Finset (F
       E N ((((i : Fin N) : ℕ) : ℤ) * (((j : Fin N) : ℕ) : ℤ)) := by
     intro i j
     unfold fourierPrincipal
-    rw [Matrix.of_apply, omega_pow]
+    rw [Matrix.of_apply, q3]
     push_cast; rfl
   have hinj : ∀ (i j : K), i ≠ j → ((i : Fin N) : ℕ) ≠ ((j : Fin N) : ℕ) := by
     intro i j hij h
@@ -183,7 +182,7 @@ theorem main_proof : ∀ N : ℕ, 4 ≤ N → Squarefree N → ∀ K : Finset (F
     simp only [Matrix.submatrix_apply, hval]
     have h01 : e 0 ≠ e 1 := fun h => by
       have := e.injective h; exact absurd this (by decide)
-    have := core2 N hN hsq _ _ ((e 0 : Fin N).isLt) ((e 1 : Fin N).isLt) (hinj _ _ h01)
+    have := q9 N hN hsq _ _ ((e 0 : Fin N).isLt) ((e 1 : Fin N).isLt) (hinj _ _ h01)
     exact this
   · let e := (K.orderIsoOfFin h3).toEquiv
     rw [← Matrix.det_submatrix_equiv_self e, Matrix.det_fin_three]
@@ -194,11 +193,9 @@ theorem main_proof : ∀ N : ℕ, 4 ≤ N → Squarefree N → ∀ K : Finset (F
       have := e.injective h; exact absurd this (by decide)
     have h12 : e 1 ≠ e 2 := fun h => by
       have := e.injective h; exact absurd this (by decide)
-    have := core3 N hN hsq _ _ _ ((e 0 : Fin N).isLt) ((e 1 : Fin N).isLt) ((e 2 : Fin N).isLt)
+    have := q10 N hN hsq _ _ _ ((e 0 : Fin N).isLt) ((e 1 : Fin N).isLt) ((e 2 : Fin N).isLt)
       (hinj _ _ h01) (hinj _ _ h02) (hinj _ _ h12)
     exact this
 
-end OMA.Proof_arxiv_2409_09793
 
-open OMA.Proof_arxiv_2409_09793 in
-theorem OMA.solution : type_of% @OMA.S_arxiv_2409_09793.main := main_proof
+theorem OMA.solution : type_of% @OMA.S_arxiv_2409_09793.main := q11

@@ -1,0 +1,22 @@
+{
+  "id": "nicholson-blowflies-smith-conjecture",
+  "title": "Smith's conjecture for Nicholson's blowflies equation (local stability implies global attractivity)",
+  "statement": "Nicholson's blowflies equation $N'(u)=-\\delta N(u)+pN(u-h)e^{-\\gamma N(u-h)}$, after rescaling ($\\tau=h\\delta$, $q=p/\\delta$, $x=\\gamma N$), becomes $x'(t)=-x(t)+q\\,x(t-\\tau)e^{-x(t-\\tau)}$ with $q>1$, $\\tau>0$, on positive solutions. Its positive equilibrium $x^*=\\ln q$ has linearization $y'=-y-c\\,y(t-\\tau)$ with $c=\\ln q-1$. It is locally asymptotically stable iff either $c\\le 1$, or $c>1$ and $\\tau<\\tau_c(c):=\\arccos(-1/c)/\\sqrt{c^2-1}$. H. L. Smith conjectured that local asymptotic stability implies global attractivity of $x^*$ for all positive solutions. Known: global attractivity holds if $\\ln q\\le 2$, i.e. $c\\le1$ (Győri–Trofimchuk), and, by Liz–Tkachenko–Trofimchuk (SIAM J. Math. Anal.), if $c>0$ and $e^{-\\tau}>c\\,\\ln\\frac{c^2+c}{c^2+1}$. A thin gap remains between this curve and the local-stability boundary $\\tau=\\tau_c(c)$. The same paper's Conjecture 2.1 is the general version for $x'=-\\delta x+w(x(t-h))$ with negative Schwarzian, which contains Smith's conjecture and the (now proved) Wright conjecture.\n\n**Question.** Settle Smith's conjecture, or make certified partial progress in one of two ways. (a) Counterexample: exhibit rational $(q,\\tau)$ with $\\tau<\\tau_c$ and a certified nonconstant periodic (e.g. slowly oscillating) positive solution. (b) Proof: certify global attractivity at an explicit parameter point, or on a rational box of $(c,\\tau)$, lying strictly inside the gap region.",
+  "why_open": "Liz, Tkachenko and Trofimchuk (arXiv math/0112047, SIAM J. Math. Anal.) proved the criterion above. They report a 'surprising proximity' between the global and local stability boundaries and say their computations support Smith's conjecture, but they do not prove it. For the global-stability background (dichotomy results for delay equations with negative Schwarzian), see Liz and Röst (arXiv 0807.3452). The analogous Wright conjecture (delta=0) needed a computer-assisted proof near the Hopf point (van den Berg–Jaquette 2018), and the related Jones conjecture was proved by Jaquette (arXiv 1801.09806). A 2025 preprint (arXiv 2502.15965) extends the 37/24-type criterion to Wright-type equations with negative Schwarzian but does not treat the Nicholson gap. Two Dec 2026 searches for 2023–2026 work on Smith's conjecture found only papers on non-autonomous, diffusive or multi-delay variants and none resolving it. Confidence is moderate, because some later partial region improvements may exist that I did not find.",
+  "references": [
+    "https://arxiv.org/abs/math/0112047",
+    "https://arxiv.org/pdf/math/0112047",
+    "https://arxiv.org/abs/2502.15965",
+    "https://arxiv.org/abs/1801.09806",
+    "https://arxiv.org/abs/0807.3452"
+  ],
+  "fields": [
+    "Population Dynamics",
+    "Delay Differential Equations",
+    "Dynamical Systems"
+  ],
+  "verify": "certified",
+  "verify_note": "(a) Counterexample route, fully certifiable. The submission gives rational q, tau, an exact check that tau_c(ln q - 1) > tau (with interval enclosure of arccos and sqrt), and a periodic orbit certificate. The certificate is either a Fourier/Chebyshev approximation with radii-polynomial (Newton–Kantorovich) bounds, re-checked in interval arithmetic, or a rigorous DDE integration (e.g. the CAPD DDE method of Szczelina–Zgliczyński) showing a fixed point of a Poincaré map that stays positive and nonconstant. (b) Proof route. Accepted only as an explicit finite list of interval inequalities whose sufficiency for global attractivity follows from a published theorem, cited precisely (e.g. a generalized Liz–Tkachenko–Trofimchuk or Wright-type criterion), or from an analytic reduction (e.g. van den Berg–Jaquette style) formalised in Lean. An analytic part stated only in the submission is not accepted; the checker certifies only the finite computation, evaluating the inequalities with interval arithmetic in under 10 minutes. Progress for (b) is measured by the area of the certified parameter set inside the gap region.",
+  "quantity": "(a) A rational parameter pair (q, tau) with tau_c > tau and a certified positive periodic orbit (a disproof). (b) A rational box in the (c, tau) plane certified to have global attractivity, beyond the LTT curve.",
+  "proposer": "GuillaumeBAUD-coder"
+}

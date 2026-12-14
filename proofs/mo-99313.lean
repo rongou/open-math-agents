@@ -1,6 +1,5 @@
 import OMAStatements.S_mo_99313
 
-namespace MO99313Proof
 
 open MeasureTheory ProbabilityTheory Set Finset Filter OMA.S_mo_99313
 open scoped Topology ProbabilityTheory
@@ -452,27 +451,7 @@ private lemma sharpness_witness (n : ℕ) (hn : 2 ≤ n) (a : ℝ) (ha0 : 0 ≤ 
     rw [hmean j0, if_pos rfl, hmean_avg, hsum_var, mul_assoc, Real.mul_self_sqrt h1_nonneg]
     ring
 
-theorem main_proof :
-    (∀ {Ω : Type*} [MeasurableSpace Ω] (μ : Measure Ω) [IsProbabilityMeasure μ]
-      (n : ℕ) (_ : 0<n) (X : Fin n → Ω → ℝ) (_ : ∀i, MemLp (X i) 2 μ),
-      (∀ (_ : ∀i, Measurable (X i)) (_ : ∀ᵐ ω ∂μ, ∃! i, ∀j, X j ω ≤ X i ω) (j : Fin n),
-        mean μ X j - Real.sqrt (∑ i, variance (X i) μ) ≤ ∑ i, mean μ X i * peakProb μ X i) ∧
-      ∀ I : Ω → Fin n, Wins μ X I →
-        (∀ j, mean μ X j - ∑ i, mean μ X i * winProb μ I i ≤
-          Real.sqrt (1-1/(n:ℝ)) * Real.sqrt (∑ i, variance (X i) μ)) ∧
-        ∀ (i : Fin n) (w : Fin n → ℝ), (∀ j, 0≤w j) → ∑ j, w j=1 →
-          0 ≤ (∑ j, w j*mean μ X j) - mean μ X i →
-          winProb μ I i * ((∑ j, w j*mean μ X j) - mean μ X i)^2 ≤
-            (1-winProb μ I i)*variance (contrast X w i) μ ∧
-          (iIndepFun X μ → variance (contrast X w i) μ =
-            ∑ j, (w j-(if j=i then 1 else 0))^2 * variance (X j) μ)) ∧
-    ∀ (n : ℕ), 2≤n → ∀ (a : ℝ), 0≤a → a≤1 →
-      ∃ (Y : Fin n → Fin n → ℝ) (j : Fin n),
-        (∀ s k, Y k s ≤ Y s s) ∧
-        (a<1 → ∀ s k, k≠s → Y k s < Y s s) ∧
-        (0 < ∑ i, uniformVar (Y i)) ∧
-        uniformMean (Y j) - uniformMean (fun i => uniformMean (Y i)) =
-          a * Real.sqrt (1-1/(n:ℝ)) * Real.sqrt (∑ i, uniformVar (Y i)) := by
+theorem OMA.solution : type_of% @OMA.S_mo_99313.main := by
   refine ⟨?_, sharpness_witness⟩
   intro Ω _ μ _ n hn X hX
   refine ⟨fun hXm huniq j => peakProb_bound hn hX hXm huniq j, ?_⟩
@@ -481,6 +460,3 @@ theorem main_proof :
   intro i w hw_nonneg hw_sum hΔ
   exact ⟨cantelli_bound hX hW i w hw_nonneg hw_sum hΔ, contrast_variance_indep hX i w⟩
 
-end MO99313Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_99313.main := MO99313Proof.main_proof

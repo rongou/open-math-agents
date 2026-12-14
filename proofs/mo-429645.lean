@@ -1,448 +1,162 @@
 import OMAStatements.S_mo_429645
 import Mathlib
 
-open DihedralGroup
+open DihedralGroup in
+def OMA.W275.ev (odd : Bool) (E E2 T : ZMod 3) (c : DihedralGroup 3) :
+    DihedralGroup 3 → DihedralGroup 3
+  | r i => r (E * i) * c
+  | sr i => (if odd then sr (E2 * i + T) else r (E2 * i + T)) * c
 
-namespace OMA.P429645
+open DihedralGroup in
+def OMA.W275.nx :
+    ZMod 3 × ZMod 3 × ZMod 3 × DihedralGroup 3 → DihedralGroup 3 →
+      ZMod 3 × ZMod 3 × ZMod 3 × DihedralGroup 3
+  | (E, E2, T, r k), a => (E + 1, 1 - E2, k - T, r k * a)
+  | (E, E2, T, sr k), a => (E - 1, -1 - E2, 2 * k - T, sr k * a)
 
-abbrev G := DihedralGroup 3
+def OMA.W275.prm (a0 : DihedralGroup 3) :
+    List (DihedralGroup 3) → ZMod 3 × ZMod 3 × ZMod 3 × DihedralGroup 3
+  | [] => (0, 0, 0, a0)
+  | a :: as => OMA.W275.nx (OMA.W275.prm a0 as) a
 
-def elems : List G := [r 0, r 1, r 2, sr 0, sr 1, sr 2]
+def OMA.W275.par : List (DihedralGroup 3) → Bool
+  | [] => false
+  | _ :: as => !(OMA.W275.par as)
 
-theorem mem_elems : ∀ x : G, x ∈ elems := by decide
+def OMA.W275.evp (odd : Bool) (p : ZMod 3 × ZMod 3 × ZMod 3 × DihedralGroup 3) :
+    DihedralGroup 3 → DihedralGroup 3 :=
+  OMA.W275.ev odd p.1 p.2.1 p.2.2.1 p.2.2.2
 
-def tbl (f : G → G) : List G := elems.map f
+open DihedralGroup in
+theorem OMA.W275.step (odd : Bool) (p : ZMod 3 × ZMod 3 × ZMod 3 × DihedralGroup 3)
+    (a x : DihedralGroup 3) :
+    OMA.W275.evp odd p x * x * a = OMA.W275.evp (!odd) (OMA.W275.nx p a) x := by
+  obtain ⟨E, E2, T, c⟩ := p
+  cases c with
+  | r k =>
+    cases x with
+    | r i =>
+      simp only [OMA.W275.evp, OMA.W275.nx, OMA.W275.ev, mul_assoc, r_mul_r]
+      simp only [← mul_assoc, r_mul_r]
+      congr 2; ring
+    | sr i =>
+      cases odd <;>
+      simp only [OMA.W275.evp, OMA.W275.nx, OMA.W275.ev, Bool.not_false, Bool.not_true,
+        if_true, if_false, ← mul_assoc, r_mul_r, r_mul_sr, sr_mul_r, sr_mul_sr,
+        Bool.false_eq_true] <;> congr 2 <;> first | ring1 | (revert E2 T k i; decide)
+  | sr k =>
+    cases x with
+    | r i =>
+      simp only [OMA.W275.evp, OMA.W275.nx, OMA.W275.ev, ← mul_assoc, r_mul_r, r_mul_sr,
+        sr_mul_r, sr_mul_sr]
+      congr 2; ring
+    | sr i =>
+      cases odd <;>
+      simp only [OMA.W275.evp, OMA.W275.nx, OMA.W275.ev, Bool.not_false, Bool.not_true,
+        if_true, if_false, ← mul_assoc, r_mul_r, r_mul_sr, sr_mul_r, sr_mul_sr,
+        Bool.false_eq_true] <;> congr 2 <;> first | ring1 | (revert E2 T k i; decide)
 
-theorem tbl_ext (f g : G → G) (h : tbl f = tbl g) : ∀ x, f x = g x := fun x =>
-  (List.map_inj_left.mp h) x (mem_elems x)
+open DihedralGroup in
+def OMA.W275.tabO : List (DihedralGroup 3 × List (DihedralGroup 3)) :=
+  [(r 0, [r 0, r 0, r 0, sr 0, sr 0]),
+    (r 0, [r 0, r 0, r 0, sr 1, sr 1]),
+    (r 0, [r 0, r 0, r 0, sr 2, sr 2]),
+    (r 0, [sr 0, r 0, r 0, r 0, sr 0]),
+    (r 0, [sr 0, r 0, r 0, r 2, sr 1]),
+    (r 0, [sr 0, r 0, r 0, r 1, sr 2]),
+    (r 0, [r 0, r 0, sr 0, sr 0, r 0]),
+    (r 0, [r 0, r 0, sr 0, sr 2, r 2]),
+    (r 0, [r 0, r 0, sr 0, sr 1, r 1]),
+    (r 0, [sr 0, sr 0, sr 0, sr 0, r 0]),
+    (r 0, [sr 0, sr 0, sr 0, sr 2, r 2]),
+    (r 0, [sr 0, sr 0, sr 0, sr 1, r 1]),
+    (r 0, [r 0, r 0, sr 0, r 0, sr 0]),
+    (r 0, [r 0, r 0, sr 0, r 2, sr 1]),
+    (r 0, [r 0, r 0, sr 0, r 1, sr 2]),
+    (r 0, [r 0, sr 0, sr 0, sr 0, sr 0]),
+    (r 0, [r 0, sr 0, sr 0, sr 1, sr 1]),
+    (r 0, [r 0, sr 0, sr 0, sr 2, sr 2]),
+    (r 0, [r 0, sr 0, r 0, r 0, sr 0]),
+    (r 0, [r 0, sr 0, r 0, r 2, sr 1]),
+    (r 0, [r 0, sr 0, r 0, r 1, sr 2]),
+    (r 0, [r 0, r 0, r 0, r 0, r 0]),
+    (r 0, [r 0, r 0, r 0, r 1, r 2]),
+    (r 0, [r 0, r 0, r 0, r 2, r 1]),
+    (r 0, [sr 0, r 0, r 0, sr 0, r 0]),
+    (r 0, [sr 0, r 0, r 0, sr 2, r 2]),
+    (r 0, [sr 0, r 0, r 0, sr 1, r 1])]
 
-def stepT (t : List G) (a : G) : List G := List.zipWith (fun y x => y * x * a) t elems
+open DihedralGroup in
+def OMA.W275.tabE : List (DihedralGroup 3 × List (DihedralGroup 3)) :=
+  [(r 0, [r 0, sr 0, r 0, sr 0]),
+    (r 0, [r 0, sr 0, r 1, sr 2]),
+    (r 0, [r 0, sr 0, r 2, sr 1]),
+    (sr 0, [r 0, sr 0, sr 0, sr 0]),
+    (sr 0, [r 0, sr 0, sr 1, sr 1]),
+    (sr 0, [r 0, sr 0, sr 2, sr 2]),
+    (r 0, [sr 0, sr 0, sr 0, sr 0]),
+    (r 0, [sr 0, sr 0, sr 2, sr 2]),
+    (r 0, [sr 0, sr 0, sr 1, sr 1]),
+    (r 0, [r 0, r 0, r 0, r 0]),
+    (r 0, [r 0, r 0, r 2, r 1]),
+    (r 0, [r 0, r 0, r 1, r 2]),
+    (r 0, [sr 0, r 0, r 0, sr 0]),
+    (r 0, [sr 0, r 0, r 1, sr 2]),
+    (r 0, [sr 0, r 0, r 2, sr 1]),
+    (sr 0, [r 0, sr 0, r 0, r 0]),
+    (sr 0, [r 0, sr 0, r 1, r 2]),
+    (sr 0, [r 0, sr 0, r 2, r 1]),
+    (sr 0, [sr 0, r 0, r 0, r 0]),
+    (sr 0, [sr 0, r 0, r 1, r 2]),
+    (sr 0, [sr 0, r 0, r 2, r 1]),
+    (r 0, [r 0, r 0, sr 0, sr 0]),
+    (r 0, [r 0, r 0, sr 2, sr 2]),
+    (r 0, [r 0, r 0, sr 1, sr 1]),
+    (r 0, [r 0, sr 0, sr 0, r 0]),
+    (r 0, [r 0, sr 0, sr 1, r 1]),
+    (r 0, [r 0, sr 0, sr 2, r 2])]
 
-theorem tbl_cons (a0 a : G) (as : List G) :
-    tbl (OMA.S_mo_429645.polyEval a0 (a :: as)) =
-      stepT (tbl (OMA.S_mo_429645.polyEval a0 as)) a := rfl
+def OMA.W275.look (odd : Bool) (E E2 T : ZMod 3) : DihedralGroup 3 × List (DihedralGroup 3) :=
+  (if odd then OMA.W275.tabO else OMA.W275.tabE).getD (E.val * 9 + E2.val * 3 + T.val) (1, [])
 
-def U0 : List (G × List G × List G) := [
-  (r 0, [r 0], [r 0, r 1, r 2, sr 0, sr 1, sr 2]),
-  (r 0, [r 1], [r 1, r 2, r 0, sr 1, sr 2, sr 0]),
-  (r 0, [r 2], [r 2, r 0, r 1, sr 2, sr 0, sr 1]),
-  (r 0, [sr 0], [sr 0, sr 2, sr 1, r 0, r 2, r 1]),
-  (r 0, [sr 1], [sr 1, sr 0, sr 2, r 1, r 0, r 2]),
-  (r 0, [sr 2], [sr 2, sr 1, sr 0, r 2, r 1, r 0]),
-  (r 1, [r 0], [r 1, r 2, r 0, sr 2, sr 0, sr 1]),
-  (r 1, [r 1], [r 2, r 0, r 1, sr 0, sr 1, sr 2]),
-  (r 1, [r 2], [r 0, r 1, r 2, sr 1, sr 2, sr 0]),
-  (r 1, [sr 0], [sr 2, sr 1, sr 0, r 1, r 0, r 2]),
-  (r 1, [sr 1], [sr 0, sr 2, sr 1, r 2, r 1, r 0]),
-  (r 1, [sr 2], [sr 1, sr 0, sr 2, r 0, r 2, r 1]),
-  (r 2, [r 0], [r 2, r 0, r 1, sr 1, sr 2, sr 0]),
-  (r 2, [r 1], [r 0, r 1, r 2, sr 2, sr 0, sr 1]),
-  (r 2, [r 2], [r 1, r 2, r 0, sr 0, sr 1, sr 2]),
-  (r 2, [sr 0], [sr 1, sr 0, sr 2, r 2, r 1, r 0]),
-  (r 2, [sr 1], [sr 2, sr 1, sr 0, r 0, r 2, r 1]),
-  (r 2, [sr 2], [sr 0, sr 2, sr 1, r 1, r 0, r 2]),
-  (sr 0, [r 0], [sr 0, sr 1, sr 2, r 0, r 1, r 2]),
-  (sr 0, [r 1], [sr 1, sr 2, sr 0, r 1, r 2, r 0]),
-  (sr 0, [r 2], [sr 2, sr 0, sr 1, r 2, r 0, r 1]),
-  (sr 0, [sr 0], [r 0, r 2, r 1, sr 0, sr 2, sr 1]),
-  (sr 0, [sr 1], [r 1, r 0, r 2, sr 1, sr 0, sr 2]),
-  (sr 0, [sr 2], [r 2, r 1, r 0, sr 2, sr 1, sr 0]),
-  (sr 1, [r 0], [sr 1, sr 2, sr 0, r 2, r 0, r 1]),
-  (sr 1, [r 1], [sr 2, sr 0, sr 1, r 0, r 1, r 2]),
-  (sr 1, [r 2], [sr 0, sr 1, sr 2, r 1, r 2, r 0]),
-  (sr 1, [sr 0], [r 2, r 1, r 0, sr 1, sr 0, sr 2]),
-  (sr 1, [sr 1], [r 0, r 2, r 1, sr 2, sr 1, sr 0]),
-  (sr 1, [sr 2], [r 1, r 0, r 2, sr 0, sr 2, sr 1]),
-  (sr 2, [r 0], [sr 2, sr 0, sr 1, r 1, r 2, r 0]),
-  (sr 2, [r 1], [sr 0, sr 1, sr 2, r 2, r 0, r 1]),
-  (sr 2, [r 2], [sr 1, sr 2, sr 0, r 0, r 1, r 2]),
-  (sr 2, [sr 0], [r 1, r 0, r 2, sr 2, sr 1, sr 0]),
-  (sr 2, [sr 1], [r 2, r 1, r 0, sr 0, sr 2, sr 1]),
-  (sr 2, [sr 2], [r 0, r 2, r 1, sr 1, sr 0, sr 2])]
+theorem OMA.W275.look_ok : ∀ (odd : Bool) (E E2 T : ZMod 3),
+    1 ≤ (OMA.W275.look odd E E2 T).2.length ∧ (OMA.W275.look odd E E2 T).2.length ≤ 6 ∧
+    ∀ x, OMA.W275.ev odd E E2 T 1 x =
+      OMA.S_mo_429645.polyEval (OMA.W275.look odd E E2 T).1 (OMA.W275.look odd E E2 T).2 x := by
+  decide
 
-def U1 : List (G × List G × List G) := [
-  (r 0, [r 0, r 0], [r 0, r 2, r 1, r 0, r 0, r 0]),
-  (r 0, [r 1, r 0], [r 1, r 0, r 2, r 1, r 1, r 1]),
-  (r 0, [r 2, r 0], [r 2, r 1, r 0, r 2, r 2, r 2]),
-  (r 0, [sr 0, r 0], [sr 0, sr 1, sr 2, sr 0, sr 0, sr 0]),
-  (r 0, [sr 1, r 0], [sr 1, sr 2, sr 0, sr 1, sr 1, sr 1]),
-  (r 0, [sr 2, r 0], [sr 2, sr 0, sr 1, sr 2, sr 2, sr 2]),
-  (r 0, [r 0, r 1], [r 1, r 0, r 2, r 2, r 2, r 2]),
-  (r 0, [r 1, r 1], [r 2, r 1, r 0, r 0, r 0, r 0]),
-  (r 0, [r 2, r 1], [r 0, r 2, r 1, r 1, r 1, r 1]),
-  (r 0, [sr 0, r 1], [sr 2, sr 0, sr 1, sr 1, sr 1, sr 1]),
-  (r 0, [sr 1, r 1], [sr 0, sr 1, sr 2, sr 2, sr 2, sr 2]),
-  (r 0, [sr 2, r 1], [sr 1, sr 2, sr 0, sr 0, sr 0, sr 0]),
-  (r 0, [r 0, r 2], [r 2, r 1, r 0, r 1, r 1, r 1]),
-  (r 0, [r 1, r 2], [r 0, r 2, r 1, r 2, r 2, r 2]),
-  (r 0, [r 2, r 2], [r 1, r 0, r 2, r 0, r 0, r 0]),
-  (r 0, [sr 0, r 2], [sr 1, sr 2, sr 0, sr 2, sr 2, sr 2]),
-  (r 0, [sr 1, r 2], [sr 2, sr 0, sr 1, sr 0, sr 0, sr 0]),
-  (r 0, [sr 2, r 2], [sr 0, sr 1, sr 2, sr 1, sr 1, sr 1]),
-  (r 0, [r 0, sr 0], [sr 0, sr 0, sr 0, sr 0, sr 2, sr 1]),
-  (r 0, [r 1, sr 0], [sr 1, sr 1, sr 1, sr 1, sr 0, sr 2]),
-  (r 0, [r 2, sr 0], [sr 2, sr 2, sr 2, sr 2, sr 1, sr 0]),
-  (r 0, [sr 0, sr 0], [r 0, r 0, r 0, r 0, r 1, r 2]),
-  (r 0, [sr 1, sr 0], [r 1, r 1, r 1, r 1, r 2, r 0]),
-  (r 0, [sr 2, sr 0], [r 2, r 2, r 2, r 2, r 0, r 1]),
-  (r 0, [r 0, sr 1], [sr 1, sr 1, sr 1, sr 2, sr 1, sr 0]),
-  (r 0, [r 1, sr 1], [sr 2, sr 2, sr 2, sr 0, sr 2, sr 1]),
-  (r 0, [r 2, sr 1], [sr 0, sr 0, sr 0, sr 1, sr 0, sr 2]),
-  (r 0, [sr 0, sr 1], [r 2, r 2, r 2, r 1, r 2, r 0]),
-  (r 0, [sr 1, sr 1], [r 0, r 0, r 0, r 2, r 0, r 1]),
-  (r 0, [sr 2, sr 1], [r 1, r 1, r 1, r 0, r 1, r 2]),
-  (r 0, [r 0, sr 2], [sr 2, sr 2, sr 2, sr 1, sr 0, sr 2]),
-  (r 0, [r 1, sr 2], [sr 0, sr 0, sr 0, sr 2, sr 1, sr 0]),
-  (r 0, [r 2, sr 2], [sr 1, sr 1, sr 1, sr 0, sr 2, sr 1]),
-  (r 0, [sr 0, sr 2], [r 1, r 1, r 1, r 2, r 0, r 1]),
-  (r 0, [sr 1, sr 2], [r 2, r 2, r 2, r 0, r 1, r 2]),
-  (r 0, [sr 2, sr 2], [r 0, r 0, r 0, r 1, r 2, r 0])]
+theorem OMA.W275.base (a0 x : DihedralGroup 3) :
+    OMA.W275.evp false (OMA.W275.prm a0 []) x = a0 := by
+  cases x <;> simp [OMA.W275.evp, OMA.W275.prm, OMA.W275.ev]
 
-def U2 : List (G × List G × List G) := [
-  (sr 0, [r 0, r 0], [sr 0, sr 2, sr 1, sr 0, sr 0, sr 0]),
-  (sr 0, [r 1, r 0], [sr 1, sr 0, sr 2, sr 1, sr 1, sr 1]),
-  (sr 0, [r 2, r 0], [sr 2, sr 1, sr 0, sr 2, sr 2, sr 2]),
-  (sr 0, [sr 0, r 0], [r 0, r 1, r 2, r 0, r 0, r 0]),
-  (sr 0, [sr 1, r 0], [r 1, r 2, r 0, r 1, r 1, r 1]),
-  (sr 0, [sr 2, r 0], [r 2, r 0, r 1, r 2, r 2, r 2]),
-  (sr 0, [r 0, r 1], [sr 1, sr 0, sr 2, sr 2, sr 2, sr 2]),
-  (sr 0, [r 1, r 1], [sr 2, sr 1, sr 0, sr 0, sr 0, sr 0]),
-  (sr 0, [r 2, r 1], [sr 0, sr 2, sr 1, sr 1, sr 1, sr 1]),
-  (sr 0, [sr 0, r 1], [r 2, r 0, r 1, r 1, r 1, r 1]),
-  (sr 0, [sr 1, r 1], [r 0, r 1, r 2, r 2, r 2, r 2]),
-  (sr 0, [sr 2, r 1], [r 1, r 2, r 0, r 0, r 0, r 0]),
-  (sr 0, [r 0, r 2], [sr 2, sr 1, sr 0, sr 1, sr 1, sr 1]),
-  (sr 0, [r 1, r 2], [sr 0, sr 2, sr 1, sr 2, sr 2, sr 2]),
-  (sr 0, [r 2, r 2], [sr 1, sr 0, sr 2, sr 0, sr 0, sr 0]),
-  (sr 0, [sr 0, r 2], [r 1, r 2, r 0, r 2, r 2, r 2]),
-  (sr 0, [sr 1, r 2], [r 2, r 0, r 1, r 0, r 0, r 0]),
-  (sr 0, [sr 2, r 2], [r 0, r 1, r 2, r 1, r 1, r 1]),
-  (sr 0, [r 0, sr 0], [r 0, r 0, r 0, r 0, r 2, r 1]),
-  (sr 0, [r 1, sr 0], [r 1, r 1, r 1, r 1, r 0, r 2]),
-  (sr 0, [r 2, sr 0], [r 2, r 2, r 2, r 2, r 1, r 0]),
-  (sr 0, [sr 0, sr 0], [sr 0, sr 0, sr 0, sr 0, sr 1, sr 2]),
-  (sr 0, [sr 1, sr 0], [sr 1, sr 1, sr 1, sr 1, sr 2, sr 0]),
-  (sr 0, [sr 2, sr 0], [sr 2, sr 2, sr 2, sr 2, sr 0, sr 1]),
-  (sr 0, [r 0, sr 1], [r 1, r 1, r 1, r 2, r 1, r 0]),
-  (sr 0, [r 1, sr 1], [r 2, r 2, r 2, r 0, r 2, r 1]),
-  (sr 0, [r 2, sr 1], [r 0, r 0, r 0, r 1, r 0, r 2]),
-  (sr 0, [sr 0, sr 1], [sr 2, sr 2, sr 2, sr 1, sr 2, sr 0]),
-  (sr 0, [sr 1, sr 1], [sr 0, sr 0, sr 0, sr 2, sr 0, sr 1]),
-  (sr 0, [sr 2, sr 1], [sr 1, sr 1, sr 1, sr 0, sr 1, sr 2]),
-  (sr 0, [r 0, sr 2], [r 2, r 2, r 2, r 1, r 0, r 2]),
-  (sr 0, [r 1, sr 2], [r 0, r 0, r 0, r 2, r 1, r 0]),
-  (sr 0, [r 2, sr 2], [r 1, r 1, r 1, r 0, r 2, r 1]),
-  (sr 0, [sr 0, sr 2], [sr 1, sr 1, sr 1, sr 2, sr 0, sr 1]),
-  (sr 0, [sr 1, sr 2], [sr 2, sr 2, sr 2, sr 0, sr 1, sr 2]),
-  (sr 0, [sr 2, sr 2], [sr 0, sr 0, sr 0, sr 1, sr 2, sr 0])]
+theorem OMA.W275.repr (a0 : DihedralGroup 3) (as : List (DihedralGroup 3)) (x : DihedralGroup 3) :
+    OMA.S_mo_429645.polyEval a0 as x = OMA.W275.evp (OMA.W275.par as) (OMA.W275.prm a0 as) x := by
+  induction as with
+  | nil => exact (OMA.W275.base a0 x).symm
+  | cons a as ih =>
+    show OMA.S_mo_429645.polyEval a0 as x * x * a = _
+    rw [ih, OMA.W275.step]
+    rfl
 
-def U3 : List (G × List G × List G) := [
-  (r 0, [r 0, r 0, r 0], [r 0, r 0, r 0, sr 0, sr 1, sr 2]),
-  (r 0, [r 1, r 0, r 0], [r 1, r 1, r 1, sr 1, sr 2, sr 0]),
-  (r 0, [r 2, r 0, r 0], [r 2, r 2, r 2, sr 2, sr 0, sr 1]),
-  (r 0, [sr 0, r 0, r 0], [sr 0, sr 0, sr 0, r 0, r 2, r 1]),
-  (r 0, [sr 1, r 0, r 0], [sr 1, sr 1, sr 1, r 1, r 0, r 2]),
-  (r 0, [sr 2, r 0, r 0], [sr 2, sr 2, sr 2, r 2, r 1, r 0]),
-  (r 0, [r 0, r 1, r 0], [r 1, r 1, r 1, sr 2, sr 0, sr 1]),
-  (r 0, [r 1, r 1, r 0], [r 2, r 2, r 2, sr 0, sr 1, sr 2]),
-  (r 0, [r 2, r 1, r 0], [r 0, r 0, r 0, sr 1, sr 2, sr 0]),
-  (r 0, [sr 0, r 1, r 0], [sr 2, sr 2, sr 2, r 1, r 0, r 2]),
-  (r 0, [sr 1, r 1, r 0], [sr 0, sr 0, sr 0, r 2, r 1, r 0]),
-  (r 0, [sr 2, r 1, r 0], [sr 1, sr 1, sr 1, r 0, r 2, r 1]),
-  (r 0, [r 0, r 2, r 0], [r 2, r 2, r 2, sr 1, sr 2, sr 0]),
-  (r 0, [r 1, r 2, r 0], [r 0, r 0, r 0, sr 2, sr 0, sr 1]),
-  (r 0, [r 2, r 2, r 0], [r 1, r 1, r 1, sr 0, sr 1, sr 2]),
-  (r 0, [sr 0, r 2, r 0], [sr 1, sr 1, sr 1, r 2, r 1, r 0]),
-  (r 0, [sr 1, r 2, r 0], [sr 2, sr 2, sr 2, r 0, r 2, r 1]),
-  (r 0, [sr 2, r 2, r 0], [sr 0, sr 0, sr 0, r 1, r 0, r 2]),
-  (r 0, [r 0, sr 0, r 0], [sr 0, sr 2, sr 1, r 0, r 1, r 2]),
-  (r 0, [r 1, sr 0, r 0], [sr 1, sr 0, sr 2, r 1, r 2, r 0]),
-  (r 0, [r 2, sr 0, r 0], [sr 2, sr 1, sr 0, r 2, r 0, r 1]),
-  (r 0, [sr 0, sr 0, r 0], [r 0, r 1, r 2, sr 0, sr 2, sr 1]),
-  (r 0, [sr 1, sr 0, r 0], [r 1, r 2, r 0, sr 1, sr 0, sr 2]),
-  (r 0, [sr 2, sr 0, r 0], [r 2, r 0, r 1, sr 2, sr 1, sr 0]),
-  (r 0, [r 0, sr 1, r 0], [sr 1, sr 0, sr 2, r 2, r 0, r 1]),
-  (r 0, [r 1, sr 1, r 0], [sr 2, sr 1, sr 0, r 0, r 1, r 2]),
-  (r 0, [r 2, sr 1, r 0], [sr 0, sr 2, sr 1, r 1, r 2, r 0]),
-  (r 0, [sr 0, sr 1, r 0], [r 2, r 0, r 1, sr 1, sr 0, sr 2]),
-  (r 0, [sr 1, sr 1, r 0], [r 0, r 1, r 2, sr 2, sr 1, sr 0]),
-  (r 0, [sr 2, sr 1, r 0], [r 1, r 2, r 0, sr 0, sr 2, sr 1]),
-  (r 0, [r 0, sr 2, r 0], [sr 2, sr 1, sr 0, r 1, r 2, r 0]),
-  (r 0, [r 1, sr 2, r 0], [sr 0, sr 2, sr 1, r 2, r 0, r 1]),
-  (r 0, [r 2, sr 2, r 0], [sr 1, sr 0, sr 2, r 0, r 1, r 2]),
-  (r 0, [sr 0, sr 2, r 0], [r 1, r 2, r 0, sr 2, sr 1, sr 0]),
-  (r 0, [sr 1, sr 2, r 0], [r 2, r 0, r 1, sr 0, sr 2, sr 1]),
-  (r 0, [sr 2, sr 2, r 0], [r 0, r 1, r 2, sr 1, sr 0, sr 2])]
+theorem OMA.W275.ev_c (odd : Bool) (E E2 T : ZMod 3) (c x : DihedralGroup 3) :
+    OMA.W275.ev odd E E2 T c x = OMA.W275.ev odd E E2 T 1 x * c := by
+  cases x <;> simp [OMA.W275.ev]
 
-def U4 : List (G × List G × List G) := [
-  (r 0, [r 0, r 0, sr 0], [sr 0, sr 1, sr 2, r 0, r 2, r 1]),
-  (r 0, [r 1, r 0, sr 0], [sr 1, sr 2, sr 0, r 1, r 0, r 2]),
-  (r 0, [r 2, r 0, sr 0], [sr 2, sr 0, sr 1, r 2, r 1, r 0]),
-  (r 0, [sr 0, r 0, sr 0], [r 0, r 2, r 1, sr 0, sr 1, sr 2]),
-  (r 0, [sr 1, r 0, sr 0], [r 1, r 0, r 2, sr 1, sr 2, sr 0]),
-  (r 0, [sr 2, r 0, sr 0], [r 2, r 1, r 0, sr 2, sr 0, sr 1]),
-  (r 0, [r 0, r 1, sr 0], [sr 1, sr 2, sr 0, r 2, r 1, r 0]),
-  (r 0, [r 1, r 1, sr 0], [sr 2, sr 0, sr 1, r 0, r 2, r 1]),
-  (r 0, [r 2, r 1, sr 0], [sr 0, sr 1, sr 2, r 1, r 0, r 2]),
-  (r 0, [sr 0, r 1, sr 0], [r 2, r 1, r 0, sr 1, sr 2, sr 0]),
-  (r 0, [sr 1, r 1, sr 0], [r 0, r 2, r 1, sr 2, sr 0, sr 1]),
-  (r 0, [sr 2, r 1, sr 0], [r 1, r 0, r 2, sr 0, sr 1, sr 2]),
-  (r 0, [r 0, r 2, sr 0], [sr 2, sr 0, sr 1, r 1, r 0, r 2]),
-  (r 0, [r 1, r 2, sr 0], [sr 0, sr 1, sr 2, r 2, r 1, r 0]),
-  (r 0, [r 2, r 2, sr 0], [sr 1, sr 2, sr 0, r 0, r 2, r 1]),
-  (r 0, [sr 0, r 2, sr 0], [r 1, r 0, r 2, sr 2, sr 0, sr 1]),
-  (r 0, [sr 1, r 2, sr 0], [r 2, r 1, r 0, sr 0, sr 1, sr 2]),
-  (r 0, [sr 2, r 2, sr 0], [r 0, r 2, r 1, sr 1, sr 2, sr 0]),
-  (r 0, [r 0, sr 0, sr 0], [r 0, r 1, r 2, sr 0, sr 0, sr 0]),
-  (r 0, [r 1, sr 0, sr 0], [r 1, r 2, r 0, sr 1, sr 1, sr 1]),
-  (r 0, [r 2, sr 0, sr 0], [r 2, r 0, r 1, sr 2, sr 2, sr 2]),
-  (r 0, [sr 0, sr 0, sr 0], [sr 0, sr 2, sr 1, r 0, r 0, r 0]),
-  (r 0, [sr 1, sr 0, sr 0], [sr 1, sr 0, sr 2, r 1, r 1, r 1]),
-  (r 0, [sr 2, sr 0, sr 0], [sr 2, sr 1, sr 0, r 2, r 2, r 2]),
-  (r 0, [r 0, sr 1, sr 0], [r 1, r 2, r 0, sr 2, sr 2, sr 2]),
-  (r 0, [r 1, sr 1, sr 0], [r 2, r 0, r 1, sr 0, sr 0, sr 0]),
-  (r 0, [r 2, sr 1, sr 0], [r 0, r 1, r 2, sr 1, sr 1, sr 1]),
-  (r 0, [sr 0, sr 1, sr 0], [sr 2, sr 1, sr 0, r 1, r 1, r 1]),
-  (r 0, [sr 1, sr 1, sr 0], [sr 0, sr 2, sr 1, r 2, r 2, r 2]),
-  (r 0, [sr 2, sr 1, sr 0], [sr 1, sr 0, sr 2, r 0, r 0, r 0]),
-  (r 0, [r 0, sr 2, sr 0], [r 2, r 0, r 1, sr 1, sr 1, sr 1]),
-  (r 0, [r 1, sr 2, sr 0], [r 0, r 1, r 2, sr 2, sr 2, sr 2]),
-  (r 0, [r 2, sr 2, sr 0], [r 1, r 2, r 0, sr 0, sr 0, sr 0]),
-  (r 0, [sr 0, sr 2, sr 0], [sr 1, sr 0, sr 2, r 2, r 2, r 2]),
-  (r 0, [sr 1, sr 2, sr 0], [sr 2, sr 1, sr 0, r 0, r 0, r 0]),
-  (r 0, [sr 2, sr 2, sr 0], [sr 0, sr 2, sr 1, r 1, r 1, r 1])]
-
-def U5 : List (G × List G × List G) := [
-  (sr 0, [r 0, r 0, r 0], [sr 0, sr 0, sr 0, r 0, r 1, r 2]),
-  (sr 0, [r 1, r 0, r 0], [sr 1, sr 1, sr 1, r 1, r 2, r 0]),
-  (sr 0, [r 2, r 0, r 0], [sr 2, sr 2, sr 2, r 2, r 0, r 1]),
-  (sr 0, [sr 0, r 0, r 0], [r 0, r 0, r 0, sr 0, sr 2, sr 1]),
-  (sr 0, [sr 1, r 0, r 0], [r 1, r 1, r 1, sr 1, sr 0, sr 2]),
-  (sr 0, [sr 2, r 0, r 0], [r 2, r 2, r 2, sr 2, sr 1, sr 0]),
-  (sr 0, [r 0, r 1, r 0], [sr 1, sr 1, sr 1, r 2, r 0, r 1]),
-  (sr 0, [r 1, r 1, r 0], [sr 2, sr 2, sr 2, r 0, r 1, r 2]),
-  (sr 0, [r 2, r 1, r 0], [sr 0, sr 0, sr 0, r 1, r 2, r 0]),
-  (sr 0, [sr 0, r 1, r 0], [r 2, r 2, r 2, sr 1, sr 0, sr 2]),
-  (sr 0, [sr 1, r 1, r 0], [r 0, r 0, r 0, sr 2, sr 1, sr 0]),
-  (sr 0, [sr 2, r 1, r 0], [r 1, r 1, r 1, sr 0, sr 2, sr 1]),
-  (sr 0, [r 0, r 2, r 0], [sr 2, sr 2, sr 2, r 1, r 2, r 0]),
-  (sr 0, [r 1, r 2, r 0], [sr 0, sr 0, sr 0, r 2, r 0, r 1]),
-  (sr 0, [r 2, r 2, r 0], [sr 1, sr 1, sr 1, r 0, r 1, r 2]),
-  (sr 0, [sr 0, r 2, r 0], [r 1, r 1, r 1, sr 2, sr 1, sr 0]),
-  (sr 0, [sr 1, r 2, r 0], [r 2, r 2, r 2, sr 0, sr 2, sr 1]),
-  (sr 0, [sr 2, r 2, r 0], [r 0, r 0, r 0, sr 1, sr 0, sr 2]),
-  (sr 0, [r 0, sr 0, sr 0], [sr 0, sr 1, sr 2, r 0, r 0, r 0]),
-  (sr 0, [r 1, sr 0, sr 0], [sr 1, sr 2, sr 0, r 1, r 1, r 1]),
-  (sr 0, [r 2, sr 0, sr 0], [sr 2, sr 0, sr 1, r 2, r 2, r 2]),
-  (sr 0, [sr 0, sr 0, sr 0], [r 0, r 2, r 1, sr 0, sr 0, sr 0]),
-  (sr 0, [sr 1, sr 0, sr 0], [r 1, r 0, r 2, sr 1, sr 1, sr 1]),
-  (sr 0, [sr 2, sr 0, sr 0], [r 2, r 1, r 0, sr 2, sr 2, sr 2]),
-  (sr 0, [r 0, sr 1, sr 0], [sr 1, sr 2, sr 0, r 2, r 2, r 2]),
-  (sr 0, [r 1, sr 1, sr 0], [sr 2, sr 0, sr 1, r 0, r 0, r 0]),
-  (sr 0, [r 2, sr 1, sr 0], [sr 0, sr 1, sr 2, r 1, r 1, r 1]),
-  (sr 0, [sr 0, sr 1, sr 0], [r 2, r 1, r 0, sr 1, sr 1, sr 1]),
-  (sr 0, [sr 1, sr 1, sr 0], [r 0, r 2, r 1, sr 2, sr 2, sr 2]),
-  (sr 0, [sr 2, sr 1, sr 0], [r 1, r 0, r 2, sr 0, sr 0, sr 0]),
-  (sr 0, [r 0, sr 2, sr 0], [sr 2, sr 0, sr 1, r 1, r 1, r 1]),
-  (sr 0, [r 1, sr 2, sr 0], [sr 0, sr 1, sr 2, r 2, r 2, r 2]),
-  (sr 0, [r 2, sr 2, sr 0], [sr 1, sr 2, sr 0, r 0, r 0, r 0]),
-  (sr 0, [sr 0, sr 2, sr 0], [r 1, r 0, r 2, sr 2, sr 2, sr 2]),
-  (sr 0, [sr 1, sr 2, sr 0], [r 2, r 1, r 0, sr 0, sr 0, sr 0]),
-  (sr 0, [sr 2, sr 2, sr 0], [r 0, r 2, r 1, sr 1, sr 1, sr 1])]
-
-def U6 : List (G × List G × List G) := [
-  (r 0, [r 0, sr 0, r 0, r 0], [sr 0, sr 1, sr 2, sr 0, sr 2, sr 1]),
-  (r 0, [r 1, sr 0, r 0, r 0], [sr 1, sr 2, sr 0, sr 1, sr 0, sr 2]),
-  (r 0, [r 2, sr 0, r 0, r 0], [sr 2, sr 0, sr 1, sr 2, sr 1, sr 0]),
-  (r 0, [sr 0, sr 0, r 0, r 0], [r 0, r 2, r 1, r 0, r 1, r 2]),
-  (r 0, [sr 1, sr 0, r 0, r 0], [r 1, r 0, r 2, r 1, r 2, r 0]),
-  (r 0, [sr 2, sr 0, r 0, r 0], [r 2, r 1, r 0, r 2, r 0, r 1]),
-  (r 0, [r 0, sr 1, r 0, r 0], [sr 1, sr 2, sr 0, sr 2, sr 1, sr 0]),
-  (r 0, [r 1, sr 1, r 0, r 0], [sr 2, sr 0, sr 1, sr 0, sr 2, sr 1]),
-  (r 0, [r 2, sr 1, r 0, r 0], [sr 0, sr 1, sr 2, sr 1, sr 0, sr 2]),
-  (r 0, [sr 0, sr 1, r 0, r 0], [r 2, r 1, r 0, r 1, r 2, r 0]),
-  (r 0, [sr 1, sr 1, r 0, r 0], [r 0, r 2, r 1, r 2, r 0, r 1]),
-  (r 0, [sr 2, sr 1, r 0, r 0], [r 1, r 0, r 2, r 0, r 1, r 2]),
-  (r 0, [r 0, sr 2, r 0, r 0], [sr 2, sr 0, sr 1, sr 1, sr 0, sr 2]),
-  (r 0, [r 1, sr 2, r 0, r 0], [sr 0, sr 1, sr 2, sr 2, sr 1, sr 0]),
-  (r 0, [r 2, sr 2, r 0, r 0], [sr 1, sr 2, sr 0, sr 0, sr 2, sr 1]),
-  (r 0, [sr 0, sr 2, r 0, r 0], [r 1, r 0, r 2, r 2, r 0, r 1]),
-  (r 0, [sr 1, sr 2, r 0, r 0], [r 2, r 1, r 0, r 0, r 1, r 2]),
-  (r 0, [sr 2, sr 2, r 0, r 0], [r 0, r 2, r 1, r 1, r 2, r 0]),
-  (r 0, [r 0, r 0, sr 0, r 0], [sr 0, sr 0, sr 0, sr 0, sr 0, sr 0]),
-  (r 0, [r 1, r 0, sr 0, r 0], [sr 1, sr 1, sr 1, sr 1, sr 1, sr 1]),
-  (r 0, [r 2, r 0, sr 0, r 0], [sr 2, sr 2, sr 2, sr 2, sr 2, sr 2]),
-  (r 0, [sr 0, r 0, sr 0, r 0], [r 0, r 0, r 0, r 0, r 0, r 0]),
-  (r 0, [sr 1, r 0, sr 0, r 0], [r 1, r 1, r 1, r 1, r 1, r 1]),
-  (r 0, [sr 2, r 0, sr 0, r 0], [r 2, r 2, r 2, r 2, r 2, r 2]),
-  (r 0, [r 0, r 1, sr 0, r 0], [sr 1, sr 1, sr 1, sr 2, sr 2, sr 2]),
-  (r 0, [r 1, r 1, sr 0, r 0], [sr 2, sr 2, sr 2, sr 0, sr 0, sr 0]),
-  (r 0, [r 2, r 1, sr 0, r 0], [sr 0, sr 0, sr 0, sr 1, sr 1, sr 1]),
-  (r 0, [sr 0, r 1, sr 0, r 0], [r 2, r 2, r 2, r 1, r 1, r 1]),
-  (r 0, [sr 1, r 1, sr 0, r 0], [r 0, r 0, r 0, r 2, r 2, r 2]),
-  (r 0, [sr 2, r 1, sr 0, r 0], [r 1, r 1, r 1, r 0, r 0, r 0]),
-  (r 0, [r 0, r 2, sr 0, r 0], [sr 2, sr 2, sr 2, sr 1, sr 1, sr 1]),
-  (r 0, [r 1, r 2, sr 0, r 0], [sr 0, sr 0, sr 0, sr 2, sr 2, sr 2]),
-  (r 0, [r 2, r 2, sr 0, r 0], [sr 1, sr 1, sr 1, sr 0, sr 0, sr 0]),
-  (r 0, [sr 0, r 2, sr 0, r 0], [r 1, r 1, r 1, r 2, r 2, r 2]),
-  (r 0, [sr 1, r 2, sr 0, r 0], [r 2, r 2, r 2, r 0, r 0, r 0]),
-  (r 0, [sr 2, r 2, sr 0, r 0], [r 0, r 0, r 0, r 1, r 1, r 1])]
-
-def U7 : List (G × List G × List G) := [
-  (r 0, [r 0, sr 0, sr 0, r 0], [r 0, r 2, r 1, r 0, r 2, r 1]),
-  (r 0, [r 1, sr 0, sr 0, r 0], [r 1, r 0, r 2, r 1, r 0, r 2]),
-  (r 0, [r 2, sr 0, sr 0, r 0], [r 2, r 1, r 0, r 2, r 1, r 0]),
-  (r 0, [sr 0, sr 0, sr 0, r 0], [sr 0, sr 1, sr 2, sr 0, sr 1, sr 2]),
-  (r 0, [sr 1, sr 0, sr 0, r 0], [sr 1, sr 2, sr 0, sr 1, sr 2, sr 0]),
-  (r 0, [sr 2, sr 0, sr 0, r 0], [sr 2, sr 0, sr 1, sr 2, sr 0, sr 1]),
-  (r 0, [r 0, sr 1, sr 0, r 0], [r 1, r 0, r 2, r 2, r 1, r 0]),
-  (r 0, [r 1, sr 1, sr 0, r 0], [r 2, r 1, r 0, r 0, r 2, r 1]),
-  (r 0, [r 2, sr 1, sr 0, r 0], [r 0, r 2, r 1, r 1, r 0, r 2]),
-  (r 0, [sr 0, sr 1, sr 0, r 0], [sr 2, sr 0, sr 1, sr 1, sr 2, sr 0]),
-  (r 0, [sr 1, sr 1, sr 0, r 0], [sr 0, sr 1, sr 2, sr 2, sr 0, sr 1]),
-  (r 0, [sr 2, sr 1, sr 0, r 0], [sr 1, sr 2, sr 0, sr 0, sr 1, sr 2]),
-  (r 0, [r 0, sr 2, sr 0, r 0], [r 2, r 1, r 0, r 1, r 0, r 2]),
-  (r 0, [r 1, sr 2, sr 0, r 0], [r 0, r 2, r 1, r 2, r 1, r 0]),
-  (r 0, [r 2, sr 2, sr 0, r 0], [r 1, r 0, r 2, r 0, r 2, r 1]),
-  (r 0, [sr 0, sr 2, sr 0, r 0], [sr 1, sr 2, sr 0, sr 2, sr 0, sr 1]),
-  (r 0, [sr 1, sr 2, sr 0, r 0], [sr 2, sr 0, sr 1, sr 0, sr 1, sr 2]),
-  (r 0, [sr 2, sr 2, sr 0, r 0], [sr 0, sr 1, sr 2, sr 1, sr 2, sr 0]),
-  (r 0, [r 0, r 0, r 0, sr 0], [sr 0, sr 2, sr 1, sr 0, sr 2, sr 1]),
-  (r 0, [r 1, r 0, r 0, sr 0], [sr 1, sr 0, sr 2, sr 1, sr 0, sr 2]),
-  (r 0, [r 2, r 0, r 0, sr 0], [sr 2, sr 1, sr 0, sr 2, sr 1, sr 0]),
-  (r 0, [sr 0, r 0, r 0, sr 0], [r 0, r 1, r 2, r 0, r 1, r 2]),
-  (r 0, [sr 1, r 0, r 0, sr 0], [r 1, r 2, r 0, r 1, r 2, r 0]),
-  (r 0, [sr 2, r 0, r 0, sr 0], [r 2, r 0, r 1, r 2, r 0, r 1]),
-  (r 0, [r 0, r 1, r 0, sr 0], [sr 1, sr 0, sr 2, sr 2, sr 1, sr 0]),
-  (r 0, [r 1, r 1, r 0, sr 0], [sr 2, sr 1, sr 0, sr 0, sr 2, sr 1]),
-  (r 0, [r 2, r 1, r 0, sr 0], [sr 0, sr 2, sr 1, sr 1, sr 0, sr 2]),
-  (r 0, [sr 0, r 1, r 0, sr 0], [r 2, r 0, r 1, r 1, r 2, r 0]),
-  (r 0, [sr 1, r 1, r 0, sr 0], [r 0, r 1, r 2, r 2, r 0, r 1]),
-  (r 0, [sr 2, r 1, r 0, sr 0], [r 1, r 2, r 0, r 0, r 1, r 2]),
-  (r 0, [r 0, r 2, r 0, sr 0], [sr 2, sr 1, sr 0, sr 1, sr 0, sr 2]),
-  (r 0, [r 1, r 2, r 0, sr 0], [sr 0, sr 2, sr 1, sr 2, sr 1, sr 0]),
-  (r 0, [r 2, r 2, r 0, sr 0], [sr 1, sr 0, sr 2, sr 0, sr 2, sr 1]),
-  (r 0, [sr 0, r 2, r 0, sr 0], [r 1, r 2, r 0, r 2, r 0, r 1]),
-  (r 0, [sr 1, r 2, r 0, sr 0], [r 2, r 0, r 1, r 0, r 1, r 2]),
-  (r 0, [sr 2, r 2, r 0, sr 0], [r 0, r 1, r 2, r 1, r 2, r 0])]
-
-def U8 : List (G × List G × List G) := [
-  (sr 0, [r 0, sr 0, r 0, r 0], [r 0, r 1, r 2, r 0, r 2, r 1]),
-  (sr 0, [r 1, sr 0, r 0, r 0], [r 1, r 2, r 0, r 1, r 0, r 2]),
-  (sr 0, [r 2, sr 0, r 0, r 0], [r 2, r 0, r 1, r 2, r 1, r 0]),
-  (sr 0, [sr 0, sr 0, r 0, r 0], [sr 0, sr 2, sr 1, sr 0, sr 1, sr 2]),
-  (sr 0, [sr 1, sr 0, r 0, r 0], [sr 1, sr 0, sr 2, sr 1, sr 2, sr 0]),
-  (sr 0, [sr 2, sr 0, r 0, r 0], [sr 2, sr 1, sr 0, sr 2, sr 0, sr 1]),
-  (sr 0, [r 0, sr 1, r 0, r 0], [r 1, r 2, r 0, r 2, r 1, r 0]),
-  (sr 0, [r 1, sr 1, r 0, r 0], [r 2, r 0, r 1, r 0, r 2, r 1]),
-  (sr 0, [r 2, sr 1, r 0, r 0], [r 0, r 1, r 2, r 1, r 0, r 2]),
-  (sr 0, [sr 0, sr 1, r 0, r 0], [sr 2, sr 1, sr 0, sr 1, sr 2, sr 0]),
-  (sr 0, [sr 1, sr 1, r 0, r 0], [sr 0, sr 2, sr 1, sr 2, sr 0, sr 1]),
-  (sr 0, [sr 2, sr 1, r 0, r 0], [sr 1, sr 0, sr 2, sr 0, sr 1, sr 2]),
-  (sr 0, [r 0, sr 2, r 0, r 0], [r 2, r 0, r 1, r 1, r 0, r 2]),
-  (sr 0, [r 1, sr 2, r 0, r 0], [r 0, r 1, r 2, r 2, r 1, r 0]),
-  (sr 0, [r 2, sr 2, r 0, r 0], [r 1, r 2, r 0, r 0, r 2, r 1]),
-  (sr 0, [sr 0, sr 2, r 0, r 0], [sr 1, sr 0, sr 2, sr 2, sr 0, sr 1]),
-  (sr 0, [sr 1, sr 2, r 0, r 0], [sr 2, sr 1, sr 0, sr 0, sr 1, sr 2]),
-  (sr 0, [sr 2, sr 2, r 0, r 0], [sr 0, sr 2, sr 1, sr 1, sr 2, sr 0]),
-  (r 0, [r 0, sr 0, sr 0, r 0, r 0], [r 0, r 0, r 0, sr 0, sr 0, sr 0]),
-  (r 0, [r 1, sr 0, sr 0, r 0, r 0], [r 1, r 1, r 1, sr 1, sr 1, sr 1]),
-  (r 0, [r 2, sr 0, sr 0, r 0, r 0], [r 2, r 2, r 2, sr 2, sr 2, sr 2]),
-  (r 0, [sr 0, sr 0, sr 0, r 0, r 0], [sr 0, sr 0, sr 0, r 0, r 0, r 0]),
-  (r 0, [sr 1, sr 0, sr 0, r 0, r 0], [sr 1, sr 1, sr 1, r 1, r 1, r 1]),
-  (r 0, [sr 2, sr 0, sr 0, r 0, r 0], [sr 2, sr 2, sr 2, r 2, r 2, r 2]),
-  (r 0, [r 0, sr 1, sr 0, r 0, r 0], [r 1, r 1, r 1, sr 2, sr 2, sr 2]),
-  (r 0, [r 1, sr 1, sr 0, r 0, r 0], [r 2, r 2, r 2, sr 0, sr 0, sr 0]),
-  (r 0, [r 2, sr 1, sr 0, r 0, r 0], [r 0, r 0, r 0, sr 1, sr 1, sr 1]),
-  (r 0, [sr 0, sr 1, sr 0, r 0, r 0], [sr 2, sr 2, sr 2, r 1, r 1, r 1]),
-  (r 0, [sr 1, sr 1, sr 0, r 0, r 0], [sr 0, sr 0, sr 0, r 2, r 2, r 2]),
-  (r 0, [sr 2, sr 1, sr 0, r 0, r 0], [sr 1, sr 1, sr 1, r 0, r 0, r 0]),
-  (r 0, [r 0, sr 2, sr 0, r 0, r 0], [r 2, r 2, r 2, sr 1, sr 1, sr 1]),
-  (r 0, [r 1, sr 2, sr 0, r 0, r 0], [r 0, r 0, r 0, sr 2, sr 2, sr 2]),
-  (r 0, [r 2, sr 2, sr 0, r 0, r 0], [r 1, r 1, r 1, sr 0, sr 0, sr 0]),
-  (r 0, [sr 0, sr 2, sr 0, r 0, r 0], [sr 1, sr 1, sr 1, r 2, r 2, r 2]),
-  (r 0, [sr 1, sr 2, sr 0, r 0, r 0], [sr 2, sr 2, sr 2, r 0, r 0, r 0]),
-  (r 0, [sr 2, sr 2, sr 0, r 0, r 0], [sr 0, sr 0, sr 0, r 1, r 1, r 1])]
-
-
-def U : List (G × List G × List G) := U0 ++ (U1 ++ (U2 ++ (U3 ++ (U4 ++ (U5 ++ (U6 ++ (U7 ++ U8)))))))
-
-def T : List (List G) := U.map (fun w => w.2.2)
-
-theorem U_ok0 : ∀ w ∈ U0, tbl (OMA.S_mo_429645.polyEval w.1 w.2.1) = w.2.2 ∧
-    1 ≤ w.2.1.length ∧ w.2.1.length ≤ 6 := by decide +kernel
-
-theorem closed0 : ∀ w ∈ U0, ∀ a ∈ elems, stepT w.2.2 a ∈ T := by decide +kernel
-
-theorem U_ok1 : ∀ w ∈ U1, tbl (OMA.S_mo_429645.polyEval w.1 w.2.1) = w.2.2 ∧
-    1 ≤ w.2.1.length ∧ w.2.1.length ≤ 6 := by decide +kernel
-
-theorem closed1 : ∀ w ∈ U1, ∀ a ∈ elems, stepT w.2.2 a ∈ T := by decide +kernel
-
-theorem U_ok2 : ∀ w ∈ U2, tbl (OMA.S_mo_429645.polyEval w.1 w.2.1) = w.2.2 ∧
-    1 ≤ w.2.1.length ∧ w.2.1.length ≤ 6 := by decide +kernel
-
-theorem closed2 : ∀ w ∈ U2, ∀ a ∈ elems, stepT w.2.2 a ∈ T := by decide +kernel
-
-theorem U_ok3 : ∀ w ∈ U3, tbl (OMA.S_mo_429645.polyEval w.1 w.2.1) = w.2.2 ∧
-    1 ≤ w.2.1.length ∧ w.2.1.length ≤ 6 := by decide +kernel
-
-theorem closed3 : ∀ w ∈ U3, ∀ a ∈ elems, stepT w.2.2 a ∈ T := by decide +kernel
-
-theorem U_ok4 : ∀ w ∈ U4, tbl (OMA.S_mo_429645.polyEval w.1 w.2.1) = w.2.2 ∧
-    1 ≤ w.2.1.length ∧ w.2.1.length ≤ 6 := by decide +kernel
-
-theorem closed4 : ∀ w ∈ U4, ∀ a ∈ elems, stepT w.2.2 a ∈ T := by decide +kernel
-
-theorem U_ok5 : ∀ w ∈ U5, tbl (OMA.S_mo_429645.polyEval w.1 w.2.1) = w.2.2 ∧
-    1 ≤ w.2.1.length ∧ w.2.1.length ≤ 6 := by decide +kernel
-
-theorem closed5 : ∀ w ∈ U5, ∀ a ∈ elems, stepT w.2.2 a ∈ T := by decide +kernel
-
-theorem U_ok6 : ∀ w ∈ U6, tbl (OMA.S_mo_429645.polyEval w.1 w.2.1) = w.2.2 ∧
-    1 ≤ w.2.1.length ∧ w.2.1.length ≤ 6 := by decide +kernel
-
-theorem closed6 : ∀ w ∈ U6, ∀ a ∈ elems, stepT w.2.2 a ∈ T := by decide +kernel
-
-theorem U_ok7 : ∀ w ∈ U7, tbl (OMA.S_mo_429645.polyEval w.1 w.2.1) = w.2.2 ∧
-    1 ≤ w.2.1.length ∧ w.2.1.length ≤ 6 := by decide +kernel
-
-theorem closed7 : ∀ w ∈ U7, ∀ a ∈ elems, stepT w.2.2 a ∈ T := by decide +kernel
-
-theorem U_ok8 : ∀ w ∈ U8, tbl (OMA.S_mo_429645.polyEval w.1 w.2.1) = w.2.2 ∧
-    1 ≤ w.2.1.length ∧ w.2.1.length ≤ 6 := by decide +kernel
-
-theorem closed8 : ∀ w ∈ U8, ∀ a ∈ elems, stepT w.2.2 a ∈ T := by decide +kernel
-
-
-theorem U_ok : ∀ w ∈ U, tbl (OMA.S_mo_429645.polyEval w.1 w.2.1) = w.2.2 ∧
-    1 ≤ w.2.1.length ∧ w.2.1.length ≤ 6 :=
-  List.forall_mem_append.mpr ⟨U_ok0, List.forall_mem_append.mpr ⟨U_ok1, List.forall_mem_append.mpr ⟨U_ok2, List.forall_mem_append.mpr ⟨U_ok3, List.forall_mem_append.mpr ⟨U_ok4, List.forall_mem_append.mpr ⟨U_ok5, List.forall_mem_append.mpr ⟨U_ok6, List.forall_mem_append.mpr ⟨U_ok7, U_ok8⟩⟩⟩⟩⟩⟩⟩⟩
-
-theorem closedU : ∀ w ∈ U, ∀ a ∈ elems, stepT w.2.2 a ∈ T :=
-  List.forall_mem_append.mpr ⟨closed0, List.forall_mem_append.mpr ⟨closed1, List.forall_mem_append.mpr ⟨closed2, List.forall_mem_append.mpr ⟨closed3, List.forall_mem_append.mpr ⟨closed4, List.forall_mem_append.mpr ⟨closed5, List.forall_mem_append.mpr ⟨closed6, List.forall_mem_append.mpr ⟨closed7, closed8⟩⟩⟩⟩⟩⟩⟩⟩
-
-theorem closed : ∀ t ∈ T, ∀ a ∈ elems, stepT t a ∈ T := by
-  intro t ht
-  obtain ⟨w, hw, rfl⟩ := List.mem_map.mp ht
-  exact closedU w hw
-
-theorem base : ∀ a0 ∈ elems, ∀ a ∈ elems, tbl (OMA.S_mo_429645.polyEval a0 [a]) ∈ T := by
-  decide +kernel
-
-theorem inv (a0 : G) : ∀ as : List G, as ≠ [] → tbl (OMA.S_mo_429645.polyEval a0 as) ∈ T
-  | [], h => absurd rfl h
-  | [a], _ => base a0 (mem_elems a0) a (mem_elems a)
-  | a :: b :: as, _ => by
-    rw [tbl_cons]
-    exact closed _ (inv a0 (b :: as) (List.cons_ne_nil _ _)) a (mem_elems a)
-
-end OMA.P429645
+theorem OMA.W275.pe_c (b0 b c x : DihedralGroup 3) (bs : List (DihedralGroup 3)) :
+    OMA.S_mo_429645.polyEval b0 (b :: bs) x * c = OMA.S_mo_429645.polyEval b0 (b * c :: bs) x := by
+  simp [OMA.S_mo_429645.polyEval, mul_assoc]
 
 theorem OMA.solution : type_of% @OMA.S_mo_429645.main := by
-  intro a0 as has
-  obtain ⟨w, hw, he⟩ := List.mem_map.mp (OMA.P429645.inv a0 as has)
-  obtain ⟨h1, h2, h3⟩ := OMA.P429645.U_ok w hw
-  refine ⟨w.1, w.2.1, h2, ?_, ?_⟩
-  · rw [DihedralGroup.card]; omega
-  · exact OMA.P429645.tbl_ext _ _ (he.symm.trans h1.symm)
+  intro a0 as _
+  obtain ⟨h1, h2, h3⟩ := OMA.W275.look_ok (OMA.W275.par as) (OMA.W275.prm a0 as).1
+    (OMA.W275.prm a0 as).2.1 (OMA.W275.prm a0 as).2.2.1
+  generalize OMA.W275.look (OMA.W275.par as) (OMA.W275.prm a0 as).1
+    (OMA.W275.prm a0 as).2.1 (OMA.W275.prm a0 as).2.2.1 = L at h1 h2 h3
+  obtain ⟨b0, bs⟩ := L
+  cases bs with
+  | nil => simp at h1
+  | cons b bs =>
+    refine ⟨b0, b * (OMA.W275.prm a0 as).2.2.2 :: bs, h1, ?_, ?_⟩
+    · rw [DihedralGroup.card]; simpa using h2
+    · intro x
+      rw [OMA.W275.repr, OMA.W275.evp, OMA.W275.ev_c, h3 x, OMA.W275.pe_c]

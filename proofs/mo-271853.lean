@@ -88,29 +88,19 @@ private lemma op_le_flatten {m n : ℕ} (A : Mat m n) : ‖A‖ ≤ ‖flatten A
   rw [l2_opNorm_def]
   apply ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
   intro v
-  change ‖WithLp.toLp 2 (A *ᵥ WithLp.ofLp v)‖ ≤ _
-  apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (norm_nonneg _) (norm_nonneg _))).mp
-  rw [EuclideanSpace.norm_sq_eq,mul_pow,flatten_sq,EuclideanSpace.norm_sq_eq,sum_mul]
-  apply sum_le_sum
-  intro i _
-  change ‖∑ j, A i j * v j‖^2 ≤ _
-  calc ‖∑ j, A i j * v j‖^2 ≤ (∑ j, ‖A i j‖*‖v j‖)^2 := by
-         apply pow_le_pow_left₀ (norm_nonneg _)
-         simpa only [norm_mul] using norm_sum_le (univ : Finset (Fin n)) (fun j => A i j * v j)
-    _ ≤ _ := sum_mul_sq_le_sq_mul_sq univ (fun j => ‖A i j‖) (fun j => ‖v j‖)
+  have h := Matrix.frobenius_norm_mul A (Matrix.replicateCol Unit (WithLp.ofLp v))
+  rw [← Matrix.replicateCol_mulVec, Matrix.frobenius_norm_replicateCol,
+    Matrix.frobenius_norm_replicateCol] at h
+  change _ ≤ ‖WithLp.toLp 2 (fun p : Fin m × Fin n => A p.1 p.2)‖ * ‖v‖
+  simpa [Matrix.frobenius_norm_def, PiLp.norm_eq_of_L2,
+    Fintype.sum_prod_type, Real.sqrt_eq_rpow, Real.rpow_two] using h
 
 private lemma flatten_col {m n : ℕ} (A : Mat m n) : ‖flatten A‖^2 ≤ (n:ℝ)*‖A‖^2 := by
   rw [flatten_sq,sum_comm]
   have hc (j : Fin n) : (∑ i, ‖A i j‖^2) ≤ ‖A‖^2 := by
-    let v : EuclideanSpace ℂ (Fin n) := PiLp.single 2 j 1
-    have hv : ‖v‖ = 1 := by simp [v]
-    have h := A.l2_opNorm_mulVec v
-    rw [hv,mul_one] at h
-    have hh := pow_le_pow_left₀ (norm_nonneg _) h 2
-    rw [EuclideanSpace.norm_sq_eq] at hh
-    simp only [v,PiLp.ofLp_single,Matrix.mulVec_single_one,EuclideanSpace.equiv,
-      PiLp.coe_symm_continuousLinearEquiv,WithLp.ofLp_toLp,Matrix.col_apply] at hh
-    exact hh
+    have h := pow_le_pow_left₀ (norm_nonneg _)
+      (A.l2_opNorm_mulVec (PiLp.single 2 j 1)) 2
+    simpa [EuclideanSpace.norm_sq_eq] using h
   calc ∑ j,∑ i,‖A i j‖^2 ≤ ∑ _j : Fin n, ‖A‖^2 := sum_le_sum fun j _ => hc j
     _ = _ := by simp
 
@@ -123,9 +113,8 @@ private lemma flatten_op {m n : ℕ} (A : Mat m n) :
   rw [ht,l2_opNorm_conjTranspose] at hm
   apply (sq_le_sq₀ (norm_nonneg _) (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))).mp
   rw [mul_pow,Real.sq_sqrt (by positivity)]
-  rcases le_total m n with he | he
-  · simpa only [min_eq_left (show (m:ℝ) ≤ n by exact_mod_cast he)] using hm
-  · simpa only [min_eq_right (show (n:ℝ) ≤ m by exact_mod_cast he)] using flatten_col A
+  rw [min_mul_of_nonneg _ _ (sq_nonneg _)]
+  exact le_min hm (flatten_col A)
 
 private lemma flat_projection {m n : ℕ} (X Y : Mat m n) :
     (ℂ ∙ flatten Y).starProjection (flatten X) = flatten (coef X Y • Y) := by
@@ -173,12 +162,9 @@ open scoped Matrix.Norms.L2Operator MatrixOrder
 
 lemma diag_res_norm {n : ℕ} (d : Fin n → ℂ) (z : ℂ) :
     ‖(1:Mat n n) - z • diagonal d‖ = ‖fun i => 1-z*d i‖ := by
-  have he : (1:Mat n n) - z • diagonal d = diagonal (fun i => 1-z*d i) := by
-    ext i j
-    by_cases h : i=j
-    · subst j; simp [smul_eq_mul]
-    · simp [h,Matrix.sub_apply,Matrix.smul_apply]
-  rw [he,Matrix.l2_opNorm_diagonal]
+  rw [← Matrix.diagonal_one, ← Matrix.diagonal_smul, Matrix.diagonal_sub,
+    Matrix.l2_opNorm_diagonal]
+  rfl
 
 private lemma herm_res_norm {n : ℕ} {Y : Mat n n} (hY : Y.IsHermitian) (z : ℂ) :
     ‖(1:Mat n n) - z • Y‖ = ‖fun i => 1-z*(hY.eigenvalues i:ℂ)‖ := by
@@ -187,11 +173,8 @@ private lemma herm_res_norm {n : ℕ} {Y : Mat n n} (hY : Y.IsHermitian) (z : �
   let D := diagonal (fun i => (hY.eigenvalues i:ℂ))
   have he : E D = Y := hY.spectral_theorem.symm
   have he' : E (1-z•D) = 1-z•Y := by rw [map_sub,map_one,map_smul,he]
-  rw [←he']
-  calc ‖E (1-z•D)‖ = ‖((U:Mat n n)*(1-z•D))*(star U:Mat n n)‖ := rfl
-    _ = ‖(1:Mat n n) - z•D‖ := by
-      exact (CStarRing.norm_mul_coe_unitary _ (star U)).trans (CStarRing.norm_coe_unitary_mul U _)
-    _ = _ := diag_res_norm _ _
+  rw [← he', StarAlgEquiv.norm_map]
+  exact diag_res_norm _ _
 
 lemma positive_case (n : ℕ) (Y : Mat n n) (hY : Y.IsHermitian) (lo hi : ℝ) (hl : 0<lo)
     (hall : ∀ i, lo≤hY.eigenvalues i ∧ hY.eigenvalues i≤hi)

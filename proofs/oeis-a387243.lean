@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a387243
-import Mathlib
 
 /-!
 Proof of the A387243 conjecture `a(n) = A382131(n) - n`.
@@ -18,8 +17,7 @@ open OMA.S_oeis_a387243
 
 /-! ## The integer form of A381767 -/
 
-theorem c_one : A381767 1 = 1 := by
-  simp [A381767]
+theorem c_one : A381767 1 = 1 := by tauto
 
 theorem c_of_two_le {m : ℕ} (hm : 2 ≤ m) :
     A381767 m = sInf {N : ℕ | m ^ m ≤ N ^ (m - 1)} := by
@@ -48,7 +46,7 @@ theorem lt_c_iff {m N : ℕ} (hm : 2 ≤ m) : N < A381767 m ↔ N ^ (m - 1) < m 
 
 theorem c_pos {m : ℕ} (hm : 2 ≤ m) : 0 < A381767 m := by
   rw [lt_c_iff hm, zero_pow (show m - 1 ≠ 0 by omega)]
-  exact pow_pos (by omega) m
+  grind
 
 /-! ## The real inequality `X_j + 1 ≤ X_(j+1)` -/
 
@@ -65,14 +63,9 @@ theorem key_log {t : ℝ} (ht : 0 < t) : (t + 1) * Real.log (t + 1) ^ 2 ≤ t ^ 
   generalize Real.log (t + 1) = L at hs hL0 ⊢
   have h1 : L * w ≤ t := by
     have h2 : L / 2 * w ≤ (w - w⁻¹) / 2 * w := mul_le_mul_of_nonneg_right hs (le_of_lt hw0)
-    have h3 : (w - w⁻¹) / 2 * w = (w * w - w⁻¹ * w) / 2 := by ring
-    rw [inv_mul_cancel₀ (ne_of_gt hw0)] at h3
-    rw [h3, ← sq, hw2] at h2
-    linarith
+    grind
   have h4 : 0 ≤ L * w := mul_nonneg hL0 (le_of_lt hw0)
-  have h5 : (L * w) ^ 2 ≤ t ^ 2 := pow_le_pow_left₀ h4 h1 2
-  calc (t + 1) * L ^ 2 = (L * w) ^ 2 := by rw [mul_pow, hw2]; ring
-    _ ≤ t ^ 2 := h5
+  nlinarith
 
 theorem phi_hasDeriv {t : ℝ} (ht : 0 < t) :
     HasDerivAt (fun s : ℝ => Real.exp ((s + 1) * Real.log (s + 1) / s) - s)
@@ -105,10 +98,9 @@ theorem phi_deriv_nonneg {x : ℝ} (hx : 0 < x) :
   have hL0 : 0 ≤ Real.log (x + 1) := Real.log_nonneg (by linarith)
   have hLx : Real.log (x + 1) ≤ x := by
     have := Real.log_le_sub_one_of_pos hx1
-    linarith
+    grind
   have hkey := key_log hx
-  have hsplit : (x + 1) * Real.log (x + 1) / x = Real.log (x + 1) + Real.log (x + 1) / x := by
-    rw [add_mul, one_mul, add_div, mul_div_cancel_left₀ _ hx0]
+  have hsplit : (x + 1) * Real.log (x + 1) / x = Real.log (x + 1) + Real.log (x + 1) / x := by grind
   have hE : Real.exp ((x + 1) * Real.log (x + 1) / x) =
       (x + 1) * Real.exp (Real.log (x + 1) / x) := by
     rw [hsplit, Real.exp_add, Real.exp_log hx1]
@@ -122,12 +114,11 @@ theorem phi_deriv_nonneg {x : ℝ} (hx : 0 < x) :
   have hq2 : (x + 1) * q ^ 2 ≤ 1 := by
     have h1 : (x + 1) * q ^ 2 * x ^ 2 ≤ 1 * x ^ 2 := by
       have e : (x + 1) * q ^ 2 * x ^ 2 = (x + 1) * (q * x) ^ 2 := by ring
-      rw [e, hqx, one_mul]
-      exact hkey
-    exact le_of_mul_le_mul_right h1 hx2
+      grind
+    nlinarith
   have hB : x ^ 2 ≤ (x + 1) * (q + 1) * (x - L) := by
     rw [← hqx]
-    nlinarith [mul_nonneg (le_of_lt hx) (sub_nonneg.mpr hq2)]
+    nlinarith
   have hA : (x + 1) * (q + 1) * (x - L) ≤ (x + 1) * Real.exp q * (x - L) :=
     mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hexp (le_of_lt hx1)) hxL
   have hC : x ^ 2 ≤ (x + 1) * Real.exp q * (x - L) := le_trans hB hA
@@ -185,7 +176,7 @@ theorem core (j N : ℕ) (hj : 1 ≤ j) (h : N ^ j < (j + 1) ^ (j + 1)) :
     have h1 := pow_le_pow_left₀ hX0 (not_lt.mp hc) j
     rw [hX] at h1
     have h2 : (N : ℝ) ^ j < ((j : ℝ) + 1) ^ (j + 1) := by exact_mod_cast h
-    linarith
+    grind
   have h3 : ((N : ℝ) + 1) ^ (j + 1) <
       Real.exp (((j : ℝ) + 1 + 1) * Real.log ((j : ℝ) + 1 + 1) / ((j : ℝ) + 1)) ^ (j + 1) :=
     pow_lt_pow_left₀ (by linarith) (by positivity) (by omega)
@@ -214,7 +205,7 @@ theorem c_strictMono : StrictMono (fun i : ℕ => A381767 (i + 1)) :=
 
 theorem c_lt_c {a b : ℕ} (ha : 1 ≤ a) (hab : a < b) : A381767 a < A381767 b := by
   have h : A381767 (a - 1 + 1) < A381767 (b - 1 + 1) := c_strictMono (show a - 1 < b - 1 by omega)
-  rwa [Nat.sub_add_cancel ha, Nat.sub_add_cancel (by omega : 1 ≤ b)] at h
+  grind
 
 theorem c_le_c {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) : A381767 a ≤ A381767 b := by
   rcases Nat.lt_or_eq_of_le hab with h | h
@@ -238,7 +229,7 @@ theorem A382131_eq (n : ℕ) : A382131 n = Nat.nth Pr (n - 1) := rfl
 theorem not_Pr_c {m : ℕ} (hm : 1 ≤ m) : ¬ Pr (A381767 m) := by
   intro h
   unfold Pr at h
-  exact h.2 m hm rfl
+  grind
 
 theorem Pr_between {m y : ℕ} (hm : 1 ≤ m) (h1 : A381767 m < y) (h2 : y < A381767 (m + 1)) :
     Pr y := by
@@ -275,7 +266,7 @@ theorem count_c_succ [DecidablePred Pr] {m : ℕ} (hm : 1 ≤ m) :
     have hP0 : ¬ Pr 0 := by
       intro h
       unfold Pr at h
-      exact lt_irrefl 0 h.1
+      omega
     have hP1 : ¬ Pr 1 := by
       have := not_Pr_c (le_refl 1)
       rwa [c_one] at this
@@ -302,20 +293,14 @@ theorem pow_lt_of_exp (k n : ℕ) (h : Real.exp ((n : ℝ) - 1) < (k : ℝ) + n)
     (k + n) ^ k < (k + 1) ^ (k + 1) := by
   have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
   have hkn : (0 : ℝ) < (k : ℝ) + n := lt_trans (Real.exp_pos _) h
-  have hq : ((n : ℝ) - 1) / ((k : ℝ) + 1) + 1 = ((k : ℝ) + n) / ((k : ℝ) + 1) := by
-    rw [div_add_one (ne_of_gt hk1)]
-    ring
+  have hq : ((n : ℝ) - 1) / ((k : ℝ) + 1) + 1 = ((k : ℝ) + n) / ((k : ℝ) + 1) := by grind
   have hexp := Real.add_one_le_exp (((n : ℝ) - 1) / ((k : ℝ) + 1))
   rw [hq] at hexp
   have hpow : (((k : ℝ) + n) / ((k : ℝ) + 1)) ^ (k + 1) ≤ Real.exp ((n : ℝ) - 1) := by
     have h1 := pow_le_pow_left₀ (le_of_lt (div_pos hkn hk1)) hexp (k + 1)
     rw [← Real.exp_nat_mul] at h1
-    have h2 : ((k + 1 : ℕ) : ℝ) * (((n : ℝ) - 1) / ((k : ℝ) + 1)) = (n : ℝ) - 1 := by
-      rw [Nat.cast_succ, mul_div_assoc', mul_div_cancel_left₀ _ (ne_of_gt hk1)]
-    rw [h2] at h1
-    exact h1
-  have e : ((k : ℝ) + n) = ((k : ℝ) + 1) * (((k : ℝ) + n) / ((k : ℝ) + 1)) := by
-    rw [mul_div_assoc', mul_div_cancel_left₀ _ (ne_of_gt hk1)]
+    grind
+  have e : ((k : ℝ) + n) = ((k : ℝ) + 1) * (((k : ℝ) + n) / ((k : ℝ) + 1)) := by grind
   have h3 : ((k : ℝ) + n) ^ (k + 1) ≤ ((k : ℝ) + 1) ^ (k + 1) * Real.exp ((n : ℝ) - 1) := by
     calc ((k : ℝ) + n) ^ (k + 1)
         = ((k : ℝ) + 1) ^ (k + 1) * (((k : ℝ) + n) / ((k : ℝ) + 1)) ^ (k + 1) := by
@@ -336,10 +321,7 @@ theorem unbounded (n : ℕ) : ∃ k : ℕ, 0 < k ∧ (k + n) ^ k < (k + 1) ^ (k 
   have h2 : Real.exp (n : ℝ) = Real.exp 1 ^ n := by rw [← Real.exp_nat_mul, mul_one]
   have h3 : Real.exp 1 ^ n ≤ (3 : ℝ) ^ n :=
     pow_le_pow_left₀ (le_of_lt (Real.exp_pos 1)) (le_of_lt Real.exp_one_lt_three) n
-  have h4 : (((3 ^ n : ℕ) : ℝ)) = (3 : ℝ) ^ n := by norm_num
-  rw [h4]
-  have h5 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-  linarith
+  grind
 
 /-! ## Assembly -/
 
@@ -366,7 +348,7 @@ theorem solve (n : ℕ) (hn : 1 ≤ n) : A387243 n = A382131 n - n := by
   obtain ⟨hK0, hK1⟩ := mem_Sset.mp hK
   have hup : K + n < A381767 (K + 1) := by
     rw [lt_c_iff (m := K + 1) (by omega), Nat.add_sub_cancel]
-    exact hK1
+    omega
   have hlow : A381767 K ≤ K + n - 1 := by
     rcases Nat.lt_or_ge K 2 with h | h
     · have hK1' : K = 1 := by omega
@@ -377,23 +359,19 @@ theorem solve (n : ℕ) (hn : 1 ≤ n) : A387243 n = A382131 n - n := by
       rw [lt_c_iff h] at h1
       have hmem : K - 1 ∈ Sset n := by
         rw [mem_Sset]
-        refine ⟨by omega, ?_⟩
-        rw [show K - 1 + 1 = K by omega]
-        exact h1
+        grind
       have := hle (K - 1) hmem
       omega
   have hcK : K ≤ A381767 K := c_ge hK0
   have hP : Pr (K + n) := Pr_between hK0 (by omega) hup
   have hcount : Nat.count Pr (K + n) = n - 1 := by
     have h1 := count_between hK0 (K + n - 1 - A381767 K) (by omega)
-    rw [show A381767 K + 1 + (K + n - 1 - A381767 K) = K + n by omega] at h1
-    rw [h1]
-    omega
+    grind
   have hnth : Nat.nth Pr (n - 1) = K + n := by
     rw [← hcount]
     exact Nat.nth_count hP
   rw [A387243_eq, hKdef, A382131_eq, hnth]
-  omega
+  simp
 
 end OMA.A387243Proof
 

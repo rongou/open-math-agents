@@ -3,17 +3,18 @@ import Mathlib
 
 open CategoryTheory MonoidalCategory in
 theorem OMA.solution : type_of% @OMA.S_mo_390428.main := by
-  intro C _ _ X Y f ⟨i, hi⟩ a h
-  have hf : f ≫ (ρ_ Y).inv ≫ (Y ◁ a) ≫ (ρ_ Y).hom = f := by
-    rw [← Category.assoc f, rightUnitor_inv_naturality, Category.assoc,
-      ← Category.assoc (f ▷ _), ← MonoidalCategory.tensorHom_def]
-    exact h
-  have hnat : ∀ g : 𝟙_ C ⟶ Y, g ≫ (ρ_ Y).inv ≫ (Y ◁ a) ≫ (ρ_ Y).hom = a ≫ g := by
-    intro g
-    rw [← Category.assoc g, rightUnitor_inv_naturality, Category.assoc,
-      ← Category.assoc (g ▷ _), ← MonoidalCategory.whisker_exchange, Category.assoc, rightUnitor_naturality,
-      ← Category.assoc (_ ◁ a), ← MonoidalCategory.unitors_equal, leftUnitor_naturality, ← MonoidalCategory.unitors_inv_equal]
-    simp
-  have h3 := hnat (i ≫ f)
-  rw [Category.assoc i f, hf] at h3
-  exact (cancel_mono (i ≫ f)).1 (by rw [← h3, Category.id_comp])
+  rintro C _ _ X Y f ⟨i, hi⟩ a h
+  have key : a ≫ (i ≫ f) = i ≫ f := by
+    calc a ≫ (i ≫ f)
+        = (ρ_ (𝟙_ C)).inv ≫ (𝟙_ C ◁ a) ≫ (ρ_ (𝟙_ C)).hom ≫ i ≫ f := by
+          rw [id_whiskerLeft, unitors_equal, unitors_inv_equal]; simp
+      _ = (ρ_ (𝟙_ C)).inv ≫ (𝟙_ C ◁ a) ≫ (i ▷ 𝟙_ C) ≫ (ρ_ X).hom ≫ f := by
+          rw [rightUnitor_naturality_assoc]
+      _ = (ρ_ (𝟙_ C)).inv ≫ (i ▷ 𝟙_ C) ≫ (X ◁ a) ≫ (ρ_ X).hom ≫ f := by
+          rw [whisker_exchange_assoc]
+      _ = i ≫ (ρ_ X).inv ≫ (X ◁ a) ≫ (f ▷ 𝟙_ C) ≫ (ρ_ Y).hom := by
+          rw [rightUnitor_naturality, ← rightUnitor_inv_naturality_assoc]
+      _ = i ≫ (ρ_ X).inv ≫ (f ⊗ₘ a) ≫ (ρ_ Y).hom := by
+          rw [tensorHom_def', Category.assoc]
+      _ = i ≫ f := by rw [h]
+  exact (cancel_mono (i ≫ f)).mp (by rw [key, Category.id_comp])

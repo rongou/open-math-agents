@@ -6,19 +6,12 @@ private def pull (K : Type) [Field K] : FintypeCatᵒᵖ ⥤ Powers K where
   map f := InducedCategory.homMk (AlgCat.ofHom (AlgHom.pi (fun j => Pi.evalAlgHom K _ (f.unop j))))
 private theorem eval_exists {K X : Type} [Field K] [Fintype X] (h : (X → K) →ₐ[K] K) : ∃ x, ∀ a, h a = a x := by
   classical
-  let d (i : X) : X → K := fun j => if j = i then 1 else 0
-  have hs : ∑ i, d i = 1 := by ext j; simp [d, Finset.sum_apply]
-  have hn : ∃ i, h (d i) ≠ 0 := by
+  obtain ⟨i, hi⟩ : ∃ i, h (Pi.single i 1) ≠ 0 := by
     by_contra! hz
-    have he := congrArg h hs
-    simp [map_sum, hz] at he
-  obtain ⟨i, hi⟩ := hn
-  refine ⟨i, fun a => ?_⟩
-  have he : a * d i = algebraMap K (X → K) (a i) * d i := by
-    ext j
-    by_cases hj : j = i <;> simp [d, hj]
-  have hh := congrArg h he
-  simpa [map_mul, hi] using hh
+    simpa [hz] using congrArg h (Finset.univ_sum_single (1 : X → K))
+  exact ⟨i, fun a => by simpa [hi] using congrArg h (show a * Pi.single i 1 =
+    algebraMap K _ (a i) * Pi.single i 1 by ext j; by_cases hj : j = i <;> simp [hj])⟩
+
 private noncomputable def equivP (K : Type) [Field K] : FintypeCatᵒᵖ ≌ Powers K := by
   classical
   let F := pull K

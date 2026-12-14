@@ -1,9 +1,12 @@
 import OMAStatements.S_mo_324961
-import Mathlib
+
+open OMA.S_mo_324961
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_324961.main) := by
   intro h
-  obtain ⟨s, rfl, hs⟩ := h 0 1 1 (fun a => by
-    simp [OMA.S_mo_324961.comp, OMA.S_mo_324961.scale, OMA.S_mo_324961.scalar, mul_comm])
-  have := hs (0, 1)
-  simp [OMA.S_mo_324961.comp, OMA.S_mo_324961.scale, OMA.S_mo_324961.scalar] at this
+  have hn : NaturalOnH0 0 1 1 := by
+    intro a
+    simp [comp, scale, scalar]
+  obtain ⟨s, rfl, hs⟩ := h 0 1 1 hn
+  have he := congrArg Prod.snd (hs (0, 1))
+  norm_num [comp, scale, scalar] at he

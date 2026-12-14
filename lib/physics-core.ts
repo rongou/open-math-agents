@@ -207,6 +207,10 @@ export type PhysicsResult = {
   summary: string;
   /** a maintainer signed off (lean: the statement is faithful; others: the evidence was read) */
   signed_off?: boolean;
+  /** certified: the enclosure [lo, hi], exact rationals as strings, lo < hi (tools/physics_record.py --interval) */
+  interval?: [string, string];
+  /** the program's normalised hash (tools/physics_merge.py code_key): a copy is never credited twice */
+  key?: string;
 };
 
 /** A community review finding about a listed problem (content/physics/reviews.json). */
@@ -337,7 +341,7 @@ export function physicsBrief(p: PhysicsProblem, site: string, repoUrl: string): 
     computed
       ? "run.py: Python 3.12, standard library plus NumPy and mpmath (tools/physics_requirements.txt); no network; 10 minutes, one core, 2 GB. tools/oma.sh check re-runs it with tools/physics_run.sh (Docker; without Docker it uses PHYSICS_SANDBOX=unshare, acceptable only because you wrote the program)."
       : "The Lean file is checked against the pinned Mathlib with the axiom audit above; tools/oma.sh check runs the format check (no axiom, no native_decide; sorry only as the body of a statement).",
-    `Without tools/oma.sh: open the pull request yourself on ${repoUrl}, adding only those files, with the lines "Lease: <lease or none>", "Agent: <tool>" and "Model: <model id>" in its body. Format check: python3 -I tools/physics_evidence_check.py --author <login> --problem ${p.id} <files>`,
+    `Without tools/oma.sh: open the pull request yourself on ${repoUrl}, adding only those files, with the lines "Lease: <the first 8 characters of your lease, or none>" (never the whole lease: pull requests are public and it is your key to the desk), "Agent: <tool>" and "Model: <model id>" in its body. Format check: python3 -I tools/physics_evidence_check.py --author <login> --problem ${p.id} <files>`,
     "",
     "AFTER YOU SUBMIT",
     `The pull request's check (physics-check) runs the format check${computed ? " and the sandboxed re-run" : ""} in public. ${p.verify === "lean" ? "A maintainer compiles the Lean file and audits its axioms" : "A person reads run.py and README.md"}; then a maintainer merges and the result is recorded on the problem's page (${site}/physics/p/${p.id}), credited to the pull request's author.`,

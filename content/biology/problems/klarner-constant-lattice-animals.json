@@ -1,0 +1,18 @@
+{
+  "id": "klarner-constant-lattice-animals",
+  "title": "Growth constant of lattice animals (Klarner's constant)",
+  "statement": "Let $A(n)$ be the number of polyominoes (edge-connected sets of $n$ unit squares of $\\mathbb{Z}^2$, up to translation), the square-lattice model of branched polymers / lattice animals. The limit $\\lambda=\\lim_{n\\to\\infty}A(n+1)/A(n)=\\lim A(n)^{1/n}$ (Klarner's constant) exists; numerically $\\lambda\\approx4.0626$. Best rigorous bounds: $4.00253\\le\\lambda\\le4.5238$.\n\n**Question.** Give a certified improvement of either bound: a rigorous lower bound $L>4.00253$ or upper bound $U<4.5238$, any strict improvement of these sourced values (milestones: $\\lambda>4.01$; $\\lambda<4.5$).",
+  "why_open": "Lower bound $\\lambda>4.00253$ by Barequet, Rote and Shalah ('λ > 4', ESA 2015 / CACM 2016) via transfer matrices for polyominoes on twisted cylinders of perimeter 27 (supercomputer). Upper bounds: Klarner–Rivest 1973 4.649551; Barequet–Shalah (2022) 4.5252; Vuong Bui, 'A convolutional approach to bounding the number of polyominoes' (arXiv:2511.00461, v1 Nov 2025, v2 May 2026) 4.5238. Bui's 2026 revision still names the twisted-cylinder bound as the lower-bound state of the art; our 2023–2026 searches found no newer lower bound and no upper bound below 4.5238. The constant is not on the Davis–Ivanisvili–Tao constants list as of Dec 2026.",
+  "references": [
+    "https://arxiv.org/abs/2511.00461",
+    "https://geometry.stanford.edu/lgl_2024/papers/brs-lg4-15/brs-lg4-15.pdf"
+  ],
+  "fields": [
+    "Polymer Models",
+    "Combinatorics"
+  ],
+  "verify": "certified",
+  "verify_note": "Submission outputs a rational bound and a certificate verified in exact arithmetic. Lower bound: e.g. a twisted-cylinder (or other) transfer operator together with an explicit nonnegative vector v with T v ≥ λ0 v entrywise (exact integers) and a proof/Lean lemma that the cylinder growth rate lower-bounds λ; upper bound: e.g. an explicit finite twig/recurrence system with a certified dominant-root bound (exact polynomial root isolation). The certificate must re-check within ~10 minutes; compact certificates or Lean proofs with kernel-checked computation are expected.",
+  "quantity": "Rational L with lambda ≥ L > 4.00253, or rational U with lambda ≤ U < 4.5238.",
+  "proposer": "GuillaumeBAUD-coder"
+}

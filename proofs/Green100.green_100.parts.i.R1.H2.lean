@@ -1,5 +1,4 @@
 import OMAReductions.R_Green100_green_100_parts_i_R1
-import Mathlib
 
 /-!
 # Gromov-Weiss surjunctivity for linear cellular automata over finite fields
@@ -26,7 +25,7 @@ open Green100 Finset
 
 section AmplifiedSofic
 
-private lemma card_filter_pi_eq {k n : ℕ} (P : Fin n → Prop) [DecidablePred P] :
+lemma card_filter_pi_eq {k n : ℕ} (P : Fin n → Prop) [DecidablePred P] :
     (univ.filter fun f : Fin k → Fin n => ∀ j : Fin k, P (f j)).card =
       (univ.filter P).card ^ k := by
   classical
@@ -37,7 +36,7 @@ private lemma card_filter_pi_eq {k n : ℕ} (P : Fin n → Prop) [DecidablePred 
   rw [h1, Fintype.card_piFinset]
   simp
 
-private lemma card_filter_pi_exists_le {k n : ℕ} (P : Fin n → Prop) [DecidablePred P] :
+lemma card_filter_pi_exists_le {k n : ℕ} (P : Fin n → Prop) [DecidablePred P] :
     (univ.filter fun f : Fin k → Fin n => ∃ j : Fin k, P (f j)).card ≤
       k * (univ.filter P).card * n ^ (k - 1) := by
   classical
@@ -60,13 +59,8 @@ private lemma card_filter_pi_exists_le {k n : ℕ} (P : Fin n → Prop) [Decidab
         ext f
         simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset]
         constructor
-        · intro h i
-          split_ifs with hij
-          · subst hij; simpa using h
-          · exact mem_univ _
-        · intro h
-          have hj := h j
-          simpa using hj
+        · grind
+        · grind
       rw [h1, Fintype.card_piFinset]
       rw [← mul_prod_erase _ _ (mem_univ j)]
       have hrest : ∏ i ∈ univ.erase j,
@@ -77,17 +71,16 @@ private lemma card_filter_pi_exists_le {k n : ℕ} (P : Fin n → Prop) [Decidab
               refine prod_congr rfl fun i hi => ?_
               have hne : i ≠ j := (mem_erase.mp hi).1
               simp [hne]
-          _ = n ^ m := by simp [card_erase_of_mem]
+          _ = n ^ m := by simp
       simp [hrest]
     calc (univ.filter fun f : Fin (m + 1) → Fin n => ∃ j, P (f j)).card
         ≤ ∑ j : Fin (m + 1), (univ.filter fun f : Fin (m + 1) → Fin n => P (f j)).card :=
           (card_le_card hsub).trans card_biUnion_le
-      _ = ∑ _j : Fin (m + 1), (univ.filter P).card * n ^ m := by
-          refine sum_congr rfl fun j _ => hcard_j j
+      _ = ∑ _j : Fin (m + 1), (univ.filter P).card * n ^ m := by aesop
       _ = (m + 1) * (univ.filter P).card * n ^ m := by
           simp [mul_assoc]
 
-private lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : IsSofic G)
+lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : IsSofic G)
     (F : Finset G) (δ : ℝ) (hδ : 0 < δ) :
     ∃ (N : ℕ) (θ : G → Equiv.Perm (Fin N)),
       0 < N ∧
@@ -112,7 +105,7 @@ private lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : Is
     have h0r : (n₀ : ℝ) = 0 := by exact_mod_cast hn0
     have hsep := hsep₀ g₀ (by simp [F']) g₁ (by simp [F']) hg01
     rw [hammingDistNorm, h0r] at hsep
-    norm_num at hsep
+    grind
   let N : ℕ := n₀ ^ k
   have hN_pos : 0 < N := pow_pos hn₀_pos k
   let e : (Fin k → Fin n₀) ≃ Fin N := Fintype.equivFinOfCardEq (by simp [N])
@@ -140,7 +133,7 @@ private lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : Is
           have : (Equiv.piCongrRight fun _ => σ) (e.symm i) =
               (Equiv.piCongrRight fun _ => τ) (e.symm i) := funext hall
           exact congrArg e this
-        · intro i₁ _ i₂ _ h; exact e.symm.injective h
+        · simp
         · intro f hf
           refine ⟨e f, ?_, e.symm_apply_apply f⟩
           simp only [mem_filter, mem_univ, true_and] at hf ⊢
@@ -153,16 +146,11 @@ private lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : Is
     rw [hammingDistNorm, hammingDistNorm]
     have hcast : (hammingDist (⇑σ') (⇑τ') : ℝ) ≤ (k : ℝ) * (hammingDist (⇑σ) (⇑τ) : ℝ) * (n₀ : ℝ) ^ (k - 1) := by
       exact_mod_cast hcard
-    have hN_eq : (N : ℝ) = (n₀ : ℝ) * (n₀ : ℝ) ^ (k - 1) := by
-      simp only [N, k, Nat.add_sub_cancel, pow_succ, Nat.cast_mul, Nat.cast_pow]
-      ring
-    have hn0_r : (0 : ℝ) < (n₀ : ℝ) := by exact_mod_cast hn₀_pos
-    have hN_r : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN_pos
+    have hN_r : (0 : ℝ) < (N : ℝ) := by positivity
     rw [div_le_iff₀ hN_r]
     calc (hammingDist (⇑σ') (⇑τ') : ℝ)
         ≤ (k : ℝ) * (hammingDist (⇑σ) (⇑τ) : ℝ) * (n₀ : ℝ) ^ (k - 1) := hcast
-      _ = (k : ℝ) * ((hammingDist (⇑σ) (⇑τ) : ℝ) / (n₀ : ℝ)) * (N : ℝ) := by
-          rw [hN_eq]; field_simp [hn0_r.ne']
+      _ = (k : ℝ) * ((hammingDist (⇑σ) (⇑τ) : ℝ) / (n₀ : ℝ)) * (N : ℝ) := by grind
   refine ⟨N, θ, hN_pos, ?_, ?_, ?_⟩
   · intro g hg h hh hgh
     have hcomp : θ g * θ h = e.symm.trans ((Equiv.piCongrRight fun _ => θ₀ g * θ₀ h).trans e) := by
@@ -206,7 +194,7 @@ private lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : Is
           have := e.injective hi
           intro j
           simpa using congrFun this j
-        · intro i₁ _ i₂ _ h; exact e.symm.injective h
+        · simp
         · intro f hf
           refine ⟨e f, ?_, e.symm_apply_apply f⟩
           simp only [mem_filter, mem_univ, true_and] at hf ⊢
@@ -233,12 +221,11 @@ private lemma isSofic_amplified {G : Type} [Group G] [Nontrivial G] (hsofic : Is
     have hfrac : ((n₀ - hammingDist (⇑(θ₀ x)) (⇑(θ₀ y)) : ℕ) : ℝ) / (n₀ : ℝ) ≤ 3 / 4 := by
       rw [Nat.cast_sub hle_n0, sub_div, div_self (by exact_mod_cast hn₀_pos.ne')]
       have : (1 / 4 : ℝ) ≤ (hammingDist (⇑(θ₀ x)) (⇑(θ₀ y)) : ℝ) / (n₀ : ℝ) := hsep
-      linarith
+      grind
     have hpow_le : (((n₀ - hammingDist (⇑(θ₀ x)) (⇑(θ₀ y)) : ℕ) : ℝ) ^ k) / (N : ℝ) ≤ (3 / 4 : ℝ) ^ k := by
       rw [show (N : ℝ) = (n₀ : ℝ) ^ k by simp [N], ← div_pow]
       exact pow_le_pow_left₀ (by positivity) hfrac k
-    have hle_N : (n₀ - hammingDist (⇑(θ₀ x)) (⇑(θ₀ y))) ^ k ≤ N := by
-      exact Nat.pow_le_pow_left (Nat.sub_le _ _) k
+    have hle_N : (n₀ - hammingDist (⇑(θ₀ x)) (⇑(θ₀ y))) ^ k ≤ N := by omega
     rw [hammingDistNorm, hdistN, Nat.cast_sub hle_N, sub_div,
       div_self (by exact_mod_cast hN_pos.ne'), Nat.cast_pow]
     linarith
@@ -247,19 +234,15 @@ end AmplifiedSofic
 
 section MainProof
 
-private def tau {K : Type} [Field K] {G : Type} [Group G] (b : MonoidAlgebra K G) :
+def tau {K : Type} [Field K] {G : Type} [Group G] (b : MonoidAlgebra K G) :
     (G → K) →ₗ[K] (G → K) where
   toFun x g := b.coeff.sum fun u c => c * x (g * u)
   map_add' x y := by
     ext g
     simp only [Pi.add_apply, Finsupp.sum, mul_add, sum_add_distrib]
-  map_smul' a x := by
-    ext g
-    simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finsupp.sum, mul_sum]
-    refine sum_congr rfl fun u _ => ?_
-    ring
+  map_smul' a x := by grind [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finsupp.sum, mul_sum]
 
-private lemma local_injective {K : Type} [Field K] [Fintype K] {G : Type} [Group G]
+lemma local_injective {K : Type} [Field K] [Fintype K] {G : Type} [Group G]
     (b : MonoidAlgebra K G) (hinj : Function.Injective (tau b)) :
     ∃ M : Finset G, 1 ∈ M ∧ ∀ x : G → K, (∀ g ∈ M, tau b x g = 0) → x 1 = 0 := by
   classical
@@ -285,16 +268,15 @@ private lemma local_injective {K : Type} [Field K] [Fintype K] {G : Type} [Group
     have h1 : IsClosed {x : G → K | x 1 ≠ 0} :=
       (isClosed_discrete ({0}ᶜ : Set K)).preimage (hcont_eval 1)
     have h2 : IsClosed {x : G → K | ∀ g ∈ M, tau b x g = 0} := by
-      have : {x : G → K | ∀ g ∈ M, tau b x g = 0} = ⋂ g ∈ M, {x | tau b x g = 0} := by
-        ext x; simp
+      have : {x : G → K | ∀ g ∈ M, tau b x g = 0} = ⋂ g ∈ M, {x | tau b x g = 0} := by aesop
       rw [this]
       exact isClosed_biInter fun g _ => isClosed_eq (hcont_tau g) continuous_const
     exact h1.inter h2
   have hdir : Directed (· ⊇ ·) C := by
     intro M₁ M₂
     refine ⟨M₁ ∪ M₂, ?_, ?_⟩
-    · intro x hx; exact ⟨hx.1, fun g hg => hx.2 g (mem_union_left _ hg)⟩
-    · intro x hx; exact ⟨hx.1, fun g hg => hx.2 g (mem_union_right _ hg)⟩
+    · grind
+    · grind
   obtain ⟨x, hx⟩ := IsCompact.nonempty_iInter_of_directed_nonempty_isCompact_isClosed
     C hdir hC_ne (fun M => (hC_closed M).isCompact) hC_closed
   have hx1 : x 1 ≠ 0 := (Set.mem_iInter.mp hx ∅).1
@@ -304,7 +286,7 @@ private lemma local_injective {K : Type} [Field K] [Fintype K] {G : Type} [Group
   have hx0 : x = 0 := hinj (by rw [hx_ker, map_zero])
   exact hx1 (by simp [hx0])
 
-private lemma exists_non_surj_window {K : Type} [Field K] [Fintype K] {G : Type} [Group G]
+lemma exists_non_surj_window {K : Type} [Field K] [Fintype K] {G : Type} [Group G]
     (b : MonoidAlgebra K G) (hnot_surj : ¬ Function.Surjective (tau b)) :
     ∃ (E : Finset G), E.Nonempty ∧
       ∃ (c : E → K), (∃ g₀ : E, c g₀ ≠ 0) ∧
@@ -332,19 +314,18 @@ private lemma exists_non_surj_window {K : Type} [Field K] [Fintype K] {G : Type}
     have hxU : tau b x ∈ Set.pi (E : Set G) U := by
       intro g hg
       have hEq : tau b x g = y g := congrFun hx ⟨g, hg⟩
-      rw [hEq]
-      exact (hU g hg).2
-    exact hsub hxU ⟨x, rfl⟩
+      grind
+    grind
   have hE_ne : E.Nonempty := by
     by_contra h
     rw [not_nonempty_iff_eq_empty] at h
     apply hnot_surj_E
     intro f
     refine ⟨0, funext fun ⟨g, hg⟩ => ?_⟩
-    simp [h] at hg
+    grind
   let Φ : (G → K) →ₗ[K] (E → K) :=
     { toFun := fun x g => tau b x g.1
-      map_add' := fun x₁ x₂ => by ext g; simp [map_add]
+      map_add' := fun x₁ x₂ => by aesop
       map_smul' := fun a x => by ext g; simp [map_smul] }
   have hrange_ne : LinearMap.range Φ ≠ ⊤ := by
     intro h
@@ -368,7 +349,7 @@ private lemma exists_non_surj_window {K : Type} [Field K] [Fintype K] {G : Type}
     have h1 : lam v = 0 := by rw [h0]; rfl
     have h2 : lam v = 1 := by
       simp [lam, ψ, hv]
-    exact one_ne_zero (h2.symm.trans h1)
+    grind
   let c : E → K := fun g => lam (Pi.single g 1)
   have hc_ne : ∃ g₀ : E, c g₀ ≠ 0 := by
     by_contra hall
@@ -377,14 +358,14 @@ private lemma exists_non_surj_window {K : Type} [Field K] [Fintype K] {G : Type}
     refine LinearMap.ext fun v => ?_
     have hv : v = ∑ g : E, v g • Pi.single g (1 : K) := by
       ext g'
-      simp [Finset.sum_apply, Pi.single_apply]
+      simp [Pi.single_apply]
     rw [hv, map_sum]
     refine sum_eq_zero fun g _ => ?_
     rw [map_smul, show lam (Pi.single g 1) = c g from rfl, hall g, smul_zero]
   refine ⟨E, hE_ne, c, hc_ne, fun x => ?_⟩
   have hPhi : Φ x = ∑ g : E, (tau b x g.1) • Pi.single g (1 : K) := by
     ext g'
-    simp [Φ, Finset.sum_apply, Pi.single_apply]
+    simp [Φ, Pi.single_apply]
   have hmk : (LinearMap.range Φ).mkQ (Φ x) = 0 :=
     (Submodule.Quotient.mk_eq_zero _).mpr ⟨x, rfl⟩
   have h0 : lam (Φ x) = 0 := by
@@ -392,7 +373,7 @@ private lemma exists_non_surj_window {K : Type} [Field K] [Fintype K] {G : Type}
   rw [hPhi, map_sum] at h0
   simpa [c, map_smul, smul_eq_mul, mul_comm] using h0
 
-private lemma exists_maximal_packing {N : ℕ} {V : Finset (Fin N)} (B : Fin N → Finset (Fin N))
+lemma exists_maximal_packing {N : ℕ} {V : Finset (Fin N)} (B : Fin N → Finset (Fin N))
     (hB_ne : ∀ i ∈ V, (B i).Nonempty) :
     ∃ A : Finset (Fin N), A ⊆ V ∧
       (∀ a₁ ∈ A, ∀ a₂ ∈ A, a₁ ≠ a₂ → Disjoint (B a₁) (B a₂)) ∧
@@ -407,26 +388,13 @@ private lemma exists_maximal_packing {N : ℕ} {V : Finset (Fin N)} (B : Fin N �
   intro i hi
   by_contra hdisj
   push_neg at hdisj
-  have hiA : i ∉ A := by
-    intro hiA
-    have hd := hdisj i hiA
-    rw [disjoint_self, bot_eq_empty] at hd
-    exact (hB_ne i hi).ne_empty hd
-  have hmem : insert i A ∈ P := by
-    simp only [P, mem_filter, mem_powerset]
-    refine ⟨insert_subset_iff.mpr ⟨hi, hAP.1⟩, ?_⟩
-    intro a₁ ha₁ a₂ ha₂ hne
-    rcases mem_insert.mp ha₁ with rfl | ha₁' <;>
-      rcases mem_insert.mp ha₂ with rfl | ha₂'
-    · exact absurd rfl hne
-    · exact hdisj a₂ ha₂'
-    · exact (hdisj a₁ ha₁').symm
-    · exact hAP.2 a₁ ha₁' a₂ ha₂' hne
+  have hiA : i ∉ A := by grind
+  have hmem : insert i A ∈ P := by grind
   have hle := hAmax (insert i A) hmem
   rw [card_insert_of_notMem hiA] at hle
   omega
 
-private lemma card_inv_ne_eq_hammingDist {N : ℕ} (σ τ : Equiv.Perm (Fin N)) :
+lemma card_inv_ne_eq_hammingDist {N : ℕ} (σ τ : Equiv.Perm (Fin N)) :
     (univ.filter fun i : Fin N => σ⁻¹ i ≠ τ⁻¹ i).card = hammingDist (⇑σ) (⇑τ) := by
   classical
   rw [hammingDist]
@@ -437,8 +405,7 @@ private lemma card_inv_ne_eq_hammingDist {N : ℕ} (σ τ : Equiv.Perm (Fin N)) 
     apply hi
     have := congrArg (⇑(σ⁻¹)) h
     simpa using this.symm
-  · intro i₁ _ i₂ _ h
-    exact (τ⁻¹ : Equiv.Perm (Fin N)).injective h
+  · simp
   · intro j hj
     refine ⟨τ j, ?_, by simp⟩
     simp only [mem_filter, mem_univ, true_and] at hj ⊢
@@ -447,7 +414,7 @@ private lemma card_inv_ne_eq_hammingDist {N : ℕ} (σ τ : Equiv.Perm (Fin N)) 
     have := congrArg σ h
     simpa using this.symm
 
-private lemma card_inv_eq_eq_sub_hammingDist {N : ℕ} (σ τ : Equiv.Perm (Fin N)) :
+lemma card_inv_eq_eq_sub_hammingDist {N : ℕ} (σ τ : Equiv.Perm (Fin N)) :
     (univ.filter fun i : Fin N => σ⁻¹ i = τ⁻¹ i).card = N - hammingDist (⇑σ) (⇑τ) := by
   classical
   have hcompl := card_filter_add_card_filter_not (s := (univ : Finset (Fin N)))
@@ -458,7 +425,7 @@ private lemma card_inv_eq_eq_sub_hammingDist {N : ℕ} (σ τ : Equiv.Perm (Fin 
     (univ.filter fun i : Fin N => σ⁻¹ i ≠ τ⁻¹ i).card = N at hcompl
   omega
 
-private lemma card_inv_mul_ne_eq_hammingDist {N : ℕ} (σ₁ σ₂ σ₁₂ : Equiv.Perm (Fin N)) :
+lemma card_inv_mul_ne_eq_hammingDist {N : ℕ} (σ₁ σ₂ σ₁₂ : Equiv.Perm (Fin N)) :
     (univ.filter fun i : Fin N => σ₁₂⁻¹ i ≠ σ₂⁻¹ (σ₁⁻¹ i)).card =
       hammingDist (⇑(σ₁ * σ₂)) (⇑σ₁₂) := by
   classical
@@ -472,9 +439,7 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
   intro K _ _ G _ hsofic b hinj
   classical
   by_cases hsub : Subsingleton G
-  · haveI : Finite G := inferInstance
-    haveI : Finite (G → K) := inferInstance
-    exact Finite.surjective_of_injective hinj
+  · grind [Finite.surjective_of_injective]
   · haveI : Nontrivial G := not_subsingleton_iff_nontrivial.mp hsub
     by_contra hnot_surj
     obtain ⟨M, h1M, hM⟩ := local_injective b hinj
@@ -487,21 +452,16 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
     have hMF : ∀ g ∈ M, g ∈ F := fun g hg => by simp [F, hg]
     have hEF : ∀ g ∈ E, g ∈ F := fun g hg => by simp [F, hg]
     have hSF : ∀ u ∈ S, u ∈ F := fun u hu => by simp [F, hu]
-    have hMSF : ∀ g ∈ M, ∀ u ∈ S, g * u ∈ F := fun g hg u hu => by
-      simp only [F, mem_union, mem_biUnion, mem_image]
-      left; right; exact ⟨g, hg, u, hu, rfl⟩
-    have hESF : ∀ g ∈ E, ∀ u ∈ S, g * u ∈ F := fun g hg u hu => by
-      simp only [F, mem_union, mem_biUnion, mem_image]
-      right; exact ⟨g, hg, u, hu, rfl⟩
+    have hMSF : ∀ g ∈ M, ∀ u ∈ S, g * u ∈ F := fun g hg u hu => by grind
+    have hESF : ∀ g ∈ E, ∀ u ∈ S, g * u ∈ F := fun g hg u hu => by grind
     let C₁ : ℕ := 1 + M.card * S.card
     let C₂ : ℕ := E.card * E.card + E.card * S.card
-    have hE_pos : 0 < E.card := hE_ne.card_pos
     let denom : ℝ := (C₁ : ℝ) * (E.card : ℝ) ^ 2 + (C₂ : ℝ) + 1
     have hdenom_pos : 0 < denom := by positivity
     let δ : ℝ := 1 / (2 * denom)
     have hδ_pos : 0 < δ := by positivity
     obtain ⟨N, θ, hN_pos, hmul, hone, hsep⟩ := isSofic_amplified hsofic F δ hδ_pos
-    have hN_r : (0 : ℝ) < (N : ℝ) := by exact_mod_cast hN_pos
+    have hN_r : (0 : ℝ) < (N : ℝ) := by positivity
     -- Finite linear cellular automaton τ_N on Fin N → K
     let τN : (Fin N → K) →ₗ[K] (Fin N → K) :=
       { toFun := fun z i => ∑ u ∈ S, b.coeff u * z ((θ u)⁻¹ i)
@@ -536,7 +496,7 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
         rw [hammingDistNorm, div_lt_iff₀ hN_r] at h1
         have heq : B0.card = hammingDist (⇑(θ 1)) (⇑(1 : Equiv.Perm (Fin N))) :=
           card_inv_ne_eq_hammingDist (θ 1) 1
-        rw [heq]; exact h1
+        grind
       have hB1 : (B1.card : ℝ) ≤ (M.card * S.card : ℕ) * (δ * (N : ℝ)) := by
         have hle1 : B1.card ≤ ∑ g ∈ M, ∑ u ∈ S,
             (univ.filter fun i : Fin N => (θ (g * u))⁻¹ i ≠ (θ u)⁻¹ ((θ g)⁻¹ i)).card :=
@@ -558,9 +518,7 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
               simp [mul_assoc]
       have hcard_le : ((univ \ V₁).card : ℝ) ≤ (B0.card : ℝ) + (B1.card : ℝ) := by
         exact_mod_cast (card_le_card hsub_bad).trans (card_union_le B0 B1)
-      have hC1 : ((C₁ : ℝ) * δ * (N : ℝ)) = δ * (N : ℝ) + (M.card * S.card : ℕ) * (δ * (N : ℝ)) := by
-        simp only [C₁, Nat.cast_add, Nat.cast_one, Nat.cast_mul]; ring
-      linarith
+      grind
     -- Every z ∈ ker τN vanishes on V₁, so dim(ker τN) ≤ (univ \ V₁).card
     have hker_dim : Module.finrank K (LinearMap.ker τN) ≤ (univ \ V₁).card := by
       let res : (Fin N → K) →ₗ[K] ((univ \ V₁ : Finset (Fin N)) → K) :=
@@ -664,10 +622,7 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
           _ = (E.card * S.card : ℕ) * (δ * (N : ℝ)) := by simp [mul_assoc]
       have hcard_le : ((univ \ V₂).card : ℝ) ≤ (B2.card : ℝ) + (B3.card : ℝ) := by
         exact_mod_cast (card_le_card hsub_bad).trans (card_union_le B2 B3)
-      have hC2 : ((C₂ : ℝ) * δ * (N : ℝ)) =
-          (E.card * E.card : ℕ) * (δ * (N : ℝ)) + (E.card * S.card : ℕ) * (δ * (N : ℝ)) := by
-        simp only [C₂, Nat.cast_add, Nat.cast_mul]; ring
-      linarith
+      grind
     -- Maximal packing A ⊆ V₂ of disjoint E-translates B i = E.image (fun g => (θ g)⁻¹ i)
     let B : Fin N → Finset (Fin N) := fun i => E.image fun g => (θ g)⁻¹ i
     have hB_ne : ∀ i ∈ V₂, (B i).Nonempty := fun i _ => hE_ne.image _
@@ -731,7 +686,7 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
       · have hex : ∃ a' : A, (θ g₀.1)⁻¹ a.1 = (θ g₀.1)⁻¹ a'.1 := ⟨a, rfl⟩
         have hch : Classical.choose hex = a := by
           apply Subtype.ext
-          exact (θ g₀.1)⁻¹.injective (Classical.choose_spec hex).symm
+          simp
         simp only [w, hex, ↓reduceDIte, hch]
         exact mul_div_cancel₀ (v a) hg₀
       · intro g _ hgg₀
@@ -744,7 +699,7 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
             have hmem1 : (θ g.1)⁻¹ a.1 ∈ B a.1 := mem_image.mpr ⟨g.1, g.2, rfl⟩
             have hmem2 : (θ g.1)⁻¹ a.1 ∈ B a'.1 := by
               rw [ha']
-              exact mem_image.mpr ⟨g₀.1, g₀.2, rfl⟩
+              grind
             exact disjoint_left.mp hdisj hmem1 hmem2
         simp only [w, dif_neg hno, mul_zero]
       · intro h; exact absurd (mem_univ g₀) h
@@ -757,7 +712,7 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
     have hrnτ : Module.finrank K (LinearMap.range τN) + Module.finrank K (LinearMap.ker τN) = N := by
       have hrn := LinearMap.finrank_range_add_finrank_ker τN
       simp only [Module.finrank_pi, Fintype.card_fin] at hrn
-      exact hrn
+      omega
     have hrange_le : Module.finrank K (LinearMap.range τN) ≤ Module.finrank K (LinearMap.ker Ψ) :=
       Submodule.finrank_mono hrange_le_ker
     have hA_le_bad₁ : A.card ≤ (univ \ V₁).card := by omega
@@ -771,17 +726,9 @@ theorem surjunctive_of_isSofic : OMA.R_Green100_green_100_parts_i_R1.H2 := by
     have hA_lt : (A.card : ℝ) < (C₁ : ℝ) * δ * (N : ℝ) :=
       lt_of_le_of_lt (by exact_mod_cast hA_le_bad₁) hbad₁
     have hE2_pos : (0 : ℝ) < (E.card : ℝ) ^ 2 := by positivity
-    have h1 : (N : ℝ) - (C₂ : ℝ) * δ * (N : ℝ) ≤ (V₂.card : ℝ) := by linarith
-    have h2 : (V₂.card : ℝ) < (E.card : ℝ) ^ 2 * ((C₁ : ℝ) * δ * (N : ℝ)) :=
-      lt_of_le_of_lt hpack_r (mul_lt_mul_of_pos_left hA_lt hE2_pos)
-    have h3 : (N : ℝ) < ((C₁ : ℝ) * (E.card : ℝ) ^ 2 + (C₂ : ℝ)) * δ * (N : ℝ) := by linarith
     have h4 : (1 : ℝ) < ((C₁ : ℝ) * (E.card : ℝ) ^ 2 + (C₂ : ℝ)) * δ := by
       nlinarith
     have h5 : ((C₁ : ℝ) * (E.card : ℝ) ^ 2 + (C₂ : ℝ)) * δ < 1 := by
-      have hlt_denom : (C₁ : ℝ) * (E.card : ℝ) ^ 2 + (C₂ : ℝ) < denom := by
-        dsimp [denom]; linarith
-      have hmul_le : ((C₁ : ℝ) * (E.card : ℝ) ^ 2 + (C₂ : ℝ)) * δ < denom * δ :=
-        mul_lt_mul_of_pos_right hlt_denom hδ_pos
       have hdd : denom * δ = 1 / 2 := by
         dsimp [δ]; field_simp [hdenom_pos.ne']
       linarith

@@ -25,38 +25,11 @@ private theorem certify (n a : ℕ) (factors : List (ℕ × ℕ))
   have eq := (Nat.prime_dvd_prime_iff_eq hp (primes d hd)).mp (hp.dvd_of_dvd_pow hpx)
   simpa only [eq] using proper d hd
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
-private theorem prime_4945231 : Nat.Prime 4945231 := by
-  refine certify _ 3 [(2, 1), (3, 2), (5, 1), (23, 1), (2389, 1)] (by decide +kernel) ?_ (by reduce_mod_char) ?_
-  · intro d hd
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl | rfl | rfl <;> norm_num
-  · intro d hd
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl | rfl | rfl <;> (reduce_mod_char; decide)
+private theorem prime_4945231 : Nat.Prime 4945231 := by norm_num
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
-private theorem prime_5613799 : Nat.Prime 5613799 := by
-  refine certify _ 15 [(2, 1), (3, 1), (179, 1), (5227, 1)] (by decide +kernel) ?_ (by reduce_mod_char) ?_
-  · intro d hd
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl | rfl <;> norm_num
-  · intro d hd
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl | rfl <;> (reduce_mod_char; decide)
+private theorem prime_5613799 : Nat.Prime 5613799 := by norm_num
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 2000000 in
-private theorem prime_9959563 : Nat.Prime 9959563 := by
-  refine certify _ 2 [(2, 1), (3, 2), (553309, 1)] (by decide +kernel) ?_ (by reduce_mod_char) ?_
-  · intro d hd
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl <;> norm_num
-  · intro d hd
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hd
-    rcases hd with rfl | rfl | rfl <;> (reduce_mod_char; decide)
+private theorem prime_9959563 : Nat.Prime 9959563 := by norm_num
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 2000000 in

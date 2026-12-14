@@ -11,10 +11,10 @@ private theorem Dnorm (c : Circle → Circle) (x : H) : ‖D c x‖ = ‖x‖ :=
 private def U : H ≃ₗᵢ[ℂ] H where
   toFun := D id
   invFun := D fun i => i⁻¹
-  left_inv x := by apply lp.ext; funext i; change ((i⁻¹ : Circle) : ℂ) * ((i : ℂ) * x i) = _; simp
-  right_inv x := by apply lp.ext; funext i; change (i : ℂ) * (((i⁻¹ : Circle) : ℂ) * x i) = _; simp
-  map_add' x y := by apply lp.ext; funext i; change (i : ℂ) * (x i + y i) = _; exact mul_add ..
-  map_smul' a x := by apply lp.ext; funext i; change (i : ℂ) * (a * x i) = a * ((i : ℂ) * x i); ring
+  left_inv x := by ext i; change ((i⁻¹ : Circle) : ℂ) * ((i : ℂ) * x i) = _; simp
+  right_inv x := by ext i; change (i : ℂ) * (((i⁻¹ : Circle) : ℂ) * x i) = _; simp
+  map_add' x y := by ext i; change (i : ℂ) * (x i + y i) = _; exact mul_add ..
+  map_smul' a x := by ext i; change (i : ℂ) * (a * x i) = a * ((i : ℂ) * x i); ring
   norm_map' := Dnorm id
 theorem OMA.solution : type_of% @OMA.S_mo_152963.main := by
   classical
@@ -32,9 +32,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_152963.main := by
       · intro he
         have this := congrArg (fun x : H => x i) he
         simp [v, lp.single_apply] at this
-      · apply lp.ext; funext j
+      · ext j
         change (j : ℂ) * v j = z * v j
         by_cases e : i = j
         · subst j; rfl
         · simp [v, lp.single_apply, Pi.single_eq_of_ne (Ne.symm e)]
   exact ⟨h, fun m α => by simp only [h]⟩
+

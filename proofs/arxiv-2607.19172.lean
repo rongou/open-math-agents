@@ -1,103 +1,94 @@
 import OMAStatements.S_arxiv_2607_19172
-import Mathlib
 
-open OMA.S_arxiv_2607_19172 in
-theorem OMA.lm_apply {F S : Type} [Field F] [NonAssocRing S] [Module F S]
-    (h : ∀ (a : S) (c : F) (b : S), a * (c • b) = c • (a * b)) (a b : S) :
-    leftMul h a b = a * b := rfl
-
-open OMA.S_arxiv_2607_19172 in
-theorem OMA.left_iff {F S : Type} [Field F] [NonAssocRing S] [Module F S]
-    (h : ∀ (a : S) (c : F) (b : S), a * (c • b) = c • (a * b)) (A : S →ₗ[F] S) :
-    (∀ b, A.comp (leftMul h b) ∈ Set.range (leftMul h)) ↔
-      ∃ a, A = leftMul h a ∧ ∀ b c, a * (b * c) = (a * b) * c := by
-  constructor
-  · intro H
-    obtain ⟨a, ha⟩ := H 1
-    have hA : A = leftMul h a := by
-      ext c
-      have := congrArg (fun f => f c) ha
-      simp only [LinearMap.comp_apply, OMA.lm_apply, one_mul] at this
-      rw [OMA.lm_apply]; exact this.symm
-    refine ⟨a, hA, fun b c => ?_⟩
-    obtain ⟨a', ha'⟩ := H b
-    have e : ∀ c, a' * c = a * (b * c) := by
-      intro c
-      have := congrArg (fun f => f c) ha'
-      simp only [LinearMap.comp_apply, OMA.lm_apply, hA] at this
-      exact this
-    have e1 := e 1
-    rw [mul_one, mul_one] at e1
-    rw [← e c, e1]
-  · rintro ⟨a, rfl, ha⟩ b
-    refine ⟨a * b, ?_⟩
-    ext c
-    simp only [LinearMap.comp_apply, OMA.lm_apply, ha]
-
-open OMA.S_arxiv_2607_19172 in
-theorem OMA.middle_iff {F S : Type} [Field F] [NonAssocRing S] [Module F S]
-    (h : ∀ (a : S) (c : F) (b : S), a * (c • b) = c • (a * b)) (A : S →ₗ[F] S) :
-    (∀ b, (leftMul h b).comp A ∈ Set.range (leftMul h)) ↔
-      ∃ a, A = leftMul h a ∧ ∀ b c, b * (a * c) = (b * a) * c := by
-  constructor
-  · intro H
-    obtain ⟨a, ha⟩ := H 1
-    have hA : A = leftMul h a := by
-      ext c
-      have := congrArg (fun f => f c) ha
-      simp only [LinearMap.comp_apply, OMA.lm_apply, one_mul] at this
-      rw [OMA.lm_apply]; exact this.symm
-    refine ⟨a, hA, fun b c => ?_⟩
-    obtain ⟨a', ha'⟩ := H b
-    have e : ∀ c, a' * c = b * (a * c) := by
-      intro c
-      have := congrArg (fun f => f c) ha'
-      simp only [LinearMap.comp_apply, OMA.lm_apply, hA] at this
-      exact this
-    have e1 := e 1
-    rw [mul_one, mul_one] at e1
-    rw [← e c, e1]
-  · rintro ⟨a, rfl, ha⟩ b
-    refine ⟨b * a, ?_⟩
-    ext c
-    simp only [LinearMap.comp_apply, OMA.lm_apply, ha]
-
-open OMA.S_arxiv_2607_19172 in
-theorem OMA.right_iff {F S : Type} [Field F] [NonAssocRing S] [Module F S]
-    (h : ∀ (a : S) (c : F) (b : S), a * (c • b) = c • (a * b)) (A : S →ₗ[F] S) :
-    (∀ b, A.comp (leftMul h b) = (leftMul h b).comp A) ↔
-      ∃ a, (∀ b, A b = b * a) ∧ ∀ b c, b * (c * a) = (b * c) * a := by
-  constructor
-  · intro H
-    have e : ∀ b c, A (b * c) = b * A c := by
-      intro b c
-      have := congrArg (fun f => f c) (H b)
-      simpa only [LinearMap.comp_apply, OMA.lm_apply] using this
-    have hA : ∀ b, A b = b * A 1 := by
-      intro b
-      have := e b 1
-      rwa [mul_one] at this
-    refine ⟨A 1, hA, fun b c => ?_⟩
-    rw [← hA c, ← hA (b * c), e]
-  · rintro ⟨a, hA, ha⟩ b
-    ext c
-    simp only [LinearMap.comp_apply, OMA.lm_apply, hA, ha]
+open OMA.S_arxiv_2607_19172
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2607_19172.main := by
   intro F S _ _ _ h A
-  refine ⟨OMA.left_iff h A, OMA.middle_iff h A, OMA.right_iff h A, ?_⟩
-  rw [OMA.left_iff h A, OMA.right_iff h A]
+  dsimp only
+  have hleft : (∀ b, A.comp (leftMul h b) ∈ Set.range (leftMul h)) ↔
+      ∃ a, A = leftMul h a ∧ ∀ b c, a * (b * c) = a * b * c := by
+    constructor
+    · intro hL
+      obtain ⟨a, ha⟩ := hL 1
+      have hA : A = leftMul h a := by
+        ext x
+        have := LinearMap.congr_fun ha x
+        simpa [leftMul] using this.symm
+      refine ⟨a, hA, fun b c => ?_⟩
+      obtain ⟨x, hx⟩ := hL b
+      have hx1 : x = a * b := by
+        have := LinearMap.congr_fun hx 1
+        simpa [leftMul, hA] using this
+      have hxc := LinearMap.congr_fun hx c
+      simpa [leftMul, hA, hx1] using hxc.symm
+    · rintro ⟨a, rfl, hassoc⟩ b
+      refine ⟨a * b, ?_⟩
+      ext c
+      simpa [leftMul] using (hassoc b c).symm
+  have hmiddle : (∀ b, (leftMul h b).comp A ∈ Set.range (leftMul h)) ↔
+      ∃ a, A = leftMul h a ∧ ∀ b c, b * (a * c) = b * a * c := by
+    constructor
+    · intro hM
+      obtain ⟨a, ha⟩ := hM 1
+      have hA : A = leftMul h a := by
+        ext x
+        have := LinearMap.congr_fun ha x
+        simpa [leftMul] using this.symm
+      refine ⟨a, hA, fun b c => ?_⟩
+      obtain ⟨x, hx⟩ := hM b
+      have hx1 : x = b * a := by
+        have := LinearMap.congr_fun hx 1
+        simpa [leftMul, hA] using this
+      have hxc := LinearMap.congr_fun hx c
+      simpa [leftMul, hA, hx1] using hxc.symm
+    · rintro ⟨a, rfl, hassoc⟩ b
+      refine ⟨b * a, ?_⟩
+      ext c
+      simpa [leftMul] using (hassoc b c).symm
+  have hright : (∀ b, A.comp (leftMul h b) = (leftMul h b).comp A) ↔
+      ∃ a, (∀ b, A b = b * a) ∧ ∀ b c, b * (c * a) = b * c * a := by
+    constructor
+    · intro hR
+      refine ⟨A 1, ?_, ?_⟩
+      · intro b
+        have := LinearMap.congr_fun (hR b) 1
+        simpa [leftMul] using this
+      · intro b c
+        have hAb : ∀ x, A x = x * A 1 := fun x => by
+          have := LinearMap.congr_fun (hR x) 1
+          simpa [leftMul] using this
+        have h1 := LinearMap.congr_fun (hR b) c
+        simp only [LinearMap.comp_apply, leftMul, LinearMap.coe_mk, AddHom.coe_mk] at h1
+        rw [hAb (b * c), hAb c] at h1
+        exact h1.symm
+    · rintro ⟨a, hA, hassoc⟩ b
+      ext c
+      simp only [LinearMap.comp_apply, leftMul, LinearMap.coe_mk, AddHom.coe_mk]
+      rw [hA (b * c), hA c]
+      exact (hassoc b c).symm
+  refine ⟨hleft, hmiddle, hright, ?_⟩
   constructor
-  · rintro ⟨⟨a, rfl, hl⟩, ⟨a2, hr, hra⟩⟩
-    have e : a = a2 := by
-      have := hr 1
-      rw [OMA.lm_apply, mul_one, one_mul] at this
-      exact this
-    subst e
-    have comm : ∀ b, a * b = b * a := fun b => by
-      have := hr b
-      rwa [OMA.lm_apply] at this
-    refine ⟨a, rfl, comm, hl, fun b c => ?_, hra⟩
-    rw [comm c, hra, ← comm (b * c), hl, comm b]
-  · rintro ⟨a, rfl, comm, hl, -, hr⟩
-    exact ⟨⟨a, rfl, hl⟩, ⟨a, fun b => by rw [OMA.lm_apply, comm], hr⟩⟩
+  · rintro ⟨hL, hR⟩
+    obtain ⟨a, hA, hassL⟩ := hleft.1 hL
+    obtain ⟨a', hA', hassR⟩ := hright.1 hR
+    have haa' : a = a' := by
+      have h1 : A 1 = a := by simp [hA, leftMul]
+      have h2 : A 1 = a' := by simpa using hA' 1
+      exact h1.symm.trans h2
+    subst haa'
+    have hcomm : ∀ b, a * b = b * a := fun b => by
+      have h1 : A b = a * b := by simp [hA, leftMul]
+      exact h1.symm.trans (hA' b)
+    refine ⟨a, hA, hcomm, hassL, ?_, hassR⟩
+    intro b c
+    calc
+      b * (a * c) = b * (c * a) := by rw [hcomm c]
+      _ = (b * c) * a := hassR b c
+      _ = a * (b * c) := (hcomm (b * c)).symm
+      _ = (a * b) * c := hassL b c
+      _ = (b * a) * c := by rw [hcomm b]
+  · rintro ⟨a, hA, hcomm, hassL, _, hassR⟩
+    refine ⟨hleft.2 ⟨a, hA, hassL⟩, hright.2 ⟨a, ?_, hassR⟩⟩
+    intro b
+    rw [hA]; exact hcomm b
+

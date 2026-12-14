@@ -15,20 +15,18 @@ private def checkedStep (x : ℕ) : ℕ :=
   let y := step x
   if y = 64 then 0 else y
 
-private theorem checkedStep_zero : checkedStep 0 = 0 := rfl
-
 private theorem zero_stays_zero (n : ℕ) : (checkedStep^[n]) 0 = 0 :=
-  Function.iterate_fixed checkedStep_zero n
+  Function.iterate_fixed (f := checkedStep) rfl n
 
 private theorem checkedStep_spec (n : ℕ) :
     (checkedStep^[n]) 64 = 0 ∨
       ((checkedStep^[n]) 64 = (step^[n]) 64 ∧ (0 < n → (step^[n]) 64 ≠ 64)) := by
   induction n with
-  | zero => exact Or.inr ⟨rfl, fun hn => False.elim (Nat.lt_irrefl _ hn)⟩
+  | zero => exact Or.inr ⟨rfl, fun hn => absurd hn (lt_irrefl 0)⟩
   | succ n ih =>
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
     rcases ih with h | ⟨h, _⟩
-    · exact Or.inl (by rw [h, checkedStep_zero])
+    · exact Or.inl (by rw [h]; rfl)
     · rw [h, checkedStep]
       split
       · exact Or.inl rfl
@@ -54,19 +52,13 @@ private theorem checkedBlock_eq (d x : ℕ) : checkedBlock d x = (checkedStep^[2
 private theorem no_return {n : ℕ} (h : (checkedStep^[n]) 64 ≠ 0)
     (k : ℕ) (hk : 0 < k) (hle : k ≤ n) : (step^[k]) 64 ≠ 64 := by
   intro hreturn
-  have hz : (checkedStep^[k]) 64 = 0 := by
-    rcases checkedStep_spec k with hz | ⟨_, hne⟩
-    · exact hz
-    · exact (hne hk hreturn).elim
-  have e : n - k + k = n := Nat.sub_add_cancel hle
-  apply h
-  rw [← e, Function.iterate_add_apply, hz, zero_stays_zero]
+  have hz := (checkedStep_spec k).resolve_right fun ⟨_, hne⟩ => hne hk hreturn
+  exact h (by rw [← Nat.sub_add_cancel hle, Function.iterate_add_apply, hz, zero_stays_zero])
 
 private theorem extend_nonzero {n x y : ℕ} (h : checkedBlock 12 x = y)
     (htail : (checkedStep^[4096 * n]) y ≠ 0) :
     (checkedStep^[4096 * (n + 1)]) x ≠ 0 := by
-  have hstep : (checkedStep^[4096]) x = y := (checkedBlock_eq 12 x).symm.trans h
-  rwa [Nat.mul_succ, Function.iterate_add_apply, hstep]
+  rwa [Nat.mul_succ, Function.iterate_add_apply, show 4096 = 2 ^ 12 from rfl, ← checkedBlock_eq, h]
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8192 in

@@ -1,854 +1,565 @@
 import OMAStatements.S_mo_163235
 import Mathlib
 
+/-!
+# A staircase formula for the power series of MO 163235
 
+Source: https://mathoverflow.net/questions/163235
+Statistic: https://mathoverflow.net/questions/132338
+Credit: @grp06
 
-namespace OMA.Aux163235
-open OMA.S_mo_163235
+For every N, the exponential coefficient C_N is the generating polynomial
+of diagrams inside the N-staircase, with the given partition statistic as
+weight and the number of missing boxes as degree. Differentiating the
+reciprocal gives a binary recurrence. For the diagram recurrence, cut at
+the first row touching the outer diagonal. The rectangle at the cut leaves
+two strictly smaller staircase diagrams. The first diagonal contact also
+selects the first maximizer in the definition of the partition statistic.
+The coefficient at the specified degree selects exactly the partitions of n.
+-/
 
-theorem stat_some (f : ℕ) (rows : List ℕ) (w i : ℕ)
-    (h : rows.zipIdx.argmax (fun p : ℕ × ℕ => p.1 + p.2) = some (w, i)) :
-    partitionStatistic (f + 1) rows = (i + 1 + w).choose (i + 1) *
-      partitionStatistic f (rows.drop (i + 1)) *
-      partitionStatistic f ((rows.map (· - w)).filter (· ≠ 0)) := by
-  rw [partitionStatistic]
-  have h' : rows.zipIdx.argmax (fun (width, index) => width + index) = some (w, i) := h
-  rw [h']
+namespace StaircaseSum
+open Finset PowerSeries
+abbrev R := Polynomial ℚ
+abbrev PS := PowerSeries R
+noncomputable def eg (g : PS) (n : ℕ) : R := (n.factorial : R) * coeff n g
 
-theorem stat_nil (f : ℕ) : partitionStatistic f [] = 1 := by
-  cases f with
-  | zero => rfl
-  | succ f => rfl
+theorem binary_rec (g : PS) (h0 : constantCoeff g = 1)
+    (hg : derivative R g = g^2 * rescale Polynomial.X g) (n : ℕ) :
+    eg g (n+1) = ∑ a : Fin (n+1), ((n+1).choose (a.val+1) : R) * Polynomial.X^a.val * eg g a.val * eg g (n-a.val) := by
+  let v := invOfUnit g 1
+  let q := rescale Polynomial.X g
+  let J : PS := 1-v
+  have hv : g*v = 1 := mul_invOfUnit g 1 (by simpa using h0)
+  have hd := congrArg (fun y => derivative R y) hv
+  simp only [Derivation.leibniz,smul_eq_mul,derivative_one,hg] at hd
+  change g * derivative R v + v * (g ^ 2 * q) = 0 at hd
+  have hvd : derivative R v = -q := by
+    calc derivative R v = (g*v) * derivative R v := by rw [hv,one_mul]
+         _ = v*(g * derivative R v + v * (g^2*q)) - (g*v)^2 * q := by ring
+         _ = -q := by rw [hd,hv]; ring
+  have jd : derivative R J = q := by simp [J,derivative_one,hvd]
+  have j0 : coeff 0 J = 0 := by simp [J,v,coeff_zero_eq_constantCoeff_apply,constantCoeff_invOfUnit]
+  have jc (i : ℕ) : coeff (i+1) J * ((i : R)+1) = Polynomial.X^i * coeff i g := by
+    have e := congrArg (coeff i) jd
+    simpa [q, coeff_derivative] using e
+  have jg : J*g = g-1 := by dsimp [J]; rw [sub_mul,one_mul,mul_comm v g,hv]
+  have convolution := congrArg (coeff (n+1)) jg
+  rw [coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,Finset.sum_range_succ'] at convolution
+  simp only [j0,zero_mul,add_zero,map_sub,coeff_one,Nat.succ_ne_zero,if_false,sub_zero,Nat.add_sub_add_right] at convolution
+  unfold eg
+  rw [← convolution,Finset.mul_sum, ← Fin.sum_univ_eq_sum_range]
+  apply Finset.sum_congr rfl; intro i _
+  let a := i.val
+  have ha := i.isLt
+  change ((n+1).factorial : R) * (coeff (a+1) J * coeff (n-a) g) = ((n+1).choose (a+1) : R) * Polynomial.X^a * ((a.factorial : R) * coeff a g) * (((n-a).factorial : R) * coeff (n-a) g)
+  have le : a ≤ n := Nat.le_of_lt_succ ha
+  have hn : ((n+1).choose (a+1) : R) * ((a+1).factorial : R) * ((n-a).factorial : R) = ((n+1).factorial : R) := by
+    exact_mod_cast (by simpa using Nat.choose_mul_factorial_mul_factorial (Nat.succ_le_succ le))
+  rw [←hn,Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
+  linear_combination ((n+1).choose (a+1) : R) * (a.factorial : R) * ((n-a).factorial : R) * (coeff (n-a) g) * jc a
 
-theorem zipIdx_mem (l : List ℕ) (x i : ℕ) : (x, i) ∈ l.zipIdx ↔ ∃ h : i < l.length, l[i] = x := by
-  rw [List.mem_iff_getElem]
-  constructor
-  · rintro ⟨j, hj, he⟩
-    rw [List.getElem_zipIdx] at he
-    simp only [List.length_zipIdx] at hj
-    simp only [Prod.mk.injEq, zero_add] at he
-    obtain ⟨h1, h2⟩ := he
-    subst h2
-    exact ⟨hj, h1⟩
-  · rintro ⟨h, he⟩
-    refine ⟨i, by simpa using h, ?_⟩
-    rw [List.getElem_zipIdx]; simp [he]
+end StaircaseSum
 
-theorem zipIdx_idxOf (l : List ℕ) (i : ℕ) (h : i < l.length) :
-    @List.idxOf (ℕ × ℕ) instBEqOfDecidableEq (l[i], i) l.zipIdx = i := by
-  have hn : l.zipIdx.Nodup := (List.nodup_zipIdx_map_snd l).of_map _
-  have := @List.Nodup.idxOf_getElem (ℕ × ℕ) instBEqOfDecidableEq _ _ hn i (by simpa using h)
-  rw [List.getElem_zipIdx] at this
-  simpa using this
+namespace StaircaseSum
 
+/-- Rows are padded by zero, with the last compulsory zero on the diagonal. -/
+structure Shape (N : ℕ) where
+  row : ℕ → ℕ
+  down : Antitone row
+  bound : ∀ i, row i ≤ N - (i+1)
 
-abbrev key : ℕ × ℕ → ℕ := fun p => p.1 + p.2
+namespace Shape
 
-theorem argmax_iff (l : List ℕ) (w i : ℕ) :
-    l.zipIdx.argmax key = some (w, i) ↔
-      ∃ h : i < l.length, l[i] = w ∧ (∀ j (hj : j < l.length), l[j] + j ≤ w + i) ∧
-        (∀ j (hj : j < l.length), w + i ≤ l[j] + j → i ≤ j) := by
-  rw [List.argmax_eq_some_iff]
-  constructor
-  · rintro ⟨hm, hmax, hfirst⟩
-    obtain ⟨hi, hw⟩ := (zipIdx_mem l w i).1 hm
-    refine ⟨hi, hw, ?_, ?_⟩
-    · intro j hj
-      have := hmax (l[j], j) ((zipIdx_mem l _ _).2 ⟨hj, rfl⟩)
-      simpa [key] using this
-    · intro j hj hle
-      have := hfirst (l[j], j) ((zipIdx_mem l _ _).2 ⟨hj, rfl⟩) (by simpa [key] using hle)
-      rw [← hw, zipIdx_idxOf l i hi, zipIdx_idxOf l j hj] at this
-      exact this
-  · rintro ⟨hi, hw, hmax, hfirst⟩
-    refine ⟨(zipIdx_mem l w i).2 ⟨hi, hw⟩, ?_, ?_⟩
-    · rintro ⟨x, j⟩ ha
-      obtain ⟨hj, rfl⟩ := (zipIdx_mem l x j).1 ha
-      simpa [key] using hmax j hj
-    · rintro ⟨x, j⟩ ha hle
-      obtain ⟨hj, rfl⟩ := (zipIdx_mem l x j).1 ha
-      have := hfirst j hj (by simpa [key] using hle)
-      rw [← hw, zipIdx_idxOf l i hi, zipIdx_idxOf l j hj]
-      exact this
+theorem extRows {N} {d e : Shape N} (h : ∀ i, d.row i = e.row i) : d = e := by
+  cases d; cases e; congr; exact funext h
+variable {n : ℕ}
 
-def fitsB : ℕ → List ℕ → Bool
-  | _, [] => true
-  | M, a :: t => decide (a < M) && fitsB (M - 1) t
+theorem outside (d : Shape n) {i} (hi : n ≤ i) : d.row i = 0 := by have := d.bound i; omega
 
-theorem fitsB_iff (M : ℕ) (l : List ℕ) :
-    fitsB M l = true ↔ ∀ j (hj : j < l.length), l[j] + j < M := by
-  induction l generalizing M with
-  | nil => simp [fitsB]
-  | cons a t ih =>
-    simp only [fitsB, Bool.and_eq_true, decide_eq_true_eq, ih, List.length_cons]
-    constructor
-    · rintro ⟨ha, ht⟩ j hj
-      cases j with
-      | zero => simpa using ha
-      | succ j =>
-        have := ht j (by omega)
-        simp only [List.getElem_cons_succ]
-        omega
-    · intro h
-      refine ⟨by simpa using h 0 (by omega), fun j hj => ?_⟩
-      have := h (j + 1) (by omega)
-      simp only [List.getElem_cons_succ] at this
-      omega
+instance (n : ℕ) : Finite (Shape n) := by
+  let f (d : Shape n) (i : Fin n) : Fin (n+1) := ⟨d.row i,by have := d.bound i; omega⟩
+  apply Finite.of_injective f
+  intro d e h; apply Shape.extRows; intro i
+  by_cases hi : i < n
+  · exact congrArg Fin.val (congrFun h ⟨i,hi⟩)
+  · rw [d.outside (by omega),e.outside (by omega)]
 
-theorem sum_map_sub_le (w : ℕ) : ∀ l : List ℕ, (l.map (· - w)).sum ≤ l.sum
-  | [] => by simp
-  | a :: t => by
-    simp only [List.map_cons, List.sum_cons]
-    have := sum_map_sub_le w t
-    omega
+noncomputable instance (n : ℕ) : Fintype (Shape n) := Fintype.ofFinite _
 
-theorem sum_map_sub_add (w : ℕ) : ∀ l : List ℕ, w ∈ l → (l.map (· - w)).sum + w ≤ l.sum
-  | [] => by simp
-  | a :: t => by
-    intro h
-    simp only [List.map_cons, List.sum_cons]
-    rcases List.mem_cons.1 h with h | h
-    · subst h
-      have := sum_map_sub_le w t
-      omega
-    · have := sum_map_sub_add w t h
-      omega
+/-- The first outer-diagonal contact, including the final zero row. -/
+theorem touch_exists (d : Shape (n+1)) : ∃ i, i ≤ n ∧ d.row i + i = n := by
+  refine ⟨n,le_rfl,?_⟩; have := d.bound n; omega
 
-theorem sum_filter_ne_zero : ∀ l : List ℕ, (l.filter (· ≠ 0)).sum = l.sum
-  | [] => by simp
-  | a :: t => by
-    have ih := sum_filter_ne_zero t
-    by_cases ha : a = 0
-    · subst ha; simpa [List.filter_cons] using ih
-    · simpa [List.filter_cons, ha] using ih
+noncomputable def touch (d : Shape (n+1)) : ℕ := Nat.find d.touch_exists
 
-theorem fuel (f : ℕ) : ∀ (f' : ℕ) (l : List ℕ), (∀ x ∈ l, 0 < x) → l.sum ≤ f → l.sum ≤ f' →
-    partitionStatistic f l = partitionStatistic f' l := by
-  induction f with
-  | zero =>
-    intro f' l hpos h1 h2
-    have : l = [] := by
-      cases l with
-      | nil => rfl
-      | cons a t =>
-        have := hpos a (by simp)
-        simp at h1; omega
-    subst this
-    rw [stat_nil, stat_nil]
-  | succ f ih =>
-    intro f' l hpos h1 h2
-    cases l with
-    | nil => rw [stat_nil, stat_nil]
-    | cons a t =>
-      have ha := hpos a (by simp)
-      have hs : (a :: t).sum = a + t.sum := List.sum_cons
-      obtain ⟨f'', rfl⟩ : ∃ f'', f' = f'' + 1 := ⟨f' - 1, by omega⟩
-      obtain ⟨⟨w, i⟩, hm⟩ : ∃ m, (a :: t).zipIdx.argmax key = some m := by
-        cases hh : (a :: t).zipIdx.argmax key with
-        | none => simp [List.argmax_eq_none] at hh
-        | some m => exact ⟨m, rfl⟩
-      rw [stat_some f (a :: t) w i hm, stat_some f'' (a :: t) w i hm]
-      obtain ⟨hi, hw, -, -⟩ := (argmax_iff _ w i).1 hm
-      have hwmem : w ∈ a :: t := by rw [← hw]; exact List.getElem_mem hi
-      have hwpos : 0 < w := hpos w hwmem
-      have hd : ((a :: t).drop (i + 1)).sum ≤ t.sum := by
-        simp only [List.drop_succ_cons]
-        have := List.sum_take_add_sum_drop t i
-        omega
-      have hf : (((a :: t).map (· - w)).filter (· ≠ 0)).sum + 1 ≤ (a :: t).sum := by
-        rw [sum_filter_ne_zero]
-        have := sum_map_sub_add w (a :: t) hwmem
-        omega
-      congr 1
-      · congr 1
-        apply ih
-        · intro x hx; exact hpos x (List.mem_of_mem_drop hx)
-        · omega
-        · omega
-      · apply ih
-        · intro x hx
-          simp only [List.mem_filter] at hx
-          have := hx.2; simp at this; omega
-        · omega
-        · omega
+theorem touch_spec (d : Shape (n+1)) : d.touch ≤ n ∧ d.row d.touch + d.touch = n := Nat.find_spec d.touch_exists
 
+theorem before_touch (d : Shape (n+1)) {i} (hi : i < d.touch) : d.row i + i < n := by
+  have not := Nat.find_min d.touch_exists hi; have hb := d.bound i; have := d.touch_spec; omega
 
-def build (k w : ℕ) (μ ν : List ℕ) : List ℕ :=
-  (ν ++ List.replicate (k - ν.length) 0).map (· + w) ++ μ
+abbrev Choice (n : ℕ) := (a : Fin (n+1)) × (Shape a.val × Shape (n-a.val))
 
-theorem len_of_fits (M : ℕ) (l : List ℕ) (h : fitsB M l = true) : l.length ≤ M := by
-  rw [fitsB_iff] at h
-  rcases Nat.eq_zero_or_pos l.length with h0 | h0
-  · omega
-  · have := h (l.length - 1) (by omega)
-    omega
+def stitch (a b : ℕ) (A B : ℕ → ℕ) (i : ℕ) := if i < a then A i + b else if i = a then b else B (i-a-1)
 
-theorem lt_of_fits (M : ℕ) (l : List ℕ) (h : fitsB M l = true) : ∀ x ∈ l, x < M := by
-  intro x hx
-  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hx
-  have := (fitsB_iff M l).1 h j hj
+def join (s : Choice n) : Shape (n+1) :=
+  let a := s.1.val; let b := n - a; let A := s.2.1; let B := s.2.2
+  { row := stitch a b A.row B.row
+    down := by
+      intro i j hij
+      have ha := s.1.isLt; have hb := B.bound (j-a-1); have hi := A.down hij
+      have hr := B.down (show i-a-1 ≤ j-a-1 by omega)
+      dsimp only [stitch]; split_ifs <;> omega
+    bound := by
+      intro i; have ha := s.1.isLt; have hl := A.bound i; have hr := B.bound (i-a-1)
+      dsimp only [stitch]; split_ifs <;> dsimp [a,b,A,B] at * <;> omega }
+
+theorem touch_join (s : Choice n) : (join s).touch = s.1.val := by
+  obtain ⟨le,eq⟩ := (join s).touch_spec
+  have atp : (join s).row s.1.val + s.1.val = n := by
+    simp [join,stitch]; omega
+  have upper : (join s).touch ≤ s.1.val := Nat.find_min' (join s).touch_exists ⟨by omega, atp⟩
+  by_contra! ne
+  have hl := s.2.1.bound (join s).touch
+  change stitch _ _ _ _ _ + _ = _ at eq
+  rw [stitch,if_pos (show (join s).touch < s.1.val by omega)] at eq
   omega
 
-theorem build_length (k w : ℕ) (μ ν : List ℕ) (hlen : ν.length ≤ k) :
-    (build k w μ ν).length = k + μ.length := by
-  simp [build]; omega
+private theorem join_injective (n : ℕ) : Function.Injective (@join n) := by
+  rintro ⟨a,A,B⟩ ⟨a',A',B'⟩ h
+  have e := congrArg touch h; simp only [touch_join] at e
+  have ea : a = a' := Fin.ext e; subst a'
+  have vals (i) := congrArg (fun d : Shape (n+1) => d.row i) h
+  have hA : A = A' := by
+    apply Shape.extRows; intro i; by_cases hi : i < a.val
+    · simpa [join,stitch,hi] using vals i
+    · rw [A.outside (by omega),A'.outside (by omega)]
+  have hB : B = B' := by
+    apply Shape.extRows; intro i; simpa [join,stitch, show ¬ a.val + 1 + i < a.val by omega, show a.val + 1 + i ≠ a.val by omega,show a.val+1+i-a.val-1=i by omega] using vals (a.val+1+i)
+  subst A'; subst B'; rfl
 
-theorem build_getElem (k w : ℕ) (μ ν : List ℕ) (hlen : ν.length ≤ k) (j : ℕ)
-    (hj : j < (build k w μ ν).length) :
-    (build k w μ ν)[j] = if j < k then ν.getD j 0 + w else μ.getD (j - k) 0 := by
-  have hl := build_length k w μ ν hlen
-  unfold build at hj ⊢
-  split_ifs with h
-  · rw [List.getElem_append_left (by simp; omega), List.getElem_map]
-    by_cases h2 : j < ν.length
-    · rw [List.getElem_append_left h2, List.getD_eq_getElem _ _ h2]
-    · rw [List.getElem_append_right (by omega), List.getElem_replicate,
-        List.getD_eq_default _ _ (by omega)]
-  · rw [List.getElem_append_right (by simp; omega)]
-    have h3 : j - ((ν ++ List.replicate (k - ν.length) 0).map (· + w)).length = j - k := by
-      simp; omega
-    simp only [h3]
-    rw [List.getD_eq_getElem]
+private theorem join_surjective (n : ℕ) : Function.Surjective (@join n) := by
+  intro d
+  let a : Fin (n+1) := ⟨d.touch,by have := d.touch_spec; omega⟩
+  let b := n - a.val
+  have pivot : d.row a.val = b := by have := d.touch_spec; dsimp [a,b]; omega
+  let A : Shape a.val := {
+    row := fun i => if i < a.val then d.row i - b else 0
+    down := by intro i j ij; have := d.down ij; dsimp only; split_ifs <;> omega
+    bound := by
+      intro i; split_ifs with hi
+      · have hh := d.before_touch hi; have ha := a.isLt; dsimp [a,b] at *; omega
+      · omega }
+  let B : Shape b := {
+    row := fun i => d.row (a.val+1+i)
+    down := fun i j ij => d.down (by omega)
+    bound := by intro i; have := d.bound (a.val+1+i); dsimp [b]; omega }
+  refine ⟨⟨a,A,B⟩,?_⟩; apply Shape.extRows; intro i
+  change stitch a.val b A.row B.row i = d.row i
+  by_cases hi : i < a.val
+  · have ge := d.down (Nat.le_of_lt hi); simp [stitch, A, hi, Nat.sub_add_cancel (show b ≤ d.row i by omega)]
+  · by_cases eq : i = a.val
+    · simpa [stitch,hi,eq] using pivot.symm
+    · simp [stitch,hi,eq,B,show a.val+1+(i-a.val-1)=i by omega]
 
-theorem argmax_build (k w : ℕ) (μ ν : List ℕ) (hk : 1 ≤ k) (hν : fitsB (k - 1) ν = true)
-    (hμ : fitsB w μ = true) :
-    (build k w μ ν).zipIdx.argmax key = some (w, k - 1) := by
-  have hlen : ν.length ≤ k - 1 := len_of_fits _ _ hν
-  have hl := build_length k w μ ν (by omega)
-  rw [fitsB_iff] at hν hμ
-  rw [argmax_iff]
-  refine ⟨by omega, ?_, ?_, ?_⟩
-  · rw [build_getElem k w μ ν (by omega), if_pos (by omega), List.getD_eq_default _ _ (by omega)]
-    simp
-  · intro j hj
-    rw [build_getElem k w μ ν (by omega)]
-    split_ifs with h
-    · by_cases h2 : j < ν.length
-      · rw [List.getD_eq_getElem _ _ h2]
-        have := hν j h2
-        omega
-      · rw [List.getD_eq_default _ _ (by omega)]
-        omega
-    · rw [List.getD_eq_getElem _ _ (by omega)]
-      have := hμ (j - k) (by omega)
-      omega
-  · intro j hj hle
-    rw [build_getElem k w μ ν (by omega)] at hle
-    split_ifs at hle with h
-    · by_cases h2 : j < ν.length
-      · rw [List.getD_eq_getElem _ _ h2] at hle
-        have := hν j h2
-        omega
-      · rw [List.getD_eq_default _ _ (by omega)] at hle
-        omega
-    · omega
+noncomputable def decomposition (n : ℕ) : Choice n ≃ Shape (n+1) := Equiv.ofBijective join ⟨join_injective n,join_surjective n⟩
 
-theorem build_drop (k w : ℕ) (μ ν : List ℕ) (hlen : ν.length ≤ k) :
-    (build k w μ ν).drop k = μ := by
-  unfold build
-  rw [List.drop_append_of_le_length (by simp; omega)]
-  rw [List.drop_of_length_le (by simp; omega), List.nil_append]
+def rows (d : Shape n) : List ℕ := (List.range n).map d.row
+@[simp] theorem rows_length (d : Shape n) : d.rows.length = n := by simp [rows]
+@[simp] theorem rows_get (d : Shape n) (i) (hi : i < d.rows.length) : d.rows[i] = d.row i := by simp [rows]
 
-theorem build_filter (k w : ℕ) (μ ν : List ℕ) (hμ : ∀ x ∈ μ, x < w) (hν : ∀ x ∈ ν, 0 < x) :
-    ((build k w μ ν).map (· - w)).filter (· ≠ 0) = ν := by
-  unfold build
-  rw [List.map_append, List.map_map, List.filter_append]
-  have h1 : (List.filter (· ≠ 0) (List.map (· - w) μ)) = [] := by
-    rw [List.filter_eq_nil_iff]
-    intro x hx
-    obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
-    have := hμ y hy
-    simp; omega
-  rw [h1, List.append_nil]
-  have h2 : ((· - w) ∘ (· + w)) = (id : ℕ → ℕ) := by
-    funext x; simp
-  rw [h2, List.map_id, List.filter_append]
-  have h3 : List.filter (· ≠ 0) (List.replicate (k - ν.length) 0) = [] := by
-    rw [List.filter_eq_nil_iff]
-    intro x hx
-    rw [List.eq_of_mem_replicate hx]; simp
-  rw [h3, List.append_nil, List.filter_eq_self]
-  intro x hx
-  have := hν x hx
-  simp; omega
+theorem rows_sorted (d : Shape n) : d.rows.Pairwise (· ≥ ·) := by
+  rw [List.pairwise_iff_getElem]; intro i j hi hj hij; simpa using d.down hij.le
 
-theorem sum_map_add_const (w : ℕ) : ∀ l : List ℕ, (l.map (· + w)).sum = l.sum + l.length * w
-  | [] => by simp
-  | a :: t => by
-    simp only [List.map_cons, List.sum_cons, List.length_cons, sum_map_add_const w t]
-    ring
+private theorem get_cons_pos (x : ℕ) (l : List ℕ) (i : ℕ) (hp : 0 < i) (hi : i < (x::l).length) :
+    (x::l)[i] = l[i-1]'(by simp at hi; omega) := by cases i with | zero => omega | succ i => rfl
 
-theorem build_sum (k w : ℕ) (μ ν : List ℕ) (hlen : ν.length ≤ k) :
-    (build k w μ ν).sum = ν.sum + k * w + μ.sum := by
-  unfold build
-  rw [List.sum_append, sum_map_add_const]
-  simp only [List.sum_append, List.sum_replicate, List.length_append,
-    List.length_replicate, smul_eq_mul, mul_zero, add_zero]
-  have : ν.length + (k - ν.length) = k := by omega
-  rw [this]
+theorem rows_join (a : Fin (n+1)) (A : Shape a.val) (B : Shape (n-a.val)) :
+    (join ⟨a,A,B⟩).rows = A.rows.map (·+(n-a.val)) ++ (n-a.val) :: B.rows := by
+  apply List.ext_getElem
+  · simp; omega
+  intro i hi hj; rw [rows_get]
+  change stitch a.val (n-a.val) A.row B.row i = _
+  by_cases h : i < a.val
+  · rw [List.getElem_append_left (by simpa using h)]; simp [stitch,h]
+  · rw [List.getElem_append_right (by simp; omega)]; by_cases eq : i = a.val
+    · simp [stitch,h,eq]
+    · simp only [stitch,if_neg h,if_neg eq,List.length_map, rows_length]
+      rw [get_cons_pos _ _ _ (by omega), rows_get]
 
 
-theorem stat_build (k w : ℕ) (μ ν : List ℕ) (hk : 1 ≤ k) (hw : 1 ≤ w)
-    (hν : fitsB (k - 1) ν = true) (hμ : fitsB w μ = true)
-    (hνpos : ∀ x ∈ ν, 0 < x) (hμpos : ∀ x ∈ μ, 0 < x) :
-    partitionStatistic (build k w μ ν).sum (build k w μ ν) =
-      (k + w).choose k * partitionStatistic μ.sum μ * partitionStatistic ν.sum ν := by
-  have hlen : ν.length ≤ k - 1 := len_of_fits _ _ hν
-  rw [build_sum k w μ ν (by omega)]
-  have hkw : 1 ≤ k * w := Nat.one_le_iff_ne_zero.2 (by positivity)
-  obtain ⟨s, hs⟩ : ∃ s, ν.sum + k * w + μ.sum = s + 1 := ⟨ν.sum + k * w + μ.sum - 1, by omega⟩
-  rw [hs, stat_some s _ w (k - 1) (argmax_build k w μ ν hk hν hμ)]
-  have e : k - 1 + 1 = k := by omega
-  rw [e, build_drop k w μ ν (by omega), build_filter k w μ ν (lt_of_fits _ _ hμ) hνpos]
-  rw [fuel s μ.sum μ hμpos (by omega) le_rfl, fuel s ν.sum ν hνpos (by omega) le_rfl]
+end Shape
+end StaircaseSum
 
-theorem dec_split : ∀ L : List ℕ, L.Pairwise (· ≥ ·) →
-    L = L.filter (· ≠ 0) ++ List.replicate (L.length - (L.filter (· ≠ 0)).length) 0
-  | [] => by simp
-  | a :: t => by
-    intro hp
-    rw [List.pairwise_cons] at hp
-    obtain ⟨ha, ht⟩ := hp
-    by_cases h0 : a = 0
-    · subst h0
-      have hz : ∀ b ∈ t, b = 0 := fun b hb => by have := ha b hb; omega
-      have hf : (List.filter (· ≠ 0) (0 :: t)) = [] := by
-        rw [List.filter_eq_nil_iff]
-        intro x hx
-        rcases List.mem_cons.1 hx with h | h
-        · subst h; simp
-        · rw [hz x h]; simp
-      rw [hf]
-      simp only [List.length_nil, Nat.sub_zero, List.nil_append, List.length_cons]
-      rw [List.replicate_succ]
-      congr 1
-      exact List.eq_replicate_iff.2 ⟨rfl, hz⟩
-    · have hf : List.filter (· ≠ 0) (a :: t) = a :: List.filter (· ≠ 0) t := by
-        simp [List.filter_cons, h0]
-      rw [hf]
-      have ih := dec_split t ht
-      simp only [List.length_cons, List.cons_append]
-      have e : t.length + 1 - ((List.filter (· ≠ 0) t).length + 1) =
-          t.length - (List.filter (· ≠ 0) t).length := by omega
-      rw [e, ← ih]
+namespace StaircaseSum
+open OMA.S_mo_163235
 
-theorem decompose (M : ℕ) (l : List ℕ) (hgood : l.Pairwise (· ≥ ·)) (hpos : ∀ x ∈ l, 0 < x)
-    (h1 : fitsB (M + 1) l = true) (h2 : fitsB M l = false) :
-    ∃ r < M, ∃ μ ν : List ℕ,
-      (μ.Pairwise (· ≥ ·) ∧ (∀ x ∈ μ, 0 < x) ∧ fitsB (M - r) μ = true) ∧
-      (ν.Pairwise (· ≥ ·) ∧ (∀ x ∈ ν, 0 < x) ∧ fitsB r ν = true) ∧
-      build (r + 1) (M - r) μ ν = l := by
-  have hne : l ≠ [] := by rintro rfl; simp [fitsB] at h2
-  obtain ⟨⟨w, i⟩, hm⟩ : ∃ m, l.zipIdx.argmax key = some m := by
-    cases hh : l.zipIdx.argmax key with
-    | none => simp [List.argmax_eq_none] at hh; exact absurd hh hne
-    | some m => exact ⟨m, rfl⟩
-  obtain ⟨hi, hw, hmax, hfirst⟩ := (argmax_iff l w i).1 hm
-  have hwpos : 0 < w := by rw [← hw]; exact hpos _ (List.getElem_mem hi)
-  rw [fitsB_iff] at h1
-  have hwi1 : w + i ≤ M := by have := h1 i hi; omega
-  have hwi2 : M ≤ w + i := by
-    by_contra hc
-    have : fitsB M l = true := by
-      rw [fitsB_iff]; intro j hj; have := hmax j hj; omega
-    rw [this] at h2; exact absurd h2 (by simp)
-  have hdec : ∀ a b (ha : a < l.length) (hb : b < l.length), a ≤ b → l[b] ≤ l[a] := by
-    intro a b ha hb hab
-    rcases Nat.eq_or_lt_of_le hab with h | h
-    · subst h; exact le_rfl
-    · exact List.pairwise_iff_getElem.1 hgood a b ha hb h
-  refine ⟨i, by omega, l.drop (i + 1), ((l.take (i + 1)).map (· - w)).filter (· ≠ 0), ?_, ?_, ?_⟩
-  · refine ⟨hgood.sublist (List.drop_sublist _ _), fun x hx => hpos x (List.mem_of_mem_drop hx), ?_⟩
-    rw [fitsB_iff]
-    intro j hj
-    rw [List.getElem_drop]
-    simp only [List.length_drop] at hj
-    have := hmax (i + 1 + j) (by omega)
-    omega
-  · set L := (l.take (i + 1)).map (· - w) with hL
-    have hLp : L.Pairwise (· ≥ ·) := by
-      rw [hL, List.pairwise_map]
-      exact (hgood.sublist (List.take_sublist _ _)).imp (fun h => Nat.sub_le_sub_right h w)
-    refine ⟨hLp.filter _, ?_, ?_⟩
-    · intro x hx
-      simp only [List.mem_filter] at hx
-      have := hx.2; simp at this; omega
-    · have hsplit := dec_split L hLp
-      set ν := L.filter (· ≠ 0) with hν
-      have hLlen : L.length = i + 1 := by simp [hL]; omega
-      have hνpos : ∀ x ∈ ν, x ≠ 0 := by
-        intro x hx; simp only [hν, List.mem_filter] at hx; simpa using hx.2
-      have hget : ∀ j (hj : j < ν.length), ν[j] = l[j]'(by
-          have : ν.length ≤ L.length := by rw [hsplit]; simp
-          omega) - w := by
-        intro j hj
-        have h3 : ν[j] = L[j]'(by
-            have : ν.length ≤ L.length := by rw [hsplit]; simp
-            omega) := by
-          conv_rhs => arg 1; rw [hsplit]
-          rw [List.getElem_append_left]
-        rw [h3]; simp [hL]
-      have hνlen : ν.length ≤ i := by
-        by_contra hc
-        have := hget i (by omega)
-        have h4 := hνpos (ν[i]'(by omega)) (List.getElem_mem _)
-        rw [this, hw] at h4
-        exact h4 (Nat.sub_self w)
-      rw [fitsB_iff]
-      intro j hj
-      rw [hget j hj]
-      have h5 : ¬ (w + i ≤ l[j]'(by omega) + j) := by
-        intro h6; have := hfirst j (by omega) h6; omega
-      omega
-  · set L := (l.take (i + 1)).map (· - w) with hL
-    have hLp : L.Pairwise (· ≥ ·) := by
-      rw [hL, List.pairwise_map]
-      exact (hgood.sublist (List.take_sublist _ _)).imp (fun h => Nat.sub_le_sub_right h w)
-    have hsplit := dec_split L hLp
-    have hLlen : L.length = i + 1 := by simp [hL]; omega
-    have e : M - i = w := by omega
-    rw [e]
-    unfold build
-    have e2 : i + 1 - (L.filter (· ≠ 0)).length = L.length - (L.filter (· ≠ 0)).length := by
-      rw [hLlen]
-    rw [e2, ← hsplit, hL, List.map_map]
-    have e3 : List.map ((· + w) ∘ (· - w)) (List.take (i + 1) l) = List.take (i + 1) l := by
-      rw [List.map_congr_left (g := id), List.map_id]
-      intro x hx
-      obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hx
-      simp only [List.getElem_take, Function.comp_apply, id]
-      simp only [List.length_take] at hj
-      have := hdec j i (by omega) hi (by omega)
-      rw [hw] at this
-      omega
-    rw [e3, List.take_append_drop]
+def clean (l : List ℕ) := l.filter (· ≠ 0)
 
+@[simp] theorem clean_nil : clean [] = [] := rfl
+@[simp] theorem clean_append (l r : List ℕ) : clean (l++r) = clean l ++ clean r := List.filter_append ..
+@[simp] theorem clean_sum (l : List ℕ) : (clean l).sum = l.sum := by
+  induction l with
+  | nil => rfl
+  | cons x l ih => by_cases eq : x=0 <;> simp [clean,eq] at * <;> omega
 
-def BL : ℕ → ℕ → Finset (List ℕ)
-  | 0, _ => {[]}
-  | L + 1, B => insert [] (((Finset.range (B + 1)) ×ˢ BL L B).image (fun p => p.1 :: p.2))
+theorem clean_pos (l : List ℕ) : ∀ x ∈ clean l, 0 < x := by simp [clean]; omega
 
-theorem mem_BL (L B : ℕ) (l : List ℕ) : l ∈ BL L B ↔ l.length ≤ L ∧ ∀ x ∈ l, x ≤ B := by
-  induction L generalizing l with
-  | zero =>
-    simp only [BL, Finset.mem_singleton, Nat.le_zero, List.length_eq_zero_iff]
-    constructor
-    · rintro rfl; simp
-    · exact fun h => h.1
-  | succ L ih =>
-    simp only [BL, Finset.mem_insert, Finset.mem_image, Finset.mem_product, Finset.mem_range]
-    constructor
-    · rintro (rfl | ⟨⟨a, t⟩, ⟨ha, ht⟩, rfl⟩)
+theorem clean_padding (l : List ℕ) (s : l.Pairwise (· ≥ ·)) :
+    l = clean l ++ List.replicate (l.length - (clean l).length) 0 := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    obtain ⟨hx,hs⟩ := List.pairwise_cons.mp s
+    by_cases he : x=0
+    · subst x
+      have allzero : ∀ y ∈ l, y = 0 := by intro y hy; have := hx y hy; omega
+      have hl : clean l = [] := List.filter_eq_nil_iff.mpr (by simpa using allzero)
+      have c : clean (0::l) = clean l := by simp [clean]
+      rw [c,hl]; simp only [List.length_nil,Nat.sub_zero,List.nil_append,List.length_cons,List.replicate_succ]
+      exact congrArg (List.cons 0) ((List.eq_replicate_iff.mpr ⟨rfl,allzero⟩))
+    · have c : clean (x::l) = x::clean l := by simp [clean,he]
+      rw [c]; simpa using congrArg (List.cons x) (ih hs)
+
+@[simp] theorem stat_nil (k : ℕ) : partitionStatistic k [] = 1 := by cases k <;> rfl
+
+theorem sub_sum_le (w : ℕ) (l : List ℕ) : (l.map (·-w)).sum ≤ l.sum := by
+  induction l with
+  | nil => rfl
+  | cons a l ih => simp only [List.map_cons,List.sum_cons]; omega
+
+/-- Once there is at least one unit of fuel per box the statistic is independent of the fuel. -/
+theorem stat_stable (k t : ℕ) (l : List ℕ) (hl : ∀ x ∈ l, 0 < x) (hk : l.sum ≤ k) (ht : l.sum ≤ t) :
+    partitionStatistic k l = partitionStatistic t l := by
+  induction k generalizing t l with
+  | zero => rcases l with _|⟨x,l⟩ <;> simp_all [List.sum_cons]
+  | succ k ih =>
+    cases t with
+    | zero => rcases l with _|⟨x,l⟩ <;> simp_all [List.sum_cons]
+    | succ t =>
+      rcases l with _|⟨x,l⟩
       · simp
-      · rw [ih] at ht
-        simp only at ht ha
-        refine ⟨by simp; omega, ?_⟩
-        intro x hx
-        rcases List.mem_cons.1 hx with h | h
-        · subst h; omega
-        · exact ht.2 x h
-    · rintro ⟨h1, h2⟩
-      cases l with
-      | nil => left; rfl
-      | cons a t =>
-        right
-        refine ⟨⟨a, t⟩, ⟨by have := h2 a (by simp); omega, ?_⟩, rfl⟩
-        rw [ih]
-        exact ⟨by simp at h1; omega, fun x hx => h2 x (by simp [hx])⟩
+      have px := hl x (by simp)
+      cases e : (x::l).zipIdx.argmax (fun (w,i) => w+i) with
+      | none => simp only [partitionStatistic,e]
+      | some p =>
+        obtain ⟨w,i⟩ := p
+        have pm := List.argmax_mem (show (w,i) ∈ (x::l).zipIdx.argmax (fun (w,i) => w+i) from e)
+        have wm : w ∈ x::l := by
+          obtain ⟨j,hj,hq⟩ := List.getElem_of_mem pm
+          rw [List.getElem_zipIdx] at hq
+          have hjl : j < (x::l).length := by simpa only [List.length_zipIdx] using hj
+          have eq : (x::l)[j] = w := congrArg Prod.fst hq
+          rw [←eq]; exact List.getElem_mem _
+        have pw := hl w wm
+        have ld : (l.drop i).sum ≤ l.sum := (List.drop_sublist ..).sum_le_sum (by simp)
+        have sd : (clean ((x::l).map (·-w))).sum < (x::l).sum := by
+          rw [clean_sum]; simp only [List.map_cons,List.sum_cons]; have := sub_sum_le w l; omega
+        have dl : ∀ z ∈ l.drop i, 0 < z := fun z hz => hl z (List.mem_cons_of_mem _ (List.mem_of_mem_drop hz))
+        have e1 := ih t (l.drop i) dl (by simp at hk; omega) (by simp at ht; omega)
+        have e2 := ih t _ (clean_pos ((x::l).map (·-w))) (by omega) (by omega)
+        simp only [partitionStatistic,e,List.drop_succ_cons,clean] at e1 e2 ⊢
+        rw [e1,e2]
 
-def GLs (M : ℕ) : Finset (List ℕ) :=
-  (BL M M).filter (fun l => l.Pairwise (· ≥ ·) ∧ (∀ x ∈ l, 0 < x) ∧ fitsB M l = true)
+/-- A singled-out first occurrence of a maximum is the list argmax. -/
+theorem argmax_at {α : Type*} (f : α → ℕ) (l r : List α) (p : α)
+    (hl : ∀ x ∈ l, f x < f p) (hr : ∀ x ∈ r, f x ≤ f p) : (l ++ p::r).argmax f = some p := by
+  induction l with
+  | nil =>
+    simp only [List.nil_append,List.argmax_cons]
+    cases h : r.argmax f with
+    | none => rfl
+    | some x => simp [not_lt_of_ge (hr x (List.argmax_mem h))]
+  | cons a l ih =>
+    rw [List.cons_append,List.argmax_cons,ih (fun x hx => hl x (by simp [hx]))]
+    simp [hl a (by simp)]
 
-theorem mem_GL (M : ℕ) (l : List ℕ) :
-    l ∈ GLs M ↔ l.Pairwise (· ≥ ·) ∧ (∀ x ∈ l, 0 < x) ∧ fitsB M l = true := by
-  unfold GLs
-  rw [Finset.mem_filter, mem_BL]
-  constructor
-  · exact fun h => h.2
-  · intro h
-    refine ⟨⟨len_of_fits _ _ h.2.2, fun x hx => (lt_of_fits _ _ h.2.2 x hx).le⟩, h⟩
+end StaircaseSum
 
-theorem fits_mono (M : ℕ) (l : List ℕ) (h : fitsB M l = true) : fitsB (M + 1) l = true := by
-  rw [fitsB_iff] at h ⊢
-  intro j hj; have := h j hj; omega
+namespace StaircaseSum.Shape
+open OMA.S_mo_163235
+variable {n : ℕ}
 
-theorem GL_mono (M : ℕ) : GLs M ⊆ GLs (M + 1) := by
-  intro l hl
-  rw [mem_GL] at hl ⊢
-  exact ⟨hl.1, hl.2.1, fits_mono _ _ hl.2.2⟩
+def parts (d : Shape n) := clean d.rows
+def mass (d : Shape n) := d.parts.sum
+def weight (d : Shape n) := partitionStatistic d.mass d.parts
 
-def stat' (l : List ℕ) : ℕ := partitionStatistic l.sum l
+theorem parts_length (d : Shape n) : d.parts.length ≤ n := by
+  simpa only [parts,clean,rows_length] using (List.filter_sublist (p := fun x : ℕ => decide (x ≠ 0)) (l := d.rows)).length_le
 
-noncomputable def R (M : ℕ) : Polynomial ℚ :=
-  ∑ l ∈ GLs M, Polynomial.C ((stat' l : ℕ) : ℚ) * Polynomial.X ^ l.sum
+theorem parts_get (d : Shape n) (i : ℕ) (hi : i < d.parts.length) : d.parts[i] = d.row i := by
+  have he := congrArg (fun l : List ℕ => l[i]?) (clean_padding _ d.rows_sorted)
+  have le := d.parts_length
+  change d.rows[i]? = (d.parts ++ _)[i]? at he
+  rw [List.getElem?_append_left hi,List.getElem?_eq_getElem hi,List.getElem?_eq_getElem (by simp; omega),rows_get] at he
+  exact Option.some.inj he.symm
 
-theorem build_good (r M : ℕ) (hr : r < M) (μ ν : List ℕ) (hμ : μ ∈ GLs (M - r)) (hν : ν ∈ GLs r) :
-    build (r + 1) (M - r) μ ν ∈ GLs (M + 1) \ GLs M := by
-  rw [mem_GL] at hμ hν
-  obtain ⟨hμp, hμpos, hμf⟩ := hμ
-  obtain ⟨hνp, hνpos, hνf⟩ := hν
-  have hνf' : fitsB (r + 1 - 1) ν = true := by simpa using hνf
-  have ham := argmax_build (r + 1) (M - r) μ ν (by omega) hνf' hμf
-  obtain ⟨hi, hw, hmax, -⟩ := (argmax_iff _ _ _).1 ham
-  have hlen : ν.length ≤ r := len_of_fits _ _ hνf
-  have hμlt := lt_of_fits _ _ hμf
-  rw [Finset.mem_sdiff, mem_GL, mem_GL]
-  refine ⟨⟨?_, ?_, ?_⟩, ?_⟩
-  · unfold build
-    rw [List.pairwise_append, List.pairwise_map, List.pairwise_append]
-    refine ⟨⟨hνp.imp (fun h => by omega), ?_, ?_⟩, hμp, ?_⟩
-    · rw [List.pairwise_replicate]; right; simp
-    · intro a _ b hb; rw [List.eq_of_mem_replicate hb]; omega
-    · intro a ha b hb
-      obtain ⟨c, -, rfl⟩ := List.mem_map.1 ha
-      have := hμlt b hb
-      omega
-  · unfold build
-    intro x hx
-    rcases List.mem_append.1 hx with h | h
-    · obtain ⟨c, -, rfl⟩ := List.mem_map.1 h; omega
-    · exact hμpos x h
-  · rw [fitsB_iff]; intro j hj; have := hmax j hj; omega
-  · rintro ⟨-, -, h⟩
-    rw [fitsB_iff] at h
-    have := h (r + 1 - 1) hi
-    rw [hw] at this; omega
+theorem parts_bound (d : Shape n) {x} (hx : x ∈ d.parts) : x ≤ n := by
+  obtain ⟨i,hi,rfl⟩ := List.getElem_of_mem hx; rw [parts_get]; have := d.bound i; omega
 
-theorem R_succ (M : ℕ) : R (M + 1) = R M + ∑ r ∈ Finset.range M,
-    Polynomial.C (((M + 1).choose (r + 1) : ℕ) : ℚ) * Polynomial.X ^ ((r + 1) * (M - r)) *
-      (R (M - r) * R r) := by
-  unfold R
-  rw [← Finset.sum_sdiff (GL_mono M), add_comm]
-  congr 1
-  symm
-  simp_rw [Finset.sum_mul_sum, Finset.mul_sum]
-  have hsig : ∀ F : ℕ → List ℕ → List ℕ → Polynomial ℚ,
-      ∑ r ∈ Finset.range M, ∑ μ ∈ GLs (M - r), ∑ ν ∈ GLs r, F r μ ν =
-        ∑ x ∈ (Finset.range M).sigma (fun r => GLs (M - r) ×ˢ GLs r), F x.1 x.2.1 x.2.2 := by
-    intro F
-    rw [Finset.sum_sigma]
-    apply Finset.sum_congr rfl
-    intro r _
-    rw [Finset.sum_product]
-  rw [hsig (fun r μ ν => Polynomial.C (((M + 1).choose (r + 1) : ℕ) : ℚ) *
-      Polynomial.X ^ ((r + 1) * (M - r)) *
-      (Polynomial.C ((stat' μ : ℕ) : ℚ) * Polynomial.X ^ μ.sum *
-        (Polynomial.C ((stat' ν : ℕ) : ℚ) * Polynomial.X ^ ν.sum)))]
-  apply Finset.sum_bij (fun x _ => build (x.1 + 1) (M - x.1) x.2.1 x.2.2)
-  · rintro ⟨r, μ, ν⟩ hx
-    simp only [Finset.mem_sigma, Finset.mem_range, Finset.mem_product] at hx
-    exact build_good r M hx.1 μ ν hx.2.1 hx.2.2
-  · rintro ⟨r1, μ1, ν1⟩ h1 ⟨r2, μ2, ν2⟩ h2 he
-    simp only [Finset.mem_sigma, Finset.mem_range, Finset.mem_product, mem_GL] at h1 h2
-    simp only at he
-    have a1 := argmax_build (r1 + 1) (M - r1) μ1 ν1 (by omega) (by simpa using h1.2.2.2.2) h1.2.1.2.2
-    have a2 := argmax_build (r2 + 1) (M - r2) μ2 ν2 (by omega) (by simpa using h2.2.2.2.2) h2.2.1.2.2
-    rw [he, a2] at a1
-    simp only [Option.some.injEq, Prod.mk.injEq] at a1
-    obtain ⟨-, hr⟩ := a1
-    have hr' : r1 = r2 := by omega
-    subst hr'
-    have l1 := len_of_fits _ _ h1.2.2.2.2
-    have l2 := len_of_fits _ _ h2.2.2.2.2
-    have hμ : μ1 = μ2 := by
-      rw [← build_drop (r1 + 1) (M - r1) μ1 ν1 (by omega), he,
-        build_drop (r1 + 1) (M - r1) μ2 ν2 (by omega)]
-    have hν : ν1 = ν2 := by
-      rw [← build_filter (r1 + 1) (M - r1) μ1 ν1 (lt_of_fits _ _ h1.2.1.2.2) h1.2.2.2.1, he,
-        build_filter (r1 + 1) (M - r1) μ2 ν2 (lt_of_fits _ _ h2.2.1.2.2) h2.2.2.2.1]
-    rw [hμ, hν]
-  · intro l hl
-    rw [Finset.mem_sdiff, mem_GL, mem_GL] at hl
-    obtain ⟨⟨hp, hpos, hf⟩, hn⟩ := hl
-    have hf2 : fitsB M l = false := by
-      cases h : fitsB M l with
-      | false => rfl
-      | true => exact absurd ⟨hp, hpos, h⟩ hn
-    obtain ⟨r, hr, μ, ν, ⟨hμp, hμpos, hμf⟩, ⟨hνp, hνpos, hνf⟩, hb⟩ := decompose M l hp hpos hf hf2
-    refine ⟨⟨r, μ, ν⟩, ?_, hb⟩
-    simp only [Finset.mem_sigma, Finset.mem_range, Finset.mem_product, mem_GL]
-    exact ⟨hr, ⟨hμp, hμpos, hμf⟩, ⟨hνp, hνpos, hνf⟩⟩
-  · rintro ⟨r, μ, ν⟩ hx
-    simp only [Finset.mem_sigma, Finset.mem_range, Finset.mem_product, mem_GL] at hx
-    obtain ⟨hr, ⟨hμp, hμpos, hμf⟩, ⟨hνp, hνpos, hνf⟩⟩ := hx
-    have hlen := len_of_fits _ _ hνf
-    simp only [stat']
-    rw [stat_build (r + 1) (M - r) μ ν (by omega) (by omega) (by simpa using hνf) hμf hνpos hμpos,
-      build_sum _ _ _ _ (by omega)]
-    have e : r + 1 + (M - r) = M + 1 := by omega
-    rw [e]
-    push_cast
-    simp only [map_mul, pow_add]
-    ring
+@[simp] theorem mass_rows (d : Shape n) : d.mass = d.rows.sum := clean_sum _
 
+theorem sum_add_body (l : List ℕ) (b : ℕ) : (l.map (·+b)).sum = l.sum + l.length*b := by
+  induction l with
+  | nil => simp
+  | cons x l ih => simp [ih,Nat.add_mul]; omega
 
+theorem mass_join (a : Fin (n+1)) (A : Shape a.val) (B : Shape (n-a.val)) :
+    (join ⟨a,A,B⟩).mass = A.mass + B.mass + (a.val+1)*(n-a.val) := by
+  simp only [mass_rows,rows_join,List.sum_append,List.sum_cons,sum_add_body,rows_length]; ring
 
+theorem zero_parts (d : Shape 0) : d.parts = [] := List.length_eq_zero_iff.mp (by have := d.parts_length; omega)
+theorem zero_weight (d : Shape 0) : d.weight = 1 := by simp [weight,zero_parts]
 
-section ODE
-open PowerSeries
+theorem parts_join_pos (a : Fin (n+1)) (A : Shape a.val) (B : Shape (n-a.val)) (hb : 0<n-a.val) :
+    (join ⟨a,A,B⟩).parts = A.rows.map (·+(n-a.val)) ++ (n-a.val)::B.parts := by
+  rw [parts,rows_join,clean_append]
+  have he : clean (A.rows.map (·+(n-a.val))) = A.rows.map (·+(n-a.val)) := by
+    apply List.filter_eq_self.mpr; simp; omega
+  rw [he]; simp [clean,parts, Nat.ne_of_gt hb]
 
-noncomputable def II (g : PowerSeries (Polynomial ℚ)) : PowerSeries (Polynomial ℚ) :=
-  PowerSeries.mk fun n => if n = 0 then 0 else
-    Polynomial.C ((n : ℚ)⁻¹) * PowerSeries.coeff (n - 1) (PowerSeries.rescale Polynomial.X g)
+theorem parts_join_zero (a : Fin (n+1)) (A : Shape a.val) (B : Shape (n-a.val)) (hb : n-a.val=0) :
+    (join ⟨a,A,B⟩).parts = A.parts := by
+  have bz : B.rows = [] := List.length_eq_zero_iff.mp (by rw [rows_length,hb])
+  simp [parts,rows_join,bz,hb,clean]
 
-theorem dII (g : PowerSeries (Polynomial ℚ)) :
-    PowerSeries.derivative (Polynomial ℚ) (II g) = PowerSeries.rescale Polynomial.X g := by
-  ext n
-  rw [coeff_derivative, II, coeff_mk]
-  simp only [Nat.add_one_ne_zero, if_false, Nat.add_sub_cancel]
-  rw [mul_comm, ← mul_assoc]
-  have : ((n : Polynomial ℚ) + 1) * Polynomial.C ((((n + 1 : ℕ)) : ℚ)⁻¹) = 1 := by
-    rw [show ((n : Polynomial ℚ) + 1) = Polynomial.C (((n + 1 : ℕ)) : ℚ) by simp, ← Polynomial.C_mul]
-    rw [mul_inv_cancel₀ (by positivity), Polynomial.C_1]
-  rw [this, one_mul]
+private theorem after_sub (xs : List ℕ) (b) (h : ∀ x ∈ xs, x ≤ b) : clean (xs.map (·-b)) = [] := by
+  apply List.filter_eq_nil_iff.mpr
+  intro x hx; obtain ⟨y,hy,rfl⟩ := List.mem_map.mp hx
+  simp [Nat.sub_eq_zero_of_le (h y hy)]
 
-theorem ode_key (g : PowerSeries (Polynomial ℚ)) (h0 : PowerSeries.constantCoeff g = 1)
-    (hd : PowerSeries.derivative (Polynomial ℚ) g = g ^ 2 * PowerSeries.rescale Polynomial.X g) :
-    g * (1 - II g) = 1 := by
-  have hu : IsUnit g := by
-    rw [PowerSeries.isUnit_iff_constantCoeff, h0]; exact isUnit_one
-  obtain ⟨U, hU⟩ := hu
-  have hinv : ((U⁻¹ : (PowerSeries (Polynomial ℚ))ˣ) : PowerSeries (Polynomial ℚ)) = 1 - II g := by
-    apply PowerSeries.derivative.ext
-    · rw [derivative_inv, hU, hd, map_sub, derivative_one, dII, zero_sub]
-      have : ((U⁻¹ : (PowerSeries (Polynomial ℚ))ˣ) : PowerSeries (Polynomial ℚ)) * g = 1 := by
-        rw [← hU]; simp
-      calc -((U⁻¹ : (PowerSeries (Polynomial ℚ))ˣ) : PowerSeries (Polynomial ℚ)) ^ 2 * (g ^ 2 * (rescale Polynomial.X) g)
-          = -((((U⁻¹ : (PowerSeries (Polynomial ℚ))ˣ) : PowerSeries (Polynomial ℚ)) * g) ^ 2 * (rescale Polynomial.X) g) := by ring
-        _ = _ := by rw [this]; ring
-    · have h1 : PowerSeries.constantCoeff ((U⁻¹ : (PowerSeries (Polynomial ℚ))ˣ) : PowerSeries (Polynomial ℚ)) * PowerSeries.constantCoeff g = 1 := by
-        rw [← map_mul, ← hU]; simp
-      rw [h0, mul_one] at h1
-      rw [h1, map_sub, map_one]
-      have : PowerSeries.constantCoeff (II g) = 0 := by
-        rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, II, coeff_mk]; simp
-      rw [this, sub_zero]
-  rw [← hinv, ← hU]; simp
+private theorem contact_arg (a : Fin (n+1)) (A : Shape a.val) (B : Shape (n-a.val)) (hb : 0<n-a.val) :
+    ((join ⟨a,A,B⟩).parts.zipIdx).argmax (fun p => p.1+p.2) = some (n-a.val,a.val) := by
+  rw [parts_join_pos _ _ _ hb, List.zipIdx_append,List.zipIdx_cons]
+  simp only [List.length_map,rows_length,Nat.zero_add]
+  apply argmax_at
+  · intro p hp; obtain ⟨j,hj,rfl⟩ := List.getElem_of_mem hp
+    rw [List.getElem_zipIdx]; simp only [List.getElem_map,rows_get,Nat.zero_add]
+    have hn : j < a.val := by simpa using hj
+    have hh := A.bound j; omega
+  · intro p hp; obtain ⟨j,hj,rfl⟩ := List.getElem_of_mem hp
+    rw [List.getElem_zipIdx]; simp only [parts_get]
+    have hj' : j < B.parts.length := by simpa using hj
+    have bound := B.bound j; have := B.parts_length; omega
 
-theorem crec (g : PowerSeries (Polynomial ℚ)) (h0 : PowerSeries.constantCoeff g = 1)
-    (hd : PowerSeries.derivative (Polynomial ℚ) g = g ^ 2 * PowerSeries.rescale Polynomial.X g)
-    (M : ℕ) (hM : 1 ≤ M) :
-    PowerSeries.coeff M g = ∑ i ∈ Finset.range M,
-      Polynomial.C ((i + 1 : ℚ)⁻¹) * Polynomial.X ^ i * PowerSeries.coeff i g *
-        PowerSeries.coeff (M - 1 - i) g := by
-  have h := congrArg (PowerSeries.coeff M) (ode_key g h0 hd)
-  rw [mul_sub, mul_one, map_sub, PowerSeries.coeff_one, if_neg (by omega), sub_eq_zero] at h
-  rw [h, PowerSeries.coeff_mul]
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => PowerSeries.coeff i g * PowerSeries.coeff j (II g))]
-  rw [Finset.sum_range_succ]
-  have hz : PowerSeries.coeff (M - M) (II g) = 0 := by
-    rw [Nat.sub_self, II, coeff_mk]; simp
-  rw [hz, mul_zero, add_zero]
-  conv_lhs => rw [← Finset.sum_range_reflect]
-  apply Finset.sum_congr rfl
-  intro i hi
-  rw [Finset.mem_range] at hi
-  have e1 : M - (M - 1 - i) = i + 1 := by omega
-  rw [e1, II, coeff_mk, if_neg (Nat.add_one_ne_zero i), Nat.add_sub_cancel, coeff_rescale]
-  push_cast
-  ring
+theorem weight_join (a : Fin (n+1)) (A : Shape a.val) (B : Shape (n-a.val)) :
+    (join ⟨a,A,B⟩).weight = (n+1).choose (a.val+1) * A.weight * B.weight := by
+  by_cases z : n-a.val=0
+  · have pp := parts_join_zero a A B z
+    have vz {j} (D : Shape j) (zj : j=0) : D.weight=1 := by subst j; exact zero_weight _
+    have wz := vz B z
+    have e : a.val=n := by omega
+    rw [wz,mul_one]; rw [show (n+1).choose (a.val+1)=1 by simp [e], one_mul]
+    simp only [weight,mass,pp]
+  · have hb : 0<n-a.val := by omega
+    let d := join ⟨a,A,B⟩
+    have pp := parts_join_pos a A B hb
+    have ar := contact_arg a A B hb
+    have mm := mass_join a A B
+    have hmul : 0 < (a.val+1)*(n-a.val) := Nat.mul_pos (by omega) hb
+    have low : ∀ x ∈ B.parts, x ≤ n-a.val := fun x hx => B.parts_bound hx
+    have dl : d.parts.drop (a.val+1) = B.parts := by
+      change (join _).parts.drop _ = _; rw [pp, List.drop_append, List.drop_eq_nil_of_le (by simp)]
+      simp
+    have dr : clean (d.parts.map (·-(n-a.val))) = A.parts := by
+      change clean ((join _).parts.map _) = _; rw [pp,List.map_append,clean_append]
+      have tail : clean (((n-a.val)::B.parts).map (·-(n-a.val))) = [] := after_sub _ _ (by simpa using low)
+      rw [tail,List.append_nil]; simp [parts,List.map_map,Function.comp_def]
+    change partitionStatistic d.mass d.parts = _
+    generalize kEq : d.mass = k; cases k with
+    | zero => change (join _).mass = 0 at kEq; omega
+    | succ k =>
+      have ak : A.mass ≤ k := by change (join _).mass = k+1 at kEq; omega
+      have bk : B.mass ≤ k := by change (join _).mass = k+1 at kEq; omega
+      have bw := stat_stable k B.mass B.parts (clean_pos _) bk le_rfl
+      have aw := stat_stable k A.mass A.parts (clean_pos _) ak le_rfl
+      change (d.parts.zipIdx.argmax (fun p => p.1+p.2)) = some _ at ar
+      simp only [partitionStatistic, ar]
+      change (a.val+1+(n-a.val)).choose (a.val+1) * partitionStatistic k (d.parts.drop _) * partitionStatistic k (clean _) = _
+      rw [dl,dr,bw,aw,show a.val+1+(n-a.val)=n+1 by omega]; simp only [weight]; ring
 
-end ODE
+end StaircaseSum.Shape
 
-def Dn : ℕ → ℕ
-  | 0 => 0
-  | m + 1 => Dn m + m
+namespace StaircaseSum
+open Finset PowerSeries OMA.S_mo_163235 Shape
 
-theorem Dn_add (a : ℕ) : ∀ b, Dn (a + b) = Dn a + Dn b + a * b
-  | 0 => by simp [Dn]
-  | b + 1 => by
-    rw [← add_assoc, Dn, Dn, Dn_add a b]; ring
+theorem triangle_join (a b : ℕ) : (a+1+b).choose 2 = a.choose 2 + b.choose 2 + (a+1)*b + a := by
+  induction b with
+  | zero => simp [Nat.choose_succ_succ,Nat.add_comm]
+  | succ b ih =>
+    rw [← Nat.add_assoc, Nat.choose_succ_succ, Nat.choose_succ_succ b,ih]; simp; ring
 
-theorem Dn_two (m : ℕ) : 2 * Dn m = m * (m - 1) := by
-  induction m with
-  | zero => simp [Dn]
-  | succ m ih =>
-    rw [Dn, mul_add, ih]
-    cases m with
+theorem tri_split {n} (a : Fin (n+1)) :
+    (n+1).choose 2 = a.val.choose 2 + (n-a.val).choose 2 + (a.val+1)*(n-a.val) + a.val := by
+  convert triangle_join a.val (n-a.val) using 2 <;> omega
+
+theorem mass_le (n : ℕ) (d : Shape n) : d.mass ≤ n.choose 2 := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    cases n with
+    | zero => simp [Shape.mass,zero_parts]
+    | succ n =>
+      obtain ⟨⟨a,A,B⟩,rfl⟩ := (decomposition n).surjective d
+      change (join ⟨a,A,B⟩).mass ≤ _
+      rw [mass_join,tri_split a]
+      have := ih _ a.isLt A; have := ih (n-a.val) (by omega) B; omega
+
+noncomputable def term {n : ℕ} (d : Shape n) : R := (d.weight : R) * Polynomial.X^(n.choose 2-d.mass)
+noncomputable def table (n : ℕ) : R := ∑ d : Shape n, term d
+
+theorem term_join {n} (a : Fin (n+1)) (A : Shape a.val) (B : Shape (n-a.val)) :
+    term (join ⟨a,A,B⟩) = ((n+1).choose (a.val+1) : R) * Polynomial.X^a.val * term A * term B := by
+  unfold term; rw [weight_join,mass_join]; push_cast
+  have deg : (n+1).choose 2 - (A.mass+B.mass+(a.val+1)*(n-a.val)) = a.val + (a.val.choose 2-A.mass) + ((n-a.val).choose 2-B.mass) := by
+    have := mass_le _ A; have := mass_le _ B; rw [tri_split a]; omega
+  rw [deg,pow_add,pow_add]; ring
+
+theorem table_rec (n : ℕ) :
+    table (n+1) = ∑ a : Fin (n+1), ((n+1).choose (a.val+1) : R) * Polynomial.X^a.val * table a.val * table (n-a.val) := by
+  unfold table; rw [← (decomposition n).sum_comp, Fintype.sum_sigma]
+  apply Finset.sum_congr rfl; intro a _
+  rw [Fintype.sum_prod_type]
+  change (∑ A : Shape a.val, ∑ B : Shape (n-a.val), term (join ⟨a,A,B⟩)) = _
+  simp_rw [term_join, ← Finset.mul_sum, ← Finset.sum_mul, ← Finset.mul_sum]
+
+theorem table_zero : table 0 = 1 := by
+  let z : Shape 0 := ⟨fun _ => 0, fun _ _ _ => le_rfl,fun _ => Nat.zero_le _⟩
+  have unique (y : Shape 0) : y=z := by apply Shape.extRows; intro i; exact y.outside (Nat.zero_le _)
+  unfold table; rw [Finset.sum_eq_single z]
+  · simp [term,zero_weight]
+  · intro b _ ne; exact False.elim (ne (unique b))
+  · simp
+
+theorem eg_table (g : PS) (h0 : constantCoeff g = 1)
+    (hg : derivative R g = g^2 * rescale Polynomial.X g) (n : ℕ) : eg g n = table n := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    cases n with
+    | zero => simp [eg,table_zero,coeff_zero_eq_constantCoeff_apply,h0]
+    | succ n =>
+      rw [binary_rec g h0 hg, table_rec]; apply Finset.sum_congr rfl; intro a _
+      rw [ih a.val a.isLt,ih (n-a.val) (by omega)]
+
+end StaircaseSum
+
+namespace StaircaseSum
+open Shape
+
+variable {n : ℕ}
+
+def partRows (p : Nat.Partition n) := p.parts.sort (· ≥ ·)
+
+@[simp] theorem partRows_sum (p : Nat.Partition n) : (partRows p).sum = n := by
+  change (p.parts.sort (· ≥ ·)).sum = _
+  rw [← Multiset.sum_coe,Multiset.sort_eq,p.parts_sum]
+
+theorem partRows_pos (p : Nat.Partition n) : ∀ x ∈ partRows p, 0<x := by
+  intro x hx; exact p.parts_pos ((Multiset.mem_sort ..).mp hx)
+
+theorem partRows_order (p : Nat.Partition n) : (partRows p).Pairwise (· ≥ ·) := Multiset.pairwise_sort ..
+
+theorem positive_length (l : List ℕ) (h : ∀ x ∈ l, 0<x) : l.length ≤ l.sum := by
+  induction l with
+  | nil => rfl
+  | cons a l ih =>
+    have := ih (fun x hx => h _ (by simp [hx])); have := h a (by simp); simp; omega
+
+private theorem zeros_down (l : List ℕ) (h : l.Pairwise (· ≥ ·)) : Antitone (fun i => l.getD i 0) := by
+  intro i j ij
+  by_cases hj : j<l.length
+  · have hi : i<l.length := by omega
+    simpa only [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem hi,List.getElem?_eq_getElem hj,Option.getD_some,List.get_eq_getElem] using
+      (h.rel_get_of_le (a := ⟨i,hi⟩) (b := ⟨j,hj⟩) ij)
+  · simp [List.getD_eq_getElem?_getD,List.getElem?_eq_none (show l.length ≤ j by omega)]
+
+private theorem bound_part (l : List ℕ) (h : ∀ x ∈ l, 0<x) (i : ℕ) : l.getD i 0 ≤ l.sum-i := by
+  induction l generalizing i with
+  | nil => simp
+  | cons a l ih =>
+    cases i with
     | zero => simp
-    | succ m => simp only [Nat.add_sub_cancel]; ring
+    | succ i =>
+      have := ih (fun x hx => h _ (by simp [hx])) i; have := h a (by simp); simpa only [List.getD_cons_succ,List.sum_cons] using
+        (show l.getD i 0 ≤ a + l.sum - (i+1) by omega)
 
-theorem sum_le_Dn : ∀ (M : ℕ) (l : List ℕ), fitsB M l = true → l.sum ≤ Dn M
-  | _, [] => by simp
-  | 0, a :: t => by simp [fitsB]
-  | M + 1, a :: t => by
-    intro h
-    simp only [fitsB, Bool.and_eq_true, decide_eq_true_eq, Nat.add_sub_cancel] at h
-    have := sum_le_Dn M t h.2
-    simp only [List.sum_cons, Dn]
-    omega
+def partitionShape (p : Nat.Partition n) : Shape (n+1) where
+  row i := (partRows p).getD i 0
+  down := zeros_down _ (partRows_order _)
+  bound i := by simpa only [partRows_sum,Nat.add_sub_add_right] using bound_part _ (partRows_pos p) i
 
-theorem R_natDegree (M : ℕ) : (R M).natDegree ≤ Dn M := by
-  unfold R
-  apply Polynomial.natDegree_sum_le_of_forall_le
-  intro l hl
-  rw [mem_GL] at hl
-  exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (sum_le_Dn M l hl.2.2)
+theorem partitionShape_parts (p : Nat.Partition n) : (partitionShape p).parts = partRows p := by
+  let l := partRows p
+  have hl : l.length ≤ n+1 := by have h := positive_length l (partRows_pos p); rw [show l.sum = n from partRows_sum p] at h; omega
+  have rowsEq : (partitionShape p).rows = l ++ List.replicate (n+1-l.length) 0 := by
+    apply List.ext_getElem
+    · simp; omega
+    intro i hi hj; rw [rows_get]; change l.getD i 0 = _
+    by_cases h : i < l.length
+    · simp [List.getElem_append_left h,List.getD_eq_getElem?_getD,List.getElem?_eq_getElem h]
+    · rw [List.getElem_append_right (show l.length ≤ i by omega),List.getElem_replicate]
+      simp [List.getD_eq_getElem?_getD,List.getElem?_eq_none (show l.length ≤ i by omega)]
+  have cleanL : clean l = l := List.filter_eq_self.mpr (by intro x hx; exact decide_eq_true (Nat.ne_of_gt (partRows_pos p x hx)))
+  rw [parts, rowsEq,clean_append,cleanL]; simp [clean,l]
 
-theorem R_zero : R 0 = 1 := by
-  have h : GLs 0 = {[]} := by
-    ext l
-    rw [mem_GL, Finset.mem_singleton]
-    constructor
-    · rintro ⟨-, -, h⟩
-      have := len_of_fits _ _ h
-      exact List.eq_nil_of_length_eq_zero (by omega)
-    · rintro rfl; simp [fitsB]
-  unfold R
-  rw [h, Finset.sum_singleton]
-  simp [stat', stat_nil]
+def ofShape (d : Shape (n+1)) (h : d.mass=n) : Nat.Partition n :=
+  ⟨(d.parts : Multiset ℕ),fun {x} hx => clean_pos _ x hx,by simpa only [mass,Multiset.sum_coe] using h⟩
 
-noncomputable def P (M : ℕ) : Polynomial ℚ := Polynomial.reflect (Dn M) (R M)
+@[simp] theorem ofShape_rows (d : Shape (n+1)) (h : d.mass=n) : partRows (ofShape d h) = d.parts := by
+  have hs : d.parts.Pairwise (· ≥ ·) := d.rows_sorted.sublist (List.filter_sublist ..)
+  change (d.parts : Multiset ℕ).sort (· ≥ ·) = _
+  rw [Multiset.coe_sort,List.mergeSort_eq_self _ hs]
 
-theorem reflect_sum (N : ℕ) (s : Finset ℕ) (f : ℕ → Polynomial ℚ) :
-    Polynomial.reflect N (∑ i ∈ s, f i) = ∑ i ∈ s, Polynomial.reflect N (f i) := by
+theorem parts_injective (N : ℕ) : Function.Injective (@Shape.parts N) := by
+  intro d e h
+  have r : d.rows = e.rows := by
+    calc d.rows = d.parts ++ List.replicate (N-d.parts.length) 0 := by simpa only [Shape.parts,rows_length] using clean_padding _ d.rows_sorted
+         _ = e.parts ++ List.replicate (N-e.parts.length) 0 := by rw [h]
+         _ = e.rows := by simpa only [Shape.parts,rows_length] using (clean_padding _ e.rows_sorted).symm
+  apply Shape.extRows; intro i; by_cases hi : i<N
+  · have eq := congrArg (fun l : List ℕ => l[i]?) r
+    simpa only [List.getElem?_eq_getElem (show i<d.rows.length by simpa using hi),
+      List.getElem?_eq_getElem (show i<e.rows.length by simpa using hi),rows_get,Option.some.injEq] using eq
+  · rw [d.outside (by omega),e.outside (by omega)]
+
+noncomputable def partitionEquiv (n : ℕ) : Nat.Partition n ≃ {d : Shape (n+1) // d.mass=n} where
+  toFun p := ⟨partitionShape p,by simp [mass,partitionShape_parts]⟩
+  invFun d := ofShape d.1 d.2
+  left_inv p := by
+    apply Nat.Partition.ext; dsimp only [ofShape]; rw [partitionShape_parts]; exact Multiset.sort_eq ..
+  right_inv d := by
+    apply Subtype.ext; apply parts_injective; rw [partitionShape_parts,ofShape_rows]
+
+end StaircaseSum
+
+namespace StaircaseSum
+open Shape PowerSeries OMA.S_mo_163235
+
+theorem table_coeff (n : ℕ) : (table (n+1)).coeff ((n-1)*n/2) =
+    ∑ p : Nat.Partition n, (partitionStatistic n (partRows p) : ℚ) := by
   classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih => rw [Finset.sum_insert ha, Finset.sum_insert ha, Polynomial.reflect_add, ih]
-
-theorem P_succ (M : ℕ) : P (M + 1) = Polynomial.X ^ M * P M + ∑ r ∈ Finset.range M,
-    Polynomial.C (((M + 1).choose (r + 1) : ℕ) : ℚ) * Polynomial.X ^ r * (P (M - r) * P r) := by
-  unfold P
-  rw [R_succ, Polynomial.reflect_add, reflect_sum]
-  congr 1
-  · have e : Dn (M + 1) = Dn M + M := rfl
-    rw [e, ← mul_one (R M), Polynomial.reflect_mul _ _ (R_natDegree M) (by simp : (1 : Polynomial ℚ).natDegree ≤ M)]
-    rw [show (1 : Polynomial ℚ) = Polynomial.X ^ 0 by simp, Polynomial.reflect_monomial,
-      Polynomial.revAt_le (by omega), Nat.sub_zero]
-    ring
-  · apply Finset.sum_congr rfl
-    intro r hr
-    rw [Finset.mem_range] at hr
-    have e : Dn (M + 1) = ((r + 1) * (M - r) + r) + (Dn (M - r) + Dn r) := by
-      have := Dn_add (r + 1) (M - r)
-      rw [show r + 1 + (M - r) = M + 1 by omega] at this
-      rw [this, Dn]; ring
-    rw [e, Polynomial.reflect_mul _ _ ?_ ?_]
-    · rw [Polynomial.reflect_C_mul_X_pow, Polynomial.revAt_le (by omega),
-        Polynomial.reflect_mul _ _ (R_natDegree _) (R_natDegree _)]
-      have e2 : (r + 1) * (M - r) + r - (r + 1) * (M - r) = r := by omega
-      rw [e2]
-    · exact (Polynomial.natDegree_C_mul_X_pow_le _ _).trans (by omega)
-    · exact Polynomial.natDegree_mul_le.trans (add_le_add (R_natDegree _) (R_natDegree _))
-
-theorem P_zero : P 0 = 1 := by
-  simp [P, R_zero, Dn]
-
-
-theorem c_eq (g : PowerSeries (Polynomial ℚ)) (h0 : PowerSeries.constantCoeff g = 1)
-    (hd : PowerSeries.derivative (Polynomial ℚ) g = g ^ 2 * PowerSeries.rescale Polynomial.X g) :
-    ∀ M, PowerSeries.coeff M g = Polynomial.C (((M.factorial : ℕ) : ℚ)⁻¹) * P M := by
-  intro M
-  induction M using Nat.strong_induction_on with
-  | _ M ih =>
-    cases M with
-    | zero =>
-      rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, h0, P_zero]; simp
-    | succ M =>
-      rw [crec g h0 hd (M + 1) (by omega), P_succ, Finset.sum_range_succ]
-      have e0 : M + 1 - 1 - M = 0 := by omega
-      rw [e0, ih M (by omega), ih 0 (by omega), P_zero, mul_add, Finset.mul_sum]
-      conv_lhs => rw [add_comm]
-      congr 1
-      · simp only [Nat.factorial_zero, Nat.cast_one, inv_one, map_one, mul_one]
-        rw [Nat.factorial_succ]
-        push_cast
-        rw [mul_inv, map_mul]
-        ring
-      · apply Finset.sum_congr rfl
-        intro r hr
-        rw [Finset.mem_range] at hr
-        have e1 : M + 1 - 1 - r = M - r := by omega
-        rw [e1, ih r (by omega), ih (M - r) (by omega)]
-        have hc : ((((r + 1 : ℕ) : ℚ))⁻¹ * ((r.factorial : ℕ) : ℚ)⁻¹ * (((M - r).factorial : ℕ) : ℚ)⁻¹) =
-            ((((M + 1).factorial : ℕ) : ℚ))⁻¹ * (((M + 1).choose (r + 1) : ℕ) : ℚ) := by
-          have h := Nat.choose_mul_factorial_mul_factorial (show r + 1 ≤ M + 1 by omega)
-          rw [show M + 1 - (r + 1) = M - r by omega, Nat.factorial_succ r] at h
-          rw [← h]
-          push_cast
-          have h1 : ((r.factorial : ℕ) : ℚ) ≠ 0 := by positivity
-          have h2 : (((M - r).factorial : ℕ) : ℚ) ≠ 0 := by positivity
-          have h3 : (((M + 1).choose (r + 1) : ℕ) : ℚ) ≠ 0 := by
-            have := Nat.choose_pos (show r + 1 ≤ M + 1 by omega)
-            positivity
-          field_simp
-        calc Polynomial.C (((r : ℚ) + 1))⁻¹ * Polynomial.X ^ r *
-              (Polynomial.C (((r.factorial : ℕ) : ℚ))⁻¹ * P r) *
-              (Polynomial.C ((((M - r).factorial : ℕ) : ℚ))⁻¹ * P (M - r))
-            = Polynomial.C ((((r + 1 : ℕ) : ℚ))⁻¹ * ((r.factorial : ℕ) : ℚ)⁻¹ *
-                (((M - r).factorial : ℕ) : ℚ)⁻¹) * (Polynomial.X ^ r * (P (M - r) * P r)) := by
-              simp only [map_mul]; push_cast; ring
-          _ = _ := by
-              rw [hc, map_mul]; ring
-
-theorem stat_le_sum : ∀ l : List ℕ, (∀ x ∈ l, 0 < x) → ∀ j (hj : j < l.length), l[j] + j ≤ l.sum
-  | [], _ => by simp
-  | a :: t, h => by
-    intro j hj
-    cases j with
-    | zero => simp
-    | succ j =>
-      have ha := h a (by simp)
-      have := stat_le_sum t (fun x hx => h x (by simp [hx])) j (by simpa using hj)
-      simp only [List.getElem_cons_succ, List.sum_cons]
-      omega
-
-theorem coeff_R (M n : ℕ) : (R M).coeff n =
-    ∑ l ∈ (GLs M).filter (fun l => l.sum = n), ((stat' l : ℕ) : ℚ) := by
-  unfold R
-  rw [Polynomial.finsetSum_coeff, Finset.sum_filter]
+  let k := (n-1)*n/2
+  have split : (n+1).choose 2 = k+n := by
+    rw [Nat.choose_succ_succ,Nat.choose_one_right,Nat.choose_two_right]
+    dsimp [k]; rw [Nat.mul_comm n (n-1)]; omega
+  have each (d : Shape (n+1)) : (term d).coeff k = if d.mass=n then (d.weight : ℚ) else 0 := by
+    have le := mass_le _ d
+    have iff : k = (n+1).choose 2-d.mass ↔ d.mass=n := by omega
+    simp only [term,Polynomial.coeff_natCast_mul,Polynomial.coeff_X_pow,iff]
+    split_ifs <;> simp
+  change (table (n+1)).coeff k = _
+  rw [table,Polynomial.finsetSum_coeff]
+  simp_rw [each]
+  rw [← Finset.sum_filter, Finset.sum_subtype (p := fun d : Shape (n+1) => d.mass=n) _ (by simp) (fun d : Shape (n+1) => (d.weight : ℚ)),
+    ← (partitionEquiv n).sum_comp]
   apply Finset.sum_congr rfl
-  intro l _
-  rw [Polynomial.coeff_C_mul_X_pow]
-  by_cases h : l.sum = n
-  · rw [if_pos h.symm, if_pos h]
-  · rw [if_neg (Ne.symm h), if_neg h]
+  intro p _
+  change (partitionStatistic (partitionShape p).mass (partitionShape p).parts : ℚ) = _
+  simp only [mass,partitionShape_parts,partRows_sum]
 
-theorem final : ∀ g : PowerSeries (Polynomial ℚ),
-    PowerSeries.constantCoeff g = 1 →
-    PowerSeries.derivative (Polynomial ℚ) g = g ^ 2 * PowerSeries.rescale Polynomial.X g →
-    ∀ n : ℕ, 0 < n →
-    (PowerSeries.coeff (n + 1) g).coeff ((n - 1) * n / 2) * (Nat.factorial (n + 1) : ℚ) =
-      ∑ p : Nat.Partition n, (partitionStatistic n (p.parts.sort (· ≥ ·)) : ℚ) := by
-  intro g h0 hd n hn
-  rw [c_eq g h0 hd (n + 1), Polynomial.coeff_C_mul, P, Polynomial.coeff_reflect]
-  have hD : (n - 1) * n / 2 = Dn n := by
-    have := Dn_two n
-    rw [mul_comm (n - 1) n, ← this]; omega
-  have hD1 : Dn (n + 1) = Dn n + n := rfl
-  rw [hD, Polynomial.revAt_le (by omega), hD1, Nat.add_sub_cancel_left]
-  have hf : ((((n + 1).factorial : ℕ) : ℚ)) ≠ 0 := by positivity
-  rw [mul_comm, ← mul_assoc, mul_inv_cancel₀ hf, one_mul, coeff_R]
-  symm
-  apply Finset.sum_bij (fun p _ => p.parts.sort (· ≥ ·))
-  · intro p _
-    rw [Finset.mem_filter, mem_GL]
-    have hsum : (p.parts.sort (· ≥ ·)).sum = n := by
-      rw [← Multiset.sum_coe, Multiset.sort_eq, p.parts_sum]
-    have hpos : ∀ x ∈ p.parts.sort (· ≥ ·), 0 < x := by
-      intro x hx; rw [Multiset.mem_sort] at hx; exact p.parts_pos hx
-    refine ⟨⟨Multiset.pairwise_sort _ _, hpos, ?_⟩, hsum⟩
-    rw [fitsB_iff]
-    intro j hj
-    have := stat_le_sum _ hpos j hj
-    omega
-  · intro p _ q _ he
-    apply Nat.Partition.ext
-    rw [← Multiset.sort_eq p.parts (· ≥ ·), ← Multiset.sort_eq q.parts (· ≥ ·)]
-    exact congrArg _ he
-  · intro l hl
-    rw [Finset.mem_filter, mem_GL] at hl
-    obtain ⟨⟨hp, hpos, -⟩, hs⟩ := hl
-    refine ⟨⟨(l : Multiset ℕ), fun {i} hi => hpos i hi, by rw [Multiset.sum_coe, hs]⟩,
-      Finset.mem_univ _, ?_⟩
-    simp only [Multiset.coe_sort]
-    exact List.mergeSort_eq_self _ hp
-  · intro p _
-    have hsum : (p.parts.sort (· ≥ ·)).sum = n := by
-      rw [← Multiset.sum_coe, Multiset.sort_eq, p.parts_sum]
-    simp only [stat', hsum]
+end StaircaseSum
 
-end OMA.Aux163235
-
-theorem OMA.solution : type_of% @OMA.S_mo_163235.main := OMA.Aux163235.final
+theorem OMA.solution : type_of% @OMA.S_mo_163235.main := by
+  intro g h0 hg n _
+  have e := congrArg (fun P : Polynomial ℚ => P.coeff ((n-1)*n/2)) (StaircaseSum.eg_table g h0 hg (n+1))
+  rw [StaircaseSum.table_coeff] at e
+  simpa [StaircaseSum.eg,Polynomial.coeff_natCast_mul,StaircaseSum.partRows,mul_comm] using e

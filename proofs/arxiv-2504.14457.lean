@@ -1,113 +1,99 @@
 import OMAStatements.S_arxiv_2504_14457
-import Mathlib
 
 open MeasureTheory
 
-namespace OMA.Aux250414457
+private theorem integral_power_from_zero {p u : ℝ} (hp : -1 < p) :
+    (∫ x in (0 : ℝ)..u, x ^ p) = u ^ (p + 1) / (p + 1) := by
+  have hpos : 0 < p + 1 := by linarith
+  rw [integral_rpow (Or.inl hp), Real.zero_rpow hpos.ne', sub_zero]
 
-lemma inner_right (e s t : ℝ) (he : -1 < e) :
-    ∫ r in s..t, (r - s) ^ e = (t - s) ^ (e + 1) / (e + 1) := by
-  have h : ∫ r in s..t, (r - s) ^ e = ∫ x in (s - s)..(t - s), x ^ e :=
-    intervalIntegral.integral_comp_sub_right (fun x : ℝ => x ^ e) s
-  rw [h, sub_self, integral_rpow (Or.inl he),
-    Real.zero_rpow (by linarith : (0 : ℝ) < e + 1).ne', sub_zero]
+-- adapted from `lintegral_Ioo_left_rpow_eq` in proofs/mo-45322.lean
+private theorem power_right {p s t : ℝ} (hp : -1 < p) :
+    IntervalIntegrable (fun r : ℝ => (r - s) ^ p) volume s t ∧
+      (∫ r in s..t, (r - s) ^ p) = (t - s) ^ (p + 1) / (p + 1) := by
+  have h : IntervalIntegrable (fun x : ℝ => x ^ p) volume 0 (t - s) :=
+    intervalIntegral.intervalIntegrable_rpow' hp
+  refine ⟨?_, ?_⟩
+  · simpa only [zero_add, sub_add_cancel] using h.comp_sub_right s
+  · rw [intervalIntegral.integral_comp_sub_right (fun x : ℝ => x ^ p), sub_self,
+      integral_power_from_zero hp]
 
-lemma inner_left (e s : ℝ) (he : -1 < e) :
-    ∫ r in (0 : ℝ)..s, (s - r) ^ e = s ^ (e + 1) / (e + 1) := by
-  have h : ∫ r in (0 : ℝ)..s, (s - r) ^ e = ∫ x in (s - s)..(s - 0), x ^ e :=
-    intervalIntegral.integral_comp_sub_left (fun x : ℝ => x ^ e) s
-  rw [h, sub_self, sub_zero, integral_rpow (Or.inl he),
-    Real.zero_rpow (by linarith : (0 : ℝ) < e + 1).ne', sub_zero]
+-- adapted from `lintegral_Ioo_right_rpow_eq` in proofs/mo-45322.lean
+private theorem power_left {p s : ℝ} (hp : -1 < p) :
+    IntervalIntegrable (fun r : ℝ => (s - r) ^ p) volume 0 s ∧
+      (∫ r in (0 : ℝ)..s, (s - r) ^ p) = s ^ (p + 1) / (p + 1) := by
+  have h : IntervalIntegrable (fun x : ℝ => x ^ p) volume 0 s :=
+    intervalIntegral.intervalIntegrable_rpow' hp
+  refine ⟨?_, ?_⟩
+  · simpa only [sub_zero, sub_self] using (h.comp_sub_left s).symm
+  · rw [intervalIntegral.integral_comp_sub_left (fun x : ℝ => x ^ p), sub_self, sub_zero,
+      integral_power_from_zero hp]
 
-lemma inner_abs (e s t : ℝ) (he : -1 < e) (hs0 : 0 ≤ s) (hst : s ≤ t) :
-    IntervalIntegrable (fun r : ℝ => |s - r| ^ e) volume 0 t ∧
-    ∫ r in (0 : ℝ)..t, |s - r| ^ e = s ^ (e + 1) / (e + 1) + (t - s) ^ (e + 1) / (e + 1) := by
-  have i1 : IntervalIntegrable (fun r : ℝ => (s - r) ^ e) volume 0 s := by
-    have h := (intervalIntegral.intervalIntegrable_rpow' (a := s) (b := 0) he).comp_sub_left s
-    rw [sub_self, sub_zero] at h
-    exact h
-  have i2 : IntervalIntegrable (fun r : ℝ => (r - s) ^ e) volume s t := by
-    have h := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := t - s) he).comp_sub_right s
-    rw [zero_add, sub_add_cancel] at h
-    exact h
-  have j1 : IntervalIntegrable (fun r : ℝ => |s - r| ^ e) volume 0 s := by
-    refine i1.congr_uIoo ?_
+private theorem split_kernel {p s t : ℝ} (hp : -1 < p) (hs : s ∈ Set.Icc (0 : ℝ) t) :
+    IntervalIntegrable (fun r : ℝ => |s - r| ^ p) volume 0 t ∧
+      (∫ r in (0 : ℝ)..t, |s - r| ^ p) =
+        s ^ (p + 1) / (p + 1) + (t - s) ^ (p + 1) / (p + 1) := by
+  have hleft : Set.EqOn (fun r : ℝ => (s - r) ^ p) (fun r : ℝ => |s - r| ^ p)
+      (Set.uIcc 0 s) := by
+    rw [Set.uIcc_of_le hs.1]
     intro r hr
-    rw [Set.uIoo_of_le hs0] at hr
-    show (s - r) ^ e = |s - r| ^ e
-    rw [abs_of_nonneg (by linarith [hr.2])]
-  have j2 : IntervalIntegrable (fun r : ℝ => |s - r| ^ e) volume s t := by
-    refine i2.congr_uIoo ?_
+    dsimp only
+    rw [abs_of_nonneg (sub_nonneg.mpr hr.2)]
+  have hright : Set.EqOn (fun r : ℝ => (r - s) ^ p) (fun r : ℝ => |s - r| ^ p)
+      (Set.uIcc s t) := by
+    rw [Set.uIcc_of_le hs.2]
     intro r hr
-    rw [Set.uIoo_of_le hst] at hr
-    show (r - s) ^ e = |s - r| ^ e
-    rw [abs_sub_comm, abs_of_nonneg (by linarith [hr.1])]
-  refine ⟨j1.trans j2, ?_⟩
-  rw [← intervalIntegral.integral_add_adjacent_intervals j1 j2]
-  congr 1
-  · rw [← inner_left e s he]
-    apply intervalIntegral.integral_congr
-    intro r hr
-    rw [Set.uIcc_of_le hs0] at hr
-    show |s - r| ^ e = (s - r) ^ e
-    rw [abs_of_nonneg (by linarith [hr.2])]
-  · rw [← inner_right e s t he]
-    apply intervalIntegral.integral_congr
-    intro r hr
-    rw [Set.uIcc_of_le hst] at hr
-    show |s - r| ^ e = (r - s) ^ e
-    rw [abs_sub_comm, abs_of_nonneg (by linarith [hr.1])]
+    dsimp only
+    rw [abs_sub_comm s r, abs_of_nonneg (sub_nonneg.mpr hr.1)]
+  have hl := (power_left (s := s) hp).1.congr (hleft.mono Set.uIoc_subset_uIcc)
+  have hr := (power_right (s := s) (t := t) hp).1.congr (hright.mono Set.uIoc_subset_uIcc)
+  refine ⟨hl.trans hr, ?_⟩
+  rw [← intervalIntegral.integral_add_adjacent_intervals hl hr,
+    ← intervalIntegral.integral_congr hleft, ← intervalIntegral.integral_congr hright,
+    (power_left hp).2, (power_right hp).2]
 
-lemma int_pow (H t : ℝ) (hH : 0 < H) :
-    ∫ s in (0 : ℝ)..t, s ^ (2 * H - 1) = t ^ (2 * H) / (2 * H) := by
-  rw [integral_rpow (Or.inl (by linarith))]
-  have e1 : 2 * H - 1 + 1 = 2 * H := by ring
-  rw [e1, Real.zero_rpow (by linarith : (0 : ℝ) < 2 * H).ne', sub_zero]
-
-lemma int_pow' (H t : ℝ) (hH : 0 < H) :
-    ∫ s in (0 : ℝ)..t, (t - s) ^ (2 * H - 1) = t ^ (2 * H) / (2 * H) := by
-  have h : ∫ s in (0 : ℝ)..t, (t - s) ^ (2 * H - 1) = ∫ x in (t - t)..(t - 0), x ^ (2 * H - 1) :=
-    intervalIntegral.integral_comp_sub_left (fun x : ℝ => x ^ (2 * H - 1)) t
-  rw [h, sub_self, sub_zero, int_pow H t hH]
-
-end OMA.Aux250414457
-
-open OMA.Aux250414457 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2504_14457.main := by
   constructor
-  · intro H t hH0 hH1 ht
-    exact int_pow H t hH0
-  · intro H t hH hH1 ht
-    have he : -1 < 2 * H - 2 := by linarith
-    have e1 : 2 * H - 2 + 1 = 2 * H - 1 := by ring
-    have hH0 : H ≠ 0 := (by linarith : (0 : ℝ) < H).ne'
-    have h21 : 2 * H - 1 ≠ 0 := (by linarith : (0 : ℝ) < 2 * H - 1).ne'
-    have hC : 2 * (∫ s in (0 : ℝ)..t, ∫ r in s..t, (r - s) ^ (2 * H - 2))
-        = t ^ (2 * H) / (H * (2 * H - 1)) := by
-      have hin : ∀ s : ℝ, ∫ r in s..t, (r - s) ^ (2 * H - 2)
-          = (t - s) ^ (2 * H - 1) / (2 * H - 1) := by
-        intro s
-        rw [inner_right _ s t he, e1]
-      simp only [hin]
-      rw [intervalIntegral.integral_div, int_pow' H t (by linarith)]
-      first | (field_simp; ring) | field_simp
-    have hB : (∫ s in (0 : ℝ)..t, ∫ r in (0 : ℝ)..t, |s - r| ^ (2 * H - 2))
-        = t ^ (2 * H) / (H * (2 * H - 1)) := by
-      have hin : ∫ s in (0 : ℝ)..t, ∫ r in (0 : ℝ)..t, |s - r| ^ (2 * H - 2)
-          = ∫ s in (0 : ℝ)..t,
-            (s ^ (2 * H - 1) / (2 * H - 1) + (t - s) ^ (2 * H - 1) / (2 * H - 1)) := by
-        apply intervalIntegral.integral_congr
-        intro s hs
-        rw [Set.uIcc_of_le ht.le] at hs
-        show ∫ r in (0 : ℝ)..t, |s - r| ^ (2 * H - 2) = _
-        rw [(inner_abs _ s t he hs.1 hs.2).2, e1]
-      rw [hin, intervalIntegral.integral_add, intervalIntegral.integral_div,
-        intervalIntegral.integral_div, int_pow H t (by linarith), int_pow' H t (by linarith)]
-      · first | (field_simp; ring) | field_simp
-      · exact (intervalIntegral.intervalIntegrable_rpow' (by linarith)).div_const _
-      · have h := (intervalIntegral.intervalIntegrable_rpow' (a := t) (b := 0)
-          (r := 2 * H - 1) (by linarith)).comp_sub_left t
-        rw [sub_self, sub_zero] at h
-        exact h.div_const _
-    refine ⟨fun s hs => (inner_abs _ s t he hs.1 hs.2).1, ?_, hC⟩
-    rw [hB, hC]
+  · intro H t hH _ _
+    simpa only [sub_add_cancel] using
+      (integral_power_from_zero (u := t) (p := 2 * H - 1) (by linarith))
+  · intro H t hH _ ht
+    set p : ℝ := 2 * H - 2
+    have hp : -1 < p := by dsimp [p]; linarith
+    refine ⟨fun s hs => (split_kernel hp hs).1, ?_⟩
+    have hUpper :
+        (∫ s in (0 : ℝ)..t, ∫ r in s..t, (r - s) ^ p) =
+          ∫ s in (0 : ℝ)..t, (t - s) ^ (p + 1) / (p + 1) := by
+      apply intervalIntegral.integral_congr
+      intro s _
+      exact (power_right hp).2
+    have hFull :
+        (∫ s in (0 : ℝ)..t, ∫ r in (0 : ℝ)..t, |s - r| ^ p) =
+          ∫ s in (0 : ℝ)..t, s ^ (p + 1) / (p + 1) + (t - s) ^ (p + 1) / (p + 1) := by
+      apply intervalIntegral.integral_congr
+      rw [Set.uIcc_of_le ht.le]
+      intro s hs
+      exact (split_kernel hp hs).2
+    -- Reflection exchanges the contributions from the two sides of the diagonal.
+    have hReflect :
+        (∫ s in (0 : ℝ)..t, (t - s) ^ (p + 1) / (p + 1)) =
+          ∫ s in (0 : ℝ)..t, s ^ (p + 1) / (p + 1) := by
+      rw [intervalIntegral.integral_comp_sub_left (fun x : ℝ => x ^ (p + 1) / (p + 1)),
+        sub_self, sub_zero]
+    have hContinuous : Continuous (fun s : ℝ => s ^ (p + 1) / (p + 1)) :=
+      (Real.continuous_rpow_const (by linarith)).div_const _
+    have hReflected : Continuous (fun s : ℝ => (t - s) ^ (p + 1) / (p + 1)) :=
+      hContinuous.comp (continuous_const.sub continuous_id)
+    constructor
+    · rw [hFull, hUpper,
+        intervalIntegral.integral_add (hContinuous.intervalIntegrable 0 t)
+          (hReflected.intervalIntegrable 0 t),
+        hReflect]
+      ring
+    · have hp' : -1 < p + 1 := by linarith
+      rw [hUpper, hReflect, intervalIntegral.integral_div, integral_power_from_zero hp',
+        show p + 1 + 1 = 2 * H by dsimp [p]; ring,
+        show p + 1 = 2 * H - 1 by dsimp [p]; ring]
+      have hH₀ : H ≠ 0 := by linarith
+      have hDen : 2 * H - 1 ≠ 0 := by linarith
+      field_simp [hH₀, hDen]

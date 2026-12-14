@@ -31,21 +31,21 @@ noncomputable section
 abbrev V (d : ℕ) (f : S) (hd : d ≠ 0 := by decide) : S := expand d hd f
 abbrev q : S := PowerSeries.X
 
-@[simp] lemma V_pow (d : ℕ) (hd : d ≠ 0) (f : S) (n : ℕ) :
+@[simp] lemma vpw (d : ℕ) (hd : d ≠ 0) (f : S) (n : ℕ) :
     V d (f^n) hd = V d f hd ^ n := map_pow (expand d hd) f n
-@[simp] lemma V_add (d : ℕ) (hd : d ≠ 0) (f g : S) :
+@[simp] lemma va2 (d : ℕ) (hd : d ≠ 0) (f g : S) :
     V d (f+g) hd = V d f hd + V d g hd := map_add (expand d hd) f g
-@[simp] lemma V_prod (d : ℕ) (hd : d ≠ 0) (f g : S) :
+@[simp] lemma vpr (d : ℕ) (hd : d ≠ 0) (f g : S) :
     V d (f*g) hd = V d f hd * V d g hd := map_mul (expand d hd) f g
-@[simp] lemma V_sub (d : ℕ) (hd : d ≠ 0) (f g : S) :
+@[simp] lemma vs (d : ℕ) (hd : d ≠ 0) (f g : S) :
     V d (f-g) hd = V d f hd - V d g hd := map_sub (expand d hd) f g
-@[simp] lemma V_neg (d : ℕ) (hd : d ≠ 0) (f : S) :
+@[simp] lemma vn (d : ℕ) (hd : d ≠ 0) (f : S) :
     V d (-f) hd = -V d f hd := map_neg (expand d hd) f
-@[simp] lemma V_one (d : ℕ) (hd : d ≠ 0) :
+@[simp] lemma vo (d : ℕ) (hd : d ≠ 0) :
     V d (1 : S) hd = 1 := map_one (expand d hd)
 @[simp] lemma V_nat (d : ℕ) (hd : d ≠ 0) (n : ℕ) :
     V d (n : S) hd = (n : S) := map_natCast (expand d hd) n
-@[simp] lemma V_const (d : ℕ) (hd : d ≠ 0) (f : S) :
+@[simp] lemma vc2 (d : ℕ) (hd : d ≠ 0) (f : S) :
     (V d f hd).constantCoeff = f.constantCoeff := constantCoeff_expand d hd f
 
 lemma c7 : (7 : S) = 0 := by
@@ -55,13 +55,13 @@ lemma c7 : (7 : S) = 0 := by
 lemma c8 : (8 : S) = 1 := by
   linear_combination c7
 
-lemma coeff_v (d : ℕ) (hd : d ≠ 0) (f : S) (n : ℕ) :
+lemma cv (d : ℕ) (hd : d ≠ 0) (f : S) (n : ℕ) :
     coeff n (V d f hd) = if d ∣ n then coeff (n / d) f else 0 :=
   PowerSeries.coeff_expand d hd f
 
 def U (d : ℕ) (f : S) : S := PowerSeries.mk (fun n => coeff (d * n) f)
 
-@[simp] lemma coeff_U (d : ℕ) (f : S) (n : ℕ) : coeff n (U d f) = coeff (d * n) f :=
+@[simp] lemma cu (d : ℕ) (f : S) (n : ℕ) : coeff n (U d f) = coeff (d * n) f :=
   coeff_mk _ _
 
 lemma U_V (d : ℕ) (hd : d ≠ 0) (f : S) : U d (V d f hd) = f := by
@@ -72,10 +72,10 @@ lemma U_U (d e : ℕ) (f : S) : U d (U e f) = U (e * d) f := by
   ext n
   simp [Nat.mul_assoc]
 
-lemma U_mul_V (d : ℕ) (hd : d ≠ 0) (f g : S) :
+lemma umv (d : ℕ) (hd : d ≠ 0 := by decide) (f g : S) :
     U d (f * V d g hd) = U d f * g := by
   ext n
-  simp only [coeff_U, coeff_mul]
+  simp only [cu, coeff_mul]
   classical
   let t := (HasAntidiagonal.antidiagonal n).image (fun p : ℕ × ℕ => (d * p.1, d * p.2))
   have ht : t ⊆ HasAntidiagonal.antidiagonal (d * n) := by
@@ -85,7 +85,7 @@ lemma U_mul_V (d : ℕ) (hd : d ≠ 0) (f g : S) :
     rw [← Nat.mul_add, ha]
   have hzero (p : ℕ × ℕ) (hp : p ∈ HasAntidiagonal.antidiagonal (d * n)) (hnp : p ∉ t) :
       coeff p.1 f * coeff p.2 (V d g hd) = 0 := by
-    suffices ¬ d ∣ p.2 by simp [coeff_v, this]
+    suffices ¬ d ∣ p.2 by simp [cv, this]
     intro h
     obtain ⟨j, hj⟩ := h
     have hi : d ∣ p.1 := by
@@ -107,7 +107,7 @@ lemma U_mul_V (d : ℕ) (hd : d ≠ 0) (f g : S) :
       (Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hd) (congrArg Prod.fst hh))
       (Nat.eq_of_mul_eq_mul_left (Nat.pos_of_ne_zero hd) (congrArg Prod.snd hh))
 
-def flip : S →+* S where
+def fl : S →+* S where
   toFun f := PowerSeries.mk (fun n => (-1 : K) ^ n * coeff n f)
   map_zero' := by ext n; simp
   map_one' := by ext n; by_cases hn : n = 0 <;> simp [coeff_one, hn]
@@ -121,27 +121,27 @@ def flip : S →+* S where
     rw [← HasAntidiagonal.mem_antidiagonal.mp hp, pow_add]
     ring
 
-@[simp] lemma coeff_flip (n : ℕ) (f : S) : coeff n (flip f) = (-1 : K) ^ n * coeff n f :=
+@[simp] lemma cf (n : ℕ) (f : S) : coeff n (fl f) = (-1 : K) ^ n * coeff n f :=
   by change coeff n (PowerSeries.mk (fun i => (-1 : K)^i * coeff i f)) = _; rw [coeff_mk]
 
-lemma flip_flip (f : S) : flip (flip f) = f := by
+lemma flip_flip (f : S) : fl (fl f) = f := by
   ext n
-  simp only [coeff_flip, ← mul_assoc, ← mul_pow]
+  simp only [cf, ← mul_assoc, ← mul_pow]
   simp
 
-lemma two_even (f : S) : 2 * V 2 (U 2 f) = f + flip f := by
+lemma te (f : S) : 2 * V 2 (U 2 f) = f + fl f := by
   ext n
-  simp only [map_add, coeff_flip]
-  rw [show (2 : S) = C (2 : K) by exact (map_ofNat (C (R := K)) 2).symm, coeff_C_mul, coeff_v]
+  simp only [map_add, cf]
+  rw [show (2 : S) = C (2 : K) by exact (map_ofNat (C (R := K)) 2).symm, coeff_C_mul, cv]
   by_cases hn : 2 ∣ n
   · obtain ⟨j, rfl⟩ := hn
-    rw [if_pos (dvd_mul_right 2 j), Nat.mul_div_cancel_left _ (by decide), coeff_U, pow_mul]
+    rw [if_pos (dvd_mul_right 2 j), Nat.mul_div_cancel_left _ (by decide), cu, pow_mul]
     norm_num [two_mul]
   · have hodd : n = 2 * (n / 2) + 1 := by omega
     rw [if_neg hn, hodd, pow_add, pow_mul]
     simp
 
-lemma V_mul (d e : ℕ) (hd : d ≠ 0) (he : e ≠ 0) (f : S) :
+lemma vm (d e : ℕ) (hd : d ≠ 0) (he : e ≠ 0) (f : S) :
     V d (V e f he) hd = V (d * e) f (Nat.mul_ne_zero hd he) :=
   (PowerSeries.expand_mul d hd e he f).symm
 
@@ -156,7 +156,7 @@ lemma frob (f : S) : f ^ 7 = V 7 f := by
 
 def D : Derivation K S S := q • PowerSeries.derivative K
 
-@[simp] lemma coeff_D (f : S) (n : ℕ) : coeff n (D f) = (n : K) * coeff n f := by
+@[simp] lemma cd (f : S) (n : ℕ) : coeff n (D f) = (n : K) * coeff n f := by
   cases n with
   | zero => simp [D, coeff_zero_eq_constantCoeff]
   | succ n =>
@@ -166,16 +166,16 @@ lemma D_V (d : ℕ) (hd : d ≠ 0) (f : S) :
     D (V d f hd) = (d : S) * V d (D f) hd := by
   ext n
   rw [show (d : S) = C (d : K) by simp, coeff_C_mul]
-  simp only [coeff_D, coeff_v]
+  simp only [cd, cv]
   by_cases hn : d ∣ n
   · obtain ⟨j, rfl⟩ := hn
     simp [mul_assoc, hd]
   · simp [hn]
 
-lemma D_mul (f g : S) : D (f * g) = D f * g + f * D g := by
+lemma dm (f g : S) : D (f * g) = D f * g + f * D g := by
   rw [D.leibniz, smul_eq_mul, smul_eq_mul, mul_comm g, add_comm]
 
-lemma D_pow (f : S) (n : ℕ) : D (f ^ n) = (n : S) * f ^ (n - 1) * D f := by
+lemma dp (f : S) (n : ℕ) : D (f ^ n) = (n : S) * f ^ (n - 1) * D f := by
   simpa [nsmul_eq_mul, smul_eq_mul, mul_assoc, mul_left_comm] using D.leibniz_pow f n
 
 
@@ -186,21 +186,21 @@ lemma cont_U (d : ℕ) : Continuous (U d) := by
     change Continuous (fun f : S => coeff (d * i ()) (f))
     exact continuous_coeff K _
 
-lemma cont_V (d : ℕ) (hd : d ≠ 0) : Continuous (V d · hd) := by
+lemma cont_V (d : ℕ) (hd : d ≠ 0 := by decide) : Continuous (V d · hd) := by
   refine continuous_pi fun i => ?_
   obtain ⟨n,rfl⟩ : ∃ n, Finsupp.single () n = i := ⟨i (), (Finsupp.unique_single i).symm⟩
   change Continuous (fun f : S => coeff n (V d f hd))
   by_cases h : d ∣ n
-  · simp only [coeff_v, if_pos h]
+  · simp only [cv, if_pos h]
     exact continuous_coeff K _
-  · simp only [coeff_v, if_neg h]
+  · simp only [cv, if_neg h]
     exact continuous_const
 
-lemma cont_flip : Continuous (flip : S → S) := by
+lemma cfl : Continuous (fl : S → S) := by
   refine continuous_pi fun i => ?_
   obtain ⟨n,rfl⟩ : ∃ n, Finsupp.single () n = i := ⟨i (), (Finsupp.unique_single i).symm⟩
-  change Continuous (fun f : S => coeff n (flip f))
-  simp only [coeff_flip]
+  change Continuous (fun f : S => coeff n (fl f))
+  simp only [cf]
   exact (continuous_of_discreteTopology (f := fun a : K => (-1 : K)^n*a)).comp
     (continuous_coeff K n)
 
@@ -213,33 +213,33 @@ lemma U_tsum {ι : Type*} {f : ι → S} (hf : Summable f) (d : ℕ) :
     U d (∑' a, f a) = ∑' a, U d (f a) :=
   hf.map_tsum (UAdd d) (cont_U d)
 
-def mono (n : ℕ) (w : K := 1) : S := PowerSeries.monomial n w
+def mo (n : ℕ) (w : K := 1) : S := PowerSeries.monomial n w
 
-@[simp] lemma coeff_mono (n m : ℕ) (w : K) :
-    coeff n (mono m w) = if n = m then w else 0 := by
-  simp [mono, coeff_monomial, eq_comm]
+@[simp] lemma cmo (n m : ℕ) (w : K) :
+    coeff n (mo m w) = if n = m then w else 0 := by
+  simp [mo, coeff_monomial, eq_comm]
 
-lemma mono_mul (n m : ℕ) (w z : K) : mono n w * mono m z = mono (n + m) (w * z) := by
-  simp only [mono, monomial_eq_C_mul_X_pow, map_mul, pow_add]
+lemma mmo (n m : ℕ) (w z : K) : mo n w * mo m z = mo (n + m) (w * z) := by
+  simp only [mo, monomial_eq_C_mul_X_pow, map_mul, pow_add]
   ring
 
-lemma U_mono (d n : ℕ) (hd : d ≠ 0) (w : K) :
-    U d (mono n w) = if d ∣ n then mono (n / d) w else 0 := by
+lemma umo (d n : ℕ) (hd : d ≠ 0) (w : K) :
+    U d (mo n w) = if d ∣ n then mo (n / d) w else 0 := by
   ext j
-  simp only [coeff_U, coeff_mono]
+  simp only [cu, cmo]
   by_cases h : d ∣ n
   · obtain ⟨a, rfl⟩ := h
-    rw [if_pos (dvd_mul_right d a), Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hd), coeff_mono]
+    rw [if_pos (dvd_mul_right d a), Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hd), cmo]
     simp [Nat.mul_left_cancel_iff, hd]
   · rw [if_neg h, map_zero, if_neg]
     exact fun he => h ⟨j, he.symm⟩
 
-lemma flip_mono (n : ℕ) (w : K) : flip (mono n w) = mono n ((-1) ^ n * w) := by
+lemma fmo (n : ℕ) (w : K) : fl (mo n w) = mo n ((-1) ^ n * w) := by
   ext j
   by_cases h : j = n <;> simp [h]
 
 lemma summable_mono {ι : Type*} (n : ι → ℕ) (w : ι → K)
-    (hf : ∀ a, Set.Finite {i | n i ≤ a}) : Summable (fun i => mono (n i) (w i)) := by
+    (hf : ∀ a, Set.Finite {i | n i ≤ a}) : Summable (fun i => mo (n i) (w i)) := by
   rw [summable_iff_summable_coeff]
   intro a
   apply summable_of_hasFiniteSupport
@@ -252,81 +252,81 @@ lemma summable_mono {ι : Type*} (n : ι → ℕ) (w : ι → K)
 
 def sq (j : ℤ) : ℕ := j.natAbs ^ 2
 
-lemma cast_sq (j : ℤ) : (sq j : ℤ) = j^2 := by simp [sq, Int.natAbs_sq]
+lemma csq (j : ℤ) : (sq j : ℤ) = j^2 := by simp [sq, Int.natAbs_sq]
 
-lemma sq_mod2 (j : ℤ) : (sq j : ℤ) % 2 = j % 2 := by
-  rw [cast_sq, pow_two, Int.mul_emod]
+lemma sm2 (j : ℤ) : (sq j : ℤ) % 2 = j % 2 := by
+  rw [csq, pow_two, Int.mul_emod]
   have : j % 2 = 0 ∨ j % 2 = 1 := by omega
   rcases this with h | h <;> simp [h]
 
-lemma abs_le_sq (j : ℤ) : j.natAbs ≤ sq j := by
+lemma als (j : ℤ) : j.natAbs ≤ sq j := by
   unfold sq
   cases Nat.eq_zero_or_pos j.natAbs with
   | inl h => simp [h]
   | inr h => nlinarith
 
-lemma finite_sq_le (n : ℕ) : Set.Finite {j : ℤ | sq j ≤ n} := by
+lemma fsl (n : ℕ) : Set.Finite {j : ℤ | sq j ≤ n} := by
   refine (Set.finite_Icc (-(n : ℤ)) (n : ℤ)).subset ?_
   intro j hj
-  have h := (abs_le_sq j).trans hj
+  have h := (als j).trans hj
   change -(n : ℤ) ≤ j ∧ j ≤ (n : ℤ)
   omega
 
-def A : S := ∑' j : ℤ, mono (sq j)
-def B : S := flip A
+def A : S := ∑' j : ℤ, mo (sq j)
+def B : S := fl A
 
-lemma summable_A : Summable (fun j : ℤ => mono (sq j)) :=
-  summable_mono sq (fun _ => 1) finite_sq_le
+lemma sa : Summable (fun j : ℤ => mo (sq j)) :=
+  summable_mono sq (fun _ => 1) fsl
 
-lemma B_sum : B = ∑' j : ℤ, mono (sq j) ((-1) ^ sq j) := by
-  rw [B, A, summable_A.map_tsum flip cont_flip]
-  simp_rw [flip_mono, mul_one]
+lemma B_sum : B = ∑' j : ℤ, mo (sq j) ((-1) ^ sq j) := by
+  rw [B, A, sa.map_tsum fl cfl]
+  simp_rw [fmo, mul_one]
 
-lemma summable_B : Summable (fun j : ℤ => mono (sq j) ((-1) ^ sq j)) :=
-  summable_mono sq (fun _ => _) finite_sq_le
+lemma sb : Summable (fun j : ℤ => mo (sq j) ((-1) ^ sq j)) :=
+  summable_mono sq (fun _ => _) fsl
 
-lemma coeff_theta (n : ℕ) (w : ℤ → K) :
-    coeff n (∑' j : ℤ, mono (sq j) (w j)) = ∑' j : ℤ, if n = sq j then w j else 0 := by
-  rw [(summable_mono sq w finite_sq_le).map_tsum _ (continuous_coeff K n)]
-  simp_rw [coeff_mono]
+lemma cth (n : ℕ) (w : ℤ → K) :
+    coeff n (∑' j : ℤ, mo (sq j) (w j)) = ∑' j : ℤ, if n = sq j then w j else 0 := by
+  rw [(summable_mono sq w fsl).map_tsum _ (continuous_coeff K n)]
+  simp_rw [cmo]
 
-lemma coeff_A_zero : coeff 0 A = 1 := by
-  rw [A, coeff_theta]
+lemma ca0 : coeff 0 A = 1 := by
+  rw [A, cth]
   rw [tsum_eq_single 0]
   · simp [sq]
   · intro j hj
     have hh : sq j ≠ 0 := by simpa [sq] using hj
     simp [hh.symm]
 
-lemma coeff_A_one : coeff 1 A = 2 := by
-  rw [A, coeff_theta, tsum_eq_sum (s := ({1, -1} : Finset ℤ))]
+lemma ca1 : coeff 1 A = 2 := by
+  rw [A, cth, tsum_eq_sum (s := ({1, -1} : Finset ℤ))]
   · rw [Finset.sum_insert (by decide), Finset.sum_singleton]
     decide
   · intro j hj
     have hn : (1 : ℕ) ≠ sq j := by
       intro h
-      have hi := cast_sq j
+      have hi := csq j
       rw [← h] at hi
       have hh : (j - 1) * (j + 1) = 0 := by rw [show (j-1)*(j+1) = j^2 - 1 by ring, ← hi]; decide
       rcases mul_eq_zero.mp hh with h1 | h1 <;> apply hj <;> simp [show j = 1 ∨ j = -1 by omega]
     simp [hn]
 
-lemma const_A : A.constantCoeff = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_A_zero]
+lemma cA : A.constantCoeff = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, ca0]
 
-lemma const_B : B.constantCoeff = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, B, coeff_flip, coeff_A_zero]
+lemma cB : B.constantCoeff = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, B, cf, ca0]
   simp
 
-lemma isUnit_A : IsUnit A := isUnit_iff_constantCoeff.mpr (by simp [const_A])
-lemma isUnit_B : IsUnit B := isUnit_iff_constantCoeff.mpr (by simp [const_B])
+lemma uA : IsUnit A := isUnit_iff_constantCoeff.mpr (by simp [cA])
+lemma uB : IsUnit B := isUnit_iff_constantCoeff.mpr (by simp [cB])
 
-lemma negpow_mod2 (n : ℕ) : (-1 : K)^n = (-1 : K)^(n % 2) := by
+lemma np2 (n : ℕ) : (-1 : K)^n = (-1 : K)^(n % 2) := by
   conv_lhs => rw [show n = 2 * (n / 2) + n % 2 by omega, pow_add, pow_mul]
   simp
 
-lemma sign_congr {n m : ℕ} (h : n % 2 = m % 2) : (-1 : K)^n = (-1 : K)^m := by
-  rw [negpow_mod2 n, negpow_mod2 m, h]
+lemma scg {n m : ℕ} (h : n % 2 = m % 2) : (-1 : K)^n = (-1 : K)^m := by
+  rw [np2 n, np2 m, h]
 
 def evenInt : ℤ ≃ {j : ℤ // (2 : ℤ) ∣ j} where
   toFun k := ⟨2*k, dvd_mul_right 2 k⟩
@@ -336,107 +336,107 @@ def evenInt : ℤ ≃ {j : ℤ // (2 : ℤ) ∣ j} where
     apply Subtype.ext
     exact Int.mul_ediv_cancel' j.property
 
-def evenPairWeight (p : ℤ × ℤ) : ℕ := sq p.1 + sq p.2
+def epw (p : ℤ × ℤ) : ℕ := sq p.1 + sq p.2
 
-lemma finite_pair_le (n : ℕ) : Set.Finite {p : ℤ × ℤ | evenPairWeight p ≤ n} := by
-  refine ((finite_sq_le n).prod (finite_sq_le n)).subset ?_
+lemma fpl (n : ℕ) : Set.Finite {p : ℤ × ℤ | epw p ≤ n} := by
+  refine ((fsl n).prod (fsl n)).subset ?_
   intro p hp
   change sq p.1 ≤ n ∧ sq p.2 ≤ n
   change sq p.1 + sq p.2 ≤ n at hp
   omega
 
-lemma pair_summable (w : ℤ × ℤ → K) :
-    Summable (fun p => mono (evenPairWeight p) (w p)) :=
-  summable_mono evenPairWeight w finite_pair_le
+lemma psu (w : ℤ × ℤ → K) :
+    Summable (fun p => mo (epw p) (w p)) :=
+  summable_mono epw w fpl
 
-lemma U_monos_even {α : Type*} (w : α → ℕ) (s : α → K)
-    (hs : Summable (fun j => mono (w j) (s j))) :
-    U 2 (∑' j, mono (w j) (s j)) =
-      ∑' j : {j // 2 ∣ w j}, mono (w j.val / 2) (s j.val) := by
+lemma ume {α : Type*} (w : α → ℕ) (s : α → K)
+    (hs : Summable (fun j => mo (w j) (s j))) :
+    U 2 (∑' j, mo (w j) (s j)) =
+      ∑' j : {j // 2 ∣ w j}, mo (w j.val / 2) (s j.val) := by
   rw [U_tsum hs]
-  simp_rw [U_mono 2 _ (by decide)]
-  trans (∑' j, Set.indicator {j | 2 ∣ w j} (fun j => mono (w j / 2) (s j)) j)
+  simp_rw [umo 2 _ (by decide)]
+  trans (∑' j, Set.indicator {j | 2 ∣ w j} (fun j => mo (w j / 2) (s j)) j)
   · refine tsum_congr fun j => ?_
     by_cases h : 2 ∣ w j <;> simp [Set.indicator, h]
-  · exact (_root_.tsum_subtype {j | 2 ∣ w j} (fun j => mono (w j / 2) (s j))).symm
+  · exact (_root_.tsum_subtype {j | 2 ∣ w j} (fun j => mo (w j / 2) (s j))).symm
 
-lemma square_even_iff (j : ℤ) : 2 ∣ sq j ↔ (2 : ℤ) ∣ j := by
+lemma sei (j : ℤ) : 2 ∣ sq j ↔ (2 : ℤ) ∣ j := by
   rw [Nat.dvd_iff_mod_eq_zero, Int.dvd_iff_emod_eq_zero]
-  have h := sq_mod2 j
+  have h := sm2 j
   omega
 
 lemma U_A : U 2 A = V 2 A := by
-  rw [A, U_monos_even sq (fun _ => 1) summable_A]
+  rw [A, ume sq (fun _ => 1) sa]
   let e : ℤ ≃ {j : ℤ // 2 ∣ sq j} := evenInt.trans (Equiv.subtypeEquiv (Equiv.refl ℤ)
-    (fun j => (square_even_iff j).symm))
+    (fun j => (sei j).symm))
   rw [← e.tsum_eq]
-  have he : V 2 (∑' j : ℤ, mono (sq j)) = ∑' j : ℤ, V 2 (mono (sq j)) :=
-    summable_A.map_tsum (expand 2 (by decide)) (cont_V 2 (by decide))
+  have he : V 2 (∑' j : ℤ, mo (sq j)) = ∑' j : ℤ, V 2 (mo (sq j)) :=
+    sa.map_tsum (expand 2 (by decide)) (cont_V 2)
   rw [he]
   refine tsum_congr fun j => ?_
   have hj : sq (2*j) = 4 * sq j := by
-    exact_mod_cast (show (sq (2*j) : ℤ) = (4 : ℤ) * (sq j : ℤ) by simp only [cast_sq]; ring)
-  change mono (sq (2*j) / 2) = V 2 (mono (sq j))
-  simp [hj, mono, show 4 * sq j / 2 = 2 * sq j by omega]
+    exact_mod_cast (show (sq (2*j) : ℤ) = (4 : ℤ) * (sq j : ℤ) by simp only [csq]; ring)
+  change mo (sq (2*j) / 2) = V 2 (mo (sq j))
+  simp [hj, mo, show 4 * sq j / 2 = 2 * sq j by omega]
 
-def rot : (ℤ × ℤ) ≃ {p : ℤ × ℤ // 2 ∣ evenPairWeight p} where
+def rot : (ℤ × ℤ) ≃ {p : ℤ × ℤ // 2 ∣ epw p} where
   toFun p := ⟨(p.1 + p.2, p.1 - p.2), by
-    have hn : (evenPairWeight (p.1+p.2,p.1-p.2) : ℤ) =
-        2 * (evenPairWeight p : ℤ) := by
-      simp only [evenPairWeight, Prod.fst, Prod.snd, Nat.cast_add, cast_sq]
+    have hn : (epw (p.1+p.2,p.1-p.2) : ℤ) =
+        2 * (epw p : ℤ) := by
+      simp only [epw, Prod.fst, Prod.snd, Nat.cast_add, csq]
       ring
-    exact ⟨evenPairWeight p, by exact_mod_cast hn⟩⟩
+    exact ⟨epw p, by exact_mod_cast hn⟩⟩
   invFun p := ((p.val.1 + p.val.2) / 2, (p.val.1 - p.val.2) / 2)
   left_inv p := by
     apply Prod.ext <;> dsimp <;> omega
   right_inv p := by
     have hh := p.prop
-    have h₁ := sq_mod2 p.val.1
-    have h₂ := sq_mod2 p.val.2
-    rw [evenPairWeight, Nat.dvd_iff_mod_eq_zero] at hh
+    have h₁ := sm2 p.val.1
+    have h₂ := sm2 p.val.2
+    rw [epw, Nat.dvd_iff_mod_eq_zero] at hh
     apply Subtype.ext
     apply Prod.ext <;> dsimp <;> omega
 
-lemma rot_weight (p : ℤ × ℤ) : evenPairWeight (rot p).val / 2 = evenPairWeight p := by
-  have hn : (evenPairWeight (rot p).val : ℤ) = 2 * (evenPairWeight p : ℤ) := by
+lemma rot_weight (p : ℤ × ℤ) : epw (rot p).val / 2 = epw p := by
+  have hn : (epw (rot p).val : ℤ) = 2 * (epw p : ℤ) := by
     change ((sq (p.1+p.2) + sq (p.1-p.2) : ℕ) : ℤ) = _
-    simp only [evenPairWeight, Nat.cast_add, cast_sq]
+    simp only [epw, Nat.cast_add, csq]
     ring
   omega
 
-lemma A_mul_A : A * A = ∑' p : ℤ × ℤ, mono (evenPairWeight p) := by
+lemma A_mul_A : A * A = ∑' p : ℤ × ℤ, mo (epw p) := by
   unfold A
-  rw [Summable.tsum_mul_tsum summable_A summable_A]
-  · simp [mono_mul, evenPairWeight]
-  · simpa [mono_mul, evenPairWeight] using pair_summable (fun _ => 1)
+  rw [Summable.tsum_mul_tsum sa sa]
+  · simp [mmo, epw]
+  · simpa [mmo, epw] using psu (fun _ => 1)
 
-lemma A_mul_B : A * B = ∑' p : ℤ × ℤ, mono (evenPairWeight p) ((-1) ^ sq p.2) := by
+lemma A_mul_B : A * B = ∑' p : ℤ × ℤ, mo (epw p) ((-1) ^ sq p.2) := by
   rw [B_sum]
   unfold A
-  rw [Summable.tsum_mul_tsum summable_A summable_B]
-  · simp [mono_mul, evenPairWeight]
-  · simpa [mono_mul, evenPairWeight] using pair_summable (fun p => (-1) ^ sq p.2)
+  rw [Summable.tsum_mul_tsum sa sb]
+  · simp [mmo, epw]
+  · simpa [mmo, epw] using psu (fun p => (-1) ^ sq p.2)
 
-lemma B_mul_B : B * B = ∑' p : ℤ × ℤ, mono (evenPairWeight p) ((-1) ^ evenPairWeight p) := by
-  rw [B_sum, Summable.tsum_mul_tsum summable_B summable_B]
-  · simp [mono_mul, evenPairWeight, pow_add]
-  · simpa [mono_mul, evenPairWeight, pow_add] using pair_summable (fun p => (-1) ^ evenPairWeight p)
+lemma B_mul_B : B * B = ∑' p : ℤ × ℤ, mo (epw p) ((-1) ^ epw p) := by
+  rw [B_sum, Summable.tsum_mul_tsum sb sb]
+  · simp [mmo, epw, pow_add]
+  · simpa [mmo, epw, pow_add] using psu (fun p => (-1) ^ epw p)
 
 lemma U_AA : U 2 (A * A) = A * A := by
-  rw [A_mul_A, U_monos_even _ _ (pair_summable (fun _ => 1)), ← rot.tsum_eq]
+  rw [A_mul_A, ume _ _ (psu (fun _ => 1)), ← rot.tsum_eq]
   simp only [rot_weight]
 
 lemma U_AB : U 2 (A * B) = B * B := by
-  rw [A_mul_B, U_monos_even _ _ (pair_summable (fun p => (-1) ^ sq p.2)), ← rot.tsum_eq, B_mul_B]
+  rw [A_mul_B, ume _ _ (psu (fun p => (-1) ^ sq p.2)), ← rot.tsum_eq, B_mul_B]
   refine tsum_congr fun p => ?_
   rw [rot_weight]
-  apply congrArg (fun a => mono (evenPairWeight p) a)
-  apply sign_congr
-  change sq (p.1 - p.2) % 2 = evenPairWeight p % 2
-  have h₁ := sq_mod2 p.1
-  have h₂ := sq_mod2 p.2
-  have h₃ := sq_mod2 (p.1-p.2)
-  unfold evenPairWeight
+  apply congrArg (fun a => mo (epw p) a)
+  apply scg
+  change sq (p.1 - p.2) % 2 = epw p % 2
+  have h₁ := sm2 p.1
+  have h₂ := sm2 p.2
+  have h₃ := sm2 (p.1-p.2)
+  unfold epw
   omega
 
 lemma two_cancel {a b : S} (h : 2 * a = 2 * b) : a = b := by
@@ -449,16 +449,16 @@ lemma two_cancel {a b : S} (h : 2 * a = 2 * b) : a = b := by
 
 lemma theta_add : A + B = 2 * V 4 A := by
   calc
-    A + B = 2 * V 2 (U 2 A) := (two_even A).symm
-    _ = 2 * V 4 A := by rw [U_A, V_mul]
+    A + B = 2 * V 2 (U 2 A) := (te A).symm
+    _ = 2 * V 4 A := by rw [U_A, vm]
 
 lemma dup_add : A^2 + B^2 = 2 * (V 2 A)^2 := by
-  have h := (two_even (A*A)).symm
+  have h := (te (A*A)).symm
   simpa [B, pow_two, U_AA] using h
 
 lemma dup_mul : A * B = (V 2 B)^2 := by
-  have h := two_even (A*B)
-  rw [map_mul, show flip A = B from rfl, show flip B = A from flip_flip A,
+  have h := te (A*B)
+  rw [map_mul, show fl A = B from rfl, show fl B = A from flip_flip A,
     mul_comm B A, ← two_mul, U_AB, ← pow_two] at h
   simp only [V, map_pow] at h
   exact two_cancel h.symm
@@ -494,7 +494,7 @@ lemma coeff_one_pow (f : S) (hf : f.constantCoeff = 1) (n : ℕ) :
     ring
 
 lemma coeff_B_one : coeff 1 B = -(2 : K) := by
-  rw [B, coeff_flip, coeff_A_one]
+  rw [B, cf, ca1]
   ring
 
 lemma fix_expand2 (f : S) (h : f = V 2 f) : f = C f.constantCoeff := by
@@ -504,7 +504,7 @@ lemma fix_expand2 (f : S) (h : f = V 2 f) : f = C f.constantCoeff := by
     rcases Nat.eq_zero_or_pos n with rfl | hn
     · simp [coeff_zero_eq_constantCoeff]
     · have hc := congrArg (coeff n) h
-      rw [coeff_v] at hc
+      rw [cv] at hc
       rw [coeff_C, if_neg hn.ne']
       by_cases hd : 2 ∣ n
       · rw [hc, if_pos hd, ih (n/2) (by omega), coeff_C]
@@ -532,7 +532,7 @@ lemma hasse_fixed : hasse A B = V 2 (hasse A B) := by
 
 lemma hasse_one : hasse A B = 1 := by
   rw [fix_expand2 _ hasse_fixed]
-  simp only [hasse, map_add, map_mul, map_pow, map_neg, const_A, const_B, one_pow]
+  simp only [hasse, map_add, map_mul, map_pow, map_neg, cA, cB, one_pow]
   have hh : -(1 + 1 : K) ^ 3 + (1+1) * (1*1)^4 = 1 := by decide
   simpa only [map_add, map_mul, map_pow, map_neg, map_one] using congrArg (C (R := K)) hh
 
@@ -543,13 +543,13 @@ lemma D_log (f : S) (hf : f.constantCoeff = 1) : D f = f * logD f := by
   unfold logD
   rw [mul_left_comm, h, mul_one]
 
-lemma D_V_log (d : ℕ) (hd : d ≠ 0) (f : S) (hf : f.constantCoeff = 1) :
+lemma dvl (d : ℕ) (hd : d ≠ 0) (f : S) (hf : f.constantCoeff = 1) :
     D (V d f hd) = (d : S) * V d f hd * V d (logD f) hd := by
   rw [D_V, D_log f hf, show V d (f * logD f) hd = V d f hd * V d (logD f) hd from map_mul _ _ _]
   ring
 
 lemma const_D (f : S) : (D f).constantCoeff = 0 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_D]
+  rw [← coeff_zero_eq_constantCoeff_apply, cd]
   simp
 
 @[simp] lemma D_nat (n : ℕ) : D (n : S) = 0 := D.map_natCast n
@@ -562,17 +562,17 @@ lemma logD_one (f : S) (hf : f.constantCoeff = 1) : coeff 1 (logD f) = coeff 1 f
 
 lemma logB_expand : logD A + logD B = 4 * V 2 (logD B) := by
   have h := congrArg D dup_mul
-  rw [D_mul, D_pow, D_log A const_A, D_log B const_B, D_V_log 2 (by decide) B const_B] at h
+  rw [dm, dp, D_log A cA, D_log B cB, dvl 2 (by decide) B cB] at h
   norm_num at h
   have he : (A*B) * (logD A + logD B - 4*V 2 (logD B)) = 0 := by
     linear_combination h - 4 * V 2 (logD B) * dup_mul
-  exact sub_eq_zero.mp ((mul_eq_zero.mp he).resolve_left (mul_ne_zero isUnit_A.ne_zero isUnit_B.ne_zero))
+  exact sub_eq_zero.mp ((mul_eq_zero.mp he).resolve_left (mul_ne_zero uA.ne_zero uB.ne_zero))
 
 lemma logA_expand :
     2*(A^2+B^2)*V 2 (logD A) = A^2*logD A + B^2*logD B := by
   have h := congrArg D dup_add
-  rw [map_add, D_pow, D_pow, D_mul, D_pow, D_log A const_A, D_log B const_B,
-    D_V_log 2 (by decide) A const_A] at h
+  rw [map_add, dp, dp, dm, dp, D_log A cA, D_log B cB,
+    dvl 2 (by decide) A cA] at h
   rw [show D (2 : S) = 0 from D_nat 2] at h
   norm_num at h
   apply two_cancel
@@ -596,11 +596,11 @@ lemma thetaErr_expand :
 
 lemma thetaErr_zero : thetaErr = 0 := by
   have hcoeff0 : coeff 0 thetaErr = 0 := by
-    simp [thetaErr, coeff_zero_eq_constantCoeff, const_A, const_B, logD, const_D]
+    simp [thetaErr, coeff_zero_eq_constantCoeff, cA, cB, logD, const_D]
   have hcoeff1 : coeff 1 thetaErr = 0 := by
     simp only [thetaErr, map_add, map_sub, ← map_ofNat (C (R := K)) 4, coeff_C_mul,
-      logD_one _ const_A, logD_one _ const_B, coeff_one_pow _ const_A, coeff_one_pow _ const_B,
-      coeff_A_one, coeff_B_one, Nat.cast_ofNat]
+      logD_one _ cA, logD_one _ cB, coeff_one_pow _ cA, coeff_one_pow _ cB,
+      ca1, coeff_B_one, Nat.cast_ofNat]
     ring
   by_contra hE
   have hlo : (2 : ℕ∞) ≤ thetaErr.order := by
@@ -610,15 +610,15 @@ lemma thetaErr_zero : thetaErr = 0 := by
   have hs : (4*(A^2+B^2)).order = 0 := by
     apply le_antisymm (order_le 0 ?_) zero_le
     simp only [coeff_zero_eq_constantCoeff_apply, map_mul, map_add, map_pow, map_ofNat,
-      const_A, const_B]
+      cA, cB]
     decide
   have ht : (A^2-B^2).order = 1 := by
     apply le_antisymm (order_le 1 ?_) (nat_le_order _ 1 ?_)
-    · rw [map_sub, coeff_one_pow _ const_A, coeff_one_pow _ const_B, coeff_A_one, coeff_B_one]
+    · rw [map_sub, coeff_one_pow _ cA, coeff_one_pow _ cB, ca1, coeff_B_one]
       decide
     · intro i hi
       obtain rfl : i = 0 := by omega
-      simp [coeff_zero_eq_constantCoeff, const_A, const_B]
+      simp [coeff_zero_eq_constantCoeff, cA, cB]
   have h := congrArg order thetaErr_expand
   rw [order_mul, hs, zero_add, order_mul, ht, order_expand, ← coe_toNat_order hE] at h
   have hnat : 2 * thetaErr.order.toNat = 1 + thetaErr.order.toNat := by
@@ -639,7 +639,7 @@ lemma D_pow_scaled (s a b : S) (h : a*D s = s*b) (n : ℕ) :
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [pow_succ, D_mul, Nat.cast_succ]
+    rw [pow_succ, dm, Nat.cast_succ]
     linear_combination s*ih+s^n*h
 
 
@@ -746,8 +746,8 @@ lemma finite_energy_le (n : ℕ) : Set.Finite {p : OddPair | energy p ≤ n} := 
   change oddWeight p.1 + oddWeight p.2 ≤ n at hp
   omega
 
-lemma mono_one (n : ℕ) : mono n = q^n := by
-  simp [mono, monomial_eq_C_mul_X_pow]
+lemma mono_one (n : ℕ) : mo n = q^n := by
+  simp [mo, monomial_eq_C_mul_X_pow]
 
 lemma energy_summable : Summable (fun p : OddPair => q ^ energy p) := by
   simpa only [mono_one] using summable_mono energy (fun _ => 1) finite_energy_le
@@ -816,12 +816,12 @@ lemma even_energy_at_zero (p : {p : OddPair // charge p = 0}) : 2 ∣ energy p.v
   rw [energy, h, h, Nat.dvd_iff_mod_eq_zero]
   omega
 
-lemma charge_zero_even : flip (chargeSeries 0) = chargeSeries 0 := by
-  rw [chargeSeries, (charge_summable 0).map_tsum flip cont_flip]
+lemma charge_zero_even : fl (chargeSeries 0) = chargeSeries 0 := by
+  rw [chargeSeries, (charge_summable 0).map_tsum fl cfl]
   refine tsum_congr fun p => ?_
   have hp := even_energy_at_zero p
   obtain ⟨m,hm⟩ := hp
-  rw [← mono_one, flip_mono, hm, pow_mul]
+  rw [← mono_one, fmo, hm, pow_mul]
   norm_num
 
 lemma energy_eq_zero (p : OddPair) : energy p = 0 ↔ p = (∅,∅) := by
@@ -847,7 +847,6 @@ lemma charge_zero_const : (chargeSeries 0).constantCoeff = 1 := by
     have h : energy j.val ≠ 0 := fun h => hj (Subtype.ext ((energy_eq_zero _).mp h))
     simp [coeff_X_pow, h, h.symm]
 
-set_option maxHeartbeats 1400000 in
 lemma sum_energy : (∑' p : OddPair, q^energy p) = A * chargeSeries 0 := by
   let e := Equiv.sigmaFiberEquiv charge
   rw [← e.tsum_eq]
@@ -863,21 +862,21 @@ lemma sum_energy : (∑' p : OddPair, q^energy p) = A * chargeSeries 0 := by
   rw [he]
   rw [show (∑' j : ℤ, chargeSeries j) = (∑' j : ℤ, q^sq j * chargeSeries 0) from
     tsum_congr charge_closed]
-  have ha : Summable (fun j : ℤ => q^sq j) := by simpa only [mono_one] using summable_A
+  have ha : Summable (fun j : ℤ => q^sq j) := by simpa only [mono_one] using sa
   simpa only [A, mono_one] using ha.tsum_mul_right (chargeSeries 0)
 
 open Filter Topology
 
-def pfactor (a : K) (d e i : ℕ) : S := 1 + mono (d*i+e) a
+def pfactor (a : K) (d e i : ℕ) : S := 1 + mo (d*i+e) a
 def pprod (a : K) (d e : ℕ) : S := ∏' i : ℕ, pfactor a d e i
 
-lemma prod_terms_summable (a : K) (d e : ℕ) (hd : 0 < d) :
-    Summable (fun s : Finset ℕ => ∏ i ∈ s, mono (d*i+e) a) := by
+lemma prod_terms_summable (a : K) (d e : ℕ) (hd : 0 < d := by decide) :
+    Summable (fun s : Finset ℕ => ∏ i ∈ s, mo (d*i+e) a) := by
   apply WithPiTopology.summable_prod_of_tendsto_order_atTop_nhds_top
   refine ENat.tendsto_nhds_top_iff_natCast_lt.mpr fun n =>
     Filter.eventually_atTop.mpr ⟨n+1, fun i hi => ?_⟩
-  have h : (↑(d*i+e) : ℕ∞) ≤ (mono (d*i+e) a).order := by
-    rw [mono, monomial_eq_C_mul_X_pow]
+  have h : (↑(d*i+e) : ℕ∞) ≤ (mo (d*i+e) a).order := by
+    rw [mo, monomial_eq_C_mul_X_pow]
     have := le_order_mul (C a) (q^(d*i+e))
     rw [order_X_pow] at this
     exact le_add_self.trans this
@@ -886,73 +885,73 @@ lemma prod_terms_summable (a : K) (d e : ℕ) (hd : 0 < d) :
     have := Nat.le_mul_of_pos_left i hd
     omega)
 
-lemma pprod_has (a : K) (d e : ℕ) (hd : 0 < d) :
+lemma pprod_has (a : K) (d e : ℕ) (hd : 0 < d := by decide) :
     HasProd (pfactor a d e) (pprod a d e) :=
   (multipliable_one_add_of_summable_prod (prod_terms_summable a d e hd)).hasProd
 
-lemma pprod_const (a : K) (d e : ℕ) (hd : 0 < d) (he : 0 < e) :
+lemma pprod_const (a : K) (d e : ℕ) (hd : 0 < d := by decide) (he : 0 < e := by decide) :
     (pprod a d e).constantCoeff = 1 := by
   unfold pprod
   rw [(pprod_has a d e hd).multipliable.map_tprod (constantCoeff (R := K))
     (continuous_constantCoeff K)]
   have hh (i : ℕ) : (pfactor a d e i).constantCoeff = 1 := by
     have hp : 0 ≠ d*i+e := by omega
-    rw [pfactor,map_add,map_one,← coeff_zero_eq_constantCoeff_apply,coeff_mono,if_neg hp,add_zero]
+    rw [pfactor,map_add,map_one,← coeff_zero_eq_constantCoeff_apply,cmo,if_neg hp,add_zero]
   simp [hh]
 
-lemma pprod_V (a : K) (d e k : ℕ) (hd : 0 < d) (hk : k ≠ 0) :
+lemma pprod_V (a : K) (d e k : ℕ) (hd : 0 < d := by decide) (hk : k ≠ 0 := by decide) :
     V k (pprod a d e) hk = pprod a (k*d) (k*e) := by
   unfold pprod V
   rw [(pprod_has a d e hd).multipliable.map_tprod (expand k hk) (cont_V k hk)]
   refine tprod_congr fun i => ?_
-  simp [pfactor, mono, Nat.mul_add, Nat.mul_assoc]
+  simp [pfactor, mo, Nat.mul_add, Nat.mul_assoc]
 
-lemma flip_V2 (f : S) : flip (V 2 f) = V 2 f := by
+lemma flip_V2 (f : S) : fl (V 2 f) = V 2 f := by
   ext n
-  simp only [coeff_flip, coeff_v]
+  simp only [cf, cv]
   by_cases h : 2 ∣ n
   · obtain ⟨j,rfl⟩ := h
     simp [pow_mul]
   · simp [h]
 
-lemma odd_prod_flip : flip (pprod 1 2 1) = pprod (-1) 2 1 := by
+lemma odd_prod_flip : fl (pprod 1 2 1) = pprod (-1) 2 1 := by
   unfold pprod
-  rw [(pprod_has 1 2 1 (by decide)).multipliable.map_tprod flip cont_flip]
+  rw [(pprod_has 1 2 1).multipliable.map_tprod fl cfl]
   refine tprod_congr fun i => ?_
-  simp [pfactor, flip_mono, pow_add, pow_mul]
+  simp [pfactor, fmo, pow_add, pow_mul]
 
-lemma pprod_pm (d e : ℕ) (hd : 0 < d) :
+lemma pprod_pm (d e : ℕ) (hd : 0 < d := by decide) :
     pprod 1 d e * pprod (-1) d e = V 2 (pprod (-1) d e) := by
-  rw [pprod_V (-1) d e 2 hd (by decide)]
+  rw [pprod_V (-1) d e 2 hd]
   symm
   apply HasProd.tprod_eq
   refine ((pprod_has 1 d e hd).mul (pprod_has (-1) d e hd)).congr_fun ?_
   intro i
-  have hneg : mono (d*i+e) (-1) = -q^(d*i+e) := by
-    simp [mono, monomial_eq_C_mul_X_pow]
-  have hneg' : mono ((2*d)*i+2*e) (-1) = -q^((2*d)*i+2*e) := by
-    simp [mono, monomial_eq_C_mul_X_pow]
+  have hneg : mo (d*i+e) (-1) = -q^(d*i+e) := by
+    simp [mo, monomial_eq_C_mul_X_pow]
+  have hneg' : mo ((2*d)*i+2*e) (-1) = -q^((2*d)*i+2*e) := by
+    simp [mo, monomial_eq_C_mul_X_pow]
   rw [pfactor, pfactor, pfactor, mono_one, hneg, hneg',
     show 2*d*i+2*e = (d*i+e)+(d*i+e) by ring, pow_add]
   ring
 
 lemma pprod_split :
     pprod (-1) 1 1 = pprod (-1) 2 1 * V 2 (pprod (-1) 1 1) := by
-  rw [pprod_V (-1) 1 1 2 (by decide) (by decide)]
+  rw [pprod_V (-1) 1 1 2]
   apply HasProd.tprod_eq
   have h₁ : HasProd (fun k : ℕ => pfactor (-1) 1 1 (2*k)) (pprod (-1) 2 1) := by
-    exact (pprod_has (-1) 2 1 (by decide)).congr_fun (fun i => by simp [pfactor])
+    exact (pprod_has (-1) 2 1).congr_fun (fun i => by simp [pfactor])
   have h₂ : HasProd (fun k : ℕ => pfactor (-1) 1 1 (2*k+1)) (pprod (-1) (2*1) (2*1)) := by
-    exact (pprod_has (-1) 2 2 (by decide)).congr_fun (fun i => by simp [pfactor, Nat.add_assoc])
+    exact (pprod_has (-1) 2 2).congr_fun (fun i => by simp [pfactor, Nat.add_assoc])
   exact h₁.even_mul_odd h₂
 
 lemma odd_plus_sq :
     pprod 1 2 1 ^ 2 = ∑' p : OddPair, q^energy p := by
-  have hs : Summable (fun s : Finset ℕ => ∏ i ∈ s, mono (2*i+1)) :=
-    prod_terms_summable 1 2 1 (by decide)
-  have hterm (s : Finset ℕ) : (∏ i ∈ s, mono (2*i+1)) = q^(oddWeight s) := by
+  have hs : Summable (fun s : Finset ℕ => ∏ i ∈ s, mo (2*i+1)) :=
+    prod_terms_summable 1 2 1
+  have hterm (s : Finset ℕ) : (∏ i ∈ s, mo (2*i+1)) = q^(oddWeight s) := by
     simp [mono_one, oddWeight, Finset.prod_pow_eq_pow_sum]
-  rw [pow_two, pprod, show pfactor 1 2 1 = (fun i => 1+mono (2*i+1)) from rfl, tprod_one_add hs]
+  rw [pow_two, pprod, show pfactor 1 2 1 = (fun i => 1+mo (2*i+1)) from rfl, tprod_one_add hs]
   rw [Summable.tsum_mul_tsum hs hs]
   · refine tsum_congr fun p => ?_
     rw [hterm,hterm, energy,pow_add]
@@ -963,12 +962,12 @@ def plusProd : S := evProd * pprod 1 2 1 ^ 2
 def minusProd : S := evProd * pprod (-1) 2 1 ^ 2
 
 lemma prod_dup : plusProd * minusProd = (V 2 minusProd)^2 := by
-  have h₁ := pprod_pm 2 1 (by decide)
+  have h₁ := pprod_pm 2 1
   have h₂ := congrArg (expand (R := K) 2 (by decide)) pprod_split
   change evProd = V 2 (pprod (-1) 2 1 * evProd) at h₂
-  rw [V_prod] at h₂
+  rw [vpr] at h₂
   unfold plusProd minusProd
-  simp only [V_prod, V_pow]
+  simp only [vpr, vpw]
   calc
     _ = evProd^2*(pprod 1 2 1 * pprod (-1) 2 1)^2 := by ring
     _ = (V 2 (pprod (-1) 2 1) * V 2 evProd)^2*(V 2 (pprod (-1) 2 1))^2 := by
@@ -983,18 +982,18 @@ lemma gauss_mod_seven : minusProd = B := by
     unfold t
     ring
   have h₂ : minusProd = B*t := by
-    have h := congrArg flip h₁
+    have h := congrArg fl h₁
     simpa only [plusProd, minusProd, map_mul, map_pow, flip_V2, odd_prod_flip, B, t,
       charge_zero_even] using h
   have ht : t.constantCoeff = 1 := by
-    simp [t, charge_zero_const, pprod_const (-1) 1 1 (by decide) (by decide)]
+    simp [t, charge_zero_const, pprod_const (-1) 1 1]
   have h := prod_dup
-  rw [h₁, h₂, V_prod, mul_mul_mul_comm, dup_mul] at h
+  rw [h₁, h₂, vpr, mul_mul_mul_comm, dup_mul] at h
   have hfix : t^2 = V 2 (t^2) := by
-    rw [V_pow]
+    rw [vpw]
     have hn : (V 2 B)^2 ≠ 0 := by
       apply pow_ne_zero
-      exact (PowerSeries.isUnit_iff_constantCoeff.mpr (by simp [const_B])).ne_zero
+      exact (PowerSeries.isUnit_iff_constantCoeff.mpr (by simp [cB])).ne_zero
     apply mul_left_cancel₀ hn
     rw [pow_two t]
     simpa only [mul_pow] using h
@@ -1019,7 +1018,6 @@ lemma coeff_overG (n : ℕ) :
 
 def localOver (i : ℕ) : S := 1 + ∑' j : ℕ, (2 : K) • q ^ ((i+1)*(j+1))
 
-set_option maxHeartbeats 1400000 in
 lemma localOver_mul (i : ℕ) : localOver i * pfactor (-1) 1 1 i = pfactor 1 1 1 i := by
   let f : S := q^(i+1)
   have hc : f.constantCoeff = 0 := by
@@ -1036,20 +1034,20 @@ lemma localOver_mul (i : ℕ) : localOver i * pfactor (-1) 1 1 i = pfactor 1 1 1
     exact hs'.tsum_mul_left (2 : S)
   unfold localOver pfactor
   rw [hsm]
-  simp only [one_mul, mono_one, mono, monomial_eq_C_mul_X_pow, map_neg, map_one,
+  simp only [one_mul, mono_one, mo, monomial_eq_C_mul_X_pow, map_neg, map_one,
     neg_mul, one_mul]
   change (1+2*∑' j : ℕ, f^(j+1))*(1+-f) = 1+f
   linear_combination 2*hg
 
 lemma overG_mul_B : overG * B = 1 := by
   have hov : HasProd localOver overG := Nat.Partition.hasProd_genFun (fun _ _ => (2 : K))
-  have hp := (hov.mul (pprod_has (-1) 1 1 (by decide))).congr_fun (fun i => (localOver_mul i).symm)
+  have hp := (hov.mul (pprod_has (-1) 1 1)).congr_fun (fun i => (localOver_mul i).symm)
   have hprod : overG * pprod (-1) 1 1 = pprod 1 1 1 := hp.tprod_eq.symm
   have he : overG * (pprod (-1) 1 1)^2 = evProd := by
     rw [pow_two, ← mul_assoc, hprod]
-    exact pprod_pm 1 1 (by decide)
+    exact pprod_pm 1 1
   have hn : evProd ≠ 0 := (PowerSeries.isUnit_iff_constantCoeff.mpr (by
-    simp [pprod_const (-1) 1 1 (by decide) (by decide)])).ne_zero
+    simp [pprod_const (-1) 1 1])).ne_zero
   apply mul_left_cancel₀ hn
   rw [mul_one, ← gauss_mod_seven, minusProd]
   calc
@@ -1059,72 +1057,72 @@ lemma overG_mul_B : overG * B = 1 := by
 /- The four even dissections use the two classical duplication identities.
    See Evidence Press (2026), doi:10.5281/zenodo.23319157, Paper A, §§2–3. -/
 
-@[simp] lemma U_one_series (d : ℕ) : U d (1:S) = 1 ∨ d = 0 := by
+@[simp] lemma u1s (d : ℕ) : U d (1:S) = 1 ∨ d = 0 := by
   by_cases hd : d = 0
   · exact Or.inr hd
-  · exact Or.inl (by simpa only [V_one] using U_V d hd (1:S))
+  · exact Or.inl (by simpa only [vo] using U_V d hd (1:S))
 
-lemma U2_one : U 2 (1:S) = 1 := (U_one_series 2).resolve_right (by decide)
+lemma U2_one : U 2 (1:S) = 1 := (u1s 2).resolve_right (by decide)
 
 lemma U_A_pow7 : U 2 (A^7) = V 2 (A^7) := by
-  have h := two_even (A^7)
-  rw [map_pow, show flip A = B from rfl] at h
+  have h := te (A^7)
+  rw [map_pow, show fl A = B from rfl] at h
   have hh : A^7 + B^7 = (A+B)^7 := by simp [frob]
   rw [hh,theta_add,mul_pow] at h
   have h2 : (2:S)^7 = 2 := (frob _).trans (V_nat 7 (by decide) 2)
-  rw [h2, ← V_pow, ← V_mul 2 2 (by decide) (by decide)] at h
+  rw [h2, ← vpw, ← vm 2 2 (by decide) (by decide)] at h
   simpa only [U_V] using congrArg (U 2) (two_cancel h)
 
 def theta8 : S := A^8 - A^4*B^4 + B^8
 
 lemma U_A_pow8 : U 2 (A^8) = theta8 := by
-  have h := two_even (A^8)
-  rw [map_pow, show flip A = B from rfl] at h
+  have h := te (A^8)
+  rw [map_pow, show fl A = B from rfl] at h
   have hform : A^8+B^8 = 2 * V 2 theta8 := by
     calc
       _ = (A^2+B^2)^4 - 4*(A*B)^2*(A^2+B^2)^2 + 2*(A*B)^4 := by ring
       _ = _ := by
         rw [dup_add,dup_mul]
         unfold theta8
-        simp only [V_add,V_sub,V_prod,V_pow]
+        simp only [va2,vs,vpr,vpw]
         linear_combination 2*((V 2 A)^8 - (V 2 A)^4*(V 2 B)^4)*c7
   rw [hform] at h
   simpa only [U_V] using congrArg (U 2) (two_cancel h)
 
 lemma over_dissection2 : U 2 overG * B^2 = V 2 A := by
-  rw [← U_mul_V 2 (by decide), V_pow, ← dup_mul]
+  rw [← umv 2, vpw, ← dup_mul]
   rw [show overG * (A*B) = A * (overG*B) by ring, overG_mul_B, mul_one, U_A]
 
 lemma over_dissection4 : U 2 (U 2 overG) * B^4 = A^3 := by
-  rw [← U_mul_V 2 (by decide), V_pow, show (V 2 B)^4 = (A*B)^2 by rw [dup_mul]; ring]
+  rw [← umv 2, vpw, show (V 2 B)^4 = (A*B)^2 by rw [dup_mul]; ring]
   rw [show U 2 overG * (A*B)^2 = A^2 * (U 2 overG * B^2) by ring,
-    over_dissection2, U_mul_V 2 (by decide)]
+    over_dissection2, umv 2]
   simpa only [pow_two, U_AA] using (show (A*A)*A = A^3 by ring)
 
 lemma over_dissection8 : U 2 (U 2 (U 2 overG)) * B^8 = V 2 (A^7) := by
-  rw [← U_mul_V 2 (by decide), V_pow,
+  rw [← umv 2, vpw,
     show (V 2 B)^8 = (A*B)^4 by rw [dup_mul]; ring]
   rw [show U 2 (U 2 overG) * (A*B)^4 = A^4 * (U 2 (U 2 overG) * B^4) by ring,
     over_dissection4, ← pow_add, U_A_pow7]
 
 lemma over_dissection16 : U 16 overG * B^16 = theta8 * A^7 := by
   have h : U 2 (U 2 (U 2 (U 2 overG))) * B^16 = theta8 * A^7 := by
-    rw [← U_mul_V 2 (by decide), V_pow,
+    rw [← umv 2, vpw,
       show (V 2 B)^16 = (A*B)^8 by rw [dup_mul]; ring]
     rw [show U 2 (U 2 (U 2 overG)) * (A*B)^8 =
       A^8 * (U 2 (U 2 (U 2 overG)) * B^8) by ring,
-      over_dissection8, U_mul_V 2 (by decide), U_A_pow8]
+      over_dissection8, umv 2, U_A_pow8]
   simpa only [U_U] using h
 
 lemma rationalize8 : B^3*(A^3*(V 2 A)^6*(V 4 A)^12) = (V 8 B)^24 := by
   have h₂ : V 2 A*V 2 B = (V 4 B)^2 := by
     have h := congrArg (expand (R := K) 2 (by decide)) dup_mul
     change V 2 (A*B) = V 2 ((V 2 B)^2) at h
-    simpa only [V_prod,V_pow,V_mul] using h
+    simpa only [vpr,vpw,vm] using h
   have h₄ : V 4 A*V 4 B = (V 8 B)^2 := by
     have h := congrArg (expand (R := K) 4 (by decide)) dup_mul
     change V 4 (A*B) = V 4 ((V 2 B)^2) at h
-    simpa only [V_prod,V_pow,V_mul] using h
+    simpa only [vpr,vpw,vm] using h
   calc
     _ = (A*B)^3*(V 2 A)^6*(V 4 A)^12 := by ring
     _ = (V 2 A*V 2 B)^6*(V 4 A)^12 := by rw [dup_mul]; ring
@@ -1144,9 +1142,9 @@ lemma over_numer : U 16 overG * (V 8 B)^168 = numerator := by
 
 lemma over_numer_exp : U 16 overG = numerator * V 56 (overG^24) := by
   have hpow : (V 8 B)^168 = V 56 (B^24) := by
-    rw [show (168:ℕ)=24*7 by decide, pow_mul, frob, ← V_pow, V_mul]
+    rw [show (168:ℕ)=24*7 by decide, pow_mul, frob, ← vpw, vm]
   have hinv : V 56 (B^24)*V 56 (overG^24) = 1 := by
-    rw [← V_prod, ← mul_pow, mul_comm B overG, overG_mul_B, one_pow, V_one]
+    rw [← vpr, ← mul_pow, mul_comm B overG, overG_mul_B, one_pow, vo]
   rw [← over_numer, hpow, mul_assoc, hinv, mul_one]
 
 /- Residue sections in the exponent, and theta coordinates for those sections. -/
@@ -1232,7 +1230,7 @@ lemma grade_pow0 {f : S} (h : Grade 0 f) (n : ℕ) : Grade 0 (f^n) := by
 lemma grade_V (d r : ℕ) (hd : d ≠ 0) {f : S} (hf : Grade r f) :
     Grade ((d*r)%8) (V d f hd) := by
   intro n hn
-  rw [coeff_v]
+  rw [cv]
   by_cases he : d ∣ n
   · obtain ⟨j,rfl⟩ := he
     rw [if_pos (dvd_mul_right _ _), Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hd)]
@@ -1247,7 +1245,7 @@ lemma grade_V (d r : ℕ) (hd : d ≠ 0) {f : S} (hf : Grade r f) :
 
 lemma grade_V0 (d : ℕ) (hd : d ≠ 0) (hm : 8 ∣ d) (f : S) : Grade 0 (V d f hd) := by
   intro n hn
-  rw [coeff_v,if_neg]
+  rw [cv,if_neg]
   intro he
   exact hn (Nat.dvd_iff_mod_eq_zero.mp (hm.trans he))
 
@@ -1255,7 +1253,7 @@ lemma V_inv (d : ℕ) (hd : d ≠ 0) (f : S) (hf : f.constantCoeff ≠ 0) :
     (V d f hd)⁻¹ = V d (f⁻¹) hd := by
   have hh : (V d f hd).constantCoeff ≠ 0 := by simpa using hf
   apply mul_left_cancel₀ (PowerSeries.isUnit_iff_constantCoeff.mpr (IsUnit.mk0 _ hh)).ne_zero
-  rw [PowerSeries.mul_inv_cancel _ hh, ← V_prod, PowerSeries.mul_inv_cancel _ hf, V_one]
+  rw [PowerSeries.mul_inv_cancel _ hh, ← vpr, PowerSeries.mul_inv_cancel _ hf, vo]
 
 def x : S := V 16 A
 def u : S := V 8 A
@@ -1264,27 +1262,27 @@ def w : S := A - V 4 A
 def v : S := V 2 w
 def y : S := V 4 w
 
-lemma x_c : x.constantCoeff = 1 := by simp [x,const_A]
+lemma x_c : x.constantCoeff = 1 := by simp [x,cA]
 lemma x_inv : x * x⁻¹ = 1 := PowerSeries.mul_inv_cancel _ (by simp [x_c])
 lemma x_ne : x ≠ 0 := (PowerSeries.isUnit_iff_constantCoeff.mpr (by simp [x_c])).ne_zero
 
-lemma y_eq : y = V 4 A - x := by simp only [y,w,V_sub,V_mul,x]
-lemma v_eq : v = V 2 A - u := by simp only [v,w,V_sub,V_mul,u]
+lemma y_eq : y = V 4 A - x := by simp only [y,w,vs,vm,x]
+lemma v_eq : v = V 2 A - u := by simp only [v,w,vs,vm,u]
 
-lemma w_quad : w^2 = 2*u*v := by simpa only [w,v,u,V_sub,V_mul] using odd_sq2
+lemma w_quad : w^2 = 2*u*v := by simpa only [w,v,u,vs,vm] using odd_sq2
 
 lemma v_quad : v^2 = 2*x*y := by
-  have he : V 2 u = x := V_mul 2 8 (by decide) (by decide) A
-  have he' : V 2 v = y := V_mul 2 2 (by decide) (by decide) w
+  have he : V 2 u = x := vm 2 8 (by decide) (by decide) A
+  have he' : V 2 v = y := vm 2 2 (by decide) (by decide) w
   have hh := congrArg (expand (R := K) 2 (by decide)) w_quad
   change V 2 (w^2) = V 2 (2*u*v) at hh
-  rw [V_pow,V_prod,V_prod,show V 2 (2:S) = 2 from V_nat 2 (by decide) 2,he,he'] at hh
+  rw [vpw,vpr,vpr,show V 2 (2:S) = 2 from V_nat 2 (by decide) 2,he,he'] at hh
   exact hh
 
 lemma trans_four : V 4 B = x-y := by
   have h := congrArg (expand (R := K) 4 (by decide)) theta_add
   change V 4 (A+B) = V 4 (2*V 4 A) at h
-  simp only [V_add,V_prod,show V 4 (2:S) = 2 from V_nat 4 (by decide) 2,V_mul] at h
+  simp only [va2,vpr,show V 4 (2:S) = 2 from V_nat 4 (by decide) 2,vm] at h
   rw [y_eq]
   unfold x
   linear_combination h
@@ -1292,7 +1290,7 @@ lemma trans_four : V 4 B = x-y := by
 lemma u_quad : u^2 = x^2+y^2 := by
   have h := congrArg (expand (R := K) 4 (by decide)) dup_add
   change V 4 (A^2+B^2) = V 4 (2*(V 2 A)^2) at h
-  simp only [V_add,V_prod,V_pow,show V 4 (2:S) = 2 from V_nat 4 (by decide) 2,V_mul] at h
+  simp only [va2,vpr,vpw,show V 4 (2:S) = 2 from V_nat 4 (by decide) 2,vm] at h
   rw [trans_four, show V 4 A = x+y by rw [y_eq]; ring] at h
   change (x+y)^2+(x-y)^2 = 2*u^2 at h
   apply two_cancel
@@ -1301,7 +1299,7 @@ lemma u_quad : u^2 = x^2+y^2 := by
 lemma z_quad : z^2 = x^2-y^2 := by
   have h := congrArg (expand (R := K) 4 (by decide)) dup_mul
   change V 4 (A*B) = V 4 ((V 2 B)^2) at h
-  simp only [V_prod,V_pow,V_mul] at h
+  simp only [vpr,vpw,vm] at h
   rw [trans_four, show V 4 A = x+y by rw [y_eq]; ring] at h
   change (x+y)*(x-y) = z^2 at h
   linear_combination -h
@@ -1345,7 +1343,7 @@ lemma grd_x : Grade 0 x := grade_V0 16 (by decide) (by decide) _
 lemma grd_u : Grade 0 u := grade_V0 8 (by decide) (by decide) _
 lemma grd_xinv : Grade 0 (x⁻¹) := by
   unfold x
-  rw [V_inv 16 (by decide) A (by simp [const_A])]
+  rw [V_inv 16 (by decide) A (by simp [cA])]
   exact grade_V0 16 (by decide) (by decide) _
 
 lemma odd_sq_mod8 (j : ℤ) (hj : ¬ 2 ∣ sq j) : sq j % 8 = 1 := by
@@ -1366,11 +1364,11 @@ lemma grd_w : Grade 1 w := by
     have hh : coeff (2*j) A = coeff (2*j) (V 4 A) := by
       have h := congrArg (expand (R := K) 2 (by decide)) U_A
       change V 2 (U 2 A) = V 2 (V 2 A) at h
-      rw [V_mul] at h
-      simpa only [coeff_expand_mul,coeff_U] using congrArg (coeff (2*j)) h
+      rw [vm] at h
+      simpa only [coeff_expand_mul,cu] using congrArg (coeff (2*j)) h
     simp [w,hh]
   · have h4 : ¬4 ∣ n := fun hh => he ((by decide : 2 ∣ 4).trans hh)
-    rw [w,map_sub,coeff_v,if_neg h4,sub_zero,A,coeff_theta]
+    rw [w,map_sub,cv,if_neg h4,sub_zero,A,cth]
     trans (∑' _ : ℤ, (0 : K))
     · refine tsum_congr fun j => ?_
       have hne : n ≠ sq j := fun hh => by
@@ -1481,7 +1479,7 @@ lemma D_pval (z : S) (p : P) : D (pval z p) = D z * pval z (pder p) := by
   induction p with
   | nil => simp [pval,pder]
   | cons c p ih =>
-    simp only [pval,pder,map_add,D_C,zero_add,D_mul,ih,pval_idx,Nat.cast_one]
+    simp only [pval,pder,map_add,D_C,zero_add,dm,ih,pval_idx,Nat.cast_one]
     ring
 
 structure Ops (T : Type) where
@@ -1552,7 +1550,7 @@ def pFrob : P → P
   | [] => []
   | a::p => a::0::0::0::0::0::0::pFrob p
 
-lemma frob_add (a b : S) : (a+b)^7 = a^7+b^7 := by simp only [frob,V_add]
+lemma frob_add (a b : S) : (a+b)^7 = a^7+b^7 := by simp only [frob,va2]
 
 lemma pval_frob (h : S) (p : P) : pval h (pFrob p) = (pval h p)^7 := by
   induction p with
@@ -1610,134 +1608,86 @@ abbrev Q3 := Q2 × Q2
 abbrev Q4 := Q3 × Q3
 
 def ns : Q4 := (((([1], [1]), ([], [])), (([], []), ([], []))), ((([], []), ([], [])), (([], []), ([], []))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_ns : od.add od.one va = ns := by rfl
+lemma ck_ns : od.add od.one va = ns := by rfl
 
 def na : Q4 := (((([1], [1]), ([], [])), (([], []), ([], []))), ((([1], []), ([], [])), (([], []), ([], []))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_na : od.add ns vd = na := by rfl
+lemma ck_na : od.add ns vd = na := by rfl
 
 def nb : Q4 := (((([1], [1]), ([], [])), (([], []), ([], []))), ((([6], []), ([], [])), (([], []), ([], []))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nb : od.sub ns vd = nb := by rfl
+lemma ck_nb : od.sub ns vd = nb := by rfl
 
 def nc : Q4 := (((([], []), ([1], [])), (([1], []), ([], []))), ((([], []), ([], [])), (([], []), ([], []))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nc : od.add vb vc = nc := by rfl
+lemma ck_nc : od.add vb vc = nc := by rfl
 
 def naf : Q4 := (((([1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0, 0, 0, 0, 0]), ([], [])), (([], []), ([], []))), ((([], []), ([], [])), (([], []), ([], [2, 2, 0, 0, 0, 0, 0, 0]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_naf : fd na = naf := by rfl
+lemma ck_naf : fd na = naf := by rfl
 
 def nbf : Q4 := (((([1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0, 0, 0, 0, 0]), ([], [])), (([], []), ([], []))), ((([], []), ([], [])), (([], []), ([], [5, 5, 0, 0, 0, 0, 0, 0]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nbf : fd nb = nbf := by rfl
+lemma ck_nbf : fd nb = nbf := by rfl
 
 def nap : Q4 := (((([1, 6, 1], [5, 5]), ([], [])), (([], []), ([5, 5], [3]))), ((([4, 5], [5, 4]), ([], [])), (([], []), ([1], [1]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nap : od.pow na 4 = nap := by rfl
+lemma ck_nap : od.pow na 4 = nap := by rfl
 
 def nbp : Q4 := (((([1, 6, 1], [5, 5]), ([], [])), (([], []), ([5, 5], [3]))), ((([3, 2], [2, 3]), ([], [])), (([], []), ([6], [6]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nbp : od.pow nb 4 = nbp := by rfl
+lemma ck_nbp : od.pow nb 4 = nbp := by rfl
 
 def na8 : Q4 := (((([1, 1, 2, 1, 1], [1, 0, 0, 1]), ([], [])), (([], []), ([], []))), ((([1], [0, 0, 0, 1]), ([], [])), (([], []), ([0, 2, 2], [2, 2]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_na8 : od.mul naf na = na8 := by rfl
+lemma ck_na8 : od.mul naf na = na8 := by rfl
 
 def nb8 : Q4 := (((([1, 1, 2, 1, 1], [1, 0, 0, 1]), ([], [])), (([], []), ([], []))), ((([6], [0, 0, 0, 6]), ([], [])), (([], []), ([0, 5, 5], [5, 5]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nb8 : od.mul nbf nb = nb8 := by rfl
+lemma ck_nb8 : od.mul nbf nb = nb8 := by rfl
 
 def nab4 : Q4 := (((([1, 4, 1, 4, 1], [0, 0, 0, 0]), ([], [])), (([], []), ([6, 4, 4, 6], [0, 6, 0]))), ((([0, 0, 0, 0], [0, 0, 0, 0]), ([], [])), (([], []), ([0, 0, 0], [0, 0, 0]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nab4 : od.mul nap nbp = nab4 := by rfl
+lemma ck_nab4 : od.mul nap nbp = nab4 := by rfl
 
 def nff0 : Q4 := (((([0, 4, 1, 4, 0], [1, 0, 0, 1]), ([], [])), (([], []), ([1, 3, 3, 1], [0, 1, 0]))), ((([1, 0, 0, 0], [0, 0, 0, 1]), ([], [])), (([], []), ([0, 2, 2], [2, 2, 0]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nff0 : od.sub na8 nab4 = nff0 := by rfl
+lemma ck_nff0 : od.sub na8 nab4 = nff0 := by rfl
 
 def nff : Q4 := (((([1, 5, 3, 5, 1], [2, 0, 0, 2]), ([], [])), (([], []), ([1, 3, 3, 1], [0, 1, 0]))), ((([0, 0, 0, 0], [0, 0, 0, 0]), ([], [])), (([], []), ([0, 0, 0], [0, 0, 0]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nff : od.add nff0 nb8 = nff := by rfl
+lemma ck_nff : od.add nff0 nb8 = nff := by rfl
 
 def nb5 : Q4 := (((([1, 1, 3], [3, 1, 1]), ([], [])), (([], []), ([6, 4], [4, 6]))), ((([2, 5, 2], [0, 0]), ([], [])), (([], []), ([1, 1], [2]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nb5 : od.pow nb 5 = nb5 := by rfl
+lemma ck_nb5 : od.pow nb 5 = nb5 := by rfl
 
 def nlo : Q4 := (((([1, 6, 6, 1, 0, 4, 3], [3, 4, 0, 1, 6, 6, 1]), ([], [])), (([], []), ([0, 4, 6, 0, 3, 5], [5, 3, 0, 6, 4, 0]))), ((([2, 5, 2, 0, 2, 5, 2], [6, 6, 0, 0, 6, 6]), ([], [])), (([], []), ([3, 0, 3, 3, 0, 3], [4, 0, 4, 0, 4]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nlo : od.mul nff nb5 = nlo := by rfl
+lemma ck_nlo : od.mul nff nb5 = nlo := by rfl
 
 def nc6 : Q4 := (((([1, 0, 0, 1], [2, 5, 2]), ([], [])), (([], []), ([6, 1, 6], [5, 5]))), ((([], []), ([], [])), (([], []), ([], []))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nc6 : od.pow nc 6 = nc6 := by rfl
+lemma ck_nc6 : od.pow nc 6 = nc6 := by rfl
 
 def nsf : Q4 := (((([1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0, 0, 0, 0, 0]), ([], [])), (([], []), ([], []))), ((([], []), ([], [])), (([], []), ([], []))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nsf : fd ns = nsf := by rfl
+lemma ck_nsf : fd ns = nsf := by rfl
 
 def nsp : Q4 := (((([1, 3, 5], [5, 3, 1]), ([], [])), (([], []), ([], []))), ((([], []), ([], [])), (([], []), ([], []))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nsp : od.pow ns 5 = nsp := by rfl
+lemma ck_nsp : od.pow ns 5 = nsp := by rfl
 
 def ns12 : Q4 := (((([1, 3, 5, 0, 5, 3, 1], [5, 3, 1, 1, 3, 5]), ([], [])), (([], []), ([], []))), ((([], []), ([], [])), (([], []), ([], []))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_ns12 : od.mul nsf nsp = ns12 := by rfl
+lemma ck_ns12 : od.mul nsf nsp = ns12 := by rfl
 
 def nh0 : Q4 := (((([1, 4, 4, 4, 4, 1], [4, 0, 3, 0, 4]), ([], [])), (([], []), ([4, 3, 6, 3, 4], [6, 0, 0, 6]))), ((([4, 2, 4, 2, 4], [4, 2, 4, 2, 4]), ([], [])), (([], []), ([4, 5, 2, 4], [4, 2, 5, 4]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nh0 : od.mul nap nc6 = nh0 := by rfl
+lemma ck_nh0 : od.mul nap nc6 = nh0 := by rfl
 
 def nh : Q4 := (((([1, 6, 5, 6, 5, 0, 0, 5, 6, 5, 6, 1], [2, 0, 0, 4, 5, 3, 5, 4, 0, 0, 2]), ([], [])), (([], []), ([4, 3, 4, 0, 1, 6, 1, 0, 4, 3, 4], [5, 3, 3, 4, 0, 0, 4, 3, 3, 5]))), ((([4, 6, 3, 5, 1, 4, 3, 3, 4, 1, 3], [3, 1, 4, 3, 3, 4, 1, 5, 3, 6, 4]), ([], [])), (([], []), ([4, 2, 3, 0, 6, 4, 1, 4, 2, 3], [3, 2, 4, 1, 4, 6, 0, 3, 2, 4]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nh : od.mul nh0 ns12 = nh := by rfl
+lemma ck_nh : od.mul nh0 ns12 = nh := by rfl
 
 def nhf : Q4 := (((([1, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], [0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0]), ([], [])), (([], []), ([0, 0, 0, 0, 0, 5, 1, 1, 5, 0, 0, 0, 3, 2, 2, 3, 0, 0, 0, 3, 2, 2, 3, 0, 0, 0, 4, 5, 5, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5, 5, 4, 0, 0, 0, 3, 2, 2, 3, 0, 0, 0, 3, 2, 2, 3, 0, 0, 0, 5, 1, 1, 5, 0, 0, 0, 0, 0, 0], [0, 4, 5, 5, 4, 0, 0, 0, 3, 2, 2, 3, 0, 0, 0, 4, 5, 5, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 3, 1, 0, 0, 0, 6, 4, 4, 6, 0, 0, 0, 1, 3, 3, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5, 5, 4, 0, 0, 0, 3, 2, 2, 3, 0, 0, 0, 4, 5, 5, 4, 0, 0, 0, 0, 0, 0]))), ((([0, 0, 0, 0, 0, 0, 5, 4, 1, 1, 4, 5, 0, 1, 5, 3, 3, 5, 1, 0, 2, 3, 6, 6, 3, 2, 0, 4, 6, 5, 5, 6, 4, 0, 2, 3, 6, 6, 3, 2, 0, 3, 1, 2, 2, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0, 5, 4, 1, 1, 4, 5, 0, 1, 5, 3, 3, 5, 1, 0, 2, 3, 6, 6, 3, 2, 0, 0, 0, 0, 0, 0], [0, 0, 2, 3, 6, 6, 3, 2, 0, 1, 5, 3, 3, 5, 1, 0, 5, 4, 1, 1, 4, 5, 0, 0, 0, 0, 0, 0, 0, 0, 3, 1, 2, 2, 1, 3, 0, 2, 3, 6, 6, 3, 2, 0, 4, 6, 5, 5, 6, 4, 0, 2, 3, 6, 6, 3, 2, 0, 1, 5, 3, 3, 5, 1, 0, 5, 4, 1, 1, 4, 5, 0, 0, 0, 0, 0, 0]), ([], [])), (([], []), ([0, 0, 0, 0, 6, 6, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 6, 6, 0, 0, 0, 0, 0, 6, 6, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 3, 3, 0, 0, 0, 0, 0, 6, 6, 0, 0, 0, 0, 0, 5, 5, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0], [1, 1, 0, 0, 0, 0, 0, 5, 5, 0, 0, 0, 0, 0, 6, 6, 0, 0, 0, 0, 0, 3, 3, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 6, 6, 0, 0, 0, 0, 0, 6, 6, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 0, 6, 6, 0, 0, 0, 0, 0, 0]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_nhf : fd nh = nhf := by rfl
+lemma ck_nhf : fd nh = nhf := by rfl
 
 def normalForm : Q4 := (((([1, 0, 0, 1, 5, 2, 6, 0, 1, 0, 1, 5, 0, 6, 6, 0, 4, 2, 4, 4, 6, 0, 1, 3, 5, 3, 1, 3, 2, 0, 0, 0, 4, 6, 2, 2, 4, 2, 3, 3, 5, 6, 1, 5, 1, 3, 3, 4, 1, 5, 3, 4, 1, 1, 3, 0, 2, 3, 3, 5, 3, 4, 4, 4, 1, 1, 6, 2, 1, 4, 3, 1, 1, 4, 2, 5, 1, 2, 2, 2, 4, 0, 0, 3, 0, 0, 0, 0, 0, 0], [3, 0, 0, 4, 2, 2, 2, 1, 5, 2, 4, 1, 1, 3, 4, 1, 2, 6, 1, 1, 4, 4, 4, 3, 5, 3, 3, 2, 0, 3, 1, 1, 4, 3, 5, 1, 4, 3, 3, 1, 5, 1, 6, 5, 3, 3, 2, 4, 2, 2, 6, 4, 0, 0, 0, 2, 3, 1, 3, 5, 3, 1, 0, 6, 4, 4, 2, 4, 0, 6, 6, 0, 5, 1, 0, 1, 0, 6, 2, 5, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0]), ([], [])), (([], []), ([0, 2, 0, 2, 4, 5, 1, 4, 3, 6, 0, 2, 5, 3, 4, 4, 4, 5, 5, 6, 5, 0, 4, 1, 3, 4, 4, 1, 5, 3, 3, 4, 4, 0, 2, 3, 1, 3, 5, 2, 1, 3, 1, 1, 5, 4, 2, 0, 4, 4, 1, 6, 5, 1, 0, 6, 2, 0, 5, 4, 5, 4, 1, 1, 4, 4, 5, 3, 3, 0, 3, 4, 2, 6, 1, 2, 2, 1, 1, 3, 6, 2, 5, 0, 0, 0, 0, 0, 0], [5, 2, 6, 3, 1, 1, 2, 2, 1, 6, 2, 4, 3, 0, 3, 3, 5, 4, 4, 1, 1, 4, 5, 4, 5, 0, 2, 6, 0, 1, 5, 6, 1, 4, 4, 0, 2, 4, 5, 1, 1, 3, 1, 2, 5, 3, 1, 3, 2, 0, 4, 4, 3, 3, 5, 1, 4, 4, 3, 1, 4, 0, 5, 6, 5, 5, 4, 4, 4, 3, 5, 2, 0, 6, 3, 4, 1, 5, 4, 2, 0, 2, 0, 0, 0, 0, 0, 0]))), ((([2, 5, 6, 4, 0, 5, 1, 4, 2, 0, 1, 1, 5, 0, 0, 1, 2, 6, 1, 3, 6, 4, 6, 5, 4, 0, 4, 0, 3, 2, 1, 3, 3, 1, 1, 2, 4, 5, 3, 4, 4, 5, 5, 4, 4, 3, 5, 4, 2, 1, 1, 3, 3, 1, 2, 3, 0, 4, 0, 4, 5, 6, 4, 6, 3, 1, 6, 2, 1, 0, 0, 5, 1, 1, 0, 2, 4, 1, 5, 0, 4, 6, 5, 2, 0, 0, 0, 0, 0, 0], [6, 2, 4, 1, 0, 4, 0, 3, 1, 4, 3, 2, 1, 4, 5, 0, 2, 3, 4, 6, 6, 4, 2, 6, 6, 5, 6, 0, 4, 0, 3, 0, 4, 1, 5, 6, 4, 4, 6, 4, 3, 5, 3, 4, 6, 4, 4, 6, 5, 1, 4, 0, 3, 0, 4, 0, 6, 5, 6, 6, 2, 4, 6, 6, 4, 3, 2, 0, 5, 4, 1, 2, 3, 4, 1, 3, 0, 4, 0, 1, 4, 2, 6, 0, 0, 0, 0, 0, 0]), ([], [])), (([], []), ([3, 3, 6, 1, 5, 1, 3, 0, 3, 0, 5, 2, 1, 3, 3, 6, 6, 5, 2, 2, 0, 0, 4, 5, 5, 0, 6, 2, 0, 3, 2, 1, 0, 3, 4, 0, 6, 0, 6, 1, 2, 4, 2, 1, 6, 0, 6, 0, 4, 3, 0, 1, 2, 3, 0, 2, 6, 0, 5, 5, 4, 0, 0, 2, 2, 5, 6, 6, 3, 3, 1, 2, 5, 0, 3, 0, 3, 1, 5, 1, 6, 3, 3, 0, 0, 0, 0, 0, 0], [5, 1, 4, 1, 6, 1, 6, 6, 6, 6, 6, 4, 1, 5, 2, 1, 2, 1, 6, 1, 6, 2, 1, 5, 0, 4, 1, 2, 2, 0, 1, 5, 5, 5, 3, 6, 1, 3, 5, 1, 4, 4, 1, 5, 3, 1, 6, 3, 5, 5, 5, 1, 0, 2, 2, 1, 4, 0, 5, 1, 2, 6, 1, 6, 1, 2, 1, 2, 5, 1, 4, 6, 6, 6, 6, 6, 1, 6, 1, 4, 1, 5, 0, 0, 0, 0, 0, 0]))))
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 10000 in
-lemma check_normalForm : od.mul nlo nhf = normalForm := by rfl
+lemma ck_normalForm : od.mul nlo nhf = normalForm := by rfl
 
 lemma normalForm_eq : numForm od fd va vb vc vd = normalForm := by
   dsimp only [numForm]
-  rw [check_ns, check_na, check_nb, check_nc, check_naf,
-    check_nbf, check_nap, check_nbp, check_na8, check_nb8,
-    check_nab4, check_nff0, check_nff, check_nb5, check_nlo,
-    check_nc6, check_nsf, check_nsp, check_ns12, check_nh0,
-    check_nh, check_nhf, check_normalForm]
+  rw [ck_ns, ck_na, ck_nb, ck_nc, ck_naf,
+    ck_nbf, ck_nap, ck_nbp, ck_na8, ck_nb8,
+    ck_nab4, ck_nff0, ck_nff, ck_nb5, ck_nlo,
+    ck_nc6, ck_nsf, ck_nsp, ck_ns12, ck_nh0,
+    ck_nh, ck_nhf, ck_normalForm]
 
 def polyR0 : P := normalForm.2.2.1.1
 def polyR : P := normalForm.2.2.2.1
 def rCoeffs : P := [3, 3, 6, 1, 5, 1, 3, 0, 3, 0, 5, 2, 1, 3, 3, 6, 6, 5, 2, 2, 0, 0, 4, 5, 5, 0, 6, 2, 0, 3, 2, 1, 0, 3, 4, 0, 6, 0, 6, 1, 2, 4, 2, 1, 6, 0, 6, 0, 4, 3, 0, 1, 2, 3, 0, 2, 6, 0, 5, 5, 4, 0, 0, 2, 2, 5, 6, 6, 3, 3, 1, 2, 5, 0, 3, 0, 3, 1, 5, 1, 6, 3, 3]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 lemma cert_projection :
     (polyR0.all (· == 0) && (padd polyR (pneg rCoeffs)).all (· == 0)) = true := rfl
 
@@ -1765,33 +1715,21 @@ def jets : ℕ → P
   | j+1 => step j (jets j)
 
 def jet1 : P := [2, 2, 5, 3, 3, 4, 6, 4, 6, 0, 3, 6, 4, 1, 5, 2, 5, 0, 5, 3, 2, 2, 1, 3, 0, 6, 6, 0, 5, 6, 4, 5, 6, 0, 6, 0, 6, 2, 3, 6, 4, 0, 2, 5, 5, 0, 5, 5, 2, 0, 4, 6, 3, 2, 6, 0, 6, 0, 6, 5, 4, 6, 5, 0, 6, 6, 0, 3, 1, 2, 2, 3, 5, 0, 5, 2, 5, 1, 4, 6, 3, 0, 6, 4, 6, 4, 3, 3, 5, 2, 2]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 lemma jet1_check : step 0 rCoeffs = jet1 := by rfl
 
 def jet2 : P := [6, 6, 0, 2, 6, 1, 2, 3, 2, 5, 5, 4, 4, 0, 5, 6, 4, 5, 3, 4, 2, 2, 0, 0, 0, 0, 0, 0, 1, 1, 5, 3, 1, 6, 3, 6, 0, 6, 6, 6, 6, 5, 4, 0, 4, 0, 1, 4, 1, 2, 1, 4, 1, 0, 4, 0, 4, 5, 6, 6, 6, 6, 0, 6, 3, 6, 1, 3, 5, 1, 1, 0, 0, 0, 0, 0, 0, 2, 2, 4, 3, 5, 4, 6, 5, 0, 4, 4, 5, 5, 2, 3, 2, 1, 6, 2, 0, 6, 6]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 lemma jet2_check : step 1 jet1 = jet2 := by rfl
 
 def jet3 : P := [4, 4, 5, 3, 6, 1, 5, 4, 0, 1, 5, 0, 3, 6, 1, 3, 3, 0, 3, 4, 3, 6, 0, 1, 0, 1, 4, 3, 2, 2, 6, 1, 0, 5, 0, 6, 4, 1, 3, 4, 3, 1, 1, 5, 3, 3, 3, 2, 4, 1, 6, 0, 5, 1, 5, 0, 6, 1, 4, 2, 3, 3, 3, 5, 1, 1, 3, 4, 3, 1, 4, 6, 0, 5, 0, 1, 6, 2, 2, 3, 4, 1, 0, 1, 0, 6, 3, 4, 3, 0, 3, 3, 1, 6, 3, 0, 5, 1, 0, 4, 5, 1, 6, 3, 5, 4, 4]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 lemma jet3_check : step 2 jet2 = jet3 := by rfl
 
 def jet4 : P := [5, 5, 0, 2, 5, 6, 6, 1, 6, 3, 5, 0, 3, 2, 0, 4, 4, 5, 0, 3, 1, 3, 3, 5, 5, 0, 5, 3, 0, 2, 4, 4, 1, 4, 0, 0, 5, 3, 3, 2, 2, 0, 2, 3, 6, 4, 4, 3, 0, 2, 6, 3, 2, 0, 4, 0, 1, 2, 1, 0, 4, 0, 2, 3, 6, 2, 0, 3, 4, 4, 6, 3, 2, 0, 2, 2, 3, 3, 5, 0, 0, 4, 1, 4, 4, 2, 0, 3, 5, 0, 5, 5, 3, 3, 1, 3, 0, 5, 4, 4, 0, 2, 3, 0, 5, 3, 6, 1, 6, 6, 5, 2, 0, 5, 5]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 lemma jet4_check : step 3 jet3 = jet4 := by rfl
 
 def jet5 : P := [1, 1, 1, 6, 5, 1, 6, 2, 6, 1, 0, 3, 6, 6, 3, 3, 5, 6, 6, 0, 1, 6, 1, 2, 2, 1, 6, 5, 4, 1, 2, 1, 4, 1, 4, 6, 6, 4, 0, 2, 1, 4, 3, 4, 5, 0, 1, 3, 4, 6, 5, 5, 2, 1, 0, 5, 2, 4, 0, 6, 5, 6, 5, 6, 0, 4, 2, 5, 0, 1, 2, 5, 5, 6, 4, 3, 1, 0, 5, 4, 3, 4, 1, 2, 0, 4, 6, 6, 4, 1, 4, 1, 2, 1, 4, 5, 6, 1, 2, 2, 1, 6, 1, 0, 6, 6, 5, 3, 3, 6, 6, 3, 0, 1, 6, 2, 6, 1, 5, 6, 1, 1, 1]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 lemma jet5_check : step 4 jet4 = jet5 := by rfl
 
 def jet6 : P := [3, 3, 5, 0, 1, 1, 4, 4, 3, 2, 4, 3, 2, 4, 5, 2, 2, 3, 0, 1, 0, 2, 5, 3, 6, 6, 6, 3, 4, 1, 0, 1, 2, 2, 3, 6, 2, 0, 4, 5, 0, 1, 4, 5, 2, 0, 0, 5, 6, 1, 3, 0, 1, 6, 6, 5, 3, 1, 1, 4, 0, 2, 5, 1, 1, 5, 1, 1, 5, 2, 0, 4, 1, 1, 3, 5, 6, 6, 1, 0, 3, 1, 6, 5, 0, 0, 2, 5, 4, 1, 0, 5, 4, 0, 2, 6, 3, 2, 2, 1, 0, 1, 4, 3, 6, 6, 6, 3, 5, 2, 0, 1, 0, 3, 2, 2, 5, 4, 2, 3, 4, 2, 3, 4, 4, 1, 1, 0, 5, 3, 3]
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 lemma jet6_check : step 5 jet5 = jet6 := by rfl
 
 lemma jets_three : jets 3 = jet3 := by
@@ -1802,8 +1740,6 @@ lemma jets_six : jets 6 = jet6 := by
   change step 5 (step 4 (step 3 (jets 3))) = _
   rw [jets_three,jet4_check,jet5_check,jet6_check]
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 1000000 in
 lemma cert_jet :
     (padd (jets 6) (pmul (base.pow hp 4) (jets 3))).all (· == 0) = true := by
   rw [jets_six,jets_three]
@@ -1851,10 +1787,10 @@ lemma h_der : D h = X4*Hb := by
   let lz := V 8 (logD B)
   let lx := logD x
   have hux : D u = u*lu := by
-    rw [u,D_V_log 8 (by decide) A const_A]
+    rw [u,dvl 8 (by decide) A cA]
     simpa [c8,lu]
   have hzx : D z = z*lz := by
-    rw [z,D_V_log 8 (by decide) B const_B]
+    rw [z,dvl 8 (by decide) B cB]
     simpa [c8,lz]
   have hxx : D x = x*lx := D_log x x_c
   have hu := congrArg D u_coord
@@ -1865,8 +1801,8 @@ lemma h_der : D h = X4*Hb := by
     simpa only [one_mul, Nat.cast_ofNat] using D_pow_scaled z 1 lz (by simpa only [one_mul] using hzx) 2
   have hx₂ : D (x^2) = x^2*(2*lx) := by
     simpa only [one_mul, Nat.cast_ofNat] using D_pow_scaled x 1 lx (by simpa only [one_mul] using hxx) 2
-  rw [hu₂,D_mul,hx₂,map_add,D.map_one_eq_zero,zero_add,u_coord] at hu
-  rw [hz₂,D_mul,hx₂,map_sub,D.map_one_eq_zero,zero_sub,z_coord] at hz
+  rw [hu₂,dm,hx₂,map_add,D.map_one_eq_zero,zero_add,u_coord] at hu
+  rw [hz₂,dm,hx₂,map_sub,D.map_one_eq_zero,zero_sub,z_coord] at hz
   have hu' : 2*(1+h)*(lu-lx) = D h := by
     apply mul_left_cancel₀ (pow_ne_zero 2 x_ne)
     linear_combination hu
@@ -1875,7 +1811,7 @@ lemma h_der : D h = X4*Hb := by
     linear_combination hz
   have hL := congrArg (expand (R := K) 8 (by decide)) theta_log
   change V 8 (4*(logD B-logD A)) = V 8 (-(A^4-B^4)) at hL
-  simp only [V_prod,V_sub,V_neg,V_pow,show V 8 (4:S) = 4 from V_nat 8 (by decide) 4] at hL
+  simp only [vpr,vs,vn,vpw,show V 8 (4:S) = 4 from V_nat 8 (by decide) 4] at hL
   change 4*(lz-lu) = -(u^4-z^4) at hL
   have hdiff : u^4-z^4 = 4*x^4*h := by
     rw [show (4:ℕ)=2*2 by decide,pow_mul u,pow_mul z,u_coord,z_coord]
@@ -1890,7 +1826,7 @@ lemma h_der : D h = X4*Hb := by
 lemma coord_hasse : x^12*H = 1 := by
   have he := congrArg (expand (R := K) 8 (by decide)) hasse_one
   change V 8 (hasse A B) = V 8 1 at he
-  simp only [hasse,V_add,V_prod,V_pow,V_neg,V_one] at he
+  simp only [hasse,va2,vpr,vpw,vn,vo] at he
   change hasse u z = 1 at he
   have hu : u^4 = (x^2*(1+h))^2 := by rw [←u_coord,← pow_mul]
   have hz : z^4 = (x^2*(1-h))^2 := by rw [←z_coord,← pow_mul]
@@ -1910,7 +1846,7 @@ lemma D_H : D H = X4*Hb*H' := by rw [D_pval,h_der]
 
 lemma D_x_scaled : H*D x = x*(4*X4*Hb*H') := by
   have hh := congrArg D coord_hasse
-  rw [D_mul,D_pow,D_H,D.map_one_eq_zero] at hh
+  rw [dm,dp,D_H,D.map_one_eq_zero] at hh
   norm_num at hh
   have ht : 12*H*D x + x^5*Hb*H' = 0 := by
     apply (mul_left_cancel₀ (pow_ne_zero 11 x_ne))
@@ -1949,7 +1885,7 @@ lemma D_amp_factor :
   have hh := D_pow_scaled h 1 _ h₂ 3
   have hh' := D_pow_scaled (1+h) 1 _ h₃ 6
   simp only [one_mul,Nat.cast_ofNat] at hh hh'
-  rw [D_mul,hh,hh',C0_eq]
+  rw [dm,hh,hh',C0_eq]
   ring
 
 lemma amp_scaled : H*D amplitude = amplitude*(X4*(H*C0+3*Hb*H')) := by
@@ -1957,10 +1893,10 @@ lemma amp_scaled : H*D amplitude = amplitude*(X4*(H*C0+3*Hb*H')) := by
   simp only [Nat.cast_ofNat] at ht
   have hd : H*D (amplitude^8) = amplitude^8*(X4*(H*C0+3*Hb*H')) := by
     rw [amp_eighth]
-    rw [D_mul,D_mul,show D (2:S) = 0 from D_nat 2,zero_mul,zero_add,D_amp_factor]
+    rw [dm,dm,show D (2:S) = 0 from D_nat 2,zero_mul,zero_add,D_amp_factor]
     linear_combination (2*(h^3*(1+h)^6))*ht +
       (1526*x^1336*(h^3*(1+h)^6)*X4*Hb*H')*c7
-  rw [D_pow] at hd
+  rw [dp] at hd
   norm_num at hd
   rw [c8,one_mul] at hd
   by_cases ha : amplitude = 0
@@ -1977,7 +1913,7 @@ lemma jet_correct (j : ℕ) : H^j * derivatives j = amplitude*X4^j*pval h (jets 
     have hh := D_pow_scaled H H (X4*Hb*H') (by rw [D_H]) j
     have he := D_pow_scaled X4 H (2*X4*Hb*H') D_e_scaled j
     have hd := congrArg D ih
-    rw [D_mul,D_mul,D_mul,D_pval,h_der] at hd
+    rw [dm,dm,dm,D_pval,h_der] at hd
     rw [show derivatives (j+1) = D (derivatives j) by
       unfold derivatives
       rw [Function.iterate_succ_apply'], pow_succ, jets, pval_step]
@@ -2126,7 +2062,7 @@ lemma coeff_iterates (j n : ℕ) (f : S) :
     coeff n ((D : S → S)^[j] f) = (n : K)^j * coeff n f := by
   induction j with
   | zero => simp
-  | succ j ih => rw [Function.iterate_succ_apply',coeff_D,ih,pow_succ]; ring
+  | succ j ih => rw [Function.iterate_succ_apply',cd,ih,pow_succ]; ring
 
 lemma numerator_zero (n : ℕ) (h8 : n%8=3) (h7 : n%7=1 ∨ n%7=2 ∨ n%7=4) :
     coeff n numerator = 0 := by
@@ -2154,9 +2090,9 @@ lemma target_count (n : ℕ) (hn : n%56∈({11,43,51} : Finset ℕ)) :
       have h8 : p.1%8=3 := by omega
       have h7 : p.1%7=1 ∨ p.1%7=2 ∨ p.1%7=4 := by omega
       rw [numerator_zero _ h8 h7,zero_mul]
-    · rw [coeff_v 56 (by decide) (overG^24) p.2,if_neg hh,mul_zero]
+    · rw [cv 56 (by decide) (overG^24) p.2,if_neg hh,mul_zero]
   have hc : (OMA.S_arxiv_2603_08510.overpartitionCount (16*n) : K) = 0 := by
-    simpa only [coeff_U,coeff_overG] using hcoeff
+    simpa only [cu,coeff_overG] using hcoeff
   exact (ZMod.natCast_eq_zero_iff _ _).mp hc
 
 end

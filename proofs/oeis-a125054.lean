@@ -87,22 +87,11 @@ theorem first_difference (n : Nat) :
   rw [upper_iterate_original, upper_origin, iterate_transformed_twice]
   rfl
 
-theorem original_row (v : Vector) (n : Nat) :
-    original v (n+1) =
-      (1 + upperWeight (n+1) + lowerWeight (n+1)) * v (n+1) +
-        v (n+2) + (lowerWeight (n+1) * upperWeight n) * v n := by
-  simp only [original, lower, upper, Nat.add_mul, Nat.one_mul, Nat.mul_add, Nat.mul_assoc, show n+1+1 = n+2 by omega]
-  omega
-
 theorem transformed_row (v : Vector) (n : Nat) :
     transformed v (n+1) =
       (1 + upperWeight (n+1) + lowerWeight (n+2)) * v (n+1) +
         v (n+2) + (upperWeight (n+1) * lowerWeight (n+1)) * v n := by
   simp only [transformed, upper, lower, Nat.add_mul, Nat.one_mul, Nat.mul_add, Nat.mul_assoc, show n+1+1 = n+2 by omega]
-  omega
-
-example (v : Vector) : original v 0 = 3 * v 0 + v 1 := by
-  simp [original, lower, upper, upperWeight]
   omega
 
 theorem transformed_zero (v : Vector) : transformed v 0 = 9 * v 0 + v 1 := by
@@ -176,19 +165,6 @@ theorem contracted_moments (n : Nat) : moment dyckStep (2*n) = moment transforme
   exact congrFun (by rw [contract_iterate, even_origin] :
     evenHeights (iterate dyckStep (2*n) origin) = iterate transformed n origin) 0
 
-def accumulatedDyck : Nat → Nat
-  | 0 => 0
-  | n+1 => accumulatedDyck n + moment dyckStep (2*n)
-
-theorem original_from_dyck (n : Nat) :
-    moment original n = 1 + 2 * accumulatedDyck n := by
-  induction n with
-  | zero => decide
-  | succ n ih =>
-    rw [first_difference, ih, ← contracted_moments]
-    simp only [accumulatedDyck, Nat.mul_add]
-    omega
-
 /-- Coefficients of D applied to (1+y²) times a polynomial, with
 D = (1+y²) d/dy. The vector stores the coefficients after removing
 the common factor (1+y²). -/
@@ -241,7 +217,6 @@ theorem tangent_moments (n : Nat) : moment derivativeStep (2*n) = moment tangent
   have h := congrFun (derivative_iterate_scaled n origin) 0
   simpa [moment, scaledEven, evenScale, scaledEven_origin] using h
 
-
 end A125054
 
 /-! The binomial transform adds the identity to the tangent moment operator. -/
@@ -274,7 +249,7 @@ theorem original_binomial (n : Nat) :
   rw [moment, h]
   rw [iterate_end_pow, (Commute.one_right tangentLinear).add_pow]
   simp only [one_pow, mul_one, LinearMap.sum_apply, Finset.sum_apply]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro k _
   rw [Module.End.mul_apply, Module.End.natCast_apply, map_smul, Pi.smul_apply, smul_eq_mul,
     ← iterate_end_pow]
@@ -284,7 +259,6 @@ theorem original_binomial_derivative (n : Nat) :
     moment original n = ∑ k ∈ range (n+1), n.choose k * moment derivativeStep (2*k) := by
   rw [original_binomial]
   simp only [tangent_moments]
-
 
 end A125054
 
@@ -448,7 +422,6 @@ theorem eventually_coeff_conjecturedSeries (n : Nat) :
   refine ⟨n-1, fun d bound => coeff_conjecturedSeries d n ?_⟩
   omega
 
-
 end A125054
 
 namespace A125054
@@ -584,26 +557,6 @@ theorem endpoint_recurrence (n : Nat) :
   intro j hj
   rw [endpointTerm_eq n j (by simpa using hj)]
 
-open Finset in
-theorem endpoint_unique (candidate : Nat → ℤ)
-    (recurrence : ∀ n, candidate n =
-      ∑ j ∈ range (n+1), (n.choose j : ℤ) * (-1 : ℤ)^(j/2) *
-        (if j % 2 = 1 then candidate (n-j) else if j = n then 1 else 0)) :
-    ∀ n, candidate n = endpoint n := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    rw [recurrence, endpoint_recurrence]
-    apply sum_congr rfl
-    intro j hj
-    have hj' : j ≤ n := by simpa using hj
-    unfold endpointTerm
-    rw [mul_assoc]
-    by_cases odd : j % 2 = 1
-    · rw [if_pos odd, if_pos odd, ih (n-j) (by omega)]
-    · rw [if_neg odd, if_neg odd]
-
-
 end A125054
 
 namespace A125054
@@ -616,20 +569,20 @@ noncomputable def secant (x : ℝ) : ℝ := (cos x)⁻¹
 noncomputable def secantAddTangent : ℝ → ℝ := secant + tan
 
 theorem secant_smooth (n : Nat) : ContDiffAt ℝ n secant 0 :=
-  Real.contDiff_cos.contDiffAt.inv (by simp)
+  contDiff_cos.contDiffAt.inv (by simp)
 
 theorem tangent_smooth (n : Nat) : ContDiffAt ℝ n tan 0 :=
-  Real.contDiffAt_tan.mpr (by simp)
+  contDiffAt_tan.mpr (by simp)
 
 theorem cos_nonzero_near_zero : ∀ᶠ x : ℝ in 𝓝 0, cos x ≠ 0 :=
-  Real.continuous_cos.continuousAt.eventually_ne (by simp)
+  continuous_cos.continuousAt.eventually_ne (by simp)
 
 theorem secantAddTangent_identity :
     cos + sin * secantAddTangent =ᶠ[𝓝 (0 : ℝ)] secantAddTangent := by
   filter_upwards [cos_nonzero_near_zero] with x hx
-  have h := Real.sin_sq_add_cos_sq x
+  have h := sin_sq_add_cos_sq x
   change cos x + sin x * (secant x + tan x) = secant x + tan x
-  rw [secant, Real.tan_eq_sin_div_cos]
+  rw [secant, tan_eq_sin_div_cos]
   field_simp
   nlinarith
 
@@ -643,7 +596,7 @@ theorem sin_derivative_zero (j : Nat) :
     simp
   · rw [if_neg odd]
     conv_lhs => rw [show j = 2*(j/2) by omega]
-    simp [Real.iteratedDeriv_even_sin]
+    simp [iteratedDeriv_even_sin]
 
 theorem cos_derivative_zero (n : Nat) :
     iteratedDeriv n cos 0 = if n % 2 = 1 then 0 else (-1 : ℝ)^(n/2) := by
@@ -653,15 +606,15 @@ theorem cos_derivative_zero (n : Nat) :
     simp
   · rw [if_neg odd]
     conv_lhs => rw [show n = 2*(n/2) by omega]
-    simp [Real.iteratedDeriv_even_cos]
+    simp [iteratedDeriv_even_cos]
 
 theorem trigEndpoint_recurrence (n : Nat) :
     trigEndpoint n = iteratedDeriv n cos 0 +
       ∑ j ∈ range (n+1), (n.choose j : ℝ) * iteratedDeriv j sin 0 * trigEndpoint (n-j) := by
   have hs : ContDiffAt ℝ n secantAddTangent 0 := (secant_smooth n).add (tangent_smooth n)
   rw [trigEndpoint, ← secantAddTangent_identity.iteratedDeriv_eq n,
-    iteratedDeriv_add Real.contDiff_cos.contDiffAt (show ContDiffAt ℝ n (sin * secantAddTangent) 0 from Real.contDiff_sin.contDiffAt.mul hs),
-    iteratedDeriv_mul Real.contDiff_sin.contDiffAt hs]
+    iteratedDeriv_add contDiff_cos.contDiffAt (show ContDiffAt ℝ n (sin * secantAddTangent) 0 from contDiff_sin.contDiffAt.mul hs),
+    iteratedDeriv_mul contDiff_sin.contDiffAt hs]
   rfl
 
 theorem trigEndpoint_eq_endpoint (n : Nat) : trigEndpoint n = (endpoint n : ℝ) := by
@@ -734,9 +687,9 @@ noncomputable def tangentExpression (n : Nat) (x : ℝ) : ℝ :=
 
 theorem tangent_hasDerivAt {x : ℝ} (hx : cos x ≠ 0) :
     HasDerivAt tan (1 + tan x ^ 2) x := by
-  convert Real.hasDerivAt_tan hx using 1
-  rw [Real.tan_eq_sin_div_cos]
-  have h := Real.sin_sq_add_cos_sq x
+  convert hasDerivAt_tan hx using 1
+  rw [tan_eq_sin_div_cos]
+  have h := sin_sq_add_cos_sq x
   field_simp
   linarith
 
@@ -767,7 +720,6 @@ theorem endpoint_eq_derivative_moment (k : Nat) :
   have h := (tangent_odd_derivative_eq_endpoint k).symm.trans (tangent_derivative_moment (2*k))
   simp only [endpoint, row, Int.cast_natCast] at h
   exact_mod_cast h
-
 
 end A125054
 

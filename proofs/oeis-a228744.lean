@@ -777,6 +777,35 @@ lemma chk_spec (N L StP TrP : ℕ) : ∀ m i, chk N L StP TrP m i = true →
       have := chk_spec N L StP TrP m (i + 1) h.2 j' (by omega) c hc
       rwa [show i + 1 + j' = i + (j' + 1) by omega] at this
 
+/-- All the blocks of a packed table pass `chk`. -/
+def chkAll (N L StP TrP : ℕ) (bs : List (ℕ × ℕ)) : Bool :=
+  bs.all fun b => chk N L StP TrP b.1 b.2
+
+/-- The blocks in `bs` cover the range `[0, L)`. -/
+def cov (L : ℕ) (bs : List (ℕ × ℕ)) : Bool :=
+  (List.range L).all fun i => bs.any fun b => decide (b.2 ≤ i) && decide (i < b.2 + b.1)
+
+lemma cov_spec (L : ℕ) (bs : List (ℕ × ℕ)) (h : cov L bs = true) :
+    ∀ i < L, ∃ b ∈ bs, b.2 ≤ i ∧ i < b.2 + b.1 := by
+  intro i hi
+  have h1 := (List.all_eq_true.mp h) i (List.mem_range.mpr hi)
+  obtain ⟨b, hb, h2⟩ := List.any_eq_true.mp h1
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h2
+  exact ⟨b, hb, h2.1, h2.2⟩
+
+/-- A packed table with checked blocks covering all states certifies the transition table. -/
+lemma cert_of (N L StP TrP : ℕ) (bs : List (ℕ × ℕ))
+    (h : chkAll N L StP TrP bs = true) (hc : cov L bs = true) :
+    ∀ i < L, ∀ c < N, entry 8 TrP (i * N + c) < L ∧
+      stepF N c (entry 64 StP i) = entry 64 StP (entry 8 TrP (i * N + c)) := by
+  intro i hi c hcN
+  obtain ⟨b, hb, hle, hlt⟩ := cov_spec L bs hc i hi
+  obtain ⟨m, o⟩ := b
+  have hb' : chk N L StP TrP m o = true := (List.all_eq_true.mp h) (m, o) hb
+  have := chk_spec N L StP TrP m o hb' (i - o) (by omega) c hcN
+  rwa [show o + (i - o) = i by omega] at this
+
+
 /-- The 1 feasible sets reached for values 0..0 (index 0: all pairs), 64 bits each. -/
 def StP1 : ℕ := 0x1
 
@@ -787,11 +816,7 @@ def TrP1 : ℕ := 0x0
 the other. -/
 lemma cert1 : ∀ i < 1, ∀ c < 1, entry 8 TrP1 (i * 1 + c) < 1 ∧
     stepF 1 c (entry 64 StP1 i) = entry 64 StP1 (entry 8 TrP1 (i * 1 + c)) := by
-  have c0 : chk 1 1 StP1 TrP1 1 0 = true := by decide +kernel
-  intro i hi c hc
-  have := chk_spec 1 1 StP1 TrP1 1 0 c0 (i - 0) (by omega) c hc
-  rwa [show 0 + (i - 0) = i by omega] at this
-
+  exact cert_of 1 1 StP1 TrP1 [(1, 0)] (by decide +kernel) (by decide +kernel)
 lemma av0 : a 0 = 1 := by
   rw [a_dp 0 1 StP1 TrP1 (by decide +kernel) (by norm_num) cert1 (by decide +kernel)]
   decide +kernel
@@ -806,11 +831,7 @@ def TrP2 : ℕ := 0xb0b060b0b070a050a010209080908070605020403010201
 the other. -/
 lemma cert2 : ∀ i < 12, ∀ c < 2, entry 8 TrP2 (i * 2 + c) < 12 ∧
     stepF 2 c (entry 64 StP2 i) = entry 64 StP2 (entry 8 TrP2 (i * 2 + c)) := by
-  have c0 : chk 2 12 StP2 TrP2 12 0 = true := by decide +kernel
-  intro i hi c hc
-  have := chk_spec 2 12 StP2 TrP2 12 0 c0 (i - 0) (by omega) c hc
-  rwa [show 0 + (i - 0) = i by omega] at this
-
+  exact cert_of 2 12 StP2 TrP2 [(12, 0)] (by decide +kernel) (by decide +kernel)
 lemma av1 : a 1 = 88 := by
   rw [a_dp 1 12 StP2 TrP2 (by decide +kernel) (by norm_num) cert2 (by decide +kernel)]
   decide +kernel
@@ -825,11 +846,7 @@ def TrP3 : ℕ := 0x1e0b191911180f19190c0b191916151e13191916181919191919101e130d
 the other. -/
 lemma cert3 : ∀ i < 33, ∀ c < 3, entry 8 TrP3 (i * 3 + c) < 33 ∧
     stepF 3 c (entry 64 StP3 i) = entry 64 StP3 (entry 8 TrP3 (i * 3 + c)) := by
-  have c0 : chk 3 33 StP3 TrP3 33 0 = true := by decide +kernel
-  intro i hi c hc
-  have := chk_spec 3 33 StP3 TrP3 33 0 c0 (i - 0) (by omega) c hc
-  rwa [show 0 + (i - 0) = i by omega] at this
-
+  exact cert_of 3 33 StP3 TrP3 [(33, 0)] (by decide +kernel) (by decide +kernel)
 lemma av2 : a 2 = 1071 := by
   rw [a_dp 2 33 StP3 TrP3 (by decide +kernel) (by norm_num) cert3 (by decide +kernel)]
   decide +kernel
@@ -844,19 +861,7 @@ def TrP4 : ℕ := 0x3026342f3b17303030323130301f232f3b3a123030301e2f1c3030301817
 the other. -/
 lemma cert4 : ∀ i < 66, ∀ c < 4, entry 8 TrP4 (i * 4 + c) < 66 ∧
     stepF 4 c (entry 64 StP4 i) = entry 64 StP4 (entry 8 TrP4 (i * 4 + c)) := by
-  have c0 : chk 4 66 StP4 TrP4 30 0 = true := by decide +kernel
-  have c1 : chk 4 66 StP4 TrP4 30 30 = true := by decide +kernel
-  have c2 : chk 4 66 StP4 TrP4 6 60 = true := by decide +kernel
-  intro i hi c hc
-  by_cases h0 : i < 30
-  · have := chk_spec 4 66 StP4 TrP4 30 0 c0 (i - 0) (by omega) c hc
-    rwa [show 0 + (i - 0) = i by omega] at this
-  by_cases h1 : i < 60
-  · have := chk_spec 4 66 StP4 TrP4 30 30 c1 (i - 30) (by omega) c hc
-    rwa [show 30 + (i - 30) = i by omega] at this
-  have := chk_spec 4 66 StP4 TrP4 6 60 c2 (i - 60) (by omega) c hc
-  rwa [show 60 + (i - 60) = i by omega] at this
-
+  exact cert_of 4 66 StP4 TrP4 [(30, 0), (30, 30), (6, 60)] (by decide +kernel) (by decide +kernel)
 lemma av3 : a 3 = 6130 := by
   rw [a_dp 3 66 StP4 TrP4 (by decide +kernel) (by norm_num) cert4 (by decide +kernel)]
   decide +kernel
@@ -871,27 +876,7 @@ def TrP5 : ℕ := 0x4f4359544e4f3a3f544e62274f4f4f4f57564f4f4f5255504f4f313e364e
 the other. -/
 lemma cert5 : ∀ i < 111, ∀ c < 5, entry 8 TrP5 (i * 5 + c) < 111 ∧
     stepF 5 c (entry 64 StP5 i) = entry 64 StP5 (entry 8 TrP5 (i * 5 + c)) := by
-  have c0 : chk 5 111 StP5 TrP5 24 0 = true := by decide +kernel
-  have c1 : chk 5 111 StP5 TrP5 24 24 = true := by decide +kernel
-  have c2 : chk 5 111 StP5 TrP5 24 48 = true := by decide +kernel
-  have c3 : chk 5 111 StP5 TrP5 24 72 = true := by decide +kernel
-  have c4 : chk 5 111 StP5 TrP5 15 96 = true := by decide +kernel
-  intro i hi c hc
-  by_cases h0 : i < 24
-  · have := chk_spec 5 111 StP5 TrP5 24 0 c0 (i - 0) (by omega) c hc
-    rwa [show 0 + (i - 0) = i by omega] at this
-  by_cases h1 : i < 48
-  · have := chk_spec 5 111 StP5 TrP5 24 24 c1 (i - 24) (by omega) c hc
-    rwa [show 24 + (i - 24) = i by omega] at this
-  by_cases h2 : i < 72
-  · have := chk_spec 5 111 StP5 TrP5 24 48 c2 (i - 48) (by omega) c hc
-    rwa [show 48 + (i - 48) = i by omega] at this
-  by_cases h3 : i < 96
-  · have := chk_spec 5 111 StP5 TrP5 24 72 c3 (i - 72) (by omega) c hc
-    rwa [show 72 + (i - 72) = i by omega] at this
-  have := chk_spec 5 111 StP5 TrP5 15 96 c4 (i - 96) (by omega) c hc
-  rwa [show 96 + (i - 96) = i by omega] at this
-
+  exact cert_of 5 111 StP5 TrP5 [(24, 0), (24, 24), (24, 48), (24, 72), (15, 96)] (by decide +kernel) (by decide +kernel)
 lemma av4 : a 4 = 23627 := by
   rw [a_dp 4 111 StP5 TrP5 (by decide +kernel) (by norm_num) cert5 (by decide +kernel)]
   decide +kernel
@@ -906,43 +891,7 @@ def TrP6 : ℕ := 0x766888827c75765d63827c75765262587c75933b76767676768685767676
 the other. -/
 lemma cert6 : ∀ i < 168, ∀ c < 6, entry 8 TrP6 (i * 6 + c) < 168 ∧
     stepF 6 c (entry 64 StP6 i) = entry 64 StP6 (entry 8 TrP6 (i * 6 + c)) := by
-  have c0 : chk 6 168 StP6 TrP6 20 0 = true := by decide +kernel
-  have c1 : chk 6 168 StP6 TrP6 20 20 = true := by decide +kernel
-  have c2 : chk 6 168 StP6 TrP6 20 40 = true := by decide +kernel
-  have c3 : chk 6 168 StP6 TrP6 20 60 = true := by decide +kernel
-  have c4 : chk 6 168 StP6 TrP6 20 80 = true := by decide +kernel
-  have c5 : chk 6 168 StP6 TrP6 20 100 = true := by decide +kernel
-  have c6 : chk 6 168 StP6 TrP6 20 120 = true := by decide +kernel
-  have c7 : chk 6 168 StP6 TrP6 20 140 = true := by decide +kernel
-  have c8 : chk 6 168 StP6 TrP6 8 160 = true := by decide +kernel
-  intro i hi c hc
-  by_cases h0 : i < 20
-  · have := chk_spec 6 168 StP6 TrP6 20 0 c0 (i - 0) (by omega) c hc
-    rwa [show 0 + (i - 0) = i by omega] at this
-  by_cases h1 : i < 40
-  · have := chk_spec 6 168 StP6 TrP6 20 20 c1 (i - 20) (by omega) c hc
-    rwa [show 20 + (i - 20) = i by omega] at this
-  by_cases h2 : i < 60
-  · have := chk_spec 6 168 StP6 TrP6 20 40 c2 (i - 40) (by omega) c hc
-    rwa [show 40 + (i - 40) = i by omega] at this
-  by_cases h3 : i < 80
-  · have := chk_spec 6 168 StP6 TrP6 20 60 c3 (i - 60) (by omega) c hc
-    rwa [show 60 + (i - 60) = i by omega] at this
-  by_cases h4 : i < 100
-  · have := chk_spec 6 168 StP6 TrP6 20 80 c4 (i - 80) (by omega) c hc
-    rwa [show 80 + (i - 80) = i by omega] at this
-  by_cases h5 : i < 120
-  · have := chk_spec 6 168 StP6 TrP6 20 100 c5 (i - 100) (by omega) c hc
-    rwa [show 100 + (i - 100) = i by omega] at this
-  by_cases h6 : i < 140
-  · have := chk_spec 6 168 StP6 TrP6 20 120 c6 (i - 120) (by omega) c hc
-    rwa [show 120 + (i - 120) = i by omega] at this
-  by_cases h7 : i < 160
-  · have := chk_spec 6 168 StP6 TrP6 20 140 c7 (i - 140) (by omega) c hc
-    rwa [show 140 + (i - 140) = i by omega] at this
-  have := chk_spec 6 168 StP6 TrP6 8 160 c8 (i - 160) (by omega) c hc
-  rwa [show 160 + (i - 160) = i by omega] at this
-
+  exact cert_of 6 168 StP6 TrP6 [(20, 0), (20, 20), (20, 40), (20, 60), (20, 80), (20, 100), (20, 120), (20, 140), (8, 160)] (by decide +kernel) (by decide +kernel)
 lemma av5 : a 5 = 71278 := by
   rw [a_dp 5 168 StP6 TrP6 (by decide +kernel) (by norm_num) cert6 (by decide +kernel)]
   decide +kernel
@@ -957,63 +906,7 @@ def TrP7 : ℕ := 0xa595c1bab3aca4a5888fbab3aca4a57b8e82b3aca4a56e8d8175aca4ce53
 the other. -/
 lemma cert7 : ∀ i < 237, ∀ c < 7, entry 8 TrP7 (i * 7 + c) < 237 ∧
     stepF 7 c (entry 64 StP7 i) = entry 64 StP7 (entry 8 TrP7 (i * 7 + c)) := by
-  have c0 : chk 7 237 StP7 TrP7 17 0 = true := by decide +kernel
-  have c1 : chk 7 237 StP7 TrP7 17 17 = true := by decide +kernel
-  have c2 : chk 7 237 StP7 TrP7 17 34 = true := by decide +kernel
-  have c3 : chk 7 237 StP7 TrP7 17 51 = true := by decide +kernel
-  have c4 : chk 7 237 StP7 TrP7 17 68 = true := by decide +kernel
-  have c5 : chk 7 237 StP7 TrP7 17 85 = true := by decide +kernel
-  have c6 : chk 7 237 StP7 TrP7 17 102 = true := by decide +kernel
-  have c7 : chk 7 237 StP7 TrP7 17 119 = true := by decide +kernel
-  have c8 : chk 7 237 StP7 TrP7 17 136 = true := by decide +kernel
-  have c9 : chk 7 237 StP7 TrP7 17 153 = true := by decide +kernel
-  have c10 : chk 7 237 StP7 TrP7 17 170 = true := by decide +kernel
-  have c11 : chk 7 237 StP7 TrP7 17 187 = true := by decide +kernel
-  have c12 : chk 7 237 StP7 TrP7 17 204 = true := by decide +kernel
-  have c13 : chk 7 237 StP7 TrP7 16 221 = true := by decide +kernel
-  intro i hi c hc
-  by_cases h0 : i < 17
-  · have := chk_spec 7 237 StP7 TrP7 17 0 c0 (i - 0) (by omega) c hc
-    rwa [show 0 + (i - 0) = i by omega] at this
-  by_cases h1 : i < 34
-  · have := chk_spec 7 237 StP7 TrP7 17 17 c1 (i - 17) (by omega) c hc
-    rwa [show 17 + (i - 17) = i by omega] at this
-  by_cases h2 : i < 51
-  · have := chk_spec 7 237 StP7 TrP7 17 34 c2 (i - 34) (by omega) c hc
-    rwa [show 34 + (i - 34) = i by omega] at this
-  by_cases h3 : i < 68
-  · have := chk_spec 7 237 StP7 TrP7 17 51 c3 (i - 51) (by omega) c hc
-    rwa [show 51 + (i - 51) = i by omega] at this
-  by_cases h4 : i < 85
-  · have := chk_spec 7 237 StP7 TrP7 17 68 c4 (i - 68) (by omega) c hc
-    rwa [show 68 + (i - 68) = i by omega] at this
-  by_cases h5 : i < 102
-  · have := chk_spec 7 237 StP7 TrP7 17 85 c5 (i - 85) (by omega) c hc
-    rwa [show 85 + (i - 85) = i by omega] at this
-  by_cases h6 : i < 119
-  · have := chk_spec 7 237 StP7 TrP7 17 102 c6 (i - 102) (by omega) c hc
-    rwa [show 102 + (i - 102) = i by omega] at this
-  by_cases h7 : i < 136
-  · have := chk_spec 7 237 StP7 TrP7 17 119 c7 (i - 119) (by omega) c hc
-    rwa [show 119 + (i - 119) = i by omega] at this
-  by_cases h8 : i < 153
-  · have := chk_spec 7 237 StP7 TrP7 17 136 c8 (i - 136) (by omega) c hc
-    rwa [show 136 + (i - 136) = i by omega] at this
-  by_cases h9 : i < 170
-  · have := chk_spec 7 237 StP7 TrP7 17 153 c9 (i - 153) (by omega) c hc
-    rwa [show 153 + (i - 153) = i by omega] at this
-  by_cases h10 : i < 187
-  · have := chk_spec 7 237 StP7 TrP7 17 170 c10 (i - 170) (by omega) c hc
-    rwa [show 170 + (i - 170) = i by omega] at this
-  by_cases h11 : i < 204
-  · have := chk_spec 7 237 StP7 TrP7 17 187 c11 (i - 187) (by omega) c hc
-    rwa [show 187 + (i - 187) = i by omega] at this
-  by_cases h12 : i < 221
-  · have := chk_spec 7 237 StP7 TrP7 17 204 c12 (i - 204) (by omega) c hc
-    rwa [show 204 + (i - 204) = i by omega] at this
-  have := chk_spec 7 237 StP7 TrP7 16 221 c13 (i - 221) (by omega) c hc
-  rwa [show 221 + (i - 221) = i by omega] at this
-
+  exact cert_of 7 237 StP7 TrP7 [(17, 0), (17, 17), (17, 34), (17, 51), (17, 68), (17, 85), (17, 102), (17, 119), (17, 136), (17, 153), (17, 170), (17, 187), (17, 204), (16, 221)] (by decide +kernel) (by decide +kernel)
 lemma av6 : a 6 = 181885 := by
   rw [a_dp 6 237 StP7 TrP7 (by decide +kernel) (by norm_num) cert7 (by decide +kernel)]
   decide +kernel

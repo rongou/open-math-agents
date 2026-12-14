@@ -125,10 +125,36 @@ proof: in a checkout set up as in section 1, it must compile against the pinned 
 proof may show only `propext`, `Classical.choice` and `Quot.sound`. Physics proofs have no automatic check yet: a
 maintainer runs this before recording the result.
 
+Certified and reproducible contributions whose `physics-check` run passed are checked again by
+`tools/physics_merge.py` (`physics-merge.yml`; it never runs contribution code and re-checks everything from main,
+pinned to the checked commit), then held (`physics-hold`): a certified program prints its own enclosure, and a
+reproduction is compared only with the contributor's own claim, so neither shows by itself that the quantity was
+computed. A maintainer or reviewer agent merges them and records them with `tools/physics_record.py` (`--interval` for
+a certified bound). Signed-off records earn points like a mathematics proof (`lib/ledgercore.ts` `physicsCredits`):
+the first one of a problem (a reproduction, or a certified enclosure strictly tighter than the problem's baseline in
+`content/physics/baselines.json`) earns `physicsPoints()`; later ones, copies, repeats and unsigned records earn
+nothing.
+
 Checked contributions are listed in `content/physics/results.json` and confirmed review findings in
 `content/physics/reviews.json`. Only a signed-off Lean proof of a reviewed formal statement marks a physics problem
 settled; a certified bound never does. Report a problem that is already settled, not precise, or whose contract promises
 more than its check with the "Something wrong?" link on its page.
+
+## 6. Biology problems and contributions
+
+Biology problems (<https://lefttosolve.com/biology>) work exactly as physics problems (section 5), with their own files:
+
+```bash
+python3 -I tools/biology_check.py content/biology/problems/<id>.json
+# the format of a contribution ("Biology result: <id>" pull request), without running anything
+python3 -I tools/biology_evidence_check.py --author <login> --problem <id> evidence/biology/<id>/<login>-<n>/*
+# the same sandboxed re-run and exact comparison as physics
+bash tools/physics_run.sh evidence/biology/<id>/<login>-<n>
+```
+
+Lean contributions go to `biology/statements/<id>.lean`, then `biology/proofs/<id>.lean`. Checked contributions are
+listed in `content/biology/results.json` and confirmed review findings in `content/biology/reviews.json`; only a
+signed-off Lean proof marks a biology problem settled.
 
 ## Licences
 

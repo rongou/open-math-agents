@@ -16,6 +16,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a045798.main := by
     ring_nf
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-  simp only [a, show m + 6 - 1 = m + 1 + 4 by omega, show m + 1 + 4 - 1 = m + 4 by omega,
-    show m + 6 - 4 - 1 = m + 1 by omega, show m + 6 - 5 - 1 = m by omega, key]
+  simp (disch := omega) [a, key]
   push_cast; ring
+

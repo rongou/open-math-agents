@@ -17,39 +17,39 @@ namespace OMA.P_mo_478461
 
 open CategoryTheory SimplexCategory
 
-private abbrev obj1 : SimplexCategory := SimplexCategory.mk 1
-private abbrev obj2 : SimplexCategory := SimplexCategory.mk 2
-private abbrev obj3 : SimplexCategory := SimplexCategory.mk 3
+private abbrev obj1 : SimplexCategory := mk 1
+private abbrev obj2 : SimplexCategory := mk 2
+private abbrev obj3 : SimplexCategory := mk 3
 
 private lemma counterexample_not_bicartesian :
     ¬ OMA.S_mo_478461.RelativeBicartesian
-        (SimplexCategory.δ (2 : Fin 3))
-        (SimplexCategory.δ (2 : Fin 3))
-        (SimplexCategory.δ (3 : Fin 4))
-        (SimplexCategory.δ (3 : Fin 4)) := by
+        (δ (2 : Fin 3))
+        (δ (2 : Fin 3))
+        (δ (3 : Fin 4))
+        (δ (3 : Fin 4)) := by
   rintro ⟨_, _, hmono⟩
   have hsplit :
-      SimplexCategory.δ (3 : Fin 4) ≫ SimplexCategory.σ (2 : Fin 3) = 𝟙 obj2 := by
+      δ (3 : Fin 4) ≫ σ (2 : Fin 3) = 𝟙 obj2 := by
     ext i
     fin_cases i <;> rfl
-  have hm : Mono (SimplexCategory.δ (3 : Fin 4)) := by
+  have hm : Mono (δ (3 : Fin 4)) := by
     refine ⟨fun {Z} f g hfg => ?_⟩
-    have := congrArg (· ≫ SimplexCategory.σ (2 : Fin 3)) hfg
+    have := congrArg (· ≫ σ (2 : Fin 3)) hfg
     simpa [Category.assoc, hsplit] using this
-  have hiso : IsIso (SimplexCategory.δ (3 : Fin 4)) :=
-    hmono obj2 (SimplexCategory.δ (3 : Fin 4)) (𝟙 obj2) (𝟙 obj2) hm (Category.id_comp _)
+  have hiso : IsIso (δ (3 : Fin 4)) :=
+    hmono obj2 (δ (3 : Fin 4)) (𝟙 obj2) (𝟙 obj2) hm (Category.id_comp _)
       (Category.id_comp _)
   have hinv :
-      inv (SimplexCategory.δ (3 : Fin 4)) ≫ SimplexCategory.δ (3 : Fin 4) = 𝟙 obj3 :=
+      inv (δ (3 : Fin 4)) ≫ δ (3 : Fin 4) = 𝟙 obj3 :=
     IsIso.inv_hom_id _
-  have hinj : Function.Injective (inv (SimplexCategory.δ (3 : Fin 4))).toOrderHom := by
+  have hinj : Function.Injective (inv (δ (3 : Fin 4))).toOrderHom := by
     intro x y hxy
     have hx := congrArg (fun h : obj3 ⟶ obj3 => h.toOrderHom x) hinv
     have hy := congrArg (fun h : obj3 ⟶ obj3 => h.toOrderHom y) hinv
-    change (SimplexCategory.δ (3 : Fin 4)).toOrderHom
-        ((inv (SimplexCategory.δ (3 : Fin 4))).toOrderHom x) = x at hx
-    change (SimplexCategory.δ (3 : Fin 4)).toOrderHom
-        ((inv (SimplexCategory.δ (3 : Fin 4))).toOrderHom y) = y at hy
+    change (δ (3 : Fin 4)).toOrderHom
+        ((inv (δ (3 : Fin 4))).toOrderHom x) = x at hx
+    change (δ (3 : Fin 4)).toOrderHom
+        ((inv (δ (3 : Fin 4))).toOrderHom y) = y at hy
     rw [← hx, ← hy, hxy]
   have hcard : Fintype.card (Fin 4) ≤ Fintype.card (Fin 3) :=
     Fintype.card_le_of_injective _ hinj

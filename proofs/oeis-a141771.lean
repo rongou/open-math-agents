@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a141771
-import Mathlib
 
 open PowerSeries
 
@@ -22,25 +21,6 @@ theorem a141771_SdS (S : ℚ⟦X⟧) (hS2 : S ^ 2 = 1 - 4 * X) : S * d⁄dX ℚ 
     rw [this, ← e2] at h
     linear_combination h
   exact mul_left_cancel₀ a141771_two_ne h2
-
-theorem a141771_s_rec (S : ℚ⟦X⟧) (hS2 : S ^ 2 = 1 - 4 * X) (n : ℕ) :
-    ((n : ℚ) + 1) * coeff (n + 1) S = (4 * (n : ℚ) - 2) * coeff n S := by
-  have hE : d⁄dX ℚ S - X * (C (4:ℚ) * d⁄dX ℚ S) = C (-2 : ℚ) * S := by
-    have e4 : (4 : ℚ⟦X⟧) = C (4 : ℚ) := (map_ofNat C 4).symm
-    have e2 : C (-2 : ℚ) = -2 := by rw [map_neg, map_ofNat]
-    rw [← e4, e2]
-    have h := a141771_SdS S hS2
-    linear_combination S * h - (d⁄dX ℚ S) * hS2
-  have hc := congrArg (coeff n) hE
-  cases n with
-  | zero =>
-    rw [map_sub, coeff_zero_X_mul, coeff_C_mul, coeff_derivative] at hc
-    push_cast at hc ⊢
-    linarith
-  | succ m =>
-    rw [map_sub, coeff_succ_X_mul, coeff_C_mul, coeff_C_mul, coeff_derivative, coeff_derivative] at hc
-    push_cast at hc ⊢
-    linarith
 
 theorem a141771_b_rec (S : ℚ⟦X⟧) (hS2 : S ^ 2 = 1 - 4 * X) (hS0 : coeff 0 S = 1) (n : ℕ) :
     ((n : ℚ) + 1) * coeff (n + 1) S⁻¹ = (4 * (n : ℚ) + 2) * coeff n S⁻¹ := by
@@ -66,19 +46,18 @@ theorem a141771_b_rec (S : ℚ⟦X⟧) (hS2 : S ^ 2 = 1 - 4 * X) (hS0 : coeff 0 
 theorem a141771_sb (S : ℚ⟦X⟧) (hS2 : S ^ 2 = 1 - 4 * X) (hS0 : coeff 0 S = 1) (n : ℕ) :
     (2 * (n : ℚ) - 1) * coeff n S = -coeff n S⁻¹ := by
   have hc0 : constantCoeff S ≠ 0 := by rw [← coeff_zero_eq_constantCoeff_apply, hS0]; norm_num
-  induction n with
-  | zero =>
-    have hB0 : coeff 0 S⁻¹ = 1 := by
-      rw [coeff_zero_eq_constantCoeff_apply, constantCoeff_inv, ← coeff_zero_eq_constantCoeff_apply,
-        hS0, inv_one]
-    rw [hB0, hS0]; norm_num
-  | succ m ih =>
-    have h1 := a141771_s_rec S hS2 m
-    have h2 := a141771_b_rec S hS2 hS0 m
-    have hm : ((m : ℚ) + 1) ≠ 0 := by positivity
-    apply mul_left_cancel₀ hm
-    push_cast
-    linear_combination (2 * (m : ℚ) + 1) * h1 + h2 + (4 * (m : ℚ) + 2) * ih
+  have hSB := PowerSeries.mul_inv_cancel S hc0
+  have hE : X * (C (2 : ℚ) * d⁄dX ℚ S) - S = -S⁻¹ := by
+    rw [map_ofNat]
+    apply mul_left_cancel₀ (left_ne_zero_of_mul_eq_one hSB)
+    linear_combination 2 * X * a141771_SdS S hS2 - hS2 + hSB
+  have hc := congrArg (coeff n) hE
+  cases n with
+  | zero => simpa using hc
+  | succ m =>
+    simp only [map_sub, coeff_succ_X_mul, coeff_C_mul, coeff_derivative, map_neg] at hc
+    push_cast at hc ⊢
+    linarith
 
 theorem a141771_main_rel (S G : ℚ⟦X⟧) (hS2 : S ^ 2 = 1 - 4 * X) (hS0 : coeff 0 S = 1)
     (hG : 2 * X * S * (1 + S) ^ 3 * G = (1 - S) * S * (1 + S) ^ 3 + 16 * X ^ 4) :

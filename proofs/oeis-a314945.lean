@@ -57,16 +57,8 @@ def pot (v : V) (i : Fin 6) : ℤ := Ac i * v.1 + Bc i * v.2.1 + Cc v.2.2 i
 /-- The largest facet potential at v. -/
 def F (v : V) : ℤ := max (max (max (max (max (pot v 0) (pot v 1)) (pot v 2)) (pot v 3)) (pot v 4)) (pot v 5)
 
-theorem le_F0 (v : V) : pot v 0 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_refl _)))))
-theorem le_F1 (v : V) : pot v 1 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _))))
-theorem le_F2 (v : V) : pot v 2 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_of_le_left (le_max_right _ _)))
-theorem le_F3 (v : V) : pot v 3 ≤ F v := le_max_of_le_left (le_max_of_le_left (le_max_right _ _))
-theorem le_F4 (v : V) : pot v 4 ≤ F v := le_max_of_le_left (le_max_right _ _)
-theorem le_F5 (v : V) : pot v 5 ≤ F v := le_max_right _ _
-
 theorem le_F (v : V) (i : Fin 6) : pot v i ≤ F v := by
-  fin_cases i
-  exacts [le_F0 v, le_F1 v, le_F2 v, le_F3 v, le_F4 v, le_F5 v]
+  fin_cases i <;> simp [F]
 
 theorem F_le (v : V) (t : ℤ) (h0 : pot v 0 ≤ t) (h1 : pot v 1 ≤ t) (h2 : pot v 2 ≤ t) (h3 : pot v 3 ≤ t) (h4 : pot v 4 ≤ t) (h5 : pot v 5 ≤ t) : F v ≤ t :=
   max_le (max_le (max_le (max_le (max_le (h0) h1) h2) h3) h4) h5
@@ -82,12 +74,6 @@ theorem exists_F (v : V) : ∃ i, F v = pot v i :=
   max_ex (max_ex (max_ex (max_ex (max_ex (⟨0, rfl⟩) ⟨1, rfl⟩) ⟨2, rfl⟩) ⟨3, rfl⟩) ⟨4, rfl⟩) ⟨5, rfl⟩
 
 /-- A statement about every vertex class follows from the statements about each class. -/
-theorem cls (P : Fin 9 → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (h4 : P 4) (h5 : P 5) (h6 : P 6) (h7 : P 7) (h8 : P 8) : ∀ s, P s := by
-  intro s
-  fin_cases s
-  exacts [h0, h1, h2, h3, h4, h5, h6, h7, h8]
-
-/-- The change of the potential of facet j along the edge e. -/
 def dl (e : Fin 9 × Fin 9 × ℤ × ℤ) (j : Fin 6) : ℤ := Ac j * e.2.2.1 + Bc j * e.2.2.2 + Cc e.2.1 j - Cc e.1 j
 
 theorem E_step : ∀ e ∈ E, ∀ j : Fin 6, dl e j ≤ 1 ∧ -dl e j ≤ 1 := by
@@ -1394,13 +1380,6 @@ theorem b_shift (n : ℕ) (hn : 1 ≤ n) : b (n + 9) = b n + 1 * dv (n - 1) := b
   ring
 
 /-- b on the residue class of 1 + j mod 9. -/
-theorem b_res (k j : ℕ) (hj : j < 9) : b (9 * k + (1 + j)) = dv j * k + tblV j := by
-  rw [b, if_neg (show ¬ (9 * k + (1 + j) < 1) by omega),
-    show 9 * k + (1 + j) - 1 = j + 9 * k by omega, dv, dv, Nat.add_mul_mod_self_left,
-    Nat.add_mul_div_left _ _ (by norm_num : 0 < 9), Nat.mod_eq_of_lt hj, Nat.div_eq_of_lt hj]
-  ring
-
-/-- The growth of S over one period at each residue mod 9. -/
 def GsT : List ℤ := [44, 44, 44, 44, 44, 44, 44, 44, 44]
 
 theorem Gs_tab : ∀ r : ℕ, r < 9 → GsN (r : ℤ) = GsT.getD r 0 := by
@@ -1601,52 +1580,6 @@ theorem a_eq_b (n : ℕ) : a n = b n := by
     rw [S_eq_b n h] at h1
     exact_mod_cast h1
 
-theorem dconst_base : ∀ r : ℕ, r < 9 → dtabV r = 44 := by
-  decide +kernel
-theorem dv_const : ∀ t : ℕ, dv t = 44 := by
-  intro t
-  rw [dv]
-  exact dconst_base _ (Nat.mod_lt _ (by norm_num))
-
-/-- The step a(n + 9) = a(n) + 44 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 9) = a n + 44 := by
-  rw [a_eq_b, a_eq_b, b_step n hn, dv_const]
-
-/-- The steps and the values on one period, by the kernel. -/
-theorem closed_vals : dv 0 = 44 ∧ tblV 0 = 5 ∧ dv 1 = 44 ∧ tblV 1 = 9 ∧ dv 2 = 44 ∧ tblV 2 = 14 ∧ dv 3 = 44 ∧ tblV 3 = 20 ∧ dv 4 = 44 ∧ tblV 4 = 24 ∧ dv 5 = 44 ∧ tblV 5 = 30 ∧ dv 6 = 44 ∧ tblV 6 = 35 ∧ dv 7 = 44 ∧ tblV 7 = 39 ∧ dv 8 = 44 ∧ tblV 8 = 44 := by
-  decide +kernel
-
-/-- The closed form per residue of n mod 9, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (9 * k + 1) = 44 * k + 5 ∧
-    a (9 * k + 2) = 44 * k + 9 ∧
-    a (9 * k + 3) = 44 * k + 14 ∧
-    a (9 * k + 4) = 44 * k + 20 ∧
-    a (9 * k + 5) = 44 * k + 24 ∧
-    a (9 * k + 6) = 44 * k + 30 ∧
-    a (9 * k + 7) = 44 * k + 35 ∧
-    a (9 * k + 8) = 44 * k + 39 ∧
-    a (9 * k + 9) = 44 * k + 44 := by
-  obtain ⟨c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17⟩ := closed_vals
-  simp only [a_eq_b]
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 9 * k + 1 = 9 * k + (1 + 0) from rfl, b_res k 0 (by norm_num), c0, c1]
-  · rw [show 9 * k + 2 = 9 * k + (1 + 1) from rfl, b_res k 1 (by norm_num), c2, c3]
-  · rw [show 9 * k + 3 = 9 * k + (1 + 2) from rfl, b_res k 2 (by norm_num), c4, c5]
-  · rw [show 9 * k + 4 = 9 * k + (1 + 3) from rfl, b_res k 3 (by norm_num), c6, c7]
-  · rw [show 9 * k + 5 = 9 * k + (1 + 4) from rfl, b_res k 4 (by norm_num), c8, c9]
-  · rw [show 9 * k + 6 = 9 * k + (1 + 5) from rfl, b_res k 5 (by norm_num), c10, c11]
-  · rw [show 9 * k + 7 = 9 * k + (1 + 6) from rfl, b_res k 6 (by norm_num), c12, c13]
-  · rw [show 9 * k + 8 = 9 * k + (1 + 7) from rfl, b_res k 7 (by norm_num), c14, c15]
-  · rw [show 9 * k + 9 = 9 * k + (1 + 8) from rfl, b_res k 8 (by norm_num), c16, c17]
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 9, 14, 20, 24, 30, 35, 39, 44, 49, 53, 58, 64, 68, 74, 79, 83, 88, 93, 97, 102, 108, 112, 118, 123, 127, 132, 137, 141, 146, 152, 156, 162, 167, 171, 176, 181, 185, 190, 196, 200, 206, 211, 215, 220, 225, 229, 234, 240] := by
-  rw [show a = b from funext a_eq_b]
-  decide +kernel
-
-/-- The steps satisfy the recurrence, on one period of the residues. -/
 theorem drec_base : ∀ t : ℕ, t < 9 → (dv (t + 10) : ℤ) = (dv (t + 9) : ℤ) + (dv (t + 1) : ℤ) - (dv (t + 0) : ℤ) := by
   decide +kernel
 
@@ -1739,25 +1672,6 @@ theorem gf : PowerSeries.mk (fun n => (a n : ℚ)) * (X ^ 10 - X ^ 9 - X + 1) =
 
 /-- The recurrence. -/
 theorem recur : ∀ n : ℕ, 10 < n → (a n : ℤ) = a (n - 1) + a (n - 9) - a (n - 10) := Count.recur
-
-/-- Controls: the entry's data a(0..49). -/
-theorem controls : (List.range 50).map a =
-    [1, 5, 9, 14, 20, 24, 30, 35, 39, 44, 49, 53, 58, 64, 68, 74, 79, 83, 88, 93, 97, 102, 108, 112, 118, 123, 127, 132, 137, 141, 146, 152, 156, 162, 167, 171, 176, 181, 185, 190, 196, 200, 206, 211, 215, 220, 225, 229, 234, 240] := Count.controls
-
-/-- The step a(n + 9) = a(n) + 44 for n ≥ 1. -/
-theorem a_step (n : ℕ) (hn : 1 ≤ n) : a (n + 9) = a n + 44 := Count.a_step n hn
-
-/-- The closed form per residue of n mod 9, for n ≥ 1. -/
-theorem a_closed (k : ℕ) :
-    a (9 * k + 1) = 44 * k + 5 ∧
-    a (9 * k + 2) = 44 * k + 9 ∧
-    a (9 * k + 3) = 44 * k + 14 ∧
-    a (9 * k + 4) = 44 * k + 20 ∧
-    a (9 * k + 5) = 44 * k + 24 ∧
-    a (9 * k + 6) = 44 * k + 30 ∧
-    a (9 * k + 7) = 44 * k + 35 ∧
-    a (9 * k + 8) = 44 * k + 39 ∧
-    a (9 * k + 9) = 44 * k + 44 := Count.a_closed k
 
 open PowerSeries in
 /-- main of the statement, word for word. -/

@@ -53,7 +53,6 @@ theorem code_tail (sep : β) (r : α → List β) (v : List α) :
     simp only [code,List.flatMap_cons,List.cons_append,List.append_assoc] at ih ⊢
     rw [ih]
     simp
-private theorem d6sync1 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -72,7 +71,6 @@ theorem split_tail (sep : β) (r : α → List β)
     · intro b hb
       exact beq_eq_false_iff_ne.mpr (fun he => hzero a (he ▸ hb))
     · simp
-private theorem d6sync2 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -84,7 +82,6 @@ theorem split_code (sep : β) (r : α → List β)
   rw [code_tail]
   simp only [List.splitOnP_cons_eq_if_modifyHead,beq_self_eq_true,ite_true]
   simpa using congrArg (List.cons ([] : List β)) (split_tail sep r hzero v [])
-private theorem d6sync3 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -98,7 +95,6 @@ theorem code_injective (sep : β) (r : α → List β)
   rw [split_code sep r hzero u,split_code sep r hzero v] at h
   have hm : u.map r = v.map r := by simpa using h
   exact (List.map_injective_iff.mpr hinj) hm
-private theorem d6sync4 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -112,7 +108,6 @@ theorem code_reverse (sep : β) (r : α → List β)
   apply List.flatMap_congr
   intro a ha
   simp [Function.comp_def,hpal]
-private theorem d6sync5 : True := True.intro
 end
 
 end D6.RichMarkedCode
@@ -126,14 +121,12 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem no_zero (i : Fin 10) : 0 ∉ tails i := by fin_cases i <;> decide +kernel
-private theorem d6sync6 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem tails_pal (i : Fin 10) : (tails i).reverse = tails i := by fin_cases i <;> decide +kernel
-private theorem d6sync7 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -142,7 +135,6 @@ mutual
 theorem tails_inj : Function.Injective tails := by
   change ∀ i j : Fin 10, tails i = tails j → i = j
   decide +kernel
-private theorem d6sync8 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -150,7 +142,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem letters_small (i : Fin 10) : ∀ a ∈ tails i, a < 5 := by
   fin_cases i <;> decide +kernel
-private theorem d6sync9 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -175,7 +166,6 @@ mutual
 theorem code_cons (sep : β) (r : α → List β) (a : α) (z : List α) :
     code sep r (a::z) = sep::(r a++code sep r z) := by
   simp [code,List.append_assoc]
-private theorem d6sync10 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -190,7 +180,6 @@ theorem skip_nonmarker (sep : β) (r u v : List β) (hr : sep ∉ r) :
     have hz : sep ∉ r := fun h => hr (by simp [h])
     simpa only [List.cons_append,List.infix_cons_iff,List.cons_prefix_cons,
       hne,false_and,false_or] using ih hz
-private theorem d6sync11 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -216,7 +205,6 @@ theorem gap_prefix (sep : β) (r s t u : List β)
       simp only [List.cons_append,List.cons_prefix_cons,List.cons.injEq]
       rw [ih s hr' hs']
       tauto
-private theorem d6sync12 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -247,7 +235,6 @@ theorem code_prefix_iff (sep : β) (r : α → List β)
       simp only [List.cons_prefix_cons,true_and]
       rw [hg,ih]
       exact and_congr hinj.eq_iff Iff.rfl
-private theorem d6sync13 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -282,7 +269,6 @@ theorem code_infix_iff (sep : β) (r : α → List β)
           simpa only [code,List.flatMap_cons,List.cons_append,List.append_assoc] using
             skip_nonmarker sep (r b) (r a++code sep r z) (code sep r x) (hzero b)
         exact hh.trans ih
-private theorem d6sync14 : True := True.intro
 end
 
 end D6.RichParsing
@@ -303,7 +289,6 @@ mutual
 theorem sigma_cons (sep : β) (r : α → List β) (c : α) (u : List α) :
     sigma sep r (c::u) = r c++sep::sigma sep r u := by
   simp [sigma,List.append_assoc]
-private theorem d6sync15 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -311,7 +296,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem sigma_append (sep : β) (r : α → List β) (u v : List α) :
     sigma sep r (u++v) = sigma sep r u++sigma sep r v := by simp [sigma]
-private theorem d6sync16 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -320,7 +304,6 @@ mutual
 theorem sigma_concat (sep : β) (r : α → List β) (u : List α) (c : α) :
     sigma sep r (u++[c]) = sigma sep r u++r c++[sep] := by
   simp [sigma,List.append_assoc]
-private theorem d6sync17 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -339,7 +322,6 @@ theorem split_first_marker {sep : β} {X S A R : List β} (hX : sep ∉ X)
     | cons y c'' =>
       simp at hR; obtain ⟨rfl,-⟩ := hR
       exact absurd (by rw [hX']; simp) hX
-private theorem d6sync18 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -372,7 +354,6 @@ theorem sigma_prefix (sep : β) (r : α → List β) (hzero : ∀ a, sep ∉ r a
   have ht := congrArg (sigma sep r) hu
   rw [sigma_append,h] at ht
   exact (List.append_right_inj (sigma sep r v)).mp ht
-private theorem d6sync19 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -381,7 +362,6 @@ mutual
 theorem exists_concat {u : List α} (hu : u ≠ []) : ∃ u' c, u=u'++[c] := by
   obtain ⟨u',c,h⟩ := (List.eq_nil_or_concat u).resolve_left hu
   exact ⟨u',c,by simpa using h⟩
-private theorem d6sync20 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -391,7 +371,6 @@ theorem sigma_last (sep : β) (r : α → List β) {u : List α} (hu : u ≠ [])
     ∃ S, sigma sep r u = S++[sep] := by
   obtain ⟨u',c,rfl⟩ := exists_concat hu
   exact ⟨sigma sep r u'++r c,by rw [sigma_concat]⟩
-private theorem d6sync21 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -411,7 +390,6 @@ theorem prefix_block_of {sep : β} {Bd S B Q : List β} {z : β} (hB : sep ∉ B
       simp at hR; obtain ⟨rfl,-⟩ := hR
       rw [hX']
       exact ⟨c''++[sep],by simp⟩
-private theorem d6sync22 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -436,7 +414,6 @@ theorem suffix_pad_of {sep : β} {P S Bd x : List β} {y : β} (hx : sep ∉ x)
           | nil => exfalso; simp at ht; obtain ⟨-,rfl⟩ := ht; simp at hl'
           | cons a t => simp at ht; exact ⟨t,ht.2⟩
         exact absurd (h₅.subset (by simp)) hx
-private theorem d6sync23 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -491,7 +468,6 @@ theorem image_edge_iff (L : Set (List α))
       simp [sigma,List.append_assoc]
     rw [hh,←hp,←hq]
     simp [List.append_assoc]
-private theorem d6sync24 : True := True.intro
 end
 
 end D6.RichImageEdges
@@ -519,7 +495,6 @@ theorem iter_append (sep : α) (r : α → List α) (n : ℕ) (u v : List α) :
   induction n with
   | zero => rfl
   | succ n ih => simp only [iter,ih,sigma_append]
-private theorem d6sync25 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -530,7 +505,6 @@ theorem iter_comp (sep : α) (r : α → List α) (n m : ℕ) (u : List α) :
   induction n with
   | zero => simp [iter]
   | succ n ih => simp only [Nat.succ_add,iter,ih]
-private theorem d6sync26 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -541,7 +515,6 @@ theorem iter_infix (sep : α) (r : α → List α) (n : ℕ) {u v : List α}
   induction n with
   | zero => exact h
   | succ n ih => exact ih.flatMap (fun a => r a++[sep])
-private theorem d6sync27 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -552,7 +525,6 @@ theorem sigma_eq_nil (sep : α) (r : α → List α) {u : List α}
   cases u with
   | nil => rfl
   | cons a u => simp [D6.RichImageEdges.sigma] at h
-private theorem d6sync28 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -563,7 +535,6 @@ theorem iter_ne_nil (sep : α) (r : α → List α) (n : ℕ) {u : List α} (hu 
   induction n with
   | zero => exact hu
   | succ n ih => exact fun h => ih (sigma_eq_nil sep r h)
-private theorem d6sync29 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -571,7 +542,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem singleton_mem (sep : α) (r : α → List α) (a : α) : [a] ∈ lang sep r :=
   ⟨0,a,List.infix_rfl⟩
-private theorem d6sync30 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -579,7 +549,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem iter_mem (sep : α) (r : α → List α) (n : ℕ) (a : α) :
     iter sep r n [a] ∈ lang sep r := ⟨n,a,List.infix_rfl⟩
-private theorem d6sync31 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -589,7 +558,6 @@ theorem lang_factorial (sep : α) (r : α → List α) :
     ∀ u ∈ lang sep r, ∀ v, v <:+: u → v ∈ lang sep r := by
   rintro u ⟨n,a,hu⟩ v hv
   exact ⟨n,a,hv.trans hu⟩
-private theorem d6sync32 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -599,7 +567,6 @@ theorem sigma_closed (sep : α) (r : α → List α) {u : List α} (hu : u ∈ l
     sigma sep r u ∈ lang sep r := by
   rcases hu with ⟨n,a,h⟩
   exact ⟨n+1,a,h.flatMap (fun a => r a++[sep])⟩
-private theorem d6sync33 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -620,7 +587,6 @@ theorem lang_image (sep : α) (r : α → List α)
     | succ n => exact ⟨iter sep r n [a],iter_mem sep r n a,h⟩
   · rintro ⟨u,hu,hw⟩
     exact lang_factorial sep r _ (sigma_closed sep r hu) _ hw
-private theorem d6sync34 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -636,7 +602,6 @@ theorem left_context {A B w : List α} (hA : A ≠ []) (h : w <:+: B) :
     P++(c::w)++u = (P++[c])++w++u := by simp [List.append_assoc]
     _ = (A++l)++w++u := by rw [←hP]
     _ = A++B := by rw [←he]; simp [List.append_assoc]
-private theorem d6sync35 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -652,7 +617,6 @@ theorem lang_left_extendible (sep : α) (r : α → List α)
     simpa only [show [b,a]=[b]++[a] by rfl,iter_append] using iter_infix sep r n hbc
   obtain ⟨d,hd⟩ := left_context (iter_ne_nil sep r n (by simp : [b] ≠ [])) hv
   exact ⟨d,n+k,c,hd.trans hh⟩
-private theorem d6sync36 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -665,7 +629,6 @@ theorem code_closed (sep : α) (r : α → List α)
   apply lang_factorial sep r _ (sigma_closed sep r ha)
   refine ⟨r a,[],?_⟩
   simp [D6.RichImageEdges.sigma_cons,code_tail,sigma]
-private theorem d6sync37 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -684,7 +647,6 @@ theorem palindromic_hull (sep : α) (r : α → List α)
     · apply (hsub.flatMap (fun a => r a++[sep])).trans
       rw [code_tail]
       exact (List.suffix_cons sep (sigma sep r P)).isInfix
-private theorem d6sync38 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -698,7 +660,6 @@ theorem lang_reversal (sep : α) (r : α → List α)
   obtain ⟨P,hP,hpalP,hsub⟩ := palindromic_hull sep r hext hpal n a
   apply lang_factorial sep r P hP
   simpa only [hpalP] using (hw.trans hsub).reverse
-private theorem d6sync39 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -714,7 +675,6 @@ theorem lang_biextendible (sep : α) (r : α → List α)
     simpa only [List.reverse_cons,List.reverse_reverse] using lang_reversal sep r hext hpal _ hb
   obtain ⟨a,ha⟩ := hext _ hbr
   exact ⟨a,b,ha⟩
-private theorem d6sync40 : True := True.intro
 end
 
 end D6.RichLanguage
@@ -733,28 +693,24 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem r10_nozero : ∀ a : Fin 10, (0 : Fin 10) ∉ r10 a := by decide +kernel
-private theorem d6sync41 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem r9_nozero : ∀ a : Fin 9, (0 : Fin 9) ∉ r9 a := by decide +kernel
-private theorem d6sync42 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem r10_pal : ∀ a : Fin 10, (r10 a).reverse=r10 a := by decide +kernel
-private theorem d6sync43 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem r9_pal : ∀ a : Fin 9, (r9 a).reverse=r9 a := by decide +kernel
-private theorem d6sync44 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -763,7 +719,6 @@ mutual
 theorem r10_inj : Function.Injective r10 := by
   change ∀ a b : Fin 10, r10 a=r10 b → a=b
   decide +kernel
-private theorem d6sync45 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -772,21 +727,18 @@ mutual
 theorem r9_inj : Function.Injective r9 := by
   change ∀ a b : Fin 9, r9 a=r9 b → a=b
   decide +kernel
-private theorem d6sync46 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem r10_cover : ∀ a : Fin 10, ∃ b, a ∈ r10 b++[0] := by decide +kernel
-private theorem d6sync47 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem r9_cover : ∀ a : Fin 9, ∃ b, a ∈ r9 b++[0] := by decide +kernel
-private theorem d6sync48 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -804,7 +756,6 @@ theorem r10_pred (a : Fin 10) : ∃ b, [b,a] ∈ lang 0 r10 := by
   · exact ⟨0,8,0,by decide +kernel⟩
   · exact ⟨0,9,0,by decide +kernel⟩
   · exact ⟨9,10,0,by decide +kernel⟩
-private theorem d6sync49 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -821,7 +772,6 @@ theorem r9_pred (a : Fin 9) : ∃ b, [b,a] ∈ lang 0 r9 := by
   · exact ⟨0,7,0,by decide +kernel⟩
   · exact ⟨0,8,0,by decide +kernel⟩
   · exact ⟨8,9,0,by decide +kernel⟩
-private theorem d6sync50 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -829,7 +779,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem source10_left : ∀ v ∈ lang 0 r10, ∃ a, a::v ∈ lang 0 r10 :=
   lang_left_extendible 0 r10 r10_pred
-private theorem d6sync51 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -837,7 +786,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem source9_left : ∀ v ∈ lang 0 r9, ∃ a, a::v ∈ lang 0 r9 :=
   lang_left_extendible 0 r9 r9_pred
-private theorem d6sync52 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -845,7 +793,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem source10_biextendible : ∀ v ∈ lang 0 r10, ∃ a b, a::(v++[b]) ∈ lang 0 r10 :=
   lang_biextendible 0 r10 source10_left r10_pal
-private theorem d6sync53 : True := True.intro
 end
 
 end D6.RichSourceData
@@ -879,7 +826,6 @@ theorem infix_marker_split {sep : β} {T X Y : List β} (hT : sep ∉ T)
     | cons b c'' =>
       simp at hR; obtain ⟨rfl,hR⟩ := hR
       right; exact ⟨c'',Q,by rw [hR]; simp⟩
-private theorem d6sync54 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -944,7 +890,6 @@ theorem image_edge_free_iff (L : Set (List α))
     obtain ⟨e,he⟩ := hext _ (hall c)
     refine ⟨[e,c],he,hc.trans ?_⟩
     exact ⟨r e,[],by simp [sigma,List.append_assoc]⟩
-private theorem d6sync55 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -993,7 +938,6 @@ theorem image_parse (L : Set (List α)) (sep : β) (r : α → List β)
   · have h₂' : sigma sep r u₂ = M'++sep::(B++Q) := by rw [h₂]; simp
     obtain ⟨v,u₃,rfl,hv,-⟩ := sigma_split sep r hzero u₂ _ _ h₂'
     exact ⟨x,v,B,hx,hB,by rw [hv]⟩
-private theorem d6sync56 : True := True.intro
 end
 
 end D6.RichImageEdges
@@ -1016,7 +960,6 @@ theorem suffix_same_len {s P : List α} {y y' : α}
     (h₁ : y::s <:+ P) (h₂ : y'::s <:+ P) : y=y' := by
   have hh := (List.suffix_of_suffix_length_le h₁ h₂ (by simp)).eq_of_length_le (by simp)
   simpa using hh
-private theorem d6sync57 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1026,7 +969,6 @@ theorem prefix_same_len {s P : List α} {y y' : α}
     (h₁ : s++[y] <+: P) (h₂ : s++[y'] <+: P) : y=y' := by
   have hh := (List.prefix_of_prefix_length_le h₁ h₂ (by simp)).eq_of_length_le (by simp)
   simpa using hh
-private theorem d6sync58 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1049,7 +991,6 @@ theorem common_suffix {P Q s t : List α} {y y' z z' : α} (hy : y ≠ y') (hz :
     have ht : t <:+ P := (List.suffix_cons z t).trans h₃
     exact (List.suffix_of_suffix_length_le hs ht hl.le).eq_of_length_le hl.ge
   · exact (key hz h₃ h₄ h₁ h₂ hl).elim
-private theorem d6sync59 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1076,7 +1017,6 @@ theorem image_bispecial_parent [DecidableEq β] (L : Set (List α))
     intro he
     subst d'
     exact hne (prefix_same_len hd hd')
-private theorem d6sync60 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1100,7 +1040,6 @@ theorem graph0_data : ∀ a b : Fin 10,
     (∃ c : Fin 10, [a]++([] : List (Fin 10))++[b] <:+: 0::(r10 c++[0])) ↔ G0 a b := by
   unfold G0
   decide +kernel
-private theorem d6sync61 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1110,7 +1049,6 @@ theorem graphL_data : ∀ a b : Fin 10,
     (∃ c : Fin 10, [a]++[9]++[b] <:+: 0::(r10 c++[0])) ↔ GLast a b := by
   unfold GLast
   decide +kernel
-private theorem d6sync62 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1119,7 +1057,6 @@ mutual
 theorem singleton_data : ∀ j a b : Fin 10, j ≠ 9 →
     (∃ c : Fin 10, [a]++[j]++[b] <:+: 0::(r10 c++[0])) → a=0 ∧ b=0 := by
   decide +kernel
-private theorem d6sync63 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1130,7 +1067,6 @@ theorem free_edge10 (w : List (Fin 10)) (hw : (0 : Fin 10) ∉ w) (a b : Fin 10)
   have he : Edge L10 w a b ↔ Edge (ImageLanguage L10 0 r10) w a b := by
     rw [←lang_image 0 r10 r10_cover]
   exact he.trans (image_edge_free_iff L10 source10_left (singleton_mem 0 r10) 0 r10 r10_nozero w hw a b)
-private theorem d6sync64 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1138,7 +1074,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem graph_empty10 (a b : Fin 10) : Edge L10 [] a b ↔ G0 a b :=
   (free_edge10 [] (by simp) a b).trans (graph0_data a b)
-private theorem d6sync65 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1146,7 +1081,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem graph_last10 (a b : Fin 10) : Edge L10 [9] a b ↔ GLast a b :=
   (free_edge10 [9] (by decide) a b).trans (graphL_data a b)
-private theorem d6sync66 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1161,7 +1095,6 @@ theorem length_two_edge (w : List (Fin 10)) (hlen : w.length=2) (hw : (0 : Fin 1
   have hh : [a]++w++[b] = ([0,9,9,0] : List (Fin 10)) := hc'.eq_of_length (by simp [hlen])
   change a::(w++[b]) = 0::([9,9]++[0]) at hh
   exact ⟨(List.cons.inj hh).1,(List.append_singleton_inj.mp (List.cons.inj hh).2).2⟩
-private theorem d6sync67 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1187,7 +1120,6 @@ theorem zero_free_bispecial10 (w : List (Fin 10)) (hw : (0 : Fin 10) ∉ w)
     have ha := (length_two_edge w ht hw a b h₁).1
     have ha' := (length_two_edge w ht hw a' b' h₂).1
     exact False.elim (hne (ha.trans ha'.symm))
-private theorem d6sync68 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1200,7 +1132,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem canon_shape (c d : Fin 10) : canon c d=[] ∨ canon c d=[9] := by
   unfold canon; split_ifs <;> simp
-private theorem d6sync69 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1209,7 +1140,6 @@ mutual
 theorem canon_witness : ∀ c d : Fin 10, c ≠ d → ∃ y y' : Fin 10,
     y ≠ y' ∧ y::canon c d <:+ 0::r10 c ∧ y'::canon c d <:+ 0::r10 d := by
   decide +kernel
-private theorem d6sync70 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1223,7 +1153,6 @@ theorem source_suffix_branch (x : List (Fin 10)) (c d y y' : Fin 10)
   have he : x=canon c d := common_suffix hne hnz hc hd hz hz'
   rw [he]
   exact canon_shape c d
-private theorem d6sync71 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1239,7 +1168,6 @@ theorem source_prefix_branch (B : List (Fin 10)) (c d y y' : Fin 10)
   rcases source_suffix_branch B.reverse c d y y' hne hc' hd' with h | h
   · left; simpa only [List.reverse_reverse,List.reverse_nil] using congrArg List.reverse h
   · right; simpa only [List.reverse_reverse,List.reverse_singleton] using congrArg List.reverse h
-private theorem d6sync72 : True := True.intro
 end
 
 end D6.RichGraphs
@@ -1266,7 +1194,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem left_local : ∀ (l : Bool) (c y : Fin 10),
     (y::affix l <:+ 0::r10 c) ↔ endpoint l c=some y := by decide +kernel
-private theorem d6sync73 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1274,7 +1201,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem right_local : ∀ (r : Bool) (c y : Fin 10),
     (affix r++[y] <+: r10 c++[0]) ↔ endpoint r c=some y := by decide +kernel
-private theorem d6sync74 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1291,7 +1217,6 @@ theorem child_edge (v : List (Fin 10)) (l r : Bool) (y z : Fin 10) :
   simpa only [child,left_local,right_local,Edge] using
     image_edge_iff L10 (lang_factorial 0 r10) source10_left 0 r10 r10_nozero r10_inj
       (affix l) (affix r) v hx hB y z
-private theorem d6sync75 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1304,7 +1229,6 @@ theorem sigma_length10 (v : List (Fin 10)) : 2*v.length ≤ (sigma 0 r10 v).leng
     have ha : 2 ≤ (r10 a++[0]).length := by fin_cases a <;> decide
     simp only [D6.RichImageEdges.sigma_cons,List.length_append,List.length_cons,List.length_singleton,List.length_nil] at *
     omega
-private theorem d6sync76 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1314,7 +1238,6 @@ theorem child_longer (v : List (Fin 10)) (l r : Bool) : v.length < (child v l r)
   have hh := sigma_length10 v
   simp only [child,List.length_append,List.length_cons]
   omega
-private theorem d6sync77 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1324,7 +1247,6 @@ theorem exists_affix (x : List (Fin 10)) (hx : x=[] ∨ x=[9]) : ∃ b : Bool, x
   rcases hx with h | h
   · exact ⟨false,by simpa [affix] using h⟩
   · exact ⟨true,by simpa [affix] using h⟩
-private theorem d6sync78 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1369,7 +1291,6 @@ theorem bispecial_desub10 (w : List (Fin 10)) (hsep : (0 : Fin 10) ∈ w)
   have he : x++0::(sigma 0 r10 v++B) = child v l r := by rw [hl,hr]; rfl
   refine ⟨v,l,r,he,hparent,?_⟩
   simpa only [←he] using child_longer v l r
-private theorem d6sync79 : True := True.intro
 end
 
 end D6.RichGraphs
@@ -1439,7 +1360,6 @@ theorem mem_transfer (G : Graph) (l r : Bool) (y z : Letter) :
         exact ⟨c,d,hcd,hl,hr⟩
   · rintro ⟨c,d,hcd,hl,hr⟩
     exact Finset.mem_biUnion.mpr ⟨(c,d),hcd,by simp [edgeImage,hl,hr]⟩
-private theorem d6sync80 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1448,7 +1368,6 @@ mutual
 theorem corner_flags : ∀ (a b : Fin 9) (k : Fin 4) (l r : Bool),
     isBisp (transfer (corner a b k) l r)=true →
       l=decide (a=8) ∧ r=decide (b=8) := by decide +kernel
-private theorem d6sync81 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1457,7 +1376,6 @@ mutual
 theorem corner_next : ∀ (a b : Fin 9) (k : Fin 4),
     transfer (corner a b k) (decide (a=8)) (decide (b=8)) = corner (a+1) (b+1) k := by
   decide +kernel
-private theorem d6sync82 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1465,7 +1383,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem star_main : ∀ c : Fin 8,
     transfer (star c.castSucc) false false=star c.succ := by decide +kernel
-private theorem d6sync83 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1473,7 +1390,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem star_left : ∀ c : Fin 8,
     transfer (star c.castSucc) true false=corner 0 c.succ 1 := by decide +kernel
-private theorem d6sync84 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1481,7 +1397,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem star_right : ∀ c : Fin 8,
     transfer (star c.castSucc) false true=corner c.succ 0 2 := by decide +kernel
-private theorem d6sync85 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1489,21 +1404,18 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem star_both : ∀ c : Fin 8,
     transfer (star c.castSucc) true true={(9,9)} := by decide +kernel
-private theorem d6sync86 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem singleton_not_bispecial : isBisp {(9,9)}=false := by decide +kernel
-private theorem d6sync87 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem last_star : star 8=corner 8 8 0 := by decide +kernel
-private theorem d6sync88 : True := True.intro
 end
 
 end D6.RichGraphModel
@@ -1540,7 +1452,6 @@ theorem semantic_bispecial {v : List (Fin 10)} {G : Graph} (hv : HasGraph v G) :
     subst a; subst a'; subst d; subst d'
     exact ⟨⟨c,c',b,b',hne,(hv c b).mpr hcb,(hv c' b').mpr hcb'⟩,
       ⟨e,e',f,f',hnd,(hv e f).mpr hef,(hv e' f').mpr hef'⟩⟩
-private theorem d6sync89 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1552,7 +1463,6 @@ theorem graph_child {v : List (Fin 10)} {G : Graph} (hv : HasGraph v G) (l r : B
   rw [child_edge,mem_transfer]
   change ∀ a b : Fin 10, Edge L10 v a b ↔ (a,b) ∈ G at hv
   simp only [hv,D6.RichGraphs.endpoint,D6.RichGraphModel.endpoint]
-private theorem d6sync90 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1565,7 +1475,6 @@ theorem graph_seed_empty : HasGraph [] (D6.RichGraphModel.star 0) := by
   revert a b
   unfold G0
   decide +kernel
-private theorem d6sync91 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1578,7 +1487,6 @@ theorem graph_seed_last : HasGraph [9] (corner 0 0 3) := by
   revert a b
   unfold GLast
   decide +kernel
-private theorem d6sync92 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1610,7 +1518,6 @@ theorem allowed_child {G : Graph} (hG : Allowed G) (l r : Bool)
   · obtain ⟨hl,hr⟩ := corner_flags a b k l r hb
     rw [hl,hr,corner_next]
     exact Or.inr ⟨a+1,b+1,k,rfl⟩
-private theorem d6sync93 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1633,7 +1540,6 @@ theorem actual_graph_classification (v : List (Fin 10)) (hb : Bispecial L10 v) :
         exact ⟨D6.RichGraphModel.star 0,graph_seed_empty,Or.inl ⟨0,rfl⟩⟩
       · subst v
         exact ⟨corner 0 0 3,graph_seed_last,Or.inr ⟨0,0,3,rfl⟩⟩
-private theorem d6sync94 : True := True.intro
 end
 
 end D6.RichGraphBridge
@@ -1687,7 +1593,6 @@ theorem proper_iff_position (p C : List α) : ProperFactor p C ↔
       C = C.take j++C.drop j := (List.take_append_drop j C).symm
       _ = C.take j++(p++V) := by rw [hV]
       _ = C.take j++p++V := by simp only [List.append_assoc]
-private theorem d6sync95 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1696,7 +1601,6 @@ mutual
 theorem noInterior_iff (p C : List α) : NoInterior p C ↔ ¬ProperFactor p C := by
   rw [proper_iff_position]
   simp only [NoInterior,not_exists,not_and]
-private theorem d6sync96 : True := True.intro
 end
 
 variable [DecidableEq β]
@@ -1731,7 +1635,6 @@ theorem proper_partial (L : Set (List α))
     change x++sep::sigma sep r ((U'++[a])++p++(b::V))++B = P++(x++code sep r p++B)++Q
     rw [sigma_append,sigma_append,sigma_concat,D6.RichImageEdges.sigma_cons,←hS,←hT]
     simp [P,Q,code_tail,sigma,List.append_assoc]
-private theorem d6sync97 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1747,7 +1650,6 @@ theorem code_member_reflect (L : Set (List α))
     exact (List.suffix_cons sep (sigma sep r u)).isInfix
   have hi := (code_infix_iff sep r hzero hinj p u).mp (hp.trans hs)
   exact hfac u hu p hi
-private theorem d6sync98 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1759,7 +1661,6 @@ theorem code_suffix_iff (sep : β) (r : α → List β)
     code sep r p <:+ code sep r C ↔ p <:+ C := by
   rw [←List.reverse_prefix,←code_reverse sep r hpal p,←code_reverse sep r hpal C,
     code_prefix_iff sep r hzero hinj,List.reverse_prefix]
-private theorem d6sync99 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1771,7 +1672,6 @@ theorem outer_prefix_align (sep : β) (r : α → List β)
   have hh : x++sep::(sigma sep r p++B) <+: x'++sep::(sigma sep r C++B') := by
     simpa only [code_tail,sigma,List.append_assoc,List.cons_append] using h
   exact ((gap_prefix sep x x' _ _ hx hx').mp hh).1
-private theorem d6sync100 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1781,7 +1681,6 @@ theorem partial_reverse (sep : β) (r : α → List β) (hpal : ∀ a, (r a).rev
     (x B : List β) (p : List α) :
     (x++code sep r p++B).reverse = B.reverse++code sep r p.reverse++x.reverse := by
   simp only [List.reverse_append,←code_reverse sep r hpal p,List.append_assoc]
-private theorem d6sync101 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1815,7 +1714,6 @@ theorem partial_parse_return (L : Set (List α))
   refine ⟨u,hu,?_⟩
   have hp : code sep r C <:+: C' := by rw [he']; exact List.infix_append x _ B
   exact hp.trans hsub
-private theorem d6sync102 : True := True.intro
 end
 
 end D6.RichReturnTransport
@@ -1840,7 +1738,6 @@ theorem partial_prefix_reflect (sep : β) (r : α → List β)
   have hc : code sep r p <+: code sep r C++B := (List.prefix_append _ B).trans ht
   exact (code_prefix_iff sep r hzero hinj p C).mp
     ((List.isPrefix_append_of_length hlen).mp hc)
-private theorem d6sync103 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1854,7 +1751,6 @@ theorem partial_suffix_reflect (sep : β) (r : α → List β)
   rw [partial_reverse sep r hpal x B p,partial_reverse sep r hpal x B C] at hr
   have hp := partial_prefix_reflect sep r hzero hinj B.reverse x.reverse p.reverse C.reverse hr
   simpa only [List.reverse_reverse] using hp.reverse
-private theorem d6sync104 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1888,7 +1784,6 @@ theorem complete_desubstitute (L : Set (List α))
     rw [he] at hno
     exact hno hchild
   exact ⟨C,hCL,he,hp,hs,hlt,hnone⟩
-private theorem d6sync105 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1898,7 +1793,6 @@ theorem partial_palindrome (sep : β) (r : α → List β) (hpal : ∀ a, (r a).
     (B : List β) (p : List α) (hp : p.reverse=p) :
     (B.reverse++code sep r p++B).reverse = B.reverse++code sep r p++B := by
   rw [partial_reverse sep r hpal,hp,List.reverse_reverse]
-private theorem d6sync106 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1919,7 +1813,6 @@ theorem partial_palindrome_reflect (sep : β) (r : α → List β)
   have ht := (List.append_left_inj B).mp hh
   have hc := (List.append_right_inj B.reverse).mp ht
   exact ⟨hBx.symm,code_injective sep r hzero hinj hc⟩
-private theorem d6sync107 : True := True.intro
 end
 
 end D6.RichReturnTransport
@@ -1940,7 +1833,6 @@ theorem P_pal (n : ℕ) : (P n).reverse=P n := by
   induction n with
   | zero => rfl
   | succ n ih => rw [P,←code_reverse 0 r10 r10_pal,ih]
-private theorem d6sync108 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1948,7 +1840,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bodyLetter_mem : ∀ c : Fin 10,
     (if c=9 then 9 else c+1 : Fin 10) ∈ r10 c := by decide +kernel
-private theorem d6sync109 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1956,7 +1847,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bodyLetter_bound : ∀ (t : Fin 9) (c : Fin 10),
     (if c=9 then 9 else c+1 : Fin 10).val < t.val+1 → c.val < t.val := by decide +kernel
-private theorem d6sync110 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1965,7 +1855,6 @@ mutual
 theorem endpoint_bound : ∀ (t : Fin 9) (c a : Fin 10),
     D6.RichGraphs.endpoint false c=some a → t.val+1 ≤ a.val → t.val ≤ c.val := by
   decide +kernel
-private theorem d6sync111 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1980,7 +1869,6 @@ theorem code_letters_bound (t : Fin 9) (z : List (Fin 10))
   apply List.mem_cons_of_mem
   change (if c=9 then 9 else c+1 : Fin 10) ∈ z.flatMap (fun a => r10 a++[0])
   exact List.mem_flatMap.mpr ⟨c,hc,List.mem_append_left _ (bodyLetter_mem c)⟩
-private theorem d6sync112 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -1999,7 +1887,6 @@ theorem first_zero (t : ℕ) (ht : t≤9) (a b j : Fin 10) (v : List (Fin 10))
   · exact h
   · have h9 : j.val=9 := congrArg Fin.val h
     omega
-private theorem d6sync113 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2010,7 +1897,6 @@ theorem edge_reverse (v : List (Fin 10)) (a b : Fin 10) (he : Edge L10 v a b) :
   have hr := lang_reversal 0 r10 source10_left r10_pal _ he
   simpa only [Edge,List.reverse_cons,List.reverse_append,List.reverse_singleton,
     List.singleton_append,List.append_assoc,List.reverse_nil,List.nil_append,List.cons_append] using hr
-private theorem d6sync114 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2028,7 +1914,6 @@ theorem framed_parent (v : List (Fin 10)) (hv : v ∈ L10)
     (lang_factorial 0 r10) 0 r10 r10_nozero r10_inj r10_pal [] [] []
     (by simp) (by simp) v hi hp' hs'
   exact ⟨z,hz,by simpa using he⟩
-private theorem d6sync115 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2074,7 +1959,6 @@ theorem high_gap (t : ℕ) (ht : t≤9) (v : List (Fin 10)) (a b : Fin 10)
       obtain ⟨k,hk,hzk⟩ := ih (by omega) z c d hcd hc hd hzsmall
       refine ⟨k+1,by omega,?_⟩
       rw [hvz,hzk,P]
-private theorem d6sync116 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2085,7 +1969,6 @@ theorem high_gap_pal (t : ℕ) (ht : t≤9) (v : List (Fin 10)) (a b : Fin 10)
     (hv : ∀ j ∈ v, j.val<t) : v.reverse=v := by
   obtain ⟨k,-,rfl⟩ := high_gap t ht v a b he ha hb hv
   exact P_pal k
-private theorem d6sync117 : True := True.intro
 end
 
 end D6.RichHighGap
@@ -2120,7 +2003,6 @@ theorem mem_palindromicFactors {p w : List α} :
     · simp only [List.length_append]; omega
     · simp only [List.length_append]; omega
     · simp
-private theorem d6sync118 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2131,7 +2013,6 @@ theorem palindromicFactors_mono {u w : List α} (h : u <:+: w) :
   intro p hp
   rw [mem_palindromicFactors] at hp ⊢
   exact ⟨hp.1, hp.2.trans h⟩
-private theorem d6sync119 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2144,7 +2025,6 @@ theorem new_palindrome_suffix {w p : List α} {a : α}
   rcases List.infix_concat_iff.mp hp.2 with h | h
   · exact h
   · exact False.elim (hnew (mem_palindromicFactors.mpr ⟨hp.1,h⟩))
-private theorem d6sync120 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2165,7 +2045,6 @@ theorem shorter_palindrome_old {w p q : List α} {a : α}
       simpa only [List.append_assoc] using (show l++(p++(t++[b])) = w++[a] by rw [he]; exact hl)
     have h := (List.append_singleton_inj.mp hh).1
     exact ⟨l,t,h⟩
-private theorem d6sync121 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2186,7 +2065,6 @@ theorem new_palindrome_unique {w p q : List α} {a : α}
   · exact (List.suffix_of_suffix_length_le hps hqs (by omega)).eq_of_length h
   · exact False.elim (hqn (mem_palindromicFactors.mpr
       ⟨hqp,shorter_palindrome_old hqp hpp hqs hps h⟩))
-private theorem d6sync122 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2196,7 +2074,6 @@ theorem one_new_palindrome (w : List α) (a : α) :
     (palindromicFactors (w++[a]) \ palindromicFactors w).card ≤ 1 := by
   apply Finset.card_le_one_iff.mpr
   exact new_palindrome_unique
-private theorem d6sync123 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2218,7 +2095,6 @@ theorem palindrome_bound (w : List α) :
     have hnew := one_new_palindrome w a
     simp only [List.length_append,List.length_singleton]
     omega
-private theorem d6sync124 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2240,7 +2116,6 @@ theorem rich_prefix (w p : List α) (hpre : p <+: w)
       simp only [List.append_assoc, List.length_append, List.length_singleton] at *
       omega
     exact ih he
-private theorem d6sync125 : True := True.intro
 end
 
 end D6.RichPalindromes
@@ -2310,7 +2185,6 @@ theorem longer_suffix (L : Set (List α)) (hfac : Factorial L)
   refine ⟨z.drop k,?_,List.drop_suffix k z,hlen⟩
   exact hret p (z.drop k) hp hpal (hfac z hw _ (List.drop_suffix k z).isInfix)
     hpre hps hlen hnone
-private theorem d6sync126 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2355,7 +2229,6 @@ theorem rich_of_complete_returns (L : Set (List α)) (hfac : Factorial L)
     dsimp [z] at *
     simp only [List.length_append,List.length_singleton] at *
     omega
-private theorem d6sync127 : True := True.intro
 end
 
 end D6.RichReturns
@@ -2387,7 +2260,6 @@ theorem palindrome_cover (p v : List α) (hpal : p.reverse = p)
       simp only [List.length_reverse,he] at h₁
       have h₂' : p[j] = v[i] := by simpa only [he] using h₂
       exact h₁.symm.trans h₂'
-private theorem d6sync128 : True := True.intro
 end
 
 end D6.RichCover
@@ -2418,7 +2290,6 @@ theorem unique_right (L : Set (List α)) (p : List α) (hns : ¬RightSpecial L p
     {a b : α} (ha : p++[a] ∈ L) (hb : p++[b] ∈ L) : b = a := by
   by_contra h
   exact hns ⟨b,a,h,hb,ha⟩
-private theorem d6sync129 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2438,7 +2309,6 @@ theorem strip_interior {p v : List α} {a : α} {j : ℕ}
     simpa only [Nat.add_comm] using hd
   rw [List.drop_append_of_le_length (by omega)] at hh
   exact (List.isPrefix_append_of_length (by simp only [List.length_drop]; omega)).mp hh
-private theorem d6sync130 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2495,7 +2365,6 @@ theorem extend_complete (L : Set (List α)) (hfac : Factorial L)
       simp only [List.length_cons,List.length_append,List.length_singleton] at hjlen
       omega
     exact hnone j hj hlenj (strip_interior hj hjlen hocc)
-private theorem d6sync131 : True := True.intro
 end
 
 end D6.RichSpecial
@@ -2543,7 +2412,6 @@ theorem complete_returns_of_special (L : Set (List α)) (hfac : Factorial L)
     have hh : a::(v.reverse++[a]) = a::(v++[a]) := by
       simpa [List.reverse_cons,List.reverse_append,List.append_assoc] using hres
     exact (List.append_left_inj [a]).mp (List.cons.inj hh).2
-private theorem d6sync132 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2557,7 +2425,6 @@ theorem rich_of_special_returns (L : Set (List α)) (hfac : Factorial L)
       v.reverse = v) (w : List α) (hw : w ∈ L) :
     (D6.RichPalindromes.palindromicFactors w).card = w.length+1 :=
   rich_of_complete_returns L hfac (complete_returns_of_special L hfac hrev hext hsp) w hw
-private theorem d6sync133 : True := True.intro
 end
 
 end D6.RichSpecial
@@ -2577,7 +2444,6 @@ theorem empty_return_pal (C : List (Fin 10)) (hret : Complete [] C) : C.reverse=
     exact hret.2.2.2 1 (by omega) (by simp; omega) (by simp)
   obtain ⟨a,rfl⟩ := List.length_eq_one_iff.mp hlen
   rfl
-private theorem d6sync134 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2614,7 +2480,6 @@ theorem last_return_pal (C : List (Fin 10)) (hCL : C ∈ L10) (hret : Complete [
       (by decide) (by decide) hv
     simpa only [List.reverse_cons,List.reverse_append,List.reverse_singleton,hpal,
       List.singleton_append,List.append_assoc]
-private theorem d6sync135 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2629,7 +2494,6 @@ theorem qual_corner (a b : Fin 9) (k : Fin 4)
   subst a; subst b
   revert k
   decide +kernel
-private theorem d6sync136 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2647,7 +2511,6 @@ theorem qual_true {G : Graph} (hG : Allowed G) (hb : isBisp (transfer G true tru
       rw [he,star_both,singleton_not_bispecial] at hb
       contradiction
   · exact qual_corner a b k hb
-private theorem d6sync137 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2697,7 +2560,6 @@ theorem bispecial_return_pal (p C : List (Fin 10)) (hb : Bispecial L10 p)
         exact empty_return_pal C hret
       · subst p
         exact last_return_pal C hCL hret
-private theorem d6sync138 : True := True.intro
 end
 
 end D6.RichSourceReturns
@@ -2718,7 +2580,6 @@ theorem special_pal_bispecial (p : List (Fin 10)) (hp : p.reverse=p)
     have hd' : Edge L10 p b d := by simpa only [hp] using D6.RichHighGap.edge_reverse p d b hd
     exact ⟨a,b,c,d,hab,hc',hd'⟩
   · exact ⟨c,d,a,b,hab,hc,hd⟩
-private theorem d6sync139 : True := True.intro
 end
 
 end D6.RichSourceReturns
@@ -2746,7 +2607,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem cp_fragment : ∀ a b : Fin 10, a ≠ b → ∃ i : Fin 8, cp a b=fragment i := by
   decide +kernel
-private theorem d6sync140 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2756,7 +2616,6 @@ theorem cp_witness : ∀ a b : Fin 10, a ≠ b → ∃ y y' : Fin 5,
     y ≠ y' ∧ y.val::(cp a b).reverse <:+ 0::D6.RichCandidateData.tails a ∧
       y'.val::(cp a b).reverse <:+ 0::D6.RichCandidateData.tails b := by
   decide +kernel
-private theorem d6sync141 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2771,7 +2630,6 @@ theorem suffix_branch (x : List ℕ) (a b : Fin 10) (y y' : ℕ)
   have he : x=(cp a b).reverse := common_suffix hy hn ha hb hz hz'
   obtain ⟨i,hi⟩ := cp_fragment a b hab
   exact ⟨i,he.trans (congrArg List.reverse hi)⟩
-private theorem d6sync142 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2786,7 +2644,6 @@ theorem prefix_branch (B : List ℕ) (a b : Fin 10) (y y' : ℕ)
     simpa only [List.reverse_append,List.reverse_singleton,List.singleton_append,tails_pal] using hb.reverse
   obtain ⟨i,hi⟩ := suffix_branch B.reverse a b y y' hy ha' hb'
   exact ⟨i,by simpa only [List.reverse_reverse] using congrArg List.reverse hi⟩
-private theorem d6sync143 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2799,7 +2656,6 @@ theorem next_small {B : List ℕ} {a : Fin 10} {z : ℕ}
   · exact letters_small a z hz
   · have he : z=0 := by simpa using hz
     omega
-private theorem d6sync144 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2814,7 +2670,6 @@ theorem mem_nextSet (B : List ℕ) (a : Fin 10) (z : ℕ) :
     z ∈ nextSet B a ↔ B++[z] <+: D6.RichCandidateData.tails a++[0] := by
   simp only [nextSet,Finset.mem_filter,Finset.mem_range]
   exact ⟨fun h => h.2,fun h => ⟨next_small h,h⟩⟩
-private theorem d6sync145 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2841,7 +2696,6 @@ theorem mem_codedGraph (G : Graph) (B : List ℕ) (y z : ℕ) :
   · rintro ⟨a,b,hab,hy,hz⟩
     exact ⟨(a,b),hab,Finset.mem_product.mpr
       ⟨(mem_nextSet B a y).mpr hy,(mem_nextSet B b z).mpr hz⟩⟩
-private theorem d6sync146 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2862,7 +2716,6 @@ theorem image_pal_graph {p : List (Fin 10)} {G : Graph} (hG : HasGraph p G)
   · rintro ⟨a,b,hab,ha,hb⟩
     refine ⟨a,b,(hG a b).mpr hab,?_,hb⟩
     simpa only [List.reverse_append,List.reverse_singleton,List.singleton_append,tails_pal] using ha.reverse
-private theorem d6sync147 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2891,14 +2744,12 @@ theorem semantic_bisp {p : List ℕ} {G : Finset (ℕ×ℕ)}
     subst a; subst a'; subst d; subst d'
     exact ⟨⟨c,c',b,b',hne,(hG c b).mpr hcb,(hG c' b').mpr hcb'⟩,
       ⟨e,e',f,f',hnd,(hG e f).mpr hef,(hG e' f').mpr hef'⟩⟩
-private theorem d6sync148 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem fragment_free : ∀ i : Fin 8, (0 : ℕ) ∉ fragment i := by decide +kernel
-private theorem d6sync149 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2910,7 +2761,6 @@ theorem star_qual : ∀ (c : Fin 9) (i : Fin 8),
         fragment i <+: D6.RichCandidateData.tails e.1 ∧ fragment i <+: D6.RichCandidateData.tails e.2 := by
   intro c i
   fin_cases c <;> fin_cases i <;> decide +kernel
-private theorem d6sync150 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2921,7 +2771,6 @@ theorem corner_qual : ∀ i : Fin 8, ∀ (a b : Fin 9) (k : Fin 4),
       ∀ e ∈ corner a b k, fragment i <+: D6.RichCandidateData.tails e.1 ∧ fragment i <+: D6.RichCandidateData.tails e.2 := by
   intro i
   fin_cases i <;> decide +kernel
-private theorem d6sync151 : True := True.intro
 end
 
 end D6.RichCodeBranches
@@ -2945,7 +2794,6 @@ mutual
 theorem factorial : ∀ w ∈ L, ∀ v, v <:+: w → v ∈ L := by
   rintro w ⟨u,hu,hw⟩ v hv
   exact ⟨u,hu,hv.trans hw⟩
-private theorem d6sync152 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2957,7 +2805,6 @@ theorem left_ext : ∀ w ∈ L, ∃ c : ℕ, c::w ∈ L := by
   obtain ⟨c,hc⟩ := left_context (by simp : tau a++[0] ≠ []) hw
   refine ⟨c,a::u,ha,?_⟩
   simpa only [D6.RichImageEdges.sigma_cons,List.append_assoc,List.cons_append,List.nil_append] using hc
-private theorem d6sync153 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2967,7 +2814,6 @@ theorem code_mem {u : List (Fin 10)} (hu : u ∈ L10) : code 0 tau u ∈ L := by
   obtain ⟨a,ha⟩ := source10_left u hu
   refine ⟨a::u,ha,tau a,[],?_⟩
   simp [D6.RichImageEdges.sigma_cons,code_tail,D6.RichImageEdges.sigma]
-private theorem d6sync154 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2982,7 +2828,6 @@ theorem reversal : ∀ w ∈ L, w.reverse ∈ L := by
     rw [code_tail]
     exact (List.suffix_cons 0 _).isInfix
   simpa only [←code_reverse 0 tau tails_pal] using (hw.trans hi).reverse
-private theorem d6sync155 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -2995,7 +2840,6 @@ theorem biextendible : ∀ w ∈ L, ∃ a b : ℕ, a::(w++[b]) ∈ L := by
     simpa only [List.reverse_cons,List.reverse_reverse] using reversal _ hb
   obtain ⟨a,ha⟩ := left_ext _ hbr
   exact ⟨a,b,ha⟩
-private theorem d6sync156 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3005,7 +2849,6 @@ theorem suffix_body {x r : List ℕ} (hx : 0 ∉ x) (h : x <:+ 0::r) : x <:+ r :
   rcases List.suffix_cons_iff.mp h with he | he
   · exact False.elim (hx (by rw [he]; simp))
   · exact he
-private theorem d6sync157 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3029,7 +2872,6 @@ theorem factor_context (x B : List ℕ) (v : List (Fin 10))
       simpa only [List.reverse_append,List.reverse_singleton,tails_pal,List.singleton_append] using hp.reverse
     have hh := suffix_body (by simpa using hB) hr
     simpa only [List.reverse_reverse,tails_pal] using hh.reverse
-private theorem d6sync158 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3040,7 +2882,6 @@ theorem graph_unique {p : List (Fin 10)} {G H : Graph}
   apply Finset.ext
   rintro ⟨a,b⟩
   exact (hG a b).symm.trans (hH a b)
-private theorem d6sync159 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3048,7 +2889,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem endpoint_false_nozero : ∀ c : Fin 10,
     D6.RichGraphModel.endpoint false c ≠ some 0 := by decide +kernel
-private theorem d6sync160 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3056,7 +2896,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem endpoint_true_noone : ∀ c : Fin 10,
     D6.RichGraphModel.endpoint true c ≠ some 1 := by decide +kernel
-private theorem d6sync161 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3074,7 +2913,6 @@ theorem no_star0_child (G : Graph) (l r : Bool) :
     have hm : (1,0) ∈ transfer G true r := by rw [he]; decide +kernel
     obtain ⟨a,b,hab,ha,hb⟩ := (mem_transfer _ _ _ _ _).mp hm
     exact endpoint_true_noone a ha
-private theorem d6sync162 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3094,7 +2932,6 @@ theorem star0_empty (p : List (Fin 10)) (hb : Bispecial L10 p)
       have hh := (graph_last10 0 1).mp h01
       have hn : ¬GLast 0 1 := by unfold GLast; decide +kernel
       exact False.elim (hn hh)
-private theorem d6sync163 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3107,7 +2944,6 @@ theorem source_complete_returns : D6.RichReturns.CompleteReturnPal L10 := by
   exact D6.RichSourceReturns.bispecial_return_pal p C
     (D6.RichSourceReturns.special_pal_bispecial p hpal hs) hpal hC
     ⟨hpre,hsuf,hlen,hno⟩
-private theorem d6sync164 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3156,7 +2992,6 @@ theorem marked_return (p C : List ℕ) (hz : 0 ∈ p) (hb : Bispecial L p)
   have hDp := D6.RichSourceReturns.bispecial_return_pal v D hpar hvp hD hretD
   rw [hCD]
   exact partial_palindrome 0 tau tails_pal B D hDp
-private theorem d6sync165 : True := True.intro
 end
 
 end D6.RichCodedStructure
@@ -3196,28 +3031,24 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem pal_positive : ∀ i : Fin 11, 0<(pal i).length := by decide +kernel
-private theorem d6sync166 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem pal_pal : ∀ i : Fin 11, (pal i).reverse=pal i := by decide +kernel
-private theorem d6sync167 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem pal_free : ∀ i : Fin 11, (0 : ℕ) ∉ pal i := by decide +kernel
-private theorem d6sync168 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem threshold_bound : ∀ i : Fin 11, threshold i≤8 := by decide +kernel
-private theorem d6sync169 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3225,7 +3056,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 private theorem occurrence_fast : ∀ (i : Fin 11) (a : Fin 10),
     (pal i).isInfixOf_internal (tau a)=selected i a := by decide +kernel
-private theorem d6sync170 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3236,7 +3066,6 @@ theorem occurrence_data (i : Fin 11) (a : Fin 10) :
   apply Bool.eq_iff_iff.mpr
   simp only [decide_eq_true_eq]
   rw [←List.isInfixOf_internal_iff_isInfix,occurrence_fast]
-private theorem d6sync171 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3244,14 +3073,12 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem last_data : ∀ (i : Fin 11) (a : Fin 10), selected i a=true →
     pal i++(stem i).reverse <:+ tau a := by decide +kernel
-private theorem d6sync172 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem canonical_last : ∀ i : Fin 11, NoLater (pal i) (pal i++(stem i).reverse) := by decide +kernel
-private theorem d6sync173 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3259,14 +3086,12 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem selected_other (i : Fin 11) (hi : i≠0) (a : Fin 10) :
     selected i a=true ↔ threshold i≤a.val := by simp [selected,hi]
-private theorem d6sync174 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem zero_selected : selected 0 0=true := by decide +kernel
-private theorem d6sync175 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3304,7 +3129,6 @@ theorem fastGraph_eq (p : List ℕ) : fastGraph p=freeGraph p := by
     exact ⟨a,List.isInfixOf_internal_iff_isInfix.mp hp⟩
   · rintro ⟨a,ha⟩
     exact ⟨a,by simp,List.isInfixOf_internal_iff_isInfix.mpr ha⟩
-private theorem d6sync176 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3332,7 +3156,6 @@ theorem left_subset (p : List ℕ) : (fastGraph p).image Prod.fst ⊆ fastLeftSe
   apply List.isInfixOf_internal_iff_isInfix.mpr
   exact (List.prefix_append ([y]++p) [z]).isInfix.trans
     (List.isInfixOf_internal_iff_isInfix.mp hfull)
-private theorem d6sync177 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3343,7 +3166,6 @@ theorem left_card_bound (p : List ℕ) (h : freeBisp (fastGraph p)=true) :
   have hg : 2≤((fastGraph p).image Prod.fst).card ∧
       2≤((fastGraph p).image Prod.snd).card := of_decide_eq_true h
   exact hg.1.trans (Finset.card_le_card (left_subset p))
-private theorem d6sync178 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -3365,567 +3187,486 @@ theorem rowCert_sound (p : List ℕ) (hne : p≠[]) (hb : freeBisp (fastGraph p)
       apply of_decide_eq_true
       simpa only [rowCert,if_neg hne,if_neg hpos] using hr
     exact False.elim ((Nat.not_succ_le_self 1) ((left_card_bound p hb).trans hs))
-private theorem d6sync179 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_0 : rowCert []=true := by decide +kernel
-private theorem d6sync180 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_1 : rowCert [1]=true := by decide +kernel
-private theorem d6sync181 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_2 : rowCert [2]=true := by decide +kernel
-private theorem d6sync182 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_3 : rowCert [3]=true := by decide +kernel
-private theorem d6sync183 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_4 : rowCert [4]=true := by decide +kernel
-private theorem d6sync184 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_5 : rowCert [1, 1]=true := by decide +kernel
-private theorem d6sync185 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_6 : rowCert [2, 2]=true := by decide +kernel
-private theorem d6sync186 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_7 : rowCert [3, 3]=true := by decide +kernel
-private theorem d6sync187 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_8 : rowCert [4, 4]=true := by decide +kernel
-private theorem d6sync188 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_9 : rowCert [2, 3, 2]=true := by decide +kernel
-private theorem d6sync189 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_10 : rowCert [2, 4, 2]=true := by decide +kernel
-private theorem d6sync190 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_11 : rowCert [3, 2, 3]=true := by decide +kernel
-private theorem d6sync191 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_12 : rowCert [2, 3, 3, 2]=true := by decide +kernel
-private theorem d6sync192 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_13 : rowCert [2, 4, 4, 2]=true := by decide +kernel
-private theorem d6sync193 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_14 : rowCert [3, 2, 2, 3]=true := by decide +kernel
-private theorem d6sync194 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_15 : rowCert [2, 2, 3, 2, 2]=true := by decide +kernel
-private theorem d6sync195 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_16 : rowCert [3, 2, 4, 2, 3]=true := by decide +kernel
-private theorem d6sync196 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_17 : rowCert [2, 3, 2, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync197 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_18 : rowCert [3, 2, 3, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync198 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_19 : rowCert [3, 2, 4, 4, 2, 3]=true := by decide +kernel
-private theorem d6sync199 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_20 : rowCert [2, 3, 2, 4, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync200 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_21 : rowCert [2, 3, 2, 3, 3, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync201 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_22 : rowCert [2, 3, 2, 4, 4, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync202 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_23 : rowCert [3, 2, 3, 2, 2, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync203 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_24 : rowCert [3, 2, 3, 2, 4, 2, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync204 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_25 : rowCert [2, 2, 3, 2, 3, 3, 2, 3, 2, 2]=true := by decide +kernel
-private theorem d6sync205 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_26 : rowCert [3, 2, 3, 2, 4, 4, 2, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync206 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_27 : rowCert [3, 3, 2, 3, 2, 2, 3, 2, 3, 3]=true := by decide +kernel
-private theorem d6sync207 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_28 : rowCert [4, 2, 3, 2, 3, 3, 2, 3, 2, 4]=true := by decide +kernel
-private theorem d6sync208 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_29 : rowCert [3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3]=true := by decide +kernel
-private theorem d6sync209 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_30 : rowCert [2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2]=true := by decide +kernel
-private theorem d6sync210 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_31 : rowCert [3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3]=true := by decide +kernel
-private theorem d6sync211 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_32 : rowCert [2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2]=true := by decide +kernel
-private theorem d6sync212 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_33 : rowCert [2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2]=true := by decide +kernel
-private theorem d6sync213 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_34 : rowCert [3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync214 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_35 : rowCert [3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync215 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_36 : rowCert [2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync216 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_37 : rowCert [3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync217 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_38 : rowCert [2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync218 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_39 : rowCert [2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync219 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_40 : rowCert [4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4]=true := by decide +kernel
-private theorem d6sync220 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_41 : rowCert [2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2]=true := by decide +kernel
-private theorem d6sync221 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_42 : rowCert [2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2]=true := by decide +kernel
-private theorem d6sync222 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_43 : rowCert [4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4]=true := by decide +kernel
-private theorem d6sync223 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_44 : rowCert [2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2]=true := by decide +kernel
-private theorem d6sync224 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_45 : rowCert [3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3]=true := by decide +kernel
-private theorem d6sync225 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_46 : rowCert [2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync226 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_47 : rowCert [3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3]=true := by decide +kernel
-private theorem d6sync227 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_48 : rowCert [2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync228 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_49 : rowCert [3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync229 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_50 : rowCert [3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync230 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_51 : rowCert [3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3]=true := by decide +kernel
-private theorem d6sync231 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_52 : rowCert [2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2]=true := by decide +kernel
-private theorem d6sync232 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_53 : rowCert [3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3]=true := by decide +kernel
-private theorem d6sync233 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_54 : rowCert [2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2]=true := by decide +kernel
-private theorem d6sync234 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_55 : rowCert [3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync235 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_56 : rowCert [2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync236 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_57 : rowCert [3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync237 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_58 : rowCert [2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync238 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_59 : rowCert [4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4]=true := by decide +kernel
-private theorem d6sync239 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_60 : rowCert [2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2]=true := by decide +kernel
-private theorem d6sync240 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_61 : rowCert [4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4]=true := by decide +kernel
-private theorem d6sync241 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_62 : rowCert [2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2]=true := by decide +kernel
-private theorem d6sync242 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_63 : rowCert [3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3]=true := by decide +kernel
-private theorem d6sync243 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_64 : rowCert [2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync244 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_65 : rowCert [3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync245 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_66 : rowCert [3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3]=true := by decide +kernel
-private theorem d6sync246 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_67 : rowCert [2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2]=true := by decide +kernel
-private theorem d6sync247 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_68 : rowCert [3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync248 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_69 : rowCert [2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync249 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_70 : rowCert [4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4]=true := by decide +kernel
-private theorem d6sync250 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_71 : rowCert [2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2]=true := by decide +kernel
-private theorem d6sync251 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_72 : rowCert [3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3]=true := by decide +kernel
-private theorem d6sync252 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_73 : rowCert [2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync253 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_74 : rowCert [3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync254 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_75 : rowCert [3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3]=true := by decide +kernel
-private theorem d6sync255 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_76 : rowCert [2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2]=true := by decide +kernel
-private theorem d6sync256 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_77 : rowCert [3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3]=true := by decide +kernel
-private theorem d6sync257 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_78 : rowCert [2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2]=true := by decide +kernel
-private theorem d6sync258 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem row_79 : rowCert [2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 4, 2, 3, 2, 3, 3, 2, 3, 2, 4, 2, 3, 2, 3, 3, 2, 3, 2, 2]=true := by decide +kernel
-private theorem d6sync259 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4013,7 +3754,6 @@ theorem row_checked (j : Fin 80) : rowCert (palRow j)=true := by
   · exact row_77
   · exact row_78
   · exact row_79
-private theorem d6sync260 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4022,7 +3762,6 @@ mutual
 theorem palRow_cover : ∀ a : Fin 10, (bodyPals a).all (fun p => (List.finRange 80).any (fun j => decide (p=palRow j)))=true := by
   intro a
   fin_cases a <;> decide +kernel
-private theorem d6sync261 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4031,7 +3770,6 @@ mutual
 theorem table_nodup : ∀ a : Fin 10, (bodyPals a).Nodup := by
   intro a
   fin_cases a <;> decide +kernel
-private theorem d6sync262 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4039,7 +3777,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem table_length : ∀ a : Fin 10, (bodyPals a).length=(tau a).length+1 := by
   decide +kernel
-private theorem d6sync263 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4049,7 +3786,6 @@ theorem table_good : ∀ a : Fin 10, (bodyPals a).all (fun p =>
     (p.reverse==p) && p.isInfixOf_internal (tau a))=true := by
   intro a
   fin_cases a <;> decide +kernel
-private theorem d6sync264 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4066,7 +3802,6 @@ theorem table_eq (a : Fin 10) :
   apply Finset.eq_of_subset_of_card_le hsub
   rw [List.toFinset_card_of_nodup (table_nodup a),table_length]
   exact D6.RichPalindromes.palindrome_bound (tau a)
-private theorem d6sync265 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4075,7 +3810,6 @@ mutual
 theorem body_rich (a : Fin 10) :
     (D6.RichPalindromes.palindromicFactors (tau a)).card=(tau a).length+1 := by
   rw [←table_eq,List.toFinset_card_of_nodup (table_nodup a),table_length]
-private theorem d6sync266 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4085,7 +3819,6 @@ theorem mem_bodyPals {a : Fin 10} {p : List ℕ} :
     p ∈ bodyPals a ↔ p.reverse=p ∧ p <:+: tau a := by
   rw [←D6.RichPalindromes.mem_palindromicFactors,←table_eq]
   simp only [List.mem_toFinset]
-private theorem d6sync267 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4102,7 +3835,6 @@ theorem free_class (a : Fin 10) (p : List ℕ) (hp : 0<p.length) (hpal : p.rever
   have hne : p≠[] := List.length_pos_iff.mp hp
   have hb' : freeBisp (fastGraph p)=true := by rw [fastGraph_eq]; exact hb
   exact rowCert_sound p hne hb' hh
-private theorem d6sync268 : True := True.intro
 end
 
 end D6.RichFreeData
@@ -4123,7 +3855,6 @@ theorem factors_reverse (w : List α) : palindromicFactors w.reverse=palindromic
     exact ⟨hp,by simpa only [hp,List.reverse_reverse] using h.reverse⟩
   · rintro ⟨hp,h⟩
     exact ⟨hp,by simpa only [hp] using h.reverse⟩
-private theorem d6sync269 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4136,7 +3867,6 @@ theorem rich_suffix {w p : List α} (hps : p <:+ w)
     simpa only [factors_reverse,List.length_reverse] using hw
   have h := rich_prefix w.reverse p.reverse hps.reverse hwr
   simpa only [factors_reverse,List.length_reverse] using h
-private theorem d6sync270 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4148,7 +3878,6 @@ theorem rich_factor {w p : List α} (hps : p <:+: w)
   obtain ⟨u,v,h⟩ := hps
   have hpre : u++p <+: w := ⟨v,h⟩
   exact rich_suffix (List.suffix_append u p) (rich_prefix w (u++p) hpre hw)
-private theorem d6sync271 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4194,7 +3923,6 @@ theorem rich_return (p C : List α) (hp : 0<p.length) (hpal : p.reverse=p)
     exact Nat.ne_of_lt hlarge (congrArg List.length heq)
   exact False.elim ((noInterior_iff p (w++[a])).mp hret.2.2.2
     ⟨U,V,hUn,hVn,by rw [←hU,←hV]; simp [List.append_assoc]⟩)
-private theorem d6sync272 : True := True.intro
 end
 
 end D6.RichNecessity
@@ -4208,7 +3936,6 @@ mutual
 theorem body_rich : ∀ a : Fin 10,
     (palindromicFactors (D6.RichCandidateData.tails a)).card=(D6.RichCandidateData.tails a).length+1 := by
   exact D6.RichFreeData.body_rich
-private theorem d6sync273 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4217,7 +3944,6 @@ mutual
 theorem body_return (a : Fin 10) (p C : List ℕ) (hp : 0<p.length) (hpal : p.reverse=p)
     (hret : Complete p C) (hC : C <:+: D6.RichCandidateData.tails a) : C.reverse=C :=
   rich_return p C hp hpal hret (rich_factor hC (body_rich a))
-private theorem d6sync274 : True := True.intro
 end
 
 end D6.RichBodyCertificate
@@ -4250,7 +3976,6 @@ theorem free_prefix (p x S : List ℕ) (hp : 0 ∉ p) (hpre : p <+: x++0::S) : p
       have hh := List.cons_prefix_cons.mp hpre
       have ht : p <+: x++0::S := hh.2
       exact List.cons_prefix_cons.mpr ⟨hh.1,ih p (fun h => hp (by simp [h])) ht⟩
-private theorem d6sync275 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4271,7 +3996,6 @@ theorem no_shorter_suffix (p x y : List ℕ) (hp : 0<p.length)
     omega
   have hocc : p <+: y.drop U.length := by rw [←hU]; simpa using hpx
   exact hno ⟨U.length,hj⟩ hUl hocc
-private theorem d6sync276 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4287,7 +4011,6 @@ theorem last_unique (p r x y : List ℕ) (hp : 0<p.length)
   · have hyx := List.suffix_of_suffix_length_le hyr hxr hle
     have hge := no_shorter_suffix p y x hp hpy hyx hx
     exact (hyx.eq_of_length (by omega)).symm
-private theorem d6sync277 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4311,7 +4034,6 @@ theorem noLater_left (p C x B : List ℕ) (v : List (Fin 10))
       _ =(x.take j.val++x.drop j.val)++code 0 body v++B := by rw [List.take_append_drop]
       _ =x.take j.val++p++(W++code 0 body v++B) := by rw [←hW]; simp [List.append_assoc]
   exact (noInterior_iff p C).mp hret.2.2.2 hproper
-private theorem d6sync278 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4328,7 +4050,6 @@ theorem complete_reverse (p C : List ℕ) (hp : p.reverse=p) (hret : Complete p 
     ⟨V.reverse,U.reverse,by simpa using hV,by simpa using hU,
       by simpa only [List.reverse_reverse,List.reverse_append,hp,List.append_assoc] using hh⟩
   exact (noInterior_iff p C).mp hret.2.2.2 hproper
-private theorem d6sync279 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4343,7 +4064,6 @@ theorem last_body (i : Fin 11) (a : Fin 10) (x : List ℕ)
     simpa only [decide_eq_true_eq] using hpbody
   refine ⟨hs,last_unique (pal i) (body a) x (pal i++(stem i).reverse) (pal_positive i)
     hpx (List.prefix_append _ _) hxr (last_data i a hs) hno (canonical_last i)⟩
-private theorem d6sync280 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4355,7 +4075,6 @@ theorem body_factor (j : Fin 10) (v : List (Fin 10)) (hj : j ∈ v) : body j <:+
   have hc := (code_infix_iff 0 body no_zero tails_inj [j] v).mpr hi
   have hb : body j <:+: code 0 body [j] := ⟨[0],[0],by simp [code,List.append_assoc]⟩
   exact hb.trans hc
-private theorem d6sync281 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4367,7 +4086,6 @@ theorem proper_middle (p C x M B : List ℕ) (hx : x≠[]) (hB : B≠[])
   refine ⟨x++U,V++B,by simp [hx],by simp [hB],?_⟩
   rw [hC,←he]
   simp [List.append_assoc]
-private theorem d6sync282 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4403,7 +4121,6 @@ theorem source_free_pal (v : List (Fin 10)) (hv : v ∈ L10) (hz : (0 : Fin 10) 
     have hm := hbody.subset hj
     have hconst : ∀ (a j : Fin 10), j ∈ r10 a → j=D6.RichFreeReturns.bodyLetter a := by decide +kernel
     exact hconst a j hm
-private theorem d6sync284 : True := True.intro
 end
 
 end D6.RichFreeReturns
@@ -4480,7 +4197,6 @@ theorem crossing_return (i : Fin 11) (C : List ℕ) (hCL : C ∈ L)
   have hcode : (code 0 body v).reverse=code 0 body v := by rw [←code_reverse 0 body tails_pal,hvpal]
   rw [heC,hX,hBform]
   simp only [List.reverse_append,List.reverse_reverse,pal_pal,hcode,List.append_assoc]
-private theorem d6sync285 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4492,7 +4208,6 @@ theorem window_small (a : Fin 10) (y : ℕ) (hy : y ∈ 0::(body a++[0])) : y<5 
   · omega
   · exact letters_small a y h
   · omega
-private theorem d6sync286 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4509,7 +4224,6 @@ theorem free_graph_iff (p : List ℕ) (hp : 0 ∉ p) (y z : ℕ) :
       ⟨Finset.mem_range.mpr hy,Finset.mem_range.mpr hz⟩,a,ha⟩
   · intro h
     exact (Finset.mem_filter.mp h).2
-private theorem d6sync287 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4537,7 +4251,6 @@ theorem free_return (p C : List ℕ) (hp : 0<p.length) (hpal : p.reverse=p)
       have hh := hret.2.2.1
       simp at hh
     · exact D6.RichBodyCertificate.body_return a (pal i) C (pal_positive i) (pal_pal i) hret hBody
-private theorem d6sync288 : True := True.intro
 end
 
 end D6.RichFreeReturns
@@ -4560,28 +4273,24 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem one_support : ∀ a : Fin 10, (1 : ℕ) ∈ body a → A a := by decide +kernel
-private theorem d6sync289 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem source_one_left : ∀ a : Fin 10, G0 a 1 → a=0 := by unfold G0; decide +kernel
-private theorem d6sync290 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem source_one_right : ∀ a : Fin 10, G0 1 a → a=0 := by unfold G0; decide +kernel
-private theorem d6sync291 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem source_zero_left : ∀ a : Fin 10, A a → G0 a 0 → a=1 := by unfold A G0; decide +kernel
-private theorem d6sync292 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4603,7 +4312,6 @@ theorem not_internal_code (C : List ℕ) (D : List (Fin 10))
     have hc := (code_infix_iff 0 body no_zero tails_inj [1,0] D).mpr h
     have hf : [1,0,1] <:+: code 0 body [1,0] := by decide +kernel
     exact hno (hf.trans hc)
-private theorem d6sync293 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4634,7 +4342,6 @@ theorem one_forces_pair (D : List (Fin 10)) (hD : D ∈ L10) (h1 : (1 : Fin 10) 
     have hg := (graph_empty10 b 1).mp hb
     have hb0 := source_one_left b hg
     exact Or.inl (by rw [he,hb0]; exact ⟨W,V,by simp [List.append_assoc]⟩)
-private theorem d6sync294 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4655,7 +4362,6 @@ theorem head_A (C : List ℕ) (D : List (Fin 10)) (hDn : D≠[])
       simpa only [D6.RichImageEdges.sigma_cons,List.append_assoc,List.cons_append] using hh
     have hp : [1] <+: body a := free_prefix [1] (body a) _ (by decide) hh'
     exact ⟨a,R,rfl,one_support a (hp.subset (by simp))⟩
-private theorem d6sync295 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4672,7 +4378,6 @@ theorem exterior_one (D : List (Fin 10)) (a b c : Fin 10) (R : List (Fin 10))
     apply lang_factorial 0 r10 _ hE
     exact ⟨[],R++[b],by simp [Edge,hShape,hc0]⟩
   exact source_zero_left a ha ((graph_empty10 a 0).mp hpair)
-private theorem d6sync296 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4691,7 +4396,6 @@ theorem single_noInterior (D : List (Fin 10)) (hD : (1 : Fin 10) ∉ D) :
     have htail := (List.cons.inj hh).2
     have hInner := (List.append_singleton_inj.mp htail).1
     exact hD (by rw [hInner]; simp)
-private theorem d6sync297 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4735,7 +4439,6 @@ theorem return101 (C : List ℕ) (hCL : C ∈ L) (hret : Complete [1,0,1] C) : C
   have hDpal : D.reverse=D := (List.append_left_inj [1]).mp (List.cons.inj hPal').2
   rw [hCD]
   exact partial_palindrome 0 body tails_pal [1] D hDpal
-private theorem d6sync298 : True := True.intro
 end
 
 end D6.RichReturn101
@@ -4760,7 +4463,6 @@ theorem special_bispecial (p : List ℕ) (hp : p.reverse=p) (hs : D6.RichSpecial
     simpa only [Edge,List.reverse_cons,List.reverse_append,List.reverse_singleton,
       hp,List.singleton_append,List.append_assoc,List.cons_append,List.reverse_nil,List.nil_append,List.append_nil] using hh
   exact ⟨⟨a,b,c,d,hab,hrc,hrd⟩,⟨c,d,a,b,hab,hc,hd⟩⟩
-private theorem d6sync299 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4777,7 +4479,6 @@ theorem language_rich (w : List ℕ) (hw : w ∈ L) :
     · subst p; exact D6.RichReturn101.return101 C hCL hret
     · exact marked_return p C hz hb hpal hCL hret he
   · exact D6.RichFreeReturns.free_return p C hpos hpal hz hb hCL hret
-private theorem d6sync300 : True := True.intro
 end
 
 end D6.RichCodedRich
@@ -4818,7 +4519,6 @@ theorem infinite_word_exists (L : Set (List α)) (hempty : [] ∈ L)
       simp only [List.getElem_ofFn,List.getElem_drop]
   rw [he]
   exact hfac _ (states (i+n)).property _ (List.drop_suffix i _).isInfix
-private theorem d6sync301 : True := True.intro
 end
 
 end D6.RichInfiniteLang
@@ -4859,7 +4559,6 @@ theorem pal_map_iff (f : α → β) (hf : Function.Injective f) (w : List α) (q
         (p.map f).reverse=p.reverse.map f := List.map_reverse.symm
         _=p.map f := congrArg (List.map f) hpp
     exact mem_palindromicFactors.mpr ⟨hmapPal,hpw.map f⟩
-private theorem d6sync302 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4875,7 +4574,6 @@ theorem pal_map_card (f : α → β) (hf : Function.Injective f) (w : List α) :
   · intro q hq
     obtain ⟨p,hp,he⟩ := (pal_map_iff f hf w q).mp hq
     exact ⟨p,hp,he.symm⟩
-private theorem d6sync303 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4891,7 +4589,6 @@ theorem letters_bound (v : List ℕ) (hv : v ∈ L) : ∀ a ∈ v, a<5 := by
   · exact D6.RichCandidateData.letters_small c a hac
   · have he : a=0 := by simpa using hac
     omega
-private theorem d6sync304 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4923,7 +4620,6 @@ theorem candidate (hRich : ∀ v ∈ L, (palindromicFactors v).card=v.length+1) 
   · intro i n
     rw [hmap]
     exact hu i n
-private theorem d6sync305 : True := True.intro
 end
 
 end D6.RichCandidateWord
@@ -4978,7 +4674,6 @@ theorem M_mono : Monotone M := by
   have h0:=hp 0; have h1:=hp 1; have h2:=hp 2; have h3:=hp 3; have h4:=hp 4
   have h5:=hp 5; have h6:=hp 6; have h7:=hp 7; have h8:=hp 8; have h9:=hp 9
   fin_cases i <;> simp [M] <;> linarith only [h0,h1,h2,h3,h4,h5,h6,h7,h8,h9]
-private theorem d6sync306 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -4990,14 +4685,12 @@ theorem W_mono : Monotone W := by
   have h5:=hp 5; have h6:=hp 6; have h7:=hp 7; have h8:=hp 8; have h9:=hp 9
   dsimp [W]
   linarith only [h0,h1,h2,h3,h4,h5,h6,h7,h8,h9]
-private theorem d6sync307 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem ell_bound (i : Fin 9) : ell i ≤ 74 := by fin_cases i <;> decide
-private theorem d6sync308 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5008,7 +4701,6 @@ theorem K_bound (a b n : ℕ) : K a b n ≤ W (fun _ => 641) := by
   have hb := ell_bound (state b n)
   simp only [K, W]
   omega
-private theorem d6sync309 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5020,7 +4712,6 @@ theorem cone_preserved (q : V) (a b n : ℕ) (hq : (fun _ => 641) ≤ q) :
   have h0:=hq 0; have h1:=hq 1; have h2:=hq 2; have h3:=hq 3; have h4:=hq 4
   have h5:=hq 5; have h6:=hq 6; have h7:=hq 7; have h8:=hq 8; have h9:=hq 9
   fin_cases i <;> simp [M, cost, Pi.sub_apply] <;> (try split_ifs) <;> linarith only [h0,h1,h2,h3,h4,h5,h6,h7,h8,h9]
-private theorem d6sync310 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5036,7 +4727,6 @@ theorem cone_tail (a b : ℕ) (q₀ : V) (N : ℕ)
     change (fun _ => 641) ≤ Q a b q₀ ((N+k)+1)
     rw [Q]
     exact cone_preserved (Q a b q₀ (N+k)) a b (N+k) ih
-private theorem d6sync311 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5062,7 +4752,6 @@ theorem cert_agrees (a b : ℕ) (q₀ : V) (c : Cert a b q₀) :
     have hh : n < c.N := by omega
     rw [Q, ih (by omega)]
     exact (c.step ⟨n,hh⟩).symm
-private theorem d6sync312 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5081,7 +4770,6 @@ theorem certified_bound (a b : ℕ) (q₀ : V) (c : Cert a b q₀) :
     have he : c.N + (n-c.N) = n := by omega
     rw [he] at hh
     exact (K_bound a b n).trans (W_mono hh)
-private theorem d6sync313 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5098,7 +4786,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_0 : ∀ n, K 0 0 n ≤ W (Q 0 0 ![0, 0, 0, 0, 0, 0, 0, 0, 0, 38] n) :=
   certified_bound _ _ _ cert_0
-private theorem d6sync314 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5115,7 +4802,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_1 : ∀ n, K 0 1 n ≤ W (Q 0 1 ![38, 0, 0, 0, 0, 0, 0, 0, 0, 717] n) :=
   certified_bound _ _ _ cert_1
-private theorem d6sync315 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5132,7 +4818,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_2 : ∀ n, K 0 1 n ≤ W (Q 0 1 ![173183, 86912, 43456, 21728, 10864, 5432, 2716, 1358, 679, 38] n) :=
   certified_bound _ _ _ cert_2
-private theorem d6sync316 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5149,7 +4834,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_3 : ∀ n, K 0 2 n ≤ W (Q 0 2 ![755, 38, 0, 0, 0, 0, 0, 0, 0, 2075] n) :=
   certified_bound _ _ _ cert_3
-private theorem d6sync317 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5166,7 +4850,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_4 : ∀ n, K 0 2 n ≤ W (Q 0 2 ![172542, 86271, 43456, 21728, 10864, 5432, 2716, 1358, 679, 38] n) :=
   certified_bound _ _ _ cert_4
-private theorem d6sync318 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5183,7 +4866,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_5 : ∀ n, K 0 3 n ≤ W (Q 0 3 ![2868, 755, 38, 0, 0, 0, 0, 0, 0, 4791] n) :=
   certified_bound _ _ _ cert_5
-private theorem d6sync319 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5200,7 +4882,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_6 : ∀ n, K 0 3 n ≤ W (Q 0 3 ![171260, 85630, 42815, 21728, 10864, 5432, 2716, 1358, 679, 38] n) :=
   certified_bound _ _ _ cert_6
-private theorem d6sync320 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5217,7 +4898,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_7 : ∀ n, K 0 4 n ≤ W (Q 0 4 ![8452, 2868, 755, 38, 0, 0, 0, 0, 0, 10223] n) :=
   certified_bound _ _ _ cert_7
-private theorem d6sync321 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5234,7 +4914,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_8 : ∀ n, K 0 4 n ≤ W (Q 0 4 ![168696, 84348, 42174, 21087, 10864, 5432, 2716, 1358, 679, 38] n) :=
   certified_bound _ _ _ cert_8
-private theorem d6sync322 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5251,7 +4930,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_9 : ∀ n, K 0 5 n ≤ W (Q 0 5 ![22336, 8452, 2868, 755, 38, 0, 0, 0, 0, 21087] n) :=
   certified_bound _ _ _ cert_9
-private theorem d6sync323 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5268,7 +4946,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_10 : ∀ n, K 0 5 n ≤ W (Q 0 5 ![163568, 81784, 40892, 20446, 10223, 5432, 2716, 1358, 679, 38] n) :=
   certified_bound _ _ _ cert_10
-private theorem d6sync324 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5285,7 +4962,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_11 : ∀ n, K 0 6 n ≤ W (Q 0 6 ![55536, 22336, 8452, 2868, 755, 38, 0, 0, 0, 42815] n) :=
   certified_bound _ _ _ cert_11
-private theorem d6sync325 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5302,7 +4978,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_12 : ∀ n, K 0 6 n ≤ W (Q 0 6 ![153312, 76656, 38328, 19164, 9582, 4791, 2716, 1358, 679, 38] n) :=
   certified_bound _ _ _ cert_12
-private theorem d6sync326 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5319,7 +4994,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_13 : ∀ n, K 0 7 n ≤ W (Q 0 7 ![132800, 55536, 22336, 8452, 2868, 755, 38, 0, 0, 86271] n) :=
   certified_bound _ _ _ cert_13
-private theorem d6sync327 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5336,7 +5010,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_14 : ∀ n, K 0 7 n ≤ W (Q 0 7 ![132800, 66400, 33200, 16600, 8300, 4150, 2075, 1358, 679, 38] n) :=
   certified_bound _ _ _ cert_14
-private theorem d6sync328 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5353,7 +5026,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_15 : ∀ n, K 0 8 n ≤ W (Q 0 8 ![91776, 45888, 22944, 11472, 5736, 2868, 1434, 717, 679, 38] n) :=
   certified_bound _ _ _ cert_15
-private theorem d6sync329 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5370,7 +5042,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_16 : ∀ n, K 0 8 n ≤ W (Q 0 8 ![309056, 132800, 55536, 22336, 8452, 2868, 755, 38, 0, 173183] n) :=
   certified_bound _ _ _ cert_16
-private theorem d6sync330 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5387,7 +5058,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_17 : ∀ n, K 8 8 n ≤ W (Q 8 8 ![4864, 2432, 1216, 608, 304, 152, 76, 38, 0, 679] n) :=
   certified_bound _ _ _ cert_17
-private theorem d6sync331 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5404,7 +5074,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem bound_18 : ∀ n, K 8 8 n ≤ W (Q 8 8 ![4864, 2432, 1216, 608, 304, 152, 76, 38, 679, 0] n) :=
   certified_bound _ _ _ cert_18
-private theorem d6sync332 : True := True.intro
 end
 
 end D6.RichBounds
@@ -5442,7 +5111,6 @@ theorem counts_nonneg (w : List (Fin 10)) : (0 : V) ≤ counts w := by
   intro i
   change (0 : ℤ)≤(w.count i : ℤ)
   exact_mod_cast Nat.zero_le (w.count i)
-private theorem d6sync333 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5451,7 +5119,6 @@ mutual
 theorem counts_append (u v : List (Fin 10)) : counts (u++v)=counts u+counts v := by
   funext i
   simp [counts]
-private theorem d6sync334 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5463,21 +5130,18 @@ theorem counts_cons (a : Fin 10) (v : List (Fin 10)) : counts (a::v)=unit a+coun
   · subst i; simp [counts,unit,List.count_cons,add_comm]
   · have h' : i≠a := Ne.symm h
     simp [counts,unit,List.count_cons,h,h',add_comm]
-private theorem d6sync335 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem counts_nil : counts ([] : List (Fin 10))=0 := by funext i; simp [counts]
-private theorem d6sync336 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem counts_singleton (a : Fin 10) : counts [a]=unit a := by rw [counts_cons,counts_nil,add_zero]
-private theorem d6sync337 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5485,7 +5149,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem M_add (u v : V) : M (u+v)=M u+M v := by
   funext i; fin_cases i <;> simp [M,Pi.add_apply] <;> ring
-private theorem d6sync338 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5493,7 +5156,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem M_sub (u v : V) : M (u-v)=M u-M v := by
   funext i; fin_cases i <;> simp [M,Pi.sub_apply] <;> ring
-private theorem d6sync339 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5504,7 +5166,6 @@ theorem M_mono : Monotone M := by
   have h0:=huv 0; have h1:=huv 1; have h2:=huv 2; have h3:=huv 3; have h4:=huv 4
   have h5:=huv 5; have h6:=huv 6; have h7:=huv 7; have h8:=huv 8; have h9:=huv 9
   fin_cases i <;> simp [M] <;> linarith only [h0,h1,h2,h3,h4,h5,h6,h7,h8,h9]
-private theorem d6sync340 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5514,14 +5175,12 @@ theorem power_mono (n : ℕ) : Monotone (power n) := by
   induction n with
   | zero => exact monotone_id
   | succ n ih => exact M_mono.comp ih
-private theorem d6sync341 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem counts_block : ∀ a : Fin 10, counts (r10 a++[0])=M (unit a) := by decide +kernel
-private theorem d6sync342 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5533,7 +5192,6 @@ theorem counts_sigma (v : List (Fin 10)) : counts (sigma 0 r10 v)=M (counts v) :
   | cons a v ih =>
     have he : sigma 0 r10 (a::v)=(r10 a++[0])++sigma 0 r10 v := by simp [sigma]
     rw [he,counts_append,counts_block,ih,counts_cons,M_add]
-private theorem d6sync343 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5543,7 +5201,6 @@ theorem counts_code (v : List (Fin 10)) : counts (code 0 r10 v)=M (counts v)+uni
   rw [code_tail,counts_cons]
   change unit 0+counts (sigma 0 r10 v)=M (counts v)+unit 0
   rw [counts_sigma,add_comm]
-private theorem d6sync344 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5556,7 +5213,6 @@ theorem counts_prefix {u v : List (Fin 10)} (h : u <+: v) : counts u≤counts v 
   have hh := counts_nonneg R i
   simp only [Pi.add_apply,Pi.zero_apply] at hh ⊢
   omega
-private theorem d6sync345 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5570,7 +5226,6 @@ theorem unit_mem {a : Fin 10} {v : List (Fin 10)} (h : a ∈ v) : unit a≤count
   have hq := counts_nonneg Q i
   simp only [Pi.add_apply,Pi.zero_apply] at *
   omega
-private theorem d6sync346 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5582,7 +5237,6 @@ theorem code_middle (U V : List (Fin 10)) (a : Fin 10) :
   change 0::sigma 0 r10 (U++a::V)=(0::sigma 0 r10 U)++r10 a++(0::sigma 0 r10 V)
   rw [D6.RichImageEdges.sigma_append,D6.RichImageEdges.sigma_cons]
   simp [List.append_assoc]
-private theorem d6sync347 : True := True.intro
 end
 
 end D6.RichParikh10
@@ -5607,14 +5261,12 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem last_body : ∀ a : Fin 10,
     (if a=9 then [9] else [])++[g a]=r10 a := by decide +kernel
-private theorem d6sync348 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem endpoint_g : ∀ a : Fin 10, D6.RichGraphs.endpoint false a=some (g a) := by decide +kernel
-private theorem d6sync349 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5623,7 +5275,6 @@ mutual
 theorem child_code (v : List (Fin 10)) : child v false false=code 0 r10 v := by
   rw [code_tail]
   simp [child,affix,D6.RichImageEdges.sigma]
-private theorem d6sync350 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5685,7 +5336,6 @@ theorem frame_step (t n : ℕ) (ht : t≤8) (C : List (Fin 10))
   refine ⟨D,⟨a0,b0,hta,hDedge,hpD,V,c,htc,hDshape⟩,?_⟩
   rw [hCD,P,counts_code,counts_code,M_sub]
   abel
-private theorem d6sync351 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5705,7 +5355,6 @@ theorem frame_iter (n t : ℕ) (ht : t+n≤9) (C : List (Fin 10))
     refine ⟨E,hE,?_⟩
     rw [hR,hRE]
     rfl
-private theorem d6sync352 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5731,7 +5380,6 @@ theorem first_selected (t : ℕ) (C : List (Fin 10))
       rcases List.mem_cons.mp hx with he | hx
       · subst x; omega
       · exact hV x hx
-private theorem d6sync353 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5746,7 +5394,6 @@ theorem graph_P (n : ℕ) (hn : n≤8) : HasGraph (P n) (D6.RichGraphModel.star 
     change HasGraph (child (P n) false false) (transfer (D6.RichGraphModel.star c.castSucc) false false) at hh
     rw [star_main c,child_code] at hh
     exact hh
-private theorem d6sync354 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5755,7 +5402,6 @@ mutual
 theorem high_star : ∀ (c : Fin 8) (a b : Fin 10),
     (a,b) ∈ D6.RichGraphModel.star c.castSucc → c.val<a.val → c.val<b.val → a=9 ∧ b=9 := by
   decide +kernel
-private theorem d6sync355 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5766,7 +5412,6 @@ theorem side_numeric : ∀ (c : Fin 8) (b : Fin 10), 8-c.val≤b.val →
   change ∀ (c : Fin 8) (b : Fin 10), 8-c.val≤b.val → ∀ i : Fin 10,
     power 9 (unit 0) i≤power (c.val+1) (counts (P (8-c.val))+unit b) i
   decide +kernel
-private theorem d6sync356 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5777,7 +5422,6 @@ theorem main_numeric : ∀ a : Fin 10,
   change ∀ a : Fin 10, (∀ i : Fin 10, power 8 (unit 0) i≤power 8 (unit a) i) ∨
     (∀ i : Fin 10, power 8 (unit 1) i≤power 8 (unit a) i)
   decide +kernel
-private theorem d6sync357 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5816,7 +5460,6 @@ theorem frame_min (c : Fin 8) (C : List (Fin 10)) (hF : Frame 9 (c.val+1) C) :
     have hm := power_mono (c.val+1) hvec
     rw [hke] at hm
     exact Or.inr (by rw [hR]; exact hnum.trans hm)
-private theorem d6sync358 : True := True.intro
 end
 
 end D6.RichFrames
@@ -5854,7 +5497,6 @@ theorem unflagged_return (p C : List (Fin 10)) (hCL : C ∈ L10)
   refine ⟨D,hDL,hpD,hsD,hlong,?_⟩
   rw [hCD,counts_code,counts_code,M_sub]
   abel
-private theorem d6sync359 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5874,7 +5516,6 @@ theorem prefix_return_power (n : ℕ) (C : List (Fin 10)) (hCL : C ∈ L10)
     refine ⟨E,hEL,hEn,?_⟩
     rw [D6.RichHighGap.P,hR,hRE]
     rfl
-private theorem d6sync360 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5894,7 +5535,6 @@ theorem main_lower (C : List (Fin 10)) (hCL : C ∈ L10)
     rcases main_numeric a with h | h
     · exact Or.inl (h.trans hp)
     · exact Or.inr (h.trans hp)
-private theorem d6sync361 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5928,14 +5568,12 @@ theorem side_lower (c : Fin 8) (C : List (Fin 10)) (hCL : C ∈ L10)
     rw [hC0,counts_cons,counts_cons]
     abel
   simpa only [hvec] using hh
-private theorem d6sync362 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem counts_reverse (v : List (Fin 10)) : counts v.reverse=counts v := by funext i; simp [counts]
-private theorem d6sync363 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5953,7 +5591,6 @@ theorem side_right_lower (c : Fin 8) (C : List (Fin 10)) (hCL : C ∈ L10)
   have he : counts (9::P (c.val+1))=counts (P (c.val+1)++[9]) := by
     rw [counts_cons,counts_append,counts_singleton,add_comm]
   simpa only [counts_reverse,he] using hh
-private theorem d6sync364 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5972,7 +5609,6 @@ theorem last_lower (C : List (Fin 10)) (hpre : [9] <+: C) (hsuf : [9] <:+ C)
   have hh := unit_mem hm
   rw [←hR,counts_append]
   simpa only [add_sub_cancel_left] using hh
-private theorem d6sync365 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -5998,7 +5634,6 @@ mutual
 theorem st_zero (a : Fin 9) : st a 0=a := by
   apply Fin.ext
   simp [st,Nat.mod_eq_of_lt a.isLt]
-private theorem d6sync366 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6008,7 +5643,6 @@ theorem st_succ (a : Fin 9) (n : ℕ) : st a (n+1)=st a n+1 := by
   apply Fin.ext
   change (a.val+(n+1))%9=((a.val+n)%9+1)%9
   omega
-private theorem d6sync367 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6023,7 +5657,6 @@ mutual
 theorem child_left (c : ℕ) : child (P c) true false=9::P (c+1) := by
   rw [P,code_tail]
   simp [child,affix,D6.RichImageEdges.sigma]
-private theorem d6sync368 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6032,7 +5665,6 @@ mutual
 theorem child_right (c : ℕ) : child (P c) false true=P (c+1)++[9] := by
   rw [P,code_tail]
   simp [child,affix,D6.RichImageEdges.sigma]
-private theorem d6sync369 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6043,7 +5675,6 @@ theorem left_graph (c : Fin 8) : HasGraph (9::P (c.val+1)) (corner 0 c.succ 1) :
   change HasGraph (child (P c.val) true false) (transfer (D6.RichGraphModel.star c.castSucc) true false) at hh
   rw [star_left c,child_left] at hh
   exact hh
-private theorem d6sync370 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6054,7 +5685,6 @@ theorem right_graph (c : Fin 8) : HasGraph (P (c.val+1)++[9]) (corner c.succ 0 2
   change HasGraph (child (P c.val) false true) (transfer (D6.RichGraphModel.star c.castSucc) false true) at hh
   rw [star_right c,child_right] at hh
   exact hh
-private theorem d6sync371 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6083,7 +5713,6 @@ theorem seed_graph (s : Fin 18) : HasGraph (seed s) (corner (aSeed s) (bSeed s) 
     have hh : HasGraph (P 8) (D6.RichGraphModel.star 8) := graph_P 8 (by decide)
     rw [D6.RichGraphModel.last_star] at hh
     exact hh
-private theorem d6sync372 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6097,7 +5726,6 @@ theorem chain_graph (s : Fin 18) (n : ℕ) :
     have hh := graph_child ih (decide (st (aSeed s) n=8)) (decide (st (bSeed s) n=8))
     rw [corner_next] at hh
     simpa only [chain,st_succ] using hh
-private theorem d6sync373 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6106,7 +5734,6 @@ mutual
 theorem seed_left_data : ∀ c : Fin 8, seed ⟨c.val+1,by omega⟩=child (P c.val) true false := by
   intro c
   fin_cases c <;> rw [child_left] <;> rfl
-private theorem d6sync374 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6115,7 +5742,6 @@ mutual
 theorem seed_right_data : ∀ c : Fin 8, seed ⟨c.val+9,by omega⟩=child (P c.val) false true := by
   intro c
   fin_cases c <;> rw [child_right] <;> rfl
-private theorem d6sync375 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6151,7 +5777,6 @@ theorem classify (w : List (Fin 10)) (hb : Bispecial L10 w) :
     · rcases zero_free_bispecial10 w hz hb with he | he
       · exact Or.inl ⟨0,he⟩
       · exact Or.inr ⟨0,0,he⟩
-private theorem d6sync376 : True := True.intro
 end
 
 end D6.RichSeedFamilies
@@ -6169,7 +5794,6 @@ theorem child_partial (v : List (Fin 10)) (l r : Bool) :
     child v l r=affix l++code 0 r10 v++affix r := by
   rw [code_tail]
   simp [child,D6.RichImageEdges.sigma,List.append_assoc]
-private theorem d6sync377 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6201,7 +5825,6 @@ theorem child_return (p C : List (Fin 10)) (l r : Bool) (hCL : C ∈ L10)
   rw [hCD,child_partial,counts_append,counts_append,counts_append,counts_append,
     counts_code,counts_code,M_sub]
   abel
-private theorem d6sync378 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6220,7 +5843,6 @@ theorem chain_return (s : Fin 18) (n : ℕ) (C : List (Fin 10)) (hCL : C ∈ L10
     refine ⟨E,hEL,hpE,hsE,hlE,?_⟩
     rw [chain,hR,hRE]
     rfl
-private theorem d6sync379 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6228,7 +5850,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem counts_affix (l : Bool) : counts (affix l)=if l then unit 9 else 0 := by
   cases l <;> simp [affix,counts_nil,counts_singleton]
-private theorem d6sync380 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6238,7 +5859,6 @@ theorem counts_child (p : List (Fin 10)) (l r : Bool) :
     counts (child p l r)=M (counts p)+unit 0+(if l then unit 9 else 0)+(if r then unit 9 else 0) := by
   rw [child_partial,counts_append,counts_append,counts_code,counts_affix,counts_affix]
   abel
-private theorem d6sync381 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6249,7 +5869,6 @@ theorem counts_chain (s : Fin 18) (n : ℕ) : counts (chain s (n+1))=
       (if st (aSeed s) n=8 then unit 9 else 0)+(if st (bSeed s) n=8 then unit 9 else 0) := by
   by_cases ha : st (aSeed s) n=8 <;> by_cases hb : st (bSeed s) n=8 <;>
     simp [chain,counts_child,ha,hb]
-private theorem d6sync382 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6284,7 +5903,6 @@ theorem error_step (s : Fin 18) (r : V) (n : ℕ) : error s r (n+1)=
     funext i <;> fin_cases i <;>
     simp [error,power,counts_chain,D6.RichBounds.M,D6.RichBounds.cost,hsa,hsb,
       D6.RichParikh10.M,unit,Pi.add_apply,Pi.sub_apply,ha,hb,Matrix.vecHead,Matrix.vecTail] <;> ring
-private theorem d6sync383 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6295,7 +5913,6 @@ theorem error_identity (s : Fin 18) (r : V) (n : ℕ) : error s r n=
   induction n with
   | zero => rfl
   | succ n ih => rw [error_step,D6.RichBounds.Q,ih]
-private theorem d6sync384 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6304,7 +5921,6 @@ mutual
 theorem cost_swap (a b n : ℕ) : D6.RichBounds.cost a b n=D6.RichBounds.cost b a n := by
   funext i
   fin_cases i <;> simp [D6.RichBounds.cost] <;> ring
-private theorem d6sync385 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6315,7 +5931,6 @@ theorem Q_swap (a b : ℕ) (q0 : D6.RichBounds.V) (n : ℕ) :
   induction n with
   | zero => rfl
   | succ n ih => rw [D6.RichBounds.Q,D6.RichBounds.Q,ih,cost_swap]
-private theorem d6sync386 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6324,7 +5939,6 @@ mutual
 theorem K_swap (a b n : ℕ) : D6.RichBounds.K a b n=D6.RichBounds.K b a n := by
   unfold D6.RichBounds.K
   ring
-private theorem d6sync387 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6379,7 +5993,6 @@ theorem core_bound (i : Fin 19) (n : ℕ) : D6.RichBounds.K (coreA i) (coreB i) 
   · exact D6.RichBounds.bound_16 n
   · exact D6.RichBounds.bound_17 n
   · exact D6.RichBounds.bound_18 n
-private theorem d6sync388 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6387,7 +6000,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem start_match : ∀ (s : Fin 18) (b : Bool), error s (minimum s b) 0=start (index s b) := by
   decide +kernel
-private theorem d6sync389 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6397,7 +6009,6 @@ theorem state_match : ∀ (s : Fin 18) (b : Bool),
     ((aSeed s).val=coreA (index s b) ∧ (bSeed s).val=coreB (index s b)) ∨
       ((aSeed s).val=coreB (index s b) ∧ (bSeed s).val=coreA (index s b)) := by
   decide +kernel
-private theorem d6sync390 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6411,7 +6022,6 @@ theorem seed_numeric (s : Fin 18) (b : Bool) (n : ℕ) :
     exact core_bound (index s b) n
   · rw [ha,hb,K_swap,Q_swap]
     exact core_bound (index s b) n
-private theorem d6sync391 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6473,7 +6083,6 @@ theorem seed_lower (s : Fin 18) (C : List (Fin 10)) (hCL : C ∈ L10)
   · rcases main_lower C hCL hpre hsuf hlen with h | h
     · exact ⟨false,h⟩
     · exact ⟨true,h⟩
-private theorem d6sync392 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6500,7 +6109,6 @@ theorem source_weighted_bound (s : Fin 18) (n : ℕ) (C : List (Fin 10)) (hCL : 
     simp only [D6.RichBounds.W]
     ring
   exact (seed_numeric s b n).trans (by simpa only [he] using hW)
-private theorem d6sync393 : True := True.intro
 end
 
 end D6.RichSeedBounds
@@ -6552,7 +6160,6 @@ theorem long_flatMap (F : α → List β) (M : ℕ) (u : List α) (w : List β)
           have ht := congrArg List.length he
           simp only [List.length_append] at ht
           omega
-private theorem d6sync394 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6561,7 +6168,6 @@ mutual
 theorem singleton_infix_of_mem {a : α} {v : List α} (ha : a ∈ v) : [a] <:+: v := by
   obtain ⟨p,q,h⟩ := List.mem_iff_append.mp ha
   exact ⟨p,q,by simpa using h.symm⟩
-private theorem d6sync395 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6578,7 +6184,6 @@ theorem iter_flatMap [DecidableEq α] (sep : α) (r : α → List α)
     change D6.RichLanguage.iter sep r n ([a]++u)=_
     rw [iter_append,ih]
     simp
-private theorem d6sync396 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6598,7 +6203,6 @@ theorem iter_cover [DecidableEq α] (sep : α) (r : α → List α)
     change D6.RichLanguage.iter sep r n [b] <:+: D6.RichLanguage.iter sep r (n+1) [c]
     rw [iter_comp sep r n 1 [c]]
     simpa only [D6.RichLanguage.iter] using hh
-private theorem d6sync397 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6639,7 +6243,6 @@ theorem morphic_uniform [Fintype α] [DecidableEq α] [DecidableEq β]
   obtain ⟨d,hd,hsub⟩ := long_flatMap F M (D6.RichLanguage.iter sep r m [c]) v
     (by intro d hd; exact hM d) hp (by omega)
   exact (hF d).trans hsub
-private theorem d6sync398 : True := True.intro
 end
 
 end D6.RichUniform
@@ -6655,7 +6258,6 @@ theorem source10_primitive : ∀ a b : Fin 10, [a] <:+: D6.RichLanguage.iter 0 r
   apply singleton_infix_of_mem
   revert a b
   decide +kernel
-private theorem d6sync399 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6665,7 +6267,6 @@ theorem source10_cover : ∀ a : Fin 10, ∃ b, [a] <:+: D6.RichImageEdges.sigma
   intro a
   obtain ⟨b,hb⟩ := r10_cover a
   exact ⟨b,singleton_infix_of_mem (by simpa [D6.RichImageEdges.sigma] using hb)⟩
-private theorem d6sync400 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6675,7 +6276,6 @@ theorem coded_uniform : ∀ w ∈ ImageLanguage (lang 0 r10) 0 D6.RichCandidateD
     ∃ N : ℕ, ∀ v ∈ ImageLanguage (lang 0 r10) 0 D6.RichCandidateData.tails,
       N≤v.length → w <:+: v :=
   morphic_uniform 0 r10 0 D6.RichCandidateData.tails source10_cover 10 source10_primitive
-private theorem d6sync401 : True := True.intro
 end
 
 end D6.RichUniform10
@@ -6697,7 +6297,6 @@ theorem lookup_infix (A v B : List α) (i : ℕ) (hi : i<v.length) :
     (A++v++B)[A.length+i]?=v[i]? := by
   rw [List.append_assoc,List.getElem?_append_right (by omega),Nat.add_sub_cancel_left,
     List.getElem?_append_left hi]
-private theorem d6sync402 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6716,7 +6315,6 @@ theorem periodic_infix {w v : List α} {p : ℕ} (hw : Periodic w p) (hv : v <:+
   have hidx : A.length+i+p=A.length+(i+p) := by omega
   rw [hidx,lookup_infix A v B i (by omega),lookup_infix A v B (i+p) hi] at hh
   exact hh
-private theorem d6sync403 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6732,7 +6330,6 @@ theorem periodic_prepend {w : List α} {p : ℕ} (hp : 0<p) (hw : Periodic w p)
   | succ i =>
     have hh := hw i (by simp only [List.length_cons] at hi; omega)
     simpa only [Nat.succ_add,List.getElem?_cons_succ] using hh
-private theorem d6sync404 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6750,7 +6347,6 @@ theorem periodic_append {w : List α} {p : ℕ} (hp : 0<p) (hw : Periodic w p)
     have hi' : i=w.length-p := by omega
     rw [List.getElem?_append_left hiw,List.getElem?_append_right (by omega)]
     simpa only [he,Nat.sub_self,List.getElem?_cons_zero] using (by simpa only [hi'] using hb.symm)
-private theorem d6sync405 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6762,7 +6358,6 @@ theorem periodic_right {w : List α} {p : ℕ} (hp : 0<p) (hle : p≤w.length)
   rw [Nat.sub_add_cancel hle,List.getElem?_append_left (by omega),
     List.getElem?_append_right (by omega),Nat.sub_self] at hh
   simpa using hh.symm
-private theorem d6sync406 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6773,7 +6368,6 @@ theorem periodic_same_right {v w : List α} {p : ℕ} (hp : 0<p) (hle : p≤v.le
   have h₁ := periodic_right hp hle a (periodic_infix hw ha)
   have h₂ := periodic_right hp hle b (periodic_infix hw hb)
   exact Option.some.inj (h₁.trans h₂.symm)
-private theorem d6sync407 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6791,7 +6385,6 @@ theorem overlap_eq {w : List α} {p : ℕ} (hle : p≤w.length) (hw : Periodic w
     have he := Option.some.inj (by
       simpa only [List.getElem?_eq_getElem hiw,List.getElem?_eq_getElem hip] using hh)
     simpa only [List.getElem_take,List.getElem_drop,Nat.add_comm] using he
-private theorem d6sync408 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6812,7 +6405,6 @@ theorem bounded_periods (L : Set (List α))
   have hla : Na≤w.length := (Nat.le_max_left Na Nb).trans (by omega)
   have hlb : Nb≤w.length := (Nat.le_max_right Na Nb).trans (by omega)
   exact hab (periodic_same_right hp hlen a b hwp (hNa w hw hla) (hNb w hw hlb))
-private theorem d6sync409 : True := True.intro
 end
 
 end D6.RichPeriodic
@@ -6881,7 +6473,6 @@ theorem maximal_overlap (L : Set (List α))
       simp [Edge,List.append_assoc]
     exact ⟨v,⟨⟨a,c,d,b,hac,had,hcb⟩,⟨a,c,d,b,Ne.symm hbd,had,hcb⟩⟩,
       ⟨d::R,hR⟩,⟨V++[c],hU⟩,hvlen⟩
-private theorem d6sync410 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6930,7 +6521,6 @@ theorem finite_exponent_bound (L : Set (List α))
   obtain ⟨v,hv,hpre,hsuf,hvl⟩ := maximal_overlap L hfac C p hp (by omega) hCp a b hab hna hnb
   have hh := hret v C hv hCL hpre hsuf (by omega)
   omega
-private theorem d6sync411 : True := True.intro
 end
 
 end D6.RichPeriodic
@@ -6967,7 +6557,6 @@ theorem corner_letters (a b : Fin 9) (k : Fin 4) (u v : Fin 10)
   · change (u,v) ∈ ({(a.castSucc,b.castSucc),(a.castSucc,9),(9,b.castSucc)} : Graph) at h
     simp only [Finset.mem_insert,Finset.mem_singleton,Prod.mk.injEq] at h
     rcases h with h | h | h <;> rcases h with ⟨rfl,rfl⟩ <;> simp
-private theorem d6sync412 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -6979,7 +6568,6 @@ theorem suffix_exact (x : List ℕ) (a b : Fin 10) (y y' : ℕ)
   have hab : a≠b := by intro he; subst b; exact hy (suffix_same_len ha hb)
   obtain ⟨z,z',hzz,hz,hz'⟩ := cp_witness a b hab
   exact common_suffix hy (fun h => hzz (Fin.ext h)) ha hb hz hz'
-private theorem d6sync413 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7003,7 +6591,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem cp_symm (a b : Fin 10) : cp a b=cp b a := by
   exact lcpWord_symm _ _
-private theorem d6sync414 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7022,7 +6609,6 @@ theorem corner_suffix (a b : Fin 9) (k : Fin 4) (x : List ℕ)
   · exact he
   · simpa only [cp_symm (9 : Fin 10) a.castSucc] using he
   · exact False.elim (huu rfl)
-private theorem d6sync415 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7068,7 +6654,6 @@ theorem corner_affixes {p : List (Fin 10)} (a b : Fin 9) (k : Fin 4)
     · exact hf'
     · exact hf'.trans (cp_symm 9 b.castSucc)
     · exact False.elim (hvv rfl)
-private theorem d6sync416 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7076,7 +6661,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem cp_length (a : Fin 9) : ((cp a.castSucc 9).length : ℤ)=D6.RichBounds.ell a := by
   fin_cases a <;> decide +kernel
-private theorem d6sync417 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7099,7 +6683,6 @@ theorem W_counts (v : List (Fin 10)) :
     rw [hlin,hunit]
     push_cast
     ring
-private theorem d6sync418 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7115,7 +6698,6 @@ theorem partial_length (x B : List ℕ) (v : List (Fin 10)) :
     ring
   simp only [List.length_append,Nat.cast_add,hc]
   ring
-private theorem d6sync419 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7166,7 +6748,6 @@ theorem chain_return_bound (s : Fin 18) (n : ℕ) (x B C : List ℕ)
   have hz : (641 : ℤ)*(x++code 0 tau (D6.RichSeedFamilies.chain s n)++B).length ≤
       679*((C.length-(x++code 0 tau (D6.RichSeedFamilies.chain s n)++B).length : ℕ) : ℤ) := by omega
   exact_mod_cast hz
-private theorem d6sync420 : True := True.intro
 end
 
 end D6.RichCornerUpper
@@ -7194,7 +6775,6 @@ theorem common_prefix_length (p a b : List ℕ) (ha : p <+: a) (hb : p <+: b) :
         have hxy : x=y := hA.1.symm.trans hB.1
         simpa only [lcpWord,if_pos hxy,List.length_cons] using
           Nat.succ_le_succ (ih a b hA.2 hB.2)
-private theorem d6sync421 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7205,7 +6785,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem body_cover : ∀ a : Fin 10, ∃ b : Fin 5, tails a <:+: tails (maxBody b) := by
   decide +kernel
-private theorem d6sync422 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7224,553 +6803,474 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix_small_1 : ∀ i j : Fin 75, suffixTest 1 i j := by decide +kernel
-private theorem d6sync423 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix_small_5 : ∀ i j : Fin 75, suffixTest 5 i j := by decide +kernel
-private theorem d6sync424 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix_small_6 : ∀ i j : Fin 75, suffixTest 6 i j := by decide +kernel
-private theorem d6sync425 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix_small_7 : ∀ i j : Fin 75, suffixTest 7 i j := by decide +kernel
-private theorem d6sync426 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_0 : ∀ j : Fin 75, suffixTest 9 0 j := by decide +kernel
-private theorem d6sync427 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_1 : ∀ j : Fin 75, suffixTest 9 1 j := by decide +kernel
-private theorem d6sync428 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_2 : ∀ j : Fin 75, suffixTest 9 2 j := by decide +kernel
-private theorem d6sync429 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_3 : ∀ j : Fin 75, suffixTest 9 3 j := by decide +kernel
-private theorem d6sync430 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_4 : ∀ j : Fin 75, suffixTest 9 4 j := by decide +kernel
-private theorem d6sync431 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_5 : ∀ j : Fin 75, suffixTest 9 5 j := by decide +kernel
-private theorem d6sync432 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_6 : ∀ j : Fin 75, suffixTest 9 6 j := by decide +kernel
-private theorem d6sync433 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_7 : ∀ j : Fin 75, suffixTest 9 7 j := by decide +kernel
-private theorem d6sync434 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_8 : ∀ j : Fin 75, suffixTest 9 8 j := by decide +kernel
-private theorem d6sync435 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_9 : ∀ j : Fin 75, suffixTest 9 9 j := by decide +kernel
-private theorem d6sync436 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_10 : ∀ j : Fin 75, suffixTest 9 10 j := by decide +kernel
-private theorem d6sync437 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_11 : ∀ j : Fin 75, suffixTest 9 11 j := by decide +kernel
-private theorem d6sync438 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_12 : ∀ j : Fin 75, suffixTest 9 12 j := by decide +kernel
-private theorem d6sync439 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_13 : ∀ j : Fin 75, suffixTest 9 13 j := by decide +kernel
-private theorem d6sync440 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_14 : ∀ j : Fin 75, suffixTest 9 14 j := by decide +kernel
-private theorem d6sync441 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_15 : ∀ j : Fin 75, suffixTest 9 15 j := by decide +kernel
-private theorem d6sync442 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_16 : ∀ j : Fin 75, suffixTest 9 16 j := by decide +kernel
-private theorem d6sync443 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_17 : ∀ j : Fin 75, suffixTest 9 17 j := by decide +kernel
-private theorem d6sync444 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_18 : ∀ j : Fin 75, suffixTest 9 18 j := by decide +kernel
-private theorem d6sync445 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_19 : ∀ j : Fin 75, suffixTest 9 19 j := by decide +kernel
-private theorem d6sync446 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_20 : ∀ j : Fin 75, suffixTest 9 20 j := by decide +kernel
-private theorem d6sync447 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_21 : ∀ j : Fin 75, suffixTest 9 21 j := by decide +kernel
-private theorem d6sync448 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_22 : ∀ j : Fin 75, suffixTest 9 22 j := by decide +kernel
-private theorem d6sync449 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_23 : ∀ j : Fin 75, suffixTest 9 23 j := by decide +kernel
-private theorem d6sync450 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_24 : ∀ j : Fin 75, suffixTest 9 24 j := by decide +kernel
-private theorem d6sync451 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_25 : ∀ j : Fin 75, suffixTest 9 25 j := by decide +kernel
-private theorem d6sync452 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_26 : ∀ j : Fin 75, suffixTest 9 26 j := by decide +kernel
-private theorem d6sync453 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_27 : ∀ j : Fin 75, suffixTest 9 27 j := by decide +kernel
-private theorem d6sync454 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_28 : ∀ j : Fin 75, suffixTest 9 28 j := by decide +kernel
-private theorem d6sync455 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_29 : ∀ j : Fin 75, suffixTest 9 29 j := by decide +kernel
-private theorem d6sync456 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_30 : ∀ j : Fin 75, suffixTest 9 30 j := by decide +kernel
-private theorem d6sync457 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_31 : ∀ j : Fin 75, suffixTest 9 31 j := by decide +kernel
-private theorem d6sync458 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_32 : ∀ j : Fin 75, suffixTest 9 32 j := by decide +kernel
-private theorem d6sync459 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_33 : ∀ j : Fin 75, suffixTest 9 33 j := by decide +kernel
-private theorem d6sync460 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_34 : ∀ j : Fin 75, suffixTest 9 34 j := by decide +kernel
-private theorem d6sync461 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_35 : ∀ j : Fin 75, suffixTest 9 35 j := by decide +kernel
-private theorem d6sync462 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_36 : ∀ j : Fin 75, suffixTest 9 36 j := by decide +kernel
-private theorem d6sync463 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_37 : ∀ j : Fin 75, suffixTest 9 37 j := by decide +kernel
-private theorem d6sync464 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_38 : ∀ j : Fin 75, suffixTest 9 38 j := by decide +kernel
-private theorem d6sync465 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_39 : ∀ j : Fin 75, suffixTest 9 39 j := by decide +kernel
-private theorem d6sync466 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_40 : ∀ j : Fin 75, suffixTest 9 40 j := by decide +kernel
-private theorem d6sync467 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_41 : ∀ j : Fin 75, suffixTest 9 41 j := by decide +kernel
-private theorem d6sync468 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_42 : ∀ j : Fin 75, suffixTest 9 42 j := by decide +kernel
-private theorem d6sync469 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_43 : ∀ j : Fin 75, suffixTest 9 43 j := by decide +kernel
-private theorem d6sync470 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_44 : ∀ j : Fin 75, suffixTest 9 44 j := by decide +kernel
-private theorem d6sync471 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_45 : ∀ j : Fin 75, suffixTest 9 45 j := by decide +kernel
-private theorem d6sync472 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_46 : ∀ j : Fin 75, suffixTest 9 46 j := by decide +kernel
-private theorem d6sync473 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_47 : ∀ j : Fin 75, suffixTest 9 47 j := by decide +kernel
-private theorem d6sync474 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_48 : ∀ j : Fin 75, suffixTest 9 48 j := by decide +kernel
-private theorem d6sync475 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_49 : ∀ j : Fin 75, suffixTest 9 49 j := by decide +kernel
-private theorem d6sync476 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_50 : ∀ j : Fin 75, suffixTest 9 50 j := by decide +kernel
-private theorem d6sync477 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_51 : ∀ j : Fin 75, suffixTest 9 51 j := by decide +kernel
-private theorem d6sync478 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_52 : ∀ j : Fin 75, suffixTest 9 52 j := by decide +kernel
-private theorem d6sync479 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_53 : ∀ j : Fin 75, suffixTest 9 53 j := by decide +kernel
-private theorem d6sync480 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_54 : ∀ j : Fin 75, suffixTest 9 54 j := by decide +kernel
-private theorem d6sync481 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_55 : ∀ j : Fin 75, suffixTest 9 55 j := by decide +kernel
-private theorem d6sync482 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_56 : ∀ j : Fin 75, suffixTest 9 56 j := by decide +kernel
-private theorem d6sync483 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_57 : ∀ j : Fin 75, suffixTest 9 57 j := by decide +kernel
-private theorem d6sync484 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_58 : ∀ j : Fin 75, suffixTest 9 58 j := by decide +kernel
-private theorem d6sync485 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_59 : ∀ j : Fin 75, suffixTest 9 59 j := by decide +kernel
-private theorem d6sync486 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_60 : ∀ j : Fin 75, suffixTest 9 60 j := by decide +kernel
-private theorem d6sync487 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_61 : ∀ j : Fin 75, suffixTest 9 61 j := by decide +kernel
-private theorem d6sync488 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_62 : ∀ j : Fin 75, suffixTest 9 62 j := by decide +kernel
-private theorem d6sync489 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_63 : ∀ j : Fin 75, suffixTest 9 63 j := by decide +kernel
-private theorem d6sync490 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_64 : ∀ j : Fin 75, suffixTest 9 64 j := by decide +kernel
-private theorem d6sync491 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_65 : ∀ j : Fin 75, suffixTest 9 65 j := by decide +kernel
-private theorem d6sync492 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_66 : ∀ j : Fin 75, suffixTest 9 66 j := by decide +kernel
-private theorem d6sync493 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_67 : ∀ j : Fin 75, suffixTest 9 67 j := by decide +kernel
-private theorem d6sync494 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_68 : ∀ j : Fin 75, suffixTest 9 68 j := by decide +kernel
-private theorem d6sync495 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_69 : ∀ j : Fin 75, suffixTest 9 69 j := by decide +kernel
-private theorem d6sync496 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_70 : ∀ j : Fin 75, suffixTest 9 70 j := by decide +kernel
-private theorem d6sync497 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_71 : ∀ j : Fin 75, suffixTest 9 71 j := by decide +kernel
-private theorem d6sync498 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_72 : ∀ j : Fin 75, suffixTest 9 72 j := by decide +kernel
-private theorem d6sync499 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_73 : ∀ j : Fin 75, suffixTest 9 73 j := by decide +kernel
-private theorem d6sync500 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem suffix9_74 : ∀ j : Fin 75, suffixTest 9 74 j := by decide +kernel
-private theorem d6sync501 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7858,7 +7358,6 @@ theorem suffix_bound (b : Fin 5) (i j : Fin 75) : suffixTest (maxBody b) i j := 
     · exact suffix9_72 j
     · exact suffix9_73 j
     · exact suffix9_74 j
-private theorem d6sync502 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7908,7 +7407,6 @@ theorem body_return_bound (a : Fin 10) (p C : List ℕ) (hC : C <:+: tails a)
     exact (Nat.mul_le_mul_left 641 hlcp).trans hcert
   obtain ⟨b,hb⟩ := body_cover a
   exact aux b (hC.trans hb)
-private theorem d6sync503 : True := True.intro
 end
 
 end D6.RichBodyUpper
@@ -7946,7 +7444,6 @@ theorem mem_graph2 (G : Graph) (BL BR : List ℕ) (y z : ℕ) :
   · rintro ⟨a,b,hab,hy,hz⟩
     exact ⟨(a,b),hab,Finset.mem_product.mpr
       ⟨(mem_nextSet BL a y).mpr hy,(mem_nextSet BR b z).mpr hz⟩⟩
-private theorem d6sync504 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7967,7 +7464,6 @@ theorem image_graph2 {p : List (Fin 10)} {G : Graph} (hG : HasGraph p G)
   · rintro ⟨a,b,hab,ha,hb⟩
     refine ⟨a,b,(hG a b).mpr hab,?_,hb⟩
     simpa only [List.reverse_append,List.reverse_singleton,List.singleton_append,tails_pal] using ha.reverse
-private theorem d6sync505 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7979,7 +7475,6 @@ theorem no_source00 : ¬([0,0] : List (Fin 10)) ∈ L10 := by
   have hh := (graph_seed_empty 0 0).mp he
   have hn : (0,0) ∉ D6.RichGraphModel.star 0 := by decide +kernel
   exact hn hh
-private theorem d6sync506 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -7991,7 +7486,6 @@ theorem no_source101 : ¬([1,0,1] : List (Fin 10)) ∈ L10 := by
   have hh := (graph_P 1 (by omega) 1 1).mp he
   have hn : (1,1) ∉ D6.RichGraphModel.star 1 := by decide +kernel
   exact hn hh
-private theorem d6sync507 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -8031,7 +7525,6 @@ theorem no_bad (C : List ℕ) (hCL : C ∈ L) : C ∉ badWords := by
       change ([0,1,0,1,1,0,1,0,1,0,1,1,0,1,0] : List ℕ) ∈ L; exact hCL
     have hD := code_member_reflect L10 (lang_factorial 0 r10) 0 tau no_zero tails_inj _ hh
     exact no_source00 (lang_factorial 0 r10 _ hD _ (by decide +kernel))
-private theorem d6sync508 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -8287,7 +7780,6 @@ private theorem cover_checked : ∀ c i j : Fin 8,
       finiteWord c i j=wordRow (coverIndex c i j) := by
   intro c
   fin_cases c <;> decide +kernel
-private theorem d6sync509 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -8298,7 +7790,6 @@ theorem finite_covered : ∀ c i j : Fin 8,
       ∃ k : Fin 77, finiteWord c i j=wordRow k := by
   intro c i j h
   exact ⟨coverIndex c i j,cover_checked c i j h⟩
-private theorem d6sync510 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -8325,7 +7816,6 @@ theorem prefix_repeat_iff (p : List ℕ) (q : ℕ) :
     have hh : p.take q++p.drop q <+: p.take q++p :=
       List.prefix_self_append_iff.mpr hp
     simpa only [List.take_append_drop] using hh
-private theorem d6sync511 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -8351,546 +7841,468 @@ theorem fastPeriod_sound (p : List ℕ) (h : fastPeriodTest p) : periodTest p :=
       List.isPrefixOf_iff_prefix.mpr ((prefix_repeat_iff p q.val).mp hp)
     simp only [hf, Bool.false_eq_true] at ht
   · exact Or.inr hbad
-private theorem d6sync512 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_0 : fastPeriodTest finiteRow_0 := by decide +kernel
-private theorem d6sync513 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_1 : fastPeriodTest finiteRow_1 := by decide +kernel
-private theorem d6sync514 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_2 : fastPeriodTest finiteRow_2 := by decide +kernel
-private theorem d6sync515 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_3 : fastPeriodTest finiteRow_3 := by decide +kernel
-private theorem d6sync516 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_4 : fastPeriodTest finiteRow_4 := by decide +kernel
-private theorem d6sync517 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_5 : fastPeriodTest finiteRow_5 := by decide +kernel
-private theorem d6sync518 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_6 : fastPeriodTest finiteRow_6 := by decide +kernel
-private theorem d6sync519 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_7 : fastPeriodTest finiteRow_7 := by decide +kernel
-private theorem d6sync520 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_8 : fastPeriodTest finiteRow_8 := by decide +kernel
-private theorem d6sync521 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_9 : fastPeriodTest finiteRow_9 := by decide +kernel
-private theorem d6sync522 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_10 : fastPeriodTest finiteRow_10 := by decide +kernel
-private theorem d6sync523 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_11 : fastPeriodTest finiteRow_11 := by decide +kernel
-private theorem d6sync524 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_12 : fastPeriodTest finiteRow_12 := by decide +kernel
-private theorem d6sync525 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_13 : fastPeriodTest finiteRow_13 := by decide +kernel
-private theorem d6sync526 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_14 : fastPeriodTest finiteRow_14 := by decide +kernel
-private theorem d6sync527 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_15 : fastPeriodTest finiteRow_15 := by decide +kernel
-private theorem d6sync528 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_16 : fastPeriodTest finiteRow_16 := by decide +kernel
-private theorem d6sync529 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_17 : fastPeriodTest finiteRow_17 := by decide +kernel
-private theorem d6sync530 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_18 : fastPeriodTest finiteRow_18 := by decide +kernel
-private theorem d6sync531 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_19 : fastPeriodTest finiteRow_19 := by decide +kernel
-private theorem d6sync532 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_20 : fastPeriodTest finiteRow_20 := by decide +kernel
-private theorem d6sync533 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_21 : fastPeriodTest finiteRow_21 := by decide +kernel
-private theorem d6sync534 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_22 : fastPeriodTest finiteRow_22 := by decide +kernel
-private theorem d6sync535 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_23 : fastPeriodTest finiteRow_23 := by decide +kernel
-private theorem d6sync536 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_24 : fastPeriodTest finiteRow_24 := by decide +kernel
-private theorem d6sync537 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_25 : fastPeriodTest finiteRow_25 := by decide +kernel
-private theorem d6sync538 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_26 : fastPeriodTest finiteRow_26 := by decide +kernel
-private theorem d6sync539 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_27 : fastPeriodTest finiteRow_27 := by decide +kernel
-private theorem d6sync540 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_28 : fastPeriodTest finiteRow_28 := by decide +kernel
-private theorem d6sync541 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_29 : fastPeriodTest finiteRow_29 := by decide +kernel
-private theorem d6sync542 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_30 : fastPeriodTest finiteRow_30 := by decide +kernel
-private theorem d6sync543 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_31 : fastPeriodTest finiteRow_31 := by decide +kernel
-private theorem d6sync544 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_32 : fastPeriodTest finiteRow_32 := by decide +kernel
-private theorem d6sync545 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_33 : fastPeriodTest finiteRow_33 := by decide +kernel
-private theorem d6sync546 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_34 : fastPeriodTest finiteRow_34 := by decide +kernel
-private theorem d6sync547 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_35 : fastPeriodTest finiteRow_35 := by decide +kernel
-private theorem d6sync548 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_36 : fastPeriodTest finiteRow_36 := by decide +kernel
-private theorem d6sync549 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_37 : fastPeriodTest finiteRow_37 := by decide +kernel
-private theorem d6sync550 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_38 : fastPeriodTest finiteRow_38 := by decide +kernel
-private theorem d6sync551 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_39 : fastPeriodTest finiteRow_39 := by decide +kernel
-private theorem d6sync552 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_40 : fastPeriodTest finiteRow_40 := by decide +kernel
-private theorem d6sync553 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_41 : fastPeriodTest finiteRow_41 := by decide +kernel
-private theorem d6sync554 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_42 : fastPeriodTest finiteRow_42 := by decide +kernel
-private theorem d6sync555 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_43 : fastPeriodTest finiteRow_43 := by decide +kernel
-private theorem d6sync556 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_44 : fastPeriodTest finiteRow_44 := by decide +kernel
-private theorem d6sync557 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_45 : fastPeriodTest finiteRow_45 := by decide +kernel
-private theorem d6sync558 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_46 : fastPeriodTest finiteRow_46 := by decide +kernel
-private theorem d6sync559 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_47 : fastPeriodTest finiteRow_47 := by decide +kernel
-private theorem d6sync560 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_48 : fastPeriodTest finiteRow_48 := by decide +kernel
-private theorem d6sync561 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_49 : fastPeriodTest finiteRow_49 := by decide +kernel
-private theorem d6sync562 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_50 : fastPeriodTest finiteRow_50 := by decide +kernel
-private theorem d6sync563 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_51 : fastPeriodTest finiteRow_51 := by decide +kernel
-private theorem d6sync564 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_52 : fastPeriodTest finiteRow_52 := by decide +kernel
-private theorem d6sync565 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_53 : fastPeriodTest finiteRow_53 := by decide +kernel
-private theorem d6sync566 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_54 : fastPeriodTest finiteRow_54 := by decide +kernel
-private theorem d6sync567 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_55 : fastPeriodTest finiteRow_55 := by decide +kernel
-private theorem d6sync568 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_56 : fastPeriodTest finiteRow_56 := by decide +kernel
-private theorem d6sync569 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_57 : fastPeriodTest finiteRow_57 := by decide +kernel
-private theorem d6sync570 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_58 : fastPeriodTest finiteRow_58 := by decide +kernel
-private theorem d6sync571 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_59 : fastPeriodTest finiteRow_59 := by decide +kernel
-private theorem d6sync572 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_60 : fastPeriodTest finiteRow_60 := by decide +kernel
-private theorem d6sync573 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_61 : fastPeriodTest finiteRow_61 := by decide +kernel
-private theorem d6sync574 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_62 : fastPeriodTest finiteRow_62 := by decide +kernel
-private theorem d6sync575 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_63 : fastPeriodTest finiteRow_63 := by decide +kernel
-private theorem d6sync576 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_64 : fastPeriodTest finiteRow_64 := by decide +kernel
-private theorem d6sync577 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_65 : fastPeriodTest finiteRow_65 := by decide +kernel
-private theorem d6sync578 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_66 : fastPeriodTest finiteRow_66 := by decide +kernel
-private theorem d6sync579 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_67 : fastPeriodTest finiteRow_67 := by decide +kernel
-private theorem d6sync580 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_68 : fastPeriodTest finiteRow_68 := by decide +kernel
-private theorem d6sync581 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_69 : fastPeriodTest finiteRow_69 := by decide +kernel
-private theorem d6sync582 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_70 : fastPeriodTest finiteRow_70 := by decide +kernel
-private theorem d6sync583 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_71 : fastPeriodTest finiteRow_71 := by decide +kernel
-private theorem d6sync584 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_72 : fastPeriodTest finiteRow_72 := by decide +kernel
-private theorem d6sync585 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_73 : fastPeriodTest finiteRow_73 := by decide +kernel
-private theorem d6sync586 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_74 : fastPeriodTest finiteRow_74 := by decide +kernel
-private theorem d6sync587 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_75 : fastPeriodTest finiteRow_75 := by decide +kernel
-private theorem d6sync588 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem period_76 : fastPeriodTest finiteRow_76 := by decide +kernel
-private theorem d6sync589 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -8975,7 +8387,6 @@ theorem word_fast_period (k : Fin 77) : fastPeriodTest (wordRow k) := by
   · exact period_74
   · exact period_75
   · exact period_76
-private theorem d6sync590 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -8983,7 +8394,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem word_period (k : Fin 77) : periodTest (wordRow k) :=
   fastPeriod_sound _ (word_fast_period k)
-private theorem d6sync591 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9004,7 +8414,6 @@ theorem overlap_form (p C : List ℕ) (hpre : p <+: C) (hsuf : p <:+ C)
     C=U++p := hU.symm
     _=p.take U.length++p := congrArg (fun v => v++p) he
     _=p.take (C.length-p.length)++p := by rw [hUl]
-private theorem d6sync592 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9036,7 +8445,6 @@ theorem finite_return_bound (c i j : Fin 8) (hb : Bispecial L (finiteWord c i j)
     · change (wordRow k).take q++wordRow k ∈ badWords at hbad
       exact False.elim (no_bad C hCL (heC.symm ▸ hbad))
   · omega
-private theorem d6sync593 : True := True.intro
 end
 
 end D6.RichFiniteUpper
@@ -9102,7 +8510,6 @@ theorem bispecial_return_bound (p C : List ℕ) (hb : Bispecial L p) (hCL : C �
         simp at hlen
       · exact D6.RichBodyUpper.body_return_bound a p C hCa hpre hsuf hlen
     · omega
-private theorem d6sync594 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9114,7 +8521,6 @@ theorem sigma_length (v : List (Fin 10)) : v.length≤(sigma 0 tau v).length := 
   | cons a v ih =>
     simp only [D6.RichImageEdges.sigma_cons,List.length_cons,List.length_append,List.length_singleton]
     omega
-private theorem d6sync595 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9129,7 +8535,6 @@ theorem chain_length (n : ℕ) : n+1≤(D6.RichSeedFamilies.chain 0 n).length :=
       (decide (D6.RichSeedFamilies.st (D6.RichSeedFamilies.bSeed 0) n=8))
     change n+1+1≤(D6.RichGraphs.child (D6.RichSeedFamilies.chain 0 n) _ _).length
     omega
-private theorem d6sync596 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9140,16 +8545,8 @@ theorem corner_coded_data : ∀ a : Fin 9,
     codedBisp (codedGraph (corner a a 3) (cp a.castSucc 9))=true := by
   intro a
   fin_cases a <;> decide +kernel
-private theorem d6sync597 : True := True.intro
 end
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
-mutual
-theorem padded_length_bridge (n V S A B : ℕ) (hv : n+1≤V) (hs : V≤S) :
-    n≤A+(S+1)+B := by omega
-private theorem d6PaddedBridgeSync : True := True.intro
-end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
@@ -9162,7 +8559,6 @@ theorem right_extensions_bridge (K : Set (List ℕ))
   refine ⟨b,b',hne,?_,?_⟩
   · exact hfac (a::(p++[b])) h₁ (p++[b]) (List.suffix_cons a (p++[b])).isInfix
   · exact hfac (a'::(p++[b'])) h₂ (p++[b']) (List.suffix_cons a' (p++[b'])).isInfix
-private theorem d6RightBridgeSync : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9170,7 +8566,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem ninth_length_bridge (n V S : ℕ) (hv : 9*n+1≤V) (hs : V≤S) :
     n≤S+1 := by omega
-private theorem d6NinthBridgeSync : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9201,7 +8596,6 @@ theorem long_right_special (n : ℕ) : ∃ p : List ℕ, n≤p.length ∧
     exact ninth_length_bridge n v.length _ hv hs
   refine ⟨p,hlen,?_⟩
   exact right_extensions_bridge L D6.RichCodedStructure.factorial p hb
-private theorem d6sync598 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9213,7 +8607,6 @@ theorem language_period_bound : ∀ w ∈ L, ∀ p : ℕ, 0<p →
     D6.RichCodedStructure.biextendible
   · exact D6.RichPeriodic.bounded_periods L D6.RichUniform10.coded_uniform long_right_special
   · exact bispecial_return_bound
-private theorem d6sync599 : True := True.intro
 end
 
 end D6.RichAllUpper
@@ -9255,7 +8648,6 @@ theorem phiIter_comp (n m : ℕ) (u : List (Fin 9)) :
   induction n with
   | zero => simp [phiIter]
   | succ n ih => simp only [Nat.succ_add,phiIter,ih]
-private theorem d6sync600 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9266,7 +8658,6 @@ theorem phiIter_infix (n : ℕ) {u v : List (Fin 9)} (h : u <:+: v) :
   induction n with
   | zero => exact h
   | succ n ih => exact ih.flatMap (fun a => (0 : Fin 9)::r9 a)
-private theorem d6sync601 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9278,7 +8669,6 @@ theorem phi_reverse (u : List (Fin 9)) : (phi u).reverse=sigma 0 r9 u.reverse :=
   apply List.flatMap_congr
   intro a ha
   simp [Function.comp_def,r9_pal]
-private theorem d6sync602 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9289,14 +8679,12 @@ theorem phiIter_reverse (n : ℕ) (u : List (Fin 9)) :
   induction n with
   | zero => rfl
   | succ n ih => rw [phiIter,phi_reverse,ih]; rfl
-private theorem d6sync603 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem cover : ∀ a : Fin 9, a ∈ phiIter 8 [0] := by decide +kernel
-private theorem d6sync604 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9305,7 +8693,6 @@ mutual
 theorem source_image (a : Fin 9) :
     ((0 : Fin 9)::r9 a).map Fin.val=D6.RichSubstitution.substitution 9 a.val := by
   fin_cases a <;> rfl
-private theorem d6sync605 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9317,7 +8704,6 @@ theorem phi_map (u : List (Fin 9)) :
   apply List.flatMap_congr
   intro a ha
   exact source_image a
-private theorem d6sync606 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9328,7 +8714,6 @@ theorem phiIter_map (n : ℕ) : (phiIter n [0]).map Fin.val=
   induction n with
   | zero => rfl
   | succ n ih => rw [phiIter,phi_map,ih]; rfl
-private theorem d6sync607 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9351,7 +8736,6 @@ theorem lang_prefix_infix (v : List (Fin 9)) (hv : v ∈ lang 0 r9) :
   refine ⟨n+8,?_⟩
   rw [←phiIter_map]
   exact (hh.trans hi).map Fin.val
-private theorem d6sync608 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9386,7 +8770,6 @@ theorem actual_factor (u : ℕ → ℕ)
   obtain ⟨k,hk⟩ := lang_prefix_infix v hv
   obtain ⟨i,hi⟩ := factor_of_prefix u _ _ (hu k) hk
   exact ⟨i,by simpa using hi⟩
-private theorem d6sync610 : True := True.intro
 end
 
 end D6.RichEmbedding
@@ -9423,7 +8806,6 @@ mutual
 theorem affine_free (n : ℕ) : (0 : Fin 9) ∉ affine n := by
   unfold affine
   split_ifs <;> decide
-private theorem d6sync611 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9432,7 +8814,6 @@ mutual
 theorem affine_pal (n : ℕ) : (affine n).reverse=affine n := by
   unfold affine
   split_ifs <;> rfl
-private theorem d6sync612 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9443,7 +8824,6 @@ theorem poly_pal (n : ℕ) : (poly n).reverse=poly n := by
   | zero => rfl
   | succ n ih =>
     simp only [poly,List.reverse_append,affine_pal,←code_reverse 0 r9 r9_pal,ih,List.append_assoc]
-private theorem d6sync613 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9454,7 +8834,6 @@ theorem ret_pal (n : ℕ) : (ret n).reverse=ret n := by
   | zero => rfl
   | succ n ih =>
     simp only [ret,List.reverse_append,affine_pal,←code_reverse 0 r9 r9_pal,ih,List.append_assoc]
-private theorem d6sync614 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9465,7 +8844,6 @@ theorem local_data : ∀ c : Fin 8,
     let d : Fin 9 := (c+1).castSucc
     d::A <:+ 0::r9 c.castSucc ∧ A++[d] <+: r9 c.castSucc++[0] := by
   decide +kernel
-private theorem d6sync615 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9484,7 +8862,6 @@ theorem local_step (n : ℕ) :
     have he : c=7 ↔ n%8=7 := by simp [c,Fin.ext_iff]
     simp only [affine,he]
   simpa only [←hs,←hs',←hA] using h
-private theorem d6sync616 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9507,7 +8884,6 @@ theorem ret_edge (n : ℕ) : st n::(ret n++[st n]) ∈ L9 := by
     rw [he,image_edge_iff L9 (lang_factorial 0 r9) source9_left 0 r9 r9_nozero r9_inj
       (affine n) (affine n) (ret n) (affine_free n) (affine_free n)]
     exact ⟨st n,st n,ih,(local_step n).1,(local_step n).2⟩
-private theorem d6sync617 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9516,7 +8892,6 @@ mutual
 theorem ret_member (n : ℕ) : ret n ∈ L9 := by
   apply lang_factorial 0 r9 _ (ret_edge n)
   exact ⟨[st n],[st n],by simp⟩
-private theorem d6sync618 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9540,7 +8915,6 @@ theorem ret_prefix (n : ℕ) : ∃ R : List (Fin 9), ret n=poly n++8::R := by
     · refine ⟨[8,0]++sigma 0 r9 R,?_⟩
       simp only [ret,poly,affine,hf,if_false,hc]
       simp [List.append_assoc]
-private theorem d6sync619 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9551,7 +8925,6 @@ theorem ret_suffix (n : ℕ) : poly n <:+ ret n := by
   have h := congrArg List.reverse hR
   simp only [ret_pal,List.reverse_append,List.reverse_cons,poly_pal] at h
   exact ⟨R.reverse++[8],by simpa [List.reverse_append,List.reverse_cons,List.append_assoc] using h.symm⟩
-private theorem d6sync620 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9573,7 +8946,6 @@ mutual
 theorem counts_append (u v : List (Fin 9)) : counts (u++v)=counts u+counts v := by
   funext i
   simp [counts]
-private theorem d6sync621 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9586,7 +8958,6 @@ theorem counts_cons (a : Fin 9) (v : List (Fin 9)) : counts (a::v)=unit a+counts
     simp [counts,unit,List.count_cons,add_comm]
   · have h' : i≠a := Ne.symm h
     simp [counts,unit,List.count_cons,h,h',add_comm]
-private theorem d6sync622 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9595,7 +8966,6 @@ mutual
 theorem M9_add (u v : Fin 9 → ℤ) : M9 (u+v)=M9 u+M9 v := by
   funext i
   fin_cases i <;> simp [M9,Pi.add_apply] <;> ring
-private theorem d6sync623 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9604,7 +8974,6 @@ mutual
 theorem M9_sub (u v : Fin 9 → ℤ) : M9 (u-v)=M9 u-M9 v := by
   funext i
   fin_cases i <;> simp [M9,Pi.sub_apply] <;> ring
-private theorem d6sync624 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9612,7 +8981,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem counts_block : ∀ a : Fin 9, counts (r9 a++[0])=M9 (unit a) := by
   decide +kernel
-private theorem d6sync625 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9624,7 +8992,6 @@ theorem counts_sigma (v : List (Fin 9)) : counts (sigma 0 r9 v)=M9 (counts v) :=
   | cons a v ih =>
     have he : sigma 0 r9 (a::v)=(r9 a++[0])++sigma 0 r9 v := by simp [sigma]
     rw [he,counts_append,counts_block,ih,counts_cons,M9_add]
-private theorem d6sync626 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9634,7 +9001,6 @@ theorem counts_code (v : List (Fin 9)) : counts (code 0 r9 v)=M9 (counts v)+unit
   rw [code_tail,counts_cons]
   change unit 0+counts (sigma 0 r9 v)=M9 (counts v)+unit 0
   rw [counts_sigma,add_comm]
-private theorem d6sync627 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9643,7 +9009,6 @@ mutual
 theorem affine_count (n : ℕ) : counts (affine n)=if n%8=7 then unit 8 else 0 := by
   unfold affine
   split_ifs <;> funext i <;> simp [counts,unit,List.count_cons]
-private theorem d6sync628 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9655,7 +9020,6 @@ theorem counts_child (w : List (Fin 9)) (n : ℕ) :
   rw [counts_append,counts_append,counts_code,affine_count]
   funext i
   fin_cases i <;> split_ifs <;> simp [unit,Pi.add_apply] <;> ring
-private theorem d6sync629 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9663,7 +9027,6 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem counts_poly (n : ℕ) : counts (poly (n+1))=
     M9 (counts (poly n))+![1,0,0,0,0,0,0,0,if n%8=7 then 2 else 0] := counts_child _ _
-private theorem d6sync630 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9673,7 +9036,6 @@ theorem counts_period (n : ℕ) :
     counts (ret (n+1))-counts (poly (n+1))=M9 (counts (ret n)-counts (poly n)) := by
   rw [ret,counts_child,counts_poly,M9_sub]
   abel
-private theorem d6sync631 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9687,7 +9049,6 @@ theorem sigma_length (v : List (Fin 9)) : 2*v.length ≤ (sigma 0 r9 v).length :
     rw [D6.RichImageEdges.sigma_cons]
     simp only [List.length_append,List.length_cons]
     omega
-private theorem d6sync632 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -9712,7 +9073,6 @@ theorem period_length (n : ℕ) : n+1 ≤ (ret n).length-(poly n).length := by
     simp only [List.length_cons] at hg
     simp only [hR,List.length_append,List.length_cons] at ih
     omega
-private theorem d6sync633 : True := True.intro
 end
 
 end D6.RichLowerWords
@@ -9749,7 +9109,6 @@ theorem positive_step (z : V) (n : ℕ) (hz : (fun _ => 0) ≤ z) :
   have h5:=hz 5; have h6:=hz 6; have h7:=hz 7; have h8:=hz 8
   fin_cases i <;> simp [M,cost,Pi.add_apply] <;> (try split_ifs) <;>
     linarith only [h0,h1,h2,h3,h4,h5,h6,h7,h8]
-private theorem d6sync634 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10303,49 +9662,42 @@ set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem step_chunk_0 : ∀ n : Fin 30, ∀ i : Fin 9, table ⟨n.val+0+1,by omega⟩ i = (M (table ⟨n.val+0,by omega⟩)+cost (n.val+0)) i := by decide +kernel
-private theorem d6sync635 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem step_chunk_30 : ∀ n : Fin 30, ∀ i : Fin 9, table ⟨n.val+30+1,by omega⟩ i = (M (table ⟨n.val+30,by omega⟩)+cost (n.val+30)) i := by decide +kernel
-private theorem d6sync636 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem step_chunk_60 : ∀ n : Fin 30, ∀ i : Fin 9, table ⟨n.val+60+1,by omega⟩ i = (M (table ⟨n.val+60,by omega⟩)+cost (n.val+60)) i := by decide +kernel
-private theorem d6sync637 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem step_chunk_90 : ∀ n : Fin 30, ∀ i : Fin 9, table ⟨n.val+90+1,by omega⟩ i = (M (table ⟨n.val+90,by omega⟩)+cost (n.val+90)) i := by decide +kernel
-private theorem d6sync638 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem step_chunk_120 : ∀ n : Fin 30, ∀ i : Fin 9, table ⟨n.val+120+1,by omega⟩ i = (M (table ⟨n.val+120,by omega⟩)+cost (n.val+120)) i := by decide +kernel
-private theorem d6sync639 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 private theorem step_chunk_150 : ∀ n : Fin 29, ∀ i : Fin 9, table ⟨n.val+150+1,by omega⟩ i = (M (table ⟨n.val+150,by omega⟩)+cost (n.val+150)) i := by decide +kernel
-private theorem d6sync640 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem table_start : table 0 = q 0 := by decide +kernel
-private theorem d6sync641 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10373,14 +9725,12 @@ theorem table_step (n : Fin 179) :
     simpa only [Fin.val_mk,hn] using step_chunk_120 ⟨n.val-120,by omega⟩ i
   · have hn : n.val-150+150 = n.val := by omega
     simpa only [Fin.val_mk,hn] using step_chunk_150 ⟨n.val-150,by omega⟩ i
-private theorem d6sync642 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem table_last : ∀ i : Fin 9, 0 ≤ table (Fin.last 179) i := by decide +kernel
-private theorem d6sync643 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10394,7 +9744,6 @@ theorem table_agrees : ∀ n (hn : n ≤ 179), q n = table ⟨n,by omega⟩ := b
     intro hn
     rw [q,ih (by omega)]
     exact (table_step ⟨n,by omega⟩).symm
-private theorem d6sync644 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10410,7 +9759,6 @@ theorem positive_tail : ∀ k : ℕ, (fun _ => 0) ≤ q (179+k) := by
     change (fun _ => 0) ≤ q ((179+k)+1)
     rw [q]
     exact positive_step _ _ ih
-private theorem d6sync645 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10428,7 +9776,6 @@ theorem count_identity (P R : ℕ → V)
     rw [q,ih,hP,hR]
     funext i
     fin_cases i <;> simp [M,cost,Pi.add_apply] <;> (try split_ifs) <;> ring
-private theorem d6sync646 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10444,7 +9791,6 @@ theorem count_tail (P R : ℕ → V)
   rw [count_identity P R h0 hP hR] at h
   dsimp at h
   omega
-private theorem d6sync647 : True := True.intro
 end
 
 end D6.RichLower
@@ -10499,7 +9845,6 @@ theorem of_return {p C : List α} (hpre : p <+: C) (hsuf : p <:+ C) :
       rw [←hU,List.getElem?_append_right hidx]
       congr 1
       omega
-private theorem d6sync648 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10509,7 +9854,6 @@ theorem map (f : α → β) {w : List α} {p : ℕ} (hw : Periodic w p) : Period
   intro i hi
   have h := congrArg (Option.map f) (hw i (by simpa using hi))
   simpa only [List.getElem?_map] using h
-private theorem d6sync649 : True := True.intro
 end
 
 end D6.RichLowerPeriod
@@ -10526,7 +9870,6 @@ theorem counts_length (v : List (Fin 9)) : ∑ i : Fin 9, counts v i=(v.length :
   | cons a v ih =>
     rw [counts_cons]
     simp [Pi.add_apply,Finset.sum_add_distrib,unit,eq_comm,ih,add_comm]
-private theorem d6sync650 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10542,7 +9885,6 @@ mutual
 theorem numeric_start : D6.RichLower.q 0 = fun i => 1000000*Pvec 0 i-1059284*Rvec 0 i := by
   funext i
   fin_cases i <;> decide +kernel
-private theorem d6sync651 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10550,14 +9892,12 @@ set_option maxHeartbeats 1000000 in
 mutual
 theorem numeric_poly (n : ℕ) : Pvec (n+1)=D6.RichLower.M (Pvec n)+
     ![1,0,0,0,0,0,0,0,if n%8=7 then 2 else 0] := counts_poly n
-private theorem d6sync652 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
 set_option maxHeartbeats 1000000 in
 mutual
 theorem numeric_ret (n : ℕ) : Rvec (n+1)=D6.RichLower.M (Rvec n) := counts_period n
-private theorem d6sync653 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10578,7 +9918,6 @@ theorem ratio_integer (k : ℕ) :
   have hNat : (2059284 : ℤ)*((ret (179+k)).length-(poly (179+k)).length : ℕ)≤
       1000000*((ret (179+k)).length : ℤ) := by omega
   exact_mod_cast hNat
-private theorem d6sync654 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10608,7 +9947,6 @@ theorem unbounded_repetitions (u : ℕ → ℕ)
   simp only [List.getElem?_ofFn,dif_pos hj0,dif_pos hj] at hh
   have he := Option.some.inj hh
   simpa only [Nat.add_assoc] using he
-private theorem d6sync655 : True := True.intro
 end
 
 end D6.RichActualLower
@@ -10635,7 +9973,6 @@ theorem ratio_lower (len p : ℕ) (hp : 0<p) (hi : 2059284*p≤1000000*len) :
   apply (ENNReal.div_le_iff_le_mul (Or.inl (by norm_num)) (Or.inl (by norm_num))).mpr
   have hh : (2059284 : ℝ≥0∞)*p≤1000000*len := by exact_mod_cast hi
   simpa [mul_comm] using hh
-private theorem d6sync656 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10650,7 +9987,6 @@ theorem target_iterate_eq (k : ℕ) : OMA.S_arxiv_2611_13676.iterateFromZero 9 k
   | succ k ih =>
     rw [OMA.S_arxiv_2611_13676.iterateFromZero.eq_def,D6.RichSubstitution.iterateFromZero]
     simpa only [Nat.add_one,ih,hsub]
-private theorem d6sync657 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10671,7 +10007,6 @@ theorem asymptotic_lower (u : ℕ → ℕ) (hu : IsSubstitutionWord 9 u) :
     obtain ⟨i,len,p,hlen,hp,hN,hper,hineq⟩ := D6.RichActualLower.unbounded_repetitions u hu' N
     have hm : (len : ℝ≥0∞)/p ∈ Exponents u N := ⟨i,len,p,hlen,hp,hN,hper,rfl⟩
     exact (ratio_lower len p hp hineq).trans (le_sSup hm)
-private theorem d6sync658 : True := True.intro
 end
 
 end D6.RichExactLower
@@ -10700,7 +10035,6 @@ theorem ratio_upper (len p : ℕ) (hp : 0<p) (hineq : 641*len≤1320*p) :
   apply (ENNReal.le_div_iff_mul_le (Or.inl (by norm_num)) (Or.inl (by norm_num))).mpr
   have hh : (641 : ℝ≥0∞)*len≤1320*p := by exact_mod_cast hineq
   simpa only [mul_comm] using hh
-private theorem d6sync659 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10713,7 +10047,6 @@ theorem critical_upper {α : Type} (w : ℕ → α)
   apply sSup_le
   rintro e ⟨i,len,p,hlen,hp,hN,hper,rfl⟩
   exact ratio_upper len p hp (hperiod i len p hp hper)
-private theorem d6sync660 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10728,7 +10061,6 @@ theorem strict_gap : upper<D6.RichExactLower.lower := by
   rw [he]
   apply (ENNReal.lt_div_iff_mul_lt (Or.inl (by norm_num)) (Or.inl (by norm_num))).mpr
   exact_mod_cast (by norm_num : (1320 : ℕ)*1000000<2059284*641)
-private theorem d6sync661 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10748,7 +10080,6 @@ theorem refutation_of_candidate (w : ℕ → Fin 5) (hrich : IsRich w)
   have huw := critical_upper w hperiod
   rw [←he] at hlu
   exact (not_le_of_gt strict_gap) (hlu.trans (hrw.trans huw))
-private theorem d6sync662 : True := True.intro
 end
 
 end D6.RichRootFinish
@@ -10768,7 +10099,6 @@ theorem ofFn_periodic {α : Type} (w : ℕ → α) (i len p : ℕ)
   have hj₁ : j<len := by omega
   simp only [List.getElem?_ofFn,dif_pos hj₁,dif_pos hj]
   simpa only [Nat.add_assoc] using congrArg some (hper j hj)
-private theorem d6sync663 : True := True.intro
 end
 
 set_option maxRecDepth 8192 in
@@ -10792,7 +10122,6 @@ theorem candidate_refutes :
     rw [hmap] at hW
     have hh := D6.RichAllUpper.language_period_bound _ hW p hp hper'
     simpa only [List.length_ofFn] using hh
-private theorem d6sync664 : True := True.intro
 end
 
 end D6.RichCandidateFinish

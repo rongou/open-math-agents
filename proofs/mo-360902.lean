@@ -2,6 +2,11 @@ import OMAStatements.S_mo_360902
 
 open scoped MatrixGroups
 open Matrix
+open MvPolynomial
+
+abbrev ic (α : Type*) [Ring α] : ℤ →+* α := Int.castRingHom α
+
+noncomputable abbrev rc : ℚ →+* ℂ := Rat.castHom ℂ
 
 namespace OMA.P_mo_360902
 
@@ -18,13 +23,13 @@ def matL {R : Type*} [Ring R] (t : R) : Matrix (Fin 2) (Fin 2) R :=
 /-- Action of a `2 × 2` matrix on `R[X₀, X₁]` by linear substitution on columns. -/
 noncomputable def symAlgHom {R : Type*} [CommRing R] (M : Matrix (Fin 2) (Fin 2) R) :
     MvPolynomial (Fin 2) R →ₐ[R] MvPolynomial (Fin 2) R :=
-  MvPolynomial.aeval
-    ![M 0 0 • MvPolynomial.X 0 + M 1 0 • MvPolynomial.X 1,
-      M 0 1 • MvPolynomial.X 0 + M 1 1 • MvPolynomial.X 1]
+  aeval
+    ![M 0 0 • X 0 + M 1 0 • X 1,
+      M 0 1 • X 0 + M 1 1 • X 1]
 
 lemma symAlgHom_X {R : Type*} [CommRing R] (M : Matrix (Fin 2) (Fin 2) R) (j : Fin 2) :
-    symAlgHom M (MvPolynomial.X j) =
-      M 0 j • MvPolynomial.X 0 + M 1 j • MvPolynomial.X 1 := by
+    symAlgHom M (X j) =
+      M 0 j • X 0 + M 1 j • X 1 := by
   fin_cases j <;> simp [symAlgHom]
 
 lemma symAlgHom_one {R : Type*} [CommRing R] :
@@ -34,7 +39,7 @@ lemma symAlgHom_one {R : Type*} [CommRing R] :
 
 lemma symAlgHom_mul {R : Type*} [CommRing R] (M₁ M₂ : Matrix (Fin 2) (Fin 2) R) :
     symAlgHom (M₁ * M₂) = (symAlgHom M₁).comp (symAlgHom M₂) := by
-  apply MvPolynomial.algHom_ext
+  apply algHom_ext
   intro j
   fin_cases j <;>
     simp [symAlgHom, Matrix.mul_apply, Fin.sum_univ_two, Algebra.smul_def, map_add, map_mul] <;>
@@ -45,7 +50,7 @@ lemma map_symAlgHom {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     MvPolynomial.map f (symAlgHom M p) = symAlgHom (M.map f) (MvPolynomial.map f p) := by
   have h : (MvPolynomial.map f).comp (symAlgHom M).toRingHom =
       (symAlgHom (M.map f)).toRingHom.comp (MvPolynomial.map f) := by
-    apply MvPolynomial.ringHom_ext
+    apply ringHom_ext
     · intro c
       simp [symAlgHom]
     · intro j
@@ -71,11 +76,11 @@ lemma degIdx_injective (r : ℕ) : Function.Injective (degIdx r) := by
 /-- Basis monomial `X₀^(r - j) * X₁^j`. -/
 noncomputable def monom (R : Type*) [CommRing R] (r : ℕ) (j : Fin (r + 1)) :
     MvPolynomial (Fin 2) R :=
-  MvPolynomial.monomial (degIdx r j) (1 : R)
+  monomial (degIdx r j) (1 : R)
 
 lemma monom_eq_X_pow (R : Type*) [CommRing R] (r : ℕ) (j : Fin (r + 1)) :
-    monom R r j = MvPolynomial.X 0 ^ (r - j.1) * MvPolynomial.X 1 ^ j.1 := by
-  simp [monom, degIdx, MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul]
+    monom R r j = X 0 ^ (r - j.1) * X 1 ^ j.1 := by
+  simp [monom, degIdx, X_pow_eq_monomial, monomial_mul]
 
 lemma map_monom {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S) (r : ℕ)
     (j : Fin (r + 1)) :
@@ -86,13 +91,13 @@ lemma isHomogeneous_symAlgHom_monom {R : Type*} [CommRing R] (M : Matrix (Fin 2)
     (r : ℕ) (j : Fin (r + 1)) :
     (symAlgHom M (monom R r j)).IsHomogeneous r := by
   rw [monom_eq_X_pow, map_mul, map_pow, map_pow]
-  have hX : ∀ k : Fin 2, (symAlgHom M (MvPolynomial.X k)).IsHomogeneous 1 := by
+  have hX : ∀ k : Fin 2, (symAlgHom M (X k)).IsHomogeneous 1 := by
     intro k
     rw [symAlgHom_X, Algebra.smul_def, Algebra.smul_def]
-    have h0 : (MvPolynomial.C (M 0 k) * MvPolynomial.X 0 : MvPolynomial (Fin 2) R).IsHomogeneous 1 := by
-      simpa using (MvPolynomial.isHomogeneous_C (Fin 2) (M 0 k)).mul (MvPolynomial.isHomogeneous_X R 0)
-    have h1 : (MvPolynomial.C (M 1 k) * MvPolynomial.X 1 : MvPolynomial (Fin 2) R).IsHomogeneous 1 := by
-      simpa using (MvPolynomial.isHomogeneous_C (Fin 2) (M 1 k)).mul (MvPolynomial.isHomogeneous_X R 1)
+    have h0 : (C (M 0 k) * X 0 : MvPolynomial (Fin 2) R).IsHomogeneous 1 := by
+      simpa using (isHomogeneous_C (Fin 2) (M 0 k)).mul (isHomogeneous_X R 0)
+    have h1 : (C (M 1 k) * X 1 : MvPolynomial (Fin 2) R).IsHomogeneous 1 := by
+      simpa using (isHomogeneous_C (Fin 2) (M 1 k)).mul (isHomogeneous_X R 1)
     exact h0.add h1
   have h1 := (hX 0).pow (r - j.1)
   have h2 := (hX 1).pow j.1
@@ -103,14 +108,14 @@ lemma isHomogeneous_symAlgHom_monom {R : Type*} [CommRing R] (M : Matrix (Fin 2)
 
 lemma eq_sum_monom_of_isHomogeneous {R : Type*} [CommRing R] {r : ℕ}
     {p : MvPolynomial (Fin 2) R} (hp : p.IsHomogeneous r) :
-    p = ∑ i : Fin (r + 1), MvPolynomial.coeff (degIdx r i) p • monom R r i := by
+    p = ∑ i : Fin (r + 1), coeff (degIdx r i) p • monom R r i := by
   ext d
-  rw [MvPolynomial.coeff_sum]
+  rw [coeff_sum]
   have hterm : ∀ i : Fin (r + 1),
-      MvPolynomial.coeff d (MvPolynomial.coeff (degIdx r i) p • monom R r i) =
-        if degIdx r i = d then MvPolynomial.coeff (degIdx r i) p else 0 := by
+      coeff d (coeff (degIdx r i) p • monom R r i) =
+        if degIdx r i = d then coeff (degIdx r i) p else 0 := by
     intro i
-    rw [MvPolynomial.coeff_smul, smul_eq_mul, monom, MvPolynomial.coeff_monomial]
+    rw [coeff_smul, smul_eq_mul, monom, coeff_monomial]
     split_ifs <;> simp
   simp_rw [hterm]
   by_cases hd : d 0 + d 1 = r
@@ -145,13 +150,13 @@ lemma eq_sum_monom_of_isHomogeneous {R : Type*} [CommRing R] {r : ℕ}
 /-- Matrix of `Sym^r(M)` in the monomial basis `X₀^(r - j) * X₁^j`. -/
 noncomputable def symMat (r : ℕ) {R : Type*} [CommRing R] (M : Matrix (Fin 2) (Fin 2) R) :
     Matrix (Fin (r + 1)) (Fin (r + 1)) R :=
-  Matrix.of fun i j => MvPolynomial.coeff (degIdx r i) (symAlgHom M (monom R r j))
+  Matrix.of fun i j => coeff (degIdx r i) (symAlgHom M (monom R r j))
 
 lemma symMat_one (r : ℕ) {R : Type*} [CommRing R] :
     symMat r (1 : Matrix (Fin 2) (Fin 2) R) = 1 := by
   ext i j
   simp only [symMat, of_apply, symAlgHom_one, AlgHom.id_apply, monom,
-    MvPolynomial.coeff_monomial, Matrix.one_apply]
+    coeff_monomial, Matrix.one_apply]
   by_cases h : j = i
   · subst h; simp
   · have h' : degIdx r j ≠ degIdx r i := fun heq => h (degIdx_injective r heq)
@@ -162,56 +167,56 @@ lemma symMat_mul (r : ℕ) {R : Type*} [CommRing R] (M₁ M₂ : Matrix (Fin 2) 
   ext i j
   simp only [symMat, of_apply, symAlgHom_mul, AlgHom.comp_apply, Matrix.mul_apply]
   conv_lhs => rw [eq_sum_monom_of_isHomogeneous (isHomogeneous_symAlgHom_monom M₂ r j)]
-  rw [map_sum, MvPolynomial.coeff_sum]
+  rw [map_sum, coeff_sum]
   refine Finset.sum_congr rfl fun k _ => ?_
-  rw [map_smul, MvPolynomial.coeff_smul, smul_eq_mul, mul_comm]
+  rw [map_smul, coeff_smul, smul_eq_mul, mul_comm]
 
 lemma symMat_map (r : ℕ) {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
     (M : Matrix (Fin 2) (Fin 2) R) :
     (symMat r M).map f = symMat r (M.map f) := by
   ext i j
   simp only [Matrix.map_apply, symMat, of_apply]
-  rw [← MvPolynomial.coeff_map, map_symAlgHom, map_monom]
+  rw [← coeff_map, map_symAlgHom, map_monom]
 
 lemma symMat_matU_apply (r : ℕ) {R : Type*} [CommRing R] (t : R) (i j : Fin (r + 1)) :
     symMat r (matU t) i j =
       if i.1 ≤ j.1 then (j.1.choose i.1 : R) * t ^ (j.1 - i.1) else 0 := by
-  have hX0 : symAlgHom (matU t) (MvPolynomial.X 0) = MvPolynomial.X 0 := by
+  have hX0 : symAlgHom (matU t) (X 0) = X 0 := by
     simp [symAlgHom_X, matU]
-  have hX1 : symAlgHom (matU t) (MvPolynomial.X 1) = t • MvPolynomial.X 0 + MvPolynomial.X 1 := by
+  have hX1 : symAlgHom (matU t) (X 1) = t • X 0 + X 1 := by
     simp [symAlgHom_X, matU]
   simp only [symMat, of_apply, monom_eq_X_pow, map_mul, map_pow, hX0, hX1]
-  rw [add_comm (t • MvPolynomial.X 0) (MvPolynomial.X 1), add_pow, Finset.mul_sum,
-    MvPolynomial.coeff_sum]
+  rw [add_comm (t • X 0) (X 1), add_pow, Finset.mul_sum,
+    coeff_sum]
   have hterm : ∀ k ∈ Finset.range (j.1 + 1),
-      MvPolynomial.coeff (degIdx r i)
-        (MvPolynomial.X 0 ^ (r - j.1) *
-          (MvPolynomial.X 1 ^ k * (t • MvPolynomial.X 0) ^ (j.1 - k) *
+      coeff (degIdx r i)
+        (X 0 ^ (r - j.1) *
+          (X 1 ^ k * (t • X 0) ^ (j.1 - k) *
             (j.1.choose k : MvPolynomial (Fin 2) R))) =
         if k = i.1 then (j.1.choose i.1 : R) * t ^ (j.1 - i.1) else 0 := by
     intro k hk
     have hkj : k ≤ j.1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    have hsmul : (t • MvPolynomial.X 0 : MvPolynomial (Fin 2) R) ^ (j.1 - k) =
-        MvPolynomial.C (t ^ (j.1 - k)) * MvPolynomial.X 0 ^ (j.1 - k) := by
+    have hsmul : (t • X 0 : MvPolynomial (Fin 2) R) ^ (j.1 - k) =
+        C (t ^ (j.1 - k)) * X 0 ^ (j.1 - k) := by
       rw [Algebra.smul_def, mul_pow, ← map_pow]; rfl
-    have hexp : MvPolynomial.X 0 ^ (r - j.1) *
-        (MvPolynomial.X 1 ^ k * (t • MvPolynomial.X 0) ^ (j.1 - k) *
+    have hexp : X 0 ^ (r - j.1) *
+        (X 1 ^ k * (t • X 0) ^ (j.1 - k) *
           (j.1.choose k : MvPolynomial (Fin 2) R)) =
-        MvPolynomial.monomial (Finsupp.single 0 (r - k) + Finsupp.single 1 k)
+        monomial (Finsupp.single 0 (r - k) + Finsupp.single 1 k)
           ((j.1.choose k : R) * t ^ (j.1 - k)) := by
       rw [hsmul]
       have hrk : r - j.1 + (j.1 - k) = r - k := by omega
-      calc MvPolynomial.X 0 ^ (r - j.1) *
-            (MvPolynomial.X 1 ^ k * (MvPolynomial.C (t ^ (j.1 - k)) * MvPolynomial.X 0 ^ (j.1 - k)) *
+      calc X 0 ^ (r - j.1) *
+            (X 1 ^ k * (C (t ^ (j.1 - k)) * X 0 ^ (j.1 - k)) *
               (j.1.choose k : MvPolynomial (Fin 2) R))
-          = MvPolynomial.C ((j.1.choose k : R) * t ^ (j.1 - k)) *
-              (MvPolynomial.X 0 ^ (r - j.1 + (j.1 - k)) * MvPolynomial.X 1 ^ k) := by
+          = C ((j.1.choose k : R) * t ^ (j.1 - k)) *
+              (X 0 ^ (r - j.1 + (j.1 - k)) * X 1 ^ k) := by
             rw [map_mul, map_natCast, pow_add]; ring
-        _ = MvPolynomial.monomial (Finsupp.single 0 (r - k) + Finsupp.single 1 k)
+        _ = monomial (Finsupp.single 0 (r - k) + Finsupp.single 1 k)
               ((j.1.choose k : R) * t ^ (j.1 - k)) := by
-            rw [hrk, MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
-              MvPolynomial.monomial_mul, MvPolynomial.C_mul_monomial, mul_one, mul_one]
-    rw [hexp, MvPolynomial.coeff_monomial]
+            rw [hrk, X_pow_eq_monomial, X_pow_eq_monomial,
+              monomial_mul, C_mul_monomial, mul_one, mul_one]
+    rw [hexp, coeff_monomial]
     have hiff : Finsupp.single 0 (r - k) + Finsupp.single 1 k = degIdx r i ↔ k = i.1 := by
       constructor
       · intro h
@@ -248,39 +253,39 @@ lemma symMat_matU_det (r : ℕ) {R : Type*} [CommRing R] (t : R) :
 lemma symMat_matL_apply (r : ℕ) {R : Type*} [CommRing R] (t : R) (i j : Fin (r + 1)) :
     symMat r (matL t) i j =
       if j.1 ≤ i.1 then ((r - j.1).choose (i.1 - j.1) : R) * t ^ (i.1 - j.1) else 0 := by
-  have hX0 : symAlgHom (matL t) (MvPolynomial.X 0) = MvPolynomial.X 0 + t • MvPolynomial.X 1 := by
+  have hX0 : symAlgHom (matL t) (X 0) = X 0 + t • X 1 := by
     simp [symAlgHom_X, matL]
-  have hX1 : symAlgHom (matL t) (MvPolynomial.X 1) = MvPolynomial.X 1 := by
+  have hX1 : symAlgHom (matL t) (X 1) = X 1 := by
     simp [symAlgHom_X, matL]
   simp only [symMat, of_apply, monom_eq_X_pow, map_mul, map_pow, hX0, hX1]
-  rw [add_comm (MvPolynomial.X 0) (t • MvPolynomial.X 1), add_pow, Finset.sum_mul,
-    MvPolynomial.coeff_sum]
+  rw [add_comm (X 0) (t • X 1), add_pow, Finset.sum_mul,
+    coeff_sum]
   have hterm : ∀ k ∈ Finset.range (r - j.1 + 1),
-      MvPolynomial.coeff (degIdx r i)
-        ((t • MvPolynomial.X 1) ^ k * MvPolynomial.X 0 ^ (r - j.1 - k) *
-          ((r - j.1).choose k : MvPolynomial (Fin 2) R) * MvPolynomial.X 1 ^ j.1) =
+      coeff (degIdx r i)
+        ((t • X 1) ^ k * X 0 ^ (r - j.1 - k) *
+          ((r - j.1).choose k : MvPolynomial (Fin 2) R) * X 1 ^ j.1) =
         if j.1 + k = i.1 then ((r - j.1).choose k : R) * t ^ k else 0 := by
     intro k hk
     have hkj : k ≤ r - j.1 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    have hsmul : (t • MvPolynomial.X 1 : MvPolynomial (Fin 2) R) ^ k =
-        MvPolynomial.C (t ^ k) * MvPolynomial.X 1 ^ k := by
+    have hsmul : (t • X 1 : MvPolynomial (Fin 2) R) ^ k =
+        C (t ^ k) * X 1 ^ k := by
       rw [Algebra.smul_def, mul_pow, ← map_pow]; rfl
-    have hexp : (t • MvPolynomial.X 1) ^ k * MvPolynomial.X 0 ^ (r - j.1 - k) *
-          ((r - j.1).choose k : MvPolynomial (Fin 2) R) * MvPolynomial.X 1 ^ j.1 =
-        MvPolynomial.monomial (Finsupp.single 0 (r - (j.1 + k)) + Finsupp.single 1 (j.1 + k))
+    have hexp : (t • X 1) ^ k * X 0 ^ (r - j.1 - k) *
+          ((r - j.1).choose k : MvPolynomial (Fin 2) R) * X 1 ^ j.1 =
+        monomial (Finsupp.single 0 (r - (j.1 + k)) + Finsupp.single 1 (j.1 + k))
           (((r - j.1).choose k : R) * t ^ k) := by
       rw [hsmul]
       have hrk : r - j.1 - k = r - (j.1 + k) := by omega
-      calc MvPolynomial.C (t ^ k) * MvPolynomial.X 1 ^ k * MvPolynomial.X 0 ^ (r - j.1 - k) *
-              ((r - j.1).choose k : MvPolynomial (Fin 2) R) * MvPolynomial.X 1 ^ j.1
-          = MvPolynomial.C (((r - j.1).choose k : R) * t ^ k) *
-              (MvPolynomial.X 0 ^ (r - j.1 - k) * MvPolynomial.X 1 ^ (j.1 + k)) := by
+      calc C (t ^ k) * X 1 ^ k * X 0 ^ (r - j.1 - k) *
+              ((r - j.1).choose k : MvPolynomial (Fin 2) R) * X 1 ^ j.1
+          = C (((r - j.1).choose k : R) * t ^ k) *
+              (X 0 ^ (r - j.1 - k) * X 1 ^ (j.1 + k)) := by
             rw [map_mul, map_natCast, pow_add]; ring
-        _ = MvPolynomial.monomial (Finsupp.single 0 (r - (j.1 + k)) + Finsupp.single 1 (j.1 + k))
+        _ = monomial (Finsupp.single 0 (r - (j.1 + k)) + Finsupp.single 1 (j.1 + k))
               (((r - j.1).choose k : R) * t ^ k) := by
-            rw [hrk, MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
-              MvPolynomial.monomial_mul, MvPolynomial.C_mul_monomial, mul_one, mul_one]
-    rw [hexp, MvPolynomial.coeff_monomial]
+            rw [hrk, X_pow_eq_monomial, X_pow_eq_monomial,
+              monomial_mul, C_mul_monomial, mul_one, mul_one]
+    rw [hexp, coeff_monomial]
     have hiff : Finsupp.single 0 (r - (j.1 + k)) + Finsupp.single 1 (j.1 + k) = degIdx r i ↔
         j.1 + k = i.1 := by
       constructor
@@ -355,39 +360,39 @@ lemma symMat_det_of_det_eq_one {K : Type*} [Field K] (r : ℕ) (M : Matrix (Fin 
     exact h1
 
 lemma coeff_linear_pow {R : Type*} [CommRing R] (u v : R) (r : ℕ) (i : Fin (r + 1)) :
-    MvPolynomial.coeff (degIdx r i)
-      ((u • MvPolynomial.X 0 + v • MvPolynomial.X 1 : MvPolynomial (Fin 2) R) ^ r) =
+    coeff (degIdx r i)
+      ((u • X 0 + v • X 1 : MvPolynomial (Fin 2) R) ^ r) =
       (r.choose i.1 : R) * u ^ (r - i.1) * v ^ i.1 := by
-  rw [add_comm (u • MvPolynomial.X 0) (v • MvPolynomial.X 1), add_pow, MvPolynomial.coeff_sum]
+  rw [add_comm (u • X 0) (v • X 1), add_pow, coeff_sum]
   have hterm : ∀ k ∈ Finset.range (r + 1),
-      MvPolynomial.coeff (degIdx r i)
-        ((v • MvPolynomial.X 1 : MvPolynomial (Fin 2) R) ^ k *
-          (u • MvPolynomial.X 0) ^ (r - k) * (r.choose k : MvPolynomial (Fin 2) R)) =
+      coeff (degIdx r i)
+        ((v • X 1 : MvPolynomial (Fin 2) R) ^ k *
+          (u • X 0) ^ (r - k) * (r.choose k : MvPolynomial (Fin 2) R)) =
         if k = i.1 then (r.choose i.1 : R) * u ^ (r - i.1) * v ^ i.1 else 0 := by
     intro k hk
     have hkr : k ≤ r := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    have h1 : (v • MvPolynomial.X 1 : MvPolynomial (Fin 2) R) ^ k =
-        MvPolynomial.C (v ^ k) * MvPolynomial.X 1 ^ k := by
+    have h1 : (v • X 1 : MvPolynomial (Fin 2) R) ^ k =
+        C (v ^ k) * X 1 ^ k := by
       rw [Algebra.smul_def, mul_pow, ← map_pow]; rfl
-    have h2 : (u • MvPolynomial.X 0 : MvPolynomial (Fin 2) R) ^ (r - k) =
-        MvPolynomial.C (u ^ (r - k)) * MvPolynomial.X 0 ^ (r - k) := by
+    have h2 : (u • X 0 : MvPolynomial (Fin 2) R) ^ (r - k) =
+        C (u ^ (r - k)) * X 0 ^ (r - k) := by
       rw [Algebra.smul_def, mul_pow, ← map_pow]; rfl
-    have hexp : (v • MvPolynomial.X 1 : MvPolynomial (Fin 2) R) ^ k *
-          (u • MvPolynomial.X 0) ^ (r - k) * (r.choose k : MvPolynomial (Fin 2) R) =
-        MvPolynomial.monomial (Finsupp.single 0 (r - k) + Finsupp.single 1 k)
+    have hexp : (v • X 1 : MvPolynomial (Fin 2) R) ^ k *
+          (u • X 0) ^ (r - k) * (r.choose k : MvPolynomial (Fin 2) R) =
+        monomial (Finsupp.single 0 (r - k) + Finsupp.single 1 k)
           ((r.choose k : R) * u ^ (r - k) * v ^ k) := by
       rw [h1, h2]
-      calc MvPolynomial.C (v ^ k) * MvPolynomial.X 1 ^ k *
-              (MvPolynomial.C (u ^ (r - k)) * MvPolynomial.X 0 ^ (r - k)) *
+      calc C (v ^ k) * X 1 ^ k *
+              (C (u ^ (r - k)) * X 0 ^ (r - k)) *
               (r.choose k : MvPolynomial (Fin 2) R)
-          = MvPolynomial.C ((r.choose k : R) * u ^ (r - k) * v ^ k) *
-              (MvPolynomial.X 0 ^ (r - k) * MvPolynomial.X 1 ^ k) := by
+          = C ((r.choose k : R) * u ^ (r - k) * v ^ k) *
+              (X 0 ^ (r - k) * X 1 ^ k) := by
             rw [map_mul, map_mul, map_natCast]; ring
-        _ = MvPolynomial.monomial (Finsupp.single 0 (r - k) + Finsupp.single 1 k)
+        _ = monomial (Finsupp.single 0 (r - k) + Finsupp.single 1 k)
               ((r.choose k : R) * u ^ (r - k) * v ^ k) := by
-            rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.X_pow_eq_monomial,
-              MvPolynomial.monomial_mul, MvPolynomial.C_mul_monomial, mul_one, mul_one]
-    rw [hexp, MvPolynomial.coeff_monomial]
+            rw [X_pow_eq_monomial, X_pow_eq_monomial,
+              monomial_mul, C_mul_monomial, mul_one, mul_one]
+    rw [hexp, coeff_monomial]
     have hiff : Finsupp.single 0 (r - k) + Finsupp.single 1 k = degIdx r i ↔ k = i.1 := by
       constructor
       · intro h
@@ -404,7 +409,7 @@ lemma coeff_linear_pow {R : Type*} [CommRing R] (u v : R) (r : ℕ) (i : Fin (r 
 lemma symMat_ker_subset {r : ℕ} (hr : 1 ≤ r) (g : SL(2, ℂ)) (hg : symMat r g.1 = 1) :
     g.1 = 1 ∨ g.1 = -1 := by
   have hcol : ∀ (i j : Fin (r + 1)),
-      MvPolynomial.coeff (degIdx r i) (symAlgHom g.1 (monom ℂ r j)) = if i = j then 1 else 0 := by
+      coeff (degIdx r i) (symAlgHom g.1 (monom ℂ r j)) = if i = j then 1 else 0 := by
     intro i j
     have := congr_fun (congr_fun hg i) j
     simpa [symMat, Matrix.one_apply] using this
@@ -412,10 +417,10 @@ lemma symMat_ker_subset {r : ℕ} (hr : 1 ≤ r) (g : SL(2, ℂ)) (hg : symMat r
   let b := g.1 0 1
   let c := g.1 1 0
   let d := g.1 1 1
-  have h0 : symAlgHom g.1 (monom ℂ r 0) = (a • MvPolynomial.X 0 + c • MvPolynomial.X 1) ^ r := by
+  have h0 : symAlgHom g.1 (monom ℂ r 0) = (a • X 0 + c • X 1) ^ r := by
     simp [monom_eq_X_pow, symAlgHom_X, a, c]
   have hr_col : symAlgHom g.1 (monom ℂ r ⟨r, Nat.lt_succ_self r⟩) =
-      (b • MvPolynomial.X 0 + d • MvPolynomial.X 1) ^ r := by
+      (b • X 0 + d • X 1) ^ r := by
     simp [monom_eq_X_pow, symAlgHom_X, b, d]
   have ha_pow : a ^ r = 1 := by
     have := hcol 0 0
@@ -463,12 +468,12 @@ lemma symMat_ker_subset {r : ℕ} (hr : 1 ≤ r) (g : SL(2, ℂ)) (hg : symMat r
     have h1 : symAlgHom g.1 (monom ℂ r ⟨1, by omega⟩) =
         (a ^ (r - 1) * d) • monom ℂ r ⟨1, by omega⟩ := by
       rw [monom_eq_X_pow, map_mul, map_pow, map_pow, symAlgHom_X, symAlgHom_X]
-      change (a • MvPolynomial.X 0 + c • MvPolynomial.X 1) ^ (r - 1) *
-          (b • MvPolynomial.X 0 + d • MvPolynomial.X 1) ^ 1 = _
+      change (a • X 0 + c • X 1) ^ (r - 1) *
+          (b • X 0 + d • X 1) ^ 1 = _
       rw [hb0, hc0, zero_smul, zero_smul, add_zero, zero_add, pow_one]
       simp only [Algebra.smul_def, mul_pow, ← map_pow, map_mul, pow_one]
       ring
-    rw [h1, MvPolynomial.coeff_smul, smul_eq_mul, monom, MvPolynomial.coeff_monomial,
+    rw [h1, coeff_smul, smul_eq_mul, monom, coeff_monomial,
       if_pos rfl, mul_one] at this
     exact this
   have hda : d = a := by
@@ -990,7 +995,7 @@ lemma scaleMat_det {k : ℕ} (hk : k ≠ 0) (M : Matrix (Fin 2) (Fin 2) ℂ) :
 
 lemma exists_int_multiple {n : ℕ} (A : Matrix (Fin n) (Fin n) ℚ) :
     ∃ (D : ℕ) (Aint : Matrix (Fin n) (Fin n) ℤ),
-      0 < D ∧ (D : ℚ) • A = Aint.map (Int.castRingHom ℚ) := by
+      0 < D ∧ (D : ℚ) • A = Aint.map (ic ℚ) := by
   let D : ℕ := ∏ p : Fin n × Fin n, (A p.1 p.2).den
   have hD : 0 < D := Finset.prod_pos fun p _ => (A p.1 p.2).pos
   let Aint : Matrix (Fin n) (Fin n) ℤ :=
@@ -1009,7 +1014,7 @@ lemma exists_int_multiple {n : ℕ} (A : Matrix (Fin n) (Fin n) ℚ) :
         rw [Rat.mul_den_eq_num]
 
 lemma sl_map_int_injective {n : ℕ} :
-    Function.Injective (Matrix.SpecialLinearGroup.map (n := Fin n) (Int.castRingHom ℂ)) := by
+    Function.Injective (Matrix.SpecialLinearGroup.map (n := Fin n) (ic ℂ)) := by
   intro A B h
   ext i j
   have hij := congr_arg (fun X : SL(n, ℂ) => X.1 i j) h
@@ -1019,15 +1024,15 @@ lemma exists_conj_blockSym {n : ℕ} (m : SL(n, ℤ)) (hm : IsNilpotent (m.1 - 1
     ∃ (r : ℕ) (rs : Fin r → ℕ) (eIdx : (Σ s : Fin r, Fin (rs s + 1)) ≃ Fin n)
       (P Pinv : Matrix (Fin n) (Fin n) ℚ),
       P * Pinv = 1 ∧ Pinv * P = 1 ∧
-        P * blockSym rs eIdx (matU (1 : ℚ)) * Pinv = m.1.map (Int.castRingHom ℚ) := by
-  let mQ : Matrix (Fin n) (Fin n) ℚ := m.1.map (Int.castRingHom ℚ)
+        P * blockSym rs eIdx (matU (1 : ℚ)) * Pinv = m.1.map (ic ℚ) := by
+  let mQ : Matrix (Fin n) (Fin n) ℚ := m.1.map (ic ℚ)
   let N : Matrix (Fin n) (Fin n) ℚ := mQ - 1
   have hN_nilp : IsNilpotent (Matrix.toLin' N) := by
     rcases hm with ⟨t, ht⟩
     refine ⟨t, ?_⟩
     rw [← Matrix.toLin'_pow]
     have hNt : N ^ t = 0 := by
-      have hmap : N = (m.1 - 1).map (Int.castRingHom ℚ) := by
+      have hmap : N = (m.1 - 1).map (ic ℚ) := by
         ext i j; simp [N, mQ, Matrix.one_apply]
       rw [hmap, ← Matrix.map_pow, ht]
       ext i j; simp
@@ -1113,36 +1118,36 @@ noncomputable def conjSymHom {r n : ℕ} (rs : Fin r → ℕ)
     (P Pinv : Matrix (Fin n) (Fin n) ℚ) (hPPinv : P * Pinv = 1) (hPinvP : Pinv * P = 1) :
     SL(2, ℂ) →* SL(n, ℂ) where
   toFun g :=
-    ⟨P.map (Rat.castHom ℂ) * blockSym rs eIdx g.1 * Pinv.map (Rat.castHom ℂ), by
-      have hPC : P.map (Rat.castHom ℂ) * Pinv.map (Rat.castHom ℂ) = 1 := by
+    ⟨P.map (rc) * blockSym rs eIdx g.1 * Pinv.map (rc), by
+      have hPC : P.map (rc) * Pinv.map (rc) = 1 := by
         rw [← Matrix.map_mul, hPPinv, Matrix.map_one _ (map_zero _) (map_one _)]
       rw [Matrix.det_mul, Matrix.det_mul, blockSym_det rs eIdx g.1 g.2, mul_one,
         ← Matrix.det_mul, hPC, Matrix.det_one]⟩
   map_one' := by
     ext i j
-    have hPC : P.map (Rat.castHom ℂ) * Pinv.map (Rat.castHom ℂ) = 1 := by
+    have hPC : P.map (rc) * Pinv.map (rc) = 1 := by
       rw [← Matrix.map_mul, hPPinv, Matrix.map_one _ (map_zero _) (map_one _)]
-    have h1 : P.map (Rat.castHom ℂ) * blockSym rs eIdx (1 : Matrix (Fin 2) (Fin 2) ℂ) *
-        Pinv.map (Rat.castHom ℂ) = 1 := by
+    have h1 : P.map (rc) * blockSym rs eIdx (1 : Matrix (Fin 2) (Fin 2) ℂ) *
+        Pinv.map (rc) = 1 := by
       rw [blockSym_one, Matrix.mul_one, hPC]
     exact congr_fun (congr_fun h1 i) j
   map_mul' g₁ g₂ := by
     ext i j
-    have hPinvC : Pinv.map (Rat.castHom ℂ) * P.map (Rat.castHom ℂ) = 1 := by
+    have hPinvC : Pinv.map (rc) * P.map (rc) = 1 := by
       rw [← Matrix.map_mul, hPinvP, Matrix.map_one _ (map_zero _) (map_one _)]
-    have h1 : P.map (Rat.castHom ℂ) * blockSym rs eIdx (g₁.1 * g₂.1) * Pinv.map (Rat.castHom ℂ) =
-        (P.map (Rat.castHom ℂ) * blockSym rs eIdx g₁.1 * Pinv.map (Rat.castHom ℂ)) *
-          (P.map (Rat.castHom ℂ) * blockSym rs eIdx g₂.1 * Pinv.map (Rat.castHom ℂ)) := by
+    have h1 : P.map (rc) * blockSym rs eIdx (g₁.1 * g₂.1) * Pinv.map (rc) =
+        (P.map (rc) * blockSym rs eIdx g₁.1 * Pinv.map (rc)) *
+          (P.map (rc) * blockSym rs eIdx g₂.1 * Pinv.map (rc)) := by
       rw [blockSym_mul]
-      calc P.map (Rat.castHom ℂ) * (blockSym rs eIdx g₁.1 * blockSym rs eIdx g₂.1) *
-              Pinv.map (Rat.castHom ℂ)
-          = P.map (Rat.castHom ℂ) * blockSym rs eIdx g₁.1 * 1 * blockSym rs eIdx g₂.1 *
-              Pinv.map (Rat.castHom ℂ) := by simp only [Matrix.mul_one, Matrix.mul_assoc]
-        _ = P.map (Rat.castHom ℂ) * blockSym rs eIdx g₁.1 *
-              (Pinv.map (Rat.castHom ℂ) * P.map (Rat.castHom ℂ)) * blockSym rs eIdx g₂.1 *
-              Pinv.map (Rat.castHom ℂ) := by rw [hPinvC]
-        _ = (P.map (Rat.castHom ℂ) * blockSym rs eIdx g₁.1 * Pinv.map (Rat.castHom ℂ)) *
-              (P.map (Rat.castHom ℂ) * blockSym rs eIdx g₂.1 * Pinv.map (Rat.castHom ℂ)) := by
+      calc P.map (rc) * (blockSym rs eIdx g₁.1 * blockSym rs eIdx g₂.1) *
+              Pinv.map (rc)
+          = P.map (rc) * blockSym rs eIdx g₁.1 * 1 * blockSym rs eIdx g₂.1 *
+              Pinv.map (rc) := by simp only [Matrix.mul_one, Matrix.mul_assoc]
+        _ = P.map (rc) * blockSym rs eIdx g₁.1 *
+              (Pinv.map (rc) * P.map (rc)) * blockSym rs eIdx g₂.1 *
+              Pinv.map (rc) := by rw [hPinvC]
+        _ = (P.map (rc) * blockSym rs eIdx g₁.1 * Pinv.map (rc)) *
+              (P.map (rc) * blockSym rs eIdx g₂.1 * Pinv.map (rc)) := by
             simp only [Matrix.mul_assoc]
     exact congr_fun (congr_fun h1 i) j
 
@@ -1156,27 +1161,27 @@ lemma conjSymHom_T {r n : ℕ} (rs : Fin r → ℕ)
     (eIdx : (Σ s : Fin r, Fin (rs s + 1)) ≃ Fin n)
     (P Pinv : Matrix (Fin n) (Fin n) ℚ) (hPPinv : P * Pinv = 1) (hPinvP : Pinv * P = 1)
     (m : SL(n, ℤ))
-    (hconj : P * blockSym rs eIdx (matU (1 : ℚ)) * Pinv = m.1.map (Int.castRingHom ℚ)) :
+    (hconj : P * blockSym rs eIdx (matU (1 : ℚ)) * Pinv = m.1.map (ic ℚ)) :
     conjSymHom rs eIdx P Pinv hPPinv hPinvP
-        (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) ModularGroup.T) =
-      Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) m := by
-  have hT : (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) ModularGroup.T).1 = matU (1 : ℂ) := by
+        (Matrix.SpecialLinearGroup.map (ic ℂ) ModularGroup.T) =
+      Matrix.SpecialLinearGroup.map (ic ℂ) m := by
+  have hT : (Matrix.SpecialLinearGroup.map (ic ℂ) ModularGroup.T).1 = matU (1 : ℂ) := by
     ext a b
     fin_cases a <;> fin_cases b <;> simp [ModularGroup.coe_T, matU]
-  have hconjC : P.map (Rat.castHom ℂ) * blockSym rs eIdx (matU (1 : ℂ)) * Pinv.map (Rat.castHom ℂ) =
-      m.1.map (Int.castRingHom ℂ) := by
-    have h1 := congr_arg (Matrix.map · (Rat.castHom ℂ)) hconj
+  have hconjC : P.map (rc) * blockSym rs eIdx (matU (1 : ℂ)) * Pinv.map (rc) =
+      m.1.map (ic ℂ) := by
+    have h1 := congr_arg (Matrix.map · (rc)) hconj
     simp only [Matrix.map_mul, blockSym_map] at h1
-    have hU : (matU (1 : ℚ)).map (Rat.castHom ℂ) = matU (1 : ℂ) := by
+    have hU : (matU (1 : ℚ)).map (rc) = matU (1 : ℂ) := by
       ext a b; fin_cases a <;> fin_cases b <;> simp [matU]
-    have hmC : (m.1.map (Int.castRingHom ℚ)).map (Rat.castHom ℂ) = m.1.map (Int.castRingHom ℂ) := by
+    have hmC : (m.1.map (ic ℚ)).map (rc) = m.1.map (ic ℂ) := by
       ext a b; simp
     rw [hU, hmC] at h1
     exact h1
   ext i j
-  change (P.map (Rat.castHom ℂ) *
-    blockSym rs eIdx (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) ModularGroup.T).1 *
-    Pinv.map (Rat.castHom ℂ)) i j = (m.1.map (Int.castRingHom ℂ)) i j
+  change (P.map (rc) *
+    blockSym rs eIdx (Matrix.SpecialLinearGroup.map (ic ℂ) ModularGroup.T).1 *
+    Pinv.map (rc)) i j = (m.1.map (ic ℂ)) i j
   rw [hT, hconjC]
 
 lemma isAlgebraicHom_rho {r n : ℕ} (rs : Fin r → ℕ)
@@ -1185,19 +1190,19 @@ lemma isAlgebraicHom_rho {r n : ℕ} (rs : Fin r → ℕ)
     (k : ℕ) (hk : k ≠ 0) :
     OMA.S_mo_360902.IsAlgebraicHom
       ((conjSymHom rs eIdx P Pinv hPPinv hPinvP).comp (scaleHom k hk)) := by
-  let PC := P.map (Rat.castHom ℂ)
-  let PinvC := Pinv.map (Rat.castHom ℂ)
+  let PC := P.map (rc)
+  let PinvC := Pinv.map (rc)
   let Gscaled : Matrix (Fin 2) (Fin 2) (MvPolynomial (Fin 2 × Fin 2) ℂ) :=
-    !![MvPolynomial.X (0, 0), MvPolynomial.C ((k : ℂ)⁻¹) * MvPolynomial.X (0, 1);
-       MvPolynomial.C (k : ℂ) * MvPolynomial.X (1, 0), MvPolynomial.X (1, 1)]
-  let PolyMat := PC.map MvPolynomial.C * blockSym rs eIdx Gscaled * PinvC.map MvPolynomial.C
+    !![X (0, 0), C ((k : ℂ)⁻¹) * X (0, 1);
+       C (k : ℂ) * X (1, 0), X (1, 1)]
+  let PolyMat := PC.map C * blockSym rs eIdx Gscaled * PinvC.map C
   intro i j
   refine ⟨PolyMat i j, fun g => ?_⟩
   let ev : MvPolynomial (Fin 2 × Fin 2) ℂ →+* ℂ := MvPolynomial.eval (fun ab => g.1 ab.1 ab.2)
   have hmap : PolyMat.map ev = ((conjSymHom rs eIdx P Pinv hPPinv hPinvP) (scaleHom k hk g)).1 := by
     simp only [PolyMat, Matrix.map_mul, blockSym_map]
-    have hP : (PC.map MvPolynomial.C).map ev = PC := by ext a b; simp [ev]
-    have hPi : (PinvC.map MvPolynomial.C).map ev = PinvC := by ext a b; simp [ev]
+    have hP : (PC.map C).map ev = PC := by ext a b; simp [ev]
+    have hPi : (PinvC.map C).map ev = PinvC := by ext a b; simp [ev]
     have hG : Gscaled.map ev = scaleMat k g.1 := by
       ext a b
       fin_cases a <;> fin_cases b <;> simp [Gscaled, scaleMat, ev, div_eq_inv_mul]
@@ -1209,16 +1214,16 @@ lemma gamma_integrality {r n : ℕ} (rs : Fin r → ℕ)
     (eIdx : (Σ s : Fin r, Fin (rs s + 1)) ≃ Fin n)
     (P Pinv : Matrix (Fin n) (Fin n) ℚ) (hPPinv : P * Pinv = 1) (hPinvP : Pinv * P = 1)
     (m : SL(n, ℤ))
-    (hconj : P * blockSym rs eIdx (matU (1 : ℚ)) * Pinv = m.1.map (Int.castRingHom ℚ))
+    (hconj : P * blockSym rs eIdx (matU (1 : ℚ)) * Pinv = m.1.map (ic ℚ))
     (D : ℕ) (_hD_pos : 0 < D) (Pint PinvInt : Matrix (Fin n) (Fin n) ℤ)
-    (hDP : (D : ℚ) • P = Pint.map (Int.castRingHom ℚ))
-    (hDPinv : (D : ℚ) • Pinv = PinvInt.map (Int.castRingHom ℚ))
+    (hDP : (D : ℚ) • P = Pint.map (ic ℚ))
+    (hDPinv : (D : ℚ) • Pinv = PinvInt.map (ic ℚ))
     (k : ℕ) (hk_eq : k = 3 * D * D) (hk_ne : k ≠ 0) :
     ∀ g : CongruenceSubgroup.Gamma k,
       ∃ y : SL(n, ℤ),
-        Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) y =
+        Matrix.SpecialLinearGroup.map (ic ℂ) y =
           ((conjSymHom rs eIdx P Pinv hPPinv hPinvP).comp (scaleHom k hk_ne))
-            (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) g.1) := by
+            (Matrix.SpecialLinearGroup.map (ic ℂ) g.1) := by
   let ρ₀ := conjSymHom rs eIdx P Pinv hPPinv hPinvP
   let ψ := scaleHom k hk_ne
   let ρ := ρ₀.comp ψ
@@ -1256,31 +1261,31 @@ lemma gamma_integrality {r n : ℕ} (rs : Fin r → ℕ)
   have hh_mem : h ∈ CongruenceSubgroup.Gamma k := by
     rw [CongruenceSubgroup.Gamma_mem]
     refine ⟨?_, ?_, ?_, ?_⟩ <;> simp [h, hmat]
-  have hψ_fac : ψ (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) g.1) =
-      Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) h *
-        (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) ModularGroup.T) ^ b' := by
-    have hTb : (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) ModularGroup.T) ^ b' =
-        Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) (ModularGroup.T ^ b') :=
+  have hψ_fac : ψ (Matrix.SpecialLinearGroup.map (ic ℂ) g.1) =
+      Matrix.SpecialLinearGroup.map (ic ℂ) h *
+        (Matrix.SpecialLinearGroup.map (ic ℂ) ModularGroup.T) ^ b' := by
+    have hTb : (Matrix.SpecialLinearGroup.map (ic ℂ) ModularGroup.T) ^ b' =
+        Matrix.SpecialLinearGroup.map (ic ℂ) (ModularGroup.T ^ b') :=
       (map_zpow _ _ _).symm
     rw [hTb]
     ext i j
     have hkC : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk_ne
-    change scaleMat k ((Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) g.1).1) i j =
-      ((Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) h).1 *
-        (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) (ModularGroup.T ^ b')).1) i j
-    have hgC : (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) g.1).1 =
+    change scaleMat k ((Matrix.SpecialLinearGroup.map (ic ℂ) g.1).1) i j =
+      ((Matrix.SpecialLinearGroup.map (ic ℂ) h).1 *
+        (Matrix.SpecialLinearGroup.map (ic ℂ) (ModularGroup.T ^ b')).1) i j
+    have hgC : (Matrix.SpecialLinearGroup.map (ic ℂ) g.1).1 =
         !![(1 : ℂ) + (k : ℂ) * (a' : ℂ), (k : ℂ) * (b' : ℂ);
            (k : ℂ) * (c' : ℂ), (1 : ℂ) + (k : ℂ) * (d' : ℂ)] := by
       ext r c
       fin_cases r <;> fin_cases c <;> simp [hg00, hg01, hg10, hg11]
-    have hhC : (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) h).1 =
+    have hhC : (Matrix.SpecialLinearGroup.map (ic ℂ) h).1 =
         !![(1 : ℂ) + (k : ℂ) * (a' : ℂ), -((k : ℂ) * (a' : ℂ) * (b' : ℂ));
            (k : ℂ) * (k : ℂ) * (c' : ℂ),
            (1 : ℂ) + (k : ℂ) * (d' : ℂ) - (k : ℂ) * (k : ℂ) * (b' : ℂ) * (c' : ℂ)] := by
       rw [Matrix.SpecialLinearGroup.map_apply_coe]
       ext r c
       fin_cases r <;> fin_cases c <;> simp [h, hmat]
-    have hTbC : (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) (ModularGroup.T ^ b')).1 =
+    have hTbC : (Matrix.SpecialLinearGroup.map (ic ℂ) (ModularGroup.T ^ b')).1 =
         !![(1 : ℂ), (b' : ℂ); 0, 1] := by
       rw [Matrix.SpecialLinearGroup.map_apply_coe, ModularGroup.coe_T_zpow]
       ext r c
@@ -1289,9 +1294,9 @@ lemma gamma_integrality {r n : ℕ} (rs : Fin r → ℕ)
     fin_cases i <;> fin_cases j <;>
       simp [scaleMat, Matrix.mul_apply, Fin.sum_univ_two] <;>
       field_simp [hkC] <;> ring
-  have hmod : (blockSym rs eIdx h.1).map (Int.castRingHom (ZMod k)) = 1 := by
+  have hmod : (blockSym rs eIdx h.1).map (ic (ZMod k)) = 1 := by
     rw [blockSym_map]
-    have hh1 : h.1.map (Int.castRingHom (ZMod k)) = 1 :=
+    have hh1 : h.1.map (ic (ZMod k)) = 1 :=
       congr_arg Subtype.val (CongruenceSubgroup.Gamma_mem'.mp hh_mem)
     rw [hh1, blockSym_one]
   have hdvd_blk : ∀ i j : Fin n, (k : ℤ) ∣ (blockSym rs eIdx h.1 - 1) i j := by
@@ -1310,20 +1315,20 @@ lemma gamma_integrality {r n : ℕ} (rs : Fin r → ℕ)
         blockSym rs eIdx h.1 i j - (1 : Matrix (Fin n) (Fin n) ℤ) i j := rfl
     linarith
   let Aint : Matrix (Fin n) (Fin n) ℤ := 1 + Matrix.of fun i j => (3 : ℤ) * (Pint * Mint * PinvInt) i j
-  have hρ₀_h : (ρ₀ (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) h)).1 =
-      Aint.map (Int.castRingHom ℂ) := by
-    have hQ : P * blockSym rs eIdx (h.1.map (Int.castRingHom ℚ)) * Pinv =
-        Aint.map (Int.castRingHom ℚ) := by
+  have hρ₀_h : (ρ₀ (Matrix.SpecialLinearGroup.map (ic ℂ) h)).1 =
+      Aint.map (ic ℂ) := by
+    have hQ : P * blockSym rs eIdx (h.1.map (ic ℚ)) * Pinv =
+        Aint.map (ic ℚ) := by
       rw [← blockSym_map, hblk_eq]
-      have hmap1 : (1 + Matrix.of fun i j => (k : ℤ) * Mint i j).map (Int.castRingHom ℚ) =
-          1 + (k : ℚ) • (Mint.map (Int.castRingHom ℚ)) := by
+      have hmap1 : (1 + Matrix.of fun i j => (k : ℤ) * Mint i j).map (ic ℚ) =
+          1 + (k : ℚ) • (Mint.map (ic ℚ)) := by
         ext i j; simp [Matrix.one_apply]
       rw [hmap1, Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, hPPinv,
         Matrix.mul_smul, Matrix.smul_mul]
       have hk_split : (k : ℚ) = (3 : ℚ) * (D : ℚ) * (D : ℚ) := by
         rw [hk_eq]; push_cast; ring
-      have hterm : (k : ℚ) • (P * Mint.map (Int.castRingHom ℚ) * Pinv) =
-          (3 : ℚ) • (((D : ℚ) • P) * Mint.map (Int.castRingHom ℚ) * ((D : ℚ) • Pinv)) := by
+      have hterm : (k : ℚ) • (P * Mint.map (ic ℚ) * Pinv) =
+          (3 : ℚ) • (((D : ℚ) • P) * Mint.map (ic ℚ) * ((D : ℚ) • Pinv)) := by
         rw [Matrix.smul_mul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, smul_smul, hk_split]
       rw [hterm, hDP, hDPinv]
       ext i j
@@ -1331,33 +1336,33 @@ lemma gamma_integrality {r n : ℕ} (rs : Fin r → ℕ)
         Int.coe_castRingHom, Matrix.one_apply, Matrix.mul_apply, of_apply,
         Int.cast_add, Int.cast_mul, Int.cast_sum]
       split_ifs <;> simp
-    have hC := congr_arg (Matrix.map · (Rat.castHom ℂ)) hQ
+    have hC := congr_arg (Matrix.map · (rc)) hQ
     simp only [Matrix.map_mul, blockSym_map] at hC
-    have h1 : (h.1.map (Int.castRingHom ℚ)).map (Rat.castHom ℂ) = h.1.map (Int.castRingHom ℂ) := by
+    have h1 : (h.1.map (ic ℚ)).map (rc) = h.1.map (ic ℂ) := by
       ext a b; simp
-    have h2 : (Aint.map (Int.castRingHom ℚ)).map (Rat.castHom ℂ) = Aint.map (Int.castRingHom ℂ) := by
+    have h2 : (Aint.map (ic ℚ)).map (rc) = Aint.map (ic ℂ) := by
       ext a b; simp
     rw [h1, h2] at hC
     exact hC
   let ymat : Matrix (Fin n) (Fin n) ℤ := Aint * (m ^ b').1
-  have hy_eq : ymat.map (Int.castRingHom ℂ) =
-      (ρ (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) g.1)).1 := by
-    have h1 : ρ (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) g.1) =
-        ρ₀ (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) h) *
-          (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) m) ^ b' := by
-      change ρ₀ (ψ (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) g.1)) = _
+  have hy_eq : ymat.map (ic ℂ) =
+      (ρ (Matrix.SpecialLinearGroup.map (ic ℂ) g.1)).1 := by
+    have h1 : ρ (Matrix.SpecialLinearGroup.map (ic ℂ) g.1) =
+        ρ₀ (Matrix.SpecialLinearGroup.map (ic ℂ) h) *
+          (Matrix.SpecialLinearGroup.map (ic ℂ) m) ^ b' := by
+      change ρ₀ (ψ (Matrix.SpecialLinearGroup.map (ic ℂ) g.1)) = _
       rw [hψ_fac, map_mul, map_zpow, hρ₀_T]
     rw [h1, Matrix.SpecialLinearGroup.coe_mul, hρ₀_h]
-    have hmb : ((Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) m) ^ b').1 =
-        (m ^ b').1.map (Int.castRingHom ℂ) := by
+    have hmb : ((Matrix.SpecialLinearGroup.map (ic ℂ) m) ^ b').1 =
+        (m ^ b').1.map (ic ℂ) := by
       rw [← map_zpow]; rfl
     rw [hmb, ← Matrix.map_mul]
   have hydet : ymat.det = 1 := by
     apply Int.cast_injective (α := ℂ)
-    have hdet_map : (ymat.det : ℂ) = (ymat.map (Int.castRingHom ℂ)).det := by
-      simpa using RingHom.map_det (Int.castRingHom ℂ) ymat
+    have hdet_map : (ymat.det : ℂ) = (ymat.map (ic ℂ)).det := by
+      simpa using RingHom.map_det (ic ℂ) ymat
     rw [hdet_map, hy_eq, Int.cast_one]
-    exact (ρ (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) g.1)).2
+    exact (ρ (Matrix.SpecialLinearGroup.map (ic ℂ) g.1)).2
   refine ⟨⟨ymat, hydet⟩, ?_⟩
   ext i j
   exact congr_fun (congr_fun hy_eq i) j
@@ -1366,7 +1371,7 @@ lemma ker_subset_of_ne_one {r n : ℕ} (rs : Fin r → ℕ)
     (eIdx : (Σ s : Fin r, Fin (rs s + 1)) ≃ Fin n)
     (P Pinv : Matrix (Fin n) (Fin n) ℚ) (hPPinv : P * Pinv = 1) (hPinvP : Pinv * P = 1)
     (m : SL(n, ℤ))
-    (hconj : P * blockSym rs eIdx (matU (1 : ℚ)) * Pinv = m.1.map (Int.castRingHom ℚ))
+    (hconj : P * blockSym rs eIdx (matU (1 : ℚ)) * Pinv = m.1.map (ic ℚ))
     (k : ℕ) (hk_ne : k ≠ 0) (hm1 : m ≠ 1) :
     ∀ g : SL(2, ℂ),
       ((conjSymHom rs eIdx P Pinv hPPinv hPinvP).comp (scaleHom k hk_ne)) g = 1 →
@@ -1395,20 +1400,20 @@ lemma ker_subset_of_ne_one {r n : ℕ} (rs : Fin r → ℕ)
     have := congr_fun (congr_fun hconj.symm i) j
     simpa [Matrix.one_apply] using this
   obtain ⟨s₀, hs₀⟩ := hex_rs
-  have hPinvCPC : Pinv.map (Rat.castHom ℂ) * P.map (Rat.castHom ℂ) = 1 := by
+  have hPinvCPC : Pinv.map (rc) * P.map (rc) = 1 := by
     rw [← Matrix.map_mul, hPinvP, Matrix.map_one _ (map_zero _) (map_one _)]
   intro g hg
   let ψg := scaleHom k hk_ne g
-  have h1 : P.map (Rat.castHom ℂ) * blockSym rs eIdx ψg.1 * Pinv.map (Rat.castHom ℂ) = 1 :=
+  have h1 : P.map (rc) * blockSym rs eIdx ψg.1 * Pinv.map (rc) = 1 :=
     congr_arg Subtype.val hg
   have h2 : blockSym rs eIdx ψg.1 = 1 := by
     calc blockSym rs eIdx ψg.1
-        = (Pinv.map (Rat.castHom ℂ) * P.map (Rat.castHom ℂ)) * blockSym rs eIdx ψg.1 *
-            (Pinv.map (Rat.castHom ℂ) * P.map (Rat.castHom ℂ)) := by
+        = (Pinv.map (rc) * P.map (rc)) * blockSym rs eIdx ψg.1 *
+            (Pinv.map (rc) * P.map (rc)) := by
           rw [hPinvCPC, Matrix.one_mul, Matrix.mul_one]
-      _ = Pinv.map (Rat.castHom ℂ) *
-            (P.map (Rat.castHom ℂ) * blockSym rs eIdx ψg.1 * Pinv.map (Rat.castHom ℂ)) *
-            P.map (Rat.castHom ℂ) := by
+      _ = Pinv.map (rc) *
+            (P.map (rc) * blockSym rs eIdx ψg.1 * Pinv.map (rc)) *
+            P.map (rc) := by
           simp only [Matrix.mul_assoc]
       _ = 1 := by rw [h1, Matrix.mul_one, hPinvCPC]
   have hsym1 : symMat (rs s₀) ψg.1 = 1 := by
@@ -1443,16 +1448,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_360902.main := by
   have hD_pos : 0 < D := Nat.mul_pos hD₁ hD₂
   let Pint : Matrix (Fin n) (Fin n) ℤ := Matrix.of fun i j => (D₂ : ℤ) * Pint₁ i j
   let PinvInt : Matrix (Fin n) (Fin n) ℤ := Matrix.of fun i j => (D₁ : ℤ) * PinvInt₂ i j
-  have hDP : (D : ℚ) • P = Pint.map (Int.castRingHom ℚ) := by
+  have hDP : (D : ℚ) • P = Pint.map (ic ℚ) := by
     calc (D : ℚ) • P = (D₂ : ℚ) • ((D₁ : ℚ) • P) := by
           rw [smul_smul]; congr 1; simp [D, mul_comm]
-      _ = (D₂ : ℚ) • (Pint₁.map (Int.castRingHom ℚ)) := by rw [hPint₁]
-      _ = Pint.map (Int.castRingHom ℚ) := by ext i j; simp [Pint]
-  have hDPinv : (D : ℚ) • Pinv = PinvInt.map (Int.castRingHom ℚ) := by
+      _ = (D₂ : ℚ) • (Pint₁.map (ic ℚ)) := by rw [hPint₁]
+      _ = Pint.map (ic ℚ) := by ext i j; simp [Pint]
+  have hDPinv : (D : ℚ) • Pinv = PinvInt.map (ic ℚ) := by
     calc (D : ℚ) • Pinv = (D₁ : ℚ) • ((D₂ : ℚ) • Pinv) := by
           rw [smul_smul]; congr 1; simp [D]
-      _ = (D₁ : ℚ) • (PinvInt₂.map (Int.castRingHom ℚ)) := by rw [hPinvInt₂]
-      _ = PinvInt.map (Int.castRingHom ℚ) := by ext i j; simp [PinvInt]
+      _ = (D₁ : ℚ) • (PinvInt₂.map (ic ℚ)) := by rw [hPinvInt₂]
+      _ = PinvInt.map (ic ℚ) := by ext i j; simp [PinvInt]
   let k : ℕ := 3 * D * D
   have hk_pos : 0 < k := by positivity
   have hk_ne : k ≠ 0 := Nat.pos_iff_ne_zero.mp hk_pos
@@ -1464,8 +1469,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_360902.main := by
     D hD_pos Pint PinvInt hDP hDPinv k rfl hk_ne
   let φfun : CongruenceSubgroup.Gamma k → SL(n, ℤ) := fun g => Classical.choose (hInt g)
   have hφ_spec : ∀ g : CongruenceSubgroup.Gamma k,
-      Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) (φfun g) =
-        ρ (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) g.1) :=
+      Matrix.SpecialLinearGroup.map (ic ℂ) (φfun g) =
+        ρ (Matrix.SpecialLinearGroup.map (ic ℂ) g.1) :=
     fun g => Classical.choose_spec (hInt g)
   let φ : CongruenceSubgroup.Gamma k →* SL(n, ℤ) :=
     { toFun := φfun
@@ -1475,29 +1480,29 @@ theorem OMA.solution : type_of% @OMA.S_mo_360902.main := by
   have hφ_Tk : φ ⟨ModularGroup.T ^ (k : ℤ),
       by simpa using CongruenceSubgroup.ModularGroup_T_pow_mem_Gamma (k : ℤ) (k : ℤ) dvd_rfl⟩ = m := by
     apply sl_map_int_injective
-    change Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) (φfun _) = _
+    change Matrix.SpecialLinearGroup.map (ic ℂ) (φfun _) = _
     rw [hφ_spec]
     have hψ_Tk : scaleHom k hk_ne
-        (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) (ModularGroup.T ^ (k : ℤ))) =
-        Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) ModularGroup.T := by
+        (Matrix.SpecialLinearGroup.map (ic ℂ) (ModularGroup.T ^ (k : ℤ))) =
+        Matrix.SpecialLinearGroup.map (ic ℂ) ModularGroup.T := by
       have hkC : (k : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr hk_ne
-      have hTk : (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ)
+      have hTk : (Matrix.SpecialLinearGroup.map (ic ℂ)
           (ModularGroup.T ^ (k : ℤ))).1 = !![(1 : ℂ), (k : ℂ); 0, 1] := by
         rw [Matrix.SpecialLinearGroup.map_apply_coe, ModularGroup.coe_T_zpow]
         ext a b
         fin_cases a <;> fin_cases b <;> simp
-      have hT1 : (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) ModularGroup.T).1 =
+      have hT1 : (Matrix.SpecialLinearGroup.map (ic ℂ) ModularGroup.T).1 =
           !![(1 : ℂ), 1; 0, 1] := by
         ext a b
         fin_cases a <;> fin_cases b <;> simp [ModularGroup.coe_T]
       ext i j
-      change scaleMat k (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ)
+      change scaleMat k (Matrix.SpecialLinearGroup.map (ic ℂ)
         (ModularGroup.T ^ (k : ℤ))).1 i j =
-        (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) ModularGroup.T).1 i j
+        (Matrix.SpecialLinearGroup.map (ic ℂ) ModularGroup.T).1 i j
       rw [hTk, hT1]
       fin_cases i <;> fin_cases j <;> simp [scaleMat, hkC]
     change conjSymHom rs eIdx P Pinv hPPinv hPinvP
-      (scaleHom k hk_ne (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) (ModularGroup.T ^ (k : ℤ)))) = _
+      (scaleHom k hk_ne (Matrix.SpecialLinearGroup.map (ic ℂ) (ModularGroup.T ^ (k : ℤ)))) = _
     rw [hψ_Tk]
     exact conjSymHom_T rs eIdx P Pinv hPPinv hPinvP m hconj
   have hker_inj : m ≠ 1 →
@@ -1507,7 +1512,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_360902.main := by
     refine ⟨hker, ?_⟩
     rw [injective_iff_map_eq_one]
     intro g hg
-    have hρ1 : ρ (Matrix.SpecialLinearGroup.map (Int.castRingHom ℂ) g.1) = 1 := by
+    have hρ1 : ρ (Matrix.SpecialLinearGroup.map (ic ℂ) g.1) = 1 := by
       rw [← hφ_spec g, show φfun g = φ g from rfl, hg, map_one]
     rcases hker _ hρ1 with h1 | hm1'
     · ext i j

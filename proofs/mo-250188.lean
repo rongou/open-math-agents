@@ -1,34 +1,36 @@
 import OMAStatements.S_mo_250188
 import Mathlib
 
-namespace OMA.P_mo_250188
+namespace H250188
 open OMA.S_mo_250188
 
 variable {A G : Type*} [Group A] [Group G] [TopologicalSpace A] [TopologicalSpace G]
 
-theorem coc_one (φ : G →* MulAut A) (f : Cocycles φ) : f.val 1 = 1 := by
+lemma cocycle_one (φ : G →* MulAut A) (f : Cocycles φ) : f.val 1 = 1 := by
   have h := f.2.2 1 1
-  rw [one_mul, map_one, MulAut.one_apply] at h
-  exact (mul_eq_left.mp h.symm)
+  simp at h
+  exact h
 
 def toSec (φ : G →* MulAut A) (f : Cocycles φ) : Sections φ :=
   ⟨{ toFun := fun g => ⟨f.val g, g⟩
      map_one' := by
        ext
-       · simp [coc_one φ f]
-       · rfl
+       · simp [cocycle_one]
+       · simp
      map_mul' := by
        intro g h
        ext
        · simp [f.2.2 g h]
-       · rfl }, fun _ => rfl, f.2.1⟩
+       · simp }, fun _ => rfl, f.2.1⟩
 
 def toCoc (φ : G →* MulAut A) (s : Sections φ) : Cocycles φ :=
   ⟨fun g => (s.val g).left, s.2.2, by
     intro g h
-    have := congrArg SemidirectProduct.left (s.val.map_mul g h)
-    rw [SemidirectProduct.mul_left, s.2.1 g] at this
-    exact this⟩
+    show (s.val (g*h)).left = (s.val g).left * φ g (s.val h).left
+    rw [map_mul, SemidirectProduct.mul_left, s.2.1 g]⟩
+
+lemma toSec_apply (φ : G →* MulAut A) (f : Cocycles φ) (g : G) :
+    (toSec φ f).val g = ⟨f.val g, g⟩ := rfl
 
 def eqv (φ : G →* MulAut A) : Cocycles φ ≃ Sections φ where
   toFun := toSec φ
@@ -36,38 +38,32 @@ def eqv (φ : G →* MulAut A) : Cocycles φ ≃ Sections φ where
   left_inv f := rfl
   right_inv s := by
     apply Subtype.ext
-    apply MonoidHom.ext
-    intro g
-    ext
+    ext g
     · rfl
     · exact (s.2.1 g).symm
 
-theorem rel_iff (φ : G →* MulAut A) (f h : Cocycles φ) :
+lemma rel_iff (φ : G →* MulAut A) (f h : Cocycles φ) :
     CocycleRelated φ f h ↔ SectionRelated φ (eqv φ f) (eqv φ h) := by
-  change (∃ a : A, ∀ g, h.val g = a * f.val g * φ g a⁻¹) ↔
-    ∃ a : A, ∀ g, (toSec φ h).val g =
-      SemidirectProduct.inl a * (toSec φ f).val g * (SemidirectProduct.inl a)⁻¹
+  unfold CocycleRelated SectionRelated
   apply exists_congr
   intro a
   apply forall_congr'
   intro g
   rw [SemidirectProduct.ext_iff]
-  simp [toSec, mul_assoc]
+  have e1 : ∀ c : Cocycles φ, eqv φ c = toSec φ c := fun _ => rfl
+  simp [e1, toSec_apply]
 
-end OMA.P_mo_250188
+end H250188
 
-open OMA.S_mo_250188 OMA.P_mo_250188 in
 theorem OMA.solution : type_of% @OMA.S_mo_250188.main := by
   intro A G _ _ _ _ φ
-  refine ⟨Quot.congr (eqv φ) (rel_iff φ), ?_, ?_⟩
-  · rw [Quot.congr_mk]
+  refine ⟨Quot.congr (H250188.eqv φ) (H250188.rel_iff φ), ?_, ?_⟩
+  · simp only [Quot.congr_mk]
     congr 1
   · intro f s hs
-    rw [Quot.congr_mk]
+    simp only [Quot.congr_mk]
     congr 1
     apply Subtype.ext
-    apply MonoidHom.ext
-    intro g
-    ext
+    ext g
     · exact (hs g).symm
     · exact (s.2.1 g).symm

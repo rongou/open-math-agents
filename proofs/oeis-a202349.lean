@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a202349
-import Mathlib
 
 /-!
 Answer (yes) to the question in OEIS A202349, following Charlie Neder's argument.
@@ -13,7 +12,6 @@ Two of the three sequences agreeing at indices `i ≠ j` would force
 indices the three perturbations differ (a check on `n mod 6`).
 -/
 
-namespace OMA.A202349Proof
 
 open OMA.S_oeis_a202349
 
@@ -85,36 +83,8 @@ theorem closed2 (n : ℕ) : 6 * d2 n = 7 * 2 ^ (n + 1) + e2 n := by
   rw [p] at h1
   linarith
 
-theorem e_bound (n : ℕ) : -10 ≤ e n ∧ e n ≤ 10 := by
-  rw [e_mod]
-  have h := Nat.mod_lt n (show 6 > 0 by norm_num)
-  interval_cases (n % 6) <;> simp [e]
-
-theorem e1_bound (n : ℕ) : -10 ≤ e1 n ∧ e1 n ≤ 10 := by
-  unfold e1
-  rw [e_shift n 1, e_mod n]
-  have h := Nat.mod_lt n (show 6 > 0 by norm_num)
-  interval_cases (n % 6) <;> simp [e]
-
-theorem e2_bound (n : ℕ) : -10 ≤ e2 n ∧ e2 n ≤ 10 := by
-  unfold e2
-  rw [e_shift n 2, e_shift n 1, e_mod n]
-  have h := Nat.mod_lt n (show 6 > 0 by norm_num)
-  interval_cases (n % 6) <;> simp [e]
-
-theorem e_ne_e1 (n : ℕ) : e n ≠ e1 n := by
-  unfold e1
-  rw [e_shift n 1, e_mod n]
-  have h := Nat.mod_lt n (show 6 > 0 by norm_num)
-  interval_cases (n % 6) <;> simp [e]
-
-theorem e_ne_e2 (n : ℕ) : e n ≠ e2 n := by
-  unfold e2
-  rw [e_shift n 2, e_shift n 1, e_mod n]
-  have h := Nat.mod_lt n (show 6 > 0 by norm_num)
-  interval_cases (n % 6) <;> simp [e]
-
-theorem e1_ne_e2 (n : ℕ) : e1 n ≠ e2 n := by
+theorem E (n : ℕ) : (-10 ≤ e n ∧ e n ≤ 10) ∧ (-10 ≤ e1 n ∧ e1 n ≤ 10) ∧ (-10 ≤ e2 n ∧ e2 n ≤ 10) ∧
+    e n ≠ e1 n ∧ e n ≠ e2 n ∧ e1 n ≠ e2 n := by
   unfold e1 e2
   rw [e_shift n 2, e_shift n 1, e_mod n]
   have h := Nat.mod_lt n (show 6 > 0 by norm_num)
@@ -148,9 +118,8 @@ theorem sep (x y : ℕ) (u v : ℤ) (hu : -10 ≤ u ∧ u ≤ 10) (hv : -10 ≤ 
 theorem small : a 0 = 1 ∧ a 1 = 3 ∧ d1 0 = 2 ∧ d1 1 = 6 ∧ d2 0 = 4 ∧ d2 1 = 5 := by
   refine ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-end OMA.A202349Proof
 
-open OMA.A202349Proof OMA.S_oeis_a202349 in
+open OMA.S_oeis_a202349 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a202349.main := by
   obtain ⟨s0, s1, s2, s3, s4, s5⟩ := small
   refine ⟨fun n => ?_, fun i j => ⟨?_, ?_, ?_⟩⟩
@@ -166,21 +135,21 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a202349.main := by
   · intro h
     have h' : 7 * 2 ^ (i + 1) + e i = 7 * 2 ^ (j + 1) + e1 j := by
       rw [← closed, ← closed1, h]
-    rcases sep i j _ _ (e_bound i) (e1_bound j) h' with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact e_ne_e1 i (by linarith [closed i, closed1 i])
+    rcases sep i j _ _ ((E i).1) ((E j).2.1) h' with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact (E i).2.2.2.1 (by linarith [closed i, closed1 i])
     · rw [s0, s3] at h; norm_num at h
     · rw [s1, s2] at h; norm_num at h
   · intro h
     have h' : 7 * 2 ^ (i + 1) + e i = 7 * 2 ^ (j + 1) + e2 j := by
       rw [← closed, ← closed2, h]
-    rcases sep i j _ _ (e_bound i) (e2_bound j) h' with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact e_ne_e2 i (by linarith [closed i, closed2 i])
+    rcases sep i j _ _ ((E i).1) ((E j).2.2.1) h' with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact (E i).2.2.2.2.1 (by linarith [closed i, closed2 i])
     · rw [s0, s5] at h; norm_num at h
     · rw [s1, s4] at h; norm_num at h
   · intro h
     have h' : 7 * 2 ^ (i + 1) + e1 i = 7 * 2 ^ (j + 1) + e2 j := by
       rw [← closed1, ← closed2, h]
-    rcases sep i j _ _ (e1_bound i) (e2_bound j) h' with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · exact e1_ne_e2 i (by linarith [closed1 i, closed2 i])
+    rcases sep i j _ _ ((E i).2.1) ((E j).2.2.1) h' with rfl | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact (E i).2.2.2.2.2 (by linarith [closed1 i, closed2 i])
     · rw [s2, s5] at h; norm_num at h
     · rw [s3, s4] at h; norm_num at h

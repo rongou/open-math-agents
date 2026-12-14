@@ -8,7 +8,7 @@ namespace Erdos494H1
 `∏ a ∈ S, (1 + C (f a) * X)`. -/
 private noncomputable def genPoly {α R : Type*} [CommRing R] (S : Finset α) (f : α → R) :
     Polynomial R :=
-  ∏ a ∈ S, (1 + Polynomial.C (f a) * Polynomial.X)
+  ∏ a ∈ S, (1 + C (f a) * X)
 
 private lemma coeff_genPoly_zero {α R : Type*} [CommRing R] (S : Finset α) (f : α → R) :
     (genPoly S f).coeff 0 = 1 := by
@@ -16,7 +16,7 @@ private lemma coeff_genPoly_zero {α R : Type*} [CommRing R] (S : Finset α) (f 
   induction S using Finset.induction_on with
   | empty => simp [genPoly]
   | insert a s ha ih =>
-    rw [genPoly, Finset.prod_insert ha, ← genPoly, Polynomial.mul_coeff_zero]
+    rw [genPoly, Finset.prod_insert ha, ← genPoly, mul_coeff_zero]
     simp [ih]
 
 private lemma coeff_genPoly_eq_powersetCard {α R : Type*} [CommRing R] [DecidableEq α]
@@ -30,17 +30,17 @@ private lemma coeff_genPoly_eq_powersetCard {α R : Type*} [CommRing R] [Decidab
     | succ k =>
       have hem : (∅ : Finset α).powersetCard (k + 1) = ∅ :=
         Finset.powersetCard_eq_empty.mpr (by simp)
-      simp [genPoly, Polynomial.coeff_one, hem]
+      simp [genPoly, coeff_one, hem]
   | insert a s ha ih =>
     intro k
     rw [genPoly, Finset.prod_insert ha, ← genPoly]
-    have hmul : ((1 + Polynomial.C (f a) * Polynomial.X) * genPoly s f).coeff k =
+    have hmul : ((1 + C (f a) * X) * genPoly s f).coeff k =
         (genPoly s f).coeff k +
           if k = 0 then 0 else f a * (genPoly s f).coeff (k - 1) := by
-      rw [add_mul, one_mul, Polynomial.coeff_add, mul_assoc, Polynomial.coeff_C_mul]
+      rw [add_mul, one_mul, coeff_add, mul_assoc, coeff_C_mul]
       cases k with
-      | zero => simp [Polynomial.coeff_X_mul_zero]
-      | succ m => simp [Polynomial.coeff_X_mul]
+      | zero => simp [coeff_X_mul_zero]
+      | succ m => simp [coeff_X_mul]
     rw [hmul]
     cases k with
     | zero =>
@@ -70,7 +70,7 @@ private lemma coeff_genPoly_erase {α R : Type*} [CommRing R] [DecidableEq α]
     (S : Finset α) (f : α → R) {a : α} (ha : a ∈ S) :
     ∀ m, (genPoly (S.erase a) f).coeff m =
       ∑ j ∈ Finset.range (m + 1), (-1 : R) ^ j * (f a) ^ j * (genPoly S f).coeff (m - j) := by
-  have hprod : genPoly S f = (1 + Polynomial.C (f a) * Polynomial.X) * genPoly (S.erase a) f := by
+  have hprod : genPoly S f = (1 + C (f a) * X) * genPoly (S.erase a) f := by
     rw [genPoly, genPoly, ← Finset.mul_prod_erase S _ ha]
   intro m
   induction m with
@@ -79,8 +79,8 @@ private lemma coeff_genPoly_erase {α R : Type*} [CommRing R] [DecidableEq α]
   | succ m ih =>
     have hstep : (genPoly S f).coeff (m + 1) =
         (genPoly (S.erase a) f).coeff (m + 1) + f a * (genPoly (S.erase a) f).coeff m := by
-      rw [hprod, add_mul, one_mul, Polynomial.coeff_add, mul_assoc,
-        Polynomial.coeff_C_mul, Polynomial.coeff_X_mul]
+      rw [hprod, add_mul, one_mul, coeff_add, mul_assoc,
+        coeff_C_mul, coeff_X_mul]
     have hcur : (genPoly (S.erase a) f).coeff (m + 1) =
         (genPoly S f).coeff (m + 1) - f a * (genPoly (S.erase a) f).coeff m :=
       eq_sub_of_add_eq hstep.symm
@@ -97,14 +97,14 @@ private lemma coeff_genPoly_erase {α R : Type*} [CommRing R] [DecidableEq α]
 
 private lemma derivative_genPoly {α R : Type*} [CommRing R] [DecidableEq α]
     (S : Finset α) (f : α → R) :
-    Polynomial.derivative (genPoly S f) =
-      ∑ a ∈ S, Polynomial.C (f a) * genPoly (S.erase a) f := by
+    derivative (genPoly S f) =
+      ∑ a ∈ S, C (f a) * genPoly (S.erase a) f := by
   induction S using Finset.induction_on with
   | empty => simp [genPoly]
   | insert a s ha ih =>
-    rw [genPoly, Finset.prod_insert ha, ← genPoly, Polynomial.derivative_mul, ih,
+    rw [genPoly, Finset.prod_insert ha, ← genPoly, derivative_mul, ih,
       Finset.sum_insert ha, Finset.erase_insert ha]
-    have hd : Polynomial.derivative (1 + Polynomial.C (f a) * Polynomial.X) = Polynomial.C (f a) := by
+    have hd : derivative (1 + C (f a) * X) = C (f a) := by
       simp
     rw [hd, Finset.mul_sum]
     congr 1
@@ -126,14 +126,14 @@ private lemma newton_identity {α R : Type*} [CommRing R] [DecidableEq α]
         (∑ a ∈ S, (f a) ^ j) * (genPoly S f).coeff (k - j) := by
   have hderiv := derivative_genPoly S f
   have hcoeff_deriv : (k : R) * (genPoly S f).coeff k =
-      (Polynomial.derivative (genPoly S f)).coeff (k - 1) := by
+      (derivative (genPoly S f)).coeff (k - 1) := by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-    simp [Polynomial.coeff_derivative, mul_comm]
-  rw [hcoeff_deriv, hderiv, Polynomial.finsetSum_coeff]
-  have hterm : ∀ a ∈ S, (Polynomial.C (f a) * genPoly (S.erase a) f).coeff (k - 1) =
+    simp [coeff_derivative, mul_comm]
+  rw [hcoeff_deriv, hderiv, finsetSum_coeff]
+  have hterm : ∀ a ∈ S, (C (f a) * genPoly (S.erase a) f).coeff (k - 1) =
       ∑ j ∈ Finset.Icc 1 k, (-1 : R) ^ (j - 1) * (f a) ^ j * (genPoly S f).coeff (k - j) := by
     intro a ha
-    rw [Polynomial.coeff_C_mul, coeff_genPoly_erase S f ha (k - 1), Finset.mul_sum]
+    rw [coeff_C_mul, coeff_genPoly_erase S f ha (k - 1), Finset.mul_sum]
     refine Finset.sum_bij (fun j _ => j + 1) ?_ ?_ ?_ ?_
     · intro j hj
       rw [Finset.mem_range] at hj
@@ -176,17 +176,17 @@ private lemma eq_of_power_sums_eq (A B : Finset ℂ) (hcard : A.card = B.card)
             ((m + 1 : ℕ) : ℂ) * (genPoly B id).coeff (m + 1) := by
           simpa [id] using hA.trans (hrhs.trans hB.symm)
         exact mul_left_cancel₀ (Nat.cast_ne_zero.mpr (by omega)) heq
-  have hpoly : genPoly A id = genPoly B id := Polynomial.ext hcoeff
+  have hpoly : genPoly A id = genPoly B id := ext hcoeff
   have hsub : ∀ X Y : Finset ℂ, genPoly X id = genPoly Y id →
       ∀ x ∈ X, x ≠ 0 → x ∈ Y := by
     intro X Y hXY x hx hx0
     have hev : (genPoly X id).eval (-x⁻¹) = 0 := by
-      rw [genPoly, Polynomial.eval_prod]
+      rw [genPoly, eval_prod]
       exact Finset.prod_eq_zero hx (by simp [hx0])
-    rw [hXY, genPoly, Polynomial.eval_prod, Finset.prod_eq_zero_iff] at hev
+    rw [hXY, genPoly, eval_prod, Finset.prod_eq_zero_iff] at hev
     rcases hev with ⟨y, hy, hy0⟩
-    simp only [Polynomial.eval_add, Polynomial.eval_one, Polynomial.eval_mul,
-      Polynomial.eval_C, Polynomial.eval_X, id] at hy0
+    simp only [eval_add, eval_one, eval_mul,
+      eval_C, eval_X, id] at hy0
     have hyx : y = x := by
       have h1 : y * (-x⁻¹) = -1 := eq_neg_of_add_eq_zero_right hy0
       have h2 : y * x⁻¹ = 1 := by linear_combination -h1
@@ -218,21 +218,21 @@ private lemma eq_of_power_sums_eq (A B : Finset ℂ) (hcard : A.card = B.card)
 
 /-- Truncated exponential polynomial `∑_{m=0}^r (c^m / m!) * Y^m ∈ ℂ[Y]`. -/
 private noncomputable def truncExp (r : ℕ) (c : ℂ) : Polynomial ℂ :=
-  ∑ m ∈ Finset.range (r + 1), Polynomial.C (c ^ m / (m.factorial : ℂ)) * Polynomial.X ^ m
+  ∑ m ∈ Finset.range (r + 1), C (c ^ m / (m.factorial : ℂ)) * X ^ m
 
 private lemma coeff_truncExp (r : ℕ) (c : ℂ) {m : ℕ} (hm : m ≤ r) :
     (truncExp r c).coeff m = c ^ m / (m.factorial : ℂ) := by
-  rw [truncExp, Polynomial.finsetSum_coeff]
+  rw [truncExp, finsetSum_coeff]
   rw [Finset.sum_eq_single m]
-  · rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow_self, mul_one]
+  · rw [coeff_C_mul, coeff_X_pow_self, mul_one]
   · intro j _ hjm
-    rw [Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, if_neg hjm.symm, mul_zero]
+    rw [coeff_C_mul, coeff_X_pow, if_neg hjm.symm, mul_zero]
   · intro hm'
     exact absurd (Finset.mem_range.mpr (by omega)) hm'
 
 private lemma coeff_truncExp_mul (r : ℕ) (c₁ c₂ : ℂ) {m : ℕ} (hm : m ≤ r) :
     (truncExp r c₁ * truncExp r c₂).coeff m = (truncExp r (c₁ + c₂)).coeff m := by
-  rw [Polynomial.coeff_mul, coeff_truncExp r (c₁ + c₂) hm,
+  rw [coeff_mul, coeff_truncExp r (c₁ + c₂) hm,
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun a b => (truncExp r c₁).coeff a * (truncExp r c₂).coeff b)]
   have hterm : ∀ j ∈ Finset.range (m + 1),
       (truncExp r c₁).coeff j * (truncExp r c₂).coeff (m - j) =
@@ -260,10 +260,10 @@ private lemma coeff_prod_truncExp (r : ℕ) (T : Finset ℂ) :
     intro m hm
     cases m with
     | zero => simp
-    | succ m => simp [Polynomial.coeff_one, zero_pow (Nat.succ_ne_zero m)]
+    | succ m => simp [coeff_one, zero_pow (Nat.succ_ne_zero m)]
   | insert a s ha ih =>
     intro m hm
-    rw [Finset.prod_insert ha, Finset.sum_insert ha, Polynomial.coeff_mul,
+    rw [Finset.prod_insert ha, Finset.sum_insert ha, coeff_mul,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y => (truncExp r a).coeff x * (∏ b ∈ s, truncExp r b).coeff y)]
     have h1 : ∑ j ∈ Finset.range (m + 1),
         (truncExp r a).coeff j * (∏ b ∈ s, truncExp r b).coeff (m - j) =
@@ -274,7 +274,7 @@ private lemma coeff_prod_truncExp (r : ℕ) (T : Finset ℂ) :
       have hjm : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
       rw [ih (m - j) (by omega), ← coeff_truncExp r _ (by omega)]
     rw [h1, ← Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y => (truncExp r a).coeff x * (truncExp r (∑ b ∈ s, b)).coeff y),
-      ← Polynomial.coeff_mul, coeff_truncExp_mul r a (∑ b ∈ s, b) hm, coeff_truncExp r _ hm]
+      ← coeff_mul, coeff_truncExp_mul r a (∑ b ∈ s, b) hm, coeff_truncExp r _ hm]
 
 private lemma coeff_pow_truncExp (r : ℕ) (a : ℂ) (j : ℕ) :
     ∀ m ≤ r, ((truncExp r a) ^ j).coeff m = ((j : ℂ) * a) ^ m / (m.factorial : ℂ) := by
@@ -283,10 +283,10 @@ private lemma coeff_pow_truncExp (r : ℕ) (a : ℂ) (j : ℕ) :
     intro m _
     cases m with
     | zero => simp
-    | succ m => simp [Polynomial.coeff_one, zero_pow (Nat.succ_ne_zero m)]
+    | succ m => simp [coeff_one, zero_pow (Nat.succ_ne_zero m)]
   | succ j ih =>
     intro m hm
-    rw [pow_succ, Polynomial.coeff_mul,
+    rw [pow_succ, coeff_mul,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y => ((truncExp r a) ^ j).coeff x * (truncExp r a).coeff y)]
     have h1 : ∑ l ∈ Finset.range (m + 1),
         ((truncExp r a) ^ j).coeff l * (truncExp r a).coeff (m - l) =
@@ -297,21 +297,21 @@ private lemma coeff_pow_truncExp (r : ℕ) (a : ℂ) (j : ℕ) :
       have hlm : l ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hl)
       rw [ih l (hlm.trans hm), ← coeff_truncExp r _ (hlm.trans hm)]
     rw [h1, ← Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y => (truncExp r ((j : ℂ) * a)).coeff x * (truncExp r a).coeff y),
-      ← Polynomial.coeff_mul, coeff_truncExp_mul r ((j : ℂ) * a) a hm, coeff_truncExp r _ hm]
+      ← coeff_mul, coeff_truncExp_mul r ((j : ℂ) * a) a hm, coeff_truncExp r _ hm]
     push_cast
     ring_nf
 
 private lemma coeff_one_add_X_pow (n m : ℕ) :
-    ((1 + Polynomial.X : Polynomial ℂ) ^ n).coeff m = (Nat.choose n m : ℂ) := by
+    ((1 + X : Polynomial ℂ) ^ n).coeff m = (Nat.choose n m : ℂ) := by
   induction n generalizing m with
   | zero =>
-    cases m <;> simp [Polynomial.coeff_one]
+    cases m <;> simp [coeff_one]
   | succ n ih =>
-    rw [pow_succ, mul_add, mul_one, Polynomial.coeff_add]
+    rw [pow_succ, mul_add, mul_one, coeff_add]
     cases m with
-    | zero => simp [Polynomial.coeff_mul_X_zero, ih 0]
+    | zero => simp [coeff_mul_X_zero, ih 0]
     | succ m =>
-      rw [Polynomial.coeff_mul_X]
+      rw [coeff_mul_X]
       simp only [Nat.choose_succ_succ, Nat.cast_add, ih (m + 1), ih m, add_comm]
 
 /-- Pure polynomial identity driving the explicit closed form for the degree-`r` difference. -/
@@ -323,22 +323,22 @@ private lemma coeff_binom_power_recurrence (n r k : ℕ) (hr : 1 ≤ r) (hk : 1 
       (n : ℂ) * ∑ j ∈ Finset.Icc 1 k, (-1 : ℂ) ^ (j - 1) * F (k - j) := by
   intro F
   let f : Polynomial ℂ :=
-    ∑ i ∈ Finset.Icc 1 k, Polynomial.C ((-1 : ℂ) ^ (i - 1) * (i : ℂ) ^ (r - 1)) * Polynomial.X ^ i
-  let G : Polynomial ℂ := (1 + Polynomial.X) ^ n * f
+    ∑ i ∈ Finset.Icc 1 k, C ((-1 : ℂ) ^ (i - 1) * (i : ℂ) ^ (r - 1)) * X ^ i
+  let G : Polynomial ℂ := (1 + X) ^ n * f
   let H : Polynomial ℂ :=
-    Polynomial.X * Polynomial.derivative G -
-      (1 + Polynomial.X) ^ n * (Polynomial.X * Polynomial.derivative f)
+    X * derivative G -
+      (1 + X) ^ n * (X * derivative f)
   have hF_coeff : ∀ m ≤ k, G.coeff m = F m := by
     intro m hm
     dsimp only [G, f, F]
-    rw [Finset.mul_sum, Polynomial.finset_sum_coeff]
+    rw [Finset.mul_sum, finset_sum_coeff]
     have hterm : ∀ i ∈ Finset.Icc 1 k,
-        ((1 + Polynomial.X) ^ n *
-          (Polynomial.C ((-1 : ℂ) ^ (i - 1) * (i : ℂ) ^ (r - 1)) * Polynomial.X ^ i)).coeff m =
+        ((1 + X) ^ n *
+          (C ((-1 : ℂ) ^ (i - 1) * (i : ℂ) ^ (r - 1)) * X ^ i)).coeff m =
         if i ≤ m then (-1 : ℂ) ^ (i - 1) * (Nat.choose n (m - i) : ℂ) * (i : ℂ) ^ (r - 1) else 0 := by
       intro i _
-      rw [← mul_assoc, mul_comm ((1 + Polynomial.X) ^ n), mul_assoc, Polynomial.coeff_C_mul,
-        Polynomial.coeff_mul_X_pow']
+      rw [← mul_assoc, mul_comm ((1 + X) ^ n), mul_assoc, coeff_C_mul,
+        coeff_mul_X_pow']
       split_ifs with him
       · rw [coeff_one_add_X_pow]
         ring
@@ -348,38 +348,38 @@ private lemma coeff_binom_power_recurrence (n r k : ℕ) (hr : 1 ≤ r) (hk : 1 
     ext i
     simp only [Finset.mem_filter, Finset.mem_Icc]
     omega
-  have hH_rel : (1 + Polynomial.X) * H = Polynomial.C (n : ℂ) * Polynomial.X * G := by
+  have hH_rel : (1 + X) * H = C (n : ℂ) * X * G := by
     dsimp only [H, G]
-    have hprod : (1 + Polynomial.X : Polynomial ℂ) *
-        Polynomial.derivative ((1 + Polynomial.X : Polynomial ℂ) ^ n) =
-        Polynomial.C (n : ℂ) * (1 + Polynomial.X) ^ n := by
+    have hprod : (1 + X : Polynomial ℂ) *
+        derivative ((1 + X : Polynomial ℂ) ^ n) =
+        C (n : ℂ) * (1 + X) ^ n := by
       cases n with
       | zero => simp
       | succ n' =>
-        rw [Polynomial.derivative_pow, Polynomial.derivative_add, Polynomial.derivative_one,
-          Polynomial.derivative_X, zero_add, mul_one]
-        simp only [Polynomial.C_eq_natCast, Nat.add_sub_cancel]
+        rw [derivative_pow, derivative_add, derivative_one,
+          derivative_X, zero_add, mul_one]
+        simp only [C_eq_natCast, Nat.add_sub_cancel]
         rw [pow_succ]
         ring
-    rw [Polynomial.derivative_mul]
-    calc (1 + Polynomial.X) * (Polynomial.X *
-            (Polynomial.derivative ((1 + Polynomial.X) ^ n) * f +
-              (1 + Polynomial.X) ^ n * Polynomial.derivative f) -
-            (1 + Polynomial.X) ^ n * (Polynomial.X * Polynomial.derivative f))
-        = Polynomial.X * ((1 + Polynomial.X) * Polynomial.derivative ((1 + Polynomial.X) ^ n)) * f := by
+    rw [derivative_mul]
+    calc (1 + X) * (X *
+            (derivative ((1 + X) ^ n) * f +
+              (1 + X) ^ n * derivative f) -
+            (1 + X) ^ n * (X * derivative f))
+        = X * ((1 + X) * derivative ((1 + X) ^ n)) * f := by
           ring
-      _ = Polynomial.X * (Polynomial.C (n : ℂ) * (1 + Polynomial.X) ^ n) * f := by rw [hprod]
-      _ = Polynomial.C (n : ℂ) * Polynomial.X * ((1 + Polynomial.X) ^ n * f) := by ring
+      _ = X * (C (n : ℂ) * (1 + X) ^ n) * f := by rw [hprod]
+      _ = C (n : ℂ) * X * ((1 + X) ^ n * f) := by ring
   have hH_coeff : ∀ m ≤ k, H.coeff m =
       (n : ℂ) * ∑ j ∈ Finset.Icc 1 m, (-1 : ℂ) ^ (j - 1) * F (m - j) := by
     intro m hm
     induction m with
     | zero =>
-      simp [H, Polynomial.coeff_X_mul_zero]
+      simp [H, coeff_X_mul_zero]
     | succ m ih =>
       have hrel := congrArg (fun P => P.coeff (m + 1)) hH_rel
-      rw [add_mul, one_mul, Polynomial.coeff_add, Polynomial.coeff_X_mul,
-        mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_X_mul] at hrel
+      rw [add_mul, one_mul, coeff_add, coeff_X_mul,
+        mul_assoc, coeff_C_mul, coeff_X_mul] at hrel
       have hcur : H.coeff (m + 1) = (n : ℂ) * G.coeff m - H.coeff m :=
         eq_sub_of_add_eq hrel
       rw [hcur, hF_coeff m (by omega), ih (by omega)]
@@ -405,43 +405,43 @@ private lemma coeff_binom_power_recurrence (n r k : ℕ) (hr : 1 ≤ r) (hk : 1 
       rw [pow_succ, add_comm j' 1]
       ring
   have hH_k := hH_coeff k le_rfl
-  have hLHS : (Polynomial.X * Polynomial.derivative G).coeff k = (k : ℂ) * F k := by
+  have hLHS : (X * derivative G).coeff k = (k : ℂ) * F k := by
     obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-    rw [Polynomial.coeff_X_mul, Polynomial.coeff_derivative, hF_coeff (m + 1) le_rfl, mul_comm]
+    rw [coeff_X_mul, coeff_derivative, hF_coeff (m + 1) le_rfl, mul_comm]
     push_cast
     rfl
-  have hRHS1 : ((1 + Polynomial.X) ^ n * (Polynomial.X * Polynomial.derivative f)).coeff k =
+  have hRHS1 : ((1 + X) ^ n * (X * derivative f)).coeff k =
       ∑ j ∈ Finset.Icc 1 k, (-1 : ℂ) ^ (j - 1) * (Nat.choose n (k - j) : ℂ) * (j : ℂ) ^ r := by
-    have hdf : Polynomial.X * Polynomial.derivative f =
-        ∑ j ∈ Finset.Icc 1 k, Polynomial.C ((-1 : ℂ) ^ (j - 1) * (j : ℂ) ^ r) * Polynomial.X ^ j := by
+    have hdf : X * derivative f =
+        ∑ j ∈ Finset.Icc 1 k, C ((-1 : ℂ) ^ (j - 1) * (j : ℂ) ^ r) * X ^ j := by
       dsimp only [f]
-      rw [Polynomial.derivative_sum, Finset.mul_sum]
+      rw [derivative_sum, Finset.mul_sum]
       apply Finset.sum_congr rfl
       intro j hj
       have hj1 : 1 ≤ j := (Finset.mem_Icc.mp hj).1
-      rw [Polynomial.derivative_C_mul_X_pow]
+      rw [derivative_C_mul_X_pow]
       have hpow : (j : ℂ) ^ (r - 1) * (j : ℂ) = (j : ℂ) ^ r := by
         obtain ⟨r', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : r ≠ 0)
         simp [pow_succ]
-      have hX : Polynomial.X * Polynomial.X ^ (j - 1) = (Polynomial.X : Polynomial ℂ) ^ j := by
+      have hX : X * X ^ (j - 1) = (X : Polynomial ℂ) ^ j := by
         obtain ⟨j', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : j ≠ 0)
         simp [pow_succ, mul_comm]
-      calc Polynomial.X * (Polynomial.C ((-1 : ℂ) ^ (j - 1) * (j : ℂ) ^ (r - 1) * (j : ℂ)) *
-              Polynomial.X ^ (j - 1))
-          = Polynomial.C ((-1 : ℂ) ^ (j - 1) * ((j : ℂ) ^ (r - 1) * (j : ℂ))) *
-              (Polynomial.X * Polynomial.X ^ (j - 1)) := by ring
-        _ = Polynomial.C ((-1 : ℂ) ^ (j - 1) * (j : ℂ) ^ r) * Polynomial.X ^ j := by rw [hpow, hX]
-    rw [hdf, Finset.mul_sum, Polynomial.finset_sum_coeff]
+      calc X * (C ((-1 : ℂ) ^ (j - 1) * (j : ℂ) ^ (r - 1) * (j : ℂ)) *
+              X ^ (j - 1))
+          = C ((-1 : ℂ) ^ (j - 1) * ((j : ℂ) ^ (r - 1) * (j : ℂ))) *
+              (X * X ^ (j - 1)) := by ring
+        _ = C ((-1 : ℂ) ^ (j - 1) * (j : ℂ) ^ r) * X ^ j := by rw [hpow, hX]
+    rw [hdf, Finset.mul_sum, finset_sum_coeff]
     apply Finset.sum_congr rfl
     intro j hj
     have hjk : j ≤ k := (Finset.mem_Icc.mp hj).2
-    rw [← mul_assoc, mul_comm ((1 + Polynomial.X) ^ n), mul_assoc, Polynomial.coeff_C_mul,
-      Polynomial.coeff_mul_X_pow', if_pos hjk]
+    rw [← mul_assoc, mul_comm ((1 + X) ^ n), mul_assoc, coeff_C_mul,
+      coeff_mul_X_pow', if_pos hjk]
     rw [coeff_one_add_X_pow]
     ring
-  have hsub_eq : H.coeff k = (Polynomial.X * Polynomial.derivative G).coeff k -
-      ((1 + Polynomial.X) ^ n * (Polynomial.X * Polynomial.derivative f)).coeff k :=
-    Polynomial.coeff_sub _ _ k
+  have hsub_eq : H.coeff k = (X * derivative G).coeff k -
+      ((1 + X) ^ n * (X * derivative f)).coeff k :=
+    coeff_sub _ _ k
   rw [hLHS, hRHS1] at hsub_eq
   linear_combination hH_k - hsub_eq
 
@@ -472,7 +472,7 @@ theorem OMA.solution : OMA.R_Erdos494_erdos_494_variants_gordon_fraenkel_straus_
   let eB := Erdos494H1.genPoly B (Erdos494H1.truncExp r)
   have heA0 : ∀ k, (eA.coeff k).coeff 0 = (Nat.choose n k : ℂ) := by
     intro k
-    rw [Erdos494H1.coeff_genPoly_eq_powersetCard, Polynomial.finset_sum_coeff]
+    rw [Erdos494H1.coeff_genPoly_eq_powersetCard, finset_sum_coeff]
     have h1 : ∀ T ∈ A.powersetCard k, (∏ a ∈ T, Erdos494H1.truncExp r a).coeff 0 = 1 := by
       intro T _
       rw [Erdos494H1.coeff_prod_truncExp r T 0 (Nat.zero_le r)]
@@ -480,7 +480,7 @@ theorem OMA.solution : OMA.R_Erdos494_erdos_494_variants_gordon_fraenkel_straus_
     rw [Finset.sum_congr rfl h1, Finset.sum_const, Finset.card_powersetCard, hAcard, nsmul_eq_mul, mul_one]
   have heB0 : ∀ k, (eB.coeff k).coeff 0 = (Nat.choose n k : ℂ) := by
     intro k
-    rw [Erdos494H1.coeff_genPoly_eq_powersetCard, Polynomial.finset_sum_coeff]
+    rw [Erdos494H1.coeff_genPoly_eq_powersetCard, finset_sum_coeff]
     have h1 : ∀ T ∈ B.powersetCard k, (∏ b ∈ T, Erdos494H1.truncExp r b).coeff 0 = 1 := by
       intro T _
       rw [Erdos494H1.coeff_prod_truncExp r T 0 (Nat.zero_le r)]
@@ -490,7 +490,7 @@ theorem OMA.solution : OMA.R_Erdos494_erdos_494_variants_gordon_fraenkel_straus_
       (∑ a ∈ S, (Erdos494H1.truncExp r a) ^ j).coeff m =
         (j : ℂ) ^ m / (m.factorial : ℂ) * ∑ a ∈ S, a ^ m := by
     intro S j m hm
-    rw [Polynomial.finset_sum_coeff, Finset.mul_sum]
+    rw [finset_sum_coeff, Finset.mul_sum]
     apply Finset.sum_congr rfl
     intro a _
     rw [Erdos494H1.coeff_pow_truncExp r a j m hm, mul_pow]
@@ -507,7 +507,7 @@ theorem OMA.solution : OMA.R_Erdos494_erdos_494_variants_gordon_fraenkel_straus_
           (Erdos494H1.newton_identity A (Erdos494H1.truncExp r) (k' + 1) (by omega))
         have hB := congrArg (fun P => P.coeff m)
           (Erdos494H1.newton_identity B (Erdos494H1.truncExp r) (k' + 1) (by omega))
-        simp only [Polynomial.coeff_natCast_mul, Polynomial.finset_sum_coeff] at hA hB
+        simp only [coeff_natCast_mul, finset_sum_coeff] at hA hB
         have hrhs : ∑ j ∈ Finset.Icc 1 (k' + 1),
               ((-1 : Polynomial ℂ) ^ (j - 1) * (∑ a ∈ A, (Erdos494H1.truncExp r a) ^ j) *
                 eA.coeff (k' + 1 - j)).coeff m =
@@ -517,11 +517,11 @@ theorem OMA.solution : OMA.R_Erdos494_erdos_494_variants_gordon_fraenkel_straus_
           apply Finset.sum_congr rfl
           intro j hj
           have hj1 : 1 ≤ j := (Finset.mem_Icc.mp hj).1
-          have hsign : (-1 : Polynomial ℂ) ^ (j - 1) = Polynomial.C ((-1 : ℂ) ^ (j - 1)) := by
+          have hsign : (-1 : Polynomial ℂ) ^ (j - 1) = C ((-1 : ℂ) ^ (j - 1)) := by
             simp
-          rw [hsign, mul_assoc, mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_C_mul]
+          rw [hsign, mul_assoc, mul_assoc, coeff_C_mul, coeff_C_mul]
           congr 1
-          rw [Polynomial.coeff_mul, Polynomial.coeff_mul,
+          rw [coeff_mul, coeff_mul,
             Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y =>
               (∑ a ∈ A, (Erdos494H1.truncExp r a) ^ j).coeff x * (eA.coeff (k' + 1 - j)).coeff y),
             Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y =>
@@ -554,7 +554,7 @@ theorem OMA.solution : OMA.R_Erdos494_erdos_494_variants_gordon_fraenkel_straus_
           (Erdos494H1.newton_identity A (Erdos494H1.truncExp r) (k' + 1) (by omega))
         have hB := congrArg (fun P => P.coeff r)
           (Erdos494H1.newton_identity B (Erdos494H1.truncExp r) (k' + 1) (by omega))
-        simp only [Polynomial.coeff_natCast_mul, Polynomial.finset_sum_coeff] at hA hB
+        simp only [coeff_natCast_mul, finset_sum_coeff] at hA hB
         have hsub_term : ∀ j ∈ Finset.Icc 1 (k' + 1),
             ((-1 : Polynomial ℂ) ^ (j - 1) * (∑ a ∈ A, (Erdos494H1.truncExp r a) ^ j) *
               eA.coeff (k' + 1 - j)).coeff r -
@@ -564,10 +564,10 @@ theorem OMA.solution : OMA.R_Erdos494_erdos_494_variants_gordon_fraenkel_straus_
               (n : ℂ) * ((-1 : ℂ) ^ (j - 1) * F (k' + 1 - j))) := by
           intro j hj
           have hj1 : 1 ≤ j := (Finset.mem_Icc.mp hj).1
-          have hsign : (-1 : Polynomial ℂ) ^ (j - 1) = Polynomial.C ((-1 : ℂ) ^ (j - 1)) := by
+          have hsign : (-1 : Polynomial ℂ) ^ (j - 1) = C ((-1 : ℂ) ^ (j - 1)) := by
             simp
-          rw [hsign, mul_assoc, mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_C_mul,
-            Polynomial.coeff_mul, Polynomial.coeff_mul, ← mul_sub, ← Finset.sum_sub_distrib,
+          rw [hsign, mul_assoc, mul_assoc, coeff_C_mul, coeff_C_mul,
+            coeff_mul, coeff_mul, ← mul_sub, ← Finset.sum_sub_distrib,
             Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun x y =>
               (∑ a ∈ A, (Erdos494H1.truncExp r a) ^ j).coeff x * (eA.coeff (k' + 1 - j)).coeff y -
               (∑ b ∈ B, (Erdos494H1.truncExp r b) ^ j).coeff x * (eB.coeff (k' + 1 - j)).coeff y)]
@@ -634,7 +634,7 @@ theorem OMA.solution : OMA.R_Erdos494_erdos_494_variants_gordon_fraenkel_straus_
     have hpow_eq : ∀ S : Finset ℂ, (Erdos494H1.genPoly S (Erdos494H1.truncExp r) |>.coeff s).coeff r =
         ((Erdos494.sumMultiset S s).map (fun z : ℂ => z ^ r)).sum / (r.factorial : ℂ) := by
       intro S
-      rw [Erdos494H1.coeff_genPoly_eq_powersetCard, Polynomial.finset_sum_coeff]
+      rw [Erdos494H1.coeff_genPoly_eq_powersetCard, finset_sum_coeff]
       have h1 : ∀ T ∈ S.powersetCard s,
           (∏ a ∈ T, Erdos494H1.truncExp r a).coeff r = (∑ a ∈ T, a) ^ r / (r.factorial : ℂ) :=
         fun T _ => Erdos494H1.coeff_prod_truncExp r T r le_rfl

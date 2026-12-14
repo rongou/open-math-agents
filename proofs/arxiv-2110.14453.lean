@@ -32,28 +32,28 @@ section Local
 
 variable {p q : ℕ}
 
-theorem two_ne_zero' : (2 : Fin (p + 3)) ≠ 0 := by
+theorem q1 : (2 : Fin (p + 3)) ≠ 0 := by
   intro h
   have := congrArg Fin.val h
   simp at this
   rw [Nat.mod_eq_of_lt (by omega)] at this
   omega
 
-@[simp] theorem sub_one_eq_add_one (x : Fin (p + 3)) : (x - 1 = x + 1) ↔ False := by
+@[simp] theorem q2 (x : Fin (p + 3)) : (x - 1 = x + 1) ↔ False := by
   constructor
   · intro h
-    apply two_ne_zero' (p := p)
+    apply q1 (p := p)
     linear_combination -h
   · exact False.elim
 
-@[simp] theorem eq_add_one_add_one (x : Fin (p + 3)) : (x = x + 1 + 1) ↔ False := by
+@[simp] theorem q3 (x : Fin (p + 3)) : (x = x + 1 + 1) ↔ False := by
   constructor
   · intro h
-    apply two_ne_zero' (p := p)
+    apply q1 (p := p)
     linear_combination -h
   · exact False.elim
 
-theorem cyc_adj (a c : Fin (p + 3)) :
+theorem q4 (a c : Fin (p + 3)) :
     (cycleGraph (p + 3)).Adj a c ↔ c = a + 1 ∨ c = a - 1 := by
   rw [cycleGraph_adj]
   constructor
@@ -66,31 +66,31 @@ theorem cyc_adj (a c : Fin (p + 3)) :
 
 abbrev Gr (p q : ℕ) := directProd (cycleGraph (p + 3)) (cycleGraph (q + 3))
 
-theorem gr_adj (a c : Fin (p + 3)) (b d : Fin (q + 3)) :
+theorem q5 (a c : Fin (p + 3)) (b d : Fin (q + 3)) :
     (Gr p q).Adj (a, b) (c, d) ↔ (c = a + 1 ∨ c = a - 1) ∧ (d = b + 1 ∨ d = b - 1) := by
   change (cycleGraph (p + 3)).Adj a c ∧ (cycleGraph (q + 3)).Adj b d ↔ _
-  rw [cyc_adj, cyc_adj]
+  rw [q4, q4]
 
 /-- Local conditions on a vertex colouring `cv` and the colours `e0`, `e1` of the edges
 from `(a, b)` to `(a + 1, b + 1)` and to `(a + 1, b - 1)`. -/
-def LocalOK (cv e0 e1 : Fin (p + 3) × Fin (q + 3) → Fin 5) : Prop :=
+def q6 (cv e0 e1 : Fin (p + 3) × Fin (q + 3) → Fin 5) : Prop :=
   ∀ a b, D5 (cv (a, b)) (e0 (a, b)) (e1 (a, b)) (e0 (a - 1, b - 1)) (e1 (a - 1, b + 1)) ∧
     cv (a, b) ≠ cv (a + 1, b + 1) ∧ cv (a, b) ≠ cv (a + 1, b - 1)
 
 /-- The edge colouring determined by `e0` and `e1`. -/
-def edgeCol (e0 e1 : Fin (p + 3) × Fin (q + 3) → Fin 5)
+def q7 (e0 e1 : Fin (p + 3) × Fin (q + 3) → Fin 5)
     (u v : Fin (p + 3) × Fin (q + 3)) : Fin 5 :=
   if v.1 = u.1 + 1 then (if v.2 = u.2 + 1 then e0 u else e1 u)
   else (if u.2 = v.2 + 1 then e0 v else e1 v)
 
-theorem of_local (cv e0 e1 : Fin (p + 3) × Fin (q + 3) → Fin 5)
-    (h : LocalOK cv e0 e1) : TotalColorable (Gr p q) 5 := by
-  refine ⟨cv, edgeCol e0 e1, ?_, ?_, ?_, ?_⟩
+theorem q8 (cv e0 e1 : Fin (p + 3) × Fin (q + 3) → Fin 5)
+    (h : q6 cv e0 e1) : TotalColorable (Gr p q) 5 := by
+  refine ⟨cv, q7 e0 e1, ?_, ?_, ?_, ?_⟩
   · rintro ⟨a, b⟩ ⟨c, d⟩ hadj
-    rw [gr_adj] at hadj
-    rcases hadj with ⟨rfl | rfl, rfl | rfl⟩ <;> simp [edgeCol]
+    rw [q5] at hadj
+    rcases hadj with ⟨rfl | rfl, rfl | rfl⟩ <;> simp [q7]
   · rintro ⟨a, b⟩ ⟨c, d⟩ hadj
-    rw [gr_adj] at hadj
+    rw [q5] at hadj
     rcases hadj with ⟨rfl | rfl, rfl | rfl⟩
     · exact (h a b).2.1
     · exact (h a b).2.2
@@ -99,14 +99,14 @@ theorem of_local (cv e0 e1 : Fin (p + 3) × Fin (q + 3) → Fin 5)
     · have := (h (a - 1) (b - 1)).2.1
       simpa using this.symm
   · rintro ⟨a, b⟩ ⟨c, d⟩ hadj
-    rw [gr_adj] at hadj
+    rw [q5] at hadj
     obtain ⟨⟨h1, h2, h3, h4, -⟩, -⟩ := h a b
-    rcases hadj with ⟨rfl | rfl, rfl | rfl⟩ <;> simp [edgeCol] <;> assumption
+    rcases hadj with ⟨rfl | rfl, rfl | rfl⟩ <;> simp [q7] <;> assumption
   · rintro ⟨a, b⟩ ⟨c, d⟩ ⟨c', d'⟩ hv hw hvw
-    rw [gr_adj] at hv hw
+    rw [q5] at hv hw
     obtain ⟨⟨-, -, -, -, h5, h6, h7, h8, h9, h10⟩, -⟩ := h a b
     rcases hv with ⟨rfl | rfl, rfl | rfl⟩ <;> rcases hw with ⟨rfl | rfl, rfl | rfl⟩ <;>
-      simp [edgeCol] at hvw ⊢ <;>
+      simp [q7] at hvw ⊢ <;>
       first
         | assumption
         | exact fun e => (by assumption : _ ≠ _) e.symm
@@ -115,17 +115,17 @@ end Local
 
 /-! ### Column automaton -/
 
-abbrev Tri := Fin 5 × Fin 5 × Fin 5
+abbrev q9 := Fin 5 × Fin 5 × Fin 5
 
 /-- Transition from the data of column `i - 1` to that of column `i`. -/
-abbrev Tr (s t : Tri) : Prop := s.1 ≠ t.1 ∧ D5 t.1 t.2.1 t.2.2 s.2.1 s.2.2
+abbrev Tr (s t : q9) : Prop := s.1 ≠ t.1 ∧ D5 t.1 t.2.1 t.2.2 s.2.1 s.2.2
 
 /-- A cyclic sequence of column data indexed by `Fin (p + 3)` is valid. -/
-def SeqOK {p : ℕ} (s : Fin (p + 3) → Tri) : Prop := ∀ i, Tr (s (i - 1)) (s i)
+def SeqOK {p : ℕ} (s : Fin (p + 3) → q9) : Prop := ∀ i, Tr (s (i - 1)) (s i)
 
-theorem col_scheme {p q : ℕ} (s : Fin (p + 3) → Tri) (hs : SeqOK s) :
+theorem q10 {p q : ℕ} (s : Fin (p + 3) → q9) (hs : SeqOK s) :
     TotalColorable (Gr p q) 5 := by
-  apply of_local (fun u => (s u.1).1) (fun u => (s u.1).2.1) (fun u => (s u.1).2.2)
+  apply q8 (fun u => (s u.1).1) (fun u => (s u.1).2.1) (fun u => (s u.1).2.2)
   intro a b
   obtain ⟨_, h⟩ := hs a
   refine ⟨?_, ?_, ?_⟩
@@ -135,9 +135,9 @@ theorem col_scheme {p q : ℕ} (s : Fin (p + 3) → Tri) (hs : SeqOK s) :
   · have := (hs (a + 1)).1
     simpa using this
 
-theorem row_scheme {p q : ℕ} (s : Fin (q + 3) → Tri) (hs : SeqOK s) :
+theorem q11 {p q : ℕ} (s : Fin (q + 3) → q9) (hs : SeqOK s) :
     TotalColorable (Gr p q) 5 := by
-  apply of_local (fun u => (s u.2).1) (fun u => (s u.2).2.1) (fun u => (s (u.2 - 1)).2.2)
+  apply q8 (fun u => (s u.2).1) (fun u => (s u.2).2.1) (fun u => (s (u.2 - 1)).2.2)
   intro a b
   obtain ⟨_, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ := hs b
   refine ⟨?_, ?_, ?_⟩
@@ -147,174 +147,174 @@ theorem row_scheme {p q : ℕ} (s : Fin (q + 3) → Tri) (hs : SeqOK s) :
     simpa using this
   · exact fun e => (hs b).1 e.symm
 
-def patT : List Tri := [(0, 1, 2), (3, 0, 4), (1, 2, 3), (4, 0, 1), (2, 3, 4)]
+def q12 : List q9 := [(0, 1, 2), (3, 0, 4), (1, 2, 3), (4, 0, 1), (2, 3, 4)]
 
-def base5 : List Tri := [(0, 1, 2), (3, 0, 4), (1, 2, 3), (4, 0, 1), (2, 3, 4)]
+def q13 : List q9 := [(0, 1, 2), (3, 0, 4), (1, 2, 3), (4, 0, 1), (2, 3, 4)]
 
-def base6 : List Tri := [(0, 1, 2), (3, 0, 4), (1, 2, 3), (0, 1, 4), (3, 0, 2), (1, 3, 4)]
+def q14 : List q9 := [(0, 1, 2), (3, 0, 4), (1, 2, 3), (0, 1, 4), (3, 0, 2), (1, 3, 4)]
 
-def base8 : List Tri := [(0, 1, 2), (3, 0, 4), (1, 2, 3), (0, 1, 4), (2, 0, 3), (1, 2, 4), (3, 0, 1), (2, 3, 4)]
+def q15 : List q9 := [(0, 1, 2), (3, 0, 4), (1, 2, 3), (0, 1, 4), (2, 0, 3), (1, 2, 4), (3, 0, 1), (2, 3, 4)]
 
-def base9 : List Tri := [(0, 1, 2), (3, 0, 4), (1, 2, 3), (0, 1, 4), (2, 0, 3), (1, 2, 4), (0, 1, 3), (4, 0, 2), (1, 3, 4)]
+def q16 : List q9 := [(0, 1, 2), (3, 0, 4), (1, 2, 3), (0, 1, 4), (2, 0, 3), (1, 2, 4), (0, 1, 3), (4, 0, 2), (1, 3, 4)]
 
-def base12 : List Tri := [(0, 1, 2), (3, 0, 4), (1, 2, 3), (0, 1, 4), (2, 0, 3), (1, 2, 4), (0, 1, 3), (2, 0, 4), (1, 2, 3), (0, 1, 4), (3, 0, 2), (1, 3, 4)]
+def q17 : List q9 := [(0, 1, 2), (3, 0, 4), (1, 2, 3), (0, 1, 4), (2, 0, 3), (1, 2, 4), (0, 1, 3), (2, 0, 4), (1, 2, 3), (0, 1, 4), (3, 0, 2), (1, 3, 4)]
 
-def t33v : List (Fin 5) := [1, 1, 1, 0, 0, 0, 2, 3, 4]
+def q18 : List (Fin 5) := [1, 1, 1, 0, 0, 0, 2, 3, 4]
 
-def t33a : List (Fin 5) := [4, 2, 3, 2, 3, 4, 3, 4, 2]
+def q19 : List (Fin 5) := [4, 2, 3, 2, 3, 4, 3, 4, 2]
 
-def t33b : List (Fin 5) := [3, 4, 2, 1, 1, 1, 0, 0, 0]
+def q20 : List (Fin 5) := [3, 4, 2, 1, 1, 1, 0, 0, 0]
 
-def t34v : List (Fin 5) := [1, 1, 1, 1, 0, 0, 0, 0, 2, 2, 2, 2]
+def q21 : List (Fin 5) := [1, 1, 1, 1, 0, 0, 0, 0, 2, 2, 2, 2]
 
-def t34a : List (Fin 5) := [4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3]
+def q22 : List (Fin 5) := [4, 3, 4, 3, 4, 3, 4, 3, 4, 3, 4, 3]
 
-def t34b : List (Fin 5) := [2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0]
+def q23 : List (Fin 5) := [2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0]
 
-def t43v : List (Fin 5) := [3, 2, 4, 3, 2, 4, 3, 2, 4, 3, 2, 4]
+def q24 : List (Fin 5) := [3, 2, 4, 3, 2, 4, 3, 2, 4, 3, 2, 4]
 
-def t43a : List (Fin 5) := [4, 3, 2, 4, 3, 2, 4, 3, 2, 4, 3, 2]
+def q25 : List (Fin 5) := [4, 3, 2, 4, 3, 2, 4, 3, 2, 4, 3, 2]
 
-def t43b : List (Fin 5) := [1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0]
+def q26 : List (Fin 5) := [1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0]
 
-def t37v : List (Fin 5) := [1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 3, 2, 2, 2, 2, 2, 4]
+def q27 : List (Fin 5) := [1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 3, 2, 2, 2, 2, 2, 4]
 
-def t37a : List (Fin 5) := [3, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 3, 3, 2, 4, 3, 3, 3, 4, 4, 2]
+def q28 : List (Fin 5) := [3, 3, 4, 4, 4, 3, 3, 4, 4, 4, 3, 3, 3, 2, 4, 3, 3, 3, 4, 4, 2]
 
-def t37b : List (Fin 5) := [4, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0]
+def q29 : List (Fin 5) := [4, 2, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0]
 
-def t73v : List (Fin 5) := [1, 1, 2, 0, 0, 0, 4, 3, 1, 4, 3, 2, 4, 3, 2, 4, 3, 2, 4, 3, 2]
+def q30 : List (Fin 5) := [1, 1, 2, 0, 0, 0, 4, 3, 1, 4, 3, 2, 4, 3, 2, 4, 3, 2, 4, 3, 2]
 
-def t73a : List (Fin 5) := [4, 4, 1, 2, 2, 3, 2, 4, 3, 2, 4, 3, 2, 4, 3, 2, 4, 3, 2, 4, 3]
+def q31 : List (Fin 5) := [4, 4, 1, 2, 2, 3, 2, 4, 3, 2, 4, 3, 2, 4, 3, 2, 4, 3, 2, 4, 3]
 
-def t73b : List (Fin 5) := [2, 3, 3, 4, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0]
+def q32 : List (Fin 5) := [2, 3, 3, 4, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0, 1, 1, 1, 0, 0, 0]
 
-def t47v : List (Fin 5) := [3, 3, 2, 2, 4, 4, 1, 4, 4, 0, 1, 3, 3, 2, 3, 3, 2, 2, 4, 4, 0, 2, 4, 4, 3, 3, 2, 2]
+def q33 : List (Fin 5) := [3, 3, 2, 2, 4, 4, 1, 4, 4, 0, 1, 3, 3, 2, 3, 3, 2, 2, 4, 4, 0, 2, 4, 4, 3, 3, 2, 2]
 
-def t47a : List (Fin 5) := [2, 2, 4, 4, 1, 3, 3, 0, 3, 3, 2, 2, 4, 4, 2, 2, 4, 4, 3, 3, 3, 4, 3, 3, 2, 2, 4, 4]
+def q34 : List (Fin 5) := [2, 2, 4, 4, 1, 3, 3, 0, 3, 3, 2, 2, 4, 4, 2, 2, 4, 4, 3, 3, 3, 4, 3, 3, 2, 2, 4, 4]
 
-def t47b : List (Fin 5) := [1, 1, 1, 1, 3, 1, 2, 2, 0, 4, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0]
+def q35 : List (Fin 5) := [1, 1, 1, 1, 3, 1, 2, 2, 0, 4, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0]
 
-def t74v : List (Fin 5) := [1, 1, 1, 1, 0, 0, 0, 0, 4, 3, 4, 3, 4, 3, 4, 3, 2, 2, 2, 2, 3, 4, 3, 4, 3, 4, 3, 4]
+def q36 : List (Fin 5) := [1, 1, 1, 1, 0, 0, 0, 0, 4, 3, 4, 3, 4, 3, 4, 3, 2, 2, 2, 2, 3, 4, 3, 4, 3, 4, 3, 4]
 
-def t74a : List (Fin 5) := [4, 3, 4, 3, 4, 3, 4, 3, 2, 2, 2, 2, 3, 4, 3, 4, 3, 4, 3, 4, 2, 2, 2, 2, 4, 3, 4, 3]
+def q37 : List (Fin 5) := [4, 3, 4, 3, 4, 3, 4, 3, 2, 2, 2, 2, 3, 4, 3, 4, 3, 4, 3, 4, 2, 2, 2, 2, 4, 3, 4, 3]
 
-def t74b : List (Fin 5) := [2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]
+def q38 : List (Fin 5) := [2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0]
 
-def t77v : List (Fin 5) := [2, 1, 0, 1, 4, 3, 0, 2, 3, 0, 1, 0, 1, 1, 0, 4, 2, 3, 2, 3, 0, 3, 4, 1, 4, 4, 4, 2, 3, 2, 3, 0, 1, 1, 1, 4, 1, 1, 2, 4, 2, 0, 4, 3, 4, 2, 4, 3, 0]
+def q39 : List (Fin 5) := [2, 1, 0, 1, 4, 3, 0, 2, 3, 0, 1, 0, 1, 1, 0, 4, 2, 3, 2, 3, 0, 3, 4, 1, 4, 4, 4, 2, 3, 2, 3, 0, 1, 1, 1, 4, 1, 1, 2, 4, 2, 0, 4, 3, 4, 2, 4, 3, 0]
 
-def t77a : List (Fin 5) := [0, 3, 3, 3, 0, 0, 3, 0, 1, 1, 0, 2, 3, 2, 1, 3, 0, 2, 1, 1, 4, 0, 2, 2, 2, 3, 0, 4, 2, 3, 0, 3, 0, 4, 3, 0, 3, 0, 3, 0, 3, 3, 2, 1, 2, 3, 2, 4, 1]
+def q40 : List (Fin 5) := [0, 3, 3, 3, 0, 0, 3, 0, 1, 1, 0, 2, 3, 2, 1, 3, 0, 2, 1, 1, 4, 0, 2, 2, 2, 3, 0, 4, 2, 3, 0, 3, 0, 4, 3, 0, 3, 0, 3, 0, 3, 3, 2, 1, 2, 3, 2, 4, 1]
 
-def t77b : List (Fin 5) := [3, 4, 2, 4, 2, 1, 2, 1, 4, 2, 4, 4, 4, 4, 3, 1, 3, 0, 3, 0, 2, 2, 0, 4, 1, 1, 3, 0, 1, 1, 4, 4, 4, 2, 4, 2, 0, 2, 1, 1, 1, 2, 1, 4, 0, 4, 0, 1, 4]
+def q41 : List (Fin 5) := [3, 4, 2, 4, 2, 1, 2, 1, 4, 2, 4, 4, 4, 4, 3, 1, 3, 0, 3, 0, 2, 2, 0, 4, 1, 1, 3, 0, 1, 1, 4, 4, 4, 2, 4, 2, 0, 2, 1, 1, 1, 2, 1, 4, 0, 4, 0, 1, 4]
 
-def tri (l : List Tri) (j : ℕ) : Tri := l.getD j (0, 0, 0)
+def q42 (l : List q9) (j : ℕ) : q9 := l.getD j (0, 0, 0)
 
-def baseList (b : ℕ) : List Tri :=
-  if b = 5 then base5 else if b = 6 then base6 else if b = 8 then base8
-  else if b = 9 then base9 else base12
+def q43 (b : ℕ) : List q9 :=
+  if b = 5 then q13 else if b = 6 then q14 else if b = 8 then q15
+  else if b = 9 then q16 else q17
 
-def baseLen (L : ℕ) : ℕ :=
+def q44 (L : ℕ) : ℕ :=
   if L % 5 = 0 then 5 else if L % 5 = 1 then 6 else if L % 5 = 3 then 8
   else if L % 5 = 4 then 9 else 12
 
 /-- Column data: a base block followed by copies of the period-5 pattern. -/
-def W (L j : ℕ) : Tri :=
-  if j < baseLen L then tri (baseList (baseLen L)) j else tri patT ((j - baseLen L) % 5)
+def W (L j : ℕ) : q9 :=
+  if j < q44 L then q42 (q43 (q44 L)) j else q42 q12 ((j - q44 L) % 5)
 
-theorem pat_ok : ∀ r < 5, Tr (tri patT r) (tri patT ((r + 1) % 5)) := by decide
+theorem q45 : ∀ r < 5, Tr (q42 q12 r) (q42 q12 ((r + 1) % 5)) := by decide
 
-theorem base_ok : ∀ b ∈ [5, 6, 8, 9, 12], ∀ j < b - 1,
-    Tr (tri (baseList b) j) (tri (baseList b) (j + 1)) := by decide
+theorem q46 : ∀ b ∈ [5, 6, 8, 9, 12], ∀ j < b - 1,
+    Tr (q42 (q43 b) j) (q42 (q43 b) (j + 1)) := by decide
 
-theorem base_end : ∀ b ∈ [5, 6, 8, 9, 12],
-    Tr (tri (baseList b) (b - 1)) (tri patT 0) ∧ Tr (tri patT 4) (tri (baseList b) 0) ∧
-      Tr (tri (baseList b) (b - 1)) (tri (baseList b) 0) := by decide
+theorem q47 : ∀ b ∈ [5, 6, 8, 9, 12],
+    Tr (q42 (q43 b) (b - 1)) (q42 q12 0) ∧ Tr (q42 q12 4) (q42 (q43 b) 0) ∧
+      Tr (q42 (q43 b) (b - 1)) (q42 (q43 b) 0) := by decide
 
-theorem baseLen_mem (L : ℕ) : baseLen L ∈ [5, 6, 8, 9, 12] := by
-  unfold baseLen; split_ifs <;> simp
+theorem q48 (L : ℕ) : q44 L ∈ [5, 6, 8, 9, 12] := by
+  unfold q44; split_ifs <;> simp
 
-theorem baseLen_spec (L : ℕ) (h5 : 5 ≤ L) (h7 : L ≠ 7) :
-    baseLen L ≤ L ∧ (L - baseLen L) % 5 = 0 := by
-  unfold baseLen; split_ifs <;> omega
+theorem q49 (L : ℕ) (h5 : 5 ≤ L) (h7 : L ≠ 7) :
+    q44 L ≤ L ∧ (L - q44 L) % 5 = 0 := by
+  unfold q44; split_ifs <;> omega
 
-theorem W_step (L : ℕ) (h5 : 5 ≤ L) (h7 : L ≠ 7) (j : ℕ) (hj : 1 ≤ j) (hjL : j < L) :
+theorem q50 (L : ℕ) (h5 : 5 ≤ L) (h7 : L ≠ 7) (j : ℕ) (hj : 1 ≤ j) (hjL : j < L) :
     Tr (W L (j - 1)) (W L j) := by
-  have hm := baseLen_mem L
-  set b := baseLen L with hb
+  have hm := q48 L
+  set b := q44 L with hb
   unfold W
   rw [← hb]
   by_cases h1 : j < b
   · rw [if_pos (by omega), if_pos h1]
-    have := base_ok b hm (j - 1) (by omega)
+    have := q46 b hm (j - 1) (by omega)
     rwa [show j - 1 + 1 = j by omega] at this
   · by_cases h2 : j = b
     · subst h2
       rw [if_pos (by omega), if_neg (lt_irrefl _), Nat.sub_self]
-      exact (base_end _ hm).1
+      exact (q47 _ hm).1
     · rw [if_neg (by omega), if_neg h1]
-      have := pat_ok ((j - 1 - b) % 5) (Nat.mod_lt _ (by norm_num))
+      have := q45 ((j - 1 - b) % 5) (Nat.mod_lt _ (by norm_num))
       rwa [show ((j - 1 - b) % 5 + 1) % 5 = (j - b) % 5 by omega] at this
 
-theorem W_wrap (L : ℕ) (h5 : 5 ≤ L) (h7 : L ≠ 7) : Tr (W L (L - 1)) (W L 0) := by
-  have hm := baseLen_mem L
-  have hs := baseLen_spec L h5 h7
-  set b := baseLen L with hb
+theorem q51 (L : ℕ) (h5 : 5 ≤ L) (h7 : L ≠ 7) : Tr (W L (L - 1)) (W L 0) := by
+  have hm := q48 L
+  have hs := q49 L h5 h7
+  set b := q44 L with hb
   unfold W
   rw [← hb]
   have hb0 : 0 < b := by simp at hm; omega
   rw [if_pos hb0]
   by_cases h : L = b
   · rw [if_pos (by omega), h]
-    exact (base_end _ hm).2.2
+    exact (q47 _ hm).2.2
   · rw [if_neg (by omega), show (L - 1 - b) % 5 = 4 by omega]
-    exact (base_end _ hm).2.1
+    exact (q47 _ hm).2.1
 
-theorem seq_exists (p : ℕ) (h5 : 5 ≤ p + 3) (h7 : p + 3 ≠ 7) :
-    ∃ s : Fin (p + 3) → Tri, SeqOK s := by
+theorem q52 (p : ℕ) (h5 : 5 ≤ p + 3) (h7 : p + 3 ≠ 7) :
+    ∃ s : Fin (p + 3) → q9, SeqOK s := by
   refine ⟨fun i => W (p + 3) i.val, fun i => ?_⟩
   simp only
   rw [Fin.coe_sub_one]
   split_ifs with h
   · subst h
-    simpa using W_wrap (p + 3) h5 h7
+    simpa using q51 (p + 3) h5 h7
   · have hi : (i : ℕ) ≠ 0 := fun e => h (Fin.ext e)
-    exact W_step (p + 3) h5 h7 i (by omega) i.isLt
+    exact q50 (p + 3) h5 h7 i (by omega) i.isLt
 
 /-! ### Small cases -/
 
 def lk (l : List (Fin 5)) (n : ℕ) {p q : ℕ} (u : Fin (p + 3) × Fin (q + 3)) : Fin 5 :=
   l.getD (u.1.val * n + u.2.val) 0
 
-theorem small_33 : TotalColorable (Gr 0 0) 5 :=
-  of_local (lk t33v 3) (lk t33a 3) (lk t33b 3) (by unfold LocalOK; decide)
+theorem q53 : TotalColorable (Gr 0 0) 5 :=
+  q8 (lk q18 3) (lk q19 3) (lk q20 3) (by unfold q6; decide)
 
-theorem small_34 : TotalColorable (Gr 0 1) 5 :=
-  of_local (lk t34v 4) (lk t34a 4) (lk t34b 4) (by unfold LocalOK; decide)
+theorem q54 : TotalColorable (Gr 0 1) 5 :=
+  q8 (lk q21 4) (lk q22 4) (lk q23 4) (by unfold q6; decide)
 
-theorem small_43 : TotalColorable (Gr 1 0) 5 :=
-  of_local (lk t43v 3) (lk t43a 3) (lk t43b 3) (by unfold LocalOK; decide)
+theorem q55 : TotalColorable (Gr 1 0) 5 :=
+  q8 (lk q24 3) (lk q25 3) (lk q26 3) (by unfold q6; decide)
 
-theorem small_37 : TotalColorable (Gr 0 4) 5 :=
-  of_local (lk t37v 7) (lk t37a 7) (lk t37b 7) (by unfold LocalOK; decide)
+theorem q56 : TotalColorable (Gr 0 4) 5 :=
+  q8 (lk q27 7) (lk q28 7) (lk q29 7) (by unfold q6; decide)
 
-theorem small_73 : TotalColorable (Gr 4 0) 5 :=
-  of_local (lk t73v 3) (lk t73a 3) (lk t73b 3) (by unfold LocalOK; decide)
+theorem q57 : TotalColorable (Gr 4 0) 5 :=
+  q8 (lk q30 3) (lk q31 3) (lk q32 3) (by unfold q6; decide)
 
-theorem small_47 : TotalColorable (Gr 1 4) 5 :=
-  of_local (lk t47v 7) (lk t47a 7) (lk t47b 7) (by unfold LocalOK; decide)
+theorem q58 : TotalColorable (Gr 1 4) 5 :=
+  q8 (lk q33 7) (lk q34 7) (lk q35 7) (by unfold q6; decide)
 
-theorem small_74 : TotalColorable (Gr 4 1) 5 :=
-  of_local (lk t74v 4) (lk t74a 4) (lk t74b 4) (by unfold LocalOK; decide)
+theorem q59 : TotalColorable (Gr 4 1) 5 :=
+  q8 (lk q36 4) (lk q37 4) (lk q38 4) (by unfold q6; decide)
 
-theorem small_77 : TotalColorable (Gr 4 4) 5 :=
-  of_local (lk t77v 7) (lk t77a 7) (lk t77b 7) (by unfold LocalOK; decide)
+theorem q60 : TotalColorable (Gr 4 4) 5 :=
+  q8 (lk q39 7) (lk q40 7) (lk q41 7) (by unfold q6; decide)
 
 /-! ### The exception C4 x C4 -/
 
-theorem cover5 : ∀ x0 x1 x2 x3 x4 c : Fin 5, D5 x0 x1 x2 x3 x4 →
+theorem q61 : ∀ x0 x1 x2 x3 x4 c : Fin 5, D5 x0 x1 x2 x3 x4 →
     c = x0 ∨ c = x1 ∨ c = x2 ∨ c = x3 ∨ c = x4 := by decide
 
-theorem no44 : ¬ TotalColorable (directProd (cycleGraph 4) (cycleGraph 4)) 5 := by
+theorem q62 : ¬ TotalColorable (directProd (cycleGraph 4) (cycleGraph 4)) 5 := by
   rintro ⟨f, g, hsym, hvv, hve, hee⟩
   let G := directProd (cycleGraph 4) (cycleGraph 4)
   have adj : ∀ a ∈ ([(0, 0), (0, 2), (2, 0), (2, 2)] : List (Fin 4 × Fin 4)),
@@ -331,7 +331,7 @@ theorem no44 : ¬ TotalColorable (directProd (cycleGraph 4) (cycleGraph 4)) 5 :=
       ⟨hve _ _ a0, hve _ _ a1, hve _ _ a2, hve _ _ a3,
         hee _ _ _ a0 a1 (by decide), hee _ _ _ a0 a2 (by decide), hee _ _ _ a0 a3 (by decide),
         hee _ _ _ a1 a2 (by decide), hee _ _ _ a1 a3 (by decide), hee _ _ _ a2 a3 (by decide)⟩
-    rcases cover5 _ _ _ _ _ (f (0, 0)) hd with h | h | h | h | h
+    rcases q61 _ _ _ _ _ (f (0, 0)) hd with h | h | h | h | h
     · exact absurd h.symm (hvv _ _ a0.symm).symm
     · exact absurd (h.trans (hsym _ _ a0)) (hve _ _ a0.symm)
     · exact Or.inl h.symm
@@ -367,26 +367,26 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2110_14453.main := by
   intro m n hm hn
   constructor
   · rintro hc ⟨rfl, rfl⟩
-    exact no44 hc
+    exact q62 hc
   · intro hne
     obtain ⟨p, rfl⟩ : ∃ p, m = p + 3 := ⟨m - 3, by omega⟩
     obtain ⟨q, rfl⟩ : ∃ q, n = q + 3 := ⟨n - 3, by omega⟩
     change TotalColorable (Gr p q) 5
     by_cases hp : 5 ≤ p + 3 ∧ p + 3 ≠ 7
-    · obtain ⟨s, hs⟩ := seq_exists p hp.1 hp.2
-      exact col_scheme s hs
+    · obtain ⟨s, hs⟩ := q52 p hp.1 hp.2
+      exact q10 s hs
     by_cases hq : 5 ≤ q + 3 ∧ q + 3 ≠ 7
-    · obtain ⟨s, hs⟩ := seq_exists q hq.1 hq.2
-      exact row_scheme s hs
+    · obtain ⟨s, hs⟩ := q52 q hq.1 hq.2
+      exact q11 s hs
     have hp' : p = 0 ∨ p = 1 ∨ p = 4 := by omega
     have hq' : q = 0 ∨ q = 1 ∨ q = 4 := by omega
     rcases hp' with rfl | rfl | rfl <;> rcases hq' with rfl | rfl | rfl
-    · exact small_33
-    · exact small_34
-    · exact small_37
-    · exact small_43
+    · exact q53
+    · exact q54
+    · exact q56
+    · exact q55
     · exact absurd ⟨rfl, rfl⟩ hne
-    · exact small_47
-    · exact small_73
-    · exact small_74
-    · exact small_77
+    · exact q58
+    · exact q57
+    · exact q59
+    · exact q60

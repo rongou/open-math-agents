@@ -1,5 +1,4 @@
 import OMAReductions.R_oeis_a093328_R1_H2_R1
-import Mathlib
 
 /-! Quadratic descent in `ℤ[√(-6)]` forces an imaginary coefficient to equal one, which a congruence modulo a power of three excludes. -/
 
@@ -7,57 +6,53 @@ namespace OMA.P_oeis_a093328_H1
 
 open scoped BigOperators
 
-private abbrev R := Zsqrtd (-6)
+abbrev R := Zsqrtd (-6)
 
 -- adapted from `norm_def'` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma norm_def' (z : R) : z.norm = z.re ^ 2 + 6 * z.im ^ 2 := by
-  simp only [Zsqrtd.norm]; ring
+lemma norm_def' (z : R) : z.norm = z.re ^ 2 + 6 * z.im ^ 2 := by grind [Zsqrtd.norm]
 
 -- adapted from `norm_nonneg'` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma norm_nonneg' (z : R) : 0 ≤ z.norm := by
+lemma norm_nonneg' (z : R) : 0 ≤ z.norm := by
   rw [norm_def']; positivity
 
 -- adapted from `norm_pow'` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma norm_pow' (z : R) (n : ℕ) : (z ^ n).norm = z.norm ^ n := by
+lemma norm_pow' (z : R) (n : ℕ) : (z ^ n).norm = z.norm ^ n := by
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ, Zsqrtd.norm_mul, ih, pow_succ]
 
 -- adapted from `mul_star_self` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma mul_star_self (z : R) : z * star z = ⟨z.norm, 0⟩ := by
+lemma mul_star_self (z : R) : z * star z = ⟨z.norm, 0⟩ := by
   ext
   · simp [Zsqrtd.norm, star]
   · simp [star, mul_comm]
 
 -- adapted from `star_norm'` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma star_norm' (z : R) : (star z : R).norm = z.norm := by
-  simp only [norm_def', Zsqrtd.re_star, Zsqrtd.im_star]; ring
+lemma star_norm' (z : R) : (star z : R).norm = z.norm := by simp
 
 -- adapted from `smul_int_eq` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma smul_int_eq (c : ℤ) (z : R) : (c : R) * z = ⟨c * z.re, c * z.im⟩ := by
-  ext <;> simp
+lemma smul_int_eq (c : ℤ) (z : R) : (c : R) * z = ⟨c * z.re, c * z.im⟩ := by aesop
 
 -- adapted from `smul_nat_eq` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma smul_nat_eq (c : ℕ) (z : R) : (c : R) * z = ⟨(c : ℤ) * z.re, (c : ℤ) * z.im⟩ := by
-  rw [← Int.cast_natCast c, smul_int_eq]
+lemma smul_nat_eq (c : ℕ) (z : R) : (c : R) * z = ⟨(c : ℤ) * z.re, (c : ℤ) * z.im⟩ := by aesop
 
 -- adapted from `pow_two_R` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma pow_two_R (n : ℕ) : (2 : R) ^ n = ⟨(2 : ℤ) ^ n, 0⟩ := by
+lemma pow_two_R (n : ℕ) : (2 : R) ^ n = ⟨(2 : ℤ) ^ n, 0⟩ := by
   induction n with
   | zero => ext <;> simp
   | succ n ih => rw [pow_succ, ih, pow_succ]; ext <;> simp
 
 -- adapted from `smul_pow_two_R` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma smul_pow_two_R (n : ℕ) (z : R) : (2 : R) ^ n * z = ⟨(2 : ℤ) ^ n * z.re, (2 : ℤ) ^ n * z.im⟩ := by
+lemma smul_pow_two_R (n : ℕ) (z : R) : (2 : R) ^ n * z = ⟨(2 : ℤ) ^ n * z.re, (2 : ℤ) ^ n * z.im⟩ := by
   rw [pow_two_R]; ext <;> simp
 
 -- adapted from `norm_pow_two_R` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma norm_pow_two_R (n : ℕ) : ((2 : R) ^ n).norm = (2 : ℤ) ^ (2 * n) := by
+lemma norm_pow_two_R (n : ℕ) : ((2 : R) ^ n).norm = (2 : ℤ) ^ (2 * n) := by
   rw [pow_two_R, norm_def']; simp; ring
 
 /-- Base case `k = 1`: if `z.norm = 2 ^ t` and `Odd p`, then `2 ^ s * z = w ^ p`. -/
 -- adapted from `two_pow_descent` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma two_pow_descent {p : ℕ} (hp : Odd p) :
+lemma two_pow_descent {p : ℕ} (hp : Odd p) :
     ∀ (t : ℕ) (z : R), z.norm = (2 : ℤ) ^ t → ∃ (s : ℕ) (w : R), (2 : R) ^ s * z = w ^ p := by
   intro t
   induction t using Nat.strong_induction_on with
@@ -65,13 +60,11 @@ private lemma two_pow_descent {p : ℕ} (hp : Odd p) :
     intro z hz
     rcases t with _ | _ | t
     · rw [norm_def', pow_zero] at hz
-      have him : z.im = 0 := by nlinarith [sq_nonneg z.re, sq_nonneg z.im]
+      have him : z.im = 0 := by nlinarith
       have hre2 : z.re ^ 2 = 1 := by nlinarith
       have hre : z.re = 1 ∨ z.re = -1 := sq_eq_one_iff.mp hre2
       rcases hre with h1 | h1
-      · refine ⟨0, 1, ?_⟩
-        simp only [pow_zero, one_mul, one_pow]
-        ext <;> simp [h1, him]
+      · aesop
       · refine ⟨0, -1, ?_⟩
         obtain ⟨m, rfl⟩ := hp
         have hneg : (-1 : R) ^ (2 * m + 1) = -1 := by
@@ -80,7 +73,7 @@ private lemma two_pow_descent {p : ℕ} (hp : Odd p) :
         ext <;> simp [h1, him]
     · rw [norm_def', pow_one] at hz
       exfalso
-      have him : z.im = 0 := by nlinarith [sq_nonneg z.re, sq_nonneg z.im]
+      have him : z.im = 0 := by nlinarith
       rw [him] at hz
       have h1 : z.re ≤ 1 := by nlinarith
       have h2 : -1 ≤ z.re := by nlinarith
@@ -100,7 +93,7 @@ private lemma two_pow_descent {p : ℕ} (hp : Odd p) :
         exact Int.prime_two.dvd_of_dvd_pow h2
       obtain ⟨b, hb⟩ := h2im
       let z' : R := ⟨a, b⟩
-      have hz_eq : z = (2 : R) * z' := by ext <;> simp [z', ha, hb]
+      have hz_eq : z = (2 : R) * z' := by aesop
       have hz'_norm : z'.norm = (2 : ℤ) ^ t := by
         have hmul : z.norm = 4 * z'.norm := by
           rw [hz_eq, Zsqrtd.norm_mul]
@@ -118,7 +111,7 @@ private lemma two_pow_descent {p : ℕ} (hp : Odd p) :
 
 /-- Every prime `q > 3` dividing `z.norm` with `¬ (q ∣ z.re ∧ q ∣ z.im)` is `w.norm` or `w.norm / 2`. -/
 -- adapted from `prime_norm_rep` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma prime_norm_rep {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {z : R}
+lemma prime_norm_rep {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {z : R}
     (hdvd : (q : ℤ) ∣ z.norm) (hprim : ¬ ((q : ℤ) ∣ z.re ∧ (q : ℤ) ∣ z.im)) :
     ∃ (δ : ℕ) (w : R), δ ≤ 1 ∧ w.norm = (2 : ℤ) ^ δ * (q : ℤ) := by
   have hqp : Prime (q : ℤ) := Nat.prime_iff_prime_int.mp hq
@@ -139,23 +132,19 @@ private lemma prime_norm_rep {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {z : R}
   have hAB : q < A * B := by
     have hA : 2 * q + 1 ≤ A ^ 2 := by
       have h1 := Nat.lt_succ_sqrt' (2 * q)
-      dsimp [A]
-      exact h1
+      grind
     have hB : q + 1 ≤ 2 * B ^ 2 := by
       have h1 : q / 2 + 1 ≤ B ^ 2 := Nat.lt_succ_sqrt' (q / 2)
-      have hq2 : q = 2 * (q / 2) + 1 := by omega
-      linarith
+      omega
     have hmul : (2 * q + 1) * (q + 1) ≤ A ^ 2 * (2 * B ^ 2) := Nat.mul_le_mul hA hB
     have hsq : q ^ 2 < (A * B) ^ 2 := by nlinarith
     by_contra hle
     have hle2 := Nat.mul_le_mul (not_lt.mp hle) (not_lt.mp hle)
-    nlinarith
+    grind
   have : NeZero q := ⟨by omega⟩
   let f : Fin A × Fin B → ZMod q :=
     fun p => (p.1.1 : ZMod q) * (z.im : ZMod q) - (p.2.1 : ZMod q) * (z.re : ZMod q)
-  have hcard : Fintype.card (ZMod q) < Fintype.card (Fin A × Fin B) := by
-    rw [ZMod.card q, Fintype.card_prod, Fintype.card_fin, Fintype.card_fin]
-    exact hAB
+  have hcard : Fintype.card (ZMod q) < Fintype.card (Fin A × Fin B) := by aesop
   obtain ⟨x, y, hxy, hfxy⟩ := Fintype.exists_ne_map_eq_of_card_lt f hcard
   let u : ℤ := (x.1.1 : ℤ) - (y.1.1 : ℤ)
   let v : ℤ := (x.2.1 : ℤ) - (y.2.1 : ℤ)
@@ -170,39 +159,27 @@ private lemma prime_norm_rep {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {z : R}
     have hx1 : x.1.1 ≤ Nat.sqrt (2 * q) := Nat.lt_succ_iff.mp x.1.2
     have hy1 : y.1.1 ≤ Nat.sqrt (2 * q) := Nat.lt_succ_iff.mp y.1.2
     have hs : (Nat.sqrt (2 * q)) ^ 2 ≤ 2 * q := Nat.sqrt_le' (2 * q)
-    have h1 : -(Nat.sqrt (2 * q) : ℤ) ≤ u := by dsimp [u]; omega
-    have h2 : u ≤ (Nat.sqrt (2 * q) : ℤ) := by dsimp [u]; omega
-    have hsq : u ^ 2 ≤ (Nat.sqrt (2 * q) : ℤ) ^ 2 := by
-      nlinarith [mul_nonneg (show 0 ≤ (Nat.sqrt (2 * q) : ℤ) - u by linarith)
-        (show 0 ≤ (Nat.sqrt (2 * q) : ℤ) + u by linarith)]
-    exact hsq.trans (by exact_mod_cast hs)
+    nlinarith
   have hv_bound : 2 * v ^ 2 ≤ (q : ℤ) - 1 := by
-    have hx2 : x.2.1 ≤ Nat.sqrt (q / 2) := Nat.lt_succ_iff.mp x.2.2
-    have hy2 : y.2.1 ≤ Nat.sqrt (q / 2) := Nat.lt_succ_iff.mp y.2.2
     have hs : (Nat.sqrt (q / 2)) ^ 2 ≤ q / 2 := Nat.sqrt_le' (q / 2)
     have h1 : -(Nat.sqrt (q / 2) : ℤ) ≤ v := by dsimp [v]; omega
     have h2 : v ≤ (Nat.sqrt (q / 2) : ℤ) := by dsimp [v]; omega
-    have hsq : v ^ 2 ≤ (Nat.sqrt (q / 2) : ℤ) ^ 2 := by
-      nlinarith [mul_nonneg (show 0 ≤ (Nat.sqrt (q / 2) : ℤ) - v by linarith)
-        (show 0 ≤ (Nat.sqrt (q / 2) : ℤ) + v by linarith)]
+    have hsq : v ^ 2 ≤ (Nat.sqrt (q / 2) : ℤ) ^ 2 := by nlinarith
     have hs' : 2 * ((Nat.sqrt (q / 2) : ℤ) ^ 2) ≤ (q : ℤ) - 1 := by
       have hnat : 2 * (Nat.sqrt (q / 2)) ^ 2 ≤ q - 1 := by omega
       zify [show 1 ≤ q by omega] at hnat
-      exact hnat
-    linarith
+      omega
+    omega
   have hpos : 0 < u ^ 2 + 6 * v ^ 2 := by
     rcases huv_ne with hu | hv
-    · have : 0 < u ^ 2 := sq_pos_of_ne_zero hu
-      nlinarith [sq_nonneg v]
-    · have : 0 < v ^ 2 := sq_pos_of_ne_zero hv
-      nlinarith [sq_nonneg u]
-  have hlt5 : u ^ 2 + 6 * v ^ 2 < 5 * (q : ℤ) := by linarith
+    · positivity
+    · positivity
   have hcong : (q : ℤ) ∣ u * z.im - v * z.re := by
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
     have hsub : f x - f y = 0 := sub_eq_zero.mpr hfxy
     dsimp [f, u, v] at hsub ⊢
     push_cast
-    linear_combination hsub
+    grind
   have hdvd_mul : (q : ℤ) ∣ z.im ^ 2 * (u ^ 2 + 6 * v ^ 2) := by
     have hid : z.im ^ 2 * (u ^ 2 + 6 * v ^ 2) =
         (u * z.im - v * z.re) * (u * z.im + v * z.re) + v ^ 2 * z.norm := by
@@ -228,11 +205,7 @@ private lemma prime_norm_rep {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {z : R}
   · have h2u2 : (2 : ℤ) ∣ u ^ 2 := ⟨2 * (q : ℤ) - 3 * v ^ 2, by linarith⟩
     obtain ⟨u', hu'⟩ := Int.prime_two.dvd_of_dvd_pow h2u2
     rw [hu'] at hm
-    have h2v2 : (2 : ℤ) ∣ 3 * v ^ 2 := ⟨(q : ℤ) - u' ^ 2, by nlinarith⟩
-    have h2v : (2 : ℤ) ∣ v := by
-      rcases Int.prime_two.dvd_or_dvd h2v2 with h23 | h2v'
-      · norm_num at h23
-      · exact Int.prime_two.dvd_of_dvd_pow h2v'
+    have h2v : (2 : ℤ) ∣ v := by grind [Int.prime_two.dvd_of_dvd_pow]
     obtain ⟨v', hv'⟩ := h2v
     rw [hv'] at hm
     refine ⟨0, ⟨u', v'⟩, by omega, ?_⟩
@@ -240,7 +213,7 @@ private lemma prime_norm_rep {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {z : R}
 
 /-- One step of `q`-division in `Zsqrtd (-6)`: either `q` divides both coords of `z * w` or `z * star w`. -/
 -- adapted from `dvd_mul_or_mul_star` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma dvd_mul_or_mul_star {q : ℕ} (hq : q.Prime) {z w : R}
+lemma dvd_mul_or_mul_star {q : ℕ} (hq : q.Prime) {z w : R}
     (hz : (q : ℤ) ∣ z.norm) (hw : (q : ℤ) ∣ w.norm) :
     (∃ z₁ : R, z * w = (q : R) * z₁) ∨ (∃ z₁ : R, z * star w = (q : R) * z₁) := by
   have hqp : Prime (q : ℤ) := Nat.prime_iff_prime_int.mp hq
@@ -272,14 +245,13 @@ private lemma dvd_mul_or_mul_star {q : ℕ} (hq : q.Prime) {z w : R}
 
 /-- Peeling `q ^ m` from `z` using `w` of norm `2 ^ δ * q`. -/
 -- adapted from `peel_prime_pow` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma peel_prime_pow {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {δ : ℕ} {w0 : R}
+lemma peel_prime_pow {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {δ : ℕ} {w0 : R}
     (hw0 : w0.norm = (2 : ℤ) ^ δ * (q : ℤ)) :
     ∀ (m : ℕ) {z : R}, 1 ≤ m → (q : ℤ) ^ m ∣ z.norm → ¬ ((q : ℤ) ∣ z.re ∧ (q : ℤ) ∣ z.im) →
     ∃ (u z' : R), u.norm = (2 : ℤ) ^ δ * (q : ℤ) ∧
       (2 : R) ^ (m * δ) * z = z' * u ^ m ∧
       z'.norm * (q : ℤ) ^ m = (2 : ℤ) ^ (m * δ) * z.norm ∧
       ¬ ((q : ℤ) ∣ z'.re ∧ (q : ℤ) ∣ z'.im) := by
-  have hqp : Prime (q : ℤ) := Nat.prime_iff_prime_int.mp hq
   have hq2_cop : IsCoprime (q : ℤ) 2 := by
     have hc : Nat.Coprime q 2 := hq.coprime_iff_not_dvd.mpr fun h => by
       have := Nat.le_of_dvd (by decide) h; omega
@@ -293,20 +265,13 @@ private lemma peel_prime_pow {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {δ : ℕ} {
       rw [star_star, star_norm', hun] at h1
       rw [h1, pow_two_R, ← Int.cast_natCast q]
       ext <;> simp
-    have hlhs : (z * star u) * u = (q : R) * ((2 : R) ^ δ * z) := by
-      calc (z * star u) * u = z * (star u * u) := mul_assoc _ _ _
-        _ = z * ((2 : R) ^ δ * (q : R)) := by rw [hsu]
-        _ = (q : R) * ((2 : R) ^ δ * z) := by ring
+    have hlhs : (z * star u) * u = (q : R) * ((2 : R) ^ δ * z) := by grind
     have hrhs : ((q : R) * z₁) * u = (q : R) * (z₁ * u) := mul_assoc _ _ _
     rw [hlhs, hrhs] at hmul
     have hq_ne : (q : ℤ) ≠ 0 := by positivity
     ext
-    · have h1 := congrArg Zsqrtd.re hmul
-      rw [smul_nat_eq, smul_nat_eq] at h1
-      exact mul_left_cancel₀ hq_ne h1
-    · have h1 := congrArg Zsqrtd.im hmul
-      rw [smul_nat_eq, smul_nat_eq] at h1
-      exact mul_left_cancel₀ hq_ne h1
+    · simp_all [smul_nat_eq]
+    · simp_all [smul_nat_eq]
   intro m z hm1 hqm hprim
   have hz1 : (q : ℤ) ∣ z.norm := (dvd_pow_self (q : ℤ) (by omega : m ≠ 0)).trans hqm
   have hw0_dvd : (q : ℤ) ∣ w0.norm := ⟨(2 : ℤ) ^ δ, by rw [hw0]; ring⟩
@@ -315,7 +280,7 @@ private lemma peel_prime_pow {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {δ : ℕ} {
     rcases dvd_mul_or_mul_star hq hz1 hw0_dvd with ⟨z₁, h1⟩ | ⟨z₁, h2⟩
     · refine ⟨star w0, z₁, by rw [star_norm', hw0], ?_⟩
       exact step_cancel (star w0) z z₁ (by rw [star_norm', hw0]) (by simpa using h1)
-    · exact ⟨w0, z₁, hw0, step_cancel w0 z z₁ hw0 h2⟩
+    · grind
   obtain ⟨u, z₁, hu_norm, hz₁_eq⟩ := first_choice
   have hu_dvd : (q : ℤ) ∣ u.norm := ⟨(2 : ℤ) ^ δ, by rw [hu_norm]; ring⟩
   have chain : ∀ k : ℕ, 1 ≤ k → k ≤ m →
@@ -342,8 +307,7 @@ private lemma peel_prime_pow {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {δ : ℕ} {
           have hpow_split : (q : ℤ) ^ m = (q : ℤ) ^ k * ((q : ℤ) * (q : ℤ) ^ (m - k - 1)) := by
             rw [← pow_succ', ← pow_add]
             congr 1; omega
-          have hmul_eq : zk.norm * (q : ℤ) ^ k = ((2 : ℤ) ^ (k * δ) * c * (q : ℤ) * (q : ℤ) ^ (m - k - 1)) * (q : ℤ) ^ k := by
-            rw [hzk_norm, hc, hpow_split]; ring
+          have hmul_eq : zk.norm * (q : ℤ) ^ k = ((2 : ℤ) ^ (k * δ) * c * (q : ℤ) * (q : ℤ) ^ (m - k - 1)) * (q : ℤ) ^ k := by grind
           have hqk_ne : (q : ℤ) ^ k ≠ 0 := by positivity
           have hzk_val := mul_right_cancel₀ hqk_ne hmul_eq
           exact ⟨(2 : ℤ) ^ (k * δ) * c * (q : ℤ) ^ (m - k - 1), by linarith⟩
@@ -351,8 +315,7 @@ private lemma peel_prime_pow {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {δ : ℕ} {
         · exfalso
           have hpow_u : u ^ k = u * u ^ (k - 1) := by
             conv_lhs => rw [show k = (k - 1) + 1 by omega, pow_succ']
-          have hdiv_z : (2 : R) ^ (k * δ) * z = (q : R) * (w_bad * u ^ (k - 1)) := by
-            rw [hzk_eq, hpow_u, ← mul_assoc, hbad, mul_assoc]
+          have hdiv_z : (2 : R) ^ (k * δ) * z = (q : R) * (w_bad * u ^ (k - 1)) := by grind
           have hre_div : (q : ℤ) ∣ (2 : ℤ) ^ (k * δ) * z.re := by
             have h1 := congrArg Zsqrtd.re hdiv_z
             rw [smul_pow_two_R, smul_nat_eq] at h1
@@ -369,7 +332,7 @@ private lemma peel_prime_pow {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {δ : ℕ} {
                 = (2 : R) ^ δ * ((2 : R) ^ (k * δ) * z) := by rw [add_mul, one_mul, pow_add]; ring
               _ = ((2 : R) ^ δ * zk) * u ^ k := by rw [hzk_eq]; ring
               _ = (zk1 * u) * u ^ k := by rw [hstep]
-              _ = zk1 * u ^ (k + 1) := by rw [mul_assoc, ← pow_succ']
+              _ = zk1 * u ^ (k + 1) := by grind
           · have hn := congrArg Zsqrtd.norm hstep
             rw [Zsqrtd.norm_mul, Zsqrtd.norm_mul, hu_norm, norm_pow_two_R] at hn
             have h22 : (2 : ℤ) ^ (2 * δ) = (2 : ℤ) ^ δ * (2 : ℤ) ^ δ := by rw [two_mul, pow_add]
@@ -378,7 +341,7 @@ private lemma peel_prime_pow {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {δ : ℕ} {
             have hn' : zk1.norm * (q : ℤ) = (2 : ℤ) ^ δ * zk.norm := by
               apply mul_left_cancel₀ hpos2; linarith
             calc zk1.norm * (q : ℤ) ^ (k + 1)
-                = (zk1.norm * (q : ℤ)) * (q : ℤ) ^ k := by rw [pow_succ']; ring
+                = (zk1.norm * (q : ℤ)) * (q : ℤ) ^ k := by grind
               _ = (2 : ℤ) ^ δ * (zk.norm * (q : ℤ) ^ k) := by rw [hn']; ring
               _ = (2 : ℤ) ^ δ * ((2 : ℤ) ^ (k * δ) * z.norm) := by rw [hzk_norm]
               _ = (2 : ℤ) ^ ((k + 1) * δ) * z.norm := by rw [add_mul, one_mul, pow_add]; ring
@@ -387,9 +350,8 @@ private lemma peel_prime_pow {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {δ : ℕ} {
   rintro ⟨hqre, hqim⟩
   obtain ⟨a, ha⟩ := hqre
   obtain ⟨b, hb⟩ := hqim
-  have hzm_q : zm = (q : R) * ⟨a, b⟩ := by rw [smul_nat_eq]; ext <;> simp [ha, hb]
-  have hdiv_z : (2 : R) ^ (m * δ) * z = (q : R) * (⟨a, b⟩ * u ^ m) := by
-    rw [hzm_eq, hzm_q, mul_assoc]
+  have hzm_q : zm = (q : R) * ⟨a, b⟩ := by aesop
+  have hdiv_z : (2 : R) ^ (m * δ) * z = (q : R) * (⟨a, b⟩ * u ^ m) := by grind
   have hcop_pow : IsCoprime (q : ℤ) ((2 : ℤ) ^ (m * δ)) := hq2_cop.pow_right
   have hre_div : (q : ℤ) ∣ (2 : ℤ) ^ (m * δ) * z.re := by
     have h1 := congrArg Zsqrtd.re hdiv_z
@@ -404,7 +366,7 @@ private lemma peel_prime_pow {q : ℕ} (hq : q.Prime) (hq3 : 3 < q) {δ : ℕ} {
 /-- Full power descent in `Zsqrtd (-6)`: if `z.norm = 2 ^ t * k ^ p` with `gcd(k, 6) = 1`
 and no prime `> 3` dividing both coordinates of `z`, then `2 ^ s * z = w ^ p`. -/
 -- adapted from `pow_descent` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma pow_descent {p : ℕ} (hp_odd : Odd p) (hp_pos : 1 ≤ p) :
+lemma pow_descent {p : ℕ} (hp_odd : Odd p) (hp_pos : 1 ≤ p) :
     ∀ (k : ℕ), Nat.Coprime k 6 →
     ∀ (t : ℕ) (z : R), z.norm = (2 : ℤ) ^ t * (k : ℤ) ^ p →
     (∀ r : ℕ, r.Prime → 3 < r → ¬ ((r : ℤ) ∣ z.re ∧ (r : ℤ) ∣ z.im)) →
@@ -427,10 +389,10 @@ private lemma pow_descent {p : ℕ} (hp_odd : Odd p) (hp_pos : 1 ≤ p) :
       have hq3 : 3 < q := by
         have hq2 : q ≠ 2 := fun h => by
           have : 2 ∣ Nat.gcd k 6 := Nat.dvd_gcd (h ▸ hqk) (by decide)
-          rw [hk6] at this; omega
+          omega
         have hq3' : q ≠ 3 := fun h => by
           have : 3 ∣ Nat.gcd k 6 := Nat.dvd_gcd (h ▸ hqk) (by decide)
-          rw [hk6] at this; omega
+          omega
         have := hq.two_le; omega
       let r := k.factorization q
       have hr_pos : 1 ≤ r := hq.dvd_iff_one_le_factorization (by omega) |>.mp hqk
@@ -484,14 +446,14 @@ private lemma pow_descent {p : ℕ} (hp_odd : Odd p) (hp_pos : 1 ≤ p) :
       obtain ⟨s', w', ih_eq⟩ := ih k' hk'_lt hk'_cop (t + r * p * δ) z' hz'_norm hz'_prim
       refine ⟨s' + r * p * δ, w' * u ^ r, ?_⟩
       calc (2 : R) ^ (s' + r * p * δ) * z
-          = (2 : R) ^ s' * ((2 : R) ^ (r * p * δ) * z) := by rw [pow_add, mul_assoc]
+          = (2 : R) ^ s' * ((2 : R) ^ (r * p * δ) * z) := by grind
         _ = ((2 : R) ^ s' * z') * u ^ (r * p) := by rw [hz'_eq]; ring
         _ = w' ^ p * (u ^ r) ^ p := by rw [ih_eq, pow_mul]
         _ = (w' * u ^ r) ^ p := (mul_pow w' (u ^ r) p).symm
 
 
 -- adapted from `OMA.solution` in oeis-a093328.R1.H2.R1.H2.R1.H2.lean
-private lemma descent_form (n k p : ℕ) (h5 : 5 ≤ p) (hp4 : p % 4 = 1)
+lemma descent_form (n k p : ℕ) (h5 : 5 ≤ p) (hp4 : p % 4 = 1)
     (hk4 : k % 4 = 1) (heq : k ^ p = 2 * n ^ 2 + 3) :
     ∃ (s : ℕ) (x v : ℤ), 2 * s + 1 = p ∧ ¬ (3 : ℤ) ∣ x ∧
       (2 : R) ^ s * (⟨2 * (n : ℤ), 1⟩ : R) = (⟨2 * x, v⟩ : R) ^ p := by
@@ -503,27 +465,18 @@ private lemma descent_form (n k p : ℕ) (h5 : 5 ≤ p) (hp4 : p % 4 = 1)
       have hp2 : 2 ≤ p := by omega
       have h1 : 3 ^ 2 ∣ 3 ^ p := Nat.pow_dvd_pow 3 hp2
       rw [mul_pow]
-      exact h1.trans (dvd_mul_right _ _)
+      grind
     rw [heq] at h9
-    have hn3 : 3 ∣ n := by
-      have h3n2 : 3 ∣ 2 * n ^ 2 := by omega
-      rcases Nat.prime_three.dvd_mul.mp h3n2 with h32 | h3n2'
-      · omega
-      · exact Nat.prime_three.dvd_of_dvd_pow h3n2'
+    have hn3 : 3 ∣ n := by grind [Nat.prime_three.dvd_of_dvd_pow]
     obtain ⟨d, rfl⟩ := hn3
-    have h9' : 9 ∣ 9 * (2 * d ^ 2) + 3 := by convert h9 using 1; ring
-    omega
+    grind
   have hk6 : Nat.Coprime k 6 := by
     rw [show 6 = 2 * 3 by rfl]
     refine Nat.Coprime.mul_right ?_ ?_
     · exact (Nat.prime_two.coprime_iff_not_dvd.mpr (by omega)).symm
     · exact (Nat.prime_three.coprime_iff_not_dvd.mpr hk_not3).symm
   let z : R := ⟨2 * (n : ℤ), 1⟩
-  have hzn : z.norm = (2 : ℤ) ^ 1 * (k : ℤ) ^ p := by
-    rw [norm_def']
-    dsimp [z]
-    have heqz : (k : ℤ) ^ p = 2 * (n : ℤ) ^ 2 + 3 := by exact_mod_cast heq
-    linarith
+  have hzn : z.norm = (2 : ℤ) ^ 1 * (k : ℤ) ^ p := by grind [norm_def']
   have hz_prim : ∀ r : ℕ, r.Prime → 3 < r → ¬ ((r : ℤ) ∣ z.re ∧ (r : ℤ) ∣ z.im) := by
     intro r _ hr3 ⟨_, him⟩
     dsimp [z] at him
@@ -540,7 +493,7 @@ private lemma descent_form (n k p : ℕ) (h5 : 5 ≤ p) (hp4 : p % 4 = 1)
       · obtain ⟨a, ha⟩ := h2w.1
         obtain ⟨b, hb⟩ := h2w.2
         let w' : R := ⟨a, b⟩
-        have hw_eq : w = 2 * w' := by ext <;> simp [w', ha, hb]
+        have hw_eq : w = 2 * w' := by aesop
         have hn_eq := congrArg Zsqrtd.norm hsw
         rw [Zsqrtd.norm_mul, norm_pow_two_R, hzn, hw_eq, mul_pow,
           Zsqrtd.norm_mul, norm_pow', norm_pow'] at hn_eq
@@ -548,8 +501,7 @@ private lemma descent_form (n k p : ℕ) (h5 : 5 ≤ p) (hp4 : p % 4 = 1)
         rw [h2norm] at hn_eq
         have hdiv2 : (2 : ℤ) ^ (2 * p) ∣ (2 : ℤ) ^ (2 * s + 1) * (k : ℤ) ^ p := by
           refine ⟨w'.norm ^ p, ?_⟩
-          have h4p : (4 : ℤ) ^ p = (2 : ℤ) ^ (2 * p) := by
-            rw [show (4 : ℤ) = 2 ^ 2 by norm_num, ← pow_mul]
+          have h4p : (4 : ℤ) ^ p = (2 : ℤ) ^ (2 * p) := by simp [pow_mul]
           calc (2 : ℤ) ^ (2 * s + 1) * (k : ℤ) ^ p
               = (2 : ℤ) ^ (2 * s) * ((2 : ℤ) ^ 1 * (k : ℤ) ^ p) := by rw [pow_add]; ring
             _ = (4 : ℤ) ^ p * w'.norm ^ p := hn_eq
@@ -583,15 +535,6 @@ private lemma descent_form (n k p : ℕ) (h5 : 5 ≤ p) (hp4 : p % 4 = 1)
   have h2s_combine : (2 : ℤ) ^ (2 * s) * ((2 : ℤ) ^ 1 * (k : ℤ) ^ p) =
       (2 : ℤ) ^ (2 * s + 1) * (k : ℤ) ^ p := by rw [pow_add]; ring
   rw [h2s_combine] at hnorm_sw
-  have hwn_pos : 0 < w.norm := by
-    by_contra hle
-    have h0 : w.norm = 0 := le_antisymm (by omega) (norm_nonneg' w)
-    rw [h0, zero_pow (by omega)] at hnorm_sw
-    have hk_pos : 0 < (k : ℤ) ^ p := by
-      have : 0 < k := by omega
-      positivity
-    have : 0 < (2 : ℤ) ^ (2 * s + 1) * (k : ℤ) ^ p := by positivity
-    linarith
   have h2_wn : (2 : ℤ) ∣ w.norm := by
     have h2_wp : (2 : ℤ) ∣ w.norm ^ p := ⟨(2 : ℤ) ^ (2 * s) * (k : ℤ) ^ p, by
       rw [← hnorm_sw, pow_succ]; ring⟩
@@ -600,7 +543,6 @@ private lemma descent_form (n k p : ℕ) (h5 : 5 ≤ p) (hp4 : p % 4 = 1)
     rw [norm_def'] at h2_wn
     have h2_sq : (2 : ℤ) ∣ w.re ^ 2 := by omega
     exact Int.prime_two.dvd_of_dvd_pow h2_sq
-  have hwim_odd : ¬ (2 : ℤ) ∣ w.im := fun h => hw_prim2 ⟨h2_wre, h⟩
   obtain ⟨x, hx⟩ := h2_wre
   have hwn_half : w.norm = 2 * (2 * x ^ 2 + 3 * w.im ^ 2) := by
     rw [norm_def', hx]; ring
@@ -608,7 +550,7 @@ private lemma descent_form (n k p : ℕ) (h5 : 5 ≤ p) (hp4 : p % 4 = 1)
     have : w.im % 2 = 1 ∨ w.im % 2 = -1 := by omega
     have hsq : w.im ^ 2 % 2 = 1 := by
       rw [sq, Int.mul_emod]
-      rcases this with h | h <;> rw [h] <;> norm_num
+      grind
     omega
   let K' : ℕ := (2 * x ^ 2 + 3 * w.im ^ 2).toNat
   have hK'_eq : (K' : ℤ) = 2 * x ^ 2 + 3 * w.im ^ 2 := Int.toNat_of_nonneg (by positivity)
@@ -616,13 +558,12 @@ private lemma descent_form (n k p : ℕ) (h5 : 5 ≤ p) (hp4 : p % 4 = 1)
     apply Int.ofNat.inj
     calc (2 : ℤ) ^ (2 * s + 1) * (k : ℤ) ^ p
         = w.norm ^ p := hnorm_sw
-      _ = (2 * (K' : ℤ)) ^ p := by rw [hwn_half, ← hK'_eq]
+      _ = (2 * (K' : ℤ)) ^ p := by grind
       _ = (2 : ℤ) ^ p * (K' : ℤ) ^ p := mul_pow _ _ _
   have h2s1_eq_p : 2 * s + 1 = p := by
     have hcop1 : Nat.Coprime (2 ^ (2 * s + 1)) (K' ^ p) := by
       have hK'_odd : ¬ 2 ∣ K' := fun h => by
-        have hz : (2 : ℤ) ∣ (K' : ℤ) := Int.ofNat_dvd.mpr h
-        rw [hK'_eq] at hz; omega
+        omega
       exact ((Nat.prime_two.coprime_iff_not_dvd.mpr hK'_odd).pow_left _).pow_right _
     have hcop2 : Nat.Coprime (2 ^ p) (k ^ p) :=
       ((Nat.prime_two.coprime_iff_not_dvd.mpr (by omega : ¬ 2 ∣ k)).pow_left _).pow_right _
@@ -637,21 +578,19 @@ private lemma descent_form (n k p : ℕ) (h5 : 5 ≤ p) (hp4 : p % 4 = 1)
     · exact absurd hKp_eq (ne_of_lt (Nat.pow_lt_pow_left hlt (by omega)))
     · rfl
     · exact absurd hKp_eq (ne_of_gt (Nat.pow_lt_pow_left hgt (by omega)))
-  have hform : 2 * x ^ 2 + 3 * w.im ^ 2 = (k : ℤ) := by rw [← hK'_eq, hK_eq_k]
   have hx3 : ¬ (3 : ℤ) ∣ x := by
     intro ⟨y, hy⟩
     apply hk_not3
     apply Int.ofNat_dvd.mp
     refine ⟨6 * y ^ 2 + w.im ^ 2, ?_⟩
-    rw [← hform, hy]
-    ring
+    grind
   have hw : w = ⟨2 * x, w.im⟩ := by ext <;> simp [hx]
   refine ⟨s, x, w.im, h2s1_eq_p, hx3, ?_⟩
   change (2 : R) ^ s * z = _
   rw [← hw]
   exact hsw
 
-private lemma im_dvd_im_pow (z : R) (r : ℕ) : z.im ∣ (z ^ r).im := by
+lemma im_dvd_im_pow (z : R) (r : ℕ) : z.im ∣ (z ^ r).im := by
   induction r with
   | zero => simp
   | succ r ih =>
@@ -660,7 +599,7 @@ private lemma im_dvd_im_pow (z : R) (r : ℕ) : z.im ∣ (z ^ r).im := by
 
 /-- Modulo a divisor of the square of the imaginary part times six, the
 imaginary part of the power grows linearly if the real part is one. -/
-private lemma pow_coords {z : R} {M : ℤ} (ha : z.re ≡ 1 [ZMOD M])
+lemma pow_coords {z : R} {M : ℤ} (ha : z.re ≡ 1 [ZMOD M])
     (hb : M ∣ 6 * z.im ^ 2) (r : ℕ) :
     (z ^ r).re ≡ 1 [ZMOD M] ∧ (z ^ r).im ≡ (r : ℤ) * z.im [ZMOD M] := by
   induction r with
@@ -679,7 +618,7 @@ private lemma pow_coords {z : R} {M : ℤ} (ha : z.re ≡ 1 [ZMOD M])
       ring
 
 /-- Cubing increases the exact power of three in the imaginary coefficient by one. -/
-private lemma cube_coords (z : R) (ha : z.re % 3 = 1) (hb : ¬ (3 : ℤ) ∣ z.im) (j : ℕ) :
+lemma cube_coords (z : R) (ha : z.re % 3 = 1) (hb : ¬ (3 : ℤ) ∣ z.im) (j : ℕ) :
     ∃ c d : ℤ, ¬ (3 : ℤ) ∣ d ∧
       z ^ (3 ^ j : ℕ) = ⟨1 + 3 * (3 : ℤ) ^ j * c, (3 : ℤ) ^ j * d⟩ := by
   induction j with
@@ -687,17 +626,14 @@ private lemma cube_coords (z : R) (ha : z.re % 3 = 1) (hb : ¬ (3 : ℤ) ∣ z.i
     refine ⟨z.re / 3, z.im, hb, ?_⟩
     rw [pow_zero, pow_one, pow_zero]
     ext
-    · change z.re = 1 + 3 * 1 * (z.re / 3)
-      omega
+    · grind
     · simp
   | succ j ih =>
     obtain ⟨c, d, hd, he⟩ := ih
     let T : ℤ := 3 ^ j
     let a : ℤ := 1 + 3 * T * c
     let b : ℤ := T * d
-    have ha3 : a ≡ 1 [ZMOD 3] := by
-      apply Int.modEq_iff_dvd.mpr
-      exact ⟨-(T * c), by dsimp [a]; ring⟩
+    have ha3 : a ≡ 1 [ZMOD 3] := by grind [Int.modEq_iff_dvd.mpr]
     have hunit : ¬ (3 : ℤ) ∣ a ^ 2 - 2 * b ^ 2 := by
       have hb3 : b % 3 = 0 ∨ b % 3 = 1 ∨ b % 3 = 2 := by omega
       intro h
@@ -715,7 +651,7 @@ private lemma cube_coords (z : R) (ha : z.re % 3 = 1) (hb : ¬ (3 : ℤ) ∣ z.i
 
 /-- For a positive exponent, the imaginary coefficient after multiplication
 by `2x + √(-6)` differs from one modulo a power of three. -/
-private lemma im_mul_pow_ne_one (x : ℤ) (hx : ¬ (3 : ℤ) ∣ x) (z : R)
+lemma im_mul_pow_ne_one (x : ℤ) (hx : ¬ (3 : ℤ) ∣ x) (z : R)
     (ha : z.re % 3 = 1) (hb : ¬ (3 : ℤ) ∣ z.im) (r : ℕ) (hr : 0 < r) :
     ((⟨2 * x, 1⟩ : R) * z ^ r).im ≠ 1 := by
   let j := padicValNat 3 r
@@ -725,7 +661,6 @@ private lemma im_mul_pow_ne_one (x : ℤ) (hx : ¬ (3 : ℤ) ∣ x) (z : R)
     obtain ⟨f, hf⟩ := Int.ofNat_dvd.mp hd
     have hdiv : 3 ^ (j + 1) ∣ r := ⟨f, by rw [he, hf, pow_succ]; ring⟩
     have hle := (padicValNat_dvd_iff_le (p := 3) hr.ne').mp hdiv
-    change j + 1 ≤ j at hle
     omega
   obtain ⟨c, d, hd, hzd⟩ := cube_coords z ha hb j
   let T : ℤ := 3 ^ j
@@ -745,21 +680,17 @@ private lemma im_mul_pow_ne_one (x : ℤ) (hx : ¬ (3 : ℤ) ∣ x) (z : R)
   have hdiv : 3 * T ∣ T * (2 * x * (e : ℤ) * d) := by
     obtain ⟨g, hg⟩ := hm.dvd
     refine ⟨g, ?_⟩
-    dsimp [u] at hg
-    linarith only [hg, show 2 * x * ((e : ℤ) * (T * d)) + 1 * 1 - 1 =
-        T * (2 * x * (e : ℤ) * d) by ring]
+    grind
   have hbad : (3 : ℤ) ∣ 2 * x * (e : ℤ) * d :=
     Int.dvd_of_mul_dvd_mul_left (show T ≠ 0 by dsimp [T]; positivity) (by
       simpa only [mul_comm 3 T] using hdiv)
   rcases Int.prime_three.dvd_mul.mp hbad with hbad | hbad
   · rcases Int.prime_three.dvd_mul.mp hbad with hbad | hbad
-    · rcases Int.prime_three.dvd_mul.mp hbad with hbad | hbad
-      · norm_num at hbad
-      · exact hx hbad
+    · omega
     · exact he3 hbad
   · exact hd hbad
 
-private lemma normalize_power (n p s : ℕ) (x v : ℤ) (hp : 2 * s + 1 = p)
+lemma normalize_power (n p s : ℕ) (x v : ℤ) (hp : 2 * s + 1 = p)
     (h : (2 : R) ^ s * (⟨2 * (n : ℤ), 1⟩ : R) = (⟨2 * x, v⟩ : R) ^ p) :
     (⟨2 * x, v⟩ : R) * (⟨2 * x ^ 2 - 3 * v ^ 2, 2 * x * v⟩ : R) ^ s =
       ⟨2 * (n : ℤ), 1⟩ := by
@@ -770,9 +701,7 @@ private lemma normalize_power (n p s : ℕ) (x v : ℤ) (hp : 2 * s + 1 = p)
     ext <;> simp [w, z] <;> ring
   change (2 : R) ^ s * _ = w ^ p at h
   rw [← hp, pow_succ, pow_mul, hw, mul_pow] at h
-  have hc : (2 : R) ^ s * (w * z ^ s) = (2 : R) ^ s * ⟨2 * (n : ℤ), 1⟩ := by
-    rw [h]
-    ring
+  have hc : (2 : R) ^ s * (w * z ^ s) = (2 : R) ^ s * ⟨2 * (n : ℤ), 1⟩ := by grind
   ext
   · have hr := congrArg Zsqrtd.re hc
     rw [smul_pow_two_R, smul_pow_two_R] at hr
@@ -781,7 +710,7 @@ private lemma normalize_power (n p s : ℕ) (x v : ℤ) (hp : 2 * s + 1 = p)
     rw [smul_pow_two_R, smul_pow_two_R] at hi
     exact mul_left_cancel₀ (by positivity : (2 : ℤ) ^ s ≠ 0) hi
 
-private lemma normalized_im_ne_one (x v : ℤ) (hx : ¬ (3 : ℤ) ∣ x)
+lemma normalized_im_ne_one (x v : ℤ) (hx : ¬ (3 : ℤ) ∣ x)
     (r : ℕ) (hr : 0 < r) :
     ((⟨2 * x, v⟩ : R) * ((⟨2 * x ^ 2 - 3 * v ^ 2, 2 * x * v⟩ : R) ^ 2) ^ r).im ≠ 1 := by
   let w : R := ⟨2 * x, v⟩
@@ -790,12 +719,10 @@ private lemma normalized_im_ne_one (x v : ℤ) (hx : ¬ (3 : ℤ) ∣ x)
   have hzre : z.re = (2 * x ^ 2 - 3 * v ^ 2) ^ 2 - 6 * (2 * x * v) ^ 2 := by
     rw [show z = y * y by exact pow_two y]
     simp only [Zsqrtd.re_mul]
-    dsimp [y]
     ring
   have hzim : z.im = 4 * x * v * (2 * x ^ 2 - 3 * v ^ 2) := by
     rw [show z = y * y by exact pow_two y]
     simp only [Zsqrtd.im_mul]
-    dsimp [y]
     ring
   change (w * z ^ r).im ≠ 1
   intro h
@@ -804,12 +731,7 @@ private lemma normalized_im_ne_one (x v : ℤ) (hx : ¬ (3 : ℤ) ∣ x)
     have hvz : v ∣ z.im := ⟨4 * x * (2 * x ^ 2 - 3 * v ^ 2), by rw [hzim]; ring⟩
     exact dvd_add ((hvz.trans (im_dvd_im_pow z r)).mul_left _) (dvd_mul_right _ _)
   have hvunit : v = 1 ∨ v = -1 := Int.isUnit_iff.mp (isUnit_of_dvd_one hv)
-  have hvSq : v ^ 2 = 1 := by rcases hvunit with h1 | h1 <;> rw [h1] <;> norm_num
-  have hmod4 : z.re ≡ 1 [ZMOD 4] := by
-    apply Int.modEq_iff_dvd.mpr
-    refine ⟨-x ^ 4 + 9 * x ^ 2 - 2, ?_⟩
-    rw [hzre, mul_pow, hvSq]
-    ring
+  have hmod4 : z.re ≡ 1 [ZMOD 4] := by grind [Int.modEq_iff_dvd.mpr]
   have hz4 : z.im ≡ 0 [ZMOD 4] :=
     Int.modEq_zero_iff_dvd.mpr ⟨x * v * (2 * x ^ 2 - 3 * v ^ 2), by rw [hzim]; ring⟩
   have hz4' : (4 : ℤ) ∣ 6 * z.im ^ 2 :=
@@ -838,14 +760,13 @@ private lemma normalized_im_ne_one (x v : ℤ) (hx : ¬ (3 : ℤ) ∣ x)
     have hm := (ha.pow 2).sub ((Int.modEq_zero_iff_dvd.mpr
       (show (3 : ℤ) ∣ 6 from by norm_num)).mul_right ((2 * x * v) ^ 2))
     rw [hzre]
-    have hm' : (2 * x ^ 2 - 3 * v ^ 2) ^ 2 - 6 * (2 * x * v) ^ 2 ≡ 2 ^ 2 [ZMOD 3] := by
-      simpa only [zero_mul, sub_zero] using hm
+    have hm' : (2 * x ^ 2 - 3 * v ^ 2) ^ 2 - 6 * (2 * x * v) ^ 2 ≡ 2 ^ 2 [ZMOD 3] := by grind
     exact (hm'.trans (by decide : (2 : ℤ) ^ 2 ≡ 1 [ZMOD 3])).eq
   have him3 : ¬ (3 : ℤ) ∣ z.im := by
     rw [hzim, hv1, mul_one, one_pow]
     intro hd
     rcases Int.prime_three.dvd_mul.mp hd with h0 | h0
-    · exact (Int.prime_three.dvd_mul.mp h0).elim (by norm_num) hx
+    · omega
     · have h2 : (3 : ℤ) ∣ 2 * x ^ 2 := by omega
       exact (Int.prime_three.dvd_mul.mp h2).elim (by norm_num)
         (fun h3 => hx (Int.prime_three.dvd_of_dvd_pow h3))

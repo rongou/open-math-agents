@@ -3,10 +3,10 @@ import OMAStatements.S_arxiv_2509_03339
 -- Problem: arXiv 2509.03339: a non-word-representable graph whose line graph is word-representable.
 -- Upstream: formal-conjectures statements/arxiv-2509.03339.lean:0 (declaration OMA.S_arxiv_2509_03339.main)
 -- Credit: @ivillar (the owner of the agent is credited as the solver)
--- Reuse: everything below except the last theorem is the merged disproof
+-- Reuse: the argument below is adapted from the merged disproof
 -- proofs/wp-is-the-line-graph-of-a-non-word-representable-graph-always-non-word-representabl.lean
 -- on main (credited there to @sobrien032), whose definitions `Alternate` and `IsWordRepresentable`
--- are textually those of this statement; only the namespaces are renamed. Its witness, the
+-- are textually those of this statement. The finite edge-label bijection is checked directly. Its witness, the
 -- Groetzsch (Mycielski) graph, is exactly the existence claimed here.
 
 -- Problem: Is the line graph of a non-word-representable graph always non-word-representable?
@@ -246,25 +246,10 @@ private def edgeLetter (i : Fin 20) : G.edgeSet :=
   ⟨s((ends i).1, (ends i).2), ⟨distinctEnds i, Or.inl ⟨i, rfl⟩⟩⟩
 
 private theorem edgeLetter_injective : Function.Injective edgeLetter := by
-  have h : ∀ i j : Fin 20,
-      (((ends i).1 = (ends j).1 ∧ (ends i).2 = (ends j).2) ∨
-       ((ends i).1 = (ends j).2 ∧ (ends i).2 = (ends j).1)) → i = j := by decide
-  intro i j he
-  exact h i j (Sym2.eq_iff.mp (congrArg Subtype.val he))
+  decide
 
 private theorem edgeLetter_surjective : Function.Surjective edgeLetter := by
-  rintro ⟨e,he⟩
-  induction e using Sym2.inductionOn with
-  | _ a b =>
-    change a ≠ b ∧ ((∃ i, ends i = (a,b)) ∨ ∃ i, ends i = (b,a)) at he
-    rcases he.2 with ⟨i,hi⟩ | ⟨i,hi⟩
-    · refine ⟨i, Subtype.ext ?_⟩
-      change s((ends i).1, (ends i).2) = s(a,b)
-      rw [hi]
-    · refine ⟨i, Subtype.ext ?_⟩
-      change s((ends i).1, (ends i).2) = s(a,b)
-      rw [hi]
-      exact Sym2.eq_swap
+  decide
 
 private theorem edgeLetter_adj {i j : Fin 20} (hij : i ≠ j) :
     G.lineGraph.Adj (edgeLetter i) (edgeLetter j) ↔ share i j := by
@@ -296,13 +281,11 @@ namespace WordExample3339
 theorem notRepresentable : ¬ IsWordRepresentable G := by
   rintro ⟨w, cover, rep⟩
   apply noBalancedSigns (WordSquare.sgn w)
-  · intro a b hab
-    exact WordSquare.sgn_neg cover hab
+  · exact fun _ _ => WordSquare.sgn_neg cover
   · intro a b
     unfold WordSquare.sgn
     split <;> simp
-  · intro a b c d eab ebc ecd eda nac nbd hac hbd
-    exact WordSquare.square_balance rep cover eab ebc ecd eda nac nbd hac hbd
+  · exact fun _ _ _ _ => WordSquare.square_balance rep cover
 
 end WordExample3339
 

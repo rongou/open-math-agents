@@ -15,15 +15,15 @@ namespace OMALib.Sieve
 
 variable {ι : Type*} [DecidableEq ι]
 
-noncomputable def hFun (g : ι → ℝ) (p : ι) : ℝ := g p / (1 - g p)
+noncomputable def q7 (g : ι → ℝ) (p : ι) : ℝ := g p / (1 - g p)
 
-noncomputable def selbergG (g : ι → ℝ) (D : Finset (Finset ι)) : ℝ :=
-  ∑ S ∈ D, ∏ p ∈ S, hFun g p
+noncomputable def q2 (g : ι → ℝ) (D : Finset (Finset ι)) : ℝ :=
+  ∑ S ∈ D, ∏ p ∈ S, q7 g p
 
-noncomputable def selbergWeight (g : ι → ℝ) (D : Finset (Finset ι)) (S : Finset ι) : ℝ :=
-  (-1) ^ S.card * (∏ p ∈ S, (g p)⁻¹) / selbergG g D * ∑ T ∈ D with S ⊆ T, ∏ p ∈ T, hFun g p
+noncomputable def q1 (g : ι → ℝ) (D : Finset (Finset ι)) (S : Finset ι) : ℝ :=
+  (-1) ^ S.card * (∏ p ∈ S, (g p)⁻¹) / q2 g D * ∑ T ∈ D with S ⊆ T, ∏ p ∈ T, q7 g p
 
-theorem sum_interval_neg_one_pow {U T : Finset ι} (hUT : U ⊆ T) :
+theorem q10 {U T : Finset ι} (hUT : U ⊆ T) :
     ∑ S ∈ T.powerset with U ⊆ S, ((-1 : ℝ)) ^ S.card = if T = U then (-1) ^ U.card else 0 := by
   have h1 : ∑ S ∈ T.powerset with U ⊆ S, ((-1 : ℝ)) ^ S.card
       = ∑ V ∈ (T \ U).powerset, (-1 : ℝ) ^ U.card * (-1) ^ V.card := by
@@ -64,42 +64,42 @@ section Abstract
 variable {Q : Finset ι} {g : ι → ℝ} {D : Finset (Finset ι)}
 
 theorem hFun_pos (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1) {p : ι} (hp : p ∈ Q) :
-    0 < hFun g p := div_pos (hg0 p hp) (by linarith [hg1 p hp])
+    0 < q7 g p := div_pos (hg0 p hp) (by linarith [hg1 p hp])
 
-theorem prod_hFun_pos (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1) {S : Finset ι}
-    (hS : S ⊆ Q) : 0 < ∏ p ∈ S, hFun g p :=
+theorem q11 (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1) {S : Finset ι}
+    (hS : S ⊆ Q) : 0 < ∏ p ∈ S, q7 g p :=
   prod_pos fun p hp => hFun_pos hg0 hg1 (hS hp)
 
-theorem one_le_selbergG (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1)
-    (hDQ : ∀ S ∈ D, S ⊆ Q) (hemp : ∅ ∈ D) : 1 ≤ selbergG g D := by
-  unfold selbergG
-  have := single_le_sum (f := fun S => ∏ p ∈ S, hFun g p)
-    (fun S hS => (prod_hFun_pos hg0 hg1 (hDQ S hS)).le) hemp
+theorem q5 (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1)
+    (hDQ : ∀ S ∈ D, S ⊆ Q) (hemp : ∅ ∈ D) : 1 ≤ q2 g D := by
+  unfold q2
+  have := single_le_sum (f := fun S => ∏ p ∈ S, q7 g p)
+    (fun S hS => (q11 hg0 hg1 (hDQ S hS)).le) hemp
   simpa using this
 
-theorem selbergWeight_mul_prod (hg0 : ∀ p ∈ Q, 0 < g p) {S : Finset ι} (hS : S ⊆ Q) :
-    selbergWeight g D S * ∏ p ∈ S, g p
-      = (-1) ^ S.card / selbergG g D * ∑ T ∈ D with S ⊆ T, ∏ p ∈ T, hFun g p := by
-  unfold selbergWeight
+theorem q14 (hg0 : ∀ p ∈ Q, 0 < g p) {S : Finset ι} (hS : S ⊆ Q) :
+    q1 g D S * ∏ p ∈ S, g p
+      = (-1) ^ S.card / q2 g D * ∑ T ∈ D with S ⊆ T, ∏ p ∈ T, q7 g p := by
+  unfold q1
   have h : (∏ p ∈ S, (g p)⁻¹) * ∏ p ∈ S, g p = 1 := by
     rw [← prod_mul_distrib]
     exact prod_eq_one fun p hp => inv_mul_cancel₀ (hg0 p (hS hp)).ne'
-  calc _ = (-1) ^ S.card / selbergG g D * (∑ T ∈ D with S ⊆ T, ∏ p ∈ T, hFun g p) *
+  calc _ = (-1) ^ S.card / q2 g D * (∑ T ∈ D with S ⊆ T, ∏ p ∈ T, q7 g p) *
         ((∏ p ∈ S, (g p)⁻¹) * ∏ p ∈ S, g p) := by ring
     _ = _ := by rw [h, mul_one]
 
 theorem selbergY (hg0 : ∀ p ∈ Q, 0 < g p) (hDQ : ∀ S ∈ D, S ⊆ Q)
     (hdown : ∀ S ∈ D, ∀ T ⊆ S, T ∈ D) (U : Finset ι) :
-    ∑ S ∈ D with U ⊆ S, selbergWeight g D S * ∏ p ∈ S, g p
-      = if U ∈ D then (-1) ^ U.card * (∏ p ∈ U, hFun g p) / selbergG g D else 0 := by
-  set G := selbergG g D
-  set hS : Finset ι → ℝ := fun T => ∏ p ∈ T, hFun g p
-  have e1 : ∑ S ∈ D with U ⊆ S, selbergWeight g D S * ∏ p ∈ S, g p
+    ∑ S ∈ D with U ⊆ S, q1 g D S * ∏ p ∈ S, g p
+      = if U ∈ D then (-1) ^ U.card * (∏ p ∈ U, q7 g p) / q2 g D else 0 := by
+  set G := q2 g D
+  set hS : Finset ι → ℝ := fun T => ∏ p ∈ T, q7 g p
+  have e1 : ∑ S ∈ D with U ⊆ S, q1 g D S * ∏ p ∈ S, g p
       = ∑ S ∈ D, ∑ T ∈ D, if U ⊆ S ∧ S ⊆ T then (-1) ^ S.card / G * hS T else 0 := by
     rw [sum_filter]
     refine sum_congr rfl fun S hSD => ?_
     by_cases hU : U ⊆ S
-    · rw [if_pos hU, selbergWeight_mul_prod hg0 (hDQ S hSD), mul_sum, sum_filter]
+    · rw [if_pos hU, q14 hg0 (hDQ S hSD), mul_sum, sum_filter]
       refine sum_congr rfl fun T _ => ?_
       by_cases hST : S ⊆ T <;> simp [hU, hST, hS, G]
     · rw [if_neg hU]; symm
@@ -115,7 +115,7 @@ theorem selbergY (hg0 : ∀ p ∈ Q, 0 < g p) (hDQ : ∀ S ∈ D, S ⊆ Q)
         constructor
         · rintro ⟨_, h1, h2⟩; exact ⟨h2, h1⟩
         · rintro ⟨h2, h1⟩; exact ⟨hdown T hT S h2, h1, h2⟩
-      rw [hf, ← sum_mul, ← sum_div, sum_interval_neg_one_pow hUT]
+      rw [hf, ← sum_mul, ← sum_div, q10 hUT]
       by_cases hTU : T = U
       · subst hTU; simp
       · simp [hTU]
@@ -127,21 +127,21 @@ theorem selbergY (hg0 : ∀ p ∈ Q, 0 < g p) (hDQ : ∀ S ∈ D, S ⊆ Q)
   rw [sum_congr rfl e2, sum_ite_eq']
   split_ifs <;> ring
 
-theorem prod_union_eq (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1) {S₁ S₂ : Finset ι}
+theorem q35 (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1) {S₁ S₂ : Finset ι}
     (h₁ : S₁ ⊆ Q) (h₂ : S₂ ⊆ Q) :
     ∏ p ∈ S₁ ∪ S₂, g p = (∏ p ∈ S₁, g p) * (∏ p ∈ S₂, g p) *
-      ∑ U ∈ Q.powerset, if U ⊆ S₁ ∧ U ⊆ S₂ then (∏ p ∈ U, hFun g p)⁻¹ else 0 := by
-  have hinv : (∏ p ∈ S₁ ∩ S₂, g p)⁻¹ = ∑ U ∈ (S₁ ∩ S₂).powerset, (∏ p ∈ U, hFun g p)⁻¹ := by
+      ∑ U ∈ Q.powerset, if U ⊆ S₁ ∧ U ⊆ S₂ then (∏ p ∈ U, q7 g p)⁻¹ else 0 := by
+  have hinv : (∏ p ∈ S₁ ∩ S₂, g p)⁻¹ = ∑ U ∈ (S₁ ∩ S₂).powerset, (∏ p ∈ U, q7 g p)⁻¹ := by
     rw [← prod_inv_distrib]
-    have : ∀ p ∈ S₁ ∩ S₂, (g p)⁻¹ = 1 + (hFun g p)⁻¹ := by
+    have : ∀ p ∈ S₁ ∩ S₂, (g p)⁻¹ = 1 + (q7 g p)⁻¹ := by
       intro p hp
       have hp' : p ∈ Q := h₁ (mem_inter.mp hp).1
       have a := hg0 p hp'; have b := hg1 p hp'
-      unfold hFun; rw [inv_div]; field_simp; ring
+      unfold q7; rw [inv_div]; field_simp; ring
     rw [prod_congr rfl this, prod_one_add]
     exact sum_congr rfl fun U _ => by rw [prod_inv_distrib]
-  have hsum : ∑ U ∈ Q.powerset, (if U ⊆ S₁ ∧ U ⊆ S₂ then (∏ p ∈ U, hFun g p)⁻¹ else 0)
-      = ∑ U ∈ (S₁ ∩ S₂).powerset, (∏ p ∈ U, hFun g p)⁻¹ := by
+  have hsum : ∑ U ∈ Q.powerset, (if U ⊆ S₁ ∧ U ⊆ S₂ then (∏ p ∈ U, q7 g p)⁻¹ else 0)
+      = ∑ U ∈ (S₁ ∩ S₂).powerset, (∏ p ∈ U, q7 g p)⁻¹ := by
     rw [← sum_filter]
     congr 1
     ext U; simp only [mem_filter, mem_powerset, subset_inter_iff]
@@ -153,19 +153,19 @@ theorem prod_union_eq (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1) 
   rw [hsum, ← hinv, ← prod_union_inter (s₁ := S₁) (s₂ := S₂)]
   field_simp
 
-theorem selberg_mainTerm (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1)
+theorem q28 (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1)
     (hDQ : ∀ S ∈ D, S ⊆ Q) (hdown : ∀ S ∈ D, ∀ T ⊆ S, T ∈ D) (hemp : ∅ ∈ D) :
-    ∑ S₁ ∈ D, ∑ S₂ ∈ D, selbergWeight g D S₁ * selbergWeight g D S₂ * ∏ p ∈ S₁ ∪ S₂, g p
-      = 1 / selbergG g D := by
-  set G := selbergG g D with hG
-  set a : Finset ι → ℝ := fun S => selbergWeight g D S * ∏ p ∈ S, g p
-  set w : Finset ι → ℝ := fun U => (∏ p ∈ U, hFun g p)⁻¹
-  have hG1 : 1 ≤ G := one_le_selbergG hg0 hg1 hDQ hemp
+    ∑ S₁ ∈ D, ∑ S₂ ∈ D, q1 g D S₁ * q1 g D S₂ * ∏ p ∈ S₁ ∪ S₂, g p
+      = 1 / q2 g D := by
+  set G := q2 g D with hG
+  set a : Finset ι → ℝ := fun S => q1 g D S * ∏ p ∈ S, g p
+  set w : Finset ι → ℝ := fun U => (∏ p ∈ U, q7 g p)⁻¹
+  have hG1 : 1 ≤ G := q5 hg0 hg1 hDQ hemp
   have e1 : ∀ S₁ ∈ D, ∀ S₂ ∈ D,
-      selbergWeight g D S₁ * selbergWeight g D S₂ * ∏ p ∈ S₁ ∪ S₂, g p
+      q1 g D S₁ * q1 g D S₂ * ∏ p ∈ S₁ ∪ S₂, g p
         = ∑ U ∈ Q.powerset, w U * ((if U ⊆ S₁ then a S₁ else 0) * (if U ⊆ S₂ then a S₂ else 0)) := by
     intro S₁ h₁ S₂ h₂
-    rw [prod_union_eq hg0 hg1 (hDQ _ h₁) (hDQ _ h₂), mul_sum, mul_sum]
+    rw [q35 hg0 hg1 (hDQ _ h₁) (hDQ _ h₂), mul_sum, mul_sum]
     refine sum_congr rfl fun U _ => ?_
     by_cases u1 : U ⊆ S₁ <;> by_cases u2 : U ⊆ S₂ <;> simp [u1, u2, a, w] <;> ring
   rw [sum_congr rfl fun S₁ h₁ => sum_congr rfl fun S₂ h₂ => e1 S₁ h₁ S₂ h₂]
@@ -177,15 +177,15 @@ theorem selberg_mainTerm (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 
     rw [sum_comm]
   rw [eswap]
   have hy : ∀ U, ∑ S ∈ D with U ⊆ S, a S
-      = if U ∈ D then (-1) ^ U.card * (∏ p ∈ U, hFun g p) / G else 0 :=
+      = if U ∈ D then (-1) ^ U.card * (∏ p ∈ U, q7 g p) / G else 0 :=
     selbergY hg0 hDQ hdown
   simp_rw [hy]
-  have e3 : ∀ U ∈ Q.powerset, w U * ((if U ∈ D then (-1) ^ U.card * (∏ p ∈ U, hFun g p) / G else 0) *
-      (if U ∈ D then (-1) ^ U.card * (∏ p ∈ U, hFun g p) / G else 0))
-      = if U ∈ D then (∏ p ∈ U, hFun g p) / G ^ 2 else 0 := by
+  have e3 : ∀ U ∈ Q.powerset, w U * ((if U ∈ D then (-1) ^ U.card * (∏ p ∈ U, q7 g p) / G else 0) *
+      (if U ∈ D then (-1) ^ U.card * (∏ p ∈ U, q7 g p) / G else 0))
+      = if U ∈ D then (∏ p ∈ U, q7 g p) / G ^ 2 else 0 := by
     intro U hU
     split_ifs with hUD
-    · have hpos := prod_hFun_pos hg0 hg1 (hDQ U hUD)
+    · have hpos := q11 hg0 hg1 (hDQ U hUD)
       simp only [w]
       field_simp
       rw [← pow_mul, mul_comm (U.card) 2, pow_mul]; simp
@@ -198,18 +198,18 @@ theorem selberg_mainTerm (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 
   change G / G ^ 2 = 1 / G
   field_simp
 
-theorem abs_selbergWeight_le (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1)
+theorem q4 (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1)
     (hDQ : ∀ S ∈ D, S ⊆ Q) (hdown : ∀ S ∈ D, ∀ T ⊆ S, T ∈ D) (hemp : ∅ ∈ D)
-    {S : Finset ι} (hS : S ∈ D) : |selbergWeight g D S| ≤ 1 := by
-  set G := selbergG g D with hG
-  set hp : Finset ι → ℝ := fun T => ∏ p ∈ T, hFun g p
-  have hG1 : 1 ≤ G := one_le_selbergG hg0 hg1 hDQ hemp
+    {S : Finset ι} (hS : S ∈ D) : |q1 g D S| ≤ 1 := by
+  set G := q2 g D with hG
+  set hp : Finset ι → ℝ := fun T => ∏ p ∈ T, q7 g p
+  have hG1 : 1 ≤ G := q5 hg0 hg1 hDQ hemp
   have hSQ := hDQ S hS
-  have hnn : ∀ T ⊆ Q, 0 ≤ hp T := fun T hT => (prod_hFun_pos hg0 hg1 hT).le
+  have hnn : ∀ T ⊆ Q, 0 ≤ hp T := fun T hT => (q11 hg0 hg1 hT).le
   have hginv : 0 < ∏ p ∈ S, (g p)⁻¹ := prod_pos fun p h => inv_pos.mpr (hg0 p (hSQ h))
-  have habs : |selbergWeight g D S|
+  have habs : |q1 g D S|
       = (∏ p ∈ S, (g p)⁻¹) * (∑ T ∈ D with S ⊆ T, hp T) / G := by
-    unfold selbergWeight
+    unfold q1
     rw [abs_mul, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
       abs_of_pos hginv, abs_of_pos (by linarith : (0:ℝ) < G),
       abs_of_nonneg (sum_nonneg fun T hT => hnn T (hDQ T (mem_filter.mp hT).1))]
@@ -221,12 +221,12 @@ theorem abs_selbergWeight_le (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g 
     have hST := (mem_filter.mp hT).2
     have h1 : hp T = hp S * hp (T \ S) := by
       simp only [hp]; rw [mul_comm, prod_sdiff hST]
-    have h2 : (∏ p ∈ S, (g p)⁻¹) * hp S = ∏ p ∈ S, (1 + hFun g p) := by
+    have h2 : (∏ p ∈ S, (g p)⁻¹) * hp S = ∏ p ∈ S, (1 + q7 g p) := by
       simp only [hp]; rw [← prod_mul_distrib]
       refine prod_congr rfl fun p h => ?_
       have a := hg0 p (hSQ h); have b := hg1 p (hSQ h)
       have c : 1 - g p ≠ 0 := by linarith
-      unfold hFun; field_simp; ring
+      unfold q7; field_simp; ring
     rw [h1, ← mul_assoc, h2, prod_one_add, sum_mul]
     refine sum_congr rfl fun W hW => ?_
     simp only [hp]
@@ -255,23 +255,23 @@ theorem abs_selbergWeight_le (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g 
       rw [← union_assoc, union_eq_left.mpr hy.1, union_sdiff_of_subset hy.2.2]
     exact Prod.ext (by rw [e1, e2, hxy]) (by rw [f1, f2, hxy])
 
-theorem selbergWeight_empty (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1)
-    (hDQ : ∀ S ∈ D, S ⊆ Q) (hemp : ∅ ∈ D) : selbergWeight g D ∅ = 1 := by
-  have hG1 : 1 ≤ selbergG g D := one_le_selbergG hg0 hg1 hDQ hemp
-  unfold selbergWeight
+theorem q22 (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1)
+    (hDQ : ∀ S ∈ D, S ⊆ Q) (hemp : ∅ ∈ D) : q1 g D ∅ = 1 := by
+  have hG1 : 1 ≤ q2 g D := q5 hg0 hg1 hDQ hemp
+  unfold q1
   simp only [card_empty, pow_zero, prod_empty, one_mul, empty_subset, filter_true_of_mem,
     implies_true]
-  change 1 / selbergG g D * selbergG g D = 1
+  change 1 / q2 g D * q2 g D = 1
   field_simp
 
-theorem selberg_sieve_abstract {α : Type*} (A : Finset α) (E : α → Finset ι)
+theorem q13 {α : Type*} (A : Finset α) (E : α → Finset ι)
     (hg0 : ∀ p ∈ Q, 0 < g p) (hg1 : ∀ p ∈ Q, g p < 1)
     (hDQ : ∀ S ∈ D, S ⊆ Q) (hdown : ∀ S ∈ D, ∀ T ⊆ S, T ∈ D) (hemp : ∅ ∈ D)
     (X : ℝ) (r : Finset ι → ℝ)
     (hr : ∀ S ⊆ Q, ((A.filter (fun a => S ⊆ E a)).card : ℝ) = X * ∏ p ∈ S, g p + r S) :
     ((A.filter (fun a => Disjoint Q (E a))).card : ℝ)
-      ≤ X / selbergG g D + ∑ S₁ ∈ D, ∑ S₂ ∈ D, |r (S₁ ∪ S₂)| := by
-  set lam := selbergWeight g D
+      ≤ X / q2 g D + ∑ S₁ ∈ D, ∑ S₂ ∈ D, |r (S₁ ∪ S₂)| := by
+  set lam := q1 g D
   have step1 : ((A.filter (fun a => Disjoint Q (E a))).card : ℝ)
       ≤ ∑ a ∈ A, (∑ S ∈ D, if S ⊆ E a then lam S else 0) ^ 2 := by
     rw [card_filter]; push_cast
@@ -290,7 +290,7 @@ theorem selberg_sieve_abstract {α : Type*} (A : Finset α) (E : α → Finset �
             exact subset_empty.mp fun x hx =>
               (disjoint_left.mp hd (hDQ S hS hx) (h hx)).elim
           simp [this, hS0, Ne.symm hS0]
-      have e1 : lam ∅ = 1 := selbergWeight_empty hg0 hg1 hDQ hemp
+      have e1 : lam ∅ = 1 := q22 hg0 hg1 hDQ hemp
       rw [this, e1]; norm_num
     · positivity
   have step2 : ∑ a ∈ A, (∑ S ∈ D, if S ⊆ E a then lam S else 0) ^ 2
@@ -317,22 +317,22 @@ theorem selberg_sieve_abstract {α : Type*} (A : Finset α) (E : α → Finset �
   have step4 : ∑ S₁ ∈ D, ∑ S₂ ∈ D, lam S₁ * lam S₂ * r (S₁ ∪ S₂)
       ≤ ∑ S₁ ∈ D, ∑ S₂ ∈ D, |r (S₁ ∪ S₂)| := by
     refine sum_le_sum fun S₁ h₁ => sum_le_sum fun S₂ h₂ => ?_
-    have a1 := abs_selbergWeight_le hg0 hg1 hDQ hdown hemp h₁
-    have a2 := abs_selbergWeight_le hg0 hg1 hDQ hdown hemp h₂
+    have a1 := q4 hg0 hg1 hDQ hdown hemp h₁
+    have a2 := q4 hg0 hg1 hDQ hdown hemp h₂
     calc lam S₁ * lam S₂ * r (S₁ ∪ S₂) ≤ |lam S₁ * lam S₂ * r (S₁ ∪ S₂)| := le_abs_self _
       _ = |lam S₁| * |lam S₂| * |r (S₁ ∪ S₂)| := by rw [abs_mul, abs_mul]
       _ ≤ 1 * 1 * |r (S₁ ∪ S₂)| := by gcongr
       _ = _ := by ring
-  rw [selberg_mainTerm hg0 hg1 hDQ hdown hemp] at step3
+  rw [q28 hg0 hg1 hDQ hdown hemp] at step3
   calc _ ≤ _ := step1
     _ = _ := step2
     _ = _ := step3
-    _ ≤ X / selbergG g D + ∑ S₁ ∈ D, ∑ S₂ ∈ D, |r (S₁ ∪ S₂)| := by
+    _ ≤ X / q2 g D + ∑ S₁ ∈ D, ∑ S₂ ∈ D, |r (S₁ ∪ S₂)| := by
       rw [mul_one_div]; linarith
 
 end Abstract
 
-theorem count_periodic_mul (P : ℕ → Prop) [DecidablePred P] {m : ℕ} (hper : ∀ n, P n ↔ P (n % m)) (q : ℕ) :
+theorem q26 (P : ℕ → Prop) [DecidablePred P] {m : ℕ} (hper : ∀ n, P n ↔ P (n % m)) (q : ℕ) :
     Nat.count P (m * q) = q * Nat.count P m := by
   induction q with
   | zero => simp
@@ -345,7 +345,7 @@ theorem count_periodic_mul (P : ℕ → Prop) [DecidablePred P] {m : ℕ} (hper 
       simp_rw [hfun]
     rw [this]; ring
 
-theorem card_filter_range_periodic (P : ℕ → Prop) [DecidablePred P] {m : ℕ} (hm : 0 < m)
+theorem q9 (P : ℕ → Prop) [DecidablePred P] {m : ℕ} (hm : 0 < m)
     (hper : ∀ n, P n ↔ P (n % m)) (N : ℕ) :
     |(((range N).filter P).card : ℝ) - N * ((range m).filter P).card / m|
       ≤ ((range m).filter P).card := by
@@ -354,7 +354,7 @@ theorem card_filter_range_periodic (P : ℕ → Prop) [DecidablePred P] {m : ℕ
   have hN : N = m * (N / m) + N % m := (Nat.div_add_mod N m).symm
   have hc : Nat.count P N = (N / m) * K + Nat.count P (N % m) := by
     conv_lhs => rw [hN]
-    rw [Nat.count_add, count_periodic_mul P hper]
+    rw [Nat.count_add, q26 P hper]
     congr 1
     congr 1
     funext k; apply propext
@@ -375,7 +375,7 @@ theorem card_filter_range_periodic (P : ℕ → Prop) [DecidablePred P] {m : ℕ
   rw [e]
   constructor <;> nlinarith [Nat.cast_nonneg (α := ℝ) (Nat.count P (N % m))]
 
-theorem card_filter_range_mul (F : ℕ → Prop) [DecidablePred F] {p : ℕ} (hp : 0 < p) (m : ℕ) :
+theorem q19 (F : ℕ → Prop) [DecidablePred F] {p : ℕ} (hp : 0 < p) (m : ℕ) :
     ((range (p * m)).filter F).card
       = ∑ j ∈ range p, ((range m).filter (fun t => F (j + p * t))).card := by
   have : ((range (p * m)).filter F).card
@@ -403,7 +403,7 @@ theorem card_filter_range_mul (F : ℕ → Prop) [DecidablePred F] {p : ℕ} (hp
   refine sum_congr rfl fun j _ => ?_
   rw [card_filter]
 
-theorem card_filter_range_shift (P : ℕ → Prop) [DecidablePred P] {m p : ℕ} (hm : 0 < m) (hpm : Nat.Coprime p m)
+theorem q12 (P : ℕ → Prop) [DecidablePred P] {m p : ℕ} (hm : 0 < m) (hpm : Nat.Coprime p m)
     (hper : ∀ n, P n ↔ P (n % m)) (j : ℕ) :
     ((range m).filter (fun t => P (j + p * t))).card = ((range m).filter P).card := by
   set f : ℕ → ℕ := fun t => (j + p * t) % m
@@ -437,7 +437,7 @@ theorem card_filter_range_shift (P : ℕ → Prop) [DecidablePred P] {m p : ℕ}
       exact ⟨mem_range.mpr (Nat.mod_lt _ hm), hP⟩
   rw [hfilt, himg2, card_image_of_injOn (hinj.mono (filter_subset _ _))]
 
-theorem card_filter_range_prod (C : ℕ → ℕ → Prop) (hper : ∀ p n, C p n ↔ C p (n % p))
+theorem q15 (C : ℕ → ℕ → Prop) (hper : ∀ p n, C p n ↔ C p (n % p))
     (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
     ((range (∏ p ∈ S, p)).filter (fun r => ∀ p ∈ S, C p r)).card
       = ∏ p ∈ S, ((range p).filter (C p)).card := by
@@ -449,7 +449,7 @@ theorem card_filter_range_prod (C : ℕ → ℕ → Prop) (hper : ∀ p n, C p n
     have hm : 0 < ∏ q ∈ S, q := prod_pos fun q hq => (hS' q hq).pos
     have hcop : Nat.Coprime p (∏ q ∈ S, q) := Nat.Coprime.prod_right fun q hq =>
       (Nat.coprime_primes hp (hS' q hq)).mpr (fun h => hpS (h ▸ hq))
-    rw [prod_insert hpS, prod_insert hpS, card_filter_range_mul (fun r => ∀ q ∈ insert p S, C q r) hp.pos, ← ih hS']
+    rw [prod_insert hpS, prod_insert hpS, q19 (fun r => ∀ q ∈ insert p S, C q r) hp.pos, ← ih hS']
     have hperS : ∀ n, (∀ q ∈ S, C q n) ↔ (∀ q ∈ S, C q (n % ∏ q ∈ S, q)) := by
       intro n
       refine forall₂_congr fun q hq => ?_
@@ -465,16 +465,16 @@ theorem card_filter_range_prod (C : ℕ → ℕ → Prop) (hper : ∀ p n, C p n
       simp_rw [forall_mem_insert, hj']
       split_ifs with hc
       · simp only [hc, true_and]
-        convert card_filter_range_shift (fun n => ∀ q ∈ S, C q n) hm hcop hperS j using 2 <;> (ext; simp)
+        convert q12 (fun n => ∀ q ∈ S, C q n) hm hcop hperS j using 2 <;> (ext; simp)
       · simp [hc]
     rw [sum_congr rfl step, ← sum_filter, sum_const, smul_eq_mul]
 
 noncomputable def omega (C : ℕ → ℕ → Prop) (p : ℕ) : ℕ := ((range p).filter (C p)).card
 
-noncomputable def levelFamily (Q : Finset ℕ) (z : ℕ) : Finset (Finset ℕ) :=
+noncomputable def q0 (Q : Finset ℕ) (z : ℕ) : Finset (Finset ℕ) :=
   Q.powerset.filter (fun S => ∏ p ∈ S, p < z)
 
-theorem card_residue_error (C : ℕ → ℕ → Prop) (hper : ∀ p n, C p n ↔ C p (n % p))
+theorem q27 (C : ℕ → ℕ → Prop) (hper : ∀ p n, C p n ↔ C p (n % p))
     (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) (N : ℕ) :
     |(((range N).filter (fun n => ∀ p ∈ S, C p n)).card : ℝ)
         - N * ∏ p ∈ S, ((omega C p : ℝ) / p)| ≤ ∏ p ∈ S, (omega C p : ℝ) := by
@@ -484,8 +484,8 @@ theorem card_residue_error (C : ℕ → ℕ → Prop) (hper : ∀ p n, C p n ↔
     refine forall₂_congr fun q hq => ?_
     have := Nat.mod_mod_of_dvd n (dvd_prod_of_mem (fun i : ℕ => i) hq)
     rw [hper q (n % ∏ q ∈ S, q), this, ← hper q n]
-  have hcount := card_filter_range_periodic (fun n => ∀ p ∈ S, C p n) hm hper' N
-  have hK := card_filter_range_prod C hper S hS
+  have hcount := q9 (fun n => ∀ p ∈ S, C p n) hm hper' N
+  have hK := q15 C hper S hS
   have hK' : (((range (∏ p ∈ S, p)).filter (fun n => ∀ p ∈ S, C p n)).card : ℝ)
       = ∏ p ∈ S, (omega C p : ℝ) := by
     have e : ∏ i ∈ S, omega C i = ∏ p ∈ S, ((range p).filter (C p)).card := rfl
@@ -494,13 +494,13 @@ theorem card_residue_error (C : ℕ → ℕ → Prop) (hper : ∀ p n, C p n ↔
   convert hcount using 3
   rw [prod_div_distrib]; push_cast; ring
 
-theorem selberg_residue (N : ℕ) (Q : Finset ℕ) (hQ : ∀ p ∈ Q, p.Prime)
+theorem q31 (N : ℕ) (Q : Finset ℕ) (hQ : ∀ p ∈ Q, p.Prime)
     (C : ℕ → ℕ → Prop) (hper : ∀ p n, C p n ↔ C p (n % p))
     (hω0 : ∀ p ∈ Q, 0 < omega C p) (hω1 : ∀ p ∈ Q, omega C p < p)
     (D : Finset (Finset ℕ)) (hDQ : ∀ S ∈ D, S ⊆ Q) (hdown : ∀ S ∈ D, ∀ T ⊆ S, T ∈ D)
     (hemp : ∅ ∈ D) :
     (((range N).filter (fun n => ∀ p ∈ Q, ¬ C p n)).card : ℝ)
-      ≤ N / selbergG (fun p => (omega C p : ℝ) / p) D
+      ≤ N / q2 (fun p => (omega C p : ℝ) / p) D
         + ∑ S₁ ∈ D, ∑ S₂ ∈ D, ∏ p ∈ S₁ ∪ S₂, (omega C p : ℝ) := by
   set g : ℕ → ℝ := fun p => (omega C p : ℝ) / p
   have hg0 : ∀ p ∈ Q, 0 < g p := fun p hp =>
@@ -511,7 +511,7 @@ theorem selberg_residue (N : ℕ) (Q : Finset ℕ) (hQ : ∀ p ∈ Q, p.Prime)
   set E : ℕ → Finset ℕ := fun n => Q.filter (fun p => C p n)
   set r : Finset ℕ → ℝ := fun S =>
     (((range N).filter (fun n => S ⊆ E n)).card : ℝ) - N * ∏ p ∈ S, g p
-  have key := selberg_sieve_abstract (range N) E hg0 hg1 hDQ hdown hemp (N : ℝ) r
+  have key := q13 (range N) E hg0 hg1 hDQ hdown hemp (N : ℝ) r
     (fun S _ => by simp only [r]; rw [add_sub_cancel])
   have hrem : ∑ S₁ ∈ D, ∑ S₂ ∈ D, |r (S₁ ∪ S₂)|
       ≤ ∑ S₁ ∈ D, ∑ S₂ ∈ D, ∏ p ∈ S₁ ∪ S₂, (omega C p : ℝ) := by
@@ -522,7 +522,7 @@ theorem selberg_residue (N : ℕ) (Q : Finset ℕ) (hQ : ∀ p ∈ Q, p.Prime)
       congr 1; ext n
       simp only [E, mem_filter, subset_iff]
       exact ⟨fun h => ⟨h.1, fun p hp => (h.2 hp).2⟩, fun h => ⟨h.1, fun p hp => ⟨hSQ hp, h.2 p hp⟩⟩⟩
-    have := card_residue_error C hper (S₁ ∪ S₂) (fun p hp => hQ p (hSQ hp)) N
+    have := q27 C hper (S₁ ∪ S₂) (fun p hp => hQ p (hSQ hp)) N
     simp only [r]; rw [hc]
     exact this
   have k2 := key.trans (add_le_add le_rfl hrem)
@@ -537,46 +537,46 @@ theorem selberg_residue (N : ℕ) (Q : Finset ℕ) (hQ : ∀ p ∈ Q, p.Prime)
   rw [hc']
   exact k2
 
-theorem levelFamily_subset {Q : Finset ℕ} {z : ℕ} : ∀ S ∈ levelFamily Q z, S ⊆ Q :=
+theorem q8 {Q : Finset ℕ} {z : ℕ} : ∀ S ∈ q0 Q z, S ⊆ Q :=
   fun S hS => mem_powerset.mp (mem_filter.mp hS).1
 
-theorem levelFamily_down {Q : Finset ℕ} (hQ : ∀ p ∈ Q, p.Prime) {z : ℕ} :
-    ∀ S ∈ levelFamily Q z, ∀ T ⊆ S, T ∈ levelFamily Q z := by
+theorem q30 {Q : Finset ℕ} (hQ : ∀ p ∈ Q, p.Prime) {z : ℕ} :
+    ∀ S ∈ q0 Q z, ∀ T ⊆ S, T ∈ q0 Q z := by
   intro S hS T hT
-  simp only [levelFamily, mem_filter, mem_powerset] at hS ⊢
+  simp only [q0, mem_filter, mem_powerset] at hS ⊢
   refine ⟨hT.trans hS.1, lt_of_le_of_lt ?_ hS.2⟩
   exact prod_le_prod_of_subset_of_one_le' hT fun p hp _ => (hQ p (hS.1 hp)).one_lt.le
 
-theorem empty_mem_levelFamily {Q : Finset ℕ} {z : ℕ} (hz : 2 ≤ z) : ∅ ∈ levelFamily Q z := by
-  simp only [levelFamily, mem_filter, empty_mem_powerset, prod_empty, true_and]; omega
+theorem q18 {Q : Finset ℕ} {z : ℕ} (hz : 2 ≤ z) : ∅ ∈ q0 Q z := by
+  simp only [q0, mem_filter, empty_mem_powerset, prod_empty, true_and]; omega
 
-theorem card_levelFamily_le {Q : Finset ℕ} (hQ : ∀ p ∈ Q, p.Prime) (z : ℕ) :
-    (levelFamily Q z).card ≤ z := by
-  have := card_le_card_of_injOn (s := levelFamily Q z) (t := range z) (fun S => ∏ p ∈ S, p)
+theorem q23 {Q : Finset ℕ} (hQ : ∀ p ∈ Q, p.Prime) (z : ℕ) :
+    (q0 Q z).card ≤ z := by
+  have := card_le_card_of_injOn (s := q0 Q z) (t := range z) (fun S => ∏ p ∈ S, p)
     (fun S hS => by
-      simp only [levelFamily, coe_filter, mem_powerset, Set.mem_setOf_eq] at hS
+      simp only [q0, coe_filter, mem_powerset, Set.mem_setOf_eq] at hS
       simp only [coe_range, Set.mem_Iio]; exact hS.2)
     (fun S hS T hT h => by
-      simp only [levelFamily, coe_filter, mem_powerset, Set.mem_setOf_eq] at hS hT
+      simp only [q0, coe_filter, mem_powerset, Set.mem_setOf_eq] at hS hT
       have h1 := Nat.primeFactors_prod (s := S) fun p hp => hQ p (hS.1 hp)
       have h2 := Nat.primeFactors_prod (s := T) fun p hp => hQ p (hT.1 hp)
       simp only at h
       rw [← h1, ← h2, h])
   simpa using this
 
-theorem selberg_residue_level (N z : ℕ) (hz : 2 ≤ z) (Q : Finset ℕ) (hQ : ∀ p ∈ Q, p.Prime)
+theorem q17 (N z : ℕ) (hz : 2 ≤ z) (Q : Finset ℕ) (hQ : ∀ p ∈ Q, p.Prime)
     (C : ℕ → ℕ → Prop) (hper : ∀ p n, C p n ↔ C p (n % p))
     (hω0 : ∀ p ∈ Q, 0 < omega C p) (hω1 : ∀ p ∈ Q, omega C p < p) :
     (((range N).filter (fun n => ∀ p ∈ Q, ¬ C p n)).card : ℝ)
-      ≤ N / selbergG (fun p => (omega C p : ℝ) / p) (levelFamily Q z) + (z : ℝ) ^ 4 := by
-  have key := selberg_residue N Q hQ C hper hω0 hω1 (levelFamily Q z) levelFamily_subset
-    (levelFamily_down hQ) (empty_mem_levelFamily hz)
+      ≤ N / q2 (fun p => (omega C p : ℝ) / p) (q0 Q z) + (z : ℝ) ^ 4 := by
+  have key := q31 N Q hQ C hper hω0 hω1 (q0 Q z) q8
+    (q30 hQ) (q18 hz)
   refine key.trans (add_le_add le_rfl ?_)
-  have hterm : ∀ S₁ ∈ levelFamily Q z, ∀ S₂ ∈ levelFamily Q z,
+  have hterm : ∀ S₁ ∈ q0 Q z, ∀ S₂ ∈ q0 Q z,
       ∏ p ∈ S₁ ∪ S₂, (omega C p : ℝ) ≤ (z : ℝ) ^ 2 := by
     intro S₁ h₁ S₂ h₂
     have h₁' := h₁; have h₂' := h₂
-    simp only [levelFamily, mem_filter, mem_powerset] at h₁' h₂'
+    simp only [q0, mem_filter, mem_powerset] at h₁' h₂'
     have hSQ : S₁ ∪ S₂ ⊆ Q := union_subset h₁'.1 h₂'.1
     have a : ∏ p ∈ S₁ ∪ S₂, (omega C p : ℝ) ≤ ∏ p ∈ S₁ ∪ S₂, (p : ℝ) :=
       prod_le_prod (fun p _ => by positivity)
@@ -590,21 +590,16 @@ theorem selberg_residue_level (N z : ℕ) (hz : 2 ≤ z) (Q : Finset ℕ) (hQ : 
       rw [sq]; exact_mod_cast b.trans c
     push_cast at this
     linarith
-  calc ∑ S₁ ∈ levelFamily Q z, ∑ S₂ ∈ levelFamily Q z, ∏ p ∈ S₁ ∪ S₂, (omega C p : ℝ)
-      ≤ ∑ S₁ ∈ levelFamily Q z, ∑ S₂ ∈ levelFamily Q z, (z : ℝ) ^ 2 :=
+  calc ∑ S₁ ∈ q0 Q z, ∑ S₂ ∈ q0 Q z, ∏ p ∈ S₁ ∪ S₂, (omega C p : ℝ)
+      ≤ ∑ S₁ ∈ q0 Q z, ∑ S₂ ∈ q0 Q z, (z : ℝ) ^ 2 :=
         sum_le_sum fun S₁ h₁ => sum_le_sum fun S₂ h₂ => hterm S₁ h₁ S₂ h₂
-    _ = ((levelFamily Q z).card : ℝ) ^ 2 * (z : ℝ) ^ 2 := by
+    _ = ((q0 Q z).card : ℝ) ^ 2 * (z : ℝ) ^ 2 := by
         simp only [sum_const, nsmul_eq_mul]; ring
     _ ≤ (z : ℝ) ^ 2 * (z : ℝ) ^ 2 := by
-        have h1 : ((levelFamily Q z).card : ℝ) ≤ z := by exact_mod_cast card_levelFamily_le hQ z
-        have h0 : (0 : ℝ) ≤ ((levelFamily Q z).card : ℝ) := Nat.cast_nonneg _
+        have h1 : ((q0 Q z).card : ℝ) ≤ z := by exact_mod_cast q23 hQ z
+        have h0 : (0 : ℝ) ≤ ((q0 Q z).card : ℝ) := Nat.cast_nonneg _
         exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ h0 h1 2) (by positivity)
     _ = (z : ℝ) ^ 4 := by ring
-
-theorem selbergG_congr {Q : Finset ℕ} {D : Finset (Finset ℕ)} (hDQ : ∀ S ∈ D, S ⊆ Q)
-    {g g' : ℕ → ℝ} (h : ∀ p ∈ Q, g p = g' p) : selbergG g D = selbergG g' D := by
-  unfold selbergG hFun
-  exact sum_congr rfl fun S hS => prod_congr rfl fun p hp => by rw [h p (hDQ S hS hp)]
 
 end OMALib.Sieve
 end
@@ -616,7 +611,7 @@ namespace OMALib.Mertens
 
 open Real Finset
 
-theorem log_factorial_eq_sum (N : ℕ) :
+theorem q20 (N : ℕ) :
     Real.log (N.factorial : ℝ) =
       ∑ p ∈ Nat.primesLE N, ((N.factorial.factorization p : ℕ) : ℝ) * Real.log p := by
   rw [Real.log_nat_eq_sum_factorization]
@@ -628,7 +623,7 @@ theorem log_factorial_eq_sum (N : ℕ) :
   · intro p _
     simp
 
-theorem div_le_factorization_factorial {p : ℕ} (hp : p.Prime) (N : ℕ) :
+theorem q3 {p : ℕ} (hp : p.Prime) (N : ℕ) :
     N / p ≤ N.factorial.factorization p := by
   rcases lt_or_ge N p with h | h
   · simp [Nat.div_eq_of_lt h]
@@ -640,7 +635,7 @@ theorem div_le_factorization_factorial {p : ℕ} (hp : p.Prime) (N : ℕ) :
   have := Finset.single_le_sum (f := fun i => N / p ^ i) (fun i _ => Nat.zero_le _) h1
   simpa using this
 
-theorem real_div_sub_one_le_nat_div (N p : ℕ) (hp : 0 < p) :
+theorem q6 (N p : ℕ) (hp : 0 < p) :
     (N : ℝ) / p - 1 ≤ ((N / p : ℕ) : ℝ) := by
   have h := Nat.lt_div_mul_add (a := N) hp
   have hp' : (0 : ℝ) < p := by exact_mod_cast hp
@@ -648,29 +643,29 @@ theorem real_div_sub_one_le_nat_div (N p : ℕ) (hp : 0 < p) :
   rw [div_sub_one hp'.ne', div_le_iff₀ hp']
   linarith
 
-theorem log_factorial_le (N : ℕ) : Real.log (N.factorial : ℝ) ≤ N * Real.log N := by
+theorem q29 (N : ℕ) : Real.log (N.factorial : ℝ) ≤ N * Real.log N := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp
   rw [← Real.log_pow]
   apply Real.log_le_log (by exact_mod_cast Nat.factorial_pos N)
   exact_mod_cast Nat.factorial_le_pow N
 
-theorem sum_log_div_le_nat (N : ℕ) :
+theorem q24 (N : ℕ) :
     ∑ p ∈ Nat.primesLE N, Real.log p / p ≤ Real.log N + Real.log 4 := by
   rcases Nat.eq_zero_or_pos N with rfl | hN
   · simp only [Nat.primesLE_zero, Finset.sum_empty, Nat.cast_zero, Real.log_zero, zero_add]
     exact Real.log_nonneg (by norm_num)
   have hNr : (0 : ℝ) < N := by exact_mod_cast hN
   have key : ∑ p ∈ Nat.primesLE N, Real.log p * ((N : ℝ) / p - 1) ≤ Real.log (N.factorial : ℝ) := by
-    rw [log_factorial_eq_sum]
+    rw [q20]
     apply Finset.sum_le_sum
     intro p hp
     have hpp := (Nat.mem_primesLE.mp hp).2
     have hl : 0 ≤ Real.log p := Real.log_nonneg (by exact_mod_cast hpp.one_lt.le)
     rw [mul_comm]
     apply mul_le_mul_of_nonneg_right _ hl
-    calc (N : ℝ) / p - 1 ≤ ((N / p : ℕ) : ℝ) := real_div_sub_one_le_nat_div N p hpp.pos
-      _ ≤ _ := by exact_mod_cast div_le_factorization_factorial hpp N
+    calc (N : ℝ) / p - 1 ≤ ((N / p : ℕ) : ℝ) := q6 N p hpp.pos
+      _ ≤ _ := by exact_mod_cast q3 hpp N
   have hsplit : ∑ p ∈ Nat.primesLE N, Real.log p * ((N : ℝ) / p - 1) =
       N * ∑ p ∈ Nat.primesLE N, Real.log p / p - Chebyshev.theta N := by
     rw [Chebyshev.theta_eq_sum_primesLE_log, Finset.mul_sum, ← Finset.sum_sub_distrib]
@@ -678,7 +673,7 @@ theorem sum_log_div_le_nat (N : ℕ) :
     intro p _
     ring
   have hth := Chebyshev.theta_le_log4_mul_x (Nat.cast_nonneg N : (0 : ℝ) ≤ N)
-  have hf := log_factorial_le N
+  have hf := q29 N
   rw [hsplit] at key
   have : (N : ℝ) * ∑ p ∈ Nat.primesLE N, Real.log p / p ≤ N * (Real.log N + Real.log 4) := by
     nlinarith
@@ -691,7 +686,7 @@ open Finset Real Filter Asymptotics
 namespace A060212
 open OMA.S_oeis_a060212
 def Q (Y : ℕ) := Y.primesLE.filter (5 ≤ ·)
-lemma memQ {Y p} : p ∈ Q Y ↔ p ≤ Y ∧ p.Prime ∧ 5 ≤ p := by
+lemma q25 {Y p} : p ∈ Q Y ↔ p ≤ Y ∧ p.Prime ∧ 5 ≤ p := by
   simp [Q, and_assoc, Nat.mem_primesLE]
 noncomputable def roots (p : ℕ) : Finset ℕ :=
   {0, ((6 : ZMod p)⁻¹).val, (-(6 : ZMod p)⁻¹).val}
@@ -741,7 +736,7 @@ lemma roots_card {p : ℕ} (hp : p.Prime) (h5 : 5 ≤ p) :
   simp [h1.symm, h2.symm, h3]
 
 lemma avoids {Y p q : ℕ} (hp : p ∈ Q Y) (hq : P q) (hlt : Y < q) : ¬ C p q := by
-  obtain ⟨hpy, hpp, h5⟩ := memQ.mp hp
+  obtain ⟨hpy, hpp, h5⟩ := q25.mp hp
   let : Fact p.Prime := ⟨hpp⟩
   have h6 := six_ne hpp h5
   have nz (a : ℕ) (ha : a.Prime) (hpa : p < a) : (a : ZMod p) ≠ 0 := by
@@ -766,18 +761,18 @@ lemma avoids {Y p q : ℕ} (hp : p ∈ Q Y) (hq : P q) (hlt : Y < q) : ¬ C p q 
 
 noncomputable def H (p : ℕ) : ℝ := 3 / ((p : ℝ) - 3)
 noncomputable def W (s : Finset ℕ) : ℝ := ∏ p ∈ s, (1 + H p)
-noncomputable def mass (s : Finset ℕ) : ℝ := ∏ p ∈ s, H p
-lemma W_sum (s : Finset ℕ) : W s = ∑ t ∈ s.powerset, mass t := prod_one_add s
+noncomputable def q36 (s : Finset ℕ) : ℝ := ∏ p ∈ s, H p
+lemma W_sum (s : Finset ℕ) : W s = ∑ t ∈ s.powerset, q36 t := prod_one_add s
 lemma Hpos {p : ℕ} (h : 5 ≤ p) : 0 < H p := by
   have : (5:ℝ) ≤ p := by exact_mod_cast h
   exact div_pos (by norm_num) (by linarith)
 
 /-- The first logarithmic moment of the subset weights, expanded one prime at a time. -/
 lemma moment (s : Finset ℕ) (hs : ∀ p ∈ s, 5 ≤ p) :
-    ∑ t ∈ s.powerset, mass t * (∑ p ∈ t, log p) =
+    ∑ t ∈ s.powerset, q36 t * (∑ p ∈ t, log p) =
     W s * (∑ p ∈ s, 3 * log p / p) := by
   induction s using Finset.induction_on with
-  | empty => simp [W, mass]
+  | empty => simp [W, q36]
   | @insert p s hps ih =>
     have hp := hs p (mem_insert_self _ _)
     have hp' : (5:ℝ) ≤ p := by exact_mod_cast hp
@@ -786,12 +781,12 @@ lemma moment (s : Finset ℕ) (hs : ∀ p ∈ s, 5 ≤ p) :
       field_simp [show (p:ℝ) - 3 ≠ 0 by linarith, show (p:ℝ) ≠ 0 by linarith]
       ring
     have hW : W (insert p s) = (1 + H p) * W s := prod_insert hps
-    have hm : ∑ t ∈ s.powerset, mass (insert p t) * (∑ i ∈ insert p t, log i) =
-        H p * log p * W s + H p * (∑ t ∈ s.powerset, mass t * ∑ i ∈ t, log i) := by
+    have hm : ∑ t ∈ s.powerset, q36 (insert p t) * (∑ i ∈ insert p t, log i) =
+        H p * log p * W s + H p * (∑ t ∈ s.powerset, q36 t * ∑ i ∈ t, log i) := by
       rw [W_sum, mul_sum, mul_sum, ← sum_add_distrib]
       refine sum_congr rfl fun t ht => ?_
       have hpt : p ∉ t := fun h => hps (mem_powerset.mp ht h)
-      simp only [mass, prod_insert hpt, sum_insert hpt]
+      simp only [q36, prod_insert hpt, sum_insert hpt]
       ring
     rw [sum_powerset_insert hps, hm, ih (fun q hq => hs q (mem_insert_of_mem hq)),
       hW, sum_insert hps]
@@ -818,7 +813,7 @@ lemma euler (Y : ℕ) (hY : 5 ≤ Y) :
   rw [sum_attach _ (fun n : ℕ => (n : ℝ)⁻¹)] at hl
   have he : Y.primesLE = insert 2 (insert 3 (Q Y)) := by
     ext p
-    simp only [Nat.mem_primesLE, mem_insert, memQ]
+    simp only [Nat.mem_primesLE, mem_insert, q25]
     constructor
     · rintro ⟨hle,hp⟩
       by_cases h : 5 ≤ p
@@ -829,7 +824,7 @@ lemma euler (Y : ℕ) (hY : 5 ≤ Y) :
       · exact ⟨by omega, Nat.prime_two⟩
       · exact ⟨by omega, Nat.prime_three⟩
       · exact ⟨hl,hp⟩
-  rw [he, prod_insert (by simp [memQ]), prod_insert (by simp [memQ])] at hl
+  rw [he, prod_insert (by simp [q25]), prod_insert (by simp [q25])] at hl
   norm_num at hl
   have hh := log_add_one_le_harmonic Y
   simp only [harmonic_eq_sum_Icc, Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast] at hh
@@ -838,15 +833,15 @@ lemma euler (Y : ℕ) (hY : 5 ≤ Y) :
   linarith
 
 noncomputable def G (Y : ℕ) : ℝ :=
-  ∑ s ∈ (Q Y).powerset with ∏ p ∈ s, p < Y^12, mass s
+  ∑ s ∈ (Q Y).powerset with ∏ p ∈ s, p < Y^12, q36 s
 
-/-- Subsets with product at least the level carry at most half the total weight. -/
+/-- Subsets with product at least the q21 carry at most half the total weight. -/
 lemma truncate (Y : ℕ) (hY : 5 ≤ Y)
     (hmert : ∑ p ∈ Y.primesLE, log p / p ≤ log Y + log 4) :
     W (Q Y) ≤ 2 * G Y := by
   have hYr : (5:ℝ) ≤ Y := by exact_mod_cast hY
   have hlog : 0 < log Y := log_pos (by linarith)
-  have hm := moment (Q Y) (fun _ h => (memQ.mp h).2.2)
+  have hm := moment (Q Y) (fun _ h => (q25.mp h).2.2)
   have hsum : (∑ p ∈ Q Y, 3 * log p / p) ≤ 6 * log Y := by
     have hs : (∑ p ∈ Q Y, log p / p) ≤ ∑ p ∈ Y.primesLE, log p / p :=
       sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun p hp _ =>
@@ -854,15 +849,15 @@ lemma truncate (Y : ℕ) (hY : 5 ≤ Y)
     simp_rw [mul_div_assoc, ← mul_sum]
     linarith [log_le_log (by norm_num : (0:ℝ) < 4) (by linarith : (4:ℝ) ≤ Y)]
   have hw : 0 ≤ W (Q Y) := prod_nonneg fun p hp => by
-    have := Hpos (memQ.mp hp).2.2
+    have := Hpos (q25.mp hp).2.2
     linarith
   have hb : 12 * log Y * W (Q Y) ≤ 12 * log Y * G Y +
-      ∑ s ∈ (Q Y).powerset, mass s * (∑ p ∈ s, log p) := by
+      ∑ s ∈ (Q Y).powerset, q36 s * (∑ p ∈ s, log p) := by
     rw [W_sum, G, sum_filter, mul_sum, mul_sum, ← sum_add_distrib]
     refine sum_le_sum fun s hs => ?_
     have hsub := mem_powerset.mp hs
-    have hn : 0 ≤ mass s := prod_nonneg fun p hp => (Hpos (memQ.mp (hsub hp)).2.2).le
-    have hpl (p) (hp : p ∈ s) : 1 ≤ p := (memQ.mp (hsub hp)).2.1.one_le
+    have hn : 0 ≤ q36 s := prod_nonneg fun p hp => (Hpos (q25.mp (hsub hp)).2.2).le
+    have hpl (p) (hp : p ∈ s) : 1 ≤ p := (q25.mp (hsub hp)).2.1.one_le
     split_ifs with h
     · have hl := sum_nonneg (s := s) (f := fun p : ℕ => log p)
           fun p hp => log_nonneg (by exact_mod_cast hpl p hp)
@@ -884,11 +879,11 @@ lemma lower (Y : ℕ) (hY : 5 ≤ Y)
     rw [← prod_pow]
     apply Finset.prod_le_prod
     · intro p hp
-      have h : (1:ℝ) < p := by exact_mod_cast (memQ.mp hp).2.1.one_lt
+      have h : (1:ℝ) < p := by exact_mod_cast (q25.mp hp).2.1.one_lt
       have := inv_lt_one_of_one_lt₀ h
       positivity
     · intro p hp
-      have hh : (5:ℝ) ≤ p := by exact_mod_cast (memQ.mp hp).2.2
+      have hh : (5:ℝ) ≤ p := by exact_mod_cast (q25.mp hp).2.2
       have hp0 : (0:ℝ) < p := by linarith
       have h1 : (0:ℝ) < p-1 := by linarith
       have h3 : (0:ℝ) < p-3 := by linarith
@@ -906,18 +901,18 @@ open OMALib.Sieve
 lemma count_bound (X Y : ℕ) (hY : 5 ≤ Y) :
     (Nat.count P X : ℝ) ≤ Y + (Y : ℝ)^48 + 54 * X / (log Y)^3 := by
   have hω (p) (hp : p ∈ Q Y) : omega C p = 3 :=
-    roots_card (memQ.mp hp).2.1 (memQ.mp hp).2.2
+    roots_card (q25.mp hp).2.1 (q25.mp hp).2.2
   have hz : 2 ≤ Y^12 := le_trans (by decide : 2 ≤ 5^12) (Nat.pow_le_pow_left hY _)
-  have hk := selberg_residue_level X (Y^12) hz (Q Y) (fun _ h => (memQ.mp h).2.1)
+  have hk := q17 X (Y^12) hz (Q Y) (fun _ h => (q25.mp h).2.1)
     C (fun p n => by simp [C]) (fun p hp => by rw [hω p hp]; decide)
-    (fun p hp => by rw [hω p hp]; have := (memQ.mp hp).2.2; omega)
-  have hg : selbergG (fun p => (omega C p : ℝ)/p) (levelFamily (Q Y) (Y^12)) = G Y := by
+    (fun p hp => by rw [hω p hp]; have := (q25.mp hp).2.2; omega)
+  have hg : q2 (fun p => (omega C p : ℝ)/p) (q0 (Q Y) (Y^12)) = G Y := by
     apply sum_congr rfl
     intro s hs
     refine prod_congr rfl fun p hp => ?_
-    have hm := levelFamily_subset s hs hp
-    have hp5 : (5:ℝ) ≤ p := by exact_mod_cast (memQ.mp hm).2.2
-    simp only [hFun, hω p hm, Nat.cast_ofNat, H]
+    have hm := q8 s hs hp
+    have hp5 : (5:ℝ) ≤ p := by exact_mod_cast (q25.mp hm).2.2
+    simp only [q7, hω p hm, Nat.cast_ofNat, H]
     field_simp [show (p:ℝ) ≠ 0 by linarith, show (p:ℝ)-3 ≠ 0 by linarith]
   rw [hg, Nat.cast_pow, ← pow_mul] at hk
   have hcount : Nat.count P X ≤ Y + ((range X).filter (fun n => ∀ p ∈ Q Y, ¬ C p n)).card := by
@@ -930,7 +925,7 @@ lemma count_bound (X Y : ℕ) (hY : 5 ≤ Y) :
       · exact mem_union_left _ (mem_Icc.mpr ⟨hpq.1.one_le,h⟩)
       · exact mem_union_right _ (mem_filter.mpr ⟨hx,fun p hp => avoids hp hpq (by omega)⟩)
     simpa [t] using (card_le_card hsub).trans (card_union_le _ _)
-  have hl := lower Y hY (OMALib.Mertens.sum_log_div_le_nat Y)
+  have hl := lower Y hY (OMALib.Mertens.q24 Y)
   have hp : 0 < log Y := log_pos (by exact_mod_cast (show 1 < Y by omega))
   have hpos := pow_pos hp 3
   have hgpos : 0 < G Y := by linarith
@@ -944,37 +939,37 @@ namespace Growth
 variable {P : ℕ → Prop} [DecidablePred P]
 noncomputable def F (n : ℕ) : ℝ := n * log n * log (n * log n) * log (log n)
 
-lemma log_gt_one {n : ℕ} (hn : 3 ≤ n) : 1 < log n := by
+lemma q32 {n : ℕ} (hn : 3 ≤ n) : 1 < log n := by
   apply (lt_log_iff_exp_lt (by positivity)).2
   exact exp_one_lt_three.trans_le (by exact_mod_cast hn)
 
 lemma F_pos {n : ℕ} (hn : 3 ≤ n) : 0 < F n := by
-  have hl := log_gt_one hn
+  have hl := q32 hn
   have hn' : (3:ℝ) ≤ n := by exact_mod_cast hn
   have hl' := log_pos hl
   have hl'' : 0 < log (n * log n) := log_pos (by nlinarith)
   unfold F
   positivity
 
-def index (j : ℕ) := j^91 * 2^(96*j^2)
-def level (j : ℕ) := j * 2^(j^2)
-lemma scale (j : ℕ) : level j ^ 96 = j^5 * index j := by
-  simp only [level, index, mul_pow, ← pow_mul, ← mul_assoc, ← pow_add]
+def q16 (j : ℕ) := j^91 * 2^(96*j^2)
+def q21 (j : ℕ) := j * 2^(j^2)
+lemma scale (j : ℕ) : q21 j ^ 96 = j^5 * q16 j := by
+  simp only [q21, q16, mul_pow, ← pow_mul, ← mul_assoc, ← pow_add]
   rw [Nat.mul_comm (j^2) 96]
 
-lemma le_index (j : ℕ) : j ≤ index j := (Nat.le_pow (by decide : 0 < 91)).trans
+lemma q33 (j : ℕ) : j ≤ q16 j := (Nat.le_pow (by decide : 0 < 91)).trans
   (Nat.le_mul_of_pos_right _ (by positivity))
 
-lemma analytic_bound (k : ℕ) (hk : 3 ≤ k) :
-    F (index (k^2)) ≤ index (k^2) * (200 : ℝ)^2 * 2 * (k^2:ℕ)^4 * (204*k) := by
+lemma q34 (k : ℕ) (hk : 3 ≤ k) :
+    F (q16 (k^2)) ≤ q16 (k^2) * (200 : ℝ)^2 * 2 * (k^2:ℕ)^4 * (204*k) := by
   let j := k^2
-  let n := index j
+  let n := q16 j
   change F n ≤ (n:ℝ) * _ * _ * (j:ℝ)^4 * _
   have hkj : k ≤ j := Nat.le_pow (by decide : 0 < 2)
-  have hkn : k ≤ n := hkj.trans (le_index j)
+  have hkn : k ≤ n := hkj.trans (q33 j)
   have hkr : (3:ℝ) ≤ k := by exact_mod_cast hk
   have hjr : (3:ℝ) ≤ j := by exact_mod_cast hk.trans hkj
-  have hl := log_gt_one (hk.trans hkn)
+  have hl := q32 (hk.trans hkn)
   have hn : (0:ℝ) < n := by exact_mod_cast (by omega : 0 < n)
   have hj : (0:ℝ) < j := by linarith
   have hlj : log j ≤ (j:ℝ)^2 := (log_le_self hj.le).trans (by nlinarith)
@@ -1004,16 +999,16 @@ lemma analytic_bound (k : ℕ) (hk : 3 ≤ k) :
        _ = _ := by ring
 
 lemma count_small (j : ℕ) (hj : 2000 ≤ j)
-    (bound : (Nat.count P (level j ^ 96) : ℝ) ≤ level j + (level j : ℝ)^48 +
-      54 * (level j : ℝ)^96 / (log (level j))^3) :
-    Nat.count P (level j^96) < index j := by
-  let Y := level j
-  let n := index j
+    (bound : (Nat.count P (q21 j ^ 96) : ℝ) ≤ q21 j + (q21 j : ℝ)^48 +
+      54 * (q21 j : ℝ)^96 / (log (q21 j))^3) :
+    Nat.count P (q21 j^96) < q16 j := by
+  let Y := q21 j
+  let n := q16 j
   have hjr : (2000:ℝ) ≤ j := by exact_mod_cast hj
   have hjY : j ≤ Y := Nat.le_mul_of_pos_right _ (by positivity)
   have hYr : (j:ℝ) ≤ Y := by exact_mod_cast hjY
   have hYone : (1:ℝ) ≤ Y := by linarith
-  have hn : (0:ℝ) < n := by have := le_index j; change 0 < (index j:ℝ); exact_mod_cast (by omega : 0 < index j)
+  have hn : (0:ℝ) < n := by have := q33 j; change 0 < (q16 j:ℝ); exact_mod_cast (by omega : 0 < q16 j)
   have hid : (Y:ℝ)^96 = (j:ℝ)^5 * n := by exact_mod_cast scale j
   have hlog : (j:ℝ)^2 / 2 ≤ log Y := by
     change _ ≤ log ((j * 2^(j^2) : ℕ) : ℝ)
@@ -1061,13 +1056,13 @@ lemma refute (hcount : ∀ X Y : ℕ, 5 ≤ Y →
   obtain ⟨b,hb⟩ := exists_nat_gt (B * 200^2 * 2 * 204)
   let k := b + N + 2000
   let j := k^2
-  let n := index j
-  let Y := level j
+  let n := q16 j
+  let Y := q21 j
   have hk : 2000 ≤ k := by dsimp [k]; omega
   have hkj : k ≤ j := Nat.le_pow (by decide : 0 < 2)
   have hj : 2000 ≤ j := hk.trans hkj
-  have hn := hkj.trans (le_index j)
-  have hn3 : 3 ≤ n := by change 3 ≤ index j; omega
+  have hn := hkj.trans (q33 j)
+  have hn3 : 3 ≤ n := by change 3 ≤ q16 j; omega
   have hNk : N ≤ k := by dsimp [k]; omega
   have hnn := hN n (hNk.trans hn)
   change ‖(Nat.nth P (n-1) : ℝ)‖ ≤ B * ‖F n‖ at hnn
@@ -1079,7 +1074,7 @@ lemma refute (hcount : ∀ X Y : ℕ, 5 ≤ Y →
   have hBk : B * 200^2 * 2 * 204 < k :=
     hb.trans_le (by exact_mod_cast (show b ≤ k by dsimp [k]; omega))
   have hsmall : B * F n < (Y:ℝ)^96 := by
-    have hu := mul_le_mul_of_nonneg_left (analytic_bound k (by omega)) hB.le
+    have hu := mul_le_mul_of_nonneg_left (q34 k (by omega)) hB.le
     rw [hscale]
     have hc := mul_lt_mul_of_pos_right hBk hkr
     have hkjr : (k:ℝ)^2 = (j:ℝ) := by simp [j]

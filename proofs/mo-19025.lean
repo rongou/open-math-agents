@@ -1,109 +1,104 @@
 import OMAStatements.S_mo_19025
 import Mathlib
 
-namespace OMA.P19025
+namespace OMA.S_mo_19025
 
-theorem hom_any {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y] [ContractibleSpace Y]
-    (a b : C(X, Y)) : a.Homotopic b := by
+/-- Any two maps into a contractible space are homotopic. -/
+theorem homotopic_of_contractible {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y]
+    [ContractibleSpace Y] (a b : C(X, Y)) : a.Homotopic b := by
   obtain ⟨y, hy⟩ := id_nullhomotopic Y
-  have h1 : a.Homotopic (ContinuousMap.const X y) := by
-    have := hy.comp (ContinuousMap.Homotopic.refl a)
-    simpa using this
-  have h2 : b.Homotopic (ContinuousMap.const X y) := by
-    have := hy.comp (ContinuousMap.Homotopic.refl b)
-    simpa using this
-  exact h1.trans h2.symm
+  have ha : a.Homotopic ((ContinuousMap.const Y y).comp a) := by
+    simpa using (hy.comp (ContinuousMap.Homotopic.refl a))
+  have hb : b.Homotopic ((ContinuousMap.const Y y).comp b) := by
+    simpa using (hy.comp (ContinuousMap.Homotopic.refl b))
+  exact ha.trans hb.symm
 
-theorem surj (y : ℝ) : ∃ x : ℝ, 0 ≤ x ∧ x * Real.cos (Real.pi * x) = y := by
-  obtain ⟨k, hk⟩ : ∃ k : ℕ, |y| ≤ k := ⟨⌈|y|⌉₊, Nat.le_ceil _⟩
-  have hc : ContinuousOn (fun x : ℝ => x * Real.cos (Real.pi * x))
-      (Set.Icc (2 * (k : ℝ)) (2 * k + 1)) := by fun_prop
-  have hiv := intermediate_value_Icc' (by linarith : 2 * (k : ℝ) ≤ 2 * k + 1) hc
-  have h0 : Real.cos (Real.pi * (2 * (k : ℝ))) = 1 := by
-    rw [show Real.pi * (2 * (k : ℝ)) = (k : ℝ) * (2 * Real.pi) by ring]
-    exact Real.cos_nat_mul_two_pi k
-  have h1 : Real.cos (Real.pi * (2 * (k : ℝ) + 1)) = -1 := by
-    rw [show Real.pi * (2 * (k : ℝ) + 1) = (k : ℝ) * (2 * Real.pi) + Real.pi by ring,
-      Real.cos_add_pi, Real.cos_nat_mul_two_pi]
-  have hy : y ∈ Set.Icc ((2 * (k : ℝ) + 1) * Real.cos (Real.pi * (2 * k + 1)))
-      (2 * (k : ℝ) * Real.cos (Real.pi * (2 * k))) := by
-    rw [h0, h1]
-    constructor <;> nlinarith [abs_le.1 hk, (Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
-  obtain ⟨x, hx, hxy⟩ := hiv hy
-  exact ⟨x, by linarith [hx.1, (Nat.cast_nonneg k : (0 : ℝ) ≤ k)], hxy⟩
+/-- The real line is not homeomorphic to the closed half-line. -/
+theorem no_homeo (h : ℝ ≃ₜ Set.Ici (0 : ℝ)) : False := by
+  have hc : Continuous (fun x : ℝ => ((h x : Set.Ici (0 : ℝ)) : ℝ)) :=
+    continuous_subtype_val.comp h.continuous
+  have hi : Function.Injective (fun x : ℝ => ((h x : Set.Ici (0 : ℝ)) : ℝ)) :=
+    Subtype.val_injective.comp h.injective
+  set c : ℝ := h.symm ⟨0, Set.self_mem_Ici⟩ with hcdef
+  have h0 : ((h c : Set.Ici (0 : ℝ)) : ℝ) = 0 := by
+    simp [hcdef]
+  rcases hc.strictMono_of_inj hi with hm | ha
+  · have h1 := hm (show c - 1 < c by linarith)
+    have h2 : (0 : ℝ) ≤ ((h (c - 1) : Set.Ici (0 : ℝ)) : ℝ) := (h (c - 1)).2
+    simp only at h1
+    linarith
+  · have h1 := ha (show c < c + 1 by linarith)
+    have h2 : (0 : ℝ) ≤ ((h (c + 1) : Set.Ici (0 : ℝ)) : ℝ) := (h (c + 1)).2
+    simp only at h1
+    linarith
 
-theorem not_homeo (E : ℝ ≃ₜ Set.Ici (0 : ℝ)) : False := by
-  set p := E.symm ⟨0, Set.mem_Ici.2 le_rfl⟩ with hp
-  let φ : ℝ → Set.Ici (0 : ℝ) := fun t => ⟨Real.exp t, (Real.exp_pos t).le⟩
-  have hφ : Continuous φ := by fun_prop
-  have hB : IsPreconnected (Set.range (E.symm ∘ φ)) :=
-    isPreconnected_range (E.symm.continuous.comp hφ)
-  have hmem : ∀ q : ℝ, q ≠ p → q ∈ Set.range (E.symm ∘ φ) := by
-    intro q hq
-    have hEq : E q ≠ ⟨0, Set.mem_Ici.2 le_rfl⟩ := by
-      intro h
-      apply hq
-      rw [hp, ← h, Homeomorph.symm_apply_apply]
-    have hpos : 0 < (E q : ℝ) := by
-      rcases (Set.mem_Ici.1 (E q).2).lt_or_eq with h | h
-      · exact h
-      · exact absurd (Subtype.ext h.symm) hEq
-    refine ⟨Real.log (E q), ?_⟩
-    simp only [Function.comp_apply]
-    have : φ (Real.log (E q)) = E q := Subtype.ext (Real.exp_log hpos)
-    rw [this, Homeomorph.symm_apply_apply]
-  have hsub := hB.Icc_subset (hmem (p - 1) (by linarith)) (hmem (p + 1) (by linarith))
-  obtain ⟨t, ht⟩ := hsub ⟨by linarith, by linarith⟩
-  simp only [Function.comp_apply] at ht
-  have h2 : φ t = ⟨0, Set.mem_Ici.2 le_rfl⟩ := by
-    have := congrArg E ht
-    rw [Homeomorph.apply_symm_apply, Homeomorph.apply_symm_apply] at this
-    exact this
-  have h3 := congrArg Subtype.val h2
-  simp only [φ] at h3
-  exact (Real.exp_pos t).ne' h3
+/-- The map `x ↦ x cos (π x)` sends the half-line onto the real line. -/
+theorem osc_surj (t : ℝ) : ∃ x : ℝ, 0 ≤ x ∧ x * Real.cos (x * Real.pi) = t := by
+  obtain ⟨n, hn⟩ := exists_nat_ge |t|
+  have hcont : ContinuousOn (fun x : ℝ => x * Real.cos (x * Real.pi))
+      (Set.Icc ((2 * n : ℕ) : ℝ) ((2 * n + 1 : ℕ) : ℝ)) := by
+    apply Continuous.continuousOn
+    fun_prop
+  have hle : ((2 * n : ℕ) : ℝ) ≤ ((2 * n + 1 : ℕ) : ℝ) := by
+    push_cast; linarith
+  have key := intermediate_value_Icc' hle hcont
+  have ha : ((2 * n : ℕ) : ℝ) * Real.cos (((2 * n : ℕ) : ℝ) * Real.pi) = 2 * n := by
+    rw [Real.cos_nat_mul_pi]
+    simp
+  have hb : ((2 * n + 1 : ℕ) : ℝ) * Real.cos (((2 * n + 1 : ℕ) : ℝ) * Real.pi)
+      = -(2 * n + 1) := by
+    rw [Real.cos_nat_mul_pi]
+    simp [pow_succ]
+  have habs := abs_le.mp hn
+  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hmem : t ∈ Set.Icc
+      (((2 * n + 1 : ℕ) : ℝ) * Real.cos (((2 * n + 1 : ℕ) : ℝ) * Real.pi))
+      (((2 * n : ℕ) : ℝ) * Real.cos (((2 * n : ℕ) : ℝ) * Real.pi)) := by
+    rw [ha, hb]
+    constructor <;> linarith
+  obtain ⟨x, hx, hxt⟩ := key hmem
+  refine ⟨x, ?_, hxt⟩
+  have := hx.1
+  push_cast at this
+  linarith
 
-end OMA.P19025
+end OMA.S_mo_19025
 
-open OMA.P19025 in
+open OMA.S_mo_19025 in
 theorem OMA.solution : type_of% @OMA.S_mo_19025.main := by
-  have : ContractibleSpace (Set.Ici (0 : ℝ)) :=
-    (convex_Ici (0 : ℝ)).contractibleSpace ⟨0, Set.mem_Ici.2 le_rfl⟩
-  have : LocallyCompactSpace (Set.Ici (0 : ℝ)) :=
-    (isClosed_Ici.isClosedEmbedding_subtypeVal).locallyCompactSpace
-  let f : C(ℝ, Set.Ici (0 : ℝ)) := ⟨fun x => ⟨|x|, abs_nonneg x⟩, by fun_prop⟩
-  let g : C(Set.Ici (0 : ℝ), ℝ) := ⟨fun y => (y : ℝ) * Real.cos (Real.pi * y), by fun_prop⟩
-  have hgf : Function.Surjective (⇑g ∘ ⇑f) := by
+  have hcs : ContractibleSpace (Set.Ici (0 : ℝ)) :=
+    (convex_Ici (0 : ℝ)).contractibleSpace ⟨0, Set.self_mem_Ici⟩
+  have hlc : LocallyCompactSpace (Set.Ici (0 : ℝ)) := isClosed_Ici.locallyCompactSpace
+  let f : C(ℝ, Set.Ici (0 : ℝ)) :=
+    ⟨fun x => ⟨|x|, abs_nonneg x⟩, Continuous.subtype_mk continuous_abs _⟩
+  let g : C(Set.Ici (0 : ℝ), ℝ) :=
+    ⟨fun y => (y : ℝ) * Real.cos ((y : ℝ) * Real.pi), by fun_prop⟩
+  have hf : Function.Surjective f := by
     intro y
-    obtain ⟨x, hx, hxy⟩ := surj y
-    refine ⟨x, ?_⟩
-    simp [f, g, abs_of_nonneg hx, hxy]
-  have hfg : Function.Surjective (⇑f ∘ ⇑g) := by
-    intro z
-    obtain ⟨x, hx, hxy⟩ := surj z
-    refine ⟨⟨x, hx⟩, ?_⟩
+    refine ⟨(y : ℝ), ?_⟩
     apply Subtype.ext
-    simp [f, g, hxy, abs_of_nonneg (Set.mem_Ici.1 z.2)]
-  have hS : (⋂ n : ℕ, Set.range ((⇑g ∘ ⇑f)^[n + 1])) = Set.univ := by
-    rw [Set.eq_univ_iff_forall]
-    intro x
-    rw [Set.mem_iInter]
-    intro n
-    exact (hgf.iterate (n + 1)) x
-  have hS' : (⋂ n : ℕ, Set.range ((⇑f ∘ ⇑g)^[n + 1])) = Set.univ := by
-    rw [Set.eq_univ_iff_forall]
-    intro x
-    rw [Set.mem_iInter]
-    intro n
-    exact (hfg.iterate (n + 1)) x
-  refine ⟨ℝ, Set.Ici (0 : ℝ), inferInstance, inferInstance, inferInstance, inferInstance,
-    inferInstance, inferInstance, f, g, hom_any _ _, hom_any _ _, ?_, ?_⟩
+    exact abs_of_nonneg y.2
+  have hg : Function.Surjective g := by
+    intro t
+    obtain ⟨x, hx, hxt⟩ := osc_surj t
+    exact ⟨⟨x, hx⟩, hxt⟩
+  have hgf : ∀ n : ℕ, Set.range ((⇑g ∘ ⇑f)^[n]) = Set.univ := fun n =>
+    ((hg.comp hf).iterate n).range_eq
+  have hfg : ∀ n : ℕ, Set.range ((⇑f ∘ ⇑g)^[n]) = Set.univ := fun n =>
+    ((hf.comp hg).iterate n).range_eq
+  have h1 : (⋂ n : ℕ, Set.range ((⇑g ∘ ⇑f)^[n + 1])) = Set.univ := by
+    exact Set.iInter_eq_univ.mpr (fun n => hgf (n + 1))
+  have h2 : (⋂ n : ℕ, Set.range ((⇑f ∘ ⇑g)^[n + 1])) = Set.univ := by
+    exact Set.iInter_eq_univ.mpr (fun n => hfg (n + 1))
+  refine ⟨ℝ, Set.Ici (0 : ℝ), inferInstance, inferInstance, inferInstance, hlc,
+    inferInstance, inferInstance, f, g, ?_, ?_, ?_, ?_⟩
+  · exact ⟨ContinuousMap.Homotopy.affine _ _⟩
+  · exact homotopic_of_contractible _ _
   · rintro ⟨N, N', hN, -⟩
-    have h1 : (1 : ℝ) ∈ Set.range ((⇑g ∘ ⇑f)^[N]) := (hgf.iterate N) 1
-    have := hN 1 h1
-    simp only [f, g, ContinuousMap.coe_mk, abs_one, mul_one, Real.cos_pi, one_mul] at this
-    norm_num at this
+    have h := hN 1 (by rw [hgf N]; trivial)
+    have h' : |(1 : ℝ)| * Real.cos (|(1 : ℝ)| * Real.pi) = 1 := h
+    rw [abs_one, one_mul, one_mul, Real.cos_pi] at h'
+    norm_num at h'
   · rintro ⟨e⟩
-    apply not_homeo
-    exact (Homeomorph.Set.univ ℝ).symm.trans ((Homeomorph.setCongr hS).symm.trans
-      (e.trans ((Homeomorph.setCongr hS').trans (Homeomorph.Set.univ _))))
+    exact no_homeo ((((Homeomorph.Set.univ ℝ).symm.trans (Homeomorph.setCongr h1.symm)).trans
+      e).trans ((Homeomorph.setCongr h2).trans (Homeomorph.Set.univ _)))

@@ -1,27 +1,28 @@
 import OMAReductions.R_Erdos159_erdos_159_R1_H2_R1
+import Mathlib
 
-open SimpleGraph
-open scoped Classical
+/-!
+# Erdos159.erdos_159.R1.H2.R1.H1: the k-th root of a moment bound
+
+From |S|^k ≤ A^k n^(2k-1) take k-th roots: |S| ≤ A n^(2 - 1/k). So ε = 1/k and the same A.
+-/
 
 theorem OMA.solution : OMA.R_Erdos159_erdos_159_R1_H2_R1.H1 := by
-  unfold OMA.R_Erdos159_erdos_159_R1_H2_R1.H1
-  rintro ⟨k, A, hk, hA, h⟩
-  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
-  have hk0 : (0 : ℝ) < k := by linarith
-  have hA' : (1 : ℝ) ≤ A := by exact_mod_cast hA
-  refine ⟨1 / (k : ℝ), A, by positivity, (div_le_iff₀ hk0).2 (by simpa), hA', ?_⟩
-  intro n m G S hn hC hK hS hB
-  have hMoment : (S.card : ℝ) ^ k ≤ (A : ℝ) ^ k * (n : ℝ) ^ (2*k-1 : ℕ) := by
-    exact_mod_cast h n m G S hn hC hK hS hB
-  have hpow : ((n : ℝ) ^ (2 - 1 / (k : ℝ))) ^ k = (n : ℝ) ^ (2*k-1 : ℕ) := by
-    rw [← Real.rpow_natCast ((n : ℝ) ^ (2 - 1 / (k : ℝ))) k,
-      ← Real.rpow_mul (by positivity : (0 : ℝ) ≤ n), ← Real.rpow_natCast]
+  rintro ⟨k, A, hk, hA, hb⟩
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  have hkne : k ≠ 0 := by omega
+  refine ⟨(k : ℝ)⁻¹, A, inv_pos.mpr hk0, inv_le_one_of_one_le₀ (by exact_mod_cast hk),
+    by exact_mod_cast hA, ?_⟩
+  intro n m G S hn h1 h2 h3 h4
+  have hB := hb n m G S hn h1 h2 h3 h4
+  have hY : ((n : ℝ) ^ (2 - (k : ℝ)⁻¹)) ^ k = (n : ℝ) ^ (2 * k - 1) := by
+    rw [← Real.rpow_natCast ((n : ℝ) ^ (2 - (k : ℝ)⁻¹)), ← Real.rpow_mul (by positivity),
+      ← Real.rpow_natCast (n : ℝ) (2 * k - 1)]
     congr 1
-    rw [Nat.cast_sub (show 1 ≤ 2*k by omega), Nat.cast_mul]
+    rw [Nat.cast_sub (by omega)]
     push_cast
     field_simp
-    <;> ring
-  by_contra! hlt
-  have hstrict := pow_lt_pow_left₀ hlt (by positivity) (show k ≠ 0 by omega)
-  rw [mul_pow, hpow] at hstrict
-  exact (not_lt_of_ge hMoment) hstrict
+  have hR : ((S.card : ℝ)) ^ k ≤ ((A : ℝ) * (n : ℝ) ^ (2 - (k : ℝ)⁻¹)) ^ k := by
+    rw [mul_pow, hY]
+    exact_mod_cast hB
+  exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) hkne).mp hR

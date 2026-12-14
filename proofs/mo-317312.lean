@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_317312
-import Mathlib
 
 open OMA.S_mo_317312 Filter Set
 open scoped Topology
@@ -9,34 +8,30 @@ private abbrev Space (n : ℕ) := EuclideanSpace ℝ (Fin n)
 private abbrev approach {n : ℕ} (C : Set (Space n)) (x d : Space n) :=
   (𝓝[>] (0 : ℝ) ×ˢ 𝓝 d) ⊓ 𝓟 {p : ℝ × Space n | x + p.1 • p.2 ∈ C}
 
-private lemma eventually_feasible {n : ℕ} {C : Set (Space n)} {x d : Space n} :
+private lemma feas {n : ℕ} (C : Set (Space n)) (x d : Space n) :
     ∀ᶠ p in approach C x d, x + p.1 • p.2 ∈ C :=
   (eventually_mem_principal _).filter_mono inf_le_right
 
 theorem OMA.solution : type_of% @OMA.S_mo_317312.main := by
   intro n C f x hx hf
   have hmin : IsLocalMinOn f C x ↔ (0 : Space n) ∈ constrainedSubdiff f C x := by
-    have h : (0 : Space n) ∈ constrainedSubdiff f C x ↔ IsMinOn f C x := by
-      simp [constrainedSubdiff, IsMinOn, IsMinFilter, eventually_principal]
-    rw [h]
+    rw [show (0 : Space n) ∈ constrainedSubdiff f C x ↔ IsMinOn f C x by
+      simp [constrainedSubdiff, IsMinOn, IsMinFilter, eventually_principal]]
     exact ⟨fun hm => IsMinOn.of_isLocalMinOn_of_convexOn hx hm hf, IsMinOn.localize⟩
   refine ⟨hmin, ?_, ?_⟩
   · intro g hg d
     rw [secondSubderiv, liminf_eq]
     apply le_sSup
-    filter_upwards [eventually_feasible (C := C) (x := x) (d := d)] with p hp
+    filter_upwards [feas C x d] with p hp
     have h := hg _ hp
     rw [add_sub_cancel_left, inner_smul_right] at h
     exact EReal.coe_nonneg.mpr (div_nonneg (by linarith) (by positivity))
   constructor
   · rintro ⟨α, hα, δ, hδ, hq⟩
     refine ⟨hmin.mp ?_, ?_⟩
-    · change {y | f x ≤ f y} ∈ 𝓝[C] x
-      apply mem_nhdsWithin_iff_exists_mem_nhds_inter.mpr
-      refine ⟨Metric.ball x δ, Metric.ball_mem_nhds _ hδ, ?_⟩
-      rintro y ⟨hy, hyC⟩
-      rw [Metric.mem_ball, dist_eq_norm] at hy
-      exact le_trans (le_add_of_nonneg_right (by positivity)) (hq y hyC hy)
+    · change ∀ᶠ y in 𝓝[C] x, f x ≤ f y
+      filter_upwards [inter_mem_nhdsWithin C (Metric.ball_mem_nhds x hδ)] with y h
+      exact (le_add_of_nonneg_right (by positivity)).trans (hq y h.1 (mem_ball_iff_norm.1 h.2))
     · intro d hd
       let F := approach C x d
       have ht : Tendsto Prod.fst F (𝓝[>] (0 : ℝ)) := tendsto_fst.mono_left inf_le_left
@@ -45,21 +40,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_317312.main := by
         have h := (ht.mono_right nhdsWithin_le_nhds).smul hv |>.norm
         simp only [zero_smul, norm_zero] at h
         exact h.eventually (Iio_mem_nhds hδ)
-      let c := α * ‖d‖ ^ 2 / 2
-      have hc : 0 < c := by
+      have h0 : 0 < α * ‖d‖ ^ 2 := by
         have := norm_pos_iff.mpr hd
-        dsimp [c]
         positivity
-      have hhalf : c < α * ‖d‖ ^ 2 := by
-        dsimp [c] at hc ⊢
-        linarith
-      have hlower : ∀ᶠ p in F, c < α * ‖p.2‖ ^ 2 :=
-        (tendsto_const_nhds.mul (hv.norm.pow 2)).eventually (Ioi_mem_nhds hhalf)
-      refine lt_of_lt_of_le (EReal.coe_pos.mpr hc) ?_
+      have hlower : ∀ᶠ p in F, α * ‖d‖ ^ 2 / 2 < α * ‖p.2‖ ^ 2 :=
+        (tendsto_const_nhds.mul (hv.norm.pow 2)).eventually (Ioi_mem_nhds (half_lt_self h0))
+      refine lt_of_lt_of_le (EReal.coe_pos.mpr (half_pos h0)) ?_
       rw [secondSubderiv, liminf_eq]
       apply le_sSup
-      filter_upwards [ht.eventually self_mem_nhdsWithin, hsmall, hlower,
-        eventually_feasible (C := C) (x := x) (d := d)] with p hp hs hl hC
+      filter_upwards [ht.eventually self_mem_nhdsWithin, hsmall, hlower, feas C x d]
+        with p hp hs hl hC
       have hp0 : 0 < p.1 := hp
       have hg := hq _ hC (by simpa only [add_sub_cancel_left] using hs)
       rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hp0.le] at hg
@@ -72,22 +62,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_317312.main := by
     unfold HasQuadraticGrowthOn at hnot
     push Not at hnot
     let ε (k : ℕ) : ℝ := 1 / ((k : ℝ) + 1)
-    have hε k : 0 < ε k := by dsimp [ε]; positivity
+    have hε k : 0 < ε k := Nat.one_div_pos_of_nat
     have hex k := hnot (ε k) (hε k) (ε k) (hε k)
     choose y hyC hyclose hybad using hex
     let t (k : ℕ) := ‖y k - x‖
-    have ht k : 0 < t k := by
-      apply norm_pos_iff.mpr
-      intro he
+    have ht k : 0 < t k := norm_pos_iff.2 fun he => by
       have h := hybad k
-      rw [he, norm_zero, sub_eq_zero.mp he] at h
-      norm_num at h
+      simp [sub_eq_zero.1 he] at h
     let u (k : ℕ) := (t k)⁻¹ • (y k - x)
     have hu k : u k ∈ Metric.sphere (0 : Space n) 1 := by
-      rw [Metric.mem_sphere, dist_zero_right]
-      rw [show ‖u k‖ = (t k)⁻¹ * t k by
-        rw [show u k = (t k)⁻¹ • (y k - x) by rfl, norm_smul,
-          Real.norm_of_nonneg (inv_nonneg.mpr (ht k).le)]]
+      rw [mem_sphere_zero_iff_norm, show u k = (t k)⁻¹ • (y k - x) from rfl, norm_smul,
+        Real.norm_of_nonneg (inv_nonneg.2 (ht k).le)]
       exact inv_mul_cancel₀ (ht k).ne'
     obtain ⟨d, hd, φ, hφ, hφu⟩ := (isCompact_sphere (0 : Space n) 1).tendsto_subseq hu
     have hd0 : d ≠ 0 := by

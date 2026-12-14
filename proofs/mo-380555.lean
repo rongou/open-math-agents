@@ -1,224 +1,147 @@
 import OMAStatements.S_mo_380555
-import Mathlib
 
-open OMA.S_mo_380555 CategoryTheory Limits
+/- References:
+Chetan Vuppulury, Is the category of covering spaces always a topos?, 2021, https://mathoverflow.net/questions/380555/is-the-category-of-covering-spaces-always-a-topos
+-/
 
-private abbrev OnePtNat.{u} : Type u := Option (ULift.{u} ℕ)
+open CategoryTheory Limits
+open OMA.S_mo_380555 (Cov)
 
-private def mkCovObj.{u} {X : TopCat.{u}} (E : Type u) [TopologicalSpace E]
-    (p : E → X) (hp : Continuous p) (hcov : IsCoveringMap p) : Cov X :=
-  ⟨Over.mk (TopCat.ofHom (X := TopCat.of E) (Y := X) ⟨p, hp⟩), hcov⟩
+namespace OMA.CoveringEqualizer
 
-private lemma isCoveringMap_prod_fst.{u} (X D : Type u) [TopologicalSpace X]
-    [TopologicalSpace D] [DiscreteTopology D] :
-    IsCoveringMap (Prod.fst : X × D → X) := by
+universe u
+
+theorem prod_fst_cover (X : Type u) [TopologicalSpace X] :
+    IsCoveringMap (Prod.fst : X × ℕ → X) := by
+  let t : Bundle.Trivialization ℕ (Prod.fst : X × ℕ → X) :=
+    { toOpenPartialHomeomorph := (Homeomorph.refl (X × ℕ)).toOpenPartialHomeomorph
+      baseSet := Set.univ
+      open_baseSet := isOpen_univ
+      source_eq := by simp
+      target_eq := by simp
+      proj_toFun := fun _ _ => rfl }
+  exact IsCoveringMap.mk _ (fun _ => ℕ) (fun _ => t) (fun _ => Set.mem_univ _)
+
+theorem covering_range_closed {E X : Type*} [TopologicalSpace E] [TopologicalSpace X]
+    {p : E → X} (hp : IsCoveringMap p) : IsClosed (Set.range p) := by
+  apply isOpen_compl_iff.mp
+  apply isOpen_iff_mem_nhds.mpr
+  intro x hx
+  obtain ⟨_, U, hxU, hU, _, e, _⟩ := hp x
+  refine Filter.mem_of_superset (hU.mem_nhds hxU) ?_
+  rintro y hy ⟨z, rfl⟩
+  let w := (e ⟨z, hy⟩).2
+  exact hx ⟨w.val, w.property⟩
+
+abbrev Base := OnePoint (ULift.{u} ℕ)
+
+abbrev base : TopCat.{u} := TopCat.of Base.{u}
+
+abbrev point (n : ℕ) : Base.{u} := OnePoint.some ⟨n⟩
+
+theorem clopen_point (n : ℕ) : IsClopen ({point n} : Set Base.{u}) := by
+  refine ⟨isClosed_singleton, ?_⟩
+  simpa only [Set.image_singleton] using
+    (OnePoint.isOpenMap_coe ({ULift.up n} : Set (ULift.{u} ℕ)) (isOpen_discrete _))
+
+theorem dense_points : DenseRange (point : ℕ → Base.{u}) := by
+  letI : NoncompactSpace (ULift.{u} ℕ) :=
+    ⟨fun h => Set.infinite_univ (isCompact_iff_finite.mp h)⟩
+  have h : Set.range (point : ℕ → Base.{u}) =
+      Set.range (OnePoint.some : ULift.{u} ℕ → Base.{u}) := by
+    ext x
+    constructor
+    · rintro ⟨n, rfl⟩
+      exact ⟨⟨n⟩, rfl⟩
+    · rintro ⟨⟨n⟩, rfl⟩
+      exact ⟨n, rfl⟩
   intro x
-  have hdisc : DiscreteTopology ((Prod.fst : X × D → X) ⁻¹' {x}) := by
-    rw [discreteTopology_iff_forall_isOpen]
-    intro s
-    rw [isOpen_induced_iff]
-    refine ⟨Set.univ ×ˢ {d : D | (⟨(x, d), rfl⟩ : (Prod.fst : X × D → X) ⁻¹' {x}) ∈ s},
-      isOpen_univ.prod (isOpen_discrete _), ?_⟩
-    ext ⟨⟨y, d⟩, hy⟩
-    have hxy : y = x := hy
-    subst hxy
-    simp
-  let H : ((Prod.fst : X × D → X) ⁻¹' Set.univ) ≃ₜ
-      (↑(Set.univ : Set X) × ((Prod.fst : X × D → X) ⁻¹' {x})) :=
-    { toFun := fun ⟨⟨y, d⟩, _⟩ => (⟨y, trivial⟩, ⟨(x, d), rfl⟩)
-      invFun := fun ⟨⟨y, _⟩, ⟨⟨_, d⟩, _⟩⟩ => ⟨(y, d), trivial⟩
-      left_inv := fun ⟨⟨_, _⟩, _⟩ => rfl
-      right_inv := fun ⟨⟨_, _⟩, ⟨⟨y, d⟩, hy⟩⟩ => by
-        have hxy : y = x := hy
-        subst hxy
-        rfl
-      continuous_toFun := by
-        refine Continuous.prodMk ?_ ?_
-        · exact Continuous.subtype_mk (continuous_fst.comp continuous_subtype_val) _
-        · refine Continuous.subtype_mk (Continuous.prodMk continuous_const ?_) _
-          exact continuous_snd.comp continuous_subtype_val
-      continuous_invFun := by
-        refine Continuous.subtype_mk (Continuous.prodMk ?_ ?_) _
-        · exact continuous_subtype_val.comp continuous_fst
-        · exact continuous_snd.comp (continuous_subtype_val.comp continuous_snd) }
-  exact ⟨hdisc, Set.univ, trivial, isOpen_univ, isOpen_univ, H, fun _ => rfl⟩
+  change x ∈ closure (Set.range (point : ℕ → Base.{u}))
+  rw [h]
+  exact OnePoint.denseRange_coe x
 
-private lemma disproof_aux.{u} :
-    ¬ (∀ X : TopCat.{u},
-        ∃ (_ : HasFiniteLimits (Cov X)), HasSubobjectClassifier (Cov X) ∧
-          ∀ A : Cov X, (prod.functor.obj A).IsLeftAdjoint) := by
-  intro hmain
-  let onePtNatTop : TopologicalSpace OnePtNat.{u} :=
-    { IsOpen := fun s => (none : OnePtNat.{u}) ∈ s → sᶜ.Finite
-      isOpen_univ := fun _ => by simp
-      isOpen_inter := fun s t hs ht hst => by
-        rw [Set.compl_inter]
-        exact (hs hst.1).union (ht hst.2)
-      isOpen_sUnion := fun S hS hmem => by
-        rcases Set.mem_sUnion.mp hmem with ⟨t, htS, hnt⟩
-        exact (hS t htS hnt).subset (Set.compl_subset_compl.mpr (Set.subset_sUnion_of_mem htS)) }
-  let _ : TopologicalSpace (ULift.{u} ℕ) := ⊥
-  have : DiscreteTopology (ULift.{u} ℕ) := ⟨rfl⟩
-  let _ : TopologicalSpace (ULift.{u} Bool) := ⊥
-  have : DiscreteTopology (ULift.{u} Bool) := ⟨rfl⟩
-  let X : TopCat.{u} := TopCat.of OnePtNat.{u}
-  rcases hmain X with ⟨hfin, _, _⟩
-  let E₁ : Cov X := mkCovObj (OnePtNat.{u} × ULift.{u} ℕ) Prod.fst continuous_fst
-    (isCoveringMap_prod_fst OnePtNat.{u} (ULift.{u} ℕ))
-  let E₂ : Cov X := mkCovObj (OnePtNat.{u} × ULift.{u} Bool) Prod.fst continuous_fst
-    (isCoveringMap_prod_fst OnePtNat.{u} (ULift.{u} Bool))
-  let fFun : OnePtNat.{u} × ULift.{u} ℕ → OnePtNat.{u} × ULift.{u} Bool :=
-    fun p => (p.1, ⟨false⟩)
-  have hfCont : Continuous fFun := Continuous.prodMk continuous_fst continuous_const
-  let gFun : OnePtNat.{u} × ULift.{u} ℕ → OnePtNat.{u} × ULift.{u} Bool :=
-    fun p => match p.1 with
-      | none => (none, ⟨true⟩)
-      | some n => (some n, ⟨decide (p.2.down ≤ n.down)⟩)
-  have hgCont : Continuous gFun := by
-    have hfst : Continuous (Prod.fst ∘ gFun) := by
-      have : Prod.fst ∘ gFun = Prod.fst := by
-        ext ⟨x, k⟩
-        cases x <;> rfl
-      rw [this]
-      exact continuous_fst
-    have hsnd : Continuous (Prod.snd ∘ gFun) := by
-      rw [continuous_def]
-      intro s _
-      rw [isOpen_prod_iff]
-      intro x k hxk
-      refine ⟨(fun y : OnePtNat.{u} => (gFun (y, k)).2) ⁻¹' s, {k}, ?_, isOpen_discrete _,
-        hxk, rfl, ?_⟩
-      · change (none : OnePtNat.{u}) ∈ _ → _
-        intro hnone
-        have htrue : (⟨true⟩ : ULift.{u} Bool) ∈ s := hnone
-        have hsub : ((fun y : OnePtNat.{u} => (gFun (y, k)).2) ⁻¹' s)ᶜ ⊆
-            (fun m : ℕ => (some ⟨m⟩ : OnePtNat.{u})) '' (Finset.range k.down : Set ℕ) := by
-          intro y hy
-          cases y with
-          | none => exact False.elim (hy hnone)
-          | some m =>
-            by_cases hle : k.down ≤ m.down
-            · exfalso
-              apply hy
-              show (⟨decide (k.down ≤ m.down)⟩ : ULift.{u} Bool) ∈ s
-              simpa [hle] using htrue
-            · refine ⟨m.down, ?_, rfl⟩
-              simp only [Finset.coe_range, Set.mem_Iio]
-              omega
-        exact ((Finset.range k.down).finite_toSet.image _).subset hsub
-      · rintro ⟨y, k'⟩ ⟨hy, hk'⟩
-        have hk : k' = k := hk'
-        subst hk
-        exact hy
-    exact Continuous.prodMk hfst hsnd
-  let fHom : E₁ ⟶ E₂ := ObjectProperty.homMk (Over.homMk (TopCat.ofHom ⟨fFun, hfCont⟩) (by
-    ext ⟨x, k⟩; rfl))
-  let gHom : E₁ ⟶ E₂ := ObjectProperty.homMk (Over.homMk (TopCat.ofHom ⟨gFun, hgCont⟩) (by
-    ext ⟨x, k⟩; cases x <;> rfl))
-  let E : Cov X := equalizer fHom gHom
-  let ι : E ⟶ E₁ := equalizer.ι fHom gHom
-  have hnone_empty : ∀ e : E.obj.left, E.obj.hom e ≠ none := by
-    intro e he
-    have hcond : (ι ≫ fHom).hom.left e = (ι ≫ gHom).hom.left e := by
-      rw [equalizer.condition fHom gHom]
-    have hw : (ι.hom.left ≫ E₁.obj.hom) e = E.obj.hom e :=
-      congrArg (fun m => m e) ι.hom.w
-    have hfst_eq : (ι.hom.left e).1 = none := by
-      rw [← he]
-      exact hw
-    have hfg : fFun (ι.hom.left e) = gFun (ι.hom.left e) := hcond
-    rcases hp : ι.hom.left e with ⟨x, k⟩
-    rw [hp] at hfst_eq hfg
-    dsimp at hfst_eq
-    subst hfst_eq
-    dsimp [fFun, gFun] at hfg
-    have hbf : (⟨false⟩ : ULift.{u} Bool) = ⟨true⟩ := congrArg Prod.snd hfg
-    exact Bool.noConfusion (congrArg ULift.down hbf)
-  have hcov_const : ∀ n : ULift.{u} ℕ,
-      IsCoveringMap (fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) := by
-    intro n x
-    have hdisc : DiscreteTopology ((fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) ⁻¹' {x}) :=
-      Subsingleton.discreteTopology
-    by_cases hx : x = some n
-    · subst hx
-      have hopen : IsOpen ({some n} : Set OnePtNat.{u}) := fun h => by
-        simp only [Set.mem_singleton_iff, reduceCtorEq] at h
-      have hpre_open : IsOpen ((fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) ⁻¹' {some n}) := by
-        have : (fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) ⁻¹' {some n} = Set.univ := by
-          ext ⟨⟩; simp
-        rw [this]
-        exact isOpen_univ
-      let H : ((fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) ⁻¹' {some n}) ≃ₜ
-          ({some n} : Set OnePtNat.{u}) ×
-            ((fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) ⁻¹' {some n}) :=
-        { toFun := fun _ => (⟨some n, rfl⟩, ⟨PUnit.unit, rfl⟩)
-          invFun := fun _ => ⟨PUnit.unit, rfl⟩
-          left_inv := fun ⟨⟨⟩, _⟩ => rfl
-          right_inv := fun ⟨⟨y, hy⟩, ⟨⟨⟩, _⟩⟩ => by
-            have hy' : y = some n := hy
-            subst hy'
-            rfl
-          continuous_toFun := continuous_const
-          continuous_invFun := continuous_const }
-      exact ⟨hdisc, {some n}, rfl, hopen, hpre_open, H, fun _ => rfl⟩
-    · have hopen : IsOpen ({some n}ᶜ : Set OnePtNat.{u}) := fun _ => by
-        rw [compl_compl]
-        exact Set.finite_singleton (some n : OnePtNat.{u})
-      have hpre : (fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) ⁻¹' {some n}ᶜ = ∅ := by
-        ext ⟨⟩; simp
-      have hpre_open : IsOpen ((fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) ⁻¹' {some n}ᶜ) := by
-        rw [hpre]; exact isOpen_empty
-      have : IsEmpty (({some n}ᶜ : Set OnePtNat.{u}) ×
-          ((fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) ⁻¹' {x})) :=
-        ⟨fun ⟨_, ⟨_, h⟩⟩ => hx h.symm⟩
-      have : DiscreteTopology (({some n}ᶜ : Set OnePtNat.{u}) ×
-          ((fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) ⁻¹' {x})) :=
-        Subsingleton.discreteTopology
-      have : DiscreteTopology ((fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) ⁻¹' {some n}ᶜ) :=
-        Subsingleton.discreteTopology
-      let H : ((fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) ⁻¹' {some n}ᶜ) ≃ₜ
-          ({some n}ᶜ : Set OnePtNat.{u}) ×
-            ((fun _ : PUnit.{u + 1} => (some n : OnePtNat.{u})) ⁻¹' {x}) :=
-        { toFun := fun ⟨_, h⟩ => False.elim (h rfl)
-          invFun := fun ⟨_, ⟨_, h⟩⟩ => False.elim (hx h.symm)
-          left_inv := fun ⟨_, h⟩ => False.elim (h rfl)
-          right_inv := fun ⟨_, ⟨_, h⟩⟩ => False.elim (hx h.symm)
-          continuous_toFun := continuous_of_discreteTopology
-          continuous_invFun := continuous_of_discreteTopology }
-      exact ⟨hdisc, {some n}ᶜ, hx, hopen, hpre_open, H, fun ⟨_, h⟩ => False.elim (h rfl)⟩
-  have hsome_nonempty : ∀ n : ℕ, ∃ e : E.obj.left, E.obj.hom e = some ⟨n⟩ := by
+abbrev total {X : TopCat.{u}} (A : Cov X) : TopCat.{u} := A.obj.left
+
+abbrev projection {X : TopCat.{u}} (A : Cov X) : total A ⟶ X := A.obj.hom
+
+abbrev underlying {X : TopCat.{u}} {A B : Cov X} (f : A ⟶ B) : total A ⟶ total B :=
+  f.hom.left
+
+theorem projection_underlying {X : TopCat.{u}} {A B : Cov X} (f : A ⟶ B) (x : total A) :
+    projection B (underlying f x) = projection A x :=
+  congrArg (fun g : total A ⟶ X => g x) (Over.w f.hom)
+
+def coverOf {X : TopCat.{u}} {Y : Type u} [TopologicalSpace Y]
+    (p : ContinuousMap Y X) (hp : IsCoveringMap p) : Cov X :=
+  ⟨Over.mk (TopCat.ofHom p), hp⟩
+
+def arrow {X : TopCat.{u}} {A B : Cov X} (g : total A ⟶ total B)
+    (hg : ∀ x : total A, projection B (g x) = projection A x) : A ⟶ B :=
+  ObjectProperty.homMk (Over.homMk g (TopCat.ext hg))
+
+theorem arrow_ext {X : TopCat.{u}} {A B : Cov X} {f g : A ⟶ B}
+    (h : ∀ x : total A, underlying f x = underlying g x) : f = g :=
+  ObjectProperty.hom_ext _ (Over.OverMorphism.ext (TopCat.ext h))
+
+theorem no_finite_limits : ¬ HasFiniteLimits (Cov base.{u}) := by
+  classical
+  intro hLimits
+  letI : HasFiniteLimits (Cov base.{u}) := hLimits
+  let A : Cov base.{u} :=
+    coverOf ⟨Prod.fst, continuous_fst⟩ (prod_fst_cover Base.{u})
+  let code : Base.{u} × ℕ → ℕ := fun p => if p.1 = point p.2 then 0 else 1
+  have code_continuous : Continuous code := by
+    apply continuous_prod_of_discrete_right.mpr
     intro n
-    let Pn : Cov X := mkCovObj PUnit.{u + 1} (fun _ => (some ⟨n⟩ : OnePtNat.{u})) continuous_const
-      (hcov_const ⟨n⟩)
-    let mHom : Pn ⟶ E₁ := ObjectProperty.homMk
-      (Over.homMk (TopCat.ofHom ⟨fun _ => ((some ⟨n⟩ : OnePtNat.{u}), (⟨n + 1⟩ : ULift.{u} ℕ)),
-        continuous_const⟩) (by ext ⟨⟩; rfl))
-    have hm_eq : mHom ≫ fHom = mHom ≫ gHom := by
-      apply ObjectProperty.hom_ext
-      apply Over.OverMorphism.ext
-      ext ⟨⟩
-      have hfalse : decide (n + 1 ≤ n) = false := by simp
-      show ((some ⟨n⟩ : OnePtNat.{u}), (⟨false⟩ : ULift.{u} Bool)) =
-        ((some ⟨n⟩ : OnePtNat.{u}), (⟨decide (n + 1 ≤ n)⟩ : ULift.{u} Bool))
-      rw [hfalse]
-    let uHom : Pn ⟶ E := equalizer.lift mHom hm_eq
-    refine ⟨uHom.hom.left PUnit.unit, ?_⟩
-    exact congrArg (fun m => m PUnit.unit) uHom.hom.w
-  rcases E.property (none : OnePtNat.{u}) with ⟨_, U, hnoneU, hUopen, _, H, _⟩
-  have hfinU : Uᶜ.Finite := hUopen hnoneU
-  have hex : ∃ n : ℕ, (some ⟨n⟩ : OnePtNat.{u}) ∈ U := by
-    by_contra hall
-    push Not at hall
-    have hinf : (Set.range (fun n : ℕ => (some ⟨n⟩ : OnePtNat.{u}))).Infinite :=
-      Set.infinite_range_of_injective (fun a b h => by injection h with h'; exact congrArg ULift.down h')
-    exact hinf (hfinU.subset (by rintro _ ⟨n, rfl⟩; exact hall n))
-  rcases hex with ⟨n, hnU⟩
-  rcases hsome_nonempty n with ⟨e, he⟩
-  have heU : e ∈ E.obj.hom ⁻¹' U := by
-    change E.obj.hom e ∈ U
-    rw [he]
-    exact hnU
-  have hfib := (H ⟨e, heU⟩).2
-  exact hnone_empty hfib.1 hfib.2
+    change Continuous (fun x : Base.{u} => if x = point n then (0 : ℕ) else 1)
+    apply Continuous.if _ continuous_const continuous_const
+    intro x hx
+    change x ∈ frontier ({point n} : Set Base.{u}) at hx
+    rw [(clopen_point n).frontier_eq] at hx
+    exact False.elim hx
+  let f : A ⟶ A :=
+    arrow (TopCat.ofHom ⟨fun p : Base.{u} × ℕ => (p.1, 0),
+      continuous_fst.prodMk continuous_const⟩) (fun _ => rfl)
+  let g : A ⟶ A :=
+    arrow (TopCat.ofHom ⟨fun p : Base.{u} × ℕ => (p.1, code p),
+      continuous_fst.prodMk code_continuous⟩) (fun _ => rfl)
+  let E := equalizer f g
+  let i : E ⟶ A := equalizer.ι f g
+  have all_points (n : ℕ) : point n ∈ Set.range (projection E) := by
+    let S : Set Base.{u} := {point n}
+    letI : CompactSpace S := isCompact_iff_compactSpace.mp isCompact_singleton
+    have hp : IsCoveringMap (Subtype.val : S → Base.{u}) :=
+      isLocalHomeomorph_iff_isCoveringMap.mp
+        ((clopen_point n).isOpen.isOpenEmbedding_subtypeVal.isLocalHomeomorph)
+    let D : Cov base.{u} := coverOf ⟨Subtype.val, continuous_subtype_val⟩ hp
+    let k : D ⟶ A :=
+      arrow (TopCat.ofHom ⟨fun x : S => (x.val, n),
+        continuous_subtype_val.prodMk continuous_const⟩) (fun _ => rfl)
+    have hk : k ≫ f = k ≫ g := by
+      apply arrow_ext
+      intro x
+      change (x.val, 0) = (x.val, code (x.val, n))
+      have hx : x.val = point n := x.property
+      simp [code, hx]
+    let w : total D := ⟨point n, Set.mem_singleton _⟩
+    let l : D ⟶ E := equalizer.lift k hk
+    exact ⟨underlying l w, projection_underlying l w⟩
+  have no_infty : OnePoint.infty ∉ Set.range (projection E) := by
+    rintro ⟨z, hz⟩
+    have hz' : (underlying i z).1 = OnePoint.infty :=
+      (projection_underlying i z).trans hz
+    have he := congrArg (fun m : E ⟶ A => (underlying m z).2) (equalizer.condition f g)
+    change 0 = code (underlying i z) at he
+    simpa only [code, hz', OnePoint.infty_ne_coe, if_false, Nat.zero_ne_one] using he
+  apply no_infty
+  have hClosed : IsClosed (Set.range (projection E)) := covering_range_closed E.property
+  apply closure_minimal _ hClosed (dense_points OnePoint.infty)
+  rintro _ ⟨n, rfl⟩
+  exact all_points n
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_380555.main) := disproof_aux
+end OMA.CoveringEqualizer
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_380555.main) := by
+  intro h
+  obtain ⟨hLimits, _⟩ := h OMA.CoveringEqualizer.base
+  exact OMA.CoveringEqualizer.no_finite_limits hLimits

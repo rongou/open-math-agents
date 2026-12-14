@@ -1,66 +1,55 @@
 import OMAReductions.R_oeis_a248183_R1
 import Mathlib
 
--- Credit: @eltociear
--- The tail telescopes: tail k = 1/(2(k+1)(k+2)), so m is in the set iff n² < 2(m+1)(m+2). With
--- s = isqrt(2n²+4) and p = (s-1)/2 we have 2p+1 ≤ s, so 8p(p+1) = 2(2p+1)² - 2 ≤ 2s² - 2 ≤ 4n² + 6,
--- i.e. 2p(p+1) ≤ n² + 1; equality is impossible mod 4 (2p(p+1) ≡ 0, n²+1 ≢ 0), so 2p(p+1) ≤ n².
--- If m < p then 2(m+1)(m+2) ≤ 2p(p+1) ≤ n², contradiction.
-
-namespace EltQ_oeis_a248183_R1_H2
+-- Credit: @woud420
+-- Original proof: @eltociear
 
 open OMA.S_oeis_a248183
 
-theorem tail_eq : ∀ k : ℕ, tail k = 1 / (2 * ((k : ℚ) + 1) * ((k : ℚ) + 2))
-  | 0 => by simp [tail]; norm_num
-  | k + 1 => by
-    have ih := tail_eq k
-    unfold tail at ih ⊢
-    rw [Finset.sum_range_succ, ← sub_sub, ih]
+private lemma a248_tail_closed (k : ℕ) : tail k = 1 / (2 * ((k : ℚ)+1) * (k+2)) := by
+  induction k with
+  | zero => norm_num [tail]
+  | succ k ih =>
+    have ht : tail (k+1) = tail k - 1 / (((k : ℚ)+1)*(k+2)*(k+3)) := by
+      simp only [tail, Finset.sum_range_succ]
+      ring
+    rw [ht, ih]
     push_cast
+    have h1 : (k : ℚ)+1 ≠ 0 := by positivity
+    have h2 : (k : ℚ)+2 ≠ 0 := by positivity
+    have h3 : (k : ℚ)+3 ≠ 0 := by positivity
     field_simp
-    ring
+    <;> ring
 
-theorem tail_lt_iff (k n : ℕ) (hn : 0 < n) :
-    tail k < 1 / (n : ℚ) ^ 2 ↔ n ^ 2 < 2 * (k + 1) * (k + 2) := by
-  rw [tail_eq, div_lt_div_iff_of_pos_left one_pos (by positivity) (by positivity)]
-  constructor
-  · intro h; exact_mod_cast h
-  · intro h; exact_mod_cast h
+private lemma a248_square_mod_four (n : ℕ) : n^2 % 4 = 0 ∨ n^2 % 4 = 1 := by
+  have hn : n % 4 < 4 := Nat.mod_lt _ (by decide)
+  have hs : n^2 % 4 = (n % 4)^2 % 4 := by simp [Nat.pow_mod]
+  rw [hs]
+  interval_cases h : n % 4 <;> norm_num [h]
 
-theorem sq_bounds (n : ℕ) :
-    2 * proposal n + 1 ≤ Nat.sqrt (2 * n ^ 2 + 4) ∧ Nat.sqrt (2 * n ^ 2 + 4) ≤ 2 * proposal n + 2 ∧
-    Nat.sqrt (2 * n ^ 2 + 4) * Nat.sqrt (2 * n ^ 2 + 4) ≤ 2 * n ^ 2 + 4 ∧
-    2 * n ^ 2 + 4 < (Nat.sqrt (2 * n ^ 2 + 4) + 1) * (Nat.sqrt (2 * n ^ 2 + 4) + 1) := by
-  have h1 := Nat.sqrt_le (2 * n ^ 2 + 4)
-  have h2 := Nat.lt_succ_sqrt (2 * n ^ 2 + 4)
-  have h3 : 1 ≤ Nat.sqrt (2 * n ^ 2 + 4) := Nat.le_sqrt.mpr (by nlinarith)
-  unfold proposal
-  refine ⟨by omega, by omega, h1, h2⟩
-
-theorem key : ∀ n : ℕ, 1 < n → ∀ m ∈ {k : ℕ | 0 < k ∧ tail k < 1/(n : ℚ)^2}, (proposal n) ≤ m := by
-  intro n hn m ⟨_, hm⟩
-  have hm' := (tail_lt_iff m n (by omega)).mp hm
-  have hn4 : n ^ 2 % 4 = 0 ∨ n ^ 2 % 4 = 1 := by
-    rcases Nat.even_or_odd n with ⟨t, rfl⟩ | ⟨t, rfl⟩ <;> ring_nf <;> omega
-  have hp2 : ∀ q : ℕ, 2 * q * (q + 1) % 4 = 0 := by
-    intro q
-    obtain ⟨t, ht⟩ := Nat.even_mul_succ_self q
-    have : 2 * q * (q + 1) = 2 * (q * (q + 1)) := by ring
+private theorem a248_result (n : ℕ) (hn : 1 < n) (m : ℕ) (hm : 0 < m)
+    (h : tail m < 1/(n : ℚ)^2) : proposal n ≤ m := by
+  rw [a248_tail_closed] at h
+  have hden1 : (0 : ℚ) < 2 * ((m : ℚ)+1) * (m+2) := by positivity
+  have hden2 : (0 : ℚ) < (n : ℚ)^2 := by positivity
+  have hq : (n : ℚ)^2 < 2*((m : ℚ)+1)*(m+2) := by
+    apply (div_lt_div_iff₀ hden1 hden2).mp at h
+    nlinarith
+  have hnat : n^2 < 2*(m+1)*(m+2) := by exact_mod_cast hq
+  by_contra hb
+  have hroot : 2*m+3 ≤ Nat.sqrt (2*n^2+4) := by
+    unfold proposal at hb
     omega
-  obtain ⟨b1, b2, b3, b4⟩ := sq_bounds n
-  have hA : (2 * proposal n + 1) * (2 * proposal n + 1) ≤
-      Nat.sqrt (2 * n ^ 2 + 4) * Nat.sqrt (2 * n ^ 2 + 4) := Nat.mul_le_mul b1 b1
-  have hB : 2 * proposal n * (proposal n + 1) ≤ n ^ 2 + 1 := by nlinarith
-  have hC := hp2 (proposal n)
-  have hD : 2 * proposal n * (proposal n + 1) ≤ n ^ 2 := by omega
-  by_contra hlt
-  push Not at hlt
-  have hE : (m + 1) * (m + 2) ≤ proposal n * (proposal n + 1) := Nat.mul_le_mul (by omega) (by omega)
-  have e1 : 2 * (m + 1) * (m + 2) = 2 * ((m + 1) * (m + 2)) := by ring
-  have e2 : 2 * proposal n * (proposal n + 1) = 2 * (proposal n * (proposal n + 1)) := by ring
+  have hsq := Nat.sqrt_le' (2*n^2+4)
+  have hm4 : (2*m^2+6*m+3)%4 = 3 := by
+    have hm2 : m^2 % 4 = (m%4)^2 % 4 := by simp [Nat.pow_mod]
+    have hm_lt : m % 4 < 4 := Nat.mod_lt _ (by decide)
+    interval_cases h : m % 4 <;> norm_num [h] at hm2 <;> omega
+  have hsqmod := a248_square_mod_four n
+  have hboundary : n^2 = 2*m^2+6*m+3 := by nlinarith
   omega
 
-end EltQ_oeis_a248183_R1_H2
 
-theorem OMA.solution : OMA.R_oeis_a248183_R1.H2 := EltQ_oeis_a248183_R1_H2.key
+theorem OMA.solution : OMA.R_oeis_a248183_R1.H2 := by
+  intro n hn m hm
+  exact a248_result n hn m hm.1 hm.2

@@ -9,9 +9,7 @@ import Mathlib
 -- colours, read as a vertex colouring `φ` and a symmetric edge colouring `ψ`; this gives the core
 -- statement on any vertex set `S` (the extra hypotheses on `S` are not needed).
 
-
 /-! Formalization of the total coloring bounds of A. V. Kostochka, Discrete Mathematics 162 (1996), 199–214. -/
-
 
 section -- VertexGlue
 
@@ -23,120 +21,9 @@ then independently permuting each piece's palette.
 namespace TotalFive
 open SimpleGraph
 
-private theorem align {J P : Type*} [Finite J] (a b : J → P)
-    (ha : Function.Injective a) (hb : Function.Injective b) :
-    ∃ p : Equiv.Perm P, ∀ j, p (a j) = b j := by
-  classical
-  let := Fintype.ofFinite J
-  suffices H : ∀ s : Finset J, ∃ p : Equiv.Perm P, ∀ j ∈ s, p (a j) = b j by
-    obtain ⟨p, hp⟩ := H .univ
-    exact ⟨p, fun j => hp j (Finset.mem_univ _)⟩
-  intro s
-  induction s using Finset.induction_on with
-  | empty => exact ⟨Equiv.refl _, by simp⟩
-  | @insert i s hi ih =>
-    obtain ⟨p, hp⟩ := ih
-    refine ⟨p.trans (Equiv.swap (p (a i)) (b i)), ?_⟩
-    intro j hj
-    rcases Finset.mem_insert.mp hj with rfl | hj
-    · simp
-    · have hji : j ≠ i := fun eq => hi (eq ▸ hj)
-      rw [Equiv.trans_apply, Equiv.swap_apply_of_ne_of_ne (p.injective.ne (ha.ne hji))
-        ((hp j hj).trans_ne (hb.ne hji)), hp _ hj]
-
-/-- A spanning graph representing one side of an edge partition. Vertices
-outside that side are isolated and their colors can be discarded. -/
-def wing {V : Type*} (G : SimpleGraph V) (owner : G.edgeSet → Bool) (b : Bool) : SimpleGraph V where
-  Adj v w := ∃ h : G.Adj v w, owner ⟨s(v, w), h⟩ = b
-  symm := ⟨by
-    rintro v w ⟨h, hb⟩
-    refine ⟨h.symm, ?_⟩
-    simpa only [Sym2.eq_swap] using hb⟩
-  loopless := ⟨by rintro v ⟨h, _⟩; exact G.loopless.irrefl _ h⟩
-
-private theorem wing_edge {V : Type*} {G : SimpleGraph V} {own : G.edgeSet → Bool}
-    (e : G.edgeSet) : e.val ∈ (wing G own (own e)).edgeSet := by
-  obtain ⟨e, he⟩ := e
-  induction e using Sym2.ind with
-  | _ v w => exact ⟨he, rfl⟩
-
-private def liftEdge {V : Type*} {G : SimpleGraph V} (own : G.edgeSet → Bool) (e : G.edgeSet)
-    (b : Bool) (h : own e = b) : (wing G own b).edgeSet :=
-  ⟨e.val, by subst b; exact wing_edge e⟩
-
-/-- Glue any two wings along their unique possible common incident vertex.
-The same proof allows an arbitrary split of the edges at that vertex. -/
-theorem glueAtVertex {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (hub : V) (part : V → Bool) (owner : G.edgeSet → Bool)
-    (each : ∀ (e : G.edgeSet) (v : V), v ∈ e.val → v ≠ hub → part v = owner e)
-    {k : ℕ} (hk : G.degree hub + 1 ≤ k)
-    (pieces : ∀ b, (wing G owner b).TotalColorable k) : G.TotalColorable k := by
-  classical
-  choose c hc using pieces
-  let target : Option (G.incidenceSet hub) ↪ Fin k :=
-    Classical.choice (Function.Embedding.nonempty_of_card_le (by
-      simpa only [Fintype.card_option, Fintype.card_fin, G.card_incidenceSet_eq_degree] using hk))
-  let subedge (e : G.edgeSet) : (wing G owner (owner e)).edgeSet := ⟨e.val, wing_edge e⟩
-  let index (b : Bool) := Option {e : G.incidenceSet hub // owner ⟨e.val, e.property.1⟩ = b}
-  let old (b : Bool) : index b → Fin k := fun i => match i with
-    | none => c b (.inl hub)
-    | some e => c b (.inr (liftEdge owner ⟨e.val.val, e.val.property.1⟩ b e.property))
-  let name (b : Bool) : index b → Option (G.incidenceSet hub) := Option.map Subtype.val
-  have hinj (b : Bool) : Function.Injective (old b) := by
-    rintro (_ | e) (_ | f) h
-    · rfl
-    · exact False.elim ((hc b).2.2 hub _ f.val.property.2 h)
-    · exact False.elim ((hc b).2.2 hub _ e.val.property.2 h.symm)
-    · by_contra hne
-      apply (hc b).2.1 _ _ _ ⟨hub, e.val.property.2, f.val.property.2⟩ h
-      intro eq
-      apply hne
-      congr 1
-      exact Subtype.ext (Subtype.ext (congrArg (fun z : (wing G owner b).edgeSet => z.val) eq))
-  have asgn (b : Bool) := align (old b) (target ∘ name b) (hinj b)
-    (target.injective.comp (Option.map_injective Subtype.val_injective))
-  choose p hp using asgn
-  let vc (v : V) := if v = hub then target none else p (part v) (c (part v) (.inl v))
-  let ec (e : G.edgeSet) := p (owner e) (c (owner e) (.inr (subedge e)))
-  have atHub (b : Bool) : p b (c b (.inl hub)) = target none := hp b none
-  have atSide (e : G.edgeSet) (v : V) (hv : v ∈ e.val) :
-      vc v = p (owner e) (c (owner e) (.inl v)) := by
-    by_cases h : v = hub
-    · subst v; simp [vc, atHub]
-    · change (if v = hub then _ else _) = _
-      rw [if_neg h]
-      exact congrArg (fun b => p b (c b (.inl v))) (each e v hv h)
-  have edgeAtHub (e : G.edgeSet) (h : hub ∈ e.val) :
-      ec e = target (some ⟨e.val, e.property, h⟩) :=
-    hp (owner e) (some ⟨⟨e.val, e.property, h⟩, rfl⟩)
-  refine ⟨Sum.elim vc ec, ?_, ?_, ?_⟩
-  · intro v w hadj
-    let e : G.edgeSet := ⟨s(v,w), hadj⟩
-    change vc v ≠ vc w
-    rw [atSide e v (Sym2.mem_mk_left _ _), atSide e w (Sym2.mem_mk_right _ _)]
-    exact (p _).injective.ne ((hc _).1 v w ⟨hadj, rfl⟩)
-  · rintro e f hne ⟨v, hev, hfv⟩
-    change ec e ≠ ec f
-    by_cases hv : v = hub
-    · subst v
-      rw [edgeAtHub e hev, edgeAtHub f hfv]
-      exact fun eq => hne (Subtype.ext (congrArg (fun x : G.incidenceSet hub => x.val) (Option.some.inj (target.injective eq))))
-    · have heq := (each e v hev hv).symm.trans (each f v hfv hv)
-      have hf (b : Bool) (h : owner f = b) : ec f = p b (c b (.inr (liftEdge owner f b h))) := by
-        subst b; rfl
-      rw [hf (owner e) heq.symm]
-      exact (p _).injective.ne ((hc _).2.1 _ _ (fun eq => hne (Subtype.ext
-        (congrArg (fun x : (wing G owner (owner e)).edgeSet => x.val) eq)))
-        ⟨v, hev, hfv⟩)
-  · intro v e he
-    change vc v ≠ ec e
-    rw [atSide e v he]
-    exact (p _).injective.ne ((hc _).2.2 _ _ he)
-
 end TotalFive
 
 end
-
 
 section -- Articulation
 
@@ -172,61 +59,9 @@ theorem totalColorable_of_support {V : Type*} (G : SimpleGraph V) (S : Set V)
       Sym2.map Subtype.val a.val) h).trans (back g))))
   · exact fun v e h => hi _ _ (Sym2.mem_map.mpr ⟨v, h, rfl⟩)
 
-/-- Each piece includes the hub; any two other adjacent vertices must share a side. -/
-theorem glueInducedAtVertex {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (hub : V) (part : V → Bool)
-    (split : ∀ ⦃v w⦄, G.Adj v w → v ≠ hub → w ≠ hub → part v = part w)
-    {k : ℕ} (hk : G.degree hub + 1 ≤ k)
-    (pieces : ∀ b, (G.induce {v | v = hub ∨ part v = b}).TotalColorable k) :
-    G.TotalColorable k := by
-  classical
-  have endpt (e : G.edgeSet) : ∃ x, x ∈ e.val ∧ x ≠ hub := by
-    obtain ⟨e, he⟩ := e
-    induction e using Sym2.ind with
-    | _ v w =>
-      by_cases h : v = hub
-      · exact ⟨w, Sym2.mem_mk_right _ _, fun hw => he.ne (h.trans hw.symm)⟩
-      · exact ⟨v, Sym2.mem_mk_left _ _, h⟩
-  let owner (e : G.edgeSet) := part (endpt e).choose
-  have each (e : G.edgeSet) (v : V) (hv : v ∈ e.val) (neq : v ≠ hub) : part v = owner e := by
-    obtain ⟨hw, hn⟩ := (endpt e).choose_spec
-    by_cases h : v = (endpt e).choose
-    · exact congrArg part h
-    · apply split _ neq hn
-      have hh : s(v, (endpt e).choose) = e.val := ((Sym2.mem_and_mem_iff h).mp ⟨hv,hw⟩).symm
-      exact G.mem_edgeSet.mp (hh.symm ▸ e.property)
-  apply glueAtVertex G hub part owner each hk
-  intro b
-  let S : Set V := {v | v = hub ∨ part v = b}
-  have ends ⦃v w⦄ (vw : (wing G owner b).Adj v w) : v ∈ S ∧ w ∈ S := by
-    obtain ⟨ha, ho⟩ := vw
-    let e : G.edgeSet := ⟨s(v,w), ha⟩
-    constructor
-    · by_cases hv : v = hub
-      · exact Or.inl hv
-      · exact Or.inr ((each e v (Sym2.mem_mk_left _ _) hv).trans ho)
-    · by_cases hw : w = hub
-      · exact Or.inl hw
-      · exact Or.inr ((each e w (Sym2.mem_mk_right _ _) hw).trans ho)
-  apply totalColorable_of_support _ S ⟨hub, Or.inl rfl⟩ ends
-  have eq : (wing G owner b).induce S = G.induce S := by
-    ext x y
-    constructor
-    · rintro ⟨h, _⟩; exact h
-    · intro h
-      let e : G.edgeSet := ⟨s(x.val,y.val), h⟩
-      refine ⟨h, ?_⟩
-      by_cases hx : x.val = hub
-      · have hy : y.val ≠ hub := fun hy => h.ne (Subtype.ext (hx.trans hy.symm))
-        exact (each e y.val (Sym2.mem_mk_right _ _) hy).symm.trans (y.property.resolve_left hy)
-      · exact (each e x.val (Sym2.mem_mk_left _ _) hx).symm.trans (x.property.resolve_left hx)
-  rw [eq]
-  exact pieces b
-
 end TotalFive
 
 end
-
 
 section -- Regularization
 
@@ -327,7 +162,6 @@ end TotalFive
 
 end
 
-
 section -- Target
 
 namespace TotalFive
@@ -341,7 +175,6 @@ def RegularBound (d k : ℕ) : Prop :=
 end TotalFive
 
 end
-
 
 section -- Components
 
@@ -417,7 +250,6 @@ end TotalFive
 
 end
 
-
 section -- SmallOrder
 
 /- The complete-graph exception in Kostochka's Theorem 1. Label a vertex by
@@ -428,9 +260,6 @@ open SimpleGraph
 
 private def sumLabel {V : Type*} {q : ℕ} [NeZero q] (lab : V → Fin q) : Sym2 V → Fin q :=
   Sym2.lift ⟨fun x y => lab x + lab y, fun _ _ => add_comm _ _⟩
-
-private theorem sumLabel_mk {V : Type*} {q : ℕ} [NeZero q] (lab : V → Fin q) (u v : V) :
-    sumLabel lab s(u,v) = lab u + lab v := rfl
 
 theorem totalColorable_by_sum {V : Type*} {q : ℕ} [NeZero q] (G : SimpleGraph V) (lab : V ↪ Fin q)
     (two : Function.Injective (fun a : Fin q => a + a)) : G.TotalColorable q := by
@@ -454,15 +283,9 @@ theorem five_colors_of_order_le_five {V : Type*} [Fintype V] (G : SimpleGraph V)
   obtain ⟨lab⟩ := Function.Embedding.nonempty_of_card_le (β := Fin 5) (by simpa using h)
   exact totalColorable_by_sum G lab (by decide)
 
-theorem seven_colors_of_order_le_seven {V : Type*} [Fintype V] (G : SimpleGraph V)
-    (h : Fintype.card V ≤ 7) : G.TotalColorable 7 := by
-  obtain ⟨lab⟩ := Function.Embedding.nonempty_of_card_le (β := Fin 7) (by simpa using h)
-  exact totalColorable_by_sum G lab (by decide)
-
 end TotalFive
 
 end
-
 
 section -- ForestPartition
 
@@ -1872,93 +1695,6 @@ theorem exists_forestColoring_of_connected_degree_le_four
     obtain ⟨x, hcut⟩ := h2conn
     exact exists_forestColoring_of_cut_vertex G hconn hdeg hcut
 
-/-- **General Theorem (Kostochka 1996 Lemma 1 / Catlin / Lovász)**: Every finite simple graph `G`
-with maximum degree at most `4` and no `K₅` clique (`G.CliqueFree 5`) admits a forest
-bipartition. -/
-theorem exists_forestColoring_of_degree_le_four_of_cliqueFree_five
-    (hdeg : ∀ u : V, G.degree u ≤ 4) (hK5 : G.CliqueFree 5) :
-    ∃ c : V → Bool, IsForestColoring G c := by
-  let _ := Classical.decEq V
-  have hcomp : ∀ C : G.ConnectedComponent, ∃ cC : C → Bool, IsForestColoring C.toSimpleGraph cC := by
-    intro C
-    let _ : DecidablePred (· ∈ C.supp) := Classical.decPred _
-    let _ : DecidableRel C.toSimpleGraph.Adj := fun u w => inferInstanceAs (Decidable (G.Adj u.1 w.1))
-    have hconnC : C.toSimpleGraph.Connected := C.connected_toSimpleGraph
-    have hdegC : ∀ u : C, C.toSimpleGraph.degree u ≤ 4 := fun u =>
-      (degree_induce_le (G := G) (s := C.supp) u).trans (hdeg u.1)
-    have hnotK5C : ¬ (Fintype.card C = 5 ∧ C.toSimpleGraph = ⊤) := by
-      rintro ⟨hcard, htop⟩
-      let s : Finset V := Finset.univ.image (fun u : C => u.1)
-      have hscard : s.card = 5 := by
-        rw [Finset.card_image_of_injective _ Subtype.val_injective, Finset.card_univ, hcard]
-      have hsclique : G.IsClique (s : Set V) := by
-        intro x hx y hy hxy
-        simp only [s, Finset.coe_image, Finset.coe_univ, Set.image_univ, Set.mem_range] at hx hy
-        obtain ⟨u, rfl⟩ := hx
-        obtain ⟨w, rfl⟩ := hy
-        have huw : u ≠ w := fun h => hxy (congrArg Subtype.val h)
-        have hadj : C.toSimpleGraph.Adj u w := by rw [htop]; exact huw
-        exact hadj
-      exact hK5 s ⟨hsclique, hscard⟩
-    exact exists_forestColoring_of_connected_degree_le_four C.toSimpleGraph hconnC hdegC hnotK5C
-  choose cComp hcComp using hcomp
-  let c : V → Bool := fun v => cComp (G.connectedComponentMk v) ⟨v, rfl⟩
-  have hagree_aux : ∀ (C₁ C₂ : G.ConnectedComponent) (_ : C₁ = C₂)
-      (u : V) (hu₁ : u ∈ C₁.supp) (hu₂ : u ∈ C₂.supp),
-      cComp C₁ ⟨u, hu₁⟩ = cComp C₂ ⟨u, hu₂⟩ := by
-    rintro C₁ _ rfl u hu₁ hu₂
-    rfl
-  have hacyc_col : ∀ col : Bool, (G.induce {v : V | c v = col}).IsAcyclic := by
-    intro col w p hp
-    let C := G.connectedComponentMk w.1
-    have hsubC : ∀ z ∈ p.support, z.1 ∈ C.supp := by
-      intro z hz
-      have hr : (G.induce {v : V | c v = col}).Reachable w z := ⟨p.takeUntil z hz⟩
-      have hrG : G.Reachable w.1 z.1 := hr.map (Embedding.induce {v : V | c v = col}).toHom
-      exact ConnectedComponent.sound hrG.symm
-    have hagree : ∀ u (hu : u ∈ C.supp), c u = cComp C ⟨u, hu⟩ := fun u hu =>
-      hagree_aux (G.connectedComponentMk u) C hu u rfl hu
-    have hacycC : (G.induce {v : V | v ∈ C.supp ∧ c v = col}).IsAcyclic := by
-      cases col
-      · exact isAcyclic_induce_of_subinduce hagree (hcComp C).1
-      · exact isAcyclic_induce_of_subinduce hagree (hcComp C).2
-    exact hacycC (walkInduce {v : V | v ∈ C.supp ∧ c v = col} p (fun z hz => ⟨hsubC z hz, z.2⟩))
-      (isCycle_walkInduce {v : V | v ∈ C.supp ∧ c v = col} hp _)
-  exact ⟨c, hacyc_col false, hacyc_col true⟩
-
-/-- Set-partition form of the general `Δ ≤ 4`, `CliqueFree 5` forest bipartition theorem. -/
-theorem exists_forest_bipartition_of_degree_le_four
-    (hdeg : ∀ u : V, G.degree u ≤ 4) (hK5 : G.CliqueFree 5) :
-    ∃ A B : Set V, A ∪ B = Set.univ ∧ Disjoint A B ∧
-      (G.induce A).IsAcyclic ∧ (G.induce B).IsAcyclic := by
-  obtain ⟨c, hfalse, htrue⟩ :=
-    exists_forestColoring_of_degree_le_four_of_cliqueFree_five G hdeg hK5
-  refine ⟨{v | c v = false}, {v | c v = true}, ?_, ?_, hfalse, htrue⟩
-  · ext v; cases c v <;> simp
-  · rw [Set.disjoint_left]; intro v h0 h1; exact Bool.false_ne_true (h0.symm.trans h1)
-
-/-- Finset-partition form of the general `Δ ≤ 4`, `CliqueFree 5` forest bipartition theorem. -/
-theorem exists_finset_forest_bipartition_of_degree_le_four [DecidableEq V]
-    (hdeg : ∀ u : V, G.degree u ≤ 4) (hK5 : G.CliqueFree 5) :
-    ∃ A B : Finset V, A ∪ B = Finset.univ ∧ Disjoint A B ∧
-      (G.induce (A : Set V)).IsAcyclic ∧ (G.induce (B : Set V)).IsAcyclic := by
-  obtain ⟨c, hfalse, htrue⟩ :=
-    exists_forestColoring_of_degree_le_four_of_cliqueFree_five G hdeg hK5
-  refine ⟨Finset.univ.filter (fun v => c v = false), Finset.univ.filter (fun v => c v = true),
-    ?_, ?_, ?_, ?_⟩
-  · ext v; cases c v <;> simp
-  · rw [Finset.disjoint_left]; intro v h0 h1
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h0 h1
-    exact Bool.false_ne_true (h0.symm.trans h1)
-  · have hA : ((Finset.univ.filter (fun v => c v = false) : Finset V) : Set V) =
-        {v | c v = false} := by ext v; simp
-    rw [hA]
-    exact hfalse
-  · have hB : ((Finset.univ.filter (fun v => c v = true) : Finset V) : Set V) =
-        {v | c v = true} := by ext v; simp
-    rw [hB]
-    exact htrue
-
 omit [DecidableRel G.Adj] in
 /-- A finite simple graph `G` is isomorphic to `K₅` if and only if
 `Fintype.card V = 5 ∧ G = ⊤`. -/
@@ -1996,18 +1732,6 @@ theorem exists_forest_bipartition_of_connected_four_regular
   · ext v; cases c v <;> simp
   · rw [Set.disjoint_left]; intro v h0 h1; exact Bool.false_ne_true (h0.symm.trans h1)
 
-/-- Corollary with hypothesis `G ≠ ⊤`. -/
-theorem exists_forest_bipartition_of_connected_four_regular_ne_top
-    (hconn : G.Connected)
-    (hreg : G.IsRegularOfDegree 4)
-    (hne : G ≠ ⊤) :
-    ∃ A B : Set V, A ∪ B = Set.univ ∧ Disjoint A B ∧
-      (G.induce A).IsAcyclic ∧ (G.induce B).IsAcyclic := by
-  refine exists_forest_bipartition_of_connected_four_regular G hconn hreg ?_
-  rw [nonempty_iso_K5_iff_card_five_and_top G]
-  exact fun h => hne h.2
-
-/-- Corollary with hypothesis `Fintype.card V ≠ 5`. -/
 theorem exists_forest_bipartition_of_connected_four_regular_card_ne_five
     (hconn : G.Connected)
     (hreg : G.IsRegularOfDegree 4)
@@ -2018,88 +1742,11 @@ theorem exists_forest_bipartition_of_connected_four_regular_card_ne_five
   rw [nonempty_iso_K5_iff_card_five_and_top G]
   exact fun h => hcard h.1
 
-/-- Corollary using `G.maxDegree ≤ 4`. -/
-theorem exists_forest_bipartition_of_maxDegree_le_four
-    (hmax : G.maxDegree ≤ 4) (hK5 : G.CliqueFree 5) :
-    ∃ A B : Set V, A ∪ B = Set.univ ∧ Disjoint A B ∧
-      (G.induce A).IsAcyclic ∧ (G.induce B).IsAcyclic :=
-  exists_forest_bipartition_of_degree_le_four G
-    (fun u => (G.degree_le_maxDegree u).trans hmax) hK5
-
-/-- Finset-partition form for connected finite simple `4`-regular graphs other than `K₅`. -/
-theorem exists_finset_forest_bipartition_of_connected_four_regular [DecidableEq V]
-    (hconn : G.Connected)
-    (hreg : G.IsRegularOfDegree 4)
-    (hnotK5 : ¬ Nonempty (G ≃g (⊤ : SimpleGraph (Fin 5)))) :
-    ∃ A B : Finset V, A ∪ B = Finset.univ ∧ Disjoint A B ∧
-      (G.induce (A : Set V)).IsAcyclic ∧ (G.induce (B : Set V)).IsAcyclic := by
-  have hnot : ¬ (Fintype.card V = 5 ∧ G = ⊤) :=
-    (nonempty_iso_K5_iff_card_five_and_top G).not.mp hnotK5
-  obtain ⟨c, hfalse, htrue⟩ :=
-    exists_forestColoring_of_connected_degree_le_four G hconn (fun u => (hreg u).le) hnot
-  refine ⟨Finset.univ.filter (fun v => c v = false), Finset.univ.filter (fun v => c v = true),
-    ?_, ?_, ?_, ?_⟩
-  · ext v; cases c v <;> simp
-  · rw [Finset.disjoint_left]; intro v h0 h1
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at h0 h1
-    exact Bool.false_ne_true (h0.symm.trans h1)
-  · have hA : ((Finset.univ.filter (fun v => c v = false) : Finset V) : Set V) =
-        {v | c v = false} := by ext v; simp
-    rw [hA]
-    exact hfalse
-  · have hB : ((Finset.univ.filter (fun v => c v = true) : Finset V) : Set V) =
-        {v | c v = true} := by ext v; simp
-    rw [hB]
-    exact htrue
-
-/-- Sharpness: `K₅` does NOT admit a partition into two induced forests. -/
-theorem not_exists_forest_bipartition_K5 :
-    ¬ ∃ A B : Set (Fin 5), A ∪ B = Set.univ ∧ Disjoint A B ∧
-      ((⊤ : SimpleGraph (Fin 5)).induce A).IsAcyclic ∧
-      ((⊤ : SimpleGraph (Fin 5)).induce B).IsAcyclic := by
-  classical
-  rintro ⟨A, B, hunion, hdisj, hA, hB⟩
-  have htri : ∀ {S : Set (Fin 5)}, 3 ≤ S.toFinset.card →
-      ¬ ((⊤ : SimpleGraph (Fin 5)).induce S).IsAcyclic := by
-    intro S hcard hacyc
-    obtain ⟨x, y, z, hx, hy, hz, hxy, hxz, hyz⟩ :=
-      Finset.two_lt_card_iff.mp (by omega : 2 < S.toFinset.card)
-    have hxS : x ∈ S := Set.mem_toFinset.mp hx
-    have hyS : y ∈ S := Set.mem_toFinset.mp hy
-    have hzS : z ∈ S := Set.mem_toFinset.mp hz
-    let K := (⊤ : SimpleGraph (Fin 5)).induce S
-    let x' : S := ⟨x, hxS⟩
-    let y' : S := ⟨y, hyS⟩
-    let z' : S := ⟨z, hzS⟩
-    have h1 : K.Adj x' y' := hxy
-    have h2 : K.Adj y' z' := hyz
-    have h3 : K.Adj z' x' := hxz.symm
-    let cyc : K.Walk x' x' := .cons h1 (.cons h2 (.cons h3 .nil))
-    refine hacyc cyc ?_
-    rw [Walk.isCycle_iff_isPath_tail_and_le_length]
-    refine ⟨?_, by simp [cyc]⟩
-    rw [Walk.isPath_def]
-    simp [cyc, x', y', z', hyz, Ne.symm hxy, Ne.symm hxz]
-  have hsum : A.toFinset.card + B.toFinset.card = 5 := by
-    rw [← Finset.card_union_of_disjoint]
-    · have hun : A.toFinset ∪ B.toFinset = Finset.univ := by
-        ext x
-        have hx : x ∈ A ∪ B := by rw [hunion]; trivial
-        simpa using hx
-      rw [hun, Finset.card_univ, Fintype.card_fin]
-    · rw [Finset.disjoint_left]
-      intro x hxA hxB
-      exact Set.disjoint_left.mp hdisj (Set.mem_toFinset.mp hxA) (Set.mem_toFinset.mp hxB)
-  by_cases h3 : 3 ≤ A.toFinset.card
-  · exact htri h3 hA
-  · exact htri (by omega) hB
-
 end MainTheorems
 
 end ForestPartition
 
 end
-
 
 section -- FiveRegularCut
 
@@ -2119,13 +1766,6 @@ def crossGraph (G : SimpleGraph V) (p : V → Bool) : SimpleGraph V where
   Adj x y := G.Adj x y ∧ p x ≠ p y
   symm.symm _ _ h := ⟨h.1.symm, h.2.symm⟩
   loopless.irrefl _ h := h.2 rfl
-
-private noncomputable def cutPair (G : SimpleGraph V) (p : V → Bool) (x y : V) : ℤ := by
-  classical
-  exact if (crossGraph G p).Adj x y then 1 else 0
-
-noncomputable def cutScore (G : SimpleGraph V) (p : V → Bool) : ℤ :=
-  ∑ x, ∑ y, cutPair G p x y
 
 omit [Fintype V] in
 /-- A maximum cut leaves every original component connected after the
@@ -2154,184 +1794,13 @@ theorem crossing_reachable_of_maximal (G : SimpleGraph V) (p : V → Bool)
     simp [q, hdis, hsame]
   exact hdis ((maximal q (fun _ _ h => keep h)) gained).reachable
 
-theorem crossing_reachable_of_maximum (G : SimpleGraph V) (p : V → Bool)
-    (maximum : ∀ q, cutScore G q ≤ cutScore G p) {u v : V} (huv : G.Adj u v) :
-    (crossGraph G p).Reachable u v := by
-  classical
-  apply crossing_reachable_of_maximal G p _ huv
-  intro q keep u v gained
-  by_contra hno
-  have mono (x y : V) : cutPair G p x y ≤ cutPair G q x y := by
-    simp only [cutPair]
-    split_ifs <;> first | decide | solve_by_elim [keep]
-  have strict : cutPair G p u v < cutPair G q u v := by
-    simp [cutPair, hno, gained]
-  have whole : cutScore G p < cutScore G q := by
-    unfold cutScore
-    apply Finset.sum_lt_sum (fun x _ => Finset.sum_le_sum (fun y _ => mono x y))
-    exact ⟨u, mem_univ _, Finset.sum_lt_sum (fun y _ => mono u y) ⟨v, mem_univ _, strict⟩⟩
-  exact (maximum q).not_gt whole
-
-/-- A same-side neighbor contributes one, an opposite-side neighbor contributes
-minus one. Flipping a vertex gains the sum of these contributions. -/
-private noncomputable def gainPair (G : SimpleGraph V) (p : V → Bool) (u v : V) : ℤ := by
-  classical
-  exact if G.Adj u v then (if p u = p v then 1 else -1) else 0
-
-noncomputable def gain (G : SimpleGraph V) (p : V → Bool) (u : V) : ℤ :=
-  ∑ v, gainPair G p u v
-
 private noncomputable def flip (p : V → Bool) (u : V) : V → Bool := by
   classical
   exact fun v => if v = u then !(p v) else p v
 
-omit [Fintype V] in
-private theorem delta_pair [DecidableEq V] (G : SimpleGraph V) (p : V → Bool) (u x y : V) :
-    cutPair G (flip p u) x y - cutPair G p x y =
-      (if x = u then gainPair G p u y else 0) + (if y = u then gainPair G p u x else 0) := by
-  classical
-  by_cases hx : x = u <;> by_cases hy : y = u
-  · subst x; subst y; simp [cutPair, crossGraph, gainPair]
-  · subst x
-    cases hp : p u <;> cases hp' : p y <;> by_cases ha : G.Adj u y <;>
-      simp [cutPair, crossGraph, gainPair, flip, hy, hp, hp', ha]
-  · subst y
-    cases hp : p u <;> cases hp' : p x <;> by_cases ha : G.Adj u x <;>
-      simp [cutPair, crossGraph, gainPair, flip, hx, hp, hp', ha, G.adj_comm x u]
-  · by_cases hadj : G.Adj x y <;> by_cases hxy : p x = p y <;>
-      simp [cutPair, crossGraph, flip, hx, hy, hadj, hxy]
-
-private theorem cutScore_flip (G : SimpleGraph V) (p : V → Bool) (u : V) :
-    cutScore G (flip p u) - cutScore G p = 2 * gain G p u := by
-  classical
-  unfold gain cutScore
-  simp only [← Finset.sum_sub_distrib, delta_pair, Finset.sum_add_distrib]
-  simp [Finset.sum_ite_irrel, two_mul]
-
-theorem gain_nonpos_of_maximum (G : SimpleGraph V) (p : V → Bool)
-    (maximum : ∀ q, cutScore G q ≤ cutScore G p) (u : V) : gain G p u ≤ 0 := by
-  have := maximum (flip p u)
-  have := cutScore_flip G p u
-  omega
-
-private theorem gain_other_flip (G : SimpleGraph V) (p : V → Bool) {u v : V}
-    (hadj : G.Adj u v) (hop : p u ≠ p v) :
-    gain G (flip p u) v = gain G p v + 2 := by
-  classical
-  have hvu := hadj.ne.symm
-  have aux (x : V) : gainPair G (flip p u) v x = gainPair G p v x + (if x = u then 2 else 0) := by
-    by_cases hxu : x = u
-    · subst x
-      cases hu : p u <;> cases hv : p v <;> simp_all [gainPair, flip, hadj.symm]
-    · simp [gainPair, flip, hvu, hxu]
-  simp [gain, aux, Finset.sum_add_distrib]
-
-/-- Endpoints of a crossing edge in a maximum cut cannot both have exactly as
-many neighbors inside as outside. This is the two-vertex flip in Lemma 4(3). -/
-theorem separated_balanced_nonadjacent (G : SimpleGraph V) (p : V → Bool)
-    (maximum : ∀ q, cutScore G q ≤ cutScore G p) {u v : V}
-    (hop : p u ≠ p v) (hu : gain G p u = 0) (hv : gain G p v = 0) : ¬ G.Adj u v := by
-  intro hadj
-  have step := cutScore_flip G p u
-  have equ : cutScore G (flip p u) = cutScore G p := by omega
-  have second := gain_nonpos_of_maximum G (flip p u) (fun q => equ ▸ maximum q) v
-  have inc := gain_other_flip G p hadj hop
-  omega
-
-/-- Number of neighbors of a vertex which are on the same side of the cut. -/
-noncomputable def insideDegree (G : SimpleGraph V) (p : V → Bool) (u : V) : ℕ := by
-  classical
-  exact (univ.filter (fun v => G.Adj u v ∧ p u = p v)).card
-
-private theorem gain_eq (G : SimpleGraph V) [DecidableRel G.Adj] (p : V → Bool) (u : V) :
-    gain G p u = 2 * (insideDegree G p u : ℤ) - G.degree u := by
-  classical
-  have terms (v : V) : gainPair G p u v = 2 * (if G.Adj u v ∧ p u = p v then (1 : ℤ) else 0) -
-      (if G.Adj u v then 1 else 0) := by
-    by_cases ha : G.Adj u v <;> by_cases hp : p u = p v <;> simp [gainPair, ha, hp]
-  simp only [gain, terms, Finset.sum_sub_distrib, ← Finset.mul_sum, Finset.sum_boole]
-  simp only [insideDegree, ← G.card_neighborFinset_eq_degree u, neighborFinset_eq_filter]
-  congr 4
-  ext v
-  simp
-
-private theorem gain_remove_matching (G : SimpleGraph V) (M : G.Subgraph)
-    (hM : M.IsPerfectMatching) (p : V → Bool) (u : V) :
-    gain G p u ≤ gain (G \ M.spanningCoe) p u + 1 := by
-  classical
-  obtain ⟨w, hw, huni⟩ := hM.1 (hM.2 u)
-  have aux (v : V) : gainPair G p u v = gainPair (G \ M.spanningCoe) p u v +
-      (if v = w then gainPair G p u w else 0) := by
-    by_cases hv : v = w
-    · subst v; simp [gainPair, hw, sdiff_adj, Subgraph.spanningCoe_adj]
-    · have hnot : ¬ M.Adj u v := fun hh => hv (huni v hh)
-      simp [gainPair, sdiff_adj, Subgraph.spanningCoe_adj, hnot, hv]
-  have hsum := Finset.sum_congr (s₁ := univ) rfl (fun v _ => aux v)
-  simp only [Finset.sum_add_distrib, Finset.sum_ite_eq', mem_univ, if_true] at hsum
-  change gain G p u = gain (G \ M.spanningCoe) p u + gainPair G p u w at hsum
-  have hle : gainPair G p u w ≤ 1 := by
-    unfold gainPair
-    split_ifs <;> decide
-  omega
-
-/-- A maximum cut for the nonmatching edges can be refined by maximizing the
-whole cut on the tied cuts. Both maxima are taken over a finite set. -/
-private theorem exists_lex_cut (H G : SimpleGraph V) :
-    ∃ p : V → Bool, (∀ q, cutScore H q ≤ cutScore H p) ∧
-      ∀ q, cutScore H q = cutScore H p → cutScore G q ≤ cutScore G p := by
-  classical
-  obtain ⟨p, _, hp⟩ := univ.exists_max_image (cutScore H) univ_nonempty
-  let tied := univ.filter (fun q => cutScore H q = cutScore H p)
-  have ht : tied.Nonempty := ⟨p, by simp [tied]⟩
-  obtain ⟨r, hr, hrmax⟩ := tied.exists_max_image (cutScore G) ht
-  have he : cutScore H r = cutScore H p := (mem_filter.mp hr).2
-  exact ⟨r, fun q => he ▸ hp q (mem_univ _), fun q hq => hrmax q (by simp [tied, hq, he])⟩
-
-/-- Section 4, Lemma 4 for simple graphs. Removing the given perfect matching
-gives the residual graph. All internal degrees in the full graph are at most
-two, the crossing residual edges preserve reachability, and the residual has
-no crossing edge between two vertices of internal residual degree two. -/
-theorem exists_matching_cut (G : SimpleGraph V) [DecidableRel G.Adj]
-    (regular : G.IsRegularOfDegree 5) (M : G.Subgraph) (hm : M.IsPerfectMatching) :
-    let H := G \ M.spanningCoe
-    ∃ p : V → Bool, (∀ u, insideDegree G p u ≤ 2) ∧
-      (∀ u v, H.Adj u v → (crossGraph H p).Reachable u v) ∧
-      (∀ u v, p u ≠ p v → insideDegree H p u = 2 → insideDegree H p v = 2 → ¬ H.Adj u v) := by
-  classical
-  let H := G \ M.spanningCoe
-  obtain ⟨p, hmax, htie⟩ := exists_lex_cut H G
-  refine ⟨p, ?_, fun u v huv => crossing_reachable_of_maximum H p hmax huv, ?_⟩
-  · intro u
-    by_contra! hlarge
-    have gpos : 0 < gain G p u := by rw [gain_eq, regular u]; omega
-    have hcomp := gain_remove_matching G M hm p u
-    change gain G p u ≤ gain H p u + 1 at hcomp
-    have hneg := gain_nonpos_of_maximum H p hmax u
-    have hflip := cutScore_flip H p u
-    have heq : cutScore H (flip p u) = cutScore H p := by omega
-    have hle := htie (flip p u) heq
-    have := cutScore_flip G p u
-    omega
-  · intro u v hop hdu hdv
-    have hreg (x : V) : H.degree x = 4 := by
-      obtain ⟨y, hy, huniq⟩ := hm.1 (hm.2 x)
-      have diff : H.neighborFinset x = (G.neighborFinset x).erase y := by
-        ext z
-        simpa only [H, mem_neighborFinset, sdiff_adj, Subgraph.spanningCoe_adj, mem_erase] using
-          (show G.Adj x z ∧ ¬ M.Adj x z ↔ z ≠ y ∧ G.Adj x z from by
-            have hmem : M.Adj x z ↔ z = y := ⟨fun h => huniq z h, fun e => e ▸ hy⟩
-            tauto)
-      rw [← H.card_neighborFinset_eq_degree, diff, Finset.card_erase_of_mem, G.card_neighborFinset_eq_degree,
-        regular x]
-      exact (G.mem_neighborFinset _ _).mpr (M.adj_sub hy)
-    apply separated_balanced_nonadjacent H p hmax hop
-    · rw [gain_eq, hreg, hdu]; decide
-    · rw [gain_eq, hreg, hdv]; decide
-
 end Kostochka.FiveRegular
 
 end
-
 
 section -- DegreeFourCut
 
@@ -2513,7 +1982,6 @@ end Kostochka.Cut
 
 end
 
-
 section -- ForestOrder
 
 /- Finite forests admit a leaf deletion order. Conversely, the maximal vertex
@@ -2627,7 +2095,6 @@ theorem forestCut_iff_induce (c : V → Bool) :
 end Kostochka.Cut
 
 end
-
 
 section -- Factors
 
@@ -2985,12 +2452,6 @@ instance instDecidableRelInternalGraph (G : SimpleGraph V) [DecidableRel G.Adj] 
 instance instDecidableRelCrossingGraph (G : SimpleGraph V) [DecidableRel G.Adj] (c : V → Bool) :
     DecidableRel (crossingGraph G c).Adj :=
   fun u v => inferInstanceAs (Decidable (G.Adj u v ∧ c u ≠ c v))
-
-lemma internalGraph_le (G : SimpleGraph V) (c : V → Bool) : internalGraph G c ≤ G :=
-  fun _ _ h => h.1
-
-lemma crossingGraph_le (G : SimpleGraph V) (c : V → Bool) : crossingGraph G c ≤ G :=
-  fun _ _ h => h.1
 
 lemma degree_internal_add_crossing [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (c : V → Bool) (v : V) :
@@ -3525,207 +2986,11 @@ theorem exists_two_factor_partition_of_bipartition [Fintype V] [DecidableEq V]
       rw [Finset.card_pair hvw, hcard₂] at hle
       omega
 
-private lemma induce_isCycle_of_internal_isCycle {G : SimpleGraph V} {c : V → Bool} {b : Bool}
-    {u : V} (hcu : c u = b) {p : (internalGraph G c).Walk u u} (hp : p.IsCycle) :
-    ∃ q : (G.induce {v | c v = b}).Walk ⟨u, hcu⟩ ⟨u, hcu⟩, q.IsCycle := by
-  have hconst : ∀ x ∈ p.support, c x = b := by
-    have hwalk : ∀ {a d : V} (q : (internalGraph G c).Walk a d),
-        ∀ x ∈ q.support, c x = c a := by
-      intro a d q
-      induction q with
-      | nil =>
-        intro x hx
-        rw [Walk.mem_support_nil_iff.mp hx]
-      | @cons a d e hadj q ih =>
-        intro x hx
-        rw [Walk.support_cons, List.mem_cons] at hx
-        rcases hx with rfl | hx
-        · rfl
-        · exact (ih x hx).trans hadj.2.symm
-    intro x hx
-    exact (hwalk p x hx).trans hcu
-  let pG : G.Walk u u := p.mapLe (internalGraph_le G c)
-  have hpG_supp : ∀ x ∈ pG.support, x ∈ ({v | c v = b} : Set V) := by
-    intro x hx
-    rw [Walk.support_mapLe_eq_support] at hx
-    exact hconst x hx
-  let q : (G.induce {v | c v = b}).Walk ⟨u, hcu⟩ ⟨u, hcu⟩ := pG.induce {v | c v = b} hpG_supp
-  have hmap : q.map (Embedding.induce {v | c v = b}).toHom = pG := Walk.map_induce pG hpG_supp
-  refine ⟨q, ?_⟩
-  rw [Walk.isCycle_def, Walk.isTrail_def]
-  refine ⟨?_, ?_, ?_⟩
-  · refine List.Nodup.of_map (Sym2.map (Embedding.induce (G := G) {v | c v = b}).toHom) ?_
-    rw [← Walk.edges_map, hmap]
-    exact (Walk.edges_mapLe_eq_edges (internalGraph_le G c) p).symm ▸ hp.isTrail.edges_nodup
-  · intro hnil
-    have hlen := congrArg Walk.length hmap
-    rw [Walk.length_map, hnil, Walk.length_nil] at hlen
-    have hplen : p.length = 0 := by simpa [pG, Walk.length_mapLe] using hlen.symm
-    exact hp.not_nil (Walk.length_eq_zero_iff.mp hplen)
-  · refine List.Nodup.of_map (Embedding.induce (G := G) {v | c v = b}).toHom ?_
-    rw [List.map_tail, ← Walk.support_map, hmap]
-    exact congrArg List.tail (Walk.support_mapLe_eq_support (internalGraph_le G c) p) ▸ hp.support_nodup
-
-/-- Equivalence between acyclicity of `internalGraph G c` and acyclicity of both induced pieces. -/
-lemma internalGraph_isAcyclic_iff_induce (G : SimpleGraph V) (c : V → Bool) :
-    (internalGraph G c).IsAcyclic ↔
-      (G.induce {v | c v = true}).IsAcyclic ∧ (G.induce {v | c v = false}).IsAcyclic := by
-  constructor
-  · intro h
-    constructor
-    · let fT : G.induce {v | c v = true} →g internalGraph G c :=
-        ⟨Subtype.val, fun {u v} huv => ⟨huv, u.2.trans v.2.symm⟩⟩
-      exact h.comap fT Subtype.val_injective
-    · let fF : G.induce {v | c v = false} →g internalGraph G c :=
-        ⟨Subtype.val, fun {u v} huv => ⟨huv, u.2.trans v.2.symm⟩⟩
-      exact h.comap fF Subtype.val_injective
-  · rintro ⟨ht, hf⟩ u p hp
-    cases hcu : c u with
-    | true =>
-      obtain ⟨q, hq⟩ := induce_isCycle_of_internal_isCycle hcu hp
-      exact ht q hq
-    | false =>
-      obtain ⟨q, hq⟩ := induce_isCycle_of_internal_isCycle hcu hp
-      exact hf q hq
-
-/-- The degree of a vertex in `internalGraph G c` equals its degree in its induced piece. -/
-lemma degree_internalGraph_eq_degree_induce [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (c : V → Bool) (b : Bool) (u : {v : V // c v = b}) :
-    (internalGraph G c).degree u.1 = (G.induce {v | c v = b}).degree u := by
-  rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-  refine Finset.card_bij
-    (fun w hw => ⟨w, ((mem_neighborFinset _ _ _).mp hw).2.symm.trans u.2⟩) ?_ ?_ ?_
-  · intro w hw
-    rw [mem_neighborFinset] at hw ⊢
-    exact hw.1
-  · intro w₁ _ w₂ _ h
-    exact congrArg Subtype.val h
-  · intro w hw
-    rw [mem_neighborFinset] at hw
-    refine ⟨w.1, ?_, Subtype.ext rfl⟩
-    rw [mem_neighborFinset]
-    exact ⟨hw, u.2.trans w.2.symm⟩
-
-private lemma degree_internalGraph_eq_degree_induce_set [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (S : Set V) [DecidablePred (· ∈ S)] (u : S) :
-    (internalGraph G (fun v => decide (v ∈ S))).degree u.1 = (G.induce S).degree u := by
-  rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-  refine Finset.card_bij
-    (fun w hw => ⟨w, by
-      have h := ((mem_neighborFinset _ _ _).mp hw).2
-      simpa [u.2] using h.symm⟩) ?_ ?_ ?_
-  · intro w hw
-    rw [mem_neighborFinset] at hw ⊢
-    exact hw.1
-  · intro w₁ _ w₂ _ h
-    exact congrArg Subtype.val h
-  · intro w hw
-    rw [mem_neighborFinset] at hw
-    refine ⟨w.1, ?_, Subtype.ext rfl⟩
-    rw [mem_neighborFinset]
-    exact ⟨hw, by simp [u.2, w.2]⟩
-
-private lemma degree_internalGraph_eq_degree_induce_compl [Fintype V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (S : Set V) [DecidablePred (· ∈ S)] (u : (Sᶜ : Set V)) :
-    (internalGraph G (fun v => decide (v ∈ S))).degree u.1 = (G.induce Sᶜ).degree u := by
-  rw [← card_neighborFinset_eq_degree, ← card_neighborFinset_eq_degree]
-  refine Finset.card_bij
-    (fun w hw => ⟨w, by
-      have h := ((mem_neighborFinset _ _ _).mp hw).2
-      have hu : u.1 ∉ S := u.2
-      simpa [hu] using h.symm⟩) ?_ ?_ ?_
-  · intro w hw
-    rw [mem_neighborFinset] at hw ⊢
-    exact hw.1
-  · intro w₁ _ w₂ _ h
-    exact congrArg Subtype.val h
-  · intro w hw
-    rw [mem_neighborFinset] at hw
-    refine ⟨w.1, ?_, Subtype.ext rfl⟩
-    rw [mem_neighborFinset]
-    have hu : u.1 ∉ S := u.2
-    have hw' : w.1 ∉ S := w.2
-    exact ⟨hw, by simp [hu, hw']⟩
-
-/-- **Core of Kostochka (1996) Lemma 2** (induced-pieces & `maxDegree` formulation).
-
-Given a finite 4-regular simple graph `G` and a vertex bipartition `S : Set V` (with `DecidablePred`
-membership) such that:
-- `G.induce S` and `G.induce Sᶜ` are forests (`IsAcyclic`) of `maxDegree ≤ 2`, and
-- the spanning subgraph of crossing edges between `S` and `Sᶜ` is connected,
-
-there exist two edge-disjoint 2-factors `F₁, F₂` with `F₁ ⊔ F₂ = G` such that at every vertex any
-two distinct incident internal edges belong to different factors. -/
-theorem exists_two_factor_partition_of_induced_forests [Fintype V] [DecidableEq V]
-    (G : SimpleGraph V) [DecidableRel G.Adj] (S : Set V) [DecidablePred (· ∈ S)]
-    (hreg : G.IsRegularOfDegree 4)
-    (hacycS : (G.induce S).IsAcyclic)
-    (hacycSc : (G.induce Sᶜ).IsAcyclic)
-    (hmaxS : (G.induce S).maxDegree ≤ 2)
-    (hmaxSc : (G.induce Sᶜ).maxDegree ≤ 2)
-    (hcross : (crossingGraph G (fun v => decide (v ∈ S))).Connected) :
-    ∃ (F₁ F₂ : SimpleGraph V),
-      F₁ ⊔ F₂ = G ∧
-      Disjoint F₁ F₂ ∧
-      (∀ [F₁.LocallyFinite], F₁.IsRegularOfDegree 2) ∧
-      (∀ [F₂.LocallyFinite], F₂.IsRegularOfDegree 2) ∧
-      (∀ u v w : V, v ≠ w →
-        G.Adj u v → G.Adj u w →
-        ((u ∈ S ∧ v ∈ S ∧ w ∈ S) ∨ (u ∉ S ∧ v ∉ S ∧ w ∉ S)) →
-        ¬ (F₁.Adj u v ∧ F₁.Adj u w) ∧ ¬ (F₂.Adj u v ∧ F₂.Adj u w)) := by
-  let c : V → Bool := fun v => decide (v ∈ S)
-  have hsetT : {v : V | c v = true} = S := by
-    ext v
-    simp [c]
-  have hsetF : {v : V | c v = false} = Sᶜ := by
-    ext v
-    simp [c]
-  have hacyc : (internalGraph G c).IsAcyclic := by
-    rw [internalGraph_isAcyclic_iff_induce]
-    exact ⟨hsetT ▸ hacycS, hsetF ▸ hacycSc⟩
-  have hdeg_int : ∀ v : V, (internalGraph G c).degree v ≤ 2 := by
-    intro v
-    by_cases hv : v ∈ S
-    · rw [degree_internalGraph_eq_degree_induce_set G S ⟨v, hv⟩]
-      exact (degree_le_maxDegree (G.induce S) ⟨v, hv⟩).trans hmaxS
-    · rw [degree_internalGraph_eq_degree_induce_compl G S ⟨v, hv⟩]
-      exact (degree_le_maxDegree (G.induce Sᶜ) ⟨v, hv⟩).trans hmaxSc
-  obtain ⟨F₁, F₂, hsup, hdisj, hreg₁, hreg₂, hsep⟩ :=
-    exists_two_factor_partition_of_bipartition G c hreg hacyc hdeg_int hcross
-  refine ⟨F₁, F₂, hsup, hdisj, hreg₁, hreg₂, ?_⟩
-  intro u v w hvw huv huw hsame
-  have hcu_v : c u = c v := by
-    rcases hsame with ⟨hu, hv, _⟩ | ⟨hu, hv, _⟩ <;> simp [c, hu, hv]
-  have hcu_w : c u = c w := by
-    rcases hsame with ⟨hu, _, hw⟩ | ⟨hu, _, hw⟩ <;> simp [c, hu, hw]
-  exact hsep u v w hvw ⟨huv, hcu_v⟩ ⟨huw, hcu_w⟩
-
-/-- Characterization of edges in `crossingGraph` for a set-defined bipartition `S`. -/
-lemma crossingGraph_decide_adj (G : SimpleGraph V) (S : Set V) [DecidablePred (· ∈ S)] (u v : V) :
-    (crossingGraph G (fun x => decide (x ∈ S))).Adj u v ↔ G.Adj u v ∧ (u ∈ S ↔ v ∉ S) := by
-  change (G.Adj u v ∧ decide (u ∈ S) ≠ decide (v ∈ S)) ↔ G.Adj u v ∧ (u ∈ S ↔ v ∉ S)
-  by_cases hu : u ∈ S <;> by_cases hv : v ∈ S <;> simp [hu, hv]
-
-/-- Given a partition `F₁ ⊔ F₂ = G` such that two edges `u~v` and `u~w` of `G` do not lie in the
-same factor, one lies in `F₁` and the other in `F₂`. -/
-lemma mem_opposite_factors_of_not_same {G F₁ F₂ : SimpleGraph V}
-    (hsup : F₁ ⊔ F₂ = G) {u v w : V} (huv : G.Adj u v) (huw : G.Adj u w)
-    (hsep : ¬ (F₁.Adj u v ∧ F₁.Adj u w) ∧ ¬ (F₂.Adj u v ∧ F₂.Adj u w)) :
-    (F₁.Adj u v ∧ F₂.Adj u w) ∨ (F₂.Adj u v ∧ F₁.Adj u w) := by
-  have hv : F₁.Adj u v ∨ F₂.Adj u v := by
-    rw [← hsup] at huv
-    exact huv
-  have hw : F₁.Adj u w ∨ F₂.Adj u w := by
-    rw [← hsup] at huw
-    exact huw
-  tauto
-
 end MainTheorems
 
 end Kostochka
 
 end
-
 
 section -- FourFactors
 
@@ -3785,7 +3050,6 @@ theorem fourFactors {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [
 end Kostochka.Cut
 
 end
-
 
 section -- DegreeFourPaths
 
@@ -3854,22 +3118,6 @@ theorem Extension.edgeColors {a b : Color} {vs : List (Option Color)} (h : Exten
     | zero => simpa [g,hf0] using And.intro hne (And.intro ha ht)
     | succ i => exact hf i (by simpa using hi)
 
-/-- The same construction with explicit wraparound for a nonempty cyclic factor. -/
-theorem Extension.cyclicColors {a : Color} {vs : List (Option Color)}
-    (h : Extension a vs a) : ∃ f : Fin vs.length → Color,
-      ∀ i : Fin vs.length,
-        let j : Fin vs.length := ⟨(i.val + 1) % vs.length, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩
-        f i ≠ f j ∧ vs[i.val] ≠ some (f i) ∧ vs[i.val] ≠ some (f j) := by
-  obtain ⟨f, hf0, hfl, hf⟩ := h.edgeColors
-  refine ⟨fun i => f i.val, fun i => ?_⟩
-  have he : f ((i.val + 1) % vs.length) = f (i.val + 1) := by
-    by_cases hlast : i.val + 1 = vs.length
-    · simp [hlast, hf0, hfl]
-    · rw [Nat.mod_eq_of_lt (by omega)]
-  simpa only [he] using hf i.val i.isLt
-
-/-- A nonempty gap between two adjacent-vertex pairs. There is an uncolored vertex
-at either end, and no two precolored vertices in the gap are adjacent. -/
 inductive Gap where
   | one
   | extra (rest : Gap)
@@ -3948,34 +3196,6 @@ theorem pair_extension (p : Pair) : Extension p.right p.vertices p.left := by
   exact .cons hzr.symm (by simpa using p.ne) (by simpa using hzl.symm)
     (.cons hzl (by simpa using hzr.symm) (by simpa using p.ne.symm) (.nil _))
 
-/-- The part of a cyclic factor following its first adjacent pair, ending immediately
-before that same pair. The last gap is the wraparound gap. -/
-def between (last : Gap) : List (Gap × Pair) → List (Option Color)
-  | [] => last.vertices
-  | (g, p) :: ps => g.vertices ++ (p.vertices ++ between last ps)
-
-def canClose (last : Gap) (target : Color) (fromColor : Color) : List (Gap × Pair) → Prop
-  | [] => fromColor ≠ target ∨ last.resets fromColor
-  | (g, p) :: ps => (fromColor ≠ p.right ∨ g.resets fromColor) ∧
-      canClose last target p.left ps
-
-private theorem between_extension (last : Gap) (target a : Color) (ps : List (Gap × Pair))
-    (h : canClose last target a ps) : Extension a (between last ps) target := by
-  induction ps generalizing a with
-  | nil => exact (gap_iff _ _ _).mpr h
-  | cons head tail ih =>
-    obtain ⟨g, p⟩ := head
-    exact append ((gap_iff _ _ _).mpr h.1) (append (pair_extension p) (ih _ h.2))
-
-/-- Edge extension on a cyclic factor containing precolored pairs. Each isolated
-vertex of the chosen color class appears in one of the gaps. -/
-theorem cycle_paired (p : Pair) (gaps : List (Gap × Pair)) (last : Gap)
-    (h : canClose last p.right p.left gaps) :
-    Extension p.right (p.vertices ++ between last gaps) p.right :=
-  append (pair_extension p) (between_extension _ _ _ _ h)
-
-/-- A cyclic factor without adjacent prescribed vertices can be cut at any one
-vertex. The rest is a gap, and the two incident edge colors at the cut are distinct. -/
 theorem cycle_isolated (v : Option Color) (g : Gap) :
     ∃ a, Extension a (v :: g.vertices) a := by
   have h : ∃ a b : Color, a ≠ b ∧ v ≠ some a ∧ v ≠ some b := by
@@ -3991,7 +3211,6 @@ theorem cycle_isolated (v : Option Color) (g : Gap) :
 end Kostochka.Path
 
 end
-
 
 section -- DegreeFourLayout
 
@@ -4072,11 +3291,6 @@ private theorem mates_perm (r l : V) (bs : List (Block V)) :
     refine ((ih u).cons v).trans ?_
     exact ((List.Perm.swap _ _ _).cons _).trans ((List.Perm.swap _ _ _).trans ((List.Perm.swap _ _ _).cons _))
 
-theorem Layout.ends_mates_perm_pairs (L : Layout V) : (ends L.mates).Perm (ends L.pairs) := by
-  cases L with
-  | isolated => exact .refl _
-  | paired p bs last => exact mates_perm p.2 p.1 bs
-
 private theorem pairEnds_sublist (last : VertexGap V) (bs : List (Block V)) :
     (ends (bs.map Prod.snd)).Sublist ((restTags last bs).map Prod.fst) := by
   induction bs with
@@ -4125,67 +3339,6 @@ theorem Layout.pair_subword {q : PairV V} (L : Layout V) (hq : q ∈ L.pairs) :
 a doubled unmarked separator or a repeated prescribed color in the gap suffices. -/
 def allows (c : V → Path.Color) (g : VertexGap V) (x y : V) : Prop :=
   c x ≠ c y ∨ (g.colors c).resets (c x)
-
-/-- A prescribed vertex of the boundary color permits the exception in Lemma 3(c). -/
-theorem allows_of_inner_color (c : V → Path.Color) (g : VertexGap V) (x y z : V)
-    (hz : (z,true) ∈ g.tags) (hc : c z = c x) : allows c g x y := by
-  apply Or.inr
-  induction g with
-  | one => simp [VertexGap.tags] at hz
-  | extra => trivial
-  | mark u v s ih =>
-    change c x = c v ∨ (s.colors c).resets (c x)
-    rcases (by simpa [VertexGap.tags] using hz : z = v ∨ (z,true) ∈ s.tags) with rfl | hm
-    · exact .inl hc.symm
-    · exact .inr (ih hm)
-
-/-- Two consecutive unmarked vertices anywhere in the gap permit Lemma 3(b). -/
-def VertexGap.hasDouble : VertexGap V → Prop
-  | .one _ => False
-  | .extra _ _ => True
-  | .mark _ _ rest => rest.hasDouble
-
-private def doubleIn (xs : List (V × Bool)) : Prop :=
-  ∃ a u v b, xs = a ++ (u,false) :: (v,false) :: b
-
-private theorem doubleIn_cons {z : V × Bool} {xs : List (V × Bool)} :
-    doubleIn (z :: xs) ↔ (z.2 = false ∧ ∃ v b, xs = (v,false) :: b) ∨ doubleIn xs := by
-  constructor
-  · rintro ⟨a,u,v,b,h⟩
-    cases a with
-    | nil =>
-      obtain ⟨hz,hx⟩ := List.cons.inj h
-      exact .inl ⟨hz ▸ rfl,v,b,hx⟩
-    | cons w a =>
-      exact .inr ⟨a,u,v,b,(List.cons.inj h).2⟩
-  · rintro (⟨hz,v,b,rfl⟩ | ⟨a,u,v,b,rfl⟩)
-    · exact ⟨[], z.1, v, b, by cases z; simp_all⟩
-    · exact ⟨z::a,u,v,b,rfl⟩
-
-theorem VertexGap.hasDouble_of_subword (g : VertexGap V) (a : List (V × Bool)) (u v : V)
-    (b : List (V × Bool)) (sub : g.tags = a ++ (u,false) :: (v,false) :: b) : g.hasDouble := by
-  have h : doubleIn g.tags := ⟨a,u,v,b,sub⟩
-  clear sub
-  induction g with
-  | one w =>
-    obtain ⟨p,u,v,s,h⟩ := h
-    have hl := congrArg List.length h
-    simp [tags] at hl
-    omega
-  | extra => trivial
-  | mark x y g ih =>
-    change doubleIn ((x,false) :: (y,true) :: g.tags) at h
-    rcases doubleIn_cons.mp h with ⟨_,u,b,hu⟩ | h
-    · simp at hu
-    · exact ih ((doubleIn_cons.mp h).resolve_left (by simp))
-
-theorem allows_of_double (c : V → Path.Color) (g : VertexGap V) (x y : V)
-    (hd : g.hasDouble) : allows c g x y := by
-  apply Or.inr
-  induction g with
-  | one => exact hd.elim
-  | extra => trivial
-  | mark u v g ih => exact Or.inr (ih hd)
 
 def accepts (c : V → Path.Color) (closing left : V) (last : VertexGap V) : List (Block V) → Prop
   | [] => allows c last left closing
@@ -4250,7 +3403,6 @@ theorem Layout.extension (L : Layout V) (c : V → Path.Color)
 end Kostochka.Four
 
 end
-
 
 section -- DegreeFourCycles
 
@@ -4416,7 +3568,6 @@ end Kostochka.Four
 
 end
 
-
 section -- DegreeFourMatching
 
 /- Coloring the auxiliary graph in the last step of Kostochka's Theorem 1.
@@ -4491,7 +3642,6 @@ theorem forest_add_matching (G extra H : SimpleGraph V) [DecidableRel G.Adj]
 end Kostochka.Cut
 
 end
-
 
 section -- DegreeFourMates
 
@@ -4589,7 +3739,6 @@ end Kostochka.Four
 
 end
 
-
 section -- DegreeFour
 
 /- The disjoint-palette construction at the end of Section 3 of A. V. Kostochka,
@@ -4643,7 +3792,6 @@ theorem six_of_palettes (side : V → Bool) (factor : G.edgeSet → Bool)
 end Kostochka.Four
 
 end
-
 
 section -- DegreeFourPalette
 
@@ -4709,7 +3857,6 @@ private theorem coords_colors {n : ℕ} (hn : 3 ≤ n) (c : Fin n → Option Pat
     · rw [Nat.mod_eq_of_lt (by omega)]
   have value : (List.ofFn c)[i.val]'(by simp) = c i := List.getElem_ofFn _
   simpa only [he,value] using hf i.val (by simp)
-
 
 /-- Edge-color a 2-regular graph from extensions around each of its component cycles. -/
 theorem Atlas.avoiding_of_extensions (A : Atlas F) (hc : F.IsCycles) (label : V → Option Path.Color)
@@ -4810,7 +3957,6 @@ end Kostochka.Four
 
 end
 
-
 section -- DegreeFourFactors
 
 /- Use the split property of the two factors to exclude three successive marks. -/
@@ -4869,7 +4015,6 @@ theorem six_of_ordered_factors_with_parser [Fintype V] [DecidableEq V]
 end Kostochka.Four
 
 end
-
 
 section -- DegreeFourParser
 
@@ -5461,7 +4606,6 @@ end Kostochka.Four.Parser
 
 end
 
-
 section -- DegreeFourOrdered
 
 /- Transfer the circular parser's tagged lists to the factor palettes. -/
@@ -5551,7 +4695,6 @@ end Kostochka.Four
 
 end
 
-
 section -- FourBound
 
 /- Kostochka's six-color theorem for all finite simple graphs of maximum
@@ -5599,7 +4742,6 @@ theorem six_colors_of_degree_le_four {V : Type} [Fintype V] [DecidableEq V]
 end TotalFive
 
 end
-
 
 namespace OMA.TotalC4R2
 

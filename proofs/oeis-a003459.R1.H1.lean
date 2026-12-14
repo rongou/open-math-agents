@@ -212,323 +212,6 @@ private lemma cover_case {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
     (exists_submultiset (Nat.digits 10 p) hadm a1 a3 a7 a9 h1 h3 h7 h9)
     (cover_of_checkMod7 hchk)
 
-private lemma ex_0_1_1_1 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 0) (h3 : (Nat.digits 10 p).count 3 = 1)
-    (h7 : (Nat.digits 10 p).count 7 = 1) (h9 : (Nat.digits 10 p).count 9 = 1) : False :=
-  exact_case hperm hadm 0 1 1 1 h1 h3 h7 h9 [3, 7, 9] 7 139 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_1_0_1_1 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 1) (h3 : (Nat.digits 10 p).count 3 = 0)
-    (h7 : (Nat.digits 10 p).count 7 = 1) (h9 : (Nat.digits 10 p).count 9 = 1) : False :=
-  exact_case hperm hadm 1 0 1 1 h1 h3 h7 h9 [1, 9, 7] 7 113 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_1_1_0_1 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 1) (h3 : (Nat.digits 10 p).count 3 = 1)
-    (h7 : (Nat.digits 10 p).count 7 = 0) (h9 : (Nat.digits 10 p).count 9 = 1) : False :=
-  exact_case hperm hadm 1 1 0 1 h1 h3 h7 h9 [1, 3, 9] 7 133 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_1_1_1_0 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 1) (h3 : (Nat.digits 10 p).count 3 = 1)
-    (h7 : (Nat.digits 10 p).count 7 = 1) (h9 : (Nat.digits 10 p).count 9 = 0) : False :=
-  exact_case hperm hadm 1 1 1 0 h1 h3 h7 h9 [1, 3, 7] 17 43 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_0_0_2_2 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 0) (h3 : (Nat.digits 10 p).count 3 = 0)
-    (h7 : (Nat.digits 10 p).count 7 = 2) (h9 : (Nat.digits 10 p).count 9 = 2) : False :=
-  exact_case hperm hadm 0 0 2 2 h1 h3 h7 h9 [7, 7, 9, 9] 11 907 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_0_1_1_2 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 0) (h3 : (Nat.digits 10 p).count 3 = 1)
-    (h7 : (Nat.digits 10 p).count 7 = 1) (h9 : (Nat.digits 10 p).count 9 = 2) : False :=
-  exact_case hperm hadm 0 1 1 2 h1 h3 h7 h9 [3, 9, 7, 9] 7 1399 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_0_1_2_1 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 0) (h3 : (Nat.digits 10 p).count 3 = 1)
-    (h7 : (Nat.digits 10 p).count 7 = 2) (h9 : (Nat.digits 10 p).count 9 = 1) : False :=
-  exact_case hperm hadm 0 1 2 1 h1 h3 h7 h9 [3, 7, 7, 9] 29 337 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_0_2_0_2 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 0) (h3 : (Nat.digits 10 p).count 3 = 2)
-    (h7 : (Nat.digits 10 p).count 7 = 0) (h9 : (Nat.digits 10 p).count 9 = 2) : False :=
-  exact_case hperm hadm 0 2 0 2 h1 h3 h7 h9 [3, 3, 9, 9] 3 3311 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_0_2_1_1 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 0) (h3 : (Nat.digits 10 p).count 3 = 2)
-    (h7 : (Nat.digits 10 p).count 7 = 1) (h9 : (Nat.digits 10 p).count 9 = 1) : False :=
-  exact_case hperm hadm 0 2 1 1 h1 h3 h7 h9 [3, 7, 3, 9] 7 1339 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_0_2_2_0 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 0) (h3 : (Nat.digits 10 p).count 3 = 2)
-    (h7 : (Nat.digits 10 p).count 7 = 2) (h9 : (Nat.digits 10 p).count 9 = 0) : False :=
-  exact_case hperm hadm 0 2 2 0 h1 h3 h7 h9 [3, 3, 7, 7] 11 703 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_1_0_1_2 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 1) (h3 : (Nat.digits 10 p).count 3 = 0)
-    (h7 : (Nat.digits 10 p).count 7 = 1) (h9 : (Nat.digits 10 p).count 9 = 2) : False :=
-  exact_case hperm hadm 1 0 1 2 h1 h3 h7 h9 [1, 7, 9, 9] 13 767 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_1_0_2_1 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 1) (h3 : (Nat.digits 10 p).count 3 = 0)
-    (h7 : (Nat.digits 10 p).count 7 = 2) (h9 : (Nat.digits 10 p).count 9 = 1) : False :=
-  exact_case hperm hadm 1 0 2 1 h1 h3 h7 h9 [1, 7, 7, 9] 3 3257 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_1_1_0_2 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 1) (h3 : (Nat.digits 10 p).count 3 = 1)
-    (h7 : (Nat.digits 10 p).count 7 = 0) (h9 : (Nat.digits 10 p).count 9 = 2) : False :=
-  exact_case hperm hadm 1 1 0 2 h1 h3 h7 h9 [1, 9, 9, 3] 13 307 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_1_1_2_0 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 1) (h3 : (Nat.digits 10 p).count 3 = 1)
-    (h7 : (Nat.digits 10 p).count 7 = 2) (h9 : (Nat.digits 10 p).count 9 = 0) : False :=
-  exact_case hperm hadm 1 1 2 0 h1 h3 h7 h9 [1, 3, 7, 7] 3 2577 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_1_2_0_1 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 1) (h3 : (Nat.digits 10 p).count 3 = 2)
-    (h7 : (Nat.digits 10 p).count 7 = 0) (h9 : (Nat.digits 10 p).count 9 = 1) : False :=
-  exact_case hperm hadm 1 2 0 1 h1 h3 h7 h9 [1, 3, 3, 9] 7 1333 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_1_2_1_0 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 1) (h3 : (Nat.digits 10 p).count 3 = 2)
-    (h7 : (Nat.digits 10 p).count 7 = 1) (h9 : (Nat.digits 10 p).count 9 = 0) : False :=
-  exact_case hperm hadm 1 2 1 0 h1 h3 h7 h9 [1, 3, 7, 3] 7 533 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_2_0_0_2 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 2) (h3 : (Nat.digits 10 p).count 3 = 0)
-    (h7 : (Nat.digits 10 p).count 7 = 0) (h9 : (Nat.digits 10 p).count 9 = 2) : False :=
-  exact_case hperm hadm 2 0 0 2 h1 h3 h7 h9 [1, 1, 9, 9] 11 901 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_2_0_1_1 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 2) (h3 : (Nat.digits 10 p).count 3 = 0)
-    (h7 : (Nat.digits 10 p).count 7 = 1) (h9 : (Nat.digits 10 p).count 9 = 1) : False :=
-  exact_case hperm hadm 2 0 1 1 h1 h3 h7 h9 [1, 1, 7, 9] 3 3237 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_2_0_2_0 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 2) (h3 : (Nat.digits 10 p).count 3 = 0)
-    (h7 : (Nat.digits 10 p).count 7 = 2) (h9 : (Nat.digits 10 p).count 9 = 0) : False :=
-  exact_case hperm hadm 2 0 2 0 h1 h3 h7 h9 [1, 1, 7, 7] 11 701 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_2_1_0_1 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 2) (h3 : (Nat.digits 10 p).count 3 = 1)
-    (h7 : (Nat.digits 10 p).count 7 = 0) (h9 : (Nat.digits 10 p).count 9 = 1) : False :=
-  exact_case hperm hadm 2 1 0 1 h1 h3 h7 h9 [1, 3, 1, 9] 23 397 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_2_1_1_0 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 2) (h3 : (Nat.digits 10 p).count 3 = 1)
-    (h7 : (Nat.digits 10 p).count 7 = 1) (h9 : (Nat.digits 10 p).count 9 = 0) : False :=
-  exact_case hperm hadm 2 1 1 0 h1 h3 h7 h9 [1, 1, 3, 7] 3 2437 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_2_2_0_0 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 2) (h3 : (Nat.digits 10 p).count 3 = 2)
-    (h7 : (Nat.digits 10 p).count 7 = 0) (h9 : (Nat.digits 10 p).count 9 = 0) : False :=
-  exact_case hperm hadm 2 2 0 0 h1 h3 h7 h9 [1, 1, 3, 3] 7 473 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_3_0_1_1 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 3) (h3 : (Nat.digits 10 p).count 3 = 0)
-    (h7 : (Nat.digits 10 p).count 7 = 1) (h9 : (Nat.digits 10 p).count 9 = 1) : False :=
-  exact_case hperm hadm 3 0 1 1 h1 h3 h7 h9 [1, 1, 1, 7, 9] 7 13873 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_1_1_0_3 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 1) (h3 : (Nat.digits 10 p).count 3 = 1)
-    (h7 : (Nat.digits 10 p).count 7 = 0) (h9 : (Nat.digits 10 p).count 9 = 3) : False :=
-  exact_case hperm hadm 1 1 0 3 h1 h3 h7 h9 [1, 3, 9, 9, 9] 13 7687 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_4_0_1_1 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 4) (h3 : (Nat.digits 10 p).count 3 = 0)
-    (h7 : (Nat.digits 10 p).count 7 = 1) (h9 : (Nat.digits 10 p).count 9 = 1) : False :=
-  exact_case hperm hadm 4 0 1 1 h1 h3 h7 h9 [1, 1, 1, 7, 1, 9] 13 70547 (by decide) (by decide) (by decide) (by decide)
-private lemma ex_1_1_0_4 {p : ℕ} (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : (Nat.digits 10 p).count 1 = 1) (h3 : (Nat.digits 10 p).count 3 = 1)
-    (h7 : (Nat.digits 10 p).count 7 = 0) (h9 : (Nat.digits 10 p).count 9 = 4) : False :=
-  exact_case hperm hadm 1 1 0 4 h1 h3 h7 h9 [1, 9, 3, 9, 9, 9] 97 10303 (by decide) (by decide) (by decide) (by decide)
-
-private lemma cov_1_1_1_1 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 1 ≤ (Nat.digits 10 p).count 1) (h3 : 1 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 1 ≤ (Nat.digits 10 p).count 7) (h9 : 1 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 1 1 1 1 h1 h3 h7 h9 [[1, 3, 9, 7], [1, 3, 7, 9], [1, 7, 9, 3], [3, 1, 9, 7], [1, 9, 7, 3], [1, 7, 3, 9], [1, 9, 3, 7]] (by decide)
-private lemma cov_3_2_0_0 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 3 ≤ (Nat.digits 10 p).count 1) (h3 : 2 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 0 ≤ (Nat.digits 10 p).count 7) (h9 : 0 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 3 2 0 0 h1 h3 h7 h9 [[1, 1, 3, 1, 3], [1, 1, 1, 3, 3], [1, 3, 1, 1, 3], [3, 3, 1, 1, 1], [1, 1, 3, 3, 1], [1, 3, 3, 1, 1], [1, 3, 1, 3, 1]] (by decide)
-private lemma cov_3_0_2_0 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 3 ≤ (Nat.digits 10 p).count 1) (h3 : 0 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 2 ≤ (Nat.digits 10 p).count 7) (h9 : 0 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 3 0 2 0 h1 h3 h7 h9 [[1, 7, 1, 7, 1], [1, 1, 7, 7, 1], [1, 7, 1, 1, 7], [1, 1, 7, 1, 7], [1, 7, 7, 1, 1], [7, 7, 1, 1, 1], [1, 1, 1, 7, 7]] (by decide)
-private lemma cov_3_0_0_2 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 3 ≤ (Nat.digits 10 p).count 1) (h3 : 0 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 0 ≤ (Nat.digits 10 p).count 7) (h9 : 2 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 3 0 0 2 h1 h3 h7 h9 [[1, 9, 9, 1, 1], [1, 1, 9, 1, 9], [1, 9, 1, 1, 9], [1, 1, 9, 9, 1], [1, 9, 1, 9, 1], [1, 1, 1, 9, 9], [9, 9, 1, 1, 1]] (by decide)
-private lemma cov_2_3_0_0 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 2 ≤ (Nat.digits 10 p).count 1) (h3 : 3 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 0 ≤ (Nat.digits 10 p).count 7) (h9 : 0 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 2 3 0 0 h1 h3 h7 h9 [[1, 3, 1, 3, 3], [3, 3, 1, 3, 1], [3, 1, 3, 1, 3], [1, 3, 3, 3, 1], [3, 3, 1, 1, 3], [1, 1, 3, 3, 3], [1, 3, 3, 1, 3]] (by decide)
-private lemma cov_0_3_2_0 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 0 ≤ (Nat.digits 10 p).count 1) (h3 : 3 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 2 ≤ (Nat.digits 10 p).count 7) (h9 : 0 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 0 3 2 0 h1 h3 h7 h9 [[3, 7, 3, 7, 3], [7, 7, 3, 3, 3], [3, 3, 7, 3, 7], [3, 3, 7, 7, 3], [3, 3, 3, 7, 7], [3, 7, 7, 3, 3], [3, 7, 3, 3, 7]] (by decide)
-private lemma cov_0_3_0_2 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 0 ≤ (Nat.digits 10 p).count 1) (h3 : 3 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 0 ≤ (Nat.digits 10 p).count 7) (h9 : 2 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 0 3 0 2 h1 h3 h7 h9 [[3, 3, 9, 3, 9], [3, 9, 9, 3, 3], [9, 9, 3, 3, 3], [3, 3, 3, 9, 9], [3, 9, 3, 9, 3], [3, 3, 9, 9, 3], [3, 9, 3, 3, 9]] (by decide)
-private lemma cov_2_0_3_0 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 2 ≤ (Nat.digits 10 p).count 1) (h3 : 0 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 3 ≤ (Nat.digits 10 p).count 7) (h9 : 0 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 2 0 3 0 h1 h3 h7 h9 [[1, 7, 7, 1, 7], [7, 7, 1, 1, 7], [7, 1, 7, 1, 7], [1, 7, 1, 7, 7], [1, 1, 7, 7, 7], [1, 7, 7, 7, 1], [7, 7, 1, 7, 1]] (by decide)
-private lemma cov_0_2_3_0 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 0 ≤ (Nat.digits 10 p).count 1) (h3 : 2 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 3 ≤ (Nat.digits 10 p).count 7) (h9 : 0 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 0 2 3 0 h1 h3 h7 h9 [[3, 7, 7, 3, 7], [3, 7, 7, 7, 3], [3, 7, 3, 7, 7], [7, 7, 3, 3, 7], [7, 7, 3, 7, 3], [3, 3, 7, 7, 7], [7, 3, 7, 3, 7]] (by decide)
-private lemma cov_0_0_3_2 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 0 ≤ (Nat.digits 10 p).count 1) (h3 : 0 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 3 ≤ (Nat.digits 10 p).count 7) (h9 : 2 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 0 0 3 2 h1 h3 h7 h9 [[7, 9, 7, 7, 9], [9, 9, 7, 7, 7], [7, 7, 9, 9, 7], [7, 9, 9, 7, 7], [7, 9, 7, 9, 7], [7, 7, 9, 7, 9], [7, 7, 7, 9, 9]] (by decide)
-private lemma cov_2_0_0_3 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 2 ≤ (Nat.digits 10 p).count 1) (h3 : 0 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 0 ≤ (Nat.digits 10 p).count 7) (h9 : 3 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 2 0 0 3 h1 h3 h7 h9 [[1, 1, 9, 9, 9], [1, 9, 1, 9, 9], [9, 1, 9, 1, 9], [9, 9, 1, 1, 9], [1, 9, 9, 1, 9], [9, 9, 1, 9, 1], [1, 9, 9, 9, 1]] (by decide)
-private lemma cov_0_2_0_3 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 0 ≤ (Nat.digits 10 p).count 1) (h3 : 2 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 0 ≤ (Nat.digits 10 p).count 7) (h9 : 3 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 0 2 0 3 h1 h3 h7 h9 [[3, 9, 3, 9, 9], [3, 3, 9, 9, 9], [3, 9, 9, 9, 3], [9, 9, 3, 9, 3], [3, 9, 9, 3, 9], [9, 9, 3, 3, 9], [9, 3, 9, 3, 9]] (by decide)
-private lemma cov_0_0_2_3 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 0 ≤ (Nat.digits 10 p).count 1) (h3 : 0 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 2 ≤ (Nat.digits 10 p).count 7) (h9 : 3 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 0 0 2 3 h1 h3 h7 h9 [[9, 7, 9, 7, 9], [7, 9, 9, 9, 7], [9, 9, 7, 7, 9], [7, 7, 9, 9, 9], [7, 9, 9, 7, 9], [7, 9, 7, 9, 9], [9, 9, 7, 9, 7]] (by decide)
-private lemma cov_2_2_1_0 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 2 ≤ (Nat.digits 10 p).count 1) (h3 : 2 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 1 ≤ (Nat.digits 10 p).count 7) (h9 : 0 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 2 2 1 0 h1 h3 h7 h9 [[1, 1, 3, 3, 7], [1, 1, 3, 7, 3], [1, 3, 1, 3, 7], [1, 3, 1, 7, 3], [1, 3, 7, 3, 1], [1, 7, 1, 3, 3], [1, 1, 7, 3, 3]] (by decide)
-private lemma cov_2_2_0_1 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 2 ≤ (Nat.digits 10 p).count 1) (h3 : 2 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 0 ≤ (Nat.digits 10 p).count 7) (h9 : 1 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 2 2 0 1 h1 h3 h7 h9 [[1, 9, 3, 3, 1], [1, 1, 3, 3, 9], [1, 3, 3, 1, 9], [1, 1, 9, 3, 3], [1, 3, 3, 9, 1], [3, 1, 3, 1, 9], [1, 1, 3, 9, 3]] (by decide)
-private lemma cov_2_1_2_0 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 2 ≤ (Nat.digits 10 p).count 1) (h3 : 1 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 2 ≤ (Nat.digits 10 p).count 7) (h9 : 0 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 2 1 2 0 h1 h3 h7 h9 [[1, 3, 7, 7, 1], [1, 1, 7, 3, 7], [1, 1, 7, 7, 3], [1, 1, 3, 7, 7], [1, 7, 3, 7, 1], [1, 3, 1, 7, 7], [1, 7, 3, 1, 7]] (by decide)
-private lemma cov_2_0_2_1 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 2 ≤ (Nat.digits 10 p).count 1) (h3 : 0 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 2 ≤ (Nat.digits 10 p).count 7) (h9 : 1 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 2 0 2 1 h1 h3 h7 h9 [[7, 7, 9, 1, 1], [1, 1, 9, 7, 7], [1, 1, 7, 9, 7], [1, 7, 7, 9, 1], [1, 7, 1, 7, 9], [1, 1, 7, 7, 9], [1, 9, 7, 1, 7]] (by decide)
-private lemma cov_2_1_0_2 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 2 ≤ (Nat.digits 10 p).count 1) (h3 : 1 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 0 ≤ (Nat.digits 10 p).count 7) (h9 : 2 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 2 1 0 2 h1 h3 h7 h9 [[1, 3, 9, 1, 9], [1, 9, 3, 9, 1], [1, 1, 3, 9, 9], [3, 1, 9, 1, 9], [1, 1, 9, 9, 3], [1, 9, 1, 9, 3], [1, 1, 9, 3, 9]] (by decide)
-private lemma cov_2_0_1_2 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 2 ≤ (Nat.digits 10 p).count 1) (h3 : 0 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 1 ≤ (Nat.digits 10 p).count 7) (h9 : 2 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 2 0 1 2 h1 h3 h7 h9 [[1, 7, 9, 9, 1], [1, 9, 9, 7, 1], [1, 1, 9, 7, 9], [1, 1, 7, 9, 9], [7, 1, 1, 9, 9], [1, 7, 9, 1, 9], [1, 1, 9, 9, 7]] (by decide)
-private lemma cov_1_2_2_0 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 1 ≤ (Nat.digits 10 p).count 1) (h3 : 2 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 2 ≤ (Nat.digits 10 p).count 7) (h9 : 0 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 1 2 2 0 h1 h3 h7 h9 [[1, 3, 7, 3, 7], [1, 3, 7, 7, 3], [1, 3, 3, 7, 7], [1, 7, 7, 3, 3], [1, 7, 3, 3, 7], [1, 7, 3, 7, 3], [3, 7, 3, 7, 1]] (by decide)
-private lemma cov_0_2_2_1 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 0 ≤ (Nat.digits 10 p).count 1) (h3 : 2 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 2 ≤ (Nat.digits 10 p).count 7) (h9 : 1 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 0 2 2 1 h1 h3 h7 h9 [[3, 7, 3, 9, 7], [3, 7, 7, 3, 9], [3, 3, 9, 7, 7], [3, 3, 7, 9, 7], [3, 7, 9, 3, 7], [3, 7, 9, 7, 3], [3, 3, 7, 7, 9]] (by decide)
-private lemma cov_1_2_0_2 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 1 ≤ (Nat.digits 10 p).count 1) (h3 : 2 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 0 ≤ (Nat.digits 10 p).count 7) (h9 : 2 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 1 2 0 2 h1 h3 h7 h9 [[3, 9, 1, 9, 3], [1, 3, 3, 9, 9], [1, 9, 3, 9, 3], [1, 3, 9, 9, 3], [1, 9, 3, 3, 9], [1, 3, 9, 3, 9], [1, 9, 9, 3, 3]] (by decide)
-private lemma cov_0_2_1_2 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 0 ≤ (Nat.digits 10 p).count 1) (h3 : 2 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 1 ≤ (Nat.digits 10 p).count 7) (h9 : 2 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 0 2 1 2 h1 h3 h7 h9 [[3, 3, 9, 9, 7], [3, 7, 3, 9, 9], [3, 9, 3, 7, 9], [3, 3, 9, 7, 9], [3, 3, 7, 9, 9], [3, 7, 9, 3, 9], [3, 9, 3, 9, 7]] (by decide)
-private lemma cov_1_0_2_2 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 1 ≤ (Nat.digits 10 p).count 1) (h3 : 0 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 2 ≤ (Nat.digits 10 p).count 7) (h9 : 2 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 1 0 2 2 h1 h3 h7 h9 [[1, 7, 7, 9, 9], [1, 9, 7, 7, 9], [7, 1, 7, 9, 9], [1, 7, 9, 9, 7], [1, 9, 9, 7, 7], [1, 9, 7, 9, 7], [1, 7, 9, 7, 9]] (by decide)
-private lemma cov_0_1_2_2 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 0 ≤ (Nat.digits 10 p).count 1) (h3 : 1 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 2 ≤ (Nat.digits 10 p).count 7) (h9 : 2 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 0 1 2 2 h1 h3 h7 h9 [[3, 9, 7, 9, 7], [3, 7, 9, 7, 9], [3, 7, 7, 9, 9], [3, 9, 7, 7, 9], [7, 3, 9, 9, 7], [3, 7, 9, 9, 7], [3, 9, 9, 7, 7]] (by decide)
-private lemma cov_3_1_1_0 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 3 ≤ (Nat.digits 10 p).count 1) (h3 : 1 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 1 ≤ (Nat.digits 10 p).count 7) (h9 : 0 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 3 1 1 0 h1 h3 h7 h9 [[1, 1, 3, 7, 1], [1, 1, 7, 1, 3], [1, 1, 3, 1, 7], [1, 1, 1, 3, 7], [1, 1, 1, 7, 3], [1, 1, 7, 3, 1], [1, 3, 7, 1, 1]] (by decide)
-private lemma cov_3_1_0_1 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 3 ≤ (Nat.digits 10 p).count 1) (h3 : 1 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 0 ≤ (Nat.digits 10 p).count 7) (h9 : 1 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 3 1 0 1 h1 h3 h7 h9 [[1, 3, 1, 9, 1], [3, 1, 1, 1, 9], [1, 1, 1, 9, 3], [1, 1, 3, 1, 9], [1, 1, 1, 3, 9], [1, 1, 3, 9, 1], [1, 9, 1, 1, 3]] (by decide)
-private lemma cov_1_3_1_0 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 1 ≤ (Nat.digits 10 p).count 1) (h3 : 3 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 1 ≤ (Nat.digits 10 p).count 7) (h9 : 0 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 1 3 1 0 h1 h3 h7 h9 [[1, 3, 3, 7, 3], [3, 1, 7, 3, 3], [1, 7, 3, 3, 3], [3, 1, 3, 7, 3], [3, 3, 1, 3, 7], [1, 3, 7, 3, 3], [1, 3, 3, 3, 7]] (by decide)
-private lemma cov_1_3_0_1 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 1 ≤ (Nat.digits 10 p).count 1) (h3 : 3 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 0 ≤ (Nat.digits 10 p).count 7) (h9 : 1 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 1 3 0 1 h1 h3 h7 h9 [[1, 3, 3, 3, 9], [1, 9, 3, 3, 3], [1, 3, 9, 3, 3], [3, 1, 3, 3, 9], [3, 3, 3, 1, 9], [1, 3, 3, 9, 3], [3, 3, 3, 9, 1]] (by decide)
-private lemma cov_0_3_1_1 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 0 ≤ (Nat.digits 10 p).count 1) (h3 : 3 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 1 ≤ (Nat.digits 10 p).count 7) (h9 : 1 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 0 3 1 1 h1 h3 h7 h9 [[3, 3, 9, 7, 3], [3, 3, 7, 9, 3], [3, 3, 3, 9, 7], [3, 3, 7, 3, 9], [3, 9, 7, 3, 3], [3, 3, 3, 7, 9], [3, 3, 9, 3, 7]] (by decide)
-private lemma cov_1_1_3_0 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 1 ≤ (Nat.digits 10 p).count 1) (h3 : 1 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 3 ≤ (Nat.digits 10 p).count 7) (h9 : 0 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 1 1 3 0 h1 h3 h7 h9 [[1, 7, 3, 7, 7], [7, 1, 7, 7, 3], [3, 7, 7, 1, 7], [1, 3, 7, 7, 7], [7, 3, 1, 7, 7], [1, 7, 7, 3, 7], [1, 7, 7, 7, 3]] (by decide)
-private lemma cov_1_0_3_1 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 1 ≤ (Nat.digits 10 p).count 1) (h3 : 0 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 3 ≤ (Nat.digits 10 p).count 7) (h9 : 1 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 1 0 3 1 h1 h3 h7 h9 [[1, 9, 7, 7, 7], [7, 1, 7, 9, 7], [1, 7, 7, 7, 9], [7, 7, 1, 7, 9], [7, 1, 7, 7, 9], [1, 7, 9, 7, 7], [1, 7, 7, 9, 7]] (by decide)
-private lemma cov_0_1_3_1 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 0 ≤ (Nat.digits 10 p).count 1) (h3 : 1 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 3 ≤ (Nat.digits 10 p).count 7) (h9 : 1 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 0 1 3 1 h1 h3 h7 h9 [[3, 7, 9, 7, 7], [3, 7, 7, 9, 7], [3, 9, 7, 7, 7], [7, 3, 7, 7, 9], [3, 7, 7, 7, 9], [7, 7, 7, 3, 9], [7, 3, 9, 7, 7]] (by decide)
-private lemma cov_1_0_1_3 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 1 ≤ (Nat.digits 10 p).count 1) (h3 : 0 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 1 ≤ (Nat.digits 10 p).count 7) (h9 : 3 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 1 0 1 3 h1 h3 h7 h9 [[7, 9, 1, 9, 9], [9, 7, 9, 9, 1], [1, 9, 9, 9, 7], [7, 9, 9, 1, 9], [1, 7, 9, 9, 9], [1, 9, 9, 7, 9], [1, 9, 7, 9, 9]] (by decide)
-private lemma cov_0_1_1_3 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 0 ≤ (Nat.digits 10 p).count 1) (h3 : 1 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 1 ≤ (Nat.digits 10 p).count 7) (h9 : 3 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 0 1 1 3 h1 h3 h7 h9 [[3, 9, 9, 7, 9], [3, 9, 7, 9, 9], [9, 3, 9, 7, 9], [9, 3, 7, 9, 9], [3, 9, 9, 9, 7], [7, 3, 9, 9, 9], [3, 7, 9, 9, 9]] (by decide)
-private lemma cov_5_0_1_1 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 5 ≤ (Nat.digits 10 p).count 1) (h3 : 0 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 1 ≤ (Nat.digits 10 p).count 7) (h9 : 1 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 5 0 1 1 h1 h3 h7 h9 [[1, 1, 1, 1, 9, 7, 1], [7, 1, 1, 1, 1, 1, 9], [1, 1, 1, 1, 7, 9, 1], [1, 1, 1, 7, 1, 1, 9], [1, 1, 1, 1, 1, 7, 9], [1, 1, 1, 1, 1, 9, 7], [1, 1, 1, 7, 9, 1, 1]] (by decide)
-private lemma cov_1_1_0_5 {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePrime p)
-    (hadm : ∀ j ∈ Nat.digits 10 p, j ∈ [1, 3, 7, 9])
-    (h1 : 1 ≤ (Nat.digits 10 p).count 1) (h3 : 1 ≤ (Nat.digits 10 p).count 3)
-    (h7 : 0 ≤ (Nat.digits 10 p).count 7) (h9 : 5 ≤ (Nat.digits 10 p).count 9) : False :=
-  cover_case hp hperm hadm 1 1 0 5 h1 h3 h7 h9 [[1, 9, 9, 3, 9, 9, 9], [3, 9, 1, 9, 9, 9, 9], [1, 9, 9, 9, 9, 9, 3], [1, 9, 3, 9, 9, 9, 9], [1, 3, 9, 9, 9, 9, 9], [1, 9, 9, 9, 3, 9, 9], [1, 9, 9, 9, 9, 3, 9]] (by decide)
-
 private def coveredTuple (a b c d : ℕ) : Bool :=
   (1 ≤ a && 1 ≤ b && 1 ≤ c && 1 ≤ d) ||
   (3 ≤ a && 2 ≤ b) || (3 ≤ a && 2 ≤ c) || (3 ≤ a && 2 ≤ d) ||
@@ -576,79 +259,79 @@ private lemma no_multi_digits {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePri
   have hL : (Nat.digits 10 p).length = c1 + c3 + c7 + c9 := length_eq_sum_counts _ hadm
   rw [hL] at hn1 hn3 hn7 hn9
   have hc_0 : ¬ (1 ≤ c1 ∧ 1 ≤ c3 ∧ 1 ≤ c7 ∧ 1 ≤ c9) := fun h =>
-    cov_1_1_1_1 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 1 1 1 1 (by omega) (by omega) (by omega) (by omega) [[1, 3, 9, 7], [1, 3, 7, 9], [1, 7, 9, 3], [3, 1, 9, 7], [1, 9, 7, 3], [1, 7, 3, 9], [1, 9, 3, 7]] (by decide)
   have hc_1 : ¬ (3 ≤ c1 ∧ 2 ≤ c3) := fun h =>
-    cov_3_2_0_0 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 3 2 0 0 (by omega) (by omega) (by omega) (by omega) [[1, 1, 3, 1, 3], [1, 1, 1, 3, 3], [1, 3, 1, 1, 3], [3, 3, 1, 1, 1], [1, 1, 3, 3, 1], [1, 3, 3, 1, 1], [1, 3, 1, 3, 1]] (by decide)
   have hc_2 : ¬ (3 ≤ c1 ∧ 2 ≤ c7) := fun h =>
-    cov_3_0_2_0 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 3 0 2 0 (by omega) (by omega) (by omega) (by omega) [[1, 7, 1, 7, 1], [1, 1, 7, 7, 1], [1, 7, 1, 1, 7], [1, 1, 7, 1, 7], [1, 7, 7, 1, 1], [7, 7, 1, 1, 1], [1, 1, 1, 7, 7]] (by decide)
   have hc_3 : ¬ (3 ≤ c1 ∧ 2 ≤ c9) := fun h =>
-    cov_3_0_0_2 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 3 0 0 2 (by omega) (by omega) (by omega) (by omega) [[1, 9, 9, 1, 1], [1, 1, 9, 1, 9], [1, 9, 1, 1, 9], [1, 1, 9, 9, 1], [1, 9, 1, 9, 1], [1, 1, 1, 9, 9], [9, 9, 1, 1, 1]] (by decide)
   have hc_4 : ¬ (2 ≤ c1 ∧ 3 ≤ c3) := fun h =>
-    cov_2_3_0_0 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 2 3 0 0 (by omega) (by omega) (by omega) (by omega) [[1, 3, 1, 3, 3], [3, 3, 1, 3, 1], [3, 1, 3, 1, 3], [1, 3, 3, 3, 1], [3, 3, 1, 1, 3], [1, 1, 3, 3, 3], [1, 3, 3, 1, 3]] (by decide)
   have hc_5 : ¬ (3 ≤ c3 ∧ 2 ≤ c7) := fun h =>
-    cov_0_3_2_0 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 0 3 2 0 (by omega) (by omega) (by omega) (by omega) [[3, 7, 3, 7, 3], [7, 7, 3, 3, 3], [3, 3, 7, 3, 7], [3, 3, 7, 7, 3], [3, 3, 3, 7, 7], [3, 7, 7, 3, 3], [3, 7, 3, 3, 7]] (by decide)
   have hc_6 : ¬ (3 ≤ c3 ∧ 2 ≤ c9) := fun h =>
-    cov_0_3_0_2 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 0 3 0 2 (by omega) (by omega) (by omega) (by omega) [[3, 3, 9, 3, 9], [3, 9, 9, 3, 3], [9, 9, 3, 3, 3], [3, 3, 3, 9, 9], [3, 9, 3, 9, 3], [3, 3, 9, 9, 3], [3, 9, 3, 3, 9]] (by decide)
   have hc_7 : ¬ (2 ≤ c1 ∧ 3 ≤ c7) := fun h =>
-    cov_2_0_3_0 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 2 0 3 0 (by omega) (by omega) (by omega) (by omega) [[1, 7, 7, 1, 7], [7, 7, 1, 1, 7], [7, 1, 7, 1, 7], [1, 7, 1, 7, 7], [1, 1, 7, 7, 7], [1, 7, 7, 7, 1], [7, 7, 1, 7, 1]] (by decide)
   have hc_8 : ¬ (2 ≤ c3 ∧ 3 ≤ c7) := fun h =>
-    cov_0_2_3_0 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 0 2 3 0 (by omega) (by omega) (by omega) (by omega) [[3, 7, 7, 3, 7], [3, 7, 7, 7, 3], [3, 7, 3, 7, 7], [7, 7, 3, 3, 7], [7, 7, 3, 7, 3], [3, 3, 7, 7, 7], [7, 3, 7, 3, 7]] (by decide)
   have hc_9 : ¬ (3 ≤ c7 ∧ 2 ≤ c9) := fun h =>
-    cov_0_0_3_2 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 0 0 3 2 (by omega) (by omega) (by omega) (by omega) [[7, 9, 7, 7, 9], [9, 9, 7, 7, 7], [7, 7, 9, 9, 7], [7, 9, 9, 7, 7], [7, 9, 7, 9, 7], [7, 7, 9, 7, 9], [7, 7, 7, 9, 9]] (by decide)
   have hc_10 : ¬ (2 ≤ c1 ∧ 3 ≤ c9) := fun h =>
-    cov_2_0_0_3 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 2 0 0 3 (by omega) (by omega) (by omega) (by omega) [[1, 1, 9, 9, 9], [1, 9, 1, 9, 9], [9, 1, 9, 1, 9], [9, 9, 1, 1, 9], [1, 9, 9, 1, 9], [9, 9, 1, 9, 1], [1, 9, 9, 9, 1]] (by decide)
   have hc_11 : ¬ (2 ≤ c3 ∧ 3 ≤ c9) := fun h =>
-    cov_0_2_0_3 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 0 2 0 3 (by omega) (by omega) (by omega) (by omega) [[3, 9, 3, 9, 9], [3, 3, 9, 9, 9], [3, 9, 9, 9, 3], [9, 9, 3, 9, 3], [3, 9, 9, 3, 9], [9, 9, 3, 3, 9], [9, 3, 9, 3, 9]] (by decide)
   have hc_12 : ¬ (2 ≤ c7 ∧ 3 ≤ c9) := fun h =>
-    cov_0_0_2_3 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 0 0 2 3 (by omega) (by omega) (by omega) (by omega) [[9, 7, 9, 7, 9], [7, 9, 9, 9, 7], [9, 9, 7, 7, 9], [7, 7, 9, 9, 9], [7, 9, 9, 7, 9], [7, 9, 7, 9, 9], [9, 9, 7, 9, 7]] (by decide)
   have hc_13 : ¬ (2 ≤ c1 ∧ 2 ≤ c3 ∧ 1 ≤ c7) := fun h =>
-    cov_2_2_1_0 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 2 2 1 0 (by omega) (by omega) (by omega) (by omega) [[1, 1, 3, 3, 7], [1, 1, 3, 7, 3], [1, 3, 1, 3, 7], [1, 3, 1, 7, 3], [1, 3, 7, 3, 1], [1, 7, 1, 3, 3], [1, 1, 7, 3, 3]] (by decide)
   have hc_14 : ¬ (2 ≤ c1 ∧ 2 ≤ c3 ∧ 1 ≤ c9) := fun h =>
-    cov_2_2_0_1 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 2 2 0 1 (by omega) (by omega) (by omega) (by omega) [[1, 9, 3, 3, 1], [1, 1, 3, 3, 9], [1, 3, 3, 1, 9], [1, 1, 9, 3, 3], [1, 3, 3, 9, 1], [3, 1, 3, 1, 9], [1, 1, 3, 9, 3]] (by decide)
   have hc_15 : ¬ (2 ≤ c1 ∧ 1 ≤ c3 ∧ 2 ≤ c7) := fun h =>
-    cov_2_1_2_0 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 2 1 2 0 (by omega) (by omega) (by omega) (by omega) [[1, 3, 7, 7, 1], [1, 1, 7, 3, 7], [1, 1, 7, 7, 3], [1, 1, 3, 7, 7], [1, 7, 3, 7, 1], [1, 3, 1, 7, 7], [1, 7, 3, 1, 7]] (by decide)
   have hc_16 : ¬ (2 ≤ c1 ∧ 2 ≤ c7 ∧ 1 ≤ c9) := fun h =>
-    cov_2_0_2_1 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 2 0 2 1 (by omega) (by omega) (by omega) (by omega) [[7, 7, 9, 1, 1], [1, 1, 9, 7, 7], [1, 1, 7, 9, 7], [1, 7, 7, 9, 1], [1, 7, 1, 7, 9], [1, 1, 7, 7, 9], [1, 9, 7, 1, 7]] (by decide)
   have hc_17 : ¬ (2 ≤ c1 ∧ 1 ≤ c3 ∧ 2 ≤ c9) := fun h =>
-    cov_2_1_0_2 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 2 1 0 2 (by omega) (by omega) (by omega) (by omega) [[1, 3, 9, 1, 9], [1, 9, 3, 9, 1], [1, 1, 3, 9, 9], [3, 1, 9, 1, 9], [1, 1, 9, 9, 3], [1, 9, 1, 9, 3], [1, 1, 9, 3, 9]] (by decide)
   have hc_18 : ¬ (2 ≤ c1 ∧ 1 ≤ c7 ∧ 2 ≤ c9) := fun h =>
-    cov_2_0_1_2 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 2 0 1 2 (by omega) (by omega) (by omega) (by omega) [[1, 7, 9, 9, 1], [1, 9, 9, 7, 1], [1, 1, 9, 7, 9], [1, 1, 7, 9, 9], [7, 1, 1, 9, 9], [1, 7, 9, 1, 9], [1, 1, 9, 9, 7]] (by decide)
   have hc_19 : ¬ (1 ≤ c1 ∧ 2 ≤ c3 ∧ 2 ≤ c7) := fun h =>
-    cov_1_2_2_0 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 1 2 2 0 (by omega) (by omega) (by omega) (by omega) [[1, 3, 7, 3, 7], [1, 3, 7, 7, 3], [1, 3, 3, 7, 7], [1, 7, 7, 3, 3], [1, 7, 3, 3, 7], [1, 7, 3, 7, 3], [3, 7, 3, 7, 1]] (by decide)
   have hc_20 : ¬ (2 ≤ c3 ∧ 2 ≤ c7 ∧ 1 ≤ c9) := fun h =>
-    cov_0_2_2_1 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 0 2 2 1 (by omega) (by omega) (by omega) (by omega) [[3, 7, 3, 9, 7], [3, 7, 7, 3, 9], [3, 3, 9, 7, 7], [3, 3, 7, 9, 7], [3, 7, 9, 3, 7], [3, 7, 9, 7, 3], [3, 3, 7, 7, 9]] (by decide)
   have hc_21 : ¬ (1 ≤ c1 ∧ 2 ≤ c3 ∧ 2 ≤ c9) := fun h =>
-    cov_1_2_0_2 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 1 2 0 2 (by omega) (by omega) (by omega) (by omega) [[3, 9, 1, 9, 3], [1, 3, 3, 9, 9], [1, 9, 3, 9, 3], [1, 3, 9, 9, 3], [1, 9, 3, 3, 9], [1, 3, 9, 3, 9], [1, 9, 9, 3, 3]] (by decide)
   have hc_22 : ¬ (2 ≤ c3 ∧ 1 ≤ c7 ∧ 2 ≤ c9) := fun h =>
-    cov_0_2_1_2 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 0 2 1 2 (by omega) (by omega) (by omega) (by omega) [[3, 3, 9, 9, 7], [3, 7, 3, 9, 9], [3, 9, 3, 7, 9], [3, 3, 9, 7, 9], [3, 3, 7, 9, 9], [3, 7, 9, 3, 9], [3, 9, 3, 9, 7]] (by decide)
   have hc_23 : ¬ (1 ≤ c1 ∧ 2 ≤ c7 ∧ 2 ≤ c9) := fun h =>
-    cov_1_0_2_2 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 1 0 2 2 (by omega) (by omega) (by omega) (by omega) [[1, 7, 7, 9, 9], [1, 9, 7, 7, 9], [7, 1, 7, 9, 9], [1, 7, 9, 9, 7], [1, 9, 9, 7, 7], [1, 9, 7, 9, 7], [1, 7, 9, 7, 9]] (by decide)
   have hc_24 : ¬ (1 ≤ c3 ∧ 2 ≤ c7 ∧ 2 ≤ c9) := fun h =>
-    cov_0_1_2_2 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 0 1 2 2 (by omega) (by omega) (by omega) (by omega) [[3, 9, 7, 9, 7], [3, 7, 9, 7, 9], [3, 7, 7, 9, 9], [3, 9, 7, 7, 9], [7, 3, 9, 9, 7], [3, 7, 9, 9, 7], [3, 9, 9, 7, 7]] (by decide)
   have hc_25 : ¬ (3 ≤ c1 ∧ 1 ≤ c3 ∧ 1 ≤ c7) := fun h =>
-    cov_3_1_1_0 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 3 1 1 0 (by omega) (by omega) (by omega) (by omega) [[1, 1, 3, 7, 1], [1, 1, 7, 1, 3], [1, 1, 3, 1, 7], [1, 1, 1, 3, 7], [1, 1, 1, 7, 3], [1, 1, 7, 3, 1], [1, 3, 7, 1, 1]] (by decide)
   have hc_26 : ¬ (3 ≤ c1 ∧ 1 ≤ c3 ∧ 1 ≤ c9) := fun h =>
-    cov_3_1_0_1 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 3 1 0 1 (by omega) (by omega) (by omega) (by omega) [[1, 3, 1, 9, 1], [3, 1, 1, 1, 9], [1, 1, 1, 9, 3], [1, 1, 3, 1, 9], [1, 1, 1, 3, 9], [1, 1, 3, 9, 1], [1, 9, 1, 1, 3]] (by decide)
   have hc_27 : ¬ (1 ≤ c1 ∧ 3 ≤ c3 ∧ 1 ≤ c7) := fun h =>
-    cov_1_3_1_0 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 1 3 1 0 (by omega) (by omega) (by omega) (by omega) [[1, 3, 3, 7, 3], [3, 1, 7, 3, 3], [1, 7, 3, 3, 3], [3, 1, 3, 7, 3], [3, 3, 1, 3, 7], [1, 3, 7, 3, 3], [1, 3, 3, 3, 7]] (by decide)
   have hc_28 : ¬ (1 ≤ c1 ∧ 3 ≤ c3 ∧ 1 ≤ c9) := fun h =>
-    cov_1_3_0_1 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 1 3 0 1 (by omega) (by omega) (by omega) (by omega) [[1, 3, 3, 3, 9], [1, 9, 3, 3, 3], [1, 3, 9, 3, 3], [3, 1, 3, 3, 9], [3, 3, 3, 1, 9], [1, 3, 3, 9, 3], [3, 3, 3, 9, 1]] (by decide)
   have hc_29 : ¬ (3 ≤ c3 ∧ 1 ≤ c7 ∧ 1 ≤ c9) := fun h =>
-    cov_0_3_1_1 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 0 3 1 1 (by omega) (by omega) (by omega) (by omega) [[3, 3, 9, 7, 3], [3, 3, 7, 9, 3], [3, 3, 3, 9, 7], [3, 3, 7, 3, 9], [3, 9, 7, 3, 3], [3, 3, 3, 7, 9], [3, 3, 9, 3, 7]] (by decide)
   have hc_30 : ¬ (1 ≤ c1 ∧ 1 ≤ c3 ∧ 3 ≤ c7) := fun h =>
-    cov_1_1_3_0 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 1 1 3 0 (by omega) (by omega) (by omega) (by omega) [[1, 7, 3, 7, 7], [7, 1, 7, 7, 3], [3, 7, 7, 1, 7], [1, 3, 7, 7, 7], [7, 3, 1, 7, 7], [1, 7, 7, 3, 7], [1, 7, 7, 7, 3]] (by decide)
   have hc_31 : ¬ (1 ≤ c1 ∧ 3 ≤ c7 ∧ 1 ≤ c9) := fun h =>
-    cov_1_0_3_1 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 1 0 3 1 (by omega) (by omega) (by omega) (by omega) [[1, 9, 7, 7, 7], [7, 1, 7, 9, 7], [1, 7, 7, 7, 9], [7, 7, 1, 7, 9], [7, 1, 7, 7, 9], [1, 7, 9, 7, 7], [1, 7, 7, 9, 7]] (by decide)
   have hc_32 : ¬ (1 ≤ c3 ∧ 3 ≤ c7 ∧ 1 ≤ c9) := fun h =>
-    cov_0_1_3_1 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 0 1 3 1 (by omega) (by omega) (by omega) (by omega) [[3, 7, 9, 7, 7], [3, 7, 7, 9, 7], [3, 9, 7, 7, 7], [7, 3, 7, 7, 9], [3, 7, 7, 7, 9], [7, 7, 7, 3, 9], [7, 3, 9, 7, 7]] (by decide)
   have hc_33 : ¬ (1 ≤ c1 ∧ 1 ≤ c7 ∧ 3 ≤ c9) := fun h =>
-    cov_1_0_1_3 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 1 0 1 3 (by omega) (by omega) (by omega) (by omega) [[7, 9, 1, 9, 9], [9, 7, 9, 9, 1], [1, 9, 9, 9, 7], [7, 9, 9, 1, 9], [1, 7, 9, 9, 9], [1, 9, 9, 7, 9], [1, 9, 7, 9, 9]] (by decide)
   have hc_34 : ¬ (1 ≤ c3 ∧ 1 ≤ c7 ∧ 3 ≤ c9) := fun h =>
-    cov_0_1_1_3 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 0 1 1 3 (by omega) (by omega) (by omega) (by omega) [[3, 9, 9, 7, 9], [3, 9, 7, 9, 9], [9, 3, 9, 7, 9], [9, 3, 7, 9, 9], [3, 9, 9, 9, 7], [7, 3, 9, 9, 9], [3, 7, 9, 9, 9]] (by decide)
   have hc_35 : ¬ (5 ≤ c1 ∧ 1 ≤ c7 ∧ 1 ≤ c9) := fun h =>
-    cov_5_0_1_1 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 5 0 1 1 (by omega) (by omega) (by omega) (by omega) [[1, 1, 1, 1, 9, 7, 1], [7, 1, 1, 1, 1, 1, 9], [1, 1, 1, 1, 7, 9, 1], [1, 1, 1, 7, 1, 1, 9], [1, 1, 1, 1, 1, 7, 9], [1, 1, 1, 1, 1, 9, 7], [1, 1, 1, 7, 9, 1, 1]] (by decide)
   have hc_36 : ¬ (1 ≤ c1 ∧ 1 ≤ c3 ∧ 5 ≤ c9) := fun h =>
-    cov_1_1_0_5 hp hperm hadm (by omega) (by omega) (by omega) (by omega)
+    cover_case hp hperm hadm 1 1 0 5 (by omega) (by omega) (by omega) (by omega) [[1, 9, 9, 3, 9, 9, 9], [3, 9, 1, 9, 9, 9, 9], [1, 9, 9, 9, 9, 9, 3], [1, 9, 3, 9, 9, 9, 9], [1, 3, 9, 9, 9, 9, 9], [1, 9, 9, 9, 3, 9, 9], [1, 9, 9, 9, 9, 3, 9]] (by decide)
   have hbound1 : c1 ≤ 4 := by
     by_contra h
     have hc1 : 5 ≤ c1 := by omega
@@ -750,32 +433,32 @@ private lemma no_multi_digits {p : ℕ} (hp : 10 ≤ p) (hperm : IsPermutablePri
   unfold exactTupleList at hfin
   simp only [List.mem_cons, List.not_mem_nil, or_false, Prod.mk.injEq] at hfin
   rcases hfin with ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩ | ⟨h1, h3, h7, h9⟩
-  · exact ex_0_1_1_1 hperm hadm h1 h3 h7 h9
-  · exact ex_1_0_1_1 hperm hadm h1 h3 h7 h9
-  · exact ex_1_1_0_1 hperm hadm h1 h3 h7 h9
-  · exact ex_1_1_1_0 hperm hadm h1 h3 h7 h9
-  · exact ex_0_0_2_2 hperm hadm h1 h3 h7 h9
-  · exact ex_0_1_1_2 hperm hadm h1 h3 h7 h9
-  · exact ex_0_1_2_1 hperm hadm h1 h3 h7 h9
-  · exact ex_0_2_0_2 hperm hadm h1 h3 h7 h9
-  · exact ex_0_2_1_1 hperm hadm h1 h3 h7 h9
-  · exact ex_0_2_2_0 hperm hadm h1 h3 h7 h9
-  · exact ex_1_0_1_2 hperm hadm h1 h3 h7 h9
-  · exact ex_1_0_2_1 hperm hadm h1 h3 h7 h9
-  · exact ex_1_1_0_2 hperm hadm h1 h3 h7 h9
-  · exact ex_1_1_2_0 hperm hadm h1 h3 h7 h9
-  · exact ex_1_2_0_1 hperm hadm h1 h3 h7 h9
-  · exact ex_1_2_1_0 hperm hadm h1 h3 h7 h9
-  · exact ex_2_0_0_2 hperm hadm h1 h3 h7 h9
-  · exact ex_2_0_1_1 hperm hadm h1 h3 h7 h9
-  · exact ex_2_0_2_0 hperm hadm h1 h3 h7 h9
-  · exact ex_2_1_0_1 hperm hadm h1 h3 h7 h9
-  · exact ex_2_1_1_0 hperm hadm h1 h3 h7 h9
-  · exact ex_2_2_0_0 hperm hadm h1 h3 h7 h9
-  · exact ex_3_0_1_1 hperm hadm h1 h3 h7 h9
-  · exact ex_1_1_0_3 hperm hadm h1 h3 h7 h9
-  · exact ex_4_0_1_1 hperm hadm h1 h3 h7 h9
-  · exact ex_1_1_0_4 hperm hadm h1 h3 h7 h9
+  · exact exact_case hperm hadm 0 1 1 1 h1 h3 h7 h9 [3, 7, 9] 7 139 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 1 0 1 1 h1 h3 h7 h9 [1, 9, 7] 7 113 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 1 1 0 1 h1 h3 h7 h9 [1, 3, 9] 7 133 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 1 1 1 0 h1 h3 h7 h9 [1, 3, 7] 17 43 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 0 0 2 2 h1 h3 h7 h9 [7, 7, 9, 9] 11 907 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 0 1 1 2 h1 h3 h7 h9 [3, 9, 7, 9] 7 1399 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 0 1 2 1 h1 h3 h7 h9 [3, 7, 7, 9] 29 337 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 0 2 0 2 h1 h3 h7 h9 [3, 3, 9, 9] 3 3311 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 0 2 1 1 h1 h3 h7 h9 [3, 7, 3, 9] 7 1339 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 0 2 2 0 h1 h3 h7 h9 [3, 3, 7, 7] 11 703 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 1 0 1 2 h1 h3 h7 h9 [1, 7, 9, 9] 13 767 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 1 0 2 1 h1 h3 h7 h9 [1, 7, 7, 9] 3 3257 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 1 1 0 2 h1 h3 h7 h9 [1, 9, 9, 3] 13 307 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 1 1 2 0 h1 h3 h7 h9 [1, 3, 7, 7] 3 2577 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 1 2 0 1 h1 h3 h7 h9 [1, 3, 3, 9] 7 1333 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 1 2 1 0 h1 h3 h7 h9 [1, 3, 7, 3] 7 533 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 2 0 0 2 h1 h3 h7 h9 [1, 1, 9, 9] 11 901 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 2 0 1 1 h1 h3 h7 h9 [1, 1, 7, 9] 3 3237 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 2 0 2 0 h1 h3 h7 h9 [1, 1, 7, 7] 11 701 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 2 1 0 1 h1 h3 h7 h9 [1, 3, 1, 9] 23 397 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 2 1 1 0 h1 h3 h7 h9 [1, 1, 3, 7] 3 2437 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 2 2 0 0 h1 h3 h7 h9 [1, 1, 3, 3] 7 473 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 3 0 1 1 h1 h3 h7 h9 [1, 1, 1, 7, 9] 7 13873 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 1 1 0 3 h1 h3 h7 h9 [1, 3, 9, 9, 9] 13 7687 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 4 0 1 1 h1 h3 h7 h9 [1, 1, 1, 7, 1, 9] 13 70547 (by decide) (by decide) (by decide) (by decide)
+  · exact exact_case hperm hadm 1 1 0 4 h1 h3 h7 h9 [1, 9, 3, 9, 9, 9] 97 10303 (by decide) (by decide) (by decide) (by decide)
 
 end OMA.Proof_oeis_a003459_R1_H1
 

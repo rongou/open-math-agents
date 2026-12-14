@@ -23,13 +23,11 @@ noncomputable def P (k : ℕ) : ℚ[X] :=
 theorem evalP (k n : ℕ) : (P k).eval (n : ℚ) = (A n (k + 1) : ℚ) := by
   unfold P A
   rw [eval_finset_sum, cast_sum]
-  apply sum_congr rfl
-  intro j hj
+  refine sum_congr rfl fun j hj => ?_
   rw [mem_Icc] at hj
   rw [eval_mul, eval_C, ascPochhammer_nat_eq_natCast_ascFactorial,
     ascFactorial_eq_factorial_mul_choose']
-  have e : n + (k + 1) - j - 1 = n + (k + 1 - j) - 1 := by omega
-  rw [e]
+  rw [show n + (k + 1) - j - 1 = n + (k + 1 - j) - 1 by omega]
   have hf : ((k + 1 - j).factorial : ℚ) ≠ 0 := by positivity
   simp only [cast_mul]
   field_simp
@@ -37,24 +35,18 @@ theorem evalP (k n : ℕ) : (P k).eval (n : ℚ) = (A n (k + 1) : ℚ) := by
 theorem degP (k : ℕ) : (P k).degree < ((range (k + 1)).card : WithBot ℕ) := by
   rw [card_range]
   have h : (P k).natDegree ≤ k := by
-    unfold P
-    apply natDegree_sum_le_of_forall_le
-    intro j hj
+    refine natDegree_sum_le_of_forall_le _ _ fun j hj => (natDegree_C_mul_le _ _).trans ?_
     rw [mem_Icc] at hj
-    refine (natDegree_C_mul_le _ _).trans ?_
     rw [ascPochhammer_natDegree]
     omega
-  calc (P k).degree ≤ (P k).natDegree := degree_le_natDegree
-    _ < ((k + 1 : ℕ) : WithBot ℕ) := by exact_mod_cast lt_succ_of_le h
+  exact degree_le_natDegree.trans_lt (by exact_mod_cast lt_succ_of_le h)
 
 theorem solve :
     ∀ k : ℕ, ∀ n : ℕ,
       (Lagrange.interpolate (Finset.range (k + 1)) (Nat.cast (R := ℚ))
         (fun m => (A m (k + 1) : ℚ))).eval (n : ℚ) = (A n (k + 1) : ℚ) := by
   intro k n
-  have hinj : Set.InjOn (Nat.cast (R := ℚ)) (Finset.range (k + 1) : Set ℕ) :=
-    cast_injective.injOn
-  rw [← Lagrange.eq_interpolate_of_eval_eq (r := fun m => (A m (k + 1) : ℚ)) (f := P k) hinj
+  rw [← Lagrange.eq_interpolate_of_eval_eq (r := fun m => (A m (k + 1) : ℚ)) (f := P k) cast_injective.injOn
     (degP k) (fun i _ => evalP k i)]
   exact evalP k n
 

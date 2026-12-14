@@ -25,16 +25,12 @@ theorem zdiag_walk_pos {n : ℕ} (G : SimpleGraph (Fin n)) (A : Mat n) (hA : ∀
     ∀ {i j : Fin n} (p : G.Walk i j), 0 < (A ^ p.length) i j := by
   intro i j p
   induction p with
-  | nil =>
-    rw [SimpleGraph.Walk.length_nil, pow_zero, Matrix.one_apply_eq]
-    norm_num
+  | nil => simp
   | @cons a b c h p ih =>
     rw [SimpleGraph.Walk.length_cons, pow_succ', Matrix.mul_apply]
-    have hterm : 0 < A a b * (A ^ p.length) b c := mul_pos (hpos a b h) ih
-    have hle : A a b * (A ^ p.length) b c ≤ ∑ k, A a k * (A ^ p.length) k c :=
-      Finset.single_le_sum (f := fun k => A a k * (A ^ p.length) k c)
-        (fun k _ => mul_nonneg (hA a k) (zdiag_pow_nonneg A hA _ k c)) (Finset.mem_univ b)
-    exact lt_of_lt_of_le hterm hle
+    exact lt_of_lt_of_le (mul_pos (hpos a b h) ih)
+      (Finset.single_le_sum (f := fun k => A a k * (A ^ p.length) k c)
+        (fun k _ => mul_nonneg (hA a k) (zdiag_pow_nonneg A hA _ k c)) (Finset.mem_univ b))
 
 /-- A nonsymmetric positive weighting of the adjacency matrix. -/
 noncomputable def zdiagWt {n : ℕ} (G : SimpleGraph (Fin n)) (u v : Fin n) : Mat n := by
@@ -72,7 +68,7 @@ theorem zdiagWt_not_symm {n : ℕ} (G : SimpleGraph (Fin n)) (u v : Fin n) (h : 
   intro hs
   have e := congrFun (congrFun hs u) v
   rw [Matrix.transpose_apply, zdiagWt_apply, zdiagWt_apply, if_pos h.symm, if_pos h] at e
-  have huv : u ≠ v := G.ne_of_adj h
+  have huv := G.ne_of_adj h
   rw [if_neg (fun hc => huv hc.2), if_pos ⟨rfl, rfl⟩] at e
   norm_num at e
 
@@ -138,7 +134,7 @@ theorem zdiag_forward {n : ℕ} (G : SimpleGraph (Fin n)) (hG : G.IsBipartite) (
   intro k i
   have e := zdiagSign_pow c A hA (2 * k + 1) i i
   have e3 := zdiagSign_sq c i
-  have hneg : ((-1 : ℝ)) ^ (2 * k + 1) = -1 := Odd.neg_one_pow ⟨k, rfl⟩
+  have hneg : (-1 : ℝ) ^ (2 * k + 1) = -1 := Odd.neg_one_pow ⟨k, rfl⟩
   rw [hneg] at e
   have : 2 * (A ^ (2 * k + 1)) i i = 0 := by
     linear_combination e - ((A ^ (2 * k + 1)) i i) * e3
@@ -178,16 +174,11 @@ theorem zdiag_reflect {n : ℕ} (G : SimpleGraph (Fin n)) (hG : G.IsBipartite) (
       rw [hsdef] at hc
       rw [hc] at this
       norm_num at this
-    have : star (x i) = 0 := (mul_eq_zero.mp e).resolve_left hs
-    simpa using this
-  · have key2 : ∀ i j, (s i : ℂ) * (A i j : ℂ) * (s j : ℂ) = -(A i j : ℂ) := by
-      intro i j
-      have := zdiagSign_flip c A hA i j
-      exact_mod_cast this
-    have sq2 : ∀ i, (s i : ℂ) * (s i : ℂ) = 1 := by
-      intro i
-      have := zdiagSign_sq c i
-      exact_mod_cast this
+    simpa using (mul_eq_zero.mp e).resolve_left hs
+  · have key2 : ∀ i j, (s i : ℂ) * (A i j : ℂ) * (s j : ℂ) = -(A i j : ℂ) := fun i j => by
+      exact_mod_cast zdiagSign_flip c A hA i j
+    have sq2 : ∀ i, (s i : ℂ) * (s i : ℂ) = 1 := fun i => by
+      exact_mod_cast zdiagSign_sq c i
     have hN : (star fun i => (s i : ℂ) * star (x i)) ⬝ᵥ (fun i => (s i : ℂ) * star (x i)) =
         star x ⬝ᵥ x := by
       simp only [dotProduct, Pi.star_apply, star_mul', Complex.star_def, Complex.conj_ofReal,
@@ -230,21 +221,15 @@ theorem zdiag_example_diag (i : Fin 3) : exampleA i i = 0 := by
 theorem zdiag_six (a b c d e f g h : ℝ)
     (H : a ^ 2 + b ^ 2 + c ^ 2 + d ^ 2 + e ^ 2 + f ^ 2 + g ^ 2 + h ^ 2 = 0) :
     a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0 ∧ e = 0 ∧ f = 0 := by
-  have ha := sq_nonneg a
-  have hb := sq_nonneg b
-  have hc := sq_nonneg c
-  have hd := sq_nonneg d
-  have he := sq_nonneg e
-  have hf := sq_nonneg f
-  have hg := sq_nonneg g
-  have hh := sq_nonneg h
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact (pow_eq_zero_iff two_ne_zero).1 (by linarith)
-  · exact (pow_eq_zero_iff two_ne_zero).1 (by linarith)
-  · exact (pow_eq_zero_iff two_ne_zero).1 (by linarith)
-  · exact (pow_eq_zero_iff two_ne_zero).1 (by linarith)
-  · exact (pow_eq_zero_iff two_ne_zero).1 (by linarith)
-  · exact (pow_eq_zero_iff two_ne_zero).1 (by linarith)
+  have := sq_nonneg a
+  have := sq_nonneg b
+  have := sq_nonneg c
+  have := sq_nonneg d
+  have := sq_nonneg e
+  have := sq_nonneg f
+  have := sq_nonneg g
+  have := sq_nonneg h
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩ <;> exact (pow_eq_zero_iff two_ne_zero).1 (by linarith)
 
 end OMA.Helpers
 

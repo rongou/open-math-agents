@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a008368
 import Mathlib.Tactic
+open PowerSeries
 
 namespace OMA.P_oeis_a008368
 
@@ -234,31 +235,31 @@ private lemma A008368_eq_add (n : ℕ) : A008368 n = count1 n + count2 n := by
 
 /-- Power series `∑_{k ≥ 0} X^(d * k) = 1 / (1 - X^d)` for `d ≥ 1`. -/
 private noncomputable def geomPS (d : ℕ) : PowerSeries ℤ :=
-  PowerSeries.mk fun n => if d ∣ n then 1 else 0
+  mk fun n => if d ∣ n then 1 else 0
 
 private lemma one_sub_X_pow_mul_geomPS (d : ℕ) (hd : 1 ≤ d) :
-    (1 - (PowerSeries.X : PowerSeries ℤ) ^ d) * geomPS d = 1 := by
+    (1 - (X : PowerSeries ℤ) ^ d) * geomPS d = 1 := by
   ext n
-  rw [sub_mul, one_mul, map_sub, PowerSeries.coeff_one]
-  have hmul : PowerSeries.coeff n ((PowerSeries.X : PowerSeries ℤ) ^ d * geomPS d) =
-      if d ≤ n then PowerSeries.coeff (n - d) (geomPS d) else 0 := by
-    rw [PowerSeries.coeff_mul]
+  rw [sub_mul, one_mul, map_sub, coeff_one]
+  have hmul : coeff n ((X : PowerSeries ℤ) ^ d * geomPS d) =
+      if d ≤ n then coeff (n - d) (geomPS d) else 0 := by
+    rw [coeff_mul]
     split_ifs with h
     · rw [Finset.sum_eq_single (d, n - d)]
-      · simp [PowerSeries.coeff_X_pow]
+      · simp [coeff_X_pow]
       · rintro ⟨a, b⟩ hab hne
         rw [Finset.mem_antidiagonal] at hab
         have had : a ≠ d := fun ha => hne (Prod.ext ha (by omega))
         dsimp only
-        rw [PowerSeries.coeff_X_pow, if_neg had, zero_mul]
+        rw [coeff_X_pow, if_neg had, zero_mul]
       · intro hnot; exact absurd (Finset.mem_antidiagonal.mpr (by omega)) hnot
     · refine Finset.sum_eq_zero fun ⟨a, b⟩ hab => ?_
       rw [Finset.mem_antidiagonal] at hab
       have had : a ≠ d := by omega
       dsimp only
-      rw [PowerSeries.coeff_X_pow, if_neg had, zero_mul]
+      rw [coeff_X_pow, if_neg had, zero_mul]
   rw [hmul]
-  simp only [geomPS, PowerSeries.coeff_mk]
+  simp only [geomPS, coeff_mk]
   by_cases hn0 : n = 0
   · subst hn0
     have hnot : ¬(d ≤ 0) := by omega
@@ -286,16 +287,16 @@ private lemma one_sub_X_pow_mul_geomPS (d : ℕ) (hd : 1 ≤ d) :
       rw [if_neg hndvd]
 
 private lemma coeff_triple_geom (d₁ d₂ d₃ : ℕ) (h1 : 1 ≤ d₁) (h2 : 1 ≤ d₂) (h3 : 1 ≤ d₃) (n : ℕ) :
-    PowerSeries.coeff n (geomPS d₁ * geomPS d₂ * geomPS d₃) =
+    coeff n (geomPS d₁ * geomPS d₂ * geomPS d₃) =
       (((Finset.range (n + 1)) ×ˢ (Finset.range (n + 1)) ×ˢ (Finset.range (n + 1))).filter
         (fun t : ℕ × ℕ × ℕ => d₁ * t.1 + d₂ * t.2.1 + d₃ * t.2.2 = n)).card := by
-  rw [PowerSeries.coeff_mul]
-  have h12 : ∀ m : ℕ, PowerSeries.coeff m (geomPS d₁ * geomPS d₂) =
+  rw [coeff_mul]
+  have h12 : ∀ m : ℕ, coeff m (geomPS d₁ * geomPS d₂) =
       (((Finset.range (m + 1)) ×ˢ (Finset.range (m + 1))).filter
         (fun p : ℕ × ℕ => d₁ * p.1 + d₂ * p.2 = m)).card := by
     intro m
-    rw [PowerSeries.coeff_mul]
-    simp only [geomPS, PowerSeries.coeff_mk]
+    rw [coeff_mul]
+    simp only [geomPS, coeff_mk]
     have hrew : ∀ p ∈ Finset.antidiagonal m,
         (if d₁ ∣ p.1 then (1 : ℤ) else 0) * (if d₂ ∣ p.2 then 1 else 0) =
         if d₁ ∣ p.1 ∧ d₂ ∣ p.2 then 1 else 0 := by
@@ -325,7 +326,7 @@ private lemma coeff_triple_geom (d₁ d₂ d₃ : ℕ) (h1 : 1 ≤ d₁) (h2 : 1
       · exact Prod.ext (Nat.mul_div_cancel_left q.1 (by omega))
           (Nat.mul_div_cancel_left q.2 (by omega))
   simp_rw [h12]
-  simp only [geomPS, PowerSeries.coeff_mk]
+  simp only [geomPS, coeff_mk]
   have hrew : ∀ p ∈ Finset.antidiagonal n,
       (((Finset.range (p.1 + 1) ×ˢ Finset.range (p.1 + 1)).filter
         (fun q : ℕ × ℕ => d₁ * q.1 + d₂ * q.2 = p.1)).card : ℤ) *
@@ -366,34 +367,34 @@ private lemma coeff_triple_geom (d₁ d₂ d₃ : ℕ) (h1 : 1 ≤ d₁) (h2 : 1
     · exact Prod.ext rfl (Prod.ext rfl (Nat.mul_div_cancel_left t.2.2 (by omega)))
 
 private lemma count1_ps :
-    PowerSeries.mk (fun n => (count1 n : ℤ)) = geomPS 2 * geomPS 1 * geomPS 2 := by
+    mk (fun n => (count1 n : ℤ)) = geomPS 2 * geomPS 1 * geomPS 2 := by
   ext n
-  rw [PowerSeries.coeff_mk, coeff_triple_geom 2 1 2 (by omega) (by omega) (by omega) n]
+  rw [coeff_mk, coeff_triple_geom 2 1 2 (by omega) (by omega) (by omega) n]
   unfold count1
   simp only [one_mul]
 
 private lemma count2_ps :
-    PowerSeries.mk (fun n => (count2 n : ℤ)) =
-      (PowerSeries.X : PowerSeries ℤ) ^ 3 * (geomPS 3 * geomPS 2 * geomPS 1) := by
+    mk (fun n => (count2 n : ℤ)) =
+      (X : PowerSeries ℤ) ^ 3 * (geomPS 3 * geomPS 2 * geomPS 1) := by
   ext n
-  rw [PowerSeries.coeff_mk]
-  have hmul : PowerSeries.coeff n ((PowerSeries.X : PowerSeries ℤ) ^ 3 * (geomPS 3 * geomPS 2 * geomPS 1)) =
-      if 3 ≤ n then PowerSeries.coeff (n - 3) (geomPS 3 * geomPS 2 * geomPS 1) else 0 := by
-    rw [PowerSeries.coeff_mul]
+  rw [coeff_mk]
+  have hmul : coeff n ((X : PowerSeries ℤ) ^ 3 * (geomPS 3 * geomPS 2 * geomPS 1)) =
+      if 3 ≤ n then coeff (n - 3) (geomPS 3 * geomPS 2 * geomPS 1) else 0 := by
+    rw [coeff_mul]
     split_ifs with h
     · rw [Finset.sum_eq_single (3, n - 3)]
-      · simp [PowerSeries.coeff_X_pow]
+      · simp [coeff_X_pow]
       · rintro ⟨a, b⟩ hab hne
         rw [Finset.mem_antidiagonal] at hab
         have ha3 : a ≠ 3 := fun ha => hne (Prod.ext ha (by omega))
         dsimp only
-        rw [PowerSeries.coeff_X_pow, if_neg ha3, zero_mul]
+        rw [coeff_X_pow, if_neg ha3, zero_mul]
       · intro hnot; exact absurd (Finset.mem_antidiagonal.mpr (by omega)) hnot
     · refine Finset.sum_eq_zero fun ⟨a, b⟩ hab => ?_
       rw [Finset.mem_antidiagonal] at hab
       have ha3 : a ≠ 3 := by omega
       dsimp only
-      rw [PowerSeries.coeff_X_pow, if_neg ha3, zero_mul]
+      rw [coeff_X_pow, if_neg ha3, zero_mul]
   rw [hmul]
   split_ifs with h3
   · rw [coeff_triple_geom 3 2 1 (by omega) (by omega) (by omega) (n - 3)]
@@ -427,40 +428,40 @@ private lemma count2_ps :
     rw [hemp, Finset.card_empty, Nat.cast_zero]
 
 private lemma prove_main :
-    ((1 - PowerSeries.X) * (1 - PowerSeries.X ^ 2) ^ 2 * (1 - PowerSeries.X ^ 3)) *
-      PowerSeries.mk (fun n => (A008368 n : ℤ)) =
-      1 - PowerSeries.X ^ 5 := by
-  have hA : PowerSeries.mk (fun n => (A008368 n : ℤ)) =
-      PowerSeries.mk (fun n => (count1 n : ℤ)) + PowerSeries.mk (fun n => (count2 n : ℤ)) := by
+    ((1 - X) * (1 - X ^ 2) ^ 2 * (1 - X ^ 3)) *
+      mk (fun n => (A008368 n : ℤ)) =
+      1 - X ^ 5 := by
+  have hA : mk (fun n => (A008368 n : ℤ)) =
+      mk (fun n => (count1 n : ℤ)) + mk (fun n => (count2 n : ℤ)) := by
     ext n
     simp [A008368_eq_add]
   rw [hA, count1_ps, count2_ps, mul_add]
-  have hg1 : (1 - (PowerSeries.X : PowerSeries ℤ)) * geomPS 1 = 1 := by
+  have hg1 : (1 - (X : PowerSeries ℤ)) * geomPS 1 = 1 := by
     simpa [pow_one] using one_sub_X_pow_mul_geomPS 1 (by omega)
-  have hg2 : (1 - (PowerSeries.X : PowerSeries ℤ) ^ 2) * geomPS 2 = 1 :=
+  have hg2 : (1 - (X : PowerSeries ℤ) ^ 2) * geomPS 2 = 1 :=
     one_sub_X_pow_mul_geomPS 2 (by omega)
-  have hg3 : (1 - (PowerSeries.X : PowerSeries ℤ) ^ 3) * geomPS 3 = 1 :=
+  have hg3 : (1 - (X : PowerSeries ℤ) ^ 3) * geomPS 3 = 1 :=
     one_sub_X_pow_mul_geomPS 3 (by omega)
   have hterm1 :
-      ((1 - (PowerSeries.X : PowerSeries ℤ)) * (1 - PowerSeries.X ^ 2) ^ 2 * (1 - PowerSeries.X ^ 3)) *
-        (geomPS 2 * geomPS 1 * geomPS 2) = 1 - PowerSeries.X ^ 3 := by
-    calc ((1 - (PowerSeries.X : PowerSeries ℤ)) * (1 - PowerSeries.X ^ 2) ^ 2 * (1 - PowerSeries.X ^ 3)) *
+      ((1 - (X : PowerSeries ℤ)) * (1 - X ^ 2) ^ 2 * (1 - X ^ 3)) *
+        (geomPS 2 * geomPS 1 * geomPS 2) = 1 - X ^ 3 := by
+    calc ((1 - (X : PowerSeries ℤ)) * (1 - X ^ 2) ^ 2 * (1 - X ^ 3)) *
           (geomPS 2 * geomPS 1 * geomPS 2)
-        = (1 - PowerSeries.X ^ 3) * (((1 - PowerSeries.X) * geomPS 1) *
-            ((1 - PowerSeries.X ^ 2) * geomPS 2) * ((1 - PowerSeries.X ^ 2) * geomPS 2)) := by ring
-      _ = (1 - PowerSeries.X ^ 3) * (1 * 1 * 1) := by rw [hg1, hg2]
-      _ = 1 - PowerSeries.X ^ 3 := by ring
+        = (1 - X ^ 3) * (((1 - X) * geomPS 1) *
+            ((1 - X ^ 2) * geomPS 2) * ((1 - X ^ 2) * geomPS 2)) := by ring
+      _ = (1 - X ^ 3) * (1 * 1 * 1) := by rw [hg1, hg2]
+      _ = 1 - X ^ 3 := by ring
   have hterm2 :
-      ((1 - (PowerSeries.X : PowerSeries ℤ)) * (1 - PowerSeries.X ^ 2) ^ 2 * (1 - PowerSeries.X ^ 3)) *
-        (PowerSeries.X ^ 3 * (geomPS 3 * geomPS 2 * geomPS 1)) =
-        (1 - PowerSeries.X ^ 2) * PowerSeries.X ^ 3 := by
-    calc ((1 - (PowerSeries.X : PowerSeries ℤ)) * (1 - PowerSeries.X ^ 2) ^ 2 * (1 - PowerSeries.X ^ 3)) *
-          (PowerSeries.X ^ 3 * (geomPS 3 * geomPS 2 * geomPS 1))
-        = (1 - PowerSeries.X ^ 2) * PowerSeries.X ^ 3 *
-            (((1 - PowerSeries.X) * geomPS 1) * ((1 - PowerSeries.X ^ 2) * geomPS 2) *
-              ((1 - PowerSeries.X ^ 3) * geomPS 3)) := by ring
-      _ = (1 - PowerSeries.X ^ 2) * PowerSeries.X ^ 3 * (1 * 1 * 1) := by rw [hg1, hg2, hg3]
-      _ = (1 - PowerSeries.X ^ 2) * PowerSeries.X ^ 3 := by ring
+      ((1 - (X : PowerSeries ℤ)) * (1 - X ^ 2) ^ 2 * (1 - X ^ 3)) *
+        (X ^ 3 * (geomPS 3 * geomPS 2 * geomPS 1)) =
+        (1 - X ^ 2) * X ^ 3 := by
+    calc ((1 - (X : PowerSeries ℤ)) * (1 - X ^ 2) ^ 2 * (1 - X ^ 3)) *
+          (X ^ 3 * (geomPS 3 * geomPS 2 * geomPS 1))
+        = (1 - X ^ 2) * X ^ 3 *
+            (((1 - X) * geomPS 1) * ((1 - X ^ 2) * geomPS 2) *
+              ((1 - X ^ 3) * geomPS 3)) := by ring
+      _ = (1 - X ^ 2) * X ^ 3 * (1 * 1 * 1) := by rw [hg1, hg2, hg3]
+      _ = (1 - X ^ 2) * X ^ 3 := by ring
   rw [hterm1, hterm2]
   ring
 

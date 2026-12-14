@@ -21,9 +21,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_225439.main) := by
     intro z hz
     rcases (by simpa [S] using hz : z = Z1 ∨ z = Z2 0 ∨ z = Z2 2) with rfl | rfl | rfl
     · change (∀ i, 0 ≤ Z1 i) ∧ (∑ i, Z1 i) = 1
-      constructor
-      · intro i
-        by_cases h0 : i = 0 <;> by_cases h1 : i = 1 <;> norm_num +decide [Z1, h0, h1]
+      refine ⟨fun i => ?_, ?_⟩
+      · fin_cases i <;> norm_num [Z1]
       · norm_num +decide [Z1, Fin.sum_univ_three]
     · exact single_mem_stdSimplex ℝ 0
     · exact single_mem_stdSimplex ℝ 2
@@ -55,18 +54,10 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_225439.main) := by
     apply mem_extremePoints.mpr
     refine ⟨subset_convexHull ℝ _ (by simp [S]), fun x hx y hy hseg => ?_⟩
     obtain ⟨a, b, ha, hb, hab, heq⟩ := hseg
-    have hz := congrFun heq (1 : Fin 3)
-    change a * x 1 + b * y 1 = Z1 1 at hz
-    rw [show Z1 1 = 1/3 by norm_num +decide [Z1]] at hz
+    have hz : a * x 1 + b * y 1 = 1/3 := by simpa [Z1] using congrFun heq 1
     have hxle : x 1 ≤ 1/3 := (hK hx).1
     have hyle : y 1 ≤ 1/3 := (hK hy).1
-    refine ⟨unique x hx ?_, unique y hy ?_⟩
-    · by_contra hne
-      have hlt : x 1 < 1/3 := lt_of_le_of_ne hxle hne
-      nlinarith [mul_lt_mul_of_pos_left hlt ha, mul_le_mul_of_nonneg_left hyle hb.le]
-    · by_contra hne
-      have hlt : y 1 < 1/3 := lt_of_le_of_ne hyle hne
-      nlinarith [mul_le_mul_of_nonneg_left hxle ha.le, mul_lt_mul_of_pos_left hlt hb]
+    refine ⟨unique x hx (le_antisymm hxle ?_), unique y hy (le_antisymm hyle ?_)⟩ <;> nlinarith
   rcases claim 3 S hsimplex Z1 hapex with h | h <;>
     [have h := h (Z2 0) (subset_convexHull ℝ _ (by simp [S]));
       have h := h (Z2 2) (subset_convexHull ℝ _ (by simp [S]))] <;>

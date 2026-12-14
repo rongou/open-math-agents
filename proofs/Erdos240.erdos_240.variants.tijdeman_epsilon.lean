@@ -25,131 +25,6 @@ open Filter Asymptotics Polynomial
 
 /- Section 1: Elementary arithmetic helpers & unique factorization nonvanishing -/
 
-lemma pow_le_two_pow_eventually (d C : ℕ) :
-    ∃ m : ℕ, 1 ≤ m ∧ C * m ^ d ≤ 2 ^ m := by
-  have hlim : Tendsto (fun m : ℕ => ((C : ℝ) * (m : ℝ) ^ d) / (2 : ℝ) ^ m) atTop (nhds 0) := by
-    have h1 : Tendsto (fun x : ℝ => x ^ d * Real.exp (-(Real.log 2) * x)) atTop (nhds 0) := by
-      have hpos : (0 : ℝ) < Real.log 2 := Real.log_pos (by norm_num)
-      have h2 := Real.tendsto_pow_mul_exp_neg_atTop_nhds_zero d
-      have h3 : Tendsto (fun x : ℝ => (Real.log 2 * x) ^ d * Real.exp (-(Real.log 2 * x)))
-          atTop (nhds 0) :=
-        h2.comp (tendsto_id.const_mul_atTop hpos)
-      have h4 := h3.const_mul ((Real.log 2) ^ d)⁻¹
-      simp only [mul_zero] at h4
-      refine h4.congr (fun x => ?_)
-      have hne : Real.log 2 ^ d ≠ 0 := pow_ne_zero d hpos.ne'
-      rw [mul_pow, neg_mul]
-      field_simp [hne]
-    have h5 : Tendsto (fun m : ℕ => (C : ℝ) * ((m : ℝ) ^ d * Real.exp (-(Real.log 2) * (m : ℝ))))
-        atTop (nhds 0) := by
-      simpa using (h1.comp tendsto_natCast_atTop_atTop).const_mul (C : ℝ)
-    refine h5.congr (fun m => ?_)
-    have h2pow : (2 : ℝ) ^ m = Real.exp ((m : ℝ) * Real.log 2) := by
-      rw [Real.exp_nat_mul, Real.exp_log (by norm_num)]
-    rw [h2pow, div_eq_mul_inv, ← Real.exp_neg, mul_assoc]
-    ring_nf
-  have hev := (tendsto_order.mp hlim).2 1 zero_lt_one
-  rw [Filter.eventually_atTop] at hev
-  obtain ⟨N, hN⟩ := hev
-  refine ⟨max N 1, le_max_right _ _, ?_⟩
-  have hlt := hN (max N 1) (le_max_left _ _)
-  have hpos : (0 : ℝ) < (2 : ℝ) ^ (max N 1) := by positivity
-  rw [div_lt_one hpos] at hlt
-  exact_mod_cast hlt.le
-
-lemma sum_int_mul_log_ne_zero {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime)
-    {b : ℕ → ℤ} (hne : ∃ p ∈ S, b p ≠ 0) :
-    ∑ p ∈ S, (b p : ℝ) * Real.log (p : ℝ) ≠ 0 := by
-  intro hzero
-  set Spos := S.filter (fun p => 0 < b p)
-  set Sneg := S.filter (fun p => b p < 0)
-  have hdisj : Disjoint Spos Sneg := by
-    rw [Finset.disjoint_left]
-    intro p hp1 hp2
-    rw [Finset.mem_filter] at hp1 hp2
-    omega
-  have hsplit : ∑ p ∈ S, (b p : ℝ) * Real.log (p : ℝ) =
-      (∑ p ∈ Spos, ((b p).natAbs : ℝ) * Real.log (p : ℝ)) -
-      (∑ p ∈ Sneg, ((b p).natAbs : ℝ) * Real.log (p : ℝ)) := by
-    have hsub : Spos ∪ Sneg ⊆ S := Finset.union_subset (Finset.filter_subset _ _) (Finset.filter_subset _ _)
-    rw [← Finset.sum_subset hsub]
-    · rw [Finset.sum_union hdisj, sub_eq_add_neg, ← Finset.sum_neg_distrib]
-      congr 1
-      · apply Finset.sum_congr rfl
-        intro p hp
-        rw [Finset.mem_filter] at hp
-        have hnat : ((b p).natAbs : ℤ) = b p := Int.natAbs_of_nonneg hp.2.le
-        have hcast : ((b p).natAbs : ℝ) = (b p : ℝ) := by
-          rw [← Int.cast_natCast (R := ℝ), hnat]
-        rw [hcast]
-      · apply Finset.sum_congr rfl
-        intro p hp
-        rw [Finset.mem_filter] at hp
-        have hnat : -((b p).natAbs : ℤ) = b p := by
-          have := Int.ofNat_natAbs_of_nonpos hp.2.le
-          omega
-        have hcast : -((b p).natAbs : ℝ) = (b p : ℝ) := by
-          rw [← Int.cast_natCast (R := ℝ), ← Int.cast_neg, hnat]
-        rw [← neg_mul, hcast]
-    · intro p hp hnot
-      simp only [Spos, Sneg, Finset.mem_union, Finset.mem_filter, not_or, not_and] at hnot
-      have h0 : b p = 0 := by
-        have h1 : ¬ (0 < b p) := hnot.1 hp
-        have h2 : ¬ (b p < 0) := hnot.2 hp
-        omega
-      simp [h0]
-  rw [hsplit, sub_eq_zero] at hzero
-  set Ppos : ℕ := ∏ p ∈ Spos, p ^ (b p).natAbs
-  set Pneg : ℕ := ∏ p ∈ Sneg, p ^ (b p).natAbs
-  have hPpos_pos : 0 < Ppos :=
-    Finset.prod_pos fun p hp => pow_pos (hS p (Finset.mem_filter.mp hp).1).pos _
-  have hPneg_pos : 0 < Pneg :=
-    Finset.prod_pos fun p hp => pow_pos (hS p (Finset.mem_filter.mp hp).1).pos _
-  have hlog_eq : Real.log (Ppos : ℝ) = Real.log (Pneg : ℝ) := by
-    have hL : Real.log (Ppos : ℝ) = ∑ p ∈ Spos, ((b p).natAbs : ℝ) * Real.log (p : ℝ) := by
-      simp only [Ppos, Nat.cast_prod, Nat.cast_pow]
-      rw [Real.log_prod]
-      · apply Finset.sum_congr rfl
-        intro p _
-        rw [Real.log_pow]
-      · intro p hp
-        exact pow_ne_zero _ (by exact_mod_cast (hS p (Finset.mem_filter.mp hp).1).ne_zero)
-    have hR : Real.log (Pneg : ℝ) = ∑ p ∈ Sneg, ((b p).natAbs : ℝ) * Real.log (p : ℝ) := by
-      simp only [Pneg, Nat.cast_prod, Nat.cast_pow]
-      rw [Real.log_prod]
-      · apply Finset.sum_congr rfl
-        intro p _
-        rw [Real.log_pow]
-      · intro p hp
-        exact pow_ne_zero _ (by exact_mod_cast (hS p (Finset.mem_filter.mp hp).1).ne_zero)
-    rw [hL, hR, hzero]
-  have hPeq : Ppos = Pneg := by
-    have hR : (Ppos : ℝ) = (Pneg : ℝ) :=
-      Real.log_injOn_pos (Set.mem_Ioi.mpr (by exact_mod_cast hPpos_pos))
-        (Set.mem_Ioi.mpr (by exact_mod_cast hPneg_pos)) hlog_eq
-    exact_mod_cast hR
-  obtain ⟨p₀, hp₀S, hp₀ne⟩ := hne
-  have hp₀pr : p₀.Prime := hS p₀ hp₀S
-  have hcontra : ∀ (A B : Finset ℕ), Disjoint A B → (∀ q ∈ B, q.Prime) →
-      p₀ ∈ A → 0 < (b p₀).natAbs →
-      ∏ p ∈ A, p ^ (b p).natAbs = ∏ p ∈ B, p ^ (b p).natAbs → False := by
-    intro A B hAB hB hp₀A hexp heq
-    have hdvdA : p₀ ∣ ∏ p ∈ A, p ^ (b p).natAbs :=
-      dvd_trans (dvd_pow_self p₀ (by omega)) (Finset.dvd_prod_of_mem _ hp₀A)
-    rw [heq] at hdvdA
-    obtain ⟨q, hqB, hq_dvd⟩ := (Prime.dvd_finsetProd_iff hp₀pr.prime _).mp hdvdA
-    have hq_eq : p₀ = q :=
-      (Nat.prime_dvd_prime_iff_eq hp₀pr (hB q hqB)).mp (hp₀pr.dvd_of_dvd_pow hq_dvd)
-    subst hq_eq
-    exact Finset.disjoint_left.mp hAB hp₀A hqB
-  rcases lt_or_gt_of_ne hp₀ne with hlt | hgt
-  · exact hcontra Sneg Spos hdisj.symm (fun q hq => hS q (Finset.mem_filter.mp hq).1)
-      (Finset.mem_filter.mpr ⟨hp₀S, hlt⟩) (Int.natAbs_pos.mpr hp₀ne) hPeq.symm
-  · exact hcontra Spos Sneg hdisj (fun q hq => hS q (Finset.mem_filter.mp hq).1)
-      (Finset.mem_filter.mpr ⟨hp₀S, hgt⟩) (Int.natAbs_pos.mpr hp₀ne) hPeq
-
-/- Section 2: Siegel's Lemma over `ℤ` -/
-
 lemma siegel_lemma {ι κ : Type*} [Fintype ι] [Fintype κ]
     (A : κ → ι → ℤ) (H : ℕ) (hH : ∀ j i, (A j i).natAbs ≤ H)
     (hcard : 0 < Fintype.card ι) (h2 : 2 * Fintype.card κ ≤ Fintype.card ι) :
@@ -258,38 +133,35 @@ noncomputable def binomPoly (j : ℕ) : Polynomial ℚ :=
 noncomputable def feldmanPoly (k l₀ : ℕ) : Polynomial ℚ :=
   (deltaPoly k) ^ (l₀ / k) * deltaPoly (l₀ % k)
 
-lemma deltaPoly_zero : deltaPoly 0 = 1 := by
-  simp [deltaPoly]
-
 lemma binomPoly_zero : binomPoly 0 = 1 := by
   simp [binomPoly]
 
-lemma natDegree_deltaPoly (a : ℕ) : (deltaPoly a).natDegree = a := by
+lemma zz1d (a : ℕ) : (deltaPoly a).natDegree = a := by
   unfold deltaPoly
   have hfac : ((a.factorial : ℚ)⁻¹) ≠ 0 := inv_ne_zero (by exact_mod_cast Nat.factorial_ne_zero a)
   rw [Polynomial.smul_eq_C_mul, natDegree_C_mul hfac]
   rw [natDegree_prod_of_monic _ _ fun r _ => monic_X_add_C _]
   simp only [natDegree_X_add_C, Finset.sum_const, Finset.card_range, smul_eq_mul, mul_one]
 
-lemma deltaPoly_ne_zero (a : ℕ) : deltaPoly a ≠ 0 := by
+lemma zz0q (a : ℕ) : deltaPoly a ≠ 0 := by
   unfold deltaPoly
   have hfac : ((a.factorial : ℚ)⁻¹) ≠ 0 := inv_ne_zero (by exact_mod_cast Nat.factorial_ne_zero a)
   have hmon : (∏ r ∈ Finset.range a, (X + C ((r + 1 : ℕ) : ℚ))).Monic :=
     monic_prod_of_monic _ _ fun r _ => monic_X_add_C _
   exact smul_ne_zero hfac hmon.ne_zero
 
-lemma natDegree_feldmanPoly {k : ℕ} (_hk : 0 < k) (l₀ : ℕ) :
+lemma zz0o {k : ℕ} (_hk : 0 < k) (l₀ : ℕ) :
     (feldmanPoly k l₀).natDegree = l₀ := by
   unfold feldmanPoly
-  rw [natDegree_mul (pow_ne_zero _ (deltaPoly_ne_zero k)) (deltaPoly_ne_zero _),
-    natDegree_pow, natDegree_deltaPoly, natDegree_deltaPoly]
+  rw [natDegree_mul (pow_ne_zero _ (zz0q k)) (zz0q _),
+    natDegree_pow, zz1d, zz1d]
   rw [mul_comm]
   exact Nat.div_add_mod l₀ k
 
 lemma feldmanPoly_ne_zero (k l₀ : ℕ) : feldmanPoly k l₀ ≠ 0 :=
-  mul_ne_zero (pow_ne_zero _ (deltaPoly_ne_zero k)) (deltaPoly_ne_zero _)
+  mul_ne_zero (pow_ne_zero _ (zz0q k)) (zz0q _)
 
-lemma sum_feldmanPoly_ne_zero {k L₀ : ℕ} (hk : 0 < k) (c : Fin (L₀ + 1) → ℚ)
+lemma zz1q {k L₀ : ℕ} (hk : 0 < k) (c : Fin (L₀ + 1) → ℚ)
     (hne : ∃ i, c i ≠ 0) :
     ∑ i : Fin (L₀ + 1), C (c i) * feldmanPoly k i.val ≠ 0 := by
   classical
@@ -301,7 +173,7 @@ lemma sum_feldmanPoly_ne_zero {k L₀ : ℕ} (hk : 0 < k) (c : Fin (L₀ + 1) �
   have himax_mem : imax ∈ S := Finset.max'_mem S hSne
   have himax_ne : c imax ≠ 0 := (Finset.mem_filter.mp himax_mem).2
   have hterm_deg : (C (c imax) * feldmanPoly k imax.val).natDegree = imax.val := by
-    rw [natDegree_C_mul himax_ne, natDegree_feldmanPoly hk]
+    rw [natDegree_C_mul himax_ne, zz0o hk]
   have hterm_ne : C (c imax) * feldmanPoly k imax.val ≠ 0 :=
     mul_ne_zero (C_ne_zero.mpr himax_ne) (feldmanPoly_ne_zero k _)
   have hsum_eq : ∑ i : Fin (L₀ + 1), C (c i) * feldmanPoly k i.val =
@@ -327,7 +199,7 @@ lemma sum_feldmanPoly_ne_zero {k L₀ : ℕ} (hk : 0 < k) (c : Fin (L₀ + 1) �
         have hle : i ≤ imax := Finset.le_max' S i hiS
         have hlt_i : i < imax := lt_of_le_of_ne hle hine
         have hci : c i ≠ 0 := (Finset.mem_filter.mp hiS).2
-        rw [natDegree_C_mul hci, natDegree_feldmanPoly hk]
+        rw [natDegree_C_mul hci, zz0o hk]
         exact hlt_i
       have hle_max := natDegree_sum_le (S.erase imax) (fun i => C (c i) * feldmanPoly k i.val)
       have hfold : (S.erase imax).fold max 0 (fun i => (C (c i) * feldmanPoly k i.val).natDegree) <
@@ -387,7 +259,7 @@ lemma eval_deltaPoly_nat (a n : ℕ) : (deltaPoly a).eval (n : ℚ) = ((n + a).c
   rw [Nat.cast_div (Nat.factorial_dvd_descFactorial (n + a) a)
     (by exact_mod_cast Nat.factorial_ne_zero a)]
 
-lemma taylor_deltaPoly_eq (a s : ℕ) :
+lemma zz25 (a s : ℕ) :
     Polynomial.taylor (s : ℚ) (deltaPoly a) =
       ∑ j ∈ Finset.range (a + 1), C (((s + a).choose (a - j) : ℕ) : ℚ) * binomPoly j := by
   apply Polynomial.eq_of_infinite_eval_eq
@@ -419,7 +291,7 @@ lemma dvd_lcmUpto {r k : ℕ} (hr1 : 1 ≤ r) (hrk : r ≤ k) : r ∣ Nat.lcmUpt
   unfold Nat.lcmUpto
   exact Finset.dvd_lcm (Finset.mem_Icc.mpr ⟨hr1, hrk⟩)
 
-lemma lcmUpto_pow_mul_coeff_binomPoly_int {k j m : ℕ} (hjk : j ≤ k) :
+lemma zz0s {k j m : ℕ} (hjk : j ≤ k) :
     ∃ z : ℤ, (z : ℚ) = ((Nat.lcmUpto k : ℚ) ^ m) * (binomPoly j).coeff m := by
   set d := Nat.lcmUpto k
   have hcomp_coeff : ((binomPoly j).comp (C (d : ℚ) * X)).coeff m =
@@ -498,14 +370,14 @@ lemma lcmUpto_pow_mul_coeff_binomPoly_int {k j m : ℕ} (hjk : j ≤ k) :
         rw [Nat.cast_div (dvd_lcmUpto hr1 hrk) hr0, div_eq_inv_mul]
       rw [hq]
 
-lemma lcmUpto_pow_mul_hasseDeriv_deltaPoly_int {k a m s : ℕ} (hak : a ≤ k) :
+lemma zz0b {k a m s : ℕ} (hak : a ≤ k) :
     ∃ z : ℤ, (z : ℚ) = ((Nat.lcmUpto k : ℚ) ^ m) * (Polynomial.hasseDeriv m (deltaPoly a)).eval (s : ℚ) := by
-  rw [← Polynomial.taylor_coeff, taylor_deltaPoly_eq, Polynomial.finsetSum_coeff, Finset.mul_sum]
+  rw [← Polynomial.taylor_coeff, zz25, Polynomial.finsetSum_coeff, Finset.mul_sum]
   have hterm : ∀ j ∈ Finset.range (a + 1), ∃ z : ℤ,
       (z : ℚ) = (Nat.lcmUpto k : ℚ) ^ m * (C (((s + a).choose (a - j) : ℕ) : ℚ) * binomPoly j).coeff m := by
     intro j hj
     have hjk : j ≤ k := le_trans (Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)) hak
-    obtain ⟨z, hz⟩ := lcmUpto_pow_mul_coeff_binomPoly_int (m := m) hjk
+    obtain ⟨z, hz⟩ := zz0s (m := m) hjk
     refine ⟨(((s + a).choose (a - j) : ℕ) : ℤ) * z, ?_⟩
     rw [Polynomial.coeff_C_mul, Int.cast_mul, Int.cast_natCast, hz]
     ring
@@ -516,7 +388,7 @@ lemma lcmUpto_pow_mul_hasseDeriv_deltaPoly_int {k a m s : ℕ} (hak : a ≤ k) :
   intro j _
   exact hf j.1 j.2
 
-lemma lcmUpto_pow_mul_hasseDeriv_mul_int {k s : ℕ} {P Q : Polynomial ℚ}
+lemma zz0f {k s : ℕ} {P Q : Polynomial ℚ}
     (hP : ∀ m, ∃ z : ℤ, (z : ℚ) = ((Nat.lcmUpto k : ℚ) ^ m) * (Polynomial.hasseDeriv m P).eval (s : ℚ))
     (hQ : ∀ m, ∃ z : ℤ, (z : ℚ) = ((Nat.lcmUpto k : ℚ) ^ m) * (Polynomial.hasseDeriv m Q).eval (s : ℚ))
     (m : ℕ) :
@@ -540,7 +412,7 @@ lemma lcmUpto_pow_mul_hasseDeriv_mul_int {k s : ℕ} {P Q : Polynomial ℚ}
   intro ij _
   exact hf ij.1 ij.2
 
-lemma lcmUpto_pow_mul_hasseDeriv_pow_int {k s : ℕ} {P : Polynomial ℚ}
+lemma zz0w {k s : ℕ} {P : Polynomial ℚ}
     (hP : ∀ m, ∃ z : ℤ, (z : ℚ) = ((Nat.lcmUpto k : ℚ) ^ m) * (Polynomial.hasseDeriv m P).eval (s : ℚ))
     (q m : ℕ) :
     ∃ z : ℤ, (z : ℚ) = ((Nat.lcmUpto k : ℚ) ^ m) * (Polynomial.hasseDeriv m (P ^ q)).eval (s : ℚ) := by
@@ -559,16 +431,16 @@ lemma lcmUpto_pow_mul_hasseDeriv_pow_int {k s : ℕ} {P : Polynomial ℚ}
       rw [h0, Polynomial.eval_zero, mul_zero, Int.cast_zero]
   | succ q ih =>
     rw [pow_succ]
-    exact lcmUpto_pow_mul_hasseDeriv_mul_int ih hP m
+    exact zz0f ih hP m
 
-lemma lcmUpto_pow_mul_hasseDeriv_feldmanPoly_int {k : ℕ} (hk : 0 < k) (l₀ m s : ℕ) :
+lemma zz09 {k : ℕ} (hk : 0 < k) (l₀ m s : ℕ) :
     ∃ z : ℤ, (z : ℚ) = ((Nat.lcmUpto k : ℚ) ^ m) *
       (Polynomial.hasseDeriv m (feldmanPoly k l₀)).eval (s : ℚ) := by
   unfold feldmanPoly
-  apply lcmUpto_pow_mul_hasseDeriv_mul_int
-  · exact lcmUpto_pow_mul_hasseDeriv_pow_int
-      (fun r => lcmUpto_pow_mul_hasseDeriv_deltaPoly_int le_rfl) _
-  · exact fun r => lcmUpto_pow_mul_hasseDeriv_deltaPoly_int (le_of_lt (Nat.mod_lt l₀ hk))
+  apply zz0f
+  · exact zz0w
+      (fun r => zz0b le_rfl) _
+  · exact fun r => zz0b (le_of_lt (Nat.mod_lt l₀ hk))
 
 lemma log_lcmUpto_le (k : ℕ) : Real.log (Nat.lcmUpto k : ℝ) ≤ 6 * (k : ℝ) := by
   rw [← Chebyshev.psi_eq_log_lcmUpto]
@@ -582,7 +454,7 @@ lemma log_lcmUpto_le (k : ℕ) : Real.log (Nat.lcmUpto k : ℝ) ≤ 6 * (k : ℝ
   have hk0 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
   nlinarith
 
-lemma lcmUpto_le_exp (k : ℕ) : (Nat.lcmUpto k : ℝ) ≤ Real.exp (6 * (k : ℝ)) := by
+lemma zz24 (k : ℕ) : (Nat.lcmUpto k : ℝ) ≤ Real.exp (6 * (k : ℝ)) := by
   have hpos : (0 : ℝ) < (Nat.lcmUpto k : ℝ) := by exact_mod_cast Nat.lcmUpto_pos k
   rw [← Real.log_le_iff_le_exp hpos]
   exact log_lcmUpto_le k
@@ -592,10 +464,10 @@ lemma lcmUpto_le_exp (k : ℕ) : (Nat.lcmUpto k : ℝ) ≤ Real.exp (6 * (k : �
 noncomputable def normSum (P : Polynomial ℂ) : ℝ :=
   ∑ m ∈ Finset.range (P.natDegree + 1), ‖P.coeff m‖
 
-lemma normSum_nonneg (P : Polynomial ℂ) : 0 ≤ normSum P :=
+lemma zz0k (P : Polynomial ℂ) : 0 ≤ normSum P :=
   Finset.sum_nonneg fun _ _ => norm_nonneg _
 
-lemma normSum_eq_sum_of_natDegree_le {P : Polynomial ℂ} {N : ℕ} (hN : P.natDegree ≤ N) :
+lemma zz0c {P : Polynomial ℂ} {N : ℕ} (hN : P.natDegree ≤ N) :
     normSum P = ∑ m ∈ Finset.range (N + 1), ‖P.coeff m‖ := by
   unfold normSum
   apply Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ hN))
@@ -603,17 +475,17 @@ lemma normSum_eq_sum_of_natDegree_le {P : Polynomial ℂ} {N : ℕ} (hN : P.natD
   rw [Finset.mem_range] at hm
   rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), norm_zero]
 
-lemma norm_coeff_le_normSum (P : Polynomial ℂ) (m : ℕ) : ‖P.coeff m‖ ≤ normSum P := by
+lemma zz1w (P : Polynomial ℂ) (m : ℕ) : ‖P.coeff m‖ ≤ normSum P := by
   by_cases hm : m ≤ P.natDegree
   · exact Finset.single_le_sum (fun _ _ => norm_nonneg _)
       (Finset.mem_range.mpr (Nat.lt_succ_of_le hm))
   · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), norm_zero]
-    exact normSum_nonneg P
+    exact zz0k P
 
 lemma normSum_smul (c : ℂ) (P : Polynomial ℂ) : normSum (c • P) = ‖c‖ * normSum P := by
   by_cases hc : c = 0
   · subst hc; simp [normSum]
-  · rw [normSum_eq_sum_of_natDegree_le (Polynomial.natDegree_smul_le c P)]
+  · rw [zz0c (Polynomial.natDegree_smul_le c P)]
     unfold normSum
     rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
@@ -621,16 +493,16 @@ lemma normSum_smul (c : ℂ) (P : Polynomial ℂ) : normSum (c • P) = ‖c‖ 
     rw [Polynomial.coeff_smul, smul_eq_mul, norm_mul]
 
 lemma normSum_X_add_C (a : ℂ) : normSum (X + C a) ≤ 1 + ‖a‖ := by
-  rw [normSum_eq_sum_of_natDegree_le (show (X + C a).natDegree ≤ 1 by
+  rw [zz0c (show (X + C a).natDegree ≤ 1 by
     exact le_trans (Polynomial.natDegree_add_le _ _) (by simp))]
   rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero]
   simp only [zero_add, Polynomial.coeff_add, Polynomial.coeff_X_zero, Polynomial.coeff_C_zero,
     Polynomial.coeff_X_one, Polynomial.coeff_C_succ, add_zero, norm_one]
   linarith
 
-lemma normSum_mul_le (P Q : Polynomial ℂ) : normSum (P * Q) ≤ normSum P * normSum Q := by
+lemma zz1j (P Q : Polynomial ℂ) : normSum (P * Q) ≤ normSum P * normSum Q := by
   set N := P.natDegree + Q.natDegree
-  rw [normSum_eq_sum_of_natDegree_le (Polynomial.natDegree_mul_le)]
+  rw [zz0c (Polynomial.natDegree_mul_le)]
   calc ∑ m ∈ Finset.range (N + 1), ‖(P * Q).coeff m‖
       ≤ ∑ m ∈ Finset.range (N + 1),
           ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal m, ‖P.coeff ij.1‖ * ‖Q.coeff ij.2‖ := by
@@ -693,17 +565,17 @@ lemma normSum_prod_le {ι : Type*} (s : Finset ι) (f : ι → Polynomial ℂ) :
   | empty => simp [normSum_one]
   | insert a s ha ih =>
     rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    exact le_trans (normSum_mul_le _ _)
-      (mul_le_mul_of_nonneg_left ih (normSum_nonneg _))
+    exact le_trans (zz1j _ _)
+      (mul_le_mul_of_nonneg_left ih (zz0k _))
 
 lemma normSum_pow_le (P : Polynomial ℂ) (q : ℕ) : normSum (P ^ q) ≤ (normSum P) ^ q := by
   induction q with
   | zero => simp [normSum_one]
   | succ q ih =>
     rw [pow_succ, pow_succ]
-    exact le_trans (normSum_mul_le _ _) (mul_le_mul_of_nonneg_right ih (normSum_nonneg _))
+    exact le_trans (zz1j _ _) (mul_le_mul_of_nonneg_right ih (zz0k _))
 
-lemma pow_div_factorial_mono {X : ℝ} (hX : 0 ≤ X) {a k : ℕ} (hak : a ≤ k) :
+lemma zz1u {X : ℝ} (hX : 0 ≤ X) {a k : ℕ} (hak : a ≤ k) :
     (X + (a : ℝ)) ^ a / (a.factorial : ℝ) ≤ (X + (k : ℝ)) ^ k / (k.factorial : ℝ) := by
   induction hak with
   | refl => exact le_rfl
@@ -726,7 +598,7 @@ lemma pow_div_factorial_mono {X : ℝ} (hX : 0 ≤ X) {a k : ℕ} (hak : a ≤ k
       _ = (X + ((m + 1 : ℕ) : ℝ)) ^ (m + 1) / (((m + 1).factorial : ℕ) : ℝ) := by
           rw [pow_succ, hfac]; ring
 
-lemma pow_div_factorial_le_exp_pow {X : ℝ} (hX : 0 ≤ X) {k : ℕ} (hk : 0 < k) :
+lemma zz18 {X : ℝ} (hX : 0 ≤ X) {k : ℕ} (hk : 0 < k) :
     (X + (k : ℝ)) ^ k / (k.factorial : ℝ) ≤ (Real.exp 1 * (X + (k : ℝ)) / (k : ℝ)) ^ k := by
   have hkpos : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk
   have hexp : (k : ℝ) ^ k / (k.factorial : ℝ) ≤ Real.exp (k : ℝ) := by
@@ -746,7 +618,7 @@ lemma pow_div_factorial_le_exp_pow {X : ℝ} (hX : 0 ≤ X) {k : ℕ} (hk : 0 < 
     _ = (Real.exp 1 * (X + (k : ℝ)) / (k : ℝ)) ^ k := by
         rw [← mul_pow]; ring_nf
 
-lemma normSum_taylor_deltaPoly_le {a k : ℕ} (hk : 0 < k) (hak : a ≤ k) (z : ℂ) {R : ℝ}
+lemma zz0n {a k : ℕ} (hk : 0 < k) (hak : a ≤ k) (z : ℂ) {R : ℝ}
     (hR : ‖z‖ ≤ R) :
     normSum (Polynomial.taylor z ((deltaPoly a).map (algebraMap ℚ ℂ))) ≤
       (Real.exp 1 * (R + 1 + (k : ℝ)) / (k : ℝ)) ^ k := by
@@ -765,7 +637,7 @@ lemma normSum_taylor_deltaPoly_le {a k : ℕ} (hk : 0 < k) (hak : a ≤ k) (z : 
             normSum ((Polynomial.map (algebraMap ℚ ℂ) (X + C ((r + 1 : ℕ) : ℚ))).comp (X + C z)) :=
           normSum_prod_le _ _
       _ ≤ ∏ _r ∈ Finset.range a, (R + 1 + (a : ℝ)) := by
-          apply Finset.prod_le_prod (fun _ _ => normSum_nonneg _)
+          apply Finset.prod_le_prod (fun _ _ => zz0k _)
           intro r hr
           have hra : r + 1 ≤ a := Finset.mem_range.mp hr
           have heq : (Polynomial.map (algebraMap ℚ ℂ) (X + C ((r + 1 : ℕ) : ℚ))).comp (X + C z) =
@@ -792,11 +664,11 @@ lemma normSum_taylor_deltaPoly_le {a k : ℕ} (hk : 0 < k) (hak : a ≤ k) (z : 
           (Polynomial.map (algebraMap ℚ ℂ) (X + C ((r + 1 : ℕ) : ℚ))).comp (X + C z))
       ≤ (R + 1 + (a : ℝ)) ^ a / (a.factorial : ℝ) := hstep
     _ ≤ (R + 1 + (k : ℝ)) ^ k / (k.factorial : ℝ) :=
-          pow_div_factorial_mono (by linarith) hak
+          zz1u (by linarith) hak
     _ ≤ (Real.exp 1 * (R + 1 + (k : ℝ)) / (k : ℝ)) ^ k :=
-          pow_div_factorial_le_exp_pow (by linarith) hk
+          zz18 (by linarith) hk
 
-lemma norm_eval_hasseDeriv_feldmanPoly_le {k L₀ l₀ m : ℕ} (hk : 0 < k) (hl : l₀ ≤ L₀)
+lemma zz06 {k L₀ l₀ m : ℕ} (hk : 0 < k) (hl : l₀ ≤ L₀)
     (z : ℂ) {R : ℝ} (hR : ‖z‖ ≤ R) :
     ‖((Polynomial.hasseDeriv m (feldmanPoly k l₀)).map (algebraMap ℚ ℂ)).eval z‖ ≤
       (Real.exp 1 * (R + 1 + (k : ℝ)) / (k : ℝ)) ^ (L₀ + k) := by
@@ -808,24 +680,24 @@ lemma norm_eval_hasseDeriv_feldmanPoly_le {k L₀ l₀ m : ℕ} (hk : 0 < k) (hl
       have := Real.add_one_le_exp (1 : ℝ); linarith
     nlinarith
   rw [← Polynomial.hasseDeriv_map, ← Polynomial.taylor_coeff]
-  refine le_trans (norm_coeff_le_normSum _ m) ?_
+  refine le_trans (zz1w _ m) ?_
   unfold feldmanPoly
   rw [Polynomial.map_mul, Polynomial.map_pow, Polynomial.taylor_apply,
     Polynomial.mul_comp, Polynomial.pow_comp]
-  have h1 := normSum_taylor_deltaPoly_le hk le_rfl z hR
-  have h2 := normSum_taylor_deltaPoly_le hk (le_of_lt (Nat.mod_lt l₀ hk)) z hR
+  have h1 := zz0n hk le_rfl z hR
+  have h2 := zz0n hk (le_of_lt (Nat.mod_lt l₀ hk)) z hR
   rw [Polynomial.taylor_apply] at h1 h2
   calc normSum (((deltaPoly k).map (algebraMap ℚ ℂ)).comp (X + C z) ^ (l₀ / k) *
           ((deltaPoly (l₀ % k)).map (algebraMap ℚ ℂ)).comp (X + C z))
       ≤ normSum (((deltaPoly k).map (algebraMap ℚ ℂ)).comp (X + C z) ^ (l₀ / k)) *
         normSum (((deltaPoly (l₀ % k)).map (algebraMap ℚ ℂ)).comp (X + C z)) :=
-          normSum_mul_le _ _
+          zz1j _ _
     _ ≤ (normSum (((deltaPoly k).map (algebraMap ℚ ℂ)).comp (X + C z))) ^ (l₀ / k) *
         normSum (((deltaPoly (l₀ % k)).map (algebraMap ℚ ℂ)).comp (X + C z)) :=
-          mul_le_mul_of_nonneg_right (normSum_pow_le _ _) (normSum_nonneg _)
+          mul_le_mul_of_nonneg_right (normSum_pow_le _ _) (zz0k _)
     _ ≤ ((Real.exp 1 * (R + 1 + (k : ℝ)) / (k : ℝ)) ^ k) ^ (l₀ / k) *
         (Real.exp 1 * (R + 1 + (k : ℝ)) / (k : ℝ)) ^ k := by
-          exact mul_le_mul (pow_le_pow_left₀ (normSum_nonneg _) h1 _) h2 (normSum_nonneg _)
+          exact mul_le_mul (pow_le_pow_left₀ (zz0k _) h1 _) h2 (zz0k _)
             (by positivity)
     _ = (Real.exp 1 * (R + 1 + (k : ℝ)) / (k : ℝ)) ^ (k * (l₀ / k) + k) := by
           rw [← pow_mul, ← pow_add]
@@ -839,10 +711,10 @@ lemma norm_eval_hasseDeriv_feldmanPoly_le {k L₀ l₀ m : ℕ} (hk : 0 < k) (hl
 noncomputable def normSumHalf (P : Polynomial ℂ) : ℝ :=
   ∑ m ∈ Finset.range (P.natDegree + 1), ‖P.coeff m‖ * ((1 / 2 : ℝ) ^ m)
 
-lemma normSumHalf_nonneg (P : Polynomial ℂ) : 0 ≤ normSumHalf P :=
+lemma zz0a (P : Polynomial ℂ) : 0 ≤ normSumHalf P :=
   Finset.sum_nonneg fun _ _ => mul_nonneg (norm_nonneg _) (by positivity)
 
-lemma normSumHalf_eq_sum_of_natDegree_le {P : Polynomial ℂ} {N : ℕ} (hN : P.natDegree ≤ N) :
+lemma zz04 {P : Polynomial ℂ} {N : ℕ} (hN : P.natDegree ≤ N) :
     normSumHalf P = ∑ m ∈ Finset.range (N + 1), ‖P.coeff m‖ * ((1 / 2 : ℝ) ^ m) := by
   unfold normSumHalf
   apply Finset.sum_subset (Finset.range_mono (Nat.succ_le_succ hN))
@@ -850,27 +722,27 @@ lemma normSumHalf_eq_sum_of_natDegree_le {P : Polynomial ℂ} {N : ℕ} (hN : P.
   rw [Finset.mem_range] at hm
   rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), norm_zero, zero_mul]
 
-lemma norm_coeff_le_two_pow_mul_normSumHalf (P : Polynomial ℂ) (m : ℕ) :
+lemma zz0p (P : Polynomial ℂ) (m : ℕ) :
     ‖P.coeff m‖ ≤ (2 : ℝ) ^ m * normSumHalf P := by
   have hterm : ‖P.coeff m‖ * ((1 / 2 : ℝ) ^ m) ≤ normSumHalf P := by
     by_cases hm : m ≤ P.natDegree
     · exact Finset.single_le_sum (fun _ _ => mul_nonneg (norm_nonneg _) (by positivity))
         (Finset.mem_range.mpr (Nat.lt_succ_of_le hm))
     · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), norm_zero, zero_mul]
-      exact normSumHalf_nonneg P
+      exact zz0a P
   have hmul := mul_le_mul_of_nonneg_left hterm (show (0 : ℝ) ≤ (2 : ℝ) ^ m by positivity)
   have hcancel : (2 : ℝ) ^ m * (‖P.coeff m‖ * (1 / 2 : ℝ) ^ m) = ‖P.coeff m‖ := by
     rw [mul_left_comm, ← mul_pow]
     norm_num
   linarith
 
-lemma normSumHalf_one : normSumHalf 1 = 1 := by
+lemma zz1z : normSumHalf 1 = 1 := by
   simp [normSumHalf]
 
-lemma normSumHalf_mul_le (P Q : Polynomial ℂ) :
+lemma zz0y (P Q : Polynomial ℂ) :
     normSumHalf (P * Q) ≤ normSumHalf P * normSumHalf Q := by
   set N := P.natDegree + Q.natDegree
-  rw [normSumHalf_eq_sum_of_natDegree_le Polynomial.natDegree_mul_le]
+  rw [zz04 Polynomial.natDegree_mul_le]
   calc ∑ m ∈ Finset.range (N + 1), ‖(P * Q).coeff m‖ * (1 / 2 : ℝ) ^ m
       ≤ ∑ m ∈ Finset.range (N + 1),
           ∑ ij ∈ Finset.HasAntidiagonal.antidiagonal m,
@@ -935,24 +807,24 @@ lemma normSumHalf_prod_le {ι : Type*} (s : Finset ι) (f : ι → Polynomial �
     normSumHalf (∏ i ∈ s, f i) ≤ ∏ i ∈ s, normSumHalf (f i) := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [normSumHalf_one]
+  | empty => simp [zz1z]
   | insert a s ha ih =>
     rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    exact le_trans (normSumHalf_mul_le _ _)
-      (mul_le_mul_of_nonneg_left ih (normSumHalf_nonneg _))
+    exact le_trans (zz0y _ _)
+      (mul_le_mul_of_nonneg_left ih (zz0a _))
 
 lemma normSumHalf_pow_le (P : Polynomial ℂ) (q : ℕ) :
     normSumHalf (P ^ q) ≤ (normSumHalf P) ^ q := by
   induction q with
-  | zero => simp [normSumHalf_one]
+  | zero => simp [zz1z]
   | succ q ih =>
     rw [pow_succ, pow_succ]
-    exact le_trans (normSumHalf_mul_le _ _) (mul_le_mul_of_nonneg_right ih (normSumHalf_nonneg _))
+    exact le_trans (zz0y _ _) (mul_le_mul_of_nonneg_right ih (zz0a _))
 
 noncomputable def truncPoly (S : ℕ) (P : Polynomial ℂ) : Polynomial ℂ :=
   ∑ m ∈ Finset.range S, C (P.coeff m) * X ^ m
 
-lemma coeff_truncPoly (S : ℕ) (P : Polynomial ℂ) (m : ℕ) :
+lemma zz0l (S : ℕ) (P : Polynomial ℂ) (m : ℕ) :
     (truncPoly S P).coeff m = if m < S then P.coeff m else 0 := by
   unfold truncPoly
   rw [Polynomial.finsetSum_coeff]
@@ -968,26 +840,26 @@ lemma coeff_truncPoly (S : ℕ) (P : Polynomial ℂ) (m : ℕ) :
     have hlt : b < S := Finset.mem_range.mp hb
     exact if_neg (by omega)
 
-lemma natDegree_truncPoly_le (S : ℕ) (P : Polynomial ℂ) :
+lemma zz1v (S : ℕ) (P : Polynomial ℂ) :
     (truncPoly S P).natDegree ≤ S := by
   rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
   intro m hm
-  rw [coeff_truncPoly, if_neg (by omega)]
+  rw [zz0l, if_neg (by omega)]
 
-lemma normSumHalf_truncPoly_le (S : ℕ) (P : Polynomial ℂ) :
+lemma zz0t (S : ℕ) (P : Polynomial ℂ) :
     normSumHalf (truncPoly S P) ≤ normSumHalf P := by
   set N := max S P.natDegree
-  rw [normSumHalf_eq_sum_of_natDegree_le (le_trans (natDegree_truncPoly_le S P) (le_max_left _ _)),
-    normSumHalf_eq_sum_of_natDegree_le (le_max_right S P.natDegree)]
+  rw [zz04 (le_trans (zz1v S P) (le_max_left _ _)),
+    zz04 (le_max_right S P.natDegree)]
   apply Finset.sum_le_sum
   intro m _
-  rw [coeff_truncPoly]
+  rw [zz0l]
   split_ifs
   · exact le_rfl
   · rw [norm_zero, zero_mul]
     exact mul_nonneg (norm_nonneg _) (by positivity)
 
-lemma coeff_mul_eq_of_coeff_eq_lt {S : ℕ} {A B B' : Polynomial ℂ}
+lemma zz07 {S : ℕ} {A B B' : Polynomial ℂ}
     (hB : ∀ m < S, B.coeff m = B'.coeff m) {m : ℕ} (hm : m < S) :
     (A * B).coeff m = (A * B').coeff m := by
   rw [Polynomial.coeff_mul, Polynomial.coeff_mul]
@@ -996,13 +868,13 @@ lemma coeff_mul_eq_of_coeff_eq_lt {S : ℕ} {A B B' : Polynomial ℂ}
   have hsum : ij.1 + ij.2 = m := Finset.HasAntidiagonal.mem_antidiagonal.mp hij
   rw [hB ij.2 (by omega)]
 
-lemma coeff_mul_eq_of_coeff_eq_lt_left {S : ℕ} {A A' B : Polynomial ℂ}
+lemma zz0g {S : ℕ} {A A' B : Polynomial ℂ}
     (hA : ∀ m < S, A.coeff m = A'.coeff m) {m : ℕ} (hm : m < S) :
     (A * B).coeff m = (A' * B).coeff m := by
   rw [mul_comm A B, mul_comm A' B]
-  exact coeff_mul_eq_of_coeff_eq_lt hA hm
+  exact zz07 hA hm
 
-lemma coeff_pow_eq_one_of_coeff_eq_one {S : ℕ} {P : Polynomial ℂ}
+lemma zz0z {S : ℕ} {P : Polynomial ℂ}
     (hP : ∀ m < S, P.coeff m = (1 : Polynomial ℂ).coeff m) (q : ℕ) :
     ∀ m < S, (P ^ q).coeff m = (1 : Polynomial ℂ).coeff m := by
   induction q with
@@ -1011,11 +883,11 @@ lemma coeff_pow_eq_one_of_coeff_eq_one {S : ℕ} {P : Polynomial ℂ}
     intro m hm
     rw [pow_succ]
     calc (P ^ q * P).coeff m
-        = (1 * P).coeff m := coeff_mul_eq_of_coeff_eq_lt_left ih hm
+        = (1 * P).coeff m := zz0g ih hm
       _ = P.coeff m := by rw [one_mul]
       _ = (1 : Polynomial ℂ).coeff m := hP m hm
 
-lemma coeff_prod_eq_one_of_coeff_eq_one {ι : Type*} (s : Finset ι) (S : ℕ) (f : ι → Polynomial ℂ)
+lemma zz0x {ι : Type*} (s : Finset ι) (S : ℕ) (f : ι → Polynomial ℂ)
     (hf : ∀ i ∈ s, ∀ m < S, (f i).coeff m = (1 : Polynomial ℂ).coeff m) :
     ∀ m < S, (∏ i ∈ s, f i).coeff m = (1 : Polynomial ℂ).coeff m := by
   classical
@@ -1027,14 +899,14 @@ lemma coeff_prod_eq_one_of_coeff_eq_one {ι : Type*} (s : Finset ι) (S : ℕ) (
     have h1 := hf a (Finset.mem_insert_self a s)
     have h2 := ih (fun i hi => hf i (Finset.mem_insert_of_mem hi))
     calc (f a * ∏ i ∈ s, f i).coeff m
-        = (1 * ∏ i ∈ s, f i).coeff m := coeff_mul_eq_of_coeff_eq_lt_left h1 hm
+        = (1 * ∏ i ∈ s, f i).coeff m := zz0g h1 hm
       _ = (∏ i ∈ s, f i).coeff m := by rw [one_mul]
       _ = (1 : Polynomial ℂ).coeff m := h2 m hm
 
 noncomputable def invTrunc (S : ℕ) (c : ℂ) : Polynomial ℂ :=
   ∑ a ∈ Finset.range S, C (c⁻¹ * (-c⁻¹) ^ a) * X ^ a
 
-lemma coeff_invTrunc (S : ℕ) (c : ℂ) (m : ℕ) :
+lemma zz12 (S : ℕ) (c : ℂ) (m : ℕ) :
     (invTrunc S c).coeff m = if m < S then c⁻¹ * (-c⁻¹) ^ m else 0 := by
   unfold invTrunc
   rw [Polynomial.finsetSum_coeff]
@@ -1052,12 +924,12 @@ lemma coeff_invTrunc (S : ℕ) (c : ℂ) (m : ℕ) :
 
 lemma mul_invTrunc_coeff {S : ℕ} {c : ℂ} (hc : c ≠ 0) {m : ℕ} (hm : m < S) :
     ((C c + X) * invTrunc S c).coeff m = (1 : Polynomial ℂ).coeff m := by
-  rw [add_mul, Polynomial.coeff_add, Polynomial.coeff_C_mul, coeff_invTrunc, if_pos hm]
+  rw [add_mul, Polynomial.coeff_add, Polynomial.coeff_C_mul, zz12, if_pos hm]
   cases m with
   | zero =>
     simp [mul_inv_cancel₀ hc]
   | succ m =>
-    rw [Polynomial.coeff_X_mul, coeff_invTrunc, if_pos (by omega)]
+    rw [Polynomial.coeff_X_mul, zz12, if_pos (by omega)]
     rw [pow_succ, Polynomial.coeff_one]
     simp only [Nat.succ_ne_zero, ↓reduceIte]
     have h1 : c * (c⁻¹ * ((-c⁻¹) ^ m * (-c⁻¹))) = (-c⁻¹) ^ m * (-c⁻¹) := by
@@ -1065,18 +937,18 @@ lemma mul_invTrunc_coeff {S : ℕ} {c : ℂ} (hc : c ≠ 0) {m : ℕ} (hm : m < 
     rw [h1]
     ring
 
-lemma normSumHalf_invTrunc_le {S : ℕ} {c : ℂ} (hc : 1 ≤ ‖c‖) :
+lemma zz1s {S : ℕ} {c : ℂ} (hc : 1 ≤ ‖c‖) :
     normSumHalf (invTrunc S c) ≤ 2 / ‖c‖ := by
   have hcpos : 0 < ‖c‖ := lt_of_lt_of_le zero_lt_one hc
   have hdeg : (invTrunc S c).natDegree ≤ S := by
     rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
-    intro m hm; rw [coeff_invTrunc, if_neg (by omega)]
-  rw [normSumHalf_eq_sum_of_natDegree_le hdeg]
+    intro m hm; rw [zz12, if_neg (by omega)]
+  rw [zz04 hdeg]
   calc ∑ m ∈ Finset.range (S + 1), ‖(invTrunc S c).coeff m‖ * (1 / 2 : ℝ) ^ m
       ≤ ∑ m ∈ Finset.range (S + 1), ‖c‖⁻¹ * (1 / 2 : ℝ) ^ m := by
         apply Finset.sum_le_sum
         intro m _
-        rw [coeff_invTrunc]
+        rw [zz12]
         split_ifs
         · rw [norm_mul, norm_inv, norm_pow, norm_neg, norm_inv]
           have hpow : (‖c‖⁻¹) ^ m ≤ 1 := pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hc)
@@ -1097,7 +969,7 @@ lemma normSumHalf_invTrunc_le {S : ℕ} {c : ℂ} (hc : 1 ≤ ‖c‖) :
 
 /- Polynomial derivatives & iteratedDeriv -/
 
-lemma derivative_hasseDeriv_eq (m : ℕ) (P : Polynomial ℂ) :
+lemma zz1m (m : ℕ) (P : Polynomial ℂ) :
     Polynomial.derivative (Polynomial.hasseDeriv m P) =
       ((m + 1 : ℕ) : ℂ) • Polynomial.hasseDeriv (m + 1) P := by
   have h := LinearMap.congr_fun (Polynomial.hasseDeriv_comp (R := ℂ) 1 m) P
@@ -1105,12 +977,12 @@ lemma derivative_hasseDeriv_eq (m : ℕ) (P : Polynomial ℂ) :
   rw [h, add_comm 1 m, Nat.choose_one_right, nsmul_eq_mul, Polynomial.smul_eq_C_mul]
   simp
 
-lemma hasDerivAt_eval_poly (P : Polynomial ℂ) (z : ℂ) :
+lemma zz0e (P : Polynomial ℂ) (z : ℂ) :
     HasDerivAt (fun w : ℂ => P.eval w) (P.derivative.eval z) z := by
   simpa [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, Polynomial.map_id] using
     Polynomial.hasDerivAt_aeval P z
 
-lemma iteratedDeriv_eval_poly (s : ℕ) (P : Polynomial ℂ) (z : ℂ) :
+lemma zz1t (s : ℕ) (P : Polynomial ℂ) (z : ℂ) :
     iteratedDeriv s (fun w : ℂ => P.eval w) z =
       (s.factorial : ℂ) * (Polynomial.hasseDeriv s P).eval z := by
   induction s generalizing P z with
@@ -1118,7 +990,7 @@ lemma iteratedDeriv_eval_poly (s : ℕ) (P : Polynomial ℂ) (z : ℂ) :
   | succ s ih =>
     rw [iteratedDeriv_succ']
     have hd : deriv (fun w : ℂ => P.eval w) = fun w : ℂ => P.derivative.eval w := by
-      funext w; exact (hasDerivAt_eval_poly P w).deriv
+      funext w; exact (zz0e P w).deriv
     rw [hd, ih P.derivative z, ← Polynomial.hasseDeriv_one]
     have hcomp := LinearMap.congr_fun (Polynomial.hasseDeriv_comp (R := ℂ) s 1) P
     simp only [LinearMap.comp_apply, LinearMap.smul_apply] at hcomp
@@ -1126,14 +998,14 @@ lemma iteratedDeriv_eval_poly (s : ℕ) (P : Polynomial ℂ) (z : ℂ) :
       Nat.factorial_succ]
     push_cast; ring
 
-lemma iteratedDeriv_eval_poly_eq_factorial_mul_taylor_coeff (s : ℕ) (P : Polynomial ℂ) (a : ℂ) :
+lemma zz0d (s : ℕ) (P : Polynomial ℂ) (a : ℂ) :
     iteratedDeriv s (fun w : ℂ => P.eval w) a =
       (s.factorial : ℂ) * (Polynomial.taylor a P).coeff s := by
-  rw [iteratedDeriv_eval_poly, Polynomial.taylor_coeff]
+  rw [zz1t, Polynomial.taylor_coeff]
 
 /- Entire factorization via `dslope` -/
 
-lemma iteratedDeriv_mul_linear (a : ℂ) {q : ℂ → ℂ} (hq : Differentiable ℂ q) (s : ℕ) :
+lemma zz1l (a : ℂ) {q : ℂ → ℂ} (hq : Differentiable ℂ q) (s : ℕ) :
     iteratedDeriv (s + 1) (fun z => (z - a) * q z) a =
       ((s + 1 : ℕ) : ℂ) * iteratedDeriv s q a := by
   have h1 : ContDiffAt ℂ (s + 1 : ℕ) (fun z : ℂ => z - a) a :=
@@ -1164,7 +1036,7 @@ lemma iteratedDeriv_mul_linear (a : ℂ) {q : ℂ → ℂ} (hq : Differentiable 
   · intro hnot
     exact False.elim (hnot (Finset.mem_range.mpr (by omega)))
 
-lemma exists_entire_mul_sub_pow_eq (a : ℂ) (S : ℕ) {g : ℂ → ℂ} (hg : Differentiable ℂ g)
+lemma zz1a (a : ℂ) (S : ℕ) {g : ℂ → ℂ} (hg : Differentiable ℂ g)
     (hvan : ∀ s < S, iteratedDeriv s g a = 0) :
     ∃ q : ℂ → ℂ, Differentiable ℂ q ∧ ∀ z, g z = (z - a) ^ S * q z := by
   induction S generalizing g with
@@ -1183,14 +1055,14 @@ lemma exists_entire_mul_sub_pow_eq (a : ℂ) (S : ℕ) {g : ℂ → ℂ} (hg : D
       intro s hs
       have h0 : iteratedDeriv (s + 1) g a = 0 := hvan (s + 1) (Nat.succ_lt_succ hs)
       have heq : g = fun z => (z - a) * dslope g a z := funext hfac
-      rw [heq, iteratedDeriv_mul_linear a hq1_diff s] at h0
+      rw [heq, zz1l a hq1_diff s] at h0
       have hne : ((s + 1 : ℕ) : ℂ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero s
       exact (mul_eq_zero.mp h0).resolve_left hne
     obtain ⟨q, hq_diff, hq_eq⟩ := ih hq1_diff hvan1
     refine ⟨q, hq_diff, fun z => ?_⟩
     rw [hfac z, hq_eq z, pow_succ', mul_assoc]
 
-lemma iteratedDeriv_mul_eq_zero_of_left_ne_zero {a : ℂ} {S : ℕ} {u v : ℂ → ℂ}
+lemma zz0m {a : ℂ} {S : ℕ} {u v : ℂ → ℂ}
     (hu : Differentiable ℂ u) (hv : Differentiable ℂ v) (hua : u a ≠ 0)
     (hvan : ∀ s < S, iteratedDeriv s (fun z => u z * v z) a = 0) :
     ∀ s < S, iteratedDeriv s v a = 0 := by
@@ -1208,14 +1080,14 @@ lemma iteratedDeriv_mul_eq_zero_of_left_ne_zero {a : ℂ} {S : ℕ} {u v : ℂ �
       rw [ih (s - i) hlt (lt_trans hlt hs), mul_zero]
     · intro hnot; exact False.elim (hnot (Finset.mem_range.mpr (Nat.succ_pos s)))
 
-lemma exists_entire_mul_prod_pow_eq (I : Finset ℂ) (S : ℕ) {g : ℂ → ℂ} (hg : Differentiable ℂ g)
+lemma zz14 (I : Finset ℂ) (S : ℕ) {g : ℂ → ℂ} (hg : Differentiable ℂ g)
     (hvan : ∀ a ∈ I, ∀ s < S, iteratedDeriv s g a = 0) :
     ∃ q : ℂ → ℂ, Differentiable ℂ q ∧ ∀ z, g z = (∏ a ∈ I, (z - a) ^ S) * q z := by
   classical
   induction I using Finset.induction_on generalizing g with
   | empty => exact ⟨g, hg, fun z => by simp⟩
   | insert a I ha ih =>
-    obtain ⟨q₁, hq₁_diff, hq₁_eq⟩ := exists_entire_mul_sub_pow_eq a S hg
+    obtain ⟨q₁, hq₁_diff, hq₁_eq⟩ := zz1a a S hg
       (hvan a (Finset.mem_insert_self a I))
     have hvan₁ : ∀ b ∈ I, ∀ s < S, iteratedDeriv s q₁ b = 0 := by
       intro b hb
@@ -1227,14 +1099,14 @@ lemma exists_entire_mul_prod_pow_eq (I : Finset ℂ) (S : ℕ) {g : ℂ → ℂ}
         have heq : (fun z => (z - a) ^ S * q₁ z) = g := funext fun z => (hq₁_eq z).symm
         rw [heq]
         exact hvan b (Finset.mem_insert_of_mem hb) s hs
-      exact iteratedDeriv_mul_eq_zero_of_left_ne_zero hpow_diff hq₁_diff (pow_ne_zero S hne) hvan_b
+      exact zz0m hpow_diff hq₁_diff (pow_ne_zero S hne) hvan_b
     obtain ⟨q, hq_diff, hq_eq⟩ := ih hq₁_diff hvan₁
     refine ⟨q, hq_diff, fun z => ?_⟩
     rw [Finset.prod_insert ha, mul_assoc, ← hq_eq z, ← hq₁_eq z]
 
 /- Combinatorial factorial/binomial ratio bound for Hermite interpolation -/
 
-lemma prod_Icc_sub_eq_descFactorial {h l' : ℕ} (hl' : h < l') :
+lemma zz13 {h l' : ℕ} (hl' : h < l') :
     ∏ u ∈ Finset.Icc 1 h, (l' - u) = (l' - 1).descFactorial h := by
   induction h with
   | zero => simp
@@ -1245,7 +1117,7 @@ lemma prod_Icc_sub_eq_descFactorial {h l' : ℕ} (hl' : h < l') :
     have hsub : l' - 1 - h = l' - (h + 1) := by omega
     rw [hsub]
 
-lemma prod_Icc_erase_abs_sub_eq {h l : ℕ} (hl1 : 1 ≤ l) (hlh : l ≤ h) :
+lemma zz1h {h l : ℕ} (hl1 : 1 ≤ l) (hlh : l ≤ h) :
     (∏ u ∈ (Finset.Icc 1 h).erase l, |(l : ℤ) - (u : ℤ)|) =
       (((l - 1).factorial * (h - l).factorial : ℕ) : ℤ) := by
   have hpart : (Finset.Icc 1 h).erase l = Finset.Ico 1 l ∪ Finset.Ioc l h := by
@@ -1312,7 +1184,7 @@ lemma prod_Icc_erase_abs_sub_eq {h l : ℕ} (hl1 : 1 ≤ l) (hlh : l ≤ h) :
         ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
       rw [hIcc, Finset.prod_insert (by simp), ih, Nat.factorial_succ]
 
-lemma factorial_ratio_le {h l l' : ℕ} (hl1 : 1 ≤ l) (hlh : l ≤ h) (hl'lo : h < l')
+lemma zz1g {h l l' : ℕ} (hl1 : 1 ≤ l) (hlh : l ≤ h) (hl'lo : h < l')
     (hl'hi : l' ≤ 2 * h) :
     ((l' - 1).descFactorial h : ℝ) / (((l - 1).factorial * (h - l).factorial : ℕ) : ℝ) ≤
       (h : ℝ) * (2 : ℝ) ^ (3 * h) := by
@@ -1349,7 +1221,7 @@ lemma factorial_ratio_le {h l l' : ℕ} (hl1 : 1 ≤ l) (hlh : l ≤ h) (hl'lo :
 
 /- Main Hermite–Schwarz Extrapolation Theorem (ZERO contour integrals) -/
 
-theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
+theorem zz1x {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     {h S l' : ℕ} (hh : 1 ≤ h) (hS : 1 ≤ S) (hl'lo : h < l') (hl'hi : l' ≤ 2 * h)
     {Mf eps : ℝ} (_hMf : 0 ≤ Mf) (heps : 0 ≤ eps)
     (hcircle : ∀ w : ℂ, ‖w‖ = 32 * (h : ℝ) → ‖f w‖ ≤ Mf)
@@ -1385,11 +1257,11 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     intro l hl
     have hl1 : 1 ≤ l := (Finset.mem_Icc.mp hl).1
     have hlh : l ≤ h := (Finset.mem_Icc.mp hl).2
-    refine le_trans (normSumHalf_truncPoly_le S _) ?_
+    refine le_trans (zz0t S _) ?_
     refine le_trans (normSumHalf_prod_le _ _) ?_
     calc ∏ u ∈ (Finset.Icc 1 h).erase l, normSumHalf (invTrunc S ((l : ℂ) - (u : ℂ)) ^ S)
         ≤ ∏ u ∈ (Finset.Icc 1 h).erase l, (2 / ‖(l : ℂ) - (u : ℂ)‖) ^ S := by
-          apply Finset.prod_le_prod (fun _ _ => normSumHalf_nonneg _)
+          apply Finset.prod_le_prod (fun _ _ => zz0a _)
           intro u hu
           have hne : u ≠ l := Finset.ne_of_mem_erase hu
           have hge1 : (1 : ℝ) ≤ ‖(l : ℂ) - (u : ℂ)‖ := by
@@ -1401,7 +1273,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
               · rw [abs_of_neg (by omega : (l : ℤ) - (u : ℤ) < 0)]; omega
             exact_mod_cast h1
           exact le_trans (normSumHalf_pow_le _ S)
-            (pow_le_pow_left₀ (normSumHalf_nonneg _) (normSumHalf_invTrunc_le hge1) S)
+            (pow_le_pow_left₀ (zz0a _) (zz1s hge1) S)
       _ = ((2 : ℝ) ^ ((h - 1) * S)) / ((((l - 1).factorial * (h - l).factorial : ℕ) : ℝ) ^ S) := by
           simp only [div_pow, Finset.prod_div_distrib]
           rw [Finset.prod_const, Finset.card_erase_of_mem hl, Nat.card_Icc,
@@ -1409,7 +1281,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
           congr 1
           rw [Finset.prod_pow]
           congr 1
-          have hprod := prod_Icc_erase_abs_sub_eq hl1 hlh
+          have hprod := zz1h hl1 hlh
           have hcast : ∏ u ∈ (Finset.Icc 1 h).erase l, ‖(l : ℂ) - (u : ℂ)‖ =
               ((∏ u ∈ (Finset.Icc 1 h).erase l, |(l : ℤ) - (u : ℤ)| : ℤ) : ℝ) := by
             rw [Int.cast_prod]
@@ -1439,7 +1311,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     have hdeg : (Tl l).natDegree ≤ S := by
       rw [Polynomial.natDegree_le_iff_coeff_eq_zero]
       intro m hm; rw [hcoeff m, if_neg (by omega)]
-    rw [normSumHalf_eq_sum_of_natDegree_le hdeg]
+    rw [zz04 hdeg]
     calc ∑ m ∈ Finset.range (S + 1), ‖(Tl l).coeff m‖ * (1 / 2 : ℝ) ^ m
         ≤ ∑ m ∈ Finset.range (S + 1), eps * (1 / 2 : ℝ) ^ m := by
           apply Finset.sum_le_sum
@@ -1464,16 +1336,16 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     have hnh : normSumHalf (Gl l) ≤
         2 * eps * (((2 : ℝ) ^ ((h - 1) * S)) /
           ((((l - 1).factorial * (h - l).factorial : ℕ) : ℝ) ^ S)) := by
-      refine le_trans (normSumHalf_truncPoly_le S _) ?_
-      refine le_trans (normSumHalf_mul_le _ _) ?_
-      exact mul_le_mul (hTl_bound l hl) (hHl_bound l hl) (normSumHalf_nonneg _) (by positivity)
-    refine le_trans (norm_coeff_le_two_pow_mul_normSumHalf (Gl l) k) ?_
+      refine le_trans (zz0t S _) ?_
+      refine le_trans (zz0y _ _) ?_
+      exact mul_le_mul (hTl_bound l hl) (hHl_bound l hl) (zz0a _) (by positivity)
+    refine le_trans (zz0p (Gl l) k) ?_
     have h2k : (2 : ℝ) ^ k ≤ (2 : ℝ) ^ S :=
       pow_le_pow_right₀ (by norm_num) (le_of_lt hk)
     calc (2 : ℝ) ^ k * normSumHalf (Gl l)
         ≤ (2 : ℝ) ^ S * (2 * eps * (((2 : ℝ) ^ ((h - 1) * S)) /
             ((((l - 1).factorial * (h - l).factorial : ℕ) : ℝ) ^ S))) :=
-          mul_le_mul h2k hnh (normSumHalf_nonneg _) (by positivity)
+          mul_le_mul h2k hnh (zz0a _) (by positivity)
       _ = ((2 : ℝ) ^ (h * S + 1)) * eps / ((((l - 1).factorial * (h - l).factorial : ℕ) : ℝ) ^ S) := by
           have hexp : S + 1 + (h - 1) * S = h * S + 1 := by
             have : (h - 1) * S + S = h * S := by
@@ -1494,13 +1366,13 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
       iteratedDeriv s (fun z => f z - Q.eval z) (l : ℂ) = 0 := by
     intro l hl s hs
     have hQdiff : Differentiable ℂ (fun z : ℂ => Q.eval z) :=
-      fun z => (hasDerivAt_eval_poly Q z).differentiableAt
+      fun z => (zz0e Q z).differentiableAt
     have hsub_deriv : iteratedDeriv s (fun z => f z - Q.eval z) (l : ℂ) =
         iteratedDeriv s f (l : ℂ) - iteratedDeriv s (fun z => Q.eval z) (l : ℂ) := by
       have h1 : ContDiffAt ℂ (s : ℕ) f (l : ℂ) := hf.contDiff.contDiffAt
       have h2 : ContDiffAt ℂ (s : ℕ) (fun z : ℂ => Q.eval z) (l : ℂ) := hQdiff.contDiff.contDiffAt
       exact iteratedDeriv_fun_sub h1 h2
-    rw [hsub_deriv, sub_eq_zero, iteratedDeriv_eval_poly_eq_factorial_mul_taylor_coeff]
+    rw [hsub_deriv, sub_eq_zero, zz0d]
     -- Compute (taylor (l : ℂ) Q).coeff s
     have htaylor_Q : (Polynomial.taylor (l : ℂ) Q).coeff s =
         iteratedDeriv s f (l : ℂ) / (s.factorial : ℂ) := by
@@ -1519,15 +1391,15 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
           have h1 : (((El l).comp (X + C (l : ℂ))) * Hl l).coeff m =
               (((El l).comp (X + C (l : ℂ))) *
                 (∏ u ∈ (Finset.Icc 1 h).erase l, invTrunc S ((l : ℂ) - (u : ℂ)) ^ S)).coeff m := by
-            apply coeff_mul_eq_of_coeff_eq_lt _ hm
-            intro k hk; exact (coeff_truncPoly S _ k).trans (if_pos hk)
+            apply zz07 _ hm
+            intro k hk; exact (zz0l S _ k).trans (if_pos hk)
           rw [h1]
           dsimp only [El]
           rw [Polynomial.prod_comp, ← Finset.prod_mul_distrib]
-          apply coeff_prod_eq_one_of_coeff_eq_one _ S _ _ m hm
+          apply zz0x _ S _ _ m hm
           intro u hu k hk
           rw [Polynomial.pow_comp, ← mul_pow]
-          apply coeff_pow_eq_one_of_coeff_eq_one _ S k hk
+          apply zz0z _ S k hk
           intro j hj
           have hlin : (X - C (u : ℂ)).comp (X + C (l : ℂ)) = C ((l : ℂ) - (u : ℂ)) + X := by
             simp [Polynomial.sub_comp, Polynomial.X_comp]; ring
@@ -1538,14 +1410,14 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
           exact mul_invTrunc_coeff hne hj
         have hstep1 : (((El l).comp (X + C (l : ℂ))) * Gl l).coeff s =
             (((El l).comp (X + C (l : ℂ))) * (Tl l * Hl l)).coeff s := by
-          apply coeff_mul_eq_of_coeff_eq_lt _ hs
-          intro k hk; exact (coeff_truncPoly S _ k).trans (if_pos hk)
+          apply zz07 _ hs
+          intro k hk; exact (zz0l S _ k).trans (if_pos hk)
         rw [hstep1]
         have hrearr : ((El l).comp (X + C (l : ℂ))) * (Tl l * Hl l) =
             Tl l * (((El l).comp (X + C (l : ℂ))) * Hl l) := by ring
         rw [hrearr]
         calc (Tl l * (((El l).comp (X + C (l : ℂ))) * Hl l)).coeff s
-            = (Tl l * 1).coeff s := coeff_mul_eq_of_coeff_eq_lt hEl_Hl hs
+            = (Tl l * 1).coeff s := zz07 hEl_Hl hs
           _ = (Tl l).coeff s := by rw [mul_one]
           _ = iteratedDeriv s f (l : ℂ) / (s.factorial : ℂ) := by
               dsimp only [Tl]
@@ -1573,7 +1445,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     field_simp [hfac_ne]
   -- Step 3: Entire factorization (f - Q) = E * q
   have hdiff_sub : Differentiable ℂ (fun z => f z - Q.eval z) :=
-    hf.sub (fun z => (hasDerivAt_eval_poly Q z).differentiableAt)
+    hf.sub (fun z => (zz0e Q z).differentiableAt)
   let I : Finset ℂ := (Finset.Icc 1 h).image (fun u : ℕ => (u : ℂ))
   have hE_eq_prod : ∀ z : ℂ, E.eval z = ∏ a ∈ I, (z - a) ^ S := by
     intro z
@@ -1584,7 +1456,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
     intro a ha s hs
     obtain ⟨l, hl, rfl⟩ := Finset.mem_image.mp ha
     exact hQ_van l hl s hs
-  obtain ⟨q, hq_diff, hq_eq⟩ := exists_entire_mul_prod_pow_eq I S hdiff_sub hvan_I
+  obtain ⟨q, hq_diff, hq_eq⟩ := zz14 I S hdiff_sub hvan_I
   have hq_E : ∀ z, f z - Q.eval z = E.eval z * q z := fun z => by
     rw [hE_eq_prod z]; exact hq_eq z
   -- Step 4: Bounds on E(l'), E(w), Q(l'), Q(w)/E(w)
@@ -1601,7 +1473,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
         norm_pow]
       congr 1
       rw [← Nat.cast_sub hul', Complex.norm_natCast]
-    rw [h1, ← Nat.cast_prod, prod_Icc_sub_eq_descFactorial hl'lo]
+    rw [h1, ← Nat.cast_prod, zz13 hl'lo]
   have hEl'_upper : ‖E.eval (l' : ℂ)‖ ≤ (2 * (h : ℝ)) ^ (h * S) := by
     dsimp only [E]
     rw [Polynomial.eval_prod, norm_prod]
@@ -1684,7 +1556,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
                       ((2 : ℝ) ^ (h * S + 1)) * eps /
                         ((((l - 1).factorial * (h - l).factorial : ℕ) : ℝ) ^ S) := by
                     have heq : (Tl l * Hl l).coeff k = (Gl l).coeff k := by
-                      rw [coeff_truncPoly, if_pos hkS]
+                      rw [zz0l, if_pos hkS]
                     rw [heq]; exact hGl_coeff l hl k hkS
                   have hpow : ‖(l' : ℂ) - (l : ℂ)‖ ^ k ≤ (2 * (h : ℝ)) ^ S := by
                     have hnorm : ‖(l' : ℂ) - (l : ℂ)‖ ≤ 2 * (h : ℝ) := by
@@ -1713,7 +1585,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
                 rw [hEl'_norm, div_pow]; ring
             _ ≤ (S : ℝ) * ((2 * (h : ℝ)) ^ S) * ((2 : ℝ) ^ (h * S + 1)) *
                   ((h : ℝ) * (2 : ℝ) ^ (3 * h)) ^ S * eps := by
-                have hrat := factorial_ratio_le hl1 hlh hl'lo hl'hi
+                have hrat := zz1g hl1 hlh hl'lo hl'hi
                 have hpow := pow_le_pow_left₀ (by positivity) hrat S
                 gcongr
             _ = 2 * (S : ℝ) * ((2 * (h : ℝ) ^ 2) ^ S) * ((16 : ℝ) ^ (h * S)) * eps := by
@@ -1815,7 +1687,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
                         ((2 : ℝ) ^ (h * S + 1)) * eps /
                           ((((l - 1).factorial * (h - l).factorial : ℕ) : ℝ) ^ S) := by
                       have heq : (Tl l * Hl l).coeff k = (Gl l).coeff k := by
-                        rw [coeff_truncPoly, if_pos hkS]
+                        rw [zz0l, if_pos hkS]
                       rw [heq]; exact hGl_coeff l hl k hkS
                     exact mul_le_mul hc (pow_le_pow_right₀ hwl (le_of_lt hkS))
                       (pow_nonneg (norm_nonneg _) k) (by positivity)
@@ -1837,7 +1709,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
                   rw [hEl'_norm, div_pow]; ring
               _ ≤ (S : ℝ) * ((2 : ℝ) ^ (h * S + 1)) *
                     ((h : ℝ) * (2 : ℝ) ^ (3 * h)) ^ S * eps := by
-                  have hrat := factorial_ratio_le hl1 hlh hl'lo hl'hi
+                  have hrat := zz1g hl1 hlh hl'lo hl'hi
                   have hpow := pow_le_pow_left₀ (by positivity) hrat S
                   gcongr
               _ ≤ (S : ℝ) * ((2 * (h : ℝ)) ^ S) * ((2 : ℝ) ^ (h * S + 1)) *
@@ -1907,7 +1779,7 @@ theorem hermite_schwarz_bound {f : ℂ → ℂ} (hf : Differentiable ℂ f)
 def shiftAction (P : Polynomial ℚ) (u : ℕ → ℚ) (s : ℕ) : ℚ :=
   ∑ j ∈ Finset.range (P.natDegree + 1), P.coeff j * u (s + j)
 
-lemma shiftAction_eq_sum_of_natDegree_le {P : Polynomial ℚ} {N : ℕ} (hN : P.natDegree ≤ N)
+lemma zz02 {P : Polynomial ℚ} {N : ℕ} (hN : P.natDegree ≤ N)
     (u : ℕ → ℚ) (s : ℕ) :
     shiftAction P u s = ∑ j ∈ Finset.range (N + 1), P.coeff j * u (s + j) := by
   unfold shiftAction
@@ -1916,7 +1788,7 @@ lemma shiftAction_eq_sum_of_natDegree_le {P : Polynomial ℚ} {N : ℕ} (hN : P.
   rw [Finset.mem_range] at hj
   rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), zero_mul]
 
-lemma shiftAction_zero_seq (P : Polynomial ℚ) : shiftAction P (fun _ => 0) = fun _ => 0 := by
+lemma zz16 (P : Polynomial ℚ) : shiftAction P (fun _ => 0) = fun _ => 0 := by
   funext s; simp [shiftAction]
 
 lemma shiftAction_sum {ι : Type*} (I : Finset ι) (P : Polynomial ℚ) (f : ι → ℕ → ℚ) (s : ℕ) :
@@ -1925,45 +1797,16 @@ lemma shiftAction_sum {ι : Type*} (I : Finset ι) (P : Polynomial ℚ) (f : ι 
   simp_rw [Finset.mul_sum]
   exact Finset.sum_comm
 
-lemma shiftAction_X_sub_C (a : ℚ) (u : ℕ → ℚ) (s : ℕ) :
+lemma zz1c (a : ℚ) (u : ℕ → ℚ) (s : ℕ) :
     shiftAction (X - C a) u s = u (s + 1) - a * u s := by
-  rw [shiftAction_eq_sum_of_natDegree_le (show (X - C a).natDegree ≤ 1 by
+  rw [zz02 (show (X - C a).natDegree ≤ 1 by
     rw [Polynomial.natDegree_X_sub_C])]
   rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero]
   simp only [zero_add, add_zero, Polynomial.coeff_sub, Polynomial.coeff_X_zero,
     Polynomial.coeff_C_zero, Polynomial.coeff_X_one, Polynomial.coeff_C_succ, sub_zero, one_mul]
   ring
 
-lemma shiftAction_mul_X_sub_C (P : Polynomial ℚ) (a : ℚ) (u : ℕ → ℚ) (s : ℕ) :
-    shiftAction (P * (X - C a)) u s = shiftAction P (shiftAction (X - C a) u) s := by
-  set N := P.natDegree + 1
-  have hdeg : (P * (X - C a)).natDegree ≤ N := by
-    exact le_trans Polynomial.natDegree_mul_le (by rw [Polynomial.natDegree_X_sub_C])
-  rw [shiftAction_eq_sum_of_natDegree_le hdeg]
-  have hmul_sub : P * (X - C a) = P * X - C a * P := by ring
-  rw [hmul_sub]
-  simp_rw [Polynomial.coeff_sub, Polynomial.coeff_C_mul, sub_mul]
-  rw [Finset.sum_sub_distrib]
-  have h1 : ∑ j ∈ Finset.range (N + 1), (P * X).coeff j * u (s + j) =
-      ∑ j ∈ Finset.range (P.natDegree + 1), P.coeff j * u (s + j + 1) := by
-    rw [Finset.sum_range_succ']
-    simp only [Polynomial.coeff_mul_X_zero, zero_mul, add_zero, Polynomial.coeff_mul_X]
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [show s + (j + 1) = s + j + 1 by omega]
-  have h2 : ∑ j ∈ Finset.range (N + 1), a * P.coeff j * u (s + j) =
-      ∑ j ∈ Finset.range (P.natDegree + 1), P.coeff j * (a * u (s + j)) := by
-    rw [Finset.sum_range_succ]
-    have htop : P.coeff (P.natDegree + 1) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
-    rw [htop, mul_zero, zero_mul, add_zero]
-    apply Finset.sum_congr rfl; intro j _; ring
-  rw [h1, h2, ← Finset.sum_sub_distrib]
-  change _ = ∑ j ∈ Finset.range (P.natDegree + 1), P.coeff j * shiftAction (X - C a) u (s + j)
-  apply Finset.sum_congr rfl
-  intro j _
-  rw [shiftAction_X_sub_C]; ring
-
-lemma shiftAction_mul (P R : Polynomial ℚ) (u : ℕ → ℚ) :
+lemma zz1y (P R : Polynomial ℚ) (u : ℕ → ℚ) :
     shiftAction (P * R) u = shiftAction P (shiftAction R u) := by
   induction R using Polynomial.induction_on' with
   | add R₁ R₂ ih₁ ih₂ =>
@@ -1973,18 +1816,18 @@ lemma shiftAction_mul (P R : Polynomial ℚ) (u : ℕ → ℚ) :
     have hadd_act : ∀ v, shiftAction (R₁ + R₂) v = fun t => shiftAction R₁ v t + shiftAction R₂ v t := by
       intro v; funext t
       set M := max R₁.natDegree R₂.natDegree
-      rw [shiftAction_eq_sum_of_natDegree_le (le_trans (Polynomial.natDegree_add_le _ _) le_rfl),
-        shiftAction_eq_sum_of_natDegree_le (le_max_left R₁.natDegree R₂.natDegree),
-        shiftAction_eq_sum_of_natDegree_le (le_max_right R₁.natDegree R₂.natDegree)]
+      rw [zz02 (le_trans (Polynomial.natDegree_add_le _ _) le_rfl),
+        zz02 (le_max_left R₁.natDegree R₂.natDegree),
+        zz02 (le_max_right R₁.natDegree R₂.natDegree)]
       simp_rw [Polynomial.coeff_add, add_mul]
       exact Finset.sum_add_distrib
     rw [mul_add, hadd_act]
     have hP_add : shiftAction (P * R₁ + P * R₂) u s =
         shiftAction (P * R₁) u s + shiftAction (P * R₂) u s := by
       set M := max (P * R₁).natDegree (P * R₂).natDegree
-      rw [shiftAction_eq_sum_of_natDegree_le (le_trans (Polynomial.natDegree_add_le _ _) le_rfl),
-        shiftAction_eq_sum_of_natDegree_le (le_max_left _ _),
-        shiftAction_eq_sum_of_natDegree_le (le_max_right _ _)]
+      rw [zz02 (le_trans (Polynomial.natDegree_add_le _ _) le_rfl),
+        zz02 (le_max_left _ _),
+        zz02 (le_max_right _ _)]
       simp_rw [Polynomial.coeff_add, add_mul]
       exact Finset.sum_add_distrib
     rw [hP_add, ih₁, ih₂]
@@ -1995,7 +1838,7 @@ lemma shiftAction_mul (P R : Polynomial ℚ) (u : ℕ → ℚ) :
     funext s
     have hR : shiftAction (Polynomial.monomial n a) u = fun t => a * u (t + n) := by
       funext t
-      rw [shiftAction_eq_sum_of_natDegree_le (Polynomial.natDegree_monomial_le a)]
+      rw [zz02 (Polynomial.natDegree_monomial_le a)]
       rw [Finset.sum_eq_single n]
       · simp
       · intro j _ hne
@@ -2004,7 +1847,7 @@ lemma shiftAction_mul (P R : Polynomial ℚ) (u : ℕ → ℚ) :
     rw [hR]
     have hdeg : (P * Polynomial.monomial n a).natDegree ≤ P.natDegree + n :=
       le_trans Polynomial.natDegree_mul_le (Nat.add_le_add_left (Polynomial.natDegree_monomial_le a) _)
-    rw [shiftAction_eq_sum_of_natDegree_le hdeg]
+    rw [zz02 hdeg]
     have hmul_mon : ∀ j, (P * Polynomial.monomial n a).coeff j =
         if n ≤ j then P.coeff (j - n) * a else 0 := by
       intro j
@@ -2030,7 +1873,7 @@ lemma shiftAction_mul (P R : Polynomial ℚ) (u : ℕ → ℚ) :
             have hadd : s + j = s + (j - n) + n := by omega
             rw [hadd]; ring
 
-lemma natDegree_comp_X_add_one_sub_lt {Q : Polynomial ℚ} (hQ : 0 < Q.natDegree) :
+lemma zz11 {Q : Polynomial ℚ} (hQ : 0 < Q.natDegree) :
     (Q.comp (X + 1) - Q).natDegree < Q.natDegree := by
   have hdeg_comp : (Q.comp (X + 1)).natDegree = Q.natDegree := by
     rw [Polynomial.natDegree_comp]
@@ -2057,24 +1900,24 @@ lemma natDegree_comp_X_add_one_sub_lt {Q : Polynomial ℚ} (hQ : 0 < Q.natDegree
         Polynomial.coeff_eq_zero_of_natDegree_lt hgt, sub_self]
   omega
 
-lemma shiftAction_pow_X_sub_C_eval_mul_pow (ω : ℚ) (d : ℕ) :
+lemma zz0r (ω : ℚ) (d : ℕ) :
     ∀ Q : Polynomial ℚ, Q.natDegree ≤ d →
       shiftAction ((X - C ω) ^ (d + 1)) (fun s : ℕ => Q.eval (s : ℚ) * ω ^ s) = fun _ => 0 := by
   induction d with
   | zero =>
     intro Q hQ
     funext s
-    rw [pow_one, shiftAction_X_sub_C]
+    rw [pow_one, zz1c]
     have hconst : Q = C (Q.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero (Nat.eq_zero_of_le_zero hQ)
     rw [hconst]
     simp [pow_succ]; ring
   | succ d ih =>
     intro Q hQ
-    rw [pow_succ, shiftAction_mul]
+    rw [pow_succ, zz1y]
     have hstep : shiftAction (X - C ω) (fun s : ℕ => Q.eval (s : ℚ) * ω ^ s) =
         fun s : ℕ => (C ω * (Q.comp (X + 1) - Q)).eval (s : ℚ) * ω ^ s := by
       funext s
-      rw [shiftAction_X_sub_C, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_sub,
+      rw [zz1c, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_sub,
         Polynomial.eval_comp, Polynomial.eval_add, Polynomial.eval_X, Polynomial.eval_one,
         pow_succ, Nat.cast_add, Nat.cast_one]
       ring
@@ -2084,14 +1927,14 @@ lemma shiftAction_pow_X_sub_C_eval_mul_pow (ω : ℚ) (d : ℕ) :
       have hzero : C ω * (Q.comp (X + 1) - Q) = 0 := by rw [hconst]; simp
       rw [hzero]
       simp only [Polynomial.eval_zero, zero_mul]
-      exact shiftAction_zero_seq _
+      exact zz16 _
     · have hlt : (C ω * (Q.comp (X + 1) - Q)).natDegree ≤ d := by
         refine le_trans (Polynomial.natDegree_C_mul_le ω _) ?_
-        have := natDegree_comp_X_add_one_sub_lt (Nat.pos_of_ne_zero hQ0)
+        have := zz11 (Nat.pos_of_ne_zero hQ0)
         omega
       exact ih _ hlt
 
-lemma exp_poly_zero_of_zero_on_Icc {ι : Type*} [Fintype ι]
+lemma zz19 {ι : Type*} [Fintype ι]
     (ω : ι → ℕ) (hω_inj : Function.Injective ω) (hω_pos : ∀ i, 0 < ω i)
     (L₀ : ℕ) (Q : ι → Polynomial ℚ) (hdeg : ∀ i, (Q i).natDegree ≤ L₀)
     (hvan : ∀ s ∈ Finset.Icc 1 ((L₀ + 1) * Fintype.card ι),
@@ -2121,8 +1964,8 @@ lemma exp_poly_zero_of_zero_on_Icc {ι : Type*} [Fintype ι]
       rw [mul_comm]
       exact (Finset.mul_prod_erase Finset.univ (fun j => (X - C (ω j : ℚ)) ^ (L₀ + 1))
         (Finset.mem_univ i)).symm
-    rw [hsplit, shiftAction_mul, shiftAction_pow_X_sub_C_eval_mul_pow _ L₀ (Q i) (hdeg i),
-      shiftAction_zero_seq]
+    rw [hsplit, zz1y, zz0r _ L₀ (Q i) (hdeg i),
+      zz16]
   -- Strong induction: u s = 0 for ALL s ≥ 1
   have hall_zero : ∀ s, 1 ≤ s → u s = 0 := by
     intro s hs
@@ -2305,7 +2148,7 @@ def gammaInt {L₀ L m : ℕ} (b : Fin (m + 1) → ℤ) (idx : Idx L₀ L m) (r 
   b (Fin.last m) * ((idx.2 (Fin.castSucc r)).val : ℤ) -
     b (Fin.castSucc r) * ((idx.2 (Fin.last m)).val : ℤ)
 
-lemma bn_mul_gammaRat {L₀ L m : ℕ} {b : Fin (m + 1) → ℤ} (hbn : b (Fin.last m) ≠ 0)
+lemma zz20 {L₀ L m : ℕ} {b : Fin (m + 1) → ℤ} (hbn : b (Fin.last m) ≠ 0)
     (idx : Idx L₀ L m) (r : Fin m) :
     (b (Fin.last m) : ℚ) * gammaRat b idx r = (gammaInt b idx r : ℚ) := by
   unfold gammaRat betaRat gammaInt
@@ -2324,7 +2167,7 @@ lemma abs_betaRat_le_one {m : ℕ} {b : Fin (m + 1) → ℤ} (hbn : 0 < b (Fin.l
   have h1 := hble (Fin.castSucc r)
   exact_mod_cast h1
 
-lemma abs_gammaRat_le {L₀ L m : ℕ} {b : Fin (m + 1) → ℤ} (hbn : 0 < b (Fin.last m))
+lemma zz10 {L₀ L m : ℕ} {b : Fin (m + 1) → ℤ} (hbn : 0 < b (Fin.last m))
     (hble : ∀ i, |b i| ≤ b (Fin.last m)) (idx : Idx L₀ L m) (r : Fin m) :
     |(gammaRat b idx r : ℝ)| ≤ 2 * (L : ℝ) := by
   unfold gammaRat
@@ -2344,18 +2187,6 @@ lemma abs_gammaRat_le {L₀ L m : ℕ} {b : Fin (m + 1) → ℤ} (hbn : 0 < b (F
           mul_le_mul h2 hβ (abs_nonneg _) (Nat.cast_nonneg _)
         linarith
     _ = 2 * (L : ℝ) := by ring
-
-lemma abs_gammaInt_le {L₀ L m : ℕ} {b : Fin (m + 1) → ℤ} (hbn : 0 < b (Fin.last m))
-    (hble : ∀ i, |b i| ≤ b (Fin.last m)) (idx : Idx L₀ L m) (r : Fin m) :
-    |(gammaInt b idx r : ℝ)| ≤ 2 * (b (Fin.last m) : ℝ) * (L : ℝ) := by
-  have hbnR : (0 : ℝ) < (b (Fin.last m) : ℝ) := by exact_mod_cast hbn
-  have heq : (gammaInt b idx r : ℝ) = (b (Fin.last m) : ℝ) * (gammaRat b idx r : ℝ) := by
-    have hq := bn_mul_gammaRat (ne_of_gt hbn) idx r
-    have hr := congr_arg (Rat.cast (K := ℝ)) hq
-    simpa using hr.symm
-  rw [heq, abs_mul, abs_of_pos hbnR]
-  have := abs_gammaRat_le hbn hble idx r
-  nlinarith
 
 noncomputable def Psi {L₀ L m : ℕ} (k : ℕ) (p : Fin (m + 1) → ℕ) (b : Fin (m + 1) → ℤ)
     (c : Idx L₀ L m → ℤ) (t : Fin (m + 1) → ℕ) (s : ℕ) : ℚ :=
@@ -2389,7 +2220,7 @@ lemma Psi_cleared_int {L₀ L m : ℕ} {k : ℕ} (hk : 0 < k)
           (∏ r : Fin m, (gammaRat b idx r) ^ (t (Fin.succ r))) *
           (∏ i : Fin (m + 1), ((p i : ℚ) ^ (idx.2 i).val) ^ s)) := by
     intro idx
-    obtain ⟨zF, hzF⟩ := lcmUpto_pow_mul_hasseDeriv_feldmanPoly_int hk idx.1.val (t 0) s
+    obtain ⟨zF, hzF⟩ := zz09 hk idx.1.val (t 0) s
     refine ⟨c idx * zF * (∏ r : Fin m, (gammaInt b idx r) ^ (t (Fin.succ r))) *
         (∏ i : Fin (m + 1), ((p i : ℤ) ^ (idx.2 i).val) ^ s), ?_⟩
     have hprod_gamma :
@@ -2399,7 +2230,7 @@ lemma Psi_cleared_int {L₀ L m : ℕ} {k : ℕ} (hk : 0 < k)
       rw [← Finset.prod_pow_eq_pow_sum, ← Finset.prod_mul_distrib]
       apply Finset.prod_congr rfl
       intro r _
-      rw [← mul_pow, bn_mul_gammaRat hbn idx r]
+      rw [← mul_pow, zz20 hbn idx r]
     push_cast
     rw [hzF, ← hprod_gamma]
     ring
@@ -2408,7 +2239,7 @@ lemma Psi_cleared_int {L₀ L m : ℕ} {k : ℕ} (hk : 0 < k)
   rw [Int.cast_sum]
   exact Finset.sum_congr rfl fun idx _ => hf idx
 
-lemma Psi_lower_of_ne_zero {L₀ L m : ℕ} {k : ℕ} (hk : 0 < k)
+lemma zz22 {L₀ L m : ℕ} {k : ℕ} (hk : 0 < k)
     (p : Fin (m + 1) → ℕ) {b : Fin (m + 1) → ℤ} (hbn : 0 < b (Fin.last m))
     (c : Idx L₀ L m → ℤ) (t : Fin (m + 1) → ℕ) (s : ℕ)
     (hne : Psi k p b c t s ≠ 0) :
@@ -2441,14 +2272,14 @@ lemma Psi_lower_of_ne_zero {L₀ L m : ℕ} {k : ℕ} (hk : 0 < k)
   rw [inv_le_iff_one_le_mul₀' hden_pos]
   exact hz1
 
-lemma G_differentiable {L₀ L m : ℕ} (k : ℕ) (p : Fin (m + 1) → ℕ) (b : Fin (m + 1) → ℤ)
+lemma zz15 {L₀ L m : ℕ} (k : ℕ) (p : Fin (m + 1) → ℕ) (b : Fin (m + 1) → ℤ)
     (c : Idx L₀ L m → ℤ) (t : Fin (m + 1) → ℕ) :
     Differentiable ℂ (G k p b c t) := by
   unfold G
   refine Differentiable.fun_sum fun idx _ => ?_
   have hpoly : Differentiable ℂ (fun z : ℂ =>
       ((Polynomial.hasseDeriv (t 0) (feldmanPoly k idx.1.val)).map (algebraMap ℚ ℂ)).eval z) :=
-    fun z => (hasDerivAt_eval_poly _ z).differentiableAt
+    fun z => (zz0e _ z).differentiableAt
   have hexp : Differentiable ℂ (fun z : ℂ =>
       Complex.exp (z * ∑ r : Fin m, ((gammaRat b idx r : ℚ) : ℂ) * (Real.log (p (Fin.castSucc r) : ℝ) : ℂ))) :=
     (differentiable_id.mul_const _).cexp
@@ -2481,8 +2312,8 @@ lemma hasDerivAt_G {L₀ L m : ℕ} (k : ℕ) (p : Fin (m + 1) → ℕ) (b : Fin
     set coef : ℂ := (c idx : ℂ) * (∏ r : Fin m, ((gammaRat b idx r : ℚ) : ℂ) ^ (t (Fin.succ r)))
     have hpoly : HasDerivAt (fun w => (Polynomial.hasseDeriv (t 0) P).eval w)
         (((t 0 + 1 : ℕ) : ℂ) * (Polynomial.hasseDeriv (t 0 + 1) P).eval z) z := by
-      have h1 := hasDerivAt_eval_poly (Polynomial.hasseDeriv (t 0) P) z
-      rw [derivative_hasseDeriv_eq, Polynomial.eval_smul, smul_eq_mul] at h1
+      have h1 := zz0e (Polynomial.hasseDeriv (t 0) P) z
+      rw [zz1m, Polynomial.eval_smul, smul_eq_mul] at h1
       exact h1
     have hexp : HasDerivAt (fun w => Complex.exp (w * gam)) (gam * Complex.exp (z * gam)) z := by
       have h1 : HasDerivAt (fun w => w * gam) (1 * gam) z := (hasDerivAt_id z).mul_const gam
@@ -2544,7 +2375,7 @@ lemma hasDerivAt_G {L₀ L m : ℕ} (k : ℕ) (p : Fin (m + 1) → ℕ) (b : Fin
       Function.update_of_ne (Fin.succ_ne_zero r).symm _ t
     simp_rw [hupd0]
 
-lemma norm_iteratedDeriv_G_le {L₀ L m : ℕ} (k : ℕ) (p : Fin (m + 1) → ℕ)
+lemma zz1r {L₀ L m : ℕ} (k : ℕ) (p : Fin (m + 1) → ℕ)
     (hp : ∀ i, (p i).Prime) (b : Fin (m + 1) → ℤ) (c : Idx L₀ L m → ℤ)
     (s : ℕ) (t : Fin (m + 1) → ℕ) (z : ℂ) {Emax : ℝ} (hEmax : 0 ≤ Emax)
     (hG : ∀ u : Fin (m + 1) → ℕ, (∑ i, u i) = (∑ i, t i) + s → ‖G k p b c u z‖ ≤ Emax) :
@@ -2566,11 +2397,11 @@ lemma norm_iteratedDeriv_G_le {L₀ L m : ℕ} (k : ℕ) (p : Fin (m + 1) → �
       funext w; exact (hasDerivAt_G k p b c t w).deriv
     rw [hderiv_eq]
     have hcd0 : ContDiffAt ℂ (s : ℕ) (fun w => ((t 0 + 1 : ℕ) : ℂ) * G k p b c (Function.update t 0 (t 0 + 1)) w) z :=
-      ((differentiable_const _).mul (G_differentiable k p b c _)).contDiff.contDiffAt
+      ((differentiable_const _).mul (zz15 k p b c _)).contDiff.contDiffAt
     have hcd_r : ∀ r : Fin m, ContDiffAt ℂ (s : ℕ)
         (fun w => (Real.log (p (Fin.castSucc r) : ℝ) : ℂ) *
           G k p b c (Function.update t (Fin.succ r) (t (Fin.succ r) + 1)) w) z := fun r =>
-      ((differentiable_const _).mul (G_differentiable k p b c _)).contDiff.contDiffAt
+      ((differentiable_const _).mul (zz15 k p b c _)).contDiff.contDiffAt
     have hcd_sum : ContDiffAt ℂ (s : ℕ)
         (fun w => ∑ r : Fin m, (Real.log (p (Fin.castSucc r) : ℝ) : ℂ) *
           G k p b c (Function.update t (Fin.succ r) (t (Fin.succ r) + 1)) w) z :=
@@ -2657,7 +2488,7 @@ lemma norm_G_le {L₀ L m k T₀ : ℕ} (hk : 0 < k)
           rw [Complex.norm_intCast]; exact hCmax idx
         have h2 : ‖((Polynomial.hasseDeriv (t 0) (feldmanPoly k idx.1.val)).map (algebraMap ℚ ℂ)).eval z‖ ≤
             (Real.exp 1 * (R + 1 + (k : ℝ)) / (k : ℝ)) ^ (L₀ + k) :=
-          norm_eval_hasseDeriv_feldmanPoly_le hk (Nat.lt_succ_iff.mp idx.1.isLt) z hR
+          zz06 hk (Nat.lt_succ_iff.mp idx.1.isLt) z hR
         have h3 : ‖∏ r : Fin m, ((gammaRat b idx r : ℚ) : ℂ) ^ (t (Fin.succ r))‖ ≤
             (2 * (L : ℝ) + 1) ^ T₀ := by
           rw [norm_prod]
@@ -2667,7 +2498,7 @@ lemma norm_G_le {L₀ L m k T₀ : ℕ} (hk : 0 < k)
                 intro r _
                 rw [norm_pow, Complex.norm_ratCast]
                 apply pow_le_pow_left₀ (abs_nonneg _)
-                linarith [abs_gammaRat_le hbn hble idx r]
+                linarith [zz10 hbn hble idx r]
             _ = (2 * (L : ℝ) + 1) ^ (∑ r : Fin m, t (Fin.succ r)) := by
                 rw [Finset.prod_pow_eq_pow_sum]
             _ ≤ (2 * (L : ℝ) + 1) ^ T₀ := by
@@ -2690,7 +2521,7 @@ lemma norm_G_le {L₀ L m k T₀ : ℕ} (hk : 0 < k)
             have hlog0 : 0 ≤ Real.log (p (Fin.castSucc r) : ℝ) :=
               Real.log_nonneg (by exact_mod_cast (hp (Fin.castSucc r)).one_lt.le)
             rw [norm_mul, Complex.norm_ratCast, Complex.norm_real, Real.norm_of_nonneg hlog0]
-            exact mul_le_mul_of_nonneg_right (abs_gammaRat_le hbn hble idx r) hlog0
+            exact mul_le_mul_of_nonneg_right (zz10 hbn hble idx r) hlog0
           calc ‖z‖ * ‖∑ r : Fin m, ((gammaRat b idx r : ℚ) : ℂ) * (Real.log (p (Fin.castSucc r) : ℝ) : ℂ)‖
               ≤ R * (2 * (L : ℝ) * ∑ r : Fin m, Real.log (p (Fin.castSucc r) : ℝ)) :=
                 mul_le_mul hR hsum_norm (norm_nonneg _) hR0
@@ -2833,7 +2664,7 @@ lemma norm_G_sub_Psi_le {L₀ L m k T₀ : ℕ} (hk : 0 < k)
         have h1 : ‖(c idx : ℂ)‖ ≤ Cmax := by rw [Complex.norm_intCast]; exact hCmax idx
         have h2 : ‖((Polynomial.hasseDeriv (t 0) (feldmanPoly k idx.1.val)).map (algebraMap ℚ ℂ)).eval (s : ℂ)‖ ≤
             (Real.exp 1 * ((s : ℝ) + 1 + (k : ℝ)) / (k : ℝ)) ^ (L₀ + k) :=
-          norm_eval_hasseDeriv_feldmanPoly_le hk (Nat.lt_succ_iff.mp idx.1.isLt) (s : ℂ)
+          zz06 hk (Nat.lt_succ_iff.mp idx.1.isLt) (s : ℂ)
             (by rw [Complex.norm_natCast])
         have h3 : ‖∏ r : Fin m, ((gammaRat b idx r : ℚ) : ℂ) ^ (t (Fin.succ r))‖ ≤
             (2 * (L : ℝ) + 1) ^ T₀ := by
@@ -2844,7 +2675,7 @@ lemma norm_G_sub_Psi_le {L₀ L m k T₀ : ℕ} (hk : 0 < k)
                 intro r _
                 rw [norm_pow, Complex.norm_ratCast]
                 apply pow_le_pow_left₀ (abs_nonneg _)
-                linarith [abs_gammaRat_le hbn hble idx r]
+                linarith [zz10 hbn hble idx r]
             _ = (2 * (L : ℝ) + 1) ^ (∑ r : Fin m, t (Fin.succ r)) := by
                 rw [Finset.prod_pow_eq_pow_sum]
             _ ≤ (2 * (L : ℝ) + 1) ^ T₀ := by
@@ -2896,7 +2727,7 @@ lemma norm_G_sub_Psi_le {L₀ L m k T₀ : ℕ} (hk : 0 < k)
         Real.exp ((L : ℝ) * (∑ i : Fin (m + 1), Real.log (p i : ℝ)) * (s : ℝ)) := by
         rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hΛ'abs]; ring
 
-lemma prime_pow_prod_injective {n L : ℕ} {p : Fin n → ℕ} (hp_pr : ∀ i, (p i).Prime)
+lemma zz1k {n L : ℕ} {p : Fin n → ℕ} (hp_pr : ∀ i, (p i).Prime)
     (hp_inj : Function.Injective p) :
     Function.Injective (fun μ : Fin n → Fin (L + 1) => ∏ i : Fin n, p i ^ (μ i).val) := by
   intro μ₁ μ₂ heq
@@ -2920,7 +2751,7 @@ lemma prime_pow_prod_injective {n L : ℕ} {p : Fin n → ℕ} (hp_pr : ∀ i, (
 
 /- Section 7: Core Baker–Feldman Lower Bound for Fixed Ordered Primes -/
 
-lemma real_log_thirty_one_div_two_ge_two : (2 : ℝ) ≤ Real.log (31 / 2 : ℝ) := by
+lemma zz0v : (2 : ℝ) ≤ Real.log (31 / 2 : ℝ) := by
   rw [Real.le_log_iff_exp_le (by norm_num)]
   have hexp1 : Real.exp 1 < 2.72 := lt_trans Real.exp_one_lt_d9 (by norm_num)
   have hexp2 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by
@@ -2929,21 +2760,21 @@ lemma real_log_thirty_one_div_two_ge_two : (2 : ℝ) ≤ Real.log (31 / 2 : ℝ)
   rw [hexp2]
   nlinarith
 
-lemma real_log_le_self_of_pos {x : ℝ} (hx : 0 < x) : Real.log x ≤ x := by
+lemma zz08 {x : ℝ} (hx : 0 < x) : Real.log x ≤ x := by
   have := Real.log_le_sub_one_of_pos hx
   linarith
 
-lemma real_log_le_two_sqrt {x : ℝ} (hx : 0 < x) : Real.log x ≤ 2 * Real.sqrt x := by
+lemma zz17 {x : ℝ} (hx : 0 < x) : Real.log x ≤ 2 * Real.sqrt x := by
   have hs_pos : 0 < Real.sqrt x := Real.sqrt_pos.mpr hx
   have hsq : Real.sqrt x ^ 2 = x := Real.sq_sqrt hx.le
   have hlog : Real.log x = Real.log (Real.sqrt x ^ 2) := by rw [hsq]
   rw [hlog, Real.log_pow]
   push_cast
-  linarith [real_log_le_self_of_pos hs_pos]
+  linarith [zz08 hs_pos]
 
 /- Modular helpers for `baker_feldman_core` -/
 
-lemma baker_matrix_entry_bound {m L₀ L k T₀ c_h c₀ : ℕ}
+lemma zz0u {m L₀ L k T₀ c_h c₀ : ℕ}
     (hk_pos : 0 < k) (hL₀_eq : L₀ = c₀ * k)
     (p : Fin (m + 1) → ℕ) (hp_pr : ∀ i, (p i).Prime)
     {b : Fin (m + 1) → ℤ} (hbn_pos : 0 < b (Fin.last m)) (hb_le : ∀ i, |b i| ≤ b (Fin.last m))
@@ -2976,7 +2807,7 @@ lemma baker_matrix_entry_bound {m L₀ L k T₀ c_h c₀ : ℕ}
     rw [abs_of_nonneg (by positivity)]
     calc (Nat.lcmUpto k : ℝ) ^ (t 0)
         ≤ (Real.exp (6 * (k : ℝ))) ^ (t 0) :=
-          pow_le_pow_left₀ (Nat.cast_nonneg _) (lcmUpto_le_exp k) _
+          pow_le_pow_left₀ (Nat.cast_nonneg _) (zz24 k) _
       _ = Real.exp ((t 0 : ℝ) * (6 * (k : ℝ))) := by rw [← Real.exp_nat_mul]
       _ ≤ Real.exp (6 * (T₀ : ℝ) * (k : ℝ)) := by
           apply Real.exp_le_exp.mpr
@@ -2997,7 +2828,7 @@ lemma baker_matrix_entry_bound {m L₀ L k T₀ c_h c₀ : ℕ}
     rw [hnorm_eq]
     have hsR : ‖(s : ℂ)‖ ≤ ((c_h * k : ℕ) : ℝ) := by
       rw [Complex.norm_natCast]; exact_mod_cast hs_le
-    refine le_trans (norm_eval_hasseDeriv_feldmanPoly_le hk_pos (Nat.lt_succ_iff.mp idx.1.isLt) _ hsR) ?_
+    refine le_trans (zz06 hk_pos (Nat.lt_succ_iff.mp idx.1.isLt) _ hsR) ?_
     have hbase_le : Real.exp 1 * (((c_h * k : ℕ) : ℝ) + 1 + (k : ℝ)) / (k : ℝ) ≤
         Real.exp 1 * ((c_h : ℝ) + 2) := by
       rw [div_le_iff₀ hkR_pos]
@@ -3023,7 +2854,7 @@ lemma baker_matrix_entry_bound {m L₀ L k T₀ c_h c₀ : ℕ}
           intro r _
           rw [← mul_pow, abs_pow, abs_mul, abs_of_pos hbnR_pos]
           apply pow_le_pow_left₀ (by positivity)
-          have := abs_gammaRat_le hbn_pos hb_le idx r
+          have := zz10 hbn_pos hb_le idx r
           nlinarith
       _ = (2 * (b (Fin.last m) : ℝ) * (L : ℝ) + 1) ^ (∑ r : Fin m, t (Fin.succ r)) :=
           Finset.prod_pow_eq_pow_sum _ _ _
@@ -3087,7 +2918,7 @@ lemma baker_matrix_entry_bound {m L₀ L k T₀ c_h c₀ : ℕ}
   ring_nf; linarith
 
 set_option maxHeartbeats 800000 in
-lemma baker_extrap_step {m L₀ L k K S T₀ c_h c₀ j : ℕ}
+lemma zz1p {m L₀ L k K S T₀ c_h c₀ j : ℕ}
     (hk_pos : 0 < k) (hL1 : 1 ≤ L) (hS1 : 1 ≤ S) (hc_h1 : 1 ≤ c_h) (hjK : j + 1 ≤ K)
     (hL₀_eq : L₀ = c₀ * k) (hT₀_eq : T₀ = K * S) (hc_h_eq : c_h = 32 * K)
     (p : Fin (m + 1) → ℕ) (hp_pr : ∀ i, (p i).Prime)
@@ -3145,7 +2976,7 @@ lemma baker_extrap_step {m L₀ L k K S T₀ c_h c₀ j : ℕ}
     have hΛ'abs_nn : 0 ≤ Λ'abs := div_nonneg (abs_nonneg _) hbnR_pos.le
     -- 1. Liouville lower bound
     have hliouv : Real.exp (-(7.5 : ℝ) * (T₀ : ℝ) * (k : ℝ)) ≤ |(Psi k p b c t s : ℝ)| := by
-      refine le_trans ?_ (Psi_lower_of_ne_zero hk_pos p hbn_pos c t s hPsi_ne)
+      refine le_trans ?_ (zz22 hk_pos p hbn_pos c t s hPsi_ne)
       rw [show -(7.5 : ℝ) * (T₀ : ℝ) * (k : ℝ) = -((7.5 : ℝ) * (T₀ : ℝ) * (k : ℝ)) by ring, Real.exp_neg]
       have hlcm_pos : (0 : ℝ) < (Nat.lcmUpto k : ℝ) := by exact_mod_cast Nat.lcmUpto_pos k
       apply inv_anti₀ (by positivity)
@@ -3155,7 +2986,7 @@ lemma baker_extrap_step {m L₀ L k K S T₀ c_h c₀ j : ℕ}
       have h1 : (Nat.lcmUpto k : ℝ) ^ (t 0) ≤ Real.exp (6 * (T₀ : ℝ) * (k : ℝ)) := by
         calc (Nat.lcmUpto k : ℝ) ^ (t 0)
             ≤ (Real.exp (6 * (k : ℝ))) ^ (t 0) :=
-              pow_le_pow_left₀ (Nat.cast_nonneg _) (lcmUpto_le_exp k) _
+              pow_le_pow_left₀ (Nat.cast_nonneg _) (zz24 k) _
           _ = Real.exp ((t 0 : ℝ) * (6 * (k : ℝ))) := by rw [← Real.exp_nat_mul]
           _ ≤ Real.exp (6 * (T₀ : ℝ) * (k : ℝ)) := by
               apply Real.exp_le_exp.mpr
@@ -3354,7 +3185,7 @@ lemma baker_extrap_step {m L₀ L k K S T₀ c_h c₀ j : ℕ}
         have hPsi0 : Psi k p b c u l = 0 := hIH l hl u hu_le
         have hsub := hdiff_bound l hl_hi u (by rw [hT₀_eq]; exact le_trans hu_le (Nat.mul_le_mul_right S (Nat.sub_le K j)))
         rwa [hPsi0, Rat.cast_zero, sub_zero] at hsub
-      refine le_trans (norm_iteratedDeriv_G_le k p hp_pr b c s' t (l : ℂ) (by positivity) hG_at_l) ?_
+      refine le_trans (zz1r k p hp_pr b c s' t (l : ℂ) (by positivity) hG_at_l) ?_
       apply mul_le_mul_of_nonneg_right _ (by positivity)
       have hbase1 : (((∑ i, t i) + s' + 1 : ℕ) : ℝ) + ∑ r : Fin m, Real.log (p (Fin.castSucc r) : ℝ) ≤
           (T₀ : ℝ) + α + 1 := by
@@ -3374,7 +3205,7 @@ lemma baker_extrap_step {m L₀ L k K S T₀ c_h c₀ j : ℕ}
           ≤ ((T₀ : ℝ) + α + 1) ^ s' := pow_le_pow_left₀ (by positivity) hbase1 s'
         _ ≤ ((T₀ : ℝ) + α + 1) ^ S := pow_le_pow_right₀ hge1 (le_of_lt hs')
     -- 6. Apply Hermite-Schwarz
-    have hHS := hermite_schwarz_bound (G_differentiable k p b c t) hhj1 hS1 hs_lo hs_hi
+    have hHS := zz1x (zz15 k p b c t) hhj1 hS1 hs_lo hs_hi
       (by positivity) heps_nn hcircle hderiv
     -- 7. Compare all three terms to Liouville lower bound
     have hterm1_lt : ((2 / 31 : ℝ) ^ (hj * S)) * Mf < (1 / 2 : ℝ) * Real.exp (-(7.5 : ℝ) * (T₀ : ℝ) * (k : ℝ)) := by
@@ -3385,7 +3216,7 @@ lemma baker_extrap_step {m L₀ L k K S T₀ c_h c₀ j : ℕ}
         have hlog : Real.log (2 / 31 : ℝ) ≤ -2 := by
           have hinv : Real.log (2 / 31 : ℝ) = -Real.log (31 / 2 : ℝ) := by
             rw [← Real.log_inv]; norm_num
-          linarith [real_log_thirty_one_div_two_ge_two]
+          linarith [zz0v]
         have hnn : (0 : ℝ) ≤ ((hj * S : ℕ) : ℝ) := Nat.cast_nonneg _
         push_cast at hnn ⊢; nlinarith only [hlog, hnn]
       have h12 : (1 / 2 : ℝ) = Real.exp (-Real.log 2) := by
@@ -3720,7 +3551,7 @@ noncomputable def bf_C (s₀ n : ℕ) (α : ℝ) : ℝ := bf_C_tot s₀ n α + 2
 noncomputable def bf_B₀ (s₀ n : ℕ) (α : ℝ) : ℝ := max 2 (Real.exp ((bf_k₀ s₀ n α : ℝ) + 1))
 
 set_option maxHeartbeats 400000 in
-private theorem baker_feldman_core_of_params {m : ℕ} (hm : 1 ≤ m)
+private theorem zz1b {m : ℕ} (hm : 1 ≤ m)
     (p : Fin (m + 1) → ℕ) (hp_pr : ∀ i, (p i).Prime) (hp_inj : Function.Injective p)
     (α : ℝ) (hα_ge1 : 1 ≤ α) (hα_sum : ∑ i : Fin (m + 1), Real.log (p i : ℝ) ≤ α)
     (s_ratio u : ℕ) (hs_ratio_pos : 1 ≤ s_ratio) (hs_ratio_ge : 128 * α ≤ (s_ratio : ℝ))
@@ -3820,7 +3651,7 @@ private theorem baker_feldman_core_of_params {m : ℕ} (hm : 1 ≤ m)
         _ = Real.log (192 * (c_h : ℝ)) + (K : ℝ) * Real.log 2 := by
             rw [Real.log_mul h192ne h2Kne, Real.log_pow]
         _ ≤ 192 * (c_h : ℝ) + (K : ℝ) * 1 := by
-            have h1 := real_log_le_self_of_pos (by linarith only [hch1] : (0 : ℝ) < 192 * (c_h : ℝ))
+            have h1 := zz08 (by linarith only [hch1] : (0 : ℝ) < 192 * (c_h : ℝ))
             have h2 : Real.log 2 ≤ 1 := le_trans Real.log_two_lt_d9.le (by norm_num)
             have hK0 : (0 : ℝ) ≤ (K : ℝ) := Nat.cast_nonneg K
             have hKm := mul_le_mul_of_nonneg_left h2 hK0
@@ -3968,7 +3799,7 @@ private theorem baker_feldman_core_of_params {m : ℕ} (hm : 1 ≤ m)
           rw [← Real.sqrt_sq (Nat.cast_nonneg _)]
           exact Real.sqrt_le_sqrt h1
         push_cast at h2; linarith
-      have hlog_sq := real_log_le_two_sqrt hk_pos
+      have hlog_sq := zz17 hk_pos
       have hsqrt_sq : Real.sqrt (k : ℝ) * Real.sqrt (k : ℝ) = (k : ℝ) := Real.mul_self_sqrt hk_pos.le
       have hsqrt_nn : 0 ≤ Real.sqrt (k : ℝ) := Real.sqrt_nonneg _
       have hDnn : (0 : ℝ) ≤ (D_deg : ℝ) := Nat.cast_nonneg D_deg
@@ -4123,7 +3954,7 @@ private theorem baker_feldman_core_of_params {m : ℕ} (hm : 1 ≤ m)
           (∏ r : Fin m, (gammaRat b idx r) ^ (eq.2.1 (Fin.succ r)).val) *
           (∏ i : Fin n, ((p i : ℚ) ^ (idx.2 i).val) ^ (eq.1.val + 1))) := by
     intro eq idx
-    obtain ⟨zF, hzF⟩ := lcmUpto_pow_mul_hasseDeriv_feldmanPoly_int hk_pos idx.1.val (eq.2.1 0).val (eq.1.val + 1)
+    obtain ⟨zF, hzF⟩ := zz09 hk_pos idx.1.val (eq.2.1 0).val (eq.1.val + 1)
     refine ⟨zF * (∏ r : Fin m, (gammaInt b idx r) ^ (eq.2.1 (Fin.succ r)).val) *
         (∏ i : Fin n, ((p i : ℤ) ^ (idx.2 i).val) ^ (eq.1.val + 1)), ?_⟩
     have hpg : ((b_n : ℚ) ^ (∑ r : Fin m, (eq.2.1 (Fin.succ r)).val)) *
@@ -4131,17 +3962,17 @@ private theorem baker_feldman_core_of_params {m : ℕ} (hm : 1 ≤ m)
         ∏ r : Fin m, ((gammaInt b idx r : ℚ) ^ (eq.2.1 (Fin.succ r)).val) := by
       rw [← Finset.prod_pow_eq_pow_sum, ← Finset.prod_mul_distrib]
       apply Finset.prod_congr rfl; intro r _
-      rw [← mul_pow, bn_mul_gammaRat (ne_of_gt hbn_pos) idx r]
+      rw [← mul_pow, zz20 (ne_of_gt hbn_pos) idx r]
     simp only [Int.cast_mul, Int.cast_prod, Int.cast_pow, Int.cast_natCast]
     rw [hzF, ← hpg]
     ring
   choose Amat hAmat using hmat_exists
-  -- Bound |Amat eq idx| ≤ Hmat using `baker_matrix_entry_bound`
+  -- Bound |Amat eq idx| ≤ Hmat using `zz0u`
   set Hmat : ℕ := Nat.ceil (Real.exp (M₀ * (k : ℝ)))
   have hAmat_bound : ∀ eq idx, (Amat eq idx).natAbs ≤ Hmat := by
     intro eq idx
     have hreal : |(Amat eq idx : ℝ)| ≤ Real.exp (M₀ * (k : ℝ)) := by
-      exact baker_matrix_entry_bound hk_pos rfl p hp_pr hbn_pos hb_le hα_sum hlog2L hD_lt_k1
+      exact zz0u hk_pos rfl p hp_pr hbn_pos hb_le hα_sum hlog2L hD_lt_k1
         (show eq.1.val + 1 ≤ c_h * k from eq.1.isLt) eq.2.2 idx (Amat eq idx) (hAmat eq idx)
     have hnatR : ((Amat eq idx).natAbs : ℝ) ≤ (Hmat : ℝ) := by
       rw [← Int.cast_natCast (R := ℝ), Int.natCast_natAbs, Int.cast_abs]
@@ -4231,7 +4062,7 @@ private theorem baker_feldman_core_of_params {m : ℕ} (hm : 1 ≤ m)
       have h2 : (b_n : ℚ) ≠ 0 := by exact_mod_cast hbn_pos.ne'
       positivity
     exact (mul_eq_zero.mp hq).resolve_left hdenQ
-  -- Extrapolation induction over j = 0..K using `baker_extrap_step`!
+  -- Extrapolation induction over j = 0..K using `zz1p`!
   have h65α : 65 * α * (L : ℝ) ≤ (0.55 : ℝ) * (S : ℝ) := by
     have hS_eq : (S : ℝ) = (s_ratio : ℝ) * (L : ℝ) := by dsimp only [S]; push_cast; rfl
     rw [hS_eq]
@@ -4248,7 +4079,7 @@ private theorem baker_feldman_core_of_params {m : ℕ} (hm : 1 ≤ m)
       exact hbase s hs t ht
     | succ j ih =>
       intro hjK
-      exact baker_extrap_step hk_pos hL1 hS1 hc_h1 hjK rfl rfl rfl p hp_pr hbn_pos hb_le hD_le_15k
+      exact zz1p hk_pos hL1 hS1 hc_h1 hjK rfl rfl rfl p hp_pr hbn_pos hb_le hD_le_15k
         hα_ge1 hα_sum hαm_le h65α rfl rfl hCtot_pos hpoly_S_dom hT0log2L hlogErr
         (by rw [← hΛ'abs]; exact hΛ'_lt) c hCmax_nn hc_abs hUCmax (ih (by omega))
   -- Step K: Psi c 0 s = 0 for all 1 ≤ s ≤ 2^K * h₀ ≥ (L₀ + 1) * (L + 1)^n
@@ -4273,7 +4104,7 @@ private theorem baker_feldman_core_of_params {m : ℕ} (hm : 1 ≤ m)
     exact hextrap K le_rfl s (Finset.mem_Icc.mpr ⟨hs1, hs_hi⟩) (fun _ => 0) (by simp)
   -- Apply discrete shift-operator nonvanishing (Section 5)!
   let ω : (Fin n → Fin (L + 1)) → ℕ := fun μ => ∏ i : Fin n, p i ^ (μ i).val
-  have hω_inj : Function.Injective ω := prime_pow_prod_injective hp_pr hp_inj
+  have hω_inj : Function.Injective ω := zz1k hp_pr hp_inj
   have hω_pos : ∀ μ, 0 < ω μ := fun μ => Finset.prod_pos fun i _ => pow_pos (hp_pr i).pos _
   let Q : (Fin n → Fin (L + 1)) → Polynomial ℚ :=
     fun μ => ∑ l₀ : Fin (L₀ + 1), C (c (l₀, μ) : ℚ) * feldmanPoly k l₀.val
@@ -4283,7 +4114,7 @@ private theorem baker_feldman_core_of_params {m : ℕ} (hm : 1 ≤ m)
     rw [Finset.fold_max_le]
     refine ⟨Nat.zero_le L₀, fun l₀ _ => ?_⟩
     refine le_trans (Polynomial.natDegree_C_mul_le _ _) ?_
-    rw [natDegree_feldmanPoly hk_pos]
+    rw [zz0o hk_pos]
     exact Nat.lt_succ_iff.mp l₀.isLt
   have hvan_Q : ∀ s ∈ Finset.Icc 1 ((L₀ + 1) * Fintype.card (Fin n → Fin (L + 1))),
       ∑ μ : Fin n → Fin (L + 1), (Q μ).eval (s : ℚ) * (ω μ : ℚ) ^ s = 0 := by
@@ -4301,13 +4132,13 @@ private theorem baker_feldman_core_of_params {m : ℕ} (hm : 1 ≤ m)
     intro l₀ _
     rw [Polynomial.eval_mul, Polynomial.eval_C, Nat.cast_prod, Finset.prod_pow]
     simp only [Nat.cast_pow]; rfl
-  have hQ_all_zero := exp_poly_zero_of_zero_on_Icc ω hω_inj hω_pos L₀ Q hQ_deg hvan_Q
+  have hQ_all_zero := zz19 ω hω_inj hω_pos L₀ Q hQ_deg hvan_Q
   obtain ⟨⟨l₀_ne, μ_ne⟩, hne⟩ := hc_ne
   have hQne : Q μ_ne ≠ 0 :=
-    sum_feldmanPoly_ne_zero hk_pos (fun l₀ => (c (l₀, μ_ne) : ℚ)) ⟨l₀_ne, by exact_mod_cast hne⟩
+    zz1q hk_pos (fun l₀ => (c (l₀, μ_ne) : ℚ)) ⟨l₀_ne, by exact_mod_cast hne⟩
   exact hQne (hQ_all_zero μ_ne)
 
-theorem baker_feldman_core_uniform {m : ℕ} (hm : 1 ≤ m)
+theorem zz1f {m : ℕ} (hm : 1 ≤ m)
     (s₀ : ℕ) (hs₀_pow : ∀ s : ℕ, s₀ ≤ s → (2 * s) ^ (m + 2) ≤ 2 ^ s)
     (p : Fin (m + 1) → ℕ) (hp_pr : ∀ i, (p i).Prime) (hp_inj : Function.Injective p)
     (α : ℝ) (hα_ge1 : 1 ≤ α) (hα_sum : ∑ i : Fin (m + 1), Real.log (p i : ℝ) ≤ α) :
@@ -4339,7 +4170,7 @@ theorem baker_feldman_core_uniform {m : ℕ} (hm : 1 ≤ m)
     calc C_poly * u ^ (m + 2)
         ≤ 2 ^ s_u * 2 ^ s_u := Nat.mul_le_mul h2 h1
       _ = 2 ^ u := by rw [← pow_add]; dsimp only [u]; ring_nf
-  exact baker_feldman_core_of_params hm p hp_pr hp_inj α hα_ge1 hα_sum
+  exact zz1b hm p hp_pr hp_inj α hα_ge1 hα_sum
     s_ratio u hs_ratio_pos hs_ratio_ge hu1 hu_dom
 
 /- Section 8: Polynomial bounds in `α` and scaled uniform Baker–Feldman -/
@@ -4347,19 +4178,19 @@ theorem baker_feldman_core_uniform {m : ℕ} (hm : 1 ≤ m)
 def PolyBound (f : ℝ → ℝ) : Prop :=
   ∃ C : ℝ, ∃ D : ℕ, 0 < C ∧ ∀ α : ℝ, 1 ≤ α → f α ≤ C * α ^ D
 
-lemma polyBound_const (c : ℝ) : PolyBound (fun _ => c) := by
+lemma zz00 (c : ℝ) : PolyBound (fun _ => c) := by
   refine ⟨max c 1, 0, by positivity, fun α _ => ?_⟩
   simp only [pow_zero, mul_one]; exact le_max_left _ _
 
-lemma polyBound_id : PolyBound (fun α => α) :=
+lemma zz1i : PolyBound (fun α => α) :=
   ⟨1, 1, zero_lt_one, fun α _ => by simp⟩
 
-lemma polyBound_le {f g : ℝ → ℝ} (hg : PolyBound g) (hfg : ∀ α : ℝ, 1 ≤ α → f α ≤ g α) :
+lemma zz05 {f g : ℝ → ℝ} (hg : PolyBound g) (hfg : ∀ α : ℝ, 1 ≤ α → f α ≤ g α) :
     PolyBound f := by
   obtain ⟨C, D, hC, h⟩ := hg
   exact ⟨C, D, hC, fun α hα => le_trans (hfg α hα) (h α hα)⟩
 
-lemma polyBound_add {f g : ℝ → ℝ} (hf : PolyBound f) (hg : PolyBound g) :
+lemma zz03 {f g : ℝ → ℝ} (hf : PolyBound f) (hg : PolyBound g) :
     PolyBound (fun α => f α + g α) := by
   obtain ⟨Cf, Df, hCf, hfb⟩ := hf
   obtain ⟨Cg, Dg, hCg, hgb⟩ := hg
@@ -4372,7 +4203,7 @@ lemma polyBound_add {f g : ℝ → ℝ} (hf : PolyBound f) (hg : PolyBound g) :
     le_trans (hgb α hα) (mul_le_mul_of_nonneg_left h2 hCg.le)
   linarith
 
-lemma polyBound_max {f g : ℝ → ℝ} (hf : PolyBound f) (hg : PolyBound g) :
+lemma zz0i {f g : ℝ → ℝ} (hf : PolyBound f) (hg : PolyBound g) :
     PolyBound (fun α => max (f α) (g α)) := by
   obtain ⟨Cf, Df, hCf, hfb⟩ := hf
   obtain ⟨Cg, Dg, hCg, hgb⟩ := hg
@@ -4384,7 +4215,7 @@ lemma polyBound_max {f g : ℝ → ℝ} (hf : PolyBound f) (hg : PolyBound g) :
     (le_trans (hfb α hα) (by nlinarith))
     (le_trans (hgb α hα) (by nlinarith))
 
-lemma polyBound_mul {f g : ℝ → ℝ} (hf : PolyBound f) (hg : PolyBound g)
+lemma zz01 {f g : ℝ → ℝ} (hf : PolyBound f) (hg : PolyBound g)
     (_hf0 : ∀ α : ℝ, 1 ≤ α → 0 ≤ f α) (hg0 : ∀ α : ℝ, 1 ≤ α → 0 ≤ g α) :
     PolyBound (fun α => f α * g α) := by
   obtain ⟨Cf, Df, hCf, hfb⟩ := hf
@@ -4395,41 +4226,41 @@ lemma polyBound_mul {f g : ℝ → ℝ} (hf : PolyBound f) (hg : PolyBound g)
         mul_le_mul (hfb α hα) (hgb α hα) (hg0 α hα) (by positivity)
     _ = (Cf * Cg) * α ^ (Df + Dg) := by rw [pow_add]; ring
 
-lemma polyBound_pow {f : ℝ → ℝ} (hf : PolyBound f) (_hf0 : ∀ α : ℝ, 1 ≤ α → 0 ≤ f α) (k : ℕ) :
+lemma zz0h {f : ℝ → ℝ} (hf : PolyBound f) (_hf0 : ∀ α : ℝ, 1 ≤ α → 0 ≤ f α) (k : ℕ) :
     PolyBound (fun α => (f α) ^ k) := by
   obtain ⟨C, D, hC, hb⟩ := hf
   refine ⟨C ^ k, D * k, pow_pos hC k, fun α hα => ?_⟩
   calc (f α) ^ k ≤ (C * α ^ D) ^ k := pow_le_pow_left₀ (_hf0 α hα) (hb α hα) k
     _ = C ^ k * α ^ (D * k) := by rw [mul_pow, ← pow_mul]
 
-lemma polyBound_natCeil {f : ℝ → ℝ} (hf : PolyBound f) :
+lemma zz1n {f : ℝ → ℝ} (hf : PolyBound f) :
     PolyBound (fun α => (Nat.ceil (f α) : ℝ)) := by
-  apply polyBound_le (polyBound_add (polyBound_max (polyBound_const 0) hf) (polyBound_const 1))
+  apply zz05 (zz03 (zz0i (zz00 0) hf) (zz00 1))
   intro α _
   by_cases h0 : f α ≤ 0
   · rw [Nat.ceil_eq_zero.mpr h0, Nat.cast_zero]; positivity
   · have hlt : (Nat.ceil (f α) : ℝ) < f α + 1 := Nat.ceil_lt_add_one (not_le.mp h0).le
     linarith [le_max_right (0 : ℝ) (f α)]
 
-lemma polyBound_log {f : ℝ → ℝ} (hf : PolyBound f) (hf1 : ∀ α : ℝ, 1 ≤ α → 1 ≤ f α) :
+lemma zz0j {f : ℝ → ℝ} (hf : PolyBound f) (hf1 : ∀ α : ℝ, 1 ≤ α → 1 ≤ f α) :
     PolyBound (fun α => Real.log (f α)) :=
-  polyBound_le hf fun α hα => real_log_le_self_of_pos (lt_of_lt_of_le zero_lt_one (hf1 α hα))
+  zz05 hf fun α hα => zz08 (lt_of_lt_of_le zero_lt_one (hf1 α hα))
 
-private lemma bf_s_ratio_poly : PolyBound (fun α => (bf_s_ratio α : ℝ)) := by
-  apply polyBound_le (polyBound_add (polyBound_natCeil (polyBound_mul (polyBound_const 128) polyBound_id
-    (fun _ _ => by norm_num) (fun α hα => by linarith))) (polyBound_const 1))
+private lemma zz1e : PolyBound (fun α => (bf_s_ratio α : ℝ)) := by
+  apply zz05 (zz03 (zz1n (zz01 (zz00 128) zz1i
+    (fun _ _ => by norm_num) (fun α hα => by linarith))) (zz00 1))
   intro α _; dsimp only [bf_s_ratio]; push_cast; rfl
 
 private lemma bf_C_poly_poly (n : ℕ) : PolyBound (fun α => (bf_C_poly n α : ℝ)) := by
   have hbase : PolyBound (fun α => 2 * (n : ℝ) * (bf_s_ratio α : ℝ) + 1) :=
-    polyBound_add (polyBound_mul (polyBound_const (2 * n)) bf_s_ratio_poly
-      (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)) (polyBound_const 1)
-  have hpow := polyBound_pow hbase (fun _ _ => by positivity) n
-  have h1 := polyBound_mul (polyBound_const (8 * (2 : ℝ) ^ n)) hpow
+    zz03 (zz01 (zz00 (2 * n)) zz1e
+      (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)) (zz00 1)
+  have hpow := zz0h hbase (fun _ _ => by positivity) n
+  have h1 := zz01 (zz00 (8 * (2 : ℝ) ^ n)) hpow
     (fun _ _ => by positivity) (fun _ _ => by positivity)
-  have h2 := polyBound_mul (polyBound_const (200000 * (n : ℝ))) hpow
+  have h2 := zz01 (zz00 (200000 * (n : ℝ))) hpow
     (fun _ _ => by positivity) (fun _ _ => by positivity)
-  refine polyBound_le (polyBound_add (polyBound_max h1 h2) (polyBound_const 100)) fun α _ => ?_
+  refine zz05 (zz03 (zz0i h1 h2) (zz00 100)) fun α _ => ?_
   dsimp only [bf_C_poly]; push_cast; rfl
 
 private lemma bf_L_poly (s₀ n : ℕ) : PolyBound (fun α => (bf_L s₀ n α : ℝ)) := by
@@ -4447,138 +4278,138 @@ private lemma bf_L_poly (s₀ n : ℕ) : PolyBound (fun α => (bf_L s₀ n α : 
         _ ≤ 4 * 2 ^ (2 * s₀) * (bf_C_poly n α) ^ 2 :=
             Nat.mul_le_mul_left _ (Nat.pow_le_pow_left hpow 2)
     exact_mod_cast hnat
-  exact polyBound_le (polyBound_mul (polyBound_const (4 * (2 : ℝ) ^ (2 * s₀)))
-    (polyBound_pow (bf_C_poly_poly n) (fun _ _ => Nat.cast_nonneg _) 2)
+  exact zz05 (zz01 (zz00 (4 * (2 : ℝ) ^ (2 * s₀)))
+    (zz0h (bf_C_poly_poly n) (fun _ _ => Nat.cast_nonneg _) 2)
     (fun _ _ => by positivity) (fun _ _ => by positivity)) hL_le
 
 private lemma bf_u_poly (s₀ n : ℕ) : PolyBound (fun α => (bf_u s₀ n α : ℝ)) :=
-  polyBound_le (bf_L_poly s₀ n) fun α _ => by
+  zz05 (bf_L_poly s₀ n) fun α _ => by
     exact_mod_cast (Nat.lt_pow_self (by norm_num : 1 < 2)).le
 
 private lemma bf_K_poly (s₀ n : ℕ) : PolyBound (fun α => (bf_K s₀ n α : ℝ)) :=
-  polyBound_le (polyBound_mul (polyBound_const (2 * n)) (bf_u_poly s₀ n)
+  zz05 (zz01 (zz00 (2 * n)) (bf_u_poly s₀ n)
     (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)) fun α _ => by
       dsimp only [bf_K]; push_cast; rfl
 
 private lemma bf_S_poly (s₀ n : ℕ) : PolyBound (fun α => (bf_S s₀ n α : ℝ)) :=
-  polyBound_le (polyBound_mul bf_s_ratio_poly (bf_L_poly s₀ n)
+  zz05 (zz01 zz1e (bf_L_poly s₀ n)
     (fun _ _ => Nat.cast_nonneg _) (fun _ _ => Nat.cast_nonneg _)) fun α _ => by
       dsimp only [bf_S]; push_cast; rfl
 
 private lemma bf_T₀_poly (s₀ n : ℕ) : PolyBound (fun α => (bf_T₀ s₀ n α : ℝ)) :=
-  polyBound_le (polyBound_mul (bf_K_poly s₀ n) (bf_S_poly s₀ n)
+  zz05 (zz01 (bf_K_poly s₀ n) (bf_S_poly s₀ n)
     (fun _ _ => Nat.cast_nonneg _) (fun _ _ => Nat.cast_nonneg _)) fun α _ => by
       dsimp only [bf_T₀]; push_cast; rfl
 
 private lemma bf_c_h_poly (s₀ n : ℕ) : PolyBound (fun α => (bf_c_h s₀ n α : ℝ)) :=
-  polyBound_le (polyBound_mul (polyBound_const 32) (bf_K_poly s₀ n)
+  zz05 (zz01 (zz00 32) (bf_K_poly s₀ n)
     (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)) fun α _ => by
       dsimp only [bf_c_h]; push_cast; rfl
 
 private lemma bf_c₀_poly (s₀ n : ℕ) : PolyBound (fun α => (bf_c₀ s₀ n α : ℝ)) := by
-  have hbase := polyBound_add (polyBound_mul (bf_K_poly s₀ n) bf_s_ratio_poly
-    (fun _ _ => Nat.cast_nonneg _) (fun _ _ => Nat.cast_nonneg _)) (polyBound_const 1)
-  have hpow := polyBound_pow hbase (fun _ _ => by positivity) n
-  refine polyBound_le (polyBound_mul (polyBound_mul (polyBound_const 4) (bf_c_h_poly s₀ n)
+  have hbase := zz03 (zz01 (bf_K_poly s₀ n) zz1e
+    (fun _ _ => Nat.cast_nonneg _) (fun _ _ => Nat.cast_nonneg _)) (zz00 1)
+  have hpow := zz0h hbase (fun _ _ => by positivity) n
+  refine zz05 (zz01 (zz01 (zz00 4) (bf_c_h_poly s₀ n)
     (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)) hpow
     (fun _ _ => by positivity) (fun _ _ => by positivity)) fun α _ => ?_
   dsimp only [bf_c₀]; push_cast; ring_nf; rfl
 
 private lemma bf_2K_poly (s₀ n : ℕ) : PolyBound (fun α => (2 : ℝ) ^ bf_K s₀ n α) := by
-  refine polyBound_le (polyBound_pow (bf_L_poly s₀ n) (fun _ _ => Nat.cast_nonneg _) (2 * n)) fun α _ => ?_
+  refine zz05 (zz0h (bf_L_poly s₀ n) (fun _ _ => Nat.cast_nonneg _) (2 * n)) fun α _ => ?_
   have heq : (2 : ℝ) ^ bf_K s₀ n α = (bf_L s₀ n α : ℝ) ^ (2 * n) := by
     dsimp only [bf_K, bf_L]; push_cast; rw [← pow_mul, mul_comm (2 * n)]
   rw [heq]
 
 lemma bf_C_poly_bound (s₀ n : ℕ) : PolyBound (fun α => bf_C s₀ n α) := by
   have hM₀ : PolyBound (fun α => bf_M₀ s₀ n α) := by
-    have ht1 := polyBound_mul (polyBound_const 7.5) (bf_T₀_poly s₀ n)
+    have ht1 := zz01 (zz00 7.5) (bf_T₀_poly s₀ n)
       (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)
-    have hlog1 := polyBound_log (polyBound_mul (polyBound_const (Real.exp 1))
-      (polyBound_add (bf_c_h_poly s₀ n) (polyBound_const 2))
+    have hlog1 := zz0j (zz01 (zz00 (Real.exp 1))
+      (zz03 (bf_c_h_poly s₀ n) (zz00 2))
       (fun _ _ => by positivity) (fun _ _ => by positivity))
       (fun α _ => by
         have : (1 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
         have : (2 : ℝ) ≤ (bf_c_h s₀ n α : ℝ) + 2 := by linarith [Nat.cast_nonneg (α := ℝ) (bf_c_h s₀ n α)]
         nlinarith)
-    have ht2 := polyBound_mul (polyBound_add (bf_c₀_poly s₀ n) (polyBound_const 1)) hlog1
+    have ht2 := zz01 (zz03 (bf_c₀_poly s₀ n) (zz00 1)) hlog1
       (fun _ _ => by positivity) (fun α _ => Real.log_nonneg (by
         have : (1 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
         have : (2 : ℝ) ≤ (bf_c_h s₀ n α : ℝ) + 2 := by linarith [Nat.cast_nonneg (α := ℝ) (bf_c_h s₀ n α)]
         nlinarith))
-    have ht3 := polyBound_mul (polyBound_mul polyBound_id (bf_L_poly s₀ n)
+    have ht3 := zz01 (zz01 zz1i (bf_L_poly s₀ n)
       (fun α hα => by linarith) (fun _ _ => Nat.cast_nonneg _)) (bf_c_h_poly s₀ n)
       (fun α hα => mul_nonneg (by linarith) (Nat.cast_nonneg _)) (fun _ _ => Nat.cast_nonneg _)
-    exact polyBound_le (polyBound_add (polyBound_add ht1 ht2) ht3) fun α _ => by
+    exact zz05 (zz03 (zz03 ht1 ht2) ht3) fun α _ => by
       dsimp only [bf_M₀]; rfl
   have hCtot : PolyBound (fun α => bf_C_tot s₀ n α) := by
-    have ht2 := polyBound_mul (polyBound_const 10) (bf_T₀_poly s₀ n)
+    have ht2 := zz01 (zz00 10) (bf_T₀_poly s₀ n)
       (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)
-    have hlog2 := polyBound_log (polyBound_mul (polyBound_const (Real.exp 1))
-      (polyBound_add (polyBound_mul (polyBound_mul (polyBound_const 32) (bf_2K_poly s₀ n)
+    have hlog2 := zz0j (zz01 (zz00 (Real.exp 1))
+      (zz03 (zz01 (zz01 (zz00 32) (bf_2K_poly s₀ n)
         (fun _ _ => by positivity) (fun _ _ => by positivity)) (bf_c_h_poly s₀ n)
-        (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)) (polyBound_const 2))
+        (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)) (zz00 2))
       (fun _ _ => by positivity) (fun _ _ => by positivity))
       (fun α _ => by
         have : (1 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
         have h1 : (0 : ℝ) ≤ (2 : ℝ) ^ bf_K s₀ n α := pow_nonneg (by norm_num) _
         have h2 : (0 : ℝ) ≤ (bf_c_h s₀ n α : ℝ) := Nat.cast_nonneg _
         nlinarith [mul_nonneg h1 h2])
-    have ht3 := polyBound_mul (polyBound_mul (polyBound_const 2)
-      (polyBound_add (bf_c₀_poly s₀ n) (polyBound_const 1)) (fun _ _ => by positivity) (fun _ _ => by positivity))
+    have ht3 := zz01 (zz01 (zz00 2)
+      (zz03 (bf_c₀_poly s₀ n) (zz00 1)) (fun _ _ => by positivity) (fun _ _ => by positivity))
       hlog2 (fun _ _ => by positivity) (fun α _ => Real.log_nonneg (by
         have : (1 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
         have h1 : (0 : ℝ) ≤ (2 : ℝ) ^ bf_K s₀ n α := pow_nonneg (by norm_num) _
         have h2 : (0 : ℝ) ≤ (bf_c_h s₀ n α : ℝ) := Nat.cast_nonneg _
         nlinarith [mul_nonneg h1 h2]))
-    have ht4 := polyBound_mul (polyBound_mul (polyBound_mul polyBound_id (bf_L_poly s₀ n)
+    have ht4 := zz01 (zz01 (zz01 zz1i (bf_L_poly s₀ n)
       (fun α hα => by linarith) (fun _ _ => Nat.cast_nonneg _)) (bf_2K_poly s₀ n)
       (fun α hα => mul_nonneg (by linarith) (Nat.cast_nonneg _)) (fun _ _ => by positivity)) (bf_c_h_poly s₀ n)
       (fun α hα => mul_nonneg (mul_nonneg (by linarith) (Nat.cast_nonneg _)) (pow_nonneg (by norm_num) _))
       (fun _ _ => Nat.cast_nonneg _)
-    have ht5 := polyBound_mul (polyBound_mul (polyBound_mul (polyBound_const 3) (bf_2K_poly s₀ n)
+    have ht5 := zz01 (zz01 (zz01 (zz00 3) (bf_2K_poly s₀ n)
       (fun _ _ => by positivity) (fun _ _ => by positivity)) (bf_c_h_poly s₀ n)
       (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)) (bf_S_poly s₀ n)
       (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)
-    exact polyBound_le (polyBound_add (polyBound_add (polyBound_add (polyBound_add
-      (polyBound_add hM₀ ht2) ht3) ht4) ht5) (polyBound_const 20)) fun α _ => by
+    exact zz05 (zz03 (zz03 (zz03 (zz03
+      (zz03 hM₀ ht2) ht3) ht4) ht5) (zz00 20)) fun α _ => by
       dsimp only [bf_C_tot]; rfl
-  exact polyBound_add hCtot (polyBound_const 2)
+  exact zz03 hCtot (zz00 2)
 
 lemma bf_log_B₀_poly_bound (s₀ n : ℕ) (hn : 1 ≤ n) : PolyBound (fun α => Real.log (bf_B₀ s₀ n α)) := by
   have hA1 : PolyBound (fun α => bf_A1 s₀ n α) := by
-    have hlog := polyBound_log (polyBound_add (polyBound_mul (polyBound_const 2) (bf_L_poly s₀ n)
-      (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)) (polyBound_const 1))
+    have hlog := zz0j (zz03 (zz01 (zz00 2) (bf_L_poly s₀ n)
+      (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)) (zz00 1))
       (fun α _ => by linarith [Nat.cast_nonneg (α := ℝ) (bf_L s₀ n α)])
-    exact polyBound_le (polyBound_add hlog (polyBound_const 1)) fun α _ => by dsimp only [bf_A1]; rfl
+    exact zz05 (zz03 hlog (zz00 1)) fun α _ => by dsimp only [bf_A1]; rfl
   have hA2 : PolyBound (fun α => bf_A2 s₀ n α) := by
     have hc01_nn : ∀ α : ℝ, 1 ≤ α → 0 ≤ (bf_c₀ s₀ n α : ℝ) + 1 := fun α _ =>
       add_nonneg (Nat.cast_nonneg _) zero_le_one
     have hL1_nn : ∀ α : ℝ, 1 ≤ α → 0 ≤ (bf_L s₀ n α : ℝ) + 1 := fun α _ =>
       add_nonneg (Nat.cast_nonneg _) zero_le_one
-    have harg := polyBound_mul (polyBound_mul (polyBound_const 20)
-      (polyBound_pow (polyBound_add (bf_c₀_poly s₀ n) (polyBound_const 1)) hc01_nn 2)
+    have harg := zz01 (zz01 (zz00 20)
+      (zz0h (zz03 (bf_c₀_poly s₀ n) (zz00 1)) hc01_nn 2)
       (fun _ _ => by norm_num) (fun α hα => pow_nonneg (hc01_nn α hα) 2))
-      (polyBound_pow (polyBound_add (bf_L_poly s₀ n) (polyBound_const 1)) hL1_nn (2 * n))
+      (zz0h (zz03 (bf_L_poly s₀ n) (zz00 1)) hL1_nn (2 * n))
       (fun α hα => mul_nonneg (by norm_num) (pow_nonneg (hc01_nn α hα) 2))
       (fun α hα => pow_nonneg (hL1_nn α hα) (2 * n))
-    have hlog := polyBound_log harg fun α _ => by
+    have hlog := zz0j harg fun α _ => by
       have h1 : (1 : ℝ) ≤ ((bf_c₀ s₀ n α : ℝ) + 1) ^ 2 :=
         one_le_pow₀ (by linarith [Nat.cast_nonneg (α := ℝ) (bf_c₀ s₀ n α)])
       have h2 : (1 : ℝ) ≤ ((bf_L s₀ n α : ℝ) + 1) ^ (2 * n) :=
         one_le_pow₀ (by linarith [Nat.cast_nonneg (α := ℝ) (bf_L s₀ n α)])
       nlinarith
-    exact polyBound_le hlog fun α _ => by dsimp only [bf_A2]; rfl
+    exact zz05 hlog fun α _ => by dsimp only [bf_A2]; rfl
   have hA3 : PolyBound (fun α => bf_A3 s₀ n α) := by
-    have h2Kch := polyBound_mul (bf_2K_poly s₀ n) (bf_c_h_poly s₀ n)
+    have h2Kch := zz01 (bf_2K_poly s₀ n) (bf_c_h_poly s₀ n)
       (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)
-    have hX1 := polyBound_mul (polyBound_mul (polyBound_const 32) h2Kch
+    have hX1 := zz01 (zz01 (zz00 32) h2Kch
       (fun _ _ => by positivity) (fun _ _ => by positivity)) (bf_S_poly s₀ n)
       (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)
-    have hX2 := polyBound_mul (polyBound_const 2) (polyBound_pow h2Kch (fun _ _ => by positivity) 2)
+    have hX2 := zz01 (zz00 2) (zz0h h2Kch (fun _ _ => by positivity) 2)
       (fun _ _ => by positivity) (fun _ _ => by positivity)
-    have hX3 := polyBound_add (polyBound_add (bf_T₀_poly s₀ n) polyBound_id) (polyBound_const 1)
-    have hX4 := polyBound_mul (polyBound_mul (polyBound_const 2) h2Kch
+    have hX3 := zz03 (zz03 (bf_T₀_poly s₀ n) zz1i) (zz00 1)
+    have hX4 := zz01 (zz01 (zz00 2) h2Kch
       (fun _ _ => by positivity) (fun _ _ => by positivity)) (bf_L_poly s₀ n)
       (fun _ _ => by positivity) (fun _ _ => Nat.cast_nonneg _)
     have hS_pos : ∀ α : ℝ, 1 ≤ α → 1 ≤ (bf_S s₀ n α : ℝ) := fun α _ => by
@@ -4609,15 +4440,15 @@ lemma bf_log_B₀_poly_bound (s₀ n : ℕ) (hn : 1 ≤ n) : PolyBound (fun α =
       fun α hα => by
         have h12 := one_le_mul_of_one_le_of_one_le (h2K_pos α hα) (hch_pos α hα)
         exact one_le_mul_of_one_le_of_one_le (by linarith) (hL_pos α hα)
-    have hsum := polyBound_add
-      (polyBound_add (polyBound_log hX1 hX1_pos)
-        (polyBound_mul (bf_S_poly s₀ n) (polyBound_log hX2 hX2_pos)
+    have hsum := zz03
+      (zz03 (zz0j hX1 hX1_pos)
+        (zz01 (bf_S_poly s₀ n) (zz0j hX2 hX2_pos)
           (fun _ _ => Nat.cast_nonneg _) (fun α hα => Real.log_nonneg (hX2_pos α hα))))
-      (polyBound_add
-        (polyBound_mul (bf_S_poly s₀ n) (polyBound_log hX3 hX3_pos)
+      (zz03
+        (zz01 (bf_S_poly s₀ n) (zz0j hX3 hX3_pos)
           (fun _ _ => Nat.cast_nonneg _) (fun α hα => Real.log_nonneg (hX3_pos α hα)))
-        (polyBound_log hX4 hX4_pos))
-    refine polyBound_le hsum fun α hα => ?_
+        (zz0j hX4 hX4_pos))
+    refine zz05 hsum fun α hα => ?_
     have hp1 : 0 < 32 * ((2 : ℝ) ^ bf_K s₀ n α * (bf_c_h s₀ n α : ℝ)) * (bf_S s₀ n α : ℝ) := by linarith [hX1_pos α hα]
     have hp2 : 0 < (2 * ((2 : ℝ) ^ bf_K s₀ n α * (bf_c_h s₀ n α : ℝ)) ^ 2) ^ bf_S s₀ n α := pow_pos (by linarith [hX2_pos α hα]) _
     have hp3 : 0 < ((bf_T₀ s₀ n α : ℝ) + α + 1) ^ bf_S s₀ n α := pow_pos (by linarith [hX3_pos α hα]) _
@@ -4639,30 +4470,30 @@ lemma bf_log_B₀_poly_bound (s₀ n : ℕ) (hn : 1 ≤ n) : PolyBound (fun α =
     have hD : PolyBound (fun α => (((4 * (2 * bf_S s₀ n α + 4) + 1) ^ 2 : ℕ) : ℝ)) := by
       have h8S_nn : ∀ α : ℝ, 1 ≤ α → 0 ≤ 8 * (bf_S s₀ n α : ℝ) + 17 := fun α _ =>
         add_nonneg (mul_nonneg (by norm_num) (Nat.cast_nonneg _)) (by norm_num)
-      have h1 := polyBound_add (polyBound_mul (polyBound_const 8) (bf_S_poly s₀ n)
-        (fun _ _ => by norm_num) (fun _ _ => Nat.cast_nonneg _)) (polyBound_const 17)
-      refine polyBound_le (polyBound_pow h1 h8S_nn 2) fun α _ => ?_
+      have h1 := zz03 (zz01 (zz00 8) (bf_S_poly s₀ n)
+        (fun _ _ => by norm_num) (fun _ _ => Nat.cast_nonneg _)) (zz00 17)
+      refine zz05 (zz0h h1 h8S_nn 2) fun α _ => ?_
       push_cast; ring_nf; rfl
     have hmax_nn : ∀ (f : ℝ → ℝ) (α : ℝ), 1 ≤ α → 0 ≤ max 0 (f α) := fun _ _ _ => le_max_left _ _
-    have hceil := polyBound_natCeil (polyBound_add (polyBound_add (polyBound_add
-      (polyBound_mul (polyBound_const 2) (polyBound_max (polyBound_const 0) hA1)
+    have hceil := zz1n (zz03 (zz03 (zz03
+      (zz01 (zz00 2) (zz0i (zz00 0) hA1)
         (fun _ _ => by norm_num) (hmax_nn _))
-      (polyBound_mul (polyBound_const 2) (polyBound_max (polyBound_const 0) hA2)
+      (zz01 (zz00 2) (zz0i (zz00 0) hA2)
         (fun _ _ => by norm_num) (hmax_nn _)))
-      (polyBound_mul (polyBound_const 2) (polyBound_max (polyBound_const 0) hA3)
+      (zz01 (zz00 2) (zz0i (zz00 0) hA3)
         (fun _ _ => by norm_num) (hmax_nn _)))
-      (polyBound_const 10))
-    refine polyBound_le (polyBound_max (polyBound_const 10) (polyBound_max hD hceil)) fun α _ => ?_
+      (zz00 10))
+    refine zz05 (zz0i (zz00 10) (zz0i hD hceil)) fun α _ => ?_
     dsimp only [bf_k₀]
     rw [Nat.cast_max, Nat.cast_max]; rfl
-  refine polyBound_le (polyBound_max (polyBound_const (Real.log 2)) (polyBound_add hk₀ (polyBound_const 1)))
+  refine zz05 (zz0i (zz00 (Real.log 2)) (zz03 hk₀ (zz00 1)))
     fun α _ => ?_
   dsimp only [bf_B₀]
   rcases le_total 2 (Real.exp ((bf_k₀ s₀ n α : ℝ) + 1)) with h | h
   · rw [max_eq_right h, Real.log_exp]; exact le_max_right _ _
   · rw [max_eq_left h]; exact le_max_left _ _
 
-theorem baker_feldman_scaled (S : Finset ℕ) (h2S : 2 ≤ S.card) (hS : ∀ p ∈ S, p.Prime)
+theorem zz21 (S : Finset ℕ) (h2S : 2 ≤ S.card) (hS : ∀ p ∈ S, p.Prime)
     (s₀ : ℕ) (hs₀_pow : ∀ s : ℕ, s₀ ≤ s → (2 * s) ^ (S.card + 1) ≤ 2 ^ s)
     (α : ℝ) (hα_ge1 : 1 ≤ α) (hα_sum : ∑ p ∈ S, Real.log (p : ℝ) ≤ α)
     (b : ℕ → ℤ) (B : ℝ) (hB : bf_B₀ s₀ S.card α ≤ B)
@@ -4729,7 +4560,7 @@ theorem baker_feldman_scaled (S : Finset ℕ) (h2S : 2 ≤ S.card) (hS : ∀ p �
   have hs₀_m : ∀ s : ℕ, s₀ ≤ s → (2 * s) ^ (m + 2) ≤ 2 ^ s := by
     rw [show m + 2 = S.card + 1 by omega]; exact hs₀_pow
   obtain ⟨hC_pos, hB₀_ge2, hcore⟩ :=
-    baker_feldman_core_uniform hm1 s₀ hs₀_m p' hp'_pr hp'_inj α hα_ge1 hsum_p'
+    zz1f hm1 s₀ hs₀_m p' hp'_pr hp'_inj α hα_ge1 hsum_p'
   have hm_eq : m + 1 = n := hmn
   rw [← hm_eq]
   rw [← hm_eq] at hB
@@ -4866,7 +4697,7 @@ lemma smooth_logsum (S : Finset ℕ) (n : ℕ) (hS : ∀ p : ℕ, p.Prime → p 
     rw [Finsupp.notMem_support_iff] at hp
     rw [hp]; simp
 
-lemma smooth_fact_le (n p : ℕ) (hn : 0 < n) :
+lemma zz23 (n p : ℕ) (hn : 0 < n) :
     (n.factorization p : ℝ) ≤ Real.log (n : ℝ) / Real.log 2 := by
   have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
@@ -4896,8 +4727,8 @@ lemma smooth_H3 :
     have hy1 : (0 : ℝ) < (y : ℝ) := by exact_mod_cast hy
     have hxm : (x : ℝ) ≤ ((max x y : ℕ) : ℝ) := by exact_mod_cast le_max_left x y
     have hym : (y : ℝ) ≤ ((max x y : ℕ) : ℝ) := by exact_mod_cast le_max_right x y
-    have a1 := smooth_fact_le x p hx
-    have a2 := smooth_fact_le y p hy
+    have a1 := zz23 x p hx
+    have a2 := zz23 y p hy
     have b1 : Real.log (x : ℝ) / Real.log 2 ≤ Real.log ((max x y : ℕ) : ℝ) / Real.log 2 :=
       div_le_div_of_nonneg_right (Real.log_le_log hx1 hxm) hl2.le
     have b2 : Real.log (y : ℝ) / Real.log 2 ≤ Real.log ((max x y : ℕ) : ℝ) / Real.log 2 :=
@@ -5027,7 +4858,7 @@ lemma chebyshev_primes_Ioc_four_mul :
     have h1 : Real.log (4 * (X : ℝ)) = 4 * Real.log ((4 * (X : ℝ)) ^ (1 / 4 : ℝ)) := by
       rw [← Real.log_rpow (by positivity), ← Real.rpow_mul (by positivity)]; norm_num
     have h2 : Real.log ((4 * (X : ℝ)) ^ (1 / 4 : ℝ)) ≤ (4 * (X : ℝ)) ^ (1 / 4 : ℝ) :=
-      real_log_le_self_of_pos (by positivity)
+      zz08 (by positivity)
     have h3 : (4 * (X : ℝ)) ^ (1 / 4 : ℝ) = (4 : ℝ) ^ (1 / 4 : ℝ) * (X : ℝ) ^ (1 / 4 : ℝ) :=
       Real.mul_rpow (by norm_num) hXpos.le
     have h4 : (4 : ℝ) ^ (1 / 4 : ℝ) ≤ 2 := by
@@ -5047,7 +4878,7 @@ lemma chebyshev_primes_Ioc_four_mul :
     have h2 : Real.log (5 * (X : ℝ)) = 4 * Real.log ((5 * (X : ℝ)) ^ (1 / 4 : ℝ)) := by
       rw [← Real.log_rpow (by positivity), ← Real.rpow_mul (by positivity)]; norm_num
     have h3 : Real.log ((5 * (X : ℝ)) ^ (1 / 4 : ℝ)) ≤ (5 * (X : ℝ)) ^ (1 / 4 : ℝ) :=
-      real_log_le_self_of_pos (by positivity)
+      zz08 (by positivity)
     have h4 : (5 * (X : ℝ)) ^ (1 / 4 : ℝ) = (5 : ℝ) ^ (1 / 4 : ℝ) * (X : ℝ) ^ (1 / 4 : ℝ) :=
       Real.mul_rpow (by norm_num) hXpos.le
     have h5 : (5 : ℝ) ^ (1 / 4 : ℝ) ≤ 2 := by
@@ -5326,7 +5157,7 @@ lemma bf_large_gap {ε : ℝ} (hε0 : 0 < ε) (S' : Finset ℕ) (h2S' : 2 ≤ S'
       Finset.sum_eq_zero fun p hp => by rw [hall p hp]; simp
     linarith
   set B : ℝ := max (bf_B₀ s₀ S'.card α) (Real.log (y : ℝ) / Real.log 2)
-  have hbak := baker_feldman_scaled S' h2S' hS' s₀ hs₀_pow α hα_ge1 hα_sum
+  have hbak := zz21 S' h2S' hS' s₀ hs₀_pow α hα_ge1 hα_sum
     b B (le_max_left _ _) (fun p hp => le_trans (hb_bd p hp) (le_max_right _ _)) hnz
   rw [← hlog_diff, abs_of_pos hΛ_pos] at hbak
   have hlogy_le : Real.log (y : ℝ) / Real.log 2 ≤ 4 * Real.log (x : ℝ) := by
@@ -5353,7 +5184,7 @@ lemma bf_large_gap {ε : ℝ} (hε0 : 0 < ε) (S' : Finset ℕ) (h2S' : 2 ≤ S'
     rcases le_total (3 * bf_B₀ s₀ S'.card α) (12 * Real.log (x : ℝ)) with h | h
     · rw [max_eq_right h] at hlog_mono
       have hsqrt : Real.log (12 * Real.log (x : ℝ)) ≤ 8 * Real.sqrt (Real.log (x : ℝ)) := by
-        have h1 := real_log_le_two_sqrt (show 0 < 12 * Real.log (x : ℝ) by linarith)
+        have h1 := zz17 (show 0 < 12 * Real.log (x : ℝ) by linarith)
         rw [Real.sqrt_mul (by norm_num)] at h1
         have h2 : Real.sqrt 12 ≤ 4 := by
           rw [Real.sqrt_le_left (by norm_num)]; norm_num
@@ -5411,7 +5242,7 @@ lemma bf_large_gap {ε : ℝ} (hε0 : 0 < ε) (S' : Finset ℕ) (h2S' : 2 ≤ S'
   exact le_trans (mul_le_mul_of_nonneg_left hgap_log hx_pos.le) hgap
 
 set_option maxHeartbeats 400000 in
-lemma exists_next_prime {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1)
+lemma zz1o {ε : ℝ} (hε0 : 0 < ε) (hε1 : ε < 1)
     (S : Finset ℕ) (h2 : 2 ∈ S) (hS : ∀ p ∈ S, p.Prime) (hGood : GoodGap S (1 - ε)) :
     ∃ q : ℕ, q.Prime ∧ (∀ p ∈ S, p < q) ∧ GoodGap (insert q S) (1 - ε) := by
   classical
@@ -5976,7 +5807,7 @@ theorem OMA.solution : type_of% @Erdos240.erdos_240.variants.tijdeman_epsilon :=
       let h2 := prev.1.2.1
       let hS := prev.1.2.2.1
       let hG := prev.1.2.2.2
-      let hne := exists_next_prime hε hε1 S h2 hS hG
+      let hne := zz1o hε hε1 S h2 hS hG
       let q := Classical.choose hne
       let hq := Classical.choose_spec hne
       (⟨insert q S, Finset.mem_insert_of_mem h2,
@@ -5997,7 +5828,7 @@ theorem OMA.solution : type_of% @Erdos240.erdos_240.variants.tijdeman_epsilon :=
     have nextStep_lt : ∀ prev : State, ∀ r ∈ prev.1.1, r < (nextStep prev).2 := by
       intro prev r hr
       dsimp only [nextStep]
-      exact (Classical.choose_spec (exists_next_prime hε hε1 prev.1.1 prev.1.2.1 prev.1.2.2.1 prev.1.2.2.2)).2.1 r hr
+      exact (Classical.choose_spec (zz1o hε hε1 prev.1.1 prev.1.2.1 prev.1.2.2.1 prev.1.2.2.2)).2.1 r hr
     have hp_lt : ∀ k : ℕ, ∀ r ∈ (stepFn k).1.1, r < p_seq (k + 1) :=
       fun k r hr => nextStep_lt (stepFn k) r hr
     have hp_mono : StrictMono p_seq := by

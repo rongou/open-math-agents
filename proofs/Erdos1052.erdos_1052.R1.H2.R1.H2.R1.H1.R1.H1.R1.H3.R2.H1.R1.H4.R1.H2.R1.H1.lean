@@ -16,7 +16,7 @@ import Mathlib.Data.Nat.Prime.Factorial
 
 /-! Uniform bound for the six direct half-orders in Erdős 1052. -/
 
-/-! The factors of the direct seed were identified using FactorDB. The Lucas criterion is as in @Denyven’s merged FermatNineData certificate (#51048). -/
+/-! The factors of the direct seed were identified using FactorDB. The Lucas criterion is as in’s merged FermatNineData certificate (#51048). -/
 namespace Prime2304
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 (facts)
@@ -35,39 +35,13 @@ private theorem lucas {p : ℕ} (g : ZMod p) (L : List (ℕ × ℕ))
   obtain ⟨hprime, hpow⟩ := factors f hf
   rwa [(Nat.prime_dvd_prime_iff_eq hq hprime).mp (hq.dvd_of_dvd_pow hd)]
 
-private theorem prime_102881 : Nat.Prime 102881 := by
-  apply lucas (3 : ZMod 102881) [(2,5), (5,1), (643,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_102881 : Nat.Prime 102881 := by norm_num
 
-private theorem prime_205763 : Nat.Prime 205763 := by
-  apply lucas (2 : ZMod 205763) [(2,1), (102881,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨prime_102881, by reduce_mod_char; decide⟩
+private theorem prime_205763 : Nat.Prime 205763 := by norm_num
 
-private theorem prime_91529 : Nat.Prime 91529 := by
-  apply lucas (3 : ZMod 91529) [(2,3), (17,1), (673,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_91529 : Nat.Prime 91529 := by norm_num
 
-private theorem prime_183059 : Nat.Prime 183059 := by
-  apply lucas (2 : ZMod 183059) [(2,1), (91529,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨prime_91529, by reduce_mod_char; decide⟩
+private theorem prime_183059 : Nat.Prime 183059 := by norm_num
 
 private theorem prime_13180249 : Nat.Prime 13180249 := by
   apply lucas (7 : ZMod 13180249) [(2,3), (3,2), (183059,1)] (by decide) (by reduce_mod_char)
@@ -106,12 +80,7 @@ private theorem prime_10079 : Nat.Prime 10079 := by norm_num
 
 private theorem prime_9133 : Nat.Prime 9133 := by norm_num
 
-private theorem prime_876769 : Nat.Prime 876769 := by
-  apply lucas (7 : ZMod 876769) [(2, 5), (3, 1), (9133, 1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl <;>
-    exact ⟨by first | exact prime_2 | exact prime_3 | exact prime_9133, by reduce_mod_char; decide⟩
+private theorem prime_876769 : Nat.Prime 876769 := by norm_num
 
 private theorem prime_31618624099079 : Nat.Prime 31618624099079 := by
   apply lucas (17 : ZMod 31618624099079) [(2, 1), (1789, 1), (10079, 1), (876769, 1)] (by decide) (by reduce_mod_char)
@@ -137,19 +106,9 @@ private theorem prime_16879 : Nat.Prime 16879 := by norm_num
 
 private theorem prime_199 : Nat.Prime 199 := by norm_num
 
-private theorem prime_100297 : Nat.Prime 100297 := by
-  apply lucas (13 : ZMod 100297) [(2, 3), (3, 2), (7, 1), (199, 1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl | rfl <;>
-    exact ⟨by first | exact prime_2 | exact prime_3 | exact prime_7 | exact prime_199, by reduce_mod_char; decide⟩
+private theorem prime_100297 : Nat.Prime 100297 := by norm_num
 
-private theorem prime_1604753 : Nat.Prime 1604753 := by
-  apply lucas (3 : ZMod 1604753) [(2, 4), (100297, 1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl <;>
-    exact ⟨by first | exact prime_2 | exact prime_100297, by reduce_mod_char; decide⟩
+private theorem prime_1604753 : Nat.Prime 1604753 := by norm_num
 
 private theorem prime_41723579 : Nat.Prime 41723579 := by
   apply lucas (2 : ZMod 41723579) [(2, 1), (13, 1), (1604753, 1)] (by decide) (by reduce_mod_char)
@@ -302,7 +261,7 @@ theorem extra {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
 
 end D2304
 
-/-! The factors of the direct seed were identified using FactorDB. The Lucas criterion is as in @Denyven’s merged FermatNineData certificate (#51048). -/
+/-! The factors of the direct seed were identified using FactorDB. The Lucas criterion is as in’s merged FermatNineData certificate (#51048). -/
 namespace Shared76854310H1
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 (facts)
@@ -321,14 +280,7 @@ private theorem lucas {p : ℕ} (g : ZMod p) (L : List (ℕ × ℕ))
   obtain ⟨hprime, hpow⟩ := factors f hf
   rwa [(Nat.prime_dvd_prime_iff_eq hq hprime).mp (hq.dvd_of_dvd_pow hd)]
 
-private theorem prime_16747 : Nat.Prime 16747 := by
-  apply lucas (2 : ZMod 16747) [(2,1), (3,1), (2791,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_16747 : Nat.Prime 16747 := by norm_num
 
 private theorem prime_3853149761 : Nat.Prime 3853149761 := by
   apply lucas (6 : ZMod 3853149761) [(2,6), (5,1), (719,1), (16747,1)] (by decide) (by reduce_mod_char)
@@ -349,23 +301,9 @@ private theorem prime_1238926361552897 : Nat.Prime 1238926361552897 := by
   · exact ⟨by norm_num, by reduce_mod_char; decide⟩
   · exact ⟨prime_3853149761, by reduce_mod_char; decide⟩
 
-private theorem prime_33563 : Nat.Prime 33563 := by
-  apply lucas (2 : ZMod 33563) [(2,1), (97,1), (173,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_33563 : Nat.Prime 33563 := by norm_num
 
-private theorem prime_671261 : Nat.Prime 671261 := by
-  apply lucas (2 : ZMod 671261) [(2,2), (5,1), (33563,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨prime_33563, by reduce_mod_char; decide⟩
+private theorem prime_671261 : Nat.Prime 671261 := by norm_num
 
 private theorem prime_66281653663 : Nat.Prime 66281653663 := by
   apply lucas (3 : ZMod 66281653663) [(2,1), (3,1), (7,1), (2351,1), (671261,1)] (by decide) (by reduce_mod_char)
@@ -390,14 +328,7 @@ private theorem prime_212780015855109121 : Nat.Prime 212780015855109121 := by
   · exact ⟨by norm_num, by reduce_mod_char; decide⟩
   · exact ⟨prime_66281653663, by reduce_mod_char; decide⟩
 
-private theorem prime_55889 : Nat.Prime 55889 := by
-  apply lucas (3 : ZMod 55889) [(2,4), (7,1), (499,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_55889 : Nat.Prime 55889 := by norm_num
 
 private theorem prime_92216851 : Nat.Prime 92216851 := by
   apply lucas (3 : ZMod 92216851) [(2,1), (3,1), (5,2), (11,1), (55889,1)] (by decide) (by reduce_mod_char)
@@ -432,52 +363,15 @@ private theorem prime_2220842644284984664160257 : Nat.Prime 22208426442849846641
   · exact ⟨by norm_num, by reduce_mod_char; decide⟩
   · exact ⟨prime_4106600808733, by reduce_mod_char; decide⟩
 
-private theorem prime_348241 : Nat.Prime 348241 := by
-  apply lucas (7 : ZMod 348241) [(2,4), (3,1), (5,1), (1451,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_348241 : Nat.Prime 348241 := by norm_num
 
-private theorem prime_1374101 : Nat.Prime 1374101 := by
-  apply lucas (2 : ZMod 1374101) [(2,2), (5,2), (7,1), (13,1), (151,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_1374101 : Nat.Prime 1374101 := by norm_num
 
-private theorem prime_13913 : Nat.Prime 13913 := by
-  apply lucas (3 : ZMod 13913) [(2,3), (37,1), (47,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_13913 : Nat.Prime 13913 := by norm_num
 
-private theorem prime_14177 : Nat.Prime 14177 := by
-  apply lucas (3 : ZMod 14177) [(2,5), (443,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_14177 : Nat.Prime 14177 := by norm_num
 
-private theorem prime_198479 : Nat.Prime 198479 := by
-  apply lucas (7 : ZMod 198479) [(2,1), (7,1), (14177,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨prime_14177, by reduce_mod_char; decide⟩
+private theorem prime_198479 : Nat.Prime 198479 := by norm_num
 
 private theorem prime_11045753309 : Nat.Prime 11045753309 := by
   apply lucas (2 : ZMod 11045753309) [(2,2), (13913,1), (198479,1)] (by decide) (by reduce_mod_char)
@@ -508,14 +402,7 @@ private theorem prime_23677649841542570647 : Nat.Prime 23677649841542570647 := b
   · exact ⟨prime_1374101, by reduce_mod_char; decide⟩
   · exact ⟨prime_2871895860341, by reduce_mod_char; decide⟩
 
-private theorem prime_2245457 : Nat.Prime 2245457 := by
-  apply lucas (3 : ZMod 2245457) [(2,4), (37,1), (3793,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_2245457 : Nat.Prime 2245457 := by norm_num
 
 private theorem prime_13472743 : Nat.Prime 13472743 := by
   apply lucas (5 : ZMod 13472743) [(2,1), (3,1), (2245457,1)] (by decide) (by reduce_mod_char)
@@ -535,24 +422,9 @@ private theorem prime_1832293049 : Nat.Prime 1832293049 := by
   · exact ⟨by norm_num, by reduce_mod_char; decide⟩
   · exact ⟨prime_13472743, by reduce_mod_char; decide⟩
 
-private theorem prime_47459 : Nat.Prime 47459 := by
-  apply lucas (2 : ZMod 47459) [(2,1), (61,1), (389,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_47459 : Nat.Prime 47459 := by norm_num
 
-private theorem prime_4840819 : Nat.Prime 4840819 := by
-  apply lucas (2 : ZMod 4840819) [(2,1), (3,1), (17,1), (47459,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨prime_47459, by reduce_mod_char; decide⟩
+private theorem prime_4840819 : Nat.Prime 4840819 := by norm_num
 
 private theorem prime_87134743 : Nat.Prime 87134743 := by
   apply lucas (5 : ZMod 87134743) [(2,1), (3,2), (4840819,1)] (by decide) (by reduce_mod_char)
@@ -616,13 +488,7 @@ private theorem prime_416165941 : Nat.Prime 416165941 := by
   · exact ⟨by norm_num, by reduce_mod_char; decide⟩
   · exact ⟨by norm_num, by reduce_mod_char; decide⟩
 
-private theorem prime_12107 : Nat.Prime 12107 := by
-  apply lucas (2 : ZMod 12107) [(2,1), (6053,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_12107 : Nat.Prime 12107 := by norm_num
 
 private theorem prime_32738113 : Nat.Prime 32738113 := by
   apply lucas (5 : ZMod 32738113) [(2,6), (3,2), (11,1), (5167,1)] (by decide) (by reduce_mod_char)
@@ -655,31 +521,11 @@ private theorem prime_18406973930804071 : Nat.Prime 18406973930804071 := by
   · exact ⟨prime_12107, by reduce_mod_char; decide⟩
   · exact ⟨prime_1178572069, by reduce_mod_char; decide⟩
 
-private theorem prime_10883 : Nat.Prime 10883 := by
-  apply lucas (2 : ZMod 10883) [(2,1), (5441,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_10883 : Nat.Prime 10883 := by norm_num
 
-private theorem prime_30113 : Nat.Prime 30113 := by
-  apply lucas (3 : ZMod 30113) [(2,5), (941,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_30113 : Nat.Prime 30113 := by norm_num
 
-private theorem prime_5480567 : Nat.Prime 5480567 := by
-  apply lucas (5 : ZMod 5480567) [(2,1), (7,1), (13,1), (30113,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨prime_30113, by reduce_mod_char; decide⟩
+private theorem prime_5480567 : Nat.Prime 5480567 := by norm_num
 
 private theorem prime_26591413 : Nat.Prime 26591413 := by
   apply lucas (5 : ZMod 26591413) [(2,2), (3,1), (19,1), (223,1), (523,1)] (by decide) (by reduce_mod_char)
@@ -776,7 +622,7 @@ theorem support {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
 
 end Shared76854310H1
 
-/-! The factors of the direct seed were identified using FactorDB. The Lucas criterion is as in @Denyven’s merged FermatNineData certificate (#51048). -/
+/-! The factors of the direct seed were identified using FactorDB. The Lucas criterion is as in’s merged FermatNineData certificate (#51048). -/
 namespace D23808
 open Finset
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1 (facts)
@@ -806,14 +652,7 @@ private theorem prime_69995521 : Nat.Prime 69995521 := by
   · exact ⟨by norm_num, by reduce_mod_char; decide⟩
   · exact ⟨by norm_num, by reduce_mod_char; decide⟩
 
-private theorem prime_176789 : Nat.Prime 176789 := by
-  apply lucas (2 : ZMod 176789) [(2,2), (193,1), (229,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_176789 : Nat.Prime 176789 := by norm_num
 
 private theorem prime_18032479 : Nat.Prime 18032479 := by
   apply lucas (3 : ZMod 18032479) [(2,1), (3,1), (17,1), (176789,1)] (by decide) (by reduce_mod_char)
@@ -835,23 +674,9 @@ private theorem prime_1717269040129 : Nat.Prime 1717269040129 := by
   · exact ⟨by norm_num, by reduce_mod_char; decide⟩
   · exact ⟨prime_18032479, by reduce_mod_char; decide⟩
 
-private theorem prime_9133 : Nat.Prime 9133 := by
-  apply lucas (6 : ZMod 9133) [(2,2), (3,1), (761,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
+private theorem prime_9133 : Nat.Prime 9133 := by norm_num
 
-private theorem prime_109597 : Nat.Prime 109597 := by
-  apply lucas (5 : ZMod 109597) [(2,2), (3,1), (9133,1)] (by decide) (by reduce_mod_char)
-  intro f hf
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hf
-  rcases hf with rfl | rfl | rfl
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨by norm_num, by reduce_mod_char; decide⟩
-  · exact ⟨prime_9133, by reduce_mod_char; decide⟩
+private theorem prime_109597 : Nat.Prime 109597 := by norm_num
 
 private theorem prime_55894471 : Nat.Prime 55894471 := by
   apply lucas (3 : ZMod 55894471) [(2,1), (3,1), (5,1), (17,1), (109597,1)] (by decide) (by reduce_mod_char)
@@ -928,7 +753,7 @@ theorem support {n : ℕ} {S : Finset ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
 end D23808
 
 /-! FactorDB identifies the three factors of the tenth Fermat number.
-The modular powering and Lucas certificate checker follow @Draconna's #60860.
+The modular powering and Lucas certificate checker follow's #60860.
 The third factor supplies 2887 if simple, where 19² divides 2888. -/
 namespace Common3072
 open Finset
@@ -979,17 +804,7 @@ private theorem lucas_table (n g : ℕ) (rows : List (ℕ × ℕ))
     have htest := hrows (q,k) hq
     exact check_power_ne_one (powerWidth ((n-1)/q)) htest.1 rfl htest.2
 
-private theorem prime_11131 : Nat.Prime 11131 := by
-  refine lucas_table 11131 2 [(2,1), (3,1), (5,1), (7,1), (53,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro q hq
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_11131 : Nat.Prime 11131 := by norm_num
 
 private theorem prime_45592577 : Nat.Prime 45592577 := by
   refine lucas_table 45592577 3 [(2,12), (11131,1)]
@@ -1012,87 +827,21 @@ private theorem prime_6487031809 : Nat.Prime 6487031809 := by
   · norm_num
   · norm_num
 
-private theorem prime_8231 : Nat.Prime 8231 := by
-  refine lucas_table 8231 11 [(2,1), (5,1), (823,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro q hq
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_8231 : Nat.Prime 8231 := by norm_num
 
-private theorem prime_5639 : Nat.Prime 5639 := by
-  refine lucas_table 5639 7 [(2,1), (2819,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro q hq
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl
-  · norm_num
-  · norm_num
+private theorem prime_5639 : Nat.Prime 5639 := by norm_num
 
-private theorem prime_24091 : Nat.Prime 24091 := by
-  refine lucas_table 24091 7 [(2,1), (3,1), (5,1), (11,1), (73,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro q hq
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_24091 : Nat.Prime 24091 := by norm_num
 
-private theorem prime_433639 : Nat.Prime 433639 := by
-  refine lucas_table 433639 3 [(2,1), (3,2), (24091,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro q hq
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · exact prime_24091
+private theorem prime_433639 : Nat.Prime 433639 := by norm_num
 
-private theorem prime_12641 : Nat.Prime 12641 := by
-  refine lucas_table 12641 3 [(2,5), (5,1), (79,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro q hq
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_12641 : Nat.Prime 12641 := by norm_num
 
-private theorem prime_30661 : Nat.Prime 30661 := by
-  refine lucas_table 30661 2 [(2,2), (3,1), (5,1), (7,1), (73,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro q hq
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_30661 : Nat.Prime 30661 := by norm_num
 
-private theorem prime_32531 : Nat.Prime 32531 := by
-  refine lucas_table 32531 2 [(2,1), (5,1), (3253,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro q hq
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
+private theorem prime_32531 : Nat.Prime 32531 := by norm_num
 
-private theorem prime_65063 : Nat.Prime 65063 := by
-  refine lucas_table 65063 5 [(2,1), (32531,1)]
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) ?_
-  intro q hq
-  simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false] at hq
-  rcases hq with rfl | rfl
-  · norm_num
-  · exact prime_32531
+private theorem prime_65063 : Nat.Prime 65063 := by norm_num
 
 private theorem prime_7626424609 : Nat.Prime 7626424609 := by
   refine lucas_table 7626424609 7 [(2,5), (3,2), (11,1), (37,1), (65063,1)]

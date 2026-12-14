@@ -12,11 +12,7 @@ neither `k` nor `l` would divide both `k ^ n - 1` and `l ^ n - 1` by Fermat's li
 every such prime divides `k * l`, hence so does their product, and `k * l < l ^ 2`.
 -/
 
-namespace Erdos820ProdStep
-
-theorem prod_lt : ∀ n : ℕ, 1 ≤ n →
-    (∏ p ∈ (Finset.range (n + 2)).filter (fun p => p.Prime ∧ (p - 1) ∣ n), p) <
-      Erdos820.H n ^ 2 := by
+theorem OMA.solution : OMA.R_Erdos820_erdos_820_variants_erdos_lower_R1.H2 := by
   intro n hn
   obtain ⟨k, hk2, hkl, hcop⟩ := Erdos820.H_spec hn
   have key : ∀ p ∈ (Finset.range (n + 2)).filter (fun p => p.Prime ∧ (p - 1) ∣ n),
@@ -50,8 +46,3 @@ theorem prod_lt : ∀ n : ℕ, 1 ≤ n →
       ≤ k * Erdos820.H n := Nat.le_of_dvd (Nat.mul_pos (by omega) hl0) hdiv
     _ < Erdos820.H n * Erdos820.H n := Nat.mul_lt_mul_of_pos_right hkl hl0
     _ = Erdos820.H n ^ 2 := (sq _).symm
-
-end Erdos820ProdStep
-
-theorem OMA.solution : OMA.R_Erdos820_erdos_820_variants_erdos_lower_R1.H2 :=
-  Erdos820ProdStep.prod_lt

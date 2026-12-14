@@ -1,20 +1,21 @@
 import OMAStatements.S_mo_277455
 import Mathlib
+open Finset Real
 
 namespace OMA.P_mo_277455
 open OMA.S_mo_277455 ArithmeticFunction
 
 theorem H_eq (f : ArithmeticFunction ℝ) (n : ℕ) (hf : ∀ d ∈ n.divisors, 0 < f d)
     (hF : 0 < F f n) :
-    H f n = Real.log (F f n) - (∑ d ∈ n.divisors, f d * Real.log (f d)) / F f n := by
+    H f n = log (F f n) - (∑ d ∈ n.divisors, f d * log (f d)) / F f n := by
   unfold H
-  have e : ∀ d ∈ n.divisors, (f d / F f n) * Real.log (f d / F f n) =
-      (f d * Real.log (f d)) / F f n - Real.log (F f n) * (f d / F f n) := by
+  have e : ∀ d ∈ n.divisors, (f d / F f n) * log (f d / F f n) =
+      (f d * log (f d)) / F f n - log (F f n) * (f d / F f n) := by
     intro d hd
-    rw [Real.log_div (hf d hd).ne' hF.ne']
+    rw [log_div (hf d hd).ne' hF.ne']
     field_simp
-  rw [Finset.sum_congr rfl e, Finset.sum_sub_distrib, ← Finset.sum_div, ← Finset.mul_sum,
-    ← Finset.sum_div]
+  rw [sum_congr rfl e, sum_sub_distrib, ← sum_div, ← mul_sum,
+    ← sum_div]
   have : (∑ d ∈ n.divisors, f d) / F f n = 1 := by
     rw [div_eq_one_iff_eq hF.ne']; rfl
   rw [this]; ring
@@ -22,13 +23,13 @@ theorem H_eq (f : ArithmeticFunction ℝ) (n : ℕ) (hf : ∀ d ∈ n.divisors, 
 /-- sums over divisors of 2^a * m (m odd) of a function of the 2-adic valuation -/
 theorem sum_v2 (κ : ℕ → ℝ) (a m : ℕ) (hm : Odd m) :
     ∑ d ∈ (2 ^ a * m).divisors, κ (d.factorization 2) =
-      (m.divisors.card : ℝ) * ∑ i ∈ Finset.range (a + 1), κ i := by
+      (m.divisors.card : ℝ) * ∑ i ∈ range (a + 1), κ i := by
   have hcop : (2 ^ a).Coprime m := Nat.Coprime.pow_left _ ((Nat.coprime_two_left).mpr hm)
-  rw [Nat.Coprime.divisors_mul hcop, Finset.sum_map]
-  refine (Finset.sum_attach ((2 ^ a).divisors ×ˢ m.divisors)
+  rw [Nat.Coprime.divisors_mul hcop, sum_map]
+  refine (sum_attach ((2 ^ a).divisors ×ˢ m.divisors)
     (fun p : ℕ × ℕ => κ ((p.1 * p.2).factorization 2))).trans ?_
-  rw [Finset.sum_product, Nat.divisors_prime_pow Nat.prime_two, Finset.sum_map, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [sum_product, Nat.divisors_prime_pow Nat.prime_two, sum_map, mul_sum]
+  apply sum_congr rfl
   intro i _
   have h2 : ∀ y ∈ m.divisors, κ (((2 ^ i) * y).factorization 2) = κ i := by
     intro y hy
@@ -42,7 +43,7 @@ theorem sum_v2 (κ : ℕ → ℝ) (a m : ℕ) (hm : Odd m) :
       Nat.factorization_eq_zero_of_not_dvd hy2]
     simp
   simp only [Function.Embedding.coeFn_mk]
-  rw [Finset.sum_congr rfl h2, Finset.sum_const, nsmul_eq_mul]
+  rw [sum_congr rfl h2, sum_const, nsmul_eq_mul]
 
 /-- arithmetic function from a function of the 2-adic valuation -/
 noncomputable def mk (φ : ℕ → ℝ) : ArithmeticFunction ℝ :=
@@ -72,26 +73,26 @@ noncomputable def φf (b : ℝ) (i : ℕ) : ℝ := if i = 1 then 2 else if i = 3
 noncomputable def φg (b : ℝ) (i : ℕ) : ℝ := if i = 1 then 2 else if i = 2 then b else 1
 
 theorem sum_swap (b : ℝ) (ψ : ℝ → ℝ) (a : ℕ) (ha : a ≠ 2) :
-    ∑ i ∈ Finset.range (a + 1), ψ (φf b i) = ∑ i ∈ Finset.range (a + 1), ψ (φg b i) := by
+    ∑ i ∈ range (a + 1), ψ (φf b i) = ∑ i ∈ range (a + 1), ψ (φg b i) := by
   rcases Nat.lt_or_ge a 3 with h | h
   · interval_cases a
     · simp [φf, φg]
-    · simp [Finset.sum_range_succ, φf, φg]
+    · simp [sum_range_succ, φf, φg]
     · omega
   · induction a, h using Nat.le_induction with
-    | base => simp [Finset.sum_range_succ, φf, φg]; ring
+    | base => simp [sum_range_succ, φf, φg]; ring
     | succ k hk ih =>
       have e1 : φf b (k + 1) = 1 := by unfold φf; rw [if_neg (by omega), if_neg (by omega)]
       have e2 : φg b (k + 1) = 1 := by unfold φg; rw [if_neg (by omega), if_neg (by omega)]
-      rw [Finset.sum_range_succ, ih (by omega), Finset.sum_range_succ _ (k + 1), e1, e2]
+      rw [sum_range_succ, ih (by omega), sum_range_succ _ (k + 1), e1, e2]
 
 /-- the shape function of the entropy on the 2-part -/
-noncomputable def ent (S T : ℝ) : ℝ := Real.log S - T / S
+noncomputable def ent (S T : ℝ) : ℝ := log S - T / S
 
 theorem log_ineq : 23 * Real.log 2 ≤ 10 * Real.log 5 := by
-  have h1 : Real.log ((2 : ℝ) ^ 23) ≤ Real.log ((5 : ℝ) ^ 10) :=
-    Real.log_le_log (by norm_num) (by norm_num)
-  rw [Real.log_pow, Real.log_pow] at h1
+  have h1 : log ((2 : ℝ) ^ 23) ≤ log ((5 : ℝ) ^ 10) :=
+    log_le_log (by norm_num) (by norm_num)
+  rw [log_pow, log_pow] at h1
   push_cast at h1
   linarith
 
@@ -111,14 +112,14 @@ theorem exists_b : ∃ b : ℝ, 2 ≤ b ∧
       apply ContinuousOn.log continuousOn_id
       intro x hx; have := hx.1; simp; linarith
   have h4 : Real.log 4 = 2 * Real.log 2 := by
-    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; push_cast; ring
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, log_pow]; push_cast; ring
   have h32 : Real.log 32 = 5 * Real.log 2 := by
-    rw [show (32 : ℝ) = 2 ^ 5 by norm_num, Real.log_pow]; push_cast; ring
-  have hl2 := Real.log_two_gt_d9
+    rw [show (32 : ℝ) = 2 ^ 5 by norm_num, log_pow]; push_cast; ring
+  have hl2 := log_two_gt_d9
   have hlo : ψ 29 ≤ Real.log 4 - 2 * Real.log 2 / 4 := by
     have h29 : Real.log 32 - Real.log 29 ≤ 3 / 29 := by
       rw [← Real.log_div (by norm_num) (by norm_num)]
-      have := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 32 / 29 by norm_num)
+      have := log_le_sub_one_of_pos (show (0 : ℝ) < 32 / 29 by norm_num)
       linarith
     simp only [ψ]
     rw [show (3 : ℝ) + 29 = 32 by norm_num, h4]
@@ -146,8 +147,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_277455.main) := by
     intro i; unfold φg; split_ifs <;> linarith
   have key : ∀ (φ : ℕ → ℝ), (∀ i, 1 ≤ φ i) → ∀ a m, Odd m →
       OMA.S_mo_277455.H (mk φ) (2 ^ a * m) =
-        Real.log (m.divisors.card : ℝ) + ent (∑ i ∈ Finset.range (a + 1), φ i)
-          (∑ i ∈ Finset.range (a + 1), φ i * Real.log (φ i)) := by
+        log (m.divisors.card : ℝ) + ent (∑ i ∈ range (a + 1), φ i)
+          (∑ i ∈ range (a + 1), φ i * log (φ i)) := by
     intro φ hφ a m hm
     have hm0 : m ≠ 0 := by rintro rfl; simp at hm
     have hn0 : 2 ^ a * m ≠ 0 := by positivity
@@ -156,24 +157,24 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_277455.main) := by
       rw [mk_apply φ (Nat.ne_of_gt (Nat.pos_of_mem_divisors hd))]
       linarith [hφ (d.factorization 2)]
     have hFe : OMA.S_mo_277455.F (mk φ) (2 ^ a * m) =
-        (m.divisors.card : ℝ) * ∑ i ∈ Finset.range (a + 1), φ i := by
+        (m.divisors.card : ℝ) * ∑ i ∈ range (a + 1), φ i := by
       unfold OMA.S_mo_277455.F
       rw [← sum_v2 φ a m hm]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro d hd
       exact mk_apply φ (Nat.ne_of_gt (Nat.pos_of_mem_divisors hd))
-    have hEe : ∑ d ∈ (2 ^ a * m).divisors, mk φ d * Real.log (mk φ d) =
-        (m.divisors.card : ℝ) * ∑ i ∈ Finset.range (a + 1), φ i * Real.log (φ i) := by
-      rw [← sum_v2 (fun i => φ i * Real.log (φ i)) a m hm]
-      apply Finset.sum_congr rfl
+    have hEe : ∑ d ∈ (2 ^ a * m).divisors, mk φ d * log (mk φ d) =
+        (m.divisors.card : ℝ) * ∑ i ∈ range (a + 1), φ i * log (φ i) := by
+      rw [← sum_v2 (fun i => φ i * log (φ i)) a m hm]
+      apply sum_congr rfl
       intro d hd
       rw [mk_apply φ (Nat.ne_of_gt (Nat.pos_of_mem_divisors hd))]
     have hτ : (0 : ℝ) < (m.divisors.card : ℝ) := by
-      have : 0 < m.divisors.card := Finset.card_pos.mpr ⟨1, Nat.one_mem_divisors.mpr hm0⟩
+      have : 0 < m.divisors.card := card_pos.mpr ⟨1, Nat.one_mem_divisors.mpr hm0⟩
       exact_mod_cast this
-    have hS : 0 < ∑ i ∈ Finset.range (a + 1), φ i :=
-      Finset.sum_pos (fun i _ => by linarith [hφ i]) ⟨0, by simp⟩
-    rw [H_eq _ _ hpos (by rw [hFe]; positivity), hFe, hEe, Real.log_mul hτ.ne' hS.ne']
+    have hS : 0 < ∑ i ∈ range (a + 1), φ i :=
+      sum_pos (fun i _ => by linarith [hφ i]) ⟨0, by simp⟩
+    rw [H_eq _ _ hpos (by rw [hFe]; positivity), hFe, hEe, log_mul hτ.ne' hS.ne']
     unfold ent
     field_simp
     ring
@@ -184,16 +185,16 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_277455.main) := by
     congr 1
     by_cases ha : a = 2
     · subst ha
-      simp only [Finset.sum_range_succ, Finset.sum_range_zero, φf, φg]
+      simp only [sum_range_succ, sum_range_zero, φf, φg]
       norm_num
       unfold ent
       linarith [hb]
     · unfold ent
-      have e1 : ∑ i ∈ Finset.range (a + 1), φf b i = ∑ i ∈ Finset.range (a + 1), φg b i :=
+      have e1 : ∑ i ∈ range (a + 1), φf b i = ∑ i ∈ range (a + 1), φg b i :=
         sum_swap b (fun x => x) a ha
-      have e2 : ∑ i ∈ Finset.range (a + 1), φf b i * Real.log (φf b i) =
-          ∑ i ∈ Finset.range (a + 1), φg b i * Real.log (φg b i) :=
-        sum_swap b (fun x => x * Real.log x) a ha
+      have e2 : ∑ i ∈ range (a + 1), φf b i * log (φf b i) =
+          ∑ i ∈ range (a + 1), φg b i * log (φg b i) :=
+        sum_swap b (fun x => x * log x) a ha
       rw [e1, e2]
   have h4 := hmain (mk (φf b)) (mk (φg b)) (mk_mult _ hf0) (mk_mult _ hg0)
     (fun n hn => by rw [mk_apply _ hn.ne']; exact hfge _)

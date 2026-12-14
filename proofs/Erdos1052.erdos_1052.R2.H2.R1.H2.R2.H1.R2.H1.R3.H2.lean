@@ -1,25 +1,24 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R2_H1_R3
 
--- Credit: @eltociear
--- factorization turns the product into a sum over P; each p with p ≡ 2 (mod 3) and odd e p has 3 ∣ 1 + p^(e p) (since 2^(2k+1) ≡ 2 mod 3), so that summand is at least 1, while the others are at least 0.
+-- Proof text reused from proofs/Erdos1052.erdos_1052.R2.H1.R1.H2.R3.H2.R2.H2.lean on main (identical statement); filed by @eltociear
 
-namespace EltQ_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R2_H1_R3
+-- Shorter proof. Credit: @mhismail3, porting the merged proof of the identical statement
+-- Erdos1052.erdos_1052.R1.H2.R3.H2.R2.H2.
 
-theorem keyC : ∀ (P : Finset ℕ) (e : ℕ → ℕ), (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card ≤
-    (∏ p ∈ P, (1 + p ^ e p)).factorization 3 := by
+open Finset
+
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R2_H1_R3.H2 := by
   intro P e
-  rw [Nat.factorization_prod (fun p _ => by positivity), Finsupp.finsetSum_apply,
-    Finset.card_eq_sum_ones, Finset.sum_filter]
-  refine Finset.sum_le_sum fun p _ => ?_
+  classical
+  have hd (p : ℕ) (h : p%3=2 ∧ Odd (e p)) : 3 ∣ 1+p^e p := by
+    obtain ⟨hp,k,hk⟩ := h
+    rw [Nat.dvd_iff_mod_eq_zero,Nat.add_mod,Nat.pow_mod p,hp,hk,pow_succ,Nat.mul_mod,pow_mul,Nat.pow_mod (a:=2^2)]
+    norm_num
+  rw [Nat.factorization_prod (fun p hp => by positivity), Finsupp.finsetSum_apply]
+  rw [Finset.card_eq_sum_ones, Finset.sum_filter]
+  apply Finset.sum_le_sum
+  intro p hp
   split_ifs with h
-  · obtain ⟨hp, k, hk⟩ := h
-    have h3 : 3 ∣ 1 + p ^ e p := by
-      apply Nat.dvd_of_mod_eq_zero
-      rw [Nat.add_mod, Nat.pow_mod, hp, hk, pow_succ, pow_mul, Nat.mul_mod, Nat.pow_mod]
-      norm_num
-    exact (Nat.Prime.dvd_iff_one_le_factorization Nat.prime_three (by positivity)).mp h3
+  · exact (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp (hd p h)
   · exact Nat.zero_le _
-
-end EltQ_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R2_H1_R3
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R2_H1_R3.H2 := EltQ_Erdos1052_erdos_1052_R2_H2_R1_H2_R2_H1_R2_H1_R3.keyC

@@ -3,12 +3,11 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R2_H1_R3_H2_R47
 -- Step Erdos1052.erdos_1052.R2.H2.R2.H1.R2.H1.R3.H2.R47.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R2.H2.R2.H1.R2.H1.R3.H2.R47
 -- Credit: @quenzburn
 
-namespace T4Step_Erdos1052_erdos_1052_R2_H2_R2_H1_R2_H1_R3_H2_R47_H2
-
 open scoped BigOperators
 
 /-- Each p + 1 is even and every p is odd, so 2^(v₂ x + |S|) divides D * ∏ p and hence D. -/
-theorem leaf : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R2_H1_R3_H2_R47.H2 := by
+
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R2_H1_R3_H2_R47.H2 := by
   unfold OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R2_H1_R3_H2_R47.H2
   intro D x S hD hx hS heq
   have h2p : ∀ p ∈ S, 2 ∣ p + 1 := fun p hp => by
@@ -28,8 +27,3 @@ theorem leaf : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R2_H1_R3_H2_R47.H2 := by
     exact (Nat.coprime_primes Nat.prime_two (hS p hp).1).mpr (by have := (hS p hp).2; omega)
   have hD2 : 2 ^ (x.factorization 2 + S.card) ∣ D := hcop.dvd_of_dvd_mul_right hmul
   exact (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two hD).mp hD2
-
-end T4Step_Erdos1052_erdos_1052_R2_H2_R2_H1_R2_H1_R3_H2_R47_H2
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R2_H1_R3_H2_R47.H2 :=
-  T4Step_Erdos1052_erdos_1052_R2_H2_R2_H1_R2_H1_R3_H2_R47_H2.leaf

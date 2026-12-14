@@ -18,12 +18,12 @@ open Module
 
 variable {M : Type*} [AddCommGroup M]
 
-def IsSaturated (P : Submodule ℤ M) : Prop :=
+def q4 (P : Submodule ℤ M) : Prop :=
   ∀ (a : ℤ) (x : M), a ≠ 0 → a • x ∈ P → x ∈ P
 
-theorem IsSaturated.comap_subtype {P O : Submodule ℤ M}
-    (hP : IsSaturated P) (_hPO : P ≤ O) :
-    IsSaturated (P.comap O.subtype) := by
+theorem q4.comap_subtype {P O : Submodule ℤ M}
+    (hP : q4 P) (_hPO : P ≤ O) :
+    q4 (P.comap O.subtype) := by
   intro a x ha hx
   change (a • (x : M)) ∈ P at hx
   change (x : M) ∈ P
@@ -38,7 +38,7 @@ def realEmbed (d : ℕ) : (Fin d → ℤ) →ₗ[ℤ] (Fin d → ℝ) where
     ext i
     simp
 
-theorem realEmbed_zsmul {d : ℕ} (a : ℤ) (x : Fin d → ℤ) :
+theorem q35 {d : ℕ} (a : ℤ) (x : Fin d → ℤ) :
     realEmbed d (a • x) = (a : ℝ) • realEmbed d x := by
   ext i
   simp [realEmbed]
@@ -55,21 +55,21 @@ def realPrefixLattice {d n : ℕ} (x : Fin n → (Fin d → ℤ)) (i : Fin n) :
         Submodule.span ℝ (realEmbed d '' (x '' Set.Iic i)) :=
   Iff.rfl
 
-theorem isSaturated_realPrefixLattice {d n : ℕ}
+theorem q31 {d n : ℕ}
     (x : Fin n → (Fin d → ℤ)) (i : Fin n) :
-    IsSaturated (realPrefixLattice x i) := by
+    q4 (realPrefixLattice x i) := by
   intro a z ha hz
   rw [mem_realPrefixLattice] at hz ⊢
   have haz : (a : ℝ) • realEmbed d z ∈
       Submodule.span ℝ (realEmbed d '' (x '' Set.Iic i)) := by
-    rw [← realEmbed_zsmul]
+    rw [← q35]
     exact hz
   have hinv :=
     (Submodule.span ℝ (realEmbed d '' (x '' Set.Iic i))).smul_mem
       (a : ℝ)⁻¹ haz
   simpa [smul_smul, ha] using hinv
 
-theorem monotone_realPrefixLattice {d n : ℕ}
+theorem q32 {d n : ℕ}
     (x : Fin n → (Fin d → ℤ)) : Monotone (realPrefixLattice x) := by
   intro i j hij z hz
   rw [mem_realPrefixLattice] at hz ⊢
@@ -77,7 +77,7 @@ theorem monotone_realPrefixLattice {d n : ℕ}
   intro k hk
   exact hk.trans hij
 
-theorem self_mem_realPrefixLattice {d n : ℕ}
+theorem q11 {d n : ℕ}
     (x : Fin n → (Fin d → ℤ)) (i : Fin n) :
     x i ∈ realPrefixLattice x i := by
   rw [mem_realPrefixLattice]
@@ -90,8 +90,8 @@ variable {ι : Type*} [Finite ι]
 
 omit [Finite ι] in
 
-theorem smithVector_mem_of_isSaturated (_b : Basis ι ℤ M)
-    (P : Submodule ℤ M) (hP : IsSaturated P) {n : ℕ}
+theorem q29 (_b : Basis ι ℤ M)
+    (P : Submodule ℤ M) (hP : q4 P) {n : ℕ}
     (snf : Basis.SmithNormalForm P ι n) (i : Fin n) :
     snf.bM (snf.f i) ∈ P := by
   classical
@@ -103,8 +103,8 @@ theorem smithVector_mem_of_isSaturated (_b : Basis ι ℤ M)
   exact hP (snf.a i) (snf.bM (snf.f i)) hai <| by
     simpa [snf.snf i] using (snf.bN i).property
 
-theorem exists_isCompl_of_isSaturated (b : Basis ι ℤ M)
-    (P : Submodule ℤ M) (hP : IsSaturated P) :
+theorem q30 (b : Basis ι ℤ M)
+    (P : Submodule ℤ M) (hP : q4 P) :
     ∃ Q : Submodule ℤ M, IsCompl P Q := by
   classical
   let snf := P.smithNormalForm b
@@ -134,13 +134,13 @@ theorem exists_isCompl_of_isSaturated (b : Basis ι ℤ M)
         hxp
     · refine Submodule.span_le.mpr ?_
       rintro _ ⟨j, ⟨i, rfl⟩, rfl⟩
-      exact smithVector_mem_of_isSaturated b P hP snf.2 i
+      exact q29 b P hP snf.2 i
   refine ⟨Q, ?_⟩
   rw [hselected]
   exact snf.2.bM.linearIndependent.isCompl_span_image
     snf.2.bM.span_eq (isCompl_compl)
 
-theorem span_image_inl_eq_of_span_comap_eq
+theorem q25
     {P R : Submodule ℤ M} (hRP : R ≤ P)
     {κ μ : Type*} (bP : Basis κ ℤ P) (bM : Basis (κ ⊕ μ) ℤ M)
     (hext : ∀ i, bM (Sum.inl i) = (bP i : M)) (s : Set κ)
@@ -162,7 +162,7 @@ theorem span_image_inl_eq_of_span_comap_eq
       rw [Submodule.map_span]
     _ = Submodule.span ℤ (bM '' (Sum.inl '' s)) := by rw [himage]
 
-theorem span_range_inl_prod_eq {P Q : Submodule ℤ M} (hPQ : IsCompl P Q)
+theorem q33 {P Q : Submodule ℤ M} (hPQ : IsCompl P Q)
     {κ μ : Type*}
     (bP : Basis κ ℤ P) (bQ : Basis μ ℤ Q) :
     let bM := (bP.prod bQ).map (P.prodEquivOfIsCompl Q hPQ)
@@ -195,11 +195,11 @@ end Smith
 
 universe u
 
-theorem exists_basis_with_nested_supports_of_saturated_flag (n : ℕ) :
+theorem q12 (n : ℕ) :
     ∀ {N : Type u} [AddCommGroup N] {ι : Type} [Finite ι],
       (b₀ : Basis ι ℤ N) →
       (P : Fin n → Submodule ℤ N) →
-      (∀ i, IsSaturated (P i)) → Antitone P →
+      (∀ i, q4 (P i)) → Antitone P →
       ∃ (κ : Type) (_ : Fintype κ) (b : Basis κ ℤ N)
         (s : Fin n → Set κ), Antitone s ∧
           ∀ i, P i = Submodule.span ℤ (b '' s i) := by
@@ -220,7 +220,7 @@ theorem exists_basis_with_nested_supports_of_saturated_flag (n : ℕ) :
       obtain ⟨p, bP₀⟩ := Submodule.basisOfPid b₀ P₀
       let tail : Fin n → Submodule ℤ P₀ :=
         fun i ↦ (P i.succ).comap P₀.subtype
-      have htail_sat : ∀ i, IsSaturated (tail i) := by
+      have htail_sat : ∀ i, q4 (tail i) := by
         intro i
         apply (hsat i.succ).comap_subtype
         exact hanti (Fin.zero_le i.succ)
@@ -232,7 +232,7 @@ theorem exists_basis_with_nested_supports_of_saturated_flag (n : ℕ) :
         ih (N := P₀) (ι := Fin p) bP₀ tail htail_sat htail_anti
       let : Fintype κ := instκ
       obtain ⟨Q, hP₀Q⟩ :=
-        exists_isCompl_of_isSaturated b₀ P₀ (hsat 0)
+        q30 b₀ P₀ (hsat 0)
       obtain ⟨m, bQ⟩ := Submodule.basisOfPid b₀ Q
       let e : (P₀ × Q) ≃ₗ[ℤ] N := P₀.prodEquivOfIsCompl Q hP₀Q
       let b : Basis (κ ⊕ Fin m) ℤ N := (bP.prod bQ).map e
@@ -251,16 +251,16 @@ theorem exists_basis_with_nested_supports_of_saturated_flag (n : ℕ) :
           · exact Set.image_mono (hsPanti (by simpa using hij))
       · intro i
         refine Fin.cases ?_ (fun j ↦ ?_) i
-        · exact span_range_inl_prod_eq hP₀Q bP bQ
-        · apply span_image_inl_eq_of_span_comap_eq
+        · exact q33 hP₀Q bP bQ
+        · apply q25
             (P := P₀) (R := P j.succ) (hanti (Fin.zero_le j.succ))
             bP b (fun k ↦ by simp [b, e]) (sP j)
           simpa [tail, P₀] using hbP j
 
-theorem exists_basis_with_nested_supports_of_monotone_saturated_flag
+theorem q7
     (n : ℕ) {N : Type u} [AddCommGroup N] {ι : Type} [Finite ι]
     (b₀ : Basis ι ℤ N) (P : Fin n → Submodule ℤ N)
-    (hsat : ∀ i, IsSaturated (P i)) (hmono : Monotone P) :
+    (hsat : ∀ i, q4 (P i)) (hmono : Monotone P) :
     ∃ (κ : Type) (_ : Fintype κ) (b : Basis κ ℤ N)
       (s : Fin n → Set κ), Monotone s ∧
         ∀ i, P i = Submodule.span ℤ (b '' s i) := by
@@ -269,7 +269,7 @@ theorem exists_basis_with_nested_supports_of_monotone_saturated_flag
     intro i j hij
     exact hmono (Fin.rev_anti hij)
   obtain ⟨κ, instκ, b, t, htanti, ht⟩ :=
-    exists_basis_with_nested_supports_of_saturated_flag n b₀ Prev
+    q12 n b₀ Prev
       (fun i ↦ hsat i.rev) hPrev
   let s : Fin n → Set κ := fun i ↦ t i.rev
   refine ⟨κ, instκ, b, s, ?_, ?_⟩
@@ -278,7 +278,7 @@ theorem exists_basis_with_nested_supports_of_monotone_saturated_flag
   · intro i
     simpa [s, Prev] using ht i.rev
 
-theorem repr_eq_zero_of_mem_span_image {N : Type*} [AddCommGroup N]
+theorem q8 {N : Type*} [AddCommGroup N]
     {κ : Type*} (b : Basis κ ℤ N) (s : Set κ) {x : N}
     (hx : x ∈ Submodule.span ℤ (b '' s)) {j : κ} (hj : j ∉ s) :
     b.repr x j = 0 := by
@@ -286,17 +286,17 @@ theorem repr_eq_zero_of_mem_span_image {N : Type*} [AddCommGroup N]
   by_contra hne
   exact hj (hsupp (Finsupp.mem_support_iff.mpr hne))
 
-theorem exists_basis_with_nested_supports_realPrefixLattice
+theorem q13
     {d n : ℕ} (x : Fin n → (Fin d → ℤ)) :
     ∃ (κ : Type) (_ : Fintype κ) (b : Basis κ ℤ (Fin d → ℤ))
       (s : Fin n → Set κ), Monotone s ∧
         ∀ i, realPrefixLattice x i =
           Submodule.span ℤ (b '' s i) := by
-  exact exists_basis_with_nested_supports_of_monotone_saturated_flag n
+  exact q7 n
     (Pi.basisFun ℤ (Fin d)) (realPrefixLattice x)
-    (isSaturated_realPrefixLattice x) (monotone_realPrefixLattice x)
+    (q31 x) (q32 x)
 
-theorem exists_fin_basis_with_nested_supports_realPrefixLattice
+theorem q10
     {n : ℕ} (x : Fin n → (Fin n → ℤ)) :
     ∃ (b : Basis (Fin n) ℤ (Fin n → ℤ)) (s : Fin n → Set (Fin n)),
       Monotone s ∧
@@ -305,7 +305,7 @@ theorem exists_fin_basis_with_nested_supports_realPrefixLattice
       ∀ i j, j ∉ s i → b.repr (x i) j = 0 := by
   classical
   obtain ⟨κ, instκ, bκ, sκ, hsmono, hs⟩ :=
-    exists_basis_with_nested_supports_realPrefixLattice x
+    q13 x
   let : Fintype κ := instκ
   let e : κ ≃ Fin n := bκ.indexEquiv (Pi.basisFun ℤ (Fin n))
   let b : Basis (Fin n) ℤ (Fin n → ℤ) := bκ.reindex e
@@ -325,9 +325,9 @@ theorem exists_fin_basis_with_nested_supports_realPrefixLattice
   · intro i j hij
     exact Set.image_mono (hsmono hij)
   · intro i j hj
-    apply repr_eq_zero_of_mem_span_image b (s i)
+    apply q8 b (s i)
     · rw [← hspan i]
-      exact self_mem_realPrefixLattice x i
+      exact q11 x i
     · exact hj
 
 theorem exists_prefix_adapted_basis_realPrefixLattice
@@ -340,7 +340,7 @@ theorem exists_prefix_adapted_basis_realPrefixLattice
       ∀ i, b.repr (x i) i ≠ 0 := by
   classical
   obtain ⟨b, s, hsmono, hspan, hzero⟩ :=
-    exists_fin_basis_with_nested_supports_realPrefixLattice x
+    q10 x
   have hpivot : ∀ i : Fin n, ∃ j : Fin n,
       j ∈ s i ∧ b.repr (x i) j ≠ 0 ∧
         ∀ hi : 0 < i.val,
@@ -447,9 +447,9 @@ theorem exists_prefix_adapted_basis_realPrefixLattice
     exact hspan i
   refine ⟨b', hspan', ?_, ?_⟩
   · intro i j hij
-    apply repr_eq_zero_of_mem_span_image b' (Set.Iic i)
+    apply q8 b' (Set.Iic i)
     · rw [← hspan' i]
-      exact self_mem_realPrefixLattice x i
+      exact q11 x i
     · exact fun hj ↦ (not_le_of_gt hij) (Set.mem_Iic.mp hj)
   · intro i
     simpa [b', ep] using hp_ne i
@@ -503,7 +503,7 @@ def IsCenteredReduction {n : ℕ}
     ((|a i i| = 1 ∧ ∀ j, j < i → a i j = 0) ∨
       ∀ j, j ≤ i → |a i j| ≤ (1 : ℝ) / 2)
 
-def IsRawFlagReduction {n : ℕ}
+def q6 {n : ℕ}
     (x : Fin n → IntegralPoint n)
     (b : Basis (Fin n) ℤ (IntegralPoint n))
   (u : Fin n → Fin n → ℝ) : Prop :=
@@ -513,11 +513,11 @@ def IsRawFlagReduction {n : ℕ}
   ∀ i, b.repr (x i) i ≠ 0 ∧
     ((b.repr (x i) i : ℝ) * u i i = 1)
 
-theorem exists_rawFlagReduction_of_linearIndependent {n : ℕ}
+theorem q18 {n : ℕ}
     (x : Fin n → IntegralPoint n)
     (hli : LinearIndependent ℝ (fun i ↦ integralEmbed (x i))) :
     ∃ (b : Basis (Fin n) ℤ (IntegralPoint n))
-      (u : Fin n → Fin n → ℝ), IsRawFlagReduction x b u := by
+      (u : Fin n → Fin n → ℝ), q6 x b u := by
   classical
   have hrealEmbed (z : IntegralPoint n) :
       SaturatedFlag.realEmbed n z = integralEmbed z := by
@@ -599,11 +599,11 @@ theorem exists_rawFlagReduction_of_linearIndependent {n : ℕ}
     exact hcoord'
   exact ⟨hxdiag i, hrecip⟩
 
-theorem rawFlagReduction_diag_abs_le_one {n : ℕ}
+theorem q27 {n : ℕ}
     {x : Fin n → IntegralPoint n}
     {b : Basis (Fin n) ℤ (IntegralPoint n)}
     {u : Fin n → Fin n → ℝ}
-    (hraw : IsRawFlagReduction x b u) (i : Fin n) :
+    (hraw : q6 x b u) (i : Fin n) :
     |u i i| ≤ 1 := by
   have hcne := (hraw.2.2.2 i).1
   have hrecip := (hraw.2.2.2 i).2
@@ -616,11 +616,11 @@ theorem rawFlagReduction_diag_abs_le_one {n : ℕ}
     rw [← abs_mul, hrecip, abs_one]
   nlinarith [abs_nonneg (u i i)]
 
-theorem rawFlagReduction_diag_abs_le_half_of_not_unit {n : ℕ}
+theorem q15 {n : ℕ}
     {x : Fin n → IntegralPoint n}
     {b : Basis (Fin n) ℤ (IntegralPoint n)}
     {u : Fin n → Fin n → ℝ}
-    (hraw : IsRawFlagReduction x b u) (i : Fin n)
+    (hraw : q6 x b u) (i : Fin n)
     (hnot : |b.repr (x i) i| ≠ 1) :
     |u i i| ≤ (1 : ℝ) / 2 := by
   have hcne := (hraw.2.2.2 i).1
@@ -634,26 +634,26 @@ theorem rawFlagReduction_diag_abs_le_half_of_not_unit {n : ℕ}
     rw [← abs_mul, hrecip, abs_one]
   nlinarith [abs_nonneg (u i i)]
 
-def prefixIndex {n : ℕ} (i : Fin n) (j : Fin i.val) : Fin n :=
+def q1 {n : ℕ} (i : Fin n) (j : Fin i.val) : Fin n :=
   ⟨j.val, lt_trans j.isLt i.isLt⟩
 
 @[simp] theorem prefixIndex_val {n : ℕ} (i : Fin n) (j : Fin i.val) :
-    (prefixIndex i j).val = j.val := rfl
+    (q1 i j).val = j.val := rfl
 
-theorem prefixIndex_lt {n : ℕ} (i : Fin n) (j : Fin i.val) :
-    prefixIndex i j < i := j.isLt
+theorem q9 {n : ℕ} (i : Fin n) (j : Fin i.val) :
+    q1 i j < i := j.isLt
 
-noncomputable def centeredStep {n : ℕ} (r u : Fin n → ℝ) (j : Fin n) :
+noncomputable def q14 {n : ℕ} (r u : Fin n → ℝ) (j : Fin n) :
     Fin n → ℝ :=
   fun h ↦ r h - (round (r j / u j) : ℝ) * u h
 
-theorem abs_centeredStep_apply_self_le {n : ℕ}
+theorem q28 {n : ℕ}
     (r u : Fin n → ℝ) (j : Fin n)
     (hdiag_ne : u j ≠ 0) (hdiag_le : |u j| ≤ 1) :
-    |centeredStep r u j j| ≤ (1 : ℝ) / 2 := by
-  have heq : centeredStep r u j j =
+    |q14 r u j j| ≤ (1 : ℝ) / 2 := by
+  have heq : q14 r u j j =
       u j * (r j / u j - (round (r j / u j) : ℝ)) := by
-    rw [centeredStep]
+    rw [q14]
     field_simp
   rw [heq, abs_mul]
   calc
@@ -663,7 +663,7 @@ theorem abs_centeredStep_apply_self_le {n : ℕ}
         (abs_nonneg _) (by positivity)
     _ = (1 : ℝ) / 2 := one_mul _
 
-theorem exists_integerCombination_abs_le_half : ∀ {n : ℕ}
+theorem q23 : ∀ {n : ℕ}
     (u : Fin n → Fin n → ℝ),
     (∀ j h, j < h → u j h = 0) →
     (∀ j, u j j ≠ 0) →
@@ -703,34 +703,34 @@ theorem exists_integerCombination_abs_le_half : ∀ {n : ℕ}
           rw [htri j.castSucc last (Fin.castSucc_lt_last j)]
           simp
         rw [Fin.sum_univ_castSucc, hzero, zero_add]
-        have hstep := abs_centeredStep_apply_self_le
+        have hstep := q28
           r (u last) last (hne last) (hle last)
-        simpa [t, q, last, centeredStep, sub_eq_add_neg] using hstep
+        simpa [t, q, last, q14, sub_eq_add_neg] using hstep
       · have hh := htHead h
         simpa [Fin.sum_univ_castSucc, t, rHead, uHead, q,
           add_assoc, add_comm, add_left_comm] using hh
 
-theorem exists_prefix_integerCombination_abs_le_half {n : ℕ}
+theorem q17 {n : ℕ}
     (u : Fin n → Fin n → ℝ)
     (htri : ∀ j h, j < h → u j h = 0)
     (hne : ∀ j, u j j ≠ 0)
     (hle : ∀ j, |u j j| ≤ (1 : ℝ))
     (r : Fin n → ℝ) (i : Fin n) :
     ∃ t : Fin i.val → ℤ, ∀ h : Fin i.val,
-      |r (prefixIndex i h) +
-        ∑ j, (t j : ℝ) * u (prefixIndex i j) (prefixIndex i h)| ≤
+      |r (q1 i h) +
+        ∑ j, (t j : ℝ) * u (q1 i j) (q1 i h)| ≤
           (1 : ℝ) / 2 := by
   let up : Fin i.val → Fin i.val → ℝ :=
-    fun j h ↦ u (prefixIndex i j) (prefixIndex i h)
+    fun j h ↦ u (q1 i j) (q1 i h)
   have htrip : ∀ j h, j < h → up j h = 0 := by
     intro j h hjh
-    exact htri (prefixIndex i j) (prefixIndex i h) hjh
-  have hnep : ∀ j, up j j ≠ 0 := fun j ↦ hne (prefixIndex i j)
-  have hlep : ∀ j, |up j j| ≤ (1 : ℝ) := fun j ↦ hle (prefixIndex i j)
-  simpa [up] using exists_integerCombination_abs_le_half up htrip hnep hlep
-    (fun h ↦ r (prefixIndex i h))
+    exact htri (q1 i j) (q1 i h) hjh
+  have hnep : ∀ j, up j j ≠ 0 := fun j ↦ hne (q1 i j)
+  have hlep : ∀ j, |up j j| ≤ (1 : ℝ) := fun j ↦ hle (q1 i j)
+  simpa [up] using q23 up htrip hnep hlep
+    (fun h ↦ r (q1 i h))
 
-noncomputable def basisOfUpperTriangularUnits {n : ℕ} {M : Type*}
+noncomputable def q5 {n : ℕ} {M : Type*}
     [AddCommGroup M] (b : Basis (Fin n) ℤ M)
     (A : Matrix (Fin n) (Fin n) ℤ)
     (hupper : A.IsUpperTriangular) (hdiag : ∀ i, IsUnit (A i i)) :
@@ -740,27 +740,27 @@ noncomputable def basisOfUpperTriangularUnits {n : ℕ} {M : Type*}
     exact IsUnit.prod_univ_iff.mpr hdiag
   exact b.map (A.toLinearEquiv b hdet)
 
-theorem basisOfUpperTriangularUnits_apply {n : ℕ} {M : Type*}
+theorem q26 {n : ℕ} {M : Type*}
     [AddCommGroup M] (b : Basis (Fin n) ℤ M)
     (A : Matrix (Fin n) (Fin n) ℤ)
     (hupper : A.IsUpperTriangular) (hdiag : ∀ i, IsUnit (A i i))
     (i : Fin n) :
-    basisOfUpperTriangularUnits b A hupper hdiag i = ∑ j, A j i • b j := by
-  simp [basisOfUpperTriangularUnits, Matrix.toLinearEquiv_apply,
+    q5 b A hupper hdiag i = ∑ j, A j i • b j := by
+  simp [q5, Matrix.toLinearEquiv_apply,
     Matrix.toLin_self]
 
-def extendPrefix {n : ℕ} (i : Fin n) (t : Fin i.val → ℤ) : Fin n → ℤ :=
+def q3 {n : ℕ} (i : Fin n) (t : Fin i.val → ℤ) : Fin n → ℤ :=
   fun j ↦ if h : j < i then t ⟨j.val, h⟩ else 0
 
 @[simp]
 theorem extendPrefix_prefixIndex {n : ℕ} (i : Fin n)
     (t : Fin i.val → ℤ) (j : Fin i.val) :
-    extendPrefix i t (prefixIndex i j) = t j := by
-  simp [extendPrefix, prefixIndex_lt]
+    q3 i t (q1 i j) = t j := by
+  simp [q3, q9]
 
-def prefixIndexEquivIio {n : ℕ} (i : Fin n) :
+def q22 {n : ℕ} (i : Fin n) :
     Fin i.val ≃ {j : Fin n // j ∈ Finset.Iio i} where
-  toFun j := ⟨prefixIndex i j, Finset.mem_Iio.mpr (prefixIndex_lt i j)⟩
+  toFun j := ⟨q1 i j, Finset.mem_Iio.mpr (q9 i j)⟩
   invFun j :=
     { val := j.1.val
       isLt := by
@@ -769,59 +769,59 @@ def prefixIndexEquivIio {n : ℕ} (i : Fin n) :
   left_inv j := by ext; rfl
   right_inv j := by ext; rfl
 
-theorem sum_extendPrefix_mul {n : ℕ} (i : Fin n) (t : Fin i.val → ℤ)
+theorem q34 {n : ℕ} (i : Fin n) (t : Fin i.val → ℤ)
     (f : Fin n → ℝ) :
-    (∑ j, (extendPrefix i t j : ℝ) * f j) =
-      ∑ j : Fin i.val, (t j : ℝ) * f (prefixIndex i j) := by
+    (∑ j, (q3 i t j : ℝ) * f j) =
+      ∑ j : Fin i.val, (t j : ℝ) * f (q1 i j) := by
   classical
   calc
-    (∑ j, (extendPrefix i t j : ℝ) * f j) =
-        ∑ j ∈ Finset.Iio i, (extendPrefix i t j : ℝ) * f j := by
+    (∑ j, (q3 i t j : ℝ) * f j) =
+        ∑ j ∈ Finset.Iio i, (q3 i t j : ℝ) * f j := by
       symm
       apply Finset.sum_subset (by intro j hj; simp)
       intro j _hj hjnot
       have hnlt : ¬j < i := by simpa using hjnot
-      simp [extendPrefix, hnlt]
+      simp [q3, hnlt]
     _ = ∑ j : {j : Fin n // j ∈ Finset.Iio i},
-          (extendPrefix i t j : ℝ) * f j := by
+          (q3 i t j : ℝ) * f j := by
       rw [← Finset.sum_attach]
       simp
-    _ = ∑ j : Fin i.val, (t j : ℝ) * f (prefixIndex i j) := by
+    _ = ∑ j : Fin i.val, (t j : ℝ) * f (q1 i j) := by
       symm
-      refine Fintype.sum_equiv (prefixIndexEquivIio i) _ _ ?_
+      refine Fintype.sum_equiv (q22 i) _ _ ?_
       intro j
-      simp [prefixIndexEquivIio]
+      simp [q22]
 
-noncomputable def centeredReductionMatrix {n : ℕ}
+noncomputable def q2 {n : ℕ}
     (x : Fin n → IntegralPoint n)
     (b : Basis (Fin n) ℤ (IntegralPoint n))
     (t : (i : Fin n) → Fin i.val → ℤ) : Matrix (Fin n) (Fin n) ℤ :=
   fun j i ↦
     if |b.repr (x i) i| = 1 then
       b.repr (x i) i * b.repr (x i) j
-    else if j = i then 1 else extendPrefix i (t i) j
+    else if j = i then 1 else q3 i (t i) j
 
-theorem centeredReductionMatrix_isUpperTriangular {n : ℕ}
+theorem q19 {n : ℕ}
     (x : Fin n → IntegralPoint n)
     (b : Basis (Fin n) ℤ (IntegralPoint n))
     (t : (i : Fin n) → Fin i.val → ℤ)
     (hupper : ∀ i j, i < j → b.repr (x i) j = 0) :
-    (centeredReductionMatrix x b t).IsUpperTriangular := by
+    (q2 x b t).IsUpperTriangular := by
   intro i j hji
   change j < i at hji
-  change centeredReductionMatrix x b t i j = 0
+  change q2 x b t i j = 0
   by_cases hunit : |b.repr (x j) j| = 1
-  · simp [centeredReductionMatrix, hunit, hupper j i hji]
+  · simp [q2, hunit, hupper j i hji]
   · have hne : i ≠ j := hji.ne'
     have hnlt : ¬i < j := hji.asymm
-    simp [centeredReductionMatrix, hunit, hne, extendPrefix, hnlt]
+    simp [q2, hunit, hne, q3, hnlt]
 
 @[simp]
-theorem centeredReductionMatrix_apply_self {n : ℕ}
+theorem q24 {n : ℕ}
     (x : Fin n → IntegralPoint n)
     (b : Basis (Fin n) ℤ (IntegralPoint n))
     (t : (i : Fin n) → Fin i.val → ℤ) (i : Fin n) :
-    centeredReductionMatrix x b t i i = 1 := by
+    q2 x b t i i = 1 := by
   by_cases hunit : |b.repr (x i) i| = 1
   · have hsquare : b.repr (x i) i * b.repr (x i) i = 1 := by
       by_cases hnonneg : 0 ≤ b.repr (x i) i
@@ -831,24 +831,24 @@ theorem centeredReductionMatrix_apply_self {n : ℕ}
         rw [abs_of_nonpos hnonpos] at hunit
         have hminus : b.repr (x i) i = -1 := by omega
         simp [hminus]
-    simp [centeredReductionMatrix, hunit, hsquare]
-  · simp [centeredReductionMatrix, hunit]
+    simp [q2, hunit, hsquare]
+  · simp [q2, hunit]
 
-theorem centeredReductionMatrix_isUnit_diagonal {n : ℕ}
+theorem q20 {n : ℕ}
     (x : Fin n → IntegralPoint n)
     (b : Basis (Fin n) ℤ (IntegralPoint n))
     (t : (i : Fin n) → Fin i.val → ℤ) :
-    ∀ i, IsUnit (centeredReductionMatrix x b t i i) := by
+    ∀ i, IsUnit (q2 x b t i i) := by
   intro i
-  rw [centeredReductionMatrix_apply_self]
+  rw [q24]
   exact isUnit_one
 
-theorem exists_centeredReduction_of_rawFlagReduction {n : ℕ}
+theorem q16 {n : ℕ}
     (x : Fin n → IntegralPoint n)
     (hli : LinearIndependent ℝ (fun i ↦ integralEmbed (x i)))
     (b : Basis (Fin n) ℤ (IntegralPoint n))
     (u : Fin n → Fin n → ℝ)
-    (hraw : IsRawFlagReduction x b u) :
+    (hraw : q6 x b u) :
     ∃ (e : Basis (Fin n) ℤ (IntegralPoint n))
       (a : Fin n → Fin n → ℝ), IsCenteredReduction x e a := by
   classical
@@ -858,22 +858,22 @@ theorem exists_centeredReduction_of_rawFlagReduction {n : ℕ}
     rw [hui] at hrecip
     norm_num at hrecip
   have hudiag_le : ∀ i, |u i i| ≤ (1 : ℝ) :=
-    fun i ↦ rawFlagReduction_diag_abs_le_one hraw i
+    fun i ↦ q27 hraw i
   have hround : ∀ i, ∃ t : Fin i.val → ℤ, ∀ h : Fin i.val,
-      |u i (prefixIndex i h) +
-        ∑ j, (t j : ℝ) * u (prefixIndex i j) (prefixIndex i h)| ≤
+      |u i (q1 i h) +
+        ∑ j, (t j : ℝ) * u (q1 i j) (q1 i h)| ≤
           (1 : ℝ) / 2 := by
     intro i
-    exact exists_prefix_integerCombination_abs_le_half u hraw.2.1
+    exact q17 u hraw.2.1
       hudiag_ne hudiag_le (u i) i
   choose t ht using hround
-  let A : Matrix (Fin n) (Fin n) ℤ := centeredReductionMatrix x b t
+  let A : Matrix (Fin n) (Fin n) ℤ := q2 x b t
   have hAupper : A.IsUpperTriangular :=
-    centeredReductionMatrix_isUpperTriangular x b t hraw.2.2.1
+    q19 x b t hraw.2.2.1
   have hAdiag : ∀ i, IsUnit (A i i) :=
-    centeredReductionMatrix_isUnit_diagonal x b t
+    q20 x b t
   let e : Basis (Fin n) ℤ (IntegralPoint n) :=
-    basisOfUpperTriangularUnits b A hAupper hAdiag
+    q5 b A hAupper hAdiag
   let xb : Basis (Fin n) ℝ (Fin n → ℝ) :=
     basisOfLinearIndependentOfCardEqFinrank'
       (fun i ↦ integralEmbed (x i)) hli (by simp)
@@ -887,7 +887,7 @@ theorem exists_centeredReduction_of_rawFlagReduction {n : ℕ}
     simp_rw [← hxb]
     simp [Finsupp.single_apply]
   have he_apply (i : Fin n) : e i = ∑ j, A j i • b j :=
-    basisOfUpperTriangularUnits_apply b A hAupper hAdiag i
+    q26 b A hAupper hAdiag i
   have hembed (i : Fin n) :
       integralEmbed (e i) = ∑ j, (A j i : ℝ) • integralEmbed (b j) := by
     rw [he_apply]
@@ -907,7 +907,7 @@ theorem exists_centeredReduction_of_rawFlagReduction {n : ℕ}
   by_cases hunit : |b.repr (x i) i| = 1
   · have heprim : e i = b.repr (x i) i • x i := by
       rw [he_apply]
-      simp only [A, centeredReductionMatrix, hunit, ite_true]
+      simp only [A, q2, hunit, ite_true]
       simp_rw [mul_smul]
       rw [← Finset.smul_sum, b.sum_repr]
     have hembedprim : integralEmbed (e i) =
@@ -934,41 +934,41 @@ theorem exists_centeredReduction_of_rawFlagReduction {n : ℕ}
       simp [hji.ne']
   · have hainon (h : Fin n) : a i h =
         u i h + ∑ j : Fin i.val,
-          (t i j : ℝ) * u (prefixIndex i j) h := by
+          (t i j : ℝ) * u (q1 i j) h := by
       rw [haformula]
       calc
         (∑ j, (A j i : ℝ) * u j h) =
             ∑ j, ((if j = i then 1 else 0) +
-              (extendPrefix i (t i) j : ℤ) : ℤ) * u j h := by
+              (q3 i (t i) j : ℤ) : ℤ) * u j h := by
           apply Finset.sum_congr rfl
           intro j _hj
           by_cases hji : j = i
           · subst j
-            simp [A, extendPrefix]
-          · simp [A, centeredReductionMatrix, hunit, hji]
-        _ = u i h + ∑ j, (extendPrefix i (t i) j : ℝ) * u j h := by
+            simp [A, q3]
+          · simp [A, q2, hunit, hji]
+        _ = u i h + ∑ j, (q3 i (t i) j : ℝ) * u j h := by
           simp_rw [Int.cast_add, add_mul]
           rw [Finset.sum_add_distrib]
           simp
         _ = u i h + ∑ j : Fin i.val,
-              (t i j : ℝ) * u (prefixIndex i j) h := by
-          rw [sum_extendPrefix_mul]
+              (t i j : ℝ) * u (q1 i j) h := by
+          rw [q34]
     have habove : ∀ h, i < h → a i h = 0 := by
       intro h hih
       rw [hainon, hraw.2.1 i h hih]
       have hsum : (∑ j : Fin i.val,
-          (t i j : ℝ) * u (prefixIndex i j) h) = 0 := by
+          (t i j : ℝ) * u (q1 i j) h) = 0 := by
         apply Finset.sum_eq_zero
         intro j _hj
-        rw [hraw.2.1 (prefixIndex i j) h
-          (lt_trans (prefixIndex_lt i j) hih)]
+        rw [hraw.2.1 (q1 i j) h
+          (lt_trans (q9 i j) hih)]
         simp
       rw [hsum, add_zero]
     refine ⟨habove, Or.inr ?_⟩
     intro h hhi
     rcases lt_or_eq_of_le hhi with hlt | heq
     · let h' : Fin i.val := ⟨h.val, hlt⟩
-      have hp : prefixIndex i h' = h := by
+      have hp : q1 i h' = h := by
         apply Fin.ext
         rfl
       rw [hainon]
@@ -976,21 +976,21 @@ theorem exists_centeredReduction_of_rawFlagReduction {n : ℕ}
     · subst h
       rw [hainon]
       have hsum : (∑ j : Fin i.val,
-          (t i j : ℝ) * u (prefixIndex i j) i) = 0 := by
+          (t i j : ℝ) * u (q1 i j) i) = 0 := by
         apply Finset.sum_eq_zero
         intro j _hj
-        rw [hraw.2.1 (prefixIndex i j) i (prefixIndex_lt i j)]
+        rw [hraw.2.1 (q1 i j) i (q9 i j)]
         simp
       rw [hsum, add_zero]
-      exact rawFlagReduction_diag_abs_le_half_of_not_unit hraw i hunit
+      exact q15 hraw i hunit
 
 theorem exists_centeredReduction_of_linearIndependent {n : ℕ}
     (x : Fin n → IntegralPoint n)
     (hli : LinearIndependent ℝ (fun i ↦ integralEmbed (x i))) :
     ∃ (b : Basis (Fin n) ℤ (IntegralPoint n))
       (a : Fin n → Fin n → ℝ), IsCenteredReduction x b a := by
-  obtain ⟨b, u, hraw⟩ := exists_rawFlagReduction_of_linearIndependent x hli
-  exact exists_centeredReduction_of_rawFlagReduction x hli b u hraw
+  obtain ⟨b, u, hraw⟩ := q18 x hli
+  exact q16 x hli b u hraw
 
 end Erdos3.IntegerBasisReduction.Mahler
 
@@ -1018,7 +1018,7 @@ theorem IntegerBasisReduction.Mahler.IsCenteredReduction.abs_coefficient_le_one
     · exact (hhalf j hle).trans (by norm_num)
     · simp [habove j hgt]
 
-theorem exists_lattice_basis_bounded_expansion
+theorem q21
     {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     (Λ : Submodule ℤ E) [DiscreteTopology Λ] [IsZLattice ℝ Λ]
     {n : ℕ} (b₀ : Basis (Fin n) ℤ Λ) (v : Fin n → E)
@@ -1062,7 +1062,7 @@ theorem exists_lattice_basis_coordinate_bound
     (hv : ∀ i, v i ∈ Λ) (hli : LinearIndependent ℝ v)
     (R : ι → ℝ) (hbound : ∀ i j, |v i j| ≤ R j) :
     ∃ b : Basis (Fin n) ℤ Λ, ∀ i j, |(b i : ι → ℝ) j| ≤ (n : ℝ) * R j := by
-  obtain ⟨b, a, ha, he⟩ := exists_lattice_basis_bounded_expansion Λ b₀ v hv hli
+  obtain ⟨b, a, ha, he⟩ := q21 Λ b₀ v hv hli
   refine ⟨b, ?_⟩
   intro i j
   rw [he]

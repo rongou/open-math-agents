@@ -1,726 +1,2353 @@
 import OMAReductions.R_oeis_a239936_R1
+import Mathlib
 
-open OMA.S_oeis_a239936
-open Finset
+/-! A239936 for `1 < n ≤ 1000`: a witness `0 < k < n` with `p(k) + q(n)` prime.
 
-private def weight {M C : ℕ} (c : Fin M → Fin C) : ℕ :=
-  ∑ i, (i.val+1)*(c i).val
+Partition numbers `p(m)` and strict partition numbers `q(m)` for `m ≤ 1000` are computed in the
+kernel by Kronecker substitution at `b = 2 ^ (1000 + 1)`: Mathlib's generating functions give
+`(∑ p(m) Xᵐ) * ∏ (1 - X^(i+1)) = 1` and `∑ q(m) Xᵐ = ∏ (1 + X^(i+1))`; the coefficients up to
+degree `1000` of these products agree with finite products, which are evaluated at `b` modulo
+`b ^ (1000 + 1)`. Since `p(m) ≤ 2 ^ m < b` (partitions are images of compositions), the base-`b`
+digits are the counts. The idea of reading partition numbers off a Kronecker substitution, and the
+shape of the proof of the generating-function identity for `p`, follow the merged proof
+proofs/OeisA41.noPowerPartitionNumber.R1.H1.R1.H1.lean; the code here is new.
 
-private def series (B M C : ℕ) :=
-  ∏ i : Fin M, ∑ j : Fin C, B^((i.val+1)*j.val)
+Each witness value is proved prime by a Pocklington certificate (a base `g` and a factored part `F`
+of the value minus one with `F ^ 2` at least the value). Prime factors of `F` below `2 ^ 28` are
+tested against common multiples of all possible least divisors; larger ones are certified first in
+the same way. The modular power, the Pocklington test and the small-prime tests are those of this
+team's size-split proofs of OeisA218656.conjecture_4.R1.H1 (whose small-prime tests and the shape of
+the order test are taken from the merged proofs of OeisA231577.conjecture.R1.H1.R1.H2.R1.H1 to H4).
+Certificates were generated with PARI/GP. -/
 
-private theorem series_expansion (B M C : ℕ) :
-    series B M C = ∑ c : Fin M → Fin C, B ^ weight c := by
-  rw [series,Fintype.prod_sum]
-  simp only [weight,Finset.prod_pow_eq_pow_sum]
+namespace A239936Part
 
-private theorem extract_digit {α : Type*} [Fintype α] (w : α → ℕ) (B n : ℕ)
-    (hB : Fintype.card α < B) (hB' : 0 < B) :
-    ((∑ c, B^(w c)) / B^n) % B = Nat.card {c // w c = n} := by
-  classical
-  let low := (univ : Finset α).filter (fun c => w c < n)
-  let rest := (univ : Finset α).filter (fun c => ¬ w c < n)
-  let eqs := rest.filter (fun c => w c = n)
-  let hi := rest.filter (fun c => ¬ w c = n)
-  have heqs : eqs = univ.filter (fun c => w c = n) := by
-    ext c
-    simp [eqs,rest]
-    omega
-  have hlc : low.card < B := (Finset.card_le_univ _).trans_lt hB
-  have hec : eqs.card < B := (Finset.card_le_univ _).trans_lt hB
-  have hL : (∑ c ∈ low, B^(w c)) < B^n := by
-    cases n with
-    | zero => simp [low]
-    | succ n =>
-      calc
-        ∑ c ∈ low, B^(w c) ≤ ∑ _c ∈ low, B^n := by
-          apply Finset.sum_le_sum
-          intro c hc
-          exact Nat.pow_le_pow_right hB' (by have := (Finset.mem_filter.mp hc).2; omega)
-        _ = low.card * B^n := by simp
-        _ < B^(n+1) := by rw [pow_succ, mul_comm (B^n) B]; exact Nat.mul_lt_mul_of_pos_right hlc (pow_pos hB' _)
-  have hE : (∑ c ∈ eqs, B^(w c)) = B^n*eqs.card := by
-    calc
-      ∑ c ∈ eqs, B^(w c) = ∑ _c ∈ eqs, B^n := Finset.sum_congr rfl
-        fun c hc => congrArg (B^·) (Finset.mem_filter.mp hc).2
-      _ = _ := by simp [mul_comm]
-  have hH : B^(n+1) ∣ ∑ c ∈ hi, B^(w c) := by
-    apply Finset.dvd_sum
-    intro c hc
-    have hh := Finset.mem_filter.mp hc
-    have hr := (Finset.mem_filter.mp hh.1).2
-    exact pow_dvd_pow _ (by omega)
-  obtain ⟨t,ht⟩ := hH
-  have split := Finset.sum_filter_add_sum_filter_not (univ : Finset α) (fun c => w c < n) (fun c => B^(w c))
-  have split₂ := Finset.sum_filter_add_sum_filter_not rest (fun c => w c = n) (fun c => B^(w c))
-  change (∑ c ∈ low, B^(w c)) + (∑ c ∈ rest, B^(w c)) = _ at split
-  change (∑ c ∈ eqs, B^(w c)) + (∑ c ∈ hi, B^(w c)) = _ at split₂
-  rw [← split,← split₂,hE,ht,pow_succ,mul_assoc,← Nat.mul_add,
-    Nat.add_mul_div_left _ _ (pow_pos hB' _),Nat.div_eq_of_lt hL,zero_add,
-    Nat.add_mul_mod_self_left,Nat.mod_eq_of_lt hec,heqs,Nat.card_eq_fintype_card,
-    Fintype.card_subtype]
+open PowerSeries PowerSeries.WithPiTopology
 
-private def modulus (w N : ℕ) := 2^(w*(N+1))
-private def factorPow (w N d : ℕ) :=
-  if d ≤ N then 1 <<< (w*d) else 0
+/-- Base-64 digits of `e`, most significant first, prepended to `acc` (fuel `f`). -/
+def dg : ℕ → ℕ → List ℕ → List ℕ
+  | 0, _, acc => acc
+  | f + 1, e, acc => if e = 0 then acc else dg f (e / 64) (e % 64 :: acc)
 
-private def geometric (w N d : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | b+1 => (geometric w N d b * (1 + factorPow w N (d*2^b))) % modulus w N
+/-- Left-to-right exponentiation with base-64 windows. -/
+def ww (m a : ℕ) : List ℕ → ℕ → ℕ
+  | [], r => r
+  | d :: ds, r => ww m a ds (r ^ 64 * a ^ d % m)
 
-private def packed (w N b : ℕ) : ℕ → ℕ
-  | 0 => 1
-  | m+1 => (packed w N b m * geometric w N (m+1) b) % modulus w N
+/-- Modular power. -/
+def pw (a e m : ℕ) : ℕ := ww m a (dg 400 e []) 1 % m
 
-private theorem factorPow_ok (w N d : ℕ) :
-    Nat.ModEq (modulus w N) (factorPow w N d) ((2^w)^d) := by
-  rw [← pow_mul]
-  unfold factorPow
-  split
-  · simp [Nat.shiftLeft_eq,Nat.ModEq]
-  · rename_i h
-    symm
-    apply Nat.modEq_zero_iff_dvd.mpr
-    exact pow_dvd_pow _ (Nat.mul_le_mul_left _ (by omega : N+1 ≤ d))
+/-- Value of a digit list read in base 64 after the prefix value `s`. -/
+def dv (s : ℕ) (ds : List ℕ) : ℕ := ds.foldl (fun s d => s * 64 + d) s
 
-private theorem geo_double (x b : ℕ) :
-    (∑ j ∈ range (2^(b+1)), x^j) =
-      (∑ j ∈ range (2^b), x^j)*(1+x^(2^b)) := by
-  have h : 2^(b+1) = 2^b+2^b := by rw [pow_succ]; omega
-  rw [h,Finset.sum_range_add]
-  simp_rw [pow_add]
-  rw [← Finset.mul_sum]
-  ring
+theorem dv_shift : ∀ (ds : List ℕ) (s : ℕ), dv s ds = s * 64 ^ ds.length + dv 0 ds
+  | [], s => by simp [dv]
+  | d :: ds, s => by
+    have h1 := dv_shift ds (s * 64 + d)
+    have h2 := dv_shift ds d
+    simp only [dv, List.foldl_cons, List.length_cons, zero_mul, zero_add] at h1 h2 ⊢
+    rw [h1, h2, pow_succ]
+    ring
 
-private theorem geometric_ok (w N d b : ℕ) :
-    Nat.ModEq (modulus w N) (geometric w N d b)
-      (∑ j ∈ range (2^b), ((2^w)^d)^j) := by
-  induction b with
-  | zero => simp [geometric,Nat.ModEq]
-  | succ b ih =>
-    rw [geometric,geo_double]
-    exact (Nat.mod_modEq _ _).trans (ih.mul ((Nat.ModEq.refl 1).add (by
-      rw [← pow_mul]
-      exact factorPow_ok _ _ _)))
+theorem ww_spec (m a : ℕ) : ∀ (ds : List ℕ) (r : ℕ),
+    ww m a ds r ≡ r ^ (64 ^ ds.length) * a ^ (dv 0 ds) [MOD m]
+  | [], r => by simpa [ww, dv] using Nat.ModEq.refl r
+  | d :: ds, r => by
+    have ih := ww_spec m a ds (r ^ 64 * a ^ d % m)
+    have hs : dv 0 (d :: ds) = d * 64 ^ ds.length + dv 0 ds := by
+      have := dv_shift ds d
+      simpa [dv] using this
+    simp only [ww, List.length_cons]
+    refine ih.trans ?_
+    have hm : (r ^ 64 * a ^ d % m) ^ (64 ^ ds.length) ≡ (r ^ 64 * a ^ d) ^ (64 ^ ds.length) [MOD m] :=
+      (Nat.mod_modEq _ _).pow _
+    refine (hm.mul_right _).trans ?_
+    rw [hs, mul_pow, ← pow_mul, ← pow_mul, pow_add, pow_succ]
+    apply Nat.ModEq.refl _ |>.trans
+    rw [show 64 * 64 ^ ds.length = 64 ^ ds.length * 64 by ring]
+    apply Nat.ModEq.refl _ |>.trans
+    rw [mul_comm (64 ^ ds.length) 64, mul_comm d]
+    ring_nf
+    exact Nat.ModEq.refl _
 
-private theorem packed_ok (w N b m : ℕ) :
-    Nat.ModEq (modulus w N) (packed w N b m) (series (2^w) m (2^b)) := by
-  induction m with
-  | zero => simp [packed,series,Nat.ModEq]
-  | succ m ih =>
-    let f (i : ℕ) := ∑ j : Fin (2^b), (2^w)^((i+1)*j.val)
-    have e (t : ℕ) : series (2^w) t (2^b) = ∏ i ∈ range t, f i :=
-      Fin.prod_univ_eq_prod_range f t
-    rw [packed,e,Finset.prod_range_succ]
-    apply (Nat.mod_modEq _ _).trans
-    apply Nat.ModEq.mul
-    · rwa [← e]
-    · have h := geometric_ok w N (m+1) b
-      unfold f
-      rw [Fin.sum_univ_eq_sum_range (fun j => (2^w)^((m+1)*j))]
-      simpa only [pow_mul] using h
+theorem dg_spec : ∀ (f e : ℕ) (acc : List ℕ), e < 64 ^ f →
+    dv 0 (dg f e acc) = e * 64 ^ acc.length + dv 0 acc
+  | 0, e, acc, h => by simp at h; subst h; simp [dg]
+  | f + 1, e, acc, h => by
+    simp only [dg]
+    split_ifs with h0
+    · subst h0; simp
+    · rw [dg_spec f (e / 64) (e % 64 :: acc) (by rw [pow_succ] at h; omega)]
+      have := dv_shift acc (e % 64)
+      simp only [dv, List.foldl_cons, zero_mul, zero_add, List.length_cons] at this ⊢
+      rw [this, pow_succ]
+      have he : e = 64 * (e / 64) + e % 64 := (Nat.div_add_mod e 64).symm
+      conv_rhs => rw [he]
+      ring
 
-private def digit (x w n : ℕ) := (x >>> (w*n)) % 2^w
+theorem pw_eq (a e m : ℕ) (h : e < 64 ^ 400) : pw a e m = a ^ e % m := by
+  have h1 := ww_spec m a (dg 400 e []) 1
+  rw [dg_spec 400 e [] h] at h1
+  simp only [one_pow, one_mul, List.length_nil, pow_zero, mul_one] at h1
+  simp only [dv, List.foldl_nil, add_zero] at h1
+  exact h1
 
-private theorem packed_digit {w N b m n : ℕ} (hn : n ≤ N) (hw : 2^(b*m) < 2^w) :
-    digit (packed w N b m) w n = Nat.card {c : Fin m → Fin (2^b) // weight c = n} := by
-  have hc : Fintype.card (Fin m → Fin (2^b)) < 2^w := by simpa [← pow_mul] using hw
-  have hd : (2^w)^n * 2^w ∣ modulus w N := by
-    rw [← pow_succ,← pow_mul]
-    exact pow_dvd_pow _ (Nat.mul_le_mul_left _ (by omega))
-  have h := (packed_ok w N b m).of_dvd hd
-  rw [series_expansion] at h
-  have ht := congrArg (fun x : ℕ => x / (2^w)^n) h
-  simp only [Nat.mod_mul_right_div_self] at ht
-  unfold digit
-  rw [Nat.shiftRight_eq_div_pow, pow_mul]
-  exact ht.trans (extract_digit _ _ _ hc (by positivity))
+/-- Pocklington test with a factored part `F` of size at least the square root;
+the base is `g ^ ((p - 1) / F)`. -/
+def test (p g : ℕ) (L : List (ℕ × ℕ)) : Bool :=
+  let F := (L.map (fun x => x.1 ^ x.2)).prod
+  let b := pw g ((p - 1) / F) p
+  decide (2 ≤ p ∧ 0 < F ∧ F < p ∧ p ≤ F ^ 2 ∧ p < 64 ^ 400) &&
+  (pw b F p == 1) &&
+  L.all (fun x => Nat.gcd (pw b (F / x.1) p + p - 1) p == 1)
 
-private def partLeEquiv (M n : ℕ) :
-    { p : n.Partition // ∀ x ∈ p.parts, x ≤ M } ≃
-    { c : Fin M → ℕ // ∑ m : Fin M, (m.1 + 1) * c m = n } where
-  toFun := fun ⟨p, hp⟩ =>
-    ⟨fun m => p.parts.count (m.1 + 1), by
-      have hcount_gen : ∀ s : Multiset ℕ, (∀ x ∈ s, 1 ≤ x ∧ x ≤ M) →
-          s.sum = ∑ x ∈ Finset.Icc 1 M, x * s.count x := by
-        intro s
-        induction s using Multiset.induction_on with
-        | empty => intro _; simp
-        | cons a s ih =>
-          intro hs
-          have ha : a ∈ Finset.Icc 1 M := Finset.mem_Icc.mpr (hs a (Multiset.mem_cons_self a s))
-          rw [Multiset.sum_cons, ih (fun x hx => hs x (Multiset.mem_cons_of_mem hx))]
-          rw [← Finset.add_sum_erase _ (fun x => x * s.count x) ha,
-            ← Finset.add_sum_erase _ (fun x => x * (a ::ₘ s).count x) ha]
-          simp only [Multiset.count_cons_self]
-          have her : ∑ x ∈ (Finset.Icc 1 M).erase a, x * (a ::ₘ s).count x =
-              ∑ x ∈ (Finset.Icc 1 M).erase a, x * s.count x := by
-            apply Finset.sum_congr rfl; intro x hx
-            rw [Multiset.count_cons_of_ne (Finset.ne_of_mem_erase hx)]
-          rw [her]; ring
-      have hcount : p.parts.sum = ∑ x ∈ Finset.Icc 1 M, x * p.parts.count x :=
-        hcount_gen p.parts (fun x hx => ⟨Nat.pos_of_ne_zero (p.parts_pos hx).ne', hp x hx⟩)
-      calc ∑ m : Fin M, (m.1 + 1) * p.parts.count (m.1 + 1)
-          = ∑ x ∈ Finset.Icc 1 M, x * p.parts.count x :=
-            Finset.sum_bij (fun m _ => m.1 + 1) (fun m _ => Finset.mem_Icc.mpr ⟨by omega, by omega⟩)
-              (fun m₁ _ m₂ _ h => Fin.ext (by omega))
-              (fun x hx => ⟨⟨x - 1, by have := (Finset.mem_Icc.mp hx).1; have := (Finset.mem_Icc.mp hx).2; omega⟩,
-                Finset.mem_univ _, by dsimp; have := (Finset.mem_Icc.mp hx).1; omega⟩)
-              (fun m _ => rfl)
-        _ = p.parts.sum := hcount.symm
-        _ = n := p.parts_sum⟩
-  invFun := fun ⟨c, hc⟩ =>
-    ⟨{ parts := ∑ m : Fin M, Multiset.replicate (c m) (m.1 + 1)
-       parts_pos := fun {x} hx => by
-         rw [Multiset.mem_sum] at hx
-         obtain ⟨m, _, hm⟩ := hx
-         rw [Multiset.mem_replicate] at hm
-         omega
-       parts_sum := by
-         rw [Multiset.sum_sum]
-         simpa [Multiset.sum_replicate, smul_eq_mul, mul_comm] using hc },
-     fun x hx => by
-       rw [Multiset.mem_sum] at hx
-       obtain ⟨m, _, hm⟩ := hx
-       rw [Multiset.mem_replicate] at hm
-       omega⟩
-  left_inv := fun ⟨p, hp⟩ => by
-    apply Subtype.ext
-    apply Nat.Partition.ext
-    ext x
-    rw [Multiset.count_sum']
-    by_cases hx : 1 ≤ x ∧ x ≤ M
-    · let m₀ : Fin M := ⟨x - 1, by omega⟩
-      rw [Finset.sum_eq_single m₀]
-      · simp [m₀, show m₀.1 + 1 = x by dsimp [m₀]; omega]
-      · intro m _ hm
-        rw [Multiset.count_replicate, if_neg]
-        intro heq; apply hm; apply Fin.ext; dsimp [m₀]; omega
-      · intro hnot; exact absurd (Finset.mem_univ m₀) hnot
-    · have h0 : p.parts.count x = 0 := by
-        apply Multiset.count_eq_zero_of_notMem
-        intro hmem
-        exact hx ⟨Nat.pos_of_ne_zero (p.parts_pos hmem).ne', hp x hmem⟩
-      rw [h0]
-      apply Finset.sum_eq_zero
-      intro m _
-      rw [Multiset.count_replicate, if_neg]
-      intro heq; exact hx ⟨by omega, by omega⟩
-  right_inv := fun ⟨c, hc⟩ => by
-    apply Subtype.ext
-    funext m
-    dsimp only
-    rw [Multiset.count_sum']
-    rw [Finset.sum_eq_single m]
-    · simp
-    · intro m' _ hm'
-      rw [Multiset.count_replicate, if_neg]
-      intro heq; apply hm'; apply Fin.ext; omega
-    · intro hnot; exact absurd (Finset.mem_univ m) hnot
-
-
-
-private def boundedEquiv (M C n : ℕ) :
-    {p : n.Partition // (∀ x ∈ p.parts, x ≤ M) ∧ (∀ i : Fin M, p.parts.count (i.val+1) < C)} ≃
-    {c : Fin M → Fin C // weight c = n} where
-  toFun p := ⟨fun i => ⟨p.1.parts.count (i.val+1),p.2.2 i⟩,
-    ((partLeEquiv M n) ⟨p.1,p.2.1⟩).2⟩
-  invFun c := by
-    let a : {c : Fin M → ℕ // ∑ m : Fin M, (m.val+1)*c m = n} :=
-      ⟨fun i => (c.1 i).val,c.2⟩
-    let t := (partLeEquiv M n).symm a
-    refine ⟨t.1,t.2,fun i => ?_⟩
-    have e := congrArg (fun u => u.1 i) ((partLeEquiv M n).apply_symm_apply a)
-    rw [show t.1.parts.count (i.val+1) = (c.1 i).val from e]
-    exact (c.1 i).isLt
-  left_inv p := by
-    apply Subtype.ext
-    exact congrArg (fun z : {r : n.Partition // ∀ x ∈ r.parts, x ≤ M} => z.1) ((partLeEquiv M n).symm_apply_apply ⟨p.1,p.2.1⟩)
-  right_inv c := by
-    apply Subtype.ext
-    funext i
-    apply Fin.ext
-    exact congrArg (fun u => u.1 i) ((partLeEquiv M n).apply_symm_apply ⟨fun i => (c.1 i).val,c.2⟩)
-
-private theorem ordinary_count {n : ℕ} (hn : n ≤ 287) :
-    p n = Nat.card {c : Fin 287 → Fin (2^9) // weight c = n} := by
-  let e := boundedEquiv 287 (2^9) n
-  rw [← Nat.card_congr e]
-  change Fintype.card _ = _
-  rw [← Nat.card_eq_fintype_card]
-  apply Nat.card_congr
-  refine {toFun := fun p => ⟨p,fun x hx => (Multiset.le_sum_of_mem hx).trans (p.parts_sum.le.trans hn),?_⟩,
-          invFun := Subtype.val,left_inv := fun _ => rfl,right_inv := fun _ => rfl}
-  intro i
-  have hc := Multiset.count_le_card (i.val+1) p.parts
-  have hcard : p.parts.card ≤ n := by
-    apply le_trans _ p.parts_sum.le
-    have aux (l : Multiset ℕ) (h : ∀ a ∈ l, 0 < a) : l.card ≤ l.sum := by
-      induction l using Multiset.induction_on with
-      | empty => simp
-      | cons a l ih =>
-        have ha := h a (Multiset.mem_cons_self a l)
-        have hs := ih (fun x hx => h x (Multiset.mem_cons_of_mem hx))
-        simp only [Multiset.card_cons,Multiset.sum_cons]
-        omega
-    exact aux p.parts (fun _ hx => p.parts_pos hx)
+theorem test_sound {p g : ℕ} {L : List (ℕ × ℕ)} (h : test p g L = true)
+    (hL : ∀ x ∈ L, x.1.Prime) : p.Prime := by
+  let F := (L.map (fun x => x.1 ^ x.2)).prod
+  let b := pw g ((p - 1) / F) p
+  change (decide (2 ≤ p ∧ 0 < F ∧ F < p ∧ p ≤ F ^ 2 ∧ p < 64 ^ 400) && (pw b F p == 1) &&
+    L.all (fun x => Nat.gcd (pw b (F / x.1) p + p - 1) p == 1)) = true at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, List.all_eq_true] at h
+  obtain ⟨⟨⟨hN, hF, hFle, hsize, hbig⟩, hpow⟩, hfac⟩ := h
+  have hFb : F < 64 ^ 400 := by omega
+  rw [pw_eq _ _ _ hFb] at hpow
+  by_contra hcomp
+  let r := p.minFac
+  have hr : r.Prime := Nat.minFac_prime (by omega)
+  have : Fact r.Prime := ⟨hr⟩
+  have hd : r ∣ p := Nat.minFac_dvd _
+  have hn0 : (p : ZMod r) = 0 := (ZMod.natCast_eq_zero_iff _ _).2 hd
+  have reduce (v : ℕ) : ((v % p : ℕ) : ZMod r) = (v : ZMod r) := by
+    have he := Nat.mod_add_div v p
+    have he' := congrArg (fun x : ℕ => (x : ZMod r)) he
+    simpa only [Nat.cast_add, Nat.cast_mul, hn0, zero_mul, add_zero] using he'
+  have hpw : (b : ZMod r) ^ F = 1 := by
+    rw [← Nat.cast_pow, ← reduce, hpow, Nat.cast_one]
+  have hne : (b : ZMod r) ≠ 0 := by
+    intro he; rw [he, zero_pow hF.ne'] at hpw; exact zero_ne_one hpw
+  have hor : orderOf (b : ZMod r) = F := by
+    apply orderOf_eq_of_pow_and_pow_div_prime hF hpw
+    intro q hq hqd he
+    obtain ⟨v, hv, hqv⟩ := (Prime.dvd_prod_iff hq.prime).mp hqd
+    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hv
+    have hqx : q = x.1 := (Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp (hq.dvd_of_dvd_pow hqv)
+    subst q
+    have hfx := hfac x hx
+    rw [pw_eq _ _ _ (lt_of_le_of_lt (Nat.div_le_self _ _) hFb)] at hfx
+    let z := b ^ (F / x.1) % p
+    have hz : (z : ZMod r) = 1 := by dsimp [z]; rw [reduce, Nat.cast_pow]; exact he
+    have hd' : r ∣ z + p - 1 := by
+      apply (ZMod.natCast_eq_zero_iff _ _).mp
+      rw [Nat.cast_sub (by omega), Nat.cast_add, Nat.cast_one, hz, hn0]; ring
+    have hh := Nat.dvd_gcd hd' hd
+    change r ∣ Nat.gcd (b ^ (F / x.1) % p + p - 1) p at hh
+    rw [hfx] at hh
+    exact hr.not_dvd_one hh
+  have hdiv := ZMod.orderOf_dvd_card_sub_one hne
+  rw [hor] at hdiv
+  have hlt := Nat.le_of_dvd (by have := hr.two_le; omega : 0 < r - 1) hdiv
+  have hsq : r ^ 2 ≤ p := Nat.minFac_sq_le_self (by omega) hcomp
+  have hh : F < r := by omega
+  have hh' : F ^ 2 < r ^ 2 := Nat.pow_lt_pow_left hh (by decide)
   omega
 
-private theorem distinct_count {n : ℕ} (hn : n ≤ 1000) :
-    q n = Nat.card {c : Fin 1000 → Fin (2^1) // weight c = n} := by
-  let e := boundedEquiv 1000 (2^1) n
-  rw [← Nat.card_congr e]
-  change Nat.card {t : n.Partition // t.parts.Nodup} = _
-  apply Nat.card_congr
-  refine {toFun := fun t => ⟨t.1,fun x hx => (Multiset.le_sum_of_mem hx).trans (t.1.parts_sum.le.trans hn),
-              fun i => Nat.lt_succ_of_le ((Multiset.nodup_iff_count_le_one.mp t.2) _)⟩,
-          invFun := fun t => ⟨t.1,?_⟩,
-          left_inv := fun _ => rfl,right_inv := fun _ => rfl}
-  apply Multiset.nodup_iff_count_le_one.mpr
-  intro x
-  by_cases hx : x ∈ t.1.parts
-  · have hx1 := t.1.parts_pos hx
-    have hx2 := t.2.1 _ hx
-    have ht := t.2.2 ⟨x-1,by omega⟩
-    simpa [Nat.sub_add_cancel hx1] using Nat.le_of_lt_succ ht
-  · simp [Multiset.count_eq_zero_of_notMem hx]
 
 
-private def expand (w : ℕ) (f : ℕ → ℕ) (start : ℕ) : ℕ → ℕ
-  | 0 => 0
-  | k+1 => f start + (expand w f (start+1) k <<< w)
+def commonMultiple : ℕ := 0x165d0f09d97c66797b2ee65ba85697c957c147bb1ffb2587188c75fb2507c9d96b7212faec6f3b5816b681cea14faaac4250d4ba94fdca3ab18c11a087913d45b1793a881d539a45bad82c879279a62988fdf0be27104ce652a41fd626386decabdddee3e2a7ef2379b125b5d64ef16a3d05eb199440e45c6a12301b8e56dfb43d874c5099a53d9075e0cfb98b448755fdd3427b0d90d90a8037cb4d926f6b9b90d065524519fd92e2183a6c705d9df2e36ba01891d8fe44f5708dc2cd6a3980df0e94c66d8322083966910eb1e60209b392c15f7ba03bc0598ad68ffb87407e932c73a8229c0e1523b129751f354eaadf780d5623c3ca69e356a0925b946a536a64cffb9ce71fb785af3334a844aee3f7c1306e21316fe962b354fafe86e39a5c9b27a4c811fd3fddfd6f703e16c73223c6b5e3f43aa3fd26cdc0534bf46aca1b6f8e659e457e66c37c5245034c69e509507d7168063fbf2cb3091ac90a7c74661ea8d9f49fd228d8dc88445f8aa6d4b505af713ace13c4cfdd0533fb005f13148b59700f13f570bdfe78e496e8caa03b53292ff8589c6d8670e28c420798854213615df32aba31783d10cd4e2054bd17f9a95c2ac4bbf65692abd5eb562a5a81694674e54f7b3dcd01bd3df1e1c54aa808a49ea0ee522cfb78f6b262f5c1b94302b6caf1f2b911be89b7d00da43a762844663b6547d9c9586e8ae79974eb4f79194c0c37dc94a4d6533fa27aaf0ae98b3e8bb5191845f9ea69f83c6216da552a78db869361b9fbb53ec11b7fe877f429d40a2c62f38f54464813fb861b5aa09e21103246eb505234329913dda252359d9f860fd58f58ea01e70acd5a6d173a763ca5a16c81d2c6e2e47f87a65b80c2729789dd259232b7d8bc971225092299d3b44ab98c69bae3e935c2492e1de0ddcf3f08d1dd14245f4db2d9e27e2184fa4df678cbcf56645d26a1a53d6760ce15d7b02a6c43b1019d2b2baff58d63b4d80716ae9224f2b209aace10f67b1d050c42cbbb3444934238e2d8abcdcaa20bf37598cb77b87f4b000064c8798d18e4b6d5c631ca8e6577723e89092d195c446efbf6399aee2a24cfc836fde8422c45549eb9edb8eeec75fabbf5321c69aec8cf157a8a7609665d82dc7b9c862ff27550e8108385eeb31d4028a3cf05f78d451b4f4b84039fba30b15604bf47191e31bd9263ad1de73f8317c8d6e4ccf3708ad11038b2000018bdc00bd2743113a3f4477e80024b3c3042b564d72fc229ae5ff9afb0abc21e14584e625002bad5a4d2240fe3393fd23556a0eb55a87763ac93217c0c54bac7f9830fc35551eebf5aa2dbbe59fa1b8b56bda24a5af2f833baa0a7aff6fe1e93a2e267e1d290bf13301e71987c5a058cdc1dacb090b37f11220904a0203d872850c2864bc76404367a0134c65cd4ee53d090bda07df56e53e928fb852610bdde1059001453030939011a0cc990bacf7d24a71b331add2dbeec79fe9e39860692f406911a603295ee5699ace033eb4112adf0f7ec0e12ac87b17650a2f1b2384e2b292d58b5fb62951120de94174246c12d034c463a5a2da21a7f41043147d8361586c5b08b33087be85f7085c68ee17b3728c2946948508a9055d566bcfab9acec606891e28d68e6e3f6269e1347d1e5fa660d21c20cd1c8e96c65cffc63d78b1a67ccb9e2f63690f88b1ac48965d1d7ef9c96db7d829b43b8e04095e28e7c107006fa8a2fb2c7b84ae4a864f03a279318dafc58806867f50bd3ae7537c089fbc3cc0534514c4e9be348d52f2e7bc9bf67e5dc0d0ecdd3c614bae0888b8217293b72aade393f5e137c657c2fb4976ee91b1bf4d3827ea3d7562bd0a85ed82e88278124685f305f0aed9f90f999acd9cffefc6da7cc643aea515116de8de467545b5116fe01e44a0aecdb582e5dda023f33a3835b2231d020b3c21a1122cf89b359eac400e895783b0fe5c33f6667b9131dfb85ca6d0dc4540d546c76e7e37bf51f2c85fcb5f93c8af2e9322604c17a39136e614bc77464c711fe8e2a2f6fa88403205db2f155a486a3367f122ea4df43acd655a21fc0e4de5b29d1017dfee50f60407836c7c4f4c5f14bfc995fedee2d9ba4381345ebce2ae48a12f3fc97fc15eb3ccafb783e6a3214b991d5ae424c153c1d3acd332e076662f674fba972bade5ebea38ffc891d071d71aa0b9859fc4041c7573f2322c5f01ffd7b6e455934a496a4ed2af7dd1c7d12598d611ecbf547bb3ccbbff855ab96c2ae1689ef2eadd67873df9d954732c2fee2110688f7360093c3c5696b78add14f5c53f7fdbb120648fc171df693ce99b3c73f19e9933849b44a087f6129db3d543aff1af9a0c98d2c6b709e8d6acfa969faed44c6da4c131c2315c5e22af10b981e33aa96f5c2dc68bf039fffa6eb1041bb11776d1a03a61d998cd09c206859a0b445c2147a26f0358e152b2e9bb1ea3abb23a8480fbb6b1d1fc61dd1c2f52f4d2cecfc77d6c223ff6fec633cca06ed7b9fb9e3d15c4a6e50de710bb8a0319a57d98cb50c39684dad86ecbcefd71272473d806c9a400606822bd0167e455d29261275e8d9b576c1ad42c794d5b37b43b97b32bd3a5324cf5652f3f63fa8edaa7e182a8e0079621ffaffadfadfcf08b76476e4e1586f1993e56c7ac0e6203b1a496f0443726b73552ba0a6992bb05935b709cf493d824d5b23f3e90958000b5cfbe8c2b0ed99141134c53ac39783ed4d2139d0c293660102cf12858df3048f68a195cfa4768037d35fce14a2276036affd696da4d0c363cdb1d3aa8bbecc8d90fb51211f5af8667781a1d4ed0c828e3a44220a15ff16dd9703fb3ad6323f3258caafc9796914d80d8d020c535a1fb43fe847a070c6dd88bc25948221236950bb6770704c9e59121c33e6ce41c5da2a2a8eff3e5ffbc3048cae5eff1f11ab45313cf5d804030facb57624059df36c304b06fd72681ec0f1d7415ee84d78787184262cdc237ca8f49534c0bf036f29e6a3881a121dd0c140b16468e51f50fa1b8fce7812f22f94805b040f25c8482dc95fb92a43e01cfba80ac49668f9aee2414d27c1676a05a7067f1dd4d114e1b25b1dcd1e05cd968d3147731ab48dd351c9008897cd72ba506cc2789c259109ed951202f1dd490982099b954079c1f35332d8af003a941dd01c1d8afb1adf49f5e78f9c74e38c52bf247cd9c825877bcb7031c97c73a2e7c31b681dc381ebaf022d7bffe9d466366199318e40f22105afdfc031d99f45e58193ee3f9885a7a54319fdb1c39cd2c386a78790066923c704cb6596afac5b8ecacdb9dccff5e8e37d97836a536ae04c6824ac30cde8a32aa589e913ef87a3f052bc9d7a11aca8e7a8e9b6a440044f6a4c2e43fbe2b552af8a16cc0a392b24207269f49a9e602ac4693cf8b869abeaccc1577e85fc6a034710ed55de172f2fffe87042e92aebd720145bcc1f09b2145e043e6e3d1430e31020c40bb8bab7fc4e3d39ffb630d6acb110fc74a2343f00912e2c2d182e4f4f091ab26375971a7548966df7bca1da318ed9b22e1e5b52e7db7d9dd7efa53b90485df1a22e7323f612260b79069d007fa01a65fcd3e12b236812a2060bd328f2e131971212f181143a86e8cfbba000cf17ca3c39572629aaf4a87a0964703bb6827ba146220d28cf45e7f7dc2d77ad4ad6a9ba86be1d9b5feabcabf385f19a6f429c4e508134adbb4c895ddd65186bf368cf5932665dcf638c63e7d4cdfa1439d63f208c8a00c38b30c3ebcc9a2bf6eb9ab4e227e4931d652e215731f5f2400e615de0124d9915b9bd92f3eebfba3353130d5750c6797781efd5a870b051f89d3b62ad7b4c9623c7d54921f6d0ca74845816831353359f88a7b091a33a4ea6460cd369df986c40d37bc2a59ac2b045a349e4a6c664bdb5a55e90378ab20afbc97a54ef8c9555a3ee90b1e4ec8d18b5d535d773a80fa677760c7b1d38c01513de9b36339156a751a6bc12115f7f13fa4580d4cb5907fac59dea7cab27158409622d55e788c6bd0a1f1c1cbb69282f87d01959724f3b3ca524471f738aae755dc708abd8df14611377435839c1b4a0bdea93ef69d142563258e070c545f23ee04f3c854c1372a320de091c75acc3d5e5e233ce946b5765ac80fc1b741292ac0cde7a8052b8945bf8b1ebb26b21a92e27acbdce1f8c84000
 
-private theorem expand_digit (w : ℕ) (f : ℕ → ℕ) (hf : ∀ i, f i < 2^w)
-    (k j n : ℕ) (hj : j < k) : digit (expand w f n k) w j = f (n+j) := by
-  induction k generalizing n j with
-  | zero => omega
-  | succ k ih =>
-    rw [expand,Nat.shiftLeft_eq,mul_comm (expand ..)]
-    cases j with
-    | zero => simp [digit,Nat.mod_eq_of_lt (hf _)]
-    | succ j =>
-      unfold digit
-      rw [Nat.shiftRight_eq_div_pow,Nat.mul_succ,pow_add,mul_comm (2^(w*j)),
-        ← Nat.div_div_eq_div_mul,Nat.add_mul_div_left _ _ (by positivity),
-        Nat.div_eq_of_lt (hf n),zero_add]
-      simpa [digit,Nat.shiftRight_eq_div_pow,Nat.add_assoc,Nat.add_comm,Nat.add_left_comm]
-        using ih j (n+1) (by omega)
+def shortMultiple : ℕ := 13353756090997411579403749204440236542538872688049072000
 
+def shortTest (p : ℕ) : Bool :=
+  if p ≤ 128 then decide p.Prime else
+    decide (p ≤ 16384) && (Nat.gcd p shortMultiple == 1)
 
-private def pValueWord (j : ℕ) : ℕ :=
-  (if j < 4 then (if j < 2 then (if j < 1 then 0x1aba00000000015e400000000011d50000000000e860000000000bc2000000000098400000000007a6000000000062700000000004e700000000003ea0000000000318000000000027300000000001ea0000000000181000000000012900000000000e700000000000b000000000000870000000000065000000000004d0000000000038000000000002a000000000001e0000000000016000000000000f000000000000b000000000000700000000000050000000000003000000000000200000000000010000000000001 else 0x16f8db000000013d6bc0000000111ce100000000ebf4300000000cb14c00000000ae9d40000000095f0a00000000809e7000000006e2cc000000005e46b00000000508cb0000000044bf5000000003a9470000000031dc2000000002a5d50000000023f49000000001e7520000000019c560000000015c2e00000000125a7000000000f71d000000000cfb6000000000ae2700000000091da00000000079d1000000000659f000000000548500000000046390000000003a230000000003016000000000279f000000000209d) else (if j < 3 then 0x63cda9b00000058607180000004e36041000000452c72f0000003d246e70000003602b3d0000002fae0950000002a1094d00000025160f900000020acfb20000001cc513d000000195062c0000001641de5000000138e68f000000112b9670000000f108fc0000000d3504a0000000b91f440000000a20bd700000008dbd8300000007bdff800000006c2d5c00000005e62d9000000052498f000000047ac7500000003e60a00000000363c2900000002f1d77000000028e389000000023744000000001eb58e00000001a933e else 0xe948d46700000d1c313a400000bc897e3800000a96492140000098219741000008892c850000007a8e5453000006dee8a78000006290fb39000005856a81f000004f233f7c0000046dd4cd8000003f6d8e430000038bf23e90000032bef9f4000002d5bf8ac0000028867fe3000002430956200000204d7180000001cd1aafc0000019b2d14d0000016e7977000000146779cd00000122ae65500000102aee36000000e616ae3000000cc8b8e6000000b5bdb4c000000a163e330000008f3d7780000007f0f15200000070a4800)) else (if j < 6 then (if j < 5 then 0x16bd26f96b00014aa04abf200012c5fae221000110cfb5c2f0000f7b4d70910000e0d89bf000000cc09102440000b918898250000a7dd290c600009830ae671000089f009a4000007cfb383e900007134e55ea000066824e6b700005ccaf0299000053f87176d00004bf65b465000044b208bc800003e1a687b80000381ff0e77000032b469d0700002dcae40470000295789fd80000254f9a5f0000021a93eaac00001e5b87e3700001b5e4ab88000018aa1dca9000016383a670000014027c4c800001203464be00001035830c8 else 0x1a7ea3e0a6c001844c4cac3d001639899b2890014593a9bba30012a069a7ddc00110bed45a95000f98dace281000e4482446ae000d0c6947c77000bee478cd23000ae8027f5050009f7aa4585800091b75f9760000851c123517000799087559b0006efe7ab58a00065516b85260005c767fbf3e000545c5d20770004cf3111d5d000462bef1f000003ff97c5eaa0003a4f52bb3b00035220fe14f00030673c11860002c153c1eb300028233b993f0002489212c5f000213f7bc1da0001e3f78ddfd0001b82d44d0b0001903d0366a) else (if j < 7 then 0x18b1e9b055af016c2ca50cf6f014f982a3a0d901353401f5857011cd64be4d7901065836a33bf00f195c5ba10a00de6da02b06100ccc0de0d1d700bc72dde128700ad6918d4f36009f8afdf968b0092c1cc508470086f8731bafb007c1b70f1867007218b8777590068df93d67fa0060608d4668800588d56507bc005158b3a7a37004ab667b7e2500449b215a2c3003efc6940d970039d0932228c00350eada25fd0030ae759e1d2002ca8483c9020028f5181004700258e61069ed00226e1f1ef55001f8ec3f8ebd001ceb2ee5c2b else (if j < 8 then 0x1342fa80d196811d7baca3c1a91086a250d9fd00f4dd9f8523e30e2bab064772f0d1e7cfd309090c24d38b781510b3d4caca1bc80a669edb53a4a099f976fff20208e7190d8114a083c1a359c63d079da3e8e4df8070ad06a4328b0682ca0bc6d4e0604ca1b434ad059017d666ba10524077b3fc5104bff95eaa26f0463591c2a4d8040d9cca60ba703be44463c0630374d881a5bf90330eae68ede302f214bc836f802b7f6a07ef80028237fe81b9f0250869b7ec6202229620648ea01f81fb3d055701d0e1944f0dd01ac9ebfc7df6 else 0xcf9ddd28cfa8dc1215ac210755b3a20ef033ec5a70f0ea6311539b5889f52508f906fba08552028646d010a1b6f7cd0e571c49d47401ecbfdbd636bcea3db036a0642c86bff69f55d11c356f6b5356752ddfc97e7504e363fd1eca4a94ddd83ba574541ae2536f6d404dafd2efa2e3bb262854d36d3769b5055dc31336dfe0dcf6c82fb9f56f0115e2c48adc097f3729158e5e6f904261c4de371fca2358ece51b0af20c7b11f120601e6520d6176c11c2dfe9ebf38e1a1f45536aa23183624631be0c166ffc4880efd14ca5b50294fe))))
+set_option maxRecDepth 70000 in
+set_option maxHeartbeats 10000000 in
+private theorem short_checked :
+    ((List.range 128).all fun i => shortMultiple%(i+1)==0)=true := by decide +kernel
 
-private def pValue (i : ℕ) := (pValueWord (i/32) >>> (52*(i%32))) % 4503599627370496
+theorem short_sound (p : ℕ) (h : shortTest p=true) : p.Prime := by
+  unfold shortTest at h
+  split at h
+  · simpa using h
+  · rename_i hlarge
+    simp only [Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at h
+    by_contra hc
+    let q := p.minFac
+    have hq : q.Prime := Nat.minFac_prime (by omega : p ≠ 1)
+    have hs := Nat.minFac_sq_le_self (by omega : 0 < p) hc
+    change q^2 ≤ p at hs
+    have bound : q ≤ 128 := by nlinarith [h.1]
+    have hq0 := hq.pos
+    have hmem : q-1 ∈ List.range 128 := List.mem_range.mpr (by omega)
+    have div := List.all_eq_true.mp short_checked (q-1) hmem
+    have dq : q ∣ shortMultiple := Nat.dvd_of_mod_eq_zero (by simpa [Nat.sub_add_cancel hq0] using div)
+    have bad := Nat.dvd_gcd (Nat.minFac_dvd p) dq
+    exact hq.not_dvd_one (h.2 ▸ bad)
 
-private def qValueWord (j : ℕ) : ℕ :=
-  (if j < 16 then (if j < 8 then (if j < 4 then (if j < 2 then (if j < 1 then 0xaa00000000000000004a00000000000000002000000000000000000de000000000000000060000000000000000029400000000000000011c00000000000000007a000000000000000034000000000000000016400000000000000009800000000000000004000000000000000001b00000000000000000b800000000000000004c00000000000000002000000000000000000d800000000000000005800000000000000002400000000000000000f000000000000000006000000000000000002800000000000000001000000000000000000600000000000000000280000000000000000100000000000000000060000000000000000020000000000000000010000000000000000004000000000000000002000000000000000001 else 0x1d00000000000000000d148000000000000005e58000000000000002a8000000000000000132000000000000000089a0000000000000003dda000000000000001bc4000000000000000c7500000000000000059580000000000000028000000000000000011e60000000000000008008000000000000003928000000000000001980000000000000000b5e00000000000000050f000000000000000240000000000000000100000000000000000071800000000000000032500000000000000016480000000000000009d80000000000000004590000000000000001eb0000000000000000d800000000000000005f000000000000000029c0000000000000001248000000000000000800000000000000000380000000000000000186) else (if j < 3 then 0x23a110000000000000105b0000000000000007814000000000000003713100000000000001940000000000000000b9248000000000000054ce4000000000000026d46000000000000011c55000000000000008210000000000000003b78000000000000001b2da00000000000000c6a1000000000000005ab00000000000000029628000000000000012e000000000000000089ac000000000000003eba800000000000001c90600000000000000d002000000000000005e9f000000000000002b0380000000000000138b4000000000000008e00000000000000004070000000000000001d39c00000000000000d3f4000000000000006000000000000000002b750000000000000013a90000000000000008e3000000000000000403c else 0x1c6c310000000000000d3000c00000000000061df5c0000000000002d62c0000000000000150a6100000000000009c05f0000000000000484a40000000000000217c000000000000000f8151000000000000072d7a80000000000003525a200000000000018967c0000000000000b5f30000000000000054200000000000000026e20c00000000000011f75e000000000000084c8000000000000003d50000000000000001c4d5c0000000000000d0f6200000000000006064400000000000002c7310000000000000147d7400000000000009712000000000000004596f0000000000000200b600000000000000ec00400000000000006c979000000000000031f2b000000000000016f7000000000000000a8e0000000000000004d95c)) else (if j < 6 then (if j < 5 then 0x1116e100000000000007fcf7a8000000000003bbb2b4000000000001be8c40000000000000d09b2a800000000000616e5d8000000000002d7f20c00000000000153da000000000000009ea19c0000000000004a0730000000000000228a00400000000000101c80000000000000078385f000000000000380dd90000000000001a214e6000000000000c2d9420000000000005aca0f0000000000002a4b1e00000000000013b28e800000000000092befe0000000000004450000000000000001fcafd8000000000000ecb0000000000000006e1a1c00000000000033345c00000000000017ceb38000000000000b110300000000000005248a6000000000000263a8000000000000011c193800000000000083ec000000000000003d3de8 else 0x860e9c0000000000003f02e33800000000001d9ce58000000000000dea2e5a000000000006899235800000000003122600000000000001713ac6400000000000ad63638000000000005168c000000000000026379000000000000011f016c00000000000086b06a4000000000003f32acb000000000001da5fdd800000000000de8237000000000000685a0050000000000030ee2310000000000016f0785800000000000ac0a35c0000000000050a09260000000000025c79760000000000011b307800000000000084a5b1c000000000003e1f140000000000001d16600000000000000d9e03700000000000065fac00000000000002fb94c8000000000001654500000000000000a721438000000000004e2b01800000000000248d800) else (if j < 7 then 0x3835823a00000000001a890782c0000000000c8679d6800000000005e95962600000000002ca296940000000000150fa0dc800000000009efb7c0c00000000004aff33000000000000235fb3e0000000000010aec3e8000000000007dde105c00000000003b58579800000000001bfa15da00000000000d2ff5a24000000000063719a1800000000002edca65e000000000016148c5100000000000a66fe00000000000004e666c00000000000024ecdec0000000000011638c10000000000008300850000000000003daca00c00000000001d08106200000000000da9f2000000000000066e180080000000000306858cc000000000016c603dc00000000000ab658d400000000000509c44d8000000000025e81c00000000000011d2a1a0 else 0x14ccd237500000000009daa590000000000004aafd62b400000000023603e00000000000010c11d80500000000007ef2798000000000003c1c678000000000001c75d577a0000000000d79360018000000000660bb48f0000000000304cb6db400000000016dbc5ae20000000000ad123200000000000051e40a30000000000026be554000000000001253f887800000000008ab57f110000000000419a762700000000001f062dfa40000000000eab7a06000000000006ef9635f000000000034766dc0000000000018cc770000000000000bb887f46000000000058a014da000000000029e0cdd5800000000013c9510000000000000958f54c0000000000046a596210000000000215dfc0200000000000fc1f9d000000000000770d4000))) else (if j < 12 then (if j < 10 then (if j < 9 then 0x6f1e5171d80000000034cc3c1270000000001915ade024000000000beabc3b000000000005a92ee61b0000000002b057bb92000000000146ece40000000000009b421e80000000000049b9f51600000000002301c163c800000000109edb31800000000007e3f049a80000000003bedac4000000000001c71f60d48000000000d8016ae8c00000000066824ebba00000000030a496bca000000000171480f838000000000af3356600000000000531d22178000000000276cc568000000000012b30a66100000000008de4c6a640000000004349bbd5e0000000001fe7ea4c00000000000f209ae00000000000072beb2c80000000000366490e4900000000019c80eb1f0000000000c38086c800000000005ca5ae1b00000000002be68c3fc else 0x2206097100000000001034ef0f400000000007b8283c350000000003ad2f3c500000000001c039a44ff000000000d571e2edd80000000065a28c20c000000000306432ab06000000001709f2354a000000000af7c4116a0000000005388f33fa40000000027c2f1afda0000000012ecab7715000000000901a51f800000000004493434bf40000000020a181503a000000000f86a0c274000000000762febcc00000000003839a1001e000000001abeeed200000000000cb8c5f33500000000060cf9ac000000000002e0a8d5be40000000015e4fb9004000000000a692e70020000000004f332695580000000025a75028800000000011e66542000000000008823a699000000000040b542d228000000001ec0f1b250000000000e9d72f1a8) else (if j < 11 then 0x9ac1a6380b0000000049e04ca1da0000000023439abc34c000000010d4f7832a200000000808951737b000000003d580911a8000000001d46419400a00000000df82aba000000000006aa646e40f0000000032e29e7aba800000001846edda35800000000b94ea0fce6000000005865bc349c000000002a2a639e8000000000141c957f7f4000000009978c72aa400000000493100ec000000000022e729ea8b8000000010a4a58b40c000000007ef82a1140000000003c892fee30000000001cdc2c0705c00000000dc203e27d80000000068edd18a7a00000000320385b4000000000017d64b9c04800000000b5c37215a800000000569e450be00000000029464349050000000013aa92bd4000000000095eaef600000000000476c09633e else 0x293e0dc049a000000013b9a7b79c90000000096efd8a73800000000482e6b5e9280000000228449ec620000000010813b54900000000007e441cea81c00000003c5e9c7001b00000001cdca5312d500000000dcc3634a000000000069882a4ec3000000003271d92647e0000000181c853b78000000000b86268b2b000000000581f08a4a0000000002a1ccf7c0060000000141fc62ec000000000099db558b880000000049839c9d1f40000000231fa3db5be000000010c7c5b04c100000000804309ec02800000003d451d729e800000001d443d4a75e00000000dfa915823c000000006ad269d5900000000033040dc90000000000185cd0c3bbc00000000ba233897010000000058e0fb2af7000000002a6fa54078000000001442a2ca000)) else (if j < 14 then (if j < 13 then 0xa62222e57cc00000004f973a2168000000002620d3e250000000001243ba6ec46000000008bfb3b497d60000000430c6ed9af00000000201d0af2e4cc0000000f6156023348000000075da0d772c50000000386fff3a0bf00000001b06950857740000000cf0deabbd5e00000006323ddfba8000000002f778ef979b800000016b9b627b3800000000ae12880100200000005354a808ea0000000027e3aef4d8000000001317f3db468000000009238eca5e5c000000045fbdbb48000000000217e4bb74018000000100753e3e31c00000007ab96f99c6300000003ab990fc9ea00000001c195449e0000000000d71b60a82dc000000066ea0a058000000000313c1f98a640000000178d9197b4000000000b44455a4f9c0000000563a0bbf1c0 else 0x27c34a3d0aaf0000001313f9b079b10000000927344ccbfc0000000464288b108a600000021b4b36d8128000000102b4567640840000007c18f18ca0100000003b867ecf85800000001c8d103e12000000000db1981dc94a8000000691495ed18000000003264f561c800000000182abefd84ea0000000b96c2e2fa90000000058e99a2a34000000002aa1f980b27e0000001470e7abc35600000009cce51e4b8b80000004b2d2bacd2f0000000240a272e3b420000001146d166bae000000008481a54180980000003f83c2cd9b420000001e71779a69620000000e974f0b700000000006fe331d0f620000000359eff06900000000019b2391b82000000000c503ff5960000000005e677d2438a00000002d3bce0f761c00000015ac2b4aa01c) else (if j < 15 then 0x9183a10c631500000045e946744d4800000021964564d1b86000001022a51a820360000007c04c7b798e00000003b9302f035ee0000001c9dc2378951c000000dbec0f14fd3a00000069a1496bcc0000000032bb930e8dd9000000185d812ee93b4000000bb38b6b2380000000059e8ae731d800000002b2cc837b1f700000014bb684718ee40000009f471a6d02000000004c7a0df1972f00000024b7f4433a5000000011a0fb711fa280000008769f34e73400000004101f2ef60000000001f34e55fdc2b8000000efadf0f5bd50000000730c18674360000000373888ba4a000000001a8104702c400000000cb86b1629d0000000061ad3653fc000000002ee00561f017000000167e916525560000000acb4ca851c8000000052def6a89d86 else 0x1ff1c745b6350000000f5dc3266150480000076430f6fd04000000038e22afd37600000001b5c1482de000000000d28aeec3dd58000000654247c2e70000000030b2a93eb414600000176b4cfca38fb000000b4312a43781580000056a62b38a40800000029aa5b9395560000001408c14dbd4a00000009a1fd94cdfcd8000004a1a4f4750b100000023a08c9035a24000001120d004a9c5280000083bf870238000000003f55abfc2fb74000001e720577c300a000000ea27e94b2ca6000000708d38ba6a0000000036191b3b9000c000001a00546470700000000c7f1f925e6910000006017b850b5b10000002e2e09b6e9e700000016312a776f3c2000000aaa048d9072500000051fd384b14000000002765534fb5a580000012edcf0622400)))) else (if j < 24 then (if j < 20 then (if j < 18 then (if j < 17 then 0x6c17b798b1cc500000340dce4a69b2b8000019111048ee601800000c120b4320f440000005cfea7ace7580000002cc6fa8cff4f000000158f460fa5e06400000a615e281d83e0000004ff66a367855500000267f3b671805a00000128884ff63c080000008ec08f60cc36f0000044b8207b478660000021145aa8443e2800000fec494defb61c000007aa12e0f3c800000003b0639222d200000001c68a0999cf4a000000dac3afc3d964c000006948f9bd651fe0000032ab3e11a23610000018623ffbc9c00000000bbbe647e4c600000005a57cc08d1c48000002b78c8d8d74eb0000014ead4aacca5a800000a107d22431b8c000004d7a3950e574400000254698e2c90000000011eef29a908028000008a0a0901b0910000004267ea4169746 else 0x1617b489e8d82000000aa664e7faca00000005223f609976e00000027982239808ec200001315c8336801fa00000932f4310016528000046f0e4e981c2b00000223108682b7f1e0000107a949c6a18ac000007f11bc3782200000003d3ceefa3bc00000001d82e36e0ceada00000e38ab7eee86c1000006da5e5913ce000000034d5e9b2ef02a800001975767c58ae3a00000c44571d28fde5000005e913add5ca90000002d901a6ddcfd98000015f3a185edbb0000000a9362f2775430000005184dbcdddcf38000027456737a0d580000012eafcff8050fa0000091ceb3236002c80000463c148a4db000000021d4a124cb95a40000104b81fbaa01b8000007d932427af300000003c7b148eba6bf000001d20e5191f01d000000e073d24b2c300) else (if j < 19 then 0x460367b48fdc80000021c85395546f970000104cd601dcd8c8000007dd585156f460000003cb634f8dc230000001d4a81b4c3b75480000e21a1e5f3920f400006d144167c208ba0000349f33362e0220000019629459f6974200000c3edbed421a00000005e82f716af59c400002d96c42b260765000015fd63027a081f00000a9b40781bf5000000051d9f9712ffcc00000277a3f9900110a0000130a2bbe172003c000092eb54ac26d000000046da9a3a9f9d200000222b575b09c8060000107a47af7d1802000007f224fe7e6c80000003d4e0e6e7a450000001d8f8e417d145400000e40e8a47b8690000006df5eda90bea1800003504752beb9be60000198fbf7909fe6000000c52deb3048ecb800005f0fa8fbc0054000002dd3fcbf8db068 else 0xd78900e4c4780900006817086f6f427b8000324481ecd5a65a400018465ad91a760000000bb8e8061b5633f00005a918b8a69940280002bbbaf529822cb4000151df4979b204e00000a3240dfdd3730000004ec523ff4ee925800026082be72186e90000125cb5e6166d4da00008dd7be23723f160000447ab0416dcc238000210f49a72f08f900000ff5b593741f40000007b459a26f3c10000003b81d10306e07c80001cb9a0718a63b400000ddda02c63e680000006b15f2f2d46c60000033b01929a55380000018f2a936ce229800000c0a8721a34f50400005cfbe64ca5a7ea00002ce0564b468d94800015a8650ea17d6240000a73b5b2ef044c0000050b410d9cc78f0000026f1eedde38e4a400012cb0ed1f73a00000009118af39ec95ba)) else (if j < 22 then (if j < 21 then 0x285e9a42a1c8d7a000138303fdbed2e30000096e2d8ee795634c00048ec91c4451e6a2000233e66b0f6e988c00011085c9b156ac00000083b3b2d7d059d000003fa5602ab7031460001ec1b4c58de4f6f0000edcd757e63b225800072e95087e0010000003786bb77643b0100001ad4865c10458df0000cf6c587ee258c000006438ac0177ef880000306c4ec5540d000000176543677221d7c0000b4da215a9414f80000575fc29e6463f300002a36234705d071a000146471a5ebd8a4e80009d9ee73b6e65f280004c248513ae69b8000024c81c65092ad4800011c474aeedbc1ca0000895139b96b825800004253e6eadabc4000002009831fc237d000000f795568bb0a400000077946a4195cf80000039c109de515c6000001be49ef8b44affa else 0x75fcc9d06f5b0000003911e75f0769e680001b9a933f807dc1bc000d59e90905b11b9c0006751cc11fa85f0000031f875a961a0cc8000182af012807728e4000bb02d88e65d44000005a7117735ff478c0002bbcf84e22c39c48001526cb404229a58c000a3a81040e0de7000004f23c3889886ae00002644d35408a17dc80012813fa818cda0000008f2a3c33d76f01600045395d190832b7000021788c6a436a880000102eece354bfd6000007d3128cea852fa60003c872743768e0050001d436e4d6a6d12d8000e25ca56be9357c00006d6f0d866ab860000034e77242f2ccb00000199336ac8cb5ddb8000c5cff5d17c6e14c0005f9f57a91fb80c00002e39056cbf924800001657cd632ff6cf20000accbff94ce9e0d80005385985830f76b9) else (if j < 23 then 0x150dedccac735800000a30ed2d1cc251620004eeca647c29ce028002633624f16dbca1a00127d481470af60060008f2e3470d211efe000454c17f307116f1c002189c1e4a4e1f7e400103b33219e0ded750007daecaae98220400003cd2c5a8c7458e5c001d6f3484000380a6000e3e73c0b6f10a000006e48f613651b180000355df451d437ca980019d2e2dc745f4740000c7edf6a49706cd500060bd5bfca601f800002eceebeb97dfc15c0016a5e7f10625df80000af53d5e01da9a1580054d3f6a24d23fe2800290a83070760b5800013db188957e5180000099b2b2da7c4a19a0004a5b3fd305ed3e480023f8b7418c45d000001166d0f02f264efe00086b0457e52d50000004127737bb70981f0001f84514c94f4ef64000f3ec84f04963840 else 0x3acf9a521fd80680001c7c4f7a7f6b00a1000dcc05a9022661c00006aeb24275fb6c6400033c8a5411d9b2ccb00191473acee647ccd800c257ca90dae68800005e1ec8d076ecc900002d94dcd97118aa2f001612ff8092c99c00000ab09c2a57978a4240052d3b490c330c80000281be6ecd45eb1df00136c2215351542b4800967a881c84959a400048dd65d20f11283e0023482b8486305894001115616596519a000008458c76bebd3f24c00401467dc4bf84cc0001f06864b5266005b000f05741b21ae1e41000745c6b83e5e9df4c003855c2ba7dce7218001b46008e9d871000000d341f8e5e25aeb00006645959882c543d80031827ae6a34d6a660017f792ea5913a23f000b9a198150accb1d80059dbb1e4b0de0036002b7f1f0a41151484))) else (if j < 28 then (if j < 26 then (if j < 25 then 0xa0ee3a62e9e976ac004dff2c62cae0f7600025cd205ab9351900001251f2988445f9104008e0e7b973fe9170b0044d813611c90640000215ce3c00932a08f00102af695fdaaf1282007d5b9f9ca1cab916003cbf2f63aa7d6000001d6fc20ca0044851800e439715dbb67e09e006e9693a9b3808020003595e17e3fe0a2500019f6ddaf806887c4000c949ca2924b2fc080061874a09c5fb4911002f40f3afa57ed2d1c016e501193fe98500000b179dba0699de00c0055fbf59415c2ff140029a8395d968b600000142e70507fa70a800009c6e83e55dac1198004bc85a41b07628000024b63a15b85120d00011c8bf84bebfd69340089d6d5431d4b24980042c530a71d4b4906002057e57dd71adb0d800faaae1867a7087e400796af6d172a82a22 else 0x1afec049e103a128600d1757bfbad8862d0006593127abe19da72803141a405333fc6800017e2ab52d50ae640000b9512bd2727af8700059dc5a78d0b9139cc02b92ac2a5bacaa7be01520bc5eced8d4ddb00a3e918da399ed130004f79940d3752654c002688bbc087fb5fe9a012aeea849007d4c100090ef46216ffb5991004644ddb5d2a8d1b1c022116c841b13e27440108445f01e7c0bdc400801e405d1cf30156003e1c7c1fe0a84f40001e1c5c6319ffd8b9a00e98d9a7cba8e438000713832b924af52148036e267cd1dcdeeb0c01a9af5e308d8f580000ce59083553f2e16c006406148868835c0600307be6d2b7bc47e46017803e69c601d200000b641d001e5a73541005856ed3ecc46e1d3802ad1316fdf6e3a30c014c0a9cc9305cfc00) else (if j < 27 then 0x4723b1ee33242eb50022849ad37c2c3fb00010bf96c9475a294e680820560b6402560b8203f15c66c7c4f8131601e9b98cb9d387d37d80ed9a247860f44700007346ce6691d4db100037ed68e3c7fe2b8f101b2217019d93b93ce00d29d64617d35980800662d1e93fa39f800f03191784c617f281000180bdf27ab3af340000baa437b263d6d400005a8a2c2d90d42aec602beb8808cca80ca7a0154e0b9ad7936b22000a559e4e391b93f00005034cb8e057aa9800026e7969ee2fdf1de1012dee3bd94997b0de009272d810c66e9bdc0047084384bfb90c4fa02273cc10cd9035e60010b5bc082ad9b12558081abaa6be9bd802b403ee3d46f45b3c84c401e803f0e2e4ecb01300ecad96ded8c341d00072c8439ff8b0ea09c037aa4bf2139e89800 else 0xb841b846b8361d165059738d80447eb2c0002b6ce6ad0e4a1821241514c3d8321bb1e0480a3bd9641bbe647c0004f7c7be8eaaf9dd4002695d057b7aec3800012baeefe63138a93e209178a784b44db65200469cf162ea6c5c75f0224690bd75bd94828010a31cf67aea20e02e08134f6d26ec5dfc2103eb6ce164e43ce62381e70825ef5900149180ec62ec5e6cf90fee2072bb1f43c1e59400f037af238eddfa33cf001b068d58c1022f40200d1dc6dace7dc49249065d99d34391181abb0316ddf8790e8a1eb0017fcfdebb61f7b90000ba434dde0b9b5647a05a64311f54ac9330002bdd7f7228bd89a80015495f4647bd74388c0a5463963f64cadd6005033529f8ee0a155f026eacbd9813c4a477012e25a20b49ee4ea800929c8aa0beb8e3c00)) else (if j < 30 then (if j < 29 then 0x1d57a92590a93e5c000e4084ccef297b44be06ec1c11dd24971fe6235cb654ea22ebc90001a20a7596075357e7b0cb0930e5256f585ac8629c1f1e41216b2c682fe44c81292eb5c00017425c76e1e1285c000b4bc32dac0f585aa0057c603669c4b7df9802aa053a33903eaa43c14b360109f58c4c6bb0a0d81a5ab4dd31b5c84e1bd05debf0ee5c0025ee27cba3f8c5fbc0126b44fc518c19676608f1b538358b66b1438457da085f3ed7b2a4c21be4566d2e1c97a0010627f8951e090e25007f4b2603ae1a3288903dcee4acd05f647a801e02c8985d196551c00e924e518d7d6087310713300831f53f4fdb836f60c00ca5f15b3101aaf426d1302c516c20cf4a562c6df4048ff064a3d64f978e97b0a030dc350adf63eba9e417b89262e97548e000 else 0x499bbe8a7d39a460d123c504257f2dedb16a9161bd03d3fd28dda908724384dbfa97a760041ab1d9790def7f1411fe8cc05c339056e460f814b6fd9f90a05000788b06e2320bf430243a92404ee4b60b61b01c7586f38b506c02344dd3e6060056fa8ec8c6b7f1a00dc389bd1c0343a9cf0735a8b140019603d2d57e39406000c54367179c0d55c0805fd6e37dfb440bd4002e8ffacb52054bb060169f17adb7dda294000afd72ef86c354f9068556d1c2765059e9ee029803641e426b6f294142942f3da3720d00009cb5014752ae3d5c004c2054de8e0a1b9ee424fb0ac64df774266b11f6d4b4d2ba542e0f08b9f3fb80ef8d6406c43d292bfc04cb83b9e20f1e2397dee4a5e801000b42c9cc1be55c007c5eabe059a710e9c03c68f541185443f4be) else (if j < 31 then 0xb5f079e062e2c4e0005873d1b648dabac29cab0076db8376a1165314e7c63e448b67c0800a29bbd5485ad9b60ff4f0ccd0ac864203801266dbaac6b56cf660012ae5aef35cd118f000914c8e6c36a245004f46a1a1880c0ed0081022558b93ea449211e010b091caa0f0af0ee0081cda66745e69346653f185f643d64371a739eab49252b81ee71a00ee8453433ba4c943d673ef245f5626bc149c3859b7dccac1cf88051b639abe7e690138024d4fef355de8106c5006786037b5ff1a477603250ba118cb6360f0618744ed1fa5c2358380be2998c6d3bb5945885c6b9ea978816f83712cea9677ab26093d6915d43d64da6d406b000a9bcf4cb4066967d00527d40906ac7bb02262816684128d81f92c0137b2d7606dd2a8e2009778fe8f072a0b057e else 0x1d4228cba0a73d7d3a2e39e594e31b6ceac116eac118b34f91ee1c035cf5cbbfcb9b4a48dda29a401e5e954ab420cb86096e14395dbc0062f38acc790f286184b01bcc9f225a1a90b35763aaa6ac58e363e9c)))))
+def midTest (p : ℕ) : Bool :=
+  decide (p < 268435456) && (Nat.gcd p commonMultiple == 1)
 
-private def qValue (i : ℕ) := (qValueWord (i/32) >>> (73*(i%32))) % 9444732965739290427392
+set_option maxRecDepth 70000 in
+set_option maxHeartbeats 10000000 in
+private theorem common_checked :
+    ((List.range 16384).all fun i => commonMultiple%(i+1)==0)=true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
-private theorem pPacked : packed 2600 287 9 287 = expand 2600 pValue 0 288 := by
-  decide +kernel
+theorem mid_sound (p : ℕ) (hlarge : ¬ p ≤ 16384) (h : midTest p=true) : p.Prime := by
+  simp only [midTest,Bool.and_eq_true,decide_eq_true_eq,beq_iff_eq] at h
+  by_contra hc
+  let q := p.minFac
+  have hq : q.Prime := Nat.minFac_prime (by omega : p ≠ 1)
+  have hs := Nat.minFac_sq_le_self (by omega : 0 < p) hc
+  change q^2 ≤ p at hs
+  have bound : q ≤ 16384 := by nlinarith [h.1]
+  have hq0 := hq.pos
+  have hmem : q-1 ∈ List.range 16384 := List.mem_range.mpr (by omega)
+  have div := List.all_eq_true.mp common_checked (q-1) hmem
+  have dq : q ∣ commonMultiple := Nat.dvd_of_mod_eq_zero (by simpa [Nat.sub_add_cancel hq0] using div)
+  have bad := Nat.dvd_gcd (Nat.minFac_dvd p) dq
+  exact hq.not_dvd_one (h.2 ▸ bad)
 
-private theorem pCorrect (n : ℕ) (hn : n ≤ 287) : p n = pValue n := by
-  refine (ordinary_count hn).trans ?_
-  refine (packed_digit (w := 2600) (N := 287) (m := 287) (b := 9) (n := n) hn (Nat.pow_lt_pow_of_lt (by decide : 1 < 2) (by decide : 9*287 < 2600))).symm.trans ?_
-  rw [pPacked]
-  have hb (i : ℕ) : pValue i < 2^2600 :=
-    Nat.lt_of_lt_of_le (Nat.mod_lt _ (by decide : 0 < 4503599627370496))
-      (show (2:ℕ)^52 ≤ 2^2600 from Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 52 ≤ 2600))
-  simpa using (expand_digit 2600 pValue hb 288 n 0 (by omega))
+/-- This file has no third tier: every prime above 2^28 carries its own certificate. -/
+def bigTest (_p : ℕ) : Bool := false
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
-private theorem qPacked : packed 1001 1000 1 1000 = expand 1001 qValue 0 1001 := by
-  decide +kernel
+theorem big_sound (p : ℕ) (_hlarge : ¬ p ≤ 16384) (h : bigTest p=true) : p.Prime := by
+  simp [bigTest] at h
 
-private theorem qCorrect (n : ℕ) (hn : n ≤ 1000) : q n = qValue n := by
-  refine (distinct_count hn).trans ?_
-  refine (packed_digit (w := 1001) (N := 1000) (m := 1000) (b := 1) (n := n) hn (Nat.pow_lt_pow_of_lt (by decide : 1 < 2) (by decide : 1*1000 < 1001))).symm.trans ?_
-  rw [qPacked]
-  have hb (i : ℕ) : qValue i < 2^1001 :=
-    Nat.lt_of_lt_of_le (Nat.mod_lt _ (by decide : 0 < 9444732965739290427392))
-      (show (2:ℕ)^73 ≤ 2^1001 from Nat.pow_le_pow_right (by decide : 0 < 2) (by decide : 73 ≤ 1001))
-  simpa using (expand_digit 1001 qValue hb 1001 n 0 (by omega))
+def smallTest (p : ℕ) : Bool :=
+  if p ≤ 16384 then shortTest p else
+    if p < 268435456 then midTest p else bigTest p
 
-private def pm (k b e m : ℕ) : ℕ :=
-  match k with
-  | 0 => 1 % m
-  | d+1 =>
-    let r := pm d b (e/16) m
-    (r^16 % m * (b^(e%16) % m)) % m
-
-private theorem pm_eq (k : ℕ) (b e m : ℕ) (he : e < 16^k) :
-    pm k b e m = b^e % m := by
-  induction k generalizing e with
-  | zero =>
-    have : e = 0 := by simpa using he
-    subst e
-    simp [pm]
-  | succ k ih =>
-    have hdiv : e / 16 < 16^k := by rw [pow_succ] at he; omega
-    rw [pm,ih _ hdiv,← Nat.pow_mod,Nat.mod_mul_mod,Nat.mul_mod_mod,← pow_mul,← pow_add]
-    rw [show e / 16 * 16 + e % 16 = e by omega]
-
-
-private def powMod (a m e : ℕ) :=
-  if e < 16^19 then pm 19 a e m else a^e % m
-
-private theorem powMod_eq (a m e : ℕ) : powMod a m e = a^e % m := by
-  unfold powMod
-  split
-  · exact pm_eq _ _ _ _ (by assumption)
-  · rfl
-
-private theorem powMod_eq_one_iff {a m e : ℕ} (hm : 1 < m) :
-    powMod a m e = 1 ↔ (a : ZMod m) ^ e = 1 := by
-  rw [powMod_eq, ← Nat.cast_pow]
-  simpa only [Nat.cast_one, Nat.mod_eq_of_lt hm] using
-    (ZMod.natCast_eq_natCast_iff' (a ^ e) 1 m).symm
-
-private def primeTableWord (j : ℕ) : ℕ :=
-  (if j < 32 then (if j < 16 then (if j < 8 then (if j < 4 then (if j < 2 then (if j < 1 then 0x8d72800000000000004688c000000000000023336000000000000011939000000000000008c97800000000000004641400000000000002318e0000000000000118a3000000000000008c098000000000000045df4000000000000022e5e00000000000001155700000000000000893080000000000000448dc00000000000002226a000000000000010c870000000000000085ca8000000000000042a3c00000000000002114e0000000000000107e70000000000000083db8000000000000041d4c000000000000020d3e0000000000000106010000000000000082ce8000000000000040f940000000000000206fe00000000000001034f0000000000000080c480000000000000404bc00000000000002016e0000000000000100a3 else 0x9e66800000000000004ef7c000000000000027716000000000000013b0b000000000000009d16800000000000004df54000000000000026e52000000000000013705000000000000009afa800000000000004d5f4000000000000026122000000000000012fcd0000000000000097c1800000000000004bde4000000000000025e62000000000000012f2b000000000000009743800000000000004b89c0000000000000256ae00000000000001297d0000000000000093dd8000000000000049bbc000000000000024c820000000000000124450000000000000091b980000000000000488e400000000000002403a000000000000011fd1000000000000008f798000000000000047aac000000000000023cae000000000000011e3d) else (if j < 3 then 0xaf01800000000000005758c00000000000002b616000000000000015aeb00000000000000ac89800000000000005641c00000000000002af2e00000000000001568300000000000000ab128000000000000054e2c00000000000002a5e600000000000001514500000000000000a821800000000000005402c000000000000029c5a000000000000014d7300000000000000a5bc8000000000000052c3c0000000000000295d2000000000000014add00000000000000a4318000000000000052004000000000000028b6e0000000000000144e900000000000000a24280000000000000511fc00000000000002882600000000000001434700000000000000a086800000000000004fcac000000000000027d42000000000000013ddb else 0xc92f80000000000000646e400000000000003204a000000000000018f3b00000000000000c6e4800000000000006356c00000000000003139600000000000001885f00000000000000c4208000000000000061f64000000000000030e1a00000000000001824d00000000000000be2c800000000000005e52c00000000000002ee9e0000000000000176f300000000000000bafc800000000000005d2ec00000000000002e7aa00000000000001731100000000000000b8c5800000000000005c10400000000000002dc56000000000000016abd00000000000000b4c3800000000000005a13400000000000002ce7200000000000001654700000000000000b27a8000000000000058f2400000000000002c732000000000000015e51)) else (if j < 6 then (if j < 5 then 0xe02e800000000000006fee400000000000003772a00000000000001b9a700000000000000db86800000000000006dba4000000000000036cf200000000000001b57d00000000000000da73800000000000006cb6c000000000000035d7a00000000000001adeb00000000000000d5b7800000000000006a4fc00000000000003505600000000000001a66b00000000000000d2e68000000000000068d7400000000000003455e00000000000001a20d00000000000000d0738000000000000067fdc000000000000033eb6000000000000019ecb00000000000000ce938000000000000067094000000000000032f3600000000000001973300000000000000cb93800000000000006583c00000000000003277a00000000000001929d else 0x104428000000000000080d9400000000000004068a00000000000002013500000000000000fc30800000000000007e16400000000000003eb0a00000000000001f18300000000000000f7fb800000000000007b82400000000000003d87600000000000001ec0700000000000000f38f800000000000007982c00000000000003cb6600000000000001e3cd00000000000000f11c800000000000007882400000000000003c29200000000000001df5f00000000000000eca2800000000000007603c00000000000003abaa00000000000001d50f00000000000000e89880000000000000740ec000000000000039e6e00000000000001cdf300000000000000e480800000000000007229c000000000000038d7600000000000001c28f) else (if j < 7 then 0x12bb1800000000000009599c00000000000004ac2600000000000002556b000000000000012a898000000000000093f74000000000000049bbe000000000000023c11000000000000011df8800000000000008ef3c00000000000004716a0000000000000234710000000000000119af800000000000008c51c00000000000004627a000000000000022f8b0000000000000116c6800000000000008ad1c00000000000004559e0000000000000228550000000000000112048000000000000088f6400000000000004477a00000000000002226b0000000000000110ac80000000000000882440000000000000440360000000000000214d30000000000000108428000000000000082e9400000000000004172e000000000000020b5d else 0x1579780000000000000abc940000000000000557aa00000000000002aa390000000000000153a180000000000000a99cc000000000000054b5600000000000002a4cf00000000000001516780000000000000a866400000000000005414e000000000000028f310000000000000146d080000000000000a31bc000000000000050fc20000000000000280d9000000000000013dcc800000000000009edd400000000000004f5be000000000000027737000000000000013b0b800000000000009d05400000000000004e7160000000000000270590000000000000137dc800000000000009bedc00000000000004d816000000000000026a190000000000000132f5800000000000009955400000000000004c4c2000000000000025a29))) else (if j < 12 then (if j < 10 then (if j < 9 then 0x18f4580000000000000c787c000000000000062ebe0000000000000316670000000000000189cb80000000000000c24ec00000000000005fd9e00000000000002f815000000000000017ae480000000000000bd23c00000000000005d12a00000000000002e4990000000000000171e680000000000000b602400000000000005a2de00000000000002cccf00000000000001654780000000000000b2a2400000000000005935a00000000000002c89100000000000001642280000000000000b1df4000000000000058c2200000000000002c0bd000000000000015fc080000000000000afd9c000000000000057e4200000000000002bcf1000000000000015e1580000000000000aec74000000000000056e4200000000000002b35d else 0x1c85480000000000000e40440000000000000718ca000000000000037d1d00000000000001be5580000000000000deb4400000000000006df12000000000000036c3d00000000000001b4e080000000000000da05400000000000006ce3e000000000000035e3100000000000001aeb880000000000000d739c00000000000006b6d2000000000000035b2700000000000001acdc80000000000000d49d4000000000000069fc200000000000003437f00000000000001a18f80000000000000d012c000000000000067eb6000000000000033f29000000000000019e0e80000000000000cb93c000000000000065a1a000000000000032cc900000000000001954e80000000000000ca39c00000000000006506200000000000003240d) else (if j < 11 then 0x1f83680000000000000fc17c00000000000007ce1a00000000000003e6bf00000000000001ef3f80000000000000f621400000000000007aee200000000000003d67900000000000001e86180000000000000f29e400000000000007948a00000000000003c4bb00000000000001e20980000000000000f0bec00000000000007839200000000000003bfa700000000000001ddde80000000000000ee9cc00000000000007722a00000000000003b2f300000000000001d7cc80000000000000ea80c00000000000007502200000000000003a73f00000000000001d22c80000000000000e77cc000000000000073946000000000000039be700000000000001cd9480000000000000e632c000000000000072ca6000000000000039367 else 0x23e92800000000000011f26c00000000000008f2120000000000000476f9000000000000023a5a800000000000011774c00000000000008b32e00000000000004514f0000000000000227df80000000000001137dc0000000000000889ae00000000000004449b0000000000000221ba800000000000010dadc000000000000086302000000000000042ea10000000000000215c1800000000000010a69c000000000000083c7e000000000000041d37000000000000020bd3800000000000010588c00000000000008261200000000000004107100000000000002034580000000000001013240000000000000806de00000000000004002b00000000000001fe8680000000000000fe77400000000000007e90200000000000003f0fb)) else (if j < 14 then (if j < 13 then 0x2c84980000000000001634e40000000000000b11120000000000000581c500000000000002c0bd80000000000001600fc0000000000000acaf200000000000005561500000000000002a219800000000000014e2d40000000000000a677e00000000000004faa5000000000000027b5a8000000000000137dbc00000000000009b94a00000000000004dc69000000000000026cae800000000000013634c000000000000099abe00000000000004caa50000000000000263458000000000000130414000000000000097b0e00000000000004bc7d000000000000025998800000000000012aa74000000000000094e02000000000000049d3f000000000000024cba80000000000001242ac000000000000091f720000000000000483a3 else 0x32cc98000000000000195f2c0000000000000ca17e000000000000064d7d00000000000003253a800000000000018f9640000000000000c6d6a000000000000062b550000000000000314de80000000000001896040000000000000c435e000000000000060cdd0000000000000305d38000000000000180f640000000000000bf58200000000000005f34100000000000002f6d3800000000000017b3340000000000000bd2da00000000000005e5d900000000000002efbc80000000000001777c40000000000000b8b1a00000000000005c3e700000000000002dd6b800000000000016ac3c0000000000000b452a00000000000005a16f00000000000002cfe88000000000000167cfc0000000000000b333e000000000000059999) else (if j < 15 then 0x3ba0c80000000000001dbcb40000000000000edc4a00000000000007603d00000000000003b00480000000000001d76dc0000000000000eac7600000000000007423100000000000003a02980000000000001cc3540000000000000e5226000000000000071ebb0000000000000389af80000000000001c405c0000000000000e043a00000000000006ff2f00000000000003724580000000000001b667c0000000000000dac3e00000000000006cd9d0000000000000365b180000000000001b09440000000000000d7e8a00000000000006bc6300000000000003535480000000000001a7cac0000000000000d30120000000000000696bf000000000000033b4e800000000000019d54c0000000000000cde0e0000000000000665e1 else 0x4a04280000000000002449dc00000000000012237e00000000000008f371000000000000046326800000000000022d1740000000000001165c600000000000008a9b90000000000000450428000000000000221bac00000000000010e49a000000000000085fa30000000000000420a4800000000000020f8ac000000000000105d2a0000000000000819170000000000000404c9800000000000020250400000000000010080200000000000007fe8300000000000003fd2680000000000001fa5b40000000000000fc3ee00000000000007dd3100000000000003e97580000000000001f1a8c0000000000000f69b600000000000007a2cf00000000000003d12580000000000001e54140000000000000f29f2000000000000077519)))) else (if j < 24 then (if j < 20 then (if j < 18 then (if j < 17 then 0x5919f80000000000002c7ca400000000000016398a0000000000000b047f00000000000005807480000000000002b956400000000000015b6960000000000000ad5670000000000000560d980000000000002aff340000000000001567d60000000000000a7f8d000000000000053c1f8000000000000296f5c000000000000147e3e0000000000000a342f0000000000000511b280000000000002889c400000000000013cbbe00000000000009d67900000000000004eaec8000000000000273be40000000000001398ce00000000000009c8ed00000000000004dfe580000000000002698cc00000000000012e54200000000000009693500000000000004b2a280000000000002573a400000000000012ae1a000000000000094df3 else 0x6c03c80000000000003589f40000000000001a788a0000000000000d2c91000000000000069459800000000000034750c0000000000001a28920000000000000d1069000000000000068685800000000000033866c000000000000196e860000000000000ca5730000000000000650c18000000000000325bc40000000000001911820000000000000c86ff000000000000064374800000000000031e8b400000000000018e4c20000000000000c6ca10000000000000633ea80000000000003184340000000000001821c20000000000000c05e300000000000005ef1480000000000002e72040000000000001706720000000000000b724d00000000000005b50c80000000000002d928c00000000000016ac3e0000000000000b4bbf) else (if j < 19 then 0x891b6800000000000043b07400000000000021ba3200000000000010b58700000000000008592e800000000000042c67c000000000000215c1a000000000000109cf9000000000000084c8180000000000004012fc0000000000001fa43a0000000000000fcf3d00000000000007cab580000000000003e19a40000000000001f0cba0000000000000f6ee700000000000007ac8180000000000003d235c0000000000001e66e60000000000000f283d000000000000078b3780000000000003b9edc0000000000001dcb2e0000000000000ed7f90000000000000765e68000000000000394ae40000000000001c54a20000000000000e273500000000000007021d80000000000003798040000000000001bc3820000000000000ddf93 else 0xa438a8000000000000518d5c00000000000028ba420000000000001446cb0000000000000a209880000000000004f8ee400000000000027ad4a00000000000013c7cb00000000000009cef980000000000004e192400000000000026c3720000000000001339ff000000000000099ad980000000000004c9484000000000000262612000000000000130427000000000000095b6e80000000000004a16c40000000000002502160000000000001265d500000000000009215680000000000004855ac0000000000002422ba00000000000011f9d500000000000008fbb68000000000000475d84000000000000235cca000000000000119ab900000000000008cc4080000000000004644dc000000000000227dfa000000000000113887)) else (if j < 22 then (if j < 21 then 0xd776f80000000000006b357c0000000000003529360000000000001a93810000000000000cf6b4800000000000066b164000000000000331b32000000000000197d770000000000000c3b848000000000000610004000000000000307a360000000000001771e70000000000000ba6fc80000000000005cc1d40000000000002e2ed200000000000016f2c50000000000000b775380000000000005b748c0000000000002d8a6200000000000016bee70000000000000b520580000000000005a39ac0000000000002cd20200000000000015fb290000000000000afd51800000000000056b30c0000000000002b509200000000000015a0df0000000000000a87c4800000000000054203c00000000000029d69200000000000014899f else 0x10e30c800000000000086665c00000000000042f81e00000000000021724f000000000000109b9e8000000000000848dc40000000000004202f6000000000000207a61000000000000102bed80000000000007f6c240000000000003f0c220000000000001f60d90000000000000fa14b80000000000007c435c0000000000003e055a0000000000001efb1b0000000000000f6f7d800000000000079bbcc0000000000003c8d460000000000001df87f0000000000000efa7a800000000000076970c0000000000003a80be0000000000001d3a4f0000000000000e5e08800000000000072e594000000000000394ae60000000000001c21250000000000000de59480000000000006f206c0000000000003789820000000000001b31e1) else (if j < 23 then 0x1595e48000000000000ac236400000000000055f1560000000000002ad56500000000000014fdab8000000000000a6926400000000000052097600000000000028dd5f000000000000145d218000000000000a076ec0000000000004e52360000000000002713d3000000000000136ba480000000000009a36640000000000004cbfe600000000000025db5100000000000012e22c800000000000095bd440000000000004ad81a000000000000254377000000000000126240800000000000092ec840000000000004927660000000000002435a5000000000000120bc080000000000008fdfbc000000000000468bc6000000000000232813000000000000117dc780000000000008aaba4000000000000454b6200000000000022608d else 0x1b43528000000000000da0b840000000000006b36420000000000003593ad0000000000001a7bcf8000000000000d30064000000000000680aee00000000000033f78d00000000000019ce7a8000000000000ce3b8400000000000066c69a0000000000003291e30000000000001918fb8000000000000c5f28400000000000062ea0600000000000030f03500000000000018678f8000000000000c2a51400000000000060526a00000000000030281300000000000017fe1c8000000000000be3f9c0000000000005eea460000000000002f27a1000000000000177f998000000000000bb44ac0000000000005a08060000000000002c11fd0000000000001602b18000000000000ae7d4400000000000057318e0000000000002b3a69))) else (if j < 28 then (if j < 26 then (if j < 25 then 0x219b1e80000000000010b19f40000000000008589ee00000000000041f68700000000000020f4b98000000000001064f4400000000000081e98600000000000040b0e90000000000001fb4858000000000000fd17bc0000000000007e3faa0000000000003e570f0000000000001efb278000000000000f6f7dc0000000000007ad4220000000000003d3f690000000000001e84718000000000000eea53c000000000000770db60000000000003a07710000000000001cf2998000000000000e77bd400000000000072000200000000000038ee890000000000001c2c838000000000000e1092c0000000000006fc24e00000000000037925f0000000000001bc81b8000000000000dd3e040000000000006e1cc200000000000036fccb else 0x2bb0b080000000000015beed4000000000000ad661a0000000000005586250000000000002932148000000000001492c64000000000000a3e6da0000000000004f8e7d0000000000002713d38000000000001381c240000000000009a96820000000000004c90a900000000000026412f800000000000131d4040000000000009582520000000000004aa8c9000000000000253d97800000000000124eddc0000000000009267ca00000000000048cd6d00000000000023cd5f80000000000011c1a6c0000000000008d5362000000000000465fc50000000000002300fa800000000000117b5c40000000000008bd1e200000000000045bc8d00000000000022da83800000000000115a75c000000000000878b72000000000000434dd9) else (if j < 27 then 0x3beddc8000000000001dd595c000000000000ed198e000000000000766eaf0000000000003a7fa58000000000001c91ac4000000000000e47f6a0000000000007234490000000000003810ec8000000000001ba45c4000000000000dc73360000000000006e1a1f00000000000036a2b68000000000001aae83c000000000000d36d0600000000000067cac9000000000000337c178000000000001992664000000000000cb967e000000000000654a3300000000000032974b800000000000190c93c000000000000c8408200000000000062e4f5000000000000309de280000000000017d6dac000000000000bda91e0000000000005d5b130000000000002cd17980000000000016349b4000000000000b18476000000000000587971 else 0x4f38cb800000000000279b8240000000000013b28ea00000000000099215300000000000049b69280000000000023d31040000000000011d1e560000000000008c35c700000000000044cb8e80000000000022208840000000000010cccba00000000000085ee7b00000000000042c4f780000000000021129f400000000000106832e0000000000007f660d0000000000003f963e8000000000001fb485c000000000000fd7e660000000000007e767f0000000000003eb82f8000000000001f53eb4000000000000fa611e0000000000007d0b910000000000003e570f8000000000001e9d6f4000000000000f3fcee00000000000079bf430000000000003cd4d98000000000001e61534000000000000f1fbaa00000000000078d0f9)) else (if j < 30 then (if j < 29 then 0x747eca80000000000039ae5d4000000000001c38a82000000000000e13ccb000000000000702c0080000000000037f339c000000000001bd2aa2000000000000dd3ae30000000000006bd6268000000000003484004000000000001a27512000000000000cda91d0000000000006688dc800000000000324aeec000000000001896166000000000000c33ee1000000000000618d14800000000000307369400000000000180cab2000000000000c047330000000000005fca9c8000000000002e0d5b40000000000016e8cda000000000000b669650000000000005acd228000000000002cb0d54000000000001609b0e000000000000ac01030000000000005519eb8000000000002a2a58c000000000001499152000000000000a334bf else 0xb13fad80000000000058457e4000000000002c06a860000000000015eef67000000000000ae2b8f800000000000551fbac000000000002a8317a00000000000153da4d000000000000a774df800000000000539b89400000000000297d8b20000000000014857030000000000009988e68000000000004c9b9ec0000000000025a57960000000000012b4ac900000000000090a69280000000000046e57ac00000000000234a86e00000000000112dad100000000000088a5ca800000000000444110c00000000000214a8d60000000000010a13a3000000000000824778800000000000407239c00000000000202d552000000000000fb076d0000000000007876658000000000003c2c98c000000000001e0e192000000000000ea1637) else (if j < 31 then 0x1176d7f8000000000008ad3ae40000000000044b6b46000000000002237cad00000000000111a0df800000000000861e0e4000000000003fe8822000000000001fd6a13000000000000f5550f80000000000077bfc04000000000003b8f14e000000000001dc421d000000000000e13ccb800000000000708d61c0000000000037c7072000000000001bdf151000000000000de46748000000000006e4d8340000000000036f3f4a000000000001b40a5f000000000000d13df5800000000000684e8fc00000000000338a9fe0000000000018d65d7000000000000c66a018000000000006317eac0000000000030b77d20000000000017be0c7000000000000b69ac28000000000005aff7b4000000000002d7256600000000000168e279 else 0x197f3ea800000000000cbebb84000000000006491eea000000000003214ddd0000000000018c62c0800000000000c0318a4000000000005ff4b8a000000000002fb99af000000000001744620800000000000b8891cc000000000005aff782000000000002d4427900000000000163cc4a800000000000b146cdc000000000005405caa0000000000029fa1550000000000014ba4f9800000000000a3af29c0000000000051bd6320000000000028bd50500000000000144506f8000000000009e6e094000000000004ecc1ae000000000002746db3000000000001336fa080000000000099373dc000000000004a19a820000000000024d3691000000000001246c73800000000000915a22c00000000000488367a000000000002326da5))))) else (if j < 48 then (if j < 40 then (if j < 36 then (if j < 34 then (if j < 33 then 0x2d4881980000000000158674b400000000000ac0a8420000000000052102010000000000027b9b748000000000013dc1694000000000009e78a32000000000004f206bb00000000000273c011800000000001374954400000000000972b1160000000000046ce97f00000000000230e88d80000000000115a2bf40000000000089c222e00000000000434dd9100000000000214ceda800000000001084847c0000000000083757860000000000041ac52f000000000001f4fb8b800000000000f4b8bf400000000000769249a000000000003aad5e7000000000001c9c8d8800000000000e49fb2c000000000006f2fb720000000000036d6547000000000001b36daa800000000000d72b2fc000000000006a93126000000000003354e11 else 0x53763568000000000028700b04000000000013781f06000000000009bbba8b000000000004c9e4358000000000024fbe2f4000000000012204ca6000000000008f931070000000000044ad60b8000000000021df943c000000000010d60d5e0000000000080e5329000000000003f32dde800000000001e65c48c00000000000ed2fef6000000000007415357000000000003a08f87800000000001bd05a7c00000000000db9baaa000000000006dc25330000000000035cc115800000000001a5313a400000000000d0b40460000000000068264210000000000031080f88000000000018771b5400000000000bcc55c2000000000005d3f583000000000002e5eed68000000000016f2f88400000000000b783e7e000000000005b4101f) else (if j < 35 then 0x931eb8d80000000000475383a40000000000238d619a000000000010e6b1a300000000000865c53f800000000004307519c0000000000213d4696000000000010504b9b0000000000080f8dd3800000000003df731f400000000001e97feda00000000000f16037f0000000000076739638000000000037bcdc9400000000001b3f9a8e00000000000d98a36f000000000006be3395800000000003413210c000000000019f72b9200000000000cdf98770000000000066d48e8800000000003214ddd4000000000018cd403200000000000c605a830000000000062620a38000000000030fe918c0000000000174ca14200000000000b4c62b70000000000058811b1800000000002bddece4000000000015ac6d7e00000000000ad16ec5 else 0x11363a638000000000083021b7c0000000000406ccce200000000001ef0714700000000000e840aa4800000000007334f0cc000000000036d5b9b600000000001b251ff900000000000d780a42800000000006858a1ec00000000003370c256000000000018b227af00000000000b75d563800000000005b1bebe400000000002d57e03e0000000000164967dd00000000000b13cf7b8000000000055b75d3c00000000002ad39b6200000000001530cf1f00000000000a737128800000000005376356c0000000000297db24a0000000000143e0a11000000000009e6e094800000000004ea06a14000000000025e81c0e000000000012b1ecbf000000000009537fde800000000004a7227d40000000000251f6f0e000000000012825dc3)) else (if j < 38 then (if j < 37 then 0x215fadca800000000010983514c00000000008338f53200000000003f9af10300000000001fa6b58380000000000f492a35400000000007a14cc4600000000003ce4721900000000001e4755e380000000000f05417d4000000000074bbc5ae000000000037f6d18900000000001bf0b34580000000000d369a71c0000000000659d5f3600000000002fde20bb0000000000176e7d7180000000000ba7f17dc00000000005ba9f4b600000000002d8c15d7000000000016abf01f80000000000b0a46624000000000057d0941e00000000002bdfbe7f0000000000156eadaa80000000000a66fe604000000000050ff616a000000000026ed1a01000000000012b99d688000000000093b37b0c000000000048f21466000000000022c738bd else 0x51f9b2ec80000000002792a203c000000000136bac1960000000000958f54cf000000000046a5c8f080000000002333d46ac0000000000fc20297200000000007ac5279f00000000003cbc9c3c80000000001dcb3e0940000000000ee1a83020000000000770a17a700000000003a5ee5d180000000001cc5fd60c0000000000dc4326d600000000006daca6f50000000000359133c280000000001a98dc1340000000000c867c11200000000006283c01f000000000030867974800000000017a565a2c0000000000a336565e00000000004fdc20df000000000025881825800000000012c05c9240000000000911e080a000000000047e385f30000000000236046b38000000000113d2515c00000000008715b95a000000000042d9f5df) else (if j < 39 then 0xb442e771800000000056b09ac2c0000000002b102362200000000014edaa47d0000000000a3cb069580000000004f451b9b400000000026be5565200000000011f9c499700000000008337de8380000000003f6ca65340000000001f92df3120000000000f32e246100000000007979387980000000003c3f837340000000001d86542320000000000eb09e9ef000000000074400a91800000000039aad95540000000001c2aca8f60000000000e0b9870300000000006ba683a6800000000034ca52f4c0000000001a3b371020000000000c831de2300000000006333b0a380000000003158e064c00000000018a6edbaa0000000000bb887f49000000000058b4869e80000000002b7f9bfac00000000015834348a0000000000a786e09d else 0x2f2529e6e800000000170c97e77c000000000acd749ada00000000055eea4219000000000298e9132f80000000013b0c09f1c0000000009b0f04c8e00000000046f263a190000000001fe7ea7338000000000f20f6c36c00000000072d06a786000000000366491ccf00000000019c80eb228000000000c43f3eed40000000005d6d496e60000000002be68c4610000000001549b8dad8000000000a6b4cb5e400000000051cb5103e00000000028915f62d0000000001427e7c6180000000009daea03840000000004aafdef2600000000021823b0190000000000f073c3fa800000000071eeee94c000000000385ef9fe6000000000198d0de130000000000c8bc0cb0800000000060996f4040000000002ef5f60b600000000016dbc8281))) else (if j < 44 then (if j < 42 then (if j < 41 then 0xb82a356fe80000000059d2fd03d4000000002cb256d7ea0000000015e85bbb41000000000a697f75ed8000000004dcf5da8d40000000025a7509cc60000000011e7c95fe50000000008ce4b3530800000000403357fa24000000001f0189455a000000000f758d50270000000007b0578aa88000000003a75cc4914000000001bc794644a000000000d4cc1d5e90000000005f55e1e408000000002d4978c75400000000152aa9bb1e000000000a376722730000000004db8e644a80000000026d30ecdf40000000012974c391a0000000008c0705dd9000000000428df7cdc8000000002081047754000000000fca06061e00000000077db5884d0000000003690c14428000000001b02645324000000000cd049d77e000000000662e38767 else 0x2a651f3f778000000014fa74831b400000000a5190f124e000000004f66d06f9500000000257abbd8268000000011dbf6ea894000000008818318cd600000000429c373f13000000001e122acea2800000000ecda8ae38c00000000700e6e5fa60000000032d14610ad0000000018ed2e2e60800000000c190cbc4fc000000005fcbbfd8ce000000002fb5989ba9000000001709f25f8c800000000a80f9cb85400000000522d80bf4200000000283fc2f8b10000000013e20234a080000000097655bbc4400000000465a2315fa00000000224a2f637d000000000f86a0c58780000000070799618ec00000000357ddda652000000001aa0064091000000000d0e92058e80000000065d0b3bedc00000000318c7e935e000000001833e6f639) else (if j < 43 then 0x9858d10e5f80000000435776676140000000214dd3b52da00000000f56e85b183000000007519d0d31880000000383cf94c40400000001bf055749ce00000000d1e8a195690000000065c53cf5788000000030b75505afc000000018497ac96f200000000c1d873c5670000000059164cb038800000002a651f3f77c0000000145501a502e0000000095310bc60f000000004a09a73d408000000022e729ea8bc0000000112a15be4ea000000008801da9a4d000000003f98749a94800000001cdc2c2b7c400000000dc4493f482000000006b142cad0f000000003477ceeddb8000000019ca387cfec00000000c80e179b3e000000006171b4da2900000000308af7824e80000000182ff6b0acc00000000bcabce727600000000569ed2c963 else 0x202b2c8b94780000000fc8839d505400000007a2bac9565e00000003c5e9c707c100000001b9d2d75fa080000000c9c7649d94c000000060721de36ea00000002d010ff5f0d00000001607c22af9180000000a723d983dbc0000000507f84c067a0000000250dc4a9d5f0000000118fd1f566d8000000088ea05e2984000000043270472f8a0000000201208f29d700000000f51475cd8d80000000778bb6c497c00000003a88d9f0fe600000001bff71bb41900000000d5a4d3ae338000000069dfb719ad40000000340b75a996a00000001982a84863300000000c756974e61800000006173430f4f400000002cfaa8ad9fe0000000163ecd835fb00000000b1c2a864e08000000054e3d53a854000000028854594002000000013585ed7963)) else (if j < 46 then (if j < 45 then 0x6786f615b1c80000002f01202b8b8400000016b9baca75720000000ae1288010e90000000505d8dc0c108000000263149112d7c00000012be7645c3da00000009238eca5fdd000000042fca0044b6800000020af34b62b340000000f5880bc5cee000000079b0eecb68b00000003b47c89bd1a80000001d606da1a0ec0000000dbac84cdb9a000000066eb507d1cd000000031f208d0719800000017d1eada3e5c0000000bb634e2eda600000005d2e7ae058d00000002c6811ff9c08000000158e82efc7140000000a4ff4ee5a3a00000004ee69ede727000000026e0a0bbd6180000001369d78965f4000000097bcdd440ee00000004a915350a7d0000000241735b317c800000011ac1ec01e8c00000008a1127b18820000000420c9637853 else 0x16dc968ba0ac8000000b1d334547b9c000000559ad8b84ca60000002aa1f980b3a700000014c827bfbdd88000000a092554c67040000004f3b28bee352000000273394cb77bd0000001368a7e520ea8000000970aac4a20ac000000491f9add683a000000228da2ce6cdd000000109035318cc680000007b1f1157f0dc00000037f198e87b1a00000018eb4f4ae9850000000c507d3cc02980000006244d40f60940000002f378a0318be000000175395ddafdf0000000ad615a55013800000056699d3e734c0000002620d40489c2000000124d3d79aad100000008bfe4fd15728000000443f88ebcc940000002186376cd81a0000000f615602334b00000007a8feb943f280000003cd348d8ec940000001bba9350c9ce0000000d092d8c32c3) else (if j < 47 then 0x5659906fbb0180000027d1c69b40ca400000131e837cdaf4a00000092dfd5f0498100000046edd25d89458000002341f6efce4f400000107f8ec9b167a0000008203e93eeb3d0000003e7fd55dc7b08000001df5be1eb7adc000000df9cc2cb8e320000006e952d3873630000003738890b4feb8000001a836532e5dc4000000cbb42bb08fd60000005dd2d0bec24f0000002cfd22e1d96780000014c0dff2727940000009f0d28f5870a0000004c552648fe3100000024f411472a728000001190a22e44a3400000086d2cde3f656000000433e96ce955d00000020a96f82f4038000000f831e5a16f7c000000723440f8893a000000348a4af8cb4900000019327ab0e4738000000c358d43c346400000060aafbf615fa0000002e5b0ddd4b39 else 0xd8a13531ead080000068c909e622eb4000003400a8c95608e0000018fe3f69e9451000000bf1e2dcc10878000005d4a4fa972a6c000002d9c651dbf7fa000001674098444bfd000000b19111623229800000565470c85f124000002ab8d9197751e0000015540f4430983000000a3fa7097fca38000005010096e09d8c0000027736a5bcd3de0000012edcf062244d0000008f0a92b576268000004760b248513ec0000022f4a33a26a5e0000010cb22b282a19000000811528d52fbf8000003e0263edb78d4000001dc981826428e000000e4ee11bc6b2b0000006e94652991b580000036fb0438539dc000001b64fedf8f5ea000000d34292d7d22300000062382ae1fb0b8000002ece2e8498cf400000167db5c0ff0a2000000b3d15df8f467)))) else (if j < 56 then (if j < 52 then (if j < 50 then (if j < 49 then 0x29da69fc53dd48000014ead4aacdf7bc000009af472a1cae8e000004a8d3266f5e330000023dde535362ef800001141e581ab0bc4000008a0a0901d545e000003d770ccf87f4f000001d90c3dbf73cf800000eb586c334056c0000071cb9fe4c6276000003572a29d5e3b5000001a6db20a45351800000d28aeec3e57f4000006542b802c8cee000002d0c4ace0273d000001677ab8854e3b800000b1729f9702ecc0000056a62b38ebf120000029aa5b96238e9000001408c157847e78000009a1fd94ce0074000004a1a5b99701820000024bd62dc1a79d000001151004b4cf96800000897039966bdbc000003f55abfc457c2000001f46e0d2ff9bd000000f3902c7026f78000007513f4a5ab74400000384de6478c676000001b7ac695d32bd else 0x7506c07fcda5380000381d4f8766f1ac00001b05fd85937ae600000d0373929ae67f0000065fead648c6028000030482d0c83d49c0000173fa9eb67c7b600000b6da2e7a3942300000563d1b531f5b580000298578a077619400001417c60929bd9e000009fecd46cf44cd000004e613432d05ce8000026b92bf16ca7d40000133f9db38c8f4200000987744322e199000004a2213fd8f0238000023b023d833ce140000112e081eddaa6e00000878255879fd6d000003fb38cd047c35800001ea84b83e6b1ac00000ec64014ac1bda0000075aee4b8105630000038d19dbf7eaa6800001b5cb8f3cc96ec00000d291f37aca402000006595788c854590000030c47ff7938c080000177f075b82fcac00000b4af9811a3d76000005a227c983d7b9) else (if j < 51 then 0x16eafad5e69f9280000b131dcb45a847400005533291267f8ce00002911fb07c69795000013cc79800a859c8000098b227d1f399d400004997a1d90db25a0000237acb5ad14b4500001118843416df3380000884a9395dfcc0400003f90bda8e92b2e00001e9e777d21894700000ec9a478bb8f4c800007219420202b96c000036d2f2c90ae85200001a6af7b625c19b00000cbabb3e2c5760800006352b740f278e400002f48cae8fc4756000016cf2ec275f62500000af9d8809d95c880000549b17a7482284000029805e90e858d20000146136f377764100000989903fb4364c8000048e7bda0f0db0c0000231e171570a56e000010f2124974e3390000082672ca21da208000040e25140de7a6c00001f65000f94661600000f1ec523ae9d6f else 0x41393b9e626c6380001f7561455c615240000f30a37b6d1375e0000774fd79b9bfa6f00003a95a6335c4c7a80001b451059f0974fc0000d27cccdb80444a0000658a642dd53f29000030fb6fb5086801800017a0bdc5add8eac0000b688964139bc72000057f591496f37e900002a6d01e098f8c7800014769fa3508c75c00009dee1d070244b600004c28aef85e6761000024c95c37ac2c6e800011b6afb0f0325fc000088ad5d6e4c92e6000042bb068dc7691100001fc894030f252a80000fa10c0d03b71dc00007a9c1d105a2c9a00003b1f1c82fa2ecf00001c8318f1b78d4380000dbebdb5252d13c00006d659b541da62a0000354425db3b5aeb00001a82775e3978c080000cc7dfbc86122d400005f44b3ad1d56a600002f87d60881df49)) else (if j < 54 then (if j < 53 then 0xc91d69187f0120800063e7f3a02aa7b140002eeb1ca0f9d0dc200016a462e2fe32aa50000b48bcdc1e22a8f8000560884796c5bb5400028ecb2f50954f5200013b1491e2f422cd00009846af677b6cdb80004accac4fd8db3040002375ef88e6d8f76000111eac105b7aa5f0000846646d896220c80003fd6d64dd0922140001ed1668a111169a0000ee07440f7bad2f000072eb7e1e195a158000377681e169071940001ac91e7fddb933a0000cec064a9902e95000063caa4db61af278000302a1c868d3d5a4000173f22459ea16ee0000b3887ab8a1adab000056a1943a860958800029cf4a7877a83ac000143b19d747a48d600009bc7bbaa4d331d00004b40010bf496d0800025961da3ee892140001180f91ed993702000087622821f7ca03 else 0x25b8c25e00baef18001250c1bc8939fa240008d841e20261410a000442172b84c0646500020ececb6c1acfe68000fe9580aadc2ac5c0007b0768830703a060003b73a81600a46bb0001cd82d533aa6db68000de1aeddf2022aac0006b52aedd1085fc600033db161fb916ce7000190e2b005dfdb318000c1ee727d317cf8c0005d9c8a2654ff6b60002d368856e229ac700015d7f61b9a58a4e8000a8d88dd342d1d840005191c6b1e7c50820002768ef02dd8f021000130921fad4d239580009320aff78fe3f240004719edf54bb1e7600022544e77dcfa0a10001094f9bace8614a800080288aab00c4e2c0003de566466e6fa2e0001de51aaec0fbc370000e70b1ae646c9b080006f927be2d13a87400035e29223613e0b20001a79c4089bac751) else (if j < 55 then 0x6acf4c710e1a85980033a95a416256bb740018fc3ad4b5732832000c1595175980854f0005d81fab258dc8bc8002d388bc146dc353c0015de7c2714fa709e000a98ccf2ff116aad00051d408207071dc28002792195fb44e1884001322939d099800960009479f27ba34b9ab0004a04fea064af6bb80023ca8f0cf67f4e7c00114e576bce02720200085e24141e87848100040bbb38d54467448001f4c4d76c466b074000f21c9d0dda3c14e00075112e0e2b5a0af0003897295ecec00198001b5bc361c30710cc000d39dc90bcbd3d96000664cdab2810d7af0003173fd7467b150680017e939f03d87b184000b99e3939ac368a6000595f358cc2697510002b33fbf50d8fae180014e1a27b7dac5f0c000a17d4163d13d4c60004e0f84cf7cf14b9 else 0x127d4814725f75a48008f2e3470d2127254004557ba2b71f045c2002189c1ea7190fa7d00103b33a9fd781abf8007daecadcde446494003cd2c5a938c3d62e001d6f348d830e6717000e3e73c17c41f8548006e48f61365d78ddc00355df451da2d8bc20019d3351cec134391000c7edf6a9581387580060bd5bfca601fb9c002eceebebc0aeb4f60016a5e7f645acf6ed000af53d5e01da9ff680054f0f71d7d1af3b400290a830778defd520013db188e174acc6500099b2b2da8aaca388004a5b52809fdb36dc0023f8b74557b6cc6e001168b7423c87c5bf00086b0457e52d5001800412850b1d772f1d4001f847ed229968e42000f3ec84f0979988100075fcca669f321108003911e79cf49fa8c4001ba99eb6d89f8cba000dcd499fc03f3563))) else (if j < 60 then (if j < 58 then (if j < 57 then 0x33ce4251951ccc2d80191473ad0d0811e2400c257caa3e0fc54e2005e1eddc9f99069d9002d97c5678bd05fd8801612ff809371de53400ab0a28c2d64a7fea0052d3b5a18205229500281be6ecf0be43d380136c22203a644a61400967a881c84959a420048dd65d20f11283f00234833b747e5727380111562aaf920388dc008472bb2790ede76600401468046f33e5ff001f06864b83ae7df7800f05741b22a2affac00745c79c6fcf8cdfe003855c2ba82b1d259001b4c0999739793aa800d341f8e5e29f5e84006648d9812d32981e0031827b12b88989190017fd9bf52f2425e9800b9a198153325aaa40059dbb1e4dead2f16002b82da306969e7f100150ea14c8eb75f7e800a30ed8e2fd57c714004f031a89a0a35db2002633624f177dd5f1 else 0x8e0e802d4e4b9b2e8044d813637d531d9c40215ce3c9a794c43aa0102b324860303e5ef007d5b9faa6334df9b803cbf5ff6f8ab4054401d6fc24bbd8c3a29200e43ce7f90bbdbccf006e96f4d04fdc40c8803595e36eada46869c019f6ebc5213d0e15600c949cb8cbd4cae9100618b7c40468056c8802f40f3afa57ed9804016e501193fe985c4e00b179dba069b4d8e70055fbf59415c31c258029a8396345d51e5ac0142e7e66207b90d16009c6e83e55dac12c1004bc85a41b07628008024b7cac7d350fb4d4011c8bf84bebfdb8720089d6d769ff3d13ed0042c530a75a92732f802057e59c3b3cb074400faaae1867a77da7200796af6d73f572cbb003acf9a5220290c6b801c7c4ff8ba7ae450400dcc2444b617063c6006af166efcbb63035) else (if j < 59 then 0x17e2ae553a1887e5680b9512bd282565c00c059dc5a78d0b9b4b6202b92ace6ce8a8ba4501520bcbd0847c571e80a3e918da39a28100c04f79b0648d5ef431e02688c2cb5865a3125012aeee09f83cf65558090ef462170a39be4404644ddb63811a552a022116d408df1c39cb010844601558b9b56e80801e70f06b20e1aa403e1c7db96264697ae01e1c5ca7b52132e5d00e98d9a8283528f9280713833cb9134bac54036e40708d81f8e02601a9af5e308d8f7f9f00ce59083555a2f70a806406148f49386f48c0307be6d2b7bda51ee01780438dcd7d11c5100b641d392ab6af0ed8058595aa0f41b75f7402ad1316fdf6e3a41a014c0a9cc958e37be300a0ee3aba29fd712e804dff2c62cae0f781c025cd205ab9351900a01251f2988446236d9 else 0x3f15c66c7f123672581e9b98ce98ca606c640ed9a24786190b308207346ce66921a0782f037ed68efea6090f0f81b2217235bb08028cc0d29d65da62f15a58e0662d1ef45ac73e69703191790277d1ae8b78180bf832cceaf0e7d40baa438969547c2eb205a8a2c2d90d43d46d02beb8811529eaf7c48154e0babfe5bc1ad0c0a559e4e6695e1e2d605034cb8e069d57e55026e799a1480b93837812dee3bdbaa5a6a7a409272d81649161fb2604708498989d44f9a702273ddbd4402c36b7810b5bc1ad8739f1dec081abaa6be9bd8037e03ee3d46f5e5de616d01e803f12572f5ca9e80ecada3a2845d7d48c072c8460a60b4d514a037aa4bf3246e3f42f01afec04b41ad821df80d1757bfd47919c7dc06593127abe1a63f1203141a40ccc483bd9b)) else (if j < 62 then (if j < 61 then 0x9ef8f81b364563ea384d2ba0af6f5d8700142575ddfcc627152a16122f14f09689b6ca4108d39e2c5d4fb4f2558448d217aed056cf1e421463a04842ffde56a10269eda5318430faf07d6d9c51f7bb78b5983ce104bdeb200296d41d8c5d8bcd9f22f1660e57641fc5c4ccdc1706f5e471dbc16fdd778360d1ae4b23be1c79c1a3b8db6679e602ede0cbb33a687223619e1062dbbf0f22444f2d182ff9fbd76c3f01b754174869bbd4798095d60b4c8623ea95926605057baff9a67cd99cb782a92beae4d97af5d041514c3d8321bb245e60a5463a992a4ea35b70503354a65d45d1b32826eacbf8881886a90c12e25ded58b9a7d8020929c8aa0beba534db04723b2d6a3ee563be822849ad37d0f3c3fa410bf96cd951e0d2d1208205fc0eca1a85c11 else 0x1961262b2bba8d83c78c53853d9cdbac8b86c5fc89902525f90f2ce2e84b8ede201c995fd1697865b581f96ddde8af8c06cd3896fbf51c5540ae33a8a88100da2966c0e38bea410ec7141b034b569bbaa87d89c37a0bbd7e1dcbe044bdc4f9747f21b506a24d68db3c94087a23911e36a847cd6c1705688afb410be7f3e9bf04437c8acda5c39ebcd620c4ff12a3c121c6210fe964c075c5b8013287b9dfd411808fcdf343c059130baa448eb521d249ca31b23478e450e266010ec49e8cd0186dec180194c0b3957c355e84da262e59211e19e94ac5927de646630c947ac9f55185d046861b87527ea37fd50a42f7124c5dd699feeda17083708d706c5e2130b2e728102ba71ad11856d9cd5a1c943042642a2987b06437648bce1477b2c855bc41d5fd) else (if j < 63 then 0x3fd1980b86720adc8f9f0296e0322d23edaf4f1160dc46434ab360e752480fe160dcaf80d38eb0de716a0d80bab9ba7cc2413d6622abccd6fe3401b87137a682687539e10237ea750b32c07a5ab01338d7a098a86ce766dada4b6e4bfadc6fc010725d6da5d1ff596a40aa87da12d3e2f5b6fbb50a46d95fae5df0d8b34aba24aada3cb9e7a7e09f1e53006c84991402619f285285e7b4757255719396a028ea55c7b3a749840a9bd2f1a4d0aaa49f6159967fcc91ead23eda969a574a85d579173e8073852444af7487a525843265914b1641e3c4740c9b6917952001685939837cadf38f8bd57ca16e6637b3478d1ead277a85820ba3aaf524b2153b59e8f1c810999de52f6e08f8dd8382a6cc42d5f49c6b96ca9ee5eaa218ee34414eb346067d320d else (if j < 64 then 0x9e199a1a8d20303b47ccdb756d66cb8bcb14655cb5de6ba52df303f22991cd86d52eb6b818d4345c3c18c9e5c13c4ab1727d93aa2dc48616123955284e06462f039b4cce8bd0f8d3b17e30bec87d6831c09dbd56924a610cabc98fddd08a68677499287b2e7de48bed470b3c27770b36fb9b2ab486da7b6c7357cfcd202b96e5a9fde6acb0231c3536cf0c06f70cd65a0c1d64a17423196c6c1e7fb0e89da868117643ce57c533191994f31a88ab8d73d60d7dce1b74359d52d7e1422645ba6aba87ac9f33dec0ea055379e99873e886bf02a4fa81210fdec8bf87502cd09bd907739c71a6f65aec9772d1981552ef1fd1f188c3a752a93377d1518b2c19f9f478a084b1b8384c072a2c37d461f6ef4f9f550e487b6a250eee1bce83563b2f21c1c22969 else 0x3a84519745166a1633fc73cb29c636da33c8ddd58231669f23ee324eb9eb986f28482393474534803cbd2a96c48f970c12dcd6f2e36d05c5e715c9186f2add5fe037993e464e3e5b146ec75565a258ddb7fdb6be0f3c0c5c589c003b0e7a36cac467d75e0d600efd0222d84b381e9cf8c7cb1c944b874745377aaada0e251e29)))))))
-
-private def primeTable (i : ℕ) := (primeTableWord (i/32) >>> (73*(i%32))) % 9444732965739290427392
-
-private def genTableWord (j : ℕ) : ℕ :=
-  (if j < 32 then (if j < 16 then (if j < 8 then (if j < 4 then (if j < 2 then (if j < 1 then 0xc081030608582040838b0c44103060c687160818304083850e0c182 else 0x40c1020408282040818204385020a383820414186040c10e0408283) else (if j < 3 then 0x4081020614382040830204081030618182040c1831c381831408182 else 0xa341020a081030a0c1020e081820a0c10a0a141820e087852244283)) else (if j < 6 then (if j < 5 then 0xc0c285040cd02060810a0614102040828714143820a085820e18302 else 0x4081020e0c303060c1070a08185060c18304141030e082820614105) else (if j < 7 then 0xa2c102060828b060c1030614105042c382060c302220c1021408586 else 0xe0810704081051a445832614183060828b0a181030a1c5850408185))) else (if j < 12 then (if j < 10 then (if j < 9 then 0xa181850a082820a34105040c1850a2c503040828314443830408182 else 0x220c105062c1820e082830c3438314085051a0828304141030418185) else (if j < 11 then 0x4142830a08703140c1020408283041c10226081853a0c1131a08103 else 0x40c1830408191060c2820a1818e04141870e28185040c1820408702)) else (if j < 14 then (if j < 13 then 0x40c182040c18604081820414103040818304082820a1c28b1408182 else 0x40818204141022628182061c285060c10d160c88b061c1051414283) else (if j < 15 then 0xa143020a0c10304081021e0c1050a0c582040c10206081850408383 else 0x142c2910c1c1030408102060810b0414282041c68504081060e0c183)))) else (if j < 24 then (if j < 20 then (if j < 18 then (if j < 17 then 0x60c1830e1410e0408102060c3830414383160c1820408183041c102 else 0xa0810a04086830614102041418d1a08283040828a0e186821428285) else (if j < 19 then 0x408385040c10d040c106060c1070414102061430504181860444182 else 0x42c1820618102041c9830e0c185041c1020418102040c1031e14105)) else (if j < 22 then (if j < 21 then 0x61c1030a44687060c1056a087020a08505042818a04082870634283 else 0x26141830444103042c1830a0c1820408107040850306081021618187) else (if j < 23 then 0x62810306281070408102060c5850a2c103161c102061c1030a0cb02 else 0x44c5820a0c6820414182061c1030c08102061c3851608102041c683))) else (if j < 28 then (if j < 26 then (if j < 25 then 0x408397041c103041c2870e143870c1810504082910a0818b160c582 else 0x60c1220a0c2821a2c2830c0c18306341020e08182040c1820a3418b) else (if j < 27 then 0xa142850c38283060c105040c10606141820c0c18204086820408105 else 0xa14102040c105040c1022618682041c1070a083830e085820418107)) else (if j < 30 then (if j < 29 then 0xc182820e0c182040c18206081030a08282140810204082821808183 else 0xa0c1850c081060a081820c0810e040818304082820a0c5820608287) else (if j < 31 then 0x220c1060a0c1820e0c1860a152831e08106041430514081830408283 else 0x40c1020a0c10d1a28383042c102060c282160838206342830e08102))))) else (if j < 48 then (if j < 40 then (if j < 36 then (if j < 34 then (if j < 33 then 0x6181830a18b0204281030408283041c10316081050a081910e14316 else 0x4141020408303062c3830408285062c1020414103060c50e0418283) else (if j < 35 then 0x40c382061c1060c181050a08283060850e060818216083850c0c306 else 0x64470306081030408107220c3820c0c505060810706181830408383)) else (if j < 38 then (if j < 37 then 0x4087060e081850a08303040c102040c1030e14303141c1030608102 else 0xe141031a081830608303040810204081850c08387060c1021c1411c) else (if j < 39 then 0x40828204082860e48183041828d040810516087020c141050408102 else 0x40c1150c303830e081850408107040c58a060c10704081020a0c103))) else (if j < 44 then (if j < 42 then (if j < 41 then 0x4081030414102160c1050a083030a0818204081050608286040c287 else 0xa0828604081020408102060c1830614383260c1020a0c7060e0c283) else (if j < 43 then 0xa0830216181910e0c58706141850e181020a283870a0c2870408183 else 0xa0828506081020418103041410b0444183060810204085820608e82)) else (if j < 46 then (if j < 45 then 0x1a441851a1810204081820608102040c102141810b04082820608282 else 0x614107222c3820408102140c10214143860e0898604081020a08382) else (if j < 47 then 0x41c10b0a283021a0c382060c111060930704081050e181030a0c103 else 0x1e0828306081030418e820a0828204081870a0838206141020a0818b)))) else (if j < 56 then (if j < 52 then (if j < 50 then (if j < 49 then 0x1a0c2820a0c2830c0810304081820e08183060858204341850a0c187 else 0xe0c185040c1020608782040a7870a2818604183020c081910644103) else (if j < 51 then 0x40830b0a081020a28583060828f062c10206141830a082831608387 else 0xe1c1862414103040818b061c1050614107061410b0e742821e08107)) else (if j < 54 then (if j < 53 then 0x1a0868306083021c0c103062c11304082821a0c1830e0c2820a08882 else 0xc0c102041410304081050408105041c187160c5110c082850e383a1) else (if j < 55 then 0x40898306342820e0c1020c1c1830608383040c185040c1030408303 else 0x60c6820608e83061c3870e141020418503060c18504081830614102))) else (if j < 60 then (if j < 58 then (if j < 57 then 0x42c18706081030a0838b060c2830a08283040c183040c103040c585 else 0x44c1060c0c285161411706182870e081050c08d0b0a58e83061c102) else (if j < 59 then 0x4081860408382040c10504141860408103040898b0418102040c103 else 0x444386160830b1608185060810606941050a081822c0c105161c182)) else (if j < 62 then (if j < 61 then 0x6381030414111060838306143870428102060c1051c083820474186 else 0xc18282041c703040c10b040c106040c1820414682040c105041c282) else (if j < 63 then 0x6081850e082830e14185045828b06081020e081020618105160c282 else (if j < 64 then 0x6142830c0c283060c2861e0c10b0e0c106042818f06183070a08387 else 0x2820a341820c1c1020a2c105)))))))
-
-private def genTable (i : ℕ) := (genTableWord (i/32) >>> (7*(i%32))) % 128
-
-private def factorTapeWord (j : ℕ) : ℕ :=
-  (if j < 192 then (if j < 96 then (if j < 48 then (if j < 24 then (if j < 12 then (if j < 6 then (if j < 3 then (if j < 1 then 0x105734000600020001103e400040002002480034000e000500012069c0004004300148000c0004000200010ab740006000202608000c000600030001004cc00d60002 else (if j < 2 then 0x280014000407c3000880008013a002b00028000800d6000700028000c000600020029800140006000300018000c000400830001000080004000200010000800040002 else 0x2800080004000200010000912360002008680034000a000200010010c0026000300018000c00040089000280014000a000200010037c00220003000180008021e0005)) else (if j < 4 then 0xf8000c000600030001001b400160005000180008000401b1002980008108200110001032ec0016000201208007c0004000201fe8001c000a0002171c8000c000401b7 else (if j < 5 then 0x100a0c002600030001028e4000e000200010011c002200050001800080004004300058001c000e0002002c800140006000300018000c000423270001000080004002b else 0x19e80014000600030001003ec004a0002000100008900e00020001004cc000a000300010000800040002001a8002c000e0003000180008012e000300018000c00060003))) else (if j < 9 then (if j < 7 then 0x68001c000a0005000100184009e00050001003c4009e0002000124f740004151100038000800d6000b000100008000400020001000080056001d00028000c00040002 else (if j < 8 then 0x10654400060002000100b74006a0002002980034000600030001000080004000b00038001c0006000300010000800040002006380034000a0003000125d0c00040011 else 0x2800089d160002000102c8c000e00020001033dc000600020001000080a5e0005000180008000400ef002980008000402ab000e80008000401bb00058000800040002)) else (if j < 10 then 0x100be40006000300018000800049f950001027d400040002000100008000400670027800140004032b000280014000400021a528000c000434970001800080c9a0005 else (if j < 11 then 0x1000080004042d00068000c000401190012800080004000200158005c000e0003000100008008e000d00028000c0006000200d18002c00060003000101094001a0003 else 0x10000800040071000280014000a000300010a5740004000200010002c00160007000280014000400021b5d8000c000400290001000080004000200010000800040002)))) else (if j < 18 then (if j < 15 then (if j < 13 then 0x18000c000600020001006dc0016000300018000843ca000500010167c000a00030001000087016000300012a01400041bd90001800080004015b00148000c0004296f else (if j < 14 then 0x13b8011c0004136900018000c000400430008800340006000200358014c000a00021cc18000c000402bd00038000c00060002006380044001a00020c3b8001c0004032b else 0x1000080004008b00178001c000405f300028000c00040002000b8002c000a00030001800080004000207688000c000400020001000ec0026000500010000800040002)) else (if j < 16 then 0x10f65c0006000200f58000c000400020001000080004000201cb800440006000209118001400040002013480014000a000300011684c0004000200098002c00160005 else (if j < 17 then 0x106bcc000e000200778010c0006000208858002c00040f9500018000800040002000f8004c0006000300018000c000401c1001a80008000407bb00018000800040002 else 0x88001400044165000180008041600030001000080004000200010000861f6000200010000806be001d0001000080086002900018000c0004000207ec8000c00040002))) else (if j < 21 then (if j < 19 then 0x1800080004019900038000c000600020001324bc0004035900028000c000400020001190240004000200ba802240004109300018000800040002008c802d400040251 else (if j < 20 then 0x133a4c000407ed0006800080004001f00088002c00060003000132e64000405d10003800140004000b000380014000a000300018000c0004001d00058000c00060003 else 0x1004340086000300010545c000a000200011a35c0004000268ab8000829ce00050001000080092002b0008800080b3e002500010007c000e00070003800140004cf65)) else (if j < 22 then 0x88000c0006000300010000814ce0007000180009b2da000201fe8000c0006000300010000800a6001100068000c000417bf00018000c0004004f001a800340004d415 else (if j < 23 then 0x101de4000a00030001000086fee000200010000849ee0003000100009b9a6000236e18000800040035001a800140004000200010185c000600030001000080004003d else 0x18000800040002000100aac003a000300010046401a60002107f8001c000401c900010000800040002000100008000400027229800080cfe000700028000804760065))))) else (if j < 36 then (if j < 30 then (if j < 27 then (if j < 25 then 0x10000800043c29000100008000400b500388000c000410e70003800080004072700058000c0004010100068000c00060002000100ee4000e000300018000806760003 else (if j < 26 then 0x1ee08000800040002189c8001400040bb700038000c0004f38f00013cc1400040035000b800440006000214288000c00040002025180034000400020001009a4000a0005 else 0x38001c000400020cd4800140004000200868001400060002000100008000400021f858000800040002019b8003400060002000114bac0006000205e78001c00060002)) else (if j < 28 then 0x148002c000a000500018000800042ba300018000800040907000e80008003a000b00038001400060002000104a5c000e0002000100b74000a0003000180008000402a1 else (if j < 29 then 0x17800080004000200148004c000a000300018000800050011000100454000e0003000180008000400021104800080004000200010488c000a000300010983c000e0002 else 0x68000c000600020001005fc0022000b0001020cc00220002000102c6c000a0005000101fb4000e000500010b81c0006000200010011c0026000d00010000800040175))) else (if j < 33 then (if j < 31 then 0x18000800040002000108efc000400020001000080626001f00018000810ba0011000100008066a000b000100008000400020015800ac001a000300014006000040133 else (if j < 32 then 0x42e8000c000600020001000082342001100010ef5c000a0002040a800940004065b00178000807f6000500028000c000493f700010000a0054000200388000c00060003 else 0x10000811d20007000280008004a000d0005800140006000200ad8004c00060002000100008036e00b3000102414002200020001004040026000200010000800040002)) else (if j < 34 then 0x1000bc0026000d00038000800e2000d0005800140005003c00010d15c00060002000100044000e000500028000c0006000300011382c000400020001067f400060002 else (if j < 35 then 0x18000800040002000100008080e000300018000c0006000200248011c000400020001000080004501b0001000080004002b00158002c0004000200010097c00860002 else 0x155801fc000401af00218000c000402b3000280014000a000200ef8001400060003000100008000400b3001280034000403b90005800080004000200010014c000e0003)))) else (if j < 42 then (if j < 39 then (if j < 37 then 0x1000ac000e000700038000c00040002802c800080112006b000180008000422310002800080004017f00098000c00040002000110fb4000a000212d88000c00060002 else (if j < 38 then 0x280014000a000500018000c00040002000100008000408c3000280008000400020001000ec003e00070003800080376006500010000800a6004300010000800040002 else 0x101454000e0005000100008043a0007000180008000400020001000d4004a001700010000800860007000180008000400020001000080004000203328002c000a0002)) else (if j < 40 then 0x1006dc0026000b0001401900004010d00088001400040002000100074000e000500028000c00060002000100db4001a0002000100008000403f500028000c00060002 else (if j < 41 then 0x28000c00060002000100224007600030001000080004021d005980009744a0002000101c7c001a000200010000803460071000100008b6020002000100008f07a0003 else 0x1800080004011500148000c00060002162b8000c000600020465800140006000300010025400c200070001401e4000400c500328001400047fcd000180008005e0017))) else (if j < 45 then (if j < 43 then 0x1000099e0e000200014020c00040d8d00028000c0004000201a38007c00040002000110e3400060002000121b440006000200608010c0004000200010000807e20011 else (if j < 44 then 0x111b7c0006000200010004c002200070001800080004000200010000803a600e5000114e0c000a0002002c8004c000e00030001800080382004f000180008cfca0002 else 0xf80014000400020001000080166000b0003800080004000200011585c000a0002003380164000600020001000081fd2000300018000c0004051b00038000c00040002)) else (if j < 46 then 0x1000080362000d0002800080004000200218007c00060003000180008000400e900028000c00040002000100008000400026d0280008000403a900088001c00040059 else (if j < 47 then 0x1d8002c000a0003000180008000400021c808000800040002000112ecc00060002000100124003a000300018000c000400020aa08001c0006000209478000c00040002 else 0x1800080004000201fa800340006000300012686c0006000280520000801ca002b00018000800040002048380044000600022dea800140004011500178000c00060002)))))) else (if j < 72 then (if j < 60 then (if j < 54 then (if j < 51 then (if j < 49 then 0x103964001600030001000f40016000500018000c000400020001000ec004a000b00028000806e200110001000080004000203f6800ec0004001100068001400060003 else (if j < 50 then 0x100008c0f200050001402b8000400e3005a8000c000428130001800080004000200d78004c000a0003000113e940006000200010034c01820003000100544016a0002 else 0x18000836b200030001800080004041900028000c0004000200010000801a6009500010000800040683000280014000600020c218001400040002000102e34000e0003)) else (if j < 52 then 0x18000c00040002000100008000400020001001ac008e0011000100194008e00030001800080004017f00a880008a682000300010000807be002b0001800086e0e0003 else (if j < 53 then 0xf8000c0004000200010000a017a0002092f8001c00040002000100b9c0076000300010061402a200020143801940004000209c9800340004000200028001400060003 else 0x10000800040002026780094000600028062000080b56001f0001800082702000300018000c00044ad500038000800e2004f00028000c00048261000100008000400b3))) else (if j < 57 then (if j < 55 then 0x5bd48000c000500c800011382c000e0002012580044000e000200010041c000e000500028000c000400710009800080004000200010000800040002011d8001400060002 else (if j < 56 then 0x10340c001600020001000080026000b000380014000a0002000100008013a001f00028000c0004000201678031c0004b9990001800085506000d00012dfd400060002 else 0x103244005e000205738000c000600030001000080bce000b00018000c0004004f00158002c0004000200013026c0006000209938001400060002000106d64000e0003)) else (if j < 58 then 0x18000c0006000202138012400040002000f8005c0006000300018000800040002000101a8c000a00030001800080004018d0001800080004000200010000800040002 else (if j < 59 then 0x4dc6800080004000202ed800d4000400020c6880014000a000266728000c000408c300038001400040002008380044000e00050001039f4000e00030001000080416000b else 0x100304012e0003000100008007a0029000b8000c00050051000100009bbea0003000100184003a001d000100008196a0005000280008000500e60001400e400040002)))) else (if j < 66 then (if j < 63 then (if j < 61 then 0x1000091cea0005000100164009200070001000080004b111000100008000401910002800140006000300010000a021000020062800f4000a000300012b2bc00040002 else (if j < 62 then 0x58002c000a0002026780014000a00030001000082bae000b00018000808920007000180008000400020001005fc004a000d0001404400004016f000280014000a0002 else 0x18000800040002002780074000e000300010000800040d690003800080004000200010013c0026000700018000c0004000249cb80014000430e500028000c00040133)) else (if j < 64 then 0x10000800040002000100a940006000300010000800040002000100008024a001100068000c00040161000580014000a000200010022400ca0007000100008192a0005 else (if j < 65 then 0x10000a000e00030001000440022000700038001c00040002000e8005c0016000300018000c000400490002800140006000300018000800040002004e8003400060002 else 0x8040000080004163300018000c000400020001009a40016000500018000800040679001e8000800040241000380014000a00020001010640006000200010000800040002))) else (if j < 69 then (if j < 67 then 0x2800080004069d000280014000a0002139b8001c000600021997800080004000200010000a0248000207618002c000a00020c3f8002c00060002433a8000c00040002 else (if j < 68 then 0x38001c000a00020001000080004565d00028000800050134000100a040022000500010000800045e2d00018000c00040b1b0009800080004000209ce800ac000452bb else 0x128001400060003000100904018e000200010491c000e0007000100ee4009e00030001400a00006000207f48002c000a000213ca8002c00040002067d8010c00040071)) else (if j < 70 then 0x158000811de000d000100008000400020308800440006000300010038c015a0003000100008574a00070001800080a1200b50001000a4003a000d00028000c0004008b else (if j < 71 then 0x10000800040e6b00058000c00040002000f8004400160007000180008000500aa0001000080112000700038000c00060002000100008101e000d00018000c000415d7 else 0x1280034000e000500028000c0004094f0003800140006000280248000c000413690002800140004000200e98004c000e0002000100009dd4600020001000089f020003))))) else (if j < 84 then (if j < 78 then (if j < 75 then (if j < 73 then 0x10019c005e000300018000c0004000209608000c0006000300010000a02c0000202548000c0006000300010000800040002001480094001a000d000103b6c00860002 else (if j < 74 then 0x16b80124000a000280b30000801a6000d000180008000400020001000080004001300018000c000600020001000080004000200010000800040002000100cac00260011 else 0xae800140006000300018000c0004000280b980008023600a30001800080004d65d000280008043a00050002800140004000200010041c009e000d00014030800040002)) else (if j < 76 then 0x24800ec002e00030001001940016000b00018000800040002000100454015a00030001000081442000b00028000800042665000e8000800ce003500068000800040002 else (if j < 77 then 0x380008000402b300128000c0004000200010056c000e000700018000c0004000200f9800bc001a00020023800f4000e0005000100008005e0017000580014000a0002 else 0x1000080b26000500028000c000600023e9f800140004000280450000c000400c500358001400060002036f8002c000400020001000080004560b000380008000455e7))) else (if j < 81 then (if j < 79 then 0x1003bc011600050001000080112006500018000800040002000105c2400160005000100634003a0007000100008000400fb00358000c0004000200010421400260002 else (if j < 80 then 0x10031c00760005000180008000500a200018000801060065000680008000494e700018000c0004018d000980014000600030001049e4008e000200bf8018400060003 else 0x10000800040af100068001400040002121480034000600023aaf8000c0004000200011d0e40006000200010000a014a0003000140050000a000201e58002c00160003)) else (if j < 82 then 0x58000c0004000200db8011c000600020001000080346000b00018000c000600030001406980004358d00018000c0006000203c58001c0006000300018000816f6001f else (if j < 83 then 0x10000800040c8300148000c00040581000b8000c000400020001000a4003a000500010000800040002000100008000401f300038000c0006000300010000800041633 else 0x14047c000400020092800740006000200010000800040002016b8001c000a00020001000080004000280068000c00040002031e801fc0004000210168000c00040002)))) else (if j < 90 then (if j < 87 then (if j < 85 then 0x38000c00044cfd00038000c000443250001800080004000200010025c0022000500010000800040002000100008012a001d000980014000401b100278000c00040002 else (if j < 86 then 0x1403400006000204a680014000600030001000080005008c0001000080004015100178000c0006000300010376c00220007000100acc0086000300018000816060007 else 0x100a0c00ca0007000100394002e0007000180008000400020167800f4000a00020001000ac0052002900018000800044643000180008000400020001140d4000e0003)) else (if j < 88 then 0x6aa80044000400020001000082842000500018000c0004000280e88000804a200030001000080004000200010000800040002000102c6c000a000200010000800040002 else (if j < 89 then 0x13080c000a0002000100b8c01be000300010631c001600070001403bc000600020072800ec000600030001000080005014c00010000805ea001f00028000800040002 else 0x1000080482003b00028000c00040595002c8000800040002005980074000e000700010000870e200070002800087ebe001f000140058000e0002159e8001400060003))) else (if j < 93 then (if j < 91 then 0x5800080005010b00018000a02de000200010034c005600050001800080004000220308002c0006000209c38001c000a000300010027400fe000d00010000a00a80003 else (if j < 92 then 0x1405dc00040002001a80034001a000700018000c00040277002c800140004000200238011c0016000500010000967c20003000100008000470910009800080ef2000d else 0x12b800f4000400020001000080004062f001e8000c00040002385580014000400020001000340016000700018000c0004000200010000800040002000109dcc00260003)) else (if j < 94 then 0x58000c0004000200010000a03fe000280c180008000501820001000081dde001f000280008196a000d000380008000403b3009b8000800047fc300018000c00040002 else (if j < 95 then 0x1000080362006100028000c00040757002180014000499290001000080004000200014038400040002000114fbc003a000227ec800140006000200010004c0016000b else 0x100008000400023fa58001400040002000110b4c00260002000106074000e000500018000a0414000214d380014000600020001000080092001d00028001400060002))))))) else (if j < 144 then (if j < 120 then (if j < 108 then (if j < 102 then (if j < 99 then (if j < 97 then 0x1800080004000201f280014000a000300018000c000404c7000580014000a000200011a18c000a00050001006dc002600050001000080004000200014083c00050045 else (if j < 98 then 0x3800080886001f00038000c000419ab00018000c000600020001000081a7e001300058000803ee000700038001c0004000200010cb2c006a000201208002c00060003 else 0x88004400049887000980008009200050002800140006000300018000c000416690001000080004000200010000800040002009b803040006000200010000805de0089)) else (if j < 100 then 0x2ba6800440004000218a180014000600020001000081442001d00028000800040cb500058001c0006000204fe80494000400f100158000c0006000200010000800040a13 else (if j < 101 then 0x10000800c2000200010000800040002000100008000400020001000080004000200010020c005e002b0001800091dce00070001800084706000700018000800040002 else 0x1000080004000200010000806aa00530001800080004000203e98001c000a000300010000800041e4900018000c000600020001000095772001300011bf5c000e0002))) else (if j < 105 then (if j < 103 then 0x58002c000a00020001000080004000200010013c005e00050001800080004000200010000a02fe000300010110c002e000700028000a0164000700010135400160002 else (if j < 104 then 0x299180014000600030001031b4004a00020001000080005000900038000800050246000140008000e0002000100584005600050001800080004000280220002c0004002f else 0x113d8c000a0005000100008220a00e900011504c005e0002028d801b4000e0002345e80094000500cb00038000816f600a70001000098f7600130001370fc00220002)) else (if j < 106 then 0x1007dc00560007000380008125e002500018000800040002805d800080004000200010028c00a60013000100008000400fb001a8002c000e00020ba08004c00060003 else (if j < 107 then 0x1060dc00760003000104c1c000a000500018000c000405b300ba800080004235900028000c0004000200010000a033400030001003ec006a000500010000800040002 else 0x25f2800ec00040577000e8001c000400020001093d4000a0003000100008000400024956800140006000200010007c002200070002800140006000200010000a03400003)))) else (if j < 114 then (if j < 111 then (if j < 109 then 0x148007c002e000280270001c00040002021f800440004000200010000800040002000140508000a000200e98002c000a000500018000c0004a6ab00018000c00060002 else (if j < 110 then 0x14015c000e00020001003bc0106000d00018000801f6000500028000c00040002000100008000400020001000ec0022000500028000c0004000200010000800040029 else 0x1a80008000400020ee28002c000a00030001059bc0006000300018000800040002000107bf4001a00030001000080004027700018000c0006000300018000800040002)) else (if j < 112 then 0x1800080004000280e68000c0005016a00028000a04fa0002020380044000a0005000180008675a006100014043c000e000211c18001c000a000200010000800ca003b else (if j < 113 then 0x280014000400020001406640004000200010128c0016000300018000c0004000200012749c000e000500011394c000e000500010000a01b6000300018000834420011 else 0x38000c0004194900278000c00040137000f80044000600030001408700004000280ec8000c00044d8d00018000c0004000200010000a01ca000300018000816220005))) else (if j < 117 then (if j < 115 then 0x180008000401d300368007c00040a97000e800140004000200010e7ec000e0005000180008021a002f00148000c00047dbf000180008000400020001000082c12000d else (if j < 116 then 0x10aff400060003000100008000400020001407c800060002126c80044000a0002000100d54000a00050002800140006000204f18001c000a000300018000800050165 else 0x80ca800140005006b00018000c00040002028d80a1c000400020120800f4000600020001000080004000280548001c00040002017a8031c0016000247638001400060003)) else (if j < 118 then 0x638004400160003000100008000400020001008cc001a00050001800080004000200010000a02f80003000100008044600a700098000844e6000700038000800040002 else (if j < 119 then 0x1006bc001a000d000280014000502a200011ba7c0004000200010000800040002000107574000a000300010000800040002000128ebc005600020c8d8022c00040002 else 0x1000080004000200010000800040002000100008000400020001000080004000204ec80094000a000200010000a019a000d000140a90000403a100248000c00060003))))) else (if j < 132 then (if j < 126 then (if j < 123 then (if j < 121 then 0x10000800040425000e80034000a00024ade80044000600020d178018400060002801b0000c0004000200010000a040c0003000106f640026000700010000800260003 else (if j < 122 then 0x58002c000a000205a880044000e0003000100008da9e00490001006dc004a0005000280014000502af000101274008e000300010000800040002244b8000c00060003 else 0x102b94003e0005000280008021a0025000f8001c0004007f0017800140006000300010000800040002815c0000a00560007000100008000500e8000680008012a0017)) else (if j < 124 then 0x10000a032800070001401d0002e00020bea80034000e000200010000800b2003b0003800140006000200010000a00ea000b00010000a04b4000200012b9ac000e0007 else (if j < 125 then 0x28000800040002000100b74001a000b0005800080004016700238001400060003000100008340a002b000100008000400022b0580034000400020001000085c060061 else 0x10028c003e001700038000c000500700002800140004a18d000e80008000404e1005f800140004000280ea80014000401e7001d8000c00060003000180008043a006b))) else (if j < 129 then (if j < 127 then 0x14017c000e0002000100008034a018d00028000c00040025000b8005c0004000200010000800040002000100008018200a70009800080004000246448004400040002 else (if j < 128 then 0x1058000800040002006f8037c000600030001800080004030100388001400060002000140b500005012a00018000800040002075c8001c0006000200010000800040002 else 0x9fc8001c000a000200010000800040002015e801ac00260002000140a1800040002004e80044000e000500028000c00040002005a801c40016000300010000800040509)) else (if j < 130 then 0x11f75400c20002058d8111400044205005a800080116007100088002c0004006d002780034001a00020001216a4002200050001010b400e2000300010000800040002 else (if j < 131 then 0x18000a004a000500018000c0005025d000180008d08a0029000180008012e006100038000800040002000100008000403df0036800140006000200010f67400ca0002 else 0x380008000405b30017800440006000280d58000c00060002003f8019c001a000500010000800040b1100c68000c00041d7d00128000c0004000200010069401160013)))) else (if j < 138 then (if j < 135 then (if j < 133 then 0x3f80044002200110001800080004138b00088002c0004000200014090c00040002000100f7c039200020001000080004dff300038000c000600021a008043c0005015d else (if j < 134 then 0x10000a04f400030001004e4018a000700018000c0004bb2700018000c00060003000100574001a000d0006800140004004f002780014000a000300010000800040002 else 0x105abc01ca00030001407280006000300010031c003a001700028000c00040002339f80014000a0003000100008190600670001800080004000204aa8022400060002)) else (if j < 136 then 0x2800080f760043000f8000805060067000f80008000400c1003680034000a00030001401f4000a000200010000800050314000129b04005e0002000114e040022000b else (if j < 137 then 0x815f000080005015f00088000a063a0002806a000140006000200010b524006a000700012675c006a000200010172c0232000500010000a062e00028039000ac00050234 else 0x148000800041e2b0009800080004000200010000800042a8900068002c00060002009b8013c0022000b00010e944012e000200010109c020e000200010000800040002))) else (if j < 141 then (if j < 139 then 0x28000c000500ac000580008000400028053000140006000300010103c020e001300010092c0086000b000180008000400020d97800d4000e0002000140cd00004e621 else (if j < 140 then 0x14093400060002000124c7c009e00020001031cc072e0002000100f5c051a000300018000800d6002b00038001c000a0005000100c14004a000d00028000c000501a2 else 0x100008058a001300068000c000600020001000089a4e001d000580008017e005300058000c000600020001000093a62000500028000c0004000217be8004c001a0002)) else (if j < 142 then 0x1800080004129700b080008000400022a36800f4000a0002035c801ac000e000500010163c023200020001000080004000223e1800740006000200010000a0018002f else (if j < 143 then 0x3800080004000200011365400920005000101fdc0d8a000200010348400040002000100008000400020001000080004000200010000858ae00970001000080005025f else 0x38000c000400020001000080004000280fc000340004095900018000800040002000100008000400020001000080004000200308013c003a000b0001800080752008b)))))) else (if j < 168 then (if j < 156 then (if j < 150 then (if j < 147 then (if j < 145 then 0x18000c000502d60001800080dfa016f0001800080004000245ae800ac000a000280848001c000600020001001c40076000700018000c0006000300010000800da0065 else (if j < 146 then 0x18000c00040125003680034000e0003000140294000600030001000080004000201418025c003a00030001401dc000e0003000100008000502810001800080005023e else 0x58000c000400020001407b8000600030001000093252004f00018000a0408000500018000a027200050001000080004000280318001c000e0002000140dd800050247)) else (if j < 148 then 0x36e180034000a000300010000a006400070002800080004000209608014c000600030001800080a1601b100018000c00040002035080184007a000281798000c00050026 else (if j < 149 then 0x10088c043a000d00018000a029e002f000140898000a000300014006c003e000500010559c00e200030001800080004b9e700068000c000600020001408d8001a0002 else 0x1409ac000a000200010d34c000e000700018000c0004000208b48002c0006000300018000c00060002069580db400040002000140794002e00024d638012400040002))) else (if j < 153 then (if j < 151 then 0x1bba801ac00060003000100b5c0076000700028000c00060002812700034000453f500058002c000a0002091882b9400041c2700dd80008000400020087803ec007a0003 else (if j < 152 then 0x10000800040065003280044000e0003000100008000502cb0001800080005011100068000c00040002007d8005c0016000500028000c00060002135680454000a0002 else 0x11bc5c007a00030001800080106001300098002c000a000300010000a0738000239f98011c000e0002006380274001a00030001800080004000200ba8014c00760002)) else (if j < 154 then 0x2380044000a00020001000080004066500338002c000600030001006440016000500018000c0006000300018000c00040a310017800080004000200010000800040002 else (if j < 155 then 0x14068c000a0005000100008114a014b00028001400050322000100008000503ac000103f640086000b0001800080004b41300c28000888ca00fb0001000080004015b else 0x10000800040002000140ec80005011c00018000800040002000100008000414a100e4800080004000200013995c001a00050002800082a520dbd00010a304071e0002)))) else (if j < 162 then (if j < 159 then (if j < 157 then 0x104bf4001a000d0006800080004002b00158004c0016000b00028000a06fc0002000102e240aee000500011c864005e0005000180008004a001100068002c000e0002 else (if j < 158 then 0x140160006a000500011a6cc004a000b00010000a018a004f00010000a00bc000300018000c000600030001153a4005e00070001800080aca01af00018000c00040002 else 0x100008000400020001043c4001a000d00058000c0004c22100028000c000400020001000080004000204d180094001a0005000100008000501c400018000c00060002)) else (if j < 160 then 0x818f0000c000400023cfb80034000400020001000080004000200011d6d40026000b000100008000475d100458000c000400024a9c8020c000a000280268000c00060002 else (if j < 161 then 0x81208007c00045dad0074800140004615700028000c000600030001000080004000223b7800ac00220002000140a600004000200010000800047897001e8001c00040002 else 0x28000c0004000217d58276400050271000180008000400020001003c4017e001f00038000c0004aa710053800080004000218bf823740005017500088000c00040002))) else (if j < 165 then (if j < 163 then 0x1000080004000238ed8095c0004000281a8800140004010700698005c00060003000180008435e000b00058002c0006000281a5000140005004a005f8000800050254 else (if j < 164 then 0x828800940016000300010000800040002140680c14000a00021d15804540006000300011d41c0332000300010122c012a000700028000c0004000243e28103c00050320 else 0x100008000502fb000180008000400023c4180014000a000300018000c0004000232d68004c000e00030001000080005029400018000c00060002129880254003a0002)) else (if j < 166 then 0x3800082dca038b00018000c0004d195001d8001400060002130280c1400060002000103ed4057a00020001000080004000241a6800140004000200010000800040002 else (if j < 167 then 0x1000092a4e000300018000c00060002000100008000400022f938037c000600030001409d80026000200011eebc002600050001000080004000200010106c03ee000d else 0x18000a01620025000180008000400021481803040006000300018000a00cc002500010000800040002000101154007a00130002800080004000200010856404b20005))))) else (if j < 180 then (if j < 174 then (if j < 171 then (if j < 169 then 0xd2800d400041f7502278001c000502ab000f80008350e0067000e8000c000413ed04778001400043c29002c8001c00060002000140dac000e0002042c8068c000e0003 else (if j < 170 then 0x18000c000471ef019b8000c000411d1002c8001c000a0005000104d140332000700028000a05ec0005000100008000404fd000f8007c0006000300018000800040b29 else 0x10000800040002000118ddc085a0003000140860002e000500011ecdc02360003000180008173600e500098000c0004000280448003400160005000100e5c03be0013)) else (if j < 172 then 0x10000a058a00290001297a4002e001300028000a07780002000100008385a106900018000a038a000700028000c0004000281b98001400040002046d8029c000e0002 else (if j < 173 then 0x28000a07280002000100008000503fc00010000a078e000200010000a015e001d000e800090dd20067000e8000803ce00430021800bc000502b200018000800040002 else 0x128002c0016000243078020c001a0002000140928001a000300018000a07c20003000140864006a00030001410a00005010100088000c0006000200010000a06360005))) else (if j < 177 then (if j < 175 then 0x78c982384000503f200018000a061c000700028000818c2023900028001400060002034e8122c001600030001000082e1e0e270001800080005018c000f8003400046c5f else (if j < 176 then 0x28000c0006000245ec8022c003e00028086000a4000a0002000100008013a0097001280044000a0002000140614003e000500018000811c2006100238000c00060002 else 0x28000c00060003000100008ceb607d300018000a05b600130001800080a52040f00098000c00040002080f80184001a00050001800080005036800098000857ce0133)) else (if j < 178 then 0x88002c0006000300018000a076c00020001000080005043f0001404ac004a000b000100009828a000d00058000c0004000200010000a07d40002000100008a486001d else (if j < 179 then 0x278c80544000e000200010000a004e09f500010cd1c37a20002000140454001a000500028000c00042e5709dd8000c00050358000180008000400020001001b400260011 else 0x38001c000502cf000b8000800040002186888d440004000280c4000bc000a0003000113bec1bca000300011d6d400160005000280014000a0002807b0037c000a0002)))) else (if j < 186 then (if j < 183 then (if j < 181 then 0x73e82e4c000a000500012ec9c005e000500018000800040002000140358018a000300018000959ee000b000280014000a0002000100008cef205170003800090baa0089 else (if j < 182 then 0x100008000400020001000080004000200011180c02720007000100008000400025ef580454002e0002695f801ac006a000280a70031c0006000200014108800060002 else 0x388005c001a000300010421402fe0025000180008000417e900058000c0006000300018000800040002000100008000400021abd80a3400260002000103c94005e0007)) else (if j < 184 then 0x8132001c40006000281f60000c00060002801f0001c000a000500018000c000600028238800081352004900098000c00060003000100008000437f110be8000c00040e2f else (if j < 185 then 0x448005c0022000700010000800040737008380304000a000212c080b74000e000300018000a0348000b00038001400060002811c0010c000e0002093c80d6400c20002 else 0x18000c00040002815a0014c00060002068180f5c001a0003000100008000440df005a80034001a000281498002c000a000300010000a02e400c500018000c00040139))) else (if j < 189 then (if j < 187 then 0x28000c00044d291bae800080005044300018000804a201f3000f800140006000200010000821e2002500098001c000a00050001258c40f6a0007000102b640296001f else (if j < 188 then 0x1000080004223109b38001c000400020ca2813f400920002018980b9c003a000700028000a010e071f000180008d646013900058000c0004000204c280074002e0017 else 0x100008000500f400bd80034000503ad00058000800040002803c029240006000280df800bc000e000500011d41c02f6003b0001167a4067a000b000180008c7661813)) else (if j < 190 then 0x2616855f400060003000120894009e000d00018000c00060002586789ecc0004000281100097c0004000223408010c0052000300018000800040329001a80074001a000d else (if j < 191 then 0x81ef0001c000400020001029bc00d6003500058000c000400020116806bc001a000500010000800040002000100008000438a700c2800ec00060002634883c34000a0002 else 0x18000860b62bfd00018000c00049a55000280014000a00050001800080004000200010000a07c4001f00012c0142dd6000200010000806be033b00128003400060002)))))))) else (if j < 288 then (if j < 240 then (if j < 216 then (if j < 204 then (if j < 198 then (if j < 195 then (if j < 193 then 0x1000087a42008b001e8002c00050117001e800f400040002724783e8c0006000200013c13c002e000300018000c000600030001000080004953543e58000a04aa01a3 else (if j < 194 then 0x80b400184001a000500011365448be000300018000a0014001d00058002c000e000281290043c0006000200010f3c415e2000300018000800040002153582ad4000a0005 else 0x81140257c0004e6ef024e8000c00060003000140ca4001a0005000180008000503aa00058000c0006000268b88004c000600030001800080004000200010000800040002)) else (if j < 196 then 0x10000800040002825b8000a00aa016100058000c0004000281c70003400060002000100008c7b23c4300028000a044a002f0005800140005020b00278004c00040002 else (if j < 197 then 0x1800080004000209c5803c4003a0017000180008228a00df000e8002c000e000200cc805d4003e000500028000c000600020001401a42c26000200010000a08640002 else 0x4b801840006000200010000800050146002780014000a0003000100008f78e03b900068001c0004951700328005c000a0003000100008036201af00158000c00060003))) else (if j < 201 then (if j < 199 then 0x100008000400020001007ac039a001100068001c00060003000132f0c072e000200010000800040002000100009d12627af000280008df0a2c3900018000c0004201d else (if j < 200 then 0x28000800041fbb0063800ac0016000500012513c567e000300018000a01b05b790001404c0003a000b000180008000400020001000090822006b00038000800040002 else 0x822000014000600020001403780182003d0001800087ef201b100178000800040002000100009717a89ff00018000850c20ae500068000c0004000200012047413120005)) else (if j < 202 then 0x6ef492ddc0006000200012387c03760185000116c94291a00030001000080004000200014014e00080002047481f34026600020001000087ade025f000b80014000a0002 else (if j < 203 then 0x1d8007c00160005000280008000400022eee8f224002e000204bb817cc008e001f00011a3840296001100088000c00048d5f0083800ec001a00027bddb548c00040002 else 0x18000c0006000275ad8d6dc000e0002000140e0400b200030001000080004230910868001c000e000300010a8940626005300028000c00044d8d04828038c0004127d)))) else (if j < 210 then (if j < 207 then (if j < 205 then 0x38001c000e00020001219f40b96004700010000800048ebd004a8004c0026000700014035c688a000700010f3dc1286001300018000c0004000257ae8014c00520003 else (if j < 206 then 0xe168001c0006000200010000902fe03f500098001c0004000200010376c01e200ad001d8000800045cbf04c2804940004661d008c80124000a000300010000a048a0017 else 0xc28000800050345001a8005c0006000213078046c00da0049000101a14066a014b000b80008000501b7001e800bc00060003000100009281209fd0033800080004792b)) else (if j < 208 then 0x100008ed1605fb00358000c00040002418d8aef40026000200010000804d2007f00038000c0006000300018000c000600020001000080004000200010000836761183 else (if j < 209 then 0x1000080004000270cb87ab400260002000100009337e079d000f8001c0004000281d78019c0022000209b484094008600030001000080004000234f28e7ec001a0003 else 0x1000085fda159b014980008303a035b00328003400060002000112a3c3c9e000d00038000c000417d500128005c002e0017000380008000451490eca8001400060002))) else (if j < 213 then (if j < 211 then 0x580008a43e03370177800080004000280908a9b4001600020001406860000000200012cb1c4a7a000b00028000800047a9f000e8004c0022000500010000800040002 else (if j < 212 then 0x3938005c000a0003000180008000400021ca08014c005e00050002800140004000200010000a09400005000280008000501bd00a58004c000e00030001404fc0146007f else 0x47cf832cc0022000500010000800040002386391804009200020001088941e8e016700018000800044e1901738010c0086000218a5802cc0086001300038000c00041d99)) else (if j < 214 then 0x1402d80026001100028000c0006000300010000800040002000140f98021a000200010000800040bfb0017800440016000b00018000c0004000200010000800040002 else (if j < 215 then 0x100008000400022ef88950c012e00030001413bc00060003000141278002e00020001000085d9a08bd00238003400040002000137b8c00c2001300068002c00060002 else 0x141802fc012a000224da8037c012a0067000100009f61e05bf0086800140004041900dd806940052000500018000894721d9900bd8000800044e9101cb802d400040002))))) else (if j < 228 then (if j < 222 then (if j < 219 then (if j < 217 then 0x4a801840005042000058000c0006000300018000800041db306128038c000a00030001000080d0603b901c7800d40004000224f281b34003a001100018000c00041e89 else (if j < 218 then 0x3788019c009e00020be58187c0236000500028000c00040e17008d8022c002e001300018000a038000ef00278005c0004446f07ac8004400160007000100009f5b200bf else 0x42e81e340022000280538173c01160003000180009cfae1e2500218001c0004036d000f8007c0026000b00058000c000600030001000080005045000e48000800043821)) else (if j < 220 then 0x38000c0006000200010000a010a028700088000c000600030001000080004000201eb8063400d6003b00018000800040002000100008000500d91d728019400040c83 else (if j < 221 then 0x10000800040002000100008f7de02cf00a88003400060002075b826a40026001100038001c00040002127d83adc001a000700028000c0006000200010fa044b9a0007 else 0x36c80ff4001a0002138c814bc022a000d00010000800040002829f80008205604c100218005c000a000300018000990a6071f004a8005c0005042a00028000c00060002))) else (if j < 225 then (if j < 223 then 0x140b0c00e2001d00028000c00040002000140c30256a0003000100008000400020e6486bfc00a6000b00018000c00040f6b013b8097c002e0003000100008000445e3 else (if j < 224 then 0x28000c000468ed0b49800140006000300018000c000400020001000080926043f0128800140004000200010000800040002000100008f54a026500518004400060003 else 0x1000080004000200010000800040002803e006ec022a00350001413680052000300010da3c2c120e5700010000a01b900b300028000c00040002516886cdc0016000b)) else (if j < 226 then 0x1780014000a00030001291d408aa0049000380008000400020001000080005000f02ea8007c002e000500010000a04e6000500018000c0006000200010000800040002 else (if j < 227 then 0x18000a045301fb000100008ad12455500bd8000c0004000221f88f1c419720002252e82e3401c600430001400e802ba00b50029800080005050d00088000926aa1675 else 0x1a800082c8a0cb901558014c000500e4065a8004c000e00050001800090dd24ce7000e800440006000280e380a94014600050001000080004120d03158027400b20003)))) else (if j < 234 then (if j < 231 then (if j < 229 then 0x53080124000e000700038000c000501af80cb8000c0006000281e780074003a0003000100008000400020001239cc07ea015b00028000c000600020001408d40332003d else (if j < 230 then 0x8188c048000040002803787484002600130001800080004ca9d28498046c000a000205768133403e6001f00018000c000600020e4681d5c0a16000d000180008000418eb else 0x718029c00050060004a8002c000e000700018000c0004000200010000800040002804a01f4c021a0002000100008000400020001401a05b8a003b00018000c00060002)) else (if j < 232 then 0x4f4080e840005029604568001c000600020001000080004000200011e73c43ae010f000f8000817c209e3011d807dc00046c1903ab806640022000300010000a005802d7 else (if j < 233 then 0x134802b400040002151281bdc01de000700018000c0006000300010cdcc0a52006500018000c0006000300018000c00040002191a817540332004f0001000080004fbb1 else 0x100008000400020001000082d26161b01678001c0006000300010000a03720ec300998000c0004000222988f374005e001300058000a01b47a5701198000828660971))) else (if j < 237 then (if j < 235 then 0x10000a00a4613900728001c0004d9250ca8803a4001a0003000141520000e00028004045a40022000700028000c000600020001016cc04160083001a8000c00060002 else (if j < 236 then 0x4348000c00043cdf088a802d400e2000300014067010b2008b0009800080005039e80b48000a0068032901808003400060002000109b7406ee002f000e8001c000e0003 else 0x38000c000600030001057dc0aae02d700e6800080005006137bc80f1c000400021946822f40056002b0015800080004f5cf00cc80224001a000700038000800050484)) else (if j < 238 then 0x18000800040002000100008976a3ffd099b80008000400022fa383d6405ce00070001800080004000281fc823bc000600020001000080004000222f7803c4013a0029 else (if j < 239 then 0x1000097bd6694f02138000c0004000281cf8079c005200050002800099eda01b70069800bc003e000265cc8d664067a000300010000800050020126580034000a0003 else 0x4a8007c000a0002000120b3c075a0067000880044000a000200011871c15b201eb00028000c0006000300010000a02b82681001e8002c000a000232af8946413120007)))))) else (if j < 264 then (if j < 252 then (if j < 246 then (if j < 243 then (if j < 241 then 0x258581724001a000280ad86a1c0026000b00058000c000416f7095781844000a000300010000800040002000102a04097a047f00218001400040002000100008a702260f else (if j < 242 then 0x18000800050145809c00044000a0003000101e7401f60061002c800a4001a000300010000890aa094900a88001c000a000500028000a026e154306db8000c00047dd5 else 0x3a168688c21e6000b0001000092eba37c90224800140006000200014019c163600610008800340006000233938145c04d600130009800080004c59b01e5800bc00560017)) else (if j < 244 then 0x28000c000400020001405580d3a008900088002c0004000213138664c0b56001700028000800047295277480a54006a0002768389c5c04ca000300018000c00040002 else (if j < 245 then 0x18000a031c3d8501d4800140004e63f185c80094000e0005000180008000400020001401700a16019100028000c000400020001000080004000209e1810fc03760095 else 0x100008000500501d8880124005e0003000100008678208bd0035800a4000e00070001000080005024280f80003400040002000140709c1c6003b00088000a0a780017))) else (if j < 249 then (if j < 247 then 0x2ed80a34016a000b000140e300aa2001100068000c0006000280a11817c151600020001032240d4601a300368007400040002000140c0e0052006500014047854e60bcf else (if j < 248 then 0x959803a40056000300010000800040002424599f94afde000200011bbec6e0e0c9100028000c00040002126e827f40b5a009700038000a0adc0003000180008000447fb else 0x18000a045d001f0021800340004059301dc80454004a000d00068001c00060002411986e441c12000300018000c0004000280b1b02ec00e2000500018000800048e69)) else (if j < 250 then 0x18000c0005011d707c806dc000600020001000089d0a43930120801940006000280a997d741a3e00030001400f4ed3e0b9b0001000080004000280bd0214c01e2007f else (if j < 251 then 0x55e0800d4000a000300010000a03a501b000218000c00040002823f9424c00060002000140be03bb6000b00028000c000400020001000080005010630088007400260003 else 0x100008426a1a890078800d400260003000100008e6b60eed07478000c000400020001000080004000200014053401120017000880044001a000300018000c0005025e)))) else (if j < 258 then (if j < 255 then (if j < 253 then 0x81c78253c0466000300010000a041d00b9000e800140004000200010000a01d441ef00178007c000a00050001405d12d9603d100018000c000502a5809e0004400060002 else (if j < 254 then 0x2800140004dde745fb867b40006000300014052a013411810001410b4502600110001800080005006509c3830bc0006000300018000c0005020d3f398022c004a0002 else 0x12d8859b4003e001700088002c000a000200010000a03de082700308002c0016000b000140ab20044002b000580008000500ad201280ddc009200025f3f91dbc08d20005)) else (if j < 256 then 0x9c80034000500818010965d40004594d06e38142400b20003000180008000500920a2280ecc000e0007000180008000503d0819c80009b932d195028a8003400060002 else (if j < 257 then 0x248000c0006000241199373c003a001d0008800140004000200014048c35aa0283001480014000502b580c88004c000a0003000140c1204c4002b000115bfc11b60359 else 0x380008000400020001187fc0e3e06f701ad8000c0005032706d580f5c001a00028110910a41426000300010000a012652eb01828002c000a00020001400e01c3a0409))) else (if j < 261 then (if j < 259 then 0xcc80034001600030001800080004eeab62b58191c0006000200010000800040002646ea87b40346002b000180008000502b9800c816fc0004947b04138011c00520011 else (if j < 260 then 0x10000a03c09caf04918000c000400028101329cc0322000700018000a039229ed0d3e8000800040002000115a34171a0649000e8000c0006000300018000a00d80971 else 0x100008000400020001165ec23de02f901508000c00040002786281aec034600a300038000c0004000281cbc08dc000a0005000140d34083600bf00068000800040002)) else (if j < 262 then 0x38001c000502e158d980b740004000200014104e04e00002000100009d2961ee30c7580034000600030001410300dbe057700010000966fa2c8102888001400060002 else (if j < 263 then 0x17800bc00160003000100009426a026b008a80094000e000300018000c0006000300011b4c4309a0907000e8004400040002807f86b5c1e0e001100028000a09900943 else 0x18000c0005048c0491801840006000281a9409fc00160005000106394113605570092801640004546b25da8ba94005e0002000140d020234001f00068000a02ec2bf9))))) else (if j < 276 then (if j < 270 then (if j < 267 then (if j < 265 then 0x81b28831408d2000300018000a05fc122b0143800f40004bd5f0ab583e8c04a20002804406a24131e002b0001000080004000282054022400b20002808103b540656006d else (if j < 266 then 0x812c0000c0004545f142e8029c00ce001700018000c000502e54cc881ab4000400020001404b5a3c6148d00018000800040002023f810fc07be028d00328000c00060002 else 0x100008000400020001000080004000200010193402fe00c10024800ec003a00050001800080004000281571397c008600050001000080004000200010000800050454)) else (if j < 268 then 0x231382b940006000300010000a0461013203b98000c000434d3027580454013a000500028000c0006000300010000a01d300be08108002c0005000e4f198004400160007 else (if j < 269 then 0x28000c0006000300018000a0060015d00448014c0056000500018000c000400021a408188c033200a700128001c0006000244e78adbc01be003b00098002c00050263 else 0x1800080004000200010000869e208db01d98029c002e0003000100008000501f51abe80acc00a60003000140fb80c8e025f00028000c00040002806e8d114005e001f))) else (if j < 273 then (if j < 271 then 0x1405e6016e01c1000e8000c000503cc81b48000c0004000227fe8651401820065002c8000c0004000242f0959ac0542005900028000c00040002828a00044000a0005 else (if j < 272 then 0x3b9819fc027200030001407f80902008b0030800ec0006000281249c0cc31ca0003000180008293e01c9008d803a40022001100058000c0005021b48ce80ea4003a0002 else 0x3800140004799300bd805840202002900028000c00060002814f069441be6000500018000c00050012211783bb4003e000d000140768596e038b005980008000501fa)) else (if j < 274 then 0x804594b2410820005000180008000400020001000080005032111ea80664011200028038812c4051a0151000e8000c000501f3801b828c400260002808c4013000a6002b else (if j < 275 then 0x800f0898c35e6001100018000c00040002000140825187202f500038001c000600022a869315c4406001d000b800082a2e0c6d04b5800440016000b00038000800040002 else 0x80d911d340022000d00068000c00060002000100008000400025fdc82384050e001100088001c000a000200010000a06af00030012800140004000200010000800040002)))) else (if j < 282 then (if j < 279 then (if j < 277 then 0x10000a054300ca00518001c0006000200010000a013e3b2d0029800d4003a000500018000a03fb00a80105800ac0004000281668944c02c2002f00010000800040002 else (if j < 278 then 0x14075c2f960679000f8000c0006000300014150c020200030001800080004000281b040788000e000500018000c0006000280ad4016c00d6002f00010000800040002 else 0x25898ec440376006100018000800040002000100008000400020001177742cd2151f00b080044000500a0801896624000e000300013c79c173209d900e08001400040002)) else (if j < 280 then 0x1407f048fe07e100018000c00060003000180008000503a90a22801c4002e000b00010000a055300ba00418002c000e000200014037c50ce00e300128004c00260002 else (if j < 281 then 0x10000a066e2fed06758001400060002000135fec243a01a5000b8005c000e000500018000a00ba13d901eb8029c001a000300010000a0b26001300018000c00040002 else 0x538000c0004000200010000800040002000140ec201c601850001800080005029b81458298c0005033880850092c00060002000100009fcd280db0a828007c00060003))) else (if j < 285 then (if j < 283 then 0x3800140006000280f64065809fe000700028000a07621de100ef801ac00046d25134f80a8400ce00430001800080005026632dc812c40052000500010effc21260df3 else (if j < 284 then 0x10000800040002811e00be405ce001100058001c000e0002000141720002200070001406e0595a013d00368000c000600030001000095f7610930024800bc0016000b else 0x1e2d80be4001a00030001800080004000200010000a07264423013b8001c000a0002000140bba00c40c3100058000a08f90207000e8000a03b100d2007280014000a0003)) else (if j < 286 then 0x14b2837f4102a075500038000c00040002000140c58317217b30002800140006000237f19366c0bb60049001280014000503f50a5080074001a000d00018000c000501dd else (if j < 287 then 0x2858128c00160007000380014000a0005000100008000502bf8141846840005009d80398010c0026000700028000c00060003000140baa0520008900028000800040002 else 0xb8000c000503538179003c400060002800a80ff400b20049000f800440016000300010000a00daa7ab19648004400220002820040610001a00070002800080004872b))))))) else (if j < 336 then (if j < 312 then (if j < 300 then (if j < 294 then (if j < 291 then (if j < 289 then 0x180008000400020001000080004000282118c49c054a00170001405485a3e166d023180008b5ca0fef0132801640026000500018000c00040002000140e0e03160047 else (if j < 290 then 0x491800ac0022000300010000a04d3004208e88000c000400020001000080004153705888034c00a6004f00238001c000400021f7780f44013a004700068001400060003 else 0x824ec0018002e000500018000a0547028500418000c00060002000100008000482311992886bc0116000500018000c000501930b1980734012e003b00018000a02a021fb)) else (if j < 292 then 0x10000a09a60053001e800bc000a000300010000a025c392f0077800ec000a00050002800140005044f80ac80044000e000200010000a03d4e39f70cb8001400060002 else (if j < 293 then 0x8c800a40026000200010a69c251e11630159800ac000a0002804e4020995b20035000140438114a04e100c88002c000e0002000109e742fd2179500838004400060003 else 0xbd800ac002e000d00018000a05be14450957800f400060003000140900051a00ef003f800bc0016000200010000a0399001d1f328001c000a00020001405b8066e0161))) else (if j < 297 then (if j < 295 then 0x58002c00040002000140b06027637a300018000800050201800800464003a000500028001400050392115b80ff400160002000100008000400020001036040772033d else (if j < 296 then 0x1000080005046905738028c002e000700010000a036c87cb022e8004c0026000300018000a05f8085d00c280034001a00070003800080005012501048072400e20011 else 0x100008000400028169c033c043a0003000180008000400020001000080005024c4e15801940052001300018000c00040002711eab88c43f6000700038000c00040002)) else (if j < 298 then 0x3680014000a00030001000080004000200014099603d016d300018000c00040002818ac04000aca00050001800080004000281a49bd940076000500028000c00060003 else (if j < 299 then 0x28000c00040002000100008000504c180d88002c00060002000140d8c0c1a05a700b78002c000502d85b5281aec00260011000140892035a0d8100218000a08ac0779 else 0x1000080004000281303547c072e006500028000c000441f908b1807f4018a0043001480008000400028171c0218018a005900028000c0005013300c880644024a001f)))) else (if j < 306 then (if j < 303 then (if j < 301 then 0x880008000501df4dfc80614003a000300018000c00040002000100008000503dd8076000740022000200010000800040002000140324a1f603cb00418001400060002 else (if j < 302 then 0x801d805ec004a000d000140e1a042e041b00068000a086d0398001a8000a066a39dd014a80044000a0005000280008d522158f0812801b4009e0013000140d08d09648b9 else 0x1412f542160509000140b781c5e01eb002380014000a000500018000a0314b7f501678020c005e000200011b3d4bbba2d1d011680074000503a780c915a3c00050362)) else (if j < 304 then 0x28000800040002506d8ec4446b2062300018000c00040002816916a5402a2002500038001400060002000140a6a01dc326300038000c00040002812cc0618737e001d else (if j < 305 then 0x80da0748c000a0003000140fce0146002b000f80014000a0002514182fa4018a00ad00358004c000a000200010000a0679007e170680014000a00028140405880656001d else 0x10000800040002000140211dbae2bf9000680014000a000300018000a027a4679112580aac000400020001000083af60e8704298041c003e001300038000c00050318))) else (if j < 309 then (if j < 307 then 0x98004c00060002822d81c9c0e26001100028000c00044b0b2214815dc00e2001700038000c00060003000140fda006600350015800340004000281ad28aa413d60011 else (if j < 308 then 0x80944031c1b0a01c9000180008000502dd8083a2fdc000a0003000140db202fc006500088001c00060003000140d56034a00c100058001400060003000140e66045e0013 else 0x58000c0005042f81710001c000400020001000080004000200010000a05d101490c6c80008000400020001000080004000281569fbec3ce2001d00028000800040002)) else (if j < 310 then 0x80e7406a803ce00350002800080004000200010000a01a300990167805bc0006000300018000c0005066a00098000a05db020c00518010c000a0003000140a1e00d5001a else (if j < 311 then 0x3800080004000281ea821c4030a0107001d8000a03823ea107f780274001a0007000140972025800b500278004c00060002000140d6605fa01d300028000c00040002 else 0x808b18734007a000300010000a030f0127114280034000a000300010000800042275020480194007a001f00098004c0016000700018000c000500f13e03807f4016a001f))))) else (if j < 324 then (if j < 318 then (if j < 315 then (if j < 313 then 0x100008000501b38021816640022000300018000c00060002000100008000503fe80f581bdc000a0002000140b1203c602a101408000a086102b301418000c00050164 else (if j < 314 then 0x280014000a0003000180008000503da8109816fc0004000200010000800050278251c8ecb4002e000200010000800040002000100008999a35a116708a75400040002 else 0x10000a083f031a01118000c0005003f55808bb9c0466000300018000c000502ef03ce8038c003e001d000e80044000504d50a85808240022000300014125d91260005)) else (if j < 316 then 0x4a8004c0004000281d2c0bb003be0005000180008000504b48164000340006000200010000a03130126155c80194000a000200013478d6d3e0e2100358016400040002 else (if j < 317 then 0x12800740022000700018000a070b036d02888001c0005017005e58031c00d6003500158001c0006000280e9c03b400ca001f000980034000e000200014106416ba0241 else 0x140a98cdd60f5b01fd800140004a3ff44a88191c0466000500018000c000400020001000080005032c818980074002e0003000180008000400020001406b9cb260067))) else (if j < 321 then (if j < 319 then 0x3b0802cc0026000500018000a06cf00fb0e258002c000a0002000140dc2027c21c70006800140005044280f38138400060003000140c2e01603cf100038001400040002 else (if j < 320 then 0x80a0c03012c6a000b00028001400040002000140c2a05101271000280014000400028248c09ec002e0003000100008000400020001411860512052900010000a0137008f else 0x100008000503c3811d02c54001a0002000141126037c04bd0003800080005048981ad8001c000600030001000080005040181d9800440006000300010000800040002)) else (if j < 322 then 0x8191c06f20286000200010000a02e22f5717668203c000e0003000140dc87c221ff3001a8001c00040002000141678c3c2000500013e53c4706099b042080034000a0002 else (if j < 323 then 0x140eae05d223950001000080005037880d4c05e0000400028178c0100084a0011000280014000400020001000080004e56713e08140c063a004300028000c00060002 else 0x81e580224000600028204893ec2bee006700038000a058e5c292a4880034000e000700018000a095d00f80e1e8000a09c60b9300568004c0016000300014113601f8d73f)))) else (if j < 330 then (if j < 327 then (if j < 325 then 0x18000c0004000281a61f67c48f200110002800080004000200010000a064902560acb8002c0006000300014093c0886017500a58022c000a000300018000c0005044e else (if j < 326 then 0x518002c00040002804c4025c043a0043000e800340006000300010000a0a0c02e30029800a400220002000140fdd298601df005f80044000501e404d481f24075a0043 else 0x1000080005029f80e840240000a00020001000080005046f821c8001400060002000100008625a21a105a881f4c051a0002000100008000411690384815dc032200c5)) else (if j < 328 then 0x1000080004000200010000a0a63025100098000a0611019d3687800440006000200014124c8e5204e1000380014000a0002818280f5c0346010100128001c00060003 else (if j < 329 then 0x10000a033696fb019a804e4000e000500018000c00040002000140bd0507e1d7501948001c000600028240c1198000e0003000140d0c02ce00fb004b801ac000a0003 else 0x9800440022000500018000c00040002000141560072e002500018000c0006000300010000a0a07035e00038000c0005032b80d38010c005e000700028000c00040002))) else (if j < 333 then (if j < 331 then 0x10000a0444371b001580074003a0007000100008000400020001000080004000200010000800040002499d8d9641e4a02e301258000c000400020c6f826b4113e0095 else (if j < 332 then 0x68000a01e6ad05037e8013c001a000d000380014000502f7813082aac002e000500028000a07af02ff00238007c002e000281a840d3c09fe000300010000800040002 else 0x824387114012a00670005800080004000200010a97c28e206c500ba80074000a0005000100008000400020001000080004000200014118a00261b5500158000a0953046d)) else (if j < 334 then 0x880014000600020001000080005021635ba872940db2001f00014133e05b40025000980008a16e06b900728019c0092002f0003800140006000300010000800040002 else (if j < 335 then 0x140ede0716001300098002c0004000200010000a083620e7030f80a0c0006000200010000a0603007a00d2801240006000300018000c00060003000140fb6065a0013 else 0x80ac016cc003a000500018000800040002000140d9a01c445530015800140004000281ee10ce4022a00ad000380014000600030001404c42fc2064d00ae8018400520003)))))) else (if j < 360 then (if j < 348 then (if j < 342 then (if j < 339 then (if j < 337 then 0x18000c00060002000140a49fee2d04f00328001c000600028067093d44472040f002c80014000400028265c07840b7e000200010000a0a9ed2fb004a800080005035d else (if j < 338 then 0x1000080004000282afc0df0000503c080a5a0f9c0016000300010000a04960859042c8122c005e0005000280008000503b981babb824000502bc81000a75c000a0003 else 0x811180254009200030001409d2028e2ec3001d8001c000a00020001413148d1a08a500368000a03867ce52e04807340026000500014033100960751003f80124000e0003)) else (if j < 340 then 0x178005c001a000300014112200b4cd6300018000c000400028104406d43eea032b0002800080005044a8026802d4012a001100010000a07e9032f05cc8005c00050483 else (if j < 341 then 0x100008000504ca819b000ac001a000200014122e0522098500038000a092b0464000f80008000502336e9aab7e40086000b00018000800040002813f159d4015a0053 else 0x81c8c02d0428206ad0001410e83f32138b002c800a400050371813b81de4000e000500028000c0004000282428e474176e00f100018000a03b90135516b8014c000e0002))) else (if j < 345 then (if j < 343 then 0x358011c0026000500014133025be017b00218001c0004000200010000a067c00df00628013c0056002500098001c00060002000140f060592015d00178003400040002 else (if j < 344 then 0x814b80f4405420002826b40ac003e60007000141130605226c3008a80008000400028253c0ea0035e00030001412be011c0047002180014000600020001404ea025e02e3 else 0x808927db44f720002000140eea030221fb00328000c0004000281a740adc131e006d00018000c0005019f804f400900106002900010000a08d5044500218001c000503d3)) else (if j < 346 then 0x18000800040002828d0cb4404460047000140b1a04f9021400098000a0931031f003080034000e000281e740eba002e0002821ea39d47ade001300038000c00050140 else (if j < 347 then 0x28000a0b7a0175005a800140006000281c4b608c05260017000880014000600030001800080005047381b2006ec00160003000140e3602f6007100298001c000a0003 else 0x239a8001400040002818040856025200050002800080004000281830902c07ae022d00e98000c0004000280230cfac0c8e050300298010c0004000200014162c386600df)))) else (if j < 354 then (if j < 351 then (if j < 349 then 0x18000a094a43370078803c4006a00028199a3854d77e3095000140b460540042500128005c000a0003000141984017e001700014115606fe10c100028000a08d7023d else (if j < 350 then 0x815540004107e06a1001a8000c0005040e81c007c040006000200010000a07a303a3003380014000600030001000080004000200010000a04a024670b348020c00760035 else 0x820840b9a02260002000140b9e02ae17e900218001c0006000300010000800050406816e047bc000a000500010000800050425323a818f4039a000500010000800040002)) else (if j < 352 then 0x18000c00060002000140f26058501de00018000a0551009502d580094000a0003000100008000400020001000080004000200010000a0ae41bf700778001c00060002 else (if j < 353 then 0x18000a0406c1191289800a4004a00070001000080004000200010000a09b1002e0c68800a4000504ce80700560c003a000280b38566c0c8200a700098002c000e0003 else 0x88001400060002819d88d4c071e030100058001c000e000300010000a080f026d0015800a4003e000300018000c0005047d816b8bc240006000200014105e059d00f2))) else (if j < 357 then (if j < 355 then 0x28000c000504e1807a842740006000300018000a0ad4f4df021280008daf61a2104208160403ce000300018000c00040002000100008000504516bc18010c002e0017 else (if j < 356 then 0x801a81304003e0011000680014000a00050002800080005028f64a985abc084e001300028000c0005018080b0c002c014e001100018000c0005035f80f8877d4006a0005 else 0x1258068c00060003000100008000500eb80559885c0ba2000700028000c00040002807cc034c264e0c95000e800340005022c2d088c7fc05ea003500028000c000500f7)) else (if j < 358 then 0xf8001c000a000300010000a070903820288810b4000501442cfa8fc345d2600050001000080004000200010000a097e32f90c3880074000a0005000140e800a06038b else (if j < 359 then 0x80eb13eec12920003000100008000507890001403fa017e116f014a80034000e0005000180008000504eb0dc1800d40016000b000280014000a0003000140bae038c4e3d else 0x2800080005033f107186b24100a0053000100008000503198146aa25c00260007000180008000503cd1aee87ed41882000700018000a0879026f57748005c0005021f))))) else (if j < 372 then (if j < 366 then (if j < 363 then (if j < 361 then 0x10000a099a2fa5036f819e40004000283070a894003e0002828f40c3c0092000300018000a088d02d000c28012400220002826a40ca007a2000d00014154a068e0005 else (if j < 362 then 0x180008b8ea0f290567809ac0076002500058001400040002000100008000502f581081d2dc05ae000300010000a0dc2000d0005800080005058d4728800ec000a0002 else 0x1406ee01fa7a5f037e8001c0006000200010000a0769027580fa0002c0004000281d2408ca0010000b0001000080004000200010000a091d03ef00388000c00060003)) else (if j < 364 then 0x8165007dc0076000b00038000c00050427804c800bc0052001d000b80014000a0002820940f1801ca000d000100008000400020001000080005056580168034c000e0002 else (if j < 365 then 0x816640410000505670326817cc0022000300010000a094903d8000b80014000a0003000180008000504608113c0520000e0002825d40f9c00760007000280008000503be else 0x278005c0016000700018000a06ad03302a1d800ec0016000283320fb240004000281dfc087806e6004700038001c00060003000141092033038a700418001c00050496))) else (if j < 369 then (if j < 367 then 0x1048000c0005043480d62dd1c001a000300018000800050521820f00074000400028192c0a100ef2006700178000c0006000282d84011c0016000700018000a0831039a else (if j < 368 then 0x140f8203cd011b000380014000a00028215c0a76016a000d00010000a06630136029380ee4001a000700028000a07cb016d115b810fc0006000200014119e011a296f else 0x1410582c1e0905007780034000a000500018000c00050374814540868001a000300010000a00ac521926d98cb2c05ce000200014117201420fd9008d8000c00060002)) else (if j < 370 then 0x808000c0006000300010000800040002000140fc207be046300e68000a08d903c400fe80014000600030001000080005048882220583c0005047680e43814c002e0003 else (if j < 371 then 0x811882984001a000500028000c0006000200010000800040002000140de604b6bfd5004b8000c000400020001408ae0232bfcf023f8001c000e0002000140ed601780a93 else 0x38001c000a0005000140dba05f2bd4f01738000a0697030d00b080074001a0003000180008000400020001000080005039d80f48248c008e001700058000c00050326)))) else (if j < 378 then (if j < 375 then (if j < 373 then 0x18000800040002820140cf40382006500018000c00060003000140eee0745029500010000a0b4301f700158000c0005043e63f085a7c1bfe000300010000a0bf40829 else (if j < 374 then 0x8112803a400520007000380014000504dc81c5000bc002e0003000180008000504378183c09b00004000281a2402e03c0e0dc7001d8000a051d00c3084282f2c001a0003 else 0xbf480724000600028129c08fc77a20013000280014000a000500018000c00050499822c80d1c0006000200014134a012205e700068000c000600030001800080005048d)) else (if j < 376 then 0x880008000502e48060c0070005600070001800080004000200010000800040002767483ae40d5a00fb007180274000e00020001000080004000200010000a083502bb else (if j < 377 then 0x280014000600030001414b600dc005900158001c00040002000140daa00820de501258004c0016000300010000a08bf03fb007780164000a000281f44012026da0b2d else 0x59801b4009e000300018000a09f903c8000e8007400040002000140ef605b3002300d78000a0a580679014a800a400520003000100009cc362ce914f48856400260007))) else (if j < 381 then (if j < 379 then 0x1412c60944000b00058000c000600028225c0642020a003d00018000a098d042c0012800340006000200010000a0691032e80b600044000a00030001409aa03a8010f else (if j < 380 then 0x1000080004000200010000a0da801b100018000c0005045881ea0054400160005000100008000400020001412ae0424246b00778000a0a49047000038000800040002 else 0x815d401d8113605bf00088000c0006000300018000c0005040b54ef884d4013a001f00018000800040002000141242056d010d00018000c000503128116c0014017e0002)) else (if j < 383 then (if j < 382 then 0x2278000c0006000300018000800040002000100008000504fe8025aa8d4000e000500014134608e80757000140fae04dc0be1001d8000c0006000300018000800040002 else 0x58002c0006000300018000c000600028298408ec003e000300018000c00060002000100008000505e580aa0007400040002823d411e0012e00650001407d9a62a93a7) else (if j < 384 then 0x180008000400028231c100c013a003b000180008000400020001416fc00ca00610021800340006000300014128605805ca7000f8000800050155675285ccc00560025 else 0x413b20710079f00088000a0a4703fd002380014000400028206c092054e601d3)))))))))
-
-private def factorTape (i : ℕ) := (factorTapeWord (i/32) >>> (17*(i%32))) % 131072
-
-private def factorEndWord (j : ℕ) : ℕ :=
-  (if j < 32 then (if j < 16 then (if j < 8 then (if j < 4 then (if j < 2 then (if j < 1 then 0x24408c021408101ec07501c806f01b006801900610168058014c04d011c04200f403a00d803000a401f006c018004c011002c008000c000 else 0x4a0125048811e046c117044810d042410503fc0fb03e00f103a00e303840db035c0d303440ce03180c002ec0b602cc0ac029809f026c097) else (if j < 3 then 0x6f41b906d01b006b41a806901a1066c196064c18e062c189061418105f417705cc16c05a415d05641540538148050c13f04e413704c412d else 0x95424f0930249091024108f423a08c822e08a8224087c21c0860215084020908141ff07f01f407c01ec079c1e407741d907501cc071c1c0)) else (if j < 6 then (if j < 5 then 0xb682d60b482d00b342c70b042ba0ad82b40ab82a90a942a10a7c29b0a5c2940a4828e0a282870a0427f09f427909cc27109b42650974257 else 0xd9c3610d703580d4034c0d1c3440d0033c0ce43350ccc3310cb03280c8c31d0c643150c4430d0c1c3020bec2f70bd02f10ba02e60b882df) else (if j < 7 then 0xfdc3f40fc43ee0fa43e60f903db0f583d20f383c80f0c3c10eec3b70ecc3af0eac3a70e8439c0e543930e303870e0c3800de43750dc836b else 0x12584911234487121048011f447911d046d11a446311684541134449110c43f10e843510cc42f109c423107841a105040e102c40710003fa))) else (if j < 12 then (if j < 10 then (if j < 9 then 0x14e053414bc52b14a4525148851b1454512143c50a141850213fc4fb13e44f313ac4e5137c4da134c4ce13104c012d44af12a84a6127c498 else 0x17605d3173c5c817105be16e05b116a05a5168459a164c590162858515fc57b15c856f15b0566158855e156c559155054f152c548150853d) else (if j < 11 then 0x19b466a19986621978659194864d192064318f863b18e463518c062b189c623187c61b184c60e182060517f05f717d05f217b05e817945e0 else 0x1c0c6ff1be86f21bb06e91b986e31b806dd1b6c6d81b4c6cd1b106bc1ae06b61ac86ad1aa86a51a8469a1a606931a3c68c1a2068419dc673)) else (if j < 14 then (if j < 13 then 0x1e6c7951e4478a1e207831dfc77a1dd47721dbc76a1d947631d8075c1d607541d4474c1d1c7421cf07381cbc7291c7c71c1c587111c2c708 else 0x2130848211084020f483720c482d209c81e206c81420348041fec7f21fb47e71f887dc1f547cf1f207c51f047bc1ed87b21eac7a71e9479e) else (if j < 15 then 0x23748d823448ce23188c122f88b822cc8ae22a88a7228489b225c893223c88c2220884220487921d487321b486921908612174858215084e else 0x261898025ec97325b896925989602560956254494e251c943250093c24e8931248c91f24609122440908240c90023e48f423c48ec23988e2)))) else (if j < 24 then (if j < 20 then (if j < 18 then (if j < 17 then 0x2888a1d2860a14283ca0a281ca0427fc9f927d89f127b49e727909df27689d3273c9c9270c9be26e09b426c49ac26949a12674997264098c else 0x2b50acf2b24ac32afcabc2ad4ab12aacaa72a88a9d2a64a932a28a8529fca7c29d0a6c29a0a642974a59294ca492904a3c28d8a2f28b4a28) else (if j < 19 then 0x2dc0b6a2d94b622d74b5a2d5cb502d30b472d08b3e2ce4b342cb8b2a2c9cb242c7cb1b2c5cb132c40b092c18b002be8af42bc8ae72b7cadb else 0x303cc0b300cc012ff0bf72fccbee2fb0be62f78bd92f54bcf2f2cbc82f0cbba2ee0bb52ec8bae2ea4ba52e80b992e50b8f2e0cb7f2df0b75)) else (if j < 22 then (if j < 21 then 0x332ccc6330ccba32d0cad3298ca33278c8f3228c863200c7c31d8c7131b0c693184c5d3168c513120c4230f8c3930c8c2e309cc243070c15 else 0x3588d5f356cd553544d4a351cd3f34e8d3434bcd293490d1f3468d173450d103434d0a3418d033400cfb33d4cf133bcceb3390ce1335ccce) else (if j < 23 then 0x385ce0f382ce063808dfc37e4df637d0dee37acde83788ddc375cdcf3724dbf36ecdb636acda13670d98363cd8c3614d8035f4d7735c0d6b else 0x3b00eb73ab8eaa3a98ea03a74e983a50e8c3a20e8439fce7739d0e6f39a0e613974e59394ce4e3924e4238f4e3938cce3038b4e263888e1b))) else (if j < 28 then (if j < 26 then (if j < 25 then 0x3d98f633d7cf5a3d54f4c3d28f453d08f3c3cd8f333cb4f2b3c90f1d3c60f143c40f0a3c1cf023bc0eea3b9cee53b7ced93b5cecf3b1cec4 else 0x406101340410084004ffc3fd4fef3fb4fe83f7cfda3f54fca3f10fbf3ee4fb53ec4fac3ea4fa23e6cf953e38f883e08f7e3decf783dc8f6a) else (if j < 27 then 0x42f90bb42d50af42a50a04265093423d089421108141f507841d106d41a506341790594159052412504340fd03c40e503640c502b409d020 else 0x453d148450d14144f513544c112b449d120447511a4461113443d10b441910444050fe43e90f543bd0e9439d0e3437d0db435d0d043290c4)) else (if j < 30 then (if j < 29 then 0x482d20247e11f547a11e2476d1d7474d1c647051bd46e11b446bd1a8468919e4659192462918445fd17b45dd17345b9167458515d4561153 else 0x4a9129f4a692974a4d28f4a252834a0127a49d126e49a1264498525b49592524939248490d24148f523748c122b4895221487521a4851210) else (if j < 31 then 0x4d553514d3d3494d193414ce53334ca531f4c693124c4130c4c112fd4bd52f14bb12e44b812db4b512d14b312c94b112bf4aed2b44ab12a7 else 0x502d40550013fc4fcd3ed4fa13e44f6d3d54f313c54efd3bb4ed93b24ead3a64e7d3994e4938f4e2d3864ded3794dc536b4d993634d7d35a))))) else (if j < 48 then (if j < 40 then (if j < 36 then (if j < 34 then (if j < 33 then 0x52d14af52a149d52614905225484520147851d146f51ad464518545c51614555139448511544150f143950cd42d50a1425508141d5065410 else 0x559155b555d5535539548550d53d54e553354b9529548551d5465516544550d541d50453f94f853c94eb538d4de53514cf532d4c352f94b9) else (if j < 35 then 0x57e15f257ad5e657815dd57695d657415ca57155c156f15b756c95af56ad5a9568959e5665596564958e562958555f957b55d957255b9568 else 0x5a8169b5a4d68e5a1968259f567859d166f59ad664598165a595d6535935649590d63a58d563358b9626588961a5859612583160558095fc)) else (if j < 38 then (if j < 37 then 0x5d657565d397475d0d73c5ce17315cb17265c857195c5170e5c217045c016fc5be16f05bb96e55b856db5b556c85b0d6b75ac16ac5aa16a3 else 0x60158025ff97f95fb97eb5f997e05f6d7d45f257c45f017bb5ed17b05eb17a55e757995e517905e2d7875e0977d5de17745db976a5d9175d) else (if j < 39 then 0x63198c162e58b262b58a662718966241887620987c61e987461b986a61958606175857614584c610183b60d983060ad8246079819605180f else 0x661197c65dd97165ad9656585958655194f6525944650193b64dd92f64b1926648191b645990e642990363f58f763c98ef63998db634d8ca))) else (if j < 44 then (if j < 42 then (if j < 41 then 0x694da4f6925a3e68e9a3368b5a256871a166841a0c68119fe67e19f267899dd67619d367359c667059ba66cd9ad66a59a2666d995663d98b else 0x6ca5b226c75b156c39b086c05afc6bd9af16ba9ae56b71ad76b4dace6b1dabf6acdaad6a81a986a4da8d6a21a8169e1a6e69a5a636979a58) else (if j < 43 then 0x703dc0a7011bfd6fc9be66f7dbd76f41bc96f05bbc6ed1bb26ea9ba56e69b946e31b836de9b706d95b616d71b566d45b456d05b3c6cd5b2e else 0x73a5ce27375cd0731dcc072f1cb572c1ca87285c997251c8b720dc7e71e5c7271b1c657179c5a7151c50712dc457109c3b70c5c2a7061c13)) else (if j < 46 then (if j < 45 then 0x7715dba76d1dac7691d9b7655d907625d8175f5d7775c5d6e759dd5e7565d537541d4774e9d3274b1d267489d1c744dd087405cfd73cdcee else 0x7a9dea27a79e997a3de8479ede7479b5e687981e5a794de4c7915e3d78dde2e7899e217871e15782de0277eddf377a9de47779dd87749dcc) else (if j < 47 then 0x7e15f7e7dd9f6b7d85f5a7d51f4f7d15f3d7cd9f307cadf247c79f197c41f087c05ef87bcdeec7b99ee17b6ded47b3dec77b0debd7ad9ead else 0x8142049811603b80d603080aa02380720138036007800dffd7fe5ff17fa5fe67f81fd67f3dfc97f11fbd7eddfb37eb5fa57e81f9a7e49f8b)))) else (if j < 56 then (if j < 52 then (if j < 50 then (if j < 49 then 0x84a2120846a115844210884120fd83e20f383b60e7838a0da833e0c8830a0bd82de0b282ae0a6826e094823208781fa07881ca06b818a059 else 0x8876214883620788061fb87d21ee87961df87661d487321c486ea1b186ae1a4866a190862218185ea17585aa165855e14c850613d84d612f) else (if j < 51 then 0x8c7a3178c3a3068bfe2f58bba2e78b822d38b362c78afe2b78ac22a88a7a2968a3a2888a0227489aa260895e250892a24088d623088a6224 else 0x903a4038ff63f88fba3e88f863d58f463c78f023b78ec23a98e863968e3e38a8e1a37c8dce36f8d9a35c8d5a3518d263438cde3318cb6326)) else (if j < 54 then (if j < 53 then 0x944650893f64f693ba4e5936e4d593364c392ea4b392aa4a3926e494923e48791fa47691b6466918245a9146449910a43a90c64289062413 else 0x98125fc97d25eb97925df976e5d2972e5c597065bb96da5b296aa5a39676591961e57c95d656c9596559954e54d951e54294de53094a251c) else (if j < 55 then 0x9c066fa9bc66e59b726d69b3e6c79b026b69ab66aa9a8e69d9a4a6889a0267999ce66b998e65c995664b991263b98ca62a988661b985260a else 0x9fde7f09f9e7e29f6a7d39f367c79efe7b99eb67a39e6a7959e327839df27759dba7679d7a7599d467499d0e7399cc67269c767119c2e706))) else (if j < 60 then (if j < 58 then (if j < 57 then 0xa3a28dda3568cea3168bca2ca8aba29689ca24a88ba20687ca1da86ea1aa863a17e859a152849a10283aa0ce82ba09e81da05e811a026800 else 0xa8069f7a7c29e7a77e9d6a73a9c3a6e69b3a6ba9a0a65e987a60a97ea5d696ea5a295ea532944a4de92ea4a691ea44e90ca41e8faa3da8ef) else (if j < 59 then 0xab8eadbab4aac7ab02abbaad6aacaa9aa9daa5ea92aa36a84a9eea74a9b6a66a986a5ba94ea4ea91ea3ca8e6a32a8a6a25a86ea14a832a06 else 0xaee6bb2ae9ab9eae62b93ae2eb87ae0ab7cadd2b6cad8eb5ead62b4dad1eb3cacdeb32acb2b28ac86b1bac52b0dac1ab01abf2af7abc2aeb)) else (if j < 62 then (if j < 61 then 0xb30ecbab2d6caab28ec99b242c89b206c75b1b6c65b176c56b14ac45b0f2c32b0a6c23b07ac12b036c08afeebf6af9abe0af6ebd1af26bc0 else 0xb69eda1b676d96b636d88b606d79b5c2d65b57ed56b542d46b4fad31b4aad25b47ad18b452d0eb422d03b3f6cf5b3b6ce6b386cd9b35eccd) else (if j < 63 then 0xba4ee8eba26e82b9eee76b9a6e61b94ee4bb90ee37b8cae29b896e1fb856e0eb81edffb7e2df2b7aade3b776dd5b742dc8b70adbab6d2db0 else (if j < 64 then 0xbe56f8bbe16f7abdd6f6bbd9af5fbd62f52bd2af43bceaf33bcbaf26bc6ef13bc2af04bbf6ef0bb8aedcbb46ecbbb06eb9bac6eacba9ae9c else 0x300fc02b004bff2ff3bfaefe5bf62fcdbf22fc3bed6fafbeaefa0)))))))
-
-private def factorEnd (i : ℕ) := (factorEndWord (i/32) >>> (14*(i%32))) % 16384
-
-private def smallTest (q : ℕ) : Bool :=
-  if q ≤ 255 then decide q.Prime else decide (q < 65536 ∧ q.gcd (Nat.factorial 255) = 1)
-
-private theorem smallSound {q : ℕ} (h : smallTest q = true) : q.Prime := by
+theorem small_sound (p : ℕ) (h : smallTest p=true) : p.Prime := by
   unfold smallTest at h
   split at h
-  · exact of_decide_eq_true h
-  · rename_i hl
-    obtain ⟨hq,hg⟩ : q < 65536 ∧ q.gcd (Nat.factorial 255) = 1 := of_decide_eq_true h
-    refine Nat.prime_def_le_sqrt.mpr ⟨by omega,?_⟩
-    intro p hp hsq hd
-    have hlt : q.sqrt < 256 := Nat.sqrt_lt.mpr (by omega)
-    have ff := Nat.dvd_factorial (by omega : 0 < p) (by omega : p ≤ 255)
-    have hh := Nat.dvd_gcd hd ff
-    rw [hg,Nat.dvd_one] at hh
+  · exact short_sound _ h
+  · rename_i hlarge
+    split at h
+    · exact mid_sound _ hlarge h
+    · exact big_sound _ hlarge h
+
+
+/-! ## Coefficients of convergent products stabilise -/
+
+lemma dvd_prod_sub_one (f : ℕ → ℤ⟦X⟧) (M : ℕ) :
+    ∀ s : Finset ℕ, (∀ i ∈ s, X ^ M ∣ f i - 1) → X ^ M ∣ (∏ i ∈ s, f i) - 1 := by
+  classical
+  intro s
+  induction s using Finset.induction_on with
+  | empty => intro _; simp
+  | insert a s ha ih =>
+    intro h
+    rw [Finset.prod_insert ha]
+    have h1 := h a (Finset.mem_insert_self a s)
+    have h2 := ih (fun i hi => h i (Finset.mem_insert_of_mem hi))
+    have e : f a * ∏ i ∈ s, f i - 1 = f a * (∏ i ∈ s, f i - 1) + (f a - 1) := by ring
+    rw [e]
+    exact dvd_add (dvd_mul_of_dvd_right h2 _) h1
+
+lemma coeff_tprod (f : ℕ → ℤ⟦X⟧) (hf : Multipliable f) (N : ℕ)
+    (h : ∀ i, N ≤ i → X ^ (N + 1) ∣ f i - 1) (d : ℕ) (hd : d ≤ N) :
+    coeff d (∏' i, f i) = coeff d (∏ i ∈ Finset.range N, f i) := by
+  classical
+  have ht : Filter.Tendsto (fun s : Finset ℕ => coeff d (∏ i ∈ s, f i)) Filter.atTop
+      (nhds (coeff d (∏' i, f i))) :=
+    ((continuous_coeff (R := ℤ) d).tendsto _).comp hf.hasProd
+  have hev : ∀ᶠ s : Finset ℕ in Filter.atTop,
+      coeff d (∏ i ∈ Finset.range N, f i) = coeff d (∏ i ∈ s, f i) := by
+    filter_upwards [Filter.eventually_ge_atTop (Finset.range N)] with s hs
+    rw [← Finset.prod_sdiff hs]
+    obtain ⟨g, hg⟩ := dvd_prod_sub_one f (N + 1) (s \ Finset.range N)
+      (fun i hi => h i (by simp only [Finset.mem_sdiff, Finset.mem_range] at hi; omega))
+    have e : ∏ i ∈ s \ Finset.range N, f i = 1 + X ^ (N + 1) * g := by
+      rw [← hg]; ring
+    rw [e, add_mul, one_mul, map_add, mul_assoc, coeff_X_pow_mul', if_neg (by omega), add_zero]
+  exact (tendsto_nhds_unique (tendsto_const_nhds.congr' hev) ht).symm
+
+/-! ## Generating functions -/
+
+lemma gf_p : PowerSeries.mk (fun n => (Fintype.card (Nat.Partition n) : ℤ)) *
+    ∏' i, (1 - X ^ (i + 1) : ℤ⟦X⟧) = 1 := by
+  have h1 : PowerSeries.mk (fun n => (Fintype.card (Nat.Partition n) : ℤ)) =
+      PowerSeries.mk (fun n => ((Nat.Partition.restricted n (fun _ => True)).card : ℤ)) := by
+    ext n
+    simp [Nat.Partition.restricted]
+  rw [h1, Nat.Partition.powerSeriesMk_card_restricted_eq_tprod ℤ (fun _ => True),
+    ← (Nat.Partition.multipliable_powerSeriesMk_card_restricted ℤ (fun _ => True)).tprod_mul
+      (multipliable_one_sub_X_pow ℤ)]
+  simp only [↓reduceIte, pow_mul]
+  conv in fun b ↦ _ =>
+    ext b
+    rw [tsum_pow_mul_one_sub_of_constantCoeff_eq_zero (by simp)]
+  exact tprod_one
+
+lemma gf_q : PowerSeries.mk (fun n => ((Nat.Partition.distincts n).card : ℤ)) =
+    ∏' i, (1 + X ^ (i + 1) : ℤ⟦X⟧) := by
+  simp_rw [← Nat.Partition.countRestricted_two]
+  rw [Nat.Partition.powerSeriesMk_card_countRestricted_eq_tprod ℤ (by norm_num : 0 < 2)]
+  congr 1
+  ext1 i
+  simp [Finset.sum_range_succ]
+
+lemma mult_q : Multipliable (fun i => (1 + X ^ (i + 1) : ℤ⟦X⟧)) := by
+  have := Nat.Partition.multipliable_powerSeriesMk_card_countRestricted ℤ 2
+  simpa [Finset.sum_range_succ] using this
+
+/-! ## Truncation and substitution -/
+
+lemma X_pow_dvd_term (N i : ℕ) (hi : N ≤ i) : (X : ℤ⟦X⟧) ^ (N + 1) ∣ X ^ (i + 1) :=
+  pow_dvd_pow _ (by omega)
+
+/-- Coefficients up to `N` of `F` and of the polynomial `P` agree: then the truncated `F`
+evaluated at `b` is congruent to `P(b)` modulo `b ^ (N + 1)`. -/
+lemma kron (F : ℤ⟦X⟧) (P : Polynomial ℤ) (N : ℕ) (h : ∀ d ≤ N, coeff d F = P.coeff d) (b : ℤ) :
+    b ^ (N + 1) ∣ (∑ i ∈ Finset.range (N + 1), coeff i F * b ^ i) - P.eval b := by
+  have hc : ∀ d < N + 1, (P - trunc (N + 1) F).coeff d = 0 := by
+    intro d hd
+    rw [Polynomial.coeff_sub, coeff_trunc, if_pos hd, h d (by omega), sub_self]
+  have hdvd := Polynomial.eval_dvd (x := b) (Polynomial.X_pow_dvd_iff.mpr hc)
+  simp only [Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_sub] at hdvd
+  have he : (trunc (N + 1) F).eval b = ∑ i ∈ Finset.range (N + 1), coeff i F * b ^ i := by
+    rw [Polynomial.eval_eq_sum_range' (natDegree_trunc_lt _ N)]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [coeff_trunc, if_pos (Finset.mem_range.1 hi)]
+  rw [he] at hdvd
+  have := dvd_neg.mpr hdvd
+  simpa using this
+
+lemma kron_q (N : ℕ) (b : ℤ) :
+    b ^ (N + 1) ∣ (∑ i ∈ Finset.range (N + 1), ((Nat.Partition.distincts i).card : ℤ) * b ^ i) -
+      ∏ i ∈ Finset.range N, (1 + b ^ (i + 1)) := by
+  have h := kron (PowerSeries.mk (fun n => ((Nat.Partition.distincts n).card : ℤ)))
+    (∏ i ∈ Finset.range N, (1 + Polynomial.X ^ (i + 1))) N ?_ b
+  · simpa [Polynomial.eval_prod] using h
+  · intro d hd
+    rw [gf_q, coeff_tprod _ mult_q N (fun i hi => by simpa using X_pow_dvd_term N i hi) d hd]
+    have : (∏ i ∈ Finset.range N, (1 + X ^ (i + 1) : ℤ⟦X⟧)) =
+        ((∏ i ∈ Finset.range N, (1 + Polynomial.X ^ (i + 1)) : Polynomial ℤ) : ℤ⟦X⟧) := by
+      rw [show ((∏ i ∈ Finset.range N, (1 + Polynomial.X ^ (i + 1)) : Polynomial ℤ) : ℤ⟦X⟧) =
+        Polynomial.coeToPowerSeries.ringHom (∏ i ∈ Finset.range N, (1 + Polynomial.X ^ (i + 1)))
+        from rfl, map_prod]
+      simp
+    rw [this, Polynomial.coeff_coe]
+
+lemma kron_p (N : ℕ) (b : ℤ) :
+    b ^ (N + 1) ∣ (∑ i ∈ Finset.range (N + 1), (Fintype.card (Nat.Partition i) : ℤ) * b ^ i) *
+      (∏ i ∈ Finset.range N, (1 - b ^ (i + 1))) - 1 := by
+  set G := PowerSeries.mk (fun n => (Fintype.card (Nat.Partition n) : ℤ))
+  set Q : Polynomial ℤ := ∏ i ∈ Finset.range N, (1 - Polynomial.X ^ (i + 1))
+  have hQ : ∀ d ≤ N, coeff d (∏' i, (1 - X ^ (i + 1) : ℤ⟦X⟧)) = Q.coeff d := by
+    intro d hd
+    rw [coeff_tprod _ (multipliable_one_sub_X_pow ℤ) N
+      (fun i hi => by simpa using (X_pow_dvd_term N i hi).neg_right) d hd]
+    have : (∏ i ∈ Finset.range N, (1 - X ^ (i + 1) : ℤ⟦X⟧)) = ((Q : Polynomial ℤ) : ℤ⟦X⟧) := by
+      rw [show ((Q : Polynomial ℤ) : ℤ⟦X⟧) = Polynomial.coeToPowerSeries.ringHom Q from rfl, map_prod]
+      simp
+    rw [this, Polynomial.coeff_coe]
+  -- coefficients of G * Q agree with 1 up to N
+  have hc : ∀ d < N + 1, ((trunc (N + 1) G) * Q - 1).coeff d = 0 := by
+    intro d hd
+    have h1 := congrArg (coeff d) gf_p
+    rw [coeff_mul] at h1
+    rw [Polynomial.coeff_sub, Polynomial.coeff_mul, Polynomial.coeff_one]
+    rw [coeff_one] at h1
+    rw [← h1]
+    rw [sub_eq_zero]
+    refine Finset.sum_congr rfl fun x hx => ?_
+    have hx1 := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
+    rw [coeff_trunc, if_pos (by omega), hQ x.2 (by omega)]
+  have hdvd := Polynomial.eval_dvd (x := b) (Polynomial.X_pow_dvd_iff.mpr hc)
+  simp only [Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_sub, Polynomial.eval_mul,
+    Polynomial.eval_one] at hdvd
+  have he : (trunc (N + 1) G).eval b =
+      ∑ i ∈ Finset.range (N + 1), (Fintype.card (Nat.Partition i) : ℤ) * b ^ i := by
+    rw [Polynomial.eval_eq_sum_range' (natDegree_trunc_lt _ N)]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [coeff_trunc, if_pos (Finset.mem_range.1 hi)]
+    simp [G]
+  rw [he] at hdvd
+  simpa [Q, Polynomial.eval_prod] using hdvd
+
+
+/-! ## Digits -/
+
+lemma card_le (n : ℕ) : Fintype.card (Nat.Partition n) ≤ 2 ^ n := by
+  have h := Fintype.card_le_of_surjective _ (Nat.Partition.ofComposition_surj (n := n))
+  rw [composition_card] at h
+  exact h.trans (Nat.pow_le_pow_right (by norm_num) (by omega))
+
+lemma card_distincts_le (n : ℕ) : (Nat.Partition.distincts n).card ≤ 2 ^ n :=
+  (Finset.card_le_univ _).trans (card_le n)
+
+lemma digits (b : ℕ) (hb : 0 < b) : ∀ (L : ℕ) (d : ℕ → ℕ), (∀ i < L, d i < b) →
+    ∑ i ∈ Finset.range L, d i * b ^ i < b ^ L ∧
+      ∀ m < L, (∑ i ∈ Finset.range L, d i * b ^ i) / b ^ m % b = d m := by
+  intro L
+  induction L with
+  | zero => intro d _; simp
+  | succ L ih =>
+    intro d hd
+    obtain ⟨h1, h2⟩ := ih (fun i => d (i + 1)) (fun i hi => hd (i + 1) (by omega))
+    set S := ∑ i ∈ Finset.range L, d (i + 1) * b ^ i
+    have hsum : ∑ i ∈ Finset.range (L + 1), d i * b ^ i = d 0 + b * S := by
+      rw [Finset.sum_range_succ', Finset.mul_sum]
+      simp only [pow_succ, pow_zero, mul_one]
+      rw [add_comm]
+      congr 1
+      refine Finset.sum_congr rfl fun i _ => ?_
+      ring
+    have hd0 := hd 0 (by omega)
+    rw [hsum]
+    refine ⟨?_, ?_⟩
+    · have : S + 1 ≤ b ^ L := h1
+      calc d 0 + b * S < b + b * S := by omega
+        _ = b * (S + 1) := by ring
+        _ ≤ b * b ^ L := Nat.mul_le_mul_left _ this
+        _ = b ^ (L + 1) := by ring
+    · intro m hm
+      rcases m with _ | m
+      · rw [pow_zero, Nat.div_one, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hd0]
+      · have hdiv : (d 0 + b * S) / b = S := by
+          rw [Nat.add_mul_div_left _ _ hb, Nat.div_eq_of_lt hd0, zero_add]
+        rw [pow_succ', ← Nat.div_div_eq_div_mul, hdiv]
+        exact h2 m (by omega)
+
+/-! ## The tables -/
+
+/-- Product of `(1 + b ^ (i + 1))` for `i < k`, reduced modulo `M`. -/
+def qprod (b M : ℕ) : ℕ → ℕ
+  | 0 => 1 % M
+  | k + 1 => qprod b M k * (1 + b ^ (k + 1)) % M
+
+/-- Product of `(M + 1 - b ^ (i + 1))` for `i < k`, reduced modulo `M`. -/
+def eprod (b M : ℕ) : ℕ → ℕ
+  | 0 => 1 % M
+  | k + 1 => eprod b M k * (M + 1 - b ^ (k + 1)) % M
+
+/-- Product of the geometric sums `∑_{j ≤ N/(i+1)} b^((i+1) j)` for `i < k`, modulo `M`. -/
+def gprod (b M N : ℕ) : ℕ → ℕ
+  | 0 => 1 % M
+  | k + 1 => gprod b M N k * ((b ^ ((k + 1) * (N / (k + 1) + 1)) - 1) / (b ^ (k + 1) - 1)) % M
+
+lemma qprod_modEq (b M : ℕ) : ∀ k, (qprod b M k : ℤ) ≡ ∏ i ∈ Finset.range k, (1 + (b : ℤ) ^ (i + 1)) [ZMOD M]
+  | 0 => by simp [qprod, Int.ModEq, Int.emod_emod_of_dvd]
+  | k + 1 => by
+    rw [Finset.prod_range_succ, qprod]
+    push_cast
+    exact (Int.mod_modEq _ _).trans ((qprod_modEq b M k).mul_right _)
+
+lemma eprod_modEq (b M : ℕ) (N : ℕ) (hN : b ^ N ≤ M) : ∀ k, k ≤ N →
+    (eprod b M k : ℤ) ≡ ∏ i ∈ Finset.range k, (1 - (b : ℤ) ^ (i + 1)) [ZMOD M]
+  | 0, _ => by simp [eprod, Int.ModEq, Int.emod_emod_of_dvd]
+  | k + 1, hk => by
+    rw [Finset.prod_range_succ, eprod]
+    have hb : b ^ (k + 1) ≤ M + 1 := by
+      rcases Nat.eq_zero_or_pos b with rfl | hb
+      · simp
+      · exact (Nat.pow_le_pow_right hb hk).trans (by omega)
+    push_cast [Nat.cast_sub hb]
+    refine (Int.mod_modEq _ _).trans (((eprod_modEq b M N hN k (by omega))).mul ?_)
+    have : (M : ℤ) + 1 - (b : ℤ) ^ (k + 1) = (1 - (b : ℤ) ^ (k + 1)) + M * 1 := by ring
+    rw [this]
+    unfold Int.ModEq
+    rw [Int.add_mul_emod_self_left]
+
+
+/-! ## The tables, for a general degree `N` and base `b = 2 ^ (N + 1)` -/
+
+lemma small_lt (N b i : ℕ) (hb : b = 2 ^ (N + 1)) (hi : i < N + 1) (v : ℕ)
+    (hv : v ≤ 2 ^ i) : v < b := by
+  subst hb
+  calc v ≤ 2 ^ i := hv
+    _ < 2 ^ (N + 1) := Nat.pow_lt_pow_right (by norm_num) (by omega)
+
+theorem qval (N b m : ℕ) (hb : b = 2 ^ (N + 1)) (hm : m ≤ N) :
+    (Nat.Partition.distincts m).card = qprod b (b ^ (N + 1)) N / b ^ m % b := by
+  have bpos : 0 < b := by rw [hb]; positivity
+  obtain ⟨h1, h2⟩ := digits b bpos (N + 1) (fun i => (Nat.Partition.distincts i).card)
+    (fun i hi => small_lt N b i hb hi _ (card_distincts_le i))
+  set S := ∑ i ∈ Finset.range (N + 1), (Nat.Partition.distincts i).card * b ^ i
+  have hk := kron_q N (b : ℤ)
+  have hq := qprod_modEq b (b ^ (N + 1)) N
+  have e1 : (S : ℤ) ≡ qprod b (b ^ (N + 1)) N [ZMOD (b ^ (N + 1) : ℕ)] := by
+    have : (S : ℤ) ≡ ∏ i ∈ Finset.range N, (1 + (b : ℤ) ^ (i + 1)) [ZMOD (b ^ (N + 1) : ℕ)] := by
+      apply Int.modEq_of_dvd
+      have h3 := dvd_neg.mpr hk
+      rw [neg_sub] at h3
+      push_cast [S]
+      exact h3
+    exact this.trans hq.symm
+  have hlt : qprod b (b ^ (N + 1)) N < b ^ (N + 1) := by
+    cases N with
+    | zero => simp only [qprod]; exact Nat.mod_lt _ (pow_pos bpos _)
+    | succ N => simp only [qprod]; exact Nat.mod_lt _ (pow_pos bpos _)
+  have e2 : S = qprod b (b ^ (N + 1)) N := (Int.natCast_modEq_iff.mp e1).eq_of_lt_of_lt h1 hlt
+  rw [← e2, h2 m (by omega)]
+
+theorem pval (N b m x : ℕ) (hb : b = 2 ^ (N + 1)) (hm : m ≤ N)
+    (hx : eprod b (b ^ (N + 1)) N * x % b ^ (N + 1) = 1) (hxl : x < b ^ (N + 1)) :
+    Fintype.card (Nat.Partition m) = x / b ^ m % b := by
+  have bpos : 0 < b := by rw [hb]; positivity
+  obtain ⟨h1, h2⟩ := digits b bpos (N + 1) (fun i => Fintype.card (Nat.Partition i))
+    (fun i hi => small_lt N b i hb hi _ (card_le i))
+  set S := ∑ i ∈ Finset.range (N + 1), Fintype.card (Nat.Partition i) * b ^ i
+  have hk := kron_p N (b : ℤ)
+  have he := eprod_modEq b (b ^ (N + 1)) N (Nat.pow_le_pow_right bpos (by omega)) N le_rfl
+  have e0 : (S : ℤ) * ∏ i ∈ Finset.range N, (1 - (b : ℤ) ^ (i + 1)) ≡ 1 [ZMOD (b ^ (N + 1) : ℕ)] := by
+    apply Int.ModEq.symm
+    apply Int.modEq_of_dvd
+    push_cast [S]
+    exact hk
+  have ex : ((eprod b (b ^ (N + 1)) N : ℕ) : ℤ) * (x : ℤ) ≡ 1 [ZMOD (b ^ (N + 1) : ℕ)] := by
+    have h4 : eprod b (b ^ (N + 1)) N * x ≡ 1 [MOD b ^ (N + 1)] := by
+      unfold Nat.ModEq
+      rw [hx]
+      have : 1 < b ^ (N + 1) := Nat.one_lt_pow (by omega) (by rw [hb]; exact Nat.one_lt_two_pow (by omega))
+      exact (Nat.mod_eq_of_lt this).symm
+    have h5 := Int.natCast_modEq_iff.mpr h4
+    push_cast at h5
+    exact h5
+  have e1 : (S : ℤ) ≡ x [ZMOD (b ^ (N + 1) : ℕ)] := by
+    calc (S : ℤ) = S * 1 := by ring
+      _ ≡ S * (eprod b (b ^ (N + 1)) N * x) [ZMOD (b ^ (N + 1) : ℕ)] := (Int.ModEq.refl _).mul ex.symm
+      _ = (S * eprod b (b ^ (N + 1)) N) * x := by ring
+      _ ≡ (S * ∏ i ∈ Finset.range N, (1 - (b : ℤ) ^ (i + 1))) * x [ZMOD (b ^ (N + 1) : ℕ)] :=
+          ((Int.ModEq.refl _).mul he).mul_right _
+      _ ≡ 1 * x [ZMOD (b ^ (N + 1) : ℕ)] := e0.mul_right _
+      _ = x := by ring
+  have e2 : S = x := (Int.natCast_modEq_iff.mp e1).eq_of_lt_of_lt h1 hxl
+  rw [← e2, h2 m (by omega)]
+
+
+/-! ## Certified witnesses -/
+
+def okp (p g : ℕ) (fs : List (ℕ × ℕ)) (used : List ℕ) : Bool :=
+  test p g (fs ++ used.map (fun q => (q, 1))) && fs.all (fun w => smallTest w.1)
+
+theorem okp_sound {p g : ℕ} {fs : List (ℕ × ℕ)} {used : List ℕ}
+    (hk : ∀ q ∈ used, q.Prime) (h : okp p g fs used = true) : p.Prime := by
+  simp only [okp, Bool.and_eq_true] at h
+  obtain ⟨ht, hf⟩ := h
+  apply test_sound ht
+  intro w hw
+  rcases List.mem_append.mp hw with hw | hw
+  · exact small_sound _ (List.all_eq_true.mp hf w hw)
+  · obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hw
+    exact hk q hq
+
+/-- Entries `(k, v, g, fs, j)`; each takes the `j` top primes of the stack as further factors
+of `F`. For `k = 0` the auxiliary prime `v` is certified and pushed; otherwise `v` is the
+witness of the current input `n`, whose value is certified (or tested directly when small),
+and the next input starts with an empty stack. -/
+def run (val : ℕ → ℕ → ℕ) (ok : ℕ → ℕ → Bool) :
+    ℕ → List ℕ → List (ℕ × ℕ × ℕ × List (ℕ × ℕ) × ℕ) → ℕ → Bool
+  | n, _, [], hi => n == hi
+  | n, st, (k, v, g, fs, j) :: es, hi =>
+    if k = 0 then okp v g fs (st.take j) && run val ok n (v :: st.drop j) es hi
+    else ok n v && (smallTest (val n v) || okp (val n v) g fs (st.take j)) &&
+      run val ok (n + 1) [] es hi
+
+theorem run_sound (val : ℕ → ℕ → ℕ) (ok : ℕ → ℕ → Bool) :
+    ∀ (es : List (ℕ × ℕ × ℕ × List (ℕ × ℕ) × ℕ)) (n hi : ℕ) (st : List ℕ),
+    (∀ q ∈ st, q.Prime) → run val ok n st es hi = true →
+    ∀ m, n ≤ m → m < hi → ∃ v, ok m v = true ∧ (val m v).Prime
+  | [], n, hi, st, _, h, m, h1, h2 => by
+    simp only [run, beq_iff_eq] at h
     omega
+  | (k, v, g, fs, j) :: es, n, hi, st, hk, h, m, h1, h2 => by
+    simp only [run] at h
+    have ht : ∀ q ∈ st.take j, q.Prime := fun q hq => hk q (List.mem_of_mem_take hq)
+    split_ifs at h with hk0
+    · simp only [Bool.and_eq_true] at h
+      obtain ⟨hp, hr⟩ := h
+      have hv := okp_sound ht hp
+      refine run_sound val ok es n hi (v :: st.drop j) ?_ hr m h1 h2
+      intro q hq
+      rcases List.mem_cons.mp hq with rfl | hq
+      · exact hv
+      · exact hk q (List.mem_of_mem_drop hq)
+    · simp only [Bool.and_eq_true, Bool.or_eq_true] at h
+      obtain ⟨⟨hok, hp⟩, hr⟩ := h
+      by_cases hm : m = n
+      · subst hm
+        refine ⟨v, hok, ?_⟩
+        rcases hp with hp | hp
+        · exact small_sound _ hp
+        · exact okp_sound ht hp
+      · exact run_sound val ok es (n + 1) hi [] (by simp) hr m (by omega) h2
 
-private def readPrime (j : ℕ) := if j < 65536 then j else primeTable (j-65536)
-private def factorIds (i : ℕ) :=
-  (List.range (factorEnd (i+1)-factorEnd i)).map (fun j => factorTape (factorEnd i+j))
-private def allows (i j : ℕ) := if j < 65536 then smallTest j else decide (j-65536 < i)
-private def certOK (i : ℕ) :=
-  let n := primeTable i
-  let g := genTable i
-  let fs := factorIds i
-  fs.all (allows i) &&
-  (decide (1 < n ∧ (fs.map readPrime).prod = n-1 ∧ powMod g n (n-1)=1) &&
-     fs.all (fun j => decide (powMod g n ((n-1)/readPrime j) ≠ 1)))
+/-! ## Reading the tables -/
 
-private theorem byCertificate {i : ℕ} (ih : ∀ j < i, (primeTable j).Prime)
-    (h : certOK i = true) : (primeTable i).Prime := by
-  simp only [certOK,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true] at h
-  obtain ⟨hs,⟨hl,he,hg⟩,hh⟩ := h
-  have hp (j : ℕ) (hj : j ∈ factorIds i) : (readPrime j).Prime := by
-    have hc := hs j hj
-    unfold allows at hc
-    unfold readPrime
-    split
-    · rename_i h'
-      rw [if_pos h'] at hc
-      exact smallSound hc
-    · rename_i h'
-      rw [if_neg h'] at hc
-      exact ih _ (of_decide_eq_true hc)
-  apply lucas_primality _ (genTable i : ZMod (primeTable i)) ((powMod_eq_one_iff hl).mp hg)
-  intro q hq hd
-  rw [← he] at hd
-  have hm := mem_list_primes_of_dvd_prod hq.prime (L := (factorIds i).map readPrime)
-    (fun r hr => by obtain ⟨j,hj,rfl⟩ := List.mem_map.mp hr; exact (hp j hj).prime) hd
-  obtain ⟨j,hj,rfl⟩ := List.mem_map.mp hm
-  exact fun heq => hh j hj ((powMod_eq_one_iff hl).mpr heq)
+def chkd (b : ℕ) : ℕ → List ℕ → Bool
+  | _, [] => true
+  | x, v :: vs => (x % b == v) && chkd b (x / b) vs
 
-private def checked (i : ℕ) := decide (2062 ≤ i) || certOK i
+theorem chkd_sound (b : ℕ) : ∀ (L : List ℕ) (x m : ℕ), chkd b x L = true → m < L.length →
+    x / b ^ m % b = L.getD m 0
+  | [], _, _, _, hm => by simp at hm
+  | v :: vs, x, m, h, hm => by
+    simp only [chkd, Bool.and_eq_true, beq_iff_eq] at h
+    rcases m with _ | m
+    · simpa using h.1
+    · rw [pow_succ', ← Nat.div_div_eq_div_mul]
+      simp only [List.getD_cons_succ]
+      exact chkd_sound b vs (x / b) m h.2 (by simpa using hm)
 
-private def certsBlock (j : ℕ) := (List.range 50).all (fun i => checked (50*j+i))
+def BB : ℕ := 2 ^ (1000 + 1)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_0 : certsBlock 0 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_1 : certsBlock 1 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_2 : certsBlock 2 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_3 : certsBlock 3 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_4 : certsBlock 4 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_5 : certsBlock 5 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_6 : certsBlock 6 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_7 : certsBlock 7 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_8 : certsBlock 8 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_9 : certsBlock 9 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_10 : certsBlock 10 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_11 : certsBlock 11 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_12 : certsBlock 12 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_13 : certsBlock 13 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_14 : certsBlock 14 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_15 : certsBlock 15 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_16 : certsBlock 16 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_17 : certsBlock 17 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_18 : certsBlock 18 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_19 : certsBlock 19 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_20 : certsBlock 20 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_21 : certsBlock 21 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_22 : certsBlock 22 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_23 : certsBlock 23 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_24 : certsBlock 24 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_25 : certsBlock 25 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_26 : certsBlock 26 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_27 : certsBlock 27 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_28 : certsBlock 28 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_29 : certsBlock 29 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_30 : certsBlock 30 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_31 : certsBlock 31 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_32 : certsBlock 32 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_33 : certsBlock 33 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_34 : certsBlock 34 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_35 : certsBlock 35 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_36 : certsBlock 36 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_37 : certsBlock 37 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_38 : certsBlock 38 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_39 : certsBlock 39 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_40 : certsBlock 40 = true := by decide +kernel
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
-private theorem certs_41 : certsBlock 41 = true := by decide +kernel
+/-- `q(0), …, q(1000)`. -/
+def qL : List ℕ := [1, 1, 1, 2, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 27, 32, 38, 46, 54, 64, 76, 89, 104, 122, 142, 165, 192, 222, 256, 296, 340, 390, 448, 512, 585, 668, 760, 864, 982, 1113, 1260, 1426, 1610, 1816, 2048, 2304, 2590, 2910, 3264, 3658, 4097, 4582, 5120, 5718, 6378, 7108, 7917, 8808, 9792, 10880, 12076, 13394, 14848, 16444, 18200, 20132, 22250, 24576, 27130, 29927, 32992, 36352, 40026, 44046, 48446, 53250, 58499, 64234, 70488, 77312, 84756, 92864, 101698, 111322, 121792, 133184, 145578, 159046, 173682, 189586, 206848, 225585, 245920, 267968, 291874, 317788, 345856, 376256, 409174, 444793, 483330, 525016, 570078, 618784, 671418, 728260, 789640, 855906, 927406, 1004544, 1087744, 1177438, 1274118, 1378304, 1490528, 1611388, 1741521, 1881578, 2032290, 2194432, 2368800, 2556284, 2757826, 2974400, 3207086, 3457027, 3725410, 4013544, 4322816, 4654670, 5010688, 5392550, 5802008, 6240974, 6711480, 7215644, 7755776, 8334326, 8953856, 9617150, 10327156, 11086968, 11899934, 12769602, 13699699, 14694244, 15757502, 16893952, 18108418, 19406016, 20792120, 22272512, 23853318, 25540982, 27342421, 29264960, 31316314, 33504746, 35839008, 38328320, 40982540, 43812110, 46828032, 50042056, 53466624, 57114844, 61000704, 65139008, 69545358, 74236384, 79229676, 84543782, 90198446, 96214550, 102614114, 109420549, 116658616, 124354422, 132535702, 141231780, 150473568, 160293888, 170727424, 181810744, 193582642, 206084096, 219358315, 233451098, 248410816, 264288462, 281138048, 299016608, 317984256, 338104630, 359444904, 382075868, 406072422, 431513602, 458482688, 487067746, 517361670, 549462336, 583473184, 619503296, 657667584, 698087424, 740890786, 786212446, 834194700, 884987529, 938748852, 995645336, 1055852590, 1119555488, 1186949056, 1258238720, 1333640710, 1413383026, 1497705768, 1586861606, 1681116852, 1780751883, 1886061684, 1997357056, 2114965120, 2239229960, 2370513986, 2509198528, 2655684608, 2810394454, 2973772212, 3146284870, 3328423936, 3520706304, 3723675326, 3937902688, 4163989458, 4402567324, 4654300706, 4919887992, 5200062976, 5495597248, 5807301632, 6136027874, 6482671322, 6848172604, 7233519619, 7639750522, 8067955712, 8519280128, 8994926602, 9496158208, 10024300890, 10580747264, 11166959338, 11784471548, 12434895064, 13119920928, 13841323582, 14600965705, 15400801856, 16242882560, 17129359744, 18062490974, 19044644146, 20078303620, 21166075136, 22310691192, 23515017984, 24782061070, 26114971540, 27517053882, 28991772486, 30542758738, 32173819904, 33888946600, 35692320960, 37588326642, 39581557440, 41676826624, 43879178240, 46193897032, 48626519094, 51182844672, 53868949522, 56691197084, 59656252987, 62771098024, 66043042088, 69479740554, 73089209120, 76879839744, 80860419136, 85040145750, 89428647940, 94036004868, 98872765938, 103949971456, 109279176298, 114872472064, 120742510607, 126902530816, 133366383848, 140148559930, 147264218618, 154729217536, 162560142890, 170774343642, 179389964242, 188425979304, 197902232212, 207839472390, 218259394656, 229184682870, 240639052286, 252647294208, 265235325352, 278430235904, 292260340224, 306755232574, 321945841664, 337864488192, 354544947722, 372022512608, 390334057172, 409518108690, 429614917632, 450666531450, 472716874732, 495811828759, 519999315040, 545329385792, 571854313990, 599628687918, 628709513216, 659156314788, 691031243770, 724399192576, 759327910200, 795888123110, 834153664940, 874201606890, 916112394270, 959969992704, 1005862035461, 1053879977632, 1104119260918, 1156679479970, 1211664556454, 1269182924648, 1329347719190, 1392276971520, 1458093818816, 1526926715868, 1598909656578, 1674182409148, 1752890755072, 1835186738752, 1921228932216, 2011182704478, 2105220502772, 2203522150410, 2306275150210, 2413675001278, 2525925533946, 2643239251488, 2765837686784, 2893951778822, 3027822257408, 3167700044480, 3313846677248, 3466534741118, 3626048321048, 3792683476992, 3966748730794, 4148565573659, 4338469000206, 4536808055808, 4743946406976, 4960262940968, 5186152380864, 5422025926436, 5668311927092, 5925456572864, 6193924614094, 6474200116480, 6766787237064, 7072211032064, 7391018303854, 7723778471936, 8071084479444, 8433553742947, 8811829129614, 9206579974150, 9618503143424, 10048324132444, 10496798204736, 10964711585280, 11452882689344, 11962163400706, 12493440408000, 13047636581998, 13625712407808, 14228667481438, 14857542052794, 15513418629884, 16197423654282, 16910729229128, 17654554915430, 18430169607104, 19238893465516, 20082099930208, 20961217816576, 21877733480960, 22833193070488, 23829204869148, 24867441720078, 25949643542056, 27077619952640, 28253252977152, 29478499862528, 30755396009352, 32086058000384, 33472686745954, 34917570760097, 36423089545254, 37991717107136, 39626025614146, 41328689179000, 43102487785006, 44950311372460, 46875164062334, 48880168540672, 50968570620480, 53143743957460, 55409194944512, 57768567802880, 60225649845546, 62784376939520, 65448839185792, 68223286792200, 71112136167457, 74119976256080, 77251575089318, 80511886581728, 83906057594564, 87439435240798, 91117574462854, 94946245905984, 98931444061528, 103079395713070, 107396568710144, 111889681043072, 116565710254336, 121431903212544, 126495786222432, 131765175508648, 137248188100782, 142953253093376, 148889123320640, 155064887475476, 161489982646592, 168174207315550, 175127734845952, 182361127438194, 189885350594524, 197711788129024, 205852257695744, 214319026883034, 223124829910884, 232282884904960, 241806911798586, 251711150901902, 262010382112696, 272719944823232, 283855758565430, 295434344369603, 307472846894368, 319989057373738, 333001437357056, 346529143303468, 360592052080640, 375210787343946, 390406746862530, 406202130845496, 422619971245764, 439684162112802, 457419491051264, 475851671764998, 495007377762304, 514914277284172, 535601069436938, 557097521610170, 579434508247040, 602644050950309, 626759360010788, 651814877431176, 677846321430326, 704890732521792, 732986521245024, 762173517537344, 792493021847638, 823987858076150, 856702428332358, 890682769618944, 925976612533600, 962633441984512, 1000704560035328, 1040243150979584, 1081304348644370, 1123945306048160, 1168225267521350, 1214205643293832, 1261950086684682, 1311524574011392, 1362997487228740, 1416439699443142, 1471924663429482, 1529528503167446, 1589330108554312, 1651411233432320, 1715856596955136, 1782753988462274, 1852194376012286, 1924272018606886, 1999084582288680, 2076733260276736, 2157322897180672, 2240962117491470, 2327763458527114, 2417843507884236, 2511323045610351, 2608327191289920, 2708985556107624, 2813432400120490, 2921806794949600, 3034252791967794, 3150919596233664, 3271961746402048, 3397539300701248, 3527818029248524, 3662969612954798, 3803171849124234, 3948608864043776, 4099471332835560, 4255956706695932, 4418269447841280, 4586621272457656, 4761231401798354, 4942326821776384, 5130142551375961, 5324921920049402, 5526916854475456, 5736388175033294, 5953605902182496, 6178849573157632, 6412408569364172, 6654582454692416, 6905681325194186, 7166026170543674, 7435949247529300, 7715794466060288, 8005917788147074, 8306687640136410, 8618485338726400, 8941705531262976, 9276756650635608, 9624061385342750, 9984057165275480, 10357196663576906, 10743948315198452, 11144796852752066, 11560243860059904, 11990808344078336, 12437027325849664, 12899456450932840, 13378670620050080, 13875264640662318, 14389853899979968, 14923075060210662, 15475586776823052, 16048070440393280, 16641230942906536, 17255797469365504, 17892524315337728, 18552191731392520, 19235606795358220, 19943604313103648, 20677047748880384, 21436830186242063, 22223875320324628, 23039138482617536, 23883607699335168, 24758304784261244, 25664286467296970, 26602645559925188, 27574512158560256, 28581054887124232, 29623482180174912, 30703043607660730, 31821031242764410, 32978781074283858, 34177674464740864, 35419139655812608, 36704653322667584, 38035742178524764, 39413984631175424, 40841012493194682, 42318512747302912, 43848229368772905, 45431965206770144, 47071583926240448, 48769012012411666, 50526240839972434, 52345328808710100, 54228403547862276, 56177664191435968, 58195383726460416, 60283911416633536, 62445675303823360, 64683184789593504, 66999033299436018, 69395901032399360, 71876557798503424, 74443865946867656, 77100783387488398, 79850366709300780, 82695774397715674, 85640270154839880, 88687226325279894, 91840127431009792, 95102573818807520, 98478285423449690, 101971105650462730, 105585005382256254, 109324087111147520, 113192589203419858, 117194890298591726, 121335513847754770, 125619132795498490, 130050574409982720, 134634825265397248, 139377036381734912, 144282528526859520, 149356797685522944, 154605520700705120, 160034561092715412, 165649975061163336, 171458017675660736, 177465149261191114, 183678041983751325, 190103586642659098, 196748899676004248, 203621330385392608, 210728468386953976, 218078151295684608, 225678472649866304, 233537790083162880, 241664733752111550, 250068215026397200, 258757435450198016, 267741895983024278, 277031406528143070, 286636095757627718, 296566421243219584, 306833179901865984, 317447518765789464, 328420946087110306, 339765342786728358, 351492974258206912, 363616502537591540, 376148998849787577, 389103956543205484, 402495304424600520, 416337420505729280, 430645146174587072, 445433800804233382, 460719196811917166, 476517655182415360, 492846021469767168, 509721682291305440, 527162582329148598, 545187241854615562, 563814774790762406, 583064907329563392, 602957997120594432, 623515053047830240, 644757755612557334, 666708477940781056, 689390307433275250, 712827068077888960, 737043343444141824, 762064500379931334, 787916713431721746, 814626990010044184, 842223196321956864, 870734084093744242, 900189318107640608, 930619504576216576, 962056220379782044, 994532043192721630, 1028080582524565920, 1062736511703408640, 1098535600829904960, 1135514750730008498, 1173712027936514172, 1213166700730163200, 1253919276271030014, 1296011538852931584, 1339486589314355090, 1384388885639414580, 1430764284784482304, 1478660085766970048, 1528125074052808586, 1579209567281427499, 1631965462367952768, 1686446284022472878, 1742707234728607232, 1800805246224619946, 1860799032530519872, 1922749144567113036, 1986718026414081536, 2052770073254433792, 2120971691055349926, 2191391358036657966, 2264099687978533120, 2339169495422851818, 2416675862823958500, 2496696209705056142, 2579310363879439352, 2664600634797244428, 2752651889078946330, 2843551628300021780, 2937390069092795784, 3034260225632153600, 3134257994575189124, 3237482242526609435, 3344034896102501494, 3454021034668672126, 3567548985831680614, 3684730423761609196, 3805680470429448896, 3930517799844061184, 4059364745374757400, 4192347410249609126, 4329595781321881860, 4471243846198231222, 4617429713826630848, 4768295738644494630, 4923988648388880384, 5084659675675275560, 5250464693454186558, 5421564354456374560, 5598124234742500050, 5780314981475902398, 5968312465039083520, 6162297935619707410, 6362458184395157504, 6568985709446779998, 6782078886540527872, 7001942144914244608, 7228786148214174518, 7462827980729244054, 7704291339075503680, 7953406729485749760, 8210411670865707652, 8475550903782345984, 8749076605552831010, 9031248611609428978, 9322334643320220726, 9622610542448775692, 9932360512443196568, 10251877366749901978, 10581462784351175488, 10921427572733267968, 11272091938497237400, 11633785765828776960, 12006848903051575296, 12391631457494629928, 12788494098908438540, 13197808371673868288, 13619957016053893959, 14055334298743378466, 14504346352981572616, 14967411528498953760, 15444960751575533888, 15937437895497941056, 16445300161710121118, 16969018471958594188, 17509077871744090112, 18065977945399587372, 18640233243121488514, 19232373720292328568, 19842945189442326528, 20472509785204469270, 21121646442630320388, 21790951389243426816, 22481038651215306112, 23192540574062407000, 23926108358272941056, 24682412610281394566, 25462143909222909774, 26266013389911124610, 27094753342492844032, 27949117829248335651, 28829883319018418200, 29737849339750236888, 30673839149670160384, 31638700427605669254, 32633305982989846610, 33658554486099838720, 34715371219095227290, 35804708848435100160, 36927548219271677272, 38084899172434148232, 39277801384630429508, 40507325232515026318, 41774572681288312388, 43080678198507903008, 44426809693814783642, 45814169485295430240, 47243995293217932480, 48717561261903748022, 50236179010516854718, 51801198713570368742, 53414010211976077760, 55076044155484162048, 56788773177380333568, 58553713102334907284, 60372424188321958720, 62246512403548480780, 64177630739362781184, 66167480560136966222, 68217812991142070080, 70330430345465913382, 72507187591051510980, 74749993858959671642, 77060813993993324886, 79441670148851154112, 81894643423006213370, 84421875547541659360, 87025570617208259448, 89707996870998899650, 92471488522574534656, 95318447641911228416, 98251346089571174528, 101272727505042773236, 104385209350632943302, 107591485012430987264, 110894325959908708352, 114296583965762716160, 117801193387644125199, 121411173513469673536, 125129630972052918072, 128959762210836804066, 132904856042561450240, 136968296262749272064, 141153564339935858166, 145464242180631569964, 149904014971051051906, 154476674097698088756, 159186120148954115072, 164036365999875151520, 169031539982456470528, 174175889143689803072, 179473782593798967772, 184929714947098946238, 190548309857993940320, 196334323654695984198, 202292649073309805056, 208428319095005537792, 214746510889072288890, 221252549864715044864, 227951913834539154112, 234850237292743767414, 241953315811120943689, 249267110556045123600, 256797752929721054144, 264551549339039858718, 272534986095487680226, 280754734449641432204, 289217655763874584718, 297930806826997905474, 306901445314657443886, 316137035399407747392, 325645253514488126844, 335433994275434973760, 345511376563766727650, 355885749777096359936, 366565700250139849984, 377560057851201255424, 388877902758842327112, 400528572423567315090, 412521668719474946048, 424867065290966672074, 437574915099732795392, 450655658177369330930, 464120029589126114344, 477979067614429745662, 492244122149966911170, 506926863341272619400, 522039290448922361710, 537593740955580698210, 553602899920329986496, 570079809586869714240, 587037879252342841892, 604490895403729929376, 622453032128931789312, 640938861809840788774, 659963366104899437838, 679541947228839136972, 699690439537485806528, 720425121425732873728, 741762727546991701362, 763720461362638982518, 786316008030210794556, 809567547639319166144, 833493768804493257344, 858113882624395098112, 883447637017103810560, 909515331441406613044, 936337832014301763250, 963936587035181776118, 992333642927429160960, 1021551660608444235569, 1051613932299408446200, 1082544398786371565568, 1114367667144560473278, 1147109028938113381600, 1180794478907750962944, 1215450734159228878080, 1251105253865746348958, 1287786259497817415734, 1325522755594470078524, 1364344551089994484950, 1404282281210819616484, 1445367429957483933184, 1487632353187049193472, 1531110302311693280552, 1575835448629633392352, 1621842908304944646196, 1669168768013256249344, 1717850111270754672832, 1767925045464369189888, 1819432729601465049152, 1872413402797851023360, 1926908413523388672000, 1982960249624975888832, 2040612569147195553350, 2099910231971438004433, 2160899332294829327200, 2223627231970855235620, 2288142594734128375808, 2354495421332311095576, 2422737085588806034050, 2492920371420428137984, 2565099510834879982920, 2639330222933498316202, 2715669753945387483554, 2794176918319711061374, 2874912140903608250624, 2957937500233899330304, 3043316772971451122764, 3131115479507821559040, 3221400930774553942016, 3314242276286253036964, 3409710553449380120290, 3507878738169513461128, 3608821796790641279424, 3712616739400920349720, 3819342674540204977856, 3929080865345535132928, 4041914787171704356882, 4157930186724966539284, 4277215142748892965176, 4399860128302393541590, 4525958074670926499072, 4655604436952946600398, 4788897261364720340170, 4925937254307724324352, 5066827853243947716352, 5211675299425579704384, 5360588712526733770910, 5513680167226050146304, 5671064771790265593856, 5832860748710099869700, 5999189517441089061374, 6170175779303338018816, 6345947604595520352920, 6526636521979833420402, 6712377610196059013120, 6903309592164339957404, 7099574931537767204250, 7301319931767424124434, 7508694837744105125888, 7721853940082523419680, 7940955682115491800174, 8166162769667249899264, 8397642283676830881826, 8635565795744155161506]
 
-private theorem certsBlocks (j : Fin 42) : certsBlock j.val = true := by
-  fin_cases j
-  · exact certs_0
-  · exact certs_1
-  · exact certs_2
-  · exact certs_3
-  · exact certs_4
-  · exact certs_5
-  · exact certs_6
-  · exact certs_7
-  · exact certs_8
-  · exact certs_9
-  · exact certs_10
-  · exact certs_11
-  · exact certs_12
-  · exact certs_13
-  · exact certs_14
-  · exact certs_15
-  · exact certs_16
-  · exact certs_17
-  · exact certs_18
-  · exact certs_19
-  · exact certs_20
-  · exact certs_21
-  · exact certs_22
-  · exact certs_23
-  · exact certs_24
-  · exact certs_25
-  · exact certs_26
-  · exact certs_27
-  · exact certs_28
-  · exact certs_29
-  · exact certs_30
-  · exact certs_31
-  · exact certs_32
-  · exact certs_33
-  · exact certs_34
-  · exact certs_35
-  · exact certs_36
-  · exact certs_37
-  · exact certs_38
-  · exact certs_39
-  · exact certs_40
-  · exact certs_41
+/-- `p(0), …, p(1000)`. -/
+def pL : List ℕ := [1, 1, 2, 3, 5, 7, 11, 15, 22, 30, 42, 56, 77, 101, 135, 176, 231, 297, 385, 490, 627, 792, 1002, 1255, 1575, 1958, 2436, 3010, 3718, 4565, 5604, 6842, 8349, 10143, 12310, 14883, 17977, 21637, 26015, 31185, 37338, 44583, 53174, 63261, 75175, 89134, 105558, 124754, 147273, 173525, 204226, 239943, 281589, 329931, 386155, 451276, 526823, 614154, 715220, 831820, 966467, 1121505, 1300156, 1505499, 1741630, 2012558, 2323520, 2679689, 3087735, 3554345, 4087968, 4697205, 5392783, 6185689, 7089500, 8118264, 9289091, 10619863, 12132164, 13848650, 15796476, 18004327, 20506255, 23338469, 26543660, 30167357, 34262962, 38887673, 44108109, 49995925, 56634173, 64112359, 72533807, 82010177, 92669720, 104651419, 118114304, 133230930, 150198136, 169229875, 190569292, 214481126, 241265379, 271248950, 304801365, 342325709, 384276336, 431149389, 483502844, 541946240, 607163746, 679903203, 761002156, 851376628, 952050665, 1064144451, 1188908248, 1327710076, 1482074143, 1653668665, 1844349560, 2056148051, 2291320912, 2552338241, 2841940500, 3163127352, 3519222692, 3913864295, 4351078600, 4835271870, 5371315400, 5964539504, 6620830889, 7346629512, 8149040695, 9035836076, 10015581680, 11097645016, 12292341831, 13610949895, 15065878135, 16670689208, 18440293320, 20390982757, 22540654445, 24908858009, 27517052599, 30388671978, 33549419497, 37027355200, 40853235313, 45060624582, 49686288421, 54770336324, 60356673280, 66493182097, 73232243759, 80630964769, 88751778802, 97662728555, 107438159466, 118159068427, 129913904637, 142798995930, 156919475295, 172389800255, 189334822579, 207890420102, 228204732751, 250438925115, 274768617130, 301384802048, 330495499613, 362326859895, 397125074750, 435157697830, 476715857290, 522115831195, 571701605655, 625846753120, 684957390936, 749474411781, 819876908323, 896684817527, 980462880430, 1071823774337, 1171432692373, 1280011042268, 1398341745571, 1527273599625, 1667727404093, 1820701100652, 1987276856363, 2168627105469, 2366022741845, 2580840212973, 2814570987591, 3068829878530, 3345365983698, 3646072432125, 3972999029388, 4328363658647, 4714566886083, 5134205287973, 5590088317495, 6085253859260, 6622987708040, 7206841706490, 7840656226137, 8528581302375, 9275102575355, 10085065885767, 10963707205259, 11916681236278, 12950095925895, 14070545699287, 15285151248481, 16601598107914, 18028182516671, 19573856161145, 21248279009367, 23061871173849, 25025873760111, 27152408925615, 29454549941750, 31946390696157, 34643126322519, 37561133582570, 40718063627362, 44132934884255, 47826239745920, 51820051838712, 56138148670947, 60806135438329, 65851585970275, 71304185514919, 77195892663512, 83561103925871, 90436839668817, 97862933703585, 105882246722733, 114540884553038, 123888443077259, 133978259344888, 144867692496445, 156618412527946, 169296722391554, 182973889854026, 197726516681672, 213636919820625, 230793554364681, 249291451168559, 269232701252579, 290726957916112, 313891991306665, 338854264248680, 365749566870782, 394723676655357, 425933084409356, 459545750448675, 495741934760846, 534715062908609, 576672674947168, 621837416509615, 670448123060170, 722760953690372, 779050629562167, 839611730366814, 904760108316360, 974834369944625, 1050197489931117, 1131238503938606, 1218374349844333, 1312051800816215, 1412749565173450, 1520980492851175, 1637293969337171, 1762278433057269, 1896564103591584, 2040825852575075, 2195786311682516, 2362219145337711, 2540952590045698, 2732873183547535, 2938929793929555, 3160137867148997, 3397584011986773, 3652430836071053, 3925922161489422, 4219388528587095, 4534253126900886, 4872038056472084, 5234371069753672, 5622992691950605, 6039763882095515, 6486674127079088, 6965850144195831, 7479565078510584, 8030248384943040, 8620496275465025, 9253082936723602, 9930972392403501, 10657331232548839, 11435542077822104, 12269218019229465, 13162217895057704, 14118662665280005, 15142952738857194, 16239786535829663, 17414180133147295, 18671488299600364, 20017426762576945, 21458096037352891, 23000006655487337, 24650106150830490, 26415807633566326, 28305020340996003, 30326181989842964, 32488293351466654, 34800954869440830, 37274405776748077, 39919565526999991, 42748078035954696, 45772358543578028, 49005643635237875, 52462044228828641, 56156602112874289, 60105349839666544, 64325374609114550, 68834885946073850, 73653287861850339, 78801255302666615, 84300815636225119, 90175434980549623, 96450110192202760, 103151466321735325, 110307860425292772, 117949491546113972, 126108517833796355, 134819180623301520, 144117936527873832, 154043597379576030, 164637479165761044, 175943559810422753, 188008647052292980, 200882556287683159, 214618299743286299, 229272286871217150, 244904537455382406, 261578907351144125, 279363328483702152, 298330063062758076, 318555973788329084, 340122810048577428, 363117512048110005, 387632532919029223, 413766180933342362, 441622981929358437, 471314064268398780, 502957566506000020, 536679070310691121, 572612058898037559, 610898403751884101, 651688879997206959, 695143713458946040, 741433159884081684, 790738119649411319, 843250788562528427, 899175348396088349, 958728697912338045, 1022141228367345362, 1089657644424399782, 1161537834849962850, 1238057794119125085, 1319510599727473500, 1406207446561484054, 1498478743590581081, 1596675274490756791, 1701169427975813525, 1812356499739472950, 1930656072350465812, 2056513475336633805, 2190401332423765131, 2332821198543892336, 2484305294265418180, 2645418340688763701, 2816759503217942792, 2998964447736452194, 3192707518433532826, 3398704041358160275, 3617712763867604423, 3850538434667429186, 4098034535626594791, 4361106170762284114, 4640713124699623515, 4937873096788191655, 5253665124416975163, 5589233202595404488, 5945790114707874597, 6324621482504294325, 6727090051741041926, 7154640222653942321, 7608802843339879269, 8091200276484465581, 8603551759348655060, 9147679068859117602, 9725512513742021729, 10339097267123947241, 10990600063775926994, 11682316277192317780, 12416677403151190382, 13196258966925435702, 14023788883518847344, 14902156290309948968, 15834420884488187770, 16823822787139235544, 17873792969689876004, 18987964267331664557, 20170183018805933659, 21424521360255636320, 22755290216580025259, 24167053021441363961, 25664640213837714846, 27253164546230421739, 28938037257084798150, 30724985147095051099, 32620068617410232189, 34629700713903575934, 36760667241831527309, 39020148000237259665, 41415739207102358378, 43955477170518116534, 46647863284229267991, 49501890409405150715, 52527070729108240605, 55733465144636286656, 59131714309169618645, 62733071376043079215, 66549436566966297367, 70593393646562135510, 74878248419470886233, 79418069346443402240, 84227730407729499781, 89322956321353645667, 94720370257893471820, 100437544171752847604, 106493051905239118581, 112906525199196103354, 119698712782720205954, 126891542690981418000, 134508188001572923840, 142573136155347404229, 151112262071917313678, 160152905244553715585, 169723951046458040965, 179855916453958267598, 190581040442651931034, 201933379285114688629, 213948907032733069132, 226665621435831345565, 240123655613925192081, 254365395758574199975, 269435605212954994471, 285381555241961986287, 302253162872576636605, 320103136152993290544, 338987127249525432549, 358963893768162876613, 380095468763120598477, 402447339861711475160, 426088638015652413417, 451092336355096099864, 477535459708164115593, 505499305314204629558, 535069675351607262125, 566337121865805599675, 599397204782301852926, 634350763653787028583, 671304203896731807232, 710369798236628238005, 751666004194993125591, 795317798414758232180, 841457028742823649455, 890222784951928088294, 941761789114997698055, 996228806608573411012, 1053787078862455346513, 1114608778936426484248, 1178875491155735802646, 1246778716001272919665, 1318520401612270233223, 1394313503224447816939, 1474382572040363953132, 1558964374994977806173, 1648308547066172438760, 1742678277747760981187, 1842351033503159891466, 1947619317987658064007, 2058791472042884901563, 2176192515439287461625, 2300165032574323995027, 2431070104309287327876, 2569288288377098289281, 2715220650772245313220, 2869289850802400662045, 3031941282464413132742, 3203644275096202070012, 3384893356244349844341, 3576209579998154653671, 3778141924035171537110, 3991268758958164118300, 4216199393504640098482, 4453575699570940947378, 4704073821002175842062, 4968405970488126319775, 5247322318923878793976, 5541612982013113936133, 5852110108921301661040, 6179690078238084808000, 6525275806549652788115, 6889839175409542385648, 7274403582551733377346, 7680046623716094332553, 8107902911527474124146, 8559167038437716736150, 9035096690829005915201, 9537015921990240021538, 10066318591787500106586, 10624471981512075020731, 11213020592521695111580, 11833590138006300416410, 12487891737367521803652, 13177726323474524612308, 13904989273245567335012, 14671675272840783232475, 15479883428970761068959, 16331822638729701493803, 17229817230617210720599, 18176312890390861435034, 19173882885687454484110, 20225234604409151266221, 21333216422211708570598, 22500824915577356165493, 23731212437346370138355, 25027695072821279146420, 26393760995005382968154, 27833079238879849385687, 29349508915133986374841, 30947108885217475101876, 32630147920163234060900, 34403115367205050943160, 36270732348871285128752, 38237963520943177237554, 40310029416409244587122, 42492419404397720872600, 44790905293907018009131, 47211555614160398040338, 49760750604354432757376, 52445197947746313627407, 55271949286085137715955, 58248417552751868050007, 61382395164161775318496, 64682073111542943380454, 68156060996536236172174, 71813408056839596203570, 75663625229609055443637, 79716708303343130521599, 83983162210640880002321, 88474026517495817981253, 93200902166643654187580, 98175979536033971312388, 103412067875563710992446, 108922626189067392956037, 114721795630860408658491, 120824433490320564237125, 127246148840551966562301, 134003339931725153597473, 141113233412529912746558, 148593925468119890197615, 156464424966082817448060, 164744698707340387584240, 173455718882380096095248, 182619512839056823919887, 192259215272078129526277, 202399122950629095580175, 213064752104884207160129, 224282898599046831034631, 236081701023305130945921, 248490706844586261413858, 261540941761240642265710, 275264982414934173206642, 289697032618827122974972, 304873003269975366031783, 320830596120295386610807, 337609391590065169560935, 355250940815002702558187, 373798862128436852709430, 393298942187883251157044, 413799241966727832978027, 435350207840317348270000, 458004788008144308553622, 481818554503286362923739, 506849831053734861481872, 533159827070679866278987, 560812778053476538349420, 589876092712502332463864, 620420507127059714307352, 652520246268116112057164, 686253193233019826880477, 721701066553229757379480, 758949605954969709105721, 798088766967999186006767, 839212924798226411060795, 882421087896683264554175, 927817121679723721849795, 975509982873756796925504, 1025613964982134990453294, 1078248955392080004474789, 1133540704665979618906662, 1191621108583631746910145, 1252628503530795506440909, 1316707975853817969920561, 1384011685831426958558879, 1454699206941558115141676, 1528937881135168275063375, 1606903190858354689128371, 1688779148601189609516729, 1774758704783877366657989, 1865044174831202682776536, 1959847686321528964669495, 2059391647140527228529479, 2163909235608484556362424, 2273644913597837330081136, 2388854963699932382735982, 2509808051552031608082535, 2636785814481962651219075, 2770083477684418110395121, 2910010499193691843303014, 3056891244979232231862474, 3211065695545980277248740, 3372890185488482409685019, 3542738177508596708707874, 3721001072479541451508397, 3908089057205582486668934, 4104431991606013700457110, 4310480337124871462076948, 4526706128254173781044298, 4753603989138067267826945, 4991692197319220372390544, 5241513796775816319683700, 5503637762499727151307095, 5778660218961559003723580, 6067205714919484306343541, 6369928557132709817142929, 6687514205661440172553650, 7020680733548749464953877, 7370180353811425547662139, 7736801016790889035132284, 8121368081058512888507057, 8524746061205131302394950, 8947840456000332817673697, 9391599660555044587641517, 9857016966290401433259592, 10345132652677367520056676, 10857036174895938656583295, 11393868451739000294452939, 11956824258286445517629485, 12547154728067493595502055, 13166169969647255482980383, 13815241802783448943206160, 14495806619536377005379418, 15209368375944215483241988, 15957501720133631304230773, 16741855262985451980947171, 17564154997755650263621500, 18426207875324210441995136, 19329905542049511423199336, 20277228247502764885900784, 21270248929688765106878025, 22311137485682880566295780, 23402165235974892374954302, 24545709591163085124246501, 25744258930034131533263392, 27000417698448800353553865, 28316911738879831363625420, 29696593860867277871605321, 31142449663120060247020395, 32657603618448918933404658, 34245325433219728719773420, 35909036693513349075724695, 37652317810725762600765183, 39478915279883795756623331, 41392749264546866860893416, 43397921522754943172592795, 45498723689129703063649450, 47699645928878027716139269, 50005385980149860746062163, 52420858601901549459658530, 54951205445179608281719072, 57601805366500810491219000, 60378285202834474611028659, 63286531028521032840985510, 66332699915362724119980694, 69523232218023552371152320, 72864864407855341219969825, 76364642479247406973532354, 80029935953661656574123574, 83868452507581852374822598, 87888253251761884175130183, 92097768690318501305952845, 96505815389469697877049934, 101121613386982294887579670, 105954804374756131323439197, 111015470688345108146850290, 116314155138696524440183805, 121861881722882938654960142, 127670177252209281782740521, 133751093937700984130081285, 140117232974725477106760252, 146781769170263852819573505, 153758476658245881594406593, 161061755750279477635534762, 168706660971164630122439117, 176708930330666271859881567, 185085015885255746880625875, 193852115645795752984189381, 203028206889569986197651315, 212632080937520072186590492, 222683379460186024851577401, 233202632378520643600875145, 244211297428606706709925517, 255731801462210865865001525, 267787583558210323920375877, 280403140023083872114273884, 293604071362025285843562670, 307417131305664218954016427, 321870277981032622582593573, 336992727319136467572139095, 352815008795455957133215652, 369369023603738655757458075, 386688105367749941220651375, 404807083500032850651734059, 423762349321394151918928481, 443591925059596733749014862, 464335535850798483634138280, 486034684872448271784326296, 508732731741838107613602755, 532474974320122372524707631, 557308734067567635805394638, 583283445101886813536239875, 610450747117966916191771809, 638864582333908382360557376, 668581296635294279311393900, 699659745096778286894322787, 732161402067670820574405230, 766150476015982127183457373, 801694029333610862568750951, 838862103313805798709299373, 877727848520950325159242658, 918367660781873199488134935, 960861323037560814483873080, 1005292153304074193879898920, 1051747159001957690209588887, 1100317197924192833923669753, 1151097146124113726578727360, 1204186073016375022219516992, 1259687423996378387111229150, 1317709210896221493178043552, 1378364210608578997366598385, 1441770172223648126550509165, 1508050033038752490738311726, 1577332143815074048889599022, 1649750503671651735806603894, 1725445005022910006140645612, 1804561688982956164492944650, 1887253011677361609828822380, 1973678121921532286407950000, 2064003150743712843868729636, 2158401513250589964731360493, 2257054223353982965849642005, 2360150221898687182164777966, 2467886718753771981901721670, 2580469549453004933593920862, 2698113546994164480174756373, 2821042929432312216467202070, 2949491703928193388274450292, 3083704087940340693022764503, 3223934948277725160271634798, 3370450258759473520427114109, 3523527577258789108163787100, 3683456542940343404363084600, 3850539394533563994343413787, 4025091510519029370421431033, 4207441972141088280734057870, 4397934150197476827913759850, 4596926316595586652827474186, 4804792281705797515062559743, 5021922058584382849328869242, 5248722555182613689484387822, 5485618295704258477069984050, 5733052172321422504456911979, 5991486228508002426815719537, 6261402475301701333080509487, 6543303741858946450905285538, 6837714561722963378455094385, 7145182096283051986707103605, 7466277096963606051213804496, 7801594907743960700949000443, 8151756509675604512522473567, 8517409609130970421571757565, 8899229771588828461969917962, 9297921602834531195851268718, 9714219979529959777862768265, 10148891331187245215547993864, 10602734975663191221223594155, 11076584510377034355391142064, 11571309261543787320061392679, 12087815793808125625662163707, 12627049482760689878061744701, 13189996152918959195978870030, 13777683783859651786576215682, 14391184287298069419105856949, 15031615358023124634594092724, 15700142401714084441377203063, 16397980542787591098996821750, 17126396715550358417594267021, 17886711842065410771034749979, 18680303100276877491522988120, 19508606286081561360311437674, 20373118273183778133458320225, 21275399574724765449983360003, 22217077010838260632179411313, 23199846486451169343993151122, 24225475883821531494697782922, 25295808074486832813101046425, 26412764055483014097178757689, 27578346214889968804237171486, 28794641731961759722351371983, 30063826117310982372086476080, 31388166898835484452139885750, 32770027459303858556350798600, 34211871031752548278772284453, 35716264859093977687647313415, 37285884524590579748861394570, 38923518460115987806848673270, 40632072639400673752129300324, 42414575463747094337180792099, 44274182847997609942310578598, 46214183514849300594196193732, 48238004505931946889525421000, 50349216918401212177548479675, 52551541876147039010384562987, 54848856745079917639394818823, 57245201602333536237114022805, 59744785969613964515539259105, 62351995821331449988466091712, 65071400878573831543609957267, 67907762200418949875852866531, 70866040084540107092698343096, 73951402289532005957331751320, 77169232591877674590168543277, 80525139690988018278755885205, 84024966476277979232856334449, 87674799670795146675673859587, 91480979866491345649258758095, 95450111966823518214883921610, 99589076052990565170686659417, 103905038690755971019484297576, 108405464695475636367939373595, 113098129373644577851404473535, 117991131259998859170817958839, 123092905369958432777075796052, 128412236987976529870072690275, 133958276013169939669531019316, 139740551884446204479331411000, 145768989108216487062234772851, 152053923412691097170490155923, 158606118553696417431847045996, 165436783797931931934295220337, 172557592110602218633091543840, 179980699075416049556058362840, 187718762576041099642814429720, 195784963269243383580949581161, 204193025881123335512830178821, 212957241359090878236182734445, 222092489913497780851227603386, 231614264984172822820073009257, 241538698168481624527315178361, 251882585148964518765460484674, 262663412660090356154504995095, 273899386535208029575034561337, 285609460876378579895067651923, 297813368391435715163322531331, 310531651944349233813920512829, 323785697366761254448562966675, 337597767580427105501057917306, 351991038082228660789452118410, 366989633845435601723754690835, 382618667692977386826261193199, 398904280200653395819254517900, 415873681190459054784114365430, 433555192876539531087229255477, 451978294728708525214023001725, 471173670120985588372050797999, 491173254835220446432862090800, 512010287492584845146484412308, 533719361988531136324395159455, 556336482009740068071399064008, 579899117714618242279047917300, 604446264662056374189988834755, 630018505076433611630379753807, 656658071540248718776792346785, 684408913209287275550344075013, 713316764648893234122621625751, 743429217393715213042975617565, 774795794337240928934816284899, 807468027061529837515792402675, 841499536221802614337232047468, 876946115104959930393838357571, 913865816485680423486405066750, 952319042908502961911588247808, 992368640529229737341624411924, 1034079996654109332431762911842, 1077521141120571341397403386532, 1122762851668802145076610697775, 1169878763459173895733432737528, 1218945482896482311379736998403, 1270042705928112564209840426896, 1323253340989653981276400185806, 1378663636778122744608506419570, 1436363315039845896899358328033, 1496445708567209282036578487803, 1559007904605896258842021462474, 1624150893881942976244820893255, 1691979725465930503404211099660, 1762603667699924360130192603237, 1836136375421380008668856717532, 1912696063727159213943851080855, 1992405688530070149968413761596, 2075393134169954709485716047155, 2161791408351324312330912522447, 2251738844689892053427982289844, 2345379313161090374436414551558, 2442862438754801545567295092897, 2544343828652090726779455860435, 2649985308251720770267133439311, 2759955166386673475403099789409, 2874428410083806869907819978392, 2993587029233173241168779714732, 3117620271547411926979127053250, 3246724928206047105940972859506, 3381105630594468612010288127863, 3520975158562887897616477410546, 3666554760646647127956344306190, 3818074486705953843294627812035, 3975773533460423034845675035419, 4139900603411771887815710365915, 4310714277666637214536144927329, 4488483403190813123215639907302, 4673487495046245204241629451110, 4866017154182911354694265206413, 5066374501379277964399166419563, 5274873627947390097986152243705, 5491841063841846500452896053582, 5717616263835974099255567733750, 5952552112453464578853008309794, 6197015448369619941842104648894, 6451387609023188709970129910797, 6716064996207615136996693074302, 6991459663439386169435859778910, 7277999925931103886207676505429, 7576130994027952290703815097177, 7886315630998429231248733036419, 8209034836103596418058528755338, 8544788553903729460741526714750, 8894096410797147287955714755082, 9257498479823236816318777820416, 9635556074800288403768986034253, 10028852574908795418824727341746, 10437994280872373856676062879735, 10863611303931504965592652844878, 11306358488849924787366667765407, 11766916372239763961801564990016, 12245992177539511607834487453052, 12744320848028628464246059627690, 13262666119314202551196742822008, 13801821632778520931079437719552, 14362612091531863067120268402228, 14945894460472306341153073892017, 15552559212113915719970799358900, 16183531619906475296861224625027, 16839773100833956878604913215477, 17522282609145324707635966077022, 18232098083140097717852712346115, 18970297947002453464660671155990, 19738002669751617842096992232436, 20536376383452971700767593594021, 21366628562913781584556907794729, 22230015769169865076825741905555, 23127843459154899464880444632250, 24061467864032622473692149727991]
 
-private theorem certsAt (i : ℕ) (hi : i < 2100) : checked i = true := by
-  have h := List.all_eq_true.mp (certsBlocks ⟨i/50, by omega⟩) (i%50) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
-  change checked (50*(i/50)+i%50) = true at h
-  rwa [show 50*(i/50)+i%50=i by omega] at h
+set_option maxRecDepth 100000 in
+theorem tabs_ok : (eprod BB (BB ^ (1000 + 1)) 1000 * gprod BB (BB ^ (1000 + 1)) 1000 1000 % BB ^ (1000 + 1) = 1 ∧ gprod BB (BB ^ (1000 + 1)) 1000 1000 < BB ^ (1000 + 1)) ∧
+    chkd BB (gprod BB (BB ^ (1000 + 1)) 1000 1000) pL = true ∧ chkd BB (qprod BB (BB ^ (1000 + 1)) 1000) qL = true ∧
+    pL.length = 1000 + 1 ∧ qL.length = 1000 + 1 := by
+  decide +kernel
 
-private theorem sound (i : ℕ) (hi : i < 2062) : (primeTable i).Prime := by
-  induction i using Nat.strong_induction_on with
-  | h i ih =>
-    apply byCertificate (fun j hj => ih j hj (by omega))
-    have h := certsAt i (by omega)
-    simpa [checked,show ¬ 2062 ≤ i by omega] using h
+theorem ptab (m : ℕ) (hm : m ≤ 1000) : Fintype.card (Nat.Partition m) = pL.getD m 0 := by
+  rw [pval 1000 BB m (gprod BB (BB ^ (1000 + 1)) 1000 1000) rfl hm tabs_ok.1.1 tabs_ok.1.2]
+  exact chkd_sound BB pL _ m tabs_ok.2.1 (by rw [tabs_ok.2.2.2.1]; omega)
 
-private def witnessWord (j : ℕ) : ℕ :=
-  (if j < 16 then (if j < 8 then (if j < 4 then (if j < 2 then (if j < 1 then 0x28440204008080a0e018280a12020040604010040202020140606010040401008040000 else 0x90602203030180401030c42201048402e05018100e05088141a0f00830020d010440206) else (if j < 3 then 0xb840222d080140214030f46a01070841a0e228b05c0c018140c0100868420d080186603 else 0x108201c73160849007030601e2b0701c4c07018c41c17128041a12020440a13018604801)) else (if j < 6 then (if j < 5 then 0x1306058330b0502e0c3595ca4100308044260c10c0229158386203218804614008301c12 else 0x81240a35428ccbe0e3b0d858060c0102e090a044283f1308486471c0d83a17228cc6a10) else (if j < 7 then 0x2e1883a0d34af49230160d09255189012c2508049200310098ec171f844ee2b160fc0a30 else 0x290f4487603a2868494f1343021330d8228f728d8ee483c8486603218cc0e07131bc4812))) else (if j < 12 then (if j < 10 then (if j < 9 then 0xb1ad18121323c28593485cae51063f8980454298fe17511cc2eb20b8fc981c02964be0d else 0x1b40564f418a98182412a7ce651082a498a10c2c8a8112c0900c5a26ab046533dadc8a20) else (if j < 11 then 0x2c32d8e665b198a81754014d2c94e259bafe650051472758a0d05513251524c15a40185b else 0x3900d2427009e40a19619ed641d23b0446bd2d2a11e2b399a430595d060c6125314cd001)) else (if j < 14 then (if j < 13 then 0x6232c7a963b831bc0358c15803f65b7cae1085274ec12651454a7c3fb0d48694fc058204 else 0x14a416a381fb9c9ae81043460100895c2e115a9214cd71594604d3790122ecc3ca1a3606) else (if j < 15 then 0x8c81c5c3023920405511bc97c5a288a5d211199748afa2d2980efb26a593eee4e91236a4 else 0x771684ca98a88118ed7816c604329040eedb67378525312aa562332e3a5ae9b3b8cd980c)))) else (if j < 24 then (if j < 20 then (if j < 18 then (if j < 17 then 0x4a09dd2101fba8ee25118900a221b3a1583661a61740364849801474095d003318c4591e else 0x709fcb2b75c9bd86307f32466da6e915140e76a7da09b2e851fce550249a2bd50851b49f) else (if j < 19 then 0x5cbadac306faf22a2529a7406386f24090b2620bdc2a428be8d06b0c31078b11a44d08c1 else 0x6245dbd1d7517e3b157f219db132409ddc252c169a88f70964900d5e34042c0791c44b13)) else (if j < 22 then (if j < 21 then 0x6f3a57d138823cd62765b2e1c5f658e046fc7516d6a8a3f3713eb9759ecb2d459219b023 else 0x4ea6c4ab27095dc2db4315626256c37488434eae486b7103a4f2631a974a2ef8a10dc4d9) else (if j < 23 then 0x80afa3a4d2d08228915d260e49642110b2ee3d840d2900dc5ce48f2ab2d0d0501ba5bc5d else 0x26b05f9158e9e52cdd8a161d0ba3929802016d3323ea53b96da05d8f0f606a68f18cd50e))) else (if j < 28 then (if j < 26 then (if j < 25 then 0x5a838083169a59590e50be5830d7cb45e4bd8c87c303f11a7de41100c5442c23cac46691 else 0x5324868b1781cc6ad66b0f1f6f27916116d6613e5aeca4c32a3e212d28474ee6846c1c6f) else (if j < 27 then 0x709c9851b3b2d8ba5c5f349acce6f455a02c5d3293e68782594cf083b2c1a84593a1b89c else 0x1840c0a265134c081100970eed64832c222774971aeaf1b198629602379a4dc75b460a3f)) else (if j < 30 then (if j < 29 then 0x290a5c0b7593862651511541d0d7c90c244787394be36091763e7237ae89a6947a3e1490 else 0x512a63f132d815826678071e012509edb6901e8fcd1075b99840966b851d6c35d05d86e5) else (if j < 31 then 0x1aa232bc60351dc763344d3ab22da414a0352aa458b156041b6c16c3f972b954ba184b2 else 0xa21b0c1d4295abc124f9)))))
+theorem qtab (m : ℕ) (hm : m ≤ 1000) : (Nat.Partition.distincts m).card = qL.getD m 0 := by
+  rw [qval 1000 BB m rfl hm]
+  exact chkd_sound BB qL _ m tabs_ok.2.2.1 (by rw [tabs_ok.2.2.2.2]; omega)
 
-private def witness (i : ℕ) := (witnessWord (i/32) >>> (9*(i%32))) % 512
+def valF (n k : ℕ) : ℕ := pL.getD k 0 + qL.getD n 0
 
-private def selectionWord (j : ℕ) : ℕ :=
-  (if j < 16 then (if j < 8 then (if j < 4 then (if j < 2 then (if j < 1 then 0xad80944020200e300608029c012a010100358020c00a601c1001d800bc00520025000e8005c0026001100088004400160011000380014000a000300018000800000000 else 0x1dc08e9e460aa2a831325889cc3dde1bc50c7ac040c2a5211e7080f83cc4234e0b65051082414101e071f03b9816640aa2050901eb80eb405f20301012580ca403820191) else (if j < 3 then 0x80bec05ae02a3018d80914045201f500e7806ac09ca039f0096803dc01fe009f002f81814031a01e0d04f5ea0ab05538ca8e0140709f9ad233260652be893abe02bc403f else 0x8184c0bea05e1049c817040b5606b902bd8158c0a9e05390299814640a0a04f30267812bc09a2048902398115408760423020580fcc07b603b701cb80dd406a2033d018f)) else (if j < 6 then (if j < 5 then 0x81edc0f6607ad03d281e540f16078503b8823bc101607c903a681d0c0e6e072b039081c3c0e5a06fb037b81bbc0dbe06c3035481bd40d1a0683033a819940caa06390310 else 0x822d4115e08a704528272c111e08bb04418256410ee087104358219c10c6085d0429821341086083b041c820ac10520823040f82044101207ff03f881fd40fc607d303e3) else (if j < 7 then 0x8259c12ca095b04aa825841592095104a68251c127e0937049a824a4124a0a15048f82454121a09fb04828240411fa096d047b823cc11d6097104728237411a208cb045e else 0x8277413aa09d304ed8274413e609cf04e6828ec139209c504e0826fc136e09b304ff82dd4135e09bd04d0826ec1326098f04c48261c1302097d04bc825dc130a097304b5))) else (if j < 12 then (if j < 10 then (if j < 9 then 0x8288c14420a2d050f8287414560a19050b8284c14220a0f05058282417ba0a050501829b414ce0a0104fb8294c13ea09f1054d827bc13da09eb04f48279c13ca09e304f0 else 0x829cc17e20aad05d9829ac15120a6905328297c14e20a5d052b8295415060a5105378293c15460a4d05258291414820a3f051c828dc150a0a330518828bc156a0a270512) else (if j < 11 then 0x82b0416320b05055e82b6415720ab7055982aec155e0aab058482aa4154e0b5505ef82c3c153a0a99054b82e3c152a0a93054782a2c151a0aa10540829ec14fa0a77053a else 0x82c4c16220b0b058382c0c16020afd057c82c7415ee0afb057a82bcc161a0aef057f82bac15da0ae9057382b8c15c20adf056d82bc415ae0ad1056682b4c158e0ac50561)) else (if j < 14 then (if j < 13 then 0x82d6416ba0b5305a882d3c16960b6f05a482d1418120b47059f82d3416d60b3b059c8307c166e0b35059882d04165e0b2d059582c9416660b23059082c7c17e60b29058a else 0x82e6c17320b9705ca82e4c17560b8d05d482e2c185a0b8905c382e0c17020b7d05bc82ddc16e20b6d05c282da416ce0bfd05b982edc16c60c5105b282d7c16b60c6705ab) else (if j < 15 then 0x8318417b60bd905eb82f5417a60bd105e682f2417c60bc705e282f04177e0bcf05de82eec17720bb505f682ec4175e0bad05f582e9c174a0ba305e182e84173e0c6b05ce else 0x830d418620c2f061583194184a0c2306148309c18420c1b060c8305c182a0c1306088303c181a0c0b06038301418060bff05fd82fe418020bf705f782fa417ce0be505f0)))) else (if j < 24 then (if j < 20 then (if j < 18 then (if j < 17 then 0x831ec18f20c77063a831cc18e20c6f0636831a418c60c5f062e8316c18b20c57062a8314c189e0c4d062583124188e0c45062183104187a0c3f061d830e4186e0c330642 else 0x832f419760cb9065b832d419660cb10657832b419560ca906538329419460ca1064f8327419360c99064b8325419220c9306478323419160c8906438320c19020c7f063e) else (if j < 19 then 0x8340c1a020cff067e833ec19ee0cf9067a833cc19e20cef0676833ac19d20ce706728338c19c20cdf066e8336c19b20cd7066983344199e0ccd06638331419960cc1065f else 0x8350c1a820d3f069e834ec1a720d37069a834cc1a620d2f0696834ac1a520d2706928348c1a420d1f068e8346c1a320d17068a8344c1a220d0f06868342c1a120d050683)) else (if j < 22 then (if j < 21 then 0x8360c1b020d7f06be835ec1af20d7706ba835cc1ae20d6f06b6835ac1ad20d6706b28358c1ac20d5f06ae8356c1ab20d5706aa8354c1aa20d4f06a68352c1a920d4706a2 else 0x8371c1b8a0dc106df836f41b760db906db836d41b660db106d7836b41b560da706d28368c1b420d9f06ce8366c1b320d9706ca8364c1b220d8f06c68362c1b120d8706c2) else (if j < 23 then 0x8381c1c0a0e030700837fc1bfa0dfb06fc837dc1bea0df306f8837bc1bda0deb06f48379c1bca0de306f08377c1bba0ddb06ec8375c1baa0dd306e88373c1b9a0dcb06e4 else 0x8391c1c8a0e430720838fc1c7a0e3b071c838dc1c6a0e330718838bc1c5a0e2b07148389c1c4a0e2307108387c1c3a0e1b070c8385c1c2a0e1307088383c1c1a0e0b0704))) else (if j < 28 then (if j < 26 then (if j < 25 then 0x83a1c1d0a0e830740839fc1cfa0e7b073c839dc1cea0e730738839bc1cda0e6b07348399c1cca0e6307308397c1cba0e5b072c8395c1caa0e5307288393c1c9a0e4b0724 else 0x83b1c1d8a0ec3076083afc1d7a0ebb075c83adc1d6a0eb3075883abc1d5a0eab075483a9c1d4a0ea3075083a7c1d3a0e9b074c83a5c1d2a0e93074883a3c1d1a0e8b0744) else (if j < 27 then 0x83c1c1e0a0f03078083bfc1dfa0efb077c83bdc1dea0ef3077883bbc1dda0eeb077483b9c1dca0ee3077083b7c1dba0edb076c83b5c1daa0ed3076883b3c1d9a0ecb0764 else 0x83d241e8e0f4507a183d041e7e0f3d079d83ce41e6e0f35079983cc41e5e0f2d079583ca41e4e0f25079183c841e3e0f1d078d83c641e2e0f15078883c3c1e1a0f0b0784)) else (if j < 30 then (if j < 29 then 0x83e241f0e0f8507c183e041efe0f7d07bd83de41eee0f7507b983dc41ede0f6d07b583da41ece0f6507b183d841ebe0f5d07ad83d641eae0f5507a983d441e9e0f4d07a5 else 0x83f241f8e0fc507e183f041f7e0fbd07dd83ee41f6e0fb507d983ec41f5e0fad07d583ea41f4e0fa507d183e841f3e0f9d07cd83e641f2e0f9507c983e441f1e0f8d07c5) else (if j < 31 then 0x84024200e10050801840041ffe0ffd07fd83fe41fee0ff507f983fc41fde0fed07f583fa41fce0fe507f183f841fbe0fdd07ed83f641fae0fd507e983f441f9e0fcd07e5 else 0x1080d84064202e1015080984044201e100d0805)))))
+def okF (n k : ℕ) : Bool := decide (0 < k ∧ k < n)
 
-private def selection (i : ℕ) := (selectionWord (i/32) >>> (17*(i%32))) % 131072
+def E2 : List (ℕ × ℕ × ℕ × List (ℕ × ℕ) × ℕ) :=
+  [(1, 1, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 2, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 2, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 2, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 2, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 10, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 2, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 2, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 12, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 15, 0, [], 0),
+   (1, 13, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 2, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 12, 0, [], 0),
+   (1, 49, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 2, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 14, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 16, 0, [], 0),
+   (1, 13, 0, [], 0),
+   (1, 16, 0, [], 0),
+   (1, 11, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 12, 0, [], 0),
+   (1, 25, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 53, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 18, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 16, 0, [], 0),
+   (1, 45, 0, [], 0),
+   (1, 16, 0, [], 0),
+   (1, 13, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 36, 0, [], 0),
+   (1, 24, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 19, 0, [], 0),
+   (1, 5, 0, [], 0)]
 
+def E102 : List (ℕ × ℕ × ℕ × List (ℕ × ℕ) × ℕ) :=
+  [(1, 1, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 7, 0, [], 0),
+   (1, 13, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 35, 0, [], 0),
+   (1, 12, 0, [], 0),
+   (1, 14, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 7, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 7, 0, [], 0),
+   (1, 14, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 15, 0, [], 0),
+   (1, 24, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 7, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 14, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 53, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 8, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 12, 0, [], 0),
+   (1, 14, 0, [], 0),
+   (1, 12, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 12, 0, [], 0),
+   (1, 7, 0, [], 0),
+   (1, 32, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 14, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 41, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 24, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 19, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 12, 0, [], 0),
+   (1, 12, 0, [], 0),
+   (1, 23, 0, [], 0),
+   (1, 20, 0, [], 0),
+   (1, 21, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 14, 0, [], 0),
+   (1, 13, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 33, 0, [], 0),
+   (1, 13, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 23, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 18, 0, [], 0),
+   (1, 48, 0, [], 0),
+   (1, 29, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 37, 0, [], 0),
+   (1, 53, 0, [], 0),
+   (1, 12, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 20, 0, [], 0),
+   (1, 9, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 6, 0, [], 0),
+   (1, 1, 0, [], 0),
+   (1, 4, 0, [], 0),
+   (1, 51, 0, [], 0),
+   (1, 3, 0, [], 0),
+   (1, 36, 0, [], 0),
+   (1, 12, 0, [], 0),
+   (1, 55, 0, [], 0),
+   (1, 16, 0, [], 0),
+   (1, 5, 0, [], 0),
+   (1, 23, 0, [], 0),
+   (1, 13, 2, [(173, 1), (367, 1)], 0),
+   (1, 48, 2, [(0x2c891, 1)], 0),
+   (1, 5, 2, [(0x675b, 1)], 0),
+   (1, 43, 2, [(0x3047f, 1)], 0),
+   (1, 38, 2, [(229, 1), (409, 1)], 0),
+   (1, 4, 2, [(0x3cbab5, 1)], 0),
+   (1, 1, 2, [(0x312d0d, 1)], 0),
+   (1, 17, 2, [(3557, 1), (0x4efb, 1)], 0),
+   (1, 14, 2, [(0x1f3b4e5, 1)], 0),
+   (1, 7, 2, [(0x5b1f, 1)], 0),
+   (1, 13, 2, [(0x2252b7, 1)], 0)]
 
-private def valid (i : ℕ) :=
-  let n := i+1
-  let k := witness n
-  let j := selection n
-  decide (n ≤ 1 ∨ (0 < k ∧ k < n ∧ k ≤ 287 ∧ pValue k + qValue n = readPrime j ∧
-    (if j < 65536 then smallTest j = true else j-65536 < 2062)))
+def E202 : List (ℕ × ℕ × ℕ × List (ℕ × ℕ) × ℕ) :=
+  [(1, 13, 2, [(0x8300869, 1)], 0),
+   (1, 7, 2, [(0x134551, 1)], 0),
+   (1, 3, 2, [(0xbdeb, 1)], 0),
+   (1, 44, 2, [(0x688b9f1, 1)], 0),
+   (1, 18, 7, [(2, 7), (0x17e9, 1)], 0),
+   (1, 16, 2, [(73, 1), (2473, 1)], 0),
+   (1, 7, 2, [(107, 1), (1237, 1)], 0),
+   (1, 5, 2, [(0x8497783, 1)], 0),
+   (1, 64, 2, [(733, 1), (0x2581, 1)], 0),
+   (1, 49, 2, [(137, 1), (313, 1)], 0),
+   (1, 6, 2, [(0x206fb, 1)], 0),
+   (1, 35, 2, [(67, 1), (0x26dd, 1)], 0),
+   (1, 6, 2, [(23, 2), (0x2f83, 1)], 0),
+   (1, 44, 2, [(743, 1), (787, 1)], 0),
+   (1, 35, 2, [(0xb5206d, 1)], 0),
+   (1, 3, 2, [(79, 1), (0x26b3, 1)], 0),
+   (1, 5, 2, [(0xa87d06f, 1)], 0),
+   (0, 0x16514b4b, 2, [(0x8237b, 1)], 0),
+   (1, 4, 2, [], 1),
+   (1, 13, 2, [(0x1885f, 1)], 0),
+   (1, 13, 2, [(0x6278b, 1)], 0),
+   (1, 11, 2, [(317, 1), (0x5c33, 1)], 0),
+   (1, 4, 2, [(0x201e939, 1)], 0),
+   (1, 1, 2, [(0x1dc35, 1)], 0),
+   (1, 36, 2, [(0x16eb, 1), (0xb005, 1)], 0),
+   (1, 3, 2, [(0x1b9b9, 1)], 0),
+   (1, 7, 3, [(5, 3), (617, 1)], 0),
+   (1, 7, 2, [(0x2bfd, 1), (0x305b, 1)], 0),
+   (1, 7, 2, [(0x87cb, 1), (0x9535, 1)], 0),
+   (1, 51, 2, [(0xe48f, 1)], 0),
+   (1, 18, 2, [(0xec558ef, 1)], 0),
+   (1, 3, 2, [(2801, 1), (0x3cf1, 1)], 0),
+   (1, 1, 2, [(0x18cc77, 1)], 0),
+   (1, 18, 7, [(2, 7), (0xd171, 1)], 0),
+   (1, 6, 2, [(0x3152651, 1)], 0),
+   (1, 24, 2, [(0x514bb, 1)], 0),
+   (1, 13, 2, [(0x7b9d1b, 1)], 0),
+   (1, 7, 2, [(0x17015, 1)], 0),
+   (1, 3, 2, [(0x3de07, 1)], 0),
+   (1, 18, 2, [(0x1abc21, 1)], 0),
+   (0, 0x9af95503, 2, [(0x1085, 1), (0x224f, 1)], 0),
+   (1, 5, 2, [], 1),
+   (1, 3, 2, [(5, 3), (0xc829, 1)], 0),
+   (1, 63, 2, [(0x58783, 1)], 0),
+   (0, 0x3cf4b9d1, 2, [(29, 1), (0x26f5, 1)], 0),
+   (1, 4, 2, [], 1),
+   (1, 6, 2, [(1193, 1), (0x5d19, 1)], 0),
+   (1, 14, 2, [(0x110635, 1)], 0),
+   (1, 9, 2, [(0x27a567, 1)], 0),
+   (1, 5, 2, [(0x189d43, 1)], 0),
+   (1, 4, 2, [(863, 1), (0x20b9, 1)], 0),
+   (1, 6, 2, [(0x10b7a27, 1)], 0),
+   (1, 7, 2, [(2789, 1), (0x2861, 1)], 0),
+   (1, 3, 2, [(0x14e8b9, 1)], 0),
+   (1, 12, 2, [(0x19155b, 1)], 0),
+   (1, 7, 2, [(0xdc255, 1)], 0),
+   (1, 32, 2, [(443, 1), (0x16c3, 1)], 0),
+   (1, 13, 2, [(0x148d, 1), (0x5b25, 1)], 0),
+   (1, 5, 2, [(0x2ca6d, 1)], 0),
+   (1, 6, 2, [(0x17edf3, 1)], 0),
+   (1, 5, 2, [(0xd523, 1), (0xf7bb, 1)], 0),
+   (1, 28, 2, [(263, 1), (0x8d5f, 1)], 0),
+   (0, 0x234e5e65, 2, [(0x8d39799, 1)], 0),
+   (1, 3, 2, [], 1),
+   (1, 3, 2, [(0x4742e3, 1)], 0),
+   (1, 3, 2, [(0x28729f, 1)], 0),
+   (0, 0x1877e81d, 2, [(0x5d6d, 1)], 0),
+   (1, 33, 2, [], 1),
+   (1, 23, 2, [(59, 1), (0x127d, 1)], 0),
+   (1, 37, 2, [(0x7ee35, 1)], 0),
+   (0, 0x3085e0cb, 2, [(0x1ddc3b9, 1)], 0),
+   (1, 33, 2, [], 1),
+   (1, 23, 2, [(0x210d, 1), (0x2309, 1)], 0),
+   (1, 23, 2, [(0x5abf0b, 1)], 0),
+   (1, 1, 2, [(0x644db3, 1)], 0),
+   (1, 1, 2, [(79, 1), (0x13e0d, 1)], 0),
+   (1, 4, 3, [(19, 2), (0x8ebd, 1)], 0),
+   (1, 54, 2, [(0x2c159, 1)], 0),
+   (1, 23, 2, [(0x54ac895, 1)], 0),
+   (1, 12, 2, [(281, 1), (0x661d, 1)], 0),
+   (1, 1, 2, [(1663, 1), (0x18e03, 1)], 0),
+   (1, 76, 2, [(0x15d7, 1), (0x1f2df, 1)], 0),
+   (1, 23, 2, [(0x1c2d, 1), (0x792b, 1)], 0),
+   (1, 87, 2, [(0x500d8f5, 1)], 0),
+   (1, 14, 2, [(0x66437, 1)], 0),
+   (0, 0x51bb39001, 2, [(0x1058a5, 1)], 0),
+   (1, 3, 2, [], 1),
+   (1, 1, 2, [(0x6fbf, 1), (0x31477, 1)], 0),
+   (0, 0x16a4bb987, 2, [(0x7896b, 1)], 0),
+   (0, 0x5a92ee61d, 2, [], 1),
+   (1, 4, 2, [], 1),
+   (0, 0x2faaf0ec1, 2, [(0x25939, 1)], 0),
+   (1, 4, 2, [], 1),
+   (1, 23, 2, [(0x11f40d, 1)], 0),
+   (1, 20, 2, [(0xc32f9, 1)], 0),
+   (0, 0x14340ecf, 2, [(0xa1a0767, 1)], 0),
+   (1, 8, 2, [], 1),
+   (1, 32, 2, [(0x39fb, 1), (0x69e5, 1)], 0),
+   (1, 53, 2, [(0x127df5f, 1)], 0),
+   (1, 36, 2, [(677, 1), (0x1051, 1)], 0),
+   (0, 0x1372d2d75, 2, [(0x121f, 1), (0x63e9, 1)], 0),
+   (1, 51, 2, [], 1),
+   (0, 0x24f4736b, 2, [(227, 1), (1427, 1)], 0),
+   (1, 49, 2, [], 1),
+   (1, 23, 2, [(0x73327, 1)], 0),
+   (1, 6, 2, [(0xdd0ed, 1)], 0),
+   (1, 3, 2, [(3119, 1), (0x2b35d, 1)], 0),
+   (0, 0x2bc9f743b, 2, [(0x518f, 1), (0x9d15, 1)], 0),
+   (1, 29, 2, [], 1),
+   (1, 6, 2, [(0x2a6d, 1), (0x32831, 1)], 0),
+   (0, 0x560ddee3, 2, [(0x321c5, 1)], 0),
+   (0, 0xac1bbdc7, 2, [], 1),
+   (0, 0x408a672ab, 2, [], 1),
+   (1, 3, 2, [], 1),
+   (1, 88, 2, [(0x650bf, 1)], 0),
+   (1, 3, 2, [(0x945e1b, 1)], 0),
+   (1, 15, 2, [(0x44cd5b, 1)], 0)]
 
-private def checkedRowsBlock (j : ℕ) := (List.range 50).all (fun i => valid (50*j+i))
+def E302 : List (ℕ × ℕ × ℕ × List (ℕ × ℕ) × ℕ) :=
+  [(0, 0x1d8bfaf3, 2, [(0x136513, 1)], 0),
+   (1, 1, 2, [], 1),
+   (0, 0x32f4eecd, 2, [(0x2b169, 1)], 0),
+   (1, 4, 2, [], 1),
+   (0, 0x34359bb39, 2, [(0x45f7, 1), (0x7f5b, 1)], 0),
+   (1, 1, 2, [], 1),
+   (0, 0x1533b6d1, 2, [(0x25b145, 1)], 0),
+   (1, 4, 2, [], 1),
+   (1, 16, 2, [(0x6329b, 1)], 0),
+   (0, 0x15a0c3f5d, 2, [(311, 1), (0x2027, 1)], 0),
+   (1, 3, 2, [], 1),
+   (0, 0x13e178d81f, 2, [(977, 1), (0x221b, 1)], 0),
+   (1, 13, 2, [], 1),
+   (0, 0x1b46d747, 2, [(0x138151, 1)], 0),
+   (1, 23, 2, [], 1),
+   (1, 5, 2, [(0x2117e75, 1)], 0),
+   (0, 0x1523bc4b, 2, [(0x4280f, 1)], 0),
+   (1, 16, 2, [], 1),
+   (1, 1, 2, [(3253, 1), (0x16eb, 1)], 0),
+   (1, 12, 2, [(0x1d99, 1), (0x4a39, 1)], 0),
+   (1, 5, 2, [(131, 1), (0x27283, 1)], 0),
+   (1, 33, 2, [(0x519c859, 1)], 0),
+   (1, 56, 2, [(0xdf39a9, 1)], 0),
+   (1, 18, 2, [(0x1da613, 1)], 0),
+   (0, 0x29b2a4d5, 2, [(0x1f6561, 1)], 0),
+   (1, 24, 2, [], 1),
+   (1, 38, 2, [(0x8eecbf, 1)], 0),
+   (1, 3, 2, [(0x753492b, 1)], 0),
+   (1, 12, 2, [(3109, 1), (0x1db3, 1)], 0),
+   (1, 91, 2, [(0x5d69a6f, 1)], 0),
+   (0, 0x379ca61d, 2, [(449, 1), (587, 1)], 0),
+   (0, 0x22c1e7d23, 2, [], 1),
+   (1, 17, 2, [], 1),
+   (1, 13, 2, [(1861, 1), (0x34d1b, 1)], 0),
+   (1, 38, 2, [(0x452bbd, 1)], 0),
+   (0, 0x32da3ae67, 2, [(0x28db87, 1)], 0),
+   (1, 1, 2, [], 1),
+   (1, 4, 2, [(0x132a39, 1)], 0),
+   (0, 0x3476ecca3, 2, [(257, 1), (0x62a5, 1)], 0),
+   (1, 56, 2, [], 1),
+   (0, 0x39f9be33, 2, [(223, 1), (1049, 1)], 0),
+   (1, 16, 2, [], 1),
+   (1, 21, 2, [(0x119471, 1)], 0),
+   (0, 0x20492aa1, 2, [(163, 1), (919, 1)], 0),
+   (0, 0xc1b6ffc7, 2, [], 1),
+   (1, 1, 2, [], 1),
+   (1, 6, 2, [(1699, 1), (0x1ab55, 1)], 0),
+   (1, 17, 2, [(0x25d33bf, 1)], 0),
+   (1, 1, 2, [(719, 1), (0x7bef, 1)], 0),
+   (0, 0xa74b6fd35, 2, [(11, 2), (137, 1), (883, 1)], 0),
+   (1, 16, 2, [], 1),
+   (0, 0x372e4d5d, 2, [(0x15674b, 1)], 0),
+   (1, 4, 2, [], 1),
+   (1, 221, 2, [(0x1a87, 1), (0x3de7f, 1)], 0),
+   (0, 0x10a87335, 2, [(0x44f9, 1)], 0),
+   (0, 0x42a1ccd5, 2, [], 1),
+   (1, 17, 2, [], 1),
+   (0, 0x4e93521b7, 2, [(0x2aa0e5, 1)], 0),
+   (1, 37, 2, [], 1),
+   (1, 52, 2, [(0x2638e85, 1)], 0),
+   (1, 6, 2, [(0x4cdc67d, 1)], 0),
+   (1, 5, 2, [(0x3a0771, 1)], 0),
+   (0, 0xef7e6051, 2, [(2029, 2)], 0),
+   (1, 5, 2, [], 1),
+   (1, 12, 2, [(0x12770f9, 1)], 0),
+   (1, 46, 2, [(461, 1), (0x110e1, 1)], 0),
+   (0, 0x2ebcfae73, 2, [(0xf2c05, 1)], 0),
+   (1, 43, 2, [], 1),
+   (0, 0x51daa167, 2, [(0x5ca7, 1), (0x7115, 1)], 0),
+   (1, 14, 2, [], 1),
+   (0, 0x1dec62b09, 2, [(0xb5b6d, 1)], 0),
+   (0, 0x4353de0d45, 2, [], 1),
+   (1, 20, 2, [], 1),
+   (0, 0x5e099ca09, 2, [(0x98e0f, 1)], 0),
+   (0, 0x468735786d, 2, [], 1),
+   (1, 7, 2, [], 1),
+   (0, 0x214bda6d1, 2, [(0xbd6b41, 1)], 0),
+   (1, 14, 2, [], 1),
+   (1, 17, 2, [(0x13729, 1), (0x463f3, 1)], 0),
+   (1, 1, 2, [(0x1335b3, 1)], 0),
+   (1, 41, 2, [(0x4add7f5, 1)], 0),
+   (0, 0x58e0fb2af9, 2, [(0x3127, 1), (0x1ddd7, 1)], 0),
+   (0, 0xb1c1f655f3, 2, [], 1),
+   (1, 6, 2, [], 1),
+   (1, 18, 2, [(0x4c923ad, 1)], 0),
+   (1, 18, 2, [(349, 1), (0x137d5, 1)], 0),
+   (1, 7, 2, [(0x1583, 1), (0x9fe5f, 1)], 0),
+   (1, 1, 2, [(0x1b679, 1), (0x3e5e1, 1)], 0),
+   (1, 4, 2, [(0x14e93af, 1)], 0),
+   (0, 0x21728f3087, 2, [(4073, 1), (0x1d87, 1)], 0),
+   (1, 4, 2, [], 1),
+   (0, 0x28d8be4c7, 2, [(0xc1a4b59, 1)], 0),
+   (1, 12, 2, [], 1),
+   (0, 0x2ac11a337, 2, [(0x27ed6b, 1)], 0),
+   (0, 0xab0468cdd, 2, [], 1),
+   (1, 81, 2, [], 1),
+   (1, 16, 2, [(0x4bcbff, 1)], 0),
+   (0, 0x798236db3, 2, [(0x1225f81, 1)], 0),
+   (1, 1, 2, [], 1),
+   (1, 4, 2, [(571, 1), (3067, 1)], 0),
+   (0, 0xbd5cb80e5, 2, [(479, 1), (0x8bdb, 1)], 0),
+   (1, 13, 2, [], 1),
+   (1, 12, 2, [(691, 1), (0xbb349, 1)], 0),
+   (1, 4, 2, [(0x1d3ab, 1), (0x39db5, 1)], 0),
+   (0, 0x1607c2292c3, 2, [(0x3899, 1), (0x6863, 1)], 0),
+   (1, 14, 2, [], 1),
+   (0, 0x9f77b4fb, 2, [(0x96925, 1)], 0),
+   (0, 0x27dded3ed, 2, [], 1),
+   (1, 48, 2, [], 1),
+   (0, 0x40cda94f, 2, [(0xfb5bc7, 1)], 0),
+   (0, 0x80981bf8c5, 2, [], 1),
+   (1, 38, 2, [], 1),
+   (0, 0x20a6e687, 2, [(1249, 1), (0x1727, 1)], 0),
+   (0, 0x414dcd0f, 2, [], 1),
+   (1, 16, 2, [], 1),
+   (1, 48, 2, [(0x19b2f77, 1)], 0),
+   (1, 5, 2, [(0x1c0d911, 1)], 0),
+   (0, 0x5b37c49ad, 2, [(3623, 1), (0x4159, 1)], 0),
+   (1, 39, 2, [], 1),
+   (0, 0x45d9f20b, 2, [(0x59053, 1)], 0),
+   (1, 2, 2, [], 1),
+   (1, 1, 2, [(2711, 1), (0x1bcad, 1)], 0),
+   (1, 44, 2, [(257, 1), (389, 1), (2207, 1)], 0),
+   (1, 1, 5, [(2, 6), (3, 1), (7, 1), (2221, 1)], 0),
+   (0, 0x4da3f26a1, 2, [(241, 1), (0x2db3, 1)], 0),
+   (1, 14, 2, [], 1),
+   (1, 87, 2, [(0xa823f9, 1)], 0),
+   (1, 3, 2, [(0x3cdd, 1), (0x4531, 1)], 0),
+   (0, 0x36fd67ab11, 2, [(0x154351, 1)], 0),
+   (1, 13, 2, [], 1),
+   (1, 4, 2, [(0x161b, 1), (0x1693, 1)], 0),
+   (0, 0x301238f8d5, 2, [(0x87655d, 1)], 0),
+   (1, 17, 2, [], 1),
+   (0, 0x12d7a7ac9, 2, [(0x7897645, 1)], 0),
+   (1, 1, 2, [], 1),
+   (1, 4, 2, [(0x1d591, 1), (0x53ccb, 1)], 0),
+   (1, 12, 2, [(307, 1), (347, 1), (659, 1)], 0),
+   (0, 0x8f6795c575, 2, [(0x36a44b, 1)], 0),
+   (1, 7, 2, [], 1),
+   (0, 0xb3d54ea5a7, 2, [(0x123ff07, 1)], 0),
+   (1, 14, 2, [], 1),
+   (1, 105, 2, [(0xde85dd5, 1)], 0),
+   (0, 0x26ed1a01, 3, [(2, 9), (3877, 1)], 0),
+   (1, 124, 2, [], 1),
+   (1, 23, 2, [(353, 1), (0x16abf, 1)], 0),
+   (1, 16, 2, [(0x368a9af, 1)], 0),
+   (0, 0x18ce3d11, 2, [(0x16ecd, 1)], 0),
+   (0, 0x94d56e67, 2, [], 1),
+   (1, 49, 2, [], 1),
+   (1, 14, 2, [(0x2a65, 1), (0x6366d, 1)], 0),
+   (1, 6, 2, [(0x233d391, 1)], 0),
+   (0, 0x68336b97, 2, [(7, 3), (0xa331, 1)], 0),
+   (0, 0x5b2cfe243, 2, [], 1),
+   (0, 0x4fc75e5faa1, 2, [], 1),
+   (1, 60, 2, [], 1),
+   (1, 24, 2, [(0x1c66399, 1)], 0),
+   (1, 16, 2, [(3929, 1), (0x5f47, 1)], 0),
+   (1, 6, 2, [(2, 1), (5, 1), (31, 1), (0x406d, 1)], 0)]
 
-private theorem checkedRows_0 : checkedRowsBlock 0 = true := by decide +kernel
-private theorem checkedRows_1 : checkedRowsBlock 1 = true := by decide +kernel
-private theorem checkedRows_2 : checkedRowsBlock 2 = true := by decide +kernel
-private theorem checkedRows_3 : checkedRowsBlock 3 = true := by decide +kernel
-private theorem checkedRows_4 : checkedRowsBlock 4 = true := by decide +kernel
-private theorem checkedRows_5 : checkedRowsBlock 5 = true := by decide +kernel
-private theorem checkedRows_6 : checkedRowsBlock 6 = true := by decide +kernel
-private theorem checkedRows_7 : checkedRowsBlock 7 = true := by decide +kernel
-private theorem checkedRows_8 : checkedRowsBlock 8 = true := by decide +kernel
-private theorem checkedRows_9 : checkedRowsBlock 9 = true := by decide +kernel
-private theorem checkedRows_10 : checkedRowsBlock 10 = true := by decide +kernel
-private theorem checkedRows_11 : checkedRowsBlock 11 = true := by decide +kernel
-private theorem checkedRows_12 : checkedRowsBlock 12 = true := by decide +kernel
-private theorem checkedRows_13 : checkedRowsBlock 13 = true := by decide +kernel
-private theorem checkedRows_14 : checkedRowsBlock 14 = true := by decide +kernel
-private theorem checkedRows_15 : checkedRowsBlock 15 = true := by decide +kernel
-private theorem checkedRows_16 : checkedRowsBlock 16 = true := by decide +kernel
-private theorem checkedRows_17 : checkedRowsBlock 17 = true := by decide +kernel
-private theorem checkedRows_18 : checkedRowsBlock 18 = true := by decide +kernel
-private theorem checkedRows_19 : checkedRowsBlock 19 = true := by decide +kernel
+def E402 : List (ℕ × ℕ × ℕ × List (ℕ × ℕ) × ℕ) :=
+  [(1, 35, 7, [(2, 4), (3, 1), (5, 1), (0x5f57, 1)], 0),
+   (1, 23, 2, [(0xcd6ba7f, 1)], 0),
+   (0, 0x9e1bceed, 2, [(0x25e611, 1)], 0),
+   (1, 14, 2, [], 1),
+   (0, 0x376afdad, 2, [(0xddabf6b, 1)], 0),
+   (1, 60, 2, [], 1),
+   (0, 0xb499972035, 2, [(0x264bef1, 1)], 0),
+   (1, 17, 2, [], 1),
+   (1, 4, 2, [(0x175d, 1), (0x7f4b7, 1)], 0),
+   (1, 3, 2, [(0x2681, 1), (0x3e6bf, 1)], 0),
+   (0, 0x201d0af2e4d, 2, [(0x800c21f, 1)], 0),
+   (1, 3, 2, [], 1),
+   (1, 12, 2, [(2777, 1), (0x61c7, 1)], 0),
+   (1, 119, 2, [(0x260f, 1), (0x5381, 1)], 0),
+   (0, 0x499b39a1, 2, [(0x178dd5, 1)], 0),
+   (1, 23, 2, [], 1),
+   (1, 20, 2, [(0x91c1, 1), (0x8741b, 1)], 0),
+   (1, 85, 2, [(0x119397d, 1)], 0),
+   (1, 3, 2, [(0x9ac895, 1)], 0),
+   (1, 1, 2, [(1777, 1), (0x3145d, 1)], 0),
+   (0, 0x246b0603, 2, [(0xcaaca7, 1)], 0),
+   (1, 56, 2, [], 1),
+   (0, 0x3eefa8c2d2d, 2, [(0x2bde85b, 1)], 0),
+   (1, 16, 2, [], 1),
+   (1, 13, 2, [(0xe99ccb, 1)], 0),
+   (0, 0x58e51897e3, 2, [(0xb74c3, 1)], 0),
+   (1, 38, 2, [], 1),
+   (1, 67, 30, [(2, 3), (3, 1), (7, 1), (13, 1), (3911, 1)], 0),
+   (1, 4, 2, [(1303, 1), (0x6727, 1)], 0),
+   (1, 67, 2, [(0x10b1, 1), (0x493c9, 1)], 0),
+   (1, 39, 2, [(0xdcd1eb, 1)], 0),
+   (0, 0x249eff4f5, 2, [(0x266c101, 1)], 0),
+   (0, 0x493dfe9eb, 2, [], 1),
+   (1, 15, 2, [], 1),
+   (1, 4, 2, [(0x7e5d8f, 1)], 0),
+   (1, 17, 2, [(587, 1), (0x199e5, 1)], 0),
+   (0, 0x1806c4c97d7, 2, [(1291, 1), (0x39601, 1)], 0),
+   (1, 16, 2, [], 1),
+   (0, 0x6aeae8c84b, 2, [(0xd4923, 1)], 0),
+   (1, 16, 2, [], 1),
+   (0, 0x123483a51, 2, [(2003, 1), (0x422f, 1)], 0),
+   (1, 14, 2, [], 1),
+   (0, 0x11250f95, 2, [(0x44943e5, 1)], 0),
+   (1, 37, 2, [], 1),
+   (1, 12, 2, [(0x27f0175, 1)], 0),
+   (1, 23, 2, [(0xe0e3, 1), (0x67553, 1)], 0),
+   (1, 1, 7, [(2, 6), (3, 1), (5, 1), (0x20a1, 1)], 0),
+   (1, 17, 2, [(0x3b11, 1), (0x14d73, 1)], 0),
+   (1, 16, 2, [(101, 1), (0x12641, 1)], 0),
+   (1, 48, 2, [(419, 1), (1699, 1), (3209, 1)], 0),
+   (0, 0x13ac3a37, 2, [(3181, 1), (0x438d, 1)], 0),
+   (0, 0x4eb0e8dd, 2, [], 1),
+   (1, 1, 2, [], 1),
+   (1, 3, 2, [(0xe5fbcb, 1)], 0),
+   (1, 24, 2, [(0x25759b5, 1)], 0),
+   (1, 36, 2, [(0xa58b48d, 1)], 0),
+   (1, 100, 2, [(0x86c4155, 1)], 0),
+   (1, 17, 3, [(2, 3), (41, 1), (173, 1), (281, 1)], 0),
+   (1, 7, 2, [(0xcd3943f, 1)], 0),
+   (1, 56, 2, [(5, 2), (47, 1), (0x26b3, 1)], 0),
+   (0, 0x1512642d, 2, [(0x3fa69, 1)], 0),
+   (1, 17, 2, [], 1),
+   (1, 35, 2, [(0xfe4b, 1), (0xaacb3, 1)], 0),
+   (0, 0x1e7700bf9, 2, [(0x41f89, 1)], 0),
+   (1, 39, 2, [], 1),
+   (1, 5, 2, [(0x1748047, 1)], 0),
+   (0, 0x233da575b, 2, [(0x9182ab3, 1)], 0),
+   (1, 24, 2, [], 1),
+   (0, 0x6b249e97075, 2, [(641, 1), (0xb51c3, 1)], 0),
+   (1, 36, 2, [], 1),
+   (0, 0x72b3eb3f65, 2, [(0x20a2b97, 1)], 0),
+   (1, 3, 2, [], 1),
+   (0, 0x165a8dc7, 2, [(0x12f8f, 1)], 0),
+   (1, 16, 2, [], 1),
+   (0, 0xf25271b87, 2, [(0x128299, 1)], 0),
+   (1, 1, 2, [], 1),
+   (1, 5, 3, [(2, 1), (3, 1), (5, 2), (7, 1), (17, 1), (659, 1)], 0),
+   (0, 0x1be3e6e2bc3, 2, [(0xa86d, 1), (0xbab5, 1)], 0),
+   (1, 23, 2, [], 1),
+   (0, 0xcc86c6cadf, 2, [(0xe307a93, 1)], 0),
+   (1, 3, 2, [], 1),
+   (0, 0x147470d25, 2, [(0x16fd9, 1)], 0),
+   (1, 5, 2, [], 1),
+   (0, 0x332aa8c85, 2, [(0xff31d, 1)], 0),
+   (1, 48, 2, [], 1),
+   (1, 3, 2, [(2473, 1), (0x276b, 1)], 0),
+   (1, 69, 6, [(2, 2), (5, 1), (53, 1), (0xabc1, 1)], 0),
+   (1, 13, 2, [(0xec0e103, 1)], 0),
+   (0, 0x1025615b, 2, [(2297, 1), (3931, 1)], 0),
+   (1, 3, 2, [], 1),
+   (1, 17, 7, [(2, 3), (17, 1), (0x37d1d, 1)], 0),
+   (1, 36, 2, [(2, 1), (3, 3), (5, 1), (13, 1), (0x1df5, 1)], 0),
+   (0, 0x2660b1f8a57, 2, [(0x1dbf459, 1)], 0),
+   (1, 32, 2, [], 1),
+   (0, 0x68d46a55b, 2, [(0x1f67, 1), (0x80ff, 1)], 0),
+   (1, 14, 2, [], 1),
+   (1, 90, 2, [(2, 2), (3, 1), (563, 1), (2383, 1)], 0),
+   (0, 0x17678d3b, 2, [(227, 1), (0x107b, 1)], 0),
+   (1, 12, 2, [], 1),
+   (1, 89, 7, [(2, 3), (3, 1), (11, 1), (0x1cf91, 1)], 0),
+   (0, 0x4697a50f, 2, [(0x70f2a1b, 1)], 0),
+   (0, 0x9ed53361d, 2, [], 1),
+   (1, 17, 2, [], 1),
+   (1, 18, 2, [(0x435f97f, 1)], 0),
+   (1, 32, 2, [(0x476f, 1), (0xbe7f, 1)], 0),
+   (1, 72, 2, [(0x4025, 1), (0x1e149, 1)], 0),
+   (1, 4, 2, [(0x27a8673, 1)], 0),
+   (1, 3, 3, [(2, 3), (43, 1), (0x43195, 1)], 0),
+   (1, 46, 2, [(0x166d, 1), (0x25b1, 1)], 0),
+   (1, 7, 2, [(0xd195, 1), (0xdc99, 1)], 0),
+   (0, 0x7924bd05d, 2, [(2029, 1), (0x32a7, 1)], 0),
+   (0, 0x1e492f4175, 2, [], 1),
+   (1, 35, 2, [], 1),
+   (1, 12, 2, [(3527, 1), (0x594d, 1)], 0),
+   (1, 43, 2, [(0x24e89b5, 1)], 0),
+   (0, 0xa3fa70963bcf, 2, [(0x258aa33, 1)], 0),
+   (1, 33, 2, [], 1),
+   (1, 1, 7, [(2, 1), (3, 1), (17, 1), (223, 1), (947, 1)], 0),
+   (0, 0x2605e121, 2, [(373, 1), (509, 1)], 0),
+   (0, 0x8e960c3bd, 2, [], 1),
+   (0, 0x10b5956f027, 2, [], 1),
+   (1, 6, 2, [], 1),
+   (1, 6, 2, [(1031, 1), (0xe0933, 1)], 0),
+   (0, 0x33099f8b, 2, [(0x31fcf, 1)], 0),
+   (0, 0x13239bd43, 2, [], 1),
+   (1, 36, 2, [], 1),
+   (0, 0x2c51bae75, 2, [(0x2d05d23, 1)], 0),
+   (1, 29, 2, [], 1),
+   (0, 0xbde257e01, 5, [(2, 9), (0x103f, 1)], 0),
+   (1, 7, 2, [], 1),
+   (1, 6, 2, [(0x3455, 1), (0xd829, 1)], 0),
+   (1, 5, 7, [(2, 1), (5, 1), (7, 1), (149, 1), (2819, 1)], 0),
+   (0, 0x39081f5e9, 2, [(0x374db1d, 1)], 0),
+   (1, 23, 2, [], 1),
+   (1, 49, 2, [(0xc99579d, 1)], 0),
+   (1, 17, 2, [(2, 1), (31, 1), (0xae66d, 1)], 0),
+   (0, 0x705ec6ef, 2, [(139, 1), (677, 1)], 0),
+   (1, 6, 2, [], 1),
+   (0, 0x1f5519cbf, 2, [(1471, 1), (0x3703, 1)], 0),
+   (1, 120, 2, [], 1),
+   (0, 0x2addfcdb, 2, [(0x5b5ad, 1)], 0),
+   (1, 7, 2, [], 1),
+   (0, 0x1da41fb62047, 2, [(0x53b9, 1), (0xfd6d, 1)], 0),
+   (1, 4, 2, [], 1),
+   (1, 16, 2, [(0x41ac52f, 1)], 0),
+   (0, 0x32482b6dc7, 2, [(0x90449, 1)], 0),
+   (1, 1, 2, [], 1),
+   (1, 67, 2, [(0x461d11b, 1)], 0),
+   (1, 33, 2, [(11, 1), (19, 2), (89, 2)], 0)]
 
-private theorem checkedRowsBlocks (j : Fin 20) : checkedRowsBlock j.val = true := by
-  fin_cases j
-  · exact checkedRows_0
-  · exact checkedRows_1
-  · exact checkedRows_2
-  · exact checkedRows_3
-  · exact checkedRows_4
-  · exact checkedRows_5
-  · exact checkedRows_6
-  · exact checkedRows_7
-  · exact checkedRows_8
-  · exact checkedRows_9
-  · exact checkedRows_10
-  · exact checkedRows_11
-  · exact checkedRows_12
-  · exact checkedRows_13
-  · exact checkedRows_14
-  · exact checkedRows_15
-  · exact checkedRows_16
-  · exact checkedRows_17
-  · exact checkedRows_18
-  · exact checkedRows_19
+def E502 : List (ℕ × ℕ × ℕ × List (ℕ × ℕ) × ℕ) :=
+  [(0, 0x403526ddf, 2, [(0x2239, 1), (0x5563, 1)], 0),
+   (0, 0x2fa772d8b83, 2, [], 1),
+   (1, 18, 2, [], 1),
+   (0, 0xc03bed6d77, 2, [(0x2308f9, 1)], 0),
+   (1, 52, 2, [], 1),
+   (0, 0xf553d605, 2, [(1013, 1), (0x783d, 1)], 0),
+   (1, 6, 2, [], 1),
+   (0, 0x8178446b7, 2, [(0x11ef, 1), (0x10cd3, 1)], 0),
+   (1, 4, 2, [], 1),
+   (0, 0x2f4c994d3, 2, [(0x56fff, 1)], 0),
+   (1, 16, 2, [], 1),
+   (1, 18, 3, [(2, 7), (11, 1), (41, 1), (0x1223, 1)], 0),
+   (0, 0x1be5997f201, 3, [(2, 9), (131, 1), (271, 1)], 0),
+   (1, 6, 2, [], 1),
+   (0, 0x2d8c15d7, 2, [(0x13bdf, 1)], 0),
+   (1, 38, 2, [], 1),
+   (0, 0xf6509e81, 5, [(2, 7), (0x4aef, 1)], 0),
+   (1, 6, 2, [], 1),
+   (0, 0x16ab3813ab, 2, [(0x5b2f1, 1)], 0),
+   (0, 0x13a87aa10e4b, 2, [], 1),
+   (1, 32, 2, [], 1),
+   (0, 0x1bc145477, 2, [(0xd0368b, 1)], 0),
+   (0, 0xad77f0fe7c1, 2, [], 1),
+   (1, 32, 2, [], 1),
+   (1, 44, 2, [(0x3d2e2fd, 1)], 0),
+   (1, 49, 2, [(0x156b, 1), (0xbd5f, 1)], 0),
+   (0, 0x189cc3f1, 2, [(0x8eff, 1)], 0),
+   (1, 14, 2, [], 1),
+   (1, 3, 2, [(3, 2), (1129, 1), (0x20c5, 1)], 0),
+   (1, 88, 3, [(5, 4), (11, 1), (0x5a01, 1)], 0),
+   (1, 1, 2, [(2063, 1), (0x3b5a5, 1)], 0),
+   (0, 0x15bc646c6c45d, 2, [(0xa96de3d, 1)], 0),
+   (1, 33, 2, [], 1),
+   (1, 1, 3, [(2, 3), (79, 1), (0x63cc1, 1)], 0),
+   (0, 0x11b8dcf2ac3, 2, [(347, 1), (0x324d7, 1)], 0),
+   (1, 83, 2, [], 1),
+   (1, 18, 3, [(2, 7), (67, 1), (0x4e5f, 1)], 0),
+   (1, 17, 2, [(2, 1), (5, 1), (443, 1), (0x38d5, 1)], 0),
+   (1, 3, 2, [(0x9e33, 1), (0x10a8f, 1)], 0),
+   (0, 0x3cf138bf, 2, [(0x2c5257d, 1)], 0),
+   (0, 0x79e2717f, 2, [], 1),
+   (1, 1, 2, [], 1),
+   (1, 118, 2, [(743, 1), (0x1df99, 1)], 0),
+   (1, 17, 10, [(2, 3), (3, 1), (7, 1), (17, 1), (43, 1), (691, 1)], 0),
+   (0, 0x1170ceccb1, 2, [(0x70ff, 1), (0x7e71, 1)], 0),
+   (0, 0x14703257df6c1, 2, [], 1),
+   (1, 14, 2, [], 1),
+   (0, 0xfd6825ab3, 2, [(0x70771, 1)], 0),
+   (1, 3, 2, [], 1),
+   (0, 0x2704e0be39, 2, [(0x16ba529, 1)], 0),
+   (1, 17, 2, [], 1),
+   (1, 54, 2, [(0x3445, 1), (0x25613, 1)], 0),
+   (0, 0x1b30de5b94c9, 2, [(0x1537, 1), (0x36aaf, 1)], 0),
+   (1, 28, 2, [], 1),
+   (1, 1, 11, [(2, 6), (3, 1), (5, 1), (113, 1), (809, 1)], 0),
+   (0, 0xf758d5027, 2, [(0x1214d25, 1)], 0),
+   (1, 36, 2, [], 1),
+   (0, 0x2db39fccb, 2, [(0x3b16c97, 1)], 0),
+   (1, 20, 2, [], 1),
+   (1, 37, 2, [(0x919d, 1), (0xb00e9, 1)], 0),
+   (1, 56, 5, [(2, 3), (11, 1), (31, 1), (0x19499, 1)], 0),
+   (1, 56, 5, [(2, 1), (2789, 1), (0x39bf, 1)], 0),
+   (1, 63, 2, [(1153, 1), (0x91277, 1)], 0),
+   (1, 16, 2, [(1907, 1), (0x8b45d, 1)], 0),
+   (0, 0x216c15b6d06d, 6, [(2, 2), (3, 2), (5, 1), (0xa331, 1)], 0),
+   (0, 0x216c15b6d06d1, 2, [], 1),
+   (1, 63, 2, [], 1),
+   (0, 0x24b7f00c1, 2, [(0x48725, 1)], 0),
+   (0, 0x22b3dedc46773, 2, [], 1),
+   (1, 4, 2, [], 1),
+   (0, 0x19b210b53, 2, [(0x197f129, 1)], 0),
+   (1, 23, 2, [], 1),
+   (0, 0x121716df, 2, [(0xbdfe5, 1)], 0),
+   (1, 93, 2, [], 1),
+   (1, 67, 3, [(2, 4), (7, 1), (11, 2), (79, 1), (211, 1)], 0),
+   (0, 0x85149953e9, 2, [(0x11a7, 1), (0x8ef61, 1)], 0),
+   (1, 6, 2, [], 1),
+   (0, 0x2896fec1d71, 2, [(479, 1), (0x11645, 1)], 0),
+   (0, 0xf389f88b0a7, 2, [], 1),
+   (1, 36, 2, [], 1),
+   (1, 24, 2, [(5, 1), (89, 1), (331, 1), (547, 1)], 0),
+   (0, 0x4b5f0b4039, 2, [(181, 1), (0x3ecef, 1)], 0),
+   (1, 3, 2, [], 1),
+   (1, 18, 2, [(0x17f3, 1), (0x20b6f, 1)], 0),
+   (1, 160, 2, [(0x8c39, 1), (0x9cc67, 1)], 0),
+   (0, 0x127629426d, 2, [(43, 1), (0xe375, 1)], 0),
+   (1, 53, 2, [], 1),
+   (1, 89, 2, [(0x1ddb, 1), (0xe17af, 1)], 0),
+   (1, 20, 3, [(2, 6), (37, 1), (0x10189, 1)], 0),
+   (1, 51, 3, [(13, 1), (23, 1), (1063, 1), (1549, 1)], 0),
+   (1, 23, 2, [(13, 1), (1831, 1), (0x25f7, 1)], 0),
+   (1, 12, 2, [(0x11e84d, 1), (0x694505, 1)], 0),
+   (0, 0x295f4bb1e7, 2, [(0x25859, 1), (0x2f0b9, 1)], 0),
+   (1, 14, 2, [], 1),
+   (0, 0x869ca12b, 2, [(0x4df719, 1)], 0),
+   (0, 0x10d394257, 2, [], 1),
+   (1, 14, 2, [], 1),
+   (0, 0x10a04d60e119, 2, [(0x5f22379, 1)], 0),
+   (1, 7, 2, [], 1),
+   (1, 36, 2, [(0x1e5f9f, 1), (0x15b90f5, 1)], 0),
+   (0, 0x6115ef049d, 2, [(0xd98a36f, 1)], 0),
+   (1, 69, 2, [], 1),
+   (0, 0x6b2b9b9f, 2, [(0x13c93, 1)], 0),
+   (1, 17, 2, [], 1),
+   (0, 0x1eb6d6ad, 2, [(79, 1), (1283, 1)], 0),
+   (0, 0xc6d0173c37df, 2, [], 1),
+   (1, 93, 2, [], 1),
+   (1, 16, 2, [(0x3a8bb, 1), (0x98e3f, 1)], 0),
+   (0, 0x14346e11183, 2, [(29, 2), (1747, 1)], 0),
+   (0, 0x3a16bc71258b, 2, [], 1),
+   (1, 4, 2, [], 1),
+   (0, 0x1832dc5b3, 2, [(2239, 1), (0x11a7, 1)], 0),
+   (0, 0x36726fcd2d, 2, [], 1),
+   (1, 56, 2, [], 1),
+   (1, 48, 2, [(0x2867, 1), (0x25763, 1)], 0),
+   (0, 0x47c83da269, 2, [(0x2ad693, 1)], 0),
+   (1, 17, 2, [], 1),
+   (0, 0x1856fcc9, 2, [(0x8617, 1)], 0),
+   (1, 14, 2, [], 1),
+   (1, 6, 2, [(3, 1), (7, 1), (13, 1), (811, 1), (919, 1)], 0),
+   (0, 0x6e53532aec9, 2, [(2677, 1), (0x526d, 1)], 0),
+   (1, 144, 2, [], 1),
+   (0, 0x6d85480cc9f51, 2, [(499, 1), (0x8481b, 1)], 0),
+   (1, 23, 2, [], 1),
+   (0, 0x10aac5fb, 2, [(0xd6ae3, 1)], 0),
+   (0, 0x245a1792b43f, 2, [], 1),
+   (1, 29, 2, [], 1),
+   (0, 0x50d17ea5f9, 2, [(0x438b, 1), (0x70ab, 1)], 0),
+   (1, 5, 2, [], 1),
+   (0, 0x317c74843, 2, [(0x3ffb6ab, 1)], 0),
+   (0, 0x3d1aa67700acf, 2, [], 1),
+   (1, 107, 2, [], 1),
+   (0, 0x41e04f8d, 2, [(0x42977, 1)], 0),
+   (1, 16, 2, [], 1),
+   (1, 95, 2, [(0x75b9, 1), (0x11333, 1)], 0),
+   (0, 0x82491275, 2, [(0x453bb, 1)], 0),
+   (1, 7, 2, [], 1),
+   (0, 0x15d21787c983, 2, [(0xba85967, 1)], 0),
+   (1, 13, 2, [], 1),
+   (1, 60, 2, [(107, 1), (479, 1), (0x1de1, 1)], 0),
+   (1, 33, 2, [(47, 1), (479, 1), (0xa2d1, 1)], 0),
+   (1, 3, 2, [(0x1573e49, 1), (0x7595c8f, 1)], 0),
+   (0, 0x6c0edac37, 2, [(0x1c66bad, 1)], 0),
+   (0, 0x1ea707378e286b, 2, [], 1),
+   (1, 77, 2, [], 1),
+   (1, 49, 2, [(0x10db8d, 1), (0x4556cb, 1)], 0),
+   (1, 35, 2, [(0x21b0b9, 1), (0x1c6a771, 1)], 0),
+   (0, 0x59ea0a8cf, 2, [(0xb1647, 1)], 0),
+   (1, 20, 2, [], 1),
+   (0, 0x80ef7b5935, 2, [(0x2ced21, 1)], 0),
+   (1, 16, 2, [], 1),
+   (0, 0x24bad52b09b401, 3, [(2, 10), (0x41ab3, 1)], 0),
+   (1, 3, 2, [], 1),
+   (1, 47, 2, [(0x3c5b, 1), (0x76e25, 1)], 0),
+   (0, 0x2efff4ce5b, 2, [(0x821bb1, 1)], 0),
+   (1, 16, 2, [], 1),
+   (0, 0x1e1d372ab, 2, [(1009, 1), (0x28db, 1)], 0),
+   (1, 33, 2, [], 1),
+   (0, 0x47b0cdd1, 2, [(23, 1), (37, 1), (151, 1)], 0),
+   (0, 0x87c33934a5e97, 2, [], 1),
+   (1, 56, 2, [], 1),
+   (0, 0x9a0a49fa1, 2, [(373, 1), (0x615b, 1)], 0),
+   (0, 0x27b6a712783, 2, [], 1),
+   (1, 29, 2, [], 1),
+   (0, 0xf021f947, 2, [(0x2734913, 1)], 0),
+   (0, 0x32a72a94fb, 2, [], 1),
+   (0, 0x2d96c42b2607f9, 2, [], 1),
+   (1, 17, 2, [], 1),
+   (1, 6, 2, [(3, 1), (29, 1), (241, 1), (0x58f9, 1)], 0),
+   (1, 3, 2, [(0x150f89, 1), (0x21c619, 1)], 0),
+   (0, 0x2e2662e727, 2, [(0x12b9, 1), (0x21e5, 1)], 0),
+   (1, 5, 2, [], 1),
+   (0, 0x368a0db16ac3, 2, [(0x76acb1b, 1)], 0),
+   (1, 6, 2, [], 1),
+   (1, 37, 2, [(0xa7ab, 1), (0x173d5, 1)], 0),
+   (0, 0x10b017e2b, 2, [(0x1fe19c7, 1)], 0),
+   (1, 16, 2, [], 1)]
 
-private theorem checkedRowsAt (i : ℕ) (hi : i < 1000) : valid i = true := by
-  have h := List.all_eq_true.mp (checkedRowsBlocks ⟨i/50, by omega⟩) (i%50) (List.mem_range.mpr (Nat.mod_lt _ (by decide)))
-  change valid (50*(i/50)+i%50) = true at h
-  rwa [show 50*(i/50)+i%50=i by omega] at h
+def E602 : List (ℕ × ℕ × ℕ × List (ℕ × ℕ) × ℕ) :=
+  [(1, 1, 2, [(0x3d6fbd, 1), (0x277393f, 1)], 0),
+   (0, 0x4553452f, 2, [(4057, 1), (0x14bd, 1)], 0),
+   (0, 0x33fe73e35, 2, [], 1),
+   (0, 0x143cbc52f40bab, 2, [], 1),
+   (1, 3, 2, [], 1),
+   (0, 0x1ce4cc6d9, 2, [(0x366362b, 1)], 0),
+   (1, 23, 2, [], 1),
+   (1, 3, 2, [(131, 1), (223, 1), (0x8911, 1)], 0),
+   (0, 0xed627e7d, 2, [(0x2169d, 1)], 0),
+   (1, 18, 2, [], 1),
+   (1, 87, 2, [(31, 1), (71, 1), (0x30d97, 1)], 0),
+   (1, 12, 2, [(1777, 1), (0x20cc5, 1)], 0),
+   (1, 20, 2, [(229, 1), (3041, 1), (3643, 1)], 0),
+   (0, 0x1662bbb2ab, 2, [(0x396b63, 1)], 0),
+   (1, 112, 2, [], 1),
+   (0, 0xf17d3f9d, 2, [(97, 1), (0xd12d, 1)], 0),
+   (0, 0x2d477bed71, 2, [], 1),
+   (0, 0xb51defb5c5, 2, [], 1),
+   (1, 29, 2, [], 1),
+   (0, 0xd58669e7f, 2, [(1451, 1), (0xe917, 1)], 0),
+   (1, 48, 2, [], 1),
+   (1, 16, 5, [(2, 3), (1151, 1), (0x6ca1, 1)], 0),
+   (0, 0x134abb21015, 2, [(0xa74109, 1)], 0),
+   (1, 7, 2, [], 1),
+   (1, 36, 5, [(2, 2), (11, 1), (521, 1), (0x4ee9, 1)], 0),
+   (0, 0x3b478591e8e8f, 2, [(0x7655191, 1)], 0),
+   (0, 0x6054390d1a7a87, 2, [], 1),
+   (1, 6, 2, [], 1),
+   (0, 0x1c935ebdea69, 3, [(2, 3), (7, 1), (0x1fd77, 1)], 0),
+   (1, 32, 2, [], 1),
+   (0, 0x3c07561f, 2, [(193, 1), (0x4555, 1)], 0),
+   (0, 0x2275661bc38d, 2, [], 1),
+   (1, 1, 2, [], 1),
+   (0, 0x99ffc667, 2, [(0x1b7dff, 1)], 0),
+   (0, 0x1e0f24c1eac9, 2, [], 1),
+   (0, 0x783c9307ab25, 2, [], 1),
+   (1, 17, 2, [], 1),
+   (0, 0x4838f94b2ff, 2, [(0x237301, 1)], 0),
+   (1, 63, 2, [], 1),
+   (1, 54, 5, [(3, 2), (7, 1), (41, 1), (0x54f37, 1)], 0),
+   (0, 0x24efb89673, 2, [(0x613d27, 1)], 0),
+   (1, 76, 2, [], 1),
+   (0, 0xf9c4faed, 2, [(0x5e57d, 1)], 0),
+   (0, 0x12c80fde525, 2, [], 1),
+   (1, 17, 2, [], 1),
+   (0, 0xdbeffa457, 2, [(257, 1), (0x253db, 1)], 0),
+   (1, 7, 2, [], 1),
+   (0, 0x8f88b7997, 2, [(0x1dcac1, 1)], 0),
+   (0, 0x1782568243963, 2, [], 1),
+   (1, 29, 2, [], 1),
+   (0, 0x1a49b55d9, 2, [(0xac249, 1)], 0),
+   (1, 24, 2, [], 1),
+   (0, 0x2afcc2cb, 2, [(0xff2ed, 1)], 0),
+   (1, 5, 2, [], 1),
+   (1, 20, 2, [(0x2a6757, 1), (0x5e98e8f, 1)], 0),
+   (1, 72, 2, [(0x426731, 1), (0x86e5d3, 1)], 0),
+   (0, 0x24849e5d, 2, [(0x265063, 1)], 0),
+   (1, 4, 2, [], 1),
+   (1, 7, 5, [(3, 2), (31, 1), (167, 1), (0x8425, 1)], 0),
+   (0, 0xa2a786767b, 2, [(0xabf9aed, 1)], 0),
+   (1, 60, 2, [], 1),
+   (0, 0x1cd36431, 2, [(0x18d8b, 1)], 0),
+   (0, 0x734d90c5, 2, [], 1),
+   (1, 90, 2, [], 1),
+   (0, 0x14bed925, 2, [(0x3431f, 1)], 0),
+   (1, 95, 2, [], 1),
+   (0, 0x3db48ccb, 2, [(0xa13075, 1)], 0),
+   (1, 29, 2, [], 1),
+   (0, 0x1444bca7, 2, [(0x989c23, 1)], 0),
+   (0, 0xc232d6c8d3b001, 2, [], 1),
+   (1, 3, 2, [], 1),
+   (0, 0x63b3f9e7, 2, [(0x16d47d, 1)], 0),
+   (1, 53, 2, [], 1),
+   (0, 0x5ffe2f9b6b3, 2, [(7, 4), (0x94121, 1)], 0),
+   (1, 13, 2, [], 1),
+   (0, 0x259fc541, 2, [(2237, 1), (0x1139, 1)], 0),
+   (1, 37, 2, [], 1),
+   (0, 0x105bec931, 2, [(0x34595b7, 1)], 0),
+   (1, 20, 2, [], 1),
+   (0, 0x790bc99bb, 2, [(0x5a9b897, 1)], 0),
+   (1, 83, 2, [], 1),
+   (0, 0x5bad68db, 2, [(101, 1), (0x8911, 1)], 0),
+   (1, 7, 2, [], 1),
+   (0, 0x1252586f, 2, [(1699, 1), (0x327b, 1)], 0),
+   (0, 0xf9a1f4e861, 2, [], 1),
+   (1, 12, 2, [], 1),
+   (1, 36, 3, [(3, 2), (7, 2), (97, 1), (131, 1), (601, 1)], 0),
+   (0, 0x6316190cb, 2, [(0xf272a1, 1)], 0),
+   (0, 0x1328c5d7f409, 2, [], 1),
+   (1, 60, 2, [], 1),
+   (1, 83, 2, [(2, 2), (251, 1), (0x630b3, 1)], 0),
+   (0, 0x19b988a2c83b, 2, [(0x4c38b6f, 1)], 0),
+   (1, 54, 2, [], 1),
+   (0, 0xf5fadb07, 2, [(0x833074d, 1)], 0),
+   (1, 23, 2, [], 1),
+   (0, 0x889888f9, 2, [(1873, 1), (0x1c73, 1)], 0),
+   (1, 93, 2, [], 1),
+   (0, 0x322eecdfc5, 2, [(0x78588d3, 1)], 0),
+   (1, 33, 2, [], 1),
+   (0, 0x5af9a165, 2, [(0x1842917, 1)], 0),
+   (0, 0x221d9c85f, 2, [], 1),
+   (0, 0xccb1ab23b, 2, [], 1),
+   (1, 65, 2, [], 1),
+   (1, 53, 2, [(3, 4), (73, 1), (439, 1), (3467, 1)], 0),
+   (0, 0x18f44d8e63, 2, [(103, 1), (0x92cb, 1)], 0),
+   (1, 14, 2, [], 1),
+   (1, 24, 2, [(0x223351, 1), (0x1d87789, 1)], 0),
+   (0, 0xf7196e56f9b, 2, [(0x1d0b675, 1)], 0),
+   (1, 23, 2, [], 1),
+   (0, 0xc1b13b15503401, 2, [(0x6947, 1), (0xec131, 1)], 0),
+   (1, 4, 2, [], 1),
+   (0, 0x6ae71ddf6eddb, 13, [(2, 1), (3, 1), (5, 1), (89, 1), (0x728f, 1)], 0),
+   (0, 0x502d5667932645, 2, [], 1),
+   (1, 20, 2, [], 1),
+   (1, 56, 2, [(37, 1), (379, 1), (0x13a2d, 1)], 0),
+   (0, 0xc712a893, 2, [(1277, 1), (0x2ba9, 1)], 0),
+   (0, 0xdff4fda57, 2, [], 1),
+   (0, 0x37fd3f695d, 2, [], 1),
+   (0, 0x9c1a538c030ad, 2, [], 1),
+   (0, 0x13834a7180615b, 2, [], 1),
+   (1, 56, 2, [], 1),
+   (1, 95, 2, [(0x5ddd, 1), (0x6cf5, 1)], 0),
+   (0, 0x153473cb49, 2, [(409, 1), (0x8b93, 1)], 0),
+   (0, 0x2a68e79693, 2, [], 1),
+   (0, 0x15de1769a3cd, 2, [], 1),
+   (1, 3, 2, [], 1),
+   (0, 0xf3f030eb, 2, [(0x2b897, 1)], 0),
+   (0, 0xedcd757e63b25f, 2, [], 1),
+   (1, 16, 2, [], 1),
+   (0, 0x8afd4719, 2, [(47, 1), (0x58bd, 1)], 0),
+   (1, 118, 2, [], 1),
+   (0, 0x3834348aaf, 2, [(0x1e81fa3, 1)], 0),
+   (1, 33, 2, [], 1),
+   (0, 0x3ba35e0f, 2, [(0x12e47, 1)], 0),
+   (1, 89, 2, [], 1),
+   (0, 0x6be3bbc299, 2, [(0x22f087f, 1)], 0),
+   (0, 0x3292c00337b9, 2, [], 1),
+   (1, 38, 2, [], 1),
+   (0, 0x284750ca3ec1c1, 2, [(0x1763, 1), (0x18af7, 1)], 0),
+   (1, 4, 2, [], 1),
+   (1, 53, 5, [(2, 2), (3, 3), (61, 1), (71, 1), (1907, 1)], 0),
+   (0, 0x9fa91a73, 2, [(0x2fa33d, 1)], 0),
+   (0, 0xdf467afcd3, 2, [], 1),
+   (1, 1, 2, [], 1),
+   (0, 0xb3bb5e61, 2, [(0xe3c77, 1)], 0),
+   (0, 0x19465945a5, 2, [], 1),
+   (1, 7, 2, [], 1),
+   (1, 51, 2, [(2, 1), (17, 1), (3547, 1), (0x1da5, 1)], 0),
+   (1, 31, 2, [(0x282623, 1), (0x11f3f27, 1)], 0),
+   (0, 0x32605c70bff, 2, [(0x299473, 1)], 0),
+   (1, 14, 2, [], 1),
+   (1, 67, 2, [(0x4679, 1), (0x38c65, 1)], 0),
+   (0, 0x3420ba8ef0db3, 2, [(73, 2), (0x2f35d, 1)], 0),
+   (1, 20, 2, [], 1),
+   (0, 0x4fbc6aba75, 2, [(0x378233, 1)], 0),
+   (1, 13, 2, [], 1),
+   (0, 0x128d1e2125d, 2, [(1213, 1), (0x81113, 1)], 0),
+   (1, 1, 2, [], 1),
+   (0, 0x7860a7081, 3, [(2, 7), (0x6947, 1)], 0),
+   (1, 16, 2, [], 1),
+   (0, 0x2cad48c7, 2, [(0x17ba93, 1)], 0),
+   (0, 0x10c0fb4ab, 2, [], 1),
+   (1, 1, 2, [], 1),
+   (0, 0x701dc3d5e8eb, 2, [(0xebe7c9, 1)], 0),
+   (1, 6, 2, [], 1),
+   (0, 0x12998d05, 2, [(0x4a66341, 1)], 0),
+   (0, 0x230fdc48f0e5, 2, [], 1),
+   (1, 33, 2, [], 1),
+   (0, 0xe8785d6ee5, 2, [(0x3023, 1), (0xe16d, 1)], 0),
+   (1, 56, 2, [], 1),
+   (1, 32, 2, [(0x8bf7, 1), (0x2bf81, 1)], 0),
+   (0, 0x8493a2f1, 2, [(0x2c31365, 1)], 0),
+   (1, 49, 2, [], 1),
+   (1, 67, 2, [(29, 1), (0x1e71, 1), (0x7efb, 1)], 0),
+   (0, 0x5a8ea3fe7, 2, [(2503, 1), (0x27ef, 1)], 0),
+   (0, 0x43eafafed5, 2, [], 1),
+   (1, 89, 2, [], 1),
+   (0, 0x1cc771a755, 2, [(0x642c67, 1)], 0),
+   (1, 36, 2, [], 1),
+   (0, 0x2088a613f, 2, [(0x59027, 1)], 0),
+   (1, 33, 2, [], 1),
+   (1, 1, 3, [(2, 12), (11, 1), (151, 1), (271, 1)], 0),
+   (0, 0x2644d3542194e83, 2, [(1409, 1), (2971, 1), (0x26dd, 1)], 0),
+   (1, 95, 2, [], 1),
+   (1, 1, 2, [(3571, 1), (0x46e8f, 1)], 0),
+   (0, 0xbd66edf19, 2, [(3833, 1), (0xefe1, 1)], 0),
+   (1, 4, 2, [], 1),
+   (1, 90, 2, [(2, 1), (19, 1), (59, 2), (0x31c3, 1)], 0),
+   (0, 0x4fb3630c7, 2, [(0x2b57d, 1)], 0),
+   (0, 0x12189add32ef, 2, [], 1),
+   (0, 0x954afda0e433d, 2, [], 1),
+   (1, 54, 2, [], 1),
+   (0, 0x43da6e03, 2, [(0x101d13, 1)], 0),
+   (1, 119, 2, [], 1),
+   (0, 0x67835fc9f9d1, 5, [(2, 4), (3, 2), (0x7b00b, 1)], 0),
+   (0, 0x40b21bde3c22b, 2, [], 1),
+   (1, 12, 2, [], 1),
+   (1, 1, 2, [(0x1697cdd, 1), (0x61e913f, 1)], 0),
+   (1, 6, 2, [(0xa63cc9, 1), (0xcfd8b5, 1)], 0),
+   (0, 0x6638b02d7d6d, 2, [(0x4170e8d, 1)], 0),
+   (0, 0x17f5494aa9658d, 2, [], 1),
+   (1, 3, 2, [], 1),
+   (0, 0xc6829d71, 2, [(607, 1), (757, 1)], 0),
+   (0, 0x24167ab32ceb, 2, [], 1),
+   (1, 68, 2, [], 1),
+   (1, 3, 2, [(0x1a9ee1, 1), (0x239dd93, 1)], 0)]
 
+def E702 : List (ℕ × ℕ × ℕ × List (ℕ × ℕ) × ℕ) :=
+  [(1, 36, 2, [(0x3b02f, 1), (0xdd7cb, 1)], 0),
+   (1, 73, 2, [(0x16afc3, 1), (0x25da59, 1)], 0),
+   (0, 0x15e539c25fb, 2, [(0x1ef3631, 1)], 0),
+   (1, 5, 2, [], 1),
+   (0, 0x64da9dc1dcadbf, 3, [(3, 2), (19, 1), (409, 1), (0x13df, 1)], 0),
+   (1, 41, 2, [], 1),
+   (0, 0x2453dee3, 2, [(0x110861, 1)], 0),
+   (0, 0x2134a9bb7f, 2, [], 1),
+   (0, 0x3d3918f1b229, 2, [], 1),
+   (1, 1, 2, [], 1),
+   (0, 0xfc96f989, 2, [(0x16e2b, 1)], 0),
+   (1, 3, 2, [], 1),
+   (0, 0xa0b0a37f, 2, [(1291, 1), (0x20a1, 1)], 0),
+   (0, 0xf9d29e2f73, 2, [], 1),
+   (1, 54, 2, [], 1),
+   (0, 0x20679d1fa5, 2, [(0x801e1a3, 1)], 0),
+   (1, 99, 2, [], 1),
+   (0, 0xbba7ab0339d, 2, [(0x9c8969f, 1)], 0),
+   (1, 92, 2, [], 1),
+   (1, 85, 2, [(0xb69f, 1), (0xd1e3, 1)], 0),
+   (0, 0xbf0bfd1b, 2, [(0xf42b, 1)], 0),
+   (1, 5, 2, [], 1),
+   (0, 0x4a70f479, 2, [(317, 1), (0x4cf3, 1)], 0),
+   (0, 0x94e1e8f3, 2, [], 1),
+   (1, 67, 2, [], 1),
+   (0, 0x156f8503, 2, [(0x2b8d3f, 1)], 0),
+   (0, 0x55be140d, 2, [], 1),
+   (1, 24, 2, [], 1),
+   (0, 0x2ca9c7547, 2, [(193, 1), (0x1565, 1)], 0),
+   (1, 22, 2, [], 1),
+   (0, 0x1b3a85b39, 2, [(0x3a16729, 1)], 0),
+   (1, 67, 2, [], 1),
+   (0, 0x1a1cd4107d, 2, [(0x6513d, 1)], 0),
+   (1, 3, 2, [], 1),
+   (0, 0xf2d4743635, 2, [(0x4392d1, 1)], 0),
+   (1, 6, 2, [], 1),
+   (1, 7, 2, [(0x12547, 1), (0xb38e5, 1)], 0),
+   (0, 0x142c95445f3, 2, [(0x3d97, 1), (0x1321f, 1)], 0),
+   (1, 161, 2, [], 1),
+   (0, 0x1f0cc60110aa0b, 2, [(0xce2f12d, 1)], 0),
+   (1, 69, 2, [], 1),
+   (1, 20, 2, [(227, 1), (2713, 1), (0x2eb1, 1)], 0),
+   (0, 0x793438c7, 2, [(0xfe93, 1)], 0),
+   (1, 6, 2, [], 1),
+   (0, 0x10e61d45, 2, [(193, 1), (2029, 1)], 0),
+   (1, 37, 2, [(3, 2)], 1),
+   (1, 4, 2, [(5, 1), (41, 1), (137, 1), (0xec7b, 1)], 0),
+   (0, 0x267b18482207, 3, [(3, 1), (29, 1), (0x1370b, 1)], 0),
+   (1, 36, 2, [], 1),
+   (0, 0x686ce80f71, 2, [(1979, 1), (2087, 1)], 0),
+   (1, 38, 2, [], 1),
+   (0, 0x2f778217, 2, [(0x88b9d, 1)], 0),
+   (0, 0x2168598b19c83, 2, [], 1),
+   (1, 12, 2, [], 1),
+   (0, 0x2ead767c3, 2, [(3739, 1), (0x18103, 1)], 0),
+   (0, 0x13cc9920dd72b21, 2, [], 1),
+   (1, 7, 2, [], 1),
+   (1, 32, 2, [(0x15fb29, 1), (0x39def5, 1)], 0),
+   (1, 18, 2, [(0x1848fb, 1), (0x3327c5b, 1)], 0),
+   (0, 0x486a93336db, 2, [(0xa1e391, 1)], 0),
+   (0, 0x1b27f7334923, 2, [], 1),
+   (1, 1, 2, [], 1),
+   (0, 0x3eec76fac85, 2, [(0x2fb216f, 1)], 0),
+   (0, 0x2d198396e6aa36d, 2, [], 1),
+   (1, 111, 2, [], 1),
+   (0, 0x284ce13275, 2, [(443, 1), (0xa5d3, 1)], 0),
+   (1, 172, 2, [], 1),
+   (0, 0x52ec0716586bb3, 2, [(3, 2), (7, 1), (157, 1), (0xbecf, 1)], 0),
+   (1, 16, 2, [], 1),
+   (0, 0x2c8a5d399ab557, 2, [(53, 1), (317, 1), (0x4045, 1)], 0),
+   (1, 20, 2, [], 1),
+   (0, 0x84348441c08cb, 2, [(1553, 1), (0x11d1, 1), (0x18e5, 1)], 0),
+   (1, 42, 2, [], 1),
+   (0, 0xdc6a159f, 3, [(397, 1), (0x1051, 1)], 0),
+   (0, 0x4a40a33b9dec019, 2, [], 1),
+   (1, 37, 2, [], 1),
+   (0, 0x11d2aa13, 2, [(983, 1), (1601, 1)], 0),
+   (0, 0x24e6241b57, 2, [], 1),
+   (1, 3, 2, [], 1),
+   (1, 23, 2, [(601, 1), (0x3a4575, 1)], 0),
+   (0, 0xafb0c277, 2, [(0x3efe1f, 1)], 0),
+   (0, 0x4a1e920a35, 2, [], 1),
+   (1, 68, 2, [], 1),
+   (0, 0x97473b00fdbf9, 3, [(2, 3), (1531, 1), (0x39a1, 1)], 0),
+   (1, 24, 2, [], 1),
+   (0, 0x477b9cb33, 2, [(0x562b7, 1)], 0),
+   (1, 7, 2, [], 1),
+   (0, 0xa25922f1, 2, [(0x470b7, 1)], 0),
+   (1, 12, 2, [], 1),
+   (0, 0x5c29cfbebf, 2, [(0x1c9831, 1)], 0),
+   (0, 0x228fade787b, 2, [], 1),
+   (0, 0xe8b8d7133e8cbfb, 2, [], 1),
+   (1, 138, 2, [], 1),
+   (0, 0x241d683dfe7, 2, [(0x109d78b, 1)], 0),
+   (1, 72, 2, [], 1),
+   (0, 0xb6bc4896e7, 2, [(0xcb05, 1), (0x1d429, 1)], 0),
+   (1, 54, 2, [], 1),
+   (0, 0x492d183d5, 2, [(149, 1), (0xc5c3, 1)], 0),
+   (0, 0x2ab8453d87fb829, 2, [], 1),
+   (0, 0x100519f712fe50f7, 2, [], 1),
+   (1, 43, 2, [], 1),
+   (0, 0x694678e7, 2, [(29, 2), (359, 1)], 0),
+   (0, 0x28b8dae62146af3, 2, [], 1),
+   (1, 67, 2, [], 1),
+   (0, 0x6da1013b0119, 2, [(0x1693747, 1)], 0),
+   (1, 60, 2, [], 1),
+   (0, 0x351eece83, 2, [(0xb33a5f, 1)], 0),
+   (1, 32, 2, [], 1),
+   (1, 1, 2, [(0x1004bf, 1), (0x45bc8d, 1)], 0),
+   (1, 1, 3, [(2, 5), (0x2479, 1), (0x7d9f, 1)], 0),
+   (0, 0x16fb84c7, 2, [(941, 1), (2203, 1)], 0),
+   (0, 0xd2141d753555, 2, [], 1),
+   (0, 0x26d8442a6a2a858f, 2, [], 1),
+   (1, 12, 2, [], 1),
+   (1, 13, 2, [(0x1808501, 1), (0xcec2b01, 1)], 0),
+   (0, 0x445032dc1, 2, [(2081, 1), (0x30e5, 1)], 0),
+   (0, 0xa3bebbe8bbdb, 2, [], 1),
+   (1, 53, 2, [], 1),
+   (0, 0x1e213b11913, 2, [(0x4847, 1), (0x51cb9, 1)], 0),
+   (1, 1, 2, [], 1),
+   (1, 88, 2, [(1399, 1), (1801, 1), (0x1169, 1)], 0),
+   (1, 67, 2, [(13, 1), (19, 1), (461, 1), (0x3f701, 1)], 0),
+   (0, 0x5845c2295, 2, [(0x70d905, 1)], 0),
+   (0, 0x211a28cf7f, 2, [], 1),
+   (0, 0x2f0f64683b7666f3, 2, [], 1),
+   (1, 23, 2, [], 1),
+   (0, 0x4228c7ae96c65, 2, [(2693, 1), (0x126f7, 1)], 0),
+   (1, 18, 2, [], 1),
+   (1, 52, 2, [(61, 1), (181, 1), (0xfebb1, 1)], 0),
+   (0, 0x1854a3949, 2, [(0x103dd7, 1)], 0),
+   (1, 81, 2, [], 1),
+   (0, 0x135d29fd, 2, [(197, 1), (239, 1)], 0),
+   (0, 0x135d29fd1, 2, [], 1),
+   (1, 1, 2, [], 1),
+   (0, 0x4c43d60bd9085, 2, [(0x3517, 1), (0x5245, 1)], 0),
+   (0, 0x1b980b520966a1f3, 2, [], 1),
+   (1, 105, 2, [], 1),
+   (0, 0x7a28eb9703, 2, [(0x3387f47, 1)], 0),
+   (0, 0xf451d72e07, 2, [], 1),
+   (0, 0x1e8a3ae5c0f, 2, [], 1),
+   (0, 0x42ce60d6960d1, 2, [], 1),
+   (1, 23, 2, [], 1),
+   (0, 0x13a81a85, 2, [(0x5243, 1)], 0),
+   (1, 77, 2, [(3, 1), (7, 1)], 1),
+   (1, 13, 6, [(2, 1), (3, 1), (5, 1), (0x805f031, 1)], 0),
+   (0, 0x76dc6ebf7, 2, [(0x1d09, 1), (0x2543, 1)], 0),
+   (1, 44, 2, [], 1),
+   (1, 6, 3, [(2, 6), (47, 1), (71, 1), (0x3a87, 1)], 0),
+   (0, 0x6ae28c57093, 2, [(0x315b75, 1)], 0),
+   (1, 69, 2, [], 1),
+   (0, 0x1d30ef8f02f, 2, [(0x28d9, 1), (0xf67f1, 1)], 0),
+   (0, 0x455438f3a6fb, 2, [], 1),
+   (1, 14, 2, [], 1),
+   (1, 33, 2, [(2207, 1), (2477, 1), (0x18df, 1)], 0),
+   (1, 24, 5, [(3, 1), (23, 1), (0x54c11b3, 1)], 0),
+   (1, 1, 2, [(0x371b, 1), (0xb64a3, 1)], 0),
+   (1, 17, 2, [(0x66f82f, 1), (0x67cac9, 1)], 0),
+   (0, 0x1b262dbea1, 2, [(0x154333, 1)], 0),
+   (1, 123, 2, [], 1),
+   (1, 23, 2, [(89, 1), (101, 1), (0x60553, 1)], 0),
+   (1, 14, 2, [(0x6e93669, 1), (0xe07f875, 1)], 0),
+   (0, 0x3efd79993, 2, [(0xadc95, 1)], 0),
+   (1, 3, 2, [], 1),
+   (1, 24, 2, [(43, 1), (0x1b55, 1), (0x11261, 1)], 0),
+   (0, 0xeebe2ed01, 2, [(1367, 1), (0x3707, 1)], 0),
+   (1, 25, 2, [], 1),
+   (0, 0xda626822d9, 2, [(0x11fb, 1), (0x1cec7, 1)], 0),
+   (1, 85, 2, [], 1),
+   (0, 0x104ecbd292f, 2, [(0x8909, 1), (0xa98b9, 1)], 0),
+   (1, 37, 2, [], 1),
+   (0, 0x8033c3a9d3, 2, [(0x276b, 1), (0x4c8fd, 1)], 0),
+   (1, 95, 2, [], 1),
+   (0, 0x3fb600e564f, 2, [(0x1f8ef0f, 1)], 0),
+   (1, 3, 2, [], 1),
+   (0, 0x1a952be85f11ab, 2, [(3, 2), (227, 1), (0x2d079, 1)], 0),
+   (1, 14, 2, [], 1),
+   (0, 0xb43499cb35, 2, [(0x1f12eb, 1)], 0),
+   (0, 0x1d90a13b56b3, 2, [], 1),
+   (1, 41, 2, [], 1),
+   (0, 0x56fb2090d, 2, [(0x18d843, 1)], 0),
+   (1, 23, 2, [], 1),
+   (1, 17, 6, [(2, 3), (7, 1), (0x29f3, 1), (0xb11f, 1)], 0),
+   (0, 0x10a4659d5, 2, [(0x37fa3, 1)], 0),
+   (0, 0x2148cb3ab, 2, [], 1),
+   (1, 105, 2, [], 1),
+   (0, 0xb6db555f, 2, [(0x3a83a07, 1)], 0),
+   (0, 0x28c7289243dce7, 2, [], 1),
+   (1, 91, 2, [], 1),
+   (0, 0x18ccbac636a3, 2, [(0x1045aa7, 1)], 0),
+   (0, 0x221980d08b203, 2, [], 1),
+   (1, 90, 2, [], 1),
+   (0, 0x44d813611c910d75, 2, [(7, 1), (11, 1), (83, 1), (179, 1), (3851, 1)], 0),
+   (1, 49, 2, [], 1),
+   (0, 0x2f5a293f3dd08c93, 2, [(0x1d06b, 1), (0x365b3, 1)], 0),
+   (1, 172, 2, [], 1),
+   (1, 49, 3, [(2, 3), (1471, 1), (0x794f9, 1)], 0),
+   (1, 4, 2, [(0x2239, 1), (0x24f5, 1), (0x22b47, 1)], 0),
+   (1, 14, 2, [(101, 1), (0xd04f, 1), (0xff71, 1)], 0),
+   (0, 0x473731f474de7, 2, [(0xa7d1, 1), (0x29af5, 1)], 0),
+   (1, 73, 2, [], 1),
+   (0, 0x129bdee3, 2, [(0x2a347, 1)], 0),
+   (0, 0xa8d7c08e205, 2, [], 1),
+   (0, 0x1f403ef1ce570eb, 2, [], 1),
+   (1, 7, 2, [], 1),
+   (0, 0x2ad1316fdf6e3a31, 2, [(17, 1), (0x132d, 1), (0x6209, 1)], 0),
+   (1, 3, 2, [], 1)]
+
+def E802 : List (ℕ × ℕ × ℕ × List (ℕ × ℕ) × ℕ) :=
+  [(0, 0x28e8b865b, 2, [(2593, 1), (0x58f1, 1)], 0),
+   (1, 166, 2, [], 1),
+   (0, 0x8178056773, 2, [(239, 1), (0x42b77, 1)], 0),
+   (0, 0x1239c8003090f8f7, 2, [], 1),
+   (1, 53, 2, [], 1),
+   (0, 0x7ca0e23f836a1, 11, [(2, 5), (5, 1), (409, 1), (911, 1)], 0),
+   (1, 5, 2, [], 1),
+   (0, 0x12fe4b7c1, 2, [(1571, 1), (0x4207, 1)], 0),
+   (0, 0x327e4d8897413, 2, [], 1),
+   (1, 8, 2, [], 1),
+   (0, 0x2742fad29, 2, [(397, 1), (0x14c5f, 1)], 0),
+   (1, 41, 2, [], 1),
+   (1, 87, 2, [(0x115b1f, 1), (0x68b11a7, 1)], 0),
+   (1, 33, 2, [(73, 1), (149, 1), (0xb6a19, 1)], 0),
+   (0, 0x17bcda29bd, 2, [(457, 1), (0x301d5, 1)], 0),
+   (0, 0x283e29dac26a1, 2, [], 1),
+   (1, 12, 2, [], 1),
+   (1, 56, 5, [(2, 3), (59, 1), (0x3aef0c7, 1)], 0),
+   (1, 16, 2, [(0x4273, 1), (0xc97c1, 1)], 0),
+   (0, 0x15cf1cdd5, 2, [(0x30919, 1)], 0),
+   (0, 0x1c9fd5e2791, 2, [], 1),
+   (1, 63, 2, [], 1),
+   (0, 0x52d0a57fd64375ed, 2, [(149, 1), (983, 1), (0x594b, 1)], 0),
+   (1, 72, 2, [], 1),
+   (0, 0x1804e1ec5e1, 6, [(2, 5), (19, 1), (2521, 1)], 0),
+   (1, 68, 2, [], 1),
+   (1, 23, 3, [(2, 1), (3, 1), (11, 1), (101, 1), (331, 1), (3851, 1)], 0),
+   (0, 0x1b46cbff65f, 2, [(0x536a63d, 1)], 0),
+   (1, 43, 2, [], 1),
+   (0, 0x13258a2902b69, 2, [(2731, 1), (0x186b3, 1)], 0),
+   (1, 77, 2, [], 1),
+   (1, 38, 2, [(73, 1), (89, 1), (3049, 1), (0x11fb, 1)], 0),
+   (0, 0x3245e6469, 2, [(3391, 1), (3917, 1)], 0),
+   (1, 145, 2, [], 1),
+   (0, 0x24c114363d3, 2, [(2, 1), (3, 1), (23, 1), (0x4253, 1)], 0),
+   (1, 7, 2, [], 1),
+   (1, 105, 2, [(17, 1), (1327, 1), (0x4d579, 1)], 0),
+   (1, 60, 2, [(1709, 1), (0x2141, 1), (0x1ec07, 1)], 0),
+   (0, 0x69cd6be59bd55, 2, [(0x31dc3b9, 1)], 0),
+   (1, 61, 2, [], 1),
+   (0, 0x48413430ad3, 2, [(439, 1), (0x23fbf, 1)], 0),
+   (1, 3, 2, [], 1),
+   (0, 0x3d14f4d05, 2, [(0x643ca57, 1)], 0),
+   (0, 0x90979b851d7, 2, [], 1),
+   (1, 6, 2, [], 1),
+   (0, 0x3a5a6ce4bef86f, 2, [(7, 4), (0x27e41, 1)], 0),
+   (1, 12, 2, [], 1),
+   (0, 0x77e53ddc053bbb1, 3, [(2, 4), (0x12b9, 1), (0xd12d, 1)], 0),
+   (1, 14, 2, [], 1),
+   (0, 0x1e18865ef709, 2, [(0x117e3d5, 1)], 0),
+   (0, 0xd66ebd64a0203, 2, [], 1),
+   (1, 54, 2, [], 1),
+   (1, 52, 2, [(277, 1), (0x26c3, 1), (0x3029, 1)], 0),
+   (0, 0x5b5816edb491, 7, [(2, 4), (3, 1), (13, 1), (0x8b21, 1)], 0),
+   (1, 32, 2, [], 1),
+   (0, 0x5a9b9dd9, 2, [(0x4a584d, 1)], 0),
+   (0, 0xb132e112e5dae55, 2, [], 1),
+   (1, 63, 2, [], 1),
+   (1, 85, 2, [(2, 2), (5, 1), (7, 1), (0xb03418b, 1)], 0),
+   (0, 0x138b8d5b11, 2, [(0x22329d, 1)], 0),
+   (1, 49, 2, [], 1),
+   (1, 232, 2, [(0x2057db, 1), (0x664999, 1)], 0),
+   (0, 0x256d47da6a4b, 2, [(0x53b6381, 1)], 0),
+   (1, 52, 2, [], 1),
+   (0, 0x1ffdbe11, 2, [(809, 1), (0x2065, 1)], 0),
+   (0, 0x4e3a7ac593, 2, [], 1),
+   (1, 1, 2, [], 1),
+   (0, 0x1318bbf3, 2, [(0x15d31ff, 1)], 0),
+   (0, 0xa193463a03, 2, [], 1),
+   (1, 12, 2, [], 1),
+   (0, 0xb4036ba36769, 2, [(0x3659, 1), (0x2b225, 1)], 0),
+   (1, 23, 2, [], 1),
+   (0, 0x5e51284d4e7, 2, [(0xf5d9989, 1)], 0),
+   (1, 54, 2, [], 1),
+   (1, 32, 2, [(0x1e38f, 1), (0x49181, 1)], 0),
+   (0, 0xe96cca9b, 2, [(0x614dd, 1)], 0),
+   (0, 0x3af2a77911145ef, 2, [], 1),
+   (1, 3, 2, [], 1),
+   (1, 54, 5, [(3, 3), (61, 1), (433, 1), (0x3c4df, 1)], 0),
+   (0, 0x75849b729, 2, [(0x1f51, 1), (0x7105, 1)], 0),
+   (1, 95, 2, [], 1),
+   (0, 0x69ddf4b3, 2, [(0x3ed3b, 1)], 0),
+   (0, 0x41220e0c209, 2, [], 1),
+   (1, 24, 2, [], 1),
+   (0, 0x6f64fb359ac2dcd, 2, [(2, 2), (5, 1), (17, 1), (37, 1), (0x2bb55, 1)], 0),
+   (1, 24, 2, [], 1),
+   (0, 0xf8f937439ebf, 2, [(0x1ce59, 1), (0x1cf5b, 1)], 0),
+   (1, 3, 2, [], 1),
+   (0, 0x1c2301db87, 2, [(0x1534d, 1), (0x389c5, 1)], 0),
+   (1, 115, 2, [], 1),
+   (0, 0x2d451616c86a15789, 3, [(2, 3), (7, 1), (443, 1), (0x16bd61, 1)], 0),
+   (1, 12, 2, [], 1),
+   (0, 0x175486f64c7adb027, 2, [(0x21e9, 1), (0xd4fdb, 1)], 0),
+   (1, 32, 2, [], 1),
+   (0, 0x663f7741111, 2, [(709, 1), (0x784d5, 1)], 0),
+   (0, 0x2657ccb86667, 2, [], 1),
+   (1, 29, 2, [], 1),
+   (0, 0x11d1bf3c191, 2, [(443, 1), (0x36af, 1)], 0),
+   (1, 17, 2, [], 1),
+   (0, 0x5abed6af7, 2, [(71, 1), (0x123fb, 1)], 0),
+   (0, 0xb8347f3d65622bd, 2, [], 1),
+   (1, 130, 2, [], 1),
+   (0, 0x2bd7b394d, 2, [(349, 1), (0x6a93, 1)], 0),
+   (0, 0x8fdbc5404a9, 2, [], 1),
+   (1, 36, 2, [], 1),
+   (0, 0x160c3efb, 2, [(0x82207, 1)], 0),
+   (0, 0x1181d8d9905bd, 2, [], 1),
+   (1, 204, 2, [], 1),
+   (0, 0x61a5db3314b, 2, [(0x1a0258b, 1)], 0),
+   (1, 18, 2, [], 1),
+   (0, 0x365c71e1, 2, [(73, 1), (0x2e37, 1)], 0),
+   (0, 0x16c5cdfc9f7f, 2, [], 1),
+   (0, 0x574f61400d816a9, 2, [], 1),
+   (1, 35, 2, [], 1),
+   (0, 0x21b2318e74257, 3, [(2, 1), (3, 2), (31, 1), (0x1482b, 1)], 0),
+   (1, 33, 2, [], 1),
+   (0, 0x2e5411e21, 2, [(379, 1), (1861, 1)], 0),
+   (0, 0x450b5e9ece247, 2, [], 1),
+   (1, 69, 2, [], 1),
+   (1, 91, 2, [(0x8f9d35, 1), (0xa6ddf5, 1)], 0),
+   (0, 0x1216feb0009, 2, [(3019, 1), (0x42dd, 1)], 0),
+   (1, 18, 2, [], 1),
+   (0, 0x8e3fa2f5d7, 2, [(89, 1), (0x76e0b, 1)], 0),
+   (1, 23, 2, [], 1),
+   (0, 0x686334e3f, 2, [(0x91880b, 1)], 0),
+   (0, 0x34319a71f9, 2, [], 1),
+   (1, 14, 2, [], 1),
+   (0, 0xaede9d2e07d, 2, [(0xee3822d, 1)], 0),
+   (0, 0x2fd0defa9622f, 2, [], 1),
+   (1, 60, 2, [], 1),
+   (0, 0x223a8178a61, 2, [(0x1bc8ce9, 1)], 0),
+   (1, 63, 2, [], 1),
+   (0, 0x14cde7fd5f25, 2, [(2, 2), (5, 1), (0x48cfd, 1)], 0),
+   (1, 16, 2, [], 1),
+   (1, 71, 5, [(2, 4), (3, 1), (23, 1), (1699, 1), (0x2231, 1)], 0),
+   (0, 0x650bd31cf8feab, 2, [(23, 1), (0x1813, 1), (0x6193, 1)], 0),
+   (1, 13, 2, [], 1),
+   (0, 0x14a8c72c7ec995bd1, 3, [(2, 4), (193, 1), (2141, 1), (2729, 1)], 0),
+   (1, 17, 2, [], 1),
+   (0, 0xee52de0f9, 2, [(2237, 1), (0x38ff, 1)], 0),
+   (0, 0x10687489d24b, 2, [], 1),
+   (0, 0xf7b2e049143f76f, 2, [], 1),
+   (1, 6, 2, [], 1),
+   (0, 0xd26022987, 2, [(0x74925c5, 1)], 0),
+   (0, 0x35e8f69d84237, 2, [], 1),
+   (0, 0x1f316bb1e415012f, 2, [], 1),
+   (1, 14, 2, [], 1),
+   (1, 4, 2, [(0x2f09, 1), (0x28ba43, 1)], 0),
+   (0, 0xfc0170e7b, 2, [(157, 1), (0x224f5, 1)], 0),
+   (1, 37, 2, [], 1),
+   (1, 41, 2, [(0x41bb91, 1), (0x1696d09, 1)], 0),
+   (0, 0x170631fe321, 2, [(0x2303, 1), (0x438d, 1)], 0),
+   (1, 53, 2, [], 1),
+   (0, 0x165ef73d4b, 2, [(0x463c61, 1)], 0),
+   (0, 0x218e72dbf09, 2, [], 1),
+   (0, 0x144a6e9bd5fa52d, 2, [], 1),
+   (1, 12, 2, [], 1),
+   (0, 0x1a77edc66b5, 2, [(0x8c64d, 1), (0xc10e1, 1)], 0),
+   (1, 175, 2, [], 1),
+   (1, 215, 2, [(3, 3), (0x109d, 1), (0x2a0a7, 1)], 0),
+   (1, 52, 2, [(0x4632fd, 1), (0x1d06635, 1)], 0),
+   (0, 0x2b203a93f9, 2, [(0xfdcc619, 1)], 0),
+   (1, 4, 2, [], 1),
+   (1, 39, 2, [(1063, 1), (0x16af, 1), (0xc953, 1)], 0),
+   (0, 0xc34223b8f29, 3, [(2, 3), (5, 1), (17, 1), (0x1e89, 1)], 0),
+   (1, 7, 2, [], 1),
+   (0, 0x423d7718bb, 2, [(0x9efae9, 1)], 0),
+   (0, 0x6cacd76492cd, 2, [], 1),
+   (1, 4, 2, [], 1),
+   (0, 0x3a7ba1c00d, 2, [(3271, 1), (0x4b85, 1)], 0),
+   (0, 0x2a5097e66ee7f3, 2, [], 1),
+   (1, 18, 2, [], 1),
+   (0, 0x367d1234d, 2, [(0x79cf3, 1)], 0),
+   (0, 0xc4cc34f392853, 2, [], 1),
+   (1, 37, 2, [], 1),
+   (0, 0x111736cd, 2, [(53, 1), (0x100f, 1)], 0),
+   (0, 0xb5b04914539, 2, [], 1),
+   (0, 0x455d39265e96edd, 2, [], 1),
+   (1, 13, 2, [], 1),
+   (0, 0x2f134b9746f4986e3, 2, [(0x1bf91, 1), (0x5a059, 1)], 0),
+   (1, 77, 2, [], 1),
+   (1, 1, 2, [(0x3f0d, 1), (0x59f5, 1), (0x39be7, 1)], 0),
+   (1, 17, 2, [(0xa8a963, 1), (0xac0103, 1)], 0),
+   (1, 4, 2, [(31, 1), (0x4e3d, 1), (0x69f2b, 1)], 0),
+   (0, 0x287e902511, 2, [(0x2cd72b, 1)], 0),
+   (1, 104, 2, [], 1),
+   (0, 0xa3bd9641bbe647e73, 2, [(101, 1), (0x1253, 1), (0xe90f, 1)], 0),
+   (1, 23, 2, [], 1),
+   (0, 0xa8a61ec190dd922f3, 2, [(41, 1), (0x18d1, 1), (0x12e27, 1)], 0),
+   (1, 38, 2, [], 1),
+   (1, 5, 2, [(0x730d5, 1), (0xb233f, 1)], 0),
+   (0, 0x17d2a7f42b847, 2, [(739, 1), (0xc0b5, 1)], 0),
+   (0, 0x17735d545ad65e5, 2, [], 1),
+   (1, 6, 2, [], 1),
+   (0, 0x3ab93ce18dcfc1, 7, [(2, 6), (3, 3), (0xb76fd, 1)], 0),
+   (1, 33, 2, [], 1),
+   (1, 38, 2, [(523, 1), (0x7f6d, 1), (0x139eb, 1)], 0),
+   (0, 0xf58ed614d, 2, [(0x1086845, 1)], 0),
+   (1, 83, 2, [], 1),
+   (0, 0x54ca3e7eef, 2, [(239, 1), (0x665e1, 1)], 0),
+   (0, 0xa9947cfddf, 2, [], 1),
+   (1, 143, 2, [], 1),
+   (1, 143, 2, [(13, 1), (977, 1), (0x465fc5, 1)], 0),
+   (0, 0x2c55ac095b, 2, [(2399, 1), (0x27b3, 1)], 0),
+   (0, 0x75c7c416659adec1, 2, [], 1),
+   (1, 87, 2, [], 1),
+   (0, 0x1674bf40f5, 2, [(0x5999f, 1)], 0),
+   (1, 77, 2, [], 1)]
+
+def E902 : List (ℕ × ℕ × ℕ × List (ℕ × ℕ) × ℕ) :=
+  [(0, 0x270e257051e5875, 2, [(2, 2), (193, 1), (1061, 1), (1831, 1)], 0),
+   (1, 161, 2, [], 1),
+   (0, 0x9b837957, 2, [(0xa7466d, 1)], 0),
+   (0, 0x64cfcfa3db965, 2, [], 1),
+   (1, 12, 2, [], 1),
+   (0, 0x6b142cad0f, 2, [(0x3ae5, 1), (0x24ddf, 1)], 0),
+   (0, 0x5db1a7176d3, 2, [], 1),
+   (1, 114, 2, [], 1),
+   (0, 0xdd4cf5b6c4fc65d, 2, [(5, 1), (1783, 1), (0x7fa4d, 1)], 0),
+   (1, 287, 2, [], 1),
+   (0, 0x5f4117a3, 2, [(0xf485, 1)], 0),
+   (0, 0xe4fe12380e443, 2, [], 1),
+   (1, 6, 2, [], 1),
+   (1, 18, 2, [(2767, 1), (3881, 1), (0x5c75, 1)], 0),
+   (0, 0x183a7fad, 2, [(0xc9b51, 1)], 0),
+   (0, 0xb244437db9, 2, [(0x249275, 1)], 0),
+   (1, 6, 2, [], 2),
+   (1, 32, 2, [(0x17071, 1), (0x5c6c9, 1)], 0),
+   (0, 0x4c258c9b38531, 2, [(0x2430f71, 1)], 0),
+   (1, 67, 2, [], 1),
+   (1, 1, 2, [(0x20b2cb, 1), (0x596050d, 1)], 0),
+   (0, 0x12f713e5d1fc658245, 2, [(53, 2), (137, 2), (0x1b41, 1)], 0),
+   (1, 53, 2, [], 1),
+   (1, 18, 2, [(0x18c5fab, 1), (0x4568afd, 1)], 0),
+   (0, 0x11cb6376b, 2, [(0x36757, 1)], 0),
+   (0, 0x11609f21e7f, 2, [], 1),
+   (1, 44, 2, [], 1),
+   (0, 0x565a0cb747c4b, 2, [(3, 1), (103, 1), (151, 1), (1051, 1)], 0),
+   (0, 0xfc59e8691c9baad7, 2, [], 1),
+   (1, 39, 2, [], 1),
+   (0, 0x1335d30d2d, 2, [(0x229b1d, 1)], 0),
+   (0, 0x99ae986969, 2, [], 1),
+   (1, 144, 2, [], 1),
+   (1, 14, 2, [(0x3a73f, 1), (0xbde29, 1)], 0),
+   (1, 85, 2, [(3, 2), (5, 2), (23, 1), (0x1fd6a13, 1)], 0),
+   (0, 0x18ead2e9cc3, 2, [(2957, 1), (0x4a5d, 1)], 0),
+   (1, 162, 2, [], 1),
+   (0, 0x1e892a7c3b95, 3, [(3, 4), (5, 1), (0x4c1b, 1)], 0),
+   (1, 37, 2, [], 1),
+   (0, 0x1f3be95c3, 2, [(0x47a83, 1)], 0),
+   (0, 0x7dab0ce8e93, 2, [], 1),
+   (1, 14, 2, [], 1),
+   (0, 0x77ca77c5, 2, [(0x178a3, 1)], 0),
+   (0, 0x363cc796f, 2, [(0xc5467, 1)], 0),
+   (0, 0x363cc796f1, 2, [], 1),
+   (1, 36, 2, [], 2),
+   (0, 0x3daff9f15, 2, [(0x1c032b, 1)], 0),
+   (0, 0x16e806716d236b23, 2, [], 1),
+   (1, 102, 2, [], 1),
+   (0, 0xac897823, 2, [(0x254e27d, 1)], 0),
+   (0, 0xc21aa7277, 2, [], 1),
+   (0, 0x1fc01c179373, 2, [], 1),
+   (1, 87, 2, [], 1),
+   (0, 0xd3a382c11, 2, [(0xc7307b1, 1)], 0),
+   (1, 31, 2, [], 1),
+   (0, 0xaaa6637ced, 2, [(0x285629, 1)], 0),
+   (0, 0x2101d6d635c735, 2, [], 1),
+   (1, 16, 2, [], 1),
+   (0, 0x1d57a92590a93e5c05, 2, [(491, 1), (0x27af, 1), (0x19b2f, 1)], 0),
+   (1, 6, 2, [], 1),
+   (0, 0x1c6da0971a82031b9, 2, [(0x212b3, 1), (0x4692b, 1)], 0),
+   (1, 49, 2, [], 1),
+   (0, 0x11620a0a5f2f, 2, [(1619, 1), (0x387d, 1)], 0),
+   (0, 0xa5d38fd5ccdec1a15, 2, [], 1),
+   (1, 33, 2, [], 1),
+   (1, 5, 2, [(3, 3), (5, 2), (1279, 1), (0xe951, 1)], 0),
+   (0, 0x27947c99e3, 2, [(0x65f64e3, 1)], 0),
+   (1, 60, 2, [], 1),
+   (0, 0xc3c43cd5, 2, [(0xcee0d, 1)], 0),
+   (0, 0x873a2dfb2ba39, 2, [], 1),
+   (1, 178, 2, [], 1),
+   (1, 32, 2, [(127, 1), (2207, 1), (0x1fd77, 1)], 0),
+   (1, 20, 2, [(0x31397, 1), (0x7c6a3, 1)], 0),
+   (0, 0x10beea3a17, 2, [(0xa74b537, 1)], 0),
+   (0, 0x1ab0454c94a9, 2, [], 1),
+   (1, 87, 2, [], 1),
+   (0, 0x129e03f6121485, 2, [(2, 2), (5, 1), (7, 2), (13, 1), (17, 1), (1033, 1)], 0),
+   (1, 7, 2, [], 1),
+   (1, 32, 2, [(0x168e6b, 1), (0x85ee7b, 1)], 0),
+   (0, 0x1fb7b7fff, 2, [(257, 1), (0x90c1, 1)], 0),
+   (0, 0xbe4e4fffb, 2, [], 1),
+   (0, 0x10c66d717ef2bb, 2, [], 1),
+   (1, 5, 2, [], 1),
+   (1, 183, 2, [(23, 1), (0xe053, 1), (0x6bc63, 1)], 0),
+   (0, 0x1300547235a9d, 2, [(0x165d25, 1), (0x25d3dd, 1)], 0),
+   (0, 0x40211d01751d1f, 2, [], 1),
+   (1, 32, 2, [], 1),
+   (1, 51, 2, [(3, 3), (0x2e57, 1), (0x25367, 1)], 0),
+   (1, 63, 2, [(0x22edaff, 1), (0x29fa155, 1)], 0),
+   (1, 52, 2, [(3, 4), (5, 1), (71, 1), (307, 1), (0x1349, 1)], 0),
+   (0, 0x29277b29, 2, [(0x6f7c9, 1)], 0),
+   (0, 0x389649587, 2, [], 1),
+   (0, 0x154c328dc6250666f, 2, [], 1),
+   (1, 119, 2, [], 1),
+   (0, 0x16feff6d8919770d, 14, [(2, 2), (3, 1), (0xd5d535f, 1)], 0),
+   (1, 76, 2, [], 1),
+   (0, 0x1bce554705, 2, [(0xa53b, 1), (0x1325b, 1)], 0),
+   (0, 0x4646efb36810d55, 2, [], 1),
+   (1, 12, 2, [], 1),
+   (0, 0x15fefb9f1, 2, [(0x1421, 1), (0x37f3, 1)], 0),
+   (0, 0x4498bbfc4109d, 2, [], 1),
+   (1, 37, 2, [], 1),
+   (1, 6, 2, [(0x19d5af, 1), (0x158886d, 1)], 0),
+   (0, 0xbfe97bce1, 2, [(0x9c869, 1)], 0),
+   (1, 16, 2, [], 1),
+   (0, 0x175293ea5ca9b, 2, [(13, 1), (983, 1), (3499, 1)], 0),
+   (1, 28, 2, [], 1),
+   (0, 0x26673a7a025, 2, [(1669, 1), (2203, 1)], 0),
+   (0, 0x519b5c4344eb, 2, [], 1),
+   (1, 3, 2, [], 1),
+   (0, 0xddd49a864e7, 2, [(0xe8fd95, 1)], 0),
+   (1, 102, 2, [], 1),
+   (1, 7, 2, [(1213, 1), (0x91dc07b, 1)], 0),
+   (1, 5, 2, [(0x56b30d, 1), (0x35cacbf, 1)], 0),
+   (0, 0x9f647e441d23, 2, [(353, 1), (0x2780f, 1)], 0),
+   (1, 1, 2, [], 1),
+   (0, 0x3b85d64b, 2, [(0xebfd, 1)], 0),
+   (0, 0xc5cf05e5be5, 2, [], 1),
+   (1, 48, 2, [], 1),
+   (1, 60, 2, [(2693, 1), (0x23bca35, 1)], 0),
+   (0, 0x56ff69467, 2, [(769, 1), (0x2b13, 1)], 0),
+   (0, 0xc3beacde7d, 2, [], 1),
+   (1, 1, 2, [], 1),
+   (1, 14, 3, [(2, 3), (811, 1), (1129, 1), (0x5395, 1)], 0),
+   (0, 0x379fd2b25bb, 2, [(0xc1d7947, 1)], 0),
+   (1, 3, 2, [], 1),
+   (0, 0x43ca778fb0f, 2, [(773, 1), (0xc2fb7, 1)], 0),
+   (1, 7, 2, [], 1),
+   (0, 0x105d570d, 2, [(0x7d1d, 1)], 0),
+   (0, 0x8b5b949d8b, 2, [(0x996059, 1)], 0),
+   (1, 7, 2, [], 2),
+   (0, 0x21bb7389, 2, [(0x12eff9, 1)], 0),
+   (0, 0xc4f86a6b0199, 2, [], 1),
+   (1, 18, 2, [], 1),
+   (0, 0xa13611fe5, 2, [(401, 1), (0xcca3, 1)], 0),
+   (0, 0x54de7a65a033529e21, 2, [], 1),
+   (1, 60, 2, [], 1),
+   (0, 0x37a63ea7aa90f, 2, [(0x10efb, 1), (0x54649, 1)], 0),
+   (1, 114, 2, [], 1),
+   (0, 0x24ad680189b55, 2, [(0x44b7daf, 1)], 0),
+   (0, 0x59d52cef564c127d45, 2, [], 1),
+   (1, 23, 2, [], 1),
+   (1, 216, 2, [(89, 1), (239, 1), (0x318c581, 1)], 0),
+   (0, 0x6df333ae1, 2, [(257, 1), (0x2e93, 1)], 0),
+   (0, 0x1eec6688f49, 2, [], 1),
+   (1, 1, 2, [], 1),
+   (0, 0x711dc3af, 2, [(0xe34d, 1)], 0),
+   (0, 0x30e89da3f4b84759e5, 2, [(2, 2), (13, 1)], 1),
+   (1, 49, 2, [], 1),
+   (1, 16, 2, [(0x29e9, 1), (0x2ce9, 1), (0xe61b, 1)], 0),
+   (0, 0x37d006831fe1, 2, [(0xa608c49, 1)], 0),
+   (0, 0x2b2ae5096aa807, 2, [], 1),
+   (1, 121, 2, [], 1),
+   (0, 0xae997977f9e3, 2, [(0x2345, 1), (0x5b92b, 1)], 0),
+   (1, 7, 2, [], 1),
+   (0, 0x1d58708b, 2, [(0x2790b, 1)], 0),
+   (0, 0x3ab0e117, 2, [], 1),
+   (1, 1, 2, [(2, 1), (43, 1)], 1),
+   (1, 17, 2, [(3, 2), (5, 1), (7, 1), (11, 1), (19, 1), (1361, 1), (2851, 1)], 0),
+   (1, 76, 2, [(3, 3), (151, 1), (617, 1), (0x16c49, 1)], 0),
+   (1, 3, 5, [(2, 3), (13, 1), (37, 1), (0x6dc2533, 1)], 0),
+   (1, 53, 2, [(149, 1), (173, 1), (619, 1), (0x111eb, 1)], 0),
+   (0, 0x125adf3dbe13d82fd, 2, [(0x440ba3b, 1), (0x50ffc45, 1)], 0),
+   (1, 33, 2, [], 1),
+   (0, 0xd5808d6b307, 2, [(0x89b2c55, 1)], 0),
+   (1, 41, 2, [], 1),
+   (0, 0x1d9a5dccfd, 2, [(37, 1), (41, 1), (53, 1), (109, 1)], 0),
+   (1, 16, 2, [], 1),
+   (0, 0xb3859673, 2, [(659, 1), (853, 1)], 0),
+   (1, 102, 2, [(5, 1), (11, 1)], 1),
+   (0, 0xd4b99ee11141fd6f, 2, [(23, 1), (1279, 1), (0x2d349, 1)], 0),
+   (0, 0x8d4343817575d24bb7, 2, [], 1),
+   (1, 251, 2, [], 1),
+   (0, 0xf7dd808b7b3b, 2, [(0x3272f, 1), (0x5b86d, 1)], 0),
+   (1, 92, 2, [], 1),
+   (0, 0x62016151, 2, [(0x1b3dd, 1)], 0),
+   (0, 0xa4f4076c4c5554b, 2, [], 1),
+   (1, 54, 2, [], 1),
+   (0, 0x64025015, 2, [(1019, 1), (0x1607, 1)], 0),
+   (1, 33, 2, [(3, 2), (11, 1)], 1),
+   (0, 0x268a167a3bf1a01, 7, [(2, 9), (503, 1), (0x4541, 1)], 0),
+   (1, 60, 2, [], 1),
+   (0, 0x8c3ca320b, 2, [(0x146f33, 1)], 0),
+   (0, 0x1c92b5512f981b, 2, [], 1),
+   (1, 83, 2, [], 1),
+   (0, 0x42626ad2e2f, 2, [(0x5d3fa3, 1)], 0),
+   (1, 37, 2, [], 1),
+   (0, 0x103e25a3857, 2, [(0x144b59, 1)], 0),
+   (0, 0x165573c0d77b, 2, [], 1),
+   (1, 48, 2, [], 1),
+   (1, 4, 2, [(7, 1), (79, 1), (3313, 1), (0x15151, 1)], 0),
+   (0, 0x1b251ff9, 2, [(0x25c459, 1)], 0),
+   (1, 3, 2, [(101, 1), (151, 1)], 1),
+   (0, 0xcea44af139, 2, [(2953, 1), (0xe16d, 1)], 0),
+   (0, 0x671e7c65e031d, 2, [], 1),
+   (0, 0xbb1d553562c71b1f55, 2, [], 1),
+   (1, 7, 2, [], 1),
+   (0, 0x7dced5463, 2, [(223, 1), (977, 1)], 0),
+   (0, 0x4d086516b9e5, 2, [], 1),
+   (1, 6, 2, [], 1),
+   (1, 41, 2, [(3, 2), (0x28d05, 1), (0x61a6b, 1)], 0),
+   (0, 0x6cb4c50e9, 2, [(0xa5a5be9, 1)], 0),
+   (0, 0x3aa1d7b84a1df37, 2, [], 1),
+   (1, 107, 2, [], 1),
+   (0, 0x2db92d174159, 2, [(0x81917, 1), (0xde601, 1)], 0),
+   (1, 41, 2, [], 1),
+   (0, 0x156372c79171, 2, [(0x12382f1, 1)], 0),
+   (1, 5, 2, [], 1),
+   (1, 23, 2, [(317, 1), (0xb963, 1), (0x101ed, 1)], 0),
+   (0, 0x3f01075169971, 2, [(17, 2), (1499, 1), (0x4067, 1)], 0),
+   (1, 33, 2, [], 1),
+   (1, 12, 6, [(2, 1), (3, 3), (13, 1), (0x8aa28dd, 1)], 0)]
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 0 in
+theorem all_good (m : ℕ) (h1 : 2 ≤ m) (h2 : m ≤ 1000) :
+    ∃ v, okF m v = true ∧ (valF m v).Prime := by
+  have b2 : ∀ m, 2 ≤ m → m < 102 → ∃ v, okF m v = true ∧ (valF m v).Prime :=
+    run_sound valF okF E2 2 102 [] (by simp) (by decide +kernel)
+  have b102 : ∀ m, 102 ≤ m → m < 202 → ∃ v, okF m v = true ∧ (valF m v).Prime :=
+    run_sound valF okF E102 102 202 [] (by simp) (by decide +kernel)
+  have b202 : ∀ m, 202 ≤ m → m < 302 → ∃ v, okF m v = true ∧ (valF m v).Prime :=
+    run_sound valF okF E202 202 302 [] (by simp) (by decide +kernel)
+  have b302 : ∀ m, 302 ≤ m → m < 402 → ∃ v, okF m v = true ∧ (valF m v).Prime :=
+    run_sound valF okF E302 302 402 [] (by simp) (by decide +kernel)
+  have b402 : ∀ m, 402 ≤ m → m < 502 → ∃ v, okF m v = true ∧ (valF m v).Prime :=
+    run_sound valF okF E402 402 502 [] (by simp) (by decide +kernel)
+  have b502 : ∀ m, 502 ≤ m → m < 602 → ∃ v, okF m v = true ∧ (valF m v).Prime :=
+    run_sound valF okF E502 502 602 [] (by simp) (by decide +kernel)
+  have b602 : ∀ m, 602 ≤ m → m < 702 → ∃ v, okF m v = true ∧ (valF m v).Prime :=
+    run_sound valF okF E602 602 702 [] (by simp) (by decide +kernel)
+  have b702 : ∀ m, 702 ≤ m → m < 802 → ∃ v, okF m v = true ∧ (valF m v).Prime :=
+    run_sound valF okF E702 702 802 [] (by simp) (by decide +kernel)
+  have b802 : ∀ m, 802 ≤ m → m < 902 → ∃ v, okF m v = true ∧ (valF m v).Prime :=
+    run_sound valF okF E802 802 902 [] (by simp) (by decide +kernel)
+  have b902 : ∀ m, 902 ≤ m → m < 1001 → ∃ v, okF m v = true ∧ (valF m v).Prime :=
+    run_sound valF okF E902 902 1001 [] (by simp) (by decide +kernel)
+  by_cases h502 : m < 502
+  ·
+    by_cases h202 : m < 202
+    ·
+      by_cases h102 : m < 102
+      ·
+        exact b2 m (by omega) (by omega)
+      ·
+        exact b102 m (by omega) (by omega)
+    ·
+      by_cases h302 : m < 302
+      ·
+        exact b202 m (by omega) (by omega)
+      ·
+        by_cases h402 : m < 402
+        ·
+          exact b302 m (by omega) (by omega)
+        ·
+          exact b402 m (by omega) (by omega)
+  ·
+    by_cases h702 : m < 702
+    ·
+      by_cases h602 : m < 602
+      ·
+        exact b502 m (by omega) (by omega)
+      ·
+        exact b602 m (by omega) (by omega)
+    ·
+      by_cases h802 : m < 802
+      ·
+        exact b702 m (by omega) (by omega)
+      ·
+        by_cases h902 : m < 902
+        ·
+          exact b802 m (by omega) (by omega)
+        ·
+          exact b902 m (by omega) (by omega)
+
+end A239936Part
+
+open A239936Part in
 theorem OMA.solution : OMA.R_oeis_a239936_R1.H1 := by
-  intro n hn hn'
-  have hh := checkedRowsAt (n-1) (by omega)
-  unfold valid at hh
-  have h := of_decide_eq_true hh
-  rw [show n-1+1=n by omega] at h
-  obtain ⟨hk,hkn,hkb,he,hj⟩ := h.resolve_left (by omega)
-  refine ⟨witness n,hk,hkn,?_⟩
-  rw [pCorrect _ hkb,qCorrect _ hn',he]
-  unfold readPrime
-  split <;> split at hj
-  · exact smallSound hj
-  · contradiction
-  · contradiction
-  · exact sound _ hj
+  intro n h1 h2
+  obtain ⟨k, hok, hp⟩ := all_good n h1 h2
+  simp only [okF, decide_eq_true_eq] at hok
+  unfold valF at hp
+  rw [← qtab n (by omega), ← ptab k (by omega)] at hp
+  refine ⟨k, hok.1, hok.2, ?_⟩
+  have hq : OMA.S_oeis_a239936.q n = (Nat.Partition.distincts n).card := by
+    unfold OMA.S_oeis_a239936.q
+    rw [← Set.ncard_coe_finset]
+    congr 1
+    ext π
+    simp [Nat.Partition.distincts]
+  rw [hq]
+  exact hp

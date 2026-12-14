@@ -3,15 +3,11 @@ import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_234939.main := by
   intro N
-  refine ⟨(N.factorial : ℤ), by exact_mod_cast (Nat.factorial_pos N).ne', ?_⟩
-  intro H hH hm
-  by_contra hle
-  push_neg at hle
+  refine ⟨(N.factorial : ℤ), by positivity, ?_⟩
+  intro H hfin hm
+  by_contra! hle
   apply hm
-  have h0 : H.index ≠ 0 := hH.index_ne_zero
-  have hmem : (H.index : ℤ) ∈ H := by simpa using AddSubgroup.nsmul_index_mem H (1 : ℤ)
-  obtain ⟨c, hc⟩ := Nat.dvd_factorial (Nat.pos_of_ne_zero h0) hle
-  rw [hc]
-  push_cast
-  have := H.zsmul_mem hmem (c : ℤ)
-  simpa [mul_comm] using this
+  have hmem : N.factorial • (1 : ℤ) ∈ H :=
+    H.nsmul_mem_of_index_ne_zero_of_dvd hfin.index_ne_zero 1 fun m hm_pos hm_le =>
+      Nat.dvd_factorial hm_pos (hm_le.trans hle)
+  simpa using hmem

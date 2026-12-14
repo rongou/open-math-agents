@@ -27,7 +27,7 @@ open Finset
 def DiffFinset {α : Type*} [DecidableEq α] [Sub α] (A B : Finset α) : Finset α :=
   (A ×ˢ B).image (fun ab => ab.1 - ab.2)
 
-@[simp] lemma mem_diffFinset {α : Type*} [DecidableEq α] [Sub α]
+@[simp] lemma zz1e {α : Type*} [DecidableEq α] [Sub α]
     {A B : Finset α} {x : α} :
     x ∈ DiffFinset A B ↔ ∃ a ∈ A, ∃ b ∈ B, a - b = x := by
   simp [DiffFinset, Finset.mem_image, Finset.mem_product, and_assoc]
@@ -91,7 +91,7 @@ theorem sidon_nonzero_diff_card_le
     intro d hd
     rw [Finset.mem_erase] at hd
     rcases hd with ⟨hd0, hdDiff⟩
-    rw [mem_diffFinset] at hdDiff
+    rw [zz1e] at hdDiff
     rcases hdDiff with ⟨a, ha, b, hb, rfl⟩
     obtain ⟨ha1, haN⟩ := hAint a ha
     obtain ⟨hb1, hbN⟩ := hAint b hb
@@ -137,7 +137,7 @@ theorem sidon_choose_two_le_interval
     rw [Finset.mem_offDiag] at habFin
     rcases habFin with ⟨ha, hb, hne⟩
     change ab.1 - ab.2 ∈ (DiffFinset A A).erase 0
-    rw [Finset.mem_erase, mem_diffFinset]
+    rw [Finset.mem_erase, zz1e]
     exact ⟨sub_ne_zero.mpr hne, ⟨ab.1, ha, ab.2, hb, rfl⟩⟩
   have hinj : (A.offDiag : Set (ℤ × ℤ)).InjOn f := by
     intro ab hab cd hcd hdiff
@@ -174,7 +174,7 @@ lemma diffFinset_erase_zero_card_le_offDiag_card (A : Finset ℤ) :
   let f : ℤ × ℤ → ℤ := fun ab => ab.1 - ab.2
   have hsub : (DiffFinset A A).erase 0 ⊆ A.offDiag.image f := by
     intro d hd
-    rw [Finset.mem_erase, mem_diffFinset] at hd
+    rw [Finset.mem_erase, zz1e] at hd
     rcases hd with ⟨hd0, a, ha, b, hb, rfl⟩
     have hab : a ≠ b := sub_ne_zero.mp hd0
     exact Finset.mem_image.mpr ⟨(a, b), by
@@ -221,7 +221,7 @@ evaluated on `1_T` has real part `≤ ε`. Used by Route B (compact Cayley). -/
 def FourierUpperIndicator {p : ℕ} [NeZero p] (T : Finset (ZMod p)) (ε : ℝ) : Prop :=
   ∀ r : ZMod p, r ≠ 0 → (normalizedDftCoeff T r).re ≤ ε
 
-lemma normalizedDftFunction_eq_sum {p : ℕ} [NeZero p]
+lemma zz00 {p : ℕ} [NeZero p]
     (f : ZMod p → ℂ) (r : ZMod p) :
     normalizedDftFunction f r =
       ((p : ℂ)⁻¹) * ∑ x : ZMod p, ZMod.stdAddChar (-(x * r)) * f x := by
@@ -231,22 +231,22 @@ lemma normalizedDftFunction_eq_sum {p : ℕ} [NeZero p]
 @[simp] lemma normalizedDftFunction_zero_fun {p : ℕ} [NeZero p]
     (r : ZMod p) :
     normalizedDftFunction (fun _ : ZMod p => 0) r = 0 := by
-  rw [normalizedDftFunction_eq_sum]
+  rw [zz00]
   simp
 
 lemma normalizedDftFunction_add {p : ℕ} [NeZero p]
     (f g : ZMod p → ℂ) (r : ZMod p) :
     normalizedDftFunction (fun x => f x + g x) r =
       normalizedDftFunction f r + normalizedDftFunction g r := by
-  rw [normalizedDftFunction_eq_sum, normalizedDftFunction_eq_sum,
-    normalizedDftFunction_eq_sum]
+  rw [zz00, zz00,
+    zz00]
   simp [mul_add, Finset.sum_add_distrib]
 
 lemma normalizedDftFunction_neg {p : ℕ} [NeZero p]
     (f : ZMod p → ℂ) (r : ZMod p) :
     normalizedDftFunction (fun x => -f x) r =
       - normalizedDftFunction f r := by
-  rw [normalizedDftFunction_eq_sum, normalizedDftFunction_eq_sum]
+  rw [zz00, zz00]
   simp [Finset.mul_sum]
 
 lemma normalizedDftFunction_sub {p : ℕ} [NeZero p]
@@ -255,22 +255,22 @@ lemma normalizedDftFunction_sub {p : ℕ} [NeZero p]
       normalizedDftFunction f r - normalizedDftFunction g r := by
   simp [sub_eq_add_neg, normalizedDftFunction_add, normalizedDftFunction_neg]
 
-lemma normalizedDftCoeff_eq_sum {p : ℕ} [NeZero p]
+lemma zz15 {p : ℕ} [NeZero p]
     (T : Finset (ZMod p)) (r : ZMod p) :
     normalizedDftCoeff T r =
       ((p : ℂ)⁻¹) * ∑ x ∈ T, ZMod.stdAddChar (-(x * r)) := by
   classical
-  rw [normalizedDftCoeff, normalizedDftFunction_eq_sum]
+  rw [normalizedDftCoeff, zz00]
   simp [indicatorC]
 
 lemma normalizedDftCoeff_zero_eq_card_div {p : ℕ} [NeZero p]
     (T : Finset (ZMod p)) :
     normalizedDftCoeff T 0 = (T.card : ℂ) / (p : ℂ) := by
-  rw [normalizedDftCoeff_eq_sum]
+  rw [zz15]
   simp [div_eq_inv_mul]
 
 /-- Fourier inversion in the normalized convention, for arbitrary functions. -/
-lemma function_eq_sum_normalizedDftFunction {p : ℕ} [NeZero p]
+lemma zz07 {p : ℕ} [NeZero p]
     (f : ZMod p → ℂ) (x : ZMod p) :
     f x =
       ∑ r : ZMod p, ZMod.stdAddChar (r * x) * normalizedDftFunction f r := by
@@ -286,7 +286,7 @@ lemma function_eq_sum_normalizedDftFunction {p : ℕ} [NeZero p]
     _ = ∑ r : ZMod p, ZMod.stdAddChar (r * x) * normalizedDftFunction f r := by
           simp [normalizedDftFunction, Finset.mul_sum, mul_comm, mul_left_comm]
 
-lemma sum_stdAddChar_neg_mul_eq_zero_of_ne_zero
+lemma zz22
     {p : ℕ} [Fact p.Prime] [NeZero p] {r : ZMod p} (hr : r ≠ 0) :
     ∑ x : ZMod p, ZMod.stdAddChar (-(x * r)) = 0 := by
   classical
@@ -298,7 +298,7 @@ lemma sum_stdAddChar_neg_mul_eq_zero_of_ne_zero
     AddChar.sum_eq_zero_of_ne_one hnontrivial
   simpa [AddChar.mulShift_apply, mul_comm, mul_left_comm, mul_assoc] using hsum
 
-lemma sum_stdAddChar_neg_mul_eq_sum_pos_mul_of_symmetric
+lemma zz0n
     {p : ℕ} [NeZero p] {T : Finset (ZMod p)}
     (hT : SymmetricFinset T) (r : ZMod p) :
     ∑ x ∈ T, ZMod.stdAddChar (-(x * r)) =
@@ -333,13 +333,13 @@ lemma star_sum_stdAddChar_neg_mul_eq_self_of_symmetric
           have hchar := AddChar.map_neg_eq_conj (ZMod.stdAddChar (N := p)) (x * r)
           simp [hchar] at *
     _ = ∑ x ∈ T, ZMod.stdAddChar (-(x * r)) :=
-          (sum_stdAddChar_neg_mul_eq_sum_pos_mul_of_symmetric hT r).symm
+          (zz0n hT r).symm
 
 lemma star_normalizedDftCoeff_eq_self_of_symmetric
     {p : ℕ} [NeZero p] {T : Finset (ZMod p)}
     (hT : SymmetricFinset T) (r : ZMod p) :
     (starRingEnd ℂ) (normalizedDftCoeff T r) = normalizedDftCoeff T r := by
-  rw [normalizedDftCoeff_eq_sum]
+  rw [zz15]
   simp [star_sum_stdAddChar_neg_mul_eq_self_of_symmetric hT r]
 
 lemma normalizedDftCoeff_im_eq_zero_of_symmetric
@@ -354,7 +354,7 @@ lemma normalizedDftCoeff_neg_eq_of_symmetric
     {p : ℕ} [NeZero p] {T : Finset (ZMod p)}
     (hT : SymmetricFinset T) (r : ZMod p) :
     normalizedDftCoeff T (-r) = normalizedDftCoeff T r := by
-  rw [normalizedDftCoeff_eq_sum, normalizedDftCoeff_eq_sum]
+  rw [zz15, zz15]
   congr 1
   calc
     (∑ x ∈ T, ZMod.stdAddChar (-(x * -r))) =
@@ -364,7 +364,7 @@ lemma normalizedDftCoeff_neg_eq_of_symmetric
           congr 1
           ring
     _ = ∑ x ∈ T, ZMod.stdAddChar (-(x * r)) :=
-          (sum_stdAddChar_neg_mul_eq_sum_pos_mul_of_symmetric hT r).symm
+          (zz0n hT r).symm
 
 end Erdos42
 
@@ -543,7 +543,7 @@ lemma isSidonInt_insert_of_notMem_greedyBad {B : Finset ℤ} {x : ℤ}
             have hx3 : x = a₃ := by linarith
             exact hxB (by simpa [hx3] using ha₃)
           · have hd : a₄ - a₂ ∈ (DiffFinset B B).erase 0 := by
-              rw [Finset.mem_erase, mem_diffFinset]
+              rw [Finset.mem_erase, zz1e]
               exact ⟨sub_ne_zero.mpr h42, ⟨a₄, ha₄, a₂, ha₂, rfl⟩⟩
             exact no_shift ha₃ hd (by linarith)
   · rcases ha₂ with h₂ | ha₂
@@ -567,7 +567,7 @@ lemma isSidonInt_insert_of_notMem_greedyBad {B : Finset ℤ} {x : ℤ}
             have hx3 : x = a₃ := by linarith
             exact hxB (by simpa [hx3] using ha₃)
           · have hd : a₄ - a₁ ∈ (DiffFinset B B).erase 0 := by
-              rw [Finset.mem_erase, mem_diffFinset]
+              rw [Finset.mem_erase, zz1e]
               exact ⟨sub_ne_zero.mpr h41, ⟨a₄, ha₄, a₁, ha₁, rfl⟩⟩
             exact no_shift ha₃ hd (by linarith)
     · rcases ha₃ with h₃ | ha₃
@@ -586,7 +586,7 @@ lemma isSidonInt_insert_of_notMem_greedyBad {B : Finset ℤ} {x : ℤ}
             have hx1 : x = a₁ := by linarith
             exact hxB (by simpa [hx1] using ha₁)
           · have hd : a₂ - a₄ ∈ (DiffFinset B B).erase 0 := by
-              rw [Finset.mem_erase, mem_diffFinset]
+              rw [Finset.mem_erase, zz1e]
               exact ⟨sub_ne_zero.mpr h24, ⟨a₂, ha₂, a₄, ha₄, rfl⟩⟩
             exact no_shift ha₁ hd (by linarith)
       · rcases ha₄ with h₄ | ha₄
@@ -597,7 +597,7 @@ lemma isSidonInt_insert_of_notMem_greedyBad {B : Finset ℤ} {x : ℤ}
             have hx1 : x = a₁ := by linarith
             exact hxB (by simpa [hx1] using ha₁)
           · have hd : a₂ - a₃ ∈ (DiffFinset B B).erase 0 := by
-              rw [Finset.mem_erase, mem_diffFinset]
+              rw [Finset.mem_erase, zz1e]
               exact ⟨sub_ne_zero.mpr h23, ⟨a₂, ha₂, a₃, ha₃, rfl⟩⟩
             exact no_shift ha₁ hd (by linarith)
         · exact hB ha₁ ha₂ ha₃ ha₄ hsum
@@ -738,7 +738,7 @@ lemma allowedDiffSetMod_density
           apply ht0
           simpa [hzero] using hcast.symm
         have hdiff_mem : a - b ∈ (DiffFinset A A).erase 0 := by
-          rw [Finset.mem_erase, mem_diffFinset]
+          rw [Finset.mem_erase, zz1e]
           exact ⟨hdiff_ne, ⟨a, ha, b, hb, rfl⟩⟩
         change t ∈ insert 0 (((DiffFinset A A).erase 0).image (fun x : ℤ => (x : ZMod p)))
         exact Finset.mem_insert.mpr
@@ -766,7 +766,7 @@ lemma allowedDiffSetMod_density
       exact_mod_cast hallowed_nat
     nlinarith
 
-lemma int_difference_eq_of_zmod_eq_of_interval
+lemma zz28
     {p N : ℕ} [NeZero p] (hbig : 4 * N < p)
     {a b c d : ℤ}
     (ha : 1 ≤ a ∧ a ≤ (N : ℤ))
@@ -798,7 +798,7 @@ lemma offDiag_diff_cast_injOn
   rcases habFin with ⟨hab1, hab2, hab_ne⟩
   rcases hcdFin with ⟨hcd1, hcd2, _hcd_ne⟩
   have hdiff : ab.1 - ab.2 = cd.1 - cd.2 :=
-    int_difference_eq_of_zmod_eq_of_interval (p := p) (N := N) hbig
+    zz28 (p := p) (N := N) hbig
       (hAint ab.1 hab1) (hAint ab.2 hab2) (hAint cd.1 hcd1) (hAint cd.2 hcd2) hcast
   have hsum : ab.1 + cd.2 = cd.1 + ab.2 := by linarith
   rcases hSidon hab1 hcd2 hcd1 hab2 hsum with h | h
@@ -825,7 +825,7 @@ lemma zero_notMem_offDiagDiffSetMod
     simpa using hcast
   have hdiff :
       ab.1 - ab.2 = ab.1 - ab.1 :=
-    int_difference_eq_of_zmod_eq_of_interval (p := p) (N := N) hbig
+    zz28 (p := p) (N := N) hbig
       (hAint ab.1 ha) (hAint ab.2 hb) (hAint ab.1 ha) (hAint ab.1 ha) hcong
   exact hne (by linarith)
 
@@ -877,7 +877,7 @@ lemma sum_allowedDiffSetMod_eq_neg_forbidden
     ∑ x ∈ allowedDiffSetMod p A, ZMod.stdAddChar (-(x * r)) =
       - ∑ x ∈ insert 0 (offDiagDiffSetMod p A), ZMod.stdAddChar (-(x * r)) := by
   classical
-  have htotal := sum_stdAddChar_neg_mul_eq_zero_of_ne_zero (p := p) hr
+  have htotal := zz22 (p := p) hr
   have hsum_union :
       ∑ x ∈ allowedDiffSetMod p A ∪ insert 0 (offDiagDiffSetMod p A),
           ZMod.stdAddChar (-(x * r)) =
@@ -1069,7 +1069,7 @@ theorem allowedDiffs_fourier_upper
   have hp_pos : 0 < (p : ℝ) := by exact_mod_cast hp_pos_nat
   have hsum_le :=
     sum_allowedDiffSetMod_stdAddChar_re_le (p := p) (N := N) hbig A hAint hSidon hr
-  rw [normalizedDftCoeff_eq_sum]
+  rw [zz15]
   have hinv : ((p : ℂ)⁻¹) = (((p : ℝ)⁻¹ : ℝ) : ℂ) := by
     rw [← Complex.ofReal_natCast, ← Complex.ofReal_inv]
   rw [hinv, Complex.re_ofReal_mul]
@@ -1388,7 +1388,7 @@ structure CayleyCounterSeq (ℓ : ℕ) (η : ℝ) where
 
 /-- Failure of the explicit compact-Cayley statement produces the standard
 contradiction sequence with `ε_n = 1 / (n + 1)` and `p_n > n`. -/
-theorem exists_cayleyCounterSeq_of_not_compactCayleyCliqueStatementExplicit
+theorem zz1a
     {ℓ : ℕ} {η : ℝ}
     (hfail : ¬ CompactCayleyCliqueStatementExplicit ℓ η) :
     ∃ _S : CayleyCounterSeq ℓ η, True := by
@@ -1543,13 +1543,13 @@ order to avoid double-counting. -/
 def cliqueEdgePairs (ℓ : ℕ) : Finset (Fin ℓ × Fin ℓ) :=
   (Finset.univ : Finset (Fin ℓ × Fin ℓ)).filter (fun e => e.1 < e.2)
 
-lemma cliqueEdgePairs_left_lt_right {ℓ : ℕ} {e : Fin ℓ × Fin ℓ}
+lemma zz2p {ℓ : ℕ} {e : Fin ℓ × Fin ℓ}
     (he : e ∈ cliqueEdgePairs ℓ) : e.1 < e.2 := by
   exact (Finset.mem_filter.mp he).2
 
-lemma cliqueEdgePairs_left_ne_right {ℓ : ℕ} {e : Fin ℓ × Fin ℓ}
+lemma zz2o {ℓ : ℕ} {e : Fin ℓ × Fin ℓ}
     (he : e ∈ cliqueEdgePairs ℓ) : e.1 ≠ e.2 :=
-  ne_of_lt (cliqueEdgePairs_left_lt_right he)
+  ne_of_lt (zz2p he)
 
 lemma cliqueEdgePairs_card_le_sq (ℓ : ℕ) :
     (cliqueEdgePairs ℓ).card ≤ ℓ * ℓ := by
@@ -1603,7 +1603,7 @@ lemma cliqueKernelWeight_eq_zero_of_not_cliqueTuple
     · simp [cliqueEdgePairs, hgt]
     · simp [indicatorC, hnot']
 
-lemma cliqueKernelWeight_eq_cliqueTupleIndicator_of_symmetric
+lemma zz2l
     {p ℓ : ℕ} {T : Finset (ZMod p)} (hTsym : SymmetricFinset T)
     (x : Fin ℓ → ZMod p) :
     cliqueKernelWeight T x = cliqueTupleIndicator T x := by
@@ -1657,7 +1657,7 @@ lemma cliqueTupleDensity_re_eq_card_div
   rw [hden, Complex.re_ofReal_mul]
   simp [div_eq_inv_mul]
 
-lemma cliqueTupleDensity_re_pos_iff_cliqueTupleFinset_nonempty
+lemma zz2h
     {p ℓ : ℕ} [NeZero p] (T : Finset (ZMod p)) :
     0 < (cliqueTupleDensity (ℓ := ℓ) T).re ↔
       (cliqueTupleFinset (ℓ := ℓ) T).Nonempty := by
@@ -1676,7 +1676,7 @@ lemma cliqueTupleDensity_re_pos_iff_exists_clique
     (hT0 : (0 : ZMod p) ∉ T) :
     0 < (cliqueTupleDensity (ℓ := ℓ) T).re ↔
       ∃ C : Finset (ZMod p), C.card = ℓ ∧ CliqueInCayley T C := by
-  rw [cliqueTupleDensity_re_pos_iff_cliqueTupleFinset_nonempty]
+  rw [zz2h]
   exact cliqueTupleFinset_nonempty_iff_exists_clique hT0
 
 /-- Product-form `K_ℓ` density, matching the notation in the compact-Cayley
@@ -1686,20 +1686,20 @@ noncomputable def cliqueKernelDensity {p ℓ : ℕ} [NeZero p]
   ((Fintype.card (Fin ℓ → ZMod p) : ℂ)⁻¹) *
     ∑ x : Fin ℓ → ZMod p, cliqueKernelWeight T x
 
-lemma cliqueKernelDensity_eq_cliqueTupleDensity_of_symmetric
+lemma zz2v
     {p ℓ : ℕ} [NeZero p] {T : Finset (ZMod p)}
     (hTsym : SymmetricFinset T) :
     cliqueKernelDensity (ℓ := ℓ) T = cliqueTupleDensity (ℓ := ℓ) T := by
   classical
   simp [cliqueKernelDensity, cliqueTupleDensity, cliqueTupleCount,
-    cliqueKernelWeight_eq_cliqueTupleIndicator_of_symmetric hTsym]
+    zz2l hTsym]
 
 lemma cliqueKernelDensity_re_pos_iff_exists_clique
     {p ℓ : ℕ} [NeZero p] {T : Finset (ZMod p)}
     (hTsym : SymmetricFinset T) (hT0 : (0 : ZMod p) ∉ T) :
     0 < (cliqueKernelDensity (ℓ := ℓ) T).re ↔
       ∃ C : Finset (ZMod p), C.card = ℓ ∧ CliqueInCayley T C := by
-  rw [cliqueKernelDensity_eq_cliqueTupleDensity_of_symmetric hTsym]
+  rw [zz2v hTsym]
   exact cliqueTupleDensity_re_pos_iff_exists_clique hT0
 
 end Erdos42.CompactCayley
@@ -1720,7 +1720,7 @@ lemma avgZMod_sum {p : ℕ} [NeZero p] {ι : Type*} [Fintype ι]
   rw [Finset.sum_comm]
   rw [Finset.mul_sum]
 
-lemma avgZMod_const_mul {p : ℕ} [NeZero p]
+lemma zz1k {p : ℕ} [NeZero p]
     (c : ℂ) (f : ZMod p → ℂ) :
     avgZMod (fun x => c * f x) = c * avgZMod f := by
   unfold avgZMod
@@ -1761,7 +1761,7 @@ lemma rightFourierTest_eq_normalizedDftFunction {p : ℕ} [NeZero p]
     (ψ : ZMod p → ℂ) (r : ZMod p) :
     rightFourierTest ψ r = normalizedDftFunction ψ r := by
   dsimp [rightFourierTest, avgZMod]
-  rw [normalizedDftFunction_eq_sum (p := p) ψ r]
+  rw [zz00 (p := p) ψ r]
   apply congrArg (fun S : ℂ => ((p : ℂ)⁻¹) * S)
   refine Finset.sum_congr rfl ?_
   intro y _
@@ -1771,14 +1771,14 @@ lemma leftFourierTest_eq_normalizedDftFunction_neg {p : ℕ} [NeZero p]
     (φ : ZMod p → ℂ) (r : ZMod p) :
     leftFourierTest φ r = normalizedDftFunction φ (-r) := by
   dsimp [leftFourierTest, avgZMod]
-  rw [normalizedDftFunction_eq_sum (p := p) φ (-r)]
+  rw [zz00 (p := p) φ (-r)]
   apply congrArg (fun S : ℂ => ((p : ℂ)⁻¹) * S)
   refine Finset.sum_congr rfl ?_
   intro x _
   congr 1
   simp [mul_comm]
 
-lemma sum_sq_norm_rightFourierTest_eq_normalizedDftFunction
+lemma zz2y
     {p : ℕ} [NeZero p] (ψ : ZMod p → ℂ) :
     (∑ r : ZMod p, ‖rightFourierTest ψ r‖ ^ 2) =
       ∑ r : ZMod p, ‖normalizedDftFunction ψ r‖ ^ 2 := by
@@ -1786,7 +1786,7 @@ lemma sum_sq_norm_rightFourierTest_eq_normalizedDftFunction
   intro r _
   rw [rightFourierTest_eq_normalizedDftFunction]
 
-lemma sum_sq_norm_leftFourierTest_eq_normalizedDftFunction
+lemma zz35
     {p : ℕ} [NeZero p] (φ : ZMod p → ℂ) :
     (∑ r : ZMod p, ‖leftFourierTest φ r‖ ^ 2) =
       ∑ r : ZMod p, ‖normalizedDftFunction φ r‖ ^ 2 := by
@@ -1813,10 +1813,10 @@ lemma star_normalizedDftFunction {p : ℕ} [NeZero p]
     (starRingEnd ℂ) (normalizedDftFunction f r) =
       ((p : ℂ)⁻¹) *
         ∑ x : ZMod p, ZMod.stdAddChar (x * r) * (starRingEnd ℂ) (f x) := by
-  rw [normalizedDftFunction_eq_sum]
+  rw [zz00]
   simp [map_sum, star_stdAddChar_neg_mul, mul_comm]
 
-lemma avg_stdAddChar_mul_star_eq_star_normalizedDftFunction
+lemma zz31
     {p : ℕ} [NeZero p] (g : ZMod p → ℂ) (r : ZMod p) :
     avgZMod (fun x => ZMod.stdAddChar (r * x) * (starRingEnd ℂ) (g x)) =
       (starRingEnd ℂ) (normalizedDftFunction g r) := by
@@ -1841,7 +1841,7 @@ lemma avg_mul_star_eq_sum_normalizedDftFunction {p : ℕ} [NeZero p]
               (starRingEnd ℂ) (g x)) := by
           congr 1
           funext x
-          rw [← function_eq_sum_normalizedDftFunction (p := p) f x]
+          rw [← zz07 (p := p) f x]
     _ = avgZMod
           (fun x =>
             ∑ r : ZMod p,
@@ -1858,7 +1858,7 @@ lemma avg_mul_star_eq_sum_normalizedDftFunction {p : ℕ} [NeZero p]
           rw [avgZMod_sum]
           refine Finset.sum_congr rfl ?_
           intro r _
-          rw [avgZMod_const_mul, avg_stdAddChar_mul_star_eq_star_normalizedDftFunction]
+          rw [zz1k, zz31]
 
 /-- Parseval in the normalized convention used here. -/
 lemma sum_sq_norm_normalizedDftFunction_eq_avg
@@ -1888,7 +1888,7 @@ lemma sum_sq_norm_normalizedDftFunction_eq_avg
   simpa [Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_inv,
     Complex.ofReal_pow, Complex.ofReal_natCast] using hcomplex.symm
 
-lemma sum_sq_norm_normalizedDftFunction_le_one_of_norm_le_one
+lemma zz03
     {p : ℕ} [NeZero p] {f : ZMod p → ℂ}
     (hf : ∀ x, ‖f x‖ ≤ 1) :
     (∑ r : ZMod p, ‖normalizedDftFunction f r‖ ^ 2) ≤ 1 := by
@@ -1911,19 +1911,19 @@ lemma sum_sq_norm_normalizedDftFunction_le_one_of_norm_le_one
         ≤ ((p : ℝ)⁻¹) * (p : ℝ) := mul_le_mul_of_nonneg_left hsum hp_nonneg
     _ = 1 := inv_mul_cancel₀ hp_ne
 
-lemma sum_sq_norm_rightFourierTest_le_one_of_norm_le_one
+lemma zz3d
     {p : ℕ} [NeZero p] {ψ : ZMod p → ℂ}
     (hψ : ∀ y, ‖ψ y‖ ≤ 1) :
     (∑ r : ZMod p, ‖rightFourierTest ψ r‖ ^ 2) ≤ 1 := by
-  rw [sum_sq_norm_rightFourierTest_eq_normalizedDftFunction]
-  exact sum_sq_norm_normalizedDftFunction_le_one_of_norm_le_one hψ
+  rw [zz2y]
+  exact zz03 hψ
 
 lemma sum_sq_norm_leftFourierTest_le_one_of_norm_le_one
     {p : ℕ} [NeZero p] {φ : ZMod p → ℂ}
     (hφ : ∀ x, ‖φ x‖ ≤ 1) :
     (∑ r : ZMod p, ‖leftFourierTest φ r‖ ^ 2) ≤ 1 := by
-  rw [sum_sq_norm_leftFourierTest_eq_normalizedDftFunction]
-  exact sum_sq_norm_normalizedDftFunction_le_one_of_norm_le_one hφ
+  rw [zz35]
+  exact zz03 hφ
 
 lemma stdAddChar_mul_sub {p : ℕ} [NeZero p] (r x y : ZMod p) :
     ZMod.stdAddChar (r * (x - y)) =
@@ -1945,7 +1945,7 @@ lemma cayleyKernel_eq_fourier_sum {p : ℕ} [NeZero p]
     a (x - y) =
         ∑ r : ZMod p, ZMod.stdAddChar (r * (x - y)) *
           normalizedDftFunction a r := by
-          exact function_eq_sum_normalizedDftFunction (p := p) a (x - y)
+          exact zz07 (p := p) a (x - y)
     _ = ∑ r : ZMod p,
         normalizedDftFunction a r *
           ZMod.stdAddChar (r * x) *
@@ -2000,14 +2000,14 @@ lemma cayleyCutFunctional_eq_fourier_sum {p : ℕ} [NeZero p]
           rw [avgZMod_sum]
           refine Finset.sum_congr rfl ?_
           intro r _
-          rw [avgZMod_const_mul]
+          rw [zz1k]
           simp [rightFourierTest, mul_assoc]
     _ = ∑ r : ZMod p,
         normalizedDftFunction a r * leftFourierTest φ r * rightFourierTest ψ r := by
           rw [avgZMod_sum]
           refine Finset.sum_congr rfl ?_
           intro r _
-          rw [avgZMod_mul_const, avgZMod_const_mul]
+          rw [avgZMod_mul_const, zz1k]
           simp [leftFourierTest, mul_assoc]
 
 /-- Immediate `L¹` Fourier bound for the Cayley cut functional.  Lemma 2.5
@@ -2029,7 +2029,7 @@ lemma norm_cayleyCutFunctional_le_fourier_l1 {p : ℕ} [NeZero p]
 test-factor Fourier `L²` sums are at most `1`.  This is the finite analytic
 core that remains after Parseval supplies those two `L²` hypotheses from
 `‖φ‖∞, ‖ψ‖∞ ≤ 1`. -/
-lemma norm_cayleyCutFunctional_le_spectral_of_fourier_l2
+lemma zz3e
     {p : ℕ} [NeZero p] (a φ ψ : ZMod p → ℂ) {M : ℝ}
     (hM : ∀ r : ZMod p, ‖normalizedDftFunction a r‖ ≤ M)
     (hMnonneg : 0 ≤ M)
@@ -2092,9 +2092,9 @@ lemma norm_cayleyCutFunctional_le_spectral
     (hφ : ∀ x, ‖φ x‖ ≤ 1)
     (hψ : ∀ y, ‖ψ y‖ ≤ 1) :
     ‖cayleyCutFunctional a φ ψ‖ ≤ M := by
-  exact norm_cayleyCutFunctional_le_spectral_of_fourier_l2 a φ ψ hM hMnonneg
+  exact zz3e a φ ψ hM hMnonneg
     (sum_sq_norm_leftFourierTest_le_one_of_norm_le_one hφ)
-    (sum_sq_norm_rightFourierTest_le_one_of_norm_le_one hψ)
+    (zz3d hψ)
 
 /-- Predicate form of the spectral coefficient bound. -/
 def SpectralBound {p : ℕ} [NeZero p] (a : ZMod p → ℂ) (M : ℝ) : Prop :=
@@ -2206,7 +2206,7 @@ noncomputable def extendEdgeTuple {p ℓ : ℕ} (e₀ : Fin ℓ × Fin ℓ)
     extendEdgeTuple e₀ r u v e₀.2 = v := by
   simp [extendEdgeTuple, hne]
 
-lemma extendEdgeTuple_rest {p ℓ : ℕ} (e₀ : Fin ℓ × Fin ℓ)
+lemma zz12 {p ℓ : ℕ} (e₀ : Fin ℓ × Fin ℓ)
     (r : EdgeRestAssignment p ℓ e₀) (u v : ZMod p)
     {k : Fin ℓ} (h1 : k ≠ e₀.1) (h2 : k ≠ e₀.2) :
     extendEdgeTuple e₀ r u v k = r ⟨k, h1, h2⟩ := by
@@ -2221,7 +2221,7 @@ lemma extendEdgeTuple_edge_diff_of_mem_cliqueEdgePairs {p ℓ : ℕ}
     {e₀ : Fin ℓ × Fin ℓ} (he₀ : e₀ ∈ cliqueEdgePairs ℓ)
     (r : EdgeRestAssignment p ℓ e₀) (u v : ZMod p) :
     extendEdgeTuple e₀ r u v e₀.1 - extendEdgeTuple e₀ r u v e₀.2 = u - v :=
-  extendEdgeTuple_edge_diff (cliqueEdgePairs_left_ne_right he₀) r u v
+  extendEdgeTuple_edge_diff (zz2o he₀) r u v
 
 /-- An edge is incident to a vertex. -/
 def edgeUsesVertex {ℓ : ℕ} (e : Fin ℓ × Fin ℓ) (i : Fin ℓ) : Prop :=
@@ -2257,8 +2257,8 @@ lemma edge_not_uses_both_endpoints_of_mem_remaining {ℓ : ℕ}
     (hleft : edgeUsesVertex e e₀.1) (hright : edgeUsesVertex e e₀.2) : False := by
   have he_pair : e ∈ cliqueEdgePairs ℓ := (Finset.mem_sdiff.mp he).1
   have hne_single : e ∉ ({e₀} : Finset (Fin ℓ × Fin ℓ)) := (Finset.mem_sdiff.mp he).2
-  have hlt_e : e.1 < e.2 := cliqueEdgePairs_left_lt_right he_pair
-  have hlt_e₀ : e₀.1 < e₀.2 := cliqueEdgePairs_left_lt_right he₀
+  have hlt_e : e.1 < e.2 := zz2p he_pair
+  have hlt_e₀ : e₀.1 < e₀.2 := zz2p he₀
   rcases hleft with hleft | hleft <;> rcases hright with hright | hright
   · have h_eq : e₀.1 = e₀.2 := hleft.symm.trans hright
     exact (ne_of_lt hlt_e₀) h_eq
@@ -2276,8 +2276,8 @@ lemma extendEdgeTuple_eq_of_same_left {p ℓ : ℕ} {e₀ : Fin ℓ × Fin ℓ}
   by_cases h1 : k = e₀.1
   · subst h1
     simp [extendEdgeTuple]
-  · rw [extendEdgeTuple_rest e₀ r u v h1 h2,
-      extendEdgeTuple_rest e₀ r u v' h1 h2]
+  · rw [zz12 e₀ r u v h1 h2,
+      zz12 e₀ r u v' h1 h2]
 
 lemma extendEdgeTuple_eq_of_same_right {p ℓ : ℕ} {e₀ : Fin ℓ × Fin ℓ}
     (r : EdgeRestAssignment p ℓ e₀) (u u' v : ZMod p) {k : Fin ℓ}
@@ -2286,15 +2286,15 @@ lemma extendEdgeTuple_eq_of_same_right {p ℓ : ℕ} {e₀ : Fin ℓ × Fin ℓ}
   by_cases h2 : k = e₀.2
   · subst h2
     simp [extendEdgeTuple, h1]
-  · rw [extendEdgeTuple_rest e₀ r u v h1 h2,
-      extendEdgeTuple_rest e₀ r u' v h1 h2]
+  · rw [zz12 e₀ r u v h1 h2,
+      zz12 e₀ r u' v h1 h2]
 
-lemma extendEdgeTuple_eq_of_not_endpoints {p ℓ : ℕ} {e₀ : Fin ℓ × Fin ℓ}
+lemma zz3a {p ℓ : ℕ} {e₀ : Fin ℓ × Fin ℓ}
     (r : EdgeRestAssignment p ℓ e₀) (u v u' v' : ZMod p) {k : Fin ℓ}
     (h1 : k ≠ e₀.1) (h2 : k ≠ e₀.2) :
     extendEdgeTuple e₀ r u v k = extendEdgeTuple e₀ r u' v' k := by
-  rw [extendEdgeTuple_rest e₀ r u v h1 h2,
-    extendEdgeTuple_rest e₀ r u' v' h1 h2]
+  rw [zz12 e₀ r u v h1 h2,
+    zz12 e₀ r u' v' h1 h2]
 
 /-- Product over remaining edges incident to the left endpoint.  It only
 depends on the left endpoint variable. -/
@@ -2388,8 +2388,8 @@ lemma prod_constantCliqueEdges_actual_eq {p ℓ : ℕ} [NeZero p]
   have hnot_right : ¬ edgeUsesVertex e e₀.2 := (Finset.mem_filter.mp he).2.2
   have hnl := not_or.mp hnot_left
   have hnr := not_or.mp hnot_right
-  rw [extendEdgeTuple_eq_of_not_endpoints r u v 0 0 hnl.1 hnr.1,
-    extendEdgeTuple_eq_of_not_endpoints r u v 0 0 hnl.2 hnr.2]
+  rw [zz3a r u v 0 0 hnl.1 hnr.1,
+    zz3a r u v 0 0 hnl.2 hnr.2]
 
 lemma remainingCliqueEdgeProduct_factorization {p ℓ : ℕ} [NeZero p]
     {F : (Fin ℓ × Fin ℓ) → ZMod p → ℂ} {e₀ : Fin ℓ × Fin ℓ}
@@ -2427,7 +2427,7 @@ noncomputable def edgeTupleEquiv {p ℓ : ℕ} (e₀ : Fin ℓ × Fin ℓ)
   right_inv q := by
     rcases q with ⟨r, u, v⟩
     ext k
-    · exact extendEdgeTuple_rest e₀ r u v k.property.1 k.property.2
+    · exact zz12 e₀ r u v k.property.1 k.property.2
     · simp [extendEdgeTuple]
     · simp [extendEdgeTuple, hne.symm]
 
@@ -2572,7 +2572,7 @@ lemma norm_remainingConstFactor_mul_leftTest_le_one {p ℓ : ℕ} [NeZero p]
   have hln : 0 ≤ ‖remainingLeftTest F e₀ r u‖ := norm_nonneg _
   nlinarith
 
-lemma finiteCliqueKernelWeightEdge_eq_single_mul
+lemma zz1s
     {p ℓ : ℕ} {F : (Fin ℓ × Fin ℓ) → ZMod p → ℂ}
     {e₀ : Fin ℓ × Fin ℓ} (he₀ : e₀ ∈ cliqueEdgePairs ℓ)
     (x : Fin ℓ → ZMod p) :
@@ -2584,7 +2584,7 @@ lemma finiteCliqueKernelWeightEdge_eq_single_mul
   exact Finset.prod_eq_mul_prod_sdiff_singleton_of_mem he₀
     (fun e => F e (x e.1 - x e.2))
 
-lemma finiteCliqueKernelWeightEdge_replace_eq_single_mul
+lemma zz3g
     {p ℓ : ℕ} {F : (Fin ℓ × Fin ℓ) → ZMod p → ℂ}
     {e₀ : Fin ℓ × Fin ℓ} (he₀ : e₀ ∈ cliqueEdgePairs ℓ)
     (g : ZMod p → ℂ) (x : Fin ℓ → ZMod p) :
@@ -2592,7 +2592,7 @@ lemma finiteCliqueKernelWeightEdge_replace_eq_single_mul
       g (x e₀.1 - x e₀.2) *
         ∏ e ∈ cliqueEdgePairs ℓ \ {e₀}, F e (x e.1 - x e.2) := by
   classical
-  rw [finiteCliqueKernelWeightEdge_eq_single_mul he₀]
+  rw [zz1s he₀]
   congr 1
   · simp [replaceEdgeKernel]
   · refine Finset.prod_congr rfl ?_
@@ -2612,8 +2612,8 @@ lemma finiteCliqueKernelWeightEdge_replace_sub
         finiteCliqueKernelWeightEdge F x =
       (g (x e₀.1 - x e₀.2) - F e₀ (x e₀.1 - x e₀.2)) *
         ∏ e ∈ cliqueEdgePairs ℓ \ {e₀}, F e (x e.1 - x e.2) := by
-  rw [finiteCliqueKernelWeightEdge_replace_eq_single_mul he₀,
-    finiteCliqueKernelWeightEdge_eq_single_mul he₀]
+  rw [zz3g he₀,
+    zz1s he₀]
   ring
 
 /-- Density-level form of the single-edge replacement identity. -/
@@ -2651,7 +2651,7 @@ lemma finiteCliqueKernelDensityEdge_replace_sub_reindex
                 extendEdgeTuple e₀ q.1 q.2.1 q.2.2 e.2) := by
   rw [finiteCliqueKernelDensityEdge_replace_sub he₀]
   congr 1
-  rw [sum_edgeTupleEquiv (cliqueEdgePairs_left_ne_right he₀)]
+  rw [sum_edgeTupleEquiv (zz2o he₀)]
   refine Finset.sum_congr rfl ?_
   intro q _hq
   rw [extendEdgeTuple_edge_diff_of_mem_cliqueEdgePairs he₀]
@@ -2659,7 +2659,7 @@ lemma finiteCliqueKernelDensityEdge_replace_sub_reindex
 /-- If the remaining-edge product factors into a left test and a right test
 after the chosen edge has been isolated, then the single-edge replacement
 difference is exactly an average of Cayley cut functionals. -/
-lemma finiteCliqueKernelDensityEdge_replace_sub_eq_avgFinite_cayleyCutFunctional_of_factorization
+lemma zz06
     {p ℓ : ℕ} [NeZero p] {F : (Fin ℓ × Fin ℓ) → ZMod p → ℂ}
     {e₀ : Fin ℓ × Fin ℓ} (he₀ : e₀ ∈ cliqueEdgePairs ℓ)
     (g : ZMod p → ℂ)
@@ -2675,7 +2675,7 @@ lemma finiteCliqueKernelDensityEdge_replace_sub_eq_avgFinite_cayleyCutFunctional
           (fun z => g z - F e₀ z) (φ r) (ψ r)) := by
   rw [finiteCliqueKernelDensityEdge_replace_sub_reindex he₀]
   rw [edgeTuple_normalized_sum_eq_avgFinite_avgZMod
-    (p := p) (ℓ := ℓ) (e₀ := e₀) (cliqueEdgePairs_left_ne_right he₀)
+    (p := p) (ℓ := ℓ) (e₀ := e₀) (zz2o he₀)
     (fun r u v =>
       (g (u - v) - F e₀ (u - v)) *
         ∏ e ∈ cliqueEdgePairs ℓ \ {e₀},
@@ -2694,7 +2694,7 @@ lemma finiteCliqueKernelDensityEdge_replace_sub_eq_avgFinite_cayleyCutFunctional
 been rewritten as an average of Cayley cut functionals over the frozen remaining
 coordinates.  The remaining work for Lemma 2.6 is to supply this representation
 for the concrete edge being replaced. -/
-lemma norm_finiteCliqueKernelDensityEdge_replace_sub_le_of_cut_representation
+lemma zz0t
     {ι : Type*} [Fintype ι] [Nonempty ι]
     {p ℓ : ℕ} [NeZero p]
     {F : (Fin ℓ × Fin ℓ) → ZMod p → ℂ} {e₀ : Fin ℓ × Fin ℓ}
@@ -2716,7 +2716,7 @@ lemma norm_finiteCliqueKernelDensityEdge_replace_sub_le_of_cut_representation
 
 /-- One-edge replacement estimate from a concrete factorization of the
 remaining-edge product into two bounded test functions. -/
-lemma norm_finiteCliqueKernelDensityEdge_replace_sub_le_of_factorization
+lemma zz1b
     {p ℓ : ℕ} [NeZero p]
     {F : (Fin ℓ × Fin ℓ) → ZMod p → ℂ} {e₀ : Fin ℓ × Fin ℓ}
     {g : ZMod p → ℂ} {M : ℝ}
@@ -2731,15 +2731,15 @@ lemma norm_finiteCliqueKernelDensityEdge_replace_sub_le_of_factorization
     (hψ : ∀ t y, ‖ψ t y‖ ≤ 1) :
     ‖finiteCliqueKernelDensityEdge (replaceEdgeKernel F e₀ g) -
         finiteCliqueKernelDensityEdge F‖ ≤ M := by
-  exact norm_finiteCliqueKernelDensityEdge_replace_sub_le_of_cut_representation φ ψ
-    (finiteCliqueKernelDensityEdge_replace_sub_eq_avgFinite_cayleyCutFunctional_of_factorization
+  exact zz0t φ ψ
+    (zz06
       he₀ g φ ψ hprod)
     hcut hφ hψ
 
 /-- Concrete one-edge replacement estimate: if all unreplaced edge kernels are
 bounded by `1`, then replacing one edge is controlled by the Cayley cut bound of
 the replacement difference. -/
-lemma norm_finiteCliqueKernelDensityEdge_replace_sub_le_of_cutBound
+lemma zz1t
     {p ℓ : ℕ} [NeZero p]
     {F : (Fin ℓ × Fin ℓ) → ZMod p → ℂ} {e₀ : Fin ℓ × Fin ℓ}
     {g : ZMod p → ℂ} {M : ℝ}
@@ -2748,7 +2748,7 @@ lemma norm_finiteCliqueKernelDensityEdge_replace_sub_le_of_cutBound
     (hcut : CayleyCutBound (fun z => g z - F e₀ z) M) :
     ‖finiteCliqueKernelDensityEdge (replaceEdgeKernel F e₀ g) -
         finiteCliqueKernelDensityEdge F‖ ≤ M := by
-  exact norm_finiteCliqueKernelDensityEdge_replace_sub_le_of_factorization he₀
+  exact zz1b he₀
     (fun r u => remainingConstFactor F e₀ r * remainingLeftTest F e₀ r u)
     (fun r v => remainingRightTest F e₀ r v)
     (by intro r u v; exact remainingCliqueEdgeProduct_factorization he₀ r u v)
@@ -2803,7 +2803,7 @@ lemma finiteCliqueKernelDensityEdge_patch_all {p ℓ : ℕ} [NeZero p]
   intro e he
   simp [patchEdgeKernel, he]
 
-lemma norm_finiteCliqueKernelDensityEdge_patch_insert_sub_le {p ℓ : ℕ} [NeZero p]
+lemma zz2r {p ℓ : ℕ} [NeZero p]
     {F G : (Fin ℓ × Fin ℓ) → ZMod p → ℂ} {S : Finset (Fin ℓ × Fin ℓ)}
     {e₀ : Fin ℓ × Fin ℓ} {M : ℝ}
     (he₀ : e₀ ∈ cliqueEdgePairs ℓ) (heS : e₀ ∉ S)
@@ -2812,14 +2812,14 @@ lemma norm_finiteCliqueKernelDensityEdge_patch_insert_sub_le {p ℓ : ℕ} [NeZe
     ‖finiteCliqueKernelDensityEdge (patchEdgeKernel F G (insert e₀ S)) -
         finiteCliqueKernelDensityEdge (patchEdgeKernel F G S)‖ ≤ M := by
   rw [patchEdgeKernel_insert_eq_replace]
-  exact norm_finiteCliqueKernelDensityEdge_replace_sub_le_of_cutBound he₀
+  exact zz1t he₀
     (EdgeKernelBoundedByOne.patch hF hG)
     (by simpa [patchEdgeKernel, heS] using hcut)
 
 /-- Finite telescoping estimate for compact-Cayley Lemma 2.6.  Replacing all
 edge kernels changes the finite `K_ℓ` density by at most the number of clique
 edges times a uniform Cayley cut bound. -/
-lemma norm_finiteCliqueKernelDensityEdge_patch_sub_le_card_mul {p ℓ : ℕ} [NeZero p]
+lemma zz2f {p ℓ : ℕ} [NeZero p]
     {F G : (Fin ℓ × Fin ℓ) → ZMod p → ℂ} {M : ℝ}
     (hF : EdgeKernelBoundedByOne F) (hG : EdgeKernelBoundedByOne G)
     (hcut : ∀ e ∈ cliqueEdgePairs ℓ, CayleyCutBound (fun z => G e z - F e z) M)
@@ -2836,7 +2836,7 @@ lemma norm_finiteCliqueKernelDensityEdge_patch_sub_le_card_mul {p ℓ : ℕ} [Ne
     have hSsub : S ⊆ cliqueEdgePairs ℓ := by
       intro x hx
       exact hInsert (by simp [hx])
-    have hstep := norm_finiteCliqueKernelDensityEdge_patch_insert_sub_le
+    have hstep := zz2r
       (F := F) (G := G) (S := S) (e₀ := e) heClique heS hF hG (hcut e heClique)
     have hih := ih hSsub
     have hdecomp :
@@ -2863,38 +2863,38 @@ lemma norm_finiteCliqueKernelDensityEdge_patch_sub_le_card_mul {p ℓ : ℕ} [Ne
         norm_num
         ring
 
-lemma norm_finiteCliqueKernelDensityEdge_sub_le_card_mul_cutBound {p ℓ : ℕ} [NeZero p]
+lemma zz25 {p ℓ : ℕ} [NeZero p]
     {F G : (Fin ℓ × Fin ℓ) → ZMod p → ℂ} {M : ℝ}
     (hF : EdgeKernelBoundedByOne F) (hG : EdgeKernelBoundedByOne G)
     (hcut : ∀ e ∈ cliqueEdgePairs ℓ, CayleyCutBound (fun z => G e z - F e z) M) :
     ‖finiteCliqueKernelDensityEdge G - finiteCliqueKernelDensityEdge F‖ ≤
       ((cliqueEdgePairs ℓ).card : ℝ) * M := by
-  have h := norm_finiteCliqueKernelDensityEdge_patch_sub_le_card_mul
+  have h := zz2f
     (F := F) (G := G) (M := M) hF hG hcut (cliqueEdgePairs ℓ) (by intro x hx; exact hx)
   rwa [finiteCliqueKernelDensityEdge_patch_all] at h
 
-lemma norm_finiteCliqueKernelDensity_sub_le_card_mul_cutBound
+lemma zz2k
     {p ℓ : ℕ} [NeZero p] {f g : ZMod p → ℂ} {M : ℝ}
     (hf : ∀ z, ‖f z‖ ≤ 1) (hg : ∀ z, ‖g z‖ ≤ 1)
     (hcut : CayleyCutBound (fun z => g z - f z) M) :
     ‖finiteCliqueKernelDensity (ℓ := ℓ) g - finiteCliqueKernelDensity (ℓ := ℓ) f‖ ≤
       ((cliqueEdgePairs ℓ).card : ℝ) * M := by
   simpa [finiteCliqueKernelDensityEdge_const] using
-    norm_finiteCliqueKernelDensityEdge_sub_le_card_mul_cutBound
+    zz25
       (F := fun _ : Fin ℓ × Fin ℓ => f) (G := fun _ : Fin ℓ × Fin ℓ => g)
       (M := M)
       (EdgeKernelBoundedByOne.const (ℓ := ℓ) hf)
       (EdgeKernelBoundedByOne.const (ℓ := ℓ) hg)
       (fun _e _he => hcut)
 
-lemma norm_finiteCliqueKernelDensity_sub_le_card_mul_spectralBound
+lemma zz1y
     {p ℓ : ℕ} [NeZero p] {f g : ZMod p → ℂ} {M : ℝ}
     (hMnonneg : 0 ≤ M)
     (hf : ∀ z, ‖f z‖ ≤ 1) (hg : ∀ z, ‖g z‖ ≤ 1)
     (hspec : SpectralBound (fun z => g z - f z) M) :
     ‖finiteCliqueKernelDensity (ℓ := ℓ) g - finiteCliqueKernelDensity (ℓ := ℓ) f‖ ≤
       ((cliqueEdgePairs ℓ).card : ℝ) * M := by
-  exact norm_finiteCliqueKernelDensity_sub_le_card_mul_cutBound
+  exact zz2k
     (ℓ := ℓ) hf hg
     (cayleyCutBound_of_spectralBound (a := fun z => g z - f z) hMnonneg hspec)
 
@@ -2913,7 +2913,7 @@ lemma finiteCliqueKernelDensity_indicatorC
 
 /-- Indicator-specialized finite generic density is positive exactly when the
 finite Cayley graph contains a clique. -/
-lemma finiteCliqueKernelDensity_indicatorC_re_pos_iff_exists_clique
+lemma zz1v
     {p ℓ : ℕ} [NeZero p] {T : Finset (ZMod p)}
     (hTsym : SymmetricFinset T) (hT0 : (0 : ZMod p) ∉ T) :
     0 < (finiteCliqueKernelDensity (ℓ := ℓ) (indicatorC T)).re ↔
@@ -2924,12 +2924,12 @@ lemma finiteCliqueKernelDensity_indicatorC_re_pos_iff_exists_clique
 /-- Positive finite generic density for the indicator kernel gives the finite
 clique needed by the compact-Cayley theorem.  This is the endpoint that the
 future counting-convergence proof should feed into. -/
-theorem exists_clique_of_finiteCliqueKernelDensity_indicator_re_pos
+theorem zz26
     {p ℓ : ℕ} [NeZero p] {T : Finset (ZMod p)}
     (hTsym : SymmetricFinset T) (hT0 : (0 : ZMod p) ∉ T)
     (hdensity : 0 < (finiteCliqueKernelDensity (ℓ := ℓ) (indicatorC T)).re) :
     ∃ C : Finset (ZMod p), C.card = ℓ ∧ CliqueInCayley T C := by
-  exact (finiteCliqueKernelDensity_indicatorC_re_pos_iff_exists_clique hTsym hT0).mp hdensity
+  exact (zz1v hTsym hT0).mp hdensity
 
 /-- Finite endpoint for the compact counting transfer: if a bounded model
 kernel has positive finite `K_ℓ` density by more than the spectral-transfer
@@ -2944,7 +2944,7 @@ theorem exists_clique_of_spectral_density_transfer
     (hdensity : ((cliqueEdgePairs ℓ).card : ℝ) * M <
       (finiteCliqueKernelDensity (ℓ := ℓ) g).re) :
     ∃ C : Finset (ZMod p), C.card = ℓ ∧ CliqueInCayley T C := by
-  have hclose := norm_finiteCliqueKernelDensity_sub_le_card_mul_spectralBound
+  have hclose := zz1y
     (ℓ := ℓ) hMnonneg hg (indicatorC_norm_le_one T) hspec
   have hre_abs :
       |(finiteCliqueKernelDensity (ℓ := ℓ) (indicatorC T) -
@@ -2965,7 +2965,7 @@ theorem exists_clique_of_spectral_density_transfer
       simp
     rw [hcalc]
     linarith
-  exact exists_clique_of_finiteCliqueKernelDensity_indicator_re_pos hTsym hT0 hpos
+  exact zz26 hTsym hT0 hpos
 
 /-- Same finite endpoint with the rough bound `#E(K_ℓ) ≤ ℓ²`, avoiding exact
 edge-count bookkeeping at higher compactness layers. -/
@@ -3096,7 +3096,7 @@ lemma FourierSeq.sum_sq_norm_coeff_le_one
     (∑ r : ZMod (F.p n), ‖F.coeff n r‖ ^ 2) ≤ 1 := by
   let : NeZero (F.p n) := ⟨(F.prime n).ne_zero⟩
   simpa [FourierSeq.coeff] using
-    (sum_sq_norm_normalizedDftFunction_le_one_of_norm_le_one
+    (zz03
       (p := F.p n) (f := F.h n) (F.h_bound n))
 
 /-- Pointwise normalized Fourier coefficients of a bounded `FourierSeq` are
@@ -3196,7 +3196,7 @@ abbrev LargeLabel : Type :=
 
 /-- A finite set of cardinality at most `m` can be covered by a map from
 `Fin m`.  Extra indices may repeat an arbitrary default value. -/
-lemma exists_cover_map_of_card_le
+lemma zz3c
     {α : Type*} [Inhabited α] (s : Finset α) (m : ℕ)
     (hcard : s.card ≤ m) :
     ∃ f : Fin m → α, ∀ x ∈ s, ∃ i : Fin m, f i = x := by
@@ -3231,7 +3231,7 @@ noncomputable def FourierSeq.largeSpectrumLabelFreq
   let m := (q : ℕ) ^ 2 + 1
   let cover :=
     Classical.choose
-      (exists_cover_map_of_card_le (s := F.largeSpectrum q n) m (by
+      (zz3c (s := F.largeSpectrum q n) m (by
         have hcard := F.largeSpectrum_card_le q n
         omega))
   cover label.2
@@ -3248,13 +3248,13 @@ lemma FourierSeq.exists_largeSpectrumLabelFreq_eq_of_mem
   let m := (q : ℕ) ^ 2 + 1
   let cover :=
     Classical.choose
-      (exists_cover_map_of_card_le (s := F.largeSpectrum q n) m (by
+      (zz3c (s := F.largeSpectrum q n) m (by
         have hcard := F.largeSpectrum_card_le q n
         omega))
   have hcover :
       ∀ x ∈ F.largeSpectrum q n, ∃ i : Fin m, cover i = x :=
     Classical.choose_spec
-      (exists_cover_map_of_card_le (s := F.largeSpectrum q n) m (by
+      (zz3c (s := F.largeSpectrum q n) m (by
         have hcard := F.largeSpectrum_card_le q n
         omega))
   rcases hcover r hr with ⟨k, hk⟩
@@ -3369,7 +3369,7 @@ lemma FourierSeq.extractionQuotient_eq_iff_eventually_lift_eq
     FourierSeq.wordLift, sub_eq_zero]
 
 /-- A quotient class is zero exactly when its finite lifts are eventually zero. -/
-lemma FourierSeq.extractionQuotient_eq_zero_iff_eventually_lift_eq_zero
+lemma FourierSeq.zz2s
     {F : FourierSeq} {labelFreq : LargeLabel → ∀ n, ZMod (F.p n)}
     {w : ExtractionFreeGroup} :
     (QuotientAddGroup.mk w : F.ExtractionGroup labelFreq) = 0 ↔
@@ -3396,7 +3396,7 @@ lemma compactSpace_closedUnitDisk : CompactSpace ClosedUnitDisk := by
     ProperSpace.isCompact_closedBall (0 : ℂ) 1
   exact isCompact_iff_compactSpace.mp hK
 
-lemma exists_strictMono_subseq_tendsto_countable_family_of_norm_le_one
+lemma zz1g
     {ι : Type*} [Countable ι] (a : ι → ℕ → ℂ)
     (ha : ∀ i n, ‖a i n‖ ≤ 1) :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧
@@ -3421,7 +3421,7 @@ lemma exists_strictMono_subseq_tendsto_countable_family_of_norm_le_one
 relation-theoretic companion to coefficient convergence: after passing to one
 subsequence, every countably indexed yes/no relation is eventually constantly
 true or eventually constantly false. -/
-lemma exists_strictMono_subseq_eventually_const_countable_family
+lemma zz2a
     {ι : Type*} [Countable ι] (P : ι → ℕ → Prop)
     :
     ∃ φ : ℕ → ℕ, StrictMono φ ∧
@@ -3488,7 +3488,7 @@ theorem FourierSeq.exists_stableSubseqData
   let P : ExtractionFreeGroup → ℕ → Prop :=
     fun w n => F.wordLift labelFreq w n = 0
   rcases
-      exists_strictMono_subseq_eventually_const_countable_family
+      zz2a
         P with
     ⟨φ, hφ, hstable⟩
   let a : ExtractionFreeGroup → ℕ → ℂ := fun w n =>
@@ -3499,7 +3499,7 @@ theorem FourierSeq.exists_stableSubseqData
     dsimp [a]
     exact F.norm_coeff_le_one (φ n) (F.wordLift labelFreq w (φ n))
   rcases
-      exists_strictMono_subseq_tendsto_countable_family_of_norm_le_one
+      zz1g
         a ha with
     ⟨ψ, hψ, hconv⟩
   let χ : ℕ → ℕ := fun n => φ (ψ n)
@@ -3592,7 +3592,7 @@ noncomputable def finiteLift
 
 /-- Quotient equality is eventual equality of chosen finite lifts of formal
 representatives, along the stable subsequence. -/
-lemma quotient_eq_iff_eventually_lift_eq
+lemma zz0c
     (data : F.StableSubseqData labelFreq)
     {w v : ExtractionFreeGroup} :
     (QuotientAddGroup.mk w : data.Group) = QuotientAddGroup.mk v ↔
@@ -3603,12 +3603,12 @@ lemma quotient_eq_iff_eventually_lift_eq
 
 /-- A quotient class is zero exactly when its representative lift vanishes
 eventually. -/
-lemma quotient_eq_zero_iff_eventually_lift_eq_zero
+lemma zz04
     (data : F.StableSubseqData labelFreq)
     {w : ExtractionFreeGroup} :
     (QuotientAddGroup.mk w : data.Group) = 0 ↔
       ∀ᶠ n in atTop, data.finiteLiftHom n w = 0 := by
-  rw [FourierSeq.extractionQuotient_eq_zero_iff_eventually_lift_eq_zero
+  rw [FourierSeq.zz2s
     (F := data.seq) (labelFreq := data.subseqLabelFreq)]
   rfl
 
@@ -3619,15 +3619,15 @@ lemma finiteLift_mk_eventually_eq
     ∀ᶠ n in atTop,
       data.finiteLift n (QuotientAddGroup.mk w : data.Group) =
         data.finiteLiftHom n w := by
-  exact (data.quotient_eq_iff_eventually_lift_eq
+  exact (data.zz0c
     (w := Quotient.out (QuotientAddGroup.mk w : data.Group)) (v := w)).mp
     (Quotient.out_eq _)
 
-lemma finiteLift_zero_eventually_eq_zero
+lemma zz0d
     (data : F.StableSubseqData labelFreq) :
     ∀ᶠ n in atTop, data.finiteLift n (0 : data.Group) = 0 := by
   simpa [finiteLift] using
-    (data.quotient_eq_zero_iff_eventually_lift_eq_zero
+    (data.zz04
       (w := Quotient.out (0 : data.Group))).mp
       (Quotient.out_eq (0 : data.Group))
 
@@ -3641,7 +3641,7 @@ lemma finiteLift_add_eventually_eq
         QuotientAddGroup.mk (Quotient.out γ + Quotient.out δ) := by
     simp [Quotient.out_eq γ, Quotient.out_eq δ]
   filter_upwards
-    [(data.quotient_eq_iff_eventually_lift_eq
+    [(data.zz0c
       (w := Quotient.out (γ + δ))
       (v := Quotient.out γ + Quotient.out δ)).mp hquot] with n hn
   change data.finiteLiftHom n (Quotient.out (γ + δ)) =
@@ -3649,7 +3649,7 @@ lemma finiteLift_add_eventually_eq
   rw [hn]
   exact (data.finiteLiftHom n).map_add _ _
 
-lemma finiteLift_neg_eventually_eq
+lemma zz32
     (data : F.StableSubseqData labelFreq) (γ : data.Group) :
     ∀ᶠ n in atTop,
       data.finiteLift n (-γ) = -data.finiteLift n γ := by
@@ -3658,14 +3658,14 @@ lemma finiteLift_neg_eventually_eq
         QuotientAddGroup.mk (-Quotient.out γ) := by
     simp [Quotient.out_eq γ]
   filter_upwards
-    [(data.quotient_eq_iff_eventually_lift_eq
+    [(data.zz0c
       (w := Quotient.out (-γ)) (v := -Quotient.out γ)).mp hquot] with n hn
   change data.finiteLiftHom n (Quotient.out (-γ)) =
     -data.finiteLiftHom n (Quotient.out γ)
   rw [hn]
   exact (data.finiteLiftHom n).map_neg _
 
-lemma finiteLift_sub_eventually_eq
+lemma zz1f
     (data : F.StableSubseqData labelFreq) (γ δ : data.Group) :
     ∀ᶠ n in atTop,
       data.finiteLift n (γ - δ) =
@@ -3675,7 +3675,7 @@ lemma finiteLift_sub_eventually_eq
         QuotientAddGroup.mk (Quotient.out γ - Quotient.out δ) := by
     simp [Quotient.out_eq γ, Quotient.out_eq δ]
   filter_upwards
-    [(data.quotient_eq_iff_eventually_lift_eq
+    [(data.zz0c
       (w := Quotient.out (γ - δ))
       (v := Quotient.out γ - Quotient.out δ)).mp hquot] with n hn
   change data.finiteLiftHom n (Quotient.out (γ - δ)) =
@@ -3691,7 +3691,7 @@ lemma finiteLift_sum_eventually_eq
         ∑ i ∈ s, data.finiteLift n (f i) := by
   classical
   refine Finset.induction_on s ?base ?step
-  · filter_upwards [data.finiteLift_zero_eventually_eq_zero] with n hzero
+  · filter_upwards [data.zz0d] with n hzero
     simpa using hzero
   · intro a s ha ih
     filter_upwards
@@ -3707,7 +3707,7 @@ lemma finiteLift_eventually_ne_zero
   · have hγ0 : γ = 0 := by
       have hmk :
           (QuotientAddGroup.mk (Quotient.out γ) : data.Group) = 0 :=
-        (data.quotient_eq_zero_iff_eventually_lift_eq_zero
+        (data.zz04
           (w := Quotient.out γ)).mpr (by
             simpa [finiteLiftHom_apply] using hzero)
       simpa [Quotient.out_eq γ] using hmk
@@ -3722,7 +3722,7 @@ lemma finiteLift_eventually_ne_of_ne
   have hsub : γ - δ ≠ 0 := sub_ne_zero.mpr hγδ
   filter_upwards
     [data.finiteLift_eventually_ne_zero hsub,
-      data.finiteLift_sub_eventually_eq γ δ] with n hn hsubeq heq
+      data.zz1f γ δ] with n hn hsubeq heq
   exact hn (by simpa [heq] using hsubeq)
 
 /-- The finite lift is eventually injective on any fixed finite subset of the
@@ -3790,17 +3790,17 @@ lemma zmod_nsmul_eq_zero_iff_of_prime_not_dvd
   · intro hx
     simp [hx]
 
-lemma quotient_nsmul_eq_zero_iff_eventually_lift_nsmul_eq_zero
+lemma zz2e
     (data : F.StableSubseqData labelFreq)
     (q : ℕ) {w : ExtractionFreeGroup} :
     q • (QuotientAddGroup.mk w : data.Group) = 0 ↔
       ∀ᶠ n in atTop, q • data.finiteLiftHom n w = 0 := by
   rw [← QuotientAddGroup.mk_nsmul
     ((data.seq).eventualKernel data.subseqLabelFreq) w q,
-    data.quotient_eq_zero_iff_eventually_lift_eq_zero]
+    data.zz04]
   simp [AddMonoidHom.map_nsmul]
 
-lemma finiteLiftHom_eventually_eq_zero_of_eventually_nsmul_eq_zero
+lemma zz1z
     (data : F.StableSubseqData labelFreq)
     {q : ℕ} (hq : q ≠ 0) {w : ExtractionFreeGroup}
     (h : ∀ᶠ n in atTop, q • data.finiteLiftHom n w = 0) :
@@ -3828,15 +3828,15 @@ theorem group_isAddTorsionFree
           simp [nsmul_sub, hxy]
         have hlift_q :
             ∀ᶠ n in atTop, q • data.finiteLiftHom n (w - v) = 0 :=
-          (data.quotient_nsmul_eq_zero_iff_eventually_lift_nsmul_eq_zero
+          (data.zz2e
             q).mp hsub_q
         have hlift :
             ∀ᶠ n in atTop, data.finiteLiftHom n (w - v) = 0 :=
-          data.finiteLiftHom_eventually_eq_zero_of_eventually_nsmul_eq_zero
+          data.zz1z
             hq hlift_q
         have hsub :
             (QuotientAddGroup.mk (w - v) : data.Group) = 0 :=
-          (data.quotient_eq_zero_iff_eventually_lift_eq_zero).mpr hlift
+          (data.zz04).mpr hlift
         rw [QuotientAddGroup.mk_sub] at hsub
         exact sub_eq_zero.mp hsub
 
@@ -4068,7 +4068,7 @@ lemma coeff_neg_eq (E : CayleyExtraction S) (γ : E.Group) :
       (fun n =>
         letI : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩;
         normalizedDftCoeff (S.T (E.φ n)) (E.lift n γ)) := by
-    filter_upwards [E.data.finiteLift_neg_eventually_eq γ] with n hneg
+    filter_upwards [E.data.zz32 γ] with n hneg
     have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
     rw [lift, lift, hneg]
     exact normalizedDftCoeff_neg_eq_of_symmetric (S.T_sym (E.φ n)) (E.lift n γ)
@@ -4102,7 +4102,7 @@ lemma coeff_zero_ge_eta (E : CayleyExtraction S) :
         η ≤
           (letI : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩;
             (normalizedDftCoeff (S.T (E.φ n)) (E.lift n 0)).re) := by
-    filter_upwards [E.data.finiteLift_zero_eventually_eq_zero] with n hn
+    filter_upwards [E.data.zz0d] with n hn
     let : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
     have hp_pos : 0 < (S.p (E.φ n) : ℝ) := by
       exact_mod_cast Nat.pos_of_ne_zero (S.prime (E.φ n)).ne_zero
@@ -4431,7 +4431,7 @@ lemma addCharacterValue_zero_point
   simp [addCharacterValue]
 
 @[simp]
-lemma addCharacterValue_add_point
+lemma zz1r
     (E : CayleyExtraction S) (z w : E.CompactAddDual) (γ : E.Group) :
     E.addCharacterValue (z + w) γ =
       E.addCharacterValue z γ * E.addCharacterValue w γ := by
@@ -4457,7 +4457,7 @@ lemma addCharacterValue_nsmul_point
   | zero =>
       simp
   | succ n ih =>
-      rw [succ_nsmul, E.addCharacterValue_add_point, ih, pow_succ]
+      rw [succ_nsmul, E.zz1r, ih, pow_succ]
 
 @[simp]
 lemma addCharacterValue_neg_point
@@ -4472,7 +4472,7 @@ lemma norm_characterValue
   Circle.norm_coe _
 
 @[simp]
-lemma norm_addCharacterValue
+lemma zz08
     (E : CayleyExtraction S) (z : E.CompactAddDual) (γ : E.Group) :
     ‖E.addCharacterValue z γ‖ = 1 := by
   simp [addCharacterValue]
@@ -4489,7 +4489,7 @@ lemma characterValue_continuous
           (ContinuousMonoidHom.isInducing_toContinuousMap
             E.DualDomain Circle).continuous))
 
-lemma addCharacterValue_continuous
+lemma zz33
     (E : CayleyExtraction S) (γ : E.Group) :
     Continuous (fun z : E.CompactAddDual => E.addCharacterValue z γ) := by
   change Continuous (fun z : E.CompactAddDual => E.characterValue z.toMul γ)
@@ -4507,7 +4507,7 @@ lemma integral_addCharacterValue_zero
 /-- Haar orthogonality for a character once a point where it is nontrivial has
 been supplied.  The separate Pontryagin-dual separation theorem should provide
 this witness for every nonzero extraction frequency. -/
-lemma integral_addCharacterValue_eq_zero_of_exists_ne_one
+lemma zz38
     (E : CayleyExtraction S) (γ : E.Group)
     (hne : ∃ y : E.CompactAddDual, E.addCharacterValue y γ ≠ 1) :
     ∫ z : E.CompactAddDual, E.addCharacterValue z γ ∂E.haar = 0 := by
@@ -4526,7 +4526,7 @@ lemma integral_addCharacterValue_eq_zero_of_exists_ne_one
       (∫ z : E.CompactAddDual,
           E.addCharacterValue (y + z) γ ∂E.haar) =
         E.addCharacterValue y γ * I := by
-    simp_rw [E.addCharacterValue_add_point y]
+    simp_rw [E.zz1r y]
     simpa [I] using
       (integral_const_mul (μ := E.haar) (E.addCharacterValue y γ)
         (fun z : E.CompactAddDual => E.addCharacterValue z γ))
@@ -4552,7 +4552,7 @@ lemma integral_addCharacterValue_eq_if_of_separating
   by_cases hγ : γ = 0
   · subst γ
     simp
-  · simp [hγ, E.integral_addCharacterValue_eq_zero_of_exists_ne_one γ (hsep γ hγ)]
+  · simp [hγ, E.zz38 γ (hsep γ hγ)]
 
 lemma exists_dual_point_ne_one
     (E : CayleyExtraction S) {γ : E.Group} (hγ : γ ≠ 0) :
@@ -4742,7 +4742,7 @@ lemma TrigPoly.continuous_evalAdd
           fun z => c * E.addCharacterValue z γ by
         funext z
         exact TrigPoly.evalAdd_single γ c z]
-    exact continuous_const.mul (E.addCharacterValue_continuous γ)
+    exact continuous_const.mul (E.zz33 γ)
 
 @[simp]
 lemma TrigPoly.evalFinite_zero
@@ -4815,13 +4815,13 @@ lemma TrigPoly.indicatorWeightedFiniteAverage_add
   unfold avgZMod
   rw [Finset.sum_add_distrib, mul_add]
 
-lemma avgZMod_stdAddChar_neg_mul_eq_zero_of_ne_zero
+lemma zz1d
     {p : ℕ} [Fact p.Prime] [NeZero p] {r : ZMod p} (hr : r ≠ 0) :
     avgZMod (fun x : ZMod p => ZMod.stdAddChar (-(r * x))) = 0 := by
   unfold avgZMod
   rw [show (∑ x : ZMod p, ZMod.stdAddChar (-(r * x))) = 0 by
     simpa [mul_comm] using
-      sum_stdAddChar_neg_mul_eq_zero_of_ne_zero (p := p) (r := r) hr]
+      zz22 (p := p) (r := r) hr]
   simp
 
 lemma avgZMod_stdAddChar_neg_mul_eq_ite
@@ -4833,7 +4833,7 @@ lemma avgZMod_stdAddChar_neg_mul_eq_ite
     unfold avgZMod
     have hp : (p : ℂ) ≠ 0 := by exact_mod_cast (NeZero.ne p)
     simp [hp]
-  · simp [hr, avgZMod_stdAddChar_neg_mul_eq_zero_of_ne_zero hr]
+  · simp [hr, zz1d hr]
 
 lemma avgZMod_const {p : ℕ} [NeZero p] (c : ℂ) :
     avgZMod (fun _ : ZMod p => c) = c := by
@@ -4845,7 +4845,7 @@ lemma normalizedDftFunction_eq_avgZMod {p : ℕ} [NeZero p]
     (f : ZMod p → ℂ) (r : ZMod p) :
     normalizedDftFunction f r =
       avgZMod fun x : ZMod p => ZMod.stdAddChar (-(x * r)) * f x := by
-  rw [normalizedDftFunction_eq_sum]
+  rw [zz00]
   rfl
 
 lemma TrigPoly.finiteAverage_single_eq_coeff_of_lift_eq_zero
@@ -4863,10 +4863,10 @@ lemma TrigPoly.finiteAverage_single_eq_zero_of_lift_ne_zero
   have : Fact (S.p (E.φ n)).Prime := ⟨S.prime (E.φ n)⟩
   have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
   rw [TrigPoly.finiteAverage]
-  simp [TrigPoly.evalFinite_single, avgZMod_const_mul,
-    avgZMod_stdAddChar_neg_mul_eq_zero_of_ne_zero hγ]
+  simp [TrigPoly.evalFinite_single, zz1k,
+    zz1d hγ]
 
-lemma TrigPoly.normalizedDftFunction_evalFinite_single
+lemma TrigPoly.zz2d
     {E : CayleyExtraction S} (γ : E.Group) (c : ℂ) (n : ℕ)
     [Fact (S.p (E.φ n)).Prime] [NeZero (S.p (E.φ n))]
     (r : ZMod (S.p (E.φ n))) :
@@ -4904,7 +4904,7 @@ lemma TrigPoly.normalizedDftFunction_evalFinite_single
       c * avgZMod
         (fun x : ZMod (S.p (E.φ n)) =>
           ZMod.stdAddChar (-((r + E.lift n γ) * x))) := by
-          rw [avgZMod_const_mul]
+          rw [zz1k]
     _ = if r + E.lift n γ = 0 then c else 0 := by
           rw [avgZMod_stdAddChar_neg_mul_eq_ite]
           by_cases h : r + E.lift n γ = 0 <;> simp [h]
@@ -4934,7 +4934,7 @@ lemma TrigPoly.indicatorWeightedFiniteAverage_single
         funext x
         simp [TrigPoly.evalFinite_single]
         ring_nf]
-  rw [avgZMod_const_mul]
+  rw [zz1k]
   congr 1
 
 lemma TrigPoly.indicatorCoeffFunctional_add
@@ -4997,7 +4997,7 @@ lemma TrigPoly.normalizedDftFunction_evalFinite
       Finsupp.sum (P + Q) (fun γ c => h γ c)
     rw [Finsupp.sum_hom_add_index]
   · intro γ c
-    simpa using TrigPoly.normalizedDftFunction_evalFinite_single
+    simpa using TrigPoly.zz2d
       (E := E) γ c n r
 
 lemma TrigPoly.sum_if_neg_lift_add_eq_zero_eq_apply_of_injOn
@@ -5034,7 +5034,7 @@ lemma TrigPoly.finiteAverage_single_zero_eventually_eq_coeff
     ∀ᶠ n in atTop,
       TrigPoly.finiteAverage
           (Finsupp.single (0 : E.Group) c : E.TrigPoly) n = c := by
-  filter_upwards [E.data.finiteLift_zero_eventually_eq_zero] with n hn
+  filter_upwards [E.data.zz0d] with n hn
   exact TrigPoly.finiteAverage_single_eq_coeff_of_lift_eq_zero
     (E := E) (0 : E.Group) c n hn
 
@@ -5044,7 +5044,7 @@ lemma finiteLift_eventually_ne_zero
     ∀ᶠ n in atTop, E.lift n γ ≠ 0 :=
   E.data.finiteLift_eventually_ne_zero hγ
 
-lemma TrigPoly.finiteAverage_single_eq_zero_eventually_of_ne_zero
+lemma TrigPoly.zz3h
     (E : CayleyExtraction S) {γ : E.Group}
     (hγ : γ ≠ 0) (c : ℂ) :
     ∀ᶠ n in atTop,
@@ -5055,7 +5055,7 @@ lemma TrigPoly.finiteAverage_single_eq_zero_eventually_of_ne_zero
 
 /-- Along relation-stable extraction data, finite averages of lifted
 trigonometric polynomials are eventually their zero-frequency coefficient. -/
-lemma TrigPoly.finiteAverage_eventually_eq_zeroCoeff
+lemma TrigPoly.zz2w
     (E : CayleyExtraction S) (P : E.TrigPoly) :
     ∀ᶠ n in atTop,
       TrigPoly.finiteAverage P n = P (0 : E.Group) := by
@@ -5071,7 +5071,7 @@ lemma TrigPoly.finiteAverage_eventually_eq_zeroCoeff
       simpa [Finsupp.single_eq_same] using
         TrigPoly.finiteAverage_single_zero_eventually_eq_coeff E c
     · filter_upwards
-        [TrigPoly.finiteAverage_single_eq_zero_eventually_of_ne_zero E hγ c] with n hn
+        [TrigPoly.zz3h E hγ c] with n hn
       rw [hn]
       exact (Finsupp.single_eq_of_ne (Ne.symm hγ) :
         (Finsupp.single γ c : E.TrigPoly) (0 : E.Group) = 0).symm
@@ -5083,18 +5083,18 @@ lemma TrigPoly.finiteAverage_tendsto_zeroCoeff
   have h :
       (fun _ : ℕ => P (0 : E.Group)) =ᶠ[atTop]
         fun n => TrigPoly.finiteAverage P n := by
-    filter_upwards [TrigPoly.finiteAverage_eventually_eq_zeroCoeff E P] with n hn
+    filter_upwards [TrigPoly.zz2w E P] with n hn
     exact hn.symm
   exact tendsto_const_nhds.congr' h
 
-lemma TrigPoly.finiteAverage_tendsto_compactAverage
+lemma TrigPoly.zz34
     (E : CayleyExtraction S) (P : E.TrigPoly) :
     Tendsto (fun n => TrigPoly.finiteAverage P n) atTop
       (𝓝 (TrigPoly.compactAverage P)) := by
   simpa [TrigPoly.compactAverage] using
     TrigPoly.finiteAverage_tendsto_zeroCoeff E P
 
-lemma TrigPoly.indicatorWeightedFiniteAverage_tendsto_coeffFunctional
+lemma TrigPoly.zz0f
     (E : CayleyExtraction S) (P : E.TrigPoly) :
     Tendsto
       (fun n => TrigPoly.indicatorWeightedFiniteAverage P n)
@@ -5359,7 +5359,7 @@ lemma sum_product_const_mul_star
   intro x _hx
   rw [← Finset.mul_sum]
 
-lemma fejerTrigPoly_compactAverage_eq_one_of_nonempty
+lemma zz01
     (E : CayleyExtraction S) (Q : Finset E.Group) (hQ : Q ≠ ∅) :
     TrigPoly.compactAverage (E.fejerTrigPoly Q) = 1 := by
   classical
@@ -5374,7 +5374,7 @@ lemma fejerTrigPoly_compactAverage_eq_one_of_nonempty
   rw [Finset.sum_product]
   simp [Finsupp.single_apply, sub_eq_zero, hcard_ne]
 
-lemma shiftedFejerTrigPoly_compactAverage_eq_one_of_nonempty
+lemma zz0e
     (E : CayleyExtraction S) (Q : Finset E.Group) (z : E.CompactAddDual)
     (hQ : Q ≠ ∅) :
     TrigPoly.compactAverage (E.shiftedFejerTrigPoly Q z) = 1 := by
@@ -5382,7 +5382,7 @@ lemma shiftedFejerTrigPoly_compactAverage_eq_one_of_nonempty
   rw [E.shiftedFejerTrigPoly_apply Q z 0]
   have hfejer0 : (E.fejerTrigPoly Q) (0 : E.Group) = 1 := by
     simpa [TrigPoly.compactAverage] using
-      E.fejerTrigPoly_compactAverage_eq_one_of_nonempty Q hQ
+      E.zz01 Q hQ
   rw [hfejer0]
   simp
 
@@ -5395,7 +5395,7 @@ lemma fejerTrigPoly_apply_sum
   rw [Finsupp.finsetSum_apply]
   simp [Finsupp.single_apply]
 
-lemma fejerTrigPoly_apply_filter_card
+lemma zz09
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group) :
     (E.fejerTrigPoly Q) γ =
       ((pairFiber Q γ).card : ℂ) *
@@ -5462,15 +5462,15 @@ lemma pairFiber_card_neg
 lemma fejerTrigPoly_apply_neg
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group) :
     (E.fejerTrigPoly Q) (-γ) = (E.fejerTrigPoly Q) γ := by
-  rw [E.fejerTrigPoly_apply_filter_card Q (-γ),
-    E.fejerTrigPoly_apply_filter_card Q γ, E.pairFiber_card_neg Q γ]
+  rw [E.zz09 Q (-γ),
+    E.zz09 Q γ, E.pairFiber_card_neg Q γ]
 
-lemma fejerTrigPoly_apply_re_eq_pairRatio
+lemma zz05
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group) :
     ((E.fejerTrigPoly Q) γ).re =
       ((pairFiber Q γ).card : ℝ) / (Q.card : ℝ) := by
   let fiber := pairFiber Q γ
-  rw [E.fejerTrigPoly_apply_filter_card]
+  rw [E.zz09]
   change (((fiber.card : ℂ) * (Q.card : ℂ)⁻¹).re) =
     (fiber.card : ℝ) / (Q.card : ℝ)
   have hcast :
@@ -5485,11 +5485,11 @@ lemma fejerTrigPoly_apply_re_eq_pairRatio
   rw [hcast]
   simp
 
-lemma fejerTrigPoly_apply_im_eq_zero
+lemma zz0w
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group) :
     ((E.fejerTrigPoly Q) γ).im = 0 := by
   let fiber := pairFiber Q γ
-  rw [E.fejerTrigPoly_apply_filter_card]
+  rw [E.zz09]
   change (((fiber.card : ℂ) * (Q.card : ℂ)⁻¹).im) = 0
   have hcast :
       ((fiber.card : ℂ) * (Q.card : ℂ)⁻¹) =
@@ -5503,16 +5503,16 @@ lemma fejerTrigPoly_apply_im_eq_zero
   rw [hcast]
   simp
 
-lemma fejerTrigPoly_apply_re_nonneg
+lemma zz2m
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group) :
     0 ≤ ((E.fejerTrigPoly Q) γ).re := by
-  rw [E.fejerTrigPoly_apply_re_eq_pairRatio]
+  rw [E.zz05]
   positivity
 
-lemma fejerTrigPoly_apply_re_le_one
+lemma zz2n
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group) :
     ((E.fejerTrigPoly Q) γ).re ≤ 1 := by
-  rw [E.fejerTrigPoly_apply_re_eq_pairRatio]
+  rw [E.zz05]
   exact div_le_one_of_le₀
     (by exact_mod_cast PairCoeffRealBound.pairFilter_card_le Q γ)
     (Nat.cast_nonneg Q.card)
@@ -5553,7 +5553,7 @@ lemma fejerCoeffBound_of_pairCoeffBound
     (hM : E.FejerPairCoeffBound Q B M) :
     E.FejerCoeffBound Q B M := by
   intro γ hγ
-  rw [E.fejerTrigPoly_apply_filter_card]
+  rw [E.zz09]
   exact hM γ hγ
 
 lemma fejerPairCoeffBound_of_realBound
@@ -5597,7 +5597,7 @@ lemma fejerPairCoeffRealBound_of_lowerBound
     E.FejerPairCoeffRealBound Q B M :=
   PairCoeffRealBound.of_lowerBound hQ hM
 
-lemma fejerCoeffBound_of_pairCoeffLowerBound
+lemma zz2i
     (E : CayleyExtraction S) {Q B : Finset E.Group} {M : ℝ}
     (hQ : Q ≠ ∅) (hM : E.FejerPairCoeffLowerBound Q B M) :
     E.FejerCoeffBound Q B M :=
@@ -5609,9 +5609,9 @@ lemma fejerNegCoeffBound_of_pairCoeffLowerBound_neg
     (hQ : Q ≠ ∅) (hM : E.FejerPairCoeffLowerBound Q (B.image Neg.neg) M) :
     E.FejerNegCoeffBound Q B M :=
   E.fejerNegCoeffBound_of_coeffBound_neg
-    (E.fejerCoeffBound_of_pairCoeffLowerBound hQ hM)
+    (E.zz2i hQ hM)
 
-lemma fejerTrigPoly_evalFinite_eventually_eq
+lemma zz0p
     (E : CayleyExtraction S) (Q : Finset E.Group) :
     ∀ᶠ n in atTop,
       ∀ x : ZMod (S.p (E.φ n)),
@@ -5625,7 +5625,7 @@ lemma fejerTrigPoly_evalFinite_eventually_eq
             E.lift n pair.1 - E.lift n pair.2 := by
     rw [(Q.product Q).eventually_all]
     intro pair _hpair
-    exact E.data.finiteLift_sub_eventually_eq pair.1 pair.2
+    exact E.data.zz1f pair.1 pair.2
   filter_upwards [hpairs] with n hn x
   have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
   unfold fejerTrigPoly
@@ -5675,7 +5675,7 @@ lemma shiftedFejerTrigPoly_evalFinite_eventually_eq
             E.lift n pair.1 - E.lift n pair.2 := by
     rw [(Q.product Q).eventually_all]
     intro pair _hpair
-    exact E.data.finiteLift_sub_eventually_eq pair.1 pair.2
+    exact E.data.zz1f pair.1 pair.2
   filter_upwards [hpairs] with n hn x
   have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
   unfold shiftedFejerTrigPoly
@@ -5722,14 +5722,14 @@ lemma finiteFejerKernelAverage_eventually_eq
     ∀ᶠ n in atTop,
       E.finiteFejerKernelAverage Q n =
         TrigPoly.finiteAverage (E.fejerTrigPoly Q) n := by
-  filter_upwards [E.fejerTrigPoly_evalFinite_eventually_eq Q] with n hn
+  filter_upwards [E.zz0p Q] with n hn
   have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
   unfold finiteFejerKernelAverage TrigPoly.finiteAverage
   apply congrArg (fun f : ZMod (S.p (E.φ n)) → ℂ => avgZMod f)
   funext x
   exact (hn x).symm
 
-lemma normalizedDftFunction_finiteFejerKernel_eventually_eq
+lemma zz0h
     (E : CayleyExtraction S) (Q : Finset E.Group) :
     ∀ᶠ n in atTop,
       ∀ r : ZMod (S.p (E.φ n)),
@@ -5737,7 +5737,7 @@ lemma normalizedDftFunction_finiteFejerKernel_eventually_eq
           normalizedDftFunction (E.finiteFejerKernel Q n) r) =
           (E.fejerTrigPoly Q).sum fun γ c =>
             if r + E.lift n γ = 0 then c else 0 := by
-  filter_upwards [E.fejerTrigPoly_evalFinite_eventually_eq Q] with n hn r
+  filter_upwards [E.zz0p Q] with n hn r
   have : Fact (S.p (E.φ n)).Prime := ⟨S.prime (E.φ n)⟩
   have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
   have hfun :
@@ -5750,7 +5750,7 @@ lemma normalizedDftFunction_finiteFejerKernel_eventually_eq
   exact TrigPoly.normalizedDftFunction_evalFinite
     (E := E) (E.fejerTrigPoly Q) n r
 
-lemma normalizedDftFunction_finiteFejerKernel_at_neg_lift_eventually_eq_coeff
+lemma zz0s
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group) :
     ∀ᶠ n in atTop,
       (letI : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩;
@@ -5758,23 +5758,23 @@ lemma normalizedDftFunction_finiteFejerKernel_at_neg_lift_eventually_eq_coeff
         (E.fejerTrigPoly Q) γ := by
   let P : E.TrigPoly := E.fejerTrigPoly Q
   filter_upwards
-    [E.normalizedDftFunction_finiteFejerKernel_eventually_eq Q,
+    [E.zz0h Q,
       E.data.finiteLift_eventually_injOn_finset (insert γ P.support)] with n hfourier hinj
   have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
   rw [hfourier (-E.lift n γ)]
   exact TrigPoly.sum_if_neg_lift_add_eq_zero_eq_apply_of_injOn
     (E := E) P n γ hinj
 
-lemma normalizedDftFunction_finiteFejerKernel_at_lift_eventually_eq_coeff
+lemma zz17
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group) :
     ∀ᶠ n in atTop,
       (letI : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩;
         normalizedDftFunction (E.finiteFejerKernel Q n) (E.lift n γ)) =
         (E.fejerTrigPoly Q) (-γ) := by
   filter_upwards
-    [E.normalizedDftFunction_finiteFejerKernel_at_neg_lift_eventually_eq_coeff
+    [E.zz0s
         Q (-γ),
-      E.data.finiteLift_neg_eventually_eq γ] with n hcoeff hneg
+      E.data.zz32 γ] with n hcoeff hneg
   have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
   have hfreq : -E.lift n (-γ) = E.lift n γ := by
     rw [lift, hneg]
@@ -5783,29 +5783,29 @@ lemma normalizedDftFunction_finiteFejerKernel_at_lift_eventually_eq_coeff
   rw [← hfreq]
   exact hcoeff
 
-lemma norm_one_sub_normalizedDftFunction_finiteFejerKernel_at_lift_eventually_le
+lemma zz0l
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group)
     {M : ℝ} (hM : ‖1 - (E.fejerTrigPoly Q) (-γ)‖ ≤ M) :
     ∀ᶠ n in atTop,
       (letI : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩;
         ‖1 - normalizedDftFunction (E.finiteFejerKernel Q n) (E.lift n γ)‖) ≤ M := by
   filter_upwards
-    [E.normalizedDftFunction_finiteFejerKernel_at_lift_eventually_eq_coeff
+    [E.zz17
       Q γ] with n hn
   rw [hn]
   exact hM
 
-lemma finiteFejerKernelAverage_eventually_eq_one
+lemma zz0b
     (E : CayleyExtraction S) (Q : Finset E.Group) (hQ : Q ≠ ∅) :
     ∀ᶠ n in atTop, E.finiteFejerKernelAverage Q n = 1 := by
   let P : E.TrigPoly := E.fejerTrigPoly Q
   filter_upwards
     [E.finiteFejerKernelAverage_eventually_eq Q,
-      TrigPoly.finiteAverage_eventually_eq_zeroCoeff E P] with n hkernel hpoly
+      TrigPoly.zz2w E P] with n hkernel hpoly
   rw [hkernel, hpoly]
-  exact E.fejerTrigPoly_compactAverage_eq_one_of_nonempty Q hQ
+  exact E.zz01 Q hQ
 
-lemma finiteFejerKernel_re_nonneg
+lemma zz3b
     (E : CayleyExtraction S) (Q : Finset E.Group) (n : ℕ)
     (x : ZMod (S.p (E.φ n))) :
     0 ≤ (E.finiteFejerKernel Q n x).re := by
@@ -5883,7 +5883,7 @@ lemma normalizedDftFunction_eq_avgZMod {p : ℕ} [NeZero p]
     (f : ZMod p → ℂ) (r : ZMod p) :
     normalizedDftFunction f r =
       avgZMod fun x : ZMod p => ZMod.stdAddChar (-(x * r)) * f x := by
-  rw [normalizedDftFunction_eq_sum]
+  rw [zz00]
   rfl
 
 lemma avgZMod_comm {p : ℕ} [NeZero p] (F : ZMod p → ZMod p → ℂ) :
@@ -5949,7 +5949,7 @@ lemma normalizedDftFunction_avgConvolution {p : ℕ} [NeZero p]
               ZMod.stdAddChar (-(x * r)) * (f (x - y) * g y))) := by
           congr 1
           funext x
-          rw [avgZMod_const_mul]
+          rw [zz1k]
     _ =
       avgZMod
         (fun y : ZMod p =>
@@ -5998,7 +5998,7 @@ lemma normalizedDftFunction_avgConvolution {p : ℕ} [NeZero p]
                   rw [← normalizedDftFunction_eq_avgZMod]
                 rw [hshift]
     _ = normalizedDftFunction f r * normalizedDftFunction g r := by
-          rw [avgZMod_const_mul]
+          rw [zz1k]
           rw [← normalizedDftFunction_eq_avgZMod]
 
 lemma norm_normalizedDftFunction_le_norm_average
@@ -6024,7 +6024,7 @@ lemma norm_normalizedDftFunction_le_norm_average
     _ = ((p : ℝ)⁻¹) * ∑ x : ZMod p, ‖f x‖ := by
           rw [norm_inv, Complex.norm_natCast]
 
-lemma norm_avgConvolution_indicator_le_of_kernel_norm_average_le_one
+lemma zz1n
     {p : ℕ} [NeZero p] (T : Finset (ZMod p)) (K : ZMod p → ℂ)
     (hK_norm_avg : ((p : ℝ)⁻¹) * ∑ y : ZMod p, ‖K y‖ ≤ 1) :
     ∀ x : ZMod p, ‖avgConvolution (indicatorC T) K x‖ ≤ 1 := by
@@ -6057,7 +6057,7 @@ lemma norm_avgConvolution_indicator_le_of_kernel_norm_average_le_one
           rw [norm_inv, Complex.norm_natCast]
     _ ≤ 1 := hK_norm_avg
 
-lemma kernel_norm_average_eq_one_of_real_nonneg_avg_one
+lemma zz0r
     {p : ℕ} [NeZero p] (K : ZMod p → ℂ)
     (hK_nonneg : ∀ y, 0 ≤ (K y).re)
     (hK_im : ∀ y, (K y).im = 0)
@@ -6086,17 +6086,17 @@ lemma kernel_norm_average_eq_one_of_real_nonneg_avg_one
           rw [← hnorm, abs_of_nonneg (hK_nonneg y)]
     _ = 1 := havg_re
 
-lemma norm_avgConvolution_indicator_le_of_kernel_real_nonneg_avg_one
+lemma zz1m
     {p : ℕ} [NeZero p] (T : Finset (ZMod p)) (K : ZMod p → ℂ)
     (hK_nonneg : ∀ y, 0 ≤ (K y).re)
     (hK_im : ∀ y, (K y).im = 0)
     (hK_avg : avgZMod K = 1) :
     ∀ x : ZMod p, ‖avgConvolution (indicatorC T) K x‖ ≤ 1 :=
-  norm_avgConvolution_indicator_le_of_kernel_norm_average_le_one T K
-    ((kernel_norm_average_eq_one_of_real_nonneg_avg_one
+  zz1n T K
+    ((zz0r
       K hK_nonneg hK_im hK_avg).le)
 
-lemma norm_normalizedDftFunction_le_one_of_kernel_real_nonneg_avg_one
+lemma zz1i
     {p : ℕ} [NeZero p] (K : ZMod p → ℂ)
     (hK_nonneg : ∀ y, 0 ≤ (K y).re)
     (hK_im : ∀ y, (K y).im = 0)
@@ -6104,7 +6104,7 @@ lemma norm_normalizedDftFunction_le_one_of_kernel_real_nonneg_avg_one
     (r : ZMod p) :
     ‖normalizedDftFunction K r‖ ≤ 1 :=
   (norm_normalizedDftFunction_le_norm_average K r).trans_eq
-    (kernel_norm_average_eq_one_of_real_nonneg_avg_one
+    (zz0r
       K hK_nonneg hK_im hK_avg)
 
 namespace CayleyExtraction
@@ -6171,8 +6171,8 @@ lemma finiteComplementWeightedAverage_tendsto
       (𝓝 (TrigPoly.compactAverage P -
         TrigPoly.indicatorCoeffFunctional P)) := by
   have hdiff :=
-    (TrigPoly.finiteAverage_tendsto_compactAverage E P).sub
-      (TrigPoly.indicatorWeightedFiniteAverage_tendsto_coeffFunctional E P)
+    (TrigPoly.zz34 E P).sub
+      (TrigPoly.zz0f E P)
   exact hdiff.congr'
     (by
       filter_upwards [E.finiteComplementWeightedAverage_eventually_eq P] with n hn
@@ -6218,7 +6218,7 @@ lemma finiteComplementFejerAverage_eventually_eq
       E.finiteComplementFejerAverage Q n =
         TrigPoly.finiteAverage (E.fejerTrigPoly Q) n -
           TrigPoly.indicatorWeightedFiniteAverage (E.fejerTrigPoly Q) n := by
-  filter_upwards [E.fejerTrigPoly_evalFinite_eventually_eq Q] with n hn
+  filter_upwards [E.zz0p Q] with n hn
   have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
   unfold finiteComplementFejerAverage TrigPoly.finiteAverage
     TrigPoly.indicatorWeightedFiniteAverage
@@ -6253,25 +6253,25 @@ lemma finiteComplementFejerAverage_tendsto
       (𝓝 (TrigPoly.compactAverage (E.fejerTrigPoly Q) -
         TrigPoly.indicatorCoeffFunctional (E.fejerTrigPoly Q))) := by
   have hdiff :=
-    (TrigPoly.finiteAverage_tendsto_compactAverage E
+    (TrigPoly.zz34 E
       (E.fejerTrigPoly Q)).sub
-      (TrigPoly.indicatorWeightedFiniteAverage_tendsto_coeffFunctional E
+      (TrigPoly.zz0f E
         (E.fejerTrigPoly Q))
   exact hdiff.congr'
     (by
       filter_upwards [E.finiteComplementFejerAverage_eventually_eq Q] with n hn
       exact hn.symm)
 
-lemma finiteComplementFejerAverage_tendsto_one_sub_indicatorCoeffFunctional
+lemma zz0y
     (E : CayleyExtraction S) (Q : Finset E.Group) (hQ : Q ≠ ∅) :
     Tendsto
       (fun n => E.finiteComplementFejerAverage Q n)
       atTop
       (𝓝 (1 - TrigPoly.indicatorCoeffFunctional (E.fejerTrigPoly Q))) := by
-  simpa [E.fejerTrigPoly_compactAverage_eq_one_of_nonempty Q hQ] using
+  simpa [E.zz01 Q hQ] using
     E.finiteComplementFejerAverage_tendsto Q
 
-lemma finiteComplementFejerAverage_re_le_fejerAverage_re
+lemma zz3f
     (E : CayleyExtraction S) (Q : Finset E.Group) (n : ℕ) :
     (E.finiteComplementFejerAverage Q n).re ≤
       (E.finiteFejerKernelAverage Q n).re := by
@@ -6280,30 +6280,30 @@ lemma finiteComplementFejerAverage_re_le_fejerAverage_re
   refine avgZMod_re_le ?_
   intro x
   by_cases hx : x ∈ S.T (E.φ n)
-  · simp [indicatorC, hx, E.finiteFejerKernel_re_nonneg Q n x]
+  · simp [indicatorC, hx, E.zz3b Q n x]
   · simp [indicatorC, hx]
 
 lemma finiteComplementFejerAverage_re_le_one_eventually
     (E : CayleyExtraction S) (Q : Finset E.Group) (hQ : Q ≠ ∅) :
     ∀ᶠ n in atTop,
       (E.finiteComplementFejerAverage Q n).re ≤ 1 := by
-  filter_upwards [E.finiteFejerKernelAverage_eventually_eq_one Q hQ] with n havg
-  exact (E.finiteComplementFejerAverage_re_le_fejerAverage_re Q n).trans_eq
+  filter_upwards [E.zz0b Q hQ] with n havg
+  exact (E.zz3f Q n).trans_eq
     (by simp [havg])
 
 lemma finiteSmooth_norm_le_one_eventually
     (E : CayleyExtraction S) (Q : Finset E.Group) (hQ : Q ≠ ∅) :
     ∀ᶠ n in atTop,
       ∀ z : ZMod (S.p (E.φ n)), ‖E.finiteSmooth Q n z‖ ≤ 1 := by
-  filter_upwards [E.finiteFejerKernelAverage_eventually_eq_one Q hQ] with n havg z
+  filter_upwards [E.zz0b Q hQ] with n havg z
   have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
-  refine norm_avgConvolution_indicator_le_of_kernel_real_nonneg_avg_one
+  refine zz1m
     (S.T (E.φ n)) (E.finiteFejerKernel Q n)
-    (E.finiteFejerKernel_re_nonneg Q n)
+    (E.zz3b Q n)
     (E.finiteFejerKernel_im_eq_zero Q n) ?_ z
   simpa [finiteFejerKernelAverage] using havg
 
-lemma normalizedDftFunction_finiteSmooth
+lemma zz3j
     (E : CayleyExtraction S) (Q : Finset E.Group) (n : ℕ)
     [NeZero (S.p (E.φ n))]
     (r : ZMod (S.p (E.φ n))) :
@@ -6384,7 +6384,7 @@ lemma finiteDftWeightedTrigPoly_apply
       rw [hleft, hright]
       simp
 
-lemma normalizedDftFunction_evalFinite_finiteDftWeightedTrigPoly
+lemma zz29
     (E : CayleyExtraction S) (P : E.TrigPoly) (n : ℕ)
     [Fact (S.p (E.φ n)).Prime] [NeZero (S.p (E.φ n))]
     (r : ZMod (S.p (E.φ n))) :
@@ -6426,7 +6426,7 @@ lemma normalizedDftFunction_evalFinite_finiteDftWeightedTrigPoly
     ring
   · intro γ c
     rw [E.finiteDftWeightedTrigPoly_single γ c n]
-    rw [TrigPoly.normalizedDftFunction_evalFinite_single]
+    rw [TrigPoly.zz2d]
     by_cases hγ : r + E.lift n γ = 0
     · have hr : r = -E.lift n γ := eq_neg_of_add_eq_zero_left hγ
       simp [hr]
@@ -6446,27 +6446,27 @@ lemma finiteSmoothModelTrigPoly_apply
           (E.fejerTrigPoly Q) γ) := by
   simp [finiteSmoothModelTrigPoly, E.finiteDftWeightedTrigPoly_apply]
 
-lemma finiteSmooth_eq_evalFinite_finiteSmoothModelTrigPoly_eventually
+lemma zz1j
     (E : CayleyExtraction S) (Q : Finset E.Group) :
     ∀ᶠ n in atTop,
       ∀ x : ZMod (S.p (E.φ n)),
         E.finiteSmooth Q n x =
           TrigPoly.evalFinite (E.finiteSmoothModelTrigPoly Q n) n x := by
   filter_upwards
-    [E.normalizedDftFunction_finiteFejerKernel_eventually_eq Q] with n hK x
+    [E.zz0h Q] with n hK x
   have : Fact (S.p (E.φ n)).Prime := ⟨S.prime (E.φ n)⟩
   have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
-  rw [function_eq_sum_normalizedDftFunction (p := S.p (E.φ n))
+  rw [zz07 (p := S.p (E.φ n))
       (E.finiteSmooth Q n) x]
-  rw [function_eq_sum_normalizedDftFunction (p := S.p (E.φ n))
+  rw [zz07 (p := S.p (E.φ n))
       (fun x : ZMod (S.p (E.φ n)) =>
         TrigPoly.evalFinite (E.finiteSmoothModelTrigPoly Q n) n x) x]
   refine Finset.sum_congr rfl ?_
   intro r _hr
   congr 1
-  rw [E.normalizedDftFunction_finiteSmooth Q n r, hK r]
+  rw [E.zz3j Q n r, hK r]
   rw [finiteSmoothModelTrigPoly,
-    E.normalizedDftFunction_evalFinite_finiteDftWeightedTrigPoly
+    E.zz29
       (E.fejerTrigPoly Q) n r]
 
 lemma normalizedDftFunction_indicator_sub_finiteSmooth
@@ -6478,7 +6478,7 @@ lemma normalizedDftFunction_indicator_sub_finiteSmooth
           indicatorC (S.T (E.φ n)) z - E.finiteSmooth Q n z) r =
       normalizedDftCoeff (S.T (E.φ n)) r *
         (1 - normalizedDftFunction (E.finiteFejerKernel Q n) r) := by
-  rw [normalizedDftFunction_sub, E.normalizedDftFunction_finiteSmooth Q n r]
+  rw [normalizedDftFunction_sub, E.zz3j Q n r]
   simp [normalizedDftCoeff]
   ring
 
@@ -6489,7 +6489,7 @@ noncomputable def compactSmoothTrigPoly
   ∑ γ ∈ (E.fejerTrigPoly Q).support,
     Finsupp.single γ ((E.fejerTrigPoly Q) γ * E.coeff (-γ))
 
-lemma compactSmoothTrigPoly_apply
+lemma zz0a
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group) :
     E.compactSmoothTrigPoly Q γ =
       (E.fejerTrigPoly Q) γ * E.coeff (-γ) := by
@@ -6515,7 +6515,7 @@ lemma compactSmoothTrigPoly_apply
         exact hγ hδ
       exact Finsupp.single_eq_of_ne (Ne.symm hδγ)
 
-lemma finiteSmoothModelTrigPoly_apply_tendsto_compactSmoothTrigPoly
+lemma zz1u
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group) :
     Tendsto
       (fun n => E.finiteSmoothModelTrigPoly Q n γ)
@@ -6528,7 +6528,7 @@ lemma finiteSmoothModelTrigPoly_apply_tendsto_compactSmoothTrigPoly
           normalizedDftCoeff (S.T (E.φ n)) (-E.lift n γ))
         atTop (𝓝 (E.coeff (-γ))) := by
     refine hcoeff.congr' ?_
-    filter_upwards [E.data.finiteLift_neg_eventually_eq γ] with n hneg
+    filter_upwards [E.data.zz32 γ] with n hneg
     have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
     simp [lift, hneg]
     rfl
@@ -6540,7 +6540,7 @@ lemma finiteSmoothModelTrigPoly_apply_tendsto_compactSmoothTrigPoly
   have htarget :
       E.coeff (-γ) * (E.fejerTrigPoly Q γ) =
         E.compactSmoothTrigPoly Q γ := by
-    rw [E.compactSmoothTrigPoly_apply Q γ]
+    rw [E.zz0a Q γ]
     ring
   have hprod' := hprod.congr' (by
     filter_upwards with n
@@ -6612,17 +6612,17 @@ lemma TrigPoly.evalAdd_im_eq_zero_of_apply_neg_eq_self
 lemma compactSmoothTrigPoly_apply_neg
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group) :
     E.compactSmoothTrigPoly Q (-γ) = E.compactSmoothTrigPoly Q γ := by
-  rw [E.compactSmoothTrigPoly_apply Q (-γ),
-    E.compactSmoothTrigPoly_apply Q γ,
+  rw [E.zz0a Q (-γ),
+    E.zz0a Q γ,
     E.fejerTrigPoly_apply_neg Q γ]
   simp [E.coeff_neg_eq γ]
 
 lemma compactSmoothTrigPoly_apply_im_eq_zero
     (E : CayleyExtraction S) (Q : Finset E.Group) (γ : E.Group) :
     (E.compactSmoothTrigPoly Q γ).im = 0 := by
-  rw [E.compactSmoothTrigPoly_apply Q γ]
+  rw [E.zz0a Q γ]
   have hK : ((E.fejerTrigPoly Q) γ).im = 0 :=
-    E.fejerTrigPoly_apply_im_eq_zero Q γ
+    E.zz0w Q γ
   have hcoeff : (E.coeff (-γ)).im = 0 := E.coeff_im_eq_zero (-γ)
   simp [Complex.mul_im, hK, hcoeff]
 
@@ -6679,9 +6679,9 @@ lemma compactSmoothReal_eq_sum_of_support_subset
   change (E.compactSmoothTrigPoly Q γ * E.addCharacterValue z γ).re =
     (E.fejerTrigPoly Q γ).re * (E.coeff γ).re *
       (E.addCharacterValue z γ).re
-  rw [E.compactSmoothTrigPoly_apply Q γ, E.coeff_neg_eq γ]
+  rw [E.zz0a Q γ, E.coeff_neg_eq γ]
   have hKim : ((E.fejerTrigPoly Q) γ).im = 0 :=
-    E.fejerTrigPoly_apply_im_eq_zero Q γ
+    E.zz0w Q γ
   have hAim : (E.coeff γ).im = 0 := E.coeff_im_eq_zero γ
   simp [Complex.mul_re, Complex.mul_im, hKim, hAim, mul_assoc]
 
@@ -6710,7 +6710,7 @@ lemma smoothedCoeffFunctional_zero
 /-- Fejér smoothing is spectrally close to the original indicator once the
 chosen Fejér polynomial is close to `1` on the extracted large-spectrum
 generators.  The small-spectrum branch gives the explicit `2 / q` term. -/
-lemma spectralBound_indicator_sub_finiteSmooth_eventually
+lemma zz37
     (E : CayleyExtraction S) (q : ℕ+) (Q : Finset E.Group) (hQ : Q ≠ ∅)
     {M : ℝ}
     (hM : ∀ γ ∈ E.data.largeSpectrumGenerators q,
@@ -6731,18 +6731,18 @@ lemma spectralBound_indicator_sub_finiteSmooth_eventually
               (E.lift n γ)‖) ≤ M := by
     rw [(E.data.largeSpectrumGenerators q).eventually_all]
     intro γ hγ
-    exact E.norm_one_sub_normalizedDftFunction_finiteFejerKernel_at_lift_eventually_le
+    exact E.zz0l
       Q γ (hM γ hγ)
   have hfejerNorm :
       ∀ᶠ n in atTop,
         ∀ r : ZMod (S.p (E.φ n)),
           (letI : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩;
             ‖normalizedDftFunction (E.finiteFejerKernel Q n) r‖) ≤ 1 := by
-    filter_upwards [E.finiteFejerKernelAverage_eventually_eq_one Q hQ] with n havg r
+    filter_upwards [E.zz0b Q hQ] with n havg r
     have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
-    refine norm_normalizedDftFunction_le_one_of_kernel_real_nonneg_avg_one
+    refine zz1i
       (E.finiteFejerKernel Q n)
-      (E.finiteFejerKernel_re_nonneg Q n)
+      (E.zz3b Q n)
       (E.finiteFejerKernel_im_eq_zero Q n) ?_ r
     simpa [finiteFejerKernelAverage] using havg
   filter_upwards [hcovered, hfejerLarge, hfejerNorm] with n hncover hnlarge hnnorm
@@ -6797,7 +6797,7 @@ lemma spectralBound_indicator_sub_finiteSmooth_eventually
       _ = M := by ring
       _ ≤ max (2 * ((q : ℝ)⁻¹ : ℝ)) M := le_max_right _ _
 
-lemma spectralBound_indicator_sub_finiteSmooth_eventually_of_negCoeffBound
+lemma zz13
     (E : CayleyExtraction S) (q : ℕ+) (Q : Finset E.Group) (hQ : Q ≠ ∅)
     {M : ℝ}
     (hM : E.FejerNegCoeffBound Q (E.data.largeSpectrumGenerators q) M) :
@@ -6807,9 +6807,9 @@ lemma spectralBound_indicator_sub_finiteSmooth_eventually_of_negCoeffBound
           (fun z : ZMod (S.p (E.φ n)) =>
             indicatorC (S.T (E.φ n)) z - E.finiteSmooth Q n z)
           (max (2 * ((q : ℝ)⁻¹ : ℝ)) M)) :=
-  E.spectralBound_indicator_sub_finiteSmooth_eventually q Q hQ hM
+  E.zz37 q Q hQ hM
 
-lemma spectralBound_indicator_sub_finiteSmooth_eventually_of_lowerBound_neg
+lemma zz0x
     (E : CayleyExtraction S) (q : ℕ+) (Q : Finset E.Group) (hQ : Q ≠ ∅)
     {M : ℝ}
     (hM :
@@ -6821,7 +6821,7 @@ lemma spectralBound_indicator_sub_finiteSmooth_eventually_of_lowerBound_neg
           (fun z : ZMod (S.p (E.φ n)) =>
             indicatorC (S.T (E.φ n)) z - E.finiteSmooth Q n z)
           (max (2 * ((q : ℝ)⁻¹ : ℝ)) M)) :=
-  E.spectralBound_indicator_sub_finiteSmooth_eventually_of_negCoeffBound q Q hQ
+  E.zz13 q Q hQ
     (E.fejerNegCoeffBound_of_pairCoeffLowerBound_neg hQ hM)
 
 end CayleyExtraction
@@ -7254,7 +7254,7 @@ lemma intPi_pairCoeffLowerBound_of_loss
   intPi_pairCoeffLowerBound_of_nat_ratio hK hB
     (intPi_product_ratio_bound (ι := ι) hK hloss)
 
-lemma exists_intPi_pairCoeffLowerBound_of_bound {ι : Type*}
+lemma zz24 {ι : Type*}
     [Finite ι]
     (B : Finset (ι → ℤ)) (K : ℕ) {M : ℝ} (hM : 0 < M)
     (hB : ∀ γ ∈ B, ∀ i : ι, (γ i).natAbs ≤ K) :
@@ -7299,14 +7299,14 @@ lemma exists_intPi_pairCoeffLowerBound {ι : Type*}
     B.biUnion fun γ => (Finset.univ : Finset ι).image fun i => (γ i).natAbs
   by_cases hC : C.Nonempty
   · let K : ℕ := C.max' hC
-    exact exists_intPi_pairCoeffLowerBound_of_bound B K hM (by
+    exact zz24 B K hM (by
       intro γ hγ i
       exact C.le_max' (γ i).natAbs (by
         change (γ i).natAbs ∈
           B.biUnion (fun γ => (Finset.univ : Finset ι).image fun i => (γ i).natAbs)
         rw [Finset.mem_biUnion]
         exact ⟨γ, hγ, Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩⟩))
-  · exact exists_intPi_pairCoeffLowerBound_of_bound B 0 hM (by
+  · exact zz24 B 0 hM (by
       intro γ hγ i
       exfalso
       exact hC ⟨(γ i).natAbs, by
@@ -7421,7 +7421,7 @@ lemma exists_pairCoeffLowerBound_nonempty_ne
     E.exists_pairCoeffLowerBound B hM
   exact ⟨Q, Finset.nonempty_iff_ne_empty.mp hQ, hbound⟩
 
-lemma exists_fejerPairCoeffLowerBound
+lemma zz0q
     (E : CayleyExtraction S)
     (B : Finset E.Group) {M : ℝ} (hM : 0 < M) :
     ∃ Q : Finset E.Group, Q ≠ ∅ ∧ E.FejerPairCoeffLowerBound Q B M := by
@@ -7548,7 +7548,7 @@ lemma abs_prod_sub_prod_le_sum_abs_mul_two_pow
             rw [Finset.card_insert_of_notMem ha, pow_succ]
             ring
 
-lemma abs_continuousCliqueKernel_sub_le_card_mul_two_pow
+lemma zz3i
     {G : Type u} [Sub G] (M : ℕ) {f g : G → ℝ} {δ : ℝ}
     (hf_abs : ∀ x, |f x| ≤ 2)
     (hg_abs : ∀ x, |g x| ≤ 2)
@@ -7643,7 +7643,7 @@ lemma continuousCliqueDensity_lipschitz_sup_two_pow
   have hdiff_bound : ∀ᵐ x ∂μM, ‖Kf x - Kg x‖ ≤ C := by
     exact Eventually.of_forall fun x => by
       simpa [Kf, Kg, C, Real.norm_eq_abs] using
-        abs_continuousCliqueKernel_sub_le_card_mul_two_pow M
+        zz3i M
           hf_abs hg_abs hclose x
   have hμM_real : μM.real Set.univ = 1 := by
     have : IsProbabilityMeasure μM := inferInstance
@@ -7900,7 +7900,7 @@ the continuous Cayley `K_M` density is strictly positive.
 This is the measure-theoretic part of compact-Cayley Lemma 2.7 after the
 Fourier/positive-definite argument has identified the level set
 `{x | f x = 0}` as a proper closed subgroup. -/
-theorem continuousCliqueDensity_pos_of_zeroLevel_null_subgroup
+theorem zz2t
     {G : Type u} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     [MeasurableSpace G] [BorelSpace G] [MeasurableSub₂ G]
     [MeasurableAdd₂ G] [MeasurableNeg G]
@@ -7984,7 +7984,7 @@ theorem continuousCliqueDensity_pos_of_zeroLevel_null_subgroup
 identified the level set `{x | g x = 1}` as a Haar-null closed subgroup.
 Applying the zero-level null-subgroup theorem to `f = 1 - g` gives positive
 continuous clique density for the allowed kernel. -/
-theorem continuousCliqueDensity_pos_of_one_sub_level_one_null_subgroup
+theorem zz1p
     {G : Type u} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     [MeasurableSpace G] [BorelSpace G] [MeasurableSub₂ G]
     [MeasurableAdd₂ G] [MeasurableNeg G]
@@ -7997,7 +7997,7 @@ theorem continuousCliqueDensity_pos_of_one_sub_level_one_null_subgroup
     (hH_eq : ∀ x : G, x ∈ H ↔ g x = 1)
     (hμH : μ (H : Set G) = 0) :
     0 < continuousCliqueDensity μ M (fun x => 1 - g x) := by
-  refine continuousCliqueDensity_pos_of_zeroLevel_null_subgroup μ M
+  refine zz2t μ M
     (fun x => 1 - g x) ?_ ?_ ?_ H hH_closed ?_ hμH
   · exact measurable_const.sub hg_meas
   · intro x
@@ -8023,7 +8023,7 @@ universe u
 /-- Compact-Cayley Lemma 2.7, first branch. If `g 0 < 1`, then the allowed
 kernel `1 - g` is positive at zero, hence has positive continuous clique
 density by the open-neighbourhood endpoint. -/
-theorem continuousCliqueDensity_pos_of_one_sub_of_lt_one_at_zero
+theorem zz2g
     {G : Type u} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     [MeasurableSpace G] [BorelSpace G] [MeasurableSub₂ G]
     (μ : Measure G) [IsProbabilityMeasure μ] [μ.IsOpenPosMeasure]
@@ -8095,7 +8095,7 @@ lemma levelOneAddSubgroup_isClosed {G : Type u}
 level-one subgroup.  This avoids connectedness: once the positive-definite
 argument gives subgroup closure and the compact-dual algebra gives nullness,
 the measure-theoretic clique forcing is immediate. -/
-theorem continuousCliqueDensity_pos_of_levelOneSubgroupKernel_null
+theorem zz2b
     {G : Type u} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     [MeasurableSpace G] [BorelSpace G] [MeasurableSub₂ G]
     [MeasurableAdd₂ G] [MeasurableNeg G]
@@ -8113,13 +8113,13 @@ theorem continuousCliqueDensity_pos_of_levelOneSubgroupKernel_null
   have hH_eq : ∀ x : G, x ∈ H ↔ g x = 1 := by
     intro x
     rfl
-  exact continuousCliqueDensity_pos_of_one_sub_level_one_null_subgroup
+  exact zz1p
     μ M g hg_cont.measurable hg_nonneg hg_le H hH_closed hH_eq hμH
 
 /-- Compact-Cayley endpoint where nullness of the level-one subgroup is proved
 from infinite index.  This is often a smaller target for the extraction compact
 dual than proving connectedness of the whole dual group. -/
-theorem continuousCliqueDensity_pos_of_levelOneSubgroupKernel_not_finiteIndex
+theorem zz10
     {G : Type u} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     [MeasurableSpace G] [BorelSpace G] [MeasurableSub₂ G]
     [MeasurableAdd₂ G] [MeasurableNeg G]
@@ -8135,13 +8135,13 @@ theorem continuousCliqueDensity_pos_of_levelOneSubgroupKernel_not_finiteIndex
   let H : AddSubgroup G := levelOneAddSubgroup g hg_level
   have hH_closed : IsClosed (H : Set G) :=
     levelOneAddSubgroup_isClosed hg_level hg_cont
-  exact continuousCliqueDensity_pos_of_levelOneSubgroupKernel_null μ M g
+  exact zz2b μ M g
     hg_cont hg_nonneg hg_le hg_level
     (closed_subgroup_haar_null_of_not_finiteIndex μ H hH_closed hH_not_finiteIndex)
 
 /-- Two-branch compact-Cayley endpoint using the narrower infinite-index
 certificate instead of connectedness. -/
-theorem continuousCliqueDensity_pos_of_lt_one_or_levelOneSubgroupKernel_not_finiteIndex
+theorem zz0g
     {G : Type u} [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G]
     [MeasurableSpace G] [BorelSpace G] [MeasurableSub₂ G]
     [MeasurableAdd₂ G] [MeasurableNeg G]
@@ -8156,10 +8156,10 @@ theorem continuousCliqueDensity_pos_of_lt_one_or_levelOneSubgroupKernel_not_fini
           ¬ (levelOneAddSubgroup g hg_level : AddSubgroup G).FiniteIndex) :
     0 < continuousCliqueDensity μ M (fun x => 1 - g x) := by
   rcases hbranch with hg0 | hlevel
-  · exact continuousCliqueDensity_pos_of_one_sub_of_lt_one_at_zero μ M g hg_cont
+  · exact zz2g μ M g hg_cont
       hg_nonneg hg_le hg0
   · rcases hlevel with ⟨hg_level, hnot⟩
-    exact continuousCliqueDensity_pos_of_levelOneSubgroupKernel_not_finiteIndex
+    exact zz10
       μ M g hg_cont hg_nonneg hg_le hg_level hnot
 
 end Erdos42
@@ -8208,7 +8208,7 @@ lemma gCoeff_of_ne_zero (E : CayleyExtraction S)
     E.gCoeff γ = -(E.coeff γ).re := by
   simp [gCoeff, hγ]
 
-lemma gCoeff_nonneg (E : CayleyExtraction S) (γ : E.Group) :
+lemma zz02 (E : CayleyExtraction S) (γ : E.Group) :
     0 ≤ E.gCoeff γ := by
   by_cases hγ : γ = 0
   · subst hγ
@@ -8226,14 +8226,14 @@ lemma one_sub_indicatorCoeffFunctional_fejer_re_le_one
     (E : CayleyExtraction S) (Q : Finset E.Group) (hQ : Q ≠ ∅) :
     (1 - TrigPoly.indicatorCoeffFunctional (E.fejerTrigPoly Q)).re ≤ 1 := by
   have htendsto :=
-    E.finiteComplementFejerAverage_tendsto_one_sub_indicatorCoeffFunctional Q hQ
+    E.zz0y Q hQ
   have htendsto_re :=
     Complex.continuous_re.tendsto
       (1 - TrigPoly.indicatorCoeffFunctional (E.fejerTrigPoly Q)) |>.comp htendsto
   exact le_of_tendsto_of_tendsto htendsto_re tendsto_const_nhds
     (E.finiteComplementFejerAverage_re_le_one_eventually Q hQ)
 
-lemma one_sub_indicatorCoeffFunctional_fejer_re_eq_sum_gCoeff
+lemma zz2j
     (E : CayleyExtraction S) (Q : Finset E.Group) (hQ : Q ≠ ∅) :
     (1 - TrigPoly.indicatorCoeffFunctional (E.fejerTrigPoly Q)).re =
       ∑ γ ∈ (E.fejerTrigPoly Q).support,
@@ -8242,7 +8242,7 @@ lemma one_sub_indicatorCoeffFunctional_fejer_re_eq_sum_gCoeff
   let P : E.TrigPoly := E.fejerTrigPoly Q
   have hP0 : P (0 : E.Group) = 1 := by
     simpa [P, TrigPoly.compactAverage] using
-      E.fejerTrigPoly_compactAverage_eq_one_of_nonempty Q hQ
+      E.zz01 Q hQ
   have h0mem : (0 : E.Group) ∈ P.support := by
     rw [Finsupp.mem_support_iff]
     rw [hP0]
@@ -8268,7 +8268,7 @@ lemma one_sub_indicatorCoeffFunctional_fejer_re_eq_sum_gCoeff
             (P γ * E.coeff γ).re := by
     intro γ _hγ
     have hP_im : (P γ).im = 0 := by
-      simpa [P] using E.fejerTrigPoly_apply_im_eq_zero Q γ
+      simpa [P] using E.zz0w Q γ
     have hcoeff_im : (E.coeff γ).im = 0 := E.coeff_im_eq_zero γ
     have hmul_re : (P γ * E.coeff γ).re = (P γ).re * (E.coeff γ).re := by
       rw [Complex.mul_re, hP_im, hcoeff_im]
@@ -8301,7 +8301,7 @@ lemma one_sub_indicatorCoeffFunctional_fejer_re_eq_sum_gCoeff
           ((E.fejerTrigPoly Q) γ).re * E.gCoeff γ := by
             simp [P]
 
-lemma shiftedFejer_complementFunctional_re_eq_sum_gCoeff_mul_character_re
+lemma zz16
     (E : CayleyExtraction S) (Q : Finset E.Group) (z : E.CompactAddDual)
     (hQ : Q ≠ ∅) :
     (TrigPoly.compactAverage (E.shiftedFejerTrigPoly Q z) -
@@ -8314,10 +8314,10 @@ lemma shiftedFejer_complementFunctional_re_eq_sum_gCoeff_mul_character_re
   let K : E.TrigPoly := E.fejerTrigPoly Q
   have hP0 : P (0 : E.Group) = 1 := by
     simpa [P, TrigPoly.compactAverage] using
-      E.shiftedFejerTrigPoly_compactAverage_eq_one_of_nonempty Q z hQ
+      E.zz0e Q z hQ
   have hK0 : K (0 : E.Group) = 1 := by
     simpa [K, TrigPoly.compactAverage] using
-      E.fejerTrigPoly_compactAverage_eq_one_of_nonempty Q hQ
+      E.zz01 Q hQ
   have h0mem : (0 : E.Group) ∈ P.support := by
     rw [Finsupp.mem_support_iff]
     rw [hP0]
@@ -8346,7 +8346,7 @@ lemma shiftedFejer_complementFunctional_re_eq_sum_gCoeff_mul_character_re
         P γ = K γ * E.addCharacterValue z γ := by
       simpa [P, K] using E.shiftedFejerTrigPoly_apply Q z γ
     have hK_im : (K γ).im = 0 := by
-      simpa [K] using E.fejerTrigPoly_apply_im_eq_zero Q γ
+      simpa [K] using E.zz0w Q γ
     have hcoeff_im : (E.coeff γ).im = 0 := E.coeff_im_eq_zero γ
     have hmul_re :
         (P γ * E.coeff γ).re =
@@ -8368,7 +8368,7 @@ lemma shiftedFejer_complementFunctional_re_eq_sum_gCoeff_mul_character_re
     (TrigPoly.compactAverage (E.shiftedFejerTrigPoly Q z) -
         TrigPoly.indicatorCoeffFunctional (E.shiftedFejerTrigPoly Q z)).re
         = 1 - (TrigPoly.indicatorCoeffFunctional P).re := by
-            simp [P, E.shiftedFejerTrigPoly_compactAverage_eq_one_of_nonempty Q z hQ]
+            simp [P, E.zz0e Q z hQ]
     _ = (∑ γ ∈ P.support, if γ = (0 : E.Group) then (1 : ℝ) else 0) -
           ∑ γ ∈ P.support, (P γ * E.coeff γ).re := by
             rw [hsum_if, hindicator_re]
@@ -8411,15 +8411,15 @@ lemma sum_gCoeff_le_of_fejerCoeffLowerBound
             refine Finset.sum_le_sum ?_
             intro γ hγ
             exact mul_le_mul_of_nonneg_right
-              (by simpa [P] using hcoeff γ hγ) (E.gCoeff_nonneg γ)
+              (by simpa [P] using hcoeff γ hγ) (E.zz02 γ)
     _ ≤ ∑ γ ∈ P.support, (P γ).re * E.gCoeff γ := by
             exact Finset.sum_le_sum_of_subset_of_nonneg hBsupport (by
               intro γ _hγP _hγB
               exact mul_nonneg
-                (by simpa [P] using E.fejerTrigPoly_apply_re_nonneg Q γ)
-                (E.gCoeff_nonneg γ))
+                (by simpa [P] using E.zz2m Q γ)
+                (E.zz02 γ))
     _ = (1 - TrigPoly.indicatorCoeffFunctional (E.fejerTrigPoly Q)).re := by
-            rw [E.one_sub_indicatorCoeffFunctional_fejer_re_eq_sum_gCoeff Q hQ]
+            rw [E.zz2j Q hQ]
     _ ≤ 1 := E.one_sub_indicatorCoeffFunctional_fejer_re_le_one Q hQ
 
 lemma sum_gCoeff_le_of_fejerPairCoeffLowerBound
@@ -8429,10 +8429,10 @@ lemma sum_gCoeff_le_of_fejerPairCoeffLowerBound
     (1 - M) * (∑ γ ∈ B, E.gCoeff γ) ≤ 1 :=
   E.sum_gCoeff_le_of_fejerCoeffLowerBound Q B hQ hM_lt (by
     intro γ hγ
-    rw [E.fejerTrigPoly_apply_re_eq_pairRatio Q γ]
+    rw [E.zz05 Q γ]
     exact hcoeff γ hγ)
 
-lemma sum_gCoeff_le_one_of_forall_fejerPairCoeffLowerBound
+lemma zz0j
     (E : CayleyExtraction S)
     (hfejer :
       ∀ (B : Finset E.Group) (M : ℝ), 0 < M →
@@ -8474,17 +8474,17 @@ lemma sum_gCoeff_le_one_of_forall_fejerPairCoeffLowerBound
     nlinarith
   exact not_le_of_gt hprod_gt hbound
 
-lemma summable_gCoeff_of_forall_fejerPairCoeffLowerBound
+lemma zz0m
     (E : CayleyExtraction S)
     (hfejer :
       ∀ (B : Finset E.Group) (M : ℝ), 0 < M →
         ∃ Q : Finset E.Group,
           Q ≠ ∅ ∧ E.FejerPairCoeffLowerBound Q B M) :
     Summable E.gCoeff :=
-  summable_of_sum_le (fun γ => E.gCoeff_nonneg γ)
-    (fun B => E.sum_gCoeff_le_one_of_forall_fejerPairCoeffLowerBound hfejer B)
+  summable_of_sum_le (fun γ => E.zz02 γ)
+    (fun B => E.zz0j hfejer B)
 
-lemma tsum_gCoeff_le_one_of_forall_fejerPairCoeffLowerBound
+lemma zz2x
     (E : CayleyExtraction S)
     (hfejer :
       ∀ (B : Finset E.Group) (M : ℝ), 0 < M →
@@ -8492,20 +8492,20 @@ lemma tsum_gCoeff_le_one_of_forall_fejerPairCoeffLowerBound
           Q ≠ ∅ ∧ E.FejerPairCoeffLowerBound Q B M) :
     (∑' γ : E.Group, E.gCoeff γ) ≤ 1 := by
   have hsum : Summable E.gCoeff :=
-    E.summable_gCoeff_of_forall_fejerPairCoeffLowerBound hfejer
+    E.zz0m hfejer
   exact le_of_tendsto_of_tendsto hsum.hasSum tendsto_const_nhds
     (Filter.Eventually.of_forall
-      (fun B => E.sum_gCoeff_le_one_of_forall_fejerPairCoeffLowerBound hfejer B))
+      (fun B => E.zz0j hfejer B))
 
 lemma summable_gCoeff (E : CayleyExtraction S) :
     Summable E.gCoeff :=
-  E.summable_gCoeff_of_forall_fejerPairCoeffLowerBound
-    (fun B _ hM => E.exists_fejerPairCoeffLowerBound B hM)
+  E.zz0m
+    (fun B _ hM => E.zz0q B hM)
 
 lemma tsum_gCoeff_le_one (E : CayleyExtraction S) :
     (∑' γ : E.Group, E.gCoeff γ) ≤ 1 :=
-  E.tsum_gCoeff_le_one_of_forall_fejerPairCoeffLowerBound
-    (fun B _ hM => E.exists_fejerPairCoeffLowerBound B hM)
+  E.zz2x
+    (fun B _ hM => E.zz0q B hM)
 
 /-- Complex Fourier-series term for the complement kernel. -/
 noncomputable def gComplexTerm
@@ -8533,19 +8533,19 @@ noncomputable def fReal
 lemma norm_gComplexTerm_le_gCoeff
     (E : CayleyExtraction S) (γ : E.Group) (z : E.CompactAddDual) :
     ‖E.gComplexTerm γ z‖ ≤ E.gCoeff γ := by
-  rw [gComplexTerm, norm_mul, E.norm_addCharacterValue]
-  simp [Real.norm_eq_abs, abs_of_nonneg (E.gCoeff_nonneg γ)]
+  rw [gComplexTerm, norm_mul, E.zz08]
+  simp [Real.norm_eq_abs, abs_of_nonneg (E.zz02 γ)]
 
 lemma norm_gComplexTerm_eq_gCoeff
     (E : CayleyExtraction S) (γ : E.Group) (z : E.CompactAddDual) :
     ‖E.gComplexTerm γ z‖ = E.gCoeff γ := by
-  rw [gComplexTerm, norm_mul, E.norm_addCharacterValue]
-  simp [Real.norm_eq_abs, abs_of_nonneg (E.gCoeff_nonneg γ)]
+  rw [gComplexTerm, norm_mul, E.zz08]
+  simp [Real.norm_eq_abs, abs_of_nonneg (E.zz02 γ)]
 
 lemma gComplexTerm_continuous
     (E : CayleyExtraction S) (γ : E.Group) :
     Continuous (fun z : E.CompactAddDual => E.gComplexTerm γ z) := by
-  exact continuous_const.mul (E.addCharacterValue_continuous γ)
+  exact continuous_const.mul (E.zz33 γ)
 
 lemma gComplex_continuous
     (E : CayleyExtraction S) (hsum : Summable E.gCoeff) :
@@ -8593,7 +8593,7 @@ lemma neg_one_le_addCharacterValue_re
     -1 ≤ (E.addCharacterValue z γ).re := by
   have h_abs :
       |(E.addCharacterValue z γ).re| ≤ (1 : ℝ) := by
-    simpa [E.norm_addCharacterValue z γ] using
+    simpa [E.zz08 z γ] using
       Complex.abs_re_le_norm (E.addCharacterValue z γ)
   exact (abs_le.mp h_abs).1
 
@@ -8605,10 +8605,10 @@ lemma shiftedFejer_weighted_gCoeff_character_sum_nonneg
         ((E.fejerTrigPoly Q) γ).re * E.gCoeff γ *
           (E.addCharacterValue z γ).re := by
   have h := E.shiftedFejer_complementFunctional_re_nonneg Q z
-  rwa [E.shiftedFejer_complementFunctional_re_eq_sum_gCoeff_mul_character_re
+  rwa [E.zz16
     Q z hQ] at h
 
-lemma sum_gCoeff_mul_character_re_ge_neg_of_fejerPairCoeffLowerBound
+lemma zz1l
     (E : CayleyExtraction S) (Q B : Finset E.Group) (z : E.CompactAddDual)
     {M : ℝ} (hQ : Q ≠ ∅) (hM_lt : M < 1)
     (hlower : E.FejerPairCoeffLowerBound Q B M) :
@@ -8629,14 +8629,14 @@ lemma sum_gCoeff_mul_character_re_ge_neg_of_fejerPairCoeffLowerBound
     have hw_pos : 0 < w γ := by
       have hpos : 0 < 1 - M := by linarith
       exact lt_of_lt_of_le hpos (by
-        simpa [w, K, E.fejerTrigPoly_apply_re_eq_pairRatio Q γ] using hratio)
+        simpa [w, K, E.zz05 Q γ] using hratio)
     have hK_ne : K γ ≠ 0 := by
       intro hzero
       have : w γ = 0 := by simp [w, hzero]
       linarith
     have hchar_ne : E.addCharacterValue z γ ≠ 0 := by
       intro hzero
-      have hnorm := E.norm_addCharacterValue z γ
+      have hnorm := E.zz08 z γ
       rw [hzero] at hnorm
       norm_num at hnorm
     rw [Finsupp.mem_support_iff]
@@ -8658,16 +8658,16 @@ lemma sum_gCoeff_mul_character_re_ge_neg_of_fejerPairCoeffLowerBound
     refine Finset.sum_le_sum ?_
     intro γ _hγ
     have hw_nonneg : 0 ≤ w γ := by
-      simpa [w, K] using E.fejerTrigPoly_apply_re_nonneg Q γ
+      simpa [w, K] using E.zz2m Q γ
     have hw_le_one : w γ ≤ 1 := by
-      simpa [w, K] using E.fejerTrigPoly_apply_re_le_one Q γ
+      simpa [w, K] using E.zz2n Q γ
     have ha_le : a γ ≤ E.gCoeff γ := by
       dsimp [a]
       simpa using
         mul_le_mul_of_nonneg_left
-          (E.addCharacterValue_re_le_one z γ) (E.gCoeff_nonneg γ)
+          (E.addCharacterValue_re_le_one z γ) (E.zz02 γ)
     have hwg_le : w γ * E.gCoeff γ ≤ E.gCoeff γ := by
-      nlinarith [hw_nonneg, hw_le_one, E.gCoeff_nonneg γ]
+      nlinarith [hw_nonneg, hw_le_one, E.zz02 γ]
     exact (mul_le_mul_of_nonneg_left ha_le hw_nonneg).trans hwg_le
   have hB_le :
       (∑ γ ∈ B, w γ * a γ) -
@@ -8685,15 +8685,15 @@ lemma sum_gCoeff_mul_character_re_ge_neg_of_fejerPairCoeffLowerBound
               1 - M ≤ ((pairFiber Q γ).card : ℝ) / (Q.card : ℝ) :=
             hlower γ hγ
           have hw_lower : 1 - M ≤ w γ := by
-            simpa [w, K, E.fejerTrigPoly_apply_re_eq_pairRatio Q γ] using
+            simpa [w, K, E.zz05 Q γ] using
               hratio
           have hw_le_one : w γ ≤ 1 := by
-            simpa [w, K] using E.fejerTrigPoly_apply_re_le_one Q γ
+            simpa [w, K] using E.zz2n Q γ
           have hone_minus_nonneg : 0 ≤ 1 - w γ := by linarith
           have hone_minus_le : 1 - w γ ≤ M := by linarith
           have ha_ge_neg : -E.gCoeff γ ≤ a γ := by
             dsimp [a]
-            have hg : 0 ≤ E.gCoeff γ := E.gCoeff_nonneg γ
+            have hg : 0 ≤ E.gCoeff γ := E.zz02 γ
             have hre := E.neg_one_le_addCharacterValue_re z γ
             calc
               -E.gCoeff γ = E.gCoeff γ * (-1) := by ring
@@ -8713,7 +8713,7 @@ lemma sum_gCoeff_mul_character_re_ge_neg_of_fejerPairCoeffLowerBound
               have hmul :
                   (1 - w γ) * E.gCoeff γ ≤ M * E.gCoeff γ :=
                 mul_le_mul_of_nonneg_right hone_minus_le
-                  (E.gCoeff_nonneg γ)
+                  (E.zz02 γ)
               linarith
             exact hright.trans hleft
           nlinarith
@@ -8738,7 +8738,7 @@ lemma addCharacterValue_eq_one_of_re_eq_one
     (hre : (E.addCharacterValue z γ).re = 1) :
     E.addCharacterValue z γ = 1 := by
   have hnormSq : Complex.normSq (E.addCharacterValue z γ) = 1 := by
-    rw [Complex.normSq_eq_norm_sq, E.norm_addCharacterValue]
+    rw [Complex.normSq_eq_norm_sq, E.zz08]
     norm_num
   have him : (E.addCharacterValue z γ).im = 0 := by
     rw [Complex.normSq_apply, hre] at hnormSq
@@ -8747,21 +8747,21 @@ lemma addCharacterValue_eq_one_of_re_eq_one
   · simp [hre]
   · simp [him]
 
-lemma summable_gCoeff_mul_character_re
+lemma zz1x
     (E : CayleyExtraction S) (hsum : Summable E.gCoeff)
     (z : E.CompactAddDual) :
     Summable fun γ : E.Group =>
       E.gCoeff γ * (E.addCharacterValue z γ).re := by
   refine hsum.of_norm_bounded ?_
   intro γ
-  have hcoeff_nonneg : 0 ≤ E.gCoeff γ := E.gCoeff_nonneg γ
+  have hcoeff_nonneg : 0 ≤ E.gCoeff γ := E.zz02 γ
   have hre_abs : |(E.addCharacterValue z γ).re| ≤ 1 := by
     exact (Complex.abs_re_le_norm (E.addCharacterValue z γ)).trans
       (by simp)
   rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hcoeff_nonneg]
   nlinarith [mul_le_mul_of_nonneg_left hre_abs hcoeff_nonneg]
 
-lemma gReal_eq_tsum_gCoeff_mul_character_re
+lemma zz0v
     (E : CayleyExtraction S) (hsum : Summable E.gCoeff)
     (z : E.CompactAddDual) :
     E.gReal z =
@@ -8783,19 +8783,19 @@ lemma fReal_eq_coeff_zero_sub_tsum_nonzero_gCoeff
   let a : E.Group → ℝ :=
     fun γ => E.gCoeff γ * (E.addCharacterValue z γ).re
   have hsumA : Summable a := by
-    simpa [a] using E.summable_gCoeff_mul_character_re E.summable_gCoeff z
+    simpa [a] using E.zz1x E.summable_gCoeff z
   have hsplit := hsumA.tsum_eq_add_tsum_ite (0 : E.Group)
   have hzero : a 0 = E.gCoeff 0 := by
     simp [a]
   unfold fReal
-  rw [E.gReal_eq_tsum_gCoeff_mul_character_re E.summable_gCoeff z]
+  rw [E.zz0v E.summable_gCoeff z]
   change 1 - (∑' γ : E.Group, a γ) =
     (E.coeff (0 : E.Group)).re -
       ∑' γ : E.Group, if γ = 0 then 0 else a γ
   rw [hsplit, hzero, E.gCoeff_zero]
   ring
 
-lemma compactSmoothReal_eq_coeff_zero_sub_sum_nonzero_gCoeff
+lemma zz2u
     (E : CayleyExtraction S) (Q : Finset E.Group) (hQ : Q ≠ ∅)
     (z : E.CompactAddDual) (A : Finset E.Group)
     (hA0 : (0 : E.Group) ∈ A)
@@ -8818,7 +8818,7 @@ lemma compactSmoothReal_eq_coeff_zero_sub_sum_nonzero_gCoeff
   have ht0 : t 0 = (E.coeff (0 : E.Group)).re := by
     have hK0c : E.fejerTrigPoly Q (0 : E.Group) = 1 := by
       simpa [TrigPoly.compactAverage] using
-        E.fejerTrigPoly_compactAverage_eq_one_of_nonempty Q hQ
+        E.zz01 Q hQ
     simp [t, hK0c]
   have ht_ne : ∀ γ ∈ A \ ({0} : Finset E.Group), t γ = -b γ := by
     intro γ hγ
@@ -8844,7 +8844,7 @@ lemma compactSmoothReal_eq_coeff_zero_sub_sum_nonzero_gCoeff
   rw [Finset.sum_neg_distrib]
   ring
 
-lemma abs_sum_sub_tsum_nonzero_gCoeff_character_re_le_tsum_compl
+lemma zz2c
     (E : CayleyExtraction S) (A : Finset E.Group)
     (z : E.CompactAddDual) :
     |(∑ γ ∈ A,
@@ -8861,11 +8861,11 @@ lemma abs_sum_sub_tsum_nonzero_gCoeff_character_re_le_tsum_compl
   have ha_bound : ∀ γ : E.Group, ‖a γ‖ ≤ E.gCoeff γ := by
     intro γ
     by_cases hzero : γ = 0
-    · simpa [a, hzero] using E.gCoeff_nonneg γ
+    · simpa [a, hzero] using E.zz02 γ
     · have hchar_abs : |(E.addCharacterValue z γ).re| ≤ 1 :=
         (Complex.abs_re_le_norm (E.addCharacterValue z γ)).trans
-          (by simp [E.norm_addCharacterValue z γ])
-      have hg_nonneg : 0 ≤ E.gCoeff γ := E.gCoeff_nonneg γ
+          (by simp [E.zz08 z γ])
+      have hg_nonneg : 0 ≤ E.gCoeff γ := E.zz02 γ
       simpa [a, hzero, Real.norm_eq_abs, abs_mul,
         abs_of_nonneg hg_nonneg] using
         mul_le_of_le_one_right hg_nonneg hchar_abs
@@ -8898,7 +8898,7 @@ lemma abs_sum_sub_tsum_nonzero_gCoeff_character_re_le_tsum_compl
     exact ha_bound (γ : E.Group)
   simpa [a, htail_eq, Real.norm_eq_abs] using htail_norm.trans htail_norm_le_g
 
-lemma abs_sum_sub_tsum_nonzero_gCoeff_character_re_le_gCoeff_tail
+lemma zz27
     (E : CayleyExtraction S) (A : Finset E.Group)
     (z : E.CompactAddDual) :
     |(∑ γ ∈ A,
@@ -8909,7 +8909,7 @@ lemma abs_sum_sub_tsum_nonzero_gCoeff_character_re_le_gCoeff_tail
         else E.gCoeff γ * (E.addCharacterValue z γ).re| ≤
       (∑' γ : E.Group, E.gCoeff γ) - ∑ γ ∈ A, E.gCoeff γ := by
   have htail :=
-    E.abs_sum_sub_tsum_nonzero_gCoeff_character_re_le_tsum_compl A z
+    E.zz2c A z
   have hsplit := E.summable_gCoeff.sum_add_tsum_compl (s := A)
   have htail_eq :
       (∑' γ : ↑((↑A : Set E.Group)ᶜ), E.gCoeff γ) =
@@ -8918,7 +8918,7 @@ lemma abs_sum_sub_tsum_nonzero_gCoeff_character_re_le_gCoeff_tail
     ring
   simpa [htail_eq] using htail
 
-lemma abs_sum_sub_tsum_nonzero_gCoeff_character_re_le_of_gCoeff_tail
+lemma zz1q
     (E : CayleyExtraction S) (A : Finset E.Group)
     (z : E.CompactAddDual) {δ : ℝ}
     (htail :
@@ -8930,7 +8930,7 @@ lemma abs_sum_sub_tsum_nonzero_gCoeff_character_re_le_of_gCoeff_tail
         if γ = 0 then 0
         else E.gCoeff γ * (E.addCharacterValue z γ).re| ≤ δ := by
   have h :=
-    E.abs_sum_sub_tsum_nonzero_gCoeff_character_re_le_gCoeff_tail A z
+    E.zz27 A z
   have htail_upper :
       (∑' γ : E.Group, E.gCoeff γ) - ∑ γ ∈ A, E.gCoeff γ ≤ δ := by
     have hle := (abs_le.mp htail).1
@@ -8948,13 +8948,13 @@ lemma sum_gCoeff_sdiff_le_of_gCoeff_tail
     intro γ
     by_cases hγ : γ ∈ B
     · simp [c, hγ]
-    · simp [c, hγ, E.gCoeff_nonneg γ]
+    · simp [c, hγ, E.zz02 γ]
   have hc_bound : ∀ γ, ‖c γ‖ ≤ E.gCoeff γ := by
     intro γ
     by_cases hγ : γ ∈ B
-    · simp [c, hγ, E.gCoeff_nonneg γ]
+    · simp [c, hγ, E.zz02 γ]
     · simp [c, hγ, Real.norm_eq_abs,
-        abs_of_nonneg (E.gCoeff_nonneg γ)]
+        abs_of_nonneg (E.zz02 γ)]
   have hc : Summable c := E.summable_gCoeff.of_norm_bounded hc_bound
   have hsum_sdiff :
       (∑ γ ∈ A \ B, E.gCoeff γ) = ∑ γ ∈ A \ B, c γ := by
@@ -9006,17 +9006,17 @@ lemma abs_fejer_nonzero_gCoeff_character_re_le_gCoeff
       else (E.fejerTrigPoly Q γ).re * E.gCoeff γ *
         (E.addCharacterValue z γ).re)| ≤ E.gCoeff γ := by
   by_cases hzero : γ = 0
-  · simpa [hzero] using E.gCoeff_nonneg γ
+  · simpa [hzero] using E.zz02 γ
   · have hK_nonneg : 0 ≤ (E.fejerTrigPoly Q γ).re :=
-      E.fejerTrigPoly_apply_re_nonneg Q γ
+      E.zz2m Q γ
     have hK_le : (E.fejerTrigPoly Q γ).re ≤ 1 :=
-      E.fejerTrigPoly_apply_re_le_one Q γ
+      E.zz2n Q γ
     have hK_abs_le : |(E.fejerTrigPoly Q γ).re| ≤ 1 := by
       simpa [abs_of_nonneg hK_nonneg] using hK_le
-    have hg_nonneg : 0 ≤ E.gCoeff γ := E.gCoeff_nonneg γ
+    have hg_nonneg : 0 ≤ E.gCoeff γ := E.zz02 γ
     have hchar_abs : |(E.addCharacterValue z γ).re| ≤ 1 :=
       (Complex.abs_re_le_norm (E.addCharacterValue z γ)).trans
-        (by simp [E.norm_addCharacterValue z γ])
+        (by simp [E.zz08 z γ])
     calc
       |(if γ = 0 then 0
         else (E.fejerTrigPoly Q γ).re * E.gCoeff γ *
@@ -9044,7 +9044,7 @@ lemma abs_nonzero_gCoeff_character_re_sub_fejer_le
         else (E.fejerTrigPoly Q γ).re * E.gCoeff γ *
           (E.addCharacterValue z γ).re)| ≤ M * E.gCoeff γ := by
   by_cases hzero : γ = 0
-  · simpa [hzero] using mul_nonneg hM_nonneg (E.gCoeff_nonneg γ)
+  · simpa [hzero] using mul_nonneg hM_nonneg (E.zz02 γ)
   · have hK_abs : |1 - (E.fejerTrigPoly Q γ).re| ≤ M := by
       have hre :
           |(1 - E.fejerTrigPoly Q γ).re| ≤
@@ -9056,8 +9056,8 @@ lemma abs_nonzero_gCoeff_character_re_sub_fejer_le
       simpa [hrewrite] using hre.trans hclose
     have hchar_abs : |(E.addCharacterValue z γ).re| ≤ 1 :=
       (Complex.abs_re_le_norm (E.addCharacterValue z γ)).trans
-        (by simp [E.norm_addCharacterValue z γ])
-    have hg_nonneg : 0 ≤ E.gCoeff γ := E.gCoeff_nonneg γ
+        (by simp [E.zz08 z γ])
+    have hg_nonneg : 0 ≤ E.gCoeff γ := E.zz02 γ
     have hdiff :
         (if γ = 0 then 0 else E.gCoeff γ * (E.addCharacterValue z γ).re) -
           (if γ = 0 then 0
@@ -9086,7 +9086,7 @@ lemma abs_nonzero_gCoeff_character_re_sub_fejer_le
               (mul_nonneg hM_nonneg hg_nonneg)
       _ = M * E.gCoeff γ := by ring
 
-lemma abs_compactSmoothReal_sub_fReal_le_of_core_fejer_and_gCoeff_tail
+lemma zz1h
     (E : CayleyExtraction S) (Q : Finset E.Group) (hQ : Q ≠ ∅)
     (z : E.CompactAddDual) (B : Finset E.Group)
     (hB0 : (0 : E.Group) ∈ B)
@@ -9116,7 +9116,7 @@ lemma abs_compactSmoothReal_sub_fReal_le_of_core_fejer_and_gCoeff_tail
       E.compactSmoothReal Q z =
         (E.coeff (0 : E.Group)).re - ∑ γ ∈ A, b γ := by
     simpa [b] using
-      E.compactSmoothReal_eq_coeff_zero_sub_sum_nonzero_gCoeff
+      E.zz2u
         Q hQ z A hA0 hAsupport
   have hf :
       E.fReal z =
@@ -9131,7 +9131,7 @@ lemma abs_compactSmoothReal_sub_fReal_le_of_core_fejer_and_gCoeff_tail
   have htail_signed :
       |(∑' γ : E.Group, a γ) - ∑ γ ∈ B, a γ| ≤ δ := by
     have h :=
-      E.abs_sum_sub_tsum_nonzero_gCoeff_character_re_le_of_gCoeff_tail B z
+      E.zz1q B z
         hg_tail
     simpa [a, abs_sub_comm] using h
   have hcore :
@@ -9205,7 +9205,7 @@ lemma abs_compactSmoothReal_sub_fReal_le_of_core_fejer_and_gCoeff_tail
           exact add_le_add (add_le_add htail_signed hcore) hextra
     _ = 2 * δ + M * ∑ γ ∈ B, E.gCoeff γ := by ring
 
-theorem exists_compactSmoothReal_uniform_close_and_fejerPairCoeffLowerBound
+theorem zz19
     (E : CayleyExtraction S) (Bextra : Finset E.Group)
     {ε Mlarge : ℝ} (hε : 0 < ε) (hMlarge : 0 < Mlarge) :
     ∃ Q : Finset E.Group, Q ≠ ∅ ∧
@@ -9240,7 +9240,7 @@ theorem exists_compactSmoothReal_uniform_close_and_fejerPairCoeffLowerBound
   let SB : ℝ := ∑ γ ∈ B, E.gCoeff γ
   have hSB_nonneg : 0 ≤ SB := by
     dsimp [SB]
-    exact Finset.sum_nonneg fun γ _hγ => E.gCoeff_nonneg γ
+    exact Finset.sum_nonneg fun γ _hγ => E.zz02 γ
   let Mapprox : ℝ := δ / (SB + 1)
   have hden_pos : 0 < SB + 1 := by
     nlinarith
@@ -9251,7 +9251,7 @@ theorem exists_compactSmoothReal_uniform_close_and_fejerPairCoeffLowerBound
   have hMchoose_pos : 0 < Mchoose := by
     dsimp [Mchoose]
     exact lt_min hMapprox_pos hMlarge
-  obtain ⟨Q, hQ, hlower⟩ := E.exists_fejerPairCoeffLowerBound B hMchoose_pos
+  obtain ⟨Q, hQ, hlower⟩ := E.zz0q B hMchoose_pos
   have hchoose_le_approx : Mchoose ≤ Mapprox := by
     dsimp [Mchoose]
     exact min_le_left _ _
@@ -9259,7 +9259,7 @@ theorem exists_compactSmoothReal_uniform_close_and_fejerPairCoeffLowerBound
     dsimp [Mchoose]
     exact min_le_right _ _
   have hclose_choose : ∀ γ ∈ B, ‖1 - E.fejerTrigPoly Q γ‖ ≤ Mchoose :=
-    E.fejerCoeffBound_of_pairCoeffLowerBound hQ hlower
+    E.zz2i hQ hlower
   have hclose : ∀ γ ∈ B, ‖1 - E.fejerTrigPoly Q γ‖ ≤ Mapprox := by
     intro γ hγ
     exact (hclose_choose γ hγ).trans hchoose_le_approx
@@ -9273,7 +9273,7 @@ theorem exists_compactSmoothReal_uniform_close_and_fejerPairCoeffLowerBound
   refine ⟨Q, hQ, hBextra, ?_⟩
   intro z
   have hmain :=
-    E.abs_compactSmoothReal_sub_fReal_le_of_core_fejer_and_gCoeff_tail
+    E.zz1h
       Q hQ z B hB0 (le_of_lt hMapprox_pos) hclose hB_tail
   have hM_mul : Mapprox * SB ≤ δ := by
     dsimp [Mapprox]
@@ -9292,7 +9292,7 @@ theorem exists_compactSmoothReal_uniform_close_and_fejerPairCoeffLowerBound
 lemma gReal_nonneg (E : CayleyExtraction S) :
     ∀ z : E.CompactAddDual, 0 ≤ E.gReal z := by
   intro z
-  rw [E.gReal_eq_tsum_gCoeff_mul_character_re E.summable_gCoeff z]
+  rw [E.zz0v E.summable_gCoeff z]
   let a : E.Group → ℝ :=
     fun γ => E.gCoeff γ * (E.addCharacterValue z γ).re
   let T : ℝ := ∑' γ : E.Group, a γ
@@ -9302,7 +9302,7 @@ lemma gReal_nonneg (E : CayleyExtraction S) :
   let δ : ℝ := ε / 4
   have hδ : 0 < δ := by positivity
   have hsumA : Summable a := by
-    simpa [a] using E.summable_gCoeff_mul_character_re E.summable_gCoeff z
+    simpa [a] using E.zz1x E.summable_gCoeff z
   have hsumG : Summable E.gCoeff := E.summable_gCoeff
   let Gtot : ℝ := ∑' γ : E.Group, E.gCoeff γ
   have hA_event :
@@ -9325,7 +9325,7 @@ lemma gReal_nonneg (E : CayleyExtraction S) :
   let GB : ℝ := ∑ γ ∈ B, E.gCoeff γ
   have hGB_nonneg : 0 ≤ GB := by
     dsimp [GB]
-    exact Finset.sum_nonneg (fun γ _hγ => E.gCoeff_nonneg γ)
+    exact Finset.sum_nonneg (fun γ _hγ => E.zz02 γ)
   let M : ℝ := δ / ((GB + 1) * (δ + 1))
   have hden_pos : 0 < (GB + 1) * (δ + 1) := by positivity
   have hM_pos : 0 < M := by
@@ -9341,7 +9341,7 @@ lemma gReal_nonneg (E : CayleyExtraction S) :
     have hden_ge : GB ≤ (GB + 1) * (δ + 1) := by
       nlinarith [hGB_nonneg, hδ]
     exact mul_le_mul_of_nonneg_left hden_ge (le_of_lt hδ)
-  obtain ⟨Q, hQ, hlower⟩ := E.exists_fejerPairCoeffLowerBound B hM_pos
+  obtain ⟨Q, hQ, hlower⟩ := E.zz0q B hM_pos
   let P : E.TrigPoly := E.shiftedFejerTrigPoly Q z
   let C : Finset E.Group := P.support \ B
   let D : Finset E.Group := B ∪ C
@@ -9366,7 +9366,7 @@ lemma gReal_nonneg (E : CayleyExtraction S) :
       (abs_sub_lt_iff.mp hG_B).2
     linarith
   have hfinite :=
-    E.sum_gCoeff_mul_character_re_ge_neg_of_fejerPairCoeffLowerBound
+    E.zz1l
       Q B z hQ hM_lt hlower
   have hsumB_lower : -(3 * δ) < ∑ γ ∈ B, a γ := by
     dsimp [C, P, a, GB] at hfinite hC_lt hMGB_le
@@ -9421,7 +9421,7 @@ lemma fReal_le_one (E : CayleyExtraction S) :
   unfold fReal
   linarith [E.gReal_nonneg z]
 
-lemma levelOne_character_eq_one_of_gReal_eq_one
+lemma zz23
     (E : CayleyExtraction S)
     (hsum : Summable E.gCoeff)
     (htsum : (∑' γ : E.Group, E.gCoeff γ) = 1)
@@ -9431,12 +9431,12 @@ lemma levelOne_character_eq_one_of_gReal_eq_one
   classical
   have hre_le : ∀ δ : E.Group, (E.addCharacterValue x δ).re ≤ 1 :=
     fun δ => E.addCharacterValue_re_le_one x δ
-  have hmul_summable := E.summable_gCoeff_mul_character_re hsum x
+  have hmul_summable := E.zz1x hsum x
   have hdef_nonneg :
       ∀ δ : E.Group,
         0 ≤ E.gCoeff δ - E.gCoeff δ * (E.addCharacterValue x δ).re := by
     intro δ
-    have hcoeff_nonneg : 0 ≤ E.gCoeff δ := E.gCoeff_nonneg δ
+    have hcoeff_nonneg : 0 ≤ E.gCoeff δ := E.zz02 δ
     have hfactor_nonneg : 0 ≤ 1 - (E.addCharacterValue x δ).re := by
       linarith [hre_le δ]
     nlinarith [mul_nonneg hcoeff_nonneg hfactor_nonneg]
@@ -9465,7 +9465,7 @@ lemma levelOne_character_eq_one_of_gReal_eq_one
               E.gCoeff δ * (E.addCharacterValue x δ).re) := by
       exact hsub.tsum_eq
     rw [hsub_tsum]
-    rw [htsum, ← E.gReal_eq_tsum_gCoeff_mul_character_re hsum x, hx]
+    rw [htsum, ← E.zz0v hsum x, hx]
     ring
   have hdNN_tsum_zero : (∑' δ : E.Group, dNN δ) = 0 := by
     apply NNReal.eq
@@ -9513,13 +9513,13 @@ lemma levelOneSubgroupKernel_gReal_of_levelOne_chars
       · have hxγ : E.addCharacterValue x γ = 1 := hchars x hx γ hpos
         have hyγ : E.addCharacterValue y γ = 1 := hchars y hy γ hpos
         have hxyγ : E.addCharacterValue (x - y) γ = 1 := by
-          rw [sub_eq_add_neg, E.addCharacterValue_add_point,
+          rw [sub_eq_add_neg, E.zz1r,
             E.addCharacterValue_neg_point, hxγ, hyγ]
           simp
         unfold gComplexTerm
         simp [hxyγ]
       · have hzero : E.gCoeff γ = 0 :=
-          le_antisymm (not_lt.mp hpos) (E.gCoeff_nonneg γ)
+          le_antisymm (not_lt.mp hpos) (E.zz02 γ)
         simp [gComplexTerm, hzero]
     change (E.gComplex (x - y)).re = 1
     rw [hcomplex]
@@ -9535,7 +9535,7 @@ lemma levelOneSubgroupKernel_gReal_of_gReal_zero_eq_one
     exact hg0
   exact E.levelOneSubgroupKernel_gReal_of_levelOne_chars hg0
     (fun x hx γ hpos =>
-      E.levelOne_character_eq_one_of_gReal_eq_one hsum htsum hx hpos)
+      E.zz23 hsum htsum hx hpos)
 
 lemma exists_ne_zero_gCoeff_pos_of_gReal_zero_eq_one
     (E : CayleyExtraction S) (hη : 0 < η)
@@ -9546,7 +9546,7 @@ lemma exists_ne_zero_gCoeff_pos_of_gReal_zero_eq_one
   push Not at hnone
   have hzero_nonzero : ∀ γ : E.Group, γ ≠ 0 → E.gCoeff γ = 0 := by
     intro γ hγ
-    exact le_antisymm (hnone γ hγ) (E.gCoeff_nonneg γ)
+    exact le_antisymm (hnone γ hγ) (E.zz02 γ)
   have htsum_single :
       (∑' γ : E.Group, E.gCoeff γ) = E.gCoeff 0 := by
     exact tsum_eq_single (0 : E.Group) (by
@@ -9561,7 +9561,7 @@ lemma exists_ne_zero_gCoeff_pos_of_gReal_zero_eq_one
   have hle := E.gCoeff_zero_le_one_sub_eta
   nlinarith
 
-lemma levelOneAddSubgroup_gReal_not_finiteIndex_of_gReal_zero_eq_one
+lemma zz1o
     (E : CayleyExtraction S)
     (hsum : Summable E.gCoeff) (hη : 0 < η)
     {hg_level : LevelOneSubgroupKernel E.gReal}
@@ -9581,7 +9581,7 @@ lemma levelOneAddSubgroup_gReal_not_finiteIndex_of_gReal_zero_eq_one
   have hchar_on_H :
       ∀ x : E.CompactAddDual, x ∈ H → E.addCharacterValue x γ = 1 := by
     intro x hx
-    exact E.levelOne_character_eq_one_of_gReal_eq_one hsum htsum
+    exact E.zz23 hsum htsum
       (mem_levelOneAddSubgroup.mp hx) hγ_pos
   let N : ℕ := Nat.factorial H.index
   have hN_pos : 0 < N := Nat.factorial_pos H.index
@@ -9611,7 +9611,7 @@ lemma levelOneAddSubgroup_gReal_not_finiteIndex_of_gReal_zero_eq_one
 finite-index contradiction proved from extraction torsion-freeness and the mean
 gap.  The remaining analytic input is the pointwise bound `0 ≤ gReal ≤ 1` and
 summability of `gCoeff`. -/
-theorem compact_limit_cliqueDensity_pos_of_gReal_bounds_infiniteIndex
+theorem zz1w
     (E : CayleyExtraction S)
     (_hℓ : 2 ≤ ℓ) (hη : 0 < η)
     (hsum : Summable E.gCoeff)
@@ -9637,14 +9637,14 @@ theorem compact_limit_cliqueDensity_pos_of_gReal_bounds_infiniteIndex
       have hnot :
           ¬ (levelOneAddSubgroup E.gReal hg_level :
             AddSubgroup E.CompactAddDual).FiniteIndex :=
-        E.levelOneAddSubgroup_gReal_not_finiteIndex_of_gReal_zero_eq_one
+        E.zz1o
           hsum hη hg0
       exact Or.inr ⟨hg_level, hnot⟩
   change
     0 < continuousCliqueDensity E.haar ℓ
       (fun x : E.CompactAddDual => 1 - E.gReal x)
   exact
-    continuousCliqueDensity_pos_of_lt_one_or_levelOneSubgroupKernel_not_finiteIndex
+    zz0g
       E.haar ℓ E.gReal (E.gReal_continuous hsum)
       hg_nonneg hg_le hbranch
 
@@ -9655,7 +9655,7 @@ theorem compact_limit_cliqueDensity_pos_of_gReal_nonneg
     (hℓ : 2 ≤ ℓ) (hη : 0 < η)
     (hg_nonneg : ∀ x : E.CompactAddDual, 0 ≤ E.gReal x) :
     0 < continuousCliqueDensity E.haar ℓ E.fReal :=
-  E.compact_limit_cliqueDensity_pos_of_gReal_bounds_infiniteIndex
+  E.zz1w
     hℓ hη E.summable_gCoeff hg_nonneg E.gReal_le_one
 
 /-- Compact positive clique-density endpoint for the compact-Cayley extraction
@@ -9666,7 +9666,7 @@ theorem compact_limit_cliqueDensity_pos
     0 < continuousCliqueDensity E.haar ℓ E.fReal :=
   E.compact_limit_cliqueDensity_pos_of_gReal_nonneg hℓ hη E.gReal_nonneg
 
-theorem compactSmoothReal_cliqueDensity_ge_sub_error_of_close
+theorem zz30
     (E : CayleyExtraction S) (Q : Finset E.Group) {κ : ℝ}
     (hκ_nonneg : 0 ≤ κ) (hκ_le_one : κ ≤ 1)
     (hclose : ∀ z : E.CompactAddDual,
@@ -9715,7 +9715,7 @@ theorem compactSmoothReal_cliqueDensity_ge_sub_error_of_close
     linarith
   simpa [C] using htarget
 
-theorem exists_compactSmoothReal_cliqueDensity_pos_and_fejerPairCoeffLowerBound
+theorem zz0u
     (E : CayleyExtraction S) (hℓ : 2 ≤ ℓ) (hη : 0 < η)
     (Bextra : Finset E.Group) {Mlarge : ℝ} (hMlarge : 0 < Mlarge) :
     ∃ Q : Finset E.Group, Q ≠ ∅ ∧
@@ -9749,7 +9749,7 @@ theorem exists_compactSmoothReal_cliqueDensity_pos_and_fejerPairCoeffLowerBound
     dsimp [κ]
     exact min_le_left _ _
   obtain ⟨Q, hQ, hBextra, hclose₀⟩ :=
-    E.exists_compactSmoothReal_uniform_close_and_fejerPairCoeffLowerBound
+    E.zz19
       Bextra hκ_pos hMlarge
   have hclose : ∀ z : E.CompactAddDual,
       |E.fReal z - E.compactSmoothReal Q z| ≤ κ := by
@@ -9777,7 +9777,7 @@ theorem exists_compactSmoothReal_cliqueDensity_pos_and_fejerPairCoeffLowerBound
       continuousCliqueDensity E.haar ℓ E.fReal / 2 ≤
         continuousCliqueDensity E.haar ℓ (E.compactSmoothReal Q) := by
     have hlower :=
-      E.compactSmoothReal_cliqueDensity_ge_sub_error_of_close Q
+      E.zz30 Q
         hκ_nonneg hκ_le_one hclose
     have hC_le :
         (((continuousCliqueEdgePairs ℓ).card : ℝ) * κ) *
@@ -10178,7 +10178,7 @@ lemma finiteLift_cliqueFrequencyBalance_eventually_eq
       E.lift n (E.cliqueFrequencyBalance ω i) =
         E.finiteCliqueFrequencyBalance ω n i := by
   filter_upwards
-    [E.data.finiteLift_sub_eventually_eq
+    [E.data.zz1f
       (E.cliqueOutgoingFreq ω i) (E.cliqueIncomingFreq ω i),
       E.finiteLift_cliqueOutgoingFreq_eventually_eq ω i,
       E.finiteLift_cliqueIncomingFreq_eventually_eq ω i] with n hsub hout hin
@@ -10186,7 +10186,7 @@ lemma finiteLift_cliqueFrequencyBalance_eventually_eq
   rw [hsub, hout, hin]
   rfl
 
-lemma finiteLift_cliqueFrequencyBalance_all_eventually_eq
+lemma zz39
     (E : CayleyExtraction S) {M : ℕ}
     (ω : Fin M × Fin M → E.Group) :
     ∀ᶠ n in atTop, ∀ i : Fin M,
@@ -10202,7 +10202,7 @@ lemma finiteLift_cliqueFrequencyBalance_all_eventually_eq
   filter_upwards [h] with n hn i
   exact hn i (by simp)
 
-lemma finiteLift_cliqueFrequencyBalance_zero_iff_eventually
+lemma zz2z
     (E : CayleyExtraction S) {M : ℕ}
     (ω : Fin M × Fin M → E.Group) :
     ∀ᶠ n in atTop, ∀ i : Fin M,
@@ -10215,7 +10215,7 @@ lemma finiteLift_cliqueFrequencyBalance_zero_iff_eventually
     rw [(Finset.univ : Finset (Fin M)).eventually_all]
     intro i _hi
     by_cases hbal : E.cliqueFrequencyBalance ω i = 0
-    · filter_upwards [E.data.finiteLift_zero_eventually_eq_zero] with n hzero
+    · filter_upwards [E.data.zz0d] with n hzero
       constructor
       · intro _h
         exact hbal
@@ -10232,15 +10232,15 @@ lemma finiteLift_cliqueFrequencyBalance_zero_iff_eventually
   filter_upwards [h] with n hn i
   exact hn i (by simp)
 
-lemma finiteCliqueFrequencyBalance_all_zero_iff_eventually
+lemma zz36
     (E : CayleyExtraction S) {M : ℕ}
     (ω : Fin M × Fin M → E.Group) :
     ∀ᶠ n in atTop,
       ((∀ i : Fin M, E.finiteCliqueFrequencyBalance ω n i = 0) ↔
         ∀ i : Fin M, E.cliqueFrequencyBalance ω i = 0) := by
   filter_upwards
-    [E.finiteLift_cliqueFrequencyBalance_all_eventually_eq ω,
-      E.finiteLift_cliqueFrequencyBalance_zero_iff_eventually ω] with n heq hzero
+    [E.zz39 ω,
+      E.zz2z ω] with n heq hzero
   constructor
   · intro hfin i
     exact (hzero i).mp (by rw [heq i, hfin i])
@@ -10249,7 +10249,7 @@ lemma finiteCliqueFrequencyBalance_all_zero_iff_eventually
       (hzero i).mpr (hcompact i)
     rwa [heq i] at hlift_zero
 
-lemma finiteCliqueFrequencyBalance_eq_finiteEdgeFrequencyBalanceOn
+lemma zz21
     (E : CayleyExtraction S) {M : ℕ}
     (ω : Fin M × Fin M → E.Group) (n : ℕ) (i : Fin M) :
     E.finiteCliqueFrequencyBalance ω n i =
@@ -10257,7 +10257,7 @@ lemma finiteCliqueFrequencyBalance_eq_finiteEdgeFrequencyBalanceOn
         (fun e => E.lift n (ω e)) i := by
   rfl
 
-lemma prod_stdAddChar_cliqueEdge_eq_prod_finiteCliqueBalance
+lemma zz2q
     (E : CayleyExtraction S) {M : ℕ}
     (ω : Fin M × Fin M → E.Group) (n : ℕ)
     (x : Fin M → ZMod (S.p (E.φ n))) [NeZero (S.p (E.φ n))] :
@@ -10266,7 +10266,7 @@ lemma prod_stdAddChar_cliqueEdge_eq_prod_finiteCliqueBalance
           (-(E.lift n (ω e) * (x e.1 - x e.2)))) =
       ∏ i : Fin M,
         ZMod.stdAddChar (-(E.finiteCliqueFrequencyBalance ω n i * x i)) := by
-  simpa [E.finiteCliqueFrequencyBalance_eq_finiteEdgeFrequencyBalanceOn ω n] using
+  simpa [E.zz21 ω n] using
     prod_stdAddChar_edge_eq_prod_balance (cliqueEdgePairs M)
       (fun e => E.lift n (ω e)) x
 
@@ -10295,11 +10295,11 @@ lemma finiteCliqueAssignmentAverage_eq_if
         congr 1
         refine Finset.sum_congr rfl ?_
         intro x _hx
-        exact E.prod_stdAddChar_cliqueEdge_eq_prod_finiteCliqueBalance ω n x]
+        exact E.zz2q ω n x]
   exact finitePiAverage_prod_stdAddChar_neg_mul_eq_if
     (fun i : Fin M => E.finiteCliqueFrequencyBalance ω n i)
 
-lemma finiteCliqueKernelWeight_evalFinite_eq_sum_edgeAssignments_of_support_subset
+lemma zz0k
     (E : CayleyExtraction S) {M : ℕ}
     (P : E.TrigPoly) (A : Finset E.Group) (hP : P.support ⊆ A)
     (n : ℕ)
@@ -10357,7 +10357,7 @@ lemma prod_stdAddChar_cliqueEdgeIndex_eq_extend
           (-(E.lift n (E.extendCliqueEdgeAssignment ω e) *
               (x e.1 - x e.2)))))
 
-lemma finiteCliqueKernelDensity_evalFinite_eq_sum_edgeAssignments_of_support_subset
+lemma zz0i
     (E : CayleyExtraction S) {M : ℕ}
     (P : E.TrigPoly) (A : Finset E.Group) (hP : P.support ⊆ A) (n : ℕ)
     [Fact (S.p (E.φ n)).Prime] [NeZero (S.p (E.φ n))] :
@@ -10384,7 +10384,7 @@ lemma finiteCliqueKernelDensity_evalFinite_eq_sum_edgeAssignments_of_support_sub
                   (-(E.lift n (ω e) * (x e.1.1 - x e.1.2))) by
         refine Finset.sum_congr rfl ?_
         intro x _hx
-        exact E.finiteCliqueKernelWeight_evalFinite_eq_sum_edgeAssignments_of_support_subset
+        exact E.zz0k
           P A hP n x]
   rw [Finset.sum_comm]
   rw [Finset.mul_sum]
@@ -10463,7 +10463,7 @@ lemma prod_addCharacterValue_cliqueEdge_eq_prod_balance
   rw [← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl ?_
   intro e _he
-  simp [sub_eq_add_neg, E.addCharacterValue_add_point]
+  simp [sub_eq_add_neg, E.zz1r]
 
 lemma compactCliqueAssignmentIntegral_eq_if
     (E : CayleyExtraction S) {M : ℕ}
@@ -10498,7 +10498,7 @@ lemma continuous_cliqueEdgeAssignmentCharacterProduct
   simpa using
     (continuous_finsetProd (Finset.univ : Finset (CliqueEdgeIndex M))
       (fun e _he =>
-        (E.addCharacterValue_continuous (ω e)).comp
+        (E.zz33 (ω e)).comp
           ((continuous_apply e.1.1).sub (continuous_apply e.1.2))))
 
 lemma integrable_cliqueEdgeAssignmentTerm
@@ -10514,7 +10514,7 @@ lemma integrable_cliqueEdgeAssignmentTerm
       (E.continuous_cliqueEdgeAssignmentCharacterProduct ω)).integrable_of_hasCompactSupport
     (HasCompactSupport.of_compactSpace _)
 
-lemma compactCliqueKernel_evalAdd_eq_sum_edgeAssignments_of_support_subset
+lemma zz14
     (E : CayleyExtraction S) {M : ℕ}
     (P : E.TrigPoly) (A : Finset E.Group) (hP : P.support ⊆ A)
     (x : Fin M → E.CompactAddDual) :
@@ -10565,7 +10565,7 @@ lemma prod_addCharacterValue_cliqueEdgeIndex_eq_extend
         E.addCharacterValue (x e.1 - x e.2)
           (E.extendCliqueEdgeAssignment ω e)))
 
-lemma compactCliqueDensity_evalAdd_eq_sum_edgeAssignments_of_support_subset
+lemma zz11
     (E : CayleyExtraction S) {M : ℕ}
     (P : E.TrigPoly) (A : Finset E.Group) (hP : P.support ⊆ A) :
     (∫ x : Fin M → E.CompactAddDual,
@@ -10592,7 +10592,7 @@ lemma compactCliqueDensity_evalAdd_eq_sum_edgeAssignments_of_support_subset
           ∂Measure.pi (fun _ : Fin M => E.haar) by
         congr 1
         funext x
-        exact E.compactCliqueKernel_evalAdd_eq_sum_edgeAssignments_of_support_subset
+        exact E.zz14
           P A hP x]
   rw [MeasureTheory.integral_finsetSum]
   · refine Finset.sum_congr rfl ?_
@@ -10632,7 +10632,7 @@ lemma compactCliqueDensity_evalAdd_eq_sum_edgeAssignments_of_support_subset
   · intro ω _hω
     exact E.integrable_cliqueEdgeAssignmentTerm P ω
 
-lemma finiteCliqueKernelDensity_evalFinite_tendsto_compact_of_coeff_tendsto
+lemma zz0z
     (E : CayleyExtraction S) {M : ℕ}
     (Pseq : ℕ → E.TrigPoly) (P : E.TrigPoly) (A : Finset E.Group)
     (hPseq_support : ∀ᶠ n in atTop, (Pseq n).support ⊆ A)
@@ -10678,7 +10678,7 @@ lemma finiteCliqueKernelDensity_evalFinite_tendsto_compact_of_coeff_tendsto
     filter_upwards [hPseq_support] with n hn_support
     have : Fact (S.p (E.φ n)).Prime := ⟨S.prime (E.φ n)⟩
     have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
-    rw [E.finiteCliqueKernelDensity_evalFinite_eq_sum_edgeAssignments_of_support_subset
+    rw [E.zz0i
       (Pseq n) A hn_support n]
   have hcompact_exp :
       (∫ x : Fin M → E.CompactAddDual,
@@ -10686,7 +10686,7 @@ lemma finiteCliqueKernelDensity_evalFinite_tendsto_compact_of_coeff_tendsto
             TrigPoly.evalAdd P (x e.1 - x e.2))
           ∂Measure.pi (fun _ : Fin M => E.haar)) =
         ∑ ω ∈ W, compactTerm ω := by
-    rw [E.compactCliqueDensity_evalAdd_eq_sum_edgeAssignments_of_support_subset
+    rw [E.zz11
       P A hP_support]
   have hterm :
       ∀ ω ∈ W, Tendsto (fun n => finiteTerm n ω) atTop (𝓝 (compactTerm ω)) := by
@@ -10711,7 +10711,7 @@ lemma finiteCliqueKernelDensity_evalFinite_tendsto_compact_of_coeff_tendsto
                 (E.extendCliqueEdgeAssignment ω) i = 0)
           then (1 : ℂ) else 0) := by
       filter_upwards
-        [E.finiteCliqueFrequencyBalance_all_zero_iff_eventually
+        [E.zz36
           (E.extendCliqueEdgeAssignment ω)] with n hn
       by_cases hfin :
           ∀ i : Fin M,
@@ -10772,11 +10772,11 @@ lemma compactSmoothTrigPoly_support_subset_fejer
   rw [Finsupp.mem_support_iff] at hγ ⊢
   intro hfejer
   have hzero : E.compactSmoothTrigPoly Q γ = 0 := by
-    rw [E.compactSmoothTrigPoly_apply Q γ, hfejer]
+    rw [E.zz0a Q γ, hfejer]
     simp
   exact hγ hzero
 
-lemma finiteCliqueKernelDensity_finiteSmoothModelTrigPoly_tendsto_compactSmooth
+lemma zz0o
     (E : CayleyExtraction S) (Q : Finset E.Group) (M : ℕ) :
     Tendsto
       (fun n =>
@@ -10792,7 +10792,7 @@ lemma finiteCliqueKernelDensity_finiteSmoothModelTrigPoly_tendsto_compactSmooth
             E.compactSmooth Q (x e.1 - x e.2))
           ∂Measure.pi (fun _ : Fin M => E.haar))) := by
   simpa [compactSmooth] using
-    E.finiteCliqueKernelDensity_evalFinite_tendsto_compact_of_coeff_tendsto
+    E.zz0z
       (fun n => E.finiteSmoothModelTrigPoly Q n)
       (E.compactSmoothTrigPoly Q)
       (E.fejerTrigPoly Q).support
@@ -10800,9 +10800,9 @@ lemma finiteCliqueKernelDensity_finiteSmoothModelTrigPoly_tendsto_compactSmooth
         (fun n => E.finiteSmoothModelTrigPoly_support_subset_fejer Q n))
       (E.compactSmoothTrigPoly_support_subset_fejer Q)
       (fun γ _hγ =>
-        E.finiteSmoothModelTrigPoly_apply_tendsto_compactSmoothTrigPoly Q γ)
+        E.zz1u Q γ)
 
-lemma finiteCliqueKernelDensity_finiteSmooth_tendsto_compactSmooth
+lemma zz20
     (E : CayleyExtraction S) (Q : Finset E.Group) (M : ℕ) :
     Tendsto
       (fun n =>
@@ -10817,10 +10817,10 @@ lemma finiteCliqueKernelDensity_finiteSmooth_tendsto_compactSmooth
             E.compactSmooth Q (x e.1 - x e.2))
           ∂Measure.pi (fun _ : Fin M => E.haar))) := by
   refine
-    (E.finiteCliqueKernelDensity_finiteSmoothModelTrigPoly_tendsto_compactSmooth
+    (E.zz0o
       Q M).congr' ?_
   filter_upwards
-    [E.finiteSmooth_eq_evalFinite_finiteSmoothModelTrigPoly_eventually Q]
+    [E.zz1j Q]
     with n hn
   have : Fact (S.p (E.φ n)).Prime := ⟨S.prime (E.φ n)⟩
   have : NeZero (S.p (E.φ n)) := ⟨(S.prime (E.φ n)).ne_zero⟩
@@ -10828,7 +10828,7 @@ lemma finiteCliqueKernelDensity_finiteSmooth_tendsto_compactSmooth
   funext z
   exact (hn z).symm
 
-lemma compactSmooth_cliqueDensity_integral_re_eq_continuousCliqueDensity
+lemma zz1c
     (E : CayleyExtraction S) (Q : Finset E.Group) (M : ℕ) :
     (∫ x : Fin M → E.CompactAddDual,
         (∏ e ∈ cliqueEdgePairs M,
@@ -10912,7 +10912,7 @@ lemma compactSmooth_cliqueDensity_integral_re_eq_continuousCliqueDensity
   simp [continuousCliqueDensity, continuousCliqueKernel,
     continuousCliqueEdgePairs, cliqueEdgePairs, μ]
 
-lemma finiteCliqueKernelDensity_finiteSmooth_re_tendsto_compactSmoothReal
+lemma zz18
     (E : CayleyExtraction S) (Q : Finset E.Group) (M : ℕ) :
     Tendsto
       (fun n =>
@@ -10923,7 +10923,7 @@ lemma finiteCliqueKernelDensity_finiteSmooth_re_tendsto_compactSmoothReal
       atTop
       (𝓝 (continuousCliqueDensity E.haar M (E.compactSmoothReal Q))) := by
   have hcomplex :=
-    E.finiteCliqueKernelDensity_finiteSmooth_tendsto_compactSmooth Q M
+    E.zz20 Q M
   have hre :=
     (Complex.continuous_re.tendsto
       (∫ x : Fin M → E.CompactAddDual,
@@ -10931,7 +10931,7 @@ lemma finiteCliqueKernelDensity_finiteSmooth_re_tendsto_compactSmoothReal
           E.compactSmooth Q (x e.1 - x e.2))
         ∂Measure.pi (fun _ : Fin M => E.haar))).comp hcomplex
   simpa [Function.comp_def,
-    E.compactSmooth_cliqueDensity_integral_re_eq_continuousCliqueDensity Q M]
+    E.zz1c Q M]
     using hre
 
 end CayleyExtraction
@@ -10986,7 +10986,7 @@ theorem CayleyCounterSeq.false
   let Bextra : Finset E.Group :=
     (E.data.largeSpectrumGenerators q).image Neg.neg
   obtain ⟨Q, hQ, hlower, _hQdensity_pos, hQdensity_ge⟩ :=
-    E.exists_compactSmoothReal_cliqueDensity_pos_and_fejerPairCoeffLowerBound
+    E.zz0u
       hℓ hη Bextra hqinv_pos
   let Merr : ℝ := max (2 * qinv) qinv
   have hMerr_eq : Merr = 2 * qinv := by
@@ -11011,7 +11011,7 @@ theorem CayleyCounterSeq.false
            finiteCliqueKernelDensity (p := S.p (E.φ n)) (ℓ := ℓ)
             (E.finiteSmooth Q n)).re := by
     have hconv :=
-      E.finiteCliqueKernelDensity_finiteSmooth_re_tendsto_compactSmoothReal
+      E.zz18
         Q ℓ
     exact hconv.eventually (isOpen_Ioi.mem_nhds hthreshold_lt_limit)
   have hnorm_eventually := E.finiteSmooth_norm_le_one_eventually Q hQ
@@ -11023,7 +11023,7 @@ theorem CayleyCounterSeq.false
               indicatorC (S.T (E.φ n)) z - E.finiteSmooth Q n z)
             Merr) := by
     have hspec :=
-      E.spectralBound_indicator_sub_finiteSmooth_eventually_of_lowerBound_neg
+      E.zz0x
         q Q hQ hlower
     refine hspec.mono ?_
     intro n hn
@@ -11097,7 +11097,7 @@ theorem compact_cayley_clique
     intro hexplicit
     exact hfail (compactCayleyCliqueStatement_from_explicit hexplicit)
   obtain ⟨S, _⟩ :=
-    exists_cayleyCounterSeq_of_not_compactCayleyCliqueStatementExplicit
+    zz1a
       hexplicit_fail
   exact S.false _hℓ _hη
 
@@ -11178,7 +11178,7 @@ theorem theorem_1_1_from_compact_cayley
     rcases mem_intervalLiftSet.mp (hBX hb) with ⟨i, hiN, _hiC, rfl⟩
     constructor <;> omega
   · intro d hdA hdB
-    rw [mem_diffFinset] at hdA hdB
+    rw [zz1e] at hdA hdB
     rcases hdA with ⟨a₁, ha₁, a₂, ha₂, rfl⟩
     rcases hdB with ⟨b₁, hb₁, b₂, hb₂, hbDiff⟩
     by_cases hzero : a₁ - a₂ = 0
@@ -11397,11 +11397,11 @@ theorem theorem_1_1_via_cayley :
         have hDiffA_int : (a₁ : ℤ) - (a₂ : ℤ) = (d : ℤ) := by omega
         have hDiffB_int : (b₁ : ℤ) - (b₂ : ℤ) = (d : ℤ) := by omega
         have hdA' : (d : ℤ) ∈ DiffFinset A' A' := by
-          rw [mem_diffFinset]
+          rw [zz1e]
           exact ⟨(a₁ : ℤ), (hA'mem a₁).mp ha₁, (a₂ : ℤ), (hA'mem a₂).mp ha₂,
             hDiffA_int⟩
         have hdB' : (d : ℤ) ∈ DiffFinset B' B' := by
-          rw [mem_diffFinset]
+          rw [zz1e]
           exact ⟨(b₁ : ℤ), (hB'_mem_nat b₁).mp hb₁, (b₂ : ℤ), (hB'_mem_nat b₂).mp hb₂,
             hDiffB_int⟩
         have hd_int_zero : (d : ℤ) = 0 := hAvoid (d : ℤ) hdA' hdB'

@@ -1,97 +1,101 @@
 import OMAReductions.R_Erdos425_erdos_425_parts_ii_R3
 
+namespace OMA.Erdos425R3H1
+
+private theorem prime_mul_ne {p q x y b : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q)
+    (hpb : b < p) (hy1 : 1 ≤ y) (hyb : y ≤ b) : p * x ≠ q * y := by
+  intro h
+  have hdvd : p ∣ q * y := ⟨x, h.symm⟩
+  rcases (Nat.Prime.dvd_mul hp).mp hdvd with hd | hd
+  · exact hpq ((Nat.prime_dvd_prime_iff_eq hp hq).mp hd)
+  · have := Nat.le_of_dvd (by omega) hd
+    omega
+
+private theorem no_square {A : Finset ℕ} (hA : Erdos425.RProductsDistinct 2 A)
+    {p q x y b : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q) (hpb : b < p)
+    (hx1 : 1 ≤ x) (hxb : x ≤ b) (hy1 : 1 ≤ y) (hyb : y ≤ b) (hxy : x ≠ y)
+    (hpx : p * x ∈ A) (hpy : p * y ∈ A) (hqx : q * x ∈ A) (hqy : q * y ∈ A) : False := by
+  classical
+  have h1 : p * x ≠ q * y := prime_mul_ne hp hq hpq hpb hy1 hyb
+  have h2 : p * y ≠ q * x := prime_mul_ne hp hq hpq hpb hx1 hxb
+  have hS : ({p * x, q * y} : Finset ℕ) ⊆ A := by
+    intro z hz
+    rcases Finset.mem_insert.mp hz with rfl | hz
+    · exact hpx
+    · rw [Finset.mem_singleton.mp hz]
+      exact hqy
+  have hT : ({p * y, q * x} : Finset ℕ) ⊆ A := by
+    intro z hz
+    rcases Finset.mem_insert.mp hz with rfl | hz
+    · exact hpy
+    · rw [Finset.mem_singleton.mp hz]
+      exact hqx
+  have hprod : ({p * x, q * y} : Finset ℕ).prod id = ({p * y, q * x} : Finset ℕ).prod id := by
+    rw [Finset.prod_pair h1, Finset.prod_pair h2]
+    simp only [id]
+    ring
+  have heq := hA hS hT (Finset.card_pair h1) (Finset.card_pair h2) hprod
+  have hmem : p * x ∈ ({p * y, q * x} : Finset ℕ) := by
+    rw [← heq]
+    exact Finset.mem_insert_self _ _
+  rcases Finset.mem_insert.mp hmem with h | h
+  · exact hxy (Nat.eq_of_mul_eq_mul_left hp.pos h)
+  · exact hpq (Nat.eq_of_mul_eq_mul_right (by omega) (Finset.mem_singleton.mp h))
+
+private theorem le_one_add_choose (d : ℕ) : d ≤ 1 + d.choose 2 := by
+  rcases Nat.lt_or_ge d 2 with h | h
+  · omega
+  · have h1 : d - 1 ≤ d.choose 2 := by
+      rw [Nat.choose_two_right, Nat.le_div_iff_mul_le (by norm_num)]
+      calc (d - 1) * 2 ≤ (d - 1) * d := Nat.mul_le_mul_left _ h
+        _ = d * (d - 1) := Nat.mul_comm _ _
+    omega
+
+end OMA.Erdos425R3H1
+
+open OMA.Erdos425R3H1 in
 theorem OMA.solution : OMA.R_Erdos425_erdos_425_parts_ii_R3.H1 := by
   classical
-  intro A P b hP hdist
-  let S : ℕ → Finset ℕ := fun p => (Finset.Icc 1 b).filter (fun x => p * x ∈ A)
-  have hcard_le : (P.biUnion (fun p => (S p).image (fun x => p * x))).card ≤
-      ∑ p ∈ P, (S p).card :=
-    le_trans Finset.card_biUnion_le (Finset.sum_le_sum fun p _ => Finset.card_image_le)
-  have hstep : ∀ k : ℕ, k ≤ 1 + k.choose 2 := by
-    intro k
-    cases k with
-    | zero => omega
-    | succ m =>
-      have h2 : 2 * m ≤ (m + 1) * m := by cases m with | zero => omega | succ m' => nlinarith
-      have hc : (m + 1).choose 2 = (m + 1) * m / 2 := Nat.choose_two_right (m + 1)
-      omega
-  have hsum_le : ∑ p ∈ P, (S p).card ≤ P.card + ∑ p ∈ P, ((S p).powersetCard 2).card := by
-    calc ∑ p ∈ P, (S p).card
-        ≤ ∑ p ∈ P, (1 + (S p).card.choose 2) := Finset.sum_le_sum fun p _ => hstep (S p).card
-      _ = P.card + ∑ p ∈ P, (S p).card.choose 2 := by
-          rw [Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul, mul_one]
-      _ = P.card + ∑ p ∈ P, ((S p).powersetCard 2).card := by
-          congr 1
-          refine Finset.sum_congr rfl fun p _ => (Finset.card_powersetCard 2 (S p)).symm
-  have hdisj : (P : Set ℕ).PairwiseDisjoint (fun p => (S p).powersetCard 2) := by
-    intro p₁ hp₁ p₂ hp₂ hne
-    change Disjoint _ _
+  intro A P b hP hA
+  let N : ℕ → Finset ℕ := fun p => (Finset.Icc 1 b).filter (fun x => p * x ∈ A)
+  have hmemN {p x : ℕ} (h : x ∈ N p) : 1 ≤ x ∧ x ≤ b ∧ p * x ∈ A := by
+    have h' := Finset.mem_filter.mp h
+    exact ⟨(Finset.mem_Icc.mp h'.1).1, (Finset.mem_Icc.mp h'.1).2, h'.2⟩
+  have hdisj : (P : Set ℕ).PairwiseDisjoint (fun p => (N p).powersetCard 2) := by
+    intro p hp q hq hpq
+    simp only [Function.onFun]
     rw [Finset.disjoint_left]
-    intro e he₁ he₂
-    obtain ⟨he₁_sub, he_card⟩ := Finset.mem_powersetCard.mp he₁
-    obtain ⟨he₂_sub, _⟩ := Finset.mem_powersetCard.mp he₂
-    obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp he_card
-    have hx₁ : x ∈ S p₁ := he₁_sub (by simp)
-    have hy₁ : y ∈ S p₁ := he₁_sub (by simp)
-    have hx₂ : x ∈ S p₂ := he₂_sub (by simp)
-    have hy₂ : y ∈ S p₂ := he₂_sub (by simp)
-    have hx_icc := (Finset.mem_filter.mp hx₁).1
-    have hy_icc := (Finset.mem_filter.mp hy₁).1
-    have hx_lo : 1 ≤ x := (Finset.mem_Icc.mp hx_icc).1
-    have hx_hi : x ≤ b := (Finset.mem_Icc.mp hx_icc).2
-    have hy_lo : 1 ≤ y := (Finset.mem_Icc.mp hy_icc).1
-    have hy_hi : y ≤ b := (Finset.mem_Icc.mp hy_icc).2
-    have hp₁_p : p₁.Prime := (hP p₁ hp₁).1
-    have hp₁_gt : b < p₁ := (hP p₁ hp₁).2
-    have hp₂_p : p₂.Prime := (hP p₂ hp₂).1
-    have hp₂_gt : b < p₂ := (hP p₂ hp₂).2
-    have hmul_ne : ∀ u v : ℕ, 1 ≤ u → u ≤ b → 1 ≤ v → v ≤ b → p₁ * u ≠ p₂ * v := by
-      intro u v _ _ hv1 hvb heq
-      have hdvd : p₁ ∣ p₂ * v := ⟨u, heq.symm⟩
-      rcases hp₁_p.dvd_mul.mp hdvd with h12 | h1v
-      · exact hne ((Nat.prime_dvd_prime_iff_eq hp₁_p hp₂_p).mp h12)
-      · have := Nat.le_of_dvd (by omega) h1v
-        omega
-    have hneU : p₁ * x ≠ p₂ * y := hmul_ne x y hx_lo hx_hi hy_lo hy_hi
-    have hneV : p₁ * y ≠ p₂ * x := hmul_ne y x hy_lo hy_hi hx_lo hx_hi
-    let U : Finset ℕ := {p₁ * x, p₂ * y}
-    let V : Finset ℕ := {p₁ * y, p₂ * x}
-    have hUA : U ⊆ A := by
-      intro z hz
-      simp only [U, Finset.mem_insert, Finset.mem_singleton] at hz
-      rcases hz with rfl | rfl
-      · exact (Finset.mem_filter.mp hx₁).2
-      · exact (Finset.mem_filter.mp hy₂).2
-    have hVA : V ⊆ A := by
-      intro z hz
-      simp only [V, Finset.mem_insert, Finset.mem_singleton] at hz
-      rcases hz with rfl | rfl
-      · exact (Finset.mem_filter.mp hy₁).2
-      · exact (Finset.mem_filter.mp hx₂).2
-    have hUcard : U.card = 2 := Finset.card_pair hneU
-    have hVcard : V.card = 2 := Finset.card_pair hneV
-    have hprod : U.prod id = V.prod id := by
-      dsimp only [U, V]
-      rw [Finset.prod_pair hneU, Finset.prod_pair hneV]
-      simp only [id_eq]
-      ring
-    have hUV : U = V := hdist hUA hVA hUcard hVcard hprod
-    have hmemV : p₁ * x ∈ V := hUV ▸ (by simp [U])
-    simp only [V, Finset.mem_insert, Finset.mem_singleton] at hmemV
-    rcases hmemV with h1 | h2
-    · exact hxy (Nat.eq_of_mul_eq_mul_left hp₁_p.pos h1)
-    · exact hne (Nat.eq_of_mul_eq_mul_right (by omega : 0 < x) h2)
-  have hbi_eq : (P.biUnion (fun p => (S p).powersetCard 2)).card =
-      ∑ p ∈ P, ((S p).powersetCard 2).card :=
-    Finset.card_biUnion hdisj
-  have hbi_sub : P.biUnion (fun p => (S p).powersetCard 2) ⊆ (Finset.Icc 1 b).powersetCard 2 := by
-    intro e he
-    obtain ⟨p, _, hp⟩ := Finset.mem_biUnion.mp he
-    obtain ⟨hsub, hcard⟩ := Finset.mem_powersetCard.mp hp
-    exact Finset.mem_powersetCard.mpr ⟨hsub.trans (Finset.filter_subset _ _), hcard⟩
-  have hbi_le : (P.biUnion (fun p => (S p).powersetCard 2)).card ≤ b.choose 2 := by
-    calc (P.biUnion (fun p => (S p).powersetCard 2)).card
-        ≤ ((Finset.Icc 1 b).powersetCard 2).card := Finset.card_le_card hbi_sub
-      _ = (Finset.Icc 1 b).card.choose 2 := Finset.card_powersetCard 2 (Finset.Icc 1 b)
-      _ = b.choose 2 := by simp
-  exact le_trans hcard_le (le_trans hsum_le (by rw [← hbi_eq]; exact Nat.add_le_add_left hbi_le P.card))
+    intro S hSp hSq
+    obtain ⟨hSp, hcard⟩ := Finset.mem_powersetCard.mp hSp
+    obtain ⟨hSq, -⟩ := Finset.mem_powersetCard.mp hSq
+    obtain ⟨x, y, hxy, rfl⟩ := Finset.card_eq_two.mp hcard
+    have hxS : x ∈ ({x, y} : Finset ℕ) := Finset.mem_insert_self _ _
+    have hyS : y ∈ ({x, y} : Finset ℕ) := Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
+    obtain ⟨hx1, hxb, hpx⟩ := hmemN (hSp hxS)
+    obtain ⟨-, -, hqx⟩ := hmemN (hSq hxS)
+    obtain ⟨hy1, hyb, hpy⟩ := hmemN (hSp hyS)
+    obtain ⟨-, -, hqy⟩ := hmemN (hSq hyS)
+    exact no_square hA (hP p hp).1 (hP q hq).1 hpq (hP p hp).2
+      hx1 hxb hy1 hyb hxy hpx hpy hqx hqy
+  have hpairs : ∑ p ∈ P, (N p).card.choose 2 ≤ b.choose 2 := by
+    calc ∑ p ∈ P, (N p).card.choose 2
+        = ∑ p ∈ P, ((N p).powersetCard 2).card := by
+          refine Finset.sum_congr rfl fun p _ => ?_
+          rw [Finset.card_powersetCard]
+      _ = (P.biUnion fun p => (N p).powersetCard 2).card := (Finset.card_biUnion hdisj).symm
+      _ ≤ ((Finset.Icc 1 b).powersetCard 2).card := by
+          refine Finset.card_le_card ?_
+          refine Finset.biUnion_subset.mpr fun p _ => ?_
+          exact Finset.powersetCard_mono (Finset.filter_subset _ _)
+      _ = b.choose 2 := by
+          rw [Finset.card_powersetCard, Nat.card_Icc]
+          simp
+  calc (P.biUnion fun p => ((N p).image fun x => p * x)).card
+      ≤ ∑ p ∈ P, ((N p).image fun x => p * x).card := Finset.card_biUnion_le
+    _ ≤ ∑ p ∈ P, (N p).card := Finset.sum_le_sum fun p _ => Finset.card_image_le
+    _ ≤ ∑ p ∈ P, (1 + (N p).card.choose 2) :=
+        Finset.sum_le_sum fun p _ => le_one_add_choose _
+    _ = P.card + ∑ p ∈ P, (N p).card.choose 2 := by
+        rw [Finset.sum_add_distrib]
+        simp
+    _ ≤ P.card + b.choose 2 := Nat.add_le_add_left hpairs _

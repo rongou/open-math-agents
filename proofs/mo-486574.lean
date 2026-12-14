@@ -1,147 +1,112 @@
 import OMAStatements.S_mo_486574
-import Mathlib
 
-open scoped BigOperators
+open scoped BigOperators Matrix
 open MvPolynomial OMA.S_mo_486574
 
-namespace OMA.P_mo_486574
+private theorem affineGenerator_mem {k : Type*} [Field k] {n : ℕ} (i : Fin n) :
+    (X (Sum.inl i) * X (Sum.inr i) : AffineCotangent k n) ∈ affineDiagonal k n :=
+  Algebra.subset_adjoin ⟨i, rfl⟩
 
-private theorem map_adjoin_le {k R S ι : Type*} [CommSemiring k] [Semiring R] [Semiring S]
-    [Algebra k R] [Algebra k S] (f : R →ₐ[k] S) (g : ι → R) (T : Subalgebra k S)
-    (hg : ∀ i, f (g i) ∈ T) : (Algebra.adjoin k (Set.range g)).map f ≤ T := by
-  rw [f.map_adjoin]
-  apply Algebra.adjoin_le
-  rintro _ ⟨_, ⟨i, rfl⟩, rfl⟩
-  exact hg i
-
-variable {k : Type*} [Field k] {n : ℕ}
-
-private abbrev M (k : Type*) (n : ℕ) := Matrix (Fin n) (Fin n) k
-
-private theorem diagonal_product (A : (M k n)ˣ) (i : Fin n) :
-    ∃ j, A.val i j * (A⁻¹).val j i ≠ 0 := by
-  by_contra! h
-  have hOne : (A.val * (A⁻¹).val) i i = (1 : M k n) i i :=
-    congrArg (fun matrix : M k n => matrix i i) A.mul_inv
-  rw [Matrix.mul_apply, Matrix.one_apply_eq, Finset.sum_eq_zero (fun j _ => h j)] at hOne
-  exact zero_ne_one hOne
-
-private theorem affineLift_generator (A : (M k n)ˣ) (i : Fin n) :
-    affineLift A (X (Sum.inl i) * X (Sum.inr i)) =
-      (∑ j, C ((A⁻¹).val j i) * X (Sum.inl j)) *
-        (∑ j, C (A.val i j) * X (Sum.inr j)) := by
-  simp [affineLift]
-
-private theorem off_diagonal_vanishes (A : (M k n)ˣ)
-    (h : (affineDiagonal k n).map (affineLift A) ≤ affineDiagonal k n)
-    (i j l : Fin n) (hjl : j ≠ l) : A.val i j * (A⁻¹).val l i = 0 := by
-  let e : AffineCotangent k n →ₐ[k] k := aeval (Sum.elim
-    (fun t => if t = l then 1 else 0) (fun t => if t = j then 1 else 0))
-  let z : AffineCotangent k n →ₐ[k] k := aeval (fun _ => 0)
-  have hequal : affineDiagonal k n ≤ e.equalizer z := by
-    apply AlgHom.adjoin_le_equalizer
-    rintro _ ⟨t, rfl⟩
-    by_cases htl : t = l
-    · simp [e, z, htl, Ne.symm hjl]
-    · simp [e, z, htl]
-  have hmem : X (Sum.inl i) * X (Sum.inr i) ∈ affineDiagonal k n :=
-    Algebra.subset_adjoin (Set.mem_range_self i)
-  have himage : affineLift A (X (Sum.inl i) * X (Sum.inr i)) ∈ affineDiagonal k n :=
-    h (Subalgebra.mem_map.mpr ⟨_, hmem, rfl⟩)
-  have hEval := (AlgHom.mem_equalizer e z _).mp (hequal himage)
-  rw [affineLift_generator] at hEval
-  simpa [e, z, map_sum, MvPolynomial.aeval_C, mul_ite, mul_comm] using hEval
-
-private theorem monomial_of_affine_preserved (A : (M k n)ˣ)
-    (h : (affineDiagonal k n).map (affineLift A) ≤ affineDiagonal k n) : Monomial A := by
-  intro i
-  obtain ⟨j, hprod⟩ := diagonal_product A i
-  have hj : A.val i j ≠ 0 := fun hzero => hprod (by simp [hzero])
-  have hinv : (A⁻¹).val j i ≠ 0 := fun hzero => hprod (by simp [hzero])
-  refine ⟨j, hj, fun l hl => ?_⟩
-  exact (mul_eq_zero.mp (off_diagonal_vanishes A h i l j hl)).resolve_right hinv
-
-private theorem affine_preserved_of_monomial (A : (M k n)ˣ)
-    (h : Monomial A) : (affineDiagonal k n).map (affineLift A) ≤ affineDiagonal k n := by
+private theorem affineLift_preserves_iff_monomial {k : Type*} [Field k] {n : ℕ}
+    (A : (Matrix (Fin n) (Fin n) k)ˣ) :
+    (affineDiagonal k n).map (affineLift A) ≤ affineDiagonal k n ↔ Monomial A := by
+  let M : Matrix (Fin n) (Fin n) k := A
+  let N : Matrix (Fin n) (Fin n) k := ↑A⁻¹
+  have hMN : M * N = 1 := A.mul_inv
   change (Algebra.adjoin k (Set.range fun i : Fin n =>
-      (X (Sum.inl i) : AffineCotangent k n) * X (Sum.inr i))).map (affineLift A) ≤
-    affineDiagonal k n
-  apply map_adjoin_le
-  intro i
-  obtain ⟨j, hj, hrow⟩ := h i
-  have hentry (t : Fin n) :
-      A.val i j * (A⁻¹).val j t = (1 : M k n) i t := by
-    calc
-      _ = (A.val * (A⁻¹).val) i t := by
-        rw [Matrix.mul_apply, Finset.sum_eq_single j]
-        · intro l _ hl
-          simp [hrow l hl]
-        · simp
-      _ = _ := by rw [A.mul_inv]
-  have hcol (l : Fin n) (hl : l ≠ j) : (A⁻¹).val l i = 0 := by
-    obtain ⟨t, ht⟩ := diagonal_product A⁻¹ l
-    have hat : A.val t l ≠ 0 := by
-      intro hzero
-      apply ht
-      simp [hzero]
-    have hti : t ≠ i := by
-      rintro rfl
-      exact hat (hrow l hl)
-    obtain ⟨s, hs, hsupport⟩ := h t
-    have hls : l = s := by
+    (X (Sum.inl i) : AffineCotangent k n) * X (Sum.inr i))).map (affineLift A) ≤
+      affineDiagonal k n ↔ Monomial A
+  simp only [← Algebra.adjoin_image, Algebra.adjoin_le_iff, ← Set.range_comp',
+    Set.range_subset_iff, SetLike.mem_coe]
+  constructor
+  · intro h i
+    -- At two distinct coordinate vectors, every diagonal product vanishes.
+    have hoff (p q : Fin n) (hpq : p ≠ q) : N p i * M i q = 0 := by
+      let v : Fin n ⊕ Fin n → k :=
+        Sum.elim (fun l => if l = p then 1 else 0) (fun l => if l = q then 1 else 0)
+      have hd : affineDiagonal k n ≤ (aeval v).equalizer (aeval (fun _ => 0)) := by
+        apply Algebra.adjoin_le
+        rintro _ ⟨l, rfl⟩
+        refine (AlgHom.mem_equalizer (aeval v) (aeval (fun _ => 0)) _).mpr ?_
+        by_cases hl : l = p
+        · subst l
+          simp [v, hpq]
+        · simp [v, hl]
+      have heval := (AlgHom.mem_equalizer _ _ _).mp (hd (h i))
+      simpa only [affineLift, map_mul, aeval_X, Sum.elim_inl, Sum.elim_inr, map_sum,
+        aeval_C, Algebra.algebraMap_self, RingHom.id_apply, v, mul_ite, mul_one,
+        mul_zero, Finset.sum_ite_eq', Finset.mem_univ, if_true, Finset.sum_const_zero]
+        using heval
+    have hsum : ∑ j, M i j * N j i = 1 := by
+      simpa only [Matrix.mul_apply, Matrix.one_apply_eq] using
+        congrArg (fun B : Matrix (Fin n) (Fin n) k => B i i) hMN
+    obtain ⟨j, -, hj⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum.trans_ne one_ne_zero)
+    obtain ⟨hM, hN⟩ := mul_ne_zero_iff.mp hj
+    exact ⟨j, hM, fun l hl => (mul_eq_zero.mp (hoff j l hl.symm)).resolve_left hN⟩
+  · intro h
+    change ∀ i, ∃ j, M i j ≠ 0 ∧ ∀ l, l ≠ j → M i l = 0 at h
+    choose σ hnon hzero using h
+    -- Row i of the product with the inverse is a multiple of row σ i of the inverse.
+    have hsingle (i l : Fin n) :
+        M i (σ i) * N (σ i) l = (1 : Matrix (Fin n) (Fin n) k) i l := by
+      rw [← hMN, Matrix.mul_apply]
+      symm
+      refine Finset.sum_eq_single_of_mem (σ i) (Finset.mem_univ _) ?_
+      intro j _ hj
+      rw [hzero i j hj, zero_mul]
+    have hdiag (i : Fin n) : M i (σ i) * N (σ i) i = 1 :=
+      (hsingle i i).trans (Matrix.one_apply_eq i)
+    have hN (i l : Fin n) (hil : i ≠ l) : N (σ i) l = 0 :=
+      (mul_eq_zero.mp ((hsingle i l).trans (Matrix.one_apply_ne hil))).resolve_left (hnon i)
+    have hσ : Function.Injective σ := by
+      intro i l hil
       by_contra hne
-      exact hat (hsupport l hne)
-    have hprod : A.val t l * (A⁻¹).val l i = 0 := by
-      have hmul := congrArg (fun matrix : M k n => matrix t i) A.mul_inv
-      change (A.val * (A⁻¹).val) t i = (1 : M k n) t i at hmul
-      rw [Matrix.mul_apply, Finset.sum_eq_single l, Matrix.one_apply_ne hti] at hmul
-      · exact hmul
-      · intro a _ ha
-        simp [hsupport a (hls ▸ ha)]
-      · simp
-    exact (mul_eq_zero.mp hprod).resolve_left hat
-  rw [affineLift_generator, Finset.sum_eq_single j, Finset.sum_eq_single j]
-  · have hscalar : (A⁻¹).val j i * A.val i j = 1 := by
-      simpa [Matrix.one_apply_eq, mul_comm] using hentry i
-    have himage :
-        C ((A⁻¹).val j i) * X (Sum.inl j) * (C (A.val i j) * X (Sum.inr j)) =
-          (X (Sum.inl j) : AffineCotangent k n) * X (Sum.inr j) := by
-      calc
-        _ = (C ((A⁻¹).val j i) * C (A.val i j)) *
-            (X (Sum.inl j) * X (Sum.inr j)) := by ac_rfl
-        _ = _ := by rw [← C.map_mul, hscalar, C.map_one, one_mul]
-    rw [himage]
-    exact Algebra.subset_adjoin (Set.mem_range_self j)
-  · intro l _ hl
-    simp [hrow l hl]
-  · simp
-  · intro l _ hl
-    simp [hcol l hl]
-  · simp
+      have hz := hN i l hne
+      rw [hil] at hz
+      have hd := hdiag l
+      rw [hz, mul_zero] at hd
+      exact zero_ne_one hd
+    have hcolumn (i j : Fin n) (hj : j ≠ σ i) : N j i = 0 := by
+      obtain ⟨l, rfl⟩ := Finite.surjective_of_injective hσ j
+      exact hN l i fun hli => hj (congrArg σ hli)
+    intro i
+    suffices heq : affineLift A (X (Sum.inl i) * X (Sum.inr i)) =
+        X (Sum.inl (σ i)) * X (Sum.inr (σ i)) by
+      rw [heq]
+      exact affineGenerator_mem (σ i)
+    simp only [map_mul, affineLift, aeval_X, Sum.elim_inl, Sum.elim_inr]
+    change (∑ j, C (N j i) * X (Sum.inl j)) * (∑ j, C (M i j) * X (Sum.inr j)) = _
+    have hmomentum : (∑ j, C (N j i) * X (Sum.inl j) : AffineCotangent k n) =
+        C (N (σ i) i) * X (Sum.inl (σ i)) :=
+      Finset.sum_eq_single_of_mem (σ i) (Finset.mem_univ _)
+        (fun j _ hj => by rw [hcolumn i j hj, map_zero, zero_mul])
+    have hbase : (∑ j, C (M i j) * X (Sum.inr j) : AffineCotangent k n) =
+        C (M i (σ i)) * X (Sum.inr (σ i)) :=
+      Finset.sum_eq_single_of_mem (σ i) (Finset.mem_univ _)
+        (fun j _ hj => by rw [hzero i j hj, map_zero, zero_mul])
+    rw [hmomentum, hbase, mul_mul_mul_comm, ← C.map_mul, mul_comm (N (σ i) i),
+      hdiag, C.map_one, one_mul]
 
-private theorem torus_preserved (E : (Matrix (Fin n) (Fin n) ℤ)ˣ)
-    (c : Multiplicative (Fin n → ℤ) →* kˣ) :
+private theorem torusLift_preserves {k : Type*} [Field k] {n : ℕ}
+    (E : (Matrix (Fin n) (Fin n) ℤ)ˣ) (c : Multiplicative (Fin n → ℤ) →* kˣ) :
     (torusDiagonal k n).map (torusLift E c) ≤ torusDiagonal k n := by
-  change (Algebra.adjoin k (Set.range (X : Fin n → TorusCotangent k n))).map (torusLift E c) ≤
-    torusDiagonal k n
-  apply map_adjoin_le
-  intro i
-  simp only [torusLift, aevalTower_X]
-  apply Subalgebra.sum_mem
+  rw [Subalgebra.map_le]
+  apply Algebra.adjoin_le
+  rintro _ ⟨i, rfl⟩
+  change torusLift E c (X i) ∈ torusDiagonal k n
+  rw [torusLift, aevalTower_X]
+  apply (torusDiagonal k n).sum_mem
   intro j _
   exact (torusDiagonal k n).mul_mem ((torusDiagonal k n).intCast_mem _)
-    (Algebra.subset_adjoin (Set.mem_range_self j))
+    (Algebra.subset_adjoin ⟨j, rfl⟩)
 
-end OMA.P_mo_486574
-
-open OMA.P_mo_486574 in
 theorem OMA.solution : type_of% @OMA.S_mo_486574.main := by
   intro k _ _ _ n
   constructor
   · intro G _
-    exact ⟨fun h A hA => monomial_of_affine_preserved A (h A hA),
-      fun h A hA => affine_preserved_of_monomial A (h A hA)⟩
-  · intro G _ hLift g hg
-    obtain ⟨E, c, hEq⟩ := hLift g hg
-    rw [hEq]
-    exact torus_preserved E c
+    exact ⟨fun h A hA => (affineLift_preserves_iff_monomial A).mp (h A hA),
+      fun h A hA => (affineLift_preserves_iff_monomial A).mpr (h A hA)⟩
+  · intro G _ hlift g hg
+    obtain ⟨E, c, heq⟩ := hlift g hg
+    rw [heq]
+    exact torusLift_preserves E c

@@ -13,14 +13,13 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_294475.main) := by
     have h1 := congrArg (fun x : AddMonoidAlgebra ℂ (ZMod 4) => x.coeff 0) h0
     simp [b, h20] at h1
   have hab : a * b = 0 := by
-    simp only [a, b, add_mul, mul_sub, AddMonoidAlgebra.single_mul_single,
-      zero_add, add_zero, mul_one, h22]
+    simp [a, b, add_mul, mul_sub, AddMonoidAlgebra.single_mul_single, h22]
     abel
   have hcard : ∀ (f : AddMonoidAlgebra ℂ (ZMod 4)),
       (∀ x : ZMod 4, x ≠ 0 → x ≠ 2 → f.coeff x = 0) → f.coeff.support.card ≤ 2 := by
     intro f hf
     have hsub : f.coeff.support ⊆ ({0, 2} : Finset (ZMod 4)) := fun x hx => by
-      simp only [Finset.mem_insert, Finset.mem_singleton]
+      simp
       by_contra hne; push Not at hne
       exact (Finsupp.mem_support_iff.mp hx) (hf x hne.1 hne.2)
     exact (Finset.card_le_card hsub).trans (by decide)

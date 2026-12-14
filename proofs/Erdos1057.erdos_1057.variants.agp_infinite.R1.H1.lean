@@ -1,125 +1,93 @@
 import OMAReductions.R_Erdos1057_erdos_1057_variants_agp_infinite_R1
 
+-- Credit: @FransDevelopment
 /-!
-The van Emde Boas–Kruyswijk–Meshulam bound on the Davenport constant.
-At each index select the most frequent character value among the surviving
-characters. Each step removes at least a fraction 1/e until the remainder
-has at most e elements. The product of the resulting linear factors then
-vanishes on every character. In a product-one-free sequence, summing its
-expansion over the dual instead gives the nonzero group order.
+Shorter proof of the van Emde Boas–Kruyswijk–Meshulam bound.
+The original solver is marcusbuffett. A single induction chooses a value and
+recurses on the uncovered characters. With t indices left, either there are
+at most t characters, or t ≥ e and the exponential budget suffices.
 -/
+
 namespace Mesh1057
 open Finset Real
 open scoped Classical
-variable {α β : Type*} [DecidableEq α] [DecidableEq β]
 
-noncomputable def survivors (f : ℕ → α → β) (S : Finset α) (U : Finset ℕ) (w : ℕ → β) :=
-  S.filter fun x => ∀ i∈U, f i x ≠ w i
+private theorem cover {α β : Type*} [Fintype α] [DecidableEq β] (f : ℕ → α → β)
+    (R : Finset β) (hR : R.Nonempty) {e : ℕ} (he : 0 < e)
+    (hc : R.card ≤ e) (hf : ∀ i x, f i x ∈ R) (hn : e ≤ Fintype.card α)
+    (T : Finset ℕ) (hT : (e:ℝ)*(1+log ((Fintype.card α:ℝ)/e)) ≤ T.card) :
+    ∃ w : ℕ → β, (∀ i, w i ∈ R) ∧ ∀ x, ∃ i ∈ T, f i x = w i := by
+  have hr : (0:ℝ) < e := by exact_mod_cast he
+  have aux (U : Finset ℕ) (S : Finset α)
+      (h : S.card ≤ U.card ∨ e ≤ U.card ∧
+        (S.card:ℝ) ≤ e * exp ((U.card:ℝ)/e - 1)) :
+      ∃ w : ℕ → β, (∀ i, w i ∈ R) ∧ ∀ x ∈ S, ∃ i ∈ U, f i x = w i := by
+    induction U using Finset.induction_on generalizing S with
+    | empty =>
+      rw [card_empty] at h
+      obtain ⟨b,hb⟩ := hR
+      have : S = ∅ := card_eq_zero.mp (by omega)
+      exact ⟨fun _ => b, fun _ => hb, by simp [this]⟩
+    | @insert i U hi ih =>
+      rw [card_insert_of_notMem hi] at h
+      let F := fun b => S.filter fun x => f i x = b
+      obtain ⟨b,hb,hm⟩ := exists_max_image R (fun y => (F y).card) hR
+      have hfib : S.card ≤ e * (F b).card := calc
+        _ = ∑ y ∈ R, (F y).card := by
+          symm
+          exact (sum_card_fiberwise_eq_card_filter S R (f i)).trans (by
+            rw [filter_eq_self.mpr (fun x _ => hf i x)])
+        _ ≤ ∑ _y ∈ R, (F b).card := sum_le_sum hm
+        _ ≤ _ := by simpa using Nat.mul_le_mul_right (F b).card hc
+      obtain ⟨w,hw,hs⟩ := ih (S \ F b) (by
+        rw [card_sdiff_of_subset (filter_subset _ _)]
+        have lin (hl : S.card ≤ U.card + 1) : S.card - (F b).card ≤ U.card := by
+          by_cases hz : (F b).card = 0
+          · rw [hz, mul_zero] at hfib
+            omega
+          omega
+        rcases h with h | ⟨hu,h⟩
+        · exact Or.inl (lin h)
+        rcases hu.eq_or_lt with heq | hu
+        · rw [← heq, div_self hr.ne', sub_self, exp_zero, mul_one] at h
+          exact Or.inl (lin (heq ▸ (show S.card ≤ e by exact_mod_cast h)))
+        refine Or.inr ⟨by omega, ?_⟩
+        rw [Nat.cast_sub (show (F b).card ≤ S.card from card_filter_le _ _)]
+        have hdiv : (S.card:ℝ)/e ≤ (F b).card :=
+          (div_le_iff₀ hr).mpr (by rw [mul_comm]; exact_mod_cast hfib)
+        calc
+          _ ≤ (S.card:ℝ)*exp (-1/e) := by
+            have := mul_le_mul_of_nonneg_left (add_one_le_exp (-1/(e:ℝ))) (Nat.cast_nonneg (α := ℝ) S.card)
+            rw [mul_add, mul_one, ← mul_div_assoc, mul_neg_one, neg_div] at this
+            linarith
+          _ ≤ _ := (mul_le_mul_of_nonneg_right h (exp_pos _).le).trans_eq (by
+            rw [mul_assoc, ← exp_add, Nat.cast_add_one]
+            congr 2
+            ring))
+      refine ⟨Function.update w i b, fun j => ?_, fun x hx => ?_⟩
+      · by_cases hj : j = i <;> simp [Function.update,hj,hb,hw]
+      by_cases h : f i x = b
+      · exact ⟨i, mem_insert_self .., by simpa using h⟩
+      obtain ⟨j,hj,heq⟩ := hs x (mem_sdiff.mpr ⟨hx,by simp [F,h]⟩)
+      exact ⟨j,mem_insert_of_mem hj,by rw [Function.update_of_ne (ne_of_mem_of_not_mem hj hi),heq]⟩
+  have hn' : (e:ℝ) ≤ Fintype.card α := by exact_mod_cast hn
+  have hl := log_nonneg ((one_le_div hr).mpr hn')
+  have ht : (e:ℝ) ≤ T.card := by nlinarith
+  have hl' := (log_le_iff_le_exp (div_pos (hr.trans_le hn') hr)).mp
+    (show log ((Fintype.card α:ℝ)/e) ≤ (T.card:ℝ)/e - 1 by
+      rw [le_sub_iff_add_le, le_div_iff₀ hr]; linarith)
+  simpa only [mem_univ, forall_true_left] using aux T univ
+    (Or.inr ⟨by exact_mod_cast ht, by rw [card_univ, mul_comm]; exact (div_le_iff₀ hr).mp hl'⟩)
 
-theorem thin (f : ℕ → α → β) (R : Finset β) (hR : R.Nonempty)
-    {e : ℕ} (he : 0 < e) (hc : R.card≤e) (hf : ∀ i x, f i x∈R)
-    (U : Finset ℕ) (S : Finset α) : ∃ w : ℕ → β, (∀ i, w i∈R) ∧
-    (survivors f S U w).card ≤ S.card-U.card ∧
-    ((survivors f S U w).card:ℝ) ≤ S.card * exp (-(U.card:ℝ)/e) := by
-  classical
-  induction U using Finset.induction_on with
-  | empty =>
-    obtain ⟨y,hy⟩ := hR
-    exact ⟨fun _ => y,fun _ => hy,by simp [survivors],by simp [survivors]⟩
-  | @insert i U hi ih =>
-    obtain ⟨w,hw,hlin,hexp⟩ := ih
-    let A := survivors f S U w
-    let fiber (y : β) := A.filter fun x => f i x=y
-    obtain ⟨y,hy,hm⟩ := exists_max_image R (fun b => (fiber b).card) hR
-    have hsum : ∑ b∈R,(fiber b).card = A.card := by
-      dsimp only [fiber]
-      exact sum_card_fiberwise_eq_card_filter .. |>.trans (by rw [filter_eq_self.mpr (fun x _ => hf i x)])
-    have hmul : A.card ≤ e*(fiber y).card := calc
-      A.card = ∑ b∈R,(fiber b).card := hsum.symm
-      _ ≤ ∑ _b∈R,(fiber y).card := sum_le_sum hm
-      _ ≤ e*(fiber y).card := by simpa using Nat.mul_le_mul_right (fiber y).card hc
-    let w' := Function.update w i y
-    have eq : survivors f S (insert i U) w' = A \ fiber y := by
-      ext x
-      simp only [survivors,mem_filter,Finset.forall_mem_insert,mem_sdiff,A,fiber]
-      have H : (∀ j∈U,f j x ≠ w' j) ↔ (∀ j∈U,f j x ≠ w j) := by
-        apply forall_congr'; intro j; apply forall_congr'; intro hj
-        rw [show w' j=w j from Function.update_of_ne (show j ≠ i from fun E => hi (E ▸ hj)) ..]
-      rw [H,show w' i=y from Function.update_self ..]
-      tauto
-    have hsize := card_sdiff_of_subset (filter_subset (fun x => f i x=y) A)
-    have hle := card_le_card (filter_subset (fun x => f i x=y) A)
-    change _ = A.card-(fiber y).card at hsize
-    change (fiber y).card≤A.card at hle
-    have hr : (0:ℝ)<e := by exact_mod_cast he
-    refine ⟨w',fun j => by by_cases h : j=i <;> simp [w',Function.update,h,hw,hy],?_,?_⟩
-    · rw [eq,hsize,card_insert_of_notMem hi]
-      change A.card ≤ _ at hlin
-      by_cases h : (fiber y).card=0
-      · have hzero : A.card=0 := by simpa only [h,mul_zero,Nat.le_zero] using hmul
-        simp [hzero]
-      · omega
-    · rw [eq,hsize,Nat.cast_sub hle,card_insert_of_notMem hi,Nat.cast_add_one]
-      have hreal : (A.card:ℝ) ≤ (e:ℝ)*(fiber y).card := by exact_mod_cast hmul
-      have hfrac := (div_le_iff₀ hr).mpr (mul_comm (e:ℝ) _ ▸ hreal)
-      have hfac := Real.add_one_le_exp (-(1:ℝ)/e)
-      calc (A.card:ℝ)-(fiber y).card ≤ (A.card:ℝ)*(1-1/e) := by rw [mul_sub,mul_one,mul_one_div]; linarith
-           _ ≤ (A.card:ℝ)*exp (-1/e) := mul_le_mul_of_nonneg_left (by simpa only [neg_div,sub_eq_add_neg,add_comm] using hfac) (by positivity)
-           _ ≤ ((S.card:ℝ)*exp (-(U.card:ℝ)/e))*exp (-1/e) := mul_le_mul_of_nonneg_right hexp (exp_pos _).le
-           _ = (S.card:ℝ)*exp (-((U.card:ℝ)+1)/e) := by rw [mul_assoc,←exp_add]; congr 2; ring
-
-theorem cover [Fintype α] [Nonempty α] (f : ℕ → α → β) (R : Finset β) (hR : R.Nonempty)
-    {e : ℕ} (he : 0<e) (hc : R.card≤e) (hf : ∀ i x, f i x∈R)
-    (hn : e ≤ Fintype.card α) (T : Finset ℕ)
-    (hT : (e:ℝ)*(1+log ((Fintype.card α:ℝ)/e)) ≤ T.card) :
-    ∃ w : ℕ → β, (∀ i,w i∈R) ∧ ∀ x, ∃ i∈T,f i x=w i := by
-  classical
-  let N := Fintype.card α
-  let L := (e:ℝ)*log ((N:ℝ)/e)
-  let k := ⌈L⌉₊
-  have hpos : (0:ℝ)<e := by exact_mod_cast he
-  have hN : (0:ℝ)<N := by exact_mod_cast he.trans_le hn
-  have hL : 0≤L := mul_nonneg hpos.le (log_nonneg ((one_le_div hpos).mpr (by exact_mod_cast hn)))
-  have hTk : k+e≤T.card := by
-    have h : L+(e:ℝ)≤T.card := by dsimp [L,N]; linarith
-    simpa only [k,Nat.ceil_add_natCast hL] using (show ⌈L+(e:ℝ)⌉₊≤T.card from Nat.ceil_le.mpr h)
-  obtain ⟨U,hUT,hk⟩ := exists_subset_card_eq (show k≤T.card by omega)
-  obtain ⟨u,hu,_,hcount⟩ := thin f R hR he hc hf U univ
-  let A := survivors f univ U u
-  have hA : A.card ≤ e := by
-    have hkl : L ≤ (k:ℝ) := Nat.le_ceil _
-    have hx : -(k:ℝ)/e ≤ -log ((N:ℝ)/e) := by
-      apply (div_le_iff₀ hpos).mpr; dsimp [L] at hkl; linarith
-    have hc' : (A.card:ℝ) ≤ (N:ℝ)*exp (-(k:ℝ)/e) := by simpa [A,N,hk] using hcount
-    have hend : (N:ℝ)*exp (-log ((N:ℝ)/e))=e := by rw [exp_neg,exp_log (div_pos hN hpos)]; field_simp
-    exact_mod_cast hc'.trans ((mul_le_mul_of_nonneg_left (exp_le_exp.mpr hx) hN.le).trans_eq hend)
-  obtain ⟨v,hv,hc',_⟩ := thin f R hR he hc hf (T \ U) A
-  rw [card_sdiff_of_subset hUT,hk] at hc'
-  have hem : survivors f A (T \ U) v=∅ := card_eq_zero.mp (by omega)
-  refine ⟨fun i => if i∈U then u i else v i, fun i => by by_cases h : i∈U <;> simp [h,hu,hv],?_⟩
-  intro x
-  by_contra! h
-  have hx : x∈A := by
-    apply mem_filter.mpr ⟨mem_univ _,?_⟩
-    intro i hi; simpa [hi] using h i (hUT hi)
-  have hx' : x∈survivors f A (T \ U) v := by
-    apply mem_filter.mpr ⟨hx,?_⟩
-    intro i hi; obtain ⟨h1,h2⟩ := mem_sdiff.mp hi
-    simpa [h2] using h i h1
-  simp [hem] at hx'
-end Mesh1057
-
-
-
-namespace Mesh1057
-open Finset Real
+-- Character expansion adapted from marcusbuffett's original proof.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e56d127a8aa1cde512fb53182b3ee706ef405acf/proofs/Erdos1057.erdos_1057.variants.agp_infinite.R1.H1.lean
 abbrev Dual (G : Type*) [CommGroup G] := AddChar (Additive G) ℂ
 def charHom {G : Type*} [CommGroup G] (ψ : Dual G) : G →* ℂ where
   toFun t := ψ (Additive.ofMul t)
   map_one' := ψ.map_zero_eq_one
   map_mul' x y := ψ.map_add_eq_mul _ _
 
-theorem davenport (G : Type) [CommGroup G] [Finite G] (T : Finset ℕ) (g : ℕ → G)
+private theorem davenport (G : Type) [CommGroup G] [Finite G] (T : Finset ℕ) (g : ℕ → G)
     (hT : (Monoid.exponent G:ℝ)*(1+log ((Nat.card G:ℝ)/(Monoid.exponent G:ℝ))) ≤ T.card) :
     ∃ I⊆T, I.Nonempty ∧ ∏ i∈I,g i=1 := by
   classical

@@ -27,49 +27,19 @@ def pairs (n : ℕ) : Finset (Fin n × Fin n) :=
 lemma two_mul_sum_pairs {n : ℕ} (F : Fin n → Fin n → ℝ)
     (hsym : ∀ i j, F i j = F j i) (hdiag : ∀ i, F i i = 0) :
     2 * ∑ e ∈ pairs n, F e.1 e.2 = ∑ i : Fin n, ∑ j : Fin n, F i j := by
-  have h1 : ∑ i : Fin n, ∑ j : Fin n, F i j =
-      ∑ e : Fin n × Fin n, F e.1 e.2 :=
-    (Fintype.sum_prod_type (fun e : Fin n × Fin n => F e.1 e.2)).symm
-  rw [h1]
-  have hsplit := Finset.sum_filter_add_sum_filter_not (s := (Finset.univ : Finset (Fin n × Fin n)))
-    (p := fun e => e.1 < e.2) (f := fun e => F e.1 e.2)
-  have hrest : ∑ e ∈ Finset.univ.filter (fun e : Fin n × Fin n => ¬ e.1 < e.2), F e.1 e.2 =
-      ∑ e ∈ Finset.univ.filter (fun e : Fin n × Fin n => e.2 < e.1), F e.1 e.2 := by
-    have hsub := Finset.sum_filter_add_sum_filter_not
-      (s := Finset.univ.filter (fun e : Fin n × Fin n => ¬ e.1 < e.2))
-      (p := fun e => e.2 < e.1) (f := fun e => F e.1 e.2)
-    have hzero : ∑ e ∈ (Finset.univ.filter (fun e : Fin n × Fin n => ¬ e.1 < e.2)).filter
-        (fun e => ¬ e.2 < e.1), F e.1 e.2 = 0 := by
-      apply Finset.sum_eq_zero
-      intro e he
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and] at he
-      have heq : e.1 = e.2 := le_antisymm (not_lt.mp he.2) (not_lt.mp he.1)
-      rw [heq, hdiag]
-    have hfilt : (Finset.univ.filter (fun e : Fin n × Fin n => ¬ e.1 < e.2)).filter
-        (fun e => e.2 < e.1) = Finset.univ.filter (fun e : Fin n × Fin n => e.2 < e.1) := by
-      ext e
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, and_iff_right_iff_imp]
-      intro hlt
-      exact not_lt.mpr hlt.le
-    rw [hfilt, hzero, add_zero] at hsub
-    exact hsub.symm
-  have hswap : ∑ e ∈ Finset.univ.filter (fun e : Fin n × Fin n => e.2 < e.1), F e.1 e.2 =
-      ∑ e ∈ pairs n, F e.1 e.2 := by
-    refine Finset.sum_nbij Prod.swap ?_ ?_ ?_ ?_
-    · intro e he
-      simp only [pairs, Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
-      exact he
-    · intro a _ b _ hab
-      exact Prod.swap_injective hab
-    · intro e he
-      refine ⟨e.swap, ?_, Prod.swap_swap e⟩
-      simp only [Finset.mem_coe, pairs, Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
-      exact he
-    · intro e _
-      exact hsym e.1 e.2
-  rw [← hsplit, hrest, hswap]
-  change 2 * ∑ e ∈ pairs n, F e.1 e.2 = (∑ e ∈ pairs n, F e.1 e.2) + ∑ e ∈ pairs n, F e.1 e.2
-  ring
+  have h1 : ∑ e ∈ pairs n, F e.1 e.2 = ∑ i, ∑ j, if i < j then F i j else 0 := by
+    rw [pairs, Finset.sum_filter, Fintype.sum_prod_type]
+  have h2 : ∑ e ∈ pairs n, F e.1 e.2 = ∑ i, ∑ j, if j < i then F i j else 0 := by
+    rw [h1, Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by rw [hsym]
+  rw [two_mul]; nth_rw 1 [h1]; rw [h2, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rcases lt_trichotomy i j with h | rfl | h
+  · simp [h, h.not_gt]
+  · simp [hdiag]
+  · simp [h, h.not_gt]
 
 def quad {n : ℕ} (G : SimpleGraph (Fin n)) [DecidableRel G.Adj] (x : Fin n → ℝ) : ℝ :=
   ∑ e ∈ (pairs n).filter (fun e => G.Adj e.1 e.2), (x e.1 - x e.2) ^ 2
@@ -456,30 +426,17 @@ end Spectral
 
 section PartitionAndGeneralBounds
 
-lemma star_sum_bound {n : ℕ} (U : Finset (Fin n)) (c : Fin n) (hc : c ∈ U) (y : Fin n → ℝ) :
-    ∑ i ∈ U, ∑ j ∈ U, (y i - y j) ^ 2 ≤
-      2 * (U.card : ℝ) * ∑ u ∈ U.erase c, (y c - y u) ^ 2 := by
-  have hexp : ∑ i ∈ U, ∑ j ∈ U, (y i - y j) ^ 2 =
-      2 * (U.card : ℝ) * (∑ i ∈ U, (y i - y c) ^ 2) - 2 * (∑ i ∈ U, (y i - y c)) ^ 2 := by
-    have hinner : ∀ i ∈ U, ∑ j ∈ U, (y i - y j) ^ 2 =
-        (U.card : ℝ) * (y i - y c) ^ 2 + (∑ j ∈ U, (y j - y c) ^ 2) -
-        2 * (y i - y c) * (∑ j ∈ U, (y j - y c)) := by
-      intro i _
-      have hpt : ∀ j ∈ U, (y i - y j) ^ 2 =
-          ((y i - y c) ^ 2 + (y j - y c) ^ 2) - (2 * (y i - y c)) * (y j - y c) := fun _ _ => by ring
-      rw [Finset.sum_congr rfl hpt, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-        Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum]
-    rw [Finset.sum_congr rfl hinner, Finset.sum_sub_distrib, Finset.sum_add_distrib,
-      ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul, ← Finset.sum_mul,
-      show ∑ i ∈ U, 2 * (y i - y c) = 2 * ∑ i ∈ U, (y i - y c) from (Finset.mul_sum ..).symm]
-    ring
-  have herase : ∑ i ∈ U, (y i - y c) ^ 2 = ∑ u ∈ U.erase c, (y c - y u) ^ 2 := by
-    rw [← Finset.add_sum_erase U (fun i => (y i - y c) ^ 2) hc]
-    have h0 : (y c - y c) ^ 2 = 0 := by ring
-    rw [h0, zero_add]
-    exact Finset.sum_congr rfl (fun _ _ => by ring)
-  rw [hexp, herase]
-  nlinarith [sq_nonneg (∑ i ∈ U, (y i - y c))]
+lemma star_sum_bound {n : ℕ} (U : Finset (Fin n)) (c : ℝ) (y : Fin n → ℝ) :
+    ∑ i ∈ U, ∑ j ∈ U, (y i - y j) ^ 2 ≤ 2 * (U.card : ℝ) * ∑ i ∈ U, (c - y i) ^ 2 := by
+  have h : ∀ i ∈ U, ∑ j ∈ U, (y i - y j) ^ 2 =
+      (U.card : ℝ) * (c - y i) ^ 2 + ∑ j ∈ U, (c - y j) ^ 2 - 2 * (c - y i) * ∑ j ∈ U, (c - y j) :=
+    fun i _ => by
+      rw [Finset.mul_sum, ← nsmul_eq_mul, ← Finset.sum_const, ← Finset.sum_add_distrib,
+        ← Finset.sum_sub_distrib]
+      exact Finset.sum_congr rfl fun j _ => by ring
+  rw [Finset.sum_congr rfl h, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum,
+    ← Finset.sum_mul, ← Finset.mul_sum, Finset.sum_const, nsmul_eq_mul]
+  nlinarith [sq_nonneg (∑ i ∈ U, (c - y i))]
 
 structure PathPartition {n : ℕ} (G : SimpleGraph (Fin n)) where
   v1 : Fin n
@@ -607,27 +564,6 @@ lemma v2_not_A : pp.v2 ∉ pp.A := fun h => pp.hna ((pp.hA pp.v2).mp h).1
 lemma v2_not_B : pp.v2 ∉ pp.B := fun h => G.loopless.irrefl pp.v2 ((pp.hB pp.v2).mp h).1
 lemma v2_not_C : pp.v2 ∉ pp.C := fun h => ((pp.hC pp.v2).mp h).2.1 rfl
 
-lemma disj_S1_S2 : Disjoint pp.S1 pp.S2 := Finset.disjoint_left.mpr fun z h1 h2 =>
-  pp.hnc z ⟨pp.S2_adj h2, pp.S1_adj h1⟩
-lemma disj_S1_A : Disjoint pp.S1 pp.A := Finset.disjoint_left.mpr fun z h1 hA =>
-  pp.hnc z ⟨((pp.hA z).mp hA).1, pp.S1_adj h1⟩
-lemma disj_S1_B : Disjoint pp.S1 pp.B := Finset.disjoint_left.mpr fun z h1 hB =>
-  ((pp.hB z).mp hB).2 h1
-lemma disj_S1_C : Disjoint pp.S1 pp.C := Finset.disjoint_left.mpr fun z h1 hC =>
-  ((pp.hC z).mp hC).2.2.2 (pp.S1_adj h1)
-lemma disj_S2_A : Disjoint pp.S2 pp.A := Finset.disjoint_left.mpr fun z h2 hA =>
-  ((pp.hA z).mp hA).2 h2
-lemma disj_S2_B : Disjoint pp.S2 pp.B := Finset.disjoint_left.mpr fun z h2 hB =>
-  pp.hnc z ⟨pp.S2_adj h2, ((pp.hB z).mp hB).1⟩
-lemma disj_S2_C : Disjoint pp.S2 pp.C := Finset.disjoint_left.mpr fun z h2 hC =>
-  ((pp.hC z).mp hC).2.2.1 (pp.S2_adj h2)
-lemma disj_A_B : Disjoint pp.A pp.B := Finset.disjoint_left.mpr fun z hA hB =>
-  pp.hnc z ⟨((pp.hA z).mp hA).1, ((pp.hB z).mp hB).1⟩
-lemma disj_A_C : Disjoint pp.A pp.C := Finset.disjoint_left.mpr fun z hA hC =>
-  ((pp.hC z).mp hC).2.2.1 ((pp.hA z).mp hA).1
-lemma disj_B_C : Disjoint pp.B pp.C := Finset.disjoint_left.mpr fun z hB hC =>
-  ((pp.hC z).mp hC).2.2.2 ((pp.hB z).mp hB).1
-
 lemma cover (z : Fin n) :
     z = pp.v1 ∨ z = pp.v2 ∨ z ∈ pp.S1 ∨ z ∈ pp.S2 ∨ z ∈ pp.A ∨ z ∈ pp.B ∨ z ∈ pp.C := by
   by_cases h1 : z = pp.v1
@@ -655,42 +591,10 @@ def blk : Fin 7 → Finset (Fin n)
   | 6 => pp.C
 
 lemma blk_disjoint {a b : Fin 7} (hab : a ≠ b) : Disjoint (pp.blk a) (pp.blk b) := by
-  fin_cases a <;> fin_cases b <;> try (exact False.elim (hab rfl))
-  all_goals
-    dsimp [blk]
-    first
-    | exact Finset.disjoint_singleton.mpr pp.hv12
-    | exact Finset.disjoint_singleton.mpr pp.hv12.symm
-    | exact Finset.disjoint_singleton_left.mpr pp.v1_not_S1
-    | exact Finset.disjoint_singleton_right.mpr pp.v1_not_S1
-    | exact Finset.disjoint_singleton_left.mpr pp.v1_not_S2
-    | exact Finset.disjoint_singleton_right.mpr pp.v1_not_S2
-    | exact Finset.disjoint_singleton_left.mpr pp.v1_not_A
-    | exact Finset.disjoint_singleton_right.mpr pp.v1_not_A
-    | exact Finset.disjoint_singleton_left.mpr pp.v1_not_B
-    | exact Finset.disjoint_singleton_right.mpr pp.v1_not_B
-    | exact Finset.disjoint_singleton_left.mpr pp.v1_not_C
-    | exact Finset.disjoint_singleton_right.mpr pp.v1_not_C
-    | exact Finset.disjoint_singleton_left.mpr pp.v2_not_S1
-    | exact Finset.disjoint_singleton_right.mpr pp.v2_not_S1
-    | exact Finset.disjoint_singleton_left.mpr pp.v2_not_S2
-    | exact Finset.disjoint_singleton_right.mpr pp.v2_not_S2
-    | exact Finset.disjoint_singleton_left.mpr pp.v2_not_A
-    | exact Finset.disjoint_singleton_right.mpr pp.v2_not_A
-    | exact Finset.disjoint_singleton_left.mpr pp.v2_not_B
-    | exact Finset.disjoint_singleton_right.mpr pp.v2_not_B
-    | exact Finset.disjoint_singleton_left.mpr pp.v2_not_C
-    | exact Finset.disjoint_singleton_right.mpr pp.v2_not_C
-    | exact pp.disj_S1_S2 | exact pp.disj_S1_S2.symm
-    | exact pp.disj_S1_A | exact pp.disj_S1_A.symm
-    | exact pp.disj_S1_B | exact pp.disj_S1_B.symm
-    | exact pp.disj_S1_C | exact pp.disj_S1_C.symm
-    | exact pp.disj_S2_A | exact pp.disj_S2_A.symm
-    | exact pp.disj_S2_B | exact pp.disj_S2_B.symm
-    | exact pp.disj_S2_C | exact pp.disj_S2_C.symm
-    | exact pp.disj_A_B | exact pp.disj_A_B.symm
-    | exact pp.disj_A_C | exact pp.disj_A_C.symm
-    | exact pp.disj_B_C | exact pp.disj_B_C.symm
+  rw [Finset.disjoint_left]; intro z ha hb
+  have := pp.hnc z; have := pp.hA z; have := pp.hB z; have := pp.hC z
+  have := @S1_adj _ _ pp z; have := @S2_adj _ _ pp z; have := pp.hna; have := pp.hv12
+  fin_cases a <;> fin_cases b <;> simp [blk] at ha hb hab <;> subst_vars <;> simp_all [SimpleGraph.adj_comm]
 
 lemma biUnion_blk : (Finset.univ : Finset (Fin 7)).biUnion pp.blk = Finset.univ := by
   ext z
@@ -791,7 +695,7 @@ lemma compl_adj_v2_C {z : Fin n} (hz : z ∈ pp.C) : Gᶜ.Adj pp.v2 z :=
   (SimpleGraph.compl_adj _ _ _).mpr ⟨((pp.hC z).mp hz).2.1.symm, ((pp.hC z).mp hz).2.2.2⟩
 
 lemma compl_adj_A_B {u w : Fin n} (hu : u ∈ pp.A) (hw : w ∈ pp.B) : Gᶜ.Adj u w :=
-  (SimpleGraph.compl_adj _ _ _).mpr ⟨fun h => Finset.disjoint_left.mp pp.disj_A_B hu (h ▸ hw),
+  (SimpleGraph.compl_adj _ _ _).mpr ⟨fun h => Finset.disjoint_left.mp (pp.blk_disjoint (a := 4) (b := 5) (by decide)) hu (h ▸ hw),
     pp.hAB u hu w hw⟩
 
 -- Super-clean block-based lower bound for quad G x using sum_double_blk!
@@ -1007,7 +911,7 @@ lemma compl_block_sum_le [DecidableRel G.Adj] [DecidableRel Gᶜ.Adj] (y : Fin n
     apply Finset.sum_congr rfl; intro w hw
     rw [Finset.sum_filter]
     apply Finset.sum_congr rfl; intro u hu
-    have hne : w ≠ u := fun h => Finset.disjoint_left.mp pp.disj_S1_A hw (h ▸ hu)
+    have hne : w ≠ u := fun h => Finset.disjoint_left.mp (pp.blk_disjoint (a := 2) (b := 4) (by decide)) hw (h ▸ hu)
     by_cases hadj : G.Adj w u
     · simp [SimpleGraph.compl_adj, hadj]
     · simp [SimpleGraph.compl_adj, hne, hadj]
@@ -1016,12 +920,32 @@ lemma compl_block_sum_le [DecidableRel G.Adj] [DecidableRel Gᶜ.Adj] (y : Fin n
     apply Finset.sum_congr rfl; intro u hu
     rw [Finset.sum_filter]
     apply Finset.sum_congr rfl; intro w hw
-    have hne : u ≠ w := fun h => Finset.disjoint_left.mp pp.disj_S2_B hu (h ▸ hw)
+    have hne : u ≠ w := fun h => Finset.disjoint_left.mp (pp.blk_disjoint (a := 3) (b := 5) (by decide)) hu (h ▸ hw)
     by_cases hadj : G.Adj u w
     · simp [SimpleGraph.compl_adj, hadj]
     · simp [SimpleGraph.compl_adj, hne, hadj]
   rw [hkeep_eq, h01, h02, h05, h06, h13, h14, h16, h45, h24, h35] at hle
   linarith
+
+lemma path3_sum_le (S X : Finset (Fin n)) (T : Fin n → Finset (Fin n)) (hT : ∀ w ∈ S, T w ⊆ X)
+    (l : ℕ) (hl : ∀ w ∈ S, (T w).card ≤ l) (y : Fin n → ℝ) (v v' : Fin n) :
+    ∑ w ∈ S, ∑ u ∈ T w, (y w - y u) ^ 2 ≤ 3 * l * ∑ w ∈ S, (y v - y w) ^ 2 +
+      3 * S.card * l * (y v - y v') ^ 2 + 3 * S.card * ∑ u ∈ X, (y v' - y u) ^ 2 := by
+  have hpt : ∀ w ∈ S, ∑ u ∈ T w, (y w - y u) ^ 2 ≤ 3 * l * (y v - y w) ^ 2 +
+      (3 * l * (y v - y v') ^ 2 + 3 * ∑ u ∈ X, (y v' - y u) ^ 2) := by
+    intro w hw
+    have h1 : ((T w).card : ℝ) ≤ l := by exact_mod_cast hl w hw
+    have h2 : ∑ u ∈ T w, (y v' - y u) ^ 2 ≤ ∑ u ∈ X, (y v' - y u) ^ 2 :=
+      Finset.sum_le_sum_of_subset_of_nonneg (hT w hw) fun _ _ _ => sq_nonneg _
+    have h3 : ∑ u ∈ T w, (y w - y u) ^ 2 ≤
+        ∑ u ∈ T w, (3 * ((y v - y w) ^ 2 + (y v - y v') ^ 2) + 3 * (y v' - y u) ^ 2) :=
+      Finset.sum_le_sum fun u _ => by
+        nlinarith [sq_nonneg (2 * y v - y w - y v'), sq_nonneg (y v - y w + y v' - y u),
+          sq_nonneg (y v - 2 * y v' + y u)]
+    rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum] at h3
+    nlinarith [mul_le_mul_of_nonneg_right h1 (add_nonneg (sq_nonneg (y v - y w)) (sq_nonneg (y v - y v')))]
+  calc _ ≤ _ := Finset.sum_le_sum hpt
+    _ = _ := by rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul, ← Finset.mul_sum]; ring
 
 set_option maxHeartbeats 600000 in
 lemma mu_compl_general_bound [DecidableRel G.Adj] [DecidableRel Gᶜ.Adj]
@@ -1058,69 +982,24 @@ lemma mu_compl_general_bound [DecidableRel G.Adj] [DecidableRel Gᶜ.Adj]
   let ES1A_c : ℝ := ∑ w ∈ pp.S1, ∑ u ∈ pp.A.filter (fun u => ¬ G.Adj w u), (y w - y u) ^ 2
   let ES2B_c : ℝ := ∑ u ∈ pp.S2, ∑ w ∈ pp.B.filter (fun w => ¬ G.Adj u w), (y u - y w) ^ 2
   -- Helper: compute card & sum of biUnion over a subset of Fin 7
-  have hU1_card : U1.card = b + c + s + 2 := by
-    dsimp [U1]; rw [Finset.card_biUnion (hpw _)]
-    have : ∑ k ∈ ({0, 1, 2, 5, 6} : Finset (Fin 7)), (pp.blk k).card =
-        (pp.blk 0).card + (pp.blk 1).card + (pp.blk 2).card + (pp.blk 5).card + (pp.blk 6).card := by
-      simp [Finset.sum_insert, add_assoc]
-    rw [this]; simp only [blk, Finset.card_singleton, hS1c]; omega
-  have hU2_card : U2.card = a + c + s + 1 := by
-    dsimp [U2]; rw [Finset.card_biUnion (hpw _)]
-    have : ∑ k ∈ ({1, 3, 4, 6} : Finset (Fin 7)), (pp.blk k).card =
-        (pp.blk 1).card + (pp.blk 3).card + (pp.blk 4).card + (pp.blk 6).card := by
-      simp [Finset.sum_insert, add_assoc]
-    rw [this]; simp only [blk, Finset.card_singleton, hS2c]; omega
-  have hU3_card : U3.card = a + s + 2 := by
-    dsimp [U3]; rw [Finset.card_biUnion (hpw _)]
-    have : ∑ k ∈ ({0, 1, 3, 4} : Finset (Fin 7)), (pp.blk k).card =
-        (pp.blk 0).card + (pp.blk 1).card + (pp.blk 3).card + (pp.blk 4).card := by
-      simp [Finset.sum_insert, add_assoc]
-    rw [this]; simp only [blk, Finset.card_singleton, hS2c]; omega
+  have hstar : ∀ (S : Finset (Fin 7)) (v : Fin n), ∑ i ∈ S.biUnion pp.blk, ∑ j ∈ S.biUnion pp.blk,
+      (y i - y j) ^ 2 ≤ 2 * (∑ k ∈ S, ((pp.blk k).card : ℝ)) * ∑ k ∈ S, ∑ u ∈ pp.blk k, (y v - y u) ^ 2 :=
+    fun S v => by
+      have := star_sum_bound (S.biUnion pp.blk) (y v) y
+      rwa [Finset.card_biUnion (hpw S), Nat.cast_sum,
+        Finset.sum_biUnion (hpw S) (f := fun u => (y v - y u) ^ 2)] at this
   have hS_U1 : ∑ i ∈ U1, ∑ j ∈ U1, (y i - y j) ^ 2 ≤
       2 * ((b : ℝ) + c + s + 2) * (E12 + E1B + E1C + E1S1) := by
-    have hmem : pp.v1 ∈ U1 := Finset.mem_biUnion.mpr ⟨0, by decide, by simp [blk]⟩
-    have hst := star_sum_bound U1 pp.v1 hmem y
-    have hsum : ∑ u ∈ U1.erase pp.v1, (y pp.v1 - y u) ^ 2 = E12 + E1S1 + E1B + E1C := by
-      have hfull : ∑ u ∈ U1, (y pp.v1 - y u) ^ 2 = E12 + E1S1 + E1B + E1C := by
-        dsimp [U1]; rw [Finset.sum_biUnion (hpw _)]
-        simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Fin.reduceEq,
-          or_self, not_false_eq_true, Finset.sum_singleton, blk, sub_self, zero_pow (by decide : 2 ≠ 0),
-          zero_add]
-        dsimp [E12, E1S1, E1B, E1C]; ring
-      rw [← Finset.add_sum_erase U1 (fun u => (y pp.v1 - y u) ^ 2) hmem] at hfull
-      have h0 : (y pp.v1 - y pp.v1) ^ 2 = 0 := by ring
-      linarith
-    rw [hU1_card, hsum] at hst; push_cast at hst; linarith
+    refine (hstar {0, 1, 2, 5, 6} pp.v1).trans_eq ?_
+    simp [Finset.sum_insert, blk, hS1c, b, c, E12, E1B, E1C, E1S1]; ring
   have hS_U2 : ∑ i ∈ U2, ∑ j ∈ U2, (y i - y j) ^ 2 ≤
       2 * ((a : ℝ) + c + s + 1) * (E2A + E2C + E2S2) := by
-    have hmem : pp.v2 ∈ U2 := Finset.mem_biUnion.mpr ⟨1, by decide, by simp [blk]⟩
-    have hst := star_sum_bound U2 pp.v2 hmem y
-    have hsum : ∑ u ∈ U2.erase pp.v2, (y pp.v2 - y u) ^ 2 = E2S2 + E2A + E2C := by
-      have hfull : ∑ u ∈ U2, (y pp.v2 - y u) ^ 2 = E2S2 + E2A + E2C := by
-        dsimp [U2]; rw [Finset.sum_biUnion (hpw _)]
-        simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Fin.reduceEq,
-          or_self, not_false_eq_true, Finset.sum_singleton, blk, sub_self, zero_pow (by decide : 2 ≠ 0),
-          zero_add]
-        dsimp [E2S2, E2A, E2C]; ring
-      rw [← Finset.add_sum_erase U2 (fun u => (y pp.v2 - y u) ^ 2) hmem] at hfull
-      have h0 : (y pp.v2 - y pp.v2) ^ 2 = 0 := by ring
-      linarith
-    rw [hU2_card, hsum] at hst; push_cast at hst; linarith
+    refine (hstar {1, 3, 4, 6} pp.v2).trans_eq ?_
+    simp [Finset.sum_insert, blk, hS2c, a, c, E2A, E2C, E2S2]; ring
   have hS_U3 : ∑ i ∈ U3, ∑ j ∈ U3, (y i - y j) ^ 2 ≤
       2 * ((a : ℝ) + s + 2) * (E12 + E2A + E2S2) := by
-    have hmem : pp.v2 ∈ U3 := Finset.mem_biUnion.mpr ⟨1, by decide, by simp [blk]⟩
-    have hst := star_sum_bound U3 pp.v2 hmem y
-    have hsum : ∑ u ∈ U3.erase pp.v2, (y pp.v2 - y u) ^ 2 = E12 + E2S2 + E2A := by
-      have hfull : ∑ u ∈ U3, (y pp.v2 - y u) ^ 2 = E12 + E2S2 + E2A := by
-        dsimp [U3]; rw [Finset.sum_biUnion (hpw _)]
-        simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Fin.reduceEq,
-          or_self, not_false_eq_true, Finset.sum_singleton, blk, sub_self, zero_pow (by decide : 2 ≠ 0),
-          zero_add]
-        dsimp [E12, E2S2, E2A]; ring
-      rw [← Finset.add_sum_erase U3 (fun u => (y pp.v2 - y u) ^ 2) hmem] at hfull
-      have h0 : (y pp.v2 - y pp.v2) ^ 2 = 0 := by ring
-      linarith
-    rw [hU3_card, hsum] at hst; push_cast at hst; linarith
+    refine (hstar {0, 1, 3, 4} pp.v2).trans_eq ?_
+    simp [Finset.sum_insert, blk, hS2c, a, E12, E2A, E2S2, sub_sq_comm (y pp.v2) (y pp.v1)]; ring
   -- Expand U1², U2², U3² via blk
   let D (i j : Fin 7) : ℝ := ∑ x ∈ pp.blk i, ∑ z ∈ pp.blk j, (y x - y z) ^ 2
   have hDnn : ∀ i j, 0 ≤ D i j := fun i j =>
@@ -1142,12 +1021,6 @@ lemma mu_compl_general_bound [DecidableRel G.Adj] [DecidableRel Gᶜ.Adj]
       (∑ i ∈ U3, ∑ j ∈ U3, (y i - y j) ^ 2) +
       2 * D 2 3 + 2 * D 2 4 + 2 * D 3 5 + 2 * D 4 5 := by
     rw [pp.sum_double_blk (fun i j => (y i - y j) ^ 2), hU_sq, hU_sq, hU_sq]
-    have hcov7 : ∀ a b : Fin 7,
-        (a ∈ ({0, 1, 2, 5, 6} : Finset (Fin 7)) ∧ b ∈ ({0, 1, 2, 5, 6} : Finset (Fin 7))) ∨
-        (a ∈ ({1, 3, 4, 6} : Finset (Fin 7)) ∧ b ∈ ({1, 3, 4, 6} : Finset (Fin 7))) ∨
-        (a ∈ ({0, 1, 3, 4} : Finset (Fin 7)) ∧ b ∈ ({0, 1, 3, 4} : Finset (Fin 7))) ∨
-        ((a = 2 ∧ b = 3) ∨ (a = 3 ∧ b = 2) ∨ (a = 2 ∧ b = 4) ∨ (a = 4 ∧ b = 2) ∨
-         (a = 3 ∧ b = 5) ∨ (a = 5 ∧ b = 3) ∨ (a = 4 ∧ b = 5) ∨ (a = 5 ∧ b = 4)) := by decide
     have hpt : ∀ a b : Fin 7, D a b ≤
         (if a ∈ ({0, 1, 2, 5, 6} : Finset (Fin 7)) ∧ b ∈ ({0, 1, 2, 5, 6} : Finset (Fin 7)) then D a b else 0) +
         (if a ∈ ({1, 3, 4, 6} : Finset (Fin 7)) ∧ b ∈ ({1, 3, 4, 6} : Finset (Fin 7)) then D a b else 0) +
@@ -1156,24 +1029,7 @@ lemma mu_compl_general_bound [DecidableRel G.Adj] [DecidableRel Gᶜ.Adj]
             (a = 3 ∧ b = 5) ∨ (a = 5 ∧ b = 3) ∨ (a = 4 ∧ b = 5) ∨ (a = 5 ∧ b = 4) then D a b else 0) := by
       intro a b
       have hd := hDnn a b
-      have hite : ∀ (P : Prop) [Decidable P], 0 ≤ if P then D a b else 0 := fun P _ => by
-        split_ifs <;> linarith
-      rcases hcov7 a b with h | h | h | h
-      · rw [if_pos h]; linarith [hite (a ∈ ({1, 3, 4, 6} : Finset (Fin 7)) ∧ b ∈ ({1, 3, 4, 6} : Finset (Fin 7))),
-          hite (a ∈ ({0, 1, 3, 4} : Finset (Fin 7)) ∧ b ∈ ({0, 1, 3, 4} : Finset (Fin 7))),
-          hite ((a = 2 ∧ b = 3) ∨ (a = 3 ∧ b = 2) ∨ (a = 2 ∧ b = 4) ∨ (a = 4 ∧ b = 2) ∨
-                (a = 3 ∧ b = 5) ∨ (a = 5 ∧ b = 3) ∨ (a = 4 ∧ b = 5) ∨ (a = 5 ∧ b = 4))]
-      · rw [if_pos h]; linarith [hite (a ∈ ({0, 1, 2, 5, 6} : Finset (Fin 7)) ∧ b ∈ ({0, 1, 2, 5, 6} : Finset (Fin 7))),
-          hite (a ∈ ({0, 1, 3, 4} : Finset (Fin 7)) ∧ b ∈ ({0, 1, 3, 4} : Finset (Fin 7))),
-          hite ((a = 2 ∧ b = 3) ∨ (a = 3 ∧ b = 2) ∨ (a = 2 ∧ b = 4) ∨ (a = 4 ∧ b = 2) ∨
-                (a = 3 ∧ b = 5) ∨ (a = 5 ∧ b = 3) ∨ (a = 4 ∧ b = 5) ∨ (a = 5 ∧ b = 4))]
-      · rw [if_pos h]; linarith [hite (a ∈ ({0, 1, 2, 5, 6} : Finset (Fin 7)) ∧ b ∈ ({0, 1, 2, 5, 6} : Finset (Fin 7))),
-          hite (a ∈ ({1, 3, 4, 6} : Finset (Fin 7)) ∧ b ∈ ({1, 3, 4, 6} : Finset (Fin 7))),
-          hite ((a = 2 ∧ b = 3) ∨ (a = 3 ∧ b = 2) ∨ (a = 2 ∧ b = 4) ∨ (a = 4 ∧ b = 2) ∨
-                (a = 3 ∧ b = 5) ∨ (a = 5 ∧ b = 3) ∨ (a = 4 ∧ b = 5) ∨ (a = 5 ∧ b = 4))]
-      · rw [if_pos h]; linarith [hite (a ∈ ({0, 1, 2, 5, 6} : Finset (Fin 7)) ∧ b ∈ ({0, 1, 2, 5, 6} : Finset (Fin 7))),
-          hite (a ∈ ({1, 3, 4, 6} : Finset (Fin 7)) ∧ b ∈ ({1, 3, 4, 6} : Finset (Fin 7))),
-          hite (a ∈ ({0, 1, 3, 4} : Finset (Fin 7)) ∧ b ∈ ({0, 1, 3, 4} : Finset (Fin 7)))]
+      fin_cases a <;> fin_cases b <;> simp at hd ⊢ <;> linarith
     have hsum := Finset.sum_le_sum (fun a (_ : a ∈ Finset.univ) =>
       Finset.sum_le_sum (fun b (_ : b ∈ Finset.univ) => hpt a b))
     have hbox : ∀ S : Finset (Fin 7),
@@ -1196,126 +1052,28 @@ lemma mu_compl_general_bound [DecidableRel G.Adj] [DecidableRel Gᶜ.Adj]
     simp_rw [Finset.sum_add_distrib, hbox, hrem] at hsum
     linarith
   -- Length-3 path bounds for D 2 3, D 2 4, D 3 5
-  have h3sq : ∀ a' b' c' : ℝ, (a' + b' + c') ^ 2 ≤ 3 * (a' ^ 2 + b' ^ 2 + c' ^ 2) :=
-    fun a' b' c' => by nlinarith [sq_nonneg (a' - b'), sq_nonneg (b' - c'), sq_nonneg (a' - c')]
-  have hS1S2 : D 2 3 ≤ 3 * (s : ℝ) * E1S1 + 3 * (s : ℝ) * E2S2 + 3 * (s : ℝ) ^ 2 * E12 := by
-    dsimp [D, blk]
-    have hpt : ∀ w ∈ pp.S1, ∀ u ∈ pp.S2, (y w - y u) ^ 2 ≤
-        3 * ((y pp.v1 - y w) ^ 2 + (y pp.v1 - y pp.v2) ^ 2 + (y pp.v2 - y u) ^ 2) := by
-      intro w _ u _
-      have := h3sq (y w - y pp.v1) (y pp.v1 - y pp.v2) (y pp.v2 - y u)
-      have h1 : (y w - y pp.v1) + (y pp.v1 - y pp.v2) + (y pp.v2 - y u) = y w - y u := by ring
-      have h2 : (y w - y pp.v1) ^ 2 = (y pp.v1 - y w) ^ 2 := by ring
-      rw [h1, h2] at this; exact this
-    calc ∑ w ∈ pp.S1, ∑ u ∈ pp.S2, (y w - y u) ^ 2
-        ≤ ∑ w ∈ pp.S1, ∑ u ∈ pp.S2,
-            3 * ((y pp.v1 - y w) ^ 2 + (y pp.v1 - y pp.v2) ^ 2 + (y pp.v2 - y u) ^ 2) :=
-          Finset.sum_le_sum (fun w hw => Finset.sum_le_sum (fun u hu => hpt w hw u hu))
-      _ = 3 * (s : ℝ) * E1S1 + 3 * (s : ℝ) * E2S2 + 3 * (s : ℝ) ^ 2 * E12 := by
-          simp_rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, hS1c, hS2c,
-            nsmul_eq_mul, ← Finset.mul_sum]
-          dsimp [E1S1, E2S2, E12]; ring
+  have hS1S2 : D 2 3 ≤ 3 * (s : ℝ) * E1S1 + 3 * (s : ℝ) * (s : ℝ) * E12 + 3 * (s : ℝ) * E2S2 := by
+    have h := path3_sum_le pp.S1 pp.S2 (fun _ => pp.S2) (fun _ _ => subset_rfl) s
+      (fun _ _ => hS2c.le) y pp.v1 pp.v2
+    rw [hS1c] at h; exact h
   have hS1A : D 2 4 ≤ 3 * (l : ℝ) * E1S1 + 3 * (s : ℝ) * (l : ℝ) * E12 +
-      3 * (s : ℝ) * (l : ℝ) * E2A + ES1A_c := by
+      3 * (s : ℝ) * E2A + ES1A_c := by
+    have h := path3_sum_le pp.S1 pp.A (fun w => pp.A.filter (G.Adj w))
+      (fun _ _ => Finset.filter_subset _ _) l hl1 y pp.v1 pp.v2
+    rw [hS1c] at h
     have hsp : D 2 4 = (∑ w ∈ pp.S1, ∑ u ∈ pp.A.filter (G.Adj w), (y w - y u) ^ 2) + ES1A_c := by
       dsimp [D, blk, ES1A_c]; rw [← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl (fun w _ => (Finset.sum_filter_add_sum_filter_not pp.A (G.Adj w) _).symm)
-    rw [hsp]
-    have hg : ∑ w ∈ pp.S1, ∑ u ∈ pp.A.filter (G.Adj w), (y w - y u) ^ 2 ≤
-        3 * (l : ℝ) * E1S1 + 3 * (s : ℝ) * (l : ℝ) * E12 + 3 * (s : ℝ) * (l : ℝ) * E2A := by
-      by_cases hl0 : l = 0
-      · have hempty : ∀ w ∈ pp.S1, pp.A.filter (G.Adj w) = ∅ := fun w hw =>
-          Finset.card_eq_zero.mp (Nat.eq_zero_of_le_zero (hl0 ▸ hl1 w hw))
-        rw [Finset.sum_eq_zero (fun w hw => by rw [hempty w hw, Finset.sum_empty]), hl0]; norm_num
-      · have hlpos : (1 : ℝ) ≤ (l : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hl0
-        have hle1 : ∑ w ∈ pp.S1, ∑ u ∈ pp.A.filter (G.Adj w), (y w - y u) ^ 2 ≤
-            3 * (∑ w ∈ pp.S1, ((pp.A.filter (G.Adj w)).card : ℝ) * (y pp.v1 - y w) ^ 2) +
-            3 * (∑ w ∈ pp.S1, ((pp.A.filter (G.Adj w)).card : ℝ)) * E12 +
-            3 * (∑ w ∈ pp.S1, ∑ u ∈ pp.A.filter (G.Adj w), (y pp.v2 - y u) ^ 2) := by
-          have hpt : ∀ w ∈ pp.S1, ∀ u ∈ pp.A.filter (G.Adj w), (y w - y u) ^ 2 ≤
-              3 * ((y pp.v1 - y w) ^ 2 + (y pp.v1 - y pp.v2) ^ 2 + (y pp.v2 - y u) ^ 2) := by
-            intro w _ u _
-            have := h3sq (y w - y pp.v1) (y pp.v1 - y pp.v2) (y pp.v2 - y u)
-            have h1 : (y w - y pp.v1) + (y pp.v1 - y pp.v2) + (y pp.v2 - y u) = y w - y u := by ring
-            have h2 : (y w - y pp.v1) ^ 2 = (y pp.v1 - y w) ^ 2 := by ring
-            rw [h1, h2] at this; exact this
-          calc _ ≤ ∑ w ∈ pp.S1, ∑ u ∈ pp.A.filter (G.Adj w),
-                3 * ((y pp.v1 - y w) ^ 2 + (y pp.v1 - y pp.v2) ^ 2 + (y pp.v2 - y u) ^ 2) :=
-                Finset.sum_le_sum (fun w hw => Finset.sum_le_sum (fun u hu => hpt w hw u hu))
-            _ = _ := by
-                simp_rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul,
-                  ← Finset.sum_mul]
-                dsimp [E12]; ring
-        have hb1 : ∑ w ∈ pp.S1, ((pp.A.filter (G.Adj w)).card : ℝ) * (y pp.v1 - y w) ^ 2 ≤ (l : ℝ) * E1S1 := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_le_sum (fun w hw => mul_le_mul_of_nonneg_right (by exact_mod_cast hl1 w hw) (sq_nonneg _))
-        have hb2 : ∑ w ∈ pp.S1, ((pp.A.filter (G.Adj w)).card : ℝ) ≤ (s : ℝ) * (l : ℝ) := by
-          calc _ ≤ ∑ _w ∈ pp.S1, (l : ℝ) := Finset.sum_le_sum (fun w hw => by exact_mod_cast hl1 w hw)
-            _ = (s : ℝ) * (l : ℝ) := by rw [Finset.sum_const, hS1c, nsmul_eq_mul]
-        have hb3 : ∑ w ∈ pp.S1, ∑ u ∈ pp.A.filter (G.Adj w), (y pp.v2 - y u) ^ 2 ≤ (s : ℝ) * E2A := by
-          calc _ ≤ ∑ _w ∈ pp.S1, E2A := Finset.sum_le_sum (fun w _ =>
-                Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) (fun _ _ _ => sq_nonneg _))
-            _ = (s : ℝ) * E2A := by rw [Finset.sum_const, hS1c, nsmul_eq_mul]
-        have hE2Ann : 0 ≤ E2A := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
-        have hE12nn : 0 ≤ E12 := sq_nonneg _
-        have hsnn : (0 : ℝ) ≤ (s : ℝ) := Nat.cast_nonneg s
-        have h3_sE2A : (s : ℝ) * E2A ≤ (s : ℝ) * (l : ℝ) * E2A :=
-          mul_le_mul_of_nonneg_right (by nlinarith) hE2Ann
-        have h3_E12 : (∑ w ∈ pp.S1, ((pp.A.filter (G.Adj w)).card : ℝ)) * E12 ≤ (s : ℝ) * (l : ℝ) * E12 :=
-          mul_le_mul_of_nonneg_right hb2 hE12nn
-        linarith
-    linarith
+    rw [hsp]; linarith
   have hS2B : D 3 5 ≤ 3 * (l : ℝ) * E2S2 + 3 * (s : ℝ) * (l : ℝ) * E12 +
-      3 * (s : ℝ) * (l : ℝ) * E1B + ES2B_c := by
+      3 * (s : ℝ) * E1B + ES2B_c := by
+    have h := path3_sum_le pp.S2 pp.B (fun u => pp.B.filter (G.Adj u))
+      (fun _ _ => Finset.filter_subset _ _) l hl2 y pp.v2 pp.v1
+    rw [hS2c, sub_sq_comm (y pp.v2)] at h
     have hsp : D 3 5 = (∑ u ∈ pp.S2, ∑ w ∈ pp.B.filter (G.Adj u), (y u - y w) ^ 2) + ES2B_c := by
       dsimp [D, blk, ES2B_c]; rw [← Finset.sum_add_distrib]
       exact Finset.sum_congr rfl (fun u _ => (Finset.sum_filter_add_sum_filter_not pp.B (G.Adj u) _).symm)
-    rw [hsp]
-    have hg : ∑ u ∈ pp.S2, ∑ w ∈ pp.B.filter (G.Adj u), (y u - y w) ^ 2 ≤
-        3 * (l : ℝ) * E2S2 + 3 * (s : ℝ) * (l : ℝ) * E12 + 3 * (s : ℝ) * (l : ℝ) * E1B := by
-      by_cases hl0 : l = 0
-      · have hempty : ∀ u ∈ pp.S2, pp.B.filter (G.Adj u) = ∅ := fun u hu =>
-          Finset.card_eq_zero.mp (Nat.eq_zero_of_le_zero (hl0 ▸ hl2 u hu))
-        rw [Finset.sum_eq_zero (fun u hu => by rw [hempty u hu, Finset.sum_empty]), hl0]; norm_num
-      · have hlpos : (1 : ℝ) ≤ (l : ℝ) := by exact_mod_cast Nat.pos_of_ne_zero hl0
-        have hle1 : ∑ u ∈ pp.S2, ∑ w ∈ pp.B.filter (G.Adj u), (y u - y w) ^ 2 ≤
-            3 * (∑ u ∈ pp.S2, ((pp.B.filter (G.Adj u)).card : ℝ) * (y pp.v2 - y u) ^ 2) +
-            3 * (∑ u ∈ pp.S2, ((pp.B.filter (G.Adj u)).card : ℝ)) * E12 +
-            3 * (∑ u ∈ pp.S2, ∑ w ∈ pp.B.filter (G.Adj u), (y pp.v1 - y w) ^ 2) := by
-          have hpt : ∀ u ∈ pp.S2, ∀ w ∈ pp.B.filter (G.Adj u), (y u - y w) ^ 2 ≤
-              3 * ((y pp.v2 - y u) ^ 2 + (y pp.v1 - y pp.v2) ^ 2 + (y pp.v1 - y w) ^ 2) := by
-            intro u _ w _
-            have := h3sq (y u - y pp.v2) (y pp.v2 - y pp.v1) (y pp.v1 - y w)
-            have h1 : (y u - y pp.v2) + (y pp.v2 - y pp.v1) + (y pp.v1 - y w) = y u - y w := by ring
-            have h2 : (y u - y pp.v2) ^ 2 = (y pp.v2 - y u) ^ 2 := by ring
-            have h3 : (y pp.v2 - y pp.v1) ^ 2 = (y pp.v1 - y pp.v2) ^ 2 := by ring
-            rw [h1, h2, h3] at this; exact this
-          calc _ ≤ ∑ u ∈ pp.S2, ∑ w ∈ pp.B.filter (G.Adj u),
-                3 * ((y pp.v2 - y u) ^ 2 + (y pp.v1 - y pp.v2) ^ 2 + (y pp.v1 - y w) ^ 2) :=
-                Finset.sum_le_sum (fun u hu => Finset.sum_le_sum (fun w hw => hpt u hu w hw))
-            _ = _ := by
-                simp_rw [← Finset.mul_sum, Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul,
-                  ← Finset.sum_mul]
-                dsimp [E12]; ring
-        have hb1 : ∑ u ∈ pp.S2, ((pp.B.filter (G.Adj u)).card : ℝ) * (y pp.v2 - y u) ^ 2 ≤ (l : ℝ) * E2S2 := by
-          rw [Finset.mul_sum]
-          exact Finset.sum_le_sum (fun u hu => mul_le_mul_of_nonneg_right (by exact_mod_cast hl2 u hu) (sq_nonneg _))
-        have hb2 : ∑ u ∈ pp.S2, ((pp.B.filter (G.Adj u)).card : ℝ) ≤ (s : ℝ) * (l : ℝ) := by
-          calc _ ≤ ∑ _u ∈ pp.S2, (l : ℝ) := Finset.sum_le_sum (fun u hu => by exact_mod_cast hl2 u hu)
-            _ = (s : ℝ) * (l : ℝ) := by rw [Finset.sum_const, hS2c, nsmul_eq_mul]
-        have hb3 : ∑ u ∈ pp.S2, ∑ w ∈ pp.B.filter (G.Adj u), (y pp.v1 - y w) ^ 2 ≤ (s : ℝ) * E1B := by
-          calc _ ≤ ∑ _u ∈ pp.S2, E1B := Finset.sum_le_sum (fun u _ =>
-                Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) (fun _ _ _ => sq_nonneg _))
-            _ = (s : ℝ) * E1B := by rw [Finset.sum_const, hS2c, nsmul_eq_mul]
-        have hE1Bnn : 0 ≤ E1B := Finset.sum_nonneg (fun _ _ => sq_nonneg _)
-        have hE12nn : 0 ≤ E12 := sq_nonneg _
-        have hsnn : (0 : ℝ) ≤ (s : ℝ) := Nat.cast_nonneg s
-        have h3_sE1B : (s : ℝ) * E1B ≤ (s : ℝ) * (l : ℝ) * E1B :=
-          mul_le_mul_of_nonneg_right (by nlinarith) hE1Bnn
-        have h3_E12 : (∑ u ∈ pp.S2, ((pp.B.filter (G.Adj u)).card : ℝ)) * E12 ≤ (s : ℝ) * (l : ℝ) * E12 :=
-          mul_le_mul_of_nonneg_right hb2 hE12nn
-        linarith
-    linarith
+    rw [hsp]; linarith
   have hD45 : D 4 5 = EAB := rfl
   have hedge_sum := pp.compl_block_sum_le y
   have h2tot : ∑ i : Fin n, ∑ j : Fin n, (y i - y j) ^ 2 = 2 * ((n : ℝ) * ∑ i, y i ^ 2) := by
@@ -1345,11 +1103,11 @@ lemma mu_compl_general_bound [DecidableRel G.Adj] [DecidableRel Gᶜ.Adj]
   have hc12 : ((b : ℝ) + c + s + 2) + ((a : ℝ) + s + 2) + 3 * (s : ℝ) ^ 2 +
       3 * (s : ℝ) * (l : ℝ) + 3 * (s : ℝ) * (l : ℝ) ≤ K := by dsimp [K]; linarith
   have hc1S1 : ((b : ℝ) + c + s + 2) + 3 * (s : ℝ) + 3 * (l : ℝ) ≤ K := by dsimp [K]; linarith
-  have hc1B : ((b : ℝ) + c + s + 2) + 3 * (s : ℝ) * (l : ℝ) ≤ K := by dsimp [K]; linarith
+  have hc1B : ((b : ℝ) + c + s + 2) + 3 * (s : ℝ) ≤ K := by dsimp [K]; linarith
   have hc1C : ((b : ℝ) + c + s + 2) ≤ K := by dsimp [K]; linarith
   have hc2S2 : ((a : ℝ) + c + s + 1) + ((a : ℝ) + s + 2) + 3 * (s : ℝ) + 3 * (l : ℝ) ≤ K := by
     dsimp [K]; linarith
-  have hc2A : ((a : ℝ) + c + s + 1) + ((a : ℝ) + s + 2) + 3 * (s : ℝ) * (l : ℝ) ≤ K := by
+  have hc2A : ((a : ℝ) + c + s + 1) + ((a : ℝ) + s + 2) + 3 * (s : ℝ) ≤ K := by
     dsimp [K]; linarith
   have hc2C : ((a : ℝ) + c + s + 1) ≤ K := by dsimp [K]; linarith
   have hc1 : (1 : ℝ) ≤ K := by dsimp [K]; linarith
@@ -2383,7 +2141,7 @@ theorem algebraic_connectivity_sum_ge_one {n : ℕ} (hn : 2 ≤ n)
           have hu2_S2 : e0.1 ∈ pp.S2 := by rw [hS2e]; simp
           have h1e1 : pp.v1 ≠ e0.1 := fun h => pp.v1_not_S2 (h ▸ hu2_S2)
           have h1e2 : pp.v1 ≠ e0.2 := fun h => pp.v1_not_S1 (h ▸ hu1_S1)
-          have he1e2 : e0.1 ≠ e0.2 := fun h => Finset.disjoint_left.mp pp.disj_S1_S2 hu1_S1 (h ▸ hu2_S2)
+          have he1e2 : e0.1 ≠ e0.2 := fun h => Finset.disjoint_left.mp (pp.blk_disjoint (a := 2) (b := 3) (by decide)) hu1_S1 (h ▸ hu2_S2)
           have he12 : e0.1 ≠ pp.v2 := fun h => pp.v2_not_S2 (h ▸ hu2_S2)
           have he22 : e0.2 ≠ pp.v2 := fun h => pp.v2_not_S1 (h ▸ hu1_S1)
           have hG4 := quad_P4_ge_half h1e1 h1e2 pp.hv12 he1e2 he12 he22 hcov4

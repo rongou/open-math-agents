@@ -1,11 +1,15 @@
 import OMAStatements.S_oeis_a245024
-import Mathlib
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum.Prime
 
 /-!
 Proof sketch. Even n >= 10 with n = 4 mod 6 are always terms, n = 0 mod 6 never; so the
 successor of a term t is t + 2 (t = 2 mod 6), t + 4 (t = 4 mod 6, t + 4 a term) or t + 6.
 Five consecutive candidates t + 4 + 6 j cover all residues mod 5: the one with 5 | n - 1 is a
-term and the one with 5 | n - 3 is not. Run witnesses are checked locally with norm_num.
+term and the one with 5 | n - 3 is not. The modular argument comes from the accepted Lean proofs by @Solfanbtc and @davidNbreslauer.
+First Lean proof: @Solfanbtc, https://github.com/lefttosolve2/open-math-agents/pull/32048.
+Previous revision by @algiadev8: https://github.com/lefttosolve2/open-math-agents/blob/27d4685278e8d38c82385c23bb3a4217aa55228d/proofs/oeis-a245024.lean.
+The maximal run witnesses below are checked by the kernel.
 -/
 
 namespace R245024
@@ -49,13 +53,6 @@ theorem nt53 {n : ℕ} (h6 : n % 6 = 2) (h5 : n % 5 = 3) : ¬ isTerm n := by
   have a2 : 5 < (n - 1).minFac :=
     mf_ge (by omega) (fun q hq1 hq2 hd => by interval_cases q <;> omega)
   omega
-
-theorem yes {n : ℕ} (h6 : n % 2 = 0 := by norm_num) (h4 : 4 ≤ n := by norm_num)
-    (hm : (n - 1).minFac < (n - 3).minFac := by norm_num) :
-    isTerm n := ⟨h4, Nat.even_iff.2 h6, hm⟩
-
-theorem no {n : ℕ} (hm : ¬ (n - 1).minFac < (n - 3).minFac := by norm_num) : ¬ isTerm n :=
-  fun h => hm h.2.2
 
 theorem hinf : (Set.ofPred isTerm).Infinite :=
   Set.infinite_of_forall_exists_gt fun x =>
@@ -189,142 +186,76 @@ theorem c6 (i : Nat) : ¬ (∀ j < 5, d (i + 2 * j) = 4 ∧ d (i + 2 * j + 1) = 
     rw [show i + 2 * (j + 1) = i + 2 * j + 2 by omega]
     exact (info j hj).2.2)
   exact nt53 (info j hj).1 hr (info j hj).2.1
-theorem w6_1 : ∃ i, (i = 0 ∨ d (i - 1) ≠ 6) ∧ (∀ j < 1, d (i + j) = 6) ∧ d (i + 1) ≠ 6 := by
-  obtain ⟨c, h0⟩ := exists_idx (t := 134) (yes)
-  have h1 : a (c + 1) = 136 := s2 h0
-  have h2 : a (c + 2) = 142 := s4n h1 (no)
-  have h3 : a (c + 3) = 146 := s4y h2 (yes)
-  refine ⟨c + 1, Or.inr ?_, ?_, ?_⟩
-  · rw [Nat.add_sub_cancel]; simp [d, *]
-  · intro j hj; interval_cases j <;> simp [d, *]
-  · simp [d, *]
+/-- The computable successor of a term, using its residue and the candidate's least prime factors. -/
+def nextTerm (t : ℕ) : ℕ :=
+  if t % 6 = 2 then t + 2
+  else if (t + 3).minFac < (t + 1).minFac then t + 4 else t + 6
 
-theorem w6_2 : ∃ i, (i = 0 ∨ d (i - 1) ≠ 6) ∧ (∀ j < 2, d (i + j) = 6) ∧ d (i + 2) ≠ 6 := by
-  obtain ⟨c, h0⟩ := exists_idx (t := 116) (yes)
-  have h1 : a (c + 1) = 118 := s2 h0
-  have h2 : a (c + 2) = 124 := s4n h1 (no)
-  have h3 : a (c + 3) = 130 := s4n h2 (no)
-  have h4 : a (c + 4) = 134 := s4y h3 (yes)
-  refine ⟨c + 1, Or.inr ?_, ?_, ?_⟩
-  · rw [Nat.add_sub_cancel]; simp [d, *]
-  · intro j hj; interval_cases j <;> simp [d, *]
-  · simp [d, *]
+theorem nextTerm_eq (i : ℕ) : nextTerm (a i) = a (i + 1) := by
+  have ha := ad i
+  have ⟨hb, hr⟩ := term_mod (tm i)
+  have hc : isTerm (a i + 4) ↔ (a i + 3).minFac < (a i + 1).minFac := by
+    have e₁ : a i + 4 - 1 = a i + 3 := by omega
+    have e₂ : a i + 4 - 3 = a i + 1 := by omega
+    simp only [isTerm, Nat.even_iff, e₁, e₂, show 4 ≤ a i + 4 by omega,
+      show (a i + 4) % 2 = 0 by omega, true_and]
+  rcases step i with ⟨h, hd⟩ | ⟨h, ht, hd⟩ | ⟨h, ht, hd⟩
+  · simp [nextTerm, h, ha, hd]
+  · simp [nextTerm, h, ← hc, ht, ha, hd]
+  · simp [nextTerm, h, ← hc, ht, ha, hd]
 
-theorem w6_3 : ∃ i, (i = 0 ∨ d (i - 1) ≠ 6) ∧ (∀ j < 3, d (i + j) = 6) ∧ d (i + 3) ≠ 6 := by
-  obtain ⟨c, h0⟩ := exists_idx (t := 26) (yes)
-  have h1 : a (c + 1) = 28 := s2 h0
-  have h2 : a (c + 2) = 34 := s4n h1 (no)
-  have h3 : a (c + 3) = 40 := s4n h2 (no)
-  have h4 : a (c + 4) = 46 := s4n h3 (no)
-  have h5 : a (c + 5) = 50 := s4y h4 (yes)
-  refine ⟨c + 1, Or.inr ?_, ?_, ?_⟩
-  · rw [Nat.add_sub_cancel]; simp [d, *]
-  · intro j hj; interval_cases j <;> simp [d, *]
-  · simp [d, *]
+def run (t : ℕ) : ℕ → ℕ
+  | 0 => t
+  | j + 1 => nextTerm (run t j)
 
-theorem w6_4 : ∃ i, (i = 0 ∨ d (i - 1) ≠ 6) ∧ (∀ j < 4, d (i + j) = 6) ∧ d (i + 4) ≠ 6 := by
-  obtain ⟨c, h0⟩ := exists_idx (t := 56) (yes)
-  have h1 : a (c + 1) = 58 := s2 h0
-  have h2 : a (c + 2) = 64 := s4n h1 (no)
-  have h3 : a (c + 3) = 70 := s4n h2 (no)
-  have h4 : a (c + 4) = 76 := s4n h3 (no)
-  have h5 : a (c + 5) = 82 := s4n h4 (no)
-  have h6 : a (c + 6) = 86 := s4y h5 (yes)
-  refine ⟨c + 1, Or.inr ?_, ?_, ?_⟩
-  · rw [Nat.add_sub_cancel]; simp [d, *]
-  · intro j hj; interval_cases j <;> simp [d, *]
-  · simp [d, *]
+def gap (t j : ℕ) := run t (j + 1) - run t j
 
-theorem w42_1 : ∃ i, (i < 2 ∨ ¬ (d (i - 2) = 4 ∧ d (i - 1) = 2)) ∧
-    (∀ j < 1, d (i + 2 * j) = 4 ∧ d (i + 2 * j + 1) = 2) ∧
-    ¬ (d (i + 2 * 1) = 4 ∧ d (i + 2 * 1 + 1) = 2) := by
-  obtain ⟨c, h0⟩ := exists_idx (t := 10) (yes)
-  have h1 : a (c + 1) = 16 := s4n h0 (no)
-  have h2 : a (c + 2) = 22 := s4n h1 (no)
-  have h3 : a (c + 3) = 26 := s4y h2 (yes)
-  have h4 : a (c + 4) = 28 := s2 h3
-  have h5 : a (c + 5) = 34 := s4n h4 (no)
-  have h6 : a (c + 6) = 40 := s4n h5 (no)
-  refine ⟨c + 2, Or.inr ?_, ?_, ?_⟩
-  · rw [show c + 2 - 2 = c by omega, show c + 2 - 1 = c + 1 by omega]
-    simp [d, *]
-  · intro j hj; interval_cases j <;> simp [d, *]
-  · simp [d, *]
+theorem gap_eq {t c : ℕ} (hc : a c = t) (j : ℕ) : gap t j = d (c + j) := by
+  have hr (k : ℕ) : run t k = a (c + k) := by
+    induction k with
+    | zero => simpa [run] using hc.symm
+    | succ k ih => simp only [run, ih, nextTerm_eq, Nat.add_assoc]
+  simp only [gap, d, hr, Nat.add_assoc]
 
-theorem w42_2 : ∃ i, (i < 2 ∨ ¬ (d (i - 2) = 4 ∧ d (i - 1) = 2)) ∧
-    (∀ j < 2, d (i + 2 * j) = 4 ∧ d (i + 2 * j + 1) = 2) ∧
-    ¬ (d (i + 2 * 2) = 4 ∧ d (i + 2 * 2 + 1) = 2) := by
-  obtain ⟨c, h0⟩ := exists_idx (t := 34) (yes)
-  have h1 : a (c + 1) = 40 := s4n h0 (no)
-  have h2 : a (c + 2) = 46 := s4n h1 (no)
-  have h3 : a (c + 3) = 50 := s4y h2 (yes)
-  have h4 : a (c + 4) = 52 := s2 h3
-  have h5 : a (c + 5) = 56 := s4y h4 (yes)
-  have h6 : a (c + 6) = 58 := s2 h5
-  have h7 : a (c + 7) = 64 := s4n h6 (no)
-  have h8 : a (c + 8) = 70 := s4n h7 (no)
-  refine ⟨c + 2, Or.inr ?_, ?_, ?_⟩
-  · rw [show c + 2 - 2 = c by omega, show c + 2 - 1 = c + 1 by omega]
-    simp [d, *]
-  · intro j hj; interval_cases j <;> simp [d, *]
-  · simp [d, *]
+theorem w6 (t k : ℕ) (ht : isTerm t)
+    (h : gap t 0 ≠ 6 ∧ (∀ j : Fin k, gap t (1 + j) = 6) ∧ gap t (1 + k) ≠ 6) :
+    ∃ i, (i = 0 ∨ d (i - 1) ≠ 6) ∧ (∀ j < k, d (i + j) = 6) ∧ d (i + k) ≠ 6 := by
+  obtain ⟨c, hc⟩ := exists_idx ht
+  simp only [gap_eq hc, ← Nat.add_assoc, Nat.add_zero] at h
+  exact ⟨c + 1, Or.inr (by simpa using h.1), fun j hj => h.2.1 ⟨j, hj⟩, h.2.2⟩
 
-theorem w42_3 : ∃ i, (i < 2 ∨ ¬ (d (i - 2) = 4 ∧ d (i - 1) = 2)) ∧
-    (∀ j < 3, d (i + 2 * j) = 4 ∧ d (i + 2 * j + 1) = 2) ∧
-    ¬ (d (i + 2 * 3) = 4 ∧ d (i + 2 * 3 + 1) = 2) := by
-  obtain ⟨c, h0⟩ := exists_idx (t := 238) (yes)
-  have h1 : a (c + 1) = 244 := s4n h0 (no)
-  have h2 : a (c + 2) = 250 := s4n h1 (no)
-  have h3 : a (c + 3) = 254 := s4y h2 (yes)
-  have h4 : a (c + 4) = 256 := s2 h3
-  have h5 : a (c + 5) = 260 := s4y h4 (yes)
-  have h6 : a (c + 6) = 262 := s2 h5
-  have h7 : a (c + 7) = 266 := s4y h6 (yes)
-  have h8 : a (c + 8) = 268 := s2 h7
-  have h9 : a (c + 9) = 274 := s4n h8 (no)
-  have h10 : a (c + 10) = 280 := s4n h9 (no)
-  refine ⟨c + 2, Or.inr ?_, ?_, ?_⟩
-  · rw [show c + 2 - 2 = c by omega, show c + 2 - 1 = c + 1 by omega]
-    simp [d, *]
-  · intro j hj; interval_cases j <;> simp [d, *]
-  · simp [d, *]
+theorem w42 (t k : ℕ) (ht : isTerm t)
+    (h : ¬ (gap t 0 = 4 ∧ gap t 1 = 2) ∧
+      (∀ j : Fin k, gap t (2 + 2 * j) = 4 ∧ gap t (2 + 2 * j + 1) = 2) ∧
+      ¬ (gap t (2 + 2 * k) = 4 ∧ gap t (2 + 2 * k + 1) = 2)) :
+    ∃ i, (i < 2 ∨ ¬ (d (i - 2) = 4 ∧ d (i - 1) = 2)) ∧
+      (∀ j < k, d (i + 2 * j) = 4 ∧ d (i + 2 * j + 1) = 2) ∧
+      ¬ (d (i + 2 * k) = 4 ∧ d (i + 2 * k + 1) = 2) := by
+  obtain ⟨c, hc⟩ := exists_idx ht
+  simp only [gap_eq hc, ← Nat.add_assoc, Nat.add_zero] at h
+  refine ⟨c + 2, Or.inr ?_, fun j hj => h.2.1 ⟨j, hj⟩, h.2.2⟩
+  simpa only [Nat.add_sub_cancel, show c + 2 - 1 = c + 1 by omega] using h.1
 
-theorem w42_4 : ∃ i, (i < 2 ∨ ¬ (d (i - 2) = 4 ∧ d (i - 1) = 2)) ∧
-    (∀ j < 4, d (i + 2 * j) = 4 ∧ d (i + 2 * j + 1) = 2) ∧
-    ¬ (d (i + 2 * 4) = 4 ∧ d (i + 2 * 4 + 1) = 2) := by
-  obtain ⟨c, h0⟩ := exists_idx (t := 1892) (yes)
-  have h1 : a (c + 1) = 1894 := s2 h0
-  have h2 : a (c + 2) = 1900 := s4n h1 (no)
-  have h3 : a (c + 3) = 1904 := s4y h2 (yes)
-  have h4 : a (c + 4) = 1906 := s2 h3
-  have h5 : a (c + 5) = 1910 := s4y h4 (yes)
-  have h6 : a (c + 6) = 1912 := s2 h5
-  have h7 : a (c + 7) = 1916 := s4y h6 (yes)
-  have h8 : a (c + 8) = 1918 := s2 h7
-  have h9 : a (c + 9) = 1922 := s4y h8 (yes)
-  have h10 : a (c + 10) = 1924 := s2 h9
-  have h11 : a (c + 11) = 1930 := s4n h10 (no)
-  have h12 : a (c + 12) = 1936 := s4n h11 (no)
-  refine ⟨c + 2, Or.inr ?_, ?_, ?_⟩
-  · rw [show c + 2 - 2 = c by omega, show c + 2 - 1 = c + 1 by omega]
-    simp [d, *]
-  · intro j hj; interval_cases j <;> simp [d, *]
-  · simp [d, *]
 end R245024
 
+open R245024 OMA.S_oeis_a245024 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a245024.main := by
-  refine ⟨R245024.c1, R245024.c2, R245024.c3, R245024.c4, ?_, R245024.c6, ?_⟩
+  refine ⟨c1, c2, c3, c4, ?_, c6, ?_⟩
   · intro k hk
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hk
     rcases hk with rfl | rfl | rfl | rfl
-    · exact R245024.w6_1
-    · exact R245024.w6_2
-    · exact R245024.w6_3
-    · exact R245024.w6_4
+    all_goals first
+      | refine w6 134 1 ?_ ?_
+      | refine w6 116 2 ?_ ?_
+      | refine w6 26 3 ?_ ?_
+      | refine w6 56 4 ?_ ?_
+    all_goals first | decide +kernel | norm_num [isTerm, Nat.even_iff]
   · intro k hk
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hk
     rcases hk with rfl | rfl | rfl | rfl
-    · exact R245024.w42_1
-    · exact R245024.w42_2
-    · exact R245024.w42_3
-    · exact R245024.w42_4
+    all_goals first
+      | refine w42 10 1 ?_ ?_
+      | refine w42 34 2 ?_ ?_
+      | refine w42 238 3 ?_ ?_
+      | refine w42 1892 4 ?_ ?_
+    all_goals first | decide +kernel | norm_num [isTerm, Nat.even_iff]

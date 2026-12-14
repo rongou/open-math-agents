@@ -1,309 +1,276 @@
 import OMAStatements.S_mo_22456
 
-open CategoryTheory Opposite Set Topology Filter
+/-!
+Locally bounded natural-number-valued functions glue over open covers and finite closed covers.
+In the simplicial bouquet of countably many intervals, each simplex lies on a single branch.
+Giving the complement of the common endpoint on branch `k` the value `k + 1` yields bounded
+sections on simplices, but every neighborhood of the common endpoint meets all branches.
+-/
 
-private abbrev LocBddFun (X : TopCat.{0}) : Type :=
-  { f : X → ℕ // ∀ x : X, ∃ U ∈ 𝓝 x, ∃ M : ℕ, ∀ y ∈ U, f y ≤ M }
+namespace OMA.Mo22456
 
-private def LocBdd : TopCat.{0}ᵒᵖ ⥤ Type where
-  obj X := LocBddFun X.unop
-  map {X Y} g := TypeCat.ofHom fun f =>
-    ⟨fun y => f.1 (g.unop y), fun y => by
-      obtain ⟨U, hU, M, hM⟩ := f.2 (g.unop y)
-      exact ⟨g.unop ⁻¹' U, g.unop.hom.continuous.continuousAt.preimage_mem_nhds hU,
-        M, fun z hz => hM _ hz⟩⟩
+open CategoryTheory Opposite Set Simplicial Topology
+
+private def LocallyBounded {X : Type} [TopologicalSpace X] (f : X → ℕ) : Prop :=
+  ∀ x, ∃ V : Set X, IsOpen V ∧ x ∈ V ∧ ∃ b : ℕ, ∀ y ∈ V, f y ≤ b
+
+private def sections : TopCat.{0}ᵒᵖ ⥤ Type where
+  obj X := {f : TopCat.carrier (unop X) → ℕ // LocallyBounded f}
+  map g := ↾fun f => ⟨f.val ∘ g.unop, fun x => by
+    obtain ⟨V, hV, hx, b, hb⟩ := f.property (g.unop x)
+    exact ⟨g.unop ⁻¹' V, hV.preimage g.unop.hom.continuous, hx, b, fun y hy => hb _ hy⟩⟩
   map_id _ := rfl
   map_comp _ _ := rfl
 
-private lemma locBdd_gluesCover {X : TopCat.{0}} {I : Type} (U : I → Set X)
-    (hcov : (⋃ i, U i) = Set.univ)
-    (hopen_or_closed : (∀ i, IsOpen (U i)) ∨ (Finite I ∧ ∀ i, IsClosed (U i))) :
-    OMA.S_mo_22456.gluesCover (X := X) LocBdd U := by
+open OMA.S_mo_22456
+
+private theorem sections_glue (X : TopCat.{0}) (I : Type) (U : I → Set X)
+    (hcover : (⋃ i, U i) = univ)
+    (hkind : (∀ i, IsOpen (U i)) ∨ (Finite I ∧ ∀ i, IsClosed (U i))) :
+    gluesCover (X := X) sections U := by
   classical
-  intro s hcompat
-  have hex : ∀ x : X, ∃ i : I, x ∈ U i := fun x => by
-    have : x ∈ ⋃ i, U i := hcov.symm ▸ Set.mem_univ x
-    exact Set.mem_iUnion.mp this
-  let idx : X → I := fun x => Classical.choose (hex x)
-  have hidx : ∀ x : X, x ∈ U (idx x) := fun x => Classical.choose_spec (hex x)
-  let tFun : X → ℕ := fun x => (s (idx x)).1 ⟨x, hidx x⟩
-  have ht_eq : ∀ (i : I) (x : U i), tFun x.1 = (s i).1 x := by
-    intro i x
-    have hcomp := congr_fun (congr_arg Subtype.val (hcompat (idx x.1) i)) ⟨x.1, hidx x.1, x.2⟩
-    exact hcomp
-  have ht_bdd : ∀ x : X, ∃ W ∈ 𝓝 x, ∃ M : ℕ, ∀ y ∈ W, tFun y ≤ M := by
+  intro s agree
+  have covers (x : X) : ∃ i, x ∈ U i :=
+    mem_iUnion.mp (hcover.symm ▸ mem_univ x)
+  let f (x : X) : ℕ := (s (covers x).choose).val ⟨x, (covers x).choose_spec⟩
+  have hf (i : I) (x : U i) : f x = (s i).val x := by
+    let j := (covers x.val).choose
+    have e := agree j i
+    exact congrArg (fun t => t.val (⟨x.val, (covers x.val).choose_spec, x.property⟩ :
+      ↥(U j ∩ U i : Set X))) e
+  have rel (i : I) {x : X} (hx : x ∈ U i) :
+      ∃ V : Set X, IsOpen V ∧ x ∈ V ∧ ∃ b : ℕ, ∀ y ∈ V, y ∈ U i → f y ≤ b := by
+    obtain ⟨W, hW, hxW, b, hb⟩ := (s i).property ⟨x, hx⟩
+    obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp hW
+    refine ⟨V, hV, hxW, b, fun y hy hyU => ?_⟩
+    exact (hf i ⟨y, hyU⟩).trans_le (hb ⟨y, hyU⟩ hy)
+  have bounded : LocallyBounded f := by
     intro x
-    rcases hopen_or_closed with hopen | ⟨hfin, hclosed⟩
-    · let i := idx x
-      have hx : x ∈ U i := hidx x
-      obtain ⟨V, hV, M, hM⟩ := (s i).2 ⟨x, hx⟩
-      rw [nhds_subtype_eq_comap] at hV
-      obtain ⟨W₀, hW₀, hW₀_sub⟩ := Filter.mem_comap.mp hV
-      refine ⟨W₀ ∩ U i, Filter.inter_mem hW₀ ((hopen i).mem_nhds hx), M, fun y ⟨hyW, hyU⟩ => ?_⟩
-      rw [ht_eq i ⟨y, hyU⟩]
-      exact hM ⟨y, hyU⟩ (hW₀_sub hyW)
-    · have : Fintype I := Fintype.ofFinite I
-      have hloc : ∀ i : { i : I // x ∈ U i },
-          ∃ V ∈ 𝓝 x, ∃ M : ℕ, ∀ y ∈ V, ∀ hy : y ∈ U i.1, (s i.1).1 ⟨y, hy⟩ ≤ M := by
-        intro i
-        obtain ⟨V, hV, M, hM⟩ := (s i.1).2 ⟨x, i.2⟩
-        rw [nhds_subtype_eq_comap] at hV
-        obtain ⟨W₀, hW₀, hW₀_sub⟩ := Filter.mem_comap.mp hV
-        exact ⟨W₀, hW₀, M, fun y hyW hyU => hM ⟨y, hyU⟩ (hW₀_sub hyW)⟩
-      let V : { i : I // x ∈ U i } → Set X := fun i => Classical.choose (hloc i)
-      have hV_nhds : ∀ i, V i ∈ 𝓝 x := fun i => (Classical.choose_spec (hloc i)).1
-      let M : { i : I // x ∈ U i } → ℕ := fun i =>
-        Classical.choose (Classical.choose_spec (hloc i)).2
-      have hM_spec : ∀ (i : { i : I // x ∈ U i }) (y : X),
-          y ∈ V i → ∀ hy : y ∈ U i.1, (s i.1).1 ⟨y, hy⟩ ≤ M i :=
-        fun i => Classical.choose_spec (Classical.choose_spec (hloc i)).2
-      let W : Set X := (⋂ i : { i : I // x ∈ U i }, V i) ∩
-        (⋂ j : { j : I // x ∉ U j }, (U j.1)ᶜ)
-      have hW_nhds : W ∈ 𝓝 x := by
-        refine Filter.inter_mem ?_ ?_
-        · exact Filter.iInter_mem.mpr hV_nhds
-        · exact Filter.iInter_mem.mpr fun j => (hclosed j.1).isOpen_compl.mem_nhds j.2
-      let Mmax : ℕ := Finset.univ.sup M
-      refine ⟨W, hW_nhds, Mmax, fun y ⟨hyV, hyC⟩ => ?_⟩
-      obtain ⟨i, hyi⟩ := hex y
-      have hxi : x ∈ U i := by
-        by_contra hxn
-        have : y ∈ (U i)ᶜ := Set.mem_iInter.mp hyC ⟨i, hxn⟩
-        exact this hyi
-      have hyVi : y ∈ V ⟨i, hxi⟩ := Set.mem_iInter.mp hyV ⟨i, hxi⟩
-      rw [ht_eq i ⟨y, hyi⟩]
-      exact (hM_spec ⟨i, hxi⟩ y hyVi hyi).trans
-        (Finset.le_sup (f := M) (Finset.mem_univ (⟨i, hxi⟩ : { i : I // x ∈ U i })))
-  refine ⟨⟨tFun, ht_bdd⟩, ?_, ?_⟩
-  · intro i
-    apply Subtype.ext
-    funext x
-    exact ht_eq i x
-  · intro t' ht'
-    apply Subtype.ext
-    funext x
-    have h := congr_fun (congr_arg Subtype.val (ht' (idx x))) ⟨x, hidx x⟩
-    exact h
+    rcases hkind with hopen | ⟨hfinite, hclosed⟩
+    · obtain ⟨i, hi⟩ := covers x
+      obtain ⟨V, hV, hxV, b, hb⟩ := rel i hi
+      exact ⟨V ∩ U i, hV.inter (hopen i), ⟨hxV, hi⟩, b, fun y hy => hb y hy.1 hy.2⟩
+    · have h (i : I) :
+          ∃ V : Set X, IsOpen V ∧ x ∈ V ∧ ∃ b : ℕ, ∀ y ∈ V, y ∈ U i → f y ≤ b := by
+        by_cases hx : x ∈ U i
+        · exact rel i hx
+        · exact ⟨(U i)ᶜ, (hclosed i).isOpen_compl, hx, 0, fun y hy hyU => (hy hyU).elim⟩
+      choose V hV hxV b hb using h
+      let := Fintype.ofFinite I
+      refine ⟨⋂ i, V i, isOpen_iInter_of_finite hV, mem_iInter.mpr hxV,
+        Finset.univ.sup b, fun y hy => ?_⟩
+      obtain ⟨i, hi⟩ := covers y
+      exact (hb i y (mem_iInter.mp hy i) hi).trans (Finset.le_sup (Finset.mem_univ i))
+  refine ⟨⟨f, bounded⟩, fun i => Subtype.ext (funext (hf i)), fun t ht => ?_⟩
+  apply Subtype.ext
+  funext x
+  obtain ⟨i, hi⟩ := covers x
+  exact (congrArg (fun u => u.val (⟨x, hi⟩ : U i)) (ht i)).trans (hf i ⟨x, hi⟩).symm
 
-private abbrev WedgeObj (n : SimplexCategory) : Type :=
-  Option (ℕ × { f : n ⟶ SimplexCategory.mk 1 // ∃ i, f.toOrderHom i = 1 })
+private abbrev Edge : SSet.{0} := Δ[1]
 
-private noncomputable def wedgeMap {m n : SimplexCategory} (θ : n ⟶ m) (x : WedgeObj m) :
-    WedgeObj n := by
-  classical
-  exact match x with
-  | none => none
-  | some (k, ⟨f, _⟩) =>
-    if h : ∃ i, (θ ≫ f).toOrderHom i = 1 then
-      some (k, ⟨θ ≫ f, h⟩)
-    else
-      none
+private def zeroSimplex (n : SimplexCategoryᵒᵖ) : Edge.obj n :=
+  SSet.stdSimplex.const 1 0 n
 
-private noncomputable def WedgeK : SSet.{0} where
-  obj n := WedgeObj n.unop
-  map {m n} θ := TypeCat.ofHom (wedgeMap θ.unop)
+private theorem map_zeroSimplex {n m : SimplexCategoryᵒᵖ} (g : n ⟶ m) :
+    Edge.map g (zeroSimplex n) = zeroSimplex m := rfl
+
+/-- Countably many simplicial intervals with their zero vertices identified. -/
+private def bouquet : SSet.{0} where
+  obj n := {x : ℕ → Edge.obj n //
+    ∀ i j, x i ≠ zeroSimplex n → x j ≠ zeroSimplex n → i = j}
+  map g := ↾fun x => ⟨fun i => Edge.map g (x.val i),
+    fun i j hi hj => x.property i j
+      (fun h => hi ((congrArg (Edge.map g) h).trans (map_zeroSimplex g)))
+      (fun h => hj ((congrArg (Edge.map g) h).trans (map_zeroSimplex g)))⟩
   map_id n := by
     apply ConcreteCategory.hom_ext
     intro x
-    cases x with
-    | none => rfl
-    | some p =>
-      rcases p with ⟨k, ⟨f, hf⟩⟩
-      change wedgeMap (𝟙 n.unop) (some (k, ⟨f, hf⟩)) = some (k, ⟨f, hf⟩)
-      dsimp only [wedgeMap]
-      simp only [Category.id_comp, hf, ↓reduceDIte]
-  map_comp {l m n} θ₁ θ₂ := by
+    apply Subtype.ext
+    funext i
+    change Edge.map (𝟙 n) (x.val i) = x.val i
+    rw [CategoryTheory.Functor.map_id]
+    rfl
+  map_comp g h := by
     apply ConcreteCategory.hom_ext
     intro x
-    cases x with
-    | none => rfl
-    | some p =>
-      rcases p with ⟨k, ⟨f, hf⟩⟩
-      change wedgeMap (θ₂.unop ≫ θ₁.unop) (some (k, ⟨f, hf⟩)) =
-        wedgeMap θ₂.unop (wedgeMap θ₁.unop (some (k, ⟨f, hf⟩)))
-      dsimp only [wedgeMap]
-      by_cases h1 : ∃ i, (θ₁.unop ≫ f).toOrderHom i = 1
-      · simp only [h1, ↓reduceDIte, Category.assoc]
-      · simp only [h1, ↓reduceDIte, Category.assoc]
-        have h2 : ¬ ∃ i, (θ₂.unop ≫ θ₁.unop ≫ f).toOrderHom i = 1 := by
-          rintro ⟨i, hi⟩
-          exact h1 ⟨θ₂.unop.toOrderHom i, hi⟩
-        simp only [h2, ↓reduceDIte]
-
-private noncomputable def v0 : SSet.toTop.obj (SSet.stdSimplex.obj (SimplexCategory.mk 1)) :=
-  (SimplexCategory.mk 1).toTopHomeo.symm (stdSimplex.vertex 0)
-
-private noncomputable def pt0 : SSet.toTop.obj (SSet.stdSimplex.obj (SimplexCategory.mk 0)) :=
-  (SimplexCategory.mk 0).toTopHomeo.symm (stdSimplex.vertex 0)
-
-private lemma map_const_zero_eq_v0 {m : SimplexCategory}
-    (f : m ⟶ SimplexCategory.mk 1) (hf : ¬ ∃ i, f.toOrderHom i = 1)
-    (x : SSet.toTop.obj (SSet.stdSimplex.obj m)) :
-    SSet.toTop.map (SSet.stdSimplex.map f) x = v0 := by
-  apply (SimplexCategory.mk 1).toTopHomeo.injective
-  rw [SimplexCategory.toTopHomeo_naturality_apply]
-  dsimp only [v0]
-  rw [Homeomorph.apply_symm_apply]
-  have hf_eq : (f : Fin (m.len + 1) → Fin 2) =
-      (fun _ : Fin 1 => (0 : Fin 2)) ∘ (fun _ : Fin (m.len + 1) => (0 : Fin 1)) := by
+    apply Subtype.ext
     funext i
-    have hne : f.toOrderHom i ≠ 1 := fun h => hf ⟨i, h⟩
-    have hfin2 : ∀ j : Fin 2, j = 0 ∨ j = 1 := by decide
-    change f.toOrderHom i = 0
-    rcases hfin2 (f.toOrderHom i) with h0 | h1
-    · exact h0
-    · exact absurd h1 hne
-  rw [hf_eq, ← stdSimplex.map_comp_apply]
-  have hsub : stdSimplex.map (fun _ : Fin (m.len + 1) => (0 : Fin 1)) (m.toTopHomeo x) =
-      stdSimplex.vertex 0 := Subsingleton.elim _ _
-  rw [hsub, stdSimplex.map_vertex]
+    change Edge.map (g ≫ h) (x.val i) = Edge.map h (Edge.map g (x.val i))
+    rw [Functor.map_comp]
+    rfl
 
-private lemma v0_not_isolated :
-    ∀ U ∈ 𝓝 v0, ∃ y ∈ U, y ≠ v0 := by
-  intro U hU
-  let e : SSet.toTop.obj (SSet.stdSimplex.obj (SimplexCategory.mk 1)) ≃ₜ unitInterval :=
-    (SimplexCategory.mk 1).toTopHomeo.trans stdSimplexHomeomorphUnitInterval
-  have he0 : e v0 = 0 := by
-    dsimp only [e, v0]
-    simp [Homeomorph.trans_apply, stdSimplexHomeomorphUnitInterval_zero]
-  have hmem : e '' U ∈ 𝓝 (0 : unitInterval) := by
-    rw [← he0]
-    exact e.isOpenMap.image_mem_nhds hU
-  let seq : ℕ → unitInterval := fun k =>
-    ⟨1 / ((k : ℝ) + 2), by positivity, by
-      rw [div_le_one (by positivity : (0 : ℝ) < (k : ℝ) + 2)]
-      linarith⟩
-  have hseq_lim : Tendsto seq atTop (𝓝 (0 : unitInterval)) := by
-    rw [tendsto_subtype_rng]
-    have h1 : Tendsto (fun k : ℕ => (1 : ℝ) / ((k : ℝ) + 2)) atTop (𝓝 0) :=
-      tendsto_const_nhds.div_atTop
-        (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-    simpa [seq] using h1
-  obtain ⟨N, hN⟩ := (hseq_lim.eventually hmem).exists
-  refine ⟨e.symm (seq N), ?_, ?_⟩
-  · rcases hN with ⟨y, hyU, hyEq⟩
-    have : e.symm (seq N) = y := by rw [← hyEq, e.symm_apply_apply]
-    rwa [this]
-  · intro heq
-    have h0 : seq N = 0 := by
-      calc seq N = e (e.symm (seq N)) := (e.apply_symm_apply _).symm
-        _ = e v0 := by rw [heq]
-        _ = 0 := he0
-    have hval : (1 : ℝ) / ((N : ℝ) + 2) = 0 := congr_arg Subtype.val h0
-    have hpos : (0 : ℝ) < 1 / ((N : ℝ) + 2) := by positivity
-    linarith
+private def projection (k : ℕ) : bouquet ⟶ Edge where
+  app _ := ↾fun x => x.val k
+  naturality _ _ _ := rfl
+
+private def branch (k : ℕ) : Edge ⟶ bouquet where
+  app n := ↾fun x => ⟨fun i => if i = k then x else zeroSimplex n, fun i j hi hj => by
+    have hik : i = k := by by_contra hn; exact hi (if_neg hn)
+    have hjk : j = k := by by_contra hn; exact hj (if_neg hn)
+    exact hik.trans hjk.symm⟩
+  naturality n m g := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    apply Subtype.ext
+    funext i
+    change (if i = k then Edge.map g x else zeroSimplex m) =
+      Edge.map g (if i = k then x else zeroSimplex n)
+    split_ifs
+    · rfl
+    · exact (map_zeroSimplex g).symm
+
+private def endVertex : (Δ[0] : SSet.{0}) ⟶ Edge :=
+  SSet.stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋1⦌ 0)
+
+private noncomputable abbrev Realization (K : SSet.{0}) := SSet.toTop.obj K
+
+private noncomputable def endpoint : Realization Edge :=
+  SSet.toTop.map endVertex default
+
+private noncomputable def basepoint : Realization bouquet :=
+  SSet.toTop.map (endVertex ≫ branch 0) default
+
+private theorem branch_endpoint (k : ℕ) : SSet.toTop.map (branch k) endpoint = basepoint := by
+  change SSet.toTop.map (branch k) (SSet.toTop.map endVertex default) = _
+  rw [← TopCat.comp_app, ← Functor.map_comp]
+  suffices endVertex ≫ branch k = endVertex ≫ branch 0 by rw [this]; rfl
+  apply SSet.yonedaEquiv.injective
+  apply Subtype.ext
+  funext i
+  change (if i = k then zeroSimplex (op ⦋0⦌) else zeroSimplex (op ⦋0⦌)) =
+    (if i = 0 then zeroSimplex (op ⦋0⦌) else zeroSimplex (op ⦋0⦌))
+  simp
+
+private theorem realize_zeroSimplex (n : SimplexCategory)
+    (p : Realization (SSet.stdSimplex.obj n)) :
+    SSet.toTop.map (SSet.yonedaEquiv.symm (zeroSimplex (op n))) p = endpoint := by
+  have h : SSet.yonedaEquiv.symm (zeroSimplex (op n)) =
+      SSet.stdSimplex.map (SimplexCategory.const n ⦋0⦌ 0) ≫ endVertex := by
+    change SSet.yonedaEquiv.symm (zeroSimplex (op n)) =
+      SSet.stdSimplex.map (SimplexCategory.const n ⦋0⦌ 0) ≫
+        SSet.yonedaEquiv.symm (zeroSimplex (op ⦋0⦌))
+    rw [SSet.yonedaEquiv_symm_naturality_left, map_zeroSimplex]
+  rw [h, Functor.map_comp, TopCat.comp_app]
+  congr 1
+  apply Subsingleton.elim
+
+private theorem projection_on_simplex (k : ℕ) (n : SimplexCategory)
+    (x : bouquet.obj (op n)) (p : Realization (SSet.stdSimplex.obj n)) :
+    SSet.toTop.map (projection k) (SSet.toTop.map (SSet.yonedaEquiv.symm x) p) =
+      SSet.toTop.map (SSet.yonedaEquiv.symm (x.val k)) p := by
+  rw [← TopCat.comp_app, ← Functor.map_comp, SSet.yonedaEquiv_symm_comp]
+  rfl
+
+private def detected (k : ℕ) (p : Realization bouquet) : Prop :=
+  SSet.toTop.map (projection k) p ≠ endpoint
+
+private noncomputable def label (p : Realization bouquet) : ℕ := by
+  classical
+  exact if h : ∃ k, detected k p then h.choose + 1 else 0
+
+private theorem detected_on_simplex (k : ℕ) (n : SimplexCategory)
+    (x : bouquet.obj (op n)) (p : Realization (SSet.stdSimplex.obj n))
+    (h : detected k (SSet.toTop.map (SSet.yonedaEquiv.symm x) p)) :
+    x.val k ≠ zeroSimplex (op n) := by
+  intro hk
+  apply h
+  rw [projection_on_simplex, hk, realize_zeroSimplex]
+
+private theorem bounded_on_simplex (n : SimplexCategory) (x : bouquet.obj (op n)) :
+    ∃ b : ℕ, ∀ p : Realization (SSet.stdSimplex.obj n),
+      label (SSet.toTop.map (SSet.yonedaEquiv.symm x) p) ≤ b := by
+  classical
+  by_cases hx : ∃ k, x.val k ≠ zeroSimplex (op n)
+  · obtain ⟨k, hk⟩ := hx
+    refine ⟨k + 1, fun p => ?_⟩
+    unfold label
+    split_ifs with h
+    · have heq := x.property h.choose k (detected_on_simplex _ _ _ _ h.choose_spec) hk
+      rw [heq]
+    · exact Nat.zero_le _
+  · refine ⟨0, fun p => ?_⟩
+    unfold label
+    split_ifs with h
+    · exact (hx ⟨h.choose, detected_on_simplex _ _ _ _ h.choose_spec⟩).elim
+    · exact le_rfl
+
+private theorem label_on_branch (k : ℕ) (p : Realization Edge) (hp : p ≠ endpoint) :
+    label (SSet.toTop.map (branch k) p) = k + 1 := by
+  classical
+  have heval (j : ℕ) :
+      SSet.toTop.map (projection j) (SSet.toTop.map (branch k) p) =
+        if j = k then p else endpoint := by
+    let x := SSet.yonedaEquiv (branch k)
+    rw [← SSet.yonedaEquiv.symm_apply_apply (branch k), projection_on_simplex]
+    change SSet.toTop.map (SSet.yonedaEquiv.symm (x.val j)) p = _
+    change SSet.toTop.map (SSet.yonedaEquiv.symm
+      (if j = k then SSet.yonedaEquiv (𝟙 Edge) else zeroSimplex (op ⦋1⦌))) p = _
+    split_ifs
+    · rw [SSet.yonedaEquiv.symm_apply_apply, CategoryTheory.Functor.map_id]
+      rfl
+    · exact realize_zeroSimplex ⦋1⦌ p
+  have hk : detected k (SSet.toTop.map (branch k) p) := by
+    unfold detected
+    rw [heval, if_pos rfl]
+    exact hp
+  unfold label
+  rw [dif_pos (Exists.intro k hk)]
+  congr 1
+  let j := (Exists.intro k hk : ∃ j, detected j (SSet.toTop.map (branch k) p)).choose
+  have hj := (Exists.intro k hk : ∃ j, detected j (SSet.toTop.map (branch k) p)).choose_spec
+  change j = k
+  by_contra hne
+  exact hj ((heval j).trans (if_neg hne))
+
+private noncomputable def family :
+    bouquet ⟶ ((SSet.stdSimplex ⋙ SSet.toTop).op ⋙ sections) where
+  app n := ↾fun x => ⟨fun p => label (SSet.toTop.map (SSet.yonedaEquiv.symm x) p), fun p => by
+    obtain ⟨b, hb⟩ := bounded_on_simplex n.unop x
+    exact ⟨univ, isOpen_univ, mem_univ p, b, fun q _ => hb q⟩⟩
+  naturality n m g := by
+    apply ConcreteCategory.hom_ext
+    intro x
+    apply Subtype.ext
+    funext p
+    change label (SSet.toTop.map (SSet.yonedaEquiv.symm (bouquet.map g x)) p) =
+      label (SSet.toTop.map (SSet.yonedaEquiv.symm x)
+        (SSet.toTop.map (SSet.stdSimplex.map g.unop) p))
+    have h : (SSet.yonedaEquiv.symm (bouquet.map g x) :
+        SSet.stdSimplex.obj m.unop ⟶ bouquet) =
+        SSet.stdSimplex.map g.unop ≫ SSet.yonedaEquiv.symm x :=
+      (SSet.yonedaEquiv_symm_naturality_left g.unop x).symm
+    calc
+      _ = label (SSet.toTop.map
+          (SSet.stdSimplex.map g.unop ≫ SSet.yonedaEquiv.symm x) p) :=
+        congrArg (fun f => label (SSet.toTop.map f p)) h
+      _ = _ := by rw [Functor.map_comp, TopCat.comp_app]
+
+private theorem open_has_other (V : Set (Realization Edge)) (hV : IsOpen V)
+    (h : endpoint ∈ V) : ∃ p ∈ V, p ≠ endpoint := by
+  let e : Realization Edge ≃ₜ stdSimplex ℝ (Fin 2) := SimplexCategory.toTopHomeo ⦋1⦌
+  have hn := (hV.preimage e.symm.continuous).mem_nhds (show e endpoint ∈ e.symm ⁻¹' V by simpa)
+  obtain ⟨q, hq, hqV⟩ := Filter.nonempty_of_mem (inter_mem_nhdsWithin {e endpoint}ᶜ hn)
+  exact ⟨e.symm q, hqV, fun he => hq (mem_singleton_iff.mpr (by simpa using congrArg e he))⟩
+
+private theorem sections_do_not_glue : ¬ gluesSimplices sections := by
+  intro h
+  obtain ⟨t, ht, _⟩ := h bouquet family
+  obtain ⟨V, hV, hbase, b, hb⟩ := t.property basepoint
+  let g := SSet.toTop.map (branch b)
+  obtain ⟨p, hpV, hp⟩ := open_has_other (g ⁻¹' V) (hV.preimage g.hom.continuous)
+    (show g endpoint ∈ V by simpa only [g, branch_endpoint] using hbase)
+  have heq := congrArg (fun s => s.val p) (ht ⦋1⦌ (SSet.yonedaEquiv (branch b)))
+  change t.val (SSet.toTop.map (SSet.yonedaEquiv.symm (SSet.yonedaEquiv (branch b))) p) =
+    label (SSet.toTop.map (SSet.yonedaEquiv.symm (SSet.yonedaEquiv (branch b))) p) at heq
+  rw [SSet.yonedaEquiv.symm_apply_apply, label_on_branch b p hp] at heq
+  have hle := hb (g p) hpV
+  change t.val (SSet.toTop.map (branch b) p) ≤ b at hle
+  rw [heq] at hle
+  exact Nat.not_succ_le_self b hle
+
+end OMA.Mo22456
 
 theorem OMA.solution : type_of% @OMA.S_mo_22456.main := by
-  classical
-  intro hall
-  have hglues : OMA.S_mo_22456.gluesSimplices LocBdd :=
-    hall LocBdd (fun X I U hcov hoc => locBdd_gluesCover U hcov hoc)
-  let branchFun : ℕ → SSet.toTop.obj (SSet.stdSimplex.obj (SimplexCategory.mk 1)) → ℕ :=
-    fun k x => if x = v0 then 0 else k
-  let a : WedgeK ⟶ ((SSet.stdSimplex ⋙ SSet.toTop).op ⋙ LocBdd) :=
-    { app := fun n => TypeCat.ofHom fun x =>
-        match x with
-        | none => ⟨fun _ => 0, fun y => ⟨Set.univ, Filter.univ_mem, 0, fun _ _ => le_rfl⟩⟩
-        | some (k, ⟨f, _⟩) =>
-          ⟨fun y => branchFun k (SSet.toTop.map (SSet.stdSimplex.map f) y),
-            fun y => ⟨Set.univ, Filter.univ_mem, k, fun z _ => by
-              dsimp only [branchFun]
-              split_ifs
-              · exact Nat.zero_le k
-              · exact le_rfl⟩⟩
-      naturality := fun {m n} θ => by
-        apply ConcreteCategory.hom_ext
-        intro x
-        cases x with
-        | none =>
-          apply Subtype.ext
-          funext y
-          rfl
-        | some p =>
-          rcases p with ⟨k, ⟨f, hf⟩⟩
-          apply Subtype.ext
-          funext y
-          by_cases h1 : ∃ i, (θ.unop ≫ f).toOrderHom i = 1
-          · have hwm : wedgeMap θ.unop (some (k, ⟨f, hf⟩)) = some (k, ⟨θ.unop ≫ f, h1⟩) := by
-              dsimp only [wedgeMap]; simp only [h1, ↓reduceDIte]
-            dsimp only [WedgeK, LocBdd, types_comp_apply, Functor.comp_map, Functor.op_map]
-            change ((match wedgeMap θ.unop (some (k, ⟨f, hf⟩)) with
-              | none => (⟨fun _ => 0, _⟩ : LocBddFun _)
-              | some (k', ⟨f', _⟩) => ⟨fun z => branchFun k' (SSet.toTop.map (SSet.stdSimplex.map f') z), _⟩).1 y) =
-              branchFun k (SSet.toTop.map (SSet.stdSimplex.map f)
-                (SSet.toTop.map (SSet.stdSimplex.map θ.unop) y))
-            rw [hwm]
-            change branchFun k (SSet.toTop.map (SSet.stdSimplex.map (θ.unop ≫ f)) y) =
-              branchFun k (SSet.toTop.map (SSet.stdSimplex.map f)
-                (SSet.toTop.map (SSet.stdSimplex.map θ.unop) y))
-            have hmc : SSet.stdSimplex.map (θ.unop ≫ f) =
-                SSet.stdSimplex.map θ.unop ≫ SSet.stdSimplex.map f :=
-              CategoryTheory.Functor.map_comp SSet.stdSimplex θ.unop f
-            rw [hmc, CategoryTheory.Functor.map_comp]
-            rfl
-          · have hwm : wedgeMap θ.unop (some (k, ⟨f, hf⟩)) = none := by
-              dsimp only [wedgeMap]; simp only [h1, ↓reduceDIte]
-            dsimp only [WedgeK, LocBdd, types_comp_apply, Functor.comp_map, Functor.op_map]
-            change ((match wedgeMap θ.unop (some (k, ⟨f, hf⟩)) with
-              | none => (⟨fun _ => 0, _⟩ : LocBddFun _)
-              | some (k', ⟨f', _⟩) => ⟨fun z => branchFun k' (SSet.toTop.map (SSet.stdSimplex.map f') z), _⟩).1 y) =
-              branchFun k (SSet.toTop.map (SSet.stdSimplex.map f)
-                (SSet.toTop.map (SSet.stdSimplex.map θ.unop) y))
-            rw [hwm]
-            change 0 = branchFun k (SSet.toTop.map (SSet.stdSimplex.map f)
-              (SSet.toTop.map (SSet.stdSimplex.map θ.unop) y))
-            have hcomp : SSet.toTop.map (SSet.stdSimplex.map f)
-                (SSet.toTop.map (SSet.stdSimplex.map θ.unop) y) =
-                SSet.toTop.map (SSet.stdSimplex.map (θ.unop ≫ f)) y := by
-              have hmc : SSet.stdSimplex.map (θ.unop ≫ f) =
-                  SSet.stdSimplex.map θ.unop ≫ SSet.stdSimplex.map f :=
-                CategoryTheory.Functor.map_comp SSet.stdSimplex θ.unop f
-              rw [hmc, CategoryTheory.Functor.map_comp]
-              rfl
-            rw [hcomp, map_const_zero_eq_v0 (θ.unop ≫ f) h1 y]
-            simp [branchFun] }
-  obtain ⟨t, ht, _⟩ := hglues WedgeK a
-  let p0 : SSet.toTop.obj WedgeK :=
-    SSet.toTop.map (SSet.yonedaEquiv.symm (none : WedgeK.obj (op (SimplexCategory.mk 0)))) pt0
-  obtain ⟨U, hU, M, hM⟩ := t.2 p0
-  let eM : WedgeK.obj (op (SimplexCategory.mk 1)) :=
-    some (M + 1, ⟨𝟙 (SimplexCategory.mk 1), ⟨1, rfl⟩⟩)
-  let φ : SSet.toTop.obj (SSet.stdSimplex.obj (SimplexCategory.mk 1)) ⟶ SSet.toTop.obj WedgeK :=
-    SSet.toTop.map (SSet.yonedaEquiv.symm eM)
-  have hφ_v0 : φ v0 = p0 := by
-    let δ1 : SimplexCategory.mk 0 ⟶ SimplexCategory.mk 1 := SimplexCategory.δ 1
-    have hδ1_zero : ¬ ∃ i, (δ1 ≫ 𝟙 (SimplexCategory.mk 1)).toOrderHom i = 1 := by
-      rintro ⟨i, hi⟩
-      fin_cases i
-      exact absurd hi (by decide)
-    have hδ1_v0 : SSet.toTop.map (SSet.stdSimplex.map δ1) pt0 = v0 :=
-      map_const_zero_eq_v0 δ1 (by simpa using hδ1_zero) pt0
-    have hwm : WedgeK.map δ1.op eM = none := by
-      change wedgeMap δ1 eM = none
-      dsimp only [wedgeMap, eM]
-      simp only [hδ1_zero, ↓reduceDIte]
-    have hyon : SSet.stdSimplex.map δ1 ≫ SSet.yonedaEquiv.symm eM =
-        SSet.yonedaEquiv.symm (none : WedgeK.obj (op (SimplexCategory.mk 0))) := by
-      rw [← hwm]
-      exact SSet.stdSimplex.δ_comp_yonedaEquiv_symm (n := 0) (i := 1) eM
-    calc φ v0 = φ (SSet.toTop.map (SSet.stdSimplex.map δ1) pt0) := by rw [hδ1_v0]
-      _ = (SSet.toTop.map (SSet.stdSimplex.map δ1) ≫ φ) pt0 := rfl
-      _ = SSet.toTop.map (SSet.stdSimplex.map δ1 ≫ SSet.yonedaEquiv.symm eM) pt0 := by
-          rw [← CategoryTheory.Functor.map_comp]
-      _ = p0 := by rw [hyon]
-  have hpre : φ ⁻¹' U ∈ 𝓝 v0 := by
-    rw [← hφ_v0] at hU
-    exact φ.hom.continuous.continuousAt.preimage_mem_nhds hU
-  obtain ⟨y, hyU, hy_ne⟩ := v0_not_isolated (φ ⁻¹' U) hpre
-  have ht_y : t.1 (φ y) = M + 1 := by
-    have h1 := congr_fun (congr_arg Subtype.val (ht (SimplexCategory.mk 1) eM)) y
-    change t.1 (φ y) = branchFun (M + 1) (SSet.toTop.map (SSet.stdSimplex.map (𝟙 _)) y) at h1
-    have hmap_id : SSet.stdSimplex.map (𝟙 (SimplexCategory.mk 1)) = 𝟙 _ :=
-      CategoryTheory.Functor.map_id SSet.stdSimplex _
-    rw [hmap_id, CategoryTheory.Functor.map_id] at h1
-    change t.1 (φ y) = branchFun (M + 1) y at h1
-    rw [h1]
-    dsimp only [branchFun]
-    rw [if_neg hy_ne]
-  have hle : t.1 (φ y) ≤ M := hM (φ y) hyU
-  omega
+  intro h
+  exact OMA.Mo22456.sections_do_not_glue (h _ OMA.Mo22456.sections_glue)

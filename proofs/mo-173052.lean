@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_173052
-import Mathlib
 
 -- Problem mo-173052: there are conditional distributions p(theta; x, z) on pairs of bits such that
 -- p(true; true, true) is strictly larger than p(theta; true, z) for every other (theta, z), and yet
@@ -10,11 +9,6 @@ import Mathlib
 -- Example. For theta = true: p(true, true) = 3/10, p(true, false) = 0, p(false, true) = 7/10,
 -- p(false, false) = 0. For theta = false: p(true, true) = p(true, false) = 1/4, p(false, true) = 1/2,
 -- p(false, false) = 0. Then 3/10 > 0, 1/4, 1/4, while 3/10 + 0 < 1/4 + 1/4.
-
-private def p0 (t x z : Bool) : ℚ :=
-  if t then (if x then (if z then 3 / 10 else 0) else (if z then 7 / 10 else 0))
-  else (if x then 1 / 4 else (if z then 1 / 2 else 0))
-
-theorem OMA.solution : type_of% @OMA.S_mo_173052.main := by
-  refine ⟨p0, ?_, ?_, ?_, ?_⟩
-  all_goals decide +kernel
+theorem OMA.solution : type_of% @OMA.S_mo_173052.main :=
+  ⟨fun t x z => if t then if z then if x then 3 / 10 else 7 / 10 else 0
+    else if x then 1 / 4 else if z then 1 / 2 else 0, by decide +kernel⟩

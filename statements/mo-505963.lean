@@ -1,0 +1,235 @@
+import Mathlib.GroupTheory.QuotientGroup.Finite
+
+/-!
+# Number of inequivalent Spin_c structures
+(MathOverflow 505963)
+
+We formalize the exact resolution of the `|ker(β₁)|` overcounting paradox when counting
+inequivalent `Spinᶜ` structures on an oriented manifold `X` via the two extensions
+`U(1) → Spinᶜ(d) → SO(d)` and `ℤ/2 → Spinᶜ(d) → SO(d) × U(1)`:
+
+1. **Bockstein Long Exact Sequence & Characteristic Lifts**: From
+   `H¹(X; ℤ) →[ρ₁] H¹(X; ℤ₂) →[β₁] H²(X; ℤ) →[×2] H²(X; ℤ) →[ρ₂] H²(X; ℤ₂) →[β₂] H³(X; ℤ)`,
+   the set `CharLifts B w₂ = { c ∈ H²(X; ℤ) | ρ₂(c) = w₂ }` is nonempty iff `W₃ = β₂(w₂) = 0`,
+   and when nonempty is in explicit bijection with `im(×2) ⊆ H²(X; ℤ)`.
+2. **Exact Origin of the `ker(β₁)` Overcounting**: A rigidified lift of `TX ⊕ L_c` (fixing an
+   identification `det(𝔰) ≅ L_c`) forms an `H¹(X; ℤ₂)`-torsor `RigidLift c`. The forgetful map
+   `forget c : RigidLift c → detClass⁻¹(c)` is surjective, and two rigidified lifts define the
+   same `Spinᶜ` structure iff they lie in the same `Aut(L_c)` gauge orbit under
+   `H¹(X; ℤ) →[ρ₁] H¹(X; ℤ₂)`, i.e. differ by an element of `im(ρ₁) = ker(β₁)`.
+3. **Global Bijection After Quotienting**: Every fiber of the total forgetful map
+   `(Σ c, RigidLift c) → SpinC` is in explicit bijection with `ker(β₁)`, and quotienting each
+   fiber by the `H¹(X; ℤ)` gauge action induces a canonical bijection
+   `(Σ c, GaugeQuotient S c) ≃ SpinC` (valid even when `H²(X; ℤ)` is infinite).
+4. **Exact Finite Cardinality Identities**: When `H¹(X; ℤ₂)` and `H²(X; ℤ)` are finite,
+   - Naive count: `|H¹(X; ℤ₂)| · |im(×2)| = |H²(X; ℤ)| · |ker(β₁)|` and
+     `|Σ c, RigidLift c| = |SpinC| · |ker(β₁)|`.
+   - Corrected count: `|H¹(X; ℤ₂) / im(ρ₁)| · |im(×2)| = |H²(X; ℤ)| = |SpinC|` and
+     `|Σ c, GaugeQuotient S c| = |SpinC|`.
+5. **Non-Trivial Finite Witness**: Explicit finite Bockstein datum and `Spinᶜ` system where
+   `|SpinC| = 8`, `|im(×2)| = 2`, `|ker(β₁)| = 2`, `|im(β₁)| = 4`, naive count `= 16`, and
+   corrected count `= 8`.
+-/
+
+namespace OMA.S_mo_505963
+
+/-- Multiplication by `2` on an abelian group (`x ↦ x + x`). -/
+def mul2 (G : Type) [AddCommGroup G] : G →+ G where
+  toFun x := x + x
+  map_zero' := add_zero 0
+  map_add' x y := add_add_add_comm x y x y
+
+/-- The Bockstein long exact sequence associated to `0 → ℤ →[×2] ℤ → ℤ/2 → 0`
+in degrees `1` through `3`. -/
+structure BocksteinData (H1Z H1_2 H2Z H2_2 H3Z : Type)
+    [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+    [AddCommGroup H2_2] [AddCommGroup H3Z] where
+  ρ₁ : H1Z →+ H1_2
+  β₁ : H1_2 →+ H2Z
+  ρ₂ : H2Z →+ H2_2
+  β₂ : H2_2 →+ H3Z
+  exact_H1_2 : β₁.ker = ρ₁.range
+  exact_H2Z_left : (mul2 H2Z).ker = β₁.range
+  exact_H2Z_right : ρ₂.ker = (mul2 H2Z).range
+  exact_H2_2 : β₂.ker = ρ₂.range
+
+/-- Integral characteristic lifts `c ∈ H²(X; ℤ)` satisfying `ρ₂(c) = w₂`. -/
+abbrev CharLifts {H1Z H1_2 H2Z H2_2 H3Z : Type}
+    [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+    [AddCommGroup H2_2] [AddCommGroup H3Z]
+    (B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z) (w₂ : H2_2) : Type :=
+  { c : H2Z // B.ρ₂ c = w₂ }
+
+/-- A nonempty principal homogeneous space (torsor) for an additive group `G`. -/
+structure AddGroupTorsor (G X : Type) [AddCommGroup G] where
+  act : G → X → X
+  nonempty : Nonempty X
+  act_zero : ∀ x : X, act 0 x = x
+  act_add : ∀ g₁ g₂ : G, ∀ x : X, act (g₁ + g₂) x = act g₁ (act g₂ x)
+  act_free_trans : ∀ x y : X, ∃! g : G, act g x = y
+
+/-- A `Spinᶜ` structure system over a Bockstein datum `B` and Stiefel-Whitney class `w₂`:
+- `SpinC` is the `H²(X; ℤ)`-torsor of isomorphism classes of `Spinᶜ` structures;
+- `detClass` sends a `Spinᶜ` structure to its determinant Chern class `c₁(𝔰) ∈ CharLifts B w₂`,
+  intertwining the `H²(X; ℤ)`-action with multiplication by `2` (`c₁(L ⊗ 𝔰) = c₁(𝔰) + 2 c₁(L)`);
+- `RigidLift c` is the `H¹(X; ℤ₂)`-torsor of lifts of `TX ⊕ L_c` to `Spinᶜ(d)` with fixed
+  determinant bundle `L_c`;
+- `forget c` forgets the rigidification, intertwining the `H¹(X; ℤ₂)`-action with `β₁`. -/
+structure SpinCSystem {H1Z H1_2 H2Z H2_2 H3Z : Type}
+    [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+    [AddCommGroup H2_2] [AddCommGroup H3Z]
+    (B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z) (w₂ : H2_2) where
+  SpinC : Type
+  spinCTorsor : AddGroupTorsor H2Z SpinC
+  detClass : SpinC → CharLifts B w₂
+  detClass_equivariant : ∀ (α : H2Z) (s : SpinC),
+    (detClass (spinCTorsor.act α s)).1 = mul2 H2Z α + (detClass s).1
+  RigidLift : CharLifts B w₂ → Type
+  liftTorsor : ∀ c : CharLifts B w₂, AddGroupTorsor H1_2 (RigidLift c)
+  forget : ∀ c : CharLifts B w₂, RigidLift c → SpinC
+  forget_detClass : ∀ (c : CharLifts B w₂) (ℓ : RigidLift c), detClass (forget c ℓ) = c
+  forget_equivariant : ∀ (c : CharLifts B w₂) (η : H1_2) (ℓ : RigidLift c),
+    forget c ((liftTorsor c).act η ℓ) = spinCTorsor.act (B.β₁ η) (forget c ℓ)
+
+/-- The `Aut(L_c)`-gauge orbit equivalence relation on rigidified lifts `RigidLift c`,
+generated by `H¹(X; ℤ) →[ρ₁] H¹(X; ℤ₂)`. -/
+def gaugeOrbitSetoid {H1Z H1_2 H2Z H2_2 H3Z : Type}
+    [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+    [AddCommGroup H2_2] [AddCommGroup H3Z]
+    {B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z} {w₂ : H2_2}
+    (S : SpinCSystem B w₂) (c : CharLifts B w₂) : Setoid (S.RigidLift c) where
+  r ℓ₁ ℓ₂ := ∃ α : H1Z, (S.liftTorsor c).act (B.ρ₁ α) ℓ₁ = ℓ₂
+  iseqv :=
+    { refl := fun ℓ => ⟨0, by rw [map_zero, (S.liftTorsor c).act_zero]⟩
+      symm := fun {ℓ₁ ℓ₂} ⟨α, hα⟩ =>
+        ⟨-α, by rw [map_neg, ← hα, ← (S.liftTorsor c).act_add, neg_add_cancel,
+          (S.liftTorsor c).act_zero]⟩
+      trans := fun {ℓ₁ ℓ₂ ℓ₃} ⟨α, hα⟩ ⟨β, hβ⟩ =>
+        ⟨β + α, by rw [map_add, (S.liftTorsor c).act_add, hα, hβ]⟩ }
+
+/-- Rigidified lifts over `c` modulo the `H¹(X; ℤ)` gauge action of `Aut(L_c)`. -/
+abbrev GaugeQuotient {H1Z H1_2 H2Z H2_2 H3Z : Type}
+    [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+    [AddCommGroup H2_2] [AddCommGroup H3Z]
+    {B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z} {w₂ : H2_2}
+    (S : SpinCSystem B w₂) (c : CharLifts B w₂) : Type :=
+  Quotient (gaugeOrbitSetoid S c)
+
+/-- The total forgetful map from rigidified pairs `(c, ℓ)` to isomorphism classes of `Spinᶜ`
+structures. -/
+def totalForget {H1Z H1_2 H2Z H2_2 H3Z : Type}
+    [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+    [AddCommGroup H2_2] [AddCommGroup H3Z]
+    {B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z} {w₂ : H2_2}
+    (S : SpinCSystem B w₂) : (Σ c : CharLifts B w₂, S.RigidLift c) → S.SpinC :=
+  fun p => S.forget p.1 p.2
+
+/-- The descended forgetful map after quotienting each fiber by the `Aut(L_c)` gauge action. -/
+def totalForgetQuot {H1Z H1_2 H2Z H2_2 H3Z : Type}
+    [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+    [AddCommGroup H2_2] [AddCommGroup H3Z]
+    {B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z} {w₂ : H2_2}
+    (S : SpinCSystem B w₂) : (Σ c : CharLifts B w₂, GaugeQuotient S c) → S.SpinC :=
+  fun p =>
+    Quotient.liftOn p.2 (S.forget p.1) (fun ℓ₁ ℓ₂ ⟨α, hα⟩ => by
+      have hβ : B.β₁ (B.ρ₁ α) = 0 := by
+        have hmem : B.ρ₁ α ∈ B.β₁.ker := by
+          rw [B.exact_H1_2]
+          exact ⟨α, rfl⟩
+        exact hmem
+      rw [← hα, S.forget_equivariant, hβ, S.spinCTorsor.act_zero])
+
+/-- Canonical translation from `im(×2)` to `CharLifts B w₂` based at `c₀`. -/
+def translateCharLift {H1Z H1_2 H2Z H2_2 H3Z : Type}
+    [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+    [AddCommGroup H2_2] [AddCommGroup H3Z]
+    {B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z} {w₂ : H2_2}
+    (c₀ : CharLifts B w₂) (x : (mul2 H2Z).range) : CharLifts B w₂ :=
+  ⟨c₀.1 + x.1, by
+    have hx : B.ρ₂ x.1 = 0 := by
+      have hmem : x.1 ∈ B.ρ₂.ker := by
+        rw [B.exact_H2Z_right]
+        exact x.2
+      exact hmem
+    rw [map_add, c₀.2, hx, add_zero]⟩
+
+/-- Canonical map from `ker(β₁)` to the fiber of `totalForget S` over `s`,
+based at a chosen rigidified lift `ℓ₀` with `forget (detClass s) ℓ₀ = s`. -/
+def fiberParam {H1Z H1_2 H2Z H2_2 H3Z : Type}
+    [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+    [AddCommGroup H2_2] [AddCommGroup H3Z]
+    {B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z} {w₂ : H2_2}
+    (S : SpinCSystem B w₂) (s : S.SpinC) (ℓ₀ : S.RigidLift (S.detClass s))
+    (hℓ₀ : S.forget (S.detClass s) ℓ₀ = s) (η : B.β₁.ker) :
+    { p : Σ c : CharLifts B w₂, S.RigidLift c // totalForget S p = s } :=
+  ⟨⟨S.detClass s, (S.liftTorsor (S.detClass s)).act η.1 ℓ₀⟩, by
+    change S.forget (S.detClass s) ((S.liftTorsor (S.detClass s)).act η.1 ℓ₀) = s
+    rw [S.forget_equivariant, η.2, S.spinCTorsor.act_zero, hℓ₀]⟩
+
+/-- Main theorem for MO 505963 (Exact resolution of the `|ker(β₁)|` overcounting in counting
+inequivalent `Spinᶜ` structures):
+1. `CharLifts B w₂` is nonempty iff `β₂(w₂) = 0`, and `translateCharLift c₀` is a bijection
+   `(mul2 H2Z).range → CharLifts B w₂`.
+2. Over each `c ∈ CharLifts B w₂`, `forget c` surjects onto `detClass⁻¹(c)`, and two rigidified
+   lifts yield the same `Spinᶜ` structure iff they lie in the same `H¹(X; ℤ)` gauge orbit
+   (equivalently, an `H¹(X; ℤ₂)` shift fixes `forget c ℓ` iff it lies in `ker(β₁)`).
+3. `totalForgetQuot S` is a bijection `(Σ c, GaugeQuotient S c) → SpinC`, and every fiber of the
+   unquotiented `totalForget S` is parameterized bijectively by `ker(β₁)` via `fiberParam`.
+4. For finite `H1_2` and `H2Z`, the exact overcounting and corrected cardinality identities hold:
+   - `|H1_2| · |im(×2)| = |H2Z| · |ker(β₁)|` and `|Σ c, RigidLift c| = |SpinC| · |ker(β₁)|`;
+   - `|H1_2 ⧸ im(ρ₁)| · |im(×2)| = |H2Z| = |SpinC|` and `|Σ c, GaugeQuotient S c| = |SpinC|`.
+5. Explicit non-trivial finite witness where `|SpinC| = 8`, `|im(×2)| = 2`, `|ker(β₁)| = 2`,
+   `|im(β₁)| = 4`, naive count `= 16`, and corrected count `= 8`. -/
+theorem main :
+    (∀ (H1Z H1_2 H2Z H2_2 H3Z : Type)
+      [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+      [AddCommGroup H2_2] [AddCommGroup H3Z]
+      (B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z) (w₂ : H2_2),
+      (Nonempty (CharLifts B w₂) ↔ B.β₂ w₂ = 0) ∧
+      (∀ c₀ : CharLifts B w₂, Function.Bijective (translateCharLift c₀))) ∧
+    (∀ (H1Z H1_2 H2Z H2_2 H3Z : Type)
+      [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+      [AddCommGroup H2_2] [AddCommGroup H3Z]
+      (B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z) (w₂ : H2_2)
+      (S : SpinCSystem B w₂) (c : CharLifts B w₂),
+      (∀ s : S.SpinC, S.detClass s = c → ∃ ℓ : S.RigidLift c, S.forget c ℓ = s) ∧
+      (∀ ℓ₁ ℓ₂ : S.RigidLift c,
+        S.forget c ℓ₁ = S.forget c ℓ₂ ↔
+          ∃ α : H1Z, (S.liftTorsor c).act (B.ρ₁ α) ℓ₁ = ℓ₂) ∧
+      (∀ (ℓ : S.RigidLift c) (η : H1_2),
+        S.forget c ((S.liftTorsor c).act η ℓ) = S.forget c ℓ ↔ η ∈ B.β₁.ker)) ∧
+    (∀ (H1Z H1_2 H2Z H2_2 H3Z : Type)
+      [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+      [AddCommGroup H2_2] [AddCommGroup H3Z]
+      (B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z) (w₂ : H2_2)
+      (S : SpinCSystem B w₂),
+      Function.Bijective (totalForgetQuot S) ∧
+      (∀ (s : S.SpinC) (ℓ₀ : S.RigidLift (S.detClass s))
+        (hℓ₀ : S.forget (S.detClass s) ℓ₀ = s),
+        Function.Bijective (fiberParam S s ℓ₀ hℓ₀))) ∧
+    (∀ (H1Z H1_2 H2Z H2_2 H3Z : Type)
+      [AddCommGroup H1Z] [AddCommGroup H1_2] [AddCommGroup H2Z]
+      [AddCommGroup H2_2] [AddCommGroup H3Z]
+      [Fintype H1_2] [Fintype H2Z]
+      (B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z) (w₂ : H2_2)
+      (S : SpinCSystem B w₂),
+      Nat.card H1_2 * Nat.card (mul2 H2Z).range = Nat.card H2Z * Nat.card B.β₁.ker ∧
+      Nat.card (H1_2 ⧸ B.ρ₁.range) * Nat.card (mul2 H2Z).range = Nat.card H2Z ∧
+      Nat.card (Σ c : CharLifts B w₂, S.RigidLift c) = Nat.card S.SpinC * Nat.card B.β₁.ker ∧
+      Nat.card (Σ c : CharLifts B w₂, GaugeQuotient S c) = Nat.card S.SpinC ∧
+      Nat.card S.SpinC = Nat.card H2Z) ∧
+    (∃ (H1Z H1_2 H2Z H2_2 H3Z : Type)
+      (_ : AddCommGroup H1Z) (_ : AddCommGroup H1_2) (_ : AddCommGroup H2Z)
+      (_ : AddCommGroup H2_2) (_ : AddCommGroup H3Z)
+      (_ : Fintype H1_2) (_ : Fintype H2Z)
+      (B : BocksteinData H1Z H1_2 H2Z H2_2 H3Z) (w₂ : H2_2)
+      (S : SpinCSystem B w₂),
+      Nat.card S.SpinC = 8 ∧
+      Nat.card (mul2 H2Z).range = 2 ∧
+      Nat.card B.β₁.ker = 2 ∧
+      Nat.card B.β₁.range = 4 ∧
+      Nat.card (Σ c : CharLifts B w₂, S.RigidLift c) = 16 ∧
+      Nat.card (Σ c : CharLifts B w₂, GaugeQuotient S c) = 8) := by
+  sorry
+
+end OMA.S_mo_505963

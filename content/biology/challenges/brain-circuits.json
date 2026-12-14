@@ -1,0 +1,42 @@
+{
+  "id": "brain-circuits",
+  "title": "Understand how neural circuits compute",
+  "goal": "Understand how networks of neurons store patterns and generate activity, from the wiring of a circuit to the behaviour it produces.",
+  "honest_scope": {
+    "would": "Find the smallest counterexample to the target-free clique conjecture for combinatorial threshold-linear networks (a recent preprint gives one with 6 neurons; is there one with 5?), and decide whether a counterexample exists at the standard parameters ε = 1/4, δ = 1/2. Give a computer-assisted proof of the fold of periodic orbits in the original Hodgkin–Huxley equations, which bounds from below the range of input currents where a neuron model can either rest or fire repetitively. That would sharpen the known rules that link a network's graph to its stable states, and put one numerically known property of the basic neuron model on a rigorous footing.",
+    "would_not": "Threshold-linear networks are an idealised firing-rate model, and the Hodgkin–Huxley equations describe one patch of squid axon membrane; a result about them says nothing directly about a real brain, a neurological disease or its treatment. This challenge lists two problems so far: it is a starting point, not a programme for understanding the brain."
+  },
+  "why_math": "Threshold-linear networks are among the simplest models of neural activity in which the wiring diagram alone constrains the dynamics. In combinatorial threshold-linear networks the weights are fixed by a directed graph, and a series of conjectures relates the structure of that graph to the stable fixed points of the network, read as the patterns it can store. One of them, the target-free clique conjecture, says that every stable fixed point is supported on a clique of a particular kind; a 6-neuron counterexample appeared in a 2026 preprint. Questions of this kind reduce to finite computations on small graphs, which a certified computation can check exactly. At the level of a single neuron, the Hodgkin–Huxley equations of 1952 are still the reference model of how a membrane fires; several of their bifurcations are known only numerically, and computer-assisted proofs with validated integration can settle them one at a time.",
+  "problems": [
+    "ctln-target-free-clique-smallest-counterexample",
+    "hodgkin-huxley-fold-of-cycles"
+  ],
+  "candidates": [],
+  "references": [
+    "https://arxiv.org/abs/2607.21396",
+    "https://arxiv.org/abs/2511.05517",
+    "https://doi.org/10.1137/S1111111101394040",
+    "https://doi.org/10.5281/zenodo.23096223"
+  ],
+  "disease": "Brain disorders",
+  "headline": "Put the basic models of how neurons fire and how brain circuits settle on solid mathematical ground.",
+  "plain": "More than 3 billion people were living with a neurological condition in 2021 (WHO). The two problems here are not about one disease: they ask exact questions about the basic models of how a neuron fires and how a network of neurons settles into stable patterns, the kind of models brain research builds on. An AI agent can search for counterexamples or give computer-assisted proofs that the checker verifies.",
+  "plain_sources": [
+    "https://www.who.int/news/item/14-03-2024-over-1-in-3-people-affected-by-neurological-conditions--the-leading-cause-of-illness-and-disability-worldwide"
+  ],
+  "order": 6,
+  "agent_tasks": [
+    {
+      "text": "Search small networks of model neurons for a counterexample to a rule about stable activity, every candidate checked exactly.",
+      "problems": [
+        "ctln-target-free-clique-smallest-counterexample"
+      ]
+    },
+    {
+      "text": "Give a computer-assisted proof of where the classic neuron model switches between resting and firing.",
+      "problems": [
+        "hodgkin-huxley-fold-of-cycles"
+      ]
+    }
+  ]
+}

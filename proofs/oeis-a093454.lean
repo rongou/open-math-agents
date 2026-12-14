@@ -16,16 +16,15 @@ private theorem even_factors (m : ℕ) : 2^m ∣ (2*m).factorial := by
   | zero => simp
   | succ m ih =>
     obtain ⟨k, hk⟩ := ih
-    rw [show 2*(m+1) = (2*m+1)+1 by omega, Nat.factorial_succ, Nat.factorial_succ, hk, pow_succ]
+    rw [show 2*(m+1) = (2*m+1)+1 by ring, Nat.factorial_succ, Nat.factorial_succ, hk, pow_succ]
     exact ⟨(m+1)*(2*m+1)*k, by ring⟩
 
 private theorem growth (m : ℕ) (hm : 8 ≤ m) : (2*m+1)*(m+1) < 2^m := by
   induction m, hm using Nat.le_induction with
   | base => decide
   | succ m hm ih =>
-    have square := Nat.mul_le_mul_left m (show 1 ≤ m by omega)
     rw [pow_succ]
-    nlinarith
+    nlinarith [Nat.mul_le_mul_left m (show 1 ≤ m by omega)]
 
 private theorem block_small (n : ℕ) (hn : 16 ≤ n) : n*(n+1)/2 < 2^(n/2) := by
   let m := n/2
@@ -37,23 +36,24 @@ private theorem block_small (n : ℕ) (hn : 16 ≤ n) : n*(n+1)/2 < 2^(n/2) := b
 
 private theorem large_nonintegral (n : ℕ) (hn : 16 ≤ n) : ¬ n.factorial ∣ blockLcm n := by
   intro hd
-  have nz (x : ℕ) (hx : x ∈ block n) : x ≠ 0 :=
-    Nat.ne_of_gt (lt_of_lt_of_le (Nat.zero_lt_succ _) (Finset.mem_Icc.mp hx).1)
-  have lcmnz : blockLcm n ≠ 0 := Finset.lcm_ne_zero_iff.mpr nz
-  have factorial := (even_factors (n/2)).trans
+  have nz (x : ℕ) (hx : x ∈ block n) : x ≠ 0 := by
+    have h := (Finset.mem_Icc.mp hx).1
+    omega
+  have l : blockLcm n ≠ 0 := Finset.lcm_ne_zero_iff.mpr nz
+  have f := (even_factors (n/2)).trans
     (Nat.factorial_dvd_factorial (show 2*(n/2) ≤ n by omega))
-  have high := (Nat.prime_two.pow_dvd_iff_le_factorization lcmnz).mp (factorial.trans hd)
+  have high := (Nat.prime_two.pow_dvd_iff_le_factorization l).mp (f.trans hd)
   unfold blockLcm at high
   rw [Finset.factorization_lcm (f := id) nz] at high
   have low : (block n).sup (fun x => x.factorization 2) ≤ n/2-1 := by
     apply Finset.sup_le
     intro x hx
     by_contra! h
-    have exceeds := (Nat.prime_two.pow_dvd_iff_le_factorization (nz x hx)).mpr
+    have e := (Nat.prime_two.pow_dvd_iff_le_factorization (nz x hx)).mpr
       (show n/2 ≤ x.factorization 2 by omega)
-    have lb := Nat.le_of_dvd (Nat.pos_of_ne_zero (nz x hx)) exceeds
-    have ub := (Finset.mem_Icc.mp (show x ∈ block n from hx)).2
-    have gap := block_small n hn
+    have lb := Nat.le_of_dvd (Nat.pos_of_ne_zero (nz x hx)) e
+    have ub := (Finset.mem_Icc.mp hx).2
+    have g := block_small n hn
     omega
   change n/2 ≤ (block n).sup (fun x => x.factorization 2) at high
   omega
@@ -69,3 +69,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a093454.main) := by
     ⟨by omega, large_nonintegral _ (by omega)⟩
   have := hm mem
   omega
+

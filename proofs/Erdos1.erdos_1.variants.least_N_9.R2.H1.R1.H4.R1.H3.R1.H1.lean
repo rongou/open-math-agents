@@ -112,8 +112,6 @@ private def rowCheck (n : ℕ) : Bool :=
   every (fun i => every (fun j => decide
     (expand (n+1) (i+j) ≤ expand n i + max i (expand n j))) (i+1)) (2^n+1)
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 0 in
 private theorem rowsChecked : every rowCheck 8 = true := by decide +kernel
 
 private theorem step_table (n : Fin 8) (i j : Fin (2^n.val+1)) (h : j ≤ i) :
@@ -146,7 +144,6 @@ private theorem growth (A : Finset ℕ) (w : ℕ) (hw : ∀ x ∈ A, x ≤ w)
     have he : t - a + w = t + w - a := by ring
     rw [he] at hb1
     exact hh.trans (Nat.add_le_add hb0 (max_le hs hb1))
-
 
 private def minFrom (f : ℕ → ℕ) (lo : ℕ) : ℕ → ℕ
   | 0 => 512
@@ -359,40 +356,22 @@ private theorem certified_le (r k m b : ℕ) (hk : k ≤ 8) (h : verifiedLayers 
     have hrow := every_spec (p := fun k => _) (show every _ 8 = true from h) (i := k) (by omega)
     exact (lookup_le hrow m b).trans (bell_mono _ _ _ fun i d => ih i d (by omega))
 
-
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_1 : verifiedLayers 1 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_2 : verifiedLayers 2 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_3 : verifiedLayers 3 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_4 : verifiedLayers 4 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_5 : verifiedLayers 5 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_6 : verifiedLayers 6 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_7 : verifiedLayers 7 = true := by decide +kernel
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 10000 in
 private theorem verified_8 : verifiedLayers 8 = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
 private theorem envelope151 {r : ℕ} (h1 : 1 ≤ r) (h8 : r ≤ 8) :
     bound151 r ≤ envelope r (9-r) (cut151 r) 151 := by
   have h : verifiedLayers r = true := by
@@ -629,6 +608,51 @@ private def search : ℕ → ℕ → ℕ → Bool
     if k == 0 then opts != 0 else if k == 2 then tail3 hi d opts else
       pick (fun a => search k a (extend d a)) hi opts
 
+private abbrev Z (k a d : ℕ) := search k a (extend d a) = false
+
+private abbrev P (k a d : ℕ) := PLift (Z k a d)
+
+private def All (k d : ℕ) : List ℕ → Type
+  | [] => PUnit
+  | [a] => P k a d
+  | a :: l => P k a d × All k d l
+
+private theorem all_mem {k d : ℕ} : ∀ {L : List ℕ}, All k d L → ∀ a ∈ L, Z k a d
+  | [], _, _, m => nomatch m
+  | [b], h, a, m => by rw [List.mem_singleton.mp m]; exact PLift.down h
+  | b :: c :: l, h, a, m => by
+    rcases List.mem_cons.mp m with rfl | m
+    · exact PLift.down (Prod.fst h)
+    · exact all_mem (Prod.snd h) a m
+
+private theorem pick_mono {p q : ℕ → Bool} (h : ∀ a, p a → q a) :
+    ∀ n b, pick p n b → pick q n b
+  | 0, _, hb => hb
+  | n+1, b, hb => by
+    unfold pick at hb ⊢
+    split at hb
+    · exact absurd hb (by decide)
+    · rw [if_neg ‹_›]
+      simp only [Bool.or_eq_true] at hb ⊢
+      exact hb.imp (h _) (pick_mono h n _)
+
+private theorem node {k hi d : ℕ} (L : List ℕ)
+    (hL : pick (fun a => !L.contains a) hi (choices (bound151 (k+4)) hi d) = false)
+    (h' : All (k+3) d L) : search (k+4) hi d = false := by
+  have h := all_mem h'
+  have e : search (k+4) hi d =
+      pick (fun a => search (k+3) a (extend d a)) hi (choices (bound151 (k+4)) hi d) := rfl
+  rw [e]
+  by_contra hc
+  rw [Bool.not_eq_false] at hc
+  have := pick_mono (q := fun a => !L.contains a) (fun a ha => ?_) hi _ hc
+  · rw [hL] at this; exact absurd this (by decide)
+  · cases hm : L.contains a
+    · rfl
+    · have := h a (by simpa using hm)
+      rw [this] at ha
+      exact absurd ha (by decide)
+
 private def MaskSound (P : Finset ℕ) (d : ℕ) : Prop :=
   ∀ n, d.testBit n = true →
     ∃ S ⊆ P, ∃ T ⊆ P, n + T.sum id = 1450 + S.sum id
@@ -755,7138 +779,2113 @@ private def dd_151_148_145 : ℕ := extend dd_151_148 145
 
 private def dd_151_148_145_129 : ℕ := extend dd_151_148_145 129
 
-private def dd_151_148_145_129_114 : ℕ := extend dd_151_148_145_129 114
+private def reject_151_148_145_129_114 : P 4 114 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_114 : PLift (search 4 114 dd_151_148_145_129_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_129_115 : P 4 115 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_129_115 : ℕ := extend dd_151_148_145_129 115
+private def reject_151_148_145_129_116 : P 4 116 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_115 : PLift (search 4 115 dd_151_148_145_129_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_129_117 : P 4 117 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_129_116 : ℕ := extend dd_151_148_145_129 116
+private def reject_151_148_145_129_118 : P 4 118 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_116 : PLift (search 4 116 dd_151_148_145_129_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_129_119 : P 4 119 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_129_117 : ℕ := extend dd_151_148_145_129 117
+private def reject_151_148_145_129_120 : P 4 120 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_117 : PLift (search 4 117 dd_151_148_145_129_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_129_121 : P 4 121 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_129_118 : ℕ := extend dd_151_148_145_129 118
+private def reject_151_148_145_129_122 : P 4 122 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_118 : PLift (search 4 118 dd_151_148_145_129_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_129_124 : P 4 124 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_129_119 : ℕ := extend dd_151_148_145_129 119
+private def reject_151_148_145_129_125 : P 4 125 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_119 : PLift (search 4 119 dd_151_148_145_129_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_129_127 : P 4 127 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_129_120 : ℕ := extend dd_151_148_145_129 120
+private def reject_151_148_145_129_128 : P 4 128 dd_151_148_145_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_120 : PLift (search 4 120 dd_151_148_145_129_120 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_129_121 : ℕ := extend dd_151_148_145_129 121
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_121 : PLift (search 4 121 dd_151_148_145_129_121 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_129_122 : ℕ := extend dd_151_148_145_129 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_122 : PLift (search 4 122 dd_151_148_145_129_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_129_124 : ℕ := extend dd_151_148_145_129 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_124 : PLift (search 4 124 dd_151_148_145_129_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_129_125 : ℕ := extend dd_151_148_145_129 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_125 : PLift (search 4 125 dd_151_148_145_129_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_129_127 : ℕ := extend dd_151_148_145_129 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_127 : PLift (search 4 127 dd_151_148_145_129_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_129_128 : ℕ := extend dd_151_148_145_129 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129_128 : PLift (search 4 128 dd_151_148_145_129_128 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_129 : PLift (search 5 129 dd_151_148_145_129 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_129_114 || (search 4 115 dd_151_148_145_129_115 || (search 4 116 dd_151_148_145_129_116 || (search 4 117 dd_151_148_145_129_117 || (search 4 118 dd_151_148_145_129_118 || (search 4 119 dd_151_148_145_129_119 || (search 4 120 dd_151_148_145_129_120 || (search 4 121 dd_151_148_145_129_121 || (search 4 122 dd_151_148_145_129_122 || (search 4 124 dd_151_148_145_129_124 || (search 4 125 dd_151_148_145_129_125 || (search 4 127 dd_151_148_145_129_127 || (search 4 128 dd_151_148_145_129_128 || (false)))))))))))))) = false
-  rw [reject_151_148_145_129_114.down, reject_151_148_145_129_115.down, reject_151_148_145_129_116.down, reject_151_148_145_129_117.down, reject_151_148_145_129_118.down, reject_151_148_145_129_119.down, reject_151_148_145_129_120.down, reject_151_148_145_129_121.down, reject_151_148_145_129_122.down, reject_151_148_145_129_124.down, reject_151_148_145_129_125.down, reject_151_148_145_129_127.down, reject_151_148_145_129_128.down]
-  rfl⟩
+private def reject_151_148_145_129 : P 5 129 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,124,125,127,128] (by decide +kernel) ⟨reject_151_148_145_129_114, reject_151_148_145_129_115, reject_151_148_145_129_116, reject_151_148_145_129_117, reject_151_148_145_129_118, reject_151_148_145_129_119, reject_151_148_145_129_120, reject_151_148_145_129_121, reject_151_148_145_129_122, reject_151_148_145_129_124, reject_151_148_145_129_125, reject_151_148_145_129_127, reject_151_148_145_129_128⟩⟩
 
 private def dd_151_148_145_130 : ℕ := extend dd_151_148_145 130
 
-private def dd_151_148_145_130_114 : ℕ := extend dd_151_148_145_130 114
+private def reject_151_148_145_130_114 : P 4 114 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_114 : PLift (search 4 114 dd_151_148_145_130_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_130_115 : P 4 115 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_130_115 : ℕ := extend dd_151_148_145_130 115
+private def reject_151_148_145_130_116 : P 4 116 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_115 : PLift (search 4 115 dd_151_148_145_130_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_130_117 : P 4 117 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_130_116 : ℕ := extend dd_151_148_145_130 116
+private def reject_151_148_145_130_118 : P 4 118 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_116 : PLift (search 4 116 dd_151_148_145_130_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_130_119 : P 4 119 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_130_117 : ℕ := extend dd_151_148_145_130 117
+private def reject_151_148_145_130_120 : P 4 120 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_117 : PLift (search 4 117 dd_151_148_145_130_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_130_121 : P 4 121 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_130_118 : ℕ := extend dd_151_148_145_130 118
+private def reject_151_148_145_130_122 : P 4 122 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_118 : PLift (search 4 118 dd_151_148_145_130_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_130_123 : P 4 123 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_130_119 : ℕ := extend dd_151_148_145_130 119
+private def reject_151_148_145_130_125 : P 4 125 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_119 : PLift (search 4 119 dd_151_148_145_130_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_130_126 : P 4 126 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_130_120 : ℕ := extend dd_151_148_145_130 120
+private def reject_151_148_145_130_128 : P 4 128 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_120 : PLift (search 4 120 dd_151_148_145_130_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_130_129 : P 4 129 dd_151_148_145_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_130_121 : ℕ := extend dd_151_148_145_130 121
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_121 : PLift (search 4 121 dd_151_148_145_130_121 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_130_122 : ℕ := extend dd_151_148_145_130 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_122 : PLift (search 4 122 dd_151_148_145_130_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_130_123 : ℕ := extend dd_151_148_145_130 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_123 : PLift (search 4 123 dd_151_148_145_130_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_130_125 : ℕ := extend dd_151_148_145_130 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_125 : PLift (search 4 125 dd_151_148_145_130_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_130_126 : ℕ := extend dd_151_148_145_130 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_126 : PLift (search 4 126 dd_151_148_145_130_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_130_128 : ℕ := extend dd_151_148_145_130 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_128 : PLift (search 4 128 dd_151_148_145_130_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_130_129 : ℕ := extend dd_151_148_145_130 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130_129 : PLift (search 4 129 dd_151_148_145_130_129 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_130 : PLift (search 5 130 dd_151_148_145_130 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_130_114 || (search 4 115 dd_151_148_145_130_115 || (search 4 116 dd_151_148_145_130_116 || (search 4 117 dd_151_148_145_130_117 || (search 4 118 dd_151_148_145_130_118 || (search 4 119 dd_151_148_145_130_119 || (search 4 120 dd_151_148_145_130_120 || (search 4 121 dd_151_148_145_130_121 || (search 4 122 dd_151_148_145_130_122 || (search 4 123 dd_151_148_145_130_123 || (search 4 125 dd_151_148_145_130_125 || (search 4 126 dd_151_148_145_130_126 || (search 4 128 dd_151_148_145_130_128 || (search 4 129 dd_151_148_145_130_129 || (false))))))))))))))) = false
-  rw [reject_151_148_145_130_114.down, reject_151_148_145_130_115.down, reject_151_148_145_130_116.down, reject_151_148_145_130_117.down, reject_151_148_145_130_118.down, reject_151_148_145_130_119.down, reject_151_148_145_130_120.down, reject_151_148_145_130_121.down, reject_151_148_145_130_122.down, reject_151_148_145_130_123.down, reject_151_148_145_130_125.down, reject_151_148_145_130_126.down, reject_151_148_145_130_128.down, reject_151_148_145_130_129.down]
-  rfl⟩
+private def reject_151_148_145_130 : P 5 130 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,125,126,128,129] (by decide +kernel) ⟨reject_151_148_145_130_114, reject_151_148_145_130_115, reject_151_148_145_130_116, reject_151_148_145_130_117, reject_151_148_145_130_118, reject_151_148_145_130_119, reject_151_148_145_130_120, reject_151_148_145_130_121, reject_151_148_145_130_122, reject_151_148_145_130_123, reject_151_148_145_130_125, reject_151_148_145_130_126, reject_151_148_145_130_128, reject_151_148_145_130_129⟩⟩
 
 private def dd_151_148_145_131 : ℕ := extend dd_151_148_145 131
 
-private def dd_151_148_145_131_114 : ℕ := extend dd_151_148_145_131 114
+private def reject_151_148_145_131_114 : P 4 114 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_114 : PLift (search 4 114 dd_151_148_145_131_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_131_115 : P 4 115 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_131_115 : ℕ := extend dd_151_148_145_131 115
+private def reject_151_148_145_131_116 : P 4 116 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_115 : PLift (search 4 115 dd_151_148_145_131_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_131_117 : P 4 117 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_131_116 : ℕ := extend dd_151_148_145_131 116
+private def reject_151_148_145_131_118 : P 4 118 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_116 : PLift (search 4 116 dd_151_148_145_131_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_131_119 : P 4 119 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_131_117 : ℕ := extend dd_151_148_145_131 117
+private def reject_151_148_145_131_120 : P 4 120 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_117 : PLift (search 4 117 dd_151_148_145_131_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_131_121 : P 4 121 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_131_118 : ℕ := extend dd_151_148_145_131 118
+private def reject_151_148_145_131_122 : P 4 122 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_118 : PLift (search 4 118 dd_151_148_145_131_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_131_123 : P 4 123 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_131_119 : ℕ := extend dd_151_148_145_131 119
+private def reject_151_148_145_131_124 : P 4 124 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_119 : PLift (search 4 119 dd_151_148_145_131_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_131_126 : P 4 126 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_131_120 : ℕ := extend dd_151_148_145_131 120
+private def reject_151_148_145_131_127 : P 4 127 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_120 : PLift (search 4 120 dd_151_148_145_131_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_131_129 : P 4 129 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_131_121 : ℕ := extend dd_151_148_145_131 121
+private def reject_151_148_145_131_130 : P 4 130 dd_151_148_145_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_121 : PLift (search 4 121 dd_151_148_145_131_121 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_131_122 : ℕ := extend dd_151_148_145_131 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_122 : PLift (search 4 122 dd_151_148_145_131_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_131_123 : ℕ := extend dd_151_148_145_131 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_123 : PLift (search 4 123 dd_151_148_145_131_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_131_124 : ℕ := extend dd_151_148_145_131 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_124 : PLift (search 4 124 dd_151_148_145_131_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_131_126 : ℕ := extend dd_151_148_145_131 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_126 : PLift (search 4 126 dd_151_148_145_131_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_131_127 : ℕ := extend dd_151_148_145_131 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_127 : PLift (search 4 127 dd_151_148_145_131_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_131_129 : ℕ := extend dd_151_148_145_131 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_129 : PLift (search 4 129 dd_151_148_145_131_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_131_130 : ℕ := extend dd_151_148_145_131 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131_130 : PLift (search 4 130 dd_151_148_145_131_130 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_131 : PLift (search 5 131 dd_151_148_145_131 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_131_114 || (search 4 115 dd_151_148_145_131_115 || (search 4 116 dd_151_148_145_131_116 || (search 4 117 dd_151_148_145_131_117 || (search 4 118 dd_151_148_145_131_118 || (search 4 119 dd_151_148_145_131_119 || (search 4 120 dd_151_148_145_131_120 || (search 4 121 dd_151_148_145_131_121 || (search 4 122 dd_151_148_145_131_122 || (search 4 123 dd_151_148_145_131_123 || (search 4 124 dd_151_148_145_131_124 || (search 4 126 dd_151_148_145_131_126 || (search 4 127 dd_151_148_145_131_127 || (search 4 129 dd_151_148_145_131_129 || (search 4 130 dd_151_148_145_131_130 || (false)))))))))))))))) = false
-  rw [reject_151_148_145_131_114.down, reject_151_148_145_131_115.down, reject_151_148_145_131_116.down, reject_151_148_145_131_117.down, reject_151_148_145_131_118.down, reject_151_148_145_131_119.down, reject_151_148_145_131_120.down, reject_151_148_145_131_121.down, reject_151_148_145_131_122.down, reject_151_148_145_131_123.down, reject_151_148_145_131_124.down, reject_151_148_145_131_126.down, reject_151_148_145_131_127.down, reject_151_148_145_131_129.down, reject_151_148_145_131_130.down]
-  rfl⟩
+private def reject_151_148_145_131 : P 5 131 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,126,127,129,130] (by decide +kernel) ⟨reject_151_148_145_131_114, reject_151_148_145_131_115, reject_151_148_145_131_116, reject_151_148_145_131_117, reject_151_148_145_131_118, reject_151_148_145_131_119, reject_151_148_145_131_120, reject_151_148_145_131_121, reject_151_148_145_131_122, reject_151_148_145_131_123, reject_151_148_145_131_124, reject_151_148_145_131_126, reject_151_148_145_131_127, reject_151_148_145_131_129, reject_151_148_145_131_130⟩⟩
 
 private def dd_151_148_145_132 : ℕ := extend dd_151_148_145 132
 
-private def dd_151_148_145_132_114 : ℕ := extend dd_151_148_145_132 114
+private def reject_151_148_145_132_114 : P 4 114 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_114 : PLift (search 4 114 dd_151_148_145_132_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_132_115 : P 4 115 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_132_115 : ℕ := extend dd_151_148_145_132 115
+private def reject_151_148_145_132_116 : P 4 116 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_115 : PLift (search 4 115 dd_151_148_145_132_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_132_117 : P 4 117 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_132_116 : ℕ := extend dd_151_148_145_132 116
+private def reject_151_148_145_132_118 : P 4 118 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_116 : PLift (search 4 116 dd_151_148_145_132_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_132_119 : P 4 119 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_132_117 : ℕ := extend dd_151_148_145_132 117
+private def reject_151_148_145_132_120 : P 4 120 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_117 : PLift (search 4 117 dd_151_148_145_132_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_132_121 : P 4 121 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_132_118 : ℕ := extend dd_151_148_145_132 118
+private def reject_151_148_145_132_122 : P 4 122 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_118 : PLift (search 4 118 dd_151_148_145_132_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_132_123 : P 4 123 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_132_119 : ℕ := extend dd_151_148_145_132 119
+private def reject_151_148_145_132_124 : P 4 124 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_119 : PLift (search 4 119 dd_151_148_145_132_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_132_125 : P 4 125 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_132_120 : ℕ := extend dd_151_148_145_132 120
+private def reject_151_148_145_132_127 : P 4 127 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_120 : PLift (search 4 120 dd_151_148_145_132_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_132_128 : P 4 128 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_132_121 : ℕ := extend dd_151_148_145_132 121
+private def reject_151_148_145_132_130 : P 4 130 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_121 : PLift (search 4 121 dd_151_148_145_132_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_132_131 : P 4 131 dd_151_148_145_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_132_122 : ℕ := extend dd_151_148_145_132 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_122 : PLift (search 4 122 dd_151_148_145_132_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_132_123 : ℕ := extend dd_151_148_145_132 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_123 : PLift (search 4 123 dd_151_148_145_132_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_132_124 : ℕ := extend dd_151_148_145_132 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_124 : PLift (search 4 124 dd_151_148_145_132_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_132_125 : ℕ := extend dd_151_148_145_132 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_125 : PLift (search 4 125 dd_151_148_145_132_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_132_127 : ℕ := extend dd_151_148_145_132 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_127 : PLift (search 4 127 dd_151_148_145_132_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_132_128 : ℕ := extend dd_151_148_145_132 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_128 : PLift (search 4 128 dd_151_148_145_132_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_132_130 : ℕ := extend dd_151_148_145_132 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_130 : PLift (search 4 130 dd_151_148_145_132_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_132_131 : ℕ := extend dd_151_148_145_132 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132_131 : PLift (search 4 131 dd_151_148_145_132_131 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_132 : PLift (search 5 132 dd_151_148_145_132 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_132_114 || (search 4 115 dd_151_148_145_132_115 || (search 4 116 dd_151_148_145_132_116 || (search 4 117 dd_151_148_145_132_117 || (search 4 118 dd_151_148_145_132_118 || (search 4 119 dd_151_148_145_132_119 || (search 4 120 dd_151_148_145_132_120 || (search 4 121 dd_151_148_145_132_121 || (search 4 122 dd_151_148_145_132_122 || (search 4 123 dd_151_148_145_132_123 || (search 4 124 dd_151_148_145_132_124 || (search 4 125 dd_151_148_145_132_125 || (search 4 127 dd_151_148_145_132_127 || (search 4 128 dd_151_148_145_132_128 || (search 4 130 dd_151_148_145_132_130 || (search 4 131 dd_151_148_145_132_131 || (false))))))))))))))))) = false
-  rw [reject_151_148_145_132_114.down, reject_151_148_145_132_115.down, reject_151_148_145_132_116.down, reject_151_148_145_132_117.down, reject_151_148_145_132_118.down, reject_151_148_145_132_119.down, reject_151_148_145_132_120.down, reject_151_148_145_132_121.down, reject_151_148_145_132_122.down, reject_151_148_145_132_123.down, reject_151_148_145_132_124.down, reject_151_148_145_132_125.down, reject_151_148_145_132_127.down, reject_151_148_145_132_128.down, reject_151_148_145_132_130.down, reject_151_148_145_132_131.down]
-  rfl⟩
+private def reject_151_148_145_132 : P 5 132 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,127,128,130,131] (by decide +kernel) ⟨reject_151_148_145_132_114, reject_151_148_145_132_115, reject_151_148_145_132_116, reject_151_148_145_132_117, reject_151_148_145_132_118, reject_151_148_145_132_119, reject_151_148_145_132_120, reject_151_148_145_132_121, reject_151_148_145_132_122, reject_151_148_145_132_123, reject_151_148_145_132_124, reject_151_148_145_132_125, reject_151_148_145_132_127, reject_151_148_145_132_128, reject_151_148_145_132_130, reject_151_148_145_132_131⟩⟩
 
 private def dd_151_148_145_133 : ℕ := extend dd_151_148_145 133
 
-private def dd_151_148_145_133_114 : ℕ := extend dd_151_148_145_133 114
+private def reject_151_148_145_133_114 : P 4 114 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_114 : PLift (search 4 114 dd_151_148_145_133_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_133_115 : P 4 115 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_133_115 : ℕ := extend dd_151_148_145_133 115
+private def reject_151_148_145_133_116 : P 4 116 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_115 : PLift (search 4 115 dd_151_148_145_133_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_133_117 : P 4 117 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_133_116 : ℕ := extend dd_151_148_145_133 116
+private def reject_151_148_145_133_118 : P 4 118 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_116 : PLift (search 4 116 dd_151_148_145_133_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_133_119 : P 4 119 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_133_117 : ℕ := extend dd_151_148_145_133 117
+private def reject_151_148_145_133_120 : P 4 120 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_117 : PLift (search 4 117 dd_151_148_145_133_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_133_121 : P 4 121 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_133_118 : ℕ := extend dd_151_148_145_133 118
+private def reject_151_148_145_133_122 : P 4 122 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_118 : PLift (search 4 118 dd_151_148_145_133_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_133_123 : P 4 123 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_133_119 : ℕ := extend dd_151_148_145_133 119
+private def reject_151_148_145_133_124 : P 4 124 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_119 : PLift (search 4 119 dd_151_148_145_133_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_133_125 : P 4 125 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_133_120 : ℕ := extend dd_151_148_145_133 120
+private def reject_151_148_145_133_126 : P 4 126 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_120 : PLift (search 4 120 dd_151_148_145_133_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_133_128 : P 4 128 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_133_121 : ℕ := extend dd_151_148_145_133 121
+private def reject_151_148_145_133_129 : P 4 129 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_121 : PLift (search 4 121 dd_151_148_145_133_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_133_131 : P 4 131 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_133_122 : ℕ := extend dd_151_148_145_133 122
+private def reject_151_148_145_133_132 : P 4 132 dd_151_148_145_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_122 : PLift (search 4 122 dd_151_148_145_133_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_133_123 : ℕ := extend dd_151_148_145_133 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_123 : PLift (search 4 123 dd_151_148_145_133_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_133_124 : ℕ := extend dd_151_148_145_133 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_124 : PLift (search 4 124 dd_151_148_145_133_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_133_125 : ℕ := extend dd_151_148_145_133 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_125 : PLift (search 4 125 dd_151_148_145_133_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_133_126 : ℕ := extend dd_151_148_145_133 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_126 : PLift (search 4 126 dd_151_148_145_133_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_133_128 : ℕ := extend dd_151_148_145_133 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_128 : PLift (search 4 128 dd_151_148_145_133_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_133_129 : ℕ := extend dd_151_148_145_133 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_129 : PLift (search 4 129 dd_151_148_145_133_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_133_131 : ℕ := extend dd_151_148_145_133 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_131 : PLift (search 4 131 dd_151_148_145_133_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_133_132 : ℕ := extend dd_151_148_145_133 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133_132 : PLift (search 4 132 dd_151_148_145_133_132 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_133 : PLift (search 5 133 dd_151_148_145_133 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_133_114 || (search 4 115 dd_151_148_145_133_115 || (search 4 116 dd_151_148_145_133_116 || (search 4 117 dd_151_148_145_133_117 || (search 4 118 dd_151_148_145_133_118 || (search 4 119 dd_151_148_145_133_119 || (search 4 120 dd_151_148_145_133_120 || (search 4 121 dd_151_148_145_133_121 || (search 4 122 dd_151_148_145_133_122 || (search 4 123 dd_151_148_145_133_123 || (search 4 124 dd_151_148_145_133_124 || (search 4 125 dd_151_148_145_133_125 || (search 4 126 dd_151_148_145_133_126 || (search 4 128 dd_151_148_145_133_128 || (search 4 129 dd_151_148_145_133_129 || (search 4 131 dd_151_148_145_133_131 || (search 4 132 dd_151_148_145_133_132 || (false)))))))))))))))))) = false
-  rw [reject_151_148_145_133_114.down, reject_151_148_145_133_115.down, reject_151_148_145_133_116.down, reject_151_148_145_133_117.down, reject_151_148_145_133_118.down, reject_151_148_145_133_119.down, reject_151_148_145_133_120.down, reject_151_148_145_133_121.down, reject_151_148_145_133_122.down, reject_151_148_145_133_123.down, reject_151_148_145_133_124.down, reject_151_148_145_133_125.down, reject_151_148_145_133_126.down, reject_151_148_145_133_128.down, reject_151_148_145_133_129.down, reject_151_148_145_133_131.down, reject_151_148_145_133_132.down]
-  rfl⟩
+private def reject_151_148_145_133 : P 5 133 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,128,129,131,132] (by decide +kernel) ⟨reject_151_148_145_133_114, reject_151_148_145_133_115, reject_151_148_145_133_116, reject_151_148_145_133_117, reject_151_148_145_133_118, reject_151_148_145_133_119, reject_151_148_145_133_120, reject_151_148_145_133_121, reject_151_148_145_133_122, reject_151_148_145_133_123, reject_151_148_145_133_124, reject_151_148_145_133_125, reject_151_148_145_133_126, reject_151_148_145_133_128, reject_151_148_145_133_129, reject_151_148_145_133_131, reject_151_148_145_133_132⟩⟩
 
 private def dd_151_148_145_134 : ℕ := extend dd_151_148_145 134
 
-private def dd_151_148_145_134_114 : ℕ := extend dd_151_148_145_134 114
+private def reject_151_148_145_134_114 : P 4 114 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_114 : PLift (search 4 114 dd_151_148_145_134_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_134_115 : P 4 115 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_134_115 : ℕ := extend dd_151_148_145_134 115
+private def reject_151_148_145_134_116 : P 4 116 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_115 : PLift (search 4 115 dd_151_148_145_134_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_134_117 : P 4 117 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_134_116 : ℕ := extend dd_151_148_145_134 116
+private def reject_151_148_145_134_118 : P 4 118 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_116 : PLift (search 4 116 dd_151_148_145_134_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_134_119 : P 4 119 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_134_117 : ℕ := extend dd_151_148_145_134 117
+private def reject_151_148_145_134_120 : P 4 120 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_117 : PLift (search 4 117 dd_151_148_145_134_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_134_121 : P 4 121 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_134_118 : ℕ := extend dd_151_148_145_134 118
+private def reject_151_148_145_134_122 : P 4 122 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_118 : PLift (search 4 118 dd_151_148_145_134_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_134_123 : P 4 123 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_134_119 : ℕ := extend dd_151_148_145_134 119
+private def reject_151_148_145_134_124 : P 4 124 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_119 : PLift (search 4 119 dd_151_148_145_134_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_134_125 : P 4 125 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_134_120 : ℕ := extend dd_151_148_145_134 120
+private def reject_151_148_145_134_126 : P 4 126 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_120 : PLift (search 4 120 dd_151_148_145_134_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_134_127 : P 4 127 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_134_121 : ℕ := extend dd_151_148_145_134 121
+private def reject_151_148_145_134_129 : P 4 129 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_121 : PLift (search 4 121 dd_151_148_145_134_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_134_130 : P 4 130 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_134_122 : ℕ := extend dd_151_148_145_134 122
+private def reject_151_148_145_134_132 : P 4 132 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_122 : PLift (search 4 122 dd_151_148_145_134_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_134_133 : P 4 133 dd_151_148_145_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_134_123 : ℕ := extend dd_151_148_145_134 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_123 : PLift (search 4 123 dd_151_148_145_134_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_134_124 : ℕ := extend dd_151_148_145_134 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_124 : PLift (search 4 124 dd_151_148_145_134_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_134_125 : ℕ := extend dd_151_148_145_134 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_125 : PLift (search 4 125 dd_151_148_145_134_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_134_126 : ℕ := extend dd_151_148_145_134 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_126 : PLift (search 4 126 dd_151_148_145_134_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_134_127 : ℕ := extend dd_151_148_145_134 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_127 : PLift (search 4 127 dd_151_148_145_134_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_134_129 : ℕ := extend dd_151_148_145_134 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_129 : PLift (search 4 129 dd_151_148_145_134_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_134_130 : ℕ := extend dd_151_148_145_134 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_130 : PLift (search 4 130 dd_151_148_145_134_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_134_132 : ℕ := extend dd_151_148_145_134 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_132 : PLift (search 4 132 dd_151_148_145_134_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_134_133 : ℕ := extend dd_151_148_145_134 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134_133 : PLift (search 4 133 dd_151_148_145_134_133 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_134 : PLift (search 5 134 dd_151_148_145_134 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_134_114 || (search 4 115 dd_151_148_145_134_115 || (search 4 116 dd_151_148_145_134_116 || (search 4 117 dd_151_148_145_134_117 || (search 4 118 dd_151_148_145_134_118 || (search 4 119 dd_151_148_145_134_119 || (search 4 120 dd_151_148_145_134_120 || (search 4 121 dd_151_148_145_134_121 || (search 4 122 dd_151_148_145_134_122 || (search 4 123 dd_151_148_145_134_123 || (search 4 124 dd_151_148_145_134_124 || (search 4 125 dd_151_148_145_134_125 || (search 4 126 dd_151_148_145_134_126 || (search 4 127 dd_151_148_145_134_127 || (search 4 129 dd_151_148_145_134_129 || (search 4 130 dd_151_148_145_134_130 || (search 4 132 dd_151_148_145_134_132 || (search 4 133 dd_151_148_145_134_133 || (false))))))))))))))))))) = false
-  rw [reject_151_148_145_134_114.down, reject_151_148_145_134_115.down, reject_151_148_145_134_116.down, reject_151_148_145_134_117.down, reject_151_148_145_134_118.down, reject_151_148_145_134_119.down, reject_151_148_145_134_120.down, reject_151_148_145_134_121.down, reject_151_148_145_134_122.down, reject_151_148_145_134_123.down, reject_151_148_145_134_124.down, reject_151_148_145_134_125.down, reject_151_148_145_134_126.down, reject_151_148_145_134_127.down, reject_151_148_145_134_129.down, reject_151_148_145_134_130.down, reject_151_148_145_134_132.down, reject_151_148_145_134_133.down]
-  rfl⟩
+private def reject_151_148_145_134 : P 5 134 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,129,130,132,133] (by decide +kernel) ⟨reject_151_148_145_134_114, reject_151_148_145_134_115, reject_151_148_145_134_116, reject_151_148_145_134_117, reject_151_148_145_134_118, reject_151_148_145_134_119, reject_151_148_145_134_120, reject_151_148_145_134_121, reject_151_148_145_134_122, reject_151_148_145_134_123, reject_151_148_145_134_124, reject_151_148_145_134_125, reject_151_148_145_134_126, reject_151_148_145_134_127, reject_151_148_145_134_129, reject_151_148_145_134_130, reject_151_148_145_134_132, reject_151_148_145_134_133⟩⟩
 
 private def dd_151_148_145_135 : ℕ := extend dd_151_148_145 135
 
-private def dd_151_148_145_135_114 : ℕ := extend dd_151_148_145_135 114
+private def reject_151_148_145_135_114 : P 4 114 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_114 : PLift (search 4 114 dd_151_148_145_135_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_135_115 : P 4 115 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_135_115 : ℕ := extend dd_151_148_145_135 115
+private def reject_151_148_145_135_116 : P 4 116 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_115 : PLift (search 4 115 dd_151_148_145_135_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_135_117 : P 4 117 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_135_116 : ℕ := extend dd_151_148_145_135 116
+private def reject_151_148_145_135_118 : P 4 118 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_116 : PLift (search 4 116 dd_151_148_145_135_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_135_119 : P 4 119 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_135_117 : ℕ := extend dd_151_148_145_135 117
+private def reject_151_148_145_135_120 : P 4 120 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_117 : PLift (search 4 117 dd_151_148_145_135_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_135_121 : P 4 121 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_135_118 : ℕ := extend dd_151_148_145_135 118
+private def reject_151_148_145_135_122 : P 4 122 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_118 : PLift (search 4 118 dd_151_148_145_135_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_135_123 : P 4 123 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_135_119 : ℕ := extend dd_151_148_145_135 119
+private def reject_151_148_145_135_124 : P 4 124 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_119 : PLift (search 4 119 dd_151_148_145_135_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_135_125 : P 4 125 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_135_120 : ℕ := extend dd_151_148_145_135 120
+private def reject_151_148_145_135_126 : P 4 126 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_120 : PLift (search 4 120 dd_151_148_145_135_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_135_127 : P 4 127 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_135_121 : ℕ := extend dd_151_148_145_135 121
+private def reject_151_148_145_135_128 : P 4 128 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_121 : PLift (search 4 121 dd_151_148_145_135_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_135_130 : P 4 130 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_135_122 : ℕ := extend dd_151_148_145_135 122
+private def reject_151_148_145_135_131 : P 4 131 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_122 : PLift (search 4 122 dd_151_148_145_135_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_135_133 : P 4 133 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_135_123 : ℕ := extend dd_151_148_145_135 123
+private def reject_151_148_145_135_134 : P 4 134 dd_151_148_145_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_123 : PLift (search 4 123 dd_151_148_145_135_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_135_124 : ℕ := extend dd_151_148_145_135 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_124 : PLift (search 4 124 dd_151_148_145_135_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_135_125 : ℕ := extend dd_151_148_145_135 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_125 : PLift (search 4 125 dd_151_148_145_135_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_135_126 : ℕ := extend dd_151_148_145_135 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_126 : PLift (search 4 126 dd_151_148_145_135_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_135_127 : ℕ := extend dd_151_148_145_135 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_127 : PLift (search 4 127 dd_151_148_145_135_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_135_128 : ℕ := extend dd_151_148_145_135 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_128 : PLift (search 4 128 dd_151_148_145_135_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_135_130 : ℕ := extend dd_151_148_145_135 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_130 : PLift (search 4 130 dd_151_148_145_135_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_135_131 : ℕ := extend dd_151_148_145_135 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_131 : PLift (search 4 131 dd_151_148_145_135_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_135_133 : ℕ := extend dd_151_148_145_135 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_133 : PLift (search 4 133 dd_151_148_145_135_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_135_134 : ℕ := extend dd_151_148_145_135 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135_134 : PLift (search 4 134 dd_151_148_145_135_134 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_135 : PLift (search 5 135 dd_151_148_145_135 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_135_114 || (search 4 115 dd_151_148_145_135_115 || (search 4 116 dd_151_148_145_135_116 || (search 4 117 dd_151_148_145_135_117 || (search 4 118 dd_151_148_145_135_118 || (search 4 119 dd_151_148_145_135_119 || (search 4 120 dd_151_148_145_135_120 || (search 4 121 dd_151_148_145_135_121 || (search 4 122 dd_151_148_145_135_122 || (search 4 123 dd_151_148_145_135_123 || (search 4 124 dd_151_148_145_135_124 || (search 4 125 dd_151_148_145_135_125 || (search 4 126 dd_151_148_145_135_126 || (search 4 127 dd_151_148_145_135_127 || (search 4 128 dd_151_148_145_135_128 || (search 4 130 dd_151_148_145_135_130 || (search 4 131 dd_151_148_145_135_131 || (search 4 133 dd_151_148_145_135_133 || (search 4 134 dd_151_148_145_135_134 || (false)))))))))))))))))))) = false
-  rw [reject_151_148_145_135_114.down, reject_151_148_145_135_115.down, reject_151_148_145_135_116.down, reject_151_148_145_135_117.down, reject_151_148_145_135_118.down, reject_151_148_145_135_119.down, reject_151_148_145_135_120.down, reject_151_148_145_135_121.down, reject_151_148_145_135_122.down, reject_151_148_145_135_123.down, reject_151_148_145_135_124.down, reject_151_148_145_135_125.down, reject_151_148_145_135_126.down, reject_151_148_145_135_127.down, reject_151_148_145_135_128.down, reject_151_148_145_135_130.down, reject_151_148_145_135_131.down, reject_151_148_145_135_133.down, reject_151_148_145_135_134.down]
-  rfl⟩
+private def reject_151_148_145_135 : P 5 135 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,130,131,133,134] (by decide +kernel) ⟨reject_151_148_145_135_114, reject_151_148_145_135_115, reject_151_148_145_135_116, reject_151_148_145_135_117, reject_151_148_145_135_118, reject_151_148_145_135_119, reject_151_148_145_135_120, reject_151_148_145_135_121, reject_151_148_145_135_122, reject_151_148_145_135_123, reject_151_148_145_135_124, reject_151_148_145_135_125, reject_151_148_145_135_126, reject_151_148_145_135_127, reject_151_148_145_135_128, reject_151_148_145_135_130, reject_151_148_145_135_131, reject_151_148_145_135_133, reject_151_148_145_135_134⟩⟩
 
 private def dd_151_148_145_136 : ℕ := extend dd_151_148_145 136
 
-private def dd_151_148_145_136_114 : ℕ := extend dd_151_148_145_136 114
+private def reject_151_148_145_136_114 : P 4 114 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_114 : PLift (search 4 114 dd_151_148_145_136_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_136_115 : P 4 115 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_136_115 : ℕ := extend dd_151_148_145_136 115
+private def reject_151_148_145_136_116 : P 4 116 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_115 : PLift (search 4 115 dd_151_148_145_136_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_136_117 : P 4 117 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_136_116 : ℕ := extend dd_151_148_145_136 116
+private def reject_151_148_145_136_118 : P 4 118 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_116 : PLift (search 4 116 dd_151_148_145_136_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_136_119 : P 4 119 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_136_117 : ℕ := extend dd_151_148_145_136 117
+private def reject_151_148_145_136_120 : P 4 120 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_117 : PLift (search 4 117 dd_151_148_145_136_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_136_121 : P 4 121 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_136_118 : ℕ := extend dd_151_148_145_136 118
+private def reject_151_148_145_136_122 : P 4 122 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_118 : PLift (search 4 118 dd_151_148_145_136_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_136_123 : P 4 123 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_136_119 : ℕ := extend dd_151_148_145_136 119
+private def reject_151_148_145_136_124 : P 4 124 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_119 : PLift (search 4 119 dd_151_148_145_136_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_136_125 : P 4 125 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_136_120 : ℕ := extend dd_151_148_145_136 120
+private def reject_151_148_145_136_126 : P 4 126 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_120 : PLift (search 4 120 dd_151_148_145_136_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_136_127 : P 4 127 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_136_121 : ℕ := extend dd_151_148_145_136 121
+private def reject_151_148_145_136_128 : P 4 128 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_121 : PLift (search 4 121 dd_151_148_145_136_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_136_129 : P 4 129 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_136_122 : ℕ := extend dd_151_148_145_136 122
+private def reject_151_148_145_136_131 : P 4 131 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_122 : PLift (search 4 122 dd_151_148_145_136_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_136_132 : P 4 132 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_136_123 : ℕ := extend dd_151_148_145_136 123
+private def reject_151_148_145_136_134 : P 4 134 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_123 : PLift (search 4 123 dd_151_148_145_136_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_136_135 : P 4 135 dd_151_148_145_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_136_124 : ℕ := extend dd_151_148_145_136 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_124 : PLift (search 4 124 dd_151_148_145_136_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_136_125 : ℕ := extend dd_151_148_145_136 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_125 : PLift (search 4 125 dd_151_148_145_136_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_136_126 : ℕ := extend dd_151_148_145_136 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_126 : PLift (search 4 126 dd_151_148_145_136_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_136_127 : ℕ := extend dd_151_148_145_136 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_127 : PLift (search 4 127 dd_151_148_145_136_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_136_128 : ℕ := extend dd_151_148_145_136 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_128 : PLift (search 4 128 dd_151_148_145_136_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_136_129 : ℕ := extend dd_151_148_145_136 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_129 : PLift (search 4 129 dd_151_148_145_136_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_136_131 : ℕ := extend dd_151_148_145_136 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_131 : PLift (search 4 131 dd_151_148_145_136_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_136_132 : ℕ := extend dd_151_148_145_136 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_132 : PLift (search 4 132 dd_151_148_145_136_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_136_134 : ℕ := extend dd_151_148_145_136 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_134 : PLift (search 4 134 dd_151_148_145_136_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_136_135 : ℕ := extend dd_151_148_145_136 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136_135 : PLift (search 4 135 dd_151_148_145_136_135 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_136 : PLift (search 5 136 dd_151_148_145_136 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_136_114 || (search 4 115 dd_151_148_145_136_115 || (search 4 116 dd_151_148_145_136_116 || (search 4 117 dd_151_148_145_136_117 || (search 4 118 dd_151_148_145_136_118 || (search 4 119 dd_151_148_145_136_119 || (search 4 120 dd_151_148_145_136_120 || (search 4 121 dd_151_148_145_136_121 || (search 4 122 dd_151_148_145_136_122 || (search 4 123 dd_151_148_145_136_123 || (search 4 124 dd_151_148_145_136_124 || (search 4 125 dd_151_148_145_136_125 || (search 4 126 dd_151_148_145_136_126 || (search 4 127 dd_151_148_145_136_127 || (search 4 128 dd_151_148_145_136_128 || (search 4 129 dd_151_148_145_136_129 || (search 4 131 dd_151_148_145_136_131 || (search 4 132 dd_151_148_145_136_132 || (search 4 134 dd_151_148_145_136_134 || (search 4 135 dd_151_148_145_136_135 || (false))))))))))))))))))))) = false
-  rw [reject_151_148_145_136_114.down, reject_151_148_145_136_115.down, reject_151_148_145_136_116.down, reject_151_148_145_136_117.down, reject_151_148_145_136_118.down, reject_151_148_145_136_119.down, reject_151_148_145_136_120.down, reject_151_148_145_136_121.down, reject_151_148_145_136_122.down, reject_151_148_145_136_123.down, reject_151_148_145_136_124.down, reject_151_148_145_136_125.down, reject_151_148_145_136_126.down, reject_151_148_145_136_127.down, reject_151_148_145_136_128.down, reject_151_148_145_136_129.down, reject_151_148_145_136_131.down, reject_151_148_145_136_132.down, reject_151_148_145_136_134.down, reject_151_148_145_136_135.down]
-  rfl⟩
+private def reject_151_148_145_136 : P 5 136 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,131,132,134,135] (by decide +kernel) ⟨reject_151_148_145_136_114, reject_151_148_145_136_115, reject_151_148_145_136_116, reject_151_148_145_136_117, reject_151_148_145_136_118, reject_151_148_145_136_119, reject_151_148_145_136_120, reject_151_148_145_136_121, reject_151_148_145_136_122, reject_151_148_145_136_123, reject_151_148_145_136_124, reject_151_148_145_136_125, reject_151_148_145_136_126, reject_151_148_145_136_127, reject_151_148_145_136_128, reject_151_148_145_136_129, reject_151_148_145_136_131, reject_151_148_145_136_132, reject_151_148_145_136_134, reject_151_148_145_136_135⟩⟩
 
 private def dd_151_148_145_137 : ℕ := extend dd_151_148_145 137
 
-private def dd_151_148_145_137_114 : ℕ := extend dd_151_148_145_137 114
+private def reject_151_148_145_137_114 : P 4 114 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_114 : PLift (search 4 114 dd_151_148_145_137_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_137_115 : P 4 115 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_137_115 : ℕ := extend dd_151_148_145_137 115
+private def reject_151_148_145_137_116 : P 4 116 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_115 : PLift (search 4 115 dd_151_148_145_137_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_137_117 : P 4 117 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_137_116 : ℕ := extend dd_151_148_145_137 116
+private def reject_151_148_145_137_118 : P 4 118 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_116 : PLift (search 4 116 dd_151_148_145_137_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_137_119 : P 4 119 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_137_117 : ℕ := extend dd_151_148_145_137 117
+private def reject_151_148_145_137_120 : P 4 120 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_117 : PLift (search 4 117 dd_151_148_145_137_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_137_121 : P 4 121 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_137_118 : ℕ := extend dd_151_148_145_137 118
+private def reject_151_148_145_137_122 : P 4 122 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_118 : PLift (search 4 118 dd_151_148_145_137_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_137_123 : P 4 123 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_137_119 : ℕ := extend dd_151_148_145_137 119
+private def reject_151_148_145_137_124 : P 4 124 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_119 : PLift (search 4 119 dd_151_148_145_137_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_137_125 : P 4 125 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_137_120 : ℕ := extend dd_151_148_145_137 120
+private def reject_151_148_145_137_126 : P 4 126 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_120 : PLift (search 4 120 dd_151_148_145_137_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_137_127 : P 4 127 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_137_121 : ℕ := extend dd_151_148_145_137 121
+private def reject_151_148_145_137_128 : P 4 128 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_121 : PLift (search 4 121 dd_151_148_145_137_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_137_129 : P 4 129 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_137_122 : ℕ := extend dd_151_148_145_137 122
+private def reject_151_148_145_137_130 : P 4 130 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_122 : PLift (search 4 122 dd_151_148_145_137_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_137_132 : P 4 132 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_137_123 : ℕ := extend dd_151_148_145_137 123
+private def reject_151_148_145_137_133 : P 4 133 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_123 : PLift (search 4 123 dd_151_148_145_137_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_137_135 : P 4 135 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_137_124 : ℕ := extend dd_151_148_145_137 124
+private def reject_151_148_145_137_136 : P 4 136 dd_151_148_145_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_124 : PLift (search 4 124 dd_151_148_145_137_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_137_125 : ℕ := extend dd_151_148_145_137 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_125 : PLift (search 4 125 dd_151_148_145_137_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_137_126 : ℕ := extend dd_151_148_145_137 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_126 : PLift (search 4 126 dd_151_148_145_137_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_137_127 : ℕ := extend dd_151_148_145_137 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_127 : PLift (search 4 127 dd_151_148_145_137_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_137_128 : ℕ := extend dd_151_148_145_137 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_128 : PLift (search 4 128 dd_151_148_145_137_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_137_129 : ℕ := extend dd_151_148_145_137 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_129 : PLift (search 4 129 dd_151_148_145_137_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_137_130 : ℕ := extend dd_151_148_145_137 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_130 : PLift (search 4 130 dd_151_148_145_137_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_137_132 : ℕ := extend dd_151_148_145_137 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_132 : PLift (search 4 132 dd_151_148_145_137_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_137_133 : ℕ := extend dd_151_148_145_137 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_133 : PLift (search 4 133 dd_151_148_145_137_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_137_135 : ℕ := extend dd_151_148_145_137 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_135 : PLift (search 4 135 dd_151_148_145_137_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_137_136 : ℕ := extend dd_151_148_145_137 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137_136 : PLift (search 4 136 dd_151_148_145_137_136 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_137 : PLift (search 5 137 dd_151_148_145_137 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_137_114 || (search 4 115 dd_151_148_145_137_115 || (search 4 116 dd_151_148_145_137_116 || (search 4 117 dd_151_148_145_137_117 || (search 4 118 dd_151_148_145_137_118 || (search 4 119 dd_151_148_145_137_119 || (search 4 120 dd_151_148_145_137_120 || (search 4 121 dd_151_148_145_137_121 || (search 4 122 dd_151_148_145_137_122 || (search 4 123 dd_151_148_145_137_123 || (search 4 124 dd_151_148_145_137_124 || (search 4 125 dd_151_148_145_137_125 || (search 4 126 dd_151_148_145_137_126 || (search 4 127 dd_151_148_145_137_127 || (search 4 128 dd_151_148_145_137_128 || (search 4 129 dd_151_148_145_137_129 || (search 4 130 dd_151_148_145_137_130 || (search 4 132 dd_151_148_145_137_132 || (search 4 133 dd_151_148_145_137_133 || (search 4 135 dd_151_148_145_137_135 || (search 4 136 dd_151_148_145_137_136 || (false)))))))))))))))))))))) = false
-  rw [reject_151_148_145_137_114.down, reject_151_148_145_137_115.down, reject_151_148_145_137_116.down, reject_151_148_145_137_117.down, reject_151_148_145_137_118.down, reject_151_148_145_137_119.down, reject_151_148_145_137_120.down, reject_151_148_145_137_121.down, reject_151_148_145_137_122.down, reject_151_148_145_137_123.down, reject_151_148_145_137_124.down, reject_151_148_145_137_125.down, reject_151_148_145_137_126.down, reject_151_148_145_137_127.down, reject_151_148_145_137_128.down, reject_151_148_145_137_129.down, reject_151_148_145_137_130.down, reject_151_148_145_137_132.down, reject_151_148_145_137_133.down, reject_151_148_145_137_135.down, reject_151_148_145_137_136.down]
-  rfl⟩
+private def reject_151_148_145_137 : P 5 137 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,132,133,135,136] (by decide +kernel) ⟨reject_151_148_145_137_114, reject_151_148_145_137_115, reject_151_148_145_137_116, reject_151_148_145_137_117, reject_151_148_145_137_118, reject_151_148_145_137_119, reject_151_148_145_137_120, reject_151_148_145_137_121, reject_151_148_145_137_122, reject_151_148_145_137_123, reject_151_148_145_137_124, reject_151_148_145_137_125, reject_151_148_145_137_126, reject_151_148_145_137_127, reject_151_148_145_137_128, reject_151_148_145_137_129, reject_151_148_145_137_130, reject_151_148_145_137_132, reject_151_148_145_137_133, reject_151_148_145_137_135, reject_151_148_145_137_136⟩⟩
 
 private def dd_151_148_145_138 : ℕ := extend dd_151_148_145 138
 
-private def dd_151_148_145_138_114 : ℕ := extend dd_151_148_145_138 114
+private def reject_151_148_145_138_114 : P 4 114 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_114 : PLift (search 4 114 dd_151_148_145_138_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_138_115 : P 4 115 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_138_115 : ℕ := extend dd_151_148_145_138 115
+private def reject_151_148_145_138_116 : P 4 116 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_115 : PLift (search 4 115 dd_151_148_145_138_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_138_117 : P 4 117 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_138_116 : ℕ := extend dd_151_148_145_138 116
+private def reject_151_148_145_138_118 : P 4 118 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_116 : PLift (search 4 116 dd_151_148_145_138_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_138_119 : P 4 119 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_138_117 : ℕ := extend dd_151_148_145_138 117
+private def reject_151_148_145_138_120 : P 4 120 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_117 : PLift (search 4 117 dd_151_148_145_138_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_138_121 : P 4 121 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_138_118 : ℕ := extend dd_151_148_145_138 118
+private def reject_151_148_145_138_122 : P 4 122 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_118 : PLift (search 4 118 dd_151_148_145_138_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_138_123 : P 4 123 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_138_119 : ℕ := extend dd_151_148_145_138 119
+private def reject_151_148_145_138_124 : P 4 124 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_119 : PLift (search 4 119 dd_151_148_145_138_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_138_125 : P 4 125 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_138_120 : ℕ := extend dd_151_148_145_138 120
+private def reject_151_148_145_138_126 : P 4 126 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_120 : PLift (search 4 120 dd_151_148_145_138_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_138_127 : P 4 127 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_138_121 : ℕ := extend dd_151_148_145_138 121
+private def reject_151_148_145_138_128 : P 4 128 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_121 : PLift (search 4 121 dd_151_148_145_138_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_138_129 : P 4 129 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_138_122 : ℕ := extend dd_151_148_145_138 122
+private def reject_151_148_145_138_130 : P 4 130 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_122 : PLift (search 4 122 dd_151_148_145_138_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_138_131 : P 4 131 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_138_123 : ℕ := extend dd_151_148_145_138 123
+private def reject_151_148_145_138_133 : P 4 133 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_123 : PLift (search 4 123 dd_151_148_145_138_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_138_134 : P 4 134 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_138_124 : ℕ := extend dd_151_148_145_138 124
+private def reject_151_148_145_138_136 : P 4 136 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_124 : PLift (search 4 124 dd_151_148_145_138_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_138_137 : P 4 137 dd_151_148_145_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_138_125 : ℕ := extend dd_151_148_145_138 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_125 : PLift (search 4 125 dd_151_148_145_138_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_138_126 : ℕ := extend dd_151_148_145_138 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_126 : PLift (search 4 126 dd_151_148_145_138_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_138_127 : ℕ := extend dd_151_148_145_138 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_127 : PLift (search 4 127 dd_151_148_145_138_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_138_128 : ℕ := extend dd_151_148_145_138 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_128 : PLift (search 4 128 dd_151_148_145_138_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_138_129 : ℕ := extend dd_151_148_145_138 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_129 : PLift (search 4 129 dd_151_148_145_138_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_138_130 : ℕ := extend dd_151_148_145_138 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_130 : PLift (search 4 130 dd_151_148_145_138_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_138_131 : ℕ := extend dd_151_148_145_138 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_131 : PLift (search 4 131 dd_151_148_145_138_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_138_133 : ℕ := extend dd_151_148_145_138 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_133 : PLift (search 4 133 dd_151_148_145_138_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_138_134 : ℕ := extend dd_151_148_145_138 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_134 : PLift (search 4 134 dd_151_148_145_138_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_138_136 : ℕ := extend dd_151_148_145_138 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_136 : PLift (search 4 136 dd_151_148_145_138_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_138_137 : ℕ := extend dd_151_148_145_138 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138_137 : PLift (search 4 137 dd_151_148_145_138_137 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_138 : PLift (search 5 138 dd_151_148_145_138 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_138_114 || (search 4 115 dd_151_148_145_138_115 || (search 4 116 dd_151_148_145_138_116 || (search 4 117 dd_151_148_145_138_117 || (search 4 118 dd_151_148_145_138_118 || (search 4 119 dd_151_148_145_138_119 || (search 4 120 dd_151_148_145_138_120 || (search 4 121 dd_151_148_145_138_121 || (search 4 122 dd_151_148_145_138_122 || (search 4 123 dd_151_148_145_138_123 || (search 4 124 dd_151_148_145_138_124 || (search 4 125 dd_151_148_145_138_125 || (search 4 126 dd_151_148_145_138_126 || (search 4 127 dd_151_148_145_138_127 || (search 4 128 dd_151_148_145_138_128 || (search 4 129 dd_151_148_145_138_129 || (search 4 130 dd_151_148_145_138_130 || (search 4 131 dd_151_148_145_138_131 || (search 4 133 dd_151_148_145_138_133 || (search 4 134 dd_151_148_145_138_134 || (search 4 136 dd_151_148_145_138_136 || (search 4 137 dd_151_148_145_138_137 || (false))))))))))))))))))))))) = false
-  rw [reject_151_148_145_138_114.down, reject_151_148_145_138_115.down, reject_151_148_145_138_116.down, reject_151_148_145_138_117.down, reject_151_148_145_138_118.down, reject_151_148_145_138_119.down, reject_151_148_145_138_120.down, reject_151_148_145_138_121.down, reject_151_148_145_138_122.down, reject_151_148_145_138_123.down, reject_151_148_145_138_124.down, reject_151_148_145_138_125.down, reject_151_148_145_138_126.down, reject_151_148_145_138_127.down, reject_151_148_145_138_128.down, reject_151_148_145_138_129.down, reject_151_148_145_138_130.down, reject_151_148_145_138_131.down, reject_151_148_145_138_133.down, reject_151_148_145_138_134.down, reject_151_148_145_138_136.down, reject_151_148_145_138_137.down]
-  rfl⟩
+private def reject_151_148_145_138 : P 5 138 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,133,134,136,137] (by decide +kernel) ⟨reject_151_148_145_138_114, reject_151_148_145_138_115, reject_151_148_145_138_116, reject_151_148_145_138_117, reject_151_148_145_138_118, reject_151_148_145_138_119, reject_151_148_145_138_120, reject_151_148_145_138_121, reject_151_148_145_138_122, reject_151_148_145_138_123, reject_151_148_145_138_124, reject_151_148_145_138_125, reject_151_148_145_138_126, reject_151_148_145_138_127, reject_151_148_145_138_128, reject_151_148_145_138_129, reject_151_148_145_138_130, reject_151_148_145_138_131, reject_151_148_145_138_133, reject_151_148_145_138_134, reject_151_148_145_138_136, reject_151_148_145_138_137⟩⟩
 
 private def dd_151_148_145_139 : ℕ := extend dd_151_148_145 139
 
-private def dd_151_148_145_139_114 : ℕ := extend dd_151_148_145_139 114
+private def reject_151_148_145_139_114 : P 4 114 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_114 : PLift (search 4 114 dd_151_148_145_139_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_139_115 : P 4 115 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_139_115 : ℕ := extend dd_151_148_145_139 115
+private def reject_151_148_145_139_116 : P 4 116 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_115 : PLift (search 4 115 dd_151_148_145_139_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_139_117 : P 4 117 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_139_116 : ℕ := extend dd_151_148_145_139 116
+private def reject_151_148_145_139_118 : P 4 118 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_116 : PLift (search 4 116 dd_151_148_145_139_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_139_119 : P 4 119 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_139_117 : ℕ := extend dd_151_148_145_139 117
+private def reject_151_148_145_139_120 : P 4 120 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_117 : PLift (search 4 117 dd_151_148_145_139_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_139_121 : P 4 121 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_139_118 : ℕ := extend dd_151_148_145_139 118
+private def reject_151_148_145_139_122 : P 4 122 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_118 : PLift (search 4 118 dd_151_148_145_139_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_139_123 : P 4 123 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_139_119 : ℕ := extend dd_151_148_145_139 119
+private def reject_151_148_145_139_124 : P 4 124 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_119 : PLift (search 4 119 dd_151_148_145_139_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_139_125 : P 4 125 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_139_120 : ℕ := extend dd_151_148_145_139 120
+private def reject_151_148_145_139_126 : P 4 126 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_120 : PLift (search 4 120 dd_151_148_145_139_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_139_127 : P 4 127 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_139_121 : ℕ := extend dd_151_148_145_139 121
+private def reject_151_148_145_139_128 : P 4 128 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_121 : PLift (search 4 121 dd_151_148_145_139_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_139_129 : P 4 129 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_139_122 : ℕ := extend dd_151_148_145_139 122
+private def reject_151_148_145_139_130 : P 4 130 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_122 : PLift (search 4 122 dd_151_148_145_139_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_139_131 : P 4 131 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_139_123 : ℕ := extend dd_151_148_145_139 123
+private def reject_151_148_145_139_132 : P 4 132 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_123 : PLift (search 4 123 dd_151_148_145_139_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_139_134 : P 4 134 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_139_124 : ℕ := extend dd_151_148_145_139 124
+private def reject_151_148_145_139_135 : P 4 135 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_124 : PLift (search 4 124 dd_151_148_145_139_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_139_137 : P 4 137 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_139_125 : ℕ := extend dd_151_148_145_139 125
+private def reject_151_148_145_139_138 : P 4 138 dd_151_148_145_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_125 : PLift (search 4 125 dd_151_148_145_139_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_139_126 : ℕ := extend dd_151_148_145_139 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_126 : PLift (search 4 126 dd_151_148_145_139_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_139_127 : ℕ := extend dd_151_148_145_139 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_127 : PLift (search 4 127 dd_151_148_145_139_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_139_128 : ℕ := extend dd_151_148_145_139 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_128 : PLift (search 4 128 dd_151_148_145_139_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_139_129 : ℕ := extend dd_151_148_145_139 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_129 : PLift (search 4 129 dd_151_148_145_139_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_139_130 : ℕ := extend dd_151_148_145_139 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_130 : PLift (search 4 130 dd_151_148_145_139_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_139_131 : ℕ := extend dd_151_148_145_139 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_131 : PLift (search 4 131 dd_151_148_145_139_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_139_132 : ℕ := extend dd_151_148_145_139 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_132 : PLift (search 4 132 dd_151_148_145_139_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_139_134 : ℕ := extend dd_151_148_145_139 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_134 : PLift (search 4 134 dd_151_148_145_139_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_139_135 : ℕ := extend dd_151_148_145_139 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_135 : PLift (search 4 135 dd_151_148_145_139_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_139_137 : ℕ := extend dd_151_148_145_139 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_137 : PLift (search 4 137 dd_151_148_145_139_137 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_139_138 : ℕ := extend dd_151_148_145_139 138
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139_138 : PLift (search 4 138 dd_151_148_145_139_138 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_139 : PLift (search 5 139 dd_151_148_145_139 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_139_114 || (search 4 115 dd_151_148_145_139_115 || (search 4 116 dd_151_148_145_139_116 || (search 4 117 dd_151_148_145_139_117 || (search 4 118 dd_151_148_145_139_118 || (search 4 119 dd_151_148_145_139_119 || (search 4 120 dd_151_148_145_139_120 || (search 4 121 dd_151_148_145_139_121 || (search 4 122 dd_151_148_145_139_122 || (search 4 123 dd_151_148_145_139_123 || (search 4 124 dd_151_148_145_139_124 || (search 4 125 dd_151_148_145_139_125 || (search 4 126 dd_151_148_145_139_126 || (search 4 127 dd_151_148_145_139_127 || (search 4 128 dd_151_148_145_139_128 || (search 4 129 dd_151_148_145_139_129 || (search 4 130 dd_151_148_145_139_130 || (search 4 131 dd_151_148_145_139_131 || (search 4 132 dd_151_148_145_139_132 || (search 4 134 dd_151_148_145_139_134 || (search 4 135 dd_151_148_145_139_135 || (search 4 137 dd_151_148_145_139_137 || (search 4 138 dd_151_148_145_139_138 || (false)))))))))))))))))))))))) = false
-  rw [reject_151_148_145_139_114.down, reject_151_148_145_139_115.down, reject_151_148_145_139_116.down, reject_151_148_145_139_117.down, reject_151_148_145_139_118.down, reject_151_148_145_139_119.down, reject_151_148_145_139_120.down, reject_151_148_145_139_121.down, reject_151_148_145_139_122.down, reject_151_148_145_139_123.down, reject_151_148_145_139_124.down, reject_151_148_145_139_125.down, reject_151_148_145_139_126.down, reject_151_148_145_139_127.down, reject_151_148_145_139_128.down, reject_151_148_145_139_129.down, reject_151_148_145_139_130.down, reject_151_148_145_139_131.down, reject_151_148_145_139_132.down, reject_151_148_145_139_134.down, reject_151_148_145_139_135.down, reject_151_148_145_139_137.down, reject_151_148_145_139_138.down]
-  rfl⟩
+private def reject_151_148_145_139 : P 5 139 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,134,135,137,138] (by decide +kernel) ⟨reject_151_148_145_139_114, reject_151_148_145_139_115, reject_151_148_145_139_116, reject_151_148_145_139_117, reject_151_148_145_139_118, reject_151_148_145_139_119, reject_151_148_145_139_120, reject_151_148_145_139_121, reject_151_148_145_139_122, reject_151_148_145_139_123, reject_151_148_145_139_124, reject_151_148_145_139_125, reject_151_148_145_139_126, reject_151_148_145_139_127, reject_151_148_145_139_128, reject_151_148_145_139_129, reject_151_148_145_139_130, reject_151_148_145_139_131, reject_151_148_145_139_132, reject_151_148_145_139_134, reject_151_148_145_139_135, reject_151_148_145_139_137, reject_151_148_145_139_138⟩⟩
 
 private def dd_151_148_145_140 : ℕ := extend dd_151_148_145 140
 
-private def dd_151_148_145_140_114 : ℕ := extend dd_151_148_145_140 114
+private def reject_151_148_145_140_114 : P 4 114 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_114 : PLift (search 4 114 dd_151_148_145_140_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_140_115 : P 4 115 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_140_115 : ℕ := extend dd_151_148_145_140 115
+private def reject_151_148_145_140_116 : P 4 116 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_115 : PLift (search 4 115 dd_151_148_145_140_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_140_117 : P 4 117 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_140_116 : ℕ := extend dd_151_148_145_140 116
+private def reject_151_148_145_140_118 : P 4 118 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_116 : PLift (search 4 116 dd_151_148_145_140_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_140_119 : P 4 119 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_140_117 : ℕ := extend dd_151_148_145_140 117
+private def reject_151_148_145_140_120 : P 4 120 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_117 : PLift (search 4 117 dd_151_148_145_140_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_140_121 : P 4 121 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_140_118 : ℕ := extend dd_151_148_145_140 118
+private def reject_151_148_145_140_122 : P 4 122 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_118 : PLift (search 4 118 dd_151_148_145_140_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_140_123 : P 4 123 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_140_119 : ℕ := extend dd_151_148_145_140 119
+private def reject_151_148_145_140_124 : P 4 124 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_119 : PLift (search 4 119 dd_151_148_145_140_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_140_125 : P 4 125 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_140_120 : ℕ := extend dd_151_148_145_140 120
+private def reject_151_148_145_140_126 : P 4 126 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_120 : PLift (search 4 120 dd_151_148_145_140_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_140_127 : P 4 127 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_140_121 : ℕ := extend dd_151_148_145_140 121
+private def reject_151_148_145_140_128 : P 4 128 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_121 : PLift (search 4 121 dd_151_148_145_140_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_140_129 : P 4 129 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_140_122 : ℕ := extend dd_151_148_145_140 122
+private def reject_151_148_145_140_130 : P 4 130 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_122 : PLift (search 4 122 dd_151_148_145_140_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_140_131 : P 4 131 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_140_123 : ℕ := extend dd_151_148_145_140 123
+private def reject_151_148_145_140_132 : P 4 132 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_123 : PLift (search 4 123 dd_151_148_145_140_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_140_133 : P 4 133 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_140_124 : ℕ := extend dd_151_148_145_140 124
+private def reject_151_148_145_140_135 : P 4 135 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_124 : PLift (search 4 124 dd_151_148_145_140_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_140_136 : P 4 136 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_140_125 : ℕ := extend dd_151_148_145_140 125
+private def reject_151_148_145_140_138 : P 4 138 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_125 : PLift (search 4 125 dd_151_148_145_140_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_140_139 : P 4 139 dd_151_148_145_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_140_126 : ℕ := extend dd_151_148_145_140 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_126 : PLift (search 4 126 dd_151_148_145_140_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_140_127 : ℕ := extend dd_151_148_145_140 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_127 : PLift (search 4 127 dd_151_148_145_140_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_140_128 : ℕ := extend dd_151_148_145_140 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_128 : PLift (search 4 128 dd_151_148_145_140_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_140_129 : ℕ := extend dd_151_148_145_140 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_129 : PLift (search 4 129 dd_151_148_145_140_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_140_130 : ℕ := extend dd_151_148_145_140 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_130 : PLift (search 4 130 dd_151_148_145_140_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_140_131 : ℕ := extend dd_151_148_145_140 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_131 : PLift (search 4 131 dd_151_148_145_140_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_140_132 : ℕ := extend dd_151_148_145_140 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_132 : PLift (search 4 132 dd_151_148_145_140_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_140_133 : ℕ := extend dd_151_148_145_140 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_133 : PLift (search 4 133 dd_151_148_145_140_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_140_135 : ℕ := extend dd_151_148_145_140 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_135 : PLift (search 4 135 dd_151_148_145_140_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_140_136 : ℕ := extend dd_151_148_145_140 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_136 : PLift (search 4 136 dd_151_148_145_140_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_140_138 : ℕ := extend dd_151_148_145_140 138
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_138 : PLift (search 4 138 dd_151_148_145_140_138 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_140_139 : ℕ := extend dd_151_148_145_140 139
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140_139 : PLift (search 4 139 dd_151_148_145_140_139 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_140 : PLift (search 5 140 dd_151_148_145_140 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_140_114 || (search 4 115 dd_151_148_145_140_115 || (search 4 116 dd_151_148_145_140_116 || (search 4 117 dd_151_148_145_140_117 || (search 4 118 dd_151_148_145_140_118 || (search 4 119 dd_151_148_145_140_119 || (search 4 120 dd_151_148_145_140_120 || (search 4 121 dd_151_148_145_140_121 || (search 4 122 dd_151_148_145_140_122 || (search 4 123 dd_151_148_145_140_123 || (search 4 124 dd_151_148_145_140_124 || (search 4 125 dd_151_148_145_140_125 || (search 4 126 dd_151_148_145_140_126 || (search 4 127 dd_151_148_145_140_127 || (search 4 128 dd_151_148_145_140_128 || (search 4 129 dd_151_148_145_140_129 || (search 4 130 dd_151_148_145_140_130 || (search 4 131 dd_151_148_145_140_131 || (search 4 132 dd_151_148_145_140_132 || (search 4 133 dd_151_148_145_140_133 || (search 4 135 dd_151_148_145_140_135 || (search 4 136 dd_151_148_145_140_136 || (search 4 138 dd_151_148_145_140_138 || (search 4 139 dd_151_148_145_140_139 || (false))))))))))))))))))))))))) = false
-  rw [reject_151_148_145_140_114.down, reject_151_148_145_140_115.down, reject_151_148_145_140_116.down, reject_151_148_145_140_117.down, reject_151_148_145_140_118.down, reject_151_148_145_140_119.down, reject_151_148_145_140_120.down, reject_151_148_145_140_121.down, reject_151_148_145_140_122.down, reject_151_148_145_140_123.down, reject_151_148_145_140_124.down, reject_151_148_145_140_125.down, reject_151_148_145_140_126.down, reject_151_148_145_140_127.down, reject_151_148_145_140_128.down, reject_151_148_145_140_129.down, reject_151_148_145_140_130.down, reject_151_148_145_140_131.down, reject_151_148_145_140_132.down, reject_151_148_145_140_133.down, reject_151_148_145_140_135.down, reject_151_148_145_140_136.down, reject_151_148_145_140_138.down, reject_151_148_145_140_139.down]
-  rfl⟩
+private def reject_151_148_145_140 : P 5 140 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,135,136,138,139] (by decide +kernel) ⟨reject_151_148_145_140_114, reject_151_148_145_140_115, reject_151_148_145_140_116, reject_151_148_145_140_117, reject_151_148_145_140_118, reject_151_148_145_140_119, reject_151_148_145_140_120, reject_151_148_145_140_121, reject_151_148_145_140_122, reject_151_148_145_140_123, reject_151_148_145_140_124, reject_151_148_145_140_125, reject_151_148_145_140_126, reject_151_148_145_140_127, reject_151_148_145_140_128, reject_151_148_145_140_129, reject_151_148_145_140_130, reject_151_148_145_140_131, reject_151_148_145_140_132, reject_151_148_145_140_133, reject_151_148_145_140_135, reject_151_148_145_140_136, reject_151_148_145_140_138, reject_151_148_145_140_139⟩⟩
 
 private def dd_151_148_145_141 : ℕ := extend dd_151_148_145 141
 
-private def dd_151_148_145_141_114 : ℕ := extend dd_151_148_145_141 114
+private def reject_151_148_145_141_114 : P 4 114 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_114 : PLift (search 4 114 dd_151_148_145_141_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_141_115 : P 4 115 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_141_115 : ℕ := extend dd_151_148_145_141 115
+private def reject_151_148_145_141_116 : P 4 116 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_115 : PLift (search 4 115 dd_151_148_145_141_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_141_117 : P 4 117 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_141_116 : ℕ := extend dd_151_148_145_141 116
+private def reject_151_148_145_141_118 : P 4 118 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_116 : PLift (search 4 116 dd_151_148_145_141_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_141_119 : P 4 119 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_141_117 : ℕ := extend dd_151_148_145_141 117
+private def reject_151_148_145_141_120 : P 4 120 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_117 : PLift (search 4 117 dd_151_148_145_141_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_141_121 : P 4 121 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_141_118 : ℕ := extend dd_151_148_145_141 118
+private def reject_151_148_145_141_122 : P 4 122 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_118 : PLift (search 4 118 dd_151_148_145_141_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_141_123 : P 4 123 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_141_119 : ℕ := extend dd_151_148_145_141 119
+private def reject_151_148_145_141_124 : P 4 124 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_119 : PLift (search 4 119 dd_151_148_145_141_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_141_125 : P 4 125 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_141_120 : ℕ := extend dd_151_148_145_141 120
+private def reject_151_148_145_141_126 : P 4 126 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_120 : PLift (search 4 120 dd_151_148_145_141_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_141_127 : P 4 127 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_141_121 : ℕ := extend dd_151_148_145_141 121
+private def reject_151_148_145_141_128 : P 4 128 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_121 : PLift (search 4 121 dd_151_148_145_141_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_141_129 : P 4 129 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_141_122 : ℕ := extend dd_151_148_145_141 122
+private def reject_151_148_145_141_130 : P 4 130 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_122 : PLift (search 4 122 dd_151_148_145_141_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_141_131 : P 4 131 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_141_123 : ℕ := extend dd_151_148_145_141 123
+private def reject_151_148_145_141_132 : P 4 132 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_123 : PLift (search 4 123 dd_151_148_145_141_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_141_133 : P 4 133 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_141_124 : ℕ := extend dd_151_148_145_141 124
+private def reject_151_148_145_141_134 : P 4 134 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_124 : PLift (search 4 124 dd_151_148_145_141_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_141_136 : P 4 136 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_141_125 : ℕ := extend dd_151_148_145_141 125
+private def reject_151_148_145_141_137 : P 4 137 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_125 : PLift (search 4 125 dd_151_148_145_141_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_141_139 : P 4 139 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_141_126 : ℕ := extend dd_151_148_145_141 126
+private def reject_151_148_145_141_140 : P 4 140 dd_151_148_145_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_126 : PLift (search 4 126 dd_151_148_145_141_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_141_127 : ℕ := extend dd_151_148_145_141 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_127 : PLift (search 4 127 dd_151_148_145_141_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_141_128 : ℕ := extend dd_151_148_145_141 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_128 : PLift (search 4 128 dd_151_148_145_141_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_141_129 : ℕ := extend dd_151_148_145_141 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_129 : PLift (search 4 129 dd_151_148_145_141_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_141_130 : ℕ := extend dd_151_148_145_141 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_130 : PLift (search 4 130 dd_151_148_145_141_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_141_131 : ℕ := extend dd_151_148_145_141 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_131 : PLift (search 4 131 dd_151_148_145_141_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_141_132 : ℕ := extend dd_151_148_145_141 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_132 : PLift (search 4 132 dd_151_148_145_141_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_141_133 : ℕ := extend dd_151_148_145_141 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_133 : PLift (search 4 133 dd_151_148_145_141_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_141_134 : ℕ := extend dd_151_148_145_141 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_134 : PLift (search 4 134 dd_151_148_145_141_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_141_136 : ℕ := extend dd_151_148_145_141 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_136 : PLift (search 4 136 dd_151_148_145_141_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_141_137 : ℕ := extend dd_151_148_145_141 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_137 : PLift (search 4 137 dd_151_148_145_141_137 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_141_139 : ℕ := extend dd_151_148_145_141 139
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_139 : PLift (search 4 139 dd_151_148_145_141_139 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_141_140 : ℕ := extend dd_151_148_145_141 140
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141_140 : PLift (search 4 140 dd_151_148_145_141_140 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_141 : PLift (search 5 141 dd_151_148_145_141 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_141_114 || (search 4 115 dd_151_148_145_141_115 || (search 4 116 dd_151_148_145_141_116 || (search 4 117 dd_151_148_145_141_117 || (search 4 118 dd_151_148_145_141_118 || (search 4 119 dd_151_148_145_141_119 || (search 4 120 dd_151_148_145_141_120 || (search 4 121 dd_151_148_145_141_121 || (search 4 122 dd_151_148_145_141_122 || (search 4 123 dd_151_148_145_141_123 || (search 4 124 dd_151_148_145_141_124 || (search 4 125 dd_151_148_145_141_125 || (search 4 126 dd_151_148_145_141_126 || (search 4 127 dd_151_148_145_141_127 || (search 4 128 dd_151_148_145_141_128 || (search 4 129 dd_151_148_145_141_129 || (search 4 130 dd_151_148_145_141_130 || (search 4 131 dd_151_148_145_141_131 || (search 4 132 dd_151_148_145_141_132 || (search 4 133 dd_151_148_145_141_133 || (search 4 134 dd_151_148_145_141_134 || (search 4 136 dd_151_148_145_141_136 || (search 4 137 dd_151_148_145_141_137 || (search 4 139 dd_151_148_145_141_139 || (search 4 140 dd_151_148_145_141_140 || (false)))))))))))))))))))))))))) = false
-  rw [reject_151_148_145_141_114.down, reject_151_148_145_141_115.down, reject_151_148_145_141_116.down, reject_151_148_145_141_117.down, reject_151_148_145_141_118.down, reject_151_148_145_141_119.down, reject_151_148_145_141_120.down, reject_151_148_145_141_121.down, reject_151_148_145_141_122.down, reject_151_148_145_141_123.down, reject_151_148_145_141_124.down, reject_151_148_145_141_125.down, reject_151_148_145_141_126.down, reject_151_148_145_141_127.down, reject_151_148_145_141_128.down, reject_151_148_145_141_129.down, reject_151_148_145_141_130.down, reject_151_148_145_141_131.down, reject_151_148_145_141_132.down, reject_151_148_145_141_133.down, reject_151_148_145_141_134.down, reject_151_148_145_141_136.down, reject_151_148_145_141_137.down, reject_151_148_145_141_139.down, reject_151_148_145_141_140.down]
-  rfl⟩
+private def reject_151_148_145_141 : P 5 141 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,136,137,139,140] (by decide +kernel) ⟨reject_151_148_145_141_114, reject_151_148_145_141_115, reject_151_148_145_141_116, reject_151_148_145_141_117, reject_151_148_145_141_118, reject_151_148_145_141_119, reject_151_148_145_141_120, reject_151_148_145_141_121, reject_151_148_145_141_122, reject_151_148_145_141_123, reject_151_148_145_141_124, reject_151_148_145_141_125, reject_151_148_145_141_126, reject_151_148_145_141_127, reject_151_148_145_141_128, reject_151_148_145_141_129, reject_151_148_145_141_130, reject_151_148_145_141_131, reject_151_148_145_141_132, reject_151_148_145_141_133, reject_151_148_145_141_134, reject_151_148_145_141_136, reject_151_148_145_141_137, reject_151_148_145_141_139, reject_151_148_145_141_140⟩⟩
 
 private def dd_151_148_145_143 : ℕ := extend dd_151_148_145 143
 
-private def dd_151_148_145_143_114 : ℕ := extend dd_151_148_145_143 114
+private def reject_151_148_145_143_114 : P 4 114 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_114 : PLift (search 4 114 dd_151_148_145_143_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_115 : P 4 115 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_115 : ℕ := extend dd_151_148_145_143 115
+private def reject_151_148_145_143_116 : P 4 116 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_115 : PLift (search 4 115 dd_151_148_145_143_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_117 : P 4 117 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_116 : ℕ := extend dd_151_148_145_143 116
+private def reject_151_148_145_143_118 : P 4 118 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_116 : PLift (search 4 116 dd_151_148_145_143_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_119 : P 4 119 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_117 : ℕ := extend dd_151_148_145_143 117
+private def reject_151_148_145_143_120 : P 4 120 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_117 : PLift (search 4 117 dd_151_148_145_143_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_121 : P 4 121 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_118 : ℕ := extend dd_151_148_145_143 118
+private def reject_151_148_145_143_122 : P 4 122 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_118 : PLift (search 4 118 dd_151_148_145_143_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_123 : P 4 123 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_119 : ℕ := extend dd_151_148_145_143 119
+private def reject_151_148_145_143_124 : P 4 124 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_119 : PLift (search 4 119 dd_151_148_145_143_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_125 : P 4 125 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_120 : ℕ := extend dd_151_148_145_143 120
+private def reject_151_148_145_143_126 : P 4 126 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_120 : PLift (search 4 120 dd_151_148_145_143_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_127 : P 4 127 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_121 : ℕ := extend dd_151_148_145_143 121
+private def reject_151_148_145_143_128 : P 4 128 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_121 : PLift (search 4 121 dd_151_148_145_143_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_129 : P 4 129 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_122 : ℕ := extend dd_151_148_145_143 122
+private def reject_151_148_145_143_130 : P 4 130 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_122 : PLift (search 4 122 dd_151_148_145_143_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_131 : P 4 131 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_123 : ℕ := extend dd_151_148_145_143 123
+private def reject_151_148_145_143_132 : P 4 132 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_123 : PLift (search 4 123 dd_151_148_145_143_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_133 : P 4 133 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_124 : ℕ := extend dd_151_148_145_143 124
+private def reject_151_148_145_143_134 : P 4 134 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_124 : PLift (search 4 124 dd_151_148_145_143_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_135 : P 4 135 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_125 : ℕ := extend dd_151_148_145_143 125
+private def reject_151_148_145_143_136 : P 4 136 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_125 : PLift (search 4 125 dd_151_148_145_143_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_138 : P 4 138 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_126 : ℕ := extend dd_151_148_145_143 126
+private def reject_151_148_145_143_139 : P 4 139 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_126 : PLift (search 4 126 dd_151_148_145_143_126 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_143_141 : P 4 141 dd_151_148_145_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_143_127 : ℕ := extend dd_151_148_145_143 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_127 : PLift (search 4 127 dd_151_148_145_143_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_143_128 : ℕ := extend dd_151_148_145_143 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_128 : PLift (search 4 128 dd_151_148_145_143_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_143_129 : ℕ := extend dd_151_148_145_143 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_129 : PLift (search 4 129 dd_151_148_145_143_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_143_130 : ℕ := extend dd_151_148_145_143 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_130 : PLift (search 4 130 dd_151_148_145_143_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_143_131 : ℕ := extend dd_151_148_145_143 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_131 : PLift (search 4 131 dd_151_148_145_143_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_143_132 : ℕ := extend dd_151_148_145_143 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_132 : PLift (search 4 132 dd_151_148_145_143_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_143_133 : ℕ := extend dd_151_148_145_143 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_133 : PLift (search 4 133 dd_151_148_145_143_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_143_134 : ℕ := extend dd_151_148_145_143 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_134 : PLift (search 4 134 dd_151_148_145_143_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_143_135 : ℕ := extend dd_151_148_145_143 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_135 : PLift (search 4 135 dd_151_148_145_143_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_143_136 : ℕ := extend dd_151_148_145_143 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_136 : PLift (search 4 136 dd_151_148_145_143_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_143_138 : ℕ := extend dd_151_148_145_143 138
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_138 : PLift (search 4 138 dd_151_148_145_143_138 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_143_139 : ℕ := extend dd_151_148_145_143 139
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_139 : PLift (search 4 139 dd_151_148_145_143_139 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_143_141 : ℕ := extend dd_151_148_145_143 141
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143_141 : PLift (search 4 141 dd_151_148_145_143_141 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_143 : PLift (search 5 143 dd_151_148_145_143 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_143_114 || (search 4 115 dd_151_148_145_143_115 || (search 4 116 dd_151_148_145_143_116 || (search 4 117 dd_151_148_145_143_117 || (search 4 118 dd_151_148_145_143_118 || (search 4 119 dd_151_148_145_143_119 || (search 4 120 dd_151_148_145_143_120 || (search 4 121 dd_151_148_145_143_121 || (search 4 122 dd_151_148_145_143_122 || (search 4 123 dd_151_148_145_143_123 || (search 4 124 dd_151_148_145_143_124 || (search 4 125 dd_151_148_145_143_125 || (search 4 126 dd_151_148_145_143_126 || (search 4 127 dd_151_148_145_143_127 || (search 4 128 dd_151_148_145_143_128 || (search 4 129 dd_151_148_145_143_129 || (search 4 130 dd_151_148_145_143_130 || (search 4 131 dd_151_148_145_143_131 || (search 4 132 dd_151_148_145_143_132 || (search 4 133 dd_151_148_145_143_133 || (search 4 134 dd_151_148_145_143_134 || (search 4 135 dd_151_148_145_143_135 || (search 4 136 dd_151_148_145_143_136 || (search 4 138 dd_151_148_145_143_138 || (search 4 139 dd_151_148_145_143_139 || (search 4 141 dd_151_148_145_143_141 || (false))))))))))))))))))))))))))) = false
-  rw [reject_151_148_145_143_114.down, reject_151_148_145_143_115.down, reject_151_148_145_143_116.down, reject_151_148_145_143_117.down, reject_151_148_145_143_118.down, reject_151_148_145_143_119.down, reject_151_148_145_143_120.down, reject_151_148_145_143_121.down, reject_151_148_145_143_122.down, reject_151_148_145_143_123.down, reject_151_148_145_143_124.down, reject_151_148_145_143_125.down, reject_151_148_145_143_126.down, reject_151_148_145_143_127.down, reject_151_148_145_143_128.down, reject_151_148_145_143_129.down, reject_151_148_145_143_130.down, reject_151_148_145_143_131.down, reject_151_148_145_143_132.down, reject_151_148_145_143_133.down, reject_151_148_145_143_134.down, reject_151_148_145_143_135.down, reject_151_148_145_143_136.down, reject_151_148_145_143_138.down, reject_151_148_145_143_139.down, reject_151_148_145_143_141.down]
-  rfl⟩
+private def reject_151_148_145_143 : P 5 143 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,138,139,141] (by decide +kernel) ⟨reject_151_148_145_143_114, reject_151_148_145_143_115, reject_151_148_145_143_116, reject_151_148_145_143_117, reject_151_148_145_143_118, reject_151_148_145_143_119, reject_151_148_145_143_120, reject_151_148_145_143_121, reject_151_148_145_143_122, reject_151_148_145_143_123, reject_151_148_145_143_124, reject_151_148_145_143_125, reject_151_148_145_143_126, reject_151_148_145_143_127, reject_151_148_145_143_128, reject_151_148_145_143_129, reject_151_148_145_143_130, reject_151_148_145_143_131, reject_151_148_145_143_132, reject_151_148_145_143_133, reject_151_148_145_143_134, reject_151_148_145_143_135, reject_151_148_145_143_136, reject_151_148_145_143_138, reject_151_148_145_143_139, reject_151_148_145_143_141⟩⟩
 
 private def dd_151_148_145_144 : ℕ := extend dd_151_148_145 144
 
-private def dd_151_148_145_144_114 : ℕ := extend dd_151_148_145_144 114
+private def reject_151_148_145_144_114 : P 4 114 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_114 : PLift (search 4 114 dd_151_148_145_144_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_115 : P 4 115 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_115 : ℕ := extend dd_151_148_145_144 115
+private def reject_151_148_145_144_116 : P 4 116 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_115 : PLift (search 4 115 dd_151_148_145_144_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_117 : P 4 117 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_116 : ℕ := extend dd_151_148_145_144 116
+private def reject_151_148_145_144_118 : P 4 118 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_116 : PLift (search 4 116 dd_151_148_145_144_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_119 : P 4 119 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_117 : ℕ := extend dd_151_148_145_144 117
+private def reject_151_148_145_144_120 : P 4 120 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_117 : PLift (search 4 117 dd_151_148_145_144_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_121 : P 4 121 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_118 : ℕ := extend dd_151_148_145_144 118
+private def reject_151_148_145_144_122 : P 4 122 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_118 : PLift (search 4 118 dd_151_148_145_144_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_123 : P 4 123 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_119 : ℕ := extend dd_151_148_145_144 119
+private def reject_151_148_145_144_124 : P 4 124 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_119 : PLift (search 4 119 dd_151_148_145_144_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_125 : P 4 125 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_120 : ℕ := extend dd_151_148_145_144 120
+private def reject_151_148_145_144_126 : P 4 126 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_120 : PLift (search 4 120 dd_151_148_145_144_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_127 : P 4 127 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_121 : ℕ := extend dd_151_148_145_144 121
+private def reject_151_148_145_144_128 : P 4 128 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_121 : PLift (search 4 121 dd_151_148_145_144_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_129 : P 4 129 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_122 : ℕ := extend dd_151_148_145_144 122
+private def reject_151_148_145_144_130 : P 4 130 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_122 : PLift (search 4 122 dd_151_148_145_144_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_131 : P 4 131 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_123 : ℕ := extend dd_151_148_145_144 123
+private def reject_151_148_145_144_132 : P 4 132 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_123 : PLift (search 4 123 dd_151_148_145_144_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_133 : P 4 133 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_124 : ℕ := extend dd_151_148_145_144 124
+private def reject_151_148_145_144_134 : P 4 134 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_124 : PLift (search 4 124 dd_151_148_145_144_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_135 : P 4 135 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_125 : ℕ := extend dd_151_148_145_144 125
+private def reject_151_148_145_144_136 : P 4 136 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_125 : PLift (search 4 125 dd_151_148_145_144_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_137 : P 4 137 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_126 : ℕ := extend dd_151_148_145_144 126
+private def reject_151_148_145_144_139 : P 4 139 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_126 : PLift (search 4 126 dd_151_148_145_144_126 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144_140 : P 4 140 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_145_144_127 : ℕ := extend dd_151_148_145_144 127
+private def reject_151_148_145_144_143 : P 4 143 dd_151_148_145_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_127 : PLift (search 4 127 dd_151_148_145_144_127 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_145_144 : P 5 144 dd_151_148_145 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,139,140,143] (by decide +kernel) ⟨reject_151_148_145_144_114, reject_151_148_145_144_115, reject_151_148_145_144_116, reject_151_148_145_144_117, reject_151_148_145_144_118, reject_151_148_145_144_119, reject_151_148_145_144_120, reject_151_148_145_144_121, reject_151_148_145_144_122, reject_151_148_145_144_123, reject_151_148_145_144_124, reject_151_148_145_144_125, reject_151_148_145_144_126, reject_151_148_145_144_127, reject_151_148_145_144_128, reject_151_148_145_144_129, reject_151_148_145_144_130, reject_151_148_145_144_131, reject_151_148_145_144_132, reject_151_148_145_144_133, reject_151_148_145_144_134, reject_151_148_145_144_135, reject_151_148_145_144_136, reject_151_148_145_144_137, reject_151_148_145_144_139, reject_151_148_145_144_140, reject_151_148_145_144_143⟩⟩
 
-private def dd_151_148_145_144_128 : ℕ := extend dd_151_148_145_144 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_128 : PLift (search 4 128 dd_151_148_145_144_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_144_129 : ℕ := extend dd_151_148_145_144 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_129 : PLift (search 4 129 dd_151_148_145_144_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_144_130 : ℕ := extend dd_151_148_145_144 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_130 : PLift (search 4 130 dd_151_148_145_144_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_144_131 : ℕ := extend dd_151_148_145_144 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_131 : PLift (search 4 131 dd_151_148_145_144_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_144_132 : ℕ := extend dd_151_148_145_144 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_132 : PLift (search 4 132 dd_151_148_145_144_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_144_133 : ℕ := extend dd_151_148_145_144 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_133 : PLift (search 4 133 dd_151_148_145_144_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_144_134 : ℕ := extend dd_151_148_145_144 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_134 : PLift (search 4 134 dd_151_148_145_144_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_144_135 : ℕ := extend dd_151_148_145_144 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_135 : PLift (search 4 135 dd_151_148_145_144_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_144_136 : ℕ := extend dd_151_148_145_144 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_136 : PLift (search 4 136 dd_151_148_145_144_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_144_137 : ℕ := extend dd_151_148_145_144 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_137 : PLift (search 4 137 dd_151_148_145_144_137 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_144_139 : ℕ := extend dd_151_148_145_144 139
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_139 : PLift (search 4 139 dd_151_148_145_144_139 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_144_140 : ℕ := extend dd_151_148_145_144 140
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_140 : PLift (search 4 140 dd_151_148_145_144_140 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_145_144_143 : ℕ := extend dd_151_148_145_144 143
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144_143 : PLift (search 4 143 dd_151_148_145_144_143 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145_144 : PLift (search 5 144 dd_151_148_145_144 = false) := ⟨by
-  change (search 4 114 dd_151_148_145_144_114 || (search 4 115 dd_151_148_145_144_115 || (search 4 116 dd_151_148_145_144_116 || (search 4 117 dd_151_148_145_144_117 || (search 4 118 dd_151_148_145_144_118 || (search 4 119 dd_151_148_145_144_119 || (search 4 120 dd_151_148_145_144_120 || (search 4 121 dd_151_148_145_144_121 || (search 4 122 dd_151_148_145_144_122 || (search 4 123 dd_151_148_145_144_123 || (search 4 124 dd_151_148_145_144_124 || (search 4 125 dd_151_148_145_144_125 || (search 4 126 dd_151_148_145_144_126 || (search 4 127 dd_151_148_145_144_127 || (search 4 128 dd_151_148_145_144_128 || (search 4 129 dd_151_148_145_144_129 || (search 4 130 dd_151_148_145_144_130 || (search 4 131 dd_151_148_145_144_131 || (search 4 132 dd_151_148_145_144_132 || (search 4 133 dd_151_148_145_144_133 || (search 4 134 dd_151_148_145_144_134 || (search 4 135 dd_151_148_145_144_135 || (search 4 136 dd_151_148_145_144_136 || (search 4 137 dd_151_148_145_144_137 || (search 4 139 dd_151_148_145_144_139 || (search 4 140 dd_151_148_145_144_140 || (search 4 143 dd_151_148_145_144_143 || (false)))))))))))))))))))))))))))) = false
-  rw [reject_151_148_145_144_114.down, reject_151_148_145_144_115.down, reject_151_148_145_144_116.down, reject_151_148_145_144_117.down, reject_151_148_145_144_118.down, reject_151_148_145_144_119.down, reject_151_148_145_144_120.down, reject_151_148_145_144_121.down, reject_151_148_145_144_122.down, reject_151_148_145_144_123.down, reject_151_148_145_144_124.down, reject_151_148_145_144_125.down, reject_151_148_145_144_126.down, reject_151_148_145_144_127.down, reject_151_148_145_144_128.down, reject_151_148_145_144_129.down, reject_151_148_145_144_130.down, reject_151_148_145_144_131.down, reject_151_148_145_144_132.down, reject_151_148_145_144_133.down, reject_151_148_145_144_134.down, reject_151_148_145_144_135.down, reject_151_148_145_144_136.down, reject_151_148_145_144_137.down, reject_151_148_145_144_139.down, reject_151_148_145_144_140.down, reject_151_148_145_144_143.down]
-  rfl⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_145 : PLift (search 6 145 dd_151_148_145 = false) := ⟨by
-  change (search 5 129 dd_151_148_145_129 || (search 5 130 dd_151_148_145_130 || (search 5 131 dd_151_148_145_131 || (search 5 132 dd_151_148_145_132 || (search 5 133 dd_151_148_145_133 || (search 5 134 dd_151_148_145_134 || (search 5 135 dd_151_148_145_135 || (search 5 136 dd_151_148_145_136 || (search 5 137 dd_151_148_145_137 || (search 5 138 dd_151_148_145_138 || (search 5 139 dd_151_148_145_139 || (search 5 140 dd_151_148_145_140 || (search 5 141 dd_151_148_145_141 || (search 5 143 dd_151_148_145_143 || (search 5 144 dd_151_148_145_144 || (false)))))))))))))))) = false
-  rw [reject_151_148_145_129.down, reject_151_148_145_130.down, reject_151_148_145_131.down, reject_151_148_145_132.down, reject_151_148_145_133.down, reject_151_148_145_134.down, reject_151_148_145_135.down, reject_151_148_145_136.down, reject_151_148_145_137.down, reject_151_148_145_138.down, reject_151_148_145_139.down, reject_151_148_145_140.down, reject_151_148_145_141.down, reject_151_148_145_143.down, reject_151_148_145_144.down]
-  rfl⟩
+private def reject_151_148_145 : P 6 145 dd_151_148 := ⟨node [129,130,131,132,133,134,135,136,137,138,139,140,141,143,144] (by decide +kernel) ⟨reject_151_148_145_129, reject_151_148_145_130, reject_151_148_145_131, reject_151_148_145_132, reject_151_148_145_133, reject_151_148_145_134, reject_151_148_145_135, reject_151_148_145_136, reject_151_148_145_137, reject_151_148_145_138, reject_151_148_145_139, reject_151_148_145_140, reject_151_148_145_141, reject_151_148_145_143, reject_151_148_145_144⟩⟩
 
 private def dd_151_148_146 : ℕ := extend dd_151_148 146
 
 private def dd_151_148_146_129 : ℕ := extend dd_151_148_146 129
 
-private def dd_151_148_146_129_114 : ℕ := extend dd_151_148_146_129 114
+private def reject_151_148_146_129_114 : P 4 114 dd_151_148_146_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129_114 : PLift (search 4 114 dd_151_148_146_129_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_129_115 : P 4 115 dd_151_148_146_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_129_115 : ℕ := extend dd_151_148_146_129 115
+private def reject_151_148_146_129_116 : P 4 116 dd_151_148_146_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129_115 : PLift (search 4 115 dd_151_148_146_129_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_129_117 : P 4 117 dd_151_148_146_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_129_116 : ℕ := extend dd_151_148_146_129 116
+private def reject_151_148_146_129_118 : P 4 118 dd_151_148_146_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129_116 : PLift (search 4 116 dd_151_148_146_129_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_129_119 : P 4 119 dd_151_148_146_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_129_117 : ℕ := extend dd_151_148_146_129 117
+private def reject_151_148_146_129_120 : P 4 120 dd_151_148_146_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129_117 : PLift (search 4 117 dd_151_148_146_129_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_129_121 : P 4 121 dd_151_148_146_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_129_118 : ℕ := extend dd_151_148_146_129 118
+private def reject_151_148_146_129_122 : P 4 122 dd_151_148_146_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129_118 : PLift (search 4 118 dd_151_148_146_129_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_129_123 : P 4 123 dd_151_148_146_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_129_119 : ℕ := extend dd_151_148_146_129 119
+private def reject_151_148_146_129_125 : P 4 125 dd_151_148_146_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129_119 : PLift (search 4 119 dd_151_148_146_129_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_129_128 : P 4 128 dd_151_148_146_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_129_120 : ℕ := extend dd_151_148_146_129 120
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129_120 : PLift (search 4 120 dd_151_148_146_129_120 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_129_121 : ℕ := extend dd_151_148_146_129 121
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129_121 : PLift (search 4 121 dd_151_148_146_129_121 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_129_122 : ℕ := extend dd_151_148_146_129 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129_122 : PLift (search 4 122 dd_151_148_146_129_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_129_123 : ℕ := extend dd_151_148_146_129 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129_123 : PLift (search 4 123 dd_151_148_146_129_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_129_125 : ℕ := extend dd_151_148_146_129 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129_125 : PLift (search 4 125 dd_151_148_146_129_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_129_128 : ℕ := extend dd_151_148_146_129 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129_128 : PLift (search 4 128 dd_151_148_146_129_128 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_129 : PLift (search 5 129 dd_151_148_146_129 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_129_114 || (search 4 115 dd_151_148_146_129_115 || (search 4 116 dd_151_148_146_129_116 || (search 4 117 dd_151_148_146_129_117 || (search 4 118 dd_151_148_146_129_118 || (search 4 119 dd_151_148_146_129_119 || (search 4 120 dd_151_148_146_129_120 || (search 4 121 dd_151_148_146_129_121 || (search 4 122 dd_151_148_146_129_122 || (search 4 123 dd_151_148_146_129_123 || (search 4 125 dd_151_148_146_129_125 || (search 4 128 dd_151_148_146_129_128 || (false))))))))))))) = false
-  rw [reject_151_148_146_129_114.down, reject_151_148_146_129_115.down, reject_151_148_146_129_116.down, reject_151_148_146_129_117.down, reject_151_148_146_129_118.down, reject_151_148_146_129_119.down, reject_151_148_146_129_120.down, reject_151_148_146_129_121.down, reject_151_148_146_129_122.down, reject_151_148_146_129_123.down, reject_151_148_146_129_125.down, reject_151_148_146_129_128.down]
-  rfl⟩
+private def reject_151_148_146_129 : P 5 129 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,125,128] (by decide +kernel) ⟨reject_151_148_146_129_114, reject_151_148_146_129_115, reject_151_148_146_129_116, reject_151_148_146_129_117, reject_151_148_146_129_118, reject_151_148_146_129_119, reject_151_148_146_129_120, reject_151_148_146_129_121, reject_151_148_146_129_122, reject_151_148_146_129_123, reject_151_148_146_129_125, reject_151_148_146_129_128⟩⟩
 
 private def dd_151_148_146_130 : ℕ := extend dd_151_148_146 130
 
-private def dd_151_148_146_130_114 : ℕ := extend dd_151_148_146_130 114
+private def reject_151_148_146_130_114 : P 4 114 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_114 : PLift (search 4 114 dd_151_148_146_130_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_130_115 : P 4 115 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_130_115 : ℕ := extend dd_151_148_146_130 115
+private def reject_151_148_146_130_116 : P 4 116 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_115 : PLift (search 4 115 dd_151_148_146_130_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_130_117 : P 4 117 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_130_116 : ℕ := extend dd_151_148_146_130 116
+private def reject_151_148_146_130_118 : P 4 118 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_116 : PLift (search 4 116 dd_151_148_146_130_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_130_119 : P 4 119 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_130_117 : ℕ := extend dd_151_148_146_130 117
+private def reject_151_148_146_130_120 : P 4 120 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_117 : PLift (search 4 117 dd_151_148_146_130_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_130_121 : P 4 121 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_130_118 : ℕ := extend dd_151_148_146_130 118
+private def reject_151_148_146_130_122 : P 4 122 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_118 : PLift (search 4 118 dd_151_148_146_130_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_130_123 : P 4 123 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_130_119 : ℕ := extend dd_151_148_146_130 119
+private def reject_151_148_146_130_124 : P 4 124 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_119 : PLift (search 4 119 dd_151_148_146_130_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_130_126 : P 4 126 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_130_120 : ℕ := extend dd_151_148_146_130 120
+private def reject_151_148_146_130_129 : P 4 129 dd_151_148_146_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_120 : PLift (search 4 120 dd_151_148_146_130_120 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_130_121 : ℕ := extend dd_151_148_146_130 121
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_121 : PLift (search 4 121 dd_151_148_146_130_121 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_130_122 : ℕ := extend dd_151_148_146_130 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_122 : PLift (search 4 122 dd_151_148_146_130_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_130_123 : ℕ := extend dd_151_148_146_130 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_123 : PLift (search 4 123 dd_151_148_146_130_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_130_124 : ℕ := extend dd_151_148_146_130 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_124 : PLift (search 4 124 dd_151_148_146_130_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_130_126 : ℕ := extend dd_151_148_146_130 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_126 : PLift (search 4 126 dd_151_148_146_130_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_130_129 : ℕ := extend dd_151_148_146_130 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130_129 : PLift (search 4 129 dd_151_148_146_130_129 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_130 : PLift (search 5 130 dd_151_148_146_130 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_130_114 || (search 4 115 dd_151_148_146_130_115 || (search 4 116 dd_151_148_146_130_116 || (search 4 117 dd_151_148_146_130_117 || (search 4 118 dd_151_148_146_130_118 || (search 4 119 dd_151_148_146_130_119 || (search 4 120 dd_151_148_146_130_120 || (search 4 121 dd_151_148_146_130_121 || (search 4 122 dd_151_148_146_130_122 || (search 4 123 dd_151_148_146_130_123 || (search 4 124 dd_151_148_146_130_124 || (search 4 126 dd_151_148_146_130_126 || (search 4 129 dd_151_148_146_130_129 || (false)))))))))))))) = false
-  rw [reject_151_148_146_130_114.down, reject_151_148_146_130_115.down, reject_151_148_146_130_116.down, reject_151_148_146_130_117.down, reject_151_148_146_130_118.down, reject_151_148_146_130_119.down, reject_151_148_146_130_120.down, reject_151_148_146_130_121.down, reject_151_148_146_130_122.down, reject_151_148_146_130_123.down, reject_151_148_146_130_124.down, reject_151_148_146_130_126.down, reject_151_148_146_130_129.down]
-  rfl⟩
+private def reject_151_148_146_130 : P 5 130 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,126,129] (by decide +kernel) ⟨reject_151_148_146_130_114, reject_151_148_146_130_115, reject_151_148_146_130_116, reject_151_148_146_130_117, reject_151_148_146_130_118, reject_151_148_146_130_119, reject_151_148_146_130_120, reject_151_148_146_130_121, reject_151_148_146_130_122, reject_151_148_146_130_123, reject_151_148_146_130_124, reject_151_148_146_130_126, reject_151_148_146_130_129⟩⟩
 
 private def dd_151_148_146_131 : ℕ := extend dd_151_148_146 131
 
-private def dd_151_148_146_131_114 : ℕ := extend dd_151_148_146_131 114
+private def reject_151_148_146_131_114 : P 4 114 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_114 : PLift (search 4 114 dd_151_148_146_131_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_131_115 : P 4 115 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_131_115 : ℕ := extend dd_151_148_146_131 115
+private def reject_151_148_146_131_116 : P 4 116 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_115 : PLift (search 4 115 dd_151_148_146_131_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_131_117 : P 4 117 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_131_116 : ℕ := extend dd_151_148_146_131 116
+private def reject_151_148_146_131_118 : P 4 118 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_116 : PLift (search 4 116 dd_151_148_146_131_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_131_119 : P 4 119 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_131_117 : ℕ := extend dd_151_148_146_131 117
+private def reject_151_148_146_131_120 : P 4 120 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_117 : PLift (search 4 117 dd_151_148_146_131_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_131_121 : P 4 121 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_131_118 : ℕ := extend dd_151_148_146_131 118
+private def reject_151_148_146_131_122 : P 4 122 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_118 : PLift (search 4 118 dd_151_148_146_131_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_131_123 : P 4 123 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_131_119 : ℕ := extend dd_151_148_146_131 119
+private def reject_151_148_146_131_124 : P 4 124 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_119 : PLift (search 4 119 dd_151_148_146_131_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_131_125 : P 4 125 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_131_120 : ℕ := extend dd_151_148_146_131 120
+private def reject_151_148_146_131_127 : P 4 127 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_120 : PLift (search 4 120 dd_151_148_146_131_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_131_130 : P 4 130 dd_151_148_146_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_131_121 : ℕ := extend dd_151_148_146_131 121
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_121 : PLift (search 4 121 dd_151_148_146_131_121 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_131_122 : ℕ := extend dd_151_148_146_131 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_122 : PLift (search 4 122 dd_151_148_146_131_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_131_123 : ℕ := extend dd_151_148_146_131 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_123 : PLift (search 4 123 dd_151_148_146_131_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_131_124 : ℕ := extend dd_151_148_146_131 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_124 : PLift (search 4 124 dd_151_148_146_131_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_131_125 : ℕ := extend dd_151_148_146_131 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_125 : PLift (search 4 125 dd_151_148_146_131_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_131_127 : ℕ := extend dd_151_148_146_131 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_127 : PLift (search 4 127 dd_151_148_146_131_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_131_130 : ℕ := extend dd_151_148_146_131 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131_130 : PLift (search 4 130 dd_151_148_146_131_130 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_131 : PLift (search 5 131 dd_151_148_146_131 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_131_114 || (search 4 115 dd_151_148_146_131_115 || (search 4 116 dd_151_148_146_131_116 || (search 4 117 dd_151_148_146_131_117 || (search 4 118 dd_151_148_146_131_118 || (search 4 119 dd_151_148_146_131_119 || (search 4 120 dd_151_148_146_131_120 || (search 4 121 dd_151_148_146_131_121 || (search 4 122 dd_151_148_146_131_122 || (search 4 123 dd_151_148_146_131_123 || (search 4 124 dd_151_148_146_131_124 || (search 4 125 dd_151_148_146_131_125 || (search 4 127 dd_151_148_146_131_127 || (search 4 130 dd_151_148_146_131_130 || (false))))))))))))))) = false
-  rw [reject_151_148_146_131_114.down, reject_151_148_146_131_115.down, reject_151_148_146_131_116.down, reject_151_148_146_131_117.down, reject_151_148_146_131_118.down, reject_151_148_146_131_119.down, reject_151_148_146_131_120.down, reject_151_148_146_131_121.down, reject_151_148_146_131_122.down, reject_151_148_146_131_123.down, reject_151_148_146_131_124.down, reject_151_148_146_131_125.down, reject_151_148_146_131_127.down, reject_151_148_146_131_130.down]
-  rfl⟩
+private def reject_151_148_146_131 : P 5 131 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,127,130] (by decide +kernel) ⟨reject_151_148_146_131_114, reject_151_148_146_131_115, reject_151_148_146_131_116, reject_151_148_146_131_117, reject_151_148_146_131_118, reject_151_148_146_131_119, reject_151_148_146_131_120, reject_151_148_146_131_121, reject_151_148_146_131_122, reject_151_148_146_131_123, reject_151_148_146_131_124, reject_151_148_146_131_125, reject_151_148_146_131_127, reject_151_148_146_131_130⟩⟩
 
 private def dd_151_148_146_132 : ℕ := extend dd_151_148_146 132
 
-private def dd_151_148_146_132_114 : ℕ := extend dd_151_148_146_132 114
+private def reject_151_148_146_132_114 : P 4 114 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_114 : PLift (search 4 114 dd_151_148_146_132_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_132_115 : P 4 115 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_132_115 : ℕ := extend dd_151_148_146_132 115
+private def reject_151_148_146_132_116 : P 4 116 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_115 : PLift (search 4 115 dd_151_148_146_132_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_132_117 : P 4 117 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_132_116 : ℕ := extend dd_151_148_146_132 116
+private def reject_151_148_146_132_118 : P 4 118 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_116 : PLift (search 4 116 dd_151_148_146_132_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_132_119 : P 4 119 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_132_117 : ℕ := extend dd_151_148_146_132 117
+private def reject_151_148_146_132_120 : P 4 120 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_117 : PLift (search 4 117 dd_151_148_146_132_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_132_121 : P 4 121 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_132_118 : ℕ := extend dd_151_148_146_132 118
+private def reject_151_148_146_132_122 : P 4 122 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_118 : PLift (search 4 118 dd_151_148_146_132_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_132_123 : P 4 123 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_132_119 : ℕ := extend dd_151_148_146_132 119
+private def reject_151_148_146_132_124 : P 4 124 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_119 : PLift (search 4 119 dd_151_148_146_132_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_132_125 : P 4 125 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_132_120 : ℕ := extend dd_151_148_146_132 120
+private def reject_151_148_146_132_126 : P 4 126 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_120 : PLift (search 4 120 dd_151_148_146_132_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_132_128 : P 4 128 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_132_121 : ℕ := extend dd_151_148_146_132 121
+private def reject_151_148_146_132_131 : P 4 131 dd_151_148_146_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_121 : PLift (search 4 121 dd_151_148_146_132_121 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_132_122 : ℕ := extend dd_151_148_146_132 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_122 : PLift (search 4 122 dd_151_148_146_132_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_132_123 : ℕ := extend dd_151_148_146_132 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_123 : PLift (search 4 123 dd_151_148_146_132_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_132_124 : ℕ := extend dd_151_148_146_132 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_124 : PLift (search 4 124 dd_151_148_146_132_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_132_125 : ℕ := extend dd_151_148_146_132 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_125 : PLift (search 4 125 dd_151_148_146_132_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_132_126 : ℕ := extend dd_151_148_146_132 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_126 : PLift (search 4 126 dd_151_148_146_132_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_132_128 : ℕ := extend dd_151_148_146_132 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_128 : PLift (search 4 128 dd_151_148_146_132_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_132_131 : ℕ := extend dd_151_148_146_132 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132_131 : PLift (search 4 131 dd_151_148_146_132_131 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_132 : PLift (search 5 132 dd_151_148_146_132 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_132_114 || (search 4 115 dd_151_148_146_132_115 || (search 4 116 dd_151_148_146_132_116 || (search 4 117 dd_151_148_146_132_117 || (search 4 118 dd_151_148_146_132_118 || (search 4 119 dd_151_148_146_132_119 || (search 4 120 dd_151_148_146_132_120 || (search 4 121 dd_151_148_146_132_121 || (search 4 122 dd_151_148_146_132_122 || (search 4 123 dd_151_148_146_132_123 || (search 4 124 dd_151_148_146_132_124 || (search 4 125 dd_151_148_146_132_125 || (search 4 126 dd_151_148_146_132_126 || (search 4 128 dd_151_148_146_132_128 || (search 4 131 dd_151_148_146_132_131 || (false)))))))))))))))) = false
-  rw [reject_151_148_146_132_114.down, reject_151_148_146_132_115.down, reject_151_148_146_132_116.down, reject_151_148_146_132_117.down, reject_151_148_146_132_118.down, reject_151_148_146_132_119.down, reject_151_148_146_132_120.down, reject_151_148_146_132_121.down, reject_151_148_146_132_122.down, reject_151_148_146_132_123.down, reject_151_148_146_132_124.down, reject_151_148_146_132_125.down, reject_151_148_146_132_126.down, reject_151_148_146_132_128.down, reject_151_148_146_132_131.down]
-  rfl⟩
+private def reject_151_148_146_132 : P 5 132 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,128,131] (by decide +kernel) ⟨reject_151_148_146_132_114, reject_151_148_146_132_115, reject_151_148_146_132_116, reject_151_148_146_132_117, reject_151_148_146_132_118, reject_151_148_146_132_119, reject_151_148_146_132_120, reject_151_148_146_132_121, reject_151_148_146_132_122, reject_151_148_146_132_123, reject_151_148_146_132_124, reject_151_148_146_132_125, reject_151_148_146_132_126, reject_151_148_146_132_128, reject_151_148_146_132_131⟩⟩
 
 private def dd_151_148_146_133 : ℕ := extend dd_151_148_146 133
 
-private def dd_151_148_146_133_114 : ℕ := extend dd_151_148_146_133 114
+private def reject_151_148_146_133_114 : P 4 114 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_114 : PLift (search 4 114 dd_151_148_146_133_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_133_115 : P 4 115 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_133_115 : ℕ := extend dd_151_148_146_133 115
+private def reject_151_148_146_133_116 : P 4 116 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_115 : PLift (search 4 115 dd_151_148_146_133_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_133_117 : P 4 117 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_133_116 : ℕ := extend dd_151_148_146_133 116
+private def reject_151_148_146_133_118 : P 4 118 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_116 : PLift (search 4 116 dd_151_148_146_133_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_133_119 : P 4 119 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_133_117 : ℕ := extend dd_151_148_146_133 117
+private def reject_151_148_146_133_120 : P 4 120 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_117 : PLift (search 4 117 dd_151_148_146_133_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_133_121 : P 4 121 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_133_118 : ℕ := extend dd_151_148_146_133 118
+private def reject_151_148_146_133_122 : P 4 122 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_118 : PLift (search 4 118 dd_151_148_146_133_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_133_123 : P 4 123 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_133_119 : ℕ := extend dd_151_148_146_133 119
+private def reject_151_148_146_133_124 : P 4 124 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_119 : PLift (search 4 119 dd_151_148_146_133_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_133_125 : P 4 125 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_133_120 : ℕ := extend dd_151_148_146_133 120
+private def reject_151_148_146_133_126 : P 4 126 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_120 : PLift (search 4 120 dd_151_148_146_133_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_133_127 : P 4 127 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_133_121 : ℕ := extend dd_151_148_146_133 121
+private def reject_151_148_146_133_129 : P 4 129 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_121 : PLift (search 4 121 dd_151_148_146_133_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_133_132 : P 4 132 dd_151_148_146_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_133_122 : ℕ := extend dd_151_148_146_133 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_122 : PLift (search 4 122 dd_151_148_146_133_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_133_123 : ℕ := extend dd_151_148_146_133 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_123 : PLift (search 4 123 dd_151_148_146_133_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_133_124 : ℕ := extend dd_151_148_146_133 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_124 : PLift (search 4 124 dd_151_148_146_133_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_133_125 : ℕ := extend dd_151_148_146_133 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_125 : PLift (search 4 125 dd_151_148_146_133_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_133_126 : ℕ := extend dd_151_148_146_133 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_126 : PLift (search 4 126 dd_151_148_146_133_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_133_127 : ℕ := extend dd_151_148_146_133 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_127 : PLift (search 4 127 dd_151_148_146_133_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_133_129 : ℕ := extend dd_151_148_146_133 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_129 : PLift (search 4 129 dd_151_148_146_133_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_133_132 : ℕ := extend dd_151_148_146_133 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133_132 : PLift (search 4 132 dd_151_148_146_133_132 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_133 : PLift (search 5 133 dd_151_148_146_133 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_133_114 || (search 4 115 dd_151_148_146_133_115 || (search 4 116 dd_151_148_146_133_116 || (search 4 117 dd_151_148_146_133_117 || (search 4 118 dd_151_148_146_133_118 || (search 4 119 dd_151_148_146_133_119 || (search 4 120 dd_151_148_146_133_120 || (search 4 121 dd_151_148_146_133_121 || (search 4 122 dd_151_148_146_133_122 || (search 4 123 dd_151_148_146_133_123 || (search 4 124 dd_151_148_146_133_124 || (search 4 125 dd_151_148_146_133_125 || (search 4 126 dd_151_148_146_133_126 || (search 4 127 dd_151_148_146_133_127 || (search 4 129 dd_151_148_146_133_129 || (search 4 132 dd_151_148_146_133_132 || (false))))))))))))))))) = false
-  rw [reject_151_148_146_133_114.down, reject_151_148_146_133_115.down, reject_151_148_146_133_116.down, reject_151_148_146_133_117.down, reject_151_148_146_133_118.down, reject_151_148_146_133_119.down, reject_151_148_146_133_120.down, reject_151_148_146_133_121.down, reject_151_148_146_133_122.down, reject_151_148_146_133_123.down, reject_151_148_146_133_124.down, reject_151_148_146_133_125.down, reject_151_148_146_133_126.down, reject_151_148_146_133_127.down, reject_151_148_146_133_129.down, reject_151_148_146_133_132.down]
-  rfl⟩
+private def reject_151_148_146_133 : P 5 133 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,129,132] (by decide +kernel) ⟨reject_151_148_146_133_114, reject_151_148_146_133_115, reject_151_148_146_133_116, reject_151_148_146_133_117, reject_151_148_146_133_118, reject_151_148_146_133_119, reject_151_148_146_133_120, reject_151_148_146_133_121, reject_151_148_146_133_122, reject_151_148_146_133_123, reject_151_148_146_133_124, reject_151_148_146_133_125, reject_151_148_146_133_126, reject_151_148_146_133_127, reject_151_148_146_133_129, reject_151_148_146_133_132⟩⟩
 
 private def dd_151_148_146_134 : ℕ := extend dd_151_148_146 134
 
-private def dd_151_148_146_134_114 : ℕ := extend dd_151_148_146_134 114
+private def reject_151_148_146_134_114 : P 4 114 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_114 : PLift (search 4 114 dd_151_148_146_134_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_134_115 : P 4 115 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_134_115 : ℕ := extend dd_151_148_146_134 115
+private def reject_151_148_146_134_116 : P 4 116 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_115 : PLift (search 4 115 dd_151_148_146_134_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_134_117 : P 4 117 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_134_116 : ℕ := extend dd_151_148_146_134 116
+private def reject_151_148_146_134_118 : P 4 118 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_116 : PLift (search 4 116 dd_151_148_146_134_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_134_119 : P 4 119 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_134_117 : ℕ := extend dd_151_148_146_134 117
+private def reject_151_148_146_134_120 : P 4 120 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_117 : PLift (search 4 117 dd_151_148_146_134_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_134_121 : P 4 121 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_134_118 : ℕ := extend dd_151_148_146_134 118
+private def reject_151_148_146_134_122 : P 4 122 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_118 : PLift (search 4 118 dd_151_148_146_134_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_134_123 : P 4 123 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_134_119 : ℕ := extend dd_151_148_146_134 119
+private def reject_151_148_146_134_124 : P 4 124 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_119 : PLift (search 4 119 dd_151_148_146_134_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_134_125 : P 4 125 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_134_120 : ℕ := extend dd_151_148_146_134 120
+private def reject_151_148_146_134_126 : P 4 126 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_120 : PLift (search 4 120 dd_151_148_146_134_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_134_127 : P 4 127 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_134_121 : ℕ := extend dd_151_148_146_134 121
+private def reject_151_148_146_134_128 : P 4 128 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_121 : PLift (search 4 121 dd_151_148_146_134_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_134_130 : P 4 130 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_134_122 : ℕ := extend dd_151_148_146_134 122
+private def reject_151_148_146_134_133 : P 4 133 dd_151_148_146_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_122 : PLift (search 4 122 dd_151_148_146_134_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_134_123 : ℕ := extend dd_151_148_146_134 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_123 : PLift (search 4 123 dd_151_148_146_134_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_134_124 : ℕ := extend dd_151_148_146_134 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_124 : PLift (search 4 124 dd_151_148_146_134_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_134_125 : ℕ := extend dd_151_148_146_134 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_125 : PLift (search 4 125 dd_151_148_146_134_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_134_126 : ℕ := extend dd_151_148_146_134 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_126 : PLift (search 4 126 dd_151_148_146_134_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_134_127 : ℕ := extend dd_151_148_146_134 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_127 : PLift (search 4 127 dd_151_148_146_134_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_134_128 : ℕ := extend dd_151_148_146_134 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_128 : PLift (search 4 128 dd_151_148_146_134_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_134_130 : ℕ := extend dd_151_148_146_134 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_130 : PLift (search 4 130 dd_151_148_146_134_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_134_133 : ℕ := extend dd_151_148_146_134 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134_133 : PLift (search 4 133 dd_151_148_146_134_133 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_134 : PLift (search 5 134 dd_151_148_146_134 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_134_114 || (search 4 115 dd_151_148_146_134_115 || (search 4 116 dd_151_148_146_134_116 || (search 4 117 dd_151_148_146_134_117 || (search 4 118 dd_151_148_146_134_118 || (search 4 119 dd_151_148_146_134_119 || (search 4 120 dd_151_148_146_134_120 || (search 4 121 dd_151_148_146_134_121 || (search 4 122 dd_151_148_146_134_122 || (search 4 123 dd_151_148_146_134_123 || (search 4 124 dd_151_148_146_134_124 || (search 4 125 dd_151_148_146_134_125 || (search 4 126 dd_151_148_146_134_126 || (search 4 127 dd_151_148_146_134_127 || (search 4 128 dd_151_148_146_134_128 || (search 4 130 dd_151_148_146_134_130 || (search 4 133 dd_151_148_146_134_133 || (false)))))))))))))))))) = false
-  rw [reject_151_148_146_134_114.down, reject_151_148_146_134_115.down, reject_151_148_146_134_116.down, reject_151_148_146_134_117.down, reject_151_148_146_134_118.down, reject_151_148_146_134_119.down, reject_151_148_146_134_120.down, reject_151_148_146_134_121.down, reject_151_148_146_134_122.down, reject_151_148_146_134_123.down, reject_151_148_146_134_124.down, reject_151_148_146_134_125.down, reject_151_148_146_134_126.down, reject_151_148_146_134_127.down, reject_151_148_146_134_128.down, reject_151_148_146_134_130.down, reject_151_148_146_134_133.down]
-  rfl⟩
+private def reject_151_148_146_134 : P 5 134 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,130,133] (by decide +kernel) ⟨reject_151_148_146_134_114, reject_151_148_146_134_115, reject_151_148_146_134_116, reject_151_148_146_134_117, reject_151_148_146_134_118, reject_151_148_146_134_119, reject_151_148_146_134_120, reject_151_148_146_134_121, reject_151_148_146_134_122, reject_151_148_146_134_123, reject_151_148_146_134_124, reject_151_148_146_134_125, reject_151_148_146_134_126, reject_151_148_146_134_127, reject_151_148_146_134_128, reject_151_148_146_134_130, reject_151_148_146_134_133⟩⟩
 
 private def dd_151_148_146_135 : ℕ := extend dd_151_148_146 135
 
-private def dd_151_148_146_135_114 : ℕ := extend dd_151_148_146_135 114
+private def reject_151_148_146_135_114 : P 4 114 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_114 : PLift (search 4 114 dd_151_148_146_135_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_135_115 : P 4 115 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_135_115 : ℕ := extend dd_151_148_146_135 115
+private def reject_151_148_146_135_116 : P 4 116 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_115 : PLift (search 4 115 dd_151_148_146_135_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_135_117 : P 4 117 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_135_116 : ℕ := extend dd_151_148_146_135 116
+private def reject_151_148_146_135_118 : P 4 118 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_116 : PLift (search 4 116 dd_151_148_146_135_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_135_119 : P 4 119 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_135_117 : ℕ := extend dd_151_148_146_135 117
+private def reject_151_148_146_135_120 : P 4 120 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_117 : PLift (search 4 117 dd_151_148_146_135_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_135_121 : P 4 121 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_135_118 : ℕ := extend dd_151_148_146_135 118
+private def reject_151_148_146_135_122 : P 4 122 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_118 : PLift (search 4 118 dd_151_148_146_135_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_135_123 : P 4 123 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_135_119 : ℕ := extend dd_151_148_146_135 119
+private def reject_151_148_146_135_124 : P 4 124 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_119 : PLift (search 4 119 dd_151_148_146_135_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_135_125 : P 4 125 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_135_120 : ℕ := extend dd_151_148_146_135 120
+private def reject_151_148_146_135_126 : P 4 126 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_120 : PLift (search 4 120 dd_151_148_146_135_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_135_127 : P 4 127 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_135_121 : ℕ := extend dd_151_148_146_135 121
+private def reject_151_148_146_135_128 : P 4 128 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_121 : PLift (search 4 121 dd_151_148_146_135_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_135_129 : P 4 129 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_135_122 : ℕ := extend dd_151_148_146_135 122
+private def reject_151_148_146_135_131 : P 4 131 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_122 : PLift (search 4 122 dd_151_148_146_135_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_135_134 : P 4 134 dd_151_148_146_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_135_123 : ℕ := extend dd_151_148_146_135 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_123 : PLift (search 4 123 dd_151_148_146_135_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_135_124 : ℕ := extend dd_151_148_146_135 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_124 : PLift (search 4 124 dd_151_148_146_135_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_135_125 : ℕ := extend dd_151_148_146_135 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_125 : PLift (search 4 125 dd_151_148_146_135_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_135_126 : ℕ := extend dd_151_148_146_135 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_126 : PLift (search 4 126 dd_151_148_146_135_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_135_127 : ℕ := extend dd_151_148_146_135 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_127 : PLift (search 4 127 dd_151_148_146_135_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_135_128 : ℕ := extend dd_151_148_146_135 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_128 : PLift (search 4 128 dd_151_148_146_135_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_135_129 : ℕ := extend dd_151_148_146_135 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_129 : PLift (search 4 129 dd_151_148_146_135_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_135_131 : ℕ := extend dd_151_148_146_135 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_131 : PLift (search 4 131 dd_151_148_146_135_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_135_134 : ℕ := extend dd_151_148_146_135 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135_134 : PLift (search 4 134 dd_151_148_146_135_134 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_135 : PLift (search 5 135 dd_151_148_146_135 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_135_114 || (search 4 115 dd_151_148_146_135_115 || (search 4 116 dd_151_148_146_135_116 || (search 4 117 dd_151_148_146_135_117 || (search 4 118 dd_151_148_146_135_118 || (search 4 119 dd_151_148_146_135_119 || (search 4 120 dd_151_148_146_135_120 || (search 4 121 dd_151_148_146_135_121 || (search 4 122 dd_151_148_146_135_122 || (search 4 123 dd_151_148_146_135_123 || (search 4 124 dd_151_148_146_135_124 || (search 4 125 dd_151_148_146_135_125 || (search 4 126 dd_151_148_146_135_126 || (search 4 127 dd_151_148_146_135_127 || (search 4 128 dd_151_148_146_135_128 || (search 4 129 dd_151_148_146_135_129 || (search 4 131 dd_151_148_146_135_131 || (search 4 134 dd_151_148_146_135_134 || (false))))))))))))))))))) = false
-  rw [reject_151_148_146_135_114.down, reject_151_148_146_135_115.down, reject_151_148_146_135_116.down, reject_151_148_146_135_117.down, reject_151_148_146_135_118.down, reject_151_148_146_135_119.down, reject_151_148_146_135_120.down, reject_151_148_146_135_121.down, reject_151_148_146_135_122.down, reject_151_148_146_135_123.down, reject_151_148_146_135_124.down, reject_151_148_146_135_125.down, reject_151_148_146_135_126.down, reject_151_148_146_135_127.down, reject_151_148_146_135_128.down, reject_151_148_146_135_129.down, reject_151_148_146_135_131.down, reject_151_148_146_135_134.down]
-  rfl⟩
+private def reject_151_148_146_135 : P 5 135 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,131,134] (by decide +kernel) ⟨reject_151_148_146_135_114, reject_151_148_146_135_115, reject_151_148_146_135_116, reject_151_148_146_135_117, reject_151_148_146_135_118, reject_151_148_146_135_119, reject_151_148_146_135_120, reject_151_148_146_135_121, reject_151_148_146_135_122, reject_151_148_146_135_123, reject_151_148_146_135_124, reject_151_148_146_135_125, reject_151_148_146_135_126, reject_151_148_146_135_127, reject_151_148_146_135_128, reject_151_148_146_135_129, reject_151_148_146_135_131, reject_151_148_146_135_134⟩⟩
 
 private def dd_151_148_146_136 : ℕ := extend dd_151_148_146 136
 
-private def dd_151_148_146_136_114 : ℕ := extend dd_151_148_146_136 114
+private def reject_151_148_146_136_114 : P 4 114 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_114 : PLift (search 4 114 dd_151_148_146_136_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_136_115 : P 4 115 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_136_115 : ℕ := extend dd_151_148_146_136 115
+private def reject_151_148_146_136_116 : P 4 116 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_115 : PLift (search 4 115 dd_151_148_146_136_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_136_117 : P 4 117 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_136_116 : ℕ := extend dd_151_148_146_136 116
+private def reject_151_148_146_136_118 : P 4 118 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_116 : PLift (search 4 116 dd_151_148_146_136_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_136_119 : P 4 119 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_136_117 : ℕ := extend dd_151_148_146_136 117
+private def reject_151_148_146_136_120 : P 4 120 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_117 : PLift (search 4 117 dd_151_148_146_136_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_136_121 : P 4 121 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_136_118 : ℕ := extend dd_151_148_146_136 118
+private def reject_151_148_146_136_122 : P 4 122 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_118 : PLift (search 4 118 dd_151_148_146_136_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_136_123 : P 4 123 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_136_119 : ℕ := extend dd_151_148_146_136 119
+private def reject_151_148_146_136_124 : P 4 124 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_119 : PLift (search 4 119 dd_151_148_146_136_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_136_125 : P 4 125 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_136_120 : ℕ := extend dd_151_148_146_136 120
+private def reject_151_148_146_136_126 : P 4 126 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_120 : PLift (search 4 120 dd_151_148_146_136_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_136_127 : P 4 127 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_136_121 : ℕ := extend dd_151_148_146_136 121
+private def reject_151_148_146_136_128 : P 4 128 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_121 : PLift (search 4 121 dd_151_148_146_136_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_136_129 : P 4 129 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_136_122 : ℕ := extend dd_151_148_146_136 122
+private def reject_151_148_146_136_130 : P 4 130 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_122 : PLift (search 4 122 dd_151_148_146_136_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_136_132 : P 4 132 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_136_123 : ℕ := extend dd_151_148_146_136 123
+private def reject_151_148_146_136_135 : P 4 135 dd_151_148_146_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_123 : PLift (search 4 123 dd_151_148_146_136_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_136_124 : ℕ := extend dd_151_148_146_136 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_124 : PLift (search 4 124 dd_151_148_146_136_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_136_125 : ℕ := extend dd_151_148_146_136 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_125 : PLift (search 4 125 dd_151_148_146_136_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_136_126 : ℕ := extend dd_151_148_146_136 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_126 : PLift (search 4 126 dd_151_148_146_136_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_136_127 : ℕ := extend dd_151_148_146_136 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_127 : PLift (search 4 127 dd_151_148_146_136_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_136_128 : ℕ := extend dd_151_148_146_136 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_128 : PLift (search 4 128 dd_151_148_146_136_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_136_129 : ℕ := extend dd_151_148_146_136 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_129 : PLift (search 4 129 dd_151_148_146_136_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_136_130 : ℕ := extend dd_151_148_146_136 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_130 : PLift (search 4 130 dd_151_148_146_136_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_136_132 : ℕ := extend dd_151_148_146_136 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_132 : PLift (search 4 132 dd_151_148_146_136_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_136_135 : ℕ := extend dd_151_148_146_136 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136_135 : PLift (search 4 135 dd_151_148_146_136_135 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_136 : PLift (search 5 136 dd_151_148_146_136 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_136_114 || (search 4 115 dd_151_148_146_136_115 || (search 4 116 dd_151_148_146_136_116 || (search 4 117 dd_151_148_146_136_117 || (search 4 118 dd_151_148_146_136_118 || (search 4 119 dd_151_148_146_136_119 || (search 4 120 dd_151_148_146_136_120 || (search 4 121 dd_151_148_146_136_121 || (search 4 122 dd_151_148_146_136_122 || (search 4 123 dd_151_148_146_136_123 || (search 4 124 dd_151_148_146_136_124 || (search 4 125 dd_151_148_146_136_125 || (search 4 126 dd_151_148_146_136_126 || (search 4 127 dd_151_148_146_136_127 || (search 4 128 dd_151_148_146_136_128 || (search 4 129 dd_151_148_146_136_129 || (search 4 130 dd_151_148_146_136_130 || (search 4 132 dd_151_148_146_136_132 || (search 4 135 dd_151_148_146_136_135 || (false)))))))))))))))))))) = false
-  rw [reject_151_148_146_136_114.down, reject_151_148_146_136_115.down, reject_151_148_146_136_116.down, reject_151_148_146_136_117.down, reject_151_148_146_136_118.down, reject_151_148_146_136_119.down, reject_151_148_146_136_120.down, reject_151_148_146_136_121.down, reject_151_148_146_136_122.down, reject_151_148_146_136_123.down, reject_151_148_146_136_124.down, reject_151_148_146_136_125.down, reject_151_148_146_136_126.down, reject_151_148_146_136_127.down, reject_151_148_146_136_128.down, reject_151_148_146_136_129.down, reject_151_148_146_136_130.down, reject_151_148_146_136_132.down, reject_151_148_146_136_135.down]
-  rfl⟩
+private def reject_151_148_146_136 : P 5 136 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,132,135] (by decide +kernel) ⟨reject_151_148_146_136_114, reject_151_148_146_136_115, reject_151_148_146_136_116, reject_151_148_146_136_117, reject_151_148_146_136_118, reject_151_148_146_136_119, reject_151_148_146_136_120, reject_151_148_146_136_121, reject_151_148_146_136_122, reject_151_148_146_136_123, reject_151_148_146_136_124, reject_151_148_146_136_125, reject_151_148_146_136_126, reject_151_148_146_136_127, reject_151_148_146_136_128, reject_151_148_146_136_129, reject_151_148_146_136_130, reject_151_148_146_136_132, reject_151_148_146_136_135⟩⟩
 
 private def dd_151_148_146_137 : ℕ := extend dd_151_148_146 137
 
-private def dd_151_148_146_137_114 : ℕ := extend dd_151_148_146_137 114
+private def reject_151_148_146_137_114 : P 4 114 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_114 : PLift (search 4 114 dd_151_148_146_137_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_137_115 : P 4 115 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_137_115 : ℕ := extend dd_151_148_146_137 115
+private def reject_151_148_146_137_116 : P 4 116 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_115 : PLift (search 4 115 dd_151_148_146_137_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_137_117 : P 4 117 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_137_116 : ℕ := extend dd_151_148_146_137 116
+private def reject_151_148_146_137_118 : P 4 118 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_116 : PLift (search 4 116 dd_151_148_146_137_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_137_119 : P 4 119 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_137_117 : ℕ := extend dd_151_148_146_137 117
+private def reject_151_148_146_137_120 : P 4 120 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_117 : PLift (search 4 117 dd_151_148_146_137_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_137_121 : P 4 121 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_137_118 : ℕ := extend dd_151_148_146_137 118
+private def reject_151_148_146_137_122 : P 4 122 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_118 : PLift (search 4 118 dd_151_148_146_137_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_137_123 : P 4 123 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_137_119 : ℕ := extend dd_151_148_146_137 119
+private def reject_151_148_146_137_124 : P 4 124 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_119 : PLift (search 4 119 dd_151_148_146_137_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_137_125 : P 4 125 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_137_120 : ℕ := extend dd_151_148_146_137 120
+private def reject_151_148_146_137_126 : P 4 126 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_120 : PLift (search 4 120 dd_151_148_146_137_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_137_127 : P 4 127 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_137_121 : ℕ := extend dd_151_148_146_137 121
+private def reject_151_148_146_137_128 : P 4 128 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_121 : PLift (search 4 121 dd_151_148_146_137_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_137_129 : P 4 129 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_137_122 : ℕ := extend dd_151_148_146_137 122
+private def reject_151_148_146_137_130 : P 4 130 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_122 : PLift (search 4 122 dd_151_148_146_137_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_137_131 : P 4 131 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_137_123 : ℕ := extend dd_151_148_146_137 123
+private def reject_151_148_146_137_133 : P 4 133 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_123 : PLift (search 4 123 dd_151_148_146_137_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_137_136 : P 4 136 dd_151_148_146_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_137_124 : ℕ := extend dd_151_148_146_137 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_124 : PLift (search 4 124 dd_151_148_146_137_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_137_125 : ℕ := extend dd_151_148_146_137 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_125 : PLift (search 4 125 dd_151_148_146_137_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_137_126 : ℕ := extend dd_151_148_146_137 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_126 : PLift (search 4 126 dd_151_148_146_137_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_137_127 : ℕ := extend dd_151_148_146_137 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_127 : PLift (search 4 127 dd_151_148_146_137_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_137_128 : ℕ := extend dd_151_148_146_137 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_128 : PLift (search 4 128 dd_151_148_146_137_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_137_129 : ℕ := extend dd_151_148_146_137 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_129 : PLift (search 4 129 dd_151_148_146_137_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_137_130 : ℕ := extend dd_151_148_146_137 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_130 : PLift (search 4 130 dd_151_148_146_137_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_137_131 : ℕ := extend dd_151_148_146_137 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_131 : PLift (search 4 131 dd_151_148_146_137_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_137_133 : ℕ := extend dd_151_148_146_137 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_133 : PLift (search 4 133 dd_151_148_146_137_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_137_136 : ℕ := extend dd_151_148_146_137 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137_136 : PLift (search 4 136 dd_151_148_146_137_136 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_137 : PLift (search 5 137 dd_151_148_146_137 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_137_114 || (search 4 115 dd_151_148_146_137_115 || (search 4 116 dd_151_148_146_137_116 || (search 4 117 dd_151_148_146_137_117 || (search 4 118 dd_151_148_146_137_118 || (search 4 119 dd_151_148_146_137_119 || (search 4 120 dd_151_148_146_137_120 || (search 4 121 dd_151_148_146_137_121 || (search 4 122 dd_151_148_146_137_122 || (search 4 123 dd_151_148_146_137_123 || (search 4 124 dd_151_148_146_137_124 || (search 4 125 dd_151_148_146_137_125 || (search 4 126 dd_151_148_146_137_126 || (search 4 127 dd_151_148_146_137_127 || (search 4 128 dd_151_148_146_137_128 || (search 4 129 dd_151_148_146_137_129 || (search 4 130 dd_151_148_146_137_130 || (search 4 131 dd_151_148_146_137_131 || (search 4 133 dd_151_148_146_137_133 || (search 4 136 dd_151_148_146_137_136 || (false))))))))))))))))))))) = false
-  rw [reject_151_148_146_137_114.down, reject_151_148_146_137_115.down, reject_151_148_146_137_116.down, reject_151_148_146_137_117.down, reject_151_148_146_137_118.down, reject_151_148_146_137_119.down, reject_151_148_146_137_120.down, reject_151_148_146_137_121.down, reject_151_148_146_137_122.down, reject_151_148_146_137_123.down, reject_151_148_146_137_124.down, reject_151_148_146_137_125.down, reject_151_148_146_137_126.down, reject_151_148_146_137_127.down, reject_151_148_146_137_128.down, reject_151_148_146_137_129.down, reject_151_148_146_137_130.down, reject_151_148_146_137_131.down, reject_151_148_146_137_133.down, reject_151_148_146_137_136.down]
-  rfl⟩
+private def reject_151_148_146_137 : P 5 137 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,133,136] (by decide +kernel) ⟨reject_151_148_146_137_114, reject_151_148_146_137_115, reject_151_148_146_137_116, reject_151_148_146_137_117, reject_151_148_146_137_118, reject_151_148_146_137_119, reject_151_148_146_137_120, reject_151_148_146_137_121, reject_151_148_146_137_122, reject_151_148_146_137_123, reject_151_148_146_137_124, reject_151_148_146_137_125, reject_151_148_146_137_126, reject_151_148_146_137_127, reject_151_148_146_137_128, reject_151_148_146_137_129, reject_151_148_146_137_130, reject_151_148_146_137_131, reject_151_148_146_137_133, reject_151_148_146_137_136⟩⟩
 
 private def dd_151_148_146_138 : ℕ := extend dd_151_148_146 138
 
-private def dd_151_148_146_138_114 : ℕ := extend dd_151_148_146_138 114
+private def reject_151_148_146_138_114 : P 4 114 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_114 : PLift (search 4 114 dd_151_148_146_138_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_138_115 : P 4 115 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_138_115 : ℕ := extend dd_151_148_146_138 115
+private def reject_151_148_146_138_116 : P 4 116 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_115 : PLift (search 4 115 dd_151_148_146_138_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_138_117 : P 4 117 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_138_116 : ℕ := extend dd_151_148_146_138 116
+private def reject_151_148_146_138_118 : P 4 118 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_116 : PLift (search 4 116 dd_151_148_146_138_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_138_119 : P 4 119 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_138_117 : ℕ := extend dd_151_148_146_138 117
+private def reject_151_148_146_138_120 : P 4 120 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_117 : PLift (search 4 117 dd_151_148_146_138_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_138_121 : P 4 121 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_138_118 : ℕ := extend dd_151_148_146_138 118
+private def reject_151_148_146_138_122 : P 4 122 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_118 : PLift (search 4 118 dd_151_148_146_138_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_138_123 : P 4 123 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_138_119 : ℕ := extend dd_151_148_146_138 119
+private def reject_151_148_146_138_124 : P 4 124 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_119 : PLift (search 4 119 dd_151_148_146_138_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_138_125 : P 4 125 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_138_120 : ℕ := extend dd_151_148_146_138 120
+private def reject_151_148_146_138_126 : P 4 126 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_120 : PLift (search 4 120 dd_151_148_146_138_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_138_127 : P 4 127 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_138_121 : ℕ := extend dd_151_148_146_138 121
+private def reject_151_148_146_138_128 : P 4 128 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_121 : PLift (search 4 121 dd_151_148_146_138_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_138_129 : P 4 129 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_138_122 : ℕ := extend dd_151_148_146_138 122
+private def reject_151_148_146_138_130 : P 4 130 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_122 : PLift (search 4 122 dd_151_148_146_138_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_138_131 : P 4 131 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_138_123 : ℕ := extend dd_151_148_146_138 123
+private def reject_151_148_146_138_132 : P 4 132 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_123 : PLift (search 4 123 dd_151_148_146_138_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_138_134 : P 4 134 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_138_124 : ℕ := extend dd_151_148_146_138 124
+private def reject_151_148_146_138_137 : P 4 137 dd_151_148_146_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_124 : PLift (search 4 124 dd_151_148_146_138_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_138_125 : ℕ := extend dd_151_148_146_138 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_125 : PLift (search 4 125 dd_151_148_146_138_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_138_126 : ℕ := extend dd_151_148_146_138 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_126 : PLift (search 4 126 dd_151_148_146_138_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_138_127 : ℕ := extend dd_151_148_146_138 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_127 : PLift (search 4 127 dd_151_148_146_138_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_138_128 : ℕ := extend dd_151_148_146_138 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_128 : PLift (search 4 128 dd_151_148_146_138_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_138_129 : ℕ := extend dd_151_148_146_138 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_129 : PLift (search 4 129 dd_151_148_146_138_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_138_130 : ℕ := extend dd_151_148_146_138 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_130 : PLift (search 4 130 dd_151_148_146_138_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_138_131 : ℕ := extend dd_151_148_146_138 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_131 : PLift (search 4 131 dd_151_148_146_138_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_138_132 : ℕ := extend dd_151_148_146_138 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_132 : PLift (search 4 132 dd_151_148_146_138_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_138_134 : ℕ := extend dd_151_148_146_138 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_134 : PLift (search 4 134 dd_151_148_146_138_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_138_137 : ℕ := extend dd_151_148_146_138 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138_137 : PLift (search 4 137 dd_151_148_146_138_137 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_138 : PLift (search 5 138 dd_151_148_146_138 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_138_114 || (search 4 115 dd_151_148_146_138_115 || (search 4 116 dd_151_148_146_138_116 || (search 4 117 dd_151_148_146_138_117 || (search 4 118 dd_151_148_146_138_118 || (search 4 119 dd_151_148_146_138_119 || (search 4 120 dd_151_148_146_138_120 || (search 4 121 dd_151_148_146_138_121 || (search 4 122 dd_151_148_146_138_122 || (search 4 123 dd_151_148_146_138_123 || (search 4 124 dd_151_148_146_138_124 || (search 4 125 dd_151_148_146_138_125 || (search 4 126 dd_151_148_146_138_126 || (search 4 127 dd_151_148_146_138_127 || (search 4 128 dd_151_148_146_138_128 || (search 4 129 dd_151_148_146_138_129 || (search 4 130 dd_151_148_146_138_130 || (search 4 131 dd_151_148_146_138_131 || (search 4 132 dd_151_148_146_138_132 || (search 4 134 dd_151_148_146_138_134 || (search 4 137 dd_151_148_146_138_137 || (false)))))))))))))))))))))) = false
-  rw [reject_151_148_146_138_114.down, reject_151_148_146_138_115.down, reject_151_148_146_138_116.down, reject_151_148_146_138_117.down, reject_151_148_146_138_118.down, reject_151_148_146_138_119.down, reject_151_148_146_138_120.down, reject_151_148_146_138_121.down, reject_151_148_146_138_122.down, reject_151_148_146_138_123.down, reject_151_148_146_138_124.down, reject_151_148_146_138_125.down, reject_151_148_146_138_126.down, reject_151_148_146_138_127.down, reject_151_148_146_138_128.down, reject_151_148_146_138_129.down, reject_151_148_146_138_130.down, reject_151_148_146_138_131.down, reject_151_148_146_138_132.down, reject_151_148_146_138_134.down, reject_151_148_146_138_137.down]
-  rfl⟩
+private def reject_151_148_146_138 : P 5 138 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,134,137] (by decide +kernel) ⟨reject_151_148_146_138_114, reject_151_148_146_138_115, reject_151_148_146_138_116, reject_151_148_146_138_117, reject_151_148_146_138_118, reject_151_148_146_138_119, reject_151_148_146_138_120, reject_151_148_146_138_121, reject_151_148_146_138_122, reject_151_148_146_138_123, reject_151_148_146_138_124, reject_151_148_146_138_125, reject_151_148_146_138_126, reject_151_148_146_138_127, reject_151_148_146_138_128, reject_151_148_146_138_129, reject_151_148_146_138_130, reject_151_148_146_138_131, reject_151_148_146_138_132, reject_151_148_146_138_134, reject_151_148_146_138_137⟩⟩
 
 private def dd_151_148_146_139 : ℕ := extend dd_151_148_146 139
 
-private def dd_151_148_146_139_114 : ℕ := extend dd_151_148_146_139 114
+private def reject_151_148_146_139_114 : P 4 114 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_114 : PLift (search 4 114 dd_151_148_146_139_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_139_115 : P 4 115 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_139_115 : ℕ := extend dd_151_148_146_139 115
+private def reject_151_148_146_139_116 : P 4 116 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_115 : PLift (search 4 115 dd_151_148_146_139_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_139_117 : P 4 117 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_139_116 : ℕ := extend dd_151_148_146_139 116
+private def reject_151_148_146_139_118 : P 4 118 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_116 : PLift (search 4 116 dd_151_148_146_139_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_139_119 : P 4 119 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_139_117 : ℕ := extend dd_151_148_146_139 117
+private def reject_151_148_146_139_120 : P 4 120 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_117 : PLift (search 4 117 dd_151_148_146_139_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_139_121 : P 4 121 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_139_118 : ℕ := extend dd_151_148_146_139 118
+private def reject_151_148_146_139_122 : P 4 122 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_118 : PLift (search 4 118 dd_151_148_146_139_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_139_123 : P 4 123 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_139_119 : ℕ := extend dd_151_148_146_139 119
+private def reject_151_148_146_139_124 : P 4 124 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_119 : PLift (search 4 119 dd_151_148_146_139_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_139_125 : P 4 125 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_139_120 : ℕ := extend dd_151_148_146_139 120
+private def reject_151_148_146_139_126 : P 4 126 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_120 : PLift (search 4 120 dd_151_148_146_139_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_139_127 : P 4 127 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_139_121 : ℕ := extend dd_151_148_146_139 121
+private def reject_151_148_146_139_128 : P 4 128 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_121 : PLift (search 4 121 dd_151_148_146_139_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_139_129 : P 4 129 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_139_122 : ℕ := extend dd_151_148_146_139 122
+private def reject_151_148_146_139_130 : P 4 130 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_122 : PLift (search 4 122 dd_151_148_146_139_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_139_131 : P 4 131 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_139_123 : ℕ := extend dd_151_148_146_139 123
+private def reject_151_148_146_139_132 : P 4 132 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_123 : PLift (search 4 123 dd_151_148_146_139_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_139_133 : P 4 133 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_139_124 : ℕ := extend dd_151_148_146_139 124
+private def reject_151_148_146_139_135 : P 4 135 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_124 : PLift (search 4 124 dd_151_148_146_139_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_139_138 : P 4 138 dd_151_148_146_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_139_125 : ℕ := extend dd_151_148_146_139 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_125 : PLift (search 4 125 dd_151_148_146_139_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_139_126 : ℕ := extend dd_151_148_146_139 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_126 : PLift (search 4 126 dd_151_148_146_139_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_139_127 : ℕ := extend dd_151_148_146_139 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_127 : PLift (search 4 127 dd_151_148_146_139_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_139_128 : ℕ := extend dd_151_148_146_139 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_128 : PLift (search 4 128 dd_151_148_146_139_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_139_129 : ℕ := extend dd_151_148_146_139 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_129 : PLift (search 4 129 dd_151_148_146_139_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_139_130 : ℕ := extend dd_151_148_146_139 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_130 : PLift (search 4 130 dd_151_148_146_139_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_139_131 : ℕ := extend dd_151_148_146_139 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_131 : PLift (search 4 131 dd_151_148_146_139_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_139_132 : ℕ := extend dd_151_148_146_139 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_132 : PLift (search 4 132 dd_151_148_146_139_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_139_133 : ℕ := extend dd_151_148_146_139 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_133 : PLift (search 4 133 dd_151_148_146_139_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_139_135 : ℕ := extend dd_151_148_146_139 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_135 : PLift (search 4 135 dd_151_148_146_139_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_139_138 : ℕ := extend dd_151_148_146_139 138
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139_138 : PLift (search 4 138 dd_151_148_146_139_138 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_139 : PLift (search 5 139 dd_151_148_146_139 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_139_114 || (search 4 115 dd_151_148_146_139_115 || (search 4 116 dd_151_148_146_139_116 || (search 4 117 dd_151_148_146_139_117 || (search 4 118 dd_151_148_146_139_118 || (search 4 119 dd_151_148_146_139_119 || (search 4 120 dd_151_148_146_139_120 || (search 4 121 dd_151_148_146_139_121 || (search 4 122 dd_151_148_146_139_122 || (search 4 123 dd_151_148_146_139_123 || (search 4 124 dd_151_148_146_139_124 || (search 4 125 dd_151_148_146_139_125 || (search 4 126 dd_151_148_146_139_126 || (search 4 127 dd_151_148_146_139_127 || (search 4 128 dd_151_148_146_139_128 || (search 4 129 dd_151_148_146_139_129 || (search 4 130 dd_151_148_146_139_130 || (search 4 131 dd_151_148_146_139_131 || (search 4 132 dd_151_148_146_139_132 || (search 4 133 dd_151_148_146_139_133 || (search 4 135 dd_151_148_146_139_135 || (search 4 138 dd_151_148_146_139_138 || (false))))))))))))))))))))))) = false
-  rw [reject_151_148_146_139_114.down, reject_151_148_146_139_115.down, reject_151_148_146_139_116.down, reject_151_148_146_139_117.down, reject_151_148_146_139_118.down, reject_151_148_146_139_119.down, reject_151_148_146_139_120.down, reject_151_148_146_139_121.down, reject_151_148_146_139_122.down, reject_151_148_146_139_123.down, reject_151_148_146_139_124.down, reject_151_148_146_139_125.down, reject_151_148_146_139_126.down, reject_151_148_146_139_127.down, reject_151_148_146_139_128.down, reject_151_148_146_139_129.down, reject_151_148_146_139_130.down, reject_151_148_146_139_131.down, reject_151_148_146_139_132.down, reject_151_148_146_139_133.down, reject_151_148_146_139_135.down, reject_151_148_146_139_138.down]
-  rfl⟩
+private def reject_151_148_146_139 : P 5 139 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,135,138] (by decide +kernel) ⟨reject_151_148_146_139_114, reject_151_148_146_139_115, reject_151_148_146_139_116, reject_151_148_146_139_117, reject_151_148_146_139_118, reject_151_148_146_139_119, reject_151_148_146_139_120, reject_151_148_146_139_121, reject_151_148_146_139_122, reject_151_148_146_139_123, reject_151_148_146_139_124, reject_151_148_146_139_125, reject_151_148_146_139_126, reject_151_148_146_139_127, reject_151_148_146_139_128, reject_151_148_146_139_129, reject_151_148_146_139_130, reject_151_148_146_139_131, reject_151_148_146_139_132, reject_151_148_146_139_133, reject_151_148_146_139_135, reject_151_148_146_139_138⟩⟩
 
 private def dd_151_148_146_140 : ℕ := extend dd_151_148_146 140
 
-private def dd_151_148_146_140_114 : ℕ := extend dd_151_148_146_140 114
+private def reject_151_148_146_140_114 : P 4 114 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_114 : PLift (search 4 114 dd_151_148_146_140_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_140_115 : P 4 115 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_140_115 : ℕ := extend dd_151_148_146_140 115
+private def reject_151_148_146_140_116 : P 4 116 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_115 : PLift (search 4 115 dd_151_148_146_140_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_140_117 : P 4 117 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_140_116 : ℕ := extend dd_151_148_146_140 116
+private def reject_151_148_146_140_118 : P 4 118 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_116 : PLift (search 4 116 dd_151_148_146_140_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_140_119 : P 4 119 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_140_117 : ℕ := extend dd_151_148_146_140 117
+private def reject_151_148_146_140_120 : P 4 120 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_117 : PLift (search 4 117 dd_151_148_146_140_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_140_121 : P 4 121 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_140_118 : ℕ := extend dd_151_148_146_140 118
+private def reject_151_148_146_140_122 : P 4 122 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_118 : PLift (search 4 118 dd_151_148_146_140_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_140_123 : P 4 123 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_140_119 : ℕ := extend dd_151_148_146_140 119
+private def reject_151_148_146_140_124 : P 4 124 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_119 : PLift (search 4 119 dd_151_148_146_140_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_140_125 : P 4 125 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_140_120 : ℕ := extend dd_151_148_146_140 120
+private def reject_151_148_146_140_126 : P 4 126 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_120 : PLift (search 4 120 dd_151_148_146_140_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_140_127 : P 4 127 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_140_121 : ℕ := extend dd_151_148_146_140 121
+private def reject_151_148_146_140_128 : P 4 128 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_121 : PLift (search 4 121 dd_151_148_146_140_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_140_129 : P 4 129 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_140_122 : ℕ := extend dd_151_148_146_140 122
+private def reject_151_148_146_140_130 : P 4 130 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_122 : PLift (search 4 122 dd_151_148_146_140_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_140_131 : P 4 131 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_140_123 : ℕ := extend dd_151_148_146_140 123
+private def reject_151_148_146_140_132 : P 4 132 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_123 : PLift (search 4 123 dd_151_148_146_140_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_140_133 : P 4 133 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_140_124 : ℕ := extend dd_151_148_146_140 124
+private def reject_151_148_146_140_134 : P 4 134 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_124 : PLift (search 4 124 dd_151_148_146_140_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_140_136 : P 4 136 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_140_125 : ℕ := extend dd_151_148_146_140 125
+private def reject_151_148_146_140_139 : P 4 139 dd_151_148_146_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_125 : PLift (search 4 125 dd_151_148_146_140_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_140_126 : ℕ := extend dd_151_148_146_140 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_126 : PLift (search 4 126 dd_151_148_146_140_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_140_127 : ℕ := extend dd_151_148_146_140 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_127 : PLift (search 4 127 dd_151_148_146_140_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_140_128 : ℕ := extend dd_151_148_146_140 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_128 : PLift (search 4 128 dd_151_148_146_140_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_140_129 : ℕ := extend dd_151_148_146_140 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_129 : PLift (search 4 129 dd_151_148_146_140_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_140_130 : ℕ := extend dd_151_148_146_140 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_130 : PLift (search 4 130 dd_151_148_146_140_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_140_131 : ℕ := extend dd_151_148_146_140 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_131 : PLift (search 4 131 dd_151_148_146_140_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_140_132 : ℕ := extend dd_151_148_146_140 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_132 : PLift (search 4 132 dd_151_148_146_140_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_140_133 : ℕ := extend dd_151_148_146_140 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_133 : PLift (search 4 133 dd_151_148_146_140_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_140_134 : ℕ := extend dd_151_148_146_140 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_134 : PLift (search 4 134 dd_151_148_146_140_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_140_136 : ℕ := extend dd_151_148_146_140 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_136 : PLift (search 4 136 dd_151_148_146_140_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_140_139 : ℕ := extend dd_151_148_146_140 139
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140_139 : PLift (search 4 139 dd_151_148_146_140_139 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_140 : PLift (search 5 140 dd_151_148_146_140 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_140_114 || (search 4 115 dd_151_148_146_140_115 || (search 4 116 dd_151_148_146_140_116 || (search 4 117 dd_151_148_146_140_117 || (search 4 118 dd_151_148_146_140_118 || (search 4 119 dd_151_148_146_140_119 || (search 4 120 dd_151_148_146_140_120 || (search 4 121 dd_151_148_146_140_121 || (search 4 122 dd_151_148_146_140_122 || (search 4 123 dd_151_148_146_140_123 || (search 4 124 dd_151_148_146_140_124 || (search 4 125 dd_151_148_146_140_125 || (search 4 126 dd_151_148_146_140_126 || (search 4 127 dd_151_148_146_140_127 || (search 4 128 dd_151_148_146_140_128 || (search 4 129 dd_151_148_146_140_129 || (search 4 130 dd_151_148_146_140_130 || (search 4 131 dd_151_148_146_140_131 || (search 4 132 dd_151_148_146_140_132 || (search 4 133 dd_151_148_146_140_133 || (search 4 134 dd_151_148_146_140_134 || (search 4 136 dd_151_148_146_140_136 || (search 4 139 dd_151_148_146_140_139 || (false)))))))))))))))))))))))) = false
-  rw [reject_151_148_146_140_114.down, reject_151_148_146_140_115.down, reject_151_148_146_140_116.down, reject_151_148_146_140_117.down, reject_151_148_146_140_118.down, reject_151_148_146_140_119.down, reject_151_148_146_140_120.down, reject_151_148_146_140_121.down, reject_151_148_146_140_122.down, reject_151_148_146_140_123.down, reject_151_148_146_140_124.down, reject_151_148_146_140_125.down, reject_151_148_146_140_126.down, reject_151_148_146_140_127.down, reject_151_148_146_140_128.down, reject_151_148_146_140_129.down, reject_151_148_146_140_130.down, reject_151_148_146_140_131.down, reject_151_148_146_140_132.down, reject_151_148_146_140_133.down, reject_151_148_146_140_134.down, reject_151_148_146_140_136.down, reject_151_148_146_140_139.down]
-  rfl⟩
+private def reject_151_148_146_140 : P 5 140 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,136,139] (by decide +kernel) ⟨reject_151_148_146_140_114, reject_151_148_146_140_115, reject_151_148_146_140_116, reject_151_148_146_140_117, reject_151_148_146_140_118, reject_151_148_146_140_119, reject_151_148_146_140_120, reject_151_148_146_140_121, reject_151_148_146_140_122, reject_151_148_146_140_123, reject_151_148_146_140_124, reject_151_148_146_140_125, reject_151_148_146_140_126, reject_151_148_146_140_127, reject_151_148_146_140_128, reject_151_148_146_140_129, reject_151_148_146_140_130, reject_151_148_146_140_131, reject_151_148_146_140_132, reject_151_148_146_140_133, reject_151_148_146_140_134, reject_151_148_146_140_136, reject_151_148_146_140_139⟩⟩
 
 private def dd_151_148_146_141 : ℕ := extend dd_151_148_146 141
 
-private def dd_151_148_146_141_114 : ℕ := extend dd_151_148_146_141 114
+private def reject_151_148_146_141_114 : P 4 114 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_114 : PLift (search 4 114 dd_151_148_146_141_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_141_115 : P 4 115 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_141_115 : ℕ := extend dd_151_148_146_141 115
+private def reject_151_148_146_141_116 : P 4 116 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_115 : PLift (search 4 115 dd_151_148_146_141_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_141_117 : P 4 117 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_141_116 : ℕ := extend dd_151_148_146_141 116
+private def reject_151_148_146_141_118 : P 4 118 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_116 : PLift (search 4 116 dd_151_148_146_141_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_141_119 : P 4 119 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_141_117 : ℕ := extend dd_151_148_146_141 117
+private def reject_151_148_146_141_120 : P 4 120 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_117 : PLift (search 4 117 dd_151_148_146_141_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_141_121 : P 4 121 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_141_118 : ℕ := extend dd_151_148_146_141 118
+private def reject_151_148_146_141_122 : P 4 122 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_118 : PLift (search 4 118 dd_151_148_146_141_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_141_123 : P 4 123 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_141_119 : ℕ := extend dd_151_148_146_141 119
+private def reject_151_148_146_141_124 : P 4 124 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_119 : PLift (search 4 119 dd_151_148_146_141_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_141_125 : P 4 125 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_141_120 : ℕ := extend dd_151_148_146_141 120
+private def reject_151_148_146_141_126 : P 4 126 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_120 : PLift (search 4 120 dd_151_148_146_141_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_141_127 : P 4 127 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_141_121 : ℕ := extend dd_151_148_146_141 121
+private def reject_151_148_146_141_128 : P 4 128 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_121 : PLift (search 4 121 dd_151_148_146_141_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_141_129 : P 4 129 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_141_122 : ℕ := extend dd_151_148_146_141 122
+private def reject_151_148_146_141_130 : P 4 130 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_122 : PLift (search 4 122 dd_151_148_146_141_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_141_131 : P 4 131 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_141_123 : ℕ := extend dd_151_148_146_141 123
+private def reject_151_148_146_141_132 : P 4 132 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_123 : PLift (search 4 123 dd_151_148_146_141_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_141_133 : P 4 133 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_141_124 : ℕ := extend dd_151_148_146_141 124
+private def reject_151_148_146_141_134 : P 4 134 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_124 : PLift (search 4 124 dd_151_148_146_141_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_141_135 : P 4 135 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_141_125 : ℕ := extend dd_151_148_146_141 125
+private def reject_151_148_146_141_137 : P 4 137 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_125 : PLift (search 4 125 dd_151_148_146_141_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_141_140 : P 4 140 dd_151_148_146_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_141_126 : ℕ := extend dd_151_148_146_141 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_126 : PLift (search 4 126 dd_151_148_146_141_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_141_127 : ℕ := extend dd_151_148_146_141 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_127 : PLift (search 4 127 dd_151_148_146_141_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_141_128 : ℕ := extend dd_151_148_146_141 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_128 : PLift (search 4 128 dd_151_148_146_141_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_141_129 : ℕ := extend dd_151_148_146_141 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_129 : PLift (search 4 129 dd_151_148_146_141_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_141_130 : ℕ := extend dd_151_148_146_141 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_130 : PLift (search 4 130 dd_151_148_146_141_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_141_131 : ℕ := extend dd_151_148_146_141 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_131 : PLift (search 4 131 dd_151_148_146_141_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_141_132 : ℕ := extend dd_151_148_146_141 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_132 : PLift (search 4 132 dd_151_148_146_141_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_141_133 : ℕ := extend dd_151_148_146_141 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_133 : PLift (search 4 133 dd_151_148_146_141_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_141_134 : ℕ := extend dd_151_148_146_141 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_134 : PLift (search 4 134 dd_151_148_146_141_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_141_135 : ℕ := extend dd_151_148_146_141 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_135 : PLift (search 4 135 dd_151_148_146_141_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_141_137 : ℕ := extend dd_151_148_146_141 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_137 : PLift (search 4 137 dd_151_148_146_141_137 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_141_140 : ℕ := extend dd_151_148_146_141 140
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141_140 : PLift (search 4 140 dd_151_148_146_141_140 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_141 : PLift (search 5 141 dd_151_148_146_141 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_141_114 || (search 4 115 dd_151_148_146_141_115 || (search 4 116 dd_151_148_146_141_116 || (search 4 117 dd_151_148_146_141_117 || (search 4 118 dd_151_148_146_141_118 || (search 4 119 dd_151_148_146_141_119 || (search 4 120 dd_151_148_146_141_120 || (search 4 121 dd_151_148_146_141_121 || (search 4 122 dd_151_148_146_141_122 || (search 4 123 dd_151_148_146_141_123 || (search 4 124 dd_151_148_146_141_124 || (search 4 125 dd_151_148_146_141_125 || (search 4 126 dd_151_148_146_141_126 || (search 4 127 dd_151_148_146_141_127 || (search 4 128 dd_151_148_146_141_128 || (search 4 129 dd_151_148_146_141_129 || (search 4 130 dd_151_148_146_141_130 || (search 4 131 dd_151_148_146_141_131 || (search 4 132 dd_151_148_146_141_132 || (search 4 133 dd_151_148_146_141_133 || (search 4 134 dd_151_148_146_141_134 || (search 4 135 dd_151_148_146_141_135 || (search 4 137 dd_151_148_146_141_137 || (search 4 140 dd_151_148_146_141_140 || (false))))))))))))))))))))))))) = false
-  rw [reject_151_148_146_141_114.down, reject_151_148_146_141_115.down, reject_151_148_146_141_116.down, reject_151_148_146_141_117.down, reject_151_148_146_141_118.down, reject_151_148_146_141_119.down, reject_151_148_146_141_120.down, reject_151_148_146_141_121.down, reject_151_148_146_141_122.down, reject_151_148_146_141_123.down, reject_151_148_146_141_124.down, reject_151_148_146_141_125.down, reject_151_148_146_141_126.down, reject_151_148_146_141_127.down, reject_151_148_146_141_128.down, reject_151_148_146_141_129.down, reject_151_148_146_141_130.down, reject_151_148_146_141_131.down, reject_151_148_146_141_132.down, reject_151_148_146_141_133.down, reject_151_148_146_141_134.down, reject_151_148_146_141_135.down, reject_151_148_146_141_137.down, reject_151_148_146_141_140.down]
-  rfl⟩
+private def reject_151_148_146_141 : P 5 141 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,137,140] (by decide +kernel) ⟨reject_151_148_146_141_114, reject_151_148_146_141_115, reject_151_148_146_141_116, reject_151_148_146_141_117, reject_151_148_146_141_118, reject_151_148_146_141_119, reject_151_148_146_141_120, reject_151_148_146_141_121, reject_151_148_146_141_122, reject_151_148_146_141_123, reject_151_148_146_141_124, reject_151_148_146_141_125, reject_151_148_146_141_126, reject_151_148_146_141_127, reject_151_148_146_141_128, reject_151_148_146_141_129, reject_151_148_146_141_130, reject_151_148_146_141_131, reject_151_148_146_141_132, reject_151_148_146_141_133, reject_151_148_146_141_134, reject_151_148_146_141_135, reject_151_148_146_141_137, reject_151_148_146_141_140⟩⟩
 
 private def dd_151_148_146_142 : ℕ := extend dd_151_148_146 142
 
-private def dd_151_148_146_142_114 : ℕ := extend dd_151_148_146_142 114
+private def reject_151_148_146_142_114 : P 4 114 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_114 : PLift (search 4 114 dd_151_148_146_142_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_142_115 : P 4 115 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_142_115 : ℕ := extend dd_151_148_146_142 115
+private def reject_151_148_146_142_116 : P 4 116 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_115 : PLift (search 4 115 dd_151_148_146_142_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_142_117 : P 4 117 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_142_116 : ℕ := extend dd_151_148_146_142 116
+private def reject_151_148_146_142_118 : P 4 118 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_116 : PLift (search 4 116 dd_151_148_146_142_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_142_119 : P 4 119 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_142_117 : ℕ := extend dd_151_148_146_142 117
+private def reject_151_148_146_142_120 : P 4 120 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_117 : PLift (search 4 117 dd_151_148_146_142_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_142_121 : P 4 121 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_142_118 : ℕ := extend dd_151_148_146_142 118
+private def reject_151_148_146_142_122 : P 4 122 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_118 : PLift (search 4 118 dd_151_148_146_142_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_142_123 : P 4 123 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_142_119 : ℕ := extend dd_151_148_146_142 119
+private def reject_151_148_146_142_124 : P 4 124 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_119 : PLift (search 4 119 dd_151_148_146_142_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_142_125 : P 4 125 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_142_120 : ℕ := extend dd_151_148_146_142 120
+private def reject_151_148_146_142_126 : P 4 126 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_120 : PLift (search 4 120 dd_151_148_146_142_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_142_127 : P 4 127 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_142_121 : ℕ := extend dd_151_148_146_142 121
+private def reject_151_148_146_142_128 : P 4 128 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_121 : PLift (search 4 121 dd_151_148_146_142_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_142_129 : P 4 129 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_142_122 : ℕ := extend dd_151_148_146_142 122
+private def reject_151_148_146_142_130 : P 4 130 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_122 : PLift (search 4 122 dd_151_148_146_142_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_142_131 : P 4 131 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_142_123 : ℕ := extend dd_151_148_146_142 123
+private def reject_151_148_146_142_132 : P 4 132 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_123 : PLift (search 4 123 dd_151_148_146_142_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_142_133 : P 4 133 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_142_124 : ℕ := extend dd_151_148_146_142 124
+private def reject_151_148_146_142_134 : P 4 134 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_124 : PLift (search 4 124 dd_151_148_146_142_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_142_135 : P 4 135 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_142_125 : ℕ := extend dd_151_148_146_142 125
+private def reject_151_148_146_142_136 : P 4 136 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_125 : PLift (search 4 125 dd_151_148_146_142_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_142_138 : P 4 138 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_142_126 : ℕ := extend dd_151_148_146_142 126
+private def reject_151_148_146_142_141 : P 4 141 dd_151_148_146_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_126 : PLift (search 4 126 dd_151_148_146_142_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_142_127 : ℕ := extend dd_151_148_146_142 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_127 : PLift (search 4 127 dd_151_148_146_142_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_142_128 : ℕ := extend dd_151_148_146_142 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_128 : PLift (search 4 128 dd_151_148_146_142_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_142_129 : ℕ := extend dd_151_148_146_142 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_129 : PLift (search 4 129 dd_151_148_146_142_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_142_130 : ℕ := extend dd_151_148_146_142 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_130 : PLift (search 4 130 dd_151_148_146_142_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_142_131 : ℕ := extend dd_151_148_146_142 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_131 : PLift (search 4 131 dd_151_148_146_142_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_142_132 : ℕ := extend dd_151_148_146_142 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_132 : PLift (search 4 132 dd_151_148_146_142_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_142_133 : ℕ := extend dd_151_148_146_142 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_133 : PLift (search 4 133 dd_151_148_146_142_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_142_134 : ℕ := extend dd_151_148_146_142 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_134 : PLift (search 4 134 dd_151_148_146_142_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_142_135 : ℕ := extend dd_151_148_146_142 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_135 : PLift (search 4 135 dd_151_148_146_142_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_142_136 : ℕ := extend dd_151_148_146_142 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_136 : PLift (search 4 136 dd_151_148_146_142_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_142_138 : ℕ := extend dd_151_148_146_142 138
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_138 : PLift (search 4 138 dd_151_148_146_142_138 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_142_141 : ℕ := extend dd_151_148_146_142 141
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142_141 : PLift (search 4 141 dd_151_148_146_142_141 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_142 : PLift (search 5 142 dd_151_148_146_142 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_142_114 || (search 4 115 dd_151_148_146_142_115 || (search 4 116 dd_151_148_146_142_116 || (search 4 117 dd_151_148_146_142_117 || (search 4 118 dd_151_148_146_142_118 || (search 4 119 dd_151_148_146_142_119 || (search 4 120 dd_151_148_146_142_120 || (search 4 121 dd_151_148_146_142_121 || (search 4 122 dd_151_148_146_142_122 || (search 4 123 dd_151_148_146_142_123 || (search 4 124 dd_151_148_146_142_124 || (search 4 125 dd_151_148_146_142_125 || (search 4 126 dd_151_148_146_142_126 || (search 4 127 dd_151_148_146_142_127 || (search 4 128 dd_151_148_146_142_128 || (search 4 129 dd_151_148_146_142_129 || (search 4 130 dd_151_148_146_142_130 || (search 4 131 dd_151_148_146_142_131 || (search 4 132 dd_151_148_146_142_132 || (search 4 133 dd_151_148_146_142_133 || (search 4 134 dd_151_148_146_142_134 || (search 4 135 dd_151_148_146_142_135 || (search 4 136 dd_151_148_146_142_136 || (search 4 138 dd_151_148_146_142_138 || (search 4 141 dd_151_148_146_142_141 || (false)))))))))))))))))))))))))) = false
-  rw [reject_151_148_146_142_114.down, reject_151_148_146_142_115.down, reject_151_148_146_142_116.down, reject_151_148_146_142_117.down, reject_151_148_146_142_118.down, reject_151_148_146_142_119.down, reject_151_148_146_142_120.down, reject_151_148_146_142_121.down, reject_151_148_146_142_122.down, reject_151_148_146_142_123.down, reject_151_148_146_142_124.down, reject_151_148_146_142_125.down, reject_151_148_146_142_126.down, reject_151_148_146_142_127.down, reject_151_148_146_142_128.down, reject_151_148_146_142_129.down, reject_151_148_146_142_130.down, reject_151_148_146_142_131.down, reject_151_148_146_142_132.down, reject_151_148_146_142_133.down, reject_151_148_146_142_134.down, reject_151_148_146_142_135.down, reject_151_148_146_142_136.down, reject_151_148_146_142_138.down, reject_151_148_146_142_141.down]
-  rfl⟩
+private def reject_151_148_146_142 : P 5 142 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,138,141] (by decide +kernel) ⟨reject_151_148_146_142_114, reject_151_148_146_142_115, reject_151_148_146_142_116, reject_151_148_146_142_117, reject_151_148_146_142_118, reject_151_148_146_142_119, reject_151_148_146_142_120, reject_151_148_146_142_121, reject_151_148_146_142_122, reject_151_148_146_142_123, reject_151_148_146_142_124, reject_151_148_146_142_125, reject_151_148_146_142_126, reject_151_148_146_142_127, reject_151_148_146_142_128, reject_151_148_146_142_129, reject_151_148_146_142_130, reject_151_148_146_142_131, reject_151_148_146_142_132, reject_151_148_146_142_133, reject_151_148_146_142_134, reject_151_148_146_142_135, reject_151_148_146_142_136, reject_151_148_146_142_138, reject_151_148_146_142_141⟩⟩
 
 private def dd_151_148_146_144 : ℕ := extend dd_151_148_146 144
 
-private def dd_151_148_146_144_114 : ℕ := extend dd_151_148_146_144 114
+private def reject_151_148_146_144_114 : P 4 114 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_114 : PLift (search 4 114 dd_151_148_146_144_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_115 : P 4 115 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_115 : ℕ := extend dd_151_148_146_144 115
+private def reject_151_148_146_144_116 : P 4 116 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_115 : PLift (search 4 115 dd_151_148_146_144_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_117 : P 4 117 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_116 : ℕ := extend dd_151_148_146_144 116
+private def reject_151_148_146_144_118 : P 4 118 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_116 : PLift (search 4 116 dd_151_148_146_144_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_119 : P 4 119 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_117 : ℕ := extend dd_151_148_146_144 117
+private def reject_151_148_146_144_120 : P 4 120 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_117 : PLift (search 4 117 dd_151_148_146_144_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_121 : P 4 121 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_118 : ℕ := extend dd_151_148_146_144 118
+private def reject_151_148_146_144_122 : P 4 122 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_118 : PLift (search 4 118 dd_151_148_146_144_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_123 : P 4 123 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_119 : ℕ := extend dd_151_148_146_144 119
+private def reject_151_148_146_144_124 : P 4 124 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_119 : PLift (search 4 119 dd_151_148_146_144_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_125 : P 4 125 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_120 : ℕ := extend dd_151_148_146_144 120
+private def reject_151_148_146_144_126 : P 4 126 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_120 : PLift (search 4 120 dd_151_148_146_144_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_127 : P 4 127 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_121 : ℕ := extend dd_151_148_146_144 121
+private def reject_151_148_146_144_128 : P 4 128 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_121 : PLift (search 4 121 dd_151_148_146_144_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_129 : P 4 129 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_122 : ℕ := extend dd_151_148_146_144 122
+private def reject_151_148_146_144_130 : P 4 130 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_122 : PLift (search 4 122 dd_151_148_146_144_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_131 : P 4 131 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_123 : ℕ := extend dd_151_148_146_144 123
+private def reject_151_148_146_144_132 : P 4 132 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_123 : PLift (search 4 123 dd_151_148_146_144_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_133 : P 4 133 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_124 : ℕ := extend dd_151_148_146_144 124
+private def reject_151_148_146_144_134 : P 4 134 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_124 : PLift (search 4 124 dd_151_148_146_144_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_135 : P 4 135 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_125 : ℕ := extend dd_151_148_146_144 125
+private def reject_151_148_146_144_136 : P 4 136 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_125 : PLift (search 4 125 dd_151_148_146_144_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_137 : P 4 137 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_126 : ℕ := extend dd_151_148_146_144 126
+private def reject_151_148_146_144_138 : P 4 138 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_126 : PLift (search 4 126 dd_151_148_146_144_126 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_144_140 : P 4 140 dd_151_148_146_144 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_144_127 : ℕ := extend dd_151_148_146_144 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_127 : PLift (search 4 127 dd_151_148_146_144_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_144_128 : ℕ := extend dd_151_148_146_144 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_128 : PLift (search 4 128 dd_151_148_146_144_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_144_129 : ℕ := extend dd_151_148_146_144 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_129 : PLift (search 4 129 dd_151_148_146_144_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_144_130 : ℕ := extend dd_151_148_146_144 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_130 : PLift (search 4 130 dd_151_148_146_144_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_144_131 : ℕ := extend dd_151_148_146_144 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_131 : PLift (search 4 131 dd_151_148_146_144_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_144_132 : ℕ := extend dd_151_148_146_144 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_132 : PLift (search 4 132 dd_151_148_146_144_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_144_133 : ℕ := extend dd_151_148_146_144 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_133 : PLift (search 4 133 dd_151_148_146_144_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_144_134 : ℕ := extend dd_151_148_146_144 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_134 : PLift (search 4 134 dd_151_148_146_144_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_144_135 : ℕ := extend dd_151_148_146_144 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_135 : PLift (search 4 135 dd_151_148_146_144_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_144_136 : ℕ := extend dd_151_148_146_144 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_136 : PLift (search 4 136 dd_151_148_146_144_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_144_137 : ℕ := extend dd_151_148_146_144 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_137 : PLift (search 4 137 dd_151_148_146_144_137 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_144_138 : ℕ := extend dd_151_148_146_144 138
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_138 : PLift (search 4 138 dd_151_148_146_144_138 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_144_140 : ℕ := extend dd_151_148_146_144 140
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144_140 : PLift (search 4 140 dd_151_148_146_144_140 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_144 : PLift (search 5 144 dd_151_148_146_144 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_144_114 || (search 4 115 dd_151_148_146_144_115 || (search 4 116 dd_151_148_146_144_116 || (search 4 117 dd_151_148_146_144_117 || (search 4 118 dd_151_148_146_144_118 || (search 4 119 dd_151_148_146_144_119 || (search 4 120 dd_151_148_146_144_120 || (search 4 121 dd_151_148_146_144_121 || (search 4 122 dd_151_148_146_144_122 || (search 4 123 dd_151_148_146_144_123 || (search 4 124 dd_151_148_146_144_124 || (search 4 125 dd_151_148_146_144_125 || (search 4 126 dd_151_148_146_144_126 || (search 4 127 dd_151_148_146_144_127 || (search 4 128 dd_151_148_146_144_128 || (search 4 129 dd_151_148_146_144_129 || (search 4 130 dd_151_148_146_144_130 || (search 4 131 dd_151_148_146_144_131 || (search 4 132 dd_151_148_146_144_132 || (search 4 133 dd_151_148_146_144_133 || (search 4 134 dd_151_148_146_144_134 || (search 4 135 dd_151_148_146_144_135 || (search 4 136 dd_151_148_146_144_136 || (search 4 137 dd_151_148_146_144_137 || (search 4 138 dd_151_148_146_144_138 || (search 4 140 dd_151_148_146_144_140 || (false))))))))))))))))))))))))))) = false
-  rw [reject_151_148_146_144_114.down, reject_151_148_146_144_115.down, reject_151_148_146_144_116.down, reject_151_148_146_144_117.down, reject_151_148_146_144_118.down, reject_151_148_146_144_119.down, reject_151_148_146_144_120.down, reject_151_148_146_144_121.down, reject_151_148_146_144_122.down, reject_151_148_146_144_123.down, reject_151_148_146_144_124.down, reject_151_148_146_144_125.down, reject_151_148_146_144_126.down, reject_151_148_146_144_127.down, reject_151_148_146_144_128.down, reject_151_148_146_144_129.down, reject_151_148_146_144_130.down, reject_151_148_146_144_131.down, reject_151_148_146_144_132.down, reject_151_148_146_144_133.down, reject_151_148_146_144_134.down, reject_151_148_146_144_135.down, reject_151_148_146_144_136.down, reject_151_148_146_144_137.down, reject_151_148_146_144_138.down, reject_151_148_146_144_140.down]
-  rfl⟩
+private def reject_151_148_146_144 : P 5 144 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,140] (by decide +kernel) ⟨reject_151_148_146_144_114, reject_151_148_146_144_115, reject_151_148_146_144_116, reject_151_148_146_144_117, reject_151_148_146_144_118, reject_151_148_146_144_119, reject_151_148_146_144_120, reject_151_148_146_144_121, reject_151_148_146_144_122, reject_151_148_146_144_123, reject_151_148_146_144_124, reject_151_148_146_144_125, reject_151_148_146_144_126, reject_151_148_146_144_127, reject_151_148_146_144_128, reject_151_148_146_144_129, reject_151_148_146_144_130, reject_151_148_146_144_131, reject_151_148_146_144_132, reject_151_148_146_144_133, reject_151_148_146_144_134, reject_151_148_146_144_135, reject_151_148_146_144_136, reject_151_148_146_144_137, reject_151_148_146_144_138, reject_151_148_146_144_140⟩⟩
 
 private def dd_151_148_146_145 : ℕ := extend dd_151_148_146 145
 
-private def dd_151_148_146_145_114 : ℕ := extend dd_151_148_146_145 114
+private def reject_151_148_146_145_114 : P 4 114 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_114 : PLift (search 4 114 dd_151_148_146_145_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_115 : P 4 115 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_115 : ℕ := extend dd_151_148_146_145 115
+private def reject_151_148_146_145_116 : P 4 116 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_115 : PLift (search 4 115 dd_151_148_146_145_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_117 : P 4 117 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_116 : ℕ := extend dd_151_148_146_145 116
+private def reject_151_148_146_145_118 : P 4 118 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_116 : PLift (search 4 116 dd_151_148_146_145_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_119 : P 4 119 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_117 : ℕ := extend dd_151_148_146_145 117
+private def reject_151_148_146_145_120 : P 4 120 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_117 : PLift (search 4 117 dd_151_148_146_145_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_121 : P 4 121 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_118 : ℕ := extend dd_151_148_146_145 118
+private def reject_151_148_146_145_122 : P 4 122 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_118 : PLift (search 4 118 dd_151_148_146_145_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_123 : P 4 123 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_119 : ℕ := extend dd_151_148_146_145 119
+private def reject_151_148_146_145_124 : P 4 124 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_119 : PLift (search 4 119 dd_151_148_146_145_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_125 : P 4 125 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_120 : ℕ := extend dd_151_148_146_145 120
+private def reject_151_148_146_145_126 : P 4 126 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_120 : PLift (search 4 120 dd_151_148_146_145_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_127 : P 4 127 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_121 : ℕ := extend dd_151_148_146_145 121
+private def reject_151_148_146_145_128 : P 4 128 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_121 : PLift (search 4 121 dd_151_148_146_145_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_129 : P 4 129 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_122 : ℕ := extend dd_151_148_146_145 122
+private def reject_151_148_146_145_130 : P 4 130 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_122 : PLift (search 4 122 dd_151_148_146_145_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_131 : P 4 131 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_123 : ℕ := extend dd_151_148_146_145 123
+private def reject_151_148_146_145_132 : P 4 132 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_123 : PLift (search 4 123 dd_151_148_146_145_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_133 : P 4 133 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_124 : ℕ := extend dd_151_148_146_145 124
+private def reject_151_148_146_145_134 : P 4 134 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_124 : PLift (search 4 124 dd_151_148_146_145_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_135 : P 4 135 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_125 : ℕ := extend dd_151_148_146_145 125
+private def reject_151_148_146_145_136 : P 4 136 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_125 : PLift (search 4 125 dd_151_148_146_145_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_137 : P 4 137 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_126 : ℕ := extend dd_151_148_146_145 126
+private def reject_151_148_146_145_138 : P 4 138 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_126 : PLift (search 4 126 dd_151_148_146_145_126 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_139 : P 4 139 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_127 : ℕ := extend dd_151_148_146_145 127
+private def reject_151_148_146_145_141 : P 4 141 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_127 : PLift (search 4 127 dd_151_148_146_145_127 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_146_145_144 : P 4 144 dd_151_148_146_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_146_145_128 : ℕ := extend dd_151_148_146_145 128
+private def reject_151_148_146_145 : P 5 145 dd_151_148_146 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,141,144] (by decide +kernel) ⟨reject_151_148_146_145_114, reject_151_148_146_145_115, reject_151_148_146_145_116, reject_151_148_146_145_117, reject_151_148_146_145_118, reject_151_148_146_145_119, reject_151_148_146_145_120, reject_151_148_146_145_121, reject_151_148_146_145_122, reject_151_148_146_145_123, reject_151_148_146_145_124, reject_151_148_146_145_125, reject_151_148_146_145_126, reject_151_148_146_145_127, reject_151_148_146_145_128, reject_151_148_146_145_129, reject_151_148_146_145_130, reject_151_148_146_145_131, reject_151_148_146_145_132, reject_151_148_146_145_133, reject_151_148_146_145_134, reject_151_148_146_145_135, reject_151_148_146_145_136, reject_151_148_146_145_137, reject_151_148_146_145_138, reject_151_148_146_145_139, reject_151_148_146_145_141, reject_151_148_146_145_144⟩⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_128 : PLift (search 4 128 dd_151_148_146_145_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_129 : ℕ := extend dd_151_148_146_145 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_129 : PLift (search 4 129 dd_151_148_146_145_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_130 : ℕ := extend dd_151_148_146_145 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_130 : PLift (search 4 130 dd_151_148_146_145_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_131 : ℕ := extend dd_151_148_146_145 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_131 : PLift (search 4 131 dd_151_148_146_145_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_132 : ℕ := extend dd_151_148_146_145 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_132 : PLift (search 4 132 dd_151_148_146_145_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_133 : ℕ := extend dd_151_148_146_145 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_133 : PLift (search 4 133 dd_151_148_146_145_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_134 : ℕ := extend dd_151_148_146_145 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_134 : PLift (search 4 134 dd_151_148_146_145_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_135 : ℕ := extend dd_151_148_146_145 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_135 : PLift (search 4 135 dd_151_148_146_145_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_136 : ℕ := extend dd_151_148_146_145 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_136 : PLift (search 4 136 dd_151_148_146_145_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_137 : ℕ := extend dd_151_148_146_145 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_137 : PLift (search 4 137 dd_151_148_146_145_137 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_138 : ℕ := extend dd_151_148_146_145 138
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_138 : PLift (search 4 138 dd_151_148_146_145_138 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_139 : ℕ := extend dd_151_148_146_145 139
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_139 : PLift (search 4 139 dd_151_148_146_145_139 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_141 : ℕ := extend dd_151_148_146_145 141
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_141 : PLift (search 4 141 dd_151_148_146_145_141 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_146_145_144 : ℕ := extend dd_151_148_146_145 144
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145_144 : PLift (search 4 144 dd_151_148_146_145_144 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146_145 : PLift (search 5 145 dd_151_148_146_145 = false) := ⟨by
-  change (search 4 114 dd_151_148_146_145_114 || (search 4 115 dd_151_148_146_145_115 || (search 4 116 dd_151_148_146_145_116 || (search 4 117 dd_151_148_146_145_117 || (search 4 118 dd_151_148_146_145_118 || (search 4 119 dd_151_148_146_145_119 || (search 4 120 dd_151_148_146_145_120 || (search 4 121 dd_151_148_146_145_121 || (search 4 122 dd_151_148_146_145_122 || (search 4 123 dd_151_148_146_145_123 || (search 4 124 dd_151_148_146_145_124 || (search 4 125 dd_151_148_146_145_125 || (search 4 126 dd_151_148_146_145_126 || (search 4 127 dd_151_148_146_145_127 || (search 4 128 dd_151_148_146_145_128 || (search 4 129 dd_151_148_146_145_129 || (search 4 130 dd_151_148_146_145_130 || (search 4 131 dd_151_148_146_145_131 || (search 4 132 dd_151_148_146_145_132 || (search 4 133 dd_151_148_146_145_133 || (search 4 134 dd_151_148_146_145_134 || (search 4 135 dd_151_148_146_145_135 || (search 4 136 dd_151_148_146_145_136 || (search 4 137 dd_151_148_146_145_137 || (search 4 138 dd_151_148_146_145_138 || (search 4 139 dd_151_148_146_145_139 || (search 4 141 dd_151_148_146_145_141 || (search 4 144 dd_151_148_146_145_144 || (false))))))))))))))))))))))))))))) = false
-  rw [reject_151_148_146_145_114.down, reject_151_148_146_145_115.down, reject_151_148_146_145_116.down, reject_151_148_146_145_117.down, reject_151_148_146_145_118.down, reject_151_148_146_145_119.down, reject_151_148_146_145_120.down, reject_151_148_146_145_121.down, reject_151_148_146_145_122.down, reject_151_148_146_145_123.down, reject_151_148_146_145_124.down, reject_151_148_146_145_125.down, reject_151_148_146_145_126.down, reject_151_148_146_145_127.down, reject_151_148_146_145_128.down, reject_151_148_146_145_129.down, reject_151_148_146_145_130.down, reject_151_148_146_145_131.down, reject_151_148_146_145_132.down, reject_151_148_146_145_133.down, reject_151_148_146_145_134.down, reject_151_148_146_145_135.down, reject_151_148_146_145_136.down, reject_151_148_146_145_137.down, reject_151_148_146_145_138.down, reject_151_148_146_145_139.down, reject_151_148_146_145_141.down, reject_151_148_146_145_144.down]
-  rfl⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_146 : PLift (search 6 146 dd_151_148_146 = false) := ⟨by
-  change (search 5 129 dd_151_148_146_129 || (search 5 130 dd_151_148_146_130 || (search 5 131 dd_151_148_146_131 || (search 5 132 dd_151_148_146_132 || (search 5 133 dd_151_148_146_133 || (search 5 134 dd_151_148_146_134 || (search 5 135 dd_151_148_146_135 || (search 5 136 dd_151_148_146_136 || (search 5 137 dd_151_148_146_137 || (search 5 138 dd_151_148_146_138 || (search 5 139 dd_151_148_146_139 || (search 5 140 dd_151_148_146_140 || (search 5 141 dd_151_148_146_141 || (search 5 142 dd_151_148_146_142 || (search 5 144 dd_151_148_146_144 || (search 5 145 dd_151_148_146_145 || (false))))))))))))))))) = false
-  rw [reject_151_148_146_129.down, reject_151_148_146_130.down, reject_151_148_146_131.down, reject_151_148_146_132.down, reject_151_148_146_133.down, reject_151_148_146_134.down, reject_151_148_146_135.down, reject_151_148_146_136.down, reject_151_148_146_137.down, reject_151_148_146_138.down, reject_151_148_146_139.down, reject_151_148_146_140.down, reject_151_148_146_141.down, reject_151_148_146_142.down, reject_151_148_146_144.down, reject_151_148_146_145.down]
-  rfl⟩
+private def reject_151_148_146 : P 6 146 dd_151_148 := ⟨node [129,130,131,132,133,134,135,136,137,138,139,140,141,142,144,145] (by decide +kernel) ⟨reject_151_148_146_129, reject_151_148_146_130, reject_151_148_146_131, reject_151_148_146_132, reject_151_148_146_133, reject_151_148_146_134, reject_151_148_146_135, reject_151_148_146_136, reject_151_148_146_137, reject_151_148_146_138, reject_151_148_146_139, reject_151_148_146_140, reject_151_148_146_141, reject_151_148_146_142, reject_151_148_146_144, reject_151_148_146_145⟩⟩
 
 private def dd_151_148_147 : ℕ := extend dd_151_148 147
 
 private def dd_151_148_147_129 : ℕ := extend dd_151_148_147 129
 
-private def dd_151_148_147_129_114 : ℕ := extend dd_151_148_147_129 114
+private def reject_151_148_147_129_114 : P 4 114 dd_151_148_147_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129_114 : PLift (search 4 114 dd_151_148_147_129_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_129_115 : P 4 115 dd_151_148_147_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_129_115 : ℕ := extend dd_151_148_147_129 115
+private def reject_151_148_147_129_116 : P 4 116 dd_151_148_147_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129_115 : PLift (search 4 115 dd_151_148_147_129_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_129_117 : P 4 117 dd_151_148_147_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_129_116 : ℕ := extend dd_151_148_147_129 116
+private def reject_151_148_147_129_118 : P 4 118 dd_151_148_147_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129_116 : PLift (search 4 116 dd_151_148_147_129_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_129_119 : P 4 119 dd_151_148_147_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_129_117 : ℕ := extend dd_151_148_147_129 117
+private def reject_151_148_147_129_120 : P 4 120 dd_151_148_147_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129_117 : PLift (search 4 117 dd_151_148_147_129_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_129_121 : P 4 121 dd_151_148_147_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_129_118 : ℕ := extend dd_151_148_147_129 118
+private def reject_151_148_147_129_122 : P 4 122 dd_151_148_147_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129_118 : PLift (search 4 118 dd_151_148_147_129_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_129_123 : P 4 123 dd_151_148_147_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_129_119 : ℕ := extend dd_151_148_147_129 119
+private def reject_151_148_147_129_124 : P 4 124 dd_151_148_147_129 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129_119 : PLift (search 4 119 dd_151_148_147_129_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_129_127 : P 4 127 dd_151_148_147_129 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_129_120 : ℕ := extend dd_151_148_147_129 120
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129_120 : PLift (search 4 120 dd_151_148_147_129_120 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_129_121 : ℕ := extend dd_151_148_147_129 121
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129_121 : PLift (search 4 121 dd_151_148_147_129_121 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_129_122 : ℕ := extend dd_151_148_147_129 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129_122 : PLift (search 4 122 dd_151_148_147_129_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_129_123 : ℕ := extend dd_151_148_147_129 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129_123 : PLift (search 4 123 dd_151_148_147_129_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_129_124 : ℕ := extend dd_151_148_147_129 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129_124 : PLift (search 4 124 dd_151_148_147_129_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_129_127 : ℕ := extend dd_151_148_147_129 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129_127 : PLift (search 4 127 dd_151_148_147_129_127 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_129 : PLift (search 5 129 dd_151_148_147_129 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_129_114 || (search 4 115 dd_151_148_147_129_115 || (search 4 116 dd_151_148_147_129_116 || (search 4 117 dd_151_148_147_129_117 || (search 4 118 dd_151_148_147_129_118 || (search 4 119 dd_151_148_147_129_119 || (search 4 120 dd_151_148_147_129_120 || (search 4 121 dd_151_148_147_129_121 || (search 4 122 dd_151_148_147_129_122 || (search 4 123 dd_151_148_147_129_123 || (search 4 124 dd_151_148_147_129_124 || (search 4 127 dd_151_148_147_129_127 || (false))))))))))))) = false
-  rw [reject_151_148_147_129_114.down, reject_151_148_147_129_115.down, reject_151_148_147_129_116.down, reject_151_148_147_129_117.down, reject_151_148_147_129_118.down, reject_151_148_147_129_119.down, reject_151_148_147_129_120.down, reject_151_148_147_129_121.down, reject_151_148_147_129_122.down, reject_151_148_147_129_123.down, reject_151_148_147_129_124.down, reject_151_148_147_129_127.down]
-  rfl⟩
+private def reject_151_148_147_129 : P 5 129 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,127] (by decide +kernel) ⟨reject_151_148_147_129_114, reject_151_148_147_129_115, reject_151_148_147_129_116, reject_151_148_147_129_117, reject_151_148_147_129_118, reject_151_148_147_129_119, reject_151_148_147_129_120, reject_151_148_147_129_121, reject_151_148_147_129_122, reject_151_148_147_129_123, reject_151_148_147_129_124, reject_151_148_147_129_127⟩⟩
 
 private def dd_151_148_147_130 : ℕ := extend dd_151_148_147 130
 
-private def dd_151_148_147_130_114 : ℕ := extend dd_151_148_147_130 114
+private def reject_151_148_147_130_114 : P 4 114 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_114 : PLift (search 4 114 dd_151_148_147_130_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_130_115 : P 4 115 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_130_115 : ℕ := extend dd_151_148_147_130 115
+private def reject_151_148_147_130_116 : P 4 116 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_115 : PLift (search 4 115 dd_151_148_147_130_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_130_117 : P 4 117 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_130_116 : ℕ := extend dd_151_148_147_130 116
+private def reject_151_148_147_130_118 : P 4 118 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_116 : PLift (search 4 116 dd_151_148_147_130_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_130_119 : P 4 119 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_130_117 : ℕ := extend dd_151_148_147_130 117
+private def reject_151_148_147_130_120 : P 4 120 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_117 : PLift (search 4 117 dd_151_148_147_130_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_130_121 : P 4 121 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_130_118 : ℕ := extend dd_151_148_147_130 118
+private def reject_151_148_147_130_122 : P 4 122 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_118 : PLift (search 4 118 dd_151_148_147_130_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_130_123 : P 4 123 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_130_119 : ℕ := extend dd_151_148_147_130 119
+private def reject_151_148_147_130_124 : P 4 124 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_119 : PLift (search 4 119 dd_151_148_147_130_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_130_125 : P 4 125 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_130_120 : ℕ := extend dd_151_148_147_130 120
+private def reject_151_148_147_130_128 : P 4 128 dd_151_148_147_130 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_120 : PLift (search 4 120 dd_151_148_147_130_120 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_130_121 : ℕ := extend dd_151_148_147_130 121
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_121 : PLift (search 4 121 dd_151_148_147_130_121 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_130_122 : ℕ := extend dd_151_148_147_130 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_122 : PLift (search 4 122 dd_151_148_147_130_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_130_123 : ℕ := extend dd_151_148_147_130 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_123 : PLift (search 4 123 dd_151_148_147_130_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_130_124 : ℕ := extend dd_151_148_147_130 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_124 : PLift (search 4 124 dd_151_148_147_130_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_130_125 : ℕ := extend dd_151_148_147_130 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_125 : PLift (search 4 125 dd_151_148_147_130_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_130_128 : ℕ := extend dd_151_148_147_130 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130_128 : PLift (search 4 128 dd_151_148_147_130_128 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_130 : PLift (search 5 130 dd_151_148_147_130 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_130_114 || (search 4 115 dd_151_148_147_130_115 || (search 4 116 dd_151_148_147_130_116 || (search 4 117 dd_151_148_147_130_117 || (search 4 118 dd_151_148_147_130_118 || (search 4 119 dd_151_148_147_130_119 || (search 4 120 dd_151_148_147_130_120 || (search 4 121 dd_151_148_147_130_121 || (search 4 122 dd_151_148_147_130_122 || (search 4 123 dd_151_148_147_130_123 || (search 4 124 dd_151_148_147_130_124 || (search 4 125 dd_151_148_147_130_125 || (search 4 128 dd_151_148_147_130_128 || (false)))))))))))))) = false
-  rw [reject_151_148_147_130_114.down, reject_151_148_147_130_115.down, reject_151_148_147_130_116.down, reject_151_148_147_130_117.down, reject_151_148_147_130_118.down, reject_151_148_147_130_119.down, reject_151_148_147_130_120.down, reject_151_148_147_130_121.down, reject_151_148_147_130_122.down, reject_151_148_147_130_123.down, reject_151_148_147_130_124.down, reject_151_148_147_130_125.down, reject_151_148_147_130_128.down]
-  rfl⟩
+private def reject_151_148_147_130 : P 5 130 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,128] (by decide +kernel) ⟨reject_151_148_147_130_114, reject_151_148_147_130_115, reject_151_148_147_130_116, reject_151_148_147_130_117, reject_151_148_147_130_118, reject_151_148_147_130_119, reject_151_148_147_130_120, reject_151_148_147_130_121, reject_151_148_147_130_122, reject_151_148_147_130_123, reject_151_148_147_130_124, reject_151_148_147_130_125, reject_151_148_147_130_128⟩⟩
 
 private def dd_151_148_147_131 : ℕ := extend dd_151_148_147 131
 
-private def dd_151_148_147_131_114 : ℕ := extend dd_151_148_147_131 114
+private def reject_151_148_147_131_114 : P 4 114 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_114 : PLift (search 4 114 dd_151_148_147_131_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_131_115 : P 4 115 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_131_115 : ℕ := extend dd_151_148_147_131 115
+private def reject_151_148_147_131_116 : P 4 116 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_115 : PLift (search 4 115 dd_151_148_147_131_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_131_117 : P 4 117 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_131_116 : ℕ := extend dd_151_148_147_131 116
+private def reject_151_148_147_131_118 : P 4 118 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_116 : PLift (search 4 116 dd_151_148_147_131_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_131_119 : P 4 119 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_131_117 : ℕ := extend dd_151_148_147_131 117
+private def reject_151_148_147_131_120 : P 4 120 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_117 : PLift (search 4 117 dd_151_148_147_131_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_131_121 : P 4 121 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_131_118 : ℕ := extend dd_151_148_147_131 118
+private def reject_151_148_147_131_122 : P 4 122 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_118 : PLift (search 4 118 dd_151_148_147_131_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_131_123 : P 4 123 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_131_119 : ℕ := extend dd_151_148_147_131 119
+private def reject_151_148_147_131_124 : P 4 124 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_119 : PLift (search 4 119 dd_151_148_147_131_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_131_125 : P 4 125 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_131_120 : ℕ := extend dd_151_148_147_131 120
+private def reject_151_148_147_131_126 : P 4 126 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_120 : PLift (search 4 120 dd_151_148_147_131_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_131_129 : P 4 129 dd_151_148_147_131 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_131_121 : ℕ := extend dd_151_148_147_131 121
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_121 : PLift (search 4 121 dd_151_148_147_131_121 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_131_122 : ℕ := extend dd_151_148_147_131 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_122 : PLift (search 4 122 dd_151_148_147_131_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_131_123 : ℕ := extend dd_151_148_147_131 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_123 : PLift (search 4 123 dd_151_148_147_131_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_131_124 : ℕ := extend dd_151_148_147_131 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_124 : PLift (search 4 124 dd_151_148_147_131_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_131_125 : ℕ := extend dd_151_148_147_131 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_125 : PLift (search 4 125 dd_151_148_147_131_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_131_126 : ℕ := extend dd_151_148_147_131 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_126 : PLift (search 4 126 dd_151_148_147_131_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_131_129 : ℕ := extend dd_151_148_147_131 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131_129 : PLift (search 4 129 dd_151_148_147_131_129 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_131 : PLift (search 5 131 dd_151_148_147_131 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_131_114 || (search 4 115 dd_151_148_147_131_115 || (search 4 116 dd_151_148_147_131_116 || (search 4 117 dd_151_148_147_131_117 || (search 4 118 dd_151_148_147_131_118 || (search 4 119 dd_151_148_147_131_119 || (search 4 120 dd_151_148_147_131_120 || (search 4 121 dd_151_148_147_131_121 || (search 4 122 dd_151_148_147_131_122 || (search 4 123 dd_151_148_147_131_123 || (search 4 124 dd_151_148_147_131_124 || (search 4 125 dd_151_148_147_131_125 || (search 4 126 dd_151_148_147_131_126 || (search 4 129 dd_151_148_147_131_129 || (false))))))))))))))) = false
-  rw [reject_151_148_147_131_114.down, reject_151_148_147_131_115.down, reject_151_148_147_131_116.down, reject_151_148_147_131_117.down, reject_151_148_147_131_118.down, reject_151_148_147_131_119.down, reject_151_148_147_131_120.down, reject_151_148_147_131_121.down, reject_151_148_147_131_122.down, reject_151_148_147_131_123.down, reject_151_148_147_131_124.down, reject_151_148_147_131_125.down, reject_151_148_147_131_126.down, reject_151_148_147_131_129.down]
-  rfl⟩
+private def reject_151_148_147_131 : P 5 131 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,129] (by decide +kernel) ⟨reject_151_148_147_131_114, reject_151_148_147_131_115, reject_151_148_147_131_116, reject_151_148_147_131_117, reject_151_148_147_131_118, reject_151_148_147_131_119, reject_151_148_147_131_120, reject_151_148_147_131_121, reject_151_148_147_131_122, reject_151_148_147_131_123, reject_151_148_147_131_124, reject_151_148_147_131_125, reject_151_148_147_131_126, reject_151_148_147_131_129⟩⟩
 
 private def dd_151_148_147_132 : ℕ := extend dd_151_148_147 132
 
-private def dd_151_148_147_132_114 : ℕ := extend dd_151_148_147_132 114
+private def reject_151_148_147_132_114 : P 4 114 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_114 : PLift (search 4 114 dd_151_148_147_132_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_132_115 : P 4 115 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_132_115 : ℕ := extend dd_151_148_147_132 115
+private def reject_151_148_147_132_116 : P 4 116 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_115 : PLift (search 4 115 dd_151_148_147_132_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_132_117 : P 4 117 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_132_116 : ℕ := extend dd_151_148_147_132 116
+private def reject_151_148_147_132_118 : P 4 118 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_116 : PLift (search 4 116 dd_151_148_147_132_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_132_119 : P 4 119 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_132_117 : ℕ := extend dd_151_148_147_132 117
+private def reject_151_148_147_132_120 : P 4 120 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_117 : PLift (search 4 117 dd_151_148_147_132_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_132_121 : P 4 121 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_132_118 : ℕ := extend dd_151_148_147_132 118
+private def reject_151_148_147_132_122 : P 4 122 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_118 : PLift (search 4 118 dd_151_148_147_132_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_132_123 : P 4 123 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_132_119 : ℕ := extend dd_151_148_147_132 119
+private def reject_151_148_147_132_124 : P 4 124 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_119 : PLift (search 4 119 dd_151_148_147_132_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_132_125 : P 4 125 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_132_120 : ℕ := extend dd_151_148_147_132 120
+private def reject_151_148_147_132_126 : P 4 126 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_120 : PLift (search 4 120 dd_151_148_147_132_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_132_127 : P 4 127 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_132_121 : ℕ := extend dd_151_148_147_132 121
+private def reject_151_148_147_132_130 : P 4 130 dd_151_148_147_132 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_121 : PLift (search 4 121 dd_151_148_147_132_121 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_132_122 : ℕ := extend dd_151_148_147_132 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_122 : PLift (search 4 122 dd_151_148_147_132_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_132_123 : ℕ := extend dd_151_148_147_132 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_123 : PLift (search 4 123 dd_151_148_147_132_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_132_124 : ℕ := extend dd_151_148_147_132 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_124 : PLift (search 4 124 dd_151_148_147_132_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_132_125 : ℕ := extend dd_151_148_147_132 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_125 : PLift (search 4 125 dd_151_148_147_132_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_132_126 : ℕ := extend dd_151_148_147_132 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_126 : PLift (search 4 126 dd_151_148_147_132_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_132_127 : ℕ := extend dd_151_148_147_132 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_127 : PLift (search 4 127 dd_151_148_147_132_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_132_130 : ℕ := extend dd_151_148_147_132 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132_130 : PLift (search 4 130 dd_151_148_147_132_130 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_132 : PLift (search 5 132 dd_151_148_147_132 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_132_114 || (search 4 115 dd_151_148_147_132_115 || (search 4 116 dd_151_148_147_132_116 || (search 4 117 dd_151_148_147_132_117 || (search 4 118 dd_151_148_147_132_118 || (search 4 119 dd_151_148_147_132_119 || (search 4 120 dd_151_148_147_132_120 || (search 4 121 dd_151_148_147_132_121 || (search 4 122 dd_151_148_147_132_122 || (search 4 123 dd_151_148_147_132_123 || (search 4 124 dd_151_148_147_132_124 || (search 4 125 dd_151_148_147_132_125 || (search 4 126 dd_151_148_147_132_126 || (search 4 127 dd_151_148_147_132_127 || (search 4 130 dd_151_148_147_132_130 || (false)))))))))))))))) = false
-  rw [reject_151_148_147_132_114.down, reject_151_148_147_132_115.down, reject_151_148_147_132_116.down, reject_151_148_147_132_117.down, reject_151_148_147_132_118.down, reject_151_148_147_132_119.down, reject_151_148_147_132_120.down, reject_151_148_147_132_121.down, reject_151_148_147_132_122.down, reject_151_148_147_132_123.down, reject_151_148_147_132_124.down, reject_151_148_147_132_125.down, reject_151_148_147_132_126.down, reject_151_148_147_132_127.down, reject_151_148_147_132_130.down]
-  rfl⟩
+private def reject_151_148_147_132 : P 5 132 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,130] (by decide +kernel) ⟨reject_151_148_147_132_114, reject_151_148_147_132_115, reject_151_148_147_132_116, reject_151_148_147_132_117, reject_151_148_147_132_118, reject_151_148_147_132_119, reject_151_148_147_132_120, reject_151_148_147_132_121, reject_151_148_147_132_122, reject_151_148_147_132_123, reject_151_148_147_132_124, reject_151_148_147_132_125, reject_151_148_147_132_126, reject_151_148_147_132_127, reject_151_148_147_132_130⟩⟩
 
 private def dd_151_148_147_133 : ℕ := extend dd_151_148_147 133
 
-private def dd_151_148_147_133_114 : ℕ := extend dd_151_148_147_133 114
+private def reject_151_148_147_133_114 : P 4 114 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_114 : PLift (search 4 114 dd_151_148_147_133_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_133_115 : P 4 115 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_133_115 : ℕ := extend dd_151_148_147_133 115
+private def reject_151_148_147_133_116 : P 4 116 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_115 : PLift (search 4 115 dd_151_148_147_133_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_133_117 : P 4 117 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_133_116 : ℕ := extend dd_151_148_147_133 116
+private def reject_151_148_147_133_118 : P 4 118 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_116 : PLift (search 4 116 dd_151_148_147_133_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_133_119 : P 4 119 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_133_117 : ℕ := extend dd_151_148_147_133 117
+private def reject_151_148_147_133_120 : P 4 120 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_117 : PLift (search 4 117 dd_151_148_147_133_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_133_121 : P 4 121 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_133_118 : ℕ := extend dd_151_148_147_133 118
+private def reject_151_148_147_133_122 : P 4 122 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_118 : PLift (search 4 118 dd_151_148_147_133_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_133_123 : P 4 123 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_133_119 : ℕ := extend dd_151_148_147_133 119
+private def reject_151_148_147_133_124 : P 4 124 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_119 : PLift (search 4 119 dd_151_148_147_133_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_133_125 : P 4 125 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_133_120 : ℕ := extend dd_151_148_147_133 120
+private def reject_151_148_147_133_126 : P 4 126 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_120 : PLift (search 4 120 dd_151_148_147_133_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_133_127 : P 4 127 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_133_121 : ℕ := extend dd_151_148_147_133 121
+private def reject_151_148_147_133_128 : P 4 128 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_121 : PLift (search 4 121 dd_151_148_147_133_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_133_131 : P 4 131 dd_151_148_147_133 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_133_122 : ℕ := extend dd_151_148_147_133 122
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_122 : PLift (search 4 122 dd_151_148_147_133_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_133_123 : ℕ := extend dd_151_148_147_133 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_123 : PLift (search 4 123 dd_151_148_147_133_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_133_124 : ℕ := extend dd_151_148_147_133 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_124 : PLift (search 4 124 dd_151_148_147_133_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_133_125 : ℕ := extend dd_151_148_147_133 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_125 : PLift (search 4 125 dd_151_148_147_133_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_133_126 : ℕ := extend dd_151_148_147_133 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_126 : PLift (search 4 126 dd_151_148_147_133_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_133_127 : ℕ := extend dd_151_148_147_133 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_127 : PLift (search 4 127 dd_151_148_147_133_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_133_128 : ℕ := extend dd_151_148_147_133 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_128 : PLift (search 4 128 dd_151_148_147_133_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_133_131 : ℕ := extend dd_151_148_147_133 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133_131 : PLift (search 4 131 dd_151_148_147_133_131 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_133 : PLift (search 5 133 dd_151_148_147_133 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_133_114 || (search 4 115 dd_151_148_147_133_115 || (search 4 116 dd_151_148_147_133_116 || (search 4 117 dd_151_148_147_133_117 || (search 4 118 dd_151_148_147_133_118 || (search 4 119 dd_151_148_147_133_119 || (search 4 120 dd_151_148_147_133_120 || (search 4 121 dd_151_148_147_133_121 || (search 4 122 dd_151_148_147_133_122 || (search 4 123 dd_151_148_147_133_123 || (search 4 124 dd_151_148_147_133_124 || (search 4 125 dd_151_148_147_133_125 || (search 4 126 dd_151_148_147_133_126 || (search 4 127 dd_151_148_147_133_127 || (search 4 128 dd_151_148_147_133_128 || (search 4 131 dd_151_148_147_133_131 || (false))))))))))))))))) = false
-  rw [reject_151_148_147_133_114.down, reject_151_148_147_133_115.down, reject_151_148_147_133_116.down, reject_151_148_147_133_117.down, reject_151_148_147_133_118.down, reject_151_148_147_133_119.down, reject_151_148_147_133_120.down, reject_151_148_147_133_121.down, reject_151_148_147_133_122.down, reject_151_148_147_133_123.down, reject_151_148_147_133_124.down, reject_151_148_147_133_125.down, reject_151_148_147_133_126.down, reject_151_148_147_133_127.down, reject_151_148_147_133_128.down, reject_151_148_147_133_131.down]
-  rfl⟩
+private def reject_151_148_147_133 : P 5 133 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,131] (by decide +kernel) ⟨reject_151_148_147_133_114, reject_151_148_147_133_115, reject_151_148_147_133_116, reject_151_148_147_133_117, reject_151_148_147_133_118, reject_151_148_147_133_119, reject_151_148_147_133_120, reject_151_148_147_133_121, reject_151_148_147_133_122, reject_151_148_147_133_123, reject_151_148_147_133_124, reject_151_148_147_133_125, reject_151_148_147_133_126, reject_151_148_147_133_127, reject_151_148_147_133_128, reject_151_148_147_133_131⟩⟩
 
 private def dd_151_148_147_134 : ℕ := extend dd_151_148_147 134
 
-private def dd_151_148_147_134_114 : ℕ := extend dd_151_148_147_134 114
+private def reject_151_148_147_134_114 : P 4 114 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_114 : PLift (search 4 114 dd_151_148_147_134_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_134_115 : P 4 115 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_134_115 : ℕ := extend dd_151_148_147_134 115
+private def reject_151_148_147_134_116 : P 4 116 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_115 : PLift (search 4 115 dd_151_148_147_134_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_134_117 : P 4 117 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_134_116 : ℕ := extend dd_151_148_147_134 116
+private def reject_151_148_147_134_118 : P 4 118 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_116 : PLift (search 4 116 dd_151_148_147_134_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_134_119 : P 4 119 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_134_117 : ℕ := extend dd_151_148_147_134 117
+private def reject_151_148_147_134_120 : P 4 120 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_117 : PLift (search 4 117 dd_151_148_147_134_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_134_121 : P 4 121 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_134_118 : ℕ := extend dd_151_148_147_134 118
+private def reject_151_148_147_134_122 : P 4 122 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_118 : PLift (search 4 118 dd_151_148_147_134_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_134_123 : P 4 123 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_134_119 : ℕ := extend dd_151_148_147_134 119
+private def reject_151_148_147_134_124 : P 4 124 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_119 : PLift (search 4 119 dd_151_148_147_134_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_134_125 : P 4 125 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_134_120 : ℕ := extend dd_151_148_147_134 120
+private def reject_151_148_147_134_126 : P 4 126 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_120 : PLift (search 4 120 dd_151_148_147_134_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_134_127 : P 4 127 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_134_121 : ℕ := extend dd_151_148_147_134 121
+private def reject_151_148_147_134_128 : P 4 128 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_121 : PLift (search 4 121 dd_151_148_147_134_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_134_129 : P 4 129 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_134_122 : ℕ := extend dd_151_148_147_134 122
+private def reject_151_148_147_134_132 : P 4 132 dd_151_148_147_134 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_122 : PLift (search 4 122 dd_151_148_147_134_122 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_134_123 : ℕ := extend dd_151_148_147_134 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_123 : PLift (search 4 123 dd_151_148_147_134_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_134_124 : ℕ := extend dd_151_148_147_134 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_124 : PLift (search 4 124 dd_151_148_147_134_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_134_125 : ℕ := extend dd_151_148_147_134 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_125 : PLift (search 4 125 dd_151_148_147_134_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_134_126 : ℕ := extend dd_151_148_147_134 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_126 : PLift (search 4 126 dd_151_148_147_134_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_134_127 : ℕ := extend dd_151_148_147_134 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_127 : PLift (search 4 127 dd_151_148_147_134_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_134_128 : ℕ := extend dd_151_148_147_134 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_128 : PLift (search 4 128 dd_151_148_147_134_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_134_129 : ℕ := extend dd_151_148_147_134 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_129 : PLift (search 4 129 dd_151_148_147_134_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_134_132 : ℕ := extend dd_151_148_147_134 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134_132 : PLift (search 4 132 dd_151_148_147_134_132 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_134 : PLift (search 5 134 dd_151_148_147_134 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_134_114 || (search 4 115 dd_151_148_147_134_115 || (search 4 116 dd_151_148_147_134_116 || (search 4 117 dd_151_148_147_134_117 || (search 4 118 dd_151_148_147_134_118 || (search 4 119 dd_151_148_147_134_119 || (search 4 120 dd_151_148_147_134_120 || (search 4 121 dd_151_148_147_134_121 || (search 4 122 dd_151_148_147_134_122 || (search 4 123 dd_151_148_147_134_123 || (search 4 124 dd_151_148_147_134_124 || (search 4 125 dd_151_148_147_134_125 || (search 4 126 dd_151_148_147_134_126 || (search 4 127 dd_151_148_147_134_127 || (search 4 128 dd_151_148_147_134_128 || (search 4 129 dd_151_148_147_134_129 || (search 4 132 dd_151_148_147_134_132 || (false)))))))))))))))))) = false
-  rw [reject_151_148_147_134_114.down, reject_151_148_147_134_115.down, reject_151_148_147_134_116.down, reject_151_148_147_134_117.down, reject_151_148_147_134_118.down, reject_151_148_147_134_119.down, reject_151_148_147_134_120.down, reject_151_148_147_134_121.down, reject_151_148_147_134_122.down, reject_151_148_147_134_123.down, reject_151_148_147_134_124.down, reject_151_148_147_134_125.down, reject_151_148_147_134_126.down, reject_151_148_147_134_127.down, reject_151_148_147_134_128.down, reject_151_148_147_134_129.down, reject_151_148_147_134_132.down]
-  rfl⟩
+private def reject_151_148_147_134 : P 5 134 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,132] (by decide +kernel) ⟨reject_151_148_147_134_114, reject_151_148_147_134_115, reject_151_148_147_134_116, reject_151_148_147_134_117, reject_151_148_147_134_118, reject_151_148_147_134_119, reject_151_148_147_134_120, reject_151_148_147_134_121, reject_151_148_147_134_122, reject_151_148_147_134_123, reject_151_148_147_134_124, reject_151_148_147_134_125, reject_151_148_147_134_126, reject_151_148_147_134_127, reject_151_148_147_134_128, reject_151_148_147_134_129, reject_151_148_147_134_132⟩⟩
 
 private def dd_151_148_147_135 : ℕ := extend dd_151_148_147 135
 
-private def dd_151_148_147_135_114 : ℕ := extend dd_151_148_147_135 114
+private def reject_151_148_147_135_114 : P 4 114 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_114 : PLift (search 4 114 dd_151_148_147_135_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_135_115 : P 4 115 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_135_115 : ℕ := extend dd_151_148_147_135 115
+private def reject_151_148_147_135_116 : P 4 116 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_115 : PLift (search 4 115 dd_151_148_147_135_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_135_117 : P 4 117 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_135_116 : ℕ := extend dd_151_148_147_135 116
+private def reject_151_148_147_135_118 : P 4 118 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_116 : PLift (search 4 116 dd_151_148_147_135_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_135_119 : P 4 119 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_135_117 : ℕ := extend dd_151_148_147_135 117
+private def reject_151_148_147_135_120 : P 4 120 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_117 : PLift (search 4 117 dd_151_148_147_135_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_135_121 : P 4 121 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_135_118 : ℕ := extend dd_151_148_147_135 118
+private def reject_151_148_147_135_122 : P 4 122 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_118 : PLift (search 4 118 dd_151_148_147_135_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_135_123 : P 4 123 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_135_119 : ℕ := extend dd_151_148_147_135 119
+private def reject_151_148_147_135_124 : P 4 124 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_119 : PLift (search 4 119 dd_151_148_147_135_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_135_125 : P 4 125 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_135_120 : ℕ := extend dd_151_148_147_135 120
+private def reject_151_148_147_135_126 : P 4 126 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_120 : PLift (search 4 120 dd_151_148_147_135_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_135_127 : P 4 127 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_135_121 : ℕ := extend dd_151_148_147_135 121
+private def reject_151_148_147_135_128 : P 4 128 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_121 : PLift (search 4 121 dd_151_148_147_135_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_135_129 : P 4 129 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_135_122 : ℕ := extend dd_151_148_147_135 122
+private def reject_151_148_147_135_130 : P 4 130 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_122 : PLift (search 4 122 dd_151_148_147_135_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_135_133 : P 4 133 dd_151_148_147_135 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_135_123 : ℕ := extend dd_151_148_147_135 123
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_123 : PLift (search 4 123 dd_151_148_147_135_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_135_124 : ℕ := extend dd_151_148_147_135 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_124 : PLift (search 4 124 dd_151_148_147_135_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_135_125 : ℕ := extend dd_151_148_147_135 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_125 : PLift (search 4 125 dd_151_148_147_135_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_135_126 : ℕ := extend dd_151_148_147_135 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_126 : PLift (search 4 126 dd_151_148_147_135_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_135_127 : ℕ := extend dd_151_148_147_135 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_127 : PLift (search 4 127 dd_151_148_147_135_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_135_128 : ℕ := extend dd_151_148_147_135 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_128 : PLift (search 4 128 dd_151_148_147_135_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_135_129 : ℕ := extend dd_151_148_147_135 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_129 : PLift (search 4 129 dd_151_148_147_135_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_135_130 : ℕ := extend dd_151_148_147_135 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_130 : PLift (search 4 130 dd_151_148_147_135_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_135_133 : ℕ := extend dd_151_148_147_135 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135_133 : PLift (search 4 133 dd_151_148_147_135_133 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_135 : PLift (search 5 135 dd_151_148_147_135 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_135_114 || (search 4 115 dd_151_148_147_135_115 || (search 4 116 dd_151_148_147_135_116 || (search 4 117 dd_151_148_147_135_117 || (search 4 118 dd_151_148_147_135_118 || (search 4 119 dd_151_148_147_135_119 || (search 4 120 dd_151_148_147_135_120 || (search 4 121 dd_151_148_147_135_121 || (search 4 122 dd_151_148_147_135_122 || (search 4 123 dd_151_148_147_135_123 || (search 4 124 dd_151_148_147_135_124 || (search 4 125 dd_151_148_147_135_125 || (search 4 126 dd_151_148_147_135_126 || (search 4 127 dd_151_148_147_135_127 || (search 4 128 dd_151_148_147_135_128 || (search 4 129 dd_151_148_147_135_129 || (search 4 130 dd_151_148_147_135_130 || (search 4 133 dd_151_148_147_135_133 || (false))))))))))))))))))) = false
-  rw [reject_151_148_147_135_114.down, reject_151_148_147_135_115.down, reject_151_148_147_135_116.down, reject_151_148_147_135_117.down, reject_151_148_147_135_118.down, reject_151_148_147_135_119.down, reject_151_148_147_135_120.down, reject_151_148_147_135_121.down, reject_151_148_147_135_122.down, reject_151_148_147_135_123.down, reject_151_148_147_135_124.down, reject_151_148_147_135_125.down, reject_151_148_147_135_126.down, reject_151_148_147_135_127.down, reject_151_148_147_135_128.down, reject_151_148_147_135_129.down, reject_151_148_147_135_130.down, reject_151_148_147_135_133.down]
-  rfl⟩
+private def reject_151_148_147_135 : P 5 135 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,133] (by decide +kernel) ⟨reject_151_148_147_135_114, reject_151_148_147_135_115, reject_151_148_147_135_116, reject_151_148_147_135_117, reject_151_148_147_135_118, reject_151_148_147_135_119, reject_151_148_147_135_120, reject_151_148_147_135_121, reject_151_148_147_135_122, reject_151_148_147_135_123, reject_151_148_147_135_124, reject_151_148_147_135_125, reject_151_148_147_135_126, reject_151_148_147_135_127, reject_151_148_147_135_128, reject_151_148_147_135_129, reject_151_148_147_135_130, reject_151_148_147_135_133⟩⟩
 
 private def dd_151_148_147_136 : ℕ := extend dd_151_148_147 136
 
-private def dd_151_148_147_136_114 : ℕ := extend dd_151_148_147_136 114
+private def reject_151_148_147_136_114 : P 4 114 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_114 : PLift (search 4 114 dd_151_148_147_136_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_136_115 : P 4 115 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_136_115 : ℕ := extend dd_151_148_147_136 115
+private def reject_151_148_147_136_116 : P 4 116 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_115 : PLift (search 4 115 dd_151_148_147_136_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_136_117 : P 4 117 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_136_116 : ℕ := extend dd_151_148_147_136 116
+private def reject_151_148_147_136_118 : P 4 118 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_116 : PLift (search 4 116 dd_151_148_147_136_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_136_119 : P 4 119 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_136_117 : ℕ := extend dd_151_148_147_136 117
+private def reject_151_148_147_136_120 : P 4 120 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_117 : PLift (search 4 117 dd_151_148_147_136_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_136_121 : P 4 121 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_136_118 : ℕ := extend dd_151_148_147_136 118
+private def reject_151_148_147_136_122 : P 4 122 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_118 : PLift (search 4 118 dd_151_148_147_136_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_136_123 : P 4 123 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_136_119 : ℕ := extend dd_151_148_147_136 119
+private def reject_151_148_147_136_124 : P 4 124 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_119 : PLift (search 4 119 dd_151_148_147_136_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_136_125 : P 4 125 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_136_120 : ℕ := extend dd_151_148_147_136 120
+private def reject_151_148_147_136_126 : P 4 126 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_120 : PLift (search 4 120 dd_151_148_147_136_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_136_127 : P 4 127 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_136_121 : ℕ := extend dd_151_148_147_136 121
+private def reject_151_148_147_136_128 : P 4 128 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_121 : PLift (search 4 121 dd_151_148_147_136_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_136_129 : P 4 129 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_136_122 : ℕ := extend dd_151_148_147_136 122
+private def reject_151_148_147_136_130 : P 4 130 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_122 : PLift (search 4 122 dd_151_148_147_136_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_136_131 : P 4 131 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_136_123 : ℕ := extend dd_151_148_147_136 123
+private def reject_151_148_147_136_134 : P 4 134 dd_151_148_147_136 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_123 : PLift (search 4 123 dd_151_148_147_136_123 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_136_124 : ℕ := extend dd_151_148_147_136 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_124 : PLift (search 4 124 dd_151_148_147_136_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_136_125 : ℕ := extend dd_151_148_147_136 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_125 : PLift (search 4 125 dd_151_148_147_136_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_136_126 : ℕ := extend dd_151_148_147_136 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_126 : PLift (search 4 126 dd_151_148_147_136_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_136_127 : ℕ := extend dd_151_148_147_136 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_127 : PLift (search 4 127 dd_151_148_147_136_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_136_128 : ℕ := extend dd_151_148_147_136 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_128 : PLift (search 4 128 dd_151_148_147_136_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_136_129 : ℕ := extend dd_151_148_147_136 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_129 : PLift (search 4 129 dd_151_148_147_136_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_136_130 : ℕ := extend dd_151_148_147_136 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_130 : PLift (search 4 130 dd_151_148_147_136_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_136_131 : ℕ := extend dd_151_148_147_136 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_131 : PLift (search 4 131 dd_151_148_147_136_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_136_134 : ℕ := extend dd_151_148_147_136 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136_134 : PLift (search 4 134 dd_151_148_147_136_134 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_136 : PLift (search 5 136 dd_151_148_147_136 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_136_114 || (search 4 115 dd_151_148_147_136_115 || (search 4 116 dd_151_148_147_136_116 || (search 4 117 dd_151_148_147_136_117 || (search 4 118 dd_151_148_147_136_118 || (search 4 119 dd_151_148_147_136_119 || (search 4 120 dd_151_148_147_136_120 || (search 4 121 dd_151_148_147_136_121 || (search 4 122 dd_151_148_147_136_122 || (search 4 123 dd_151_148_147_136_123 || (search 4 124 dd_151_148_147_136_124 || (search 4 125 dd_151_148_147_136_125 || (search 4 126 dd_151_148_147_136_126 || (search 4 127 dd_151_148_147_136_127 || (search 4 128 dd_151_148_147_136_128 || (search 4 129 dd_151_148_147_136_129 || (search 4 130 dd_151_148_147_136_130 || (search 4 131 dd_151_148_147_136_131 || (search 4 134 dd_151_148_147_136_134 || (false)))))))))))))))))))) = false
-  rw [reject_151_148_147_136_114.down, reject_151_148_147_136_115.down, reject_151_148_147_136_116.down, reject_151_148_147_136_117.down, reject_151_148_147_136_118.down, reject_151_148_147_136_119.down, reject_151_148_147_136_120.down, reject_151_148_147_136_121.down, reject_151_148_147_136_122.down, reject_151_148_147_136_123.down, reject_151_148_147_136_124.down, reject_151_148_147_136_125.down, reject_151_148_147_136_126.down, reject_151_148_147_136_127.down, reject_151_148_147_136_128.down, reject_151_148_147_136_129.down, reject_151_148_147_136_130.down, reject_151_148_147_136_131.down, reject_151_148_147_136_134.down]
-  rfl⟩
+private def reject_151_148_147_136 : P 5 136 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,134] (by decide +kernel) ⟨reject_151_148_147_136_114, reject_151_148_147_136_115, reject_151_148_147_136_116, reject_151_148_147_136_117, reject_151_148_147_136_118, reject_151_148_147_136_119, reject_151_148_147_136_120, reject_151_148_147_136_121, reject_151_148_147_136_122, reject_151_148_147_136_123, reject_151_148_147_136_124, reject_151_148_147_136_125, reject_151_148_147_136_126, reject_151_148_147_136_127, reject_151_148_147_136_128, reject_151_148_147_136_129, reject_151_148_147_136_130, reject_151_148_147_136_131, reject_151_148_147_136_134⟩⟩
 
 private def dd_151_148_147_137 : ℕ := extend dd_151_148_147 137
 
-private def dd_151_148_147_137_114 : ℕ := extend dd_151_148_147_137 114
+private def reject_151_148_147_137_114 : P 4 114 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_114 : PLift (search 4 114 dd_151_148_147_137_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_137_115 : P 4 115 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_137_115 : ℕ := extend dd_151_148_147_137 115
+private def reject_151_148_147_137_116 : P 4 116 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_115 : PLift (search 4 115 dd_151_148_147_137_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_137_117 : P 4 117 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_137_116 : ℕ := extend dd_151_148_147_137 116
+private def reject_151_148_147_137_118 : P 4 118 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_116 : PLift (search 4 116 dd_151_148_147_137_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_137_119 : P 4 119 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_137_117 : ℕ := extend dd_151_148_147_137 117
+private def reject_151_148_147_137_120 : P 4 120 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_117 : PLift (search 4 117 dd_151_148_147_137_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_137_121 : P 4 121 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_137_118 : ℕ := extend dd_151_148_147_137 118
+private def reject_151_148_147_137_122 : P 4 122 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_118 : PLift (search 4 118 dd_151_148_147_137_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_137_123 : P 4 123 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_137_119 : ℕ := extend dd_151_148_147_137 119
+private def reject_151_148_147_137_124 : P 4 124 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_119 : PLift (search 4 119 dd_151_148_147_137_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_137_125 : P 4 125 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_137_120 : ℕ := extend dd_151_148_147_137 120
+private def reject_151_148_147_137_126 : P 4 126 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_120 : PLift (search 4 120 dd_151_148_147_137_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_137_127 : P 4 127 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_137_121 : ℕ := extend dd_151_148_147_137 121
+private def reject_151_148_147_137_128 : P 4 128 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_121 : PLift (search 4 121 dd_151_148_147_137_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_137_129 : P 4 129 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_137_122 : ℕ := extend dd_151_148_147_137 122
+private def reject_151_148_147_137_130 : P 4 130 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_122 : PLift (search 4 122 dd_151_148_147_137_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_137_131 : P 4 131 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_137_123 : ℕ := extend dd_151_148_147_137 123
+private def reject_151_148_147_137_132 : P 4 132 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_123 : PLift (search 4 123 dd_151_148_147_137_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_137_135 : P 4 135 dd_151_148_147_137 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_137_124 : ℕ := extend dd_151_148_147_137 124
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_124 : PLift (search 4 124 dd_151_148_147_137_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_137_125 : ℕ := extend dd_151_148_147_137 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_125 : PLift (search 4 125 dd_151_148_147_137_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_137_126 : ℕ := extend dd_151_148_147_137 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_126 : PLift (search 4 126 dd_151_148_147_137_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_137_127 : ℕ := extend dd_151_148_147_137 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_127 : PLift (search 4 127 dd_151_148_147_137_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_137_128 : ℕ := extend dd_151_148_147_137 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_128 : PLift (search 4 128 dd_151_148_147_137_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_137_129 : ℕ := extend dd_151_148_147_137 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_129 : PLift (search 4 129 dd_151_148_147_137_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_137_130 : ℕ := extend dd_151_148_147_137 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_130 : PLift (search 4 130 dd_151_148_147_137_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_137_131 : ℕ := extend dd_151_148_147_137 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_131 : PLift (search 4 131 dd_151_148_147_137_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_137_132 : ℕ := extend dd_151_148_147_137 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_132 : PLift (search 4 132 dd_151_148_147_137_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_137_135 : ℕ := extend dd_151_148_147_137 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137_135 : PLift (search 4 135 dd_151_148_147_137_135 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_137 : PLift (search 5 137 dd_151_148_147_137 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_137_114 || (search 4 115 dd_151_148_147_137_115 || (search 4 116 dd_151_148_147_137_116 || (search 4 117 dd_151_148_147_137_117 || (search 4 118 dd_151_148_147_137_118 || (search 4 119 dd_151_148_147_137_119 || (search 4 120 dd_151_148_147_137_120 || (search 4 121 dd_151_148_147_137_121 || (search 4 122 dd_151_148_147_137_122 || (search 4 123 dd_151_148_147_137_123 || (search 4 124 dd_151_148_147_137_124 || (search 4 125 dd_151_148_147_137_125 || (search 4 126 dd_151_148_147_137_126 || (search 4 127 dd_151_148_147_137_127 || (search 4 128 dd_151_148_147_137_128 || (search 4 129 dd_151_148_147_137_129 || (search 4 130 dd_151_148_147_137_130 || (search 4 131 dd_151_148_147_137_131 || (search 4 132 dd_151_148_147_137_132 || (search 4 135 dd_151_148_147_137_135 || (false))))))))))))))))))))) = false
-  rw [reject_151_148_147_137_114.down, reject_151_148_147_137_115.down, reject_151_148_147_137_116.down, reject_151_148_147_137_117.down, reject_151_148_147_137_118.down, reject_151_148_147_137_119.down, reject_151_148_147_137_120.down, reject_151_148_147_137_121.down, reject_151_148_147_137_122.down, reject_151_148_147_137_123.down, reject_151_148_147_137_124.down, reject_151_148_147_137_125.down, reject_151_148_147_137_126.down, reject_151_148_147_137_127.down, reject_151_148_147_137_128.down, reject_151_148_147_137_129.down, reject_151_148_147_137_130.down, reject_151_148_147_137_131.down, reject_151_148_147_137_132.down, reject_151_148_147_137_135.down]
-  rfl⟩
+private def reject_151_148_147_137 : P 5 137 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,135] (by decide +kernel) ⟨reject_151_148_147_137_114, reject_151_148_147_137_115, reject_151_148_147_137_116, reject_151_148_147_137_117, reject_151_148_147_137_118, reject_151_148_147_137_119, reject_151_148_147_137_120, reject_151_148_147_137_121, reject_151_148_147_137_122, reject_151_148_147_137_123, reject_151_148_147_137_124, reject_151_148_147_137_125, reject_151_148_147_137_126, reject_151_148_147_137_127, reject_151_148_147_137_128, reject_151_148_147_137_129, reject_151_148_147_137_130, reject_151_148_147_137_131, reject_151_148_147_137_132, reject_151_148_147_137_135⟩⟩
 
 private def dd_151_148_147_138 : ℕ := extend dd_151_148_147 138
 
-private def dd_151_148_147_138_114 : ℕ := extend dd_151_148_147_138 114
+private def reject_151_148_147_138_114 : P 4 114 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_114 : PLift (search 4 114 dd_151_148_147_138_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_138_115 : P 4 115 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_138_115 : ℕ := extend dd_151_148_147_138 115
+private def reject_151_148_147_138_116 : P 4 116 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_115 : PLift (search 4 115 dd_151_148_147_138_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_138_117 : P 4 117 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_138_116 : ℕ := extend dd_151_148_147_138 116
+private def reject_151_148_147_138_118 : P 4 118 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_116 : PLift (search 4 116 dd_151_148_147_138_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_138_119 : P 4 119 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_138_117 : ℕ := extend dd_151_148_147_138 117
+private def reject_151_148_147_138_120 : P 4 120 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_117 : PLift (search 4 117 dd_151_148_147_138_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_138_121 : P 4 121 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_138_118 : ℕ := extend dd_151_148_147_138 118
+private def reject_151_148_147_138_122 : P 4 122 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_118 : PLift (search 4 118 dd_151_148_147_138_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_138_123 : P 4 123 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_138_119 : ℕ := extend dd_151_148_147_138 119
+private def reject_151_148_147_138_124 : P 4 124 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_119 : PLift (search 4 119 dd_151_148_147_138_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_138_125 : P 4 125 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_138_120 : ℕ := extend dd_151_148_147_138 120
+private def reject_151_148_147_138_126 : P 4 126 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_120 : PLift (search 4 120 dd_151_148_147_138_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_138_127 : P 4 127 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_138_121 : ℕ := extend dd_151_148_147_138 121
+private def reject_151_148_147_138_128 : P 4 128 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_121 : PLift (search 4 121 dd_151_148_147_138_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_138_129 : P 4 129 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_138_122 : ℕ := extend dd_151_148_147_138 122
+private def reject_151_148_147_138_130 : P 4 130 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_122 : PLift (search 4 122 dd_151_148_147_138_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_138_131 : P 4 131 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_138_123 : ℕ := extend dd_151_148_147_138 123
+private def reject_151_148_147_138_132 : P 4 132 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_123 : PLift (search 4 123 dd_151_148_147_138_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_138_133 : P 4 133 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_138_124 : ℕ := extend dd_151_148_147_138 124
+private def reject_151_148_147_138_136 : P 4 136 dd_151_148_147_138 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_124 : PLift (search 4 124 dd_151_148_147_138_124 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_138_125 : ℕ := extend dd_151_148_147_138 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_125 : PLift (search 4 125 dd_151_148_147_138_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_138_126 : ℕ := extend dd_151_148_147_138 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_126 : PLift (search 4 126 dd_151_148_147_138_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_138_127 : ℕ := extend dd_151_148_147_138 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_127 : PLift (search 4 127 dd_151_148_147_138_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_138_128 : ℕ := extend dd_151_148_147_138 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_128 : PLift (search 4 128 dd_151_148_147_138_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_138_129 : ℕ := extend dd_151_148_147_138 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_129 : PLift (search 4 129 dd_151_148_147_138_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_138_130 : ℕ := extend dd_151_148_147_138 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_130 : PLift (search 4 130 dd_151_148_147_138_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_138_131 : ℕ := extend dd_151_148_147_138 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_131 : PLift (search 4 131 dd_151_148_147_138_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_138_132 : ℕ := extend dd_151_148_147_138 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_132 : PLift (search 4 132 dd_151_148_147_138_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_138_133 : ℕ := extend dd_151_148_147_138 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_133 : PLift (search 4 133 dd_151_148_147_138_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_138_136 : ℕ := extend dd_151_148_147_138 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138_136 : PLift (search 4 136 dd_151_148_147_138_136 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_138 : PLift (search 5 138 dd_151_148_147_138 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_138_114 || (search 4 115 dd_151_148_147_138_115 || (search 4 116 dd_151_148_147_138_116 || (search 4 117 dd_151_148_147_138_117 || (search 4 118 dd_151_148_147_138_118 || (search 4 119 dd_151_148_147_138_119 || (search 4 120 dd_151_148_147_138_120 || (search 4 121 dd_151_148_147_138_121 || (search 4 122 dd_151_148_147_138_122 || (search 4 123 dd_151_148_147_138_123 || (search 4 124 dd_151_148_147_138_124 || (search 4 125 dd_151_148_147_138_125 || (search 4 126 dd_151_148_147_138_126 || (search 4 127 dd_151_148_147_138_127 || (search 4 128 dd_151_148_147_138_128 || (search 4 129 dd_151_148_147_138_129 || (search 4 130 dd_151_148_147_138_130 || (search 4 131 dd_151_148_147_138_131 || (search 4 132 dd_151_148_147_138_132 || (search 4 133 dd_151_148_147_138_133 || (search 4 136 dd_151_148_147_138_136 || (false)))))))))))))))))))))) = false
-  rw [reject_151_148_147_138_114.down, reject_151_148_147_138_115.down, reject_151_148_147_138_116.down, reject_151_148_147_138_117.down, reject_151_148_147_138_118.down, reject_151_148_147_138_119.down, reject_151_148_147_138_120.down, reject_151_148_147_138_121.down, reject_151_148_147_138_122.down, reject_151_148_147_138_123.down, reject_151_148_147_138_124.down, reject_151_148_147_138_125.down, reject_151_148_147_138_126.down, reject_151_148_147_138_127.down, reject_151_148_147_138_128.down, reject_151_148_147_138_129.down, reject_151_148_147_138_130.down, reject_151_148_147_138_131.down, reject_151_148_147_138_132.down, reject_151_148_147_138_133.down, reject_151_148_147_138_136.down]
-  rfl⟩
+private def reject_151_148_147_138 : P 5 138 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,136] (by decide +kernel) ⟨reject_151_148_147_138_114, reject_151_148_147_138_115, reject_151_148_147_138_116, reject_151_148_147_138_117, reject_151_148_147_138_118, reject_151_148_147_138_119, reject_151_148_147_138_120, reject_151_148_147_138_121, reject_151_148_147_138_122, reject_151_148_147_138_123, reject_151_148_147_138_124, reject_151_148_147_138_125, reject_151_148_147_138_126, reject_151_148_147_138_127, reject_151_148_147_138_128, reject_151_148_147_138_129, reject_151_148_147_138_130, reject_151_148_147_138_131, reject_151_148_147_138_132, reject_151_148_147_138_133, reject_151_148_147_138_136⟩⟩
 
 private def dd_151_148_147_139 : ℕ := extend dd_151_148_147 139
 
-private def dd_151_148_147_139_114 : ℕ := extend dd_151_148_147_139 114
+private def reject_151_148_147_139_114 : P 4 114 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_114 : PLift (search 4 114 dd_151_148_147_139_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_139_115 : P 4 115 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_139_115 : ℕ := extend dd_151_148_147_139 115
+private def reject_151_148_147_139_116 : P 4 116 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_115 : PLift (search 4 115 dd_151_148_147_139_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_139_117 : P 4 117 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_139_116 : ℕ := extend dd_151_148_147_139 116
+private def reject_151_148_147_139_118 : P 4 118 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_116 : PLift (search 4 116 dd_151_148_147_139_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_139_119 : P 4 119 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_139_117 : ℕ := extend dd_151_148_147_139 117
+private def reject_151_148_147_139_120 : P 4 120 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_117 : PLift (search 4 117 dd_151_148_147_139_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_139_121 : P 4 121 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_139_118 : ℕ := extend dd_151_148_147_139 118
+private def reject_151_148_147_139_122 : P 4 122 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_118 : PLift (search 4 118 dd_151_148_147_139_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_139_123 : P 4 123 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_139_119 : ℕ := extend dd_151_148_147_139 119
+private def reject_151_148_147_139_124 : P 4 124 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_119 : PLift (search 4 119 dd_151_148_147_139_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_139_125 : P 4 125 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_139_120 : ℕ := extend dd_151_148_147_139 120
+private def reject_151_148_147_139_126 : P 4 126 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_120 : PLift (search 4 120 dd_151_148_147_139_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_139_127 : P 4 127 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_139_121 : ℕ := extend dd_151_148_147_139 121
+private def reject_151_148_147_139_128 : P 4 128 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_121 : PLift (search 4 121 dd_151_148_147_139_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_139_129 : P 4 129 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_139_122 : ℕ := extend dd_151_148_147_139 122
+private def reject_151_148_147_139_130 : P 4 130 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_122 : PLift (search 4 122 dd_151_148_147_139_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_139_131 : P 4 131 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_139_123 : ℕ := extend dd_151_148_147_139 123
+private def reject_151_148_147_139_132 : P 4 132 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_123 : PLift (search 4 123 dd_151_148_147_139_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_139_133 : P 4 133 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_139_124 : ℕ := extend dd_151_148_147_139 124
+private def reject_151_148_147_139_134 : P 4 134 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_124 : PLift (search 4 124 dd_151_148_147_139_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_139_137 : P 4 137 dd_151_148_147_139 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_139_125 : ℕ := extend dd_151_148_147_139 125
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_125 : PLift (search 4 125 dd_151_148_147_139_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_139_126 : ℕ := extend dd_151_148_147_139 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_126 : PLift (search 4 126 dd_151_148_147_139_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_139_127 : ℕ := extend dd_151_148_147_139 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_127 : PLift (search 4 127 dd_151_148_147_139_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_139_128 : ℕ := extend dd_151_148_147_139 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_128 : PLift (search 4 128 dd_151_148_147_139_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_139_129 : ℕ := extend dd_151_148_147_139 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_129 : PLift (search 4 129 dd_151_148_147_139_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_139_130 : ℕ := extend dd_151_148_147_139 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_130 : PLift (search 4 130 dd_151_148_147_139_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_139_131 : ℕ := extend dd_151_148_147_139 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_131 : PLift (search 4 131 dd_151_148_147_139_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_139_132 : ℕ := extend dd_151_148_147_139 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_132 : PLift (search 4 132 dd_151_148_147_139_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_139_133 : ℕ := extend dd_151_148_147_139 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_133 : PLift (search 4 133 dd_151_148_147_139_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_139_134 : ℕ := extend dd_151_148_147_139 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_134 : PLift (search 4 134 dd_151_148_147_139_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_139_137 : ℕ := extend dd_151_148_147_139 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139_137 : PLift (search 4 137 dd_151_148_147_139_137 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_139 : PLift (search 5 139 dd_151_148_147_139 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_139_114 || (search 4 115 dd_151_148_147_139_115 || (search 4 116 dd_151_148_147_139_116 || (search 4 117 dd_151_148_147_139_117 || (search 4 118 dd_151_148_147_139_118 || (search 4 119 dd_151_148_147_139_119 || (search 4 120 dd_151_148_147_139_120 || (search 4 121 dd_151_148_147_139_121 || (search 4 122 dd_151_148_147_139_122 || (search 4 123 dd_151_148_147_139_123 || (search 4 124 dd_151_148_147_139_124 || (search 4 125 dd_151_148_147_139_125 || (search 4 126 dd_151_148_147_139_126 || (search 4 127 dd_151_148_147_139_127 || (search 4 128 dd_151_148_147_139_128 || (search 4 129 dd_151_148_147_139_129 || (search 4 130 dd_151_148_147_139_130 || (search 4 131 dd_151_148_147_139_131 || (search 4 132 dd_151_148_147_139_132 || (search 4 133 dd_151_148_147_139_133 || (search 4 134 dd_151_148_147_139_134 || (search 4 137 dd_151_148_147_139_137 || (false))))))))))))))))))))))) = false
-  rw [reject_151_148_147_139_114.down, reject_151_148_147_139_115.down, reject_151_148_147_139_116.down, reject_151_148_147_139_117.down, reject_151_148_147_139_118.down, reject_151_148_147_139_119.down, reject_151_148_147_139_120.down, reject_151_148_147_139_121.down, reject_151_148_147_139_122.down, reject_151_148_147_139_123.down, reject_151_148_147_139_124.down, reject_151_148_147_139_125.down, reject_151_148_147_139_126.down, reject_151_148_147_139_127.down, reject_151_148_147_139_128.down, reject_151_148_147_139_129.down, reject_151_148_147_139_130.down, reject_151_148_147_139_131.down, reject_151_148_147_139_132.down, reject_151_148_147_139_133.down, reject_151_148_147_139_134.down, reject_151_148_147_139_137.down]
-  rfl⟩
+private def reject_151_148_147_139 : P 5 139 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,137] (by decide +kernel) ⟨reject_151_148_147_139_114, reject_151_148_147_139_115, reject_151_148_147_139_116, reject_151_148_147_139_117, reject_151_148_147_139_118, reject_151_148_147_139_119, reject_151_148_147_139_120, reject_151_148_147_139_121, reject_151_148_147_139_122, reject_151_148_147_139_123, reject_151_148_147_139_124, reject_151_148_147_139_125, reject_151_148_147_139_126, reject_151_148_147_139_127, reject_151_148_147_139_128, reject_151_148_147_139_129, reject_151_148_147_139_130, reject_151_148_147_139_131, reject_151_148_147_139_132, reject_151_148_147_139_133, reject_151_148_147_139_134, reject_151_148_147_139_137⟩⟩
 
 private def dd_151_148_147_140 : ℕ := extend dd_151_148_147 140
 
-private def dd_151_148_147_140_114 : ℕ := extend dd_151_148_147_140 114
+private def reject_151_148_147_140_114 : P 4 114 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_114 : PLift (search 4 114 dd_151_148_147_140_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_140_115 : P 4 115 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_140_115 : ℕ := extend dd_151_148_147_140 115
+private def reject_151_148_147_140_116 : P 4 116 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_115 : PLift (search 4 115 dd_151_148_147_140_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_140_117 : P 4 117 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_140_116 : ℕ := extend dd_151_148_147_140 116
+private def reject_151_148_147_140_118 : P 4 118 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_116 : PLift (search 4 116 dd_151_148_147_140_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_140_119 : P 4 119 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_140_117 : ℕ := extend dd_151_148_147_140 117
+private def reject_151_148_147_140_120 : P 4 120 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_117 : PLift (search 4 117 dd_151_148_147_140_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_140_121 : P 4 121 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_140_118 : ℕ := extend dd_151_148_147_140 118
+private def reject_151_148_147_140_122 : P 4 122 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_118 : PLift (search 4 118 dd_151_148_147_140_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_140_123 : P 4 123 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_140_119 : ℕ := extend dd_151_148_147_140 119
+private def reject_151_148_147_140_124 : P 4 124 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_119 : PLift (search 4 119 dd_151_148_147_140_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_140_125 : P 4 125 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_140_120 : ℕ := extend dd_151_148_147_140 120
+private def reject_151_148_147_140_126 : P 4 126 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_120 : PLift (search 4 120 dd_151_148_147_140_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_140_127 : P 4 127 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_140_121 : ℕ := extend dd_151_148_147_140 121
+private def reject_151_148_147_140_128 : P 4 128 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_121 : PLift (search 4 121 dd_151_148_147_140_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_140_129 : P 4 129 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_140_122 : ℕ := extend dd_151_148_147_140 122
+private def reject_151_148_147_140_130 : P 4 130 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_122 : PLift (search 4 122 dd_151_148_147_140_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_140_131 : P 4 131 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_140_123 : ℕ := extend dd_151_148_147_140 123
+private def reject_151_148_147_140_132 : P 4 132 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_123 : PLift (search 4 123 dd_151_148_147_140_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_140_133 : P 4 133 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_140_124 : ℕ := extend dd_151_148_147_140 124
+private def reject_151_148_147_140_134 : P 4 134 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_124 : PLift (search 4 124 dd_151_148_147_140_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_140_135 : P 4 135 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_140_125 : ℕ := extend dd_151_148_147_140 125
+private def reject_151_148_147_140_138 : P 4 138 dd_151_148_147_140 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_125 : PLift (search 4 125 dd_151_148_147_140_125 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_140_126 : ℕ := extend dd_151_148_147_140 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_126 : PLift (search 4 126 dd_151_148_147_140_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_140_127 : ℕ := extend dd_151_148_147_140 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_127 : PLift (search 4 127 dd_151_148_147_140_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_140_128 : ℕ := extend dd_151_148_147_140 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_128 : PLift (search 4 128 dd_151_148_147_140_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_140_129 : ℕ := extend dd_151_148_147_140 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_129 : PLift (search 4 129 dd_151_148_147_140_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_140_130 : ℕ := extend dd_151_148_147_140 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_130 : PLift (search 4 130 dd_151_148_147_140_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_140_131 : ℕ := extend dd_151_148_147_140 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_131 : PLift (search 4 131 dd_151_148_147_140_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_140_132 : ℕ := extend dd_151_148_147_140 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_132 : PLift (search 4 132 dd_151_148_147_140_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_140_133 : ℕ := extend dd_151_148_147_140 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_133 : PLift (search 4 133 dd_151_148_147_140_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_140_134 : ℕ := extend dd_151_148_147_140 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_134 : PLift (search 4 134 dd_151_148_147_140_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_140_135 : ℕ := extend dd_151_148_147_140 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_135 : PLift (search 4 135 dd_151_148_147_140_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_140_138 : ℕ := extend dd_151_148_147_140 138
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140_138 : PLift (search 4 138 dd_151_148_147_140_138 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_140 : PLift (search 5 140 dd_151_148_147_140 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_140_114 || (search 4 115 dd_151_148_147_140_115 || (search 4 116 dd_151_148_147_140_116 || (search 4 117 dd_151_148_147_140_117 || (search 4 118 dd_151_148_147_140_118 || (search 4 119 dd_151_148_147_140_119 || (search 4 120 dd_151_148_147_140_120 || (search 4 121 dd_151_148_147_140_121 || (search 4 122 dd_151_148_147_140_122 || (search 4 123 dd_151_148_147_140_123 || (search 4 124 dd_151_148_147_140_124 || (search 4 125 dd_151_148_147_140_125 || (search 4 126 dd_151_148_147_140_126 || (search 4 127 dd_151_148_147_140_127 || (search 4 128 dd_151_148_147_140_128 || (search 4 129 dd_151_148_147_140_129 || (search 4 130 dd_151_148_147_140_130 || (search 4 131 dd_151_148_147_140_131 || (search 4 132 dd_151_148_147_140_132 || (search 4 133 dd_151_148_147_140_133 || (search 4 134 dd_151_148_147_140_134 || (search 4 135 dd_151_148_147_140_135 || (search 4 138 dd_151_148_147_140_138 || (false)))))))))))))))))))))))) = false
-  rw [reject_151_148_147_140_114.down, reject_151_148_147_140_115.down, reject_151_148_147_140_116.down, reject_151_148_147_140_117.down, reject_151_148_147_140_118.down, reject_151_148_147_140_119.down, reject_151_148_147_140_120.down, reject_151_148_147_140_121.down, reject_151_148_147_140_122.down, reject_151_148_147_140_123.down, reject_151_148_147_140_124.down, reject_151_148_147_140_125.down, reject_151_148_147_140_126.down, reject_151_148_147_140_127.down, reject_151_148_147_140_128.down, reject_151_148_147_140_129.down, reject_151_148_147_140_130.down, reject_151_148_147_140_131.down, reject_151_148_147_140_132.down, reject_151_148_147_140_133.down, reject_151_148_147_140_134.down, reject_151_148_147_140_135.down, reject_151_148_147_140_138.down]
-  rfl⟩
+private def reject_151_148_147_140 : P 5 140 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,138] (by decide +kernel) ⟨reject_151_148_147_140_114, reject_151_148_147_140_115, reject_151_148_147_140_116, reject_151_148_147_140_117, reject_151_148_147_140_118, reject_151_148_147_140_119, reject_151_148_147_140_120, reject_151_148_147_140_121, reject_151_148_147_140_122, reject_151_148_147_140_123, reject_151_148_147_140_124, reject_151_148_147_140_125, reject_151_148_147_140_126, reject_151_148_147_140_127, reject_151_148_147_140_128, reject_151_148_147_140_129, reject_151_148_147_140_130, reject_151_148_147_140_131, reject_151_148_147_140_132, reject_151_148_147_140_133, reject_151_148_147_140_134, reject_151_148_147_140_135, reject_151_148_147_140_138⟩⟩
 
 private def dd_151_148_147_141 : ℕ := extend dd_151_148_147 141
 
-private def dd_151_148_147_141_114 : ℕ := extend dd_151_148_147_141 114
+private def reject_151_148_147_141_114 : P 4 114 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_114 : PLift (search 4 114 dd_151_148_147_141_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_141_115 : P 4 115 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_141_115 : ℕ := extend dd_151_148_147_141 115
+private def reject_151_148_147_141_116 : P 4 116 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_115 : PLift (search 4 115 dd_151_148_147_141_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_141_117 : P 4 117 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_141_116 : ℕ := extend dd_151_148_147_141 116
+private def reject_151_148_147_141_118 : P 4 118 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_116 : PLift (search 4 116 dd_151_148_147_141_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_141_119 : P 4 119 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_141_117 : ℕ := extend dd_151_148_147_141 117
+private def reject_151_148_147_141_120 : P 4 120 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_117 : PLift (search 4 117 dd_151_148_147_141_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_141_121 : P 4 121 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_141_118 : ℕ := extend dd_151_148_147_141 118
+private def reject_151_148_147_141_122 : P 4 122 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_118 : PLift (search 4 118 dd_151_148_147_141_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_141_123 : P 4 123 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_141_119 : ℕ := extend dd_151_148_147_141 119
+private def reject_151_148_147_141_124 : P 4 124 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_119 : PLift (search 4 119 dd_151_148_147_141_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_141_125 : P 4 125 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_141_120 : ℕ := extend dd_151_148_147_141 120
+private def reject_151_148_147_141_126 : P 4 126 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_120 : PLift (search 4 120 dd_151_148_147_141_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_141_127 : P 4 127 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_141_121 : ℕ := extend dd_151_148_147_141 121
+private def reject_151_148_147_141_128 : P 4 128 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_121 : PLift (search 4 121 dd_151_148_147_141_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_141_129 : P 4 129 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_141_122 : ℕ := extend dd_151_148_147_141 122
+private def reject_151_148_147_141_130 : P 4 130 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_122 : PLift (search 4 122 dd_151_148_147_141_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_141_131 : P 4 131 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_141_123 : ℕ := extend dd_151_148_147_141 123
+private def reject_151_148_147_141_132 : P 4 132 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_123 : PLift (search 4 123 dd_151_148_147_141_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_141_133 : P 4 133 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_141_124 : ℕ := extend dd_151_148_147_141 124
+private def reject_151_148_147_141_134 : P 4 134 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_124 : PLift (search 4 124 dd_151_148_147_141_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_141_135 : P 4 135 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_141_125 : ℕ := extend dd_151_148_147_141 125
+private def reject_151_148_147_141_136 : P 4 136 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_125 : PLift (search 4 125 dd_151_148_147_141_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_141_139 : P 4 139 dd_151_148_147_141 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_141_126 : ℕ := extend dd_151_148_147_141 126
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_126 : PLift (search 4 126 dd_151_148_147_141_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_141_127 : ℕ := extend dd_151_148_147_141 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_127 : PLift (search 4 127 dd_151_148_147_141_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_141_128 : ℕ := extend dd_151_148_147_141 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_128 : PLift (search 4 128 dd_151_148_147_141_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_141_129 : ℕ := extend dd_151_148_147_141 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_129 : PLift (search 4 129 dd_151_148_147_141_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_141_130 : ℕ := extend dd_151_148_147_141 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_130 : PLift (search 4 130 dd_151_148_147_141_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_141_131 : ℕ := extend dd_151_148_147_141 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_131 : PLift (search 4 131 dd_151_148_147_141_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_141_132 : ℕ := extend dd_151_148_147_141 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_132 : PLift (search 4 132 dd_151_148_147_141_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_141_133 : ℕ := extend dd_151_148_147_141 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_133 : PLift (search 4 133 dd_151_148_147_141_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_141_134 : ℕ := extend dd_151_148_147_141 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_134 : PLift (search 4 134 dd_151_148_147_141_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_141_135 : ℕ := extend dd_151_148_147_141 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_135 : PLift (search 4 135 dd_151_148_147_141_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_141_136 : ℕ := extend dd_151_148_147_141 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_136 : PLift (search 4 136 dd_151_148_147_141_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_141_139 : ℕ := extend dd_151_148_147_141 139
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141_139 : PLift (search 4 139 dd_151_148_147_141_139 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_141 : PLift (search 5 141 dd_151_148_147_141 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_141_114 || (search 4 115 dd_151_148_147_141_115 || (search 4 116 dd_151_148_147_141_116 || (search 4 117 dd_151_148_147_141_117 || (search 4 118 dd_151_148_147_141_118 || (search 4 119 dd_151_148_147_141_119 || (search 4 120 dd_151_148_147_141_120 || (search 4 121 dd_151_148_147_141_121 || (search 4 122 dd_151_148_147_141_122 || (search 4 123 dd_151_148_147_141_123 || (search 4 124 dd_151_148_147_141_124 || (search 4 125 dd_151_148_147_141_125 || (search 4 126 dd_151_148_147_141_126 || (search 4 127 dd_151_148_147_141_127 || (search 4 128 dd_151_148_147_141_128 || (search 4 129 dd_151_148_147_141_129 || (search 4 130 dd_151_148_147_141_130 || (search 4 131 dd_151_148_147_141_131 || (search 4 132 dd_151_148_147_141_132 || (search 4 133 dd_151_148_147_141_133 || (search 4 134 dd_151_148_147_141_134 || (search 4 135 dd_151_148_147_141_135 || (search 4 136 dd_151_148_147_141_136 || (search 4 139 dd_151_148_147_141_139 || (false))))))))))))))))))))))))) = false
-  rw [reject_151_148_147_141_114.down, reject_151_148_147_141_115.down, reject_151_148_147_141_116.down, reject_151_148_147_141_117.down, reject_151_148_147_141_118.down, reject_151_148_147_141_119.down, reject_151_148_147_141_120.down, reject_151_148_147_141_121.down, reject_151_148_147_141_122.down, reject_151_148_147_141_123.down, reject_151_148_147_141_124.down, reject_151_148_147_141_125.down, reject_151_148_147_141_126.down, reject_151_148_147_141_127.down, reject_151_148_147_141_128.down, reject_151_148_147_141_129.down, reject_151_148_147_141_130.down, reject_151_148_147_141_131.down, reject_151_148_147_141_132.down, reject_151_148_147_141_133.down, reject_151_148_147_141_134.down, reject_151_148_147_141_135.down, reject_151_148_147_141_136.down, reject_151_148_147_141_139.down]
-  rfl⟩
+private def reject_151_148_147_141 : P 5 141 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,139] (by decide +kernel) ⟨reject_151_148_147_141_114, reject_151_148_147_141_115, reject_151_148_147_141_116, reject_151_148_147_141_117, reject_151_148_147_141_118, reject_151_148_147_141_119, reject_151_148_147_141_120, reject_151_148_147_141_121, reject_151_148_147_141_122, reject_151_148_147_141_123, reject_151_148_147_141_124, reject_151_148_147_141_125, reject_151_148_147_141_126, reject_151_148_147_141_127, reject_151_148_147_141_128, reject_151_148_147_141_129, reject_151_148_147_141_130, reject_151_148_147_141_131, reject_151_148_147_141_132, reject_151_148_147_141_133, reject_151_148_147_141_134, reject_151_148_147_141_135, reject_151_148_147_141_136, reject_151_148_147_141_139⟩⟩
 
 private def dd_151_148_147_142 : ℕ := extend dd_151_148_147 142
 
-private def dd_151_148_147_142_114 : ℕ := extend dd_151_148_147_142 114
+private def reject_151_148_147_142_114 : P 4 114 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_114 : PLift (search 4 114 dd_151_148_147_142_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_142_115 : P 4 115 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_142_115 : ℕ := extend dd_151_148_147_142 115
+private def reject_151_148_147_142_116 : P 4 116 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_115 : PLift (search 4 115 dd_151_148_147_142_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_142_117 : P 4 117 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_142_116 : ℕ := extend dd_151_148_147_142 116
+private def reject_151_148_147_142_118 : P 4 118 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_116 : PLift (search 4 116 dd_151_148_147_142_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_142_119 : P 4 119 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_142_117 : ℕ := extend dd_151_148_147_142 117
+private def reject_151_148_147_142_120 : P 4 120 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_117 : PLift (search 4 117 dd_151_148_147_142_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_142_121 : P 4 121 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_142_118 : ℕ := extend dd_151_148_147_142 118
+private def reject_151_148_147_142_122 : P 4 122 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_118 : PLift (search 4 118 dd_151_148_147_142_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_142_123 : P 4 123 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_142_119 : ℕ := extend dd_151_148_147_142 119
+private def reject_151_148_147_142_124 : P 4 124 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_119 : PLift (search 4 119 dd_151_148_147_142_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_142_125 : P 4 125 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_142_120 : ℕ := extend dd_151_148_147_142 120
+private def reject_151_148_147_142_126 : P 4 126 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_120 : PLift (search 4 120 dd_151_148_147_142_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_142_127 : P 4 127 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_142_121 : ℕ := extend dd_151_148_147_142 121
+private def reject_151_148_147_142_128 : P 4 128 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_121 : PLift (search 4 121 dd_151_148_147_142_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_142_129 : P 4 129 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_142_122 : ℕ := extend dd_151_148_147_142 122
+private def reject_151_148_147_142_130 : P 4 130 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_122 : PLift (search 4 122 dd_151_148_147_142_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_142_131 : P 4 131 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_142_123 : ℕ := extend dd_151_148_147_142 123
+private def reject_151_148_147_142_132 : P 4 132 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_123 : PLift (search 4 123 dd_151_148_147_142_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_142_133 : P 4 133 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_142_124 : ℕ := extend dd_151_148_147_142 124
+private def reject_151_148_147_142_134 : P 4 134 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_124 : PLift (search 4 124 dd_151_148_147_142_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_142_135 : P 4 135 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_142_125 : ℕ := extend dd_151_148_147_142 125
+private def reject_151_148_147_142_136 : P 4 136 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_125 : PLift (search 4 125 dd_151_148_147_142_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_142_137 : P 4 137 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_142_126 : ℕ := extend dd_151_148_147_142 126
+private def reject_151_148_147_142_140 : P 4 140 dd_151_148_147_142 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_126 : PLift (search 4 126 dd_151_148_147_142_126 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_142_127 : ℕ := extend dd_151_148_147_142 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_127 : PLift (search 4 127 dd_151_148_147_142_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_142_128 : ℕ := extend dd_151_148_147_142 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_128 : PLift (search 4 128 dd_151_148_147_142_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_142_129 : ℕ := extend dd_151_148_147_142 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_129 : PLift (search 4 129 dd_151_148_147_142_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_142_130 : ℕ := extend dd_151_148_147_142 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_130 : PLift (search 4 130 dd_151_148_147_142_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_142_131 : ℕ := extend dd_151_148_147_142 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_131 : PLift (search 4 131 dd_151_148_147_142_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_142_132 : ℕ := extend dd_151_148_147_142 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_132 : PLift (search 4 132 dd_151_148_147_142_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_142_133 : ℕ := extend dd_151_148_147_142 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_133 : PLift (search 4 133 dd_151_148_147_142_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_142_134 : ℕ := extend dd_151_148_147_142 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_134 : PLift (search 4 134 dd_151_148_147_142_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_142_135 : ℕ := extend dd_151_148_147_142 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_135 : PLift (search 4 135 dd_151_148_147_142_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_142_136 : ℕ := extend dd_151_148_147_142 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_136 : PLift (search 4 136 dd_151_148_147_142_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_142_137 : ℕ := extend dd_151_148_147_142 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_137 : PLift (search 4 137 dd_151_148_147_142_137 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_142_140 : ℕ := extend dd_151_148_147_142 140
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142_140 : PLift (search 4 140 dd_151_148_147_142_140 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_142 : PLift (search 5 142 dd_151_148_147_142 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_142_114 || (search 4 115 dd_151_148_147_142_115 || (search 4 116 dd_151_148_147_142_116 || (search 4 117 dd_151_148_147_142_117 || (search 4 118 dd_151_148_147_142_118 || (search 4 119 dd_151_148_147_142_119 || (search 4 120 dd_151_148_147_142_120 || (search 4 121 dd_151_148_147_142_121 || (search 4 122 dd_151_148_147_142_122 || (search 4 123 dd_151_148_147_142_123 || (search 4 124 dd_151_148_147_142_124 || (search 4 125 dd_151_148_147_142_125 || (search 4 126 dd_151_148_147_142_126 || (search 4 127 dd_151_148_147_142_127 || (search 4 128 dd_151_148_147_142_128 || (search 4 129 dd_151_148_147_142_129 || (search 4 130 dd_151_148_147_142_130 || (search 4 131 dd_151_148_147_142_131 || (search 4 132 dd_151_148_147_142_132 || (search 4 133 dd_151_148_147_142_133 || (search 4 134 dd_151_148_147_142_134 || (search 4 135 dd_151_148_147_142_135 || (search 4 136 dd_151_148_147_142_136 || (search 4 137 dd_151_148_147_142_137 || (search 4 140 dd_151_148_147_142_140 || (false)))))))))))))))))))))))))) = false
-  rw [reject_151_148_147_142_114.down, reject_151_148_147_142_115.down, reject_151_148_147_142_116.down, reject_151_148_147_142_117.down, reject_151_148_147_142_118.down, reject_151_148_147_142_119.down, reject_151_148_147_142_120.down, reject_151_148_147_142_121.down, reject_151_148_147_142_122.down, reject_151_148_147_142_123.down, reject_151_148_147_142_124.down, reject_151_148_147_142_125.down, reject_151_148_147_142_126.down, reject_151_148_147_142_127.down, reject_151_148_147_142_128.down, reject_151_148_147_142_129.down, reject_151_148_147_142_130.down, reject_151_148_147_142_131.down, reject_151_148_147_142_132.down, reject_151_148_147_142_133.down, reject_151_148_147_142_134.down, reject_151_148_147_142_135.down, reject_151_148_147_142_136.down, reject_151_148_147_142_137.down, reject_151_148_147_142_140.down]
-  rfl⟩
+private def reject_151_148_147_142 : P 5 142 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,140] (by decide +kernel) ⟨reject_151_148_147_142_114, reject_151_148_147_142_115, reject_151_148_147_142_116, reject_151_148_147_142_117, reject_151_148_147_142_118, reject_151_148_147_142_119, reject_151_148_147_142_120, reject_151_148_147_142_121, reject_151_148_147_142_122, reject_151_148_147_142_123, reject_151_148_147_142_124, reject_151_148_147_142_125, reject_151_148_147_142_126, reject_151_148_147_142_127, reject_151_148_147_142_128, reject_151_148_147_142_129, reject_151_148_147_142_130, reject_151_148_147_142_131, reject_151_148_147_142_132, reject_151_148_147_142_133, reject_151_148_147_142_134, reject_151_148_147_142_135, reject_151_148_147_142_136, reject_151_148_147_142_137, reject_151_148_147_142_140⟩⟩
 
 private def dd_151_148_147_143 : ℕ := extend dd_151_148_147 143
 
-private def dd_151_148_147_143_114 : ℕ := extend dd_151_148_147_143 114
+private def reject_151_148_147_143_114 : P 4 114 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_114 : PLift (search 4 114 dd_151_148_147_143_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_115 : P 4 115 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_115 : ℕ := extend dd_151_148_147_143 115
+private def reject_151_148_147_143_116 : P 4 116 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_115 : PLift (search 4 115 dd_151_148_147_143_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_117 : P 4 117 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_116 : ℕ := extend dd_151_148_147_143 116
+private def reject_151_148_147_143_118 : P 4 118 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_116 : PLift (search 4 116 dd_151_148_147_143_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_119 : P 4 119 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_117 : ℕ := extend dd_151_148_147_143 117
+private def reject_151_148_147_143_120 : P 4 120 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_117 : PLift (search 4 117 dd_151_148_147_143_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_121 : P 4 121 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_118 : ℕ := extend dd_151_148_147_143 118
+private def reject_151_148_147_143_122 : P 4 122 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_118 : PLift (search 4 118 dd_151_148_147_143_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_123 : P 4 123 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_119 : ℕ := extend dd_151_148_147_143 119
+private def reject_151_148_147_143_124 : P 4 124 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_119 : PLift (search 4 119 dd_151_148_147_143_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_125 : P 4 125 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_120 : ℕ := extend dd_151_148_147_143 120
+private def reject_151_148_147_143_126 : P 4 126 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_120 : PLift (search 4 120 dd_151_148_147_143_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_127 : P 4 127 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_121 : ℕ := extend dd_151_148_147_143 121
+private def reject_151_148_147_143_128 : P 4 128 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_121 : PLift (search 4 121 dd_151_148_147_143_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_129 : P 4 129 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_122 : ℕ := extend dd_151_148_147_143 122
+private def reject_151_148_147_143_130 : P 4 130 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_122 : PLift (search 4 122 dd_151_148_147_143_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_131 : P 4 131 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_123 : ℕ := extend dd_151_148_147_143 123
+private def reject_151_148_147_143_132 : P 4 132 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_123 : PLift (search 4 123 dd_151_148_147_143_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_133 : P 4 133 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_124 : ℕ := extend dd_151_148_147_143 124
+private def reject_151_148_147_143_134 : P 4 134 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_124 : PLift (search 4 124 dd_151_148_147_143_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_135 : P 4 135 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_125 : ℕ := extend dd_151_148_147_143 125
+private def reject_151_148_147_143_136 : P 4 136 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_125 : PLift (search 4 125 dd_151_148_147_143_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_137 : P 4 137 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_126 : ℕ := extend dd_151_148_147_143 126
+private def reject_151_148_147_143_138 : P 4 138 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_126 : PLift (search 4 126 dd_151_148_147_143_126 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_143_141 : P 4 141 dd_151_148_147_143 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_143_127 : ℕ := extend dd_151_148_147_143 127
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_127 : PLift (search 4 127 dd_151_148_147_143_127 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_143_128 : ℕ := extend dd_151_148_147_143 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_128 : PLift (search 4 128 dd_151_148_147_143_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_143_129 : ℕ := extend dd_151_148_147_143 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_129 : PLift (search 4 129 dd_151_148_147_143_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_143_130 : ℕ := extend dd_151_148_147_143 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_130 : PLift (search 4 130 dd_151_148_147_143_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_143_131 : ℕ := extend dd_151_148_147_143 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_131 : PLift (search 4 131 dd_151_148_147_143_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_143_132 : ℕ := extend dd_151_148_147_143 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_132 : PLift (search 4 132 dd_151_148_147_143_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_143_133 : ℕ := extend dd_151_148_147_143 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_133 : PLift (search 4 133 dd_151_148_147_143_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_143_134 : ℕ := extend dd_151_148_147_143 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_134 : PLift (search 4 134 dd_151_148_147_143_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_143_135 : ℕ := extend dd_151_148_147_143 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_135 : PLift (search 4 135 dd_151_148_147_143_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_143_136 : ℕ := extend dd_151_148_147_143 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_136 : PLift (search 4 136 dd_151_148_147_143_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_143_137 : ℕ := extend dd_151_148_147_143 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_137 : PLift (search 4 137 dd_151_148_147_143_137 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_143_138 : ℕ := extend dd_151_148_147_143 138
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_138 : PLift (search 4 138 dd_151_148_147_143_138 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_143_141 : ℕ := extend dd_151_148_147_143 141
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143_141 : PLift (search 4 141 dd_151_148_147_143_141 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_143 : PLift (search 5 143 dd_151_148_147_143 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_143_114 || (search 4 115 dd_151_148_147_143_115 || (search 4 116 dd_151_148_147_143_116 || (search 4 117 dd_151_148_147_143_117 || (search 4 118 dd_151_148_147_143_118 || (search 4 119 dd_151_148_147_143_119 || (search 4 120 dd_151_148_147_143_120 || (search 4 121 dd_151_148_147_143_121 || (search 4 122 dd_151_148_147_143_122 || (search 4 123 dd_151_148_147_143_123 || (search 4 124 dd_151_148_147_143_124 || (search 4 125 dd_151_148_147_143_125 || (search 4 126 dd_151_148_147_143_126 || (search 4 127 dd_151_148_147_143_127 || (search 4 128 dd_151_148_147_143_128 || (search 4 129 dd_151_148_147_143_129 || (search 4 130 dd_151_148_147_143_130 || (search 4 131 dd_151_148_147_143_131 || (search 4 132 dd_151_148_147_143_132 || (search 4 133 dd_151_148_147_143_133 || (search 4 134 dd_151_148_147_143_134 || (search 4 135 dd_151_148_147_143_135 || (search 4 136 dd_151_148_147_143_136 || (search 4 137 dd_151_148_147_143_137 || (search 4 138 dd_151_148_147_143_138 || (search 4 141 dd_151_148_147_143_141 || (false))))))))))))))))))))))))))) = false
-  rw [reject_151_148_147_143_114.down, reject_151_148_147_143_115.down, reject_151_148_147_143_116.down, reject_151_148_147_143_117.down, reject_151_148_147_143_118.down, reject_151_148_147_143_119.down, reject_151_148_147_143_120.down, reject_151_148_147_143_121.down, reject_151_148_147_143_122.down, reject_151_148_147_143_123.down, reject_151_148_147_143_124.down, reject_151_148_147_143_125.down, reject_151_148_147_143_126.down, reject_151_148_147_143_127.down, reject_151_148_147_143_128.down, reject_151_148_147_143_129.down, reject_151_148_147_143_130.down, reject_151_148_147_143_131.down, reject_151_148_147_143_132.down, reject_151_148_147_143_133.down, reject_151_148_147_143_134.down, reject_151_148_147_143_135.down, reject_151_148_147_143_136.down, reject_151_148_147_143_137.down, reject_151_148_147_143_138.down, reject_151_148_147_143_141.down]
-  rfl⟩
+private def reject_151_148_147_143 : P 5 143 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,141] (by decide +kernel) ⟨reject_151_148_147_143_114, reject_151_148_147_143_115, reject_151_148_147_143_116, reject_151_148_147_143_117, reject_151_148_147_143_118, reject_151_148_147_143_119, reject_151_148_147_143_120, reject_151_148_147_143_121, reject_151_148_147_143_122, reject_151_148_147_143_123, reject_151_148_147_143_124, reject_151_148_147_143_125, reject_151_148_147_143_126, reject_151_148_147_143_127, reject_151_148_147_143_128, reject_151_148_147_143_129, reject_151_148_147_143_130, reject_151_148_147_143_131, reject_151_148_147_143_132, reject_151_148_147_143_133, reject_151_148_147_143_134, reject_151_148_147_143_135, reject_151_148_147_143_136, reject_151_148_147_143_137, reject_151_148_147_143_138, reject_151_148_147_143_141⟩⟩
 
 private def dd_151_148_147_145 : ℕ := extend dd_151_148_147 145
 
-private def dd_151_148_147_145_114 : ℕ := extend dd_151_148_147_145 114
+private def reject_151_148_147_145_114 : P 4 114 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_114 : PLift (search 4 114 dd_151_148_147_145_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_115 : P 4 115 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_115 : ℕ := extend dd_151_148_147_145 115
+private def reject_151_148_147_145_116 : P 4 116 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_115 : PLift (search 4 115 dd_151_148_147_145_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_117 : P 4 117 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_116 : ℕ := extend dd_151_148_147_145 116
+private def reject_151_148_147_145_118 : P 4 118 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_116 : PLift (search 4 116 dd_151_148_147_145_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_119 : P 4 119 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_117 : ℕ := extend dd_151_148_147_145 117
+private def reject_151_148_147_145_120 : P 4 120 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_117 : PLift (search 4 117 dd_151_148_147_145_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_121 : P 4 121 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_118 : ℕ := extend dd_151_148_147_145 118
+private def reject_151_148_147_145_122 : P 4 122 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_118 : PLift (search 4 118 dd_151_148_147_145_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_123 : P 4 123 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_119 : ℕ := extend dd_151_148_147_145 119
+private def reject_151_148_147_145_124 : P 4 124 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_119 : PLift (search 4 119 dd_151_148_147_145_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_125 : P 4 125 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_120 : ℕ := extend dd_151_148_147_145 120
+private def reject_151_148_147_145_126 : P 4 126 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_120 : PLift (search 4 120 dd_151_148_147_145_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_127 : P 4 127 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_121 : ℕ := extend dd_151_148_147_145 121
+private def reject_151_148_147_145_128 : P 4 128 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_121 : PLift (search 4 121 dd_151_148_147_145_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_129 : P 4 129 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_122 : ℕ := extend dd_151_148_147_145 122
+private def reject_151_148_147_145_130 : P 4 130 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_122 : PLift (search 4 122 dd_151_148_147_145_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_131 : P 4 131 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_123 : ℕ := extend dd_151_148_147_145 123
+private def reject_151_148_147_145_132 : P 4 132 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_123 : PLift (search 4 123 dd_151_148_147_145_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_133 : P 4 133 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_124 : ℕ := extend dd_151_148_147_145 124
+private def reject_151_148_147_145_134 : P 4 134 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_124 : PLift (search 4 124 dd_151_148_147_145_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_135 : P 4 135 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_125 : ℕ := extend dd_151_148_147_145 125
+private def reject_151_148_147_145_136 : P 4 136 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_125 : PLift (search 4 125 dd_151_148_147_145_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_137 : P 4 137 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_126 : ℕ := extend dd_151_148_147_145 126
+private def reject_151_148_147_145_138 : P 4 138 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_126 : PLift (search 4 126 dd_151_148_147_145_126 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_139 : P 4 139 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_127 : ℕ := extend dd_151_148_147_145 127
+private def reject_151_148_147_145_140 : P 4 140 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_127 : PLift (search 4 127 dd_151_148_147_145_127 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_145_143 : P 4 143 dd_151_148_147_145 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_145_128 : ℕ := extend dd_151_148_147_145 128
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_128 : PLift (search 4 128 dd_151_148_147_145_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_129 : ℕ := extend dd_151_148_147_145 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_129 : PLift (search 4 129 dd_151_148_147_145_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_130 : ℕ := extend dd_151_148_147_145 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_130 : PLift (search 4 130 dd_151_148_147_145_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_131 : ℕ := extend dd_151_148_147_145 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_131 : PLift (search 4 131 dd_151_148_147_145_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_132 : ℕ := extend dd_151_148_147_145 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_132 : PLift (search 4 132 dd_151_148_147_145_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_133 : ℕ := extend dd_151_148_147_145 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_133 : PLift (search 4 133 dd_151_148_147_145_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_134 : ℕ := extend dd_151_148_147_145 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_134 : PLift (search 4 134 dd_151_148_147_145_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_135 : ℕ := extend dd_151_148_147_145 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_135 : PLift (search 4 135 dd_151_148_147_145_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_136 : ℕ := extend dd_151_148_147_145 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_136 : PLift (search 4 136 dd_151_148_147_145_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_137 : ℕ := extend dd_151_148_147_145 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_137 : PLift (search 4 137 dd_151_148_147_145_137 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_138 : ℕ := extend dd_151_148_147_145 138
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_138 : PLift (search 4 138 dd_151_148_147_145_138 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_139 : ℕ := extend dd_151_148_147_145 139
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_139 : PLift (search 4 139 dd_151_148_147_145_139 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_140 : ℕ := extend dd_151_148_147_145 140
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_140 : PLift (search 4 140 dd_151_148_147_145_140 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_145_143 : ℕ := extend dd_151_148_147_145 143
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145_143 : PLift (search 4 143 dd_151_148_147_145_143 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_145 : PLift (search 5 145 dd_151_148_147_145 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_145_114 || (search 4 115 dd_151_148_147_145_115 || (search 4 116 dd_151_148_147_145_116 || (search 4 117 dd_151_148_147_145_117 || (search 4 118 dd_151_148_147_145_118 || (search 4 119 dd_151_148_147_145_119 || (search 4 120 dd_151_148_147_145_120 || (search 4 121 dd_151_148_147_145_121 || (search 4 122 dd_151_148_147_145_122 || (search 4 123 dd_151_148_147_145_123 || (search 4 124 dd_151_148_147_145_124 || (search 4 125 dd_151_148_147_145_125 || (search 4 126 dd_151_148_147_145_126 || (search 4 127 dd_151_148_147_145_127 || (search 4 128 dd_151_148_147_145_128 || (search 4 129 dd_151_148_147_145_129 || (search 4 130 dd_151_148_147_145_130 || (search 4 131 dd_151_148_147_145_131 || (search 4 132 dd_151_148_147_145_132 || (search 4 133 dd_151_148_147_145_133 || (search 4 134 dd_151_148_147_145_134 || (search 4 135 dd_151_148_147_145_135 || (search 4 136 dd_151_148_147_145_136 || (search 4 137 dd_151_148_147_145_137 || (search 4 138 dd_151_148_147_145_138 || (search 4 139 dd_151_148_147_145_139 || (search 4 140 dd_151_148_147_145_140 || (search 4 143 dd_151_148_147_145_143 || (false))))))))))))))))))))))))))))) = false
-  rw [reject_151_148_147_145_114.down, reject_151_148_147_145_115.down, reject_151_148_147_145_116.down, reject_151_148_147_145_117.down, reject_151_148_147_145_118.down, reject_151_148_147_145_119.down, reject_151_148_147_145_120.down, reject_151_148_147_145_121.down, reject_151_148_147_145_122.down, reject_151_148_147_145_123.down, reject_151_148_147_145_124.down, reject_151_148_147_145_125.down, reject_151_148_147_145_126.down, reject_151_148_147_145_127.down, reject_151_148_147_145_128.down, reject_151_148_147_145_129.down, reject_151_148_147_145_130.down, reject_151_148_147_145_131.down, reject_151_148_147_145_132.down, reject_151_148_147_145_133.down, reject_151_148_147_145_134.down, reject_151_148_147_145_135.down, reject_151_148_147_145_136.down, reject_151_148_147_145_137.down, reject_151_148_147_145_138.down, reject_151_148_147_145_139.down, reject_151_148_147_145_140.down, reject_151_148_147_145_143.down]
-  rfl⟩
+private def reject_151_148_147_145 : P 5 145 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,143] (by decide +kernel) ⟨reject_151_148_147_145_114, reject_151_148_147_145_115, reject_151_148_147_145_116, reject_151_148_147_145_117, reject_151_148_147_145_118, reject_151_148_147_145_119, reject_151_148_147_145_120, reject_151_148_147_145_121, reject_151_148_147_145_122, reject_151_148_147_145_123, reject_151_148_147_145_124, reject_151_148_147_145_125, reject_151_148_147_145_126, reject_151_148_147_145_127, reject_151_148_147_145_128, reject_151_148_147_145_129, reject_151_148_147_145_130, reject_151_148_147_145_131, reject_151_148_147_145_132, reject_151_148_147_145_133, reject_151_148_147_145_134, reject_151_148_147_145_135, reject_151_148_147_145_136, reject_151_148_147_145_137, reject_151_148_147_145_138, reject_151_148_147_145_139, reject_151_148_147_145_140, reject_151_148_147_145_143⟩⟩
 
 private def dd_151_148_147_146 : ℕ := extend dd_151_148_147 146
 
-private def dd_151_148_147_146_114 : ℕ := extend dd_151_148_147_146 114
+private def reject_151_148_147_146_114 : P 4 114 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_114 : PLift (search 4 114 dd_151_148_147_146_114 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_115 : P 4 115 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_115 : ℕ := extend dd_151_148_147_146 115
+private def reject_151_148_147_146_116 : P 4 116 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_115 : PLift (search 4 115 dd_151_148_147_146_115 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_117 : P 4 117 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_116 : ℕ := extend dd_151_148_147_146 116
+private def reject_151_148_147_146_118 : P 4 118 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_116 : PLift (search 4 116 dd_151_148_147_146_116 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_119 : P 4 119 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_117 : ℕ := extend dd_151_148_147_146 117
+private def reject_151_148_147_146_120 : P 4 120 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_117 : PLift (search 4 117 dd_151_148_147_146_117 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_121 : P 4 121 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_118 : ℕ := extend dd_151_148_147_146 118
+private def reject_151_148_147_146_122 : P 4 122 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_118 : PLift (search 4 118 dd_151_148_147_146_118 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_123 : P 4 123 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_119 : ℕ := extend dd_151_148_147_146 119
+private def reject_151_148_147_146_124 : P 4 124 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_119 : PLift (search 4 119 dd_151_148_147_146_119 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_125 : P 4 125 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_120 : ℕ := extend dd_151_148_147_146 120
+private def reject_151_148_147_146_126 : P 4 126 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_120 : PLift (search 4 120 dd_151_148_147_146_120 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_127 : P 4 127 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_121 : ℕ := extend dd_151_148_147_146 121
+private def reject_151_148_147_146_128 : P 4 128 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_121 : PLift (search 4 121 dd_151_148_147_146_121 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_129 : P 4 129 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_122 : ℕ := extend dd_151_148_147_146 122
+private def reject_151_148_147_146_130 : P 4 130 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_122 : PLift (search 4 122 dd_151_148_147_146_122 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_131 : P 4 131 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_123 : ℕ := extend dd_151_148_147_146 123
+private def reject_151_148_147_146_132 : P 4 132 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_123 : PLift (search 4 123 dd_151_148_147_146_123 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_133 : P 4 133 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_124 : ℕ := extend dd_151_148_147_146 124
+private def reject_151_148_147_146_134 : P 4 134 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_124 : PLift (search 4 124 dd_151_148_147_146_124 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_135 : P 4 135 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_125 : ℕ := extend dd_151_148_147_146 125
+private def reject_151_148_147_146_136 : P 4 136 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_125 : PLift (search 4 125 dd_151_148_147_146_125 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_137 : P 4 137 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_126 : ℕ := extend dd_151_148_147_146 126
+private def reject_151_148_147_146_138 : P 4 138 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_126 : PLift (search 4 126 dd_151_148_147_146_126 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_139 : P 4 139 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_127 : ℕ := extend dd_151_148_147_146 127
+private def reject_151_148_147_146_140 : P 4 140 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_127 : PLift (search 4 127 dd_151_148_147_146_127 = false) := ⟨by
-  decide +kernel⟩
+private def reject_151_148_147_146_141 : P 4 141 dd_151_148_147_146 := ⟨by decide +kernel⟩
 
-private def dd_151_148_147_146_128 : ℕ := extend dd_151_148_147_146 128
+private def reject_151_148_147_146 : P 5 146 dd_151_148_147 := ⟨node [114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141] (by decide +kernel) ⟨reject_151_148_147_146_114, reject_151_148_147_146_115, reject_151_148_147_146_116, reject_151_148_147_146_117, reject_151_148_147_146_118, reject_151_148_147_146_119, reject_151_148_147_146_120, reject_151_148_147_146_121, reject_151_148_147_146_122, reject_151_148_147_146_123, reject_151_148_147_146_124, reject_151_148_147_146_125, reject_151_148_147_146_126, reject_151_148_147_146_127, reject_151_148_147_146_128, reject_151_148_147_146_129, reject_151_148_147_146_130, reject_151_148_147_146_131, reject_151_148_147_146_132, reject_151_148_147_146_133, reject_151_148_147_146_134, reject_151_148_147_146_135, reject_151_148_147_146_136, reject_151_148_147_146_137, reject_151_148_147_146_138, reject_151_148_147_146_139, reject_151_148_147_146_140, reject_151_148_147_146_141⟩⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_128 : PLift (search 4 128 dd_151_148_147_146_128 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_129 : ℕ := extend dd_151_148_147_146 129
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_129 : PLift (search 4 129 dd_151_148_147_146_129 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_130 : ℕ := extend dd_151_148_147_146 130
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_130 : PLift (search 4 130 dd_151_148_147_146_130 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_131 : ℕ := extend dd_151_148_147_146 131
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_131 : PLift (search 4 131 dd_151_148_147_146_131 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_132 : ℕ := extend dd_151_148_147_146 132
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_132 : PLift (search 4 132 dd_151_148_147_146_132 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_133 : ℕ := extend dd_151_148_147_146 133
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_133 : PLift (search 4 133 dd_151_148_147_146_133 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_134 : ℕ := extend dd_151_148_147_146 134
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_134 : PLift (search 4 134 dd_151_148_147_146_134 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_135 : ℕ := extend dd_151_148_147_146 135
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_135 : PLift (search 4 135 dd_151_148_147_146_135 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_136 : ℕ := extend dd_151_148_147_146 136
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_136 : PLift (search 4 136 dd_151_148_147_146_136 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_137 : ℕ := extend dd_151_148_147_146 137
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_137 : PLift (search 4 137 dd_151_148_147_146_137 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_138 : ℕ := extend dd_151_148_147_146 138
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_138 : PLift (search 4 138 dd_151_148_147_146_138 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_139 : ℕ := extend dd_151_148_147_146 139
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_139 : PLift (search 4 139 dd_151_148_147_146_139 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_140 : ℕ := extend dd_151_148_147_146 140
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_140 : PLift (search 4 140 dd_151_148_147_146_140 = false) := ⟨by
-  decide +kernel⟩
-
-private def dd_151_148_147_146_141 : ℕ := extend dd_151_148_147_146 141
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146_141 : PLift (search 4 141 dd_151_148_147_146_141 = false) := ⟨by
-  decide +kernel⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147_146 : PLift (search 5 146 dd_151_148_147_146 = false) := ⟨by
-  change (search 4 114 dd_151_148_147_146_114 || (search 4 115 dd_151_148_147_146_115 || (search 4 116 dd_151_148_147_146_116 || (search 4 117 dd_151_148_147_146_117 || (search 4 118 dd_151_148_147_146_118 || (search 4 119 dd_151_148_147_146_119 || (search 4 120 dd_151_148_147_146_120 || (search 4 121 dd_151_148_147_146_121 || (search 4 122 dd_151_148_147_146_122 || (search 4 123 dd_151_148_147_146_123 || (search 4 124 dd_151_148_147_146_124 || (search 4 125 dd_151_148_147_146_125 || (search 4 126 dd_151_148_147_146_126 || (search 4 127 dd_151_148_147_146_127 || (search 4 128 dd_151_148_147_146_128 || (search 4 129 dd_151_148_147_146_129 || (search 4 130 dd_151_148_147_146_130 || (search 4 131 dd_151_148_147_146_131 || (search 4 132 dd_151_148_147_146_132 || (search 4 133 dd_151_148_147_146_133 || (search 4 134 dd_151_148_147_146_134 || (search 4 135 dd_151_148_147_146_135 || (search 4 136 dd_151_148_147_146_136 || (search 4 137 dd_151_148_147_146_137 || (search 4 138 dd_151_148_147_146_138 || (search 4 139 dd_151_148_147_146_139 || (search 4 140 dd_151_148_147_146_140 || (search 4 141 dd_151_148_147_146_141 || (false))))))))))))))))))))))))))))) = false
-  rw [reject_151_148_147_146_114.down, reject_151_148_147_146_115.down, reject_151_148_147_146_116.down, reject_151_148_147_146_117.down, reject_151_148_147_146_118.down, reject_151_148_147_146_119.down, reject_151_148_147_146_120.down, reject_151_148_147_146_121.down, reject_151_148_147_146_122.down, reject_151_148_147_146_123.down, reject_151_148_147_146_124.down, reject_151_148_147_146_125.down, reject_151_148_147_146_126.down, reject_151_148_147_146_127.down, reject_151_148_147_146_128.down, reject_151_148_147_146_129.down, reject_151_148_147_146_130.down, reject_151_148_147_146_131.down, reject_151_148_147_146_132.down, reject_151_148_147_146_133.down, reject_151_148_147_146_134.down, reject_151_148_147_146_135.down, reject_151_148_147_146_136.down, reject_151_148_147_146_137.down, reject_151_148_147_146_138.down, reject_151_148_147_146_139.down, reject_151_148_147_146_140.down, reject_151_148_147_146_141.down]
-  rfl⟩
-
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
-private def reject_151_148_147 : PLift (search 6 147 dd_151_148_147 = false) := ⟨by
-  change (search 5 129 dd_151_148_147_129 || (search 5 130 dd_151_148_147_130 || (search 5 131 dd_151_148_147_131 || (search 5 132 dd_151_148_147_132 || (search 5 133 dd_151_148_147_133 || (search 5 134 dd_151_148_147_134 || (search 5 135 dd_151_148_147_135 || (search 5 136 dd_151_148_147_136 || (search 5 137 dd_151_148_147_137 || (search 5 138 dd_151_148_147_138 || (search 5 139 dd_151_148_147_139 || (search 5 140 dd_151_148_147_140 || (search 5 141 dd_151_148_147_141 || (search 5 142 dd_151_148_147_142 || (search 5 143 dd_151_148_147_143 || (search 5 145 dd_151_148_147_145 || (search 5 146 dd_151_148_147_146 || (false)))))))))))))))))) = false
-  rw [reject_151_148_147_129.down, reject_151_148_147_130.down, reject_151_148_147_131.down, reject_151_148_147_132.down, reject_151_148_147_133.down, reject_151_148_147_134.down, reject_151_148_147_135.down, reject_151_148_147_136.down, reject_151_148_147_137.down, reject_151_148_147_138.down, reject_151_148_147_139.down, reject_151_148_147_140.down, reject_151_148_147_141.down, reject_151_148_147_142.down, reject_151_148_147_143.down, reject_151_148_147_145.down, reject_151_148_147_146.down]
-  rfl⟩
+private def reject_151_148_147 : P 6 147 dd_151_148 := ⟨node [129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,145,146] (by decide +kernel) ⟨reject_151_148_147_129, reject_151_148_147_130, reject_151_148_147_131, reject_151_148_147_132, reject_151_148_147_133, reject_151_148_147_134, reject_151_148_147_135, reject_151_148_147_136, reject_151_148_147_137, reject_151_148_147_138, reject_151_148_147_139, reject_151_148_147_140, reject_151_148_147_141, reject_151_148_147_142, reject_151_148_147_143, reject_151_148_147_145, reject_151_148_147_146⟩⟩
 
 theorem no_nine_sum_distinct_151 {A : Finset ℕ}
     (h : Erdos1.IsSumDistinctSet A 151) (hc : A.card = 9) (hmem : 151 ∈ A) (ha : 148 ∈ A)

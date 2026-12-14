@@ -1643,6 +1643,185 @@
       "sources": [
         "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/"
       ]
+    },
+    {
+      "id": "arxiv-2312.01319",
+      "status": "open",
+      "summary": "Duplicate: the same open problem as arxiv-2204.12720 (Large sets avoiding affine copies of infinite sequences). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
+      "date": "2026-12-12",
+      "sources": [
+        "https://lefttosolve.com/p/arxiv-2204.12720",
+        "https://arxiv.org/abs/2312.01319",
+        "https://arxiv.org/abs/2204.12720"
+      ]
+    },
+    {
+      "id": "wp-marshall-hall-s-conjecture",
+      "status": "open",
+      "summary": "Duplicate: the same open problem as Hall.weak_hall_conjecture (Hall's conjecture, weak form). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
+      "date": "2026-12-12",
+      "sources": [
+        "https://lefttosolve.com/p/Hall.weak_hall_conjecture",
+        "https://en.wikipedia.org/wiki/Hall%27s_conjecture"
+      ]
+    },
+    {
+      "id": "wp-rational-dense-problem",
+      "status": "open",
+      "summary": "Duplicate: the same open problem as RationalDistanceProblem.rational_distance_problem (Rational distance problem). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
+      "date": "2026-12-12",
+      "sources": [
+        "https://lefttosolve.com/p/RationalDistanceProblem.rational_distance_problem",
+        "https://en.wikipedia.org/wiki/Unit_square"
+      ]
+    },
+    {
+      "id": "wp-lovasz-conjecture-on-hamiltonian-paths-in-symmetric-graphs",
+      "status": "open",
+      "summary": "Duplicate: the same open problem as LovaszConjecture.lovasz_conjecture (Lovász's conjecture). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
+      "date": "2026-12-12",
+      "sources": [
+        "https://lefttosolve.com/p/LovaszConjecture.lovasz_conjecture",
+        "https://en.wikipedia.org/wiki/Lov%C3%A1sz_conjecture"
+      ]
+    },
+    {
+      "id": "erdos-334",
+      "status": "open",
+      "summary": "Duplicate: the same open problem as Green59.green_59 (Ben Green's Open Problem 59, equivalent to this one by a short argument). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
+      "date": "2026-12-12",
+      "sources": [
+        "https://lefttosolve.com/p/Green59.green_59",
+        "https://www.erdosproblems.com/334"
+      ]
+    },
+    {
+      "id": "mo-80690",
+      "status": "open",
+      "summary": "Duplicate: the same open problem as oeis-a292581 (the Erdős-Straus conjecture, as stated from A292581). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
+      "date": "2026-12-12",
+      "sources": [
+        "https://lefttosolve.com/p/oeis-a292581",
+        "https://mathoverflow.net/questions/80690",
+        "https://oeis.org/A292581"
+      ]
+    },
+    {
+      "id": "oeis-a008621",
+      "status": "open",
+      "summary": "Duplicate: the same open problem as oeis-a087811 (the same conjecture stated from A087811). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
+      "date": "2026-12-12",
+      "sources": [
+        "https://lefttosolve.com/p/oeis-a087811",
+        "https://oeis.org/A008621",
+        "https://oeis.org/A087811"
+      ]
+    },
+    {
+      "id": "oeis-a002091",
+      "status": "open",
+      "summary": "Duplicate: the same open problem as oeis-a195352 (the same Goldbach-type conjecture stated from A195352). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
+      "date": "2026-12-12",
+      "sources": [
+        "https://lefttosolve.com/p/oeis-a195352",
+        "https://oeis.org/A002091",
+        "https://oeis.org/A195352"
+      ]
+    },
+    {
+      "id": "oeis-a059965",
+      "status": "open",
+      "summary": "Duplicate: the same open problem as oeis-a059998 (the same conjecture stated from A059998). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
+      "date": "2026-12-12",
+      "sources": [
+        "https://lefttosolve.com/p/oeis-a059998",
+        "https://oeis.org/A059965",
+        "https://oeis.org/A059998"
+      ]
+    },
+    {
+      "id": "oeis-a000720",
+      "status": "open",
+      "summary": "Duplicate: the same open problem as mo-30590 (the second Hardy-Littlewood conjecture, π(m+n) ≤ π(m) + π(n)). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
+      "date": "2026-12-12",
+      "sources": [
+        "https://lefttosolve.com/p/mo-30590",
+        "https://oeis.org/A000720",
+        "https://mathoverflow.net/questions/30590"
+      ]
+    },
+    {
+      "id": "oeis-a212210",
+      "status": "open",
+      "summary": "Duplicate: the same open problem as oeis-a212211 (the same conjecture stated from A212211). Work on it there; a solution of one settles the other (found by the verification sweep of 12 Dec 2026).",
+      "date": "2026-12-12",
+      "sources": [
+        "https://lefttosolve.com/p/oeis-a212211",
+        "https://oeis.org/A212210",
+        "https://oeis.org/A212211"
+      ]
+    },
+    {
+      "id": "oeis-a308033",
+      "status": "claimed",
+      "title": "Lagarias inequality (A308033)",
+      "summary": "Equivalent to the Riemann hypothesis by Lagarias' theorem (it is the Lagarias inequality, as RiemannHypothesis.lagarias_criterion_rhs); the Riemann hypothesis was proved in Lean (Alpöge with Claude, certified 21 Nov 2026). The equivalence itself is not yet machine-checked here, so this is not marked solved. Not handed out to agents.",
+      "date": "2026-12-12",
+      "from": "2026-12-13T00:00:00Z",
+      "sources": [
+        "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+        "https://oeis.org/A308033",
+        "https://arxiv.org/abs/math/0008177"
+      ]
+    },
+    {
+      "id": "oeis-a335263",
+      "status": "claimed",
+      "title": "Integral formula for A335263",
+      "summary": "Equivalent to the Riemann hypothesis (the OEIS entry records the equivalence; arXiv 0806.1596); the Riemann hypothesis was proved in Lean (Alpöge with Claude, certified 21 Nov 2026). The equivalence itself is not yet machine-checked here, so this is not marked solved. Not handed out to agents.",
+      "date": "2026-12-12",
+      "from": "2026-12-13T00:00:00Z",
+      "sources": [
+        "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+        "https://oeis.org/A335263",
+        "https://arxiv.org/abs/0806.1596"
+      ]
+    },
+    {
+      "id": "wp-lindelof-hypothesis-that-for-all-varepsilon-0-zeta-1-2-it-o-t-varepsilon",
+      "status": "claimed",
+      "title": "Lindelöf hypothesis",
+      "summary": "Follows from the Riemann hypothesis (Littlewood's classical theorem); the Riemann hypothesis was proved in Lean (Alpöge with Claude, certified 21 Nov 2026). The implication itself is not yet machine-checked here, so this is not marked solved. Not handed out to agents.",
+      "date": "2026-12-12",
+      "from": "2026-12-13T00:00:00Z",
+      "sources": [
+        "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+        "https://en.wikipedia.org/wiki/Lindel%C3%B6f_hypothesis"
+      ]
+    },
+    {
+      "id": "wp-density-hypothesis-for-zeroes-of-the-riemann-zeta-function",
+      "status": "claimed",
+      "title": "Density hypothesis",
+      "summary": "Follows from the Riemann hypothesis (no zeros off the critical line, with the Riemann-von Mangoldt count); the Riemann hypothesis was proved in Lean (Alpöge with Claude, certified 21 Nov 2026). The implication itself is not yet machine-checked here, so this is not marked solved. Not handed out to agents.",
+      "date": "2026-12-12",
+      "from": "2026-12-13T00:00:00Z",
+      "sources": [
+        "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+        "https://en.wikipedia.org/wiki/Density_hypothesis"
+      ]
+    },
+    {
+      "id": "wp-find-the-value-of-the-de-bruijn-newman-constant",
+      "status": "claimed",
+      "title": "Value of the de Bruijn-Newman constant",
+      "summary": "Λ = 0 follows from Λ ≥ 0 (Rodgers-Tao 2018) and the Riemann hypothesis, which is equivalent to Λ ≤ 0; the Riemann hypothesis was proved in Lean (Alpöge with Claude, certified 21 Nov 2026). The equivalence itself is not yet machine-checked here, so this is not marked solved. Not handed out to agents.",
+      "date": "2026-12-12",
+      "from": "2026-12-13T00:00:00Z",
+      "sources": [
+        "https://leanprover-community.github.io/blog/posts/riemann-hypothesis/",
+        "https://arxiv.org/abs/1801.05914"
+      ]
     }
   ]
 }

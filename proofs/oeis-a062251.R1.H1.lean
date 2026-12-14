@@ -1,110 +1,39 @@
 import OMAReductions.R_oeis_a062251_R1
-
--- Credit: @kingwarthur
-
-/-! Explicit prime witnesses for every `1 ≤ n ≤ 100`; arithmetic is checked by `norm_num`. -/
-
-set_option maxHeartbeats 2000000 in
-theorem OMA.solution : OMA.R_oeis_a062251_R1.H1 := by
-  intro n hn hpos
-  interval_cases n
-  · exact ⟨2, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 1
-  · exact ⟨5, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 2
-  · exact ⟨11, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 3
-  · exact ⟨11, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 4
-  · exact ⟨19, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 5
-  · exact ⟨17, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 6
-  · exact ⟨41, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 7
-  · exact ⟨23, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 8
-  · exact ⟨53, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 9
-  · exact ⟨29, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 10
-  · exact ⟨43, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 11
-  · exact ⟨47, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 12
-  · exact ⟨103, 7, by norm_num, by norm_num, by norm_num⟩ -- n = 13
-  · exact ⟨41, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 14
-  · exact ⟨59, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 15
-  · exact ⟨47, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 16
-  · exact ⟨67, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 17
-  · exact ⟨53, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 18
-  · exact ⟨113, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 19
-  · exact ⟨59, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 20
-  · exact ⟨83, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 21
-  · exact ⟨131, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 22
-  · exact ⟨137, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 23
-  · exact ⟨71, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 24
-  · exact ⟨149, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 25
-  · exact ⟨103, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 26
-  · exact ⟨107, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 27
-  · exact ⟨83, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 28
-  · exact ⟨173, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 29
-  · exact ⟨89, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 30
-  · exact ⟨433, 13, by norm_num, by norm_num, by norm_num⟩ -- n = 31
-  · exact ⟨127, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 32
-  · exact ⟨131, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 33
-  · exact ⟨101, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 34
-  · exact ⟨139, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 35
-  · exact ⟨107, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 36
-  · exact ⟨443, 11, by norm_num, by norm_num, by norm_num⟩ -- n = 37
-  · exact ⟨113, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 38
-  · exact ⟨233, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 39
-  · exact ⟨239, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 40
-  · exact ⟨163, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 41
-  · exact ⟨167, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 42
-  · exact ⟨257, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 43
-  · exact ⟨131, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 44
-  · exact ⟨179, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 45
-  · exact ⟨137, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 46
-  · exact ⟨281, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 47
-  · exact ⟨191, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 48
-  · exact ⟨293, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 49
-  · exact ⟨149, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 50
-  · exact ⟨1019, 19, by norm_num, by norm_num, by norm_num⟩ -- n = 51
-  · exact ⟨311, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 52
-  · exact ⟨211, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 53
-  · exact ⟨431, 7, by norm_num, by norm_num, by norm_num⟩ -- n = 54
-  · exact ⟨439, 7, by norm_num, by norm_num, by norm_num⟩ -- n = 55
-  · exact ⟨167, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 56
-  · exact ⟨227, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 57
-  · exact ⟨173, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 58
-  · exact ⟨353, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 59
-  · exact ⟨179, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 60
-  · exact ⟨487, 7, by norm_num, by norm_num, by norm_num⟩ -- n = 61
-  · exact ⟨743, 11, by norm_num, by norm_num, by norm_num⟩ -- n = 62
-  · exact ⟨251, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 63
-  · exact ⟨191, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 64
-  · exact ⟨389, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 65
-  · exact ⟨197, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 66
-  · exact ⟨401, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 67
-  · exact ⟨271, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 68
-  · exact ⟨827, 11, by norm_num, by norm_num, by norm_num⟩ -- n = 69
-  · exact ⟨419, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 70
-  · exact ⟨283, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 71
-  · exact ⟨431, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 72
-  · exact ⟨1021, 13, by norm_num, by norm_num, by norm_num⟩ -- n = 73
-  · exact ⟨443, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 74
-  · exact ⟨449, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 75
-  · exact ⟨227, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 76
-  · exact ⟨307, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 77
-  · exact ⟨233, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 78
-  · exact ⟨631, 7, by norm_num, by norm_num, by norm_num⟩ -- n = 79
-  · exact ⟨239, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 80
-  · exact ⟨647, 7, by norm_num, by norm_num, by norm_num⟩ -- n = 81
-  · exact ⟨491, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 82
-  · exact ⟨331, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 83
-  · exact ⟨251, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 84
-  · exact ⟨509, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 85
-  · exact ⟨257, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 86
-  · exact ⟨347, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 87
-  · exact ⟨263, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 88
-  · exact ⟨1601, 17, by norm_num, by norm_num, by norm_num⟩ -- n = 89
-  · exact ⟨269, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 90
-  · exact ⟨727, 7, by norm_num, by norm_num, by norm_num⟩ -- n = 91
-  · exact ⟨367, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 92
-  · exact ⟨557, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 93
-  · exact ⟨281, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 94
-  · exact ⟨379, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 95
-  · exact ⟨383, 3, by norm_num, by norm_num, by norm_num⟩ -- n = 96
-  · exact ⟨1163, 11, by norm_num, by norm_num, by norm_num⟩ -- n = 97
-  · exact ⟨293, 2, by norm_num, by norm_num, by norm_num⟩ -- n = 98
-  · exact ⟨593, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 99
-  · exact ⟨599, 5, by norm_num, by norm_num, by norm_num⟩ -- n = 100
+namespace OMA.Auto
+def pl : ℕ → ℕ → ℕ → Bool
+  | 0, x, d => Nat.blt x (d * d)
+  | f + 1, x, d => Nat.blt x (d * d) || (Nat.blt 0 (x % d) && pl f x (d + 2))
+theorem pl_sound : ∀ f x d, pl f x d = true → ∀ m, d ≤ m → m * m ≤ x → m % 2 = d % 2 → x % m ≠ 0 := by
+  intro f
+  induction f with
+  | zero =>
+    intro x d h m hm hmx _
+    simp only [pl, Nat.blt_eq] at h
+    nlinarith [Nat.mul_le_mul hm hm]
+  | succ f ih =>
+    intro x d h m hm hmx hpar
+    simp only [pl, Bool.or_eq_true, Nat.blt_eq, Bool.and_eq_true] at h
+    rcases h with h | ⟨h1, h2⟩
+    · nlinarith [Nat.mul_le_mul hm hm]
+    · rcases Nat.eq_or_lt_of_le hm with rfl | hlt
+      · omega
+      · exact ih x (d + 2) h2 m (by omega) hmx (by omega)
+def pr (x : ℕ) : Bool := Nat.beq x 2 || (Nat.blt 2 x && Nat.blt 0 (x % 2) && pl x x 3)
+theorem pr_prime (x : ℕ) : pr x = true → x.Prime := by
+  simp only [pr, Bool.or_eq_true, Nat.beq_eq, Bool.and_eq_true, Nat.blt_eq]
+  rintro (rfl | ⟨⟨h1, h2⟩, h3⟩)
+  · exact Nat.prime_two
+  · by_contra hp
+    have h4 := Nat.minFac_prime (show x ≠ 1 by omega)
+    have hs := Nat.minFac_sq_le_self (show 0 < x by omega) hp
+    have hd := Nat.minFac_dvd x
+    have hodd : x.minFac % 2 = 1 := by
+      rcases h4.eq_two_or_odd with h5 | h5
+      · rw [h5] at hd; omega
+      · exact h5
+    rcases Nat.eq_or_lt_of_le h4.two_le with h5 | h5
+    · omega
+    · exact pl_sound _ _ _ h3 _ (by omega) (by nlinarith) (by omega) (Nat.mod_eq_zero_of_dvd hd)
+end OMA.Auto
+open OMA.Auto in
+theorem OMA.solution : OMA.R_oeis_a062251_R1.H1 := λ n a b => ((by decide +kernel : ∀ n ≤ 100, 1 ≤ n → ∃ q ∈ [5, 7, 19, 29, 479], 1 ≤ n * (q + 1) ∧ pr q = true ∧ pr (n * (q + 1) - 1) = true) n a b).elim λ q h => ⟨n * (q + 1) - 1, q, pr_prime _ h.2.2.2, pr_prime _ h.2.2.1, by omega⟩

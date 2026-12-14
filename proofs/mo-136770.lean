@@ -1,940 +1,715 @@
 import OMAStatements.S_mo_136770
+import Mathlib
 
 /-!
-# Proof for MO 136770: Every continuous circle action on `M_n(ℂ)` is inner
+# Proof of MO 136770: Every continuous circle action on `M_n(ℂ)` is inner
 
-We prove `OMA.S_mo_136770.main`: for every `n : ℕ` and every continuous action
-`α : Circle →* (Matrix (Fin n) (Fin n) ℂ ≃⋆ₐ[ℂ] Matrix (Fin n) (Fin n) ℂ)`, there exists a
-continuous group homomorphism `u : Circle →* Matrix.unitaryGroup (Fin n) ℂ` implementing `α`.
+This file proves `OMA.S_mo_136770.main`: for every `n : ℕ` and every continuous group
+homomorphism `α : Circle →* (Matrix (Fin n) (Fin n) ℂ ≃⋆ₐ[ℂ] Matrix (Fin n) (Fin n) ℂ)`,
+there exists a continuous group homomorphism `u : Circle →* Matrix.unitaryGroup (Fin n) ℂ`
+such that `α ζ A = u ζ * A * star (u ζ)` for all `ζ : Circle` and `A : Matrix (Fin n) (Fin n) ℂ`.
 
-Proof outline:
-- For `n = 0`, `Matrix (Fin 0) (Fin 0) ℂ` is a subsingleton, so `u = 1` works immediately.
-- For `n = m + 1`:
-  1. Transfer `t ↦ α (Circle.exp t)` to a continuous one-parameter family `Φ : ℝ → EndV (m + 1)`
-     on `Vec (m + 1) = (Fin (m + 1) × Fin (m + 1)) → ℂ`. Integrating `Φ` over a small `[0, δ]`
-     yields an invertible operator `B`, whence `HasDerivAt Φ (Φ s * L) s` for all `s : ℝ`.
-  2. The corresponding infinitesimal generator `D : Mat (m + 1) →ₗ[ℂ] Mat (m + 1)` is a `ℂ`-linear
-     `★`-derivation. Setting `X = ∑ j, D (E j 0) * E 0 j` and `K = (1 / 2 : ℂ) • (X - star X)`
-     gives `star K = -K` and `D A = K * A - A * K` for all `A`.
-  3. Exponentiating `K` via `(Fin (m + 1) → ℂ) →L[ℂ] (Fin (m + 1) → ℂ)` produces a continuous
-     one-parameter unitary subgroup `U : ℝ → Mat (m + 1)` such that
-     `α (Circle.exp t) A = U t * A * star (U t)` for all `t : ℝ` and `A`, checked by showing
-     `t ↦ Φ (-t) (toVec (U t * A * star (U t)))` has zero derivative.
-  4. Since `U (2 * π)` commutes with all matrices and is unitary, `U (2 * π) = lam • 1` with
-     `‖lam‖ = 1`. Twisting `U t` by `Complex.exp (-(t * (Complex.arg lam / (2 * π))) * I)` gives
-     a `2π`-periodic unitary subgroup `u₀` implementing `α ∘ Circle.exp`, which descends along
-     `Circle.exp` via `Complex.arg` to a continuous homomorphism `u : Circle →* unitaryGroup`.
+## Attribution and Proof Outline
+
+Posed on MathOverflow 136770 and formalized in upstream `statements/mo-136770.lean` (`@futurum-dev`).
+We give a self-contained elementary proof avoiding Lie theory and cohomology:
+1. Define the entrywise Fourier projections `P k A` on `AddCircle (1 : ℝ)` via `fourierCoeff`.
+   Haar translation invariance yields `α ζ (P k A) = (ζ : ℂ) ^ k • P k A`, and orthogonality
+   of Fourier characters shows `P k (P m A) = if k = m then P m A else 0`.
+2. Nonzero spectral components `P k (B k)` are `ℂ`-linearly independent in finite-dimensional
+   `M_n(ℂ)`, so `S = {k : ℤ | ∃ A, P k A ≠ 0}` is finite. Hence every entry's Fourier
+   coefficients have finite support (so are summable), and `has_pointwise_sum_fourier_series_of_summable`
+   yields `α (toCircle t) A = ∑ k ∈ Sfin, fourier k t • P k A` and `A = ∑ k ∈ Sfin, P k A`.
+3. The finite-sum generator `D A = ∑ k ∈ Sfin, (k : ℂ) • P k A` is a `ℂ`-linear `*`-derivation:
+   `D (A * B) = D A * B + A * D B` and `D (star A) = - star (D A)`.
+4. For `n > 0`, the explicit matrix `H = ∑ j, D (E j 0) * E 0 j` satisfies `H * A - A * H = D A`,
+   and its Hermitian part `K = (2 : ℂ)⁻¹ • (H + star H)` is Hermitian with `K * A - A * K = D A`.
+5. By the spectral theorem `K.IsHermitian.spectral_theorem`, `K = U * diag(λ) * U*`. Testing `D`
+   on the rank-one basis `M_{r s} = U * E r s * U*` shows `λ r - λ s ∈ ℤ` for all `r, s`.
+   Setting `μ r ∈ ℤ` with `μ r = λ r - λ 0` and `u ζ = U * diag(ζ ^ μ r) * U*` gives a
+   continuous unitary homomorphism implementing `α`.
 -/
 
 namespace OMA.P_mo_136770
 
-open scoped Topology
+open Matrix MeasureTheory AddCircle
+open scoped BigOperators Topology
 
-noncomputable section
+private local instance : Fact (0 < (1 : ℝ)) := ⟨by norm_num⟩
 
-private abbrev Mat (n : ℕ) := Matrix (Fin n) (Fin n) ℂ
-private abbrev Vec (n : ℕ) := (Fin n × Fin n) → ℂ
-private abbrev EndV (n : ℕ) := Vec n →L[ℂ] Vec n
-private abbrev EndH (n : ℕ) := (Fin n → ℂ) →L[ℂ] (Fin n → ℂ)
+abbrev Mat (n : ℕ) := Matrix (Fin n) (Fin n) ℂ
 
-private lemma unit_circle_exp_add_int {G : Type*} [Group G] (f : ℝ → G)
-    (hf_add : ∀ s t, f (s + t) = f s * f t) (hf_zero : f 0 = 1) (hf_per : f (2 * Real.pi) = 1) :
-    ∀ s t : ℝ, Circle.exp s = Circle.exp t → f s = f t := by
-  intro s t hst
-  have h1 : Complex.exp ((s - t : ℝ) * Complex.I) = 1 := by
-    have hc : (Circle.exp s : ℂ) = (Circle.exp t : ℂ) := congrArg Subtype.val hst
-    simp only [Circle.coe_exp] at hc
-    rw [Complex.ofReal_sub, sub_mul, Complex.exp_sub, hc, div_self (Complex.exp_ne_zero _)]
-  rw [Complex.exp_eq_one_iff] at h1
-  obtain ⟨k, hk⟩ := h1
-  have hst_eq : s - t = (k : ℝ) * (2 * Real.pi) := by
-    have hk' : ((s - t : ℝ) : ℂ) = (((k : ℝ) * (2 * Real.pi) : ℝ) : ℂ) := by
-      push_cast
-      exact mul_right_cancel₀ Complex.I_ne_zero (by simpa [mul_assoc] using hk)
-    exact Complex.ofReal_injective hk'
-  have hpow_nat : ∀ (n : ℕ) (x : ℝ), f ((n : ℝ) * x) = (f x) ^ n := by
-    intro n x
-    induction n with
-    | zero => simp [hf_zero]
-    | succ n ih =>
-      rw [Nat.cast_add, Nat.cast_one, add_mul, one_mul, hf_add, ih, pow_succ]
-  have hpow : ∀ (z : ℤ) (x : ℝ), f ((z : ℝ) * x) = (f x) ^ z := by
-    intro z x
-    cases z with
-    | ofNat n => simpa using hpow_nat n x
-    | negSucc n =>
-      have hmul : f (((-(↑(n + 1) : ℝ)) : ℝ) * x) * f ((↑(n + 1) : ℝ) * x) = 1 := by
-        rw [← hf_add, ← add_mul]
-        simp [hf_zero]
-      have hinv : f (((-(↑(n + 1) : ℝ)) : ℝ) * x) = (f ((↑(n + 1) : ℝ) * x))⁻¹ :=
-        eq_inv_of_mul_eq_one_left hmul
-      rw [Int.cast_negSucc, hinv, hpow_nat (n + 1) x, zpow_negSucc]
-  have hs : s = t + (k : ℝ) * (2 * Real.pi) := by linarith
-  rw [hs, hf_add, hpow k (2 * Real.pi), hf_per, one_zpow, mul_one]
+/-! ### Section 1: Standard matrix units -/
 
-private lemma circle_exp_arg_eq (ζ : Circle) : Circle.exp (Complex.arg (ζ : ℂ)) = ζ := by
-  apply Subtype.ext
-  rw [Circle.coe_exp]
-  have hn : ‖(ζ : ℂ)‖ = 1 := mem_sphere_zero_iff_norm.mp ζ.2
-  have h := Complex.norm_mul_exp_arg_mul_I (ζ : ℂ)
-  rw [hn, Complex.ofReal_one, one_mul] at h
-  exact h
+private def E {n : ℕ} (a b : Fin n) : Mat n := Matrix.single a b 1
 
-private lemma circle_exp_zero : Circle.exp 0 = 1 := by
-  apply Subtype.ext
-  simp
+private lemma E_apply {n : ℕ} (a b i j : Fin n) :
+    E a b i j = if a = i ∧ b = j then 1 else 0 := by
+  simp [E, Matrix.single_apply]
 
-private def toVec (n : ℕ) : Mat n ≃ₗ[ℂ] Vec n where
-  toFun A p := A p.1 p.2
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
-  invFun v := Matrix.of fun i j => v (i, j)
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-private lemma continuous_toVec (n : ℕ) : Continuous (toVec n) :=
-  continuous_pi fun p => (continuous_apply p.2).comp (continuous_apply p.1)
-
-private def phiFun {n : ℕ} (α : Circle →* (Mat n ≃⋆ₐ[ℂ] Mat n)) (t : ℝ) : EndV n :=
-  LinearMap.toContinuousLinearMap
-    { toFun := fun v => toVec n (α (Circle.exp t) ((toVec n).symm v))
-      map_add' := fun u v => by simp [map_add]
-      map_smul' := fun c v => by simp [map_smul] }
-
-private lemma phiFun_zero {n : ℕ} (α : Circle →* (Mat n ≃⋆ₐ[ℂ] Mat n)) : phiFun α 0 = 1 := by
-  ext v p
-  simp [phiFun]
-
-private lemma phiFun_add {n : ℕ} (α : Circle →* (Mat n ≃⋆ₐ[ℂ] Mat n)) (s t : ℝ) :
-    phiFun α (s + t) = phiFun α s * phiFun α t := by
-  ext v p
-  simp [phiFun, Circle.exp_add, map_mul]
-
-private lemma phiFun_continuous {n : ℕ} (α : Circle →* (Mat n ≃⋆ₐ[ℂ] Mat n))
-    (hα : ∀ A : Mat n, Continuous fun ζ : Circle => α ζ A) : Continuous (phiFun α) := by
-  let P := Fin n × Fin n
-  let assemble : (P → Vec n) →ₗ[ℂ] EndV n :=
-    { toFun := fun f =>
-        LinearMap.toContinuousLinearMap
-          (∑ p : P, (LinearMap.proj (R := ℂ) p).smulRight (f p))
-      map_add' := fun f g => by
-        ext v q
-        simp [Finset.sum_apply, Pi.add_apply, Finset.sum_add_distrib]
-      map_smul' := fun c f => by
-        ext v q
-        simp [Finset.sum_apply, Finset.smul_sum, smul_comm c] }
-  have hasm_cont : Continuous assemble := LinearMap.continuous_of_finiteDimensional _
-  have heval_cont : Continuous fun t : ℝ => fun p : P =>
-      toVec n (α (Circle.exp t) ((toVec n).symm (Pi.single p 1))) := by
-    refine continuous_pi fun p => ?_
-    exact (continuous_toVec n).comp ((hα _).comp Circle.exp.continuous)
-  have hΦ_eq : phiFun α = fun t =>
-      assemble (fun p => toVec n (α (Circle.exp t) ((toVec n).symm (Pi.single p 1)))) := by
-    funext t
-    ext v q
-    have hv : v = ∑ p : P, v p • Pi.single p (1 : ℂ) := by
-      ext r
-      simp [Finset.sum_apply, Pi.single_apply]
-    have h1 : (phiFun α t) v = ∑ p : P, v p • (phiFun α t) (Pi.single p 1) := by
-      conv_lhs => rw [hv]
-      simp [map_sum, map_smul]
-    have hq := congrFun h1 q
-    simpa [assemble, Finset.sum_apply, LinearMap.proj_apply, phiFun] using hq
-  rw [hΦ_eq]
-  exact hasm_cont.comp heval_cont
-
-private lemma clm_mul_smul_real {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (r : ℝ) (A B : E →L[ℂ] E) : (r • A) * B = r • (A * B) := by
-  ext v
-  rfl
-
-private lemma clm_smul_mul_real {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (r : ℝ) (A B : E →L[ℂ] E) : A * (r • B) = r • (A * B) := by
-  ext v
-  change A (r • B v) = r • A (B v)
-  rw [← Complex.coe_smul, map_smul, Complex.coe_smul]
-
-private lemma clm_mul_smul_complex {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (c : ℂ) (A B : E →L[ℂ] E) : (c • A) * B = c • (A * B) := by
-  ext v
-  rfl
-
-private lemma clm_smul_mul_complex {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    (c : ℂ) (A B : E →L[ℂ] E) : A * (c • B) = c • (A * B) := by
-  ext v
-  change A (c • B v) = c • A (B v)
-  rw [map_smul]
-
-private lemma one_param_deriv {n : ℕ} (Φ : ℝ → EndV n)
-    (hΦ_zero : Φ 0 = 1) (hΦ_add : ∀ s t, Φ (s + t) = Φ s * Φ t) (hΦ_cont : Continuous Φ) :
-    ∃ L : EndV n, ∀ s : ℝ, HasDerivAt Φ (Φ s * L) s := by
-  let F : ℝ → EndV n := fun b => ∫ t in (0 : ℝ)..b, Φ t
-  have hΦ_intable : ∀ a b : ℝ, IntervalIntegrable Φ MeasureTheory.volume a b :=
-    fun a b => hΦ_cont.intervalIntegrable a b
-  have hF_deriv : ∀ b : ℝ, HasDerivAt F (Φ b) b := fun b =>
-    intervalIntegral.integral_hasDerivAt_right
-      (hΦ_intable 0 b)
-      (hΦ_cont.stronglyMeasurableAtFilter _ _)
-      hΦ_cont.continuousAt
-  have htend : Filter.Tendsto (fun δ : ℝ => δ⁻¹ • F δ) (nhdsWithin 0 (Set.Ioi 0)) (𝓝 1) := by
-    have hd0 : HasDerivAt F 1 0 := hΦ_zero ▸ hF_deriv 0
-    have hslope := hasDerivAt_iff_tendsto_slope_zero.mp hd0
-    have hF0 : F 0 = 0 := intervalIntegral.integral_same
-    have hslope' : Filter.Tendsto (fun δ : ℝ => δ⁻¹ • F δ) (nhdsWithin 0 {0}ᶜ) (𝓝 1) := by
-      simpa [hF0] using hslope
-    exact hslope'.mono_left (nhdsWithin_mono 0 fun _ hx => ne_of_gt hx)
-  have hδ_exists : ∃ δ : ℝ, IsUnit (δ⁻¹ • F δ) ∧ 0 < δ := by
-    have hmem : ∀ᶠ δ in nhdsWithin (0 : ℝ) (Set.Ioi 0), IsUnit (δ⁻¹ • F δ) :=
-      htend.eventually (Units.isOpen.mem_nhds isUnit_one)
-    exact (hmem.and self_mem_nhdsWithin).exists
-  obtain ⟨δ, hδunit, hδpos⟩ := hδ_exists
-  have hδne : δ ≠ 0 := ne_of_gt hδpos
-  let B : EndV n := F δ
-  let uB : (EndV n)ˣ := hδunit.unit
-  let Binv : EndV n := δ⁻¹ • ((uB⁻¹ : (EndV n)ˣ) : EndV n)
-  have huB : (uB : EndV n) = δ⁻¹ • F δ := hδunit.unit_spec
-  have hB_eq : B = δ • (uB : EndV n) := by
-    rw [huB]
-    exact (smul_inv_smul₀ hδne (F δ)).symm
-  have hBBinv : B * Binv = 1 := by
-    rw [hB_eq]
-    change (δ • (uB : EndV n)) * (δ⁻¹ • ((uB⁻¹ : (EndV n)ˣ) : EndV n)) = 1
-    rw [clm_mul_smul_real, clm_smul_mul_real, smul_smul, mul_inv_cancel₀ hδne, Units.mul_inv, one_smul]
-  have hΦ_int : ∀ s : ℝ, Φ s * B = F (s + δ) - F s := by
-    intro s
-    let mL : EndV n →L[ℝ] EndV n :=
-      { toFun := fun T => Φ s * T
-        map_add' := fun T S => mul_add (Φ s) T S
-        map_smul' := fun r T => clm_smul_mul_real r (Φ s) T
-        cont := continuous_const.mul continuous_id }
-    have h1 : Φ s * B = ∫ t in (0 : ℝ)..δ, Φ s * Φ t := by
-      change mL (∫ t in (0 : ℝ)..δ, Φ t ∂MeasureTheory.volume) =
-        ∫ t in (0 : ℝ)..δ, mL (Φ t) ∂MeasureTheory.volume
-      exact (mL.intervalIntegral_comp_comm (μ := MeasureTheory.volume) (hΦ_intable 0 δ)).symm
-    have h2 : (∫ t in (0 : ℝ)..δ, Φ s * Φ t) = ∫ u in s..(s + δ), Φ u := by
-      have hadd : (fun t : ℝ => Φ s * Φ t) = fun t : ℝ => Φ (s + t) := by
-        funext t; exact (hΦ_add s t).symm
-      rw [hadd, intervalIntegral.integral_comp_add_left Φ s, add_zero]
-    have h3 : (∫ u in s..(s + δ), Φ u) = F (s + δ) - F s := by
-      have hadj := intervalIntegral.integral_add_adjacent_intervals
-        (hΦ_intable 0 s) (hΦ_intable s (s + δ))
-      exact eq_sub_of_add_eq' hadj
-    exact h1.trans (h2.trans h3)
-  have hΦ_eq_diff : Φ = fun s => (F (s + δ) - F s) * Binv := by
-    funext s
-    calc
-      Φ s = Φ s * (B * Binv) := by rw [hBBinv, mul_one]
-      _ = (Φ s * B) * Binv := by rw [mul_assoc]
-      _ = (F (s + δ) - F s) * Binv := by rw [hΦ_int s]
-  refine ⟨(Φ δ - 1) * Binv, fun s => ?_⟩
-  let mR : EndV n →L[ℝ] EndV n :=
-    { toFun := fun T => T * Binv
-      map_add' := fun T S => add_mul T S Binv
-      map_smul' := fun r T => clm_mul_smul_real r T Binv
-      cont := continuous_id.mul continuous_const }
-  have hshift : HasDerivAt (fun x : ℝ => F (x + δ)) (Φ (s + δ)) s := by
-    have hd := (hF_deriv (s + δ)).scomp s ((hasDerivAt_id' s).add_const δ)
-    simpa [Function.comp_def] using hd
-  have hsub : HasDerivAt (fun x : ℝ => F (x + δ) - F x) (Φ (s + δ) - Φ s) s :=
-    hshift.sub (hF_deriv s)
-  have hcomp : HasDerivAt (fun x : ℝ => (F (x + δ) - F x) * Binv) ((Φ (s + δ) - Φ s) * Binv) s := by
-    simpa [mR, Function.comp_def] using mR.hasFDerivAt.comp_hasDerivAt s hsub
-  rw [← hΦ_eq_diff] at hcomp
-  have hrhs : (Φ (s + δ) - Φ s) * Binv = Φ s * ((Φ δ - 1) * Binv) := by
-    rw [hΦ_add s δ, sub_mul, sub_mul, mul_assoc, one_mul, mul_sub]
-  rwa [hrhs] at hcomp
-
-private def stdE (n : ℕ) (i j : Fin n) : Mat n :=
-  Matrix.of fun a b => if a = i ∧ b = j then 1 else 0
-
-private lemma stdE_mul (n : ℕ) (a b c d : Fin n) :
-    stdE n a b * stdE n c d = if b = c then stdE n a d else 0 := by
+private lemma E_mul_E {n : ℕ} (a b c d : Fin n) :
+    E a b * E c d = if b = c then E a d else 0 := by
   ext i j
-  simp only [stdE, Matrix.mul_apply, Matrix.of_apply]
-  by_cases hbc : b = c
+  simp only [Matrix.mul_apply, E_apply]
+  split_ifs with hbc
   · subst hbc
-    rw [if_pos rfl]
-    have hterm : ∀ r : Fin n,
-        (if i = a ∧ r = b then (1 : ℂ) else 0) * (if r = b ∧ j = d then (1 : ℂ) else 0) =
-        if r = b then (if i = a ∧ j = d then 1 else 0) else 0 := by
-      intro r
-      by_cases hrb : r = b <;> by_cases hia : i = a <;> by_cases hjd : j = d <;>
-        simp [hrb, hia, hjd]
-    simp_rw [hterm]
-    simp
-  · rw [if_neg hbc]
-    simp only [Matrix.zero_apply]
-    refine Finset.sum_eq_zero fun r _ => ?_
-    by_cases h1 : i = a ∧ r = b <;> by_cases h2 : r = c ∧ j = d <;> simp_all
+    rw [Finset.sum_eq_single b]
+    · by_cases hai : a = i <;> by_cases hdj : d = j <;> simp [E_apply, hai, hdj]
+    · intro k _ hkb
+      have hne : ¬ (b = k) := Ne.symm hkb
+      simp [hne]
+    · intro hb; exact absurd (Finset.mem_univ b) hb
+  · simp only [Matrix.zero_apply]
+    apply Finset.sum_eq_zero
+    intro k _
+    by_cases hkb : b = k
+    · subst hkb; simp [Ne.symm hbc]
+    · simp [hkb]
 
-private lemma stdE_sum_one (n : ℕ) : ∑ j : Fin n, stdE n j j = (1 : Mat n) := by
-  ext i k
-  simp only [Matrix.sum_apply, stdE, Matrix.of_apply, Matrix.one_apply]
-  have hterm : ∀ j : Fin n, (if i = j ∧ k = j then (1 : ℂ) else 0) =
-      if j = i then (if i = k then 1 else 0) else 0 := by
+private lemma diag_mul_E {n : ℕ} (d : Fin n → ℂ) (r s : Fin n) :
+    Matrix.diagonal d * E r s = d r • E r s := by
+  ext i j
+  simp only [Matrix.mul_apply, Matrix.diagonal_apply, Matrix.smul_apply, E_apply, smul_eq_mul]
+  rw [Finset.sum_eq_single i]
+  · by_cases hri : r = i <;> by_cases hsj : s = j
+    · subst hri; subst hsj; simp
+    · simp [hri, hsj]
+    · simp [hri, hsj]
+    · simp [hri, hsj]
+  · intro k _ hki
+    simp [Ne.symm hki]
+  · intro hi; exact absurd (Finset.mem_univ i) hi
+
+private lemma E_mul_diag {n : ℕ} (d : Fin n → ℂ) (r s : Fin n) :
+    E r s * Matrix.diagonal d = d s • E r s := by
+  ext i j
+  simp only [Matrix.mul_apply, Matrix.diagonal_apply, Matrix.smul_apply, E_apply, smul_eq_mul]
+  rw [Finset.sum_eq_single j]
+  · by_cases hri : r = i <;> by_cases hsj : s = j
+    · subst hri; subst hsj; simp
+    · simp [hri, hsj]
+    · simp [hri, hsj]
+    · simp [hri, hsj]
+  · intro k _ hkj
+    simp [hkj]
+  · intro hj; exact absurd (Finset.mem_univ j) hj
+
+private lemma sum_E_diag {n : ℕ} : ∑ j : Fin n, E j j = (1 : Mat n) := by
+  ext i j
+  simp only [Matrix.sum_apply, E_apply, Matrix.one_apply]
+  rw [Finset.sum_eq_single i]
+  · by_cases hij : i = j <;> simp [hij]
+  · intro k _ hki
+    simp [hki]
+  · intro hi; exact absurd (Finset.mem_univ i) hi
+
+private lemma matrix_eq_sum_E {n : ℕ} (A : Mat n) :
+    A = ∑ a : Fin n, ∑ b : Fin n, A a b • E a b := by
+  ext i j
+  simp only [Matrix.sum_apply, Matrix.smul_apply, E_apply, smul_eq_mul]
+  rw [Finset.sum_eq_single i]
+  · rw [Finset.sum_eq_single j]
+    · simp
+    · intro b _ hbj; simp [hbj]
+    · intro hj; exact absurd (Finset.mem_univ j) hj
+  · intro a _ hai
+    apply Finset.sum_eq_zero
+    intro b _
+    simp [hai]
+  · intro hi; exact absurd (Finset.mem_univ i) hi
+
+/-! ### Section 2: Entrywise Fourier projections on `AddCircle (1 : ℝ)` -/
+
+section FourierProj
+
+variable {n : ℕ}
+variable (α : Circle →* (Mat n ≃⋆ₐ[ℂ] Mat n))
+variable (hcont : ∀ A : Mat n, Continuous fun ζ : Circle => α ζ A)
+
+private noncomputable def entryMap (A : Mat n) (i j : Fin n) : C(AddCircle (1 : ℝ), ℂ) where
+  toFun t := α (AddCircle.toCircle t) A i j
+  continuous_toFun :=
+    (continuous_apply j).comp ((continuous_apply i).comp ((hcont A).comp AddCircle.continuous_toCircle))
+
+private noncomputable def P (k : ℤ) (A : Mat n) : Mat n :=
+  Matrix.of fun i j => fourierCoeff (T := (1 : ℝ)) (entryMap α hcont A i j) k
+
+private lemma integrable_fourier_mul_entry (k : ℤ) (A : Mat n) (i j : Fin n) :
+    Integrable (fun t : AddCircle (1 : ℝ) => fourier (-k) t • entryMap α hcont A i j t)
+      (haarAddCircle (T := (1 : ℝ))) :=
+  ((fourier (-k)).continuous.smul (entryMap α hcont A i j).continuous).integrable_of_hasCompactSupport
+    (HasCompactSupport.of_compactSpace _)
+
+private lemma P_zero (k : ℤ) : P α hcont k 0 = 0 := by
+  ext i j
+  simp [P, fourierCoeff, entryMap]
+
+private lemma P_add (k : ℤ) (A B : Mat n) :
+    P α hcont k (A + B) = P α hcont k A + P α hcont k B := by
+  ext i j
+  simp only [P, Matrix.of_apply, Matrix.add_apply, fourierCoeff, entryMap, ContinuousMap.coe_mk,
+    map_add, smul_add]
+  exact integral_add (integrable_fourier_mul_entry α hcont k A i j)
+    (integrable_fourier_mul_entry α hcont k B i j)
+
+private lemma P_smul (k : ℤ) (c : ℂ) (A : Mat n) :
+    P α hcont k (c • A) = c • P α hcont k A := by
+  ext i j
+  simp only [P, Matrix.of_apply, Matrix.smul_apply, fourierCoeff, entryMap, ContinuousMap.coe_mk,
+    map_smul]
+  have hfn : (fun t : AddCircle (1 : ℝ) => fourier (-k) t • c • α (toCircle t) A i j) =
+      fun t => c • (fourier (-k) t • α (toCircle t) A i j) := by
+    ext t; simp only [smul_eq_mul]; ring
+  rw [hfn, integral_smul]
+
+private lemma P_finset_sum {ι : Type*} (k : ℤ) (s : Finset ι) (f : ι → Mat n) :
+    P α hcont k (∑ x ∈ s, f x) = ∑ x ∈ s, P α hcont k (f x) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [P_zero]
+  | insert a s ha ih => rw [Finset.sum_insert ha, P_add, ih, Finset.sum_insert ha]
+
+private lemma fourier_eq_toCircle_zpow (k : ℤ) (t : AddCircle (1 : ℝ)) :
+    fourier (T := (1 : ℝ)) k t = ((AddCircle.toCircle t : Circle) : ℂ) ^ k := by
+  rw [fourier_apply, AddCircle.toCircle_zsmul, Circle.coe_zpow]
+
+private lemma alpha_P (k : ℤ) (ζ : Circle) (A : Mat n) :
+    α ζ (P α hcont k A) = ((ζ : ℂ) ^ k) • P α hcont k A := by
+  obtain ⟨s, hs⟩ := (AddCircle.homeomorphCircle (T := (1 : ℝ)) one_ne_zero).surjective ζ
+  have hζ : AddCircle.toCircle s = ζ := by
+    rwa [AddCircle.homeomorphCircle_apply] at hs
+  ext i j
+  have hexp : ∀ X : Mat n,
+      (α ζ X) i j = ∑ a : Fin n, ∑ b : Fin n, X a b * (α ζ (E a b)) i j := by
+    intro X
+    conv_lhs => rw [matrix_eq_sum_E X]
+    simp only [map_sum, map_smul, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul]
+  rw [hexp (P α hcont k A)]
+  have hpull :
+      ∑ a : Fin n, ∑ b : Fin n, (P α hcont k A a b) * (α ζ (E a b)) i j =
+      ∫ t : AddCircle (1 : ℝ),
+        fourier (-k) t • (α (ζ * AddCircle.toCircle t) A i j) ∂haarAddCircle := by
+    let g : Fin n → Fin n → AddCircle (1 : ℝ) → ℂ := fun a b t =>
+      (α ζ (E a b) i j) * (fourier (-k) t • entryMap α hcont A a b t)
+    have hg_int : ∀ a b : Fin n, Integrable (g a b) (haarAddCircle (T := (1 : ℝ))) := fun a b =>
+      (integrable_fourier_mul_entry α hcont k A a b).const_mul (α ζ (E a b) i j)
+    have hinner : ∀ a b : Fin n,
+        (P α hcont k A a b) * (α ζ (E a b)) i j =
+        ∫ t : AddCircle (1 : ℝ), g a b t ∂haarAddCircle := by
+      intro a b
+      simp only [g]
+      rw [integral_const_mul, mul_comm]
+      rfl
+    simp_rw [hinner]
+    have hsum_b : ∀ a : Fin n,
+        ∑ b : Fin n, ∫ t : AddCircle (1 : ℝ), g a b t ∂haarAddCircle =
+        ∫ t : AddCircle (1 : ℝ), ∑ b : Fin n, g a b t ∂haarAddCircle := fun a =>
+      (integral_finsetSum Finset.univ fun b _ => hg_int a b).symm
+    simp_rw [hsum_b]
+    have hint_a : ∀ a ∈ (Finset.univ : Finset (Fin n)),
+        Integrable (fun t : AddCircle (1 : ℝ) => ∑ b : Fin n, g a b t)
+          (haarAddCircle (T := (1 : ℝ))) := fun a _ =>
+      integrable_finsetSum Finset.univ fun b _ => hg_int a b
+    rw [← integral_finsetSum Finset.univ hint_a]
+    congr 1; ext t
+    have hcomb := hexp (α (AddCircle.toCircle t) A)
+    have hmul : α ζ (α (AddCircle.toCircle t) A) = α (ζ * AddCircle.toCircle t) A := by
+      rw [map_mul]; rfl
+    rw [hmul] at hcomb
+    rw [hcomb, smul_eq_mul, Finset.mul_sum]
+    apply Finset.sum_congr rfl; intro a _
+    rw [Finset.mul_sum]
+    apply Finset.sum_congr rfl; intro b _
+    simp only [g, entryMap, ContinuousMap.coe_mk, smul_eq_mul]
+    ring
+  rw [hpull]
+  have hshift :
+      ∫ t : AddCircle (1 : ℝ),
+        fourier (-k) t • (α (ζ * AddCircle.toCircle t) A i j) ∂haarAddCircle =
+      ∫ t : AddCircle (1 : ℝ),
+        fourier (-k) (-s + (s + t)) • (α (AddCircle.toCircle (s + t)) A i j) ∂haarAddCircle := by
+    congr 1; ext t
+    rw [neg_add_cancel_left, AddCircle.toCircle_add, hζ]
+  rw [hshift]
+  have htrans := integral_add_left_eq_self
+    (μ := haarAddCircle (T := (1 : ℝ)))
+    (fun u : AddCircle (1 : ℝ) => fourier (-k) (-s + u) • (α (AddCircle.toCircle u) A i j)) s
+  rw [htrans]
+  have hfac : ∀ u : AddCircle (1 : ℝ),
+      fourier (-k) (-s + u) • (α (AddCircle.toCircle u) A i j) =
+      ((ζ : ℂ) ^ k) • (fourier (-k) u • entryMap α hcont A i j u) := by
+    intro u
+    have hsplit : fourier (T := (1 : ℝ)) (-k) (-s + u) =
+        ((ζ : ℂ) ^ k) * fourier (T := (1 : ℝ)) (-k) u := by
+      rw [fourier_eq_toCircle_zpow, fourier_eq_toCircle_zpow, AddCircle.toCircle_add,
+        AddCircle.toCircle_neg, hζ, Circle.coe_mul, Circle.coe_inv, mul_zpow, _root_.inv_zpow,
+        _root_.zpow_neg]
+      simp [inv_inv]
+    simp only [hsplit, entryMap, ContinuousMap.coe_mk, smul_eq_mul, mul_assoc]
+  simp_rw [hfac]
+  rw [integral_smul]
+  rfl
+
+private lemma P_of_eig {m : ℤ} {X : Mat n}
+    (hX : ∀ ζ : Circle, α ζ X = ((ζ : ℂ) ^ m) • X) (k : ℤ) :
+    P α hcont k X = if k = m then X else 0 := by
+  ext i j
+  simp only [P, Matrix.of_apply, fourierCoeff, entryMap, ContinuousMap.coe_mk]
+  have hfn : ∀ t : AddCircle (1 : ℝ),
+      fourier (-k) t • α (toCircle t) X i j =
+      (X i j) • (fourier (-k) t • fourier (T := (1 : ℝ)) m t) := by
+    intro t
+    rw [hX (toCircle t), Matrix.smul_apply, ← fourier_eq_toCircle_zpow]
+    simp [smul_eq_mul]; ring
+  simp_rw [hfn]
+  rw [integral_smul]
+  have hfc : ∫ t : AddCircle (1 : ℝ), fourier (-k) t • fourier (T := (1 : ℝ)) m t ∂haarAddCircle =
+      fourierCoeff (T := (1 : ℝ)) (fourier m) k := rfl
+  rw [hfc, fourierCoeff_fourier]
+  by_cases hkm : k = m
+  · subst hkm; simp
+  · simp [hkm]
+
+private lemma P_P (k m : ℤ) (A : Mat n) :
+    P α hcont k (P α hcont m A) = if k = m then P α hcont m A else 0 :=
+  P_of_eig α hcont (fun ζ => alpha_P α hcont m ζ A) k
+
+private def specSet : Set ℤ :=
+  {k : ℤ | ∃ A : Mat n, P α hcont k A ≠ 0}
+
+private lemma specSet_finite : (specSet α hcont).Finite := by
+  classical
+  let v : specSet α hcont → Mat n := fun k => P α hcont k.1 (Classical.choose k.2)
+  have hv_ne : ∀ k : specSet α hcont, v k ≠ 0 := fun k => Classical.choose_spec k.2
+  have hli : LinearIndependent ℂ v := by
+    rw [linearIndependent_iff']
+    intro s g hsum m hm
+    have hpm := congrArg (P α hcont m.1) hsum
+    rw [P_zero, P_finset_sum] at hpm
+    have hterm : ∀ k ∈ s, P α hcont m.1 (g k • v k) = if k = m then g m • v m else 0 := by
+      intro k _
+      rw [P_smul, P_P]
+      by_cases hkm : k = m
+      · subst hkm; simp [v]
+      · have hne : m.1 ≠ k.1 := fun h => hkm (Subtype.ext h.symm)
+        simp [hkm, hne]
+    rw [Finset.sum_congr rfl hterm, Finset.sum_ite_eq' s m, if_pos hm] at hpm
+    exact (smul_eq_zero.mp hpm).resolve_right (hv_ne m)
+  have : Finite (specSet α hcont) := hli.finite
+  exact Set.toFinite (specSet α hcont)
+
+private noncomputable def specFinset : Finset ℤ :=
+  (specSet_finite α hcont).toFinset
+
+private lemma P_eq_zero_of_not_mem {k : ℤ} (hk : k ∉ specFinset α hcont) (A : Mat n) :
+    P α hcont k A = 0 := by
+  by_contra hne
+  exact hk ((specSet_finite α hcont).mem_toFinset.mpr ⟨A, hne⟩)
+
+private lemma alpha_eq_sum_P (ζ : Circle) (A : Mat n) :
+    α ζ A = ∑ k ∈ specFinset α hcont, ((ζ : ℂ) ^ k) • P α hcont k A := by
+  obtain ⟨t, ht⟩ := (AddCircle.homeomorphCircle (T := (1 : ℝ)) one_ne_zero).surjective ζ
+  have hζ : AddCircle.toCircle t = ζ := by
+    rwa [AddCircle.homeomorphCircle_apply] at ht
+  ext i j
+  let f := entryMap α hcont A i j
+  have hzero : ∀ k : ℤ, k ∉ specFinset α hcont → fourierCoeff f k = 0 := by
+    intro k hk
+    have hP0 := P_eq_zero_of_not_mem α hcont hk A
+    exact congrFun (congrFun hP0 i) j
+  have hsumm : Summable (fourierCoeff f) :=
+    summable_of_ne_finset_zero (s := specFinset α hcont) hzero
+  have hpt := has_pointwise_sum_fourier_series_of_summable hsumm t
+  have hfin : HasSum (fun k : ℤ => fourierCoeff f k • fourier (T := (1 : ℝ)) k t)
+      (∑ k ∈ specFinset α hcont, fourierCoeff f k • fourier (T := (1 : ℝ)) k t) :=
+    hasSum_sum_of_ne_finset_zero fun k hk => by rw [hzero k hk, zero_smul]
+  have heq : f t = ∑ k ∈ specFinset α hcont, fourierCoeff f k • fourier (T := (1 : ℝ)) k t :=
+    hpt.unique hfin
+  have hft : f t = α ζ A i j := by simp [f, entryMap, hζ]
+  rw [← hft, heq]
+  simp only [Matrix.sum_apply, Matrix.smul_apply, P, Matrix.of_apply, f,
+    fourier_eq_toCircle_zpow, hζ, smul_eq_mul]
+  apply Finset.sum_congr rfl
+  intro k _
+  ring
+
+private lemma eq_sum_P (A : Mat n) :
+    A = ∑ k ∈ specFinset α hcont, P α hcont k A := by
+  have h := alpha_eq_sum_P α hcont 1 A
+  simpa using h
+
+/-! ### Section 3: Infinitesimal `*`-derivation `D` and Hermitian generator `K` -/
+
+private noncomputable def D (A : Mat n) : Mat n :=
+  ∑ k ∈ specFinset α hcont, (k : ℂ) • P α hcont k A
+
+private lemma D_add (A B : Mat n) : D α hcont (A + B) = D α hcont A + D α hcont B := by
+  simp only [D, P_add, smul_add, Finset.sum_add_distrib]
+
+private lemma D_smul (c : ℂ) (A : Mat n) : D α hcont (c • A) = c • D α hcont A := by
+  simp only [D, P_smul, Finset.smul_sum, smul_comm c]
+
+private lemma D_finset_sum {ι : Type*} (s : Finset ι) (f : ι → Mat n) :
+    D α hcont (∑ x ∈ s, f x) = ∑ x ∈ s, D α hcont (f x) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [D, P_zero]
+  | insert a s ha ih => rw [Finset.sum_insert ha, D_add, ih, Finset.sum_insert ha]
+
+private lemma D_of_eig {m : ℤ} {X : Mat n}
+    (hX : ∀ ζ : Circle, α ζ X = ((ζ : ℂ) ^ m) • X) :
+    D α hcont X = (m : ℂ) • X := by
+  by_cases hX0 : X = 0
+  · subst hX0; simp [D, P_zero]
+  · have hm_mem : m ∈ specFinset α hcont := by
+      refine (specSet_finite α hcont).mem_toFinset.mpr ⟨X, ?_⟩
+      rw [P_of_eig α hcont hX m, if_pos rfl]
+      exact hX0
+    simp only [D]
+    rw [Finset.sum_eq_single m]
+    · rw [P_of_eig α hcont hX m, if_pos rfl]
+    · intro k _ hkm
+      rw [P_of_eig α hcont hX k, if_neg hkm, smul_zero]
+    · intro hm; exact absurd hm_mem hm
+
+private lemma D_mul (A B : Mat n) :
+    D α hcont (A * B) = D α hcont A * B + A * D α hcont B := by
+  conv_lhs => rw [eq_sum_P α hcont A, eq_sum_P α hcont B]
+  rw [Finset.sum_mul]
+  simp_rw [Finset.mul_sum, D_finset_sum]
+  have hterm : ∀ j l : ℤ,
+      D α hcont (P α hcont j A * P α hcont l B) =
+      ((j : ℂ) • P α hcont j A) * P α hcont l B + P α hcont j A * ((l : ℂ) • P α hcont l B) := by
+    intro j l
+    have heig : ∀ ζ : Circle,
+        α ζ (P α hcont j A * P α hcont l B) =
+        ((ζ : ℂ) ^ (j + l)) • (P α hcont j A * P α hcont l B) := by
+      intro ζ
+      rw [map_mul, alpha_P, alpha_P, smul_mul_smul_comm, ← zpow_add₀ (Circle.coe_ne_zero ζ)]
+    rw [D_of_eig α hcont heig, Int.cast_add, add_smul, smul_mul_assoc, mul_smul_comm]
+  simp_rw [hterm, Finset.sum_add_distrib]
+  congr 1
+  · simp_rw [← Finset.mul_sum, ← eq_sum_P α hcont B, ← Finset.sum_mul]; rfl
+  · simp_rw [← Finset.mul_sum]; rw [← Finset.sum_mul, ← eq_sum_P α hcont A]; rfl
+
+private lemma D_star (A : Mat n) :
+    D α hcont (star A) = - star (D α hcont A) := by
+  conv_lhs => rw [eq_sum_P α hcont A]
+  rw [star_sum, D_finset_sum]
+  have hterm : ∀ j : ℤ,
+      D α hcont (star (P α hcont j A)) = - star ((j : ℂ) • P α hcont j A) := by
     intro j
-    by_cases h1 : i = j ∧ k = j <;> by_cases hji : j = i <;> by_cases hik : i = k <;>
-      simp_all [eq_comm]
-  simp_rw [hterm]
-  simp
+    have heig : ∀ ζ : Circle,
+        α ζ (star (P α hcont j A)) = ((ζ : ℂ) ^ (-j)) • star (P α hcont j A) := by
+      intro ζ
+      rw [map_star, alpha_P, star_smul]
+      congr 1
+      have hconj : star ((ζ : ℂ) ^ j) = ((ζ : ℂ) ^ (-j)) := by
+        rw [← Circle.coe_zpow, ← Circle.coe_zpow, Complex.star_def, ← Circle.coe_inv_eq_conj,
+          _root_.zpow_neg]
+      exact hconj
+    rw [D_of_eig α hcont heig, star_smul]
+    simp
+  simp_rw [hterm, Finset.sum_neg_distrib, ← star_sum]
+  rfl
 
-private lemma mat_eq_sum_stdE {n : ℕ} (A : Mat n) :
-    A = ∑ a : Fin n, ∑ b : Fin n, A a b • stdE n a b := by
-  ext i k
-  rw [Matrix.sum_apply]
-  have hinner : ∀ a : Fin n,
-      (∑ b : Fin n, A a b • stdE n a b) i k = if a = i then A i k else 0 := by
-    intro a
-    rw [Matrix.sum_apply]
-    have hterm : ∀ b : Fin n,
-        (A a b • stdE n a b) i k = if b = k then (if a = i then A i k else 0) else 0 := by
-      intro b
-      simp only [Matrix.smul_apply, stdE, Matrix.of_apply, smul_eq_mul]
-      by_cases h1 : i = a <;> by_cases h2 : k = b <;> simp [h1, h2, eq_comm]
-    calc
-      (∑ b : Fin n, (A a b • stdE n a b) i k)
-        = ∑ b : Fin n, if b = k then (if a = i then A i k else 0) else 0 :=
-          Finset.sum_congr rfl fun b _ => hterm b
-      _ = if a = i then A i k else 0 := by simp
-  calc
-    A i k = ∑ a : Fin n, if a = i then A i k else 0 := by simp
-    _ = ∑ a : Fin n, (∑ b : Fin n, A a b • stdE n a b) i k :=
-      (Finset.sum_congr rfl fun a _ => hinner a).symm
-
-private lemma skew_gen_of_derivation (m : ℕ) (D : Mat (m + 1) →ₗ[ℂ] Mat (m + 1))
-    (hD_mul : ∀ A B, D (A * B) = D A * B + A * D B)
-    (hD_star : ∀ A, D (star A) = star (D A)) :
-    ∃ K : Mat (m + 1), star K = -K ∧ ∀ A : Mat (m + 1), D A = K * A - A * K := by
-  let E := stdE (m + 1)
-  let X : Mat (m + 1) := ∑ j : Fin (m + 1), D (E j 0) * E 0 j
-  have hX_basis : ∀ a b : Fin (m + 1), D (E a b) = X * E a b - E a b * X := by
+private lemma exists_hermitian_gen (hn : 0 < n) :
+    ∃ K : Mat n, K.IsHermitian ∧ ∀ A : Mat n, K * A - A * K = D α hcont A := by
+  let i0 : Fin n := ⟨0, hn⟩
+  let H : Mat n := ∑ j : Fin n, D α hcont (E j i0) * E i0 j
+  have hH_E : ∀ a b : Fin n, H * E a b - E a b * H = D α hcont (E a b) := by
     intro a b
-    have h1 : X * E a b = D (E a 0) * E 0 b := by
-      rw [Finset.sum_mul]
-      calc
-        ∑ j : Fin (m + 1), D (E j 0) * E 0 j * E a b
-          = ∑ j : Fin (m + 1), D (E j 0) * (E 0 j * E a b) := by
-            refine Finset.sum_congr rfl fun j _ => mul_assoc _ _ _
-        _ = ∑ j : Fin (m + 1), (if j = a then D (E j 0) * E 0 b else 0) := by
-            refine Finset.sum_congr rfl fun j _ => ?_
-            rw [stdE_mul (m + 1) 0 j a b]
-            by_cases hja : j = a
-            · subst hja; simp [E]
-            · simp [hja]
-        _ = D (E a 0) * E 0 b := by simp
-    have h2 : E a b * X = D (E a 0) * E 0 b - D (E a b) := by
-      rw [Finset.mul_sum]
-      calc
-        ∑ j : Fin (m + 1), E a b * (D (E j 0) * E 0 j)
-          = ∑ j : Fin (m + 1), (E a b * D (E j 0)) * E 0 j := by
-            refine Finset.sum_congr rfl fun j _ => (mul_assoc _ _ _).symm
-        _ = ∑ j : Fin (m + 1), (D (E a b * E j 0) - D (E a b) * E j 0) * E 0 j := by
-            refine Finset.sum_congr rfl fun j _ => ?_
-            have hsub : E a b * D (E j 0) = D (E a b * E j 0) - D (E a b) * E j 0 :=
-              eq_sub_of_add_eq' (hD_mul (E a b) (E j 0)).symm
-            rw [hsub]
-        _ = ∑ j : Fin (m + 1), (D (E a b * E j 0) * E 0 j - D (E a b) * (E j 0 * E 0 j)) := by
-            refine Finset.sum_congr rfl fun j _ => ?_
-            rw [sub_mul, mul_assoc]
-        _ = (∑ j : Fin (m + 1), D (E a b * E j 0) * E 0 j) -
-              ∑ j : Fin (m + 1), D (E a b) * (E j 0 * E 0 j) := by
-            rw [Finset.sum_sub_distrib]
-        _ = (∑ j : Fin (m + 1), (if j = b then D (E a 0) * E 0 j else 0)) -
-              ∑ j : Fin (m + 1), D (E a b) * E j j := by
-            congr 1
-            · refine Finset.sum_congr rfl fun j _ => ?_
-              rw [stdE_mul (m + 1) a b j 0]
-              by_cases hbj : b = j
-              · subst hbj; simp [E]
-              · have hjb : j ≠ b := fun h => hbj h.symm
-                simp [hbj, hjb]
-            · refine Finset.sum_congr rfl fun j _ => ?_
-              rw [stdE_mul (m + 1) j 0 0 j, if_pos rfl]
-        _ = D (E a 0) * E 0 b - D (E a b) := by
-            have hb : (∑ j : Fin (m + 1), (if j = b then D (E a 0) * E 0 j else 0)) =
-                D (E a 0) * E 0 b := by
-              simp [E]
-            rw [hb, ← Finset.mul_sum, stdE_sum_one (m + 1), mul_one]
+    have h1 : H * E a b = D α hcont (E a i0) * E i0 b := by
+      simp only [H, Finset.sum_mul, Matrix.mul_assoc, E_mul_E]
+      rw [Finset.sum_eq_single a]
+      · simp
+      · intro j _ hja; simp [hja]
+      · intro ha; exact absurd (Finset.mem_univ a) ha
+    have h2 : E a b * H = D α hcont (E a i0) * E i0 b - D α hcont (E a b) := by
+      simp only [H, Finset.mul_sum, ← Matrix.mul_assoc]
+      have hsub : ∀ j : Fin n,
+          E a b * D α hcont (E j i0) * E i0 j =
+          D α hcont (E a b * E j i0) * E i0 j - D α hcont (E a b) * (E j i0 * E i0 j) := by
+        intro j
+        have hdm := D_mul α hcont (E a b) (E j i0)
+        have hre : E a b * D α hcont (E j i0) =
+            D α hcont (E a b * E j i0) - D α hcont (E a b) * E j i0 := by
+          rw [hdm]; abel
+        rw [hre, sub_mul, Matrix.mul_assoc]
+      simp_rw [hsub, Finset.sum_sub_distrib]
+      have h2a : ∑ j : Fin n, D α hcont (E a b * E j i0) * E i0 j =
+          D α hcont (E a i0) * E i0 b := by
+        rw [Finset.sum_eq_single b]
+        · rw [E_mul_E, if_pos rfl]
+        · intro j _ hjb
+          rw [E_mul_E, if_neg (Ne.symm hjb)]
+          simp only [D, P_zero, smul_zero, Finset.sum_const_zero, Matrix.zero_mul]
+        · intro hb; exact absurd (Finset.mem_univ b) hb
+      have h2b : ∑ j : Fin n, D α hcont (E a b) * (E j i0 * E i0 j) = D α hcont (E a b) := by
+        simp only [E_mul_E, ite_true, ← Finset.mul_sum, sum_E_diag, Matrix.mul_one]
+      rw [h2a, h2b]
     rw [h1, h2]
     abel
-  have hD_X : ∀ A : Mat (m + 1), D A = X * A - A * X := by
+  have hH : ∀ A : Mat n, H * A - A * H = D α hcont A := by
     intro A
-    conv_lhs => rw [mat_eq_sum_stdE A]
-    conv_rhs => rw [mat_eq_sum_stdE A]
-    simp only [map_sum, map_smul, Finset.sum_mul, Finset.mul_sum, Algebra.smul_mul_assoc,
-      Algebra.mul_smul_comm]
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun b _ => ?_
-    rw [← smul_sub, hX_basis a b]
-  let K : Mat (m + 1) := ((1 / 2 : ℂ)) • (X - star X)
-  refine ⟨K, ?_, fun A => ?_⟩
-  · have hc : star (1 / 2 : ℂ) = (1 / 2 : ℂ) := by norm_num
-    change star ((1 / 2 : ℂ) • (X - star X)) = - ((1 / 2 : ℂ) • (X - star X))
-    rw [star_smul, hc, star_sub, star_star, ← smul_neg, neg_sub]
-  · have hstarX : star X * A - A * star X = - D A := by
-      have hst : star (D (star A)) = star (X * star A - star A * X) := congrArg star (hD_X (star A))
-      rw [hD_star, star_star] at hst
-      simp only [star_sub, star_mul, star_star] at hst
-      rw [hst]
+    conv_lhs => rw [matrix_eq_sum_E A]
+    conv_rhs => rw [matrix_eq_sum_E A]
+    simp only [Finset.mul_sum, Finset.sum_mul, Matrix.mul_smul, Matrix.smul_mul,
+      ← Finset.sum_sub_distrib, ← smul_sub, D_finset_sum, D_smul, hH_E]
+  have hHs : ∀ A : Mat n, star H * A - A * star H = D α hcont A := by
+    intro A
+    have h1 := hH (star A)
+    have h2 : star (H * star A - star A * H) = A * star H - star H * A := by
+      simp [star_sub, star_mul]
+    have h3 : star (D α hcont (star A)) = - D α hcont A := by
+      rw [D_star, star_neg, star_star]
+    rw [← h1] at h3
+    rw [h2] at h3
+    have h4 : -(A * star H - star H * A) = -(-D α hcont A) := congrArg Neg.neg h3
+    simpa [neg_sub] using h4
+  let K : Mat n := ((2 : ℂ)⁻¹) • (H + star H)
+  refine ⟨K, ?_, ?_⟩
+  · change star K = K
+    simp only [K, star_smul, star_add, star_star, add_comm]
+    congr 1
+    simp
+  · intro A
+    have hlin : K * A - A * K = ((2 : ℂ)⁻¹) • ((H * A - A * H) + (star H * A - A * star H)) := by
+      simp only [K, Matrix.smul_mul, Matrix.mul_smul, Matrix.add_mul, Matrix.mul_add]
+      rw [← smul_sub]
+      congr 1
       abel
-    have hsum : (X - star X) * A - A * (X - star X) = (2 : ℂ) • D A := by
-      have h1 : (X - star X) * A - A * (X - star X) =
-          (X * A - A * X) - (star X * A - A * star X) := by
-        rw [sub_mul, mul_sub]
-        abel
-      rw [h1, ← hD_X A, hstarX, sub_neg_eq_add, ← two_smul ℂ (D A)]
-    calc
-      D A = (1 / 2 : ℂ) • ((2 : ℂ) • D A) := by rw [smul_smul]; norm_num
-      _ = (1 / 2 : ℂ) • ((X - star X) * A - A * (X - star X)) := by rw [← hsum]
-      _ = K * A - A * K := by
-        dsimp [K]
-        rw [Algebra.smul_mul_assoc, Algebra.mul_smul_comm, ← smul_sub]
-
-private def matToEnd (n : ℕ) : Mat n →ₗ[ℂ] EndH n where
-  toFun A := LinearMap.toContinuousLinearMap (Matrix.toLin' A)
-  map_add' A B := by ext v i; simp [Matrix.toLin'_apply]
-  map_smul' c A := by ext v i; simp [Matrix.toLin'_apply]
-
-private def endToMat (n : ℕ) : EndH n →ₗ[ℂ] Mat n where
-  toFun T := LinearMap.toMatrix' T.toLinearMap
-  map_add' T S := by ext i j; simp [LinearMap.toMatrix'_apply]
-  map_smul' c T := by ext i j; simp [LinearMap.toMatrix'_apply]
-
-private lemma matToEnd_one (n : ℕ) : matToEnd n 1 = 1 :=
-  ContinuousLinearMap.ext fun v => congrFun (congrArg DFunLike.coe Matrix.toLin'_one) v
-
-private lemma matToEnd_mul (n : ℕ) (A B : Mat n) :
-    matToEnd n (A * B) = matToEnd n A * matToEnd n B :=
-  ContinuousLinearMap.ext fun v => congrFun (congrArg DFunLike.coe (Matrix.toLin'_mul A B)) v
-
-private lemma endToMat_matToEnd (n : ℕ) (A : Mat n) : endToMat n (matToEnd n A) = A :=
-  LinearMap.toMatrix'_toLin' A
-
-private lemma matToEnd_endToMat (n : ℕ) (T : EndH n) : matToEnd n (endToMat n T) = T :=
-  ContinuousLinearMap.ext fun v => congrFun (congrArg DFunLike.coe (Matrix.toLin'_toMatrix' T.toLinearMap)) v
-
-private lemma endToMat_one (n : ℕ) : endToMat n 1 = 1 := by
-  rw [← matToEnd_one n, endToMat_matToEnd]
-
-private lemma endToMat_mul (n : ℕ) (T S : EndH n) :
-    endToMat n (T * S) = endToMat n T * endToMat n S := by
-  calc
-    endToMat n (T * S) = endToMat n (matToEnd n (endToMat n T) * matToEnd n (endToMat n S)) := by
-      rw [matToEnd_endToMat, matToEnd_endToMat]
-    _ = endToMat n (matToEnd n (endToMat n T * endToMat n S)) := by rw [matToEnd_mul]
-    _ = endToMat n T * endToMat n S := endToMat_matToEnd _ _
-
-private lemma commute_exp_smul {n : ℕ} (k : EndH n) (z : ℂ) :
-    k * NormedSpace.exp (z • k) = NormedSpace.exp (z • k) * k := by
-  rw [NormedSpace.exp_eq_tsum (𝕂 := ℂ)]
-  have hone : ‖(1 : EndH n)‖ ≤ 1 :=
-    ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v => by simp
-  have hpow_bound : ∀ m : ℕ, ‖(z • k) ^ m‖ ≤ ‖z • k‖ ^ m := by
-    intro m
-    induction m with
-    | zero => simpa using hone
-    | succ m ih =>
-      rw [pow_succ, pow_succ]
-      calc
-        ‖(z • k) ^ m * (z • k)‖ ≤ ‖(z • k) ^ m‖ * ‖z • k‖ := norm_mul_le _ _
-        _ ≤ ‖z • k‖ ^ m * ‖z • k‖ := mul_le_mul_of_nonneg_right ih (norm_nonneg _)
-  have hs : Summable fun m : ℕ => ((Nat.factorial m : ℂ)⁻¹) • (z • k) ^ m := by
-    refine Summable.of_norm_bounded (Real.summable_pow_div_factorial ‖z • k‖) fun m => ?_
-    rw [norm_smul, norm_inv, Complex.norm_natCast, div_eq_inv_mul]
-    exact mul_le_mul_of_nonneg_left (hpow_bound m) (inv_nonneg.mpr (Nat.cast_nonneg _))
-  let mL : EndH n →L[ℂ] EndH n :=
-    { toFun := fun T => k * T
-      map_add' := fun T S => mul_add k T S
-      map_smul' := fun c T => clm_smul_mul_complex c k T
-      cont := continuous_const.mul continuous_id }
-  let mR : EndH n →L[ℂ] EndH n :=
-    { toFun := fun T => T * k
-      map_add' := fun T S => add_mul T S k
-      map_smul' := fun c T => clm_mul_smul_complex c T k
-      cont := continuous_id.mul continuous_const }
-  have hL : mL (∑' m : ℕ, ((Nat.factorial m : ℂ)⁻¹) • (z • k) ^ m) =
-      ∑' m : ℕ, mL (((Nat.factorial m : ℂ)⁻¹) • (z • k) ^ m) := mL.map_tsum hs
-  have hR : mR (∑' m : ℕ, ((Nat.factorial m : ℂ)⁻¹) • (z • k) ^ m) =
-      ∑' m : ℕ, mR (((Nat.factorial m : ℂ)⁻¹) • (z • k) ^ m) := mR.map_tsum hs
-  change mL (∑' m : ℕ, ((Nat.factorial m : ℂ)⁻¹) • (z • k) ^ m) =
-    mR (∑' m : ℕ, ((Nat.factorial m : ℂ)⁻¹) • (z • k) ^ m)
-  rw [hL, hR]
-  refine tsum_congr fun m => ?_
-  change k * (((Nat.factorial m : ℂ)⁻¹) • (z • k) ^ m) =
-    (((Nat.factorial m : ℂ)⁻¹) • (z • k) ^ m) * k
-  rw [clm_smul_mul_complex, clm_mul_smul_complex]
-  congr 1
-  have h1_mul : k * (z • k) = (z • k) * k := by
-    rw [clm_smul_mul_complex, clm_mul_smul_complex]
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ' (z • k) m, ← mul_assoc, h1_mul, mul_assoc, ih, ← mul_assoc]
-
-private lemma exp_smul_add_complex {n : ℕ} (k : EndH n) (z w : ℂ) :
-    NormedSpace.exp ((z + w) • k) = NormedSpace.exp (z • k) * NormedSpace.exp (w • k) := by
-  let a := z + w
-  let g : ℂ → EndH n := fun u => NormedSpace.exp (u • k) * NormedSpace.exp ((a - u) • k)
-  have hg_deriv : ∀ u : ℂ, HasDerivAt g 0 u := by
-    intro u
-    have hd1 : HasDerivAt (fun x : ℂ => NormedSpace.exp (x • k))
-        (k * NormedSpace.exp (u • k)) u := hasDerivAt_exp_smul_const' k u
-    have hd2_base : HasDerivAt (fun x : ℂ => NormedSpace.exp (x • k))
-        (k * NormedSpace.exp ((a - u) • k)) (a - u) := hasDerivAt_exp_smul_const' k (a - u)
-    have hsub : HasDerivAt (fun x : ℂ => a - x) (-1) u := (hasDerivAt_id' u).const_sub a
-    have hd2 : HasDerivAt (fun x : ℂ => NormedSpace.exp ((a - x) • k))
-        (-(k * NormedSpace.exp ((a - u) • k))) u := by
-      have hc := hd2_base.scomp u hsub
-      simpa [Function.comp_def, neg_one_smul] using hc
-    have hm := hd1.mul hd2
-    have hzero : (k * NormedSpace.exp (u • k)) * NormedSpace.exp ((a - u) • k) +
-        NormedSpace.exp (u • k) * (-(k * NormedSpace.exp ((a - u) • k))) = 0 := by
-      rw [mul_neg (NormedSpace.exp (u • k)), ← mul_assoc (NormedSpace.exp (u • k)) k _,
-        ← commute_exp_smul k u, add_neg_cancel]
-    rwa [hzero] at hm
-  have hconst : g a = g z :=
-    is_const_of_deriv_eq_zero (fun u => (hg_deriv u).differentiableAt)
-      (fun u => (hg_deriv u).deriv) a z
-  have hga : g a = NormedSpace.exp ((z + w) • k) := by
-    dsimp [g, a]
-    rw [sub_self, zero_smul ℂ k, NormedSpace.exp_zero, mul_one]
-  have hgz : g z = NormedSpace.exp (z • k) * NormedSpace.exp (w • k) := by
-    simp [g, a, add_sub_cancel_left]
-  rw [← hga, hconst, hgz]
-
-private def matExp {n : ℕ} (K : Mat n) (t : ℝ) : Mat n :=
-  endToMat n (NormedSpace.exp ((t : ℂ) • matToEnd n K))
-
-private lemma matExp_zero {n : ℕ} (K : Mat n) : matExp K 0 = 1 := by
-  dsimp [matExp]
-  rw [zero_smul ℂ (matToEnd n K), NormedSpace.exp_zero, endToMat_one]
-
-private lemma matExp_add {n : ℕ} (K : Mat n) (s t : ℝ) :
-    matExp K (s + t) = matExp K s * matExp K t := by
-  simp only [matExp, Complex.ofReal_add]
-  rw [exp_smul_add_complex, endToMat_mul]
-
-private lemma matExp_comm {n : ℕ} (K : Mat n) (t : ℝ) : K * matExp K t = matExp K t * K := by
-  calc
-    K * matExp K t = endToMat n (matToEnd n K) * endToMat n (NormedSpace.exp ((t : ℂ) • matToEnd n K)) := by
-      rw [endToMat_matToEnd]; rfl
-    _ = endToMat n (matToEnd n K * NormedSpace.exp ((t : ℂ) • matToEnd n K)) := (endToMat_mul _ _ _).symm
-    _ = endToMat n (NormedSpace.exp ((t : ℂ) • matToEnd n K) * matToEnd n K) := by rw [commute_exp_smul]
-    _ = matExp K t * K := by rw [endToMat_mul, endToMat_matToEnd]; rfl
-
-private lemma matExp_deriv_entry {n : ℕ} (K : Mat n) (i j : Fin n) (s : ℝ) :
-    HasDerivAt (fun t : ℝ => matExp K t i j) ((K * matExp K s) i j) s := by
-  let k := matToEnd n K
-  let evalCLM : EndH n →L[ℂ] ℂ :=
-    LinearMap.toContinuousLinearMap
-      { toFun := fun T => (endToMat n T) i j
-        map_add' := fun T S => by simp [map_add]
-        map_smul' := fun c T => by simp [map_smul] }
-  have hexpC : HasDerivAt (fun z : ℂ => NormedSpace.exp (z • k))
-      (k * NormedSpace.exp ((s : ℂ) • k)) (s : ℂ) := hasDerivAt_exp_smul_const' k (s : ℂ)
-  have hcompC : HasDerivAt (fun z : ℂ => evalCLM (NormedSpace.exp (z • k)))
-      (evalCLM (k * NormedSpace.exp ((s : ℂ) • k))) (s : ℂ) :=
-    evalCLM.hasFDerivAt.comp_hasDerivAt (s : ℂ) hexpC
-  have hcompR : HasDerivAt (fun t : ℝ => evalCLM (NormedSpace.exp ((t : ℂ) • k)))
-      (evalCLM (k * NormedSpace.exp ((s : ℂ) • k))) s := by
-    simpa [Function.comp_def] using HasDerivAt.comp_ofReal hcompC
-  have hrhs : evalCLM (k * NormedSpace.exp ((s : ℂ) • k)) = (K * matExp K s) i j := by
-    change (endToMat n (k * NormedSpace.exp ((s : ℂ) • k))) i j = (K * matExp K s) i j
-    rw [endToMat_mul, endToMat_matToEnd]
-    rfl
-  rw [hrhs] at hcompR
-  exact hcompR
-
-private lemma matExp_cont {n : ℕ} (K : Mat n) : Continuous (matExp K) :=
-  continuous_pi fun i => continuous_pi fun j =>
-    continuous_iff_continuousAt.mpr fun s => (matExp_deriv_entry K i j s).continuousAt
-
-private lemma matExp_unitary {n : ℕ} (K : Mat n) (hK : star K = -K) (t : ℝ) :
-    matExp K t ∈ Matrix.unitaryGroup (Fin n) ℂ := by
-  rw [Matrix.mem_unitaryGroup_iff']
-  ext i j
-  have hfun : (fun r : ℝ => (star (matExp K r) * matExp K r) i j) =
-      fun r : ℝ => ∑ p : Fin n, Complex.conjCLE (matExp K r p i) * matExp K r p j := by
-    funext r
-    simp [Matrix.mul_apply]
-  have hderiv : ∀ s : ℝ, HasDerivAt (fun r : ℝ => (star (matExp K r) * matExp K r) i j) 0 s := by
-    intro s
-    have hterm : ∀ p : Fin n,
-        HasDerivAt (fun r : ℝ => Complex.conjCLE (matExp K r p i) * matExp K r p j)
-          (Complex.conjCLE ((K * matExp K s) p i) * matExp K s p j +
-            Complex.conjCLE (matExp K s p i) * (K * matExp K s) p j) s := by
-      intro p
-      have hd1 := (Complex.conjCLE : ℂ →L[ℝ] ℂ).hasFDerivAt.comp_hasDerivAt s
-        (matExp_deriv_entry K p i s)
-      exact hd1.mul (matExp_deriv_entry K p j s)
-    have hdsum := HasDerivAt.sum (u := Finset.univ) fun p _ => hterm p
-    have hzero : (∑ p : Fin n,
-          (Complex.conjCLE ((K * matExp K s) p i) * matExp K s p j +
-            Complex.conjCLE (matExp K s p i) * (K * matExp K s) p j)) = 0 := by
-      have hcalc : (∑ p : Fin n,
-          (Complex.conjCLE ((K * matExp K s) p i) * matExp K s p j +
-            Complex.conjCLE (matExp K s p i) * (K * matExp K s) p j)) =
-          (star (K * matExp K s) * matExp K s + star (matExp K s) * (K * matExp K s)) i j := by
-        symm
-        rw [Matrix.add_apply, Matrix.mul_apply, Matrix.mul_apply, ← Finset.sum_add_distrib]
-        rfl
-      rw [hcalc, star_mul, hK]
-      simp [neg_mul, mul_assoc]
-    have hsum_fun : (fun r : ℝ => ∑ p : Fin n, Complex.conjCLE (matExp K r p i) * matExp K r p j) =
-        ∑ p : Fin n, fun r : ℝ => Complex.conjCLE (matExp K r p i) * matExp K r p j := by
-      ext r
-      simp
-    rw [hfun, hsum_fun]
-    rwa [hzero] at hdsum
-  have heq := is_const_of_deriv_eq_zero (fun s => (hderiv s).differentiableAt)
-    (fun s => (hderiv s).deriv) t 0
-  simpa [matExp_zero] using heq
-
-private lemma matExp_star {n : ℕ} (K : Mat n) (hK : star K = -K) (t : ℝ) :
-    star (matExp K t) = matExp K (-t) := by
-  have hmul : matExp K (-t) * matExp K t = 1 := by
-    rw [← matExp_add, neg_add_cancel, matExp_zero]
-  have hright : matExp K t * star (matExp K t) = 1 :=
-    Matrix.mem_unitaryGroup_iff.mp (matExp_unitary K hK t)
-  calc
-    star (matExp K t) = 1 * star (matExp K t) := (one_mul _).symm
-    _ = (matExp K (-t) * matExp K t) * star (matExp K t) := by rw [hmul]
-    _ = matExp K (-t) * (matExp K t * star (matExp K t)) := mul_assoc _ _ _
-    _ = matExp K (-t) := by rw [hright, mul_one]
-
-private lemma solve_succ (m : ℕ)
-    (α : Circle →* (Mat (m + 1) ≃⋆ₐ[ℂ] Mat (m + 1)))
-    (hα : ∀ A : Mat (m + 1), Continuous fun ζ : Circle => α ζ A) :
-    ∃ u : Circle →* Matrix.unitaryGroup (Fin (m + 1)) ℂ,
-      Continuous u ∧
-      ∀ (ζ : Circle) (A : Mat (m + 1)),
-        α ζ A = (u ζ : Mat (m + 1)) * A * star (u ζ : Mat (m + 1)) := by
-  let Φ := phiFun α
-  have hΦ_apply : ∀ t A, Φ t (toVec (m + 1) A) = toVec (m + 1) (α (Circle.exp t) A) :=
-    fun _ _ => rfl
-  have hΦ_zero : Φ 0 = 1 := phiFun_zero α
-  have hΦ_add : ∀ s t, Φ (s + t) = Φ s * Φ t := phiFun_add α
-  have hΦ_cont : Continuous Φ := phiFun_continuous α hα
-  obtain ⟨L, hΦ_deriv⟩ := one_param_deriv Φ hΦ_zero hΦ_add hΦ_cont
-  let D : Mat (m + 1) →ₗ[ℂ] Mat (m + 1) :=
-    (toVec (m + 1)).symm.toLinearMap.comp (L.toLinearMap.comp (toVec (m + 1)).toLinearMap)
-  have hD_apply : ∀ A : Mat (m + 1), toVec (m + 1) (D A) = L (toVec (m + 1) A) := fun _ => rfl
-  have hα_deriv0 : ∀ (A : Mat (m + 1)) (i j : Fin (m + 1)),
-      HasDerivAt (fun t : ℝ => α (Circle.exp t) A i j) (D A i j) 0 := by
-    intro A i j
-    let evalij : EndV (m + 1) →ₗ[ℂ] ℂ :=
-      { toFun := fun T => ((toVec (m + 1)).symm (T (toVec (m + 1) A))) i j
-        map_add' := fun _ _ => rfl
-        map_smul' := fun _ _ => rfl }
-    let evalCLM : EndV (m + 1) →L[ℝ] ℂ := evalij.toContinuousLinearMap.restrictScalars ℝ
-    have hd0 : HasDerivAt Φ L 0 := by simpa [hΦ_zero] using hΦ_deriv 0
-    convert evalCLM.hasFDerivAt.comp_hasDerivAt (0 : ℝ) hd0
-    all_goals rfl
-  have hD_mul : ∀ A B : Mat (m + 1), D (A * B) = D A * B + A * D B := by
-    intro A B
-    ext i j
-    have hdL := hα_deriv0 (A * B) i j
-    have hfun : (fun t : ℝ => α (Circle.exp t) (A * B) i j) =
-        fun t : ℝ => ∑ r : Fin (m + 1), α (Circle.exp t) A i r * α (Circle.exp t) B r j := by
-      funext t
-      rw [map_mul, Matrix.mul_apply]
-    have hterm : ∀ r : Fin (m + 1),
-        HasDerivAt (fun t : ℝ => α (Circle.exp t) A i r * α (Circle.exp t) B r j)
-          (D A i r * B r j + A i r * D B r j) 0 := by
-      intro r
-      convert (hα_deriv0 A i r).mul (hα_deriv0 B r j) using 1
-      all_goals first | rfl | (rw [circle_exp_zero, map_one]; rfl)
-    have hdR : HasDerivAt
-        (fun t : ℝ => ∑ r : Fin (m + 1), α (Circle.exp t) A i r * α (Circle.exp t) B r j)
-        (∑ r : Fin (m + 1), (D A i r * B r j + A i r * D B r j)) 0 := by
-      have hsum_fun :
-          (fun t : ℝ => ∑ r : Fin (m + 1), α (Circle.exp t) A i r * α (Circle.exp t) B r j) =
-          ∑ r : Fin (m + 1), fun t : ℝ => α (Circle.exp t) A i r * α (Circle.exp t) B r j := by
-        ext t
-        simp
-      rw [hsum_fun]
-      exact HasDerivAt.sum (u := Finset.univ) fun r _ => hterm r
-    rw [hfun] at hdL
-    simpa [Matrix.add_apply, Matrix.mul_apply, Finset.sum_add_distrib] using hdL.unique hdR
-  have hD_star : ∀ A : Mat (m + 1), D (star A) = star (D A) := by
-    intro A
-    ext i j
-    have hdL := hα_deriv0 (star A) i j
-    have hfun : (fun t : ℝ => α (Circle.exp t) (star A) i j) =
-        fun t : ℝ => Complex.conjCLE (α (Circle.exp t) A j i) := by
-      funext t
-      rw [map_star]
-      rfl
-    have hdR : HasDerivAt (fun t : ℝ => Complex.conjCLE (α (Circle.exp t) A j i))
-        ((star (D A)) i j) 0 := by
-      convert (Complex.conjCLE : ℂ →L[ℝ] ℂ).hasFDerivAt.comp_hasDerivAt (0 : ℝ) (hα_deriv0 A j i)
-      all_goals rfl
-    rw [hfun] at hdL
-    exact hdL.unique hdR
-  obtain ⟨K, hK_skew, hD_K⟩ := skew_gen_of_derivation m D hD_mul hD_star
-  let U := matExp K
-  have hα_U : ∀ (s : ℝ) (A : Mat (m + 1)), α (Circle.exp s) A = U s * A * star (U s) := by
-    intro s A
-    let Ψ : ℝ → Mat (m + 1) := fun t => U t * A * star (U t)
-    have hΨ_deriv : ∀ (t : ℝ) (i j : Fin (m + 1)),
-        HasDerivAt (fun r : ℝ => Ψ r i j) ((D (Ψ t)) i j) t := by
-      intro t i j
-      have hfun : (fun r : ℝ => Ψ r i j) =
-          fun r : ℝ => ∑ p : Fin (m + 1), ∑ q : Fin (m + 1), U r i p * (A p q * U (-r) q j) := by
-        funext r
-        have hst : star (U r) = U (-r) := matExp_star K hK_skew r
-        simp only [Ψ, hst, Matrix.mul_apply, Finset.mul_sum, mul_assoc]
-      have hU_neg_deriv : ∀ a b : Fin (m + 1),
-          HasDerivAt (fun r : ℝ => U (-r) a b) (-(U (-t) * K) a b) t := by
-        intro a b
-        have hd := (matExp_deriv_entry K a b (-t)).scomp t (hasDerivAt_neg t)
-        rw [matExp_comm K (-t)] at hd
-        simpa [Function.comp_def, neg_one_smul] using hd
-      have hterm : ∀ p q : Fin (m + 1),
-          HasDerivAt (fun r : ℝ => U r i p * (A p q * U (-r) q j))
-            (((K * U t) i p * (A p q * U (-t) q j)) +
-              (U t i p * (-(A p q * (U (-t) * K) q j)))) t := by
-        intro p q
-        have hd2 := (hU_neg_deriv q j).const_mul (A p q)
-        convert (matExp_deriv_entry K i p t).mul hd2 using 1
-        all_goals first | rfl | (dsimp [U]; rw [mul_neg (A p q)])
-      have hdsum : HasDerivAt
-          (fun r : ℝ => ∑ p : Fin (m + 1), ∑ q : Fin (m + 1), U r i p * (A p q * U (-r) q j))
-          (∑ p : Fin (m + 1), ∑ q : Fin (m + 1),
-            (((K * U t) i p * (A p q * U (-t) q j)) +
-              (U t i p * (-(A p q * (U (-t) * K) q j))))) t := by
-        have hinner : ∀ p : Fin (m + 1), HasDerivAt
-            (fun r : ℝ => ∑ q : Fin (m + 1), U r i p * (A p q * U (-r) q j))
-            (∑ q : Fin (m + 1),
-              (((K * U t) i p * (A p q * U (-t) q j)) +
-                (U t i p * (-(A p q * (U (-t) * K) q j))))) t := by
-          intro p
-          have hsum_q :
-              (fun r : ℝ => ∑ q : Fin (m + 1), U r i p * (A p q * U (-r) q j)) =
-              ∑ q : Fin (m + 1), fun r : ℝ => U r i p * (A p q * U (-r) q j) := by
-            ext r; simp
-          rw [hsum_q]
-          exact HasDerivAt.sum (u := Finset.univ) fun q _ => hterm p q
-        have hsum_p :
-            (fun r : ℝ => ∑ p : Fin (m + 1), ∑ q : Fin (m + 1), U r i p * (A p q * U (-r) q j)) =
-            ∑ p : Fin (m + 1), fun r : ℝ => ∑ q : Fin (m + 1), U r i p * (A p q * U (-r) q j) := by
-          ext r; simp
-        rw [hsum_p]
-        exact HasDerivAt.sum (u := Finset.univ) fun p _ => hinner p
-      have hrhs : (∑ p : Fin (m + 1), ∑ q : Fin (m + 1),
-            (((K * U t) i p * (A p q * U (-t) q j)) +
-              (U t i p * (-(A p q * (U (-t) * K) q j))))) = (D (Ψ t)) i j := by
-        rw [hD_K (Ψ t)]
-        have hst : star (U t) = U (-t) := matExp_star K hK_skew t
-        simp only [Ψ, hst, Matrix.sub_apply, Matrix.mul_apply,
-          Finset.sum_add_distrib, Finset.sum_mul, Finset.mul_sum, mul_neg,
-          sub_eq_add_neg, mul_assoc]
-        congr 1
-        · conv_lhs => arg 2; ext p; rw [Finset.sum_comm]
-          rw [Finset.sum_comm]
-        · rw [← Finset.sum_neg_distrib]
-          refine Finset.sum_congr rfl fun a _ => ?_
-          rw [← Finset.sum_neg_distrib]
-      rw [hfun]
-      rwa [hrhs] at hdsum
-    have hV_deriv : ∀ t : ℝ, HasDerivAt (fun r : ℝ => toVec (m + 1) (Ψ r))
-        (L (toVec (m + 1) (Ψ t))) t := by
-      intro t
-      rw [← hD_apply (Ψ t)]
-      exact hasDerivAt_pi.mpr fun p => hΨ_deriv t p.1 p.2
-    let res : EndV (m + 1) →L[ℝ] (Vec (m + 1) →L[ℝ] Vec (m + 1)) :=
-      LinearMap.mkContinuous
-        { toFun := fun T => T.restrictScalars ℝ
-          map_add' := fun _ _ => rfl
-          map_smul' := fun _ _ => rfl }
-        1
-        fun T => by
-          rw [one_mul]
-          exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg T) fun v => T.le_opNorm v
-    let g : ℝ → Vec (m + 1) := fun r => Φ (-r) (toVec (m + 1) (Ψ r))
-    have hg_deriv : ∀ t : ℝ, HasDerivAt g 0 t := by
-      intro t
-      have hΦ_neg : HasDerivAt (fun r : ℝ => Φ (-r)) (-(Φ (-t) * L)) t := by
-        have hd := (hΦ_deriv (-t)).scomp t (hasDerivAt_neg t)
-        simpa [Function.comp_def, neg_one_smul] using hd
-      have hΦ_negR : HasDerivAt (fun r : ℝ => res (Φ (-r))) (res (-(Φ (-t) * L))) t :=
-        res.hasFDerivAt.comp_hasDerivAt t hΦ_neg
-      have hclm := hΦ_negR.clm_apply (hV_deriv t)
-      have hz : (res (-(Φ (-t) * L))) (toVec (m + 1) (Ψ t)) +
-          (res (Φ (-t))) (L (toVec (m + 1) (Ψ t))) = 0 := by
-        change -(Φ (-t) (L (toVec (m + 1) (Ψ t)))) + Φ (-t) (L (toVec (m + 1) (Ψ t))) = 0
-        exact neg_add_cancel _
-      rwa [hz] at hclm
-    have hg_const : g s = g 0 :=
-      is_const_of_deriv_eq_zero (fun t => (hg_deriv t).differentiableAt)
-        (fun t => (hg_deriv t).deriv) s 0
-    have hleft : Φ s (g s) = toVec (m + 1) (Ψ s) := by
-      change (Φ s * Φ (-s)) (toVec (m + 1) (Ψ s)) = toVec (m + 1) (Ψ s)
-      rw [← hΦ_add, add_neg_cancel, hΦ_zero]
-      rfl
-    have hright : Φ s (g 0) = toVec (m + 1) (α (Circle.exp s) A) := by
-      have hg0 : g 0 = toVec (m + 1) A := by
-        simp [g, hΦ_zero, Ψ, U, matExp_zero]
-      rw [hg0, hΦ_apply]
-    have hVeq : toVec (m + 1) (Ψ s) = toVec (m + 1) (α (Circle.exp s) A) := by
-      rw [← hleft, hg_const, hright]
-    exact ((toVec (m + 1)).injective hVeq).symm
-  have hper_exp : Circle.exp (2 * Real.pi) = 1 := by
-    have hp := Circle.periodic_exp 0
-    simp only [zero_add, circle_exp_zero] at hp
-    exact hp
-  have hZ_comm : ∀ A : Mat (m + 1), U (2 * Real.pi) * A = A * U (2 * Real.pi) := by
-    intro A
-    have h1 := hα_U (2 * Real.pi) A
-    rw [hper_exp, map_one] at h1
-    change A = U (2 * Real.pi) * A * star (U (2 * Real.pi)) at h1
-    calc
-      U (2 * Real.pi) * A = U (2 * Real.pi) * A * 1 := (mul_one _).symm
-      _ = U (2 * Real.pi) * A * (star (U (2 * Real.pi)) * U (2 * Real.pi)) := by
-        rw [Matrix.mem_unitaryGroup_iff'.mp (matExp_unitary K hK_skew (2 * Real.pi))]
-      _ = (U (2 * Real.pi) * A * star (U (2 * Real.pi))) * U (2 * Real.pi) := by
-        simp [mul_assoc]
-      _ = A * U (2 * Real.pi) := by rw [← h1]
-  let Z := U (2 * Real.pi)
-  let lam : ℂ := Z 0 0
-  have hZ_scalar : Z = lam • (1 : Mat (m + 1)) := by
-    ext i j
-    have hE := hZ_comm (stdE (m + 1) j 0)
-    have hEij := congrFun (congrFun hE i) 0
-    simp only [stdE, Matrix.mul_apply, Matrix.of_apply] at hEij
-    have hL : (∑ x : Fin (m + 1), U (2 * Real.pi) i x * (if x = j ∧ True then (1 : ℂ) else 0)) =
-        U (2 * Real.pi) i j := by
-      simp
-    have hR : (∑ x : Fin (m + 1), (if i = j ∧ x = 0 then (1 : ℂ) else 0) * U (2 * Real.pi) x 0) =
-        if i = j then U (2 * Real.pi) 0 0 else 0 := by
-      by_cases hij : i = j <;> simp [hij]
-    rw [hL, hR] at hEij
-    simpa [Z, lam, Matrix.smul_apply, Matrix.one_apply] using hEij
-  have hlam_norm : ‖lam‖ = 1 := by
-    have hu := Matrix.mem_unitaryGroup_iff'.mp (matExp_unitary K hK_skew (2 * Real.pi))
-    have hu00 := congrFun (congrFun hu 0) 0
-    change (star Z * Z) 0 0 = 1 at hu00
-    rw [hZ_scalar] at hu00
-    simp only [star_smul, star_one, smul_mul_smul_comm, mul_one, Matrix.smul_apply,
-      Matrix.one_apply, ↓reduceIte, smul_eq_mul] at hu00
-    have hc : star lam * lam = ((‖lam‖ ^ 2 : ℝ) : ℂ) := by
-      rw [Complex.star_def, Complex.conj_mul']
-      push_cast
-      rfl
-    rw [hc] at hu00
-    have hsq : ‖lam‖ ^ 2 = 1 := Complex.ofReal_injective (by simpa using hu00)
-    nlinarith [norm_nonneg lam]
-  let θ : ℝ := Complex.arg lam
-  have hlam_exp : Complex.exp ((θ : ℂ) * Complex.I) = lam := by
-    have h := Complex.norm_mul_exp_arg_mul_I lam
-    rw [hlam_norm, Complex.ofReal_one, one_mul] at h
-    exact h
-  let r : ℝ := θ / (2 * Real.pi)
-  let U₀ : ℝ → Mat (m + 1) := fun t => Complex.exp (-((t * r : ℝ) : ℂ) * Complex.I) • U t
-  have hU₀_unitary : ∀ t : ℝ, U₀ t ∈ Matrix.unitaryGroup (Fin (m + 1)) ℂ := by
-    intro t
-    rw [Matrix.mem_unitaryGroup_iff']
-    let c : ℂ := Complex.exp (-((t * r : ℝ) : ℂ) * Complex.I)
-    have hc : star c * c = 1 := by
-      have hn : ‖c‖ = 1 := by
-        simpa [c, neg_mul] using Complex.norm_exp_ofReal_mul_I (-(t * r))
-      rw [Complex.star_def, Complex.conj_mul', hn]
-      norm_num
-    change star (c • U t) * (c • U t) = 1
-    rw [star_smul, smul_mul_smul_comm, hc, Matrix.mem_unitaryGroup_iff'.mp (matExp_unitary K hK_skew t),
-      one_smul]
-  let u₀ : ℝ → Matrix.unitaryGroup (Fin (m + 1)) ℂ := fun t => ⟨U₀ t, hU₀_unitary t⟩
-  have hu₀_zero : u₀ 0 = 1 := by
-    apply Subtype.ext
-    simp [u₀, U₀, U, matExp_zero]
-  have hu₀_add : ∀ s t : ℝ, u₀ (s + t) = u₀ s * u₀ t := by
-    intro s t
-    apply Subtype.ext
-    change U₀ (s + t) = U₀ s * U₀ t
-    dsimp [U₀, U]
-    rw [matExp_add, smul_mul_smul_comm, ← Complex.exp_add]
-    congr 2
-    push_cast
-    ring
-  have hu₀_per : u₀ (2 * Real.pi) = 1 := by
-    apply Subtype.ext
-    simp only [u₀, U₀, OneMemClass.coe_one]
-    have htr : (2 * Real.pi) * r = θ := by
-      dsimp [r]
-      field_simp [Real.pi_ne_zero]
-    rw [htr]
-    change Complex.exp (-(θ : ℂ) * Complex.I) • Z = 1
-    rw [hZ_scalar, smul_smul, ← hlam_exp, ← Complex.exp_add]
-    have h0 : -(θ : ℂ) * Complex.I + (θ : ℂ) * Complex.I = 0 := by ring
-    rw [h0, Complex.exp_zero, one_smul]
-  have hu₀_cont : Continuous u₀ := by
-    refine continuous_induced_rng.mpr ?_
-    have hsc : Continuous fun t : ℝ => Complex.exp (-((t * r : ℝ) : ℂ) * Complex.I) :=
-      Complex.continuous_exp.comp
-        (((Complex.continuous_ofReal.comp (continuous_id.mul_const r)).neg).mul_const Complex.I)
-    exact hsc.smul (matExp_cont K)
-  let uFun : Circle → Matrix.unitaryGroup (Fin (m + 1)) ℂ := fun ζ => u₀ (Complex.arg (ζ : ℂ))
-  have huFun_exp : ∀ t : ℝ, uFun (Circle.exp t) = u₀ t := fun t =>
-    unit_circle_exp_add_int u₀ hu₀_add hu₀_zero hu₀_per _ t (circle_exp_arg_eq _)
-  let u : Circle →* Matrix.unitaryGroup (Fin (m + 1)) ℂ :=
-    { toFun := uFun
-      map_one' := by
-        rw [← circle_exp_zero, huFun_exp, hu₀_zero]
-      map_mul' := fun ζ₁ ζ₂ => by
-        rw [← circle_exp_arg_eq ζ₁, ← circle_exp_arg_eq ζ₂, ← Circle.exp_add]
-        simp only [huFun_exp, circle_exp_arg_eq]
-        exact hu₀_add _ _ }
-  have hu_cont_one : ContinuousAt u (1 : Circle) := by
-    have harg : ContinuousAt Complex.arg ((1 : Circle) : ℂ) :=
-      Complex.continuousAt_arg (Or.inl zero_lt_one)
-    exact (hu₀_cont.continuousAt).comp (harg.comp continuous_subtype_val.continuousAt)
-  have hu_cont : Continuous u := by
-    rw [continuous_iff_continuousAt]
-    intro ζ₀
-    have heq : (u : Circle → Matrix.unitaryGroup (Fin (m + 1)) ℂ) =
-        fun ζ => u ζ₀ * u (ζ₀⁻¹ * ζ) := by
-      funext ζ
-      rw [← map_mul, mul_inv_cancel_left]
-    rw [heq]
-    have hmul : ContinuousAt (fun x : Matrix.unitaryGroup (Fin (m + 1)) ℂ => u ζ₀ * x) (u 1) :=
-      (continuous_const_mul _).continuousAt
-    have hshift : ContinuousAt (fun ζ : Circle => ζ₀⁻¹ * ζ) ζ₀ :=
-      (continuous_const_mul _).continuousAt
-    have hcomp : ContinuousAt (fun ζ : Circle => u (ζ₀⁻¹ * ζ)) ζ₀ :=
-      hu_cont_one.comp_of_eq hshift (inv_mul_cancel ζ₀)
-    exact hmul.comp_of_eq hcomp (by simp)
-  refine ⟨u, hu_cont, fun ζ A => ?_⟩
-  rw [← circle_exp_arg_eq ζ, hα_U]
-  change (U (Complex.arg (ζ : ℂ)) * A * star (U (Complex.arg (ζ : ℂ)))) =
-    (u (Circle.exp (Complex.arg (ζ : ℂ))) : Mat (m + 1)) * A *
-      star (u (Circle.exp (Complex.arg (ζ : ℂ))) : Mat (m + 1))
-  have heq_u : (u (Circle.exp (Complex.arg (ζ : ℂ))) : Mat (m + 1)) =
-      U₀ (Complex.arg (ζ : ℂ)) := by
-    change (uFun (Circle.exp (Complex.arg (ζ : ℂ))) : Mat (m + 1)) = _
-    rw [huFun_exp]
-  rw [heq_u]
-  let c : ℂ := Complex.exp (-((Complex.arg (ζ : ℂ) * r : ℝ) : ℂ) * Complex.I)
-  have hc : c * star c = 1 := by
-    have hn : ‖c‖ = 1 := by
-      simpa [c, neg_mul] using Complex.norm_exp_ofReal_mul_I (-(Complex.arg (ζ : ℂ) * r))
-    rw [mul_comm, Complex.star_def, Complex.conj_mul', hn]
+    rw [hlin, hH A, hHs A, ← two_smul ℂ (D α hcont A), smul_smul]
     norm_num
-  change U (Complex.arg (ζ : ℂ)) * A * star (U (Complex.arg (ζ : ℂ))) =
-    (c • U (Complex.arg (ζ : ℂ))) * A * star (c • U (Complex.arg (ζ : ℂ)))
-  simp only [star_smul, smul_mul_assoc, mul_smul_comm, smul_smul]
-  rw [mul_comm (star c) c, hc, one_smul]
 
-end
+/-! ### Section 4: Diagonal unitary homomorphism and main assembly -/
+
+private noncomputable def diagUnitary (μ : Fin n → ℤ) : Circle →* Matrix.unitaryGroup (Fin n) ℂ where
+  toFun ζ :=
+    ⟨Matrix.diagonal (fun r => ((ζ ^ (μ r) : Circle) : ℂ)), by
+      rw [Matrix.mem_unitaryGroup_iff]
+      change Matrix.diagonal (fun r => ((ζ ^ (μ r) : Circle) : ℂ)) *
+          (Matrix.diagonal (fun r => ((ζ ^ (μ r) : Circle) : ℂ)))ᴴ = 1
+      rw [Matrix.diagonal_conjTranspose, Matrix.diagonal_mul_diagonal]
+      have h1 : (fun r : Fin n =>
+          ((ζ ^ (μ r) : Circle) : ℂ) * (star (fun r : Fin n => ((ζ ^ (μ r) : Circle) : ℂ))) r) =
+          fun _ => 1 := by
+        ext r
+        rw [Pi.star_apply, Complex.star_def, ← Circle.coe_inv_eq_conj, ← Circle.coe_mul,
+          mul_inv_cancel, Circle.coe_one]
+      rw [h1, Matrix.diagonal_one]⟩
+  map_one' := by
+    apply Subtype.ext
+    ext i j
+    simp [Matrix.diagonal_apply, Matrix.one_apply]
+  map_mul' ζ₁ ζ₂ := by
+    apply Subtype.ext
+    ext i j
+    simp only [Submonoid.coe_mul, Matrix.mul_apply, Matrix.diagonal_apply, mul_ite, mul_zero,
+      ite_mul, zero_mul]
+    rw [Finset.sum_eq_single i]
+    · by_cases hij : i = j
+      · subst hij; simp [mul_zpow]
+      · simp [hij]
+    · intro k _ hki; simp [Ne.symm hki]
+    · intro hi; exact absurd (Finset.mem_univ i) hi
+
+private lemma continuous_diagUnitary (μ : Fin n → ℤ) : Continuous (diagUnitary μ) := by
+  refine continuous_induced_rng.mpr ?_
+  refine continuous_pi fun i => continuous_pi fun j => ?_
+  change Continuous fun ζ : Circle => (diagUnitary μ ζ : Mat n) i j
+  by_cases hij : i = j
+  · subst hij
+    have hz : Continuous (fun ζ : Circle => ζ ^ (μ i)) := continuous_zpow (μ i)
+    have heq : (fun ζ : Circle => (diagUnitary μ ζ : Mat n) i i) =
+        Subtype.val ∘ fun ζ : Circle => ζ ^ (μ i) := by
+      ext ζ
+      change Matrix.diagonal (fun r => ((ζ ^ (μ r) : Circle) : ℂ)) i i = ((ζ ^ (μ i) : Circle) : ℂ)
+      exact Matrix.diagonal_apply_eq _ i
+    rw [heq]
+    exact continuous_subtype_val.comp hz
+  · have heq : (fun ζ : Circle => (diagUnitary μ ζ : Mat n) i j) = fun _ => 0 := by
+      ext ζ
+      change Matrix.diagonal (fun r => ((ζ ^ (μ r) : Circle) : ℂ)) i j = 0
+      exact Matrix.diagonal_apply_ne _ hij
+    rw [heq]
+    exact continuous_const
+
+include hcont in
+private lemma main_pos (hn : 0 < n) :
+    ∃ u : Circle →* Matrix.unitaryGroup (Fin n) ℂ,
+      Continuous u ∧
+      ∀ (ζ : Circle) (A : Mat n),
+        α ζ A = (u ζ : Mat n) * A * star (u ζ : Mat n) := by
+  obtain ⟨K, hK, hKD⟩ := exists_hermitian_gen α hcont hn
+  let U : Matrix.unitaryGroup (Fin n) ℂ := hK.eigenvectorUnitary
+  let lam : Fin n → ℝ := hK.eigenvalues
+  have hK_eq : K = (U : Mat n) * Matrix.diagonal (fun r => (lam r : ℂ)) * star (U : Mat n) := by
+    have hs := hK.spectral_theorem
+    simpa [U, lam, Unitary.conjStarAlgAut_apply, Function.comp_def] using hs
+  have hU_mul : (U : Mat n) * star (U : Mat n) = 1 := Unitary.coe_mul_star_self U
+  have hUs_mul : star (U : Mat n) * (U : Mat n) = 1 := Unitary.coe_star_mul_self U
+  let M : Fin n → Fin n → Mat n := fun r s => (U : Mat n) * E r s * star (U : Mat n)
+  have hM_ne : ∀ r s : Fin n, M r s ≠ 0 := by
+    intro r s h0
+    have h1 : star (U : Mat n) * M r s * (U : Mat n) = E r s := by
+      simp only [M, ← Matrix.mul_assoc]
+      rw [hUs_mul, Matrix.one_mul, Matrix.mul_assoc, hUs_mul, Matrix.mul_one]
+    rw [h0, Matrix.mul_zero, Matrix.zero_mul] at h1
+    have h2 : (0 : Mat n) r s = E r s r s := congrFun (congrFun h1 r) s
+    simp [E_apply] at h2
+  have hDM : ∀ r s : Fin n, D α hcont (M r s) = ((lam r : ℂ) - (lam s : ℂ)) • M r s := by
+    intro r s
+    rw [← hKD (M r s), hK_eq]
+    have hL : ((U : Mat n) * Matrix.diagonal (fun r => (lam r : ℂ)) * star (U : Mat n)) * M r s =
+        (lam r : ℂ) • M r s := by
+      calc ((U : Mat n) * Matrix.diagonal (fun r => (lam r : ℂ)) * star (U : Mat n)) *
+            ((U : Mat n) * E r s * star (U : Mat n))
+          = (U : Mat n) * Matrix.diagonal (fun r => (lam r : ℂ)) *
+            (star (U : Mat n) * (U : Mat n)) * E r s * star (U : Mat n) := by
+            simp only [Matrix.mul_assoc]
+        _ = (U : Mat n) * (Matrix.diagonal (fun r => (lam r : ℂ)) * E r s) * star (U : Mat n) := by
+            rw [hUs_mul, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+        _ = (lam r : ℂ) • M r s := by
+            rw [diag_mul_E, Matrix.mul_smul, Matrix.smul_mul]
+    have hR : M r s * ((U : Mat n) * Matrix.diagonal (fun r => (lam r : ℂ)) * star (U : Mat n)) =
+        (lam s : ℂ) • M r s := by
+      calc ((U : Mat n) * E r s * star (U : Mat n)) *
+            ((U : Mat n) * Matrix.diagonal (fun r => (lam r : ℂ)) * star (U : Mat n))
+          = (U : Mat n) * E r s * (star (U : Mat n) * (U : Mat n)) *
+            Matrix.diagonal (fun r => (lam r : ℂ)) * star (U : Mat n) := by
+            simp only [Matrix.mul_assoc]
+        _ = (U : Mat n) * (E r s * Matrix.diagonal (fun r => (lam r : ℂ))) * star (U : Mat n) := by
+            rw [hUs_mul, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+        _ = (lam s : ℂ) • M r s := by
+            rw [E_mul_diag, Matrix.mul_smul, Matrix.smul_mul]
+    rw [hL, hR, ← sub_smul]
+  have hP_D : ∀ (k : ℤ) (A : Mat n), P α hcont k (D α hcont A) = (k : ℂ) • P α hcont k A := by
+    intro k A
+    simp only [D, P_finset_sum, P_smul]
+    by_cases hk : k ∈ specFinset α hcont
+    · rw [Finset.sum_eq_single k]
+      · rw [P_P, if_pos rfl]
+      · intro m _ hmk; rw [P_P, if_neg (Ne.symm hmk), smul_zero]
+      · intro h; exact absurd hk h
+    · rw [P_eq_zero_of_not_mem α hcont hk A, smul_zero]
+      apply Finset.sum_eq_zero
+      intro m hm
+      have hne : k ≠ m := fun h => hk (h ▸ hm)
+      rw [P_P, if_neg hne, smul_zero]
+  have hdiff_int : ∀ r s : Fin n, ∃ k : ℤ, ((lam r : ℂ) - (lam s : ℂ)) = (k : ℂ) := by
+    intro r s
+    have hne : ∃ k ∈ specFinset α hcont, P α hcont k (M r s) ≠ 0 := by
+      by_contra hall
+      push Not at hall
+      have hzero : M r s = 0 := by
+        rw [eq_sum_P α hcont (M r s)]
+        exact Finset.sum_eq_zero hall
+      exact hM_ne r s hzero
+    obtain ⟨k, _, hk_ne⟩ := hne
+    have h1 := congrArg (P α hcont k) (hDM r s)
+    rw [hP_D, P_smul] at h1
+    have hsub : ((k : ℂ) - ((lam r : ℂ) - (lam s : ℂ))) • P α hcont k (M r s) = 0 := by
+      rw [sub_smul, h1, sub_self]
+    have hsc : (k : ℂ) - ((lam r : ℂ) - (lam s : ℂ)) = 0 :=
+      (smul_eq_zero.mp hsub).resolve_right hk_ne
+    exact ⟨k, (sub_eq_zero.mp hsc).symm⟩
+  let i0 : Fin n := ⟨0, hn⟩
+  let μ : Fin n → ℤ := fun r => Classical.choose (hdiff_int r i0)
+  have hμ : ∀ r : Fin n, (lam r : ℂ) - (lam i0 : ℂ) = (μ r : ℂ) :=
+    fun r => Classical.choose_spec (hdiff_int r i0)
+  have hμ_diff : ∀ r s : Fin n, (lam r : ℂ) - (lam s : ℂ) = ((μ r - μ s : ℤ) : ℂ) := by
+    intro r s
+    rw [Int.cast_sub, ← hμ r, ← hμ s]
+    ring
+  have halpha_M : ∀ (ζ : Circle) (r s : Fin n),
+      α ζ (M r s) = ((ζ : ℂ) ^ (μ r - μ s)) • M r s := by
+    intro ζ r s
+    have hP_other : ∀ k ∈ specFinset α hcont, k ≠ μ r - μ s → P α hcont k (M r s) = 0 := by
+      intro k _ hne
+      have h1 := congrArg (P α hcont k) (hDM r s)
+      rw [hP_D, P_smul, hμ_diff r s] at h1
+      have hsub : ((k : ℂ) - ((μ r - μ s : ℤ) : ℂ)) • P α hcont k (M r s) = 0 := by
+        rw [sub_smul, h1, sub_self]
+      have hsc_ne : (k : ℂ) - ((μ r - μ s : ℤ) : ℂ) ≠ 0 := by
+        intro h0
+        exact hne (Int.cast_injective (sub_eq_zero.mp h0))
+      exact (smul_eq_zero.mp hsub).resolve_left hsc_ne
+    rw [alpha_eq_sum_P α hcont ζ (M r s)]
+    have hsum_eq : ∑ k ∈ specFinset α hcont, ((ζ : ℂ) ^ k) • P α hcont k (M r s) =
+        ((ζ : ℂ) ^ (μ r - μ s)) • ∑ k ∈ specFinset α hcont, P α hcont k (M r s) := by
+      rw [Finset.smul_sum]
+      apply Finset.sum_congr rfl
+      intro k hk
+      by_cases hkeq : k = μ r - μ s
+      · subst hkeq; rfl
+      · rw [hP_other k hk hkeq, smul_zero, smul_zero]
+    rw [hsum_eq, ← eq_sum_P α hcont (M r s)]
+  let u : Circle →* Matrix.unitaryGroup (Fin n) ℂ :=
+    (MulAut.conj U).toMonoidHom.comp (diagUnitary μ)
+  refine ⟨u, ?_, ?_⟩
+  · have hconj_cont : Continuous (fun X : Matrix.unitaryGroup (Fin n) ℂ => U * X * U⁻¹) :=
+      (continuous_const.mul continuous_id).mul continuous_const
+    exact hconj_cont.comp (continuous_diagUnitary μ)
+  · intro ζ A
+    have hU_inv : ((U⁻¹ : Matrix.unitaryGroup (Fin n) ℂ) : Mat n) = star (U : Mat n) := by
+      calc ((U⁻¹ : Matrix.unitaryGroup (Fin n) ℂ) : Mat n)
+          = ((U⁻¹ : Matrix.unitaryGroup (Fin n) ℂ) : Mat n) * ((U : Mat n) * star (U : Mat n)) := by
+            rw [hU_mul, Matrix.mul_one]
+        _ = (((U⁻¹ * U : Matrix.unitaryGroup (Fin n) ℂ) : Mat n)) * star (U : Mat n) := by
+            rw [← Matrix.mul_assoc]; rfl
+        _ = star (U : Mat n) := by
+            rw [inv_mul_cancel]; simp
+    have hu_coe : (u ζ : Mat n) =
+        (U : Mat n) * Matrix.diagonal (fun r => ((ζ ^ (μ r) : Circle) : ℂ)) * star (U : Mat n) := by
+      simp [u, MulAut.conj_apply, diagUnitary, hU_inv, Matrix.mul_assoc]
+    have hu_star : star (u ζ : Mat n) =
+        (U : Mat n) * Matrix.diagonal (fun r => ((ζ ^ (-μ r) : Circle) : ℂ)) * star (U : Mat n) := by
+      rw [hu_coe, star_mul, star_mul, star_star, Matrix.mul_assoc]
+      congr 1; congr 1
+      change (Matrix.diagonal (fun r => ((ζ ^ (μ r) : Circle) : ℂ)))ᴴ = _
+      rw [Matrix.diagonal_conjTranspose]
+      congr 1; ext r
+      rw [Pi.star_apply, Complex.star_def, ← Circle.coe_inv_eq_conj, _root_.zpow_neg]
+    have hconj_M : ∀ r s : Fin n,
+        (u ζ : Mat n) * M r s * star (u ζ : Mat n) = ((ζ : ℂ) ^ (μ r - μ s)) • M r s := by
+      intro r s
+      rw [hu_star, hu_coe]
+      calc ((U : Mat n) * Matrix.diagonal (fun r => ((ζ ^ (μ r) : Circle) : ℂ)) * star (U : Mat n)) *
+            ((U : Mat n) * E r s * star (U : Mat n)) *
+            ((U : Mat n) * Matrix.diagonal (fun r => ((ζ ^ (-μ r) : Circle) : ℂ)) * star (U : Mat n))
+          = (U : Mat n) * Matrix.diagonal (fun r => ((ζ ^ (μ r) : Circle) : ℂ)) *
+            (star (U : Mat n) * (U : Mat n)) * E r s * (star (U : Mat n) * (U : Mat n)) *
+            Matrix.diagonal (fun r => ((ζ ^ (-μ r) : Circle) : ℂ)) * star (U : Mat n) := by
+            simp only [Matrix.mul_assoc]
+        _ = (U : Mat n) * (Matrix.diagonal (fun r => ((ζ ^ (μ r) : Circle) : ℂ)) * E r s *
+            Matrix.diagonal (fun r => ((ζ ^ (-μ r) : Circle) : ℂ))) * star (U : Mat n) := by
+            rw [hUs_mul, Matrix.mul_one, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+        _ = (((ζ ^ (μ r) : Circle) : ℂ) * ((ζ ^ (-μ s) : Circle) : ℂ)) • M r s := by
+            rw [diag_mul_E, Matrix.smul_mul, E_mul_diag]
+            simp only [Matrix.mul_smul, Matrix.smul_mul, smul_smul, M]
+        _ = ((ζ : ℂ) ^ (μ r - μ s)) • M r s := by
+            congr 1
+            rw [Circle.coe_zpow, Circle.coe_zpow, ← zpow_add₀ (Circle.coe_ne_zero ζ), sub_eq_add_neg]
+    let B : Mat n := star (U : Mat n) * A * (U : Mat n)
+    have hA_eq : A = ∑ r : Fin n, ∑ s : Fin n, B r s • M r s := by
+      have h1 : A = (U : Mat n) * B * star (U : Mat n) := by
+        simp only [B, ← Matrix.mul_assoc]
+        rw [hU_mul, Matrix.one_mul, Matrix.mul_assoc, hU_mul, Matrix.mul_one]
+      conv_lhs => rw [h1, matrix_eq_sum_E B]
+      simp only [Finset.mul_sum, Finset.sum_mul, Matrix.mul_smul, Matrix.smul_mul, M]
+    conv_lhs => rw [hA_eq]
+    conv_rhs => rw [hA_eq]
+    simp only [map_sum, map_smul, Finset.mul_sum, Finset.sum_mul, Matrix.mul_smul, Matrix.smul_mul,
+      halpha_M, hconj_M]
+
+end FourierProj
 
 end OMA.P_mo_136770
 
 theorem OMA.solution : type_of% @OMA.S_mo_136770.main := by
-  intro n α hα
-  cases n with
-  | zero =>
-    refine ⟨1, continuous_const, fun ζ A => ?_⟩
+  intro n α hcont
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · refine ⟨1, continuous_const, fun ζ A => ?_⟩
     exact Subsingleton.elim _ _
-  | succ m =>
-    exact OMA.P_mo_136770.solve_succ m α hα
+  · exact OMA.P_mo_136770.main_pos α hcont hn

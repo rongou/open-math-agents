@@ -1,866 +1,432 @@
 import OMAStatements.S_mo_168954
 
-namespace OMA.S_mo_168954.Proof
+-- Problem mo-168954 (MathOverflow question 168954): does every infinite regular, connected,
+-- locally connected space without cut points have a base of connected open sets whose
+-- complements are connected?
+-- Upstream: statements/mo-168954.lean (declaration OMA.S_mo_168954.main)
 
-open Set Topology Filter
+/-!
+The answer is no, and `OMA.S_mo_168954.main` states exactly that. A negative answer was given on
+MathOverflow (https://mathoverflow.net/a/365747, 2020) with a one-dimensional subspace of the plane
+made of loops through a point `p` joined by short arcs near `p`. This file formalizes a counterexample
+built on the same idea, with a planar region in place of the curves so that all connectedness
+proofs reduce to convexity and to segments from the origin.
 
--- Attachment points a n = (1/(n+1), 0) and b n = (1/(n+1), 1/(n+1)) in ℝ × ℝ
-private noncomputable def ptA (n : ℕ) : ℝ × ℝ := (1 / ((n : ℝ) + 1), 0)
-private noncomputable def ptB (n : ℕ) : ℝ × ℝ := (1 / ((n : ℝ) + 1), 1 / ((n : ℝ) + 1))
+The space is `S = {0} ∪ W ⊆ ℝ × ℝ` (sup metric), where `W` is the open set of points `(x, y)` with
+`0 < x`, `0 < y` and either `x ^ 2 < y` (a cusp at the origin) or
+`(2 n + 2) y < x < (2 n + 3) y` for some natural `n` (an open sector, a tooth).
 
-private lemma ptA_ne_ptB (n : ℕ) : ptA n ≠ ptB n := by
+* `S` is star-shaped about `0` (`S_smul`), hence connected, and its small balls about `0` are
+  connected; around the points of the open set `W` small balls are convex. So `S` is locally
+  connected (`S_locallyConnected`).
+* `S \ {0} = W` is connected: every point of `W` is joined along its ray to the convex cusp
+  (`W_preconnected`). For `q ∈ W`, `S \ {q}` is connected: a point behind `q` on the ray through
+  `q` is first moved inside a small ball and then joined to `0` along another ray
+  (`S_diff_preconnected`). So `S` has no cut point (`S_noCut`).
+* If `U` is open, contains `0` and lies in the ball of radius `1/2`, then `U` contains a ball of
+  some radius `δ` about `0`. For `n` large, the points of `S` on the line `x = (2 n + 3) y` other
+  than `0` lie in the cusp, hence within `δ` of `0`, hence in `U` (`line_mem_ball`). So the two
+  open half planes of that line cover the complement of `U`, and both meet it (in the far points
+  `(3/4, ·)` of the teeth `n + 1` and `0`): the complement of `U` is not connected (`S_noBasis`).
+-/
+
+namespace MO168954
+
+open Set Topology
+
+/-- The open planar region: a parabolic cusp at the origin together with infinitely many
+open sectors (teeth) of slopes in `(1/(2n+3), 1/(2n+2))`. -/
+def W : Set (ℝ × ℝ) :=
+  {q | 0 < q.1 ∧ 0 < q.2 ∧
+    (q.1 ^ 2 < q.2 ∨ ∃ n : ℕ, (2 * (n : ℝ) + 2) * q.2 < q.1 ∧ q.1 < (2 * (n : ℝ) + 3) * q.2)}
+
+/-- The counterexample space (as a subset of the plane). -/
+def S : Set (ℝ × ℝ) := {q | q = 0 ∨ q ∈ W}
+
+/-- The cusp region. -/
+def R0 : Set (ℝ × ℝ) := {q | q.1 ∈ Ioi (0 : ℝ) ∧ q.1 ^ 2 < q.2}
+
+/-- The segment from the origin to `z`. -/
+def ray (z : ℝ × ℝ) : Set (ℝ × ℝ) := (fun θ : ℝ => θ • z) '' Icc (0 : ℝ) 1
+
+lemma W_open : IsOpen W := by
+  have h : W = {q : ℝ × ℝ | 0 < q.1} ∩ ({q | 0 < q.2} ∩ ({q | q.1 ^ 2 < q.2} ∪
+      ⋃ n : ℕ, ({q | (2 * (n : ℝ) + 2) * q.2 < q.1} ∩ {q | q.1 < (2 * (n : ℝ) + 3) * q.2}))) := by
+    ext q
+    simp [W]
+  rw [h]
+  refine (isOpen_lt continuous_const continuous_fst).inter
+    ((isOpen_lt continuous_const continuous_snd).inter
+      (IsOpen.union (isOpen_lt (by fun_prop) (by fun_prop))
+        (isOpen_iUnion fun n => (isOpen_lt (by fun_prop) (by fun_prop)).inter
+          (isOpen_lt (by fun_prop) (by fun_prop)))))
+
+lemma zero_notMem_W : (0 : ℝ × ℝ) ∉ W := by
   intro h
-  have h2 := congrArg Prod.snd h
-  simp only [ptA, ptB] at h2
-  have hpos : (0 : ℝ) < 1 / ((n : ℝ) + 1) := by positivity
-  linarith
+  have := h.1
+  simp at this
 
--- Carrier type: ℝ² with a countable family of open intervals (0, 1) attached at (ptA n, ptB n)
-private abbrev X := (ℝ × ℝ) ⊕ (ℕ × Set.Ioo (0 : ℝ) 1)
+lemma zero_mem_S : (0 : ℝ × ℝ) ∈ S := Or.inl rfl
 
-private def isOpenX (U : Set X) : Prop :=
-  IsOpen (Sum.inl ⁻¹' U) ∧
-  (∀ n : ℕ, IsOpen ((fun t : Set.Ioo (0 : ℝ) 1 => Sum.inr (n, t)) ⁻¹' U)) ∧
-  (∀ n : ℕ, Sum.inl (ptA n) ∈ U → ∃ δ : ℝ, 0 < δ ∧ ∀ t : Set.Ioo (0 : ℝ) 1, t.1 < δ → Sum.inr (n, t) ∈ U) ∧
-  (∀ n : ℕ, Sum.inl (ptB n) ∈ U → ∃ δ : ℝ, 0 < δ ∧ ∀ t : Set.Ioo (0 : ℝ) 1, 1 - δ < t.1 → Sum.inr (n, t) ∈ U)
+lemma W_subset_S : W ⊆ S := fun _ h => Or.inr h
 
-private instance instTopX : TopologicalSpace X where
-  IsOpen := isOpenX
-  isOpen_univ := ⟨isOpen_univ, fun _ => isOpen_univ,
-    fun _ _ => ⟨1, zero_lt_one, fun _ _ => trivial⟩,
-    fun _ _ => ⟨1, zero_lt_one, fun _ _ => trivial⟩⟩
-  isOpen_inter U V hU hV := by
-    refine ⟨hU.1.inter hV.1, fun n => (hU.2.1 n).inter (hV.2.1 n), ?_, ?_⟩
-    · intro n hn
-      obtain ⟨δ₁, hδ₁, h1⟩ := hU.2.2.1 n hn.1
-      obtain ⟨δ₂, hδ₂, h2⟩ := hV.2.2.1 n hn.2
-      exact ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun t ht =>
-        ⟨h1 t (lt_of_lt_of_le ht (min_le_left _ _)), h2 t (lt_of_lt_of_le ht (min_le_right _ _))⟩⟩
-    · intro n hn
-      obtain ⟨δ₁, hδ₁, h1⟩ := hU.2.2.2 n hn.1
-      obtain ⟨δ₂, hδ₂, h2⟩ := hV.2.2.2 n hn.2
-      exact ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun t ht =>
-        ⟨h1 t (by have := min_le_left δ₁ δ₂; linarith), h2 t (by have := min_le_right δ₁ δ₂; linarith)⟩⟩
-  isOpen_sUnion 𝒮 h𝒮 := by
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · rw [Set.preimage_sUnion]
-      exact isOpen_biUnion fun U hU => (h𝒮 U hU).1
-    · intro n
-      rw [Set.preimage_sUnion]
-      exact isOpen_biUnion fun U hU => (h𝒮 U hU).2.1 n
-    · intro n hn
-      rcases Set.mem_sUnion.mp hn with ⟨U, hU, ha⟩
-      obtain ⟨δ, hδ, h⟩ := (h𝒮 U hU).2.2.1 n ha
-      exact ⟨δ, hδ, fun t ht => Set.mem_sUnion.mpr ⟨U, hU, h t ht⟩⟩
-    · intro n hn
-      rcases Set.mem_sUnion.mp hn with ⟨U, hU, hb⟩
-      obtain ⟨δ, hδ, h⟩ := (h𝒮 U hU).2.2.2 n hb
-      exact ⟨δ, hδ, fun t ht => Set.mem_sUnion.mpr ⟨U, hU, h t ht⟩⟩
+lemma W_smul {q : ℝ × ℝ} (hq : q ∈ W) {θ : ℝ} (h0 : 0 < θ) (h1 : θ ≤ 1) : θ • q ∈ W := by
+  obtain ⟨hx, hy, h⟩ := hq
+  refine ⟨?_, ?_, ?_⟩
+  · simpa using mul_pos h0 hx
+  · simpa using mul_pos h0 hy
+  · rcases h with h | ⟨n, hn1, hn2⟩
+    · left
+      simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+      have h2 : θ * q.1 ^ 2 < θ * q.2 := mul_lt_mul_of_pos_left h h0
+      have h3 : θ * (θ * q.1 ^ 2) ≤ 1 * (θ * q.1 ^ 2) :=
+        mul_le_mul_of_nonneg_right h1 (by positivity)
+      nlinarith
+    · right
+      refine ⟨n, ?_, ?_⟩
+      · simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+        have := mul_lt_mul_of_pos_left hn1 h0
+        nlinarith
+      · simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+        have := mul_lt_mul_of_pos_left hn2 h0
+        nlinarith
 
--- Basic continuity lemmas
-private lemma continuous_inl : Continuous (Sum.inl : ℝ × ℝ → X) :=
-  continuous_def.mpr fun _ hU => hU.1
+lemma S_smul {q : ℝ × ℝ} (hq : q ∈ S) {θ : ℝ} (hθ : θ ∈ Icc (0 : ℝ) 1) : θ • q ∈ S := by
+  rcases hq with rfl | hq
+  · left; simp
+  · rcases hθ.1.eq_or_lt with h | h
+    · left; rw [← h]; simp
+    · exact Or.inr (W_smul hq h hθ.2)
 
-private lemma continuous_inr_n (n : ℕ) : Continuous (fun t : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n, t) : X)) :=
-  continuous_def.mpr fun _ hU => hU.2.1 n
+lemma ray_subset_S {z : ℝ × ℝ} (hz : z ∈ S) : ray z ⊆ S := by
+  rintro _ ⟨θ, hθ, rfl⟩
+  exact S_smul hz hθ
 
--- Map [0, 1) → X sending 0 ↦ inl (ptA n) and t ∈ (0, 1) ↦ inr (n, t)
-private noncomputable def attachA (n : ℕ) (t : Set.Ico (0 : ℝ) 1) : X :=
-  if h : 0 < t.1 then Sum.inr (n, ⟨t.1, h, t.2.2⟩) else Sum.inl (ptA n)
+lemma zero_mem_ray (z : ℝ × ℝ) : (0 : ℝ × ℝ) ∈ ray z :=
+  ⟨0, ⟨le_rfl, zero_le_one⟩, by simp⟩
 
-private lemma continuous_attachA (n : ℕ) : Continuous (attachA n) := by
-  rw [continuous_iff_continuousAt]
-  intro t
-  by_cases ht : 0 < t.1
-  · -- Near t > 0, attachA n agrees with inr (n, ·) on {s | 0 < s.1}
-    have hopen : IsOpen {s : Set.Ico (0 : ℝ) 1 | 0 < s.1} :=
-      isOpen_lt continuous_const continuous_subtype_val
-    have hcont : ContinuousOn (attachA n) {s : Set.Ico (0 : ℝ) 1 | 0 < s.1} := by
-      intro s hs
-      rw [ContinuousWithinAt, Filter.Tendsto]
-      intro U hU
-      rw [Filter.mem_map, mem_nhdsWithin]
-      obtain ⟨V, hVsub, hVopen, hVmem⟩ := mem_nhds_iff.mp hU
-      have hV_ioo : IsOpen ((fun u : Set.Ioo (0 : ℝ) 1 => Sum.inr (n, u)) ⁻¹' V) := hVopen.2.1 n
-      have hs' : 0 < s.1 := hs
-      have hs_ioo : (⟨s.1, hs', s.2.2⟩ : Set.Ioo (0 : ℝ) 1) ∈ (fun u : Set.Ioo (0 : ℝ) 1 => Sum.inr (n, u)) ⁻¹' V := by
-        simpa [attachA, hs'] using hVmem
-      obtain ⟨W, hWopen, hWeq⟩ := isOpen_induced_iff.mp hV_ioo
-      refine ⟨(Subtype.val ⁻¹' W) ∩ {u : Set.Ico (0 : ℝ) 1 | 0 < u.1},
-        (hWopen.preimage continuous_subtype_val).inter hopen, ?_, ?_⟩
-      · refine ⟨?_, hs⟩
-        have : (⟨s.1, hs, s.2.2⟩ : Set.Ioo (0 : ℝ) 1) ∈ Subtype.val ⁻¹' W := hWeq.symm ▸ hs_ioo
-        exact this
-      · intro u hu
-        have huW : u.1 ∈ W := hu.1.1
-        have hu0 : 0 < u.1 := hu.1.2
-        have huV : (⟨u.1, hu0, u.2.2⟩ : Set.Ioo (0 : ℝ) 1) ∈ (fun r : Set.Ioo (0 : ℝ) 1 => Sum.inr (n, r)) ⁻¹' V := by
-          rw [← hWeq]; exact huW
-        exact hVsub (by simpa [attachA, hu0] using huV)
-    exact hcont.continuousAt (hopen.mem_nhds ht)
-  · -- At t.1 = 0
-    rw [ContinuousAt, Filter.Tendsto]
-    intro U hU
-    rw [Filter.mem_map]
-    obtain ⟨V, hVsub, hVopen, hVmem⟩ := mem_nhds_iff.mp hU
-    have haV : Sum.inl (ptA n) ∈ V := by simpa [attachA, ht] using hVmem
-    obtain ⟨δ, hδ, hδV⟩ := hVopen.2.2.1 n haV
-    have ht0 : t.1 = 0 := le_antisymm (not_lt.mp ht) t.2.1
-    have hnhds : {s : Set.Ico (0 : ℝ) 1 | s.1 < δ} ∈ 𝓝 t :=
-      (isOpen_lt continuous_subtype_val continuous_const).mem_nhds (by change t.1 < δ; linarith)
-    refine Filter.mem_of_superset hnhds fun s hs => hVsub ?_
-    dsimp only [attachA]
-    split_ifs with hs0
-    · exact hδV ⟨s.1, hs0, s.2.2⟩ hs
-    · exact haV
+lemma self_mem_ray (z : ℝ × ℝ) : z ∈ ray z :=
+  ⟨1, ⟨zero_le_one, le_rfl⟩, by simp⟩
 
--- Map (0, 1] → X sending 1 ↦ inl (ptB n) and t ∈ (0, 1) ↦ inr (n, t)
-private noncomputable def attachB (n : ℕ) (t : Set.Ioc (0 : ℝ) 1) : X :=
-  if h : t.1 < 1 then Sum.inr (n, ⟨t.1, t.2.1, h⟩) else Sum.inl (ptB n)
+lemma ray_preconnected (z : ℝ × ℝ) : IsPreconnected (ray z) :=
+  isPreconnected_Icc.image _ (by fun_prop)
 
-private lemma continuous_attachB (n : ℕ) : Continuous (attachB n) := by
-  rw [continuous_iff_continuousAt]
-  intro t
-  by_cases ht : t.1 < 1
-  · have hopen : IsOpen {s : Set.Ioc (0 : ℝ) 1 | s.1 < 1} :=
-      isOpen_lt continuous_subtype_val continuous_const
-    have hcont : ContinuousOn (attachB n) {s : Set.Ioc (0 : ℝ) 1 | s.1 < 1} := by
-      intro s hs
-      rw [ContinuousWithinAt, Filter.Tendsto]
-      intro U hU
-      rw [Filter.mem_map, mem_nhdsWithin]
-      obtain ⟨V, hVsub, hVopen, hVmem⟩ := mem_nhds_iff.mp hU
-      have hV_ioo : IsOpen ((fun u : Set.Ioo (0 : ℝ) 1 => Sum.inr (n, u)) ⁻¹' V) := hVopen.2.1 n
-      have hs' : s.1 < 1 := hs
-      have hs_ioo : (⟨s.1, s.2.1, hs'⟩ : Set.Ioo (0 : ℝ) 1) ∈ (fun u : Set.Ioo (0 : ℝ) 1 => Sum.inr (n, u)) ⁻¹' V := by
-        simpa [attachB, hs'] using hVmem
-      obtain ⟨W, hWopen, hWeq⟩ := isOpen_induced_iff.mp hV_ioo
-      refine ⟨(Subtype.val ⁻¹' W) ∩ {u : Set.Ioc (0 : ℝ) 1 | u.1 < 1},
-        (hWopen.preimage continuous_subtype_val).inter hopen, ?_, ?_⟩
-      · refine ⟨?_, hs⟩
-        have : (⟨s.1, s.2.1, hs⟩ : Set.Ioo (0 : ℝ) 1) ∈ Subtype.val ⁻¹' W := hWeq.symm ▸ hs_ioo
-        exact this
-      · intro u hu
-        have huW : u.1 ∈ W := hu.1.1
-        have hu1 : u.1 < 1 := hu.1.2
-        have huV : (⟨u.1, u.2.1, hu1⟩ : Set.Ioo (0 : ℝ) 1) ∈ (fun r : Set.Ioo (0 : ℝ) 1 => Sum.inr (n, r)) ⁻¹' V := by
-          rw [← hWeq]; exact huW
-        exact hVsub (by simpa [attachB, hu1] using huV)
-    exact hcont.continuousAt (hopen.mem_nhds ht)
-  · rw [ContinuousAt, Filter.Tendsto]
-    intro U hU
-    rw [Filter.mem_map]
-    obtain ⟨V, hVsub, hVopen, hVmem⟩ := mem_nhds_iff.mp hU
-    have hbV : Sum.inl (ptB n) ∈ V := by simpa [attachB, ht] using hVmem
-    obtain ⟨δ, hδ, hδV⟩ := hVopen.2.2.2 n hbV
-    have ht1 : t.1 = 1 := le_antisymm t.2.2 (not_lt.mp ht)
-    have hnhds : {s : Set.Ioc (0 : ℝ) 1 | 1 - δ < s.1} ∈ 𝓝 t :=
-      (isOpen_lt continuous_const continuous_subtype_val).mem_nhds (by change 1 - δ < t.1; linarith)
-    refine Filter.mem_of_superset hnhds fun s hs => hVsub ?_
-    dsimp only [attachB]
-    split_ifs with hs1
-    · exact hδV ⟨s.1, s.2.1, hs1⟩ hs
-    · exact hbV
+lemma S_preconnected : IsPreconnected S :=
+  isPreconnected_of_forall 0 fun z hz =>
+    ⟨ray z, ray_subset_S hz, zero_mem_ray z, self_mem_ray z, ray_preconnected z⟩
 
--- Property 1: Infinite X
-private instance instInfiniteX : Infinite X :=
-  Infinite.of_injective (Sum.inl : ℝ × ℝ → X) Sum.inl_injective
+lemma R0_subset_W : R0 ⊆ W := by
+  rintro q ⟨h1, h2⟩
+  have h1' : 0 < q.1 := h1
+  exact ⟨h1', lt_trans (by positivity) h2, Or.inl h2⟩
 
--- Property 2: T1Space X
-private instance instT1X : T1Space X := by
-  refine ⟨fun x => ?_⟩
-  rw [← isOpen_compl_iff]
-  cases x with
-  | inl q =>
-    refine ⟨by convert isOpen_compl_singleton (x := q); ext p; simp,
-      fun _ => by convert isOpen_univ; ext t; simp, ?_, ?_⟩
-    · intro n _; exact ⟨1, zero_lt_one, fun _ _ => by simp⟩
-    · intro n _; exact ⟨1, zero_lt_one, fun _ _ => by simp⟩
-  | inr nt =>
-    rcases nt with ⟨n₀, t₀⟩
-    refine ⟨by convert isOpen_univ; ext p; simp, ?_, ?_, ?_⟩
-    · intro n
-      by_cases hn : n = n₀
-      · subst hn
-        have : (fun t : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n, t) : X)) ⁻¹' {Sum.inr (n, t₀)}ᶜ = {t₀}ᶜ := by
-          ext t; simp
-        rw [this]; exact isOpen_compl_singleton
-      · have : (fun t : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n, t) : X)) ⁻¹' {Sum.inr (n₀, t₀)}ᶜ = Set.univ := by
-          ext t; simp [hn]
-        rw [this]; exact isOpen_univ
-    · intro n _
-      refine ⟨t₀.1, t₀.2.1, fun t ht => ?_⟩
-      simp only [Set.mem_compl_iff, Set.mem_singleton_iff, Sum.inr.injEq, Prod.mk.injEq, not_and]
-      intro _ heq; rw [heq] at ht; linarith
-    · intro n _
-      refine ⟨1 - t₀.1, by linarith [t₀.2.2], fun t ht => ?_⟩
-      simp only [Set.mem_compl_iff, Set.mem_singleton_iff, Sum.inr.injEq, Prod.mk.injEq, not_and]
-      intro _ heq; rw [heq] at ht; linarith
+lemma R0_preconnected : IsPreconnected R0 := by
+  have h : ConvexOn ℝ (Ioi (0 : ℝ)) (fun x : ℝ => x ^ 2) :=
+    (convexOn_pow 2).subset Ioi_subset_Ici_self (convex_Ioi 0)
+  have h2 : Convex ℝ {p : ℝ × ℝ | p.1 ∈ Ioi (0 : ℝ) ∧ (fun x : ℝ => x ^ 2) p.1 < p.2} :=
+    h.convex_strict_epigraph
+  exact h2.isPreconnected
 
--- Helper: open ball in ℝ² with small attached half-intervals
-private noncomputable def nbhdInl (q : ℝ × ℝ) (r : ℝ) (εA εB : ℕ → ℝ) : Set X :=
-  {x | match x with
-    | Sum.inl p => p ∈ Metric.ball q r
-    | Sum.inr (n, t) => (ptA n ∈ Metric.ball q r ∧ t.1 < εA n) ∨ (ptB n ∈ Metric.ball q r ∧ 1 - εB n < t.1)}
+lemma c0_mem_R0 : ((1 / 2 : ℝ), (1 / 2 : ℝ)) ∈ R0 := by
+  constructor
+  · show (0 : ℝ) < 1 / 2
+    norm_num
+  · show ((1 / 2 : ℝ)) ^ 2 < 1 / 2
+    norm_num
 
-private lemma isOpen_nbhdInl (q : ℝ × ℝ) (r : ℝ) (εA εB : ℕ → ℝ)
-    (hεA : ∀ n, 0 < εA n) (hεB : ∀ n, 0 < εB n) :
-    IsOpen (nbhdInl q r εA εB) := by
-  refine ⟨Metric.isOpen_ball, ?_, ?_, ?_⟩
-  · intro n
-    have h1 : IsOpen {t : Set.Ioo (0 : ℝ) 1 | ptA n ∈ Metric.ball q r ∧ t.1 < εA n} := by
-      by_cases h : ptA n ∈ Metric.ball q r
-      · simpa [h] using isOpen_lt continuous_subtype_val continuous_const
-      · simp [h]
-    have h2 : IsOpen {t : Set.Ioo (0 : ℝ) 1 | ptB n ∈ Metric.ball q r ∧ 1 - εB n < t.1} := by
-      by_cases h : ptB n ∈ Metric.ball q r
-      · simpa [h] using isOpen_lt continuous_const continuous_subtype_val
-      · simp [h]
-    exact h1.union h2
-  · intro n ha
-    exact ⟨εA n, hεA n, fun t ht => Or.inl ⟨ha, ht⟩⟩
-  · intro n hb
-    exact ⟨εB n, hεB n, fun t ht => Or.inr ⟨hb, ht⟩⟩
+lemma W_preconnected : IsPreconnected W := by
+  refine isPreconnected_of_forall ((1 / 2 : ℝ), (1 / 2 : ℝ)) fun z hz => ?_
+  obtain ⟨hx, hy, -⟩ := id hz
+  set θ0 : ℝ := z.2 / (z.1 ^ 2 + z.2) with hθ0
+  have hden : 0 < z.1 ^ 2 + z.2 := by positivity
+  have hθpos : 0 < θ0 := div_pos hy hden
+  have hmul : θ0 * (z.1 ^ 2 + z.2) = z.2 := div_mul_cancel₀ _ hden.ne'
+  have hθle : θ0 ≤ 1 := by
+    rw [hθ0, div_le_one hden]
+    nlinarith [sq_nonneg z.1]
+  have hθz : θ0 • z ∈ R0 := by
+    constructor
+    · show 0 < (θ0 • z).1
+      simpa using mul_pos hθpos hx
+    · simp only [Prod.smul_fst, Prod.smul_snd, smul_eq_mul]
+      have h1 : θ0 * z.1 ^ 2 < z.2 := by nlinarith [mul_pos hθpos hy]
+      have h2 : θ0 * (θ0 * z.1 ^ 2) < θ0 * z.2 := mul_lt_mul_of_pos_left h1 hθpos
+      nlinarith
+  refine ⟨R0 ∪ (fun θ : ℝ => θ • z) '' Icc θ0 1, ?_, Or.inl c0_mem_R0,
+    Or.inr ⟨1, ⟨hθle, le_rfl⟩, by simp⟩, ?_⟩
+  · rintro q (hq | ⟨θ, hθ, rfl⟩)
+    · exact R0_subset_W hq
+    · exact W_smul hz (lt_of_lt_of_le hθpos hθ.1) hθ.2
+  · exact IsPreconnected.union (θ0 • z) hθz ⟨θ0, ⟨le_rfl, hθle⟩, rfl⟩ R0_preconnected
+      (isPreconnected_Icc.image _ (by fun_prop))
 
--- Property 3: RegularSpace X (hence T3Space X)
-private instance instRegularX : RegularSpace X := by
-  refine ((regularSpace_TFAE X).out 0 3).mpr ?_
-  intro x S hS
-  obtain ⟨U, hUS, hU, hxU⟩ := mem_nhds_iff.mp hS
-  suffices h : ∃ W : Set X, IsOpen W ∧ x ∈ W ∧ closure W ⊆ U by
-    obtain ⟨W, hW, hxW, hcl⟩ := h
-    exact ⟨closure W, Filter.mem_of_superset (hW.mem_nhds hxW) subset_closure, isClosed_closure,
-      Subset.trans hcl hUS⟩
-  cases x with
-  | inr nt =>
-    rcases nt with ⟨n₀, t₀⟩
-    have hopen : IsOpen ((fun t : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n₀, t) : X)) ⁻¹' U) := hU.2.1 n₀
-    obtain ⟨V, hVopen, hVeq⟩ := isOpen_induced_iff.mp hopen
-    have ht0V : t₀.1 ∈ V := by
-      have : t₀ ∈ Subtype.val ⁻¹' V := by rw [hVeq]; exact hxU
-      exact this
-    have htV : t₀.1 ∈ V ∩ Set.Ioo (0 : ℝ) 1 := ⟨ht0V, t₀.2⟩
-    obtain ⟨r, hrpos, hrsub⟩ := Metric.isOpen_iff.mp (hVopen.inter isOpen_Ioo) t₀.1 htV
-    let r' := r / 2
-    have hr'pos : 0 < r' := by positivity
-    have hr'lt : r' < r := by dsimp only [r']; linarith
-    let W : Set X := {x | ∃ t : Set.Ioo (0 : ℝ) 1, x = Sum.inr (n₀, t) ∧ dist t.1 t₀.1 < r'}
-    let F : Set X := {x | ∃ t : Set.Ioo (0 : ℝ) 1, x = Sum.inr (n₀, t) ∧ dist t.1 t₀.1 ≤ r'}
-    have hW_open : IsOpen W := by
-      refine ⟨by convert isOpen_empty; ext p; simp [W], ?_, ?_, ?_⟩
-      · intro n
-        by_cases hn : n = n₀
-        · subst hn
-          have heq : (fun t : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n, t) : X)) ⁻¹' W =
-              {t : Set.Ioo (0 : ℝ) 1 | dist t.1 t₀.1 < r'} := by
-            ext t
-            simp only [W, Set.mem_preimage, Set.mem_ofPred_eq, Sum.inr.injEq, Prod.mk.injEq, true_and]
-            exact ⟨fun ⟨t', ht', hd⟩ => ht' ▸ hd, fun hd => ⟨t, rfl, hd⟩⟩
-          rw [heq]; exact isOpen_lt (continuous_subtype_val.dist continuous_const) continuous_const
-        · have heq : (fun t : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n, t) : X)) ⁻¹' W = ∅ := by ext t; simp [W, hn]
-          rw [heq]; exact isOpen_empty
-      · intro n hn; simp [W] at hn
-      · intro n hn; simp [W] at hn
-    have hF_closed : IsClosed F := by
-      rw [← isOpen_compl_iff]
-      refine ⟨by convert isOpen_univ; ext p; simp [F], ?_, ?_, ?_⟩
-      · intro n
-        by_cases hn : n = n₀
-        · subst hn
-          have heq : (fun t : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n, t) : X)) ⁻¹' Fᶜ =
-              {t : Set.Ioo (0 : ℝ) 1 | r' < dist t.1 t₀.1} := by
-            ext t
-            simp only [F, Set.mem_preimage, Set.mem_compl_iff, Set.mem_ofPred_eq, Sum.inr.injEq,
-              Prod.mk.injEq, true_and, not_exists, not_and, not_le]
-            exact ⟨fun h => h t rfl, fun h t' ht' => ht' ▸ h⟩
-          rw [heq]; exact isOpen_lt continuous_const (continuous_subtype_val.dist continuous_const)
-        · have heq : (fun t : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n, t) : X)) ⁻¹' Fᶜ = Set.univ := by ext t; simp [F, hn]
-          rw [heq]; exact isOpen_univ
-      · intro n _
-        have h0_not : (0 : ℝ) ∉ Metric.closedBall t₀.1 r' := by
-          intro hmem
-          have hlt : (0 : ℝ) ∈ Metric.ball t₀.1 r := by
-            simp only [Metric.mem_closedBall, Metric.mem_ball] at hmem ⊢; linarith
-          have := (hrsub hlt).2.1; linarith
-        have hpos : 0 < t₀.1 - r' := by
-          simp only [Metric.mem_closedBall, Real.dist_eq, zero_sub, abs_neg, abs_of_pos t₀.2.1, not_le] at h0_not
-          linarith
-        refine ⟨t₀.1 - r', hpos, fun t ht hmem => ?_⟩
-        rcases hmem with ⟨t', ht'eq, hdist⟩
-        have : t = t' := by injection ht'eq with h; exact (Prod.mk.inj h).2
-        subst this
-        rw [Real.dist_eq] at hdist
-        have := (abs_le.mp hdist).1
-        linarith
-      · intro n _
-        have h1_not : (1 : ℝ) ∉ Metric.closedBall t₀.1 r' := by
-          intro hmem
-          have hlt : (1 : ℝ) ∈ Metric.ball t₀.1 r := by
-            simp only [Metric.mem_closedBall, Metric.mem_ball] at hmem ⊢; linarith
-          have := (hrsub hlt).2.2; linarith
-        have hpos : 0 < 1 - (t₀.1 + r') := by
-          simp only [Metric.mem_closedBall, Real.dist_eq, not_le] at h1_not
-          have : 0 < 1 - t₀.1 := by linarith [t₀.2.2]
-          rw [abs_of_pos this] at h1_not
-          linarith
-        refine ⟨1 - (t₀.1 + r'), hpos, fun t ht hmem => ?_⟩
-        rcases hmem with ⟨t', ht'eq, hdist⟩
-        have : t = t' := by injection ht'eq with h; exact (Prod.mk.inj h).2
-        subst this
-        rw [Real.dist_eq] at hdist
-        have := (abs_le.mp hdist).2
-        linarith
-    refine ⟨W, hW_open, ⟨t₀, rfl, by simp [hr'pos]⟩, ?_⟩
-    have hWF : W ⊆ F := fun x ⟨t, ht, hd⟩ => ⟨t, ht, hd.le⟩
-    refine Subset.trans (closure_minimal hWF hF_closed) ?_
-    rintro x ⟨t, rfl, hd⟩
-    have ht_ball : t.1 ∈ Metric.ball t₀.1 r := by
-      simp only [Metric.mem_ball]; linarith
-    have ht_V : t.1 ∈ V := (hrsub ht_ball).1
-    have : t ∈ (fun u : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n₀, u) : X)) ⁻¹' U := by
-      rw [← hVeq]; exact ht_V
-    exact this
-  | inl q =>
-    obtain ⟨r, hrpos, hrsub⟩ := Metric.isOpen_iff.mp hU.1 q hxU
-    let r' := r / 2
-    have hr'pos : 0 < r' := by positivity
-    have hr'lt : r' < r := by dsimp only [r']; linarith
-    have hcb_sub : Metric.closedBall q r' ⊆ Sum.inl ⁻¹' U := fun p hp =>
-      hrsub (by simp only [Metric.mem_closedBall, Metric.mem_ball] at hp ⊢; linarith)
-    -- Choose εA n and εB n in (0, 1/4]
-    have hexA : ∀ n : ℕ, ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 / 4 ∧
-        (ptA n ∈ Metric.closedBall q r' → ∀ t : Set.Ioo (0 : ℝ) 1, t.1 ≤ ε → Sum.inr (n, t) ∈ U) := by
-      intro n
-      by_cases h : ptA n ∈ Metric.closedBall q r'
-      · obtain ⟨δ, hδ, hδU⟩ := hU.2.2.1 n (hcb_sub h)
-        refine ⟨min (δ / 2) (1 / 4), lt_min (by positivity) (by norm_num), min_le_right _ _, fun _ t ht => ?_⟩
-        exact hδU t (lt_of_le_of_lt ht (lt_of_le_of_lt (min_le_left _ _) (by linarith)))
-      · exact ⟨1 / 4, by norm_num, le_rfl, fun h' => False.elim (h h')⟩
-    have hexB : ∀ n : ℕ, ∃ ε : ℝ, 0 < ε ∧ ε ≤ 1 / 4 ∧
-        (ptB n ∈ Metric.closedBall q r' → ∀ t : Set.Ioo (0 : ℝ) 1, 1 - ε ≤ t.1 → Sum.inr (n, t) ∈ U) := by
-      intro n
-      by_cases h : ptB n ∈ Metric.closedBall q r'
-      · obtain ⟨δ, hδ, hδU⟩ := hU.2.2.2 n (hcb_sub h)
-        refine ⟨min (δ / 2) (1 / 4), lt_min (by positivity) (by norm_num), min_le_right _ _, fun _ t ht => ?_⟩
-        exact hδU t (by have := min_le_left (δ / 2) (1 / 4); linarith)
-      · exact ⟨1 / 4, by norm_num, le_rfl, fun h' => False.elim (h h')⟩
-    choose εA hεA_pos hεA_le hεA_U using hexA
-    choose εB hεB_pos hεB_le hεB_U using hexB
-    let W := nbhdInl q r' εA εB
-    let F : Set X := {x | match x with
-      | Sum.inl p => p ∈ Metric.closedBall q r'
-      | Sum.inr (n, t) =>
-        (ptA n ∈ Metric.closedBall q r' ∧ t.1 ≤ εA n) ∨
-        (ptB n ∈ Metric.closedBall q r' ∧ 1 - εB n ≤ t.1)}
-    have hW_open : IsOpen W := isOpen_nbhdInl q r' εA εB hεA_pos hεB_pos
-    have hF_closed : IsClosed F := by
-      rw [← isOpen_compl_iff]
-      refine ⟨Metric.isClosed_closedBall.isOpen_compl, ?_, ?_, ?_⟩
-      · intro n
-        have h1 : IsClosed {t : Set.Ioo (0 : ℝ) 1 | ptA n ∈ Metric.closedBall q r' ∧ t.1 ≤ εA n} := by
-          by_cases h : ptA n ∈ Metric.closedBall q r'
-          · simpa [h] using isClosed_le continuous_subtype_val continuous_const
-          · simp [h]
-        have h2 : IsClosed {t : Set.Ioo (0 : ℝ) 1 | ptB n ∈ Metric.closedBall q r' ∧ 1 - εB n ≤ t.1} := by
-          by_cases h : ptB n ∈ Metric.closedBall q r'
-          · simpa [h] using isClosed_le continuous_const (continuous_subtype_val.add continuous_const)
-          · simp [h]
-        exact (h1.union h2).isOpen_compl
-      · intro n ha
-        refine ⟨1 / 4, by norm_num, fun t ht hmem => ?_⟩
-        rcases hmem with ⟨ha', _⟩ | ⟨_, hle⟩
-        · exact ha ha'
-        · have := hεB_le n; linarith
-      · intro n hb
-        refine ⟨1 / 4, by norm_num, fun t ht hmem => ?_⟩
-        rcases hmem with ⟨_, hle⟩ | ⟨hb', _⟩
-        · have := hεA_le n; linarith
-        · exact hb hb'
-    have hWF : W ⊆ F := by
-      intro x hx
-      cases x with
-      | inl p => exact Metric.ball_subset_closedBall hx
-      | inr nt =>
-        rcases hx with ⟨ha, ht⟩ | ⟨hb, ht⟩
-        · exact Or.inl ⟨Metric.ball_subset_closedBall ha, ht.le⟩
-        · exact Or.inr ⟨Metric.ball_subset_closedBall hb, ht.le⟩
-    have hFU : F ⊆ U := by
-      intro x hx
-      cases x with
-      | inl p => exact hcb_sub hx
-      | inr nt =>
-        rcases hx with ⟨ha, ht⟩ | ⟨hb, ht⟩
-        · exact hεA_U nt.1 ha nt.2 ht
-        · exact hεB_U nt.1 hb nt.2 ht
-    exact ⟨W, hW_open, Metric.mem_ball_self hr'pos, Subset.trans (closure_minimal hWF hF_closed) hFU⟩
+lemma c0_mem_W : ((1 / 2 : ℝ), (1 / 2 : ℝ)) ∈ W := R0_subset_W c0_mem_R0
 
-private instance instT3X : T3Space X := ⟨⟩
+/-- Removing a point of `W` does not disconnect `S`. -/
+lemma S_diff_preconnected {q : ℝ × ℝ} (hq : q ∈ W) : IsPreconnected (S \ {q}) := by
+  refine isPreconnected_of_forall 0 fun z hz => ?_
+  obtain ⟨hzS, hzq⟩ := hz
+  have hzq' : z ≠ q := hzq
+  by_cases hqr : q ∈ ray z
+  · -- `q` lies on the segment from `0` to `z`: go around it
+    obtain ⟨θ, hθ, hθq⟩ := hqr
+    have hθq' : θ • z = q := hθq
+    have hzW : z ∈ W := by
+      rcases hzS with rfl | h
+      · exfalso
+        apply zero_notMem_W
+        have : q = 0 := by rw [← hθq']; simp
+        rw [← this]; exact hq
+      · exact h
+    have hθpos : 0 < θ := by
+      rcases hθ.1.eq_or_lt with h | h
+      · exfalso
+        apply zero_notMem_W
+        have : q = 0 := by rw [← hθq', ← h]; simp
+        rw [← this]; exact hq
+      · exact h
+    obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp (W_open.inter isOpen_compl_singleton) z
+      ⟨hzW, hzq'⟩
+    set z' : ℝ × ℝ := (z.1, z.2 + ε / 2) with hz'
+    have hz'ball : z' ∈ Metric.ball z ε := by
+      rw [Metric.mem_ball, Prod.dist_eq]
+      simp only [hz', Real.dist_eq]
+      have : |z.2 + ε / 2 - z.2| = ε / 2 := by
+        rw [show z.2 + ε / 2 - z.2 = ε / 2 by ring, abs_of_pos (by linarith)]
+      rw [this]
+      simp
+      linarith
+    have hz'W : z' ∈ W := (hball hz'ball).1
+    have hqz' : q ∉ ray z' := by
+      rintro ⟨θ', -, hθ'q⟩
+      have hθ'q' : θ' • z' = q := hθ'q
+      have e1 : θ' * z.1 = θ * z.1 := by
+        have := congrArg Prod.fst (hθ'q'.trans hθq'.symm)
+        simpa [hz'] using this
+      have e2 : θ' * (z.2 + ε / 2) = θ * z.2 := by
+        have := congrArg Prod.snd (hθ'q'.trans hθq'.symm)
+        simpa [hz'] using this
+      have hx : 0 < z.1 := hzW.1
+      have e3 : θ' = θ := mul_right_cancel₀ hx.ne' e1
+      rw [e3] at e2
+      have : θ * (ε / 2) = 0 := by linarith
+      have : 0 < θ * (ε / 2) := by positivity
+      linarith
+    refine ⟨Metric.ball z ε ∪ ray z', ?_, Or.inr (zero_mem_ray z'),
+      Or.inl (Metric.mem_ball_self hε), ?_⟩
+    · rintro w (hw | hw)
+      · exact ⟨W_subset_S (hball hw).1, (hball hw).2⟩
+      · refine ⟨ray_subset_S (W_subset_S hz'W) hw, ?_⟩
+        rintro rfl
+        exact hqz' hw
+    · exact IsPreconnected.union z' hz'ball (self_mem_ray z') (convex_ball z ε).isPreconnected
+        (ray_preconnected z')
+  · refine ⟨ray z, ?_, zero_mem_ray z, self_mem_ray z, ray_preconnected z⟩
+    intro w hw
+    refine ⟨ray_subset_S hzS hw, ?_⟩
+    rintro rfl
+    exact hqr hw
 
--- Property 4: LocallyConnectedSpace X
-private lemma isConnected_nbhdInl (q : ℝ × ℝ) {r : ℝ} (hr : 0 < r) (εA εB : ℕ → ℝ)
-    (_hεA : ∀ n, 0 < εA n) (_hεB : ∀ n, 0 < εB n) :
-    IsConnected (nbhdInl q r εA εB) := by
-  let B : Set X := Sum.inl '' Metric.ball q r
-  have hB_conn : IsConnected B :=
-    (convex_ball q r).isConnected (Metric.nonempty_ball.mpr hr) |>.image _ continuous_inl.continuousOn
-  have hB_sub : B ⊆ nbhdInl q r εA εB := by
-    rintro _ ⟨p, hp, rfl⟩; exact hp
-  refine ⟨⟨Sum.inl q, Metric.mem_ball_self hr⟩, ?_⟩
-  -- Every point x ∈ nbhdInl lies in a connected subset of nbhdInl meeting B!
-  have hcover : ∀ x ∈ nbhdInl q r εA εB, ∃ C : Set X, IsConnected C ∧ C ⊆ nbhdInl q r εA εB ∧ x ∈ C ∧ (C ∩ B).Nonempty := by
-    intro x hx
-    cases x with
-    | inl p => exact ⟨B, hB_conn, hB_sub, ⟨p, hx, rfl⟩, ⟨Sum.inl p, ⟨p, hx, rfl⟩, ⟨p, hx, rfl⟩⟩⟩
-    | inr nt =>
-      rcases nt with ⟨n, t⟩
-      rcases hx with ⟨ha, ht⟩ | ⟨hb, ht⟩
-      · -- Connect inr (n, t) to inl (ptA n) via attachA n on [0, t.1]
-        let I : Set (Set.Ico (0 : ℝ) 1) := {s | s.1 ≤ t.1}
-        have hI_conn : IsConnected I := by
-          have hsub : Subtype.val '' I = Set.Icc (0 : ℝ) t.1 := by
-            ext u; simp only [Set.mem_image, I, Set.mem_Icc, Subtype.exists, Set.mem_Ico]
-            constructor
-            · rintro ⟨u, ⟨h0, _⟩, hle, rfl⟩; exact ⟨h0, hle⟩
-            · rintro ⟨h0, hle⟩; exact ⟨u, ⟨h0, lt_of_le_of_lt hle t.2.2⟩, hle, rfl⟩
-          have h1 : IsConnected (Set.Icc (0 : ℝ) t.1) := isConnected_Icc t.2.1.le
-          have h2 : IsInducing (Subtype.val : Set.Ico (0 : ℝ) 1 → ℝ) := IsInducing.subtypeVal
-          refine ⟨⟨⟨0, le_rfl, zero_lt_one⟩, t.2.1.le⟩, ?_⟩
-          exact (h2.isPreconnected_image (s := I)).mp (hsub ▸ h1.isPreconnected)
-        refine ⟨attachA n '' I, hI_conn.image _ (continuous_attachA n).continuousOn, ?_, ?_, ?_⟩
-        · rintro _ ⟨s, hs, rfl⟩
-          dsimp only [attachA]
-          split_ifs with hs0
-          · exact Or.inl ⟨ha, lt_of_le_of_lt hs ht⟩
-          · exact ha
-        · refine ⟨⟨t.1, t.2.1.le, t.2.2⟩, show t.1 ≤ t.1 from le_rfl, ?_⟩
-          simp [attachA, t.2.1]
-        · refine ⟨Sum.inl (ptA n), ⟨⟨0, le_rfl, zero_lt_one⟩, t.2.1.le, by simp [attachA]⟩, ⟨ptA n, ha, rfl⟩⟩
-      · -- Connect inr (n, t) to inl (ptB n) via attachB n on [t.1, 1]
-        let I : Set (Set.Ioc (0 : ℝ) 1) := {s | t.1 ≤ s.1}
-        have hI_conn : IsConnected I := by
-          have hsub : Subtype.val '' I = Set.Icc t.1 1 := by
-            ext u; simp only [Set.mem_image, I, Set.mem_Icc, Subtype.exists, Set.mem_Ioc]
-            constructor
-            · rintro ⟨u, ⟨_, h1⟩, hle, rfl⟩; exact ⟨hle, h1⟩
-            · rintro ⟨hle, h1⟩; exact ⟨u, ⟨lt_of_lt_of_le t.2.1 hle, h1⟩, hle, rfl⟩
-          have h1 : IsConnected (Set.Icc t.1 1) := isConnected_Icc t.2.2.le
-          have h2 : IsInducing (Subtype.val : Set.Ioc (0 : ℝ) 1 → ℝ) := IsInducing.subtypeVal
-          refine ⟨⟨⟨1, zero_lt_one, le_rfl⟩, t.2.2.le⟩, ?_⟩
-          exact (h2.isPreconnected_image (s := I)).mp (hsub ▸ h1.isPreconnected)
-        refine ⟨attachB n '' I, hI_conn.image _ (continuous_attachB n).continuousOn, ?_, ?_, ?_⟩
-        · rintro _ ⟨s, hs, rfl⟩
-          dsimp only [attachB]
-          split_ifs with hs1
-          · exact Or.inr ⟨hb, lt_of_lt_of_le ht hs⟩
-          · exact hb
-        · refine ⟨⟨t.1, t.2.1, t.2.2.le⟩, show t.1 ≤ t.1 from le_rfl, ?_⟩
-          simp [attachB, t.2.2]
-        · refine ⟨Sum.inl (ptB n), ⟨⟨1, zero_lt_one, le_rfl⟩, t.2.2.le, by simp [attachB]⟩, ⟨ptB n, hb, rfl⟩⟩
-  -- A union of connected sets all meeting a connected set B is preconnected
-  intro U V hU hV hsub hneU hneV
-  rcases hneU with ⟨x, hx, hxU⟩
-  rcases hneV with ⟨y, hy, hyV⟩
-  obtain ⟨Cx, hCx_conn, hCx_sub, hxCx, ⟨bx, hbxCx, hbxB⟩⟩ := hcover x hx
-  obtain ⟨Cy, hCy_conn, hCy_sub, hyCy, ⟨by_, hbyCy, hbyB⟩⟩ := hcover y hy
-  have h1 : IsPreconnected (Cx ∪ B) := hCx_conn.isPreconnected.union' ⟨bx, hbxCx, hbxB⟩ hB_conn.isPreconnected
-  have h2 : IsPreconnected ((Cx ∪ B) ∪ Cy) :=
-    h1.union' ⟨by_, Or.inr hbyB, hbyCy⟩ hCy_conn.isPreconnected
-  have hsub2 : (Cx ∪ B) ∪ Cy ⊆ U ∪ V := by
-    refine Subset.trans ?_ hsub
-    exact Set.union_subset (Set.union_subset hCx_sub hB_sub) hCy_sub
-  obtain ⟨z, hz, hzUV⟩ := h2 U V hU hV hsub2 ⟨x, Or.inl (Or.inl hxCx), hxU⟩ ⟨y, Or.inr hyCy, hyV⟩
-  exact ⟨z, (Set.union_subset (Set.union_subset hCx_sub hB_sub) hCy_sub) hz, hzUV⟩
+lemma image_compl_singleton (x : ↥S) :
+    (Subtype.val '' ({x}ᶜ : Set ↥S) : Set (ℝ × ℝ)) = S \ {(x : ℝ × ℝ)} := by
+  ext q
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact ⟨y.2, fun h => hy (Subtype.ext h)⟩
+  · rintro ⟨hq, hne⟩
+    exact ⟨⟨q, hq⟩, fun h => hne (congrArg Subtype.val h), rfl⟩
 
-private instance instLocallyConnectedX : LocallyConnectedSpace X := by
-  rw [locallyConnectedSpace_iff_subsets_isOpen_isConnected]
-  intro x S hS
-  obtain ⟨U, hUS, hU, hxU⟩ := mem_nhds_iff.mp hS
-  suffices h : ∃ W : Set X, IsOpen W ∧ IsConnected W ∧ x ∈ W ∧ W ⊆ U by
-    obtain ⟨W, hW, hWc, hxW, hWU⟩ := h
-    exact ⟨W, Subset.trans hWU hUS, hW, hxW, hWc⟩
-  cases x with
-  | inr nt =>
-    rcases nt with ⟨n₀, t₀⟩
-    obtain ⟨V, hVopen, hVeq⟩ := isOpen_induced_iff.mp (hU.2.1 n₀)
-    have ht0V : t₀.1 ∈ V := by
-      have : t₀ ∈ Subtype.val ⁻¹' V := by rw [hVeq]; exact hxU
-      exact this
-    obtain ⟨r, hrpos, hrsub⟩ := Metric.isOpen_iff.mp (hVopen.inter isOpen_Ioo) t₀.1 ⟨ht0V, t₀.2⟩
-    let W : Set X := {x | ∃ t : Set.Ioo (0 : ℝ) 1, x = Sum.inr (n₀, t) ∧ dist t.1 t₀.1 < r}
-    have hW_open : IsOpen W := by
-      refine ⟨by convert isOpen_empty; ext p; simp [W], ?_, ?_, ?_⟩
-      · intro n
-        by_cases hn : n = n₀
-        · subst hn
-          have heq : (fun t : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n, t) : X)) ⁻¹' W =
-              {t : Set.Ioo (0 : ℝ) 1 | dist t.1 t₀.1 < r} := by
-            ext t
-            simp only [W, Set.mem_preimage, Set.mem_ofPred_eq, Sum.inr.injEq, Prod.mk.injEq, true_and]
-            exact ⟨fun ⟨t', ht', hd⟩ => ht' ▸ hd, fun hd => ⟨t, rfl, hd⟩⟩
-          rw [heq]; exact isOpen_lt (continuous_subtype_val.dist continuous_const) continuous_const
-        · have heq : (fun t : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n, t) : X)) ⁻¹' W = ∅ := by ext t; simp [W, hn]
-          rw [heq]; exact isOpen_empty
-      · intro n hn; simp [W] at hn
-      · intro n hn; simp [W] at hn
-    have hW_conn : IsConnected W := by
-      let I : Set (Set.Ioo (0 : ℝ) 1) := {t | dist t.1 t₀.1 < r}
-      have hI_img : Subtype.val '' I = Metric.ball t₀.1 r := by
-        ext u; simp only [Set.mem_image, I, Metric.mem_ball, Subtype.exists, Set.mem_Ioo]
+instance : Nontrivial ↥S :=
+  ⟨⟨⟨0, zero_mem_S⟩, ⟨((1 / 2 : ℝ), (1 / 2 : ℝ)), W_subset_S c0_mem_W⟩, by
+    intro h
+    have := congrArg (fun x : ↥S => (x : ℝ × ℝ).1) h
+    norm_num at this⟩⟩
+
+lemma S_noCut (x : ↥S) : IsConnected ({x}ᶜ : Set ↥S) := by
+  refine ⟨?_, ?_⟩
+  · obtain ⟨y, hy⟩ := exists_ne x
+    exact ⟨y, hy⟩
+  · rw [← IsInducing.subtypeVal.isPreconnected_image, image_compl_singleton]
+    rcases x.2 with h | h
+    · have : S \ {(x : ℝ × ℝ)} = W := by
+        rw [h]
+        ext q
         constructor
-        · rintro ⟨u, _, hd, rfl⟩; exact hd
-        · intro hd; exact ⟨u, (hrsub hd).2, hd, rfl⟩
-      have hI_conn : IsConnected I := by
-        refine ⟨⟨t₀, by simp [I, hrpos]⟩, ?_⟩
-        have h1 : IsConnected (Metric.ball t₀.1 r) := (convex_ball t₀.1 r).isConnected (Metric.nonempty_ball.mpr hrpos)
-        exact ((IsInducing.subtypeVal : IsInducing (Subtype.val : Set.Ioo (0 : ℝ) 1 → ℝ)).isPreconnected_image (s := I)).mp
-          (hI_img ▸ h1.isPreconnected)
-      have hW_eq : W = (fun t : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n₀, t) : X)) '' I := by
-        ext x
-        simp only [W, I, Set.mem_image, Set.mem_ofPred_eq]
-        exact ⟨fun ⟨t, h1, h2⟩ => ⟨t, h2, h1.symm⟩, fun ⟨t, h2, h1⟩ => ⟨t, h1.symm, h2⟩⟩
-      rw [hW_eq]
-      exact hI_conn.image _ (continuous_inr_n n₀).continuousOn
-    refine ⟨W, hW_open, hW_conn, ⟨t₀, rfl, by simp [hrpos]⟩, ?_⟩
-    rintro _ ⟨t, rfl, hd⟩
-    have : t ∈ (fun u : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n₀, u) : X)) ⁻¹' U := by
-      rw [← hVeq]; exact (hrsub hd).1
-    exact this
-  | inl q =>
-    obtain ⟨r, hrpos, hrsub⟩ := Metric.isOpen_iff.mp hU.1 q hxU
-    have hexA : ∀ n : ℕ, ∃ ε : ℝ, 0 < ε ∧
-        (ptA n ∈ Metric.ball q r → ∀ t : Set.Ioo (0 : ℝ) 1, t.1 < ε → Sum.inr (n, t) ∈ U) := by
-      intro n
-      by_cases h : ptA n ∈ Metric.ball q r
-      · obtain ⟨δ, hδ, hδU⟩ := hU.2.2.1 n (hrsub h)
-        exact ⟨δ, hδ, fun _ => hδU⟩
-      · exact ⟨1, zero_lt_one, fun h' => False.elim (h h')⟩
-    have hexB : ∀ n : ℕ, ∃ ε : ℝ, 0 < ε ∧
-        (ptB n ∈ Metric.ball q r → ∀ t : Set.Ioo (0 : ℝ) 1, 1 - ε < t.1 → Sum.inr (n, t) ∈ U) := by
-      intro n
-      by_cases h : ptB n ∈ Metric.ball q r
-      · obtain ⟨δ, hδ, hδU⟩ := hU.2.2.2 n (hrsub h)
-        exact ⟨δ, hδ, fun _ => hδU⟩
-      · exact ⟨1, zero_lt_one, fun h' => False.elim (h h')⟩
-    choose εA hεA_pos hεA_U using hexA
-    choose εB hεB_pos hεB_U using hexB
-    refine ⟨nbhdInl q r εA εB, isOpen_nbhdInl q r εA εB hεA_pos hεB_pos,
-      isConnected_nbhdInl q hrpos εA εB hεA_pos hεB_pos, Metric.mem_ball_self hrpos, ?_⟩
-    intro y hy
-    cases y with
-    | inl p => exact hrsub hy
-    | inr nt =>
-      rcases hy with ⟨ha, ht⟩ | ⟨hb, ht⟩
-      · exact hεA_U nt.1 ha nt.2 ht
-      · exact hεB_U nt.1 hb nt.2 ht
+        · rintro ⟨hq | hq, hne⟩
+          · exact absurd hq hne
+          · exact hq
+        · intro hq
+          refine ⟨W_subset_S hq, ?_⟩
+          rintro rfl
+          exact zero_notMem_W hq
+      rw [this]
+      exact W_preconnected
+    · exact S_diff_preconnected h
 
--- Property 5: ConnectedSpace X and no cut points (∀ x, IsConnected {x}ᶜ)
-private lemma isConnected_compl_pt_R2 (q : ℝ × ℝ) : IsConnected ({q}ᶜ : Set (ℝ × ℝ)) := by
-  -- Every point p ≠ q connects to q + (1, 0) via a 1- or 2-segment polygonal path avoiding q!
-  let base : ℝ × ℝ := (q.1 + 1, q.2)
-  have hbase : base ∈ ({q}ᶜ : Set (ℝ × ℝ)) := by
-    intro h; have := congrArg Prod.fst h; simp only [base] at this; linarith
-  -- Any segment [u, v] in ℝ × ℝ avoiding q is connected
-  have hseg : ∀ u v : ℝ × ℝ, (∀ s : ℝ, s ∈ Set.Icc (0 : ℝ) 1 → (1 - s) • u + s • v ≠ q) →
-      ∃ C : Set (ℝ × ℝ), IsConnected C ∧ C ⊆ {q}ᶜ ∧ u ∈ C ∧ v ∈ C := by
-    intro u v havoid
-    let γ : ℝ → ℝ × ℝ := fun s => (1 - s) • u + s • v
-    have hcont : Continuous γ :=
-      ((continuous_const.sub continuous_id).smul continuous_const).add (continuous_id.smul continuous_const)
-    refine ⟨γ '' Set.Icc 0 1, (isConnected_Icc zero_le_one).image γ hcont.continuousOn, ?_, ?_, ?_⟩
-    · rintro _ ⟨s, hs, rfl⟩; exact havoid s hs
-    · exact ⟨0, ⟨le_rfl, zero_le_one⟩, by simp [γ]⟩
-    · exact ⟨1, ⟨zero_le_one, le_rfl⟩, by simp [γ]⟩
-  -- Every p ≠ q connects to a point with p.2 ≠ q.2 (or directly to base)
-  have hconn_to_base : ∀ p : ℝ × ℝ, p ≠ q →
-      ∃ C : Set (ℝ × ℝ), IsConnected C ∧ C ⊆ {q}ᶜ ∧ p ∈ C ∧ base ∈ C := by
-    intro p hp
-    by_cases hy : p.2 ≠ q.2
-    · -- Segment p → (base.1, p.2) has constant y = p.2 ≠ q.2, then (base.1, p.2) → base has constant x = q.1 + 1 ≠ q.1!
-      let mid : ℝ × ℝ := (q.1 + 1, p.2)
-      obtain ⟨C1, hC1, hC1sub, hp1, hm1⟩ := hseg p mid fun s _ h => by
-        have h2 := congrArg Prod.snd h
-        simp only [mid, Prod.smul_snd, Prod.snd_add, smul_eq_mul] at h2
-        apply hy; linarith
-      obtain ⟨C2, hC2, hC2sub, hm2, hb2⟩ := hseg mid base fun s _ h => by
-        have h1 := congrArg Prod.fst h
-        simp only [mid, base, Prod.smul_fst, Prod.fst_add, smul_eq_mul] at h1
-        linarith
-      exact ⟨C1 ∪ C2, ⟨hC1.nonempty.mono Set.subset_union_left, hC1.isPreconnected.union' ⟨mid, hm1, hm2⟩ hC2.isPreconnected⟩,
-        Set.union_subset hC1sub hC2sub, Or.inl hp1, Or.inr hb2⟩
-    · push Not at hy
-      have hx : p.1 ≠ q.1 := fun h => hp (Prod.ext h hy)
-      -- Move vertically from p to (p.1, q.2 + 1), then horizontally to (q.1 + 1, q.2 + 1), then down to base!
-      let m1 : ℝ × ℝ := (p.1, q.2 + 1)
-      let m2 : ℝ × ℝ := (q.1 + 1, q.2 + 1)
-      obtain ⟨C1, hC1, hC1sub, hp1, hm1⟩ := hseg p m1 fun s _ h => by
-        have h1 := congrArg Prod.fst h
-        simp only [m1, Prod.smul_fst, Prod.fst_add, smul_eq_mul] at h1
-        apply hx; linarith
-      obtain ⟨C2, hC2, hC2sub, hm1', hm2⟩ := hseg m1 m2 fun s _ h => by
-        have h2 := congrArg Prod.snd h
-        simp only [m1, m2, Prod.smul_snd, Prod.snd_add, smul_eq_mul] at h2
-        linarith
-      obtain ⟨C3, hC3, hC3sub, hm2', hb3⟩ := hseg m2 base fun s _ h => by
-        have h1 := congrArg Prod.fst h
-        simp only [m2, base, Prod.smul_fst, Prod.fst_add, smul_eq_mul] at h1
-        linarith
-      have h12 : IsConnected (C1 ∪ C2) :=
-        ⟨hC1.nonempty.mono Set.subset_union_left, hC1.isPreconnected.union' ⟨m1, hm1, hm1'⟩ hC2.isPreconnected⟩
-      exact ⟨(C1 ∪ C2) ∪ C3,
-        ⟨h12.nonempty.mono Set.subset_union_left, h12.isPreconnected.union' ⟨m2, Or.inr hm2, hm2'⟩ hC3.isPreconnected⟩,
-        Set.union_subset (Set.union_subset hC1sub hC2sub) hC3sub, Or.inl (Or.inl hp1), Or.inr hb3⟩
-  refine ⟨⟨base, hbase⟩, fun U V hU hV hsub ⟨x, hx, hxU⟩ ⟨y, hy, hyV⟩ => ?_⟩
-  obtain ⟨Cx, hCx, hCxsub, hxCx, hbCx⟩ := hconn_to_base x hx
-  obtain ⟨Cy, hCy, hCysub, hyCy, hbCy⟩ := hconn_to_base y hy
-  have hU' := (hCx.isPreconnected.union' ⟨base, hbCx, hbCy⟩ hCy.isPreconnected) U V hU hV
-    (Subset.trans (Set.union_subset hCxsub hCysub) hsub) ⟨x, Or.inl hxCx, hxU⟩ ⟨y, Or.inr hyCy, hyV⟩
-  rcases hU' with ⟨z, hz, hzUV⟩
-  exact ⟨z, (Set.union_subset hCxsub hCysub) hz, hzUV⟩
+lemma S_ball_zero_preconnected (ε : ℝ) : IsPreconnected (S ∩ Metric.ball (0 : ℝ × ℝ) ε) := by
+  refine isPreconnected_of_forall 0 fun z hz => ?_
+  have h0 : (0 : ℝ × ℝ) ∈ Metric.ball (0 : ℝ × ℝ) ε := by
+    have : 0 < ε := lt_of_le_of_lt dist_nonneg (Metric.mem_ball.mp hz.2)
+    exact Metric.mem_ball_self this
+  refine ⟨ray z, ?_, zero_mem_ray z, self_mem_ray z, ray_preconnected z⟩
+  rintro _ ⟨θ, hθ, rfl⟩
+  exact ⟨S_smul hz.1 hθ, (convex_ball (0 : ℝ × ℝ) ε).smul_mem_of_zero_mem h0 hz.2 hθ⟩
 
-private lemma isConnected_attachA_range (n : ℕ) : IsConnected (Set.range (attachA n)) := by
-  have hI : IsConnected (Set.univ : Set (Set.Ico (0 : ℝ) 1)) := by
-    refine ⟨⟨⟨0, le_rfl, zero_lt_one⟩, trivial⟩, ?_⟩
-    have h1 : IsConnected (Set.Ico (0 : ℝ) 1) := isConnected_Ico zero_lt_one
-    have himg : Subtype.val '' (Set.univ : Set (Set.Ico (0 : ℝ) 1)) = Set.Ico (0 : ℝ) 1 := by
-      ext u; simp
-    exact ((IsInducing.subtypeVal : IsInducing (Subtype.val : Set.Ico (0 : ℝ) 1 → ℝ)).isPreconnected_image
-      (s := Set.univ)).mp (himg.symm ▸ h1.isPreconnected)
-  rw [← Set.image_univ]
-  exact hI.image _ (continuous_attachA n).continuousOn
+instance S_locallyConnected : LocallyConnectedSpace ↥S := by
+  rw [locallyConnectedSpace_iff_connected_subsets]
+  intro x U hU
+  obtain ⟨u, hu, huU⟩ := mem_nhds_subtype S x U |>.mp hU
+  obtain ⟨ε, hε, hεu⟩ := Metric.mem_nhds_iff.mp hu
+  rcases x.2 with h | h
+  · refine ⟨Subtype.val ⁻¹' Metric.ball (x : ℝ × ℝ) ε,
+      continuous_subtype_val.continuousAt (Metric.ball_mem_nhds _ hε), ?_,
+      fun y hy => huU (hεu hy)⟩
+    rw [← IsInducing.subtypeVal.isPreconnected_image, Subtype.image_preimage_coe, h]
+    exact S_ball_zero_preconnected ε
+  · obtain ⟨ε', hε', hε'W⟩ := Metric.isOpen_iff.mp W_open _ h
+    refine ⟨Subtype.val ⁻¹' Metric.ball (x : ℝ × ℝ) (min ε ε'),
+      continuous_subtype_val.continuousAt (Metric.ball_mem_nhds _ (lt_min hε hε')), ?_,
+      fun y hy => huU (hεu (Metric.ball_subset_ball (min_le_left _ _) hy))⟩
+    rw [← IsInducing.subtypeVal.isPreconnected_image, Subtype.image_preimage_coe]
+    have : S ∩ Metric.ball (x : ℝ × ℝ) (min ε ε') = Metric.ball (x : ℝ × ℝ) (min ε ε') :=
+      inter_eq_self_of_subset_right fun y hy =>
+        W_subset_S (hε'W (Metric.ball_subset_ball (min_le_right _ _) hy))
+    rw [this]
+    exact (convex_ball _ _).isPreconnected
 
-private lemma isConnected_attachB_range (n : ℕ) : IsConnected (Set.range (attachB n)) := by
-  have hI : IsConnected (Set.univ : Set (Set.Ioc (0 : ℝ) 1)) := by
-    refine ⟨⟨⟨1, zero_lt_one, le_rfl⟩, trivial⟩, ?_⟩
-    have h1 : IsConnected (Set.Ioc (0 : ℝ) 1) := isConnected_Ioc zero_lt_one
-    have himg : Subtype.val '' (Set.univ : Set (Set.Ioc (0 : ℝ) 1)) = Set.Ioc (0 : ℝ) 1 := by
-      ext u; simp
-    exact ((IsInducing.subtypeVal : IsInducing (Subtype.val : Set.Ioc (0 : ℝ) 1 → ℝ)).isPreconnected_image
-      (s := Set.univ)).mp (himg.symm ▸ h1.isPreconnected)
-  rw [← Set.image_univ]
-  exact hI.image _ (continuous_attachB n).continuousOn
+instance : ConnectedSpace ↥S := Subtype.connectedSpace ⟨⟨0, zero_mem_S⟩, S_preconnected⟩
 
-private lemma union_meeting_connected {S B : Set X} (hB : IsConnected B) (hBS : B ⊆ S)
-    (hcover : ∀ x ∈ S, ∃ C : Set X, IsConnected C ∧ C ⊆ S ∧ x ∈ C ∧ (C ∩ B).Nonempty) :
-    IsConnected S := by
-  refine ⟨hB.nonempty.mono hBS, fun U V hU hV hsub ⟨x, hx, hxU⟩ ⟨y, hy, hyV⟩ => ?_⟩
-  obtain ⟨Cx, hCx, hCxsub, hxCx, ⟨bx, hbxCx, hbxB⟩⟩ := hcover x hx
-  obtain ⟨Cy, hCy, hCysub, hyCy, ⟨by_, hbyCy, hbyB⟩⟩ := hcover y hy
-  have h1 : IsPreconnected ((Cx ∪ B) ∪ Cy) :=
-    (hCx.isPreconnected.union' ⟨bx, hbxCx, hbxB⟩ hB.isPreconnected).union' ⟨by_, Or.inr hbyB, hbyCy⟩ hCy.isPreconnected
-  have hsub' : (Cx ∪ B) ∪ Cy ⊆ S := Set.union_subset (Set.union_subset hCxsub hBS) hCysub
-  obtain ⟨z, hz, hzUV⟩ := h1 U V hU hV (Subset.trans hsub' hsub)
-    ⟨x, Or.inl (Or.inl hxCx), hxU⟩ ⟨y, Or.inr hyCy, hyV⟩
-  exact ⟨z, hsub' hz, hzUV⟩
+instance : Infinite ↥S := PreconnectedSpace.infinite
 
-private instance instConnectedX : ConnectedSpace X := by
-  rw [connectedSpace_iff_univ]
-  let B : Set X := Set.range Sum.inl
-  have hB : IsConnected B := by
-    dsimp only [B]; rw [← Set.image_univ]
-    exact isConnected_univ.image _ continuous_inl.continuousOn
-  refine union_meeting_connected hB (Set.subset_univ _) fun x _ => ?_
-  cases x with
-  | inl p => exact ⟨B, hB, Set.subset_univ _, ⟨p, rfl⟩, ⟨Sum.inl p, ⟨p, rfl⟩, ⟨p, rfl⟩⟩⟩
-  | inr nt =>
-    rcases nt with ⟨n, t⟩
-    refine ⟨Set.range (attachA n), isConnected_attachA_range n, Set.subset_univ _,
-      ⟨⟨t.1, t.2.1.le, t.2.2⟩, by simp [attachA, t.2.1]⟩,
-      ⟨Sum.inl (ptA n), ⟨⟨0, le_rfl, zero_lt_one⟩, by simp [attachA]⟩, ⟨ptA n, rfl⟩⟩⟩
+/-- The far point of the tooth with index `n + 1`. -/
+lemma far1_mem_W (n : ℕ) : ((3 / 4 : ℝ), 3 / (8 * (n : ℝ) + 18)) ∈ W := by
+  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hd : (0 : ℝ) < 8 * (n : ℝ) + 18 := by linarith
+  refine ⟨by norm_num, by positivity, Or.inr ⟨n + 1, ?_, ?_⟩⟩
+  · show (2 * ((n + 1 : ℕ) : ℝ) + 2) * (3 / (8 * (n : ℝ) + 18)) < 3 / 4
+    rw [← mul_div_assoc, div_lt_iff₀ hd]
+    push_cast
+    nlinarith
+  · show (3 / 4 : ℝ) < (2 * ((n + 1 : ℕ) : ℝ) + 3) * (3 / (8 * (n : ℝ) + 18))
+    rw [← mul_div_assoc, lt_div_iff₀ hd]
+    push_cast
+    nlinarith
 
-private lemma no_cut_points (x : X) : IsConnected ({x}ᶜ : Set X) := by
-  cases x with
-  | inl q =>
-    let B : Set X := Sum.inl '' ({q}ᶜ : Set (ℝ × ℝ))
-    have hB : IsConnected B := (isConnected_compl_pt_R2 q).image _ continuous_inl.continuousOn
-    have hBsub : B ⊆ {Sum.inl q}ᶜ := by
-      rintro _ ⟨p, hp, rfl⟩ h; exact hp (Sum.inl.inj h)
-    refine union_meeting_connected hB hBsub fun y hy => ?_
-    cases y with
-    | inl p =>
-      have hp : p ∈ ({q}ᶜ : Set (ℝ × ℝ)) := fun h => hy (by rw [Set.mem_singleton_iff.mp h]; rfl)
-      exact ⟨B, hB, hBsub, ⟨p, hp, rfl⟩, ⟨Sum.inl p, ⟨p, hp, rfl⟩, ⟨p, hp, rfl⟩⟩⟩
-    | inr nt =>
-      rcases nt with ⟨n, t⟩
-      by_cases hA : ptA n ≠ q
-      · refine ⟨Set.range (attachA n), isConnected_attachA_range n, ?_,
-          ⟨⟨t.1, t.2.1.le, t.2.2⟩, by simp [attachA, t.2.1]⟩,
-          ⟨Sum.inl (ptA n), ⟨⟨0, le_rfl, zero_lt_one⟩, by simp [attachA]⟩, ⟨ptA n, hA, rfl⟩⟩⟩
-        rintro _ ⟨s, rfl⟩ h
-        dsimp only [attachA] at h
-        split_ifs at h
-        · exact Sum.inr_ne_inl h
-        · exact hA (Sum.inl.inj h)
-      · push Not at hA
-        have hBne : ptB n ≠ q := hA ▸ (ptA_ne_ptB n).symm
-        refine ⟨Set.range (attachB n), isConnected_attachB_range n, ?_,
-          ⟨⟨t.1, t.2.1, t.2.2.le⟩, by simp [attachB, t.2.2]⟩,
-          ⟨Sum.inl (ptB n), ⟨⟨1, zero_lt_one, le_rfl⟩, by simp [attachB]⟩, ⟨ptB n, hBne, rfl⟩⟩⟩
-        rintro _ ⟨s, rfl⟩ h
-        dsimp only [attachB] at h
-        split_ifs at h
-        · exact Sum.inr_ne_inl h
-        · exact hBne (Sum.inl.inj h)
-  | inr nt₀ =>
-    rcases nt₀ with ⟨n₀, t₀⟩
-    let B : Set X := Set.range Sum.inl
-    have hB : IsConnected B := by
-      dsimp only [B]; rw [← Set.image_univ]; exact isConnected_univ.image _ continuous_inl.continuousOn
-    have hBsub : B ⊆ {Sum.inr (n₀, t₀)}ᶜ := by
-      rintro _ ⟨p, rfl⟩ h; exact Sum.inl_ne_inr h
-    refine union_meeting_connected hB hBsub fun y hy => ?_
-    cases y with
-    | inl p => exact ⟨B, hB, hBsub, ⟨p, rfl⟩, ⟨Sum.inl p, ⟨p, rfl⟩, ⟨p, rfl⟩⟩⟩
-    | inr nt =>
-      rcases nt with ⟨n, t⟩
-      by_cases hn : n ≠ n₀
-      · refine ⟨Set.range (attachA n), isConnected_attachA_range n, ?_,
-          ⟨⟨t.1, t.2.1.le, t.2.2⟩, by simp [attachA, t.2.1]⟩,
-          ⟨Sum.inl (ptA n), ⟨⟨0, le_rfl, zero_lt_one⟩, by simp [attachA]⟩, ⟨ptA n, rfl⟩⟩⟩
-        rintro _ ⟨s, rfl⟩ h
-        dsimp only [attachA] at h
-        split_ifs at h
-        · exact hn (Prod.mk.inj (Sum.inr.inj h)).1
-        · exact Sum.inl_ne_inr h
-      · push Not at hn; subst hn
-        have htne : t.1 ≠ t₀.1 := fun h => hy (by congr 2; exact Subtype.ext h)
-        rcases lt_or_gt_of_ne htne with hlt | hgt
-        · -- t < t₀: connect to inl (ptA n) via attachA n on [0, t.1]
-          let I : Set (Set.Ico (0 : ℝ) 1) := {s | s.1 ≤ t.1}
-          have hI_conn : IsConnected I := by
-            have hsub : Subtype.val '' I = Set.Icc (0 : ℝ) t.1 := by
-              ext u; simp only [Set.mem_image, I, Set.mem_Icc, Subtype.exists, Set.mem_Ico]
-              constructor
-              · rintro ⟨u, ⟨h0, _⟩, hle, rfl⟩; exact ⟨h0, hle⟩
-              · rintro ⟨h0, hle⟩; exact ⟨u, ⟨h0, lt_of_le_of_lt hle t.2.2⟩, hle, rfl⟩
-            refine ⟨⟨⟨0, le_rfl, zero_lt_one⟩, t.2.1.le⟩, ?_⟩
-            exact ((IsInducing.subtypeVal : IsInducing (Subtype.val : Set.Ico (0 : ℝ) 1 → ℝ)).isPreconnected_image
-              (s := I)).mp (hsub ▸ (isConnected_Icc t.2.1.le).isPreconnected)
-          refine ⟨attachA n '' I, hI_conn.image _ (continuous_attachA n).continuousOn, ?_,
-            ⟨⟨t.1, t.2.1.le, t.2.2⟩, show t.1 ≤ t.1 from le_rfl, by simp [attachA, t.2.1]⟩,
-            ⟨Sum.inl (ptA n), ⟨⟨0, le_rfl, zero_lt_one⟩, t.2.1.le, by simp [attachA]⟩, ⟨ptA n, rfl⟩⟩⟩
-          rintro _ ⟨s, hs, rfl⟩ h
-          dsimp only [attachA] at h
-          split_ifs at h
-          · have hst := (Prod.mk.inj (Sum.inr.inj h)).2
-            have hval := congrArg Subtype.val hst
-            have hs' : s.1 ≤ t.1 := hs
-            dsimp only at hval; linarith
-          · exact Sum.inl_ne_inr h
-        · -- t > t₀: connect to inl (ptB n) via attachB n on [t.1, 1]
-          let I : Set (Set.Ioc (0 : ℝ) 1) := {s | t.1 ≤ s.1}
-          have hI_conn : IsConnected I := by
-            have hsub : Subtype.val '' I = Set.Icc t.1 1 := by
-              ext u; simp only [Set.mem_image, I, Set.mem_Icc, Subtype.exists, Set.mem_Ioc]
-              constructor
-              · rintro ⟨u, ⟨_, h1⟩, hle, rfl⟩; exact ⟨hle, h1⟩
-              · rintro ⟨hle, h1⟩; exact ⟨u, ⟨lt_of_lt_of_le t.2.1 hle, h1⟩, hle, rfl⟩
-            refine ⟨⟨⟨1, zero_lt_one, le_rfl⟩, t.2.2.le⟩, ?_⟩
-            exact ((IsInducing.subtypeVal : IsInducing (Subtype.val : Set.Ioc (0 : ℝ) 1 → ℝ)).isPreconnected_image
-              (s := I)).mp (hsub ▸ (isConnected_Icc t.2.2.le).isPreconnected)
-          refine ⟨attachB n '' I, hI_conn.image _ (continuous_attachB n).continuousOn, ?_,
-            ⟨⟨t.1, t.2.1, t.2.2.le⟩, show t.1 ≤ t.1 from le_rfl, by simp [attachB, t.2.2]⟩,
-            ⟨Sum.inl (ptB n), ⟨⟨1, zero_lt_one, le_rfl⟩, t.2.2.le, by simp [attachB]⟩, ⟨ptB n, rfl⟩⟩⟩
-          rintro _ ⟨s, hs, rfl⟩ h
-          dsimp only [attachB] at h
-          split_ifs at h
-          · have hst := (Prod.mk.inj (Sum.inr.inj h)).2
-            have hval := congrArg Subtype.val hst
-            have hs' : t.1 ≤ s.1 := hs
-            dsimp only at hval; linarith
-          · exact Sum.inl_ne_inr h
+/-- A far point of the tooth with index `0`. -/
+lemma far2_mem_W : ((3 / 4 : ℝ), (3 / 10 : ℝ)) ∈ W := by
+  refine ⟨by norm_num, by norm_num, Or.inr ⟨0, ?_, ?_⟩⟩
+  · show (2 * ((0 : ℕ) : ℝ) + 2) * (3 / 10 : ℝ) < 3 / 4
+    norm_num
+  · show (3 / 4 : ℝ) < (2 * ((0 : ℕ) : ℝ) + 3) * (3 / 10 : ℝ)
+    norm_num
 
--- Property 6: No basis of connected open sets with connected complements
-private lemma no_good_basis :
-    ¬ ∃ B : Set (Set X), TopologicalSpace.IsTopologicalBasis B ∧
-        ∀ U ∈ B, IsPreconnected U ∧ IsPreconnected Uᶜ := by
-  rintro ⟨B, hB, hBconn⟩
-  let mid : Set.Ioo (0 : ℝ) 1 := ⟨1 / 2, by norm_num, by norm_num⟩
-  let V : Set X := {x | ∀ n : ℕ, x ≠ Sum.inr (n, mid)}
-  have hV_open : IsOpen V := by
-    refine ⟨by convert isOpen_univ; ext p; simp [V], ?_, ?_, ?_⟩
-    · intro n
-      have heq : (fun t : Set.Ioo (0 : ℝ) 1 => (Sum.inr (n, t) : X)) ⁻¹' V = {mid}ᶜ := by
-        ext t; simp [V]
-      rw [heq]; exact isOpen_compl_singleton
-    · intro n _
-      refine ⟨1 / 2, by norm_num, fun t ht m h => ?_⟩
-      have := (Prod.mk.inj (Sum.inr.inj h)).2
-      have hval := congrArg Subtype.val this
-      simp only [mid] at hval; linarith
-    · intro n _
-      refine ⟨1 / 2, by norm_num, fun t ht m h => ?_⟩
-      have := (Prod.mk.inj (Sum.inr.inj h)).2
-      have hval := congrArg Subtype.val this
-      simp only [mid] at hval; linarith
-  have h0V : Sum.inl (0, 0) ∈ V := fun _ h => Sum.inl_ne_inr h
-  obtain ⟨U, hUB, h0U, hUV⟩ := hB.exists_subset_of_mem_open h0V hV_open
-  have hU_open : IsOpen U := hB.isOpen hUB
-  -- Since (0, 0) ∈ inl⁻¹ U (open in ℝ²), pick N large enough that ptA N, ptB N ∈ inl⁻¹ U
-  obtain ⟨r, hrpos, hrsub⟩ := Metric.isOpen_iff.mp hU_open.1 (0, 0) h0U
-  obtain ⟨N, hN⟩ := exists_nat_gt (1 / r)
-  have hNr : 1 / ((N : ℝ) + 1) < r := by
-    have h1 : 1 / r < (N : ℝ) + 1 := by linarith
-    rw [div_lt_iff₀ (by positivity)]
-    have := (div_lt_iff₀ hrpos).mp h1
+lemma far_notMem_ball (y : ℝ) : ((3 / 4 : ℝ), y) ∉ Metric.ball (0 : ℝ × ℝ) (1 / 2) := by
+  intro h
+  rw [Metric.mem_ball, Prod.dist_eq] at h
+  have h1 : dist (3 / 4 : ℝ) 0 < 1 / 2 := lt_of_le_of_lt (le_max_left _ _) h
+  rw [Real.dist_eq] at h1
+  norm_num at h1
+
+/-- A point of `W` on the line `x = (2n+3) y` is close to the origin. -/
+lemma line_mem_ball {q : ℝ × ℝ} (hq : q ∈ W) (n : ℕ) (hl : q.1 = (2 * (n : ℝ) + 3) * q.2)
+    {δ : ℝ} (hδ : 1 < δ * (2 * (n : ℝ) + 3)) : q ∈ Metric.ball (0 : ℝ × ℝ) δ := by
+  obtain ⟨hx, hy, h⟩ := hq
+  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  have hsq : q.1 ^ 2 < q.2 := by
+    rcases h with h | ⟨m, hm1, hm2⟩
+    · exact h
+    · exfalso
+      rw [hl] at hm1 hm2
+      have h1 : (2 * (m : ℝ) + 2) < 2 * (n : ℝ) + 3 := lt_of_mul_lt_mul_right hm1 hy.le
+      have h2 : 2 * (n : ℝ) + 3 < 2 * (m : ℝ) + 3 := lt_of_mul_lt_mul_right hm2 hy.le
+      have h1' : 2 * m + 2 < 2 * n + 3 := by exact_mod_cast h1
+      have h2' : 2 * n + 3 < 2 * m + 3 := by exact_mod_cast h2
+      omega
+  have hδpos : 0 < δ := by
+    by_contra hneg
+    have hneg' : δ ≤ 0 := not_lt.mp hneg
+    nlinarith
+  have hx' : q.1 < δ := by
+    -- q.1 ^ 2 < q.2 and q.1 = (2n+3) q.2 give q.1 (2n+3) < 1
+    have h3 : q.1 * (q.1 * (2 * (n : ℝ) + 3)) < q.1 * 1 := by
+      have : q.1 ^ 2 * (2 * (n : ℝ) + 3) < q.2 * (2 * (n : ℝ) + 3) :=
+        mul_lt_mul_of_pos_right hsq (by linarith)
+      nlinarith
+    have h4 : q.1 * (2 * (n : ℝ) + 3) < 1 := lt_of_mul_lt_mul_left h3 hx.le
+    by_contra hge
+    have hge' : δ ≤ q.1 := not_lt.mp hge
+    have : δ * (2 * (n : ℝ) + 3) ≤ q.1 * (2 * (n : ℝ) + 3) :=
+      mul_le_mul_of_nonneg_right hge' (by linarith)
     linarith
-  have haU : Sum.inl (ptA N) ∈ U := by
-    apply hrsub
-    simp only [Metric.mem_ball, Prod.dist_eq, ptA, Real.dist_eq, sub_zero, abs_zero]
-    rw [max_eq_left (abs_nonneg _), abs_of_pos (by positivity)]
-    exact hNr
-  have hbU : Sum.inl (ptB N) ∈ U := by
-    apply hrsub
-    simp only [Metric.mem_ball, Prod.dist_eq, ptB, Real.dist_eq, sub_zero]
-    rw [max_self, abs_of_pos (by positivity)]
-    exact hNr
-  -- Separate Uᶜ into O₁ = I_N and O₂ = (ℝ² \ {ptA N, ptB N}) ∪ ⋃_{m ≠ N} I_m
-  let O₁ : Set X := {x | ∃ t : Set.Ioo (0 : ℝ) 1, x = Sum.inr (N, t)}
-  let O₂ : Set X := {x | match x with
-    | Sum.inl p => p ≠ ptA N ∧ p ≠ ptB N
-    | Sum.inr (m, _) => m ≠ N}
-  have hO₁_open : IsOpen O₁ := by
-    refine ⟨by convert isOpen_empty; ext p; simp [O₁], ?_, ?_, ?_⟩
-    · intro n
-      by_cases hn : n = N
-      · subst hn; convert isOpen_univ; ext t; simp only [O₁, Set.mem_preimage, Set.mem_univ, iff_true]; exact ⟨t, rfl⟩
-      · convert isOpen_empty; ext t; simp [O₁, hn]
-    · intro n hn; simp [O₁] at hn
-    · intro n hn; simp [O₁] at hn
-  have hO₂_open : IsOpen O₂ := by
-    refine ⟨?_, ?_, ?_, ?_⟩
-    · have heq : Sum.inl ⁻¹' O₂ = ({ptA N}ᶜ : Set (ℝ × ℝ)) ∩ {ptB N}ᶜ := by ext p; simp [O₂]
-      rw [heq]; exact isOpen_compl_singleton.inter isOpen_compl_singleton
-    · intro n
-      by_cases hn : n = N
-      · subst hn; convert isOpen_empty; ext t; simp [O₂]
-      · convert isOpen_univ; ext t; simp [O₂, hn]
-    · intro n hn
-      have hne : n ≠ N := fun h => by subst h; exact hn.1 rfl
-      exact ⟨1, zero_lt_one, fun _ _ => hne⟩
-    · intro n hn
-      have hne : n ≠ N := fun h => by subst h; exact hn.2 rfl
-      exact ⟨1, zero_lt_one, fun _ _ => hne⟩
-  have hsub : Uᶜ ⊆ O₁ ∪ O₂ := by
-    intro x hx
-    cases x with
-    | inl p =>
-      right
-      exact ⟨fun h => hx (h ▸ haU), fun h => hx (h ▸ hbU)⟩
-    | inr nt =>
-      by_cases hn : nt.1 = N
-      · left; exact ⟨nt.2, by rw [← hn]⟩
-      · right; exact hn
-  have hne1 : (Uᶜ ∩ O₁).Nonempty :=
-    ⟨Sum.inr (N, mid), fun h => (hUV h) N rfl, ⟨mid, rfl⟩⟩
-  have hne2 : (Uᶜ ∩ O₂).Nonempty :=
-    ⟨Sum.inr (N + 1, mid), fun h => (hUV h) (N + 1) rfl, Nat.succ_ne_self N⟩
-  obtain ⟨z, _, hz1, hz2⟩ := (hBconn U hUB).2 O₁ O₂ hO₁_open hO₂_open hsub hne1 hne2
-  rcases hz1 with ⟨t, rfl⟩
-  exact hz2 rfl
+  have hy' : q.2 < δ := by nlinarith
+  rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, Real.dist_eq, Real.dist_eq]
+  simp only [Prod.fst_zero, Prod.snd_zero, sub_zero]
+  exact ⟨by rwa [abs_of_pos hx], by rwa [abs_of_pos hy]⟩
 
-end OMA.S_mo_168954.Proof
+/-- No topological basis of `S` consists of sets with preconnected complements. -/
+lemma S_noBasis (B : Set (Set ↥S)) (hB : TopologicalSpace.IsTopologicalBasis B)
+    (hBc : ∀ U ∈ B, IsPreconnected U ∧ IsPreconnected Uᶜ) : False := by
+  set p0 : ↥S := ⟨0, zero_mem_S⟩ with hp0
+  have hO : IsOpen (Subtype.val ⁻¹' Metric.ball (0 : ℝ × ℝ) (1 / 2) : Set ↥S) :=
+    Metric.isOpen_ball.preimage continuous_subtype_val
+  have hp0O : p0 ∈ (Subtype.val ⁻¹' Metric.ball (0 : ℝ × ℝ) (1 / 2) : Set ↥S) := by
+    show (0 : ℝ × ℝ) ∈ Metric.ball (0 : ℝ × ℝ) (1 / 2)
+    exact Metric.mem_ball_self (by norm_num)
+  obtain ⟨U, hUB, hp0U, hUO⟩ := hB.exists_subset_of_mem_open hp0O hO
+  have hUopen : IsOpen U := hB.isOpen hUB
+  obtain ⟨u, hu, huU⟩ := (mem_nhds_subtype S p0 U).mp (hUopen.mem_nhds hp0U)
+  obtain ⟨δ, hδ, hδu⟩ := Metric.mem_nhds_iff.mp hu
+  obtain ⟨n, hn⟩ := exists_nat_gt (1 / δ)
+  have hδn : 1 < δ * (2 * (n : ℝ) + 3) := by
+    have h1 : 1 < δ * (n : ℝ) := by
+      have := (div_lt_iff₀ hδ).mp hn
+      linarith
+    have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+    nlinarith
+  have hpre := (hBc U hUB).2
+  set u1 : Set ↥S := Subtype.val ⁻¹' {q : ℝ × ℝ | (2 * (n : ℝ) + 3) * q.2 < q.1} with hu1
+  set v1 : Set ↥S := Subtype.val ⁻¹' {q : ℝ × ℝ | q.1 < (2 * (n : ℝ) + 3) * q.2} with hv1
+  have hu1o : IsOpen u1 :=
+    (isOpen_lt (by fun_prop) (by fun_prop)).preimage continuous_subtype_val
+  have hv1o : IsOpen v1 :=
+    (isOpen_lt (by fun_prop) (by fun_prop)).preimage continuous_subtype_val
+  have hcov : Uᶜ ⊆ u1 ∪ v1 := by
+    intro x hx
+    rcases lt_trichotomy ((2 * (n : ℝ) + 3) * (x : ℝ × ℝ).2) (x : ℝ × ℝ).1 with h | h | h
+    · exact Or.inl h
+    · exfalso
+      apply hx
+      rcases x.2 with h0 | hW
+      · have : x = p0 := Subtype.ext h0
+        rw [this]; exact hp0U
+      · exact huU (hδu (line_mem_ball hW n h.symm hδn))
+    · exact Or.inr h
+  have hne1 : (Uᶜ ∩ u1).Nonempty := by
+    refine ⟨⟨((3 / 4 : ℝ), 3 / (8 * (n : ℝ) + 18)), W_subset_S (far1_mem_W n)⟩, ?_, ?_⟩
+    · intro h
+      exact far_notMem_ball _ (hUO h)
+    · have hW := far1_mem_W n
+      obtain ⟨-, hy, -⟩ := id hW
+      have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+      have hd : (0 : ℝ) < 8 * (n : ℝ) + 18 := by linarith
+      show (2 * (n : ℝ) + 3) * (3 / (8 * (n : ℝ) + 18)) < 3 / 4
+      rw [← mul_div_assoc, div_lt_iff₀ hd]
+      nlinarith
+  have hne2 : (Uᶜ ∩ v1).Nonempty := by
+    refine ⟨⟨((3 / 4 : ℝ), (3 / 10 : ℝ)), W_subset_S far2_mem_W⟩, ?_, ?_⟩
+    · intro h
+      exact far_notMem_ball _ (hUO h)
+    · have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+      show (3 / 4 : ℝ) < (2 * (n : ℝ) + 3) * (3 / 10)
+      nlinarith
+  obtain ⟨x, -, hx1, hx2⟩ := hpre u1 v1 hu1o hv1o hcov hne1 hne2
+  have h1 : (2 * (n : ℝ) + 3) * (x : ℝ × ℝ).2 < (x : ℝ × ℝ).1 := hx1
+  have h2 : (x : ℝ × ℝ).1 < (2 * (n : ℝ) + 3) * (x : ℝ × ℝ).2 := hx2
+  exact lt_irrefl _ (h1.trans h2)
+
+end MO168954
 
 theorem OMA.solution : type_of% @OMA.S_mo_168954.main := by
-  intro hall
-  exact OMA.S_mo_168954.Proof.no_good_basis
-    (hall OMA.S_mo_168954.Proof.X OMA.S_mo_168954.Proof.no_cut_points)
+  intro h
+  obtain ⟨B, hB, hBc⟩ := h ↥MO168954.S MO168954.S_noCut
+  exact MO168954.S_noBasis B hB hBc

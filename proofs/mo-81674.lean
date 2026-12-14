@@ -1,33 +1,31 @@
 import OMAStatements.S_mo_81674
 import Mathlib
 
-theorem Y81674_det (n : ℕ) : ∀ (k : ℕ) (r : Finset (OMA.S_mo_81674.Square n)), r.card = k →
-    ∀ p : OMA.S_mo_81674.Line,
-      OMA.S_mo_81674.Forces true r p ∨ OMA.S_mo_81674.Forces false r p := by
+open OMA.S_mo_81674 in
+theorem OMA.det81674 {n : ℕ} : ∀ (k : ℕ) (R : Finset (Square n)), R.card = k → ∀ prior,
+    Forces true R prior ∨ Forces false R prior := by
   intro k
   induction k using Nat.strong_induction_on with
   | _ k ih =>
-    intro r hr p
-    by_cases h : OMA.S_mo_81674.Forces true r p
-    · exact Or.inl h
+    intro R hR prior
+    by_cases h : ∃ s ∈ R, Cuts prior s ∧ ∃ next, Legal next (R.erase s) ∧ Forces false (R.erase s) next
+    · obtain ⟨s, hs, hc, next, hl, hf⟩ := h
+      exact Or.inl (Forces.move hs hc hl hf)
     · right
-      apply OMA.S_mo_81674.Forces.reply
-      intro s hs hcut next hleg
-      have hlt : (r.erase s).card < k := by
-        rw [Finset.card_erase_of_mem hs, ← hr]
-        exact Nat.sub_lt (Finset.card_pos.2 ⟨s, hs⟩) Nat.one_pos
-      rcases ih _ hlt (r.erase s) rfl next with h1 | h1
+      refine Forces.reply ?_
+      intro s hs hc next hl
+      have hcard : (R.erase s).card < k := by
+        rw [Finset.card_erase_of_mem hs]; have := Finset.card_pos.mpr ⟨s, hs⟩; omega
+      rcases ih _ hcard (R.erase s) rfl next with h1 | h1
       · exact h1
-      · exact absurd (OMA.S_mo_81674.Forces.move hs hcut hleg h1) h
+      · exact absurd ⟨s, hs, hc, next, hl, h1⟩ h
 
+open OMA.S_mo_81674 in
 theorem OMA.solution : type_of% @OMA.S_mo_81674.main := by
-  intro n
-  dsimp only
-  by_cases h : ∃ first : OMA.S_mo_81674.Line, OMA.S_mo_81674.Legal first (Finset.univ : Finset (OMA.S_mo_81674.Square n)) ∧
-      OMA.S_mo_81674.Forces false (Finset.univ : Finset (OMA.S_mo_81674.Square n)) first
+  intro n grid
+  by_cases h : ∃ first : Line, Legal first grid ∧ Forces false grid first
   · exact Or.inl h
-  · right
-    intro first hleg
-    rcases Y81674_det n _ Finset.univ rfl first with h1 | h1
+  · right; intro first hl
+    rcases OMA.det81674 _ grid rfl first with h1 | h1
     · exact h1
-    · exact absurd ⟨first, hleg, h1⟩ h
+    · exact absurd ⟨first, hl, h1⟩ h

@@ -1,0 +1,20 @@
+{
+  "id": "max-number-of-ess",
+  "title": "Maximum number of coexisting ESSs (stable multi-allele polymorphisms) for n strategies",
+  "statement": "For a symmetric matrix $A\\in\\mathbb{Q}^{n\\times n}$, let $U(A)$ be the number of evolutionarily stable strategies of the symmetric (partnership) game with payoff matrix $A$. Equivalently, $U(A)$ counts the strict local maximizers of $x^\\top A x$ on the simplex $\\Delta_n$, the asymptotically stable rest points of the replicator dynamics, and the stable equilibria of Fisher's one-locus $n$-allele viability-selection model with fitness matrix $A$. Let $U_n=\\max_A U(A)$ and $\\gamma=\\limsup_n U_n^{1/n}$. Supports of distinct ESSs form an antichain, so $U_n\\le\\binom{n}{\\lfloor n/2\\rfloor}$ and $\\gamma\\le 2$. Lower bounds: $\\gamma\\ge 3^{1/3}\\approx1.4422$ (Moon–Moser, graphs); $\\gamma\\ge 30^{1/9}\\approx 1.4592$; $\\gamma\\ge 15120^{1/24}\\approx 1.4933$ (Bomze–Schachinger–Ullrich, $n=24$ matrix with 15120 ESSs). Best known values from that paper: $U_5\\ge6$, $U_6\\ge9$, $U_7\\ge14$, $U_8\\ge20$, $U_9\\ge30$, $U_{10}\\ge50$, $U_{11}\\ge70$, $U_{12}\\ge105$, $U_{13}\\ge157$, $U_{14}\\ge233$, $U_{15}\\ge360$, $U_{16}\\ge536$, $U_{17}\\ge784$, $U_{18}\\ge1164$, $U_{19}\\ge1694$, $U_{20}\\ge2560$, $U_{21}\\ge4410$, $U_{22}\\ge6300$, $U_{23}\\ge9060$, $U_{24}\\ge15120$.\n\n**Question.** Exhibit $n$ and a symmetric rational $A$ with $U(A)^{1/n} > 15120^{1/24}$, which improves the lower bound on $\\gamma$. A secondary target: beat any single per-$n$ record above.",
+  "why_open": "Bomze, Schachinger and Ullrich ('The complexity of simple models – a study of worst and typical hard cases for the Standard Quadratic Optimization Problem', optimization-online 2016; Math. Oper. Res. 43 (2018) 651–674) improved the growth base from 1.4592 to 1.4933 by computer search over cyclically symmetric matrices. They state the Sperner upper bound (~2^n/sqrt n) and say they cannot rule out that larger counts exist ('we did not find the matrices with the largest number of ESSs possible'). Bomze, Peng, Qiu and Yıldırım (arXiv 2310.04340, Oct 2023) still call (15120)^{n/24} ≈ 1.4933^n 'a lower bound that currently seems to be the largest one known'. Two further Dec 2026 searches found no improvement. The exact value of gamma, and of U_n for moderate n, is open.",
+  "references": [
+    "https://optimization-online.org/wp-content/uploads/2016/05/5452.pdf",
+    "https://arxiv.org/abs/2310.04340",
+    "https://arxiv.org/pdf/2310.04340"
+  ],
+  "fields": [
+    "Evolutionary Game Theory",
+    "Population Genetics",
+    "Combinatorial Optimization"
+  ],
+  "verify": "certified",
+  "verify_note": "The submission gives a symmetric integer or rational matrix A and a list of supports I_1..I_N (subsets of [n]). For each support I, the checker works in exact rational arithmetic. (1) It solves A_II x_I = v*1, sum x_I = 1 and checks x_i > 0 on I (a unique solution is required). (2) It checks v > (Ax)_j strictly for j not in I (strict complementarity). (3) It checks that A_II is negative definite on the hyperplane {u: sum u = 0}, via exact LDL^T or leading principal minors of the projected matrix. Together (1)–(3) are sufficient for x to be a strict local maximizer of x^T A x on the simplex, i.e. an ESS of the partnership game. Distinct supports give distinct ESSs. The checker reports N (a lower bound on U(A); the submitter need not list all ESSs). N = 15000 supports of size about 10 with n = 24 takes seconds.",
+  "quantity": "Pair (n, N) with N a certified number of ESSs of an explicit n x n symmetric rational matrix; score = N^{1/n}, record 15120^{1/24} ≈ 1.49330 (n=24). Per-n records as listed in the statement.",
+  "proposer": "GuillaumeBAUD-coder"
+}

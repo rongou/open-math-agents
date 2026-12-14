@@ -81,10 +81,6 @@ private lemma octMul_add_right (p q₁ q₂ : Octonion) :
     octMul p (q₁ + q₂) = octMul p q₁ + octMul p q₂ := by
   funext k; fin_cases k <;> (simp [octMul]; ring)
 
-private lemma octMul_sub_left (p₁ p₂ q : Octonion) :
-    octMul (p₁ - p₂) q = octMul p₁ q - octMul p₂ q := by
-  funext k; fin_cases k <;> (simp [octMul]; ring)
-
 private lemma octMul_sub_right (p q₁ q₂ : Octonion) :
     octMul p (q₁ - q₂) = octMul p q₁ - octMul p q₂ := by
   funext k; fin_cases k <;> (simp [octMul]; ring)
@@ -272,7 +268,7 @@ private lemma LOp_anticomm_imag {M : Type} [AddCommGroup M] [Module ℝ M] (L : 
     have hbm_all : ∀ a b : Fin 7, a ≠ b →
         (octBasisMul a.succ b.succ).2 = (octBasisMul b.succ a.succ).2 ∧
         (octBasisMul a.succ b.succ).1 + (octBasisMul b.succ a.succ).1 = 0 := by
-      decide
+      decide +kernel
     have hbm := hbm_all i j hij
     rw [hbm.1, ← add_smul, ← Int.cast_add, hbm.2, Int.cast_zero, zero_smul]
   have hsum : L.lsmul (octMul (octBasis i.succ) (octBasis j.succ)) m +
@@ -373,7 +369,7 @@ private lemma rightSignCount_succ (a : Fin 128) (k : Fin 7) (n : ℕ) (hn : n < 
   have hall : ∀ (m : Fin 7) (a : Fin 128) (k : Fin 7),
       rightSignCount a k (m.1 + 1) =
         rightSignCount a k m.1 + (if bitSet a m && decide (k.1 ≤ m.1) then 1 else 0) := by
-    decide
+    decide +kernel
   exact hall ⟨n, hn⟩ a k
 
 private lemma prodLFrom_comp_LOp {M : Type} [AddCommGroup M] [Module ℝ M]
@@ -401,14 +397,14 @@ private lemma prodLFrom_comp_LOp {M : Type} [AddCommGroup M] [Module ℝ M]
         intro j hj
         have hjk : j ≠ k := fun h => by subst h; omega
         have hall : ∀ (a : Fin 128) (k j : Fin 7), j ≠ k → bitSet a j = bitSet (clXor a (bitMask k)) j := by
-          decide
+          decide +kernel
         exact hall a k j hjk
       have hcnt0 : rightSignCount a k n = 0 := by
-        have hall : ∀ (a : Fin 128) (k : Fin 7), rightSignCount a k k.1 = 0 := by decide
+        have hall : ∀ (a : Fin 128) (k : Fin 7), rightSignCount a k k.1 = 0 := by decide +kernel
         rw [← hkn_eq]; exact hall a k
       have hbit_flip : bitSet (clXor a (bitMask k)) ⟨n, hn7⟩ = !bitSet a ⟨n, hn7⟩ := by
         rw [hkeq]
-        have hall : ∀ (a : Fin 128) (k : Fin 7), bitSet (clXor a (bitMask k)) k = !bitSet a k := by decide
+        have hall : ∀ (a : Fin 128) (k : Fin 7), bitSet (clXor a (bitMask k)) k = !bitSet a k := by decide +kernel
         exact hall a k
       rw [hcnt0, zero_add, hbit_flip, hlt_eq, hkeq, hks]
       cases hb : bitSet a k with
@@ -425,7 +421,7 @@ private lemma prodLFrom_comp_LOp {M : Type} [AddCommGroup M] [Module ℝ M]
       have hne : (⟨n, hn7⟩ : Fin 7) ≠ k := fun h => hkn_eq (congrArg Fin.val h).symm
       have hbit_same : bitSet (clXor a (bitMask k)) ⟨n, hn7⟩ = bitSet a ⟨n, hn7⟩ := by
         have hall : ∀ (a : Fin 128) (k j : Fin 7), j ≠ k → bitSet (clXor a (bitMask k)) j = bitSet a j := by
-          decide
+          decide +kernel
         exact hall a k ⟨n, hn7⟩ hne
       rw [hbit_same]
       cases hb : bitSet a ⟨n, hn7⟩ with
@@ -453,7 +449,7 @@ private lemma prodL_comp_LOp {M : Type} [AddCommGroup M] [Module ℝ M]
   unfold prodL
   rw [prodLFrom_comp_LOp L a k 7 (le_refl 7) k.2]
   have hz : (if rightSignCount a k 7 % 2 == 0 then (1 : ℤ) else -1) = clSign a (bitMask k) := by
-    revert a k; decide
+    revert a k; decide +kernel
   rw [← hz]
   split_ifs <;> norm_num
 
@@ -476,13 +472,13 @@ private lemma clSignCnt_bit_eq (x : Fin 128) (m : Fin 7) :
     clSignCnt x.1 (bitMask m).1 =
       (List.finRange 7).foldl (fun acc i =>
         if decide (m.1 ≤ i.1) && x.1.testBit i.1 then acc + 1 else acc) 0)
-  decide
+  decide +kernel
 
 private lemma clSignCnt_maskBelow_zero (b : Fin 128) (m : Fin 7) :
     clSignCnt (maskBelow b m.1).1 (bitMask m).1 = 0 := by
   revert b m
   apply forall_fin128 (fun b => ∀ m : Fin 7, clSignCnt (maskBelow b m.1).1 (bitMask m).1 = 0)
-  decide
+  decide +kernel
 
 private lemma popcount7_maskBelow_succ (b : Fin 128) (m k : Fin 7) (hb : bitSet b m = true) :
     popcount7 ((maskBelow b (m.1 + 1)).1 &&& ((1 <<< (k.1 + 1)) - 1)) =
@@ -493,7 +489,7 @@ private lemma popcount7_maskBelow_succ (b : Fin 128) (m k : Fin 7) (hb : bitSet 
     popcount7 ((maskBelow b (m.1 + 1)).1 &&& ((1 <<< (k.1 + 1)) - 1)) =
     popcount7 ((maskBelow b m.1).1 &&& ((1 <<< (k.1 + 1)) - 1)) +
     popcount7 ((bitMask m).1 &&& ((1 <<< (k.1 + 1)) - 1)))
-  decide
+  decide +kernel
 
 private lemma prodL_comp_prodLFrom {M : Type} [AddCommGroup M] [Module ℝ M]
     (L : LeftOctModule M) (a b : Fin 128) (n : ℕ) (hn : n ≤ 7) :
@@ -502,8 +498,8 @@ private lemma prodL_comp_prodLFrom {M : Type} [AddCommGroup M] [Module ℝ M]
   induction n with
   | zero =>
     have h0 : maskBelow b 0 = 0 := by apply Fin.ext; simp [maskBelow]
-    have hx : clXor a 0 = a := by revert a; decide
-    have hs : clSign a 0 = 1 := by revert a; decide
+    have hx : clXor a 0 = a := by revert a; decide +kernel
+    have hs : clSign a 0 = 1 := by revert a; decide +kernel
     simp [prodLFrom, h0, hx, hs]
   | succ n ih =>
     have hn7 : n < 7 := by omega
@@ -516,7 +512,7 @@ private lemma prodL_comp_prodLFrom {M : Type} [AddCommGroup M] [Module ℝ M]
       simp only [Bool.false_eq_true, ↓reduceIte]
       have hmeq : maskBelow b (n + 1) = maskBelow b n := by
         have hall : ∀ (m : Fin 7) (b : Fin 128), bitSet b m = false →
-            maskBelow b (m.1 + 1) = maskBelow b m.1 := by decide
+            maskBelow b (m.1 + 1) = maskBelow b m.1 := by decide +kernel
         exact hall ⟨n, hn7⟩ b hb
       rw [hmeq]
       exact ih (by omega)
@@ -529,7 +525,7 @@ private lemma prodL_comp_prodLFrom {M : Type} [AddCommGroup M] [Module ℝ M]
         apply Fin.ext
         have hbm : (b.1 >>> n) &&& 1 = 1 := by simpa [bitSet] using hb
         have hall : ∀ (m : Fin 7) (b : Fin 128), bitSet b m = true →
-            maskBelow b (m.1 + 1) = clXor (maskBelow b m.1) (bitMask m) := by decide
+            maskBelow b (m.1 + 1) = clXor (maskBelow b m.1) (bitMask m) := by decide +kernel
         have hmb := hall ⟨n, hn7⟩ b hb
         rw [hmb]
         have h1 : a.1 ^^^ (maskBelow b n).1 < 128 := Nat.xor_lt_two_pow (n := 7) a.2 (maskBelow b n).2
@@ -637,7 +633,7 @@ private lemma prodL_comp_prodLFrom {M : Type} [AddCommGroup M] [Module ℝ M]
 private lemma prodL_comp {M : Type} [AddCommGroup M] [Module ℝ M]
     (L : LeftOctModule M) (a b : Fin 128) :
     prodL L a ∘ₗ prodL L b = (clSign a b : ℝ) • prodL L (clXor a b) := by
-  have hm : maskBelow b 7 = b := by revert b; decide
+  have hm : maskBelow b 7 = b := by revert b; decide +kernel
   simpa [prodL, hm] using prodL_comp_prodLFrom L a b 7 (le_refl 7)
 
 private def evalList {M : Type} [AddCommGroup M] [Module ℝ M]
@@ -819,13 +815,13 @@ private lemma cl_id_P0p_assoc :
     ∀ (i j : Fin 8),
       normCl (mulCl (lL i) (mulCl (lL j) lP0p)) =
         normCl (mulSingleCl 0 (octBasisMul i j).1 (mulCl (lL (octBasisMul i j).2) lP0p)) := by
-  decide
+  decide +kernel
 
 private lemma cl_id_P0m_conjAssoc :
     ∀ (i j : Fin 8),
       normCl (mulCl (lL j) (mulCl (lL i) lP0m)) =
         normCl (mulSingleCl 0 (octBasisMul i j).1 (mulCl (lL (octBasisMul i j).2) lP0m)) := by
-  decide
+  decide +kernel
 
 private def lDecompStep (i : Fin 8) : List (Fin 128 × ℤ) :=
   normCl (normCl (mulCl (lL i) (mulCl lP0p (lLconj i))) ++ normCl (mulCl (lL i) (mulCl lP0m (lLconj i))))
@@ -834,7 +830,7 @@ private def lDecomp : List (Fin 128 × ℤ) :=
   (List.finRange 8).foldr (fun i acc => normCl (lDecompStep i ++ acc)) []
 
 private lemma cl_id_decomp : lDecomp = [(0, 16)] := by
-  decide
+  decide +kernel
 
 private lemma P0p_mem_assocL {M : Type} [AddCommGroup M] [Module ℝ M]
     (L : LeftOctModule M) (m : M) : P0p L m ∈ assocL L := by
@@ -1004,26 +1000,26 @@ private lemma lP0p_assoc_coeff :
       lP0p.foldr (fun p acc =>
         if (octMaskApplyAssoc p.1 7 r).2 = k then p.2 * (octMaskApplyAssoc p.1 7 r).1 + acc else acc) 0 =
       if r = 0 ∧ k = 0 then 16 else 0 := by
-  decide
+  decide +kernel
 
 private lemma lP0m_assoc_coeff :
     ∀ r k : Fin 8,
       lP0m.foldr (fun p acc =>
         if (octMaskApplyAssoc p.1 7 r).2 = k then p.2 * (octMaskApplyAssoc p.1 7 r).1 + acc else acc) 0 = 0 := by
-  decide
+  decide +kernel
 
 private lemma lP0p_conj_coeff :
     ∀ r k : Fin 8,
       lP0p.foldr (fun p acc =>
         if (octMaskApplyConj p.1 7 r).2 = k then p.2 * (octMaskApplyConj p.1 7 r).1 + acc else acc) 0 = 0 := by
-  decide
+  decide +kernel
 
 private lemma lP0m_conj_coeff :
     ∀ r k : Fin 8,
       lP0m.foldr (fun p acc =>
         if (octMaskApplyConj p.1 7 r).2 = k then p.2 * (octMaskApplyConj p.1 7 r).1 + acc else acc) 0 =
       if r = 0 ∧ k = 0 then 16 else 0 := by
-  decide
+  decide +kernel
 
 private lemma P0p_LOp_assoc {M : Type} [AddCommGroup M] [Module ℝ M]
     {L : LeftOctModule M} (r : Fin 8) {u : M} (hu : u ∈ assocL L) :
@@ -1464,246 +1460,76 @@ private noncomputable def octSpan_iso_std {M : Type} [AddCommGroup M] [Module �
         rw [hleft x, hright] at this
         exact this }
 
+private lemma oct_real {y : Octonion} (h : ∀ p q, octMul (octMul p q) y = octMul p (octMul q y)) :
+    y = y 0 • octOne := by
+  have a := congrFun (h (octBasis 2) (octBasis 3)) 6
+  have b := congrFun (h (octBasis 1) (octBasis 3))
+  have c := congrFun (h (octBasis 1) (octBasis 2))
+  have := b 6; have := b 5; have := c 6; have := c 7; have := c 3; have := c 5
+  clear b c h
+  simp [octMul, octBasis] at *
+  funext t; fin_cases t <;> simp [octOne] <;> linarith
+
+private lemma oct_zero {y : Octonion} (h : ∀ p q, octMul (octMul p q) y = octMul q (octMul p y)) :
+    y = 0 := by
+  have a := congrFun (h (octBasis 1) (octBasis 2))
+  have b := congrFun (h (octBasis 1) (octBasis 3))
+  have c := congrFun (h (octBasis 1) (octBasis 5))
+  have := a 4; have := a 2; have := a 1; have := b 1; have := a 0; have := c 1; have := c 0; have := b 0
+  clear a b c h
+  simp [octMul, octBasis] at *
+  funext t; fin_cases t <;> simp <;> linarith
+
 /-- Exact `assocL` and `conjAssocL` finranks of `stdLeftOctModule n k`. -/
-private lemma finrank_assocL_std (n k : ℕ) :
-    Module.finrank ℝ (assocL (stdLeftOctModule n k)) = n := by
-  have hmem : ∀ x : (Fin n → Octonion) × (Fin k → Octonion),
-      x ∈ assocL (stdLeftOctModule n k) ↔
-        (∀ i : Fin n, ∀ r : Fin 8, r ≠ 0 → x.1 i r = 0) ∧ x.2 = 0 := by
-    intro x
-    constructor
+private lemma finrank_std (n k : ℕ) :
+    Module.finrank ℝ (assocL (stdLeftOctModule n k)) = n ∧
+      Module.finrank ℝ (conjAssocL (stdLeftOctModule n k)) = k := by
+  have hc : ∀ p q : Octonion, octConj (octMul (octConj q) (octConj p)) = octMul p q := fun p q => by
+    rw [octConj_mul, octConj_conj, octConj_conj]
+  constructor
+  · let e := (LinearMap.inl ℝ _ (Fin k → Octonion)).comp
+      (LinearMap.pi fun i : Fin n => (LinearMap.proj (R := ℝ) (φ := fun _ => ℝ) i).smulRight octOne)
+    have he : Function.Injective e := fun f g h => funext fun i => by
+      simpa [e, octOne] using congrFun (congrFun (congrArg Prod.fst h) i) 0
+    rw [show assocL (stdLeftOctModule n k) = LinearMap.range e from ?_, LinearMap.finrank_range_of_inj he,
+      Module.finrank_fin_fun]
+    ext x; constructor
     · intro hx
-      have h12 : ∀ i : Fin n, ∀ r : Fin 8, r ≠ 0 → x.1 i r = 0 := by
-        intro i r hr
-        -- Test `[e_a, e_b, x.1 i] = 0` for all `a, b`; for `r ∈ {1..7}`, pick `a, b` with `[e_a, e_b, e_r] ≠ 0`!
-        have hrel : ∀ p q : Octonion, octMul (octMul p q) (x.1 i) = octMul p (octMul q (x.1 i)) :=
-          fun p q => by
-            have := congrFun (congrArg Prod.fst (hx p q)) i
-            simpa only [stdLeftOctModule, octLeftMod, octLeftLsmul, octLeftFun, LinearMap.coe_mk, AddHom.coe_mk] using this
-        -- Pick explicit non-associating basis pairs for each `r = 1..7`!
-        have hx1 : x.1 i 1 = 0 := by have h := congrFun (hrel (octBasis 2) (octBasis 3)) 6; simp [octMul, octBasis] at h; linarith
-        have hx2 : x.1 i 2 = 0 := by have h := congrFun (hrel (octBasis 1) (octBasis 3)) 6; simp [octMul, octBasis] at h; linarith
-        have hx3 : x.1 i 3 = 0 := by have h := congrFun (hrel (octBasis 1) (octBasis 2)) 6; simp [octMul, octBasis] at h; linarith
-        have hx4 : x.1 i 4 = 0 := by have h := congrFun (hrel (octBasis 1) (octBasis 3)) 5; simp [octMul, octBasis] at h; linarith
-        have hx5 : x.1 i 5 = 0 := by have h := congrFun (hrel (octBasis 1) (octBasis 2)) 7; simp [octMul, octBasis] at h; linarith
-        have hx6 : x.1 i 6 = 0 := by have h := congrFun (hrel (octBasis 1) (octBasis 2)) 3; simp [octMul, octBasis] at h; linarith
-        have hx7 : x.1 i 7 = 0 := by have h := congrFun (hrel (octBasis 1) (octBasis 2)) 5; simp [octMul, octBasis] at h; linarith
-        fin_cases r
-        · exact False.elim (hr rfl)
-        · exact hx1
-        · exact hx2
-        · exact hx3
-        · exact hx4
-        · exact hx5
-        · exact hx6
-        · exact hx7
-      have h2 : x.2 = 0 := by
-        funext j r
-        have hrel : ∀ p q : Octonion, octMul (octConj (octMul p q)) (x.2 j) = octMul (octConj p) (octMul (octConj q) (x.2 j)) :=
-          fun p q => by
-            have := congrFun (congrArg Prod.snd (hx p q)) j
-            simpa only [stdLeftOctModule, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, LinearMap.coe_mk, AddHom.coe_mk] using this
-        have h12 := hrel (octBasis 1) (octBasis 2)
-        have h13 := hrel (octBasis 1) (octBasis 3)
-        have h15 := hrel (octBasis 1) (octBasis 5)
-        have hx0 : x.2 j 0 = 0 := by have h := congrFun h12 4; simp [octMul, octConj, octBasis] at h; linarith
-        have hx1 : x.2 j 1 = 0 := by have h := congrFun h12 2; simp [octMul, octConj, octBasis] at h; linarith
-        have hx2 : x.2 j 2 = 0 := by have h := congrFun h12 1; simp [octMul, octConj, octBasis] at h; linarith
-        have hx3 : x.2 j 3 = 0 := by have h := congrFun h13 1; simp [octMul, octConj, octBasis] at h; linarith
-        have hx4 : x.2 j 4 = 0 := by have h := congrFun h12 0; simp [octMul, octConj, octBasis] at h; linarith
-        have hx5 : x.2 j 5 = 0 := by have h := congrFun h15 1; simp [octMul, octConj, octBasis] at h; linarith
-        have hx6 : x.2 j 6 = 0 := by have h := congrFun h15 0; simp [octMul, octConj, octBasis] at h; linarith
-        have hx7 : x.2 j 7 = 0 := by have h := congrFun h13 0; simp [octMul, octConj, octBasis] at h; linarith
-        fin_cases r
-        · exact hx0
-        · exact hx1
-        · exact hx2
-        · exact hx3
-        · exact hx4
-        · exact hx5
-        · exact hx6
-        · exact hx7
-      exact ⟨h12, h2⟩
-    · rintro ⟨h1, h2⟩ p q
-      apply Prod.ext
-      · funext i r
-        have hxi : x.1 i = x.1 i 0 • octOne := by
-          funext t
-          by_cases ht : t = 0
-          · subst ht; simp [octOne]
-          · have ht' : t.1 ≠ 0 := fun h => ht (Fin.ext h)
-            simp [octOne, ht', h1 i t ht]
-        change octMul (octMul p q) (x.1 i) r = octMul p (octMul q (x.1 i)) r
-        rw [hxi, octMul_smul_right, octMul_one_right, octMul_smul_right, octMul_one_right, octMul_smul_right]
-      · simp [octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, h2, octMul_zero_right]
-  let e : (Fin n → ℝ) ≃ₗ[ℝ] assocL (stdLeftOctModule n k) :=
-    { toFun := fun f => ⟨(fun i => f i • octOne, 0), (hmem _).mpr ⟨fun i r hr => by
-        have hr' : r.1 ≠ 0 := fun h => hr (Fin.ext h)
-        simp [octOne, hr'], rfl⟩⟩
-      invFun := fun x i => x.1.1 i 0
-      left_inv := fun f => by funext i; simp [octOne]
-      right_inv := fun x => by
-        apply Subtype.ext; apply Prod.ext
-        · funext i r
-          by_cases hr : r = 0
-          · subst hr; simp [octOne]
-          · have hr' : r.1 ≠ 0 := fun h => hr (Fin.ext h)
-            simp [octOne, hr', ((hmem x.1).mp x.2).1 i r hr]
-        · exact ((hmem x.1).mp x.2).2.symm
-      map_add' := fun f g => by
-        apply Subtype.ext; apply Prod.ext
-        · funext i r; simp only [Submodule.coe_add, Prod.fst_add, Pi.add_apply, Pi.smul_apply, smul_eq_mul]; ring
-        · funext j r; simp
-      map_smul' := fun c f => by
-        apply Subtype.ext; apply Prod.ext
-        · funext i r; simp only [SetLike.val_smul, Prod.smul_fst, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring
-        · funext j r; simp }
-  rw [← e.finrank_eq, Module.finrank_fin_fun]
-
-private lemma finrank_conjAssocL_std (n k : ℕ) :
-    Module.finrank ℝ (conjAssocL (stdLeftOctModule n k)) = k := by
-  have hmem : ∀ x : (Fin n → Octonion) × (Fin k → Octonion),
-      x ∈ conjAssocL (stdLeftOctModule n k) ↔
-        x.1 = 0 ∧ (∀ j : Fin k, ∀ r : Fin 8, r ≠ 0 → x.2 j r = 0) := by
-    intro x
-    constructor
+      refine ⟨fun i => x.1 i 0, Prod.ext (funext fun i => (oct_real fun p q => congrFun (congrArg Prod.fst (hx p q)) i).symm)
+        (funext fun j => (oct_zero fun p q => ?_).symm)⟩
+      simpa [hc, octConj_conj, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun] using
+        congrFun (congrArg Prod.snd (hx (octConj q) (octConj p))) j
+    · rintro ⟨f, rfl⟩ p q
+      refine Prod.ext (funext fun i => ?_) (funext fun i => ?_) <;>
+        simp [e, octLeftMod, octLeftLsmul, octLeftFun, octConjLeftMod, octMul_smul_right, octMul_one_right, octMul_zero_right]
+  · let e := (LinearMap.inr ℝ (Fin n → Octonion) _).comp
+      (LinearMap.pi fun i : Fin k => (LinearMap.proj (R := ℝ) (φ := fun _ => ℝ) i).smulRight octOne)
+    have he : Function.Injective e := fun f g h => funext fun i => by
+      simpa [e, octOne] using congrFun (congrFun (congrArg Prod.snd h) i) 0
+    rw [show conjAssocL (stdLeftOctModule n k) = LinearMap.range e from ?_, LinearMap.finrank_range_of_inj he,
+      Module.finrank_fin_fun]
+    ext x; constructor
     · intro hx
-      have h1 : x.1 = 0 := by
-        funext i r
-        have hrel : ∀ p q : Octonion, octMul (octMul p q) (x.1 i) = octMul q (octMul p (x.1 i)) :=
-          fun p q => by
-            have := congrFun (congrArg Prod.fst (hx p q)) i
-            simpa only [stdLeftOctModule, octLeftMod, octLeftLsmul, octLeftFun, LinearMap.coe_mk, AddHom.coe_mk] using this
-        have h12 := hrel (octBasis 1) (octBasis 2)
-        have h13 := hrel (octBasis 1) (octBasis 3)
-        have h15 := hrel (octBasis 1) (octBasis 5)
-        have hx0 : x.1 i 0 = 0 := by have h := congrFun h12 4; simp [octMul, octBasis] at h; linarith
-        have hx1 : x.1 i 1 = 0 := by have h := congrFun h12 2; simp [octMul, octBasis] at h; linarith
-        have hx2 : x.1 i 2 = 0 := by have h := congrFun h12 1; simp [octMul, octBasis] at h; linarith
-        have hx3 : x.1 i 3 = 0 := by have h := congrFun h13 1; simp [octMul, octBasis] at h; linarith
-        have hx4 : x.1 i 4 = 0 := by have h := congrFun h12 0; simp [octMul, octBasis] at h; linarith
-        have hx5 : x.1 i 5 = 0 := by have h := congrFun h15 1; simp [octMul, octBasis] at h; linarith
-        have hx6 : x.1 i 6 = 0 := by have h := congrFun h15 0; simp [octMul, octBasis] at h; linarith
-        have hx7 : x.1 i 7 = 0 := by have h := congrFun h13 0; simp [octMul, octBasis] at h; linarith
-        fin_cases r
-        · exact hx0
-        · exact hx1
-        · exact hx2
-        · exact hx3
-        · exact hx4
-        · exact hx5
-        · exact hx6
-        · exact hx7
-      have h2 : ∀ j : Fin k, ∀ r : Fin 8, r ≠ 0 → x.2 j r = 0 := by
-        intro j r hr
-        have hrel : ∀ p q : Octonion, octMul (octConj (octMul p q)) (x.2 j) = octMul (octConj q) (octMul (octConj p) (x.2 j)) :=
-          fun p q => by
-            have := congrFun (congrArg Prod.snd (hx p q)) j
-            simpa only [stdLeftOctModule, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, LinearMap.coe_mk, AddHom.coe_mk] using this
-        have hx1 : x.2 j 1 = 0 := by have h := congrFun (hrel (octBasis 2) (octBasis 3)) 6; simp [octMul, octConj, octBasis] at h; linarith
-        have hx2 : x.2 j 2 = 0 := by have h := congrFun (hrel (octBasis 1) (octBasis 3)) 6; simp [octMul, octConj, octBasis] at h; linarith
-        have hx3 : x.2 j 3 = 0 := by have h := congrFun (hrel (octBasis 1) (octBasis 2)) 6; simp [octMul, octConj, octBasis] at h; linarith
-        have hx4 : x.2 j 4 = 0 := by have h := congrFun (hrel (octBasis 1) (octBasis 3)) 5; simp [octMul, octConj, octBasis] at h; linarith
-        have hx5 : x.2 j 5 = 0 := by have h := congrFun (hrel (octBasis 1) (octBasis 2)) 7; simp [octMul, octConj, octBasis] at h; linarith
-        have hx6 : x.2 j 6 = 0 := by have h := congrFun (hrel (octBasis 1) (octBasis 2)) 3; simp [octMul, octConj, octBasis] at h; linarith
-        have hx7 : x.2 j 7 = 0 := by have h := congrFun (hrel (octBasis 1) (octBasis 2)) 5; simp [octMul, octConj, octBasis] at h; linarith
-        fin_cases r
-        · exact False.elim (hr rfl)
-        · exact hx1
-        · exact hx2
-        · exact hx3
-        · exact hx4
-        · exact hx5
-        · exact hx6
-        · exact hx7
-      exact ⟨h1, h2⟩
-    · rintro ⟨h1, h2⟩ p q
-      apply Prod.ext
-      · simp [octLeftMod, octLeftLsmul, octLeftFun, h1, octMul_zero_right]
-      · funext j r
-        have hxj : x.2 j = x.2 j 0 • octOne := by
-          funext t
-          by_cases ht : t = 0
-          · subst ht; simp [octOne]
-          · have ht' : t.1 ≠ 0 := fun h => ht (Fin.ext h)
-            simp [octOne, ht', h2 j t ht]
-        change octMul (octConj (octMul p q)) (x.2 j) r = octMul (octConj q) (octMul (octConj p) (x.2 j)) r
-        rw [hxj, octMul_smul_right, octMul_one_right, octMul_smul_right, octMul_one_right, octMul_smul_right, octConj_mul]
-  let e : (Fin k → ℝ) ≃ₗ[ℝ] conjAssocL (stdLeftOctModule n k) :=
-    { toFun := fun f => ⟨(0, fun j => f j • octOne), (hmem _).mpr ⟨rfl, fun j r hr => by
-        have hr' : r.1 ≠ 0 := fun h => hr (Fin.ext h)
-        simp [octOne, hr']⟩⟩
-      invFun := fun x j => x.1.2 j 0
-      left_inv := fun f => by funext j; simp [octOne]
-      right_inv := fun x => by
-        apply Subtype.ext; apply Prod.ext
-        · exact ((hmem x.1).mp x.2).1.symm
-        · funext j r
-          by_cases hr : r = 0
-          · subst hr; simp [octOne]
-          · have hr' : r.1 ≠ 0 := fun h => hr (Fin.ext h)
-            simp [octOne, hr', ((hmem x.1).mp x.2).2 j r hr]
-      map_add' := fun f g => by
-        apply Subtype.ext; apply Prod.ext
-        · funext i r; simp
-        · funext j r; simp only [Submodule.coe_add, Prod.snd_add, Pi.add_apply, Pi.smul_apply, smul_eq_mul]; ring
-      map_smul' := fun c f => by
-        apply Subtype.ext; apply Prod.ext
-        · funext i r; simp
-        · funext j r; simp only [SetLike.val_smul, Prod.smul_snd, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]; ring }
-  rw [← e.finrank_eq, Module.finrank_fin_fun]
+      refine ⟨fun i => x.2 i 0, Prod.ext (funext fun i => (oct_zero fun p q => congrFun (congrArg Prod.fst (hx p q)) i).symm)
+        (funext fun j => (oct_real fun p q => ?_).symm)⟩
+      simpa [hc, octConj_conj, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun] using
+        congrFun (congrArg Prod.snd (hx (octConj q) (octConj p))) j
+    · rintro ⟨f, rfl⟩ p q
+      refine Prod.ext (funext fun i => ?_) (funext fun i => ?_) <;>
+        simp [e, octLeftMod, octLeftLsmul, octLeftFun, octConjLeftMod, octMul_smul_right, octMul_one_right,
+          octMul_zero_right, octConj_mul]
 
-private lemma leftOctIso_finrank_assocL {M N : Type} [AddCommGroup M] [Module ℝ M]
-    [AddCommGroup N] [Module ℝ N] {LM : LeftOctModule M} {LN : LeftOctModule N}
-    (φ : LeftOctIso LM LN) :
-    Module.finrank ℝ (assocL LM) = Module.finrank ℝ (assocL LN) := by
-  have hmem : ∀ m : M, m ∈ assocL LM ↔ φ.toLinearEquiv m ∈ assocL LN := by
-    intro m; constructor
-    · intro hm p q
-      rw [← φ.map_lsmul, ← φ.map_lsmul, ← φ.map_lsmul, hm p q]
-    · intro h p q
-      apply φ.toLinearEquiv.injective
-      rw [φ.map_lsmul, φ.map_lsmul, φ.map_lsmul, h p q]
-  let e : assocL LM ≃ₗ[ℝ] assocL LN :=
-    { toFun := fun x => ⟨φ.toLinearEquiv x.1, (hmem x.1).mp x.2⟩
-      invFun := fun y => ⟨φ.toLinearEquiv.symm y.1, (hmem _).mpr (by simp [y.2])⟩
-      left_inv := fun x => Subtype.ext (φ.toLinearEquiv.symm_apply_apply x.1)
-      right_inv := fun y => Subtype.ext (φ.toLinearEquiv.apply_symm_apply y.1)
-      map_add' := fun x y => Subtype.ext (map_add φ.toLinearEquiv x.1 y.1)
-      map_smul' := fun c x => Subtype.ext (map_smul φ.toLinearEquiv c x.1) }
-  exact e.finrank_eq
-
-private lemma leftOctIso_finrank_conjAssocL {M N : Type} [AddCommGroup M] [Module ℝ M]
-    [AddCommGroup N] [Module ℝ N] {LM : LeftOctModule M} {LN : LeftOctModule N}
-    (φ : LeftOctIso LM LN) :
-    Module.finrank ℝ (conjAssocL LM) = Module.finrank ℝ (conjAssocL LN) := by
-  have hmem : ∀ m : M, m ∈ conjAssocL LM ↔ φ.toLinearEquiv m ∈ conjAssocL LN := by
-    intro m; constructor
-    · intro hm p q
-      rw [← φ.map_lsmul, ← φ.map_lsmul, ← φ.map_lsmul, hm p q]
-    · intro h p q
-      apply φ.toLinearEquiv.injective
-      rw [φ.map_lsmul, φ.map_lsmul, φ.map_lsmul, h p q]
-  let e : conjAssocL LM ≃ₗ[ℝ] conjAssocL LN :=
-    { toFun := fun x => ⟨φ.toLinearEquiv x.1, (hmem x.1).mp x.2⟩
-      invFun := fun y => ⟨φ.toLinearEquiv.symm y.1, (hmem _).mpr (by simp [y.2])⟩
-      left_inv := fun x => Subtype.ext (φ.toLinearEquiv.symm_apply_apply x.1)
-      right_inv := fun y => Subtype.ext (φ.toLinearEquiv.apply_symm_apply y.1)
-      map_add' := fun x y => Subtype.ext (map_add φ.toLinearEquiv x.1 y.1)
-      map_smul' := fun c x => Subtype.ext (map_smul φ.toLinearEquiv c x.1) }
-  exact e.finrank_eq
-
-private lemma finrank_assocL_octSpan {M : Type} [AddCommGroup M] [Module ℝ M]
-    (L : LeftOctModule M) {U V : Submodule ℝ M}
-    (hU : U ≤ assocL L) (hV : V ≤ conjAssocL L)
-    [FiniteDimensional ℝ U] [FiniteDimensional ℝ V] :
-    Module.finrank ℝ (assocL (subLeftOctModule L (octSpan L U V) (octSpan_isLeftOctSubmodule L hU hV))) =
-      Module.finrank ℝ U ∧
-    Module.finrank ℝ (conjAssocL (subLeftOctModule L (octSpan L U V) (octSpan_isLeftOctSubmodule L hU hV))) =
-      Module.finrank ℝ V := by
-  let φ := octSpan_iso_std L hU hV
-  exact ⟨(leftOctIso_finrank_assocL φ).trans (finrank_assocL_std _ _),
-    (leftOctIso_finrank_conjAssocL φ).trans (finrank_conjAssocL_std _ _)⟩
+private lemma iso_std {M : Type} [AddCommGroup M] [Module ℝ M] {LM : LeftOctModule M} {n k : ℕ}
+    (φ : LeftOctIso LM (stdLeftOctModule n k)) :
+    Module.finrank ℝ (assocL LM) = n ∧ Module.finrank ℝ (conjAssocL LM) = k := by
+  have key : ∀ (S : Submodule ℝ M) (T : Submodule ℝ ((Fin n → Octonion) × (Fin k → Octonion))),
+      (∀ y, φ.toLinearEquiv.symm y ∈ S ↔ y ∈ T) → Module.finrank ℝ S = Module.finrank ℝ T := fun S T h =>
+    (φ.toLinearEquiv.ofSubmodules S T (by ext y; simp [Submodule.mem_map_equiv, h])).finrank_eq
+  refine ⟨(key _ _ ?_).trans (finrank_std n k).1, (key _ _ ?_).trans (finrank_std n k).2⟩ <;>
+    intro y <;> constructor <;> intro h p q
+  all_goals first
+    | simpa [φ.map_lsmul] using congrArg φ.toLinearEquiv (h p q)
+    | exact φ.toLinearEquiv.injective (by simp only [φ.map_lsmul, LinearEquiv.apply_symm_apply, h p q])
 
 /-- Transfer `LeftOctIso` across equality of submodules. -/
 private noncomputable def subLeftOctModule_iso_of_eq {M : Type} [AddCommGroup M] [Module ℝ M]
@@ -1744,16 +1570,8 @@ private lemma cyclPlus_iff {M : Type} [AddCommGroup M] [Module ℝ M]
   · rintro (rfl | hψ)
     · exact ⟨0, 0, (assocL L).zero_mem, by simp⟩
     · rcases hψ with ⟨ψ⟩
-      have hn : Module.finrank ℝ U = 1 := by
-        have h1 := leftOctIso_finrank_assocL φ_x
-        have h2 := leftOctIso_finrank_assocL ψ
-        rw [finrank_assocL_std] at h1 h2
-        omega
-      have hk : Module.finrank ℝ V = 0 := by
-        have h1 := leftOctIso_finrank_conjAssocL φ_x
-        have h2 := leftOctIso_finrank_conjAssocL ψ
-        rw [finrank_conjAssocL_std] at h1 h2
-        omega
+      have hn : Module.finrank ℝ U = 1 := (iso_std φ_x).1.symm.trans (iso_std ψ).1
+      have hk : Module.finrank ℝ V = 0 := (iso_std φ_x).2.symm.trans (iso_std ψ).2
       have hVbot : V = ⊥ := Submodule.finrank_eq_zero.mp hk
       let bU := Module.finBasis ℝ U
       let i0 : Fin (Module.finrank ℝ U) := ⟨0, by omega⟩
@@ -1833,16 +1651,8 @@ private lemma cyclMinus_iff {M : Type} [AddCommGroup M] [Module ℝ M]
   · rintro (rfl | hψ)
     · exact ⟨0, 0, (conjAssocL L).zero_mem, by simp⟩
     · rcases hψ with ⟨ψ⟩
-      have hn : Module.finrank ℝ U = 0 := by
-        have h1 := leftOctIso_finrank_assocL φ_x
-        have h2 := leftOctIso_finrank_assocL ψ
-        rw [finrank_assocL_std] at h1 h2
-        omega
-      have hk : Module.finrank ℝ V = 1 := by
-        have h1 := leftOctIso_finrank_conjAssocL φ_x
-        have h2 := leftOctIso_finrank_conjAssocL ψ
-        rw [finrank_conjAssocL_std] at h1 h2
-        omega
+      have hn : Module.finrank ℝ U = 0 := (iso_std φ_x).1.symm.trans (iso_std ψ).1
+      have hk : Module.finrank ℝ V = 1 := (iso_std φ_x).2.symm.trans (iso_std ψ).2
       have hUbot : U = ⊥ := Submodule.finrank_eq_zero.mp hn
       let bV := Module.finBasis ℝ V
       let j0 : Fin (Module.finrank ℝ V) := ⟨0, by omega⟩
@@ -1918,24 +1728,8 @@ private lemma main_part1 :
   have hV : V ≤ conjAssocL L := Submodule.span_le.mpr (by rintro _ ⟨i, rfl⟩; exact coordM_mem_conjAssocL L i m)
   have hfinU : FiniteDimensional ℝ U := FiniteDimensional.span_of_finite ℝ (Set.finite_range _)
   have hfinV : FiniteDimensional ℝ V := FiniteDimensional.span_of_finite ℝ (Set.finite_range _)
-  have hn8 : Module.finrank ℝ U ≤ 8 := by
-    classical
-    have hset : Set.range (fun i : Fin 8 => coordP L i m) =
-        ((Finset.univ.image (fun i : Fin 8 => coordP L i m) : Finset M) : Set M) := by
-      ext y; simp
-    have hspan : U = Submodule.span ℝ ((Finset.univ.image (fun i : Fin 8 => coordP L i m) : Finset M) : Set M) := by
-      dsimp only [U]; rw [hset]
-    rw [hspan]
-    exact le_trans (finrank_span_le_card _) (by simpa [Fintype.card_fin] using Finset.card_image_le (s := (Finset.univ : Finset (Fin 8))) (f := fun i => coordP L i m))
-  have hk8 : Module.finrank ℝ V ≤ 8 := by
-    classical
-    have hset : Set.range (fun i : Fin 8 => coordM L i m) =
-        ((Finset.univ.image (fun i : Fin 8 => coordM L i m) : Finset M) : Set M) := by
-      ext y; simp
-    have hspan : V = Submodule.span ℝ ((Finset.univ.image (fun i : Fin 8 => coordM L i m) : Finset M) : Set M) := by
-      dsimp only [V]; rw [hset]
-    rw [hspan]
-    exact le_trans (finrank_span_le_card _) (by simpa [Fintype.card_fin] using Finset.card_image_le (s := (Finset.univ : Finset (Fin 8))) (f := fun i => coordM L i m))
+  have hn8 : Module.finrank ℝ U ≤ 8 := (finrank_range_le_card (R := ℝ) fun i : Fin 8 => coordP L i m).trans_eq (Fintype.card_fin 8)
+  have hk8 : Module.finrank ℝ V ≤ 8 := (finrank_range_le_card (R := ℝ) fun i : Fin 8 => coordM L i m).trans_eq (Fintype.card_fin 8)
   refine ⟨Module.finrank ℝ U, Module.finrank ℝ V, hn8, hk8, ⟨?_, ?_⟩, ?_⟩
   · -- Upper bound: decompose `m` into `finrank U` elements of `cyclPlus L` + `finrank V` elements of `cyclMinus L`
     let bU := Module.finBasis ℝ U
@@ -2008,14 +1802,8 @@ private lemma main_part1 :
     have hfinV' : FiniteDimensional ℝ (Submodule.span ℝ (Set.range v)) :=
       FiniteDimensional.span_of_finite ℝ (Set.finite_range _)
     classical
-    have hu_card : Module.finrank ℝ (Submodule.span ℝ (Set.range u)) ≤ n' := by
-      have hset : Set.range u = ((Finset.univ.image u : Finset M) : Set M) := by ext y; simp
-      rw [hset]
-      exact le_trans (finrank_span_le_card _) (by simpa [Fintype.card_fin] using Finset.card_image_le (s := (Finset.univ : Finset (Fin n'))) (f := u))
-    have hv_card : Module.finrank ℝ (Submodule.span ℝ (Set.range v)) ≤ k' := by
-      have hset : Set.range v = ((Finset.univ.image v : Finset M) : Set M) := by ext y; simp
-      rw [hset]
-      exact le_trans (finrank_span_le_card _) (by simpa [Fintype.card_fin] using Finset.card_image_le (s := (Finset.univ : Finset (Fin k'))) (f := v))
+    have hu_card : Module.finrank ℝ (Submodule.span ℝ (Set.range u)) ≤ n' := (finrank_range_le_card (R := ℝ) u).trans_eq (Fintype.card_fin _)
+    have hv_card : Module.finrank ℝ (Submodule.span ℝ (Set.range v)) ≤ k' := (finrank_range_le_card (R := ℝ) v).trans_eq (Fintype.card_fin _)
     exact ⟨le_trans (Submodule.finrank_mono hUle) hu_card,
       le_trans (Submodule.finrank_mono hVle) hv_card⟩
   · -- Isomorphism `cyclicSubmodule L m ≅ stdLeftOctModule (finrank U) (finrank V)`
@@ -2045,146 +1833,43 @@ private lemma main_part2 :
             map_add' := fun _ _ => rfl
             map_smul' := fun _ _ => rfl }
         map_lsmul := fun _ _ => rfl }
-    have hn_eq : n = n' := by
-      have h := leftOctIso_finrank_assocL (leftOctIso_trans ψ φ)
-      rw [finrank_assocL_std, finrank_assocL_std] at h; exact h
-    have hk_eq : k = k' := by
-      have h := leftOctIso_finrank_conjAssocL (leftOctIso_trans ψ φ)
-      rw [finrank_conjAssocL_std, finrank_conjAssocL_std] at h; exact h
-    exact ⟨hn_eq ▸ hn', hk_eq ▸ hk'⟩
+    exact ⟨(finrank_std n k).1.symm.trans (iso_std (leftOctIso_trans ψ φ)).1 ▸ hn',
+      (finrank_std n k).2.symm.trans (iso_std (leftOctIso_trans ψ φ)).2 ▸ hk'⟩
   · rintro ⟨hn, hk⟩
     let L := stdLeftOctModule n k
-    let m : (Fin n → Octonion) × (Fin k → Octonion) :=
-      (fun i => octBasis ⟨i.1, by omega⟩, fun j => octConj (octBasis ⟨j.1, by omega⟩))
+    have hu : ∀ i' : Fin n, ((fun t => if t = i' then octOne else 0), (0 : Fin k → Octonion)) ∈ assocL L := by
+      intro i' p q
+      apply Prod.ext
+      · funext t
+        by_cases ht : t = i'
+        · subst ht; simp [L, octLeftMod, octLeftLsmul, octLeftFun, octMul_one_right]
+        · simp [L, octLeftMod, octLeftLsmul, octLeftFun, ht, octMul_zero_right]
+      · simp [L, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, octMul_zero_right]
+    have hv : ∀ j' : Fin k, ((0 : Fin n → Octonion), fun t => if t = j' then octOne else 0) ∈ conjAssocL L := by
+      intro j' p q
+      apply Prod.ext
+      · simp [L, octLeftMod, octLeftLsmul, octLeftFun, octMul_zero_right]
+      · funext t
+        by_cases ht : t = j'
+        · subst ht; simp [L, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, octMul_one_right, octConj_mul]
+        · simp [L, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, ht, octMul_zero_right]
+    let m := (∑ i' : Fin n, L.lsmul (octBasis ⟨i'.1, by omega⟩) (fun t => if t = i' then octOne else 0, 0)) +
+          (∑ j' : Fin k, L.lsmul (octBasis ⟨j'.1, by omega⟩) (0, fun t => if t = j' then octOne else 0))
     refine ⟨m, ?_⟩
     rw [eq_top_iff]
     intro x _
     have hsub := cyclicSubmodule_isLeftOctSubmodule L m
     have hm_mem : m ∈ cyclicSubmodule L m := mem_cyclicSubmodule_self L m
-    -- Recover each standard basis vector `e_i^+ = (δ_i · 1, 0)` as `coordP L ⟨i, _⟩ m`
-    -- and `e_j^- = (0, δ_j · 1)` as `coordM L ⟨j, _⟩ m`!
     have heP : ∀ i : Fin n, ((fun i' => if i' = i then octOne else 0), (0 : Fin k → Octonion)) ∈ cyclicSubmodule L m := by
       intro i
-      have hmem := coordP_mem_sub hsub ⟨i.1, by omega⟩ hm_mem
-      have hm_eq : m = (∑ i' : Fin n, L.lsmul (octBasis ⟨i'.1, by omega⟩) (fun t => if t = i' then octOne else 0, 0)) +
-          (∑ j' : Fin k, L.lsmul (octBasis ⟨j'.1, by omega⟩) (0, fun t => if t = j' then octOne else 0)) := by
-        apply Prod.ext
-        · funext t r
-          simp only [m, L, octLeftMod, octLeftLsmul, octLeftFun, LinearMap.coe_mk, AddHom.coe_mk, Prod.fst_add,
-            Prod.fst_sum, Finset.sum_apply, Pi.add_apply, Pi.zero_apply]
-          have h0 : ∑ x : Fin k, (octMul (octBasis ⟨x.1, by omega⟩) 0) r = 0 := by
-            apply Finset.sum_eq_zero; intro x _; simp [octMul_zero_right]
-          rw [h0, add_zero, Finset.sum_eq_single t]
-          · simp [octMul_one_right]
-          · intro b _ hb; simp [Ne.symm hb, octMul_zero_right]
-          · intro h; exact False.elim (h (Finset.mem_univ _))
-        · funext t r
-          simp only [m, L, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, LinearMap.coe_mk, AddHom.coe_mk, Prod.snd_add,
-            Prod.snd_sum, Finset.sum_apply, Pi.add_apply, Pi.zero_apply]
-          have h0 : ∑ x : Fin n, (octMul (octConj (octBasis ⟨x.1, by omega⟩)) 0) r = 0 := by
-            apply Finset.sum_eq_zero; intro x _; simp [octMul_zero_right]
-          rw [h0, zero_add, Finset.sum_eq_single t]
-          · simp [octMul_one_right]
-          · intro b _ hb; simp [Ne.symm hb, octMul_zero_right]
-          · intro h; exact False.elim (h (Finset.mem_univ _))
-      have hcalc : coordP L ⟨i.1, by omega⟩ m = ((fun i' => if i' = i then octOne else 0), 0) := by
-        rw [hm_eq, map_add, map_sum, map_sum]
-        have h1 : ∀ i' : Fin n,
-            coordP L ⟨i.1, by omega⟩ (L.lsmul (octBasis ⟨i'.1, by omega⟩) (fun t => if t = i' then octOne else 0, 0)) =
-              if i' = i then ((fun t => if t = i' then octOne else 0), 0) else 0 := by
-          intro i'
-          have hu : ((fun t => if t = i' then octOne else 0), (0 : Fin k → Octonion)) ∈ assocL L := by
-            intro p q
-            apply Prod.ext
-            · funext t
-              by_cases ht : t = i'
-              · subst ht; simp [L, octLeftMod, octLeftLsmul, octLeftFun, octMul_one_right]
-              · simp [L, octLeftMod, octLeftLsmul, octLeftFun, ht, octMul_zero_right]
-            · simp [L, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, octMul_zero_right]
-          rw [coordP_lsmul_assoc _ hu]
-          by_cases hi' : i' = i
-          · subst hi'; simp [octBasis]
-          · have hne : (⟨i.1, by omega⟩ : Fin 8) ≠ ⟨i'.1, by omega⟩ := fun h => hi' (Fin.ext (congrArg Fin.val h).symm)
-            simp [hi', octBasis, hne]
-        have h2 : ∀ j' : Fin k,
-            coordP L ⟨i.1, by omega⟩ (L.lsmul (octBasis ⟨j'.1, by omega⟩) (0, fun t => if t = j' then octOne else 0)) = 0 := by
-          intro j'
-          have hv : ((0 : Fin n → Octonion), fun t => if t = j' then octOne else 0) ∈ conjAssocL L := by
-            intro p q
-            apply Prod.ext
-            · simp [L, octLeftMod, octLeftLsmul, octLeftFun, octMul_zero_right]
-            · funext t
-              by_cases ht : t = j'
-              · subst ht; simp [L, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, octMul_one_right, octConj_mul]
-              · simp [L, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, ht, octMul_zero_right]
-          exact coordP_lsmul_conj _ hv _
-        simp_rw [h1, h2, Finset.sum_const_zero, add_zero]
-        rw [Finset.sum_eq_single i]
-        · simp
-        · intro b _ hb; simp [hb]
-        · intro h; exact False.elim (h (Finset.mem_univ _))
-      rwa [hcalc] at hmem
+      convert coordP_mem_sub hsub ⟨i.1, by omega⟩ hm_mem using 1
+      simp only [m, map_add, map_sum, coordP_lsmul_assoc _ (hu _), coordP_lsmul_conj _ (hv _)]
+      simp [Fin.val_inj]
     have heM : ∀ j : Fin k, ((0 : Fin n → Octonion), fun j' => if j' = j then octOne else 0) ∈ cyclicSubmodule L m := by
       intro j
-      have hmem := coordM_mem_sub hsub ⟨j.1, by omega⟩ hm_mem
-      have hm_eq : m = (∑ i' : Fin n, L.lsmul (octBasis ⟨i'.1, by omega⟩) (fun t => if t = i' then octOne else 0, 0)) +
-          (∑ j' : Fin k, L.lsmul (octBasis ⟨j'.1, by omega⟩) (0, fun t => if t = j' then octOne else 0)) := by
-        apply Prod.ext
-        · funext t r
-          simp only [m, L, octLeftMod, octLeftLsmul, octLeftFun, LinearMap.coe_mk, AddHom.coe_mk, Prod.fst_add,
-            Prod.fst_sum, Finset.sum_apply, Pi.add_apply, Pi.zero_apply]
-          have h0 : ∑ x : Fin k, (octMul (octBasis ⟨x.1, by omega⟩) 0) r = 0 := by
-            apply Finset.sum_eq_zero; intro x _; simp [octMul_zero_right]
-          rw [h0, add_zero, Finset.sum_eq_single t]
-          · simp [octMul_one_right]
-          · intro b _ hb; simp [Ne.symm hb, octMul_zero_right]
-          · intro h; exact False.elim (h (Finset.mem_univ _))
-        · funext t r
-          simp only [m, L, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, LinearMap.coe_mk, AddHom.coe_mk, Prod.snd_add,
-            Prod.snd_sum, Finset.sum_apply, Pi.add_apply, Pi.zero_apply]
-          have h0 : ∑ x : Fin n, (octMul (octConj (octBasis ⟨x.1, by omega⟩)) 0) r = 0 := by
-            apply Finset.sum_eq_zero; intro x _; simp [octMul_zero_right]
-          rw [h0, zero_add, Finset.sum_eq_single t]
-          · simp [octMul_one_right]
-          · intro b _ hb; simp [Ne.symm hb, octMul_zero_right]
-          · intro h; exact False.elim (h (Finset.mem_univ _))
-      have hcalc : coordM L ⟨j.1, by omega⟩ m = (0, fun j' => if j' = j then octOne else 0) := by
-        rw [hm_eq, map_add, map_sum, map_sum]
-        have h1 : ∀ i' : Fin n,
-            coordM L ⟨j.1, by omega⟩ (L.lsmul (octBasis ⟨i'.1, by omega⟩) (fun t => if t = i' then octOne else 0, 0)) = 0 := by
-          intro i'
-          have hu : ((fun t => if t = i' then octOne else 0), (0 : Fin k → Octonion)) ∈ assocL L := by
-            intro p q
-            apply Prod.ext
-            · funext t
-              by_cases ht : t = i'
-              · subst ht; simp [L, octLeftMod, octLeftLsmul, octLeftFun, octMul_one_right]
-              · simp [L, octLeftMod, octLeftLsmul, octLeftFun, ht, octMul_zero_right]
-            · simp [L, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, octMul_zero_right]
-          exact coordM_lsmul_assoc _ hu _
-        have h2 : ∀ j' : Fin k,
-            coordM L ⟨j.1, by omega⟩ (L.lsmul (octBasis ⟨j'.1, by omega⟩) (0, fun t => if t = j' then octOne else 0)) =
-              if j' = j then (0, fun t => if t = j' then octOne else 0) else 0 := by
-          intro j'
-          have hv : ((0 : Fin n → Octonion), fun t => if t = j' then octOne else 0) ∈ conjAssocL L := by
-            intro p q
-            apply Prod.ext
-            · simp [L, octLeftMod, octLeftLsmul, octLeftFun, octMul_zero_right]
-            · funext t
-              by_cases ht : t = j'
-              · subst ht; simp [L, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, octMul_one_right, octConj_mul]
-              · simp [L, octConjLeftMod, octLeftMod, octLeftLsmul, octLeftFun, ht, octMul_zero_right]
-          rw [coordM_lsmul_conj _ hv]
-          by_cases hj' : j' = j
-          · subst hj'; simp [octBasis]
-          · have hne : (⟨j.1, by omega⟩ : Fin 8) ≠ ⟨j'.1, by omega⟩ := fun h => hj' (Fin.ext (congrArg Fin.val h).symm)
-            simp [hj', octBasis, hne]
-        simp_rw [h1, h2, Finset.sum_const_zero, zero_add]
-        rw [Finset.sum_eq_single j]
-        · simp
-        · intro b _ hb; simp [hb]
-        · intro h; exact False.elim (h (Finset.mem_univ _))
-      rwa [hcalc] at hmem
+      convert coordM_mem_sub hsub ⟨j.1, by omega⟩ hm_mem using 1
+      simp only [m, map_add, map_sum, coordM_lsmul_assoc _ (hu _), coordM_lsmul_conj _ (hv _)]
+      simp [Fin.val_inj]
     have hx_eq : x = (∑ i : Fin n, L.lsmul (x.1 i) ((fun i' => if i' = i then octOne else 0), 0)) +
         (∑ j : Fin k, L.lsmul (octConj (x.2 j)) (0, fun j' => if j' = j then octOne else 0)) := by
       apply Prod.ext
@@ -2452,14 +2137,14 @@ private lemma bimod_conjAssocR_le_sup {M : Type} [AddCommGroup M] [Module ℝ M]
         rw [octMul_basis, octMul_smul_right, octMul_basis, smul_smul, ← Int.cast_mul]
         have hbm : ∀ (a b : Fin 7), b ≠ a →
             (octBasisMul a.succ b.succ).1 * (octBasisMul b.succ (octBasisMul a.succ b.succ).2).1 = 1 ∧
-            (octBasisMul b.succ (octBasisMul a.succ b.succ).2).2 = a.succ := by decide
+            (octBasisMul b.succ (octBasisMul a.succ b.succ).2).2 = a.succ := by decide +kernel
         rw [(hbm k i hik).1, (hbm k i hik).2]; simp
       have hji : octMul j (octBasis i.succ) = -octBasis k.succ := by
         dsimp only [j]
         rw [octMul_basis, octMul_smul_left, octMul_basis, smul_smul, ← Int.cast_mul]
         have hbm : ∀ (a b : Fin 7), b ≠ a →
             (octBasisMul a.succ b.succ).1 * (octBasisMul (octBasisMul a.succ b.succ).2 b.succ).1 = -1 ∧
-            (octBasisMul (octBasisMul a.succ b.succ).2 b.succ).2 = a.succ := by decide
+            (octBasisMul (octBasisMul a.succ b.succ).2 b.succ).2 = a.succ := by decide +kernel
         rw [(hbm k i hik).1, (hbm k i hik).2]; simp
       have hbi := (B.bi_left_mid (octBasis i.succ) j m).trans (B.bi_mid_right (octBasis i.succ) j m)
       rw [hij, ← hm j (octBasis i.succ), hji, map_neg] at hbi
@@ -2517,45 +2202,6 @@ private lemma bimod_conjAssocR_le_sup {M : Type} [AddCommGroup M] [Module ℝ M]
       rw [← hv (octBasis r) (octMul (octBasis k.succ) (octBasis i.succ)),
         ← hv _ (octBasis i.succ), coordM_lsmul_conj _ hv t]
     -- Helper: for explicit `(k, i₁, i₂, t)` where `i₁ ≠ k`, `i₂ ≠ k`, the sum picks out ONLY `r.succ` with opposite signs!
-    have hkill : ∀ (r k i₁ i₂ : Fin 7) (tP tM : Fin 8), i₁ ≠ k → i₂ ≠ k →
-        (∀ s : Fin 8,
-          octMul (octBasis i₁.succ) (octMul (octMul (octBasis k.succ) (octBasis i₁.succ)) (octBasis s)) tP -
-          octMul (octBasis i₂.succ) (octMul (octMul (octBasis k.succ) (octBasis i₂.succ)) (octBasis s)) tP =
-            if s = r.succ then 2 else 0) →
-        (∀ s : Fin 8,
-          octMul (octMul (octBasis s) (octMul (octBasis k.succ) (octBasis i₁.succ))) (octBasis i₁.succ) tM -
-          octMul (octMul (octBasis s) (octMul (octBasis k.succ) (octBasis i₂.succ))) (octBasis i₂.succ) tM =
-            if s = r.succ then 2 else 0) →
-        coordP L r.succ m = 0 ∧ coordM L r.succ m = 0 := by
-      intro r k i₁ i₂ tP tM h1 h2 hcP hcM
-      have heq := hindep k i₁ i₂ h1 h2
-      constructor
-      · have h := congrArg (coordP L tP) heq
-        rw [hcoeffP k i₁ tP, hcoeffP k i₂ tP, ← sub_eq_zero, ← Finset.sum_sub_distrib] at h
-        have hsum : ∑ s : Fin 8,
-            ((octMul (octBasis i₁.succ) (octMul (octMul (octBasis k.succ) (octBasis i₁.succ)) (octBasis s)) tP -
-              octMul (octBasis i₂.succ) (octMul (octMul (octBasis k.succ) (octBasis i₂.succ)) (octBasis s)) tP) • coordP L s m) = 0 := by
-          convert h using 1
-          apply Finset.sum_congr rfl; intro s _; rw [sub_smul]
-        simp_rw [hcP] at hsum
-        rw [Finset.sum_eq_single r.succ] at hsum
-        · simp only [↓reduceIte] at hsum
-          exact (smul_eq_zero.mp hsum).resolve_left (by norm_num)
-        · intro s _ hs; simp [hs]
-        · intro h'; exact False.elim (h' (Finset.mem_univ _))
-      · have h := congrArg (coordM L tM) heq
-        rw [hcoeffM k i₁ tM, hcoeffM k i₂ tM, ← sub_eq_zero, ← Finset.sum_sub_distrib] at h
-        have hsum : ∑ s : Fin 8,
-            ((octMul (octMul (octBasis s) (octMul (octBasis k.succ) (octBasis i₁.succ))) (octBasis i₁.succ) tM -
-              octMul (octMul (octBasis s) (octMul (octBasis k.succ) (octBasis i₂.succ))) (octBasis i₂.succ) tM) • coordM L s m) = 0 := by
-          convert h using 1
-          apply Finset.sum_congr rfl; intro s _; rw [sub_smul]
-        simp_rw [hcM] at hsum
-        rw [Finset.sum_eq_single r.succ] at hsum
-        · simp only [↓reduceIte] at hsum
-          exact (smul_eq_zero.mp hsum).resolve_left (by norm_num)
-        · intro s _ hs; simp [hs]
-        · intro h'; exact False.elim (h' (Finset.mem_univ _))
     -- Wait: check sign ±2 — even cleaner, allow `c ≠ 0` (either `+2` or `-2`)!
     have hkill' : ∀ (r k i₁ i₂ : Fin 7) (tP tM : Fin 8) (cP cM : ℝ), i₁ ≠ k → i₂ ≠ k → cP ≠ 0 → cM ≠ 0 →
         (∀ s : Fin 8,
@@ -2604,8 +2250,8 @@ private lemma bimod_conjAssocR_le_sup {M : Type} [AddCommGroup M] [Module ℝ M]
     let i₁ : Fin 7 := r
     let i₂ : Fin 7 := ⟨(r.1 + 2) % 7, Nat.mod_lt _ (by decide)⟩
     let t : Fin 8 := (octBasisMul k.succ r.succ).2
-    have h1 : i₁ ≠ k := by fin_cases r <;> decide
-    have h2 : i₂ ≠ k := by fin_cases r <;> decide
+    have h1 : i₁ ≠ k := by fin_cases r <;> decide +kernel
+    have h2 : i₂ ≠ k := by fin_cases r <;> decide +kernel
     have hex_c : ∃ cP cM : ℝ, cP ≠ 0 ∧ cM ≠ 0 ∧
         (∀ s : Fin 8,
           octMul (octBasis i₁.succ) (octMul (octMul (octBasis k.succ) (octBasis i₁.succ)) (octBasis s)) t -
@@ -2640,7 +2286,7 @@ private lemma bimod_conjAssocR_le_sup {M : Type} [AddCommGroup M] [Module ℝ M]
             (if t = (octBasisMul i₂.succ (octBasisMul (octBasisMul k.succ i₂.succ).2 s).2).2
               then (octBasisMul k.succ i₂.succ).1 * (octBasisMul (octBasisMul k.succ i₂.succ).2 s).1 *
                 (octBasisMul i₂.succ (octBasisMul (octBasisMul k.succ i₂.succ).2 s).2).1 else 0) =
-            if s = r.succ then (-2 : ℤ) else 0 := by decide
+            if s = r.succ then (-2 : ℤ) else 0 := by decide +kernel
         have hv := congrArg (Int.cast (R := ℝ)) (hval r s)
         simpa [k, i₁, i₂, t, octBasis, Pi.smul_apply, smul_eq_mul, mul_ite, mul_one, mul_zero] using hv
       · intro s
@@ -2664,7 +2310,7 @@ private lemma bimod_conjAssocR_le_sup {M : Type} [AddCommGroup M] [Module ℝ M]
             (if t = (octBasisMul (octBasisMul s (octBasisMul k.succ i₂.succ).2).2 i₂.succ).2
               then (octBasisMul k.succ i₂.succ).1 * (octBasisMul s (octBasisMul k.succ i₂.succ).2).1 *
                 (octBasisMul (octBasisMul s (octBasisMul k.succ i₂.succ).2).2 i₂.succ).1 else 0) =
-            if s = r.succ then (-2 : ℤ) else 0 := by decide
+            if s = r.succ then (-2 : ℤ) else 0 := by decide +kernel
         have hv := congrArg (Int.cast (R := ℝ)) (hval r s)
         simpa [k, i₁, i₂, t, octBasis, Pi.smul_apply, smul_eq_mul, mul_ite, mul_one, mul_zero] using hv
     rcases hex_c with ⟨cP, cM, hcP0, hcM0, hcP, hcM⟩
@@ -3013,31 +2659,8 @@ private lemma main_part4 :
     exact (huniq_formula ⟨L₂, ⟨r1, ro1, ra1⟩, bm1, br1⟩ rfl m p).trans
       (huniq_formula ⟨L₂, ⟨r2, ro2, ra2⟩, bm2, br2⟩ rfl m p).symm
 
-private lemma main_proof :
-    (∀ (M : Type) [AddCommGroup M] [Module ℝ M] (L : LeftOctModule M) (m : M),
-      ∃ n k : ℕ, n ≤ 8 ∧ k ≤ 8 ∧ HasLength L m n k ∧
-        Nonempty (LeftOctIso
-          (subLeftOctModule L (cyclicSubmodule L m) (fun p y hy =>
-            Submodule.mem_sInf.mpr (fun N hN => hN.2 p y (Submodule.mem_sInf.mp hy N hN))))
-          (stdLeftOctModule n k))) ∧
-    (∀ n k : ℕ,
-      (∃ m : (Fin n → Octonion) × (Fin k → Octonion),
-        cyclicSubmodule (stdLeftOctModule n k) m = ⊤) ↔
-      n ≤ 8 ∧ k ≤ 8) ∧
-    (∀ (M : Type) [AddCommGroup M] [Module ℝ M] (B : OctBimodule M),
-      assocL B.leftMod = assocR B.rightMod ∧
-      (∀ p : Octonion, ∀ m ∈ assocL B.leftMod, B.leftMod.lsmul p m = B.rightMod.rsmul m p) ∧
-      conjAssocL B.leftMod = ⊥ ∧
-      conjAssocR B.rightMod = ⊥) ∧
-    (∀ (M : Type) [AddCommGroup M] [Module ℝ M] (L : LeftOctModule M),
-      ((∃ B : OctBimodule M, B.leftMod = L) ↔ conjAssocL L = ⊥) ∧
-      (∀ B₁ B₂ : OctBimodule M, B₁.leftMod = L → B₂.leftMod = L → B₁.rightMod = B₂.rightMod)) :=
-  ⟨main_part1, main_part2,
-    fun _ _ _ B => ⟨bimod_assocL_eq_assocR B, fun p _ hm => bimod_comm_assoc B hm p,
-      (bimod_conjAssoc_eq_bot B).1, (bimod_conjAssoc_eq_bot B).2⟩,
-    main_part4⟩
-
 end OMA.P_arxiv_2006_11822
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_2006_11822.main :=
-  OMA.P_arxiv_2006_11822.main_proof
+  open OMA.P_arxiv_2006_11822 in ⟨main_part1, main_part2, fun _ _ _ B => ⟨bimod_assocL_eq_assocR B,
+    fun p _ hm => bimod_comm_assoc B hm p, bimod_conjAssoc_eq_bot B⟩, main_part4⟩

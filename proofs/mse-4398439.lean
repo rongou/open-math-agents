@@ -2,15 +2,23 @@ import OMAStatements.S_mse_4398439
 
 namespace OMA.P_mse_4398439
 
-private lemma sqrt2_lt : Real.sqrt 2 < 14143 / 10000 := by
+private noncomputable abbrev eS : ℝ := Real.sqrt 2
+private noncomputable abbrev eT : ℝ := 3 * Real.sqrt 2 - 4
+private noncomputable abbrev eK : ℝ := 4 * (3 * Real.sqrt 2 - 4)
+private noncomputable abbrev eN (p q : ℝ) : ℝ := 9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * q
+private noncomputable abbrev eB (p q : ℝ) : ℝ := (8 * p ^ 4 + 384) * q - 64 * p ^ 2
+private noncomputable abbrev eD (p q : ℝ) : ℝ := (p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q)
+
+
+private lemma sqrt2_lt : eS < 14143 / 10000 := by
   rw [Real.sqrt_lt' (by norm_num)]
   norm_num
 
-private lemma gt_sqrt2 : (14142 / 10000 : ℝ) < Real.sqrt 2 := by
+private lemma gt_sqrt2 : (14142 / 10000 : ℝ) < eS := by
   rw [Real.lt_sqrt (by norm_num)]
   norm_num
 
-private lemma three_sqrt2_sub_four_pos : (0 : ℝ) < 3 * Real.sqrt 2 - 4 := by
+private lemma three_sqrt2_sub_four_pos : (0 : ℝ) < eT := by
   have h := gt_sqrt2; linarith
 
 private lemma C1_q19_nonneg (p : ℝ) (hlo : 13 / 10 ≤ p) (hhi : p ≤ 43 / 10) :
@@ -130,54 +138,54 @@ private lemma C1_qp_nonneg (p : ℝ) (hlo : 0 ≤ p) (hhi : p ≤ 7 / 5) :
 
 private lemma case1_pq (p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hpq : 4 * q ≤ p ^ 2)
     (hq19 : q ≤ 19 / 40) :
-    3 * Real.sqrt 2 ≤ p + 2 * Real.sqrt ((p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q)) := by
-  by_cases hpbig : 3 * Real.sqrt 2 ≤ p
-  · have hsqrt : 0 ≤ Real.sqrt ((p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q)) :=
+    3 * eS ≤ p + 2 * Real.sqrt (eD p q) := by
+  by_cases hpbig : 3 * eS ≤ p
+  · have hsqrt : 0 ≤ Real.sqrt (eD p q) :=
       Real.sqrt_nonneg _
     linarith
   · push Not at hpbig
     have hden : 0 < 2 * q ^ 2 + p ^ 2 - 2 * q := by nlinarith
     have hnum : 0 < p ^ 2 - 2 * q + 2 := by nlinarith
-    have hgoal : (3 * Real.sqrt 2 - p) ^ 2 ≤
-        4 * ((p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q)) := by
+    have hgoal : (3 * eS - p) ^ 2 ≤
+        4 * (eD p q) := by
       rw [mul_div_assoc', le_div_iff₀ hden]
       let g : ℝ → ℝ := fun x =>
-        4 * (p ^ 2 - 2 * x + 2) - (3 * Real.sqrt 2 - p) ^ 2 * (2 * x ^ 2 + p ^ 2 - 2 * x)
+        4 * (p ^ 2 - 2 * x + 2) - (3 * eS - p) ^ 2 * (2 * x ^ 2 + p ^ 2 - 2 * x)
       have hg0 : 0 ≤ g 0 := by
         simp only [g]
-        have hs2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-        have hfac : 4 * (p ^ 2 - 2 * 0 + 2) - (3 * Real.sqrt 2 - p) ^ 2 * (2 * 0 ^ 2 + p ^ 2 - 2 * 0) =
-            (p - Real.sqrt 2) ^ 2 * (p * (4 * Real.sqrt 2 - p) + 4) := by
-          have hL : 4 * (p ^ 2 - 2 * 0 + 2) - (3 * Real.sqrt 2 - p) ^ 2 * (2 * 0 ^ 2 + p ^ 2 - 2 * 0) =
-              -p ^ 4 + 6 * p ^ 3 * Real.sqrt 2 - 14 * p ^ 2 + 8 := by
+        have hs2 : eS ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+        have hfac : 4 * (p ^ 2 - 2 * 0 + 2) - (3 * eS - p) ^ 2 * (2 * 0 ^ 2 + p ^ 2 - 2 * 0) =
+            (p - eS) ^ 2 * (p * (4 * eS - p) + 4) := by
+          have hL : 4 * (p ^ 2 - 2 * 0 + 2) - (3 * eS - p) ^ 2 * (2 * 0 ^ 2 + p ^ 2 - 2 * 0) =
+              -p ^ 4 + 6 * p ^ 3 * eS - 14 * p ^ 2 + 8 := by
             linear_combination -9 * p ^ 2 * hs2
-          have hR : (p - Real.sqrt 2) ^ 2 * (p * (4 * Real.sqrt 2 - p) + 4) =
-              -p ^ 4 + 6 * p ^ 3 * Real.sqrt 2 - 14 * p ^ 2 + 8 := by
-            linear_combination (-9 * p ^ 2 + 4 * p * Real.sqrt 2 + 4) * hs2
+          have hR : (p - eS) ^ 2 * (p * (4 * eS - p) + 4) =
+              -p ^ 4 + 6 * p ^ 3 * eS - 14 * p ^ 2 + 8 := by
+            linear_combination (-9 * p ^ 2 + 4 * p * eS + 4) * hs2
           linarith
         rw [hfac]
-        have hsq : 0 ≤ (p - Real.sqrt 2) ^ 2 := sq_nonneg _
-        have hpos2 : 0 ≤ p * (4 * Real.sqrt 2 - p) + 4 := by
-          have h1 : 0 < 4 * Real.sqrt 2 - p := by
+        have hsq : 0 ≤ (p - eS) ^ 2 := sq_nonneg _
+        have hpos2 : 0 ≤ p * (4 * eS - p) + 4 := by
+          have h1 : 0 < 4 * eS - p := by
             have := gt_sqrt2; linarith
           nlinarith
         exact mul_nonneg hsq hpos2
       have hconcave : ∀ u : ℝ, 0 < u → q ≤ u → 0 ≤ g u → 0 ≤ g q := by
         intro u hu hqu hgu
         have hident : u * g q = (u - q) * g 0 + q * g u +
-            2 * (3 * Real.sqrt 2 - p) ^ 2 * u * q * (u - q) := by
+            2 * (3 * eS - p) ^ 2 * u * q * (u - q) := by
           simp only [g]; ring
         have hrhs : 0 ≤ u * g q := by
           rw [hident]
           have h1 : 0 ≤ (u - q) * g 0 := mul_nonneg (by linarith) hg0
           have h2 : 0 ≤ q * g u := mul_nonneg (le_of_lt hq) hgu
-          have h3 : 0 ≤ 2 * (3 * Real.sqrt 2 - p) ^ 2 * u * q * (u - q) := by
+          have h3 : 0 ≤ 2 * (3 * eS - p) ^ 2 * u * q * (u - q) := by
             have h4 : 0 ≤ u - q := by linarith
             positivity
           linarith
         nlinarith
-      have hshi_sub : 0 < 3 * Real.sqrt 2 - p := by linarith
-      have hshi_le : (3 * Real.sqrt 2 - p) ^ 2 ≤ (3 * (14143 / 10000 : ℝ) - p) ^ 2 := by
+      have hshi_sub : 0 < 3 * eS - p := by linarith
+      have hshi_le : (3 * eS - p) ^ 2 ≤ (3 * (14143 / 10000 : ℝ) - p) ^ 2 := by
         have hs := sqrt2_lt
         nlinarith
       have hgq : 0 ≤ g q := by
@@ -187,7 +195,7 @@ private lemma case1_pq (p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hpq : 4 * q ≤ p 
           have hc := C1_qp_nonneg p (le_of_lt hp) hp75
           have hdenp : 0 ≤ p ^ 4 / 8 + p ^ 2 / 2 := by positivity
           have heq : g (p ^ 2 / 4) =
-              4 * (p ^ 2 / 2 + 2) - (3 * Real.sqrt 2 - p) ^ 2 * (p ^ 4 / 8 + p ^ 2 / 2) := by
+              4 * (p ^ 2 / 2 + 2) - (3 * eS - p) ^ 2 * (p ^ 4 / 8 + p ^ 2 / 2) := by
             simp only [g]; ring
           rw [heq]
           nlinarith
@@ -202,28 +210,28 @@ private lemma case1_pq (p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hpq : 4 * q ≤ p 
           nlinarith
       simp only [g] at hgq
       linarith
-    have hsqrt_le : 3 * Real.sqrt 2 - p ≤
-        2 * Real.sqrt ((p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q)) := by
-      have hr : 0 ≤ 2 * Real.sqrt ((p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q)) := by
+    have hsqrt_le : 3 * eS - p ≤
+        2 * Real.sqrt (eD p q) := by
+      have hr : 0 ≤ 2 * Real.sqrt (eD p q) := by
         positivity
-      have hsq : (3 * Real.sqrt 2 - p) ^ 2 ≤
-          (2 * Real.sqrt ((p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q))) ^ 2 := by
+      have hsq : (3 * eS - p) ^ 2 ≤
+          (2 * Real.sqrt (eD p q)) ^ 2 := by
         rw [mul_pow, Real.sq_sqrt (div_nonneg (le_of_lt hnum) (le_of_lt hden))]
         linarith
       nlinarith
     linarith
 
 private lemma ineq6_pq (p q : ℝ) (hp : 0 < p) (hpq : 4 * q ≤ p ^ 2) (hq19 : 19 / 40 ≤ q) :
-    (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * q) / (2 * p ^ 3 * (p ^ 2 + 4)) ≤
-      Real.sqrt ((p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q)) := by
+    (eN p q) / (2 * p ^ 3 * (p ^ 2 + 4)) ≤
+      Real.sqrt (eD p q) := by
   have hden : 0 < 2 * q ^ 2 + p ^ 2 - 2 * q := by nlinarith
   have hnum : 0 < p ^ 2 - 2 * q + 2 := by nlinarith
   have hdenL : 0 < 2 * p ^ 3 * (p ^ 2 + 4) := by positivity
-  by_cases hneg : (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * q) / (2 * p ^ 3 * (p ^ 2 + 4)) ≤ 0
+  by_cases hneg : (eN p q) / (2 * p ^ 3 * (p ^ 2 + 4)) ≤ 0
   · exact le_trans hneg (Real.sqrt_nonneg _)
   · push Not at hneg
-    have hsq : ((9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * q) / (2 * p ^ 3 * (p ^ 2 + 4))) ^ 2 ≤
-        (p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q) := by
+    have hsq : ((eN p q) / (2 * p ^ 3 * (p ^ 2 + 4))) ^ 2 ≤
+        eD p q := by
       rw [div_pow, div_le_div_iff₀ (by positivity) hden]
       set u : ℝ := p ^ 2 - 4 * q
       set v : ℝ := q - 19 / 40
@@ -232,7 +240,7 @@ private lemma ineq6_pq (p q : ℝ) (hp : 0 < p) (hpq : 4 * q ≤ p ^ 2) (hq19 : 
       have hp2 : p ^ 2 = 4 * q + u := by simp only [u]; ring
       have hqv : q = 19 / 40 + v := by simp only [v]; ring
       have hdiff : (p ^ 2 - 2 * q + 2) * (2 * p ^ 3 * (p ^ 2 + 4)) ^ 2 -
-          (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * q) ^ 2 * (2 * q ^ 2 + p ^ 2 - 2 * q) =
+          (eN p q) ^ 2 * (2 * q ^ 2 + p ^ 2 - 2 * q) =
           u * ((u - 5 / 2) ^ 2 * ((4 : ℝ) * u ^ 3 +
     (104 / 5 : ℝ) * u ^ 2 +
     (27999 / 800 : ℝ) * u +
@@ -253,7 +261,7 @@ private lemma ineq6_pq (p q : ℝ) (hp : 0 < p) (hpq : 4 * q ≤ p ^ 2) (hq19 : 
     (133228 / 25 : ℝ) * v ^ 2 +
     (915857 / 500 : ℝ) * v)) := by
         have hstep1 : (p ^ 2 - 2 * q + 2) * (2 * p ^ 3 * (p ^ 2 + 4)) ^ 2 -
-            (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * q) ^ 2 * (2 * q ^ 2 + p ^ 2 - 2 * q) =
+            (eN p q) ^ 2 * (2 * q ^ 2 + p ^ 2 - 2 * q) =
             (p ^ 2 - 4 * q) * (4 * (p ^ 2) ^ 5 + 8 * (p ^ 2) ^ 4 * q - 41 * (p ^ 2) ^ 4 -
               130 * (p ^ 2) ^ 3 * q ^ 2 + 294 * (p ^ 2) ^ 3 * q - 16 * (p ^ 2) ^ 3 +
               200 * (p ^ 2) ^ 2 * q ^ 3 - 232 * (p ^ 2) ^ 2 * q ^ 2 - 160 * (p ^ 2) ^ 2 * q +
@@ -282,15 +290,15 @@ private lemma ineq6_pq (p q : ℝ) (hp : 0 < p) (hpq : 4 * q ≤ p ^ 2) (hq19 : 
     (915857 / 500 : ℝ) * v)) := by
         positivity
       linarith
-    have hsqrt_sq : (Real.sqrt ((p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q))) ^ 2 =
-        (p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q) :=
+    have hsqrt_sq : (Real.sqrt (eD p q)) ^ 2 =
+        eD p q :=
       Real.sq_sqrt (div_nonneg (le_of_lt hnum) (le_of_lt hden))
-    have hsr : 0 ≤ Real.sqrt ((p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q)) :=
+    have hsr : 0 ≤ Real.sqrt (eD p q) :=
       Real.sqrt_nonneg _
     nlinarith
 
 private lemma term4_lb (p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hpq : 4 * q ≤ p ^ 2) :
-    ((8 * p ^ 4 + 384) * q - 64 * p ^ 2) / (p ^ 4 + 16) ^ 2 ≤
+    (eB p q) / (p ^ 4 + 16) ^ 2 ≤
       1 / (p ^ 2 - 2 * q + (p ^ 2 - 2 * q) / q ^ 2) := by
   have hp2q : 0 < p ^ 2 - 2 * q := by nlinarith
   have hq2 : 0 < q ^ 2 := by positivity
@@ -298,49 +306,49 @@ private lemma term4_lb (p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hpq : 4 * q ≤ p 
   have hden2 : 0 < (p ^ 4 + 16) ^ 2 := by positivity
   rw [div_le_div_iff₀ hden2 hden1]
   have hmul : q ^ 2 * (1 * (p ^ 4 + 16) ^ 2 -
-      ((8 * p ^ 4 + 384) * q - 64 * p ^ 2) * (p ^ 2 - 2 * q + (p ^ 2 - 2 * q) / q ^ 2)) =
+      (eB p q) * (p ^ 2 - 2 * q + (p ^ 2 - 2 * q) / q ^ 2)) =
       ((p ^ 2 * q - 4) ^ 2 + 48 * q ^ 2 + 48) * (p ^ 2 - 4 * q) ^ 2 := by
     field_simp; ring
   have hpos : 0 ≤ ((p ^ 2 * q - 4) ^ 2 + 48 * q ^ 2 + 48) * (p ^ 2 - 4 * q) ^ 2 := by positivity
   nlinarith
 
 private lemma ineq7_at_p2div4 (p : ℝ) (hp : 0 < p) :
-    3 * Real.sqrt 2 ≤
-      p + (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * (p ^ 2 / 4)) / (p ^ 3 * (p ^ 2 + 4)) +
-        4 * (3 * Real.sqrt 2 - 4) * ((8 * p ^ 4 + 384) * (p ^ 2 / 4) - 64 * p ^ 2) /
+    3 * eS ≤
+      p + (eN p (p ^ 2 / 4)) / (p ^ 3 * (p ^ 2 + 4)) +
+        4 * (eT) * (eB p (p ^ 2 / 4)) /
           (p ^ 4 + 16) ^ 2 := by
   have hden1 : 0 < p ^ 3 * (p ^ 2 + 4) := by positivity
   have hden2 : 0 < (p ^ 4 + 16) ^ 2 := by positivity
   have hden : 0 < p * (p ^ 4 + 16) := by positivity
   have hident :
-      p + (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * (p ^ 2 / 4)) / (p ^ 3 * (p ^ 2 + 4)) +
-        4 * (3 * Real.sqrt 2 - 4) * ((8 * p ^ 4 + 384) * (p ^ 2 / 4) - 64 * p ^ 2) /
-          (p ^ 4 + 16) ^ 2 - 3 * Real.sqrt 2 =
+      p + (eN p (p ^ 2 / 4)) / (p ^ 3 * (p ^ 2 + 4)) +
+        4 * (eT) * (eB p (p ^ 2 / 4)) /
+          (p ^ 4 + 16) ^ 2 - 3 * eS =
       (p - 2) ^ 2 *
-        (p ^ 4 + (4 - 3 * Real.sqrt 2) * p ^ 3 + (16 - 12 * Real.sqrt 2) * p ^ 2 +
-          (16 - 12 * Real.sqrt 2) * p + 16) / (p * (p ^ 4 + 16)) := by
+        (p ^ 4 + (4 - 3 * eS) * p ^ 3 + (16 - 12 * eS) * p ^ 2 +
+          (16 - 12 * eS) * p + 16) / (p * (p ^ 4 + 16)) := by
     have hne1 : p ^ 3 * (p ^ 2 + 4) ≠ 0 := ne_of_gt hden1
     have hne2 : (p ^ 4 + 16) ^ 2 ≠ 0 := ne_of_gt hden2
     have hne3 : p * (p ^ 4 + 16) ≠ 0 := ne_of_gt hden
     field_simp; ring
-  have hquart : 0 ≤ p ^ 4 + (4 - 3 * Real.sqrt 2) * p ^ 3 + (16 - 12 * Real.sqrt 2) * p ^ 2 +
-      (16 - 12 * Real.sqrt 2) * p + 16 := by
+  have hquart : 0 ≤ p ^ 4 + (4 - 3 * eS) * p ^ 3 + (16 - 12 * eS) * p ^ 2 +
+      (16 - 12 * eS) * p + 16 := by
     have hs := sqrt2_lt
-    have h1 : 4 - 3 * Real.sqrt 2 ≥ -(1 / 4 : ℝ) := by linarith
-    have h2 : 16 - 12 * Real.sqrt 2 ≥ -(1 : ℝ) := by linarith
+    have h1 : 4 - 3 * eS ≥ -(1 / 4 : ℝ) := by linarith
+    have h2 : 16 - 12 * eS ≥ -(1 : ℝ) := by linarith
     have hp3 : 0 ≤ p ^ 3 := by positivity
     have hp2 : 0 ≤ p ^ 2 := by positivity
     have hlb : p ^ 4 - (1 / 4 : ℝ) * p ^ 3 - p ^ 2 - p + 16 ≤
-        p ^ 4 + (4 - 3 * Real.sqrt 2) * p ^ 3 + (16 - 12 * Real.sqrt 2) * p ^ 2 +
-          (16 - 12 * Real.sqrt 2) * p + 16 := by nlinarith
+        p ^ 4 + (4 - 3 * eS) * p ^ 3 + (16 - 12 * eS) * p ^ 2 +
+          (16 - 12 * eS) * p + 16 := by nlinarith
     have hpos : 0 ≤ p ^ 4 - (1 / 4 : ℝ) * p ^ 3 - p ^ 2 - p + 16 := by
       have : p ^ 4 - (1 / 4 : ℝ) * p ^ 3 - p ^ 2 - p + 16 =
           (p ^ 2 - p / 8 - 1) ^ 2 + (63 / 64 : ℝ) * (p - 40 / 63) ^ 2 + 920 / 63 := by ring
       rw [this]; positivity
     linarith
   have hnonneg : 0 ≤ (p - 2) ^ 2 *
-      (p ^ 4 + (4 - 3 * Real.sqrt 2) * p ^ 3 + (16 - 12 * Real.sqrt 2) * p ^ 2 +
-        (16 - 12 * Real.sqrt 2) * p + 16) / (p * (p ^ 4 + 16)) :=
+      (p ^ 4 + (4 - 3 * eS) * p ^ 3 + (16 - 12 * eS) * p ^ 2 +
+        (16 - 12 * eS) * p + 16) / (p * (p ^ 4 + 16)) :=
     div_nonneg (mul_nonneg (sq_nonneg _) hquart) (le_of_lt hden)
   linarith
 
@@ -415,22 +423,22 @@ private lemma P7_hi_nonneg (p : ℝ) (hp17 : 17 / 10 ≤ p) :
 
 private lemma P7_clear_eq (p : ℝ) :
     50000 * p ^ 3 * (p ^ 2 + 4) * (p ^ 4 + 16) ^ 2 * (p - 3 * (14143 / 10000)) +
-    50000 * (p ^ 4 + 16) ^ 2 * (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * (19 / 40)) +
+    50000 * (p ^ 4 + 16) ^ 2 * (eN p (19 / 40)) +
     50000 * p ^ 3 * (p ^ 2 + 4) * (4 * (3 * (14143 / 10000) - 4) *
       ((8 * p ^ 4 + 384) * (19 / 40) - 64 * p ^ 2)) = P7_poly p := by
   simp only [P7_poly]; ring
 
 private lemma ineq7_at_19div40 (p : ℝ) (hp13 : 13 / 10 ≤ p) :
-    3 * Real.sqrt 2 ≤
-      p + (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
-        4 * (3 * Real.sqrt 2 - 4) * ((8 * p ^ 4 + 384) * (19 / 40 : ℝ) - 64 * p ^ 2) /
+    3 * eS ≤
+      p + (eN p (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
+        4 * (eT) * (eB p (19 / 40 : ℝ)) /
           (p ^ 4 + 16) ^ 2 := by
   have hp : 0 < p := by linarith
   have hden1 : 0 < p ^ 3 * (p ^ 2 + 4) := by positivity
   have hden2 : 0 < (p ^ 4 + 16) ^ 2 := by positivity
   have hcoeff_s2 :
-      12 * ((8 * p ^ 4 + 384) * (19 / 40 : ℝ) - 64 * p ^ 2) / (p ^ 4 + 16) ^ 2 - 3 ≤ 0 := by
-    have hfac : 12 * ((8 * p ^ 4 + 384) * (19 / 40 : ℝ) - 64 * p ^ 2) / (p ^ 4 + 16) ^ 2 - 3 =
+      12 * (eB p (19 / 40 : ℝ)) / (p ^ 4 + 16) ^ 2 - 3 ≤ 0 := by
+    have hfac : 12 * (eB p (19 / 40 : ℝ)) / (p ^ 4 + 16) ^ 2 - 3 =
         -(3 * (5 * p ^ 8 + 84 * p ^ 4 + 1280 * p ^ 2 - 2368)) / (5 * (p ^ 4 + 16) ^ 2) := by
       have hne : (p ^ 4 + 16) ^ 2 ≠ 0 := ne_of_gt hden2
       field_simp; ring
@@ -443,39 +451,39 @@ private lemma ineq7_at_19div40 (p : ℝ) (hp13 : 13 / 10 ≤ p) :
     rw [neg_div]
     linarith [div_nonneg hnum_pos (le_of_lt hden_pos)]
   have hstep_s2 :
-      p + (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
-        4 * (3 * (14143 / 10000 : ℝ) - 4) * ((8 * p ^ 4 + 384) * (19 / 40 : ℝ) - 64 * p ^ 2) /
+      p + (eN p (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
+        4 * (3 * (14143 / 10000 : ℝ) - 4) * (eB p (19 / 40 : ℝ)) /
           (p ^ 4 + 16) ^ 2 - 3 * (14143 / 10000 : ℝ) ≤
-      p + (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
-        4 * (3 * Real.sqrt 2 - 4) * ((8 * p ^ 4 + 384) * (19 / 40 : ℝ) - 64 * p ^ 2) /
-          (p ^ 4 + 16) ^ 2 - 3 * Real.sqrt 2 := by
+      p + (eN p (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
+        4 * (eT) * (eB p (19 / 40 : ℝ)) /
+          (p ^ 4 + 16) ^ 2 - 3 * eS := by
     have hdiff :
-        (p + (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
-          4 * (3 * Real.sqrt 2 - 4) * ((8 * p ^ 4 + 384) * (19 / 40 : ℝ) - 64 * p ^ 2) /
-            (p ^ 4 + 16) ^ 2 - 3 * Real.sqrt 2) -
-        (p + (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
-          4 * (3 * (14143 / 10000 : ℝ) - 4) * ((8 * p ^ 4 + 384) * (19 / 40 : ℝ) - 64 * p ^ 2) /
+        (p + (eN p (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
+          4 * (eT) * (eB p (19 / 40 : ℝ)) /
+            (p ^ 4 + 16) ^ 2 - 3 * eS) -
+        (p + (eN p (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
+          4 * (3 * (14143 / 10000 : ℝ) - 4) * (eB p (19 / 40 : ℝ)) /
             (p ^ 4 + 16) ^ 2 - 3 * (14143 / 10000 : ℝ)) =
-        (Real.sqrt 2 - 14143 / 10000) *
-          (12 * ((8 * p ^ 4 + 384) * (19 / 40 : ℝ) - 64 * p ^ 2) / (p ^ 4 + 16) ^ 2 - 3) := by ring
+        (eS - 14143 / 10000) *
+          (12 * (eB p (19 / 40 : ℝ)) / (p ^ 4 + 16) ^ 2 - 3) := by ring
     have hs := sqrt2_lt
-    have hprod : 0 ≤ (Real.sqrt 2 - 14143 / 10000) *
-        (12 * ((8 * p ^ 4 + 384) * (19 / 40 : ℝ) - 64 * p ^ 2) / (p ^ 4 + 16) ^ 2 - 3) :=
+    have hprod : 0 ≤ (eS - 14143 / 10000) *
+        (12 * (eB p (19 / 40 : ℝ)) / (p ^ 4 + 16) ^ 2 - 3) :=
       mul_nonneg_of_nonpos_of_nonpos (by linarith) hcoeff_s2
     linarith
   have hrat : 0 ≤
-      p + (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
-        4 * (3 * (14143 / 10000 : ℝ) - 4) * ((8 * p ^ 4 + 384) * (19 / 40 : ℝ) - 64 * p ^ 2) /
+      p + (eN p (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
+        4 * (3 * (14143 / 10000 : ℝ) - 4) * (eB p (19 / 40 : ℝ)) /
           (p ^ 4 + 16) ^ 2 - 3 * (14143 / 10000 : ℝ) := by
     have hbigden : 0 < 50000 * p ^ 3 * (p ^ 2 + 4) * (p ^ 4 + 16) ^ 2 := by positivity
     suffices hnum : 0 ≤ 50000 * p ^ 3 * (p ^ 2 + 4) * (p ^ 4 + 16) ^ 2 *
-        (p + (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
-          4 * (3 * (14143 / 10000 : ℝ) - 4) * ((8 * p ^ 4 + 384) * (19 / 40 : ℝ) - 64 * p ^ 2) /
+        (p + (eN p (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
+          4 * (3 * (14143 / 10000 : ℝ) - 4) * (eB p (19 / 40 : ℝ)) /
             (p ^ 4 + 16) ^ 2 - 3 * (14143 / 10000 : ℝ)) by
       nlinarith
     have hclear : 50000 * p ^ 3 * (p ^ 2 + 4) * (p ^ 4 + 16) ^ 2 *
-        (p + (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
-          4 * (3 * (14143 / 10000 : ℝ) - 4) * ((8 * p ^ 4 + 384) * (19 / 40 : ℝ) - 64 * p ^ 2) /
+        (p + (eN p (19 / 40 : ℝ)) / (p ^ 3 * (p ^ 2 + 4)) +
+          4 * (3 * (14143 / 10000 : ℝ) - 4) * (eB p (19 / 40 : ℝ)) /
             (p ^ 4 + 16) ^ 2 - 3 * (14143 / 10000 : ℝ)) = P7_poly p := by
       have hne1 : p ^ 3 * (p ^ 2 + 4) ≠ 0 := ne_of_gt hden1
       have hne2 : (p ^ 4 + 16) ^ 2 ≠ 0 := ne_of_gt hden2
@@ -488,45 +496,45 @@ private lemma ineq7_at_19div40 (p : ℝ) (hp13 : 13 / 10 ≤ p) :
   linarith
 
 private lemma main_pq (p q : ℝ) (hp : 0 < p) (hq : 0 < q) (hpq : 4 * q ≤ p ^ 2) :
-    3 * Real.sqrt 2 ≤
-      p + 2 * Real.sqrt ((p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q)) +
-        4 * (3 * Real.sqrt 2 - 4) / (p ^ 2 - 2 * q + (p ^ 2 - 2 * q) / q ^ 2) := by
+    3 * eS ≤
+      p + 2 * Real.sqrt (eD p q) +
+        4 * (eT) / (p ^ 2 - 2 * q + (p ^ 2 - 2 * q) / q ^ 2) := by
   by_cases hq19 : q ≤ 19 / 40
   · have h1 := case1_pq p q hp hq hpq hq19
-    have h4pos : 0 < 4 * (3 * Real.sqrt 2 - 4) := by have := three_sqrt2_sub_four_pos; linarith
+    have h4pos : 0 < 4 * (eT) := by have := three_sqrt2_sub_four_pos; linarith
     have hp2q : 0 < p ^ 2 - 2 * q := by nlinarith
     have hden : 0 < p ^ 2 - 2 * q + (p ^ 2 - 2 * q) / q ^ 2 := by positivity
-    have hterm : 0 ≤ 4 * (3 * Real.sqrt 2 - 4) / (p ^ 2 - 2 * q + (p ^ 2 - 2 * q) / q ^ 2) :=
+    have hterm : 0 ≤ 4 * (eT) / (p ^ 2 - 2 * q + (p ^ 2 - 2 * q) / q ^ 2) :=
       div_nonneg (le_of_lt h4pos) (le_of_lt hden)
     linarith
   · push Not at hq19
     have h6 := ineq6_pq p q hp hpq (le_of_lt hq19)
     have h4 := term4_lb p q hp hq hpq
-    have h4c : 0 < 4 * (3 * Real.sqrt 2 - 4) := by have := three_sqrt2_sub_four_pos; linarith
+    have h4c : 0 < 4 * (eT) := by have := three_sqrt2_sub_four_pos; linarith
     have hterm4 :
-        4 * (3 * Real.sqrt 2 - 4) * (((8 * p ^ 4 + 384) * q - 64 * p ^ 2) / (p ^ 4 + 16) ^ 2) ≤
-        4 * (3 * Real.sqrt 2 - 4) / (p ^ 2 - 2 * q + (p ^ 2 - 2 * q) / q ^ 2) := by
+        4 * (eT) * ((eB p q) / (p ^ 4 + 16) ^ 2) ≤
+        4 * (eT) / (p ^ 2 - 2 * q + (p ^ 2 - 2 * q) / q ^ 2) := by
       have hmul := mul_le_mul_of_nonneg_left h4 (le_of_lt h4c)
       rwa [mul_one_div] at hmul
     have hp13 : 13 / 10 ≤ p := by nlinarith
     have hlo := ineq7_at_19div40 p hp13
     have hhi := ineq7_at_p2div4 p hp
     let L : ℝ → ℝ := fun x =>
-      p + (9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * x) / (p ^ 3 * (p ^ 2 + 4)) +
-        4 * (3 * Real.sqrt 2 - 4) * ((8 * p ^ 4 + 384) * x - 64 * p ^ 2) / (p ^ 4 + 16) ^ 2
+      p + (eN p x) / (p ^ 3 * (p ^ 2 + 4)) +
+        4 * (eT) * (eB p x) / (p ^ 4 + 16) ^ 2
     have hlin : (p ^ 2 / 4 - 19 / 40) * L q =
         (p ^ 2 / 4 - q) * L (19 / 40) + (q - 19 / 40) * L (p ^ 2 / 4) := by
       simp only [L]; ring
     have hspan : 0 < p ^ 2 / 4 - 19 / 40 := by linarith
-    have hLq : 3 * Real.sqrt 2 ≤ L q := by
-      have h1 : (p ^ 2 / 4 - q) * (3 * Real.sqrt 2) ≤ (p ^ 2 / 4 - q) * L (19 / 40) :=
+    have hLq : 3 * eS ≤ L q := by
+      have h1 : (p ^ 2 / 4 - q) * (3 * eS) ≤ (p ^ 2 / 4 - q) * L (19 / 40) :=
         mul_le_mul_of_nonneg_left hlo (by linarith)
-      have h2 : (q - 19 / 40) * (3 * Real.sqrt 2) ≤ (q - 19 / 40) * L (p ^ 2 / 4) :=
+      have h2 : (q - 19 / 40) * (3 * eS) ≤ (q - 19 / 40) * L (p ^ 2 / 4) :=
         mul_le_mul_of_nonneg_left hhi (by linarith)
       nlinarith
     have hL_eq : L q =
-        p + 2 * ((9 * p ^ 4 + 8 * p ^ 2 + (32 - 20 * p ^ 2) * q) / (2 * p ^ 3 * (p ^ 2 + 4))) +
-          4 * (3 * Real.sqrt 2 - 4) * (((8 * p ^ 4 + 384) * q - 64 * p ^ 2) / (p ^ 4 + 16) ^ 2) := by
+        p + 2 * ((eN p q) / (2 * p ^ 3 * (p ^ 2 + 4))) +
+          4 * (eT) * ((eB p q) / (p ^ 4 + 16) ^ 2) := by
       have hne1 : p ^ 3 * (p ^ 2 + 4) ≠ 0 := by positivity
       have hne2 : (p ^ 4 + 16) ^ 2 ≠ 0 := by positivity
       simp only [L]; field_simp
@@ -536,9 +544,9 @@ private lemma ordered_case (a b c d : ℝ)
     (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) (hd : 0 < d)
     (hab : b ≤ a) (hbc : c ≤ b) (hcd : d ≤ c)
     (hsum : 1 / (1 + a) + 1 / (1 + b) + 1 / (1 + c) + 1 / (1 + d) = 2) :
-    3 * Real.sqrt 2 ≤
+    3 * eS ≤
       1 / Real.sqrt a + 1 / Real.sqrt b + 1 / Real.sqrt c + 1 / Real.sqrt d +
-        4 * (3 * Real.sqrt 2 - 4) / (a + b + c + d) := by
+        4 * (eT) / (a + b + c + d) := by
   have hac : 1 ≤ a * c := by
     have h1 : 1 / (1 + a) ≤ 1 / (1 + b) := one_div_le_one_div_of_le (by linarith) (by linarith)
     have h2 : 1 / (1 + c) ≤ 1 / (1 + d) := one_div_le_one_div_of_le (by linarith) (by linarith)
@@ -660,7 +668,7 @@ private lemma ordered_case (a b c d : ℝ)
   have hxd2 : d = 1 / xd ^ 2 := by
     simp only [xd, one_div, inv_pow, inv_inv, Real.sq_sqrt (le_of_lt hd)]
   have hrad : (2 * a * d + a + d) / (a + d + 2) =
-      (p ^ 2 - 2 * q + 2) / (2 * q ^ 2 + p ^ 2 - 2 * q) := by
+      eD p q := by
     have hne_a : xa ≠ 0 := ne_of_gt hxa
     have hne_d : xd ≠ 0 := ne_of_gt hxd
     have hne1 : a + d + 2 ≠ 0 := by linarith
@@ -675,9 +683,9 @@ private lemma ordered_case (a b c d : ℝ)
     rw [hxa2, hxd2]
     simp only [p, q]
     field_simp; ring
-  have h4pos : 0 < 4 * (3 * Real.sqrt 2 - 4) := by have := three_sqrt2_sub_four_pos; linarith
-  have hterm4 : 4 * (3 * Real.sqrt 2 - 4) / (a + d + 1 / a + 1 / d) ≤
-      4 * (3 * Real.sqrt 2 - 4) / (a + b + c + d) := by
+  have h4pos : 0 < 4 * (eT) := by have := three_sqrt2_sub_four_pos; linarith
+  have hterm4 : 4 * (eT) / (a + d + 1 / a + 1 / d) ≤
+      4 * (eT) / (a + b + c + d) := by
     exact div_le_div_of_nonneg_left (le_of_lt h4pos) (by linarith) (by linarith)
   have hmain := main_pq p q hp hq hpq
   rw [← hrad, ← hden_eq] at hmain
@@ -738,29 +746,29 @@ private theorem main_proof : type_of% @OMA.S_mse_4398439.main := by
     0 < a → 0 < b → 0 < c → 0 < d →
       1 / (1 + a) + 1 / (1 + b) + 1 / (1 + c) + 1 / (1 + d) = 2 →
       1 / Real.sqrt a + 1 / Real.sqrt b + 1 / Real.sqrt c + 1 / Real.sqrt d +
-        4 * (3 * Real.sqrt 2 - 4) / (a + b + c + d) ≥ 3 * Real.sqrt 2
+        4 * (eT) / (a + b + c + d) ≥ 3 * eS
   change ∀ a b c d, P a b c d
   apply sort4
   · intro a b c d h ha hb hc hd hs
     have h' := h hb ha hc hd (by linarith)
     have heq : 1 / Real.sqrt b + 1 / Real.sqrt a + 1 / Real.sqrt c + 1 / Real.sqrt d +
-        4 * (3 * Real.sqrt 2 - 4) / (b + a + c + d) =
+        4 * (eT) / (b + a + c + d) =
         1 / Real.sqrt a + 1 / Real.sqrt b + 1 / Real.sqrt c + 1 / Real.sqrt d +
-        4 * (3 * Real.sqrt 2 - 4) / (a + b + c + d) := by ring
+        4 * (eT) / (a + b + c + d) := by ring
     linarith
   · intro a b c d h ha hb hc hd hs
     have h' := h ha hc hb hd (by linarith)
     have heq : 1 / Real.sqrt a + 1 / Real.sqrt c + 1 / Real.sqrt b + 1 / Real.sqrt d +
-        4 * (3 * Real.sqrt 2 - 4) / (a + c + b + d) =
+        4 * (eT) / (a + c + b + d) =
         1 / Real.sqrt a + 1 / Real.sqrt b + 1 / Real.sqrt c + 1 / Real.sqrt d +
-        4 * (3 * Real.sqrt 2 - 4) / (a + b + c + d) := by ring
+        4 * (eT) / (a + b + c + d) := by ring
     linarith
   · intro a b c d h ha hb hc hd hs
     have h' := h ha hb hd hc (by linarith)
     have heq : 1 / Real.sqrt a + 1 / Real.sqrt b + 1 / Real.sqrt d + 1 / Real.sqrt c +
-        4 * (3 * Real.sqrt 2 - 4) / (a + b + d + c) =
+        4 * (eT) / (a + b + d + c) =
         1 / Real.sqrt a + 1 / Real.sqrt b + 1 / Real.sqrt c + 1 / Real.sqrt d +
-        4 * (3 * Real.sqrt 2 - 4) / (a + b + c + d) := by ring
+        4 * (eT) / (a + b + c + d) := by ring
     linarith
   · intro a b c d hab hbc hcd ha hb hc hd hs
     exact ordered_case a b c d ha hb hc hd hab hbc hcd hs

@@ -1,9 +1,9 @@
 import OMAStatements.S_mo_485367
 import Mathlib
 
-open OMA.S_mo_485367
+open Finset OMA.S_mo_485367
 
-private theorem embedBranchSets {U V : Type} (H : SimpleGraph U) (G : SimpleGraph V)
+private theorem e {U V : Type} (H : SimpleGraph U) (G : SimpleGraph V)
     (h : BranchMinor H G) : ∃ f : U ↪ BranchSet G,
       ∀ ⦃i j⦄, H.Adj i j → (hadwigerGraph G).Adj (f i) (f j) := by
   obtain ⟨W, hc, hd, he⟩ := h
@@ -20,17 +20,16 @@ private theorem embedBranchSets {U V : Type} (H : SimpleGraph U) (G : SimpleGrap
 
 theorem OMA.solution : type_of% @OMA.S_mo_485367.main := by
   classical
-  refine ⟨fun H G h => embedBranchSets H G h, ?_⟩
+  refine ⟨e, ?_⟩
   intro V _ G n
   constructor
   · intro h
-    obtain ⟨f, hf⟩ := embedBranchSets _ G h
-    refine ⟨Finset.univ.map f, by simp, ?_⟩
+    obtain ⟨f, hf⟩ := e _ G h
+    refine ⟨univ.map f, by simp, ?_⟩
     intro a ha b hb hab
-    obtain ⟨i, _, rfl⟩ := Finset.mem_map.mp (show a ∈ Finset.univ.map f from ha)
-    obtain ⟨j, _, rfl⟩ := Finset.mem_map.mp (show b ∈ Finset.univ.map f from hb)
-    apply hf
-    simpa using (fun h : i = j => hab (congrArg f h))
+    obtain ⟨i, _, rfl⟩ := mem_map.mp ha
+    obtain ⟨j, _, rfl⟩ := mem_map.mp hb
+    exact hf (fun h => hab (congrArg f h))
   · rintro ⟨C, hcard, hcl⟩
     let e : Fin n ≃ {x // x ∈ C} := (Fintype.equivFinOfCardEq (by simpa using hcard)).symm
     let f : Fin n → BranchSet G := fun i => (e i).1

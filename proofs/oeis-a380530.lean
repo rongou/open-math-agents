@@ -6,17 +6,17 @@ open OMA.S_oeis_a380530
 
 /-! Step 1: Primorials and congruence invariance of primorial digits -/
 
-private lemma radix_prime (j : ℕ) : (radix j).Prime :=
+lemma radix_prime (j : ℕ) : (radix j).Prime :=
   Nat.nth_mem_of_infinite Nat.infinite_setOfPred_prime j
 
-private lemma radix_strictMono : StrictMono radix :=
+lemma radix_strictMono : StrictMono radix :=
   Nat.nth_strictMono Nat.infinite_setOfPred_prime
 
-private lemma radix_zero : radix 0 = 2 := Nat.nth_prime_zero_eq_two
-private lemma radix_one : radix 1 = 3 := Nat.nth_prime_one_eq_three
-private lemma radix_two : radix 2 = 5 := Nat.nth_prime_two_eq_five
+lemma radix_zero : radix 0 = 2 := Nat.nth_prime_zero_eq_two
+lemma radix_one : radix 1 = 3 := Nat.nth_prime_one_eq_three
+lemma radix_two : radix 2 = 5 := Nat.nth_prime_two_eq_five
 
-private lemma radix_ge_seven {k : ℕ} (hk : 3 ≤ k) : 7 ≤ radix k := by
+lemma radix_ge_seven {k : ℕ} (hk : 3 ≤ k) : 7 ≤ radix k := by
   have h5 : 5 < radix k := by
     rw [← radix_two]
     exact radix_strictMono (by omega)
@@ -27,46 +27,45 @@ private lemma radix_ge_seven {k : ℕ} (hk : 3 ≤ k) : 7 ≤ radix k := by
     exact absurd hp (by decide)
   omega
 
-private lemma radix_odd {k : ℕ} (hk : 3 ≤ k) : radix k % 2 = 1 := by
+lemma radix_odd {k : ℕ} (hk : 3 ≤ k) : radix k % 2 = 1 := by
   have h7 := radix_ge_seven hk
   have hp := radix_prime k
   rcases hp.eq_two_or_odd with h2 | hodd
   · omega
   · exact hodd
 
-private lemma place_zero : place 0 = 1 := by
-  simp [place]
+lemma place_zero : place 0 = 1 := by tauto
 
-private lemma place_succ (j : ℕ) : place (j + 1) = place j * radix j := by
+lemma place_succ (j : ℕ) : place (j + 1) = place j * radix j := by
   simp [place, Finset.prod_range_succ]
 
-private lemma place_one : place 1 = 2 := by
+lemma place_one : place 1 = 2 := by
   rw [place_succ, place_zero, radix_zero, one_mul]
 
-private lemma place_two : place 2 = 6 := by
+lemma place_two : place 2 = 6 := by
   rw [place_succ, place_one, radix_one]
 
-private lemma place_three : place 3 = 30 := by
+lemma place_three : place 3 = 30 := by
   rw [place_succ, place_two, radix_two]
 
-private lemma place_pos (j : ℕ) : 0 < place j := by
+lemma place_pos (j : ℕ) : 0 < place j := by
   apply Finset.prod_pos
   intro i _
   exact (radix_prime i).pos
 
-private lemma place_dvd_place {j k : ℕ} (h : j ≤ k) : place j ∣ place k :=
+lemma place_dvd_place {j k : ℕ} (h : j ≤ k) : place j ∣ place k :=
   Finset.prod_dvd_prod_of_subset _ _ _ (Finset.range_mono h)
 
-private lemma place_le_place {j k : ℕ} (h : j ≤ k) : place j ≤ place k :=
+lemma place_le_place {j k : ℕ} (h : j ≤ k) : place j ≤ place k :=
   Nat.le_of_dvd (place_pos k) (place_dvd_place h)
 
-private lemma digit_mod_place_succ (m j : ℕ) :
+lemma digit_mod_place_succ (m j : ℕ) :
     digit m j = digit (m % place (j + 1)) j := by
   unfold digit
   have hPpos : 0 < place j := place_pos j
   have hdiv : m = m % place (j + 1) + (m / place (j + 1)) * place (j + 1) := by
     have h := Nat.div_add_mod m (place (j + 1))
-    linarith
+    grind
   have hquot : m / place j = (m % place (j + 1)) / place j + (m / place (j + 1)) * radix j := by
     conv_lhs => rw [hdiv, place_succ]
     have hrew : m % (place j * radix j) + m / (place j * radix j) * (place j * radix j) =
@@ -74,11 +73,11 @@ private lemma digit_mod_place_succ (m j : ℕ) :
     rw [hrew, Nat.add_mul_div_right _ _ hPpos, ← place_succ]
   rw [hquot, Nat.add_mul_mod_self_right]
 
-private lemma digit_congr {m m' j : ℕ} (h : m ≡ m' [MOD place (j + 1)]) :
+lemma digit_congr {m m' j : ℕ} (h : m ≡ m' [MOD place (j + 1)]) :
     digit m j = digit m' j := by
   rw [digit_mod_place_succ m j, digit_mod_place_succ m' j, h]
 
-private lemma digit_of_modEq_one {m k j : ℕ} (h : m ≡ 1 [MOD place k]) (hj : j < k) :
+lemma digit_of_modEq_one {m k j : ℕ} (h : m ≡ 1 [MOD place k]) (hj : j < k) :
     digit m j = if j = 0 then 1 else 0 := by
   have hmod : m ≡ 1 [MOD place (j + 1)] := h.of_dvd (place_dvd_place hj)
   rw [digit_congr hmod]
@@ -94,7 +93,7 @@ private lemma digit_of_modEq_one {m k j : ℕ} (h : m ≡ 1 [MOD place k]) (hj :
     have hdiv : 1 / place j = 0 := Nat.div_eq_of_lt (by omega)
     rw [hdiv, Nat.zero_mod]
 
-private lemma digit_of_modEq_two {m k j : ℕ} (h : m ≡ 2 [MOD place k]) (hj : j < k) :
+lemma digit_of_modEq_two {m k j : ℕ} (h : m ≡ 2 [MOD place k]) (hj : j < k) :
     digit m j = if j = 1 then 1 else 0 := by
   have hmod : m ≡ 2 [MOD place (j + 1)] := h.of_dvd (place_dvd_place hj)
   rw [digit_congr hmod]
@@ -114,19 +113,17 @@ private lemma digit_of_modEq_two {m k j : ℕ} (h : m ≡ 2 [MOD place k]) (hj :
       have hdiv : 2 / place j = 0 := Nat.div_eq_of_lt (by omega)
       rw [hdiv, Nat.zero_mod]
 
-private lemma digit_of_modEq_two_add_mul {m k d : ℕ} (hk : 3 ≤ k)
+lemma digit_of_modEq_two_add_mul {m k d : ℕ} (hk : 3 ≤ k)
     (h : m ≡ 2 + d * place k [MOD place (k + 1)]) :
     digit m k = d % radix k := by
   set r := d % radix k
   have hd : d = r + (d / radix k) * radix k := by
     have := Nat.div_add_mod d (radix k)
-    dsimp only [r]
-    linarith
+    grind
   have hmod : 2 + d * place k ≡ 2 + r * place k [MOD place (k + 1)] := by
     have heq : 2 + d * place k = (2 + r * place k) + (d / radix k) * place (k + 1) := by
       rw [place_succ]
-      conv_lhs => rw [hd]
-      ring
+      grind
     rw [Nat.ModEq, heq, Nat.add_mul_mod_self_right]
   rw [digit_congr (h.trans hmod)]
   unfold digit
@@ -139,13 +136,13 @@ private lemma digit_of_modEq_two_add_mul {m k d : ℕ} (hk : 3 ≤ k)
 
 /-! Step 2: Coprime target residue a_k = 1 + c * place k -/
 
-private noncomputable def cParam (k : ℕ) : ℕ :=
+noncomputable def cParam (k : ℕ) : ℕ :=
   if place k % radix k ≠ 2 then (radix k - 1) / 2 else (radix k - 3) / 2
 
-private noncomputable def aParam (k : ℕ) : ℕ :=
+noncomputable def aParam (k : ℕ) : ℕ :=
   1 + cParam k * place k
 
-private lemma coprime_aParam {k : ℕ} (hk : 3 ≤ k) :
+lemma coprime_aParam {k : ℕ} (hk : 3 ≤ k) :
     Nat.Coprime (aParam k) (place (k + 1)) := by
   unfold place
   apply Nat.Coprime.prod_right
@@ -187,15 +184,14 @@ private lemma coprime_aParam {k : ℕ} (hk : 3 ≤ k) :
         unfold aParam
         have hstep1 : 2 * (1 + cParam i * place i) + 4 = 6 + (2 * cParam i) * place i := by ring
         conv_lhs => rw [hstep1, h2c, hPeq]
-        zify [show 3 ≤ radix i by omega]
-        ring
+        grind
       have h4 : radix i ∣ 4 := by
         have hsum : radix i ∣ 2 * aParam i + 4 := ⟨(radix i - 3) * (place i / radix i) + 2, hid⟩
         exact (Nat.dvd_add_right h2ak).mp hsum
       have hle4 : radix i ≤ 4 := Nat.le_of_dvd (by decide) h4
       omega
 
-private lemma threshold_cParam {k : ℕ} (hk : 3 ≤ k) :
+lemma threshold_cParam {k : ℕ} (hk : 3 ≤ k) :
     radix k ≤ 2 * ((2 * cParam k) % radix k) := by
   have h7 : 7 ≤ radix k := radix_ge_seven hk
   have hodd : radix k % 2 = 1 := radix_odd hk
@@ -212,7 +208,7 @@ private lemma threshold_cParam {k : ℕ} (hk : 3 ≤ k) :
 
 /-! Step 3: Dirichlet witness n_k = 2 * q1 * q2 and exact evaluation value n_k = radix k -/
 
-private lemma column_two_mul_primes {q1 q2 : ℕ}
+lemma column_two_mul_primes {q1 q2 : ℕ}
     (hq1 : q1.Prime) (hq2 : q2.Prime) (h2q1 : 2 < q1) (hq12 : q1 < q2) (j : ℕ) :
     column (2 * q1 * q2) j =
       digit (q1 * q2) j + digit (2 * q2) j + digit (2 * q1) j := by
@@ -226,7 +222,6 @@ private lemma column_two_mul_primes {q1 q2 : ℕ}
       Nat.primeFactors_mul (by decide) hq1_ne0,
       Nat.Prime.primeFactors Nat.prime_two,
       hq1.primeFactors, hq2.primeFactors]
-    ext p
     simp
   have hf2 : (2 * q1 * q2).factorization 2 = 1 := by
     rw [Nat.factorization_mul (mul_ne_zero (by decide) hq1_ne0) hq2_ne0,
@@ -250,18 +245,15 @@ private lemma column_two_mul_primes {q1 q2 : ℕ}
     Finset.sum_singleton]
   rw [hf2, hfq1, hfq2]
   simp only [Finset.range_one, Finset.sum_singleton, pow_zero, one_mul, zero_add, pow_one]
-  have hd1 : 2 * q1 * q2 / 2 = q1 * q2 := by
-    have : 2 * q1 * q2 = 2 * (q1 * q2) := by ring
-    rw [this, Nat.mul_div_cancel_left _ (by decide)]
+  have hd1 : 2 * q1 * q2 / 2 = q1 * q2 := by grind
   have hd2 : 2 * q1 * q2 / q1 = 2 * q2 := by
     have : 2 * q1 * q2 = q1 * (2 * q2) := by ring
     rw [this, Nat.mul_div_cancel_left _ hq1.pos]
-  have hd3 : 2 * q1 * q2 / q2 = 2 * q1 := by
-    rw [Nat.mul_div_cancel _ hq2.pos]
+  have hd3 : 2 * q1 * q2 / q2 = 2 * q1 := by aesop
   rw [hd1, hd2, hd3]
   omega
 
-private lemma exists_value_eq_radix {k : ℕ} (hk : 3 ≤ k) :
+lemma exists_value_eq_radix {k : ℕ} (hk : 3 ≤ k) :
     ∃ n > 0, value n = radix k := by
   have hP_ne0 : place (k + 1) ≠ 0 := (place_pos (k + 1)).ne'
   have hcop := coprime_aParam hk
@@ -270,11 +262,11 @@ private lemma exists_value_eq_radix {k : ℕ} (hk : 3 ≤ k) :
   obtain ⟨q2, hq12, hq2_prime, hq2_mod⟩ :=
     Nat.forall_exists_prime_gt_and_modEq q1 hP_ne0 hcop
   refine ⟨2 * q1 * q2, ?_, ?_⟩
-  · have := hq1_prime.pos; have := hq2_prime.pos; positivity
+  · nlinarith
   have hPk_dvd : place k ∣ place (k + 1) := place_dvd_place (Nat.le_succ k)
   have ha_mod_Pk : aParam k ≡ 1 [MOD place k] := by
     unfold aParam
-    rw [Nat.ModEq, Nat.add_mul_mod_self_right]
+    simp
   have hq1_Pk : q1 ≡ 1 [MOD place k] := (hq1_mod.of_dvd hPk_dvd).trans ha_mod_Pk
   have hq2_Pk : q2 ≡ 1 [MOD place k] := (hq2_mod.of_dvd hPk_dvd).trans ha_mod_Pk
   have hq12_Pk : q1 * q2 ≡ 1 [MOD place k] := by
@@ -314,10 +306,8 @@ private lemma exists_value_eq_radix {k : ℕ} (hk : 3 ≤ k) :
   rw [dif_pos hex]
   have hfind : Nat.find hex = k := by
     apply le_antisymm
-    · exact Nat.find_min' hex hcol_k
-    · by_contra hlt
-      push Not at hlt
-      exact absurd (Nat.find_spec hex) (not_le.mpr (hcol_lt _ hlt))
+    · aesop
+    · grind
   rw [hfind]
 
 /-! Step 4: Unboundedness of value implies records.Infinite -/
@@ -344,9 +334,6 @@ theorem main_proof : records.Infinite := by
   refine ⟨m0, ?_, hm0_gt⟩
   refine ⟨hm0_spec.1, fun i hi_pos hi_lt => ?_⟩
   have hmin := Nat.find_min hex hi_lt
-  have hleM : value i ≤ M := by
-    by_contra hgt
-    exact hmin ⟨hi_pos, by omega⟩
   omega
 
 end OeisA380530

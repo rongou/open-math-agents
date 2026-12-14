@@ -10,7 +10,6 @@ the alternating log series with Mathlib's remainder bound gives
 `exp(2/3) ≤ 1.948` give `2 e^γ ≤ 3.896`, and `3.896 · 0.0841 + 0.002 < 0.33`.
 -/
 
-namespace P36K3
 open Filter Finset Real
 open scoped Classical
 
@@ -40,7 +39,7 @@ lemma log_one_add_le {u : ℝ} (hu0 : 0 ≤ u) (hu : u ≤ 1 / 5) :
   norm_num at h1
   nlinarith [h1, h2]
 
-theorem main : OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H2_R1_H3_R1_H1_R1.H3 := by
+theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H2_R1_H3_R1_H1_R1.H3 := by
   intro t ht2 ht
   set u := t - 2 with hu_def
   have hu0 : 0 ≤ u := by linarith
@@ -66,8 +65,3 @@ theorem main : OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_
     rw [div_le_iff₀ ht0]
     linarith
   linarith
-
-end P36K3
-
-theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_maier_pomerance_R2_H1_R1_H1_R1_H2_R1_H3_R1_H1_R1.H3 :=
-  P36K3.main

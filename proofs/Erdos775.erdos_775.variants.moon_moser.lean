@@ -8,21 +8,18 @@ import FormalConjectures.ErdosProblems.«775»
 -- Credit: @vkascheev (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
-open Finset
+open Finset SimpleGraph
 
 theorem mm_comb (n : ℕ) (G : SimpleGraph (Fin n)) :
     ∃ k ≤ n, (SimpleGraph.cliqueSizes G).ncard ≤ k + 1 ∧
       (SimpleGraph.cliqueSizes G).ncard ≤ 2 ^ (n - k) := by
   classical
   let P : Finset (Fin n) → Prop := fun T => G.IsClique (T : Set (Fin n))
-  obtain ⟨K, hKm, hKmax⟩ := exists_max_image (univ.powerset.filter P) card ⟨∅, by simp [P]⟩
-  have hK : P K := (mem_filter.1 hKm).2
-  refine ⟨K.card, by simpa using card_le_univ K, ?_, ?_⟩
-  · calc _ ≤ ((range (K.card + 1) : Finset ℕ) : Set ℕ).ncard :=
-          Set.ncard_le_ncard (by
-            rintro x ⟨S, hS, h⟩
-            simpa [← h, Nat.lt_succ_iff] using hKmax S (by simp [hS.1, P])) (finite_toSet _)
-      _ = _ := by simp
+  obtain ⟨K, hK⟩ := G.exists_isNClique_cliqueNum
+  refine ⟨#K, by simpa using card_le_univ K, ?_, ?_⟩
+  · exact (Set.ncard_le_ncard (t := (range (K.card + 1) : Finset ℕ)) (by
+      rintro _ ⟨S, hS, rfl⟩
+      simpa [hK.card_eq, Nat.lt_succ_iff] using hS.1.card_le_cliqueNum)).trans_eq (by simp)
   · have key : ∀ S S', Maximal P S → Maximal P S' → S \ K = S' \ K → S ⊆ S' := by
       intro S S' hS hS' heq x hx
       by_cases hxK : x ∈ K
@@ -30,14 +27,14 @@ theorem mm_comb (n : ℕ) (G : SimpleGraph (Fin n)) :
         simp only [P, coe_insert]
         refine hS'.1.insert fun y hy hxy => ?_
         by_cases hyK : y ∈ K
-        · exact hK (by simpa using hxK) (by simpa using hyK) hxy
+        · exact hK.isClique hxK hyK hxy
         · have := heq ▸ mem_sdiff.2 ⟨hy, hyK⟩
           exact hS.1 (by simpa using hx) (by simpa using (mem_sdiff.1 this).1) hxy
       · exact (mem_sdiff.1 (heq ▸ mem_sdiff.2 ⟨hx, hxK⟩)).1
     calc _ ≤ {S | Maximal P S}.ncard := Set.ncard_image_le (Set.toFinite _)
       _ ≤ ((univ \ K).powerset : Set (Finset (Fin n))).ncard :=
-          Set.ncard_le_ncard_of_injOn (· \ K) (fun S _ => by simp) (fun S hS S' hS' h =>
-            (key S S' hS hS' h).antisymm (key S' S hS' hS h.symm)) (finite_toSet _)
+          Set.ncard_le_ncard_of_injOn (· \ K) (by simp) (fun S hS T hT h =>
+            (key S T hS hT h).antisymm (key T S hT hS h.symm))
       _ = _ := by rw [Set.ncard_coe_finset, card_powerset, card_sdiff_of_subset (subset_univ _)]; simp
 
 theorem OMA.solution : type_of% @Erdos775.erdos_775.variants.moon_moser := by

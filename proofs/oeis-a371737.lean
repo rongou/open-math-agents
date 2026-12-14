@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a371737
+open Finset
 
 /-!
 Proof of A371737 Conjecture (1): for n >= 1, a(n) = 0 iff n is in A327782.
@@ -13,7 +14,7 @@ private lemma sum_Icc_one (m : ℕ) : 2 * (Finset.Icc 1 m).sum id = m * (m + 1) 
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [Finset.sum_Icc_succ_top (by omega)]
+    rw [sum_Icc_succ_top (by omega)]
     simp only [id_eq] at ih ⊢
     linarith
 
@@ -26,23 +27,23 @@ private lemma card_mul_le_two_sum :
     simp
   | succ m ih =>
     intro T hcard hpos
-    have hne : T.Nonempty := Finset.card_pos.mp (by omega)
+    have hne : T.Nonempty := card_pos.mp (by omega)
     let M := T.max' hne
-    have hM_mem : M ∈ T := Finset.max'_mem T hne
+    have hM_mem : M ∈ T := max'_mem T hne
     have hT_sub : T ⊆ Finset.Icc 1 M := by
       intro x hx
-      exact Finset.mem_Icc.mpr ⟨hpos x hx, Finset.le_max' T x hx⟩
+      exact mem_Icc.mpr ⟨hpos x hx, le_max' T x hx⟩
     have hm_le_M : m + 1 ≤ M := by
       calc m + 1 = T.card := hcard.symm
-        _ ≤ (Finset.Icc 1 M).card := Finset.card_le_card hT_sub
+        _ ≤ (Finset.Icc 1 M).card := card_le_card hT_sub
         _ = M := by simp
     have herase_card : (T.erase M).card = m := by
-      rw [Finset.card_erase_of_mem hM_mem, hcard]
+      rw [card_erase_of_mem hM_mem, hcard]
       simp
-    have herase_pos : ∀ x ∈ T.erase M, 0 < x := fun x hx => hpos x (Finset.mem_of_mem_erase hx)
+    have herase_pos : ∀ x ∈ T.erase M, 0 < x := fun x hx => hpos x (mem_of_mem_erase hx)
     have hih := ih (T.erase M) herase_card herase_pos
     have hsum : (T.erase M).sum id + M = T.sum id := by
-      have := Finset.add_sum_erase T id hM_mem
+      have := add_sum_erase T id hM_mem
       simpa [id_eq, Nat.add_comm] using this
     linarith
 
@@ -50,12 +51,12 @@ private lemma exists_s_of_quanimous {n : ℕ} (hn : 1 ≤ n)
     (hy : ∃ y ∈ strictPartitions n, Quanimous y) :
     ∃ s : ℕ, 1 ≤ s ∧ s ∣ n ∧ 2 ≤ n / s ∧ n / s ≤ (s + 1) / 2 := by
   rcases hy with ⟨y, hy_mem, B, hB_card, hB_ne, hB_disj, hB_union, s, hB_sum⟩
-  have hy_sub : y ⊆ Finset.Icc 1 n := (Finset.mem_filter.mp hy_mem).1 |> Finset.mem_powerset.mp
-  have hy_sum : y.sum id = n := (Finset.mem_filter.mp hy_mem).2
+  have hy_sub : y ⊆ Finset.Icc 1 n := (mem_filter.mp hy_mem).1 |> mem_powerset.mp
+  have hy_sum : y.sum id = n := (mem_filter.mp hy_mem).2
   have hn_eq : B.card * s = n := by
     calc B.card * s = B.sum (fun _ => s) := by simp
-      _ = B.sum (fun b => b.sum id) := Finset.sum_congr rfl (fun b hb => (hB_sum b hb).symm)
-      _ = (B.biUnion id).sum id := (Finset.sum_biUnion (fun b hb c hc hbc => hB_disj b hb c hc hbc)).symm
+      _ = B.sum (fun b => b.sum id) := sum_congr rfl (fun b hb => (hB_sum b hb).symm)
+      _ = (B.biUnion id).sum id := (sum_biUnion (fun b hb c hc hbc => hB_disj b hb c hc hbc)).symm
       _ = y.sum id := by rw [hB_union]
       _ = n := hy_sum
   have hs_pos : 1 ≤ s := by
@@ -72,33 +73,33 @@ private lemma exists_s_of_quanimous {n : ℕ} (hn : 1 ≤ n)
     have hge1 : 1 ≤ b.card := Finset.Nonempty.card_pos (hB_ne b hb)
     by_contra hlt2
     have hcard1 : b.card = 1 := by omega
-    rcases Finset.card_eq_one.mp hcard1 with ⟨x, rfl⟩
+    rcases card_eq_one.mp hcard1 with ⟨x, rfl⟩
     have hx : x = s := by simpa using hB_sum {x} hb
     exact hne_s (by rw [hx])
   have hy_card_lb : 2 * B.card - 1 ≤ y.card := by
-    have hcard_eq : y.card = B.sum Finset.card := by
+    have hcard_eq : y.card = B.sum card := by
       rw [← hB_union]
-      exact Finset.card_biUnion (fun b hb c hc hbc => hB_disj b hb c hc hbc)
+      exact card_biUnion (fun b hb c hc hbc => hB_disj b hb c hc hbc)
     rw [hcard_eq]
     by_cases hs_mem : ({s} : Finset ℕ) ∈ B
-    · have hsum_erase : B.sum Finset.card = 1 + (B.erase {s}).sum Finset.card := by
-        have := Finset.add_sum_erase B Finset.card hs_mem
+    · have hsum_erase : B.sum card = 1 + (B.erase {s}).sum card := by
+        have := add_sum_erase B card hs_mem
         simpa using this.symm
-      have herase_lb : 2 * (B.erase {s}).card ≤ (B.erase {s}).sum Finset.card := by
+      have herase_lb : 2 * (B.erase {s}).card ≤ (B.erase {s}).sum card := by
         calc 2 * (B.erase {s}).card
             = (B.erase {s}).sum (fun _ => 2) := by simp [mul_comm]
-          _ ≤ (B.erase {s}).sum Finset.card := by
-              refine Finset.sum_le_sum (fun b hb => ?_)
-              exact hcard_ge_two b (Finset.mem_of_mem_erase hb) (Finset.ne_of_mem_erase hb)
-      have herase_card : (B.erase {s}).card = B.card - 1 := Finset.card_erase_of_mem hs_mem
+          _ ≤ (B.erase {s}).sum card := by
+              refine sum_le_sum (fun b hb => ?_)
+              exact hcard_ge_two b (mem_of_mem_erase hb) (ne_of_mem_erase hb)
+      have herase_card : (B.erase {s}).card = B.card - 1 := card_erase_of_mem hs_mem
       omega
-    · have hB_lb : 2 * B.card ≤ B.sum Finset.card := by
+    · have hB_lb : 2 * B.card ≤ B.sum card := by
         calc 2 * B.card = B.sum (fun _ => 2) := by simp [mul_comm]
-          _ ≤ B.sum Finset.card := by
-              refine Finset.sum_le_sum (fun b hb => ?_)
+          _ ≤ B.sum card := by
+              refine sum_le_sum (fun b hb => ?_)
               exact hcard_ge_two b hb (fun h => hs_mem (h ▸ hb))
       omega
-  have hy_pos : ∀ x ∈ y, 0 < x := fun x hx => (Finset.mem_Icc.mp (hy_sub hx)).1
+  have hy_pos : ∀ x ∈ y, 0 < x := fun x hx => (mem_Icc.mp (hy_sub hx)).1
   have hsum_lb := card_mul_le_two_sum y.card y rfl hy_pos
   have hchain : (2 * B.card - 1) * (2 * B.card) ≤ 2 * (B.card * s) := by
     have h1 : (2 * B.card - 1) * (2 * B.card) ≤ y.card * (y.card + 1) := by
@@ -129,14 +130,14 @@ private lemma exists_s_of_not_inA327782 {n : ℕ} (hn : 1 ≤ n) (hnot : ¬ InA3
     exact Nat.mul_div_left k hL_pos
   have hL_lt_n : L < n := by
     have herase_card : 1 ≤ (T.erase L).card := by
-      rw [Finset.card_erase_of_mem hL_mem]
+      rw [card_erase_of_mem hL_mem]
       omega
-    rcases Finset.card_pos.mp (by omega : 0 < (T.erase L).card) with ⟨x, hx⟩
-    have hx_pos : 0 < x := hT_pos x (Finset.mem_of_mem_erase hx)
+    rcases card_pos.mp (by omega : 0 < (T.erase L).card) with ⟨x, hx⟩
+    have hx_pos : 0 < x := hT_pos x (mem_of_mem_erase hx)
     have hle : x ≤ (T.erase L).sum id :=
-      Finset.single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hx
+      single_le_sum (f := id) (fun _ _ => Nat.zero_le _) hx
     have hsum : (T.erase L).sum id + L = T.sum id := by
-      have := Finset.add_sum_erase T id hL_mem
+      have := add_sum_erase T id hL_mem
       simpa [id_eq, Nat.add_comm] using this
     omega
   have hk_ge2 : 2 ≤ k := by
@@ -147,10 +148,10 @@ private lemma exists_s_of_not_inA327782 {n : ℕ} (hn : 1 ≤ n) (hnot : ¬ InA3
         _ ≤ L * 1 := Nat.mul_le_mul_left L hk_le1
         _ = L := mul_one L
     omega
-  have hT_sub : T ⊆ Finset.Icc 1 L := fun x hx => Finset.mem_Icc.mpr ⟨hT_pos x hx, hL_max x hx⟩
+  have hT_sub : T ⊆ Finset.Icc 1 L := fun x hx => mem_Icc.mpr ⟨hT_pos x hx, hL_max x hx⟩
   have hn_le_sum : 2 * n ≤ L * (L + 1) := by
     calc 2 * n = 2 * T.sum id := by rw [hT_sum]
-      _ ≤ 2 * (Finset.Icc 1 L).sum id := Nat.mul_le_mul_left 2 (Finset.sum_le_sum_of_subset hT_sub)
+      _ ≤ 2 * (Finset.Icc 1 L).sum id := Nat.mul_le_mul_left 2 (sum_le_sum_of_subset hT_sub)
       _ = L * (L + 1) := sum_Icc_one L
   have h2k_le : L * (2 * k) ≤ L * (L + 1) := by
     calc L * (2 * k) = 2 * (L * k) := by ring
@@ -174,16 +175,16 @@ private lemma witnesses_of_exists_s {n : ℕ}
   let y : Finset ℕ := B.biUnion id
   have hpair_lt : ∀ i ∈ Finset.Icc 1 (k - 1), i < s - i ∧ s - i < s := by
     intro i hi
-    have hi_mem := Finset.mem_Icc.mp hi
+    have hi_mem := mem_Icc.mp hi
     omega
   have hs_not_mem : ({s} : Finset ℕ) ∉ Bpairs := by
     intro hmem
-    rcases Finset.mem_image.mp hmem with ⟨i, hi, his⟩
+    rcases mem_image.mp hmem with ⟨i, hi, his⟩
     have hlt := hpair_lt i hi
     have hi_in : i ∈ ({s} : Finset ℕ) := by
       rw [← his]
-      exact Finset.mem_insert_self i {s - i}
-    rw [Finset.mem_singleton] at hi_in
+      exact mem_insert_self i {s - i}
+    rw [mem_singleton] at hi_in
     omega
   have hf_inj : ∀ i ∈ Finset.Icc 1 (k - 1), ∀ j ∈ Finset.Icc 1 (k - 1), f i = f j → i = j := by
     intro i hi j hj hij
@@ -191,131 +192,131 @@ private lemma witnesses_of_exists_s {n : ℕ}
     have hlt_j := hpair_lt j hj
     have hi_mem : i ∈ f j := by
       rw [← hij]
-      exact Finset.mem_insert_self i {s - i}
-    rcases Finset.mem_insert.mp hi_mem with h1 | h2
+      exact mem_insert_self i {s - i}
+    rcases mem_insert.mp hi_mem with h1 | h2
     · exact h1
-    · rw [Finset.mem_singleton] at h2
-      have hi_le := (Finset.mem_Icc.mp hi).2
-      have hj_le := (Finset.mem_Icc.mp hj).2
+    · rw [mem_singleton] at h2
+      have hi_le := (mem_Icc.mp hi).2
+      have hj_le := (mem_Icc.mp hj).2
       omega
   have hB_card : 2 ≤ B.card := by
-    rw [Finset.card_insert_of_notMem hs_not_mem]
+    rw [card_insert_of_notMem hs_not_mem]
     have hbp : Bpairs.card = k - 1 := by
-      rw [Finset.card_image_of_injOn]
+      rw [card_image_of_injOn]
       · simp
       · intro i hi j hj hij
         exact hf_inj i hi j hj hij
     omega
   have hB_ne : ∀ b ∈ B, b.Nonempty := by
     intro b hb
-    rcases Finset.mem_insert.mp hb with rfl | hb_p
-    · exact ⟨s, Finset.mem_singleton_self s⟩
-    · rcases Finset.mem_image.mp hb_p with ⟨i, _, rfl⟩
-      exact ⟨i, Finset.mem_insert_self i {s - i}⟩
+    rcases mem_insert.mp hb with rfl | hb_p
+    · exact ⟨s, mem_singleton_self s⟩
+    · rcases mem_image.mp hb_p with ⟨i, _, rfl⟩
+      exact ⟨i, mem_insert_self i {s - i}⟩
   have hB_disj : ∀ b ∈ B, ∀ c ∈ B, b ≠ c → Disjoint b c := by
     intro b hb c hc hbc
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro x hxb hxc
-    rcases Finset.mem_insert.mp hb with rfl | hb_p <;> rcases Finset.mem_insert.mp hc with rfl | hc_p
+    rcases mem_insert.mp hb with rfl | hb_p <;> rcases mem_insert.mp hc with rfl | hc_p
     · exact hbc rfl
-    · rw [Finset.mem_singleton] at hxb
-      rcases Finset.mem_image.mp hc_p with ⟨j, hj, rfl⟩
+    · rw [mem_singleton] at hxb
+      rcases mem_image.mp hc_p with ⟨j, hj, rfl⟩
       have hlt_j := hpair_lt j hj
-      rcases Finset.mem_insert.mp hxc with h1 | h2
+      rcases mem_insert.mp hxc with h1 | h2
       · omega
-      · rw [Finset.mem_singleton] at h2; omega
-    · rw [Finset.mem_singleton] at hxc
-      rcases Finset.mem_image.mp hb_p with ⟨i, hi, rfl⟩
+      · rw [mem_singleton] at h2; omega
+    · rw [mem_singleton] at hxc
+      rcases mem_image.mp hb_p with ⟨i, hi, rfl⟩
       have hlt_i := hpair_lt i hi
-      rcases Finset.mem_insert.mp hxb with h1 | h2
+      rcases mem_insert.mp hxb with h1 | h2
       · omega
-      · rw [Finset.mem_singleton] at h2; omega
-    · rcases Finset.mem_image.mp hb_p with ⟨i, hi, rfl⟩
-      rcases Finset.mem_image.mp hc_p with ⟨j, hj, rfl⟩
+      · rw [mem_singleton] at h2; omega
+    · rcases mem_image.mp hb_p with ⟨i, hi, rfl⟩
+      rcases mem_image.mp hc_p with ⟨j, hj, rfl⟩
       have hij : i ≠ j := fun h => hbc (by rw [h])
-      have hi_mem := Finset.mem_Icc.mp hi
-      have hj_mem := Finset.mem_Icc.mp hj
+      have hi_mem := mem_Icc.mp hi
+      have hj_mem := mem_Icc.mp hj
       have hlt_i := hpair_lt i hi
       have hlt_j := hpair_lt j hj
-      rcases Finset.mem_insert.mp hxb with h1 | h2 <;> rcases Finset.mem_insert.mp hxc with h3 | h4
+      rcases mem_insert.mp hxb with h1 | h2 <;> rcases mem_insert.mp hxc with h3 | h4
       · exact hij (h1.symm.trans h3)
-      · rw [Finset.mem_singleton] at h4; omega
-      · rw [Finset.mem_singleton] at h2; omega
-      · rw [Finset.mem_singleton] at h2 h4; omega
+      · rw [mem_singleton] at h4; omega
+      · rw [mem_singleton] at h2; omega
+      · rw [mem_singleton] at h2 h4; omega
   have hB_sum : ∀ b ∈ B, b.sum id = s := by
     intro b hb
-    rcases Finset.mem_insert.mp hb with rfl | hb_p
+    rcases mem_insert.mp hb with rfl | hb_p
     · simp
-    · rcases Finset.mem_image.mp hb_p with ⟨i, hi, rfl⟩
+    · rcases mem_image.mp hb_p with ⟨i, hi, rfl⟩
       have hlt := hpair_lt i hi
       have hne : i ≠ s - i := by omega
-      rw [Finset.sum_pair hne]
+      rw [sum_pair hne]
       simp only [id_eq]
       omega
   have hy_sub : y ⊆ Finset.Icc 1 n := by
     intro x hx
-    rcases Finset.mem_biUnion.mp hx with ⟨b, hb, hxb⟩
+    rcases mem_biUnion.mp hx with ⟨b, hb, hxb⟩
     have hs_le_n : s ≤ n := by
       calc s = 1 * s := (one_mul s).symm
         _ ≤ k * s := Nat.mul_le_mul_right s (by omega)
         _ = n := hks
-    rcases Finset.mem_insert.mp hb with rfl | hb_p
-    · simp only [id_eq, Finset.mem_singleton] at hxb
-      exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-    · rcases Finset.mem_image.mp hb_p with ⟨i, hi, rfl⟩
-      have hi_mem := Finset.mem_Icc.mp hi
+    rcases mem_insert.mp hb with rfl | hb_p
+    · simp only [id_eq, mem_singleton] at hxb
+      exact mem_Icc.mpr ⟨by omega, by omega⟩
+    · rcases mem_image.mp hb_p with ⟨i, hi, rfl⟩
+      have hi_mem := mem_Icc.mp hi
       have hlt := hpair_lt i hi
       simp only [id_eq] at hxb
-      rcases Finset.mem_insert.mp hxb with rfl | h2
-      · exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-      · rw [Finset.mem_singleton] at h2
-        exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+      rcases mem_insert.mp hxb with rfl | h2
+      · exact mem_Icc.mpr ⟨by omega, by omega⟩
+      · rw [mem_singleton] at h2
+        exact mem_Icc.mpr ⟨by omega, by omega⟩
   have hy_sum : y.sum id = n := by
     have hB_card_eq : B.card = k := by
-      rw [Finset.card_insert_of_notMem hs_not_mem]
+      rw [card_insert_of_notMem hs_not_mem]
       have hbp : Bpairs.card = k - 1 := by
-        rw [Finset.card_image_of_injOn]
+        rw [card_image_of_injOn]
         · simp
         · intro i hi j hj hij
           exact hf_inj i hi j hj hij
       omega
     calc y.sum id = (B.biUnion id).sum id := rfl
-      _ = B.sum (fun b => b.sum id) := Finset.sum_biUnion hB_disj
-      _ = B.sum (fun _ => s) := Finset.sum_congr rfl hB_sum
+      _ = B.sum (fun b => b.sum id) := sum_biUnion hB_disj
+      _ = B.sum (fun _ => s) := sum_congr rfl hB_sum
       _ = B.card * s := by simp
       _ = k * s := by rw [hB_card_eq]
       _ = n := hks
   have hy_mem : y ∈ strictPartitions n :=
-    Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr hy_sub, hy_sum⟩
+    mem_filter.mpr ⟨mem_powerset.mpr hy_sub, hy_sum⟩
   have hy_quan : Quanimous y := ⟨B, hB_card, hB_ne, hB_disj, rfl, s, hB_sum⟩
   have hs_in_y : s ∈ y :=
-    Finset.mem_biUnion.mpr ⟨{s}, Finset.mem_insert_self {s} Bpairs, Finset.mem_singleton_self s⟩
+    mem_biUnion.mpr ⟨{s}, mem_insert_self {s} Bpairs, mem_singleton_self s⟩
   have h1_in_y : 1 ∈ y := by
-    have h1_mem : 1 ∈ Finset.Icc 1 (k - 1) := Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩
+    have h1_mem : 1 ∈ Finset.Icc 1 (k - 1) := mem_Icc.mpr ⟨le_rfl, by omega⟩
     have hf1_mem : f 1 ∈ B :=
-      Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨1, h1_mem, rfl⟩)
-    exact Finset.mem_biUnion.mpr ⟨f 1, hf1_mem, Finset.mem_insert_self 1 {s - 1}⟩
+      mem_insert_of_mem (mem_image.mpr ⟨1, h1_mem, rfl⟩)
+    exact mem_biUnion.mpr ⟨f 1, hf1_mem, mem_insert_self 1 {s - 1}⟩
   have hy_card_ge2 : 2 ≤ y.card := by
     have h1_ne_s : (1 : ℕ) ≠ s := by omega
     have hpair_sub : ({1, s} : Finset ℕ) ⊆ y := by
       intro x hx
-      rcases Finset.mem_insert.mp hx with rfl | hx2
+      rcases mem_insert.mp hx with rfl | hx2
       · exact h1_in_y
-      · rw [Finset.mem_singleton] at hx2; rw [hx2]; exact hs_in_y
-    calc 2 = ({1, s} : Finset ℕ).card := (Finset.card_pair h1_ne_s).symm
-      _ ≤ y.card := Finset.card_le_card hpair_sub
-  have hy_pos : ∀ x ∈ y, 0 < x := fun x hx => (Finset.mem_Icc.mp (hy_sub hx)).1
+      · rw [mem_singleton] at hx2; rw [hx2]; exact hs_in_y
+    calc 2 = ({1, s} : Finset ℕ).card := (card_pair h1_ne_s).symm
+      _ ≤ y.card := card_le_card hpair_sub
+  have hy_pos : ∀ x ∈ y, 0 < x := fun x hx => (mem_Icc.mp (hy_sub hx)).1
   have hy_le_s : ∀ x ∈ y, x ≤ s := by
     intro x hx
-    rcases Finset.mem_biUnion.mp hx with ⟨b, hb, hxb⟩
-    rcases Finset.mem_insert.mp hb with rfl | hb_p
-    · simp only [id_eq, Finset.mem_singleton] at hxb; omega
-    · rcases Finset.mem_image.mp hb_p with ⟨i, hi, rfl⟩
+    rcases mem_biUnion.mp hx with ⟨b, hb, hxb⟩
+    rcases mem_insert.mp hb with rfl | hb_p
+    · simp only [id_eq, mem_singleton] at hxb; omega
+    · rcases mem_image.mp hb_p with ⟨i, hi, rfl⟩
       have hlt := hpair_lt i hi
       simp only [id_eq] at hxb
-      rcases Finset.mem_insert.mp hxb with rfl | h2
+      rcases mem_insert.mp hxb with rfl | h2
       · omega
-      · rw [Finset.mem_singleton] at h2; omega
+      · rw [mem_singleton] at h2; omega
   have hnot_in : ¬ InA327782 n := by
     intro ⟨_, hno⟩
     exact hno ⟨y, hy_card_ge2, hy_pos, hy_sum, s, hs_in_y, hy_le_s, hs_dvd⟩
@@ -327,7 +328,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a371737.main := by
   intro n hn
   have ha_zero_iff : OMA.S_oeis_a371737.a n = 0 ↔
       ¬ ∃ y ∈ OMA.S_oeis_a371737.strictPartitions n, OMA.S_oeis_a371737.Quanimous y := by
-    simp [OMA.S_oeis_a371737.a, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    simp [OMA.S_oeis_a371737.a, card_eq_zero, filter_eq_empty_iff]
   rw [ha_zero_iff]
   constructor
   · intro hno

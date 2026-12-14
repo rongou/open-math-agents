@@ -1,39 +1,17 @@
 import OMAStatements.S_mo_308460
 import Mathlib
-open OMA.S_mo_308460 Filter Topology
-open scoped ContDiff
+open OMA.S_mo_308460
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_308460.main) := by
   intro h
-  let b : ContDiffBump (0 : ℝ) := ⟨1, 2, by norm_num, by norm_num⟩
-  let a : ℝ → ℝ := fun x => 1 + b x * x ^ 2
-  have ha : ContDiff ℝ ∞ a := contDiff_const.add (b.contDiff.mul (contDiff_id.pow 2))
-  have hp : ∀ x, 0 < a x := by
-    intro x
-    change 0 < 1 + b x * x ^ 2
-    have hb : 0 ≤ b x := b.nonneg
-    positivity
-  have hz : ∀ x : ℝ, 2 < x → deriv (deriv a) x = 0 := by
-    intro x hx
-    have he : a =ᶠ[𝓝 x] fun _ => (1 : ℝ) := by
-      filter_upwards [lt_mem_nhds hx] with t ht
-      have ho : b.rOut ≤ dist t 0 := by
-        simpa [b, Real.dist_eq, abs_of_pos (by linarith : 0 < t)] using ht.le
-      simp [a, b.zero_of_le_dist ho]
-    simpa [deriv_const'] using he.deriv.deriv.eq_of_nhds
-  have hl : ∃ (p : ℝ × ℝ) (U : Set (ℝ × ℝ)), IsOpen U ∧ p ∈ U ∧ ∀ q ∈ U, gauss a q = 0 := by
-    refine ⟨(3, 0), Prod.fst ⁻¹' Set.Ioi 2, isOpen_Ioi.preimage continuous_fst, by norm_num, ?_⟩
-    intro q hq
-    simp [gauss, hz q.1 hq]
-  have he : a =ᶠ[𝓝 0] fun x => 1 + x ^ 2 := by
-    filter_upwards [b.eventuallyEq_one] with x hx
-    change b x = 1 at hx
-    simp [a, hx]
-  have hd : deriv (fun x : ℝ => 1 + x ^ 2) = fun x => 2 * x := by
-    funext x
-    simpa using ((hasDerivAt_const x (1 : ℝ)).add ((hasDerivAt_id x).pow 2)).deriv
-  have hd2 : deriv (deriv a) 0 = 2 := by simpa [hd] using he.deriv.deriv.eq_of_nhds
-  have hc := h a ha hp hl (0, 0)
-  change -deriv (deriv a) 0 / a 0 = 0 at hc
-  rw [hd2] at hc
-  exact (div_ne_zero (by norm_num) (hp 0).ne') hc
+  let b : ContDiffBump (0 : ℝ) := ⟨1, 2, one_pos, one_lt_two⟩
+  have E x (g : ℝ → ℝ) (hg : ∀ᶠ t in nhds x, 1 + b t * t ^ 2 = g t) : deriv (deriv fun t => 1 + b t * t ^ 2) x = deriv (deriv g) x :=
+    (Filter.EventuallyEq.deriv hg).deriv.eq_of_nhds
+  have := h (fun t => 1 + b t * t ^ 2) (contDiff_const.add (b.contDiff.mul (contDiff_id.pow 2))) (fun x => by have := b.nonneg (x := x); positivity)
+    ⟨(3, 0), Prod.fst ⁻¹' Set.Ioi 2, isOpen_Ioi.preimage continuous_fst, by norm_num, fun q hq => ?_⟩ (0, 0)
+  · simp only [gauss] at this
+    rw [E 0 (fun t => 1 + t ^ 2) (b.eventuallyEq_one.mono fun x (hx : b x = 1) => by simp [hx]),
+      show deriv (fun t : ℝ => 1 + t ^ 2) = fun t => 2 * t from funext fun t => by simp] at this
+    simp at this
+  rw [gauss, E _ (fun _ => 1) ((lt_mem_nhds hq).mono fun t (ht : 2 < t) => by simp [b.zero_of_le_dist (x := t) (by simp [abs_of_pos (by linarith : (0 : ℝ) < t)]; exact ht.le)])]
+  simp

@@ -1,143 +1,130 @@
 import OMAStatements.S_mo_370511
+/- References:
+user160903, Combinatorial interpretation for Möbius-poly-Bernoulli numbers, 2020, https://mathoverflow.net/questions/370511
+-/
 
 open Finset PowerSeries OMA.S_mo_370511
+namespace MobiusLabels
 
-namespace OMA.P_mo_370511
-
-/-- Multiplication of exponential generating series gives the binomial convolution. -/
-private theorem labels_mul (f g : Series) (k : ℕ) :
-    labels (f * g) k = split (labels f) (labels g) k := by
-  rw [labels, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
-    Finset.mul_sum, split]
-  apply Finset.sum_congr rfl
-  intro s hs
-  have hchoose : (k.choose s : ℚ) * (s.factorial : ℚ) * ((k - s).factorial : ℚ) =
-      (k.factorial : ℚ) := by
-    exact_mod_cast Nat.choose_mul_factorial_mul_factorial (Nat.le_of_lt_succ (mem_range.mp hs))
-  rw [← hchoose]
-  simp only [labels]
+lemma product (a b : Series) (k : ℕ) :
+    labels (a*b) k = split (labels a) (labels b) k := by
+  unfold labels split
+  rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => coeff i a * coeff j b), mul_sum]
+  apply sum_congr rfl
+  intro i hi
+  have h : (k.choose i : ℚ) * i.factorial * (k-i).factorial = k.factorial := by
+    exact_mod_cast Nat.choose_mul_factorial_mul_factorial (Nat.le_of_lt_succ (mem_range.mp hi))
+  rw [← h]
   ring
 
-private theorem labels_sum {ι : Type*} (s : Finset ι) (f : ι → Series) (r : ℕ) :
-    labels (∑ i ∈ s, f i) r = ∑ i ∈ s, labels (f i) r := by
-  simp only [labels, map_sum, Finset.mul_sum]
+lemma powers (a : Series) (j k : ℕ) : labels (a^j) k = lists (labels a) j k := by
+  induction j generalizing k with
+  | zero => cases k <;> simp [labels, lists, coeff_one]
+  | succ j ih => simp only [pow_succ, product, lists]; simp only [funext ih]
 
-private theorem labels_mul_C (f : Series) (a : ℚ) (r : ℕ) :
-    labels (f * C a) r = labels f r * a := by
-  simp only [labels, coeff_mul_C, mul_assoc]
-
-private theorem constantCoeff_eq_labels_zero (f : Series) : constantCoeff f = labels f 0 := by
-  simp [labels, coeff_zero_eq_constantCoeff_apply]
-
-private theorem labels_pow (f : Series) (j : ℕ) : labels (f ^ j) = lists (labels f) j := by
-  induction j with
-  | zero =>
-    funext r
-    by_cases hr : r = 0 <;> simp [hr, labels, lists]
-  | succ j ih =>
-    funext r
-    rw [pow_succ, labels_mul, lists, ih]
-
-private theorem labels_gap (e : ℚ) : labels (gap e) = firstBlock e := by
-  funext r
-  by_cases hr : r = 0
-  · simp [hr, labels, gap, firstBlock]
-  · have hfac : (r.factorial : ℚ) ≠ 0 := by positivity
-    simp only [labels, gap, map_sub, coeff_one, coeff_mk, firstBlock, if_neg hr, zero_sub]
-    field_simp
-
-private theorem labels_removeT_gap (e : ℚ) : labels (removeT (gap e)) = distinguished e := by
-  funext r
-  have hfac : (r.factorial : ℚ) ≠ 0 := by positivity
-  have hr : (r : ℚ) + 1 ≠ 0 := by positivity
-  simp only [labels, removeT, coeff_mk, gap, map_sub, coeff_one, Nat.add_one_ne_zero, if_false,
-    zero_sub, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one, pow_succ, distinguished]
+lemma gap_labels (e : ℚ) : labels (gap e) = firstBlock e := by
+  funext k
+  cases k <;> simp [labels, gap, firstBlock, coeff_one]
   field_simp
 
-private theorem lt_order_pow {f : Series} (hf : constantCoeff f = 0) {r j : ℕ} (h : r < j) :
-    (r : ℕ∞) < (f ^ j).order :=
-  lt_of_lt_of_le (Nat.cast_lt.mpr h) (le_order_pow_of_constantCoeff_eq_zero j hf)
+lemma removed (e : ℚ) : labels (removeT (gap e)) = distinguished e := by
+  funext k
+  simp [labels, removeT, gap, distinguished, coeff_one, Nat.factorial_succ, pow_succ]
+  field_simp
 
-/-- A power of the gap contributes only from its exponent onwards. -/
-private theorem labels_polylogFactor (m : ℤ) (e : ℚ) {r k : ℕ} (hr : r ≤ k) :
-    labels (polylogFactor m (gap e)) r =
-      ∑ j ∈ range (k + 1), lists (firstBlock e) j r / ((j + 1 : ℕ) : ℚ) ^ m := by
-  have hz : constantCoeff (gap e) = 0 := by
-    rw [constantCoeff_eq_labels_zero, labels_gap]
-    simp [firstBlock]
-  calc
-    labels (polylogFactor m (gap e)) r =
-        ∑ j ∈ range (r + 1), labels (gap e ^ j) r / ((j + 1 : ℕ) : ℚ) ^ m := by
-      simp only [polylogFactor, labels, coeff_mk, Finset.mul_sum, mul_div_assoc]
-    _ = ∑ j ∈ range (k + 1), labels (gap e ^ j) r / ((j + 1 : ℕ) : ℚ) ^ m := by
-      refine Finset.sum_subset (range_mono (Nat.succ_le_succ hr)) ?_
-      intro j _ hj
-      have hj' : r < j := by simpa [Nat.lt_succ_iff] using hj
-      rw [labels, coeff_of_lt_order r (lt_order_pow hz hj'), mul_zero, zero_div]
-    _ = _ := by simp only [labels_pow, labels_gap]
-
-private noncomputable def correctionSeries (d : ℚ) : Series :=
-  1 - removeT (gap d) * C d⁻¹
-
-private theorem labels_correctionSeries (d : ℚ) (hd : d ≠ 0) :
-    labels (correctionSeries d) = correctionBlock d := by
-  funext r
-  have h : labels (correctionSeries d) r =
-      labels 1 r - labels (removeT (gap d)) r / d := by
-    simp only [correctionSeries, labels, map_sub, coeff_mul_C, mul_sub, mul_assoc, div_eq_mul_inv]
-  rw [h, labels_removeT_gap]
-  by_cases hr : r = 0
-  · simp [hr, labels, distinguished, correctionBlock, hd]
-  · have hr' : (r : ℚ) + 1 ≠ 0 := by positivity
-    simp only [labels, coeff_one, if_neg hr, mul_zero, zero_sub, distinguished, correctionBlock]
-    field_simp
-
-/-- Through degree `k`, the reciprocal is a finite geometric sum of correction series. -/
-private theorem labels_inverse (d : ℚ) (hd : d ≠ 0) {r k : ℕ} (hr : r ≤ k) :
-    labels (removeT (gap d))⁻¹ r =
-      (∑ j ∈ range (k + 1), lists (correctionBlock d) j r) / d := by
-  have hf : constantCoeff (removeT (gap d)) = d := by
-    rw [constantCoeff_eq_labels_zero, labels_removeT_gap]
-    simp [distinguished]
-  have hz : constantCoeff (correctionSeries d) = 0 := by
-    rw [constantCoeff_eq_labels_zero, labels_correctionSeries d hd]
-    simp [correctionBlock]
-  have hprod : (∑ j ∈ range (k + 1), correctionSeries d ^ j) * C d⁻¹ =
-      (removeT (gap d))⁻¹ * (1 - correctionSeries d ^ (k + 1)) := by
-    rw [mul_comm ((removeT (gap d))⁻¹), eq_mul_inv_iff_mul_eq (hf.trans_ne hd),
-      mul_assoc, mul_comm (C d⁻¹)]
-    have heq : removeT (gap d) * C d⁻¹ = 1 - correctionSeries d := by
-      simp [correctionSeries]
-    rw [heq, geom_sum_mul_neg]
-  have hcoeff := coeff_mul_one_sub_of_lt_order (φ := (removeT (gap d))⁻¹) r
-    (lt_order_pow hz (Nat.lt_succ_of_le hr))
-  rw [← hprod] at hcoeff
-  calc
-    labels (removeT (gap d))⁻¹ r =
-        labels ((∑ j ∈ range (k + 1), correctionSeries d ^ j) * C d⁻¹) r := by
-      simp only [labels, hcoeff]
-    _ = _ := by
-      simp only [labels_mul_C, labels_sum, labels_pow, labels_correctionSeries d hd, div_eq_mul_inv]
-
-private theorem split_congr {f f' g g' : ℕ → ℚ} {k : ℕ}
-    (hf : ∀ r ≤ k, f r = f' r) (hg : ∀ r ≤ k, g r = g' r) :
+lemma split_local {f f' g g' : ℕ → ℚ} {k : ℕ}
+    (hf : ∀ i ≤ k, f i = f' i) (hg : ∀ i ≤ k, g i = g' i) :
     split f g k = split f' g' k := by
-  unfold split
-  refine Finset.sum_congr rfl fun s hs => ?_
-  rw [hf s (Nat.le_of_lt_succ (mem_range.mp hs)), hg (k - s) (Nat.sub_le k s)]
+  apply sum_congr rfl
+  intro i hi
+  rw [hf i (Nat.le_of_lt_succ (mem_range.mp hi)), hg _ (Nat.sub_le ..)]
 
-private theorem labels_divisorSeries (m : ℤ) (e d : ℚ) (hd : d ≠ 0) (k : ℕ) :
-    labels (divisorSeries m e d) k = countOne m e d k := by
-  rw [divisorSeries, countOne, labels_mul]
-  refine split_congr (fun s hs => ?_) (fun r hr => labels_inverse d hd hr)
-  rw [labels_mul, labels_removeT_gap]
-  exact split_congr (fun _ _ => rfl) (fun r hr => labels_polylogFactor m e (hr.trans hs))
 
-end OMA.P_mo_370511
+lemma high_zero (a : Series) (ha : constantCoeff a = 0) {i j : ℕ} (h : i < j) :
+    coeff i (a^j) = 0 :=
+  X_pow_dvd_iff.mp (pow_dvd_pow_of_dvd (X_dvd_iff.mpr ha) j) i h
 
-open OMA.P_mo_370511 in
+lemma poly_labels (m : ℤ) (e : ℚ) {r k : ℕ} (hr : r ≤ k) :
+    labels (polylogFactor m (gap e)) r =
+    ∑ j ∈ range (k+1), lists (firstBlock e) j r / ((j+1 : ℕ) : ℚ)^m := by
+  simp only [← gap_labels, ← powers]
+  unfold labels polylogFactor
+  rw [coeff_mk, mul_sum]
+  simp only [mul_div_assoc']
+  apply sum_subset (range_mono (by omega))
+  intro j _ hj
+  have h : r < j := by simp at hj; omega
+  rw [high_zero _ (by simp [gap]) h]
+  simp
+
+noncomputable def correction (d : ℚ) : Series := 1 - C d⁻¹ * removeT (gap d)
+
+lemma const_removed (d : ℚ) : constantCoeff (removeT (gap d)) = d := by
+  simp [removeT, gap, coeff_one]
+
+lemma const_corr {d : ℚ} (hd : d ≠ 0) : constantCoeff (correction d) = 0 := by
+  simp [correction, const_removed, hd]
+
+lemma corr_labels {d : ℚ} (hd : d ≠ 0) : labels (correction d) = correctionBlock d := by
+  funext r
+  cases r with
+  | zero => simp [labels, coeff_zero_eq_constantCoeff, const_corr hd, correctionBlock]
+  | succ r =>
+    have h := congrFun (removed d) (r+1)
+    unfold labels distinguished at h
+    simp [labels, correction, correctionBlock, coeff_one, coeff_C_mul]
+    push_cast at h
+    field_simp [hd] at h ⊢
+    linear_combination -h
+
+lemma inv_labels {d : ℚ} (hd : d ≠ 0) {r k : ℕ} (hr : r ≤ k) :
+    labels (removeT (gap d))⁻¹ r =
+    (∑ h ∈ range (k+1), lists (correctionBlock d) h r) / d := by
+  let a := removeT (gap d)
+  let q := correction d
+  let s := ∑ h ∈ range (k+1), q^h
+  have ha : a * a⁻¹ = 1 := PowerSeries.mul_inv_cancel _ (by simpa [a, const_removed] using hd)
+  have hg : s * (1-q) = 1-q^(k+1) := geom_sum_mul_neg q (k+1)
+  have hq : 1-q = C d⁻¹ * a := by simp [q, correction, a]
+  rw [hq] at hg
+  have he : a⁻¹ - C d⁻¹ * s = q^(k+1) * a⁻¹ := by
+    calc
+      _ = (1 - s * (C d⁻¹ * a)) * a⁻¹ := by
+        rw [sub_mul, one_mul]
+        congr 1
+        calc
+          _ = C d⁻¹ * s * (a * a⁻¹) := by rw [ha, mul_one]
+          _ = _ := by ring
+      _ = _ := by rw [hg]; ring
+  have hdvd : (X : Series)^(k+1) ∣ q^(k+1) * a⁻¹ :=
+    dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd (X_dvd_iff.mpr (const_corr hd)) _) _
+  have hz := X_pow_dvd_iff.mp hdvd r (by omega)
+  rw [← he, map_sub, coeff_C_mul, sub_eq_zero] at hz
+  simp only [← corr_labels hd, ← powers]
+  change (r.factorial : ℚ) * coeff r a⁻¹ = _ 
+  rw [hz]
+  simp only [s, map_sum, labels, ← mul_sum]
+  change _ = (r.factorial * ∑ i ∈ range (k+1), coeff r (q^i)) / d
+  ring
+
+end MobiusLabels
+
+open MobiusLabels
+
 theorem OMA.solution : type_of% @OMA.S_mo_370511.main := by
   intro m n k _
-  rw [generatingSeries, labels_sum]
-  refine Finset.sum_congr rfl fun d hd => ?_
-  exact labels_divisorSeries m _ d (by exact_mod_cast (Nat.pos_of_mem_divisors hd).ne') k
+  unfold generatingSeries labels
+  rw [map_sum, mul_sum]
+  apply sum_congr rfl
+  intro d hd
+  have hp : (d : ℚ) ≠ 0 := by exact_mod_cast (Nat.pos_of_mem_divisors hd).ne'
+  change labels (_ * _ * _) k = _
+  rw [product]
+  apply split_local
+  · intro i hi
+    rw [product, removed]
+    apply split_local (fun _ _ => rfl)
+    intro r hr
+    exact poly_labels _ _ (hr.trans hi)
+  · intro r hr
+    exact inv_labels hp hr

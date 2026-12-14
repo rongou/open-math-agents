@@ -1,358 +1,43 @@
 import OMAReductions.R_oeis_a270559_R1
 
--- Step oeis-a270559.R1.H1: every 0 < n ≤ 300 is x⁴ + x³ + y² + z(z+1)/2 with x ≠ 0 an integer and z > 0,
--- checked from an explicit table of witnesses (x, y, z).
+-- Credit: @IgorShishkin12
 
-namespace OMA_a270559_H1
+namespace OMA.A270559
 
-/-- The integer encoded by a sign flag and a magnitude. -/
-def zOf (neg : Bool) (a : ℕ) : ℤ := if neg then -(a : ℤ) else (a : ℤ)
+/-- For every `n` with `1 ≤ n ≤ 300` integers `x ≠ 0`, `y` and `z > 0` with
+`n = x^4 + x^3 + y^2 + z * (z + 1) / 2` (found by search). The tables are packed into three
+constants: the entry for `n` is the base-`2^b` digit of `CX`, `CY`, `CZ` at position `n`
+(`X n` adds the offset back). -/
+private def CX : ℕ :=
+  55031088556510200592462852779571750449010051371353304807277180094762359258980678320082273187188684772405534889791224793052567586880725193516382091140181516249770634086912840056469993967135340079864632375265482264395386194814203675143271807759184241631081409956622385460903182026801690208389048777332678533988717650648222689349622140862662542314784128545785590580
 
-def ok (n : ℕ) (c : Bool × ℕ × ℕ × ℕ) : Bool :=
-  (n == 0) || (decide (0 < c.2.1) && decide (0 < c.2.2.2) &&
-    ((n : ℤ) == zOf c.1 c.2.1 ^ 4 + zOf c.1 c.2.1 ^ 3 + (c.2.2.1 : ℤ) ^ 2 +
-      ((c.2.2.2 * (c.2.2.2 + 1) / 2 : ℕ) : ℤ)))
+private def CY : ℕ :=
+  19764979938967783599758980179866421566671890026888355318983947796496916792617051103575461006371446159482140805933645167809003478084244162677079464250255175237609489374658158596495014001761892230943365787086181635777065699520883284324230845708848964226204019274682806806697073377495710307519380171385324746225639842205610098658911903030840027720048603102564887621305482583326760961851565871934387662444067434052654153566218578011918596519153412708488700341585935147304302151053941234123428229681820729214515327967841197234353070133597757521229550296185628521120285553150535666934237155280791774324513775750776959342457300416670680740225599191481993848211753251939582739743817946637859884623737029728940497683806670385381376
 
-lemma zOf_ne {neg : Bool} {a : ℕ} (h : 0 < a) : zOf neg a ≠ 0 := by
-  cases neg <;> simp [zOf] <;> omega
+private def CZ : ℕ :=
+  7120062097972372263284011882145502963669430861534685835746570462039455637518752243857951573219225285367637942774731501111343345398637679689901175738636513560278240850492791726540281019871070811005857835526903601977262615301298530568481010882911295523266295809671336397536611979150740920534833565577586955052473493951961006135416376156866154910120860856354941011876787043865918121840343993852712652366659161410454168998107173897221667298144457047607615951500690347255296171323361877148324251896375542947520669772845639154564135168721479035642958730107722417816162290929939198410974629638340029654327981671375361361684845663056035047728439641006074858856470637650951668621006838382939620955227087970555924957043945404700360960
 
-lemma ok_sound {n : ℕ} {c : Bool × ℕ × ℕ × ℕ} (h : ok n c = true) (hn : 0 < n) :
-    ∃ x : ℤ, x ≠ 0 ∧ ∃ y z : ℕ, 0 < z ∧
-      (n : ℤ) = x ^ 4 + x ^ 3 + (y : ℤ) ^ 2 + (z * (z + 1) / 2 : ℕ) := by
-  obtain ⟨sg, a, y, z⟩ := c
-  simp only [ok, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
-  rcases h with h | ⟨⟨h1, h2⟩, h3⟩
-  · omega
-  · exact ⟨zOf sg a, zOf_ne h1, y, z, h2, h3⟩
+private def X (n : ℕ) : ℤ := ((CX / 16 ^ n) % 16 : ℤ) - 4
 
-def allOK : ℕ → List (Bool × ℕ × ℕ × ℕ) → Bool
-  | _, [] => true
-  | n, c :: cs => ok n c && allOK (n + 1) cs
+private def Y (n : ℕ) : ℕ := (CY / 256 ^ n) % 256
 
-lemma allOK_sound : ∀ (L : List (Bool × ℕ × ℕ × ℕ)) (s : ℕ), allOK s L = true →
-    ∀ n, s ≤ n → n < s + L.length → 0 < n → ∃ x : ℤ, x ≠ 0 ∧ ∃ y z : ℕ, 0 < z ∧
-      (n : ℤ) = x ^ 4 + x ^ 3 + (y : ℤ) ^ 2 + (z * (z + 1) / 2 : ℕ) := by
-  intro L
-  induction L with
-  | nil => intro s _ n h1 h2; simp at h2; omega
-  | cons c cs ih =>
-    intro s h n h1 h2 hn
-    simp only [allOK, Bool.and_eq_true] at h
-    obtain ⟨h3, h4⟩ := h
-    rcases Nat.eq_or_lt_of_le h1 with rfl | hlt
-    · exact ok_sound h3 hn
-    · exact ih (s + 1) h4 n (by omega) (by simp at h2; omega) hn
+private def Z (n : ℕ) : ℕ := (CZ / 256 ^ n) % 256
 
-def tbl : List (Bool × ℕ × ℕ × ℕ) := [
-  (false, 1, 0, 1),
-  (true, 1, 0, 1),
-  (true, 1, 1, 1),
-  (true, 1, 0, 2),
-  (true, 1, 1, 2),
-  (true, 1, 2, 1),
-  (true, 1, 0, 3),
-  (true, 1, 2, 2),
-  (false, 1, 0, 3),
-  (false, 1, 2, 2),
-  (true, 1, 3, 1),
-  (true, 1, 1, 4),
-  (true, 1, 3, 2),
-  (false, 1, 1, 4),
-  (true, 1, 2, 4),
-  (true, 1, 3, 3),
-  (true, 1, 1, 5),
-  (true, 1, 4, 1),
-  (false, 1, 1, 5),
-  (true, 1, 4, 2),
-  (true, 2, 3, 2),
-  (true, 1, 0, 6),
-  (true, 1, 4, 3),
-  (false, 1, 0, 6),
-  (true, 1, 3, 5),
-  (true, 1, 2, 6),
-  (true, 1, 5, 1),
-  (false, 1, 2, 6),
-  (true, 1, 5, 2),
-  (true, 1, 1, 7),
-  (true, 1, 3, 6),
-  (true, 1, 5, 3),
-  (true, 1, 2, 7),
-  (false, 1, 5, 3),
-  (false, 1, 2, 7),
-  (true, 1, 5, 4),
-  (true, 1, 0, 8),
-  (true, 1, 6, 1),
-  (false, 1, 0, 8),
-  (true, 1, 6, 2),
-  (true, 1, 5, 5),
-  (false, 1, 6, 2),
-  (true, 1, 6, 3),
-  (true, 2, 5, 4),
-  (true, 1, 4, 7),
-  (true, 1, 3, 8),
-  (true, 1, 6, 4),
-  (false, 1, 3, 8),
-  (false, 1, 6, 4),
-  (true, 1, 2, 9),
-  (true, 1, 7, 1),
-  (true, 1, 6, 5),
-  (true, 1, 7, 2),
-  (true, 1, 5, 7),
-  (true, 1, 3, 9),
-  (true, 1, 7, 3),
-  (true, 1, 1, 10),
-  (true, 1, 6, 6),
-  (false, 1, 1, 10),
-  (true, 1, 7, 4),
-  (true, 2, 7, 2),
-  (true, 1, 5, 8),
-  (true, 2, 3, 9),
-  (false, 1, 5, 8),
-  (true, 1, 7, 5),
-  (true, 1, 8, 1),
-  (true, 1, 0, 11),
-  (true, 1, 8, 2),
-  (false, 1, 0, 11),
-  (false, 1, 8, 2),
-  (true, 1, 8, 3),
-  (true, 1, 4, 10),
-  (true, 1, 6, 8),
-  (false, 1, 4, 10),
-  (true, 1, 8, 4),
-  (true, 1, 3, 11),
-  (false, 1, 8, 4),
-  (true, 1, 7, 7),
-  (true, 1, 0, 12),
-  (true, 1, 8, 5),
-  (true, 1, 5, 10),
-  (true, 1, 6, 9),
-  (true, 1, 9, 1),
-  (false, 1, 6, 9),
-  (true, 1, 9, 2),
-  (true, 1, 8, 6),
-  (false, 1, 9, 2),
-  (true, 1, 9, 3),
-  (true, 2, 5, 10),
-  (false, 1, 9, 3),
-  (true, 2, 9, 1),
-  (true, 1, 9, 4),
-  (true, 1, 8, 7),
-  (false, 1, 9, 4),
-  (true, 1, 7, 9),
-  (true, 1, 2, 13),
-  (true, 1, 9, 5),
-  (false, 1, 2, 13),
-  (false, 1, 9, 5),
-  (true, 2, 9, 4),
-  (true, 1, 8, 8),
-  (true, 1, 10, 1),
-  (true, 1, 9, 6),
-  (true, 1, 10, 2),
-  (true, 1, 7, 10),
-  (true, 1, 0, 14),
-  (true, 1, 10, 3),
-  (true, 1, 4, 13),
-  (false, 1, 10, 3),
-  (true, 1, 9, 7),
-  (true, 1, 10, 4),
-  (false, 1, 9, 7),
-  (false, 1, 10, 4),
-  (true, 2, 0, 14),
-  (true, 1, 6, 12),
-  (true, 1, 10, 5),
-  (true, 1, 5, 13),
-  (true, 1, 9, 8),
-  (false, 1, 5, 13),
-  (true, 1, 8, 10),
-  (true, 1, 0, 15),
-  (true, 1, 10, 6),
-  (true, 1, 11, 1),
-  (false, 1, 10, 6),
-  (true, 1, 11, 2),
-  (true, 2, 9, 8),
-  (true, 1, 9, 9),
-  (true, 1, 11, 3),
-  (true, 1, 10, 7),
-  (true, 1, 3, 15),
-  (true, 1, 8, 11),
-  (true, 1, 11, 4),
-  (false, 1, 8, 11),
-  (false, 1, 11, 4),
-  (true, 2, 9, 9),
-  (true, 2, 11, 3),
-  (true, 1, 11, 5),
-  (true, 1, 1, 16),
-  (false, 1, 11, 5),
-  (false, 1, 1, 16),
-  (true, 1, 7, 13),
-  (true, 1, 6, 14),
-  (true, 1, 11, 6),
-  (false, 1, 6, 14),
-  (false, 1, 11, 6),
-  (true, 1, 12, 1),
-  (false, 2, 11, 1),
-  (true, 1, 12, 2),
-  (true, 2, 7, 13),
-  (true, 1, 11, 7),
-  (true, 1, 12, 3),
-  (false, 1, 11, 7),
-  (true, 1, 4, 16),
-  (true, 1, 0, 17),
-  (true, 1, 12, 4),
-  (true, 1, 10, 10),
-  (true, 1, 6, 15),
-  (true, 1, 11, 8),
-  (false, 1, 6, 15),
-  (true, 1, 12, 5),
-  (true, 2, 4, 16),
-  (true, 1, 5, 16),
-  (true, 1, 3, 17),
-  (false, 1, 5, 16),
-  (false, 1, 3, 17),
-  (true, 1, 12, 6),
-  (true, 1, 11, 9),
-  (false, 1, 12, 6),
-  (false, 1, 11, 9),
-  (true, 1, 8, 14),
-  (true, 1, 13, 1),
-  (true, 1, 0, 18),
-  (true, 1, 13, 2),
-  (false, 1, 0, 18),
-  (false, 1, 13, 2),
-  (true, 1, 13, 3),
-  (true, 1, 11, 10),
-  (false, 1, 13, 3),
-  (true, 1, 10, 12),
-  (true, 1, 13, 4),
-  (true, 1, 12, 8),
-  (false, 1, 13, 4),
-  (false, 1, 12, 8),
-  (true, 2, 13, 3),
-  (true, 1, 13, 5),
-  (true, 1, 7, 16),
-  (true, 1, 9, 14),
-  (true, 1, 11, 11),
-  (false, 1, 9, 14),
-  (true, 1, 12, 9),
-  (true, 1, 13, 6),
-  (true, 1, 10, 13),
-  (false, 1, 13, 6),
-  (false, 1, 10, 13),
-  (true, 1, 2, 19),
-  (true, 2, 11, 11),
-  (true, 1, 5, 18),
-  (true, 1, 14, 1),
-  (false, 1, 5, 18),
-  (true, 1, 14, 2),
-  (true, 1, 8, 16),
-  (true, 1, 9, 15),
-  (true, 1, 14, 3),
-  (false, 1, 9, 15),
-  (false, 1, 14, 3),
-  (true, 1, 13, 8),
-  (true, 1, 14, 4),
-  (true, 1, 6, 18),
-  (false, 1, 14, 4),
-  (false, 1, 6, 18),
-  (true, 1, 12, 11),
-  (true, 1, 14, 5),
-  (true, 1, 11, 13),
-  (false, 1, 14, 5),
-  (true, 1, 13, 9),
-  (true, 1, 5, 19),
-  (false, 1, 13, 9),
-  (true, 1, 14, 6),
-  (true, 2, 12, 11),
-  (true, 1, 3, 20),
-  (true, 1, 10, 15),
-  (false, 1, 3, 20),
-  (true, 1, 12, 12),
-  (true, 2, 5, 19),
-  (true, 1, 14, 7),
-  (true, 2, 14, 6),
-  (true, 1, 15, 1),
-  (true, 2, 3, 20),
-  (true, 1, 15, 2),
-  (false, 2, 13, 8),
-  (false, 1, 15, 2),
-  (true, 1, 15, 3),
-  (true, 1, 14, 8),
-  (false, 1, 15, 3),
-  (true, 1, 9, 17),
-  (true, 1, 15, 4),
-  (true, 1, 10, 16),
-  (false, 1, 15, 4),
-  (false, 1, 10, 16),
-  (true, 1, 7, 19),
-  (true, 1, 15, 5),
-  (true, 1, 14, 9),
-  (false, 1, 15, 5),
-  (false, 1, 14, 9),
-  (true, 2, 10, 16),
-  (true, 3, 10, 13),
-  (true, 1, 15, 6),
-  (true, 1, 13, 12),
-  (false, 1, 15, 6),
-  (true, 1, 12, 14),
-  (false, 2, 15, 1),
-  (true, 1, 14, 10),
-  (true, 1, 9, 18),
-  (true, 1, 15, 7),
-  (true, 1, 8, 19),
-  (false, 1, 15, 7),
-  (true, 1, 5, 21),
-  (true, 1, 16, 1),
-  (false, 1, 5, 21),
-  (true, 1, 16, 2),
-  (true, 1, 13, 13),
-  (true, 1, 15, 8),
-  (true, 1, 16, 3),
-  (false, 1, 15, 8),
-  (true, 1, 12, 15),
-  (true, 2, 16, 1),
-  (true, 1, 16, 4),
-  (true, 1, 6, 21),
-  (false, 1, 16, 4),
-  (true, 1, 4, 22),
-  (true, 1, 15, 9),
-  (true, 1, 16, 5),
-  (false, 1, 15, 9),
-  (false, 1, 16, 5),
-  (true, 1, 14, 12),
-  (true, 2, 6, 21),
-  (true, 1, 0, 23),
-  (true, 1, 16, 6),
-  (true, 1, 5, 22),
-  (false, 1, 16, 6),
-  (true, 1, 15, 10),
-  (false, 2, 16, 1),
-  (false, 1, 15, 10),
-  (false, 2, 16, 2),
-  (true, 1, 16, 7),
-  (true, 1, 3, 23),
-  (false, 1, 16, 7),
-  (true, 1, 14, 13),
-  (true, 2, 15, 10),
-  (true, 1, 13, 15),
-  (true, 1, 17, 1),
-  (true, 1, 15, 11),
-  (true, 1, 17, 2),
-  (false, 1, 15, 11),
-  (false, 1, 17, 2),
-  (true, 1, 17, 3),
-  (true, 4, 7, 10),
-  (true, 1, 12, 17),
-  (true, 2, 17, 1),
-  (true, 1, 17, 4),
-  (true, 1, 0, 24)]
 
-lemma tbl_len : tbl.length = 301 := by decide +kernel
+private theorem witness_spec (n : Fin 301) (h : 0 < n.val) :
+    X n.val ≠ 0 ∧ 0 < Z n.val ∧
+      (n.val : ℤ) = (X n.val) ^ 4 + (X n.val) ^ 3 + ((Y n.val : ℕ) : ℤ) ^ 2 +
+        ((Z n.val * (Z n.val + 1) / 2 : ℕ) : ℤ) := by
+  revert n h
+  decide +kernel
 
-lemma tbl_ok : allOK 0 tbl = true := by decide +kernel
+end OMA.A270559
 
-end OMA_a270559_H1
+open OMA.A270559
 
 theorem OMA.solution : OMA.R_oeis_a270559_R1.H1 := by
   intro n hn hpos
-  exact OMA_a270559_H1.allOK_sound OMA_a270559_H1.tbl 0 OMA_a270559_H1.tbl_ok n (by omega)
-    (by rw [OMA_a270559_H1.tbl_len]; omega) hpos
+  have h := witness_spec ⟨n, by omega⟩ hpos
+  dsimp only at h
+  obtain ⟨h1, h2, h3⟩ := h
+  exact ⟨X n, h1, Y n, Z n, h2, h3⟩

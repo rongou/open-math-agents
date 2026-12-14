@@ -1,51 +1,38 @@
 import OMAStatements.S_mo_345156
 import Mathlib
-
-/-!
-f is a polynomial, hence smooth. The partial derivatives come from the chain rule for the square
-of x^2+y^2. The inequalities follow from nonnegativity of squares, the critical points from
-x (4x s) + y (4y s) = 4 s^2 with s = x^2+y^2, and the second derivatives at the origin from the
-explicit derivative 4x^3.
--/
-
+open OMA.S_mo_345156
 theorem OMA.solution : type_of% @OMA.S_mo_345156.main := by
-  have hd : ∀ x y : ℝ, HasDerivAt (fun t => OMA.S_mo_345156.f (t,y)) (4*x*(x^2+y^2)) x ∧
-      HasDerivAt (fun t => OMA.S_mo_345156.f (x,t)) (4*y*(x^2+y^2)) y := by
+  have hx : ∀ x y : ℝ, HasDerivAt (fun t => f (t,y)) (4*x*(x^2+y^2)) x := by
     intro x y
-    constructor
-    · exact (((hasDerivAt_pow 2 x).add_const (y^2)).pow 2).congr_deriv
-        (by simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring)
-    · exact (((hasDerivAt_pow 2 y).const_add (x^2)).pow 2).congr_deriv
-        (by simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]; ring)
-  refine ⟨?_, hd, ?_, ?_, ?_, ?_⟩
-  · show ContDiff ℝ ⊤ (fun p : ℝ × ℝ => (p.1^2 + p.2^2)^2)
-    fun_prop
-  · intro x y
-    show 0 ≤ (x^2+y^2)^2 ∧ ((x^2+y^2)^2 = 0 ↔ x = 0 ∧ y = 0) ∧
-      (x^2+y^2 ≤ 1 → (x^2+y^2)^2 ≤ 1) ∧ (x^2+y^2 = 1 → (x^2+y^2)^2 = 1)
-    refine ⟨by positivity, ⟨fun h => ?_, ?_⟩, fun h => pow_le_one₀ (by positivity) h,
-      fun h => by rw [h]; norm_num⟩
-    · have h0 : x^2+y^2 = 0 := (pow_eq_zero_iff two_ne_zero).1 h
-      have hx : x^2 = 0 := by linarith [sq_nonneg x, sq_nonneg y]
-      have hy : y^2 = 0 := by linarith [sq_nonneg x, sq_nonneg y]
-      exact ⟨(pow_eq_zero_iff two_ne_zero).1 hx, (pow_eq_zero_iff two_ne_zero).1 hy⟩
-    · rintro ⟨rfl, rfl⟩
-      norm_num
-  · intro x y
-    constructor
+    simp only [f]
+    exact (((hasDerivAt_pow 2 x).add_const (y^2)).pow 2).congr_deriv (by ring)
+  have hy : ∀ x y : ℝ, HasDerivAt (fun t => f (x,t)) (4*y*(x^2+y^2)) y := by
+    intro x y
+    simp only [f]
+    exact (((hasDerivAt_pow 2 y).const_add (x^2)).pow 2).congr_deriv (by ring)
+  have hz : ∀ x y : ℝ, f (x,y) = 0 → x = 0 ∧ y = 0 := by
+    intro x y h
+    simp only [f] at h
+    have h1 : x^2+y^2 = 0 := pow_eq_zero_iff (two_ne_zero) |>.mp h
+    have hx2 : x^2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y]
+    have hy2 : y^2 = 0 := by nlinarith [sq_nonneg x, sq_nonneg y]
+    exact ⟨pow_eq_zero_iff two_ne_zero |>.mp hx2, pow_eq_zero_iff two_ne_zero |>.mp hy2⟩
+  refine ⟨?_, fun x y => ⟨hx x y, hy x y⟩, fun x y => ⟨?_, ⟨hz x y, ?_⟩, ?_, ?_⟩, fun x y => ?_, ?_, ?_⟩
+  · unfold f
+    exact ((contDiff_fst.pow 2).add (contDiff_snd.pow 2)).pow 2
+  · simp only [f]; positivity
+  · rintro ⟨rfl, rfl⟩; simp [f]
+  · intro h; simp only [f]; nlinarith [sq_nonneg x, sq_nonneg y]
+  · intro h; simp only [f]; rw [h]; norm_num
+  · constructor
     · rintro ⟨h1, h2⟩
-      have hs : (x^2+y^2)^2 = 0 := by linear_combination (x*h1 + y*h2)/4
-      have h0 : x^2+y^2 = 0 := (pow_eq_zero_iff two_ne_zero).1 hs
-      have hx : x^2 = 0 := by linarith [sq_nonneg x, sq_nonneg y]
-      have hy : y^2 = 0 := by linarith [sq_nonneg x, sq_nonneg y]
-      exact ⟨(pow_eq_zero_iff two_ne_zero).1 hx, (pow_eq_zero_iff two_ne_zero).1 hy⟩
-    · rintro ⟨rfl, rfl⟩
-      norm_num
-  · rw [show (fun x => deriv (fun t => OMA.S_mo_345156.f (t,0)) x) =
-        fun x : ℝ => 4*x*(x^2+0^2) from funext fun x => (hd x 0).1.deriv]
-    exact (((hasDerivAt_id' (0:ℝ)).const_mul 4).mul
-      ((hasDerivAt_pow 2 (0:ℝ)).add_const (0^2))).deriv.trans (by simp)
-  · rw [show (fun y => deriv (fun t => OMA.S_mo_345156.f (0,t)) y) =
-        fun y : ℝ => 4*y*(0^2+y^2) from funext fun y => (hd 0 y).2.deriv]
-    exact (((hasDerivAt_id' (0:ℝ)).const_mul 4).mul
-      ((hasDerivAt_pow 2 (0:ℝ)).const_add (0^2))).deriv.trans (by simp)
+      by_cases hs : x^2+y^2 = 0
+      · exact hz x y (by simp only [f]; rw [hs]; norm_num)
+      · simp [hs] at h1 h2; exact ⟨h1, h2⟩
+    · rintro ⟨rfl, rfl⟩; simp
+  · have h : (fun x => deriv (fun t => f (t,0)) x) = fun x => 4 * x^3 := by
+      funext x; rw [(hx x 0).deriv]; ring
+    rw [h, ((hasDerivAt_pow 3 (0:ℝ)).const_mul 4).deriv]; simp
+  · have h : (fun y => deriv (fun t => f (0,t)) y) = fun y => 4 * y^3 := by
+      funext y; rw [(hy 0 y).deriv]; ring
+    rw [h, ((hasDerivAt_pow 3 (0:ℝ)).const_mul 4).deriv]; simp

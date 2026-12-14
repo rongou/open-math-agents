@@ -1,84 +1,55 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R6_H2_R2_H2_R1
 
--- Step Erdos142.erdos_142.variants.lower.R10.H2.R1.H2.R1.H1.R1.H1: hypothesis H1 of reduction Erdos142.erdos_142.variants.lower.R10.H2.R1.H2.R1.H1.R1
--- Credit: @dogaozden
-
-namespace ODStep_Erdos142_erdos_142_variants_lower_R10_H2_R1_H2_R1_H1_R1_H1
-
-open scoped BigOperators
-
-private lemma od_encard_lt (k : ℕ∞) : {n : ℕ | (n : ℕ∞) < k}.encard = k := by
-  induction k using ENat.recTopCoe with
-  | top =>
-    have h : {n : ℕ | (n : ℕ∞) < ⊤} = Set.univ := by
-      ext n
-      simp
-    rw [h, Set.encard_univ]
-    first
-      | exact ENat.card_eq_top_of_infinite
-      | simp
-  | coe m =>
-    have h : {n : ℕ | (n : ℕ∞) < m} = ((Finset.range m : Finset ℕ) : Set ℕ) := by
-      ext n
-      simp
-    rw [h, Set.encard_coe_eq_coe_finsetCard, Finset.card_range]
-
-private lemma od_apf_iff : ∀ (S : Set ℕ) (k : ℕ∞), S.IsAPOfLengthFree k ↔
-    (k ≤ 1 ∨ ¬ ∃ a d : ℕ, 0 < d ∧ ∀ i : ℕ, (i : ℕ∞) < k → a + i * d ∈ S) := by
+theorem OMA.solution :
+    OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R6_H2_R2_H2_R1.H1 := by
   intro S k
   constructor
-  · intro hS
+  · intro hfree
     by_cases hk : k ≤ 1
     · exact Or.inl hk
-    right
-    rintro ⟨a, d, hd, hmem⟩
-    have hinj : Function.Injective (fun n : ℕ => a + n * d) := by
-      intro x y h
-      have h' : x * d = y * d := by simpa using h
-      exact Nat.eq_of_mul_eq_mul_right hd h'
-    apply hk
-    apply hS ((fun n : ℕ => a + n * d) '' {n : ℕ | (n : ℕ∞) < k})
-    · rintro _ ⟨n, hn, rfl⟩
-      exact hmem n hn
-    · refine ⟨a, d, ?_, ?_⟩
-      · have he : ((fun n : ℕ => a + n * d) '' {n : ℕ | (n : ℕ∞) < k}).encard =
-            {n : ℕ | (n : ℕ∞) < k}.encard := by
-          first
-            | exact hinj.encard_image _
-            | exact Function.Injective.encard_image hinj _
-            | exact (hinj.injOn).encard_image
-        change Set.encard _ = _
-        rw [he, od_encard_lt]
-      · ext x
-        simp only [Set.mem_image, Set.mem_setOf_eq, smul_eq_mul]
-        constructor
-        · rintro ⟨n, hn, rfl⟩
-          exact ⟨n, hn, rfl⟩
-        · rintro ⟨n, hn, rfl⟩
-          exact ⟨n, hn, rfl⟩
-  · rintro (hk | h) t ht hap
+    · right
+      rintro ⟨a, d, hd, hmem⟩
+      set t : Set ℕ := {x | ∃ (i : ℕ) (_ : (i : ℕ∞) < k), a + i * d = x}
+      have ht_sub : t ⊆ S := by
+        rintro x ⟨i, hi, rfl⟩
+        exact hmem i hi
+      have hinj : Function.Injective (fun i : ℕ => a + i * d) := by
+        intro i j hij
+        exact Nat.eq_of_mul_eq_mul_right hd (Nat.add_left_cancel hij)
+      have ht_img : t = (fun i : ℕ => a + i * d) '' {i : ℕ | (i : ℕ∞) < k} := by
+        ext x; simp [t]
+      have hcard : ENat.card t = k := by
+        rw [ENat.card_coe_set_eq, ht_img, hinj.encard_image]
+        cases k with
+        | top =>
+          have huniv : {i : ℕ | (i : ℕ∞) < ⊤} = Set.univ := by
+            ext i; simp [WithTop.coe_lt_top]
+          rw [huniv, Set.encard_univ, ENat.card_eq_top_of_infinite]
+        | coe m =>
+          have hr : {i : ℕ | (i : ℕ∞) < (m : ℕ∞)} = ((Finset.range m : Finset ℕ) : Set ℕ) := by
+            ext i; simp
+          rw [hr, Set.encard_coe_eq_coe_finsetCard, Finset.card_range]
+      have ht_ap : t.IsAPOfLength k := ⟨a, d, hcard, by simp [t]⟩
+      exact hk (hfree t ht_sub ht_ap)
+  · rintro (hk | hno) t ht_sub ⟨a, d, hcard, hteq⟩
     · exact hk
-    obtain ⟨a, d, hc, heq⟩ := hap
-    have htc : t.encard = k := hc
-    by_cases hd : d = 0
-    · subst hd
-      have hsub : t ⊆ {a} := by
-        rw [heq]
-        rintro x ⟨n, -, rfl⟩
-        simp
-      have h2 : t.encard ≤ ({a} : Set ℕ).encard := by
-        first
-          | exact Set.encard_le_encard hsub
-          | exact Set.encard_le_card hsub
-          | exact Set.encard_mono hsub
-      rw [Set.encard_singleton, htc] at h2
-      exact h2
-    · exact absurd ⟨a, d, Nat.pos_of_ne_zero hd, fun i hi => ht (by rw [heq]; exact ⟨i, hi, by simp [smul_eq_mul]⟩)⟩ h
-
-theorem leaf : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R6_H2_R2_H2_R1.H1 := by
-  unfold OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R6_H2_R2_H2_R1.H1
-  exact od_apf_iff
-
-end ODStep_Erdos142_erdos_142_variants_lower_R10_H2_R1_H2_R1_H1_R1_H1
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R6_H2_R2_H2_R1.H1 := ODStep_Erdos142_erdos_142_variants_lower_R10_H2_R1_H2_R1_H1_R1_H1.leaf
+    · by_contra hk
+      have hk1 : 1 < k := lt_of_not_ge hk
+      have hd0 : 0 < d := by
+        by_contra hd
+        have hd_eq : d = 0 := by omega
+        subst hd_eq
+        have ht_le : t ⊆ {a} := by
+          rw [hteq]
+          rintro x ⟨i, _, rfl⟩
+          simp
+        have hle1 : ENat.card t ≤ 1 := by
+          rw [ENat.card_coe_set_eq]
+          exact le_trans (Set.encard_le_encard ht_le) (by simp)
+        rw [hcard] at hle1
+        exact not_lt_of_ge hle1 hk1
+      apply hno
+      refine ⟨a, d, hd0, fun i hi => ?_⟩
+      apply ht_sub
+      rw [hteq]
+      exact ⟨i, hi, by simp⟩
